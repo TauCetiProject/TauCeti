@@ -43,15 +43,15 @@ variable [HasZeroMorphisms C]
 degree `k`. -/
 theorem truncate_iterate_obj_X (K : ChainComplex C ℕ) (m k : ℕ) :
     (truncate.obj^[m] K).X k = K.X (k + m) := by
-  induction m generalizing K with
+  induction m generalizing k with
   | zero => rfl
-  | succ m ih => exact (ih (truncate.obj K)).trans rfl
+  | succ m ih => exact (ih (k + 1)).trans (congrArg K.X (by omega))
 
 /-- Dropping the first `m` terms of isomorphic complexes gives isomorphic complexes. -/
 def truncateIterateMapIso {K L : ChainComplex C ℕ} (e : K ≅ L) :
     ∀ m : ℕ, truncate.obj^[m] K ≅ truncate.obj^[m] L
   | 0 => e
-  | m + 1 => truncateIterateMapIso (truncate.mapIso e) m
+  | m + 1 => truncate.mapIso (truncateIterateMapIso e m)
 
 variable {K L : ChainComplex C ℕ} (e : K ≅ L)
 
@@ -60,9 +60,10 @@ variable {K L : ChainComplex C ℕ} (e : K ≅ L)
 theorem truncateIterateMapIso_zero : truncateIterateMapIso e 0 = e := by
   rw [truncateIterateMapIso]
 
-/-- Dropping `m + 1` terms of isomorphic complexes drops `m` terms of their truncations. -/
+/-- Dropping `m + 1` terms of isomorphic complexes truncates the isomorphism obtained by dropping
+`m` terms. -/
 theorem truncateIterateMapIso_succ (m : ℕ) :
-    truncateIterateMapIso e (m + 1) = truncateIterateMapIso (truncate.mapIso e) m := by
+    truncateIterateMapIso e (m + 1) = truncate.mapIso (truncateIterateMapIso e m) := by
   rw [truncateIterateMapIso]
 
 /-- The component in degree `k` of `ChainComplex.truncateIterateMapIso e m` is the component of
@@ -71,18 +72,22 @@ theorem truncateIterateMapIso_hom_f (m k : ℕ) :
     (truncateIterateMapIso e m).hom.f k =
       eqToHom (truncate_iterate_obj_X K m k) ≫ e.hom.f (k + m) ≫
         eqToHom (truncate_iterate_obj_X L m k).symm := by
-  induction m generalizing K L with
+  induction m generalizing k with
   | zero =>
     rw [truncateIterateMapIso_zero]
     -- `truncate.obj^[0] K` is `K` and `k + 0` is `k` by definition, so both `eqToHom`s are
     -- identities.
     exact ((Category.id_comp _).trans (Category.comp_id _)).symm
   | succ m ih =>
-    rw [truncateIterateMapIso_succ, ih, Functor.mapIso_hom, truncate_map_f]
-    -- `truncate.obj^[m + 1] K` is `truncate.obj^[m] (truncate.obj K)`, the term of
-    -- `truncate.obj K` in degree `k + m` is the term of `K` in degree `k + m + 1`, and
-    -- `k + m + 1` is `k + (m + 1)`, all by definition, so both sides are equal.
-    rfl
+    -- both sides are the component of `e.hom` in degree `k + 1 + m = k + (m + 1)`, conjugated by
+    -- `eqToHom`s
+    have key : ∀ {a b : ℕ} (h : a = b) {A B : C} (p : A = K.X a) (q : L.X a = B),
+        eqToHom p ≫ e.hom.f a ≫ eqToHom q =
+          eqToHom (p.trans (congrArg K.X h)) ≫ e.hom.f b ≫
+            eqToHom ((congrArg L.X h).symm.trans q) := by
+      intro a b h; subst h; intros; rfl
+    rw [truncateIterateMapIso_succ]
+    exact (ih (k + 1)).trans (key (by omega) _ _)
 
 /-- The component in degree `k` of the inverse of `ChainComplex.truncateIterateMapIso e m` is
 the component of the inverse of `e` in degree `k + m`. -/
@@ -90,18 +95,22 @@ theorem truncateIterateMapIso_inv_f (m k : ℕ) :
     (truncateIterateMapIso e m).inv.f k =
       eqToHom (truncate_iterate_obj_X L m k) ≫ e.inv.f (k + m) ≫
         eqToHom (truncate_iterate_obj_X K m k).symm := by
-  induction m generalizing K L with
+  induction m generalizing k with
   | zero =>
     rw [truncateIterateMapIso_zero]
     -- `truncate.obj^[0] K` is `K` and `k + 0` is `k` by definition, so both `eqToHom`s are
     -- identities.
     exact ((Category.id_comp _).trans (Category.comp_id _)).symm
   | succ m ih =>
-    rw [truncateIterateMapIso_succ, ih, Functor.mapIso_inv, truncate_map_f]
-    -- `truncate.obj^[m + 1] K` is `truncate.obj^[m] (truncate.obj K)`, the term of
-    -- `truncate.obj K` in degree `k + m` is the term of `K` in degree `k + m + 1`, and
-    -- `k + m + 1` is `k + (m + 1)`, all by definition, so both sides are equal.
-    rfl
+    -- both sides are the component of `e.inv` in degree `k + 1 + m = k + (m + 1)`, conjugated by
+    -- `eqToHom`s
+    have key : ∀ {a b : ℕ} (h : a = b) {A B : C} (p : A = L.X a) (q : K.X a = B),
+        eqToHom p ≫ e.inv.f a ≫ eqToHom q =
+          eqToHom (p.trans (congrArg L.X h)) ≫ e.inv.f b ≫
+            eqToHom ((congrArg K.X h).symm.trans q) := by
+      intro a b h; subst h; intros; rfl
+    rw [truncateIterateMapIso_succ]
+    exact (ih (k + 1)).trans (key (by omega) _ _)
 
 end Truncate
 
