@@ -64,8 +64,9 @@ theorem familySidonBound_iff_forall_finset (φ : ι → C(K, ℂ)) (Λ : Set ι)
   constructor
   · intro h s a
     let b := Finsupp.indicator s (fun i _ ↦ a i)
-    simpa [b, Finsupp.indicator, Finsupp.linearCombination_apply,
-      Finsupp.sum_onFinset, apply_ite] using h b
+    simpa only [b, Finsupp.linearCombination_apply,
+      Finsupp.sum_indicator_index (h := fun _ z ↦ ‖z‖) a (by simp),
+      Finsupp.sum_indicator_index (h := fun i z ↦ z • φ i) a (by simp)] using h b
   · intro h a
     simpa [Finsupp.linearCombination_apply, Finsupp.sum] using h a.support a
 
