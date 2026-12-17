@@ -723,6 +723,17 @@ theorem isInvertible_mfderiv_subtypeVal_scalarRegularSublevel [IsManifold I 1 M]
   isInvertible_mfderiv_subtypeVal_of_forall_mem_atlas_halfSpaceChart hn one_ne_zero
     (forall_mem_atlas_scalarRegularSublevel hreg hn le_rfl hf) x
 
+/-- A point of the level `f⁻¹(a)` lies in the manifold boundary of the sublevel `{x | f x ≤ a}`. -/
+theorem mem_boundary_scalarRegularSublevel_of_eq (hf : ContMDiff I 𝓘(ℝ) 1 f)
+    (hreg : IsRegularValue I 𝓘(ℝ) f a) (hn : finrank ℝ E = n + 1) {x : M} (hx : f x = a) :
+    letI := scalarRegularSublevelChartedSpace hf hreg hn
+    (⟨x, hx.le⟩ : {x | f x ≤ a}) ∈ (𝓡∂ (n + 1)).boundary {x | f x ≤ a} := by
+  let := scalarRegularSublevelChartedSpace hf hreg hn
+  rw [ModelWithCorners.mem_boundary_euclideanHalfSpace_iff (mem_chart_source _ _),
+    scalarRegularSublevelChartedSpace_chartAt]
+  rw [scalarRegularSublevelChartAt_apply_zero_of_eq hf hreg hn hx
+      (mem_scalarRegularSublevelChartAt_source hf hreg hn _), hx, sub_self]
+
 /-- **The boundary of a sublevel at a regular value is the level.** If `f` is `C^m`, `m ≥ 1`, and
 `a` is a regular value of `f`, then the manifold boundary of the sublevel `{x | f x ≤ a}`, for its
 preferred atlas, is the level `f⁻¹(a)`. -/
@@ -742,9 +753,11 @@ theorem boundary_scalarRegularSublevel {m : ℕ∞ω} [IsManifold I m M] (hm : 1
       zero_add]
     simp only [EuclideanSpace.single, PiLp.single_apply, ite_true]
     exact iff_of_false (by positivity) hx.ne
-  · rw [scalarRegularSublevelChartAt_apply_zero_of_eq _ hreg hn hx
-      (mem_scalarRegularSublevelChartAt_source _ hreg hn x), hx, sub_self]
-    exact iff_of_true rfl rfl
+  · have hmem := mem_boundary_scalarRegularSublevel_of_eq (hfm.of_le hm) hreg hn hx
+    have hcoord : (scalarRegularSublevelChartAt (hfm.of_le hm) hreg hn x x).val 0 = 0 := by
+      simpa only [ModelWithCorners.mem_boundary_euclideanHalfSpace_iff (mem_chart_source _ x),
+        scalarRegularSublevelChartedSpace_chartAt] using hmem
+    exact iff_of_true hcoord hx
 
 /-- **A nonempty proper regular sublevel has nonempty boundary.** On a preconnected manifold, if
 `{f ≤ a}` is nonempty and not everything, then its manifold boundary is nonempty. -/
@@ -757,10 +770,7 @@ theorem nonempty_boundary_scalarRegularSublevel [PreconnectedSpace M]
   obtain ⟨x, hx⟩ := mem_range_of_exists_le_of_exists_ge hf.continuous hne
     ⟨y, (lt_of_not_ge hy).le⟩
   refine ⟨⟨x, hx.le⟩, ?_⟩
-  rw [ModelWithCorners.mem_boundary_euclideanHalfSpace_iff (mem_chart_source _ _),
-    scalarRegularSublevelChartedSpace_chartAt]
-  rw [scalarRegularSublevelChartAt_apply_zero_of_eq hf hreg hn hx
-      (mem_scalarRegularSublevelChartAt_source hf hreg hn _), hx, sub_self]
+  simpa using mem_boundary_scalarRegularSublevel_of_eq hf hreg hn hx
 
 /-- The manifold interior of the sublevel `{x | f x ≤ a}` at a regular value `a` of a `C^m`
 function, `m ≥ 1`, for its preferred atlas, is the strict sublevel `{x | f x < a}`. -/

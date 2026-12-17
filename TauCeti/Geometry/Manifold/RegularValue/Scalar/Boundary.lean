@@ -40,7 +40,9 @@ The same holds for a band `f⁻¹([a, b])` between regular values `a < b`: its m
 for the atlas `TauCeti.scalarRegularBandChartedSpace`, is diffeomorphic to the disjoint union of
 the levels `f⁻¹(a)` and `f⁻¹(b)` (`TauCeti.scalarRegularBandBoundaryDiffeomorph`).
 
-No compactness and no assumption on the critical points of `f` away from the levels are used.
+No compactness and no assumption on the critical points of `f` away from the levels are used,
+except for `TauCeti.finite_connectedComponents_boundary_scalarRegularSublevel`, which assumes the
+level is compact.
 
 ## Main declarations
 
