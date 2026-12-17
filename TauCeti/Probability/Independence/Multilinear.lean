@@ -16,6 +16,11 @@ vectors is integrable. In Banach spaces its expectation is the map applied to th
 expectations. This extends the bilinear expectation identity to arbitrary finite families,
 including families whose coordinates take values in different spaces.
 
+The proofs adapt Mathlib's `ProbabilityTheory.IndepFun.integrable_bilin`,
+`ProbabilityTheory.IndepFun.integral_bilin` and
+`ProbabilityTheory.IndepFun.integral_bilin_comp_comp`, replacing the bilinear
+product-measure argument by its finite multilinear counterpart.
+
 The statements allow almost everywhere strongly measurable random vectors in nonseparable
 spaces. They use the joint product law and the multilinear Fubini formula
 `ContinuousMultilinearMap.integral_pi`. Independence supplies probability normalization,
