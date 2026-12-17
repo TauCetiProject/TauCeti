@@ -269,6 +269,7 @@ theorem isHyperbolic_cusp_cusp_cusp : IsHyperbolic cusp cusp cusp := by
 
 /-- The modular signature with its cusp replaced by an elliptic vertex is hyperbolic
 exactly above level six. -/
+@[simp]
 theorem isHyperbolic_three_two_iff (N : ℕ) (hN : 2 ≤ N) :
     IsHyperbolic (.elliptic 3 (by decide)) (.elliptic 2 (by decide)) (.elliptic N hN) ↔
       6 < N := by

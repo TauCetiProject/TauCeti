@@ -116,7 +116,8 @@ theorem _root_.TauCeti.TriangleGroup.orderOf_z_three_two : orderOf (z 3 2 N) = N
   apply ker_cuspFilling_le_GammaProjective
   rw [MonoidHom.mem_ker, map_pow, cuspFilling_coe_T, inv_pow, pow_orderOf_eq_one, inv_one]
 
-/-- The image of principal level under filling is normal in the compact triangle group. -/
+/-- The image of principal level under filling is normal in the abstract triangle group
+`Δ(3, 2, N)`. -/
 instance normal_map_cuspFilling :
     ((GammaProjective N).map (cuspFilling N)).Normal :=
   (GammaProjective_normal N).map _ (cuspFilling_surjective N)

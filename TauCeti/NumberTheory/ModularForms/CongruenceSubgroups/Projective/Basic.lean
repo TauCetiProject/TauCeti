@@ -122,6 +122,7 @@ theorem mem_GammaProjective_mk (N : ℕ) (A : SL(2, ℤ)) :
 
 /-- The projective translation has exact period `N` modulo principal level `N`,
 including infinite order at level zero. -/
+@[simp]
 theorem coe_T_pow_mem_GammaProjective_iff (N m : ℕ) :
     (ModularGroup.T : PSL(2, ℤ)) ^ m ∈ GammaProjective N ↔ N ∣ m := by
   rw [← QuotientGroup.mk_pow, mem_GammaProjective_mk, CongruenceSubgroup.mem_Gamma_iff_dvd,
