@@ -74,12 +74,18 @@ theorem finite_coinvariants_iff_exists_le_isBorelOverAlgClosed
     [IsIso (I.fppfHomogeneousQuotientToCoinvariantsPoints (H := G.obj))] :
     Module.Finite k I.coinvariants ↔
       ∃ B : HopfIdeal k G, IsBorelOverAlgClosed k G B ∧ I ≤ B := by
-  -- The quotient `Spec O(G)^N` is proper exactly when `N` contains a Borel subgroup, and a
-  -- morphism of affine schemes is proper exactly when the ring map is finite.
+  -- As a scheme over `Spec k`, the quotient `Spec O(G)^N` has structure morphism `Spec` of the
+  -- algebra map `k → O(G)^N`.
+  have hstr : ((Spec (CommRingCat.of I.coinvariants)).asOver (Spec (CommRingCat.of k))).hom =
+      Spec.map (CommRingCat.ofHom (algebraMap k I.coinvariants)) :=
+    (OverClass.asOver_hom _ _).trans specOverSpec_over
+  -- The quotient is proper exactly when `N` contains a Borel subgroup, and a morphism of affine
+  -- schemes is proper exactly when the ring map is finite. Rewriting by `hstr` leaves the
+  -- underlying scheme of the over-object as the source of the morphism, so the last step is
+  -- closed by `exact` rather than by a further rewrite.
   rw [← isProper_overHom_iff_exists_le_isBorelOverAlgClosed I
-    I.fppfHomogeneousQuotientIsoPointsSheafCoinvariants, ← RingHom.finite_algebraMap,
-    ← CommRingCat.hom_ofHom (algebraMap k I.coinvariants), ← IsProper.SpecMap_iff]
-  simp only [Scheme.asOver, OverClass.asOver, Over.mk_hom, specOverSpec_over]
+    I.fppfHomogeneousQuotientIsoPointsSheafCoinvariants, hstr]
+  exact ((IsProper.SpecMap_iff _).trans RingHom.finite_algebraMap).symm
 
 omit [IsAlgClosed k] in
 /-- **A linearly reductive closed subgroup of a connected group that contains a Borel subgroup
@@ -102,10 +108,7 @@ theorem IsBorelOverAlgClosed.eq_bot_of_le_of_isLinearlyReductive
   -- algebra is a domain.
   have : IrreducibleSpace (PrimeSpectrum G) :=
     _root_.CommHopfAlgCat.irreducibleSpace_primeSpectrum_of_connectedSpace k G.obj
-  have : (⊥ : Ideal G).IsPrime := by
-    simpa using (PrimeSpectrum.irreducibleSpace_iff_isPrime_nilradical.mp
-      (inferInstance : IrreducibleSpace (PrimeSpectrum G)))
-  have : IsDomain G := IsDomain.of_bot_isPrime G
+  have : IsDomain G := PrimeSpectrum.isDomain_of_isReduced_of_irreducibleSpace G
   -- The invariant functions form a finite-dimensional domain over the algebraically closed field
   -- `k`, so they are constant.
   refine eq_bot_of_coinvariants_eq_bot_of_isLinearlyReductive hlr (eq_bot_iff.mpr fun x hx ↦ ?_)

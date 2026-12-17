@@ -70,9 +70,9 @@ theorem linearlyReductiveCommHopfAlgProperty.torus_of_smooth_of_geometricallyCon
   let K := AlgebraicClosure k
   let G := FiniteTypeCommHopfAlgCat.baseChange (K := K) H
   have hG : linearlyReductiveCommHopfAlgProperty K G.obj := hH.baseChange K
-  let _ : Algebra.Smooth K G := @Algebra.Smooth.baseChange k _ H K _ _ _ _ hsm
-  let _ : IsReduced G := isReduced_of_smooth K G
-  let _ : ConnectedSpace (PrimeSpectrum G) := hconn.connectedSpace_algebraicClosureBaseChange
+  have : Algebra.Smooth K G := Algebra.Smooth.baseChange k H K
+  have : IsReduced G := isReduced_of_smooth K G
+  have : ConnectedSpace (PrimeSpectrum G) := hconn.connectedSpace_algebraicClosureBaseChange
   -- A Borel subgroup of the geometric fibre is a torus, hence linearly reductive, hence
   -- everything.
   obtain ⟨B, hB⟩ := HopfIdeal.exists_geometricBorel H
