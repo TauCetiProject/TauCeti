@@ -493,8 +493,9 @@ theorem continuousOn_integral_multivariateGaussianPDFReal_smul_of_integrable
       ∫ x, multivariateGaussianPDFReal 0 (p.2.1 ^ 2 • 1) (p.2.2 - p.1 • x) • g x ∂μ₀)
       {p | p.2.1 ≠ 0} := by
   refine fun p₀ hp₀ ↦ ContinuousAt.continuousWithinAt ?_
-  obtain ⟨C, hC⟩ := exists_eventually_norm_multivariateGaussianPDFReal_sq_smul_one_le (ι := ι) hp₀
-  have hs : ContinuousAt (fun p : ℝ × ℝ × EuclideanSpace ℝ ι ↦ p.2.1) p₀ := by fun_prop
+  obtain ⟨C, hC⟩ := exists_eventually_norm_multivariateGaussianPDFReal_smul_one_le (ι := ι)
+    (sq_pos_of_ne_zero hp₀) 0
+  have hs : ContinuousAt (fun p : ℝ × ℝ × EuclideanSpace ℝ ι ↦ p.2.1 ^ 2) p₀ := by fun_prop
   exact continuousAt_of_dominated
     (.of_forall fun p ↦ ((continuous_multivariateGaussianPDFReal _ _).comp
       (by fun_prop)).aestronglyMeasurable.smul hg.aestronglyMeasurable)

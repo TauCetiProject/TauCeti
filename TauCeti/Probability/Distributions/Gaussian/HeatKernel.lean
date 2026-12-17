@@ -35,11 +35,11 @@ so the score of `N(m, v • 1)` is `-(y - m) / v`.
 * `TauCeti.Probability.contDiff_multivariateGaussianPDFReal_smul_one` and
   `TauCeti.Probability.exists_norm_iteratedFDeriv_multivariateGaussianPDFReal_smul_one_le`: the
   density of `N(m, v • 1)` is smooth and all of its derivatives are bounded.
-* `TauCeti.Probability.exists_eventually_norm_multivariateGaussianPDFReal_sq_smul_one_le` and
-  `TauCeti.Probability.continuousAt_multivariateGaussianPDFReal_sq_smul_one`: near a noise level
-  `s₀ ≠ 0` the densities `φ_{s²}` of `N(0, s² • 1)` are uniformly bounded, and
-  `(s, z) ↦ φ_{s²}(z)` is jointly continuous there. The Gaussian weight
-  `(c, s, y) ↦ φ_{s²}(y - c • x)` of a data point `x` is then jointly continuous where `s ≠ 0`
+* `TauCeti.Probability.exists_eventually_norm_multivariateGaussianPDFReal_smul_one_le` and
+  `TauCeti.Probability.continuousAt_multivariateGaussianPDFReal_smul_one`: near a variance
+  `v₀ > 0` the densities of `N(m, v • 1)` are uniformly bounded, and the density at `z` is jointly
+  continuous in `(v, z)` there. The Gaussian weight `(c, s, y) ↦ φ_{s²}(y - c • x)` of a data
+  point `x` is then jointly continuous where `s ≠ 0`
   (`TauCeti.Probability.continuousAt_multivariateGaussianPDFReal_sq_smul_one_sub_smul`).
 * `TauCeti.Probability.exists_one_add_norm_pow_mul_multivariateGaussianPDFReal_smul_one_le`: the
   density of `N(0, v • 1)` absorbs every polynomial weight `(1 + ‖z‖)^k`.
@@ -111,36 +111,34 @@ theorem exists_norm_iteratedFDeriv_multivariateGaussianPDFReal_smul_one_le {v : 
   rw [funext (multivariateGaussianPDFReal_smul_one hv m), iteratedFDeriv_comp_sub]
   exact hC _
 
-/-- Near a noise level `s₀ ≠ 0`, the densities `φ_{s²}` of the centred isotropic Gaussian laws
-`N(0, s² • 1)` are bounded uniformly in space. -/
-theorem exists_eventually_norm_multivariateGaussianPDFReal_sq_smul_one_le {s₀ : ℝ}
-    (hs₀ : s₀ ≠ 0) :
-    ∃ C : ℝ, ∀ᶠ s in 𝓝 s₀, ∀ z : EuclideanSpace ℝ ι,
-      ‖multivariateGaussianPDFReal 0 (s ^ 2 • 1) z‖ ≤ C := by
-  have ht₀ : 0 < s₀ ^ 2 / 2 := by positivity
-  obtain ⟨B, -, hB⟩ :=
-    exists_norm_iteratedFDeriv_heatKernel_le_Ioc (E := EuclideanSpace ℝ ι) ht₀ 0
-  have htime : ContinuousAt (fun s : ℝ ↦ s ^ 2 / 2) s₀ := by fun_prop
+/-- Near a variance `v₀ > 0`, the densities of the isotropic Gaussian laws `N(m, v • 1)` are
+bounded uniformly in space. -/
+theorem exists_eventually_norm_multivariateGaussianPDFReal_smul_one_le {v₀ : ℝ} (hv₀ : 0 < v₀)
+    (m : EuclideanSpace ℝ ι) :
+    ∃ C : ℝ, ∀ᶠ v in 𝓝 v₀, ∀ z : EuclideanSpace ℝ ι,
+      ‖multivariateGaussianPDFReal m (v • 1) z‖ ≤ C := by
+  obtain ⟨B, hB⟩ := exists_eventually_norm_iteratedFDeriv_heatKernel_mul_rpow_le
+    (E := EuclideanSpace ℝ ι) (half_pos hv₀) 0 (α := 0) le_rfl
+  have htime : ContinuousAt (fun v : ℝ ↦ v / 2) v₀ := by fun_prop
   refine ⟨B, ?_⟩
-  filter_upwards [htime.eventually (lt_mem_nhds (half_lt_self ht₀)),
-    htime.eventually (ge_mem_nhds (by linarith : s₀ ^ 2 / 2 < 2 * (s₀ ^ 2 / 2))),
-    eventually_ne_nhds hs₀] with s h₁ h₂ hs z
-  rw [multivariateGaussianPDFReal_zero_smul_one (by positivity)]
-  simpa only [norm_iteratedFDeriv_zero] using hB _ h₁ h₂ z
+  filter_upwards [htime.eventually hB, eventually_gt_nhds hv₀] with v hv hv₀ z
+  rw [multivariateGaussianPDFReal_smul_one hv₀]
+  simpa only [norm_iteratedFDeriv_zero, rpow_zero, mul_one] using hv (z - m)
 
-/-- The density `φ_{s²}(z)` of the centred isotropic Gaussian law `N(0, s² • 1)` is jointly
-continuous in `(s, z)` at every point with `s ≠ 0`. -/
-theorem continuousAt_multivariateGaussianPDFReal_sq_smul_one {q : ℝ × EuclideanSpace ℝ ι}
-    (hq : q.1 ≠ 0) :
+/-- The density of the isotropic Gaussian law `N(m, v • 1)` at `z` is jointly continuous in
+`(v, z)` at every point with `v > 0`. -/
+theorem continuousAt_multivariateGaussianPDFReal_smul_one (m : EuclideanSpace ℝ ι)
+    {q : ℝ × EuclideanSpace ℝ ι} (hq : 0 < q.1) :
     ContinuousAt (fun q : ℝ × EuclideanSpace ℝ ι ↦
-      multivariateGaussianPDFReal 0 (q.1 ^ 2 • 1) q.2) q := by
-  have hcont : ContinuousAt (fun q : ℝ × EuclideanSpace ℝ ι ↦ heatKernel (q.1 ^ 2 / 2) q.2) q :=
+      multivariateGaussianPDFReal m (q.1 • 1) q.2) q := by
+  have hcont :
+      ContinuousAt (fun q : ℝ × EuclideanSpace ℝ ι ↦ heatKernel (q.1 / 2) (q.2 - m)) q :=
     (differentiableAt_heatKernel_uncurry
-      (p := (q.1 ^ 2 / 2, q.2)) (by positivity)).continuousAt.comp (f :=
-        fun q : ℝ × EuclideanSpace ℝ ι ↦ (q.1 ^ 2 / 2, q.2)) (by fun_prop)
+      (p := (q.1 / 2, q.2 - m)) (half_pos hq)).continuousAt.comp (f :=
+        fun q : ℝ × EuclideanSpace ℝ ι ↦ (q.1 / 2, q.2 - m)) (by fun_prop)
   refine hcont.congr ?_
-  filter_upwards [continuousAt_fst.eventually_ne hq] with r hr
-  rw [multivariateGaussianPDFReal_zero_smul_one (by positivity)]
+  filter_upwards [continuousAt_fst.eventually (lt_mem_nhds hq)] with r hr
+  rw [multivariateGaussianPDFReal_smul_one hr]
 
 /-- The Gaussian weight `φ_{s²}(y - c • x)` of a fixed data point `x` is jointly continuous in the
 signal level `c`, the noise level `s` and the observation `y` at every point with `s ≠ 0`. -/
@@ -148,9 +146,9 @@ theorem continuousAt_multivariateGaussianPDFReal_sq_smul_one_sub_smul (x : Eucli
     {p : ℝ × ℝ × EuclideanSpace ℝ ι} (hp : p.2.1 ≠ 0) :
     ContinuousAt (fun p : ℝ × ℝ × EuclideanSpace ℝ ι ↦
       multivariateGaussianPDFReal 0 (p.2.1 ^ 2 • 1) (p.2.2 - p.1 • x)) p :=
-  (continuousAt_multivariateGaussianPDFReal_sq_smul_one
-    (q := (p.2.1, p.2.2 - p.1 • x)) hp).comp
-      (f := fun p : ℝ × ℝ × EuclideanSpace ℝ ι ↦ (p.2.1, p.2.2 - p.1 • x)) (by fun_prop)
+  (continuousAt_multivariateGaussianPDFReal_smul_one 0
+    (q := (p.2.1 ^ 2, p.2.2 - p.1 • x)) (sq_pos_of_ne_zero hp)).comp
+      (f := fun p : ℝ × ℝ × EuclideanSpace ℝ ι ↦ (p.2.1 ^ 2, p.2.2 - p.1 • x)) (by fun_prop)
 
 /-- For `v > 0`, the density of the centred isotropic Gaussian law `N(0, v • 1)` decays fast enough
 to absorb every polynomial weight: `(1 + ‖z‖)^k φ(z)` is bounded. -/

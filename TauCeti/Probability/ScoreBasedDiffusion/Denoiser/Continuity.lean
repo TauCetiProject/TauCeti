@@ -17,18 +17,17 @@ level `c`, the noise level `s` and the point `y` wherever `s ≠ 0`, including a
 `c = 0`. If `μ₀` is a probability measure, then `m(c, s, y)` is the posterior mean of `X ~ μ₀` given
 the observation `c • X + s • Z = y`, for an independent standard Gaussian `Z`.
 
-The numerator is continuous by dominated convergence: near a point with `s₀ ≠ 0` the Gaussian
-densities `φ_{s²}` are uniformly bounded, so the integrand is bounded by a constant times `‖x‖`. For
-a finite nonzero `μ₀` the smoothed density is continuous and positive, so its inverse is
-continuous. The zero measure is treated separately: there `p = 0` and the totalized denoiser is
-the constant `0`. The same holds for a measure of infinite mass with a finite first moment
+The numerator is continuous by dominated convergence
+(`continuousOn_integral_multivariateGaussianPDFReal_smul_of_integrable` with `g = id`): near a
+point with `s₀ ≠ 0` the Gaussian densities `φ_{s²}` are uniformly bounded, so the integrand is
+bounded by a constant times `‖x‖`. For a finite nonzero `μ₀` the smoothed density is continuous
+and positive, so its inverse is continuous. The zero measure is treated separately: there `p = 0`
+and the totalized denoiser is the constant `0`. The same holds for a measure of infinite mass with
+a finite first moment
 (`smoothedDensity_eq_zero_of_not_isFiniteMeasure_of_lintegral_enorm_lt_top`).
 
 ## Main results
 
-* `TauCeti.Probability.continuousOn_integral_multivariateGaussianPDFReal_smul`: joint continuity
-  of the unnormalized posterior mean `∫ φ_{s²}(y - c • x) x dμ₀(x)` on `{s ≠ 0}`, for a finite first
-  moment.
 * `TauCeti.Probability.continuousOn_denoiser`: joint continuity of the denoiser on `{s ≠ 0}`, for a
   finite first moment.
 * `ContinuousOn.denoiser`: the denoiser along continuous signal and noise schedules
@@ -52,16 +51,6 @@ namespace TauCeti.Probability
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {μ₀ : Measure (EuclideanSpace ℝ ι)}
 
-/-- **Joint continuity of the unnormalized posterior mean.** For a data measure with a finite
-first moment, `(c, s, y) ↦ ∫ φ_{s²}(y - c • x) x dμ₀(x)` is jointly continuous on
-`{s ≠ 0}`. -/
-theorem continuousOn_integral_multivariateGaussianPDFReal_smul (hμ₀ : ∫⁻ x, ‖x‖ₑ ∂μ₀ < ∞) :
-    ContinuousOn (fun p : ℝ × ℝ × EuclideanSpace ℝ ι ↦
-      ∫ x, multivariateGaussianPDFReal 0 (p.2.1 ^ 2 • 1) (p.2.2 - p.1 • x) • x ∂μ₀)
-      {p | p.2.1 ≠ 0} :=
-  continuousOn_integral_multivariateGaussianPDFReal_smul_of_integrable
-    ⟨aestronglyMeasurable_id, hμ₀⟩
-
 /-- **Joint continuity of the denoiser.** For a data measure with a finite first moment, the
 denoiser `m(c, s, y)` is jointly continuous in `(c, s, y)` on `{s ≠ 0}`; this includes the signal
 level `c = 0`, where for a probability measure it is the mean of the data. For the zero measure, and
@@ -74,7 +63,8 @@ theorem continuousOn_denoiser (hμ₀ : ∫⁻ x, ‖x‖ₑ ∂μ₀ < ∞) :
     · simpa [denoiser_def] using continuousOn_const
     simp only [denoiser_def]
     exact (continuousOn_smoothedDensity.inv₀ fun p hp ↦ (smoothedDensity_pos hp _).ne').smul
-      (continuousOn_integral_multivariateGaussianPDFReal_smul hμ₀)
+      (continuousOn_integral_multivariateGaussianPDFReal_smul_of_integrable
+        ⟨aestronglyMeasurable_id, hμ₀⟩)
   · exact continuousOn_const.congr fun p _ ↦ denoiser_eq_zero_of_smoothedDensity_eq_zero
       (smoothedDensity_eq_zero_of_not_isFiniteMeasure_of_lintegral_enorm_lt_top hμ hμ₀ _)
 
