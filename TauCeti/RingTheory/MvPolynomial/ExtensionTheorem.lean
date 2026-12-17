@@ -82,7 +82,9 @@ private theorem map_dvd_map_of_minimalFor {g : A[X]}
     rw [hq, ← hn, ← degree_C_mul (p := p.map φ) hb]
     refine degree_sub_lt_left ?_ (mul_ne_zero (C_ne_zero.2 hb) hp0) ?_
     · rw [degree_C_mul hb, degree_C_mul hc, degree_mul, degree_X_pow, degree_eq_natDegree hp0,
-        degree_eq_natDegree hg0, ← Nat.cast_add, Nat.sub_add_cancel hle]
+        degree_eq_natDegree hg0]
+      norm_cast
+      omega
     · simp only [leadingCoeff_mul, leadingCoeff_C, leadingCoeff_X_pow, one_mul, mul_comm]
   have h := ih _ hlt (sub_mem (I.mul_mem_left _ hp)
     (I.mul_mem_left _ (I.mul_mem_left _ hgI))) rfl
