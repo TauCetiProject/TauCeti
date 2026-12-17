@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Pi
-public import Mathlib.Data.Int.Interval
 public import Mathlib.LinearAlgebra.Determinant
 public import TauCeti.Algebra.Group.Pi.Finset
 public import TauCeti.LinearAlgebra.Matrix.Block
@@ -945,7 +944,7 @@ public section
 section IcoSplit
 
 variable (R V : Type*) [Semiring R] [AddCommMonoid V] [Module R V]
-variable {a b c : ℤ}
+variable {α : Type*} [LinearOrder α] [LocallyFiniteOrder α] {a b c : α}
 
 /-- Partition a coefficient window at an intermediate exponent. -/
 def piIcoSplit (hab : a ≤ b) (hbc : b ≤ c) :
@@ -977,15 +976,15 @@ theorem piIcoSplit_apply_snd (hab : a ≤ b) (hbc : b ≤ c)
 theorem piIcoSplit_symm_apply (hab : a ≤ b) (hbc : b ≤ c)
     (f : (Finset.Ico a b → V) × (Finset.Ico b c → V)) (k : Finset.Ico a c) :
     (piIcoSplit R V hab hbc).symm f k =
-      if hk : (k : ℤ) < b then
+      if hk : (k : α) < b then
         f.1 ⟨k, Finset.mem_Ico.mpr ⟨(Finset.mem_Ico.mp k.property).1, hk⟩⟩
-      else f.2 ⟨k, Finset.mem_Ico.mpr ⟨by omega, (Finset.mem_Ico.mp k.property).2⟩⟩ := by
+      else f.2 ⟨k, Finset.mem_Ico.mpr ⟨not_lt.mp hk, (Finset.mem_Ico.mp k.property).2⟩⟩ := by
   split_ifs with hk
   · have h := congrFun (congrArg Prod.fst ((piIcoSplit R V hab hbc).apply_symm_apply f))
-      ⟨(k : ℤ), Finset.mem_Ico.mpr ⟨(Finset.mem_Ico.mp k.property).1, hk⟩⟩
+      ⟨(k : α), Finset.mem_Ico.mpr ⟨(Finset.mem_Ico.mp k.property).1, hk⟩⟩
     simpa only [piIcoSplit_apply_fst] using h
   · have h := congrFun (congrArg Prod.snd ((piIcoSplit R V hab hbc).apply_symm_apply f))
-      ⟨(k : ℤ), Finset.mem_Ico.mpr ⟨by omega, (Finset.mem_Ico.mp k.property).2⟩⟩
+      ⟨(k : α), Finset.mem_Ico.mpr ⟨not_lt.mp hk, (Finset.mem_Ico.mp k.property).2⟩⟩
     simpa only [piIcoSplit_apply_snd] using h
 
 end IcoSplit
