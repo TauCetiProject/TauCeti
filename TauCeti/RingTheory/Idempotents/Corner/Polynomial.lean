@@ -37,19 +37,9 @@ the corner at `e`. -/
 theorem mem_corner_C_iff (p : A[X]) :
     p ∈ Subsemigroup.corner (C e) ↔
       ∀ n, p.coeff n ∈ Subsemigroup.corner e := by
-  simp only [Subsemigroup.mem_corner_iff (he.map C), Subsemigroup.mem_corner_iff he]
-  constructor
-  · rintro ⟨hl, hr⟩ n
-    exact ⟨by simpa only [coeff_C_mul] using congrArg (fun q : A[X] => q.coeff n) hl,
-      by simpa only [coeff_mul_C] using congrArg (fun q : A[X] => q.coeff n) hr⟩
-  · intro h
-    constructor
-    · ext n
-      rw [coeff_C_mul]
-      exact (h n).1
-    · ext n
-      rw [coeff_mul_C]
-      exact (h n).2
+  simp only [Subsemigroup.mem_corner_iff (he.map C), Subsemigroup.mem_corner_iff he,
+    AddMonoidAlgebra.ext_iff, DFunLike.ext_iff, coeff_C_mul, coeff_mul_C,
+    forall_and]
 
 private def polynomialVal (p : he.Corner[X]) : A[X] :=
   AddMonoidAlgebra.map (he.cornerValLinearMap (R := ℕ)).toAddMonoidHom p
