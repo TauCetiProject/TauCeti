@@ -343,7 +343,7 @@ theorem conjDegree_induce_compl_singleton_of_isIsolated {x : V} (hx : G.IsIsolat
     rw [degree_induce_compl_singleton, ite_eq_right fun h ↦ hx y h.symm, Nat.sub_zero]
   rw [conjDegree_def, conjDegree_def]
   refine card_bij (fun y _ ↦ (y : V)) (fun y hy ↦ ?_) (fun _ _ _ _ h ↦ Subtype.ext h)
-    fun y hy ↦ ⟨⟨y, fun (hyx : y = x) ↦ ?_⟩, ?_, rfl⟩
+    fun y hy ↦ ⟨⟨y, Set.mem_compl_singleton_iff.2 fun hyx ↦ ?_⟩, ?_, rfl⟩
   · simpa only [mem_filter, mem_univ, true_and, hdeg] using hy
   · rw [mem_filter, hyx, hx.degree_eq_zero] at hy
     omega
