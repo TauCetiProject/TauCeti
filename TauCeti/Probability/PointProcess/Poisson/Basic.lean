@@ -163,6 +163,19 @@ theorem IsPoissonRandomMeasure.hasLaw_natFloor (h : IsPoissonRandomMeasure P N �
     simp [Function.comp_def]
   simpa only [hmap, Function.comp_def] using hp
 
+/-- The real count of a Poisson random measure on a measurable set of finite intensity has the
+real-valued Poisson law of mean the intensity of the set. -/
+theorem IsPoissonRandomMeasure.hasLaw_toReal (h : IsPoissonRandomMeasure P N Λ)
+    {A : Set X} (hA : MeasurableSet A) (hfin : Λ A < ∞) :
+    HasLaw (fun ω ↦ (N ω A).toReal) Po(ℝ, (Λ A).toNNReal) P := by
+  have hp := (hasLaw_map (P := (poissonMeasure (Λ A).toNNReal).map (Nat.cast : ℕ → ℝ≥0∞))
+    ENNReal.measurable_toReal.aemeasurable).comp (h.hasLaw hA hfin)
+  have hmap : ((poissonMeasure (Λ A).toNNReal).map (Nat.cast : ℕ → ℝ≥0∞)).map ENNReal.toReal =
+      Po(ℝ, (Λ A).toNNReal) := by
+    rw [Measure.map_map ENNReal.measurable_toReal Measurable.of_discrete]
+    simp [Function.comp_def]
+  simpa only [hmap, Function.comp_def] using hp
+
 /-- A count on a measurable set of infinite intensity is almost surely infinite. -/
 theorem IsPoissonRandomMeasure.ae_eq_top (h : IsPoissonRandomMeasure P N Λ)
     {A : Set X} (hA : MeasurableSet A) (hΛ : Λ A = ∞) :
