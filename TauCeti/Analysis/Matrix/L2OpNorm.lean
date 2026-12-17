@@ -17,7 +17,6 @@ import TauCeti.Analysis.Matrix.Frobenius
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
 import TauCeti.LinearAlgebra.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.PosSemidef.LDL
-import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
 # The `ℓ²` operator norm as a normed real algebra
@@ -197,40 +196,6 @@ theorem _root_.IsStarProjection.l2_opNorm_mul_le_right {m : Type*} [Fintype m] {
   (l2_opNorm_mul X P).trans <|
     mul_le_of_le_one_right (norm_nonneg X) (hP.norm_le (E := Matrix n n 𝕜))
 
-/-- Selecting the rows of the identity along an injective map gives a matrix of `ℓ²` operator norm
-at most one: its rows are orthonormal. -/
-private theorem l2_opNorm_one_submatrix_id_le {m : Type*} [Fintype m]
-    {e : m → n} (he : Function.Injective e) : ‖(1 : Matrix n n 𝕜).submatrix e id‖ ≤ 1 := by
-  classical
-  have h1 : (1 : Matrix n n 𝕜).submatrix e id * ((1 : Matrix n n 𝕜).submatrix e id)ᴴ = 1 := by
-    rw [conjTranspose_submatrix, conjTranspose_one]
-    exact submatrix_one_mul_submatrix_one ⟨e, he⟩
-  have h := l2_opNorm_mul_conjTranspose_self ((1 : Matrix n n 𝕜).submatrix e id)
-  rw [h1] at h
-  nlinarith [l2_opNorm_one_le (n := m) (𝕜 := 𝕜), norm_nonneg ((1 : Matrix n n 𝕜).submatrix e id)]
-
-/-- Restricting the rows and columns of a matrix along injective maps does not increase its `ℓ²`
-operator norm. In particular every block of a block matrix has norm at most that of the whole
-matrix. -/
-theorem l2_opNorm_submatrix_le {l m o : Type*} [Fintype l] [Fintype m] [Fintype o]
-    [DecidableEq o] (A : Matrix m n 𝕜) {e : l → m} {f : o → n} (he : Function.Injective e)
-    (hf : Function.Injective f) : ‖A.submatrix e f‖ ≤ ‖A‖ := by
-  classical
-  -- The restriction is `A` between a row selection and the adjoint of a column selection.
-  have hA : A.submatrix e f =
-      (1 : Matrix m m 𝕜).submatrix e id * A * ((1 : Matrix n n 𝕜).submatrix f id)ᴴ := by
-    ext i j
-    simp [Matrix.mul_apply, Matrix.one_apply]
-  rw [hA]
-  calc _ ≤ ‖(1 : Matrix m m 𝕜).submatrix e id‖ * ‖A‖ *
-        ‖((1 : Matrix n n 𝕜).submatrix f id)ᴴ‖ :=
-        (l2_opNorm_mul _ _).trans (mul_le_mul_of_nonneg_right (l2_opNorm_mul _ _) (norm_nonneg _))
-    _ ≤ 1 * ‖A‖ * 1 := by
-      rw [l2_opNorm_conjTranspose]
-      gcongr
-      exacts [l2_opNorm_one_submatrix_id_le he, l2_opNorm_one_submatrix_id_le hf]
-    _ = ‖A‖ := by ring
-
 omit [Fintype n] in
 /-- Selecting rows and columns of the identity along injective maps gives a matrix of `ℓ²` operator
 norm at most one. -/
@@ -263,6 +228,29 @@ theorem l2_opNorm_submatrix_one_le {l o : Type*} [Fintype l] [Fintype o] [Decida
     exact l2_opNorm_diagonal_le zero_le_one fun i ↦ by split_ifs <;> simp
   rw [l2_opNorm_mul_conjTranspose_self] at hle
   nlinarith [norm_nonneg A]
+
+/-- Restricting the rows and columns of a matrix along injective maps does not increase its `ℓ²`
+operator norm. In particular every block of a block matrix has norm at most that of the whole
+matrix. -/
+theorem l2_opNorm_submatrix_le {l m o : Type*} [Fintype l] [Fintype m] [Fintype o]
+    [DecidableEq o] (A : Matrix m n 𝕜) {e : l → m} {f : o → n} (he : Function.Injective e)
+    (hf : Function.Injective f) : ‖A.submatrix e f‖ ≤ ‖A‖ := by
+  classical
+  -- The restriction is `A` between a row selection and the adjoint of a column selection.
+  have hA : A.submatrix e f =
+      (1 : Matrix m m 𝕜).submatrix e id * A * ((1 : Matrix n n 𝕜).submatrix f id)ᴴ := by
+    ext i j
+    simp [Matrix.mul_apply, Matrix.one_apply]
+  rw [hA]
+  calc _ ≤ ‖(1 : Matrix m m 𝕜).submatrix e id‖ * ‖A‖ *
+        ‖((1 : Matrix n n 𝕜).submatrix f id)ᴴ‖ :=
+        (l2_opNorm_mul _ _).trans (mul_le_mul_of_nonneg_right (l2_opNorm_mul _ _) (norm_nonneg _))
+    _ ≤ 1 * ‖A‖ * 1 := by
+      rw [l2_opNorm_conjTranspose]
+      gcongr
+      exacts [l2_opNorm_submatrix_one_le he Function.injective_id,
+        l2_opNorm_submatrix_one_le hf Function.injective_id]
+    _ = ‖A‖ := by ring
 
 /-- A square block matrix with zero diagonal blocks has operator norm at most the sum of the
 norms of its off-diagonal blocks: it is the sum of the two blocks, each placed by partial
