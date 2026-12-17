@@ -57,7 +57,7 @@ private theorem sub_topPart_mem {a : ℤ} {c : GridChainMinus R n}
       G.alexanderFiltration R (a - 1) := by
   rw [mem_alexanderFiltration] at hc ⊢
   intro x e he
-  rw [Finsupp.sub_apply, MvPolynomial.mem_support_iff, AddMonoidAlgebra.coeff_sub_apply,
+  rw [sub_apply, MvPolynomial.mem_support_iff, AddMonoidAlgebra.coeff_sub_apply,
     G.coeff_decompose_alexanderChainMinusGrading] at he
   by_cases h : G.alexanderℤ x - (e.degree : ℤ) = a
   · simp [h] at he
@@ -75,7 +75,7 @@ theorem isFiltrationSplitting_alexanderFiltration :
     ⟨_, G.topPart_mem R a c, _, G.sub_topPart_mem R hc, add_sub_cancel _ _⟩
   disjoint a := Submodule.disjoint_def.mpr fun c hc hlow => by
     ext x e
-    simp only [Finsupp.zero_apply, AddMonoidAlgebra.coeff_zero]
+    simp only [zero_apply, AddMonoidAlgebra.coeff_zero]
     by_contra hne
     have he := MvPolynomial.mem_support_iff.mpr hne
     have h₁ := G.mem_alexanderChainMinusPiece.mp hc x e he
