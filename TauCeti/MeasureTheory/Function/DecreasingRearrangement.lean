@@ -17,7 +17,6 @@ import TauCeti.MeasureTheory.Measure.Continuity
 import TauCeti.Analysis.SpecificLimits.DyadicSum
 -- Proof-only: Minkowski's inequality for series of step functions.
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
-import TauCeti.MeasureTheory.Integral.Lebesgue.Exhaustion
 import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 
 /-!
@@ -1000,9 +999,10 @@ theorem lintegral_tsub_le_of_affine_rearrangement_bound
     (hb : ∀ s > 0, (∫⁻ r in Ioc 0 s, μ.decreasingRearrangement f r) ≤
       ENNReal.ofReal (a + l * s)) :
     ∫⁻ x, (f x - ENNReal.ofReal l) ∂μ ≤ ENNReal.ofReal a := by
-  rw [← μ.lintegral_decreasingRearrangement (hf.sub_const _)]
-  simp_rw [μ.decreasingRearrangement_sub_const, setLIntegral_Ioi_eq_iSup_Ioc_nat volume 0]
-  exact iSup_le (setLIntegral_tsub_decreasingRearrangement_le_of_affine_bound μ hl hb)
+  rw [← μ.iSup_integratedDecreasingRearrangement (hf.sub_const _)]
+  refine iSup_le fun n ↦ ?_
+  simp only [integratedDecreasingRearrangement_apply, μ.decreasingRearrangement_sub_const]
+  exact setLIntegral_tsub_decreasingRearrangement_le_of_affine_bound μ hl hb n
 
 private theorem lintegral_decreasingRearrangement_add_le_of_aemeasurable
     (hf : AEMeasurable f μ) (hg : AEMeasurable g μ)
