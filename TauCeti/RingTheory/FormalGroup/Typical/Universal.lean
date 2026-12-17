@@ -104,13 +104,13 @@ private theorem exists_eq_of_map_eq_hazewinkelFormalGroup {K : Type*} [CommRing 
     simp only [coeff_homogeneousComponent, MvPolynomial.coeff_coe, coeff_map] at h₁ h₂
     rw [hC]
     split_ifs at h₁ h₂ <;>
-    · simp only [map_zero, AddMonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul,
+    · simp only [map_zero, AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul,
         map_mul, Function.comp_apply, hC] at h₁ h₂
       simp only [u', lt_irrefl, ite_false, map_zero] at h₂
       linear_combination h₂ - h₁
   have h0 : (ι c + w n) • TauCeti.lazardCocycle (p ^ (n : ℕ)) K = 0 := by
     ext e
-    rw [AddMonoidAlgebra.coeff_smul, Finsupp.smul_apply, smul_eq_mul, hcoeff]
+    rw [AddMonoidAlgebra.coeff_smul, smul_apply, smul_eq_mul, hcoeff]
     rfl
   rw [TauCeti.smul_lazardCocycle_eq_zero_iff
     (hp.out.two_le.trans (Nat.le_self_pow n.ne_zero p))] at h0

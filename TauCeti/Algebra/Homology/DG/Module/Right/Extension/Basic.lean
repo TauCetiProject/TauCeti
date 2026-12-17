@@ -52,26 +52,6 @@ variable {R : Type uR} {A : Type uA} {B : Type uB}
   {dA : A →ₗ[R] A} {dB : B →ₗ[R] B}
   {hA : IsDGAlgebra 𝒜 dA} {hB : IsDGAlgebra ℬ dB}
 
--- The tensor grading is stated for packaged gradings; transport the actions to them.
-local instance {M : Type*} [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M]
-    {ℳ : ℤ → Submodule R M} [DirectSum.Decomposition ℳ]
-    [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece ℳ] :
-    SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece
-      (InternalGrading.ofDecomposition ℳ).piece := by
-  rw [InternalGrading.ofDecomposition_piece]
-  infer_instance
-
-local instance (f : DGAlgHom hA hB) : SetLike.GradedSMul 𝒜
-    (InternalGrading.ofDecomposition (DGAlgHom.bimoduleGrading f)).piece := by
-  rw [InternalGrading.ofDecomposition_piece]
-  infer_instance
-
-local instance (f : DGAlgHom hA hB) :
-    SetLike.GradedSMul (InternalGrading.ofDecomposition ℬ).opposite.piece
-      (InternalGrading.ofDecomposition (DGAlgHom.bimoduleGrading f)).piece := by
-  rw [InternalGrading.ofDecomposition_piece]
-  infer_instance
-
 namespace DGRightModule
 
 /-- The carrier `M ⊗_A B` of the extension of scalars of a right `A`-module `M` along a DG

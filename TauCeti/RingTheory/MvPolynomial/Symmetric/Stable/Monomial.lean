@@ -265,7 +265,7 @@ at `m_ν` is the number of ways of merging the parts of `μ` into those of `ν`.
 @[simp]
 theorem stableMsymmBasis_repr_stablePsumPart (μ ν : n.Partition) :
     (stableMsymmBasis R n).repr (stablePsumPart R μ) ν = Nat.Partition.mergeCount μ ν := by
-  simp [stablePsumPart_eq_sum_mergeCount_smul_stableMsymm, Finsupp.finsetSum_apply,
+  simp [stablePsumPart_eq_sum_mergeCount_smul_stableMsymm, sum_apply,
     Finsupp.single_apply]
 
 /-- **The monomial coordinates of a product of two monomial symmetric functions are the structure
@@ -352,7 +352,7 @@ theorem monomialBasis_repr_of_stableMsymm_mul_of_stableMsymm {m : ℕ} (μ : m.P
   · subst hk
     rw [DirectSum.of_eq_same, gMul_mul_stableSymmetricSubmodule,
       stableMsymmBasis_repr_stableSymmetricMul_stableMsymm_stableMsymm]
-  · rw [DirectSum.of_eq_of_ne _ _ _ (Ne.symm hk), map_zero, Finsupp.zero_apply,
+  · rw [DirectSum.of_eq_of_ne _ _ _ (Ne.symm hk), map_zero, zero_apply,
       Nat.Partition.msymmMulCoeff_eq_zero_of_ne μ ν κ (Ne.symm hk), Nat.cast_zero]
 
 end SymmetricFunction

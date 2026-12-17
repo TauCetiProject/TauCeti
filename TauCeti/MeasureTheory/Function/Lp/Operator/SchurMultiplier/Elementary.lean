@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.OperatorIdeal.Family.Schatten.Invariance
 public import TauCeti.MeasureTheory.Function.Lp.Operator.Integral.Kernel.Multiplication
 public import TauCeti.MeasureTheory.Function.Lp.Operator.SchurMultiplier.Basic
 
@@ -29,6 +30,8 @@ Schur multiplier is **bimodular**,
 
 * `TauCeti.SchattenClass.toContinuousLinearMap_schurMultiplierOperator_prodMul`:
   `S_{f ⊗ g}(A) = D_f A D_g`.
+* `MeasureTheory.Lp.toLinearMap_schurMultiplierOperator_prodMul`: `S_{f ⊗ g}` is the two-sided
+  multiplication `TauCeti.SchattenClass.compCompₗ D_f D_g`.
 * `TauCeti.SchattenClass.toContinuousLinearMap_schurMultiplierOperator_of_eq_comp`: bimodularity,
   `S_M(C) = D_f S_M(A) D_g` whenever `C = D_f A D_g`.
 * `TauCeti.schurMultiplierOperator_schurMultiplierOperator_prodMul`: bimodularity in `S₂`,
@@ -73,6 +76,14 @@ theorem toContinuousLinearMap_schurMultiplierOperator_prodMul (f : Lp 𝕜 ∞ �
       multiplicationOperator f ∘L A.toContinuousLinearMap ∘L multiplicationOperator g := by
   rw [toContinuousLinearMap_schurMultiplierOperator,
     integralOperatorL2_multiplicationOperator_prodMul, integralOperatorL2_kernel]
+
+/-- The Schur multiplier with elementary symbol `(x, y) ↦ f x * g y`, as a linear map on `S₂`, is
+the two-sided multiplication `A ↦ D_f A D_g`. -/
+theorem _root_.MeasureTheory.Lp.toLinearMap_schurMultiplierOperator_prodMul (f : Lp 𝕜 ∞ μ)
+    (g : Lp 𝕜 ∞ ν) :
+    (schurMultiplierOperator (prodMul f g)).toLinearMap =
+      compCompₗ (multiplicationOperator (p := 2) (E := 𝕜) f) (multiplicationOperator g) :=
+  LinearMap.ext fun A ↦ OperatorGauge.Carrier.ext (by simp)
 
 /-- **Bimodularity of Schur multipliers.** If `C = D_f A D_g` for Hilbert–Schmidt operators `A`
 and `C`, then `S_M(C) = D_f S_M(A) D_g`. -/

@@ -14,6 +14,7 @@ import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.UnitQuotient
 import TauCeti.NumberTheory.ModularForms.ThetaLift.WeilIdele.InverseDifferent
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting.Existence
 import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.Splitting.Restriction
+import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.IntegralSqrt
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
 

@@ -75,6 +75,8 @@ the coordinate `u` makes the form negative.
   `B - Gᴴ * A * G` is that of `B` minus that of `A` pulled back along `G`.
 * `Matrix.star_dotProduct_conjTranspose_mul_mulVec`: the sesquilinear form of `Aᴴ * B` pulls back
   the standard form along `A` and `B`.
+* `Matrix.star_mulVec_dotProduct`: moving a matrix across `⟨x, y⟩ = star x ⬝ᵥ y` replaces it
+  by its conjugate transpose.
 * `Matrix.star_mulVec_dotProduct_mulVec_of_conjTranspose_mul_eq`: if `Sᴴ * G₁ = G₂ * T`, then
   `star (S *ᵥ ξ) ⬝ᵥ (G₁ *ᵥ η) = star ξ ⬝ᵥ (G₂ *ᵥ (T *ᵥ η))`.
 * `Matrix.IsHermitian.star_dotProduct_mulVec_eq_mul_conjTranspose_of_mul_eq_smul_one`: if `G₂` is
@@ -215,6 +217,13 @@ theorem Matrix.star_dotProduct_conjTranspose_mul_mulVec {k l₁ l₂ α : Type*}
     (B : Matrix k l₂ α) (x : l₁ → α) (y : l₂ → α) :
     star x ⬝ᵥ (Aᴴ * B) *ᵥ y = star (A *ᵥ x) ⬝ᵥ B *ᵥ y := by
   rw [← mulVec_mulVec, dotProduct_mulVec, star_mulVec]
+
+/-- Moving a matrix across the form `⟨x, y⟩ = star x ⬝ᵥ y` replaces it by its conjugate transpose:
+`star (M *ᵥ x) ⬝ᵥ y = star x ⬝ᵥ (Mᴴ *ᵥ y)`. -/
+theorem Matrix.star_mulVec_dotProduct {m n α : Type*} [Fintype m] [Fintype n]
+    [NonUnitalSemiring α] [StarRing α] (M : Matrix m n α) (x : n → α) (y : m → α) :
+    star (M *ᵥ x) ⬝ᵥ y = star x ⬝ᵥ (Mᴴ *ᵥ y) := by
+  rw [star_mulVec, ← dotProduct_mulVec]
 
 /-- If `Sᴴ * G₁ = G₂ * T`, then `T` is the right adjoint of `S` between the sesquilinear forms of
 `G₁` and `G₂`: `star (S *ᵥ ξ) ⬝ᵥ (G₁ *ᵥ η) = star ξ ⬝ᵥ (G₂ *ᵥ (T *ᵥ η))`. -/
@@ -528,6 +537,21 @@ theorem mem_signedCoordinateVectors_iff_dotProduct_self_eq_one {v : ι → ℤ} 
   rw [mem_signedCoordinateVectors, ← sum_sq_eq_one_iff, dotProduct]
   simp only [sq]
 
+/-- **A vector with integral coordinates and norm one is `±eₐ`**, in any ring of characteristic
+zero: its coordinates form an integral vector of norm one, a signed coordinate vector. -/
+theorem exists_eq_single_or_eq_neg_single_of_dotProduct_self_eq_one {R : Type*} [Ring R]
+    [CharZero R] {v : ι → R} (hv : ∀ a, ∃ z : ℤ, v a = z) (h1 : v ⬝ᵥ v = 1) :
+    ∃ a, v = Pi.single a 1 ∨ v = -Pi.single a 1 := by
+  choose z hz using hv
+  obtain rfl : v = fun a ↦ (z a : R) := funext hz
+  have hz1 : z ⬝ᵥ z = 1 := by
+    rw [← Int.cast_inj (α := R), Int.cast_one, ← h1]
+    simp [dotProduct]
+  obtain ⟨a, ha | ha⟩ := mem_signedCoordinateVectors.mp
+    (mem_signedCoordinateVectors_iff_dotProduct_self_eq_one.mpr hz1) <;>
+    refine ⟨a, ?_⟩ <;> [left; right] <;> funext b <;> rcases eq_or_ne b a with rfl | hb <;>
+    simp [*]
+
 /-- The zero vector is not a signed coordinate vector. -/
 @[simp]
 theorem zero_notMem_signedCoordinateVectors : (0 : ι → ℤ) ∉ signedCoordinateVectors ι := by
@@ -558,3 +582,34 @@ theorem sum_signedCoordinateVectors : ∑ v ∈ signedCoordinateVectors ι, v = 
   simp
 
 end TauCeti
+
+namespace Matrix
+
+/-- For a hermitian matrix `T` on `R^κ` whose rows at `e (Sum.inr i)` agree with those of the
+identity matrix, evaluating the hermitian form `v ↦ star v ⬝ᵥ T *ᵥ v` on `Sum.elim w z ∘ e.symm`
+splits orthogonally into the form of `T.submatrix (e ∘ Sum.inl) (e ∘ Sum.inl)` at `w` plus
+`star z ⬝ᵥ z`. -/
+theorem IsHermitian.star_sumElim_dotProduct_mulVec_of_apply_eq_one_apply {R κ₂ B κ : Type*}
+    [NonAssocSemiring R] [StarAddMonoid R] [Fintype κ₂] [Fintype B] [Fintype κ] [DecidableEq κ]
+    {T : Matrix κ κ R} (hT : T.IsHermitian) (e : κ₂ ⊕ B ≃ κ)
+    (h_orth : ∀ (i : B) (k : κ), T (e (Sum.inr i)) k = (1 : Matrix κ κ R) (e (Sum.inr i)) k)
+    (w : κ₂ → R) (z : B → R) :
+    star (Sum.elim w z ∘ e.symm) ⬝ᵥ T *ᵥ (Sum.elim w z ∘ e.symm) =
+      star w ⬝ᵥ T.submatrix (e ∘ Sum.inl) (e ∘ Sum.inl) *ᵥ w + star z ⬝ᵥ z := by
+  classical
+  have hsub : T.submatrix e e =
+      Matrix.fromBlocks (T.submatrix (e ∘ Sum.inl) (e ∘ Sum.inl)) 0 0 1 := by
+    ext (i | i) (j | j)
+    · simp
+    · simpa [hT.apply] using congrArg star (h_orth j (e (Sum.inl i)))
+    · simpa using h_orth i (e (Sum.inl j))
+    · simpa [Matrix.one_apply] using h_orth i (e (Sum.inr j))
+  calc star (Sum.elim w z ∘ e.symm) ⬝ᵥ T *ᵥ (Sum.elim w z ∘ e.symm)
+      = star (Sum.elim w z) ⬝ᵥ (T.submatrix e e *ᵥ Sum.elim w z) := by
+        rw [Matrix.submatrix_mulVec_equiv]
+        exact comp_equiv_symm_dotProduct (star (Sum.elim w z)) _ e
+    _ = star w ⬝ᵥ T.submatrix (e ∘ Sum.inl) (e ∘ Sum.inl) *ᵥ w + star z ⬝ᵥ z := by
+        rw [hsub]
+        simp [fromBlocks_mulVec, Function.star_sumElim, sumElim_dotProduct_sumElim]
+
+end Matrix

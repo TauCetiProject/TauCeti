@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Symplectic.Floer.Rescaling.Soft
 public import TauCeti.Geometry.Symplectic.Floer.Rescaling.WholePlane
 import TauCeti.Analysis.Normed.Module.Ball.Rescale
 import TauCeti.Geometry.Symplectic.Floer.Compactness.RemovableSingularity.Discrete
-import TauCeti.MeasureTheory.Integral.Bochner.Affine
 import TauCeti.MeasureTheory.Integral.EnergyConcentration
 import TauCeti.MeasureTheory.Integral.SoftRescaling
 import TauCeti.Topology.Algebra.Module.AddSMul
@@ -89,8 +88,8 @@ across infinity
 concerns annuli of radii comparable to the composed scales: the rest of the domain, which carries
 the energy of the earlier levels, does not enter.
 
-This file does not prove the no-energy-loss estimate on the necks between levels, or assemble the
-levels into a tree.
+This file does not prove the no-energy-loss estimate on the necks between levels. The levels are
+assembled into a tree in `TauCeti.Geometry.Symplectic.Floer.Rescaling.Tree`.
 
 ## References
 
@@ -140,21 +139,9 @@ omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
 private theorem integrable_rescaledDensity {u : ℝ × ℝ → M} {B : Set (ℝ × ℝ)}
     (hB : MeasurableSet B) (hint : IntegrableOn (ω.floerEnergyDensity Ks Kt u) B) (c : ℝ × ℝ)
     (ε : ℝ) : Integrable (rescaledDensity ω Ks Kt u B c ε) := by
-  have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
   have hφ : Measurable fun w : ℝ × ℝ ↦ c + ε • w := by fun_prop
   rw [rescaledDensity, integrable_indicator_iff (hφ hB)]
-  have hF : ω.floerEnergyDensity (fun w x ↦ ε * Ks (c + ε • w) x)
-      (fun w x ↦ ε * Kt (c + ε • w) x) (fun w ↦ u (c + ε • w)) =
-      fun w ↦ ε ^ 2 * ω.floerEnergyDensity Ks Kt u (c + ε • w) :=
-    funext fun _ ↦ ω.floerEnergyDensity_rescale
-  rw [hF]
-  rcases eq_or_ne ε 0 with rfl | hε
-  · simp
-  · -- Change of variables along the invertible affine map `w ↦ c + ε • w`.
-    have h := ((ContinuousLinearEquiv.smulLeft (Units.mk0 ε hε)).integrableOn_image_affine_iff c
-      (ω.floerEnergyDensity Ks Kt u) ((fun w ↦ c + ε • w) ⁻¹' B) volume).1
-      (hint.mono_set (image_preimage_subset _ _))
-    exact h.const_mul _
+  exact ω.integrableOn_floerEnergyDensity_rescale (hint.mono_set (image_preimage_subset _ _))
 
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
 /-- In the rescaled plane, the integral of `rescaledDensity` over a ball `B_r(w)` inside a ball
@@ -280,7 +267,7 @@ omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
 `s'ₙ → w₀` be scales and centres of the rescaled plane for which the disc `B_{εₙ ε'ₙ}(sₙ + εₙ s'ₙ)`
 eventually carries energy `a`. Then for every `δ > m - a` and every `R`, the energy of `uₙ` on the
 annulus of radii `εₙ ε'ₙ` and `εₙ ε'ₙ R` about `sₙ + εₙ s'ₙ` is eventually less than `δ`. -/
-private theorem eventually_setIntegral_ball_sdiff_ball_lt (hω : ω.IsNondegenerate) {z₀ : ℝ × ℝ}
+theorem eventually_setIntegral_ball_sdiff_ball_lt (hω : ω.IsNondegenerate) {z₀ : ℝ × ℝ}
     {ρ : ℝ} (hρ : 0 < ρ)
     (hJt : ∀ z ∈ closedBall z₀ ρ, ∀ x, (hω.symplecticFormAt x).Tames (J z x))
     {u : ℕ → ℝ × ℝ → M}

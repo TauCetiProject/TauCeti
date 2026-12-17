@@ -11,8 +11,11 @@ public import Mathlib.Probability.Independence.Basic
 public import Mathlib.Probability.Martingale.Basic
 public import Mathlib.Probability.UniformOn
 public import TauCeti.MeasureTheory.Measure.DyadicLevel
+public import TauCeti.Probability.Martingale.OnCover
 import TauCeti.MeasureTheory.Function.ConditionalExpectation
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.DyadicLevel
 import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
+import TauCeti.MeasureTheory.MeasurableSpace.EventuallyMeasurable
 import TauCeti.Probability.Martingale.Basic
 import TauCeti.Probability.Independence.CondExp
 import TauCeti.Probability.Independence.DisjointBlocks
@@ -71,10 +74,10 @@ Conversely every such process is a martingale for the binary filtration.
   `j.toNat` bits come from `TauCeti.IsPaleyWalshFiltration.exists_measurable_ae_eq_bitPrefix`.
 * `TauCeti.IsPaleyWalshFiltration.exists_ae_eq_paleyWalshProcess`: every martingale for a
   Paley–Walsh filtration is a Paley–Walsh martingale, up to null sets.
-* `TauCeti.IsPaleyWalshFiltration.aestronglyMeasurable_norm_sub`: the norm of the difference of a
-  martingale at time `n + 1` is almost everywhere strongly measurable for the level `F n`, so an
-  `F n`-strongly measurable version of it is a predictable majorant of the differences almost
-  everywhere.
+* `TauCeti.IsPaleyWalshFiltration.memLp_of_stronglyAdapted`: a process adapted to a Paley–Walsh
+  filtration is in every `Lᵖ` at every time.
+* `TauCeti.IsPaleyWalshFiltration.ae_eq_of_nonpos`: a martingale on a cover for a Paley–Walsh
+  filtration does not move before time zero.
 * `TauCeti.martingale_paleyWalshProcess`: conversely, every Paley–Walsh process is a martingale
   for the binary filtration.
 * `TauCeti.paleyWalshProcess_eq_comp_bitPrefix`: at time `j` a Paley–Walsh process equals
@@ -176,6 +179,23 @@ theorem comap_bitPrefix_eq_iSup (r : ℕ → Ω → Bool) (n : ℕ) :
     funext fun ω ↦ funext fun i ↦ bitPrefix_apply r n ω i
   rw [← htop, hpre]
   exact MeasurableSpace.comap_process_pi fun i : Fin n ↦ r i
+
+/-- The bits among the first `N` with index less than `j` generate the same
+sigma-algebra as the first `min j.toNat N` bits. -/
+theorem iSup_comap_of_lt_eq_comap_bitPrefix (r : ℕ → Ω → Bool) (N : ℕ) (j : ℤ) :
+    (⨆ i : Fin N, ⨆ (_ : ((i : ℕ) : ℤ) < j),
+      MeasurableSpace.comap (r i) (⊤ : MeasurableSpace Bool)) =
+      MeasurableSpace.comap (bitPrefix r (min j.toNat N)) inferInstance := by
+  rw [comap_bitPrefix_eq_iSup]
+  refine le_antisymm (iSup₂_le fun i hi ↦ le_iSup_of_le ⟨i, ?_⟩ le_rfl)
+    (iSup_le fun i ↦ le_iSup₂_of_le (⟨i, ?_⟩ : Fin N) ?_ le_rfl)
+  · have := i.isLt
+    omega
+  · have := i.isLt
+    omega
+  · have := i.isLt
+    simp only
+    omega
 
 /-- The atom of the first `n` bits with prefix `e` is the union of the atoms of the first `n + 1`
 bits whose prefixes extend `e`. -/
@@ -418,18 +438,11 @@ theorem isPaleyWalshFiltration_iff {F : Filtration ℤ m} :
           A =ᵐ[μ] s := by
   constructor
   · intro hF
-    refine ⟨hF.measurable, hF.iIndepFun, hF.measure_preimage_singleton, fun j s ↦ ⟨?_, ?_⟩⟩ <;>
-      rintro ⟨A, hA, hAs⟩
-    · obtain ⟨t, ht, hAt⟩ := hF.exists_ae_eq_comap j A hA
-      exact ⟨t, ht, hAt.symm.trans hAs⟩
-    · obtain ⟨t, ht, hAt⟩ := hF.exists_ae_eq_of_comap j A hA
-      exact ⟨t, ht, hAt.symm.trans hAs⟩
+    exact ⟨hF.measurable, hF.iIndepFun, hF.measure_preimage_singleton, fun j ↦
+      forall_exists_eventuallyEq_iff.1 ⟨hF.exists_ae_eq_comap j, hF.exists_ae_eq_of_comap j⟩⟩
   · rintro ⟨hr, hind, hfair, h⟩
-    refine ⟨hr, hind, hfair, fun j s hs ↦ ?_, fun j s hs ↦ ?_⟩
-    · obtain ⟨t, ht, hts⟩ := (h j s).1 ⟨s, hs, .rfl⟩
-      exact ⟨t, ht, hts.symm⟩
-    · obtain ⟨t, ht, hts⟩ := (h j s).2 ⟨s, hs, .rfl⟩
-      exact ⟨t, ht, hts.symm⟩
+    exact ⟨hr, hind, hfair, fun j ↦ (forall_exists_eventuallyEq_iff.2 (h j)).1,
+      fun j ↦ (forall_exists_eventuallyEq_iff.2 (h j)).2⟩
 
 namespace IsPaleyWalshFiltration
 
@@ -443,6 +456,14 @@ theorem condExp_ae_eq_condExp_comap [CompleteSpace E] (hF : IsPaleyWalshFiltrati
   MeasureTheory.condExp_ae_eq_condExp_of_forall_exists_ae_eq (F.le j)
     (measurable_bitPrefix (fun i ↦ hF.measurable i)).comap_le (hF.exists_ae_eq_comap j)
     (hF.exists_ae_eq_of_comap j)
+
+/-- The nonpositive levels of a Paley–Walsh filtration are trivial up to null sets, so
+conditioning on one of them is conditioning on the level at time zero. -/
+theorem condExp_ae_eq_condExp_zero [CompleteSpace E] (hF : IsPaleyWalshFiltration μ F r) {j : ℤ}
+    (hj : j ≤ 0) (g : Ω → E) : μ[g | F j] =ᵐ[μ] μ[g | F 0] := by
+  have h := hF.condExp_ae_eq_condExp_comap j g
+  rw [Int.toNat_of_nonpos hj] at h
+  exact h.trans (hF.condExp_ae_eq_condExp_comap 0 g).symm
 
 /-- An integrable function measurable at level `n` of a Paley–Walsh filtration is, up to a null
 set, the function of the first `n` bits given by its averages over their atoms. -/
@@ -579,6 +600,17 @@ theorem paleyWalshProcess_zero_smul_eq_sum {𝕂 F : Type*} [AddCommGroup F]
   rw [paleyWalshProcess_zero_eq_sum]
   ext ω
   simp only [Finset.sum_apply, Pi.smul_apply, paleyWalshIncrement_smul]
+
+/-- A predictable family of additive maps commutes with the corresponding Paley–Walsh
+increment, acting on its amplitude. -/
+theorem map_paleyWalshIncrement {A B F : Type*} [AddGroup A] [AddGroup B]
+    [FunLike F A B] [AddMonoidHomClass F A B] (r : ℕ → Ω → Bool)
+    (T : (k : ℕ) → (Fin k → Bool) → F) (v : (k : ℕ) → (Fin k → Bool) → A)
+    (k : ℕ) (ω : Ω) :
+    T k (bitPrefix r k ω) (paleyWalshIncrement r v k ω) =
+      paleyWalshIncrement r (fun k a ↦ T k a (v k a)) k ω := by
+  simp only [paleyWalshIncrement_apply]
+  split <;> simp only [map_neg]
 
 /-- Linear maps commute with a Paley–Walsh process, acting on its initial value and
 amplitudes. -/
@@ -941,17 +973,22 @@ theorem exists_ae_eq_paleyWalshProcess [CompleteSpace E] (hF : IsPaleyWalshFiltr
   · obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le hj.le
     exact hnat n
 
-/-- **Predictable jump norms.** For a martingale on a Paley–Walsh filtration, the norm
-`‖f (n + 1) - f n‖` of the difference at time `n + 1` is almost everywhere strongly measurable
-for the earlier level `F n`. -/
-theorem aestronglyMeasurable_norm_sub [CompleteSpace E] (hF : IsPaleyWalshFiltration μ F r)
-    (hf : Martingale f F μ) (n : ℕ) :
-    AEStronglyMeasurable[F n] (fun ω ↦ ‖f (n + 1) ω - f n ω‖) μ := by
-  obtain ⟨x, v, hv⟩ := hF.exists_ae_eq_paleyWalshProcess hf
-  refine (hF.aestronglyMeasurable_comp_bitPrefix n fun e ↦ ‖v (n : ℤ).toNat e‖).congr ?_
-  filter_upwards [hv (n + 1), hv n] with ω h₁ h₂
-  rw [h₁, h₂, paleyWalshProcess_natCast_add_one, add_sub_cancel_left, Int.toNat_natCast]
-  split_ifs <;> simp
+omit [NormedSpace ℝ E] in
+/-- A process adapted to a Paley–Walsh filtration lies in every `Lᵖ`, including `L∞`, at every
+time, since every level is a dyadic level. -/
+theorem memLp_of_stronglyAdapted (hF : IsPaleyWalshFiltration μ F r) {g : ℤ → Ω → E}
+    (hg : StronglyAdapted F g) (j : ℤ) (p : ENNReal) : MemLp (g j) p μ :=
+  (hF.dyadicLevel j).memLp (F.le j) (hg j).aestronglyMeasurable p
+
+/-- A martingale on a cover for a Paley–Walsh filtration is almost everywhere constant up to
+time zero. -/
+theorem ae_eq_of_nonpos [CompleteSpace E] (hF : IsPaleyWalshFiltration μ F r)
+    (hf : MartingaleOnCover f F μ) {j : ℤ} (hj : j ≤ 0) : f j =ᵐ[μ] f 0 := by
+  have := hF.iIndepFun.isProbabilityMeasure
+  have h0 := (hf.sigmaIntegrable le_rfl).integrable_of_dyadicLevel (hF.dyadicLevel 0)
+  exact ((hf.isRelativeCondExp hj).ae_eq_condExp h0).trans <|
+    (hF.condExp_ae_eq_condExp_zero hj _).trans <| .of_eq <|
+      condExp_of_stronglyMeasurable (F.le 0) (hf.stronglyAdapted 0) h0
 
 end IsPaleyWalshFiltration
 

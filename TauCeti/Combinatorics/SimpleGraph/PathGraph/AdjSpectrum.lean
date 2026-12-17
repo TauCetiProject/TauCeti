@@ -12,6 +12,7 @@ public import Mathlib.NumberTheory.Real.GoldenRatio
 import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.RootsExtrema
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Extremal
 
 /-!
 # The adjacency spectrum of the path
@@ -29,6 +30,8 @@ exhaust the spectrum.
 ## Main results
 
 - `TauCeti.pathSinVec` : the `j`-th sine vector of `pathGraph n`.
+- `TauCeti.strictAntiOn_two_mul_cos_pi_mul_add_one_div` : the eigenvalue parametrization
+  `j ↦ 2 cos (π (j + 1) / (n + 1))` is strictly antitone on its index range.
 - `SimpleGraph.adjMatrix_pathGraph_mulVec_pathSinVec` : the sine vectors are eigenvectors.
 - `SimpleGraph.adjSpectrum_pathGraph` :
   `A(Pₙ)` has spectrum `{2 cos (π (j + 1) / (n + 1)) | j < n}`.
@@ -77,6 +80,23 @@ theorem pathSinVec_ne_zero {n j : ℕ} (hj0 : 1 ≤ j) (hjn : j ≤ n) : pathSin
     have : (j : ℝ) ≤ n := by exact_mod_cast hjn
     nlinarith [pi_pos]
   linarith [sin_pos_of_pos_of_lt_pi hpos hlt]
+
+/-- The eigenvalue parametrization of the path is strictly antitone on its index range:
+`j ↦ 2 cos (π (j + 1) / (n + 1))` decreases strictly for `j ≤ n`. The angles are the
+Chebyshev nodes `Polynomial.Chebyshev.node (n + 1) (j + 1)`, whose ordering is
+`Polynomial.Chebyshev.node_lt`. This is the ordering step behind
+`SimpleGraph.largestEigenvalue_pathGraph`. -/
+theorem strictAntiOn_two_mul_cos_pi_mul_add_one_div (n : ℕ) :
+    StrictAntiOn (fun j : ℕ => 2 * cos (π * ((j : ℝ) + 1) / (n + 1))) {j | j ≤ n} := by
+  intro a _ha b hb hab
+  simp only [Set.mem_ofPred_eq] at hb
+  have hnode := Polynomial.Chebyshev.node_lt (n := n + 1) (i := a + 1) (j := b + 1)
+    (Nat.succ_le_succ hb) (Nat.succ_lt_succ hab)
+  simp only [Polynomial.Chebyshev.node] at hnode
+  push_cast at hnode
+  dsimp only
+  simp only [mul_comm π]
+  exact mul_lt_mul_of_pos_left hnode (by norm_num)
 
 end TauCeti
 
@@ -145,7 +165,6 @@ theorem adjSpectrum_pathGraph (n : ℕ) :
 /-- **The largest eigenvalue of the path** is `2 cos (π / (n + 1))`, the eigenvalue at `j = 1`. -/
 theorem largestEigenvalue_pathGraph (n : ℕ) [Nonempty (Fin n)] :
     (pathGraph n).largestEigenvalue = 2 * cos (π / (n + 1)) := by
-  have hn : (0 : ℝ) < n + 1 := by positivity
   have h0 : 0 < n := Fin.pos_iff_nonempty.2 inferInstance
   refine le_antisymm ?_ ?_
   · have hmem := (pathGraph n).largestEigenvalue_mem_adjSpectrum
@@ -153,13 +172,8 @@ theorem largestEigenvalue_pathGraph (n : ℕ) [Nonempty (Fin n)] :
     obtain ⟨j, hj, hj_eq⟩ := Multiset.mem_map.1 hmem
     rw [← hj_eq]
     have hj_lt : j < n := Multiset.mem_range.1 hj
-    have : (1 : ℝ) ≤ (j : ℝ) + 1 := by exact_mod_cast Nat.succ_pos j
-    have hjn : (j : ℝ) + 1 ≤ n + 1 := by exact_mod_cast Nat.succ_le_succ hj_lt.le
-    have hle : π / (n + 1) ≤ π * ((j : ℝ) + 1) / (n + 1) :=
-      div_le_div_of_nonneg_right (by nlinarith [pi_pos]) hn.le
-    have hπ : π * ((j : ℝ) + 1) / (n + 1) ≤ π := by
-      rw [div_le_iff₀ hn]; nlinarith [pi_pos]
-    linarith [cos_le_cos_of_nonneg_of_le_pi (by positivity) hπ hle]
+    simpa using (TauCeti.strictAntiOn_two_mul_cos_pi_mul_add_one_div n).antitoneOn
+      (Nat.zero_le n) hj_lt.le (Nat.zero_le j)
   · apply le_largestEigenvalue_of_mem_adjSpectrum
     rw [adjSpectrum_pathGraph]
     exact Multiset.mem_map.2 ⟨0, Multiset.mem_range.2 h0, by simp⟩

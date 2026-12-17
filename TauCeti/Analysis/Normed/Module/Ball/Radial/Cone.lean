@@ -220,7 +220,7 @@ theorem lipschitzWith_sphereCone {a b : ℝ≥0} (ha : ∀ u, ‖f u‖ ≤ a) (
   refine (norm_add_le _ _).trans ?_
   rw [norm_smul, norm_smul, Real.norm_eq_abs, Real.norm_of_nonneg hs.le]
   nlinarith [mul_le_mul hrs (ha p) (norm_nonneg _) (norm_nonneg _),
-    mul_le_mul_of_nonneg_left hfpq hs.le, mul_le_mul_of_nonneg_left hpq b.property]
+    mul_le_mul_of_nonneg_left hfpq hs.le, mul_le_mul_of_nonneg_left hpq b.val_nonneg]
 
 /-- The cone over a continuous map whose values are bounded in norm is continuous. -/
 theorem continuous_sphereCone (hf : Continuous f) {c : ℝ} (hc : ∀ u, ‖f u‖ ≤ c) :

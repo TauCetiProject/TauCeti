@@ -255,6 +255,20 @@ variable (F) in
 theorem proj_homeomorph (b : B) (p : E b) : proj F E (homeomorph F E ⟨b, p⟩) = b := by
   rw [proj, Homeomorph.symm_apply_apply]
 
+/-- **A map lying over a map to the base is a family of points of the fibres.** If `q x` lies over
+`f x` for every `x ∈ s` and the fibres over `f` are nonempty, then on `s` the map `q` is
+`x ↦ ⟨f x, σ x⟩` for a family `σ x` of points of the fibres over `f x`. -/
+theorem exists_eqOn_homeomorph_mk {M : Type*} {f : M → B} {q : M → ManifoldTotalSpace F E}
+    {s : Set M} [∀ x, Nonempty (E (f x))] (h : ∀ x ∈ s, proj F E (q x) = f x) :
+    ∃ σ : ∀ x, E (f x), Set.EqOn (fun x ↦ homeomorph F E ⟨f x, σ x⟩) q s := by
+  classical
+  refine ⟨fun x ↦ if hx : proj F E (q x) = f x then
+    cast (congrArg E hx) ((homeomorph F E).symm (q x)).snd else Classical.arbitrary _,
+    fun x hx ↦ ?_⟩
+  simp only [dite_eq_left (h x hx)]
+  exact (congrArg (homeomorph F E) (TotalSpace.mk_cast (h x hx) _)).trans
+    (Homeomorph.apply_symm_apply _ _)
+
 end Proj
 
 variable (F E) in
