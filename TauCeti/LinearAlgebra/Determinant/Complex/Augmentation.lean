@@ -56,6 +56,9 @@ orientations; this file proves only the linear algebra.
   `Module.Ray.complexAugmentationSign_rayOfNeZero_eq_neg_one_iff`,
   `Module.Ray.complexAugmentationSign_rayOfNeZero_eq_iff`: the sign is read off any vector
   of the orientation.
+* `Module.Ray.complexAugmentationSign_rayOfNeZero_detLineEquivOfBijectiveProd_symm`: the
+  orientations corresponding to the same vector of `det V` for two bijective augmented maps have
+  the same sign.
 * `Module.Ray.complexAugmentationSign_neg`: the opposite orientation has the opposite sign.
 * `Module.Ray.complexAugmentationSign_eq_of_eq_one_iff`: at bijective augmented maps, two
   orientations whose signs are `1` together have the same sign.
@@ -215,6 +218,23 @@ theorem complexAugmentationSign_eq_of_eq_one_iff (h : Function.Bijective (f.prod
   · exact absurd (key.2 hs) (by rw [ht]; decide)
   · exact absurd (key.1 ht) (by rw [hs]; decide)
   · rw [hs, ht]
+
+/-- **The complex sign of the orientation corresponding to a vector of `det V`.** If `f.prod g` and
+`f'.prod g'` are bijective, with conditions in the same space `V`, the orientations of the
+elements of `det f` and `det f'` corresponding to a nonzero `c ∈ det V` under
+`LinearMap.detLineEquivOfBijectiveProd` have the same complex sign: both are `1` exactly when `c`
+is complex positive. -/
+theorem complexAugmentationSign_rayOfNeZero_detLineEquivOfBijectiveProd_symm
+    (h : Function.Bijective (f.prod g)) (h' : Function.Bijective (f'.prod g'))
+    {c : detLine ℝ V} (hc : c ≠ 0) :
+    (rayOfNeZero ℝ ((f'.detLineEquivOfBijectiveProd g' h').symm c)
+        ((LinearEquiv.map_ne_zero_iff _).2 hc)).complexAugmentationSign g' =
+      (rayOfNeZero ℝ ((f.detLineEquivOfBijectiveProd g h).symm c)
+        ((LinearEquiv.map_ne_zero_iff _).2 hc)).complexAugmentationSign g := by
+  refine complexAugmentationSign_eq_of_eq_one_iff h h' ?_
+  rw [complexAugmentationSign_rayOfNeZero_eq_one_iff h',
+    complexAugmentationSign_rayOfNeZero_eq_one_iff h, LinearEquiv.apply_symm_apply,
+    LinearEquiv.apply_symm_apply]
 
 /-- **The complex sign is invariant under isomorphisms of kernels and cokernels.** Let `e₁` and
 `e₂` be isomorphisms of the kernels and of the cokernels of `f` and `f'`, with `e₁` compatible with
