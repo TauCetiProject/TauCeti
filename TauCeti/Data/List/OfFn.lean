@@ -74,6 +74,11 @@ theorem take_succ_ofFn (f : Fin n → α) (i : Fin n) :
     (ofFn f).take (i.val + 1) = (ofFn f).take i.val ++ [f i] := by
   simp [take_add_one]
 
+/-- The index of a block entry is the total length of the preceding blocks plus its offset. -/
+theorem val_finSigmaFinEquiv_eq_sum_take_ofFn {k : Fin n → ℕ} (i : Fin n) (j : Fin (k i)) :
+    (finSigmaFinEquiv (n := k) ⟨i, j⟩).val = ((ofFn k).take i).sum + j := by
+  simp only [← Fin.ofFn_take_eq_take_ofFn i.isLt.le, sum_ofFn, finSigmaFinEquiv_apply, Fin.take]
+
 /-- Read position `j` of block `i` in the concatenation of a family of tuples.
 The block lengths may vary and empty blocks contribute no positions. -/
 theorem getElem?_flatten_ofFn {k : Fin n → ℕ} (g : ∀ i, Fin (k i) → α)
@@ -82,8 +87,8 @@ theorem getElem?_flatten_ofFn {k : Fin n → ℕ} (g : ∀ i, Fin (k i) → α)
       some (g i j) := by
   set L := ofFn fun p ↦ ofFn (g p)
   have idx : (finSigmaFinEquiv (n := k) ⟨i, j⟩).val = ((L.map length).take i).sum + j := by
-    simp only [L, map_ofFn, Function.comp_def, length_ofFn, ← Fin.ofFn_take_eq_take_ofFn i.isLt.le,
-      sum_ofFn, finSigmaFinEquiv_apply, Fin.take]
+    simpa only [L, map_ofFn, Function.comp_def, length_ofFn] using
+      val_finSigmaFinEquiv_eq_sum_take_ofFn i j
   have hi : i.val < L.length := by simp [L]
   simp only [idx, ← getElem?_drop, drop_sum_flatten, drop_eq_getElem_cons hi]
   simp [L, getElem?_append]

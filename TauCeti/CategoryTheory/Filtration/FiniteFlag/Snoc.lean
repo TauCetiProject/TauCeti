@@ -33,18 +33,18 @@ variable {C : Type*} [Category* C] [Preadditive C] [HasZeroObject C] [HasBinaryB
 
 /-- The inclusion of stage `i + 1` followed by `d`, paired with its quotient map.
 Taking `d = 𝟙 X` records both arrows in the original ambient object. -/
-noncomputable def projection (F : FiniteFlag E P X n) (i : Fin n) {Y : C} (d : X ⟶ Y) :
+noncomputable def stepFan (F : FiniteFlag E P X n) (i : Fin n) {Y : C} (d : X ⟶ Y) :
     Σ B : C, BinaryFan Y B :=
   ⟨F.piece i, BinaryFan.mk (F.filtration.ι.app i.succ ≫ d) (F.π i)⟩
 
-lemma projection_def (F : FiniteFlag E P X n) (i : Fin n) {Y : C} (d : X ⟶ Y) :
-    F.projection i d = ⟨F.piece i, BinaryFan.mk (F.filtration.ι.app i.succ ≫ d) (F.π i)⟩ := (rfl)
+lemma stepFan_def (F : FiniteFlag E P X n) (i : Fin n) {Y : C} (d : X ⟶ Y) :
+    F.stepFan i d = ⟨F.piece i, BinaryFan.mk (F.filtration.ι.app i.succ ≫ d) (F.π i)⟩ := (rfl)
 
-/-- Read a projection formula as two ordinary morphism equalities, transporting
+/-- Read a step fan equality as two ordinary morphism equalities, transporting
 the source and target along the object equalities supplied by the formula. -/
-lemma projection_eq_iff (F : FiniteFlag E P X n) (i : Fin n) {A B Y : C}
+lemma stepFan_eq_iff (F : FiniteFlag E P X n) (i : Fin n) {A B Y : C}
     (d : X ⟶ Y) (u : A ⟶ Y) (v : A ⟶ B) :
-    F.projection i d = ⟨B, BinaryFan.mk u v⟩ ↔
+    F.stepFan i d = ⟨B, BinaryFan.mk u v⟩ ↔
       ∃ (h : F.filtration.obj i.succ = A) (k : F.piece i = B),
         F.filtration.ι.app i.succ ≫ d = eqToHom h ≫ u ∧
         F.π i = eqToHom h ≫ v ≫ eqToHom k.symm := by
@@ -54,15 +54,15 @@ lemma projection_eq_iff (F : FiniteFlag E P X n) (i : Fin n) {A B Y : C}
           r.2.snd = eqToHom h ≫ s.2.snd ≫ eqToHom k.symm := by
       subst s
       exact ⟨rfl, rfl, by simp, by simp⟩
-    exact aux (F.projection i d) ⟨B, BinaryFan.mk u v⟩
+    exact aux (F.stepFan i d) ⟨B, BinaryFan.mk u v⟩
   · rintro ⟨rfl, rfl, hu, hv⟩
-    simp [projection_def, hu, hv]
+    simp [stepFan_def, hu, hv]
 
 @[simp]
-lemma projection_ofIso {Y Z : C} (F : FiniteFlag E P X n) (e : X ≅ Y) (i : Fin n) (d : Y ⟶ Z) :
-    (F.ofIso e).projection i d = F.projection i (e.hom ≫ d) := by
+lemma stepFan_ofIso {Y Z : C} (F : FiniteFlag E P X n) (e : X ≅ Y) (i : Fin n) (d : Y ⟶ Z) :
+    (F.ofIso e).stepFan i d = F.stepFan i (e.hom ≫ d) := by
   -- The explicit objects in ofIso give precisely the postcomposed inclusions.
-  rw [projection_def, projection_def, ← Category.assoc]
+  rw [stepFan_def, stepFan_def, ← Category.assoc]
   rfl
 
 private theorem exists_of_steps
@@ -75,7 +75,7 @@ private theorem exists_of_steps
         ∀ {Y : C} (d : X ⟶ Y), (⟨_, BinaryFan.mk ((A.obj i.succ).arrow ≫ d) p⟩ :
           Σ B : C, BinaryFan Y B) = R d i) :
     ∃ F : FiniteFlag E P X n, F.piece = L ∧
-      (∀ {Y : C} (d : X ⟶ Y) i, F.projection i d = R d i) ∧
+      (∀ {Y : C} (d : X ⟶ Y) i, F.stepFan i d = R d i) ∧
       F.stages = List.ofFn (fun i : Fin n ↦ Subobject.mk (A.obj i.succ).arrow) := by
   let F : Filtration X (Fin (n + 1)) := ⟨A⟩
   have h (i : Fin n) : ∃ (p : F.obj i.succ ⟶ L i)
@@ -115,9 +115,9 @@ private lemma stages_postcomp {Y : C} (F : FiniteFlag E P X n) (f : X ⟶ Y) [Mo
 private theorem exists_snoc (F : FiniteFlag E P S.X₁ n) (hS : E.Conflation S) (h : P S.X₃) :
     letI := (E.isKernelCokernelPair S hS).mono_f
     ∃ G : FiniteFlag E P S.X₂ (n + 1), G.piece = Fin.snoc F.piece S.X₃ ∧
-      (∀ {Y : C} (d : S.X₂ ⟶ Y) i, G.projection i d =
+      (∀ {Y : C} (d : S.X₂ ⟶ Y) i, G.stepFan i d =
         Fin.snoc (α := fun _ ↦ Σ B : C, BinaryFan Y B)
-          (fun j ↦ F.projection j (S.f ≫ d)) ⟨_, BinaryFan.mk d S.g⟩ i) ∧
+          (fun j ↦ F.stepFan j (S.f ≫ d)) ⟨_, BinaryFan.mk d S.g⟩ i) ∧
       G.stages = F.stages.map (Subobject.map S.f).obj ++ [⊤] := by
   have := (E.isKernelCokernelPair S hS).mono_f
   let A : ComposableArrows (MonoOver S.X₂) n := F.filtration.toMonoOver ⋙ MonoOver.map S.f
@@ -128,7 +128,7 @@ private theorem exists_snoc (F : FiniteFlag E P S.X₁ n) (hS : E.Conflation S) 
   rw [← F.stages_postcomp S.f B hB last]
   apply exists_of_steps B (Fin.snoc F.piece S.X₃) (fun {Y} d ↦
     Fin.snoc (α := fun _ ↦ Σ B : C, BinaryFan Y B)
-      (fun j ↦ F.projection j (S.f ≫ d)) ⟨_, BinaryFan.mk d S.g⟩)
+      (fun j ↦ F.stepFan j (S.f ≫ d)) ⟨_, BinaryFan.mk d S.g⟩)
   · rw [← Fin.castSucc_zero (n := n + 1), hB]
     exact F.bottom
   · rw [last, MonoOver.top_arrow]
@@ -154,7 +154,7 @@ private theorem exists_snoc (F : FiniteFlag E P S.X₁ n) (hS : E.Conflation S) 
       rw [hf] at hw
       refine ⟨A.map f, F.π i, hw, E.conflation_mk_of_eq (F.conflation i) hf rfl, F.factor i,
         fun d ↦ ?_⟩
-      simp only [Fin.snoc_castSucc, projection_def, ← Category.assoc, A, Functor.comp_obj,
+      simp only [Fin.snoc_castSucc, stepFan_def, ← Category.assoc, A, Functor.comp_obj,
         MonoOver.map_obj_arrow, Filtration.ι_app]
       -- MonoOver.arrow abbreviates the underlying over-object's hom.
       rfl
@@ -172,18 +172,18 @@ lemma piece_snoc (F : FiniteFlag E P S.X₁ n) (hS : E.Conflation S) (h : P S.X�
 
 /-- The previous projections are unchanged and the new one is exactly `S.g`. -/
 @[simp]
-lemma projection_snoc (F : FiniteFlag E P S.X₁ n) (hS : E.Conflation S) (h : P S.X₃)
+lemma stepFan_snoc (F : FiniteFlag E P S.X₁ n) (hS : E.Conflation S) (h : P S.X₃)
     (i : Fin (n + 1)) {Y : C} (d : S.X₂ ⟶ Y) :
-    (F.snoc hS h).projection i d =
+    (F.snoc hS h).stepFan i d =
       Fin.snoc (α := fun _ ↦ Σ B : C, BinaryFan Y B)
-        (fun j ↦ F.projection j (S.f ≫ d)) ⟨_, BinaryFan.mk d S.g⟩ i :=
+        (fun j ↦ F.stepFan j (S.f ≫ d)) ⟨_, BinaryFan.mk d S.g⟩ i :=
   (F.exists_snoc hS h).choose_spec.2.1 d i
 
 @[simp]
 lemma factors_snoc (F : FiniteFlag E P S.X₁ n) (hS : E.Conflation S) (h : P S.X₃) :
     (F.snoc hS h).factors = F.factors ++ [toSkeleton S.X₃] := by
-  rw [factors_def, piece_snoc, List.ofFn_succ', List.concat_eq_append]
-  simp only [Fin.snoc_castSucc, Fin.snoc_last, factors_def]
+  rw [factors_eq_map, piece_snoc, List.ofFn_succ', List.concat_eq_append]
+  simp only [Fin.snoc_castSucc, Fin.snoc_last, List.map_append, List.map_singleton, factors_eq_map]
 
 @[simp]
 lemma stages_snoc (F : FiniteFlag E P S.X₁ n) (hS : E.Conflation S) (h : P S.X₃) :

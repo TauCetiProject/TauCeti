@@ -89,6 +89,11 @@ noncomputable def factors (F : FiniteFlag E P X n) : List (Skeleton C) :=
 lemma factors_def (F : FiniteFlag E P X n) :
     F.factors = List.ofFn fun i ↦ toSkeleton (F.piece i) := (rfl)
 
+/-- The factor list forgets the chosen representatives of the quotient objects. -/
+lemma factors_eq_map (F : FiniteFlag E P X n) :
+    F.factors = (List.ofFn F.piece).map toSkeleton := by
+  rw [factors_def, List.ofFn_comp']
+
 @[simp]
 lemma length_factors (F : FiniteFlag E P X n) : F.factors.length = n :=
   List.length_ofFn
