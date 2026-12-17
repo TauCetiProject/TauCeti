@@ -325,7 +325,7 @@ theorem IsExcursionInterval.disjoint {k : ℝ≥0 → ℝ} {a b a' b' : ℝ≥0}
   exact hne (Prod.ext ha hb)
 
 /-- The set of excursion intervals of any path `k : ℝ≥0 → ℝ` is countable. -/
-theorem countable_isExcursionInterval (k : ℝ≥0 → ℝ) :
+instance countable_isExcursionInterval (k : ℝ≥0 → ℝ) :
     Countable {p : ℝ≥0 × ℝ≥0 // IsExcursionInterval k p.1 p.2} := by
   choose q hq using fun p : {p : ℝ≥0 × ℝ≥0 // IsExcursionInterval k p.1 p.2} ↦
     exists_rat_btwn (NNReal.coe_lt_coe.mpr p.property.lt)
@@ -491,8 +491,6 @@ theorem lintegral_graftPointMeasure_excursion {k : ℝ≥0 → ℝ} (hk : Contin
         ∂graftPointMeasure k =
       ∫⁻ r in {r : ℝ | r ∈ Ioo 0 (T : ℝ) ∧ runMin k r.toNNReal < k r.toNNReal},
         G (runMin k r.toNNReal, k r.toNNReal - runMin k r.toNNReal) := by
-  have : Countable {p : ℝ≥0 × ℝ≥0 // IsExcursionInterval k p.1 p.2} :=
-    countable_isExcursionInterval k
   rw [lintegral_graftPointMeasure]
   have hterm : ∀ i : {p : ℝ≥0 × ℝ≥0 // IsExcursionInterval k p.1 p.2},
       (∫⁻ v in {v : ℝ | 0 ≤ v ∧ 0 < excursionAbove k i.val.1 i.val.2 v.toNNReal},
