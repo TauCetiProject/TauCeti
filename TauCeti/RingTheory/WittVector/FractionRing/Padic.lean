@@ -67,13 +67,18 @@ theorem frobenius_padicMap [PerfectRing k p] (q : ℚ_[p]) :
 variable {L : Type*} [CommRing L] [IsDomain L] [CharP L p]
 
 /-- The map of fraction fields preserves the `p`-adic constant embedding. -/
-@[simp]
 theorem map_comp_padicMap (i : k →+* L) (hi : Function.Injective i) :
     (map (p := p) i hi).comp (padicMap p k) = padicMap p L := by
   apply IsFractionRing.ringHom_ext (A := ℤ_[p])
   intro z
   simp only [RingHom.comp_apply, PadicInt.algebraMap_apply, padicMap_coe, map_algebraMap,
     map_padicConstants]
+
+/-- The map of fraction fields sends `padicMap p k q` to `padicMap p L q`. -/
+@[simp]
+theorem map_padicMap (i : k →+* L) (hi : Function.Injective i) (q : ℚ_[p]) :
+    map (p := p) i hi (padicMap p k q) = padicMap p L q :=
+  DFunLike.congr_fun (map_comp_padicMap i hi) q
 
 end Domain
 
@@ -120,7 +125,7 @@ theorem frobenius_eq_self_iff_mem_range_padicMap {x : K(p, k)} :
   let f := map (p := p) i hi
   have hfixed : φ(p, L) (f x) = f x := (map_frobenius i hi x).symm.trans (congrArg f h)
   obtain ⟨q, hq⟩ := exists_padicMap_eq_of_frobenius_eq_self_field hfixed
-  exact ⟨q, f.injective ((DFunLike.congr_fun (map_comp_padicMap i hi) q).trans hq)⟩
+  exact ⟨q, f.injective ((map_padicMap i hi q).trans hq)⟩
 
 end DomainFixed
 
