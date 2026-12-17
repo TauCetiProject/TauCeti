@@ -6,19 +6,24 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Probability.Distributions.Poisson.Basic
+public import TauCeti.Probability.Distributions.CompoundPoisson.Intensity
 public import TauCeti.Probability.InfinitelyDivisible.Exponent
 
 /-!
-# The Lévy–Khintchine triplet of a Poisson law
+# The Lévy–Khintchine triplets of Poisson and compound Poisson laws
 
 The Poisson law of mean `r`, pushed to `ℝ`, has the triplet `(r, 0, r δ₁)`. The drift is `r`, not
 `0`, because the jump `1` lies inside the truncation `|x| ≤ 1`: the exponent is
 `ψ(u) = i r u + r (e^{iu} - 1 - i u) = r (e^{iu} - 1)`. A law on `ℝ` has this triplet exactly when
 it is the Poisson law of mean `r`.
 
+More generally, the compound Poisson law with finite jump measure `λ` has the triplet
+`(∫ x 1_{|x| ≤ 1} dλ, 0, λ|_{ℝ ∖ {0}})`, with exponent `ψ(t) = ∫ (e^{itx} - 1) dλ(x)`.
+
 ## Main definitions
 
 * `TauCeti.LevyTriplet.poisson r`: the triplet `(r, 0, r δ₁)`.
+* `TauCeti.LevyTriplet.compoundPoisson l`: the triplet `(∫ x 1_{|x| ≤ 1} dλ, 0, λ|_{ℝ ∖ {0}})`.
 
 ## Main results
 
@@ -28,6 +33,10 @@ it is the Poisson law of mean `r`.
 * `TauCeti.hasLevyTriplet_poisson_iff`: a law has triplet `(r, 0, r δ₁)` iff it is the Poisson
   law of mean `r`.
 * `TauCeti.LevyTriplet.smul_poisson`: `c • (r, 0, r δ₁) = (c r, 0, c r δ₁)`.
+* `TauCeti.LevyTriplet.exponent_compoundPoisson`: the exponent of the compound Poisson triplet
+  with jump measure `λ` is `∫ (e^{itx} - 1) dλ(x)`.
+* `TauCeti.hasLevyTriplet_compoundPoissonMeasure`: the compound Poisson law with jump measure `λ`
+  has the triplet `(∫ x 1_{|x| ≤ 1} dλ, 0, λ|_{ℝ ∖ {0}})`.
 
 ## References
 
@@ -87,6 +96,54 @@ theorem exponent_poisson (u : ℝ) : (poisson r).exponent u = r * (cexp (u * I) 
 theorem smul_poisson (c : ℝ≥0) : c • poisson r = poisson (c * r) := by
   ext <;> simp [smul_smul]
 
+/-- The triplet `(∫ x 1_{|x| ≤ 1} dλ, 0, λ|_{ℝ ∖ {0}})` of the compound Poisson law with finite
+jump measure `λ`. -/
+def compoundPoisson (l : Measure ℝ) [IsFiniteMeasure l] : LevyTriplet where
+  drift := ∫ x, Real.truncate 1 x ∂l
+  gaussVar := 0
+  levyMeasure := l.restrict {0}ᶜ
+  measure_zero := by simp
+  lintegral_min_lt_top := by
+    refine (lintegral_mono fun x ↦ ENNReal.ofReal_le_ofReal (min_le_left 1 (x ^ 2))).trans_lt ?_
+    simp [measure_lt_top]
+
+variable (l : Measure ℝ) [IsFiniteMeasure l]
+
+/-- The drift of the compound Poisson triplet with jump measure `λ` is `∫ x 1_{|x| ≤ 1} dλ`. -/
+@[simp]
+theorem compoundPoisson_drift : (compoundPoisson l).drift = ∫ x, Real.truncate 1 x ∂l :=
+  (rfl)
+
+/-- The Gaussian variance of a compound Poisson triplet is `0`. -/
+@[simp]
+theorem compoundPoisson_gaussVar : (compoundPoisson l).gaussVar = 0 :=
+  (rfl)
+
+/-- The Lévy measure of the compound Poisson triplet with jump measure `λ` is `λ|_{ℝ ∖ {0}}`. -/
+@[simp]
+theorem compoundPoisson_levyMeasure : (compoundPoisson l).levyMeasure = l.restrict {0}ᶜ :=
+  (rfl)
+
+instance : IsFiniteMeasure (compoundPoisson l).levyMeasure := by
+  rw [compoundPoisson_levyMeasure]
+  infer_instance
+
+/-- The exponent of the compound Poisson triplet with jump measure `λ` is
+`ψ(t) = ∫ (e^{itx} - 1) dλ(x)`. -/
+@[simp]
+theorem exponent_compoundPoisson (t : ℝ) :
+    (compoundPoisson l).exponent t = ∫ x, (cexp (t * x * I) - 1) ∂l := by
+  -- Both integrands vanish at `0`, so restricting `λ` to `ℝ ∖ {0}` does not change them.
+  have htrunc : ∫ x in {0}ᶜ, Real.truncate 1 x ∂l = ∫ x, Real.truncate 1 x ∂l :=
+    setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by
+      simp [Set.mem_singleton_iff.1 (Set.notMem_compl_iff.1 hx), Real.truncate_of_abs_le]
+  have hexp : ∫ x in {0}ᶜ, (cexp (t * x * I) - 1) ∂l = ∫ x, (cexp (t * x * I) - 1) ∂l :=
+    setIntegral_eq_integral_of_forall_compl_eq_zero fun x hx ↦ by
+      simp [Set.mem_singleton_iff.1 (Set.notMem_compl_iff.1 hx)]
+  rw [exponent_eq_of_isFiniteMeasure, compoundPoisson_drift, compoundPoisson_gaussVar,
+    compoundPoisson_levyMeasure, htrunc, hexp]
+  simp
+
 end LevyTriplet
 
 /-- The Poisson law of mean `r`, pushed to `ℝ`, has the triplet `(r, 0, r δ₁)`. -/
@@ -102,5 +159,14 @@ theorem hasLevyTriplet_poisson_iff {μ : Measure ℝ} {r : ℝ≥0} :
     HasLevyTriplet μ (LevyTriplet.poisson r) ↔ μ = (poissonMeasure r).map (Nat.cast : ℕ → ℝ) :=
   ⟨fun h ↦ h.measure_eq (hasLevyTriplet_map_cast_poissonMeasure r),
     fun h ↦ h ▸ hasLevyTriplet_map_cast_poissonMeasure r⟩
+
+/-- The compound Poisson law with finite jump measure `λ`, that is, with rate `λ ℝ` and jump law
+`λ / λ ℝ`, has the triplet `(∫ x 1_{|x| ≤ 1} dλ, 0, λ|_{ℝ ∖ {0}})`. -/
+theorem hasLevyTriplet_compoundPoissonMeasure (l : Measure ℝ) [IsFiniteMeasure l] :
+    HasLevyTriplet (Probability.compoundPoissonMeasure (l Set.univ).toNNReal (cond l Set.univ))
+      (LevyTriplet.compoundPoisson l) :=
+  hasLevyTriplet_iff.2 fun t ↦ by
+    rw [Probability.charFun_compoundPoissonMeasure_cond, LevyTriplet.exponent_compoundPoisson]
+    simp only [RCLike.inner_apply, conj_trivial, ofReal_mul]
 
 end TauCeti
