@@ -21,6 +21,10 @@ behave under the operations that move them between spaces, as in the proof of Ki
 theorem, where charts of the torus moment map of a symplectic cross-section become charts of the
 moment map of the whole group.
 
+* **Local model of the image.** On a convexity chart `U` where `f` is continuous, `f` maps the
+  neighbourhood filter of each point `x` onto the neighbourhood filter of `f x` within `f '' U`
+  (`TauCeti.IsConvexChart.map_nhds_eq_nhdsWithin_image`), so the local shape of the image near
+  `f x` is that of the image of the chart.
 * **Congruence and shrinking.** A convexity chart of `f` is one of every map agreeing with `f` on
   it (`TauCeti.IsConvexChart.congr`), and when `f` is continuous on it, its trace `U ∩ f ⁻¹' O` on
   the preimage of an open convex set `O` is again a convexity chart
@@ -75,6 +79,21 @@ theorem congr (hU : IsConvexChart f U) (hfg : EqOn f g U) : IsConvexChart g U wh
     ext x
     simp only [mem_inter_iff, mem_preimage, mem_singleton_iff]
     exact ⟨fun ⟨hx, h⟩ ↦ ⟨hx, (hfg hx).trans h⟩, fun ⟨hx, h⟩ ↦ ⟨hx, (hfg hx).symm.trans h⟩⟩
+
+/-- **A convexity chart is a local model of the image.** If `f` is continuous on a convexity chart
+`U`, then at every point `x ∈ U` it maps the neighbourhood filter of `x` onto the neighbourhood
+filter of `f x` within the image `f '' U`. -/
+theorem map_nhds_eq_nhdsWithin_image (hU : IsConvexChart f U) (hf : ContinuousOn f U) {x : X}
+    (hx : x ∈ U) :
+    map f (𝓝 x) = 𝓝[f '' U] (f x) := by
+  refine le_antisymm (le_inf ((hf.continuousAt (hU.isOpen.mem_nhds hx)).tendsto)
+    (le_principal_iff.mpr (image_mem_map (hU.isOpen.mem_nhds hx)))) fun S hS ↦ ?_
+  -- `f` maps an open neighbourhood of `x` inside `U ∩ f⁻¹(S)` onto a neighbourhood within `f '' U`.
+  obtain ⟨W, hWS, hWo, hxW⟩ :=
+    mem_nhds_iff.mp (inter_mem (hU.isOpen.mem_nhds hx) (mem_map.mp hS))
+  exact mem_of_superset
+    (hU.image_mem_nhdsWithin W (hWS.trans inter_subset_left) hWo x hxW)
+    ((image_mono (hWS.trans inter_subset_right)).trans (image_preimage_subset f S))
 
 /-- **Shrinking a convexity chart.** If `f` is continuous on a convexity chart `U`, the trace
 `U ∩ f ⁻¹' O` of `U` on the preimage of an open convex set `O` is a convexity chart. -/

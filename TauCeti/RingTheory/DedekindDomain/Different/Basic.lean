@@ -21,7 +21,9 @@ extension. The trace criterion `TauCeti.dvd_differentIdeal_iff_forall_intTrace_m
 `I * Q = p · B` divides the different ideal of an extension of Dedekind domains; as the integral
 trace is nonzero for separable fraction fields (`TauCeti.intTrace_ne_zero`), it is surjective when
 the different ideal is the unit ideal (`TauCeti.intTrace_surjective_of_differentIdeal_eq_top`).
-The automorphisms of `L / K` preserve the different and the codifferent as fractional ideals of `L`.
+The codifferent, the inverse of the different as a fractional ideal of `L`, is elementwise the
+trace dual of `S` (`TauCeti.mem_inv_coeIdeal_differentIdeal_iff`). The automorphisms of `L / K`
+preserve the different and the codifferent as fractional ideals of `L`.
 The multiplicity lemmas express divisibility by powers of an ideal and Dedekind's universal
 `e - 1` bound as bounds on the different exponent.
 For finite separable fraction-field extensions, the different is nonzero. When it is principal,
@@ -35,8 +37,10 @@ permutation of the invertible fractional ideals,
 `FractionalIdeal.coe_mk0_dual_one_mul_inv` writes the trace dual of `I` as `𝔇⁻¹ I⁻¹` with
 `𝔇⁻¹ = Units.mk0 (dual R K 1) _`,
 `FractionalIdeal.trace_mem_range_of_mem_dual_one` records that an element of the trace dual of one
-has its trace in the base ring, and `FractionalIdeal.count_dual_one_eq_neg_count_differentIdeal`
-that its `v`-adic order is minus that of the different.
+has its trace in the base ring, `FractionalIdeal.mul_mem_dual_of_mem_dual_mul` that an element of
+`I` multiplies the trace dual of `I * J` into that of `J`, and
+`FractionalIdeal.count_dual_one_eq_neg_count_differentIdeal` that the `v`-adic order of the
+inverse different is minus that of the different.
 -/
 
 public section
@@ -277,14 +281,21 @@ theorem _root_.AlgEquiv.apply_mem_coeIdeal_differentIdeal_iff [IsDedekindDomain 
   exact (FractionalIdeal.mem_coeIdeal _).mpr ⟨galRestrict R K L S τ r,
     galRestrict_apply_mem_differentIdeal_iff.mpr hr, algebraMap_galRestrict_apply R τ r⟩
 
+/-- **The codifferent is the trace dual of `S`**: an element of `L` lies in the inverse of the
+different ideal, as a fractional ideal of `L`, exactly when it lies in the trace dual of `S`. -/
+theorem mem_inv_coeIdeal_differentIdeal_iff [IsDedekindDomain S] [IsTorsionFree R S] {x : L} :
+    x ∈ (differentIdeal R S : FractionalIdeal S⁰ L)⁻¹ ↔
+      x ∈ Submodule.traceDual R K (1 : Submodule S L) := by
+  rw [coeIdeal_differentIdeal R K L S, inv_inv, ← FractionalIdeal.mem_coeToSubmodule,
+    FractionalIdeal.coeToSubmodule_dual_one]
+
 /-- An automorphism of `L / K` preserves the codifferent of `S / R`, the inverse of the different
 ideal as a fractional ideal of `L`. -/
 theorem _root_.AlgEquiv.apply_mem_inv_coeIdeal_differentIdeal_iff [IsDedekindDomain S]
     [IsTorsionFree R S] (σ : Gal(L/K)) {x : L} :
     σ x ∈ (differentIdeal R S : FractionalIdeal S⁰ L)⁻¹ ↔
       x ∈ (differentIdeal R S : FractionalIdeal S⁰ L)⁻¹ := by
-  rw [coeIdeal_differentIdeal R K L S, inv_inv, ← FractionalIdeal.mem_coeToSubmodule,
-    ← FractionalIdeal.mem_coeToSubmodule, FractionalIdeal.coeToSubmodule_dual_one]
+  rw [mem_inv_coeIdeal_differentIdeal_iff (K := K), mem_inv_coeIdeal_differentIdeal_iff (K := K)]
   exact apply_mem_traceDual_one_iff
 
 section Extension
@@ -537,6 +548,22 @@ variable {R K} in
 theorem trace_mem_range_of_mem_dual_one {x : L} (hx : x ∈ dual R K (1 : FractionalIdeal S⁰ L)) :
     Algebra.trace K L x ∈ (algebraMap R K).range := by
   simpa using (mem_dual one_ne_zero).1 hx 1 (one_mem_one _)
+
+variable {R K} in
+/-- Multiplication by an element of `I` maps the trace dual of `I * J` into the trace dual of
+`J`: if `a ∈ I` and `x` has integral traces against `I * J`, then `a x` has integral traces
+against `J`, since `a J ⊆ I * J`. -/
+theorem mul_mem_dual_of_mem_dual_mul {I J : FractionalIdeal S⁰ L} {a x : L} (ha : a ∈ I)
+    (hx : x ∈ dual R K (I * J)) : a * x ∈ dual R K J := by
+  by_cases hIJ : I * J = 0
+  · rw [hIJ, dual_zero, mem_zero_iff] at hx
+    rw [hx, mul_zero]
+    exact zero_mem _
+  have hJ : J ≠ 0 := by rintro rfl; exact hIJ (mul_zero I)
+  rw [mem_dual hJ]
+  intro b hb
+  rw [Algebra.traceForm_apply, mul_comm a, mul_assoc]
+  exact (mem_dual hIJ).1 hx _ (mul_mem_mul ha hb)
 
 /-- The `v`-adic order of the trace dual of one (the inverse different) is minus the `v`-adic order
 of the different ideal. -/

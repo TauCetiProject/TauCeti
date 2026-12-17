@@ -115,14 +115,9 @@ theorem map_gradedUnipotent {N : R} (hN : IsUnit N) (hN' : star N = N)
   simp only [Subgroup.mem_map, MonoidHom.comp_apply, Subgroup.subtype_apply]
   constructor
   · rintro ⟨u, hu, rfl⟩
-    let e : unitaryGroupOf ((gradedGram X s N).map f) ≃* unitaryGroupOf (gradedGram X s (f N)) :=
-      MulEquiv.subgroupCongr (by rw [gradedGram_map])
-    have hcoe : (e (unitaryGroupOf.map hf u) : GL (X ⊕ Fin s) S) =
-        GeneralLinearGroup.map f (u : GL (X ⊕ Fin s) R) := by
-      simp only [e, MulEquiv.subgroupCongr_apply, unitaryGroupOf.coe_map]
-    refine ⟨e (unitaryGroupOf.map hf u), ?_, hcoe⟩
-    rw [mem_gradedUnipotent_iff_blockUnitriangular, hcoe, GeneralLinearGroup.val_map_apply]
-    exact (mem_gradedUnipotent_iff_blockUnitriangular.mp hu).map f
+    let g : gradedUnipotent X s (f N) := gradedUnipotent.map f hf ⟨u, hu⟩
+    refine ⟨g.val, g.property, Units.ext ?_⟩
+    rw [gradedUnipotent.val_map_apply, GeneralLinearGroup.val_map_apply]
   · rintro ⟨g, hg, rfl⟩
     let M : Matrix (X ⊕ Fin s) (X ⊕ Fin s) S := (g : GL (X ⊕ Fin s) S)
     have hM : (M - 1).RaisesDegree (gradedGrade X s) 1 := mem_gradedUnipotent_iff_raisesDegree.mp hg

@@ -8,9 +8,9 @@ module
 public import TauCeti.GameTheory.Cooperative.Core
 public import TauCeti.GameTheory.Cooperative.MarginalVector
 import TauCeti.Algebra.BigOperators.Finset.PartialSum
+import TauCeti.Data.Fintype.Sort
 public import Mathlib.Analysis.Convex.Topology
 import Mathlib.Analysis.LocallyConvex.Separation
-import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.LinearAlgebra.Pi
 
 /-!
@@ -83,10 +83,7 @@ theorem core_subset_convexHull_range_marginalVector {v : Finset ι → ℝ} (hv 
   let w : ι → ℝ := fun i ↦ f (fun j ↦ if i = j then 1 else 0)
   have hf (z : ι → ℝ) : f z = ∑ i, w i * z i := by
     simpa [w, mul_comm] using f.toLinearMap.pi_apply_eq_sum_univ z
-  let e := Fintype.equivFin ι
-  let τ := Tuple.sortDesc (w ∘ e.symm)
-  let σ := (τ.trans e.symm).symm
-  have hanti : Antitone (w ∘ σ.symm) := Tuple.antitone_sortDesc (w ∘ e.symm)
+  obtain ⟨σ, hanti⟩ := Fintype.exists_equiv_fin_antitone_comp_symm w
   have hle := sum_mul_marginalVector_le_of_mem_core hv hx w σ hanti
   rw [← hf, ← hf] at hle
   exact (hxu.trans (hu _ (subset_convexHull ℝ _ (Set.mem_range_self σ)))).not_ge hle

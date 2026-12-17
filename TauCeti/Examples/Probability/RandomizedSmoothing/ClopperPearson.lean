@@ -6,12 +6,15 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.RandomizedSmoothing.ClopperPearson
+import TauCeti.Probability.Distributions.Beta.Uniform
+import TauCeti.Probability.Distributions.Uniform.Quantile
 
 /-!
 # Checks for binomial tails and Clopper–Pearson bounds
 
 Small binomial tails at success probability `1/2`, the Clopper–Pearson bound at the degenerate
-counts and levels, and closed forms of the bound: `α` after one success in one trial,
+counts and levels, and closed forms of the bound: `α` after one success in one trial, where
+`Beta(1, 1)` is the uniform law on `[0, 1]` and its quantile at `α` is `α`,
 `(1/20) ^ (1/10)`, between `0.7411` and `0.7412`, after ten successes in ten trials, `1/2` after
 two in two at level `1/4`, and `1 - 1/√2 < 1/2` after one success in two trials at level `1/2`,
 which a single tail evaluation above the level already places below `1/2`.
@@ -59,6 +62,12 @@ example (N : ℕ) : cpLower (1 / 2) N (N + 1) = 1 :=
 
 example {α : ℝ} (hα₀ : 0 ≤ α) (hα₁ : α ≤ 1) : cpLower α 1 1 = α := by
   rw [cpLower_self hα₀ hα₁ le_rfl, Nat.cast_one, div_one, Real.rpow_one]
+
+example {α : ℝ} (hα : α ∈ Ioo 0 1) :
+    cpLower α 1 1 = (betaMeasure 1 1).quantile α ∧ (betaMeasure 1 1).quantile α = α := by
+  refine ⟨by simpa using cpLower_eq_quantile_betaMeasure hα le_rfl le_rfl, ?_⟩
+  rw [betaMeasure_one_one, quantile_uniformMeasure zero_lt_one hα]
+  ring
 
 example : cpLower (1 / 20) 10 10 = (1 / 20 : ℝ) ^ ((1 : ℝ) / 10) := by
   rw [cpLower_self (by norm_num) (by norm_num) (by norm_num)]

@@ -187,13 +187,17 @@ theorem induction_on {P : BalancedTensorProduct k A M N → Prop}
   | tmul m n => exact ht m n
   | add x y hx hy => simpa using ha _ _ hx hy
 
-variable {k A} {P : Type*} [AddCommGroup P] [Module k P]
+variable {k A}
 
 /-- Linear maps out of a balanced tensor product agree if they agree on pure tensors. -/
 @[ext high]
-theorem hom_ext {f g : BalancedTensorProduct k A M N →ₗ[k] P}
-    (h : ∀ m n, f (tmul k A m n) = g (tmul k A m n)) : f = g :=
-  (balancedTensorRelations k A M N).linearMap_qext (TensorProduct.ext' h)
+theorem hom_ext {P : Type*} [AddCommMonoid P] [Module k P]
+    {f g : BalancedTensorProduct k A M N →ₗ[k] P}
+    (h : ∀ m n, f (tmul k A m n) = g (tmul k A m n)) : f = g := by
+  apply (mkQ_surjective k A).injective_linearMapComp_right
+  exact TensorProduct.ext' h
+
+variable {P : Type*} [AddCommGroup P] [Module k P]
 
 /-- Lift a balanced bilinear map through the tensor product. -/
 def lift (f : M →ₗ[k] N →ₗ[k] P)
@@ -278,6 +282,17 @@ def lTensor [Module k A] [IsScalarTower k A N] [IsScalarTower k A N'] (g : N →
 theorem lTensor_tmul [Module k A] [IsScalarTower k A N] [IsScalarTower k A N']
     (g : N →ₗ[A] N') (m : M) (n : N) : lTensor k M g (tmul k A m n) = tmul k A m (g n) := (rfl)
 
+@[simp]
+theorem lTensor_id [Module k A] [IsScalarTower k A N] :
+    lTensor k M (LinearMap.id : N →ₗ[A] N) = LinearMap.id :=
+  hom_ext fun _ _ ↦ rfl
+
+/-- Tensoring on the left respects composition of `A`-linear maps. -/
+theorem lTensor_comp [Module k A] [IsScalarTower k A N] [IsScalarTower k A N']
+    [IsScalarTower k A N''] (g : N →ₗ[A] N') (g' : N' →ₗ[A] N'') :
+    lTensor k M (g' ∘ₗ g) = lTensor k M g' ∘ₗ lTensor k M g :=
+  hom_ext fun _ _ ↦ rfl
+
 variable (k N) in
 /-- Tensoring an `Aᵐᵒᵖ`-linear map `f` on the right with `N`: the map `f ⊗ 1`. -/
 def rTensor [Module k A] [IsScalarTower k Aᵐᵒᵖ M] [IsScalarTower k Aᵐᵒᵖ M']
@@ -288,6 +303,23 @@ def rTensor [Module k A] [IsScalarTower k Aᵐᵒᵖ M] [IsScalarTower k Aᵐᵒ
 theorem rTensor_tmul [Module k A] [IsScalarTower k Aᵐᵒᵖ M] [IsScalarTower k Aᵐᵒᵖ M']
     (f : M →ₗ[Aᵐᵒᵖ] M') (m : M) (n : N) : rTensor k N f (tmul k A m n) = tmul k A (f m) n :=
   (rfl)
+
+@[simp]
+theorem rTensor_id [Module k A] [IsScalarTower k Aᵐᵒᵖ M] :
+    rTensor k N (LinearMap.id : M →ₗ[Aᵐᵒᵖ] M) = LinearMap.id :=
+  hom_ext fun _ _ ↦ rfl
+
+/-- Tensoring on the right respects composition of `Aᵐᵒᵖ`-linear maps. -/
+theorem rTensor_comp [Module k A] [IsScalarTower k Aᵐᵒᵖ M] [IsScalarTower k Aᵐᵒᵖ M']
+    [IsScalarTower k Aᵐᵒᵖ M''] (f : M →ₗ[Aᵐᵒᵖ] M') (f' : M' →ₗ[Aᵐᵒᵖ] M'') :
+    rTensor k N (f' ∘ₗ f) = rTensor k N f' ∘ₗ rTensor k N f :=
+  hom_ext fun _ _ ↦ rfl
+
+/-- Tensoring on the right and on the left commute: both composites are `f ⊗ g`. -/
+theorem rTensor_comp_lTensor_comm [Module k A] [IsScalarTower k A N] [IsScalarTower k A N']
+    [IsScalarTower k Aᵐᵒᵖ M] [IsScalarTower k Aᵐᵒᵖ M'] (f : M →ₗ[Aᵐᵒᵖ] M') (g : N →ₗ[A] N') :
+    rTensor k N' f ∘ₗ lTensor k M g = lTensor k M' g ∘ₗ rTensor k N f :=
+  hom_ext fun _ _ ↦ rfl
 
 /-- Equivariant linear equivalences of the factors identify their balanced tensor products. -/
 def congr (f : M ≃ₗ[k] M') (g : N ≃ₗ[k] N')

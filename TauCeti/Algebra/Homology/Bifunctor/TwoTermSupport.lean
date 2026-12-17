@@ -687,7 +687,7 @@ theorem mapTwoTermSupportReframed_degreewiseIso_hom_snd
     (N : CochainComplex C₂ ℤ) (j : ℤ) :
     (F.mapTwoTermSupportReframedDegreewiseIso s u₁ u₃ N j).hom ≫ biprod.snd =
       (((F.mapTwoTermSupportReframed s u₁ u₃).g.app N).f j) := by
-  exact (F.mapTwoTermSupportReframedDegreewiseSplitting s u₁ u₃ N j).isoBinaryBiproduct_hom_snd
+  simp [mapTwoTermSupportReframedDegreewiseIso]
 
 end Biproducts
 

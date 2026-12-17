@@ -259,6 +259,20 @@ theorem _root_.Ideal.restrictScalars_coeIdeal_map_toRingOfIntegersEquiv_mul_one
 
 end
 
+/-- The image of the unit fractional ideal of an order `O` under a ring homomorphism `σ` is the
+image `σ(O)` of the order. -/
+theorem image_one_fractionalIdeal_eq_map (O : NumberFieldOrder K) {A : Type*} [Ring A]
+    (σ : K →+* A) :
+    σ '' ((1 : FractionalIdeal (nonZeroDivisors O.toSubalgebra) K) : Set K) =
+      O.toSubalgebra.map σ.toIntAlgHom := by
+  ext z
+  simp only [SetLike.mem_coe, Subalgebra.mem_map, Set.mem_image, FractionalIdeal.mem_one_iff]
+  constructor
+  · rintro ⟨_, ⟨x, rfl⟩, rfl⟩
+    exact ⟨x, x.property, rfl⟩
+  · rintro ⟨x, hx, rfl⟩
+    exact ⟨x, ⟨⟨x, hx⟩, rfl⟩, rfl⟩
+
 end NumberFieldOrder
 
 /-- The maximal order of a number field, namely its ring of integers. -/

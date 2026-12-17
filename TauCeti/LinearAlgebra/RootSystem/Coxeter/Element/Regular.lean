@@ -9,7 +9,7 @@ public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.GroupTheory.Coxeter.Bipartite
 public import TauCeti.LinearAlgebra.RootSystem.Chamber
-public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Bipartite
+public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Bipartite.Basic
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Presentation
 import Mathlib.Algebra.QuadraticDiscriminant
 import TauCeti.Algebra.Group.Action.Pow

@@ -165,10 +165,12 @@ theorem localQuotientHilbertSamuel_ne_top [IsNoetherianRing A] (I : Ideal A) (n 
 @[simp]
 theorem localQuotientHilbertSamuel_bot_quotient (I : Ideal A) [IsLocalRing (A ⧸ I)] (n : ℕ) :
     (⊥ : Ideal (A ⧸ I)).localQuotientHilbertSamuel n = I.localQuotientHilbertSamuel n := by
+  have h : Module.length (A ⧸ I) ((A ⧸ I) ⧸ (maximalIdeal A ^ (n + 1)).map (Quotient.mk I)) =
+      Module.length A (A ⧸ (maximalIdeal A ^ (n + 1) ⊔ RingHom.ker (Quotient.mk I))) :=
+    length_quotient_map_of_surjective (ψ := Quotient.mk I) _ Quotient.mk_surjective
   rw [localQuotientHilbertSamuel_bot,
-    ← map_maximalIdeal_of_surjective (Quotient.mk I) Quotient.mk_surjective, ← Ideal.map_pow,
-    length_quotient_map_of_surjective _ Quotient.mk_surjective, mk_ker, sup_comm,
-    localQuotientHilbertSamuel_def]
+    ← map_maximalIdeal_of_surjective (Quotient.mk I) Quotient.mk_surjective, ← Ideal.map_pow, h,
+    mk_ker, sup_comm, localQuotientHilbertSamuel_def]
 
 /-- **Invariance under maps inducing isomorphisms of jets.** Let `f : A → B` be a ring
 homomorphism into a local ring such that the composite `A → B ⧸ 𝔪_B ^ (n + 1)` is surjective with
@@ -184,10 +186,16 @@ theorem localQuotientHilbertSamuel_map_of_surjective {B : Type*} [CommRing B] [I
       maximalIdeal A ^ (n + 1) := by
     rw [← hker, ← RingHom.comap_ker, mk_ker]
   -- Both sides are lengths of quotients of `B ⧸ 𝔪_B ^ (n + 1)`, which `A` surjects onto.
-  rw [localQuotientHilbertSamuel_def, localQuotientHilbertSamuel_def,
-    ← mk_ker (I := maximalIdeal B ^ (n + 1)),
-    ← length_quotient_map_of_surjective _ Quotient.mk_surjective, map_map,
-    length_quotient_map_of_surjective _ hf, hker']
+  set Q := B ⧸ maximalIdeal B ^ (n + 1)
+  set q : B →+* Q := Quotient.mk (maximalIdeal B ^ (n + 1))
+  have hB : Module.length Q (Q ⧸ (I.map f).map q) =
+      Module.length B (B ⧸ (I.map f ⊔ RingHom.ker q)) :=
+    length_quotient_map_of_surjective (ψ := q) _ Quotient.mk_surjective
+  have hA : Module.length Q (Q ⧸ I.map (q.comp f)) =
+      Module.length A (A ⧸ (I ⊔ RingHom.ker (q.comp f))) :=
+    length_quotient_map_of_surjective (ψ := q.comp f) _ hf
+  rw [localQuotientHilbertSamuel_def, localQuotientHilbertSamuel_def, ← mk_ker (I := _ ^ (n + 1)),
+    ← hB, map_map, hA, hker']
 
 /-- **Completion preserves the Hilbert–Samuel function.** For an ideal `I` of a noetherian local
 ring `A` with `𝔪`-adic completion `Â`, the Hilbert–Samuel function of the extended ideal `I Â`
@@ -218,7 +226,7 @@ theorem localQuotientHilbertSamuel_bot_le_mul_of_mem_maximalIdeal
   rw [← Algebra.coe_lmul_eq_mul, ← map_pow, Algebra.coe_lmul_eq_mul, range_mul', range_mul',
     ← span_singleton_pow] at h
   rw [localQuotientHilbertSamuel_bot]
-  exact (TauCeti.length_quotient_anti (pow_le_pow_left' hJ (n + 1))).trans h
+  exact (TauCeti.length_quotient_anti (pow_le_pow_left hJ (n + 1))).trans h
 
 end Ideal
 

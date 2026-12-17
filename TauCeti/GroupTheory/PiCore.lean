@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.Complement
 public import Mathlib.GroupTheory.Sylow
 public import Mathlib.Order.SupClosed
 
@@ -41,6 +42,8 @@ the Fitting subgroup and the local analysis of the odd order theorem.
 * `TauCeti.Sylow.normal_iInf`: the intersection of the Sylow `p`-subgroups is normal.
 * `TauCeti.piCore_singleton_eq_iInf_sylow`: for finite `G`, `O_p(G)` is the intersection of the
   Sylow `p`-subgroups of `G`.
+* `Subgroup.IsComplement'.piCore_compl_singleton_eq`: for finite `G`, a normal complement of a
+  Sylow `p`-subgroup is `O_{p'}(G)`.
 
 ## References
 
@@ -298,6 +301,29 @@ theorem _root_.Sylow.piCore_eq_of_normal {p : ℕ} [Fact p.Prime] (P : Sylow p G
     [P.Normal] : piCore {p} G = (P : Subgroup G) :=
   le_antisymm (((isPiGroup_singleton_iff Fact.out).mp (isPiGroup_piCore _ G)).le_sylow_of_normal P)
     (le_piCore ((isPiGroup_singleton_iff Fact.out).mpr P.isPGroup))
+
+/-- A normal `p`-complement is the `p'`-core: if a normal subgroup `K` of a finite group is a
+complement of a Sylow `p`-subgroup, then `O_{p'}(G) = K`. -/
+theorem _root_.Subgroup.IsComplement'.piCore_compl_singleton_eq {p : ℕ} [Fact p.Prime]
+    {P : Sylow p G} {K : Subgroup G} [K.Normal] (h : K.IsComplement' P) :
+    piCore {p}ᶜ G = K := by
+  have hp : p.Prime := Fact.out
+  -- `K` has order `[G : P]`, prime to `p`.
+  have hK : ¬ p ∣ Nat.card K := by
+    rw [← h.index_eq_card]
+    exact P.not_dvd_index
+  refine le_antisymm ?_ ((le_piCore_compl_singleton_iff hp).mpr hK)
+  -- `O_{p'}(G) K` has order prime to `p` and dividing `|K| |P|`, with `|P|` a power of `p`.
+  have hOK : ¬ p ∣ Nat.card (piCore {p}ᶜ G ⊔ K : Subgroup G) :=
+    (isPiGroup_compl_singleton_iff hp).mp
+      ((isPiGroup_piCore _ G).to_sup_of_normal_right ((isPiGroup_compl_singleton_iff hp).mpr hK))
+  obtain ⟨n, hn⟩ := IsPGroup.iff_card.mp P.isPGroup
+  have hdvd : Nat.card (piCore {p}ᶜ G ⊔ K : Subgroup G) ∣ Nat.card K := by
+    refine (((Nat.Prime.coprime_iff_not_dvd hp).mpr hOK).symm.pow_right n).dvd_of_dvd_mul_right ?_
+    rw [← hn, h.card_mul_card]
+    exact Subgroup.card_subgroup_dvd_card _
+  exact le_sup_left.trans
+    (Subgroup.eq_of_le_of_card_ge le_sup_right (Nat.le_of_dvd Nat.card_pos hdvd)).ge
 
 end Finite
 

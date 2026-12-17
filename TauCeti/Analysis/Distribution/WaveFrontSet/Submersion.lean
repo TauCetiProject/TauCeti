@@ -132,8 +132,7 @@ private theorem exists_coord_cutoff (hAΩ : MapsTo A Ω Ω') {x : E} (hx : x ∈
     Metric.mem_nhds_iff.1 ((L.symm.continuous.continuousAt (x := L x)).preimage_mem_nhds
       (by rw [L.symm_apply_apply]; exact inter_mem (Ω.isOpen.mem_nhds hx) hU))
   obtain ⟨φ₁, hφ₁s, hφ₁x⟩ := exists_tsupport_subset_apply_eq (Ω := Ω') (n := ⊤)
-    (inter_mem (inter_mem hW (ball_mem_nhds _ (half_pos hr))) (Ω'.isOpen.mem_nhds (hAΩ hx)))
-    inter_subset_right (1 : ℂ)
+    (inter_mem hW (ball_mem_nhds _ (half_pos hr))) (hAΩ hx) (1 : ℂ)
   let ρ : ContDiffBump (L x).2 := ⟨r / 4, r / 2, by positivity, by linarith⟩
   -- The product cutoff is supported in the compact set `S ⊆ Ω ∩ U`.
   set S := L.symm '' (closedBall (A x) (r / 2) ×ˢ closedBall (L x).2 (r / 2))
@@ -147,7 +146,7 @@ private theorem exists_coord_cutoff (hAΩ : MapsTo A Ω Ω') {x : E} (hx : x ∈
   have hsupp : support (fun x' ↦ φ₁ (A x') * (ρ (L x').2 : ℂ)) ⊆ S := by
     intro x' hx'
     refine ⟨L x', ⟨?_, ?_⟩, L.symm_apply_apply x'⟩
-    · have h := ((hφ₁s (subset_tsupport _ (left_ne_zero_of_mul hx'))).1).2
+    · have h := (hφ₁s (subset_tsupport _ (left_ne_zero_of_mul hx'))).2
       rw [ContinuousLinearMap.linearCoord_apply_fst]
       exact ball_subset_closedBall h
     · have h := right_ne_zero_of_mul hx'
@@ -159,7 +158,7 @@ private theorem exists_coord_cutoff (hAΩ : MapsTo A Ω Ω') {x : E} (hx : x ∈
       (ρ.contDiff.comp L.contDiff.snd)), .of_isClosed_subset hS (isClosed_tsupport _) htsupp,
     htsupp.trans (hSΩ.trans inter_subset_left)⟩
   have hφ (x' : E) : φ x' = φ₁ (A x') * ρ (L x').2 := congrFun TestFunction.coe_mk x'
-  refine ⟨φ₁, ρ, φ, hφ₁s.trans (inter_subset_left.trans inter_subset_left), hφ₁x,
+  refine ⟨φ₁, ρ, φ, hφ₁s.trans inter_subset_left, hφ₁x,
     htsupp.trans (hSΩ.trans inter_subset_right), ?_, hφ⟩
   rw [hφ, hφ₁x, ρ.one_of_mem_closedBall (mem_closedBall_self (by positivity))]
   simp

@@ -253,6 +253,14 @@ theorem exists_eq_zsmul_isPrimitive [Module.Free ℤ M] {v : M}
   rw [Finset.gcd_div_eq_one hj hcj] at ha
   simp [w, ha, mul_comm]
 
+/-- Every nonzero vector in a free integer module is a positive natural multiple of a
+primitive vector. -/
+theorem exists_eq_nsmul_isPrimitive [Module.Free ℤ M] {v : M}
+    (hv : v ≠ 0) : ∃ (d : ℕ) (w : M), 0 < d ∧ IsPrimitive w ∧ v = d • w := by
+  obtain ⟨a, p, ha, hp, hvp⟩ := exists_eq_zsmul_isPrimitive hv
+  refine ⟨a.toNat, p, Int.lt_toNat.mpr ha, hp, ?_⟩
+  rw [hvp, ← natCast_zsmul, Int.toNat_of_nonneg ha.le]
+
 /-- A nontorsion element of a finitely generated abelian group admits a surjective integral
 coordinate taking its positive divisibility as value. Divisibility is measured in the actual
 torsion-free quotient, not in the original group: every natural multiplier of the quotient

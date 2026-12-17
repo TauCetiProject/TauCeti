@@ -150,6 +150,21 @@ variable {M : Type*} [EMetricSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [T
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   [IsRiemannianManifold I M]
 
+/-- An upper norm bound on the differential gives the same Lipschitz bound for the
+exponential map on a normal ball. -/
+theorem IsNormalDomain.lipschitzOnWith_riemannianExp_of_norm_mfderiv_le
+    {p : M} {r : ℝ} {c : ℝ≥0} (hn : IsNormalDomain I M p (Metric.ball 0 r))
+    (hb : ∀ v ∈ Metric.ball (0 : TangentSpace I p) r, ∀ w : TangentSpace I p,
+      ‖mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v w‖ ≤ (c : ℝ) * ‖w‖) :
+    LipschitzOnWith c (riemannianExp I M p) (Metric.ball 0 r) := by
+  intro a ha b hB
+  have hseg := (convex_ball (0 : TangentSpace I p) r).segment_subset ha hB
+  have hle := IsRiemannianManifold.edist_le_of_norm_mfderiv_le
+    (I := I) (f := riemannianExp I M p)
+    (fun z hz ↦ (contMDiffAt_riemannianExp (hn.subset_expDomain (hseg hz))).of_le (by simp))
+    (fun z hz ↦ hb z (hseg hz) (b - a))
+  simpa [edist_dist, dist_eq_norm, norm_sub_rev, ENNReal.ofReal_mul] using hle
+
 /-- The exponential map is Lipschitz on a sufficiently small normal ball, with any prescribed
 constant greater than one. Distances on the target are its intrinsic Riemannian distances. -/
 theorem exists_isNormalDomain_ball_lipschitzOnWith_riemannianExp (p : M) {c : ℝ≥0}
@@ -158,14 +173,8 @@ theorem exists_isNormalDomain_ball_lipschitzOnWith_riemannianExp (p : M) {c : �
       LipschitzOnWith c (riemannianExp I M p) (Metric.ball 0 r) := by
   obtain ⟨r, hr, hn, hb, -⟩ := exists_isNormalDomain_ball_norm_mfderiv_bounds (I := I) p
     (by exact_mod_cast hc)
-  refine ⟨r, hr, hn, ?_⟩
-  intro a ha b hb'
-  have hseg := (convex_ball (0 : TangentSpace I p) r).segment_subset ha hb'
-  have hle := IsRiemannianManifold.edist_le_of_norm_mfderiv_le
-    (I := I) (f := riemannianExp I M p)
-    (fun z hz ↦ (contMDiffAt_riemannianExp (hn.subset_expDomain (hseg hz))).of_le (by simp))
-    (fun z hz ↦ (hb z (hseg hz) (b - a)).2)
-  simpa [edist_dist, dist_eq_norm, norm_sub_rev, ENNReal.ofReal_mul] using hle
+  exact ⟨r, hr, hn, hn.lipschitzOnWith_riemannianExp_of_norm_mfderiv_le
+    (fun v hv w ↦ (hb v hv w).2)⟩
 
 omit [T2Space M] in
 /-- A `C¹` curve which starts at `exp_p v` for `v` in the tangent ball of radius `R / 3` and leaves

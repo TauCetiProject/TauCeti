@@ -8,20 +8,63 @@ module
 public import Mathlib.Algebra.Polynomial.Module.Basic
 
 /-!
-# Evaluating polynomial modules over the base ring
+# Coefficients and evaluation of polynomial modules
 
-For a commutative ring `R`, the polynomial module `PolynomialModule R R` is identified with the
-polynomial ring `R[X]` by `PolynomialModule.equivPolynomial`. This file records that the
-identification is compatible with evaluation at a point `t : R`
-(`PolynomialModule.eval_equivPolynomial`), the `eval` form of Mathlib's
-`PolynomialModule.aeval_equivPolynomial`.
+This file records facts on the polynomial module `PolynomialModule R M` of an `R`-module `M`.
+
+* The coefficients of `s • x` are those of `x` multiplied by `s`, for every commutative semiring
+  `S` acting on `M` (`PolynomialModule.coeff_smul`).
+* The action of `R[X]` has a top coefficient formula: if the coefficients of `f : R[X]` above `l`
+  kill `x : PolynomialModule R M` and the coefficients of `x` above `d` vanish, the coefficient of
+  `f • x` in degree `l + d` is `f.coeff l • x.coeff d`
+  (`PolynomialModule.coeff_smul_add_of_forall_lt`). This is the polynomial-module form of
+  Mathlib's `Polynomial.coeff_mul_add_eq_of_natDegree_le`, with the weaker hypothesis on `f` that
+  its coefficients above `l` kill `x` rather than vanish.
+* For a commutative ring `R`, the polynomial module `PolynomialModule R R` is identified with the
+  polynomial ring `R[X]` by `PolynomialModule.equivPolynomial`, and the identification is
+  compatible with evaluation at a point `t : R` (`PolynomialModule.eval_equivPolynomial`), the
+  `eval` form of Mathlib's `PolynomialModule.aeval_equivPolynomial`.
+* For a commutative ring `R`, an `R`-linear map `φ : M → M'` induces the `R[X]`-linear map
+  `PolynomialModule.mapLinear φ : PolynomialModule R M → PolynomialModule R M'`, Mathlib's
+  `PolynomialModule.map` bundled with its compatibility with the action of `R[X]`. It sends the
+  identity to the identity and composites to composites (`PolynomialModule.mapLinear_id`,
+  `PolynomialModule.mapLinear_comp`).
 -/
 
 public section
 
+open scoped Polynomial
+
 namespace PolynomialModule
 
 variable {R : Type*} [CommRing R]
+
+section Coeff
+
+variable {M : Type*} [AddCommGroup M] [Module R M]
+
+/-- The coefficients of `s • x` are those of `x` multiplied by `s`. -/
+@[simp]
+theorem coeff_smul {S : Type*} [CommSemiring S] [Module S M] (s : S) (x : PolynomialModule R M) :
+    (s • x).coeff = s • x.coeff :=
+  rfl
+
+/-- If the coefficients of `f` above `l` kill `x` and the coefficients of `x` above `d` vanish, the
+coefficient of `f • x` in degree `l + d` is `f.coeff l • x.coeff d`. -/
+theorem coeff_smul_add_of_forall_lt {f : R[X]} {x : PolynomialModule R M} {l d : ℕ}
+    (hf : ∀ i, l < i → f.coeff i • x = 0) (hx : ∀ j, d < j → x.coeff j = 0) :
+    (f • x).coeff (l + d) = f.coeff l • x.coeff d := by
+  -- This follows the top-coefficient step in the proof of Mathlib's
+  -- `Polynomial.eq_zero_of_mul_eq_zero_of_smul`.
+  rw [smul_apply, Finset.sum_eq_single (l, d) _ (by simp)]
+  rintro ⟨i, j⟩ hij hne
+  rw [Finset.mem_antidiagonal] at hij
+  obtain hi | rfl | hi := lt_trichotomy i l
+  · rw [hx j (by lia), smul_zero]
+  · exact absurd (by simp only [Prod.mk.injEq, true_and]; lia) hne
+  · simpa using congr($(hf i hi).coeff j)
+
+end Coeff
 
 /-- **Evaluation commutes with `equivPolynomial`.** Evaluating the polynomial named by an element
 `q` of `PolynomialModule R R` at `t` is evaluating `q` itself at `t`. -/
@@ -30,5 +73,44 @@ theorem eval_equivPolynomial (q : PolynomialModule R R) (t : R) :
     (equivPolynomial q).eval t = eval t q := by
   rw [← Polynomial.coe_aeval_eq_eval, aeval_equivPolynomial, Algebra.linearMap_self,
     eval_map', LinearMap.id_apply]
+
+section Map
+
+variable {M M' M'' : Type*} [AddCommGroup M] [Module R M] [AddCommGroup M'] [Module R M']
+  [AddCommGroup M''] [Module R M'']
+
+/-- `PolynomialModule.map` along an `R`-linear map `φ : M → M'`, as an `R[X]`-linear map
+`M[X] → M'[X]`. It applies `φ` to every coefficient, which commutes with the action of `R[X]`
+(`PolynomialModule.map_smul`). -/
+noncomputable def mapLinear (φ : M →ₗ[R] M') :
+    PolynomialModule R M →ₗ[R[X]] PolynomialModule R M' where
+  toFun := map R φ
+  map_add' := map_add (map R φ)
+  map_smul' p x := by simpa using map_smul R φ p x
+
+@[simp]
+theorem mapLinear_apply (φ : M →ₗ[R] M') (x : PolynomialModule R M) :
+    mapLinear φ x = map R φ x := by
+  simp [mapLinear]
+
+/-- Mapping along the identity is the identity. -/
+@[simp]
+theorem mapLinear_id : mapLinear (LinearMap.id : M →ₗ[R] M) = LinearMap.id := by
+  refine LinearMap.ext fun x ↦ ?_
+  induction x using induction_linear with
+  | zero => rw [map_zero, map_zero]
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
+  | single i m => simp
+
+/-- Mapping along a composite is the composite of the maps. -/
+theorem mapLinear_comp (ψ : M' →ₗ[R] M'') (φ : M →ₗ[R] M') :
+    mapLinear (ψ.comp φ) = (mapLinear ψ).comp (mapLinear φ) := by
+  refine LinearMap.ext fun x ↦ ?_
+  induction x using induction_linear with
+  | zero => rw [map_zero, map_zero]
+  | add x y hx hy => rw [map_add, map_add, hx, hy]
+  | single i m => simp
+
+end Map
 
 end PolynomialModule

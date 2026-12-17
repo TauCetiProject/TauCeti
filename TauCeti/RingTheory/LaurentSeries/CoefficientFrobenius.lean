@@ -53,14 +53,14 @@ theorem coefficientFrobenius_symm_toRingHom (f : ℕ) :
 /-- Coefficient Frobenius acts as the Hahn-series map of the iterated Frobenius. -/
 theorem coe_coefficientFrobenius (f : ℕ) :
     ⇑(coefficientFrobenius (k := k) p f) = mapRingHom (iterateFrobenius k p f) := by
-  simpa only [RingEquiv.coe_toRingHom] using
+  simpa only [RingHom.coe_coe] using
     congrArg DFunLike.coe (coefficientFrobenius_toRingHom (k := k) p f)
 
 /-- Inverse coefficient Frobenius acts as the Hahn-series map of the inverse scalar map. -/
 theorem coe_coefficientFrobenius_symm (f : ℕ) :
     ⇑(coefficientFrobenius (k := k) p f).symm =
       mapRingHom ((iterateFrobeniusEquiv k p f).symm : k →+* k) := by
-  simpa only [RingEquiv.coe_toRingHom] using
+  simpa only [RingHom.coe_coe] using
     congrArg DFunLike.coe (coefficientFrobenius_symm_toRingHom (k := k) p f)
 
 /-- The coefficient of a Laurent series is raised to `p^f` by coefficient Frobenius. -/
@@ -74,7 +74,7 @@ theorem coeff_coefficientFrobenius (f : ℕ) (x : k⸨X⸩) (j : ℤ) :
 theorem coeff_coefficientFrobenius_symm (f : ℕ) (x : k⸨X⸩) (j : ℤ) :
     ((coefficientFrobenius p f).symm x).coeff j =
       (iterateFrobeniusEquiv k p f).symm (x.coeff j) := by
-  rw [coe_coefficientFrobenius_symm, coeff_mapRingHom, RingEquiv.coe_toRingHom]
+  rw [coe_coefficientFrobenius_symm, coeff_mapRingHom, RingHom.coe_coe]
 
 /-- Coefficient Frobenius preserves Laurent-series order. -/
 @[simp]

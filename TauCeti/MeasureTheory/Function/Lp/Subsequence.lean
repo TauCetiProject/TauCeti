@@ -129,7 +129,7 @@ theorem exists_subseq_ae_tendsto_of_tendsto_setLIntegral_enorm_sub [SigmaCompact
             ≤ ∫⁻ x in compactCovering X (j + m), ‖u (φ (j + m)) x - v x‖ₑ ∂μ :=
               lintegral_mono_set (compactCovering_subset X (Nat.le_add_left m j))
           _ ≤ 2⁻¹ ^ (j + m) := (hφL (j + m)).le
-          _ ≤ 2⁻¹ ^ j := pow_le_pow_right_of_le_one' (ENNReal.inv_le_one.2 one_le_two)
+          _ ≤ 2⁻¹ ^ j := pow_le_pow_right_of_le_one (ENNReal.inv_le_one.2 one_le_two)
               (Nat.le_add_right j m)
     filter_upwards [ae_lt_top' (AEMeasurable.tsum hmeas) hsum] with x hx
     rw [← tendsto_add_atTop_iff_nat m, tendsto_iff_edist_tendsto_0]

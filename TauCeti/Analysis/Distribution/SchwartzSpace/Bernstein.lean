@@ -129,7 +129,7 @@ private theorem exists_eLpNorm_le_sum_eLpNorm_lineDerivOp (θ : ℝ) {p : ℝ≥
   -- Each multiplier is bounded on `Lᵖ` by the `L¹` norm of its Schwartz kernel `𝓕⁻ σᵢ`.
   have hfin (i : Fin (finrank ℝ E)) : eLpNorm (𝓕⁻ (σ i : E → ℂ)) 1 ≠ ∞ := by
     rw [← fourierInv_coe]
-    exact ((𝓕⁻ (σ i) : 𝓢(E, ℂ)).memLp 1).eLpNorm_ne_top
+    exact ((𝓕⁻ (σ i) : 𝓢(E, ℂ)).memLp 1 one_ne_zero).eLpNorm_ne_top
   let C (i : Fin (finrank ℝ E)) : ℝ≥0 := (eLpNorm (𝓕⁻ (σ i : E → ℂ)) 1).toNNReal
   refine ⟨∑ i, C i, fun f hf => ?_⟩
   set b := stdOrthonormalBasis ℝ E

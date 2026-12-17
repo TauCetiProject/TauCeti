@@ -728,7 +728,7 @@ theorem mem_framedFieldSpace_of_isBigO_iteratedFDeriv_sub_referenceField
     (by norm_num) (by norm_num) (hyi.of_le (by exact_mod_cast le_top)) fun n _ ↦ ?_
   exact (hyi.continuous_iteratedFDeriv (by exact_mod_cast le_top)).memLp_of_isBigO_exp_neg_mul_norm
     hc ((EuclideanSpace.proj i : EuclideanSpace ℝ (Fin 4) →L[ℝ] ℝ).isBigO_iteratedFDeriv_comp_left
-      hy (by exact_mod_cast le_top) (hdec n)) 2
+      hy (by exact_mod_cast le_top) (hdec n)) 2 two_ne_zero
 
 /-- **Classical fields of `A_m^k`.** If `x` lies in `A_m^k` and `w - x` is of class `Cᵏ` with
 square-integrable derivatives through order `k`, then `w` lies in `A_m^k`. -/

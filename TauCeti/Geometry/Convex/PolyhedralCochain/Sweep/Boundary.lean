@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Convex.PolyhedralCochain.Boundary
+public import TauCeti.Geometry.Convex.PolyhedralCochain.Transverse.Coboundary
 public import TauCeti.Geometry.Convex.PolyhedralCochain.Sweep.Cochain
 import TauCeti.Analysis.Convex.Sweep.Face
 
@@ -15,9 +15,7 @@ import TauCeti.Analysis.Convex.Sweep.Face
 The signed facets of a transverse negative-ray sweep are the original cell and the
 sweeps of its facets, all with reversed orientations. This gives
 `OrientedCell.cellCoboundary_sweep`, the identity on generators underlying the sweep
-homotopy. The formula extends to finite transverse presentations, using the sweep map on
-transverse cochains for the boundary term. When that term vanishes because the signed facets
-cancel in the cochain quotient, the swept boundary is the negative source cochain.
+homotopy.
 
 ## Attribution
 
@@ -221,14 +219,6 @@ theorem mem_boundaryFacets_sweep_iff (σ : OrientedCell h (k + 1)) (n : N)
 
 variable {R E : Type*} [Ring R] [AddCommGroup E] [Module R E]
 
-/-- A transverse cell's signed boundary is a transverse cochain in the same direction. -/
-theorem cellCoboundary_mem_transverseSubmodule (σ : OrientedCell h k) {v : V}
-    (hv : v ∉ (affineSpan ℝ σ.carrier).direction) (c : E) :
-    σ.cellCoboundary (R := R) c ∈ PolyhedralCochain.transverseSubmodule v := by
-  rw [cellCoboundary_apply]
-  exact Submodule.sum_mem _ fun τ hτ => PolyhedralCochain.mk_mem_transverseSubmodule v τ
-    (σ.notMem_direction_of_mem_boundaryFacets hτ hv) c
-
 /-- Sweeping the signed boundary of a transverse cell sums the swept facets,
 with the signed orientation inherited from the boundary. -/
 theorem sweep_cellCoboundary (σ : OrientedCell h k) (n : N)
@@ -265,59 +255,3 @@ theorem cellCoboundary_sweep (σ : OrientedCell h (k + 1)) (n : N)
   simp [PolyhedralCochain.mk_reverse, Finset.sum_neg_distrib, sub_eq_add_neg]
 
 end TauCeti.OrientedCell
-
-namespace TauCeti.PolyhedralCochain
-
-variable {N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ V]
-  {i : N →+ V} {h : Toric.IsIntegralLattice i} {k : ℕ}
-  {R E ι : Type*} [Ring R] [AddCommGroup E] [Module R E] [Fintype ι]
-
-/-- The boundary of a finite transverse presentation is a transverse cochain in the same
-direction. -/
-theorem ofFinsupp_coboundaryPresentation_sum_mem_transverseSubmodule
-    (σ : ι → OrientedCell h k) {v : V}
-    (hv : ∀ j, v ∉ (affineSpan ℝ (σ j).carrier).direction) (c : ι → E) :
-    ofFinsupp (R := R) (coboundaryPresentation (R := R) (∑ j, Finsupp.single (σ j) (c j))) ∈
-      transverseSubmodule v := by
-  simp only [ofFinsupp_coboundaryPresentation, map_sum, Finsupp.lsum_single]
-  exact Submodule.sum_mem _ fun j _ => (σ j).cellCoboundary_mem_transverseSubmodule (hv j) (c j)
-
-/-- The boundary of a swept finite transverse presentation represents the negative of
-the source cochain minus the sweep of its boundary cochain. -/
-theorem ofFinsupp_coboundaryPresentation_sum_sweep
-    (n : N) (σ : ι → OrientedCell h (k + 1))
-    (hn : ∀ j, i n ∉ (affineSpan ℝ (σ j).carrier).direction) (c : ι → E) :
-    ofFinsupp (R := R)
-        (coboundaryPresentation (R := R) (∑ j, Finsupp.single ((σ j).sweep n (hn j)) (c j))) =
-      -(∑ j, mk (σ j) (c j)) - sweep n
-        ⟨ofFinsupp (R := R) (coboundaryPresentation (R := R) (∑ j, Finsupp.single (σ j) (c j))),
-          ofFinsupp_coboundaryPresentation_sum_mem_transverseSubmodule σ hn c⟩ := by
-  classical
-  let d : ι → transverseSubmodule (R := R) (h := h) (E := E) (k := k + 2) (i n) :=
-    fun j => ⟨(σ j).cellCoboundary (c j), (σ j).cellCoboundary_mem_transverseSubmodule (hn j) (c j)⟩
-  have hd : (∑ j, d j) =
-      ⟨_, ofFinsupp_coboundaryPresentation_sum_mem_transverseSubmodule σ hn c⟩ := by
-    apply Subtype.ext
-    simp only [Submodule.coe_sum, d, ofFinsupp_coboundaryPresentation, map_sum,
-      Finsupp.lsum_single]
-  calc
-    _ = ∑ j, ((σ j).sweep n (hn j)).cellCoboundary (c j) := by
-      simp only [ofFinsupp_coboundaryPresentation, map_sum, Finsupp.lsum_single]
-    _ = ∑ j, (-mk (σ j) (c j) - sweep n (d j)) :=
-      Finset.sum_congr rfl fun j _ => (σ j).cellCoboundary_sweep n (hn j) (c j)
-    _ = _ := by rw [Finset.sum_sub_distrib, Finset.sum_neg_distrib, ← map_sum, hd]
-
-/-- Sweeping a finite indexed transverse presentation with vanishing boundary cochain
-gives a presentation whose boundary represents the negative of the source. -/
-theorem ofFinsupp_coboundaryPresentation_sum_sweep_of_eq_zero
-    (n : N) (σ : ι → OrientedCell h (k + 1))
-    (hn : ∀ j, i n ∉ (affineSpan ℝ (σ j).carrier).direction) (c : ι → E)
-    (hclosed : ofFinsupp (R := R)
-      (coboundaryPresentation (R := R) (∑ j, Finsupp.single (σ j) (c j))) = 0) :
-    ofFinsupp (R := R)
-        (coboundaryPresentation (R := R) (∑ j, Finsupp.single ((σ j).sweep n (hn j)) (c j))) =
-      -∑ j, mk (σ j) (c j) := by
-  rw [ofFinsupp_coboundaryPresentation_sum_sweep n σ hn c, sub_eq_self]
-  exact (congrArg (sweep n) (Subtype.ext hclosed)).trans (map_zero _)
-
-end TauCeti.PolyhedralCochain

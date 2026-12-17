@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.CStarAlgebra.Projection.ProjectiveModule
-public import TauCeti.Analysis.Matrix.ProjectionKZero
+public import TauCeti.Analysis.Matrix.ProjectionKZero.Basic
 public import Mathlib.Analysis.Complex.Basic
 
 /-!

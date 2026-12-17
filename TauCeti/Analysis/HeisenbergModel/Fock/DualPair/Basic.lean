@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.HeisenbergModel.Fock.Basic
+public import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Kronecker
 
@@ -17,7 +18,10 @@ Hermitian form with signs `ε r * ε' c`. Pulling back the Weil representation a
 homomorphism gives commuting actions on matrix Fock space. Multiplying by arbitrary integral
 powers of the two determinants preserves the bounded positive definite sesquilinear form.
 We prove joint continuity, the Heisenberg intertwining law, and an operator bound in terms of
-the two unitary matrices, with exponent the number of entries.
+the two unitary matrices, with exponent the number of entries. When the right factor of a
+Kronecker product does not mix its signs, the determinant of the negative block of the product
+is a product of powers of the determinants of the sign blocks of the two factors
+(`TauCeti.Fock.det_negBlock_kronecker_of_signBlocks`); this computes the multiplier of the pair.
 
 These are the continuous group actions underlying the oscillator representation; no
 infinitesimal action or assertion about harmonic vectors is made here.
@@ -39,18 +43,12 @@ namespace TauCeti.Fock
 variable {R C : Type*}
 variable (ε : R → ℤˣ) (ε' : C → ℤˣ)
 
-/-- The signs of the Hermitian form on matrix entries. -/
-def pairSigns (i : R × C) : ℤˣ := ε i.1 * ε' i.2
-
-@[simp]
-theorem pairSigns_apply (r : R) (c : C) : pairSigns ε ε' (r, c) = ε r * ε' c := (rfl)
-
 variable [DecidableEq R] [DecidableEq C]
 
 /-- The matrix-entry Gram matrix is the Kronecker product of the two signed Gram matrices. -/
 theorem signMatrix_pairSigns :
     signMatrix (pairSigns ε ε') = signMatrix ε ⊗ₖ signMatrix ε' := by
-  simp [signMatrix_eq_diagonal, diagonal_kronecker_diagonal, pairSigns]
+  simp only [signMatrix_eq_diagonal, diagonal_pairSigns]
 
 variable [Fintype R] [Fintype C]
 
@@ -101,6 +99,40 @@ theorem continuous_pairHom : Continuous (pairHom ε ε') := by
     exact (((Units.continuous_val.comp continuous_subtypeVal).comp
       continuous_fst).matrix_elem _ _).mul
       (((Units.continuous_coe_inv.comp continuous_subtypeVal).comp continuous_snd).matrix_elem _ _)
+
+/-- If `B` does not mix the signs of `ε'`, the negative block of `A ⊗ₖ B` for the signs
+`(r, c) ↦ ε r * ε' c` has determinant
+`∏_σ det(A|_{-σ})^{#{c : ε' c = σ}} * det(B|_σ)^{#{r : ε r = -σ}}`, where `M|_σ` is the block of
+sign `σ`. -/
+theorem det_negBlock_kronecker_of_signBlocks (A : Matrix R R ℂ) (B : Matrix C C ℂ)
+    (hB : ∀ i j, ε' i ≠ ε' j → B i j = 0) :
+    (negBlock (pairSigns ε ε') (A ⊗ₖ B)).det = ∏ σ : ℤˣ,
+      (A.toSquareBlock ε (-σ)).det ^ Fintype.card {c // ε' c = σ} *
+        (B.toSquareBlock ε' σ).det ^ Fintype.card {r // ε r = -σ} := by
+  -- Group the negative coordinates `(r, c)` by the sign `σ = ε' c` of their column.
+  let e : (Σ σ : ℤˣ, {r // ε r = -σ} × {c // ε' c = σ}) ≃
+      {p : R × C // pairSigns ε ε' p = -1} :=
+    { toFun q := ⟨(q.2.1, q.2.2), by
+        rw [pairSigns_apply, q.2.1.property, q.2.2.property, neg_mul, Int.units_mul_self]⟩
+      invFun := fun ⟨(r, c), hp⟩ ↦ ⟨ε' c, ⟨r, by
+          rw [pairSigns_apply] at hp
+          calc ε r = ε r * ε' c * ε' c := by rw [mul_assoc, Int.units_mul_self, mul_one]
+            _ = -ε' c := by rw [hp, neg_one_mul]⟩, ⟨c, rfl⟩⟩
+      -- both maps only regroup the same components
+      left_inv := by
+        rintro ⟨σ, ⟨r, hr⟩, ⟨c, rfl⟩⟩
+        rfl
+      right_inv := fun ⟨(r, c), hp⟩ ↦ rfl }
+  have h_block : (negBlock (pairSigns ε ε') (A ⊗ₖ B)).submatrix e e =
+      blockDiagonal' fun σ ↦ A.toSquareBlock ε (-σ) ⊗ₖ B.toSquareBlock ε' σ := by
+    ext ⟨σ, r, c⟩ ⟨σ', r', c'⟩
+    by_cases h : σ = σ'
+    · subst h
+      simp [e, blockDiagonal'_apply_eq]
+    · rw [blockDiagonal'_apply_ne _ _ _ h]
+      simp [e, hB c c' (by rw [c.property, c'.property]; exact h)]
+  rw [← det_submatrix_equiv_self e, h_block, det_blockDiagonal']
+  simp [det_kronecker]
 
 /-- The two determinant characters, with integral weights, as one unit-valued character. -/
 def pairCharacter (γ γ' : ℤ) : unitaryGroup ε × unitaryGroup ε' →* ℂˣ where

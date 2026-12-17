@@ -194,11 +194,12 @@ theorem charlier_orthogonality (a : ℝ) (ha : 0 < a) :
     simpa [v, mul_comm] using (hV2 k p).tsum_eq
   refine ⟨HilbertBasis.mk hv
     ((default : HilbertBasis ℕ ℝ (lp (fun _ : ℕ => ℝ) 2)).top_le_topologicalClosure_span_of_hasSum
-      v fun i j => ?_), fun k x => by rw [HilbertBasis.coe_mk]⟩
+      v fun i j => ?_), fun k x => by rw [HilbertBasis.coe_mk]; rfl⟩
   rw [orthonormal_iff_ite.1 (default : HilbertBasis ℕ ℝ (lp (fun _ : ℕ => ℝ) 2)).orthonormal]
   refine (hV2 i j).congr_fun fun k => ?_
   rw [real_inner_comm _ (v k), HilbertBasis.inner_default_apply,
     HilbertBasis.inner_default_apply, hsymm i, hsymm j]
+  rfl
 
 end Real
 

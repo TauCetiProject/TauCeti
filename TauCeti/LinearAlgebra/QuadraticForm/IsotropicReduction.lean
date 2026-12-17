@@ -6,8 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.MaxIsotropic.Basic
-public import TauCeti.LinearAlgebra.QuadraticForm.Orthogonal.Quotient
-import TauCeti.LinearAlgebra.Dimension.Submodule
+public import TauCeti.LinearAlgebra.QuadraticForm.Orthogonal.IteratedQuotient
 import TauCeti.LinearAlgebra.QuadraticForm.Basic
 import TauCeti.LinearAlgebra.SesquilinearForm.Orthogonal
 import TauCeti.LinearAlgebra.Submodule.Compl
@@ -49,10 +48,8 @@ theorem IsMaxIsotropic.map_comap_orthogonalQuotient {hX : Q.IsTotallyIsotropic X
   let p := (X.comap D.subtype).mkQ
   let S := (U.comap p).map D.subtype
   have hXS : X ≤ S := LinearMap.le_map_comap_symplecticNormal hX.le_orthogonal_polarBilin U
-  have hS : Q.IsTotallyIsotropic S := by
-    apply isTotallyIsotropic_restrict_iff.mp
-    rw [← Q.orthogonalQuotientForm_comp_mkQ X hX]
-    exact hU.isTotallyIsotropic.comap p
+  have hS : Q.IsTotallyIsotropic S :=
+    isTotallyIsotropic_map_comap_orthogonalQuotient hU.isTotallyIsotropic
   apply isMaxIsotropic_iff.mpr
   refine ⟨hS, le_antisymm (fun v hv ↦ ?_) hS.le_orthogonal_polarBilin⟩
   have hvX : v ∈ D := orthogonal_le hXS hv
@@ -144,7 +141,7 @@ theorem coe_isotropicReductionEquiv_symm_apply (hX : Q.IsTotallyIsotropic X)
 section Field
 
 variable {K M : Type*} [Field K] [AddCommGroup M] [Module K M]
-  {Q : QuadraticForm K M} {X W : Submodule K M}
+  {Q : QuadraticForm K M} {X Y W : Submodule K M}
 
 section
 
@@ -296,6 +293,19 @@ theorem orthogonalQuotientBotIsometry_maxIsotropicSubspacesEquiv_isotropicReduct
     Submodule.map_comap_subtype]
   simp only [D, Submodule.orthogonalBilin_bot, top_inf_eq]
 
+/-- Isotropic reduction by nested subspaces composes, after identifying the orthogonal
+quotients. The ambient space need not be nondegenerate or finite-dimensional. -/
+@[simp]
+theorem isotropicReduction_isotropicReduction [FiniteDimensional K X] [FiniteDimensional K Y]
+    (hY : Q.IsTotallyIsotropic Y) (hXY : X ≤ Y) (W : Q.maxIsotropicSubspaces) :
+    (Q.orthogonalQuotientForm X (hY.mono hXY)).isotropicReduction
+      (hY.symplecticNormalSubmodule (hY.mono hXY)) (Q.isotropicReduction (hY.mono hXY) W) =
+      (hY.orthogonalQuotientTowerIsometry hXY).maxIsotropicSubspacesEquiv
+        (Q.isotropicReduction hY W) := by
+  apply Subtype.ext
+  simp only [coe_isotropicReduction, IsometryEquiv.coe_maxIsotropicSubspacesEquiv_apply,
+    hY.map_orthogonalQuotientTowerIsometry_symplecticNormalSubmodule hXY]
+
 variable [FiniteDimensional K M]
 
 /-- In a finite-dimensional weakly metabolic space, reduction by a totally isotropic `X` lowers the
@@ -314,20 +324,23 @@ theorem finrank_isotropicReduction (hX : Q.IsTotallyIsotropic X)
     finrank K (Q.isotropicReduction hX W : Submodule K (Q.polarBilin.SymplecticNormal X)) =
       finrank K (W : Submodule K M) - finrank K X := by
   let U := Q.isotropicReduction hX W
-  let D := X.comap (X.orthogonalBilin Q.polarBilin).subtype
-  have hXD : X ≤ X.orthogonalBilin Q.polarBilin := hX.le_orthogonal_polarBilin
-  have hpre := LinearMap.finrank_comap_of_surjective D.mkQ_surjective U.val
-  rw [Submodule.ker_mkQ, (Submodule.comapSubtypeEquivOfLe hXD).finrank_eq]
-    at hpre
   have hlift : finrank K (Q.isotropicReductionLift hX U : Submodule K M) =
-      finrank K U.val + finrank K X := by
-    rw [coe_isotropicReductionLift, Submodule.finrank_map_subtype_eq]
-    exact hpre
+      finrank K U.val + finrank K X :=
+    LinearMap.finrank_map_comap_symplecticNormal hX.le_orthogonal_polarBilin U.val
   have hU := mem_maxIsotropicSubspaces.mp (Q.isotropicReductionLift hX U).property
   have h₁ := hU.two_mul_finrank_eq_finrank_add_finrank_ker
   have h₂ := (mem_maxIsotropicSubspaces.mp W.property).two_mul_finrank_eq_finrank_add_finrank_ker
   rw [hlift] at h₁
   exact Nat.eq_sub_of_add_eq (Nat.eq_of_mul_eq_mul_left (by decide : 0 < 2) (h₁.trans h₂.symm))
+
+/-- Passing from reduction by `X` to reduction by `Y` costs `dim Y - dim X` dimensions. -/
+theorem finrank_isotropicReduction_of_le (hY : Q.IsTotallyIsotropic Y) (hXY : X ≤ Y)
+    (W : Q.maxIsotropicSubspaces) :
+    finrank K (Q.isotropicReduction hY W).val =
+      finrank K (Q.isotropicReduction (hY.mono hXY) W).val - (finrank K Y - finrank K X) := by
+  rw [finrank_isotropicReduction, finrank_isotropicReduction]
+  have := Submodule.finrank_mono hXY
+  omega
 
 /-- In ambient dimension `2n` with trivial quadratic radical, a reduced maximal
 isotropic subspace has dimension `n - dim X`. -/

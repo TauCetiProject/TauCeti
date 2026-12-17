@@ -143,7 +143,7 @@ theorem bDeRhamPlusEquiv_mem_span_pow_iff (n : ℕ) (z : BDeRhamPlus R p) :
   let x : BDeRhamPlus R p := AdicCompletion.of (RingHom.ker (fontaineThetaInvertP R p)) _ ξ
   have hmap : (span {x} ^ n).map (bDeRhamPlusEquiv f hI hsurj hdvd : BDeRhamPlus R p →+* _) =
       span {AdicCompletion.of (span {f ξ}) B (f ξ)} ^ n := by
-    rw [Ideal.map_pow, Ideal.map_span, Set.image_singleton, RingEquiv.coe_toRingHom]
+    rw [Ideal.map_pow, Ideal.map_span, Set.image_singleton, RingHom.coe_coe]
     exact congrArg (fun a ↦ span {a} ^ n) (bDeRhamPlusEquiv_of f hI hsurj hdvd ξ)
   rw [← hmap]
   exact Ideal.apply_mem_of_equiv_iff

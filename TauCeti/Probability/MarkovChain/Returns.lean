@@ -64,17 +64,17 @@ returns to `y` almost surely, then under every initial law, almost surely the ch
 `y` infinitely often as soon as it visits `y` at all. -/
 theorem ae_infinite_setOf_eq_of_exists_eq_markovChainLaw {y : α}
     (h : markovChainLaw (dirac y) κ
-      {x | hittingAfter (fun n (x : ℕ → α) => x n) {y} 1 x ≠ ⊤} = 1) :
+      {x | Function.hittingAfter x {y} 1 ≠ ⊤} = 1) :
     ∀ᵐ x ∂markovChainLaw ν κ, (∃ n, x n = y) → {n | x n = y}.Infinite := by
   filter_upwards [ae_infinite_setOf_eq_of_hittingAfter_ne_top ν κ h] with x hx ⟨n, hn⟩
-  exact hx fun htop => hittingAfter_eq_top_iff.1 htop n (Nat.zero_le n) hn
+  exact hx fun htop => Function.hittingAfter_eq_top_iff.1 htop n (Nat.zero_le n) hn
 
 /-- **Return with probability less than one gives finitely many visits.** If the chain started at
 `y` fails to return to `y` with positive probability, then under every initial law the
 chain almost surely visits `y` only finitely often. -/
 theorem ae_finite_setOf_eq_markovChainLaw {y : α}
     (h : markovChainLaw (dirac y) κ
-      {x | hittingAfter (fun n (x : ℕ → α) => x n) {y} 1 x ≠ ⊤} < 1) :
+      {x | Function.hittingAfter x {y} 1 ≠ ⊤} < 1) :
     ∀ᵐ x ∂markovChainLaw ν κ, {n | x n = y}.Finite := by
   rw [ae_iff]
   exact markovChainLaw_setOf_infinite_setOf_eq_eq_zero ν κ h
@@ -92,7 +92,7 @@ infinitely often exactly when it returns to `y` almost surely; otherwise it almo
 theorem ae_infinite_setOf_eq_markovChainLaw_dirac_iff (y : α) :
     (∀ᵐ x ∂markovChainLaw (Measure.dirac y) κ, {n | x n = y}.Infinite) ↔
       markovChainLaw (Measure.dirac y) κ
-        {x | hittingAfter (fun n (x : ℕ → α) => x n) {y} 1 x ≠ ⊤} = 1 := by
+        {x | Function.hittingAfter x {y} 1 ≠ ⊤} = 1 := by
   refine ⟨fun hinf => ?_, fun h => ?_⟩
   · by_contra hne
     have hfin := Measure.ae_finite_setOf_eq_markovChainLaw (Measure.dirac y) κ

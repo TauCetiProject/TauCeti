@@ -140,6 +140,19 @@ theorem orderedCrossings_eq_iff (e : x ⟶ y) (l : List (C.walls × ℝ)) :
     exact (C.pairwise_orderedCrossings e).eq_of_mem_iff hpair
       fun a => (C.mem_orderedCrossings e a).trans (hmem a).symm
 
+/-- If a segment crosses just one wall, its ordered crossing list consists of that crossing. -/
+theorem orderedCrossings_eq_singleton_of_single_wall (e : x ⟶ y)
+    {P : C.walls} {t : ℝ} (ht : (P, t) ∈ crossings x y)
+    (hwall : ∀ {Q : C.walls} {s : ℝ}, (Q, s) ∈ crossings x y → Q = P) :
+    C.orderedCrossings e = [(P, t)] := by
+  refine (C.orderedCrossings_eq_iff e _).mpr ⟨by simp, ?_⟩
+  rintro ⟨Q, s⟩
+  refine List.mem_singleton.trans ⟨fun h => h ▸ ht, fun hs => ?_⟩
+  have hQP := hwall hs
+  subst Q
+  exact Prod.ext rfl (e.down.subsingleton_crossing P
+    ((mem_crossings x y P s).mp hs) ((mem_crossings x y P t).mp ht))
+
 /-- Near a regular point, every admissible segment crossing a wall of the complex
 has a singleton crossing list. -/
 theorem exists_ball_orderedCrossings_eq_singleton {P : C.walls} {p : V}
@@ -149,15 +162,11 @@ theorem exists_ball_orderedCrossings_eq_singleton {P : C.walls} {p : V}
         ∀ {t}, (P, t) ∈ crossings x y → C.orderedCrossings e = [(P, t)] := by
   let := h.finiteDimensional
   obtain ⟨r, hr, _, hmiss⟩ := exists_ball_subset_compl_singularSupport_and_walls C.isClosed_wall hp
-  refine ⟨r, hr, fun e hx hy t ht => (C.orderedCrossings_eq_iff e _).mpr ⟨by simp, ?_⟩⟩
+  refine ⟨r, hr, fun e hx hy t ht => C.orderedCrossings_eq_singleton_of_single_wall e ht ?_⟩
   have hpP := mem_of_mem_crossings_of_mem_ball (hmiss P) hx hy ht
-  rintro ⟨Q, s⟩
-  rw [List.mem_singleton, Prod.mk.injEq]
-  refine ⟨fun ⟨hQ, hs⟩ => hQ.symm ▸ hs.symm ▸ ht, fun hs => ?_⟩
-  obtain ⟨hsI, hsQ⟩ := (mem_crossings _ _ Q s).mp hs
+  intro Q s hs
   have hpQ := mem_of_mem_crossings_of_mem_ball (hmiss Q) hx hy hs
-  obtain rfl := C.eq_of_mem_wall_of_notMem_singularSupport hpQ hpP hp
-  exact ⟨rfl, e.down.subsingleton_crossing Q ⟨hsI, hsQ⟩ ((mem_crossings _ _ _ _).mp ht)⟩
+  exact C.eq_of_mem_wall_of_notMem_singularSupport hpQ hpP hp
 
 /-- A sufficiently short transverse segment through a regular wall point has just one
 crossing, at its midpoint. -/
@@ -543,6 +552,11 @@ variable {N V : Type*} [AddCommGroup N] [NormedAddCommGroup V] [NormedSpace ℝ 
 with the first crossing rightmost. -/
 def crossingWord (p : AdmissiblePLPath x y) (ν : C.walls → V →ₗ[ℝ] ℝ) : FreeGroup C.walls :=
   MulOpposite.unop (p.weight fun e => MulOpposite.op (C.segmentCrossingWord ν e))
+
+/-- The crossing word is the path weight of the segment words in the opposite group. -/
+theorem crossingWord_eq_unop_weight (p : AdmissiblePLPath x y) (ν : C.walls → V →ₗ[ℝ] ℝ) :
+    p.crossingWord ν =
+      MulOpposite.unop (p.weight fun e => MulOpposite.op (C.segmentCrossingWord ν e)) := (rfl)
 
 /-- A constant path has trivial crossing word. -/
 @[simp]

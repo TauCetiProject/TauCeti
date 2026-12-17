@@ -222,17 +222,17 @@ private theorem IsUniform.ae_restrict_eq_integral_offDiagonalKernel (ha : a.IsUn
     set u := (hgc j).toSchwartzMap (hgs j)
     have hu : ⇑u = g j := funext ((hgc j).toSchwartzMap_toFun (hgs j))
     have hj : (hg j).toLp (g j) = u.toLp 2 :=
-      Lp.ext ((MemLp.coeFn_toLp _).trans (hu ▸ u.coeFn_toLp 2 volume).symm)
+      Lp.ext ((MemLp.coeFn_toLp _).trans (hu ▸ u.coeFn_toLp two_ne_zero volume).symm)
     have huB (y : CoordinateSpace n) (hy : y ∉ B) : u y = 0 :=
       image_eq_zero_of_notMem_tsupport fun h ↦ hy (hgB j (hu ▸ h))
     rw [hP, hj, sub_apply]
     filter_upwards [ae_restrict_of_ae (Lp.coeFn_sub (T (u.toLp 2)) (R (u.toLp 2))),
-      ae_restrict_of_ae (hT u), hRB _ ((u.coeFn_toLp 2 volume).mono fun y hy hyB ↦ by
+      ae_restrict_of_ae (hT u), hRB _ ((u.coeFn_toLp two_ne_zero volume).mono fun y hy hyB ↦ by
         rw [hy, huB y hyB]), ae_restrict_mem hA.measurableSet] with x hsub hTx hRx hxA
     rw [hsub, Pi.sub_apply, hTx, hRx, Pi.zero_apply, sub_eq_zero,
       quantizeSchwartzValue_eq_integral_offDiagonalKernel a (hu ▸ hgc j)
         fun hx ↦ (hsep x hxA x (hgB j (hu ▸ hx))).not_gt (by simpa using half_pos hδ)]
-    exact integral_congr_ae ((u.coeFn_toLp 2 volume).mono fun y hy ↦ by simp only [hy])
+    exact integral_congr_ae ((u.coeFn_toLp two_ne_zero volume).mono fun y hy ↦ by simp only [hy])
   have hf' := (hP _).1 (hclosed.mem_of_tendsto hlim (.of_forall hmem))
   filter_upwards [hf', ae_restrict_of_ae (Lp.coeFn_sub (T f) (R f)),
     hRB f (hf.mono fun y hy hyB ↦ hy fun hys ↦ hyB (self_subset_cthickening s hys))]
@@ -369,7 +369,7 @@ theorem IsUniform.exists_eLpNorm_quantizeSchwartzValue_le_of_one_lt (ha : a.IsUn
   obtain ⟨C, hC⟩ := ha.exists_eLpNorm_le_of_ae_eq_quantizeSchwartzValue hT hp hp_top
   refine ⟨C, fun u ↦ ?_⟩
   have h := hC (u.toLp 2)
-  rwa [eLpNorm_congr_ae (hT u), eLpNorm_congr_ae (u.coeFn_toLp 2 volume)] at h
+  rwa [eLpNorm_congr_ae (hT u), eLpNorm_congr_ae (u.coeFn_toLp two_ne_zero volume)] at h
 
 /-- **The bounded extension of `Op(a)` to `Lᵖ`.** For a symbol `a` of order `0` between complex
 Hilbert spaces whose estimates are uniform in the position, and every `1 < p < ∞`, the
@@ -391,12 +391,13 @@ theorem exists_quantizeUniformOrderZeroLp_of_one_lt (a : Symbol n V W 0) (ha : a
       SchwartzMap.norm_toLp, coe_quantizeUniformCLM]
     rw [← ENNReal.coe_toReal, ← ENNReal.toReal_mul]
     exact ENNReal.toReal_mono (ENNReal.mul_ne_top ENNReal.coe_ne_top
-      ((u.memLp p volume).eLpNorm_ne_top)) (hC u)
+      ((u.memLp p (zero_lt_one.trans hp).ne' volume).eLpNorm_ne_top)) (hC u)
   refine ⟨F.toLinearMap.extendOfNorm e.toLinearMap, fun u ↦ ?_⟩
   have h : F.toLinearMap.extendOfNorm e.toLinearMap (u.toLp p) = F u :=
     LinearMap.extendOfNorm_eq hdense hnorm u
   simp only [h, F, ContinuousLinearMap.comp_apply, SchwartzMap.toLpCLM_apply]
-  simpa only [coe_quantizeUniformCLM] using (quantizeUniformCLM a ha u).coeFn_toLp p volume
+  simpa only [coe_quantizeUniformCLM] using
+    (quantizeUniformCLM a ha u).coeFn_toLp (zero_lt_one.trans hp).ne' volume
 
 end Symbol
 

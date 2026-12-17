@@ -90,58 +90,6 @@ section Bicategory
 
 variable {D : Type u} [Category.{v} D] [PseudoDoubleCategory.{u, v, w, x} D]
 
-private theorem leftUnitorInv_vcomp_hcomp_leftUnitorInv_associator (a : D) :
-    vcomp
-        (vcomp (leftUnitorInv (looseId a))
-          (hcomp (leftUnitorInv (looseId a)) (cellId (looseId a)))
-          (Category.id_comp _) (Category.id_comp _))
-        (associator (looseId a) (looseId a) (looseId a))
-        (Category.id_comp _) (Category.id_comp _) =
-      vcomp (leftUnitorInv (looseId a))
-        (hcomp (cellId (looseId a)) (leftUnitorInv (looseId a)))
-        (Category.id_comp _) (Category.id_comp _) := by
-  have h :
-      (Bicategory.leftUnitor (𝟙 (⟨a⟩ : LooseBicat D))).inv ≫
-          ((Bicategory.leftUnitor (𝟙 (⟨a⟩ : LooseBicat D))).inv ▷ 𝟙 (⟨a⟩ : LooseBicat D)) ≫
-          (Bicategory.associator (𝟙 (⟨a⟩ : LooseBicat D))
-            (𝟙 (⟨a⟩ : LooseBicat D)) (𝟙 (⟨a⟩ : LooseBicat D))).hom =
-        (Bicategory.leftUnitor (𝟙 (⟨a⟩ : LooseBicat D))).inv ≫
-          (𝟙 (⟨a⟩ : LooseBicat D) ◁ (Bicategory.leftUnitor (𝟙 (⟨a⟩ : LooseBicat D))).inv) := by
-    bicategory
-  rw [PseudoDoubleCategory.vcomp_assoc (f₁₂ := 𝟙 a) (g₁₂ := 𝟙 a) (f₂₃ := 𝟙 a) (g₂₃ := 𝟙 a)]
-  -- The coherence tactic fixes the bicategory projection as the 1-cell instance;
-  -- id_def uses the standalone CategoryStruct, so normalize just that projection.
-  simp only [LooseHom.comp_def (a := a) (b := a)] at h
-  dsimp only [Quiver.Hom, CategoryStruct.id, Bicategory.toCategoryStruct,
-    LooseBicat.categoryStruct] at h
-  simpa only [LooseBicat.leftUnitor_inv, LooseBicat.associator_hom, LooseBicat.whiskerLeft_def,
-    LooseBicat.whiskerRight_def, Globular.whiskerLeft_def,
-    Globular.whiskerRight_def] using h
-
-private theorem associator_vcomp_hcomp_leftUnitor_vcomp_leftUnitor (a : D) :
-    vcomp (associator (looseId a) (looseId a) (looseId a))
-        (vcomp (hcomp (cellId (looseId a)) (leftUnitor (looseId a))) (leftUnitor (looseId a))
-          (Category.id_comp _) (Category.id_comp _))
-        (Category.id_comp _) (Category.id_comp _) =
-      vcomp (hcomp (leftUnitor (looseId a)) (cellId (looseId a))) (leftUnitor (looseId a))
-        (Category.id_comp _) (Category.id_comp _) := by
-  have h :
-      (Bicategory.associator (𝟙 (⟨a⟩ : LooseBicat D))
-          (𝟙 (⟨a⟩ : LooseBicat D)) (𝟙 (⟨a⟩ : LooseBicat D))).hom ≫
-          (𝟙 (⟨a⟩ : LooseBicat D) ◁ (Bicategory.leftUnitor (𝟙 (⟨a⟩ : LooseBicat D))).hom) ≫
-          (Bicategory.leftUnitor (𝟙 (⟨a⟩ : LooseBicat D))).hom =
-        ((Bicategory.leftUnitor (𝟙 (⟨a⟩ : LooseBicat D))).hom ▷ 𝟙 (⟨a⟩ : LooseBicat D)) ≫
-          (Bicategory.leftUnitor (𝟙 (⟨a⟩ : LooseBicat D))).hom := by
-    bicategory
-  -- The coherence tactic fixes the bicategory projection as the 1-cell instance;
-  -- id_def uses the standalone CategoryStruct, so normalize just that projection.
-  simp only [LooseHom.comp_def (a := a) (b := a)] at h
-  dsimp only [Quiver.Hom, CategoryStruct.id, Bicategory.toCategoryStruct,
-    LooseBicat.categoryStruct] at h
-  simpa only [LooseBicat.leftUnitor_hom, LooseBicat.associator_hom, LooseBicat.whiskerLeft_def,
-    LooseBicat.whiskerRight_def, Globular.whiskerLeft_def,
-    Globular.whiskerRight_def] using h
-
 private theorem hcomp_comp₂_right {a b : D} {f g h k : a ⟶ b}
     (α : Cell (looseId a) (looseId b) g f) (β : Cell (looseId a) (looseId b) h g)
     (γ : Cell (looseId a) (looseId b) k h) :
@@ -200,9 +148,17 @@ private theorem comp₂_assoc_lhs {a b : D} {f g h k : a ⟶ b}
             (Category.id_comp _) (Category.id_comp _))
           (Category.comp_id _) (Category.comp_id _))
         (Category.id_comp _) (Category.id_comp _) := by
+  -- Post-compose the inverse-associator coherence identity and cancel the inverse pair.
+  have h := congrArg
+    (fun α ↦ vcomp α (associator (looseId a) (looseId a) (looseId a))
+      (Category.id_comp _) (Category.id_comp _))
+    (PseudoDoubleCategory.leftUnitorInv_vcomp_whiskerLeft_leftUnitorInv_vcomp_associatorInv
+      (looseId a)).symm
+  rw [PseudoDoubleCategory.globular_vcomp_vcomp _
+      (associatorInv (looseId a) (looseId a) (looseId a)),
+    PseudoDoubleCategory.associatorInv_vcomp, PseudoDoubleCategory.vcomp_id] at h
   simp only [PseudoDoubleCategory.vcomp_assoc_globular_left,
-    PseudoDoubleCategory.vcomp_assoc_globular_middle,
-    leftUnitorInv_vcomp_hcomp_leftUnitorInv_associator]
+    PseudoDoubleCategory.vcomp_assoc_globular_middle, h]
 
 private theorem comp₂_assoc_rhs {a b : D} {f g h k : a ⟶ b}
     (α : Cell (looseId a) (looseId b) g f) (β : Cell (looseId a) (looseId b) h g)
@@ -230,7 +186,7 @@ private theorem comp₂_assoc_rhs {a b : D} {f g h k : a ⟶ b}
   rw [← PseudoDoubleCategory.associator_naturality γ β α]
   simp only [PseudoDoubleCategory.vcomp_assoc_right_globular_middle,
     PseudoDoubleCategory.vcomp_assoc_right_globular_right,
-    associator_vcomp_hcomp_leftUnitor_vcomp_leftUnitor]
+    PseudoDoubleCategory.associator_vcomp_whiskerLeft_leftUnitor_vcomp_leftUnitor]
 
 private theorem comp₂_assoc_aux {a b : D} {f g h k : a ⟶ b}
     (α : Cell (looseId a) (looseId b) g f) (β : Cell (looseId a) (looseId b) h g)

@@ -97,8 +97,7 @@ private theorem restrict_eq_adicOfIrreducible_X_sub_C :
   have hX₀ := (ramificationIdx_eq_one_and_ord_X_sub_C_eq_one ht).2
   rcases eq_infty_or_exists_eq_adicOfIrreducible (P.restrict k (RatFunc k)) with h | ⟨q, hq, h⟩
   · -- `t - a` has a pole at infinity.
-    rw [h, ord_infty, ← RatFunc.algebraMap_X, ← RatFunc.algebraMap_C, ← map_sub,
-      RatFunc.intDegree_polynomial, Polynomial.natDegree_X_sub_C] at hX₀
+    rw [h, ord_infty_X_sub_C] at hX₀
     omega
   · -- `t - a` is a unit at the place of `q` unless `q` is associated to `X - a`.
     rw [h] at hX₀ ⊢
