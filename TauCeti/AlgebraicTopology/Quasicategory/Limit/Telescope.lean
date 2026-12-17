@@ -52,7 +52,7 @@ Lurie, *Higher Topos Theory*, Proposition 4.4.2.6, for a shape of unbounded dime
 * J. Lurie, *Higher Topos Theory*, Proposition 4.4.2.6.
 -/
 
-@[expose] public section
+public section
 
 universe u
 
@@ -107,42 +107,27 @@ variable {F p}
 /-- For an exhaustive filtration `F` of `K`, maps into the cocones under `p : K ⟶ X` are
 determined by their restrictions to the stages. -/
 lemma hom_ext_of_iSup_eq_top (hF : ⨆ n, F n = ⊤) {f g : A ⟶ coslice p}
-    (h : ∀ n, f ≫ restrictStage F p n = g ≫ restrictStage F p n) : f = g := by
-  apply hom_ext
-  have hπ : f ≫ π p = g ≫ π p := by
-    rw [← restrictStage_π F p 0, reassoc_of% (h 0)]
-  let f' : K ⟶ slice (f ≫ π p) := slice.homEquiv.symm ⟨(homEquiv f).val, (comp_π f).symm⟩
-  let g' : K ⟶ slice (f ≫ π p) :=
-    slice.homEquiv.symm ⟨(homEquiv g).val, (comp_π g).symm.trans hπ.symm⟩
-  have he : f' = g' := Subcomplex.hom_ext_of_iSup_eq_top hF fun n ↦ by
-    apply slice.hom_ext
-    simpa only [f', g', slice.homEquiv_comp_coe, Equiv.apply_symm_apply,
-      homEquiv_comp_restrictStage_coe] using congrArg (fun φ ↦ (homEquiv φ).val) (h n)
-  simpa only [f', g', Equiv.apply_symm_apply] using
-    congrArg (fun φ ↦ (slice.homEquiv φ).val) he
+    (h : ∀ n, f ≫ restrictStage F p n = g ≫ restrictStage F p n) : f = g :=
+  hom_ext_of_restrict (fun n ↦ (F n).ι) (Subcomplex.hom_ext_of_iSup_eq_top hF) (fun _ ↦ rfl)
+    (by rw [← restrictStage_π F p 0, reassoc_of% (h 0)]) h
 
 /-- For an exhaustive filtration `F` of `K`, a sequence of maps into the cocones under the stages
 of `p : K ⟶ X`, compatible under restriction, glues to a map into the cocones under `p`. -/
 lemma exists_hom_of_iSup_eq_top (hF : ⨆ n, F n = ⊤) (φ : ∀ n, A ⟶ coslice ((F n).ι ≫ p))
     (hφ : ∀ n, φ (n + 1) ≫ restrictSucc F p n = φ n) :
     ∃ f : A ⟶ coslice p, ∀ n, f ≫ restrictStage F p n = φ n := by
-  have ht (n : ℕ) : φ n ≫ π _ = φ 0 ≫ π _ := by
+  have hc (n : ℕ) : φ n ≫ π _ = φ 0 ≫ π _ := by
     induction n with
     | zero => rfl
     | succ n ih => rw [← ih, ← hφ n, Category.assoc, restrictSucc_π]
-  let g (n : ℕ) : (F n : SSet.{u}) ⟶ slice (φ 0 ≫ π _) :=
-    slice.homEquiv.symm ⟨(homEquiv (φ n)).val, (comp_π (φ n)).symm.trans (ht n)⟩
-  obtain ⟨G, hG⟩ := Subcomplex.exists_ι_comp_eq_of_iSup_eq_top hF g fun n ↦ by
-    apply slice.hom_ext
-    simp only [g, slice.homEquiv_comp_coe, Equiv.apply_symm_apply, ← hφ n,
-      homEquiv_comp_restrictSucc_coe]
-  have hG' (n : ℕ) : join.map (F n).ι (𝟙 A) ≫ (slice.homEquiv G).val = (homEquiv (φ n)).val := by
-    rw [← slice.homEquiv_comp_coe, hG, Equiv.apply_symm_apply]
-  have hp : join.inl K A ≫ (slice.homEquiv G).val = p :=
-    Subcomplex.hom_ext_of_iSup_eq_top hF fun n ↦ by
-      rw [← join.inl_map_assoc _ (𝟙 A), hG', (homEquiv (φ n)).property]
-  exact ⟨homEquiv.symm ⟨_, hp⟩, fun n ↦ hom_ext (by
-    rw [homEquiv_comp_restrictStage_coe, Equiv.apply_symm_apply, hG'])⟩
+  -- The relations are the inclusions `F n ⊆ F (n + 1)`.
+  obtain ⟨f, -, hf⟩ := exists_hom_of_restrict (fun n ↦ (F n).ι) (s := (· + 1)) (t := fun n ↦ n)
+    (fun n ↦ Subcomplex.homOfLE (F.monotone n.le_succ)) (fun n ↦ 𝟙 (F n : SSet.{u}))
+    (Subcomplex.hom_ext_of_iSup_eq_top hF)
+    (fun g hg ↦ Subcomplex.exists_ι_comp_eq_of_iSup_eq_top hF g fun n ↦ (hg n).trans
+      (Category.id_comp _)) (fun _ ↦ rfl) _ φ hc fun n ↦ by
+        rw [← homEquiv_comp_restrictSucc_coe, hφ, join.map_id, Category.id_comp]
+  exact ⟨f, hf⟩
 
 /-! ### Cocones under diagrams indexed by the infinite spine -/
 
@@ -152,34 +137,23 @@ variable {s : infiniteSpine.{u} ⟶ X} {d : ℕ → (join (Δ[0] : SSet.{u}) Δ[
 
 /-- Maps into the cocones under a diagram indexed by the infinite spine are determined by their
 restrictions to the edges. -/
-lemma infiniteSpine_hom_ext (hd : ∀ n, infiniteSpine.edge n ≫ s ≫ 𝟙 X = d n)
-    {f g : A ⟶ coslice s}
-    (h : ∀ n, f ≫ map (infiniteSpine.edge n) (𝟙 X) (hd n) =
-      g ≫ map (infiniteSpine.edge n) (𝟙 X) (hd n)) : f = g := by
-  apply hom_ext
-  have hπ : f ≫ π s = g ≫ π s := by
-    have := h 0 =≫ π (d 0)
-    simpa only [Category.assoc, map_π, Category.comp_id] using this
-  let f' : infiniteSpine ⟶ slice (f ≫ π s) :=
-    slice.homEquiv.symm ⟨(homEquiv f).val, (comp_π f).symm⟩
-  let g' : infiniteSpine ⟶ slice (f ≫ π s) :=
-    slice.homEquiv.symm ⟨(homEquiv g).val, (comp_π g).symm.trans hπ.symm⟩
-  have he : f' = g' := infiniteSpine.hom_ext fun n ↦ by
-    apply slice.hom_ext
-    simpa only [f', g', slice.homEquiv_comp_coe, Equiv.apply_symm_apply, homEquiv_comp_map_coe,
-      Category.comp_id] using congrArg (fun φ ↦ (homEquiv φ).val) (h n)
-  simpa only [f', g', Equiv.apply_symm_apply] using
-    congrArg (fun φ ↦ (slice.homEquiv φ).val) he
+lemma infiniteSpine_hom_ext (hd : ∀ n, infiniteSpine.edge n ≫ s = d n) {f g : A ⟶ coslice s}
+    (h : ∀ n, f ≫ map (q := d n) (infiniteSpine.edge n) (𝟙 X) (by rw [Category.comp_id, hd]) =
+      g ≫ map (q := d n) (infiniteSpine.edge n) (𝟙 X) (by rw [Category.comp_id, hd])) :
+    f = g :=
+  hom_ext_of_restrict infiniteSpine.edge infiniteSpine.hom_ext hd
+    (by simpa only [Category.assoc, map_π, Category.comp_id] using h 0 =≫ π (d 0)) h
 
 /-- Cocones under the edges of a diagram indexed by the infinite spine, which agree on the common
 vertices of consecutive edges, glue to a cocone under the diagram. The agreement is stated through
 the universal property of the cocones. -/
-lemma exists_infiniteSpine_hom (hd : ∀ n, infiniteSpine.edge n ≫ s ≫ 𝟙 X = d n)
+lemma exists_infiniteSpine_hom (hd : ∀ n, infiniteSpine.edge n ≫ s = d n)
     (φ : ∀ n, A ⟶ coslice (d n))
     (hφ : ∀ n, join.map (join.inr _ _) (𝟙 A) ≫ (homEquiv (φ n)).val =
       join.map (join.inl _ _) (𝟙 A) ≫ (homEquiv (φ (n + 1))).val) :
-    ∃ f : A ⟶ coslice s, ∀ n, f ≫ map (infiniteSpine.edge n) (𝟙 X) (hd n) = φ n := by
-  have ht (n : ℕ) : φ n ≫ π _ = φ 0 ≫ π _ := by
+    ∃ f : A ⟶ coslice s, ∀ n,
+      f ≫ map (q := d n) (infiniteSpine.edge n) (𝟙 X) (by rw [Category.comp_id, hd]) = φ n := by
+  have hc (n : ℕ) : φ n ≫ π _ = φ 0 ≫ π _ := by
     induction n with
     | zero => rfl
     | succ n ih =>
@@ -189,19 +163,11 @@ lemma exists_infiniteSpine_hom (hd : ∀ n, infiniteSpine.edge n ≫ s ≫ 𝟙 
             rw [join.inr_map_assoc, Category.id_comp]
         _ = join.inr _ A ≫ (homEquiv (φ n)).val := by
             rw [← hφ, join.inr_map_assoc, Category.id_comp]
-  let g (n : ℕ) : join (Δ[0] : SSet.{u}) Δ[0] ⟶ slice (φ 0 ≫ π _) :=
-    slice.homEquiv.symm ⟨(homEquiv (φ n)).val, (comp_π (φ n)).symm.trans (ht n)⟩
-  let G := infiniteSpine.desc g fun n ↦ by
-    apply slice.hom_ext
-    simp only [g, slice.homEquiv_comp_coe, Equiv.apply_symm_apply, hφ]
-  have hG (n : ℕ) : join.map (infiniteSpine.edge n) (𝟙 A) ≫ (slice.homEquiv G).val =
-      (homEquiv (φ n)).val := by
-    rw [← slice.homEquiv_comp_coe, infiniteSpine.edge_desc, Equiv.apply_symm_apply]
-  have hp : join.inl _ A ≫ (slice.homEquiv G).val = s := infiniteSpine.hom_ext fun n ↦ by
-    rw [← join.inl_map_assoc _ (𝟙 A), hG, (homEquiv (φ n)).property, ← hd n, Category.comp_id]
-  exact ⟨homEquiv.symm ⟨_, hp⟩, fun n ↦ hom_ext (by
-    rw [homEquiv_comp_map_coe, Equiv.apply_symm_apply, Category.comp_id]
-    exact hG n)⟩
+  -- The relations identify the target of each edge with the source of the next.
+  obtain ⟨f, -, hf⟩ := exists_hom_of_restrict infiniteSpine.edge (s := fun n ↦ n) (t := (· + 1))
+    (fun _ ↦ join.inr _ _) (fun _ ↦ join.inl _ _) infiniteSpine.hom_ext
+    (fun g hg ↦ ⟨infiniteSpine.desc g hg, infiniteSpine.edge_desc g hg⟩) hd _ φ hc hφ
+  exact ⟨f, hf⟩
 
 end infiniteSpine
 
@@ -225,6 +191,11 @@ variable (T : Telescope F p)
 noncomputable def cocone (n : ℕ) : (coslice ((F n).ι ≫ p)) _⦋0⦌ :=
   yonedaEquiv (join.inl _ _ ≫ T.edge n)
 
+/-- The `n`-th cocone of a telescope is the source of its `n`-th edge. Not `@[simp]`: the left side
+simplifies to `SSet.const (T.cocone n)` by `SSet.yonedaEquiv_symm_zero`. -/
+lemma yonedaEquiv_symm_cocone (n : ℕ) : yonedaEquiv.symm (T.cocone n) = join.inl _ _ ≫ T.edge n :=
+  yonedaEquiv.symm_apply_apply _
+
 /-- The *diagram of cone points* of a telescope, indexed by the infinite spine: the image in `X`
 of its sequence of edges. -/
 noncomputable def pointDiagram : infiniteSpine.{u} ⟶ X :=
@@ -233,9 +204,10 @@ noncomputable def pointDiagram : infiniteSpine.{u} ⟶ X :=
 
 /-- The `n`-th edge of the diagram of cone points is the image of the `n`-th edge of the
 telescope. -/
+@[reassoc (attr := simp)]
 lemma edge_pointDiagram (n : ℕ) :
-    infiniteSpine.edge n ≫ T.pointDiagram ≫ 𝟙 X = T.edge n ≫ π ((F n).ι ≫ p) := by
-  rw [Category.comp_id, pointDiagram, infiniteSpine.edge_desc]
+    infiniteSpine.edge n ≫ T.pointDiagram = T.edge n ≫ π ((F n).ι ≫ p) := by
+  rw [pointDiagram, infiniteSpine.edge_desc]
 
 /-- Restriction of cocones under the `n`-th edge of a telescope to its source. -/
 noncomputable def restrictZero (n : ℕ) :
@@ -332,7 +304,7 @@ noncomputable def mapEdge (n : ℕ) : coslice (T.edge n) ⟶ coslice (T.edge n �
 /-- Restriction of cocones under the diagram of cone points to its `n`-th edge. -/
 noncomputable def restrictPoint (n : ℕ) :
     coslice T.pointDiagram ⟶ coslice (T.edge n ≫ π ((F n).ι ≫ p)) :=
-  map (infiniteSpine.edge n) (𝟙 X) (T.edge_pointDiagram n)
+  map (infiniteSpine.edge n) (𝟙 X) (by rw [Category.comp_id, edge_pointDiagram])
 
 /-- The images in `X` of the components of a compatible cocone glue to a cocone under the diagram of
 cone points. -/
@@ -347,6 +319,16 @@ lemma exists_toCoslicePointDiagram :
   simp only [mapEdge, homEquiv_comp_map_coe, join.map_id, Category.id_comp]
   rw [reassoc_of% h, restrictSucc_π]
 
+/-- A map `l` whose composite with a map `r` into a pullback is `pullback.lift b₁ b₂ hb` has
+composites `b₁` and `b₂` with the components `u` and `v` of `r`. -/
+private lemma comp_eq_of_comp_eq_pullback_lift {P W Y₁ Y₂ Z : SSet.{u}} {f₁ : Y₁ ⟶ Z}
+    {f₂ : Y₂ ⟶ Z} {r : W ⟶ pullback f₁ f₂} {u : W ⟶ Y₁} {v : W ⟶ Y₂}
+    (hu : r ≫ pullback.fst _ _ = u) (hv : r ≫ pullback.snd _ _ = v) {l : P ⟶ W} {b₁ : P ⟶ Y₁}
+    {b₂ : P ⟶ Y₂} {hb : b₁ ≫ f₁ = b₂ ≫ f₂} (h : l ≫ r = pullback.lift b₁ b₂ hb) :
+    l ≫ u = b₁ ∧ l ≫ v = b₂ :=
+  ⟨by rw [← hu, ← Category.assoc, h, pullback.lift_fst],
+    by rw [← hv, ← Category.assoc, h, pullback.lift_snd]⟩
+
 /-- **Transfer of colimit cocones along a telescope.** For an exhaustive filtration `F` and a
 telescope whose cocones are colimit cocones, any map from the compatible cocones to the cocones
 under `p` whose restrictions to the stages are the cone points of the components is a trivial
@@ -358,7 +340,7 @@ theorem rlp_of_restrictStage (hF : ⨆ n, F n = ⊤) (hc : ∀ n, IsColimit _ (T
   refine ⟨fun {a β} S ↦ ?_⟩
   have hc' (n : ℕ) : (monomorphisms SSet.{u}).rlp (π (join.inl _ _ ≫ T.edge n)) := by
     have h := (isInitialVertex_iff_rlp_monomorphisms_π _).1 ((isColimit_iff _).1 (hc n))
-    rwa [cocone, Equiv.symm_apply_apply] at h
+    rwa [yonedaEquiv_symm_cocone] at h
   -- First lift the restrictions to the stages to cocones under the colimit cocones.
   have hf (n : ℕ) : ∃ f : Q ⟶ coslice (join.inl _ _ ≫ T.edge n),
       i ≫ f = a ≫ T.toEdge n ≫ T.restrictZero n ∧ f ≫ π _ = β ≫ restrictStage F p n := by
@@ -381,10 +363,8 @@ theorem rlp_of_restrictStage (hF : ⨆ n, F n = ⊤) (hc : ∀ n, IsColimit _ (T
       ⟨pullback.hom_ext (by simpa using (hf₁ n).symm) (by
         simp only [Category.assoc, pullback.lift_snd]
         rw [T.toEdge_restrictOne, reassoc_of% hf₁])⟩
-    have h₁ := sq.fac_right =≫ pullback.fst _ _
-    have h₂ := sq.fac_right =≫ pullback.snd _ _
-    rw [Category.assoc, pullback.lift_fst, pullback.lift_fst] at h₁
-    rw [Category.assoc, pullback.lift_snd, pullback.lift_snd] at h₂
+    obtain ⟨h₁, h₂⟩ := comp_eq_of_comp_eq_pullback_lift (pullback.lift_fst _ _ _)
+      (pullback.lift_snd _ _ _) sq.fac_right
     exact ⟨sq.lift, sq.fac_left, h₁, h₂⟩
   choose σ hσ₁ hσ₂ hσ₃ using hσ
   exact ⟨⟨{ l := T.mkHom σ fun n ↦ by rw [hσ₃, reassoc_of% hσ₂ (n + 1)]
@@ -430,10 +410,8 @@ private lemma exists_lift_succ [Quasicategory X] {P Q : SSet.{u}} {i : P ⟶ Q}
         exact hf₁.symm) (by
         simp only [Category.assoc, restrictionMap_snd, pullback.lift_snd]
         exact (a ≫= hg n).symm.trans (by rw [reassoc_of% S]))⟩
-    have h₁ := sq.fac_right =≫ pullback.fst _ _
-    have h₂ := sq.fac_right =≫ pullback.snd _ _
-    rw [Category.assoc, restrictionMap_fst, pullback.lift_fst] at h₁
-    rw [Category.assoc, restrictionMap_snd, pullback.lift_snd] at h₂
+    obtain ⟨h₁, h₂⟩ := comp_eq_of_comp_eq_pullback_lift (restrictionMap_fst _ _ _)
+      (restrictionMap_snd _ _ _) sq.fac_right
     exact ⟨sq.lift, sq.fac_left, h₁, h₂⟩
   -- Then lift the restriction of the target to the stage `F n` along the left fibration of
   -- restriction of cocones from `F (n + 1)` to `F n`.
@@ -490,6 +468,8 @@ theorem rlp_of_restrictPoint [Quasicategory X] {g : T.cocones ⟶ coslice T.poin
             fac_left := T.cocones_hom_ext fun n ↦ by
               rw [Category.assoc, mkHom_toEdge, (hσ n (fs n)).1]
             fac_right := infiniteSpine_hom_ext T.edge_pointDiagram fun n ↦ by
+              -- Fold the restriction to the `n`-th edge, as stated by `infiniteSpine_hom_ext`,
+              -- back into its definition `T.restrictPoint n`.
               change (_ ≫ g) ≫ T.restrictPoint n = β ≫ T.restrictPoint n
               rw [Category.assoc, hg, mkHom_toEdge_assoc, (hσ n (fs n)).2.2.1] }⟩⟩
 
@@ -505,21 +485,21 @@ theorem exists_isColimit_iff [Quasicategory X] (hF : ⨆ n, F n = ⊤)
     (exists_isInitialVertex_iff_of_rlp (T.rlp_of_restrictStage hF hc hg₁)).symm.trans
       (exists_isInitialVertex_iff_of_rlp (T.rlp_of_restrictPoint hg₂))
 
-/-- Colimit cocones under the stages of `F` extend to a telescope: an edge from each colimit cocone
-to the restriction of the next exists because the source is initial. -/
+/-- Colimit cocones `c n` under the stages of `F` are the cocones of some telescope. -/
 theorem exists_of_isColimit (c : ∀ n, (coslice ((F n).ι ≫ p)) _⦋0⦌)
     (hc : ∀ n, IsColimit _ (c n)) :
     ∃ T : Telescope F p, ∀ n, T.cocone n = c n := by
   have h (n : ℕ) : ∃ e : join (Δ[0] : SSet.{u}) Δ[0] ⟶ coslice ((F n).ι ≫ p),
       join.inl _ _ ≫ e = yonedaEquiv.symm (c n) ∧
         join.inr _ _ ≫ e = yonedaEquiv.symm (c (n + 1)) ≫ restrictSucc F p n := by
+    -- The edge from the colimit cocone `c n` exists because `c n` is an initial vertex.
     have hπ := (isInitialVertex_iff_rlp_monomorphisms_π _).1 ((isColimit_iff _).1 (hc n))
     obtain ⟨z, hz⟩ := exists_app_eq_of_rlp hπ ((restrictSucc F p n).app _ (c (n + 1)))
     refine ⟨(homEquiv (yonedaEquiv.symm z)).val, (homEquiv _).property, ?_⟩
     rw [← comp_π, yonedaEquiv_symm_comp, hz, yonedaEquiv_symm_comp]
   choose e he₁ he₂ using h
   exact ⟨⟨e, fun n ↦ by rw [he₂, reassoc_of% (he₁ (n + 1))]⟩,
-    fun n ↦ by rw [cocone, he₁, Equiv.apply_symm_apply]⟩
+    fun n ↦ yonedaEquiv.symm.injective (by rw [yonedaEquiv_symm_cocone, he₁])⟩
 
 end Telescope
 

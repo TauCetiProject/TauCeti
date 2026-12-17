@@ -39,7 +39,7 @@ diagrams can be built from pushouts and countable coproducts by the skeletal ind
 * J. Lurie, *Higher Topos Theory*, Proposition 4.4.2.6.
 -/
 
-@[expose] public section
+public section
 
 universe u
 
@@ -119,8 +119,7 @@ lemma exists_edge_app_eq {m : SimplexCategoryᵒᵖ} (x : infiniteSpine.{u}.obj 
     (Types.coproductIso_mk_comp_inv (fun _ : ℕ ↦ (join (Δ[0] : SSet.{u}) Δ[0]).obj m) n) y
   refine ⟨n, y, ?_⟩
   simp only [ConcreteCategory.comp_apply, TypeCat.ofHom_apply] at h₁ h₂
-  simp only [e, Iso.trans_inv, ConcreteCategory.comp_apply, h₂, h₁, edge]
-  rfl
+  simp only [e, Iso.trans_inv, ConcreteCategory.comp_apply, h₂, h₁, edge, NatTrans.comp_app]
 
 instance : HasDimensionLT infiniteSpine.{u} 2 := by
   have : HasDimensionLT (join (Δ[0] : SSet.{u}) Δ[0]) 2 :=

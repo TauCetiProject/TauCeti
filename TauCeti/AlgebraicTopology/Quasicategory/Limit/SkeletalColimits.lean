@@ -19,8 +19,9 @@ import TauCeti.AlgebraicTopology.SimplicialSet.Skeleton
 
 In a quasicategory with pushouts and coproducts indexed by `w`-small types, every diagram on a
 simplicial set whose simplices form a `w`-small type has a colimit (`SSet.exists_isColimit`), so
-the quasicategory has colimits of size `w` (`SSet.hasColimitsOfSize_of_exists_isColimit`). The
-indexing universe `w` is independent of the target's universe.
+the quasicategory has colimits of size `w`
+(`SSet.hasColimitsOfSize_of_pushouts_and_coproducts`). The indexing universe `w` is independent of
+the target's universe.
 
 The skeletal induction uses the pushout attaching all the cells of one dimension at once, and
 gives the colimits of the bounded-dimensional diagrams (`SSet.exists_isColimit_of_hasDimensionLT`).
@@ -125,12 +126,12 @@ theorem exists_isColimit_of_hasDimensionLT [Small.{w} (Σ m : ℕ, K _⦋m⦌)] 
     (by simp only [Subcomplex.topIso_hom, Category.comp_id])).1 h
 
 include hpush hsum in
-/-- **Colimits from pushouts and coproducts** (HTT, Proposition 4.4.2.6). Pushouts and `w`-small
-coproducts suffice to construct the colimit of every diagram on a `w`-small simplicial set. The
-restrictions to the skeleta have colimits by `SSet.exists_isColimit_skeleton`, and the diagram of
-their cone points, indexed by the infinite spine, by `SSet.exists_isColimit_of_hasDimensionLT`. -/
+/-- **Colimits from pushouts and coproducts** (HTT, Proposition 4.4.2.6). In a quasicategory with
+pushouts and `w`-small coproducts, every diagram on a `w`-small simplicial set has a colimit. -/
 theorem exists_isColimit [Small.{w} (Σ m : ℕ, K _⦋m⦌)] (p : K ⟶ X) :
     ∃ c, coslice.IsColimit p c :=
+  -- The restrictions to the skeleta have colimits, and so does the diagram of their cone points,
+  -- indexed by the infinite spine of dimension `< 2`.
   coslice.exists_isColimit_of_iSup_eq_top K.iSup_skeleton
     (fun n ↦ exists_isColimit_skeleton hpush hsum n p)
     (fun s ↦ exists_isColimit_of_hasDimensionLT hpush hsum 2 s)
@@ -141,7 +142,7 @@ namespace SSet
 
 /-- **A quasicategory with pushouts and `w`-small coproducts has all colimits of size `w`**
 (HTT, Proposition 4.4.2.6). -/
-theorem hasColimitsOfSize_of_exists_isColimit {C : SSet.{max w u}} [Quasicategory C]
+theorem hasColimitsOfSize_of_pushouts_and_coproducts {C : SSet.{max w u}} [Quasicategory C]
     (hpush : ∀ (q : (Λ[2, 0] : SSet.{max w u}) ⟶ C), ∃ c, coslice.IsColimit q c)
     (hsum : ∀ (I : Type (max w u)) [Small.{w} I]
       (q : (∐ fun _ : I ↦ (Δ[0] : SSet.{max w u})) ⟶ C), ∃ c, coslice.IsColimit q c) :
