@@ -146,7 +146,7 @@ private lemma exists_length_sequence_of_approx {γ₀ : C(Circle, M)} {L : ℝ�
     intro n
     rw [hplen n, ENNReal.ofReal_eq_coe_nnreal (hl_nonneg n)]
     congr 1
-    apply Subtype.ext
+    apply NNReal.eq
     simp [lnn, hl_nonneg n]
   exact ⟨lnn, p, hp, hl_tendsto_nn, hplen_nn, hpmem⟩
 
