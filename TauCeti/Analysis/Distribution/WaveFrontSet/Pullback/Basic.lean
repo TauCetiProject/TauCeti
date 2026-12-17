@@ -83,8 +83,7 @@ opposite wave front covectors over a common point is defined (Hörmander I, Theo
   as a lattice series of localized Fourier transforms of `T`, for a cutoff `χ` equal to one near
   the support of the cutoff of the pullback, as supplied by
   `TestFunction.exists_cutoff_eq_one_prod_closedBall`.
-* `TestFunction.exists_cutoff_eq_one_prod_closedBall_real`: the same cutoff with real values, from
-  which the complex one is obtained.
+  The cutoff can have any order and take values in any normed real space with a distinguished one.
 * `Distribution.pullbackInl_add`, `Distribution.pullbackInl_smul`,
   `Distribution.pullbackInl_smul_of_ne_zero`, `Distribution.pullbackInl_zero`,
   `Distribution.pullbackInl_neg`, `Distribution.pullbackInl_sub`: linearity in `T`.
@@ -199,38 +198,30 @@ theorem tensorBump_apply [MeasurableSpace D] [BorelSpace D] (ψ : 𝓓(U, ℝ))
     tensorBump ψ σ hW p = ψ p.fst * σ.normed volume p.snd :=
   (rfl)
 
-variable [FiniteDimensional ℝ E] in
-/-- Around `K × {0}`, for a compact set `K` with `K × {0} ⊆ G ∩ W`, there is a real cutoff `χ`
-supported in `G`, equal to one on `K × closedBall 0 δ` for some `δ > 0`. -/
-theorem exists_cutoff_eq_one_prod_closedBall_real {K : Set E} (hK : IsCompact K)
-    {G : Set (WithLp 2 (E × D))} (hG : IsOpen G) (hKG : ∀ x ∈ K, toLp 2 (x, (0 : D)) ∈ G ∩ W) :
-    ∃ δ > 0, ∃ χ : 𝓓(W, ℝ), (∀ x ∈ K, ∀ y : D, ‖y‖ ≤ δ → χ (toLp 2 (x, y)) = 1) ∧
+/-- If `K` is compact, `K × {0} ⊆ W` and `G` is a neighbourhood of `K × {0}`, there is a cutoff
+of any order on `W` supported in `G`, equal to one on `K × closedBall 0 δ` for some `δ > 0`. -/
+theorem exists_cutoff_eq_one_prod_closedBall {E D F : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
+    [NormedAddCommGroup D] [NormedSpace ℝ D] [FiniteDimensional ℝ D]
+    [NormedAddCommGroup F] [NormedSpace ℝ F] [One F] {n : ℕ∞}
+    {W : Opens (WithLp 2 (E × D))} {K : Set E} (hK : IsCompact K)
+    {G : Set (WithLp 2 (E × D))} (hKG : ∀ x ∈ K, toLp 2 (x, (0 : D)) ∈ interior G ∩ W) :
+    ∃ δ > 0, ∃ χ : 𝓓^{n}(W, F), (∀ x ∈ K, ∀ y : D, ‖y‖ ≤ δ → χ (toLp 2 (x, y)) = 1) ∧
       tsupport χ ⊆ G := by
-  obtain ⟨δ, hδ, htube⟩ := hK.exists_pos_forall_toLp_mem (hG.inter W.isOpen) hKG
-  -- A real cutoff equal to one near `K × closedBall 0 (δ / 2)`, supported in `G ∩ W`.
+  obtain ⟨δ, hδ, htube⟩ := hK.exists_pos_forall_toLp_mem (isOpen_interior.inter W.isOpen) hKG
+  -- A cutoff equal to one near `K × closedBall 0 (δ / 2)`, supported in `G ∩ W`.
   set B : Set (WithLp 2 (E × D)) := toLp 2 '' (K ×ˢ closedBall (0 : D) (δ / 2))
   have hB : IsCompact B := (hK.prod (isCompact_closedBall _ _)).image (prod_continuous_toLp 2 E D)
-  have hBG : B ⊆ G ∩ W := by
+  have hBG : B ⊆ interior G ∩ W := by
     rintro _ ⟨⟨x, y⟩, ⟨hx, hy⟩, rfl⟩
     refine htube x hx x y (by simpa using hδ) ?_
     rw [mem_closedBall, dist_zero_right] at hy
     linarith
-  obtain ⟨χ, -, hχ1, hχG⟩ := exists_cutoff_tsupport_subset (Ω := W) (n := ⊤) hB
-    (hG.inter W.isOpen) hBG inter_subset_right
+  obtain ⟨χ, hχ1, hχG⟩ :=
+    exists_eventually_eq_one_tsupport_subset (Ω := W) (n := n) (𝕜 := F) hB
+      (isOpen_interior.mem_nhdsSet.2 (hBG.trans inter_subset_left)) (hBG.trans inter_subset_right)
   exact ⟨δ / 2, half_pos hδ, χ, fun x hx y hy ↦
-    hχ1.self_of_nhdsSet _ ⟨(x, y), ⟨hx, by simpa using hy⟩, rfl⟩, hχG.trans inter_subset_left⟩
-
-variable [FiniteDimensional ℝ E] in
-/-- Around `K × {0}`, for a compact set `K` with `K × {0} ⊆ G ∩ W`, there is a cutoff `χ` supported
-in `G`, equal to one on `K × closedBall 0 δ` for some `δ > 0`. -/
-theorem exists_cutoff_eq_one_prod_closedBall {K : Set E} (hK : IsCompact K)
-    {G : Set (WithLp 2 (E × D))} (hG : IsOpen G) (hKG : ∀ x ∈ K, toLp 2 (x, (0 : D)) ∈ G ∩ W) :
-    ∃ δ > 0, ∃ χ : 𝓓(W, ℂ), (∀ x ∈ K, ∀ y : D, ‖y‖ ≤ δ → χ (toLp 2 (x, y)) = 1) ∧
-      tsupport χ ⊆ G := by
-  obtain ⟨δ, hδ, χ, hχ1, hχG⟩ := exists_cutoff_eq_one_prod_closedBall_real hK hG hKG
-  refine ⟨δ, hδ, postcompCLM (𝕜 := ℝ) ofRealCLM χ, fun x hx y hy ↦ ?_, ?_⟩
-  · simp [hχ1 x hx y hy]
-  · exact (tsupport_postcompCLM_subset _ χ).trans hχG
+    hχ1.self_of_nhdsSet _ ⟨(x, y), ⟨hx, by simpa using hy⟩, rfl⟩, hχG.trans interior_subset⟩
 
 /-- The test function `ψ ⊗ σ` is supported in `supp ψ × closedBall 0 (rOut σ)`. -/
 theorem tsupport_tensorBump_subset [MeasurableSpace D] [BorelSpace D] (ψ : 𝓓(U, ℝ))
@@ -458,7 +449,8 @@ private theorem exists_cutoff_decay (T : 𝓓'(W, ℂ)) {K : Set E} (hK : IsComp
   obtain ⟨c, hc, hcΓ⟩ := exists_pos_forall_norm_fst_lt_imp_mem hΓ hcone fun b hb ↦
     hVΓ _ (by simp) fun h0 ↦ hb (by simpa using congrArg WithLp.snd h0)
   obtain ⟨δ, hδ, χ, hχ1, hχG⟩ :=
-    exists_cutoff_eq_one_prod_closedBall hK hG fun x hx ↦ ⟨hKG ⟨x, hx, rfl⟩, hKW x hx⟩
+    exists_cutoff_eq_one_prod_closedBall (F := ℂ) (n := ⊤) (G := G) hK fun x hx ↦
+      ⟨by rw [hG.interior_eq]; exact hKG ⟨x, hx, rfl⟩, hKW x hx⟩
   exact ⟨δ, hδ, χ, hχ1, c, hc, fun N ↦ (hdecay χ (hχG.trans subset_union_left) N).imp
     fun _ hC ζ hζ ↦ hC ζ (hcΓ ζ hζ)⟩
 
@@ -890,9 +882,10 @@ private theorem tendsto_apply_smulLeftCLM_of_eq_zero [MeasurableSpace D] [BorelS
     (hG i).comp (WithLp.contDiff_ofLp (p := 2) (𝕜 := ℝ))
   set ℓ : Fin (Module.finrank ℝ D) → D →L[ℝ] ℝ := fun i ↦
     LinearMap.toContinuousLinearMap (b.coord i)
-  have hsplit (n : ℕ) : T (TestFunction.smulLeftCLM _ _ _ k (f n)) = ∑ i, smulLeftCLM (hH i) T
-      (TestFunction.smulLeftCLM _ _ _ ⇑((ℓ i).comp (sndL 2 ℝ E D)) (f n)) := by
-    simp_rw [smulLeftCLM_apply, ← map_sum]
+  have hsplit (n : ℕ) : T (TestFunction.smulLeftCLM _ _ _ k (f n)) =
+      ∑ i, smulLeftCLM W ℂ ⊤ (fun p ↦ G i (ofLp p)) T
+        (TestFunction.smulLeftCLM _ _ _ ⇑((ℓ i).comp (sndL 2 ℝ E D)) (f n)) := by
+    simp_rw [smulLeftCLM_apply_apply, ← map_sum]
     congr 1
     ext p
     have hp : k p = ∑ i, b.repr p.snd i • G i (ofLp p) := by
@@ -918,8 +911,8 @@ private theorem exists_contDiff_eq_on_tube
     (hh : ContDiffOn ℝ ∞ h W) (ψ : 𝓓(U, ℝ)) :
     ∃ δ > 0, ∃ h' : WithLp 2 (E × D) → ℝ, ContDiff ℝ ∞ h' ∧
       ∀ x ∈ tsupport ψ, ∀ y : D, ‖y‖ ≤ δ → h' (toLp 2 (x, y)) = h (toLp 2 (x, y)) := by
-  obtain ⟨δ, hδ, θ, hθ1, -⟩ := exists_cutoff_eq_one_prod_closedBall_real
-    ψ.hasCompactSupport.isCompact isOpen_univ fun x hx ↦ ⟨mem_univ _, hU (ψ.tsupport_subset hx)⟩
+  obtain ⟨δ, hδ, θ, hθ1, -⟩ := exists_cutoff_eq_one_prod_closedBall (F := ℝ) (n := ⊤)
+    (G := univ) ψ.hasCompactSupport.isCompact fun x hx ↦ ⟨by simp, hU (ψ.tsupport_subset hx)⟩
   refine ⟨δ, hδ, TestFunction.smulLeftCLMOfContDiffOn hh θ,
     (TestFunction.smulLeftCLMOfContDiffOn hh θ).contDiff, fun x hx y hy ↦ ?_⟩
   simp [TestFunction.smulLeftCLMOfContDiffOn_apply, hθ1 x hx y hy]
@@ -1187,17 +1180,16 @@ theorem isMicrolocallySmoothAt_pullbackInl (T : 𝓓'(W, ℂ))
       rw [mem_singleton_iff.1 hx]
       exact ⟨hp₀G (mem_singleton _), hU hx₀⟩
   obtain ⟨δ, hδ, χ, hχ1, hχG⟩ :=
-    exists_cutoff_eq_one_prod_closedBall (isCompact_closedBall x₀ (r / 2)) hG fun x hx ↦
-      htube x₀ rfl x 0 ((mem_closedBall.1 hx).trans_lt (half_lt_self hr)) (by simpa using hr)
-  obtain ⟨φ, -, hφ1, hφ⟩ := exists_cutoff_tsupport_subset (Ω := U) (n := ⊤)
-    (isCompact_singleton (x := x₀)) (isOpen_ball.inter U.isOpen)
-    (singleton_subset_iff.2 ⟨mem_ball_self (half_pos hr), hx₀⟩) inter_subset_right
-  have hφK : tsupport (postcompCLM (𝕜 := ℝ) ofRealCLM φ) ⊆ closedBall x₀ (r / 2) :=
-    ((tsupport_postcompCLM_subset _ φ).trans hφ).trans
-      (inter_subset_left.trans ball_subset_closedBall)
-  refine isMicrolocallySmoothAt_iff.2 ⟨postcompCLM (𝕜 := ℝ) ofRealCLM φ,
-    by simp [postcompCLM_apply, hφ1.self_of_nhdsSet x₀ rfl], Γ', hΓ', hξ₀Γ', hcone',
-    exists_decay_localFourier_pullbackInl T hU h hδ (fun x hx ↦ hχ1 x (hφK hx)) hc hcΓ
+    exists_cutoff_eq_one_prod_closedBall (F := ℂ) (n := ⊤) (G := G)
+      (isCompact_closedBall x₀ (r / 2)) fun x hx ↦ by
+        rw [hG.interior_eq]
+        exact htube x₀ rfl x 0 ((mem_closedBall.1 hx).trans_lt (half_lt_self hr))
+          (by simpa using hr)
+  obtain ⟨φ, hφ, hφx⟩ := exists_tsupport_subset_apply_eq (Ω := U) (n := ⊤)
+    (Metric.ball_mem_nhds _ (half_pos hr)) hx₀ (1 : ℂ)
+  refine isMicrolocallySmoothAt_iff.2 ⟨φ, by simp [hφx], Γ', hΓ', hξ₀Γ', hcone',
+    exists_decay_localFourier_pullbackInl T hU h hδ
+      (fun x hx ↦ hχ1 x (ball_subset_closedBall (hφ hx))) hc hcΓ
       (hdecay χ (hχG.trans subset_union_left)) hc' hsep⟩
 
 /-- **The wave front set of the pullback to `E × {0}`** (Hörmander I, Theorem 8.2.4). The

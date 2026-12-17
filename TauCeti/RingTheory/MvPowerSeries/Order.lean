@@ -80,9 +80,11 @@ The degree-zero component of a series is its constant term
 (`MvPowerSeries.homogeneousComponent_zero`), in finitely many variables the degree-one component is
 `∑ⱼ cⱼ Xⱼ` with `cⱼ` the coefficient of `Xⱼ` (`MvPowerSeries.homogeneousComponent_one_eq_sum`),
 a constant series has no component in positive degree
-(`MvPowerSeries.homogeneousComponent_C_of_ne_zero`), over a nontrivial semiring every coordinate
-variable has order one (`MvPowerSeries.order_X`), and over a nontrivial semiring without zero
-divisors `weightedOrder` and `order` multiply by `n` on `n`-th powers
+(`MvPowerSeries.homogeneousComponent_C_of_ne_zero`), the homogeneous components of a product are the
+convolutions of those of the factors (`MvPowerSeries.homogeneousComponent_mul`, and
+`MvPowerSeries.weightedHomogeneousComponent_mul` for weighted degrees), over a nontrivial semiring
+every coordinate variable has order one (`MvPowerSeries.order_X`), and over a nontrivial semiring
+without zero divisors `weightedOrder` and `order` multiply by `n` on `n`-th powers
 (`MvPowerSeries.weightedOrder_pow`, `MvPowerSeries.order_pow`).
 
 For two-variable series with linear coefficients one, the degree-one component is `X + Y`.
@@ -282,6 +284,29 @@ theorem homogeneousComponent_C_of_ne_zero {p : ℕ} (hp : p ≠ 0) (r : R) :
   ext d
   rw [coeff_homogeneousComponent, coeff_C, map_zero]
   split_ifs with hd h0 <;> simp_all
+
+/-- **The weighted homogeneous components of a product** are the convolutions of those of the
+factors. -/
+theorem weightedHomogeneousComponent_mul (w : σ → ℕ) (n : ℕ) (f g : MvPowerSeries σ R) :
+    weightedHomogeneousComponent w n (f * g) =
+      ∑ p ∈ Finset.antidiagonal n,
+        weightedHomogeneousComponent w p.1 f * weightedHomogeneousComponent w p.2 g := by
+  classical
+  ext d
+  simp only [coeff_weightedHomogeneousComponent, map_sum, coeff_mul]
+  rw [Finset.sum_comm, Finset.ite_sum_zero]
+  refine Finset.sum_congr rfl fun q hq => ?_
+  -- The decomposition `d = q.1 + q.2` contributes to the single index `(weight q.1, weight q.2)`.
+  have hpair (p : ℕ × ℕ) : (Finsupp.weight w q.1 = p.1 ∧ Finsupp.weight w q.2 = p.2) ↔
+      (Finsupp.weight w q.1, Finsupp.weight w q.2) = p := by rw [Prod.ext_iff]
+  simp only [ite_zero_mul_ite_zero, hpair, Finset.sum_ite_eq, Finset.mem_antidiagonal,
+    ← Finset.mem_antidiagonal.mp hq, map_add]
+
+/-- **The homogeneous components of a product** are the convolutions of those of the factors. -/
+theorem homogeneousComponent_mul (n : ℕ) (f g : MvPowerSeries σ R) :
+    homogeneousComponent n (f * g) =
+      ∑ p ∈ Finset.antidiagonal n, homogeneousComponent p.1 f * homogeneousComponent p.2 g :=
+  weightedHomogeneousComponent_mul 1 n f g
 
 end Components
 

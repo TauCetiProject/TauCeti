@@ -9,6 +9,7 @@ public import TauCeti.Analysis.OrthogonalPolynomials.Basic
 import Mathlib.Data.List.GetD
 import Mathlib.FieldTheory.IsRealClosed.Real
 import TauCeti.Algebra.Polynomial.RealClosed.Sign
+import TauCeti.LinearAlgebra.Lagrange
 
 /-!
 # The zeros of the monic orthogonal polynomials
@@ -35,6 +36,8 @@ have degree less than `n`, and `monic μ n` has at least `n` such zeros.
   zeros lie in the interior of the convex hull of the support.
 * `IsOrthogonalityMeasure.zeros_spec`: the zeros are strictly increasing, are roots, and
   `monic μ n = ∏ i, (X - zeros μ n i)` (DLMF 18.2.19).
+* `IsOrthogonalityMeasure.neg_one_pow_mul_eval_derivative_monic_zeros_pos`: the derivative of
+  `monic μ n` alternates in sign at its zeros, `(-1)^{n-1-j} p_n'(x_j) > 0`.
 * `IsOrthogonalityMeasure.zeros_mem_Ioo`: if `μ` is concentrated on `[a, b]`, every zero lies in
   `(a, b)`.
 * `zeros_one`: the zero of `monic μ 1` is the mean `∫ x dμ / μ(ℝ)`.
@@ -205,6 +208,13 @@ theorem zeros_mem_roots (n : ℕ) (i : Fin n) : zeros μ n i ∈ (monic μ n).ro
 /-- A monic orthogonal polynomial is the product of the linear factors at its indexed zeros. -/
 theorem monic_eq_prod_zeros (n : ℕ) : monic μ n = ∏ i, (X - C (zeros μ n i)) :=
   (hμ.zeros_spec n).2.2
+
+/-- **The derivative alternates in sign at the zeros.** For an orthogonality measure `μ`, the
+derivative of `monic μ n` at its `j`-th zero has the sign `(-1)^{n-1-j}`. -/
+theorem neg_one_pow_mul_eval_derivative_monic_zeros_pos (n : ℕ) (j : Fin n) :
+    0 < (-1 : ℝ) ^ (n - 1 - j : ℕ) * (derivative (monic μ n)).eval (zeros μ n j) := by
+  rw [hμ.monic_eq_prod_zeros, ← Lagrange.nodal]
+  exact Lagrange.neg_one_pow_mul_eval_derivative_nodal_pos_of_strictMono (hμ.zeros_strictMono n) j
 
 /-- The roots of `monic μ n` are exactly the indexed zeros `zeros μ n i`. -/
 theorem mem_roots_monic_iff {n : ℕ} {x : ℝ} :

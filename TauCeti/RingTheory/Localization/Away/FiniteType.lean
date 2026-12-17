@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Algebra.Subalgebra.Basic
 public import Mathlib.RingTheory.FiniteType
 public import Mathlib.RingTheory.Localization.Away.Basic
 
@@ -12,7 +13,14 @@ public import Mathlib.RingTheory.Localization.Away.Basic
 # Finite generators in a localization away from an element
 
 Finite-type algebras that are localizations admit finite sets of numerators controlling
-surjectivity of ring maps into them.
+surjectivity of ring maps into them. In particular, if `R[f⁻¹]` is of finite type over `k`, then
+`A[f⁻¹] → R[f⁻¹]` is bijective for every `k`-subalgebra `A` of `R` containing `f` and finitely
+many fixed elements of `R`
+(`Localization.exists_finset_bijective_awayMap_val_of_finiteType`).
+
+## References
+
+* The Stacks Project, Lemma 32.5.1 (Tag 01Z7), where this is the algebraic step.
 -/
 
 public section
@@ -51,3 +59,34 @@ lemma exists_finset_surjective_of_finiteType
   exact Algebra.eq_top_iff.mp (top_unique (ht ▸ htD))
 
 end IsLocalization.Away
+
+namespace Localization
+
+/-- If `R[f⁻¹]` is of finite type over `k`, then there is a finite set `s ⊆ R` such that for
+every `k`-subalgebra `A` of `R` containing `f` and `s`, the map `A[f⁻¹] → R[f⁻¹]` induced by the
+inclusion is bijective. This is the algebraic step of Stacks, Lemma 32.5.1 (01Z7). -/
+lemma exists_finset_bijective_awayMap_val_of_finiteType {k R : Type*} [CommRing k] [CommRing R]
+    [Algebra k R] (f : R) [Algebra.FiniteType k (Away f)] :
+    ∃ s : Finset R, ∀ (A : Subalgebra k R) (hf : f ∈ A), (s : Set R) ⊆ A →
+      Function.Bijective (awayMap (A.val : A →+* R) ⟨f, hf⟩) := by
+  obtain ⟨s, hs⟩ := IsLocalization.Away.exists_finset_surjective_of_finiteType f
+    (algebraMap k (Away f)) (RingHom.finiteType_algebraMap.mpr inferInstance)
+  refine ⟨s, fun A hf hsA ↦ ⟨?_, ?_⟩⟩
+  · rw [awayMap_injective_iff]
+    exact fun a ha ↦ ⟨0, by simpa using Subtype.ext ha⟩
+  · -- The codomain `Away (A.val ⟨f, hf⟩)` of `awayMap` is `Away f` up to unfolding `A.val`.
+    let g : Away (⟨f, hf⟩ : A) →+* Away f := awayMap (A.val : A →+* R) ⟨f, hf⟩
+    have hg (a : A) : g (algebraMap A _ a) = algebraMap R (Away f) a :=
+      IsLocalization.map_eq (S := Away (⟨f, hf⟩ : A))
+        (Q := Away ((A.val : A →+* R) ⟨f, hf⟩)) _ _
+    refine hs g (fun c ↦ ⟨algebraMap A _ (algebraMap k A c), ?_⟩)
+      (fun a ha ↦ ⟨_, hg ⟨a, hsA ha⟩⟩) ⟨IsLocalization.Away.invSelf (⟨f, hf⟩ : A), ?_⟩
+    · rw [hg, Subalgebra.coe_algebraMap, ← IsScalarTower.algebraMap_apply]
+    · -- `g` sends `f⁻¹` to an inverse of `f`, which is `IsLocalization.Away.invSelf f`.
+      have h := congrArg g
+        (IsLocalization.Away.mul_invSelf (S := Away (⟨f, hf⟩ : A)) (⟨f, hf⟩ : A))
+      rw [map_mul, hg, map_one] at h
+      exact (IsLocalization.Away.algebraMap_isUnit (S := Away f) f).mul_left_cancel
+        (h.trans (IsLocalization.Away.mul_invSelf f).symm)
+
+end Localization

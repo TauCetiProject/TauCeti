@@ -28,6 +28,8 @@ the gap between the two is at most `C(m, 2) / n`.
 * `Nat.choose_div_choose_le_div_pow`: `C(j, k) / C(n, k) ≤ (j / n) ^ k` for `j ≤ n`.
 * `Nat.div_pow_sub_choose_div_choose_le`: `(j / n) ^ k - C(j, k) / C(n, k) ≤ C(k, 2) / n` for
   `j ≤ n`.
+* `Nat.choose_mul_choose_le_choose_mul_choose`: `C(n, j) C(m, k) ≤ C(n, k) C(m, j)` for
+  `k ≤ j` and `n ≤ m`: the ratio `C(m, j) / C(n, j)` is nondecreasing in `j`.
 -/
 
 public section
@@ -119,5 +121,27 @@ theorem div_pow_sub_choose_div_choose_le {K : Type*} [Field K] [LinearOrder K]
         linarith [mul_le_mul_of_nonneg_left h₃ (cast_nonneg (α := K) ((k + 1).choose 2))]
     _ = ((k + 1).choose 2 : K) / n := by
         rw [_root_.pow_succ', mul_div_mul_right _ _ (pow_pos hn k).ne']
+
+/-- The ratio `C(m, j) / C(n, j)` of binomial coefficients with `n ≤ m` is nondecreasing in `j`,
+in cross-multiplied form: `C(n, j) C(m, k) ≤ C(n, k) C(m, j)` for `k ≤ j`. Both sides vanish for
+`j > m`, and the left side for `j > n`. -/
+theorem choose_mul_choose_le_choose_mul_choose {n m j k : ℕ} (hnm : n ≤ m) (hkj : k ≤ j) :
+    n.choose j * m.choose k ≤ n.choose k * m.choose j := by
+  induction m, hnm using Nat.le_induction with
+  | base => rw [Nat.mul_comm]
+  | succ m hnm ih =>
+    rcases lt_or_ge m j with hmj | hjm
+    · rw [choose_eq_zero_of_lt (by omega : n < j), zero_mul]
+      exact Nat.zero_le _
+    -- Multiply by `(m + 1 - k) (m + 1 - j) > 0`; `C(m + 1, i) (m + 1 - i) = C(m, i) (m + 1)`.
+    refine Nat.le_of_mul_le_mul_right ?_ (Nat.mul_pos (by omega : 0 < m + 1 - k)
+      (by omega : 0 < m + 1 - j))
+    calc n.choose j * (m + 1).choose k * ((m + 1 - k) * (m + 1 - j))
+        = n.choose j * ((m + 1).choose k * (m + 1 - k)) * (m + 1 - j) := by ring
+      _ = n.choose j * m.choose k * (m + 1) * (m + 1 - j) := by rw [← choose_mul_succ_eq]; ring
+      _ ≤ n.choose k * m.choose j * (m + 1) * (m + 1 - k) := by gcongr
+      _ = n.choose k * ((m + 1).choose j * (m + 1 - j)) * (m + 1 - k) := by
+        rw [← choose_mul_succ_eq]; ring
+      _ = n.choose k * (m + 1).choose j * ((m + 1 - k) * (m + 1 - j)) := by ring
 
 end Nat

@@ -76,6 +76,9 @@ this file.
 
 ## Main results
 
+* `TauCeti.StrandsAlgebra.oneStrandChord_mem_iSup`,
+  `TauCeti.StrandsAlgebra.smul_oneStrandChord_mem_iSup`: a chord, or a multiple of it, is a
+  coefficient of degree `λ⁻¹` between generators whose degrees it relates.
 * `TauCeti.StrandsAlgebra.coeff_torusRho₁₂TypeD_mem_homogeneousMatrices`,
   `TauCeti.StrandsAlgebra.coeff_torusRho₂₃TypeD_mem_homogeneousMatrices`,
   `TauCeti.StrandsAlgebra.coeff_torusBoundedRho₁₂TypeD_mem_homogeneousMatrices`,
@@ -107,19 +110,41 @@ namespace StrandsAlgebra
 
 open StrandDiagram StrandGradingGroup PointedMatchedCircle
 
-variable (R : Type*) [CommRing R] {T : Type*} [MulAction (StrandGradingGroup (Fin 4)) T]
+variable {T : Type*} [MulAction (StrandGradingGroup (Fin 4)) T]
 
 /-! ### Gradings of the type `D` structures -/
 
+section CommSemiring
+
+variable (R : Type*) [CommSemiring R]
+
 /-- A chord of grading `g` with `g • t' = λ⁻¹ • t` is a coefficient of degree `λ⁻¹` from a
 generator of degree `t` to one of degree `t'`. -/
-private theorem oneStrandChord_mem_iSup {u v : Fin 4} (h : u < v) {t t' : T}
+theorem oneStrandChord_mem_iSup {u v : Fin 4} (h : u < v) {t t' : T}
     (ht : (single u v h.le).grading • t' = (lambda⁻¹ : StrandGradingGroup (Fin 4)) • t) :
     oneStrandChord R genusOne.pair h ∈
       ⨆ g : {g : StrandGradingGroup (Fin 4) //
           g • t' = (lambda⁻¹ : StrandGradingGroup (Fin 4)) • t},
         matchedSummandGradedPart R genusOne.pair 1 g.val :=
   Submodule.mem_iSup_of_mem ⟨_, ht⟩ (oneStrandChord_mem_matchedSummandGradedPart _ h)
+
+/-- A multiple `c • ρ_uv` of a chord is a coefficient of degree `λ⁻¹` from a generator of degree
+`t` to one of degree `t'` when `gr(ρ_uv) • t' = λ⁻¹ • t` holds as soon as `c ≠ 0`. -/
+theorem smul_oneStrandChord_mem_iSup {u v : Fin 4} (h : u < v) {t t' : T} (c : R)
+    (ht : c ≠ 0 →
+      (single u v h.le).grading • t' = (lambda⁻¹ : StrandGradingGroup (Fin 4)) • t) :
+    c • oneStrandChord R genusOne.pair h ∈
+      ⨆ g : {g : StrandGradingGroup (Fin 4) //
+          g • t' = (lambda⁻¹ : StrandGradingGroup (Fin 4)) • t},
+        matchedSummandGradedPart R genusOne.pair 1 g.val := by
+  by_cases hc : c = 0
+  · rw [hc, zero_smul]
+    exact zero_mem _
+  · exact Submodule.smul_mem _ c (oneStrandChord_mem_iSup R h (ht hc))
+
+end CommSemiring
+
+variable (R : Type*) [CommRing R]
 
 /-- A one-generator type `D` structure whose arrow is labelled by the chord `ρ_uv` is graded with
 its generator in any degree `t` fixed by `λ gr(ρ_uv)`. -/

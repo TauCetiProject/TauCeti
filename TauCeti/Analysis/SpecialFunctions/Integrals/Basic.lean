@@ -36,8 +36,12 @@ Interval integrals of elementary functions in closed form or as series, continui
 ## Main declarations
 
 * `TauCeti.integral_div_pow`: `∫ s in 0..c, (s / c)^m = c / (m + 1)` for every real `c`.
+* `TauCeti.integral_Ioo_rpow_smul`: integrate `t ^ a • v` from zero to a nonnegative radius
+  in a complete real normed space, for `-1 < a`.
 * `TauCeti.integral_mul_sub_add`: the affine function `x ↦ K (x - a) + D` integrates to
   `K (b - a)² / 2 + D (b - a)` over `[a, b]`.
+* `TauCeti.integral_sub_left_endpoint`, `TauCeti.integral_sub_mul_sub`: `x - a` and
+  `(x - a) (b - x)` integrate to `(b - a)² / 2` and `(b - a)³ / 6` over `[a, b]`.
 
 * `TauCeti.intervalIntegrable_sub_const_rpow`: the weight `(x - c)^r` is interval integrable on
   every interval, for `r > -1`;
@@ -131,6 +135,16 @@ open scoped Nat
 
 namespace TauCeti
 
+open MeasureTheory Set in
+/-- Integrating a real power times a fixed vector from zero to a nonnegative radius gives
+the usual power primitive, including at radius zero. -/
+theorem integral_Ioo_rpow_smul {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [CompleteSpace E] {a s : ℝ} (ha : -1 < a) (hs : 0 ≤ s) (v : E) :
+    (∫ t in Ioo (0 : ℝ) s, t ^ a • v) = (s ^ (a + 1) / (a + 1)) • v := by
+  rw [integral_smul_const, ← integral_Ioc_eq_integral_Ioo,
+    ← intervalIntegral.integral_of_le hs, integral_rpow (Or.inl ha)]
+  simp [Real.zero_rpow (by linarith : a + 1 ≠ 0)]
+
 /-- The normalized integer power integrates to `c / (m + 1)` from zero to `c`,
 including a zero or negative endpoint. -/
 theorem integral_div_pow (c : ℝ) (m : ℕ) :
@@ -173,6 +187,22 @@ theorem integral_mul_sub_add (K D a b : ℝ) :
       intervalIntegrable_const,
     intervalIntegral.integral_const_mul, intervalIntegral.integral_comp_sub_right (fun x ↦ x),
     integral_id, intervalIntegral.integral_const, smul_eq_mul]
+  ring
+
+/-- `∫ x in a..b, (x - a) = (b - a)^2 / 2`. -/
+theorem integral_sub_left_endpoint (a b : ℝ) : ∫ x in a..b, (x - a) = (b - a) ^ 2 / 2 := by
+  simpa using integral_mul_sub_add 1 0 a b
+
+/-- The quadratic `(x - a) (b - x)`, vanishing at both endpoints, integrates to
+`(b - a)^3 / 6` over `[a, b]`. -/
+theorem integral_sub_mul_sub (a b : ℝ) : ∫ x in a..b, (x - a) * (b - x) = (b - a) ^ 3 / 6 := by
+  have hpoly : ∀ x, (x - a) * (b - x) = (b - a) * (x - a) - (x - a) ^ 2 := fun x ↦ by ring
+  simp_rw [hpoly]
+  rw [intervalIntegral.integral_sub
+      ((by fun_prop : Continuous fun x : ℝ ↦ (b - a) * (x - a)).intervalIntegrable _ _)
+      ((by fun_prop : Continuous fun x : ℝ ↦ (x - a) ^ 2).intervalIntegrable _ _),
+    intervalIntegral.integral_const_mul, integral_sub_left_endpoint,
+    intervalIntegral.integral_comp_sub_right (fun x ↦ x ^ 2), sub_self, integral_pow]
   ring
 
 /-- The weight `(b - x)^r`, singular at `x = b`, is interval integrable between `a` and `b` for

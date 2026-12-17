@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.LineBundle.GlobalGeneration.Basic
 public import TauCeti.AlgebraicGeometry.LineBundle.Pullback
+import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
 
 /-!
 # Global generation under pullback
@@ -63,5 +64,25 @@ theorem iSup_nonvanishingLocus_pullbackSectionsLE_eq_top {ι : Type*} (L : Inver
   change ⨆ i, ((Scheme.Modules.pullback f).obj L.obj).nonvanishingLocus _ = ⊤
   simpa only [f.nonvanishingLocus_pullbackSectionsLE, top_inf_eq] using
     f.iSup_preimage_eq_top hcover
+
+/-- **Global generation over an open.** The restriction of a line bundle `L` to an open subscheme
+`U` is globally generated exactly when every point of `U` lies in the nonvanishing locus of a
+section of `L` over `U`. -/
+theorem isGloballyGenerated_pullback_ι_iff (L : InvertibleSheaf X) (U : X.Opens) :
+    ((InvertibleSheaf.pullback U.ι).obj L).IsGloballyGenerated ↔
+      ∀ x ∈ U, ∃ s : Γ(L.obj, U), x ∈ L.obj.nonvanishingLocus s := by
+  -- Sections of `L` over `U` are the global sections of its restriction to `U`, and the
+  -- nonvanishing locus of a restricted section is the preimage of the original one.
+  have hloc (s : Γ(L.obj, U)) :
+      ((Scheme.Modules.pullback U.ι).obj L.obj).nonvanishingLocus
+        (U.ι.pullbackSectionsLE L.obj U ⊤ (by simp) s) = U.ι ⁻¹ᵁ L.obj.nonvanishingLocus s := by
+    rw [Scheme.Hom.nonvanishingLocus_pullbackSectionsLE, top_inf_eq]
+  rw [isGloballyGenerated_iff]
+  refine ⟨fun h x hx ↦ ?_, fun h x ↦ ?_⟩
+  · obtain ⟨t, ht⟩ := h ⟨x, hx⟩
+    obtain ⟨s, rfl⟩ := (L.obj.bijective_pullbackSectionsLE_ι U ⊤ rfl).surjective t
+    exact ⟨s, (hloc s).le ht⟩
+  · obtain ⟨s, hs⟩ := h x.val x.property
+    exact ⟨U.ι.pullbackSectionsLE L.obj U ⊤ (by simp) s, (hloc s).ge hs⟩
 
 end TauCeti.AlgebraicGeometry.InvertibleSheaf

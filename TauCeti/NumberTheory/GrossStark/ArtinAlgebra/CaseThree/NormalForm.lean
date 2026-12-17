@@ -78,16 +78,16 @@ private def epsExp (J : Finset ι) : Option (Option ι) →₀ ℕ :=
 
 omit [Fintype ι] in
 private lemma epsExp_none (J : Finset ι) : epsExp J none = 0 := by
-  simp [epsExp, Finsupp.finsetSum_apply]
+  simp [epsExp, sum_apply]
 
 omit [Fintype ι] in
 private lemma epsExp_some_none (J : Finset ι) : epsExp J (some none) = 0 := by
-  simp [epsExp, Finsupp.finsetSum_apply]
+  simp [epsExp, sum_apply]
 
 omit [Fintype ι] in
 private lemma epsExp_some_some [DecidableEq ι] (J : Finset ι) (i : ι) :
     epsExp J (some (some i)) = if i ∈ J then 1 else 0 := by
-  simp [epsExp, Finsupp.finsetSum_apply, Finsupp.single_apply]
+  simp [epsExp, sum_apply, Finsupp.single_apply]
 
 omit [Fintype ι] in
 /-- A monomial without `ε`-factors is `π^k y^l`. -/
@@ -254,7 +254,7 @@ private lemma coordOf_y_mul_sub (m : Option (Option ι) →₀ ℕ) :
       coordOf R s t a c (m + (Finsupp.single (some none) 1 + Finsupp.single (some none) 1)) := by
   by_cases hp : ∀ i, m (some (some i)) = 0
   · rw [coordOf_of_forall R a c (by simpa using hp), coordOf_of_forall R a c (by simpa using hp)]
-    simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_same, ne_eq, reduceCtorEq,
+    simp only [FunLike.coe_add, Pi.add_apply, Finsupp.single_eq_same, ne_eq, reduceCtorEq,
       not_false_eq_true, Finsupp.single_eq_of_ne, add_zero, zero_add, powCoord, Nat.add_eq_zero_iff,
       one_ne_zero, and_false, ↓reduceIte]
     congr 1
@@ -620,7 +620,7 @@ private lemma coordOf_ne_zero {m : Option (Option ι) →₀ ℕ}
       · refine Or.inr (Or.inl ⟨_, (Finsupp.single_apply_ne_zero.mp h).1, ?_⟩)
         simp only
         omega
-      · rw [Finsupp.smul_apply] at h
+      · rw [smul_apply] at h
         exact Or.inl ⟨s, right_ne_zero_of_smul h, Or.inl rfl⟩
       · exact absurd rfl h
   · rw [coordOf, ite_eq_right hp] at h
@@ -628,7 +628,7 @@ private lemma coordOf_ne_zero {m : Option (Option ι) →₀ ℕ}
     · unfold epsCoord at h
       split_ifs at h
       · exact Or.inr (Or.inr ⟨_, (Finsupp.single_apply_ne_zero.mp h).1⟩)
-      · rw [Finsupp.smul_apply] at h
+      · rw [smul_apply] at h
         exact Or.inl ⟨s, right_ne_zero_of_smul h, Or.inl rfl⟩
     · exact absurd rfl h
 
@@ -664,7 +664,7 @@ private lemma basis_repr_sub_pow_inl (hts : t ≤ s) {n : ℕ} (hn : n < s) :
       simp
     rw [h, Module.Basis.repr_self, Finsupp.single_eq_same]
   · have hπ : pi R ι s t a c ^ n = basis R ι s t a c hts (.inl ⟨n, by omega⟩) := by simp
-    rw [sub_pow_eq R ι s t a c hpos.ne', map_sub, Finsupp.sub_apply, hπ, Module.Basis.repr_self,
+    rw [sub_pow_eq R ι s t a c hpos.ne', map_sub, sub_apply, hπ, Module.Basis.repr_self,
       Finsupp.single_eq_same, basis_repr_y_pow_inl R a c hts hpos.ne' hn, sub_zero]
 
 /-- The leading line: with `z = π − y` and `𝔪` the augmentation ideal, when `1 ≤ t ≤ s` the power
@@ -681,9 +681,9 @@ theorem sub_pow_notMem_pow_succ [Nontrivial R] [NeZero s] (hts : t ≤ s) {n : �
   have hdeg := (mem_pow_idealOfVars_iff _ p).mp hp
   -- The coordinate along `π^n` is `1` for `z^n` and `0` on `𝔪^(n+1)`.
   have h0 : coordMap R s t a c p (.inl ⟨n, by omega⟩) = 0 := by
-    rw [p.as_sum, map_sum, Finsupp.finsetSum_apply]
+    rw [p.as_sum, map_sum, sum_apply]
     refine Finset.sum_eq_zero fun m hm => ?_
-    rw [coordMap_monomial, Finsupp.smul_apply]
+    rw [coordMap_monomial, smul_apply]
     by_contra hne
     have hd := hdeg m hm
     rcases coordOf_inl_ne_zero R a c (right_ne_zero_of_smul hne) with h | h
@@ -725,12 +725,12 @@ private lemma basis_repr_mul_y_pow_inr_inl (hts : t ≤ s) (x : CaseThreeAlgebra
   obtain ⟨p, rfl⟩ := mk_surjective R ι s t a c x
   rw [← mk_X_some_none, ← map_pow, ← map_mul, basis_repr_mk]
   induction p using MvPolynomial.induction_on' with
-  | add p q hp hq => rw [add_mul, map_add, Finsupp.add_apply, hp, hq, add_zero]
+  | add p q hp hq => rw [add_mul, map_add, add_apply, hp, hq, add_zero]
   | monomial m r =>
-    rw [X_pow_eq_monomial, monomial_mul_monomial, mul_one, coordMap_monomial, Finsupp.smul_apply]
+    rw [X_pow_eq_monomial, monomial_mul_monomial, mul_one, coordMap_monomial, smul_apply]
     by_contra hne
     have := coordOf_inr_inl_ne_zero R a c (right_ne_zero_of_smul hne)
-    simp only [Finsupp.coe_add, Pi.add_apply, Finsupp.single_eq_same, ne_eq, reduceCtorEq,
+    simp only [FunLike.coe_add, Pi.add_apply, Finsupp.single_eq_same, ne_eq, reduceCtorEq,
       not_false_eq_true, Finsupp.single_eq_of_ne, add_zero] at this
     omega
 
@@ -743,7 +743,7 @@ lemma smul_y_pow_mem_span_iff (hts : t ≤ s) {n : ℕ} (hn : n ≠ 0) (hnt : n 
     simp [Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr hn)]
   have h' := congrArg (fun v => (basis R ι s t a c hts).repr v (.inr (.inl ⟨n - 1, by omega⟩))) hx
   rw [basis_repr_mul_y_pow_inr_inl R a c hts x (by simp only; omega), hy, map_smul,
-    Module.Basis.repr_self, Finsupp.smul_apply, Finsupp.single_eq_same, smul_eq_mul,
+    Module.Basis.repr_self, smul_apply, Finsupp.single_eq_same, smul_eq_mul,
     mul_one] at h'
   exact h'.symm
 
