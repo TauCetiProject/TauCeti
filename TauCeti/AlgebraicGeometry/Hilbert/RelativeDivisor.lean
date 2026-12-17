@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Degree.Universal
 public import TauCeti.AlgebraicGeometry.Hilbert.Basic
-public import TauCeti.AlgebraicGeometry.Hilbert.Curve
+public import TauCeti.AlgebraicGeometry.Hilbert.Curve.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.QuasiFiniteSubscheme
 
