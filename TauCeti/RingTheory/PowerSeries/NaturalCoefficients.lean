@@ -9,6 +9,8 @@ public import Mathlib.Combinatorics.Enumerative.Partition.GenFun
 public import Mathlib.RingTheory.PowerSeries.Expand
 public import Mathlib.RingTheory.PowerSeries.Order
 public import Mathlib.RingTheory.PowerSeries.WellKnown
+public import TauCeti.RingTheory.PowerSeries.EulerTransform
+public import TauCeti.RingTheory.PowerSeries.InvOneSubPow
 
 /-!
 # Natural coefficients of formal Euler and geometric quotients
@@ -68,21 +70,6 @@ theorem hasProd_coloredEulerSeries (b : ℕ → ℕ) :
       (coloredEulerSeries b) :=
   Nat.Partition.hasProd_genFun fun m l => (Nat.multichoose (b m) l : ℤ)
 
-private theorem mk_multichoose_eq_invOneSubPow (d : ℕ) :
-    PowerSeries.mk (fun n => (Nat.multichoose d n : ℤ)) =
-      (PowerSeries.invOneSubPow ℤ d).val := by
-  cases d with
-  | zero =>
-      ext n
-      cases n with
-      | zero => simp [PowerSeries.invOneSubPow_zero]
-      | succ n => simp [PowerSeries.invOneSubPow_zero]
-  | succ d =>
-      rw [PowerSeries.invOneSubPow_val_succ_eq_mk_add_choose]
-      ext n
-      simp only [PowerSeries.coeff_mk, Nat.multichoose_eq]
-      rw [show d + 1 + n - 1 = d + n by omega, Nat.choose_symm_add]
-
 private theorem coloredEulerFactor_series (d m : ℕ) (hm : m ≠ 0) :
     1 + ∑' j, (Nat.multichoose d (j + 1) : ℤ) •
         (PowerSeries.X : PowerSeries ℤ) ^ (m * (j + 1)) =
@@ -103,7 +90,7 @@ private theorem coloredEulerFactor_series (d m : ℕ) (hm : m ≠ 0) :
             PowerSeries.invOneSubPow_val_succ_eq_mk_add_choose, hm]
     | succ k =>
         rw [tsum_eq_single k]
-        · rw [← mk_multichoose_eq_invOneSubPow]
+        · rw [← PowerSeries.mk_multichoose_eq_invOneSubPow ℤ d]
           simp [hm]
         · intro j hj
           have hne : m * (k + 1) ≠ m * (j + 1) := by
@@ -140,60 +127,18 @@ private theorem coloredEulerFactor_hasNaturalCoefficients (d m : ℕ) (hm : m �
   intro n
   rw [coloredEulerFactor, PowerSeries.coeff_expand]
   split_ifs with hmn
-  · cases d with
-    | zero =>
-        refine ⟨if n = 0 then 1 else 0, ?_⟩
-        rcases hmn with ⟨k, rfl⟩
-        cases k with
-        | zero => simp [PowerSeries.invOneSubPow_zero]
-        | succ k =>
-            simp [PowerSeries.invOneSubPow_zero, hm]
-    | succ d =>
-        refine ⟨Nat.choose (d + n / m) d, ?_⟩
-        rw [PowerSeries.invOneSubPow_val_succ_eq_mk_add_choose]
-        simp
+  · refine ⟨Nat.multichoose d (n / m), ?_⟩
+    simpa using congrArg (PowerSeries.coeff (R := ℤ) (n / m))
+      (PowerSeries.mk_multichoose_eq_invOneSubPow ℤ d).symm
   · exact ⟨0, by simp⟩
 
 private theorem coloredEulerFactor_mul_denominator (d m : ℕ) (hm : m ≠ 0) :
     coloredEulerFactor d m hm *
         (1 - (PowerSeries.X : PowerSeries ℤ) ^ m) ^ d = 1 := by
-  rw [coloredEulerFactor]
-  have hexpand :
-      PowerSeries.expand m hm (PowerSeries.invOneSubPow ℤ d).inv =
-        (1 - (PowerSeries.X : PowerSeries ℤ) ^ m) ^ d := by
-    rw [PowerSeries.invOneSubPow_inv_eq_one_sub_pow, map_pow, map_sub,
-      map_one, PowerSeries.expand_X]
-  calc
-    PowerSeries.expand m hm (PowerSeries.invOneSubPow ℤ d).val *
-          (1 - (PowerSeries.X : PowerSeries ℤ) ^ m) ^ d =
-        PowerSeries.expand m hm (PowerSeries.invOneSubPow ℤ d).val *
-          PowerSeries.expand m hm (PowerSeries.invOneSubPow ℤ d).inv := by
-            rw [hexpand]
-    _ = PowerSeries.expand m hm
-          ((PowerSeries.invOneSubPow ℤ d).val *
-            (PowerSeries.invOneSubPow ℤ d).inv) := by rw [map_mul]
-    _ = 1 := by rw [(PowerSeries.invOneSubPow ℤ d).val_inv, map_one]
-
-
-private theorem coloredEulerFactor_sub_one_order (d m : ℕ) (hm : m ≠ 0) :
-    (m : ℕ∞) ≤ PowerSeries.order (coloredEulerFactor d m hm - 1) := by
-  apply PowerSeries.nat_le_order
-  intro n hn
-  rw [map_sub, coloredEulerFactor, PowerSeries.coeff_expand]
-  split_ifs with hmn
-  · rcases hmn with ⟨k, rfl⟩
-    have hk : k = 0 := by
-      have hmk0 : m * k = 0 := Nat.eq_zero_of_dvd_of_lt ⟨k, rfl⟩ hn
-      exact (Nat.mul_eq_zero.mp hmk0).resolve_left hm
-    subst k
-    cases d <;>
-      simp [PowerSeries.invOneSubPow_zero,
-        PowerSeries.invOneSubPow_val_succ_eq_mk_add_choose]
-  · have hn0 : n ≠ 0 := by
-      intro h
-      apply hmn
-      exact h ▸ dvd_zero m
-    simp [hn0]
+  simpa [coloredEulerFactor, zpow_natCast,
+    PowerSeries.invOneSubPow_eq_inv_one_sub_pow, pow_one] using
+    (PowerSeries.expand_invOneSubPow_zpow_natCast_mul_one_sub_X_pow_pow
+      (R := ℤ) m hm d)
 
 /-- The finite denominator at positive weights `1` through `N`. -/
 @[expose]
@@ -227,72 +172,26 @@ private theorem finiteEulerDenominator_constantCoeff (b : ℕ → ℕ) (N : ℕ)
     PowerSeries.constantCoeff (finiteEulerDenominator b N) = 1 := by
   simp [finiteEulerDenominator]
 
-private theorem coeff_coloredEulerFactors_stabilizes
-    (b : ℕ → ℕ) (N n k : ℕ) (hn : n ≤ N) (hk : N ≤ k) :
-    PowerSeries.coeff n
-        (∏ i ∈ Finset.range k,
-          coloredEulerFactor (b (i + 1)) (i + 1) (Nat.succ_ne_zero i)) =
-      PowerSeries.coeff n (finiteEulerInverse b N) := by
-  let f : ℕ → PowerSeries ℤ := fun i =>
-    coloredEulerFactor (b (i + 1)) (i + 1) (Nat.succ_ne_zero i)
-  change PowerSeries.coeff n (∏ i ∈ Finset.range k, f i) =
-    PowerSeries.coeff n (∏ i ∈ Finset.range N, f i)
-  induction k, hk using Nat.le_induction with
-  | base => rfl
-  | succ k hk ih =>
-      have hfactor : ((k + 1 : ℕ) : ℕ∞) ≤
-          PowerSeries.order (f k - 1) := by
-        simpa [f] using coloredEulerFactor_sub_one_order
-          (b (k + 1)) (k + 1) (Nat.succ_ne_zero k)
-      have hord : ((k + 1 : ℕ) : ℕ∞) ≤
-          PowerSeries.order ((∏ i ∈ Finset.range k, f i) * (f k - 1)) := by
-        calc
-          ((k + 1 : ℕ) : ℕ∞) = 0 + (k + 1 : ℕ∞) := by simp
-          _ ≤ PowerSeries.order (∏ i ∈ Finset.range k, f i) +
-              PowerSeries.order (f k - 1) := add_le_add bot_le hfactor
-          _ ≤ PowerSeries.order
-              ((∏ i ∈ Finset.range k, f i) * (f k - 1)) :=
-            PowerSeries.le_order_mul _ _
-      have hnlt : (n : ℕ∞) <
-          PowerSeries.order ((∏ i ∈ Finset.range k, f i) * (f k - 1)) :=
-        lt_of_lt_of_le (by
-          exact_mod_cast Nat.lt_succ_of_le (hn.trans hk)) hord
-      have hzero := PowerSeries.coeff_of_lt_order n hnlt
-      have hid :
-          (∏ i ∈ Finset.range (k + 1), f i) -
-              (∏ i ∈ Finset.range k, f i) =
-            (∏ i ∈ Finset.range k, f i) * (f k - 1) := by
-        rw [Finset.prod_range_succ]
-        ring
-      have hc := congrArg (PowerSeries.coeff n) hid
-      rw [map_sub, hzero] at hc
-      exact (sub_eq_zero.mp hc).trans ih
-
 private theorem coeff_coloredEulerSeries_eq_finiteEulerInverse
     (b : ℕ → ℕ) (N n : ℕ) (hn : n ≤ N) :
     PowerSeries.coeff n (coloredEulerSeries b) =
       PowerSeries.coeff n (finiteEulerInverse b N) := by
-  let f : ℕ → PowerSeries ℤ := fun i =>
-    coloredEulerFactor (b (i + 1)) (i + 1) (Nat.succ_ne_zero i)
-  have hprod : HasProd f (coloredEulerSeries b) := by
-    simpa [f] using hasProd_coloredEulerFactors b
-  have hlimC :
-      Filter.Tendsto
-        (fun k => PowerSeries.coeff n (∏ i ∈ Finset.range k, f i))
-        Filter.atTop (nhds (PowerSeries.coeff n (coloredEulerSeries b))) :=
-    (PowerSeries.WithPiTopology.tendsto_iff_coeff_tendsto ℤ
-      (fun k => ∏ i ∈ Finset.range k, f i) Filter.atTop
-      (coloredEulerSeries b)).mp hprod.tendsto_prod_nat n
-  have hlimN :
-      Filter.Tendsto
-        (fun k => PowerSeries.coeff n (∏ i ∈ Finset.range k, f i))
-        Filter.atTop
-        (nhds (PowerSeries.coeff n (∏ i ∈ Finset.range N, f i))) :=
-    tendsto_atTop_of_eventually_const
-      (fun k (hk : k ≥ N) => by
-        simpa [f, finiteEulerInverse] using
-          coeff_coloredEulerFactors_stabilizes b N n k hn hk)
-  simpa [f, finiteEulerInverse] using tendsto_nhds_unique hlimC hlimN
+  rw [← (hasProd_coloredEulerFactors b).tprod_eq]
+  let m : ℕ → ℕ+ := fun i => i.succPNat
+  let f : ℕ → PowerSeries ℤ := fun i => (PowerSeries.invOneSubPow ℤ (b (i + 1))).val
+  have hfinite (d : ℕ) : {i | (m i : ℕ) ≤ d}.Finite :=
+    (Set.finite_Iic d).subset fun i hi => by
+      have : i + 1 ≤ d := by simpa [m] using hi
+      exact (Nat.le_succ i).trans this
+  have hconst (i : ℕ) : PowerSeries.constantCoeff (f i) = 1 := by
+    rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply]
+    simpa [f] using congrArg (PowerSeries.coeff (R := ℤ) 0)
+      (PowerSeries.mk_multichoose_eq_invOneSubPow ℤ (b (i + 1))).symm
+  simpa [coloredEulerFactor, finiteEulerInverse, m, f] using
+    (PowerSeries.coeff_tprod_expand (m := m) hfinite hconst
+      (s := Finset.range N) (n := n) fun i hi => Finset.mem_range.mpr (by
+        have : i + 1 ≤ n := by simpa [m] using hi
+        omega))
 
 /-- The native colored-partition series is inverse to every denominator prefix
 through all coefficients visible in that prefix. -/
