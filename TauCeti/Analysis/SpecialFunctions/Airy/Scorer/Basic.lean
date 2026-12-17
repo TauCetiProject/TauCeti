@@ -23,7 +23,8 @@ $$\operatorname{Hi}(z) = \frac{1}{\pi} \int_0^\infty \exp\!\left(-\frac{t^3}{3} 
 which converges absolutely for every complex `z`, and `Gi = Bi − Hi` (DLMF 9.12.11).
 
 The integrand is the power-decay kernel of `TauCeti.MeasureTheory.Integral.Exp.PowerDecay` with
-`p = 3`, `b = 1/3` and `q = 0`. Differentiating under the integral sign shows that `Hi` is
+`p = 3`, `b = 1/3` and `q = 0`; that file proves the integrability and the differentiation in `z`
+of the moment integrals used here. Differentiating under the integral sign shows that `Hi` is
 entire, with the iterated derivatives given by the moments `π⁻¹ ∫₀^∞ tⁿ exp(−t³/3 + z t) dt`; at
 the origin these are Gamma values, `Hi⁽ⁿ⁾(0) = 3^{(n−2)/3} Γ((n+1)/3) / π`. Since
 `(t² − z) exp(−t³/3 + z t) = −∂ₜ exp(−t³/3 + z t)`, the second moment equals `z` times the zeroth
@@ -40,8 +41,6 @@ Airy's equation, a combination of `Ai` and `Bi` (DLMF 9.12.2). On the real line 
   `Real.scorerGi` their real restrictions, `Real.scorerHi_eq_integral` — the real integral
   formula for `Real.scorerHi`, and `Real.scorerHi_ofReal` — `Hi(x)` is the cast of
   `Real.scorerHi x`.
-* `Nat.integrableOn_pow_mul_cexp_neg_cube_div_three_add_mul` — integrability of the moment
-  integrands on `(0, ∞)`.
 * `Nat.iterate_deriv_scorerHi` — the iterated derivatives of `Hi` as moment integrals.
 * `TauCeti.differentiable_scorerHi`, `TauCeti.differentiable_scorerGi` — `Hi` and `Gi` are
   entire; `Real.hasDerivAt_scorerHi` — `Real.scorerHi′(x) = π⁻¹ ∫₀^∞ t exp(−t³/3 + x t) dt`,
@@ -68,13 +67,18 @@ Airy's equation, a combination of `Ai` and `Bi` (DLMF 9.12.2). On the real line 
   `TauCeti.deriv_scorerHi_zero_eq_two_div_three_mul_deriv_airyBi_zero` — `Hi(0) = ⅔ Bi(0)` and
   `Hi′(0) = ⅔ Bi′(0)` (DLMF 9.12.6–9.12.7), from `Γ(⅓) Γ(⅔) = 2π/√3`.
 * `TauCeti.scorerGi_eq_scorerHi_rotations` —
-  `Gi(z) = ½ e^{πi/3} Hi(z e^{−2πi/3}) + ½ e^{−πi/3} Hi(z e^{2πi/3})` (DLMF 9.12.12).
+  `Gi(z) = ½ e^{πi/3} Hi(z e^{−2πi/3}) + ½ e^{−πi/3} Hi(z e^{2πi/3})` (DLMF 9.12.12), and
+  `TauCeti.deriv_scorerGi_eq_deriv_scorerHi_rotations` — its derivative.
 * `TauCeti.scorerGi_eq_scorerHi_mul_exp_two_pi_mul_I_div_three_add_I_mul_airyAi`,
   `TauCeti.scorerGi_eq_scorerHi_mul_exp_neg_two_pi_mul_I_div_three_sub_I_mul_airyAi` —
   `Gi(z) = e^{∓πi/3} Hi(z e^{±2πi/3}) ± i Ai(z)` (DLMF 9.12.13).
 * `TauCeti.scorerHi_eq_scorerHi_mul_exp_two_pi_mul_I_div_three_add_airyAi_rotation`,
   `TauCeti.scorerHi_eq_scorerHi_mul_exp_neg_two_pi_mul_I_div_three_add_airyAi_rotation` —
   `Hi(z) = e^{±2πi/3} Hi(z e^{±2πi/3}) + 2 e^{∓πi/6} Ai(z e^{∓2πi/3})` (DLMF 9.12.14).
+* `TauCeti.scorerGi_eq_integral_cexp_mul_cos` — the absolutely convergent integral
+  `Gi(z) = −π⁻¹ ∫₀^∞ exp(−t³/3 − z t/2) cos(√3 z t/2 + 2π/3) dt` (DLMF 9.12.21), obtained by
+  applying the connection formula DLMF 9.12.12 to the defining integral of `Hi`, which combines
+  the two exponentials `exp(z e^{∓2πi/3} t)` into a cosine.
 
 The connection formulas are proved through the uniqueness theorem for Airy's equation: a
 combination of rotations `z ↦ ν Hi(ν z)` whose coefficients sum to `0` solves Airy's equation, and
@@ -95,7 +99,9 @@ than by the integral used here; that file also states the connection formulas DL
 theorem for Airy's equation instead. The equation for `Gi` and the general solution (DLMF 9.12.2)
 are adapted from `scorerGi_ode` and `scorer_general_solution` in lean-DLMF's file
 `DLMF/Airy/Basic/Scorer.lean`. The values of `Gi` and `Gi′` at the origin are adapted
-from `scorer_zero` and `scorerDeriv_zero` in that same file.
+from `scorer_zero` and `scorerDeriv_zero` in that same file. The statement of DLMF 9.12.21
+follows `scorerGi_exp_cos_integral` in lean-DLMF's `DLMF/Airy/Scorer/Representations.lean`; it is
+derived here from the connection formula 9.12.12 instead of the differential equation used there.
 
 ## References
 
@@ -163,43 +169,6 @@ theorem _root_.Real.scorerHi_eq_integral (x : ℝ) :
 @[simp]
 theorem _root_.Real.scorerHi_ofReal (x : ℝ) : TauCeti.scorerHi x = Real.scorerHi x := by
   rw [scorerHi_ofReal_eq_integral, Real.scorerHi_eq_integral]
-
-/-! ### Moment integrals -/
-
-/-- The moment integrand of `Hi` is the power-decay kernel with `p = 3`, `q = n` and
-`b = 1/3`. -/
-private theorem pow_mul_cexp_neg_cube_div_three_add_mul_eq (n : ℕ) (z : ℂ) (t : ℝ) :
-    (t : ℂ) ^ n * cexp (-(t : ℂ) ^ 3 / 3 + z * t) =
-      (t : ℂ) ^ ((n : ℝ) : ℂ) * cexp (z * t - ((1 / 3 * t ^ (3 : ℝ) : ℝ) : ℂ)) := by
-  rw [ofReal_natCast, cpow_natCast, Real.rpow_ofNat]
-  push_cast
-  ring_nf
-
-/-- For every natural number `n` and complex `z`, the moment integrand
-`t ↦ tⁿ exp(−t³/3 + z t)` is Bochner integrable on `(0, ∞)`. -/
-theorem _root_.Nat.integrableOn_pow_mul_cexp_neg_cube_div_three_add_mul (n : ℕ) (z : ℂ) :
-    IntegrableOn (fun t : ℝ => (t : ℂ) ^ n * cexp (-(t : ℂ) ^ 3 / 3 + z * t)) (Ioi 0) := by
-  simpa only [pow_mul_cexp_neg_cube_div_three_add_mul_eq] using
-    integrableOn_cpow_mul_cexp_mul_sub_mul_rpow (p := 3) (q := n) (b := 1 / 3) (by norm_num)
-      (by linarith [n.cast_nonneg (α := ℝ)]) (by norm_num) z
-
-/-- The integrand `t ↦ exp(−t³/3 + z t)` of `Hi` is Bochner integrable on `(0, ∞)`. -/
-theorem _root_.Complex.integrableOn_cexp_neg_cube_div_three_add_mul (z : ℂ) :
-    IntegrableOn (fun t : ℝ => cexp (-(t : ℂ) ^ 3 / 3 + z * t)) (Ioi 0) := by
-  simpa only [pow_zero, one_mul] using
-    Nat.integrableOn_pow_mul_cexp_neg_cube_div_three_add_mul 0 z
-
-/-- The derivative of `w ↦ ∫₀^∞ tⁿ exp(−t³/3 + w t) dt` is obtained by multiplying the integrand
-by `t`. -/
-theorem _root_.Nat.hasDerivAt_integral_pow_mul_cexp_neg_cube_div_three_add_mul (n : ℕ) (z : ℂ) :
-    HasDerivAt
-      (fun w : ℂ => ∫ t in Ioi (0 : ℝ), (t : ℂ) ^ n * cexp (-(t : ℂ) ^ 3 / 3 + w * t))
-      (∫ t in Ioi (0 : ℝ), (t : ℂ) ^ (n + 1) * cexp (-(t : ℂ) ^ 3 / 3 + z * t)) z := by
-  have h := hasDerivAt_integral_cpow_mul_cexp_mul_sub_mul_rpow (p := 3) (q := n) (b := 1 / 3)
-    (by norm_num) (by linarith [n.cast_nonneg (α := ℝ)]) (by norm_num) z
-  -- The exponent `n + 1` of the derivative kernel is the real number `n + 1`.
-  have hcast : ((n : ℝ) : ℂ) + 1 = ((n + 1 : ℕ) : ℝ) := by push_cast; ring
-  simpa only [hcast, pow_mul_cexp_neg_cube_div_three_add_mul_eq] using h
 
 /-! ### Derivatives of `Hi` -/
 
@@ -291,7 +260,7 @@ private theorem integral_sq_mul_cexp_sub_mul_cexp_neg_cube_div_three_add_mul (z 
       (by norm_num) (by norm_num) z).neg
     rw [neg_zero] at h
     refine h.congr fun t => ?_
-    have hk := pow_mul_cexp_neg_cube_div_three_add_mul_eq 0 z t
+    have hk := Nat.pow_mul_cexp_neg_cube_div_three_add_mul_eq_cpow_mul_cexp 0 z t
     rw [pow_zero, one_mul, CharP.cast_eq_zero] at hk
     rw [← hk]
   have hibp := integral_Ioi_of_hasDerivAt_of_tendsto hcont.continuousWithinAt hderiv hint htend
@@ -332,7 +301,8 @@ theorem _root_.Nat.iterate_deriv_scorerHi_zero (n : ℕ) :
     rw [one_div, Real.inv_rpow (by norm_num), ← Real.rpow_neg (by norm_num),
       ← Real.rpow_neg_one 3, ← Real.rpow_add (by norm_num)]
     ring_nf
-  simp_rw [Nat.iterate_deriv_scorerHi, pow_mul_cexp_neg_cube_div_three_add_mul_eq, zero_mul,
+  simp_rw [Nat.iterate_deriv_scorerHi,
+    Nat.pow_mul_cexp_neg_cube_div_three_add_mul_eq_cpow_mul_cexp, zero_mul,
     zero_sub]
   rw [integral_cpow_mul_cexp_neg_mul_rpow (by norm_num) (by linarith [n.cast_nonneg (α := ℝ)])
     (by norm_num), h3, ofReal_mul, ofReal_cpow (by norm_num), ← Gamma_ofReal]
@@ -432,11 +402,11 @@ theorem deriv_scorerGi_zero : deriv scorerGi 0 = ((3 : ℂ) ^ (5 / 6 : ℂ) * Ga
 
 /-! ### Combinations of rotations of `Hi` -/
 
-/-- The derivative of the rotation `w ↦ ν Hi(ν w)`. -/
-private theorem hasDerivAt_mul_scorerHi_mul (ν z : ℂ) :
-    HasDerivAt (fun w => ν * scorerHi (ν * w)) (ν ^ 2 * deriv scorerHi (ν * z)) z := by
+/-- The derivative of a multiple `w ↦ μ Hi(ν w)` of `Hi` at scaled argument. -/
+private theorem hasDerivAt_mul_scorerHi_mul (μ ν z : ℂ) :
+    HasDerivAt (fun w => μ * scorerHi (ν * w)) (μ * ν * deriv scorerHi (ν * z)) z := by
   have h := ((differentiable_scorerHi (ν * z)).hasDerivAt.comp z
-    ((hasDerivAt_id z).const_mul ν)).const_mul ν
+    ((hasDerivAt_id z).const_mul ν)).const_mul μ
   exact h.congr_deriv (by ring)
 
 /-- A combination `∑ aᵢ νᵢ Hi(νᵢ z)` of rotations of `Hi` by cube roots of unity whose
@@ -467,9 +437,9 @@ private theorem eq_scorerHi_rotations {w : ℂ → ℂ} (hw : Differentiable ℂ
     (h1 : deriv w 0 = (a₁ * ν₁ ^ 2 + a₂ * ν₂ ^ 2 + a₃ * ν₃ ^ 2) * deriv scorerHi 0) (z : ℂ) :
     w z = a₁ * (ν₁ * scorerHi (ν₁ * z)) + a₂ * (ν₂ * scorerHi (ν₂ * z)) +
       a₃ * (ν₃ * scorerHi (ν₃ * z)) := by
-  have hd := (((hasDerivAt_mul_scorerHi_mul ν₁ 0).const_mul a₁).fun_add
-    ((hasDerivAt_mul_scorerHi_mul ν₂ 0).const_mul a₂)).fun_add
-    ((hasDerivAt_mul_scorerHi_mul ν₃ 0).const_mul a₃)
+  have hd := (((hasDerivAt_mul_scorerHi_mul ν₁ ν₁ 0).const_mul a₁).fun_add
+    ((hasDerivAt_mul_scorerHi_mul ν₂ ν₂ 0).const_mul a₂)).fun_add
+    ((hasDerivAt_mul_scorerHi_mul ν₃ ν₃ 0).const_mul a₃)
   refine congrFun (eq_of_airy_ode hw (by fun_prop) hode
     (scorerHi_rotations_ode h₁ h₂ h₃ ha) (w := 0) ?_ ?_) z
   · rw [h0]
@@ -531,6 +501,21 @@ theorem scorerGi_eq_scorerHi_rotations (z : ℂ) :
   rw [Complex.scorerGi_def, airyBi_eq_scorerHi_add_rotations]
   ring
 
+/-- **The derivative of the connection formula** DLMF 9.12.12:
+`Gi′(z) = ½ e^{πi/3} e^{−2πi/3} Hi′(z e^{−2πi/3}) + ½ e^{−πi/3} e^{2πi/3} Hi′(z e^{2πi/3})`. -/
+theorem deriv_scorerGi_eq_deriv_scorerHi_rotations (z : ℂ) :
+    deriv scorerGi z =
+      1 / 2 * cexp (π * I / 3) * cexp (-(2 * π * I / 3)) *
+          deriv scorerHi (z * cexp (-(2 * π * I / 3))) +
+        1 / 2 * cexp (-(π * I / 3)) * cexp (2 * π * I / 3) *
+          deriv scorerHi (z * cexp (2 * π * I / 3)) := by
+  have h : scorerGi = fun w =>
+      1 / 2 * cexp (π * I / 3) * scorerHi (cexp (-(2 * π * I / 3)) * w) +
+        1 / 2 * cexp (-(π * I / 3)) * scorerHi (cexp (2 * π * I / 3) * w) :=
+    funext fun w => by rw [scorerGi_eq_scorerHi_rotations, mul_comm w, mul_comm w]
+  rw [h, ((hasDerivAt_mul_scorerHi_mul _ _ z).fun_add (hasDerivAt_mul_scorerHi_mul _ _ z)).deriv,
+    mul_comm z, mul_comm z]
+
 /-- **Connection formula** `Gi(z) = e^{−πi/3} Hi(z e^{2πi/3}) + i Ai(z)` (DLMF 9.12.13,
 `ε = 1`). -/
 theorem scorerGi_eq_scorerHi_mul_exp_two_pi_mul_I_div_three_add_I_mul_airyAi (z : ℂ) :
@@ -582,5 +567,44 @@ theorem scorerHi_eq_scorerHi_mul_exp_neg_two_pi_mul_I_div_three_add_airyAi_rotat
   rw [exp_neg_two_pi_mul_I_div_three, exp_pi_mul_I_div_six, exp_neg_pi_mul_I_div_three,
     exp_pi_mul_I_div_three]
   grind [I_sq]
+
+/-! ### An absolutely convergent integral for `Gi` -/
+
+/-- The negative of the integrand of DLMF 9.12.21 is the combination of the integrands of `Hi` at
+the two rotations of DLMF 9.12.12:
+`−exp(−t³/3 − z t/2) cos(√3 z t/2 + 2π/3)
+  = ½ e^{πi/3} exp(−t³/3 + z e^{−2πi/3} t) + ½ e^{−πi/3} exp(−t³/3 + z e^{2πi/3} t)`. -/
+private theorem neg_cexp_mul_cos_eq (z : ℂ) (t : ℝ) :
+    -(cexp (-(t : ℂ) ^ 3 / 3 - z * t / 2) * cos (√3 * z * t / 2 + 2 * π / 3)) =
+      1 / 2 * cexp (π * I / 3) * cexp (-(t : ℂ) ^ 3 / 3 + z * cexp (-(2 * π * I / 3)) * t) +
+        1 / 2 * cexp (-(π * I / 3)) * cexp (-(t : ℂ) ^ 3 / 3 + z * cexp (2 * π * I / 3) * t) := by
+  rw [mul_right_comm z _ (t : ℂ), mul_right_comm z _ (t : ℂ),
+    half_exp_mul_exp_add_add_half_exp_mul_exp_add, mul_assoc _ z]
+
+/-- **An absolutely convergent integral for `Gi`** (DLMF 9.12.21):
+`Gi(z) = −π⁻¹ ∫₀^∞ exp(−t³/3 − z t/2) cos(√3 z t/2 + 2π/3) dt` for every complex `z`. The
+integrand is integrable by `Complex.integrableOn_cexp_neg_cube_div_three_add_mul_mul_cos` with the
+parameters `-z / 2`, `√3 * z / 2` and `2 * π / 3`. -/
+theorem scorerGi_eq_integral_cexp_mul_cos (z : ℂ) :
+    scorerGi z = -(π : ℂ)⁻¹ * ∫ t in Ioi (0 : ℝ),
+      cexp (-(t : ℂ) ^ 3 / 3 - z * t / 2) * cos (√3 * z * t / 2 + 2 * π / 3) := by
+  -- Substitute the integrand pointwise, then split the integral by linearity.
+  have h : ∫ t in Ioi (0 : ℝ),
+      -(cexp (-(t : ℂ) ^ 3 / 3 - z * t / 2) * cos (√3 * z * t / 2 + 2 * π / 3)) =
+      1 / 2 * cexp (π * I / 3) *
+          (∫ t in Ioi (0 : ℝ), cexp (-(t : ℂ) ^ 3 / 3 + z * cexp (-(2 * π * I / 3)) * t)) +
+        1 / 2 * cexp (-(π * I / 3)) *
+          ∫ t in Ioi (0 : ℝ), cexp (-(t : ℂ) ^ 3 / 3 + z * cexp (2 * π * I / 3) * t) :=
+    calc _ = ∫ t in Ioi (0 : ℝ),
+          (1 / 2 * cexp (π * I / 3) * cexp (-(t : ℂ) ^ 3 / 3 + z * cexp (-(2 * π * I / 3)) * t) +
+            1 / 2 * cexp (-(π * I / 3)) * cexp (-(t : ℂ) ^ 3 / 3 + z * cexp (2 * π * I / 3) * t)) :=
+          setIntegral_congr_fun measurableSet_Ioi fun t _ => neg_cexp_mul_cos_eq z t
+      _ = _ := by
+          rw [integral_add ((integrableOn_cexp_neg_cube_div_three_add_mul _).const_mul _)
+            ((integrableOn_cexp_neg_cube_div_three_add_mul _).const_mul _), integral_const_mul,
+            integral_const_mul]
+  rw [scorerGi_eq_scorerHi_rotations, Complex.scorerHi_def, Complex.scorerHi_def, neg_mul,
+    ← mul_neg, ← integral_neg, h]
+  ring
 
 end TauCeti

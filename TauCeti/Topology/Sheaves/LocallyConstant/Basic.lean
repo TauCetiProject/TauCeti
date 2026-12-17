@@ -34,7 +34,9 @@ through the constant functions. These constructions are inverse to each other.
   functions on `X`, and, for commutative `R`, `TopCat.locallyConstantSheaf X R`, the same sheaf as
   a sheaf of commutative rings.
 * `TopCat.locallyConstantAddCommGrpSheaf X R`: the same sheaf as a sheaf of abelian groups; for
-  `R = ℤ` it is the sheaf `ℤ_X` of locally constant integer-valued functions.
+  `R = ℤ` it is the sheaf `ℤ_X` of locally constant integer-valued functions, and
+  `TopCat.Hom.locallyConstantAddCommGrpComap f R`, its pullback `R_Y ⟶ f_* R_X` along a
+  continuous map `f : X ⟶ Y`.
 * `TopCat.Sheaf.instModuleLocallyConstant`: the module structure over `LocallyConstant U R` on the
   sections over `U` of a sheaf of `R`-modules.
 * `TopCat.Sheaf.toLocallyConstantModule F`: a sheaf of `R`-modules as a sheaf of `R_X`-modules.
@@ -107,14 +109,14 @@ theorem isSheaf_locallyConstantRingCatPresheaf : (locallyConstantRingCatPresheaf
     exact DFunLike.congr_fun (F := LocallyConstant ↥(U (hmem x).choose ⊓ U i) R) h
       ⟨x, (hmem x).choose_spec, hx⟩
   have hj (i : ι) : Topology.IsOpenEmbedding
-      (Set.inclusion (Opens.leSupr U i).le : U i → ↥(iSup U)) :=
+      (Set.inclusion (Opens.leISup U i).le : U i → ↥(iSup U)) :=
     .inclusion _ ((U i).isOpen.preimage continuous_subtypeVal)
   have hgc : IsLocallyConstant g := by
     refine (IsLocallyConstant.iff_eventually_eq g).mpr fun x ↦ ?_
     obtain ⟨i, hx⟩ := hmem x
     -- Write `x` as the image of the point `⟨x, hx⟩` of `U i`, to transport neighbourhoods along
     -- the open embedding `hj i`.
-    rw [← Set.inclusion_right (Opens.leSupr U i).le x hx, ← (hj i).map_nhds_eq,
+    rw [← Set.inclusion_right (Opens.leISup U i).le x hx, ← (hj i).map_nhds_eq,
       Filter.eventually_map]
     filter_upwards [(IsLocallyConstant.iff_eventually_eq _).mp (sf i).isLocallyConstant
       ⟨x, hx⟩] with z hz
@@ -122,7 +124,7 @@ theorem isSheaf_locallyConstantRingCatPresheaf : (locallyConstantRingCatPresheaf
     exact hz
   refine ⟨(⟨g, hgc⟩ : LocallyConstant ↥(iSup U) R), fun i ↦ ?_, fun t ht ↦ ?_⟩
   · refine LocallyConstant.ext fun x ↦ ?_
-    exact hg i ⟨x.val, (Opens.leSupr U i).le x.property⟩ x.property
+    exact hg i ⟨x.val, (Opens.leISup U i).le x.property⟩ x.property
   · refine LocallyConstant.ext fun x ↦ ?_
     obtain ⟨i, hx⟩ := hmem x
     have h := DFunLike.congr_fun (F := LocallyConstant (U i) R) (ht i) ⟨x, hx⟩
@@ -188,6 +190,27 @@ theorem locallyConstantAddCommGrpSheaf_obj_map_apply {U V : (Opens X)ᵒᵖ} (i 
     (f : LocallyConstant U.unop R) :
     (locallyConstantAddCommGrpSheaf X R).obj.map i f =
       f.comap ⟨Set.inclusion i.unop.le, continuous_inclusion i.unop.le⟩ := (rfl)
+
+variable {X} {Y : TopCat.{u}} (f : X ⟶ Y)
+
+variable (R) in
+/-- Composition with a continuous map `f : X ⟶ Y`, as the morphism from the presheaf of abelian
+groups of locally constant `R`-valued functions on `Y` to its pushforward along `f` from `X`: a
+locally constant function `g` on an open `U ⊆ Y` goes to `g ∘ f` on `f⁻¹(U)`. It is the coefficient
+map of the pullback of Čech cohomology with coefficients in `R_Y`. -/
+def Hom.locallyConstantAddCommGrpComap :
+    (locallyConstantAddCommGrpSheaf Y R).obj ⟶
+      (Presheaf.pushforward AddCommGrpCat.{u} f).obj (locallyConstantAddCommGrpSheaf X R).obj where
+  app U := AddCommGrpCat.ofHom (LocallyConstant.comapAddMonoidHom (f.hom.restrictPreimage U.unop))
+  naturality _ _ _ := rfl
+
+/-- The component of `f.locallyConstantAddCommGrpComap R` at `U` composes with the restriction of
+`f` to `f⁻¹(U) ⟶ U`. Not a simp lemma: `simp` rewrites the type of its left-hand side first, so
+use it with `rw`. -/
+theorem Hom.locallyConstantAddCommGrpComap_app_apply (U : (Opens Y)ᵒᵖ)
+    (g : LocallyConstant U.unop R) :
+    (f.locallyConstantAddCommGrpComap R).app U g = g.comap (f.hom.restrictPreimage U.unop) :=
+  (rfl)
 
 end Ring
 

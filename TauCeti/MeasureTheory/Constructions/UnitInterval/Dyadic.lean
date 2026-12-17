@@ -145,6 +145,10 @@ theorem dyadicFiltration_two_pow_eq_comap (k : ℕ) :
 `x`. -/
 def dyadicNum (k : ℕ) (x : I) : ℕ := 2 ^ k + cellIdx (2 ^ k) x
 
+/-- The breadth-first cell number is its level offset plus its index within that level. -/
+theorem dyadicNum_def (k : ℕ) (x : I) :
+    dyadicNum k x = 2 ^ k + cellIdx (2 ^ k) x := (rfl)
+
 /-- The cells of level `k` are numbered from `2 ^ k`. -/
 theorem two_pow_le_dyadicNum (k : ℕ) (x : I) : 2 ^ k ≤ dyadicNum k x :=
   Nat.le_add_right _ _
@@ -274,6 +278,20 @@ theorem mem_dyadicCell_of_mem_two_mul_add {n e : ℕ} (hn : 0 < n) (he : e < 2) 
   have h := mem_dyadicCell_div_two (by omega) hx
   rwa [show (2 * n + e) / 2 = n by omega] at h
 
+/-- The right halves `dyadicCell (2 * 2 ^ k + 1) = [2⁻ᵏ⁻¹, 2⁻ᵏ)` of the cells `[0, 2⁻ᵏ)` are
+pairwise disjoint. -/
+theorem pairwise_disjoint_dyadicCell_two_mul_two_pow_add_one :
+    Pairwise (Function.onFun Disjoint fun k : ℕ => dyadicCell (2 * 2 ^ k + 1)) := by
+  -- For `i < j` the cell numbered `2 * 2 ^ j + 1` lies in the left half `dyadicCell (2 * 2 ^ i)`
+  -- of `[0, 2⁻ⁱ)`, while the cell numbered `2 * 2 ^ i + 1` is its right half.
+  have h {i j : ℕ} (hij : i < j) :
+      Disjoint (dyadicCell (2 * 2 ^ i + 1)) (dyadicCell (2 * 2 ^ j + 1)) := by
+    refine Set.disjoint_of_subset_right (fun x hx => ?_) disjoint_dyadicCell_two_mul.symm
+    rw [← pow_succ']
+    exact antitone_dyadicCell_two_pow (Nat.succ_le_of_lt hij)
+      (mem_dyadicCell_of_mem_two_mul_add (Nat.two_pow_pos _) one_lt_two hx)
+  exact fun i j hij => (lt_or_gt_of_ne hij).elim h fun hji => (h hji).symm
+
 /-- A positively numbered dyadic cell is the union of its two halves. -/
 theorem dyadicCell_eq_union {n : ℕ} (hn : 0 < n) :
     dyadicCell n = dyadicCell (2 * n) ∪ dyadicCell (2 * n + 1) := by
@@ -391,6 +409,21 @@ theorem dyadicAtom_eq_iff {N n : ℕ} (hn : n ∈ Set.Ico N (2 * N)) {x : I} :
   rw [← ha] at hka
   rw [← hx] at hn
   rw [← ha, ← hx, eq_of_dyadicNum_mem_Ico hka hn]
+
+/-- A sum of functions supported on cells in one dyadic partition is its term at the
+atom containing the argument, or zero when that atom is outside the summation interval. -/
+theorem sum_Ico_eq_dyadicAtom {A : Type*} [AddCommMonoid A] {m n : ℕ}
+    (hm : 0 < m) (hn : n ≤ 2 * m) (f : ℕ → I → A)
+    (hf : ∀ j, m ≤ j → j < n → ∀ x, x ∉ dyadicCell j → f j x = 0) (x : I) :
+    (∑ j ∈ Finset.Ico m n, f j x) =
+      if dyadicAtom m x < n then f (dyadicAtom m x) x else 0 := by
+  have ha := dyadicAtom_mem_Ico hm x
+  have hz (j : ℕ) (hj : j ∈ Finset.Ico m n) (hne : j ≠ dyadicAtom m x) : f j x = 0 := by
+    have hj' := Finset.mem_Ico.mp hj
+    exact hf j hj'.1 hj'.2 x (fun hx ↦ hne
+      ((dyadicAtom_eq_iff ⟨hj'.1, hj'.2.trans_le hn⟩).2 hx).symm)
+  rw [Finset.sum_eq_ite (dyadicAtom m x) hz]
+  simp only [Finset.mem_Ico, ha.1, true_and]
 
 /-- For `N ≤ n < 2 * N`, the fibre of `dyadicAtom N` over `n` is the dyadic cell numbered `n`. -/
 theorem preimage_dyadicAtom_singleton_of_mem {N n : ℕ} (hn : n ∈ Set.Ico N (2 * N)) :
@@ -525,11 +558,12 @@ private theorem condExp_iSup_dyadicFiltration_ae_eq {E : Type*} [NormedAddCommGr
   rw [iSup_dyadicFiltration]
   exact condExp_of_aestronglyMeasurable' le_rfl hf.aestronglyMeasurable hf
 
-/-- **Dyadic conditional expectations converge in `Lᵖ`.** For `1 ≤ p < ∞` and a real or complex
-`f ∈ Lᵖ(I)`, the conditional expectations of `f` with respect to the dyadic filtration converge to
-`f` in `Lᵖ`. -/
-theorem tendsto_eLpNorm_condExp_dyadicFiltration {𝕜 : Type*} [RCLike 𝕜] {p : ℝ≥0∞} (hp1 : 1 ≤ p)
-    (hp : p ≠ ∞) {f : I → 𝕜} (hf : MemLp f p) :
+/-- **Dyadic conditional expectations converge in `Lᵖ`.** For `1 ≤ p < ∞` and a Banach-valued
+`f ∈ Lᵖ(I; E)`, the conditional expectations of `f` with respect to the dyadic filtration
+converge to `f` in `Lᵖ`. -/
+theorem tendsto_eLpNorm_condExp_dyadicFiltration {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [CompleteSpace E] {p : ℝ≥0∞} (hp1 : 1 ≤ p)
+    (hp : p ≠ ∞) {f : I → E} (hf : MemLp f p) :
     Tendsto (fun N => eLpNorm (volume[f | dyadicFiltration N] - f) p volume) atTop (𝓝 0) := by
   refine (hf.tendsto_eLpNorm_condExp (ℱ := dyadicFiltration) hp).congr fun N =>
     eLpNorm_congr_ae ?_

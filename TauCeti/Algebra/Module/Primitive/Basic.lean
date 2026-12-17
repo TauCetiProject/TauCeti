@@ -86,6 +86,11 @@ theorem IsPrimitive.ne_zero {v : M} (h : IsPrimitive v) : v ≠ 0 := by
   obtain ⟨f, hf⟩ := h
   simp at hf
 
+/-- An injective additive homomorphism sends a primitive element to a nonzero element. -/
+theorem IsPrimitive.map_ne_zero {A : Type*} [AddZeroClass A] {v : M} (hv : IsPrimitive v)
+    {f : M →+ A} (hf : Function.Injective f) : f v ≠ 0 :=
+  (map_ne_zero_iff f hf).mpr hv.ne_zero
+
 /-- A primitive vector cannot be a nontrivial natural multiple of another vector. -/
 theorem IsPrimitive.eq_one_of_eq_nsmul {v w : M} (hv : IsPrimitive v) {m : ℕ}
     (hvw : v = m • w) : m = 1 := by
@@ -252,6 +257,14 @@ theorem exists_eq_zsmul_isPrimitive [Module.Free ℤ M] {v : M}
   refine ⟨d, w, hd, ⟨∑ k ∈ c.support, a k • b.coord k, ?_⟩, hvw⟩
   rw [Finset.gcd_div_eq_one hj hcj] at ha
   simp [w, ha, mul_comm]
+
+/-- Every nonzero vector in a free integer module is a positive natural multiple of a
+primitive vector. -/
+theorem exists_eq_nsmul_isPrimitive [Module.Free ℤ M] {v : M}
+    (hv : v ≠ 0) : ∃ (d : ℕ) (w : M), 0 < d ∧ IsPrimitive w ∧ v = d • w := by
+  obtain ⟨a, p, ha, hp, hvp⟩ := exists_eq_zsmul_isPrimitive hv
+  refine ⟨a.toNat, p, Int.lt_toNat.mpr ha, hp, ?_⟩
+  rw [hvp, ← natCast_zsmul, Int.toNat_of_nonneg ha.le]
 
 /-- A nontorsion element of a finitely generated abelian group admits a surjective integral
 coordinate taking its positive divisibility as value. Divisibility is measured in the actual

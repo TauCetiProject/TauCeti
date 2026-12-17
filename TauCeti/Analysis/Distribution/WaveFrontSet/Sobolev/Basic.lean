@@ -340,8 +340,7 @@ has empty `H^s` wave front set for `s < -d / 2`. -/
 theorem sobolevWaveFrontSet_delta_eq_empty {s : ℝ} (hs : (finrank ℝ E : ℝ) < -2 * s) (x₀ : E) :
     (mapCLM ofRealCLM (delta x₀ : 𝓓'(Ω, ℝ))).sobolevWaveFrontSet s = ∅ := by
   refine eq_empty_iff_forall_notMem.2 fun ⟨x, ξ⟩ ⟨hx, _, hT⟩ ↦ hT ?_
-  obtain ⟨φ, -, hφx⟩ := exists_tsupport_subset_apply_eq (n := ⊤) (Ω.isOpen.mem_nhds hx)
-    subset_rfl (1 : ℂ)
+  obtain ⟨φ, -, hφx⟩ := exists_tsupport_subset_apply_eq (n := ⊤) Filter.univ_mem hx (1 : ℂ)
   refine isMicrolocallySobolevAt_of_memLp (φ := φ) (by simp [hφx])
     ((memLp_two_iff_integrable_sq_norm
       (aestronglyMeasurable_weight_smul_localFourier _ _ _ _)).2 ?_) ξ
@@ -400,9 +399,10 @@ theorem IsMicrolocallySobolevAt.compCLMOfContinuousLinearEquiv {s : ℝ} {T : �
   have hmem : MemLp (fun η ↦ (1 + ‖A η‖ ^ 2) ^ (s / 2) • T.localFourier φ (A η)) 2
       (volume.restrict (A ⁻¹' Γ)) := by
     rw [← hLA, ← Function.comp_def (fun ζ ↦ (1 + ‖ζ‖ ^ 2) ^ (s / 2) • T.localFourier φ ζ) L,
-      memLp_iff, Measure.eLpNorm_comp_continuousLinearEquiv_restrict_preimage]
+      memLp_iff_eLpNorm_of_ne_zero two_ne_zero,
+      Measure.eLpNorm_comp_continuousLinearEquiv_restrict_preimage]
     exact ENNReal.mul_lt_top
-      (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg ENNReal.ofReal_ne_top) hL
+      (ENNReal.rpow_lt_top_of_nonneg ENNReal.toReal_nonneg ENNReal.ofReal_ne_top) hL.eLpNorm_lt_top
   -- The weights at `η` and at `A η` are comparable, since `‖η‖ ≤ ‖e‖ ‖A η‖`.
   set c : ℝ := max 1 (max ‖(e : E →L[ℝ] E)‖ ‖A‖)
   have hc : 1 ≤ c := le_max_left _ _

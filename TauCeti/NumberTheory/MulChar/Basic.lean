@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.Exponent
 public import Mathlib.NumberTheory.MulChar.Basic
 public import Mathlib.RingTheory.IntegralClosure.IsIntegral.Defs
 public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
+import TauCeti.GroupTheory.Exponent
 import TauCeti.RingTheory.IntegralClosure.IsIntegral.Basic
 import TauCeti.RingTheory.RootsOfUnity.Endomorphism
 
@@ -67,10 +68,12 @@ A character satisfies `χ ^ d = 1` if and only if it is trivial on the `d`-th po
 takes the value `χ⁻¹ v = χ v⁻¹` (`MulChar.inv_apply_coe`), and a finite product of characters
 takes the product of their values (`MulChar.prod_apply_coe`). With values in a domain, the sum of
 a character over a finite commutative monoid `M` is the cast of `#Mˣ` for the trivial character
-and zero otherwise (`MulChar.sum_eq_ite`). A nontrivial character still sums to zero after a
-dilation (`MulChar.sum_apply_mul_eq_zero_of_ne_one`) or, on a finite ring, a translation
-(`MulChar.sum_apply_add_eq_zero_of_ne_one`, `MulChar.sum_apply_sub_eq_zero_of_ne_one`) of its
-argument. A character of a finite field with
+and zero otherwise (`MulChar.sum_eq_ite`). The sum of a nontrivial character also vanishes in a
+commutative semiring with right cancellation by nonzero factors
+(`MulChar.sum_eq_zero_of_ne_one_of_isRightCancelMulZero`). A nontrivial character still sums to
+zero after a dilation (`MulChar.sum_apply_mul_eq_zero_of_ne_one`) or, on a finite ring, a
+translation (`MulChar.sum_apply_add_eq_zero_of_ne_one`, `MulChar.sum_apply_sub_eq_zero_of_ne_one`)
+of its argument. A character of a finite field with
 `q` elements satisfies `χ ^ (q - 1) = 1` (`MulChar.pow_card_sub_one_eq_one`).
 
 With values in a commutative group with zero, an integer power of a character at a unit is the
@@ -225,17 +228,8 @@ theorem orderOf_eq_exponent_of_injective_toUnitHom {M R : Type*} [CommMonoid M]
 /-- The order of a character is the exponent of its image on units. -/
 theorem orderOf_eq_exponent_range_toUnitHom {M R : Type*} [CommMonoid M] [CommMonoidWithZero R]
     (χ : MulChar M R) : orderOf χ = Monoid.exponent χ.toUnitHom.range := by
-  refine Nat.dvd_antisymm (orderOf_dvd_of_pow_eq_one <| MulChar.ext fun u ↦ ?_)
-    (Monoid.exponent_dvd_of_forall_pow_eq_one ?_)
-  · have h := congrArg (fun w : χ.toUnitHom.range ↦ ((w : Rˣ) : R))
-      (Monoid.pow_exponent_eq_one (⟨χ.toUnitHom u, u, rfl⟩ : χ.toUnitHom.range))
-    simp only [SubgroupClass.coe_pow, Units.val_pow_eq_pow_val, coe_toUnitHom,
-      OneMemClass.coe_one, Units.val_one] at h
-    rw [pow_apply_coe, h, one_apply_coe]
-  · rintro ⟨_, u, rfl⟩
-    refine Subtype.ext (Units.ext ?_)
-    rw [SubgroupClass.coe_pow, Units.val_pow_eq_pow_val, coe_toUnitHom, ← pow_apply_coe,
-      pow_orderOf_eq_one, one_apply_coe, OneMemClass.coe_one, Units.val_one]
+  rw [χ.toUnitHom.exponent_range_eq_orderOf, ← mulEquivToUnitHom.orderOf_eq χ,
+    mulEquivToUnitHom_apply, ← toUnitHom_eq]
 
 /-- On a commutative group with zero, a multiplicative character into a nontrivial commutative
 monoid with zero is injective if and only if its restriction `toUnitHom` to units is injective. -/
@@ -323,6 +317,15 @@ theorem sum_eq_ite {M R : Type*} [CommMonoid M] [Fintype M] [CommRing R] [IsDoma
   split_ifs with hχ
   · rw [hχ, sum_one_eq_card_units, Nat.card_eq_fintype_card]
   · exact sum_eq_zero_of_ne_one hχ
+
+/-- A nontrivial character on a finite monoid sums to zero when the target admits
+right cancellation by nonzero elements. -/
+theorem sum_eq_zero_of_ne_one_of_isRightCancelMulZero {R T : Type*} [CommMonoid R] [Fintype R]
+    [CommSemiring T] [IsRightCancelMulZero T] {χ : MulChar R T} (hχ : χ ≠ 1) :
+    ∑ x, χ x = 0 := by
+  obtain ⟨u, hu⟩ := MulChar.ne_one_iff.mp hχ
+  apply eq_zero_of_mul_eq_self_left hu
+  simpa only [Finset.mul_sum, ← map_mul] using u.mulLeft_bijective.sum_comp χ
 
 /-- A nontrivial character with values in a domain sums to zero against any dilation:
 `∑ᵤ χ(a u) = 0`. For a unit `a` this reindexes Mathlib's `MulChar.sum_eq_zero_of_ne_one`; for a

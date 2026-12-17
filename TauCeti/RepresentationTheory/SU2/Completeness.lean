@@ -318,7 +318,7 @@ private theorem polyTrace_apply (p : Polynomial ℝ) {g : SU2} {t : ℝ}
     polyTrace p g = ((p.eval t : ℝ) : ℂ) := by
   rw [polyTrace, aeval_eq_sum_range, p.eval_eq_sum_range]
   push_cast
-  simp [ContinuousMap.sum_apply, ht, Complex.real_smul]
+  simp [ht, Complex.real_smul]
 
 /-! ### Uniform density in the class functions -/
 
@@ -369,7 +369,7 @@ theorem exists_mem_characterSpan_norm_sub_lt {f : C(SU2, ℂ)}
       = ((p₁.eval (2 * Real.cos θ) : ℝ) : ℂ)
         + Complex.I * ((p₂.eval (2 * Real.cos θ) : ℝ) : ℂ) := by
     simp [polyTrace_apply p₁ htr, polyTrace_apply p₂ htr]
-  rw [ContinuousMap.sub_apply, hfg, hval]
+  rw [sub_apply, hfg, hval]
   have h₁' : |(F (2 * Real.cos θ)).re - p₁.eval (2 * Real.cos θ)| < ε / 3 := by
     rw [abs_sub_comm]; exact h₁
   have h₂' : |(F (2 * Real.cos θ)).im - p₂.eval (2 * Real.cos θ)| < ε / 3 := by

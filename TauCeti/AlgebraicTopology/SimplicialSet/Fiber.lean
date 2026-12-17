@@ -74,12 +74,6 @@ variable {X Y : SSet.{u}}
 
 namespace Subcomplex
 
-/-- Restricting a map to the preimage of a subcomplex gives a pullback square. -/
-lemma isPullback_fromPreimage (q : X ⟶ Y) (A : Y.Subcomplex) :
-    IsPullback (A.preimage q).ι (A.fromPreimage q) q A.ι :=
-  (NatTrans.isPullback_of_preimage_range _ _ _ _ (fromPreimage_ι A q)
-    (by ext; simp)).flip
-
 /-- The restriction `A.fromPreimage q` of `q` over a subcomplex `A` has the right lifting property
 with respect to every map against which `q` has it: a lift for `q` of a square over `A` lands in
 the preimage of `A`. -/
@@ -206,6 +200,13 @@ def fiber.map {X' : SSet.{u}} {q : X ⟶ Y} {q' : X' ⟶ Y} (g : X ⟶ X') (hg :
 @[reassoc (attr := simp)]
 lemma fiber.map_ι {X' : SSet.{u}} {q : X ⟶ Y} {q' : X' ⟶ Y} (g : X ⟶ X') (hg : g ≫ q' = q)
     (y : Y _⦋0⦌) : fiber.map g hg y ≫ (fiber q' y).ι = (fiber q y).ι ≫ g :=
+  (rfl)
+
+/-- The induced map of fibers acts on a simplex of the fiber by the map of total spaces. -/
+@[simp]
+lemma fiber.coe_map_app {X' : SSet.{u}} {q : X ⟶ Y} {q' : X' ⟶ Y} (g : X ⟶ X')
+    (hg : g ≫ q' = q) (y : Y _⦋0⦌) {n : SimplexCategoryᵒᵖ} (x : (fiber q y : SSet).obj n) :
+    dsimp% ((fiber.map g hg y).app n x).val = g.app n x.val :=
   (rfl)
 
 /-- The map of fibers induced by the identity is the identity. -/

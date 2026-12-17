@@ -133,11 +133,11 @@ theorem expSum_eq_repr (w : FreeGroup ι) :
   | one => simp
   | of j =>
     rw [expSum_of, toAdd_ofAdd, ← FreeGroupBasis.abelianizationBasis_ofFreeGroup_apply,
-      Module.Basis.repr_self, Finsupp.single_eq_pi_single]
+      Module.Basis.repr_self, Finsupp.coe_single]
   | inv_of j ih =>
-    simp only [_root_.map_inv, toAdd_inv, ih, ofMul_inv, _root_.map_neg, Finsupp.coe_neg]
+    simp only [_root_.map_inv, toAdd_inv, ih, ofMul_inv, _root_.map_neg, FunLike.coe_neg]
   | mul x y hx hy =>
-    simp only [_root_.map_mul, toAdd_mul, hx, hy, ofMul_mul, _root_.map_add, Finsupp.coe_add]
+    simp only [_root_.map_mul, toAdd_mul, hx, hy, ofMul_mul, _root_.map_add, FunLike.coe_add]
 
 /-- Every vector of `ℤ^ι`, for finite `ι`, is the exponent-sum vector of some word. -/
 theorem expSum_surjective [Finite ι] : Function.Surjective (expSum (ι := ι)) := by
@@ -153,6 +153,6 @@ theorem expSum_surjective [Finite ι] : Function.Surjective (expSum (ι := ι)) 
 theorem ker_expSum : (expSum (ι := ι)).ker = commutator (FreeGroup ι) := by
   ext w
   rw [MonoidHom.mem_ker, ← Group.Abelianization.ker_of, MonoidHom.mem_ker, ← toAdd_eq_zero,
-    expSum_eq_repr, Finsupp.coe_eq_zero, LinearEquiv.map_eq_zero_iff, ofMul_eq_zero]
+    expSum_eq_repr, FunLike.coe_zero_iff, LinearEquiv.map_eq_zero_iff, ofMul_eq_zero]
 
 end FreeGroup

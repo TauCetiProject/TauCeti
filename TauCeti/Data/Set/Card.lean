@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.Data.Set.Card
 import TauCeti.Data.Nat.Set
+import TauCeti.Data.Set.Function
 import TauCeti.Data.Set.Prod
 import TauCeti.Logic.Function.Fiber
 import Mathlib.Algebra.BigOperators.Ring.Finset
@@ -60,7 +61,9 @@ For an injective map `f` from a finite type into a linear order, the number of i
 lies below `f a` determines `a` (`Set.injective_ncard_setOf_lt`): it is the rank of `f a` among
 the values of `f`. Each `j < Nat.card ι` is the rank of exactly one index
 (`Set.encard_setOf_ncard_setOf_lt_eq`). For a strictly monotone map on `Fin n`, the rank of `f k`
-is `k` (`Set.ncard_setOf_lt_of_strictMono`).
+is `k` (`Set.ncard_setOf_lt_of_strictMono`). The elements of `Fin n` whose value satisfies a
+predicate on `ℕ` are counted by the natural numbers below `n` that satisfy it
+(`Fin.ncard_setOf_val`), a count that `decide` can evaluate on `Finset.range n`.
 
 The same count works for a set `s`, provided only finitely many of its points lie below each one.
 For `f` injective on `s`, the number of points of `s` below `f a` determines `a ∈ s`
@@ -96,6 +99,11 @@ coinfiniteness from this counting invariant.
 The statement `Set.ncard_preimage_div` needs no hypotheses: `Set.ncard` is `0` on infinite sets,
 and `i / 0 = 0` makes the preimage under division by zero either `∅` or all of `ℕ`, so both
 sides are `0` when `S` is infinite or `n = 0`.
+
+A map whose fibres are the pairs `{x, σ x}`, for a map `σ` without fixed points, doubles
+cardinalities: the preimage of a set `B` in its range has twice as many elements as `B`
+(`Set.ncard_preimage_eq_two_mul_ncard`). The quotient of a group by a central subgroup of order
+two is such a map.
 
 The natural numbers strictly below `m : ℕ∞` have extended cardinality `m`
 (`Set.encard_setOf_natCast_lt`).
@@ -134,6 +142,9 @@ avoid a vertex this way, and its edge version counts copies that avoid an edge.
 
 A union of at most `a` sets indexed by a finset, each with at most `b` elements, has at most
 `a * b` elements (`Finset.set_encard_biUnion_le_mul`).
+
+For a list of pairwise disjoint finite sets, the `Set.ncard` of the union is the sum of the
+`Set.ncard`s of the sets (`List.set_ncard_biUnion`).
 -/
 
 public section
@@ -422,6 +433,20 @@ theorem ncard_preimage_div (S : Set ℕ) (n : ℕ) : ((· / n) ⁻¹' S).ncard =
       congrArg (· / n) hpq
   exact Prod.ext h₁ (Fin.ext (by simpa [h₁] using hpq))
 
+/-- **A two-to-one map doubles cardinalities.** Let the fibres of `f : α → β` be the pairs
+`{x, σ x}`, for a map `σ` without fixed points. Then the preimage of a set `B` in the range of
+`f` has twice as many elements as `B`. -/
+theorem ncard_preimage_eq_two_mul_ncard {α β : Type*} {f : α → β} {σ : α → α} {B : Set β}
+    (hf : ∀ x y, f x = f y ↔ x = y ∨ x = σ y) (hσ : ∀ x, σ x ≠ x) (hB : B ⊆ range f) :
+    (f ⁻¹' B).ncard = 2 * B.ncard := by
+  obtain hfin | hinf := B.finite_or_infinite
+  · obtain ⟨T, hbij, hd, hT⟩ := exists_bijOn_disjoint_image_union_image_eq_preimage hf hσ hB
+    have hTfin : T.Finite := hbij.finite_iff_finite.mpr hfin
+    rw [← hT, ncard_union_eq hd hTfin (hTfin.image σ),
+      ncard_image_of_injective _ (Function.involutive_of_forall_apply_eq_iff hf hσ).injective,
+      hbij.ncard_eq, two_mul]
+  · rw [hinf.ncard, (hinf.preimage hB).ncard]
+
 /-- If `a ∈ s` has a smaller value under `f` than `b`, and only finitely many points of `s` have
 value below `f b`, then fewer points of `s` have value below `f a` than below `f b`. -/
 theorem ncard_sep_lt_lt_ncard_sep_lt {ι α : Type*} [Preorder α] {f : ι → α} {s : Set ι}
@@ -537,6 +562,14 @@ theorem ncard_setOf_lt_of_strictMono {n : ℕ} {α : Type*} [Preorder α] {f : F
     (hf : StrictMono f) (k : Fin n) : {i | f i < f k}.ncard = k := by
   simp_rw [hf.lt_iff_lt]
   rw [show {i : Fin n | i < k} = ↑(Finset.Iio k) by ext; simp, ncard_coe_finset, Fin.card_Iio]
+
+/-- The elements of `Fin n` whose value satisfies a predicate `p` on `ℕ` are as many as the
+natural numbers below `n` that satisfy `p`. -/
+theorem _root_.Fin.ncard_setOf_val (n : ℕ) (p : ℕ → Prop) [DecidablePred p] :
+    {i : Fin n | p i}.ncard = ((Finset.range n).filter p).card := by
+  rw [← ncard_coe_finset, ← ncard_preimage_of_injective_subset_range Fin.val_injective
+    fun j hj ↦ ⟨⟨j, Finset.mem_range.mp (Finset.mem_filter.mp hj).1⟩, rfl⟩]
+  exact congrArg Set.ncard (Set.ext fun i ↦ by simp)
 
 /-- A property of the doubled index set `ι ⊕ ι`, read off the same function on both copies of `ι`,
 holds on twice as many indices as on `ι`. Both sides are `0` when the set on `ι` is infinite. -/
@@ -691,6 +724,24 @@ theorem sum_natCard_notMem_of_subset {α β : Type*} [Finite α] (s : Finset β)
         simp [Nat.card_eq_fintype_card, mul_comm]
 
 end Finset
+
+namespace List
+
+/-- The union of a list of pairwise disjoint finite sets has as many elements as the sum of their
+`Set.ncard`s. -/
+theorem set_ncard_biUnion {α : Type*} {l : List (Set α)} (hl : l.Pairwise _root_.Disjoint)
+    (hfin : ∀ s ∈ l, s.Finite) : (⋃ s ∈ l, s).ncard = (l.map Set.ncard).sum := by
+  induction l with
+  | nil => simp
+  | cons a l ih =>
+    rw [pairwise_cons] at hl
+    have hunion : ⋃ s ∈ a :: l, s = a ∪ ⋃ s ∈ l, s := by
+      simp only [mem_cons, Set.iUnion_iUnion_eq_or_left]
+    rw [hunion, Set.ncard_union_eq (Set.disjoint_iUnion₂_right.2 hl.1) (hfin a mem_cons_self)
+      (l.finite_toSet.biUnion fun s hs ↦ hfin s (mem_cons_of_mem a hs)),
+      ih hl.2 fun s hs ↦ hfin s (mem_cons_of_mem a hs), map_cons, sum_cons]
+
+end List
 
 /-- **Counting by fibres in `ℕ∞`.** For a map `f : α → β` to a finite type, the extended number of
 elements of `α` is the sum over `b : β` of the extended numbers of elements of the fibres

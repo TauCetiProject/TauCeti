@@ -14,7 +14,11 @@ public import TauCeti.Analysis.Calculus.DifferentialForm.TwistedDifferential
 public import TauCeti.LinearAlgebra.Complex.LinearPart
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.SpecialFunctions.ExpDeriv
+import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Integral.CircleIntegral
+import Mathlib.Analysis.Analytic.IsolatedZeros
+import Mathlib.Analysis.SpecialFunctions.NonIntegrable
+import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 import TauCeti.Analysis.Calculus.DifferentialForm.Const
@@ -23,6 +27,7 @@ import TauCeti.Analysis.Calculus.DifferentialForm.Stokes
 import TauCeti.Analysis.Calculus.FDeriv.Comp
 import TauCeti.LinearAlgebra.Complex.Module
 import TauCeti.Topology.Algebra.GroupWithZero.DivId
+import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
 # The cutoff current of an abelian Higgs pair
@@ -74,7 +79,9 @@ Given an almost complex structure `J`, the cutoff phase form also has a modulus 
 
 (`cutoffPhaseForm_eq_twistedDifferential_add`). The primitive with `H(1) = 0` is
 `TauCeti.SeibergWitten.modulusPotential χ` when `χ` is continuous and vanishes near `0`
-(`hasDerivAt_modulusPotential`). If `χ` vanishes on `[0, c)` and `|χ| ≤ 1`, then
+(`hasDerivAt_modulusPotential`); it is `Cⁿ⁺¹` for a `Cⁿ` cutoff
+(`contDiff_modulusPotential_of_contDiff`), and it is `log s` above a threshold `c < 1` beyond which
+`χ = 1` (`modulusPotential_eq_log`). If `χ` vanishes on `[0, c)` and `|χ| ≤ 1`, then
 `|H(s)| ≤ |s - 1| / c` and `‖E‖ ≤ (2 / √c) ‖∂bar_a α‖` pointwise
 (`abs_modulusPotential_le`, `norm_cutoffDBarForm_le`). Since `Θ - i F_a = d(χ(s) τ)`, its pairing
 with a test form `ζ` is the pairing of `χ(s) τ = d^c_J H(s) + E` with `dζ`; after an integration
@@ -97,7 +104,10 @@ covariant derivative: with `s = |α|²` and `χ'` the derivative of `χ`,
 
 `Θ(v, w) = (1 - χ(s)) i F_a(v, w) + 2 χ'(s) Im (conj (∇_v α) ∇_w α)`
 
-(`cutoffCurrent_apply_pair`), at every point, including the zeros of `α`. For `χ = id`, which
+(`cutoffCurrent_apply_pair`), at every point, including the zeros of `α`. So `Θ(v, w)` is a
+continuous function of the one-jet `(α, dα, b, db)`, and pairs converging locally uniformly with
+these derivatives have cutoff currents converging locally uniformly on `(v, w)`
+(`tendstoLocallyUniformly_cutoffCurrent_apply`). For `χ = id`, which
 does not vanish near `0`, the one-form `s τ = Im (conj α ∇_a α)` is still smooth across the zeros
 of `α` (`cutoffPhaseForm_id_apply_eq_im`, `contDiff_cutoffPhaseForm_id`), with
 
@@ -379,6 +389,12 @@ theorem contDiff_cutoffCurrent {m n : WithTop ℕ∞} (hα : ContDiff ℝ (n + 1
     ContDiff ℝ m (cutoffCurrent χ b α) :=
   (contDiff_extDeriv (contDiff_cutoffPhaseForm hα hb hχ hχ₀) hmn).sub (contDiff_extDeriv hb hmn)
 
+/-- The cutoff current of a `C²` section and a `C¹` connection form is continuous, for a `C¹`
+cutoff vanishing near `0`. -/
+theorem continuous_cutoffCurrent (hα : ContDiff ℝ 2 α) (hb : ContDiff ℝ 1 b)
+    (hχ : ContDiff ℝ 1 χ) (hχ₀ : χ =ᶠ[𝓝 0] 0) : Continuous (cutoffCurrent χ b α) :=
+  (contDiff_cutoffCurrent (m := 0) (n := 1) hα hb hχ hχ₀ (by norm_num)).continuous
+
 /-- The cutoff current is closed. -/
 theorem extDeriv_cutoffCurrent (hα : ContDiff ℝ 3 α) (hb : ContDiff ℝ 2 b) (hχ : ContDiff ℝ 2 χ)
     (hχ₀ : χ =ᶠ[𝓝 0] 0) : extDeriv (cutoffCurrent χ b α) = 0 := by
@@ -596,6 +612,56 @@ theorem cutoffCurrent_apply_pair (hα : ContDiffAt ℝ 2 α x) (hb : Differentia
     rw [normSq_apply]
     ring
 
+/-- **Convergence of cutoff currents.** If `C²` sections `α i` and differentiable connection forms
+`b i` converge locally uniformly to `α₀` and `b₀`, together with the derivatives `dα i` and the
+exterior derivatives `db i`, then their cutoff currents on a fixed pair of vectors converge
+locally uniformly, for a `C¹` cutoff vanishing near `0`. -/
+theorem tendstoLocallyUniformly_cutoffCurrent_apply {ι : Type*} {l : Filter ι}
+    {b : ι → E → E [⋀^Fin 1]→L[ℝ] ℝ} {α : ι → E → ℂ} {b₀ : E → E [⋀^Fin 1]→L[ℝ] ℝ}
+    {α₀ : E → ℂ} (hα : ∀ i, ContDiff ℝ 2 (α i))
+    (hb : ∀ i, Differentiable ℝ (b i)) (hα₀ : ContDiff ℝ 2 α₀) (hb₀ : ContDiff ℝ 1 b₀)
+    (hχ : ContDiff ℝ 1 χ) (hχ₀ : χ =ᶠ[𝓝 0] 0) (hαl : TendstoLocallyUniformly α α₀ l)
+    (hdαl : TendstoLocallyUniformly (fun i ↦ fderiv ℝ (α i)) (fderiv ℝ α₀) l)
+    (hbl : TendstoLocallyUniformly b b₀ l)
+    (hdbl : TendstoLocallyUniformly (fun i ↦ extDeriv (b i)) (extDeriv b₀) l) (v w : E) :
+    TendstoLocallyUniformly (fun i y ↦ cutoffCurrent χ (b i) (α i) y ![v, w])
+      (fun y ↦ cutoffCurrent χ b₀ α₀ y ![v, w]) l := by
+  -- The cutoff current on `(v, w)` as a function of the one-jet `(α, dα, b, db)`.
+  set Φ : ℂ × (E →L[ℝ] ℂ) × (E [⋀^Fin 1]→L[ℝ] ℝ) × (E [⋀^Fin 2]→L[ℝ] ℝ) → ℝ := fun p ↦
+    -(1 - χ (normSq p.1)) * p.2.2.2 ![v, w] + 2 * deriv χ (normSq p.1) *
+      (conj (p.2.1 v + p.2.2.1 (fun _ ↦ v) • I • p.1) *
+        (p.2.1 w + p.2.2.1 (fun _ ↦ w) • I • p.1)).im
+  have hform {c : E → E [⋀^Fin 1]→L[ℝ] ℝ} {β : E → ℂ} (hβ : ContDiff ℝ 2 β)
+      (hc : Differentiable ℝ c) (y : E) :
+      cutoffCurrent χ c β y ![v, w] = Φ (β y, fderiv ℝ β y, c y, extDeriv c y) := by
+    rw [cutoffCurrent_apply_pair hβ.contDiffAt (hc y) ((hχ.differentiable one_ne_zero) _) hχ₀,
+      covariantDeriv_apply, covariantDeriv_apply]
+  have hΦc : Continuous Φ := by
+    have hχc : Continuous χ := hχ.continuous
+    fun_prop
+  have hcb₀ : Continuous (extDeriv b₀) := (contDiff_extDeriv hb₀ (r := 0) (by simp)).continuous
+  have hcont : Continuous fun y ↦ Φ (α₀ y, fderiv ℝ α₀ y, b₀ y, extDeriv b₀ y) :=
+    hΦc.comp (hα₀.continuous.prodMk ((hα₀.continuous_fderiv (by simp)).prodMk
+      (hb₀.continuous.prodMk hcb₀)))
+  have hlim : (fun y ↦ cutoffCurrent χ b₀ α₀ y ![v, w]) =
+      fun y ↦ Φ (α₀ y, fderiv ℝ α₀ y, b₀ y, extDeriv b₀ y) :=
+    funext (hform hα₀ (hb₀.differentiable one_ne_zero))
+  rw [hlim]
+  refine tendstoLocallyUniformlyOn_univ.1
+    ((isOpen_univ.tendstoLocallyUniformlyOn_iff_forall_tendsto_of_continuousOn
+      hcont.continuousOn).2 fun x _ ↦ ?_)
+  -- The one-jets converge jointly in the index and the point.
+  refine ((hΦc.tendsto _).comp
+    (((hαl.comp_tendsto tendsto_fst).tendsto_comp hα₀.continuous.continuousAt
+        tendsto_snd).prodMk_nhds
+    (((hdαl.comp_tendsto tendsto_fst).tendsto_comp
+        (hα₀.continuous_fderiv (by simp)).continuousAt tendsto_snd).prodMk_nhds
+      (((hbl.comp_tendsto tendsto_fst).tendsto_comp hb₀.continuous.continuousAt
+          tendsto_snd).prodMk_nhds
+        ((hdbl.comp_tendsto tendsto_fst).tendsto_comp hcb₀.continuousAt tendsto_snd))))).congr
+    fun p ↦ ?_
+  exact (hform (hα p.1) (hb p.1) p.2).symm
+
 /-! ### The phase form weighted by `|α|²` -/
 
 /-- **The cutoff phase form for `χ = id`** is `|α|² τ = Im (conj α ∇_a α)`, at every point,
@@ -703,14 +769,34 @@ theorem hasDerivAt_modulusPotential (hχ : Continuous χ) (hχ₀ : χ =ᶠ[𝓝
   intervalIntegral.integral_hasDerivAt_right (hcont.intervalIntegrable _ _)
     hcont.aestronglyMeasurable.stronglyMeasurableAtFilter hcont.continuousAt
 
+/-- The modulus potential of a `Cⁿ` cutoff vanishing near `0` is `Cⁿ⁺¹`, since its derivative
+`χ(s) / s` is `Cⁿ`. -/
+theorem contDiff_modulusPotential_of_contDiff {n : ℕ∞} (hχ : ContDiff ℝ n χ)
+    (hχ₀ : χ =ᶠ[𝓝 0] 0) : ContDiff ℝ (n + 1) (modulusPotential χ) := by
+  have hH := hasDerivAt_modulusPotential hχ.continuous hχ₀
+  -- `χ(s) / s` vanishes near `0` and is a quotient by a nonvanishing function elsewhere.
+  have hq : ContDiff ℝ n fun t ↦ χ t / t := by
+    refine contDiff_iff_contDiffAt.2 fun t ↦ ?_
+    rcases eq_or_ne t 0 with rfl | ht
+    · exact (contDiffAt_const (c := (0 : ℝ))).congr_of_eventuallyEq
+        (hχ₀.mono fun s hs ↦ by simp [hs.trans (Pi.zero_apply s)])
+    · exact hχ.contDiffAt.div contDiffAt_id ht
+  refine contDiff_succ_iff_deriv.2 ⟨fun t ↦ (hH t).differentiableAt, by simp, ?_⟩
+  rwa [show deriv (modulusPotential χ) = fun t ↦ χ t / t from funext fun t ↦ (hH t).deriv]
+
 /-- The modulus potential of a continuous cutoff vanishing near `0` is `C¹`. -/
 theorem contDiff_modulusPotential (hχ : Continuous χ) (hχ₀ : χ =ᶠ[𝓝 0] 0) :
     ContDiff ℝ 1 (modulusPotential χ) := by
-  refine contDiff_one_iff_deriv.2
-    ⟨fun t ↦ (hasDerivAt_modulusPotential hχ hχ₀ t).differentiableAt, ?_⟩
-  rw [show deriv (modulusPotential χ) = fun t ↦ χ t / t from
-    funext fun t ↦ (hasDerivAt_modulusPotential hχ hχ₀ t).deriv]
-  exact hχ.div_id_of_eventuallyEq_zero hχ₀
+  simpa using contDiff_modulusPotential_of_contDiff (n := 0) (contDiff_zero.2 hχ) hχ₀
+
+/-- **The modulus potential above the threshold.** If `c < 1` and `χ = 1` on `(c, ∞)`, then
+`H(s) = log s` for every `s > max c 0`. -/
+theorem modulusPotential_eq_log {c s : ℝ} (hc : c < 1) (hχ : EqOn χ 1 (Ioi c)) (hs : c < s)
+    (hs₀ : 0 < s) : modulusPotential χ s = Real.log s := by
+  -- Every point between `1` and `s` lies above `c`, where `χ = 1`.
+  have h₁ (t : ℝ) (ht : t ∈ uIcc 1 s) : c < t := (lt_min hc hs).trans_le ht.1
+  rw [modulusPotential, intervalIntegral.integral_congr (g := fun t ↦ t⁻¹) fun t ht ↦ by
+    simp [hχ (h₁ t ht)], _root_.integral_inv_of_pos one_pos hs₀, div_one]
 
 /-- The modulus potential is constant near `0`, for a cutoff vanishing near `0`. -/
 theorem modulusPotential_eventuallyEq (hχ₀ : χ =ᶠ[𝓝 0] 0) :

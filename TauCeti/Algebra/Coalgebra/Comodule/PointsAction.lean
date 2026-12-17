@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.FunctorOfPoints
 public import TauCeti.Algebra.Coalgebra.Comodule.Corestrict
-public import TauCeti.Algebra.Coalgebra.Comodule.Fixed
+public import TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.TensorProduct
 public import TauCeti.Algebra.Coalgebra.Comodule.Trivial
 import TauCeti.LinearAlgebra.TensorProduct.Tower
@@ -55,6 +55,11 @@ tensor expressions in the regular cocycle identity.
   evaluation is natural in the value algebra and in the coefficient module.
 * `TauCeti.Comodule.endOfPoint_pointCochain`: a point acts on the value of a cochain by coacting
   on its coefficients.
+* `TauCeti.Comodule.endOfPoint_comm_lTensor`, `TauCeti.Comodule.endOfPoint_comm_lTensor_coact`:
+  the same for tensors evaluated at a linear map; on the coaction of a vector, the point acts
+  by convolving itself with the linear map.
+* `TauCeti.Comodule.exists_pow_endOfPoint_one_tmul_eq`: every vector of the orbit of `1 ⊗ v` under
+  a point is the coaction of `v` evaluated at a linear map.
 * `TauCeti.Comodule.pointCochain_convMul`: the value of a cochain at a product of points.
 * `TauCeti.Comodule.pointCochain_lTensor_antipode`: the antipode inverts the point at which a
   cochain is evaluated.
@@ -81,6 +86,8 @@ tensor expressions in the regular cocycle identity.
 * `TauCeti.Comodule.endOfPoint_trivial`: every point acts identically on a trivial comodule.
 * `TauCeti.Comodule.pointsRepresentation`: the action, as a `Representation` of the
   convolution monoid of points on the scalar extension.
+* `TauCeti.Comodule.pointsMulDistribMulAction`: the action of the convolution monoid of points
+  on the scalar extension written multiplicatively, with formula `WithConv.points_smul_def`.
 * `TauCeti.Comodule.baseChange_comp_endOfPoint`: the action is functorial in the
   comodule.
 * `TauCeti.Comodule.Hom.map_endOfPoint_baseChange_eq_iff`: injective comodule morphisms
@@ -277,6 +284,49 @@ end Functorial
 
 section CochainAction
 
+/-- A point `g` of `H` acts on the value at a linear map `φ` of a tensor `b : V ⊗[R] K` by
+coacting on the `V`-factor of `b`: the result is the value of `(ρ ⊗ id) b` at the linear map
+`x ⊗ y ↦ g x * φ y` on `H ⊗[R] K`. -/
+theorem endOfPoint_comm_lTensor {K : Type*} [AddCommMonoid K] [Module R K] (g : H →ₐ[R] A)
+    (φ : K →ₗ[R] A) (b : V ⊗[R] K) :
+    endOfPoint V g (TensorProduct.comm R V A (φ.lTensor V b)) =
+      TensorProduct.comm R V A
+        ((LinearMap.mul' R A ∘ₗ TensorProduct.map g.toLinearMap φ).lTensor V
+          (TensorProduct.assoc R V H K ((coact (R := R) (C := H) (M := V)).rTensor K b))) := by
+  induction b using TensorProduct.inductionOn with
+  | add b₁ b₂ h₁ h₂ => simp only [map_add, h₁, h₂]
+  | tmul v y =>
+    rw [LinearMap.lTensor_tmul, TensorProduct.comm_tmul, endOfPoint_tmul, LinearMap.rTensor_tmul]
+    induction coact (R := R) (C := H) (M := V) v using TensorProduct.inductionOn with
+    | add c₁ c₂ h₁ h₂ => simp only [map_add, TensorProduct.add_tmul, smul_add, h₁, h₂]
+    | tmul w z => simp [TensorProduct.smul_tmul', mul_comm]
+
+/-- A point `g` acts on the coaction of a vector evaluated at a linear map `φ : H →ₗ[R] A` by
+convolving `φ` with `g`: this is coassociativity of the coaction. -/
+theorem endOfPoint_comm_lTensor_coact (g : H →ₐ[R] A) (φ : H →ₗ[R] A) (v : V) :
+    endOfPoint V g (TensorProduct.comm R V A (φ.lTensor V (coact (R := R) (C := H) v))) =
+      TensorProduct.comm R V A
+        ((LinearMap.mul' R A ∘ₗ TensorProduct.map g.toLinearMap φ ∘ₗ Coalgebra.comul).lTensor V
+          (coact (R := R) (C := H) v)) := by
+  rw [endOfPoint_comm_lTensor, coassoc_apply, ← LinearMap.comp_apply, ← LinearMap.lTensor_comp,
+    LinearMap.comp_assoc]
+
+/-- Every vector of the orbit of `1 ⊗ v` under a point is the coaction of `v` evaluated at a
+linear map: the `k`-th one is evaluated at the `k`-fold convolution power of the point, which is
+a linear map but, without bialgebra compatibility on `H`, need not be an algebra map. -/
+theorem exists_pow_endOfPoint_one_tmul_eq (g : H →ₐ[R] A) (v : V) (k : ℕ) :
+    ∃ φ : H →ₗ[R] A, (endOfPoint V g ^ k) (1 ⊗ₜ[R] v) =
+      TensorProduct.comm R V A (φ.lTensor V (coact (R := R) (C := H) v)) := by
+  induction k with
+  | zero =>
+    refine ⟨Algebra.linearMap R A ∘ₗ Coalgebra.counit, ?_⟩
+    rw [LinearMap.lTensor_comp, LinearMap.comp_apply, lTensor_counit_coact,
+      LinearMap.lTensor_tmul, Algebra.linearMap_apply, map_one, TensorProduct.comm_tmul,
+      pow_zero, one_apply_eq_self]
+  | succ k ih =>
+    obtain ⟨φ, hφ⟩ := ih
+    exact ⟨_, by rw [pow_succ', mul_apply_eq_comp, hφ, endOfPoint_comm_lTensor_coact]⟩
+
 variable {K : Type*} [Semiring K] [Algebra R K]
 
 /-- The orbit map of a vector is the evaluation of its coaction: a point `g` sends `1 ⊗ v` to
@@ -292,13 +342,10 @@ theorem endOfPoint_pointCochain (h : H →ₐ[R] A) (g : K →ₐ[R] A) (b : V �
     endOfPoint V h (pointCochain V g b) =
       pointCochain V (Algebra.TensorProduct.lift h g fun _ _ ↦ .all _ _)
         (TensorProduct.assoc R V H K ((coact (R := R) (C := H) (M := V)).rTensor K b)) := by
-  induction b using TensorProduct.inductionOn with
-  | add b₁ b₂ h₁ h₂ => simp only [map_add, h₁, h₂]
-  | tmul v y =>
-    rw [pointCochain_tmul, endOfPoint_tmul, LinearMap.rTensor_tmul]
-    induction coact (R := R) (C := H) (M := V) v using TensorProduct.inductionOn with
-    | add c₁ c₂ h₁ h₂ => simp only [map_add, TensorProduct.add_tmul, smul_add, h₁, h₂]
-    | tmul w z => simp [TensorProduct.smul_tmul', mul_comm]
+  have hlift : (Algebra.TensorProduct.lift h g fun _ _ ↦ .all _ _).toLinearMap =
+      LinearMap.mul' R A ∘ₗ TensorProduct.map h.toLinearMap g.toLinearMap :=
+    TensorProduct.ext' fun x y ↦ by simp
+  rw [pointCochain_apply, endOfPoint_comm_lTensor, pointCochain_apply, hlift]
 
 end CochainAction
 
@@ -751,6 +798,33 @@ variable (V) in
 lemma endOfPoint_pow (g : WithConv (H →ₐ[R] A)) (n : ℕ) :
     endOfPoint V (g ^ n).ofConv = endOfPoint V g.ofConv ^ n := by
   rw [← pointsRepresentation_apply, map_pow, pointsRepresentation_apply]
+
+variable (V) in
+/-- The points of an affine monoid act on the points of the vector group of a comodule `V`,
+written multiplicatively: a point `g` sends `x` in `A ⊗[R] V` to `g • x`
+(`TauCeti.Comodule.endOfPoint`). The action is by endomorphisms of the vector group, through
+`TauCeti.Comodule.pointsRepresentation`. -/
+noncomputable scoped instance pointsMulDistribMulAction :
+    MulDistribMulAction (WithConv (H →ₐ[R] A)) (Multiplicative (A ⊗[R] V)) where
+  smul g x := .ofAdd (pointsRepresentation V g x.toAdd)
+  one_smul x := by
+    -- `change` spells out the scalar action just defined.
+    change Multiplicative.ofAdd (pointsRepresentation V 1 x.toAdd) = x
+    rw [map_one, one_apply_eq_self, ofAdd_toAdd]
+  mul_smul g h x := by
+    -- As above, `change` spells out the scalar action on both sides.
+    change Multiplicative.ofAdd (pointsRepresentation V (g * h) x.toAdd) =
+      Multiplicative.ofAdd (pointsRepresentation V g (pointsRepresentation V h x.toAdd))
+    rw [map_mul, mul_apply_eq_comp]
+  smul_mul g x y :=
+    congrArg Multiplicative.ofAdd (map_add (pointsRepresentation V g) x.toAdd y.toAdd)
+  smul_one g := congrArg Multiplicative.ofAdd (map_zero (pointsRepresentation V g))
+
+/-- The action of a point on the vector group is the points action of the comodule. -/
+theorem _root_.WithConv.points_smul_def (g : WithConv (H →ₐ[R] A))
+    (x : Multiplicative (A ⊗[R] V)) :
+    g • x = Multiplicative.ofAdd (endOfPoint V g.ofConv x.toAdd) :=
+  congrArg (fun f ↦ Multiplicative.ofAdd (f x.toAdd)) (pointsRepresentation_apply V g)
 
 end Bialgebra
 

@@ -82,7 +82,8 @@ private theorem toMatrix_comp_latticeMutation (s : Seed c row u B) (k : K) :
   rw [LinearMap.BilinForm.toMatrix_comp Finsupp.basisSingleOne Finsupp.basisSingleOne]
   simp only [← formMatrix_def, toMatrix_latticeMutation, formMutation_def]
 
-private theorem mutation_form (h : s.IsMutation k t) :
+/-- The target form is the source form pulled back along the positive lattice mutation. -/
+theorem IsMutation.form_eq_comp_latticeMutation (h : s.IsMutation k t) :
     t.form = s.form.comp (latticeMutation row s.state.exchange.matrix k 1)
       (latticeMutation row s.state.exchange.matrix k 1) := by
   apply (LinearMap.BilinForm.toMatrix Finsupp.basisSingleOne).injective
@@ -98,7 +99,7 @@ private theorem comp_latticeMutation_apply_of_apply_eq_zero (s : Seed c row u B)
 
 private theorem mutation_form_off (h : s.IsMutation k t) {a b : I →₀ ℤ}
     (ha : a (row k) = 0) (hb : b (row k) = 0) : t.form a b = s.form a b := by
-  rw [mutation_form h]
+  rw [h.form_eq_comp_latticeMutation]
   exact comp_latticeMutation_apply_of_apply_eq_zero s k ha hb
 
 /-- Seed mutation fixes every normalized monomial whose exponent avoids the changed coordinate. -/
@@ -163,7 +164,7 @@ private theorem negative_matrix (s : Seed c row u B) (k : K) :
     Finsupp.equivFunOnFinite.symm (fun i ↦ (-s.state.exchange.matrix i k)⁺) =
       ((s.state.polynomial k).degree : ℤ) • negativeVector s k := by
   ext i
-  simp only [Finsupp.coe_equivFunOnFinite_symm, Finsupp.smul_apply, smul_eq_mul,
+  simp only [Finsupp.coe_equivFunOnFinite_symm, smul_apply, smul_eq_mul,
     negativeVector]
   rw [← s.state.mul_dividedColumn k i]
   simp only [posPart_def, negPart_def, ← mul_neg]
@@ -202,7 +203,7 @@ private theorem mutation_numerator_pair (h : s.IsMutation k t) {l : ℕ}
   have hn : (s.state.exchangeExponent k l + Finsupp.single (row k) 1 : I →₀ ℤ)
       (row k) = 0 := by
     simp
-  rw [mutation_form h, LinearMap.BilinForm.comp_apply,
+  rw [h.form_eq_comp_latticeMutation, LinearMap.BilinForm.comp_apply,
     latticeMutation_one_apply, latticeMutation_one_apply, hn, zero_smul, add_zero,
     Finsupp.single_eq_same, one_smul, negative_matrix]
   have he : Finsupp.single (row k) 1 +
@@ -314,7 +315,7 @@ omit [DecidableEq K] in
 private theorem unit_mul_coordinate_mem (s : Seed c row u B) (k : K)
     (hE : IsUnit (s.exchangeElement k)) :
     ((hE.unit * s.chart.monomial (Finsupp.single (row k) 1) : Bˣ) : B) ∈
-      s.chart.subalgebra (Finsupp.applyAddHom (row k)).ker := by
+      s.chart.subalgebra (FunLike.evalAddMonoidHom _ (row k)).ker := by
   rw [Units.val_mul, IsUnit.unit_spec]
   exact s.exchangeElement_mul_monomial_mem_subalgebra k (fun _ _ ↦ by simp)
 

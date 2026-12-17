@@ -249,15 +249,16 @@ section NormedRing
 
 variable {α β 𝕜 E F : Type*} [MeasurableSpace α] [MeasurableSpace β] {μ : Measure α}
   {ν : Measure β} [NormedRing 𝕜] [NormedAddCommGroup E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E]
-  [NormedAddCommGroup F] [Module 𝕜 F] [IsBoundedSMul 𝕜 F] {p p' q q' : ℝ≥0∞}
+  [NormedAddCommGroup F] [Module 𝕜 F] [IsBoundedSMul 𝕜 F] {p p' q q' : ℝ≥0∞} [Fact (1 ≤ p')]
 
-/-- A strong-type bound on `T` puts `T f` in `L^{p'}` whenever `f ∈ Lᵖ ∩ L^q`. -/
+/-- A strong-type bound on `T` puts `T f` in `L^{p'}` whenever `f ∈ Lᵖ ∩ L^q`, for `1 ≤ p'`. -/
 private theorem memLp_apply_strongType (T : Lp E q μ →ₗ[𝕜] Lp F q' ν) (C : ℝ≥0)
     (hT : ∀ f : Lp E q μ, MemLp f p μ → eLpNorm (T f) p' ν ≤ C * eLpNorm f p μ)
     (f : memLpSubmodule 𝕜 (E := E) (p := p) (μ := μ) q) :
     MemLp (T (memLpSubmodule.toLp f)) p' ν :=
-  memLp_iff.2 ((hT _ (memLpSubmodule.memLp_toLp f)).trans_lt
-    (ENNReal.mul_lt_top ENNReal.coe_lt_top (memLpSubmodule.memLp_toLp f).eLpNorm_lt_top))
+  (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le (Fact.out : 1 ≤ p')).ne').2
+    ((hT _ (memLpSubmodule.memLp_toLp f)).trans_lt
+      (ENNReal.mul_lt_top ENNReal.coe_lt_top (memLpSubmodule.memLp_toLp f).eLpNorm_lt_top))
 
 /-- The strong-type operator on the dense intersection `Lᵖ ∩ L^q`, with values read in
 `L^{p'}`. -/
@@ -303,7 +304,7 @@ theorem norm_strongTypeOnIntersection_le [Fact (1 ≤ p)] (T : Lp E q μ →ₗ[
 
 section Complete
 
-variable [CompleteSpace F] [Fact (1 ≤ p)] [Fact (1 ≤ p')]
+variable [CompleteSpace F] [Fact (1 ≤ p)]
 
 /-- The continuous `Lᵖ → L^{p'}` extension of a linear map on `L^q` satisfying a strong-type
 estimate. For `p < ∞`, where `Lᵖ ∩ L^q` is dense in `Lᵖ`, it agrees with the original map
@@ -375,10 +376,10 @@ theorem norm_strongTypeExtension_le {α β 𝕜 E F : Type*} [MeasurableSpace α
     (hT : ∀ f : Lp E q μ, MemLp f p μ → eLpNorm (T f) p' ν ≤ C * eLpNorm f p μ) :
     ‖strongTypeExtension T C hT‖ ≤ C := by
   by_cases h : DenseRange (memLpSubmodule 𝕜 (E := E) (p := p) (μ := μ) q).subtype
-  · exact ContinuousLinearMap.opNorm_le_bound _ C.property
+  · exact ContinuousLinearMap.opNorm_le_bound _ C.val_nonneg
       (LinearMap.norm_extendOfBound_apply_le _ _ _ _ h)
   · rw [strongTypeExtension, LinearMap.extendOfBound_eq_zero_of_not_denseRange _ _ _ _ h, norm_zero]
-    exact C.property
+    exact C.val_nonneg
 
 end LinearMap
 
@@ -458,7 +459,9 @@ theorem exists_continuousLinearMap_apply_ae_eq_smul_sub [Fact (1 ≤ p)] [Fact (
     exact h₁
   have hjp (u : D) : MemLp (j u).1 p μ := (Lp.memLp u.val).ae_eq (hj₁ u).symm
   have hmem (u : D) : MemLp (fun x => b x • T (j u).1 x - T (j u).2 x) p' μ :=
-    (hB _ _ (hjp u) (hj₂ u)).trans_lt (ENNReal.mul_lt_top (by finiteness) (hjp u))
+    (memLp_iff_eLpNorm_of_ne_zero (zero_lt_one.trans_le (Fact.out : 1 ≤ p')).ne').2
+      ((hB _ _ (hjp u) (hj₂ u)).trans_lt
+        (ENNReal.mul_lt_top (by finiteness) (hjp u).eLpNorm_lt_top))
   set c := memLpSmulSubmodule.smulSub T hmem
   have hc (u : D) : c u =ᵐ[μ] fun x => b x • T (j u).1 x - T (j u).2 x := (hmem u).coeFn_toLp
   have hnorm (u : D) : ‖c u‖ ≤ B * ‖D.subtype u‖ := by
@@ -466,7 +469,7 @@ theorem exists_continuousLinearMap_apply_ae_eq_smul_sub [Fact (1 ≤ p)] [Fact (
     exact (hmem u).norm_toLp_le_of_eLpNorm_le (hj₁ u) (hB _ _ (hjp u) (hj₂ u))
   have hdense : DenseRange D.subtype :=
     denseRange_subtypeVal.2 (dense_memLpSmulSubmodule hb hp q)
-  refine ⟨c.extendOfNorm D.subtype, LinearMap.opNorm_extendOfNorm_le hdense B.property hnorm,
+  refine ⟨c.extendOfNorm D.subtype, LinearMap.opNorm_extendOfNorm_le hdense B.val_nonneg hnorm,
     fun f g hf hg => ?_, fun S' hS' => ?_⟩
   · -- `f`, read in `Lᵖ`, lies in `D`, and `j` sends it back to `(f, g)`.
     have hu : hf.toLp f ∈ D := mem_memLpSmulSubmodule.2
@@ -605,7 +608,7 @@ theorem eLpNorm_le_of_forall_simpleFunc {f : α → E} (hf : MemLp f r μ) (hr :
   obtain ⟨N, hN⟩ := eventually_atTop.1 (hmul.eventually (gt_mem_nhds h.lt_top))
   have hae := hlim (fun n ↦ g (n + N)) (fun n ↦ hg _) (hgf.comp (tendsto_add_atTop_nat N))
   have hSm (n : ℕ) : AEStronglyMeasurable (S (g (n + N))) ν :=
-    MemLp.aestronglyMeasurable (p := q) <| (hS _ (hg _)).trans_lt (hN _ (Nat.le_add_left N n))
+    aestronglyMeasurable_of_eLpNorm_lt_top ((hS _ (hg _)).trans_lt (hN _ (Nat.le_add_left N n)))
   -- Fatou's lemma and the bound for the simple functions `gₙ`.
   calc eLpNorm (S f) q ν
       ≤ atTop.liminf fun n ↦ eLpNorm (S (g (n + N))) q ν :=

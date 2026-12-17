@@ -9,8 +9,7 @@ public import Mathlib.Analysis.SpecialFunctions.RegularizedHypergeometric
 import Mathlib.Analysis.Calculus.Deriv.Polynomial
 import Mathlib.Data.Nat.Choose.Cast
 import TauCeti.Analysis.Analytic.OfScalars
-import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
-import TauCeti.Analysis.Complex.UniformLimit
+import TauCeti.Analysis.Complex.AnalyticTsum
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
 import TauCeti.Analysis.SpecialFunctions.RegularizedHypergeometric.Basic
 import TauCeti.RingTheory.Polynomial.Pochhammer
@@ -91,6 +90,15 @@ open scoped Nat Topology ENNReal
 
 namespace Complex
 
+open scoped ComplexConjugate in
+/-- Conjugating the parameters and argument conjugates the regularized Gauss series. -/
+theorem regularizedGaussHGFun_conj (a b c z : ℂ) :
+    regularizedGaussHGFun (conj a) (conj b) (conj c) (conj z) =
+      conj (regularizedGaussHGFun a b c z) := by
+  rw [regularizedGaussHGFun, regularizedGaussHGFunSeries, ← regularizedHGFun,
+    regularizedGaussHGFun, regularizedGaussHGFunSeries, ← regularizedHGFun]
+  simpa using regularizedHGFun_map_conj {a, b} {c} z
+
 private theorem regularizedHGFunCoeff_pair_singleton (a b c : ℂ) (k : ℕ) :
     regularizedHGFunCoeff {a, b} {c} k = (regularizedGaussHGFunSeries a b c).coeff k := by
   rw [regularizedGaussHGFunSeries, regularizedHGFunSeries_coeff]
@@ -145,6 +153,14 @@ theorem regularizedGaussHGFun_eq_tsum_coeff_mul_pow (a b c z : ℂ) :
     regularizedGaussHGFun a b c z =
       ∑' n : ℕ, (regularizedGaussHGFunSeries a b c).coeff n * z ^ n := by
   simp [regularizedGaussHGFun, FormalMultilinearSeries.sum, mul_comm]
+
+/-- The regularized Gauss function is the sum of the series with generalized hypergeometric
+coefficients for upper parameters `{a, b}` and lower parameter `{c}`, for every `z`. -/
+theorem regularizedGaussHGFun_eq_tsum_regularizedHGFunCoeff (a b c z : ℂ) :
+    regularizedGaussHGFun a b c z =
+      ∑' n : ℕ, regularizedHGFunCoeff {a, b} {c} n * z ^ n := by
+  simpa only [regularizedHGFunCoeff_pair_singleton] using
+    regularizedGaussHGFun_eq_tsum_coeff_mul_pow a b c z
 
 /-- At `z = 0`, the regularized Gaussian hypergeometric function evaluates to `(Gamma c)⁻¹` for all
 complex parameters `a`, `b`, `c`. -/
@@ -507,8 +523,7 @@ private theorem norm_regularizedGaussHGFun_term_add_le {a b c z : ℂ} {M k : �
   let P : ℝ := M.ascFactorial (M + 1)
   have hΓk : ‖Gamma (c + ((M + 1 + k : ℕ) : ℂ))‖⁻¹ ≤ CΓ / k ! := by
     rw [← norm_inv, Nat.cast_add, ← add_assoc]
-    exact (norm_inv_Gamma_add_natCast_le hc k).trans
-      (div_le_div_of_nonneg_right hCΓ (Nat.cast_nonneg _))
+    exact norm_inv_Gamma_add_natCast_le_of_le hc hCΓ k
   have hM2 : M + (M + 1) = 2 * M + 1 := by omega
   have hpM : (M.ascFactorial (M + 1 + k) : ℝ) = P * ((2 * M + 1).ascFactorial k : ℝ) := by
     rw [← Nat.ascFactorial_mul_ascFactorial M (M + 1) k, hM2, Nat.cast_mul]
@@ -613,11 +628,8 @@ theorem analyticAt_uncurry_regularizedGaussHGFun {p : ℂ × ℂ × ℂ × ℂ} 
     differentiable_coeff_regularizedGaussHGFunSeries_mul_pow
       (by fun_prop) (by fun_prop) (by fun_prop) (by fun_prop) n
   have hg_anal : AnalyticAt ℂ g (e p) :=
-    ((tendstoUniformlyOn_tsum hu hbound).differentiableOn
-      (Eventually.of_forall fun s => DifferentiableOn.fun_sum fun n _ =>
-        (hF_diff n).differentiableOn)
-      Metric.isOpen_ball).analyticAt_of_finiteDimensional
-      (Metric.isOpen_ball.mem_nhds (Metric.mem_ball_self hδ))
+    TauCeti.analyticAt_tsum_of_norm_add_le hF_diff hδ (M := 0) hu
+      (fun k w hw => by simpa only [Nat.zero_add, F] using hbound k w hw)
   have hgf : g ∘ e = fun q : ℂ × ℂ × ℂ × ℂ =>
       regularizedGaussHGFun q.1 q.2.1 q.2.2.1 q.2.2.2 := by
     ext q

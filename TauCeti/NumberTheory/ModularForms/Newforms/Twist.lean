@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.NumberTheory.DirichletCharacter.Primitive.Bundle
 public import TauCeti.NumberTheory.ModularForms.Newforms.Conjugate
 public import TauCeti.NumberTheory.ModularForms.Twist.Basic
 import TauCeti.NumberTheory.DirichletCharacter.Conductor
@@ -44,7 +45,9 @@ functions on the upper half-plane; at a fixed level this is equality of newforms
 The uniqueness gives the basic algebra of twisting: twisting by a trivial character returns
 `f`, raising the modulus of `ψ` does not change the twist, and twisting by `ψ` and then by `ψ'`
 is twisting by `ψψ'`, read at any common multiple of their moduli, so twisting by `ψ⁻¹` undoes
-twisting by `ψ`. The exact level of the primitive twist is not determined here.
+twisting by `ψ`. For characters identified with the primitive characters inducing them
+(`TauCeti.PrimitiveDirichletCharacter`), twisting twice is twisting by the product in their group.
+The exact level of the primitive twist is not determined here.
 
 Twisting interacts with the conjugate newform `f_ρ`, whose coefficients are the complex conjugates
 of those of `f` and whose nebentypus is `χ⁻¹`. At a prime `p ∤ N`, `a_p = χ(p) conj a_p`, so the
@@ -67,6 +70,8 @@ twist. Likewise the twist of `f_ρ` by `ψ` is the conjugate of the twist of `f`
   `HeckeRing.GL2.Newform.primitiveTwist_χ_comp_unitsMap`,
   `HeckeRing.GL2.Newform.qExpansion_coeff_primitiveTwist`: the level, the nebentypus and the
   good-prime coefficients of the primitive twist.
+* `HeckeRing.GL2.Newform.ofUnitHom_primitiveTwist_χ_natCast`: the nebentypus of the primitive
+  twist at an integer `n` coprime to `N` and `M` is `χ(n) ψ(n)²`.
 * `HeckeRing.GL2.Newform.primitiveTwistLevel_dvd_lcm`: the level of the primitive twist divides
   the level of Atkin–Li `lcm(N, M · cond(χψ), M²)`.
 * `HeckeRing.GL2.Newform.coe_primitiveTwist_one`,
@@ -76,6 +81,10 @@ twist. Likewise the twist of `f_ρ` by `ψ` is the conjugate of the twist of `f`
   `HeckeRing.GL2.Newform.coe_primitiveTwist_primitiveTwist_inv`: twisting by a trivial character,
   by a character of raised modulus, by a product of characters of possibly different moduli, and
   back by the inverse character, with the corresponding level identities.
+* `HeckeRing.GL2.Newform.coe_primitiveTwist_character_of`,
+  `HeckeRing.GL2.Newform.coe_primitiveTwist_primitiveTwist_character`: twisting by a character is
+  twisting by its primitive character, and twisting twice is twisting by the product in the group
+  of primitive characters.
 * `HeckeRing.GL2.Newform.qExpansion_coeff_eq_zero_of_coe_primitiveTwist_eq`: a newform that is its
   own primitive twist by `ψ` has `a_p = 0` at every good prime `p` with `ψ(p) ≠ 1`.
 * `HeckeRing.GL2.Newform.coe_primitiveTwist_dirichletLift_inv`: the primitive twist of `f` by the
@@ -293,6 +302,25 @@ theorem primitiveTwist_χ_comp_unitsMap [NeZero M] {L : ℕ} [NeZero L] (f : New
     ← ZMod.unitsMap_comp (f.primitiveTwistLevel_dvd_mul_mul ψ) (Nat.dvd_lcm_right _ _),
     ← MonoidHom.comp_assoc, primitiveTwist_χ_comp_unitsMap_mul_mul, twist_χ_comp_unitsMap]
 
+/-- **The nebentypus of the primitive twist at an integer.** If `g` is the primitive twist of a
+newform `f` of nebentypus `χ` by `ψ` modulo `M`, then `χ_g(n) = χ(n) ψ(n)²` for every `n`
+coprime to `N` and `M`. -/
+theorem ofUnitHom_primitiveTwist_χ_natCast [NeZero M] (f : Newform N k)
+    (ψ : DirichletCharacter ℂ M) {n : ℕ} (hnN : n.Coprime N) (hnM : n.Coprime M) :
+    MulChar.ofUnitHom (f.primitiveTwist ψ).χ (n : ZMod (f.primitiveTwistLevel ψ)) =
+      MulChar.ofUnitHom f.χ (n : ZMod N) * ψ n ^ 2 := by
+  -- compare both characters at the common level `N M M`
+  have hnL : n.Coprime (N * M * M) := (hnN.mul_right hnM).mul_right hnM
+  set u := ZMod.unitOfCoprime n hnL
+  have h := congrArg (fun φ : (ZMod (N * M * M))ˣ →* ℂˣ ↦ (φ u : ℂ))
+    (f.primitiveTwist_χ_comp_unitsMap_mul_mul ψ)
+  have hcast {m : ℕ} (hm : m ∣ N * M * M) : (n : ZMod m) = (unitsMap hm u : ZMod m) := by
+    rw [unitsMap_val, ZMod.coe_unitOfCoprime, ZMod.cast_natCast hm]
+  simp only [MonoidHom.coe_comp, Function.comp_apply, MonoidHom.mul_apply, MonoidHom.pow_apply,
+    Units.val_mul, Units.val_pow_eq_pow_val, MulChar.coe_toUnitHom] at h
+  rw [hcast (f.primitiveTwistLevel_dvd_mul_mul ψ), hcast (dvd_mul_mul_self N M),
+    hcast (dvd_mul_mul_self' N M), MulChar.ofUnitHom_coe, MulChar.ofUnitHom_coe, h]
+
 private theorem level_eq_and_coe_eq_primitiveTwist_one [NeZero M] (f : Newform N k) :
     N = f.primitiveTwistLevel (1 : DirichletCharacter ℂ M) ∧
       ⇑f.toCuspForm = ⇑(f.primitiveTwist (1 : DirichletCharacter ℂ M)).toCuspForm := by
@@ -439,6 +467,26 @@ theorem coe_primitiveTwist_primitiveTwist_inv [NeZero M] (f : Newform N k)
     (ψ : DirichletCharacter ℂ M) :
     ⇑((f.primitiveTwist ψ).primitiveTwist ψ⁻¹).toCuspForm = ⇑f.toCuspForm := by
   rw [coe_primitiveTwist_primitiveTwist, mul_inv_cancel, coe_primitiveTwist_one]
+
+open TauCeti in
+/-- Twisting by a Dirichlet character is twisting by the primitive character inducing it. -/
+theorem coe_primitiveTwist_character_of [NeZero M] (f : Newform N k)
+    (χ : DirichletCharacter ℂ M) :
+    ⇑(f.primitiveTwist (PrimitiveDirichletCharacter.of χ).character).toCuspForm =
+      ⇑(f.primitiveTwist χ).toCuspForm := by
+  rw [← coe_primitiveTwist_changeLevel f _ (PrimitiveDirichletCharacter.level_of_dvd χ),
+    PrimitiveDirichletCharacter.changeLevel_character_of]
+
+open TauCeti in
+/-- Twisting by `ψ` and then by `ψ'` is twisting by the product `ψψ'` of primitive
+characters. -/
+theorem coe_primitiveTwist_primitiveTwist_character (f : Newform N k)
+    (ψ ψ' : PrimitiveDirichletCharacter) :
+    ⇑((f.primitiveTwist ψ.character).primitiveTwist ψ'.character).toCuspForm =
+      ⇑(f.primitiveTwist (ψ * ψ').character).toCuspForm := by
+  rw [coe_primitiveTwist_primitiveTwist_of_dvd f _ _ (Nat.dvd_lcm_left _ _)
+    (Nat.dvd_lcm_right _ _), PrimitiveDirichletCharacter.mul_def, coe_primitiveTwist_character_of,
+    DirichletCharacter.mul]
 
 /-- **Coefficients of a self-twist vanish where the twisting character is not `1`**: if a newform
 `f` is its own primitive twist by `ψ`, then `a_p(f) = 0` at every prime `p ∤ NM` with

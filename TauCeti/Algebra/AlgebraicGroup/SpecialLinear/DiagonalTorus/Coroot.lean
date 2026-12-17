@@ -47,12 +47,12 @@ variable (r : ℕ) (R : Type u) [CommRing R]
 noncomputable def simpleCorootCocharacter (i : Fin r) :
     coordinateHopfAlgebra R (r + 1) →ₐc[R] LaurentPolynomial R :=
   (diagonalTorusCoordinateMap r R).hom.cocharacter
-    (Finsupp.applyAddHom (ULift.up i)).toMultiplicative
+    (FunLike.evalAddMonoidHom (ULift.{u} (Fin r) →₀ ℤ) (ULift.up i)).toMultiplicative
 
 /-- Unfolding `simpleCorootCocharacter` via `diagonalTorusCoordinateMap`. -/
 theorem simpleCorootCocharacter_def (i : Fin r) : simpleCorootCocharacter r R i =
     (diagonalTorusCoordinateMap r R).hom.cocharacter
-      (Finsupp.applyAddHom (ULift.up i)).toMultiplicative := by rfl
+      (FunLike.evalAddMonoidHom (ULift.{u} (Fin r) →₀ ℤ) (ULift.up i)).toMultiplicative := by rfl
 
 variable {r R}
 
@@ -78,7 +78,7 @@ private theorem weight_eq_ite (r : ℕ) (a : Fin (r + 1)) (i : Fin r) :
     [Algebra R A] (i : Fin r) (u : Aˣ) : pointsMulEquiv (R := R) (A := A) (r + 1)
       (Cocharacter.pointsHom A (simpleCorootCocharacter r R i) u) =
       Matrix.SpecialLinearGroup.diag2nUnit (Fin.castSucc_lt_succ (i := i)).ne u := by
-  let ψ := (Finsupp.applyAddHom (M := ℤ) (ULift.up.{u} i)).toMultiplicative
+  let ψ := (FunLike.evalAddMonoidHom (ULift.{u} (Fin r) →₀ ℤ) (ULift.up.{u} i)).toMultiplicative
   let q := DiagonalizableGroup.cocharPoints ψ
     ((DiagonalizableGroup.pointsMulEquiv (R := R) (A := A)).symm (zpowersHom Aˣ u))
   have hmap : BialgHom.mapDomain (diagonalTorusCoordinateMap r R).hom q =
@@ -94,14 +94,15 @@ private theorem weight_eq_ite (r : ℕ) (a : Fin (r + 1)) (i : Fin r) :
       toGL_pointsMulEquiv_diagonalTorusPoints, Matrix.SpecialLinearGroup.toGL_diag2nUnit]
     congr 1; funext a; rw [torusCharacter_diagonalTorusWeight, torusCharacter_def]
     have hcoord (j : Fin r) : SplitTorus.pointsMulEquiv q (ULift.up j) =
-        u ^ (if j = i then (1 : ℤ) else 0) := by
+        u ^ (if i = j then (1 : ℤ) else 0) := by
       rw [SplitTorus.pointsMulEquiv_eq_freeAbelianCharEquiv, freeAbelianCharEquiv_apply,
         DiagonalizableGroup.pointsMulEquiv_cocharPoints, MulEquiv.apply_symm_apply,
         zpowersHom_apply, toAdd_ofAdd, zpow_one]
       congr 1; simp only [ψ, AddMonoidHom.coe_toMultiplicative, Function.comp_apply, toAdd_ofAdd,
-        Finsupp.applyAddHom_apply, Finsupp.single_apply, ULift.up.injEq]
+        FunLike.evalAddMonoidHom_apply, Finsupp.single_apply, ULift.up.injEq]
     simp_rw [hcoord, ← zpow_mul]
-    rw [Finset.prod_eq_single i (fun j _ hji ↦ by simp [hji]) fun h ↦ absurd (Finset.mem_univ i) h]
+    rw [Finset.prod_eq_single i (fun j _ hji ↦ by simp [Ne.symm hji])
+      fun h ↦ absurd (Finset.mem_univ i) h]
     simp only [↓reduceIte, one_mul]; rw [weight_eq_ite]; split_ifs <;> simp
   exact fun a b ↦ congr_fun (congr_fun (congrArg (Units.val : GL (Fin (r + 1)) A → _) hGL) a) b
 
@@ -112,21 +113,17 @@ private theorem weight_eq_ite (r : ℕ) (a : Fin (r + 1)) (i : Fin r) :
     tangentMatrix (r + 1) (derivationComp (B := B) (simpleCorootCocharacter r R i) d) =
       LieAlgebra.SpecialLinear.singleSubSingle i.castSucc i.succ
         (MultiplicativeGroup.tangentLinearEquiv d) := by
-  have hcomp : (diagonalTorusCoordinateMap r R).hom.comp (coordinateMap R (r + 1)).hom =
-      GeneralLinear.weightTorusCoordinateBialgHom (S := R) (diagonalTorusWeight.{u} r) := by
-    simpa only [CommHopfAlgCat.hom_comp, GeneralLinear.hom_weightTorusCoordinateMap] using
-      congrArg CommHopfAlgCat.Hom.hom (coordinateMap_comp_diagonalTorusCoordinateMap r R)
   apply Subtype.ext
   rw [LieAlgebra.SpecialLinear.val_singleSubSingle, tangentMatrix_apply_coe,
     HopfIdeal.quotientLieHom_apply, ← CommHopfAlgCat.hom_mkQuotient, ← coordinateMap,
     simpleCorootCocharacter, GeneralLinear.tangentMatrix_derivationComp_cocharacter_of_weightTorus
       (coordinateMap R (r + 1)).hom (diagonalTorusCoordinateMap r R).hom
-      (diagonalTorusWeight.{u} r) hcomp _ d]
+      (diagonalTorusWeight.{u} r) (hom_diagonalTorusCoordinateMap_comp_hom_coordinateMap r R) _ d]
   ext a b; rw [Matrix.diagonal_apply, Matrix.sub_apply, Matrix.single_apply, Matrix.single_apply]
   by_cases hab : a = b
   · subst hab
     simp only [↓reduceIte, and_self, AddMonoidHom.coe_toMultiplicative, Function.comp_apply,
-      toAdd_ofAdd, Finsupp.applyAddHom_apply, Finsupp.coe_equivFunOnFinite_symm,
+      toAdd_ofAdd, FunLike.evalAddMonoidHom_apply, Finsupp.coe_equivFunOnFinite_symm,
       diagonalTorusWeight_apply, weight_eq_ite]
     rcases eq_or_ne a i.castSucc with rfl | h1
     · simp only [↓reduceIte, (Fin.castSucc_lt_succ (i := i)).ne', sub_zero, one_zsmul]

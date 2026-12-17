@@ -7,9 +7,11 @@ module
 
 public import Mathlib.LinearAlgebra.Determinant
 public import Mathlib.LinearAlgebra.TensorProduct.Basis
+public import Mathlib.RingTheory.Norm.Defs
 public import TauCeti.Algebra.Module.LinearMap.CompHom
 import TauCeti.Algebra.Module.LinearMap.End
 import TauCeti.LinearAlgebra.Basis.Semilinear
+import TauCeti.LinearAlgebra.Pi
 
 /-!
 # The determinant of a commuting scalar action
@@ -32,7 +34,9 @@ Let `V` be a module over a commutative ring `E` with a commuting action of a sem
 * `TauCeti.smulDet_eq_pow_of_smul_eq`: if `a` acts on a free module as `c ∈ E`, then
   `det_E(a | V) = c ^ dim_E V`.
 * `TauCeti.smulDet_prod`: the determinant on `V × W` is the product of the determinants, since
-  `a` acts on `V × W` componentwise (`DistribSMul.toLinearMap_prod`).
+  `a` acts on `V × W` componentwise (`DistribSMul.toLinearMap_prod`); `TauCeti.smulDet_pi` is the
+  version for a finite family.
+* `TauCeti.smulDet_self`: for an `E`-algebra `k` acting on itself, it is the norm `Nm_{k/E}`.
 
 ## Base change
 
@@ -102,6 +106,27 @@ theorem smulDet_prod {W : Type*} [AddCommGroup W] [Module E W] [Module k W] [SMu
   rw [smulDet_apply, smulDet_apply, smulDet_apply, DistribSMul.toLinearMap_prod,
     LinearMap.det_prodMap]
 
+/-- The determinant of the scalar action on a finite product of finite free modules is the product
+of the determinants on the factors. This is the dependent-family version of
+`TauCeti.smulDet_prod`. -/
+theorem smulDet_pi {ι : Type*} [Fintype ι] {W : ι → Type*} [∀ i, AddCommGroup (W i)]
+    [∀ i, Module E (W i)] [∀ i, Module k (W i)] [∀ i, SMulCommClass E k (W i)]
+    [∀ i, Module.Free E (W i)] [∀ i, Module.Finite E (W i)] (a : k) :
+    smulDet E k (∀ i, W i) a = ∏ i, smulDet E k (W i) a := by
+  have (i : ι) : SMulCommClass k E (W i) := .symm E k (W i)
+  simp_rw [smulDet_apply]
+  rw [← LinearMap.det_piMap]
+  exact congrArg LinearMap.det (LinearMap.ext fun v ↦ funext fun i ↦ by simp)
+
+/-- **The determinant of multiplication is the norm.** For an algebra `k` over `E`, the
+determinant over `E` of multiplication by `a ∈ k` on `k` is the norm `Nm_{k/E}(a)`. -/
+@[simp]
+theorem smulDet_self (k : Type*) [Ring k] [Algebra E k] :
+    smulDet E k k = Algebra.norm E :=
+  MonoidHom.ext fun a ↦ by
+    rw [smulDet_apply, Algebra.norm_apply]
+    exact congrArg LinearMap.det (LinearMap.ext fun x ↦ by simp)
+
 /-- **A semilinear twist changes the determinant of the scalar action by `σ⁻¹`.** If a
 `k`-linear isomorphism `e : V' ≃ V` satisfies `e (c • v) = σ c • e v` for a ring automorphism
 `σ` of `E`, then `det_E(a | V') = σ⁻¹(det_E(a | V))` for every `a ∈ k`. -/
@@ -141,9 +166,9 @@ theorem smulDet_eq_symm_apply_of_map_smul {V' : Type*} [AddCommGroup V'] [Module
     classical
     simp [LinearMap.coe_det, H, H']
 
-section BaseChange
+section BaseChangeToModuleEnd
 
-variable (C k E V : Type*) [CommRing C] [CommRing k] [Algebra C k] [CommRing E]
+variable (C k E V : Type*) [CommRing C] [CommRing k] [Algebra C k] [Semiring E]
   [AddCommGroup V] [Module E V] [Module C V] [SMulCommClass E C V]
 
 /-- `E` acts on `k ⊗_C V` through `V`: `c (x ⊗ v) = x ⊗ c v`. This is the action of `E` on `V`
@@ -155,6 +180,13 @@ noncomputable def baseChangeToModuleEnd : E →+* Module.End k (k ⊗[C] V) :=
 theorem baseChangeToModuleEnd_apply (c : E) :
     baseChangeToModuleEnd C k E V c = (DistribSMul.toLinearMap C V c).baseChange k :=
   (rfl)
+
+end BaseChangeToModuleEnd
+
+section BaseChange
+
+variable (C k E V : Type*) [CommRing C] [CommRing k] [Algebra C k] [CommRing E]
+  [AddCommGroup V] [Module E V] [Module C V] [SMulCommClass E C V]
 
 /-- The module structure of `k ⊗_C V` over `E` given by `TauCeti.baseChangeToModuleEnd`. -/
 noncomputable abbrev baseChangeModule : Module E (k ⊗[C] V) :=
@@ -196,7 +228,7 @@ noncomputable def baseChangeFinsuppEquiv {ι : Type*} [DecidableEq ι] (κ : Mod
         ext i
         simp only [AddHom.toFun_eq_coe, LinearMap.coe_toAddHom, LinearEquiv.coe_toLinearMap,
           baseChangeModule_smul_tmul, TensorProduct.equivFinsuppOfBasisLeft_apply_tmul_apply,
-          Finsupp.smul_apply, RingHom.id_apply]
+          smul_apply, RingHom.id_apply]
         exact (smul_comm c (κ.repr x i) v).symm }
 
 @[simp]
