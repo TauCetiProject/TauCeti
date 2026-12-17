@@ -84,6 +84,20 @@ private theorem finrank_span_hull_basis_eq_two (hi : IsIntegralLattice i)
   rw [htop, finrank_top]
   simpa using Module.finrank_eq_card_basis (hi.isBaseChange.basis b)
 
+private theorem hull_basis_pair_eq_hull_range (hi : IsIntegralLattice i)
+    (b : Module.Basis (Fin 2) ℤ N) :
+    PointedCone.hull ℝ {i (b 0), i (b 1)} =
+      PointedCone.hull ℝ (Set.range (hi.isBaseChange.basis b)) := by
+  simp only [Fin.range_fin_two, IsBaseChange.basis_apply, AddMonoidHom.coe_toIntLinearMap]
+
+private theorem mem_hull_basis_pair_iff (hi : IsIntegralLattice i)
+    (b : Module.Basis (Fin 2) ℤ N) (w : N) :
+    i w ∈ PointedCone.hull ℝ {i (b 0), i (b 1)} ↔ 0 ≤ b.repr w 0 ∧ 0 ≤ b.repr w 1 := by
+  have hr (j : Fin 2) : (hi.isBaseChange.basis b).repr (i w) j = (b.repr w j : ℝ) := by
+    simpa using hi.isBaseChange.basis_repr_comp_apply b w j
+  rw [hull_basis_pair_eq_hull_range hi b, Module.Basis.mem_pointedCone_hull_range_iff,
+    Fin.forall_fin_two, hr, hr, Int.cast_nonneg_iff, Int.cast_nonneg_iff]
+
 private theorem isFaceOf_hull_basis_singleton (hi : IsIntegralLattice i)
     (b : Module.Basis (Fin 2) ℤ N) (j : Fin 2) :
     (PointedCone.hull ℝ {i (b j)}).IsFaceOf (PointedCone.hull ℝ {i (b 0), i (b 1)}) := by
@@ -217,13 +231,8 @@ private theorem basis_transvection_apply_mem_hull (hi : IsIntegralLattice i)
     simp [b', Module.Basis.map_repr, LinearEquiv.transvection.symm_eq,
       LinearMap.transvection.apply, Module.Basis.coord_apply, sub_eq_add_neg]
   refine ⟨b', by rw [hb'.1, hb'.2], ?_, ?_⟩
-  · have hr : ∀ j : Fin 2, (hi.isBaseChange.basis b').repr (i w) j = (b'.repr w j : ℝ) :=
-      fun j ↦ by simpa using hi.isBaseChange.basis_repr_comp_apply b' w j
-    have h := (hi.isBaseChange.basis b').mem_pointedCone_hull_range_iff (i w)
-    simp only [Fin.range_fin_two, IsBaseChange.basis_apply, AddMonoidHom.coe_toIntLinearMap,
-      Fin.forall_fin_two, hr] at h
-    exact h.2 ⟨by exact_mod_cast (by omega : 0 ≤ b'.repr w 0),
-      by exact_mod_cast (by omega : 0 ≤ b'.repr w 1)⟩
+  · rw [mem_hull_basis_pair_iff hi, hr'.1, hr'.2]
+    omega
   · rw [hr'.1, hr'.2]
     omega
 
@@ -238,15 +247,7 @@ private theorem exists_reflTransGen_ray_mem_of_mem_finrank_two
   induction n using Nat.strong_induction_on with
   | ind n ih =>
     intro Φ hΦ b τ hτ hτ_eq hmem hn
-    have hmem_pair : 0 ≤ b.repr w 0 ∧ 0 ≤ b.repr w 1 := by
-      have hr : ∀ j : Fin 2, (Φ.lattice.isBaseChange.basis b).repr (i w) j = (b.repr w j : ℝ) :=
-        fun j ↦ by simpa using Φ.lattice.isBaseChange.basis_repr_comp_apply b w j
-      have h := (Φ.lattice.isBaseChange.basis b).mem_pointedCone_hull_range_iff (i w)
-      simp only [Fin.range_fin_two, IsBaseChange.basis_apply, AddMonoidHom.coe_toIntLinearMap,
-        Fin.forall_fin_two, hr] at h
-      obtain ⟨h0, h1⟩ := h.1 (hτ_eq ▸ hmem)
-      exact ⟨by exact_mod_cast h0, by exact_mod_cast h1⟩
-    obtain ⟨hw0, hw1⟩ := hmem_pair
+    obtain ⟨hw0, hw1⟩ := (mem_hull_basis_pair_iff Φ.lattice b w).1 (hτ_eq ▸ hmem)
     have hcop := (b.isPrimitive_iff_coprime_toNat_repr hw0 hw1).1 hw
     set c₀ := (b.repr w 0).toNat; set c₁ := (b.repr w 1).toNat
     have hsum_w : c₀ • b 0 + c₁ • b 1 = w := by
@@ -279,8 +280,13 @@ private theorem exists_reflTransGen_ray_mem_of_mem_finrank_two
     · have hc_eq : c₀ = 1 := by simpa [heq] using hcop
       exact ⟨_, .single hstep,
         (by simpa [hc_eq, ← heq] using hsum_w.symm : w = b 0 + b 1) ▸ hrayc⟩
-    · exact hdesc (b.reindex (Equiv.swap 0 1)) (by simpa [add_comm, Set.pair_comm] using h0c)
-        (by simp; omega) (by simp; omega) (by simp; omega)
+    · have hswap (j : Fin 2) :
+          (b.reindex (Equiv.swap 0 1)).repr w j = b.repr w (Equiv.swap 0 1 j) := by
+        rw [Module.Basis.repr_reindex_apply, Equiv.symm_swap]
+      exact hdesc (b.reindex (Equiv.swap 0 1)) (by simpa [add_comm, Set.pair_comm] using h0c)
+        (by simp only [hswap, Equiv.swap_apply_left]; omega)
+        (by simp only [hswap, Equiv.swap_apply_left, Equiv.swap_apply_right]; omega)
+        (by simp only [hswap, Equiv.swap_apply_left, Equiv.swap_apply_right]; omega)
 
 /-- Every primitive lattice vector in the support of a rank-two regular fan appears as a ray
 after finitely many star subdivisions along two-dimensional cones. -/
@@ -353,9 +359,8 @@ private theorem pos_add_mem_of_basis_pair (hi : IsIntegralLattice i)
     0 < (hi.isBaseChange.basis b).repr
       (i ((m + 1 : ℕ) • c 0 + c 1) + i ((n + 1 : ℕ) • c 0 + c 1)) j := by
   let B := hi.isBaseChange.basis b
-  have hτ_range : τ = PointedCone.hull ℝ (Set.range B) := by
-    simpa only [B, Fin.range_fin_two, IsBaseChange.basis_apply,
-      AddMonoidHom.coe_toIntLinearMap] using hτ_eq
+  have hτ_range : τ = PointedCone.hull ℝ (Set.range B) :=
+    hτ_eq.trans (hull_basis_pair_eq_hull_range hi b)
   have hm_nn : 0 ≤ B.repr (i ((m + 1 : ℕ) • c 0 + c 1)) j :=
     (B.mem_pointedCone_hull_range_iff _).1 (hτ_range ▸ hvm) j
   have hn_nn : 0 ≤ B.repr (i ((n + 1 : ℕ) • c 0 + c 1)) j :=
@@ -430,6 +435,38 @@ private theorem repr_eq_zero_of_pos_combination_eq_smul_basis {Φ₃ : Fan i} {�
   rw [← Nonneg.coe_smul, map_smul, Module.Basis.repr_self]
   simp [hjk]
 
+private theorem false_of_repr_neg_of_mul_le {Φ₃ : Fan i} {σ : PointedCone ℝ V}
+    (hσ : σ ∈ Φ₃.cones) (b : Module.Basis (Fin 2) ℤ N) {j k : Fin 2} (hjk : j ≠ k)
+    (hray : PointedCone.hull ℝ {i (b k)} ∈ Φ₃.cones) {x y : V} (hxσ : x ∈ σ) (hyσ : y ∈ σ)
+    (hxj : 0 < (Φ₃.lattice.isBaseChange.basis b).repr x j)
+    (hyj : (Φ₃.lattice.isBaseChange.basis b).repr y j < 0)
+    (hcmp : (Φ₃.lattice.isBaseChange.basis b).repr x k *
+        (Φ₃.lattice.isBaseChange.basis b).repr y j ≤
+      (Φ₃.lattice.isBaseChange.basis b).repr x j * (Φ₃.lattice.isBaseChange.basis b).repr y k) :
+    False := by
+  let B := Φ₃.lattice.isBaseChange.basis b
+  have hBk : B k = i (b k) := by
+    simp only [B, IsBaseChange.basis_apply, AddMonoidHom.coe_toIntLinearMap]
+  set z := (-B.repr y j) • x + B.repr x j • y
+  have hz (l : Fin 2) : B.repr z l = -B.repr y j * B.repr x l + B.repr x j * B.repr y l := by
+    simp only [z, map_add, map_smul, add_apply, smul_apply, smul_eq_mul]
+  have hzj : B.repr z j = 0 := by rw [hz]; ring
+  have hzk : 0 ≤ B.repr z k := by rw [hz]; linarith
+  have hz_eq : z = B.repr z k • i (b k) := B.repr.injective <| by
+    rw [← hBk, map_smul, Module.Basis.repr_self]
+    ext l
+    rcases (by decide : ∀ j k l : Fin 2, j ≠ k → l = j ∨ l = k) j k l hjk with rfl | rfl
+    · simp [hzj, hjk.symm]
+    · simp
+  rcases eq_or_lt_of_le hzk with h0z | hposz
+  · have hz0 : z = 0 := by rw [hz_eq, ← h0z, zero_smul]
+    have hxbot := (Φ₃.isFaceOf_of_le hσ (Φ₃.bot_mem hσ) bot_le).mem_of_smul_add_smul_mem_left
+      hxσ hyσ (neg_pos.2 hyj) hxj (show z ∈ (⊥ : PointedCone ℝ V) from hz0 ▸ zero_mem _)
+    rw [(Submodule.mem_bot (Nonneg ℝ)).1 hxbot, map_zero, zero_apply] at hxj
+    exact hxj.false
+  · exact hxj.ne' (repr_eq_zero_of_pos_combination_eq_smul_basis hσ b hjk hray hxσ hyσ
+      (neg_pos.2 hyj) hxj hposz hz_eq)
+
 private theorem cone_le_of_pos_mem_of_ray_subset {Φ₃ : Fan i} {σ : PointedCone ℝ V}
     (hσ : σ ∈ Φ₃.cones) (b : Module.Basis (Fin 2) ℤ N)
     (hrays : ∀ j : Fin 2, PointedCone.hull ℝ {i (b j)} ∈ Φ₃.cones)
@@ -437,50 +474,16 @@ private theorem cone_le_of_pos_mem_of_ray_subset {Φ₃ : Fan i} {σ : PointedCo
     (hx1 : 0 < (Φ₃.lattice.isBaseChange.basis b).repr x 1) :
     σ ≤ PointedCone.hull ℝ {i (b 0), i (b 1)} := by
   let B := Φ₃.lattice.isBaseChange.basis b
-  have hB (j : Fin 2) : B j = i (b j) := by
-    simp only [B, IsBaseChange.basis_apply, AddMonoidHom.coe_toIntLinearMap]
   intro y hyσ
   by_contra hnot
-  have hy_lt : B.repr y 0 < 0 ∨ B.repr y 1 < 0 := by
-    have hrange : PointedCone.hull ℝ {i (b 0), i (b 1)} = PointedCone.hull ℝ (Set.range B) := by
-      simp only [Fin.range_fin_two, hB]
-    rw [hrange, B.mem_pointedCone_hull_range_iff, Fin.forall_fin_two] at hnot
-    exact (not_and_or.1 hnot).imp lt_of_not_ge lt_of_not_ge
-  by_cases hcmp : B.repr x 1 * B.repr y 0 ≤ B.repr x 0 * B.repr y 1
-  · have hy0 : B.repr y 0 < 0 := by
-      rcases hy_lt with h | h
-      · exact h
-      · nlinarith
-    set z := (-B.repr y 0) • x + B.repr x 0 • y
-    have hz0 : B.repr z 0 = 0 := by simp [z, map_add, map_smul]; ring
-    have hz1 : 0 ≤ B.repr z 1 := by simp [z, map_add, map_smul]; linarith
-    rcases eq_or_lt_of_le hz1 with h0z | hposz
-    · have hz_bot : z = 0 := B.repr.injective (by ext k; fin_cases k <;> simp [hz0, h0z.symm])
-      have hxbot := (Φ₃.isFaceOf_of_le hσ (Φ₃.bot_mem hσ) bot_le).mem_of_smul_add_smul_mem_left
-        hxσ hyσ (by linarith) hx0 (hz_bot ▸ zero_mem _)
-      have hx_eq0 : x = 0 := (Submodule.mem_bot (Nonneg ℝ)).1 hxbot
-      simp [hx_eq0] at hx0
-    · have hz_eq : z = (B.repr z 1) • i (b 1) := B.repr.injective (by
-        rw [← hB 1, map_smul, Module.Basis.repr_self]
-        ext k; fin_cases k <;> simp [hz0])
-      have hx0eq : B.repr x 0 = 0 :=
-        repr_eq_zero_of_pos_combination_eq_smul_basis hσ b Fin.zero_ne_one (hrays 1)
-          hxσ hyσ (by linarith) hx0 hposz hz_eq
-      exact (ne_of_gt hx0) hx0eq
-  · have hy1 : B.repr y 1 < 0 := by
-      rcases hy_lt with h | h
-      · nlinarith
-      · exact h
-    set z := (-B.repr y 1) • x + B.repr x 1 • y
-    have hz1 : B.repr z 1 = 0 := by simp [z, map_add, map_smul]; ring
-    have hposz : 0 < B.repr z 0 := by simp [z, map_add, map_smul]; linarith
-    have hz_eq : z = (B.repr z 0) • i (b 0) := B.repr.injective (by
-      rw [← hB 0, map_smul, Module.Basis.repr_self]
-      ext k; fin_cases k <;> simp [hz1])
-    have hx1eq : B.repr x 1 = 0 :=
-      repr_eq_zero_of_pos_combination_eq_smul_basis hσ b Fin.zero_ne_one.symm (hrays 0)
-        hxσ hyσ (by linarith) hx1 hposz hz_eq
-    exact (ne_of_gt hx1) hx1eq
+  rw [hull_basis_pair_eq_hull_range Φ₃.lattice b, B.mem_pointedCone_hull_range_iff,
+    Fin.forall_fin_two] at hnot
+  have hy_lt : B.repr y 0 < 0 ∨ B.repr y 1 < 0 := (not_and_or.1 hnot).imp lt_of_not_ge lt_of_not_ge
+  rcases le_total (B.repr x 1 * B.repr y 0) (B.repr x 0 * B.repr y 1) with hcmp | hcmp
+  · exact false_of_repr_neg_of_mul_le hσ b Fin.zero_ne_one (hrays 1) hxσ hyσ hx0
+      (hy_lt.elim id fun _ ↦ by nlinarith) hcmp
+  · exact false_of_repr_neg_of_mul_le hσ b Fin.zero_ne_one.symm (hrays 0) hxσ hyσ hx1
+      (hy_lt.elim (fun _ ↦ by nlinarith) id) hcmp
 
 /-- A rank-two regular fan with the same support as another regular fan and containing all of its
 rays is a subdivision of that fan. -/
