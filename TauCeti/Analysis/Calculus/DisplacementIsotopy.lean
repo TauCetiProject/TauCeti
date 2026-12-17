@@ -358,7 +358,7 @@ theorem displacementIsotopyTotalHomeomorph_symm_apply (hu : LipschitzWith c fun 
 
 /-- The differential of the total map is block triangular,
 `(a, v) ↦ (a, (1 + ρ τ • (Dh z - 1)) v + a ρ'(τ) • (h z - z))`. -/
-private theorem hasFDerivAt_displacementIsotopyTotal (hu : LipschitzWith c fun z ↦ h z - z)
+theorem hasFDerivAt_displacementIsotopyTotal (hu : LipschitzWith c fun z ↦ h z - z)
     (hc : c < 1) (hρ : ∀ τ, |ρ τ| ≤ 1) (hh : Differentiable ℝ h) (hρd : Differentiable ℝ ρ)
     (p : ℝ × E) :
     HasFDerivAt (fun p : ℝ × E ↦ (p.1, displacementIsotopy h ρ p.1 p.2))
