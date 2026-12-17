@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Bounds
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
+public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import Mathlib.Analysis.Calculus.FDeriv.Equiv
 
@@ -96,6 +97,14 @@ theorem continuousOn_iteratedFDerivWithin_prod_right (hf : ContDiffOn 𝕜 n f (
       (hf.continuousOn_iteratedFDerivWithin hm hst)).congr ?_
   intro z hz
   exact hf.iteratedFDerivWithin_prod_right hst m hm hz.1 hz.2
+
+/-- When the second variable is a scalar and the product has unique derivatives, the iterated
+derivatives `(p, x) ↦ ∂ₓᵐ f (p, x)` in the second variable vary jointly continuously. -/
+theorem continuousOn_iteratedDerivWithin_prod_right {f : P × 𝕜 → F} {t : Set 𝕜}
+    (hf : ContDiffOn 𝕜 n f (s ×ˢ t)) (hst : UniqueDiffOn 𝕜 (s ×ˢ t)) (m : ℕ) (hm : m ≤ n) :
+    ContinuousOn (fun z : P × 𝕜 ↦ iteratedDerivWithin m (fun y ↦ f (z.1, y)) t z.2) (s ×ˢ t) := by
+  simpa only [iteratedDerivWithin_eq_iteratedFDerivWithin] using
+    (hf.continuousOn_iteratedFDerivWithin_prod_right hst m hm).eval_const fun _ ↦ 1
 
 end ContDiffOn
 
