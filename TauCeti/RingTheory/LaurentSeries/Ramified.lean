@@ -47,6 +47,11 @@ definitionally equal to it, so the algebra maps here are assembled from the ring
 
 * `LaurentSeries.coeff_expand_mul`, `LaurentSeries.coeff_expand_of_not_dvd`,
   `LaurentSeries.coeff_expand_of_lt_mul_order`: the coefficients of `expand R d f`.
+* `LaurentSeries.forall_coeff_expand_eq_zero_iff`: the lower bound `m` on the exponents of `f`
+  corresponds to the bound `d * m` after expansion.
+* `LaurentSeries.forall_coeff_mapRingHom_eq_zero` and
+  `LaurentSeries.forall_coeff_mapRingHom_eq_zero_iff`: coefficient changes preserve lower
+  exponent bounds and reflect them when the coefficient map reflects zero.
 * `LaurentSeries.orderTop_expand`, `LaurentSeries.order_expand` and
   `LaurentSeries.leadingCoeff_expand`: expansion multiplies the order by `d` and preserves the
   leading coefficient.
@@ -121,14 +126,25 @@ theorem coeff_expand_of_not_dvd (d : ℕ+) (f : R⸨X⸩) {k : ℤ} (hk : ¬ (d 
     (expand R d f).coeff k = 0 :=
   embDomain_of_notMem_range fun ⟨j, hj⟩ ↦ hk ⟨j, by simp [← hj]⟩
 
+/-- Expansion by `d` takes a lower bound `m` on the exponents to `d * m` and reflects this
+bound, even for the zero series. -/
+theorem forall_coeff_expand_eq_zero_iff (d : ℕ+) (f : R⸨X⸩) (m : ℤ) :
+    (∀ n < (d : ℤ) * m, (expand R d f).coeff n = 0) ↔ ∀ n < m, f.coeff n = 0 := by
+  have hd : 0 < (d : ℤ) := by exact_mod_cast d.pos
+  constructor
+  · intro h n hn
+    simpa using h ((d : ℤ) * n) (mul_lt_mul_of_pos_left hn hd)
+  · intro h n hn
+    by_cases hdiv : (d : ℤ) ∣ n
+    · obtain ⟨j, rfl⟩ := hdiv
+      rw [coeff_expand_mul]
+      exact h j (lt_of_mul_lt_mul_left hn hd.le)
+    · exact coeff_expand_of_not_dvd d f hdiv
+
 /-- The coefficients of `expand R d f` below `d` times the order of `f` vanish. -/
 theorem coeff_expand_of_lt_mul_order (d : ℕ+) {f : R⸨X⸩} {k : ℤ} (hk : k < d * f.order) :
-    (expand R d f).coeff k = 0 := by
-  by_cases hd : (d : ℤ) ∣ k
-  · obtain ⟨j, rfl⟩ := hd
-    rw [coeff_expand_mul]
-    exact coeff_eq_zero_of_lt_order (lt_of_mul_lt_mul_left hk (by exact_mod_cast d.pos.le))
-  · exact coeff_expand_of_not_dvd d f hd
+    (expand R d f).coeff k = 0 :=
+  (forall_coeff_expand_eq_zero_iff d f f.order).mpr (fun _ ↦ coeff_eq_zero_of_lt_order) k hk
 
 /-- Expansion sends the monomial `r X ^ k` to `r X ^ (d * k)`. -/
 @[simp]
@@ -201,6 +217,24 @@ theorem mapRingHom_expand {S : Type*} [CommSemiring S] (φ : R →+* S) (d : ℕ
     HahnSeries.mapRingHom φ (expand R d f) = expand S d (HahnSeries.mapRingHom φ f) := by
   rw [HahnSeries.mapRingHom_apply, HahnSeries.mapRingHom_apply, expand_apply, expand_apply]
   exact HahnSeries.map_embDomain (Int.mulOrderEmbedding d) f (φ : ZeroHom R S)
+
+section
+
+variable {A B : Type*} [NonAssocSemiring A] [NonAssocSemiring B]
+
+/-- Changing coefficients preserves every lower bound on the exponents. -/
+theorem forall_coeff_mapRingHom_eq_zero (φ : A →+* B) {f : A⸨X⸩} {m : ℤ}
+    (h : ∀ n < m, f.coeff n = 0) : ∀ n < m, (mapRingHom φ f).coeff n = 0 := by
+  intro n hn
+  simp [h n hn]
+
+/-- A coefficient map reflecting zero also reflects lower bounds on the exponents. -/
+theorem forall_coeff_mapRingHom_eq_zero_iff {φ : A →+* B} (hφ : ∀ x, φ x = 0 → x = 0)
+    (f : A⸨X⸩) (m : ℤ) :
+    (∀ n < m, (mapRingHom φ f).coeff n = 0) ↔ ∀ n < m, f.coeff n = 0 :=
+  ⟨fun h n hn ↦ hφ _ (by simpa using h n hn), forall_coeff_mapRingHom_eq_zero φ⟩
+
+end
 
 /-- On power series, expansion of Laurent series is Mathlib's `PowerSeries.expand`. -/
 theorem expand_coe {R : Type*} [CommRing R] (d : ℕ+) (f : R⟦X⟧) :
