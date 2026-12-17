@@ -48,6 +48,8 @@ over the open lift along the same inclusion.
   restricts to an isomorphism over every open contained in its range.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_resLE_of_eq`: the restriction of `f` to an open `U`
   of the target and an open `V` of the source equal to `f ⁻¹ᵁ U` is a pullback of `f`.
+* `AlgebraicGeometry.Scheme.Hom.isPullback_ι_resLE_isoSpec`: the preimage of an affine open `U`
+  is the base change of `f` along `Spec Γ(Y, U) ⟶ Y`.
 * `AlgebraicGeometry.Scheme.Hom.isPullback_resLEPullbackMap`: the comparison map for a
   base-changed restriction is a pullback of the source open inclusion.
 * `AlgebraicGeometry.Scheme.Hom.range_resLEPullbackMap`: the range of the comparison map is the
@@ -195,6 +197,14 @@ theorem Scheme.Hom.isPullback_resLE_of_eq (U : Y.Opens) {V : X.Opens} (h : V = f
     IsPullback (f.resLE U V h.le) V.ι U.ι f := by
   subst h
   simpa [Scheme.Hom.resLE_eq_morphismRestrict] using isPullback_morphismRestrict f U
+
+/-- The preimage under `f` of an affine open `U` of the target is the base change of `f` along
+`Spec Γ(Y, U) ⟶ Y`: the restriction `f ⁻¹ᵁ U ⟶ U ≅ Spec Γ(Y, U)` and the inclusion of `f ⁻¹ᵁ U`
+form a pullback square over `IsAffineOpen.fromSpec`. -/
+theorem Scheme.Hom.isPullback_ι_resLE_isoSpec {U : Y.Opens} (hU : IsAffineOpen U) :
+    IsPullback (f ⁻¹ᵁ U).ι (f.resLE U (f ⁻¹ᵁ U) le_rfl ≫ hU.isoSpec.hom) f hU.fromSpec :=
+  (f.isPullback_resLE_of_eq U rfl).flip.of_iso (Iso.refl _) (Iso.refl _) hU.isoSpec (Iso.refl _)
+    (by simp) (by simp) (by simp) (by simp [IsAffineOpen.isoSpec_hom_fromSpec])
 
 /-- Let `U` be an open of the target of `f : X ⟶ Y` and `r : T ⟶ U` a morphism. The base change
 of `r` along the restriction `f ⁻¹ᵁ U ⟶ U` of `f` maps into `T` with image the part of `T` over
