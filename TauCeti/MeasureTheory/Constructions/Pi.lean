@@ -13,6 +13,7 @@ public import TauCeti.MeasureTheory.MeasurableSpace.Pi.SplitAt
 import all Mathlib.MeasureTheory.Constructions.Pi
 import TauCeti.Algebra.BigOperators.Group.Finset.Equiv
 import TauCeti.MeasureTheory.Constructions.BorelSpace.Order
+import TauCeti.MeasureTheory.MeasurableSpace.Embedding
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 import TauCeti.MeasureTheory.Measure.Prod
 
@@ -1003,6 +1004,18 @@ theorem volume_preserving_sumFinOne {ι : Type*} [Fintype ι] {α : Type*} [Meas
     ((MeasurePreserving.id _).prod Measure.measurePreserving_swap) using 1
   ext r i
   rcases i with _ | i | _ <;> simp [MeasurableEquiv.sumPiEquivProdPi, Equiv.sumPiEquivProdPi]
+
+/-- The composite of the measurable equivalences that join two groups of coordinates and reindex
+them along `e : ι ⊕ ι' ≃ κ` is the map `(x, y) ↦ Sum.elim x y ∘ e.symm`. -/
+theorem _root_.MeasurableEquiv.coe_sumPiEquivProdPi_symm_trans_arrowCongr' {ι ι' κ A : Type*}
+    [MeasurableSpace A] (e : ι ⊕ ι' ≃ κ) :
+    ⇑((MeasurableEquiv.sumPiEquivProdPi fun _ : ι ⊕ ι' ↦ A).symm.trans
+        (MeasurableEquiv.arrowCongr' e (.refl A))) =
+      fun p ↦ Sum.elim p.1 p.2 ∘ e.symm := by
+  have h := MeasurableEquiv.coe_arrowCongr'_symm_refl (β := A) e.symm
+  rw [Equiv.symm_symm] at h
+  ext p k
+  obtain ⟨i | i, rfl⟩ := e.surjective k <;> simp [h, MeasurableEquiv.coe_sumPiEquivProdPi_symm]
 
 /-- Joining two coordinate vectors along an equivalence `e : η ⊕ B ≃ κ` preserves product
 measures `Measure.pi μ`. -/
