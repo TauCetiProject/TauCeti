@@ -327,28 +327,23 @@ theorem HNegOneRes_natural {N : Rep R G} (f : M ⟶ N) :
     (tateCohomologyFunctor (-1)).map f ≫ HNegOneRes N H =
       HNegOneRes M H ≫ (tateCohomologyFunctor (-1)).map ((Rep.resFunctor H.subtype).map f) := by
   let g := (Rep.resFunctor H.subtype).map f
-  let φ : M ⟶ Rep.res ((MulEquiv.refl G : G ≃* G) : G →* G) N :=
-    Rep.ofHom ⟨f.hom.toLinearMap, fun g ↦ LinearMap.ext (Rep.hom_comm_apply f g)⟩
-  let φH : Rep.res H.subtype M ⟶
-      Rep.res ((MulEquiv.refl H : H ≃* H) : H →* H) (Rep.res H.subtype N) :=
-    Rep.ofHom ⟨g.hom.toLinearMap, fun x ↦ LinearMap.ext (Rep.hom_comm_apply g x)⟩
   -- Along the identity of the group, Tate cohomology of a morphism is coefficient functoriality
   -- (`map_refl`), so `HNegOneπ_comp_map` computes both coefficient maps.
-  have hmap : HNegOneπ M ≫ (tateCohomologyFunctor (-1)).map f =
-      ModuleCat.ofHom (mapKerNorm φ) ≫ HNegOneπ N :=
-    (HNegOneπ M ≫= map_refl φ (-1)).symm.trans (HNegOneπ_comp_map φ)
-  have hmapH : HNegOneπ (Rep.res H.subtype M) ≫ (tateCohomologyFunctor (-1)).map g =
-      ModuleCat.ofHom (mapKerNorm φH) ≫ HNegOneπ (Rep.res H.subtype N) :=
-    (HNegOneπ _ ≫= map_refl φH (-1)).symm.trans (HNegOneπ_comp_map φH)
+  have hmap := HNegOneπ_comp_map (e := MulEquiv.refl G) f
+  have hmapH := HNegOneπ_comp_map (e := MulEquiv.refl H) (M := Rep.res H.subtype M)
+    (N := Rep.res H.subtype N) g
+  rw [map_refl] at hmap hmapH
   -- The relative transfer commutes with the coefficient map on norm kernels.
-  have htransfer : ModuleCat.ofHom (mapKerNorm φ) ≫
+  have htransfer : ModuleCat.ofHom (mapKerNorm (e := MulEquiv.refl G) f) ≫
         ModuleCat.ofHom (Representation.relTransferKerNorm N.ρ H) =
       ModuleCat.ofHom (Representation.relTransferKerNorm M.ρ H) ≫
-        ModuleCat.ofHom (mapKerNorm φH) := by
+        ModuleCat.ofHom (mapKerNorm (e := MulEquiv.refl H) (M := Rep.res H.subtype M)
+          (N := Rep.res H.subtype N) g) := by
     ext x
     simp only [ModuleCat.hom_comp, ModuleCat.hom_ofHom, LinearMap.comp_apply]
-    rw [Representation.coe_relTransferKerNorm, mapKerNorm_apply_coe,
-      mapKerNorm_apply_coe, Representation.coe_relTransferKerNorm,
+    rw [Representation.coe_relTransferKerNorm, mapKerNorm_apply_coe (e := MulEquiv.refl G) f,
+      mapKerNorm_apply_coe (e := MulEquiv.refl H) (M := Rep.res H.subtype M)
+        (N := Rep.res H.subtype N) g, Representation.coe_relTransferKerNorm,
       Representation.relTransfer_apply, Representation.relTransfer_apply, map_sum]
     exact Finset.sum_congr rfl fun q _ ↦ (Rep.hom_comm_apply f q.out⁻¹ x).symm
   rw [← cancel_epi (HNegOneπ M), reassoc_of% hmap, HNegOneπ_comp_HNegOneRes,

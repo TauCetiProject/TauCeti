@@ -92,7 +92,7 @@ private theorem H0ToPi_H0π (y : (Rep.pi M).ρ.invariants) (i : ι) :
       H0π (M i) ⟨y.val i, ((Representation.mem_invariants_pi_iff _).1 y.property) i⟩ := by
   simp only [H0ToPi, LinearMap.pi_apply]
   exact (H0π_comp_map_apply (isIntertwiningMap_proj M i).toRes y).trans
-    (congrArg _ (Subtype.ext ((mapInvariants_apply_coe _ y).trans (LinearMap.congr_fun
+    (congrArg _ (Subtype.ext ((mapInvariants_apply_coe _ _ y).trans (LinearMap.congr_fun
       (Representation.IsIntertwiningMap.toRes_hom_toLinearMap (isIntertwiningMap_proj M i)) _))))
 
 private theorem H0ToPi_bijective : Function.Bijective (H0ToPi M) := by
@@ -189,7 +189,9 @@ private def toPi (n : ℤ) : tateCohomology (Rep.pi M) n →ₗ[R] ∀ i, tateCo
 private theorem map_isIntertwiningMap_proj (n : ℤ) (i : ι) :
     _root_.TateCohomology.map _ (isIntertwiningMap_proj M i).toRes n =
       (tateCohomologyFunctor n).map (Rep.piProj M i) := by
-  rw [map_refl]
+  -- `toRes` of a pair along the identity is a morphism `M ⟶ N` (`Rep.res_id`), but only up to
+  -- unfolding, so `map_refl` is applied rather than rewritten.
+  refine (map_refl _ n).trans ?_
   congr 1
   ext x
   exact (LinearMap.congr_fun (Representation.IsIntertwiningMap.toRes_hom_toLinearMap

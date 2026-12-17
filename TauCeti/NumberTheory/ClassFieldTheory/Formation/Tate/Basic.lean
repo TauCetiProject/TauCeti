@@ -169,7 +169,7 @@ theorem trivialTateRangeIso_hom_H0π (T : LayerRestriction small big)
   rw [trivialTateRangeIso_hom, TauCeti.TateCohomology.H0π_comp_map_apply]
   congr 1
   ext
-  exact (TauCeti.TateCohomology.mapInvariants_apply_coe _ _).trans <|
+  exact (TauCeti.TateCohomology.mapInvariants_apply_coe _ _ _).trans <|
     LinearMap.congr_fun (Representation.IsIntertwiningMap.toRes_hom_toLinearMap _) _
 
 /-- In positive degrees, the trivial-coefficient range comparison agrees with the ordinary

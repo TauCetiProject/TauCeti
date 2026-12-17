@@ -14,17 +14,21 @@ A compatible pair `(e, φ)`, a group isomorphism `e : G ≃* H` together with a 
 `G`-representation `M` to an `H`-representation `N` satisfying `φ ∘ ρ g = σ (e g) ∘ φ`, induces
 Mathlib's map `TateCohomology.map` on Tate cohomology in every degree, through
 `Representation.IsIntertwiningMap.toRes`. This file proves that these
-maps are compatible with the Tate cup product in all integer bidegrees
-(`TauCeti.TateCohomology.map_cup`): for compatible pairs `(e, φ₁)` and `(e, φ₂)`, the pair
-`(e, φ₁ ⊗ φ₂)` carries `x ∪ y` to the cup product of the images of `x` and `y`.
+maps are compatible with the Tate cup product in all integer bidegrees: for morphisms
+`f₁ : M₁ ⟶ Res(e)(N₁)` and `f₂ : M₂ ⟶ Res(e)(N₂)`, the tensor product `f₁ ⊗ f₂` carries `x ∪ y` to
+the cup product of the images of `x` and `y` (`TauCeti.TateCohomology.map_cup`), and so, for
+compatible pairs `(e, φ₁)` and `(e, φ₂)`, does the pair `(e, φ₁ ⊗ φ₂)`
+(`TauCeti.TateCohomology.map_cup_toRes`).
 
 The main application is conjugation of a finite normal layer of a class formation, under which
 cup product with the fundamental class, and hence the Artin map, is equivariant.
 
 ## Main statements
 
-* `TauCeti.TateCohomology.map_cup`: every pair of compatible pairs along the same isomorphism is
-  compatible with the cup product.
+* `TauCeti.TateCohomology.map_cup`: the maps along one isomorphism of any two morphisms
+  `M₁ ⟶ Res(e)(N₁)` and `M₂ ⟶ Res(e)(N₂)` are compatible with the cup product.
+* `TauCeti.TateCohomology.map_cup_toRes`: every pair of compatible pairs along the same
+  isomorphism is compatible with the cup product.
 
 ## References
 
@@ -112,7 +116,8 @@ private theorem cupH0_map_res (N₂ : Rep k H) (p : ℤ)
       (Rep.isIntertwiningMap_res N₁ (e : G →* H)).toRes
       (Rep.isIntertwiningMap_tensor_res N₁ N₂ (e : G →* H)).toRes
       (Rep.tensorInvariant (Rep.res (e : G →* H) N₁) v)
-      (Rep.tensorInvariant N₁ (mapInvariants (Rep.isIntertwiningMap_res N₂ (e : G →* H)).toRes v))
+      (Rep.tensorInvariant N₁
+        (mapInvariants e.surjective (Rep.isIntertwiningMap_res N₂ (e : G →* H)).toRes v))
       ?_ p) x
     ext m
     rw [LinearMap.comp_apply, LinearMap.comp_apply, IsIntertwiningMap.toRes_hom_toLinearMap,
@@ -281,29 +286,43 @@ private theorem map_res_cup (N₂ : Rep k H) (p q r : ℤ) (h : p + q = r)
 
 end Res
 
-/-- **The Tate cup product is natural along compatible pairs.** For compatible pairs `(e, φ₁)` from
-`M₁` to `N₁` and `(e, φ₂)` from `M₂` to `N₂` along one isomorphism `e : G ≃* H` of finite groups,
-the pair `(e, φ₁ ⊗ φ₂)` carries `x ∪ y` to the cup product of the images of `x` and `y`, in every
-bidegree. -/
-theorem map_cup {e : G ≃* H} {M₁ M₂ : Rep k G} {N₁ N₂ : Rep k H} {φ₁ : M₁.V →ₗ[k] N₁.V}
+/-- **The Tate cup product is natural along an isomorphism of finite groups.** For morphisms
+`f₁ : M₁ ⟶ Res(e)(N₁)` and `f₂ : M₂ ⟶ Res(e)(N₂)` along one isomorphism `e : G ≃* H` of finite
+groups, the tensor product `f₁ ⊗ f₂`, followed by the identification
+`Res(e)(N₁) ⊗ Res(e)(N₂) = Res(e)(N₁ ⊗ N₂)`, carries `x ∪ y` to the cup product of the images of
+`x` and `y`, in every bidegree. -/
+theorem map_cup {e : G ≃* H} {M₁ M₂ : Rep k G} {N₁ N₂ : Rep k H}
+    (f₁ : M₁ ⟶ Rep.res (e : G →* H) N₁) (f₂ : M₂ ⟶ Rep.res (e : G →* H) N₂) (p q r : ℤ)
+    (h : p + q = r) (x : tateCohomology M₁ p) (y : tateCohomology M₂ q) :
+    TateCohomology.map e
+        ((f₁ ⊗ₘ f₂) ≫ (Rep.isIntertwiningMap_tensor_res N₁ N₂ (e : G →* H)).toRes) r
+        (cup M₁ M₂ p q r h x y) =
+      cup N₁ N₂ p q r h (TateCohomology.map e f₁ p x) (TateCohomology.map e f₂ q y) := by
+  -- Factor each morphism through the restriction of its target; the factor of the tensor product
+  -- is the tensor product of the factors.
+  have hf := tateCohomologyFunctor_map_comp_map
+    ((f₁ ⊗ₘ f₂) ≫ (Rep.isIntertwiningMap_tensor_res N₁ N₂ (e : G →* H)).toRes)
+    (Rep.isIntertwiningMap_tensor_res N₁ N₂ (e : G →* H)).toRes (f₁ ⊗ₘ f₂) (𝟙 (N₁ ⊗ N₂))
+    (by rw [Rep.hom_comp_toLinearMap, Rep.hom_id]; rfl) r
+  rw [CategoryTheory.Functor.map_id, Category.comp_id] at hf
+  rw [← hf,
+    ← tateCohomologyFunctor_map_comp_map_res f₁, ← tateCohomologyFunctor_map_comp_map_res f₂,
+    ModuleCat.comp_apply, ModuleCat.comp_apply, ModuleCat.comp_apply, ← map_res_cup,
+    tensorHom_def, CategoryTheory.Functor.map_comp, ModuleCat.comp_apply, ← cup_map_left,
+    ← cup_map_right]
+
+/-- **The Tate cup product is natural along compatible pairs**: `map_cup` for compatible pairs
+`(e, φ₁)` from `M₁` to `N₁` and `(e, φ₂)` from `M₂` to `N₂`, read through
+`Representation.IsIntertwiningMap.toRes`. The pair `(e, φ₁ ⊗ φ₂)` carries `x ∪ y` to the cup
+product of the images of `x` and `y`, in every bidegree. -/
+theorem map_cup_toRes {e : G ≃* H} {M₁ M₂ : Rep k G} {N₁ N₂ : Rep k H} {φ₁ : M₁.V →ₗ[k] N₁.V}
     {φ₂ : M₂.V →ₗ[k] N₂.V} (h₁ : M₁.ρ.IsIntertwiningMap (N₁.ρ.comp (e : G →* H)) φ₁)
     (h₂ : M₂.ρ.IsIntertwiningMap (N₂.ρ.comp (e : G →* H)) φ₂) (p q r : ℤ) (h : p + q = r)
     (x : tateCohomology M₁ p) (y : tateCohomology M₂ q) :
     TateCohomology.map e (h₁.tensor h₂).toRes r (cup M₁ M₂ p q r h x y) =
       cup N₁ N₂ p q r h (TateCohomology.map e h₁.toRes p x)
-        (TateCohomology.map e h₂.toRes q y) := by
-  -- Factor each pair through the restriction of its target; the factor of the tensor pair is the
-  -- tensor product of the factors of the two pairs.
-  let f₁ := IsIntertwiningMap.toRes h₁
-  let f₂ := IsIntertwiningMap.toRes h₂
-  have hf := tateCohomologyFunctor_map_comp_map_toRes (h₁.tensor h₂)
-    (Rep.isIntertwiningMap_tensor_res N₁ N₂ (e : G →* H))
-    (f₁ ▷ M₂ ≫ Rep.res (e : G →* H) N₁ ◁ f₂) (𝟙 (N₁ ⊗ N₂))
-    (TensorProduct.ext' fun a b ↦ by simp [f₁, f₂]) r
-  rw [CategoryTheory.Functor.map_id, Category.comp_id] at hf
-  rw [← hf,
-    ← tateCohomologyFunctor_map_comp_map_res f₁, ← tateCohomologyFunctor_map_comp_map_res f₂,
-    ModuleCat.comp_apply, ModuleCat.comp_apply, ModuleCat.comp_apply, ← map_res_cup,
-    CategoryTheory.Functor.map_comp, ModuleCat.comp_apply, ← cup_map_left, ← cup_map_right]
+        (TateCohomology.map e h₂.toRes q y) :=
+  (ConcreteCategory.congr_hom (TateCohomology.map_congr rfl
+    (TensorProduct.ext' fun a b ↦ by simp) r) _).trans (map_cup h₁.toRes h₂.toRes p q r h x y)
 
 end TauCeti.TateCohomology

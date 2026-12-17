@@ -82,18 +82,15 @@ theorem negSuccRes_natural (H : Subgroup G) {N : Rep.{u} R G} (f : M ⟶ N) (n :
     (tateCohomologyFunctor (Int.negSucc n)).map f ≫ negSuccRes N H n =
       negSuccRes M H n ≫ (tateCohomologyFunctor (Int.negSucc n)).map
         ((Rep.resFunctor H.subtype).map f) := by
-  let f₀ : M ⟶ Rep.res ((MulEquiv.refl G : G ≃* G) : G →* G) N :=
-    Rep.ofHom ⟨f.hom.toLinearMap, fun g ↦ LinearMap.ext (Rep.hom_comm_apply f g)⟩
   let g := (Rep.resFunctor H.subtype).map f
-  let g₀ : Rep.res H.subtype M ⟶
-      Rep.res ((MulEquiv.refl H : H ≃* H) : H →* H) (Rep.res H.subtype N) :=
-    Rep.ofHom ⟨g.hom.toLinearMap, fun h ↦ LinearMap.ext (Rep.hom_comm_apply g h)⟩
-  have h := map_comp_negSuccRes M (MulEquiv.refl G) f₀ (S' := H) (Subgroup.map_id H) n
+  -- `f` and `g` are morphisms into the restrictions along the identity (`Rep.res_id`).
+  have h := map_comp_negSuccRes M (MulEquiv.refl G) (N := N) f (S' := H) (Subgroup.map_id H) n
   rw [map_refl] at h
+  have hg := map_refl (M := Rep.res H.subtype M) (N := Rep.res H.subtype N) g (Int.negSucc n)
   -- The restricted morphism lies along `congrOfMapEq (MulEquiv.refl G) _`, the identity of `H`.
-  exact h.trans (negSuccRes M H n ≫= (TateCohomology.map_congr
-    (MulEquiv.ext fun x ↦ Subtype.ext (Subgroup.coe_congrOfMapEq_apply _ _ x)) (ψ := g₀)
-    (by rw [Rep.hom_comp_toLinearMap, IsIntertwiningMap.toRes_hom_toLinearMap, LinearMap.id_comp]
-        exact Rep.resMap_hom_toLinearMap _ f₀) _).trans (map_refl g₀ _))
+  refine h.trans (negSuccRes M H n ≫= (TateCohomology.map_congr
+    (MulEquiv.ext fun x ↦ Subtype.ext (Subgroup.coe_congrOfMapEq_apply _ _ x)) ?_ _).trans hg)
+  rw [Rep.hom_comp_toLinearMap, IsIntertwiningMap.toRes_hom_toLinearMap, LinearMap.id_comp]
+  exact Rep.resMap_hom_toLinearMap _ f
 
 end TauCeti.TateCohomology

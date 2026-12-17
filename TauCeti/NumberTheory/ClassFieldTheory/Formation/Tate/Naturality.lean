@@ -89,7 +89,7 @@ private theorem tateRangeIso_hom_cupClass (T : LayerRestriction small big) (F : 
       simp) (r + 2)
   rw [cupClass_apply, tateRangeIso_hom, ← ModuleCat.comp_apply, hl, ModuleCat.comp_apply,
     trivialTateRangeIso_hom, tateRangeIso_hom]
-  exact congrArg _ (TauCeti.TateCohomology.map_cup h₀ hφ r 2 (r + 2) rfl x _)
+  exact congrArg _ (TauCeti.TateCohomology.map_cup_toRes h₀ hφ r 2 (r + 2) rfl x _)
 
 -- Degree-two Tate restriction is ordinary restriction, read through `tateHIsoH`.
 private theorem tateRes_tateHIsoH_inv (T : LayerRestriction small big) (F : Formation G)

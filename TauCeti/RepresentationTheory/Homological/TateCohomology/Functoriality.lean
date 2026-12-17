@@ -44,7 +44,8 @@ invariants of its conjugate through the resulting map in degree two.
   compatible pair whose linear part is an equivalence.
 * `TauCeti.TateCohomology.mapInvariants`, `TauCeti.TateCohomology.mapNormQuotient`,
   `TauCeti.TateCohomology.mapKerNorm`: the maps a morphism `M ⟶ Res(e)(N)` induces on invariants,
-  on invariants modulo norms and on elements of norm zero.
+  on invariants modulo norms and on elements of norm zero (`mapInvariants` only needs the group
+  homomorphism to be surjective).
 * `TauCeti.TateCohomology.negSuccIso`: Mathlib's identification of Tate cohomology in degree
   `-(n+1)` with group homology in degree `n`, as an isomorphism of the two modules.
 * `TauCeti.TateCohomology.resIso`: the packaged natural isomorphism
@@ -157,13 +158,10 @@ section Degrees
 variable [Fintype G] [Fintype H] [Fintype K]
 
 /-- **Along the identity isomorphism the construction is Mathlib's coefficient
-functoriality.** -/
-theorem cochainsMap_refl {M N : Rep R G}
-    (φ : M ⟶ Rep.res ((MulEquiv.refl G : G ≃* G) : G →* G) N) :
-    _root_.TateCohomology.cochainsMap (MulEquiv.refl G) φ =
-      tateComplex.map
-        (Rep.ofHom ⟨φ.hom.toLinearMap, fun g ↦ LinearMap.ext (Rep.hom_comm_apply φ g)⟩ :
-          M ⟶ N) := by
+functoriality.** Restriction along the identity is the identity (`Rep.res_id`), so every
+morphism `f : M ⟶ N` is also a morphism `M ⟶ Res(id)(N)`. -/
+theorem cochainsMap_refl {M N : Rep R G} (f : M ⟶ N) :
+    _root_.TateCohomology.cochainsMap (MulEquiv.refl G) f = tateComplex.map f := by
   rw [tateComplex.map]
   congr 1
 
@@ -226,29 +224,29 @@ theorem map_comp_map {e₁ : G ≃* H} {e₂ : H ≃* K} (φ : M ⟶ Rep.res (e�
 
 /-! ### Degree zero -/
 
-/-- A morphism `M ⟶ Res(e)(N)` carries invariants to invariants. -/
-def mapInvariants {e : G ≃* H} (φ : M ⟶ Rep.res (e : G →* H) N) :
+omit [Fintype G] [Fintype H] in
+/-- A morphism `M ⟶ Res(f)(N)` along a surjective homomorphism `f : G →* H` carries invariants to
+invariants. -/
+def mapInvariants {f : G →* H} (hf : Function.Surjective f) (φ : M ⟶ Rep.res f N) :
     M.ρ.invariants →ₗ[R] N.ρ.invariants :=
   (φ.hom.toLinearMap.comp M.ρ.invariants.subtype).codRestrict N.ρ.invariants fun x ↦ by
     rw [Representation.mem_invariants]
     intro h
-    calc
-      N.ρ h (φ.hom x) = N.ρ (e (e.symm h)) (φ.hom x) := by rw [e.apply_symm_apply]
-      _ = φ.hom (M.ρ (e.symm h) x) := (Rep.hom_comm_apply φ (e.symm h) x).symm
-      _ = φ.hom x := congrArg φ.hom (x.property (e.symm h))
+    obtain ⟨g, rfl⟩ := hf h
+    exact (Rep.hom_comm_apply φ g x).symm.trans (congrArg φ.hom (x.property g))
 
 omit [Fintype G] [Fintype H] in
 @[simp]
-theorem mapInvariants_apply_coe {e : G ≃* H} (φ : M ⟶ Rep.res (e : G →* H) N)
+theorem mapInvariants_apply_coe {f : G →* H} (hf : Function.Surjective f) (φ : M ⟶ Rep.res f N)
     (x : M.ρ.invariants) :
-    ((mapInvariants φ x : N.ρ.invariants) : N.V) = φ.hom.toLinearMap x :=
+    ((mapInvariants hf φ x : N.ρ.invariants) : N.V) = φ.hom.toLinearMap x :=
   (rfl)
 
 /-- The map on norm quotients induced by a morphism `M ⟶ Res(e)(N)`. -/
 def mapNormQuotient {e : G ≃* H} (φ : M ⟶ Rep.res (e : G →* H) N) :
     M.ρ.invariants ⧸ (LinearMap.range M.ρ.norm).submoduleOf M.ρ.invariants →ₗ[R]
       N.ρ.invariants ⧸ (LinearMap.range N.ρ.norm).submoduleOf N.ρ.invariants :=
-  Submodule.mapQ _ _ (mapInvariants φ) (by
+  Submodule.mapQ _ _ (mapInvariants e.surjective φ) (by
     rintro ⟨_, hx⟩ ⟨y, rfl⟩
     refine ⟨φ.hom y, ?_⟩
     rw [Submodule.subtype_apply, mapInvariants_apply_coe]
@@ -259,7 +257,7 @@ def mapNormQuotient {e : G ≃* H} (φ : M ⟶ Rep.res (e : G →* H) N) :
 @[simp]
 theorem mapNormQuotient_mk {e : G ≃* H} (φ : M ⟶ Rep.res (e : G →* H) N) (x : M.ρ.invariants) :
     mapNormQuotient φ (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk (mapInvariants φ x) := by
+      Submodule.Quotient.mk (mapInvariants e.surjective φ x) := by
   rw [mapNormQuotient, Submodule.mapQ_apply]
 
 /-- Under the identifications `H0CyclesIso` of the degree-zero cycles of the Tate complexes of `M`
@@ -269,12 +267,13 @@ is `mapInvariants`, the restriction of `φ` to the invariants. -/
 theorem H0CyclesIso_inv_comp_cyclesMap {e : G ≃* H} (φ : M ⟶ Rep.res (e : G →* H) N) :
     (H0CyclesIso M).inv ≫
         HomologicalComplex.cyclesMap (_root_.TateCohomology.cochainsMap e φ) 0 =
-      ModuleCat.ofHom (mapInvariants φ) ≫ (H0CyclesIso N).inv := by
+      ModuleCat.ofHom (mapInvariants e.surjective φ) ≫ (H0CyclesIso N).inv := by
   rw [Iso.inv_comp_eq, ← Category.assoc, Iso.eq_comp_inv]
   have := ModuleCat.mono_as_hom'_subtype (X := ModuleCat.of R N.V) N.ρ.invariants
-  have hmap : ModuleCat.ofHom (mapInvariants φ) ≫ ModuleCat.ofHom N.ρ.invariants.subtype =
-      ModuleCat.ofHom M.ρ.invariants.subtype ≫ ModuleCat.ofHom φ.hom.toLinearMap :=
-    ModuleCat.hom_ext <| LinearMap.ext <| mapInvariants_apply_coe φ
+  have hmap : ModuleCat.ofHom (mapInvariants e.surjective φ) ≫
+      ModuleCat.ofHom N.ρ.invariants.subtype =
+        ModuleCat.ofHom M.ρ.invariants.subtype ≫ ModuleCat.ofHom φ.hom.toLinearMap :=
+    ModuleCat.hom_ext <| LinearMap.ext <| mapInvariants_apply_coe e.surjective φ
   rw [← cancel_mono (ModuleCat.ofHom N.ρ.invariants.subtype), Category.assoc,
     H0CyclesIso_hom_comp_subtype, Category.assoc, hmap, H0CyclesIso_hom_comp_subtype_assoc]
   -- `H0CyclesIso_hom_comp_subtype` composes `(tateComplex N).iCycles 0` with `cochainsIso₀`, whose
@@ -289,7 +288,8 @@ theorem H0CyclesIso_inv_comp_cyclesMap {e : G ≃* H} (φ : M ⟶ Rep.res (e : G
 linear part of `φ`. -/
 @[reassoc (attr := simp), elementwise (attr := simp)]
 theorem H0π_comp_map {e : G ≃* H} (φ : M ⟶ Rep.res (e : G →* H) N) :
-    H0π M ≫ _root_.TateCohomology.map e φ 0 = ModuleCat.ofHom (mapInvariants φ) ≫ H0π N := by
+    H0π M ≫ _root_.TateCohomology.map e φ 0 =
+      ModuleCat.ofHom (mapInvariants e.surjective φ) ≫ H0π N := by
   rw [H0π_eq_H0CyclesIso_inv_comp_homologyπ, H0π_eq_H0CyclesIso_inv_comp_homologyπ]
   -- `H0π` lands in `tateCohomology M 0`, which is `(tateComplex M).homology 0` only by unfolding
   -- the semireducible `tateCohomologyFunctor`. `rw` cannot match across that unfolding, not even
@@ -302,7 +302,7 @@ theorem H0π_comp_map {e : G ≃* H} (φ : M ⟶ Rep.res (e : G →* H) N) :
 /-- A morphism `M ⟶ Res(e)(M)` acting identically on invariants induces the identity on
 degree-zero Tate cohomology. -/
 theorem map_zero_eq_id_of_mapInvariants_eq_id {e : G ≃* G} {φ : M ⟶ Rep.res (e : G →* G) M}
-    (hinv : mapInvariants φ = LinearMap.id) :
+    (hinv : mapInvariants e.surjective φ = LinearMap.id) :
     _root_.TateCohomology.map e φ 0 = 𝟙 (tateCohomology M 0) := by
   apply (cancel_epi (H0π M)).mp
   rw [H0π_comp_map, hinv]
@@ -377,16 +377,15 @@ theorem HNegOneπ_comp_map {e : G ≃* H} (φ : M ⟶ Rep.res (e : G →* H) N) 
       (_root_.TateCohomology.cochainsMap e φ) (-1)).trans <|
       HNegOneCyclesIso_inv_comp_cyclesMap_assoc φ _
 
-/-- Along the identity isomorphism, Tate cohomology of `φ : M ⟶ Res(id)(N)` is Mathlib's
-coefficient functoriality. -/
--- Deliberately not a `simp` lemma: `Rep.ofHom ⟨_, _⟩` is a dead end for `simp`.
-theorem map_refl {M N : Rep R G} (φ : M ⟶ Rep.res ((MulEquiv.refl G : G ≃* G) : G →* G) N)
-    (n : ℤ) :
-    _root_.TateCohomology.map (MulEquiv.refl G) φ n = (tateCohomologyFunctor n).map
-      (Rep.ofHom ⟨φ.hom.toLinearMap, fun g ↦ LinearMap.ext (Rep.hom_comm_apply φ g)⟩ :
-        M ⟶ N) := by
-  rw [_root_.TateCohomology.map, cochainsMap_refl]
-  exact (HomologicalComplex.homologyFunctor_map (ModuleCat R) (ComplexShape.up ℤ) n _).symm
+/-- Along the identity isomorphism, Tate cohomology of a morphism `f : M ⟶ N` (which is also a
+morphism `M ⟶ Res(id)(N)`, by `Rep.res_id`) is Mathlib's coefficient functoriality. -/
+@[simp]
+theorem map_refl {M N : Rep R G} (f : M ⟶ N) (n : ℤ) :
+    _root_.TateCohomology.map (MulEquiv.refl G) f n = (tateCohomologyFunctor n).map f := by
+  -- `TateCohomology.map` is `homologyMap` of `cochainsMap`, and `tateCohomologyFunctor n` is the
+  -- homology functor after `tateComplex`.
+  exact (congrArg (HomologicalComplex.homologyMap · n) (cochainsMap_refl f)).trans
+    (HomologicalComplex.homologyFunctor_map (ModuleCat R) (ComplexShape.up ℤ) n _).symm
 
 /-- **In positive degrees the construction is the ordinary cohomological change-of-group map**
 along `e.symm` of any `ψ : Res(e⁻¹)(M) ⟶ N` with the same linear part as `φ`, read through
@@ -470,19 +469,13 @@ theorem cochainsMap_naturality {M M' : Rep R G} {N N' : Rep R H} {e : G ≃* H}
     (hf : φ'.hom.toLinearMap ∘ₗ f.hom.toLinearMap = f'.hom.toLinearMap ∘ₗ φ.hom.toLinearMap) :
     tateComplex.map f ≫ _root_.TateCohomology.cochainsMap e φ' =
       _root_.TateCohomology.cochainsMap e φ ≫ tateComplex.map f' := by
-  let f₀ : M ⟶ Rep.res ((MulEquiv.refl G : G ≃* G) : G →* G) M' :=
-    Rep.ofHom ⟨f.hom.toLinearMap, fun g ↦ LinearMap.ext (Rep.hom_comm_apply f g)⟩
-  let f₀' : N ⟶ Rep.res ((MulEquiv.refl H : H ≃* H) : H →* H) N' :=
-    Rep.ofHom ⟨f'.hom.toLinearMap, fun g ↦ LinearMap.ext (Rep.hom_comm_apply f' g)⟩
-  -- `cochainsMap_refl` produces `Rep.ofHom ⟨f.hom.toLinearMap, _⟩`, which is `f` by structure eta.
-  rw [show tateComplex.map f = _root_.TateCohomology.cochainsMap _ f₀ from
-      (cochainsMap_refl f₀).symm,
-    show tateComplex.map f' = _root_.TateCohomology.cochainsMap _ f₀' from
-      (cochainsMap_refl f₀').symm,
-    ← _root_.TateCohomology.cochainsMap_comp, ← _root_.TateCohomology.cochainsMap_comp]
-  -- Restriction does not change the underlying linear map of a morphism
-  -- (`Rep.resMap_hom_toLinearMap`), so both sides compose the linear parts.
-  exact _root_.TateCohomology.cochainsMap_congr (by ext; rfl) hf
+  -- `f` and `f'` are morphisms into the restrictions along the identity (`Rep.res_id`). Restriction
+  -- does not change the underlying linear map of a morphism (`Rep.resMap_hom_toLinearMap`), so
+  -- both composites have the composite linear parts of `hf`.
+  have h := (_root_.TateCohomology.cochainsMap_comp (MulEquiv.refl G) e f φ').symm.trans <|
+    (_root_.TateCohomology.cochainsMap_congr (by ext; rfl) hf).trans <|
+      _root_.TateCohomology.cochainsMap_comp e (MulEquiv.refl H) φ f'
+  rwa [cochainsMap_refl, cochainsMap_refl] at h
 
 /-- **Tate cohomology is natural in the coefficients**, in every degree. -/
 @[reassoc]
@@ -577,14 +570,10 @@ the class of an invariant to the class of its image. -/
 @[reassoc (attr := simp), elementwise (attr := simp)]
 theorem H0π_comp_tateCohomologyFunctor_map {M N : Rep R G} (f : M ⟶ N) :
     H0π M ≫ (tateCohomologyFunctor 0).map f = (Rep.invariantsFunctor R G).map f ≫ H0π N := by
-  let f₀ : M ⟶ Rep.res ((MulEquiv.refl G : G ≃* G) : G →* G) N :=
-    Rep.ofHom ⟨f.hom.toLinearMap, fun g ↦ LinearMap.ext (Rep.hom_comm_apply f g)⟩
-  -- `map_refl` produces `Rep.ofHom ⟨f.hom.toLinearMap, _⟩`, which is `f` by structure eta.
-  have h : _root_.TateCohomology.map _ f₀ 0 = (tateCohomologyFunctor 0).map f :=
-    map_refl f₀ 0
-  rw [← h, H0π_comp_map]
   -- `mapInvariants` restricts `f` to the invariants, which is how `Rep.invariantsFunctor` acts.
-  rfl
+  have h := H0π_comp_map (e := MulEquiv.refl G) f
+  rw [map_refl] at h
+  exact h
 
 /-! ### Connecting maps -/
 
@@ -636,7 +625,7 @@ theorem map_trivial_zero_eq_id (α : G ≃* G) :
     _root_.TateCohomology.map α (Rep.isIntertwiningMap_trivial (R := R) A (α : G →* G)).toRes 0 =
       𝟙 (tateCohomology (Rep.trivial R G A) 0) :=
   map_zero_eq_id_of_mapInvariants_eq_id
-    (LinearMap.ext fun x ↦ Subtype.ext <| (mapInvariants_apply_coe _ x).trans <|
+    (LinearMap.ext fun x ↦ Subtype.ext <| (mapInvariants_apply_coe _ _ x).trans <|
       LinearMap.congr_fun (IsIntertwiningMap.toRes_hom_toLinearMap
         (Rep.isIntertwiningMap_trivial (R := R) A (α : G →* G))) (x : A))
 
@@ -680,7 +669,7 @@ theorem map_inner (g : G) (M : Rep R G) (n : ℤ) :
   induction n using Int.inductionOn' (b := 0) generalizing M with
   | zero =>
     refine map_zero_eq_id_of_mapInvariants_eq_id (LinearMap.ext fun v ↦ Subtype.ext ?_)
-    exact (mapInvariants_apply_coe _ v).trans <|
+    exact (mapInvariants_apply_coe _ _ v).trans <|
       (LinearMap.congr_fun (IsIntertwiningMap.toRes_hom_toLinearMap
         (M.ρ.isIntertwiningMap_conj g)) (v : M.V)).trans (v.property g)
   | succ k _ ih =>

@@ -132,7 +132,7 @@ private theorem map_unitor_cup (α : G ≃* G) {d : ℕ} (hd : α.symm g = g ^ d
     (TensorProduct.ext' fun _ _ ↦ rfl) r')
     (cup _ (Rep.trivial ℤ G ℤ) r 2 r' h x (intPeriodicityClass hg))
   rw [ConcreteCategory.comp_apply, ConcreteCategory.comp_apply] at hnat
-  refine hnat.trans ((congrArg _ (map_cup hA hZ r 2 r' h x _)).trans ?_)
+  refine hnat.trans ((congrArg _ (map_cup_toRes hA hZ r 2 r' h x _)).trans ?_)
   rw [map_intPeriodicityClass hg α hd, map_nsmul, map_nsmul]
 
 include hg in

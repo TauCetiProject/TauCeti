@@ -209,8 +209,9 @@ theorem tateHMinusTwoEquivAbelianization_trivialTateCohomologyIso_apply
 level is an invariant of the coefficient module, and its image is the image of that invariant
 (`groundMap_apply_coe`). -/
 def groundMap : F.level L.ground →ₗ[ℤ] F'.level L'.ground :=
-  (L'.groundLevelEquiv F').toLinearMap ∘ₗ TateCohomology.mapInvariants E.isIntertwiningMap.toRes ∘ₗ
-    (L.groundLevelEquiv F).symm.toLinearMap
+  (L'.groundLevelEquiv F').toLinearMap ∘ₗ
+    TateCohomology.mapInvariants (MulEquiv.surjective _) E.isIntertwiningMap.toRes ∘ₗ
+      (L.groundLevelEquiv F).symm.toLinearMap
 
 -- The `simp` lemma below states its left-hand side through `dsimp% only`; see the implementation
 -- notes of `Formation/Basic.lean`.
@@ -231,7 +232,8 @@ theorem groundMap_apply_coe (a : F.level L.ground) :
 map of invariants. -/
 theorem groundMap_groundLevelEquiv (x : (L.rep F).ρ.invariants) :
     E.groundMap (L.groundLevelEquiv F x) =
-      L'.groundLevelEquiv F' (TateCohomology.mapInvariants E.isIntertwiningMap.toRes x) := by
+      L'.groundLevelEquiv F'
+        (TateCohomology.mapInvariants (MulEquiv.surjective _) E.isIntertwiningMap.toRes x) := by
   simp [groundMap]
 
 /-- **A layer morphism commutes with the norms** `N_{U/V}` and `N_{U'/V'}`. -/
@@ -328,7 +330,7 @@ theorem cupClass_layerHom {F : Formation G} {L : NormalLayer G} {F' : Formation 
   simp only [cupClass_apply, ← E.tateCohomologyMap_tateHIsoH_inv 2,
     LayerHom.trivialTateCohomologyIso_hom, LayerHom.tateCohomologyMap_def]
   rw [← ModuleCat.comp_apply, hl, ModuleCat.comp_apply]
-  exact congrArg _ (TateCohomology.map_cup h₀ hφ r 2 (r + 2) _ x _)
+  exact congrArg _ (TateCohomology.map_cup_toRes h₀ hφ r 2 (r + 2) _ x _)
 
 /-! ### Equivariant maps of coefficient modules -/
 

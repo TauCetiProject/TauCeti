@@ -147,7 +147,7 @@ theorem cupClass_conj (F : Formation G) (L : NormalLayer G) (g : G) (u : L.H F 2
   rw [cupClass_apply, cupClass_apply, ← L.conjugateTateIso_hom_tateHIsoH_inv F g 2,
     NormalLayer.conjugateTrivialTateIso_hom, NormalLayer.conjugateTateIso_hom,
     NormalLayer.conjugateTateIso_hom, ← ModuleCat.comp_apply, hl, ModuleCat.comp_apply]
-  exact congrArg _ (TateCohomology.map_cup h₀ hφ r 2 (r + 2) _ x _)
+  exact congrArg _ (TateCohomology.map_cup_toRes h₀ hφ r 2 (r + 2) _ x _)
 
 namespace ClassFormation
 

@@ -178,8 +178,9 @@ theorem tateCohomologyIso_hom (r : ℤ) :
 
 /-- The isomorphism of invariants of the coefficient modules induced by a layer isomorphism. -/
 private def invariantsEquiv : (L.rep F).ρ.invariants ≃ₗ[ℤ] (L'.rep F').ρ.invariants :=
-  LinearEquiv.ofLinearMap (TateCohomology.mapInvariants E.isIntertwiningMap.toRes)
-    (TateCohomology.mapInvariants E.isIntertwiningMap.symm.toRes)
+  LinearEquiv.ofLinearMap
+    (TateCohomology.mapInvariants (MulEquiv.surjective _) E.isIntertwiningMap.toRes)
+    (TateCohomology.mapInvariants (MulEquiv.surjective _) E.isIntertwiningMap.symm.toRes)
     (LinearMap.ext fun x ↦ Subtype.ext <| by
       rw [LinearMap.comp_apply, TateCohomology.mapInvariants_apply_coe,
         Representation.IsIntertwiningMap.toRes_hom_toLinearMap,
