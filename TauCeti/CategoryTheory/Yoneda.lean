@@ -47,6 +47,8 @@ endomorphism `g` of `A` induces the endomorphism of `Y` that precomposes with `g
 sends `𝟙 A` to `𝟙 Y` and reverses composition
 (`CategoryTheory.Functor.CorepresentableBy.precompEndo_id` and
 `CategoryTheory.Functor.CorepresentableBy.precompEndo_comp`).
+The comparison isomorphism between two corepresenting objects classifies, under the first
+corepresentation, the universal element of the second.
 
 A representable presheaf on `Cᵒᵖ`, read on `C` through `opOp C`, is corepresentable: the functor
 `opOp C ⋙ yoneda.obj (op X)` is corepresented by `X`
@@ -76,6 +78,8 @@ corepresented by its algebra.
   corepresentation of a functor to types, and
   `CategoryTheory.Functor.CorepresentableBy.precompEndo_app_apply`: the endomorphism attached to
   `g : A ⟶ A` precomposes with `g`.
+* `CategoryTheory.Functor.CorepresentableBy.homEquiv_uniqueUpToIso_hom`: the isomorphism between
+  two corepresenting objects classifies the universal element of the second.
 * `CategoryTheory.Functor.CorepresentableBy.opOpCompYonedaObj`: the functor
   `opOp C ⋙ yoneda.obj (op X)` is corepresented by `X`.
 * `CategoryTheory.Functor.CorepresentableBy.whiskerLeft`: restricting a functor corepresented by
@@ -314,6 +318,17 @@ lemma precompEndo_comp (g g' : A ⟶ A) :
     e.precompEndo (g ≫ g') = e.precompEndo g' ≫ e.precompEndo g := by
   ext c y
   simp
+
+/-- The isomorphism between two corepresenting objects of `Y` classifies, under the first
+corepresentation, the universal element of the second. -/
+-- top-down (`↓`): bottom-up, `simp` first rewrites the comparison isomorphism by
+-- `uniqueUpToIso_hom` into a coyoneda preimage, after which this lemma no longer matches
+@[simp↓]
+theorem homEquiv_uniqueUpToIso_hom {A' : C} (e' : Y.CorepresentableBy A') :
+    e.homEquiv (e.uniqueUpToIso e').hom = e'.homEquiv (𝟙 A') := by
+  rw [uniqueUpToIso_hom, Coyoneda.fullyFaithful_preimage]
+  -- the preimage under coyoneda is the image of `𝟙 A'` under `e.homEquiv.symm ∘ e'.homEquiv`
+  exact e.homEquiv.apply_symm_apply _
 
 /-- Compatibility of `coyoneda.map φ.op` with the canonical corepresentations of `coyoneda`. -/
 theorem coyoneda_map_app_homEquiv {C : Type u} [Category.{v} C] {B X A : C} (φ : B ⟶ X)

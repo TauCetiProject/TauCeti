@@ -91,9 +91,12 @@ The map `((x, i), (y, j)) ↦ (x, y)` pushes `(μ ⊗ ρ) ⊗ (ν ⊗ σ)` forwa
 (`MeasureTheory.Measure.quasiMeasurePreserving_prodMap_fst_fst`), even when `ρ` or `σ` is
 infinite.
 
-The four-way commutativity `((a, b), (c, d)) ↦ ((a, c), (b, d))` carries
-`(μa.prod μb).prod (μc.prod μd)` to `(μa.prod μc).prod (μb.prod μd)` when the two exchanged
-factors are s-finite (`MeasureTheory.measurePreserving_prodProdProdComm`).
+Exchanging the first two factors of a triple product `(a, (b, c)) ↦ (b, (a, c))` carries
+`μ.prod (ν.prod ξ)` to `ν.prod (μ.prod ξ)` when the two exchanged factors are s-finite
+(`MeasureTheory.measurePreserving_prodLeftComm`). The four-way commutativity
+`((a, b), (c, d)) ↦ ((a, c), (b, d))` carries `(μa.prod μb).prod (μc.prod μd)` to
+`(μa.prod μc).prod (μb.prod μd)` when the two exchanged factors are s-finite
+(`MeasureTheory.measurePreserving_prodProdProdComm`).
 
 Finally, for a measurable map `f` into an additive group, the law of `f z.1 - f z.2` under
 `μ.prod μ` is symmetric (`MeasureTheory.Measure.map_neg_map_sub_prod_self`): swapping the two
@@ -706,6 +709,19 @@ theorem Measure.quasiMeasurePreserving_prodMap_fst_fst {α β γ δ : Type*} [Me
     rw [Measure.map_prodMap_fst_fst]
     exact Measure.smul_absolutelyContinuous⟩
 
+/-- Exchanging the first two factors of a triple product `(a, (b, c)) ↦ (b, (a, c))` carries
+`μ.prod (ν.prod ξ)` to `ν.prod (μ.prod ξ)`. Only the two exchanged measures need to be s-finite. -/
+theorem measurePreserving_prodLeftComm {α β γ : Type*} [MeasurableSpace α]
+    [MeasurableSpace β] [MeasurableSpace γ] (μ : Measure α) (ν : Measure β) (ξ : Measure γ)
+    [SFinite μ] [SFinite ν] :
+    MeasurePreserving (fun p : α × β × γ ↦ (p.2.1, p.1, p.2.2))
+      (μ.prod (ν.prod ξ)) (ν.prod (μ.prod ξ)) := by
+  by_cases hξ : SFinite ξ
+  · exact ((MeasurePreserving.id (μ.prod ξ)).prod_param ν).comp
+      (measurePreserving_prodAssoc μ ν ξ).symm
+  · exact ⟨measurable_snd.fst.prodMk (measurable_fst.prodMk measurable_snd.snd), by
+      simp [Measure.prod_eq_zero_of_not_sfinite hξ]⟩
+
 /-- **Four-way commutativity of products of measures.** The map
 `((a, b), (c, d)) ↦ ((a, c), (b, d))` carries `(μa.prod μb).prod (μc.prod μd)` to
 `(μa.prod μc).prod (μb.prod μd)`. This is the measure-theoretic counterpart of
@@ -725,15 +741,11 @@ theorem measurePreserving_prodProdProdComm {α β γ δ : Type*} [MeasurableSpac
         (measurable_fst.snd.prodMk measurable_snd.snd)
     exact ⟨hm, by simp [Measure.prod_eq_zero_of_not_sfinite hd]⟩
   -- Reassociate to `α × (β × (γ × δ))`, exchange `β` and `γ` inside, and reassociate back.
-  have hβγ : MeasurePreserving (fun p : β × γ × δ ↦ (p.2.1, p.1, p.2.2))
-      (μb.prod (μc.prod μd)) (μc.prod (μb.prod μd)) :=
-    (measurePreserving_prodAssoc μc μb μd).comp <|
-      (Measure.measurePreserving_swap.prod (.id μd)).comp
-        (measurePreserving_prodAssoc μb μc μd).symm
   -- On `((a, b), (c, d))` the composite reduces to `((a, c), (b, d))`,
   -- the defining action of `Equiv.prodProdProdComm`.
   exact (measurePreserving_prodAssoc μa μc (μb.prod μd)).symm.comp <|
-    ((MeasurePreserving.id μa).prodMap_of_sfinite_imp hβγ (fun _ ↦ inferInstance)).comp
+    ((MeasurePreserving.id μa).prodMap_of_sfinite_imp
+      (measurePreserving_prodLeftComm μb μc μd) (fun _ ↦ inferInstance)).comp
       (measurePreserving_prodAssoc μa μb (μc.prod μd))
 
 /-- A coupling `π` that moves almost every point by less than `r` and is carried in its second
