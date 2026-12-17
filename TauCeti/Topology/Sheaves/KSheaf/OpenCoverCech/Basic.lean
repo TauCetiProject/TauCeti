@@ -302,17 +302,17 @@ theorem map_cechKGerm_comp_cechComplexFunctorMapIso_hom_app {B : Type*} [Categor
   refine Pi.hom_ext _ _ fun a ↦ ?_
   have hKU := Compacts.coe_piObj_subset_piObj fun j ↦ h (a j)
   -- the factors of the coefficient comparisons are `G` applied to the projections; once
-  -- `cechXIso` is removed these are `cechComplexFunctorMapIso_hom_app_f_π`, matched up to defeq
+  -- `cechXIso` is removed these are `cechComplexFunctorMap_app_f_π`, matched up to defeq
   have hK : ((cechComplexFunctorMapIso K G).hom.app P.toKPresheaf).f n ≫
       (cechXIso K (P.toKPresheaf ⋙ G) n).hom ≫ Pi.π _ a =
         G.map ((cechXIso K P.toKPresheaf n).hom ≫ Pi.π _ a) := by
-    rw [cechXIso_hom_π, cechXIso_hom_π]
-    exact cechComplexFunctorMapIso_hom_app_f_π K G P.toKPresheaf n a
+    rw [cechXIso_hom_π, cechXIso_hom_π, cechComplexFunctorMapIso_hom]
+    exact cechComplexFunctorMap_app_f_π K G P.toKPresheaf n a
   have hU : ((cechComplexFunctorMapIso U G).hom.app P).f n ≫ (cechXIso U (P ⋙ G) n).hom ≫
       Pi.π _ a ≫ G.map (P.kGerm _ _ hKU) =
         G.map ((cechXIso U P n).hom ≫ Pi.π _ a) ≫ G.map (P.kGerm _ _ hKU) := by
-    rw [cechXIso_hom_π_assoc, cechXIso_hom_π]
-    exact (Category.assoc _ _ _).symm.trans (cechComplexFunctorMapIso_hom_app_f_π U G P n a =≫ _)
+    rw [cechXIso_hom_π_assoc, cechXIso_hom_π, cechComplexFunctorMapIso_hom]
+    exact (Category.assoc _ _ _).symm.trans (cechComplexFunctorMap_app_f_π U G P n a =≫ _)
   -- read both sides through the projections: each is `G` of the factor `a` of the germ map
   simp only [HomologicalComplex.comp_f, Category.assoc]
   rw [cechComplexFunctor_map_f_comp_cechXIso_hom_π, cechKGerm_f_comp_cechXIso_hom_π_assoc,

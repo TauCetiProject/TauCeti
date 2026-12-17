@@ -93,6 +93,31 @@ end RingCatSheafHom
 
 end AlgebraicGeometry.Scheme.Modules
 
+namespace AlgebraicGeometry.Scheme.Modules
+
+open Opposite
+
+variable (R : Type u) [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
+
+/-- The section isomorphism for an open inclusion respects the base-ring actions. -/
+theorem restrictAppIso_hom_smul_baseRing (M : X.Modules) (V : X.Opens)
+    (A : V.toScheme.Opens) (r : R) (x : Γ(M.restrict V.ι, A)) :
+    letI : V.toScheme.Over (Spec (.of R)) := ⟨V.ι ≫ (X ↘ Spec (.of R))⟩
+    (M.restrictAppIso V.ι A).hom
+      ((V.toScheme.baseRingToStructurePresheaf R).app (op A) r • x) =
+      (X.baseRingToStructurePresheaf R).app (op (V.ι ''ᵁ A)) r •
+        (M.restrictAppIso V.ι A).hom x := by
+  let : V.toScheme.Over (Spec (.of R)) := ⟨V.ι ≫ (X ↘ Spec (.of R))⟩
+  -- Unfold the restricted section module to match the action by its section ring.
+  erw [M.smul_restrictAppIso_hom_apply V.ι A]
+  refine congrArg (fun a : Γ(X, V.ι ''ᵁ A) ↦ a • (M.restrictAppIso V.ι A).hom x) ?_
+  -- View the transport of the scalar as evaluation of a composite of ring maps.
+  change (((V.toScheme.baseRingToStructurePresheaf R).app (op A) ≫ (V.ι.appIso A).inv) r) = _
+  rw [Scheme.baseRingToStructurePresheaf_ι_appLE, ← V.ι.appIso_hom' A, Category.assoc,
+    Iso.hom_inv_id, Category.comp_id]
+
+end AlgebraicGeometry.Scheme.Modules
+
 namespace TauCeti
 
 /-- Restriction of module sheaves along an open immersion is a right adjoint, so it preserves
@@ -122,6 +147,16 @@ end TauCeti
 namespace AlgebraicGeometry.Scheme.Modules
 
 open CategoryTheory Limits
+
+/-- The forward restriction isomorphism leaves the underlying section unchanged. -/
+lemma restrictAppIso_hom_apply {X Y : Scheme.{u}} (f : X ⟶ Y) [IsOpenImmersion f]
+    (M : Y.Modules) (U : X.Opens) (s : Γ(M.restrict f, U)) :
+    (M.restrictAppIso f U).hom s = s := rfl
+
+/-- The inverse restriction isomorphism leaves the underlying section unchanged. -/
+lemma restrictAppIso_inv_apply {X Y : Scheme.{u}} (f : X ⟶ Y) [IsOpenImmersion f]
+    (M : Y.Modules) (U : X.Opens) (s : Γ(M, f ''ᵁ U)) :
+    (M.restrictAppIso f U).inv s = s := rfl
 
 /-- On sections, restriction of the structure sheaf is identified with the structure sheaf
 by the ring isomorphism of an open immersion. -/
