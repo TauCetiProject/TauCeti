@@ -379,8 +379,10 @@ theorem exists_norm_toBesselPotentialSpaceCLM_sectionCutoffPushforwardSchwartz_a
           hφ (P (ContMDiffMap.ofReal (e'.cutoffPullback he' ψ 1) • u)))‖ ≤
         C * ‖SchwartzMap.toBesselPotentialSpaceCLM s 2
           (e'.sectionCutoffPushforwardSchwartz he' t ψ hψ u)‖ := by
-  obtain ⟨ρ', hρ', hρ'φ⟩ := e.exists_tsupport_subset_eq_one he φ t'.open_baseSet hφ
-  obtain ⟨ρ, hρ, hρψ⟩ := e'.exists_tsupport_subset_eq_one he' ψ t.open_baseSet hψ
+  obtain ⟨ρ', hρ', hρ'φ⟩ := e.exists_tsupport_subset_eq_one he φ
+    (t'.open_baseSet.mem_nhdsSet.2 hφ)
+  obtain ⟨ρ, hρ, hρψ⟩ := e'.exists_tsupport_subset_eq_one he' ψ
+    (t.open_baseSet.mem_nhdsSet.2 hψ)
   set b := Module.finBasis ℂ V
   set c := Module.finBasis ℂ W
   set Ψ := ContMDiffMap.ofReal (e'.cutoffPullback he' ψ 1)
@@ -697,6 +699,23 @@ theorem sectionChartSobolevExtension_sub_of_mem
   LinearMap.rangeClosureExtension_sub (exists_norm_sectionChartReading_apply_le hP hψ hρψ hq)
     (exists_norm_sectionChartReading_apply_le hR hψ hρψ hq')
 
+/-- **Extensions with the same principal part differ by a compact operator.** If classical
+pseudodifferential operators `P, R : Γ(E) → Γ(F)` of order `m` differ by an operator of order
+`m' < m`, then their extensions `H^s(M; E) → H^q(M; F)`, `q ≤ s - m`, differ by a compact operator:
+the difference is the extension of `P - R`, which factors through the compact inclusion
+`H^(s - m') ⊆ H^q`. -/
+theorem isCompactOperator_sectionChartSobolevExtension_sub_of_mem
+    {R : Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); V, E⟯ →ₗ[ℂ] Cₛ^∞⟮𝓘(ℝ, CoordinateSpace n); W, F⟯} {m' : ℝ}
+    (hP : P ∈ sectionClassicalPseudodifferentialOperators m)
+    (hR : R ∈ sectionClassicalPseudodifferentialOperators m)
+    (hPR : P - R ∈ sectionClassicalPseudodifferentialOperators m') (hm : m' < m)
+    (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
+    (hρψ : ∀ i, ∀ y ∈ tsupport (ψ i), ρ i ((e i).symm y) = 1) (hq : q ≤ s - m) :
+    IsCompactOperator ⇑(sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' P s q -
+      sectionChartSobolevExtension he ψ t ρ hρ b he' φ t' χ hχ b' R s q) := by
+  rw [← sectionChartSobolevExtension_sub_of_mem hP hR hψ hρψ hq hq]
+  exact isCompactOperator_sectionChartSobolevExtension_of_mem hPR hψ hρψ (by linarith)
+
 /-- **Extensions of scalar multiples.** The extension to `H^s(M; E) → H^q(M; F)`, `q ≤ s - m`, of
 a complex multiple `a P` of a classical pseudodifferential operator `P : Γ(E) → Γ(F)` of order `m`
 is `a` times the extension of `P`. -/
@@ -821,7 +840,8 @@ theorem exists_norm_toBesselPotentialSpaceCLM_sectionCutoffPushforwardSchwartz_l
     ∃ C, ∀ u, ‖SchwartzMap.toBesselPotentialSpaceCLM s 2
         (e₀.sectionCutoffPushforwardSchwartz he₀ t₀ φ' hφ' u)‖ ≤
       C * ‖sectionChartReading he ψ t ρ hρ b s u‖ := by
-  obtain ⟨ρ', hρ', hρ'φ⟩ := e₀.exists_tsupport_subset_eq_one he₀ φ' t₀.open_baseSet hφ'
+  obtain ⟨ρ', hρ', hρ'φ⟩ := e₀.exists_tsupport_subset_eq_one he₀ φ'
+    (t₀.open_baseSet.mem_nhdsSet.2 hφ')
   set b₀ := Module.finBasis ℂ V
   choose C hC using fun j ↦ exists_norm_chartReading_cutoffFrameCoeff_le (t := t) (hρ := hρ)
     (b := b) (hc := fun _ : Unit ↦ he₀) (φ₀ := fun _ ↦ φ') hψ hρψ t₀ ρ' hρ'
@@ -854,8 +874,8 @@ theorem exists_norm_sectionChartReading_chartCutoffSection_le
     ∃ C, 0 ≤ C ∧ ∀ w : 𝓢(CoordinateSpace n, V),
       ‖sectionChartReading he ψ t ρ hρ b s (t₀.chartCutoffSection he₀ hE θ' w)‖ ≤
         C * ‖SchwartzMap.toBesselPotentialSpaceCLM s 2 w‖ := by
-  obtain ⟨ρ', hρ', hρ'θ⟩ := e₀.exists_tsupport_subset_eq_one he₀ θ' t₀.open_baseSet
-    ((e₀.symm_image_tsupport_subset_source θ').trans hE)
+  obtain ⟨ρ', hρ', hρ'θ⟩ := e₀.exists_tsupport_subset_eq_one he₀ θ'
+    (t₀.open_baseSet.mem_nhdsSet.2 ((e₀.symm_image_tsupport_subset_source θ').trans hE))
   set b₀ := Module.finBasis ℂ V
   -- `t₀⁻¹ ((θ' w) ∘ e₀)` is the sum of the frame sections `ρ' t₀⁻¹ b₀ₗ` times `(θ' b₀ₗ*(w)) ∘ e₀`.
   choose C hC using fun l ↦ exists_norm_sectionChartReading_complexCutoffPullback_smul_le he ψ

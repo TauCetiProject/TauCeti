@@ -30,6 +30,10 @@ idempotent (`CyclotomicQuiverHeckeAlgebra.lift`). If `Λ(i₁) = 0` the idempote
 vanishes in the quotient. For the zero weight the quotient on a positive number of strands
 is zero.
 
+On `n + 1` strands, `TauCeti.KLR.QuiverHeckeAlgebra.cyclotomicFactor` is the sum
+`a^Λ(y₁) = ∑ᵢ y₁ ^ Λ(i₁) e(i)` of the generators of the cyclotomic ideal. It commutes with the
+idempotents, the dots and the crossings away from the first strand.
+
 ## References
 
 * S.-J. Kang and M. Kashiwara, *Categorification of highest weight modules via
@@ -111,6 +115,72 @@ theorem cyclotomicIdeal_zero (hn : 0 < n) : cyclotomicIdeal P n 0 = ⊤ := by
 
 end QuiverHeckeAlgebra
 
+/-! ### The cyclotomic factor -/
+
+namespace QuiverHeckeAlgebra
+
+variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
+  {A : SymmetrizableDatum I} {P : Parameters A k} {Λ : I → ℕ} {n : ℕ}
+
+variable (P Λ n) in
+/-- The cyclotomic factor `a^Λ(y₁) = ∑ᵢ y₁ ^ Λ(i₁) e(i)` on `n + 1` strands, the sum of the
+generators of the cyclotomic ideal. -/
+def cyclotomicFactor : QuiverHeckeAlgebra P (n + 1) :=
+  ∑ i : Fin (n + 1) → I, y 0 ^ Λ (i 0) * e i
+
+variable (P Λ n) in
+/-- Unfolds the cyclotomic factor to its defining sum. -/
+theorem cyclotomicFactor_def :
+    cyclotomicFactor P Λ n = ∑ i : Fin (n + 1) → I, y 0 ^ Λ (i 0) * e i := (rfl)
+
+/-- The cyclotomic factor cut down by a sequence idempotent is a cyclotomic generator. -/
+@[simp]
+theorem cyclotomicFactor_mul_e (i : Fin (n + 1) → I) :
+    cyclotomicFactor P Λ n * e i = y 0 ^ Λ (i 0) * e i := by
+  rw [cyclotomicFactor, Finset.sum_mul, Finset.sum_eq_single i]
+  · simp [mul_assoc, e_mul_e]
+  · intro j _ hj
+    simp [mul_assoc, e_mul_e, hj]
+  · simp
+
+variable (P Λ n) in
+/-- The cyclotomic factor lies in the cyclotomic ideal. -/
+theorem cyclotomicFactor_mem_cyclotomicIdeal :
+    cyclotomicFactor P Λ n ∈ cyclotomicIdeal P (n + 1) Λ :=
+  sum_mem fun i _ ↦ y_pow_mul_e_mem_cyclotomicIdeal Λ 0 rfl i
+
+/-- The cyclotomic factor commutes with every sequence idempotent. -/
+theorem commute_cyclotomicFactor_e (i : Fin (n + 1) → I) :
+    Commute (cyclotomicFactor P Λ n) (e i) :=
+  Commute.sum_left _ _ _ fun j _ ↦
+    ((commute_y_e 0 i).pow_left _).mul_left (commute_e j i)
+
+/-- The cyclotomic factor commutes with every dot. -/
+theorem commute_cyclotomicFactor_y (r : Fin (n + 1)) :
+    Commute (cyclotomicFactor P Λ n) (y r) :=
+  Commute.sum_left _ _ _ fun j _ ↦
+    ((commute_y 0 r).pow_left _).mul_left (commute_y_e r j).symm
+
+/-- The cyclotomic factor commutes with every crossing away from the first strand. -/
+theorem commute_cyclotomicFactor_psi (r : Fin (n + 1 - 1)) (hr : 0 < (r : ℕ)) :
+    Commute (cyclotomicFactor P Λ n) (psi r) := by
+  have hs : ∀ i : Fin (n + 1) → I,
+      (i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩) 0 = i 0 := fun i ↦ by
+    simp only [Function.comp_apply]
+    exact congrArg i (Equiv.swap_apply_of_ne_of_ne (by simp [Fin.ext_iff]; omega)
+      (by simp [Fin.ext_iff]))
+  let σ : (Fin (n + 1) → I) ≃ (Fin (n + 1) → I) :=
+    (Equiv.swap (⟨r, by omega⟩ : Fin (n + 1)) ⟨r + 1, by omega⟩).arrowCongr (Equiv.refl I)
+  rw [commute_iff_eq, cyclotomicFactor, Finset.sum_mul, Finset.mul_sum]
+  refine Fintype.sum_equiv σ _ _ fun i ↦ ?_
+  have hσ : σ i = i ∘ Equiv.swap ⟨r, by omega⟩ ⟨r + 1, by omega⟩ := by
+    funext t
+    simp [σ, Equiv.arrowCongr_apply, Equiv.symm_swap]
+  rw [hσ, hs, mul_assoc, e_mul_psi, ← mul_assoc, ← mul_assoc,
+    ((commute_psi_y r 0 (by simp; omega) (by simp)).pow_right _).eq]
+
+end QuiverHeckeAlgebra
+
 /-- The cyclotomic quiver Hecke algebra `R^Λₙ`: the quotient of the finite-colour quiver Hecke
 algebra on `n` strands by the cyclotomic ideal of weight `Λ`. -/
 def CyclotomicQuiverHeckeAlgebra {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
@@ -137,6 +207,12 @@ def mkAlgHom : QuiverHeckeAlgebra P n →ₐ[k] CyclotomicQuiverHeckeAlgebra P n
 /-- Every cyclotomic element has a quiver Hecke representative. -/
 theorem mkAlgHom_surjective : Function.Surjective (mkAlgHom (P := P) (n := n) (Λ := Λ)) :=
   RingCon.mkₐ_surjective _
+
+/-- The regular cyclotomic module with scalars restricted along the quotient map.
+Activate with `open scoped TauCeti.KLR.CyclotomicQuiverHeckeAlgebra`. -/
+scoped instance instModuleQuiverHeckeAlgebra :
+    Module (QuiverHeckeAlgebra P n) (CyclotomicQuiverHeckeAlgebra P n Λ) :=
+  Module.compHom _ (mkAlgHom (P := P) (n := n) (Λ := Λ)).toRingHom
 
 variable (P n Λ) in
 /-- Sequence idempotents remain idempotent in the cyclotomic quotient. -/

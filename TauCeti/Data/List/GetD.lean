@@ -10,8 +10,10 @@ public import Mathlib.Data.List.GetD
 /-!
 # Entries of a row read with a default
 
-A list of lists, read with `List.getD` and the empty list as default, has every entry of each of
-its rows among the entries of its flattening.
+An entry of a list read with `List.getD` is an entry of the list or the default. So a list that
+does not contain the default is determined by its entries read with `List.getD`. A list of lists,
+read with `List.getD` and the empty list as default, has every entry of each of its rows among the
+entries of its flattening.
 -/
 
 public section
@@ -19,6 +21,27 @@ public section
 namespace List
 
 variable {α : Type*}
+
+/-- The entry `l.getD i d` is an entry of `l`, or the default `d` when `i` is past the end. -/
+theorem getD_mem_or_eq_default (l : List α) (i : ℕ) (d : α) : l.getD i d ∈ l ∨ l.getD i d = d := by
+  rcases Nat.lt_or_ge i l.length with hi | hi
+  · exact .inl (getD_eq_getElem l d hi ▸ getElem_mem hi)
+  · exact .inr (getD_eq_default l d hi)
+
+/-- Two lists that do not contain the default `d` are equal as soon as they have the same entries
+read with `List.getD`. No hypothesis on their lengths is needed. -/
+theorem eq_of_forall_getD_eq {l₁ l₂ : List α} {d : α} (h₁ : d ∉ l₁) (h₂ : d ∉ l₂)
+    (h : ∀ i, l₁.getD i d = l₂.getD i d) : l₁ = l₂ := by
+  refine ext_getElem? fun i => ?_
+  have hi := h i
+  rw [getD_eq_getElem?_getD, getD_eq_getElem?_getD] at hi
+  -- If only one list has an entry at `i`, then that entry is `d`, which is excluded.
+  cases ha : l₁[i]? <;> cases hb : l₂[i]? <;>
+    simp only [ha, hb, Option.getD_none, Option.getD_some] at hi
+  · rfl
+  · exact absurd (hi ▸ mem_of_getElem? hb) h₂
+  · exact absurd (hi ▸ mem_of_getElem? ha) h₁
+  · rw [hi]
 
 /-- An entry of row `i` of a list of rows is an entry of the list. Rows beyond the last one are
 read as empty. -/

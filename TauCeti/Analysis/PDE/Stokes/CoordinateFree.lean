@@ -26,7 +26,9 @@ the coordinate space `ι → ℝ`.
   velocity gradient `A : F →L[ℝ] F`, with `A†` the adjoint `ContinuousLinearMap.adjoint A`. It is
   self-adjoint, and its matrix in an orthonormal basis is the matrix stress
   `TauCeti.Stokes.newtonianStress` of the matrix of `A`
-  (`TauCeti.Stokes.toMatrix_newtonianStressOperator`).
+  (`TauCeti.Stokes.toMatrix_newtonianStressOperator`). It is covariant under conjugation
+  `A ↦ O A O⁻¹` by a linear isometric equivalence `O`
+  (`LinearIsometryEquiv.newtonianStressOperator_conjStarAlgEquiv`).
 * `TauCeti.Stokes.stressOperator μ u p x` is the stress field `-p(x) I + μ (Du(x) + Du(x)†)` of a
   velocity `u : F → F` and a pressure `p : F → ℝ`, where `Du(x) = fderiv ℝ u x`. The divergence
   of `u` is the trace `LinearMap.trace ℝ F (fderiv ℝ u x)`.
@@ -123,6 +125,17 @@ theorem newtonianStressOperator_add_pressure (μ p c : ℝ) (A : F →L[ℝ] F) 
     newtonianStressOperator μ (p + c) A =
       newtonianStressOperator μ p A - c • ContinuousLinearMap.id ℝ F := by
   rw [newtonianStressOperator_def, newtonianStressOperator_def, add_smul, sub_add_eq_sub_sub]
+
+/-- The Newtonian stress operator is covariant under a linear isometric change of frame
+`A ↦ O A O⁻¹`, written `LinearIsometryEquiv.conjStarAlgEquiv`. No orientation condition is imposed
+on `O`, so reflections are included. -/
+theorem _root_.LinearIsometryEquiv.newtonianStressOperator_conjStarAlgEquiv {G : Type*}
+    [NormedAddCommGroup G] [InnerProductSpace ℝ G] [CompleteSpace G] (O : F ≃ₗᵢ[ℝ] G) (μ p : ℝ)
+    (A : F →L[ℝ] F) :
+    newtonianStressOperator μ p (O.conjStarAlgEquiv A) =
+      O.conjStarAlgEquiv (newtonianStressOperator μ p A) := by
+  simp only [newtonianStressOperator_def, ← star_eq_adjoint, ← ContinuousLinearMap.one_def,
+    map_sub, map_smul, map_add, map_star, map_one]
 
 end CompleteSpace
 

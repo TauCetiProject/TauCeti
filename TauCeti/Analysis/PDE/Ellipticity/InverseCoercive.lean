@@ -19,7 +19,9 @@ For nonsymmetric matrices, a lower bound on the quadratic form of the inverse is
 from an upper operator bound. This file defines almost-everywhere inverse-coercive
 ellipticity and converts it to the operator-bound convention used by the energy estimates.
 The forward conversion keeps the upper constant; the reverse conversion changes an operator
-bound `M` to `M² / λ`. Neither conversion requires symmetry or coefficient continuity.
+bound `M` to `M² / λ`, so a bound `ratio` for the ellipticity ratio becomes `ratio²`
+(`TauCeti.PDE.UniformlyEllipticOn.sq_div_le_sq_mul_of_le_mul`). Neither conversion requires
+symmetry or coefficient continuity.
 
 Neither conversion is an identity of constants. In the plane, with `J = !![0, -1; 1, 0]`, the
 constant coefficient `1 + k J` has least operator constant `√(1 + k²)`
@@ -259,6 +261,18 @@ theorem UniformlyEllipticOn.isUniformlyEllipticAE (h : UniformlyEllipticOn Ω a 
   have hl : ∀ ξ : EuclideanSpace ℝ ι, lam * ‖ξ‖ ^ 2 ≤ ξ ⬝ᵥ (a x *ᵥ ξ) := by
     simpa only [Matrix.toQuadraticForm'_apply] using h.lower_bound hx
   exact ⟨hl, inverse_quadratic_lower_bound_of_bounds h.pos hl (h.upper_bound hx)⟩
+
+omit [MeasurableSpace X] in
+/-- If `λ ≤ M ≤ ratio · λ`, the upper inverse-coercive constant `M² / λ` produced by
+`TauCeti.PDE.UniformlyEllipticOn.isUniformlyEllipticAE` is at most `ratio ^ 2 · λ`: a bound
+`ratio` for the operator-bound ellipticity ratio gives the bound `ratio ^ 2` for the
+inverse-coercive one. -/
+theorem UniformlyEllipticOn.sq_div_le_sq_mul_of_le_mul (h : UniformlyEllipticOn Ω a lam M)
+    {ratio : ℝ} (hratio : M ≤ ratio * lam) : M ^ 2 / lam ≤ ratio ^ 2 * lam := by
+  have hlam := h.pos
+  have hM : 0 ≤ M := hlam.le.trans h.le
+  rw [div_le_iff₀ hlam]
+  nlinarith [mul_le_mul hratio hratio hM (hM.trans hratio)]
 
 /-! ### The planar coefficient `1 + k J`
 

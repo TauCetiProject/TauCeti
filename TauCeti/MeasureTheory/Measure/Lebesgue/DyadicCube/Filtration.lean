@@ -8,6 +8,7 @@ module
 public import Mathlib.Probability.Process.Filtration
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
 public import TauCeti.MeasureTheory.Measure.Lebesgue.DyadicCube.Shifted
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Partition
 import TauCeti.MeasureTheory.MeasurableSpace.Comap
 import TauCeti.MeasureTheory.Measure.Trim
@@ -38,6 +39,13 @@ inequality for adapted sequences apply. The levels generate the Borel σ-algebra
 (`TauCeti.iSup_comap_shiftedDyadicIndex`), which gives Lebesgue differentiation along each shifted
 grid in `TauCeti/MeasureTheory/Measure/Lebesgue/DyadicCube/Differentiation.lean`.
 
+Writing `d` for the dimension (the cardinality of `ι`), every cube of level `k + 1` is the union
+of `2ᵈ` cubes of level `k`, so the filtration is *regular* for Lebesgue measure and every other
+additive Haar measure: a set `A` measurable at time `n` lies in the set `G` measurable at time
+`n - 1` formed by the parents of its cubes, and `μ G ≤ 2ᵈ μ A`. This is the hypothesis under
+which the John–Nirenberg inequality for adapted sequences compares conditional oscillations of
+different orders.
+
 The filtration is the `ℝⁿ` counterpart of the dyadic filtration of the unit interval
 (`TauCeti.unitInterval.dyadicFiltration`), whose levels also generate the Borel σ-algebra
 (`TauCeti.unitInterval.iSup_dyadicFiltration`).
@@ -52,11 +60,19 @@ The filtration is the `ℝⁿ` counterpart of the dyadic filtration of the unit 
   cube of level `k` is measurable at time `n` exactly when `-n ≤ k`.
 * `TauCeti.sigmaFiniteFiltration_shiftedDyadicFiltration`: a measure finite on compact sets is
   σ-finite on every level.
+* `MeasureTheory.LocallyIntegrable.sigmaIntegrable_shiftedDyadicFiltration`: a locally integrable
+  function is σ-integrable at every level.
 * `TauCeti.condLExp_shiftedDyadicFiltration_ae_eq`,
   `TauCeti.condExp_shiftedDyadicFiltration_ae_eq`,
   `TauCeti.isRelativeCondExp_shiftedDyadicFiltration`: conditional expectations are cube
   averages.
 * `TauCeti.iSup_shiftedDyadicFiltration`: the levels generate the Borel σ-algebra.
+* `TauCeti.biUnion_shiftedDyadicCube_image_shiftedDyadicIndex`: a set measurable at time `n` is
+  the union of the cubes of level `-n` that it meets.
+* `TauCeti.exists_shiftedDyadicFiltration_sub_one_superset_measure_le`,
+  `TauCeti.exists_shiftedDyadicFiltration_sub_one_superset_addHaar_le`: regularity of the
+  filtration, for a measure under which each cube has at most `K` times the mass of each of its
+  children, and with `K = 2ᵈ` for additive Haar measures, `d` being the dimension.
 
 ## References
 
@@ -71,7 +87,11 @@ open scoped ENNReal
 
 namespace TauCeti
 
-variable {ι : Type*} [Finite ι]
+variable {ι : Type*}
+
+section Finite
+
+variable [Finite ι]
 
 /-! ### The filtration -/
 
@@ -145,7 +165,84 @@ theorem iSup_shiftedDyadicFiltration (a : ι → Fin 3) :
   exact (neg_surjective.iSup_comp fun k => MeasurableSpace.comap (shiftedDyadicIndex a k) ⊤).trans
     (iSup_comap_shiftedDyadicIndex a)
 
-variable {μ : Measure (ι → ℝ)} [IsFiniteMeasureOnCompacts μ]
+/-! ### Unions of cubes and regularity -/
+
+/-- A set measurable for the shifted dyadic filtration at time `n` is the union of the cubes of
+level `-n` that it meets. -/
+theorem biUnion_shiftedDyadicCube_image_shiftedDyadicIndex {a : ι → Fin 3} {n : ℤ}
+    {A : Set (ι → ℝ)} (hA : MeasurableSet[shiftedDyadicFiltration a n] A) :
+    ⋃ m ∈ shiftedDyadicIndex a (-n) '' A, shiftedDyadicCube a (-n) m = A := by
+  rw [shiftedDyadicFiltration_eq_comap] at hA
+  obtain ⟨S, -, rfl⟩ := MeasurableSpace.measurableSet_comap.1 hA
+  simp_rw [← preimage_shiftedDyadicIndex_singleton]
+  rw [biUnion_preimage_singleton, preimage_image_preimage]
+
+/-- **Shifted dyadic filtrations are regular for dyadically doubling measures.** Suppose that the
+cube of each level `k + 1` containing a point has at most `K` times the `μ`-measure of the cube
+of level `k` containing it. Then every set `A` measurable at time `n` lies in a set `G` measurable
+at the previous time `n - 1` with `μ G ≤ K μ A`, namely the union of the parents of the cubes
+of `A`. -/
+theorem exists_shiftedDyadicFiltration_sub_one_superset_measure_le {μ : Measure (ι → ℝ)}
+    {K : ℝ≥0∞} {a : ι → Fin 3}
+    (hμ : ∀ k x, μ (shiftedDyadicCube a (k + 1) (shiftedDyadicIndex a (k + 1) x)) ≤
+      K * μ (shiftedDyadicCube a k (shiftedDyadicIndex a k x)))
+    {n : ℤ} {A : Set (ι → ℝ)} (hA : MeasurableSet[shiftedDyadicFiltration a n] A) :
+    ∃ G, MeasurableSet[shiftedDyadicFiltration a (n - 1)] G ∧ A ⊆ G ∧ μ G ≤ K * μ A := by
+  have hn : -(n - 1) = -n + 1 := by ring
+  set T := shiftedDyadicIndex a (-n + 1) '' A
+  refine ⟨shiftedDyadicIndex a (-n + 1) ⁻¹' T, ?_, subset_preimage_image _ _, ?_⟩
+  · rw [shiftedDyadicFiltration_eq_comap, hn]
+    exact MeasurableSpace.measurableSet_comap.2 ⟨T, trivial, rfl⟩
+  -- Each parent cube `t ∈ T` meets `A` at a point `x t`, whose cube of level `-n` lies in `A`.
+  have hT : T.Countable := T.to_countable
+  choose! x hxA hx using fun t (ht : t ∈ T) => ht
+  have hsub : ∀ t ∈ T,
+      shiftedDyadicCube a (-n) (shiftedDyadicIndex a (-n) (x t)) ⊆ shiftedDyadicCube a (-n + 1) t :=
+    fun t ht => by
+      have h := shiftedDyadicCube_subset_shiftedDyadicCube (k := -n + 1) (by omega)
+        (mem_shiftedDyadicCube_shiftedDyadicIndex a (-n) (x t))
+      rwa [hx t ht] at h
+  have hdisj : T.PairwiseDisjoint
+      fun t => shiftedDyadicCube a (-n) (shiftedDyadicIndex a (-n) (x t)) :=
+    fun t ht t' ht' htt' => (disjoint_shiftedDyadicCube.2 htt').mono (hsub t ht) (hsub t' ht')
+  rw [shiftedDyadicFiltration_eq_comap] at hA
+  calc μ (shiftedDyadicIndex a (-n + 1) ⁻¹' T)
+      = μ (⋃ t ∈ T, shiftedDyadicCube a (-n + 1) t) := by
+        simp_rw [← preimage_shiftedDyadicIndex_singleton, biUnion_preimage_singleton]
+    _ ≤ ∑' t : T, μ (shiftedDyadicCube a (-n + 1) t) := measure_biUnion_le μ hT _
+    _ ≤ ∑' t : T, K * μ (shiftedDyadicCube a (-n) (shiftedDyadicIndex a (-n) (x t))) :=
+        tsum_le_tsum fun t => by
+          have h := hμ (-n) (x t)
+          rwa [hx t t.property] at h
+    _ = K * μ (⋃ t ∈ T, shiftedDyadicCube a (-n) (shiftedDyadicIndex a (-n) (x t))) := by
+        rw [ENNReal.tsum_mul_left,
+          measure_biUnion hT hdisj fun t _ => measurableSet_shiftedDyadicCube a _ _]
+    _ ≤ K * μ A := by
+        gcongr
+        exact iUnion₂_subset fun t ht => by
+          simpa using hA.preimage_singleton_subset_of_comap (hxA t ht)
+
+end Finite
+
+/-- **Shifted dyadic filtrations are regular for Haar measures**, with constant `2ᵈ` in
+dimension `d`: for an additive Haar measure `μ`, such as Lebesgue measure, every set `A`
+measurable at time `n` lies in a set `G` measurable at time `n - 1` with `μ G ≤ 2ᵈ μ A`. -/
+theorem exists_shiftedDyadicFiltration_sub_one_superset_addHaar_le [Fintype ι]
+    (μ : Measure (ι → ℝ)) [μ.IsAddHaarMeasure] {a : ι → Fin 3} {n : ℤ} {A : Set (ι → ℝ)}
+    (hA : MeasurableSet[shiftedDyadicFiltration a n] A) :
+    ∃ G, MeasurableSet[shiftedDyadicFiltration a (n - 1)] G ∧ A ⊆ G ∧
+      μ G ≤ 2 ^ Fintype.card ι * μ A := by
+  refine exists_shiftedDyadicFiltration_sub_one_superset_measure_le (fun j x => le_of_eq ?_) hA
+  -- Lebesgue measure multiplies by `2ᵈ` from each cube to its parent, and `μ` is a constant
+  -- multiple of Lebesgue measure.
+  have hvol : volume (shiftedDyadicCube a (j + 1) (shiftedDyadicIndex a (j + 1) x)) =
+      2 ^ Fintype.card ι * volume (shiftedDyadicCube a j (shiftedDyadicIndex a j x)) := by
+    rw [volume_shiftedDyadicCube, volume_shiftedDyadicCube, zpow_add_one₀ two_ne_zero, mul_pow,
+      ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow zero_le_two, ENNReal.ofReal_ofNat,
+      mul_comm]
+  rw [Measure.isAddLeftInvariant_eq_smul μ volume, smul_apply, smul_apply, hvol, mul_smul_comm]
+
+variable [Finite ι] {μ : Measure (ι → ℝ)} [IsFiniteMeasureOnCompacts μ]
 
 /-- A measure that is finite on compact sets is σ-finite on every level of a shifted dyadic
 filtration, since the cubes of a level have finite measure and are countably many. -/
@@ -154,6 +251,16 @@ instance sigmaFiniteFiltration_shiftedDyadicFiltration (a : ι → Fin 3) :
   -- The level `n` is `comap (shiftedDyadicIndex a (-n)) ⊤` by definition
   -- (`shiftedDyadicFiltration_eq_comap`), which the trimmed measure depends on.
   ⟨fun n => (sigmaFinite_trim_comap_iff (comap_shiftedDyadicIndex_le a (-n))).2 fun m => by simp⟩
+
+omit [IsFiniteMeasureOnCompacts μ] in
+/-- A locally integrable function is σ-integrable at every level of a shifted dyadic filtration: it
+is integrable on each of the countably many cubes of that level, which cover the space. -/
+theorem _root_.MeasureTheory.LocallyIntegrable.sigmaIntegrable_shiftedDyadicFiltration
+    {E : Type*} [NormedAddCommGroup E] {f : (ι → ℝ) → E} (hf : LocallyIntegrable f μ)
+    (a : ι → Fin 3) (n : ℤ) : SigmaIntegrable (shiftedDyadicFiltration a n) f μ := by
+  rw [shiftedDyadicFiltration_eq_comap]
+  exact sigmaIntegrable_comap_iff.2 fun m => by
+    simpa using hf.integrableOn_shiftedDyadicCube a (-n) m
 
 /-! ### Conditional expectations are cube averages -/
 
