@@ -10,6 +10,7 @@ public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 import Mathlib.Analysis.InnerProductSpace.Spectrum
 import TauCeti.Analysis.InnerProductSpace.Projection.Constant
 import TauCeti.Analysis.Matrix.Eigenvalues.EigenspaceProjection
+import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Automorphism
 
 /-!
@@ -20,11 +21,11 @@ Euclidean space `EuclideanSpace ℝ V`, and let `𝟙` be the all-ones vector. F
 `P_θ` be the orthogonal projection onto the `θ`-eigenspace of `A`. An eigenvalue `θ` is *main*
 when its eigenspace is not orthogonal to `𝟙`, that is when `P_θ 𝟙 ≠ 0`, and its *main angle* is
 `β_θ = ‖P_θ 𝟙‖ / √n`. The main eigenvalues and angles determine the numbers `N_h = 𝟙ᵀ Aʰ 𝟙` of
-walks of length `h`: `N_h = n ∑_θ β_θ² θʰ`, the sum over the distinct eigenvalues. A graph is
-regular exactly when `𝟙` is an eigenvector, which happens exactly when there is a single main
-eigenvalue. Since every automorphism commutes with each `P_θ` and fixes `𝟙`, the vectors `P_θ 𝟙`
-are constant on the orbits of the automorphism group, and being pairwise orthogonal they bound
-the number of main eigenvalues by the number of orbits.
+walks of length `h`: `N_h = n ∑_θ β_θ² θʰ`, the sum over the distinct eigenvalues. On a
+nonempty vertex type, a graph is regular exactly when `𝟙` is an eigenvector, which happens exactly
+when there is a single main eigenvalue. Since every automorphism commutes with each `P_θ` and
+fixes `𝟙`, the vectors `P_θ 𝟙` are constant on the orbits of the automorphism group, and being
+pairwise orthogonal they bound the number of main eigenvalues by the number of orbits.
 
 The general facts about the eigenspace projections of a Hermitian matrix used here are in
 `TauCeti.Analysis.Matrix.Eigenvalues.EigenspaceProjection`; the action of automorphisms on
@@ -62,9 +63,7 @@ a different setup: `PaperLib/Combinatorics/SpectralGraph/SpectralProjection.lean
 `MainEigenvalue.lean` defines `SimpleGraph.IsMainEigenvalue` through an eigenvector with nonzero
 coordinate sum and proves `ncard_mainEigenvalues_eq_one_iff` (regular exactly when there is one
 main eigenvalue); `GeneralizedCospectral.lean` has `adjWalkCount`, `mainAngleWeight` (the number
-`n β_θ²`) and the walk-count formula `adjWalkCount_cast_eq_sum_mainAngleWeight`. This file was
-developed independently of them, on the definitions of the Tau Ceti roadmap; the bound by the
-number of orbits was not found there.
+`n β_θ²`) and the walk-count formula `adjWalkCount_cast_eq_sum_mainAngleWeight`.
 
 ## References
 
@@ -116,9 +115,9 @@ theorem norm_onesVec_sq : ‖(onesVec : EuclideanSpace ℝ V)‖ ^ 2 = Fintype.c
 /-- Reindexing the coordinates along a bijection fixes the all-ones vector. -/
 @[simp]
 theorem piLpCongrLeft_onesVec {W : Type*} [Fintype W] (e : V ≃ W) :
-    LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ e onesVec = onesVec := by
-  ext x
-  simp [LinearIsometryEquiv.piLpCongrLeft_apply, Equiv.piCongrLeft'_apply]
+    LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ e onesVec = onesVec :=
+  WithLp.ofLp_injective 2 <| by
+    rw [LinearIsometryEquiv.ofLp_piLpCongrLeft, ofLp_onesVec, ofLp_onesVec, Pi.one_comp]
 
 variable [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
 
@@ -143,7 +142,7 @@ theorem mem_adjEigenspace_iff {θ : ℝ} {v : EuclideanSpace ℝ V} :
 
 variable {G} in
 /-- Eigenspaces of the adjacency matrix for distinct eigenvalues are orthogonal. -/
-theorem adjEigenspace_isOrtho {θ θ' : ℝ} (h : θ ≠ θ') :
+theorem isOrtho_adjEigenspace {θ θ' : ℝ} (h : θ ≠ θ') :
     G.adjEigenspace θ ⟂ G.adjEigenspace θ' :=
   Submodule.isOrtho_iff_inner_eq.mpr fun _ hv _ hw ↦
     (isSymmetric_toEuclideanLin_iff.mpr (G.isHermitian_adjMatrix ℝ)).orthogonalFamily_eigenspaces
@@ -384,7 +383,7 @@ theorem IsRegularOfDegree.isMainEigenvalue_iff [Nonempty V] {k : ℕ}
   · intro h
     by_contra hne
     obtain ⟨v, hv, hv1⟩ := SimpleGraph.isMainEigenvalue_iff.mp h
-    exact hv1 ((adjEigenspace_isOrtho hne).inner_eq hv h1)
+    exact hv1 ((isOrtho_adjEigenspace hne).inner_eq hv h1)
   · rintro rfl
     exact SimpleGraph.isMainEigenvalue_iff.mpr ⟨onesVec, h1, by simp⟩
 
@@ -416,11 +415,24 @@ theorem card_filter_isMainEigenvalue_eq_one_iff [Nonempty V] [DecidablePred G.Is
 theorem Iso.piLpCongrLeft_mem_adjEigenspace (φ : G ≃g G) {v : EuclideanSpace ℝ V}
     (hv : v ∈ G.adjEigenspace θ) :
     LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ φ.toEquiv v ∈ G.adjEigenspace θ := by
-  have h : (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ φ.toEquiv v).ofLp = v.ofLp ∘ φ.toEquiv.symm :=
-    funext fun x ↦ by simp [LinearIsometryEquiv.piLpCongrLeft_apply, Equiv.piCongrLeft'_apply]
-  rw [mem_adjEigenspace_iff, h]
-  -- `RelIso.symm φ` is defined as `φ.toEquiv.symm`, so the two inverses agree by definition.
+  have h : (φ.toEquiv.symm : V → V) = φ.symm :=
+    funext fun x ↦ by rw [Equiv.symm_apply_eq, RelIso.coe_fn_toEquiv, RelIso.apply_symm_apply]
+  rw [mem_adjEigenspace_iff, LinearIsometryEquiv.ofLp_piLpCongrLeft, h]
   exact G.adjMatrix_mulVec_comp_symm φ (mem_adjEigenspace_iff.mp hv)
+
+/-- An automorphism of `G` maps each eigenspace of the adjacency matrix onto itself. -/
+theorem Iso.map_piLpCongrLeft_adjEigenspace (φ : G ≃g G) (θ : ℝ) :
+    (G.adjEigenspace θ).map
+        (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ φ.toEquiv).toLinearEquiv.toLinearMap =
+      G.adjEigenspace θ := by
+  refine le_antisymm (Submodule.map_le_iff_le_comap.mpr fun v hv ↦
+    φ.piLpCongrLeft_mem_adjEigenspace hv) fun w hw ↦
+      ⟨(LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ φ.toEquiv).symm w, ?_,
+        (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ φ.toEquiv).apply_symm_apply w⟩
+  rw [SetLike.mem_coe, LinearIsometryEquiv.piLpCongrLeft_symm, mem_adjEigenspace_iff,
+    LinearIsometryEquiv.ofLp_piLpCongrLeft, Equiv.symm_symm, RelIso.coe_fn_toEquiv,
+    ← RelIso.symm_symm φ]
+  exact G.adjMatrix_mulVec_comp_symm φ.symm (mem_adjEigenspace_iff.mp hw)
 
 /-- The orthogonal projection onto an eigenspace of the adjacency matrix commutes with the
 automorphisms of `G`. -/
@@ -429,25 +441,19 @@ theorem Iso.starProjection_adjEigenspace_piLpCongrLeft (φ : G ≃g G) (θ : ℝ
     (G.adjEigenspace θ).starProjection (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ φ.toEquiv v) =
       LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ φ.toEquiv
         ((G.adjEigenspace θ).starProjection v) := by
-  refine Submodule.eq_starProjection_of_mem_of_inner_eq_zero
-    (φ.piLpCongrLeft_mem_adjEigenspace (Submodule.starProjection_apply_mem _ _)) fun w hw ↦ ?_
-  have hw' : (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ φ.toEquiv).symm w ∈ G.adjEigenspace θ := by
-    rw [LinearIsometryEquiv.piLpCongrLeft_symm]
-    exact φ.symm.piLpCongrLeft_mem_adjEigenspace hw
-  rw [← map_sub, ← (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ φ.toEquiv).apply_symm_apply w,
-    LinearIsometryEquiv.inner_map_map]
-  exact Submodule.starProjection_inner_eq_zero v _ hw'
+  have h := Submodule.starProjection_map_apply (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ φ.toEquiv)
+    (G.adjEigenspace θ) (LinearIsometryEquiv.piLpCongrLeft 2 ℝ ℝ φ.toEquiv v)
+  simpa only [φ.map_piLpCongrLeft_adjEigenspace, LinearIsometryEquiv.symm_apply_apply] using h
 
 /-- The orthogonal projection of the all-ones vector onto an eigenspace of the adjacency matrix
 is constant on the orbits of the automorphism group. -/
 theorem Iso.starProjection_adjEigenspace_onesVec_apply_apply (φ : G ≃g G) (θ : ℝ) (x : V) :
     (G.adjEigenspace θ).starProjection onesVec (φ x) =
       (G.adjEigenspace θ).starProjection onesVec x := by
-  have h := congrArg (fun w : EuclideanSpace ℝ V ↦ w (φ x))
-    (φ.starProjection_adjEigenspace_piLpCongrLeft θ onesVec)
-  simp only [piLpCongrLeft_onesVec, LinearIsometryEquiv.piLpCongrLeft_apply,
-    Equiv.piCongrLeft'_apply] at h
-  exact h.trans (congrArg _ (φ.toEquiv.symm_apply_apply x))
+  have h := LinearIsometryEquiv.piLpCongrLeft_apply_apply (𝕜 := ℝ) φ.toEquiv
+    ((G.adjEigenspace θ).starProjection onesVec) x
+  rw [← φ.starProjection_adjEigenspace_piLpCongrLeft, piLpCongrLeft_onesVec] at h
+  simpa only [RelIso.coe_fn_toEquiv] using h
 
 variable (G) in
 /-- **Main eigenvalues and orbits.** The number of main eigenvalues is at most the number of
@@ -474,7 +480,7 @@ theorem card_filter_isMainEigenvalue_le_natCard_quot [DecidablePred G.IsMainEige
     · rw [Function.comp_apply, hL]
       exact isMainEigenvalue_iff_starProjection_ne_zero.mp (Finset.mem_filter.mp θ.property).2
     · simp only [Function.comp_apply, hL]
-      exact (adjEigenspace_isOrtho (Subtype.coe_injective.ne hne)).inner_eq
+      exact (isOrtho_adjEigenspace (Subtype.coe_injective.ne hne)).inner_eq
         (Submodule.starProjection_apply_mem _ _) (Submodule.starProjection_apply_mem _ _)
   have h := (LinearIndependent.of_comp L hli).fintype_card_le_finrank
   rwa [Fintype.card_coe, Module.finrank_fintype_fun_eq_card, ← Nat.card_eq_fintype_card] at h
