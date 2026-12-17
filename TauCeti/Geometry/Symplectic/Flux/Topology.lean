@@ -169,36 +169,32 @@ topological vector space structure on the finite-dimensional space `H¹_dR(M)`, 
 topology on `H¹_dR(M) / Γ_σ`. -/
 theorem continuous_endpointFlux (hσ : SmoothTwoForm.IsNondegenerate σ.val) :
     Continuous (endpointFlux σ) := by
-  have hσc : SmoothForm.IsClosed σ.val :=
-    (SmoothForm.isClosed_def _).2 ((mem_closedForms J σ.val).1 σ.property)
-  have := J.secondCountableTopology
-  have := ChartedSpace.secondCountable_of_sigmaCompact H M
-  obtain ⟨U, V, φ, hφ₀, hφσ⟩ :=
-    SmoothTwoForm.IsSymplectic.exists_diffeomorph_opens_cotangent_diagonal ⟨hσc, hσ⟩
+  have hσs : SmoothTwoForm.IsSymplectic σ.val :=
+    ⟨(SmoothForm.isClosed_def _).2 ((mem_closedForms J σ.val).1 σ.property), hσ⟩
   -- The class `[-θ]` modulo `Γ_σ` depends continuously on the graph of the closed one-form `θ`.
   let sec : closedForms J M 1 → C^∞⟮J, M; J.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle J M⟯ :=
     fun θ ↦ (SmoothForm.degreeOneEquiv θ.val).toContMDiffMap
-  let c : closedForms J M 1 → Multiplicative (deRhamCohomology J M 1 ⧸ fluxGroup σ) := fun θ ↦
-    Multiplicative.ofAdd ((-deRhamCohomology.mk J 1 θ : deRhamCohomology J M 1) :
-      deRhamCohomology J M 1 ⧸ fluxGroup σ)
   let : TopologicalSpace (closedForms J M 1) := .induced sec inferInstance
-  have hc : Continuous c := continuous_ofAdd.comp (QuotientAddGroup.continuous_mk.comp
-    (deRhamCohomology.continuous_mk_of_continuous_manifoldWeakWhitney continuous_induced_dom
-      (θ := id) fun θ x ↦ ContMDiffSection.toContMDiffMap_apply _ x).neg)
-  refine continuous_of_continuousAt_one (endpointFlux σ) ?_
-  intro W hW
+  have hc : Continuous fun θ : closedForms J M 1 ↦ Multiplicative.ofAdd
+      ((-deRhamCohomology.mk J 1 θ : deRhamCohomology J M 1) :
+        deRhamCohomology J M 1 ⧸ fluxGroup σ) :=
+    continuous_ofAdd.comp (QuotientAddGroup.continuous_mk.comp
+      (deRhamCohomology.continuous_mk_of_continuous_manifoldWeakWhitney continuous_induced_dom
+        (θ := id) fun θ x ↦ ContMDiffSection.toContMDiffMap_apply _ x).neg)
+  -- The inclusion of `G_σ` into the stabilizer of `σ`.
+  have hι : Tendsto (fun g : SmoothForm.isotopyStabilizer σ.val ↦
+      (⟨g, SmoothForm.isotopyStabilizer_le_diffeomorphStabilizer g.property⟩ :
+        SmoothForm.diffeomorphStabilizer σ.val)) (𝓝 1) (𝓝 1) :=
+    (continuous_subtypeVal.subtype_mk _).tendsto' 1 1 rfl
+  refine continuous_of_continuousAt_one (endpointFlux σ) fun W hW ↦ ?_
   rw [map_one] at hW
-  -- A neighbourhood `N` of the zero section on whose closed one-forms `c` takes values in `W`.
+  -- A neighbourhood `N` of the zero section on whose closed one-forms `[-θ]` lies in `W`.
   obtain ⟨N, hN, hNW⟩ := mem_comap.1 (nhds_induced sec (0 : closedForms J M 1) ▸
-    hc.continuousAt (x := 0) (by simpa [c] using hW))
-  rw [mem_map, Topology.IsInducing.subtypeVal.nhds_eq_comap, Subgroup.coe_one, Diffeomorph.one_def,
-    mem_comap]
-  refine ⟨_, φ.eventually_exists_endpointFlux_eq_neg_and_mem (fun x ↦ (hφ₀ x).imp fun _ h ↦ h.1)
-    hφσ σ.property (by simpa [sec] using hN), fun g hg ↦ ?_⟩
-  obtain ⟨θ, -, -, -, hθN, _, hflux⟩ :=
-    hg (SmoothForm.isotopyStabilizer_le_diffeomorphStabilizer g.property)
-  change endpointFlux σ g ∈ W
-  rw [show endpointFlux σ g = c θ from hflux]
+    hc.continuousAt (x := 0) (by simpa using hW))
+  rw [mem_map]
+  filter_upwards [hι.eventually (hσs.eventually_exists_endpointFlux_eq_neg (N := N)
+    (by simpa [sec] using hN))] with g ⟨θ, hθN, _, hflux⟩
+  rw [mem_preimage, hflux]
   exact hNW hθN
 
 /-- **The flux isomorphism is an isomorphism of topological groups.** On a compact Hausdorff

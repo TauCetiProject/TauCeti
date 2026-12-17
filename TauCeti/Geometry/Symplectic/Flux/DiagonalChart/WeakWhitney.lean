@@ -42,7 +42,9 @@ endpoint flux the class of `-[θ]` modulo the flux group
 (`Diffeomorph.eventually_exists_endpointFlux_eq_neg_and_mem`).
 
 **The identity component.** For a symplectic form `σ`, the diffeomorphisms preserving `σ` near the
-identity therefore lie in `G_σ`, so `G_σ` is an open subgroup of the stabilizer of `σ`
+identity therefore lie in `G_σ`, with endpoint flux minus the class of a small closed one-form
+(`TauCeti.SmoothTwoForm.IsSymplectic.eventually_exists_endpointFlux_eq_neg`), so `G_σ` is an open
+subgroup of the stabilizer of `σ`
 (`TauCeti.SmoothTwoForm.IsSymplectic.isotopyStabilizer_subgroupOf_mem_nhds_one`). Hence it is the
 identity path component `Symp₀(M, σ)` of the stabilizer of `σ` for its weak Whitney topology: the
 symplectomorphisms joined to the identity by a continuous path of symplectomorphisms are exactly
@@ -56,6 +58,9 @@ the endpoints of smooth symplectic isotopies
 * `Diffeomorph.eventually_exists_endpointFlux_eq_neg_and_mem`: a symplectomorphism near the
   identity in the weak Whitney topology lies in `G_σ`, with endpoint flux minus the class of its
   one-form in the chart, and this one-form is near zero.
+* `TauCeti.SmoothTwoForm.IsSymplectic.eventually_exists_endpointFlux_eq_neg`: on a compact
+  symplectic manifold, a symplectomorphism near the identity lies in `G_σ`, with endpoint flux minus
+  the class of a closed one-form in any prescribed neighbourhood of zero.
 * `TauCeti.SmoothTwoForm.IsSymplectic.isotopyStabilizer_subgroupOf_mem_nhds_one`: on a compact
   symplectic manifold, `G_σ` is a neighbourhood of the identity in `Symp(M, σ)`.
 * `TauCeti.SmoothTwoForm.IsSymplectic.stabilizerPathComponentOne_eq_isotopyStabilizer`: on a
@@ -133,9 +138,7 @@ theorem eventually_exists_endpointFlux_eq_neg_and_mem
           endpointFlux ⟨σ, hσ⟩ ⟨g, h⟩ = Multiplicative.ofAdd
             ((-deRhamCohomology.mk I 1 θ : deRhamCohomology I M 1) :
               deRhamCohomology I M 1 ⧸ fluxGroup ⟨σ, hσ⟩) := by
-  have hrefl : (Diffeomorph.refl I M ∞).toContMDiffMap = ContMDiffMap.id :=
-    ContMDiffMap.ext fun x ↦ by rw [ContMDiffMap.id_apply, coe_toContMDiffMap, coe_refl, id_eq]
-  rw [isEmbedding_toContMDiffMap.isInducing.nhds_eq_comap, hrefl, eventually_comap]
+  rw [isEmbedding_toContMDiffMap.isInducing.nhds_eq_comap, toContMDiffMap_refl, eventually_comap]
   -- Near the identity, the graph of `k` is read as the graph of a one-form `θ` near zero, so close
   -- to zero that the path of graphs of `t θ` exists.
   filter_upwards [φ.eventually_exists_smoothForm_symm_section_eq_graph_and_mem hφ₀
@@ -166,21 +169,40 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [CompactSpace M] [T2Space M]
   {σ : SmoothTwoForm I M}
 
+/-- **The endpoint flux of a symplectomorphism near the identity.** Let `σ` be a symplectic form
+on a compact manifold `M`, and let `N` be a neighbourhood of the zero section in the weak Whitney
+topology on the `C^∞` maps `M → T*M`. Every symplectomorphism `g` close enough to the identity in
+the weak Whitney topology is the endpoint of a smooth symplectic isotopy, with endpoint flux the
+class of `-[θ]` modulo the flux group for a closed one-form `θ` whose graph lies in `N`. -/
+theorem eventually_exists_endpointFlux_eq_neg (hσ : σ.IsSymplectic)
+    {N : Set C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯}
+    (hN : N ∈ 𝓝 (SmoothForm.degreeOneEquiv (0 : SmoothForm I M ℝ 1)).toContMDiffMap) :
+    ∀ᶠ g : SmoothForm.diffeomorphStabilizer σ in 𝓝 1,
+      ∃ θ : closedForms I M 1, (SmoothForm.degreeOneEquiv θ.val).toContMDiffMap ∈ N ∧
+        ∃ h : (g : M ≃ₘ⟮I, I⟯ M) ∈ SmoothForm.isotopyStabilizer σ,
+          endpointFlux ⟨σ, hσ.isClosed.mem_closedForms⟩ ⟨g, h⟩ = Multiplicative.ofAdd
+            ((-deRhamCohomology.mk I 1 θ : deRhamCohomology I M 1) :
+              deRhamCohomology I M 1 ⧸ fluxGroup ⟨σ, hσ.isClosed.mem_closedForms⟩) := by
+  have := I.secondCountableTopology
+  have := ChartedSpace.secondCountable_of_sigmaCompact H M
+  obtain ⟨U, V, φ, hφ₀, hφσ⟩ := hσ.exists_diffeomorph_opens_cotangent_diagonal
+  rw [Topology.IsInducing.subtypeVal.nhds_eq_comap, Subgroup.coe_one, Diffeomorph.one_def,
+    eventually_comap]
+  filter_upwards [φ.eventually_exists_endpointFlux_eq_neg_and_mem
+    (fun x ↦ (hφ₀ x).imp fun _ h ↦ h.1) hφσ hσ.isClosed.mem_closedForms hN] with g hg g' hg'
+  subst hg'
+  obtain ⟨θ, -, -, -, hθN, h, hflux⟩ := hg g'.property
+  exact ⟨θ, hθN, h, hflux⟩
+
 /-- **Symplectic isotopies fill a neighbourhood of the identity.** On a compact symplectic
 manifold, the endpoints of smooth symplectic isotopies form a neighbourhood of the identity in
 the group `Symp(M, σ)` of symplectomorphisms, for the weak Whitney topology. -/
 theorem isotopyStabilizer_subgroupOf_mem_nhds_one (hσ : σ.IsSymplectic) :
     ((SmoothForm.isotopyStabilizer σ).subgroupOf (SmoothForm.diffeomorphStabilizer σ) :
-      Set (SmoothForm.diffeomorphStabilizer σ)) ∈ 𝓝 1 := by
-  have := I.secondCountableTopology
-  have := ChartedSpace.secondCountable_of_sigmaCompact H M
-  obtain ⟨U, V, φ, hφ₀, hφσ⟩ := hσ.exists_diffeomorph_opens_cotangent_diagonal
-  rw [Topology.IsInducing.subtypeVal.nhds_eq_comap, Subgroup.coe_one, Diffeomorph.one_def,
-    mem_comap]
-  refine ⟨_, φ.eventually_exists_endpointFlux_eq_neg_and_mem (fun x ↦ (hφ₀ x).imp fun _ h ↦ h.1)
-    hφσ hσ.isClosed.mem_closedForms univ_mem, fun g hg ↦ ?_⟩
-  obtain ⟨-, -, -, -, -, h, -⟩ := hg g.property
-  exact Subgroup.mem_subgroupOf.2 h
+      Set (SmoothForm.diffeomorphStabilizer σ)) ∈ 𝓝 1 :=
+  mem_of_superset (hσ.eventually_exists_endpointFlux_eq_neg univ_mem) fun _ hg ↦ by
+    obtain ⟨-, -, h, -⟩ := hg
+    exact Subgroup.mem_subgroupOf.2 h
 
 /-- **`Symp₀` is the group of endpoints of symplectic isotopies.** On a compact symplectic
 manifold, the identity path component `Symp₀(M, σ)` of the group of symplectomorphisms, for the

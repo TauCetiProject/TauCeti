@@ -95,37 +95,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M] [CompactSpace M] [T2Space M]
   {U : Opens (M × M)} {V : Opens (CotangentBundle I M)}
 
-/-! ### Composition with maps on open sets -/
-
-section compOpens
-
-variable {EX HX X EY HY Y : Type*} [NormedAddCommGroup EX] [NormedSpace ℝ EX] [TopologicalSpace HX]
-  {IX : ModelWithCorners ℝ EX HX} [TopologicalSpace X] [ChartedSpace HX X]
-  [NormedAddCommGroup EY] [NormedSpace ℝ EY] [TopologicalSpace HY] {IY : ModelWithCorners ℝ EY HY}
-  [TopologicalSpace Y] [ChartedSpace HY Y] {O : Opens X}
-
-open Classical in
-/-- The composite `g ∘ u` of a `C^∞` map `g` on an open set `O` with a `C^∞` map `u : M → X` with
-values in `O`, and `d` at the other maps `u`. -/
-private def compOpens (g : C^∞⟮IX, O; IY, Y⟯) (d : C^∞⟮I, M; IY, Y⟯) (u : C^∞⟮I, M; IX, X⟯) :
-    C^∞⟮I, M; IY, Y⟯ :=
-  if h : ∀ x, u x ∈ O then g.comp (u.codRestrictOpens O h) else d
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [IsManifold I ∞ M] [CompactSpace M] [T2Space M] in
-private theorem compOpens_apply (g : C^∞⟮IX, O; IY, Y⟯) (d : C^∞⟮I, M; IY, Y⟯)
-    {u : C^∞⟮I, M; IX, X⟯} (hu : ∀ x, u x ∈ O) (x : M) : compOpens g d u x = g ⟨u x, hu x⟩ := by
-  rw [compOpens, dite_eq_left hu, ContMDiffMap.comp_apply]
-  exact congrArg g (Subtype.ext (ContMDiffMap.coe_codRestrictOpens_apply u O hu x))
-
-omit [I.Boundaryless] [T2Space M] in
-private theorem continuousAt_compOpens [IsManifold IX ∞ X] [IsManifold IY ∞ Y]
-    (g : C^∞⟮IX, O; IY, Y⟯) (d : C^∞⟮I, M; IY, Y⟯)
-    {u : C^∞⟮I, M; IX, X⟯} (hu : ∀ x, u x ∈ O) : ContinuousAt (compOpens g d) u :=
-  ContMDiffMap.continuousAt_manifoldWeakWhitney_of_apply_eq O g
-    (fun _ hf ↦ compOpens_apply g d hf) hu
-
-end compOpens
-
 /-! ### One-forms read from maps near the identity -/
 
 variable (φ : U ≃ₘ⟮I.prod I, I.prod 𝓘(ℝ, E →L[ℝ] ℝ)⟯ V)
@@ -152,11 +121,11 @@ omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [T2Space M] in
 private theorem compOpens_imageMap_diagonal
     (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
       zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x) :
-    compOpens (imageMap φ) (SmoothForm.degreeOneEquiv (0 : SmoothForm I M ℝ 1)).toContMDiffMap
+    (imageMap φ).compOpens (SmoothForm.degreeOneEquiv (0 : SmoothForm I M ℝ 1)).toContMDiffMap
         (ContMDiffMap.id.prodMk ContMDiffMap.id) =
       (SmoothForm.degreeOneEquiv (0 : SmoothForm I M ℝ 1)).toContMDiffMap :=
   ContMDiffMap.ext fun x ↦ by
-    rw [compOpens_apply _ _ (diagonal_mem φ hφ₀), imageMap_apply, map_zero,
+    rw [ContMDiffMap.compOpens_apply _ _ (diagonal_mem φ hφ₀), imageMap_apply, map_zero,
       ContMDiffSection.toContMDiffMap_zero_apply, ← (hφ₀ x).2]
     simp only [ContMDiffMap.prodMk_apply, ContMDiffMap.id_apply]
 
@@ -178,10 +147,10 @@ private theorem exists_tendsto_diffeomorph_proj_graph
   let pr : C^∞⟮I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M; I, M⟯ :=
     ⟨TotalSpace.proj, Bundle.contMDiff_proj _⟩
   set Z := (SmoothForm.degreeOneEquiv (0 : SmoothForm I M ℝ 1)).toContMDiffMap
-  let g : C^∞⟮I, M; I, M⟯ → C^∞⟮I, M; I, M⟯ := fun k ↦ pr.comp (compOpens (imageMap φ) Z (Γ k))
+  let g : C^∞⟮I, M; I, M⟯ → C^∞⟮I, M; I, M⟯ := fun k ↦ pr.comp ((imageMap φ).compOpens Z (Γ k))
   have hg {k : C^∞⟮I, M; I, M⟯} (hk : ∀ x, Γ k x ∈ U) (x : M) :
       g k x = (φ ⟨Γ k x, hk x⟩ : CotangentBundle I M).proj := by
-    rw [ContMDiffMap.comp_apply, compOpens_apply _ _ hk, imageMap_apply]
+    rw [ContMDiffMap.comp_apply, ContMDiffMap.compOpens_apply _ _ hk, imageMap_apply]
     simp only [pr, ContMDiffMap.coeFn_mk]
   -- At the identity, the graph is the diagonal, which `φ` sends to the zero section.
   have hg₀ : g ContMDiffMap.id = (Diffeomorph.refl I M ∞).toContMDiffMap :=
@@ -192,7 +161,8 @@ private theorem exists_tendsto_diffeomorph_proj_graph
         id_eq]
   have hgt : Tendsto g (𝓝 ContMDiffMap.id) (𝓝 (Diffeomorph.refl I M ∞).toContMDiffMap) :=
     hg₀ ▸ ((ContMDiffMap.continuous_postcomp_manifoldWeakWhitney pr).tendsto _).comp
-      ((continuousAt_compOpens (imageMap φ) Z hΓ₀).tendsto.comp (hΓ.tendsto _))
+      ((ContMDiffMap.continuousAt_compOpens_manifoldWeakWhitney (imageMap φ) Z hΓ₀).tendsto.comp
+        (hΓ.tendsto _))
   -- Near the identity, `g` is a diffeomorphism, which is chosen.
   have hD := hgt.eventually (eventually_exists_diffeomorph_coe_eq (Diffeomorph.refl I M ∞)
     (by simp))
@@ -245,7 +215,8 @@ theorem eventually_exists_smoothForm_symm_section_eq_graph_and_mem
   -- Their images under `φ` tend to the image of the diagonal, the zero section.
   set Z := (SmoothForm.degreeOneEquiv (0 : SmoothForm I M ℝ 1)).toContMDiffMap
   have hTt := compOpens_imageMap_diagonal φ hφ₀ ▸
-    (continuousAt_compOpens (imageMap φ) Z (diagonal_mem φ hφ₀)).tendsto.comp hFt
+    (ContMDiffMap.continuousAt_compOpens_manifoldWeakWhitney (imageMap φ) Z
+      (diagonal_mem φ hφ₀)).tendsto.comp hFt
   filter_upwards [hD, hTt hN] with k ⟨hkU, hk⟩ hkN
   -- Over `y`, the covector is the image of the point of the graph of `k` over `f y = D⁻¹ y`.
   have hFk (y : M) : F k y = ((D k).symm y, k ((D k).symm y)) := by
@@ -254,18 +225,18 @@ theorem eventually_exists_smoothForm_symm_section_eq_graph_and_mem
     rw [hFk]
     exact hkU _
   obtain ⟨θ, hV, hgraph, hθ⟩ :=
-    φ.exists_smoothForm_of_proj_eq (compOpens (imageMap φ) Z (F k)).contMDiff
+    φ.exists_smoothForm_of_proj_eq ((imageMap φ).compOpens Z (F k)).contMDiff
     (fun y ↦ by
-      rw [compOpens_apply _ _ hFU, imageMap_apply]
+      rw [ContMDiffMap.compOpens_apply _ _ hFU, imageMap_apply]
       simp only [hFk]
       exact (hk ((D k).symm y)).symm.trans ((D k).apply_symm_apply y))
     (u := fun y ↦ ((D k).symm y, k ((D k).symm y))) (fun y ↦ hkU _)
     (fun y ↦ by
-      rw [compOpens_apply _ _ hFU, imageMap_apply]
+      rw [ContMDiffMap.compOpens_apply _ _ hFU, imageMap_apply]
       simp only [hFk])
   refine ⟨θ, hV, (D k).symm, hgraph, ?_⟩
   -- The graph of `θ` is `φ ∘ F k`, which lies in `N`.
-  rw [show (SmoothForm.degreeOneEquiv θ).toContMDiffMap = compOpens (imageMap φ) Z (F k) from
+  rw [show (SmoothForm.degreeOneEquiv θ).toContMDiffMap = (imageMap φ).compOpens Z (F k) from
     ContMDiffMap.ext fun x ↦ by rw [ContMDiffSection.toContMDiffMap_apply, hθ]]
   rwa [mem_preimage, Function.comp_apply] at hkN
 
@@ -295,16 +266,17 @@ private theorem eventually_exists_diffeomorph_eq_comp_symm
     rw [hZx]
     exact hV₀ x
   have hpr' {S : C^∞⟮I, M; I.prod 𝓘(ℝ, E →L[ℝ] ℝ), CotangentBundle I M⟯} (hS : ∀ x, S x ∈ V)
-      (x : M) : compOpens (symmImageMap φ pr) ContMDiffMap.id S x = pr (φ.symm ⟨S x, hS x⟩) :=
-    compOpens_apply _ _ hS x
-  have hZ₀ : compOpens (symmImageMap φ pr) ContMDiffMap.id
+      (x : M) : (symmImageMap φ pr).compOpens ContMDiffMap.id S x = pr (φ.symm ⟨S x, hS x⟩) :=
+    ContMDiffMap.compOpens_apply _ _ hS x
+  have hZ₀ : (symmImageMap φ pr).compOpens ContMDiffMap.id
       (SmoothForm.degreeOneEquiv (0 : SmoothForm I M ℝ 1)).toContMDiffMap =
         (Diffeomorph.refl I M ∞).toContMDiffMap :=
     ContMDiffMap.ext fun x ↦ by
       rw [hpr' hZ, coe_toContMDiffMap, coe_refl, id_eq]
       refine (congrArg pr ?_).trans (hpr x)
       exact (congrArg (fun v : V ↦ (φ.symm v : M × M)) (Subtype.ext (hZx x))).trans (hsymm₀ x)
-  have ht := hZ₀ ▸ (continuousAt_compOpens (symmImageMap φ pr) ContMDiffMap.id hZ).tendsto
+  have ht := hZ₀ ▸ (ContMDiffMap.continuousAt_compOpens_manifoldWeakWhitney (symmImageMap φ pr)
+    ContMDiffMap.id hZ).tendsto
   filter_upwards [ContMDiffMap.eventually_mapsTo isCompact_univ V.isOpen fun x _ ↦ hZ x,
     ht.eventually (eventually_exists_diffeomorph_coe_eq (Diffeomorph.refl I M ∞) (by simp))]
     with S hSV ⟨f, hf⟩
