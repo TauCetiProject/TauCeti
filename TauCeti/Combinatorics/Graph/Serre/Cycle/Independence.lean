@@ -70,12 +70,12 @@ theorem incidenceBoundary_injective_of_isAcyclic
           D.Reachable (Γ.src e.val) (Γ.src f.val) :=
         ⟨fun h => h.trans hfadj.symm.reachable, fun h => h.trans hfadj.reachable⟩
       simp [p, hreach, hfe]
-  have hcut : cut.comp (Γ.incidenceBoundary F R) = -(Finsupp.lapply e) := by
+  have hcut : cut.comp (Γ.incidenceBoundary F R) = -(FunLike.evalLinearMap R (F →₀ R) e) := by
     apply Finsupp.lhom_ext
     intro f r
     simp only [LinearMap.comp_apply, incidenceBoundary_single, map_smul, map_sub,
       cut, Finsupp.linearCombination_single, smul_eq_mul, one_mul, LinearMap.neg_apply,
-      Finsupp.lapply_apply]
+      FunLike.evalLinearMap_apply]
     rw [hcol]
     by_cases h : f = e <;> simp [h]
   have he := congrArg (fun l : (F →₀ R) →ₗ[R] R => l c) hcut

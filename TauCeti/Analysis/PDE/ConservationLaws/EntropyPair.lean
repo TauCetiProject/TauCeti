@@ -8,10 +8,12 @@ module
 public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 import Mathlib.Analysis.Calculus.Deriv.Comp
 import Mathlib.Analysis.Calculus.Deriv.Inv
+import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.Calculus.FDeriv.CompCLM
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.Bilinear
+import TauCeti.Analysis.Calculus.FDeriv.ExactPullback
 
 /-!
 # Entropy pairs of systems of conservation laws
@@ -30,7 +32,7 @@ symmetric, so an entropy with positive definite Hessian `D²η(u)` symmetrizes t
 ## Main definitions
 
 * `TauCeti.IsEntropyPair f U η q`: `(η, q)` is an entropy pair of the flux `f` on `U`, unfolded
-  by `TauCeti.isEntropyPair_def`.
+  by `TauCeti.isEntropyPair_iff`.
 
 ## Main results
 
@@ -45,8 +47,8 @@ symmetric, so an entropy with positive definite Hessian `D²η(u)` symmetrizes t
 * `TauCeti.IsEntropyPair.fderiv_fderiv_entropyFlux_apply`: the second derivative of an entropy
   flux, `D²qⱼ(v, w) = D²η(v, Dfⱼ w) + Dη(D²fⱼ(v, w))`.
 * `TauCeti.IsEntropyPair.isSymm_hessian_comp_fderiv`: **Friedrichs–Lax**, the symmetry
-  `D²η(u)(Dfⱼ(u) v, w) = D²η(u)(Dfⱼ(u) w, v)`. Only the differentiability of `Dfⱼ` at `u` is
-  assumed, and no convexity.
+  `D²η(u)(Dfⱼ(u) v, w) = D²η(u)(Dfⱼ(u) w, v)`. Only the continuity of `Dfⱼ` at `u` is assumed,
+  and no convexity.
 * `TauCeti.exists_isEntropyPair_quadratic_iff`: for a linear flux `fⱼ = Aⱼ` and a symmetric
   bilinear form `S`, the quadratic function `u ↦ S(u, u)/2` is an entropy exactly when every
   `S(Aⱼ ·, ·)` is symmetric, with entropy fluxes `u ↦ S(u, Aⱼu)/2`
@@ -81,9 +83,10 @@ def IsEntropyPair (f : ι → E → E) (U : Set E) (η : E → ℝ) (q : ι → 
   ∀ u ∈ U, DifferentiableAt ℝ η u ∧ ∀ j, DifferentiableAt ℝ (f j) u ∧
     HasFDerivAt (q j) ((fderiv ℝ η u).comp (fderiv ℝ (f j) u)) u
 
-/-- Unfolding `IsEntropyPair`: `(η, q)` is an entropy pair of `f` on `U` exactly when at every
-`u ∈ U` the entropy and every flux component are differentiable and `Dqⱼ(u) = Dη(u) ∘ Dfⱼ(u)`. -/
-theorem isEntropyPair_def {f : ι → E → E} {U : Set E} {η : E → ℝ} {q : ι → E → ℝ} :
+/-- The defining condition of an entropy pair: `(η, q)` is an entropy pair of `f` on `U` exactly
+when at every `u ∈ U` the entropy and every flux component are differentiable and
+`Dqⱼ(u) = Dη(u) ∘ Dfⱼ(u)`. -/
+theorem isEntropyPair_iff {f : ι → E → E} {U : Set E} {η : E → ℝ} {q : ι → E → ℝ} :
     IsEntropyPair f U η q ↔ ∀ u ∈ U, DifferentiableAt ℝ η u ∧ ∀ j, DifferentiableAt ℝ (f j) u ∧
       HasFDerivAt (q j) ((fderiv ℝ η u).comp (fderiv ℝ (f j) u)) u :=
   Iff.rfl
@@ -103,7 +106,7 @@ theorem of_hasFDerivAt {η' : E → E →L[ℝ] ℝ} {f' : ι → E → E →L[�
     rw [(hη u hu).fderiv, (hf j u hu).fderiv]; exact hq j u hu⟩⟩
 
 /-- The entropy of an entropy pair on `U` is differentiable at every point of `U`. -/
-theorem differentiableAt_entropy (h : IsEntropyPair f U η q) (hu : u ∈ U) :
+theorem differentiableAt (h : IsEntropyPair f U η q) (hu : u ∈ U) :
     DifferentiableAt ℝ η u :=
   (h u hu).1
 
@@ -113,19 +116,19 @@ theorem differentiableAt_flux (h : IsEntropyPair f U η q) (hu : u ∈ U) (j : �
   ((h u hu).2 j).1
 
 /-- The entropy flux `qⱼ` has derivative `Dη(u) ∘ Dfⱼ(u)` at every `u ∈ U`. -/
-theorem hasFDerivAt_entropyFlux (h : IsEntropyPair f U η q) (hu : u ∈ U) (j : ι) :
+theorem hasFDerivAt (h : IsEntropyPair f U η q) (hu : u ∈ U) (j : ι) :
     HasFDerivAt (q j) ((fderiv ℝ η u).comp (fderiv ℝ (f j) u)) u :=
   ((h u hu).2 j).2
 
 /-- Every entropy flux is differentiable at every point of `U`. -/
 theorem differentiableAt_entropyFlux (h : IsEntropyPair f U η q) (hu : u ∈ U) (j : ι) :
     DifferentiableAt ℝ (q j) u :=
-  (h.hasFDerivAt_entropyFlux hu j).differentiableAt
+  (h.hasFDerivAt hu j).differentiableAt
 
 /-- The derivative of an entropy flux is `Dqⱼ(u) = Dη(u) ∘ Dfⱼ(u)`. -/
 theorem fderiv_entropyFlux (h : IsEntropyPair f U η q) (hu : u ∈ U) (j : ι) :
     fderiv ℝ (q j) u = (fderiv ℝ η u).comp (fderiv ℝ (f j) u) :=
-  (h.hasFDerivAt_entropyFlux hu j).fderiv
+  (h.hasFDerivAt hu j).fderiv
 
 /-- An entropy pair on `U` is an entropy pair on every subset of `U`. -/
 theorem mono (h : IsEntropyPair f U η q) (hVU : V ⊆ U) : IsEntropyPair f V η q :=
@@ -136,19 +139,19 @@ theorem add (h : IsEntropyPair f U η q) (h' : IsEntropyPair f U η' q') :
     IsEntropyPair f U (η + η') (q + q') := by
   refine of_hasFDerivAt (η' := fun u ↦ fderiv ℝ η u + fderiv ℝ η' u)
     (f' := fun j u ↦ fderiv ℝ (f j) u)
-    (fun u hu ↦ (h.differentiableAt_entropy hu).hasFDerivAt.add
-      (h'.differentiableAt_entropy hu).hasFDerivAt)
+    (fun u hu ↦ (h.differentiableAt hu).hasFDerivAt.add
+      (h'.differentiableAt hu).hasFDerivAt)
     (fun j u hu ↦ (h.differentiableAt_flux hu j).hasFDerivAt) fun j u hu ↦ ?_
   rw [ContinuousLinearMap.add_comp]
-  exact (h.hasFDerivAt_entropyFlux hu j).add (h'.hasFDerivAt_entropyFlux hu j)
+  exact (h.hasFDerivAt hu j).add (h'.hasFDerivAt hu j)
 
 /-- A constant multiple of an entropy pair is an entropy pair. -/
 theorem const_smul (h : IsEntropyPair f U η q) (c : ℝ) : IsEntropyPair f U (c • η) (c • q) := by
   refine of_hasFDerivAt (η' := fun u ↦ c • fderiv ℝ η u) (f' := fun j u ↦ fderiv ℝ (f j) u)
-    (fun u hu ↦ (h.differentiableAt_entropy hu).hasFDerivAt.const_smul c)
+    (fun u hu ↦ (h.differentiableAt hu).hasFDerivAt.const_smul c)
     (fun j u hu ↦ (h.differentiableAt_flux hu j).hasFDerivAt) fun j u hu ↦ ?_
   rw [ContinuousLinearMap.smul_comp]
-  exact (h.hasFDerivAt_entropyFlux hu j).const_smul c
+  exact (h.hasFDerivAt hu j).const_smul c
 
 /-- **Uniqueness of entropy fluxes.** On a connected open set, two families of entropy fluxes of
 the same entropy differ by constants. -/
@@ -178,7 +181,7 @@ theorem fderiv_comp_add_sum_eq_zero [Fintype ι] {F : Type*} [NormedAddCommGroup
     (hsol : fderiv ℝ u p τ + ∑ j, fderiv ℝ (f j ∘ u) p (ξ j) = 0) :
     fderiv ℝ (η ∘ u) p τ + ∑ j, fderiv ℝ (q j ∘ u) p (ξ j) = 0 := by
   simp only [fderiv_comp p (h.differentiableAt_flux hup _) hu,
-    fderiv_comp p (h.differentiableAt_entropy hup) hu,
+    fderiv_comp p (h.differentiableAt hup) hu,
     fderiv_comp p (h.differentiableAt_entropyFlux hup _) hu,
     ContinuousLinearMap.comp_apply] at hsol ⊢
   rw [h.fderiv_entropy_add_sum hup, hsol, map_zero]
@@ -192,8 +195,8 @@ theorem deriv_comp_add_deriv_comp_eq_zero {f : E → E} {q : E → ℝ}
     (hU : u t x ∈ U)
     (hsol : deriv (fun s ↦ u s x) t + fderiv ℝ f (u t x) (deriv (fun y ↦ u t y) x) = 0) :
     deriv (fun s ↦ η (u s x)) t + deriv (fun y ↦ q (u t y)) x = 0 := by
-  have h₁ := (h.differentiableAt_entropy hU).hasFDerivAt.comp_hasDerivAt t hut.hasDerivAt
-  have h₂ := (h.hasFDerivAt_entropyFlux hU 0).comp_hasDerivAt x hux.hasDerivAt
+  have h₁ := (h.differentiableAt hU).hasFDerivAt.comp_hasDerivAt t hut.hasDerivAt
+  have h₂ := (h.hasFDerivAt hU 0).comp_hasDerivAt x hux.hasDerivAt
   rw [Function.comp_def] at h₁ h₂
   rw [h₁.deriv, h₂.deriv, ContinuousLinearMap.comp_apply, ← map_add, hsol, map_zero]
 
@@ -225,29 +228,26 @@ theorem fderiv_fderiv_entropyFlux_apply (h : IsEntropyPair f U η q) (hU : U ∈
   simp [add_comm]
 
 /-- **Friedrichs–Lax.** If `(η, q)` is an entropy pair of `f` on a neighbourhood of `u` and `Dfⱼ`
-is differentiable at `u`, then the bilinear form `D²η(u)(Dfⱼ(u) ·, ·)` is symmetric:
+is continuous at `u`, then the bilinear form `D²η(u)(Dfⱼ(u) ·, ·)` is symmetric:
 `D²η(u)(Dfⱼ(u) v, w) = D²η(u)(Dfⱼ(u) w, v)`. No convexity is needed; when `D²η(u)` is positive
 definite this says that `D²η(u)` symmetrizes the system at `u`. (Where `Dη` is not
 differentiable at `u`, both sides are `0` by the convention for `fderiv`.) -/
-theorem isSymm_hessian_comp_fderiv (h : IsEntropyPair f U η q) (hU : U ∈ 𝓝 u) (j : ι)
-    (hf : DifferentiableAt ℝ (fderiv ℝ (f j)) u) (v w : E) :
+theorem isSymm_hessian_comp_fderiv (h : IsEntropyPair f U η q) (hU : U ∈ 𝓝 u)
+    {j : ι} (hf : ContinuousAt (fderiv ℝ (f j)) u) (v w : E) :
     fderiv ℝ (fderiv ℝ η) u (fderiv ℝ (f j) u v) w =
       fderiv ℝ (fderiv ℝ η) u (fderiv ℝ (f j) u w) v := by
   by_cases hη : DifferentiableAt ℝ (fderiv ℝ η) u
   swap
-  · simp [fderiv_zero_of_not_differentiableAt hη]
-  -- The second derivatives of `η`, `fⱼ` and `qⱼ` at `u` are symmetric; expanding that of `qⱼ`
-  -- by `fderiv_fderiv_entropyFlux_apply` leaves the symmetry of `D²η(u)(·, Dfⱼ(u) ·)`.
-  have hη₂ := second_derivative_symmetric_of_eventually
-    (eventually_of_mem hU fun _ hy ↦ (h.differentiableAt_entropy hy).hasFDerivAt) hη.hasFDerivAt
-  have hf₂ := second_derivative_symmetric_of_eventually
-    (eventually_of_mem hU fun _ hy ↦ (h.differentiableAt_flux hy j).hasFDerivAt) hf.hasFDerivAt
-  have hq₂ := second_derivative_symmetric_of_eventually
-    (eventually_of_mem hU fun _ hy ↦ (h.differentiableAt_entropyFlux hy j).hasFDerivAt)
-    (h.differentiableAt_fderiv_entropyFlux hU j hη hf).hasFDerivAt v w
-  rw [h.fderiv_fderiv_entropyFlux_apply hU j hη hf, h.fderiv_fderiv_entropyFlux_apply hU j hη hf,
-    hf₂ v w, add_left_inj] at hq₂
-  rw [hη₂ (fderiv ℝ (f j) u v) w, ← hq₂, hη₂]
+  · simp only [fderiv_zero_of_not_differentiableAt hη, zero_apply]
+  have hsymm_η := second_derivative_symmetric_of_eventually
+    (Filter.mem_of_superset hU fun y hy => (h.differentiableAt hy).hasFDerivAt) hη.hasFDerivAt
+  have hq := sub_eq_sub_of_hasFDerivAt_comp_sub (Y := f j) (A := fderiv ℝ η) (Q := q j)
+    (V := fun _ => (0 : E →L[ℝ] ℝ))
+    (Filter.mem_of_superset hU fun y hy => (h.hasFDerivAt hy j).congr_fderiv (sub_zero _).symm)
+    (Filter.mem_of_superset hU fun y hy => (h.differentiableAt_flux hy j).hasFDerivAt) hf
+    hη.hasFDerivAt (hasFDerivAt_const _ u) w v
+  simp only [zero_apply, sub_self, sub_eq_zero] at hq
+  exact (hsymm_η _ _).trans (hq.trans (hsymm_η _ _))
 
 end IsEntropyPair
 
@@ -296,8 +296,8 @@ theorem exists_isEntropyPair_quadratic_iff (hS : ∀ v w, S v w = S w v) {A : ι
   obtain ⟨u, hu⟩ := hU
   have hη : fderiv ℝ (fun u ↦ S u u / 2) = S := funext (S.fderiv_apply_self_div_two_of_symm hS)
   have hA : fderiv ℝ (A j) = fun _ ↦ A j := funext fun _ ↦ (A j).fderiv
-  have hsymm := h.isSymm_hessian_comp_fderiv (mem_interior_iff_mem_nhds.mp hu) j
-    (by simp only [hA]; exact differentiableAt_const _) v w
+  have hsymm := h.isSymm_hessian_comp_fderiv (mem_interior_iff_mem_nhds.mp hu) (j := j)
+    (by simp only [hA]; exact continuousAt_const) v w
   simpa [hη, hA, S.fderiv] using hsymm
 
 end Linear
@@ -367,5 +367,15 @@ theorem isEntropyPair_shallowWater (g : ℝ) :
     have hz' : z.1 ≠ 0 := hz.ne'
     convert ((((h₂.mul h₂).mul h₂).mul ((hinv z hz).mul (hinv z hz))).mul_const (2⁻¹ : ℝ)).add
       ((h₁.const_mul g).mul h₂) using 1 <;> ext <;> simp <;> field_simp <;> ring
+
+/-- Burgers' equation `∂ₜu + ∂ₓ(u²/2) = 0` has the entropy pair `(u²/2, u³/3)`. -/
+example : IsEntropyPair (fun (_ : Fin 1) (u : ℝ) => u ^ 2 / 2) Set.univ (fun u => u ^ 2 / 2)
+    (fun _ u => u ^ 3 / 3) := by
+  have hsq (u : ℝ) : HasDerivAt (fun u : ℝ => u ^ 2 / 2) u u :=
+    ((hasDerivAt_pow 2 u).div_const 2).congr_deriv (by norm_num)
+  refine isEntropyPair_iff.2 fun u _ =>
+    ⟨(hsq u).differentiableAt, fun _ => ⟨(hsq u).differentiableAt, ?_⟩⟩
+  rw [hasFDerivAt_iff_hasDerivAt, (hsq u).hasFDerivAt.fderiv]
+  exact ((hasDerivAt_pow 3 u).div_const 3).congr_deriv (by norm_num [sq])
 
 end TauCeti

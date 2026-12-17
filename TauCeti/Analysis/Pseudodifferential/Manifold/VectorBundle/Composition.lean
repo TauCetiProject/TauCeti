@@ -130,10 +130,9 @@ private theorem sectionClassicalPrincipalSymbol_eq_smul_of_forall
     sectionClassicalPrincipalSymbol m Q x ξ = c • sectionClassicalPrincipalSymbol m P x ξ := by
   set t := trivializationAt V E x
   set t' := trivializationAt W F x
-  obtain ⟨ρ, hρ, hρx⟩ := ContMDiffMap.exists_tsupport_subset_eventually_eq_one
-    (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞)
-    (inter_mem (t.open_baseSet.mem_nhds (FiberBundle.mem_baseSet_trivializationAt V E x))
-      (t'.open_baseSet.mem_nhds (FiberBundle.mem_baseSet_trivializationAt W F x)))
+  obtain ⟨ρ, hρ, hρx⟩ :=
+    ContMDiffMap.exists_tsupport_subset_baseSet_trivializationAt_eventually_eq_one
+      (I := 𝓘(ℝ, CoordinateSpace n)) (n := ∞) V E W F x
   have hρ1 : ρ x = 1 := hρx.self_of_nhds
   refine (sectionClassicalPrincipalSymbol_eq_iff hQ t ρ (hρ.trans inter_subset_left) t' ρ
     (hρ.trans inter_subset_right) (by simp [hρ1]) (by simp [hρ1]) ξ _).2 fun v ℓ ↦ ?_
