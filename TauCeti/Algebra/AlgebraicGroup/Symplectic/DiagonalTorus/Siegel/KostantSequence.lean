@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.AlgebraicGroup.Symplectic.DiagonalTorus.Siegel.WeylGroup
+import TauCeti.Data.Fin.Rev
 
 /-!
 # Kostant's sequences for the Siegel parabolic
@@ -80,11 +81,6 @@ private theorem range_siegelWeylPerm_inv_addNat (w : (diagonalRootDatum.{u} m).w
   simp_rw [← Fin.natAdd_eq_addNat]
   rw [Set.range_comp', Fin.range_natAdd, map_inv, Equiv.Perm.coe_inv, Equiv.image_symm_eq_preimage]
 
-/-- `k ↦ 2m - 1 - k` exchanges `0, …, m - 1` and `m, …, 2m - 1`. -/
-private theorem le_val_rev_iff (k : Fin (m + m)) : m ≤ (k.rev : ℕ) ↔ ¬m ≤ (k : ℕ) := by
-  rw [Fin.val_rev]
-  omega
-
 /-- **Kostant's sequence determines Kostant's representative**: two Weyl elements `w` with `w⁻¹`
 minimal in `w⁻¹ W_M` and with the same Kostant sequence are equal. -/
 theorem siegelKostantSequence_injOn :
@@ -103,7 +99,7 @@ theorem siegelKostantSequence_injOn :
     induction k using Fin.addCases with
     | left a =>
       rw [← Fin.rev_rev (Fin.castAdd m a), Fin.rev_castAdd, siegelWeylPerm_rev,
-        siegelWeylPerm_rev, le_val_rev_iff, le_val_rev_iff, hup]
+        siegelWeylPerm_rev, Fin.le_val_rev_iff, Fin.le_val_rev_iff, ← not_le, ← not_le, hup]
     | right a =>
       rw [Fin.natAdd_eq_addNat]
       exact hup a
