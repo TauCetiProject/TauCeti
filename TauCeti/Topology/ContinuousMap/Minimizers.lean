@@ -18,27 +18,27 @@ approximate minimizers of maps converging to `f` converge to the set of minimize
 
 ## Main results
 
-* `TauCeti.isClosed_setOf_forall_apply_le`: the minimizers of a continuous map form a closed
+* `Continuous.isClosed_setOf_forall_apply_le`: the minimizers of a continuous map form a closed
   set.
 * `TauCeti.isClosed_setOf_forall_le`: the minimizer relation is closed.
-* `TauCeti.tendsto_nhdsSet_setOf_forall_le`: approximate minimizers of maps converging to
-  `f` converge to the set of minimizers of `f`.
+* `Filter.Tendsto.nhdsSet_setOf_forall_le`: approximate minimizers of maps converging to `f`
+  converge to the set of minimizers of `f`.
 -/
 
 public section
 
 open Filter Set Topology
 
-namespace TauCeti
-
 variable {X : Type*} [TopologicalSpace X]
 
 /-- If every `Iic a` is closed, the minimizers of a continuous map form a closed set. -/
-theorem isClosed_setOf_forall_apply_le {α : Type*} [TopologicalSpace α] [Preorder α]
+theorem Continuous.isClosed_setOf_forall_apply_le {α : Type*} [TopologicalSpace α] [Preorder α]
     [ClosedIicTopology α] {f : X → α} (hf : Continuous f) :
     IsClosed {s | ∀ t, f s ≤ f t} := by
   simp only [ofPred_forall]
   exact isClosed_iInter fun t ↦ (isClosed_Iic (a := f t)).preimage hf
+
+namespace TauCeti
 
 /-- When evaluation is continuous, the pairs of a continuous map and a minimizer of the map
 form a closed set. -/
@@ -49,10 +49,12 @@ theorem isClosed_setOf_forall_le {α : Type*} [TopologicalSpace α] [Preorder α
   exact isClosed_iInter fun t ↦ isClosed_le continuous_eval
     (continuous_eval.comp (continuous_fst.prodMk continuous_const))
 
+end TauCeti
+
 /-- **Approximate minimizers converge to the minimizers.** On a compact space, if continuous maps
 `h a` converge to `f` and `u a` is an `ε a`-minimizer of `h a`, with `ε a → 0`, then `u a`
 converges to the set of minimizers of `f`. -/
-theorem tendsto_nhdsSet_setOf_forall_le {α : Type*} [TopologicalSpace α] [Preorder α]
+theorem Filter.Tendsto.nhdsSet_setOf_forall_le {α : Type*} [TopologicalSpace α] [Preorder α]
     [OrderClosedTopology α] [AddZeroClass α] [ContinuousAdd α] [CompactSpace X] {β : Type*}
     {l : Filter β} {h : β → C(X, α)} {f : C(X, α)} (hh : Tendsto h l (𝓝 f)) {ε : β → α}
     (hε : Tendsto ε l (𝓝 0)) {u : β → X} (hu : ∀ a t, h a (u a) ≤ h a t + ε a) :
@@ -81,5 +83,3 @@ theorem tendsto_nhdsSet_setOf_forall_le {α : Type*} [TopologicalSpace α] [Preo
   obtain ⟨x, hxT, hx⟩ := mem_iUnion₂.1 (ha hua)
   obtain ⟨t, ht⟩ := hno x hxT _ hx
   exact ht (hu a t)
-
-end TauCeti
