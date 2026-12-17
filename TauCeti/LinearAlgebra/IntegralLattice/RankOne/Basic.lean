@@ -83,6 +83,35 @@ theorem integralNorm_rankOne_eq {a : ℤ} (w : rankOne a) {k : ℤ}
     (hw : (w : ℚ) = k) : (rankOne a).integralNorm w = a * k ^ 2 := by
   rw [integralNorm_apply, integralForm_rankOne_eq w w hw hw, pow_two, mul_assoc]
 
+/-- The identification of `ℤ` with the carrier of the rank-one lattice `⟨a⟩`. -/
+noncomputable def rankOneCarrierEquiv (a : ℤ) : ℤ ≃ₗ[ℤ] rankOne a :=
+  (LinearEquiv.ofInjective (Algebra.linearMap ℤ ℚ)
+    (fun _ _ h ↦ Int.cast_injective h)).trans <|
+    LinearEquiv.ofEq _ (rankOne a).carrier <| by
+      ext x
+      simp [mem_rankOne_carrier_iff]
+
+/-- An integer viewed in `⟨a⟩` through `rankOneCarrierEquiv` is its rational cast. -/
+@[simp]
+theorem coe_rankOneCarrierEquiv_apply (a x : ℤ) :
+    ((rankOneCarrierEquiv a x : rankOne a) : ℚ) = (x : ℚ) := by
+  simp [rankOneCarrierEquiv]
+  rfl
+
+/-- The inverse of `rankOneCarrierEquiv` recovers the integer coordinate of a carrier vector. -/
+@[simp]
+theorem coe_rankOneCarrierEquiv_symm_apply (a : ℤ) (w : rankOne a) :
+    (((rankOneCarrierEquiv a).symm w : ℤ) : ℚ) = (w : ℚ) := by
+  simpa only [coe_rankOneCarrierEquiv_apply] using
+    congrArg (fun u : rankOne a ↦ (u : ℚ)) ((rankOneCarrierEquiv a).apply_symm_apply w)
+
+/-- The integral form of `⟨a⟩` in integer coordinates is `a * x * y`. -/
+@[simp]
+theorem integralForm_rankOneCarrierEquiv (a x y : ℤ) :
+    (rankOne a).integralForm (rankOneCarrierEquiv a x) (rankOneCarrierEquiv a y) = a * x * y :=
+  integralForm_rankOne_eq _ _
+    (coe_rankOneCarrierEquiv_apply a x) (coe_rankOneCarrierEquiv_apply a y)
+
 /-- Every member of the family has rank one, including the zero form. -/
 @[simp]
 theorem finrank_rankOne (a : ℤ) : finrank ℤ (rankOne a) = 1 := by

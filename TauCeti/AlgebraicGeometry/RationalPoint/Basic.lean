@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Proper
 public import TauCeti.AlgebraicGeometry.ResidueDegree
+import TauCeti.AlgebraicGeometry.ResidueField
 
 /-!
 # Rational points of a scheme over a base
@@ -366,3 +367,24 @@ end OverField
 end AlgebraicGeometry
 
 end TauCeti
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+/-- For a morphism `f : X ⟶ Spec K` to the spectrum of a field, the composite
+`Spec κ(x) ⟶ X ⟶ Spec K` is an isomorphism if and only if `f` has residue degree one at `x`. -/
+theorem isIso_fromSpecResidueField_comp_iff_residueDegree_eq_one {K : Type u} [Field K]
+    {X : Scheme.{u}} (f : X ⟶ Spec (.of K)) (x : X) :
+    IsIso (X.fromSpecResidueField x ≫ f) ↔ f.residueDegree x = 1 := by
+  have heq : X.fromSpecResidueField x ≫ f =
+      Spec.map (f.residueFieldMap x) ≫ (Spec (.of K)).fromSpecResidueField (f x) :=
+    (Scheme.Hom.SpecMap_residueFieldMap_fromSpecResidueField f x).symm
+  rw [heq, isIso_comp_right_iff, f.residueDegree_eq_one_iff x,
+    ← ConcreteCategory.isIso_iff_bijective]
+  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
+  · have : IsIso (Scheme.Spec.map (f.residueFieldMap x).op) := h
+    have := isIso_of_reflects_iso (f.residueFieldMap x).op Scheme.Spec
+    exact isIso_of_op (f.residueFieldMap x)
+  · have := h
+    infer_instance
+
+end AlgebraicGeometry.Scheme.Hom

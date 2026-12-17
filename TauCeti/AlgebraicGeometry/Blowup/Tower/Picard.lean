@@ -6,7 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
-public import TauCeti.AlgebraicGeometry.Blowup.Ample
+public import Mathlib.LinearAlgebra.Dimension.Finrank
+public import Mathlib.LinearAlgebra.FreeModule.Basic
+public import TauCeti.AlgebraicGeometry.Blowup.Tower.Projective
 public import TauCeti.AlgebraicGeometry.Blowup.Tower.RegularPoint
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Blowup
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.Ramification
@@ -14,22 +16,29 @@ import TauCeti.AlgebraicGeometry.Blowup.Point.Ramification
 import TauCeti.AlgebraicGeometry.Blowup.Point.Smooth
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.TensorProduct
 import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
+import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
 import TauCeti.AlgebraicGeometry.RationalPoint.AlgClosed
+import TauCeti.AlgebraicGeometry.RationalPoint.Basic
+import TauCeti.CategoryTheory.Comma.Over.OverClass
+import TauCeti.LinearAlgebra.Dimension.Prod
 
 /-!
 # Picard groups and intersection forms of regular point blowup towers
 
-For a regular point tower `T : BlowupTower X n Y` on a Noetherian regular integral scheme `X`:
+For a regular point tower `T : BlowupTower X n Y`:
 
-* `IsRegularPointTower.picardEquiv` gives `Pic(X) × ℤⁿ ≃+ Pic(Y)` via
-  `(a, c) ↦ T.toBase^* a + ∑ i, c i • Eᵢ`;
+* on a Noetherian regular integral scheme `X`, `IsRegularPointTower.picardEquiv` gives
+  `Pic(X) × ℤⁿ ≃+ Pic(Y)` via `(a, c) ↦ T.toBase^* a + ∑ i, c i • Eᵢ`, preserving freeness,
+  finite generation, and increasing Picard rank by `n` (`moduleFree_picard`, `moduleFinite_picard`,
+  `finrank_picard`);
 * over a field `k` with `X` projective over `k`, `classIntersectionNumber_picardHom` compares the
-  truncated Euler-characteristic expressions on `X` and `Y`. When both schemes have dimension at
-  most two, this identifies the intersection form on `Y` with the orthogonal sum of the form on
-  `X` and `n` diagonal summands `-[κ(pᵢ) : k]`;
+  truncated Euler-characteristic expressions on `X` and `Y` without requiring global regularity or
+  integrality. When both schemes have dimension at most two, this identifies the intersection form
+  on `Y` with the orthogonal sum of the form on `X` and `n` diagonal summands `-[κ(pᵢ) : k]`;
 * when every centre has residue degree one (`centreResidueDegree_eq_one_of_isAlgClosed` when `k` is
   algebraically closed), `Y` stays smooth of relative dimension two,
-  `K_Y = T.toBase^* K_X + ∑ i, Eᵢ`, and `K_Y² = K_X² - n`.
+  `K_Y = T.toBase^* K_X + ∑ i, Eᵢ`, `K_Y² = K_X² - n`, and
+  `rank Pic(Y) + K_Y² = rank Pic(X) + K_X²`.
 -/
 
 public section
@@ -44,25 +53,6 @@ universe u
 namespace TauCeti.AlgebraicGeometry.BlowupTower
 
 variable {X Y : Scheme.{u}} {n : ℕ}
-
-/-- Projectivity over an affine base is preserved along any blowup tower over a locally
-Noetherian base. -/
-theorem isProjectiveOver (R : Type u) [CommRing R] [IsLocallyNoetherian X]
-    [hX : X.Over (Spec (.of R))] [X.IsProjectiveOver R] {T : BlowupTower X n Y}
-    [hY : Y.Over (Spec (.of R))] [T.toBase.IsOver (Spec (.of R))] : Y.IsProjectiveOver R := by
-  revert hY ‹T.toBase.IsOver (Spec (.of R))›
-  induction T with
-  | nil =>
-    intro hY h; have heq := h.comp_over; rw [toBase_nil, Category.id_comp] at heq
-    have hOver : hY = hX := by cases hX; cases hY; cases heq; rfl
-    subst hOver; infer_instance
-  | snoc T I ih =>
-    intro hY h; have := T.isLocallyNoetherian
-    let : _ := (⟨T.toBase ≫ X ↘ Spec (.of R)⟩ : Scheme.Over _ (Spec (.of R)))
-    have : T.toBase.IsOver (Spec (.of R)) := ⟨rfl⟩; have := ih
-    have : I.blowupToBase.IsOver (Spec (.of R)) :=
-      ⟨by rw [← h.comp_over, toBase_snoc, Category.assoc]; rfl⟩
-    exact I.isProjectiveOver_blowup R
 
 /-- The `i`-th total exceptional class `Eᵢ`, pulled back along subsequent blowups. -/
 def exceptionalClass : {n : ℕ} → {Y : Scheme.{u}} → BlowupTower X n Y → Fin n →
@@ -115,16 +105,17 @@ theorem picardHom_snoc_toMul (T : BlowupTower X n Y) (I : Y.IdealSheafData)
     map_prod, map_zpow, ← LineBundleClass.pullbackHom_comp, MonoidHom.comp_apply,
     Function.comp_apply, mul_assoc]
 
-namespace IsRegularPointTower
+@[simp]
+theorem picardHom_apply_zero_right (T : BlowupTower X n Y) (a : Additive (LineBundleClass X)) :
+    T.picardHom (a, 0) = Additive.ofMul (LineBundleClass.pullback T.toBase a.toMul) :=
+  Additive.toMul.injective (by simp)
 
-/-- Two closed points with the same vanishing ideal are equal. -/
-private theorem eq_of_vanishingIdeal_closure_singleton_eq {p q : Y}
-    (hp : IsClosed ({p} : Set Y)) (hq : IsClosed ({q} : Set Y))
-    (h : vanishingIdeal ⟨closure {p}, isClosed_closure⟩ =
-      vanishingIdeal ⟨closure {q}, isClosed_closure⟩) : p = q := by
-  have hsup := congrArg (fun I : Y.IdealSheafData ↦ (I.support : Set Y)) h
-  simp only [coe_support_vanishingIdeal, hp.closure_eq, hq.closure_eq] at hsup
-  exact Set.singleton_eq_singleton_iff.mp hsup
+@[simp]
+theorem picardHom_apply_single (T : BlowupTower X n Y) (i : Fin n) :
+    T.picardHom (0, Pi.single i 1) = Additive.ofMul (T.exceptionalClass i) :=
+  Additive.toMul.injective (by simp [Pi.single_apply])
+
+namespace IsRegularPointTower
 
 /-- The residue degree `[κ(pᵢ) : k]` of the `i`-th centre of a regular point tower over a
 field `k`, with value zero for an infinite residue-field extension. -/
@@ -157,7 +148,7 @@ theorem centreResidueDegree_snoc_last (k : Type u) [Field k] [X.Over (Spec (.of 
       (T.toBase ≫ X ↘ Spec (.of k)).residueDegree p := by
   dsimp only [centreResidueDegree]; rw [Fin.snoc_last]
   have hspec := (snoc_iff.mp (hT.snoc p hp hreg hdim)).2.choose_spec
-  rw [eq_of_vanishingIdeal_closure_singleton_eq hspec.1 hp hspec.2.2.2.symm]
+  rw [vanishingIdeal_closure_singleton_inj.mp hspec.2.2.2.symm]
 
 /-- Over an algebraically closed field, every centre on a scheme locally of finite type has
 residue degree one. -/
@@ -229,20 +220,45 @@ theorem picardEquiv_apply_toMul [IsIntegral X] [IsNoetherian X] [IsRegular X]
 theorem picardEquiv_apply_zero_right [IsIntegral X] [IsNoetherian X] [IsRegular X]
     {T : BlowupTower X n Y} (hT : IsRegularPointTower X T) (a : Additive (LineBundleClass X)) :
     hT.picardEquiv (a, 0) = Additive.ofMul (LineBundleClass.pullback T.toBase a.toMul) :=
-  Additive.toMul.injective (by simp)
+  T.picardHom_apply_zero_right a
 
 @[simp]
 theorem picardEquiv_apply_single [IsIntegral X] [IsNoetherian X] [IsRegular X]
     {T : BlowupTower X n Y} (hT : IsRegularPointTower X T) (i : Fin n) :
     hT.picardEquiv (0, Pi.single i 1) = Additive.ofMul (T.exceptionalClass i) :=
-  Additive.toMul.injective (by simp [Pi.single_apply])
+  T.picardHom_apply_single i
+
+/-- A regular point tower preserves freeness of the Picard group. -/
+theorem moduleFree_picard [IsIntegral X] [IsNoetherian X] [IsRegular X] {T : BlowupTower X n Y}
+    (hT : IsRegularPointTower X T) [Module.Free ℤ (Additive (LineBundleClass X))] :
+    Module.Free ℤ (Additive (LineBundleClass Y)) :=
+  Module.Free.of_equiv hT.picardEquiv.toIntLinearEquiv
+
+/-- A regular point tower preserves finite generation of the Picard group. -/
+theorem moduleFinite_picard [IsIntegral X] [IsNoetherian X] [IsRegular X] {T : BlowupTower X n Y}
+    (hT : IsRegularPointTower X T) [Module.Finite ℤ (Additive (LineBundleClass X))] :
+    Module.Finite ℤ (Additive (LineBundleClass Y)) :=
+  Module.Finite.equiv hT.picardEquiv.toIntLinearEquiv
+
+/-- A regular point tower of length `n` increases the rank of a finitely generated base Picard
+group by `n`. -/
+theorem finrank_picard [IsIntegral X] [IsNoetherian X] [IsRegular X] {T : BlowupTower X n Y}
+    (hT : IsRegularPointTower X T) [Module.Finite ℤ (Additive (LineBundleClass X))] :
+    Module.finrank ℤ (Additive (LineBundleClass Y)) =
+      Module.finrank ℤ (Additive (LineBundleClass X)) + n := by
+  let e : ULift.{u + 1} (Fin n → ℤ) ≃ₗ[ℤ] (Fin n → ℤ) := ULift.moduleEquiv
+  rw [← hT.picardEquiv.toIntLinearEquiv.finrank_eq,
+    ← ((LinearEquiv.refl ℤ (Additive (LineBundleClass X))).prodCongr e).finrank_eq,
+    Module.finrank_prod_of_hasRankNullity (Module.rank_lt_aleph0 ℤ (Additive (LineBundleClass X)))
+      (Module.rank_lt_aleph0 ℤ (ULift.{u + 1} (Fin n → ℤ))),
+    e.finrank_eq, Module.finrank_fin_fun]
 
 section Intersection
 
 variable (k : Type u) [Field k] [hX : X.Over (Spec (.of k))]
 
 private theorem classIntersectionNumber_snoc_of_ker [Y.Over (Spec (.of k))]
-    [Y.IsProjectiveOver k] [IsRegular Y] {p : Y}
+    [Y.IsProjectiveOver k] {p : Y} [IsRegularLocalRing (Y.presheaf.stalk p)]
     (hp : IsClosed ({p} : Set Y)) (hdim : ringKrullDim (Y.presheaf.stalk p) = 2)
     (I : Y.IdealSheafData) (hI : (Y.fromSpecResidueField p).ker = I)
     [I.blowup.Over (Spec (.of k))] [I.blowupToBase.IsOver (Spec (.of k))]
@@ -258,7 +274,7 @@ private theorem classIntersectionNumber_snoc_of_ker [Y.Over (Spec (.of k))]
 is the expression on `X` minus the diagonal contribution weighted by the centre residue degrees.
 When `X` and `Y` have dimension at most two, this gives the orthogonal sum formula for their
 intersection forms. -/
-theorem classIntersectionNumber_picardHom [X.IsProjectiveOver k] [IsIntegral X] [IsRegular X]
+theorem classIntersectionNumber_picardHom [X.IsProjectiveOver k]
     {T : BlowupTower X n Y} (hT : IsRegularPointTower X T)
     [hY : Y.Over (Spec (.of k))] [T.toBase.IsOver (Spec (.of k))]
     (a b : Additive (LineBundleClass X) × (Fin n → ℤ)) :
@@ -269,13 +285,12 @@ theorem classIntersectionNumber_picardHom [X.IsProjectiveOver k] [IsIntegral X] 
   induction hT with
   | nil =>
     intro hY h
-    have heq := h.comp_over; rw [toBase_nil, Category.id_comp] at heq
-    have hOver : hY = hX := by cases hX; cases hY; cases heq; rfl
+    have hOver : hX = hY := OverClass.ext (by simpa [toBase_nil] using h.comp_over)
     subst hOver; simp
   | @snoc n Y T hT p hp hreg hdim ih =>
     intro _ h
     have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
-    have := T.isLocallyNoetherian; have := hT.isIntegral; have := hT.isRegular
+    have := T.isLocallyNoetherian
     let : Y.Over (Spec (.of k)) := ⟨T.toBase ≫ X ↘ Spec (.of k)⟩
     have : T.toBase.IsOver (Spec (.of k)) := ⟨rfl⟩; have := T.isProjectiveOver k
     have hcomp : (vanishingIdeal ⟨closure {p}, isClosed_closure⟩).blowupToBase.IsOver
@@ -304,36 +319,33 @@ theorem classIntersectionNumber_picardEquiv [X.IsProjectiveOver k] [IsIntegral X
 
 /-- Every total exceptional class of a regular point tower is orthogonal to pullbacks from the
 base. -/
-theorem classIntersectionNumber_exceptionalClass_pullback [X.IsProjectiveOver k] [IsIntegral X]
-    [IsRegular X] {T : BlowupTower X n Y} (hT : IsRegularPointTower X T)
+theorem classIntersectionNumber_exceptionalClass_pullback [X.IsProjectiveOver k]
+    {T : BlowupTower X n Y} (hT : IsRegularPointTower X T)
     [Y.Over (Spec (.of k))] [T.toBase.IsOver (Spec (.of k))] (i : Fin n) (a : LineBundleClass X) :
     Chow.classIntersectionNumber k Y (T.exceptionalClass i) (LineBundleClass.pullback T.toBase a) =
       0 := by
-  have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
-  simpa only [picardEquiv_apply_single, picardEquiv_apply_zero_right, toMul_ofMul, toMul_zero,
+  simpa only [picardHom_apply_single, picardHom_apply_zero_right, toMul_ofMul, toMul_zero,
     Chow.classIntersectionNumber_one_left, mul_zero, zero_mul, Pi.zero_apply,
     Finset.sum_const_zero, sub_zero]
-    using hT.classIntersectionNumber_picardEquiv k (0, Pi.single i 1) (Additive.ofMul a, 0)
+    using hT.classIntersectionNumber_picardHom k (0, Pi.single i 1) (Additive.ofMul a, 0)
 
 /-- The `i`-th total exceptional class has square minus the residue degree of its centre. -/
-theorem classIntersectionNumber_exceptionalClass_self [X.IsProjectiveOver k] [IsIntegral X]
-    [IsRegular X] {T : BlowupTower X n Y} (hT : IsRegularPointTower X T)
+theorem classIntersectionNumber_exceptionalClass_self [X.IsProjectiveOver k]
+    {T : BlowupTower X n Y} (hT : IsRegularPointTower X T)
     [Y.Over (Spec (.of k))] [T.toBase.IsOver (Spec (.of k))] (i : Fin n) :
     Chow.classIntersectionNumber k Y (T.exceptionalClass i) (T.exceptionalClass i) =
       -(hT.centreResidueDegree k i : ℤ) := by
-  have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
   simpa [Pi.single_apply]
-    using hT.classIntersectionNumber_picardEquiv k (0, Pi.single i 1) (0, Pi.single i 1)
+    using hT.classIntersectionNumber_picardHom k (0, Pi.single i 1) (0, Pi.single i 1)
 
 /-- Distinct total exceptional classes of a regular point tower are orthogonal, including when
 later centres are infinitely near. -/
-theorem classIntersectionNumber_exceptionalClass_of_ne [X.IsProjectiveOver k] [IsIntegral X]
-    [IsRegular X] {T : BlowupTower X n Y} (hT : IsRegularPointTower X T)
+theorem classIntersectionNumber_exceptionalClass_of_ne [X.IsProjectiveOver k]
+    {T : BlowupTower X n Y} (hT : IsRegularPointTower X T)
     [Y.Over (Spec (.of k))] [T.toBase.IsOver (Spec (.of k))] {i j : Fin n} (hne : i ≠ j) :
     Chow.classIntersectionNumber k Y (T.exceptionalClass i) (T.exceptionalClass j) = 0 := by
-  have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
   simpa [Pi.single_apply, hne, hne.symm]
-    using hT.classIntersectionNumber_picardEquiv k (0, Pi.single i 1) (0, Pi.single j 1)
+    using hT.classIntersectionNumber_picardHom k (0, Pi.single i 1) (0, Pi.single j 1)
 
 end Intersection
 
@@ -341,24 +353,13 @@ section Canonical
 
 variable (k : Type u) [Field k] [hX : X.Over (Spec (.of k))]
 
-private theorem etale_fromSpecResidueField_comp_of_residueDegree_eq_one
-    {Z : Scheme.{u}} (f : Z ⟶ Spec (.of k)) {p : Z} (hdeg : f.residueDegree p = 1) :
-    Etale (Z.fromSpecResidueField p ≫ f) := by
-  have : IsIso (f.residueFieldMap p) :=
-    (ConcreteCategory.isIso_iff_bijective _).mpr ((f.residueDegree_eq_one_iff p).mp hdeg)
-  have heq : Z.fromSpecResidueField p ≫ f =
-      Spec.map (f.residueFieldMap p) ≫ (Spec (.of k)).fromSpecResidueField (f p) :=
-    (Scheme.Hom.SpecMap_residueFieldMap_fromSpecResidueField f p).symm
-  have : IsIso (Z.fromSpecResidueField p ≫ f) := by rw [heq]; exact IsIso.comp_isIso
-  infer_instance
-
 private theorem smoothOfRelativeDimension_snoc_of_ker {Z : Scheme.{u}} (f : Z ⟶ Spec (.of k))
     [SmoothOfRelativeDimension 2 f] {p : Z} (hp : IsClosed ({p} : Set Z))
     (hdeg : f.residueDegree p = 1) (I : Z.IdealSheafData)
     (hI : (Z.fromSpecResidueField p).ker = I) :
     SmoothOfRelativeDimension 2 (I.blowupToBase ≫ f) := by
   subst hI
-  have := etale_fromSpecResidueField_comp_of_residueDegree_eq_one k f hdeg
+  have := (f.isIso_fromSpecResidueField_comp_iff_residueDegree_eq_one p).mpr hdeg
   exact Scheme.Hom.smoothOfRelativeDimension_blowupToBase_comp_of_closedPoint f hp
 
 /-- **Smoothness of a regular point tower with rational centres.** Blowing up closed points of
@@ -372,8 +373,7 @@ theorem smoothOfRelativeDimension_of_centreResidueDegree_eq_one
   induction hT with
   | nil =>
     intro hY h
-    have heq := h.comp_over; rw [toBase_nil, Category.id_comp] at heq
-    have hOver : hY = hX := by cases hX; cases hY; cases heq; rfl
+    have hOver : hX = hY := OverClass.ext (by simpa [toBase_nil] using h.comp_over)
     subst hOver; infer_instance
   | @snoc n Y T hT p hp hreg hdim ih =>
     intro hY h
@@ -432,8 +432,7 @@ theorem mk_canonicalBundle_of_centreResidueDegree_eq_one
   induction hT with
   | nil =>
     intro hY h
-    have heq := h.comp_over; rw [toBase_nil, Category.id_comp] at heq
-    have hOver : hY = hX := by cases hX; cases hY; cases heq; rfl
+    have hOver : hX = hY := OverClass.ext (by simpa [toBase_nil] using h.comp_over)
     subst hOver
     simp only [toBase_nil, LineBundleClass.pullback_id, Finset.univ_eq_empty, Finset.prod_empty,
       mul_one]
@@ -460,32 +459,43 @@ theorem mk_canonicalBundle_of_centreResidueDegree_eq_one
 
 /-- Each blowup of a closed `k`-rational point lowers `K²` by one: `K_Y² = K_X² - n`. -/
 theorem classIntersectionNumber_canonicalBundle_self_of_centreResidueDegree_eq_one
-    [SmoothOfRelativeDimension 2 (X ↘ Spec (.of k))] [X.IsProjectiveOver k] [IsIntegral X]
+    [SmoothOfRelativeDimension 2 (X ↘ Spec (.of k))] [X.IsProjectiveOver k]
     {T : BlowupTower X n Y} (hT : IsRegularPointTower X T)
     [Y.Over (Spec (.of k))] [T.toBase.IsOver (Spec (.of k))]
     (hdeg : ∀ i, hT.centreResidueDegree k i = 1) :
-    haveI := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
-    haveI := T.isProjectiveOver k; haveI := hT.isIntegral
     haveI := hT.smoothOfRelativeDimension_of_centreResidueDegree_eq_one k hdeg
-    haveI : Smooth (Y ↘ Spec (.of k)) := SmoothOfRelativeDimension.smooth 2 _
-    haveI := AlgebraicGeometry.IsRegular.of_smooth (Y ↘ Spec (.of k))
     Chow.classIntersectionNumber k Y
         (LineBundleClass.mk (Y.canonicalBundle k 2)) (LineBundleClass.mk (Y.canonicalBundle k 2)) =
       Chow.classIntersectionNumber k X
         (LineBundleClass.mk (X.canonicalBundle k 2))
         (LineBundleClass.mk (X.canonicalBundle k 2)) - n := by
-  have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
-  have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
-  have : Smooth (X ↘ Spec (.of k)) := SmoothOfRelativeDimension.smooth 2 _
-  have := T.isProjectiveOver k; have := hT.isIntegral
-  have := AlgebraicGeometry.IsRegular.of_smooth (X ↘ Spec (.of k))
   have := hT.smoothOfRelativeDimension_of_centreResidueDegree_eq_one k hdeg
-  have : Smooth (Y ↘ Spec (.of k)) := SmoothOfRelativeDimension.smooth 2 _
-  have := AlgebraicGeometry.IsRegular.of_smooth (Y ↘ Spec (.of k))
-  have hK : LineBundleClass.mk (Y.canonicalBundle k 2) = (hT.picardEquiv
+  have hK : LineBundleClass.mk (Y.canonicalBundle k 2) = (T.picardHom
       (Additive.ofMul (LineBundleClass.mk (X.canonicalBundle k 2)), fun _ ↦ 1)).toMul := by
     rw [hT.mk_canonicalBundle_of_centreResidueDegree_eq_one k hdeg]; simp
-  rw [hK, hT.classIntersectionNumber_picardEquiv k]; simp [hdeg]
+  rw [hK, hT.classIntersectionNumber_picardHom k]; simp [hdeg]
+
+/-- **Invariance of `rank Pic + K²` under rational-centre point blow-ups.** -/
+theorem finrank_picard_add_canonical_self_of_centreResidueDegree_eq_one
+    [SmoothOfRelativeDimension 2 (X ↘ Spec (.of k))] [X.IsProjectiveOver k] [IsIntegral X]
+    [Module.Finite ℤ (Additive (LineBundleClass X))] {T : BlowupTower X n Y}
+    (hT : IsRegularPointTower X T) [Y.Over (Spec (.of k))] [T.toBase.IsOver (Spec (.of k))]
+    (hdeg : ∀ i, hT.centreResidueDegree k i = 1) :
+    haveI := hT.smoothOfRelativeDimension_of_centreResidueDegree_eq_one k hdeg
+    (Module.finrank ℤ (Additive (LineBundleClass Y)) : ℤ) +
+        Chow.classIntersectionNumber k Y (LineBundleClass.mk (Y.canonicalBundle k 2))
+          (LineBundleClass.mk (Y.canonicalBundle k 2)) =
+      (Module.finrank ℤ (Additive (LineBundleClass X)) : ℤ) +
+        Chow.classIntersectionNumber k X (LineBundleClass.mk (X.canonicalBundle k 2))
+          (LineBundleClass.mk (X.canonicalBundle k 2)) := by
+  have : Smooth (X ↘ Spec (.of k)) := SmoothOfRelativeDimension.smooth 2 _
+  have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
+  have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
+  have : IsRegular X := AlgebraicGeometry.IsRegular.of_smooth (X ↘ Spec (.of k))
+  have := hT.smoothOfRelativeDimension_of_centreResidueDegree_eq_one k hdeg
+  rw [hT.finrank_picard, Nat.cast_add,
+    hT.classIntersectionNumber_canonicalBundle_self_of_centreResidueDegree_eq_one k hdeg]
+  ring
 
 end Canonical
 

@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Blowup.Tower.Picard
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Bilinear
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.ProjectivePlane
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Smooth
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra.KrullDimension
 public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Sum
 public import TauCeti.LinearAlgebra.IntegralLattice.RankOne.Basic
@@ -16,7 +17,6 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Rationalization
 public import TauCeti.LinearAlgebra.IntegralLattice.Unimodular
 public import TauCeti.LinearAlgebra.IntegralLattice.Unit
 import TauCeti.AlgebraicGeometry.Modules.Differentials.ProjectiveSpace
-import TauCeti.LinearAlgebra.Dimension.Prod
 
 /-!
 # Picard lattices of the projective plane and point blow-up towers
@@ -36,8 +36,11 @@ surface intersection pairing defines the **Picard lattice** `picardLattice k hdi
   `TauCeti.AlgebraicGeometry.Chow.finrank_picard_add_canonical_self_projectivePlane`:
   `Pic(ℙ²) ≅ ⟨1⟩` and `rank Pic(ℙ²) + K_{ℙ²}² = 10`.
 * `TauCeti.AlgebraicGeometry.Chow.picardLatticeBlowupTowerRationalIsometry`,
-  `TauCeti.AlgebraicGeometry.Chow.finrank_picard_add_canonical_self_of_isRegularPointTower`:
-  point blow-ups yield `Pic(Y) ≅ Pic(X) ⊕ -I_n` and preserve `rank Pic + K²`.
+  `TauCeti.AlgebraicGeometry.Chow.isUnimodular_picardLattice_iff_of_isRegularPointTower`,
+  `TauCeti.AlgebraicGeometry.Chow.signature_picardLattice_of_isRegularPointTower`:
+  point blow-ups yield `Pic(Y) ≅ Pic(X) ⊕ -I_n` and preserve unimodularity (for `rank Pic + K²`
+  invariance, see
+  `IsRegularPointTower.finrank_picard_add_canonical_self_of_centreResidueDegree_eq_one`).
 -/
 
 public section
@@ -86,37 +89,12 @@ theorem finrank_picardLattice (hdim : topologicalKrullDim X ≤ 2) :
 
 end PicardLattice
 
-section CarrierHelpers
-
-private noncomputable def rankOneCarrierEquiv (a : ℤ) : ℤ ≃ₗ[ℤ] IntegralLattice.rankOne a :=
-  (LinearEquiv.ofInjective (Algebra.linearMap ℤ ℚ) (FaithfulSMul.algebraMap_injective ℤ ℚ)).trans <|
-    LinearEquiv.ofEq _ (IntegralLattice.rankOne a).carrier <| by
-      ext x
-      simp [IntegralLattice.mem_rankOne_carrier_iff]
-
-private theorem integralForm_rankOneCarrierEquiv (a x y : ℤ) :
-    (IntegralLattice.rankOne a).integralForm
-      (rankOneCarrierEquiv a x) (rankOneCarrierEquiv a y) = a * x * y :=
-  IntegralLattice.integralForm_rankOne_eq _ _ rfl rfl
-
-end CarrierHelpers
-
 section ProjectivePlane
 
 variable {k V : Type u} [Field k] [AddCommGroup V] [Module k V]
 
-/-- `Proj (Sym V)` with `dim V = d + 1` is smooth of relative dimension `d` over `Spec k`. -/
-theorem smoothOfRelativeDimension_proj_of_finrank_eq_succ {d : ℕ}
-    (hV : Module.finrank k V = d + 1) :
-    haveI : Module.Finite k V := Module.finite_of_finrank_eq_succ hV
-    SmoothOfRelativeDimension d (Proj (homogeneousSubmodule k V) ↘ Spec (.of k)) := by
-  have : Module.Finite k V := Module.finite_of_finrank_eq_succ hV
-  let b : Module.Basis (Fin (d + 1)) k V := Module.finBasisOfFinrankEq k V hV
-  rw [over_eq_projToSpec]; simpa using smoothOfRelativeDimension_projToSpec k b
-
 /-- **Self-intersection of the canonical class on `ℙ²`.** `K_{ℙ²}² = 9`. -/
 theorem classIntersectionNumber_canonicalBundle_projectivePlane (hV : Module.finrank k V = 3) :
-    haveI : Module.Finite k V := Module.finite_of_finrank_eq_succ hV
     haveI := smoothOfRelativeDimension_proj_of_finrank_eq_succ (k := k) (d := 2) hV
     classIntersectionNumber k (Proj (homogeneousSubmodule k V))
       (LineBundleClass.mk ((Proj (homogeneousSubmodule k V)).canonicalBundle k 2))
@@ -133,33 +111,6 @@ theorem classIntersectionNumber_canonicalBundle_projectivePlane (hV : Module.fin
   have hdeg : -((2 : ℕ) + 1 : ℤ) = -3 := by norm_num
   simp only [hdeg, intersectionNumber_twistingSheaf hV (-3) (-3)]; norm_num
 
-/-- The Picard group of `Proj (Sym V)` is free over `ℤ` when `dim V ≥ 2`. -/
-theorem moduleFree_picard_proj (hV : 2 ≤ Module.finrank k V) :
-    Module.Free ℤ (Additive (LineBundleClass (Proj (homogeneousSubmodule k V)))) :=
-  Module.Free.of_equiv (picardTwistEquiv hV).toIntLinearEquiv.symm
-
-/-- The Picard group of `Proj (Sym V)` is finitely generated over `ℤ` when `dim V ≥ 2`. -/
-theorem moduleFinite_picard_proj (hV : 2 ≤ Module.finrank k V) :
-    Module.Finite ℤ (Additive (LineBundleClass (Proj (homogeneousSubmodule k V)))) :=
-  Module.Finite.equiv (picardTwistEquiv hV).toIntLinearEquiv.symm
-
-/-- The Picard rank of `Proj (Sym V)` is one when `dim V ≥ 2`. -/
-@[simp]
-theorem finrank_picard_proj (hV : 2 ≤ Module.finrank k V) :
-    Module.finrank ℤ (Additive (LineBundleClass (Proj (homogeneousSubmodule k V)))) = 1 := by
-  rw [(picardTwistEquiv hV).toIntLinearEquiv.finrank_eq, Module.finrank_self]
-
-private lemma projFacts (hV : Module.finrank k V = 3) :
-    Module.Finite k V ∧ Nontrivial V ∧ IsRegular (Proj (homogeneousSubmodule k V)) ∧
-      SmoothOfRelativeDimension 2 (Proj (homogeneousSubmodule k V) ↘ Spec (.of k)) ∧
-      Module.Free ℤ (Additive (LineBundleClass (Proj (homogeneousSubmodule k V)))) ∧
-      Module.Finite ℤ (Additive (LineBundleClass (Proj (homogeneousSubmodule k V)))) := by
-  have := Module.finite_of_finrank_eq_succ hV
-  exact ⟨this, Module.nontrivial_of_finrank_eq_succ hV,
-    IsRegular.of_smooth (Proj (homogeneousSubmodule k V) ↘ Spec (.of k)),
-    smoothOfRelativeDimension_proj_of_finrank_eq_succ (d := 2) hV,
-    moduleFree_picard_proj (by omega), moduleFinite_picard_proj (by omega)⟩
-
 /-- **The Picard lattice of `ℙ²` is `⟨1⟩`.** -/
 noncomputable def picardLatticeProjectivePlaneIsometry (hV : Module.finrank k V = 3) :
     haveI := Module.finite_of_finrank_eq_succ hV; haveI := Module.nontrivial_of_finrank_eq_succ hV
@@ -168,15 +119,20 @@ noncomputable def picardLatticeProjectivePlaneIsometry (hV : Module.finrank k V 
     haveI := moduleFinite_picard_proj (k := k) (V := V) (by omega)
     (picardLattice k (topologicalKrullDim_proj_le_of_finrank_eq_succ hV)).Isometry
       (IntegralLattice.rankOne 1) := by
-  obtain ⟨_, _, _, _, _, _⟩ := projFacts (k := k) hV
+  have := Module.finite_of_finrank_eq_succ hV
+  have := Module.nontrivial_of_finrank_eq_succ hV
+  have := IsRegular.of_smooth (Proj (homogeneousSubmodule k V) ↘ Spec (.of k))
+  have := moduleFree_picard_proj (k := k) (V := V) (by omega)
+  have := moduleFinite_picard_proj (k := k) (V := V) (by omega)
   let hdim := topologicalKrullDim_proj_le_of_finrank_eq_succ hV
   let e : picardLattice k hdim ≃ₗ[ℤ] IntegralLattice.rankOne 1 :=
     (picardLatticeCarrierEquiv k hdim).symm.trans
-      ((picardTwistEquiv (by omega)).toIntLinearEquiv.trans (rankOneCarrierEquiv 1))
+      ((picardTwistEquiv (by omega)).toIntLinearEquiv.trans
+        (IntegralLattice.rankOneCarrierEquiv 1))
   refine IntegralLattice.Isometry.ofCarrierEquiv e fun x y ↦ ?_
   obtain ⟨a, rfl⟩ := (picardLatticeCarrierEquiv k hdim).surjective x
   obtain ⟨b, rfl⟩ := (picardLatticeCarrierEquiv k hdim).surjective y
-  simp [e, integralForm_rankOneCarrierEquiv, classIntersectionNumber_projectivePlane hV]
+  simp [e, classIntersectionNumber_projectivePlane hV]
 
 /-- The Picard lattice of `ℙ²` is unimodular. -/
 theorem isUnimodular_picardLattice_projectivePlane (hV : Module.finrank k V = 3) :
@@ -200,58 +156,18 @@ theorem signature_picardLattice_projectivePlane (hV : Module.finrank k V = 3) :
 
 /-- Noether's relation on `ℙ²`: `rank Pic(ℙ²) + K_{ℙ²}² = 10`. -/
 theorem finrank_picard_add_canonical_self_projectivePlane (hV : Module.finrank k V = 3) :
-    haveI := Module.finite_of_finrank_eq_succ hV
     haveI := smoothOfRelativeDimension_proj_of_finrank_eq_succ (k := k) (d := 2) hV
     (Module.finrank ℤ (Additive (LineBundleClass (Proj (homogeneousSubmodule k V)))) : ℤ) +
       classIntersectionNumber k (Proj (homogeneousSubmodule k V))
         (LineBundleClass.mk ((Proj (homogeneousSubmodule k V)).canonicalBundle k 2))
         (LineBundleClass.mk ((Proj (homogeneousSubmodule k V)).canonicalBundle k 2)) = 10 := by
-  obtain ⟨_, _, _, _, _, _⟩ := projFacts (k := k) hV
+  have := smoothOfRelativeDimension_proj_of_finrank_eq_succ (k := k) (d := 2) hV
   rw [finrank_picard_proj (by omega),
     classIntersectionNumber_canonicalBundle_projectivePlane hV]; norm_num
 
 end ProjectivePlane
 
 section BlowupTower
-
-/-- A regular point tower preserves freeness of the Picard group. -/
-theorem moduleFree_picard_of_isRegularPointTower {X Y : Scheme.{u}} {n : ℕ} [IsIntegral X]
-    [IsNoetherian X] [IsRegular X] {T : BlowupTower X n Y}
-    (hT : BlowupTower.IsRegularPointTower X T) [Module.Free ℤ (Additive (LineBundleClass X))] :
-    Module.Free ℤ (Additive (LineBundleClass Y)) :=
-  Module.Free.of_equiv hT.picardEquiv.toIntLinearEquiv
-
-/-- A regular point tower preserves finite generation of the Picard group. -/
-theorem moduleFinite_picard_of_isRegularPointTower {X Y : Scheme.{u}} {n : ℕ} [IsIntegral X]
-    [IsNoetherian X] [IsRegular X] {T : BlowupTower X n Y}
-    (hT : BlowupTower.IsRegularPointTower X T) [Module.Finite ℤ (Additive (LineBundleClass X))] :
-    Module.Finite ℤ (Additive (LineBundleClass Y)) :=
-  Module.Finite.equiv hT.picardEquiv.toIntLinearEquiv
-
-/-- A regular point tower of length `n` increases the rank of a finitely generated base Picard
-group by `n`. -/
-theorem finrank_picard_of_isRegularPointTower {X Y : Scheme.{u}} {n : ℕ} [IsIntegral X]
-    [IsNoetherian X] [IsRegular X] {T : BlowupTower X n Y}
-    (hT : BlowupTower.IsRegularPointTower X T)
-    [Module.Finite ℤ (Additive (LineBundleClass X))] :
-    Module.finrank ℤ (Additive (LineBundleClass Y)) =
-      Module.finrank ℤ (Additive (LineBundleClass X)) + n := by
-  let e : ULift.{u + 1} (Fin n → ℤ) ≃ₗ[ℤ] (Fin n → ℤ) := ULift.moduleEquiv
-  rw [← hT.picardEquiv.toIntLinearEquiv.finrank_eq,
-    ← ((LinearEquiv.refl ℤ (Additive (LineBundleClass X))).prodCongr e).finrank_eq,
-    Module.finrank_prod_of_hasRankNullity (Module.rank_lt_aleph0 ℤ (Additive (LineBundleClass X)))
-      (Module.rank_lt_aleph0 ℤ (ULift.{u + 1} (Fin n → ℤ))),
-    e.finrank_eq, Module.finrank_fin_fun]
-
-private lemma towerFacts {k : Type u} [Field k] {X Y : Scheme.{u}} {n : ℕ}
-    [X.Over (Spec (.of k))] [X.IsProjectiveOver k] [IsIntegral X] [IsRegular X]
-    {T : BlowupTower X n Y} (hT : BlowupTower.IsRegularPointTower X T)
-    [Y.Over (Spec (.of k))] [T.toBase.IsOver (Spec (.of k))] :
-    IsLocallyNoetherian X ∧ IsNoetherian X ∧
-      Y.IsProjectiveOver k ∧ IsIntegral Y ∧ IsRegular Y := by
-  have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
-  exact ⟨this, isNoetherian_of_finiteType (X ↘ Spec (.of k)),
-    T.isProjectiveOver k, hT.isIntegral, hT.isRegular⟩
 
 variable {k : Type u} [Field k] {X Y : Scheme.{u}} {n : ℕ}
   [X.Over (Spec (.of k))] [X.IsProjectiveOver k] [IsIntegral X] [IsRegular X]
@@ -267,13 +183,15 @@ noncomputable def picardLatticeBlowupTowerRationalIsometry
     haveI := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
     haveI : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
     haveI := T.isProjectiveOver k; haveI := hT.isIntegral; haveI := hT.isRegular
-    haveI := moduleFree_picard_of_isRegularPointTower hT
-    haveI := moduleFinite_picard_of_isRegularPointTower hT
+    haveI := hT.moduleFree_picard
+    haveI := hT.moduleFinite_picard
     (picardLattice k hdimY).Isometry
       ((picardLattice k hdimX).orthogonalSum (-IntegralLattice.unitLattice (Fin n))) := by
-  obtain ⟨_, _, _, _, _⟩ := towerFacts (k := k) hT
-  haveI := moduleFree_picard_of_isRegularPointTower hT
-  haveI := moduleFinite_picard_of_isRegularPointTower hT
+  have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
+  have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
+  have := T.isProjectiveOver k; have := hT.isIntegral; have := hT.isRegular
+  have := hT.moduleFree_picard
+  have := hT.moduleFinite_picard
   let eU : (Fin n → ℤ) ≃ₗ[ℤ] ↥(-IntegralLattice.unitLattice (Fin n)) :=
     (IntegralLattice.ofGramMatrixBasisFunEquiv (ι := Fin n) 1 Matrix.isSymm_one).trans <|
       LinearEquiv.ofEq _ (-IntegralLattice.unitLattice (Fin n)).carrier <| by
@@ -310,12 +228,14 @@ theorem isUnimodular_picardLattice_iff_of_isRegularPointTower
     haveI := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
     haveI : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
     haveI := T.isProjectiveOver k; haveI := hT.isIntegral; haveI := hT.isRegular
-    haveI := moduleFree_picard_of_isRegularPointTower hT
-    haveI := moduleFinite_picard_of_isRegularPointTower hT
+    haveI := hT.moduleFree_picard
+    haveI := hT.moduleFinite_picard
     (picardLattice k hdimY).IsUnimodular ↔ (picardLattice k hdimX).IsUnimodular := by
-  obtain ⟨_, _, _, _, _⟩ := towerFacts (k := k) hT
-  have := moduleFree_picard_of_isRegularPointTower hT
-  have := moduleFinite_picard_of_isRegularPointTower hT
+  have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
+  have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
+  have := T.isProjectiveOver k; have := hT.isIntegral; have := hT.isRegular
+  have := hT.moduleFree_picard
+  have := hT.moduleFinite_picard
   rw [(picardLatticeBlowupTowerRationalIsometry hT hdimX hdimY hdeg).isUnimodular_iff,
     IntegralLattice.isUnimodular_orthogonalSum_iff, IntegralLattice.isUnimodular_neg_iff]
   exact and_iff_left (IntegralLattice.isUnimodular_unitLattice (Fin n))
@@ -328,38 +248,21 @@ theorem signature_picardLattice_of_isRegularPointTower
     haveI := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
     haveI : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
     haveI := T.isProjectiveOver k; haveI := hT.isIntegral; haveI := hT.isRegular
-    haveI := moduleFree_picard_of_isRegularPointTower hT
-    haveI := moduleFinite_picard_of_isRegularPointTower hT
+    haveI := hT.moduleFree_picard
+    haveI := hT.moduleFinite_picard
     (picardLattice k hdimY).signature = ((picardLattice k hdimX).sigPos,
       (picardLattice k hdimX).sigNull, (picardLattice k hdimX).sigNeg + n) := by
-  obtain ⟨_, _, _, _, _⟩ := towerFacts (k := k) hT
-  have := moduleFree_picard_of_isRegularPointTower hT
-  have := moduleFinite_picard_of_isRegularPointTower hT
+  have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
+  have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
+  have := T.isProjectiveOver k; have := hT.isIntegral; have := hT.isRegular
+  have := hT.moduleFree_picard
+  have := hT.moduleFinite_picard
   have hsig := IntegralLattice.unitLattice_signature (Fin n)
   simp only [IntegralLattice.signature, Fintype.card_fin, Prod.mk.injEq] at hsig
   rw [(picardLatticeBlowupTowerRationalIsometry hT hdimX hdimY hdeg).signature_eq,
     IntegralLattice.signature_orthogonalSum, IntegralLattice.sigPos_neg,
     IntegralLattice.sigNull_neg, IntegralLattice.sigNeg_neg, hsig.2.2, hsig.2.1, hsig.1,
     add_zero, add_zero]
-
-/-- **Invariance of `rank Pic + K²` under rational-centre point blow-ups.** -/
-theorem finrank_picard_add_canonical_self_of_isRegularPointTower
-    [SmoothOfRelativeDimension 2 (X ↘ Spec (.of k))]
-    [Module.Finite ℤ (Additive (LineBundleClass X))]
-    (hdeg : ∀ i, hT.centreResidueDegree k i = 1) :
-    haveI := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
-    haveI := T.isProjectiveOver k; haveI := hT.isIntegral; haveI := hT.isRegular
-    haveI := hT.smoothOfRelativeDimension_of_centreResidueDegree_eq_one k hdeg
-    (Module.finrank ℤ (Additive (LineBundleClass Y)) : ℤ) +
-        classIntersectionNumber k Y (LineBundleClass.mk (Y.canonicalBundle k 2))
-          (LineBundleClass.mk (Y.canonicalBundle k 2)) =
-      (Module.finrank ℤ (Additive (LineBundleClass X)) : ℤ) +
-        classIntersectionNumber k X (LineBundleClass.mk (X.canonicalBundle k 2))
-          (LineBundleClass.mk (X.canonicalBundle k 2)) := by
-  obtain ⟨_, _, _, _, _⟩ := towerFacts (k := k) hT
-  have := hT.smoothOfRelativeDimension_of_centreResidueDegree_eq_one k hdeg
-  rw [finrank_picard_of_isRegularPointTower hT, Nat.cast_add,
-    hT.classIntersectionNumber_canonicalBundle_self_of_centreResidueDegree_eq_one k hdeg]; ring
 
 end BlowupTower
 
