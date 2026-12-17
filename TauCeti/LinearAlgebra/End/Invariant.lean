@@ -16,6 +16,7 @@ public import TauCeti.LinearAlgebra.Prod.Shear
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
 import Mathlib.RingTheory.Finiteness.Cardinality
 import TauCeti.Algebra.Group.Semiconj
+import TauCeti.Algebra.Module.Projective.Schanuel
 import TauCeti.LinearAlgebra.LinearMap.Range
 import TauCeti.LinearAlgebra.Submodule.Basic
 
@@ -124,12 +125,9 @@ theorem LinearMap.range_mem_invtSubmodule_iff_exists_comp_eq_comp_of_projective
     LinearMap.range j ∈ g.invtSubmodule ↔ ∃ a : Module.End R M', g ∘ₗ j = j ∘ₗ a := by
   rw [Module.End.mem_invtSubmodule]
   refine ⟨fun h ↦ ?_, fun ⟨_, ha⟩ ↦ LinearMap.range_le_comap_range_of_comp_eq ha⟩
-  -- Lift `g ∘ j`, as a map into the range of `j`, along the surjection of the source onto it.
-  obtain ⟨a, ha⟩ := Module.projective_lifting_property j.rangeRestrict
-    (g.restrict h ∘ₗ j.rangeRestrict) j.surjective_rangeRestrict
-  refine ⟨a, LinearMap.ext fun x ↦ ?_⟩
-  simpa only [LinearMap.comp_apply, LinearMap.coe_restrict_apply, LinearMap.rangeRestrict,
-    LinearMap.codRestrict_apply] using (congrArg Subtype.val (LinearMap.congr_fun ha x)).symm
+  -- `g ∘ j` has range in that of `j`, so it factors through `j`.
+  exact (TauCeti.exists_comp_eq_of_range_le (a := g ∘ₗ j) (b := j)
+    (by rw [LinearMap.range_comp]; exact Submodule.map_le_iff_le_comap.2 h)).imp fun _ ha ↦ ha.symm
 
 /-- Over a finite semiring, an endomorphism of a finite module has finitely many invariant
 submodules. -/

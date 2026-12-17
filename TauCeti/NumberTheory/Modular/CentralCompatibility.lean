@@ -142,14 +142,13 @@ theorem mul_eq_mul_and_sq_mul_eq_smul_iff_of_mul_eq_mul {R α l m n : Type*} [Se
     (A B : Matrix m m R) (ε : α) :
     (X' * (P * J) = P * J * A ∧ Y' * (P * J) = P * J * B ∧ X' ^ 2 * (P * J) = ε • (P * J)) ↔
       X * J = J * A ∧ Y * J = J * B ∧ X ^ 2 * J = ε • J := by
-  have hcancel {M N : Matrix n m R} : P * M = P * N ↔ M = N :=
-    ⟨mul_left_cancel_of_mulVec_injective hP, congrArg (P * ·)⟩
   -- Each equation for `P J` is `P` times the corresponding equation for `J`.
   have hmul {M : Matrix n n R} {M' : Matrix l l R} (h : P * M = M' * P) :
       M' * (P * J) = P * (M * J) := by
     rw [← Matrix.mul_assoc, ← h, Matrix.mul_assoc]
   rw [hmul hX, hmul hY, hmul (pow_mul_eq_mul_pow_of_mul_eq_mul hX.symm 2).symm, Matrix.mul_assoc,
-    Matrix.mul_assoc, ← Matrix.mul_smul, hcancel, hcancel, hcancel]
+    Matrix.mul_assoc, ← Matrix.mul_smul]
+  simp only [mul_left_cancel_iff_of_mulVec_injective hP]
 
 end Matrix
 
@@ -188,13 +187,14 @@ theorem existsUnique_mul_eq_mul_of_S_T [DecidableEq m] (ρ : SL(2, ℤ) →* GL 
     ∃! σ : SL(2, ℤ) →* GL m R,
       (∀ γ, (ρ γ : Matrix n n R) * J = J * (σ γ : Matrix m m R)) ∧
         (σ S : Matrix m m R) = A ∧ (σ T : Matrix m m R) = B := by
+  -- A matrix equation `ρ(γ) J = J C` is the corresponding equation of linear maps.
+  have hlin {γ : SL(2, ℤ)} {C : Matrix m m R} (h : (ρ γ : Matrix n n R) * J = J * C) :
+      Representation.ofGL ρ γ ∘ₗ J.mulVecLin = J.mulVecLin ∘ₗ Matrix.toLin' C := by
+    rwa [Representation.ofGL_apply, Matrix.toLin'_apply', Matrix.toLin'_apply',
+      Matrix.mulVecLin_comp_mulVecLin_eq_iff]
   obtain ⟨τ, ⟨hτ, hτS, hτT⟩, huniq⟩ :=
-    (Representation.ofGL ρ).existsUnique_isIntertwiningMap_of_comp_eq_comp (j := J.mulVecLin)
-      (by rwa [Matrix.coe_mulVecLin]) (a := Matrix.toLin' A) (b := Matrix.toLin' B)
-      (by rwa [Representation.ofGL_apply, Matrix.toLin'_apply', Matrix.toLin'_apply',
-        Matrix.mulVecLin_comp_mulVecLin_eq_iff])
-      (by rwa [Representation.ofGL_apply, Matrix.toLin'_apply', Matrix.toLin'_apply',
-        Matrix.mulVecLin_comp_mulVecLin_eq_iff])
+    (Representation.ofGL ρ).existsUnique_isIntertwiningMap_of_comp_eq_comp
+      (by rwa [Matrix.coe_mulVecLin]) (hlin hA) (hlin hB)
   -- Read the representation on `m → R` through the standard basis.
   obtain ⟨σ, rfl⟩ : ∃ σ : SL(2, ℤ) →* GL m R, Representation.ofGL σ = τ :=
     ⟨_, Representation.ofGL_mapEquiv_toMatrix_asGroupHom τ⟩
@@ -216,9 +216,8 @@ theorem coe_map_neg_one_eq_smul_one_iff {R α : Type*} [Semiring R] [Monoid α]
     {ρ : SL(2, ℤ) →* GL n R} {J : Matrix n m R} (hJ : Function.Injective J.mulVec)
     (h : (ρ (-1) : Matrix n n R) * J = J * (σ (-1) : Matrix m m R)) (ε : α) :
     (σ (-1) : Matrix m m R) = ε • 1 ↔ (ρ S : Matrix n n R) ^ 2 * J = ε • J := by
-  have hcancel {M N : Matrix m m R} : J * M = J * N ↔ M = N :=
-    ⟨Matrix.mul_left_cancel_of_mulVec_injective hJ, congrArg (J * ·)⟩
-  rw [← Units.val_pow_eq_pow_val, ← map_pow, TauCeti.ModularGroup.S_sq, h, ← hcancel,
+  rw [← Units.val_pow_eq_pow_val, ← map_pow, TauCeti.ModularGroup.S_sq, h,
+    ← Matrix.mul_left_cancel_iff_of_mulVec_injective hJ,
     Matrix.mul_smul, Matrix.mul_one]
 
 end MonoidHom
