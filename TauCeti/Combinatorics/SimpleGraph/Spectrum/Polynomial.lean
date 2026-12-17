@@ -75,18 +75,12 @@ theorem IsRegularOfDegree.aeval_adjMatrix_eq_of_eval {k : ℕ} (hk : G.IsRegular
       by_cases hθk : θ = k
       · simp [hθk]
       · simp [hf θ hθ hθk]
-    rwa [map_mul, map_sub, aeval_X, aeval_C, sub_mul, sub_eq_zero,
-      Algebra.algebraMap_eq_smul_one, smul_one_mul] at h
+    simpa [sub_mul, sub_eq_zero, hM, ← nsmul_eq_mul, Nat.cast_smul_eq_nsmul] using h
   have hcol (j x y : V) : M x j = M y j := by
-    have hv : (fun i ↦ M i j) ∈ Module.End.eigenspace (G.adjMatrix ℝ).mulVecLin (k : ℝ) := by
-      rw [Module.End.mem_eigenspace_iff, mulVecLin_apply]
-      ext i
-      have h := congrFun (congrFun hAM i) j
-      rw [Matrix.mul_apply, Matrix.smul_apply, smul_eq_mul] at h
-      rw [mulVec, dotProduct, Pi.smul_apply, smul_eq_mul, h]
-    rw [hk.eigenspace_adjMatrix_eq_ker_lapMatrix, LinearMap.mem_ker, mulVecLin_apply,
-      lapMatrix_mulVec_eq_zero_iff_forall_reachable] at hv
-    exact hv x y (hc.preconnected x y)
+    refine hk.eq_of_mem_eigenspace_adjMatrix hc (v := fun i ↦ M i j) ?_ x y
+    rw [Module.End.mem_eigenspace_iff, mulVecLin_apply]
+    ext i
+    simpa [mulVec, dotProduct, Matrix.mul_apply] using congrFun (congrFun hAM i) j
   have hsymm (x y : V) : M x y = M y x := by
     simpa using (((G.isHermitian_adjMatrix ℝ).isSelfAdjoint.aeval f).isHermitian.apply x y).symm
   -- so `M = c J` with `c = M x₀ x₀`, and comparing traces gives `c = 1`, as `k` is a simple
@@ -96,11 +90,15 @@ theorem IsRegularOfDegree.aeval_adjMatrix_eq_of_eval {k : ℕ} (hk : G.IsRegular
     rw [hcol y x x₀, hsymm, hcol x₀ y x₀]
   have htr : M.trace = Fintype.card V := by
     rw [hM, trace_aeval_adjMatrix, hk.sum_map_adjSpectrum_eq_of_eq_zero hc hf, hfk]
-  have hn : (Fintype.card V : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
-  simp only [Matrix.trace, Matrix.diag_apply] at htr
-  rw [Finset.sum_congr rfl fun x _ ↦ hconst x x, Finset.sum_const, Finset.card_univ,
-    nsmul_eq_mul] at htr
-  ext x y
-  rw [of_apply, hconst, ← mul_div_cancel_left₀ (M x₀ x₀) hn, htr, div_self hn]
+  set c := M x₀ x₀
+  have hMc : M = c • of fun _ _ ↦ (1 : ℝ) := by
+    ext x y
+    simp [hconst x y]
+  -- `n c = tr M = n`, so `c = 1`
+  have hc1 : c = 1 := by
+    have hn : (Fintype.card V : ℝ) ≠ 0 := Nat.cast_ne_zero.2 Fintype.card_ne_zero
+    refine mul_left_cancel₀ hn ?_
+    simpa [hMc, Matrix.trace] using htr
+  rw [hMc, hc1, one_smul]
 
 end SimpleGraph

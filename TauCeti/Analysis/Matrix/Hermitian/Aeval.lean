@@ -37,11 +37,14 @@ variable {n : Type*} [Fintype n] [DecidableEq n] {A : Matrix n n ℝ}
 eigenvalue of the matrix. -/
 theorem aeval_eq_zero_iff_forall_eigenvalues (hA : A.IsHermitian) (p : ℝ[X]) :
     aeval A p = 0 ↔ ∀ i, p.eval (hA.eigenvalues i) = 0 := by
-  have hp : (aeval A p)ᴴ = aeval A p := (hA.isSelfAdjoint.aeval p).isHermitian.eq
-  rw [← trace_conjTranspose_mul_self_eq_zero_iff, hp, ← map_mul,
-    trace_aeval_eq_sum_roots_charpoly_of_splits hA.splits_charpoly,
-    hA.roots_charpoly_eq_eigenvalues, Multiset.map_map, Finset.sum_map_val,
-    Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ by simpa using mul_self_nonneg _]
+  -- `tr (p(A)ᴴ p(A)) = tr (p²(A)) = ∑ p(θᵢ)²`
+  have htr : ((aeval A p)ᴴ * aeval A p).trace = ∑ i, p.eval (hA.eigenvalues i) ^ 2 := by
+    rw [(hA.isSelfAdjoint.aeval p).isHermitian.eq, ← map_mul,
+      trace_aeval_eq_sum_roots_charpoly_of_splits hA.splits_charpoly,
+      hA.roots_charpoly_eq_eigenvalues]
+    simp [sq]
+  rw [← trace_conjTranspose_mul_self_eq_zero_iff, htr,
+    Finset.sum_eq_zero_iff_of_nonneg fun i _ ↦ sq_nonneg _]
   simp
 
 /-- A real polynomial vanishes at a real Hermitian matrix exactly when it vanishes at every root

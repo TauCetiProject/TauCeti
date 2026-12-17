@@ -19,7 +19,9 @@ Off the diagonal, the Laplacian is the negated adjacency matrix
 The Laplacian of an edge-disjoint union is the sum of the two Laplacians. In particular,
 the Laplacians of a graph and its complement sum to the Laplacian of the complete graph, so the
 Laplacian of the complement is `nI - J - L` (`SimpleGraph.lapMatrix_compl`).
-For a regular graph, the kernel of the Laplacian is the adjacency eigenspace at the degree.
+For a regular graph, the kernel of the Laplacian is the adjacency eigenspace at the degree, so in
+a connected regular graph every eigenvector for the degree is constant
+(`SimpleGraph.IsRegularOfDegree.eq_of_mem_eigenspace_adjMatrix`).
 The trace of the Laplacian is twice the number of edges
 (`SimpleGraph.trace_lapMatrix_eq_twice_card_edges`), which feeds the Laplacian eigenvalue sum.
 The per-edge matrix `Sym2.edgeLapMatrix` is the outer product of the difference of the endpoint
@@ -110,6 +112,17 @@ theorem IsRegularOfDegree.eigenspace_adjMatrix_eq_ker_lapMatrix
   ext x
   simp only [Module.End.mem_eigenspace_iff, LinearMap.mem_ker, mulVecLin_apply,
     lapMatrix, h.degMatrix_eq R, sub_mulVec, natCast_mulVec, sub_eq_zero, eq_comm]
+
+omit [DecidableEq V] in
+/-- In a connected `k`-regular graph, every adjacency eigenvector for `k` is constant. -/
+theorem IsRegularOfDegree.eq_of_mem_eigenspace_adjMatrix {G : SimpleGraph V}
+    [DecidableRel G.Adj] {k : ℕ} (h : G.IsRegularOfDegree k) (hc : G.Connected) {v : V → ℝ}
+    (hv : v ∈ Module.End.eigenspace (G.adjMatrix ℝ).mulVecLin (k : ℝ)) (x y : V) :
+    v x = v y := by
+  classical
+  rw [h.eigenspace_adjMatrix_eq_ker_lapMatrix, LinearMap.mem_ker, mulVecLin_apply,
+    lapMatrix_mulVec_eq_zero_iff_forall_reachable] at hv
+  exact hv x y (hc.preconnected x y)
 
 /-- For a `d`-regular graph, the Laplacian is `d` times the identity minus adjacency. -/
 theorem IsRegularOfDegree.lapMatrix_eq (R : Type*) [AddGroupWithOne R]
