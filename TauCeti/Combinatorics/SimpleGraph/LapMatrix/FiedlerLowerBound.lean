@@ -14,8 +14,9 @@ import Mathlib.Data.Fin.Tuple.Sort
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Combinatorics.SimpleGraph.Connectivity.PairCutCapacity
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.AlgebraicConnectivity
+import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 import TauCeti.Combinatorics.SimpleGraph.LapMatrix.QuadraticForm
-import TauCeti.Combinatorics.SimpleGraph.PathGraph.Edges
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.AlgebraicConnectivity
 import TauCeti.Combinatorics.SimpleGraph.PathGraph.LapSpectrum
 
 /-!
@@ -29,17 +30,13 @@ consecutive values of `u` is crossed by at least `κ'` edges, and the square of 
 `u` along an edge is at least the sum of the squares of the gaps it crosses. So the quadratic form
 of the Laplacian of `G` at `u` is at least `κ'` times that of the Laplacian of the path along the
 numbering. For `∑ v, u v = 0` the latter is at least `2 (1 - cos (π / n))` times the squared norm
-of `u`, by the Laplacian spectrum of the path.
+of `u`, by the discrete Wirtinger inequality
+(`TauCeti.two_mul_one_sub_cos_mul_sum_sq_le_sum_sq_sub`).
 
 ## Main results
 
-* `SimpleGraph.dotProduct_mulVec_lapMatrix_pathGraph`: the quadratic form of the Laplacian of the
-  path on `m + 1` vertices is the sum of the squares of the `m` consecutive differences.
 * `SimpleGraph.edgeConnectivity_mul_sum_sq_le_dotProduct_mulVec_lapMatrix`: the comparison of the
   quadratic forms of `G` and of the path along a monotone numbering.
-* `TauCeti.two_mul_one_sub_cos_mul_sum_sq_le_sum_sq_sub`: the discrete Wirtinger
-  inequality: `2 (1 - cos (π / (m + 1))) ∑ x² ≤ ∑ (xₖ₊₁ - xₖ)²` for `m + 1` real numbers with
-  sum `0`.
 * `SimpleGraph.two_mul_edgeConnectivity_mul_le_algebraicConnectivity`: Fiedler's lower bound.
 * `SimpleGraph.two_mul_edgeConnectivity_mul_eq_algebraicConnectivity_pathGraph`: equality for the
   path.
@@ -56,14 +53,6 @@ public section
 open Finset Matrix Real
 
 namespace SimpleGraph
-
-/-- The quadratic form of the Laplacian of the path on `m + 1` vertices is the sum of the squares
-of the `m` consecutive differences. -/
-theorem dotProduct_mulVec_lapMatrix_pathGraph {R : Type*} [Ring R] {m : ℕ} (x : Fin (m + 1) → R) :
-    x ⬝ᵥ ((pathGraph (m + 1)).lapMatrix R *ᵥ x) = ∑ k : Fin m, (x k.succ - x k.castSucc) ^ 2 := by
-  rw [dotProduct_mulVec_lapMatrix_self, sum_edgeFinset_pathGraph_add_one]
-  refine sum_congr rfl fun k _ ↦ ?_
-  rw [Sym2.lift_mk, ← neg_sub, neg_sq]
 
 /-- For a nondecreasing sequence, the sum of the squares of the consecutive differences between
 two indices is at most the square of the difference of the values at these indices. -/
@@ -142,54 +131,6 @@ theorem edgeConnectivity_mul_sum_sq_le_dotProduct_mulVec_lapMatrix {R : Type*} [
         omega
       simp only [hiff, Function.comp_apply, le_refl]
 
-/-- The algebraic connectivity of the path is at least `2 (1 - cos (π / n))`. -/
-private theorem two_mul_one_sub_cos_le_algebraicConnectivity_pathGraph {n : ℕ} (hn : 2 ≤ n) :
-    2 * (1 - cos (π / n)) ≤ (pathGraph n).algebraicConnectivity := by
-  have hcard : 2 ≤ Fintype.card (Fin n) := by simpa using hn
-  have hpos := ((pathGraph n).algebraicConnectivity_pos_iff_connected hcard).2
-    (connected_pathGraph.2 (by omega))
-  have hmem : (pathGraph n).algebraicConnectivity ∈ (pathGraph n).lapSpectrum := by
-    rw [lapSpectrum_eq_map_lapEigenvalues, algebraicConnectivity_of_two_le _ hcard]
-    exact Multiset.mem_map_of_mem _ (mem_univ_val _)
-  rw [lapSpectrum_pathGraph] at hmem
-  obtain ⟨j, hj, hja⟩ := Multiset.mem_map.1 hmem
-  rw [Multiset.mem_range] at hj
-  rw [← hja] at hpos ⊢
-  have hn0 : (0 : ℝ) < n := by exact_mod_cast (by omega : 0 < n)
-  have hj0 : 1 ≤ j := by
-    by_contra! h
-    simp [Nat.lt_one_iff.1 h] at hpos
-  have hcos : cos (π * j / n) ≤ cos (π / n) := by
-    apply cos_le_cos_of_nonneg_of_le_pi (by positivity)
-    · rw [div_le_iff₀ hn0]
-      gcongr
-    · gcongr
-      exact le_mul_of_one_le_right pi_pos.le (by exact_mod_cast hj0)
-  linarith
-
-end SimpleGraph
-
-/-- **The discrete Wirtinger inequality.** For `m + 1` real numbers `x₀, …, xₘ` with sum `0`,
-`2 (1 - cos (π / (m + 1))) ∑ xₖ² ≤ ∑ (xₖ₊₁ - xₖ)²`. -/
-theorem TauCeti.two_mul_one_sub_cos_mul_sum_sq_le_sum_sq_sub {m : ℕ} {x : Fin (m + 1) → ℝ}
-    (hx : ∑ k, x k = 0) :
-    2 * (1 - cos (π / (m + 1))) * ∑ k, x k ^ 2 ≤
-      ∑ k : Fin m, (x k.succ - x k.castSucc) ^ 2 := by
-  rcases Nat.eq_zero_or_pos m with rfl | hm
-  · simp_all
-  have hsq : ∑ k, x k ^ 2 = x ⬝ᵥ x := by simp only [dotProduct, sq]
-  have hxx : 0 ≤ x ⬝ᵥ x := by simpa using dotProduct_star_self_nonneg x
-  rw [hsq, ← SimpleGraph.dotProduct_mulVec_lapMatrix_pathGraph]
-  refine le_trans ?_
-    ((SimpleGraph.pathGraph (m + 1)).algebraicConnectivity_mul_dotProduct_self_le hx)
-  gcongr
-  exact_mod_cast SimpleGraph.two_mul_one_sub_cos_le_algebraicConnectivity_pathGraph
-    (n := m + 1) (by omega)
-
-namespace SimpleGraph
-
-variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-
 /-- **Fiedler's lower bound.** A graph on `n` vertices with edge connectivity `κ'` has algebraic
 connectivity at least `2 κ' (1 - cos (π / n))`. For `n ≤ 1` both sides are `0`. -/
 theorem two_mul_edgeConnectivity_mul_le_algebraicConnectivity :
@@ -251,9 +192,7 @@ theorem two_mul_edgeConnectivity_mul_eq_algebraicConnectivity_pathGraph (n : ℕ
     rw [cos_zero] at hlt
     linarith
   have hx : ∑ k, x k = 0 := by
-    have h0 : (1 : Fin n → ℝ) ⬝ᵥ ((pathGraph n).lapMatrix ℝ *ᵥ x) = 0 := by
-      rw [dotProduct_mulVec, ← mulVec_transpose, ((pathGraph n).isSymm_lapMatrix (R := ℝ)).eq,
-        (pathGraph n).lapMatrix_mulVec_one_eq_zero (R := ℝ), zero_dotProduct]
+    have h0 := (pathGraph n).one_dotProduct_mulVec_lapMatrix x
     rw [hL, dotProduct_smul, one_dotProduct, smul_eq_mul] at h0
     exact (mul_eq_zero.1 h0).resolve_left hval.ne'
   have hpos : 0 < x ⬝ᵥ x := by simpa using dotProduct_star_self_pos_iff.mpr hx0

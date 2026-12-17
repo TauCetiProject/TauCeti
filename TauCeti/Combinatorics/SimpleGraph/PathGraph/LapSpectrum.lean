@@ -8,7 +8,9 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Combinatorics.SimpleGraph.Hasse
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Eigenvalues
+import TauCeti.Combinatorics.SimpleGraph.LapMatrix.QuadraticForm
 import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
+import TauCeti.Combinatorics.SimpleGraph.PathGraph.Edges
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 
 /-!
@@ -29,6 +31,8 @@ polynomial, and which has as many elements as the vertex count, is the whole Lap
 
 - `TauCeti.pathCosVec` : the `j`-th cosine vector of `pathGraph n`.
 - `SimpleGraph.lapMatrix_pathGraph_mulVec_pathCosVec` : the cosine vectors are eigenvectors.
+- `SimpleGraph.dotProduct_mulVec_lapMatrix_pathGraph` : the quadratic form of `L(Pₘ₊₁)` is the
+  sum of the squares of the `m` consecutive differences.
 - `SimpleGraph.lapSpectrum_pathGraph` : `L(Pₙ)` has spectrum `{2 - 2 cos (π j / n) | j < n}`.
 
 ## References
@@ -139,6 +143,14 @@ theorem lapMatrix_pathGraph_mulVec_pathCosVec (n j : ℕ) :
     rw [hx0, zero_sub, zero_add, hleft, hf1] at this
     rw [hx0]
     linarith
+
+/-- The quadratic form of the Laplacian of the path on `m + 1` vertices is the sum of the squares
+of the `m` consecutive differences. -/
+theorem dotProduct_mulVec_lapMatrix_pathGraph {R : Type*} [Ring R] {m : ℕ} (x : Fin (m + 1) → R) :
+    x ⬝ᵥ ((pathGraph (m + 1)).lapMatrix R *ᵥ x) = ∑ k : Fin m, (x k.succ - x k.castSucc) ^ 2 := by
+  rw [dotProduct_mulVec_lapMatrix_self, sum_edgeFinset_pathGraph_add_one]
+  refine sum_congr rfl fun k _ ↦ ?_
+  rw [Sym2.lift_mk, ← neg_sub, neg_sq]
 
 /-- **The Laplacian spectrum of the path** (Brouwer–Haemers, §1.4.4): `L(Pₙ)` has the `n`
 simple eigenvalues `2 - 2 cos (π j / n)` for `j = 0, …, n - 1`. -/
