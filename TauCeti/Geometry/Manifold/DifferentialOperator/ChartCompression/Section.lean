@@ -146,6 +146,16 @@ theorem sectionCutoffPullback_eventuallyEq {ψ : 𝓓(⟨e.target, e.open_target
   filter_upwards [e.open_source.mem_nhds hx, (e.continuousAt hx).eventually hψ] with x' hx' hψx'
   rw [sectionCutoffPullback_apply_of_mem he tV hV _ _ _ hx', hψx', Pi.one_apply, one_mul]
 
+/-- Near a point `y` of the chart target such that the cutoff `ψ` is `1` near `y`, the frame
+coefficients of the section `tV⁻¹ ((ψ f) • v) ∘ e` read through the chart are `f • v`. -/
+theorem sectionCutoffPullback_comp_symm_eventuallyEq {ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)}
+    {y : E} (hy : y ∈ e.target) (hψ : (ψ : E → ℝ) =ᶠ[𝓝 y] 1) (v : F) (f : C^∞⟮𝓘(ℝ, E), E; ℝ⟯) :
+    (fun z ↦ tV.continuousLinearMapAt ℝ (e.symm z)
+      (e.sectionCutoffPullback he tV hV ψ v f (e.symm z))) =ᶠ[𝓝 y] fun z ↦ f z • v := by
+  filter_upwards [e.open_target.mem_nhds hy, hψ] with z hz hψz
+  rw [sectionCutoffPullback_apply_of_mem he tV hV _ _ _ (e.map_target hz), e.right_inv hz, hψz,
+    Pi.one_apply, one_mul, tV.continuousLinearMapAt_symmL (hV (e.map_target hz))]
+
 omit [T2Space M] in
 include he hW in
 /-- The frame coefficients `ℓ (tW (h (e⁻¹ y)))` of a smooth section `h` of `W`, cut off by `φ`, are
@@ -297,20 +307,21 @@ end Intertwining
 /-- **Chart compressions of differential operators between bundles.** Every entry of the chart
 compression of a differential operator `Γ(V) → Γ(W)` of order at most `m` is a differential
 operator of order at most `m` on `C^∞(E)`. -/
-theorem sectionChartCompression_mem_differentialOperators [FiniteDimensional ℝ E]
+theorem sectionChartCompression_mem_differentialOperators
     (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (ℓ : F' →L[ℝ] ℝ) (v : F)
     {P : Cₛ^∞⟮𝓘(ℝ, E); F, V⟯ →ₗ[ℝ] Cₛ^∞⟮𝓘(ℝ, E); F', W⟯} {m : ℕ}
     (hP : P ∈ differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
       Cₛ^∞⟮𝓘(ℝ, E); F', W⟯ m) :
     e.sectionChartCompression he tV hV tW hW φ ψ ℓ v P ∈ differentialOperators ℝ
       C^∞⟮𝓘(ℝ, E), E; ℝ⟯ C^∞⟮𝓘(ℝ, E), E; ℝ⟯ C^∞⟮𝓘(ℝ, E), E; ℝ⟯ m := by
-  obtain ⟨χ, hχ⟩ := TestFunction.exists_eventually_eq_one_nhdsSet_tsupport_union φ ψ
+  obtain ⟨χ, hχ⟩ :=
+    TestFunction.exists_eventually_eq_one_nhdsSet_tsupport_union (n := ⊤) φ ψ
   exact comp_comp_mem_differentialOperators
     (fun g ↦ ⟨_, smul_intertwining he tV hV tW hW hχ.self_of_nhdsSet ℓ v g⟩) hP
 
 /-- The `(ℓ, v)` entry of the chart compression of differential operators `Γ(V) → Γ(W)` of order at
 most `m`, as a linear map to the differential operators of order at most `m` on `C^∞(E)`. -/
-def sectionChartCompressionDifferentialOperators [FiniteDimensional ℝ E]
+def sectionChartCompressionDifferentialOperators
     (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (ℓ : F' →L[ℝ] ℝ) (v : F) (m : ℕ) :
     differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯ Cₛ^∞⟮𝓘(ℝ, E); F', W⟯ m →ₗ[ℝ]
       differentialOperators ℝ C^∞⟮𝓘(ℝ, E), E; ℝ⟯ C^∞⟮𝓘(ℝ, E), E; ℝ⟯ C^∞⟮𝓘(ℝ, E), E; ℝ⟯ m :=
@@ -318,7 +329,7 @@ def sectionChartCompressionDifferentialOperators [FiniteDimensional ℝ E]
     e.sectionChartCompression_mem_differentialOperators he tV hV tW hW φ ψ ℓ v
 
 @[simp]
-theorem coe_sectionChartCompressionDifferentialOperators [FiniteDimensional ℝ E]
+theorem coe_sectionChartCompressionDifferentialOperators
     (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (ℓ : F' →L[ℝ] ℝ) (v : F) {m : ℕ}
     (P : differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
       Cₛ^∞⟮𝓘(ℝ, E); F', W⟯ m) :
@@ -327,7 +338,7 @@ theorem coe_sectionChartCompressionDifferentialOperators [FiniteDimensional ℝ 
       e.sectionChartCompression he tV hV tW hW φ ψ ℓ v P :=
   (rfl)
 
-theorem sectionChartCompressionDifferentialOperators_apply [FiniteDimensional ℝ E]
+theorem sectionChartCompressionDifferentialOperators_apply
     (φ ψ : 𝓓(⟨e.target, e.open_target⟩, ℝ)) (ℓ : F' →L[ℝ] ℝ) (v : F) {m : ℕ}
     (P : differentialOperators ℝ C^∞⟮𝓘(ℝ, E), M; ℝ⟯ Cₛ^∞⟮𝓘(ℝ, E); F, V⟯
       Cₛ^∞⟮𝓘(ℝ, E); F', W⟯ m)
@@ -358,7 +369,8 @@ theorem smoothPrincipalSymbol_sectionChartCompressionDifferentialOperators
       φ x * ψ x * ℓ (tW.continuousLinearMapAt ℝ (e.symm x)
         (sectionPrincipalSymbol 𝓘(ℝ, E) (x := e.symm x) BoundarylessManifold.isInteriorPoint P
           (η.comp (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) e (e.symm x))) (tV.symmL ℝ (e.symm x) v))) := by
-  obtain ⟨χ, hχ⟩ := TestFunction.exists_eventually_eq_one_nhdsSet_tsupport_union φ ψ
+  obtain ⟨χ, hχ⟩ :=
+    TestFunction.exists_eventually_eq_one_nhdsSet_tsupport_union (n := ⊤) φ ψ
   obtain ⟨g, -, rfl⟩ := exists_contMDiffMap_mvfderiv_eq (I := 𝓘(ℝ, E)) x (0 : ℝ) η
   -- The `m`-fold commutator of the entry with `g` is the same entry of the compression of the
   -- `m`-fold commutator `Q` of `P` with the pullback of `g`, an operator of order zero.

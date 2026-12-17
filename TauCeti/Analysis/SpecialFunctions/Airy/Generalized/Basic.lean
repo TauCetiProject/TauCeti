@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Airy.Basic
+import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.Analysis.Complex.Sqrt
 import TauCeti.Analysis.ODE.Wronskian
 
@@ -29,6 +30,7 @@ At `n = 1` they are Airy's `Ai` and `Bi`.
 * `TauCeti.differentiable_generalizedAiryA`, `TauCeti.differentiable_generalizedAiryB`: `A_n`
   and `B_n` are entire.
 * `TauCeti.generalizedAiryA_ode`, `TauCeti.generalizedAiryB_ode`: `w′′ = zⁿ w` (DLMF 9.13.1).
+* `TauCeti.generalizedAiry_ode_comp_mul_left`: rotation symmetry for any solution.
 * `TauCeti.generalizedAiryA_zero`, `TauCeti.generalizedAiryB_zero`,
   `TauCeti.deriv_generalizedAiryA_zero`, `TauCeti.deriv_generalizedAiryB_zero`,
   `TauCeti.generalizedAiryA_zero_eq_cpow_mul_generalizedAiryB_zero`,
@@ -118,12 +120,16 @@ theorem generalizedAiryB_def (n : ℕ) (z : ℂ) :
             regularizedHGFun 0 {1 + (generalizedAiryOrder n : ℂ)}
               ((generalizedAiryOrder n : ℂ) ^ 2 * z ^ (n + 2))) := (rfl)
 
-/-- `p (n + 2) = 1` for the complex order `p`. -/
-private theorem generalizedAiryOrder_mul (n : ℕ) :
-    (generalizedAiryOrder n : ℂ) * ((n : ℂ) + 2) = 1 := by
+/-- `p (n + 2) = 1` for the real order `p`. -/
+theorem generalizedAiryOrder_mul (n : ℕ) :
+    generalizedAiryOrder n * ((n : ℝ) + 2) = 1 := by
   rw [generalizedAiryOrder_def]
-  push_cast
-  exact one_div_mul_cancel (by norm_cast)
+  exact one_div_mul_cancel (by positivity)
+
+/-- `p (n + 2) = 1` for the complex order `p`. -/
+theorem ofReal_generalizedAiryOrder_mul (n : ℕ) :
+    (generalizedAiryOrder n : ℂ) * ((n : ℂ) + 2) = 1 := by
+  exact_mod_cast generalizedAiryOrder_mul n
 
 /-- The complex order `p` is nonzero. -/
 private theorem generalizedAiryOrder_ne_zero (n : ℕ) : (generalizedAiryOrder n : ℂ) ≠ 0 :=
@@ -193,7 +199,7 @@ private theorem deriv_eq_and_hasDerivAt_deriv_of_eq_combination {n : ℕ} {f : �
             regularizedHGFun 0 {2 + (generalizedAiryOrder n : ℂ)}
               ((generalizedAiryOrder n : ℂ) ^ 2 * z ^ (n + 2)))) ∧
       ∀ z, HasDerivAt (deriv f) (z ^ n * f z) z := by
-  have h := hasDerivAt_generalizedAiry_combination (generalizedAiryOrder_mul n) a b
+  have h := hasDerivAt_generalizedAiry_combination (ofReal_generalizedAiryOrder_mul n) a b
   subst hf
   refine ⟨fun z => (h z).1.differentiableAt, fun z => (h z).1.deriv, fun z => ?_⟩
   rw [funext fun z => (h z).1.deriv]
@@ -256,6 +262,15 @@ theorem generalizedAiryB_ode (n : ℕ) (z : ℂ) :
     deriv^[2] (generalizedAiryB n) z = z ^ n * generalizedAiryB n z := by
   rw [Function.iterate_succ_apply', Function.iterate_one]
   exact (hasDerivAt_deriv_generalizedAiryB n z).deriv
+
+/-- **Rotation symmetry** of the generalized Airy equation: if `w′′ = zⁿ w` and
+`ε^{n+2} = 1`, then `z ↦ w(εz)` solves the same equation. -/
+theorem generalizedAiry_ode_comp_mul_left {n : ℕ} {w : ℂ → ℂ}
+    (hode : ∀ z, deriv^[2] w z = z ^ n * w z) {ε : ℂ} (hε : ε ^ (n + 2) = 1) (z : ℂ) :
+    deriv^[2] (fun z => w (ε * z)) z = z ^ n * w (ε * z) := by
+  simp only [← iteratedDeriv_eq_iterate, iteratedDeriv_comp_mul_left, smul_eq_mul]
+  rw [iteratedDeriv_eq_iterate, hode, mul_pow]
+  linear_combination z ^ n * w (ε * z) * hε
 
 /-- DLMF 9.13.5: `A_n(0) = p^{1−p}/Γ(1 − p)`. -/
 @[simp]

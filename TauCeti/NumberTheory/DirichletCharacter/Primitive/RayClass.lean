@@ -172,7 +172,8 @@ theorem toPrimitiveRayClassCharacter_eq_one_iff (ψ : PrimitiveDirichletCharacte
 theorem toPrimitiveRayClassCharacter_inv (ψ : PrimitiveDirichletCharacter) :
     toPrimitiveRayClassCharacter ψ⁻¹ = (toPrimitiveRayClassCharacter ψ)⁻¹ := by
   have h := toPrimitiveRayClassCharacter_of ψ.character⁻¹
-  rw [of_inv, of_character, map_inv, PrimitiveRayClassCharacter.of_inv] at h
+  rw [of_inv, of_character, map_inv (ratDirichletEquiv _ _).symm,
+    PrimitiveRayClassCharacter.of_inv] at h
   rw [h, toPrimitiveRayClassCharacter_apply]
 
 /-- Lifting `(toPrimitiveRayClassCharacter ψ).character.toDirichletCharacter` to `ψ.level`

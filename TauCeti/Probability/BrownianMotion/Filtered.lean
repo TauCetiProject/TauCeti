@@ -190,7 +190,8 @@ theorem memLp_pow_sub (hB : IsPreBrownianReal B P) (s t : ℝ≥0) (n : ℕ) {p 
   have h := (hB.hasLaw_sub t s).memLp (memLp_id_gaussianReal' (p * n) (by finiteness))
   have hpow : MemLp (fun ω ↦ ‖(B t - B s) ω‖ ^ n) p P := by
     simpa only [ENNReal.toReal_natCast, Real.rpow_natCast,
-      ENNReal.mul_div_cancel_right hn' (ENNReal.natCast_ne_top n)] using h.norm_rpow_div n
+      ENNReal.mul_div_cancel_right hn' (ENNReal.natCast_ne_top n)] using
+      h.norm_rpow_div (q := n) (Or.inr hn') (ENNReal.natCast_ne_top n)
   exact hpow.congr_norm (h.aestronglyMeasurable.pow n)
     (ae_of_all _ fun ω ↦ by simp [norm_pow])
 

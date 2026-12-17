@@ -168,7 +168,29 @@ theorem cubeVertex_insert_map_subtype {a : ι} (v : ι → ℕ) (S : Finset {b /
     simp
   · simp [hj]
 
+/-- Raising a vertex of the unit cube above `v` with its `a`-coordinate set to `j` in the
+direction `a` moves it to the cube above `v` with its `a`-coordinate set to `j + 1`. -/
+theorem cubeVertex_update_insert_map_subtype {a : ι} (v : ι → ℕ) (j : ℕ)
+    (S : Finset {b // b ≠ a}) :
+    cubeVertex (Function.update v a j) (insert a (S.map (Function.Embedding.subtype _))) =
+      cubeVertex (Function.update v a (j + 1)) (S.map (Function.Embedding.subtype _)) := by
+  rw [cubeVertex_insert_map_subtype, Function.update_self, Function.update_idem]
+
+/-- The vertex of the unit cube above `v` given by the empty set of directions is `v`. -/
+@[simp]
+theorem cubeVertex_empty (v : ι → ℕ) : cubeVertex v ∅ = v :=
+  funext fun j ↦ by simp
+
 variable [Fintype ι]
+
+/-- The coordinates of the vertex `v + 1_S` of the unit cube above `v` sum to those of `v` plus the
+number of directions in `S`. -/
+theorem sum_cubeVertex (v : ι → ℕ) (S : Finset ι) : ∑ j, cubeVertex v S j = ∑ j, v j + #S := by
+  have h (j : ι) : cubeVertex v S j = v j + if j ∈ S then 1 else 0 := by
+    simp only [cubeVertex_apply]
+    split_ifs <;> simp
+  simp_rw [h, sum_add_distrib, sum_boole]
+  simp
 
 omit [Fintype ι] in
 /-- Every lattice point between `v` and `v + 1` is a vertex of the unit cube above `v`. -/

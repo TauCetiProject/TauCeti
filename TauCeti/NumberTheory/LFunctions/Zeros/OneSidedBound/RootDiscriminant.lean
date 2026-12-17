@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Parameters
 public import TauCeti.NumberTheory.NumberField.Cyclotomic.RootDiscriminant
 public import TauCeti.NumberTheory.NumberField.QuadraticAlgebra
+import TauCeti.NumberTheory.NumberField.Cyclotomic.RootDiscr
 import TauCeti.NumberTheory.NumberField.Discriminant.RootDiscr
 import TauCeti.NumberTheory.NumberField.Quadratic.Model
 
@@ -24,6 +25,11 @@ well as to `QuadraticAlgebra`.
 
 The latter estimate is `New.rootDiscr_mem_Icc` in lsernau/grh-lean,
 `New/Reduction/Data/AdmissibleData.lean` at commit `72fead102f663d5c7a407964a13dc0cf9d977207`.
+
+When `d_K` is coprime to the level, for instance when `|d_K| = d`, the root discriminant of `E`
+is exactly `rd(K) · towerDeg s · rd(ℚ(μ_{q₀}))` (`rootDiscr_eq_rootDiscr_mul_towerDeg_mul`),
+since the tower degree adds no new prime divisors to `q₀`. This formula is adapted from Tau Ceti
+PR #48353 by sqrt-of-2.
 -/
 
 public section
@@ -66,5 +72,15 @@ theorem rootDiscr_mem_Icc (hK : discr K = -(P.d : ℤ)) :
   have hd : (1 : ℝ) ≤ P.d := by exact_mod_cast P.prime_d.one_lt.le
   refine ⟨TauCeti.NumberField.one_le_rootDiscr E, (P.rootDiscr_le_mul_sqrt s E hK).trans ?_⟩
   exact mul_le_mul_of_nonneg_left (Real.sqrt_le_self_iff.mpr (Or.inr hd)) (Nat.cast_nonneg _)
+
+/-- Over a number field `K` whose discriminant is coprime to `q₁(s)`, the cyclotomic extension of
+level `q₁(s)` has root discriminant `rd(K) · towerDeg s` times the root discriminant of
+`ℚ(μ_{q₀})`. -/
+theorem rootDiscr_eq_rootDiscr_mul_towerDeg_mul (hcop : (discr K).natAbs.Coprime (P.q₁ s)) :
+    rootDiscr E = rootDiscr K * towerDeg s * rootDiscr (CyclotomicField P.q₀ ℚ) := by
+  have : NeZero (towerDeg s) := ⟨(towerDeg_pos s).ne'⟩
+  rw [IsCyclotomicExtension.rootDiscr_eq_mul_of_coprime_level K E (P.q₁ s) hcop, P.q₁_def,
+    IsCyclotomicExtension.Rat.rootDiscr_cyclotomicField_mul (P.primeFactors_towerDeg_subset s)]
+  ring
 
 end TauCeti.OneSidedBound.Parameters

@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.InnerProductSpace.Operator.TraceInner
+public import TauCeti.Analysis.InnerProductSpace.Polar.Norm
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.Frobenius.Basic
 public import TauCeti.Analysis.InnerProductSpace.UnitarilyInvariantSeminorm.OpNorm
 
-import TauCeti.Analysis.InnerProductSpace.Polar.Norm
 import TauCeti.Analysis.InnerProductSpace.Trace.Free
 import TauCeti.Analysis.OperatorIdeal.ApproximationNumber.EckartYoung
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Nuclear-norm trace duality, orthogonal additivity, and low-rank decomposition
@@ -24,6 +26,8 @@ seminorm `‖·‖₁` in exact duality:
   `‖B‖₁ = ⨆_{‖U‖ ≤ 1} ‖tr (U† B)‖` (attained by a contraction `U` whose range and adjoint
   range lie inside those of `B`) and `‖A‖ = ⨆_{‖B‖₁ ≤ 1} ‖tr (A† B)‖` (attained by some `B`
   with `‖B‖₁ ≤ 1`).
+* **Dual norm**: a continuous linear functional `Z ↦ tr (G† Z)` on `E →L[𝕜] F`, with its
+  operator norm, has norm `‖G‖₁`.
 * **Orthogonal additivity**: when `A† B = 0` and `A B† = 0` (orthogonal column and row spaces),
   the polar partial isometries `U_A`, `U_B` inherit the same two-sided orthogonality, so
   `‖U_A + U_B‖ = max ‖U_A‖ ‖U_B‖ ≤ 1` by
@@ -45,6 +49,9 @@ seminorm `‖·‖₁` in exact duality:
 * `TauCeti.UnitarilyInvariantSeminorm.exists_opNorm_le_one_trace_adjoint_comp_eq_nuclear`,
   `TauCeti.UnitarilyInvariantSeminorm.nuclear_eq_iSup_norm_trace_adjoint_comp`:
   attainment and variational formula for the nuclear seminorm.
+* `TauCeti.UnitarilyInvariantSeminorm.norm_eq_nuclear_of_forall_apply_eq_trace_adjoint_comp`:
+  the functional `Z ↦ tr (G† Z)` on `E →L[𝕜] F` has norm `‖G‖₁`, so the nuclear seminorm is the
+  dual norm of the operator norm.
 * `TauCeti.UnitarilyInvariantSeminorm.nuclear_rankOne`: `‖u ⊗ v‖₁ = ‖u‖ ‖v‖`.
 * `TauCeti.UnitarilyInvariantSeminorm.exists_nuclear_le_one_trace_adjoint_comp_eq_opNorm`,
   `TauCeti.UnitarilyInvariantSeminorm.opNorm_eq_iSup_norm_trace_adjoint_comp`:
@@ -83,7 +90,6 @@ variable {𝕜 E F : Type*} [RCLike 𝕜]
 
 /-- The real trace of the modulus is the nuclear seminorm. This computes the value of the
 trace pairing at the polar factor. -/
-@[simp]
 theorem _root_.LinearMap.re_trace_operatorAbs (A : E →ₗ[𝕜] F) :
     RCLike.re (LinearMap.trace 𝕜 E A.operatorAbs) = nuclear 𝕜 E F A := by
   rw [LinearMap.trace_eq_sum_inner _ A.rightSingularBasis, map_sum, nuclear_apply,
@@ -92,6 +98,14 @@ theorem _root_.LinearMap.re_trace_operatorAbs (A : E →ₗ[𝕜] F) :
   rw [A.operatorAbs_rightSingularBasis, inner_smul_right,
     orthonormal_iff_ite.mp A.rightSingularBasis.orthonormal i i]
   simp
+
+/-- The trace of the modulus is the nuclear seminorm: `tr |A| = ‖A‖₁`. -/
+@[simp]
+theorem _root_.LinearMap.trace_operatorAbs (A : E →ₗ[𝕜] F) :
+    LinearMap.trace 𝕜 E A.operatorAbs = (nuclear 𝕜 E F A : 𝕜) := by
+  have hreal : conj (LinearMap.trace 𝕜 E A.operatorAbs) = LinearMap.trace 𝕜 E A.operatorAbs := by
+    rw [← LinearMap.trace_adjoint, A.isSymmetric_operatorAbs.adjoint_eq]
+  rw [← RCLike.conj_eq_iff_re.mp hreal, A.re_trace_operatorAbs]
 
 /-- **Trace duality**: `‖tr (A† B)‖ ≤ ‖A‖ ‖B‖₁`. -/
 theorem norm_trace_adjoint_comp_le_opNorm_mul_nuclear (A B : E →ₗ[𝕜] F) :
@@ -122,6 +136,28 @@ theorem norm_trace_adjoint_comp_le_nuclear_mul_opNorm (A B : E →ₗ[𝕜] F) :
   rw [hconj, RCLike.norm_conj, mul_comm]
   exact norm_trace_adjoint_comp_le_opNorm_mul_nuclear B A
 
+/-- The trace pairing of the map with its canonical polar factor is the nuclear seminorm:
+`tr (A† U_A) = ‖A‖₁`. -/
+@[simp]
+theorem _root_.LinearMap.trace_adjoint_comp_polarFactor (A : E →ₗ[𝕜] F) :
+    LinearMap.trace 𝕜 E (LinearMap.adjoint A ∘ₗ A.polarFactor) = (nuclear 𝕜 E F A : 𝕜) := by
+  rw [← RCLike.conj_ofReal, ← A.trace_operatorAbs, ← A.adjoint_polarFactor_comp,
+    ← LinearMap.trace_adjoint, LinearMap.adjoint_comp, LinearMap.adjoint_adjoint]
+
+/-- The real trace pairing of the map with its canonical polar factor is the nuclear seminorm:
+`⟪A, U_A⟫ = ‖A‖₁`. -/
+@[simp]
+theorem _root_.LinearMap.traceInner_polarFactor (A : E →ₗ[𝕜] F) :
+    LinearMap.traceInner A A.polarFactor = nuclear 𝕜 E F A := by
+  rw [LinearMap.traceInner_def, A.trace_adjoint_comp_polarFactor, RCLike.ofReal_re]
+
+/-- The real trace pairing of the canonical polar factor with the map is the nuclear seminorm:
+`⟪U_A, A⟫ = ‖A‖₁`. -/
+@[simp]
+theorem _root_.LinearMap.traceInner_polarFactor_left (A : E →ₗ[𝕜] F) :
+    LinearMap.traceInner A.polarFactor A = nuclear 𝕜 E F A := by
+  rw [LinearMap.traceInner_comm, A.traceInner_polarFactor]
+
 /-- **Attainment of trace duality for the nuclear seminorm**: every map `B` admits a contraction
 `U` (`‖U‖ ≤ 1`) with `range U ≤ range B`, `range U† ≤ range B†`, and `tr (U† B) = ‖B‖₁`. -/
 theorem exists_opNorm_le_one_trace_adjoint_comp_eq_nuclear (B : E →ₗ[𝕜] F) :
@@ -129,12 +165,9 @@ theorem exists_opNorm_le_one_trace_adjoint_comp_eq_nuclear (B : E →ₗ[𝕜] F
       opNorm 𝕜 E F U ≤ 1 ∧
       LinearMap.range U ≤ LinearMap.range B ∧
       LinearMap.range (LinearMap.adjoint U) ≤ LinearMap.range (LinearMap.adjoint B) ∧
-      LinearMap.trace 𝕜 E (LinearMap.adjoint U ∘ₗ B) = (nuclear 𝕜 E F B : 𝕜) := by
-  refine ⟨B.polarFactor, B.opNorm_polarFactor_le_one, B.range_polarFactor.le,
-    B.range_adjoint_polarFactor.le, ?_⟩
-  have hreal : conj (LinearMap.trace 𝕜 E B.operatorAbs) = LinearMap.trace 𝕜 E B.operatorAbs := by
-    rw [← LinearMap.trace_adjoint, B.isSymmetric_operatorAbs.adjoint_eq]
-  rw [B.adjoint_polarFactor_comp, ← (RCLike.conj_eq_iff_re.mp hreal), B.re_trace_operatorAbs]
+      LinearMap.trace 𝕜 E (LinearMap.adjoint U ∘ₗ B) = (nuclear 𝕜 E F B : 𝕜) :=
+  ⟨B.polarFactor, B.opNorm_polarFactor_le_one, B.range_polarFactor.le,
+    B.range_adjoint_polarFactor.le, by rw [B.adjoint_polarFactor_comp, B.trace_operatorAbs]⟩
 
 /-- **Variational characterization of the nuclear seminorm**:
 `‖B‖₁ = ⨆_{‖U‖ ≤ 1} ‖tr (U† B)‖`. -/
@@ -156,6 +189,29 @@ theorem nuclear_eq_iSup_norm_trace_adjoint_comp (B : E →ₗ[𝕜] F) :
   refine ⟨⟨U, hU_norm⟩, ?_⟩
   rwa [hU_tr, RCLike.norm_ofReal, abs_of_nonneg (apply_nonneg _ _)]
 
+/-- **The nuclear seminorm is the dual norm of the operator norm**: a continuous linear functional
+`φ` on `E →L[𝕜] F` represented in the trace pairing by `G`, that is `φ Z = tr (G† Z)` for every
+`Z`, has norm `‖G‖₁`. In particular this computes the dual norm `‖fderiv 𝕜 f W‖` of the
+derivative of a function `f` on `E →L[𝕜] F` with operator norm, from its trace-pairing gradient. -/
+theorem norm_eq_nuclear_of_forall_apply_eq_trace_adjoint_comp {φ : (E →L[𝕜] F) →L[𝕜] 𝕜}
+    {G : E →ₗ[𝕜] F}
+    (hφ : ∀ Z : E →L[𝕜] F, φ Z = LinearMap.trace 𝕜 E (LinearMap.adjoint G ∘ₗ (Z : E →ₗ[𝕜] F))) :
+    ‖φ‖ = nuclear 𝕜 E F G := by
+  refine le_antisymm (φ.opNorm_le_bound (apply_nonneg _ _) fun Z ↦ ?_) ?_
+  · have h := norm_trace_adjoint_comp_le_nuclear_mul_opNorm G Z
+    rwa [opNorm_apply, LinearMap.toContinuousLinearMap_coe, ← hφ] at h
+  · let U := LinearMap.toContinuousLinearMap G.polarFactor
+    have hφU : ‖φ U‖ = nuclear 𝕜 E F G := by
+      rw [hφ, LinearMap.coe_toContinuousLinearMap, G.trace_adjoint_comp_polarFactor,
+        RCLike.norm_ofReal, abs_of_nonneg (apply_nonneg _ _)]
+    calc nuclear 𝕜 E F G = ‖φ U‖ := hφU.symm
+      _ ≤ ‖φ‖ * ‖U‖ := φ.le_opNorm U
+      _ ≤ ‖φ‖ * 1 := by
+        gcongr
+        rw [← opNorm_apply]
+        exact G.opNorm_polarFactor_le_one
+      _ = ‖φ‖ := mul_one _
+
 /-- The nuclear seminorm of a rank-one map `x ↦ ⟪v, x⟫ u` is `‖u‖ * ‖v‖`. -/
 @[simp]
 theorem nuclear_rankOne (u : F) (v : E) :
@@ -166,12 +222,9 @@ theorem nuclear_rankOne (u : F) (v : E) :
   · simp [hv]
   have hrank : finrank 𝕜 (LinearMap.range (InnerProductSpace.rankOne 𝕜 u v).toLinearMap) ≤ 1 :=
     (Module.rank_eq_one_iff_finrank_eq_one.mp (InnerProductSpace.rank_rankOne hu hv)).le
-  have hclm :
-      LinearMap.toContinuousLinearMap (InnerProductSpace.rankOne 𝕜 u v).toLinearMap =
-        InnerProductSpace.rankOne 𝕜 u v := by
-    rw [← LinearMap.coe_toContinuousLinearMap_symm, LinearEquiv.apply_symm_apply]
   rw [← LinearMap.kyFanSum_eq_nuclear _ hrank, LinearMap.kyFanSum_def, Finset.sum_range_one,
-    ← LinearMap.norm_toContinuousLinearMap_eq_singularValues_zero, hclm,
+    ← LinearMap.norm_toContinuousLinearMap_eq_singularValues_zero,
+    LinearMap.toContinuousLinearMap_coe,
     InnerProductSpace.norm_rankOne]
 
 /-- **Attainment of trace duality for the operator norm**: every map `A` admits a map `B` with

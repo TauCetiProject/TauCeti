@@ -34,6 +34,8 @@ be the Artin monomials and `bᵃ` the basis dual to them for the perfect pairing
 * `TauCeti.NilHeckeAlgebra.polynomialRepresentation_surjective`: every `Λ`-linear endomorphism of
   the polynomial ring is the action of a nilHecke element.
 * `TauCeti.NilHeckeAlgebra.polynomialRepresentationAlgEquiv`: `NHₙ ≃ End_Λ(R[x₁, …, xₙ])`.
+* `TauCeti.NilHeckeAlgebra.regularModuleEquivPolynomial`: the left regular module is a sum
+  of `n!` polynomial modules, by evaluation on the Artin basis.
 * `TauCeti.NilHeckeAlgebra.matrixAlgEquiv`: `NHₙ` is the algebra of square matrices over `Λ`
   indexed by the `n!` Artin exponents.
 * `TauCeti.NilHeckeAlgebra.instIsCentralSymmetricSubalgebra`: the centre of `NHₙ` is `Λ`, as an
@@ -106,6 +108,42 @@ variable {R n}
 theorem polynomialRepresentationAlgEquiv_apply (a : NilHeckeAlgebra R n) :
     polynomialRepresentationAlgEquiv R n a = polynomialRepresentation R n a :=
   (rfl)
+
+variable (R n) in
+/-- The left regular nilHecke module is the sum of `n!` polynomial modules. The component
+indexed by an Artin exponent is evaluation of the polynomial operator at that basis monomial. -/
+def regularModuleEquivPolynomial :
+    NilHeckeAlgebra R n ≃ₗ[NilHeckeAlgebra R n]
+      (ArtinExponent n → MvPolynomial (Fin n) R) :=
+  LinearEquiv.ofBijective
+    { toFun a i := a • artinMonomialBasis R n i
+      map_add' a b := by funext i; exact add_smul a b _
+      map_smul' a b := by funext i; exact mul_smul a b _ }
+    (by
+      convert (((artinMonomialBasis R n).constr (symmetricSubalgebra (Fin n) R)).symm.bijective.comp
+        (polynomialRepresentationAlgEquiv R n).bijective) using 1
+      funext a i
+      simp only [Function.comp_apply, Module.Basis.constr_symm_apply,
+        polynomialRepresentationAlgEquiv_apply, LinearMap.coe_mk, AddHom.coe_mk,
+        smul_eq_polynomialRepresentation])
+
+/-- The polynomial component is the action on the corresponding Artin monomial. -/
+@[simp]
+theorem regularModuleEquivPolynomial_apply (a : NilHeckeAlgebra R n) (i : ArtinExponent n) :
+    regularModuleEquivPolynomial R n a i = a • artinMonomialBasis R n i := (rfl)
+
+/-- The inverse polynomial decomposition reconstructs the operator from its values on the
+Artin basis over symmetric polynomials. -/
+@[simp]
+theorem polynomialRepresentation_regularModuleEquivPolynomial_symm
+    (f : ArtinExponent n → MvPolynomial (Fin n) R) :
+    polynomialRepresentation R n ((regularModuleEquivPolynomial R n).symm f) =
+      (artinMonomialBasis R n).constr (symmetricSubalgebra (Fin n) R) f := by
+  apply (artinMonomialBasis R n).ext
+  intro i
+  rw [Module.Basis.constr_basis]
+  simpa only [regularModuleEquivPolynomial_apply, smul_eq_polynomialRepresentation] using
+    congrFun ((regularModuleEquivPolynomial R n).apply_symm_apply f) i
 
 /-- The matrix of a nilHecke element is the matrix of its polynomial operator in the Artin
 monomial basis. -/

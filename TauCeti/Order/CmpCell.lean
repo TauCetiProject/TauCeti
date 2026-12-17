@@ -136,9 +136,9 @@ def cmpCellSnocOrderIso (a : Fin n → M) (σ : Fin n → Ordering) (p : cmpCell
   toFun z := ⟨z.val.val, mem_cmpCell_snoc.2 ⟨by rw [init_snoc]; exact z.val.property, by
     rw [snoc_last]
     exact mem_cmpCell_snoc_elim0.1
-      ((Subtype.strictMono_coe _).mem_cmpCell_snoc_elim0.2 z.property)⟩⟩
+      ((Subtype.val_strictMono _).mem_cmpCell_snoc_elim0.2 z.property)⟩⟩
   invFun z := ⟨⟨z.val, by simpa using (mem_cmpCell_snoc.1 z.property).1⟩,
-    (Subtype.strictMono_coe _).mem_cmpCell_snoc_elim0.1 <|
+    (Subtype.val_strictMono _).mem_cmpCell_snoc_elim0.1 <|
       mem_cmpCell_snoc_elim0.2 (by simpa using (mem_cmpCell_snoc.1 z.property).2)⟩
   left_inv _ := rfl
   right_inv _ := rfl

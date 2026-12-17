@@ -38,11 +38,14 @@ continuous when `G` is first countable.
 * `TauCeti.ReproducingModel.innerSL_heisenbergRep_weilOp`: the Heisenberg coefficients of a Weil
   operator, `⟨u, ϱ(x) ω(g) w⟩ = Δ g * ∫ w (g⁻¹ • z) * β x z * conj (u (x + z)) dμ(z)`.
 * `TauCeti.ReproducingModel.innerSL_weilOp_inv`: `ω(g⁻¹)` is the adjoint of `ω(g)`.
+* `TauCeti.ReproducingModel.innerSL_weilRep_inv`: the same for the Weil representation.
 * `TauCeti.ReproducingModel.weilRep_heisenbergRep`, `TauCeti.ReproducingModel.weilRep_apply`,
   `TauCeti.ReproducingModel.weilRep_apply_of_vacuum`,
   `TauCeti.ReproducingModel.conj_mul_weilRep_vacuum_apply_zero`,
   `TauCeti.ReproducingModel.norm_weilRep_le`, `TauCeti.ReproducingModel.continuous_weilRep`:
   the properties of the Weil representation.
+* `TauCeti.ReproducingModel.hom_ext_weilRep`: bounded maps out of the model are determined by
+  their values on the vectors `ω(g) ϱ(y) e` for one `g`.
 
 ## Provenance
 
@@ -275,6 +278,12 @@ theorem weilRep_heisenbergRep :
 theorem innerSL_weilRep : innerSL (weilRep e Δ hc g v) (weilRep e Δ hc g w) = innerSL v w :=
   innerSL_weilOp Δ g v w (hc g 1)
 
+/-- `ω(g⁻¹)` is the adjoint of `ω(g)` in the Weil representation:
+`⟨ω(g⁻¹) v, w⟩ = ⟨v, ω(g) w⟩`. -/
+theorem innerSL_weilRep_inv :
+    innerSL (weilRep e Δ hc g⁻¹ v) w = innerSL v (weilRep e Δ hc g w) :=
+  innerSL_weilOp_inv Δ g v w
+
 /-- `(ω(g) v) x = Δ g * ∫ v y * (β (g • y) x * e (x - g • y)) dμ(y)`. -/
 theorem weilRep_apply :
     weilRep e Δ hc g v x = Δ g * ∫ y, v y * (β (g • y) x * e (x - g • y)) ∂μ :=
@@ -353,6 +362,18 @@ theorem continuous_weilRep [FirstCountableTopology G] :
     (continuous_prod_of_continuous_lipschitzWith' (fun p ↦ L p.1 p.2) _ (fun g ↦ h_lip g) h_cont)
   refine h.congr fun p ↦ ?_
   simp [L, weilRep_apply_eq, weilOp_apply_eq]
+
+/-- Two bounded maps out of the model that agree on the moved translates `ω(g) ϱ(y) e` of the
+vacuum vector, for one `g`, are equal: `ω(g)` is invertible, and the maps composed with it agree
+on the translates `ϱ(y) e`. -/
+theorem hom_ext_weilRep {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
+    {L L' : ReproducingModel β μ e →L[ℂ] X}
+    (h : ∀ y, L (weilRep e Δ hc g (heisenbergRep y vacuum)) =
+      L' (weilRep e Δ hc g (heisenbergRep y vacuum))) :
+    L = L' := by
+  have h_comp : L ∘L weilRep e Δ hc g = L' ∘L weilRep e Δ hc g := hom_ext h
+  ext x
+  simpa [← mul_apply_eq_comp, ← map_mul] using congr($h_comp (weilRep e Δ hc g⁻¹ x))
 
 end WeilRep
 

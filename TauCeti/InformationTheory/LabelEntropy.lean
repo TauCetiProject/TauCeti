@@ -37,6 +37,8 @@ measurable structure of `Ω` (standard Borel, countably generated) is needed.
 * `TauCeti.labelEntropy_nonneg_le_log_card`: for a probability measure and a measurable `X`,
   `0 ≤ H(X) ≤ log |A|`.
 * `TauCeti.labelEntropy_pair_of_indepFun`: independent labels have additive entropy.
+* `TauCeti.labelEntropy_pair_le_add`: subadditivity, `H((X, Y)) ≤ H(X) + H(Y)` under a
+  probability (or zero) measure for measurable labels.
 * `TauCeti.labelEntropy_pair_eq_add_iff_indepFun`: conversely, under a probability (or zero)
   measure, measurable labels with `H((X, Y)) = H(X) + H(Y)` are independent
   (`TauCeti.indepFun_of_labelEntropy_pair_eq_add`).
@@ -339,6 +341,19 @@ theorem labelEntropy_add_sub_pair_eq_sum_klFun [IsZeroOrProbabilityMeasure μ] [
   simp only [← hcell, Finset.sum_add_distrib, Finset.sum_sub_distrib, e1, e2, e3, hrow, hPsum,
     negMulLog, neg_mul, Finset.sum_neg_distrib]
   ring
+
+/-- **Subadditivity.** Under a probability measure (or the zero measure), measurable labels
+satisfy `H((X, Y)) ≤ H(X) + H(Y)`. -/
+theorem labelEntropy_pair_le_add [IsZeroOrProbabilityMeasure μ] [MeasurableSpace B]
+    [MeasurableSingletonClass B] {X : Ω → A} {Y : Ω → B} (hX : Measurable X) (hY : Measurable Y) :
+    labelEntropy μ (fun ω ↦ (X ω, Y ω)) ≤ labelEntropy μ X + labelEntropy μ Y := by
+  -- The gap is a sum of nonnegative cell terms `P Q klFun (p / (P Q))`.
+  have hgap := labelEntropy_add_sub_pair_eq_sum_klFun (μ := μ) hX hY
+  have hnn : 0 ≤ ∑ a, ∑ b, μ.real (X ⁻¹' {a}) * μ.real (Y ⁻¹' {b}) *
+      klFun (μ.real (X ⁻¹' {a} ∩ Y ⁻¹' {b}) / (μ.real (X ⁻¹' {a}) * μ.real (Y ⁻¹' {b}))) :=
+    Finset.sum_nonneg fun _ _ ↦ Finset.sum_nonneg fun _ _ ↦
+      mul_nonneg (by positivity) (klFun_nonneg (by positivity))
+  linarith
 
 /-- **Equality in subadditivity.** Under a probability measure (or the zero measure), measurable
 labels with `H((X, Y)) = H(X) + H(Y)` are independent. -/

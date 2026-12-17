@@ -99,7 +99,7 @@ theorem dM_apply_eq_zero_of_coefficientDifferential_eq_zero {p : ℤ} {f : P →
     (hf : f ∈ rowFiniteIndexFiltration (R := R) ind p)
     (hdf : m.coefficientDifferential hM f = 0) {x : P} (hx : ind x = p) :
     dM (f x) = 0 := by
-  rw [← m.coefficientDifferential_apply_of_eq hM hm hf hx, hdf, Finsupp.zero_apply]
+  rw [← m.coefficientDifferential_apply_of_eq hM hm hf hx, hdf, zero_apply]
 
 /-- An elementary vector at a generator `x` of index `p` whose coefficient is a boundary
 `dM β` is congruent to a vector of `F_{p-1}` modulo the boundary of the vector `single x β` of
@@ -127,7 +127,7 @@ theorem exists_sub_coefficientDifferential_mem_iff {p : ℤ} {f : P →₀ M}
   refine ⟨fun ⟨g, hg, hfg⟩ x hx ↦ ⟨g x, ?_⟩, fun h ↦ ?_⟩
   · -- At `x` the vector `f - D g` of `F_{p-1}` vanishes, and `D g` is `dM (g x)` there.
     have := (mem_rowFiniteIndexFiltration_iff ind).1 hfg x (by omega)
-    rwa [Finsupp.sub_apply, sub_eq_zero, m.coefficientDifferential_apply_of_eq hM hm hg hx,
+    rwa [sub_apply, sub_eq_zero, m.coefficientDifferential_apply_of_eq hM hm hg hx,
       eq_comm] at this
   · -- Push each elementary vector `single x (f x)` of `f` down separately and sum.
     have hx (x : P) : ∃ g ∈ rowFiniteIndexFiltration (R := R) ind p,

@@ -15,7 +15,7 @@ import TauCeti.Analysis.InnerProductSpace.Hemisphere
 In the unit sphere of a real inner product space, the open hemispheres around `p` and `-p` are a
 pair of sides of the equator `{x | ⟪x, p⟫ = 0}` in the sense of `TauCeti.IsSidePair`
 (`TauCeti.isSidePair_setOf_inner_eq_zero`). The closure conditions come from
-`TauCeti.frontier_setOf_inner_nonneg`: the equator is the frontier of each closed hemisphere.
+`TauCeti.closure_setOf_inner_pos`: the closure of each open hemisphere is the closed hemisphere.
 
 This is kept apart from `TauCeti/Analysis/InnerProductSpace/Hemisphere.lean` so that the
 hemisphere file, imported throughout the library, does not depend on Jordan curves. It is the model
@@ -43,25 +43,17 @@ theorem isSidePair_setOf_inner_eq_zero {E : Type*} [NormedAddCommGroup E]
     IsSidePair {x : sphere (0 : E) 1 | ⟪(x : E), (p : E)⟫ = 0}
       {x | 0 < ⟪(x : E), (p : E)⟫} {x | ⟪(x : E), (p : E)⟫ < 0} := by
   have hc : Continuous fun x : sphere (0 : E) 1 ↦ ⟪(x : E), (p : E)⟫ := by fun_prop
-  -- The equator of `q` is the frontier of the closed hemisphere around `q`, hence also of its
-  -- complement, the open hemisphere around `-q`.
-  have hneg (q : sphere (0 : E) 1) :
-      {x : sphere (0 : E) 1 | ⟪(x : E), (q : E)⟫ = 0} ⊆
-        closure {x | ⟪(x : E), (q : E)⟫ < 0} := by
-    intro x (hx : ⟪(x : E), (q : E)⟫ = 0)
-    have : x ∈ frontier {x : sphere (0 : E) 1 | 0 ≤ ⟪(x : E), (q : E)⟫}ᶜ := by
-      rw [frontier_compl, frontier_setOf_inner_nonneg, range_equatorInclusion]
-      simp [hx]
-    simpa [compl_ofPred] using frontier_subset_closure this
   refine
     { isOpen_left := isOpen_lt continuous_const hc
       isOpen_right := isOpen_lt hc continuous_const
       disjoint := Set.disjoint_left.2 fun _ (h₁ : 0 < _) (h₂ : _ < 0) ↦ lt_asymm h₁ h₂
       union_eq := Set.ext fun x ↦ ?_
       subset_closure_left := fun x hx ↦ ?_
-      subset_closure_right := hneg p }
+      subset_closure_right := fun x hx ↦ ?_ }
   · simp only [mem_union, mem_ofPred_eq, mem_compl_iff]
     exact ⟨fun h ↦ h.elim ne_of_gt ne_of_lt, fun h ↦ (lt_or_gt_of_ne h).symm⟩
-  · simpa using hneg (-p) (by simpa using hx)
+  · rw [closure_setOf_inner_pos]
+    exact (mem_ofPred_eq ▸ hx).ge
+  · simpa using (closure_setOf_inner_pos (-p)).ge (by simpa using (mem_ofPred_eq ▸ hx).le)
 
 end TauCeti

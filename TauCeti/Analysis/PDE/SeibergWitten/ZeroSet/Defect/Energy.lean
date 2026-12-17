@@ -70,6 +70,9 @@ computed only for an additive Haar measure.
 
 ## Main results
 
+* `TauCeti.SeibergWitten.toReal_defectMeasure_apply`: `E_r(B) = (r / 4) ∫_B |1 - |α|² - |β|²|` as
+  real numbers, and `TauCeti.SeibergWitten.mul_setIntegral_abs_le_four_mul_toReal`: a bound
+  `E_r(B) ≤ A` gives the `L¹` defect bound `r ∫_B |1 - |α|² - |β|²| ≤ 4 A`.
 * `TauCeti.SeibergWitten.norm_sq_le_norm_sq_add_mul_dist`:
   `|α(y)|² ≤ |α(x₀)|² + 2 A G |y - x₀|` on a convex set containing `x₀`, if `|α| ≤ A` and
   `|∇_a α| ≤ G` there.
@@ -222,6 +225,32 @@ theorem defectMeasure_apply {G : Type*} [NormedAddCommGroup G] (μ : Measure E) 
     (r : ℝ) (α : E → G) (β : E → F) (s : Set E) :
     defectMeasure μ r α β s = ∫⁻ y in s, ENNReal.ofReal (r / 4 * |1 - ‖α y‖ ^ 2 - ‖β y‖ ^ 2|) ∂μ :=
   withDensity_apply' _ s
+
+omit [NormedAddCommGroup E] [NormedSpace ℝ E] in
+/-- For `r ≥ 0`, the real value of the defect measure of a set `B` is the Bochner integral
+`(r / 4) ∫_B |1 - |α|² - |β|²|`. If the density is not integrable on `B`, both sides are `0`. -/
+theorem toReal_defectMeasure_apply {G : Type*} [NormedAddCommGroup G] {μ : Measure E}
+    [SFinite μ] {r : ℝ} {α : E → G} {β : E → F} {s : Set E} (hr : 0 ≤ r)
+    (hm : AEStronglyMeasurable (fun y ↦ 1 - ‖α y‖ ^ 2 - ‖β y‖ ^ 2) (μ.restrict s)) :
+    (defectMeasure μ r α β s).toReal = r / 4 * ∫ y in s, |1 - ‖α y‖ ^ 2 - ‖β y‖ ^ 2| ∂μ := by
+  have hm' :
+      AEStronglyMeasurable (fun y ↦ r / 4 * |1 - ‖α y‖ ^ 2 - ‖β y‖ ^ 2|) (μ.restrict s) := by
+    simpa only [Real.norm_eq_abs] using hm.norm.const_mul (r / 4)
+  rw [defectMeasure_apply, ← integral_const_mul,
+    integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun y ↦ by positivity) hm']
+
+open scoped ENNReal in
+omit [NormedAddCommGroup E] [NormedSpace ℝ E] in
+/-- A bound `E_r(B) ≤ A` on the defect energy gives the `L¹` defect bound
+`r ∫_B |1 - |α|² - |β|²| ≤ 4 A`. -/
+theorem mul_setIntegral_abs_le_four_mul_toReal {G : Type*} [NormedAddCommGroup G]
+    {μ : Measure E} [SFinite μ] {r : ℝ} {α : E → G} {β : E → F} {s : Set E} {A : ℝ≥0∞}
+    (hr : 0 ≤ r) (hA : A ≠ ∞) (hle : defectMeasure μ r α β s ≤ A)
+    (hm : AEStronglyMeasurable (fun y ↦ 1 - ‖α y‖ ^ 2 - ‖β y‖ ^ 2) (μ.restrict s)) :
+    r * ∫ y in s, |1 - ‖α y‖ ^ 2 - ‖β y‖ ^ 2| ∂μ ≤ 4 * A.toReal := by
+  have h := ENNReal.toReal_mono hA hle
+  rw [toReal_defectMeasure_apply hr hm] at h
+  linarith
 
 section OpensMeasurable
 

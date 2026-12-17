@@ -49,6 +49,8 @@ vertices that are actually reached, is a random locally finite tree.
 * `TauCeti.LocallyFiniteTree.vertexCount_eq_tsum_generationSize`: the number of vertices is the
   sum of the generation sizes.
 * The space of locally finite plane trees is Polish (Abraham–Delmas, Lemma 2.1).
+* `TauCeti.LocallyFiniteTree.tendsto_nhds_iff_val`: convergence along an arbitrary filter is
+  coordinatewise eventual agreement of the degree functions.
 
 ## References
 
@@ -58,6 +60,8 @@ vertices that are actually reached, is a random locally finite tree.
   condensation*, Probab. Surveys 9 (2012), 103–252.
 * R. Abraham, J.-F. Delmas, *An introduction to Galton–Watson trees and their local limits*,
   arXiv:1506.05571.
+* I. Kortchemski, *random-trees-lean* v1.0.1, `BGW/LocallyFinite/Topology.lean`, for the reduction
+  of convergence in the subtype topology to coordinatewise convergence.
 -/
 
 public section
@@ -194,6 +198,15 @@ namespace LocallyFiniteTree
 subset of the countable product `List ℕ → ℕ` of discrete spaces. -/
 instance polishSpace : PolishSpace LocallyFiniteTree :=
   isClosed_setOf_isCanonical.polishSpace
+
+open Filter in
+open scoped Topology in
+/-- Convergence for the local topology is coordinatewise eventual agreement of the degree
+functions. -/
+theorem tendsto_nhds_iff_val {ι : Type*} {l : Filter ι} {T : ι → LocallyFiniteTree}
+    {S : LocallyFiniteTree} :
+    Tendsto T l (𝓝 S) ↔ ∀ u, ∀ᶠ i in l, (T i).val u = S.val u := by
+  simp only [tendsto_subtype_rng, tendsto_pi_nhds, nhds_discrete, tendsto_pure]
 
 variable (T : LocallyFiniteTree)
 

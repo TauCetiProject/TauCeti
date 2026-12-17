@@ -148,7 +148,9 @@ symplectic form), the `Ω`-component integrates to zero over the manifold
   the integrated Weitzenböck inequality for `φ`.
 * `TauCeti.SeibergWitten.`
   `sqrt_integral_norm_sq_add_sqrt_mul_sqrt_integral_norm_sq_le_of_diracOperator_eq_zero`:
-  `‖∇'β‖₂ + √r ‖β‖₂ ≤ (16 C / √r) (‖∇'φ‖₂ + √(2 Vol M))`.
+  `‖∇'β‖₂ + √r ‖β‖₂ ≤ (16 C / √r) (‖∇'φ‖₂ + √(2 Vol M))`, from
+  `TauCeti.SeibergWitten.`
+  `integral_norm_sq_le_two_mul_riemannianTotalVolume_of_diracOperator_eq_zero`, `∫ |φ|² ≤ 2 Vol M`.
 
 ## References
 
@@ -678,6 +680,19 @@ theorem integral_innerCovariantDerivative_le_mul_integral_add_mul_integral_of_di
       ‖σ y - P y (σ y)‖) (mul_nonneg hC0 (norm_nonneg (P y (σ y))))
   nlinarith [hWα y]
 
+/-- **The `L²` norm of the canonical component of solutions.** Under the hypotheses of
+`TauCeti.SeibergWitten.norm_sq_le_one_add_div_of_diracOperator_eq_zero`, on a compact manifold
+without boundary, for `0 < r` and `C² + 8 C ≤ r` the component `φ = P χ` satisfies
+`∫ |φ|² ≤ 2 Vol M`, integrating the coarse bound `|φ|² ≤ 2`
+(`TauCeti.SeibergWitten.norm_apply_sq_le_two_of_diracOperator_eq_zero`). -/
+theorem integral_norm_sq_le_two_mul_riemannianTotalVolume_of_diracOperator_eq_zero {C : ℝ}
+    (hC : 2 * finrank ℝ E * c₁ + c₂ + (K + √2 / 2 * Kη) ≤ C) (hr : 0 < r)
+    (hrK : C ^ 2 + 8 * C ≤ r) :
+    ∫ x, ‖P x (σ x)‖ ^ 2 ∂riemannianVolume I M ≤ 2 * riemannianTotalVolume I M :=
+  integral_le_mul_riemannianTotalVolume (fun _ ↦ by positivity)
+    (norm_apply_sq_le_two_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd hJc hcomp
+      τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC hr hrK)
+
 /-- **Taubes's `L²` bound on `β` for solutions, in norms.** Under the hypotheses of
 `TauCeti.SeibergWitten.integral_norm_sq_add_mul_integral_norm_sq_le_of_diracOperator_eq_zero`,
 with `0 < r` and `C² + 8 C ≤ r`,
@@ -714,10 +729,9 @@ theorem sqrt_integral_norm_sq_add_sqrt_mul_sqrt_integral_norm_sq_le_of_diracOper
   simp only [cov'.norm_sqrt_innerCovariantDerivative_self_sq] at h
   refine h.trans ?_
   gcongr
-  -- `|φ|² ≤ 2` everywhere.
-  exact integral_le_mul_riemannianTotalVolume (fun _ ↦ by positivity)
-    (norm_apply_sq_le_two_of_diracOperator_eq_zero o hQ hkl hρ h₂ hcov θ hJs hJp hcl hcd hJc hcomp
-      τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD hC hr hrK)
+  exact integral_norm_sq_le_two_mul_riemannianTotalVolume_of_diracOperator_eq_zero o hQ hkl hρ h₂
+    hcov θ hJs hJp hcl hcd hJc hcomp τ κ hκc hκJ hG hσ hχ₀ hF hP hPadj hPP hPJ hPκ hP₁ hP₂ hR hη hD
+    hC hr hrK
 
 end L2
 

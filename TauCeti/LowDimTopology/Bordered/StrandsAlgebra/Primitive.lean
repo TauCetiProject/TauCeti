@@ -201,9 +201,9 @@ theorem repr_horizontalPart_apply (x : StrandsAlgebra R α) (φ : StrandDiagram 
       if φ = idOn φ.source then (basis R α).repr x φ else 0 := by
   induction x using induction_on with
   | zero => simp
-  | add x y hx hy => simp only [map_add, Finsupp.add_apply, hx, hy, ite_add_zero]
+  | add x y hx hy => simp only [map_add, add_apply, hx, hy, ite_add_zero]
   | smul_of r ψ =>
-    simp only [map_smul, Finsupp.smul_apply, horizontalPart_of]
+    simp only [map_smul, smul_apply, horizontalPart_of]
     by_cases hψφ : ψ = φ
     · subst hψφ
       split_ifs <;> simp
@@ -215,11 +215,11 @@ theorem horizontalPart_eq_sum (x : StrandsAlgebra R α) :
     horizontalPart R α x = ∑ s : Finset α, (basis R α).repr x (idOn s) • idem s := by
   induction x using induction_on with
   | zero => simp
-  | add x y hx hy => simp only [map_add, hx, hy, Finsupp.add_apply, add_smul, sum_add_distrib]
+  | add x y hx hy => simp only [map_add, hx, hy, add_apply, add_smul, sum_add_distrib]
   | smul_of r φ =>
     have hterm (s : Finset α) : (basis R α).repr (r • of φ) (idOn s) •
         (idem s : StrandsAlgebra R α) = if φ = idOn s then r • of φ else 0 := by
-      rw [map_smul, Finsupp.smul_apply, ← basis_apply, Module.Basis.repr_self_apply, smul_eq_mul]
+      rw [map_smul, smul_apply, ← basis_apply, Module.Basis.repr_self_apply, smul_eq_mul]
       split_ifs with h
       · rw [mul_one, idem_def, h, basis_apply]
       · rw [mul_zero, zero_smul]
@@ -248,9 +248,9 @@ theorem idem_mul_mul_idem (s : Finset α) (x : StrandsAlgebra R α) :
     idem s * x * idem s = (basis R α).repr x (idOn s) • idem s := by
   induction x using induction_on with
   | zero => simp
-  | add x y hx hy => rw [mul_add, add_mul, hx, hy, map_add, Finsupp.add_apply, add_smul]
+  | add x y hx hy => rw [mul_add, add_mul, hx, hy, map_add, add_apply, add_smul]
   | smul_of r φ =>
-    rw [mul_smul_comm, smul_mul_assoc, idem_mul_of, map_smul, Finsupp.smul_apply, ← basis_apply,
+    rw [mul_smul_comm, smul_mul_assoc, idem_mul_of, map_smul, smul_apply, ← basis_apply,
       Module.Basis.repr_self_apply, basis_apply, smul_eq_mul, mul_ite, mul_one, mul_zero, ite_smul,
       zero_smul]
     by_cases hφ : s = φ.source ∧ φ.target = s
@@ -281,7 +281,7 @@ theorem eq_smul_idem_of_isIdempotentElem {e : StrandsAlgebra R α} {s : Finset �
   refine ⟨?_, hes⟩
   have h := congrArg (fun y ↦ (basis R α).repr y (idOn s)) he.eq
   rw [hes, smul_mul_smul_comm, (isIdempotentElem_idem s).eq] at h
-  simp only [map_smul, Finsupp.smul_apply, idem_def, ← basis_apply, Module.Basis.repr_self,
+  simp only [map_smul, smul_apply, idem_def, ← basis_apply, Module.Basis.repr_self,
     Finsupp.single_eq_same, smul_eq_mul, mul_one] at h
   exact h
 
@@ -364,7 +364,7 @@ private theorem mem_lengthFiltration_one {x : StrandsAlgebra R α}
   rw [basis_apply]
   by_cases hφ : φ = idOn φ.source
   · have h := repr_horizontalPart_apply x φ
-    rw [hx, ite_eq_left hφ, map_zero, Finsupp.coe_zero, Pi.zero_apply] at h
+    rw [hx, ite_eq_left hφ, map_zero, FunLike.coe_zero, Pi.zero_apply] at h
     rw [← h, zero_smul]
     exact zero_mem _
   · exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨φ, length_pos hφ, rfl⟩)
@@ -428,10 +428,10 @@ private theorem eq_zero_or_eq_zero_of_add_eq (hR : IsPrimitiveIdempotent (1 : R)
     · rw [hcoord t ht, hS, mul_zero]
   have hcoeff {f g : StrandsAlgebra R α} (hfg : f * g = 0) :
       (basis R α).repr f (idOn S) * (basis R α).repr g (idOn S) = 0 := by
-    rw [← repr_mul_idOn, hfg, map_zero, Finsupp.zero_apply]
+    rw [← repr_mul_idOn, hfg, map_zero, zero_apply]
   refine (hR.eq_zero_or_eq_zero_of_add (by rw [IsIdempotentElem, ← repr_mul_idOn, h₁.eq])
     (by rw [IsIdempotentElem, ← repr_mul_idOn, h₂.eq]) (hcoeff h₁₂) (hcoeff h₂₁)
-    (by rw [← Finsupp.add_apply, ← map_add, hsum, he])).imp (key h₁ ?_ hcoord₁)
+    (by rw [← add_apply, ← map_add, hsum, he])).imp (key h₁ ?_ hcoord₁)
     (key h₂ ?_ hcoord₂)
   · rw [← hsum, add_mul, h₁.eq, h₂₁, add_zero]
   · rw [← hsum, add_mul, h₁₂, h₂.eq, zero_add]
@@ -492,7 +492,7 @@ theorem isPrimitiveIdempotent_matchedIdem (hR : IsPrimitiveIdempotent (1 : R)) {
   refine ⟨Subtype.ext (isIdempotentElem_matchedIdem M s), fun h0 ↦ ?_,
     fun {f₁ f₂} h₁ h₂ h₁₂ h₂₁ hsum ↦ ?_⟩
   · have := congrArg (fun x : matchedSubalgebra R M ↦ (basis R α).repr x (idOn S)) h0
-    simp only [he, ZeroMemClass.coe_zero, map_zero, Finsupp.zero_apply] at this
+    simp only [he, ZeroMemClass.coe_zero, map_zero, zero_apply] at this
     exact one_ne_zero this
   · refine (eq_zero_or_eq_zero_of_add_eq hR he (hcoord f₁) (hcoord f₂)
       (congrArg Subtype.val h₁) (congrArg Subtype.val h₂) (congrArg Subtype.val h₁₂)
@@ -566,7 +566,7 @@ private theorem eq_smul_of_horizontalPart_eq_smul {e i : StrandsAlgebra R α} {c
     IsIdempotentElem c ∧ e = c • i := by
   have hc : IsIdempotentElem c := by
     have h := congrArg (fun y ↦ (basis R α).repr y φ) (he.map (horizontalPart R α)).eq
-    simp only [hhe, smul_mul_smul_comm, hi.eq, map_smul, Finsupp.smul_apply, hiφ,
+    simp only [hhe, smul_mul_smul_comm, hi.eq, map_smul, smul_apply, hiφ,
       smul_eq_mul, mul_one] at h
     exact h
   have hci : IsIdempotentElem (c • i) := by

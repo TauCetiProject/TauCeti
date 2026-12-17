@@ -169,7 +169,7 @@ theorem toBilin_ofMulActionOrbitProjection [DecidableEq I] (A : Matrix I I ℚ)
       Quotient.mk (orbitRel Γ I) j) :
       B (MonoidAlgebra.single i 1) w.val = B (MonoidAlgebra.single j 1) w.val := by
     obtain ⟨g, hg⟩ : ∃ g : Γ, g • j = i := Quotient.exact hij
-    have h := toBilin_ofMulAction A hact g (MonoidAlgebra.single j 1) w.val
+    have h := toBilin_ofMulAction A (hact g) (MonoidAlgebra.single j 1) w.val
     simpa only [ofMulAction_single, hg, w.property g] using h
   have hav (i : I) :
       B (ofMulActionOrbitBasis Γ I (Quotient.mk (orbitRel Γ I) i)).val w.val =

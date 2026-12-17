@@ -35,6 +35,10 @@ they are adjacent in `D`. -/
 def induce (D : Digraph V) (S : Set V) : Digraph S where
   Adj v w := D.Adj v w
 
+/-- Adjacency in an induced digraph is decidable whenever adjacency in the original is. -/
+instance (D : Digraph V) [DecidableRel D.Adj] (S : Set V) :
+    DecidableRel (D.induce S).Adj := fun v w => inferInstanceAs (Decidable (D.Adj v.val w.val))
+
 @[simp]
 theorem induce_adj {D : Digraph V} {S : Set V} {v w : S} : (D.induce S).Adj v w ↔ D.Adj v w :=
   (Iff.rfl)

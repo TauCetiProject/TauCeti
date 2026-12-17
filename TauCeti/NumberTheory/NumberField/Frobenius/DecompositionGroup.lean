@@ -47,6 +47,8 @@ prime `τ • Q` gives the other.
 
 * `Ideal.isUnramifiedAt_iff_inertia_eq_bot`: unramifiedness at `Q` is triviality of the
   inertia subgroup of `Q` in `Gal(L/K)`.
+* `Ideal.inertia_eq_bot_of_isUnramifiedIn`: the same triviality at every prime above an ideal of
+  a smaller base ring, such as a rational prime, that is unramified in `𝓞 L`.
 * `Ideal.ramificationGroup_zero_eq_bot_iff_isUnramifiedAt` and
   `Ideal.ramificationGroup_eq_bot_of_isUnramifiedAt`: equivalently, the ramification group `G_0`
   of `Q` is trivial, and then so is every `G_i`.
@@ -118,6 +120,17 @@ theorem isUnramifiedAt_iff_inertia_eq_bot (Q : Ideal (𝓞 L)) [Q.IsPrime] :
   rw [← Ideal.ramificationIdx_eq_one_iff (R := 𝓞 K) (q := Q),
     ← Ideal.card_inertia_eq_ramificationIdx (𝓞 K) (L ≃ₐ[K] L) Q]
   exact ⟨Subgroup.eq_bot_of_card_eq _, fun h ↦ by rw [h]; simp⟩
+
+/-- **Primes unramified over a smaller base have trivial inertia.** Let `R` be a ring below `𝓞 K`
+and `𝔭` an ideal of `R` unramified in `𝓞 L`; for instance `R = ℤ` and `𝔭 = (p)` for a rational
+prime `p` unramified in `L`. Then every prime of `𝓞 L` above `𝔭` has trivial inertia subgroup in
+`Gal(L/K)`. -/
+theorem inertia_eq_bot_of_isUnramifiedIn {R : Type*} [CommRing R] [Algebra R (𝓞 K)]
+    [Algebra R (𝓞 L)] [IsScalarTower R (𝓞 K) (𝓞 L)] {𝔭 : Ideal R}
+    (h : Algebra.IsUnramifiedIn (𝓞 L) 𝔭) (Q : Ideal (𝓞 L)) [Q.IsPrime] [Q.LiesOver 𝔭] :
+    Q.inertia (L ≃ₐ[K] L) = ⊥ :=
+  have : Algebra.IsUnramifiedAt R Q := h Q ‹_› ‹_›
+  (isUnramifiedAt_iff_inertia_eq_bot Q).mp (.of_restrictScalars R Q)
 
 /-- **Unramified means trivial `G_0`.** For a finite Galois extension `L / K` of number fields,
 the ramification group `G_0` of a prime `Q` of `𝓞 L` is trivial exactly when `L / K` is unramified

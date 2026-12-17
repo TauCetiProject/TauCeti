@@ -165,7 +165,7 @@ theorem IsMarkovTrace.finiteRadical_eq_comap_traceRadical (hτ : IsMarkovTrace z
       (range_toInfinite (R := R) (q := q) (n := n) ▸ AlgHom.mem_range_self _ x) fun y hy ↦ ?_
     rw [← range_toInfinite] at hy
     obtain ⟨y, rfl⟩ := (AlgHom.mem_range _).1 hy
-    rw [← map_mul]
+    rw [RingHom.coe_coe, ← map_mul]
     exact hx y
   · rw [finiteRadical_def]
     exact LinearMap.comap_traceRadical_le _ hτ.map_mul_comm (toInfinite R q n) rfl
@@ -177,7 +177,8 @@ theorem IsMarkovTrace.comap_finiteRadical_strandIncl (hτ : IsMarkovTrace z τ) 
       finiteRadical hτ.map_mul_comm n := by
   ext x
   rw [hτ.finiteRadical_eq_comap_traceRadical, hτ.finiteRadical_eq_comap_traceRadical,
-    Ideal.mem_comap, Ideal.mem_comap, Ideal.mem_comap, toInfinite_strandIncl]
+    Ideal.mem_comap, Ideal.mem_comap, Ideal.mem_comap, RingHom.coe_coe, RingHom.coe_coe,
+    RingHom.coe_coe, toInfinite_strandIncl]
 
 /-- For a Markov trace, the tower map descends to an algebra map of the finite trace-radical
 quotients. It is injective (`finiteQuotientStrandIncl_injective`) and preserves the quotient
@@ -215,7 +216,8 @@ theorem finiteQuotientTrace_finiteQuotientStrandIncl (hτ : IsMarkovTrace z τ) 
 pulled back to the finite presentation. -/
 theorem finiteRadical_indexCharacter (n : ℕ) :
     finiteRadical (isMarkovTrace_indexCharacter (R := R) (q := q)).map_mul_comm n =
-      RingHom.ker ((indexCharacter R q).comp (toInfinite R q n)) := by
+      RingHom.ker
+        ((indexCharacter R q).comp (toInfinite R q n) : TypeAHeckeAlgebra R q n →+* R) := by
   rw [finiteRadical_def]
   exact AlgHom.traceRadical_eq_ker ((indexCharacter R q).comp (toInfinite R q n))
 
@@ -223,7 +225,8 @@ theorem finiteRadical_indexCharacter (n : ℕ) :
 pulled back to the finite presentation. -/
 theorem finiteRadical_signCharacter (n : ℕ) :
     finiteRadical (isMarkovTrace_signCharacter (R := R) (q := q)).map_mul_comm n =
-      RingHom.ker ((signCharacter R q).comp (toInfinite R q n)) := by
+      RingHom.ker
+        ((signCharacter R q).comp (toInfinite R q n) : TypeAHeckeAlgebra R q n →+* R) := by
   rw [finiteRadical_def]
   exact AlgHom.traceRadical_eq_ker ((signCharacter R q).comp (toInfinite R q n))
 

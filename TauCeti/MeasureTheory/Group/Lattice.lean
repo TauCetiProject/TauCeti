@@ -140,7 +140,7 @@ theorem IsLattice.hasFundamentalDomain (h : Γ.IsLattice μ) : HasFundamentalDom
 /-- The quotient of `G` by a uniform lattice is compact. -/
 theorem IsUniformLattice.compactSpace (h : Γ.IsUniformLattice μ) : CompactSpace (G ⧸ Γ) :=
   have ⟨_, hK, hKΓ⟩ := h.exists_isCompact_mul_eq_univ
-  ⟨QuotientGroup.image_mk_eq_univ_iff.mpr hKΓ ▸ hK.image QuotientGroup.continuous_mk⟩
+  QuotientGroup.compactSpace_of_isCompact_mul_eq_univ hK hKΓ
 
 variable [IsTopologicalGroup G]
 

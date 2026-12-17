@@ -161,7 +161,7 @@ private lemma diagonalCocharacterCoordinate_eq (n : ℕ) (a : Fin (n + 1)) :
     diagonalCocharacterCoordinate n a = fun x => if x = ULift.up a then 1 else 0 := by
   funext x
   rw [diagonalCocharacterCoordinate, diagonalCharacterCoordinate_eq]
-  simp [Finsupp.single_apply, eq_comm]
+  simp [Finsupp.single_apply]
 
 private lemma coordinateRoot_eq_coordinate_sub (n : ℕ) (a b : Fin (n + 1)) :
     SplitTorus.coordinateRoot (ULift.up a) (ULift.up b) =
@@ -169,7 +169,7 @@ private lemma coordinateRoot_eq_coordinate_sub (n : ℕ) (a b : Fin (n + 1)) :
   rw [diagonalCharacterCoordinate_eq, diagonalCharacterCoordinate_eq]
   ext x
   rw [SplitTorus.coordinateRoot_apply]
-  simp [Finsupp.single_apply, eq_comm]
+  simp [Finsupp.single_apply]
   split_ifs <;> rfl
 
 private lemma coordinateCoroot_eq_coordinate_sub (n : ℕ) (a b : Fin (n + 1)) :

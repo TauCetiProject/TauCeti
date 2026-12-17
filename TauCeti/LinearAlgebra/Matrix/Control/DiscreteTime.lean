@@ -40,6 +40,8 @@ reduces to `Matrix.discreteState` for constant coefficients.
   `Matrix.discreteState`.
 * `TauCeti.exists_forall_eq_mulVec_ltvState`: every sequence of feedback gains is realized by an
   input sequence.
+* `TauCeti.ltvState_eq_pow_mulVec_of_feedback`: constant feedback gives the state
+  `(A + B * F) ^ k *ᵥ x₀`.
 
 ## References
 
@@ -180,6 +182,15 @@ theorem ltvState_succ (k : ℕ) :
     ltvState A B x₀ u (k + 1) = A k *ᵥ ltvState A B x₀ u k + B k *ᵥ u k := by
   simp [ltvState]
 
+/-- The state at time `j + k` is the state at time `k` of the system shifted by `j`, started at
+the state at time `j` and driven by the shifted input. -/
+theorem ltvState_add (j k : ℕ) :
+    ltvState A B x₀ u (j + k) = ltvState (fun i => A (j + i)) (fun i => B (j + i))
+      (ltvState A B x₀ u j) (fun i => u (j + i)) k := by
+  induction k with
+  | zero => simp
+  | succ k ih => rw [← add_assoc, ltvState_succ, ltvState_succ, ih]
+
 /-- For constant coefficients the state is that of the time-invariant system. -/
 theorem ltvState_const (A : Matrix n n R) (B : Matrix n m R) (x₀ : n → R)
     (u : ℕ → m → R) : ltvState (fun _ => A) (fun _ => B) x₀ u = discreteState A B x₀ u := by
@@ -204,6 +215,18 @@ theorem exists_forall_eq_mulVec_ltvState (A : ℕ → Matrix n n R) (B : ℕ →
       rw [ltvState_succ (u := fun k => K k *ᵥ xc k), ← ih]
       simp [xc, add_mulVec, mulVec_mulVec]
   exact ⟨fun k => K k *ᵥ xc k, fun k => congrArg (K k *ᵥ ·) (hx k)⟩
+
+/-- For a time-invariant system, feedback `u i = F x i` during the first `k` steps gives
+`x k = (A + B * F) ^ k *ᵥ x₀`. Inputs from time `k` onward are unrestricted. -/
+theorem ltvState_eq_pow_mulVec_of_feedback [DecidableEq n] {A : Matrix n n R} {B : Matrix n m R}
+    {F : Matrix m n R} {k : ℕ}
+    (hu : ∀ i < k, u i = F *ᵥ ltvState (fun _ => A) (fun _ => B) x₀ u i) :
+    ltvState (fun _ => A) (fun _ => B) x₀ u k = (A + B * F) ^ k *ᵥ x₀ := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    rw [ltvState_succ, hu k (Nat.lt_succ_self k), mulVec_mulVec, ← add_mulVec]
+    rw [ih (fun i hi => hu i (Nat.lt_succ_of_lt hi)), mulVec_mulVec, pow_succ']
 
 end State
 

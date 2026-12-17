@@ -125,8 +125,8 @@ private theorem symbol_one_add_split (hζ : IsPrimitiveRoot ζ 4) {q : ℕ}
   have hmap := map_powerResidueSymbolIdeal (n := 4) (span {β}) τ (1 - hζ.toInteger)
   have hτB : τ (1 - hζ.toInteger) = 1 + hζ.toInteger := by simp [hτi]
   rw [hτ _ hpow, hτB] at hmap
-  have hmapβ : (span {β}).map τ = span {τ β} := by
-    rw [map_span, Set.image_singleton]
+  have hmapβ : (span {β}).map (τ : 𝓞 K →+* 𝓞 K) = span {τ β} := by
+    rw [map_span, Set.image_singleton, RingHom.coe_coe]
   rw [hqβ, ← span_singleton_mul_span_singleton,
     powerResidueSymbolIdeal_mul_right (by simpa using hβ) (by simpa using hβ),
     ← hmapβ, ← hmap]

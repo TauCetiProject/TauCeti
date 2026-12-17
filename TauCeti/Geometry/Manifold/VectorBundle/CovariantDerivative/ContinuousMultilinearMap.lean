@@ -181,10 +181,8 @@ private theorem tensorialAt_multilinearAux [DecidableEq ι]
       (fun j ↦ update s i t j y) = update (fun j ↦ s j y) i (t y) :=
     funext fun j ↦ apply_update (fun _ σ ↦ σ y) s i t j
   have hupd {t : Π x : M, V x} (ht : MDiffAt (T% t) x) :
-      ∀ j, MDiffAt (T% (update s i t j)) x := fun j ↦ by
-    rcases eq_or_ne j i with rfl | hji
-    · simpa using ht
-    · simpa [hji] using hs j
+      ∀ j, MDiffAt (T% (update s i t j)) x :=
+    (forall_update_iff s fun _ σ ↦ MDiffAt (T% σ) x).2 ⟨ht, fun j _ ↦ hs j⟩
   have happ {t : Π x : M, V x} (ht : MDiffAt (T% t) x) :
       MDiffAt (T% (fun y ↦ A y (update (fun j ↦ s j y) i (t y)))) x := by
     simpa only [update_apply_eq] using hA.continuousMultilinearMap_bundle_apply (hupd ht)
@@ -590,11 +588,9 @@ theorem contMDiff_continuousMultilinearMap
   apply (TauCeti.Manifold.contMDiff_continuousMultilinearMap_iff _).2
   intro s hs
   -- The `i`-th family: `s` with its `i`-th section replaced by `∇_X sᵢ`.
-  have hupd (i : ι) : ∀ j, CMDiff ∞ (T% (update s i (fun y ↦ covV (s i) y (X y)) j)) := by
-    intro j
-    rcases eq_or_ne j i with rfl | hji
-    · simpa using covV.contMDiff_apply hX (by simpa using hs j)
-    · simpa [hji] using hs j
+  have hupd (i : ι) : ∀ j, CMDiff ∞ (T% (update s i (fun y ↦ covV (s i) y (X y)) j)) :=
+    (forall_update_iff s fun _ σ ↦ CMDiff ∞ (T% σ)).2
+      ⟨covV.contMDiff_apply hX (by simpa using hs i), fun j _ ↦ hs j⟩
   have hW := covW.contMDiff_apply hX (by simpa using hA.continuousMultilinearMap_bundle_apply hs)
   have hsum : CMDiff ∞ (T% (fun y ↦ ∑ i, A y (fun j ↦
       update s i (fun z ↦ covV (s i) z (X z)) j y))) :=

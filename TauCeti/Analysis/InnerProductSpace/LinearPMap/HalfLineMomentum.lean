@@ -299,7 +299,7 @@ theorem ker_subScalar_I_adjoint_halfLineMomentum_eq_bot (hℏ : 0 < ℏ) :
       rw [hx, norm_smul, Real.norm_of_nonneg (Real.exp_pos _).le]
       exact le_mul_of_one_le_left (norm_nonneg v)
         (Real.one_le_exp (mul_nonneg (inv_nonneg.2 hℏ.le) (le_of_lt hx0)))
-    rw [memLp_const_iff two_ne_zero ENNReal.ofNat_ne_top] at hmem
+    rw [memLp_const_iff ENNReal.ofNat_ne_top] at hmem
     simp [hne, Real.volume_Ioi] at hmem
   refine Lp.eq_zero_iff_ae_eq_zero.mpr (hv.trans (Eventually.of_forall fun x ↦ ?_))
   simp [hv0]

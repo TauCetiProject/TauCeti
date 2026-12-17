@@ -531,8 +531,7 @@ private theorem inv_index_Gamma0_mul_sum_fd_eq_inv_index_Gamma1 {N : ℕ} [NeZer
         (CuspForm.peterssonInnerCosets f f).re := by
   let H₁ := (CongruenceSubgroup.Gamma1 N).withCenter
   let H₀ := (CongruenceSubgroup.Gamma0 N).withCenter
-  have hH₀_eq : H₀ = CongruenceSubgroup.Gamma0 N :=
-    Subgroup.withCenter_eq_self_iff.mpr (TauCeti.CongruenceSubgroup.center_le_Gamma0 N)
+  have hH₀_eq : H₀ = CongruenceSubgroup.Gamma0 N := CongruenceSubgroup.Gamma0_withCenter
   have hle : H₁ ≤ H₀ := hH₀_eq ▸
     CongruenceSubgroup.withCenter_le_Gamma0 (CongruenceSubgroup.Gamma1_le_Gamma0 N)
   have hidx_mul : (H₁.relIndex H₀ : ℝ) * ((CongruenceSubgroup.Gamma0 N).index : ℝ) =

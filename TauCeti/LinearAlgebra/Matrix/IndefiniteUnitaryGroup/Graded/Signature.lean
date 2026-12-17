@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.RCLike.Basic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Basic
 import TauCeti.Algebra.Ring.Int.Units
+import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Data.Fin.Rev
 import TauCeti.Data.Fintype.Fiber
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
@@ -24,8 +25,10 @@ the graded Gram matrix and determines its signature: `⌊(s + 1) / 2⌋` negativ
 In any commutative star ring `R` with self-adjoint elements `t` and `r` satisfying `2 * t ^ 2 = 1`
 and `r ^ 2 * N = 1`, the frame `TauCeti.gradedFrame X s t r` conjugates `gradedGram X s N` to the
 diagonal sign matrix `diagonal (Sum.elim 1 (gradedStringSign s))`
-(`TauCeti.conjTranspose_gradedFrame_mul_gradedGram_mul`); over any star ring `R` (not necessarily
-commutative), it is unitary whenever `r ^ 2 = 1` (`TauCeti.conjTranspose_gradedFrame_mul_self`).
+(`TauCeti.conjTranspose_gradedFrame_mul_gradedGram_mul`). The normalization identities also give
+invertibility without any star assumptions (`TauCeti.isUnit_gradedFrame`). Over any star ring `R`
+(not necessarily commutative), the frame is unitary whenever `r ^ 2 = 1`
+(`TauCeti.conjTranspose_gradedFrame_mul_self`).
 Over any `[RCLike 𝕜]` (in particular `ℝ` or `ℂ`)
 with `N : ℝ` positive, permuting the columns gives congruence to `diagonal (fun i ↦ (ε i : 𝕜))`
 for every sign vector `ε : X ⊕ Fin s → ℤˣ` having exactly `(s + 1) / 2` entries equal to `-1`
@@ -48,9 +51,12 @@ for every sign vector `ε : X ⊕ Fin s → ℤˣ` having exactly `(s + 1) / 2` 
 * `TauCeti.conjTranspose_gradedStringFrame_mul_self`,
   `TauCeti.conjTranspose_gradedFrame_mul_self`: unitarity of the frames over any star ring when
   `2 * t ^ 2 = 1` and `r ^ 2 = 1`.
+* `TauCeti.exists_perm_conjTranspose_submatrix_gradedFrame_mul_gradedGram_mul`: over any
+  commutative star ring, an invertible column permutation of the frame conjugates the graded Gram
+  matrix to the diagonal matrix of any sign vector with `(s + 1) / 2` entries equal to `-1`.
 * `TauCeti.exists_conjTranspose_mul_gradedGram_mul_eq_diagonal_sign`: over `[RCLike 𝕜]` with
-  `0 < N`, `gradedGram X s (N : 𝕜)` is congruent to `diagonal (fun i ↦ (ε i : 𝕜))` for every
-  sign vector `ε` with `(s + 1) / 2` entries equal to `-1`, and unitarily congruent when `N = 1`.
+  `0 < N`, an invertible frame carries `gradedGram X s (N : 𝕜)` to `diagonal (fun i ↦ (ε i : 𝕜))`
+  for every sign vector `ε` with `(s + 1) / 2` entries equal to `-1`; it is unitary when `N = 1`.
 
 ## References
 
@@ -102,7 +108,7 @@ theorem gradedStringSign_eq_one_iff {s : ℕ} {b : Fin s} :
 /-- At the middle index `b = b.rev` of an odd-length string, `gradedStringSign s b = -1`. -/
 theorem gradedStringSign_eq_neg_one_of_eq_rev {s : ℕ} {b : Fin s} (hb : b = b.rev) :
     gradedStringSign s b = -1 :=
-  gradedStringSign_eq_neg_one_iff.mpr (by grind)
+  gradedStringSign_eq_neg_one_iff.mpr (b.le_rev_iff_val_lt.mp hb.le)
 
 /-- Paired indices `b ≠ b.rev` carry opposite signs: `σ b * σ b.rev = -1`. -/
 theorem gradedStringSign_mul_rev {s : ℕ} {b : Fin s} (hb : b ≠ b.rev) :
@@ -322,6 +328,45 @@ theorem conjTranspose_gradedFrame_mul_gradedGram_mul {X : Type*} [Fintype X] [De
       conjTranspose_gradedStringFrame_mul_gradedStringGram_mul ht_star hr_star ht hr,
       diagonal_apply, Matrix.one_apply]
 
+omit [StarRing R] in
+/-- The graded frame is invertible when `2 * t ^ 2 = 1` and `r ^ 2 * N = 1`. -/
+theorem isUnit_gradedFrame {X : Type*} [Fintype X] [DecidableEq X]
+    {s : ℕ} {t r N : R} (ht : 2 * t ^ 2 = 1) (hr : r ^ 2 * N = 1) :
+    IsUnit (gradedFrame X s t r) := by
+  let : StarRing R := starRingOfComm
+  apply isUnit_of_mul_isUnit_right (x := (gradedFrame X s t r)ᴴ * gradedGram X s N)
+  rw [conjTranspose_gradedFrame_mul_gradedGram_mul rfl rfl ht hr,
+    Matrix.isUnit_diagonal, Pi.isUnit_iff]
+  rintro (_ | b)
+  · exact isUnit_one
+  · exact (gradedStringSign s b).isUnit.map (Int.castRingHom R)
+
+/-- **Graded frames for every sign vector.** Over a commutative star ring `R` with self-adjoint
+`t`, `r` satisfying `2 * t ^ 2 = 1` and `r ^ 2 * N = 1`, let `ε : X ⊕ Fin s → ℤˣ` have exactly
+`(s + 1) / 2` entries `-1`. Then permuting the columns of `gradedFrame X s t r` by some `e` gives
+an invertible matrix conjugating `gradedGram X s N` to `diagonal (fun i ↦ (ε i : R))`. -/
+theorem exists_perm_conjTranspose_submatrix_gradedFrame_mul_gradedGram_mul {X : Type*}
+    [Fintype X] [DecidableEq X] {s : ℕ} {t r N : R} (ht_star : star t = t)
+    (hr_star : star r = r) (ht : 2 * t ^ 2 = 1) (hr : r ^ 2 * N = 1) {ε : X ⊕ Fin s → ℤˣ}
+    (hε : (Finset.univ.filter fun i ↦ ε i = -1).card = (s + 1) / 2) :
+    ∃ e : Equiv.Perm (X ⊕ Fin s), IsUnit ((gradedFrame X s t r).submatrix id e) ∧
+      ((gradedFrame X s t r).submatrix id e)ᴴ * gradedGram X s N *
+          (gradedFrame X s t r).submatrix id e = diagonal (fun i ↦ (ε i : R)) := by
+  -- The explicit frame gives the canonical signs `σ`; a permutation `e` rearranges them into `ε`.
+  let σ : X ⊕ Fin s → ℤˣ := Sum.elim (fun _ ↦ 1) (gradedStringSign s)
+  have hσ_neg : (Finset.univ.filter fun i ↦ σ i = -1).card = (s + 1) / 2 := by
+    rw [← card_filter_gradedStringSign_eq_neg_one s, Finset.card_filter, Finset.card_filter,
+      Fintype.sum_sum_type]
+    simp [σ]
+  obtain ⟨e, he⟩ := Function.exists_perm_of_card_filter_eq_neg_one (hε.trans hσ_neg.symm)
+  refine ⟨e, (isUnit_submatrix_equiv (Equiv.refl _) e).2 (isUnit_gradedFrame ht hr), ?_⟩
+  rw [conjTranspose_submatrix_id_mul_mul_submatrix_id,
+    conjTranspose_gradedFrame_mul_gradedGram_mul ht_star hr_star ht hr, submatrix_diagonal_equiv]
+  congr 1
+  funext i
+  rw [Function.comp_apply, ← congrFun he i, Function.comp_apply]
+  cases e i <;> simp [σ]
+
 end AlgebraicFrame
 
 /-! ### Signature over `ℝ` and `ℂ` -/
@@ -330,50 +375,32 @@ section RCLikeSignature
 
 /-- **Signature of the graded Gram matrix over `ℝ` or `ℂ`.** Let `𝕜` be an `[RCLike 𝕜]` field,
 `X` a finite type, `s : ℕ`, and `N : ℝ` positive. For every sign assignment `ε : X ⊕ Fin s → ℤˣ`
-with exactly `(s + 1) / 2` entries equal to `-1`, there exists `y` on `X ⊕ Fin s` over `𝕜`
-such that `yᴴ * gradedGram X s (N : 𝕜) * y = diagonal (fun i ↦ (ε i : 𝕜))`, and `y` is unitary
-(`yᴴ * y = 1`) whenever `N = 1`. -/
+with exactly `(s + 1) / 2` entries equal to `-1`, there exists an invertible matrix `y` on
+`X ⊕ Fin s` over `𝕜` such that `yᴴ * gradedGram X s (N : 𝕜) * y = diagonal (fun i ↦ (ε i : 𝕜))`,
+and `y` is unitary (`yᴴ * y = 1`) whenever `N = 1`. -/
 theorem exists_conjTranspose_mul_gradedGram_mul_eq_diagonal_sign
     {𝕜 X : Type*} [RCLike 𝕜] [Fintype X] [DecidableEq X] {s : ℕ} {N : ℝ} (hN : 0 < N)
     {ε : X ⊕ Fin s → ℤˣ}
     (hε : (Finset.univ.filter fun i ↦ ε i = -1).card = (s + 1) / 2) :
-    ∃ y : Matrix (X ⊕ Fin s) (X ⊕ Fin s) 𝕜,
+    ∃ y : Matrix (X ⊕ Fin s) (X ⊕ Fin s) 𝕜, IsUnit y ∧
       yᴴ * gradedGram X s (N : 𝕜) * y = diagonal (fun i ↦ (ε i : 𝕜)) ∧
         (N = 1 → yᴴ * y = 1) := by
-  let σ : X ⊕ Fin s → ℤˣ := Sum.elim (fun _ ↦ 1) (gradedStringSign s)
-  have hσ_neg : (Finset.univ.filter fun i ↦ σ i = -1).card = (s + 1) / 2 := by
-    rw [← card_filter_gradedStringSign_eq_neg_one s, Finset.card_filter, Finset.card_filter,
-      Fintype.sum_sum_type]
-    simp [σ]
-  obtain ⟨e, he⟩ := Function.exists_perm_of_card_filter_eq_neg_one (hε.trans hσ_neg.symm)
-  have hσe : ∀ i, σ (e i) = ε i := congrFun he
   let t : 𝕜 := ((Real.sqrt 2)⁻¹ : ℝ)
   let r : 𝕜 := ((Real.sqrt N)⁻¹ : ℝ)
   have hsq_ofReal {x : ℝ} (hx : 0 < x) : (((Real.sqrt x)⁻¹ : ℝ) : 𝕜) ^ 2 * (x : 𝕜) = 1 := by
-    have h : (Real.sqrt x)⁻¹ ^ 2 * x = 1 := by
-      rw [inv_pow, Real.sq_sqrt hx.le, inv_mul_cancel₀ hx.ne']
-    exact_mod_cast h
+    simpa only [RCLike.algebraMap_eq_ofReal] using Real.map_inv_sqrt_sq_mul (algebraMap ℝ 𝕜) hx
   have ht : 2 * t ^ 2 = 1 := by
     have h := hsq_ofReal (by norm_num : (0 : ℝ) < 2)
     rw [RCLike.ofReal_ofNat, mul_comm] at h
     exact h
   have hr : r ^ 2 * (N : 𝕜) = 1 := hsq_ofReal hN
-  refine ⟨(gradedFrame X s t r).submatrix id e, ?_, fun hN1 ↦ ?_⟩
-  · rw [conjTranspose_submatrix_id_mul_mul_submatrix_id,
-      conjTranspose_gradedFrame_mul_gradedGram_mul (RCLike.conj_ofReal _) (RCLike.conj_ofReal _)
-        ht hr]
-    ext i j
-    simp only [submatrix_apply, diagonal_apply, e.injective.eq_iff]
-    split_ifs with hij
-    · subst hij
-      have hcast : (Sum.elim (fun _ : X ↦ (1 : 𝕜)) (fun b : Fin s ↦ (gradedStringSign s b : 𝕜)))
-          (e i) = (σ (e i) : 𝕜) := by cases e i <;> simp [σ]
-      rw [hcast, hσe]
-    · rfl
-  · rw [← mul_one ((gradedFrame X s t r).submatrix id e)ᴴ,
-      conjTranspose_submatrix_id_mul_mul_submatrix_id, mul_one,
-      conjTranspose_gradedFrame_mul_self (RCLike.conj_ofReal _) (RCLike.conj_ofReal _) ht
-        (by simp [hN1]), submatrix_one_equiv]
+  obtain ⟨e, he_unit, he⟩ := exists_perm_conjTranspose_submatrix_gradedFrame_mul_gradedGram_mul
+    (RCLike.conj_ofReal _) (RCLike.conj_ofReal _) ht hr hε
+  refine ⟨(gradedFrame X s t r).submatrix id e, he_unit, he, fun hN1 ↦ ?_⟩
+  rw [← mul_one ((gradedFrame X s t r).submatrix id e)ᴴ,
+    conjTranspose_submatrix_id_mul_mul_submatrix_id, mul_one,
+    conjTranspose_gradedFrame_mul_self (RCLike.conj_ofReal _) (RCLike.conj_ofReal _) ht
+      (by simp [hN1]), submatrix_one_equiv]
 
 end RCLikeSignature
 

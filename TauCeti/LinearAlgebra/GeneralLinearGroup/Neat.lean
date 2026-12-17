@@ -110,8 +110,9 @@ theorem IsNeat.eq_one_of_hasEigenvalue {g : GeneralLinearGroup K V} (hg : IsNeat
     (hz : Module.End.HasEigenvalue (g : End K V) z) (hfin : IsOfFinOrder z) : z = 1 :=
   isNeat_iff.mp hg z (mem_eigenvalueSubgroup_of_hasEigenvalue hz) hfin
 
-/-- An automorphism whose eigenvalue subgroup lies in that of a neat automorphism is neat. -/
-theorem IsNeat.of_eigenvalueSubgroup_le {g h : GeneralLinearGroup K V}
+/-- An automorphism whose eigenvalue subgroup lies in that of a neat automorphism, possibly of a
+different space, is neat. -/
+theorem IsNeat.of_eigenvalueSubgroup_le {g : GeneralLinearGroup K V} {h : GeneralLinearGroup K W}
     (hle : eigenvalueSubgroup g ≤ eigenvalueSubgroup h) (hh : IsNeat h) : IsNeat g :=
   isNeat_iff.mpr fun z hz hfin ↦ isNeat_iff.mp hh z (hle hz) hfin
 

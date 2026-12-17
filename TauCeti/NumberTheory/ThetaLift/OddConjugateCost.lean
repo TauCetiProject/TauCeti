@@ -88,7 +88,8 @@ theorem sum_oddConjugateCost_le {L : Type*} [Field L] [NumberField L] {N : ℕ} 
       (p : ZMod (4 * 2 ^ n)) = -1 := by
     obtain ⟨hc, ho⟩ := hodd p hp
     rw [show 4 * (2 : ℕ) ^ n = 2 ^ (n + 2) by rw [pow_add]; ring]
-    exact natCast_eq_one_or_neg_one_of_odd_orderOf_cyclotomicArtin h hc E hE ho
+    exact natCast_eq_one_or_neg_one_of_not_two_pow_dvd_orderOf_cyclotomicArtin (k := 0) h hc E hE
+      (by rwa [zero_add, pow_one, ← even_iff_two_dvd, Nat.not_even_iff_odd])
   have hlogsum : 0 ≤ ∑ p ∈ P, log p / (p : ℝ) ^ 3 := by positivity
   have hpow : (k : ℝ) ≤ ((2 ^ n : ℕ) : ℝ) ^ (5 / 2 : ℝ) := by
     have hx : 0 ≤ x := by

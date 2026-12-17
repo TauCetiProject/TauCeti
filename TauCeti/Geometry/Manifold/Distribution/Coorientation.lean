@@ -415,7 +415,7 @@ theorem coorientation_neg (hα : ∀ x, (-α).val x ≠ 0 ∧ RoughForm.ker (-α
   -- the corresponding nonvanishing proofs, which `convert` separates.
   rw [Pi.neg_apply, coorientation, coorientation, coorientationBasis, coorientationBasis]
   convert orientation_basisSingleton_neg _ _ using 3
-  · exact Subtype.ext (by simp)
+  · exact Subtype.ext (congrArg (· x) (SmoothForm.degreeOneEquiv.map_neg α))
   · exact neg_ne_zero.2 fun h ↦ degreeOneEquiv_ne_zero
       (neg_val_ne_zero_and_ker_eq_iff.1 (hα x)).1 (congrArg Subtype.val h)
 

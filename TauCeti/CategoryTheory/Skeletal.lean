@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.Skeletal
+public import Mathlib.CategoryTheory.Widesubcategory
 public import Mathlib.Data.Set.Finite.Range
 
 /-!
@@ -36,6 +37,10 @@ example the isomorphism classes of simple representations or of line bundles.
 * `CategoryTheory.ObjectProperty.skeletonLift` descends a function on a full subcategory that is
   invariant under isomorphism in the ambient category to its skeleton, with computation rule
   `CategoryTheory.ObjectProperty.skeletonLift_toSkeleton`.
+* `CategoryTheory.Functor.skeletal_of_injective_obj`: a category is skeletal if a functor from it
+  to a skeletal category is injective on objects.
+* `CategoryTheory.Skeletal.wideSubcategory`: any wide subcategory of a skeletal category is
+  skeletal.
 -/
 
 public section
@@ -91,5 +96,15 @@ theorem skeletonLift_toSkeleton {α : Sort w} {f : P.FullSubcategory → α}
   (rfl)
 
 end ObjectProperty
+
+/-- A category is skeletal if a functor from it to a skeletal category is injective on objects. -/
+theorem Functor.skeletal_of_injective_obj {C D : Type*} [Category* C] [Category* D]
+    (F : C ⥤ D) (hF : Function.Injective F.obj) (hD : Skeletal D) : Skeletal C :=
+  fun _ _ ⟨e⟩ ↦ hF (hD ⟨F.mapIso e⟩)
+
+/-- Any multiplicative wide subcategory of a skeletal category is skeletal. -/
+theorem Skeletal.wideSubcategory {C : Type*} [Category* C] (hC : Skeletal C)
+    (P : MorphismProperty C) [P.IsMultiplicative] : Skeletal (WideSubcategory P) :=
+  (wideSubcategoryInclusion P).skeletal_of_injective_obj (fun _ _ h ↦ WideSubcategory.ext h) hC
 
 end CategoryTheory

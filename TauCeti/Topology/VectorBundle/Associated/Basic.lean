@@ -251,7 +251,7 @@ theorem mk_symm_one_trivializationAt_snd [∀ b, Nonempty (P b)] {b' b : B}
   -- Both sides have the same coordinate in the associated chart at `b'`.
   refine ((trivializationAt F (AssociatedBundle G P F) b').symm_apply_apply_mk hb' _).symm.trans
     (Eq.trans ?_ ((trivializationAt F (AssociatedBundle G P F) b').symm_apply_apply_mk hb' v))
-  rw [trivializationAt_mk_snd hb, (trivializationAt G P b').apply_mk_symm hb, one_smul]
+  rw [trivializationAt_mk_symm_one_snd hb]
 
 /-- **Sections as classes in the preferred section.** Near a point `b` of the base set of the
 preferred chart at `b'`, every section `σ` of the associated bundle is the class of its coordinate

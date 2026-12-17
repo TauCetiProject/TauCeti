@@ -18,11 +18,12 @@ well-order, for example `o.ToType` for a countable ordinal `o`, these are exactl
 well-orders of the order type of `M`.
 
 For an infinite well-order this cannot be done in first-order logic, even by a theory with
-infinitely many sentences: by `TauCeti.exists_countable_model_not_wellFoundedLT`, every
-first-order theory of an infinite linear order has a countable model that is not well-ordered.
+infinitely many sentences: by
+`FirstOrder.Language.exists_countable_elementarilyEquivalent_not_wellFoundedLT`, every infinite
+linear order is elementarily equivalent to a countable linear order that is not well-ordered.
 Hence, by `TauCeti.not_exists_theory_model_iff_nonempty_orderIso`, for an infinite countable
-well-order `M` no first-order theory has, among countable structures, exactly the copies of `M` as
-its models.
+well-order `M` no first-order theory has, among countable linear orders, exactly the copies of `M`
+as its models.
 
 ## Main definitions
 

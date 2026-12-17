@@ -149,21 +149,10 @@ theorem skeletonLT_eq_range_inclusion :
     (skeletonLT (univ : Set (ComplexProjectiveSpace (n + 1))) ((2 * n + 2 : ℕ) : ℕ∞) :
       Set (ComplexProjectiveSpace (n + 1))) = range (inclusion n) := by
   let := cwComplex (n + 1)
-  rw [← CWComplex.iUnion_openCell_eq_skeletonLT]
   ext p
   obtain ⟨y, rfl⟩ := mk_surjective (n + 1) p
-  rw [mk_mem_range_inclusion_iff]
-  simp only [mem_iUnion]
-  constructor
-  · rintro ⟨m, hm, j, hj⟩
-    obtain ⟨i, rfl, hji⟩ := exists_openCell_cwComplex_eq j
-    rw [hji, mk_mem_openCell_iff] at hj
-    have hi : (i : ℕ) < n + 1 := by norm_cast at hm; omega
-    exact hj.2 _ (Fin.lt_def.2 (by rw [Fin.val_last]; exact hi))
-  · intro hy
-    obtain ⟨i, hi, hyi⟩ := exists_lt_mk_mem_openCell y (k := n + 1) fun j hj ↦ by
-      rwa [eq_last_of_le n j hj]
-    obtain ⟨j, hj⟩ := exists_openCell_cwComplex_eq_openCell i
-    exact ⟨2 * i, by norm_cast; omega, j, hj ▸ hyi⟩
+  rw [mk_mem_skeletonLT_cwComplex_iff, mk_mem_range_inclusion_iff]
+  refine ⟨fun hy ↦ hy _ (by rw [Fin.val_last]; omega), fun hy j hj ↦ ?_⟩
+  rwa [eq_last_of_le n j (by omega)]
 
 end TauCeti.ComplexProjectiveSpace

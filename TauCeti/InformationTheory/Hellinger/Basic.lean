@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.Decomposition.IntegralRNDeriv
 public import Mathlib.MeasureTheory.Measure.Decomposition.RadonNikodym
 public import Mathlib.MeasureTheory.Function.L2Space
+public import TauCeti.InformationTheory.Hellinger.Integral
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Measure.AbsolutelyContinuous
@@ -35,8 +36,17 @@ laws, which is why it is used in lower bounds involving many independent observa
 
 ## Main results
 
+* `TauCeti.hellingerAffinity_eq_toReal_hellingerIntegral`, `TauCeti.hellingerIntegral_one_half`:
+  for σ-finite measures the affinity is the `toReal` value of the Hellinger integral of order `1/2`,
+  and for finite measures that integral is the affinity.
 * `TauCeti.hellingerAffinity_eq_integral`: for σ-finite `P` and `Q`, the affinity may be computed
   from the densities with respect to any σ-finite measure dominating both measures.
+* `TauCeti.hellingerAffinity_eq_integral_of_eq_withDensity`: the affinity of measures with
+  densities `f` and `g` is `∫ √(f g) dμ`.
+* `TauCeti.sqHellinger_withDensity_sq_div_le`: the squared distance between the normalized
+  densities `a² / ∫ a²` and `b² / ∫ b²` is at most `∫ (a - b)² / √(∫ a² ∫ b²)`.
+* `MeasurableEmbedding.hellingerAffinity_map`: the affinity is invariant under measurable
+  embeddings.
 * `TauCeti.sqHellinger_eq_integral`: for probability measures,
   `sqHellinger P Q = ∫ (√(dP/dμ) - √(dQ/dμ))² dμ` for any σ-finite dominating `μ`.
 * `TauCeti.ofReal_sqrt_sqHellinger_eq_eLpNorm`: for probability measures, the Hellinger distance
@@ -108,19 +118,122 @@ theorem sqHellinger_le_two : sqHellinger P Q ≤ 2 := by
 
 end Basic
 
+/-- The `toReal` value of `∫⁻ f^(1/2) g^(1/2) dμ` is `∫ √(f g) dμ`, for densities `f`, `g` that are
+finite almost everywhere. -/
+private lemma toReal_lintegral_rpow_half_mul {μ : Measure X} {f g : X → ℝ≥0∞}
+    (hf : AEMeasurable f μ) (hg : AEMeasurable g μ) (hf' : ∀ᵐ x ∂μ, f x < ∞)
+    (hg' : ∀ᵐ x ∂μ, g x < ∞) :
+    (∫⁻ x, f x ^ (1 / 2 : ℝ) * g x ^ (1 - 1 / 2 : ℝ) ∂μ).toReal =
+      ∫ x, √((f x).toReal * (g x).toReal) ∂μ := by
+  rw [integral_eq_lintegral_of_nonneg_ae (ae_of_all _ fun _ ↦ Real.sqrt_nonneg _)
+    (by fun_prop)]
+  congr 1
+  refine lintegral_congr_ae ?_
+  filter_upwards [hf', hg'] with x hp hq
+  rw [show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num, Real.sqrt_mul ENNReal.toReal_nonneg,
+    ENNReal.ofReal_mul (Real.sqrt_nonneg _), Real.sqrt_eq_rpow, Real.sqrt_eq_rpow,
+    ← ENNReal.ofReal_rpow_of_nonneg ENNReal.toReal_nonneg (by norm_num),
+    ← ENNReal.ofReal_rpow_of_nonneg ENNReal.toReal_nonneg (by norm_num),
+    ENNReal.ofReal_toReal hp.ne, ENNReal.ofReal_toReal hq.ne]
+
+/-- The Hellinger affinity of σ-finite measures is the `toReal` value of their Hellinger integral
+of order `1/2`. -/
+theorem hellingerAffinity_eq_toReal_hellingerIntegral (P Q : Measure X) [SigmaFinite P]
+    [SigmaFinite Q] : hellingerAffinity P Q = (hellingerIntegral (1 / 2) P Q).toReal := by
+  rw [hellingerAffinity_def, hellingerIntegral_def, toReal_lintegral_rpow_half_mul
+    (P.measurable_rnDeriv _).aemeasurable (Q.measurable_rnDeriv _).aemeasurable
+    (P.rnDeriv_lt_top _) (Q.rnDeriv_lt_top _)]
+
+/-- At order `1/2`, the Hellinger integral of finite measures is the Hellinger affinity. -/
+theorem hellingerIntegral_one_half (P Q : Measure X) [IsFiniteMeasure P] [IsFiniteMeasure Q] :
+    hellingerIntegral (1 / 2) P Q = ENNReal.ofReal (hellingerAffinity P Q) := by
+  rw [hellingerAffinity_eq_toReal_hellingerIntegral,
+    ENNReal.ofReal_toReal (hellingerIntegral_lt_top (by norm_num) (by norm_num)).ne]
+
 /-- The Hellinger affinity of σ-finite `P` and `Q` does not depend on the dominating measure: for
 every σ-finite `μ` with `P ≪ μ` and `Q ≪ μ`, it is `∫ √(dP/dμ · dQ/dμ) dμ`. -/
 theorem hellingerAffinity_eq_integral {P Q μ : Measure X} [SigmaFinite P] [SigmaFinite Q]
     [SigmaFinite μ] (hP : P ≪ μ) (hQ : Q ≪ μ) :
     hellingerAffinity P Q = ∫ x, √((P.rnDeriv μ x).toReal * (Q.rnDeriv μ x).toReal) ∂μ := by
-  refine (integral_toReal_rnDeriv_mul (hP.add_left hQ)).symm.trans
-    (integral_congr_ae ?_)
-  filter_upwards [Measure.rnDeriv_mul_rnDeriv (κ := μ) (Measure.absolutelyContinuous_self_add P Q),
-    Measure.rnDeriv_mul_rnDeriv (κ := μ) (Measure.absolutelyContinuous_add_self P Q)]
-    with x hPx hQx
-  rw [← hPx, ← hQx, Pi.mul_apply, Pi.mul_apply, ENNReal.toReal_mul, ENNReal.toReal_mul,
-    mul_mul_mul_comm, Real.sqrt_mul' _ (mul_self_nonneg _),
-    Real.sqrt_mul_self ENNReal.toReal_nonneg, mul_comm]
+  rw [hellingerAffinity_eq_toReal_hellingerIntegral, hellingerIntegral_eq_lintegral hP hQ,
+    toReal_lintegral_rpow_half_mul (P.measurable_rnDeriv μ).aemeasurable
+      (Q.measurable_rnDeriv μ).aemeasurable (P.rnDeriv_lt_top μ) (Q.rnDeriv_lt_top μ)]
+
+/-- The Hellinger affinity of two σ-finite measures with densities `f` and `g` relative to a
+σ-finite measure `μ` is `∫ √(f g) dμ`. -/
+theorem hellingerAffinity_eq_integral_of_eq_withDensity {P Q μ : Measure X}
+    [SigmaFinite P] [SigmaFinite Q] [SigmaFinite μ] {f g : X → ℝ≥0∞}
+    (hP : P = μ.withDensity f) (hQ : Q = μ.withDensity g)
+    (hf : AEMeasurable f μ) (hg : AEMeasurable g μ) :
+    hellingerAffinity P Q = ∫ x, √((f x).toReal * (g x).toReal) ∂μ := by
+  rw [hellingerAffinity_eq_toReal_hellingerIntegral,
+    hellingerIntegral_eq_lintegral_of_eq_withDensity hP hQ hf hg]
+  subst P Q
+  -- The densities `f` and `g` are the Radon-Nikodym derivatives, which are finite a.e.
+  refine toReal_lintegral_rpow_half_mul hf hg ?_ ?_
+  · filter_upwards [Measure.rnDeriv_withDensity₀ μ hf, (μ.withDensity f).rnDeriv_lt_top μ]
+      with x h1 h2 using h1 ▸ h2
+  · filter_upwards [Measure.rnDeriv_withDensity₀ μ hg, (μ.withDensity g).rnDeriv_lt_top μ]
+      with x h1 h2 using h1 ▸ h2
+
+/-- **Hellinger distance of normalized squares.** For measurable real functions `a` and `b` with
+`A = ∫ a²` and `B = ∫ b²` positive (so `a` and `b` are square integrable), the squared Hellinger
+distance between the probability measures with densities `a² / A` and `b² / B` is at most
+`∫ (a - b)² / √(A B)`. -/
+theorem sqHellinger_withDensity_sq_div_le {μ : Measure X} [SigmaFinite μ] {a b : X → ℝ}
+    (ha : AEStronglyMeasurable a μ) (hb : AEStronglyMeasurable b μ) (hA : 0 < ∫ x, a x ^ 2 ∂μ)
+    (hB : 0 < ∫ x, b x ^ 2 ∂μ) :
+    sqHellinger (μ.withDensity fun x ↦ ENNReal.ofReal (a x ^ 2 / ∫ x, a x ^ 2 ∂μ))
+        (μ.withDensity fun x ↦ ENNReal.ofReal (b x ^ 2 / ∫ x, b x ^ 2 ∂μ)) ≤
+      (∫ x, (a x - b x) ^ 2 ∂μ) / √((∫ x, a x ^ 2 ∂μ) * ∫ x, b x ^ 2 ∂μ) := by
+  set A := ∫ x, a x ^ 2 ∂μ
+  set B := ∫ x, b x ^ 2 ∂μ
+  have ha2 : Integrable (fun x ↦ a x ^ 2) μ := Integrable.of_integral_ne_zero hA.ne'
+  have hb2 : Integrable (fun x ↦ b x ^ 2) μ := Integrable.of_integral_ne_zero hB.ne'
+  have hab : Integrable (fun x ↦ a x * b x) μ :=
+    ((memLp_two_iff_integrable_sq ha).2 ha2).integrable_mul ((memLp_two_iff_integrable_sq hb).2 hb2)
+  have : IsFiniteMeasure (μ.withDensity fun x ↦ ENNReal.ofReal (a x ^ 2 / A)) :=
+    isFiniteMeasure_withDensity_ofReal (ha2.div_const A).2
+  have : IsFiniteMeasure (μ.withDensity fun x ↦ ENNReal.ofReal (b x ^ 2 / B)) :=
+    isFiniteMeasure_withDensity_ofReal (hb2.div_const B).2
+  have hs : 0 < √(A * B) := Real.sqrt_pos.2 (mul_pos hA hB)
+  -- The affinity is `∫ |a b| / √(A B)`, at least `∫ a b / √(A B)`.
+  have haff : (∫ x, a x * b x ∂μ) / √(A * B) ≤ hellingerAffinity
+      (μ.withDensity fun x ↦ ENNReal.ofReal (a x ^ 2 / A))
+      (μ.withDensity fun x ↦ ENNReal.ofReal (b x ^ 2 / B)) := by
+    rw [hellingerAffinity_eq_integral_of_eq_withDensity rfl rfl
+      ((ha.aemeasurable.pow_const 2).div_const A).ennreal_ofReal
+      ((hb.aemeasurable.pow_const 2).div_const B).ennreal_ofReal]
+    have hpt (x : X) : √((ENNReal.ofReal (a x ^ 2 / A)).toReal *
+        (ENNReal.ofReal (b x ^ 2 / B)).toReal) = |a x * b x| / √(A * B) := by
+      rw [ENNReal.toReal_ofReal (div_nonneg (sq_nonneg _) hA.le),
+        ENNReal.toReal_ofReal (div_nonneg (sq_nonneg _) hB.le), div_mul_div_comm, ← mul_pow,
+        Real.sqrt_div (sq_nonneg _), Real.sqrt_sq_eq_abs]
+    simp only [hpt]
+    rw [integral_div]
+    exact div_le_div_of_nonneg_right (integral_mono hab hab.abs fun x ↦ le_abs_self _) hs.le
+  have hD : ∫ x, (a x - b x) ^ 2 ∂μ = A + B - 2 * ∫ x, a x * b x ∂μ := by
+    have h : (fun x ↦ (a x - b x) ^ 2) = fun x ↦ a x ^ 2 + b x ^ 2 - 2 * (a x * b x) := by
+      funext x
+      ring
+    rw [h, integral_sub (by exact ha2.add hb2) (hab.const_mul 2), integral_add ha2 hb2,
+      integral_const_mul]
+  have hamgm : 2 * √(A * B) ≤ A + B := by
+    rw [Real.sqrt_mul hA.le]
+    nlinarith [sq_nonneg (√A - √B), Real.sq_sqrt hA.le, Real.sq_sqrt hB.le]
+  have hI := (div_le_iff₀ hs).1 haff
+  rw [sqHellinger_def, hD, le_div_iff₀ hs]
+  nlinarith
+
+/-- The Hellinger affinity of σ-finite measures is invariant under a measurable embedding. -/
+theorem _root_.MeasurableEmbedding.hellingerAffinity_map {Y : Type*} [MeasurableSpace Y]
+    {f : X → Y} (hf : MeasurableEmbedding f) (P Q : Measure X) [SigmaFinite P] [SigmaFinite Q] :
+    hellingerAffinity (P.map f) (Q.map f) = hellingerAffinity P Q := by
+  rw [hellingerAffinity_def, hellingerAffinity_def, ← Measure.map_add _ _ hf.measurable,
+    hf.integral_map]
+  refine integral_congr_ae ?_
+  filter_upwards [hf.rnDeriv_map P (P + Q), hf.rnDeriv_map Q (P + Q)] with x hPx hQx
+  rw [hPx, hQx]
 
 /-- The Hellinger affinity of a σ-finite measure with itself is its total mass (the junk value
 `0` when that mass is infinite). -/

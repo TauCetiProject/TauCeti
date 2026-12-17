@@ -384,7 +384,7 @@ private theorem exists_posPow_chartSobolevRealization_eq_of_lt_one
     (mul_pos hμ' (pow_pos (norm_pos_iff.2 hξ) 2)).trans_le (hq i x ξ)
   choose d hdc hdψ hprin_d using fun i ↦ exists_classicalSymbol_coefficient_eq_sharp (hb' i)
     (hk' i) (hq0 i) (hpq i) (m := 2 * σ) (r' := σ) (by linarith) (by linarith) (c i) (hc i)
-    (hcψ i) (hprin i)
+    (hcψ i) fun x ξ hξ ↦ hprin i x ξ (norm_pos_iff.1 (two_pos.trans hξ))
   have hd (i : ι) : (d i).toSymbol.HasCompactSpatialSupport :=
     Symbol.hasCompactSpatialSupport_iff.2 ⟨_, (ψ i).hasCompactSupport.isCompact, hdψ i⟩
   refine ⟨μ', hμ', k', s', v', b', hb', hk', q, hq, hpq, heq, d, hd, hdψ, hprin_d, fun s ↦ ?_⟩

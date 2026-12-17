@@ -111,14 +111,15 @@ theorem quotientRangeToPGLEquiv_mk [Nonempty n] (g : PGL(n, R)) :
 /-- In size two, the normalized diagonal torus element diag(a,1) lifts to SL exactly when a
 is a square in the unit group. -/
 theorem mk_diagGL_mem_range_toPGL_iff {a : Rˣ} :
-    mk (TauCeti.diagGL ![a, 1]) ∈ (SpecialLinearGroup.toPGL (n := Fin 2) (R := R)).range ↔
+    mk (Matrix.GeneralLinearGroup.diagonal ![a, 1]) ∈ (SpecialLinearGroup.toPGL (n := Fin 2)
+        (R := R)).range ↔
       IsSquare a := by
   rw [mk_mem_range_toPGL_iff]
   simp [isSquare_iff_exists_sq, eq_comm]
 
 /-- The rational projective matrix diag(2,1) is not the image of any determinant-one matrix. -/
 theorem mk_diagGL_two_notMem_range_toPGL :
-    mk (TauCeti.diagGL ![Units.mk0 (2 : ℚ) (by norm_num), 1]) ∉
+    mk (Matrix.GeneralLinearGroup.diagonal ![Units.mk0 (2 : ℚ) (by norm_num), 1]) ∉
       (SpecialLinearGroup.toPGL (n := Fin 2) (R := ℚ)).range := by
   rw [mk_diagGL_mem_range_toPGL_iff]
   rintro ⟨u, hu⟩

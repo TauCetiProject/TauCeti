@@ -8,7 +8,7 @@ module
 public import Mathlib.RingTheory.Etale.StandardEtale
 public import Mathlib.RingTheory.Smooth.Basic
 public import TauCeti.Algebra.Category.CommAlgCat.RestrictScalars
-public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.ZariskiDescent
+public import TauCeti.CategoryTheory.Abelian.FunctorCohomology.Zariski.Descent
 
 import Mathlib.CategoryTheory.Limits.Preserves.FunctorCategory
 import Mathlib.RingTheory.Unramified.LocalStructure

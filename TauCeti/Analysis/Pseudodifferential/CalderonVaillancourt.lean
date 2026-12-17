@@ -699,7 +699,7 @@ private theorem exists_quantizeOrderZeroLp_norm_le :
       (hK := (continuous_pieceKernel a ν).aestronglyMeasurable) ((𝓕 u).toLp 2)] with x hx
     rw [pieceOp, hx]
     exact integral_congr_ae (by
-      filter_upwards [(𝓕 u).coeFn_toLp 2] with ζ hζ
+      filter_upwards [(𝓕 u).coeFn_toLp two_ne_zero] with ζ hζ
       rw [hζ])
   filter_upwards [h1] with x hx
   simpa only [hx] using hasSum_integral_pieceKernel a hC₀ u x
@@ -739,7 +739,7 @@ theorem exists_forall_eLpNorm_quantizeSchwartzValue_le :
     exact eLpNorm_congr_ae (hT u).symm
   have hu : ‖u.toLp 2‖ₑ = eLpNorm u 2 volume := by
     rw [Lp.eNorm_def]
-    exact eLpNorm_congr_ae (u.coeFn_toLp 2 volume)
+    exact eLpNorm_congr_ae (u.coeFn_toLp two_ne_zero volume)
   rw [hTu, ← hu]
   have hTe : ‖T‖ₑ ≤ ENNReal.ofReal (K * C) := by
     rw [← ofReal_norm T]

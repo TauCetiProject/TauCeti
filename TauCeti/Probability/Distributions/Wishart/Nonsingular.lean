@@ -10,7 +10,7 @@ public import TauCeti.Analysis.Matrix.PosDef
 public import TauCeti.Analysis.SpecialFunctions.MultivariateGamma.Basic
 public import TauCeti.MeasureTheory.Measure.SymmetricMatrix.Lebesgue
 public import TauCeti.MeasureTheory.Measure.SymmetricMatrix.PosDef
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Matrix.PosDef
 import TauCeti.MeasureTheory.Measure.WithDensity
@@ -390,12 +390,12 @@ theorem hasPDF_of_hasLaw_nonsingularWishartMeasure
     (hX : HasLaw X (nonsingularWishartMeasure n S) P) : HasPDF X P (symmetricLebesgue p) := by
   by_cases hS : S.PosDef
   · by_cases hn : (p : ℝ) - 1 < n
-    · exact Probability.hasPDF_of_hasLaw_withDensity
-        (measurable_nonsingularWishartPDF n S).aemeasurable
+    · exact HasLaw.hasPDF
         (by rwa [← nonsingularWishartMeasure_of_posDef hS hn])
-    · refine Probability.hasPDF_of_hasLaw_withDensity (f := 0) aemeasurable_const ?_
+        (measurable_nonsingularWishartPDF n S).aemeasurable
+    · refine HasLaw.hasPDF (f := 0) ?_ aemeasurable_const
       rwa [withDensity_zero, ← nonsingularWishartMeasure_of_le S (not_lt.1 hn)]
-  · refine Probability.hasPDF_of_hasLaw_withDensity (f := 0) aemeasurable_const ?_
+  · refine HasLaw.hasPDF (f := 0) ?_ aemeasurable_const
     rwa [withDensity_zero, ← nonsingularWishartMeasure_of_not_posDef n hS]
 
 /-- The density against `TauCeti.symmetricLebesgue` of a random symmetric matrix with a
@@ -403,8 +403,8 @@ nonsingular Wishart law is `TauCeti.Probability.nonsingularWishartPDF`. -/
 theorem pdf_eq_nonsingularWishartPDF_of_hasLaw_nonsingularWishartMeasure (hS : S.PosDef)
     (hn : (p : ℝ) - 1 < n) (hX : HasLaw X (nonsingularWishartMeasure n S) P) :
     pdf X P (symmetricLebesgue p) =ᵐ[symmetricLebesgue p] nonsingularWishartPDF n S :=
-  Probability.pdf_eq_of_hasLaw_withDensity (measurable_nonsingularWishartPDF n S).aemeasurable
-    (by rwa [← nonsingularWishartMeasure_of_posDef hS hn])
+  HasLaw.pdf_eq (by rwa [← nonsingularWishartMeasure_of_posDef hS hn])
+    (measurable_nonsingularWishartPDF n S).aemeasurable
 
 /-- **The Radon–Nikodym derivative of the nonsingular Wishart law** against
 `TauCeti.symmetricLebesgue` is the Wishart density. -/
