@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Reflection
+public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
+import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 
 /-!
@@ -51,10 +52,10 @@ theorem coe_map_modularDiagonalWord {R : Type*} [CommRing R] (a b : ℤ)
     (hab : (a : R) * (b : R) = 1) :
     (map (Int.castRingHom R) (modularDiagonalWord a b) : Matrix (Fin 2) (Fin 2) R) =
       !![(a : R), 0; 0, (b : R)] := by
+  have h00 : 2 * (a : R) - (a : R) ^ 2 * b = a := by linear_combination (-(a : R)) * hab
   rw [map_apply_coe, coe_modularDiagonalWord]
   ext i j
-  fin_cases i <;> fin_cases j <;> simp [pow_two, mul_assoc, hab]
-  ring
+  fin_cases i <;> fin_cases j <;> simp [h00, hab]
 
 /-- The reduction of the diagonal word is independent of the inverse representative. -/
 theorem map_modularDiagonalWord_eq_of_mul_eq_one {R : Type*} [CommRing R] (a b c : ℤ)
@@ -74,9 +75,8 @@ modular generators. The coefficient ring need not be a field. -/
       map (Int.castRingHom R) (modularDiagonalWord a b) := by
   apply Subtype.ext
   rw [coe_conjJ, coe_map_modularDiagonalWord a b hab]
-  have := coe_map_modularDiagonalWord a b hab
   ext i j
-  fin_cases i <;> fin_cases j <;> simp_all
+  fin_cases i <;> fin_cases j <;> simp
 
 end TauCeti
 
@@ -90,21 +90,15 @@ theorem modularDiagonalWord_eq_of_Gamma_le_ker {G : Type*} [Monoid G]
     (ρ : SL(2, ℤ) →* G) {n : ℕ} (hρ : Gamma n ≤ ρ.ker) (a b c : ℤ)
     (hab : (a : ZMod n) * (b : ZMod n) = 1)
     (hac : (a : ZMod n) * (c : ZMod n) = 1) :
-    ρ (modularDiagonalWord a b) = ρ (modularDiagonalWord a c) := by
-  apply (MonoidHom.eq_iff ρ).mpr
-  apply hρ
-  exact (MonoidHom.eq_iff (map (Int.castRingHom (ZMod n)))).mp
-    (map_modularDiagonalWord_eq_of_mul_eq_one a b c hab hac)
+    ρ (modularDiagonalWord a b) = ρ (modularDiagonalWord a c) :=
+  ρ.apply_eq_of_Gamma_le_ker hρ (map_modularDiagonalWord_eq_of_mul_eq_one a b c hab hac)
 
 /-- Reflection of the modular generators leaves the diagonal word unchanged in every
 representation annihilating `Γ(n)`. -/
 theorem conjJ_modularDiagonalWord_eq_of_Gamma_le_ker {G : Type*} [Monoid G]
     (ρ : SL(2, ℤ) →* G) {n : ℕ} (hρ : Gamma n ≤ ρ.ker) (a b : ℤ)
     (hab : (a : ZMod n) * (b : ZMod n) = 1) :
-    ρ (conjJ (modularDiagonalWord a b)) = ρ (modularDiagonalWord a b) := by
-  apply (MonoidHom.eq_iff ρ).mpr
-  apply hρ
-  exact (MonoidHom.eq_iff (map (Int.castRingHom (ZMod n)))).mp
-    (by simpa only [map_conjJ] using conjJ_map_modularDiagonalWord a b hab)
+    ρ (conjJ (modularDiagonalWord a b)) = ρ (modularDiagonalWord a b) :=
+  ρ.apply_eq_of_Gamma_le_ker hρ (by rw [map_conjJ, conjJ_map_modularDiagonalWord a b hab])
 
 end MonoidHom
