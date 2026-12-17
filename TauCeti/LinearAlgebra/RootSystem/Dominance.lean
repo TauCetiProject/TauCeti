@@ -31,7 +31,8 @@ Over an ordered coefficient ring `R`, `RootPairing.rootConeLE P b x y` is the sa
 order on real weights, such as valuations of torus characters, in which slopes are compared. It
 is also translation invariant, it is preserved by nonnegative scalars (and, over a field, positive
 scalars cancel), and it is antisymmetric because the simple roots are linearly independent;
-integral comparison implies it.
+integral comparison implies it. A coweight nonnegative on the simple roots is increasing along it
+(`RootPairing.toLinearMap_apply_le_of_rootConeLE`).
 
 ## References
 
@@ -368,6 +369,17 @@ theorem rootConeLE_antisymm_iff (x y : M) :
     exact P.rootConeLE_antisymm b hxy hyx
   · rintro rfl
     simp
+
+/-- **A coweight nonnegative on the simple roots is monotone for cone dominance**: if `x ≤ y` in
+cone dominance, then `⟨x, c⟩ ≤ ⟨y, c⟩`, because `y - x` is a nonnegative combination of simple
+roots. -/
+theorem toLinearMap_apply_le_of_rootConeLE {x y : M} (h : P.rootConeLE b x y) {c : N}
+    (hc : ∀ i ∈ b.support, 0 ≤ P.root' i c) : P.toLinearMap x c ≤ P.toLinearMap y c := by
+  obtain ⟨a, ha, hxy⟩ := (P.rootConeLE_iff_exists_nonneg b).1 h
+  rw [← sub_nonneg, ← LinearMap.sub_apply, ← map_sub, hxy, map_sum, LinearMap.sum_apply]
+  refine Finset.sum_nonneg fun i hi ↦ ?_
+  rw [map_smul, LinearMap.smul_apply, smul_eq_mul]
+  exact mul_nonneg (ha i hi) (hc i hi)
 
 end Cone
 
