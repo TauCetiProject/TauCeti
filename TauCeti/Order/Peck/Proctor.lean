@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Algebra.Lie.Sl2
 public import TauCeti.Order.Grade.Operator
+public import TauCeti.Order.Peck.Basic
 
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Lie.Sl2.Lefschetz
+import TauCeti.Order.Peck.Stanley
 
 /-!
 # Proctor structures
@@ -19,8 +21,8 @@ linear operators on `α → K`, with `U` order-raising and `D` order-lowering, w
 `U * D - D * U` is the grading operator `TauCeti.gradeOp K α R`, multiplying `Pi.single x 1` by
 `2 * grade ℕ x - R`. Proctor showed that such a pair turns the order into a representation of
 `sl₂` compatible with the grading, and that the hard-Lefschetz property of `sl₂`-representations
-then makes the order Peck. This file carries out the `sl₂` part of that argument, up to the
-hypothesis of Stanley's criterion.
+then makes the order Peck. Over a field of characteristic zero, this file applies Stanley's
+criterion to conclude that the order is Peck.
 
 Together with the two commutation relations of `TauCeti.Order.Grade.Operator`, which hold for
 any raising and any lowering operator, the defining relation says that
@@ -49,6 +51,8 @@ larger grade `g` would be in bijection with the empty level `R - g`.
   the span of level `i` bijectively onto the span of level `R - i`.
 * `Module.End.IsProctorStructure.grade_le`: over a domain of characteristic zero, the total
   rank of a Proctor structure bounds every grade.
+* `Module.End.IsProctorStructure.isPeck`: a finite graded preorder with a Proctor structure
+  over a field of characteristic zero is Peck.
 
 ## References
 
@@ -154,6 +158,12 @@ theorem IsProctorStructure.bijOn_pow_piDegreePiece (h : U.IsProctorStructure D R
     show ((R - 2 * i : ℕ) : K) = 2 * (R - i : ℕ) - R by
       push_cast [hi, show i ≤ R by omega]; ring,
     eigenspace_gradeOp, eigenspace_gradeOp] at hbij
+
+omit [Finite α] in
+/-- **Proctor's criterion.** A finite graded preorder with a Proctor structure of total rank
+`R` over a field of characteristic zero is Peck with rank bound `R`. -/
+theorem IsProctorStructure.isPeck [Fintype α] (h : U.IsProctorStructure D R) : IsPeck α R :=
+  h.isOrderRaising.isPeck_of_bijOn h.grade_le h.bijOn_pow_piDegreePiece
 
 end Field
 
