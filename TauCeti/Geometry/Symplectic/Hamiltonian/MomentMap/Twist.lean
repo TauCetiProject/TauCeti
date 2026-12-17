@@ -119,11 +119,10 @@ Unqualified names above are in the namespace `TauCeti.SmoothTwoForm.HamiltonianT
 * `exists_hasFDerivAt_eqOn_momentTwist_of_subset_interior_convexHull_range`, in the namespace
   `TauCeti.SmoothTwoForm.HamiltonianTorusData`: on a symplectic toric manifold, this holds over
   every open star-convex subset of the interior of the moment polytope.
-* `TauCeti.contDiffOn_and_hasFDerivAt_comp_sub`: translating the argument of a gradient `k = ∇F`
-  gives the gradient of the translate of `F`.
 * `exists_hasFDerivAt_eq_smul_of_weightChart`, in the namespace
   `TauCeti.SmoothTwoForm.IsMomentMap`: read in a weight chart, automorphisms over an open set of
-  moment values are moment twists by gradients near every point of the chart.
+  moment values are moment twists by gradients near every point `z₀` of the chart with
+  `μ_α z₀ ∈ U`.
 * `exists_hasFDerivAt_eventually_eq_momentTwist_of_mem_fixedPoints`, in the namespace
   `TauCeti.SmoothTwoForm.IsMomentMap`: near a fixed point of a symplectic toric manifold,
   equivariant symplectomorphisms preserving the moment map and fixing the point are moment twists
@@ -880,21 +879,6 @@ theorem exists_hasFDerivAt_eqOn_momentTwist_of_subset_interior_convexHull_range
 end Toric
 
 end SmoothTwoForm.HamiltonianTorusData
-
-omit [FiniteDimensional ℝ E] in
-/-- **Translating a gradient.** If `k = ∇F` is smooth on `V`, then `c ↦ k (c - d)` is smooth and
-is the gradient of the smooth function `c ↦ F (c - d)` on every set `W` mapped into `V` by
-`c ↦ c - d`. -/
-theorem contDiffOn_and_hasFDerivAt_comp_sub {V W : Set (StrongDual ℝ E)} {d : StrongDual ℝ E}
-    (hWV : MapsTo (fun c ↦ c - d) W V) {k : StrongDual ℝ E → E} {F : StrongDual ℝ E → ℝ}
-    (hk : ContDiffOn ℝ ∞ k V) (hF : ContDiffOn ℝ ∞ F V)
-    (hkF : ∀ c ∈ V, HasFDerivAt F (NormedSpace.inclusionInDoubleDual ℝ E (k c)) c) :
-    ContDiffOn ℝ ∞ (fun c ↦ k (c - d)) W ∧ ContDiffOn ℝ ∞ (fun c ↦ F (c - d)) W ∧
-      ∀ c ∈ W, HasFDerivAt (fun c ↦ F (c - d))
-        (NormedSpace.inclusionInDoubleDual ℝ E (k (c - d))) c :=
-  ⟨hk.comp (contDiff_id.sub contDiff_const).contDiffOn hWV,
-    hF.comp (contDiff_id.sub contDiff_const).contDiffOn hWV,
-    fun _ hc ↦ (hasFDerivAt_comp_sub d).2 (hkF _ (hWV hc))⟩
 
 /-! ### Local classification at the fixed points of symplectic toric manifolds -/
 

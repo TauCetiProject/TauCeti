@@ -7,10 +7,12 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocalUniqueness.Slice
 public import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Twist
+import TauCeti.Analysis.Calculus.DifferentialForm.Gradient
 import TauCeti.Analysis.Convex.FeasibleDirection
 import TauCeti.Analysis.Convex.Star
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.ConvexHull
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Fiber
+import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocalUniqueness.Global
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Vertex
 import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.NormalForm
 import TauCeti.Geometry.Symplectic.Manifold.NeighborhoodGerm
@@ -277,7 +279,7 @@ private theorem exists_mem_fixedPoints_forall_vadd_eventuallyEq (h : σ.Hamilton
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
   set L : Module.Dual ℝ (GroupLieAlgebra I G) →ₗ[ℝ] StrongDual ℝ E :=
     (LinearMap.toContinuousLinearMap : Module.Dual ℝ E ≃ₗ[ℝ] StrongDual ℝ E).toLinearMap
-  set μ' : M → StrongDual ℝ E := fun y ↦ L (μ y)
+  set μ' : M → StrongDual ℝ E := fun y ↦ LinearMap.toContinuousLinearMap (μ y)
   have hΔ : convexHull ℝ (range μ') = range μ' :=
     (h.toIsMomentMap.convex_range_toContinuousLinearMap hσ h.mpullback_smul).convexHull_eq
   -- `μ x` is a convex combination of the fixed-point values.
@@ -298,8 +300,9 @@ private theorem exists_mem_fixedPoints_forall_vadd_eventuallyEq (h : σ.Hamilton
       r • ν ∈ localCone 𝓘(ℝ, E') μ z :=
     smul_mem_localCone hν hr
   have hs := h.convexHull_range_eventuallyEq_vadd_localCone hσ hdim y
-  -- `μ' y` is `L (μ y)` by definition; fold it to rewrite the base point by `hy`.
-  rw [show (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E) = μ' y from rfl, hy] at hs
+  -- Rewrite the base point `μ y` of `hs` as the point of the segment.
+  simp only [μ'] at hy
+  rw [hy] at hs
   exact Convex.vadd_eventuallyEq_of_vadd_eventuallyEq (convex_convexHull ℝ _) hpΔ hε
     (convexHull_mono (image_subset_range _ _) hεP) ht ht₁ (hcone x) (hcone y)
     (h.convexHull_range_eventuallyEq_vadd_localCone hσ hdim x) hs
@@ -443,30 +446,27 @@ theorem exists_mem_hasFDerivAt_eqOn_momentTwist (h : σ.HamiltonianTorusData μ)
   obtain ⟨p, hp, hP⟩ := exists_mem_fixedPoints_forall_exists_partialDiffeomorph h hσ hdim x
   obtain ⟨W, hW, hpW, hWcls⟩ :=
     exists_isOpen_forall_isGradientTwistOver_of_mem_fixedPoints h hσ hdim hp
-  obtain ⟨x', hx'W, Ψ, hxΨ, hΨx, hΨg, hΨσ, hΨμ⟩ := hP W hW hpW
+  obtain ⟨x', hx'W, Ψ, hxΨ, -, hΨg, hΨσ, hΨμ⟩ := hP W hW hpW
   set d := μ x - μ x'
   have hxd : μ' x' + (LinearMap.toContinuousLinearMap d : StrongDual ℝ E) = μ' x :=
     toContinuousLinearMap_add_eq_of_add_eq (show μ x' + d = μ x by simp [d])
   -- Full preimages inside the source and the target of `Ψ`.
-  obtain ⟨U₁, hU₁, hxU₁, hU₁s⟩ := h.exists_isOpen_preimage_subset_of_smul_mem hσ hdim
-    Ψ.open_source (fun g z hz ↦ (hΨg g z hz).1) hxΨ
-  have htgt (g : G) (y : M) (hy : y ∈ Ψ.target) : g • y ∈ Ψ.target := by
-    rw [← Ψ.right_inv hy, ← (hΨg g _ (Ψ.map_target hy)).2]
-    exact Ψ.map_source (hΨg g _ (Ψ.map_target hy)).1
-  obtain ⟨U₂, hU₂, hx'U₂, hU₂t⟩ := h.exists_isOpen_preimage_subset_of_smul_mem hσ hdim
-    Ψ.open_target htgt (hΨx ▸ Ψ.map_source hxΨ)
-  set U₂' := U₂ ∩ W ∩ (fun c ↦ c + (LinearMap.toContinuousLinearMap d : StrongDual ℝ E)) ⁻¹'
-    (U ∩ U₁)
-  have hU₂' : IsOpen U₂' := (hU₂.inter hW).inter ((hU.inter hU₁).preimage (by fun_prop))
-  have hx'U₂' : μ' x' ∈ U₂' := by
-    refine ⟨⟨hx'U₂, hx'W⟩, ?_⟩
+  obtain ⟨U₁, hU₁, hxU₁, hU₁s, hU₁t⟩ := exists_isOpen_preimage_subset_source_target h hσ hdim
+    (h.add_const d) hσ hdim Ψ hΨg hΨμ hxΨ
+  set U₂ := W ∩ (fun c ↦ c + (LinearMap.toContinuousLinearMap d : StrongDual ℝ E)) ⁻¹' (U ∩ U₁)
+  have hU₂ : IsOpen U₂ := hW.inter ((hU.inter hU₁).preimage (by fun_prop))
+  have hx'U₂ : μ' x' ∈ U₂ := by
+    refine ⟨hx'W, ?_⟩
     rw [mem_preimage, hxd]
     exact ⟨hx, hxU₁⟩
-  -- Automorphisms over `U₂'` are gradient twists near `μ x'`, so `Φ` is one near `μ x`.
+  -- Automorphisms over `U₂` are gradient twists near `μ x'`, so `Φ` is one near `μ x`.
   obtain ⟨V, hV, hxV, hVU, k, F, hk, hF, hkF, hEq⟩ :=
-    exists_isGradientTwistOver_of_partialDiffeomorph (U₁ := U ∩ U₁) (U₂ := U₂') Ψ hΨg hΨσ hΨμ
-      (fun y hy ↦ hU₁s hy.2) (fun y hy ↦ hU₂t hy.1.1) (fun c hc ↦ hc.2)
-      (fun Φ₂ hΦ₂ ↦ hWcls U₂' (fun c hc ↦ hc.1.2) hU₂' Φ₂ hΦ₂ x' hx'U₂')
+    exists_isGradientTwistOver_of_partialDiffeomorph (U₁ := U ∩ U₁) (U₂ := U₂) Ψ hΨg hΨσ hΨμ
+      (fun y hy ↦ hU₁s hy.2)
+      (fun y hy ↦ hU₁t <| by
+        rw [mem_preimage, ← toContinuousLinearMap_add_eq_of_add_eq (a := μ y) (d := d) rfl]
+        exact hy.2.2)
+      (fun c hc ↦ hc.2) (fun Φ₂ hΦ₂ ↦ hWcls U₂ (fun c hc ↦ hc.1) hU₂ Φ₂ hΦ₂ x' hx'U₂)
       (fun y hy ↦ hΦU y hy.1)
   have hxV' : μ' x ∈ V := hxd ▸ hxV
   exact ⟨V, hV, hxV', fun c hc ↦ (hVU hc).1, k, F, hk, hF, hkF, hEq⟩

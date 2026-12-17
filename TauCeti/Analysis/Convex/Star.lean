@@ -345,8 +345,7 @@ theorem Convex.vadd_eventuallyEq_of_vadd_eventuallyEq {Δ C C' : Set V} (hΔ : C
   rw [eventuallyEqSet_iff]
   filter_upwards [ha.mem_iff, hlim.eventually hs.mem_iff] with y hya hys
   have hsy : y - (1 - t) • d - s = y - a := by simp only [s, d]; module
-  rw [Set.mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add, neg_add_eq_sub, hys, hya,
-    Set.mem_vadd_set_iff_neg_vadd_mem, Set.mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add, vadd_eq_add,
-    neg_add_eq_sub, neg_add_eq_sub, hsy, hCeq]
+  simp only [Set.mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add, neg_add_eq_sub] at hys hya ⊢
+  rw [hys, hya, hsy, hCeq]
 
 end Germ
