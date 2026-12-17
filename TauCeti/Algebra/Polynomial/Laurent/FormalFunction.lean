@@ -33,7 +33,10 @@ variable {R M : Type*} [Ring R] [AddCommGroup M] [Module R M]
 
 private theorem formal_smul_add_apply (g h : R[T;T⁻¹]) (f : ℤ → M) (n : ℤ) :
     ((g + h) • f) n = (g • f) n + (h • f) n := by
-  simp only [AddMonoidAlgebra.smul_apply_addAction, AddMonoidAlgebra.coeff_add]
+  simp only [AddMonoidAlgebra.smul_apply_addAction, AddMonoidAlgebra.coeff_add,
+    vadd_eq_add, sub_eq_add_neg, add_comm]
+  change (g.coeff + h.coeff).sum (fun k a ↦ a • f (n - k)) =
+    g.coeff.sum (fun k a ↦ a • f (n - k)) + h.coeff.sum (fun k a ↦ a • f (n - k))
   exact Finsupp.sum_add_index' (fun _ ↦ zero_smul R _)
     (fun _ _ _ ↦ add_smul _ _ _)
 
@@ -42,6 +45,7 @@ private theorem formal_smul_C_mul_T_apply (a : R) (k : ℤ) (f : ℤ → M) (n :
   rw [← single_eq_C_mul_T, AddMonoidAlgebra.smul_apply_addAction,
     AddMonoidAlgebra.coeff_single]
   simp only [vadd_eq_add, sub_eq_add_neg, add_comm]
+  change (Finsupp.single k a).sum (fun j b ↦ b • f (n - j)) = a • f (n - k)
   exact Finsupp.sum_single_index (zero_smul R _)
 
 /-- The complete coefficientwise product rule for the action on an arbitrary family. -/
