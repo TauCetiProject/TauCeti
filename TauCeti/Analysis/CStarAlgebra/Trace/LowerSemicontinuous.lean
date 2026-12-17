@@ -40,7 +40,7 @@ The case `p = 2` gives lower semicontinuity of `b ↦ τ(b⋆b)`.
 
 * `TauCeti.IsTrace.iSup_eq_of_monotone`, `TauCeti.IsTrace.tendsto_comp_of_monotone`: continuity
   along increasing nets of positive elements of a lower semicontinuous trace.
-* `LowerSemicontinuousOn.abs_nnrpow` gives lower semicontinuity of `b ↦ τ(|b|^p)`.
+* `LowerSemicontinuousOn.comp_abs_nnrpow` gives lower semicontinuity of `b ↦ τ(|b|^p)`.
 * `TauCeti.lowerSemicontinuous_star_mul_self`: `x ↦ τ(x⋆x)` is lower semicontinuous.
 * `TauCeti.IsTrace.isSemifinite_of_lt_top`, `TauCeti.isDenselyDefined_of_lt_top`: traces finite
   on `B₊` are semifinite and densely defined.
@@ -87,7 +87,7 @@ theorem isDenselyDefined_of_lt_top (hfin : ∀ x : B, 0 ≤ x → τ x < ∞) : 
   fun x hx ↦ subset_closure (mem_finitePart.2 ⟨hx, hfin x hx⟩)
 
 /-- Lower semicontinuity on the cone gives lower semicontinuity of every absolute moment. -/
-theorem _root_.LowerSemicontinuousOn.abs_nnrpow
+theorem _root_.LowerSemicontinuousOn.comp_abs_nnrpow
     (hlsc : LowerSemicontinuousOn τ {x | 0 ≤ x}) (p : ℝ≥0) :
     LowerSemicontinuous fun b : B ↦ τ (CFC.abs b ^ p) := by
   rw [← lowerSemicontinuousOn_univ_iff]
@@ -97,7 +97,7 @@ theorem _root_.LowerSemicontinuousOn.abs_nnrpow
 /-- If `τ` is lower semicontinuous on `B₊`, then `x ↦ τ(x⋆x)` is lower semicontinuous on `B`. -/
 theorem lowerSemicontinuous_star_mul_self (hlsc : LowerSemicontinuousOn τ {x | 0 ≤ x}) :
     LowerSemicontinuous fun x : B ↦ τ (star x * x) := by
-  simpa only [CFC.abs_nnrpow_two] using hlsc.abs_nnrpow 2
+  simpa only [CFC.abs_nnrpow_two] using hlsc.comp_abs_nnrpow 2
 
 namespace IsTrace
 

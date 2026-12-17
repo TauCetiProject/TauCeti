@@ -198,7 +198,7 @@ theorem _root_.LowerSemicontinuousOn.traceGauge
     (hlsc : LowerSemicontinuousOn τ {x | 0 ≤ x}) (p : ℝ≥0) :
     LowerSemicontinuous (TauCeti.traceGauge τ p) := by
   rw [funext (TauCeti.traceGauge_def (τ := τ) (p := p))]
-  exact ENNReal.continuous_rpow_const.comp_lowerSemicontinuous (hlsc.abs_nnrpow p)
+  exact ENNReal.continuous_rpow_const.comp_lowerSemicontinuous (hlsc.comp_abs_nnrpow p)
     fun _ _ h ↦ ENNReal.rpow_le_rpow h (by positivity)
 
 end TauCeti
