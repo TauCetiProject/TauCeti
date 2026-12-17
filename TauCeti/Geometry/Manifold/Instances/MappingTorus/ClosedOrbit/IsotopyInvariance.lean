@@ -63,10 +63,10 @@ function is `(1 / n) ∑ sgn det (1 - d(ψ^[n])_x)` over the fixed points `x` of
 (`TauCeti.SmoothMappingTorus.hasSum_single_sign_det_div_orbitLog`). The labelled counts thus
 determine the orbit zeta function, its classes included. Below a cutoff `C` the same holds for
 the orbits of period at most `C`: an iterate of class `g` has period `n`, so for `n ≤ C` it is an
-iterate of one of these orbits, and `n` times the coefficient at `g` is the coefficient of `t^n`
-in a univariate orbit logarithm whose signs keep only the iterates of class `g`
-(`TauCeti.NovikovSeries.coeff_orbitLog_eq_coeff_orbitLog_natCast`), which is the labelled count of
-the fixed points of `ψ^[n]`.
+iterate of one of these orbits, and the coefficient at `g` is the coefficient of `t^n` in a
+univariate orbit logarithm whose signs keep only the iterates of class `g`
+(`TauCeti.NovikovSeries.coeff_orbitLog_eq_coeff_orbitLog_natCast`), and `n` times it is the
+labelled count of the fixed points of `ψ^[n]`.
 
 ## Main results
 
@@ -506,6 +506,32 @@ private theorem finsum_labelledTerm_eq_zero (hΦ : ψ * Φ.final = φ)
     omega
 
 open scoped Classical in
+/-- When the fixed points of `ψ^[n]` whose closed orbits carry to `g` are nondegenerate, the sum
+of their signs `sgn det (1 - d(ψ^[n])_y)` is their signed count. -/
+private theorem finsum_ite_sign_det_eq_sum_fixedPointSign (hΦ : ψ * Φ.final = φ) {n : ℕ}
+    (g : ((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 1) {s : Finset M}
+    (hs : ∀ x, x ∈ s ↔ ∃ hx : IsPeriodicPt ψ n x, carriedClass hΦ hx = g)
+    (h : ∀ x ∈ s, IsNondegenerateFixedPt I (⇑ψ)^[n] x) :
+    (∑ᶠ y : {y : M // (⇑ψ)^[n] y = y}, if carriedClass hΦ (n := n) y.property = g then
+        (SignType.sign (LinearMap.det (LinearMap.id - fixedPointDerivative I (⇑ψ)^[n] y)) : ℤ)
+        else 0) = ∑ x ∈ s, fixedPointSign I (⇑ψ)^[n] x := by
+  let G (x : M) : ℤ := if x ∈ s then fixedPointSign I (⇑ψ)^[n] x else 0
+  have hterm (y : {y : M // (⇑ψ)^[n] y = y}) :
+      (if carriedClass hΦ (n := n) y.property = g then (SignType.sign (LinearMap.det
+        (LinearMap.id - fixedPointDerivative I (⇑ψ)^[n] y)) : ℤ) else 0) = G y := by
+    by_cases hy : (y : M) ∈ s
+    · rw [ite_eq_left ((hs y).1 hy).2]
+      simp only [G, ite_eq_left hy]
+      rw [(h y hy).fixedPointSign_eq_sign,
+        fixedPointDet_eq_det_id_sub_fixedPointDerivative y.property]
+    · rw [ite_eq_right fun h' ↦ hy ((hs y).2 ⟨y.property, h'⟩)]
+      simp only [G, ite_eq_right hy]
+  rw [finsum_congr hterm, finsum_eq_sum_of_support_subset _ (s := s.subtype _) fun y hy ↦
+      Finset.mem_subtype.2 (by_contra fun h ↦ hy (ite_eq_right h)),
+    Finset.sum_subtype_of_mem G (p := fun y ↦ (⇑ψ)^[n] y = y) fun x hx ↦ ((hs x).1 hx).1,
+    Finset.sum_congr rfl fun x hx ↦ ite_eq_left hx]
+
+open scoped Classical in
 /-- The closed orbits carrying to a class `g` of time period `n > 0` are those of the fixed points
 of `ψ^[n]` of label `g`, each contributing `sgn det (1 - d(ψ^[n])_y) / n`. -/
 private theorem finsum_labelledTerm_eq_sum (hΦ : ψ * Φ.final = φ)
@@ -524,24 +550,17 @@ private theorem finsum_labelledTerm_eq_sum (hΦ : ψ * Φ.final = φ)
         exact_mod_cast (intTimePeriodHom_carriedClass hΦ _).symm.trans ((congrArg _ hq).trans hg)
       rw [ite_eq_left hqn]
     · rw [labelledTerm, ite_eq_right hq, ite_self]
-  · -- On the fixed points of `ψ^[n]`, the term is that of the finite set `s`.
-    let G (x : M) : K := if x ∈ s then algebraMap ℚ K ((fixedPointSign I (⇑ψ)^[n] x : ℚ) / n) else 0
-    have hsP : ∀ x ∈ s, (⇑ψ)^[n] x = x := fun x hx ↦ ((hs x).1 hx).1
-    have hterm (y : {y : M // (⇑ψ)^[n] y = y}) :
-        labelledTerm K hΦ g ⟨(n, y), hn, y.property⟩ = G y := by
-      simp only [labelledTerm]
-      by_cases hy : (y : M) ∈ s
-      · rw [ite_eq_left ((hs y).1 hy).2]
-        simp only [G, ite_eq_left hy]
-        rw [((hnd n).isNondegenerateFixedPt hn le_rfl y.property).fixedPointSign_eq_sign,
-          fixedPointDet_eq_det_id_sub_fixedPointDerivative y.property]
-      · rw [ite_eq_right fun h ↦ hy ((hs y).2 ⟨y.property, h⟩)]
-        simp only [G, ite_eq_right hy]
-    rw [finsum_congr hterm, finsum_eq_sum_of_support_subset _ (s := s.subtype _) fun y hy ↦
-        Finset.mem_subtype.2 (by_contra fun h ↦ hy (ite_eq_right h)),
-      Finset.sum_subtype_of_mem G hsP, Finset.sum_congr rfl fun x hx ↦ ite_eq_left hx, ← map_sum,
-      Finset.mul_sum]
-    simp only [div_eq_inv_mul]
+  · -- On the fixed points of `ψ^[n]`, the term is the integer term of the signed count over `n`.
+    rw [← Int.cast_sum, ← finsum_ite_sign_det_eq_sum_fixedPointSign hΦ g hs
+      fun y hy ↦ (hnd n).isNondegenerateFixedPt hn le_rfl ((hs y).1 hy).1]
+    refine ((AddMonoidHom.map_finsum ((algebraMap ℚ K).toAddMonoidHom.comp
+      ((AddMonoidHom.mulLeft (n : ℚ)⁻¹).comp (Int.castAddHom ℚ))) ?_).trans
+        (finsum_congr fun y ↦ ?_)).symm
+    · exact (s.finite_toSet.preimage Subtype.val_injective.injOn).subset fun y hy ↦
+        by_contra fun h ↦ hy (ite_eq_right fun h' ↦ h ((hs y).2 ⟨y.property, h'⟩))
+    · by_cases hy : carriedClass hΦ (n := n) y.property = g
+      · simp [labelledTerm, hy, div_eq_inv_mul]
+      · simp [labelledTerm, hy]
 
 omit [FiniteDimensional ℝ E] in
 open scoped Classical in
@@ -559,6 +578,22 @@ private theorem timePeriodHom_carriedClass (hΦ : ψ * Φ.final = φ) {n : ℕ} 
     (hx : IsPeriodicPt ψ n x) : timePeriodHom φ (carriedClass hΦ hx) = n := by
   rw [← intCast_intTimePeriodHom, intTimePeriodHom_carriedClass]
   norm_cast
+
+/-- The carried class of a closed orbit of positive period has positive time period. -/
+private theorem timePeriodHom_carriedClass_pos (hΦ : ψ * Φ.final = φ) {n : ℕ} {x : M}
+    (hx : IsPeriodicPt ψ n x) (hn : 0 < n) : 0 < timePeriodHom φ (carriedClass hΦ hx) := by
+  rw [timePeriodHom_carriedClass hΦ hx]
+  exact_mod_cast hn
+
+/-- The logarithm of the carried orbit zeta function of `ψ` has no terms of nonpositive period. -/
+private theorem orbitLog_carriedClass_mem_posIdeal (hΦ : ψ * Φ.final = φ)
+    (hxd : ∀ i, IsPeriodicPt ψ (d i) (x i)) (hd : ∀ i, 0 < d i) :
+    (⟨orbitLog K (timePeriodHom φ) (fun i ↦ carriedClass hΦ (hxd i))
+        (fun i n ↦ SignType.sign (LinearMap.det (LinearMap.id -
+          fixedPointDerivative I (⇑ψ)^[d i * n] ⟨x i, ((hxd i).mul_const n).eq⟩))),
+      orbitLog_mem_nonnegSubring (fun i ↦ (timePeriodHom_carriedClass_pos hΦ (hxd i) (hd i)).le)
+        _⟩ : nonnegSubring K (timePeriodHom φ)) ∈ posIdeal K (timePeriodHom φ) :=
+  orbitLog_mem_posIdeal (fun i ↦ timePeriodHom_carriedClass_pos hΦ (hxd i) (hd i)) _
 
 open scoped Classical in
 /-- **Below a cutoff, `n` times a coefficient of the logarithm is a labelled count.** Let the
@@ -613,32 +648,6 @@ private theorem natCast_mul_coeff_orbitLog_carriedClass_of_le (hΦ : ψ * Φ.fin
     simp only [carriedClass, key _ (Nat.mul_comm _ _) h.2, map_nsmul]
     rw [det_id_sub_fixedPointDerivative_apply_iterate ((hxd i).mul_const (k + 1))
       (fun _ ↦ ψ.contMDiff.mdifferentiable (by simp) _) j]
-
-open scoped Classical in
-/-- When the fixed points of `ψ^[n]` whose closed orbits carry to `g` are nondegenerate, the sum
-of their signs `sgn det (1 - d(ψ^[n])_y)` is their signed count. -/
-private theorem finsum_ite_sign_det_eq_sum_fixedPointSign (hΦ : ψ * Φ.final = φ) {n : ℕ}
-    (g : ((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 1) {s : Finset M}
-    (hs : ∀ x, x ∈ s ↔ ∃ hx : IsPeriodicPt ψ n x, carriedClass hΦ hx = g)
-    (h : ∀ x ∈ s, IsNondegenerateFixedPt I (⇑ψ)^[n] x) :
-    (∑ᶠ y : {y : M // (⇑ψ)^[n] y = y}, if carriedClass hΦ (n := n) y.property = g then
-        (SignType.sign (LinearMap.det (LinearMap.id - fixedPointDerivative I (⇑ψ)^[n] y)) : ℤ)
-        else 0) = ∑ x ∈ s, fixedPointSign I (⇑ψ)^[n] x := by
-  let G (x : M) : ℤ := if x ∈ s then fixedPointSign I (⇑ψ)^[n] x else 0
-  have hterm (y : {y : M // (⇑ψ)^[n] y = y}) :
-      (if carriedClass hΦ (n := n) y.property = g then (SignType.sign (LinearMap.det
-        (LinearMap.id - fixedPointDerivative I (⇑ψ)^[n] y)) : ℤ) else 0) = G y := by
-    by_cases hy : (y : M) ∈ s
-    · rw [ite_eq_left ((hs y).1 hy).2]
-      simp only [G, ite_eq_left hy]
-      rw [(h y hy).fixedPointSign_eq_sign,
-        fixedPointDet_eq_det_id_sub_fixedPointDerivative y.property]
-    · rw [ite_eq_right fun h' ↦ hy ((hs y).2 ⟨y.property, h'⟩)]
-      simp only [G, ite_eq_right hy]
-  rw [finsum_congr hterm, finsum_eq_sum_of_support_subset _ (s := s.subtype _) fun y hy ↦
-      Finset.mem_subtype.2 (by_contra fun h ↦ hy (ite_eq_right h)),
-    Finset.sum_subtype_of_mem G (p := fun y ↦ (⇑ψ)^[n] y = y) fun x hx ↦ ((hs x).1 hx).1,
-    Finset.sum_congr rfl fun x hx ↦ ite_eq_left hx]
 
 end Zeta
 
@@ -741,16 +750,9 @@ theorem orbitZeta_symm_congrDiffeotopy_sub_orbitZeta_symm_congrDiffeotopy_mem_pe
   classical
   have hfin (n : ℕ) (hn : 0 < n) (hnC : n ≤ C) := hnd.finite_ptsOfPeriod ψ.continuous hn hnC
   have hfin' (n : ℕ) (hn : 0 < n) (hnC : n ≤ C) := hnd'.finite_ptsOfPeriod ψ'.continuous hn hnC
-  have hΛ := orbitLog_mem_posIdeal (K := K) (N := timePeriodHom φ)
-    (γ := fun i : {i // d i ≤ C} ↦ carriedClass hΦ (hxd i)) (fun i ↦ by
-    rw [timePeriodHom_carriedClass hΦ (hxd i)]; exact_mod_cast hd i) (fun i n ↦
-      SignType.sign (LinearMap.det (LinearMap.id -
-        fixedPointDerivative I (⇑ψ)^[d i * n] ⟨x i, ((hxd i).mul_const n).eq⟩)))
-  have hΛ' := orbitLog_mem_posIdeal (K := K) (N := timePeriodHom φ)
-    (γ := fun i : {i // d' i ≤ C} ↦ carriedClass hΦ' (hxd' i)) (fun i ↦ by
-    rw [timePeriodHom_carriedClass hΦ' (hxd' i)]; exact_mod_cast hd' i) (fun i n ↦
-      SignType.sign (LinearMap.det (LinearMap.id -
-        fixedPointDerivative I (⇑ψ')^[d' i * n] ⟨x' i, ((hxd' i).mul_const n).eq⟩)))
+  have hΛ := orbitLog_carriedClass_mem_posIdeal K hΦ (fun i : {i // d i ≤ C} ↦ hxd i) fun i ↦ hd i
+  have hΛ' := orbitLog_carriedClass_mem_posIdeal K hΦ' (fun i : {i // d' i ≤ C} ↦ hxd' i)
+    fun i ↦ hd' i
   -- Compare the logarithms, coefficient by coefficient below the cutoff.
   rw [orbitZeta_def, orbitZeta_def]
   refine (exp_sub_exp_mem_periodFiltration_iff hΛ hΛ').2 (mem_periodFiltration.2 fun g hg ↦ ?_)
@@ -777,13 +779,11 @@ theorem orbitZeta_symm_congrDiffeotopy_sub_orbitZeta_symm_congrDiffeotopy_mem_pe
     natCast_mul_coeff_orbitLog_carriedClass_of_le K hΦ' hfin' hxd' hd' hmin' hrep' hn₀ hnC g hn]
   have hs := mem_filter_carriedClass_iff (hfin n hn₀ hnC) hΦ g
   have hs' := mem_filter_carriedClass_iff (hfin' n hn₀ hnC) hΦ' g
-  rw [finsum_ite_sign_det_eq_sum_fixedPointSign hΦ g hs
-      fun y hy ↦ hnd.isNondegenerateFixedPt hn₀ hnC ((hs y).1 hy).1,
-    finsum_ite_sign_det_eq_sum_fixedPointSign hΦ' g hs'
-      fun y hy ↦ hnd'.isNondegenerateFixedPt hn₀ hnC ((hs' y).1 hy).1,
-    sum_fixedPointSign_eq_of_congrDiffeotopy Φ Φ' hΦ hΦ' g hs hs'
-      (fun y hy ↦ hnd.isNondegenerateFixedPt hn₀ hnC ((hs y).1 hy).1)
-      (fun y hy ↦ hnd'.isNondegenerateFixedPt hn₀ hnC ((hs' y).1 hy).1)]
+  have hnds := fun y hy ↦ hnd.isNondegenerateFixedPt hn₀ hnC ((hs y).1 hy).1
+  have hnds' := fun y hy ↦ hnd'.isNondegenerateFixedPt hn₀ hnC ((hs' y).1 hy).1
+  rw [finsum_ite_sign_det_eq_sum_fixedPointSign hΦ g hs hnds,
+    finsum_ite_sign_det_eq_sum_fixedPointSign hΦ' g hs' hnds',
+    sum_fixedPointSign_eq_of_congrDiffeotopy Φ Φ' hΦ hΦ' g hs hs' hnds hnds']
 
 end ZetaCompact
 
