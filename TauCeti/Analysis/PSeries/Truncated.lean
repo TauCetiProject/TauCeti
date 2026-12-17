@@ -71,14 +71,13 @@ theorem sum_range_filter_le_div_rpow_le {r y : ℝ} (hr : 1 < r) (hy : 0 ≤ y) 
     _ = (y / m) ^ r + y ^ r * ∑' i : ℕ, ((i + m + 1 : ℕ) : ℝ) ^ (-r) := by
       rw [hsum.tsum_eq_zero_add, ← tsum_mul_left]
       simp only [add_zero, hterm]
-      congr 2 with i
-      congr 3
-      omega
+      congr 1
+      exact tsum_congr fun i ↦ by push_cast; ring_nf
     _ ≤ (y / m) ^ r + y ^ r * ((m : ℝ) ^ (1 - r) / (r - 1)) := by gcongr
     _ = (y / m) ^ r + y * (y / m) ^ (r - 1) / (r - 1) := by
       have key : y ^ r * (m : ℝ) ^ (1 - r) = y * (y / m) ^ (r - 1) := by
-        rw [Real.div_rpow hy.le hm0.le, mul_div_assoc', ← Real.rpow_one_add' hy.le (by linarith),
-          add_sub_cancel, show 1 - r = -(r - 1) by ring, Real.rpow_neg hm0.le, div_eq_mul_inv]
+        simp only [Real.div_rpow hy.le hm0.le, Real.rpow_sub hy, Real.rpow_sub hm0, Real.rpow_one]
+        field_simp
       rw [mul_div_assoc', key]
     _ ≤ y + y * 1 / (r - 1) := by
       have hym' : y / m ≤ 1 := div_le_one_of_le₀ hym hm0.le

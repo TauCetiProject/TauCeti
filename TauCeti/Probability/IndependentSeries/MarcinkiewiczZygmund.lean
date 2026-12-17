@@ -10,7 +10,9 @@ public import TauCeti.Probability.IndependentSeries.PartialSum
 import Mathlib.Probability.StrongLaw
 import TauCeti.Analysis.PSeries.Truncated
 import TauCeti.Analysis.SpecificLimits.Kronecker
+import TauCeti.Analysis.SpecificLimits.RpowIncrements
 import TauCeti.Data.Real.Truncation
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Function.LpSeminorm.Truncation
 import TauCeti.MeasureTheory.Function.Lp.InfiniteSum
 import TauCeti.Probability.IdentDistrib.Basic
@@ -71,41 +73,6 @@ namespace TauCeti.Probability
 
 variable {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {p : ℝ}
 
-/-- If `s n / n ^ (1 / p) → 0`, then the increments satisfy `|s (n + 1) - s n| ^ p / n → 0`. -/
-private theorem tendsto_abs_sub_rpow_div_of_tendsto_div_rpow {s : ℕ → ℝ} (hp : 0 < p)
-    (h : Tendsto (fun n : ℕ ↦ s n / (n : ℝ) ^ (1 / p)) atTop (𝓝 0)) :
-    Tendsto (fun n : ℕ ↦ |s (n + 1) - s n| ^ p / n) atTop (𝓝 0) := by
-  -- First `|s (n + 1) - s n| / n ^ (1 / p) → 0`, as `(n + 1) ^ (1 / p) ≤ 2 ^ (1 / p) n ^ (1 / p)`.
-  have hu : Tendsto (fun n : ℕ ↦ |s (n + 1) - s n| / (n : ℝ) ^ (1 / p)) atTop (𝓝 0) := by
-    have hlim : Tendsto (fun n : ℕ ↦ 2 ^ (1 / p) * |s (n + 1) / ((n + 1 : ℕ) : ℝ) ^ (1 / p)| +
-        |s n / (n : ℝ) ^ (1 / p)|) atTop (𝓝 0) := by
-      simpa using ((h.comp (tendsto_add_atTop_nat 1)).abs.const_mul (2 ^ (1 / p))).add h.abs
-    refine squeeze_zero' (Eventually.of_forall fun n ↦ by positivity) ?_ hlim
-    filter_upwards [eventually_gt_atTop 0] with n hn
-    have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast hn
-    have hn0 : (0 : ℝ) < (n : ℝ) ^ (1 / p) := Real.rpow_pos_of_pos (by linarith) _
-    have hn0' : (0 : ℝ) < ((n + 1 : ℕ) : ℝ) ^ (1 / p) := Real.rpow_pos_of_pos (by positivity) _
-    have hsucc : ((n + 1 : ℕ) : ℝ) ^ (1 / p) ≤ 2 ^ (1 / p) * (n : ℝ) ^ (1 / p) := by
-      rw [← Real.mul_rpow (by norm_num) (Nat.cast_nonneg _)]
-      gcongr
-      push_cast
-      linarith
-    rw [div_le_iff₀ hn0, add_mul, abs_div, abs_div, abs_of_pos hn0, abs_of_pos hn0',
-      div_mul_cancel₀ _ hn0.ne']
-    calc |s (n + 1) - s n| ≤ |s (n + 1)| + |s n| := abs_sub _ _
-      _ = |s (n + 1)| / ((n + 1 : ℕ) : ℝ) ^ (1 / p) * ((n + 1 : ℕ) : ℝ) ^ (1 / p) + |s n| := by
-        rw [div_mul_cancel₀ _ hn0'.ne']
-      _ ≤ |s (n + 1)| / ((n + 1 : ℕ) : ℝ) ^ (1 / p) * (2 ^ (1 / p) * (n : ℝ) ^ (1 / p)) +
-          |s n| := by gcongr
-      _ = 2 ^ (1 / p) * (|s (n + 1)| / ((n + 1 : ℕ) : ℝ) ^ (1 / p)) * (n : ℝ) ^ (1 / p) +
-          |s n| := by ring
-  -- Then raise to the power `p`, using `(n ^ (1 / p)) ^ p = n`.
-  have hpow := hu.rpow_const (Or.inr hp.le)
-  rw [Real.zero_rpow hp.ne'] at hpow
-  refine hpow.congr fun n ↦ ?_
-  rw [Real.div_rpow (abs_nonneg _) (by positivity), ← Real.rpow_mul (Nat.cast_nonneg _),
-    one_div_mul_cancel hp.ne', Real.rpow_one]
-
 /-- **Necessity of the moment condition.** For independent identically distributed real random
 variables and `p > 0`, if `Sₙ / n ^ (1 / p) → 0` almost surely, then `E |X 0| ^ p < ∞`. -/
 theorem integrable_abs_rpow_of_ae_tendsto_partialSum_div_rpow (X : ℕ → Ω → ℝ)
@@ -128,12 +95,10 @@ theorem integral_eq_zero_of_ae_tendsto_partialSum_div_rpow (X : ℕ → Ω → �
   have := hind.isProbabilityMeasure
   have hp0 : 0 < p := by linarith
   -- `E |X 0| ^ p < ∞` with `p ≥ 1` makes `X 0` integrable.
-  have hint : Integrable (X 0) μ := by
-    refine MemLp.integrable (q := .ofReal p) (by simpa using hp) <|
-      (integrable_norm_rpow_iff (hid 0).aemeasurable_fst.aestronglyMeasurable (by simpa using hp0)
-        ENNReal.ofReal_ne_top).1 ?_
-    simpa [ENNReal.toReal_ofReal hp0.le] using
-      integrable_abs_rpow_of_ae_tendsto_partialSum_div_rpow X hind hid hp0 h
+  have hint : Integrable (X 0) μ :=
+    integrable_of_integrable_norm_rpow hp (hid 0).aemeasurable_fst.aestronglyMeasurable <| by
+      simpa only [Real.norm_eq_abs] using
+        integrable_abs_rpow_of_ae_tendsto_partialSum_div_rpow X hind hid hp0 h
   -- Since `n ^ (1 / p) ≤ n`, the averages `Sₙ / n` also tend to `0`.
   have hzero : ∀ᵐ ω ∂μ, Tendsto (fun n : ℕ ↦ (∑ i ∈ range n, X i ω) / n) atTop (𝓝 0) := by
     filter_upwards [h] with ω hω
@@ -261,11 +226,9 @@ private theorem summable_abs_integral_truncate_div_natCast_rpow [IsFiniteMeasure
       fun n ↦ ae_of_all _ fun ω ↦ sum_abs_truncate_div_natCast_rpow_le hp hp1 n (X 0 ω)
       ).of_nonneg_of_le (fun _ ↦ abs_nonneg _) fun _ ↦ abs_integral_le_integral_abs
   -- For `p > 1`, since `E X 0 = 0`, each mean is minus the mean of the discarded part.
-  have hX0i : Integrable (X 0) μ := by
-    refine MemLp.integrable (q := .ofReal p) (by simpa using hp1.le) <|
-      (integrable_norm_rpow_iff hX0.aestronglyMeasurable (by simpa using hp)
-        ENNReal.ofReal_ne_top).1 ?_
-    simpa [ENNReal.toReal_ofReal hp.le] using hint
+  have hX0i : Integrable (X 0) μ :=
+    integrable_of_integrable_norm_rpow hp1.le hX0.aestronglyMeasurable <| by
+      simpa only [Real.norm_eq_abs] using hint
   refine (summable_integral_of_ae_sum_range_le
     (f := fun k ω ↦ |X 0 ω - truncate ((k : ℝ) ^ (1 / p)) (X 0 ω)| / (k : ℝ) ^ (1 / p))
     (fun k ↦ ((continuous_abs.measurable.comp (measurable_id.sub (measurable_truncate _))
