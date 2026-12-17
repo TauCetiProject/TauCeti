@@ -211,7 +211,7 @@ theorem labelledCopyCount_bot (G : SimpleGraph W) :
     G.labelledCopyCount (⊥ : SimpleGraph V) = (Fintype.card W).descFactorial (Fintype.card V) := by
   classical
   rw [← card_injective_hom_eq_labelledCopyCount, card_injective_hom_eq_sum_map_le]
-  simp [map_le_iff_le_comap, Fintype.card_embedding_eq]
+  simp [Fintype.card_embedding_eq]
 
 /-! ### Complete patterns -/
 
