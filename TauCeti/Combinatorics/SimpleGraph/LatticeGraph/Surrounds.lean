@@ -62,9 +62,7 @@ private theorem mem_rayEdges_iff_of_decide_ne {d : (latticeGraph 2).Dart}
   obtain ⟨⟨a, b⟩, h⟩ := d
   simp only [ne_eq, decide_eq_decide] at hd
   have h1 : a 1 ≠ b 1 := fun h1 => hd (by rw [h1])
-  have h0 : a 0 = b 0 := by
-    by_contra h0
-    exact absurd (h.latticeGraph_eq_of_ne_of_ne h0 h1) (by decide)
+  have h0 : a 0 = b 0 := h.latticeGraph_apply_eq_of_ne_of_ne h1 (by decide)
   have hab : |a 1 - b 1| ≤ 1 := h.latticeGraph_abs_sub_le_one 1
   rw [abs_le] at hab
   simp only [Dart.edge_mk, mk_mem_rayEdges_iff]
@@ -106,10 +104,7 @@ theorem Surrounds.two_mul_add_four_le_length (hc : c.Surrounds) (hw : w ∈ c.su
     rw [← length_darts, List.length_eq_countP_add_countP (fun d => d.fst 0 ≠ d.snd 0)]
     refine Nat.add_le_add_left (List.countP_mono_left fun d _ hd => ?_) _
     have h1 : d.fst 1 ≠ d.snd 1 := fun h1 => by simp [h1] at hd
-    have h0 : d.fst 0 = d.snd 0 := by
-      by_contra h0
-      exact absurd (d.adj.latticeGraph_eq_of_ne_of_ne h0 h1) (by decide)
-    simpa using h0
+    simpa using d.adj.latticeGraph_apply_eq_of_ne_of_ne h1 (by decide)
   have := le_abs_self (w 0 - v 0)
   omega
 

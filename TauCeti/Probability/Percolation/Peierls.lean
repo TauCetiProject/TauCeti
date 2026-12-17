@@ -149,9 +149,10 @@ private def cyclesAt (k n : ℕ) : Set ((latticeGraph 2).Walk ![(k : ℤ), 0] ![
 /-- A cycle starting at `(k, 0)` is determined by its first `n` vertices, a path of length `n - 1`
 with a prescribed first step to `(k, -1)`; there are at most `3 ^ (n - 2)` of them. -/
 private theorem encard_cyclesAt_le (k n : ℕ) : (cyclesAt k n).encard ≤ (3 ^ (n - 2) : ℕ) := by
-  have h := latticeGraph_encard_setOfPred_isPath_length_getVert_one_le ![(k : ℤ), 0]
-    ![(k : ℤ), -1] (n - 1)
-  norm_num [Nat.sub_sub] at h
+  have h : {q : Σ z, (latticeGraph 2).Walk ![(k : ℤ), 0] z |
+      q.2.IsPath ∧ q.2.length = n - 1 ∧ q.2.snd = ![(k : ℤ), -1]}.encard ≤ (3 ^ (n - 2) : ℕ) := by
+    simpa [Nat.sub_sub] using latticeGraph_encard_setOfPred_isPath_length_getVert_one_le
+      ![(k : ℤ), 0] ![(k : ℤ), -1] (n - 1)
   refine le_trans (Set.encard_le_encard_of_injOn
     (f := fun c => (⟨c.penultimate, c.dropLast⟩ : Σ z, (latticeGraph 2).Walk ![(k : ℤ), 0] z))
     ?_ ?_) h
@@ -293,8 +294,7 @@ theorem bondPercolation_real_closedDualCycleEvent_le {p : I} (hp : 2 / 3 < (p : 
   have hfin : a ^ 2 * (3 * a) ^ (2 * m + 2) * (1 - (3 * a) ^ 2)⁻¹ * (1 - 3 * a)⁻¹ ≠ ∞ := by
     have h1 : (1 - (3 * a) ^ 2)⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 (tsub_pos_of_lt hr2).ne'
     have h2 : (1 - 3 * a)⁻¹ ≠ ∞ := ENNReal.inv_ne_top.2 (tsub_pos_of_lt hr).ne'
-    exact ENNReal.mul_ne_top (ENNReal.mul_ne_top (ENNReal.mul_ne_top (ENNReal.pow_ne_top h3)
-      (ENNReal.pow_ne_top (ENNReal.mul_ne_top ENNReal.ofNat_ne_top h3))) h1) h2
+    finiteness
   rw [measureReal_def]
   refine (ENNReal.toReal_mono hfin hmeas).trans_eq ?_
   simp only [ENNReal.toReal_mul, ENNReal.toReal_inv, ENNReal.toReal_pow, ENNReal.toReal_one,

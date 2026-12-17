@@ -112,6 +112,12 @@ theorem latticeGraph_eq_of_ne_of_ne {x y : Fin d → ℤ} (h : (latticeGraph d).
     · exact hj (by simp [Ne.symm hij])
     · exact hi (by simp [hik])
 
+/-- Adjacent points of `ℤ^d` that differ in the coordinate `i` agree in every other coordinate. -/
+theorem latticeGraph_apply_eq_of_ne_of_ne {x y : Fin d → ℤ} (h : (latticeGraph d).Adj x y)
+    {i j : Fin d} (hi : x i ≠ y i) (hji : j ≠ i) : x j = y j := by
+  by_contra hj
+  exact hji (h.latticeGraph_eq_of_ne_of_ne hj hi)
+
 end SimpleGraph.Adj
 
 namespace TauCeti
