@@ -183,6 +183,12 @@ section Field
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {ω : LinearMap.BilinForm K V}
   (hω : ω.IsAlt)
 
+/-- A single symplectic transvection sends `x` to `y` when their pairing is nonzero. -/
+theorem symplecticTransvection_sub_apply {x y : V} (h : ω y x ≠ 0) :
+    (hω.symplecticTransvection (y - x) (ω y x)⁻¹ : V ≃ₗ[K] V) x = y := by
+  rw [symplecticTransvection_apply]
+  simp [hω.self_eq_zero, h]
+
 /-- **The fixed space of a symplectic transvection.** For `r ≠ 0`, the vectors fixed by `T_v^r`
 are those orthogonal to `v`, the kernel of `ω(v, ·)`. -/
 theorem fixedSubmodule_symplecticTransvection (v : V) {r : K} (hr : r ≠ 0) :
