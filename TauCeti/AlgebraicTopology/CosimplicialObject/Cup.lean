@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.Category.ModuleCat.Monoidal.Basic
 public import Mathlib.AlgebraicTopology.AlternatingFaceMapComplex
+public import Mathlib.CategoryTheory.Monoidal.FunctorCategory
 public import TauCeti.AlgebraicTopology.AlternatingCofaceMapComplex
 public import TauCeti.AlgebraicTopology.SimplexCategory.Subinterval
 public import TauCeti.CategoryTheory.Monoidal.Preadditive
@@ -41,7 +42,8 @@ For modules, the cup product is a bilinear map on the alternating coface map com
 
 ## Main definitions and results
 
-* `CategoryTheory.CosimplicialObject.CupPairing`: natural pairings `Aⁿ ⊗ Bⁿ ⟶ Dⁿ`.
+* `CategoryTheory.CosimplicialObject.CupPairing`: natural pairings `Aⁿ ⊗ Bⁿ ⟶ Dⁿ`, the morphisms
+  `A ⊗ B ⟶ D` for the pointwise tensor product of functors.
 * `CategoryTheory.CosimplicialObject.CupPairing.cup`: the front-face/back-face cup product.
 * `CategoryTheory.CosimplicialObject.CupPairing.cup_comp_objD`: its Leibniz rule.
 * `CategoryTheory.CosimplicialObject.CupPairing.cup_assoc`: its associativity.
@@ -71,21 +73,57 @@ namespace CategoryTheory.CosimplicialObject
 
 variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
 
-/-- A **cup pairing** of cosimplicial objects `A` and `B` with values in `D`: morphisms
-`μ n : Aⁿ ⊗ Bⁿ ⟶ Dⁿ`, natural in `n`, that is, a morphism of cosimplicial objects from the
-degreewise tensor product of `A` and `B` to `D`. -/
-@[ext]
-structure CupPairing (A B D : CosimplicialObject C) where
-  /-- The component `Aⁿ ⊗ Bⁿ ⟶ Dⁿ` of the pairing. -/
-  μ (n : SimplexCategory) : A.obj n ⊗ B.obj n ⟶ D.obj n
-  /-- Naturality: pairing the images under `α` is the image under `α` of the pairing. -/
-  naturality ⦃m n : SimplexCategory⦄ (α : m ⟶ n) : (A.map α ⊗ₘ B.map α) ≫ μ n = μ m ≫ D.map α
-
-attribute [reassoc] CupPairing.naturality
+/-- A **cup pairing** of cosimplicial objects `A` and `B` with values in `D`: a morphism of
+cosimplicial objects from the degreewise tensor product of `A` and `B` to `D`, that is, morphisms
+`μ n : Aⁿ ⊗ Bⁿ ⟶ Dⁿ` natural in `n` (`CategoryTheory.CosimplicialObject.CupPairing.naturality_μ`).
+A cup pairing is built from such components by `CategoryTheory.CosimplicialObject.CupPairing.mk'`.
+-/
+abbrev CupPairing (A B D : CosimplicialObject C) :=
+  (A : SimplexCategory ⥤ C) ⊗ B ⟶ D
 
 namespace CupPairing
 
 variable {A B D : CosimplicialObject C} (P : CupPairing A B D)
+
+/-- The component of a cup pairing in degree `n`, a morphism `Aⁿ ⊗ Bⁿ ⟶ Dⁿ`. This is
+`NatTrans.app` with its source written as `Aⁿ ⊗ Bⁿ`. -/
+def μ (n : SimplexCategory) : A.obj n ⊗ B.obj n ⟶ D.obj n :=
+  P.app n
+
+/-- The component of a cup pairing as a natural transformation is its component
+`CategoryTheory.CosimplicialObject.CupPairing.μ`. -/
+@[simp]
+lemma app_eq_μ (n : SimplexCategory) : P.app n = P.μ n :=
+  (rfl)
+
+/-- **Naturality of a cup pairing**: pairing the images under `α` is the image under `α` of the
+pairing. -/
+@[reassoc]
+lemma naturality_μ ⦃m n : SimplexCategory⦄ (α : m ⟶ n) :
+    (A.map α ⊗ₘ B.map α) ≫ P.μ n = P.μ m ≫ D.map α :=
+  P.naturality α
+
+/-- Two cup pairings with the same components are equal. -/
+@[ext]
+lemma ext {P Q : CupPairing A B D} (h : ∀ n, P.μ n = Q.μ n) : P = Q :=
+  NatTrans.ext (funext h)
+
+/-- A **cup pairing from its components** `μ n : Aⁿ ⊗ Bⁿ ⟶ Dⁿ`, given their naturality: for
+`α : m ⟶ n`, `(α_* ⊗ α_*) ≫ μ n = μ m ≫ α_*`. -/
+def mk' (μ : ∀ n : SimplexCategory, A.obj n ⊗ B.obj n ⟶ D.obj n)
+    (hμ : ∀ ⦃m n : SimplexCategory⦄ (α : m ⟶ n), (A.map α ⊗ₘ B.map α) ≫ μ n = μ m ≫ D.map α) :
+    CupPairing A B D where
+  app := μ
+  naturality := hμ
+
+/-- The components of the cup pairing built by
+`CategoryTheory.CosimplicialObject.CupPairing.mk'` are the given ones. -/
+@[simp]
+lemma mk'_μ (μ : ∀ n : SimplexCategory, A.obj n ⊗ B.obj n ⟶ D.obj n)
+    (hμ : ∀ ⦃m n : SimplexCategory⦄ (α : m ⟶ n), (A.map α ⊗ₘ B.map α) ≫ μ n = μ m ≫ D.map α)
+    (n : SimplexCategory) :
+    (mk' μ hμ).μ n = μ n :=
+  (rfl)
 
 /-- **The cup product** of a cup pairing, for `p + q = n`: `a ∈ Aᵖ` is extended along the front
 `p`-face `0, …, p` of `⦋n⦌`, `b ∈ B^q` along the back `q`-face `p, …, n`, and the two are paired in
@@ -107,7 +145,7 @@ private def term {a b m : ℕ} (f : ⦋a⦌ ⟶ ⦋m⦌) (g : ⦋b⦌ ⟶ ⦋m�
 /-- A coface of the output of the cup product moves into both faces. -/
 private lemma term_comp_δ {a b m : ℕ} (i : Fin (m + 2)) (f : ⦋a⦌ ⟶ ⦋m⦌) (g : ⦋b⦌ ⟶ ⦋m⦌) :
     term P f g ≫ D.δ i = term P (f ≫ SimplexCategory.δ i) (g ≫ SimplexCategory.δ i) := by
-  simp only [term, CosimplicialObject.δ, Category.assoc, ← P.naturality,
+  simp only [term, CosimplicialObject.δ, Category.assoc, ← P.naturality_μ,
     tensorHom_comp_tensorHom_assoc, Functor.map_comp]
 
 /-- A coface of the first factor moves into its face. -/
@@ -130,7 +168,7 @@ private lemma cup_whiskerRight_comp_cup_aux {E G : CosimplicialObject C} (Q : Cu
       ((A.map (SimplexCategory.subinterval 0 p (by omega)) ⊗ₘ
           B.map (SimplexCategory.subinterval p q (by omega))) ⊗ₘ
         E.map (SimplexCategory.subinterval m r (by omega))) ≫ (P.μ ⦋n⦌ ▷ E.obj ⦋n⦌) ≫ Q.μ ⦋n⦌ := by
-  rw [cup_def, cup_def, whiskerRight_comp_tensorHom_assoc, Category.assoc, ← P.naturality,
+  rw [cup_def, cup_def, whiskerRight_comp_tensorHom_assoc, Category.assoc, ← P.naturality_μ,
     tensorHom_comp_tensorHom_assoc, ← Functor.map_comp, ← Functor.map_comp,
     TauCeti.SimplexCategory.subinterval_comp_subinterval 0 p 0 0 _ _ rfl,
     TauCeti.SimplexCategory.subinterval_comp_subinterval p q 0 p _ _ (zero_add p),
@@ -146,7 +184,7 @@ private lemma whiskerLeft_cup_comp_cup_aux {E H : CosimplicialObject C} {G : Cos
         (B.map (SimplexCategory.subinterval p q (by omega)) ⊗ₘ
           E.map (SimplexCategory.subinterval (p + q) r (by omega)))) ≫
         (A.obj ⦋n⦌ ◁ Q.μ ⦋n⦌) ≫ Q'.μ ⦋n⦌ := by
-  rw [cup_def, cup_def, whiskerLeft_comp_tensorHom_assoc, Category.assoc, ← Q.naturality,
+  rw [cup_def, cup_def, whiskerLeft_comp_tensorHom_assoc, Category.assoc, ← Q.naturality_μ,
     tensorHom_comp_tensorHom_assoc, ← Functor.map_comp, ← Functor.map_comp,
     TauCeti.SimplexCategory.subinterval_comp_subinterval 0 q p p _ _ (add_zero p),
     TauCeti.SimplexCategory.subinterval_comp_subinterval q r p (p + q) _ _ rfl,

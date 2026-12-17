@@ -38,8 +38,9 @@ Leibniz rule `δ(a ⌣ b) = δa ⌣ b + (-1)^p a ⌣ δb`
 
 (`TauCeti.LocalCoefficientSystem.cup`). It is natural in the coefficients, for morphisms of local
 systems compatible with the pairings (`TauCeti.LocalCoefficientSystem.cup_coefficient_naturality`),
-and in the space, for the pulled-back pairing (`TauCeti.LocalCoefficientSystem.cup_pullback`). It is
-associative whenever the pairings are (`TauCeti.LocalCoefficientSystem.cup_assoc`), and the class of
+and in the space, for the pulled-back pairing
+(`TauCeti.LocalCoefficientSystem.cup_space_naturality`). It is associative whenever the pairings
+are (`TauCeti.LocalCoefficientSystem.cup_assoc`), and the class of
 the constant cochain `1` with values in the unit system is a two-sided unit for the unitor pairings
 (`TauCeti.LocalCoefficientSystem.cohomologyOne_cup`,
 `TauCeti.LocalCoefficientSystem.cup_cohomologyOne`).
@@ -61,7 +62,8 @@ its multiplicative structure pairs.
 * `TauCeti.LocalCoefficientSystem.cup`: the cup product on cohomology, computed on classes of
   cocycles by `TauCeti.LocalCoefficientSystem.cup_homologyπ`.
 * `TauCeti.LocalCoefficientSystem.cup_coefficient_naturality`,
-  `TauCeti.LocalCoefficientSystem.cup_pullback`: naturality in the coefficients and in the space.
+  `TauCeti.LocalCoefficientSystem.cup_space_naturality`: naturality in the coefficients and in the
+  space.
 * `TauCeti.LocalCoefficientSystem.cup_assoc`: associativity.
 * `TauCeti.LocalCoefficientSystem.cohomologyOne`: the unit class, with
   `TauCeti.LocalCoefficientSystem.cohomologyOne_cup` and
@@ -134,23 +136,21 @@ private lemma cochainsEval_pairingHom_tmul {n : SimplexCategory} (a : (cochains 
 /-- **The pairing of cochains with values in `L` and in `K`** through `μ : L ⊗ K ⟶ P`: in each
 simplicial degree, `a ⊗ b ↦ (σ ↦ μ(a(σ) ⊗ b(σ)))`. It is natural in the simplicial degree:
 reindexing transports both values back to the initial vertex, and `μ` commutes with transport. -/
-def cochainsCupPairing : CupPairing (cochains L) (cochains K) (cochains P) where
-  μ := pairingHom μ
-  naturality m n α := by
+def cochainsCupPairing : CupPairing (cochains L) (cochains K) (cochains P) :=
+  CupPairing.mk' (pairingHom μ) fun m n α ↦ by
     refine ModuleCat.MonoidalCategory.tensor_ext fun a b ↦ cochains_ext _ fun σ ↦ ?_
     simp only [ModuleCat.hom_comp, LinearMap.comp_apply, ModuleCat.MonoidalCategory.tensorHom_tmul,
       cochainsEval_pairingHom_tmul, cochains_map_eval]
-    rw [← NatTrans.naturality_apply μ]
-    -- Transport in `L ⊗ K` is the tensor product of the transports in `L` and in `K`.
-    rfl
+    rw [← NatTrans.naturality_apply μ, Monoidal.tensorObj_map,
+      ModuleCat.MonoidalCategory.tensorHom_tmul]
 
 /-- The pairing of cochains evaluates on a simplex by pairing the two values there. -/
 @[simp]
 lemma cochainsEval_cochainsCupPairing_μ_tmul {n : SimplexCategory} (a : (cochains L).obj n)
     (b : (cochains K).obj n) (σ : (TopCat.toSSet.obj X).obj (op n)) :
     cochainsEval P σ (((cochainsCupPairing μ).μ n).hom (a ⊗ₜ[R] b)) =
-      (μ.app (initialVertex σ)).hom (cochainsEval L σ a ⊗ₜ[R] cochainsEval K σ b) :=
-  cochainsEval_pairingHom_tmul μ a b σ
+      (μ.app (initialVertex σ)).hom (cochainsEval L σ a ⊗ₜ[R] cochainsEval K σ b) := by
+  rw [cochainsCupPairing, CupPairing.mk'_μ, cochainsEval_pairingHom_tmul]
 
 end Pairing
 
@@ -311,24 +311,12 @@ section Pullback
 
 variable {Y : TopCat.{v}} (f : Y ⟶ X) (μ : L ⊗ K ⟶ P)
 
-/-- The pullback `f^* L ⊗ f^* K ⟶ f^* P` of a pairing `μ : L ⊗ K ⟶ P` along a map `f : Y ⟶ X`,
-through the identification `f^* L ⊗ f^* K ≅ f^* (L ⊗ K)`. -/
-def pullbackPairing :
-    (pullback f.hom).obj L ⊗ (pullback f.hom).obj K ⟶ (pullback f.hom).obj P :=
-  (pullbackTensorIso f.hom L K).inv ≫ (pullback f.hom).map μ
-
-/-- The pulled-back pairing is the pairing at the image point. -/
-lemma pullbackPairing_app (y : FundamentalGroupoid Y) :
-    (pullbackPairing f μ).app y = μ.app ((FundamentalGroupoid.map f.hom).obj y) := by
-  rw [pullbackPairing, NatTrans.comp_app, pullbackTensorIso_inv_app, pullback_map_app]
-  exact Category.id_comp _
-
 /-- **Naturality of the cup product of cochains in the space**: pulling back `a ⌣ b` along
 `f : Y ⟶ X` is the cup product of the pullbacks for the pulled-back pairing. -/
 lemma cochainComplexPullback_f_cupCochain (p q n : ℕ) (h : p + q = n) (a : (cochainComplex L).X p)
     (b : (cochainComplex K).X q) :
     ((cochainComplexPullback f P).f n).hom (cupCochain μ p q n h a b) =
-      cupCochain (pullbackPairing f μ) p q n h (((cochainComplexPullback f L).f p).hom a)
+      cupCochain (pullbackPairing f.hom μ) p q n h (((cochainComplexPullback f L).f p).hom a)
         (((cochainComplexPullback f K).f q).hom b) := by
   refine cochainComplex_ext _ fun σ ↦ ?_
   rw [cochainComplexPullback_eval, cochainComplexEval_cupCochain, cochainComplexEval_cupCochain,
@@ -336,15 +324,18 @@ lemma cochainComplexPullback_f_cupCochain (p q n : ℕ) (h : p + q = n) (a : (co
     pullback_obj_map, Functor.map_inv (FundamentalGroupoid.map f.hom),
     Functor.map_inv (FundamentalGroupoid.map f.hom)]
   simp only [map_vertexTransport]
-  -- The faces of the image of `σ` are the images of its faces, so the values agree; the fibres
-  -- holding them depend on these faces and agree only up to unfolding.
+  -- The faces of the image of `σ` are the images of its faces, so the values agree. The fibres
+  -- holding them, and the vertices at which `μ` is taken, are the fibres at the image simplex and
+  -- its faces, which agree with the fibres at the faces of `σ` only by unfolding
+  -- `TopCat.toSSet.map f`, as in `cochainComplexPullback_eval`.
   rfl
 
 /-- **Naturality of the cup product in the space**: for a map `f : Y ⟶ X`,
 `f^* (α ⌣ β) = f^* α ⌣ f^* β`, the cup product on `Y` being taken for the pulled-back pairing. -/
-theorem cup_pullback (p q n : ℕ) (h : p + q = n) (α : L.cohomology p) (β : K.cohomology q) :
+theorem cup_space_naturality (p q n : ℕ) (h : p + q = n) (α : L.cohomology p)
+    (β : K.cohomology q) :
     (cohomologyPullback f P n).hom (cup μ p q n h α β) =
-      cup (pullbackPairing f μ) p q n h ((cohomologyPullback f L p).hom α)
+      cup (pullbackPairing f.hom μ) p q n h ((cohomologyPullback f L p).hom α)
         ((cohomologyPullback f K q).hom β) := by
   rw [cohomologyPullback_eq, cohomologyPullback_eq, cohomologyPullback_eq]
   exact TauCeti.CochainComplex.homologyMap_moduleCatHomologyMap₂ _ _ _ _ _ _ _
@@ -364,10 +355,11 @@ private lemma cochainsCupPairing_assoc (hμ : (μ₁ ▷ N) ≫ μ₂ = (α_ L K
       (α_ _ _ _).hom ≫ ((cochains L).obj n ◁ (cochainsCupPairing μ₃).μ n) ≫
         (cochainsCupPairing μ₄).μ n := by
   refine ModuleCat.MonoidalCategory.tensor_ext₃' fun a b c ↦ cochains_ext _ fun σ ↦ ?_
-  -- Composites and whiskerings of module maps evaluate on pure tensors definitionally.
-  change cochainsEval Q σ ((pairingHom μ₂ n).hom ((pairingHom μ₁ n).hom (a ⊗ₜ[R] b) ⊗ₜ[R] c)) =
-    cochainsEval Q σ ((pairingHom μ₄ n).hom (a ⊗ₜ[R] (pairingHom μ₃ n).hom (b ⊗ₜ[R] c)))
-  simp only [cochainsEval_pairingHom_tmul]
+  simp only [ModuleCat.hom_comp, LinearMap.comp_apply,
+    ModuleCat.MonoidalCategory.whiskerRight_apply, ModuleCat.MonoidalCategory.associator_hom_apply,
+    cochainsEval_cochainsCupPairing_μ_tmul]
+  rw [ModuleCat.MonoidalCategory.whiskerLeft_apply]
+  simp only [cochainsEval_cochainsCupPairing_μ_tmul]
   exact congrArg (fun g ↦ (g.app (initialVertex σ)).hom
     ((cochainsEval L σ a ⊗ₜ[R] cochainsEval K σ b) ⊗ₜ[R] cochainsEval N σ c)) hμ
 
@@ -403,6 +395,8 @@ def oneCochain : (cochainComplex (𝟙_ (LocalCoefficientSystem.{max v w, v, max
   (cochainComplexXIso _ 0).inv fun _ ↦ (1 : R)
 
 /-- The unit cochain takes the value `1` on every point. -/
+-- Not `@[simp]`: simp first rewrites the fibre in the type of its left-hand side by
+-- `CategoryTheory.Monoidal.tensorUnit_obj`, so it fails the `simpNF` linter.
 lemma cochainComplexEval_oneCochain (σ : (TopCat.toSSet.obj X) _⦋0⦌) :
     cochainComplexEval _ 0 σ (oneCochain R X) = (1 : R) :=
   cochainComplexXIso_inv_eval _ 0 _ σ
@@ -421,6 +415,12 @@ def cohomologyOne : (𝟙_ (LocalCoefficientSystem.{max v w, v, max v w} R X)).c
   ((cochainComplex _).homologyπ 0).hom
     ((cochainComplex _).moduleCatCyclesMk (oneCochain R X) 1 (by simp) (d_oneCochain R X))
 
+/-- The unit class is the class of the unit cochain. -/
+lemma cohomologyOne_def :
+    cohomologyOne R X = ((cochainComplex _).homologyπ 0).hom
+      ((cochainComplex _).moduleCatCyclesMk (oneCochain R X) 1 (by simp) (d_oneCochain R X)) :=
+  (rfl)
+
 variable {R X}
 
 /-- The unit cochain, extended along any vertex of a simplex, is still constant at `1`. -/
@@ -429,9 +429,8 @@ private lemma cochainsEval_map_oneCochain {n : ℕ} (α : ⦋0⦌ ⟶ ⦋n⦌)
     cochainsEval _ σ (((cochains (𝟙_ (LocalCoefficientSystem.{max v w, v, max v w} R X))).map α).hom
       (((eqToHom (cochainComplex_eq _)).f 0).hom (oneCochain R X))) = (1 : R) :=
   (cochains_map_eval _ α _ σ).trans (by
-    rw [cochainsEval_eqToHom_f, cochainComplexEval_oneCochain]
-    -- The unit local system transports along every path by the identity.
-    rfl)
+    rw [cochainsEval_eqToHom_f, cochainComplexEval_oneCochain, Monoidal.tensorUnit_map]
+    exact ModuleCat.id_apply _ _)
 
 /-- **The unit cochain is a left unit**: `1 ⌣ b = b` for the left unitor pairing `𝟙 ⊗ K ⟶ K`. -/
 lemma oneCochain_cupCochain {q : ℕ} (b : (cochainComplex K).X q) :
