@@ -37,7 +37,7 @@ weight `ρ`, with `Lᵖ` norms tending to zero. Then for every `ε > 0` and ever
 norm at most `ε`, and `ξ_k` is the only solution of the Floer equation of `K_{R_k}` around
 `w_{R_k}` in the ball of the gluing theorem with that kernel component
 (`TauCeti.SymplecticForm.`
-`exists_pos_forall_eventually_exists_rightInverse_ae_eq_jet_sub_continuationNecks_preglueEnd`).
+`exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_continuationNecks_preglueEnd`).
 So, for `ε` at most half that radius, `w_k` is the solution which the gluing construction attaches
 to a small kernel element.
 
@@ -64,7 +64,7 @@ The target is a symplectic vector space.
 ## Main results
 
 * `TauCeti.SymplecticForm.`
-  `exists_pos_forall_eventually_exists_rightInverse_ae_eq_jet_sub_continuationNecks_preglueEnd`:
+  `exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_continuationNecks_preglueEnd`:
   pairs of pants with a continuation neck converging to a broken configuration in `W^{1,p}` are
   eventually glued solutions.
 
@@ -108,7 +108,8 @@ component `ξ - Q (D_{w_{R_k}} ξ)` has norm at most `ε`, `w_{R_k} + ξ` solves
 `K_{R_k}` in the orthonormal frame, and `ξ` is the only such solution of norm at most `r` with that
 kernel component. For `ε ≤ r / 2`, `w_k` is thus the solution that the gluing construction
 attaches to a kernel element of norm at most `r / 2`. -/
-theorem exists_pos_forall_eventually_exists_rightInverse_ae_eq_jet_sub_continuationNecks_preglueEnd
+theorem
+    exists_pos_eventually_exists_rightInverse_ae_eq_orthonormalJet_sub_continuationNecks_preglueEnd
     (ω : SymplecticForm V) (hG : Periodic (G q) 1) (hH : Periodic (H q) 1)
     (hGs : ContDiff ℝ 2 (uncurry (G q))) (hHs : ContDiff ℝ 2 (uncurry (H q)))
     (hJe : Continuous (uncurry fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap))
