@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Lie.KacMoody.RootSpace
 public import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 
 import TauCeti.LinearAlgebra.LinearIndependent.NonnegCombination
+import TauCeti.Algebra.Lie.Weights.Eigenvector
 
 /-!
 # Weight spaces and highest-weight modules of a Kac–Moody algebra
@@ -136,6 +137,63 @@ theorem lie_negativeGenerator_mem_weightSpace {μ : Module.Dual K H} {m : M}
     ⁅negativeGenerator R i, m⁆ ∈ weightSpace R M (μ - R.root i) := by
   rw [← neg_add_eq_sub]
   exact lie_mem_weightSpace_of_mem_rootSpace (negativeGenerator_mem_rootSpace R i) hm
+
+/-- Repeated action by a root vector adds the corresponding multiple of its root to the weight. -/
+theorem pow_toEnd_mem_weightSpace_of_mem_rootSpace {α lam : Module.Dual K H}
+    {x : PresentedLieAlgebra R} {v : M} (hx : x ∈ rootSpace R α)
+    (hv : v ∈ weightSpace R M lam) (n : ℕ) :
+    (toEnd K (PresentedLieAlgebra R) M x ^ n) v ∈ weightSpace R M (lam + n • α) := by
+  apply mem_weightSpace_iff.mpr
+  intro y
+  simpa [LinearMap.add_apply, LinearMap.smul_apply, nsmul_eq_mul] using
+    TauCeti.lie_pow_toEnd_eq_smul (mem_weightSpace_iff.mp hv y)
+      ((mem_rootSpace_iff R).mp hx y) n
+
+/-- Repeated lowering by `fᵢ` subtracts the corresponding multiple of the simple root. -/
+theorem pow_negativeGenerator_mem_weightSpace (hv : v ∈ weightSpace R M lam) (i : I) (n : ℕ) :
+    (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ n) v ∈
+      weightSpace R M (lam - n • R.root i) := by
+  simpa only [smul_neg, ← sub_eq_add_neg] using
+    pow_toEnd_mem_weightSpace_of_mem_rootSpace (negativeGenerator_mem_rootSpace R i) hv n
+
+/-- Repeated raising by `eᵢ` adds the corresponding multiple of the simple root. -/
+theorem pow_positiveGenerator_mem_weightSpace (hv : v ∈ weightSpace R M lam) (i : I) (n : ℕ) :
+    (toEnd K (PresentedLieAlgebra R) M (positiveGenerator R i) ^ n) v ∈
+      weightSpace R M (lam + n • R.root i) :=
+  pow_toEnd_mem_weightSpace_of_mem_rootSpace (positiveGenerator_mem_rootSpace R i) hv n
+
+/-- A raising generator other than `eᵢ` kills the entire `fᵢ`-string of a vector it kills. -/
+theorem lie_positiveGenerator_pow_negativeGenerator_of_ne
+    {i j : I} (hpos : ⁅positiveGenerator R j, v⁆ = 0) (hji : j ≠ i) (n : ℕ) :
+    ⁅positiveGenerator R j,
+      (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ n) v⁆ = 0 := by
+  simpa using TauCeti.lie_pow_toEnd_eq_smul
+    (x := positiveGenerator R j) (f := negativeGenerator R i) (v := v)
+    (a := (0 : K)) (c := (0 : K)) (by simpa using hpos)
+    (by simpa using lie_positiveGenerator_negativeGenerator_of_ne R hji) n
+
+/-- For an `hᵢ`-eigenvector of eigenvalue `n`, a raising generator that kills `v` also kills
+`fᵢ^(n+1) v`. -/
+theorem lie_positiveGenerator_pow_negativeGenerator {v : M}
+    {i : I} {n : ℕ} (hdiag : A i i = 2)
+    (hv : ⁅cartanElement R (R.coroot i), v⁆ = (n : K) • v)
+    (j : I) (hpos : ⁅positiveGenerator R j, v⁆ = 0) :
+    ⁅positiveGenerator R j,
+      (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ (n + 1)) v⁆ = 0 := by
+  by_cases hv0 : v = 0
+  · simp [hv0]
+  by_cases hji : j = i
+  · subst j
+    by_cases hi : cartanElement R (R.coroot i) = 0
+    · simpa using TauCeti.lie_pow_toEnd_eq_smul
+        (x := positiveGenerator R i) (f := negativeGenerator R i) (v := v)
+        (a := (0 : K)) (c := (0 : K)) (by simpa using hpos)
+        (by simp [lie_positiveGenerator_negativeGenerator_self, hi]) (n + 1)
+    · have P : (isSl2Triple_generators hdiag hi).HasPrimitiveVectorWith v (n : K) :=
+        ⟨hv0, hv, hpos⟩
+      rw [P.lie_e_pow_succ_toEnd_f]
+      simp
+  · exact lie_positiveGenerator_pow_negativeGenerator_of_ne hpos hji _
 
 /-- The sum of the weight spaces of a `𝔤`-module is stable under `𝔤`, since `𝔤` is the sum of its
 root spaces. -/

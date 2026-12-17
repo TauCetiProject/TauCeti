@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.GroupTheory.Coset.Defs
 public import TauCeti.LowDimTopology.Bordered.Domain
+public import TauCeti.LowDimTopology.Heegaard.CrossingPairing
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Linarith
@@ -166,15 +167,10 @@ theorem borderCornerRegion_one (i : Fin n) : H.borderCornerRegion i 1 = H.border
   (rfl)
 
 /-- The point measure `n_p(D)`: the average multiplicity of the domain `D` at the four corners
-at the intersection point `p`. -/
-def pointMeasure : (Region → ℤ) →+ Point → ℚ where
-  toFun D p := (∑ i, (D (H.cornerRegion p i) : ℚ)) / 4
-  map_zero' := by ext; simp
-  map_add' D E := by ext; simp [sum_add_distrib, add_div]
-
-theorem pointMeasure_apply_eq_sum (D : Region → ℤ) (p : Point) :
-    H.pointMeasure D p = (∑ i, (D (H.cornerRegion p i) : ℚ)) / 4 :=
-  (rfl)
+at the intersection point `p`, read along the `α`-segments ending and starting at `p`
+(`TauCeti.HeegaardRegionSystem.crossingPointMeasure`). -/
+def pointMeasure : (Region → ℤ) →+ Point → ℚ :=
+  HeegaardRegionSystem.crossingPointMeasure H.alphaNext H.alphaLeft H.alphaRight Sum.inl
 
 @[simp]
 theorem pointMeasure_apply (D : Region → ℤ) (p : Point) :
@@ -182,7 +178,14 @@ theorem pointMeasure_apply (D : Region → ℤ) (p : Point) :
       ((D (H.alphaLeft (H.alphaNext.symm (.inl p))) : ℚ) +
         D (H.alphaRight (H.alphaNext.symm (.inl p))) + D (H.alphaLeft (.inl p)) +
           D (H.alphaRight (.inl p))) / 4 := by
-  simp [pointMeasure_apply_eq_sum, cornerRegion_eq, Fin.sum_univ_four]
+  rw [pointMeasure, HeegaardRegionSystem.crossingPointMeasure_apply]
+  push_cast
+  ring
+
+theorem pointMeasure_apply_eq_sum (D : Region → ℤ) (p : Point) :
+    H.pointMeasure D p = (∑ i, (D (H.cornerRegion p i) : ℚ)) / 4 := by
+  rw [pointMeasure_apply, cornerRegion_eq, Fin.sum_univ_four]
+  rfl
 
 /-- The four corners at a crossing are also the regions on the two sides of the `β`-segment
 ending there and of the `β`-segment starting there, so the point measure can be read off along
@@ -196,22 +199,22 @@ theorem pointMeasure_apply_beta (D : Region → ℤ) (p : Point) :
   norm_cast
   linear_combination (H.crossingCompatible p).corner_sum_eq D
 
-/-- The point measure `n_x(D) = ∑ᵢ n_{xᵢ}(D)` of a domain `D` at a generator `x`. -/
-def generatorPointMeasure (x : H.Generator) : (Region → ℤ) →+ ℚ where
-  toFun D := ∑ j, H.pointMeasure D (x.point j)
-  map_zero' := by simp
-  map_add' D E := by simp only [map_add, Pi.add_apply, sum_add_distrib]
+/-- The point measure `n_x(D) = ∑ᵢ n_{xᵢ}(D)` of a domain `D` at a generator `x`
+(`TauCeti.HeegaardRegionSystem.sumPointMeasure`). -/
+def generatorPointMeasure (x : H.Generator) : (Region → ℤ) →+ ℚ :=
+  HeegaardRegionSystem.sumPointMeasure H.pointMeasure x.point
 
 @[simp]
 theorem generatorPointMeasure_apply (x : H.Generator) (D : Region → ℤ) :
     H.generatorPointMeasure x D = ∑ j, H.pointMeasure D (x.point j) :=
-  (rfl)
+  HeegaardRegionSystem.sumPointMeasure_apply _ _ D
 
 /-- The point measure of a generator is the pairing of its `0`-chain with the point measures. -/
 theorem generatorPointMeasure_eq_sum_generatorChain [Fintype Point] (x : H.Generator)
     (D : Region → ℤ) :
-    H.generatorPointMeasure x D = ∑ q, (H.generatorChain x q : ℚ) * H.pointMeasure D q :=
-  (H.sum_generatorChain_mul x (H.pointMeasure D)).symm
+    H.generatorPointMeasure x D = ∑ q, (H.generatorChain x q : ℚ) * H.pointMeasure D q := by
+  rw [generatorPointMeasure_apply]
+  exact (H.sum_generatorChain_mul x (H.pointMeasure D)).symm
 
 /-- The multiplicity `m_D(i)` of a domain at the point `i` of the boundary: the average of its
 multiplicities at the two intervals of `∂Σ` on either side of `i`. -/
@@ -238,6 +241,21 @@ theorem borderPointMultiplicity_eq_add_pointMultiplicity (D : Region → ℤ) (i
     ring
   rw [borderPointMultiplicity_apply, StrandGradingGroup.pointMultiplicity_apply, h₂, h₁]
   push_cast
+  ring
+
+/-- The multiplicities of a domain at the points of the boundary add up to its multiplicities at
+the intervals `i < n` of `∂Σ - z`: every other interval lies beside two boundary points, and the
+two outer intervals `0` and `n` both lie in the region of the basepoint. -/
+theorem sum_borderPointMultiplicity (D : Region → ℤ) :
+    ∑ i, H.borderPointMultiplicity D i = ∑ i : Fin n, (D (H.borderRegion i.castSucc) : ℚ) := by
+  -- The border class sums to zero, so the intervals above the points carry the same total
+  -- multiplicity as those below them.
+  have h : ∑ i : Fin n, (D (H.borderRegion i.succ) : ℚ) =
+      ∑ i : Fin n, (D (H.borderRegion i.castSucc) : ℚ) := by
+    have := H.sum_borderClass D
+    simp only [borderClass_apply, sum_sub_distrib, sub_eq_zero] at this
+    exact_mod_cast this.symm
+  simp only [borderPointMultiplicity_apply, ← sum_div, sum_add_distrib, h]
   ring
 
 end PointMeasure

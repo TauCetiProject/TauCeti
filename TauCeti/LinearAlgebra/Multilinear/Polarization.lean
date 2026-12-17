@@ -23,7 +23,12 @@ of `f` at `m`.
 Expanding each argument by multilinearity turns the left side into a sum over all functions
 `g : ι → ι`, weighted by `∑_{S ⊆ (range g)ᶜ} (-1)^{#S}`, which vanishes unless `g` is onto; the
 surviving terms are the permutations. Nothing is inverted along the way, so the identity holds
-over an arbitrary ring, commutative or not.
+over an arbitrary ring, commutative or not. This combinatorial step is recorded on its own
+(`TauCeti.sum_neg_one_pow_card_smul_sum_piFinset_compl`), since it applies equally to a function of
+`ι` arguments in a commutative additive monoid that is only additive in each argument, where no
+ring acts: such a function is multilinear over `ℕ`, and the expansion still holds. For a symmetric
+such function the identity reads `(#ι)! • ρ h = ∑_{I ⊆ ι} (-1)^(#ι + #I) • ρ (∑_{i ∈ I} h i, …)`,
+the form in which mixed volumes are polarized.
 
 The instance for the tensor power `⨂[R] (_ : ι), M` is recorded here too: there the diagonal
 values are the pure powers `⨂ₜ i, x`, the tensors with the same vector in every slot.
@@ -36,6 +41,11 @@ values are the pure powers `⨂ₜ i, x`, the tensors with the same vector in ev
   torsion-free group that vanishes on the diagonal is zero.
 * `PiTensorProduct.sum_neg_one_pow_card_smul_tprod_sum_compl`: its tensor-power instance, writing
   the full symmetrization of a pure tensor as an alternating sum of pure powers.
+* `TauCeti.sum_neg_one_pow_card_smul_sum_piFinset_compl`: the signed sum of a function `F` over
+  the maps into the complements `Sᶜ` of the subsets `S ⊆ ι` reduces to its sum over the
+  permutations of `ι`.
+* `TauCeti.factorial_nsmul_eq_sum_neg_one_pow_zsmul`: polarization for a function of `ι`
+  arguments in a commutative additive monoid, additive in each argument and symmetric at `h`.
 * `TauCeti.map_add_add_sub_map_add_of_map_add`: the explicit three-variable polarization identity
   for an unbundled map `V → V → V → W` additive in each argument, requiring only `[Add V]` and
   `[AddCommGroup W]`.
@@ -84,6 +94,83 @@ private theorem filter_subset_compl [Fintype ι] (A : Finset ι) :
   ext S
   simp [Finset.mem_powerset, Finset.subset_compl_comm]
 
+/-- **The combinatorial core of polarization.** Summing a function `F` of the maps `g : ι → ι`
+over the maps into `Sᶜ`, with the sign `(-1)^{#S}`, and then over all `S ⊆ ι`, leaves exactly
+the sum of `F` over the permutations of `ι`: a map `g` is counted with the weight
+`∑_{S ⊆ (range g)ᶜ} (-1)^{#S}`, which is `1` if `g` is onto and `0` otherwise. -/
+theorem sum_neg_one_pow_card_smul_sum_piFinset_compl {R N : Type*} [Ring R] [AddCommMonoid N]
+    [Module R N] [Fintype ι] (F : (ι → ι) → N) :
+    ∑ S : Finset ι, (-1 : R) ^ #S • ∑ g ∈ Fintype.piFinset (fun _ : ι => Sᶜ), F g =
+      ∑ σ : Equiv.Perm ι, F σ := by
+  classical
+  have expand : ∀ S : Finset ι,
+      (-1 : R) ^ #S • ∑ g ∈ Fintype.piFinset (fun _ : ι => Sᶜ), F g =
+        ∑ g : ι → ι, if Finset.image g Finset.univ ⊆ Sᶜ then (-1 : R) ^ #S • F g else 0 := by
+    intro S
+    rw [Finset.smul_sum, piFinset_const, Finset.sum_filter]
+  have collapse : ∀ g : ι → ι, (∑ S : Finset ι, if Finset.image g Finset.univ ⊆ Sᶜ then
+      (-1 : R) ^ #S • F g else 0) = (if Function.Bijective g then (1 : R) else 0) • F g := by
+    intro g
+    have hiff : (Finset.image g Finset.univ)ᶜ = ∅ ↔ Function.Bijective g := by
+      rw [Finset.compl_eq_empty_iff]
+      refine Iff.trans ?_ (Finite.surjective_iff_bijective (f := g))
+      simp [Finset.eq_univ_iff_forall, Finset.mem_image, Function.Surjective]
+    rw [← Finset.sum_filter, filter_subset_compl, ← Finset.sum_smul,
+      Finset.sum_powerset_neg_one_pow_card_of_ring]
+    exact congrArg (fun r : R => r • F g) (if_congr hiff rfl rfl)
+  have unweight : ∀ g : ι → ι, (if Function.Bijective g then (1 : R) else 0) • F g =
+      if Function.Bijective g then F g else 0 := by
+    intro g
+    split <;> simp
+  rw [Finset.sum_congr rfl fun S _ => expand S, Finset.sum_comm,
+    Finset.sum_congr rfl fun g _ => (collapse g).trans (unweight g), ← Finset.sum_filter]
+  refine (Finset.sum_bij (fun (σ : Equiv.Perm ι) _ => (σ : ι → ι))
+    (fun σ _ => Finset.mem_filter.mpr ⟨Finset.mem_univ _, σ.bijective⟩)
+    (fun σ _ τ _ h => Equiv.coe_fn_injective h) (fun g hg => ?_) fun σ _ => rfl).symm
+  exact ⟨Equiv.ofBijective g (Finset.mem_filter.mp hg).2, Finset.mem_univ _, rfl⟩
+
+/-- **Polarization for maps additive in each argument.** Let `ρ` be a function of `ι` arguments in
+a commutative additive monoid `K`, with values in an additive commutative group, that is additive
+in each argument. If `ρ` is invariant under the permutations of the family `h`, then
+`(#ι)! • ρ h` is the alternating sum over the subsets `I ⊆ ι` of the diagonal values of `ρ` at
+the partial sums `∑_{i ∈ I} h i`, the empty sum included. Since `K` is only a monoid, `ρ` is
+multilinear over `ℕ` rather than over a ring. -/
+theorem factorial_nsmul_eq_sum_neg_one_pow_zsmul [Fintype ι] {K N : Type*} [AddCommMonoid K]
+    [AddCommGroup N] (ρ : (ι → K) → N)
+    (hadd : ∀ (h : ι → K) (j : ι) (f g : K),
+      ρ (Function.update h j (f + g)) = ρ (Function.update h j f) + ρ (Function.update h j g))
+    (h : ι → K) (hsymm : ∀ σ : Equiv.Perm ι, ρ (h ∘ σ) = ρ h) :
+    (Fintype.card ι).factorial • ρ h =
+      ∑ I : Finset ι, (-1 : ℤ) ^ (Fintype.card ι + #I) • ρ (fun _ => ∑ i ∈ I, h i) := by
+  -- `ρ` is additive in each argument, hence `ℕ`-multilinear.
+  have hsmul : ∀ (h : ι → K) (j : ι) (c : ℕ) (x : K),
+      ρ (Function.update h j (c • x)) = c • ρ (Function.update h j x) := by
+    intro h j c x
+    induction c with
+    | zero => simpa using hadd h j 0 0
+    | succ c ih => rw [succ_nsmul, hadd, ih, succ_nsmul]
+  -- The structure fields bind their own `DecidableEq ι` instance; `convert` only identifies it
+  -- with the section instance used in `hadd` and `hsmul`.
+  let F : MultilinearMap (RingHom.id ℕ) (fun _ : ι => K) N :=
+    { toFun := ρ
+      map_update_add' := fun h j f g => by convert hadd h j f g
+      map_update_smul' := fun h j c x => by convert hsmul h j c x }
+  have hF : ∀ x, F x = ρ x := fun _ => rfl
+  have hsign : ∀ S : Finset ι, (-1 : ℤ) ^ (Fintype.card ι + #Sᶜ) = (-1) ^ #S := fun S => by
+    have hS := S.card_le_univ
+    rw [Finset.card_compl, show Fintype.card ι + (Fintype.card ι - #S) =
+      #S + 2 * (Fintype.card ι - #S) by omega, pow_add, pow_mul]
+    simp
+  calc (Fintype.card ι).factorial • ρ h = ∑ σ : Equiv.Perm ι, ρ (h ∘ σ) := by
+        rw [Finset.sum_congr rfl fun σ _ => hsymm σ, Finset.sum_const, Finset.card_univ,
+          Fintype.card_perm]
+    _ = ∑ S : Finset ι, (-1 : ℤ) ^ #S • ρ (fun _ => ∑ i ∈ Sᶜ, h i) := by
+        rw [← sum_neg_one_pow_card_smul_sum_piFinset_compl (R := ℤ) fun g => ρ (h ∘ g)]
+        refine Finset.sum_congr rfl fun S _ => ?_
+        rw [← hF, F.map_sum_finset (fun (_ i : ι) => h i) fun _ => Sᶜ]
+        simp only [hF, Function.comp_def]
+    _ = _ := Fintype.sum_equiv (compl_involutive.toPerm _) _ _ fun S => by simp [hsign]
+
 end TauCeti
 
 namespace MultilinearMap
@@ -101,34 +188,9 @@ theorem sum_neg_one_pow_card_smul_apply_sum_compl
     (f : MultilinearMap (RingHom.id R) (fun _ : ι => M) N) (m : ι → M) :
     ∑ S : Finset ι, (-1 : R) ^ #S • f (fun _ => ∑ i ∈ Sᶜ, m i) =
       ∑ σ : Equiv.Perm ι, f fun i => m (σ i) := by
-  classical
-  have expand : ∀ S : Finset ι, (-1 : R) ^ #S • f (fun _ => ∑ i ∈ Sᶜ, m i) =
-      ∑ g : ι → ι, if Finset.image g Finset.univ ⊆ Sᶜ then
-        (-1 : R) ^ #S • f fun i => m (g i) else 0 := by
-    intro S
-    rw [f.map_sum_finset (fun (_ i : ι) => m i) fun _ => Sᶜ, Finset.smul_sum,
-      TauCeti.piFinset_const, Finset.sum_filter]
-  have collapse : ∀ g : ι → ι, (∑ S : Finset ι, if Finset.image g Finset.univ ⊆ Sᶜ then
-      (-1 : R) ^ #S • f fun i => m (g i) else 0) =
-      (if Function.Bijective g then (1 : R) else 0) • f fun i => m (g i) := by
-    intro g
-    have hiff : (Finset.image g Finset.univ)ᶜ = ∅ ↔ Function.Bijective g := by
-      rw [Finset.compl_eq_empty_iff]
-      refine Iff.trans ?_ (Finite.surjective_iff_bijective (f := g))
-      simp [Finset.eq_univ_iff_forall, Finset.mem_image, Function.Surjective]
-    rw [← Finset.sum_filter, TauCeti.filter_subset_compl, ← Finset.sum_smul,
-      Finset.sum_powerset_neg_one_pow_card_of_ring]
-    exact congrArg (fun r : R => r • f fun i => m (g i)) (if_congr hiff rfl rfl)
-  have unweight : ∀ g : ι → ι, (if Function.Bijective g then (1 : R) else 0) •
-      f (fun i => m (g i)) = if Function.Bijective g then f (fun i => m (g i)) else 0 := by
-    intro g
-    split <;> simp
-  rw [Finset.sum_congr rfl fun S _ => expand S, Finset.sum_comm,
-    Finset.sum_congr rfl fun g _ => (collapse g).trans (unweight g), ← Finset.sum_filter]
-  refine (Finset.sum_bij (fun (σ : Equiv.Perm ι) _ => (σ : ι → ι))
-    (fun σ _ => Finset.mem_filter.mpr ⟨Finset.mem_univ _, σ.bijective⟩)
-    (fun σ _ τ _ h => Equiv.coe_fn_injective h) (fun g hg => ?_) fun σ _ => rfl).symm
-  exact ⟨Equiv.ofBijective g (Finset.mem_filter.mp hg).2, Finset.mem_univ _, rfl⟩
+  rw [← TauCeti.sum_neg_one_pow_card_smul_sum_piFinset_compl (R := R) fun g => f fun i => m (g i)]
+  exact Finset.sum_congr rfl fun S _ => by
+    rw [f.map_sum_finset (fun (_ i : ι) => m i) fun _ => Sᶜ]
 
 omit [Fintype ι] [DecidableEq ι] in
 /-- **A symmetric multilinear map vanishing on the diagonal is zero**, when its target has no

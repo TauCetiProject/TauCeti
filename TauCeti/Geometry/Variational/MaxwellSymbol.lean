@@ -114,7 +114,7 @@ theorem coeff_waveSymbol_single_two (μ : ι) :
   classical
   rw [waveSymbol, coeff_sum, Finset.sum_eq_single μ (fun ν _ hν ↦ ?_) (by simp)]
   · simp [coeff_C_mul, coeff_X_pow]
-  · simp [coeff_C_mul, coeff_X_pow, Finsupp.single_left_inj two_ne_zero, hν]
+  · simp [coeff_C_mul, coeff_X_pow, Finsupp.single_left_inj two_ne_zero, hν.symm]
 
 /-- The wave symbol of a nonzero metric diagonal is nonzero. -/
 theorem waveSymbol_ne_zero (hε : ε ≠ 0) : waveSymbol ε ≠ 0 := by
