@@ -535,10 +535,7 @@ of `E` and `t'` of `F` over the chart target: `Re ⟪v, g(y) w⟫ = ρ(y) ⟪t�
 `P : Γ(E) → Γ(F)` for `μ`. If `a` is a full symbol of `P` in the chart `e` and the frames `t`, `t'`,
 then every classical symbol `c` with `c ∼ ∑ⱼ weightedAdjointTerm a j`, an asymptotic sum of the
 terms `g⁻¹ ((-i)^j / j!) ∑_{|w| = j} (∂_x^w ∂_ξ^w (k† a))†` of the weighted adjoint expansion of
-`a`, is a full symbol of `Q` in the chart `e` and the frames `t'`, `t`.
-
-No separate regularity or sign hypothesis on `ρ` is needed. When `V` is nontrivial, the weight
-identity implies continuity, and uniqueness of densities gives positivity almost everywhere. -/
+`a`, is a full symbol of `Q` in the chart `e` and the frames `t'`, `t`. -/
 theorem HasSectionChartFullSymbol.of_isFormalAdjoint [IsFiniteMeasureOnCompacts μ]
     (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
     (hEI : ∀ x (v w : E x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)

@@ -57,8 +57,7 @@ of `E` and `F` carry smooth real inner products invariant under multiplication b
 parts of Hermitian metrics, let `μ` be a measure on `M` with a smooth positive density, reading in
 `eᵢ` as `ρᵢ(y) dy`, and let `gᵢ` on `V` and `kᵢ` on `W` be smooth weights on `ℝⁿ`, with `gᵢ(y)`
 invertible, reading the density and the fibre metrics in the frames `tᵢ` and `t'ᵢ` over the chart
-targets, as in `TauCeti.HasSectionChartFullSymbol.of_isFormalAdjoint`. The chart densities `ρᵢ`
-require no separate measurability or sign assumptions. Let `cᵢ` be an asymptotic
+targets, as in `TauCeti.HasSectionChartFullSymbol.of_isFormalAdjoint`. Let `cᵢ` be an asymptotic
 sum of the weighted adjoint expansion of `aᵢ` for these weights,
 `cᵢ ∼ ∑ⱼ weightedAdjointTerm aᵢ j` (`TauCeti.Symbol.weightedAdjointTerm`), in each chart:
 
