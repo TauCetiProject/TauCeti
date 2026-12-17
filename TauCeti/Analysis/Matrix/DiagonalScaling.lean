@@ -23,7 +23,8 @@ of the diagonal entries gives a matrix with unit diagonal.
 * `Matrix.unitDiagonalScaling_apply_self`: the diagonal entry at `i` is `1` when `0 < A i i`.
 * `Matrix.unitDiagonalScaling_submatrix`: scaling commutes with taking a principal submatrix.
 * `Matrix.unitDiagonalScaling_eq_diagonal_mul_mul_diagonal`: for a nonnegative diagonal the scaling
-  is `D⁻¹ * A * D⁻¹` with `D` the diagonal matrix of the square roots of the diagonal entries.
+  is `S * A * S` with `S` the diagonal matrix of the reciprocals `(√(A i i))⁻¹` (with `0⁻¹ = 0`);
+  for a positive diagonal `S = D⁻¹` with `D` the diagonal matrix of the square roots.
 -/
 
 public section
@@ -34,7 +35,7 @@ namespace Matrix
 
 variable {ι : Type*}
 
-/-- The matrix with entries `A i j / √(A i i * A j j)`. For a nonnegative diagonal it is
+/-- The matrix with entries `A i j / √(A i i * A j j)`. For a positive diagonal it is
 `D⁻¹ A D⁻¹` with `D = diag(A)^{1/2}`; a positive diagonal entry becomes `1`. -/
 def unitDiagonalScaling (A : Matrix ι ι ℝ) : Matrix ι ι ℝ :=
   Matrix.of fun i j ↦ A i j / Real.sqrt (A i i * A j j)
