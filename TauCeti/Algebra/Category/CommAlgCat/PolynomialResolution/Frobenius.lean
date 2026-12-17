@@ -113,19 +113,25 @@ local notation "G" => ModuleCat.restrictScalars (frobenius A p)
 
 -- Both scalar extensions use the same tensor product: the module on the left factor
 -- from (frobenius A p).toAlgebra is definitionally restriction of scalars along Frobenius.
+-- On morphisms both functors tensor with the identity on the new base.
+private def frobeniusTwistForgetIso :
+    CommAlgCat.frobeniusTwist.{u, u} A p ⋙ U ≅ U ⋙ F :=
+  Iso.refl _
+
 private def frobeniusTwistModuleIso (B : CommAlgCat.{u} A) :
     (frobeniusTwistModule p B).right ≅ (F).obj ((U).obj B) :=
-  Iso.refl _
+  (frobeniusTwistForgetIso (A := A) p).app B
 
 /-- The alternating face complex of the twist is the termwise Frobenius base change of
 the projective resolution supplied by the polynomial resolution. -/
 def frobeniusTwistComplexIso (B : CommAlgCat.{u} A) :
     ((F).mapHomologicalComplex (.down ℕ)).obj B.polynomialModuleResolution.complex ≅
       (alternatingFaceMapComplex _).obj (frobeniusTwistModule p B).left :=
-  -- The same identification as in frobeniusTwistModuleIso holds termwise, with
-  -- both functors acting on maps by tensoring with the identity.
   (alternatingFaceMapComplexCompMapHomologicalComplexIso (F : ModuleCat.{u} A ⥤ _)).app
-    (((whiskering _ _).obj U).obj ((CommAlgCat.polynomialAugmentedResolution A).obj B)).left
+    (((whiskering _ _).obj U).obj ((polynomialAugmentedResolution A).obj B)).left ≪≫
+  (alternatingFaceMapComplex _).mapIso
+    (Functor.isoWhiskerLeft ((polynomialAugmentedResolution A).obj B).left
+      (frobeniusTwistForgetIso (A := A) p).symm)
 
 /-- After restriction of scalars along Frobenius, the homology of the derived twist is
 `Tor_n^A(Frob_*A, B)`. -/
@@ -148,13 +154,12 @@ private theorem frobeniusTwistComplexIso_hom_comp_augmentation_f_zero
     ((frobeniusTwistComplexIso p B).hom ≫ frobeniusTwistAugmentation p B ≫
       (ChainComplex.single₀ _).map (frobeniusTwistModuleIso p B).hom).f 0 =
         (F).map (B.polynomialModuleResolution.π.f 0) := by
-  rw [CommAlgCat.polynomialModuleResolution_π]
-  rw [comp_f, comp_f, ChainComplex.single₀_map_f_zero, frobeniusTwistComplexIso, Iso.app_hom,
-    alternatingFaceMapComplexCompMapHomologicalComplexIso_hom_app_f, frobeniusTwistAugmentation,
-    AlternatingFaceMapComplex.ε_app_f_zero, AlternatingFaceMapComplex.ε_app_f_zero,
-    frobeniusTwistModuleIso, Iso.refl_hom]
-  -- Both augmentations tensor the polynomial counit with the identity on the new base.
-  exact (Category.id_comp _).trans (Category.comp_id _)
+  -- In degree zero the alternating face comparison is the identity, so the remaining
+  -- square is naturality of the module comparison at the polynomial counit.
+  simp only [polynomialModuleResolution_π, frobeniusTwistAugmentation, comp_f,
+    ChainComplex.single₀_map_f_zero, AlternatingFaceMapComplex.ε_app_f_zero]
+  exact NatIso.naturality_1 (frobeniusTwistForgetIso (A := A) p)
+    (((polynomialAugmentedResolution A).obj B).hom.app (op (SimplexCategory.mk 0)))
 
 /-- The augmentation to the ordinary twist induces an isomorphism in degree zero. -/
 theorem quasiIsoAt_zero_frobeniusTwistAugmentation (B : CommAlgCat.{u} A) :
