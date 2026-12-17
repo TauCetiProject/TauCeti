@@ -5,7 +5,7 @@ Authors: Eduardo Nava-Hernández, The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Real.Pi.Bounds
+public import TauCeti.Analysis.SpecialFunctions.Trigonometric.DimRatio.Basic
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.Calculus.Deriv.Pow
 import Mathlib.Analysis.SpecificLimits.Basic
@@ -16,16 +16,13 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Deriv
 /-!
 # Asymptotics of a trigonometric ratio indexed by the dimension
 
-For `d : ℕ`, let `θ = π / (d + 1)` (`dimAngle d`) and
-`dimRatioSq d = 2 (d - 1) / ((d + 1) cos² θ) * (((d + 1)² + 2) / 6 * sin² θ - 1)`.
-This file proves that `dimRatioSq d = 1` exactly for `d = 2, 3`, that `dimRatioSq` is strictly
-increasing from `d = 3`, that `1 < dimRatioSq d < π² / 3 - 2` for `4 ≤ d`, and that
-`dimRatioSq d → π² / 3 - 2` as `d → ∞`.
+For `d : ℕ`, let `θ = π / (d + 1)` (`dimAngle d`) and `dimRatioSq d` the closed form of
+`DimRatio/Basic.lean`. This file proves that `dimRatioSq d = 1` exactly for `d = 2, 3`, that
+`dimRatioSq` is strictly increasing from `d = 3`, that `1 < dimRatioSq d < π² / 3 - 2` for
+`4 ≤ d`, and that `dimRatioSq d → π² / 3 - 2` as `d → ∞`.
 
 ## Main definitions
 
-* `dimAngle d`: `π / (d + 1)`.
-* `dimRatioSq d`: the closed trigonometric expression above.
 * `dimRatio d`: `√(dimRatioSq d)`.
 * `dimRatioLimit`: `√(π² / 3 - 2)`.
 * `dimRatioSubOne d`: `dimRatio d - 1`.
@@ -46,85 +43,6 @@ namespace TauCeti
 
 open Real Filter
 open scoped Topology
-
-/-- The angle `π / (d + 1)`. -/
-@[expose] noncomputable def dimAngle (d : ℕ) : ℝ := π / ((d : ℝ) + 1)
-
-/-- Evaluation of `dimAngle d`. -/
-theorem dimAngle_def (d : ℕ) : dimAngle d = π / ((d : ℝ) + 1) := rfl
-
-/-- The angle `dimAngle d` is positive. -/
-theorem dimAngle_pos (d : ℕ) : 0 < dimAngle d := by
-  rw [dimAngle_def]
-  positivity
-
-/-- The closed form
-`2 (d - 1) / ((d + 1) cos² θ) * (((d + 1)² + 2) / 6 * sin² θ - 1)` at `θ = π / (d + 1)`. -/
-@[expose] noncomputable def dimRatioSq (d : ℕ) : ℝ :=
-  2 * ((d : ℝ) - 1) / (((d : ℝ) + 1) * Real.cos (dimAngle d) ^ 2) *
-    (((((d : ℝ) + 1) ^ 2 + 2) / 6) * Real.sin (dimAngle d) ^ 2 - 1)
-
-/-- Evaluation of `dimRatioSq d`. -/
-theorem dimRatioSq_def (d : ℕ) : dimRatioSq d =
-    2 * ((d : ℝ) - 1) / (((d : ℝ) + 1) * Real.cos (dimAngle d) ^ 2) *
-      (((((d : ℝ) + 1) ^ 2 + 2) / 6) * Real.sin (dimAngle d) ^ 2 - 1) := rfl
-
-/-- `dimRatioSq 2 = 1`. -/
-theorem dimRatioSq_two : dimRatioSq 2 = 1 := by
-  simp only [dimRatioSq, dimAngle, Nat.cast_ofNat]
-  have e1 : (2 : ℝ) + 1 = 3 := by norm_num
-  have e2 : (2 : ℝ) - 1 = 1 := by norm_num
-  rw [e1, e2, cos_pi_div_three, sq_sin_pi_div_three]
-  norm_num
-
-/-- `dimRatioSq 3 = 1`. -/
-theorem dimRatioSq_three : dimRatioSq 3 = 1 := by
-  simp only [dimRatioSq, dimAngle, Nat.cast_ofNat]
-  have e1 : (3 : ℝ) + 1 = 4 := by norm_num
-  have e2 : (3 : ℝ) - 1 = 2 := by norm_num
-  rw [e1, e2, cos_pi_div_four, sin_pi_div_four]
-  have h2 : (√2) ^ 2 = (2 : ℝ) := sq_sqrt (by norm_num)
-  have hs : (√2 / 2) ^ 2 = (2 : ℝ) / 4 := by rw [div_pow, h2]; norm_num
-  simp [hs]
-  norm_num
-
-/-- `dimRatioSq 4 = (99 - 42 √5) / 5`. -/
-theorem dimRatioSq_four_eq : dimRatioSq 4 = (99 - 42 * √5) / 5 := by
-  simp only [dimRatioSq, dimAngle, Nat.cast_ofNat]
-  have e1 : (4 : ℝ) + 1 = 5 := by norm_num
-  have e2 : (4 : ℝ) - 1 = 3 := by norm_num
-  rw [e1, e2]
-  have hc0 : cos (π / 5) = (1 + √5) / 4 := cos_pi_div_five
-  have hs5 : (√5) ^ 2 = (5 : ℝ) := sq_sqrt (by norm_num)
-  have hcos2 : cos (π / 5) ^ 2 = (3 + √5) / 8 := by
-    rw [hc0]
-    linear_combination (1 / 16 : ℝ) * hs5
-  have hsin2 : sin (π / 5) ^ 2 = (5 - √5) / 8 := by
-    rw [sin_sq, hcos2]; ring
-  rw [hcos2, hsin2]
-  have e3 : ((5 : ℝ) ^ 2 + 2) / 6 = 9 / 2 := by norm_num
-  rw [e3]
-  have d1 : (5 : ℝ) * ((3 + √5) / 8) ≠ 0 := by positivity
-  rw [div_mul_eq_mul_div, div_eq_iff d1]
-  linear_combination (21 / 4 : ℝ) * hs5
-
-/-- `1 < dimRatioSq 4`. -/
-theorem one_lt_dimRatioSq_four : 1 < dimRatioSq 4 := by
-  rw [dimRatioSq_four_eq]
-  have h5 : (0 : ℝ) < 5 := by norm_num
-  rw [one_lt_div h5]
-  have h : √5 < (47 : ℝ) / 21 := by
-    rw [sqrt_lt (by norm_num : (0 : ℝ) ≤ 5) (by positivity)]; norm_num
-  have hs : (√5) ^ 2 = (5 : ℝ) := sq_sqrt (by norm_num)
-  nlinarith [hs, h, sqrt_nonneg 5]
-
-/-- `dimRatioSq 5 = 28 / 27`. -/
-theorem dimRatioSq_five : dimRatioSq 5 = (28 : ℝ) / 27 := by
-  simp only [dimRatioSq, dimAngle, Nat.cast_ofNat]
-  have e1 : (5 : ℝ) + 1 = 6 := by norm_num
-  have e2 : (5 : ℝ) - 1 = 4 := by norm_num
-  rw [e1, e2, sq_cos_pi_div_six, sin_pi_div_six]
-  norm_num
 
 /-- The square root of `dimRatioSq d`. -/
 noncomputable def dimRatio (d : ℕ) : ℝ := Real.sqrt (dimRatioSq d)
@@ -630,7 +548,7 @@ theorem dimRatioSq_strictMonoOn :
     rcases (by omega : d = 3 ∨ d = 4 ∨ d = 5 ∨ d = 6 ∨ 7 ≤ d) with
       rfl | rfl | rfl | rfl | hd7
     · rw [dimRatioSq_three]
-      exact one_lt_dimRatioSq_four
+      exact one_lt_dimRatioSq 4 le_rfl
     · exact dimRatioSq_four_lt_five
     · exact dimRatioSq_five_lt_six
     · exact dimRatioSq_six_lt_seven
@@ -665,11 +583,6 @@ theorem dimRatioSq_strictMonoOn :
     simp only [Set.mem_ofPred_eq] at ha _hb
     omega)
 
-/-- For every `4 ≤ d`, `1 < dimRatioSq d`. -/
-theorem one_lt_dimRatioSq {d : ℕ} (hd : 4 ≤ d) : 1 < dimRatioSq d := by
-  rw [← dimRatioSq_three]
-  exact dimRatioSq_strictMonoOn (by simp) (by simp; omega) (by omega)
-
 /-- `dimRatioSq d = 1` iff `d = 2` or `d = 3`. -/
 theorem dimRatioSq_eq_one_iff {d : ℕ} :
     dimRatioSq d = 1 ↔ d = 2 ∨ d = 3 := by
@@ -681,12 +594,12 @@ theorem dimRatioSq_eq_one_iff {d : ℕ} :
     norm_num [Real.cos_pi, Real.sin_pi] at h
   · rw [dimRatioSq_def] at h
     norm_num at h
-  · exact (one_lt_dimRatioSq hd).ne' h
+  · exact (one_lt_dimRatioSq d hd).ne' h
 
 /-- For every `4 ≤ d`, `1 < dimRatioSq d < π² / 3 - 2`. -/
 theorem one_lt_dimRatioSq_lt {d : ℕ} (hd : 4 ≤ d) :
     1 < dimRatioSq d ∧ dimRatioSq d < Real.pi ^ 2 / 3 - 2 := by
-  refine ⟨one_lt_dimRatioSq hd, ?_⟩
+  refine ⟨one_lt_dimRatioSq d hd, ?_⟩
   have hstep : dimRatioSq d < dimRatioSq (d + 1) :=
     dimRatioSq_strictMonoOn (by simp; omega) (by simp; omega) (by omega)
   have hle : dimRatioSq (d + 1) ≤ Real.pi ^ 2 / 3 - 2 := by
