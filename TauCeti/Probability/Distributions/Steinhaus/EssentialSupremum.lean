@@ -75,10 +75,9 @@ theorem IndependentPhases.eLpNorm_sum_mul_top_eq_sum_nnnorm
     have hz : (∑ i, (z i : ℂ) * x i) = ((∑ i, ‖x i‖ : ℝ) : ℂ) := by
       simp only [z, Circle.exp_neg_arg_mul_self, Complex.ofReal_sum]
     have hn : ‖∑ i, (z i : ℂ) * x i‖ₑ = ∑ i, (‖x i‖₊ : ℝ≥0∞) := by
-      rw [hz, ← ofReal_norm, Complex.norm_real,
-        Real.norm_of_nonneg (Finset.sum_nonneg fun i _ ↦ norm_nonneg _),
-        ENNReal.ofReal_sum_of_nonneg (fun i _ ↦ norm_nonneg _)]
-      simp only [ofReal_norm, eNorm_eq_nnNorm]
+      rw [hz, ← ofReal_norm, Complex.norm_real]
+      simp (disch := intros; positivity) [abs_of_nonneg, ENNReal.ofReal_sum_of_nonneg,
+        eNorm_eq_nnNorm]
     exact hn ▸ le_iSup (fun z : ι → Circle ↦ ‖∑ i, (z i : ℂ) * x i‖ₑ) z
 
 end TauCeti

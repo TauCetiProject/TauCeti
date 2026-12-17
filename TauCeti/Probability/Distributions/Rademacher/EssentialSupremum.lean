@@ -97,9 +97,9 @@ theorem eLpNorm_sum_mul_top_eq_sum_nnnorm_of_rademacherMeasure
       · simp [abs_of_nonneg h]
       · simp [abs_of_neg (lt_of_not_ge h)]
     have hn : ‖∑ i, z i • x i‖ₑ = ∑ i, (‖x i‖₊ : ℝ≥0∞) := by
-      rw [hsum, Real.eNorm_of_nonneg (Finset.sum_nonneg fun i _ ↦ norm_nonneg _),
-        ENNReal.ofReal_sum_of_nonneg (fun i _ ↦ norm_nonneg _)]
-      simp only [ofReal_norm, eNorm_eq_nnNorm]
+      rw [hsum, ← ofReal_norm]
+      simp (disch := intros; positivity) [abs_of_nonneg, ENNReal.ofReal_sum_of_nonneg,
+        ← Real.eNorm_eq_ofReal_abs, eNorm_eq_nnNorm]
     exact hn ▸ le_iSup (fun z : ι → ℤˣ ↦ ‖∑ i, z i • x i‖ₑ) z
 
 end ProbabilityTheory.iIndepFun
