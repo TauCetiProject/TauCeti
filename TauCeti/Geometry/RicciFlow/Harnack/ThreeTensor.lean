@@ -35,14 +35,39 @@ variable {E H M : Type*}
   (cov : CovariantDerivative I E (TangentSpace I : M → Type _))
   [ContMDiffCovariantDerivative cov ∞]
 
+/-- Hamilton's three-tensor as a curried trilinear map at a point. -/
+def harnackPTrilin (x : M) :
+    TangentSpace I x →ₗ[ℝ] TangentSpace I x →ₗ[ℝ] TangentSpace I x →ₗ[ℝ] ℝ :=
+  -- Subtraction on the outer linear map needs the additive group on its nested hom
+  -- codomain. Instance search does not synthesize this group through the tangent-space
+  -- hom type, so supply the pointwise linear-map group explicitly.
+  letI : AddCommGroup (TangentSpace I x →ₗ[ℝ] TangentSpace I x →ₗ[ℝ] ℝ) :=
+    LinearMap.addCommGroup
+  let D := (cov.derivRicciTensor x).toLinearMap₁₂.compr₂ (ContinuousLinearMap.coeLM ℝ)
+  let D' := LinearMap.lflip.toLinearMap.comp D
+  D'.flip - D'
+
 /-- Hamilton's three-tensor is `P(u, v, w) = (∇ᵤ Ric)(v,w) - (∇ᵥ Ric)(u,w)`. -/
 def harnackP (x : M) (u v w : TangentSpace I x) : ℝ :=
-  cov.derivRicciTensor x v w u - cov.derivRicciTensor x u w v
+  cov.harnackPTrilin x u v w
+
+/-- The bundled trilinear map evaluates to Hamilton's three-tensor. -/
+@[simp]
+theorem harnackPTrilin_apply (x : M) (u v w : TangentSpace I x) :
+    cov.harnackPTrilin x u v w = cov.harnackP x u v w := (rfl)
 
 /-- Evaluate Hamilton's three-tensor as the difference of two covariant Ricci derivatives. -/
 theorem harnackP_def (x : M) (u v w : TangentSpace I x) :
     cov.harnackP x u v w =
-      cov.derivRicciTensor x v w u - cov.derivRicciTensor x u w v := (rfl)
+      cov.derivRicciTensor x v w u - cov.derivRicciTensor x u w v := by
+  -- Use the pointwise group in the definition so the first subtraction rewrites.
+  let : AddCommGroup (TangentSpace I x →ₗ[ℝ] TangentSpace I x →ₗ[ℝ] ℝ) :=
+    LinearMap.addCommGroup
+  rw [harnackP, harnackPTrilin, LinearMap.sub_apply, LinearMap.sub_apply, LinearMap.sub_apply]
+  simp only [LinearMap.flip_apply, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    LinearMap.lflip_apply, LinearMap.compr₂_apply,
+    ContinuousLinearMap.coeLM_apply, ContinuousLinearMap.toLinearMap₁₂_apply_apply_apply,
+    ContinuousLinearMap.coe_coe]
 
 /-- Hamilton's three-tensor is antisymmetric in its first two arguments. -/
 theorem harnackP_antisymm (x : M) (u v w : TangentSpace I x) :

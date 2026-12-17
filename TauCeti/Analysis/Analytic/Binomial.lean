@@ -13,6 +13,7 @@ import Mathlib.Analysis.Normed.Ring.InfiniteSum
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Complex.Basic
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
+import TauCeti.Analysis.SpecialFunctions.Pow.Sector
 import TauCeti.RingTheory.Binomial
 
 /-!
@@ -54,6 +55,9 @@ of `1 / 2` is a square root of `1 + y` for `‖y‖ < 1`, in any Banach algebra 
   `(1 + u) ^ r` after `K` terms is `O(|u| ^ K)` as `u → 0`.
 * `TauCeti.isBigO_one_add_cpow_sub_sum` — the remainder of the complex binomial series of
   `(1 + z) ^ c` after `K` terms is `O(z ^ K)` as `z → 0`.
+* `Complex.exists_norm_one_add_cpow_sub_sum_le_of_abs_arg_le` — the remainder of the series of
+  `(1 + u) ^ c` after `N` terms is at most `C * (‖u‖ ^ N * (1 + ‖u‖) ^ max 0 c.re)`, with one
+  constant `C` for all `u` in a sector `|arg u| ≤ π - δ`, also beyond the disc of convergence.
 * `TauCeti.isBigO_one_add_pow_sub_one_add_mul` — the linear approximation to a natural power
   has quadratic remainder near zero.
 * `TauCeti.exists_pos_eventually_cobounded_abs_re_one_sub_one_sub_inv_pow_le` — the
@@ -414,6 +418,56 @@ theorem hasSum_ringChoose_mul_pow (a : ℂ) {z : ℂ} (hz : ‖z‖ < 1) :
     (by rwa [Metric.mem_eball, edist_zero_right, ← ofReal_norm, ENNReal.ofReal_lt_one])
   simpa only [zero_add, _root_.binomialSeries_apply, List.ofFn_const, List.prod_replicate,
     smul_eq_mul] using h
+
+/-- **The binomial remainder on a sector.** For `δ > 0`, the remainder of the binomial series of
+`(1 + u)^c` after `N` terms is at most a constant times `|u|^N (1 + |u|)^{max 0 (Re c)}`, for all
+`u` with `|arg u| ≤ π - δ`, whether or not the series converges at `u`. -/
+theorem exists_norm_one_add_cpow_sub_sum_le_of_abs_arg_le (c : ℂ) (N : ℕ) {δ : ℝ} (hδ : 0 < δ) :
+    ∃ C, 0 ≤ C ∧ ∀ u : ℂ, |arg u| ≤ Real.pi - δ →
+      ‖(1 + u) ^ c - ∑ k ∈ Finset.range N, Ring.choose c k * u ^ k‖ ≤
+        C * (‖u‖ ^ N * (1 + ‖u‖) ^ max 0 c.re) := by
+  obtain ⟨A, hA, hAb⟩ := (TauCeti.isBigO_one_add_cpow_sub_sum c N).exists_nonneg
+  obtain ⟨ε, hε, hεA⟩ := Metric.eventually_nhds_iff.1 hAb.bound
+  set B := |Real.exp (Real.pi * |c.im|) * Real.sin (δ / 2) ^ min 0 c.re|
+  set D := ∑ k ∈ Finset.range N, ‖Ring.choose c k‖ * ε⁻¹ ^ (N - k)
+  refine ⟨A + (B * ε⁻¹ ^ N + D), by positivity, fun u hu ↦ ?_⟩
+  have hW : 1 ≤ (1 + ‖u‖) ^ max 0 c.re :=
+    Real.one_le_rpow (by linarith [norm_nonneg u]) (le_max_left _ _)
+  rcases lt_or_ge ‖u‖ ε with hlt | hge
+  · calc _ ≤ A * ‖u ^ N‖ := hεA (by simpa using hlt)
+      _ = A * (‖u‖ ^ N * 1) := by rw [norm_pow, mul_one]
+      _ ≤ _ := by
+        gcongr
+        exact le_add_of_nonneg_right (by positivity)
+  · -- for `|u| ≥ ε` every lower power of `|u|` is at most a constant times `|u|^N`
+    have hpow {k : ℕ} (hk : k ≤ N) : ‖u‖ ^ k ≤ ε⁻¹ ^ (N - k) * ‖u‖ ^ N := by
+      have h : 1 ≤ (ε⁻¹ * ‖u‖) ^ (N - k) := one_le_pow₀ (by
+        rw [inv_mul_eq_div]
+        exact (one_le_div hε).2 hge)
+      calc ‖u‖ ^ k ≤ (ε⁻¹ * ‖u‖) ^ (N - k) * ‖u‖ ^ k := le_mul_of_one_le_left (by positivity) h
+        _ = ε⁻¹ ^ (N - k) * ‖u‖ ^ N := by rw [mul_pow, mul_assoc, ← pow_add, Nat.sub_add_cancel hk]
+    have hmain : ‖(1 + u) ^ c‖ ≤ B * ε⁻¹ ^ N * (‖u‖ ^ N * (1 + ‖u‖) ^ max 0 c.re) := by
+      calc ‖(1 + u) ^ c‖ ≤ B * (1 + ‖u‖) ^ max 0 c.re := by
+            refine (norm_one_add_cpow_le_of_abs_arg_le hδ hu c).trans ?_
+            gcongr
+            exact le_abs_self _
+        _ ≤ B * (1 + ‖u‖) ^ max 0 c.re * (ε⁻¹ ^ N * ‖u‖ ^ N) :=
+            le_mul_of_one_le_right (by positivity) (by simpa using hpow N.zero_le)
+        _ = _ := by ring
+    have hsum : ‖∑ k ∈ Finset.range N, Ring.choose c k * u ^ k‖ ≤
+        D * (‖u‖ ^ N * (1 + ‖u‖) ^ max 0 c.re) := by
+      rw [Finset.sum_mul]
+      refine norm_sum_le_of_le _ fun k hk ↦ ?_
+      rw [norm_mul, norm_pow, mul_assoc]
+      gcongr
+      calc ‖u‖ ^ k ≤ ε⁻¹ ^ (N - k) * ‖u‖ ^ N := hpow (Finset.mem_range.1 hk).le
+        _ ≤ ε⁻¹ ^ (N - k) * (‖u‖ ^ N * (1 + ‖u‖) ^ max 0 c.re) := by
+            gcongr
+            exact le_mul_of_one_le_right (by positivity) hW
+    calc _ ≤ B * ε⁻¹ ^ N * (‖u‖ ^ N * (1 + ‖u‖) ^ max 0 c.re) +
+          D * (‖u‖ ^ N * (1 + ‖u‖) ^ max 0 c.re) := (norm_sub_le _ _).trans (add_le_add hmain hsum)
+      _ = (B * ε⁻¹ ^ N + D) * (‖u‖ ^ N * (1 + ‖u‖) ^ max 0 c.re) := by ring
+      _ ≤ _ := mul_le_mul_of_nonneg_right (le_add_of_nonneg_left hA) (by positivity)
 
 end Complex
 

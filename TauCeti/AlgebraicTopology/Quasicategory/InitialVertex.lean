@@ -37,7 +37,8 @@ an edge from an initial vertex to every vertex (`SSet.IsInitialVertex.nonempty_e
 `2`-simplex filling every triangle starting at an initial vertex
 (`SSet.IsInitialVertex.nonempty_compStruct`), and inverses of the edges between initial vertices
 (`SSet.IsInitialVertex.nonempty_invStruct`), so that initial vertices are unique up to
-equivalence. In a quasicategory, initiality is invariant under equivalence
+equivalence. An initial vertex is an initial object of the homotopy category
+(`SSet.IsInitialVertex.isInitialMk`). In a quasicategory, initiality is invariant under equivalence
 (`SSet.Edge.IsEquivalence.isInitialVertex_iff`).
 
 Terminal vertices of `X` are the initial vertices of `Xᵒᵖ`
@@ -323,6 +324,51 @@ theorem rlp_lift_map_horn₂₀ {s : (Λ[2, 0] : SSet.{u}) ⟶ Y}
     (by rw [pullback.lift_snd, pullback.lift_snd, f₂])
 
 end coslice
+
+namespace HomotopyCategory
+
+/-- Parallel edges out of an initial vertex have the same class. -/
+lemma edgeClass_eq_of_isInitialVertex {Q T : SSet.{u}} (q : Q ⟶ T) {a b b' : Q _⦋0⦌}
+    (ha : IsInitialVertex a) (η : Q.Edge a b) (η' : Q.Edge a b') (hb : b = b') {z z' : T _⦋0⦌}
+    (h h' h'') :
+    (edgeClass q η h h' : mk z ⟶ mk z') = edgeClass q η' h h'' := by
+  subst hb h h'
+  obtain ⟨s⟩ := ha.nonempty_compStruct (.id a) η η'
+  rw [← edgeClass_comp q s rfl rfl rfl, edgeClass_eq_id q _ _ (by
+    rw [Edge.id_edge, σ_naturality_apply]), Category.id_comp]
+
+end HomotopyCategory
+
+namespace IsInitialVertex
+
+open HomotopyCategory
+
+variable {x : X _⦋0⦌}
+
+/-- In the homotopy category, the class of an edge out of an initial vertex followed by a morphism
+is the class of any edge from that vertex to its target. -/
+private lemma homMk_comp_eq_homMk (hx : X.IsInitialVertex x) {a b : X.HomotopyCategory}
+    (φ : a ⟶ b) (e : X.Edge x (objEquiv a)) (e' : X.Edge x (objEquiv b)) :
+    homMk e ≫ φ = homMk e' := by
+  -- The statement for all edges out of `x`, to argue by induction on morphisms.
+  suffices ∀ {a b : X.HomotopyCategory} (φ : a ⟶ b) (e : X.Edge x (objEquiv a))
+      (e' : X.Edge x (objEquiv b)), homMk e ≫ φ = homMk e' from this φ e e'
+  intro a b φ
+  induction φ using Truncated.HomotopyCategory.hom_rec with
+  | homMk η => exact fun e e' ↦ homMk_comp_homMk (hx.nonempty_compStruct e η e').some
+  | comp f g hf hg =>
+    exact fun e e' ↦ (Category.assoc _ f g).symm.trans
+      ((congrArg (· ≫ g) (hf e (hx.nonempty_edge _).some)).trans (hg _ e'))
+
+/-- An initial vertex of a simplicial set is an initial object of its homotopy category. The
+converse fails, since the homotopy category only sees the connected components of the mapping
+spaces out of the vertex. -/
+noncomputable def isInitialMk (hx : X.IsInitialVertex x) : IsInitial (mk x) :=
+  IsInitial.ofUniqueHom (fun a ↦ homMk (hx.nonempty_edge (objEquiv a)).some) fun _ φ ↦ by
+    rw [← Category.id_comp φ, ← homMk_id]
+    exact homMk_comp_eq_homMk hx φ _ _
+
+end IsInitialVertex
 
 end SSet
 

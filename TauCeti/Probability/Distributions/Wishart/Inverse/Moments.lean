@@ -84,12 +84,10 @@ private theorem inv_coe_lowerTriangleGram_apply_last {q : ℕ} {x : lowerTriangl
   have hinvtri : L⁻¹.IsLowerTriangular := by
     have : Invertible L := Matrix.invertibleOfIsUnitDet L hdet
     exact Matrix.blockTriangular_inv_of_blockTriangular htri
-  have hne : L (Fin.last q) (Fin.last q) ≠ 0 := (hpos _).ne'
   have hinvdiag : L⁻¹ (Fin.last q) (Fin.last q) = (L (Fin.last q) (Fin.last q))⁻¹ := by
-    have h := congrFun (congrFun (Matrix.nonsing_inv_mul L hdet) (Fin.last q)) (Fin.last q)
-    rw [Matrix.mul_apply_diag_of_isLowerTriangular hinvtri htri, Matrix.one_apply_eq] at h
-    field_simp
-    exact h
+    let _ : Invertible L := Matrix.invertibleOfIsUnitDet L hdet
+    exact eq_inv_of_mul_eq_one_left
+      (Matrix.inv_apply_diag_mul_of_isLowerTriangular htri (Fin.last q))
   have hgram : (lowerTriangleGram (q + 1) x : Matrix (Fin (q + 1)) (Fin (q + 1)) ℝ)⁻¹ =
       L⁻¹ᵀ * L⁻¹ := by
     rw [coe_lowerTriangleGram, ← hLdef, Matrix.mul_inv_rev, ← Matrix.transpose_nonsing_inv]
