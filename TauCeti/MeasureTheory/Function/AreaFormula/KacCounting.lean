@@ -89,9 +89,7 @@ private theorem finite_and_exists_pos_forall_mem_ball (hT : IsCompact T) (hFc : 
   have hO : IsOpen O :=
     ((hg.mono interior_subset).isOpen_inter_preimage isOpen_interior
       isClosed_frontier.isOpen_compl).inter
-      (isOpen_inter_preimage_fderiv isOpen_interior le_rfl
-        (fun t ht ↦ hF.contDiffAt (isOpen_interior.mem_nhds ht))
-        (isOpen_ne.preimage ContinuousLinearMap.continuous_det))
+      (isOpen_inter_preimage_fderiv_det_ne_zero isOpen_interior hF)
   have hrest : (F '' (T \ O))ᶜ ∈ 𝓝 u :=
     ((hT.diff hO).image_of_continuousOn (hFc.mono sdiff_subset)).isClosed.compl_mem_nhds
       fun ⟨t, ⟨htT, htO⟩, ht⟩ ↦
@@ -159,9 +157,8 @@ theorem integral_bump_abs_det_fderiv_eq_ncard_levelSet (hT : IsCompact T)
   set S := interior T ∩ g ⁻¹' interior B ∩
     (interior T ∩ fderiv ℝ F ⁻¹' {L : E →L[ℝ] E | L.det ≠ 0})
   have hS : MeasurableSet S := (((hg.mono interior_subset).isOpen_inter_preimage isOpen_interior
-    isOpen_interior).inter (isOpen_inter_preimage_fderiv isOpen_interior le_rfl
-      (fun t ht ↦ hF.contDiffAt (isOpen_interior.mem_nhds ht))
-      (isOpen_ne.preimage ContinuousLinearMap.continuous_det))).measurableSet
+    isOpen_interior).inter
+      (isOpen_inter_preimage_fderiv_det_ne_zero isOpen_interior hF)).measurableSet
   have hST : S ⊆ T := fun t ht ↦ interior_subset ht.1.1
   -- Over the ball, `S` contains all solutions with mark in `B`.
   have hmem (t : E) (htT : t ∈ T) (hFt : F t ∈ ball u ε) (hgB : g t ∈ B) : t ∈ S := by
