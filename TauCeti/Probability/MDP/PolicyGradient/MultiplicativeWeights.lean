@@ -25,7 +25,7 @@ reweights each row of `π` by the exponential of the scaled advantage of `π` an
 
 ## Main statements
 
-* `MDP.isPolicy_mwStep`: the multiplicative-weights step of a policy is a policy.
+* `MDP.isChannel_mwStep`: the multiplicative-weights step of a policy is a policy.
 * `MDP.log_sum_mul_exp_advantage_nonneg`: at a policy and for `γ < 1`, `0 ≤ log Z s` at every
   state `s` and for every step size `η`.
 * `MDP.div_mul_log_le_policyValue_mwStep_sub_policyValue`: the **improvement lemma**: at a
@@ -78,11 +78,10 @@ private theorem sum_mul_mul_advantage_div (q π : S → A → ℝ) (γ : ℝ≥0
 variable {M} {γ : ℝ≥0} {π : S → A → ℝ}
 
 /-- The multiplicative-weights step of a policy is a policy. -/
-theorem isPolicy_mwStep (hπ : IsPolicy π) (γ : ℝ≥0) (η : ℝ) : IsPolicy (M.mwStep γ η π) := by
-  have h (s : S) : M.mwStep γ η π s ∈ simplex A :=
+theorem isChannel_mwStep (hπ : IsChannel π) (γ : ℝ≥0) (η : ℝ) : IsChannel (M.mwStep γ η π) :=
+  isChannel_iff_forall_mem_simplex.2 fun s ↦
     normalizeWeights_mem_simplex (fun a ↦ mul_nonneg (hπ.nonneg s a) (Real.exp_pos _).le)
       (sum_mul_exp_pos (hπ.nonneg s) (by rw [hπ.sum_eq_one]; exact one_ne_zero) _).ne'
-  exact ⟨fun s ↦ (mem_simplex_iff.1 (h s)).1, fun s ↦ (mem_simplex_iff.1 (h s)).2⟩
 
 /-- With the step size `0`, the multiplicative-weights step does not change a weight table whose
 rows sum to `1`. -/
@@ -92,7 +91,7 @@ theorem mwStep_zero (hπ : ∀ s, ∑ a, π s a = 1) (γ : ℝ≥0) : M.mwStep �
 
 /-- At a policy and for `γ < 1`, the normalizer `Z s` of the multiplicative-weights step satisfies
 `0 ≤ log Z s` for every step size `η`. -/
-theorem log_sum_mul_exp_advantage_nonneg (hγ : γ < 1) (hπ : IsPolicy π) (η : ℝ) (s : S) :
+theorem log_sum_mul_exp_advantage_nonneg (hγ : γ < 1) (hπ : IsChannel π) (η : ℝ) (s : S) :
     0 ≤ Real.log (∑ a, π s a * Real.exp (η * M.advantage γ π s a / (1 - γ))) := by
   -- Jensen: `log Z s` is at least the `π s`-mean of the scaled advantage, which is `0`.
   have h := sum_mul_le_log_sum_mul_exp (hπ.mem_simplex s)
@@ -101,7 +100,7 @@ theorem log_sum_mul_exp_advantage_nonneg (hγ : γ < 1) (hπ : IsPolicy π) (η 
 
 /-- At a policy, `log Z s` is at most `η / (1 - γ)` times the mean of the advantage of `π` under
 the multiplicative-weights step. -/
-theorem log_sum_mul_exp_advantage_le_mul_sum_mwStep_mul (hπ : IsPolicy π) (η : ℝ) (s : S) :
+theorem log_sum_mul_exp_advantage_le_mul_sum_mwStep_mul (hπ : IsChannel π) (η : ℝ) (s : S) :
     Real.log (∑ a, π s a * Real.exp (η * M.advantage γ π s a / (1 - γ))) ≤
       η / (1 - γ) * ∑ a, M.mwStep γ η π s a * M.advantage γ π s a := by
   -- The bound of `log Z` by the mean of the exponent under the Gibbs distribution.
@@ -112,13 +111,13 @@ theorem log_sum_mul_exp_advantage_le_mul_sum_mwStep_mul (hπ : IsPolicy π) (η 
 step size `0 ≤ η`, the step improves the value at every state `s` by at least
 `(1 - γ) / η * log Z s`, which is nonnegative by `MDP.log_sum_mul_exp_advantage_nonneg`. -/
 theorem div_mul_log_le_policyValue_mwStep_sub_policyValue (hγ : γ < 1) {η : ℝ} (hη : 0 ≤ η)
-    (hπ : IsPolicy π) (s : S) :
+    (hπ : IsChannel π) (s : S) :
     (1 - γ) / η * Real.log (∑ a, π s a * Real.exp (η * M.advantage γ π s a / (1 - γ))) ≤
       M.policyValue γ (M.mwStep γ η π) s - M.policyValue γ π s := by
   rcases hη.eq_or_lt with rfl | hη
   · simp [mwStep_zero hπ.sum_eq_one]
   have hγ' : (0 : ℝ) < 1 - γ := sub_pos.2 (by exact_mod_cast hγ)
-  have hπ' := isPolicy_mwStep (M := M) hπ γ η
+  have hπ' := isChannel_mwStep (M := M) hπ γ η
   set π' := M.mwStep γ η π
   set g : S → ℝ := fun s' ↦ ∑ a, π' s' a * M.advantage γ π s' a
   -- At each state, the `π'`-mean `g` of the advantage is at least `(1 - γ) / η * log Z`.
