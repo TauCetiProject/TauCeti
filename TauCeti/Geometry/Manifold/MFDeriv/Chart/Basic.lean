@@ -42,8 +42,10 @@ The preferred-chart identifications used here are in
   - `TauCeti.fderivWithin_comp_extChartAt_symm`,
     `TauCeti.range_mvfderiv_eq_range_fderiv_comp_extChartAt_symm_of_mem_source`,
     `ContMDiffOn.exists_forall_norm_mvfderiv_le_mul_norm`,
-    `HasMFDerivAt.hasFDerivAt_extChartAt_comp`, `ContinuousAt.fderiv_extChartAt_comp_apply`, and
-    `ContinuousAt.symmL_fderiv_extChartAt_comp_apply`: chart-coordinate derivatives and compact-set
+    `HasMFDerivAt.hasFDerivAt_extChartAt_comp`, `ContinuousAt.fderiv_extChartAt_comp_apply`,
+    `ContinuousAt.symmL_fderiv_extChartAt_comp_apply`, and
+    `ContinuousAt.trivializationAt_symm_fderiv_extChartAt_comp_apply`: chart-coordinate
+    derivatives and compact-set
     bounds for maps out of or into a manifold.
   - `TauCeti.tendsto_tangentBundle_mfderiv_of_tendsto_fderiv_extChartAt_comp`: convergence of
     `mfderiv` in the tangent bundle, at fixed or moving points, follows from convergence of the
@@ -378,6 +380,19 @@ theorem ContinuousAt.symmL_fderiv_extChartAt_comp_apply {Q : F → M} {z : F} {�
   rw [hQc.fderiv_extChartAt_comp_apply hz,
     ← TangentBundle.continuousLinearMapAt_trivializationAt (by rwa [← extChartAt_source I])]
   exact Bundle.Trivialization.symmL_continuousLinearMapAt _ hb _
+
+/-- In the tangent trivialization at `α`, the derivative of the coordinate expression of a map `Q`
+from a normed space is the coordinate vector of its manifold derivative: the inverse
+trivialization at the point `b = Q z` recovers `mfderiv` from the coordinate derivative. Naming the
+point `b` allows it to be given by another expression for `Q z`. -/
+theorem ContinuousAt.trivializationAt_symm_fderiv_extChartAt_comp_apply {Q : F → M} {z : F}
+    {α b : M} (hQc : ContinuousAt Q z) (hb : Q z = b) (hz : b ∈ (extChartAt I α).source)
+    (v : F) :
+    (trivializationAt E (TangentSpace I) α).symm b (fderiv 𝕜 (extChartAt I α ∘ Q) z v) =
+      mfderiv 𝓘(𝕜, F) I Q z v := by
+  subst hb
+  rw [← hQc.symmL_fderiv_extChartAt_comp_apply hz v, Bundle.Trivialization.symmL_apply]
+  rwa [TangentBundle.trivializationAt_baseSet, ← extChartAt_source I]
 
 namespace TauCeti
 
