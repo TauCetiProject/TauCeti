@@ -60,6 +60,8 @@ maps `Hⁿ_S(X; P) ⟶ Hⁿ(X; P)` and `Hⁿ_c(X; P) ⟶ Hⁿ(X; P)`. Throughout
   `TauCeti.Topology.compactSupportCechCohomologyι X A n K` from `Hⁿ_K(X; P)`, and the map
   `TauCeti.Topology.compactSupportCechCohomologyDesc X A n f hf` out of it induced by compatible
   maps `f K` out of the `Hⁿ_K(X; P)`.
+* `TauCeti.Topology.compactSupportCechCohomologyCocone X A n P`: `Hⁿ_c(X; P)` as a colimit cocone
+  over the compact subsets (`TauCeti.Topology.isColimitCompactSupportCechCohomologyCocone`).
 * `TauCeti.Topology.compactSupportCechCohomologyToCech X A n`: forgetting compact supports,
   `Hⁿ_c(X; P) ⟶ Hⁿ(X; P)`.
 
@@ -516,6 +518,25 @@ theorem compactSupportCechCohomology_hom_ext {P : (Opens X)ᵒᵖ ⥤ A} {Y : A}
     (h : ∀ K : Compacts X, (compactSupportCechCohomologyι X A n K).app P ≫ f =
       (compactSupportCechCohomologyι X A n K).app P ≫ g) : f = g :=
   colimit.hom_ext h
+
+variable (X A) in
+/-- `Hⁿ_c(X; P)` with its structure maps `Hⁿ_K(X; P) ⟶ Hⁿ_c(X; P)`, as a cocone over the compact
+subsets `K` of `X`. -/
+@[expose, simps]
+def compactSupportCechCohomologyCocone (P : (Opens X)ᵒᵖ ⥤ A) :
+    Cocone ((Compacts.toClosedsFunctor X ⋙ supportedCechCohomology X A n).flip.obj P) where
+  pt := (compactSupportCechCohomology X A n).obj P
+  ι :=
+    { app K := (compactSupportCechCohomologyι X A n K).app P
+      naturality _ _ h :=
+        (supportedCechCohomology_map_app_comp_compactSupportCechCohomologyι_app n h P).trans
+          (Category.comp_id _).symm }
+
+variable (X A) in
+/-- `Hⁿ_c(X; P)` is the colimit of the `Hⁿ_K(X; P)` over the compact subsets `K` of `X`. -/
+def isColimitCompactSupportCechCohomologyCocone (P : (Opens X)ᵒᵖ ⥤ A) :
+    IsColimit (compactSupportCechCohomologyCocone X A n P) :=
+  colimit.isColimit _
 
 variable (X A) in
 /-- Forgetting compact supports: the map `Hⁿ_c(X; P) ⟶ Hⁿ(X; P)` induced by the maps forgetting
