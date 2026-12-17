@@ -57,11 +57,6 @@ namespace TauCeti
 
 variable {μ ν : Measure ℝ}
 
-/-- A measure with finite moments is finite: the moment of order `0` is the total mass. -/
-private theorem isFiniteMeasure_of_integrable_pow
-    (hμ : ∀ n : ℕ, Integrable (fun x : ℝ ↦ x ^ n) μ) : IsFiniteMeasure μ :=
-  (integrable_const_iff_isFiniteMeasure one_ne_zero).1 (by simpa using hμ 0)
-
 /-! ### The Hamburger form -/
 
 /-- The moments of even order of `μ` are its absolute moments. -/
@@ -75,8 +70,8 @@ private theorem charFun_eq_of_tsum_eq_top (hμ : ∀ n : ℕ, Integrable (fun x 
     (hν : ∀ n : ℕ, Integrable (fun x : ℝ ↦ x ^ n) ν)
     (h : ∑' n : ℕ, ENNReal.ofReal (∫ x, x ^ (2 * (n + 1)) ∂μ) ^ (-(1 / (2 * (n + 1) : ℝ))) = ∞)
     (hmom : ∀ n : ℕ, ∫ x, x ^ n ∂ν = ∫ x, x ^ n ∂μ) : charFun ν = charFun μ := by
-  have := isFiniteMeasure_of_integrable_pow hμ
-  have := isFiniteMeasure_of_integrable_pow hν
+  have := isFiniteMeasure_of_forall_integrable_pow hμ
+  have := isFiniteMeasure_of_forall_integrable_pow hν
   have hLp {η : Measure ℝ} (hη : ∀ n : ℕ, Integrable (fun x : ℝ ↦ x ^ n) η) (n : ℕ) :
       MemLp id n η := by
     have h : MemLp (fun x : ℝ ↦ x) n η := by
@@ -127,8 +122,8 @@ theorem isMomentDeterminate_of_tsum_eq_top (hμ : ∀ n : ℕ, Integrable (fun x
     μ.IsMomentDeterminate where
   integrable_pow := hμ
   eq_of_forall_integral_pow_eq hν hmom := by
-    have := isFiniteMeasure_of_integrable_pow hμ
-    have := isFiniteMeasure_of_integrable_pow hν
+    have := isFiniteMeasure_of_forall_integrable_pow hμ
+    have := isFiniteMeasure_of_forall_integrable_pow hν
     exact Measure.ext_of_charFun (charFun_eq_of_tsum_eq_top hμ hν h hmom)
 
 /-! ### The Stieltjes form -/
@@ -174,27 +169,31 @@ private theorem integral_pow_sqrtSymmetrization
     smul_eq_mul]
   ring
 
+/-- A measure carried by `[0, ∞)` is almost everywhere nonnegative. -/
+private theorem ae_nonneg_of_measure_Iio_eq_zero (hμ0 : μ (Iio 0) = 0) : ∀ᵐ x ∂μ, 0 ≤ x :=
+  measure_mono_null (fun x (hx : ¬0 ≤ x) ↦ (not_le.1 hx : x < 0)) hμ0
+
 /-- The moments of even order of the symmetrization of a measure on `[0, ∞)` are its moments. -/
 private theorem integral_pow_two_mul_sqrtSymmetrization (hμ0 : μ (Iio 0) = 0)
     (hμ : ∀ n : ℕ, Integrable (fun x : ℝ ↦ x ^ n) μ) (n : ℕ) :
     ∫ x, x ^ (2 * n) ∂(sqrtSymmetrization μ) = ∫ x, x ^ n ∂μ := by
-  rw [integral_pow_sqrtSymmetrization hμ, (even_two_mul n).neg_one_pow, one_add_one_eq_two,
-    div_self two_ne_zero, one_mul]
-  have hae : ∀ᵐ x ∂μ, 0 ≤ x := by simpa [ae_iff, Iio] using hμ0
-  exact integral_congr_ae (hae.mono fun x hx ↦ by simp only [pow_mul, Real.sq_sqrt hx])
+  rw [integral_pow_sqrtSymmetrization hμ, (even_two_mul n).neg_one_pow,
+    show ((1 : ℝ) + 1) / 2 = 1 by norm_num, one_mul]
+  exact integral_congr_ae ((ae_nonneg_of_measure_Iio_eq_zero hμ0).mono fun x hx ↦ by
+    simp only [pow_mul, Real.sq_sqrt hx])
 
 /-- A measure on `[0, ∞)` is the image of its symmetrization under `x ↦ x ^ 2`. -/
 private theorem map_sq_sqrtSymmetrization (hμ0 : μ (Iio 0) = 0) :
     (sqrtSymmetrization μ).map (fun x ↦ x ^ 2) = μ := by
-  have hae : ∀ᵐ x ∂μ, 0 ≤ x := by simpa [ae_iff, Iio] using hμ0
   have hmap {g : ℝ → ℝ} (hg : Measurable g) (h : ∀ x, g x ^ 2 = √x ^ 2) :
       (μ.map g).map (fun x ↦ x ^ 2) = μ := by
     rw [Measure.map_map (by fun_prop) hg]
-    refine (Measure.map_congr (hae.mono fun x hx ↦ ?_)).trans Measure.map_id
+    refine (Measure.map_congr ((ae_nonneg_of_measure_Iio_eq_zero hμ0).mono fun x hx ↦ ?_)).trans
+      Measure.map_id
     simp only [Function.comp_apply, h, Real.sq_sqrt hx, id]
   rw [sqrtSymmetrization, Measure.map_smul _ (by fun_prop), Measure.map_add _ _ (by fun_prop),
-    hmap (by fun_prop) fun x ↦ rfl, hmap (by fun_prop) fun x ↦ neg_sq _, ← two_smul ℝ≥0∞ μ,
-    smul_smul, ENNReal.inv_mul_cancel two_ne_zero ENNReal.ofNat_ne_top, one_smul]
+    hmap (by fun_prop) fun x ↦ rfl, hmap (by fun_prop) fun x ↦ neg_sq _]
+  simp [← two_smul ℝ≥0∞ μ, smul_smul, ENNReal.inv_mul_cancel]
 
 /-- **Carleman's criterion for the Stieltjes moment problem.** If `μ` is a measure on `ℝ` carried
 by `[0, ∞)`, with finite moments `s n = ∫ x ^ n ∂μ`, and `∑_{n ≥ 1} s n ^ (-1 / (2 n)) = ∞`, then

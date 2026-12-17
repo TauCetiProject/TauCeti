@@ -28,6 +28,8 @@ integrable:
   and, eventually, against `μᵢ`, then `∫ q(g) dμᵢ` converges to `∫ q(g) dμ`;
 * `integrable_eval_of_forall_integrable_pow` — the all-moments corollary: every polynomial is
   integrable along `g` when every power of `g` is;
+* `isFiniteMeasure_of_forall_integrable_pow` — over a nontrivial normed ring, the measure is then
+  finite, since the power of order `0` is the constant `1`;
 * `memLp_eval_of_forall_mem_support` — likewise, `ω ↦ q(g ω)` lies in `Lᵖ` as soon as `gᵏ` does
   for every `k` in the support of `q`;
 * `memLp_pow_of_forall_integrable_pow` and `memLp_eval_of_forall_integrable_pow` — over a normed
@@ -63,6 +65,12 @@ open scoped ENNReal Topology
 section NormedRing
 
 variable {Ω A : Type*} [NormedRing A] [MeasurableSpace Ω] {μ : Measure Ω} {g : Ω → A}
+
+/-- Over a nontrivial normed ring, a measure against which every power of `g` is integrable is
+finite: the power of order `0` is the constant `1`. -/
+theorem isFiniteMeasure_of_forall_integrable_pow [Nontrivial A]
+    (hmom : ∀ k : ℕ, Integrable (fun ω => g ω ^ k) μ) : IsFiniteMeasure μ :=
+  (integrable_const_iff_isFiniteMeasure one_ne_zero).1 (by simpa using hmom 0)
 
 /-- A polynomial over a normed ring, evaluated along `g`, is integrable as soon as `gᵏ` is
 integrable for every `k` in its support, being a finite linear combination of these powers. -/
@@ -135,8 +143,7 @@ theorem memLp_pow_of_forall_integrable_pow (hA : IsPowMul (‖·‖ : A → ℝ)
     MemLp (fun ω => g ω ^ k) p μ := by
   rcases subsingleton_or_nontrivial A with _ | _
   · convert MemLp.zero' (p := p) (μ := μ)
-  have : IsFiniteMeasure μ :=
-    (integrable_const_iff_isFiniteMeasure one_ne_zero).1 (by simpa using hmom 0)
+  have : IsFiniteMeasure μ := isFiniteMeasure_of_forall_integrable_pow hmom
   obtain ⟨n, hpn⟩ := ENNReal.exists_nat_gt hp
   have hn : 0 < n := by exact_mod_cast pos_of_gt hpn
   refine MemLp.mono_exponent ?_ hpn.le

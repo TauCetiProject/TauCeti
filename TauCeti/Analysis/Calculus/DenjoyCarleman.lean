@@ -244,8 +244,12 @@ theorem eqOn_zero_of_tsum_rpow_eq_top_of_hasDerivWithinAt {F : ℕ → ℝ → E
   have hterm (n : ℕ) : c * ENNReal.ofReal (M (n + 1)) ^ (-((n : ℝ) + 1)⁻¹) ≤
       (∏ k ∈ range (n + 1), ENNReal.ofReal (M k / M (k + 1))) ^ ((n : ℝ) + 1)⁻¹ := by
     have hn : (0 : ℝ) ≤ ((n : ℝ) + 1)⁻¹ := by positivity
-    rw [hprod, div_eq_mul_inv, ENNReal.ofReal_mul (hpos 0).le, ENNReal.mul_rpow_of_nonneg _ _ hn,
-      ENNReal.ofReal_inv_of_pos (hpos _), ENNReal.inv_rpow, ENNReal.rpow_neg]
+    have hid : ENNReal.ofReal (M 0 / M (n + 1)) ^ ((n : ℝ) + 1)⁻¹ =
+        ENNReal.ofReal (M 0) ^ ((n : ℝ) + 1)⁻¹ *
+          ENNReal.ofReal (M (n + 1)) ^ (-((n : ℝ) + 1)⁻¹) := by
+      simp only [ENNReal.ofReal_div_of_pos (hpos _), ENNReal.div_rpow_of_nonneg _ _ hn,
+        ENNReal.rpow_neg, ← div_eq_mul_inv]
+    rw [hprod, hid]
     gcongr
     calc c = c ^ (1 : ℝ) := (ENNReal.rpow_one c).symm
       _ ≤ c ^ ((n : ℝ) + 1)⁻¹ := ENNReal.rpow_le_rpow_of_exponent_ge (min_le_left _ _)
