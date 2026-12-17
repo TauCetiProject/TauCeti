@@ -32,10 +32,10 @@ theorem prod_preimage_fst (μ : Measure α) (ν : Measure β) [SFinite ν] (s : 
 
 /-- **Extending by a point is the graph embedding.** The product of a measure `μ` with the Dirac
 measure at `y` is the image of `μ` under `x ↦ (x, y)`. This is Mathlib's
-`MeasureTheory.Measure.prod_dirac` without its s-finiteness assumption on `μ`, since
-`MeasureTheory.Measure.prod_apply` needs only the second factor to be s-finite. -/
+`MeasureTheory.Measure.prod_dirac` without its s-finiteness assumption on `μ`. -/
 theorem prod_dirac_eq_map (μ : Measure α) (y : β) :
     μ.prod (dirac y) = μ.map (fun x ↦ (x, y)) := by
+  -- `prod_apply` needs only the second factor `dirac y` to be s-finite.
   ext s hs
   rw [prod_apply hs, map_apply measurable_prodMk_right hs,
     ← lintegral_indicator_one (measurable_prodMk_right hs)]

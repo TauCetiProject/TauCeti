@@ -28,7 +28,7 @@ old random objects are read through `Prod.fst`.
 * A coupling that only preserves the marginal laws can lose this. For a probability measure `P`,
   placing two copies of `U` on independent coordinates keeps the law of each, but gives
   `{U ∘ fst = U ∘ snd}` probability `0` whenever the law of `U` gives every point mass `0`
-  (`ProbabilityTheory.HasLaw.prod_self_setOf_eq_eq_zero`), in particular for `U` uniform on
+  (`ProbabilityTheory.HasLaw.prod_setOf_eq_eq_zero`), in particular for `U` uniform on
   `[0, 1]` (`TauCeti.Examples.prod_self_setOf_eq_eq_zero_of_uniform`).
 
 The reordering of two successive extensions is
@@ -62,6 +62,6 @@ probability `1` (`MeasureTheory.Measure.prod_preimage_fst`). -/
 theorem prod_self_setOf_eq_eq_zero_of_uniform {P : Measure Ω} {U : Ω → ℝ}
     (hU : HasLaw U (volume.restrict (Icc 0 1)) P) :
     (P.prod P) {z | U z.1 = U z.2} = 0 :=
-  hU.prod_self_setOf_eq_eq_zero
+  hU.prod_setOf_eq_eq_zero hU.aemeasurable
 
 end TauCeti.Examples
