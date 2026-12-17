@@ -69,8 +69,9 @@ private def sigmaRestrictDivisorSections (i : ι) (U : Opens (X i)) :
     let g := (Sigma.mk i).extend (Subtype.val.extend f.val 0) 0
     refine ⟨g ∘ Subtype.val, comp_val_mem_divisorSections ?_⟩
     rintro _ ⟨x, hx, rfl⟩
-    change IsDivisorSectionAt D g ⟨i, x⟩
-    rw [isDivisorSectionAt_sigma_iff, show g ∘ Sigma.mk i = Subtype.val.extend f.val 0 from
+    -- On the image of U the point is definitionally Sigma.mk i x, and g is the extension.
+    refine (isDivisorSectionAt_sigma_iff D g x).mpr ?_
+    rw [show g ∘ Sigma.mk i = Subtype.val.extend f.val 0 from
       funext (sigma_mk_injective.extend_apply _ _)]
     exact isDivisorSectionAt_extend f.property ⟨x, hx⟩
   left_inv f := by
@@ -87,6 +88,14 @@ private def sigmaRestrictDivisorSections (i : ι) (U : Opens (X i)) :
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
+@[simp]
+private theorem sigmaRestrictDivisorSections_apply (i : ι) (U : Opens (X i))
+    (f : divisorSections D
+      ((IsOpenEmbedding.functor (f := TopCat.ofHom ⟨Sigma.mk i, continuous_sigmaMk⟩)
+        IsOpenEmbedding.sigmaMk).obj U)) (x : U) :
+    (sigmaRestrictDivisorSections D i U f).val x = f.val ⟨⟨i, x⟩, x, x.property, rfl⟩ :=
+  rfl
+
 private def sigmaRestrictIsoApp (i : ι) (U : Opens (X i)) :
     (divisorSheaf D).obj.obj (op
       ((IsOpenEmbedding.functor (f := TopCat.ofHom ⟨Sigma.mk i, continuous_sigmaMk⟩)
@@ -102,10 +111,11 @@ private theorem sigmaRestrictIsoApp_apply (i : ι) (U : Opens (X i))
     (divisorSheafSectionsEquiv _ U ((sigmaRestrictIsoApp D i U).hom f)).val x =
       (divisorSheafSectionsEquiv D _ f).val ⟨⟨i, x⟩, x, x.property, rfl⟩ := by
   let e := divisorSheafSectionsEquiv (WeilDivisor.pullback sigma_mk_injective D) U
-  let g := divisorSheafSectionsEquiv D _ f
-  change (e (e.symm (sigmaRestrictDivisorSections D i U g))).val x = _
-  rw [LinearEquiv.apply_symm_apply]
-  rfl
+  -- The hom of toModuleIso acts by the underlying linear equivalence on sections.
+  change (e (((divisorSheafSectionsEquiv D _).trans
+    ((sigmaRestrictDivisorSections D i U).trans e.symm)) f)).val x = _
+  simp only [LinearEquiv.trans_apply, LinearEquiv.apply_symm_apply,
+    sigmaRestrictDivisorSections_apply]
 
 /-- Restriction along the inclusion of a summand identifies the divisor sheaf on the image
 of each open set with the sheaf of the pulled-back divisor on that open set. -/

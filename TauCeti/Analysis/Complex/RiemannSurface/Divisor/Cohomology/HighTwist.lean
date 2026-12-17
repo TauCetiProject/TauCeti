@@ -55,7 +55,8 @@ theorem subsingleton_divisorCechCohomology_one_sigma_of_degree_gt
   apply subsingleton_divisorCechCohomology_one_sigma
   intro i
   rcases isEmpty_or_nonempty (X i) with he | hn
-  · have : IsEmpty (TopCat.of (X i)) := he
+  · -- The carrier of TopCat.of (X i) is definitionally X i.
+    have : IsEmpty (TopCat.of (X i)) := he
     exact ModuleCat.isZero_iff_subsingleton.mp (isZero_cechCohomology_obj_of_isEmpty _ _ 1 _)
   · have : ConnectedSpace (X i) := ⟨hn⟩
     exact subsingleton_divisorCechCohomology_one_of_degree_gt (hA i)
