@@ -167,4 +167,11 @@ theorem halfEquivInv_mem_halfGradedPiece {ν : I →₀ ℕ} {x : Half χ hχ}
   obtain ⟨a, ha, rfl⟩ := (mem_halfGradedPiece_iff _ _).mp hx
   exact (mem_halfGradedPiece_iff _ _).mpr ⟨a, ha, (halfEquivInv_halfMk hχ hχ' hinv a).symm⟩
 
+/-- The comparison of the halves preserves the augmentation. -/
+@[simp]
+theorem halfAugmentation_halfEquivInv (x : Half χ hχ) :
+    halfAugmentation χ' hχ' (halfEquivInv hχ hχ' hinv x) = halfAugmentation χ hχ x := by
+  obtain ⟨x, rfl⟩ := halfMk_surjective χ hχ x
+  simp [halfAugmentation_halfMk]
+
 end TauCeti

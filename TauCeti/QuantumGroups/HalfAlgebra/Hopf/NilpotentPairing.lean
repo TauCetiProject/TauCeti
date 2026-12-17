@@ -87,6 +87,12 @@ theorem halfNilpotentPairing_one_left (y : Half χ' hχ') :
     p 1 y = halfAugmentation χ' hχ' y := by
   rw [halfNilpotentPairing_apply, map_one, halfPairingWithNorms_one_left]
 
+/-- Pairing with the unit on the right computes the augmentation. -/
+@[simp]
+theorem halfNilpotentPairing_one_right (x : Half χ hχ) :
+    p x 1 = halfAugmentation χ hχ x := by
+  rw [halfNilpotentPairing_apply, halfPairingWithNorms_one_right, halfAugmentation_halfEquivInv]
+
 /-- The rank-one value `p(θᵢ², θᵢ²) = (1 + χ'(i, i)) cᵢ²`. -/
 theorem halfNilpotentPairing_generator_sq (i : I) :
     p (halfGenerator χ hχ i ^ 2) (halfGenerator χ' hχ' i ^ 2) = (1 + χ' i i) * c i ^ 2 := by

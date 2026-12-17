@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.BilinearForm.TensorProduct
+public import TauCeti.LinearAlgebra.BilinearForm.TensorProduct
 public import TauCeti.QuantumGroups.HalfAlgebra.Hopf
 public import TauCeti.QuantumGroups.HalfAlgebra.Normalization
 
@@ -49,21 +49,15 @@ local notation "hgen" =>
 
 omit [Module.Projective R (Half χ hχ)] in
 include hχ hψ in
-private theorem freePairingWithNorms_mul_left (x y z : FreeAlgebra R I) :
+/-- On the free algebra, the form with generator norms `c` is adjoint to the free braided
+coproduct: `B(x y, z) = (B ⊗ B)(x ⊗ y, Δ(z))`. -/
+theorem freePairingWithNorms_mul_left_eq_tmul_freeBraidedComul (x y z : FreeAlgebra R I) :
     freePairingWithNorms χ c (x * y) z =
       LinearMap.BilinForm.tmul (freePairingWithNorms χ c) (freePairingWithNorms χ c)
         (x ⊗ₜ[R] y) (freeBraidedComul 𝒯 hgen ψ z).toTensorProduct := by
   obtain rfl : χ = fun i j => ψ (Finsupp.single i 1) (Finsupp.single j 1) :=
     funext₂ fun i j => (hψ i j).symm
-  set D := freePairingWithNorms (fun i j => ψ (Finsupp.single i 1) (Finsupp.single j 1)) c
-  have hDD : LinearMap.BilinForm.tmul D D =
-      (LinearMap.BilinMap.tmul D D).compr₂ (LinearMap.mul' R R) := by
-    apply TensorProduct.ext'
-    intro a b
-    apply TensorProduct.ext'
-    intro a' b'
-    simp [mul_comm]
-  rw [hDD]
+  rw [LinearMap.BilinForm.tmul_eq_compr₂_mul']
   exact mul_left_eq_tmul_freeBraidedComul_of_freeRemove 𝒯 hgen ψ hχ c
     (freePairingWithNorms_one_left _ c) (freePairingWithNorms_ι_mul_left _ c) x y z
 
@@ -86,6 +80,6 @@ theorem halfPairingWithNorms_mul_left (x y z : Half χ hχ) :
     simp
   rw [← map_mul, halfPairingWithNorms_halfMk, halfComul_halfMk, toTensorProduct_mapGraded, hmk,
     ← LinearMap.comp_apply, he]
-  exact freePairingWithNorms_mul_left χ hχ c ψ hψ x y z
+  exact freePairingWithNorms_mul_left_eq_tmul_freeBraidedComul χ hχ c ψ hψ x y z
 
 end TauCeti

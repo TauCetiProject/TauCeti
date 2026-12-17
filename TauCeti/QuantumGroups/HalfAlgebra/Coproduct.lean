@@ -227,13 +227,7 @@ tensor product form. -/
 theorem freePairing_mul_left_eq_tmul_freeBraidedComul
     (hχ : ∀ i j, χ (deg i) (deg j) = χ (deg j) (deg i)) (x y z : A) :
     B (x * y) z = BB (x ⊗ₜ[R] y) ((C z).toTensorProduct) := by
-  have hBB : BB = (LinearMap.BilinMap.tmul B B).compr₂ (LinearMap.mul' R R) := by
-    apply TensorProduct.ext'
-    intro a b
-    apply TensorProduct.ext'
-    intro a' b'
-    simp [mul_comm]
-  rw [hBB]
+  rw [LinearMap.BilinForm.tmul_eq_compr₂_mul']
   exact mul_left_eq_tmul_freeBraidedComul_of_freeRemove 𝒯 hι χ hχ (1 : I → R)
     (freePairing_one_left β) (by simp) x y z
 

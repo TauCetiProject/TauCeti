@@ -24,6 +24,9 @@ For an alternating form `ω`, the symmetric form `ω ⊗ ω` pairs `x ⊗ y - y 
 `2 ω(x, y)²` (`LinearMap.BilinForm.tmul_apply_tmul_sub_tmul_self`), so it is not alternating as
 soon as `2 ω(x, y)² ≠ 0`, for instance over a domain with `2 ≠ 0` and `ω(x, y) ≠ 0`.
 
+For forms valued in the base ring, `B.tmul C` is `BilinMap.tmul B C` followed by multiplication
+(`LinearMap.BilinForm.tmul_eq_compr₂_mul'`).
+
 The Gram matrix of a tensor product of two forms in a product basis is the Kronecker product of
 their Gram matrices (`LinearMap.BilinForm.toMatrix_tmul`). The tensor product of two
 nondegenerate forms is nondegenerate when the second module is projective
@@ -69,6 +72,16 @@ variable {R M N : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
 theorem tmul_apply_tmul (B : BilinForm R M) (C : BilinForm R N) (m m' : M) (n n' : N) :
     B.tmul C (m ⊗ₜ n) (m' ⊗ₜ n') = B m m' * C n n' := by
   rw [BilinForm.tensorDistrib_tmul, smul_eq_mul, mul_comm]
+
+/-- For forms valued in the base ring, the tensor product form is the tensor product bilinear map
+followed by multiplication. -/
+theorem tmul_eq_compr₂_mul' (B : BilinForm R M) (C : BilinForm R N) :
+    B.tmul C = (LinearMap.BilinMap.tmul B C).compr₂ (LinearMap.mul' R R) := by
+  apply TensorProduct.ext'
+  intro m n
+  apply TensorProduct.ext'
+  intro m' n'
+  simp [mul_comm]
 
 open scoped Kronecker in
 /-- The Gram matrix of a tensor product of bilinear forms in a product basis is the Kronecker
