@@ -14,9 +14,9 @@ import TauCeti.RingTheory.Localization.LocalizationLocalization
 /-!
 # Testing the Nagata property on finite algebras
 
-To pass from local information to the Nagata property one needs to control normalization
-in all finite extensions of residue fields. Each extension is the fraction field of a finite
-domain algebra, so one can apply the local criterion for N-1 to those algebras.
+For a Noetherian ring, testing the Nagata property reduces to checking N-1 for finite
+domain algebras. We also show that the local ring of a finite algebra at a prime is
+Nagata if the local ring of the base at the contracted prime is Nagata.
 
 Testing finite extension domains requires an injective structure map. Here we apply
 `TauCeti.Ring.isJapanese_iff_forall_isN1_of_finite` to each prime quotient, so the
@@ -25,7 +25,6 @@ resulting finite domain algebras over the original ring may have nonzero kernel.
 ## References
 
 * [Stacks Project, Tag 0351](https://stacks.math.columbia.edu/tag/0351)
-* [Stacks Project, Tag 0333](https://stacks.math.columbia.edu/tag/0333)
 -/
 
 public section
@@ -37,7 +36,8 @@ namespace TauCeti.Ring
 variable {R : Type u} [CommRing R]
 
 /-- A Noetherian ring is Nagata if and only if every module-finite algebra that is a
-domain is N-1. The structure maps may have nonzero kernel. -/
+domain is N-1. It suffices to test algebras in the universe of the base. The structure
+maps may have nonzero kernel. -/
 theorem isNagata_iff_forall_isN1_of_finite [IsNoetherianRing R] :
     IsNagata R ↔ ∀ (S : Type u) [CommRing S] [IsDomain S] [Algebra R S]
       [Module.Finite R S], IsN1 S := by

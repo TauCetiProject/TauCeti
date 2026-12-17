@@ -18,7 +18,7 @@ import TauCeti.RingTheory.TensorProduct.Reduced
 /-!
 # Descent of the Nagata property
 
-A faithfully flat algebra with geometrically reduced fibres detects the Nagata property.
+The Nagata property descends along a faithfully flat map with geometrically reduced fibres.
 This applies in particular to completion maps with geometrically regular formal fibres.
 
 For a finite extension L of a residue field of R, the integral closure of R in L
@@ -60,10 +60,7 @@ theorem IsNagata.of_faithfullyFlat (S : Type*) [CommRing S] [Algebra R S]
     have : Module.Finite R (integralClosure R L) :=
       .of_finite_tensorProduct_of_faithfullyFlat S
     -- Integrality over the quotient agrees with integrality over R.
-    have : IsIntegralClosure (integralClosure (R ⧸ p) L) R L :=
-      TauCeti.IsIntegralClosure.tower_bot (A := R ⧸ p)
-    have : Module.Finite R (integralClosure (R ⧸ p) L) := .equiv
-      (IsIntegralClosure.equiv R (integralClosure R L) L (integralClosure (R ⧸ p) L)).toLinearEquiv
+    have := (finite_integralClosure_iff_of_isIntegral R (R ⧸ p) L).mpr this
     exact .of_restrictScalars_finite R (R ⧸ p) _
 
 end TauCeti.Ring

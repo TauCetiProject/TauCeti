@@ -24,8 +24,9 @@ open TensorProduct
 namespace TauCeti.Excellence
 
 /-- A geometrically regular algebra over a field is geometrically reduced. -/
-theorem GeometricallyRegular.isGeometricallyReduced {k B : Type*} [Field k] [CommRing B]
-    [Algebra k B] [GeometricallyRegular k B] : Algebra.IsGeometricallyReduced k B := by
+instance (priority := 100) GeometricallyRegular.isGeometricallyReduced {k B : Type*}
+    [Field k] [CommRing B] [Algebra k B] [GeometricallyRegular k B] :
+    Algebra.IsGeometricallyReduced k B := by
   have : IsReduced (B ⊗[k] AlgebraicClosure k) := by
     apply IsReduced.tensorProduct_of_flat_of_forall_fg
     intro L hL
@@ -42,8 +43,6 @@ instance (priority := 100) RegularAlgebraMap.isGeometricallyReduced {R S : Type*
     [CommRing R] [CommRing S] [Algebra R S] [RegularAlgebraMap R S] :
     Algebra.IsGeometricallyReduced R S where
   isReduced_algebraicClosure_tensorProduct p _ := by
-    have : Algebra.IsGeometricallyReduced p.ResidueField (p.Fiber S) :=
-      GeometricallyRegular.isGeometricallyReduced
     let L := AlgebraicClosure p.ResidueField
     exact isReduced_of_injective _
       (Algebra.TensorProduct.cancelBaseChange R p.ResidueField L L S).symm.injective

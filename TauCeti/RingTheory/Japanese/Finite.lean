@@ -48,10 +48,6 @@ theorem isJapanese_iff_forall_isN1_of_finite [IsDomain R] :
     IntermediateField.isFractionRing_algebra_adjoin_of_adjoin_eq_top b.adjoin_range_eq_top
   have : FaithfulSMul R S := FaithfulSMul.of_field_isFractionRing R S (FractionRing R) L
   have := h S
-  have : IsIntegralClosure (integralClosure S L) R L :=
-    TauCeti.IsIntegralClosure.tower_bot (A := S)
-  have : Module.Finite R (integralClosure S L) := .trans S _
-  exact .equiv
-    (IsIntegralClosure.equiv R (integralClosure S L) L (integralClosure R L)).toLinearEquiv
+  exact (finite_integralClosure_iff_of_isIntegral R S L).mp (.trans S _)
 
 end TauCeti.Ring
