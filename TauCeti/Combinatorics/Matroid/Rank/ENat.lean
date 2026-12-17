@@ -8,11 +8,14 @@ module
 public import Mathlib.Combinatorics.Matroid.Rank.ENat
 
 /-!
-# Natural-number truncations of the rank function
+# Ranks of flats and natural-number truncations of the rank function
 
 This file bounds the natural number `(M.eRk X).toNat`, which serves as the rank of `X` in
 rank-generating invariants of finite matroids such as the Tutte polynomial, and characterises the
 independent and the spanning sets through it.
+
+It also gives rank interpolation inside a flat and strict increase of rank above a
+finite-rank flat, used to count the members of saturated flags.
 
 ## Main declarations
 
@@ -82,5 +85,26 @@ lemma spanning_iff_toNat_eRk_eq_toNat_eRank [M.RankFinite] {X : Set α}
   rw [spanning_iff_eRk_le hX, (M.eRk_le_eRank X).ge_iff_eq]
   refine ⟨congrArg ENat.toNat, fun h ↦ ?_⟩
   rw [← ENat.natCast_toNat (M.isRkFinite_set X).eRk_lt_top.ne, h, ENat.natCast_toNat hr]
+
+variable {M} {X F : Set α}
+
+/-- Every intermediate rank occurs among the flats between a subset and a
+flat containing it. This includes infinite rank. -/
+theorem IsFlat.exists_isFlat_eRk_eq (hF : M.IsFlat F) (hXF : X ⊆ F) {n : ℕ∞}
+    (hX : M.eRk X ≤ n) (hn : n ≤ M.eRk F) :
+    ∃ G, M.IsFlat G ∧ X ⊆ G ∧ G ⊆ F ∧ M.eRk G = n := by
+  obtain ⟨I, J, hI, hJ, hIJ⟩ := M.exists_isBasis_subset_isBasis hXF hF.subset_ground
+  obtain ⟨K, hIK, hKJ, hK⟩ := Set.exists_superset_subset_encard_eq hIJ
+    (hI.encard_eq_eRk.trans_le hX) (hn.trans_eq hJ.eRk_eq_encard)
+  exact ⟨_, M.isFlat_closure K, hI.subset_closure.trans (M.closure_mono hIK),
+    (M.closure_mono (hKJ.trans hJ.subset)).trans_eq hF.closure,
+    by rw [eRk_closure_eq, (hJ.indep.subset hKJ).eRk_eq_encard, hK]⟩
+
+/-- Strictly enlarging a finite-rank flat inside the ground set increases rank. -/
+theorem IsFlat.eRk_lt_of_ssubset (hF : M.IsFlat F) (hfin : M.IsRkFinite F)
+    (hFX : F ⊂ X) (hX : X ⊆ M.E := by aesop_mat) : M.eRk F < M.eRk X := by
+  by_contra! h
+  have he := hfin.closure_eq_closure_of_subset_of_eRk_ge_eRk hFX.subset h
+  exact hFX.not_subset ((M.subset_closure X hX).trans_eq (he.symm.trans hF.closure))
 
 end Matroid
