@@ -65,8 +65,10 @@ of paths of loops, and such families differ by a constant class
 (`TauCeti.Floer.SphericalCapClass.mk_vsub_mk_eq_of_continuous`). The halves of the family are
 continuous families (`TauCeti.Floer.continuousOn_outputReceivingMap_family`,
 `TauCeti.Floer.continuous_outputPlaneMap_family`) converging along their ends locally uniformly in
-the member. This file does not identify the class with a class of `u` itself, nor combine it with
-the input planes of `TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Plane`.
+the member. The class is identified with the class of `u` itself relative to the trivial cap at
+`∞`, and so shown not to depend on `h`, in
+`TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.CutHeight`; it is not combined here with the input
+planes of `TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Plane`.
 
 ## Main definitions
 
@@ -88,6 +90,10 @@ the input planes of `TauCeti.Geometry.Symplectic.Floer.Cap.Plumbed.Plane`.
 * `TauCeti.Floer.continuous_outputPlaneMap`,
   `TauCeti.Floer.tendsto_endLoopMap_positive_outputPlaneMap`: the plane half is a continuous map
   of the plane whose end loops converge to the neck loop.
+* `TauCeti.Floer.endLoopMap_positive_outputPlaneMap`: the end loops of the plane half are the loops
+  of `u` along the output end at the clamp heights.
+* `TauCeti.Floer.tendsto_comp_endChart_inf_of_tendsto_cocompact`: the loops of a map tending to `y`
+  at `∞` along the output end converge to the constant loop at `y`.
 * `TauCeti.Floer.continuousOn_outputReceivingMap_family`,
   `TauCeti.Floer.continuous_outputPlaneMap_family`,
   `TauCeti.Floer.continuous_outputNeckLoop_family`: the halves and the neck loops of a continuous
@@ -198,19 +204,50 @@ theorem outputReceivingMap_endChart_of_nonneg (hh : h ≤ -1) {q : Puncture} (hq
   linarith
 
 omit [TopologicalSpace X] in
+/-- **The end loops of the plane half at every height**: at the height `s` of the plane they take
+the values of `u` at the clamp height of `s` (`TauCeti.ThricePuncturedSphere.Puncture.clampHeight`)
+on the output end, at the same angle. That height is `h` from the height `h` on
+(`TauCeti.Floer.endLoopMap_positive_outputPlaneMap_of_le`) and `s` up to the height `h - 1`
+(`TauCeti.ThricePuncturedSphere.Puncture.clampHeight_eq_self_of_le`). -/
+theorem endLoopMap_positive_outputPlaneMap (y : X) (z : ℝ × ℝ) :
+    PSSPlane.positive.endLoopMap (outputPlaneMap h u y) z =
+      u (endChart inf (inf.clampHeight (inf.endRadius h) (inf.endRadius (h - 1)) z.1, z.2)) := by
+  have hne : Complex.equivRealProdCLM (PSSPlane.positive.cylindricalEndLift
+      (↑(PSSPlane.positive.endSign * z.1) + ↑z.2 * Complex.I)) ≠ 0 :=
+    EmbeddingLike.map_ne_zero_iff.2 (PSSPlane.positive.cylindricalEndLift_ne_zero _)
+  rw [PSSPlane.endLoopMap_apply, outputPlaneMap_of_ne_zero u y hne, realChart_equivRealProdCLM,
+    PSSPlane.coordInv_inf_cylindricalEndLift_positive, PSSPlane.endSign_positive, one_mul,
+    realChart_equivRealProdCLM, radialClamp_cylindricalEndLift_clampHeight (inf.endRadius_pos h),
+    endChart_mk]
+  simp
+
+omit [TopologicalSpace X] in
 /-- **The end loops of the plane half from the height `h` on**: at the height `s ≥ h` of the plane
 they take the value of `u` at the height `h` of the output end, at the same angle. -/
 theorem endLoopMap_positive_outputPlaneMap_of_le (y : X) {s : ℝ} (hs : h ≤ s) (t : ℝ) :
     PSSPlane.positive.endLoopMap (outputPlaneMap h u y) (s, t) = u (endChart inf (h, t)) := by
-  have hne : Complex.equivRealProdCLM (PSSPlane.positive.cylindricalEndLift
-      (↑(PSSPlane.positive.endSign * s) + ↑t * Complex.I)) ≠ 0 :=
-    EmbeddingLike.map_ne_zero_iff.2 (PSSPlane.positive.cylindricalEndLift_ne_zero _)
-  rw [PSSPlane.endLoopMap_apply, outputPlaneMap_of_ne_zero u y hne, realChart_equivRealProdCLM,
-    PSSPlane.coordInv_inf_cylindricalEndLift_positive, PSSPlane.endSign_positive, one_mul,
-    ← endChart_mk, endChart_eq_realChart, realChart_radialClamp_realChart_cylindricalEndLift]
-  exact div_nonpos_of_nonpos_of_nonneg
-    (sub_nonpos.2 ((inf.endRadius_le_endRadius_iff).2 hs))
-    (sub_nonneg.2 ((inf.endRadius_le_endRadius_iff).2 (by linarith)))
+  rw [endLoopMap_positive_outputPlaneMap, clampHeight_eq_of_ge (by linarith) hs]
+
+/-- **The loops of a map tending to a point at `∞` along the output end converge to a constant
+loop.** If `u` tends to `y` at `∞`, then its loops along the circles of the output end converge to
+the constant loop at `y` as the height tends to `-∞`: the circles have radius `2 exp (-2πs)`. -/
+theorem tendsto_comp_endChart_inf_of_tendsto_cocompact {y : X}
+    (hy : Tendsto u (cocompact (ℝ × ℝ)) (𝓝 y)) (t : I) :
+    Tendsto (u ∘ endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (Path.refl y t)) := by
+  rw [Path.refl_apply]
+  -- The radius `2 exp (-2πs)` of the circle at the height `s` tends to `∞` as `s → -∞`.
+  have hr : Tendsto (fun z : ℝ × ℝ ↦ ‖Complex.equivRealProdCLM.symm (endChart inf z)‖)
+      (atBot ×ˢ 𝓝 (t : ℝ)) atTop := by
+    simp_rw [norm_equivRealProdCLM_symm_endChart_inf_eq_endRadius, endRadius_def]
+    have hs : Tendsto (fun z : ℝ × ℝ ↦ -(2 * π * z.1)) (atBot ×ˢ 𝓝 (t : ℝ)) atTop :=
+      (tendsto_neg_atBot_atTop.comp
+        (tendsto_id.const_mul_atBot (by positivity : (0 : ℝ) < 2 * π))).comp tendsto_fst
+    exact (Real.tendsto_exp_atTop.comp hs).const_mul_atTop (norm_pos_iff.2 inf.endScale_ne_zero)
+  have hc : Tendsto (endChart inf) (atBot ×ˢ 𝓝 (t : ℝ)) (cocompact (ℝ × ℝ)) :=
+    (Complex.equivRealProdCLM.toHomeomorph.isClosedEmbedding.tendsto_cocompact.comp
+      ((tendsto_norm_atTop_iff_cobounded.1 hr).mono_right Metric.cobounded_le_cocompact)).congr
+      fun z ↦ Complex.equivRealProdCLM.apply_symm_apply _
+  exact hy.comp hc
 
 omit [TopologicalSpace X] in
 /-- Near the pole and off it, the clamp of the plane half is the identity: the inversion
