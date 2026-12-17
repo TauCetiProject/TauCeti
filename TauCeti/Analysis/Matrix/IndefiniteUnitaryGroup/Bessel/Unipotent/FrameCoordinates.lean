@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.BigOperators.Finset.Pairs
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Unipotent.Volume
 public import TauCeti.MeasureTheory.Constructions.Pi
 
@@ -31,25 +32,23 @@ namespace TauCeti
 
 variable {ϱ : ℕ} {κ : Type*}
 
-private abbrev UpperPos (n : ℕ) := {p : Fin n × Fin n // p.1 < p.2}
-
 /-- The frame, middle and dual columns partition the free complex positions. -/
 private def frameIndex (ϱ : ℕ) (κ : Type*) :
-    UpperPos (ϱ + 1) ⊕ (Fin ϱ × κ) ⊕ UpperPos ϱ ≃
+    FinStrictUpper (ϱ + 1) ⊕ (Fin ϱ × κ) ⊕ FinStrictUpper ϱ ≃
       {x : Fin ϱ × BesselIndex ϱ κ // IsBesselUFreePos x} where
   toFun
-    | .inl ⟨(a, b), h⟩ => ⟨(⟨a, by change a < b at h; omega⟩, besselFrame b),
-        by change a < b at h; simp; omega⟩
+    | .inl ⟨(a, b), h⟩ => ⟨(⟨a, by dsimp only at h; omega⟩, besselFrame b),
+        by dsimp only at h; simp; omega⟩
     | .inr (.inl (a, i)) => ⟨(a, .inr (.inl (.inl i))), by simp; omega⟩
     | .inr (.inr ⟨(a, b), h⟩) => ⟨(a, .inr (.inr b)),
-        by change a < b at h; simp; omega⟩
+        by dsimp only at h; simp; omega⟩
   invFun := by
     rintro ⟨⟨a, j⟩, h⟩
     rcases j with b | (i | ⟨⟩) | b <;> simp at h
     · exact .inl ⟨(a.castSucc, b.castSucc), by simp; omega⟩
     · exact .inr (.inl (a, i))
     · exact .inl ⟨(a.castSucc, Fin.last ϱ), Fin.castSucc_lt_last a⟩
-    · exact .inr (.inr ⟨(a, b), by change a < b; omega⟩)
+    · exact .inr (.inr ⟨(a, b), by dsimp only; omega⟩)
   left_inv := by
     rintro (⟨⟨a, b⟩, h⟩ | ⟨a, i⟩ | ⟨⟨a, b⟩, h⟩)
     · dsimp only
@@ -66,7 +65,7 @@ private def frameIndex (ϱ : ℕ) (κ : Type*) :
 
 /-- Reindex the complex entries and retain the imaginary diagonal coordinates. -/
 private noncomputable def splitEntries (ϱ : ℕ) (κ : Type*) :
-    BesselUFreeCoords ϱ κ ≃ᵐ (UpperPos (ϱ + 1) → ℂ) × BesselFreeCoords ϱ κ :=
+    BesselUFreeCoords ϱ κ ≃ᵐ (FinStrictUpper (ϱ + 1) → ℂ) × BesselFreeCoords ϱ κ :=
   let e := (MeasurableEquiv.piCongrLeft (fun _ ↦ ℂ) (frameIndex ϱ κ)).symm.trans
     ((MeasurableEquiv.sumPiEquivProdPi _).trans (.prodCongr (.refl _)
       ((MeasurableEquiv.sumPiEquivProdPi _).trans
@@ -81,7 +80,7 @@ variable [Fintype κ] [DecidableEq κ] {N : ℂ} [NeZero N]
 /-- Read the strict upper triangle on the frame and the remaining free entries of `U`. -/
 noncomputable def besselUFrameFreeEntries (hN : star N = N) :
     besselU ϱ (middleGram (κ := κ) N) ≃ᵐ
-      ({p : Fin (ϱ + 1) × Fin (ϱ + 1) // p.1 < p.2} → ℂ) × BesselFreeCoords ϱ κ :=
+      (FinStrictUpper (ϱ + 1) → ℂ) × BesselFreeCoords ϱ κ :=
   (besselUFreeEntriesMeasurableEquiv hN).trans (splitEntries ϱ κ)
 
 /-- Both components read entries of the original matrix, without a change of basis. -/
@@ -94,17 +93,15 @@ noncomputable def besselUFrameFreeEntries (hN : star N = N) :
           ((u : GL (BesselIndex ϱ κ) ℂ) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)) := by
   simp only [besselUFrameFreeEntries, MeasurableEquiv.trans_apply,
     besselUFreeEntriesMeasurableEquiv_apply, besselFreeEntries_def]
-  have read (p : UpperPos (ϱ + 1) ⊕ (Fin ϱ × κ) ⊕ UpperPos ϱ) :=
+  have read (p : FinStrictUpper (ϱ + 1) ⊕ (Fin ϱ × κ) ⊕ FinStrictUpper ϱ) :=
     (Equiv.piCongrLeft_symm_apply (fun _ ↦ ℂ) (frameIndex ϱ κ)
       (besselUFreeEntries ((u : GL (BesselIndex ϱ κ) ℂ) :
       Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) ℂ)).1 p).trans (besselUFreeEntries_fst_apply _ _)
   refine Prod.ext (funext fun ⟨⟨a, b⟩, h⟩ ↦ ?_) (Prod.ext (funext fun i ↦ funext fun j ↦ ?_)
     (Prod.ext (funext fun p ↦ ?_) ?_))
-  · cases a using Fin.lastCases
-    · exact False.elim (not_lt_of_ge (Fin.le_last b) h)
-    · rename_i i
-      simp only [besselFrame_castSucc]
-      exact read (.inl ⟨(i.castSucc, b), h⟩)
+  · dsimp only
+    rw [besselFrame_eq_inl (b := a) (Fin.val_lt_last (Fin.ne_last_of_lt h))]
+    exact read (.inl ⟨(a, b), h⟩)
   · exact read (.inr (.inl (i, j)))
   · exact read (.inr (.inr p))
   · exact funext (besselUFreeEntries_snd_apply _)
@@ -125,10 +122,10 @@ theorem measurePreserving_besselUFrameFreeEntries (hN : star N = N) :
   · refine MeasurePreserving.trans (μb := volume) volume_preserving_prodAssoc ?_
     -- Resolve finiteness of the factors before assembling the nested product.
     have : SigmaFinite (volume : Measure (Fin ϱ → κ → ℂ)) := inferInstance
-    have : SigmaFinite (volume : Measure (UpperPos ϱ → ℂ)) := inferInstance
-    have last := (MeasurePreserving.id (volume : Measure (UpperPos (ϱ + 1) → ℂ))).prod
+    have : SigmaFinite (volume : Measure (FinStrictUpper ϱ → ℂ)) := inferInstance
+    have last := (MeasurePreserving.id (volume : Measure (FinStrictUpper (ϱ + 1) → ℂ))).prod
       (measurePreserving_prodAssoc (volume : Measure (Fin ϱ → κ → ℂ))
-        (volume : Measure (UpperPos ϱ → ℂ)) (volume : Measure (Fin ϱ → ℝ)))
+        (volume : Measure (FinStrictUpper ϱ → ℂ)) (volume : Measure (Fin ϱ → ℝ)))
     exact last
 
 end TauCeti
