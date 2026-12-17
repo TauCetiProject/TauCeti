@@ -56,7 +56,7 @@ theorem analyticAt_uncurry_regularizedHGFun_one_pair (p : ℂ × ℂ × ℂ) :
     ((analyticAt_const (v := ![1])).prod (h.prod (analyticAt_snd.comp analyticAt_snd)))).congr
     (Eventually.of_forall fun q => ?_)
   simp only [Function.comp_apply, Fin.univ_val_map]
-  rfl
+  simp [List.ofFn_succ, Multiset.insert_eq_cons, ← Multiset.cons_coe]
 
 /-- `𝐅₁₂(b₁, b₂; x)` composed with three functions analytic at `y` is analytic at `y`. -/
 @[fun_prop]

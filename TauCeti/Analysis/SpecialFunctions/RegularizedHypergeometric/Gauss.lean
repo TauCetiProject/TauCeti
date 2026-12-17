@@ -519,7 +519,7 @@ theorem analyticAt_uncurry_regularizedGaussHGFun {p : ℂ × ℂ × ℂ × ℂ} 
     (Eventually.of_forall fun q => ?_)
   simp only [Function.comp_apply, Fin.univ_val_map]
   rw [regularizedGaussHGFun, regularizedGaussHGFunSeries, ← regularizedHGFun]
-  rfl
+  simp [List.ofFn_succ, Multiset.insert_eq_cons, ← Multiset.cons_coe]
 
 /-- `Complex.regularizedGaussHGFun` composed with four analytic functions is analytic wherever the
 fourth function takes values in the open unit disk. -/
