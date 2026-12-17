@@ -75,7 +75,7 @@ that the circle is two closed intervals glued at their endpoints `±1`.
   complex exponentials on the circle.
 * `Complex.exists_circle_eq_add_div_two`: every point of the closed unit disc is the midpoint of
   two points of the circle.
-* `Circle.exists_pow_nat_eq` and `Circle.instRootableByNat`: the circle group has roots of every
+* `Circle.exists_pow_nat_eq` and `Circle.instIsRootableByNat`: the circle group has roots of every
   positive integral degree.
 * `Circle.isSquare`: every point of the circle is a square.
 * `Circle.exp_pow_eq_one_iff`: `exp (i θ)` is an `n`-th root of unity exactly when `θ` is an
@@ -253,8 +253,8 @@ theorem exists_pow_nat_eq (z : Circle) {n : ℕ} (hn : n ≠ 0) : ∃ y : Circle
     rw [← exp_nsmul, nsmul_eq_mul, mul_div_cancel₀ _ (Nat.cast_ne_zero.2 hn), exp_arg]⟩
 
 /-- Every element of the complex unit circle has a root of each positive integral degree. -/
-noncomputable instance instRootableByNat : RootableBy Circle ℕ :=
-  rootableByOfPowLeftSurj Circle ℕ fun hn z ↦ z.exists_pow_nat_eq hn
+instance instIsRootableByNat : IsRootableBy Circle ℕ :=
+  ⟨fun z _ hn ↦ z.exists_pow_nat_eq hn⟩
 
 /-- **The `n`-th roots of unity among the exponentials.** For `n ≠ 0`, `exp (i θ) ^ n = 1` exactly
 when `θ` is an integer multiple of `2π / n`. -/

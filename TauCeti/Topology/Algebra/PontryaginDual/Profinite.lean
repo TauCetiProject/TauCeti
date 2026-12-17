@@ -41,8 +41,8 @@ exactly when its dual is torsion-free.
   nonarchimedean group is torsion.
 * `IsMulTorsion.totallyDisconnectedSpace_pontryaginDual` — a torsion monoid has a totally
   disconnected dual.
-* `PontryaginDual.rootableByOfProfiniteTorsionFree` — the dual of a torsion-free profinite
-  abelian group is divisible.
+* `PontryaginDual.isRootableBy_of_profinite_of_isMulTorsionFree` — the dual of a torsion-free
+  profinite abelian group is divisible.
 
 ## References
 
@@ -285,20 +285,19 @@ section Divisibility
 variable {G : Type*} [Monoid G] [TopologicalSpace G]
 
 /-- The Pontryagin dual of a divisible monoid is torsion-free. -/
-theorem isMulTorsionFree_of_rootableBy [RootableBy G ℕ] :
+theorem isMulTorsionFree_of_isRootableBy [IsRootableBy G ℕ] :
     IsMulTorsionFree (PontryaginDual G) where
   eq_of_pow_eq_pow_of_commute {n} hn {χ ψ} _ h := PontryaginDual.ext fun x ↦ by
-    obtain ⟨y, rfl⟩ := RootableBy.surjective_pow G ℕ hn x
+    obtain ⟨y, rfl⟩ := IsRootableBy.surjective_pow (A := G) (α := ℕ) hn x
     simpa only [pow_apply, map_pow] using DFunLike.congr_fun h y
 
 variable {K : Type*} [CommGroup K] [TopologicalSpace K] [T1Space K]
   [CompactSpace K] [NonarchimedeanGroup K]
 
 /-- The Pontryagin dual of a torsion-free profinite abelian group is divisible. -/
-@[instance_reducible]
-noncomputable def rootableByOfProfiniteTorsionFree [IsMulTorsionFree K] :
-    RootableBy (PontryaginDual K) ℕ :=
-  rootableByOfPowLeftSurj _ _ fun {n} hn χ ↦ by
+instance isRootableBy_of_profinite_of_isMulTorsionFree [IsMulTorsionFree K] :
+    IsRootableBy (PontryaginDual K) ℕ :=
+  (isRootableBy_iff_pow_surjective _ _).2 fun {n} hn χ ↦ by
     let f : K →ₜ* K := ⟨powMonoidHom n, continuous_id.pow n⟩
     let : HasUniqueRoots K := IsMulTorsionFree.hasUniqueRoots
     have hf : IsClosedEmbedding f := f.continuous.isClosedEmbedding (pow_left_injective hn)
@@ -309,24 +308,24 @@ noncomputable def rootableByOfProfiniteTorsionFree [IsMulTorsionFree K] :
       _ = χ x := (map_apply f ψ x).symm.trans (DFunLike.congr_fun hψ x)
 
 /-- A profinite abelian group is torsion-free exactly when its dual is divisible. -/
-theorem nonempty_rootableBy_dual_iff_of_profinite :
-    Nonempty (RootableBy (PontryaginDual K) ℕ) ↔ IsMulTorsionFree K := by
+theorem isRootableBy_dual_iff_of_profinite :
+    IsRootableBy (PontryaginDual K) ℕ ↔ IsMulTorsionFree K := by
   constructor
-  · rintro ⟨h⟩
-    let : IsMulTorsionFree (PontryaginDual (PontryaginDual K)) := isMulTorsionFree_of_rootableBy
+  · intro h
+    let : IsMulTorsionFree (PontryaginDual (PontryaginDual K)) := isMulTorsionFree_of_isRootableBy
     exact eval_injective_of_nonarchimedean.isMulTorsionFree (eval (G := K)).toMonoidHom
   · intro h
-    exact ⟨rootableByOfProfiniteTorsionFree⟩
+    infer_instance
 
 /-- A discrete abelian group is divisible exactly when its dual is torsion-free. -/
-theorem nonempty_rootableBy_iff_of_discrete {D : Type*}
+theorem isRootableBy_iff_of_discrete {D : Type*}
     [CommGroup D] [TopologicalSpace D] [DiscreteTopology D] :
-    Nonempty (RootableBy D ℕ) ↔ IsMulTorsionFree (PontryaginDual D) := by
+    IsRootableBy D ℕ ↔ IsMulTorsionFree (PontryaginDual D) := by
   constructor
-  · rintro ⟨h⟩
-    exact isMulTorsionFree_of_rootableBy
   · intro h
-    refine ⟨rootableByOfPowLeftSurj D ℕ fun {n} hn x ↦ ?_⟩
+    exact isMulTorsionFree_of_isRootableBy
+  · intro h
+    refine (isRootableBy_iff_pow_surjective D ℕ).2 fun {n} hn x ↦ ?_
     by_contra hx
     let N := (powMonoidHom (α := D) n).range
     let q := N.quotientMkContinuousMonoidHom

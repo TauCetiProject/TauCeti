@@ -106,10 +106,10 @@ triangular group are the inverses of its diagonal entries. -/
 theorem val_inv_apply_self_of_mem_blockTriangularGroup {K : Type*} [Field K] {b : m → α}
     (ho : Function.Injective b) {g : GL m K} (hg : g ∈ blockTriangularGroup K b) (a : m) :
     (↑g⁻¹ : Matrix m m K) a a = ((g : Matrix m m K) a a)⁻¹ := by
-  refine eq_inv_of_mul_eq_one_right ?_
-  rw [← (mem_blockTriangularGroup_iff.1 hg).mul_apply_self
-    (mem_blockTriangularGroup_iff.1 (inv_mem hg)) ho]
-  simp
+  refine eq_inv_of_mul_eq_one_left ?_
+  simpa only [Matrix.coe_units_inv, Pi.mul_apply, Pi.one_apply, Matrix.diag_apply] using
+    congrFun ((mem_blockTriangularGroup_iff.1 hg).diag_inv_mul_diag ho
+      ((Matrix.isUnit_iff_isUnit_det _).mp g.isUnit)) a
 
 /-- Every invertible matrix is block upper triangular when all indices have the same rank. -/
 @[simp]
@@ -224,7 +224,8 @@ def diag : upperTriangularGroup m R →* (m → Rˣ) :=
         funext i
         simp
       map_mul' := fun g h ↦ funext fun i ↦
-        Matrix.mul_apply_diag_of_isUpperTriangular (isUpperTriangular g) (isUpperTriangular h) i }
+        congrFun (Matrix.IsUpperTriangular.diag_mul (isUpperTriangular g) (isUpperTriangular h))
+          i }
 
 /-- The value in `R` of the `i`-th coordinate of `diag g` is the `i`-th diagonal entry of `g`. -/
 @[simp]

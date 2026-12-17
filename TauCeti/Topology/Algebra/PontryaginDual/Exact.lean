@@ -76,7 +76,7 @@ private theorem exists_map_eq_of_comap_le_ker (N : OpenSubgroup B) (χ : Pontrya
   let q := N.toSubgroup.quotientMkContinuousMonoidHom
   have hker : (q.toMonoidHom.comp f.toMonoidHom).ker ≤ χ.ker := by
     rwa [← MonoidHom.comap_ker, N.toSubgroup.ker_quotientMkContinuousMonoidHom]
-  obtain ⟨ψ, hψ⟩ := (MonoidHom.exists_comp_eq_iff_ker_le_ker_of_rootableBy
+  obtain ⟨ψ, hψ⟩ := (MonoidHom.exists_comp_eq_iff_ker_le_ker_of_isRootableBy
     (q.toMonoidHom.comp f.toMonoidHom) χ.toMonoidHom).2 hker
   let ψ' : PontryaginDual (B ⧸ N.toSubgroup) := ⟨ψ, continuous_of_discreteTopology⟩
   refine ⟨map q ψ', PontryaginDual.ext fun a ↦ ?_, fun b hb ↦ ?_⟩
