@@ -15,22 +15,16 @@ import TauCeti.LinearAlgebra.Projection
 /-!
 # Products and norms of orthogonal projections
 
-For submodules `U` and `V` of an inner product space admitting orthogonal projections `P_U` and
-`P_V`, the two products `P_U P_V` and `P_V P_U` have the same operator norm. Since
-`P_V P_U = (P_U P_V)†`, this is the identity `‖T‖ = ‖T†‖`, stated here without any completeness
-hypothesis on the ambient space, where the adjoint of a bounded operator need not exist.
+Orthogonal projections onto submodules `U`, `V` satisfy `‖P_U P_V‖ = ‖P_V P_U‖` by the adjoint
+identity `‖T†‖ = ‖T‖`, without assuming completeness of the ambient inner product space.
 
-A linear map `T P_U` that factors through the projection onto `U` has rank at most `rank U`, hence
-at most `dim U` when `U` is finite-dimensional. For subspaces `U` and `V` of the same finite
-dimension, `U ⊓ Vᗮ` and `V ⊓ Uᗮ` have the same dimension. The orthogonal complement of a nonzero
-vector has codimension one, that of the
-span of a finite linearly independent family has codimension its cardinality, and fewer than
-`dim E` vectors have a common nonzero orthogonal vector, which may be taken of norm one. In rank at
-least two, possibly infinite, every vector has an orthogonal unit vector, so two vectors of a real
-space make nonacute angles with a common vector orthogonal to their difference; the segment between
-two vectors of norm `r` making a nonacute angle stays outside the ball of radius `r / 2`. A nonzero
-vector followed by a linearly independent family in its orthogonal complement is linearly
-independent.
+Composing a linear map with `P_U` bounds its rank by `rank U`. Equal-dimensional finite subspaces
+satisfy `dim (U ⊓ Vᗮ) = dim (V ⊓ Uᗮ)`. The orthogonal complement of a finite independent family
+has codimension its cardinality. Fewer than `dim E` vectors admit a common orthogonal unit vector.
+In rank at least two every vector admits one; thus two real vectors make nonacute angles with a
+common vector orthogonal to their difference. A segment between vectors of norm `r` making a
+nonacute angle stays outside the ball of radius `r / 2`. A nonzero vector extends any linearly
+independent family in its orthogonal complement.
 
 In a seminormed inner product space, the explicit projection `z - (⟪ν, z⟫ / ‖ν‖²) ν` is orthogonal
 to `ν` and does not increase norms, and neither does the projection `(⟪ν, z⟫ / ‖ν‖²) ν` onto the
@@ -271,8 +265,7 @@ theorem starProjection_congr {K₁ K₂ : Submodule 𝕜 E} [K₁.HasOrthogonalP
 to the complement of `Z` inside `V`. -/
 theorem starProjection_eq_iff_mem_orthogonal_inf {𝕜 E : Type*} [RCLike 𝕜]
     [NormedAddCommGroup E] [InnerProductSpace 𝕜 E] {Z V : Submodule 𝕜 E}
-    [Z.HasOrthogonalProjection] [V.HasOrthogonalProjection]
-    (hZ : Z ≤ V) {x : E} :
+    [Z.HasOrthogonalProjection] [V.HasOrthogonalProjection] (hZ : Z ≤ V) {x : E} :
     Z.starProjection x = V.starProjection x ↔ x ∈ (V ⊓ Zᗮ)ᗮ := by
   constructor
   · intro h
@@ -818,8 +811,7 @@ section Commute
 theorem apply_starProjection_eq_of_forall_mem_orthogonal
     {F : Type*} [AddZeroClass F] {G : Type*} [FunLike G E F] [AddHomClass G E F]
     {U : Submodule 𝕜 E} [U.HasOrthogonalProjection] {T : G}
-    (hker : ∀ x ∈ Uᗮ, T x = 0) (x : E) :
-    T (U.starProjection x) = T x := by
+    (hker : ∀ x ∈ Uᗮ, T x = 0) (x : E) : T (U.starProjection x) = T x := by
   have h := congrArg T (sub_add_cancel x (U.starProjection x))
   rwa [map_add, hker _ (U.sub_starProjection_mem_orthogonal x), zero_add] at h
 
@@ -841,6 +833,12 @@ theorem mul_starProjection_eq_self {U : Submodule 𝕜 E} [U.HasOrthogonalProjec
   ext x
   simpa only [_root_.mul_apply_eq_comp] using
     U.apply_starProjection_eq_of_forall_mem_orthogonal hker x
+
+/-- `T * U.starProjection` vanishes exactly when the bounded operator `T` vanishes on `U`. -/
+theorem mul_starProjection_eq_zero_iff {U : Submodule 𝕜 E} [U.HasOrthogonalProjection]
+    {T : E →L[𝕜] E} : T * U.starProjection = 0 ↔ ∀ u ∈ U, T u = 0 :=
+  ⟨fun h u hu ↦ by simpa [U.starProjection_eq_self_iff.2 hu] using congr($h u),
+    fun h ↦ ContinuousLinearMap.ext fun x ↦ h _ (U.starProjection_apply_mem x)⟩
 
 /-- An operator into `E` is fixed by left composition with `U.starProjection` exactly when its
 range lies in `U`. -/
@@ -1335,8 +1333,7 @@ theorem normalPart_def (Θ Δ : E →ₗ[𝕜] F') [(range Θ)ᗮ.HasOrthogonalP
 /-- The canonical normal part operation `Δ ↦ Θ.normalPart Δ` is idempotent. -/
 @[simp]
 theorem normalPart_normalPart (Θ Δ : E →ₗ[𝕜] F') [(range Θ)ᗮ.HasOrthogonalProjection]
-    [(ker Θ).HasOrthogonalProjection] :
-    Θ.normalPart (Θ.normalPart Δ) = Θ.normalPart Δ := by
+    [(ker Θ).HasOrthogonalProjection] : Θ.normalPart (Θ.normalPart Δ) = Θ.normalPart Δ := by
   simp only [normalPart_def]
   exact (range Θ)ᗮ.starProjection_comp_comp_starProjection_idem (ker Θ) Δ
 
@@ -1428,8 +1425,11 @@ theorem comp_starProjection_orthogonal_ker_of_ker_le {G : Type*} [AddCommMonoid 
 complement of its kernel does not change it. -/
 @[simp]
 theorem comp_starProjection_orthogonal_ker (u : E →L[𝕜] F) [u.ker.HasOrthogonalProjection] :
-    u ∘L u.kerᗮ.starProjection = u :=
-  u.comp_starProjection_orthogonal_ker_of_ker_le u le_rfl
+    u ∘L u.kerᗮ.starProjection = u := u.comp_starProjection_orthogonal_ker_of_ker_le u le_rfl
+
+/-- A continuous linear map takes the same value at `x` and at its projection onto `(ker u)ᗮ`. -/
+theorem apply_starProjection_orthogonal_ker (u : E →L[𝕜] F) [u.ker.HasOrthogonalProjection]
+    (x : E) : u (u.kerᗮ.starProjection x) = u x := congr($(u.comp_starProjection_orthogonal_ker) x)
 
 end ContinuousLinearMap
 

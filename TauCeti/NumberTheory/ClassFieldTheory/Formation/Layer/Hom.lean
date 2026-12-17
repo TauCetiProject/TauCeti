@@ -148,12 +148,12 @@ theorem exists_cohomologyMap_H2π (c : cocycles₂ (L.rep F)) :
 /-- The map `H^r(U/V, A^V) ⟶ H^r(U'/V', A'^{V'})` of Tate cohomology induced by a layer morphism,
 in every integer degree: the Tate map of its compatible pair. -/
 def tateCohomologyMap (r : ℤ) : L.TateH F r ⟶ L'.TateH F' r :=
-  TateCohomology.map E.isIntertwiningMap r
+  TateCohomology.map _ E.isIntertwiningMap.toRes r
 
 /-- The map of Tate cohomology induced by a layer morphism is the Tate map of its compatible
 pair. -/
 theorem tateCohomologyMap_def (r : ℤ) :
-    E.tateCohomologyMap r = TateCohomology.map E.isIntertwiningMap r :=
+    E.tateCohomologyMap r = TateCohomology.map _ E.isIntertwiningMap.toRes r :=
   (rfl)
 
 /-- **In positive degrees the Tate and ordinary maps agree**, through the identifications
@@ -167,28 +167,30 @@ theorem tateCohomologyMap_tateHIsoH_inv (n : ℕ) [NeZero n] (u : L.H F n) :
   -- The Tate map of the pair is, in positive degrees, the change-of-group map of ordinary
   -- cohomology along `galEquiv.symm`, which is how `cohomologyMap` is defined.
   have hm : (TateCohomology.isoGroupCohomology n).hom.app (L'.rep F')
-      (TateCohomology.map E.isIntertwiningMap n
+      (TateCohomology.map _ E.isIntertwiningMap.toRes n
         (((TateCohomology.isoGroupCohomology n).app (L.rep F)).inv u)) =
       E.cohomologyMap n ((TateCohomology.isoGroupCohomology n).hom.app (L.rep F)
           (((TateCohomology.isoGroupCohomology n).app (L.rep F)).inv u)) :=
     ConcreteCategory.congr_hom (TateCohomology.map_comp_isoGroupCohomology_hom
-      E.isIntertwiningMap n) _
+      E.isIntertwiningMap.toRes (Representation.IsIntertwiningMap.ofRes E.isIntertwiningMap)
+      (by simp) n) _
   exact hm.trans <| congrArg _ (((TateCohomology.isoGroupCohomology n).app
     (L.rep F)).inv_hom_id_apply u)
 
 /-- The isomorphism `H^r(U/V, ℤ) ≅ H^r(U'/V', ℤ)` of Tate cohomology with trivial integral
 coefficients induced by the isomorphism of Galois groups of a layer morphism. -/
 def trivialTateCohomologyIso (r : ℤ) : L.TrivialTateH r ≅ L'.TrivialTateH r :=
-  TateCohomology.mapIso (e := E.galEquiv)
-    (Rep.isIntertwiningMap_trivial ℤ (E.galEquiv : L.Gal →* L'.Gal)) r
+  TateCohomology.mapIso E.galEquiv (LinearEquiv.refl ℤ ℤ)
+    (fun γ ↦ LinearMap.ext ((Rep.isIntertwiningMap_trivial ℤ
+        (E.galEquiv : L.Gal →* L'.Gal)).isIntertwining γ)) r
 
 /-- The isomorphism of Tate cohomology with trivial coefficients is the Tate map of the pair formed
 by the isomorphism of Galois groups and the identity of `ℤ`. -/
 theorem trivialTateCohomologyIso_hom (r : ℤ) :
     (E.trivialTateCohomologyIso r).hom =
-      TateCohomology.map (e := E.galEquiv)
-        (Rep.isIntertwiningMap_trivial ℤ (E.galEquiv : L.Gal →* L'.Gal)) r :=
-  TateCohomology.mapIso_hom _ r
+      TateCohomology.map E.galEquiv (Rep.isIntertwiningMap_trivial ℤ
+          (E.galEquiv : L.Gal →* L'.Gal)).toRes r :=
+  TauCeti.TateCohomology.mapIso_hom_eq_map_toRes _ r
 
 /-- **In degree `-2` the map is the induced isomorphism of abelianized Galois groups**, under the
 identifications `H^{-2}(U/V, ℤ) ≃ (U/V)^ab` of the two layers. -/
@@ -207,8 +209,9 @@ theorem tateHMinusTwoEquivAbelianization_trivialTateCohomologyIso_apply
 level is an invariant of the coefficient module, and its image is the image of that invariant
 (`groundMap_apply_coe`). -/
 def groundMap : F.level L.ground →ₗ[ℤ] F'.level L'.ground :=
-  (L'.groundLevelEquiv F').toLinearMap ∘ₗ TateCohomology.mapInvariants E.isIntertwiningMap ∘ₗ
-    (L.groundLevelEquiv F).symm.toLinearMap
+  (L'.groundLevelEquiv F').toLinearMap ∘ₗ
+    TateCohomology.mapInvariants (MulEquiv.surjective _) E.isIntertwiningMap.toRes ∘ₗ
+      (L.groundLevelEquiv F).symm.toLinearMap
 
 -- The `simp` lemma below states its left-hand side through `dsimp% only`; see the implementation
 -- notes of `Formation/Basic.lean`.
@@ -220,7 +223,8 @@ theorem groundMap_apply_coe (a : F.level L.ground) :
       E.coeffMap (Submodule.inclusion (L.level_ground_le_level_top F) a) := by
   simp only [groundMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
     NormalLayer.groundLevelEquiv_apply_coe]
-  rw [TateCohomology.mapInvariants_apply_coe]
+  rw [TateCohomology.mapInvariants_apply_coe,
+    Representation.IsIntertwiningMap.toRes_hom_toLinearMap]
   exact congrArg (fun y ↦ ((E.coeffMap y : F'.level L'.top) : F'.toRep.V))
     (Subtype.ext (L.groundLevelEquiv_symm_apply_coe F a))
 
@@ -228,7 +232,8 @@ theorem groundMap_apply_coe (a : F.level L.ground) :
 map of invariants. -/
 theorem groundMap_groundLevelEquiv (x : (L.rep F).ρ.invariants) :
     E.groundMap (L.groundLevelEquiv F x) =
-      L'.groundLevelEquiv F' (TateCohomology.mapInvariants E.isIntertwiningMap x) := by
+      L'.groundLevelEquiv F'
+        (TateCohomology.mapInvariants (MulEquiv.surjective _) E.isIntertwiningMap.toRes x) := by
   simp [groundMap]
 
 /-- **A layer morphism commutes with the norms** `N_{U/V}` and `N_{U'/V'}`. -/
@@ -301,7 +306,8 @@ theorem cohomologyMap_artinCharacterCup (a : F.level L.ground)
     ContCohomology.characterCarry_comp, map_zsmul, MonoidHom.coe_ofClass,
     Group.abelianizationCongr_of, MulEquiv.apply_symm_apply]
   congr 2
-  rw [TateCohomology.mapInvariants_apply_coe]
+  rw [TateCohomology.mapInvariants_apply_coe,
+    Representation.IsIntertwiningMap.toRes_hom_toLinearMap]
   -- `ofRes` acts on vectors as the coefficient homomorphism.
   exact LinearMap.congr_fun
     (Representation.IsIntertwiningMap.ofRes_hom_toLinearMap E.isIntertwiningMap) _
@@ -319,12 +325,12 @@ theorem cupClass_layerHom {F : Formation G} {L : NormalLayer G} {F' : Formation 
   have hφ := E.isIntertwiningMap
   have h₀ := Rep.isIntertwiningMap_trivial (R := ℤ) ℤ (E.galEquiv : L.Gal →* L'.Gal)
   -- The pair commutes with the left unitors `ℤ ⊗ A^V ≅ A^V`.
-  have hl := TateCohomology.tateCohomologyFunctor_map_comp_map (h₀.tensor hφ) hφ
+  have hl := TateCohomology.tateCohomologyFunctor_map_comp_map_toRes (h₀.tensor hφ) hφ
     (λ_ (L.rep F)).hom (λ_ (L'.rep F')).hom (TensorProduct.ext' fun n c ↦ by simp) (r + 2)
   simp only [cupClass_apply, ← E.tateCohomologyMap_tateHIsoH_inv 2,
     LayerHom.trivialTateCohomologyIso_hom, LayerHom.tateCohomologyMap_def]
   rw [← ModuleCat.comp_apply, hl, ModuleCat.comp_apply]
-  exact congrArg _ (TateCohomology.map_cup h₀ hφ r 2 (r + 2) _ x _)
+  exact congrArg _ (TateCohomology.map_cup_toRes h₀ hφ r 2 (r + 2) _ x _)
 
 /-! ### Equivariant maps of coefficient modules -/
 

@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Complex
 public import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 public import Mathlib.MeasureTheory.Group.Measure
-public import Mathlib.Probability.Independence.Basic
+public import Mathlib.Probability.IdentDistribIndep
 
 import Mathlib.Analysis.RCLike.Lemmas
 
@@ -22,7 +22,10 @@ changes leave unchanged. When the joint law of random scalars `rᵢ` has this in
 ## Main results
 
 * `ProbabilityTheory.iIndepFun.map_units_smul_eq`: the joint law of independent random
-  variables with symmetric laws is invariant under coordinatewise sign changes.
+  variables is invariant under sign changes at coordinates with symmetric laws.
+* `ProbabilityTheory.iIndepFun.eLpNorm_sum_units_smul_eq_of_isNegInvariant_of_ne`:
+  sign changes preserve the norm of an independent vector sum when all but one law is
+  invariant under negation.
 * `TauCeti.eLpNorm_sum_units_smul_smul_eq_of_map_units_smul_eq`: if the joint law of random
   scalars is invariant under a sign change, so is the `Lᵖ` norm of a sum of vectors weighted by
   them.
@@ -37,12 +40,12 @@ namespace TauCeti
 
 variable {Ω ι : Type*} [MeasurableSpace Ω]
 
-/-- Changing the signs of independent random variables with symmetric laws does not change
-their joint law. -/
+/-- Changing the signs of independent random variables does not change their joint law
+provided every coordinate whose sign changes has a law invariant under negation. -/
 theorem _root_.ProbabilityTheory.iIndepFun.map_units_smul_eq [Finite ι] {E : Type*}
     [AddCommGroup E] [MeasurableSpace E] [MeasurableNeg E] {μ : Measure Ω} {r : ι → Ω → E}
     (hind : iIndepFun r μ) (hr : ∀ i, AEMeasurable (r i) μ)
-    (hsymm : ∀ i, (μ.map (r i)).IsNegInvariant) (ε : ι → ℤˣ) :
+    {ε : ι → ℤˣ} (hsymm : ∀ i, ε i ≠ 1 → (μ.map (r i)).IsNegInvariant) :
     μ.map (fun ω i => ε i • r i ω) = μ.map (fun ω i => r i ω) := by
   have := Fintype.ofFinite ι
   have := hind.isProbabilityMeasure
@@ -57,10 +60,51 @@ theorem _root_.ProbabilityTheory.iIndepFun.map_units_smul_eq [Finite ι] {E : Ty
   rcases Int.units_eq_one_or (ε i) with h | h
   · simp [h]
   · -- the law of `-rᵢ` is the image of the law of `rᵢ` under negation
-    have := hsymm i
+    have := hsymm i (by rw [h]; decide)
     simpa [h, Function.comp_def] using
       ((AEMeasurable.map_map_of_aemeasurable measurable_neg.aemeasurable (hr i)).symm.trans
         (Measure.map_neg_eq_self _))
+
+section VectorSum
+
+variable {E : Type*} [Fintype ι] [NormedAddCommGroup E] [MeasurableSpace E]
+  [BorelSpace E] {μ : Measure Ω} {Z : ι → Ω → E}
+
+/-- Sign changes preserve the extended `Lᵖ` norm of a sum of independent random vectors
+when all but one of their laws are invariant under negation. This holds for every exponent,
+including those below one and infinity, and does not require finite moments. -/
+theorem _root_.ProbabilityTheory.iIndepFun.eLpNorm_sum_units_smul_eq_of_isNegInvariant_of_ne
+    (hind : iIndepFun Z μ) (hZ : ∀ i, AEStronglyMeasurable (Z i) μ)
+    (j : ι) (hsymm : ∀ i, i ≠ j → (μ.map (Z i)).IsNegInvariant)
+    (ε : ι → ℤˣ) (p : ℝ≥0∞) :
+    eLpNorm (fun ω ↦ ∑ i, ε i • Z i ω) p μ = eLpNorm (fun ω ↦ ∑ i, Z i ω) p μ := by
+  have := hind.isProbabilityMeasure
+  let δ : ι → ℤˣ := fun i ↦ (ε j)⁻¹ * ε i
+  have hidJoint : IdentDistrib (fun ω i ↦ Z i ω) (fun ω i ↦ δ i • Z i ω) μ μ :=
+    ⟨AEMeasurable.of_eval (fun i ↦ (hZ i).aemeasurable),
+      AEMeasurable.of_eval (fun i ↦ (hZ i).aemeasurable.const_smul (δ i)),
+      (hind.map_units_smul_eq (fun i ↦ (hZ i).aemeasurable)
+        (ε := δ) (fun i hi ↦ hsymm i (by rintro rfl; simp [δ] at hi))).symm⟩
+  -- Marginal strong measurability makes summation measurable for this law, even when the
+  -- ambient space is not second countable.
+  have hsum : AEStronglyMeasurable (fun z : ι → E ↦ ∑ i, z i)
+      (μ.map fun ω i ↦ Z i ω) := by
+    rw [hind.map_fun_eq_pi_map (fun i ↦ (hZ i).aemeasurable)]
+    exact Finset.aestronglyMeasurable_fun_sum _ fun i _ ↦
+      (hZ i).aestronglyMeasurable_id_map.comp_quasiMeasurePreserving
+        (measurePreserving_eval (fun i ↦ μ.map (Z i)) i).quasiMeasurePreserving
+  have heq := (hidJoint.comp_of_aemeasurable hsum.aemeasurable).eLpNorm_eq p
+  have hfactor : (fun ω ↦ ∑ i, ε i • Z i ω) =
+      ε j • (fun ω ↦ ∑ i, δ i • Z i ω) := by
+    ext ω
+    simp only [Pi.smul_apply, Finset.smul_sum, smul_smul, δ, ← mul_assoc, mul_inv_cancel,
+      one_mul]
+  rw [hfactor]
+  rcases Int.units_eq_one_or (ε j) with h | h
+  · simpa [h, Function.comp_def] using heq.symm
+  · simpa [h, Units.neg_smul, Function.comp_def] using heq.symm
+
+end VectorSum
 
 /-- If changing the signs of random scalars `rᵢ` by `εᵢ` does not change their joint law, then it
 does not change the `Lᵖ` norm of `∑ i, rᵢ • xᵢ` for any vectors `xᵢ`. -/

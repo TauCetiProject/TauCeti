@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Geometry.Manifold.MFDeriv.Basic
 public import TauCeti.Geometry.Manifold.IsManifold.RestrictScalars
 import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.Geometry.Manifold.MFDeriv.Chart.Preferred
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Geometry.Manifold.ContMDiff.RestrictScalars
 
@@ -219,3 +220,15 @@ theorem _root_.MDifferentiable.contMDiff_real (hf : MDifferentiable 𝓘(ℂ, E)
 end RealMaps
 
 end TauCeti
+
+/-- A map analytic in the manifold sense is analytic in the preferred chart at the point.
+The normed target need not be complete. -/
+theorem ContMDiffAt.analyticAt_comp_chartAt_symm
+    {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    [NormedAddCommGroup F] [NormedSpace ℂ F]
+    {M : Type*} [TopologicalSpace M] [ChartedSpace E M] {x : M} {f : M → F}
+    (hf : ContMDiffAt 𝓘(ℂ, E) 𝓘(ℂ, F) ω f x) :
+    AnalyticAt ℂ (f ∘ (chartAt E x).symm) (chartAt E x x) := by
+  have h := hf.contDiffAt_comp_extChartAt_symm.analyticAt
+  rwa [TauCeti.extChartAt_model_symm_eq_chartAt_symm,
+    TauCeti.extChartAt_model_apply_eq_chartAt_apply] at h
