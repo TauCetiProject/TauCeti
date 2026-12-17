@@ -23,12 +23,6 @@ This gives the fixed coefficient embedding for finite isocrystals over `K(p, k)`
 * `WittVector.FractionRing.frobenius_padicMap`: Frobenius fixes the image of `padicMap`.
 * `WittVector.FractionRing.frobenius_eq_self_iff_mem_range_padicMap`: over a perfect domain,
   the image of `padicMap` consists exactly of the Frobenius-fixed elements.
-
-## References
-
-* `IsDiscreteValuationRing.exists_units_eq_smul_zpow_of_irreducible` gives the field-case
-  factorization.
-* `TauCeti.WittVector.frobenius_eq_self_iff` identifies the integral fixed elements.
 -/
 
 public section
