@@ -46,6 +46,8 @@ complexes with the maps which are weak homotopy equivalences.
   complex is a trivial fibration exactly when it is a weak homotopy equivalence.
 * `SSet.anodyneExtensions_iff_isWeakHomotopyEquivalence`: a monomorphism into a Kan complex is
   anodyne exactly when it is a weak homotopy equivalence.
+* `SSet.isWeakHomotopyEquivalence_fiber_map_of_section`: a section of a trivial fibration followed
+  by a trivial fibration, over a base, induces weak homotopy equivalences on the fibres.
 
 ## References
 
@@ -185,6 +187,30 @@ theorem isWeakHomotopyEquivalence_overPullbackMap_of_comparison
       rw [← Category.assoc, hg, Category.assoc, hf]))
     (Over.homMk k hk : Over.mk (b ≫ q) ⟶ Over.mk d)
     (Over.OverMorphism.ext (by simpa only [Over.comp_left, Over.homMk_left] using hg))
-    ha hb h₁ h₂ u
+    (by simpa only [Over.homMk_left] using ha)
+    (by simpa only [Over.homMk_left] using hb)
+    (by simpa only [Over.homMk_left] using h₁)
+    (by simpa only [Over.comp_left, Over.homMk_left] using h₂) u
+
+/-- Let `m` be a section of a trivial fibration `b` and `a` a trivial fibration, over `C`. Then
+`m ≫ a` induces weak homotopy equivalences on the fibres over the vertices of `C`. -/
+theorem isWeakHomotopyEquivalence_fiber_map_of_section {C D E E' : SSet.{u}} {π : E ⟶ C}
+    {π' : E' ⟶ C} {m : E ⟶ D} {b : D ⟶ E} {a : D ⟶ E'} {g : E ⟶ E'}
+    (hb : (monomorphisms SSet.{u}).rlp b) (ha : (monomorphisms SSet.{u}).rlp a) (hmb : m ≫ b = 𝟙 _)
+    (hma : m ≫ a = g) (hba : b ≫ π = a ≫ π') (hg : g ≫ π' = π) (y : C _⦋0⦌) :
+    IsWeakHomotopyEquivalence (fiber.map g hg y) := by
+  subst hma
+  have hm : m ≫ a ≫ π' = π := by rw [← hba, reassoc_of% hmb]
+  have := isWeakHomotopyEquivalence_of_rlp_monomorphisms
+    ((monomorphisms SSet.{u}).rlp.of_isPullback (fiber.isPullback_map b hba y) hb)
+  have := isWeakHomotopyEquivalence_of_rlp_monomorphisms
+    ((monomorphisms SSet.{u}).rlp.of_isPullback (fiber.isPullback_map a (rfl : a ≫ π' = _) y) ha)
+  have : IsWeakHomotopyEquivalence (fiber.map m hm y ≫ fiber.map b hba y) := by
+    rw [← fiber.map_comp]
+    simp only [hmb, fiber.map_id]
+    infer_instance
+  have := IsWeakHomotopyEquivalence.of_postcomp (fiber.map m hm y) (fiber.map b hba y)
+  rw [fiber.map_comp m hm a rfl]
+  infer_instance
 
 end SSet

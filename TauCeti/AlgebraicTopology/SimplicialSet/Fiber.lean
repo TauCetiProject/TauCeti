@@ -202,6 +202,13 @@ lemma fiber.map_ι {X' : SSet.{u}} {q : X ⟶ Y} {q' : X' ⟶ Y} (g : X ⟶ X') 
     (y : Y _⦋0⦌) : fiber.map g hg y ≫ (fiber q' y).ι = (fiber q y).ι ≫ g :=
   (rfl)
 
+/-- The induced map of fibers acts on a simplex of the fiber by the map of total spaces. -/
+@[simp]
+lemma fiber.coe_map_app {X' : SSet.{u}} {q : X ⟶ Y} {q' : X' ⟶ Y} (g : X ⟶ X')
+    (hg : g ≫ q' = q) (y : Y _⦋0⦌) {n : SimplexCategoryᵒᵖ} (x : (fiber q y : SSet).obj n) :
+    dsimp% ((fiber.map g hg y).app n x).val = g.app n x.val :=
+  (rfl)
+
 /-- The map of fibers induced by the identity is the identity. -/
 @[simp]
 lemma fiber.map_id (q : X ⟶ Y) (y : Y _⦋0⦌) : fiber.map (𝟙 X) (Category.id_comp q) y = 𝟙 _ := by
@@ -280,6 +287,20 @@ noncomputable def fiber.isoOverPullback (p : X ⟶ Y) (y : Y _⦋0⦌) :
   (fiber.isPullback p y).isoPullback ≪≫
     eqToIso (Over.pullback_obj_left (const y : Δ[0] ⟶ Y) (Over.mk p)).symm
 
+/-- The pullback comparison projects to the fibre inclusion. -/
+@[reassoc (attr := simp)]
+lemma fiber.isoOverPullback_hom_fst (p : X ⟶ Y) (y : Y _⦋0⦌) :
+    (fiber.isoOverPullback p y).hom ≫ pullback.fst p (const y : Δ[0] ⟶ Y) =
+      (fiber p y).ι := by
+  simp [fiber.isoOverPullback]
+
+/-- The inverse comparison recovers the first projection. -/
+@[reassoc (attr := simp)]
+lemma fiber.isoOverPullback_inv_ι (p : X ⟶ Y) (y : Y _⦋0⦌) :
+    (fiber.isoOverPullback p y).inv ≫ (fiber p y).ι =
+      pullback.fst p (const y : Δ[0] ⟶ Y) := by
+  rw [← fiber.isoOverPullback_hom_fst, Iso.inv_hom_id_assoc]
+
 /-- The pullback description of fibres is natural in maps over the base. -/
 @[reassoc]
 lemma fiber.map_isoOverPullback_hom {S : SSet.{u}} {p : X ⟶ S} {q : Y ⟶ S} {f : X ⟶ Y}
@@ -287,7 +308,14 @@ lemma fiber.map_isoOverPullback_hom {S : SSet.{u}} {p : X ⟶ S} {q : Y ⟶ S} {
     fiber.map f hf s ≫ (fiber.isoOverPullback q s).hom =
       (fiber.isoOverPullback p s).hom ≫ ((Over.pullback (const s : Δ[0] ⟶ S)).map
         (Over.homMk f hf : Over.mk p ⟶ Over.mk q)).left := by
-  apply pullback.hom_ext <;> simp [fiber.isoOverPullback]
+  -- Over.pullback_obj_hom identifies the structure map with the second projection.
+  have sq : IsPullback (pullback.fst q (const s : Δ[0] ⟶ S))
+      ((Over.pullback (const s : Δ[0] ⟶ S)).obj (Over.mk q)).hom q (const s) := by
+    simpa only [Over.pullback_obj_hom, Over.mk_hom] using
+      IsPullback.of_hasPullback q (const s : Δ[0] ⟶ S)
+  apply sq.hom_ext
+  · simp
+  · exact stdSimplex.isTerminalObj₀.hom_ext _ _
 
 /-- Iso-invariant properties of the map on fibres can be checked by base change. -/
 theorem fiber.map_iff_overPullbackMap (P : MorphismProperty SSet.{u}) [P.RespectsIso]

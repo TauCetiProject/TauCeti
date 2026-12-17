@@ -59,7 +59,7 @@ theorem scale_apply_of_eigenvector [IsDomain K] {N : L →ₗ[K] L}
   refine b.ext_elem fun i ↦ ?_
   rw [b.repr_apply_eq_mul_of_apply_eq_smul b (g := b.scale ν F)
     (w := fun i ↦ algebraMap k K (F (ν i))) (b.scale_apply_basis ν F) v i, map_smul,
-    Finsupp.smul_apply, smul_eq_mul]
+    smul_apply, smul_eq_mul]
   by_cases hi : ν i = μ
   · rw [hi]
   · rw [b.repr_eq_zero_of_weight_ne (κ := Unit) (f := fun _ ↦ N)

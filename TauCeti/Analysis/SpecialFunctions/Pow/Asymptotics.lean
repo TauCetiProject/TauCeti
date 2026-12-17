@@ -72,7 +72,9 @@ every `c ≤ a`.
 
 Along any filter eventually in `(0, ∞)`, the complex power `t ^ w` of the real variable `t` is
 `O(t ^ Re w)`, so a bound by `t ^ w` is a bound by the real power `t ^ Re w`
-(`Asymptotics.IsBigO.trans_ofReal_cpow_rpow`). For natural `n ≠ 0`,
+(`Asymptotics.IsBigO.trans_ofReal_cpow_rpow`). Likewise, along any filter on `ℂ`, a bound by
+`z ^ w` is a bound by `‖z‖ ^ (Re w)` (`Asymptotics.IsBigO.trans_cpow_rpow`).
+For natural `n ≠ 0`,
 `‖ρ ^ n * n ^ α‖ = ‖ρ‖ ^ n * n ^ Re α` and
 `‖ρ ^ n * n ^ α * n⁻ᴹ‖ = ‖ρ‖ ^ n * n ^ (Re α - M)`. As `n → ∞`, `ρ ^ n * n ^ α = o(r ^ n)` whenever
 `‖ρ‖ < r`, `r ^ n = o(ρ ^ n * n ^ α)` whenever `‖r‖ < ‖ρ‖`, `ρ ^ n * n ^ α` is eventually nonzero
@@ -143,7 +145,9 @@ proof of the Gelfond–Schneider theorem.
 ## Exponential limits of rescaled powers
 
 For all reals `a` and `b`, `(1 + a / x) ^ (b * x)` converges to `Real.exp (a * b)` as the real
-number `x` tends to infinity (`Real.tendsto_one_add_div_rpow_mul_exp`).
+number `x` tends to infinity (`Real.tendsto_one_add_div_rpow_mul_exp`). If `N * t ^ 2 → 0` for
+natural numbers `N`, then `((1 - t) * exp t) ^ N → 1` (`Filter.Tendsto.one_sub_mul_exp_pow`):
+the powers `(1 - t) ^ N` and `exp (-(N * t))` have ratio tending to one.
 
 ## A power saving against two logarithms
 
@@ -713,6 +717,11 @@ theorem IsBigO.trans_ofReal_cpow_rpow {R : Type*} [Norm R] {f : ℝ → R} {l : 
     f =O[l] fun t ↦ t ^ a :=
   ha ▸ hf.trans (TauCeti.isTheta_ofReal_cpow_rpow hl w).isBigO
 
+/-- A bound by the complex power `z ^ w` gives a bound by `‖z‖ ^ a` for `a = Re w`. -/
+theorem IsBigO.trans_cpow_rpow {F : Type*} [Norm F] {f : ℂ → F} {l : Filter ℂ} {w : ℂ}
+    {a : ℝ} (hf : f =O[l] fun z ↦ z ^ w) (ha : w.re = a) : f =O[l] fun z ↦ ‖z‖ ^ a :=
+  ha ▸ hf.trans (Complex.isBigO_cpow_rpow isBoundedUnder_const)
+
 /-- Power laws in the distance weaken near a point: if `f = O(‖x - w‖ ^ a)` as `x → w` within a
 set `s` that does not contain `w`, then `f = O(‖x - w‖ ^ c)` there for every `c ≤ a`. -/
 theorem IsBigO.nhdsWithin_norm_sub_rpow_of_le {E R : Type*} [NormedAddCommGroup E] [Norm R]
@@ -949,6 +958,26 @@ theorem tendsto_one_add_div_rpow_mul_exp (a b : ℝ) :
   refine h1.congr' ?_
   filter_upwards [hpos] with x hbase
   rw [← rpow_mul hbase, mul_comm x b]
+
+/-- If `N * t ^ 2 → 0` for natural numbers `N`, then `((1 - t) * exp t) ^ N → 1`: the power lies
+between `1 - N * t ^ 2` and `1` as soon as `N * t ^ 2 < 1`. -/
+theorem _root_.Filter.Tendsto.one_sub_mul_exp_pow {ι : Type*} {l : Filter ι} {t : ι → ℝ}
+    {N : ι → ℕ} (h : Tendsto (fun i ↦ N i * t i ^ 2) l (𝓝 0)) :
+    Tendsto (fun i ↦ ((1 - t i) * exp (t i)) ^ N i) l (𝓝 1) := by
+  have hbd : ∀ᶠ i in l, 1 - N i * t i ^ 2 ≤ ((1 - t i) * exp (t i)) ^ N i ∧
+      ((1 - t i) * exp (t i)) ^ N i ≤ 1 := by
+    filter_upwards [h.eventually (gt_mem_nhds one_pos)] with i hi
+    obtain h0 | h0 := Nat.eq_zero_or_pos (N i)
+    · simp [h0]
+    have hsq : t i ^ 2 < 1 := (le_mul_of_one_le_left (sq_nonneg _) (mod_cast h0)).trans_lt hi
+    have ht := (abs_lt.1 ((sq_lt_one_iff_abs_lt_one _).1 hsq)).2
+    have hbase : 1 + -t i ^ 2 ≤ (1 - t i) * exp (t i) := by nlinarith [add_one_le_exp (t i)]
+    have hlow := (one_add_mul_le_pow (a := -t i ^ 2) (by linarith) (N i)).trans
+      (pow_le_pow_left₀ (by linarith) hbase (N i))
+    refine ⟨by linarith, pow_le_one₀ (mul_nonneg (by linarith) (exp_pos _).le) ?_⟩
+    simpa [← exp_add] using mul_le_mul_of_nonneg_right (one_sub_le_exp_neg (t i)) (exp_pos (t i)).le
+  exact tendsto_of_tendsto_of_tendsto_of_le_of_le' (by simpa using h.const_sub 1)
+    tendsto_const_nhds (hbd.mono fun _ h ↦ h.1) (hbd.mono fun _ h ↦ h.2)
 
 /-- For `δ > 0` and every real `c`, the power saving `L ^ (-δ)` beats two logarithms:
 `L ^ (1 - δ) * log (1 + L / c) = o(L / log L)` as `L → ∞`. -/

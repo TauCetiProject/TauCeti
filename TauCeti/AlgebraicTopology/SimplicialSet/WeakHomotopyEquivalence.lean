@@ -19,8 +19,8 @@ geometric realization; it does not use the realization-based weak equivalences o
 
 The vertices of `Fun(X, Z) = (ihom X).obj Z` are the maps `X ⟶ Z` (`SSet.ihomObj₀Equiv`) and its
 edges between two such vertices are the simplicial homotopies between them
-(`SSet.ihomEdgeEquiv`), see `TauCeti/AlgebraicTopology/SimplicialSet/Homotopy.lean`. When `Z` is a
-Kan complex, two maps therefore lie in the same connected component of `Fun(X, Z)` exactly when
+(`SSet.ihomEdgeEquiv`), see `TauCeti/AlgebraicTopology/SimplicialSet/Homotopy/Basic.lean`.
+When `Z` is a Kan complex, two maps lie in the same connected component of `Fun(X, Z)` exactly when
 they are homotopic (`SSet.π₀_mk_ihomObj₀Equiv_symm_eq_iff`), so that `f` is a weak homotopy
 equivalence exactly when it induces a bijection on homotopy classes of maps into every Kan complex
 (`SSet.isWeakHomotopyEquivalence_iff_homotopy`).
@@ -188,8 +188,23 @@ end IsWeakHomotopyEquivalence
 def weakHomotopyEquivalences : MorphismProperty SSet.{u} :=
   fun _ _ g ↦ IsWeakHomotopyEquivalence g
 
+@[simp]
 lemma weakHomotopyEquivalences_iff (g : X ⟶ Y) :
     weakHomotopyEquivalences g ↔ IsWeakHomotopyEquivalence g := Iff.rfl
+
+instance : weakHomotopyEquivalences.{u}.IsMultiplicative where
+  id_mem X := by rw [weakHomotopyEquivalences_iff]; infer_instance
+  comp_mem f g hf hg := by
+    rw [weakHomotopyEquivalences_iff] at hf hg ⊢
+    exact IsWeakHomotopyEquivalence.comp f g
+
+instance : weakHomotopyEquivalences.{u}.HasTwoOutOfThreeProperty where
+  of_precomp f g hf hfg := by
+    rw [weakHomotopyEquivalences_iff] at hf hfg ⊢
+    exact IsWeakHomotopyEquivalence.of_precomp f g
+  of_postcomp f g hg hfg := by
+    rw [weakHomotopyEquivalences_iff] at hg hfg ⊢
+    exact IsWeakHomotopyEquivalence.of_postcomp f g
 
 instance : weakHomotopyEquivalences.{u}.RespectsIso :=
   MorphismProperty.RespectsIso.mk _

@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.SetFamily.Compression.Down
 public import Mathlib.Data.Fintype.Basic
 public import Mathlib.Data.Finset.Powerset
+import Mathlib.Data.Nat.Choose.Basic
 import TauCeti.Data.Fin.PrefixCount
 
 /-!
@@ -37,9 +38,19 @@ The link of a family at an element `e` has as layer `i` the sets `A \ {e}` for t
   rank `d` and the same length on `V.erase e`.
 * `TauCeti.exists_isConnectedLayerFamily_length_sub`: for `0 < d ≤ n` there is a connected
   layer family of rank `d` and length `n - d` on `Fin n`.
+* `Finset.IsConnectedLayerFamily.of_subset`, `Finset.IsConnectedLayerFamily.of_le`,
+  `Finset.IsConnectedLayerFamily.shift`: restriction to a ground set containing the members, to
+  the first layers and to the last layers, reindexed from `0`.
+* `Finset.IsConnectedLayerFamily.of_le_blockUnion`: the first `t + 1` layers as a family on the
+  union `TauCeti.blockUnion L t` of their members.
+* `Finset.IsConnectedLayerFamily.length_add_one_le_choose`: choosing one member per layer,
+  `N + 1 ≤ C(n, d)`.
 
 The proof of `TauCeti.exists_isConnectedLayerFamily_length_sub` takes as layer `i`, for
 `i ≤ n - d`, the single window `{x | i ≤ x < i + d}`.
+
+The Larman–Barnette bound is in
+`TauCeti.Combinatorics.SetFamily.ConnectedLayerFamily.Larman`.
 
 ## References
 
@@ -141,6 +152,24 @@ namespace TauCeti
 
 open Finset
 
+variable {α : Type*}
+
+/-- The union of the members of the layers `L 0, …, L t`, that is, the set of the elements used by
+the first `t + 1` layers. -/
+def blockUnion [DecidableEq α] (L : ℕ → Finset (Finset α)) (t : ℕ) : Finset α :=
+  (range (t + 1)).biUnion fun i ↦ (L i).biUnion id
+
+/-- The elements of the union of the first layers are those lying in a member of one of them. -/
+@[simp]
+theorem mem_blockUnion [DecidableEq α] {L : ℕ → Finset (Finset α)} {t : ℕ} {x : α} :
+    x ∈ blockUnion L t ↔ ∃ i ≤ t, ∃ A ∈ L i, x ∈ A := by
+  simp [blockUnion, Nat.lt_succ_iff]
+
+/-- A member of `L i` with `i ≤ t` is contained in the union of the first `t + 1` layers. -/
+theorem subset_blockUnion [DecidableEq α] {L : ℕ → Finset (Finset α)} {i t : ℕ} (hi : i ≤ t)
+    {A : Finset α} (hA : A ∈ L i) : A ⊆ blockUnion L t :=
+  fun _ hx ↦ mem_blockUnion.2 ⟨i, hi, A, hA, hx⟩
+
 /-- For `0 < d ≤ n` there is a connected layer family of rank `d` and length `n - d` on `Fin n`. -/
 theorem exists_isConnectedLayerFamily_length_sub {n d : ℕ} (hd₀ : 0 < d) (hdle : d ≤ n) :
     ∃ L : ℕ → Finset (Finset (Fin n)),
@@ -168,3 +197,77 @@ theorem exists_isConnectedLayerFamily_length_sub {n d : ℕ} (hd₀ : 0 < d) (hd
     omega
 
 end TauCeti
+
+namespace Finset.IsConnectedLayerFamily
+
+open TauCeti
+
+variable {α : Type*} {V : Finset α} {d N : ℕ} {L : ℕ → Finset (Finset α)}
+
+/-- The interval condition for a single element: if `x` lies in a member of `L i` and in a member
+of `L k`, it lies in a member of `L j` for `i ≤ j ≤ k`. -/
+theorem exists_mem_of_le (hL : V.IsConnectedLayerFamily d N L) {x : α} {i j k : ℕ} (hij : i ≤ j)
+    (hjk : j ≤ k) (hk : k ≤ N) (hi : ∃ A ∈ L i, x ∈ A) (hk' : ∃ C ∈ L k, x ∈ C) :
+    ∃ B ∈ L j, x ∈ B := by
+  obtain ⟨A, hA, hxA⟩ := hi
+  obtain ⟨C, hC, hxC⟩ := hk'
+  obtain ⟨B, hB, hxB⟩ := hL.star_interval {x} i j k hij hjk hk
+    ⟨A, hA, singleton_subset_iff.2 hxA⟩ ⟨C, hC, singleton_subset_iff.2 hxC⟩
+  exact ⟨B, hB, singleton_subset_iff.1 hxB⟩
+
+/-- A connected layer family is one on any ground set containing all members of its layers. -/
+theorem of_subset (hL : V.IsConnectedLayerFamily d N L) {W : Finset α}
+    (hW : ∀ i ≤ N, ∀ A ∈ L i, A ⊆ W) : W.IsConnectedLayerFamily d N L where
+  layer_nonempty := hL.layer_nonempty
+  layer_subset i hi A hA := mem_powersetCard.2 ⟨hW i hi A hA, hL.card_eq_of_mem hi hA⟩
+  layer_unique := hL.layer_unique
+  star_interval := hL.star_interval
+
+/-- The first `M + 1` layers of a connected layer family of length `N ≥ M` form a connected layer
+family of length `M`. -/
+theorem of_le (hL : V.IsConnectedLayerFamily d N L) {M : ℕ} (hM : M ≤ N) :
+    V.IsConnectedLayerFamily d M L where
+  layer_nonempty i hi := hL.layer_nonempty i (hi.trans hM)
+  layer_subset i hi := hL.layer_subset i (hi.trans hM)
+  layer_unique A i hi j hj := hL.layer_unique A i (hi.trans hM) j (hj.trans hM)
+  star_interval S i j k hij hjk hk := hL.star_interval S i j k hij hjk (hk.trans hM)
+
+/-- The union of the first `t + 1 ≤ N + 1` layers of a connected layer family of length `N` is
+contained in the ground set. -/
+theorem blockUnion_subset [DecidableEq α] (hL : V.IsConnectedLayerFamily d N L) {t : ℕ}
+    (ht : t ≤ N) : blockUnion L t ⊆ V := fun _ hx ↦ by
+  obtain ⟨i, hi, A, hA, hxA⟩ := mem_blockUnion.1 hx
+  exact hL.subset_of_mem (hi.trans ht) hA hxA
+
+/-- The first `t + 1` layers of a connected layer family of length `N ≥ t` form a connected layer
+family of length `t` on the union of their members. -/
+theorem of_le_blockUnion [DecidableEq α] (hL : V.IsConnectedLayerFamily d N L) {t : ℕ}
+    (ht : t ≤ N) : (blockUnion L t).IsConnectedLayerFamily d t L :=
+  (hL.of_le ht).of_subset fun _ hi _ hA ↦ subset_blockUnion hi hA
+
+/-- The layers `L s, …, L N` of a connected layer family, reindexed from `0`, form a connected
+layer family of length `N - s`. -/
+theorem shift (hL : V.IsConnectedLayerFamily d N L) {s : ℕ} (hs : s ≤ N) :
+    V.IsConnectedLayerFamily d (N - s) (fun i ↦ L (s + i)) where
+  layer_nonempty i hi := hL.layer_nonempty (s + i) (by omega)
+  layer_subset i hi := hL.layer_subset (s + i) (by omega)
+  layer_unique A i hi j hj hAi hAj := by
+    have := hL.layer_unique A (s + i) (by omega) (s + j) (by omega) hAi hAj
+    omega
+  star_interval S i j k hij hjk hk := hL.star_interval S (s + i) (s + j) (s + k) (by omega)
+    (by omega) (by omega)
+
+/-- Choosing a member in each layer, the length `N` of a connected layer family of rank `d` on
+`n` points satisfies `N + 1 ≤ C(n, d)`. -/
+theorem length_add_one_le_choose (hL : V.IsConnectedLayerFamily d N L) :
+    N + 1 ≤ V.card.choose d := by
+  choose! A hA using hL.layer_nonempty
+  rw [← card_powersetCard, ← card_range (N + 1)]
+  refine card_le_card_of_injOn A (fun i hi ↦ ?_) fun i hi j hj hij ↦ ?_
+  · have hi' := Nat.lt_succ_iff.1 (mem_range.1 hi)
+    exact hL.layer_subset i hi' (hA i hi')
+  · have hi' := Nat.lt_succ_iff.1 (mem_range.1 hi)
+    have hj' := Nat.lt_succ_iff.1 (mem_range.1 hj)
+    exact hL.layer_unique (A i) i hi' j hj' (hA i hi') (hij ▸ hA j hj')
+
+end Finset.IsConnectedLayerFamily
