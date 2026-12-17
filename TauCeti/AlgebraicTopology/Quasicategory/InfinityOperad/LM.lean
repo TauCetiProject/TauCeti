@@ -135,9 +135,7 @@ lemma toLMOperadHom_hom : toLMOperadHom.{u}.hom = nerveMap toLM :=
 @[simp]
 lemma toLMOperadHom_comp_toAssocOperadHom :
     toLMOperadHom.{u}.comp LM.toAssocOperadHom = .id _ :=
-  SSet.InfinityOperad.Hom.ext (by
-    rw [SSet.InfinityOperad.Hom.comp_hom, SSet.InfinityOperad.Hom.id_hom, toLMOperadHom_hom,
-      LM.toAssocOperadHom_hom, ← nerveMap_comp, toLM_comp_toAssoc, nerveMap_id])
+  SSet.InfinityOperad.Hom.ext (by simp [← nerveMap_comp])
 
 end Assoc
 
