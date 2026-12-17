@@ -46,16 +46,19 @@ over an algebraically closed field is projective. This holds for non-smooth clos
 as well: it is the properness of the quotient that makes its orbit immersion closed. -/
 theorem isProjectiveOver_of_isProper_of_fppfHomogeneousQuotient_iso
     [IsProper (X ↘ Spec (.of k))] : X.IsProjectiveOver k := by
+  have hX : IsProper (X ↘ Spec (.of k)) := inferInstance
   obtain ⟨M, _, _, _, _, m, hm, ⟨e'⟩⟩ :=
     TauCeti.HopfIdeal.exists_fppfHomogeneousQuotient_iso_projectiveOrbitPoints I
   let φ := representedQuotientIso H I e
     (e' ≪≫ eqToIso (projectiveOrbitPointsSheaf_eq m hm))
-  have : IsProper (projectiveOrbitToSpec (H := H) m hm) :=
-    (isProper_overHom_iff_of_fppfHomogeneousQuotient_iso H I e e').mp
-      (inferInstanceAs (IsProper (X ↘ Spec (.of k))))
+  have : IsIso φ.hom.left := inferInstance
+  have : IsProper (projectiveOrbitToSpec (H := H) m hm) := by
+    apply (MorphismProperty.cancel_left_of_respectsIso @IsProper φ.hom.left _).mp
+    -- Give the triangle identity its scheme-level type, removing the Over.mk projection.
+    rw [show φ.hom.left ≫ projectiveOrbitToSpec (H := H) m hm = X ↘ Spec (.of k)
+      from Over.w φ.hom]
+    exact hX
   have := isClosedImmersion_projectiveOrbitι_of_isProper (H := H) m hm
-  have : IsIso φ.hom.left :=
-    inferInstanceAs (IsIso ((Over.forget _).map φ.hom))
   let f := φ.hom.left ≫ projectiveOrbitι (H := H) m hm
   have hf : IsClosedImmersion f := inferInstance
   have hfOver : f.IsOver (Spec (.of k)) := by
