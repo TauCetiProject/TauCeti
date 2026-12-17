@@ -190,19 +190,8 @@ theorem FourierMultiplierBound.randomized_rectangleProjection_le
       C ^ Fintype.card d * eLpNorm (fun z : EuclideanSpace ℝ d × (ι → Circle) ↦
         ∑ j, (z.2 j : ℂ) • 𝓕⁻ (g j) z.1) p
         (volume.prod (Measure.pi fun _ : ι ↦ ν)) := by
-  have heq (j : ι) : rectangleProjectionSymbol X (a j) (b j) =
-      rectangleProjectionSymbol X (a j) (fun i ↦ max (a j i) (b j i)) := by
-    ext ξ x
-    have hmem : (∀ i, a j i < ξ i ∧ ξ i < b j i) ↔
-        (∀ i, a j i < ξ i ∧ ξ i < max (a j i) (b j i)) := by
-      simp only [lt_max_iff]
-      constructor
-      · exact fun h i ↦ ⟨(h i).1, Or.inr (h i).2⟩
-      · intro h i
-        exact ⟨(h i).1, (h i).2.resolve_left (not_lt_of_ge (h i).1.le)⟩
-    rw [rectangleProjectionSymbol_apply, rectangleProjectionSymbol_apply, hmem]
-  simp_rw [heq]
-  exact randomized_rectangleProjection_le_of_le h hp a _
-    (fun _ _ ↦ le_max_left _ _) g hg hgp
+  simpa only [rectangleProjectionSymbol_max] using
+    randomized_rectangleProjection_le_of_le h hp a (fun j i ↦ max (a j i) (b j i))
+      (fun _ _ ↦ le_max_left _ _) g hg hgp
 
 end TauCeti

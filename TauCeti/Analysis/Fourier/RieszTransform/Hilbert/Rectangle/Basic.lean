@@ -61,6 +61,20 @@ theorem rectangleProjectionSymbol_eq_zero {a b : d → ℝ} (i : d) (hi : b i �
     exact (not_lt_of_ge hi) ((h i).1.trans (h i).2)
   simp [rectangleProjectionSymbol_apply, hn]
 
+/-- Replacing each upper endpoint by its maximum with the lower endpoint leaves the
+rectangle projection unchanged, including when a coordinate interval is empty. -/
+@[simp]
+theorem rectangleProjectionSymbol_max (a b : d → ℝ) :
+    rectangleProjectionSymbol X a (fun i ↦ max (a i) (b i)) =
+      rectangleProjectionSymbol X a b := by
+  classical
+  by_cases hab : ∀ i, a i ≤ b i
+  · simp only [max_eq_right (hab _)]
+  · obtain ⟨i, hi⟩ := not_forall.mp hab
+    have hba := le_of_not_ge hi
+    rw [rectangleProjectionSymbol_eq_zero (X := X) i (max_le le_rfl hba),
+      rectangleProjectionSymbol_eq_zero i hba]
+
 /-- In dimension zero the rectangle projection is the identity symbol. -/
 @[simp]
 theorem rectangleProjectionSymbol_of_isEmpty [IsEmpty d] (a b : d → ℝ) :
