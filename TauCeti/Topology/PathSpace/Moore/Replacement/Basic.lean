@@ -724,28 +724,25 @@ variable {E E' E'' B : Type*} [TopologicalSpace E] [TopologicalSpace E'] [Topolo
 /-- The map of fibres of the Moore-path replacements induced by a map `h : E → E'` over `B`:
 `(e, γ) ↦ (h e, γ)`. -/
 def map (h : C(E, E')) (hh : p'.comp h = p) : C(Fiber p b, Fiber p' b) :=
-  ⟨fun x ↦ ⟨MooreReplacement.mk (h x.val.point) x.val.path
-      ((source_path _).trans (DFunLike.congr_fun hh _).symm),
-      (congrArg MoorePath.target (path_mk _ _ _)).trans (target_path_val x)⟩,
-    (continuous_mk (h.continuous.comp (continuous_point.comp continuous_val))
-      (continuous_path.comp continuous_val) _).subtype_mk _⟩
-
-@[simp]
-theorem point_map (h : C(E, E')) (hh : p'.comp h = p) (x : Fiber p b) :
-    (map h hh x).val.point = h x.val.point := by
-  rw [val_eq_subtypeVal]
-  exact point_mk _ _ _
-
-@[simp]
-theorem path_map (h : C(E, E')) (hh : p'.comp h = p) (x : Fiber p b) :
-    (map h hh x).val.path = x.val.path := by
-  rw [val_eq_subtypeVal]
-  exact path_mk _ _ _
+  ⟨fun x ↦ mk' (MooreReplacement.mapOver h hh x.val)
+      ((congrArg MoorePath.target (MooreReplacement.path_mapOver h hh _)).trans
+        (target_path_val x)),
+    ((MooreReplacement.mapOver h hh).continuous.comp continuous_val).subtype_mk _⟩
 
 /-- The map of fibres is the restriction of the map of replacements. -/
 theorem val_map (h : C(E, E')) (hh : p'.comp h = p) (x : Fiber p b) :
     (map h hh x).val = MooreReplacement.mapOver h hh x.val :=
-  MooreReplacement.ext (by simp) (by simp)
+  (rfl)
+
+@[simp]
+theorem point_map (h : C(E, E')) (hh : p'.comp h = p) (x : Fiber p b) :
+    (map h hh x).val.point = h x.val.point := by
+  rw [val_map, MooreReplacement.point_mapOver]
+
+@[simp]
+theorem path_map (h : C(E, E')) (hh : p'.comp h = p) (x : Fiber p b) :
+    (map h hh x).val.path = x.val.path := by
+  rw [val_map, MooreReplacement.path_mapOver]
 
 /-- The induced map of fibres commutes with the action of the Moore loops. -/
 theorem map_act (h : C(E, E')) (hh : p'.comp h = p) (x : Fiber p b) (ω : MooreLoopSpace B b) :
