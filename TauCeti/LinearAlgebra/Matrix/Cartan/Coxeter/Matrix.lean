@@ -34,6 +34,7 @@ when `3 < c`).
 * `TauCeti.coxeterMatrixOfGeneralizedCartanMatrix_apply_eq_zero_iff_not_mem`,
   `TauCeti.coxeterMatrixOfGeneralizedCartanMatrix_apply_eq_zero_iff`: characterization of the
   infinite (`0`) entries of `TauCeti.coxeterMatrixOfGeneralizedCartanMatrix A`.
+* `TauCeti.cartan_product_cases`: a Cartan product in `[0, 4)` is `0`, `1`, `2` or `3`.
 * `TauCeti.reflection_mul_reflection_pow_coxeterMatrixOfGeneralizedCartanMatrix`: two reflections
   whose cross values are entries of `A` satisfy the Coxeter relation of
   `TauCeti.coxeterMatrixOfGeneralizedCartanMatrix A`.
@@ -79,6 +80,17 @@ theorem coxeterMatrixOfGeneralizedCartanMatrix_apply_eq_zero_iff {i j : I} (hij 
   simp only [Set.mem_insert_iff, Set.mem_singleton_iff]
   omega
 
+omit [DecidableEq I] in
+/-- A Cartan product in `[0, 4)` of entries vanishing together is one of `0`, `1`, `2`, `3`, the
+first only when both entries vanish. -/
+theorem cartan_product_cases {i j : I} (hzero : A i j = 0 ↔ A j i = 0)
+    (h0 : 0 ≤ A i j * A j i) (h4 : A i j * A j i < 4) :
+    (A i j = 0 ∧ A j i = 0) ∨ A i j * A j i = 1 ∨ A i j * A j i = 2 ∨ A i j * A j i = 3 := by
+  rcases eq_or_ne (A i j * A j i) 0 with h | h
+  · have hij0 : A i j = 0 := (mul_eq_zero.mp h).elim id hzero.mpr
+    exact .inl ⟨hij0, hzero.mp hij0⟩
+  · omega
+
 /-- **The Coxeter relation for two reflections.** Let `r₁ z = z − f(z) x` and `r₂ z = z − g(z) y`
 be reflections of a module over a commutative ring, whose cross values `f(y) = aᵢⱼ` and
 `g(x) = aⱼᵢ` are two entries of an integer matrix `A` that vanish together. Then
@@ -97,12 +109,10 @@ theorem reflection_mul_reflection_pow_coxeterMatrixOfGeneralizedCartanMatrix {R 
   rcases lt_or_ge (A i j * A j i) 0 with hneg | hnonneg
   · rw [coxeterOrder_eq_zero_iff.mpr
       (by simp only [Set.mem_insert_iff, Set.mem_singleton_iff]; omega), pow_zero]
-  rcases eq_or_ne (A i j) 0 with h0 | h0
-  · rw [h0, zero_mul, coxeterOrder_zero]
+  obtain ⟨hij0, hji0⟩ | h | h | h := cartan_product_cases A hzero hnonneg h4
+  · rw [hij0, zero_mul, coxeterOrder_zero]
     exact Module.reflection_mul_reflection_pow_two_eq_one hf hg
-      (by rw [hfy, h0, Int.cast_zero]) (by rw [hgx, hzero.mp h0, Int.cast_zero])
-  have hne : A i j * A j i ≠ 0 := mul_ne_zero h0 (mt hzero.mpr h0)
-  obtain h | h | h : A i j * A j i = 1 ∨ A i j * A j i = 2 ∨ A i j * A j i = 3 := by omega
+      (by rw [hfy, hij0, Int.cast_zero]) (by rw [hgx, hji0, Int.cast_zero])
   · rw [h, coxeterOrder_one]
     exact Module.reflection_mul_reflection_pow_three_eq_one hf hg (by rw [hc, h, Int.cast_one])
   · rw [h, coxeterOrder_two]

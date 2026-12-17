@@ -303,16 +303,6 @@ private theorem dual_eval_mul_dual_eval (i j : I) :
       ((A i j * A j i : ℤ) : K) := by
   rw [dual_eval_coroot_root, dual_eval_coroot_root, Int.cast_mul]
 
-/-- A Cartan product in `[0, 4)` of entries vanishing together is one of `0`, `1`, `2`, `3`, the
-first only when both entries vanish. -/
-private theorem cartan_product_cases {i j : I} (hzero : A i j = 0 ↔ A j i = 0)
-    (h0 : 0 ≤ A i j * A j i) (h4 : A i j * A j i < 4) :
-    (A i j = 0 ∧ A j i = 0) ∨ A i j * A j i = 1 ∨ A i j * A j i = 2 ∨ A i j * A j i = 3 := by
-  rcases eq_or_ne (A i j * A j i) 0 with h | h
-  · have hij0 : A i j = 0 := (mul_eq_zero.mp h).elim id hzero.mpr
-    exact .inl ⟨hij0, hzero.mp hij0⟩
-  · omega
-
 variable [DecidableEq I]
 
 /-- **The Coxeter relations.** If the entries `A i j` and `A j i` of the integral matrix `A`
@@ -347,7 +337,7 @@ theorem orderOf_simpleReflection_mul_simpleReflection [CharZero K] {i j : I}
   · rw [coxeterMatrixOfGeneralizedCartanMatrix_apply_of_four_le A hij h4]
     exact Module.orderOf_reflection_mul_reflection_eq_zero hli hc h4
   rw [coxeterMatrixOfGeneralizedCartanMatrix_apply_of_lt_four A hij h4]
-  obtain ⟨hij0, hji0⟩ | h | h | h := cartan_product_cases hzero hprod h4
+  obtain ⟨hij0, hji0⟩ | h | h | h := cartan_product_cases A hzero hprod h4
   · rw [hij0, zero_mul, coxeterOrder_zero]
     exact Module.orderOf_reflection_mul_reflection_eq_two
       (smul_ne_zero two_ne_zero (R.root_linearIndependent.ne_zero i))

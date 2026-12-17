@@ -10,6 +10,7 @@ public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Basic
 import TauCeti.LinearAlgebra.Matrix.Cartan.Coxeter.Matrix
 import TauCeti.GroupTheory.Coxeter.Geometric.Basic
 import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.CoxeterSystem
+import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.OfFinsupp
 import TauCeti.LinearAlgebra.Matrix.Cartan.Realization.Weyl.Basic
 
 /-!
@@ -160,52 +161,34 @@ private theorem reflection_linearCombination_root (i : ι) (c : ι →₀ ℤ) :
   rw [CartanDatum.reflection_apply, pairing_linearCombination_root_coroot, map_sub, map_zsmul,
     Finsupp.linearCombination_single, one_smul]
 
-omit [DecidableEq ι] in
-/-- A rational realization of an integral matrix `A` on `(ι →₀ ℚ) × (ι →₀ ℚ)`, for an index type
-of any cardinality: the coroot `hᵢ` is `(eᵢ, 0)` and the root `αⱼ` is `(u, v) ↦ Σᵢ uᵢ aᵢⱼ + vⱼ`. -/
-private noncomputable def ratRealization (A : Matrix ι ι ℤ) :
-    CartanRealization (A.map (Int.cast : ℤ → ℚ)) ((ι →₀ ℚ) × (ι →₀ ℚ)) where
-  coroot i := (Finsupp.single i 1, 0)
-  root j := Finsupp.linearCombination ℚ (fun i ↦ (A i j : ℚ)) ∘ₗ LinearMap.fst ℚ _ _ +
-    Finsupp.basisSingleOne.coord j ∘ₗ LinearMap.snd ℚ _ _
-  coroot_linearIndependent := by
-    have := (Finsupp.basisSingleOne (R := ℚ) (ι := ι)).linearIndependent.map'
-      (LinearMap.inl ℚ (ι →₀ ℚ) (ι →₀ ℚ)) (LinearMap.ker_eq_bot.mpr LinearMap.inl_injective)
-    convert this using 1
-    ext i : 1
-    simp
-  root_linearIndependent := by
-    refine LinearIndependent.of_comp (LinearMap.inr ℚ (ι →₀ ℚ) (ι →₀ ℚ)).dualMap ?_
-    refine linearIndependent_iff'.mpr fun s g hg k hk ↦ ?_
-    simpa [Finsupp.single_apply, hk] using LinearMap.congr_fun hg (Finsupp.single k 1)
-  root_coroot i j := by simp
-
-/-- Every element of the Coxeter group acts on the simple roots of the datum and on those of its
-rational realization `TauCeti.CartanDatum.ratRealization` by the same integral matrix. -/
-private theorem exists_weightCoxeterHom_linearCombination_eq (w : D.coxeterMatrix.Group)
-    (c : ι →₀ ℤ) :
+/-- Every element of the Coxeter group acts on the simple roots of the datum and on those of a
+realization `R` of its Cartan matrix by the same integral matrix. -/
+private theorem exists_weightCoxeterHom_linearCombination_eq {K H : Type*} [Field K]
+    [AddCommGroup H] [Module K H] (R : CartanRealization (D.cartan.map (Int.cast : ℤ → K)) H)
+    (w : D.coxeterMatrix.Group) (c : ι →₀ ℤ) :
     ∃ c' : ι →₀ ℤ, D.weightCoxeterHom w (Finsupp.linearCombination ℤ D.root c) =
         Finsupp.linearCombination ℤ D.root c' ∧
-      (ratRealization D.cartan).coxeterHom (CartanRealization.diag_map_intCast D.cartan_apply_self)
-          D.cartan_eq_zero_iff w (Finsupp.linearCombination ℤ (ratRealization D.cartan).root c) =
-        Finsupp.linearCombination ℤ (ratRealization D.cartan).root c' := by
+      R.coxeterHom (CartanRealization.diag_map_intCast D.cartan_apply_self) D.cartan_eq_zero_iff
+          w (Finsupp.linearCombination ℤ R.root c) = Finsupp.linearCombination ℤ R.root c' := by
   induction w using D.coxeterMatrix.toCoxeterSystem.simple_induction generalizing c with
   | simple i =>
     refine ⟨c - Finsupp.linearCombination ℤ (fun j ↦ D.cartan i j) c • Finsupp.single i 1, ?_, ?_⟩
     · rw [CoxeterMatrix.toCoxeterSystem_simple, weightCoxeterHom_simple]
       exact D.reflection_linearCombination_root i c
-    have h : (Finsupp.linearCombination ℤ (ratRealization D.cartan).root c)
-        ((ratRealization D.cartan).coroot i) =
-        (Finsupp.linearCombination ℤ (fun j ↦ D.cartan i j) c : ℚ) := by
+    have h : (Finsupp.linearCombination ℤ R.root c) (R.coroot i) =
+        (Finsupp.linearCombination ℤ (fun j ↦ D.cartan i j) c : K) := by
       rw [← Dual.eval_apply, ← LinearMap.restrictScalars_apply ℤ, Finsupp.apply_linearCombination]
-      refine Eq.trans ?_ (Finsupp.apply_linearCombination ℤ (Int.castAddHom ℚ).toIntLinearMap
+      refine Eq.trans ?_ (Finsupp.apply_linearCombination ℤ (Int.castAddHom K).toIntLinearMap
         (fun j ↦ D.cartan i j) c).symm
       congr 1
       ext j
-      simp [ratRealization]
+      simp
     simp only [CoxeterMatrix.toCoxeterSystem_simple, CartanRealization.coxeterHom_simple,
       CartanRealization.simpleReflection_apply, h, map_sub, map_zsmul,
-      Finsupp.linearCombination_single, one_smul, Int.cast_smul_eq_zsmul]
+      Finsupp.linearCombination_single, one_smul]
+    congr 1
+    ext y
+    simp
   | one => exact ⟨c, by simp, by simp⟩
   | mul u v hu hv =>
     obtain ⟨c₁, hX₁, hR₁⟩ := hv c
@@ -217,10 +200,11 @@ private theorem exists_weightCoxeterHom_linearCombination_eq (w : D.coxeterMatri
 group of `TauCeti.CartanDatum.coxeterMatrix` acting trivially on `X` is `1`. -/
 theorem weightCoxeterHom_injective : Function.Injective D.weightCoxeterHom := by
   refine (injective_iff_map_eq_one _).mpr fun w hw ↦ ?_
-  refine (ratRealization D.cartan).eq_one_of_forall_coxeterHom_apply_root_eq
+  let R := CartanRealization.ofFinsupp (D.cartan.map (Int.cast : ℤ → ℚ))
+  refine R.eq_one_of_forall_coxeterHom_apply_root_eq
     (CartanRealization.diag_map_intCast D.cartan_apply_self) D.cartan_eq_zero_iff
     (fun _ _ ↦ D.cartan_nonpos) fun i ↦ ?_
-  obtain ⟨c, hX, hR⟩ := D.exists_weightCoxeterHom_linearCombination_eq w (Finsupp.single i 1)
+  obtain ⟨c, hX, hR⟩ := D.exists_weightCoxeterHom_linearCombination_eq R w (Finsupp.single i 1)
   rw [hw, one_apply_eq_self] at hX
   rw [← D.linearIndependent_root hX] at hR
   simpa using hR
@@ -243,6 +227,11 @@ def weylGroup : Subgroup (Y ≃ₗ[ℤ] Y) :=
   Subgroup.closure (Set.range D.coreflection)
 
 omit [DecidableEq ι] in
+theorem weylGroup_def : D.weylGroup = Subgroup.closure (Set.range D.coreflection) :=
+  (rfl)
+
+omit [DecidableEq ι] in
+@[simp]
 theorem coreflection_mem_weylGroup (i : ι) : D.coreflection i ∈ D.weylGroup :=
   Subgroup.subset_closure ⟨i, rfl⟩
 
@@ -300,6 +289,11 @@ theorem weightAction_weylCoxeterSystem_simple (i : ι) :
     D.weightAction (D.weylCoxeterSystem.simple i) = D.reflection i := by
   rw [weylCoxeterSystem, CoxeterSystem.map_simple, weightAction_weylCoxeterEquiv,
     CoxeterMatrix.toCoxeterSystem_simple, weightCoxeterHom_simple]
+
+@[simp]
+theorem weightAction_mk_coreflection (i : ι) (h : D.coreflection i ∈ D.weylGroup) :
+    D.weightAction ⟨D.coreflection i, h⟩ = D.reflection i := by
+  rw [← D.weightAction_weylCoxeterSystem_simple i, weylCoxeterSystem_simple]
 
 /-- The Weyl group acts faithfully on the weight lattice. -/
 theorem weightAction_injective : Function.Injective D.weightAction :=
