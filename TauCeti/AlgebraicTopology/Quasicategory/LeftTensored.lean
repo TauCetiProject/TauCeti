@@ -84,21 +84,6 @@ theorem leftTensoredQuasicategory_iff (p : X ⟶ nerve LM.{u}) [CoCartesianFibra
     (fun w i ↦ congrArg Edge.edge (LM.edgeMk_ρ_map_toFinPointed w i))
     (fun _ i _ ↦ LM.edge_eq_edgeMk_ρ_of_map_edge i)
 
-/-- The isomorphism `SSet.fiber.isoOfIsPullback` of fibres in a pullback square, with the vertex
-of the original base rewritten along an equality `b.app _ y = z`. -/
-private noncomputable def fiberIsoOfIsPullbackOfEq {Y Y' : SSet.{u}} {t : X' ⟶ X} {q' : X' ⟶ Y'}
-    {q : X ⟶ Y} {b : Y' ⟶ Y} (sq : IsPullback t q' q b) {y : Y' _⦋0⦌} {z : Y _⦋0⦌}
-    (h : b.app _ y = z) : (fiber q' y : SSet) ≅ (fiber q z : SSet) :=
-  fiber.isoOfIsPullback sq y ≪≫ Subcomplex.eqToIso (congrArg (fiber q) h)
-
-private lemma fiberIsoOfIsPullbackOfEq_hom_ι {Y Y' : SSet.{u}} {t : X' ⟶ X} {q' : X' ⟶ Y'}
-    {q : X ⟶ Y} {b : Y' ⟶ Y} (sq : IsPullback t q' q b) {y : Y' _⦋0⦌} {z : Y _⦋0⦌}
-    (h : b.app _ y = z) :
-    (fiberIsoOfIsPullbackOfEq sq h).hom ≫ (fiber q z).ι = (fiber q' y).ι ≫ t := by
-  rw [fiberIsoOfIsPullbackOfEq, Iso.trans_hom, Category.assoc, Subcomplex.eqToIso_hom,
-    Subcomplex.homOfLE_ι]
-  exact fiber.isoOfIsPullback_hom_ι sq y
-
 namespace LeftTensoredQuasicategory
 
 /-- The fibre of `p : O^⊗ ⟶ N(LM^⊗)` over the algebra color `a`. When `p` is left-tensored, it is
@@ -126,14 +111,14 @@ fibre of `p` over the algebra color. -/
 noncomputable def algebraFiberIsoOfIsPullback {p : X ⟶ nerve LM.{u}} {t : X' ⟶ X}
     {p' : X' ⟶ nerve Assoc.{u}} (sq : IsPullback t p' p (nerveMap Assoc.toLM.{u})) :
     (fiber p' (nerveEquiv.symm (Assoc.mk 1)) : SSet) ≅ algebraFiber p :=
-  fiberIsoOfIsPullbackOfEq sq (nerveMap_app_nerveEquiv_symm _ _)
+  fiber.isoOfIsPullbackOfEq sq (nerveMap_app_nerveEquiv_symm _ _)
 
 @[reassoc (attr := simp)]
 lemma algebraFiberIsoOfIsPullback_hom_ι {p : X ⟶ nerve LM.{u}} {t : X' ⟶ X}
     {p' : X' ⟶ nerve Assoc.{u}} (sq : IsPullback t p' p (nerveMap Assoc.toLM.{u})) :
     (algebraFiberIsoOfIsPullback sq).hom ≫ (fiber p LM.Color.a.vertex).ι =
       (fiber p' (nerveEquiv.symm (Assoc.mk 1))).ι ≫ t :=
-  fiberIsoOfIsPullbackOfEq_hom_ι sq _
+  fiber.isoOfIsPullbackOfEq_hom_ι sq _
 
 end LeftTensoredQuasicategory
 
@@ -155,14 +140,14 @@ noncomputable def moduleFiberIsoOfIsPullback {p : X ⟶ nerve Assoc.{u}} {t : X'
     {p' : X' ⟶ nerve LM.{u}} (sq : IsPullback t p' p (nerveMap LM.toAssoc.{u})) :
     LeftTensoredQuasicategory.moduleFiber p' ≅
       (fiber p (nerveEquiv.symm (Assoc.mk 1)) : SSet) :=
-  fiberIsoOfIsPullbackOfEq sq (nerveMap_app_nerveEquiv_symm _ _)
+  fiber.isoOfIsPullbackOfEq sq (nerveMap_app_nerveEquiv_symm _ _)
 
 @[reassoc (attr := simp)]
 lemma moduleFiberIsoOfIsPullback_hom_ι {p : X ⟶ nerve Assoc.{u}} {t : X' ⟶ X}
     {p' : X' ⟶ nerve LM.{u}} (sq : IsPullback t p' p (nerveMap LM.toAssoc.{u})) :
     (moduleFiberIsoOfIsPullback sq).hom ≫ (fiber p (nerveEquiv.symm (Assoc.mk 1))).ι =
       (fiber p' LM.Color.m.vertex).ι ≫ t :=
-  fiberIsoOfIsPullbackOfEq_hom_ι sq _
+  fiber.isoOfIsPullbackOfEq_hom_ι sq _
 
 /-- **The monoidal quasicategory acting on a monoidal quasicategory `p` left-tensored over itself
 is `p`**: restricting the base change of `p : C^⊗ ⟶ N(Assoc^⊗)` along `N(LM^⊗) ⟶ N(Assoc^⊗)` to the

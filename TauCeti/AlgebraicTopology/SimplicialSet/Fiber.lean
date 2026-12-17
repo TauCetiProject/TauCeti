@@ -33,6 +33,8 @@ base, such as the sections of an inner fibration, are fibers of this kind.
 * `SSet.fiber.basePoint`: a vertex of `X` over `y`, as a vertex of the fiber.
 * `SSet.fiber.isoOfIsPullback`: the canonical fibre isomorphism for a pullback square,
   compatible with identity squares and horizontal pasting.
+* `SSet.fiber.isoOfIsPullbackOfEq`: the same isomorphism, with the vertex of the original base
+  rewritten along an equality.
 
 ## Main results
 
@@ -318,6 +320,20 @@ lemma fiber.isoOfIsPullback_inv_ι {X' Y' : SSet.{u}} {t : X' ⟶ X} {q' : X' �
     (fiber.isoOfIsPullback sq y).inv ≫ (fiber q' y).ι =
       sq.lift (fiber q (b.app _ y)).ι (const y) (by simp) := by
   simp only [fiber.isoOfIsPullback, fiber.lift_ι]
+
+/-- The fibre isomorphism `SSet.fiber.isoOfIsPullback` of a pullback square, with the vertex of
+the original base rewritten along an equality `b.app _ y = z`. -/
+noncomputable def fiber.isoOfIsPullbackOfEq {X' Y' : SSet.{u}} {t : X' ⟶ X} {q' : X' ⟶ Y'}
+    {q : X ⟶ Y} {b : Y' ⟶ Y} (sq : IsPullback t q' q b) {y : Y' _⦋0⦌} {z : Y _⦋0⦌}
+    (h : b.app _ y = z) : (fiber q' y : SSet) ≅ (fiber q z : SSet) :=
+  fiber.isoOfIsPullback sq y ≪≫ Subcomplex.eqToIso (congrArg (fiber q) h)
+
+@[reassoc (attr := simp)]
+lemma fiber.isoOfIsPullbackOfEq_hom_ι {X' Y' : SSet.{u}} {t : X' ⟶ X} {q' : X' ⟶ Y'}
+    {q : X ⟶ Y} {b : Y' ⟶ Y} (sq : IsPullback t q' q b) {y : Y' _⦋0⦌} {z : Y _⦋0⦌}
+    (h : b.app _ y = z) :
+    (fiber.isoOfIsPullbackOfEq sq h).hom ≫ (fiber q z).ι = (fiber q' y).ι ≫ t := by
+  simp [fiber.isoOfIsPullbackOfEq]
 
 /-- The fibre comparison for an identity square is the identity isomorphism. -/
 @[simp]

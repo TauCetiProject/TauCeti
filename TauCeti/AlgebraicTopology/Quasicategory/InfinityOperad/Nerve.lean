@@ -46,7 +46,7 @@ to every family of coCartesian projection lifts in the operad axiom.
 * `SSet.InfinityOperad.of_nerveMap`: a functor to `Fin_*` satisfying the three conditions above
   has an `∞`-operad as its nerve.
 * `CategoryTheory.nerve.isCoCartesian_of_inert`: if the morphisms over inert maps are strongly
-  coCartesian, then so are the edges of the nerve over inert maps.
+  coCartesian, then the edges of the nerve over inert maps are coCartesian.
 
 ## References
 
