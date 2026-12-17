@@ -54,7 +54,7 @@ theorem isGrothendieck_of_forall_seq_exists_submodule
   have hgy (k : ℕ) : Tendsto (fun n => g k (y n)) atTop (𝓝 (Φ (f k))) := by
     have hbound : ∀ᶠ n in atTop, ‖g k (y n) - Φ (f k)‖ ≤ 1 / (n + 1 : ℝ) := by
       filter_upwards [eventually_ge_atTop k] with n hn
-      exact (hxe n ⟨k, Nat.lt_succ_of_le hn⟩).le
+      simpa [g, y] using (hxe n ⟨k, Nat.lt_succ_of_le hn⟩).le
     exact tendsto_sub_nhds_zero_iff.mp
       (squeeze_zero_norm' hbound tendsto_one_div_add_atTop_nhds_zero_nat)
   have hy : ∀ᶠ z in atTop.map y, ‖z‖ ≤ ‖Φ‖ := eventually_map.2 (.of_forall hx)
@@ -62,7 +62,7 @@ theorem isGrothendieck_of_forall_seq_exists_submodule
   have he (k : ℕ) : Ψ (g k) = Φ (f k) :=
     hΨ.apply_eq_of_tendsto_inclusionInDoubleDual (g k) (tendsto_map'_iff.2 (hgy k))
   have ht := isGrothendieck_iff_forall_eval_tendsto_zero.1 hS g
-    (fun z => hf z.val) Ψ
+    (fun z ↦ by simpa [g] using hf z) Ψ
   simpa only [he] using ht
 
 end TauCeti
