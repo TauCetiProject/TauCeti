@@ -115,6 +115,14 @@ def movingEndBandChart (c a : ι → ℂ) :
   | some i, ha => (((positiveEndBandChart zero).mulLeft (ha i rfl)).translate
       (Complex.equivRealProdCLM (c i))).ofAeMem (Complex.ae_forall_equivRealProdCLM_symm_ne c)
 
+/-- The transfer along the band chart of the output end has the jet coefficient of the transfer
+along the positive end chart `φ'_∞` of the pair of pants. -/
+theorem transferCoeff_movingEndBandChart_none {V : Type*} [NormedAddCommGroup V]
+    [NormedSpace ℝ V] (ha : ∀ i, (none : Option ι) = some i → a i ≠ 0) (ρ β : ℝ × ℝ → ℝ) :
+    (movingEndBandChart c a none ha).transferCoeff (V := V) ρ β =
+      (positiveEndBandChart inf).transferCoeff (V := V) ρ β :=
+  ConformalBandChart.transferCoeff_ofAeMem _ _ _ _
+
 /-- The chart of the band chart of an end is the chart of the end. -/
 @[simp]
 theorem movingEndBandChart_chart (e : Option ι) (ha : ∀ i, e = some i → a i ≠ 0) :

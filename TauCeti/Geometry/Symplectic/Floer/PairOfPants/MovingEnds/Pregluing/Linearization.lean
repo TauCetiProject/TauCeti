@@ -335,20 +335,11 @@ theorem exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preg
       hJq hJqp (fun i ↦ by linarith [hout i, norm_nonneg (a i)]) hJ hT₀ hJeq hKs hKt hK hx hxp hu
       hF hv hvp hvF hvB hκ hux' hdux' hvx' hdvx' hM
   obtain ⟨hRot, hRot', hFv⟩ := memLp_endModelRotation_and_floerJetCoeff ω hHs hJq hv hvB
-  -- The band chart of the output end is the positive end chart `φ'_∞`, with the same transfer.
-  have hT : (movingEndBandChart c a none fun i _ ↦ ha i).transferCoeff (V := V)
-      (movingEndsWeight c) (fun _ ↦ 1) =
-      (positiveEndBandChart inf).transferCoeff (movingEndsWeight c) (fun _ ↦ 1) := by
-    funext ζ
-    refine ContinuousLinearMap.ext fun w ↦ ?_
-    simp only [ConformalBandChart.transferCoeff_apply, movingEndBandChart_chart,
-      movingEndChart_none, movingEndBandChart_scale, movingEndCenter_none,
-      positiveEndBandChart_chart, positiveEndBandChart_scale, positiveEndChartScale_apply,
-      endCenter_inf]
   -- The linear gluing estimate at the output end, with the right inverse of `D_v` after the
   -- inverse rotation.
   obtain ⟨δ, hδ, R₀, Cg, hglue⟩ := exists_forall_ge_exists_rightInverse_jetOperator_movingEndGluing
-    ha hsep hout none hM (hRot.clm_comp ∞ hFv) (by simpa only [movingEndChart_none, hT] using hMG)
+    ha hsep hout none hM (hRot.clm_comp ∞ hFv) (by simpa only [movingEndChart_none,
+      transferCoeff_movingEndBandChart_none] using hMG)
     hNG (Q₁ := Qu) (by rwa [floerConformalSobolevOperator_def] at hQu)
     (jetOperator_comp_comp_operatorMultiplication_eq_id hRot hRot' hFv
       (.of_forall fun ζ ↦ endModelRotation_comp_endModelRotation_neg inf _ ζ)
@@ -356,7 +347,7 @@ theorem exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preg
   refine ⟨Cg, ?_⟩
   filter_upwards [hglued δ hδ, eventually_ge_atTop R₀] with R ⟨hM', hM'B, hcore, hend⟩ hR
   obtain ⟨Q, hQ, hQn⟩ := hglue R hR _ hM' hM'B (by simpa only [movingEndCoord_none] using hcore)
-    (by simpa only [movingEndChart_none, hT] using hend)
+    (by simpa only [movingEndChart_none, transferCoeff_movingEndBandChart_none] using hend)
   exact ⟨Q, by rwa [floerConformalSobolevOperator_def], hQn⟩
 
 end SymplecticForm
