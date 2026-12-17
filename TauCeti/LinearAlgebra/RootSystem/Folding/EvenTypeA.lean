@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.RootSystem.OrbitSum.Chamber
 public import TauCeti.LinearAlgebra.RootSystem.KostantPartition.TypeA
+import TauCeti.Data.Fin.Rev
 import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.NonSimplyLaced
 
 /-!
@@ -46,16 +47,6 @@ variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M]
   {b : P.Base} {σ : P.Aut} {n : ℕ} {e : Fin (2 * n) ≃ b.support}
   (hrev : ∀ i, σ.indexEquiv (e i) = e i.rev)
 
-/-- Reversal in a numbering of the simple roots preserves the support, as required to
-construct the orbit-sum realization. -/
-theorem Base.indexEquiv_mem_support_of_rev {m : ℕ} {d : Fin m ≃ b.support}
-    (hr : ∀ i, σ.indexEquiv (d i) = d i.rev) (j : ι) (hj : j ∈ b.support) :
-    σ.indexEquiv j ∈ b.support := by
-  obtain ⟨i, hi⟩ := d.surjective ⟨j, hj⟩
-  have hij : (d i : ι) = j := congrArg Subtype.val hi
-  rw [← hij, hr]
-  exact (d i.rev).property
-
 section Simple
 
 variable [Finite ι]
@@ -65,7 +56,7 @@ private theorem orbitSum_simple_rev (i : Fin (2 * n)) :
     P.orbitSum σ (e i) = P.root (e i) + P.root (e i.rev) := by
   have hne : σ.indexEquiv (e i) ≠ e i := by
     rw [hrev, Ne, Subtype.coe_inj, e.injective.eq_iff]
-    exact Fin.ne_of_val_ne (by rw [Fin.val_rev]; omega)
+    exact (Fin.ne_rev_of_even i (even_two_mul n)).symm
   rw [orbitSum_eq_add (by rw [hrev, hrev, Fin.rev_rev]) hne, hrev]
 
 namespace OrbitSumRealization
@@ -199,10 +190,14 @@ private theorem chord_rev (a : Fin (2 * n + 1)) : chord e a.rev = -chord e a := 
   simp [chord]
 
 private theorem chord_middle : chord e ⟨n, by omega⟩ = 0 := by
-  have h : (⟨n, by omega⟩ : Fin (2 * n + 1)).rev = ⟨n, by omega⟩ := by
-    ext
-    simp [Fin.val_rev, two_mul]
-  rw [chord, h, sub_self]
+  rw [chord, Fin.rev_mid, sub_self]
+
+private theorem tailSum_sub_eq_sum {a c : Fin (2 * n + 1)} (hac : a < c) :
+    tailSum e a - tailSum e c =
+      ∑ k : Fin (2 * n), if a.val ≤ k.val ∧ k.val < c.val then P.root (e k) else 0 := by
+  rw [tailSum, tailSum, ← Finset.sum_sub_distrib]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  split_ifs <;> first | omega | simp
 
 variable (b) in
 /-- The short coordinate vector `fᵢ = eᵢ - e_{2n-i}` in zero-based letter coordinates.
@@ -214,10 +209,10 @@ noncomputable def Base.typeAFoldAxis (e : Fin (2 * n) ≃ b.support) (i : Fin n)
 theorem Base.typeAFoldAxis_eq_sum (b : P.Base) (e : Fin (2 * n) ≃ b.support) (i : Fin n) :
     b.typeAFoldAxis e i =
       ∑ k : Fin (2 * n), if i.val ≤ k.val ∧ k.val < 2 * n - i.val then P.root (e k) else 0 := by
-  rw [typeAFoldAxis, chord, tailSum, tailSum, ← Finset.sum_sub_distrib]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  simp only [Fin.val_rev, Fin.val_castLE]
-  split_ifs <;> first | omega | simp
+  rw [typeAFoldAxis, chord, tailSum_sub_eq_sum]
+  · simp only [Fin.val_rev, Fin.val_castLE, Nat.succ_sub_succ_eq_sub]
+  · simp only [Fin.lt_def, Fin.val_rev, Fin.val_castLE]
+    omega
 
 private theorem chord_left (a : Fin (2 * n + 1)) (h : a.val < n) :
     chord e a = b.typeAFoldAxis e ⟨a, h⟩ := by
@@ -266,35 +261,6 @@ theorem Base.orbitSum_simple_of_evenTypeA (i : Fin n) :
 
 variable [IsDomain R] [CharZero R] [P.IsCrystallographic] [P.IsReduced]
 
-section Intervals
-
-variable {m : ℕ} {d : Fin m ≃ b.support}
-  (hd : ∀ i j, b.cartanMatrix (d i) (d j) = CartanMatrix.A m i j)
-
-private theorem root_interval (p : PositiveInterval (m + 1)) :
-    P.root (typeAPosRootEquiv hd p) = tailSum d p.val.1 - tailSum d p.val.2 := by
-  rw [← b.sum_rootCoefficients_smul_root, ← d.sum_comp, tailSum, tailSum,
-    ← Finset.sum_sub_distrib]
-  refine Finset.sum_congr rfl fun k _ ↦ ?_
-  rw [rootCoefficients_typeAPosRootEquiv, intervalMatrix_apply]
-  have := p.property
-  split_ifs <;> first | omega | simp
-
-/-- Reversing the simple chain sends the positive root `eₐ - eᵦ` to
-`e_{m-b} - e_{m-a}` in the interval labelling of `TauCeti.typeAPosRootEquiv`. -/
-theorem Base.indexEquiv_typeAPosRootEquiv_of_rev
-    (hr : ∀ i, σ.indexEquiv (d i) = d i.rev) {a c : Fin (m + 1)} (hac : a < c) :
-    σ.indexEquiv (typeAPosRootEquiv hd ⟨(a, c), hac⟩) =
-      typeAPosRootEquiv hd ⟨(c.rev, a.rev), Fin.rev_lt_rev.mpr hac⟩ := by
-  apply P.root.injective
-  rw [← Hom.root_weightMap_apply, root_interval, root_interval]
-  simp only [tailSum, ← Finset.sum_sub_distrib, map_sum]
-  refine Fintype.sum_equiv Fin.revPerm _ _ fun k ↦ ?_
-  simp only [Fin.revPerm_apply, Fin.val_rev]
-  split_ifs <;> first | omega | simp [Hom.root_weightMap_apply, hr]
-
-end Intervals
-
 variable (he : ∀ i j, b.cartanMatrix (e i) (e j) = CartanMatrix.A (2 * n) i j)
 
 include hrev in
@@ -314,38 +280,56 @@ private theorem interval_pair {a c : Fin (2 * n + 1)}
     simp only [Fin.rev_rev]
   constructor
   · rw [orbitIndices_eq_pair hsq, Finset.card_pair hne'.symm]
-  · rw [orbitSum_eq_add hsq hne', hr, root_interval, root_interval]
+  · rw [orbitSum_eq_add hsq hne', hr, root_typeAPosRootEquiv, root_typeAPosRootEquiv,
+      ← tailSum_sub_eq_sum hac, ← tailSum_sub_eq_sum (Fin.rev_lt_rev.mpr hac)]
     simp only [chord]
     abel
 
+private theorem root_symmetric_interval (i : Fin n) :
+    let a : Fin (2 * n + 1) := i.castLE (by omega)
+    let ha : a < a.rev := by simp [a, Fin.lt_def, Fin.val_rev]; omega
+    P.root (typeAPosRootEquiv he ⟨(a, a.rev), ha⟩) = b.typeAFoldAxis e i := by
+  dsimp only
+  rw [root_typeAPosRootEquiv, Base.typeAFoldAxis_eq_sum]
+  simp only [Fin.val_rev, Fin.val_castLE, Nat.succ_sub_succ_eq_sub]
+
 include hrev in
-private theorem interval_fixed {a : Fin (2 * n + 1)} (ha : a < a.rev) :
-    let j : ι := typeAPosRootEquiv he ⟨(a, a.rev), ha⟩
-    σ.indexEquiv j = j ∧ P.root j = chord e a := by
-  constructor
-  · rw [Base.indexEquiv_typeAPosRootEquiv_of_rev he hrev]
-    simp only [Fin.rev_rev]
-  · rw [root_interval, chord]
+/-- The interval `(i, 2n - i)` gives a fixed positive root whose orbit sum is `fᵢ`. -/
+theorem Base.indexEquiv_eq_self_and_orbitSum_eq_typeAFoldAxis (i : Fin n) :
+    let a : Fin (2 * n + 1) := i.castLE (by omega)
+    let ha : a < a.rev := by simp [a, Fin.lt_def, Fin.val_rev]; omega
+    let r : ι := typeAPosRootEquiv he ⟨(a, a.rev), ha⟩
+    σ.indexEquiv r = r ∧ P.orbitSum σ r = b.typeAFoldAxis e i := by
+  intro a ha r
+  have hfix := indexEquiv_typeAPosRootEquiv_of_rev he hrev ha
+  simp only [Fin.rev_rev] at hfix
+  exact ⟨hfix, (orbitSum_eq_root_of_indexEquiv_eq hfix).trans (root_symmetric_interval he i)⟩
+
+include hrev in
+/-- The interval `(i, n)` gives a positive root in a two-member orbit whose sum is `fᵢ`. -/
+theorem Base.card_orbitIndices_eq_two_and_orbitSum_eq_typeAFoldAxis (i : Fin n) :
+    let a : Fin (2 * n + 1) := i.castLE (by omega)
+    let c : Fin (2 * n + 1) := ⟨n, by omega⟩
+    let r : ι := typeAPosRootEquiv he ⟨(a, c), i.isLt⟩
+    (P.orbitIndices σ r).card = 2 ∧ P.orbitSum σ r = b.typeAFoldAxis e i := by
+  intro a c r
+  have hne : c ≠ a.rev := Fin.ne_of_val_ne (by simp [c, a, Fin.val_rev]; omega)
+  have hac : a < c := i.isLt
+  obtain ⟨hcard, hsum⟩ := interval_pair hrev he hac hne
+  exact ⟨hcard, hsum.trans (by rw [chord_middle, sub_zero, typeAFoldAxis])⟩
 
 include hrev he in
-/-- Every short positive coordinate vector has two positive lifts. One is fixed and the
-other has an orbit of size two. Their distinct sums coincide. -/
+/-- Each short positive coordinate vector admits a fixed positive lift and a positive lift
+with a two-element orbit. Both orbits sum to the same vector. -/
 theorem Base.exists_isPos_orbitSum_eq_typeAFoldAxis (i : Fin n) :
     (∃ r, b.IsPos r ∧ σ.indexEquiv r = r ∧ P.orbitSum σ r = b.typeAFoldAxis e i) ∧
     (∃ r, b.IsPos r ∧ (P.orbitIndices σ r).card = 2 ∧
       P.orbitSum σ r = b.typeAFoldAxis e i) := by
-  let a : Fin (2 * n + 1) := i.castLE (by omega)
-  let c : Fin (2 * n + 1) := ⟨n, by omega⟩
-  have ha : a < a.rev := by simp only [a, Fin.lt_def, Fin.val_rev, Fin.val_castLE]; omega
-  have hac : a < c := i.isLt
-  have hne : c ≠ a.rev := Fin.ne_of_val_ne (by simp [c, a, Fin.val_rev]; omega)
-  obtain ⟨hfix, hroot⟩ := interval_fixed hrev he ha
-  obtain ⟨hcard, hsum⟩ := interval_pair hrev he hac hne
+  obtain ⟨hfix, hroot⟩ := indexEquiv_eq_self_and_orbitSum_eq_typeAFoldAxis hrev he i
+  obtain ⟨hcard, hsum⟩ := card_orbitIndices_eq_two_and_orbitSum_eq_typeAFoldAxis hrev he i
   have hpos (p : PositiveInterval (2 * n + 1)) : b.IsPos (typeAPosRootEquiv he p) :=
     (mem_posRoots P b _).mp ((mem_posRootsFinset P b _).mp (typeAPosRootEquiv he p).property)
-  refine ⟨⟨_, hpos _, hfix, ?_⟩, ⟨_, hpos _, hcard, ?_⟩⟩
-  · rw [orbitSum_eq_root_of_indexEquiv_eq hfix, hroot, typeAFoldAxis]
-  · rw [hsum, chord_middle, sub_zero, typeAFoldAxis]
+  exact ⟨⟨_, hpos _, hfix, hroot⟩, ⟨_, hpos _, hcard, hsum⟩⟩
 
 include hrev in
 private theorem orbitSum_interval_cases {a c : Fin (2 * n + 1)} (hac : a < c) :
@@ -364,8 +348,7 @@ private theorem orbitSum_interval_cases {a c : Fin (2 * n + 1)} (hac : a < c) :
   refine ⟨⟨a, ha⟩, ?_⟩
   by_cases heq : c = a.rev
   · subst c
-    obtain ⟨hfix, hroot⟩ := interval_fixed hrev he hac
-    exact Or.inl (by rw [orbitSum_eq_root_of_indexEquiv_eq hfix, hroot, chord_left a ha])
+    exact Or.inl (Base.indexEquiv_eq_self_and_orbitSum_eq_typeAFoldAxis hrev he ⟨a, ha⟩).2
   rw [(interval_pair hrev he hac heq).2, chord_left a ha]
   rcases lt_trichotomy c.val n with hc | hc | hc
   · exact Or.inr ⟨⟨c, hc⟩, hac, Or.inl (by rw [chord_left c hc])⟩
@@ -434,10 +417,8 @@ normalization of the simply laced system is two. -/
 theorem Base.simplyLacedForm_apply_typeAFoldAxis_self [P.IsRootSystem]
     (hsl : b.cartanMatrix.IsSimplyLaced) (i : Fin n) :
     (b.simplyLacedForm hsl).form (b.typeAFoldAxis e i) (b.typeAFoldAxis e i) = 2 := by
-  let a : Fin (2 * n + 1) := i.castLE (by omega)
-  have ha : a < a.rev := by simp only [a, Fin.lt_def, Fin.val_rev, Fin.val_castLE]; omega
-  have h : P.root (typeAPosRootEquiv he ⟨(a, a.rev), ha⟩) = b.typeAFoldAxis e i := by
-    rw [root_interval, typeAFoldAxis, chord]
+  have h := root_symmetric_interval he i
+  dsimp only at h
   rw [← h, simplyLacedForm_apply_root_self]
 
 end Coordinates
