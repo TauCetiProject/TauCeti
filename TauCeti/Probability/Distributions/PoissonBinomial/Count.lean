@@ -156,14 +156,14 @@ theorem hasLaw_card_filter_mem_pi
     (fun i ↦ (measurePreserving_eval μ i).hasLaw) hs
 
 /-- **The count of independent events of probability `1/2` is binomial**: if each law `P i` gives
-its measurable set `s i` probability `1/2`, then the product law gives `k ≤ #{i | x i ∈ s i}`
+its null-measurable set `s i` probability `1/2`, then the product law gives `k ≤ #{i | x i ∈ s i}`
 probability `∑_{k ≤ j ≤ n} C(n, j) / 2ⁿ`, with `n` the number of coordinates. The coordinate
 spaces, laws, and sets may all vary with the index. -/
 theorem measure_card_filter_mem_ge
     {ι : Type*} {α : ι → Type*} [Fintype ι] [∀ i, MeasurableSpace (α i)]
     (P : ∀ i, Measure (α i)) [∀ i, IsProbabilityMeasure (P i)]
     {s : ∀ i, Set (α i)} [∀ i, DecidablePred (· ∈ s i)]
-    (hs : ∀ i, MeasurableSet (s i)) (hP : ∀ i, P i (s i) = 1 / 2) (k : ℕ) :
+    (hs : ∀ i, NullMeasurableSet (s i) (P i)) (hP : ∀ i, P i (s i) = 1 / 2) (k : ℕ) :
     (Measure.pi P) {x | k ≤ (Finset.univ.filter fun i ↦ x i ∈ s i).card} =
       ∑ j ∈ Finset.Icc k (Fintype.card ι),
         ((Fintype.card ι).choose j : ℝ≥0∞) / 2 ^ Fintype.card ι := by

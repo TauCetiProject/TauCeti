@@ -43,6 +43,7 @@ theorem measure_card_gt_ge {n : ℕ} (P : Fin n → Measure ℝ) [∀ i, IsProba
     (θ₀ : ℝ) (hP : ∀ i, P i (Ioi θ₀) = 1 / 2) (k : ℕ) :
     (Measure.pi P) {x | k ≤ (Finset.univ.filter fun i ↦ θ₀ < x i).card} =
       ∑ j ∈ Finset.Icc k n, (n.choose j : ℝ≥0∞) / 2 ^ n := by
-  simpa using Probability.measure_card_filter_mem_ge P (fun _ ↦ measurableSet_Ioi) hP k
+  simpa using
+    Probability.measure_card_filter_mem_ge P (fun _ ↦ measurableSet_Ioi.nullMeasurableSet) hP k
 
 end TauCeti
