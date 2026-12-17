@@ -135,28 +135,32 @@ instance innerFibration_snd {C D : SSet.{u}} [C.Quasicategory] [D.Quasicategory]
     intro U V j hj
     obtain ⟨k, hk, hk'⟩ := hj
     have hi := innerAnodyneExtensions.horn_ι.{u} hk hk'
-    have hsource := hi _ (mem_innerFibrations t)
-    have hisom : InnerFibration (isom D).ι := by rw [isom_def]; infer_instance
-    have hequivalences := hi _ (mem_innerFibrations (isom D).ι)
+    -- Lift the source component through its terminal map.
+    have := hi _ (mem_innerFibrations t)
+    -- The inclusion of the equivalences is an inner fibration.
+    have : InnerFibration (isom D).ι := by rw [isom_def]; infer_instance
+    -- Lift the resulting horn into the equivalences.
+    have := hi _ (mem_innerFibrations (isom D).ι)
     refine ⟨fun {a b} sq ↦ ?_⟩
     have sq' : CommSq (a ≫ fst f) Λ[_, k].ι t (terminal.from _) :=
       ⟨terminalIsTerminal.hom_ext _ _⟩
-    have hboundary := hi.rlp_monomorphisms_pre_app D _ (monomorphisms.infer_property ∂Δ[1].ι)
+    -- Extend the path with the two prescribed endpoints.
+    have := hi.rlp_monomorphisms_pre_app D _ (monomorphisms.infer_property ∂Δ[1].ι)
     obtain ⟨d, hd, hd₀, hd₁⟩ := exists_lift_evalAt (i := Λ[_, k].ι)
       (a ≫ path f ≫ (isom D).ι)
       (sq'.lift ≫ f) b
       (by rw [Category.assoc, Category.assoc, sq'.fac_left_assoc, Category.assoc,
-        condition, isom.endpoint_eq])
-      (by rw [Category.assoc, Category.assoc, ← isom.endpoint_eq, path_endpoint_one, sq.w])
+        condition, isom.endpoint_def])
+      (by rw [Category.assoc, Category.assoc, ← isom.endpoint_def, path_endpoint_one, sq.w])
     have sq'' : CommSq (a ≫ path f) Λ[_, k].ι (isom D).ι d :=
       ⟨by rw [hd, Category.assoc]⟩
     have hw : sq'.lift ≫ f = sq''.lift ≫ isom.endpoint D 0 := by
-      rw [isom.endpoint_eq, sq''.fac_right_assoc, hd₀]
+      rw [isom.endpoint_def, sq''.fac_right_assoc, hd₀]
     refine ⟨⟨{ l := (isPullback f).lift _ _ hw, fac_left := ?_, fac_right := ?_ }⟩⟩
     · apply (isPullback f).hom_ext
       · rw [Category.assoc, (isPullback f).lift_fst, sq'.fac_left]
       · rw [Category.assoc, (isPullback f).lift_snd, sq''.fac_left]
-    · rw [← path_endpoint_one, (isPullback f).lift_snd_assoc, isom.endpoint_eq,
+    · rw [← path_endpoint_one, (isPullback f).lift_snd_assoc, isom.endpoint_def,
         sq''.fac_right_assoc, hd₁]
 
 instance quasicategory [X.Quasicategory] [Y.Quasicategory] (f : X ⟶ Y) :

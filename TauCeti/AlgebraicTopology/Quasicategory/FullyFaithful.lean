@@ -334,8 +334,10 @@ private lemma exists_map_eq [Y.Quasicategory] (α : Edge F G) (hα : α.IsEquiva
     rw [range_ihomSwapEquiv_le_isom_iff, Equiv.apply_symm_apply]
     exact (Edge.isEquivalence_mk'_edge_iff α).2 hα
   refine ⟨Subcomplex.lift H hr, ?_, ?_⟩
-  · rw [isom.endpoint_eq, ← Category.assoc, Subcomplex.lift_ι, hH, α.yonedaEquiv_symm_edge_app_zero]
-  · rw [isom.endpoint_eq, ← Category.assoc, Subcomplex.lift_ι, hH, α.yonedaEquiv_symm_edge_app_one]
+  · rw [isom.endpoint_def, ← Category.assoc, Subcomplex.lift_ι, hH,
+      α.yonedaEquiv_symm_edge_app_zero]
+  · rw [isom.endpoint_def, ← Category.assoc, Subcomplex.lift_ι, hH,
+      α.yonedaEquiv_symm_edge_app_one]
 
 /-- For a natural transformation `α : F ⟶ G` of maps `X ⟶ Y` into a quasicategory which is an
 equivalence of `Fun(X, Y)`, the maps of right mapping spaces induced by `F` and `G` satisfy together

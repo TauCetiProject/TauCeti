@@ -546,4 +546,12 @@ lemma boundary.edgeZero_eq_yonedaEquiv_const (n : ℕ) :
   rw [boundary.vertex_val]
   exact stdSimplex.ext _ _ fun _ ↦ rfl
 
+/-- Evaluating a simplicial interval map on its generating edge gives its Yoneda simplex. -/
+lemma app_intervalEdge {Z : SSet.{u}} (a : Δ[1] ⟶ Z) :
+    a.app _ (stdSimplex.edge 1 0 1 (Fin.zero_le _)) = yonedaEquiv a := by
+  have h : stdSimplex.edge 1 0 1 (Fin.zero_le _) = yonedaEquiv (𝟙 Δ[1]) := by
+    ext i
+    fin_cases i <;> rfl
+  rw [h, ← yonedaEquiv_comp, Category.id_comp]
+
 end SSet

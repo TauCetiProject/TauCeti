@@ -105,13 +105,6 @@ lemma range_le_isom_iff {Z : SSet.{u}} (f : Z ⟶ (ihom Δ[1]).obj C) :
       (stdSimplex.edge 1 0 1 (Fin.zero_le _)))).IsEquivalence :=
   range_le_fullEnhancedSubcategory_iff _ f
 
-private lemma app_intervalEdge {Z : SSet.{u}} (a : Δ[1] ⟶ Z) :
-    a.app _ (stdSimplex.edge 1 0 1 (Fin.zero_le _)) = yonedaEquiv a := by
-  have h : stdSimplex.edge 1 0 1 (Fin.zero_le _) = yonedaEquiv (𝟙 Δ[1]) := by
-    ext i
-    fin_cases i <;> rfl
-  rw [h, ← yonedaEquiv_comp, Category.id_comp]
-
 /-- **Natural equivalences are families of equivalences.** Let `C` be a quasicategory. A natural
 transformation `α : Δ[1] ⟶ Fun(K, C)` is an equivalence of `Fun(K, C)` exactly when the
 corresponding family `K ⟶ Fun(Δ[1], C)` of its components factors through the quasicategory of
@@ -129,7 +122,7 @@ lemma range_ihomSwapEquiv_le_isom_iff [Quasicategory C] {K : SSet.{u}}
 noncomputable def isom.endpoint (Y : SSet.{u}) (k : Fin 2) : (isom Y : SSet) ⟶ Y :=
   (isom Y).ι ≫ evalAt (stdSimplex.obj₀Equiv.symm k) Y
 
-lemma isom.endpoint_eq (Y : SSet.{u}) (k : Fin 2) :
+lemma isom.endpoint_def (Y : SSet.{u}) (k : Fin 2) :
     isom.endpoint Y k = (isom Y).ι ≫ evalAt (stdSimplex.obj₀Equiv.symm k) Y :=
   (rfl)
 
@@ -150,7 +143,7 @@ lemma range_constMaps_le : Subcomplex.range (constMaps Δ[1] C) ≤ isom C := by
 @[reassoc (attr := simp)]
 lemma lift_range_constMaps_le_endpoint (k : Fin 2) :
     Subcomplex.lift _ range_constMaps_le ≫ endpoint C k = 𝟙 C := by
-  rw [endpoint_eq, Subcomplex.lift_ι_assoc, constMaps_evalAt]
+  rw [endpoint_def, Subcomplex.lift_ι_assoc, constMaps_evalAt]
 
 /-- A lifting problem of `∂Δ[n + 1] ⟶ Δ[n + 1]` against evaluation `SSet.isom C ⟶ C` at the
 vertex `i` of `Δ[1]` has a solution as soon as the prism inclusion
@@ -225,7 +218,7 @@ simplicial subset of the parameter space extends to the whole parameter space al
 of its sources, or of its targets. -/
 theorem rlp_endpoint [Quasicategory C] (i : Fin 2) :
     (monomorphisms SSet.{u}).rlp (endpoint C i) := by
-  rw [endpoint_eq, rlp_monomorphisms]
+  rw [endpoint_def, rlp_monomorphisms]
   rintro _ _ _ ⟨_ | n⟩
   · -- Over `∂Δ[0]`, which is empty, the identity edges lift.
     refine ⟨fun {t b} sq ↦ ?_⟩
@@ -296,7 +289,7 @@ theorem isom.range_ihom_map_core_ι_le (Y : SSet.{u}) :
 lemma isom.lift_endpoint_core (Y : SSet.{u}) (k : Fin 2) :
     Subcomplex.lift _ (isom.range_ihom_map_core_ι_le Y) ≫ isom.endpoint Y k =
       evalAt (stdSimplex.obj₀Equiv.symm k) (Y.core : SSet) ≫ Y.core.ι := by
-  rw [isom.endpoint_eq, Subcomplex.lift_ι_assoc]
+  rw [isom.endpoint_def, Subcomplex.lift_ι_assoc]
   -- Use the two evaluations of the same curried core inclusion.
   let t := uncurry (𝟙 ((ihom Δ[1]).obj (Y.core : SSet)))
   have h := curry_evalAt (stdSimplex.obj₀Equiv.symm k) (t ≫ Y.core.ι)
