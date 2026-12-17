@@ -83,7 +83,8 @@ namespace TauCeti.Probability
 open Convexity
 
 /-- **Hoeffding's inequality** for the coordinates of a finite product of probability measures.
-If `X i` is almost surely `μ i`-valued in `Set.Icc (a i) (b i)`, then under `Measure.pi μ` the
+If `X i` is a.e.-measurable and takes values in `Set.Icc (a i) (b i)` `μ i`-almost surely, then
+under `Measure.pi μ` the
 probability that `∑ i, (X i (x i) - ∫ y, X i y ∂μ i)` is at least `t ≥ 0` is at most
 `Real.exp (-2 * t ^ 2 / ∑ i, (b i - a i) ^ 2)`. -/
 theorem measureReal_pi_sum_sub_integral_ge_le_exp {ι : Type*} [Fintype ι] {Ω : ι → Type*}
@@ -121,12 +122,12 @@ theorem measureReal_pi_sum_sub_integral_ge_le_exp {ι : Type*} [Fintype ι] {Ω 
 
 /-- **Hoeffding's inequality** for independent draws from finite distributions, as a finite sum.
 Draw the coordinate `x i` from the weights of `p i`, independently, and let `X i` take values in
-`Set.Icc (a i) (b i)`. Then the tuples `x` at which `∑ i, (X i (x i) - ⇑(p i).weights ⬝ᵥ X i)` is
-at least `t ≥ 0` have total probability `∑ x, ∏ i, (p i).weights (x i)` at most
-`Real.exp (-2 * t ^ 2 / ∑ i, (b i - a i) ^ 2)`. -/
+`Set.Icc (a i) (b i)` on the support of `p i`. Then the tuples `x` at which
+`∑ i, (X i (x i) - ⇑(p i).weights ⬝ᵥ X i)` is at least `t ≥ 0` have total probability
+`∑ x, ∏ i, (p i).weights (x i)` at most `Real.exp (-2 * t ^ 2 / ∑ i, (b i - a i) ^ 2)`. -/
 theorem sum_filter_prod_weights_le_exp {ι : Type*} [Fintype ι] [DecidableEq ι] {Ω : ι → Type*}
     [∀ i, Fintype (Ω i)] (p : ∀ i, StdSimplex ℝ (Ω i)) (X : ∀ i, Ω i → ℝ) {a b : ι → ℝ}
-    (hX : ∀ i x, X i x ∈ Set.Icc (a i) (b i)) {t : ℝ} (ht : 0 ≤ t) :
+    (hX : ∀ i, ∀ x ∈ (p i).weights.support, X i x ∈ Set.Icc (a i) (b i)) {t : ℝ} (ht : 0 ≤ t) :
     ∑ x : (∀ i, Ω i) with t ≤ ∑ i, (X i (x i) - ⇑(p i).weights ⬝ᵥ X i),
         ∏ i, (p i).weights (x i) ≤
       Real.exp (-2 * t ^ 2 / ∑ i, (b i - a i) ^ 2) := by
@@ -136,8 +137,12 @@ theorem sum_filter_prod_weights_le_exp {ι : Type*} [Fintype ι] [DecidableEq ι
   let q (i : ι) : PMF (Ω i) := PMF.ofFintype (fun y ↦ ENNReal.ofReal ((p i).weights y)) (by
     rw [← ENNReal.ofReal_sum_of_nonneg (fun y _ ↦ (p i).weights_nonneg y),
       (p i).total_of_fintype, ENNReal.ofReal_one])
+  have hae (i : ι) : ∀ᵐ y ∂(q i).toMeasure, X i y ∈ Set.Icc (a i) (b i) := by
+    rw [ae_iff, (q i).toMeasure_apply_eq_zero_iff MeasurableSpace.measurableSet_top]
+    refine Set.disjoint_left.2 fun y hy hbad ↦ hbad (hX i y ?_)
+    exact Finsupp.mem_support_iff.2 fun hz ↦ ((q i).mem_support_iff y).1 hy (by simp [q, hz])
   have htail := measureReal_pi_sum_sub_integral_ge_le_exp (fun i ↦ (q i).toMeasure)
-    (fun i ↦ (measurable_of_countable (X i)).aemeasurable) (fun i ↦ ae_of_all _ (hX i)) ht
+    (fun i ↦ (measurable_of_countable (X i)).aemeasurable) hae ht
   have hmean (i : ι) : ∫ y, X i y ∂(q i).toMeasure = ⇑(p i).weights ⬝ᵥ X i := by
     rw [PMF.integral_eq_sum, dotProduct]
     simp [q, ENNReal.toReal_ofReal ((p i).weights_nonneg _)]

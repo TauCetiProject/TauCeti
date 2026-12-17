@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
 public import Mathlib.Data.Matrix.Mul
 public import TauCeti.Analysis.Convex.StdSimplex.ProbabilitySimplex
-import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.Probability.Moments.SubGaussian.FiniteHoeffding
@@ -90,13 +89,6 @@ theorem isKUniform_one_iff : IsKUniform 1 x ↔ ∃ a, x = Pi.single a 1 := by
     rw [Multiset.count_singleton, Pi.single_apply]
     split_ifs <;> simp
 
-/-- Against `v`, the vector `count a s / k` pays the sum of `v` over the multiset `s`, divided
-by `k`. -/
-private theorem count_div_dotProduct [Fintype ι] (s : Multiset ι) (k : ℕ)
-    (v : ι → ℝ) : (fun a ↦ (s.count a : ℝ) / k) ⬝ᵥ v = (s.map v).sum / k := by
-  rw [← Multiset.natCast_count_dotProduct, dotProduct, dotProduct, Finset.sum_div]
-  exact Finset.sum_congr rfl fun a _ ↦ div_mul_eq_mul_div _ _ _
-
 /-- For `k ≠ 0`, a `k`-uniform vector is a mixed strategy. -/
 theorem IsKUniform.mem_simplex [Finite ι] (h : IsKUniform k x) (hk : k ≠ 0) :
     x ∈ simplex ι := by
@@ -104,7 +96,7 @@ theorem IsKUniform.mem_simplex [Finite ι] (h : IsKUniform k x) (hk : k ≠ 0) :
   obtain ⟨s, hs, hx⟩ := h
   have hx' : x = fun a ↦ (s.count a : ℝ) / k := funext hx
   refine mem_simplex_iff.2 ⟨fun a ↦ by rw [hx a]; positivity, ?_⟩
-  rw [← dotProduct_one, hx', count_div_dotProduct]
+  rw [← dotProduct_one, hx', Multiset.natCast_count_div_dotProduct]
   simp [hs, hk]
 
 /-! ### The sampling theorem -/
@@ -121,7 +113,7 @@ private theorem sum_filter_prod_le_exp [Fintype ι] (hx : x ∈ simplex ι) {g :
   obtain ⟨p, hp⟩ := simplex_def ι ▸ hx
   have h := Probability.sum_filter_prod_weights_le_exp (fun _ : Fin k ↦ p) (fun _ ↦ -g)
     (a := fun _ ↦ -1) (b := fun _ ↦ 0)
-    (fun _ a ↦ ⟨by simpa using (hg a).2, by simpa using (hg a).1⟩) (mul_nonneg hk.le hε)
+    (fun _ a _ ↦ ⟨by simpa using (hg a).2, by simpa using (hg a).1⟩) (mul_nonneg hk.le hε)
   simp only [hp, Pi.neg_apply, dotProduct_neg, sub_neg_eq_add, neg_add_eq_sub, zero_add,
     one_pow, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul, mul_one] at h
   refine h.trans_eq (congr_arg Real.exp ?_)
@@ -151,9 +143,9 @@ private theorem exists_forall_lt_sum_div [Fintype ι] {J : Type*} [Fintype J] {f
     · rw [hω]
       exact sum_nonneg fun c _ ↦ by split_ifs <;> simp
     obtain ⟨c, hc⟩ := h ω hω
-    refine le_trans (by rw [ite_eq_left_of_eq_true _ _ (eq_true hc)]) (single_le_sum (f := fun c ↦
-      if k * ε ≤ ∑ s, (x ⬝ᵥ f c - f c (ω s)) then w ω else 0)
-      (fun c _ ↦ by split_ifs; exacts [hw0 ω, le_rfl]) (mem_univ c))
+    refine le_trans ?_ (single_le_sum (fun c _ ↦ ?_) (mem_univ c))
+    · exact (ite_eq_left hc).ge
+    · split_ifs; exacts [hw0 ω, le_rfl]
   have : (1 : ℝ) ≤ Fintype.card J * Real.exp (-(2 * k * ε ^ 2)) := calc
     1 = ∑ ω, w ω := hw1.symm
     _ ≤ ∑ ω, ∑ c, if k * ε ≤ ∑ s, (x ⬝ᵥ f c - f c (ω s)) then w ω else 0 :=
@@ -188,7 +180,7 @@ theorem exists_isKUniform_ge [Fintype ι] {J : Type*} [Fintype J] (f : J → ι 
       Multiset.count_ne_zero.1 fun h ↦ ha (by simp only [h, Nat.cast_zero, zero_div])
     obtain ⟨s, -, rfl⟩ := Multiset.mem_map.1 hmem
     exact prod_ne_zero_iff.1 hω0 s (mem_univ s)
-  · rw [count_div_dotProduct, Multiset.map_map, sum_map_val, le_div_iff₀ hk0]
+  · rw [Multiset.natCast_count_div_dotProduct, Multiset.map_map, sum_map_val, le_div_iff₀ hk0]
     have := hω c
     simp only [sum_sub_distrib, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul] at this
     simp only [Function.comp_apply]

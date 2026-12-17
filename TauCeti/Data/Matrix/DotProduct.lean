@@ -134,6 +134,8 @@ the same affine change of the bilinear form of `A`.
   product with each of finitely many nonzero vectors.
 * `Multiset.natCast_count_dotProduct`: the multiplicity vector `a ↦ count a s` of a multiset `s`
   pairs with `v` to the sum of `v` over `s`.
+* `Multiset.natCast_count_div_dotProduct`: over a division semiring, the vector `a ↦ count a s / k`
+  pairs with `v` to the sum of `v` over `s`, divided by `k`.
 -/
 
 public section
@@ -616,5 +618,14 @@ theorem natCast_count_dotProduct {ι R : Type*} [Fintype ι] [DecidableEq ι] [N
   simp only [← nsmul_eq_mul]
   refine (Finset.sum_subset (Finset.subset_univ s.toFinset) fun a _ ha ↦ ?_).symm
   rw [Multiset.count_eq_zero.2 fun h ↦ ha (Multiset.mem_toFinset.2 h), zero_nsmul]
+
+/-- Over a division semiring, the vector `a ↦ count a s / k` pairs with `v` to the sum of `v` over
+the multiset `s`, divided by `k`. -/
+theorem natCast_count_div_dotProduct {ι R : Type*} [Fintype ι] [DecidableEq ι] [DivisionSemiring R]
+    (s : Multiset ι) (k : ℕ) (v : ι → R) :
+    (fun a ↦ (s.count a : R) / k) ⬝ᵥ v = (s.map v).sum / k := by
+  rw [← natCast_count_dotProduct, dotProduct, dotProduct, div_eq_mul_inv, Finset.sum_mul]
+  refine Finset.sum_congr rfl fun a _ ↦ ?_
+  rw [div_eq_mul_inv, mul_assoc, mul_assoc, ((Nat.cast_commute k (v a)).inv_left₀).eq]
 
 end Multiset
