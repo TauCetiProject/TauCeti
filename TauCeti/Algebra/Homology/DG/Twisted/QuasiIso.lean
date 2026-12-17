@@ -51,6 +51,10 @@ property for the middle map of a morphism of short exact sequences
   algebra, it suffices that the cocycle vanishes between distinct generators of equal index.
 * `TauCeti.ContinuationCocycle.quasiIso_continuationHom_iff_of_eq`: being a quasi-isomorphism
   transfers between continuation maps of cocycles with equal entries and equal twisting cocycles.
+* `TauCeti.ContinuationCocycle.comp_ν_eq_zero_of_nonpos`,
+  `TauCeti.ContinuationCocycle.comp_ν_self_of_nonpos`: over a nonpositively graded algebra, the
+  hypotheses of `quasiIso_continuationHom_of_nonpos` pass to composites, whose diagonal entries are
+  the products of the diagonal entries.
 
 ## References
 
@@ -231,6 +235,40 @@ theorem quasiIso_continuationHom_iff_of_eq {Q : Type uP} [Fintype Q] {indQ : Q �
     QuasiIso (ν.continuationHom hM) ↔ QuasiIso (ν'.continuationHom hM) := by
   subst h₁ hQ
   rw [ContinuationCocycle.ext hν]
+
+variable {m₃ : TwistingCocycle 𝒜 d P ind}
+
+/-- **The composite of continuation cocycles vanishing between distinct generators of equal index
+vanishes there too**, over a nonpositively graded algebra: a product `ν₁ x z * ν₂ z y` through a
+generator `z` of a different index has a factor that strictly increases the index. -/
+theorem comp_ν_eq_zero_of_nonpos (h𝒜 : ∀ n, 0 < n → 𝒜 n = ⊥) (ν₁ : ContinuationCocycle m₁ m₂)
+    (ν₂ : ContinuationCocycle m₂ m₃) (hν₁ : ∀ x y, ind x = ind y → x ≠ y → ν₁.ν x y = 0)
+    (hν₂ : ∀ x y, ind x = ind y → x ≠ y → ν₂.ν x y = 0) {x y : P} (hxy : ind x = ind y)
+    (hne : x ≠ y) : (ν₁.comp h ν₂).ν x y = 0 := by
+  rw [comp_ν, Matrix.mul_apply]
+  refine Finset.sum_eq_zero fun z _ ↦ ?_
+  rw [Matrix.of_apply, Matrix.of_apply]
+  rcases lt_trichotomy (ind x) (ind z) with hxz | hxz | hxz
+  · rw [ν₁.ν_eq_zero_of_lt_of_nonpos h𝒜 hxz, zero_mul]
+  · by_cases hzx : z = x
+    · rw [hzx, hν₂ x y hxy hne, mul_zero]
+    · rw [hν₁ x z hxz (Ne.symm hzx), zero_mul]
+  · rw [ν₂.ν_eq_zero_of_lt_of_nonpos h𝒜 (hxy ▸ hxz), mul_zero]
+
+/-- **The diagonal of a composite of continuation cocycles is the product of the diagonals**, over a
+nonpositively graded algebra, when the first cocycle vanishes between distinct generators of equal
+index. -/
+theorem comp_ν_self_of_nonpos (h𝒜 : ∀ n, 0 < n → 𝒜 n = ⊥) (ν₁ : ContinuationCocycle m₁ m₂)
+    (ν₂ : ContinuationCocycle m₂ m₃) (hν₁ : ∀ x y, ind x = ind y → x ≠ y → ν₁.ν x y = 0) (x : P) :
+    (ν₁.comp h ν₂).ν x x = ν₁.ν x x * ν₂.ν x x := by
+  rw [comp_ν, Matrix.mul_apply, Finset.sum_eq_single x ?_ (by simp), Matrix.of_apply,
+    Matrix.of_apply]
+  intro z _ hzx
+  rw [Matrix.of_apply, Matrix.of_apply]
+  rcases lt_trichotomy (ind x) (ind z) with hxz | hxz | hxz
+  · rw [ν₁.ν_eq_zero_of_lt_of_nonpos h𝒜 hxz, zero_mul]
+  · rw [hν₁ x z hxz (Ne.symm hzx), zero_mul]
+  · rw [ν₂.ν_eq_zero_of_lt_of_nonpos h𝒜 hxz, mul_zero]
 
 end ContinuationCocycle
 
