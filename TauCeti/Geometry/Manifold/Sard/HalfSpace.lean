@@ -43,7 +43,7 @@ regular at its endpoint, while its restriction to that endpoint is critical.
 
 public section
 
-open Function Module Set
+open Module Set
 open scoped Manifold ContDiff
 
 namespace TauCeti
@@ -81,7 +81,7 @@ theorem isNullSet_image_of_not_isRegularPoint_halfSpace
       {x : ↥((𝓡∂ (d + 1)).boundary M) | (x : M) ∈ s}) := by
     exact isNullSet_image_comp_of_not_isRegularPoint
       (isSmoothEmbedding_subtypeVal_boundary (n := d) (k := k) M).contMDiff
-      (le_trans (by simp only [finrank_euclideanSpace, Fintype.card_fin]; gcongr; omega) hk) hf hs
+      (by simp) hk hf hs
   apply (hi.union hb).mono
   rintro _ ⟨x, hx, rfl⟩
   by_cases hxi : (𝓡∂ (d + 1)).IsInteriorPoint x

@@ -46,7 +46,7 @@ origin, while its restriction to the origin stratum is critical there.
 
 public section
 
-open Function Module Set
+open Module Set
 open scoped Manifold ContDiff
 
 namespace TauCeti
@@ -78,7 +78,7 @@ theorem isNullSet_image_of_not_isRegularPoint_quadrant
       {x : (𝓡c d).depthStratum M j | (x : M) ∈ s}) := by
     exact isNullSet_image_comp_of_not_isRegularPoint
       (isSmoothEmbedding_subtypeVal_depthStratum (n := d) (M := M) (k := j) (r := k)).contMDiff
-      (le_trans (by simp only [finrank_euclideanSpace, Fintype.card_fin]; gcongr; omega) hk) hf hs
+      (by simp) hk hf hs
   refine (IsNullSet.iUnion hstratum).mono ?_
   rintro _ ⟨x, hx, rfl⟩
   exact mem_iUnion.2 ⟨(𝓡c d).depth x, ⟨x, ModelWithCorners.mem_depthStratum.2 rfl⟩, hx, rfl⟩
