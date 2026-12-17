@@ -249,7 +249,8 @@ theorem binaryFormDiffeomorph_symm_apply (P : ℙ ℂ (Fin (n + 1) → ℂ)) :
     letI := symChartedSpace (K := ℂ) (α := OnePoint ℂ) (n := n)
     binaryFormDiffeomorph.symm P =
       (binaryFormHomeomorph.symm P).map (OnePoint.equivProjectivization ℂ).symm := by
-  change onePointBinaryForm.symm P = _
-  simp [onePointBinaryForm, equivCongr]
+  let := symChartedSpace (K := ℂ) (α := OnePoint ℂ) (n := n)
+  rw [← Diffeomorph.toEquiv_coe_symm]
+  simp [binaryFormDiffeomorph, onePointBinaryForm, equivCongr]
 
 end Sym
