@@ -476,7 +476,8 @@ theorem apply_lie_eq_zero_iff [NoZeroDivisors R] (hD : IsRootPlaneDecomposition 
   have hker := (hD.ker_heightHessian_eq_ker_ad_iff p p).mpr (fun _ _ ↦ id)
   rw [← LieAlgebra.ad_apply R, ← LinearMap.mem_ker, ← hker, LinearMap.mem_ker]
   ext y
-  simp [LinearMap.BilinForm.heightHessian, h]
+  rw [LinearMap.BilinForm.heightHessian_apply, ← lie_skew ξ (p : L), map_neg, h]
+  simp
 
 /-- A covector vanishing on `t` and on the sum of the root planes is zero. -/
 theorem eq_zero_of_mem_dualAnnihilator (hD : IsRootPlaneDecomposition B t α E J)

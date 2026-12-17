@@ -211,16 +211,9 @@ theorem isMaximalTorus_of_forall_apply_ne_zero
     (ht : t ≤ (lieSubalgebraOfSubgroup (I := I) T).toSubmodule.map
       (leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
         BoundarylessManifold.isInteriorPoint).toLinearEquiv.toLinearMap)
-    {X : t} (hX : ∀ i, V i ≠ ⊥ → α i X ≠ 0) : IsMaximalTorus T := by
-  refine isMaximalTorus_iff.mpr ⟨hT, ?_⟩
-  intro S hS hle
-  have := hS.isMulCommutative
-  refine le_of_lieSubalgebraOfSubgroup_le (I := I) hS.isClosed hS.isConnected.isPreconnected
-    hT.isClosed ?_
-  intro Y hY
-  have hXT := mem_map_lieSubalgebraOfSubgroup_iff.mp (ht X.property)
-  exact hD.mem_lieSubalgebraOfSubgroup_of_lie_eq_zero ht hX (LieEquiv.apply_symm_apply _ _)
-    (lie_eq_zero_of_mem_lieSubalgebraOfSubgroup (lieSubalgebraOfSubgroup_mono hle hXT) hY)
+    {X : t} (hX : ∀ i, V i ≠ ⊥ → α i X ≠ 0) : IsMaximalTorus T :=
+  hT.isMaximalTorus_of_forall_lie_eq_zero fun _ ↦
+    hD.mem_lieSubalgebraOfSubgroup_of_lie_eq_zero ht hX (LieEquiv.apply_symm_apply _ _)
 
 end Maximality
 
