@@ -105,14 +105,13 @@ theorem of_iSup_range_eq_top {ι : Type*} [Finite ι] {V : ι → Type*}
     (hf : (⨆ i, LinearMap.range (f i : V i →ₗ[K] M)) = ⊤) : IsCategoryO R M := by
   classical
   let W (μ : Module.Dual K H) := ⨆ i, (weightSpace R (V i) μ).map (f i : V i →ₗ[K] M)
-  have htop : (⨆ μ, W μ) = ⊤ := by
-    simp only [W, iSup_comm (ι := Module.Dual K H), ← Submodule.map_iSup,
-      (h _).iSup_weightSpace_eq_top, Submodule.map_top]
-    exact hf
   have hweight (μ) : W μ = weightSpace R M μ :=
     iSup_map_weightSpace_eq_of_iSup_range_eq_top f
       (fun i => (h i).iSup_weightSpace_eq_top) hf μ
-  refine ⟨by simpa only [hweight] using htop, fun μ => ?_, ?_⟩
+  refine ⟨?_, fun μ => ?_, ?_⟩
+  · simp only [← hweight, W, iSup_comm (ι := Module.Dual K H), ← Submodule.map_iSup,
+      (h _).iSup_weightSpace_eq_top, Submodule.map_top]
+    exact hf
   · let := fun i => (h i).finiteDimensional_weightSpace μ
     rw [← hweight]
     exact Submodule.finiteDimensional_iSup _
