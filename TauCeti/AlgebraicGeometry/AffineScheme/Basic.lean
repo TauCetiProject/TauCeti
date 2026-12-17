@@ -415,6 +415,29 @@ theorem IsAffineOpen.exists_SpecMap_comp_fromSpec_eq {X : Scheme.{u}} {R : CommR
     IsAffineOpen.fromSpec_top, Scheme.isoSpec_Spec_inv, ← Spec.map_comp_assoc, Iso.inv_hom_id,
     Spec.map_id, Category.id_comp]
 
+/-- The coordinate ring isomorphism induced by an open immersion from `Spec R` to `X`,
+from the sections over its image to `R`. -/
+noncomputable def Scheme.Hom.specChartRingHom {X : Scheme.{u}} {R : CommRingCat.{u}}
+    (f : Spec R ⟶ X) [IsOpenImmersion f] : Γ(X, f.opensRange) ⟶ R :=
+  Spec.preimage (f.isoOpensRange ≪≫ (isAffineOpen_opensRange f).isoSpec).hom
+
+/-- In the coordinates of its image, an affine open immersion is the spectrum of
+`specChartRingHom` followed by the canonical inclusion. -/
+theorem Scheme.Hom.specChartRingHom_fromSpec {X : Scheme.{u}} {R : CommRingCat.{u}}
+    (f : Spec R ⟶ X) [IsOpenImmersion f] :
+    Spec.map f.specChartRingHom ≫ (isAffineOpen_opensRange f).fromSpec = f := by
+  rw [specChartRingHom, Spec.map_preimage, Iso.trans_hom,
+    Category.assoc, IsAffineOpen.fromSpec, Iso.hom_inv_id_assoc, Scheme.Hom.isoOpensRange_hom_ι]
+
+/-- An affine open immersion identifies its coordinate ring with the sections over its image. -/
+instance Scheme.Hom.isIso_specChartRingHom {X : Scheme.{u}} {R : CommRingCat.{u}}
+    (f : Spec R ⟶ X) [IsOpenImmersion f] : IsIso f.specChartRingHom := by
+  have : IsIso (Scheme.Spec.map f.specChartRingHom.op) := by
+    rw [Scheme.Spec_map, Quiver.Hom.unop_op, specChartRingHom, Spec.map_preimage]
+    infer_instance
+  have : IsIso f.specChartRingHom.op := isIso_of_reflects_iso _ Scheme.Spec
+  exact isIso_of_op _
+
 /-- If `f : Y ⟶ X` maps all of `Y` into an affine open `U`, then `f` is recovered from its ring
 map `Γ(X, U) ⟶ Γ(Y, ⊤)` via `Y ⟶ Spec Γ(Y, ⊤) ⟶ Spec Γ(X, U) ≅ U ⟶ X`. -/
 theorem Scheme.Hom.toSpecΓ_SpecMap_appLE_fromSpec {X Y : Scheme.{u}} (f : Y ⟶ X) {U : X.Opens}

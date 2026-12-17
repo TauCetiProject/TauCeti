@@ -15,7 +15,7 @@ import TauCeti.Probability.Kernel.ConditionalExpectation
 
 The invariant tests from the mean ergodic theorem identify all ergodic
 probabilities supported on a single conull set. Countability of the
-acting group lets us impose invariance of each test at every point
+acting monoid lets us impose invariance of each test at every point
 of this set. The probabilities may be mutually singular.
 -/
 
@@ -27,7 +27,7 @@ namespace TauCeti
 
 variable {X : Type*} [MeasurableSpace X] [StandardBorelSpace X]
 
-variable (D : Type*) [Group D] [Countable D] [MulAction D X] [MeasurableConstSMul D X]
+variable (D : Type*) [Monoid D] [Countable D] [MulAction D X] [MeasurableConstSMul D X]
   (μ : Measure X) [IsFiniteMeasure μ] [SMulInvariantMeasure D X μ]
 
 private theorem exists_conull_component_test {A : Set X} (ha : MeasurableSet A) :
@@ -57,9 +57,10 @@ private theorem exists_conull_component_test {A : Set X} (ha : MeasurableSet A) 
   apply (measureReal_eq_measureReal_iff (measure_ne_top _ _) (measure_ne_top _ _)).mp
   exact hx.2.2.trans (h.trans hv.symm)
 
-/-- Every ergodic probability carried by this one conull set is recovered
-by the component kernel, even if it is singular with respect to `μ`. -/
-theorem exists_conull_for_ergodic_components :
+/-- There is a `μ`-conull set `Q` such that every ergodic invariant probability `η`
+with `η`-almost every point in `Q` satisfies `actionComponentKernel D μ x = η`
+for `η`-almost every `x`, even if `η` is singular with respect to `μ`. -/
+theorem exists_conull_forall_ergodicSMul_ae_actionComponentKernel_eq :
     ∃ Q : Set X, (∀ᵐ x ∂μ, x ∈ Q) ∧
       ∀ η : Measure X, IsProbabilityMeasure η → ErgodicSMul D X η →
         (∀ᵐ x ∂η, x ∈ Q) → ∀ᵐ x ∂η, actionComponentKernel D μ x = η := by
