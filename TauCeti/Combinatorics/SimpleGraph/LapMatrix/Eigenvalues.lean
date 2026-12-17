@@ -26,7 +26,8 @@ Mathlib's `Matrix.IsHermitian.eigenvalues₀` of the Laplacian. Their sum is twi
 edges (`SimpleGraph.sum_lapEigenvalues`), by `SimpleGraph.trace_lapMatrix_eq_twice_card_edges` and
 `Matrix.IsHermitian.sum_eigenvalues₀_eq_re_trace` and
 `SimpleGraph.sum_degrees_eq_twice_card_edges`. Eigenvalue counts below a threshold agree
-with the spectrum-multiset count (`SimpleGraph.card_filter_lapEigenvalues_lt_eq_card_filter_lapSpectrum`),
+with the spectrum-multiset count
+(`SimpleGraph.card_filter_lapEigenvalues_lt_eq_card_filter_lapSpectrum`),
 and the at-or-above and below counts partition the vertex count
 (`SimpleGraph.card_filter_lapEigenvalues_ge_add_lt`).
 
@@ -47,7 +48,8 @@ and `0` by convention when `n ≤ 1`; for `n ≥ 2` it is positive exactly when 
 connected (`SimpleGraph.algebraicConnectivity_pos_iff_connected`). When exactly one eigenvalue
 lies below a Laplacian eigenvalue `c`, the algebraic connectivity equals `c`
 (`SimpleGraph.lapEigenvalues_eq_of_mem_lapSpectrum_of_card_filter_lt`, with the
-algebraic-connectivity case `SimpleGraph.algebraicConnectivity_eq_of_mem_lapSpectrum_of_card_filter_lt_eq_one`).
+algebraic-connectivity case
+`SimpleGraph.algebraicConnectivity_eq_of_mem_lapSpectrum_of_card_filter_lt_eq_one`).
 
 By `SimpleGraph.abs_lapMatrix_apply`, the absolute row sums of the Laplacian are the
 row sums of the signless Laplacian. This gives
