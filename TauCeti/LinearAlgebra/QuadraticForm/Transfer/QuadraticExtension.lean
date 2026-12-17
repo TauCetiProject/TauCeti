@@ -304,8 +304,7 @@ theorem _root_.QuadraticForm.exists_unit_scharlauTransfer_smul_sq_isRepresentedB
   let S := (u : L) • QuadraticMap.sq (R := L) (A := L)
   have hmap (z : L) : Q (f z) = S.scharlauTransfer s z := by
     suffices h : Q (f z) = t (z * z) by
-      rw [h, hu, scharlauTransfer_apply, smul_apply, QuadraticMap.sq, smul_eq_mul]
-      rfl
+      rw [h, hu, scharlauTransfer_apply, smul_apply, QuadraticMap.sq_apply, smul_eq_mul]
     obtain ⟨v, w, hz⟩ :=
       Algebra.IsQuadraticExtension.exists_eq_algebraMap_add_algebraMap_mul K L hθ z
     have hz' : z = w • (1 : L) + v • θ := by simpa [Algebra.smul_def] using hz

@@ -201,8 +201,10 @@ noncomputable def WittRing.quotBaseChangeEquivKerMulOneFoldPfisterClass
   let r := LinearMap.toSpanSingleton (WittRing K) (WittRing L) 1
   let f := WittRing.scharlauTransferLinear s hs
   let m := LinearMap.mulLeft (WittRing K) (oneFoldPfisterClass a)
-  have hr (x : WittRing K) : r x = WittRing.baseChange (L := L) x :=
-    mul_one (WittRing.baseChange (L := L) x)
+  have hr (x : WittRing K) : r x = WittRing.baseChange (L := L) x := by
+    rw [LinearMap.toSpanSingleton_apply,
+      MulAction.compHom_smul_def (WittRing.baseChange (K := K) (L := L)).toMonoidHom,
+      RingHom.toMonoidHom_eq_coe, MonoidHom.coe_ofClass, smul_eq_mul, mul_one]
   have hrf : Function.Exact r f := by
     intro x
     simpa only [f, WittRing.scharlauTransferLinear_apply, Set.mem_range, hr] using

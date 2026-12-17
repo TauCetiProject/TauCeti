@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Exact.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.Witt.BaseChange
 public import TauCeti.LinearAlgebra.QuadraticForm.QuadraticExtension
 
@@ -28,37 +27,6 @@ namespace TauCeti
 
 variable {K L : Type*} [Field K] [Field L] [Algebra K L] [Algebra.IsQuadraticExtension K L]
   [Invertible (2 : K)] [Invertible (2 : L)]
-
-/-- A pair of additive maps through the Witt ring is exact if the composite vanishes and
-every nonzero anisotropic representative in the kernel splits off a positive-rank summand
-whose Witt class lies in the image. -/
-theorem WittRing.exact_of_anisotropic_split {M N : Type*} [AddZeroClass M] [AddZeroClass N]
-    (f : M →+ WittRing K) (g : WittRing K →+ N) (hcomp : ∀ x, g (f x) = 0)
-    (split : ∀ c : RegularFormClass K, c.Anisotropic → c ≠ 0 → g (wittClass c) = 0 →
-      ∃ e d : RegularFormClass K, c = e + d ∧ 0 < e.rank ∧ wittClass e ∈ Set.range f) :
-    Function.Exact f g := by
-  suffices h : ∀ c : RegularFormClass K, c.Anisotropic → g (wittClass c) = 0 →
-      wittClass c ∈ Set.range f by
-    intro x
-    refine ⟨fun hx ↦ ?_, fun ⟨y, hy⟩ ↦ hy ▸ hcomp y⟩
-    obtain ⟨c, rfl⟩ := wittClass_surjective x
-    rw [← wittClass_anisotropicPart c] at hx ⊢
-    exact h _ c.anisotropic_anisotropicPart hx
-  intro c
-  induction c using (measure RegularFormClass.rank).wf.induction with
-  | h c ih =>
-    intro hA hz
-    by_cases hc : c = 0
-    · exact ⟨0, by simp [hc]⟩
-    obtain ⟨e, d, he, hpos, y, hy⟩ := split c hA hc hz
-    have hlt : d.rank < c.rank := by
-      rw [he, RegularFormClass.rank_add]
-      exact Nat.lt_add_of_pos_left hpos
-    rw [he] at hA
-    rw [he, map_add, ← hy] at hz ⊢
-    rw [map_add, hcomp, zero_add] at hz
-    obtain ⟨z, hz'⟩ := ih d hlt hA.of_add.2 hz
-    exact ⟨y + z, by rw [map_add, hz']⟩
 
 private theorem exists_binary_add_of_baseChange_eq_zero {a : Kˣ} {s : L}
     (hs' : s ∉ Set.range (algebraMap K L)) (hs : s * s = algebraMap K L (a : K))
@@ -105,8 +73,8 @@ theorem WittRing.ker_baseChange_quadraticExtension {a : Kˣ} {s : L}
   refine WittRing.exact_of_anisotropic_split (AddMonoidHom.mulRight (oneFoldPfisterClass a))
     (WittRing.baseChange (K := K) (L := L)).toAddMonoidHom ?_ ?_ z
   · intro x
-    change WittRing.baseChange (L := L) (x * oneFoldPfisterClass a) = 0
-    rw [map_mul, hPfister, mul_zero]
+    rw [AddMonoidHom.mulRight_apply, RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass,
+      map_mul, hPfister, mul_zero]
   intro c hA hc hz
   obtain ⟨b, d, hsplit⟩ := exists_binary_add_of_baseChange_eq_zero hs' hs c hA hc hz
   refine ⟨_, d, hsplit, by simp [RegularFormClass.rank_mk], ?_⟩
