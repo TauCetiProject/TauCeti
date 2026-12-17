@@ -73,6 +73,7 @@ theorem pbwAssociatedGradedMap_pbwSymbol {n : ℕ} (u : pbwFiltration R L n) :
     AlgEquiv.toLinearMap_apply, AlgEquiv.apply_symm_apply, DirectSum.lof_eq_of]
 
 /-- The symbol of `u` vanishes exactly when `u` has PBW degree below `n`. -/
+@[simp]
 theorem pbwSymbol_eq_zero_iff {n : ℕ} (u : pbwFiltration R L n) :
     pbwSymbol R L n u = 0 ↔ (u : U) ∈ pbwFiltrationPrevious R L n := by
   rw [← pbwGradedPieceMk_eq_zero_iff, ← (pbwAssociatedGradedMap_injective R L).eq_iff, map_zero,
@@ -88,10 +89,11 @@ theorem pbwSymbol_zero_injective : Function.Injective (pbwSymbol R L 0) :=
 
 /-- `U_{≤ n} → U_{≤ n + 1} → Sym L` is exact: the symbol in degree `n + 1` vanishes exactly on
 `U_{≤ n}`. -/
-theorem exact_inclusion_pbwSymbol {n : ℕ} (h : pbwFiltration R L n ≤ pbwFiltration R L (n + 1)) :
-    Function.Exact (Submodule.inclusion h) (pbwSymbol R L (n + 1)) := fun u ↦ by
+theorem exact_inclusion_pbwSymbol (n : ℕ) :
+    Function.Exact (Submodule.inclusion (pbwFiltration_mono R L n.le_succ))
+      (pbwSymbol R L (n + 1)) := fun u ↦ by
   rw [pbwSymbol_eq_zero_iff, pbwFiltrationPrevious_succ]
-  refine ⟨fun hu ↦ ⟨⟨u, hu⟩, Subtype.ext (Submodule.coe_inclusion h _)⟩, ?_⟩
+  refine ⟨fun hu ↦ ⟨⟨u, hu⟩, Subtype.ext (Submodule.coe_inclusion _ _)⟩, ?_⟩
   rintro ⟨v, rfl⟩
   rw [Submodule.coe_inclusion]
   exact v.property

@@ -128,7 +128,7 @@ theorem filtration_le_comap_d (k : ℕ) (p : ℤ) :
     filtration R L (k + 1) p ≤ (filtration R L k p).comap ((d R L k).restrictScalars R) := by
   refine iSup₂_le fun n hn ↦ ?_
   rintro _ ⟨w, rfl⟩
-  induction w using TensorProduct.tmul_ιMulti_induction with
+  induction w using TensorProduct.inductionOn_tmul_ιMulti with
   | add w w' hw hw' => rw [map_add]; exact add_mem hw hw'
   | tmul u v =>
     have hι (x : L) : (u * _root_.UniversalEnvelopingAlgebra.ι R x : U) ∈
@@ -168,9 +168,7 @@ theorem rTensor_pbwSymbol_eq_zero_iff {n j : ℕ} (w : pbwFiltration R L n ⊗[R
       (injective_iff_map_eq_zero' _).1
         (Module.Flat.rTensor_preserves_injective_linearMap _ (pbwSymbol_zero_injective R L))]
   | succ m =>
-    have hmn : pbwFiltration R L m ≤ pbwFiltration R L (m + 1) :=
-      pbwFiltration_mono R L m.le_succ
-    rw [Module.Flat.rTensor_exact _ (exact_inclusion_pbwSymbol hmn) w,
+    rw [Module.Flat.rTensor_exact _ (exact_inclusion_pbwSymbol m) w,
       show ((m + 1 : ℕ) : ℤ) + j - 1 = m + j by push_cast; ring, filtration_natCast_add]
     constructor
     · rintro ⟨w', rfl⟩
@@ -189,7 +187,7 @@ theorem exists_rTensor_subtype_eq_d (n k : ℕ) (w : pbwFiltration R L n ⊗[R] 
         (pbwSymbol R L (n + 1)).rTensor _ w' =
           (SymmetricAlgebra.ι R L).baseChangeKoszulDifferential k
             ((pbwSymbol R L n).rTensor _ w) := by
-  induction w using TensorProduct.tmul_ιMulti_induction with
+  induction w using TensorProduct.inductionOn_tmul_ιMulti with
   | add w₁ w₂ h₁ h₂ =>
     obtain ⟨w₁', h₁d, h₁σ⟩ := h₁
     obtain ⟨w₂', h₂d, h₂σ⟩ := h₂
@@ -222,7 +220,7 @@ theorem exists_rTensor_subtype_eq_d (n k : ℕ) (w : pbwFiltration R L n ⊗[R] 
           Submodule.coe_inclusion]
       · rw [LinearMap.rTensor_tmul, LinearMap.baseChangeKoszulDifferential_tmul_ιMulti]
         simp only [map_add, map_sum, map_zsmul, LinearMap.rTensor_tmul, pbwSymbol_mul_ι,
-          (exact_inclusion_pbwSymbol hmn).apply_apply_eq_zero, zero_tmul, smul_zero,
+          (exact_inclusion_pbwSymbol n).apply_apply_eq_zero, zero_tmul, smul_zero,
           Finset.sum_const_zero, add_zero]
 
 /-- **The graded pieces of the standard complex are exact**, in the form used by

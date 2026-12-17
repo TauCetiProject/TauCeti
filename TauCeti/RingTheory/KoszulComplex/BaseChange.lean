@@ -153,7 +153,7 @@ theorem rTensor_proj_baseChangeKoszulDifferential [AddRightCancelMonoid ι] [Gra
     (hℓ : ∀ v, ℓ v ∈ 𝒜 d) (m : ι) (k : ℕ) (t : A ⊗[R] ⋀[R]^(k + 1) V) :
     (GradedAlgebra.proj 𝒜 (m + d)).rTensor _ (baseChangeKoszulDifferential ℓ k t) =
       baseChangeKoszulDifferential ℓ k ((GradedAlgebra.proj 𝒜 m).rTensor _ t) := by
-  induction t using TensorProduct.tmul_ιMulti_induction with
+  induction t using TensorProduct.inductionOn_tmul_ιMulti with
   | add a b ha hb => simp only [map_add, ha, hb]
   | tmul a v =>
     simp only [rTensor_tmul, baseChangeKoszulDifferential_tmul_ιMulti, map_sum, map_zsmul,
@@ -166,7 +166,7 @@ theorem rTensor_proj_baseChangeKoszulDifferential_of_not_le [AddCommMonoid ι] [
     [CanonicallyOrderedAdd ι] [GradedAlgebra 𝒜] (hℓ : ∀ v, ℓ v ∈ 𝒜 d) {n : ι} (hn : ¬d ≤ n)
     (k : ℕ) (t : A ⊗[R] ⋀[R]^(k + 1) V) :
     (GradedAlgebra.proj 𝒜 n).rTensor _ (baseChangeKoszulDifferential ℓ k t) = 0 := by
-  induction t using TensorProduct.tmul_ιMulti_induction with
+  induction t using TensorProduct.inductionOn_tmul_ιMulti with
   | add a b ha hb => simp only [map_add, ha, hb, add_zero]
   | tmul a v =>
     simp only [rTensor_tmul, baseChangeKoszulDifferential_tmul_ιMulti, map_sum, map_zsmul,

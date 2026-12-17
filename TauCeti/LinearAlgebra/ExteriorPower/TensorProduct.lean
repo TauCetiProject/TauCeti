@@ -17,7 +17,7 @@ move across a tensor product, so every element of `M ⊗ ⋀ⁿ L` is a finite s
 
 ## Main results
 
-* `TensorProduct.tmul_ιMulti_induction`: induction on `M ⊗ ⋀ⁿ L` through the pure tensors
+* `TensorProduct.inductionOn_tmul_ιMulti`: induction on `M ⊗ ⋀ⁿ L` through the pure tensors
   `x ⊗ v₀ ∧ ⋯ ∧ vₙ₋₁`.
 -/
 
@@ -29,7 +29,7 @@ namespace TensorProduct
 elements of `M ⊗ ⋀ⁿ L` that holds for these and is closed under addition holds for every
 element. -/
 @[elab_as_elim]
-theorem tmul_ιMulti_induction {R M L : Type*} [CommRing R] [AddCommMonoid M] [Module R M]
+theorem inductionOn_tmul_ιMulti {R M L : Type*} [CommRing R] [AddCommMonoid M] [Module R M]
     [AddCommGroup L] [Module R L] {n : ℕ} {motive : M ⊗[R] ⋀[R]^n L → Prop}
     (z : M ⊗[R] ⋀[R]^n L)
     (tmul : ∀ (x : M) (v : Fin n → L), motive (x ⊗ₜ exteriorPower.ιMulti R n v))
