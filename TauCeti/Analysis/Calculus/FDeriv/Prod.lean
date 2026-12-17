@@ -101,6 +101,9 @@ submanifold is compared with the normal coordinate of a chart flattening it.
   `(y, t)`.
 * `TauCeti.fderiv_slice_left`, `TauCeti.fderiv_slice_right`: the derivatives of the two slices
   of a function on a product are the restrictions of its derivative.
+* `TauCeti.hasFDerivAt_fderiv_slice_right`: the second-variable slice derivatives of a `C²`
+  function have as derivative its second derivative with the second argument restricted to the
+  second factor.
 * `DifferentiableAt.isInvertible_fderiv_comp_inr_iff`: for a differentiable scalar-target map,
   invertibility of the right partial Fréchet derivative is equivalent to nonvanishing of the
   slice derivative.
@@ -262,6 +265,22 @@ theorem fderiv_slice_right {f : E × F → G} (hf : DifferentiableAt 𝕜 f (a, 
     fderiv 𝕜 (fun y ↦ f (a, y)) b = (fderiv 𝕜 f (a, b)).comp (ContinuousLinearMap.inr 𝕜 E F) :=
   (hf.hasFDerivAt.comp b (hasFDerivAt_prodMk_right a b)).fderiv
 
+/-- The second-variable slice derivatives `w ↦ D(y ↦ f (w.1, y)) w.2` of a map `C²` at `z` are
+differentiable at `z`, with derivative the second derivative of `f` at `z` with its second argument
+restricted to the second factor. -/
+theorem hasFDerivAt_fderiv_slice_right {f : E × F → G} {z : E × F} (hf : ContDiffAt 𝕜 2 f z) :
+    HasFDerivAt (fun w : E × F ↦ fderiv 𝕜 (fun y ↦ f (w.1, y)) w.2)
+      (((ContinuousLinearMap.compL 𝕜 F (E × F) G).flip (ContinuousLinearMap.inr 𝕜 E F)).comp
+        (fderiv 𝕜 (fderiv 𝕜 f) z)) z := by
+  set L := (ContinuousLinearMap.compL 𝕜 F (E × F) G).flip (ContinuousLinearMap.inr 𝕜 E F)
+  -- Near `z`, the slice derivative is `L` applied to the derivative of `f`.
+  have heq : (fun w ↦ L (fderiv 𝕜 f w)) =ᶠ[nhds z]
+      fun w : E × F ↦ fderiv 𝕜 (fun y ↦ f (w.1, y)) w.2 := by
+    filter_upwards [hf.eventually (by simp)] with w hw
+    exact (fderiv_slice_right (hw.differentiableAt (by norm_num))).symm
+  exact (L.hasFDerivAt.comp z ((hf.fderiv_right (m := 1) (by norm_num)).differentiableAt
+    one_ne_zero).hasFDerivAt).congr_of_eventuallyEq heq.symm
+
 /-- For a differentiable scalar-target map `f : E × 𝕜 → 𝕜`, the right Fréchet partial derivative
 `fderiv 𝕜 f u ∘L .inr 𝕜 E 𝕜` is invertible if and only if the slice derivative
 `deriv (fun t ↦ f (u.1, t)) u.2` is nonzero. -/
@@ -281,6 +300,22 @@ theorem fderiv_apply_eq_fderiv_slice_left_add_fderiv_slice_right {f : E × F →
   rw [fderiv_slice_left hf, fderiv_slice_right hf]
   simp only [ContinuousLinearMap.coe_comp, Function.comp_apply, ContinuousLinearMap.inl_apply,
     ContinuousLinearMap.inr_apply, ← map_add, Prod.mk_add_mk, add_zero, zero_add]
+
+open scoped Topology in
+/-- A differentiable function on a product has zero derivative at a point if both coordinate
+slices through that point are constant near it. -/
+theorem _root_.DifferentiableAt.hasFDerivAt_zero_of_const_slices {f : E × F → G} {c : G}
+    (hf : DifferentiableAt 𝕜 f (a, b)) (h₁ : ∀ᶠ x in 𝓝 a, f (x, b) = c)
+    (h₂ : ∀ᶠ y in 𝓝 b, f (a, y) = c) :
+    HasFDerivAt f (0 : E × F →L[𝕜] G) (a, b) := by
+  have h : fderiv 𝕜 f (a, b) = 0 := by
+    apply ContinuousLinearMap.ext
+    intro w
+    rw [fderiv_apply_eq_fderiv_slice_left_add_fderiv_slice_right hf,
+      Filter.EventuallyEq.fderiv_eq (f := fun _ ↦ c) h₁,
+      Filter.EventuallyEq.fderiv_eq (f := fun _ ↦ c) h₂]
+    simp
+  exact h ▸ hf.hasFDerivAt
 
 /-- The derivative of `(s, y) ↦ f s y`, for a family `f` with a scalar parameter, sends `(τ, ξ)`
 to `τ • ∂ₛ f + D(f s) ξ`: the parameter slice contributes through its derivative `deriv`. -/

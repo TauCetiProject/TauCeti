@@ -136,6 +136,8 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
 
 * `TauCeti.measurePreserving_pi_comp_embedding` — restricting a product assignment along an
   embedding is measure preserving;
+* `TauCeti.measurePreserving_pi_comp_equiv` — relabelling a product assignment along a bijection
+  is measure preserving;
 * `MeasureTheory.Measure.measurePreserving_finCons` — prepending a coordinate with `Fin.cons` is
   measure preserving;
 * `MeasureTheory.Measure.measurePreserving_finCons_prod` — prepending first coordinates to both
@@ -150,6 +152,8 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
   is quasi-measure-preserving for arbitrary σ-finite factors;
 * `TauCeti.measurePreserving_piSplitAt` — separating the coordinate `i₀` from the rest is
   measure preserving;
+* `TauCeti.measurePreserving_piFinsetSplitAt` — separating the coordinate `i ∈ s` of a product
+  indexed by a finset `s` from its coordinates on `s.erase i` is measure preserving;
 * `TauCeti.measurePreserving_update_sub` — subtracting one coordinate from another preserves a
   product of copies of a right-invariant measure;
 * `TauCeti.pi_sub_mem_sub_mem_le` — the assignments whose coordinates `j` and `k` lie in a set `S`
@@ -330,6 +334,23 @@ theorem measurePreserving_pi_comp_embedding {ι κ : Type*} [Fintype ι] [Fintyp
       _ ≤ OuterMeasure.pi (fun j ↦ (μ j).toOuterMeasure) (r ⁻¹' A) := h _
       _ = Measure.pi μ (r ⁻¹' A) := by rw [Measure.pi, toMeasure_apply _ _ (hr hA)]
 
+/-- **Relabelling coordinates.** Relabelling a finite product assignment along a bijection
+`e : ι ≃ κ` of index types is measure preserving: `x ↦ fun i ↦ x (e i)` pushes the product measure
+`Measure.pi μ` forward to the product of the relabelled factors `μ (e i)`. The factors are
+arbitrary. -/
+theorem measurePreserving_pi_comp_equiv {ι κ : Type*} [Fintype ι] [Fintype κ]
+    {α : κ → Type*} [∀ j, MeasurableSpace (α j)] (μ : ∀ j, Measure (α j)) (e : ι ≃ κ) :
+    MeasurePreserving (fun x : ∀ j, α j => fun i => x (e i))
+      (Measure.pi μ) (Measure.pi fun i => μ (e i)) := by
+  classical
+  -- Every coordinate lies in the range of `e`, so no factor is discarded.
+  have : IsEmpty {j // j ∉ range e.toEmbedding} := ⟨fun j ↦ j.property (by simp)⟩
+  have (j : {j // j ∉ range e.toEmbedding}) : SigmaFinite (μ j) := isEmptyElim j
+  have : IsProbabilityMeasure (Measure.pi fun j : {j // j ∉ range e.toEmbedding} ↦ μ j) := by
+    rw [Measure.pi_of_empty]
+    infer_instance
+  exact measurePreserving_pi_comp_embedding μ e.toEmbedding
+
 /-- **Prepending a coordinate.** `Fin.cons` carries the product of a measure `μ` on `α 0` with the
 product measure `Measure.pi ν` on `∀ i : Fin n, α i.succ` to the product measure
 `Measure.pi (Fin.cons μ ν)` on `∀ i : Fin (n + 1), α i`, whose first factor is `μ` and whose
@@ -486,6 +507,30 @@ theorem measurePreserving_piSplitAt (μ : ∀ i, Measure (α i)) [∀ i, SigmaFi
   exact ((measurePreserving_piUnique fun i : {i : ι // i = i₀} => μ i).prod
     (MeasurePreserving.id (Measure.pi fun j : {i : ι // i ≠ i₀} => μ j))).comp
     (measurePreserving_piEquivPiSubtypeProd μ (· = i₀))
+
+omit [Fintype ι] in
+/-- **Splitting off one coordinate of a finite product measure indexed by a finset.**
+`MeasurableEquiv.piFinsetSplitAt` pushes `Measure.pi fun j : s ↦ μ j` forward to
+`μ i ⊗ Measure.pi fun j : s.erase i ↦ μ j`. This is the form in which Fubini's theorem splits off
+one direction of a coordinate box `∏_{j ∈ s} [aⱼ, bⱼ]`, leaving a box indexed by `s.erase i`. -/
+theorem measurePreserving_piFinsetSplitAt (μ : ∀ j, Measure (α j)) [∀ j, SigmaFinite (μ j)]
+    {s : Finset ι} {i : ι} (hi : i ∈ s) :
+    MeasurePreserving (MeasurableEquiv.piFinsetSplitAt hi α) (Measure.pi fun j : s ↦ μ j)
+      ((μ i).prod (Measure.pi fun j : s.erase i ↦ μ j)) := by
+  have hfun : ⇑(MeasurableEquiv.piFinsetSplitAt hi α) =
+      Prod.map id (MeasurableEquiv.piCongrLeft (fun j : s.erase i ↦ α j)
+        (Finset.subtypeNeEquivErase hi)) ∘
+        MeasurableEquiv.piSplitAt ⟨i, hi⟩ fun j : s ↦ α j := by
+    funext x
+    simp only [MeasurableEquiv.piFinsetSplitAt_apply, Function.comp_apply,
+      MeasurableEquiv.piSplitAt_apply, Prod.map_apply, id_eq, MeasurableEquiv.coe_piCongrLeft,
+      Prod.mk.injEq, true_and]
+    funext j
+    exact Eq.symm <| (Equiv.piCongrLeft_apply_eq_cast _ j).trans (cast_eq _ _)
+  rw [hfun]
+  exact ((MeasurePreserving.id (μ i)).prod
+    (measurePreserving_piCongrLeft (fun j : s.erase i ↦ μ j) _)).comp
+    (measurePreserving_piSplitAt (fun j : s ↦ μ j) ⟨i, hi⟩)
 
 /-- **Shearing one coordinate by another.** Subtracting the coordinate `i` from a different
 coordinate `j` preserves a finite product of copies of a right-invariant measure: after separating
@@ -958,5 +1003,22 @@ theorem volume_preserving_sumFinOne {ι : Type*} [Fintype ι] {α : Type*} [Meas
     ((MeasurePreserving.id _).prod Measure.measurePreserving_swap) using 1
   ext r i
   rcases i with _ | i | _ <;> simp [MeasurableEquiv.sumPiEquivProdPi, Equiv.sumPiEquivProdPi]
+
+/-- Joining two coordinate vectors along an equivalence `e : η ⊕ B ≃ κ` preserves product
+measures `Measure.pi μ`. -/
+theorem measurePreserving_sumElim_comp_symm {A η B κ : Type*} [MeasurableSpace A] [Fintype η]
+    [Fintype B] [Fintype κ] (μ : κ → Measure A) [∀ i, SigmaFinite (μ i)] (e : η ⊕ B ≃ κ) :
+    MeasurePreserving (fun p : (η → A) × (B → A) ↦ Sum.elim p.1 p.2 ∘ e.symm)
+      ((Measure.pi fun i ↦ μ (e (Sum.inl i))).prod (Measure.pi fun j ↦ μ (e (Sum.inr j))))
+      (Measure.pi μ) :=
+  (measurePreserving_arrowCongr' (fun i ↦ μ (e i)) μ e (.refl A) (fun _ ↦ .id _)).comp
+    (measurePreserving_sumPiEquivProdPi_symm (X := fun _ ↦ A) (fun i ↦ μ (e i)))
+
+/-- Joining two coordinate vectors along an equivalence `e : η ⊕ B ≃ κ` preserves `volume`. -/
+theorem volume_measurePreserving_sumElim_comp_symm {A η B κ : Type*} [MeasureSpace A] [Fintype η]
+    [Fintype B] [Fintype κ] [SigmaFinite (volume : Measure A)] (e : η ⊕ B ≃ κ) :
+    MeasurePreserving (fun p : (η → A) × (B → A) ↦ Sum.elim p.1 p.2 ∘ e.symm)
+      ((volume : Measure (η → A)).prod (volume : Measure (B → A))) volume :=
+  measurePreserving_sumElim_comp_symm (fun _ ↦ volume) e
 
 end MeasureTheory

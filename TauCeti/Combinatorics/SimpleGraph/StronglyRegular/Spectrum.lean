@@ -52,6 +52,8 @@ feasibility conditions on the parameters are read off from this spectrum.
 * `SimpleGraph.IsSRGWith.srgEigenvalueS_lt_srgEigenvalueR`,
   `SimpleGraph.IsSRGWith.srgEigenvalueR_lt`: `s < r`, and `r < k` when `0 < μ`, so these three
   eigenvalues are distinct.
+* `SimpleGraph.IsSRGWith.srgDiscriminant_nonneg_of_nontrivial`: the discriminant of a
+  strongly regular graph with at least two vertices is nonnegative.
 
 ## References
 
@@ -166,6 +168,35 @@ eigenvalue `s` is less than the larger one `r`. -/
 theorem IsSRGWith.srgEigenvalueS_lt_srgEigenvalueR (h : G.IsSRGWith n k ℓ μ) (htop : G ≠ ⊤)
     (hbot : G ≠ ⊥) : srgEigenvalueS k ℓ μ < srgEigenvalueR k ℓ μ :=
   TauCeti.srgEigenvalueS_lt_srgEigenvalueR (h.le_of_ne_top htop) (h.lt_of_ne_bot hbot)
+
+/-- In a strongly regular graph that is neither complete nor edgeless, the restricted eigenvalues
+`r` and `s` have nonzero difference. -/
+theorem IsSRGWith.srgEigenvalueR_sub_srgEigenvalueS_ne_zero (h : G.IsSRGWith n k ℓ μ)
+    (htop : G ≠ ⊤) (hbot : G ≠ ⊥) : srgEigenvalueR k ℓ μ - srgEigenvalueS k ℓ μ ≠ 0 :=
+  sub_ne_zero.2 (h.srgEigenvalueS_lt_srgEigenvalueR htop hbot).ne'
+
+/-- The discriminant of a strongly regular graph with at least two vertices is nonnegative. For a
+complete graph, where `μ` is arbitrary, it is `(k + 1 - μ)²`. -/
+theorem IsSRGWith.srgDiscriminant_nonneg_of_nontrivial [Nontrivial V] (h : G.IsSRGWith n k ℓ μ) :
+    0 ≤ srgDiscriminant k ℓ μ := by
+  classical
+  by_cases htop : G = ⊤
+  · subst htop
+    obtain ⟨v⟩ := ‹Nontrivial V›.to_nonempty
+    have hk : k = n - 1 := by
+      rw [← h.regular v, ← h.card]
+      -- `convert` only identifies the two `DecidableRel` instances on the complete graph
+      convert complete_graph_degree v
+    have hn : 1 < n := h.card ▸ Fintype.one_lt_card
+    have hkn : (n : ℝ) = k + 1 := by exact_mod_cast (by omega : n = k + 1)
+    have hk0 : (k : ℝ) ≠ 0 := by exact_mod_cast (by omega : k ≠ 0)
+    -- the parameter relation `k (k - ℓ - 1) = (n - k - 1) μ` reduces to `ℓ = k - 1`
+    have hp := h.param_eq_cast (R := ℝ) (by omega)
+    have hℓ : (ℓ : ℝ) = k - 1 :=
+      mul_left_cancel₀ hk0 (by linear_combination -hp - (μ : ℝ) * hkn)
+    rw [srgDiscriminant_def, hℓ]
+    linarith [sq_nonneg ((k : ℝ) + 1 - μ)]
+  · exact TauCeti.srgDiscriminant_nonneg (h.le_of_ne_top htop)
 
 /-- For a strongly regular graph that is neither complete nor edgeless, the larger and smaller
 roots of the complement are `-1 - s` and `-1 - r`, respectively, where `r` and `s` are the

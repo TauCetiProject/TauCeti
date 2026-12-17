@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Data.Fin.Tuple.Take
 import TauCeti.Data.Fin.Tuple.Basic
+import Mathlib.Data.List.FinRange
 
 /-!
 # Letter counts, duplicates, and permutations in `List.ofFn`
@@ -23,7 +24,9 @@ The concatenation `List.ofFn f ++ List.ofFn g` of the lists of two tuples has no
 only if the map `Sum.elim f g` out of the sum of their index types is injective
 (`List.nodup_ofFn_append_ofFn`), and similarly for three tuples
 (`List.nodup_ofFn_append_ofFn_append_ofFn`). Inserting an element via `Fin.insertNth` yields a
-permutation of `a :: List.ofFn f` (`List.ofFn_insertNth_perm`).
+permutation of `a :: List.ofFn f` (`List.ofFn_insertNth_perm`). The first `m` elements of
+`Fin (m + n)` followed by the last `n` are all of them in order
+(`List.ofFn_castAdd_append_ofFn_natAdd`).
 
 The list operation `List.contractNth l op`, which combines the entries `l` and `l + 1` of a list
 with `op`, is the list analogue of `Fin.contractNth`: `List.ofFn (Fin.contractNth l op a)` is
@@ -111,6 +114,13 @@ theorem nodup_ofFn_append_ofFn_append_ofFn {f : Fin l → α} {g : Fin m → α}
     (ofFn f ++ ofFn g ++ ofFn h).Nodup ↔ Function.Injective (Sum.elim (Sum.elim f g) h) := by
   rw [nodup_append, nodup_ofFn_append_ofFn, nodup_ofFn, Sum.elim_injective]
   simp [mem_ofFn, Sum.forall, or_imp, forall_and]
+
+/-- The first `m` elements of `Fin (m + n)` followed by the last `n` elements list all of
+`Fin (m + n)` in order. -/
+theorem ofFn_castAdd_append_ofFn_natAdd :
+    ofFn (Fin.castAdd n) ++ ofFn (Fin.natAdd m) = finRange (m + n) := by
+  rw [← ofFn_id, ofFn_add]
+  rfl
 
 /-- Inserting `a` at any position `p` of `f : Fin j → α` via `Fin.insertNth` yields a permutation
 of `a :: List.ofFn f`. -/
