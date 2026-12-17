@@ -18,6 +18,7 @@ import Mathlib.Analysis.Calculus.FDeriv.Pow
 import Mathlib.Analysis.Calculus.FDeriv.WithLp
 import TauCeti.Geometry.Convex.Cone.Basis
 import TauCeti.Analysis.Normed.Group.Prod
+import TauCeti.Data.Set.Card
 import TauCeti.LinearAlgebra.Basis.NonnegRepr.Integral
 
 /-!
@@ -67,6 +68,8 @@ The orbits and fixed points of the model, its infinitesimal action, and the acti
   factors (`TauCeti.weightMomentMap_eq_linearCombination_comp_halfSqRadii`).
 * `TauCeti.weightOrbitSetoid α c`: the orbit relation of the action of `𝔱` on the level
   `μ⁻¹(c)`.
+* `TauCeti.weightModelCoords`: the real coordinates `(q_i)_i ⊔ (p_i)_i` of `ℂ^ι`, indexed by
+  `ι ⊕ ι`.
 
 ## Main results
 
@@ -117,6 +120,8 @@ The orbits and fixed points of the model, its infinitesimal action, and the acti
   stabilizer of a point, and when two rotations agree at a point, with angles in `ℝ / 2πℤ`.
 * `TauCeti.mem_ker_weightGenerator_iff`: the kernel of the generator of `θ` is the subspace of
   `z` with `z_i = 0` whenever `θ_i ≠ 0`.
+* `TauCeti.finrank_ker_weightGenerator`: the kernel of the generator of `θ` has dimension twice
+  the number of `i` with `θ_i = 0`.
 
 ## References
 
@@ -802,5 +807,79 @@ theorem mem_ker_weightGenerator_iff (θ : ι → ℝ) (x : EuclideanSpace ℝ ι
   exact forall_congr' fun i ↦ by tauto
 
 end WeightRotation
+
+/-- The real coordinates `(q, p) ↦ (q_i)_i ⊔ (p_i)_i` of `ℂ^ι`, indexed by `ι ⊕ ι`. -/
+def weightModelCoords :
+    (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) ≃ₗ[ℝ] (ι ⊕ ι → ℝ) :=
+  ((WithLp.linearEquiv 2 ℝ (ι → ℝ)).prodCongr (WithLp.linearEquiv 2 ℝ (ι → ℝ))).trans
+    (LinearEquiv.sumArrowLequivProdArrow ι ι ℝ ℝ).symm
+
+@[simp]
+theorem weightModelCoords_apply_inl (v : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) (i : ι) :
+    weightModelCoords v (Sum.inl i) = v.1 i :=
+  (rfl)
+
+@[simp]
+theorem weightModelCoords_apply_inr (v : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) (i : ι) :
+    weightModelCoords v (Sum.inr i) = v.2 i :=
+  (rfl)
+
+@[simp]
+theorem weightModelCoords_symm_apply_fst (u : ι ⊕ ι → ℝ) (i : ι) :
+    (weightModelCoords.symm u).1 i = u (Sum.inl i) :=
+  (rfl)
+
+@[simp]
+theorem weightModelCoords_symm_apply_snd (u : ι ⊕ ι → ℝ) (i : ι) :
+    (weightModelCoords.symm u).2 i = u (Sum.inr i) :=
+  (rfl)
+
+/-- In the real coordinates `(q_i)_i ⊔ (p_i)_i`, a subspace `W` of `ℂ^ι` cut out by `z_i = 0` for
+every `i ∉ s` is spanned by the coordinates of the indices in `s`. -/
+theorem map_weightModelCoords_eq_spanSubset [Finite ι]
+    {W : Submodule ℝ (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)} (s : Set ι)
+    (hW : ∀ x, x ∈ W ↔ ∀ i ∉ s, x.1 i = 0 ∧ x.2 i = 0) :
+    W.map weightModelCoords.toLinearMap = Pi.spanSubset ℝ (Sum.elim id id ⁻¹' s) := by
+  ext u
+  obtain ⟨v, rfl⟩ := weightModelCoords.surjective u
+  rw [Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply, hW, Pi.mem_spanSubset_iff]
+  simp only [Sum.forall, Set.mem_preimage, Sum.elim_inl, Sum.elim_inr, id_eq,
+    weightModelCoords_apply_inl, weightModelCoords_apply_inr]
+  exact ⟨fun h ↦ ⟨fun i hi ↦ (h i hi).1, fun i hi ↦ (h i hi).2⟩,
+    fun h i hi ↦ ⟨h.1 i hi, h.2 i hi⟩⟩
+
+/-- A subspace `W` of `ℂ^ι` cut out by `z_i = 0` for every `i ∉ s` has real dimension twice the
+number of elements of `s`. -/
+theorem finrank_eq_two_mul_ncard_of_mem_iff [Finite ι]
+    {W : Submodule ℝ (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)} (s : Set ι)
+    (hW : ∀ x, x ∈ W ↔ ∀ i ∉ s, x.1 i = 0 ∧ x.2 i = 0) :
+    Module.finrank ℝ W = 2 * s.ncard := by
+  rw [← weightModelCoords.finrank_map_eq, map_weightModelCoords_eq_spanSubset s hW,
+    Pi.dim_spanSubset, Set.preimage, Set.ncard_setOf_sumElim id (· ∈ s)]
+  simp only [id_eq, Set.ofPred_mem_eq]
+
+section KerWeightGenerator
+
+variable [Fintype ι]
+
+/-- In the real coordinates `(q_i)_i ⊔ (p_i)_i`, the kernel of the generator of the rotation by the
+angles `θ` is spanned by the coordinates whose angle vanishes. -/
+theorem map_weightModelCoords_ker_weightGenerator (θ : ι → ℝ) :
+    (LinearMap.ker (weightGenerator θ).toLinearMap).map weightModelCoords.toLinearMap =
+      Pi.spanSubset ℝ {j | Sum.elim θ θ j = 0} := by
+  rw [map_weightModelCoords_eq_spanSubset {i | θ i = 0} fun x ↦ by
+    simpa only [Set.mem_ofPred_eq, ne_eq] using mem_ker_weightGenerator_iff θ x]
+  congr 1
+  ext (i | i) <;> simp
+
+/-- **Fixed tangent directions in the weight model.** The kernel of the generator of the rotation
+by the angles `θ` has dimension twice the number of `i` with `θ_i = 0`. -/
+theorem finrank_ker_weightGenerator (θ : ι → ℝ) :
+    Module.finrank ℝ (LinearMap.ker (weightGenerator θ).toLinearMap) =
+      2 * {i | θ i = 0}.ncard :=
+  finrank_eq_two_mul_ncard_of_mem_iff {i | θ i = 0} fun x ↦ by
+    simpa only [Set.mem_ofPred_eq, ne_eq] using mem_ker_weightGenerator_iff θ x
+
+end KerWeightGenerator
 
 end TauCeti

@@ -9,10 +9,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Basic
 public import Mathlib.Analysis.Convex.Extreme
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Analysis.Convex.Strict.Extreme
-import Mathlib.Analysis.SpecialFunctions.Complex.Arg
-import Mathlib.LinearAlgebra.Dual.Lemmas
 import TauCeti.Algebra.AddCircle
-import TauCeti.Data.Set.Card
 
 /-!
 # Orbits and fixed points of the weight model
@@ -30,7 +27,8 @@ torus `(ℝ / 2πℤ)^ι` moves `z` to `w` exactly when `|z_i| = |w_i|` for ever
 fixed by all of `𝔱` exactly when it vanishes along the nonzero weights. When the weights are
 linearly independent:
 
-* the moment map determines the moduli `|z_i|`, so every fibre of `μ` is a single orbit of `𝔱`;
+* the moment map determines the moduli `|z_i|`, so every nonempty fibre of `μ` is a single orbit
+  of `𝔱`;
 * the only fixed point is the origin, the only point mapped to the apex `0` of the moment cone;
 * the apex is an extreme point of the moment image, and, when there is at least one weight, it is
   not an interior point of it.
@@ -47,16 +45,12 @@ torus.
 
 * `TauCeti.torusRotation θ`: the rotation `z_i ↦ exp(-i θ_i) z_i` by angles `θ ∈ (ℝ / 2πℤ)^ι`,
   the weight-model rotation by `-t` for any representative `t` of `θ`.
-* `TauCeti.weightModelCoords`: the real coordinates `(q_i)_i ⊔ (p_i)_i` of `ℂ^ι`, indexed by
-  `ι ⊕ ι`.
 * `TauCeti.weightInfinitesimalAction α z`: the infinitesimal action `ξ ↦ ξ_M(z)` at `z`.
 
 ## Main results
 
 * `TauCeti.weightRotation_arg_mul`: rotations by the arguments of unit complex numbers compose by
   multiplication.
-* `TauCeti.finrank_ker_weightGenerator`: the kernel of the generator of `θ` has dimension twice
-  the number of `i` with `θ_i = 0`.
 * `TauCeti.range_fderiv_weightMomentMap`: the image of `dμ_z` is the span of the weights `α_i`
   with `z_i ≠ 0`.
 * `TauCeti.finrank_range_weightInfinitesimalAction`: the orbit through `z` has dimension the rank
@@ -74,7 +68,7 @@ torus.
 * `TauCeti.weightMomentMap_torusRotation`: `μ` is invariant under these rotations.
 * `TauCeti.forall_weightRotation_apply_eq_self_iff`: the fixed points of the action of `𝔱`.
 * `TauCeti.weightMomentMap_eq_weightMomentMap_iff_exists_weightRotation`: for linearly independent
-  weights, the fibres of the moment map are orbits of `𝔱`.
+  weights, the nonempty fibres of the moment map are orbits of `𝔱`.
 * `TauCeti.forall_weightRotation_apply_eq_self_iff_weightMomentMap_eq_zero`,
   `TauCeti.zero_mem_extremePoints_range_weightMomentMap`: for linearly independent weights, the
   fixed points are the preimage of the apex, which is an extreme point of the image.
@@ -106,77 +100,9 @@ open Real
 
 variable {ι : Type*}
 
-/-- The real coordinates `(q, p) ↦ (q_i)_i ⊔ (p_i)_i` of `ℂ^ι`, indexed by `ι ⊕ ι`. -/
-def weightModelCoords :
-    (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) ≃ₗ[ℝ] (ι ⊕ ι → ℝ) :=
-  ((WithLp.linearEquiv 2 ℝ (ι → ℝ)).prodCongr (WithLp.linearEquiv 2 ℝ (ι → ℝ))).trans
-    (LinearEquiv.sumArrowLequivProdArrow ι ι ℝ ℝ).symm
-
-@[simp]
-theorem weightModelCoords_apply_inl (v : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) (i : ι) :
-    weightModelCoords v (Sum.inl i) = v.1 i :=
-  (rfl)
-
-@[simp]
-theorem weightModelCoords_apply_inr (v : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) (i : ι) :
-    weightModelCoords v (Sum.inr i) = v.2 i :=
-  (rfl)
-
-@[simp]
-theorem weightModelCoords_symm_apply_fst (u : ι ⊕ ι → ℝ) (i : ι) :
-    (weightModelCoords.symm u).1 i = u (Sum.inl i) :=
-  (rfl)
-
-@[simp]
-theorem weightModelCoords_symm_apply_snd (u : ι ⊕ ι → ℝ) (i : ι) :
-    (weightModelCoords.symm u).2 i = u (Sum.inr i) :=
-  (rfl)
-
-/-- In the real coordinates `(q_i)_i ⊔ (p_i)_i`, a subspace `W` of `ℂ^ι` cut out by `z_i = 0` for
-every `i ∉ s` is spanned by the coordinates of the indices in `s`. -/
-theorem map_weightModelCoords_eq_spanSubset [Finite ι]
-    {W : Submodule ℝ (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)} (s : Set ι)
-    (hW : ∀ x, x ∈ W ↔ ∀ i ∉ s, x.1 i = 0 ∧ x.2 i = 0) :
-    W.map weightModelCoords.toLinearMap = Pi.spanSubset ℝ (Sum.elim id id ⁻¹' s) := by
-  ext u
-  obtain ⟨v, rfl⟩ := weightModelCoords.surjective u
-  rw [Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply, hW, Pi.mem_spanSubset_iff]
-  simp only [Sum.forall, Set.mem_preimage, Sum.elim_inl, Sum.elim_inr, id_eq,
-    weightModelCoords_apply_inl, weightModelCoords_apply_inr]
-  exact ⟨fun h ↦ ⟨fun i hi ↦ (h i hi).1, fun i hi ↦ (h i hi).2⟩,
-    fun h i hi ↦ ⟨h.1 i hi, h.2 i hi⟩⟩
-
-/-- A subspace `W` of `ℂ^ι` cut out by `z_i = 0` for every `i ∉ s` has real dimension twice the
-number of elements of `s`. -/
-theorem finrank_eq_two_mul_ncard_of_mem_iff [Finite ι]
-    {W : Submodule ℝ (EuclideanSpace ℝ ι × EuclideanSpace ℝ ι)} (s : Set ι)
-    (hW : ∀ x, x ∈ W ↔ ∀ i ∉ s, x.1 i = 0 ∧ x.2 i = 0) :
-    Module.finrank ℝ W = 2 * s.ncard := by
-  rw [← weightModelCoords.finrank_map_eq, map_weightModelCoords_eq_spanSubset s hW,
-    Pi.dim_spanSubset, Set.preimage, Set.ncard_setOf_sumElim id (· ∈ s)]
-  simp only [id_eq, Set.ofPred_mem_eq]
-
 section InfinitesimalAction
 
 variable [Fintype ι] {𝔱 : Type*} [NormedAddCommGroup 𝔱] [NormedSpace ℝ 𝔱]
-
-/-- In the real coordinates `(q_i)_i ⊔ (p_i)_i`, the kernel of the generator of the rotation by the
-angles `θ` is spanned by the coordinates whose angle vanishes. -/
-theorem map_weightModelCoords_ker_weightGenerator (θ : ι → ℝ) :
-    (LinearMap.ker (weightGenerator θ).toLinearMap).map weightModelCoords.toLinearMap =
-      Pi.spanSubset ℝ {j | Sum.elim θ θ j = 0} := by
-  rw [map_weightModelCoords_eq_spanSubset {i | θ i = 0} fun x ↦ by
-    simpa only [Set.mem_ofPred_eq, ne_eq] using mem_ker_weightGenerator_iff θ x]
-  congr 1
-  ext (i | i) <;> simp
-
-/-- **Fixed tangent directions in the weight model.** The kernel of the generator of the rotation
-by the angles `θ` has dimension twice the number of `i` with `θ_i = 0`. -/
-theorem finrank_ker_weightGenerator (θ : ι → ℝ) :
-    Module.finrank ℝ (LinearMap.ker (weightGenerator θ).toLinearMap) =
-      2 * {i | θ i = 0}.ncard :=
-  finrank_eq_two_mul_ncard_of_mem_iff {i | θ i = 0} fun x ↦ by
-    simpa only [Set.mem_ofPred_eq, ne_eq] using mem_ker_weightGenerator_iff θ x
 
 /-- **The image of the derivative of the moment map.** At `z`, the derivative of `μ` has image the
 span of the weights `α_i` for which the coordinate `z_i = q_i + i p_i` is nonzero. -/
@@ -416,9 +342,9 @@ theorem weightMomentMap_eq_weightMomentMap_iff {α : ι → StrongDual ℝ 𝔱}
     linarith [Fintype.linearIndependent_iff.1 hα _ hsum j]
   · simp only [weightMomentMap_def, h]
 
-/-- **Fibres of the moment map are orbits.** For linearly independent weights, two points of
-`ℂ^ι` have the same moment image exactly when the action of some `ξ ∈ 𝔱` carries one to the
-other. -/
+/-- **Nonempty fibres of the moment map are orbits.** For linearly independent weights, two
+points of `ℂ^ι` have the same moment image exactly when the action of some `ξ ∈ 𝔱` carries one to
+the other. -/
 theorem weightMomentMap_eq_weightMomentMap_iff_exists_weightRotation {α : ι → StrongDual ℝ 𝔱}
     (hα : LinearIndependent ℝ α) (x y : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
     weightMomentMap α x = weightMomentMap α y ↔ ∃ ξ, weightRotation (fun j ↦ α j ξ) x = y := by
