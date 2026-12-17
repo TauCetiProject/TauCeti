@@ -95,21 +95,13 @@ theorem exists_partialDiffeomorph_normalExp_norm_lt_subset [Nonempty M]
   let := f.isContMDiffRiemannianBundle_normalRiemannianMetric (m := ∞) hn (by simp) hdim
   let : IsContinuousRiemannianBundle P ν :=
     IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
-  -- Normal-exponential coordinates on an open neighbourhood of the zero section.
+  -- Normal-exponential coordinates on an open neighbourhood of the zero section, restricted to an
+  -- open disc bundle of positive smooth radius inside their source.
   obtain ⟨Φ₀, hzero, -, hΦ₀O, -, hΦ₀⟩ :=
     f.exists_partialDiffeomorph_normalExp_subset (m := ∞) hn (by simp) (by simp) hdim hO hfO
-  -- A closed disc bundle of positive smooth radius inside their source; restrict to its interior.
-  obtain ⟨r, hr, -, hdisc⟩ := Φ₀.open_source.exists_contMDiffMap_norm_le_subset_bundle
-    (I := I) (n := ⊤) hzero continuous_const fun _ ↦ zero_lt_one
-  let D := {p : TotalSpace P ν | ‖p.snd‖ < r p.proj}
-  have hD : IsOpen D := isOpen_lt (TauCeti.continuous_norm_bundle P ν)
-    (r.contMDiff.continuous.comp (FiberBundle.continuous_proj P ν))
-  have hDsource : D ⊆ Φ₀.source := fun p hp ↦ hdisc p.proj p.snd (le_of_lt hp)
-  refine ⟨Φ₀.restrOpen D hD, r, by rw [PartialDiffeomorph.coe_restrOpen, hΦ₀], hr, ?_,
-    fun y hy ↦ hΦ₀O ?_⟩
-  · rw [PartialDiffeomorph.restrOpen_source, inter_eq_right.2 hDsource]
-  · rw [PartialDiffeomorph.restrOpen_target] at hy
-    exact hy.1
+  obtain ⟨Φ, r, hΦ, hr, hsource, htarget⟩ :=
+    Φ₀.exists_source_eq_norm_lt_bundle (I := I) (n := ⊤) hzero
+  exact ⟨Φ, r, hΦ.trans hΦ₀, hr, hsource, htarget.trans hΦ₀O⟩
 
 /-- Choose normal-exponential coordinates and small closed fibre discs simultaneously.
 The disc and sphere images are closed in the ambient manifold, and the open discs embed openly.

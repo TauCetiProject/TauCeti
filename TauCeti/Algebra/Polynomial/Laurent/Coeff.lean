@@ -40,6 +40,10 @@ over commutative semirings, needs commutativity.
 * `LaurentPolynomial.coeff_trunc`: `(trunc f).coeff n = f.coeff (n : ℤ)`.
 * `LaurentPolynomial.coeff_toLaurent_natCast`: `p.toLaurent.coeff (n : ℤ) = p.coeff n`.
 * `LaurentPolynomial.coeff_toLaurent_eq_zero_of_neg`: `p.toLaurent.coeff n = 0` for `n < 0`.
+* `LaurentPolynomial.sum_coeff_sub_mul_coeff_sub`: the coefficients of a product as a convolution
+  over any finite set of integers containing the nonzero terms.
+* `LaurentPolynomial.coeff_toLaurent_X_sub_C_mul`: the coefficients of `(X - y) p`, with the
+  coefficients of `p` extended by zero to negative exponents.
 * `LaurentPolynomial.leadingCoeff_toLaurent` and `LaurentPolynomial.leadingCoeff_mul_T`: the
   polynomial inclusion and multiplication by a Laurent monomial preserve leading coefficients;
   `LaurentPolynomial.leadingCoeff_toLaurent_mul_T` combines them.
@@ -110,7 +114,34 @@ theorem coeff_toLaurent_eq_zero_of_neg (p : Polynomial R) {n : ℤ} (hn : n < 0)
   exact Finsupp.mapDomain_of_notMem_range _ _ fun ⟨k, hk⟩ => by
     simp only [Nat.castEmbedding_apply] at hk; omega
 
+/-- The coefficients of a product as a shifted convolution: `∑_{u ∈ S} f_{r-u} g_{u-t}` is the
+coefficient of `f g` at `r - t`, for every finite set `S` of integers outside which the terms
+vanish. -/
+theorem sum_coeff_sub_mul_coeff_sub (f g : R[T;T⁻¹]) (r t : ℤ) {S : Finset ℤ}
+    (hS : ∀ u ∉ S, f.coeff (r - u) * g.coeff (u - t) = 0) :
+    ∑ u ∈ S, f.coeff (r - u) * g.coeff (u - t) = (f * g).coeff (r - t) := by
+  rw [← coeff_mul_T (f * g), mul_assoc, AddMonoidAlgebra.coeff_mul_apply_right, Finsupp.sum]
+  simp only [← sub_eq_add_neg]
+  refine Finset.sum_congr_of_eq_on_inter (fun u _ hu => ?_) (fun u _ hu => ?_) fun u _ _ => ?_
+  · rw [← coeff_mul_T g, Finsupp.notMem_support_iff.1 hu, mul_zero]
+  · rw [coeff_mul_T, hS u hu]
+  · rw [coeff_mul_T]
+
 end Semiring
+
+section Ring
+
+variable {R : Type*} [Ring R]
+
+/-- The coefficients of the product of a polynomial `p` with `X - y`, where the coefficients of `p`
+are extended by zero to negative exponents. -/
+theorem coeff_toLaurent_X_sub_C_mul (y : R) (p : Polynomial R) (n : ℤ) :
+    ((Polynomial.X - Polynomial.C y) * p).toLaurent.coeff n =
+      p.toLaurent.coeff (n - 1) - y * p.toLaurent.coeff n := by
+  rw [map_mul, map_sub, Polynomial.toLaurent_X, Polynomial.toLaurent_C, sub_mul, T_mul,
+    AddMonoidAlgebra.coeff_sub, sub_apply, coeff_mul_T, coeff_C_mul]
+
+end Ring
 
 section CommSemiring
 

@@ -388,7 +388,8 @@ theorem closedFormHomologyPeriod_intFundamentalClass_eq_neg_integralTopForm [Cha
   rw [closedFormHomologyPeriod_sphereAreaForm_sphereIntFundamentalClass] at key
   exact mul_right_cancel₀ hA (key.trans (by ring))
 
-variable {W' H' X : Type} [NormedAddCommGroup W'] [NormedSpace ℝ W'] [FiniteDimensional ℝ W']
+variable {W' H' : Type*} {X : Type} [NormedAddCommGroup W'] [NormedSpace ℝ W']
+  [FiniteDimensional ℝ W']
   [TopologicalSpace H'] {J : ModelWithCorners ℝ W' H'} [TopologicalSpace X] [ChartedSpace H' X]
   [IsManifold J ∞ X] [T2Space X] [SigmaCompactSpace X]
 
