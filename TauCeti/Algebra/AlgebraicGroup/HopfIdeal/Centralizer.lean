@@ -89,7 +89,7 @@ theorem mem_centralizerPoints_iff :
     ← HopfAlgebra.comp_pointConjugationAlgHom, ofConv_toConv, toConv_injective.eq_iff,
     AlgHom.ext_iff]
   refine forall_congr' fun x ↦ ?_
-  rw [AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq, mem_toIdeal]
+  rw [AlgHom.comp_apply, mkₐ_eq_mkₐ_iff]
 
 /-- A larger Hopf ideal cuts out a smaller closed subgroup, which more rational points
 centralize. -/
@@ -141,6 +141,7 @@ theorem centralizerPoints_augmentation : (augmentation R H).centralizerPoints = 
   exact Commute.one_right _
 
 /-- The rational points centralizing the whole group are the central points. -/
+@[simp]
 theorem centralizerPoints_bot :
     (⊥ : HopfIdeal R H).centralizerPoints = HopfAlgebra.center R H R := by
   ext g
@@ -157,9 +158,11 @@ theorem centralizerPoints_bot :
 theorem conjugate_eq_self_of_mem_centralizerPoints (hg : g ∈ J.centralizerPoints) :
     J.conjugate g = J := by
   ext x
-  rw [mem_conjugate, ← mem_toIdeal, ← mem_toIdeal, ← Ideal.Quotient.eq_zero_iff_mem,
-    ← Ideal.Quotient.eq_zero_iff_mem,
-    Ideal.Quotient.eq.mpr (mem_toIdeal.mpr (mem_centralizerPoints_iff.mp hg x))]
+  -- The function `x` and its conjugate by `g` differ by an element of `J`.
+  have hx := mem_toIdeal.mpr (mem_centralizerPoints_iff.mp hg x)
+  rw [mem_conjugate, ← mem_toIdeal, ← mem_toIdeal]
+  exact ⟨fun h ↦ (Submodule.sub_mem_iff_right _ h).mp hx,
+    fun h ↦ (Submodule.sub_mem_iff_left _ h).mp hx⟩
 
 /-- The rational points centralizing a closed subgroup lie in the stabilizer of its Hopf ideal
 under conjugation. -/

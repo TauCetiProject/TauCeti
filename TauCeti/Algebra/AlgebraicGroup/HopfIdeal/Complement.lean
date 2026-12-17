@@ -16,17 +16,18 @@ import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Order
 
 Let `G = Spec H` be an affine group over a commutative ring `R` and `N ⊆ G` a normal closed
 subgroup, cut out by a Hopf ideal `I`. A closed subgroup `L ⊆ G`, cut out by a Hopf ideal `J`, is
-a *complement* of `N` when the composite `L → G → G/N` is an isomorphism. In coordinates the
-functions on the affine quotient `G/N` are the functions on `G` invariant under `N`, the
-coinvariants `H^N` of `I`, so the condition is that restriction to `L` is bijective on them:
+a *complement* of `N` when restriction to `L` is bijective on the functions on `G` invariant under
+right translation by `N`, the coinvariants `H^N` of `I`:
 
 ```text
 H^N → H → H ⧸ J    is bijective.
 ```
 
-This is `TauCeti.HopfIdeal.IsComplement`. When `N` is the unipotent radical of `G`, the
-complements of `N` are the Levi subgroups of `G`: the closed subgroups mapping isomorphically onto
-the quotient of `G` by its unipotent radical.
+This is `TauCeti.HopfIdeal.IsComplement`. Over a field, `H^N` is the coordinate ring of the
+quotient `G/N`, and the condition says that the composite `L → G → G/N` is an isomorphism. When
+moreover `N` is the unipotent radical of `G`, the complements of `N` are the Levi subgroups of
+`G`: the closed subgroups mapping isomorphically onto the quotient of `G` by its unipotent
+radical.
 
 ## Conjugation
 
@@ -82,9 +83,9 @@ variable {R : Type u} [CommRing R] {H : Type v} [CommRing H] [HopfAlgebra R H]
 
 /-- The closed subgroup `L` cut out by the Hopf ideal `J` is a **complement** of the closed
 subgroup `N` cut out by the Hopf ideal `I`, meant to be normal: restriction to `L` maps the
-functions invariant under right translation by `N` bijectively onto the functions on `L`. For
-normal `N` these invariants are the functions on the affine quotient `G/N`, and the condition
-says that `L → G → G/N` is an isomorphism. -/
+functions invariant under right translation by `N` bijectively onto the functions on `L`. Over
+a field, for normal `N`, these invariants are the functions on the quotient `G/N`, and the
+condition says that `L → G → G/N` is an isomorphism. -/
 def IsComplement (I J : HopfIdeal R H) : Prop :=
   Function.Bijective ((Ideal.Quotient.mkₐ R J.toIdeal).comp I.coinvariants.val)
 
@@ -98,8 +99,7 @@ theorem isComplement_iff :
 /-- The whole group is a complement of the trivial subgroup. -/
 theorem isComplement_augmentation_bot : (augmentation R H).IsComplement ⊥ := by
   refine isComplement_iff.mpr ⟨fun x y hxy ↦ Subtype.ext ?_, fun y ↦ ?_⟩
-  · rwa [AlgHom.comp_apply, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq,
-      mem_toIdeal, mem_bot, sub_eq_zero] at hxy
+  · rwa [AlgHom.comp_apply, AlgHom.comp_apply, mkₐ_eq_mkₐ_iff, mem_bot, sub_eq_zero] at hxy
   · obtain ⟨x, rfl⟩ := Ideal.Quotient.mkₐ_surjective R _ y
     exact ⟨⟨x, (coinvariants_augmentation (H := _root_.CommHopfAlgCat.of R H)).ge
       Algebra.mem_top⟩, rfl⟩
@@ -110,8 +110,7 @@ theorem isComplement_bot_augmentation : (⊥ : HopfIdeal R H).IsComplement (augm
   have hmk (x y : H) : Ideal.Quotient.mkₐ R (augmentation R H).toIdeal x =
       Ideal.Quotient.mkₐ R (augmentation R H).toIdeal y ↔
         Coalgebra.counit (R := R) x = Coalgebra.counit (R := R) y := by
-    rw [Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq, mem_toIdeal, mem_augmentation, map_sub,
-      sub_eq_zero]
+    rw [mkₐ_eq_mkₐ_iff, mem_augmentation, map_sub, sub_eq_zero]
   refine isComplement_iff.mpr ⟨fun x y hxy ↦ Subtype.ext ?_, fun y ↦ ?_⟩
   · -- The invariants of the whole group are the constants, which the counit separates.
     obtain ⟨a, ha⟩ := Algebra.mem_bot.mp ((coinvariants_bot (R := R) (H := H)).le x.property)
@@ -135,8 +134,7 @@ theorem sup_eq_augmentation_of_surjective_mkₐ_comp_val_coinvariants
   -- Write `x = b + (x - b)` with `b` invariant under `N` and `x - b` vanishing on `L`.
   obtain ⟨b, hb⟩ := h (Ideal.Quotient.mkₐ R J.toIdeal x)
   have hxb : (b : H) - x ∈ J := by
-    rwa [AlgHom.comp_apply, Subalgebra.coe_val, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq,
-      mem_toIdeal] at hb
+    rwa [AlgHom.comp_apply, Subalgebra.coe_val, mkₐ_eq_mkₐ_iff] at hb
   -- The invariant function `b` vanishes at the identity, so it vanishes on `N`.
   have hb0 : Coalgebra.counit (R := R) (b : H) = 0 := by
     have h0 := (mem_augmentation R H).mp (le_augmentation R H J hxb)
@@ -157,18 +155,12 @@ theorem IsComplement.sup_eq_augmentation (h : I.IsComplement J) : I ⊔ J = augm
 subgroup `N`, so is `g L g⁻¹` for every rational point `g`. -/
 theorem IsComplement.conjugate (h : I.IsComplement J) (hI : I.IsNormal)
     (g : WithConv (H →ₐ[R] R)) : I.IsComplement (J.conjugate g) := by
-  -- Conjugation by `k` and by `k⁻¹` are mutually inverse on functions.
-  have hinv (k : WithConv (H →ₐ[R] R)) (x : H) :
-      HopfAlgebra.pointConjugationAlgHom k⁻¹ (HopfAlgebra.pointConjugationAlgHom k x) = x := by
-    rw [← AlgHom.comp_apply, ← HopfAlgebra.pointConjugationAlgHom_mul, mul_inv_cancel,
-      HopfAlgebra.pointConjugationAlgHom_one, AlgHom.id_apply]
   -- Two functions agree on `g L g⁻¹` exactly when their conjugates by `g` agree on `L`.
   have hmk (x y : H) : Ideal.Quotient.mkₐ R (J.conjugate g).toIdeal x =
       Ideal.Quotient.mkₐ R (J.conjugate g).toIdeal y ↔
         Ideal.Quotient.mkₐ R J.toIdeal (HopfAlgebra.pointConjugationAlgHom g x) =
           Ideal.Quotient.mkₐ R J.toIdeal (HopfAlgebra.pointConjugationAlgHom g y) := by
-    rw [Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.mkₐ_eq_mk, Ideal.Quotient.eq, Ideal.Quotient.eq,
-      ← map_sub, mem_toIdeal, mem_toIdeal, mem_conjugate]
+    rw [mkₐ_eq_mkₐ_iff, mkₐ_eq_mkₐ_iff, ← map_sub, mem_conjugate]
   -- Conjugation preserves the functions invariant under the normal subgroup `N`.
   let c (k : WithConv (H →ₐ[R] R)) (b : I.coinvariants) : I.coinvariants :=
     ⟨HopfAlgebra.pointConjugationAlgHom k b,
@@ -176,15 +168,16 @@ theorem IsComplement.conjugate (h : I.IsComplement J) (hI : I.IsNormal)
   refine isComplement_iff.mpr ⟨fun a b hab ↦ Subtype.ext ?_, fun y ↦ ?_⟩
   · rw [AlgHom.comp_apply, AlgHom.comp_apply, Subalgebra.coe_val, hmk] at hab
     have hc : c g a = c g b := (isComplement_iff.mp h).injective hab
-    rw [← hinv g a, ← hinv g b]
-    exact congrArg (fun z : I.coinvariants ↦ HopfAlgebra.pointConjugationAlgHom g⁻¹ z) hc
+    -- Conjugation by `g` is injective on functions, with inverse conjugation by `g⁻¹`.
+    exact Function.LeftInverse.injective
+      (HopfAlgebra.pointConjugationAlgHom_inv_apply_pointConjugationAlgHom g)
+      (congrArg Subtype.val hc)
   · obtain ⟨x, rfl⟩ := Ideal.Quotient.mkₐ_surjective R _ y
     obtain ⟨b, hb⟩ := (isComplement_iff.mp h).surjective
       (Ideal.Quotient.mkₐ R J.toIdeal (HopfAlgebra.pointConjugationAlgHom g x))
     refine ⟨c g⁻¹ b, ?_⟩
-    have hgb := hinv g⁻¹ b
-    rw [inv_inv] at hgb
-    rw [AlgHom.comp_apply, Subalgebra.coe_val, hmk, hgb]
+    rw [AlgHom.comp_apply, Subalgebra.coe_val, hmk,
+      HopfAlgebra.pointConjugationAlgHom_apply_pointConjugationAlgHom_inv]
     exact hb
 
 /-- Being a complement of a normal closed subgroup is invariant under conjugation by rational

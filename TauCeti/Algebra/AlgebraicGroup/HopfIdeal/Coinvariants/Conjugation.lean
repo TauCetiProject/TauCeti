@@ -15,7 +15,8 @@ Let `G = Spec H` be an affine group over a commutative ring `R` and `N ⊆ G` a 
 subgroup, cut out by a normal Hopf ideal `I`. Conjugation by a rational point `g` of `G` carries
 `N` to itself, so it carries a function invariant under right translation by `N` to another such
 function: the coordinate automorphism of `x ↦ g x g⁻¹` preserves the coinvariants of `I`.
-Geometrically, conjugation by `g` descends to the affine quotient `Spec H^N`.
+Over a field, where `Spec H^N` is the quotient `G/N`, this says that conjugation by `g` descends
+to `G/N`.
 
 This is the conjugation counterpart of
 `TauCeti.HopfIdeal.leftTranslationAlgEquiv_mem_coinvariants`, which needs no normality.
