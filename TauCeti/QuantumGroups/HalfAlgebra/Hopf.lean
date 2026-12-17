@@ -170,8 +170,10 @@ local notation "ε" => halfAugmentation χ₊ symm₊
 local notation "deg" => fun i : I => Finsupp.single i (1 : ℕ)
 
 include hψ in
-private theorem halfBraidedReverse_mul_of_mem {m n : I →₀ ℕ} {x y : H} (hx : x ∈ ℋ m)
-    (hy : y ∈ ℋ n) : S (x * y) = ψ m n • (S y * S x) := by
+/-- On homogeneous elements of the half algebra, the braided reversal is antimultiplicative
+with the bicharacter of the two multidegrees. -/
+theorem halfBraidedReverse_mul_of_mem_halfGradedPiece {m n : I →₀ ℕ} {x y : H}
+    (hx : x ∈ ℋ m) (hy : y ∈ ℋ n) : S (x * y) = ψ m n • (S y * S x) := by
   rw [halfGradedPiece_eq_wordSpan] at hx hy
   exact halfBraidedReverse_mul_of_mem_wordSpan χ hχ deg ψ hψ hx hy
 
@@ -186,7 +188,7 @@ theorem halfBraidedReverse_rTensor_comul (x : H) :
   simp only [halfCoalgebra_comul]
   exact lift_mul_rTensor_toTensorProduct_of_primitive
     (halfGenerator_mem_halfGradedPiece χ₊ symm₊) (halfBraidedReverse_generator χ hχ)
-    (fun _ _ _ _ => halfBraidedReverse_mul_of_mem χ hχ ψ hψ)
+    (fun _ _ _ _ => halfBraidedReverse_mul_of_mem_halfGradedPiece χ hχ ψ hψ)
     (adjoin_range_halfGenerator χ₊ symm₊) (halfComul_generator χ₊ symm₊ ψ hψ)
     (halfBraidedReverse_one χ hχ) (halfAugmentation_generator χ₊ symm₊) x
 
@@ -199,7 +201,7 @@ theorem halfBraidedReverse_lTensor_comul (x : H) :
   simp only [halfCoalgebra_comul]
   exact lift_mul_lTensor_toTensorProduct_of_primitive
     (halfGenerator_mem_halfGradedPiece χ₊ symm₊) (halfBraidedReverse_generator χ hχ)
-    (fun _ _ _ _ => halfBraidedReverse_mul_of_mem χ hχ ψ hψ)
+    (fun _ _ _ _ => halfBraidedReverse_mul_of_mem_halfGradedPiece χ hχ ψ hψ)
     (adjoin_range_halfGenerator χ₊ symm₊) (halfComul_generator χ₊ symm₊ ψ hψ)
     (halfBraidedReverse_one χ hχ) (halfAugmentation_generator χ₊ symm₊) x
 
