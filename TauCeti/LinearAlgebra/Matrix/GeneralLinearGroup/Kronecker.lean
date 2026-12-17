@@ -7,7 +7,11 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.LinearAlgebra.Matrix.ToLin
+public import Mathlib.LinearAlgebra.TensorProduct.Basis
+public import TauCeti.LinearAlgebra.GeneralLinearGroup.TensorProduct
 
+import Mathlib.LinearAlgebra.TensorProduct.Matrix
+import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 
 /-!
@@ -16,7 +20,9 @@ import TauCeti.LinearAlgebra.Matrix.Kronecker.Basic
 The Kronecker product gives the homomorphism from a product of general linear groups to the
 one indexed by pairs (`Matrix.GeneralLinearGroup.kroneckerHom`), together with the induced
 coordinate action on `m × n → R` (`Matrix.GeneralLinearGroup.kroneckerDistribMulAction`). It
-expresses the action on a tensor product in product-basis coordinates.
+expresses the action on a tensor product in product-basis coordinates: under
+`Matrix.GeneralLinearGroup.toLin`, `kroneckerHom` is the tensor product of automorphisms
+(`Matrix.GeneralLinearGroup.toLin_kroneckerHom`).
 -/
 
 public section
@@ -76,5 +82,32 @@ theorem kroneckerDistribMulAction_smulCommClass {G : Type*} [Monoid G] (σ : G �
     SMulCommClass R G (m × n → R) := by
   let := kroneckerDistribMulAction σ ρ
   exact ⟨fun _ _ _ ↦ by simp [Matrix.mulVec_smul]⟩
+
+section CommRing
+
+variable {R m n : Type*} [CommRing R] [Fintype m] [Fintype n] [DecidableEq m] [DecidableEq n]
+
+/-- Under `Matrix.GeneralLinearGroup.toLin`, a Kronecker product of invertible matrices is the
+tensor product automorphism, transported along the identification of the tensor product of the
+standard bases with the standard basis of `m × n → R`. -/
+theorem toLin_kroneckerHom (g : GL m R) (h : GL n R) :
+    toLin (kroneckerHom (g, h)) =
+      LinearMap.GeneralLinearGroup.congrLinearEquiv
+        (((Pi.basisFun R m).tensorProduct (Pi.basisFun R n)).equiv (Pi.basisFun R (m × n))
+          (Equiv.refl _))
+        (LinearMap.GeneralLinearGroup.tensorProduct (toLin g) (toLin h)) := by
+  apply Units.ext
+  refine (Pi.basisFun R (m × n)).ext fun p ↦ ?_
+  simp only [coe_toLin, coe_kroneckerHom, ← Matrix.toLin'_apply', ← Matrix.toLin_eq_toLin',
+    LinearMap.GeneralLinearGroup.congrLinearEquiv_apply,
+    LinearMap.GeneralLinearGroup.val_ofLinearEquiv, LinearEquiv.coe_toLinearMap,
+    LinearEquiv.trans_apply, Module.Basis.equiv_symm, Module.Basis.equiv_apply,
+    LinearMap.GeneralLinearGroup.coe_toLinearEquiv,
+    LinearMap.GeneralLinearGroup.coe_tensorProduct]
+  rw [← Matrix.toLin_kronecker]
+  simp only [Matrix.toLin_self, map_sum, map_smul, Module.Basis.equiv_apply, Equiv.refl_apply,
+    Equiv.refl_symm]
+
+end CommRing
 
 end Matrix.GeneralLinearGroup

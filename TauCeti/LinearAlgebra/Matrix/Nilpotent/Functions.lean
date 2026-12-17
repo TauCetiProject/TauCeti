@@ -47,8 +47,8 @@ logarithms acting on the respective tensor factors. -/
 theorem log_kronecker {m A : Type*} [Fintype m] [DecidableEq m] [CommRing A] [Algebra ℚ A]
     {X : Matrix n n A} {Y : Matrix m m A} (hX : IsNilpotent (X - 1)) (hY : IsNilpotent (Y - 1)) :
     IsNilpotent.log (X ⊗ₖ Y) = IsNilpotent.log X ⊗ₖ 1 + 1 ⊗ₖ IsNilpotent.log Y := by
-  let L := kroneckerOneAlgHom (R := A) (m := n) (n := m)
-  let R := oneKroneckerAlgHom (R := A) (m := n) (n := m)
+  let L := kroneckerOneAlgHom A m (α := A) (m := n)
+  let R := oneKroneckerAlgHom A m (α := A) (m := n)
   have h₁ : IsNilpotent (L X - 1) := by
     rw [← map_one L, ← map_sub]
     exact hX.map L

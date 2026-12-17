@@ -9,6 +9,7 @@ public import TauCeti.Data.Matrix.Basis
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 -- `Ideal.Quotient.mk` occurs in the statements about principal congruence subgroups below.
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
+public import TauCeti.LinearAlgebra.GeneralLinearGroup.Prod
 import TauCeti.Data.Matrix.Block
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 
@@ -99,6 +100,8 @@ Over a commutative ring the elementary matrices are Mathlib's determinant-one tr
   and block unipotent matrices with entries in an ideal `I` lie in the commutator
   `⁅E(A), GL(A, I)⁆` of the elementary subgroup with the principal congruence subgroup.
 * `RingHom.map_fromBlocksGL`: change of scalars commutes with the block diagonal homomorphism.
+* `Matrix.GeneralLinearGroup.toLin_fromBlocksGL`: over a commutative ring, `toLin` sends a block
+  diagonal matrix to the product automorphism of its blocks.
 * `TauCeti.fromBlocksGL_mem_ker_iff`: a block diagonal matrix lies in the kernel of a scalar
   change exactly when both blocks do.
 * `Subring.fromBlocksGL_mem_range_map_subtype_iff`: a block diagonal matrix comes from a subring
@@ -940,6 +943,21 @@ theorem ker_det_eq_bot_of_subsingleton [Subsingleton n] :
   refine (Subgroup.eq_bot_iff_forall _).2 fun g hg ↦ ?_
   obtain ⟨s, rfl⟩ := (SpecialLinearGroup.range_toGL_eq_ker_det (n := n) (R := R)).ge hg
   rw [Subsingleton.elim s 1, map_one]
+
+variable {m : Type*} [Fintype m] [DecidableEq m]
+
+/-- Under `Matrix.GeneralLinearGroup.toLin`, a block-diagonal invertible matrix is the product
+automorphism of the blocks, transported along `(n ⊕ m → R) ≃ (n → R) × (m → R)`. -/
+theorem toLin_fromBlocksGL (g : GL n R) (h : GL m R) :
+    toLin (TauCeti.fromBlocksGL (g, h)) =
+      LinearMap.GeneralLinearGroup.congrLinearEquiv
+        (LinearEquiv.sumArrowLequivProdArrow n m R R).symm
+        (LinearMap.GeneralLinearGroup.prodMap (toLin g) (toLin h)) := by
+  apply Units.ext
+  refine LinearMap.ext fun v ↦ funext fun i ↦ ?_
+  rcases i with i | j <;>
+    simp [LinearMap.GeneralLinearGroup.congrLinearEquiv_apply, TauCeti.coe_fromBlocksGL,
+      Matrix.mulVec, dotProduct]
 
 end CommRing
 
