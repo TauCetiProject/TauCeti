@@ -81,6 +81,8 @@ of `L`.
   full lattices is a full lattice; `Submodule.IsFullLattice.span_singleton_mul` and
   `Submodule.IsFullLattice.mul_span_singleton` multiply a full lattice by a unit on either side.
 * `Submodule.IsFullLattice.map`: a linear equivalence sends a full lattice to a full lattice.
+* `Submodule.IsFullLattice.inf_of_fg`: over a domain, the intersection of two full lattices is a
+  full lattice once it is finitely generated.
 * `LinearEquiv.extendOfIsFullLattice`: extension of an `R`-linear equivalence between
   full submodules to their ambient `K`-modules.
 * `LinearEquiv.extendOfIsFullLattice_apply_mem`, `LinearEquiv.extendOfIsFullLattice_symm_apply_mem`,
@@ -615,6 +617,19 @@ theorem isFullLattice_map_iff (S : Submodule R V) (f : V ≃ₗ[A] W) :
   · intro h
     let := h
     exact isFullLattice_map S f.toLinearMap f.surjective
+
+/-- Over a domain `R` with fraction field `A`, the intersection of two full lattices is a full
+lattice as soon as it is finitely generated. Mathlib's `Submodule.IsFullLattice.inf` is the case of
+a Noetherian `R`, whose rank count this reuses. -/
+theorem IsFullLattice.inf_of_fg [IsDomain R] (S T : Submodule R V) [S.IsFullLattice A]
+    [T.IsFullLattice A] (h : (S ⊓ T).FG) : (S ⊓ T).IsFullLattice A := by
+  have := IsLattice.of_fg A h
+  apply IsFullLattice.of_rank_le
+  have := IsLattice.finite A S
+  have h := rank_sup_add_rank_inf_eq S T
+  rw [IsFullLattice.rank_eq A (S ⊔ T), ← IsFullLattice.rank_eq A S,
+    IsFullLattice.rank_eq A T] at h
+  exact (Cardinal.eq_of_add_eq_add_left h (rank_lt_aleph0 R S)).ge
 
 /-- A full lattice in `ι → A` projects onto a full lattice in each coordinate. -/
 instance isFullLattice_map_proj {ι : Type*} (L : Submodule R (ι → A)) [L.IsFullLattice A]
