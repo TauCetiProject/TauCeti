@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Ergodic.SubadditiveProcess
 public import TauCeti.Probability.Process.PathLaw.Shift
+public import Mathlib.Dynamics.Ergodic.Ergodic
 public import Mathlib.Probability.ProductMeasure
 public import Mathlib.MeasureTheory.MeasurableSpace.Invariants
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Order
@@ -49,10 +50,12 @@ measurability of `R_n` uses either cancellation or countability of `G`.
   cancellative `G` and a finite shift-invariant law of the increments, `R_n / n` converges almost
   surely to the conditional expectation of the indicator of `noReturn G` given the
   shift-invariant σ-algebra (Durrett, Theorem 6.3.1).
+* `MeasureTheory.Measure.tendsto_rangeCard_div_of_ergodic`: for an ergodic shift on a probability
+  space of increments, the limit is the probability of never returning.
 * `MeasureTheory.Measure.tendsto_rangeCard_div_iid`: **Kesten–Spitzer–Whitman.** For i.i.d.
   increments, `R_n / n` converges almost surely to the probability of never returning.
-* `MeasureTheory.Measure.ae_notMem_noReturn_iff_tendsto_rangeCard_div`: for i.i.d. increments,
-  the walk returns almost surely exactly when `R_n / n → 0` almost surely.
+* `MeasureTheory.Measure.ae_notMem_noReturn_iff_tendsto_rangeCard_div`: for a shift-ergodic
+  probability law, the walk returns almost surely exactly when `R_n / n → 0` almost surely.
 
 The proof is Durrett's: a site `S_j` with `1 ≤ j ≤ n` is counted once at its last visit at
 or before time `n`, so
@@ -450,33 +453,38 @@ theorem tendsto_rangeCard_div (m : Measure (ℕ → G)) [IsFiniteMeasure m]
   rw [hsub k, Pi.sub_apply] at hk'
   exact ⟨k, by linarith⟩
 
+/-- **Kesten–Spitzer–Whitman, ergodic form.** For a shift-ergodic probability law of the
+increments, `R_n / n` converges almost surely to the probability of never returning. -/
+theorem tendsto_rangeCard_div_of_ergodic (m : Measure (ℕ → G)) [IsProbabilityMeasure m]
+    (hm : Ergodic (shift G) m) :
+    ∀ᵐ ω ∂m, Tendsto (fun n : ℕ ↦ (rangeCard ω n : ℝ) / n) atTop (𝓝 (m.real (noReturn G))) := by
+  filter_upwards [tendsto_rangeCard_div m hm.toMeasurePreserving,
+    hm.toPreErgodic.condExp_invariants_ae_eq_integral
+      ((noReturn G).indicator (1 : (ℕ → G) → ℝ))]
+    with ω hlim heq
+  simp only [← Pi.one_def] at hlim
+  rw [← integral_indicator_one measurableSet_noReturn, ← heq]
+  exact hlim
+
 /-- **Kesten–Spitzer–Whitman.** For i.i.d. increments, `R_n / n` converges almost surely to the
 probability of never returning. -/
 theorem tendsto_rangeCard_div_iid (ν : Measure G) [IsProbabilityMeasure ν] :
     ∀ᵐ ω ∂(Measure.infinitePi fun _ : ℕ ↦ ν), Tendsto (fun n : ℕ ↦ (rangeCard ω n : ℝ) / n)
       atTop (𝓝 ((Measure.infinitePi fun _ : ℕ ↦ ν) (noReturn G)).toReal) := by
-  set m := Measure.infinitePi fun _ : ℕ ↦ ν
-  have herg := Measure.ergodic_shift_infinitePi_const ν
-  filter_upwards [tendsto_rangeCard_div m herg.toMeasurePreserving,
-    herg.toPreErgodic.condExp_invariants_ae_eq_integral
-      ((noReturn G).indicator (1 : (ℕ → G) → ℝ))]
-    with ω hlim heq
-  simp only [← Pi.one_def] at hlim
-  rw [← measureReal_def, ← integral_indicator_one measurableSet_noReturn, ← heq]
-  exact hlim
+  simpa only [measureReal_def] using
+    tendsto_rangeCard_div_of_ergodic _ (Measure.ergodic_shift_infinitePi_const ν)
 
-/-- **Recurrence criterion.** For i.i.d. increments, the walk returns to its starting point almost
-surely exactly when `R_n / n → 0` almost surely. -/
-theorem ae_notMem_noReturn_iff_tendsto_rangeCard_div (ν : Measure G) [IsProbabilityMeasure ν] :
-    (∀ᵐ ω ∂(Measure.infinitePi fun _ : ℕ ↦ ν), ω ∉ noReturn G) ↔
-      ∀ᵐ ω ∂(Measure.infinitePi fun _ : ℕ ↦ ν),
-        Tendsto (fun n : ℕ ↦ (rangeCard ω n : ℝ) / n) atTop (𝓝 0) := by
-  set m := Measure.infinitePi fun _ : ℕ ↦ ν
-  rw [← measure_eq_zero_iff_ae_notMem]
-  refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
-  · simpa [m, h] using tendsto_rangeCard_div_iid ν
-  · obtain ⟨ω, h0, h1⟩ := (h.and (tendsto_rangeCard_div_iid ν)).exists
-    exact (measureReal_eq_zero_iff (measure_ne_top m (noReturn G))).mp (tendsto_nhds_unique h1 h0)
+/-- **Recurrence criterion.** For a shift-ergodic probability law of the increments, the walk
+returns to its starting point almost surely exactly when `R_n / n → 0` almost surely. -/
+theorem ae_notMem_noReturn_iff_tendsto_rangeCard_div (m : Measure (ℕ → G))
+    [IsProbabilityMeasure m] (hm : Ergodic (shift G) m) :
+    (∀ᵐ ω ∂m, ω ∉ noReturn G) ↔
+      ∀ᵐ ω ∂m, Tendsto (fun n : ℕ ↦ (rangeCard ω n : ℝ) / n) atTop (𝓝 0) := by
+  have hlim := tendsto_rangeCard_div_of_ergodic m hm
+  rw [← measure_eq_zero_iff_ae_notMem, ← measureReal_eq_zero_iff (measure_ne_top m (noReturn G))]
+  refine ⟨fun h ↦ h ▸ hlim, fun h ↦ ?_⟩
+  obtain ⟨ω, h1, h0⟩ := (hlim.and h).exists
+  exact tendsto_nhds_unique h1 h0
 
 end Cancel
 
