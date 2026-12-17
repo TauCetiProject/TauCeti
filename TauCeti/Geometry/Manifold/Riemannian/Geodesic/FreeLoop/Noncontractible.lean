@@ -59,9 +59,9 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
 
-/-- Without a given metric-space structure, a compact connected non-simply-connected Riemannian
-manifold carries a smooth free loop not freely homotopic to a constant loop; the proof equips the
-manifold with its Riemannian distance. -/
+/-- Without a chosen metric-space structure, a compact connected non-simply-connected Riemannian
+manifold carries a smooth free loop not freely homotopic to a constant loop. This is the version
+for a `T2Space` charted space needing only `ConnectedSpace` and `CompactSpace`. -/
 theorem exists_smooth_noncontractible_loop_of_not_simplyConnectedSpace_of_connectedSpace
     [ConnectedSpace M] [CompactSpace M] (h : ¬ SimplyConnectedSpace M) :
     ∃ γ : C(Circle, M), ContMDiff 𝓘(ℝ) I ∞ (γ ∘ Circle.exp) ∧

@@ -65,6 +65,8 @@ and adds companion statements used for compactness and finite approximation of f
   common modulus of continuity on `[0, 1]`, has a subsequence converging uniformly on `ℝ`. In
   particular the `1`-periodic `L`-Lipschitz loops in a compact set form a compact subset of
   `ℝ →ᵤ M`.
+* Between compact spaces, a sequence of maps that are `l n`-Lipschitz with `l n → L` has a
+  convergent subsequence in `C(X, M)` along which the constants still tend to `L`.
 * A sequence of maps on `ℝ × ℝ` that are uniformly Lipschitz with values in a compact set on
   exhausting bands `[-Rₙ, Rₙ] × ℝ` has a subsequence converging locally uniformly on the plane.
   In particular, so do the translates `(s, t) ↦ u(s + σₙ, t)`, `σₙ → ∞`, of a Lipschitz map on a
@@ -148,6 +150,9 @@ at distance at least `1` from each other, so no subsequence converges uniformly
   fixed antilipschitz constant, and
   `TauCeti.isCompact_setOfPred_lipschitzWith_antilipschitzWithFrom_le_infEDist` a lower bound on
   the distance from the image of the anchor to a fixed set.
+* `TauCeti.exists_tendsto_subseq_of_lipschitzWith_of_tendsto`: between compact spaces, maps that
+  are `l n`-Lipschitz with `l n → L` have a convergent subsequence in `C(X, M)` along which the
+  constants still tend to `L`.
 * `TauCeti.isCompact_setOf_lipschitzWith_apply_eq`: for a proper target, uniformly Lipschitz
   maps with a common value at a fixed point form a compact set, with
   `TauCeti.isCompact_setOf_lipschitzWith_apply_eq_of_isCompact_closedBall` its interval form for

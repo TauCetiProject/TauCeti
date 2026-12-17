@@ -31,6 +31,9 @@ allowing measurable path-space applications. Nested finite subsets recover the f
 variation, while containing any prescribed sequence of finite subsets.
 The variation of a periodic function on an interval is unchanged under translation of the interval
 by an integer multiple of the period, so it is the same on every interval of period length.
+On the unit interval, the identity has variation `b - a` on `[a, b]`, the variation splits at two
+points, and a `C`-Lipschitz map of total variation `C` has variation `C * (t - s)` on every
+`[s, t]`.
 
 ## Main results
 
@@ -47,6 +50,14 @@ by an integer multiple of the period, so it is the same on every interval of per
   the values of a function does not change its variation.
 * `TauCeti.eVariationOn_IccExtend` and `TauCeti.boundedVariationOn_IccExtend_iff`: constant
   extension from a closed interval does not change the variation.
+* `TauCeti.eVariationOn_id_Icc_unitInterval`: the identity of `I` has total variation `b - a` on
+  `[a, b]`.
+* `LipschitzOnWith.eVariationOn_Icc_unitInterval_le`: a `C`-Lipschitz map on `[a, b]` has total
+  variation at most `C * (b - a)` there.
+* `TauCeti.eVariationOn_unitInterval_Icc_add_Icc_add_Icc`: for `s ≤ t`, the variation on `I`
+  splits as the sum on `[0, s]`, `[s, t]` and `[t, 1]`.
+* `TauCeti.eVariationOn_Icc_unitInterval_eq_of_lipschitzOnWith`: a `C`-Lipschitz map of total
+  variation `C` has variation `C * (t - s)` on every `[s, t]`.
 * `TauCeti.eVariationOn_id_unitInterval` and `LipschitzOnWith.eVariationOn_unitInterval_le`: the
   identity of the unit interval has total variation `1`, so a map that is `C`-Lipschitz on a
   subset of the unit interval has total variation at most `C` there.
@@ -129,15 +140,14 @@ theorem eVariationOn_id_Icc_unitInterval (a b : I) :
 
 end TauCeti
 
-/-- A `C`-Lipschitz map on the unit interval has total variation at most `C * (b - a)` on every
-subinterval `[a, b]`. -/
+/-- A `C`-Lipschitz map on `[a, b]` has total variation at most `C * (b - a)` there. -/
 theorem LipschitzOnWith.eVariationOn_Icc_unitInterval_le {X : Type*} [PseudoEMetricSpace X]
-    {f : I → X} {C : ℝ≥0} {a b : I} (hf : LipschitzOnWith C f univ) :
+    {f : I → X} {C : ℝ≥0} {a b : I} (hf : LipschitzOnWith C f (Icc a b)) :
     eVariationOn f (Icc a b) ≤ C * ENNReal.ofReal ((b : ℝ) - (a : ℝ)) := by
   calc eVariationOn f (Icc a b)
       ≤ (C : ℝ≥0∞) * eVariationOn (id : I → I) (Icc a b) := by
         simpa [Function.comp_def] using
-          hf.comp_eVariationOn_le (g := id) (s := Icc a b) (by intro x _; exact mem_univ x)
+          hf.comp_eVariationOn_le (g := id) (s := Icc a b) (by intro x hx; exact hx)
     _ = C * ENNReal.ofReal ((b : ℝ) - (a : ℝ)) := by
         rw [TauCeti.eVariationOn_id_Icc_unitInterval]
 
@@ -197,7 +207,7 @@ private lemma eq_of_add_eq_and_le {V0 V1 V2 : ℝ≥0∞} {L a b c : ℝ}
 /-- A `C`-Lipschitz map on the unit interval has total variation at most `C` times the length of
 any subinterval. -/
 private lemma eVariationOn_Icc_unitInterval_le_ofReal {X : Type*} [PseudoEMetricSpace X]
-    {f : I → X} {C : ℝ≥0} (hf : LipschitzOnWith C f univ) (a b : I) :
+    {f : I → X} {C : ℝ≥0} (a b : I) (hf : LipschitzOnWith C f (Icc a b)) :
     eVariationOn f (Icc a b) ≤ ENNReal.ofReal ((C : ℝ) * ((b : ℝ) - (a : ℝ))) := by
   have h := LipschitzOnWith.eVariationOn_Icc_unitInterval_le hf (a := a) (b := b)
   rw [ENNReal.coe_nnreal_eq, ← ENNReal.ofReal_mul C.coe_nonneg] at h
@@ -214,9 +224,9 @@ theorem eVariationOn_Icc_unitInterval_eq_of_lipschitzOnWith {X : Type*} [PseudoE
   have hsum : eVariationOn f (Icc (0 : I) s) + eVariationOn f (Icc s t) +
       eVariationOn f (Icc t 1) = ENNReal.ofReal (C : ℝ) := by
     rw [eVariationOn_unitInterval_Icc_add_Icc_add_Icc hst, htotal, ENNReal.coe_nnreal_eq]
-  have hle0 := eVariationOn_Icc_unitInterval_le_ofReal hf (0 : I) s
-  have hle1 := eVariationOn_Icc_unitInterval_le_ofReal hf s t
-  have hle2 := eVariationOn_Icc_unitInterval_le_ofReal hf t (1 : I)
+  have hle0 := eVariationOn_Icc_unitInterval_le_ofReal (0 : I) s (hf.mono (subset_univ _))
+  have hle1 := eVariationOn_Icc_unitInterval_le_ofReal s t (hf.mono (subset_univ _))
+  have hle2 := eVariationOn_Icc_unitInterval_le_ofReal t (1 : I) (hf.mono (subset_univ _))
   have ha : 0 ≤ (s : ℝ) - (0 : ℝ) := by
     simpa using unitInterval.nonneg s
   have hc : 0 ≤ (1 : ℝ) - (t : ℝ) := by
