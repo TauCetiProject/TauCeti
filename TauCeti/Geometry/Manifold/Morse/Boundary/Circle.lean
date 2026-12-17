@@ -135,6 +135,11 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   homotopy `K = -I` from `S` to the identity.
 * `homologyMap_circleCosTwoExchange`: `S` induces the identity on homology.
 
+In the namespace `TauCeti`:
+
+* `circleCosTwoMaxEquiv`, `circleCosTwoMinEquiv`: the maxima and the minima enumerate the critical
+  points of index `1` and `0`.
+
 ## References
 
 * M. Hutchings, *Lecture notes on Morse homology (with an eye towards Floer theory and
@@ -862,8 +867,10 @@ theorem signedMorseBoundary_single_circleCosTwoMaxCrit (hδ : 0 < δ)
 
 /-! ### The integral Morse homology of the circle -/
 
+end IsAdaptedPseudoGradient
+
 /-- The maxima `p_0` and `p_1` enumerate the critical points of index `1`. -/
-private noncomputable def circleCosTwoMaxEquiv (hδ : 0 < δ) (r : ℝ) :
+noncomputable def circleCosTwoMaxEquiv (hδ : 0 < δ) (r : ℝ) :
     Fin 2 ≃ {p : criticalPoints 𝓘(ℝ) (circleCosTwo δ r) //
       manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) p = 1} :=
   Equiv.ofBijective
@@ -874,7 +881,7 @@ private noncomputable def circleCosTwoMaxEquiv (hδ : 0 < δ) (r : ℝ) :
       exact ⟨j, Subtype.ext (Subtype.ext (by rw [coe_circleCosTwoMaxCrit, hj]))⟩⟩
 
 /-- The minima `q_0` and `q_1` enumerate the critical points of index `0`. -/
-private noncomputable def circleCosTwoMinEquiv (hδ : 0 < δ) (r : ℝ) :
+noncomputable def circleCosTwoMinEquiv (hδ : 0 < δ) (r : ℝ) :
     Fin 2 ≃ {p : criticalPoints 𝓘(ℝ) (circleCosTwo δ r) //
       manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) p = 0} :=
   Equiv.ofBijective
@@ -883,6 +890,20 @@ private noncomputable def circleCosTwoMinEquiv (hδ : 0 < δ) (r : ℝ) :
       obtain ⟨j, hj⟩ :=
         exists_eq_circleCosTwoMin_of_manifoldMorseIndex_eq_zero hδ r p.val.property p.property
       exact ⟨j, Subtype.ext (Subtype.ext (by rw [coe_circleCosTwoMinCrit, hj]))⟩⟩
+
+/-- The enumeration `TauCeti.circleCosTwoMaxEquiv` sends `j` to the maximum `p_j`. -/
+theorem circleCosTwoMaxEquiv_apply (hδ : 0 < δ) (j : Fin 2) :
+    circleCosTwoMaxEquiv hδ r j =
+      ⟨circleCosTwoMaxCrit δ r j, manifoldMorseIndex_circleCosTwoMaxCrit hδ r j⟩ :=
+  (rfl)
+
+/-- The enumeration `TauCeti.circleCosTwoMinEquiv` sends `i` to the minimum `q_i`. -/
+theorem circleCosTwoMinEquiv_apply (hδ : 0 < δ) (i : Fin 2) :
+    circleCosTwoMinEquiv hδ r i =
+      ⟨circleCosTwoMinCrit δ r i, manifoldMorseIndex_circleCosTwoMinCrit hδ r i⟩ :=
+  (rfl)
+
+namespace IsAdaptedPseudoGradient
 
 /-- A chain of index `1` is the sum of its terms at the two maxima. -/
 private theorem eq_single_add_single_circleCosTwoMaxEquiv {R : Type*} [Ring R] (hδ : 0 < δ)
@@ -898,16 +919,6 @@ section Homology
 
 variable {R : Type*} [Ring R] {hX : IsAdaptedPseudoGradient (circleCosTwo δ r) X}
   {𝔬 : MorseOrientation (circleCosTwo δ r) X} {hf : IsMorse 𝓘(ℝ) (circleCosTwo δ r)}
-
-private theorem circleCosTwoMaxEquiv_apply (hδ : 0 < δ) (j : Fin 2) :
-    circleCosTwoMaxEquiv hδ r j =
-      ⟨circleCosTwoMaxCrit δ r j, manifoldMorseIndex_circleCosTwoMaxCrit hδ r j⟩ :=
-  (rfl)
-
-private theorem circleCosTwoMinEquiv_apply (hδ : 0 < δ) (i : Fin 2) :
-    circleCosTwoMinEquiv hδ r i =
-      ⟨circleCosTwoMinCrit δ r i, manifoldMorseIndex_circleCosTwoMinCrit hδ r i⟩ :=
-  (rfl)
 
 /-- The graded integral differential of the circle on a chain of index `1`, at the minimum `q_i`:
 `(∂ c)(q_i) = ∑ j, c(p_j) [∂ p_j : q_i]`. -/

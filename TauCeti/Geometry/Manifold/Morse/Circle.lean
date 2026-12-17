@@ -35,6 +35,7 @@ second derivative `-4 δ cos (2 (y - r))`. So the critical points are the angles
 ## Main declarations
 
 * `TauCeti.circleCosTwo`: the function `θ ↦ δ cos (2 (θ - r))` on `AddCircle (2 * π)`.
+* `TauCeti.circleCosTwoSmooth`: the same function, bundled as a smooth function.
 * `TauCeti.circleCosTwoMax`, `TauCeti.circleCosTwoMin`: the angles `r + j π` and
   `r + π / 2 + j π`.
 * `TauCeti.circleCosTwoMax_inj`, `TauCeti.circleCosTwoMin_inj`,
@@ -320,6 +321,15 @@ theorem contMDiff_circleCosTwo (δ r : ℝ) : ContMDiff 𝓘(ℝ) 𝓘(ℝ) ∞ 
   contMDiffAt_iff_contDiffAt_comp_extChartAt_symm.2 <|
     ContDiffAt.congr_of_eventuallyEq (by fun_prop)
       (circleCosTwo_comp_extChartAt_symm_eventuallyEq δ r x)
+
+/-- The function `θ ↦ δ cos (2 (θ - r))` on the circle `ℝ ⧸ 2πℤ`, bundled as a smooth function. -/
+noncomputable def circleCosTwoSmooth (δ r : ℝ) : C^∞⟮𝓘(ℝ), AddCircle (2 * π); ℝ⟯ :=
+  ⟨circleCosTwo δ r, contMDiff_circleCosTwo δ r⟩
+
+/-- The bundled smooth function `TauCeti.circleCosTwoSmooth δ r` is `θ ↦ δ cos (2 (θ - r))`. -/
+@[simp]
+theorem coe_circleCosTwoSmooth (δ r : ℝ) : ⇑(circleCosTwoSmooth δ r) = circleCosTwo δ r :=
+  (rfl)
 
 /-- **The differential of `θ ↦ δ cos (2 (θ - r))`.** At the class of `t`, the tangent line of the
 circle being read as `ℝ` through the local real lifts, it is multiplication by
