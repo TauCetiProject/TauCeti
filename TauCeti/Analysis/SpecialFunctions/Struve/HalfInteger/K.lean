@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.SpecialFunctions.Struve.KM
 import TauCeti.Analysis.SpecialFunctions.Bessel.HalfOrder
 import TauCeti.Analysis.SpecialFunctions.Pow.TwoDivPi
-import TauCeti.Analysis.SpecialFunctions.Struve.HalfInteger
+import TauCeti.Analysis.SpecialFunctions.Struve.HalfInteger.Basic
 
 /-!
 # The Struve functions `𝐊_{n+1/2}` and `𝐋_{n+1/2}` as finite sums
@@ -123,7 +123,10 @@ private theorem eq_mul_halfOddSum_of_recurrence {σ A z : ℂ} (hz : z ≠ 0) {u
   | zero => simp [h1, halfOddSum]
   | one =>
     rw [hu 0, h0, h1, halfOddSum_succ σ hz]
-    simp
+    simp only [CharP.cast_eq_zero, mul_zero, zero_add, one_div, sub_zero, pow_one,
+      Nat.factorial_one, Nat.cast_one, div_one, range_one, zero_tsub, Nat.factorial_zero, mul_one,
+      zero_sub, zpow_neg, sum_singleton, pow_zero, ne_eq, one_ne_zero, not_false_eq_true, div_self,
+      zpow_ofNat, inv_one]
     ring
   | more n ih₀ ih₁ =>
     rw [hu (n + 1), ih₀, ih₁, halfOddSum_recurrence σ hz]
