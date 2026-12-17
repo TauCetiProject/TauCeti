@@ -19,8 +19,8 @@ and a coadjoint-equivariant moment map `μ`, with chamber map `μ₊ : M → C`
 (`TauCeti.IsRootPlaneDecomposition.chamberMap`).
 
 Kirwan's convexity theorem is local-to-global: it needs, near every point `x` of `M`, a convexity
-chart of `μ₊` (`TauCeti.IsConvexChart`), and the local cone of the image of `μ₊` at `μ₊ x`. Over
-the open chamber these are known
+chart of `μ₊` (`TauCeti.IsConvexChart`), and the local cone at `μ₊ x` of the image under `μ₊` of
+small neighbourhoods of `x`. Over the open chamber these are known
 (`TauCeti.IsRootPlaneDecomposition.exists_isConvexChart_chamberMap`). This file reduces them, at
 every point and in particular at points over the walls of `C`, to the symplectic cross-section at
 the chamber value. Put `p = μ₊ x ∈ C` and let
@@ -34,7 +34,8 @@ lies in `Y_p`. For every `G`-invariant map `f` on `M`, such as `μ₊`:
 * **The local image is that of the cross-section.** `f` maps the neighbourhoods of `x` in `M` and
   the neighbourhoods of `z` in `Y_p` to the same filter
   (`TauCeti.IsRootPlaneDecomposition.exists_map_nhds_eq_map_coe_crossSection_range_ad`). So the
-  local cone of the image of `μ₊` at `μ₊ x` is the local cone of its restriction to `Y_p` at `z`.
+  image under `μ₊` of small neighbourhoods of `x` (its local cone at `μ₊ x`) is that of the
+  restriction of `μ₊` to `Y_p` near `z`.
 * **Convexity charts come from the cross-section.** If the restriction of `f` to `Y_p` has a
   convexity chart around every point `z` of `Y_p` with `μ(z) = B p`, then `x` lies in a
   convexity chart of `f` (`exists_isConvexChart_of_forall_isConvexChart_coe_crossSection`, in the
@@ -136,7 +137,7 @@ theorem exists_map_nhds_eq_map_coe_crossSection_range_ad {Z : Type*} {f : M → 
   obtain ⟨g, hg, hmem⟩ :=
     hD.exists_smul_mem_crossSection_range_ad_chamberMap hT hB hsep hF ht hX h x
   refine ⟨⟨g • x, hmem⟩, hg, ?_⟩
-  rw [← h.map_nhds_coe_crossSection_range_ad hσ hB hsep _ hf ⟨g • x, hmem⟩]
+  rw [← h.map_nhds_eq_map_coe_crossSection_range_ad hσ hB hsep _ hf ⟨g • x, hmem⟩]
   -- `y ↦ g • y` carries the neighbourhoods of `x` to those of `g • x`, and `f` is invariant.
   have hg : map (g • ·) (𝓝 x) = 𝓝 (g • x) := (Homeomorph.smul g).map_nhds_eq x
   rw [Subtype.coe_mk, ← hg, Filter.map_map]
