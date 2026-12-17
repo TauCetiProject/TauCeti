@@ -187,7 +187,7 @@ theorem standardQuotientπ_standardQuotientProjectivePreorderIso_hom (i : I) :
 
 include h in
 /-- The generated preorder is adapted. -/
-theorem projectivePreorder_isAdapted [∀ i, IsCoatomic (Submodule R (standardKernel D.P i))] :
+theorem isAdapted_projectivePreorder [∀ i, IsCoatomic (Submodule R (standardKernel D.P i))] :
     @IsAdapted R _ I D (projectivePreorder D) :=
   isAdapted_of_standardKernel_eq_of_projectivePreorder_le (projectivePreorder D)
     (fun i ↦ (h.standardKernel_projectivePreorder i).symm) le_rfl
@@ -200,7 +200,7 @@ theorem isLeast_projectivePreorder [∀ i, IsCoatomic (Submodule R (standardKern
       @IsAdapted R _ I D s ∧ ∀ i, Nonempty (
         @standardQuotient R _ I r.toLE D.P i ≅
         @standardQuotient R _ I s.toLE D.P i)} (projectivePreorder D).le := by
-  refine ⟨⟨projectivePreorder D, rfl, h.projectivePreorder_isAdapted,
+  refine ⟨⟨projectivePreorder D, rfl, h.isAdapted_projectivePreorder,
     fun i ↦ ⟨(h.standardQuotientProjectivePreorderIso i).symm⟩⟩, ?_⟩
   rintro t ⟨s, rfl, hs, he⟩
   exact @projectivePreorder_le_of_isAdapted_of_nonempty_iso_standardQuotient R _ I D r.toLE s hs he
@@ -241,7 +241,7 @@ theorem isLeast_minimalOrder [∀ i, IsCoatomic (Submodule R (standardKernel D.P
         @standardQuotient R _ I r.toPreorder.toLE D.P i ≅
         @standardQuotient R _ I s.toPreorder.toLE D.P i)} h.minimalOrder.le := by
   have least := h.isLeast_projectivePreorder
-  refine ⟨⟨h.minimalOrder, rfl, h.projectivePreorder_isAdapted,
+  refine ⟨⟨h.minimalOrder, rfl, h.isAdapted_projectivePreorder,
     fun i ↦ ⟨(h.standardQuotientProjectivePreorderIso i).symm⟩⟩, ?_⟩
   rintro t ⟨s, rfl, hs, he⟩
   exact least.2 ⟨s.toPreorder, rfl, hs, he⟩

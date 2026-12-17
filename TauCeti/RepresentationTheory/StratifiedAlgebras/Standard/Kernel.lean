@@ -11,9 +11,8 @@ import TauCeti.Algebra.Category.ModuleCat.Simple
 /-!
 # Comparing standard kernels
 
-The standard kernel shrinks as more labels are allowed. Testing the old standard
-against the new support condition gives an exact criterion for this inclusion.
-In particular, isomorphic standards have the same kernel in their common projective.
+One standard kernel lies in another exactly when the second standard quotient
+is supported on the labels allowed by the first relation.
 
 The simple quotients of a standard kernel have excluded labels. Conversely, any
 submodule all of whose simple quotients have excluded labels lies in the kernel
@@ -78,8 +77,9 @@ theorem le_standardKernel_of_forall_hom_ne_zero (i : I) (K : Submodule R (D.P i)
       ((D.supportedOn {k | k ≤ i}).prop_of_epi (p ≫ e.hom) hsub))
   rw [← ker_standardQuotientπ]
   intro x hx
-  exact congrArg Subtype.val (ModuleCat.isZero_iff_subsingleton.mp hm |>.elim
-    (g.rangeRestrict ⟨x, hx⟩) 0)
+  rw [LinearMap.mem_ker]
+  have hx' := (ModuleCat.isZero_iff_subsingleton.mp hm).elim (g.rangeRestrict ⟨x, hx⟩) 0
+  simpa [g] using congrArg Subtype.val hx'
 
 /-- Testing an old standard against a new support condition compares the two kernels. -/
 theorem standardKernel_le_standardKernel_iff (s : I → I → Prop) (i : I) :

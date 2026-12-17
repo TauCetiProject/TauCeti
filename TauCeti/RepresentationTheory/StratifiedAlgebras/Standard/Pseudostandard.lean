@@ -40,6 +40,11 @@ section Strict
 
 variable [LT I] (P : I → ModuleCat.{v} R) (i : I)
 
+/-- At `i` the pseudostandard relation allows every label that is not strictly higher. -/
+@[simp]
+theorem pseudostandard_le_iff {j i : I} : (LE.ofLT I).le j i ↔ ¬ i < j :=
+  Iff.rfl
+
 /-- The pseudostandard kernel excludes exactly the strictly higher labels. -/
 noncomputable abbrev pseudostandardKernel : Submodule R (P i) :=
   @standardKernel R _ I (LE.ofLT I) P i
@@ -48,8 +53,10 @@ noncomputable abbrev pseudostandardKernel : Submodule R (P i) :=
 theorem pseudostandardKernel_eq_traceFamily :
     pseudostandardKernel P i = Module.traceFamily R (fun j : {j // i < j} ↦ ↥(P j)) (P i) := by
   rw [pseudostandardKernel, @standardKernel_def R _ I (LE.ofLT I)]
-  exact congrArg (fun p : I → Prop ↦ Module.traceFamily R (fun j : Subtype p ↦ ↥(P j)) (P i))
-    (funext fun j ↦ propext (not_not (a := i < j)))
+  have h : (fun j ↦ ¬ (LE.ofLT I).le j i) = (fun j ↦ i < j) := by
+    funext j
+    simp only [pseudostandard_le_iff, not_not]
+  rw [h]
 
 /-- The pseudostandard quotient uses the relation `j ↦ ¬ i < j` at the label `i`. -/
 noncomputable abbrev pseudostandardQuotient : ModuleCat.{v} R :=
@@ -81,12 +88,13 @@ theorem existsUnique_pseudostandardQuotientπ_comp_eq (N : ModuleCat.{v} R)
     (hN : ∀ j, i < j → ∀ f : P j ⟶ N, f = 0) (g : P i ⟶ N) :
     ∃! f : pseudostandardQuotient P i ⟶ N, pseudostandardQuotientπ P i ≫ f = g :=
   @existsUnique_standardQuotientπ_comp_eq R _ I (LE.ofLT I) P i N
-    (fun j hj ↦ hN j (not_not.mp hj)) g
+    (fun j hj ↦ hN j (by simpa only [pseudostandard_le_iff, not_not] using hj)) g
 
 /-- A projective at a strictly higher label has no nonzero map to the pseudostandard. -/
 theorem hom_pseudostandardQuotient_eq_zero (j : I) (hij : i < j)
     [Projective (P j)] (f : P j ⟶ pseudostandardQuotient P i) : f = 0 :=
-  @hom_standardQuotient_eq_zero R _ I (LE.ofLT I) P i j (not_not.mpr hij) _ f
+  @hom_standardQuotient_eq_zero R _ I (LE.ofLT I) P i j
+    (by simpa only [pseudostandard_le_iff, not_not] using hij) _ f
 
 end Strict
 
@@ -97,7 +105,8 @@ variable [Preorder I] (P : I → ModuleCat.{v} R) (i : I)
 /-- Every strictly higher label is excluded in forming the standard quotient. -/
 theorem pseudostandardKernel_le_standardKernel :
     pseudostandardKernel P i ≤ standardKernel P i :=
-  standardKernel_le_of_le P (LE.ofLT I).le i fun _ h ↦ not_lt_of_ge h
+  standardKernel_le_of_le P (LE.ofLT I).le i fun _ h ↦
+    pseudostandard_le_iff.mpr (not_lt_of_ge h)
 
 /-- The canonical comparison from the pseudostandard to the standard quotient. -/
 noncomputable def pseudostandardComparison : pseudostandardQuotient P i ⟶ standardQuotient P i :=
@@ -121,13 +130,21 @@ theorem pseudostandardQuotientπ_pseudostandardComparison :
 instance : Epi (pseudostandardComparison P i) :=
   epi_of_epi_fac (pseudostandardQuotientπ_pseudostandardComparison P i)
 
+/-- The comparison kernel is the image of the standard kernel under the
+pseudostandard projection. -/
+theorem ker_pseudostandardComparison :
+    LinearMap.ker (pseudostandardComparison P i).hom =
+      (standardKernel P i).map (pseudostandardQuotientπ P i).hom := by
+  rw [← ker_standardQuotientπ, ← pseudostandardQuotientπ_pseudostandardComparison,
+    ModuleCat.hom_comp, LinearMap.ker_comp, Submodule.map_comap_eq_of_surjective
+      ((ModuleCat.epi_iff_surjective (pseudostandardQuotientπ P i)).mp inferInstance)]
+
 /-- The comparison is invertible exactly when the two trace kernels coincide. -/
 theorem isIso_pseudostandardComparison_iff :
     IsIso (pseudostandardComparison P i) ↔ pseudostandardKernel P i = standardKernel P i := by
   rw [isIso_iff_mono_and_epi, and_iff_left (by infer_instance), ModuleCat.mono_iff_ker_eq_bot,
-    pseudostandardComparison_hom, Submodule.factor, Submodule.ker_mapQ, Submodule.comap_id,
-    ← LinearMap.le_ker_iff_map, Submodule.ker_mkQ, le_antisymm_iff,
-    and_iff_right (pseudostandardKernel_le_standardKernel P i)]
+    ker_pseudostandardComparison, ← LinearMap.le_ker_iff_map, ker_pseudostandardQuotientπ]
+  exact ⟨le_antisymm (pseudostandardKernel_le_standardKernel P i), Eq.ge⟩
 
 end Comparison
 

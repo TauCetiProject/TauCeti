@@ -106,7 +106,8 @@ theorem standardKernel_eq_of_le_of_lt_le (i : I) :
   rw [← (@isIso_pseudostandardComparison_iff R _ I r D.P i).mp
     (@isIso_pseudostandardComparison R _ I r D h i)]
   exact @standardKernel_le_of_le R _ I s.toLE D.P (@LE.ofLT I r.toLT).le i
-    fun j hji hij ↦ ((s.lt_iff_le_not_ge i j).mp (hlt i j hij)).2 hji
+    fun j hji ↦ (@pseudostandard_le_iff I r.toLT j i).mpr fun hij ↦
+      ((s.lt_iff_le_not_ge i j).mp (hlt i j hij)).2 hji
 
 /-- The canonical isomorphism from the standard for a refining preorder that preserves
 strict comparisons to the original standard. -/
@@ -126,31 +127,6 @@ theorem standardQuotientπ_standardQuotientPreorderRefinementIso_hom (i : I) :
   rw [@standardQuotientπ_standardQuotientIsoOfKerEq_hom R _ I s.toLE]
 
 end Preorder
-
-variable (s : PartialOrder I) (hrs : r.le ≤ s.le)
-
-/-- The canonical isomorphism from the standard for a refining partial order to the original one. -/
-noncomputable def standardQuotientRefinementIso (i : I) :
-    @standardQuotient R _ I s.toPreorder.toLE D.P i ≅ standardQuotient D.P i :=
-  h.standardQuotientPreorderRefinementIso s.toPreorder hrs
-    (fun _ _ ↦ @Monotone.strictMono_of_injective I I r s id (fun {_ _} ↦ hrs _ _)
-      Function.injective_id _ _) i
-
-/-- The refinement isomorphism commutes with the projections of the covering projective. -/
-@[reassoc (attr := simp)]
-theorem standardQuotientπ_standardQuotientRefinementIso_hom (i : I) :
-    @standardQuotientπ R _ I s.toPreorder.toLE D.P i ≫
-      (h.standardQuotientRefinementIso s hrs i).hom = standardQuotientπ D.P i := by
-  unfold standardQuotientRefinementIso
-  apply h.standardQuotientπ_standardQuotientPreorderRefinementIso_hom s.toPreorder hrs
-
-include h hrs in
-/-- Refinement to a partial order automatically preserves strict comparisons and hence
-standard kernels. -/
-theorem standardKernel_eq_of_le (i : I) :
-    @standardKernel R _ I s.toPreorder.toLE D.P i = standardKernel D.P i :=
-  ((nonempty_iso_standardQuotient_iff_standardKernel_eq D.P s.le i).mp
-    ⟨(h.standardQuotientRefinementIso s hrs i).symm⟩).symm
 
 end IsAdapted
 
