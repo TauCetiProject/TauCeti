@@ -48,9 +48,10 @@ real Sobolev spaces of the two bundles.
   acting on smooth sections, by elliptic regularity, so the determinant line carrying the
   canonical orientation is the determinant line `det (ker δ₀) ⊗ (det (Γ(Λ⁰ ⊕ Λ⁺) ⧸ δ₀ Γ(Λ¹)))^*`
   of `δ₀` on smooth sections (`TauCeti.SeibergWitten.asdDeformationRealSobolevDetLineEquiv`, from
-  `TauCeti.IsSectionClassicalElliptic.detLineRealSobolevEquiv`), which involves no Sobolev space
-  and does not depend on `s`. Through a complement of the range of `δ₀` on smooth sections, such
-  as the closed functions and closed self-dual forms representing `H⁰ ⊕ H⁺`, that line is
+  `TauCeti.IsSectionClassicalElliptic.sectionChartRealSobolevDetLineEquiv`), which involves no
+  Sobolev space and does not depend on `s`. Through a complement of the range of `δ₀` on smooth
+  sections, such as the closed functions and closed self-dual forms representing `H⁰ ⊕ H⁺`, that
+  line is
   `det (ker δ₀) ⊗ (det (H⁰ ⊕ H⁺))^*` (`LinearMap.detLineEquivOfIsCompl`), the harmonic model in
   which the canonical orientation is compared with a homology orientation.
 
@@ -205,7 +206,7 @@ variable {ι κ ι' κ' : Type*} [Fintype ι] [Fintype κ] [Fintype ι'] [Fintyp
 /-- **The real Sobolev realization of `δ_t`**, `H^s(M; Λ¹ T*M) → H^(s - 1)(M; Λ⁰ T*M ⊕ Λ⁺)`: the
 extension of the complexification of `δ_t` to the Sobolev spaces of the complexified bundles,
 restricted to the fixed points of conjugation (`TauCeti.sectionChartRealSobolevExtension`). -/
-def deformationHomotopyRealSobolev (t s : ℝ) :
+@[expose] def deformationHomotopyRealSobolev (t s : ℝ) :
     sectionChartRealSobolevSpace he ψ τ ρ hρ b hb s →L[ℝ]
       sectionChartRealSobolevSpace he' φ τ' χ hχ b' hb' (s - 1) :=
   sectionChartRealSobolevExtension he ψ τ ρ hρ b he' φ τ' χ hχ b' hb hb'
@@ -301,8 +302,9 @@ include hφ hχφ in
 /-- **The determinant line of `δ₀` on smooth sections is that of its realization.** By elliptic
 regularity the inclusion of smooth sections identifies the kernel and the cokernel of `δ₀` acting
 on smooth sections with those of its real Sobolev realization `H^s → H^(s - 1)`
-(`TauCeti.IsSectionClassicalElliptic.detLineRealSobolevEquiv`), and so the determinant line
-`det (ker δ₀) ⊗ (det (Γ(Λ⁰ T*M ⊕ Λ⁺) ⧸ δ₀ Γ(Λ¹ T*M)))^*` of `δ₀` with that of the realization.
+(`TauCeti.IsSectionClassicalElliptic.sectionChartRealSobolevDetLineEquiv`), and so the
+determinant line `det (ker δ₀) ⊗ (det (Γ(Λ⁰ T*M ⊕ Λ⁺) ⧸ δ₀ Γ(Λ¹ T*M)))^*` of `δ₀` with that of the
+realization.
 Here `δ₀` on smooth sections is `δ_t` at `t = 0`, which is
 `TauCeti.SeibergWitten.asdDeformationSection`
 (`TauCeti.SeibergWitten.deformationHomotopySection_zero`). -/
@@ -312,8 +314,20 @@ def asdDeformationRealSobolevDetLineEquiv (s : ℝ) :
         sectionChartRealSobolevSpace he ψ τ ρ hρ b hb s →ₗ[ℝ]
           sectionChartRealSobolevSpace he' φ τ' χ hχ b' hb' (s - 1)).detLine :=
   (isSectionClassicalElliptic_complexifyLinearMap_deformationHomotopyCoordSection o J hJo
-    0).detLineRealSobolevEquiv he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb'
+    0).sectionChartRealSobolevDetLineEquiv he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb'
       (complexifyLinearMap_deformationHomotopyCoordSection_mem o J hJo 0) hψ hρψ hφ hχφ s
+
+include hφ hχφ in
+/-- `TauCeti.SeibergWitten.asdDeformationRealSobolevDetLineEquiv` is the identification
+`TauCeti.IsSectionClassicalElliptic.sectionChartRealSobolevDetLineEquiv` of the determinant lines
+of `δ₀` on smooth sections and of its real Sobolev realization. -/
+theorem asdDeformationRealSobolevDetLineEquiv_def (s : ℝ) :
+    asdDeformationRealSobolevDetLineEquiv o J hJo he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb' hψ hρψ hφ
+        hχφ s =
+      (isSectionClassicalElliptic_complexifyLinearMap_deformationHomotopyCoordSection o J hJo
+        0).sectionChartRealSobolevDetLineEquiv he ψ τ ρ hρ b hb he' φ τ' χ hχ b' hb'
+          (complexifyLinearMap_deformationHomotopyCoordSection_mem o J hJo 0) hψ hρψ hφ hχφ s :=
+  (rfl)
 
 end SeibergWitten
 
