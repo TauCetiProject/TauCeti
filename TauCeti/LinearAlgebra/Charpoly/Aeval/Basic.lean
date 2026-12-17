@@ -35,9 +35,9 @@ those of `F`.
 * `LinearMap.map_charpoly_aeval_eq_prod_aroots`: over `S`, the characteristic polynomial of `p(f)`
   is `∏ (X - p(α))` over the characteristic roots `α` of `f` in `S`.
 * `LinearMap.aroots_charpoly_aeval`: the characteristic roots of `p(f)` in `S` are the `p(α)`.
-* `LinearMap.aroots_charpoly_pow`: the characteristic roots of `f ^ r` in `S` are the `α ^ r`.
-* `LinearMap.aeval_pow_finrank_eq_zero_of_splits`: if the characteristic polynomial splits
-  and `p` vanishes on its roots, then `p(f)` raised to the dimension is zero.
+* `LinearMap.aroots_charpoly_pow`: the characteristic roots of `f ^ r` in `S` are the `α^r`.
+* `LinearMap.aeval_pow_finrank_eq_zero_of_splits`: if the characteristic polynomial splits over
+  the base domain and `p` vanishes on each eigenvalue, then `p(f)` raised to the rank is zero.
 
 ## References
 
@@ -90,7 +90,7 @@ theorem aroots_charpoly_aeval (f : Module.End R M) (hf : (f.charpoly.map (algebr
     roots_multiset_prod_X_sub_C ((f.charpoly.aroots S).map fun α ↦ aeval α p)
 
 /-- If the characteristic polynomial of an endomorphism `f` of a finite free module splits over a
-domain `S`, then the characteristic roots of `f ^ r` are the `r`-th powers of those of `f`,
+domain `S`, then the characteristic roots of `f ^ r` in `S` are the `r`-th powers of those of `f`,
 counted with algebraic multiplicity. -/
 theorem aroots_charpoly_pow (f : Module.End R M) (hf : (f.charpoly.map (algebraMap R S)).Splits)
     (r : ℕ) : (f ^ r).charpoly.aroots S = (f.charpoly.aroots S).map (· ^ r) := by
@@ -126,12 +126,11 @@ theorem aeval_eq_zero_of_mem_aroots_of_aeval_eq_zero (g : End R M)
   exact (smul_eq_zero.1 hpv.symm).resolve_right hv.2
 
 /-- If the characteristic polynomial of `f` splits and `p` vanishes on each eigenvalue of `f`,
-then raising `aeval f p` to the dimension gives zero. -/
-theorem aeval_pow_finrank_eq_zero_of_splits
-    {K V : Type*} [Field K] [AddCommGroup V] [Module K V] [FiniteDimensional K V]
-    (f : End K V) (p : K[X]) (hf : f.charpoly.Splits)
+then raising `aeval f p` to the rank gives zero. -/
+theorem aeval_pow_finrank_eq_zero_of_splits [IsDomain R]
+    (f : End R M) (p : R[X]) (hf : f.charpoly.Splits)
     (hp : ∀ μ, f.HasEigenvalue μ → p.IsRoot μ) :
-    (aeval f p) ^ finrank K V = 0 := by
+    (aeval f p) ^ finrank R M = 0 := by
   have hdvd : f.charpoly ∣ p ^ f.charpoly.roots.card := calc
     f.charpoly = (f.charpoly.roots.map fun μ ↦ X - C μ).prod :=
       hf.eq_prod_roots_of_monic f.charpoly_monic

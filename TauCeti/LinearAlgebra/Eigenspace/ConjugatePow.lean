@@ -17,13 +17,14 @@ import TauCeti.Algebra.Group.Semiconj
 -- Non-public: finiteness of the spectrum and of the periods of eigenvalues, used in proofs.
 import TauCeti.Dynamics.PeriodicPts.Finite
 import TauCeti.LinearAlgebra.Eigenspace.Finite
+import Mathlib.Algebra.Group.Commute.Hom
 import Mathlib.Data.Nat.GCD.BigOperators
 import Mathlib.FieldTheory.AlgebraicClosure
 import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Eigenspace.Zero
-import Mathlib.RingTheory.Flat.Basic
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Basic
+import TauCeti.LinearAlgebra.TensorProduct.EndBaseChange
 
 /-!
 # Endomorphisms conjugate to a power of themselves
@@ -43,17 +44,15 @@ over a field, the injective `F` is invertible and `F⁻¹ * T * F = T ^ q`; over
 closed field, spectral mapping then shows that `y ↦ y ^ q` permutes the eigenvalues of `T`, and
 every eigenvalue returns to itself after at most `dim V` steps.
 
-Scalar extension to an algebraic closure gives the same period bound over any field. For
-injective `T` and `1 < q`, the product `m` of `q ^ i - 1` for `1 ≤ i ≤ dim V` is positive
-and coprime to `q`, and `T ^ m - 1` is nilpotent.
-
-For this application, take `τ` and an arithmetic Frobenius lift `φ` in the tame quotient
-of the Galois group, let `q` be the residue field size, and take `ρ` to be a representation
-of that quotient.
+Scalar extension to an algebraic closure gives the period bound over any field. For injective
+`T`, the product of `q ^ i - 1` for `1 ≤ i ≤ dim V` is an exponent `m` with
+`(T ^ m - 1) ^ dim V = 0`. If `1 < q`, this exponent is positive and coprime to `q`.
+For tame inertia this supplies the power needed before taking a nilpotent logarithm.
 
 This is the linear algebra behind a classical criterion for irreducibility of Galois
-representations: a tame inertia generator `τ` and a Frobenius element `φ` satisfy
-`φ τ φ⁻¹ = τ ^ q`, so `T = ρ τ` and `F = ρ φ⁻¹` satisfy `T * F = F * T ^ q`; if `ρ τ` has an
+representations: in the tame quotient, a tame inertia generator `τ` and an arithmetic Frobenius
+lift `φ` satisfy `φ τ φ⁻¹ = τ ^ q`, where `q` is the residue field size. For a representation `ρ`
+of that quotient, `T = ρ τ` and `F = ρ φ⁻¹` satisfy `T * F = F * T ^ q`. If `ρ τ` has an
 eigenvalue whose `q`-power orbit has the maximal length `dim V`, the image of `ρ` spans the
 endomorphisms, so `ρ` is absolutely irreducible. The group-theoretic statements are
 in `TauCeti.RepresentationTheory.Irreducible.ConjugatePow`.
@@ -62,16 +61,16 @@ in `TauCeti.RepresentationTheory.Irreducible.ConjugatePow`.
 
 * `Module.End.HasEigenvector.hasEigenvector_pow_apply_of_mul_eq_mul_pow`: `F ^ j v` is an
   eigenvector of `T` with eigenvalue `μ ^ q ^ j`.
-* `Module.End.HasEigenvalue.exists_pow_pow_eq_self_of_mul_eq_mul_pow`: every eigenvalue
-  `μ` of `T` satisfies `μ ^ q ^ i = μ` for some `1 ≤ i ≤ dim V`.
+* `Module.End.HasEigenvalue.exists_pow_pow_eq_self_of_mul_eq_mul_pow`: over any field,
+  every eigenvalue `μ` of `T` satisfies `μ ^ q ^ i = μ` for some `1 ≤ i ≤ dim V`.
 * `Module.End.HasEigenvalue.exists_pow_pow_sub_one_eq_one_of_mul_eq_mul_pow`: if moreover
   `μ ≠ 0`, then `μ ^ (q ^ i - 1) = 1` for some `1 ≤ i ≤ dim V`.
-* `Module.End.HasEigenvalue.pow_prod_pow_sub_one_eq_one_of_mul_eq_mul_pow`: the product of
-  the `q ^ i - 1` for `1 ≤ i ≤ dim V` is a common exponent for the nonzero eigenvalues.
-* `Module.End.pow_prod_pow_sub_one_sub_one_pow_finrank_eq_zero_of_mul_eq_mul_pow`: for injective
-  `T` and the product exponent `m`, `(T ^ m - 1) ^ dim V = 0`.
-* `Module.End.exists_pos_isNilpotent_pow_sub_one_of_mul_eq_mul_pow`: if also `1 < q`, a positive
-  exponent coprime to `q` makes `T ^ m - 1` nilpotent.
+* `Module.End.HasEigenvalue.pow_prod_pow_sub_one_eq_one_of_mul_eq_mul_pow`: each nonzero
+  eigenvalue raised to the common product exponent equals one.
+* `Module.End.pow_prod_pow_sub_one_sub_one_pow_finrank_eq_zero_of_mul_eq_mul_pow`:
+  the common product exponent gives a rank-bounded nilpotence identity for injective `T`.
+* `Module.End.exists_pos_isNilpotent_pow_sub_one_of_mul_eq_mul_pow`: when `1 < q`, there is
+  a positive exponent coprime to `q` for which `T ^ m - 1` is nilpotent.
 * `Module.End.linearIndependent_pow_mul_pow_of_mul_eq_mul_pow`: the `F ^ a * T ^ b`,
   `a, b < d`, are linearly independent.
 * `Module.End.span_range_pow_mul_pow_eq_top_of_mul_eq_mul_pow`: for `d = dim V` they span
@@ -149,21 +148,11 @@ end CommRing
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {T F : End K V} {q : ℕ}
 
-/-- Scalar extension over a field preserves injectivity of endomorphisms. -/
-private theorem injective_baseChange_of_injective (L : Type*) [Field L] [Algebra K L]
-    (g : End K V) (hg : Injective g) : Injective (baseChangeHom K L V g) := by
-  rw [baseChangeHom_apply, LinearMap.baseChange_eq_lTensor]
-  exact Module.Flat.lTensor_preserves_injective_linearMap (M := L) g hg
-
-/-- The relation `T * F = F * T ^ q` is preserved by scalar extension. -/
-private theorem baseChange_mul_eq_mul_pow (L : Type*) [Field L] [Algebra K L]
-    (hTF : T * F = F * T ^ q) :
-    baseChangeHom K L V T * baseChangeHom K L V F =
-      baseChangeHom K L V F * baseChangeHom K L V T ^ q := by
-  simpa only [map_mul, map_pow] using congrArg (baseChangeHom K L V) hTF
-
-/-- Over an algebraically closed field, the `q`-power map permutes the eigenvalues, so each
-eigenvalue returns within `dim V` steps. -/
+/-- **Eigenvalues come back after at most `dim V` steps of `y ↦ y ^ q`.** Let `K` be
+algebraically closed, `V` finite-dimensional, and `T * F = F * T ^ q` with `F` injective. Then
+`F` is invertible with `F⁻¹ * T * F = T ^ q`, so by spectral mapping `y ↦ y ^ q` maps the
+finite set of eigenvalues of `T` onto itself, hence permutes it. Every eigenvalue `μ` of `T`
+therefore satisfies `μ ^ q ^ i = μ` for some `1 ≤ i ≤ dim V`. -/
 private theorem exists_pow_pow_eq_self_of_mul_eq_mul_pow_of_isAlgClosed [IsAlgClosed K]
     [FiniteDimensional K V] (hTF : T * F = F * T ^ q) (hF : Injective F) {μ : K}
     (hμ : T.HasEigenvalue μ) : ∃ i ∈ Finset.Icc 1 (finrank K V), μ ^ q ^ i = μ := by
@@ -183,27 +172,28 @@ private theorem exists_pow_pow_eq_self_of_mul_eq_mul_pow_of_isAlgClosed [IsAlgCl
     (hmaps.minimalPeriod_le_ncard hfin hμσ).trans (ncard_spectrum_le_finrank T)⟩,
     congrFun (pow_iterate q _) μ ▸ iterate_minimalPeriod⟩
 
-/-- **Eigenvalues come back after at most `dim V` steps of `y ↦ y ^ q`.** Let `V` be
-finite-dimensional over a field and `T * F = F * T ^ q` with `F` injective. Over an algebraic
-closure, the `q`-power map permutes the eigenvalues. Every eigenvalue `μ` of `T` therefore
-satisfies `μ ^ q ^ i = μ` for some `1 ≤ i ≤ dim V`. -/
+/-- Over any field, each eigenvalue returns to itself under the `q`-power map within `dim V`
+steps if `T * F = F * T ^ q` and `F` is injective. -/
 theorem HasEigenvalue.exists_pow_pow_eq_self_of_mul_eq_mul_pow
     [FiniteDimensional K V] (hTF : T * F = F * T ^ q) (hF : Injective F) {μ : K}
     (hμ : T.HasEigenvalue μ) : ∃ i ∈ Finset.Icc 1 (finrank K V), μ ^ q ^ i = μ := by
   let L := AlgebraicClosure K
-  have hμ' : (baseChangeHom K L V T).HasEigenvalue (algebraMap K L μ) := by
-    rw [hasEigenvalue_iff_isRoot_charpoly, baseChangeHom_apply, LinearMap.charpoly_baseChange]
+  let b := baseChangeHom K L V
+  have hμ' : (T.baseChange L).HasEigenvalue (algebraMap K L μ) := by
+    rw [hasEigenvalue_iff_isRoot_charpoly, LinearMap.charpoly_baseChange]
     exact Polynomial.IsRoot.map (algebraMap K L)
       ((hasEigenvalue_iff_isRoot_charpoly T μ).mp hμ)
+  have hTF' : b T * b F = b F * b T ^ q := by
+    simpa only [map_pow] using (SemiconjBy.map hTF.symm b).eq.symm
   obtain ⟨i, hi, hpow⟩ := exists_pow_pow_eq_self_of_mul_eq_mul_pow_of_isAlgClosed
-    (baseChange_mul_eq_mul_pow L hTF) (injective_baseChange_of_injective L F hF) hμ'
+    hTF' (injective_baseChange_of_injective L F hF) hμ'
   refine ⟨i, ?_, (algebraMap K L).injective ?_⟩
   · simpa only [Module.finrank_baseChange] using hi
   · simpa only [map_pow] using hpow
 
 /-- **Nonzero eigenvalues of `T` normalized by `F` satisfy `μ ^ (q ^ i - 1) = 1`.** Let `V` be
-finite-dimensional over a field and `T * F = F * T ^ q` with `F` injective. Every
-eigenvalue `μ` of `T` satisfies `μ ^ q ^ i = μ` for some `1 ≤ i ≤ dim V`
+finite-dimensional over a field and `T * F = F * T ^ q` with `F` injective. Every eigenvalue `μ`
+of `T` satisfies `μ ^ q ^ i = μ` for some `1 ≤ i ≤ dim V`
 (`Module.End.HasEigenvalue.exists_pow_pow_eq_self_of_mul_eq_mul_pow`), hence, if `μ ≠ 0`,
 `μ ^ (q ^ i - 1) = 1`. -/
 theorem HasEigenvalue.exists_pow_pow_sub_one_eq_one_of_mul_eq_mul_pow
@@ -235,8 +225,9 @@ theorem pow_prod_pow_sub_one_sub_one_pow_finrank_eq_zero_of_mul_eq_mul_pow
     (T ^ (∏ i ∈ Finset.Icc 1 (finrank K V), (q ^ i - 1)) - 1) ^ finrank K V = 0 := by
   let L := AlgebraicClosure K
   let b := baseChangeHom K L V
-  have hTF' := baseChange_mul_eq_mul_pow L hTF
-  have hF' := injective_baseChange_of_injective L F hF
+  have hTF' : b T * b F = b F * b T ^ q := by
+    simpa only [map_pow] using (SemiconjBy.map hTF.symm b).eq.symm
+  have hF' : Injective (b F) := injective_baseChange_of_injective L F hF
   have hT' : Injective (b T) := injective_baseChange_of_injective L T hT
   let m := ∏ i ∈ Finset.Icc 1 (finrank K V), (q ^ i - 1)
   have hp : ∀ μ, (b T).HasEigenvalue μ →
@@ -251,8 +242,7 @@ theorem pow_prod_pow_sub_one_sub_one_pow_finrank_eq_zero_of_mul_eq_mul_pow
     simp [Polynomial.IsRoot, hm]
   have hzero := LinearMap.aeval_pow_finrank_eq_zero_of_splits (b T)
     (Polynomial.X ^ m - 1) (IsAlgClosed.splits _) hp
-  have hb : Injective b :=
-    LinearMap.baseChangeHom_injective (R := K) (S := L) (M := V) (N := V)
+  have hb : Injective b := LinearMap.baseChangeHom_injective K V L
   apply hb
   simpa only [m, map_pow, map_sub, map_one, map_zero, Polynomial.aeval_X,
     Module.finrank_baseChange] using hzero
