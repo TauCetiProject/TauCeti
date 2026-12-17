@@ -65,19 +65,23 @@ quiver on a finite vertex type with at most one arrow between any two vertices, 
 directions, whose underlying graph is acyclic. A quiver `q'` with the same arrows joining any two
 vertices, in either direction, has finite representation type exactly when `q` does. -/
 theorem isFiniteRepType_iff_of_isAcyclic_underlyingGraph {V : Type v} [Finite V]
-    (q q' : _root_.Quiver.{w} V)
-    (hsub : ∀ a b : V,
-      Subsingleton (@_root_.Quiver.Hom V q a b ⊕ @_root_.Quiver.Hom V q b a))
+    (q q' : Quiver.{w} V)
+    (hsub : ∀ a b : V, Subsingleton (q.Hom a b ⊕ q.Hom b a))
     (hG : (@underlyingGraph V q).IsAcyclic)
-    (h : ∀ a b : V, Nonempty ((@_root_.Quiver.Hom V q a b ⊕ @_root_.Quiver.Hom V q b a) ≃
-      (@_root_.Quiver.Hom V q' a b ⊕ @_root_.Quiver.Hom V q' b a))) :
+    (h : ∀ a b : V, Nonempty ((q.Hom a b ⊕ q.Hom b a) ≃ (q'.Hom a b ⊕ q'.Hom b a))) :
     @IsFiniteRepType.{u, v, w, max v w x} k V _ q' ↔
       @IsFiniteRepType.{u, v, w, max v w x} k V _ q := by
-  obtain ⟨l, hl, he⟩ := q.exists_isSinkAdmissible_reflectList_equiv q' hsub hG h
-  have hfin (a b : V) : Finite (@_root_.Quiver.Hom V q a b) :=
-    have : Subsingleton (@_root_.Quiver.Hom V q a b) :=
-      ⟨fun y z ↦ Sum.inl_injective ((hsub a b).elim (Sum.inl y) (Sum.inl z))⟩
-    inferInstance
+  have hrev (r : Quiver.{w} V) (hr : ∀ a b : V, Subsingleton (r.Hom a b ⊕ r.Hom b a))
+      (a b : V) (e : r.Hom a b) : IsEmpty (r.Hom b a) :=
+    ⟨fun f ↦ Sum.inl_ne_inr ((hr a b).elim (.inl e) (.inr f))⟩
+  have hsub' (a b : V) : Subsingleton (q'.Hom a b ⊕ q'.Hom b a) :=
+    have := hsub a b
+    (h a b).some.symm.subsingleton
+  obtain ⟨l, hl, he⟩ :=
+    q.exists_isSinkAdmissible_reflectList_equiv q' (hrev q hsub) (hrev q' hsub') hG h
+  have hfin (a b : V) : Finite (q.Hom a b) :=
+    have := hsub a b
+    Finite.of_injective (Sum.inl : q.Hom a b → q.Hom a b ⊕ q.Hom b a) Sum.inl_injective
   rw [← isFiniteRepType_reflectList_iff l q hfin hl]
   exact (isFiniteRepType_iff_of_homEquiv.{u, v, w, max w x} fun a b ↦ (he a b).some).symm
 
