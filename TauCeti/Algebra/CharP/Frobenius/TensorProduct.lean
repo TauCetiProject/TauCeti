@@ -10,7 +10,6 @@ public import Mathlib.RingTheory.Flat.Equalizer
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.Algebra.CharP.Frobenius.Range
 public import TauCeti.Algebra.Group.Idempotent
-public import TauCeti.FieldTheory.Finite.FrobeniusFixed
 
 /-!
 # Frobenius on tensor products
@@ -34,8 +33,6 @@ the affine connectedness argument for Drinfeld's lemma.
 
 * `TauCeti.FiniteField.map_frobeniusAlgHom_eq_self_iff`: if every Frobenius-fixed element of `R`
   comes from `K`, the fixed subring of `S ⊗[K] R` is the image of `S` under `s ↦ s ⊗ 1`.
-* `TensorProduct.map_frobeniusAlgHom_eq_self_iff_of_isDomain`: the fixed-element criterion when
-  `R` is a domain.
 * `TauCeti.FiniteField.eq_zero_or_eq_one_of_map_frobeniusAlgHom_eq_self`: if every Frobenius-fixed
   element of `R` comes from `K` and every idempotent of `S` is `0` or `1`, then every
   idempotent fixed by the partial Frobenius is `0` or `1`.
@@ -161,17 +158,3 @@ theorem eq_zero_or_eq_one_of_map_frobeniusAlgHom_eq_self
   · exact Or.inr Algebra.TensorProduct.one_def.symm
 
 end TauCeti.FiniteField
-
-namespace TensorProduct
-
-/-- For a domain `R`, the elements of `S ⊗[K] R` fixed by `id ⊗ Frob_R` are exactly the
-elements `s ⊗ 1`. -/
-theorem map_frobeniusAlgHom_eq_self_iff_of_isDomain
-    {K : Type*} [Field K] [Fintype K] {S R : Type*} [CommRing S] [Algebra K S] [CommRing R]
-    [Algebra K R] [IsDomain R] (x : S ⊗[K] R) :
-    Algebra.TensorProduct.map (AlgHom.id K S) (FiniteField.frobeniusAlgHom K R) x = x ↔
-      ∃ s : S, s ⊗ₜ[K] (1 : R) = x :=
-  TauCeti.FiniteField.map_frobeniusAlgHom_eq_self_iff
-    (fun r ↦ (TauCeti.FiniteField.pow_card_eq_self_iff_mem_range_algebraMap r).mp) x
-
-end TensorProduct
