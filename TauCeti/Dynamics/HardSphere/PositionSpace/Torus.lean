@@ -9,7 +9,7 @@ public import TauCeti.Dynamics.HardSphere.PositionSpace.Measure
 public import TauCeti.Algebra.Module.ZLattice.Quotient.Haar
 import TauCeti.Algebra.Module.ZLattice.Quotient
 public import TauCeti.Algebra.Module.ZLattice.SuccessiveMinima
-import TauCeti.Analysis.Normed.Group.Quotient
+public import TauCeti.Analysis.Normed.Group.Quotient
 import TauCeti.Geometry.Manifold.Riemannian.FlatTorus.Haar
 
 /-!
@@ -138,19 +138,6 @@ theorem injOn_mk_ball {r : ℝ} (hr : ENNReal.ofReal r ≤ injectivityRadius L) 
     exact ((ENNReal.ofReal_lt_ofReal_iff_of_nonneg (norm_nonneg z)).2 hz').trans_le hr
 
 /-! ### Metric and measure structures -/
-
-/-- The quotient pseudometric is proper for every integer submodule. -/
-instance : ProperSpace (LatticeTorus L) := by
-  refine ProperSpace.of_seq_closedBall (x := 0) Filter.tendsto_id ?_
-  refine Filter.Eventually.of_forall fun r ↦ ?_
-  -- Every point of the closed ball has a lift in the ball of radius r + 1.
-  refine ((isCompact_closedBall 0 (r + 1)).image (continuous_mk L)).of_isClosed_subset
-    isClosed_closedBall ?_
-  rw [coe_mk]
-  intro x hx
-  obtain ⟨a, ha, hnorm⟩ := QuotientAddGroup.exists_norm_mk_lt (S := L.toAddSubgroup) x one_pos
-  exact ⟨a, mem_closedBall_zero_iff.mpr (hnorm.le.trans
-    (add_le_add_left (mem_closedBall_zero_iff.mp hx) _)), ha⟩
 
 variable [DiscreteTopology L]
 
