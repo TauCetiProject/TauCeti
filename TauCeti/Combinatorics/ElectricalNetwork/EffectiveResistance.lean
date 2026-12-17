@@ -244,11 +244,9 @@ theorem det_groundedLaplacian_eq_zero_of_not_connected (hN : ¬N.graph.Connected
   refine ⟨g, fun h => by simpa [g] using congrFun h ⟨u, huz⟩, funext fun x => ?_⟩
   rw [N.groundedLaplacian_mulVec_apply, hext, laplacian_mulVec_apply, Pi.zero_apply]
   refine Finset.sum_eq_zero fun y _ => ?_
-  rcases eq_or_ne x.val y with hxy | hxy
-  · simp [hxy]
   rcases (N.nonneg x y).eq_or_lt with hc | hc
   · simp [← hc]
-  have hreach : N.graph.Reachable x y := (N.graph_adj.2 ⟨hxy, hc⟩).reachable
+  have hreach : N.graph.Reachable x y := N.reachable_of_cond_pos hc
   have hiff : N.graph.Reachable u x ↔ N.graph.Reachable u y :=
     ⟨fun h => h.trans hreach, fun h => h.trans hreach.symm⟩
   simp [hiff]

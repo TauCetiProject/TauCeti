@@ -70,6 +70,8 @@ The following are in the namespace `TauCeti.BinaryCode.CodeLoop.DiagonalExtensio
 * `representation_dotProduct_representation`: the standard bilinear form is invariant.
 * `trace_representation_ofLoop_neg_one`, `trace_representation_eq_zero_of_notMem_center`: the
   character is minus the number of codewords at `x_{-1}`, and vanishes off the centre.
+* `trace_representation_map`: the character is invariant under the automorphisms of the diagonal
+  extension.
 * `representation_injective`: the representation is faithful when `2 ≠ 0`.
 * `exists_smul_one_eq_of_forall_commute_representation`: an endomorphism commuting with the
   representation is a scalar when `2` is not a zero divisor.
@@ -231,6 +233,23 @@ theorem trace_representation_eq_zero_of_notMem_center {g : DiagonalExtension θ}
     · simp [add_assoc, ZModModule.add_self]
   · -- The element moves every basis function, so its diagonal entries vanish.
     exact Finset.sum_eq_zero fun c _ ↦ Pi.single_eq_of_ne (fun h ↦ hw (by simpa using h.symm)) _
+
+variable {θ} in
+/-- **The character of the monomial representation of the diagonal extension of a code loop is
+invariant under automorphisms.** It is supported on the centre `{1, x_{-1}}`, which every
+automorphism fixes elementwise. -/
+@[simp]
+theorem trace_representation_map (α : DiagonalExtension θ ≃* DiagonalExtension θ)
+    (g : DiagonalExtension θ) :
+    LinearMap.trace R (C → R) (representation R θ (α g)) =
+      LinearMap.trace R (C → R) (representation R θ g) := by
+  by_cases hg : g ∈ Subgroup.center (DiagonalExtension θ)
+  · obtain rfl | rfl := mem_center_iff_eq_one_or.mp hg
+    · rw [map_one]
+    · rw [map_ofLoop_neg_one]
+  · rw [trace_representation_eq_zero_of_notMem_center R hg,
+      trace_representation_eq_zero_of_notMem_center R
+        (mt (MulEquivClass.apply_mem_center_iff α).mp hg)]
 
 /-- **The monomial representation of the diagonal extension of a code loop is faithful** over a
 commutative ring in which `2 ≠ 0`. -/

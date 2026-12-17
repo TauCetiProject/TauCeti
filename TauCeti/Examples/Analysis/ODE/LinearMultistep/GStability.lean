@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.Matrix.Notation
+public import TauCeti.Analysis.ODE.LinearMultistep.BDF
 public import TauCeti.Analysis.ODE.LinearMultistep.GStability
 import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Tactic.FinCases
@@ -52,10 +53,6 @@ theorem trapezoid_isGStableWith_one : trapezoid.IsGStableWith 1 := by
 
 /-! ### The two-step backward differentiation formula -/
 
-/-- The two-step backward differentiation formula
-`(3 y (n + 2) - 4 y (n + 1) + y n) / 2 = h f (n + 2)`. -/
-noncomputable def bdf2 : LinearMultistepMethod 2 := ⟨![1 / 2, -2, 3 / 2], ![0, 0, 1]⟩
-
 /-- The matrix `G = (1/2, -1; -1, 5/2)` of the two-step backward differentiation formula. -/
 noncomputable def bdf2G : Matrix (Fin 2) (Fin 2) ℝ := !![1 / 2, -1; -1, 5 / 2]
 
@@ -73,9 +70,10 @@ theorem posDef_bdf2G : bdf2G.PosDef := by
     nlinarith [sq_nonneg (9 * x 0 - 20 * x 1)]
 
 /-- The two-step backward differentiation formula is G-stable with `G = (1/2, -1; -1, 5/2)`. -/
-theorem bdf2_isGStableWith : bdf2.IsGStableWith bdf2G := by
+theorem bdf_two_isGStableWith : (bdf 2).IsGStableWith bdf2G := by
+  rw [bdf_two]
   refine ⟨posDef_bdf2G, fun y ↦ ?_⟩
-  simp [bdf2, bdf2G, Fin.sum_univ_succ]
+  simp [bdf2G, Fin.sum_univ_succ]
   nlinarith [sq_nonneg (y 0 - 2 * y 1 + y 2)]
 
 /-! ### The explicit Euler method -/

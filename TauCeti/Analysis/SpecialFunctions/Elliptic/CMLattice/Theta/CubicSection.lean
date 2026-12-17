@@ -45,11 +45,18 @@ proves:
   `θ^m y^e P(x)`
   (`PeriodPair.IsNormalizedPointed.translatedTheta_pow_mul_translatedY_pow_mul_eval_eq_sum`);
 * the theta space of degree `m` of `θ` is spanned by the monomial sections with `c ≤ 1` and
-  `a + 2 b + 3 c = m` (`PeriodPair.IsNormalizedPointed.thetaSpace_eq_span_monomialSection`), by
+  `a + 2 b + 3 c = m` whenever `t ∉ Λ` and `2 * t ∈ Λ`
+  (`PeriodPair.thetaSpace_eq_span_monomialSection`), by
   induction on `m` from the constants in degree `0` and the line `ℂ θ` in degree `1`
   (`PeriodPair.thetaSpace_eq_span_translatedTheta`): subtract a multiple of the monomial without
   `θ`, then divide by `θ` and use that multiplication by `θ` raises the degree
-  (`PeriodPair.mul_translatedTheta_mem_span_monomialSection`).
+  (`PeriodPair.mul_translatedTheta_mem_span_monomialSection`);
+* if a continuous `f` is `θ ^ m (P₀(x) + y P₁(x))` off `-t + Λ`, with every term of `P₀`, `y P₁`
+  of degree at most `m`, and the coefficients of `P₀`, `P₁` lie in a subring `S` of `ℂ`, then `f`
+  lies in the `S`-span of these monomial sections
+  (`PeriodPair.IsNormalizedPointed.mem_span_monomialSection_of_coeff_mem`); if `P₁ = 0`, then
+  `f = ∑ᵢ Pᵢ θ ^ (m - 2 i) (σ²)ⁱ`
+  (`PeriodPair.IsNormalizedPointed.eq_sum_monomialSection_of_eq_translatedTheta_pow_mul_eval`).
 
 ## References
 
@@ -61,9 +68,13 @@ proves:
   `New.CMLattice.mul_theta_mem_span_monomialSection`,
   `New.CMLattice.sections_le_span_monomialSection`, and
   `New.CMLattice.taylorAtZero_monomialSection_eq` in `Lib/CM/Sigma/ThetaSections.lean`, and
-  `New.CMLattice.theta_pow_mul_eval_eq_sum` in `Lib/CM/Integrality/IntegralSections.lean`, of the
-  folder `grh` of https://github.com/lsernau/grh-lean at commit
-  72fead102f663d5c7a407964a13dc0cf9d977207 (Apache 2.0, Copyright 2026 Anthropic, PBC).
+  `New.CMLattice.theta_pow_mul_eval_eq_sum`, `New.CMLattice.mem_span_monomialSection` (its
+  subring-span step is `PeriodPair.IsNormalizedPointed.mem_span_monomialSection_of_coeff_mem`)
+  and `New.CMLattice.exists_polynomial_of_even` (its sum expansion is
+  `PeriodPair.IsNormalizedPointed.eq_sum_monomialSection_of_eq_translatedTheta_pow_mul_eval`) in
+  `Lib/CM/Integrality/IntegralSections.lean`, of the folder `grh` of
+  https://github.com/lsernau/grh-lean at commit 72fead102f663d5c7a407964a13dc0cf9d977207
+  (Apache 2.0, Copyright 2026 Anthropic, PBC).
 * The Wronskian proof of `PeriodPair.cubicSection_mem_thetaSpace`, and the hypothesis `2 t ∈ Λ` of
   it and of `PeriodPair.monomialSection_mem_thetaSpace`, are adapted from the closed Tau Ceti pull
   request https://github.com/TauCetiProject/TauCeti/pull/48472.
@@ -255,12 +266,7 @@ theorem monomialSection_mem_thetaSpace (L : PeriodPair) {t : ℂ} (h2t : 2 * t �
           ((ZLattice.sigmaSignData L.lattice).riemannChar t))).thetaSpace := by
   set D := ZLattice.sigmaSignData L.lattice
   set Dθ := D + TauCeti.AppellHumbertData.ofAddChar (D.riemannChar t)
-  have h2D : 2 • Dθ = 2 • D :=
-    L.two_nsmul_sigmaSignData_add_ofAddChar_riemannChar h2t
-  have hσ2 : L.reducedSigma ^ 2 ∈ (2 • Dθ).thetaSpace := by
-    rw [h2D]
-    exact TauCeti.AppellHumbertData.pow_mem_thetaSpace_nsmul
-      L.reducedSigma_mem_thetaSpace_sigmaSignData 2
+  have hσ2 : L.reducedSigma ^ 2 ∈ (2 • Dθ).thetaSpace := L.reducedSigma_sq_mem_thetaSpace h2t
   have ha := TauCeti.AppellHumbertData.pow_mem_thetaSpace_nsmul
     (L.translatedTheta_mem_thetaSpace t) a
   have hb := TauCeti.AppellHumbertData.pow_mem_thetaSpace_nsmul hσ2 b
@@ -324,9 +330,72 @@ theorem translatedTheta_pow_mul_translatedY_pow_mul_eval_eq_sum
   rw [h.monomialSection_eq_mul_translatedTheta_pow _ i e hzt, hdeg]
   ring
 
-/-- **Spanning by monomials.** The theta space of degree `m` of `θ = L.translatedTheta t` is spanned
-by the monomial sections `θ^a (σ²)^b G^c` with `c ≤ 1` and `a + 2 b + 3 c = m`. -/
-theorem thetaSpace_eq_span_monomialSection (h : L.IsNormalizedPointed t a₁) (m : ℕ) :
+/-- **Expansion in monomial sections over a subring.** If a continuous `f` is
+`θ ^ m (P₀(x) + y P₁(x))` off `t + Λ` with terms of degree `≤ m` and coefficients in a subring `S`,
+then `f` is in the `S`-span of the monomial sections `θ^a (σ²)^b G^c` of degree `m`. -/
+theorem mem_span_monomialSection_of_coeff_mem (h : L.IsNormalizedPointed t a₁) {m : ℕ}
+    {f : ℂ → ℂ} (hf : Continuous f) {S : Subring ℂ} {P₀ P₁ : Polynomial ℂ}
+    (hP₀ : ∀ i, P₀.coeff i ≠ 0 → 2 * i ≤ m) (hP₁ : ∀ i, P₁.coeff i ≠ 0 → 2 * i + 3 ≤ m)
+    (hS₀ : ∀ i, P₀.coeff i ∈ S) (hS₁ : ∀ i, P₁.coeff i ∈ S)
+    (h_eq : ∀ z, z + t ∉ L.lattice → f z = L.translatedTheta t z ^ m *
+      (P₀.eval (L.translatedX t z) + L.translatedY t a₁ z * P₁.eval (L.translatedX t z))) :
+    f ∈ Submodule.span S {g | ∃ a b c : ℕ, c ≤ 1 ∧ a + 2 * b + 3 * c = m ∧
+      L.monomialSection t a₁ a b c = g} := by
+  -- The sum over the coefficients of `P` of the monomials `θ ^ (m - 2 i - 3 e) (σ²)ⁱ Gᵉ`.
+  let g (P : Polynomial ℂ) (e : ℕ) : ℂ → ℂ :=
+    ∑ i ∈ P.support, P.coeff i • L.monomialSection t a₁ (m - 2 * i - 3 * e) i e
+  have hg {P : Polynomial ℂ} {e : ℕ} (he : e ≤ 1) (hP : ∀ i, P.coeff i ≠ 0 → 2 * i + 3 * e ≤ m)
+      (hS : ∀ i, P.coeff i ∈ S) :
+      g P e ∈ Submodule.span S {g | ∃ a b c : ℕ, c ≤ 1 ∧ a + 2 * b + 3 * c = m ∧
+        L.monomialSection t a₁ a b c = g} :=
+    Submodule.sum_mem _ fun i _ ↦ by
+      rw [← Subring.smul_def (⟨P.coeff i, hS i⟩ : S)]
+      exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨_, i, e, he, by grind, rfl⟩)
+  have hgz {P : Polynomial ℂ} {e : ℕ} (hP : ∀ i, P.coeff i ≠ 0 → 2 * i + 3 * e ≤ m) {z : ℂ}
+      (hz : z + t ∉ L.lattice) : g P e z =
+        L.translatedTheta t z ^ m * (L.translatedY t a₁ z ^ e * P.eval (L.translatedX t z)) := by
+    simpa [g] using (h.translatedTheta_pow_mul_translatedY_pow_mul_eval_eq_sum hP hz).symm
+  have hcont (P : Polynomial ℂ) (e : ℕ) : Continuous (g P e) :=
+    (Differentiable.sum fun _ _ ↦
+      (L.differentiable_monomialSection t a₁ _ _ _).const_smul _).continuous
+  have hfg : f = g P₀ 0 + g P₁ 1 := L.eq_of_eqOn_add_notMem_lattice t hf
+      ((hcont _ _).add (hcont _ _)) fun z hz ↦ by
+    rw [Pi.add_apply, hgz (by simpa using hP₀) hz, hgz (by simpa using hP₁) hz, h_eq z hz]
+    ring
+  exact hfg ▸ add_mem (hg zero_le_one (by simpa using hP₀) hS₀)
+    (hg le_rfl (by simpa using hP₁) hS₁)
+
+/-- **Expansion of theta functions without a `y` term.** If a continuous `f` is `θ ^ m P(x)` off
+`t + Λ`, where `x = L.translatedX t` and every term `x ^ i` of `P` has `2 i ≤ m` (as for even
+theta functions), then `f = ∑ᵢ Pᵢ θ ^ (m - 2 i) (σ²)ⁱ`, the sum being over `i ≤ m / 2`. -/
+theorem eq_sum_monomialSection_of_eq_translatedTheta_pow_mul_eval
+    (h : L.IsNormalizedPointed t a₁) {m : ℕ} {f : ℂ → ℂ} (hf : Continuous f) {P : Polynomial ℂ}
+    (hP : ∀ i, P.coeff i ≠ 0 → 2 * i ≤ m)
+    (h_eq : ∀ z, z + t ∉ L.lattice → f z = L.translatedTheta t z ^ m * P.eval (L.translatedX t z)) :
+    f = ∑ i ∈ Finset.range (m / 2 + 1), P.coeff i • L.monomialSection t a₁ (m - 2 * i) i 0 := by
+  refine L.eq_of_eqOn_add_notMem_lattice t hf (Differentiable.sum fun _ _ ↦
+    (L.differentiable_monomialSection t a₁ _ _ _).const_smul _).continuous fun z hz ↦ ?_
+  have hn : P.natDegree < m / 2 + 1 := by
+    rcases eq_or_ne P 0 with rfl | hP0
+    · simp
+    · have := hP _ (Polynomial.leadingCoeff_ne_zero.mpr hP0)
+      omega
+  have hrange := P.sum_over_range' (f := fun i c ↦ c * L.monomialSection t a₁ (m - 2 * i) i 0 z)
+    (fun _ ↦ zero_mul _) _ hn
+  have hsum := h.translatedTheta_pow_mul_translatedY_pow_mul_eval_eq_sum (e := 0) (a₁ := a₁)
+    (by simpa using hP) hz
+  simp only [pow_zero, one_mul, mul_zero, Nat.sub_zero] at hsum
+  rw [Polynomial.sum_def] at hrange
+  rw [h_eq z hz, hsum, Finset.sum_apply, hrange]
+  simp
+
+end IsNormalizedPointed
+
+/-- **Spanning by monomials.** For any nonzero half-period `t` (`t ∉ Λ`, `2 * t ∈ Λ`) and any
+`a₁ : ℂ`, the theta space of degree `m` of `θ = L.translatedTheta t` is spanned by the monomial
+sections `θ^a (σ²)^b G^c` with `c ≤ 1` and `a + 2 b + 3 c = m`. -/
+theorem thetaSpace_eq_span_monomialSection (L : PeriodPair) {t : ℂ} (ht : t ∉ L.lattice)
+    (h2t : 2 * t ∈ L.lattice) (a₁ : ℂ) (m : ℕ) :
     (m • (ZLattice.sigmaSignData L.lattice + TauCeti.AppellHumbertData.ofAddChar
       ((ZLattice.sigmaSignData L.lattice).riemannChar t))).thetaSpace =
       Submodule.span ℂ {f | ∃ a b c : ℕ, c ≤ 1 ∧ a + 2 * b + 3 * c = m ∧
@@ -336,7 +405,7 @@ theorem thetaSpace_eq_span_monomialSection (h : L.IsNormalizedPointed t a₁) (m
   refine le_antisymm ?_ (Submodule.span_le.2 ?_)
   swap
   · rintro _ ⟨a, b, c, -, rfl, rfl⟩
-    exact L.monomialSection_mem_thetaSpace h.two_mul_mem a₁ a b c
+    exact L.monomialSection_mem_thetaSpace h2t a₁ a b c
   induction m using Nat.twoStepInduction with
   | zero =>
     intro f hf
@@ -346,7 +415,7 @@ theorem thetaSpace_eq_span_monomialSection (h : L.IsNormalizedPointed t a₁) (m
       simp [TauCeti.AppellHumbertData.eq_const_of_mem_thetaSpace_zero hf z]]
     exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨0, 0, 0, zero_le_one, rfl, rfl⟩)
   | one =>
-    rw [one_smul, L.thetaSpace_eq_span_translatedTheta h.notMem,
+    rw [one_smul, L.thetaSpace_eq_span_translatedTheta ht,
       Submodule.span_singleton_le_iff_mem]
     refine Submodule.subset_span ⟨1, 0, 0, zero_le_one, rfl, ?_⟩
     funext z
@@ -358,22 +427,20 @@ theorem thetaSpace_eq_span_monomialSection (h : L.IsNormalizedPointed t a₁) (m
     set b₀ := m / 2 + 1 - m % 2
     set c₀ := m % 2
     have hdeg : 0 + 2 * b₀ + 3 * c₀ = m + 2 := by omega
-    have hne := L.monomialSection_zero_neg_self_ne_zero h.notMem a₁ b₀ c₀
+    have hne := L.monomialSection_zero_neg_self_ne_zero ht a₁ b₀ c₀
     set k := f (-t) / L.monomialSection t a₁ 0 b₀ c₀ (-t)
     set g := f - k • L.monomialSection t a₁ 0 b₀ c₀
     have hg : g ∈ ((m + 2) • Dθ).thetaSpace :=
       sub_mem hf (Submodule.smul_mem _ k
-        (hdeg ▸ L.monomialSection_mem_thetaSpace h.two_mul_mem a₁ 0 b₀ c₀))
+        (hdeg ▸ L.monomialSection_mem_thetaSpace h2t a₁ 0 b₀ c₀))
     have hg0 : g (-t) = 0 := by
       simp only [g, k, Pi.sub_apply, Pi.smul_apply, smul_eq_mul]
       rw [div_mul_cancel₀ _ hne, sub_self]
-    obtain ⟨q, hq, hqg⟩ := L.exists_mul_translatedTheta_eq_of_mem_thetaSpace h.notMem hg hg0
+    obtain ⟨q, hq, hqg⟩ := L.exists_mul_translatedTheta_eq_of_mem_thetaSpace ht hg hg0
     rw [show (m + 2) • Dθ - Dθ = (m + 1) • Dθ by rw [succ_nsmul, add_sub_cancel_right]] at hq
     rw [show f = q * L.translatedTheta t + k • L.monomialSection t a₁ 0 b₀ c₀ by
       rw [hqg, sub_add_cancel]]
     exact add_mem (L.mul_translatedTheta_mem_span_monomialSection (ih hq))
       (Submodule.smul_mem _ k (Submodule.subset_span ⟨0, b₀, c₀, by omega, hdeg, rfl⟩))
-
-end IsNormalizedPointed
 
 end PeriodPair
