@@ -115,8 +115,8 @@ private theorem mu_bot_top_add_sum_eq_zero [Fintype α] [DecidableEq α] [Nontri
     ext z
     have hz : toDual z ⊔ toDual (ker (· = b)) = toDual ⊥ ↔ z ⊓ ker (· = b) = ⊥ := by
       rw [← _root_.toDual_inf, toDual_inj]
-    simp only [mem_filter, mem_Icc, bot_le, le_top, and_self, true_and, hz, inf_ker_eq_bot_iff,
-      mem_insert, mem_image, mem_erase, mem_univ, and_true]
+    simp only [mem_filter, mem_Icc, bot_le, le_top, and_self, true_and, hz,
+      inf_ker_eq_self_eq_bot_iff, mem_insert, mem_image, mem_erase, mem_univ, and_true]
     simp [y, eq_comm]
   have hbot : ⊥ ∉ (univ.erase b).image y := by
     simp only [mem_image, mem_erase, mem_univ, and_true, not_exists, not_and]
@@ -151,7 +151,7 @@ private theorem mu_bot_top_int {β : Type*} [LocallyFiniteOrder (Setoid β)]
       (-1) ^ (n - 2) * ((n - 2).factorial : ℤ) := by
     intro c hc
     let : LocallyFiniteOrder (Setoid (Quotient (ker fun x => if x = b then c else x))) :=
-      LocallyFiniteOrder.ofFiniteIcc fun _ _ => Set.toFinite _
+      locallyFiniteOrderOfFinite
     rw [mu_top_eq_mu_bot_top, ih (n - 1) (by omega) ((card_quotient_ker_ite
       (mem_erase.1 hc).1).trans (by rw [hn])), Nat.sub_sub]
   rw [sum_congr rfl hterm] at hW
@@ -217,25 +217,15 @@ theorem mu_setoid {α : Type*} [Finite α] [LocallyFiniteOrder (Setoid α)]
   classical
   have := Fintype.ofFinite (Quotient π)
   let _ : ∀ c : Quotient π, LocallyFiniteOrder (Setoid {x // Quotient.mk π x = c}) :=
-    fun _ => LocallyFiniteOrder.ofFiniteIcc fun _ _ => Set.toFinite _
-  -- The classes of `π` are the fibres of `Quotient.mk π`.
-  have hF : π.classes = Set.range fun c : Quotient π => {x | Quotient.mk π x = c} := by
-    ext B
-    constructor
-    · rintro ⟨x, rfl⟩
-      exact ⟨Quotient.mk π x, Set.ext fun y => Quotient.eq⟩
-    · rintro ⟨c, rfl⟩
-      induction c using Quotient.inductionOn with
-      | h x => exact ⟨x, Set.ext fun y => Quotient.eq⟩
-  have hFinj : Function.Injective fun c : Quotient π => {x | Quotient.mk π x = c} := by
-    intro c c' hcc'
-    induction c using Quotient.inductionOn with
-    | h x => simpa using congrArg (x ∈ ·) hcc'
-  rw [mu_eq_prod_mu_comap h, hF, finprod_mem_range hFinj, finprod_eq_prod_of_fintype]
+    fun _ => locallyFiniteOrderOfFinite
+  -- Reindex the product over the classes of `π` by `α ⧸ π`.
+  rw [mu_eq_prod_mu_comap h, ← finprod_set_coe_eq_finprod_mem,
+    ← finprod_comp_equiv π.quotientEquivClasses, finprod_eq_prod_of_fintype]
   refine prod_congr rfl fun c _ => ?_
   let _ : LocallyFiniteOrder
       (Setoid (Quotient (σ.comap (Subtype.val : {x // Quotient.mk π x = c} → α)))) :=
-    LocallyFiniteOrder.ofFiniteIcc fun _ _ => Set.toFinite _
-  rw [mu_top_eq_mu_bot_top, mu_bot_top, card_quotient_comap_of_le h c]
+    locallyFiniteOrderOfFinite
+  rw [mu_top_eq_mu_bot_top, mu_bot_top, card_quotient_comap_of_le h c,
+    coe_quotientEquivClasses_apply]
 
 end TauCeti

@@ -27,6 +27,8 @@ there are classes of `σ` contained in `c`.
   classes of `π`.
 * `Setoid.iicEquivPi_symm_top`: assembling the top relations on the classes of `π` gives `π`.
 * `Setoid.iicEquivPi_symm_comap`: assembling the restrictions of `σ ≤ π` gives back `σ`.
+* `Setoid.coe_quotientEquivClasses_apply`: Mathlib's `Setoid.quotientEquivClasses` sends a
+  point `c` of `α ⧸ π` to the fibre of `Quotient.mk π` over `c`.
 * `Setoid.card_quotient_comap_of_le`: the restriction of `σ ≤ π` to a class `c` of `π` has as
   many classes as there are classes of `σ` contained in `c`.
 -/
@@ -94,6 +96,15 @@ theorem iicEquivPi_symm_top (π : Setoid α) : (iicEquivPi π).symm ⊤ = ⟨π,
 theorem iicEquivPi_symm_comap {σ π : Setoid α} (h : σ ≤ π) :
     (iicEquivPi π).symm (fun _ => σ.comap Subtype.val) = ⟨σ, h⟩ :=
   (iicEquivPi π).symm_apply_eq.2 (funext fun c => (iicEquivPi_apply π ⟨σ, h⟩ c).symm)
+
+/-- The class that `Setoid.quotientEquivClasses` attaches to a point `c` of `α ⧸ π` is the fibre
+of `Quotient.mk π` over `c`. -/
+theorem coe_quotientEquivClasses_apply (π : Setoid α) (c : Quotient π) :
+    (π.quotientEquivClasses c : Set α) = {x | Quotient.mk π x = c} := by
+  induction c using Quotient.inductionOn with
+  | h a =>
+    rw [quotientEquivClasses_mk_eq]
+    exact Set.ext fun _ => Quotient.eq.symm
 
 /-- For `σ ≤ π`, the classes of the restriction of `σ` to the class `c` of `π` correspond to the
 classes of `σ` contained in `c`. -/

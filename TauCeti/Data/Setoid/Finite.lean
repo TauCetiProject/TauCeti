@@ -27,7 +27,9 @@ with `⊥` they are the relations meeting the relation with the classes `{b}ᶜ`
 * `Setoid.ker_ite_injective`: `c ↦ ker fun x => if x = b then c else x` is injective.
 * `Setoid.card_quotient_ker_ite`: identifying `b` with some `c ≠ b` leaves `Nat.card α - 1`
   classes.
-* `Setoid.inf_ker_eq_bot_iff`: the relations `y` with `y ⊓ ker (· = b) = ⊥` are `⊥` and the
+* `Setoid.locallyFiniteOrderOfFinite`: the locally finite order structure on `Setoid α` for
+  finite `α`, with noncomputably chosen intervals.
+* `Setoid.inf_ker_eq_self_eq_bot_iff`: the relations `y` with `y ⊓ ker (· = b) = ⊥` are `⊥` and the
   relations identifying `b` with one `c ≠ b`.
 * `Setoid.finite_of_locallyFiniteOrder`: a locally finite `Setoid α` forces `α` to be finite.
 -/
@@ -42,6 +44,13 @@ variable {α : Type*}
 instance finite [Finite α] : Finite (Setoid α) :=
   Finite.of_injective (fun r : Setoid α => (⇑r : α → α → Prop)) fun _ _ h =>
     eq_iff_rel_eq.2 h
+
+/-- On a finite type the lattice of equivalence relations is locally finite, with noncomputably
+chosen intervals. This is not an instance, so that it does not compete with other
+`LocallyFiniteOrder (Setoid α)` instances. -/
+@[instance_reducible]
+noncomputable def locallyFiniteOrderOfFinite [Finite α] : LocallyFiniteOrder (Setoid α) :=
+  LocallyFiniteOrder.ofFiniteIcc fun _ _ => Set.toFinite _
 
 /-- The equivalence relation identifying `b` with `c` (and nothing else) relates `b` and `c`. -/
 theorem ker_ite_rel [DecidableEq α] (b c : α) :
@@ -79,7 +88,7 @@ theorem card_quotient_ker_ite [DecidableEq α] {b c : α} (hcb : c ≠ b) :
 
 /-- The equivalence relations `y` that meet the relation with the two classes `{b}ᶜ` and `{b}`
 in `⊥` are `⊥` and the relations whose only nontrivial class is `{b, c}` for some `c ≠ b`. -/
-theorem inf_ker_eq_bot_iff [DecidableEq α] (b : α) (y : Setoid α) :
+theorem inf_ker_eq_self_eq_bot_iff [DecidableEq α] (b : α) (y : Setoid α) :
     y ⊓ ker (· = b) = ⊥ ↔ y = ⊥ ∨ ∃ c ≠ b, y = ker fun x => if x = b then c else x := by
   have hiff : y ⊓ ker (· = b) = ⊥ ↔ ∀ x z, y x z → (x = b ↔ z = b) → x = z := by
     simp only [← le_bot_iff, le_def, inf_iff_and, ker_def, eq_iff_iff, and_imp]
