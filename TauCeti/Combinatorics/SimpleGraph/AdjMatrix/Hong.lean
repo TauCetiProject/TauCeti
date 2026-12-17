@@ -171,60 +171,13 @@ private theorem Connected.degree_eq_one_of_largestEigenvalue_sq_eq [Nonempty V]
     (by simp [huv, G.adj_comm v u, hadj])
   exact_mod_cast sub_eq_zero.1 hu
 
-omit [DecidableEq V] in
-/-- A connected graph in which each vertex that is not adjacent to some other vertex has degree
-`1` is a star or a complete graph. -/
-private theorem Connected.exists_eq_starGraph_or_eq_top (hG : G.Connected)
-    (h : ∀ u v, u ≠ v → ¬G.Adj u v → G.degree u = 1) : (∃ c, G = starGraph c) ∨ G = ⊤ := by
-  refine or_iff_not_imp_right.2 fun htop ↦ ?_
-  obtain ⟨u, w, huw, hadj⟩ := ne_top_iff_exists_not_adj.1 htop
-  -- The vertex `u` has degree `1`; let `c` be its neighbour.
-  obtain ⟨c, huc, hc⟩ := degree_eq_one_iff_existsUnique_adj.1 (h u w huw hadj)
-  -- `c` is adjacent to every other vertex: otherwise `c` has degree `1`, so `{u, c}` is closed
-  -- under adjacency, and `w` is not in it.
-  have hcuniv : G.IsUniversal c := by
-    intro y hcy
-    by_contra hcy'
-    obtain ⟨c', -, hc'⟩ := degree_eq_one_iff_existsUnique_adj.1 (h c y hcy hcy')
-    have hcu (z : V) (hz : G.Adj c z) : z = u := (hc' z hz).trans (hc' u huc.symm).symm
-    have hclosed : ∀ {a z : V}, G.Walk a z → a = u ∨ a = c → z = u ∨ z = c := by
-      intro a z p
-      induction p with
-      | nil => exact id
-      | cons hab _ ih =>
-        rintro (rfl | rfl)
-        · exact ih (Or.inr (hc _ hab))
-        · exact ih (Or.inl (hcu _ hab))
-    obtain ⟨p⟩ := hG.preconnected u w
-    rcases hclosed p (Or.inl rfl) with rfl | rfl
-    · exact huw rfl
-    · exact hadj huc
-  -- Each vertex `a ≠ c` has degree `1`, and its neighbour is `c`.
-  have hleaf (a : V) (hac : a ≠ c) (b : V) (hab : G.Adj a b) : b = c := by
-    by_cases hau : a = u
-    · exact hc b (hau ▸ hab)
-    · obtain ⟨d, -, hd⟩ := degree_eq_one_iff_existsUnique_adj.1
-        (h a u hau fun hau' ↦ hac (hc a hau'.symm))
-      exact (hd b hab).trans (hd c (hcuniv (Ne.symm hac)).symm).symm
-  refine ⟨c, SimpleGraph.ext (funext₂ fun a b ↦ propext ?_)⟩
-  rw [starGraph_adj]
-  refine ⟨fun hab ↦ ⟨hab.ne, ?_⟩, ?_⟩
-  · by_contra hne
-    rw [not_or] at hne
-    exact hne.2 (hleaf a hne.1 b hab)
-  · rintro ⟨hne, rfl | rfl⟩
-    · exact hcuniv hne
-    · exact (hcuniv hne.symm).symm
-
 /-- The complete graph on `n ≥ 1` vertices with `m` edges has `θ₁² = 2m - n + 1`. -/
 private theorem largestEigenvalue_sq_eq_of_eq_top [Nonempty V] (h : G = ⊤) :
     G.largestEigenvalue ^ 2 = 2 * #G.edgeFinset - Fintype.card V + 1 := by
-  have hreg : G.IsRegularOfDegree (Fintype.card V - 1) := by
-    subst h
-    exact fun v ↦ by simp
-  have hm : 2 * (#G.edgeFinset : ℝ) = Fintype.card V * (Fintype.card V - 1 : ℕ) := by
-    exact_mod_cast hreg.two_mul_card_edgeFinset
-  rw [hreg.largestEigenvalue_eq, hm, Nat.cast_pred Fintype.card_pos]
+  subst h
+  have hm : #(⊤ : SimpleGraph V).edgeFinset = (Fintype.card V).choose 2 := by
+    convert card_edgeFinset_top_eq_card_choose_two (V := V)
+  rw [largestEigenvalue_top, hm, Nat.cast_choose_two]
   ring
 
 /-- A graph on `n ≥ 2` vertices with `m` edges that is isomorphic to `K_{1,n-1}` has
@@ -248,12 +201,10 @@ private theorem largestEigenvalue_sq_eq_of_iso [Nontrivial V]
     rw [hspec] at hmem
     simp only [Multiset.mem_cons, Multiset.mem_replicate] at hmem
     rcases hmem with h | h | ⟨-, h⟩ <;> linarith
-  have hm := G.sum_map_sq_adjSpectrum
-  rw [hspec] at hm
   -- `2m = s² + (-s)²`
-  simp only [Fintype.card_unique, Fintype.card_fin, Multiset.map_cons, even_two, Even.neg_pow,
-    Multiset.map_replicate, ne_eq, OfNat.ofNat_ne_zero, not_false_eq_true, zero_pow,
-    Multiset.sum_cons, Multiset.sum_replicate, nsmul_zero, add_zero] at hm
+  have hm : 2 * (#G.edgeFinset : ℝ) = s ^ 2 + s ^ 2 := by
+    rw [← G.sum_map_sq_adjSpectrum, hspec]
+    simp
   rw [hθ]
   linarith
 
