@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.PUnit
 public import Mathlib.Data.ZMod.Defs
+public import TauCeti.GroupTheory.Commutator.Basic
 public import TauCeti.GroupTheory.SpecificGroups.Alternating.Quasisimple
 
 /-!
@@ -20,7 +21,7 @@ Checks for `TauCeti.IsQuasisimple` and `TauCeti.IsAlmostSimple`:
   a nontrivial homomorphism to a commutative group, so a symmetric group on at least two letters is
   not perfect, and the others are trivial. In particular `S₅` is not quasisimple;
 * `A₅ × A₅` is perfect, since the commutator subgroup of a product is the product of the
-  commutator subgroups (`Subgroup.commutator_prod_prod`), but it is not quasisimple, since each
+  commutator subgroups (`TauCeti.commutator_prod`), but it is not quasisimple, since each
   factor is a proper normal subgroup that is not central (`TauCeti.not_isQuasisimple_prod`);
 * the cyclic group `C₂` is not quasisimple, since it is commutative, and the trivial group is
   neither quasisimple nor almost simple, since both notions include nontriviality.
@@ -46,8 +47,8 @@ example : Group.IsPerfect (alternatingGroup (Fin 5) × alternatingGroup (Fin 5))
     ¬IsQuasisimple (alternatingGroup (Fin 5) × alternatingGroup (Fin 5)) :=
   have := alternatingGroup.isPerfect (α := Fin 5) (by simp)
   have := (alternatingGroup.isQuasisimple (α := Fin 5) (by simp)).nontrivial
-  ⟨⟨by rw [commutator_def, ← Subgroup.top_prod_top, Subgroup.commutator_prod_prod,
-      ← commutator_def, Group.IsPerfect.commutator_eq_top]⟩, not_isQuasisimple_prod⟩
+  ⟨⟨by rw [commutator_prod, Group.IsPerfect.commutator_eq_top, Subgroup.top_prod_top]⟩,
+    not_isQuasisimple_prod⟩
 
 /-- The cyclic group `C₂` is not quasisimple, being commutative. -/
 example : ¬IsQuasisimple (Multiplicative (ZMod 2)) :=
