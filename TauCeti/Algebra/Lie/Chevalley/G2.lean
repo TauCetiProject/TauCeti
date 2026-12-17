@@ -13,7 +13,7 @@ import TauCeti.LinearAlgebra.RootSystem.Finite.G2.RootString
 # Chevalley structure constants in local G₂ configurations
 
 This file studies integer structure constants in local G₂ configurations of roots `α` and `β`.
-The first two results apply to any integer table `N` with `|N i j| = p i j + 1` whenever
+The results apply to any integer table `N` with `|N i j| = p i j + 1` whenever
 `αᵢ + αⱼ` is a root, where `p i j` is `RootPairing.chainBotCoeff`, over a finite crystallographic
 root pairing over a domain of characteristic zero. Every table `c : P.ChevalleyConstants`
 satisfies this hypothesis by `RootPairing.ChevalleyConstants.natAbs_structConst`.
@@ -26,10 +26,8 @@ satisfies this hypothesis by `RootPairing.ChevalleyConstants.natAbs_structConst`
 * `RootPairing.g2_short_long_coefficients_isUnit` shows, in the same configuration, that the four
   coefficients `c = N α β`, `d = c (N α (α + β) / 2)`, `a = d (N α (2α + β) / 3)` and
   `b = d c (N (2α + β) (α + β) / 3)` of the short–long collection formula are units of `ℤ`.
-
-For a table of integer Chevalley structure constants,
-`RootPairing.ChevalleyConstants.natAbs_structConst_of_g2_short_pair` assumes that `α + β`,
-`2α + β` and `α + 2β` are roots, and gives the absolute values of the constants occurring there.
+* `RootPairing.natAbs_of_g2_short_pair` assumes that `α + β`, `2α + β` and `α + 2β` are roots,
+  and gives the absolute values of `N` at `(α, β)`, `(α, α + β)` and `(α + β, β)`.
 
 No other root sums are assumed, and the root pairing may have further components.
 
@@ -85,25 +83,22 @@ theorem g2_short_long_coefficients_isUnit {N : ι → ι → ℤ}
     rcases Int.natAbs_eq_iff.mp ha with ha | ha <;> rcases Int.natAbs_eq_iff.mp hb with hb | hb <;>
     norm_num [hc, hd, ha, hb]
 
-end RootPairing
-
-namespace RootPairing.ChevalleyConstants
-
-variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [Finite ι]
-  {P : RootPairing ι ℤ X Y} (c : P.ChevalleyConstants) {α β γ δ ε : ι}
-
-/-- If `α + β`, `2α + β` and `α + 2β` are roots, the constants of `(α, β)`, `(α, α + β)` and
-`(α + β, β)` have absolute values `2`, `3` and `3`. -/
-theorem natAbs_structConst_of_g2_short_pair
+/-- Let `N` be an integer table with `|N i j| = p i j + 1` whenever `αᵢ + αⱼ` is a root, where
+`p i j` is `RootPairing.chainBotCoeff`. If `α + β`, `2α + β` and `α + 2β` are roots, the entries
+of `N` at `(α, β)`, `(α, α + β)` and `(α + β, β)` have absolute values `2`, `3` and `3`. Every
+table `c : P.ChevalleyConstants` satisfies the hypothesis on `N` by
+`RootPairing.ChevalleyConstants.natAbs_structConst`. -/
+theorem natAbs_of_g2_short_pair {N : ι → ι → ℤ}
+    (hN : ∀ {i j k : ι}, P.root k = P.root i + P.root j →
+      (N i j).natAbs = P.chainBotCoeff i j + 1)
     (hγ : P.root γ = P.root α + P.root β) (hδ : P.root δ = P.root α + P.root γ)
     (hε : P.root ε = P.root γ + P.root β) :
-    (c.structConst α β).natAbs = 2 ∧ (c.structConst α γ).natAbs = 3 ∧
-      (c.structConst γ β).natAbs = 3 := by
+    (N α β).natAbs = 2 ∧ (N α γ).natAbs = 3 ∧ (N γ β).natAbs = 3 := by
   obtain ⟨h₁, h₂, h₃⟩ := chainBotCoeff_of_two_le_chainTopCoeff_of_two_le_chainTopCoeff_swap
     (P.two_le_chainTopCoeff_of_root_eq_add_of_root_eq_add hγ hδ)
     (P.two_le_chainTopCoeff_of_root_eq_add_of_root_eq_add
       (hγ.trans (add_comm _ _)) (hε.trans (add_comm _ _))) hγ
-  rw [c.natAbs_structConst hγ, c.natAbs_structConst hδ, c.natAbs_structConst hε, h₁, h₂, h₃]
+  rw [hN hγ, hN hδ, hN hε, h₁, h₂, h₃]
   decide
 
-end RootPairing.ChevalleyConstants
+end RootPairing

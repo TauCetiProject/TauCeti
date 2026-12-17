@@ -229,7 +229,7 @@ theorem dividedPower_root_mul_dividedPower_root_of_g2_short_pair
             dividedPower p.1 (e γ) * dividedPower p.2.1 (e δ) *
             dividedPower p.2.2 (e ε) *
             dividedPower (m - p.1 - 2 * p.2.1 - p.2.2) (e α)) := by
-  obtain ⟨h₂, h₃, h₄⟩ := c.natAbs_structConst_of_g2_short_pair hγ hδ hε
+  obtain ⟨h₂, h₃, h₄⟩ := natAbs_of_g2_short_pair c.natAbs_structConst hγ hδ hε
   obtain ⟨h₅, h₆, _, h₉, h₈, h₁₀, h₁₁⟩ := commute_ι_root_of_g2_short_pair c hγ hδ hε
   -- Rescale the correction root vectors by the actual signs.
   let a := (c.structConst α β).sign
