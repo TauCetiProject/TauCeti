@@ -6,14 +6,14 @@ Authors: The Tau Ceti contributors
 module
 
 import TauCeti.Algebra.Group.Subgroup.RangeOpposite
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Transpose
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ReflectedTranspose
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transpose
 
 /-!
 # Regression examples: the reflected transpose
 
 These examples exercise `TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ReflectedTranspose` and
-`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Transpose`.
+`TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transpose`.
 
 * In rank four the reflected transpose exchanges the endpoints `0` and `3` and fixes the interior
   indices `1` and `2`. So it sends `e₀₁(t)` to `e₁₃(t)`, whereas the reflection in the
@@ -65,8 +65,8 @@ example {A : Type*} [CommRing A] (I : Ideal A) (m : ℕ)
     (x : (GeneralLinearGroup.map (n := Fin m) (Ideal.Quotient.mk I)).ker) :
     let κ := GeneralLinearGroup.det.comp
       (GeneralLinearGroup.map (n := Fin m) (Ideal.Quotient.mk I)).ker.subtype
-    κ.rangeOpMulEquiv (I.transposeMulEquiv (Fin m))
-        Ideal.unop_transposeMulEquiv_unop_transposeMulEquiv
+    κ.rangeOpMulEquiv (GeneralLinearGroup.transposeMulEquivKerMap (Fin m) (Ideal.Quotient.mk I))
+        (GeneralLinearGroup.unop_transposeMulEquivKerMap_unop_transposeMulEquivKerMap _)
         (fun y hy ↦ by simpa [κ, Units.ext_iff] using hy) (κ.rangeRestrict x) =
       MulOpposite.op (κ.rangeRestrict x) := by
   intro κ

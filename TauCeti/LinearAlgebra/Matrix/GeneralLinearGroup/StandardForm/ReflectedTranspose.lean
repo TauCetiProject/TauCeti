@@ -7,10 +7,9 @@ module
 
 public import TauCeti.Algebra.Group.Subgroup.RangeOpposite
 public import TauCeti.GroupTheory.LeftMultipliers
-public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Congruence.Transpose
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.ReflectedTranspose
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.StandardForm
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transpose
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transpose
 
 /-!
 # The reflected transpose of a standard form
@@ -29,7 +28,8 @@ under conjugation by the permutation matrix of the rotation `finRotate n`, which
 rotation of the blocks, and has a kernel stable under transposition, with `C` a group. Then the
 value function `f = Ideal.standardFormValue I κ` satisfies the **reflected formula**
 `f(τ g) = f(g)ᵀ`, the right side computed by the anti-automorphism `κ x ↦ κ xᵀ` of the range of
-`κ` (`MonoidHom.rangeOpMulEquiv` for the transpose `Ideal.transposeMulEquiv` of `GL_n(A, I)`;
+`κ` (`MonoidHom.rangeOpMulEquiv` for the transpose
+`Matrix.GeneralLinearGroup.transposeMulEquivKerMap` of `GL_n(A, I)`;
 `Ideal.standardFormValue_reflectedTranspose`). Consequently the conjugation stabilizer of `f`, the
 elements `g` with `f(g x g⁻¹) = f(x)` for all `x`, is stable under `τ`
 (`Ideal.unop_reflectedTranspose_mem_conjStabilizer`).
@@ -54,6 +54,11 @@ elements `g` with `f(g x g⁻¹) = f(x)` for all `x`, is stable under `τ`
 
 * H. Bass, J. Milnor, J.-P. Serre, *Solution of the congruence subgroup problem for `SLₙ`
   (`n ≥ 3`) and `Sp₂ₙ` (`n ≥ 2`)*, Publ. Math. IHÉS **33** (1967), §9.
+
+## Provenance
+
+Adapted from
+[TauCetiProject/TauCeti#59515](https://github.com/TauCetiProject/TauCeti/pull/59515) (CBirkbeck).
 -/
 
 public section
@@ -149,15 +154,16 @@ theorem StandardForm.value_reflectedTranspose
           κ x' = κ x)
     (s : I.StandardForm g) :
     s.reflectedTranspose.value κ =
-      κ (I.transposeMulEquiv (Fin n) s.b).unop * κ (I.transposeMulEquiv (Fin n) s.a).unop := by
+      κ (GeneralLinearGroup.transposeMulEquivKerMap (Fin n) (Ideal.Quotient.mk I) s.b).unop *
+        κ (GeneralLinearGroup.transposeMulEquivKerMap (Fin n) (Ideal.Quotient.mk I) s.a).unop := by
   rw [StandardForm.value_def]
   congr 1
   · refine hrot _ _ ?_
-    rw [coe_reflectedTranspose_a, coe_unop_transposeMulEquiv, ← Equiv.Perm.inv_def, map_inv,
-      inv_inv]
+    rw [coe_reflectedTranspose_a, GeneralLinearGroup.coe_unop_transposeMulEquivKerMap,
+      ← Equiv.Perm.inv_def, map_inv, inv_inv]
   · refine (hrot _ _ ?_).symm
-    rw [coe_reflectedTranspose_b, coe_unop_transposeMulEquiv, mul_assoc, mul_assoc,
-      mul_inv_cancel, mul_one, mul_inv_cancel_left]
+    rw [coe_reflectedTranspose_b, GeneralLinearGroup.coe_unop_transposeMulEquivKerMap, mul_assoc,
+      mul_assoc, mul_inv_cancel, mul_one, mul_inv_cancel_left]
 
 end MulOneClass
 
@@ -175,7 +181,8 @@ variable {C : Type*} [Group C]
     (x' : GL (Fin n) A) =
       permutationGL (finRotate n) * (x : GL (Fin n) A) * (permutationGL (finRotate n))⁻¹ →
         κ x' = κ x)
-  (htr : ∀ x, κ x = 1 → κ (I.transposeMulEquiv (Fin n) x).unop = 1)
+  (htr : ∀ x, κ x = 1 →
+    κ (GeneralLinearGroup.transposeMulEquivKerMap (Fin n) (Ideal.Quotient.mk I) x).unop = 1)
 
 include hrel hconj hrot in
 /-- **The reflected formula**: under the hypotheses of `Ideal.StandardForm.value_eq_value`,
@@ -185,8 +192,9 @@ the image of its value at `g` under the anti-automorphism `κ x ↦ κ xᵀ` of 
 sides are `1` when `g` has no standard form. -/
 theorem standardFormValue_reflectedTranspose (g : GL (Fin (n + 1)) A) :
     I.standardFormValue κ (GeneralLinearGroup.reflectedTranspose n g).unop =
-      ((κ.rangeOpMulEquiv (I.transposeMulEquiv (Fin n))
-        unop_transposeMulEquiv_unop_transposeMulEquiv htr
+      ((κ.rangeOpMulEquiv
+        (GeneralLinearGroup.transposeMulEquivKerMap (Fin n) (Ideal.Quotient.mk I))
+        (GeneralLinearGroup.unop_transposeMulEquivKerMap_unop_transposeMulEquivKerMap _) htr
           ⟨_, standardFormValue_mem_range κ g⟩).unop : C) := by
   rcases isEmpty_or_nonempty (I.StandardForm g) with h | ⟨⟨s⟩⟩
   · have h' : IsEmpty (I.StandardForm (GeneralLinearGroup.reflectedTranspose n g).unop) :=

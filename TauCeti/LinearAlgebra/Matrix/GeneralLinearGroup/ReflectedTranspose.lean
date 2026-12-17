@@ -58,6 +58,13 @@ identity modulo an ideal.
 
 * H. Bass, J. Milnor, J.-P. Serre, *Solution of the congruence subgroup problem for `SLₙ`
   (`n ≥ 3`) and `Sp₂ₙ` (`n ≥ 2`)*, Publ. Math. IHÉS **33** (1967), §9.
+
+## Provenance
+
+Adapted from
+[TauCetiProject/TauCeti#59515](https://github.com/TauCetiProject/TauCeti/pull/59515) (CBirkbeck), including
+the lemmas `Fin.swap_zero_last_succ` and `Fin.swap_zero_last_castSucc` on the endpoint exchange and
+`TauCeti.unop_transposeMulEquiv_transvectionUnit` on the transpose of an elementary matrix.
 -/
 
 public section
@@ -82,8 +89,7 @@ matrix of the transposition `σ` of `0` and `n`. -/
 theorem unop_reflectedTranspose (g : GL (Fin (n + 1)) A) :
     (reflectedTranspose n g).unop = (permutationGL (Equiv.swap 0 (Fin.last n)))⁻¹ *
       (transposeMulEquiv (Fin (n + 1)) g).unop * permutationGL (Equiv.swap 0 (Fin.last n)) := by
-  rw [reflectedTranspose, MulEquiv.trans_apply, MulEquiv.op_apply_apply, Function.comp_apply,
-    Function.comp_apply, MulOpposite.unop_op, MulAut.conj_apply, inv_inv]
+  simp [reflectedTranspose, MulAut.conj_apply]
 
 /-- The `(i, j)` entry of the reflected transpose of `g` is the `(σ j, σ i)` entry of `g`, for
 `σ` the transposition of `0` and `n`. -/

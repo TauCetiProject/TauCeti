@@ -14,12 +14,19 @@ Mathlib's transpose equivalence identifies a general linear group with its oppos
 This file records that applying the equivalence twice recovers the original invertible matrix,
 that transposition preserves the positive-determinant subgroup `Matrix.GLPos`, and that it commutes
 with applying a ring homomorphism `f` entrywise, so that it preserves the kernel of the induced map
-`GL n R → GL n S`, the matrices congruent to the identity modulo the kernel of `f`.
+`GL n R → GL n S`, the matrices congruent to the identity modulo the kernel of `f`, and restricts to
+an anti-automorphism of that kernel. For `f` the reduction modulo an ideal `I`, the kernel is the
+group `GL_n(R, I)` of invertible matrices congruent to the identity modulo `I`.
 
 It also records how an invertible matrix `g` acts by congruence `X ↦ g X gᵀ` on square matrices:
 congruence by `g⁻¹` undoes it, so it is injective, and it intertwines conjugation by `g`, in that
 `(g N g⁻¹) (g C gᵀ) (g N g⁻¹)ᵀ = g (N C Nᵀ) gᵀ`. When `C B = 1`, `g` preserves `C` under
 congruence (`g C gᵀ = C`) exactly when its transpose preserves `B` (`gᵀ B g = B`).
+
+## Main definitions
+
+* `Matrix.GeneralLinearGroup.transposeMulEquivKerMap n f`: transposition, as an anti-automorphism
+  of the kernel of `GeneralLinearGroup.map f : GL n R → GL n S`.
 
 ## Main results
 
@@ -34,6 +41,16 @@ congruence (`g C gᵀ = C`) exactly when its transpose preserves `B` (`gᵀ B g 
   commutes with transposition.
 * `Matrix.GeneralLinearGroup.unop_transposeMulEquiv_mem_ker_map_iff`: the transpose of `g` lies in
   the kernel of `GeneralLinearGroup.map f` exactly when `g` does.
+* `Matrix.GeneralLinearGroup.coe_unop_transposeMulEquivKerMap`: the matrix underlying the transpose
+  of an element `x` of the kernel is the transpose of `x`.
+* `Matrix.GeneralLinearGroup.unop_transposeMulEquivKerMap_unop_transposeMulEquivKerMap`,
+  `Matrix.GeneralLinearGroup.transposeMulEquivKerMap_symm_apply_op`: transposition on the kernel is
+  an involution.
+
+## Provenance
+
+The compatibility with ring homomorphisms and the anti-automorphism of the kernel are adapted from
+[TauCetiProject/TauCeti#59515](https://github.com/TauCetiProject/TauCeti/pull/59515) (CBirkbeck).
 -/
 
 public section
@@ -129,6 +146,39 @@ theorem unop_transposeMulEquiv_mem_ker_map_iff (f : R →+* S) (g : GL n R) :
     (transposeMulEquiv n g).unop ∈ (map (n := n) f).ker ↔ g ∈ (map (n := n) f).ker := by
   rw [MonoidHom.mem_ker, MonoidHom.mem_ker, map_unop_transposeMulEquiv, MulOpposite.unop_eq_one_iff,
     MulEquiv.map_eq_one_iff]
+
+variable (n) in
+/-- Transposition, as an anti-automorphism of the kernel of `GeneralLinearGroup.map f`, the group of
+invertible matrices congruent to the identity modulo the kernel of `f`. -/
+def transposeMulEquivKerMap (f : R →+* S) :
+    (map (n := n) f).ker ≃* ((map (n := n) f).ker)ᵐᵒᵖ where
+  toFun x := MulOpposite.op ⟨(transposeMulEquiv n x).unop,
+    (unop_transposeMulEquiv_mem_ker_map_iff _ _).2 x.property⟩
+  invFun x := ⟨(transposeMulEquiv n x.unop).unop,
+    (unop_transposeMulEquiv_mem_ker_map_iff _ _).2 x.unop.property⟩
+  left_inv x := Subtype.ext <| by simp
+  right_inv x := MulOpposite.unop_injective <| Subtype.ext <| by simp
+  map_mul' x y := MulOpposite.unop_injective <| Subtype.ext <| by simp
+
+/-- The matrix underlying the transpose of an element `x` of the kernel of
+`GeneralLinearGroup.map f` is the transpose of `x`. -/
+@[simp]
+theorem coe_unop_transposeMulEquivKerMap (f : R →+* S) (x : (map (n := n) f).ker) :
+    ((transposeMulEquivKerMap n f x).unop : GL n R) = (transposeMulEquiv n (x : GL n R)).unop :=
+  (rfl)
+
+/-- Transposing an element of the kernel of `GeneralLinearGroup.map f` twice gives it back. -/
+@[simp]
+theorem unop_transposeMulEquivKerMap_unop_transposeMulEquivKerMap (f : R →+* S)
+    (x : (map (n := n) f).ker) :
+    (transposeMulEquivKerMap n f (transposeMulEquivKerMap n f x).unop).unop = x :=
+  Subtype.ext <| by simp
+
+/-- Transposition on the kernel of `GeneralLinearGroup.map f` is its own inverse. -/
+@[simp]
+theorem transposeMulEquivKerMap_symm_apply_op (f : R →+* S) (x : (map (n := n) f).ker) :
+    (transposeMulEquivKerMap n f).symm (MulOpposite.op x) = (transposeMulEquivKerMap n f x).unop :=
+  (rfl)
 
 end Map
 
