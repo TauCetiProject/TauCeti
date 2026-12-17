@@ -29,6 +29,9 @@ sources and targets agree with those of `B` only after unfolding definitions, su
 `((𝟭 Γ).toPseudofunctor.comp F).obj x` and `F.obj x`; there `simp` cannot rewrite, while these
 lemmas apply by unification. For the same reason the unit and composition conditions take the
 comparison `2`-cells `e` and `e'` as arguments, with hypotheses that they are identities.
+In the same way, `whiskerRight_comp_comp_whiskerLeft_eq` and
+`whiskerLeft_comp_comp_whiskerRight_eq` remove whiskered identity comparisons on both sides of a
+2-cell.
 
 The formulas `Iso.inv_whiskerRight_whiskerLeft_eq_leftUnitor` and
 `Iso.whiskerLeft_inv_whiskerRight_eq_rightUnitor` reduce whiskering by an arrow isomorphic to an
@@ -373,6 +376,25 @@ theorem rightUnitor_trans_iso_trans_leftUnitor_symm_congr_heq
   subst hS hT
   cases eq_of_heq hσ
   rfl
+
+/-- Whiskered identity comparisons disappear around a 2-cell `X ≫ g ⟶ f ≫ Z`. -/
+theorem whiskerRight_comp_comp_whiskerLeft_eq {a b c d : B} {g : b ⟶ d} {f : a ⟶ c}
+    {X : a ⟶ b} {Z : c ⟶ d} {φ₁ : X ⟶ X} {φ₂ : Z ⟶ Z} (γ : X ≫ g ⟶ f ≫ Z)
+    (h₁ : φ₁ = 𝟙 X) (h₂ : φ₂ = 𝟙 Z) : φ₁ ▷ g ≫ γ ≫ f ◁ φ₂ = γ := by
+  -- The comparisons `φ₁`, `φ₂` are arguments, with hypotheses that they are identities, so that
+  -- the lemma applies by unification when the boundaries agree with `X`, `Z` only after
+  -- unfolding definitions; there `simp` cannot rewrite `𝟙 _ ▷ g` and `f ◁ 𝟙 _`.
+  subst h₁ h₂
+  simp
+
+/-- Whiskered identity comparisons disappear around a 2-cell `f ≫ X ⟶ Y ≫ g`. -/
+theorem whiskerLeft_comp_comp_whiskerRight_eq {a b c d : B} {f : a ⟶ b} {g : c ⟶ d}
+    {X : b ⟶ d} {Y : a ⟶ c} {φ₁ : X ⟶ X} {φ₂ : Y ⟶ Y} (γ : f ≫ X ⟶ Y ≫ g)
+    (h₁ : φ₁ = 𝟙 X) (h₂ : φ₂ = 𝟙 Y) : f ◁ φ₁ ≫ γ ≫ φ₂ ▷ g = γ := by
+  -- As for `whiskerRight_comp_comp_whiskerLeft_eq`, the comparisons are arguments so that the
+  -- lemma applies by unification.
+  subst h₁ h₂
+  simp
 
 end CategoryTheory.Bicategory
 
