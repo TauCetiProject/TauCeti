@@ -47,6 +47,8 @@ matching, its symmetries, and its recentered and floor/ceiling character-weight 
 * `TauCeti.DiscreteSeries.IsMatchedPair`: the pairs of entries that a signed matching matches;
   `.symm`, `.abs_lt`, and `.left_eq_of_isMatchedPair`, `.right_eq_of_isMatchedPair`: matched
   partners are unique.
+* `TauCeti.DiscreteSeries.IsMatching.lt_or_exists_isMatchedPair`: the matched pairs next to a given
+  pair of entries.
 * `TauCeti.DiscreteSeries.IsMatching.sum_le_sum`: comparison of a sum over the first space with a
   sum over the second along a matching.
 
@@ -66,6 +68,9 @@ matching, its symmetries, and its recentered and floor/ceiling character-weight 
   `New.FockDualPair.IsMatchedPair` and `New.FockDualPair.IsMatchedPair.swap`, and file
   `grh/src/Lib/DiscreteSeries/Theta/FockJointHarmonics.lean`, declarations
   `New.IsMatch.col_eq_of_isMatchedPair` and `New.IsMatch.row_eq_of_isMatchedPair`.
+* `TauCeti.DiscreteSeries.IsMatching.lt_or_exists_isMatchedPair` is adapted from grh-lean (same
+  commit, license and copyright), file `grh/src/Lib/DiscreteSeries/Theta/FockJointHarmonics.lean`,
+  declaration `New.IsMatch.lt_or_exists_isMatchedPair`.
 * `TauCeti.DiscreteSeries.IsMatching.sum_le_sum` is adapted from grh-lean (same commit, license and
   copyright), file `grh/src/Lib/DiscreteSeries/Theta/FockJointHarmonics.lean`, declaration
   `New.IsMatch.sum_cols_le_sum_rows`. It and `TauCeti.DiscreteSeries.shiftedEntry_sub_shiftedEntry`
@@ -521,6 +526,55 @@ theorem IsMatchedPair.left_eq_of_isMatchedPair (hl : l.Injective) {c d : ι₁} 
 theorem IsMatchedPair.right_eq_of_isMatchedPair (hl' : l'.Injective) {c : ι₁} {r r' : ι₂}
     (hr : IsMatchedPair s t γ γ' l l' c r) (hr' : IsMatchedPair s t γ γ' l l' c r') : r = r' :=
   shiftedEntry_injective hl' (hr.1.trans hr'.1.symm)
+
+/-- **A matching around a pair.** Let `l` and `l'` match, let `c : ι₁` and `r : ι₂`, let
+`u = s c * t r` be the product of their signs, and let `x = shiftedEntry γ' (card ι₂) l c`. Then
+`card ι₂ - card ι₁ < -u * x`, or `c` is matched with `r`, or `c` is matched with an entry `r'` of
+the sign of `r` further out than `r` in the direction `u`, or `r` is matched with an entry `c'` of
+the sign of `c` further out than `c` in the direction `u`. -/
+theorem IsMatching.lt_or_exists_isMatchedPair {gap : ℕ} (h : IsMatching gap s t γ γ' l l')
+    (c : ι₁) (r : ι₂) :
+    (card ι₂ : ℤ) - card ι₁ < (-(s c * t r) : ℤˣ) * shiftedEntry γ' (card ι₂) l c ∨
+      IsMatchedPair s t γ γ' l l' c r ∨
+      (∃ r', t r' = t r ∧ (s c * t r : ℤˣ) * l' r < (s c * t r : ℤˣ) * l' r' ∧
+        IsMatchedPair s t γ γ' l l' c r') ∨
+      ∃ c', s c' = s c ∧ (s c * t r : ℤˣ) * l c < (s c * t r : ℤˣ) * l c' ∧
+        IsMatchedPair s t γ γ' l l' c' r := by
+  refine or_iff_not_imp_left.2 fun hfar ↦ ?_
+  have hl (i j : ι₁) := shiftedEntry_sub_shiftedEntry γ' (card ι₂) l i j
+  have hl' (i j : ι₂) := shiftedEntry_sub_shiftedEntry γ (card ι₁) l' i j
+  -- `c` is not central, so it is matched with an `r'`, and `r'` has the sign of `r`.
+  obtain ⟨r', hr'⟩ : ∃ r', IsMatchedPair s t γ γ' l l' c r' :=
+    (h.left_matched_or_central c).resolve_right fun hc ↦ hfar <| by
+      have := abs_lt.1 hc
+      rcases Int.units_eq_one_or (s c * t r) with hu | hu <;> simp [hu] <;> omega
+  obtain ⟨heq, hlt⟩ := isMatchedPair_iff.1 hr'
+  have hsign : t r' = t r := by
+    rcases Int.units_eq_one_or (s c) with h1 | h1 <;> rcases Int.units_eq_one_or (t r) with h2 | h2
+      <;> rcases Int.units_eq_one_or (t r') with h3 | h3 <;> simp [h1, h2, h3] at hfar hlt ⊢ <;>
+      grind
+  rcases lt_trichotomy (((s c * t r : ℤˣ) : ℤ) * l' r) ((s c * t r : ℤˣ) * l' r') with
+    hout | hout | hout
+  · exact .inr (.inl ⟨r', hsign, hout, hr'⟩)
+  · obtain rfl := h.right.injective (mul_left_cancel₀ (Units.ne_zero _) hout)
+    exact .inl hr'
+  · -- `r` is further out than `r'`, so it is matched with a `c'` too.
+    have hbig : |(card ι₂ : ℤ) - card ι₁| < (s c * t r : ℤˣ) * shiftedEntry γ (card ι₁) l' r := by
+      have := hl' r r'
+      rw [hsign, mul_comm (t r)] at hlt
+      rcases Int.units_eq_one_or (s c * t r) with hu | hu <;> simp [hu] at hlt hout ⊢ <;> omega
+    obtain ⟨c', hc'⟩ : ∃ c', IsMatchedPair s t γ γ' l l' c' r :=
+      (h.right_matched_or_central r).resolve_right fun hr ↦ by
+        rcases Int.units_eq_one_or (s c * t r) with hu | hu <;> simp [hu] at hbig <;> grind
+    obtain ⟨heq', hlt'⟩ := isMatchedPair_iff.1 hc'
+    refine .inr (.inr ⟨c', ?_, ?_, hc'⟩)
+    · rcases Int.units_eq_one_or (s c) with h1 | h1 <;>
+        rcases Int.units_eq_one_or (t r) with h2 | h2 <;>
+        rcases Int.units_eq_one_or (s c') with h3 | h3 <;>
+        simp [h1, h2, h3] at hbig hlt' ⊢ <;> grind
+    · have := hl c' c
+      have := hl' r r'
+      rcases Int.units_eq_one_or (s c * t r) with hu | hu <;> simp [hu] at hout ⊢ <;> omega
 
 /-- **Comparison of sums along a matching.** `∑ c, G c ≤ ∑ r, F r` provided that `G c ≤ F r`
 for every matched pair `(c, r)`, that `0 ≤ F r` for every central `r` and that `G c ≤ 0` for
