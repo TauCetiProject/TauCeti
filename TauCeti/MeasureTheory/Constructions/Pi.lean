@@ -128,6 +128,10 @@ the factors by `c i : ℝ≥0` scales the product measure by `∏ i, c i`. Toget
 enlarges the product measure, for arbitrary factors; with scaling, bounds `μ i ≤ c i • ν i` with
 finite `c i : ℝ≥0` and σ-finite `ν i` give `Measure.pi μ ≤ (∏ i, c i) • Measure.pi ν`.
 
+**Restriction to a box.** The restriction of a product measure to a box with measurable sides is
+the product of the restrictions, for arbitrary factors. Mathlib's
+`MeasureTheory.Measure.restrict_pi_pi` allows arbitrary sides but asks for σ-finite factors.
+
 **Volume of a product of pairs.** On `∀ i, α i × β i`, the volume is the product over `i` of the
 product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mathlib's `volume_pi` and
 `MeasureTheory.Measure.volume_eq_prod`.
@@ -192,6 +196,9 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
 * `MeasureTheory.Measure.pi_smul` — scaling the factors scales the product measure;
 * `MeasureTheory.Measure.pi_mono` — the product measure is monotone in its factors, with no
   σ-finiteness assumption;
+* `MeasureTheory.Measure.restrict_pi_pi_of_measurableSet` — the restriction of a product measure
+  to a box with measurable sides is the product of the restrictions, with no σ-finiteness
+  assumption;
 * `MeasureTheory.Measure.pi_apply_eq_lintegral_piEquivPiSubtypeProd_symm` — the product measure
   of a set is the integral of the measures of its fibres over the coordinates satisfying a
   predicate;
@@ -940,6 +947,29 @@ theorem pi_mono {ι : Type*} [Fintype ι] {α : ι → Type*} [∀ i, Measurable
   rw [Measure.pi, Measure.pi, toMeasure_apply _ _ hs, toMeasure_apply _ _ hs]
   refine OuterMeasure.le_pi.2 (fun t _ ↦ ?_) s
   exact (OuterMeasure.pi_pi_le _ t).trans (Finset.prod_le_prod fun i _ ↦ h i (t i))
+
+/-- **Restricting a product measure to a box.** For arbitrary factors and measurable sides `s i`,
+the restriction of `Measure.pi μ` to the box `univ.pi s` is the product of the restrictions of the
+factors. Mathlib's `MeasureTheory.Measure.restrict_pi_pi` is the version for σ-finite factors and
+arbitrary sides. -/
+theorem restrict_pi_pi_of_measurableSet {ι : Type*} [Fintype ι] {α : ι → Type*}
+    [∀ i, MeasurableSpace (α i)] (μ : ∀ i, Measure (α i)) {s : ∀ i, Set (α i)}
+    (hs : ∀ i, MeasurableSet (s i)) :
+    (Measure.pi μ).restrict (univ.pi s) = Measure.pi fun i ↦ (μ i).restrict (s i) := by
+  refine le_antisymm (Measure.le_iff.2 fun A hA ↦ ?_) ?_
+  · -- The restricted product is at most the product of the restricted sides on every box.
+    rw [Measure.pi, Measure.pi, toMeasure_apply _ _ hA, ← Measure.pi]
+    refine OuterMeasure.le_pi.2 (fun t _ ↦ ?_) A
+    calc (Measure.pi μ).restrict (univ.pi s) (univ.pi t)
+        = Measure.pi μ (univ.pi fun i ↦ t i ∩ s i) := by
+          rw [Measure.restrict_apply' (.univ_pi hs), pi_inter_distrib]
+      _ ≤ ∏ i, μ i (t i ∩ s i) := Measure.pi_pi_le _ _
+      _ = ∏ i, (μ i).restrict (s i) (t i) := by simp_rw [Measure.restrict_apply' (hs _)]
+  · -- The product of the restrictions is concentrated on the box and is at most `Measure.pi μ`.
+    have hmem : ∀ᵐ x ∂Measure.pi fun i ↦ (μ i).restrict (s i), x ∈ univ.pi s := by
+      simpa only [mem_univ_pi] using Measure.ae_pi_of_ae fun i ↦ ae_restrict_mem (hs i)
+    rw [← Measure.restrict_eq_self_of_ae_mem hmem]
+    exact Measure.restrict_mono_measure (pi_mono fun i ↦ Measure.restrict_le_self) _
 
 /-- **Fibres over a set of coordinates.** The measure of a set under a finite product measure is
 the integral, over the coordinates outside `p`, of the product measures of its fibres over the

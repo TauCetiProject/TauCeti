@@ -106,6 +106,8 @@ variable {H Y : Type*} [Group H] [MeasurableSpace Y] [MulAction H Y]
   [MeasurableConstSMul H Y] {ν : Measure Y} {b : H}
 
 /-- If a group element preserves a measure, so does the cyclic group it generates. -/
+@[to_additive /-- A measure preserved by a translation is invariant under
+all integer multiples of its parameter. -/]
 theorem MeasureTheory.MeasurePreserving.smulInvariantMeasure_zpowers
     (hb : MeasurePreserving (b • ·) ν ν) : SMulInvariantMeasure (Subgroup.zpowers b) Y ν := by
   have hp (n : ℕ) : MeasurePreserving (b ^ n • ·) ν ν := by
@@ -122,9 +124,12 @@ theorem MeasureTheory.MeasurePreserving.smulInvariantMeasure_zpowers
   exact hc.measure_preimage hs.nullMeasurableSet
 
 /-- Ergodicity of a cyclic group action gives ergodicity of its generator. -/
+@[to_additive /-- An ergodic action of the integer multiples gives an ergodic generator. -/]
 theorem ErgodicSMul.ergodic_of_zpowers [ErgodicSMul (Subgroup.zpowers b) Y ν] :
     Ergodic (b • ·) ν := by
   let a : Subgroup.zpowers b := ⟨b, Subgroup.mem_zpowers b⟩
+  -- Subgroup.smul_def identifies the action of a with that of its value b
+  -- both in the measure preservation proof and in the preimage of s.
   refine ⟨measurePreserving_smul a ν, ⟨fun s hs hi ↦ ?_⟩⟩
   have ha : a⁻¹ ∈ MulAction.aestabilizer (Subgroup.zpowers b) ν s := by
     rw [MulAction.mem_aestabilizer, ← preimage_smul]

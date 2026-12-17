@@ -9,11 +9,14 @@ public import Mathlib.Topology.Algebra.Monoid
 public import Mathlib.Topology.Instances.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.HomogeneousCoordinates
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Inclusion
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Basic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Grading
 public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
 import TauCeti.Data.Fin.Rev
+import TauCeti.Data.Matrix.ColumnRowPartitioned
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.Logic.Equiv.Sum
 
 /-!
 # The unipotent group of the grades, the Bessel group and its projection to `U(X)`
@@ -103,8 +106,9 @@ of the two factors (the group orders for finite images, with `Nat.card` zero for
 * `TauCeti.raisesDegree_of_mem_gradedBesselGroup`: an element of the Bessel group raises the
   grade by at least `0`.
 * `TauCeti.mem_gradedUnipotent_iff_blockUnitriangular_reindex`,
-  `TauCeti.splitGramGrading_unitaryGroupEquiv_mem_gradedUnipotent_iff`: the comparison with
-  `besselU`.
+  `TauCeti.splitGramGrading_unitaryGroupEquiv_mem_gradedUnipotent_iff`,
+  `TauCeti.splitGramGrading_unitaryGroupEquiv_splitInclusion`: the comparison with
+  `besselU` and `splitInclusion`.
 * `TauCeti.gradedUnipotentFiltration_two`: for a string of odd length, `U^{≥2} = U`.
 * `TauCeti.mul_mul_inv_mem_gradedUnipotentFiltration`,
   `TauCeti.gradedInclusion_mul_mul_inv_mem_gradedUnipotentFiltration`: conjugation by isometries
@@ -620,6 +624,50 @@ theorem coe_gradedInclusion (a : unitaryGroup X R) :
       fromBlocks (a : Matrix X X R) 0 0 1 := by
   simp [gradedInclusion]
 
+/-- Reindexing `splitInclusion ϱ N h` along `splitGramGrading X ϱ N` gives
+`gradedInclusion X (2 * ϱ + 1) N h`. -/
+@[simp]
+theorem splitGramGrading_unitaryGroupEquiv_splitInclusion {ϱ : ℕ}
+    (h : unitaryGroup X R) :
+    (splitGramGrading X ϱ N).unitaryGroupEquiv (splitInclusion ϱ N h) =
+      gradedInclusion X (2 * ϱ + 1) N h := by
+  apply Subtype.ext; apply Units.ext
+  rw [Matrix.Grading.coe_unitaryGroupEquiv, splitGramGrading_indexEquiv, Equiv.symm_symm,
+    coe_splitInclusion, coe_gradedInclusion]
+  let H : Matrix X X R := h
+  let e₁ : SplitIndex ϱ (X ⊕ Unit) ≃ X ⊕ ((Unit ⊕ Fin ϱ) ⊕ Fin ϱ) :=
+    (Equiv.sumComm (Fin ϱ) ((X ⊕ Unit) ⊕ Fin ϱ)).trans
+      (((Equiv.sumAssoc X Unit (Fin ϱ)).sumCongr (Equiv.refl (Fin ϱ))).trans
+        (Equiv.sumAssoc X (Unit ⊕ Fin ϱ) (Fin ϱ)))
+  have he₁_symm : (e₁.symm : _ → _) =
+      (Sum.swap ∘ Sum.map (Equiv.sumAssoc X Unit (Fin ϱ)).symm id) ∘
+        (Equiv.sumAssoc X (Unit ⊕ Fin ϱ) (Fin ϱ)).symm := by
+    ext (x | (u | a) | a) <;> simp [e₁]
+  have hM : (fromBlocks (1 : Matrix (Fin ϱ) (Fin ϱ) R) 0 0
+      (fromBlocks (fromBlocks H 0 0 (1 : Matrix Unit Unit R)) 0 0 1)).submatrix e₁.symm e₁.symm =
+      fromBlocks H 0 0 1 := by
+    rw [he₁_symm, ← Matrix.submatrix_submatrix, ← Matrix.submatrix_submatrix,
+      Matrix.fromBlocks_submatrix_sum_swap_sum_swap, Matrix.fromBlocks_submatrix_sumMap,
+      Matrix.submatrix_id_id]
+    have hinner := Matrix.fromBlocks_fromBlocks_submatrix_sumAssoc_symm H 0 0
+      (1 : Matrix Unit Unit R) 0 0 0 0 (1 : Matrix (Fin ϱ) (Fin ϱ) R)
+    simp only [Matrix.fromRows_zero, Matrix.fromCols_zero, Matrix.fromBlocks_one] at hinner
+    simpa only [hinner, Matrix.submatrix_zero, Pi.zero_apply, Matrix.fromRows_zero,
+      Matrix.fromCols_zero, Matrix.fromBlocks_one] using
+      Matrix.fromBlocks_fromBlocks_submatrix_sumAssoc_symm H 0 0
+        (1 : Matrix (Unit ⊕ Fin ϱ) (Unit ⊕ Fin ϱ) R) 0 0 0 0 (1 : Matrix (Fin ϱ) (Fin ϱ) R)
+  let e₂ : X ⊕ Fin (2 * ϱ + 1) ≃ X ⊕ ((Unit ⊕ Fin ϱ) ⊕ Fin ϱ) := (gradedSplitEquiv X ϱ).trans e₁
+  have he₂_inl (x : X) : e₂ (.inl x) = .inl x := by simp [e₂, e₁, gradedSplitEquiv_inl]
+  rw [show fromBlocks (1 : Matrix (Fin ϱ) (Fin ϱ) R) 0 0
+      (fromBlocks (fromBlocks H 0 0 (1 : Matrix Unit Unit R)) 0 0 1) =
+      (fromBlocks H 0 0 1).submatrix e₁ e₁ by
+    rw [← hM, Matrix.submatrix_submatrix, Equiv.symm_comp_self, Matrix.submatrix_id_id],
+    Matrix.submatrix_submatrix,
+    show e₁ ∘ gradedSplitEquiv X ϱ = Sum.map id (e₂.sumRestrictRight he₂_inl) from
+      e₂.coe_eq_sumMap_sumRestrictRight he₂_inl,
+    Matrix.fromBlocks_submatrix_sumMap]
+  simp [H, Matrix.submatrix_one_equiv]
+
 /-- The embedding of `U(X)` as the `X`-block is injective. -/
 theorem gradedInclusion_injective : Function.Injective (gradedInclusion X s N) := fun a b h ↦
   Subtype.ext <| by
@@ -1024,9 +1072,8 @@ theorem exists_gradedUnipotent_fixing_frame_dual_eq {ϱ : ℕ} {N : R} (hN : IsL
   refine ⟨q, fun a ha ↦ ?_, fun b ↦ ?_⟩
   · have hq_col (k : X ⊕ Fin (2 * ϱ + 1)) :
         Q k (.inr a) = (1 : Matrix (X ⊕ Fin (2 * ϱ + 1)) (X ⊕ Fin (2 * ϱ + 1)) R) k (.inr a) := by
-      have hfr : e (.inr a) = besselFrame ⟨a, by omega⟩ := by
-        simpa [gradedBesselFrameIndex_apply] using
-          gradedSplitEquiv_gradedBesselFrameIndex (X := X) (ϱ := ϱ) ⟨a, by omega⟩
+      have hfr : e (.inr a) = besselFrame ⟨a, by omega⟩ :=
+        gradedSplitEquiv_inr_eq_besselFrame ha
       rw [hq_entry, hfr, Matrix.besselEichler_apply_besselFrame, ← hfr]
       simp only [Matrix.one_apply, e.injective.eq_iff]
     rw [hinv_eq]; ext k

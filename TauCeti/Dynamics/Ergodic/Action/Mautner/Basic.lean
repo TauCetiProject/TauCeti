@@ -34,22 +34,6 @@ variable {G X : Type*} [Group G] [MeasurableSpace X] [MulAction G X] {μ : Measu
 variable {A : Subgroup G} [SMulInvariantMeasure A X μ]
   [TopologicalSpace G] [TopologicalSpace X] [BorelSpace X] [ContinuousSMul G X] [IsFiniteMeasure μ]
 
-/-- If each element of `U` contracts under conjugation by a sequence in `A`, every
-almost invariant event for `A` is almost invariant for `U`. The sequence may depend
-on the element. -/
-theorem aeSMulInvariants_le_of_tendsto_conj {U : Subgroup G} [SMulInvariantMeasure U X μ]
-    (h : ∀ u : U, ∃ a : ℕ → A,
-      Tendsto (fun n ↦ (a n : G) * (u : G) * (a n : G)⁻¹) atTop (𝓝 1)) :
-    aeSMulInvariants A μ ≤ aeSMulInvariants U μ := by
-  intro s hs
-  refine measurableSet_aeSMulInvariants.mpr ⟨(measurableSet_aeSMulInvariants.mp hs).1, ?_⟩
-  intro u
-  obtain ⟨a, ha⟩ := h u
-  exact preimage_smul_ae_eq_of_tendsto_conj (u := (u : G)) a
-    (fun b ↦ measurePreserving_smul b μ)
-    (Eventually.of_forall fun x ↦ by simpa only [one_smul] using ha.smul_const x)
-    (measurePreserving_smul u μ) hs
-
 /-- **Mautner invariance of ergodic components.** Suppose `A` and `U` preserve a finite
 measure. If elements of `A` contract each element of `U` by conjugation, almost every
 component for `A` is both `A`-ergodic and `U`-invariant. For the expanding subgroup

@@ -106,8 +106,8 @@ vanishing on the range is a dot product with such a `z`.
   an algebra.
 * `Submodule.exists_matrix_mul_eq_one_range_mulVecLin_eq`: over a field, every subspace `L ≤ m → K`
   admits a left-invertible basis matrix `y : Matrix m (Fin (Module.finrank K L)) K`.
-* `Matrix.mul_left_cancel_of_mulVec_injective`: cancel an injective left factor even for
-  matrices with an empty output-column index type.
+* `Matrix.mul_left_cancel_of_mulVec_injective`, `Matrix.mul_left_cancel_iff_of_mulVec_injective`:
+  cancel an injective left factor even for matrices with an empty output-column index type.
 * `Matrix.mulVec_injective_of_mul_eq_one`: a matrix with a left inverse has injective `mulVec`.
 * `Matrix.range_mulVecLin_eq_of_succ`: a matrix with columns in a submodule `L` of `R^(n+1)` has
   column range `L` if it reaches every vector of `L` below the top row and every vector of `L`
@@ -144,6 +144,13 @@ theorem mul_left_cancel_of_mulVec_injective
     exact (hEmpty.false j).elim
   · let : Inhabited κ := ⟨Classical.choice hNonempty⟩
     exact (mul_right_injective_iff_mulVec_injective.mpr hL) hXY
+
+/-- If matrix-vector multiplication by `L` is injective, then `L * X = L * Y` exactly when `X = Y`,
+even when the right-hand matrices have no columns. -/
+theorem mul_left_cancel_iff_of_mulVec_injective
+    {L : Matrix m ι R} (hL : Function.Injective L.mulVec) {X Y : Matrix ι κ R} :
+    L * X = L * Y ↔ X = Y :=
+  ⟨mul_left_cancel_of_mulVec_injective hL, congrArg (L * ·)⟩
 
 /-- If `L * M = 1`, then matrix-vector multiplication by `M` is injective. -/
 theorem mulVec_injective_of_mul_eq_one {R m n : Type*} [Semiring R] [Fintype m] [Fintype n]

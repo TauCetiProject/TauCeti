@@ -74,6 +74,8 @@ Morse index see `TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count`.
   open submanifold `U` are those of `f` in `U`.
 * `TauCeti.criticalPoints_sumElim`: on a disjoint union `M ⊕ M'` the critical points are those of
   the two summands together.
+* `TauCeti.mfderiv_eq_zero_of_nonneg_of_eq_zero`: the differential of a nonnegative function
+  vanishes at its interior zeros.
 * `IsLocalExtr.mem_criticalPoints`, `TauCeti.criticalPoints_nonempty` and
   `TauCeti.exists_mem_criticalPoints_of_isCompact_sublevel`: Fermat's theorem on a manifold and the
   existence of critical points on compact manifolds and in compact sublevels.
@@ -388,6 +390,13 @@ theorem _root_.IsLocalMin.mem_criticalPoints (h : IsLocalMin f x) (hx : I.IsInte
 /-- An interior local maximum is a critical point. -/
 theorem _root_.IsLocalMax.mem_criticalPoints (h : IsLocalMax f x) (hx : I.IsInteriorPoint x) :
     x ∈ criticalPoints I f := IsLocalExtr.mem_criticalPoints (IsMaxFilter.isExtrFilter h) hx
+
+/-- At an interior zero of a nonnegative function, the differential vanishes: the zero is a
+minimum. -/
+theorem mfderiv_eq_zero_of_nonneg_of_eq_zero (hf : ∀ y, 0 ≤ f y) (hfx : f x = 0)
+    (hx : I.IsInteriorPoint x) : mfderiv I 𝓘(ℝ) f x = 0 :=
+  mem_criticalPoints_iff_mfderiv_eq_zero.1 <|
+    IsLocalMin.mem_criticalPoints (Filter.Eventually.of_forall fun y ↦ hfx ▸ hf y) hx
 
 /-- A nondegenerate critical point is a critical point. -/
 theorem IsManifoldNondegenerateCriticalPoint.mem_criticalPoints
