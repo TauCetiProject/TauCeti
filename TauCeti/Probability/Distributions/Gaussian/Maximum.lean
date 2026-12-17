@@ -49,8 +49,9 @@ expected maximum without absolute values: it is at least `1 / √π` for two or 
 combines `√(log m) / 32 ≤ 𝔼 max_j |g_j|` with `𝔼 max_j |g_j| ≤ 2 𝔼 max_j g_j + 𝔼 |g_1|`, which
 holds because `max_j (-g_j)` has the same law as `max_j g_j`.
 
-In the other direction, the expected maximum of `⟪w_j, g⟫` over vectors `w_j` of norm at most one
-is at most the mean radius `𝔼 ‖g‖` (`TauCeti.Probability.integral_sup'_inner_le_integral_norm`).
+In the other direction, for any Gaussian vector `g`, the expected maximum of `⟪w_j, g⟫` over
+vectors `w_j` of norm at most one is at most the mean radius `𝔼 ‖g‖`
+(`TauCeti.Probability.integral_sup'_inner_le_integral_norm`).
 
 The location of the maximum is uniform: each coordinate of the standard Gaussian on
 `EuclideanSpace ℝ ι` is the strict maximum with probability `1 / m`
@@ -293,13 +294,13 @@ theorem sqrt_log_card_div_le_integral_sup'_stdGaussian [Nonempty ι] :
   linarith
 
 open scoped RealInnerProductSpace in
-/-- Under the standard Gaussian of a finite-dimensional inner product space, the expected maximum
-of `⟪w p, g⟫` over vectors `w p` of norm at most one is at most the mean radius `E ‖g‖`. -/
+/-- Under a Gaussian measure on a complete, second-countable inner product space, the expected
+maximum of `⟪w p, g⟫` over vectors `w p` of norm at most one is at most the mean radius `E ‖g‖`. -/
 theorem integral_sup'_inner_le_integral_norm {E : Type*} [NormedAddCommGroup E]
-    [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
-    [Nonempty ι] (w : ι → E) (hw : ∀ p, ‖w p‖ ≤ 1) :
-    ∫ g, Finset.univ.sup' Finset.univ_nonempty (fun p ↦ ⟪w p, g⟫) ∂stdGaussian E ≤
-      ∫ g, ‖g‖ ∂stdGaussian E :=
+    [InnerProductSpace ℝ E] [CompleteSpace E] [SecondCountableTopology E] [MeasurableSpace E]
+    [BorelSpace E] {μ : Measure E} [IsGaussian μ] [Nonempty ι] (w : ι → E)
+    (hw : ∀ p, ‖w p‖ ≤ 1) :
+    ∫ g, Finset.univ.sup' Finset.univ_nonempty (fun p ↦ ⟪w p, g⟫) ∂μ ≤ ∫ g, ‖g‖ ∂μ :=
   integral_mono (integrable_finset_sup' Finset.univ_nonempty fun p _ ↦
       IsGaussian.integrable_id.const_inner (w p)) IsGaussian.integrable_id.norm fun g ↦
     Finset.sup'_le _ _ fun p _ ↦ (real_inner_le_norm (w p) g).trans
