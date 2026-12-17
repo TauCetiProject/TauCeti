@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Category.ModuleCat.Limits
-public import Mathlib.Algebra.Category.ModuleCat.Products
-public import Mathlib.CategoryTheory.ConcreteCategory.EpiMono
 public import TauCeti.Algebra.Homology.MixedComplex.NegativeCyclic.Basic
 public import TauCeti.Algebra.Homology.ModuleCat.QuasiIso
 
@@ -36,6 +34,9 @@ direct-sum totalisation `CC`, whose elements have finitely many nonzero coeffici
 
 * `TauCeti.MixedComplex.quasiIso_negativeCyclicMap`: a quasi-isomorphism of mixed complexes of
   modules induces a quasi-isomorphism of negative cyclic complexes.
+* `TauCeti.MixedComplex.B_d_apply_of_eq`, `TauCeti.MixedComplex.negativeCyclic_d_π_succ_apply`:
+  `b B + B b = 0` and the `u ^ (a + 1)`-coefficient of the differential of `CC⁻`, on elements of
+  modules.
 
 ## References
 
@@ -59,36 +60,16 @@ variable {R : Type u} [Ring R]
 
 section Elements
 
+/-! ### Elements of mixed complexes of modules
+
+The element forms of `b B + B b = 0` and of the `u ^ (a + 1)`-coefficient of the differential of
+`CC⁻` split a sum of morphisms into a sum of elements, so they are stated for modules. -/
+
 variable (M : MixedComplex (ModuleCat.{v} R))
 
-/-- Two elements of `CC⁻(M)_n` with the same coefficients are equal. -/
-private lemma negativeCyclic_ext_apply {n : ℤ} {x y : M.negativeCyclic.X n}
-    (h : ∀ a, M.negativeCyclicπ n a x = M.negativeCyclicπ n a y) : x = y :=
-  (ConcreteCategory.bijective_of_isIso (ModuleCat.piIsoPi _).hom).1 (funext fun a ↦
-    (ModuleCat.piIsoPi_hom_ker_subtype_apply _ a x).trans
-      ((h a).trans (ModuleCat.piIsoPi_hom_ker_subtype_apply _ a y).symm))
-
-/-- Every family of coefficients is that of an element of `CC⁻(M)_n`. -/
-private lemma exists_negativeCyclicπ_eq {n : ℤ} (c : ∀ a : ℕ, M.complex.X (n + 2 * a)) :
-    ∃ x : M.negativeCyclic.X n, ∀ a, M.negativeCyclicπ n a x = c a :=
-  ⟨(ModuleCat.piIsoPi _).inv c, fun a ↦ ModuleCat.piIsoPi_inv_kernel_ι_apply _ a c⟩
-
-/-- The `u ^ 0`-coefficient of the differential of `CC⁻(M)`, on elements. -/
-private lemma negativeCyclicπ_zero_d_apply (n m : ℤ) (x : M.negativeCyclic.X n) :
-    M.negativeCyclicπ m 0 (M.negativeCyclic.d n m x) =
-      M.complex.d _ _ (M.negativeCyclicπ n 0 x) := by
-  rw [← ConcreteCategory.comp_apply, negativeCyclic_d_π_zero, ConcreteCategory.comp_apply]
-
-/-- The `u ^ (a + 1)`-coefficient of the differential of `CC⁻(M)`, on elements. -/
-private lemma negativeCyclicπ_succ_d_apply (n m : ℤ) (a : ℕ) (x : M.negativeCyclic.X n) :
-    M.negativeCyclicπ m (a + 1) (M.negativeCyclic.d n m x) =
-      M.complex.d _ _ (M.negativeCyclicπ n (a + 1) x) + M.B _ _ (M.negativeCyclicπ n a x) := by
-  rw [← ConcreteCategory.comp_apply, negativeCyclic_d_π_succ]
-  simp
-
-/-- `b B + B b = 0` on elements: for `j = i - 1`, `j' = i + 1` and `k = i`, `b (B z)` is
-`-(B (b z))`. -/
-private lemma d_B_apply {i j j' k : ℤ} (hj : j = i - 1) (hj' : j' = i + 1) (hk : k = i)
+/-- `b B + B b = 0` on elements of modules: for `j = i - 1`, `j' = i + 1` and `k = i`, `b (B z)`
+is `-(B (b z))`. -/
+lemma B_d_apply_of_eq {i j j' k : ℤ} (hj : j = i - 1) (hj' : j' = i + 1) (hk : k = i)
     (z : M.complex.X i) :
     M.complex.d j' k (M.B i j' z) = -M.B j k (M.complex.d i j z) := by
   have h := ConcreteCategory.congr_hom (M.d_B_add_B_d_of_eq hj hj' hk) z
@@ -96,26 +77,17 @@ private lemma d_B_apply {i j j' k : ℤ} (hj : j = i - 1) (hj' : j' = i + 1) (hk
     Function.comp_apply, ModuleCat.hom_zero, LinearMap.zero_apply] at h
   exact eq_neg_of_add_eq_zero_right h
 
-/-- `B² = 0` on elements. -/
-private lemma B_B_apply {i j k : ℤ} (z : M.complex.X i) : M.B j k (M.B i j z) = 0 := by
-  rw [← ConcreteCategory.comp_apply, B_B]
+/-- The `u ^ (a + 1)`-coefficient of the differential of `CC⁻(M)` is `b x_{a + 1} + B x_a`, on
+elements of modules. -/
+lemma negativeCyclic_d_π_succ_apply (n m : ℤ) (a : ℕ) (x : M.negativeCyclic.X n) :
+    M.negativeCyclicπ m (a + 1) (M.negativeCyclic.d n m x) =
+      M.complex.d _ _ (M.negativeCyclicπ n (a + 1) x) + M.B _ _ (M.negativeCyclicπ n a x) := by
+  rw [← ConcreteCategory.comp_apply, negativeCyclic_d_π_succ]
   simp
 
 end Elements
 
 variable {M N : MixedComplex (ModuleCat.{v} R)} (f : M ⟶ N)
-
-/-- A morphism of mixed complexes commutes with `B`, on elements. -/
-private lemma B_hom_f_apply {i j : ℤ} (z : M.complex.X i) :
-    N.B i j (f.hom.f i z) = f.hom.f j (M.B i j z) := by
-  rw [← ConcreteCategory.comp_apply, Hom.comm_B, ConcreteCategory.comp_apply]
-
-/-- The coefficients of `CC⁻(f)`, on elements. -/
-private lemma negativeCyclicπ_negativeCyclicMap_f_apply (n : ℤ) (a : ℕ)
-    (x : M.negativeCyclic.X n) :
-    N.negativeCyclicπ n a ((negativeCyclicMap f).f n x) =
-      f.hom.f (n + 2 * a) (M.negativeCyclicπ n a x) := by
-  rw [← ConcreteCategory.comp_apply, negativeCyclicMap_f_π, ConcreteCategory.comp_apply]
 
 /-- **The `u`-adic induction.** Let `f` be a quasi-isomorphism of mixed complexes of modules and
 let `h = i + 1`, `i = j + 1`, `j = k + 1`. Let `x'_a ∈ M_{j + 2 a}` and `y'_a ∈ N_{i + 2 a}` be the
@@ -156,18 +128,20 @@ private lemma exists_coefficients_relative_boundary (hf : QuasiIso f.hom) {h i j
         M.complex.d _ (j + 2 * (a + 1 : ℕ)) q.1 + M.B _ _ p.1 = x' (a + 1) ∧
           f.hom.f _ q.1 + N.complex.d _ _ q.2 + N.B _ _ p.2 = y' (a + 1) := by
     have hX : M.complex.d _ (k + 2 * (a + 1 : ℕ)) (x' (a + 1) - M.B (i + 2 * a) _ p.1) = 0 := by
-      rw [map_sub, hxs, d_B_apply M (j := j + 2 * a) (by omega) (by omega) (by omega), hp.1,
+      rw [map_sub, hxs, B_d_apply_of_eq M (j := j + 2 * a) (by omega) (by omega) (by omega), hp.1,
         neg_sub_neg, sub_self]
     have hY : N.complex.d _ (j + 2 * (a + 1 : ℕ)) (y' (a + 1) - N.B (h + 2 * a) _ p.2) =
         f.hom.f _ (x' (a + 1) - M.B (i + 2 * a) _ p.1) := by
-      rw [map_sub, hys, d_B_apply N (j := i + 2 * a) (by omega) (by omega) (by omega), hp.2,
-        map_sub, B_hom_f_apply]
+      rw [map_sub, hys, B_d_apply_of_eq N (j := i + 2 * a) (by omega) (by omega) (by omega), hp.2,
+        map_sub, Hom.comm_B_apply]
       abel
     obtain ⟨u, hu, v, hv⟩ := H (h + 2 * (a + 1 : ℕ)) (i + 2 * (a + 1 : ℕ)) _ _ (by omega)
       (by omega) (by omega) _ hX _ hY
     refine ⟨(u, v), ⟨?_, ?_⟩, eq_add_of_sub_eq hu.symm |>.symm, ?_⟩
-    · rw [hu, map_sub, B_B_apply, sub_zero]
-    · rw [eq_sub_of_add_eq' hv, map_sub, map_sub, B_B_apply, sub_zero]
+    · rw [hu, map_sub, B_B_apply]
+      exact sub_zero _
+    · rw [eq_sub_of_add_eq' hv, map_sub, map_sub, B_B_apply]
+      exact congrArg (· - _) (sub_zero _)
     · rw [hv, sub_add_cancel]
   -- Make the choices once and for all, and assemble them by induction on `a`.
   choose next hnextQ hnext using hstep
@@ -191,30 +165,29 @@ private lemma exists_negativeCyclic_d_eq_and_add_eq (hf : QuasiIso f.hom) {h i j
   -- cycle, so they are those of a relative boundary.
   obtain ⟨u', v', ⟨hu₀, hv₀⟩, hs⟩ := exists_coefficients_relative_boundary f hf hh hi hj
     (fun a ↦ M.negativeCyclicπ j a x) (fun a ↦ N.negativeCyclicπ i a y)
-    (by simpa only [negativeCyclicπ_zero_d_apply, map_zero] using
-      congrArg (M.negativeCyclicπ k 0) hx)
+    ((M.negativeCyclic_d_π_zero_apply j k x).symm.trans
+      ((congrArg (M.negativeCyclicπ k 0) hx).trans (map_zero _)))
     (fun a ↦ eq_neg_of_add_eq_zero_left (by
-      simpa only [negativeCyclicπ_succ_d_apply, map_zero] using
+      simpa only [negativeCyclic_d_π_succ_apply, map_zero] using
         congrArg (M.negativeCyclicπ k (a + 1)) hx))
-    (by simpa only [negativeCyclicπ_zero_d_apply, negativeCyclicπ_negativeCyclicMap_f_apply] using
-      congrArg (N.negativeCyclicπ j 0) hy)
+    ((N.negativeCyclic_d_π_zero_apply i j y).symm.trans
+      ((congrArg (N.negativeCyclicπ j 0) hy).trans (negativeCyclicMap_f_π_apply f j 0 x)))
     (fun a ↦ eq_sub_of_add_eq (by
-      simpa only [negativeCyclicπ_succ_d_apply, negativeCyclicπ_negativeCyclicMap_f_apply] using
+      simpa only [negativeCyclic_d_π_succ_apply, negativeCyclicMap_f_π_apply] using
         congrArg (N.negativeCyclicπ j (a + 1)) hy))
   -- Assemble the coefficients into elements of the products `CC⁻(M)_i` and `CC⁻(N)_h`.
   obtain ⟨u, hu⟩ := M.exists_negativeCyclicπ_eq u'
   obtain ⟨v, hv⟩ := N.exists_negativeCyclicπ_eq v'
-  refine ⟨u, M.negativeCyclic_ext_apply fun a ↦ ?_, v, N.negativeCyclic_ext_apply fun a ↦ ?_⟩
+  refine ⟨u, M.negativeCyclic_ext fun a ↦ ?_, v, N.negativeCyclic_ext fun a ↦ ?_⟩
   · rcases a with _ | a
-    · rw [negativeCyclicπ_zero_d_apply, hu]
+    · rw [negativeCyclic_d_π_zero_apply, hu]
       exact hu₀
-    · rw [negativeCyclicπ_succ_d_apply, hu, hu]
+    · rw [negativeCyclic_d_π_succ_apply, hu, hu]
       exact (hs a).1
   · rcases a with _ | a
-    · rw [map_add, negativeCyclicπ_negativeCyclicMap_f_apply, negativeCyclicπ_zero_d_apply, hu,
-        hv]
+    · rw [map_add, negativeCyclicMap_f_π_apply, negativeCyclic_d_π_zero_apply, hu, hv]
       exact hv₀
-    · rw [map_add, negativeCyclicπ_negativeCyclicMap_f_apply, negativeCyclicπ_succ_d_apply, hu,
+    · rw [map_add, negativeCyclicMap_f_π_apply, negativeCyclic_d_π_succ_apply, hu,
         hv, hv, ← add_assoc]
       exact (hs a).2
 
