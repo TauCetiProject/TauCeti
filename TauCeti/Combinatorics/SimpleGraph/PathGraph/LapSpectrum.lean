@@ -268,8 +268,8 @@ private lemma isWeakNodalDomain_pathCosVec_one_nonneg {n : ℕ} (hn : 0 < n) :
   refine ⟨connected_induce_pathGraph_of_ordConnected ?_ ?_, ?_, ?_⟩
   · refine ⟨fun x hx y hy z hz => ?_⟩
     simp only [Set.mem_ofPred_eq] at hx hy ⊢
-    have h1 : (x : ℕ) ≤ z := hz.1
-    have h2 : (z : ℕ) ≤ y := hz.2
+    have : (x : ℕ) ≤ z := hz.1
+    have : (z : ℕ) ≤ y := hz.2
     omega
   · exact ⟨⟨0, hn⟩, by simp only [Set.mem_ofPred_eq]; omega⟩
   · intro x hx y hy
@@ -297,8 +297,8 @@ private lemma isWeakNodalDomain_pathCosVec_one_nonpos {n : ℕ} (hn : 0 < n) :
   refine ⟨connected_induce_pathGraph_of_ordConnected ?_ ?_, ?_, ?_⟩
   · refine ⟨fun x hx y hy z hz => ?_⟩
     simp only [Set.mem_ofPred_eq] at hx hy ⊢
-    have h1 : (x : ℕ) ≤ z := hz.1
-    have h2 : (z : ℕ) ≤ y := hz.2
+    have : (x : ℕ) ≤ z := hz.1
+    have : (z : ℕ) ≤ y := hz.2
     omega
   · exact ⟨⟨n - 1, by omega⟩, by simp only [Set.mem_ofPred_eq]; omega⟩
   · intro x hx y hy
@@ -420,13 +420,14 @@ theorem card_filter_lapEigenvalues_pathGraph_lt {n j : ℕ} (hj : j < n) :
 /-- **The sorted Laplacian eigenvalues of the path**: at index `n - 1 - j` sits
 `2 - 2 cos (π j / n)`, the `(j+1)`-th smallest eigenvalue. -/
 theorem lapEigenvalues_pathGraph {n j : ℕ} (hj : j < n) :
-    (pathGraph n).lapEigenvalues ⟨n - 1 - j, by omega⟩ = 2 - 2 * cos (π * j / n) := by
+    (pathGraph n).lapEigenvalues ⟨n - 1 - j, by rw [Fintype.card_fin]; omega⟩ =
+      2 - 2 * cos (π * j / n) := by
   have hmem : 2 - 2 * cos (π * j / n) ∈ (pathGraph n).lapSpectrum := by
     rw [lapSpectrum_pathGraph]
     exact Multiset.mem_map.2 ⟨j, Multiset.mem_range.2 hj, rfl⟩
   have h := (pathGraph n).lapEigenvalues_eq_of_mem_lapSpectrum_of_card_filter_lt hmem
     (card_filter_lapEigenvalues_pathGraph_lt hj) (by rwa [Fintype.card_fin])
-  rwa [Fintype.card_fin] at h
+  simpa [Fintype.card_fin] using h
 
 /-- **The algebraic connectivity of the path** (Fiedler): for `n ≥ 2`,
 `a(Pₙ) = 2 - 2 cos (π / n)`, the second smallest Laplacian eigenvalue. The case `n = 3` gives
