@@ -302,6 +302,13 @@ theorem coe_appellEquiv_apply (u : R⟦X⟧ˣ) :
     (appellEquiv R u : RiordanGroup R) = SemidirectProduct.inl u :=
   (rfl)
 
+/-- The inverse Appell isomorphism recovers the first component as a power series. -/
+@[simp]
+theorem coe_appellEquiv_symm_apply (x : appellSubgroup R) :
+    ((appellEquiv R).symm x : R⟦X⟧) = (x : RiordanGroup R).d := by
+  obtain ⟨u, rfl⟩ := (appellEquiv R).surjective x
+  simp
+
 /-! ### The Lagrange subgroup -/
 
 variable (R) in

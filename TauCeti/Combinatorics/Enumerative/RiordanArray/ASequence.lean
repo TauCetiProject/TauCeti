@@ -83,22 +83,19 @@ theorem aSeries_def (x : RiordanGroup R) :
     x.aSeries = (PowerSeries.mk fun n ↦ coeff (n + 1) x.h).subst x⁻¹.h :=
   (rfl)
 
-/-- The second component is `t` times its coefficient shift `h / t`. -/
-private theorem h_eq_X_mul (x : RiordanGroup R) :
-    x.h = X * PowerSeries.mk fun n ↦ coeff (n + 1) x.h := by
-  rw [h_def]
-  exact x.right.unop.toPowerSeries_eq_X_mul
-
 /-- The series `A` satisfies `h = t A(h)` (Shapiro et al., (4.1.2)). -/
 theorem h_eq_X_mul_subst_aSeries (x : RiordanGroup R) : x.h = X * x.aSeries.subst x.h := by
-  rw [aSeries_def, subst_comp_subst_apply x⁻¹.hasSubst_h x.hasSubst_h, h_inv_subst_h, X_subst]
-  exact x.h_eq_X_mul
+  rw [aSeries_def, subst_comp_subst_apply x⁻¹.hasSubst_h x.hasSubst_h,
+    h_inv_subst_h, X_subst, h_def]
+  exact x.right.unop.toPowerSeries_eq_X_mul
 
 /-- The series `A` is `t / r`, where `r` is the compositional inverse of `h` (Shapiro et al.,
 Theorem 4.3), in the form `A r = t`. -/
 theorem aSeries_mul_h_inv (x : RiordanGroup R) : x.aSeries * x⁻¹.h = X := by
   rw [← x.h_subst_h_inv]
-  conv_rhs => rw [x.h_eq_X_mul, subst_mul x⁻¹.hasSubst_h, subst_X x⁻¹.hasSubst_h, mul_comm]
+  conv_rhs =>
+    rw [h_def x, FormalCoordinate.toPowerSeries_eq_X_mul, ← h_def,
+      subst_mul x⁻¹.hasSubst_h, subst_X x⁻¹.hasSubst_h, mul_comm]
   rw [aSeries_def]
 
 /-- The constant coefficient of `A` is the linear coefficient of `h`. -/
