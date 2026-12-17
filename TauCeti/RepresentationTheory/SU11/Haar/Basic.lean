@@ -323,9 +323,9 @@ private theorem lintegral_ambientShellMeasure (f : SU11 → ℝ≥0∞) (hf : Me
     _ = ∫⁻ r in Ioi 0 ×ˢ Ioi 0, (Ioo r.2 (Real.sqrt (1 + r.2 ^ 2))).indicator
           (fun x ↦ ENNReal.ofReal x * ENNReal.ofReal r.2 *
             phaseIntegral f (r.2 / Real.sqrt (x ^ 2 - r.2 ^ 2))) r.1 :=
-      -- `c (r, θ)` is `((r.1, θ.1), (r.2, θ.2))` by definition of `Equiv.prodProdProdComm`.
-      setLIntegral_congr_fun (measurableSet_Ioi.prod measurableSet_Ioi) fun r _ ↦
-        lintegral_polarIntegrand_angles hf r.1 r.2
+      setLIntegral_congr_fun (measurableSet_Ioi.prod measurableSet_Ioi) fun r _ ↦ by
+        simp only [c, Equiv.prodProdProdComm_apply]
+        exact lintegral_polarIntegrand_angles hf r.1 r.2
     _ = ∫⁻ y in Ioi (0 : ℝ), ∫⁻ x in Ioo y (Real.sqrt (1 + y ^ 2)), ENNReal.ofReal x *
           ENNReal.ofReal y * phaseIntegral f (y / Real.sqrt (x ^ 2 - y ^ 2)) := by
       rw [Measure.volume_eq_prod, setLIntegral_prod_symm _ hind.aemeasurable]
@@ -365,11 +365,7 @@ private theorem lintegral_eulerHaar_eq_phaseIntegral (f : SU11 → ℝ≥0∞) (
     rw [eulerDomain_eq_prod, Measure.volume_eq_prod, ← Measure.prod_restrict,
       Measure.volume_eq_prod, ← Measure.prod_restrict]
   -- Move the boost parameter to the front: `(α, t, γ) ↦ (t, α, γ)`.
-  have hswap : MeasurePreserving (fun p : ℝ × ℝ × ℝ ↦ (p.2.1, p.1, p.2.2))
-      (μα.prod (μt.prod μγ)) (μt.prod (μα.prod μγ)) :=
-    (measurePreserving_prodAssoc μt μα μγ).comp
-      ((Measure.measurePreserving_swap (μ := μα) (ν := μt)).prod (MeasurePreserving.id μγ) |>.comp
-        ((measurePreserving_prodAssoc μα μt μγ).symm MeasurableEquiv.prodAssoc))
+  have hswap := measurePreserving_prodLeftComm μα μt μγ
   have hphase := measurePreserving_circleExp_add_half_sub_half
   rw [Measure.volume_eq_prod, ← Measure.prod_restrict] at hphase
   have hphaseInt (t : ℝ) : Measurable fun w : Circle × Circle ↦ f (boostPolar (t, w)) :=
