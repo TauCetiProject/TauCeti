@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Category.FGModuleCat.Comma
+public import TauCeti.CategoryTheory.Comma.Adjunction
 public import TauCeti.RingTheory.LocalRing.Basic
 import TauCeti.Algebra.Category.FGModuleCat.Finrank
 import TauCeti.Algebra.Category.FGModuleCat.Zero
@@ -49,6 +50,7 @@ theorem indecomposable_atSink {A : Type*} [Category* A] [Preadditive A]
 
 section
 
+-- Over a trivial ring even the zero module has finrank one (Module.finrank_subsingleton).
 variable {D : Type v} [Ring D] [Nontrivial D] {E : Type u} [Ring E] [StrongRankCondition E]
     [HasZeroObject (FGModuleCat.{w} D)] (F : FGModuleCat.{w} D ⥤ FGModuleCat.{u} E)
 
@@ -74,7 +76,7 @@ variable {D : Type v} [DivisionRing D] {E : Type u} [DivisionRing E]
     (F : FGModuleCat.{w} D ⥤ FGModuleCat.{u} E)
 
 /-- A representation with dimension vector `(0, 1)` is the sink simple. -/
-theorem iso_atSink_of_dimensionVector [F.PreservesZeroMorphisms]
+theorem nonempty_iso_atSink_of_dimensionVector_eq [F.PreservesZeroMorphisms]
     (X : Comma F (𝟭 _)) (h : X.dimensionVector = (0, 1)) :
     Nonempty (X ≅ Comma.atSink F (of E E)) := by
   simp only [Prod.ext_iff, Comma.dimensionVector_fst, Comma.dimensionVector_snd,
@@ -89,8 +91,8 @@ theorem nonempty_iso_of_dimensionVector_eq_sink {F : FGModuleCat.{w} D ⥤ FGMod
     [F.PreservesZeroMorphisms] {X Y : Comma F (𝟭 _)}
     (hX : X.dimensionVector = (0, 1)) (hY : Y.dimensionVector = (0, 1)) :
     Nonempty (X ≅ Y) := by
-  obtain ⟨e⟩ := iso_atSink_of_dimensionVector F X hX
-  obtain ⟨f⟩ := iso_atSink_of_dimensionVector F Y hY
+  obtain ⟨e⟩ := nonempty_iso_atSink_of_dimensionVector_eq F X hX
+  obtain ⟨f⟩ := nonempty_iso_atSink_of_dimensionVector_eq F Y hY
   exact ⟨e ≪≫ f.symm⟩
 
 /-- An indecomposable representation has nonzero dimension vector. -/
@@ -105,6 +107,50 @@ theorem dimensionVector_ne_zero [F.Additive]
 end
 
 open CategoryTheory.Comma TauCeti
+
+section
+
+variable {D : Type u} [Ring D] {E : Type v} [Ring E]
+    {F : FGModuleCat.{w} D ⥤ FGModuleCat.{z} E} {G : FGModuleCat.{z} E ⥤ FGModuleCat.{w} D}
+    (adj : G ⊣ F)
+
+/-- Transposing a structure map across an adjunction preserves both vertex dimensions. -/
+@[simp]
+theorem dimensionVector_commaEquivalence_functor_obj (X : Comma (𝟭 _) F) :
+    (adj.commaEquivalence.functor.obj X).dimensionVector = X.dimensionVector := by
+  ext <;> simp
+
+/-- Transposing back preserves both vertex dimensions. -/
+@[simp]
+theorem dimensionVector_commaEquivalence_inverse_obj (Y : Comma G (𝟭 _)) :
+    (adj.commaEquivalence.inverse.obj Y).dimensionVector = Y.dimensionVector := by
+  ext <;> simp
+
+end
+
+section
+
+variable {D : Type u} [DivisionRing D] {E : Type v} [DivisionRing E]
+    {F : FGModuleCat.{u} D ⥤ FGModuleCat.{v} E} {G : FGModuleCat.{v} E ⥤ FGModuleCat.{u} D}
+    (adj : G ⊣ F) [F.Additive] [G.Additive]
+
+/-- An indecomposable whose dimension vector differs from the sink simple has epic
+structure map. -/
+theorem epi_of_dimensionVector_ne {X : Comma F (𝟭 _)} (hX : Indecomposable X)
+    (hne : X.dimensionVector ≠ (0, 1)) : Epi X.hom := by
+  apply (epi_iff_not_iso_atSink F hX).mpr
+  rintro ⟨e⟩
+  exact hne ((dimensionVector_eq_of_iso e).trans (dimensionVector_atSink F))
+
+/-- The transpose is monic off the source simple among indecomposables. -/
+theorem mono_transpose_of_dimensionVector_ne {Y : Comma G (𝟭 _)} (hY : Indecomposable Y)
+    (hne : Y.dimensionVector ≠ (1, 0)) : Mono (adj.commaEquivalence.inverse.obj Y).hom := by
+  apply (mono_iff_not_iso_atSource F (adj.commaEquivalence.symm.indecomposable_functor_obj hY)).mpr
+  rintro ⟨e⟩
+  exact hne ((dimensionVector_commaEquivalence_inverse_obj adj Y).symm.trans
+    ((dimensionVector_eq_of_iso e).trans (dimensionVector_atSource F)))
+
+end
 
 variable {D : Type v} [Ring D] {E : Type u} [Ring E] [IsNoetherianRing E]
     [HasRankNullity.{z} E] (F : FGModuleCat.{w} D ⥤ FGModuleCat.{z} E)

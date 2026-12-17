@@ -70,9 +70,8 @@ theorem mem_branchSystem_of_not_nonneg (h : IsReflectionSequence F l)
     by_contra hn
     have := epi_of_dimensionVector_ne hX hn
     apply hout
-    have he := dimensionVector_kernelFunctor_obj _ X
-    rw [rank, Nat.cast_mul, dimensionVector_fst] at he
-    rw [sinkReflections_cons, sinkReflections_nil, sinkReflection, dimensionVector_fst, ← he]
+    rw [sinkReflections_cons, sinkReflections_nil,
+      ← dimensionVector_kernelFunctor_obj_eq_sinkReflection X (rank X.left)]
     exact ⟨by simp, by simp⟩
   | cons rank adj _ ih =>
     by_cases hn : X.dimensionVector = (0, 1)
@@ -101,8 +100,6 @@ theorem nonempty_iso_of_mem_branchSystem (h : IsReflectionSequence F l)
     · exact nonempty_iso_of_dimensionVector_eq_sink hn (he.symm.trans hn)
     have := epi_of_dimensionVector_ne hX hn
     have := epi_of_dimensionVector_ne hY (he ▸ hn)
-    let := normalEpiOfEpi X.hom
-    let := normalEpiOfEpi Y.hom
     apply adj.nonempty_iso_sinkFunctor_obj_iff.mp
     cases i with
     | zero => exact (hn (by simpa using hit)).elim
@@ -181,12 +178,11 @@ noncomputable def branchEquiv (h : IsReflectionSequence F l) (hl : IsDimensionSe
     fun _ _ ⟨e⟩ ↦ Subtype.ext (dimensionVector_eq_of_iso e)
   refine Equiv.ofBijective (P.skeletonLift f hf) ⟨?_, ?_⟩
   · intro x y
-    rw [← toSkeleton_fromSkeleton_obj x, ← toSkeleton_fromSkeleton_obj y]
-    simp only [ObjectProperty.skeletonLift_toSkeleton]
-    intro he
-    exact (P.toSkeleton_eq_toSkeleton_iff_nonempty_iso _ _).mpr
-      ((h.nonempty_iso_iff hl ((fromSkeleton _).obj x).property
-        ((fromSkeleton _).obj y).property).mpr (congrArg Subtype.val he))
+    refine Quotient.inductionOn₂ x y fun X Y he ↦ ?_
+    change P.skeletonLift f hf (toSkeleton X) = P.skeletonLift f hf (toSkeleton Y) at he
+    simp only [ObjectProperty.skeletonLift_toSkeleton] at he
+    exact (P.toSkeleton_eq_toSkeleton_iff_nonempty_iso X.property Y.property).mpr
+      ((h.nonempty_iso_iff hl X.property Y.property).mpr (congrArg Subtype.val he))
   · intro v
     obtain ⟨X, hX, he⟩ := h.exists_indecomposable hl v.property
     refine ⟨toSkeleton (⟨X, hX⟩ : P.FullSubcategory), ?_⟩

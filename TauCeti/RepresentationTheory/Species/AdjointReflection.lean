@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Category.FGModuleCat.Vertex
 public import TauCeti.CategoryTheory.Comma.Reflection.Adjunction
 public import TauCeti.RepresentationTheory.Species.BranchReflection
-import TauCeti.CategoryTheory.Preadditive.Indecomposable
 
 /-!
 # Reflection along an adjunction
@@ -40,40 +39,22 @@ variable {D : Type u} [DivisionRing D] {E : Type v} [DivisionRing E]
     {F : FGModuleCat.{u} D ⥤ FGModuleCat.{v} E} {G : FGModuleCat.{v} E ⥤ FGModuleCat.{u} D}
     (adj : G ⊣ F)
 
-section
-
-variable [F.Additive] [G.Additive]
-
-/-- An indecomposable whose dimension vector differs from the sink simple has epic
-structure map. -/
-theorem epi_of_dimensionVector_ne {X : Comma F (𝟭 _)} (hX : Indecomposable X)
-    (hne : X.dimensionVector ≠ (0, 1)) : Epi X.hom := by
-  apply (epi_iff_not_iso_atSink F hX).mpr
-  rintro ⟨e⟩
-  exact hne ((dimensionVector_eq_of_iso e).trans (dimensionVector_atSink F))
-
-/-- The transpose is monic off the source simple among indecomposables. -/
-theorem mono_transpose_of_dimensionVector_ne {Y : Comma G (𝟭 _)} (hY : Indecomposable Y)
-    (hne : Y.dimensionVector ≠ (1, 0)) : Mono (adj.commaEquivalence.inverse.obj Y).hom := by
-  apply (mono_iff_not_iso_atSource F (adj.commaEquivalence.symm.indecomposable_functor_obj hY)).mpr
-  rintro ⟨e⟩
-  apply hne
-  -- Transposition leaves both vertex spaces unchanged, but changes the ambient comma category.
-  exact (show Y.dimensionVector = (adj.commaEquivalence.inverse.obj Y).dimensionVector from
-    Prod.ext (by simp) (by simp)).trans ((dimensionVector_eq_of_iso e).trans
-      (dimensionVector_atSource F))
-
-end
-
 variable {a : ℕ}
+
+/-- The kernel reflection of an epic structure map acts by the sink reflection
+when the functor multiplies the source dimension by `a`. -/
+theorem dimensionVector_kernelFunctor_obj_eq_sinkReflection (X : Comma F (𝟭 _)) [Epi X.hom]
+    (ha : Module.finrank E (F.obj X.left) = a * Module.finrank D X.left) :
+    ((kernelFunctor F).obj X).dimensionVector = sinkReflection a X.dimensionVector := by
+  rw [dimensionVector_kernelFunctor_obj]
+  ext <;> simp [ha]
 
 /-- The new source is the kernel, with the old source as new sink. -/
 theorem dimensionVector_sinkFunctor_obj (X : Comma F (𝟭 _)) [Epi X.hom]
     (ha : Module.finrank E (F.obj X.left) = a * Module.finrank D X.left) :
     (adj.sinkFunctor.obj X).dimensionVector = sinkReflection a X.dimensionVector := by
-  refine Eq.trans (b := ((kernelFunctor F).obj X).dimensionVector) ?_ ?_
-  · ext <;> simp [Adjunction.sinkFunctor]
-  rw [dimensionVector_kernelFunctor_obj F X, ha, Nat.cast_mul, sinkReflection, dimensionVector_fst]
+  rw [Adjunction.sinkFunctor_obj, dimensionVector_commaEquivalence_functor_obj,
+    dimensionVector_kernelFunctor_obj_eq_sinkReflection X ha]
 
 /-- At the new source, the inverse reflection acts by the inverse integer matrix. -/
 theorem dimensionVector_sourceFunctor_obj (Y : Comma G (𝟭 _))
@@ -81,9 +62,8 @@ theorem dimensionVector_sourceFunctor_obj (Y : Comma G (𝟭 _))
     (ha : Module.finrank E (F.obj Y.right) = a * Module.finrank D Y.right) :
     (adj.sourceFunctor.obj Y).dimensionVector =
       (Y.dimensionVector.2, a * Y.dimensionVector.2 - Y.dimensionVector.1) := by
-  -- Use the cokernel presentation so rank-nullity applies to the transposed map.
-  change ((cokernelFunctor F).obj (adj.commaEquivalence.inverse.obj Y)).dimensionVector = _
-  rw [dimensionVector_cokernelFunctor_obj]
+  rw [Adjunction.sourceFunctor_obj, dimensionVector_cokernelFunctor_obj,
+    dimensionVector_commaEquivalence_inverse_obj]
   simp [ha]
 
 end FGModuleCat
