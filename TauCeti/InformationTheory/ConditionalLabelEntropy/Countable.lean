@@ -21,6 +21,8 @@ For measurable labels `a : X → ι` and `b : X → κ` into countable types, th
 
 ## Main results
 
+* `TauCeti.lintegral_atomInformation_eq_countablePartitionEntropy` identifies mean information
+  with countable partition entropy.
 * `TauCeti.conditionalLabelEntropy_eq_conditionalPartitionEntropy`: the two conditional entropies
   agree on countable measurable labels, under a finite measure.
 

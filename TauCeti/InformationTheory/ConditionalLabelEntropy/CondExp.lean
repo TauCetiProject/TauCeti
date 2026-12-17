@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.InformationTheory.ConditionalLabelEntropy.Comparison
+public import TauCeti.InformationTheory.ConditionalLabelEntropy.Mass
 public import TauCeti.InformationTheory.ConditionalLabelEntropy.Countable
 public import TauCeti.InformationTheory.CondExpPartitionEntropy.Kernel
 import TauCeti.InformationTheory.PartitionEntropy.Kernel
@@ -46,7 +46,8 @@ theorem conditionalLabelEntropy_eq_condExpCountablePartitionEntropy
       (measurable_atomInformation.comp (measurable_conditionalMass hb ha))]
   apply lintegral_congr_ae
   filter_upwards [ae_ae_conditionalMeasure_eq ha μ] with x hx
-  rw [← conditionalMeasure_def, ← lintegral_atomInformation_eq_countablePartitionEntropy hb]
+  rw [← factorDisintegration_def, ← conditionalMeasure_def,
+    ← lintegral_atomInformation_eq_countablePartitionEntropy hb]
   apply lintegral_congr_ae
   filter_upwards [hx] with y hy
   rw [conditionalMass_def, conditionalMeasure_congr hy]

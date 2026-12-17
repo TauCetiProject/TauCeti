@@ -17,7 +17,7 @@ If T preserves a probability measure and c + f − f ∘ T is nonnegative,
 the integral of this difference is c. The function f need not be integrable.
 On a finite measure space, two real functions with the same distribution give equal
 integrals for the positive and negative parts of their difference.
-The proof counts crossings of each level in both directions and applies Tonelli’s theorem.
+The probability formula gives the mean information of volume ratios in entropy comparisons.
 -/
 
 public section
