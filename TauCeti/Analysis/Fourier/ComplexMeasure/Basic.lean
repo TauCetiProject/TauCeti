@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Fourier.FourierTransform
 public import TauCeti.MeasureTheory.VectorMeasure.Decomposition.RadonNikodym
+import TauCeti.Analysis.PositiveDefinite.FourierAtom
 
 /-!
 # Fourier transforms of finite complex measures
@@ -63,6 +64,23 @@ theorem fourier_smul (μ : ComplexMeasure V) (c : ℂ) :
 theorem fourier_neg (μ : ComplexMeasure V) : (-μ).fourier = -μ.fourier := by
   ext ξ
   simp [fourier_apply, VectorMeasure.integral_neg_vectorMeasure]
+
+/-- Conjugating a complex measure conjugates its transform and reverses frequency. -/
+@[simp]
+theorem fourier_mapRangeL_conj [OpensMeasurableSpace V] (μ : ComplexMeasure V) (ξ : V) :
+    fourier (mapRangeL Complex.conjCLE.toContinuousLinearMap μ) ξ =
+      star (μ.fourier (-ξ)) := by
+  have hi : μ.Integrable (fun y ↦ (𝐞 (-⟪y, ξ⟫) : ℂ)) := by
+    simpa only [VectorMeasure.Integrable, ← TauCeti.fourierAtom_eq_fourierChar] using
+      TauCeti.integrable_fourierAtom μ.variation ξ
+  have hn (y : V) : Complex.conjCLE (𝐞 (-⟪y, ξ⟫) : ℂ) = (𝐞 ⟪y, ξ⟫ : ℂ) := by
+    simp
+  simpa only [fourier_apply, inner_neg_right, neg_neg,
+    ContinuousLinearEquiv.coe_coe, hn, Complex.conjCLE_apply, starRingEnd_apply] using
+    (map_integral_comp_eq_integral_mapRangeL μ hi
+      Complex.conjCLE.toContinuousLinearMap Complex.conjCLE.toContinuousLinearMap
+      Complex.conjCLE.toContinuousLinearMap (B := mul ℝ ℂ) (B' := mul ℝ ℂ)
+      (fun x y ↦ by simp)).symm
 
 variable [BorelSpace V]
 

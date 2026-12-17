@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Fourier.ComplexMeasure.Basic
-import Mathlib.MeasureTheory.Measure.CharacteristicFunction.Basic
+import TauCeti.Analysis.Bochner.Fourier.Convention
 
 /-!
 # Uniqueness of Fourier–Stieltjes transforms
@@ -35,56 +35,35 @@ namespace MeasureTheory.ComplexMeasure
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   [MeasurableSpace V] [BorelSpace V]
 
-/-- Conjugating a complex measure conjugates its transform and reverses frequency. -/
-@[simp]
-theorem fourier_mapRangeL_conj (μ : ComplexMeasure V) (ξ : V) :
-    fourier (mapRangeL Complex.conjCLE.toContinuousLinearMap μ) ξ =
-      star (μ.fourier (-ξ)) := by
-  have hi : μ.Integrable (fun y ↦ (𝐞 (-⟪y, ξ⟫) : ℂ)) :=
-    Integrable.of_bound (by fun_prop) 1 (by simp)
-  have hn (y : V) : Complex.conjCLE (𝐞 (-⟪y, ξ⟫) : ℂ) = (𝐞 ⟪y, ξ⟫ : ℂ) := by
-    simp
-  simpa only [fourier_apply, inner_neg_right, neg_neg,
-    ContinuousLinearEquiv.coe_coe, hn, Complex.conjCLE_apply, starRingEnd_apply] using
-    (map_integral_comp_eq_integral_mapRangeL μ hi
-      Complex.conjCLE.toContinuousLinearMap Complex.conjCLE.toContinuousLinearMap
-      Complex.conjCLE.toContinuousLinearMap (B := mul ℝ ℂ) (B' := mul ℝ ℂ)
-      (fun x y ↦ by simp)).symm
-
 variable [CompleteSpace V] [SecondCountableTopology V]
 
 private theorem scalarMeasureOfReal_eq_zero_of_fourier_eq_zero (σ : SignedMeasure V)
     (h : fourier (scalarMeasureOfReal σ) = 0) : σ = 0 := by
   let j := σ.toJordanDecomposition
   have heq : j.posPart = j.negPart := by
-    refine ext_of_integral_char_eq Real.continuous_fourierChar Real.fourierChar_ne_one
-      (L := -(innerₗ V)) ?_ (by
-        simpa only [LinearMap.neg_apply, innerₗ_apply_apply, Function.comp_def] using
-          (continuous_neg.comp continuous_inner : Continuous fun p : V × V ↦ -⟪p.1, p.2⟫)) ?_
-    · intro v hv
-      exact neg_ne_zero.mpr (DFunLike.ne_iff.mpr ⟨v, inner_self_ne_zero.mpr hv⟩)
-    · intro ξ
-      have hi (ν : Measure V) [IsFiniteMeasure ν] :
-          ν.toSignedMeasure.Integrable (fun y ↦ (𝐞 (-⟪y, ξ⟫) : ℂ)) :=
-        Integrable.of_bound (by fun_prop) 1 (by simp)
-      have hn := congrFun h ξ
-      rw [fourier_apply] at hn
-      have hmap := map_integral_comp_eq_integral_mapRangeL σ
-        (Integrable.of_bound (by fun_prop) 1 (by simp) :
-          σ.Integrable (fun y ↦ (𝐞 (-⟪y, ξ⟫) : ℂ)))
-        (ContinuousLinearMap.id ℝ ℂ) RCLike.ofRealCLM
-        (ContinuousLinearMap.id ℝ ℂ) (B := (lsmul ℝ ℝ).flip) (B' := mul ℝ ℂ)
-        (fun x y ↦ by simp [mul_comm])
-      have hemb : mapRangeL (RCLike.ofRealCLM (K := ℂ)) σ = scalarMeasureOfReal σ := by
-        ext s
-        simp [mapRangeL]
-      simp only [id_apply, hemb] at hmap
-      rw [← hmap] at hn
-      conv_lhs at hn => rw [← σ.toSignedMeasure_toJordanDecomposition]
-      rw [JordanDecomposition.toSignedMeasure, integral_sub_vectorMeasure (hi _) (hi _),
-        integral_toSignedMeasure, integral_toSignedMeasure] at hn
-      simpa only [BoundedContinuousFunction.char_apply, LinearMap.neg_apply,
-        innerₗ_apply_apply] using sub_eq_zero.mp hn
+    refine TauCeti.Measure.ext_of_forall_integral_fourierAtom_eq fun ξ ↦ ?_
+    have hi (ν : Measure V) [IsFiniteMeasure ν] :
+        ν.toSignedMeasure.Integrable (fun y ↦ (𝐞 (-⟪y, ξ⟫) : ℂ)) := by
+      simpa only [VectorMeasure.Integrable, ← TauCeti.fourierAtom_eq_fourierChar] using
+        TauCeti.integrable_fourierAtom ν.toSignedMeasure.variation ξ
+    have hn := congrFun h ξ
+    rw [fourier_apply] at hn
+    have hmap := map_integral_comp_eq_integral_mapRangeL σ
+      (by simpa only [VectorMeasure.Integrable, ← TauCeti.fourierAtom_eq_fourierChar] using
+        TauCeti.integrable_fourierAtom σ.variation ξ :
+        σ.Integrable (fun y ↦ (𝐞 (-⟪y, ξ⟫) : ℂ)))
+      (ContinuousLinearMap.id ℝ ℂ) RCLike.ofRealCLM
+      (ContinuousLinearMap.id ℝ ℂ) (B := (lsmul ℝ ℝ).flip) (B' := mul ℝ ℂ)
+      (fun x y ↦ by simp [mul_comm])
+    have hemb : mapRangeL (RCLike.ofRealCLM (K := ℂ)) σ = scalarMeasureOfReal σ := by
+      ext s
+      simp [mapRangeL]
+    simp only [id_apply, hemb] at hmap
+    rw [← hmap] at hn
+    conv_lhs at hn => rw [← σ.toSignedMeasure_toJordanDecomposition]
+    rw [JordanDecomposition.toSignedMeasure, integral_sub_vectorMeasure (hi _) (hi _),
+      integral_toSignedMeasure, integral_toSignedMeasure] at hn
+    simpa only [TauCeti.fourierAtom_eq_fourierChar] using sub_eq_zero.mp hn
   calc
     σ = j.toSignedMeasure := σ.toSignedMeasure_toJordanDecomposition.symm
     _ = 0 := by simp [JordanDecomposition.toSignedMeasure, heq]
@@ -133,11 +112,11 @@ theorem fourier_injective : Function.Injective (fourier (V := V)) := by
 theorem fourier_inj {μ ν : ComplexMeasure V} : μ.fourier = ν.fourier ↔ μ = ν :=
   fourier_injective.eq_iff
 
-/-- On Euclidean space, equality almost everywhere of Fourier–Stieltjes symbols already
-determines the finite complex measures. -/
+/-- Equality of Fourier–Stieltjes transforms almost everywhere for a measure positive on
+nonempty open sets determines the finite complex measures. -/
 @[simp]
-theorem fourier_ae_eq_iff [FiniteDimensional ℝ V] {μ ν : ComplexMeasure V} :
-    μ.fourier =ᵐ[volume] ν.fourier ↔ μ = ν := by
-  rw [Continuous.ae_eq_iff_eq volume μ.continuous_fourier ν.continuous_fourier, fourier_inj]
+theorem fourier_ae_eq_iff {ρ : Measure V} [ρ.IsOpenPosMeasure] {μ ν : ComplexMeasure V} :
+    μ.fourier =ᵐ[ρ] ν.fourier ↔ μ = ν := by
+  rw [Continuous.ae_eq_iff_eq ρ μ.continuous_fourier ν.continuous_fourier, fourier_inj]
 
 end MeasureTheory.ComplexMeasure
