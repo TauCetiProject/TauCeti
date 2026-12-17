@@ -531,7 +531,8 @@ theorem parameterToCoker_comp_bijective_iff {F' : Type*} [AddCommGroup F'] [Modu
         (parameterToCoker ((Φ : F →L[𝕜] F').comp D₁) ((Φ : F →L[𝕜] F').comp D₂)) ↔
       Function.Bijective (parameterToCoker D₁ D₂) := by
   have hr : D₁.range.map (Φ.toLinearEquiv : F →ₗ[𝕜] F') = ((Φ : F →L[𝕜] F').comp D₁).range := by
-    -- `Φ.toLinearEquiv` and `(Φ : F →L[𝕜] F')` are the same linear map.
+    -- `Φ.toLinearEquiv` and `(Φ : F →L[𝕜] F')` are the same linear map by definition; Mathlib
+    -- states this only for the underlying functions (`ContinuousLinearEquiv.coe_toLinearEquiv`).
     rw [toLinearMap_comp, LinearMap.range_comp]
     rfl
   have h : parameterToCoker ((Φ : F →L[𝕜] F').comp D₁) ((Φ : F →L[𝕜] F').comp D₂) =
@@ -539,8 +540,8 @@ theorem parameterToCoker_comp_bijective_iff {F' : Type*} [AddCommGroup F'] [Modu
     ext l
     simp only [LinearMap.coe_comp, Function.comp_apply, parameterToCoker_apply,
       Submodule.mkQ_apply, LinearEquiv.coe_toLinearMap, Submodule.Quotient.equiv_apply,
-      Submodule.mapQ_apply]
-    rfl
+      Submodule.mapQ_apply, ContinuousLinearEquiv.coe_toLinearEquiv,
+      ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe]
   rw [h, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, EquivLike.comp_bijective]
 
 /-! ### Exactness at the original cokernel -/

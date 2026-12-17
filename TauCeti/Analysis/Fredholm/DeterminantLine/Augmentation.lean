@@ -132,27 +132,28 @@ private theorem detLineEquivOfBijectiveProd_symm_eq_neg_one_pow_smul {W : Type*}
 
 /-- Orientation transport along `T` read through the composition law for
 `T t = fst ∘ (T t).prod g`, for a normed space of conditions: if transport along the augmented
-path carries the generator of `det ((T a).prod g)` given by bijectivity to `r` times that of
-`det ((T b).prod g)`, then transport along `T` carries the element of `det (T a)` corresponding to
-`c ∈ det W` to `r` times the element of `det (T b)` corresponding to `c`. -/
+path carries the generator of `det ((T a).prod g)` given by bijectivity to `u` times that of
+`det ((T b).prod g)`, for a unit `u`, then transport along `T` carries the element of `det (T a)`
+corresponding to `c ∈ det W` to `u` times the element of `det (T b)` corresponding to `c`. -/
 private theorem detLineOrientationTransport_rayOfNeZero_detLineEquivOfBijectiveProd_symm_of_prod
     {W : Type*} [NormedAddCommGroup W] [NormedSpace ℝ W] [FiniteDimensional ℝ W]
     {g : E →L[ℝ] W} (hT : ContinuousOn T (uIcc a b)) (hF : ∀ t ∈ uIcc a b, IsFredholm (T t))
     (ha : Function.Bijective ((T a : E →ₗ[ℝ] F).prod (g : E →ₗ[ℝ] W)))
-    (hb : Function.Bijective ((T b : E →ₗ[ℝ] F).prod (g : E →ₗ[ℝ] W))) {r : ℝ} (hr : r ≠ 0)
+    (hb : Function.Bijective ((T b : E →ₗ[ℝ] F).prod (g : E →ₗ[ℝ] W))) (u : ℝˣ)
     (htr : detLineOrientationTransport (T := fun t ↦ (T t).prod g) a b
         ((prodₗᵢ ℝ).continuous.comp_continuousOn (hT.prodMk continuousOn_const))
         (fun t ht ↦ isFredholm_prod_iff.2 (hF t ht))
         (rayOfNeZero ℝ ((LinearMap.detLineEquivOfBijective ha).symm 1)
           ((LinearEquiv.map_ne_zero_iff _).2 one_ne_zero)) =
-      rayOfNeZero ℝ (r • (LinearMap.detLineEquivOfBijective hb).symm 1)
-        (smul_ne_zero hr ((LinearEquiv.map_ne_zero_iff _).2 one_ne_zero)))
+      u • rayOfNeZero ℝ ((LinearMap.detLineEquivOfBijective hb).symm 1)
+        ((LinearEquiv.map_ne_zero_iff _).2 one_ne_zero))
     {c : detLine ℝ W} (hc : c ≠ 0) :
     detLineOrientationTransport a b hT hF (rayOfNeZero ℝ
         (((T a : E →ₗ[ℝ] F).detLineEquivOfBijectiveProd (g : E →ₗ[ℝ] W) ha).symm c)
         ((LinearEquiv.map_ne_zero_iff _).2 hc)) =
-      rayOfNeZero ℝ (r • ((T b : E →ₗ[ℝ] F).detLineEquivOfBijectiveProd (g : E →ₗ[ℝ] W) hb).symm c)
-        (smul_ne_zero hr ((LinearEquiv.map_ne_zero_iff _).2 hc)) := by
+      u • rayOfNeZero ℝ (((T b : E →ₗ[ℝ] F).detLineEquivOfBijectiveProd (g : E →ₗ[ℝ] W) hb).symm c)
+        ((LinearEquiv.map_ne_zero_iff _).2 hc) := by
+  rw [smul_rayOfNeZero] at htr ⊢
   -- The projection `F × W → F` is Fredholm, since `T a = fst ∘ (T a).prod g` and `(T a).prod g`
   -- are, and transport is the identity along the constant path `fst`.
   have hfst : IsFredholm (ContinuousLinearMap.fst ℝ F W) :=
@@ -164,10 +165,14 @@ private theorem detLineOrientationTransport_rayOfNeZero_detLineEquivOfBijectiveP
     rw [detLineOrientationTransport_const]
     rfl
   -- The kernels and cokernels of all operators at the two ends are finite-dimensional.
-  obtain ⟨-, -, _, _, -⟩ := (isFredholm_prod_iff (L := g)).2 (hF a left_mem_uIcc)
-  obtain ⟨-, -, _, _, -⟩ := (isFredholm_prod_iff (L := g)).2 (hF b right_mem_uIcc)
-  obtain ⟨-, -, _, _, -⟩ := hF a left_mem_uIcc
-  obtain ⟨-, -, _, _, -⟩ := hF b right_mem_uIcc
+  have := (isFredholm_prod_iff (L := g)).2 (hF a left_mem_uIcc) |>.finite_ker
+  have := (isFredholm_prod_iff (L := g)).2 (hF a left_mem_uIcc) |>.finite_coker
+  have := (isFredholm_prod_iff (L := g)).2 (hF b right_mem_uIcc) |>.finite_ker
+  have := (isFredholm_prod_iff (L := g)).2 (hF b right_mem_uIcc) |>.finite_coker
+  have := (hF a left_mem_uIcc).finite_ker
+  have := (hF a left_mem_uIcc).finite_coker
+  have := (hF b right_mem_uIcc).finite_ker
+  have := (hF b right_mem_uIcc).finite_coker
   have := hfst.finite_ker
   have := hfst.finite_coker
   -- Transport along `T = fst ∘ (T t).prod g` commutes with the composition law, where
@@ -175,19 +180,19 @@ private theorem detLineOrientationTransport_rayOfNeZero_detLineEquivOfBijectiveP
   simp only [detLineEquivOfBijectiveProd_symm_eq_neg_one_pow_smul]
   refine (detLineOrientationTransport_clm_comp (f := fun t ↦ (T t).prod g)
     (g := fun _ ↦ ContinuousLinearMap.fst ℝ F W) _ continuousOn_const _ (fun _ _ ↦ hfst)
-    ((LinearEquiv.map_ne_zero_iff _).2 one_ne_zero) hw
-    (smul_ne_zero hr ((LinearEquiv.map_ne_zero_iff _).2 one_ne_zero)) hw htr htr').trans ?_
-  -- It remains to move `r` out of the composition law.
+    ((LinearEquiv.map_ne_zero_iff _).2 one_ne_zero) hw _ hw htr htr').trans ?_
+  -- It remains to move `u` out of the composition law.
   congr 1
   have key (x : ((T b).prod g : E →ₗ[ℝ] F × W).detLine)
       (y : (ContinuousLinearMap.fst ℝ F W : F × W →ₗ[ℝ] F).detLine) (s : ℝ) :
       s • (((T b).prod g : E →ₗ[ℝ] F × W).detLineCompEquiv
-          (ContinuousLinearMap.fst ℝ F W : F × W →ₗ[ℝ] F)).symm ((r • x) ⊗ₜ y) =
-        r • s • (((T b).prod g : E →ₗ[ℝ] F × W).detLineCompEquiv
+          (ContinuousLinearMap.fst ℝ F W : F × W →ₗ[ℝ] F)).symm ((u • x) ⊗ₜ y) =
+        u • s • (((T b).prod g : E →ₗ[ℝ] F × W).detLineCompEquiv
           (ContinuousLinearMap.fst ℝ F W : F × W →ₗ[ℝ] F)).symm (x ⊗ₜ y) := by
-    rw [← smul_tmul', map_smul, smul_comm]
-  -- The goal writes `(T b).prod g` once as a continuous and once as a plain linear map; the two
-  -- `prod`s agree by definition (`ContinuousLinearMap.coe_prod`).
+    rw [Units.smul_def, Units.smul_def, ← smul_tmul', map_smul, smul_comm]
+  -- The goal writes `(T b).prod g` once as a continuous and once as a plain linear map, inside
+  -- the type `det ((T b).prod g)`, so `ContinuousLinearMap.coe_prod` cannot be rewritten there;
+  -- the two `prod`s agree by definition.
   exact key _ _ _
 
 /-- `TauCeti.detLineOrientationTransport_rayOfNeZero_detLineEquivOfBijectiveProd_symm` for a
@@ -208,14 +213,54 @@ private theorem detLineOrientationTransport_rayOfNeZero_detLineEquivOfBijectiveP
     (prodₗᵢ ℝ).continuous.comp_continuousOn (hT.prodMk continuousOn_const)
   have htr := detLineOrientationTransport_rayOfNeZero_detLineEquivOfBijective_symm_one hP
     fun t ht ↦ isInvertible_iff_bijective.2 (hb t ht)
-  refine (detLineOrientationTransport_rayOfNeZero_detLineEquivOfBijectiveProd_symm_of_prod hT hF
-    (hb a left_mem_uIcc) (hb b right_mem_uIcc) one_ne_zero (htr.trans ((ray_eq_iff _ _).2 ?_))
-    hc).trans ((ray_eq_iff _ _).2 ?_)
-  · -- Both sides are the generator of `det ((T b).prod g)` given by bijectivity, with the `prod`
-    -- read once as a continuous and once as a plain linear map (`ContinuousLinearMap.coe_prod`).
-    rw [one_smul]
-    exact SameRay.rfl
-  · rw [one_smul]
+  exact (detLineOrientationTransport_rayOfNeZero_detLineEquivOfBijectiveProd_symm_of_prod hT hF
+    (hb a left_mem_uIcc) (hb b right_mem_uIcc) 1 (htr.trans (one_smul ℝˣ _).symm) hc).trans
+      (one_smul ℝˣ _)
+
+omit [CompleteSpace E] [CompleteSpace F] in
+/-- Following conditions `g : E → V` by an isomorphism `e : V ≃ W` keeps the augmented operator
+`T₀.prod g` bijective. -/
+private theorem bijective_prod_comp_of_bijective_prod {V W : Type*} [AddCommGroup V] [Module ℝ V]
+    [TopologicalSpace V] [AddCommGroup W] [Module ℝ W] [TopologicalSpace W] (e : V ≃L[ℝ] W)
+    {T₀ : E →L[ℝ] F} {g : E →L[ℝ] V}
+    (h : Function.Bijective ((T₀ : E →ₗ[ℝ] F).prod (g : E →ₗ[ℝ] V))) :
+    Function.Bijective ((T₀ : E →ₗ[ℝ] F).prod ((e : V →L[ℝ] W).comp g : E →ₗ[ℝ] W)) := by
+  have : (T₀ : E →ₗ[ℝ] F).prod ((e : V →L[ℝ] W).comp g : E →ₗ[ℝ] W) =
+      ((LinearEquiv.refl ℝ F).prodCongr e.toLinearEquiv).toLinearMap ∘ₗ
+        (T₀ : E →ₗ[ℝ] F).prod (g : E →ₗ[ℝ] V) := by
+    ext x <;> simp
+  rw [this, LinearMap.coe_comp]
+  exact ((LinearEquiv.refl ℝ F).prodCongr e.toLinearEquiv).bijective.comp h
+
+omit [CompleteSpace E] [CompleteSpace F] in
+/-- Following conditions `g : E → V` by an isomorphism `e : V ≃ W`, the element of `det T₀`
+corresponding to `c ∈ det V` is the element corresponding to the image of `c` in `det W`. -/
+private theorem detLineEquivOfBijectiveProd_symm_eq_comp {V W : Type*} [AddCommGroup V]
+    [Module ℝ V] [TopologicalSpace V] [FiniteDimensional ℝ V] [AddCommGroup W] [Module ℝ W]
+    [TopologicalSpace W] [FiniteDimensional ℝ W] (e : V ≃L[ℝ] W) {T₀ : E →L[ℝ] F}
+    {g : E →L[ℝ] V} (h : Function.Bijective ((T₀ : E →ₗ[ℝ] F).prod (g : E →ₗ[ℝ] V)))
+    (c : detLine ℝ V) :
+    ((T₀ : E →ₗ[ℝ] F).detLineEquivOfBijectiveProd (g : E →ₗ[ℝ] V) h).symm c =
+      ((T₀ : E →ₗ[ℝ] F).detLineEquivOfBijectiveProd ((e : V →L[ℝ] W).comp g : E →ₗ[ℝ] W)
+        (bijective_prod_comp_of_bijective_prod e h)).symm (e.toLinearEquiv.detLineCongr c) := by
+  rw [LinearMap.detLineEquivOfBijectiveProd_eq_trans_detLineCongr _ _ e.toLinearEquiv
+    (fun _ ↦ rfl) h (bijective_prod_comp_of_bijective_prod e h), LinearEquiv.symm_trans_apply,
+    LinearEquiv.symm_apply_apply]
+
+omit [CompleteSpace E] [CompleteSpace F] in
+/-- For a bijective augmented operator `T₀.prod g`, every orientation of `det T₀` is that of the
+element corresponding to some nonzero `c ∈ det V`. -/
+private theorem exists_eq_rayOfNeZero_detLineEquivOfBijectiveProd_symm {V : Type*}
+    [AddCommGroup V] [Module ℝ V] [TopologicalSpace V] [FiniteDimensional ℝ V] {T₀ : E →L[ℝ] F}
+    {g : E →L[ℝ] V} (h : Function.Bijective ((T₀ : E →ₗ[ℝ] F).prod (g : E →ₗ[ℝ] V)))
+    (o : Module.Ray ℝ (T₀ : E →ₗ[ℝ] F).detLine) :
+    ∃ (c : detLine ℝ V) (hc : c ≠ 0), o = rayOfNeZero ℝ
+      (((T₀ : E →ₗ[ℝ] F).detLineEquivOfBijectiveProd (g : E →ₗ[ℝ] V) h).symm c)
+      ((LinearEquiv.map_ne_zero_iff _).2 hc) := by
+  induction o using Module.Ray.ind with | h z hz => ?_
+  refine ⟨(T₀ : E →ₗ[ℝ] F).detLineEquivOfBijectiveProd (g : E →ₗ[ℝ] V) h z,
+    (LinearEquiv.map_ne_zero_iff _).2 hz, ?_⟩
+  simp only [LinearEquiv.symm_apply_apply]
 
 variable {V : Type*} [AddCommGroup V] [Module ℝ V] [TopologicalSpace V] [IsTopologicalAddGroup V]
   [ContinuousSMul ℝ V] [T2Space V] [FiniteDimensional ℝ V]
@@ -237,28 +282,12 @@ theorem detLineOrientationTransport_rayOfNeZero_detLineEquivOfBijectiveProd_symm
       rayOfNeZero ℝ (((T b : E →ₗ[ℝ] F).detLineEquivOfBijectiveProd (g : E →ₗ[ℝ] V)
           (hb b right_mem_uIcc)).symm c) ((LinearEquiv.map_ne_zero_iff _).2 hc) := by
   -- Read the conditions in the normed model `Fin n → ℝ` of `V`.
-  let e : V ≃ₗ[ℝ] (Fin (finrank ℝ V) → ℝ) := LinearEquiv.ofFinrankEq _ _ (by simp)
-  let g' : E →L[ℝ] Fin (finrank ℝ V) → ℝ :=
-    (LinearMap.toContinuousLinearMap (e : V →ₗ[ℝ] Fin (finrank ℝ V) → ℝ)).comp g
-  have hg' (x : E) : g' x = e (g x) := rfl
-  have hb' (t : ℝ) (ht : t ∈ uIcc a b) :
-      Function.Bijective ((T t : E →ₗ[ℝ] F).prod (g' : E →ₗ[ℝ] Fin (finrank ℝ V) → ℝ)) := by
-    have : (T t : E →ₗ[ℝ] F).prod (g' : E →ₗ[ℝ] Fin (finrank ℝ V) → ℝ) =
-        ((LinearEquiv.refl ℝ F).prodCongr e).toLinearMap ∘ₗ
-          (T t : E →ₗ[ℝ] F).prod (g : E →ₗ[ℝ] V) := by
-      ext x <;> simp [hg']
-    rw [this, LinearMap.coe_comp]
-    exact ((LinearEquiv.refl ℝ F).prodCongr e).bijective.comp (hb t ht)
-  have hE (t : ℝ) (ht : t ∈ uIcc a b) :
-      ((T t : E →ₗ[ℝ] F).detLineEquivOfBijectiveProd (g : E →ₗ[ℝ] V) (hb t ht)).symm c =
-        ((T t : E →ₗ[ℝ] F).detLineEquivOfBijectiveProd (g' : E →ₗ[ℝ] Fin (finrank ℝ V) → ℝ)
-          (hb' t ht)).symm (e.detLineCongr c) := by
-    rw [LinearMap.detLineEquivOfBijectiveProd_eq_trans_detLineCongr _ _ e hg' (hb t ht) (hb' t ht),
-      LinearEquiv.symm_trans_apply, LinearEquiv.symm_apply_apply]
-  have hc' : e.detLineCongr c ≠ 0 := (LinearEquiv.map_ne_zero_iff _).2 hc
-  simp only [hE a left_mem_uIcc, hE b right_mem_uIcc]
+  let e : V ≃L[ℝ] (Fin (finrank ℝ V) → ℝ) :=
+    (LinearEquiv.ofFinrankEq V (Fin (finrank ℝ V) → ℝ) (by simp)).toContinuousLinearEquiv
+  simp only [detLineEquivOfBijectiveProd_symm_eq_comp e]
   exact detLineOrientationTransport_rayOfNeZero_detLineEquivOfBijectiveProd_symm_of_normed hT hF
-    hb' hc'
+    (fun t ht ↦ bijective_prod_comp_of_bijective_prod e (hb t ht))
+    ((LinearEquiv.map_ne_zero_iff _).2 hc)
 
 /-- **Transport along bijective augmented operators keeps complex signs.** Let `T` be a path of
 operators which are continuous and Fredholm between `a` and `b`, and `g : E → V` continuous
@@ -274,14 +303,10 @@ theorem complexAugmentationSign_detLineOrientationTransport [Module ℂ V] {g : 
     (o : Module.Ray ℝ (T a : E →ₗ[ℝ] F).detLine) :
     (detLineOrientationTransport a b hT hF o).complexAugmentationSign (g : E →ₗ[ℝ] V) =
       o.complexAugmentationSign (g : E →ₗ[ℝ] V) := by
-  induction o using Module.Ray.ind with | h z hz => ?_
-  -- Write `z` as the element corresponding to `c ∈ det V`.
-  set c := (T a : E →ₗ[ℝ] F).detLineEquivOfBijectiveProd (g : E →ₗ[ℝ] V) (hb a left_mem_uIcc) z
-  have hc : c ≠ 0 := (LinearEquiv.map_ne_zero_iff _).2 hz
-  have hray : rayOfNeZero ℝ z hz = rayOfNeZero ℝ (((T a : E →ₗ[ℝ] F).detLineEquivOfBijectiveProd
-      (g : E →ₗ[ℝ] V) (hb a left_mem_uIcc)).symm c) ((LinearEquiv.map_ne_zero_iff _).2 hc) := by
-    simp only [c, LinearEquiv.symm_apply_apply]
-  rw [hray, detLineOrientationTransport_rayOfNeZero_detLineEquivOfBijectiveProd_symm hT hF hb hc]
+  -- Write `o` as the orientation of the element corresponding to some `c ∈ det V`.
+  obtain ⟨c, hc, rfl⟩ :=
+    exists_eq_rayOfNeZero_detLineEquivOfBijectiveProd_symm (hb a left_mem_uIcc) o
+  rw [detLineOrientationTransport_rayOfNeZero_detLineEquivOfBijectiveProd_symm hT hF hb hc]
   -- At both ends the sign is `1` exactly when `c` is complex positive.
   exact Module.Ray.complexAugmentationSign_rayOfNeZero_detLineEquivOfBijectiveProd_symm
     (hb a left_mem_uIcc) (hb b right_mem_uIcc) hc
@@ -314,12 +339,12 @@ private theorem
           (hb b right_mem_uIcc htb.ne')).symm c) ((LinearEquiv.map_ne_zero_iff _).2 hc) := by
   -- The augmented operators form a continuous path of Fredholm operators, with derivative
   -- `T'.prod 0` at `t₀`, along which transport multiplies the generators given by bijectivity by
-  -- `(-1) ^ k` across the regular crossing; a unit multiple `u • rayOfNeZero ℝ v _` of a ray is
-  -- `rayOfNeZero ℝ (↑u • v) _` by definition (`smul_rayOfNeZero`, `Units.smul_def`).
+  -- `(-1) ^ k` across the regular crossing.
   exact detLineOrientationTransport_rayOfNeZero_detLineEquivOfBijectiveProd_symm_of_prod hT hF
-    (hb a left_mem_uIcc hat.ne) (hb b right_mem_uIcc htb.ne') (Units.ne_zero _)
+    (hb a left_mem_uIcc hat.ne) (hb b right_mem_uIcc htb.ne') _
     (detLineOrientationTransport_rayOfNeZero_eq_neg_one_pow_smul hat htb _
-      (fun t ht ↦ isFredholm_prod_iff.2 (hF t ht)) hb (hd.clm_prod_const g) hΓ) hc
+      (fun t ht ↦ isFredholm_prod_iff.2 (hF t ht)) hb (hd.clm_prod (hasDerivAt_const t₀ g)) hΓ)
+    hc
 
 /-- **Transport across a regular crossing of augmented operators.** Let `T` be a path of operators
 which are continuous and Fredholm between `a < t₀ < b`, with derivative `T'` at `t₀`, and
@@ -351,18 +376,9 @@ theorem detLineOrientationTransport_rayOfNeZero_detLineEquivOfBijectiveProd_symm
     (LinearEquiv.ofFinrankEq V (Fin (finrank ℝ V) → ℝ) (by simp)).toContinuousLinearEquiv
   let g' : E →L[ℝ] Fin (finrank ℝ V) → ℝ := (e : V →L[ℝ] Fin (finrank ℝ V) → ℝ).comp g
   let Φ : (F × V) ≃L[ℝ] F × (Fin (finrank ℝ V) → ℝ) := (ContinuousLinearEquiv.refl ℝ F).prodCongr e
-  have hg' (x : E) : g' x = e (g x) := rfl
   have hΦ (t : ℝ) : (T t).prod g' = (Φ : F × V →L[ℝ] F × (Fin (finrank ℝ V) → ℝ)).comp
       ((T t).prod g) := by
     ext x <;> rfl
-  have hb' (t : ℝ) (ht : t ∈ uIcc a b) (hne : t ≠ t₀) :
-      Function.Bijective ((T t : E →ₗ[ℝ] F).prod (g' : E →ₗ[ℝ] Fin (finrank ℝ V) → ℝ)) := by
-    have h : (T t : E →ₗ[ℝ] F).prod (g' : E →ₗ[ℝ] Fin (finrank ℝ V) → ℝ) =
-        (Φ.toLinearEquiv : F × V →ₗ[ℝ] F × (Fin (finrank ℝ V) → ℝ)) ∘ₗ
-          (T t : E →ₗ[ℝ] F).prod (g : E →ₗ[ℝ] V) := by
-      ext x <;> rfl
-    rw [h, LinearMap.coe_comp]
-    exact Φ.bijective.comp (hb t ht hne)
   -- The kernels of the two augmented operators at `t₀` agree, and so do their crossing maps up
   -- to the isomorphism of cokernels induced by `Φ`.
   have hK : LinearMap.ker ((T t₀).prod g' : E →ₗ[ℝ] F × (Fin (finrank ℝ V) → ℝ)) =
@@ -381,19 +397,12 @@ theorem detLineOrientationTransport_rayOfNeZero_detLineEquivOfBijectiveProd_symm
           ContinuousLinearMap.prod_apply, zero_apply, coe_prodMap', Prod.map_snd, map_zero]
     rw [hK, h0, hΦ, parameterToCoker_comp_bijective_iff]
     exact hΓ
-  have hE (t : ℝ) (ht : t ∈ uIcc a b) (hne : t ≠ t₀) :
-      ((T t : E →ₗ[ℝ] F).detLineEquivOfBijectiveProd (g : E →ₗ[ℝ] V) (hb t ht hne)).symm c =
-        ((T t : E →ₗ[ℝ] F).detLineEquivOfBijectiveProd (g' : E →ₗ[ℝ] Fin (finrank ℝ V) → ℝ)
-          (hb' t ht hne)).symm ((e : V ≃ₗ[ℝ] Fin (finrank ℝ V) → ℝ).detLineCongr c) := by
-    rw [LinearMap.detLineEquivOfBijectiveProd_eq_trans_detLineCongr _ _ _ hg' (hb t ht hne)
-      (hb' t ht hne), LinearEquiv.symm_trans_apply, LinearEquiv.symm_apply_apply]
-  have hc' : (e : V ≃ₗ[ℝ] Fin (finrank ℝ V) → ℝ).detLineCongr c ≠ 0 :=
-    (LinearEquiv.map_ne_zero_iff _).2 hc
-  simp only [hE a left_mem_uIcc hat.ne, hE b right_mem_uIcc htb.ne']
+  simp only [detLineEquivOfBijectiveProd_symm_eq_comp e]
   rw [← hK]
   exact
     detLineOrientationTransport_rayOfNeZero_detLineEquivOfBijectiveProd_symm_of_crossing_of_normed
-      hat htb hT hF hb' hd hΓ' hc'
+      hat htb hT hF (fun t ht hne ↦ bijective_prod_comp_of_bijective_prod e (hb t ht hne)) hd hΓ'
+      ((LinearEquiv.map_ne_zero_iff _).2 hc)
 
 /-- **Complex signs across a regular crossing of augmented operators.** Under the hypotheses of
 `TauCeti.detLineOrientationTransport_rayOfNeZero_detLineEquivOfBijectiveProd_symm_of_crossing`,
@@ -413,16 +422,10 @@ theorem complexAugmentationSign_detLineOrientationTransport_of_crossing [Module 
     (detLineOrientationTransport a b hT hF o).complexAugmentationSign (g : E →ₗ[ℝ] V) =
       (-1) ^ finrank ℝ (LinearMap.ker ((T t₀).prod g : E →ₗ[ℝ] F × V)) *
         o.complexAugmentationSign (g : E →ₗ[ℝ] V) := by
-  induction o using Module.Ray.ind with | h z hz => ?_
-  -- Write `z` as the element corresponding to `c ∈ det V`.
-  set c := (T a : E →ₗ[ℝ] F).detLineEquivOfBijectiveProd (g : E →ₗ[ℝ] V)
-    (hb a left_mem_uIcc hat.ne) z
-  have hc : c ≠ 0 := (LinearEquiv.map_ne_zero_iff _).2 hz
-  have hray : rayOfNeZero ℝ z hz = rayOfNeZero ℝ (((T a : E →ₗ[ℝ] F).detLineEquivOfBijectiveProd
-      (g : E →ₗ[ℝ] V) (hb a left_mem_uIcc hat.ne)).symm c)
-      ((LinearEquiv.map_ne_zero_iff _).2 hc) := by
-    simp only [c, LinearEquiv.symm_apply_apply]
-  rw [hray, detLineOrientationTransport_rayOfNeZero_detLineEquivOfBijectiveProd_symm_of_crossing
+  -- Write `o` as the orientation of the element corresponding to some `c ∈ det V`.
+  obtain ⟨c, hc, rfl⟩ :=
+    exists_eq_rayOfNeZero_detLineEquivOfBijectiveProd_symm (hb a left_mem_uIcc hat.ne) o
+  rw [detLineOrientationTransport_rayOfNeZero_detLineEquivOfBijectiveProd_symm_of_crossing
     hat htb hT hF hb hd hΓ hc]
   -- At both ends the orientations of the elements corresponding to `c` have the same sign.
   have hs := Module.Ray.complexAugmentationSign_rayOfNeZero_detLineEquivOfBijectiveProd_symm

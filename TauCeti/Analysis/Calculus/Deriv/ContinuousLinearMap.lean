@@ -18,7 +18,8 @@ A curve whose derivative on a closed interval is killed by a continuous linear m
 image under that map on that interval. The derivative of the image of a curve under a continuous
 linear equivalence is the image of its derivative, with no differentiability hypothesis. The
 `HasDerivAt` chain rule for a continuous linear map applied to a curve holds in seminormed spaces.
-Bordering or augmenting a curve of operators by fixed maps differentiates through the curve.
+Bordering a curve of operators by fixed maps differentiates through the curve, and the curve
+of products `(T t).prod (g t)` of two curves of operators differentiates factorwise.
 Running a curve `G` of operators backwards in time and extending it off the range of a projection
 `P` by `1 - P` turns the operator ODE `G' = K G` at time `1 - u` into another operator ODE at `u`.
 
@@ -34,8 +35,8 @@ Running a curve `G` of operators backwards in time and extending it off the rang
   continuous linear map into a Hausdorff space.
 * `HasDerivAt.clm_prod_coprod_const`: the derivative of the bordered operators
   `(e, w) ↦ (T(t) e + σ w, q (e, w))` of a curve of operators `T`, for fixed `σ` and `q`.
-* `HasDerivAt.clm_prod_const`: the derivative `T'.prod 0` of the augmented operators
-  `e ↦ (T(t) e, g e)` of a curve of operators `T`, for fixed `g`.
+* `HasDerivAt.clm_prod`: the derivative `T'.prod g'` of the curve of operators
+  `e ↦ (T(t) e, g(t) e)`, for instance of operators `T` augmented by fixed conditions.
 * `HasDerivAt.clm_comp_add_one_sub`: if `G' = K G` and `P (G (P w)) = G (P w)` at time `1 - u`,
   for a projection `P` and a fixed operator `K`, then `A = G (1 - ·) ∘ P + (1 - P)` has derivative
   `(-K ∘ P) A (u)` at `u`.
@@ -118,16 +119,17 @@ theorem HasDerivAt.clm_prod_coprod_const {𝕜 G H V W : Type*} [NontriviallyNor
   exact (Φ.hasFDerivAt.comp_hasDerivAt t₀ hT).add_const D
 
 open ContinuousLinearMap in
-/-- A curve of operators `T` with derivative `T'` at `t₀`, augmented by a fixed operator `g`, has
-there the derivative `T'.prod 0`. -/
-theorem HasDerivAt.clm_prod_const {𝕜 G H W : Type*} [NontriviallyNormedField 𝕜]
+/-- Curves of operators `T` and `g` on a common space with derivatives `T'` and `g'` at `t₀` give
+the curve of operators `t ↦ (T t).prod (g t)` with derivative `T'.prod g'` there. -/
+theorem HasDerivAt.clm_prod {𝕜 G H W : Type*} [NontriviallyNormedField 𝕜]
     [NormedAddCommGroup G] [NormedSpace 𝕜 G] [NormedAddCommGroup H] [NormedSpace 𝕜 H]
-    [NormedAddCommGroup W] [NormedSpace 𝕜 W] {T : 𝕜 → G →L[𝕜] H} {T' : G →L[𝕜] H} {t₀ : 𝕜}
-    (hT : HasDerivAt T T' t₀) (g : G →L[𝕜] W) :
-    HasDerivAt (fun t ↦ (T t).prod g) (T'.prod 0) t₀ :=
+    [NormedAddCommGroup W] [NormedSpace 𝕜 W] {T : 𝕜 → G →L[𝕜] H} {T' : G →L[𝕜] H}
+    {g : 𝕜 → G →L[𝕜] W} {g' : G →L[𝕜] W} {t₀ : 𝕜} (hT : HasDerivAt T T' t₀)
+    (hg : HasDerivAt g g' t₀) :
+    HasDerivAt (fun t ↦ (T t).prod (g t)) (T'.prod g') t₀ :=
   (((prodₗᵢ 𝕜).toContinuousLinearEquiv : ((G →L[𝕜] H) × (G →L[𝕜] W)) ≃L[𝕜] (G →L[𝕜] H × W))
     : ((G →L[𝕜] H) × (G →L[𝕜] W)) →L[𝕜] (G →L[𝕜] H × W)).hasFDerivAt.comp_hasDerivAt t₀
-      (hT.prodMk (hasDerivAt_const t₀ g))
+      (hT.prodMk hg)
 
 /-- Let `G' = K G` at time `1 - u` for a family `G` of operators on `V` and a fixed operator `K`,
 and let `P` be a projection with `P (G (1 - u) (P w)) = G (1 - u) (P w)`. Then
