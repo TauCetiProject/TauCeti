@@ -48,9 +48,8 @@ theorem even_countP_darts_ne_iff (f : V → Bool) (p : G.Walk u v) :
     Even (p.darts.countP fun d => f d.fst ≠ f d.snd) ↔ f u = f v := by
   induction p with
   | nil => simp
-  | cons h p ih =>
+  | @cons a b c h p ih =>
     rw [darts_cons, List.countP_cons]
-    rename_i a b c
     cases ha : f a <;> cases hb : f b <;> cases hc : f c <;>
       simp_all [Nat.even_add_one]
 
@@ -60,8 +59,7 @@ theorem abs_sub_le_countP_darts_ne (f : V → R) (hf : ∀ ⦃a b⦄, G.Adj a b 
     (p : G.Walk u v) : |f u - f v| ≤ p.darts.countP fun d => f d.fst ≠ f d.snd := by
   induction p with
   | nil => simp
-  | cons h p ih =>
-    rename_i a b c
+  | @cons a b c h p ih =>
     rw [darts_cons, List.countP_cons]
     have htri := abs_sub_le (f a) (f b) (f c)
     by_cases hab : f a = f b
