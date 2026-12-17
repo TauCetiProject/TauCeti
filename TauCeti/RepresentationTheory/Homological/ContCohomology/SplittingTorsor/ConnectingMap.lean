@@ -256,7 +256,7 @@ private theorem proj_cupCochain_sectionCochain (s : S.AddSection) (m : ℕ)
 
 /-- The image of the splitting cochain in `Hom_pt(C, B)` is the differential of `σ`. -/
 private theorem cochainsMap_incl_splittingCochain (s : S.AddSection) :
-    (cochainsMap (ContinuousMonoidHom.id G)
+    (cochainsResMap (ContinuousMonoidHom.id G)
       (PointwiseHom.topRepMap S.incl S.incl_equivariant)).f 1 (S.splittingCochain s) =
       ((TopRep.homogeneousCochains (PointwiseHom.topRep G C B)).d 0 1).hom
         (S.sectionCochain s) := by
