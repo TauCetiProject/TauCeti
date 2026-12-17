@@ -5,32 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.GroupTheory.GroupAction.FixingSubgroup
 public import TauCeti.LinearAlgebra.BilinearForm.Orthogonal
 public import TauCeti.LinearAlgebra.SesquilinearForm.IsometryGroup
 
 /-!
 # Pointwise stabilizers and orthogonal complements
 
-An isometry in the pointwise stabilizer of a set fixes each of its elements,
-even for a sesquilinear form with values in another module.
 For a bilinear form, fixing a submodule pointwise preserves its orthogonal complement.
 Applying this to the complement itself gives a criterion for preserving the original submodule.
 -/
 
 public section
-
-namespace LinearMap
-
-/-- An isometry in the pointwise stabilizer of a set fixes each vector in that set. -/
-theorem apply_eq_of_mem_fixingSubgroup {R M N : Type*} [CommSemiring R]
-    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
-    {σ τ : R →+* R} (B : M →ₛₗ[σ] M →ₛₗ[τ] N) {s : Set M} {g : B.isometryGroup} {x : M}
-    (hg : g ∈ fixingSubgroup B.isometryGroup s) (hx : x ∈ s) :
-    (g : M ≃ₗ[R] M) x = x := by
-  simpa only [isometryGroup_smul_apply] using (mem_fixingSubgroup_iff _).mp hg x hx
-
-end LinearMap
 
 namespace LinearMap.BilinForm
 
