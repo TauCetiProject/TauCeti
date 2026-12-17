@@ -154,7 +154,9 @@ theorem lieBasis :
     ∀ i j : Fin 2, HasDerivAt (fun s ↦ (boost s).val.val i j) (lieB₁ i j) 0 ∧
       HasDerivAt (fun s ↦ (boostY s).val.val i j) (lieB₂ i j) 0 ∧
       HasDerivAt (fun s ↦ (rotation s).val.val i j) (lieB₃ i j) 0 :=
-  ⟨⟨lie_lieB₁_lieB₂, lie_lieB₂_lieB₃, lie_lieB₃_lieB₁⟩,
+  ⟨⟨(Ring.lie_def _ _).symm.trans lie_lieB₁_lieB₂,
+      (Ring.lie_def _ _).symm.trans lie_lieB₂_lieB₃,
+      (Ring.lie_def _ _).symm.trans lie_lieB₃_lieB₁⟩,
     fun s t ↦ ⟨boost_add s t, boostY_add s t, rotation_add s t⟩,
     fun i j ↦ ⟨hasDerivAt_boost_zero i j, hasDerivAt_boostY_zero i j, hasDerivAt_rotation_zero i j⟩⟩
 
