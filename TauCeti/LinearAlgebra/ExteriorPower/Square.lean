@@ -24,9 +24,9 @@ comparing the index set `{(i, j) | i < j}` with Mathlib's index set of two-eleme
 
 ## Main definitions
 
+* `exteriorPower.antisymmetrizeTwo`: antisymmetrization from the exterior square to the binary
+  tensor square.
 * `exteriorPower.wedgeTwo`: the projection from the binary tensor square to the exterior square.
-* `exteriorPower.toTensorProductTwo`: the antisymmetrization from the exterior square to the binary
-  tensor square, `u ∧ v ↦ u ⊗ₜ v - v ⊗ₜ u`.
 * `LinearMap.IsAlt.exteriorSquareEquiv`: the isomorphism `⋀²M ≃ N` induced by an alternating
   bilinear map carrying the ordered pairs of a basis of `M` to a basis of `N`.
 
@@ -142,25 +142,39 @@ theorem linearMap_ext_ιMulti_two {N : Type*} [AddCommGroup N] [Module R N]
     (h : ∀ u v : M, f (ιMulti R 2 ![u, v]) = g (ιMulti R 2 ![u, v])) : f = g :=
   linearMap_ext <| AlternatingMap.ext fun v ↦ by rw [← FinVec.etaExpand_eq v]; exact h (v 0) (v 1)
 
-/-- The antisymmetrization `u ∧ v ↦ u ⊗ₜ v - v ⊗ₜ u` from the exterior square to the binary
-tensor square. It is Mathlib's `exteriorPower.toTensorPower` in degree two, read in `M ⊗[R] M`,
-and needs no assumption on `2`. -/
-noncomputable def toTensorProductTwo : ⋀[R]^2 M →ₗ[R] M ⊗[R] M :=
+/-- Binary antisymmetrization sends an ordered wedge to the difference of the two
+ordered tensors. -/
+noncomputable def antisymmetrizeTwo : ⋀[R]^2 M →ₗ[R] M ⊗[R] M :=
   (TauCeti.tensorProductEquivTensorSquare R M).symm.toLinearMap ∘ₗ toTensorPower R M 2
 
-/-- The antisymmetrization sends `u ∧ v` to `u ⊗ₜ v - v ⊗ₜ u`. -/
+/-- Antisymmetrization on a pure wedge has coefficient one on the first ordering. -/
 @[simp]
-theorem toTensorProductTwo_ιMulti (u v : M) :
-    toTensorProductTwo (ιMulti R 2 ![u, v]) = u ⊗ₜ[R] v - v ⊗ₜ[R] u := by
-  simp [toTensorProductTwo]
+theorem antisymmetrizeTwo_ιMulti (u v : M) :
+    antisymmetrizeTwo (ιMulti R 2 ![u, v]) = u ⊗ₜ v - v ⊗ₜ u := by
+  simp only [antisymmetrizeTwo, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    toTensorPower_ιMulti_two, map_sub, TauCeti.tensorProductEquivTensorSquare_symm_tprod,
+    Equiv.swap_apply_left, Equiv.swap_apply_right, Matrix.cons_val_zero, Matrix.cons_val_one]
 
-/-- The antisymmetrization commutes with linear maps of the coefficient module. -/
-theorem toTensorProductTwo_comp_map {N : Type*} [AddCommGroup N] [Module R N] (f : M →ₗ[R] N) :
-    toTensorProductTwo ∘ₗ map 2 f = TensorProduct.map f f ∘ₗ toTensorProductTwo :=
-  LinearMap.ext fun x ↦ by
-    simp only [toTensorProductTwo, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-      ← LinearMap.comp_apply (toTensorPower R N 2), toTensorPower_comp_map,
-      TauCeti.tensorProductEquivTensorSquare_symm_map]
+/-- Projecting the antisymmetrized tensor back to the exterior square doubles the wedge. -/
+@[simp]
+theorem wedgeTwo_comp_antisymmetrizeTwo :
+    wedgeTwo ∘ₗ antisymmetrizeTwo = (2 : ℕ) • (LinearMap.id : ⋀[R]^2 M →ₗ[R] _) := by
+  rw [wedgeTwo, antisymmetrizeTwo, LinearMap.comp_assoc, LinearEquiv.comp_symm_assoc,
+    fromTensorPower_comp_toTensorPower 2, Nat.factorial_two]
+
+/-- Antisymmetrization after wedge projection subtracts the transposed tensor. -/
+@[simp]
+theorem antisymmetrizeTwo_comp_wedgeTwo :
+    antisymmetrizeTwo ∘ₗ wedgeTwo = LinearMap.id - (TensorProduct.comm R M M).toLinearMap :=
+  TensorProduct.ext' fun u v ↦ by simp
+
+/-- Binary antisymmetrization is natural in the coefficient module. -/
+theorem antisymmetrizeTwo_comp_map {N : Type*} [AddCommGroup N] [Module R N]
+    (f : M →ₗ[R] N) :
+    antisymmetrizeTwo ∘ₗ map 2 f = TensorProduct.map f f ∘ₗ antisymmetrizeTwo := by
+  rw [antisymmetrizeTwo, antisymmetrizeTwo, LinearMap.comp_assoc, toTensorPower_comp_map 2 f]
+  exact LinearMap.ext fun x ↦
+    TauCeti.tensorProductEquivTensorSquare_symm_map R M f (toTensorPower R M 2 x)
 
 end exteriorPower
 

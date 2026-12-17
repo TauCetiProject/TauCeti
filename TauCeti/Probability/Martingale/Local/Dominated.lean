@@ -69,7 +69,7 @@ theorem StronglyAdapted.martingale_of_locally_martingale_of_dominated [SigmaFini
     obtain ⟨b, hb, hdom⟩ := hbound t
     exact hb.mono' ((hX t).mono (F.le t)).aestronglyMeasurable
       (hdom.mono fun ω hω ↦ hω t le_rfl)
-  refine ⟨hX, fun s t hst ↦ ?_⟩
+  refine ⟨hX, fun {s t} hst ↦ ?_⟩
   obtain ⟨bs, hbs, hdoms⟩ := hbound s
   obtain ⟨bt, hbt, hdomt⟩ := hbound t
   have hcond := tendsto_condExp_unique (m := F s) (fun n ↦ Z n t) (fun n ↦ Z n s)

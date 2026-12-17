@@ -43,7 +43,7 @@ so currying the map in its second argument gives
   coproduct multiplied by the divided powers of the antisymmetric tensor.
 * `TauCeti.DividedPowerAlgebra.mapIncl_clebschGordan_dp_tmul_dp`: its value on
   `dp R (a + b) z ⊗ dp R j (x ∧ y)`.
-* `homogeneousToTensorProduct_comp_mapHomogeneousSubmodule_toTensorProductTwo_comp_map`:
+* `homogeneousToTensorProduct_comp_mapHomogeneousSubmodule_antisymmetrizeTwo_comp_map`:
   naturality of the divided powers of the antisymmetric tensor.
 * `TauCeti.DividedPowerAlgebra.clebschGordan_comp_map`: equivariance under linear maps of `M`.
 * `TauCeti.TensorPower.symmetricTensorsClebschGordan R M a b j`: the same map on invariant tensors
@@ -86,7 +86,7 @@ def clebschGordan (a b j : ℕ) :
     (tensorTensorTensorComm R _ _ _ _).toLinearMap ∘ₗ
       TensorProduct.map (homogeneousCoproduct R M a b)
         (homogeneousToTensorProduct R M M j ∘ₗ
-          mapHomogeneousSubmodule exteriorPower.toTensorProductTwo j)
+          mapHomogeneousSubmodule exteriorPower.antisymmetrizeTwo j)
 
 /-- Inside `Γ_R(M) ⊗[R] Γ_R(M)`, the Clebsch–Gordan map multiplies the coproduct of its first
 argument by the image of its second argument under `Γ(⋀²M) → Γ(M ⊗ M) → Γ(M) ⊗ Γ(M)`, the
@@ -95,7 +95,7 @@ theorem mapIncl_clebschGordan_tmul (a b j : ℕ) (t : Γₙ (a + b))
     (s : homogeneousSubmodule (R := R) (M := ⋀[R]^2 M) j) :
     mapIncl _ _ (clebschGordan R M a b j (t ⊗ₜ s)) =
       mapIncl _ _ (homogeneousCoproduct R M a b t) *
-        toTensorProduct R M M (map R exteriorPower.toTensorProductTwo s) := by
+        toTensorProduct R M M (map R exteriorPower.antisymmetrizeTwo s) := by
   rw [clebschGordan, LinearMap.comp_apply, LinearMap.comp_apply, TensorProduct.map_tmul,
     LinearEquiv.coe_toLinearMap, TauCeti.DirectSum.mapIncl_map_lift_gMulLHom, LinearMap.comp_apply,
     mapIncl_homogeneousToTensorProduct, coe_mapHomogeneousSubmodule_apply]
@@ -112,7 +112,7 @@ theorem mapIncl_clebschGordan_dp_tmul_dp (a b j : ℕ) (z x y : M) :
   have hneg : x ⊗ₜ[R] y - y ⊗ₜ[R] x = x ⊗ₜ[R] y + (-1 : R) • (y ⊗ₜ[R] x) := by
     rw [neg_one_smul, sub_eq_add_neg]
   rw [mapIncl_clebschGordan_tmul, homogeneousCoproduct_dp, map_apply_dp,
-    exteriorPower.toTensorProductTwo_ιMulti, hneg, dp_add, map_sum, Finset.mul_sum]
+    exteriorPower.antisymmetrizeTwo_ιMulti, hneg, dp_add, map_sum, Finset.mul_sum]
   refine Finset.sum_congr rfl fun p _ ↦ ?_
   rw [map_mul, dp_smul, map_smul, toTensorProduct_dp_tmul, toTensorProduct_dp_tmul]
   simp only [mapIncl, TensorProduct.map_tmul, Submodule.subtype_apply,
@@ -122,15 +122,15 @@ theorem mapIncl_clebschGordan_dp_tmul_dp (a b j : ℕ) (z x y : M) :
 /-- The divided powers of the antisymmetric tensor are natural: the map
 `Γ^j_R(⋀²M) → Γ^j_R(M) ⊗[R] Γ^j_R(M)` through which `clebschGordan` acts on its second argument
 commutes with the maps induced by a linear map `f : M → N`, acting on `⋀²M` through `⋀²f`. -/
-theorem homogeneousToTensorProduct_comp_mapHomogeneousSubmodule_toTensorProductTwo_comp_map
+theorem homogeneousToTensorProduct_comp_mapHomogeneousSubmodule_antisymmetrizeTwo_comp_map
     (j : ℕ) (f : M →ₗ[R] N) :
     homogeneousToTensorProduct R N N j ∘ₗ
-        mapHomogeneousSubmodule exteriorPower.toTensorProductTwo j ∘ₗ
+        mapHomogeneousSubmodule exteriorPower.antisymmetrizeTwo j ∘ₗ
           mapHomogeneousSubmodule (exteriorPower.map 2 f) j =
       TensorProduct.map (mapHomogeneousSubmodule f j) (mapHomogeneousSubmodule f j) ∘ₗ
         homogeneousToTensorProduct R M M j ∘ₗ
-          mapHomogeneousSubmodule exteriorPower.toTensorProductTwo j := by
-  rw [mapHomogeneousSubmodule_comp, exteriorPower.toTensorProductTwo_comp_map,
+          mapHomogeneousSubmodule exteriorPower.antisymmetrizeTwo j := by
+  rw [mapHomogeneousSubmodule_comp, exteriorPower.antisymmetrizeTwo_comp_map,
     ← mapHomogeneousSubmodule_comp, ← LinearMap.comp_assoc,
     homogeneousToTensorProduct_comp_mapHomogeneousSubmodule, LinearMap.comp_assoc]
 
@@ -144,14 +144,14 @@ theorem clebschGordan_comp_map (a b j : ℕ) (f : M →ₗ[R] N) :
   refine TensorProduct.ext' fun t s ↦ ?_
   have hΔ := LinearMap.congr_fun (homogeneousCoproduct_comp_mapHomogeneousSubmodule a b f) t
   have hθ := LinearMap.congr_fun
-    (homogeneousToTensorProduct_comp_mapHomogeneousSubmodule_toTensorProductTwo_comp_map j f) s
+    (homogeneousToTensorProduct_comp_mapHomogeneousSubmodule_antisymmetrizeTwo_comp_map j f) s
   simp only [LinearMap.comp_apply] at hΔ hθ
   simp only [clebschGordan, LinearMap.comp_apply, TensorProduct.map_tmul, hΔ, hθ,
     LinearEquiv.coe_toLinearMap]
   -- Both sides are now bilinear in the coproduct and the antisymmetric power.
   generalize homogeneousCoproduct R M a b t = X
   generalize homogeneousToTensorProduct R M M j
-    (mapHomogeneousSubmodule exteriorPower.toTensorProductTwo j s) = Y
+    (mapHomogeneousSubmodule exteriorPower.antisymmetrizeTwo j s) = Y
   induction X using TensorProduct.inductionOn with
   | tmul x₁ x₂ =>
     induction Y using TensorProduct.inductionOn with

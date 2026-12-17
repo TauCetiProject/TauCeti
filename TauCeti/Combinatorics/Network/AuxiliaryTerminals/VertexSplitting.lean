@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Network.AuxiliaryTerminals.Paths
-public import TauCeti.Combinatorics.Network.VertexSplitting
+public import TauCeti.Combinatorics.Network.VertexSplitting.Basic
 
 /-!
 # Auxiliary terminals after vertex splitting
