@@ -267,9 +267,10 @@ private lemma isWeakNodalDomain_pathCosVec_one_nonneg {n : ℕ} (hn : 0 < n) :
   rw [isWeakNodalDomain_iff]
   refine ⟨connected_induce_pathGraph_of_ordConnected ?_ ?_, ?_, ?_⟩
   · refine ⟨fun x hx y hy z hz => ?_⟩
-    rw [Set.mem_uIcc] at hz
     simp only [Set.mem_ofPred_eq] at hx hy ⊢
-    rcases hz with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> omega
+    have h1 : (x : ℕ) ≤ z := hz.1
+    have h2 : (z : ℕ) ≤ y := hz.2
+    omega
   · exact ⟨⟨0, hn⟩, by simp only [Set.mem_ofPred_eq]; omega⟩
   · intro x hx y hy
     exact mul_nonneg (pathCosVec_one_nonneg hx) (pathCosVec_one_nonneg hy)
@@ -295,9 +296,10 @@ private lemma isWeakNodalDomain_pathCosVec_one_nonpos {n : ℕ} (hn : 0 < n) :
   rw [isWeakNodalDomain_iff]
   refine ⟨connected_induce_pathGraph_of_ordConnected ?_ ?_, ?_, ?_⟩
   · refine ⟨fun x hx y hy z hz => ?_⟩
-    rw [Set.mem_uIcc] at hz
     simp only [Set.mem_ofPred_eq] at hx hy ⊢
-    rcases hz with ⟨h1, h2⟩ | ⟨h1, h2⟩ <;> omega
+    have h1 : (x : ℕ) ≤ z := hz.1
+    have h2 : (z : ℕ) ≤ y := hz.2
+    omega
   · exact ⟨⟨n - 1, by omega⟩, by simp only [Set.mem_ofPred_eq]; omega⟩
   · intro x hx y hy
     exact mul_nonneg_of_nonpos_of_nonpos (pathCosVec_one_nonpos hx)
