@@ -51,6 +51,12 @@ Substituting `x ↦ -x` turns `x² - x + 1` into the polynomial `x² + x + 1` of
   Kronecker symbol `(-3 | p)` at every prime `p`.
 * `CongruenceSubgroup.gamma0EllipticTwo_eq_card`, `CongruenceSubgroup.gamma0EllipticThree_eq_card`:
   the rational closed forms are the counts `ε₂` and `ε₃`.
+* `CongruenceSubgroup.gamma0EllipticTwo_mul`, `CongruenceSubgroup.gamma0EllipticThree_mul`: `ε₂`
+  and `ε₃` are multiplicative; their values at prime powers are
+  `CongruenceSubgroup.gamma0EllipticTwo_two_pow`,
+  `CongruenceSubgroup.gamma0EllipticTwo_prime_pow_of_ne_two`,
+  `CongruenceSubgroup.gamma0EllipticThree_three_pow` and
+  `CongruenceSubgroup.gamma0EllipticThree_prime_pow_of_ne_three`.
 
 ## References
 
@@ -374,5 +380,59 @@ theorem gamma0EllipticThree_eq_card :
       TauCeti.cardStabilizerOnOrbit q = 3} := by
   rw [gamma0EllipticThree_def]
   exact_mod_cast (TauCeti.card_orderThreeElliptic_Gamma0_eq_prod N).symm
+
+@[simp]
+theorem gamma0EllipticTwo_one : gamma0EllipticTwo 1 = 1 := by
+  simp [gamma0EllipticTwo_def]
+
+@[simp]
+theorem gamma0EllipticThree_one : gamma0EllipticThree 1 = 1 := by
+  simp [gamma0EllipticThree_def]
+
+/-- `ε₂` is multiplicative: `ε₂(m n) = ε₂(m) ε₂(n)` for coprime `m` and `n`. -/
+theorem gamma0EllipticTwo_mul {m n : ℕ} (h : m.Coprime n) :
+    gamma0EllipticTwo (m * n) = gamma0EllipticTwo m * gamma0EllipticTwo n := by
+  simp only [gamma0EllipticTwo_def, h.isPrimePow_dvd_mul (by decide : IsPrimePow 4),
+    h.primeFactors_mul, Finset.prod_union h.disjoint_primeFactors]
+  split_ifs <;> simp_all
+
+/-- `ε₃` is multiplicative: `ε₃(m n) = ε₃(m) ε₃(n)` for coprime `m` and `n`. -/
+theorem gamma0EllipticThree_mul {m n : ℕ} (h : m.Coprime n) :
+    gamma0EllipticThree (m * n) = gamma0EllipticThree m * gamma0EllipticThree n := by
+  have h9 : IsPrimePow 9 := by simpa using Nat.prime_three.isPrimePow.pow two_ne_zero
+  simp only [gamma0EllipticThree_def, h.isPrimePow_dvd_mul h9, h.primeFactors_mul,
+    Finset.prod_union h.disjoint_primeFactors]
+  split_ifs <;> simp_all
+
+/-- `ε₂(2 ^ k)` is `1` for `k ≤ 1` and `0` for `k ≥ 2`. -/
+theorem gamma0EllipticTwo_two_pow (k : ℕ) :
+    gamma0EllipticTwo (2 ^ k) = if k ≤ 1 then 1 else 0 := by
+  rcases k with _ | _ | k
+  · simp
+  · simp [gamma0EllipticTwo_def, Nat.prime_two.primeFactors, (by decide : ¬4 ∣ 2)]
+  · simp [gamma0EllipticTwo_def, (Nat.pow_dvd_pow 2 (by omega) : 2 ^ 2 ∣ 2 ^ (k + 2))]
+
+/-- `ε₂(p ^ k) = 1 + χ₄(p)` for an odd prime `p` and `k ≥ 1`. -/
+theorem gamma0EllipticTwo_prime_pow_of_ne_two {p k : ℕ} (hp : p.Prime) (hp2 : p ≠ 2)
+    (hk : k ≠ 0) : gamma0EllipticTwo (p ^ k) = 1 + ZMod.χ₄ p := by
+  have h4 : ¬4 ∣ p ^ k := fun h ↦ hp2 ((Nat.prime_dvd_prime_iff_eq Nat.prime_two hp).1
+    (Nat.prime_two.dvd_of_dvd_pow ((by norm_num : 2 ∣ 4).trans h))).symm
+  simp [gamma0EllipticTwo_def, h4, Nat.primeFactors_prime_pow hk hp]
+
+/-- `ε₃(3 ^ k)` is `1` for `k ≤ 1` and `0` for `k ≥ 2`. -/
+theorem gamma0EllipticThree_three_pow (k : ℕ) :
+    gamma0EllipticThree (3 ^ k) = if k ≤ 1 then 1 else 0 := by
+  rcases k with _ | _ | k
+  · simp
+  · simp [gamma0EllipticThree_def, Nat.prime_three.primeFactors, (by decide : ¬9 ∣ 3),
+      (by decide : legendreSym 3 3 = 0)]
+  · simp [gamma0EllipticThree_def, (Nat.pow_dvd_pow 3 (by omega) : 3 ^ 2 ∣ 3 ^ (k + 2))]
+
+/-- `ε₃(p ^ k) = 1 + (p | 3)` for a prime `p ≠ 3` and `k ≥ 1`. -/
+theorem gamma0EllipticThree_prime_pow_of_ne_three {p k : ℕ} (hp : p.Prime) (hp3 : p ≠ 3)
+    (hk : k ≠ 0) : gamma0EllipticThree (p ^ k) = 1 + legendreSym 3 p := by
+  have h9 : ¬9 ∣ p ^ k := fun h ↦ hp3 ((Nat.prime_dvd_prime_iff_eq Nat.prime_three hp).1
+    (Nat.prime_three.dvd_of_dvd_pow ((by norm_num : 3 ∣ 9).trans h))).symm
+  simp [gamma0EllipticThree_def, h9, Nat.primeFactors_prime_pow hk hp]
 
 end CongruenceSubgroup

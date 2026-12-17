@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.Fuchsian.Arithmetic.Basic
 public import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 public import Mathlib.Data.ZMod.Units
+import Mathlib.Data.Finset.NatDivisors
 import Mathlib.Data.Nat.Totient
 import Mathlib.Data.Nat.Squarefree
 import TauCeti.Data.Int.GCD
@@ -43,6 +44,8 @@ Every cusp is `γ • ∞` for some `γ ∈ SL(2, ℤ)`. For `γ` and `γ'` with
 * `TauCeti.card_cuspOrbit_Gamma0`: the cusp count `ε∞ = ∑_{g ∣ N} φ(gcd(g, N / g))`.
 * `TauCeti.card_cuspOrbit_Gamma0_of_prime`: `Γ₀(p)` has two cusps.
 * `CongruenceSubgroup.gamma0Cusps_eq_card`: the rational closed form is the count `ε∞`.
+* `CongruenceSubgroup.gamma0Cusps_mul`, `CongruenceSubgroup.gamma0Cusps_prime_pow`: `ε∞` is
+  multiplicative, and `ε∞(p ^ k) = p ^ ⌊k / 2⌋ + p ^ ⌊(k - 1) / 2⌋` for `k ≥ 1`.
 
 ## References
 
@@ -286,5 +289,52 @@ image in `PSL(2, ℝ)`. -/
 theorem gamma0Cusps_eq_card (N : ℕ) [NeZero N] :
     gamma0Cusps N = Nat.card ((Gamma0 N).map sl2zToPSL2R).CuspOrbit := by
   simp [gamma0Cusps_def, TauCeti.card_cuspOrbit_Gamma0]
+
+@[simp]
+theorem gamma0Cusps_one : gamma0Cusps 1 = 1 := by
+  simp [gamma0Cusps_def]
+
+/-- The cusp count is multiplicative: `ε∞(m n) = ε∞(m) ε∞(n)` for coprime `m` and `n`. A divisor
+of `m n` is a product `d e` of divisors `d ∣ m` and `e ∣ n`, and then
+`gcd(d e, m n / (d e)) = gcd(d, m / d) gcd(e, n / e)` with coprime factors. -/
+theorem gamma0Cusps_mul {m n : ℕ} (h : m.Coprime n) :
+    gamma0Cusps (m * n) = gamma0Cusps m * gamma0Cusps n := by
+  classical
+  simp only [gamma0Cusps_def]
+  rw [Nat.divisors_mul, Finset.mul_def, Finset.sum_image h.mul_injOn_divisors, Finset.sum_product,
+    Finset.sum_mul_sum]
+  refine Finset.sum_congr rfl fun d hd ↦ Finset.sum_congr rfl fun e he ↦ ?_
+  have hd := Nat.dvd_of_mem_divisors hd
+  have he := Nat.dvd_of_mem_divisors he
+  have hdn : (n / e).Coprime d :=
+    ((h.coprime_dvd_left hd).coprime_dvd_right (Nat.div_dvd_of_dvd he)).symm
+  have hme : (m / d).Coprime e := (h.coprime_dvd_left (Nat.div_dvd_of_dvd hd)).coprime_dvd_right he
+  have hgg : (d.gcd (m / d)).Coprime (e.gcd (n / e)) :=
+    (h.coprime_dvd_left ((Nat.gcd_dvd_left _ _).trans hd)).coprime_dvd_right
+      ((Nat.gcd_dvd_left _ _).trans he)
+  rw [← Nat.div_mul_div_comm hd he, Nat.gcd_comm,
+    ((h.coprime_dvd_left hd).coprime_dvd_right he).gcd_mul, hdn.gcd_mul_right_cancel,
+    hme.gcd_mul_left_cancel, Nat.gcd_comm (m / d), Nat.gcd_comm (n / e), Nat.totient_mul hgg,
+    Nat.cast_mul]
+
+/-- **The cusp count of `Γ₀(p ^ k)`**: for a prime `p` and `k ≥ 1`,
+`ε∞(p ^ k) = p ^ ⌊k / 2⌋ + p ^ ⌊(k - 1) / 2⌋`, that is `2 p ^ j` for `k = 2 j + 1` and
+`(p + 1) p ^ (j - 1)` for `k = 2 j`. The divisor `p ^ i` contributes `φ(p ^ min(i, k - i))`, and
+the totients of `p ^ i` for `i ≤ j` sum to `p ^ j`. -/
+theorem gamma0Cusps_prime_pow {p k : ℕ} (hp : p.Prime) (hk : k ≠ 0) :
+    gamma0Cusps (p ^ k) = p ^ (k / 2) + p ^ ((k - 1) / 2) := by
+  have hsum (j : ℕ) : ∑ i ∈ Finset.range (j + 1), (p ^ i).totient = p ^ j := by
+    rw [← Nat.sum_divisors_prime_pow hp, Nat.sum_totient]
+  have key : ∑ i ∈ Finset.range (k + 1), ((p ^ i).gcd (p ^ k / p ^ i)).totient =
+      p ^ (k / 2) + p ^ ((k - 1) / 2) := by
+    rw [show k + 1 = k / 2 + 1 + ((k - 1) / 2 + 1) by omega, Finset.sum_range_add, ← hsum (k / 2),
+      ← hsum ((k - 1) / 2), ← Finset.sum_range_reflect _ ((k - 1) / 2 + 1)]
+    congr 1 <;> refine Finset.sum_congr rfl fun i hi ↦ ?_ <;> rw [Finset.mem_range] at hi
+    · rw [Nat.pow_div (by omega) hp.pos, Nat.gcd_eq_left (Nat.pow_dvd_pow p (by omega))]
+    · rw [Nat.pow_div (by omega) hp.pos, Nat.gcd_eq_right (Nat.pow_dvd_pow p (by omega))]
+      congr 2
+      omega
+  simp only [gamma0Cusps_def, Nat.sum_divisors_prime_pow hp]
+  exact_mod_cast key
 
 end CongruenceSubgroup
