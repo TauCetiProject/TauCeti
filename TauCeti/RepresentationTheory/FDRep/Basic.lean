@@ -97,9 +97,9 @@ of `Representation.Equiv` apply to isomorphic objects.
 * `FDRep.comp_hom_hom_hom_apply`: a composite of finite-representation morphisms evaluates
   by successive application on the underlying vectors.
 * `FDRep.op_smul_apply`: the opposite-endomorphism action is precomposition on underlying vectors.
-* `FDRep.tensorUnit_ρ`, `FDRep.tensor_ρ`, and `FDRep.tprodEquiv`: the actions on the tensor unit
-  and on a tensor product, read on the underlying linear maps and as a `Representation.Equiv` with
-  `Representation.tprod`.
+* `FDRep.tensorUnit_ρ`, `FDRep.tensorUnit_ρ_eq_trivial`, `FDRep.tensor_ρ`, and
+  `FDRep.tprodEquiv`: the actions on the tensor unit and on a tensor product, read on the
+  underlying linear maps and as a `Representation.Equiv` with `Representation.tprod`.
 * `FDRep.of_ρ_eq_self`: rebundling the representation carried by an object returns that object.
 * `FDRep.ofShrinkEquiv`: `FDRep.ofShrink ρ` carries a representation equivalent to `ρ`, whence
   `FDRep.finrank_ofShrink` and `FDRep.character_ofShrink`.
@@ -359,6 +359,17 @@ maps: this is `CategoryTheory.Action.tensorUnit_ρ` stated for `FDRep.ρ` rather
 `Action.ρ`, the `FDRep` counterpart of Mathlib's `Rep.tensorUnit_ρ`. -/
 theorem tensorUnit_ρ {R : Type u} {G : Type v} [CommRing R] [Monoid G] (g : G) :
     (𝟙_ (FDRep R G)).ρ g = LinearMap.id := (rfl)
+
+open MonoidalCategory in
+/-- **The tensor unit of `FDRep R G` carries the trivial representation**: its action is
+`Representation.trivial R G R`, since both actions are the identity, by `FDRep.tensorUnit_ρ`.
+This is the object-level `FDRep` counterpart of Mathlib's `Rep.tensorUnit_ρ`, which Mathlib
+states only pointwise for `FDRep`. -/
+theorem tensorUnit_ρ_eq_trivial {R : Type u} {G : Type v} [CommRing R] [Monoid G] :
+    (𝟙_ (FDRep R G)).ρ = Representation.trivial R G R := by
+  apply MonoidHom.ext
+  intro g
+  exact tensorUnit_ρ g
 
 open MonoidalCategory in
 /-- **`G` acts diagonally on a tensor product in `FDRep R G`**, read on the underlying linear

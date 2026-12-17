@@ -62,18 +62,6 @@ variable {R K k G : Type u} [CommRing R] [IsDomain R] [IsDiscreteValuationRing R
 
 section FDRepReduction
 
-omit [IsDomain R] [IsDiscreteValuationRing R] [Finite G] in
-/-- The tensor unit of `FDRep R G` carries the trivial representation: its action is
-`Representation.trivial R G R`, since both actions are the identity, by
-`FDRep.tensorUnit_ρ`. This is the identification used silently, through definitional
-equality, in `fdRepReductionK0_tensorUnit` below. -/
-private lemma fdRepTensorUnit_ρ_eq_trivial :
-    (MonoidalCategoryStruct.tensorUnit (FDRep R G)).ρ =
-      _root_.Representation.trivial R G R := by
-  apply MonoidHom.ext
-  intro g
-  exact FDRep.tensorUnit_ρ g
-
 /-- The reduction class of the tensor unit is `1`. -/
 private lemma fdRepReductionK0_tensorUnit
     (hπ_surj : Surjective (algebraMap R k))
@@ -89,7 +77,7 @@ private lemma fdRepReductionK0_tensorUnit
       (MonoidalCategoryStruct.tensorUnit (FDRep R G)).ρ) : FDRep K G) ≅
       MonoidalCategoryStruct.tensorUnit (FDRep K G) :=
     baseChangeFDRepUnitIso (k := R) K
-  rw [fdRepTensorUnit_ρ_eq_trivial] at hunitK
+  rw [FDRep.tensorUnit_ρ_eq_trivial] at hunitK
   have htriv₀ := FDRep.isoToEquiv hunitK
   rw [FDRep.of_ρ'] at htriv₀
   let htriv : (_root_.Representation.baseChange K
@@ -107,7 +95,7 @@ private lemma fdRepReductionK0_tensorUnit
         (MonoidalCategoryStruct.tensorUnit (FDRep R G)).ρ) : FDRep k G) ≅
         MonoidalCategoryStruct.tensorUnit (FDRep k G) :=
       baseChangeFDRepUnitIso (k := R) k
-    rw [fdRepTensorUnit_ρ_eq_trivial] at hunitk
+    rw [FDRep.tensorUnit_ρ_eq_trivial] at hunitk
     exact ExactK0.of_congr hunitk
   rw [hunit, map_one]
 
