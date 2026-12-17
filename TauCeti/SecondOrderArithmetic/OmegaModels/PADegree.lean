@@ -106,6 +106,7 @@ theorem mem_dnc2Tree_iff {X : Set ℕ} {σ : List Bool} :
   Iff.rfl
 
 /-- Infinite branches of `dnc2Tree X` are precisely the `DNC₂(X)` functions. -/
+@[simp]
 theorem isBranch_dnc2Tree_iff {X : Set ℕ} {f : ℕ → Bool} :
     Descriptive.Tree.IsBranch (dnc2Tree X) f ↔ IsDNC2 X f := by
   rw [Descriptive.Tree.isBranch_iff, isDNC2_iff]

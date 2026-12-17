@@ -186,6 +186,14 @@ theorem extendsBits_setOf_getElem?_eq_some_true {σ : List Bool} :
   intro z b hz
   simp [hz]
 
+/-- `A` extends `List.ofFn f` exactly when membership in `A` at every index `i : Fin m` matches
+`f i`. -/
+@[simp]
+theorem extendsBits_ofFn {A : Set ℕ} {m : ℕ} {f : Fin m → Bool} :
+    A.ExtendsBits (List.ofFn f) ↔ ∀ i : Fin m, (i : ℕ) ∈ A ↔ f i = true := by
+  rw [extendsBits_iff_getElem]
+  simp [Fin.forall_iff]
+
 /-- Every set `A` extends its length-`m` membership prefix `(List.range m).map (decide (· ∈ A))`. -/
 theorem extendsBits_map_range (A : Set ℕ) [DecidablePred (· ∈ A)] (m : ℕ) :
     A.ExtendsBits ((List.range m).map fun z => decide (z ∈ A)) := by

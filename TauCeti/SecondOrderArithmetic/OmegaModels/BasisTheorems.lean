@@ -125,14 +125,6 @@ private theorem mem_eval_join_of_evaln_joinPrefixAnswers {A X : Set ℕ} {σ : L
   rw [← setAnswers_join_eq_joinPrefixAnswers hA hlt, Code.setAnswers_apply] at hy
   simp [Option.some.inj hy]
 
-/-- The set `{n | f n = true}` coded by a binary sequence `f : ℕ → Bool` extends every finite
-initial segment `Descriptive.Tree.initialSegment f m`. -/
-theorem extendsBits_initialSegment (f : ℕ → Bool) (m : ℕ) :
-    ({n | f n = true}).ExtendsBits (Descriptive.Tree.initialSegment f m) := by
-  rw [Set.extendsBits_iff_getElem]
-  intro z hz
-  simp [Descriptive.Tree.initialSegment_def]
-
 private theorem exists_evaln_joinPrefixAnswers_of_mem_eval_join {X : Set ℕ} {f : ℕ → Bool}
     {c : Code} {n y : ℕ} (hy : y ∈ Code.eval (({m | f m = true}).join X).oracle c n) :
     ∃ (k : ℕ) (d : Code.Halt),
@@ -146,7 +138,7 @@ private theorem exists_evaln_joinPrefixAnswers_of_mem_eval_join {X : Set ℕ} {f
     have huse := Code.evaln_use_le hd
     rw [Descriptive.Tree.length_initialSegment]
     exact (Set.mem_Iio.1 hz).trans_le (huse.trans (by omega))
-  exact setAnswers_join_eq_joinPrefixAnswers (extendsBits_initialSegment f k) hlt
+  exact setAnswers_join_eq_joinPrefixAnswers (by simp [Descriptive.Tree.initialSegment_def]) hlt
 
 /-! ### Relativized Low Basis Theorem -/
 
@@ -246,7 +238,7 @@ private theorem lowForcingTree_jump_iff {X : Set ℕ} {T : Descriptive.tree Bool
       | some d =>
         exact False.elim (hdom (Set.mem_jump.2 (Part.dom_iff_mem.2
           ⟨d.output, mem_eval_join_of_evaln_joinPrefixAnswers
-            (extendsBits_initialSegment f m) hrun⟩)))
+            (by simp [Descriptive.Tree.initialSegment_def]) hrun⟩)))
     · exact hm.2 e' heL k hk
 
 /-- **Relativized Low Basis Theorem** (Jockusch–Soare): every infinite `X`-computable binary
