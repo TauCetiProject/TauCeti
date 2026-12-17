@@ -88,13 +88,13 @@ the functor object wrappers first. -/
 theorem coe_invariantsExtendScalarsIso_hom_app_tmul (V : SmoothRep.{max v t} A G) (b : B)
     (v : (invariantsFunctor A U).obj V) :
     Subtype.val ((invariantsExtendScalarsIso B U hU).hom.app V (b ⊗ₜ[A, algebraMap A B] v)) =
-      b ⊗ₜ[A] Subtype.val v :=
-  -- Evaluating NatIso.ofComponents and Iso.trans unfolds ModuleCat composition and
-  -- LinearEquiv.toModuleIso.hom. Use congrArg to convert the ring-hom tensor inside the
-  -- resulting application, since rw cannot match the two module structures on B.
-  (congrArg (fun x ↦ Subtype.val (invariantsExtendScalarsEquiv B U hU V x))
-    (ModuleCat.extendScalarsAlgebraMapIso_hom_tmul ((invariantsFunctor A U).obj V) b v)).trans
-      (coe_invariantsExtendScalarsEquiv_tmul B U hU V b v)
+      b ⊗ₜ[A] Subtype.val v := by
+  simp only [invariantsExtendScalarsIso, NatIso.ofComponents_hom_app, Iso.trans_hom,
+    ModuleCat.hom_comp, LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom]
+  -- The ring-hom tensor and the algebra tensor use definitionally equal module structures on B.
+  erw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+    ModuleCat.extendScalarsAlgebraMapIso_hom_tmul]
+  exact coe_invariantsExtendScalarsEquiv_tmul B U hU V b v
 
 /-- The inverse component extends the averaging projection into the invariant submodule
 and transports its value to the tensor presentation of `ModuleCat.extendScalars`. -/
@@ -104,9 +104,9 @@ theorem invariantsExtendScalarsIso_inv_app_apply (V : SmoothRep.{max v t} A G)
       (ModuleCat.extendScalarsAlgebraMapIso ((invariantsFunctor A U).obj V)).inv
         ((isProj_smoothAverage (V.obj.ρ.comp U.subtype) hU).codRestrict.baseChange B
           (Subtype.val x)) := by
-  -- The inverse of the composite component applies the linear equivalence backwards first.
-  change (ModuleCat.extendScalarsAlgebraMapIso ((invariantsFunctor A U).obj V)).inv
-    ((invariantsExtendScalarsEquiv B U hU V).symm x) = _
+  simp only [invariantsExtendScalarsIso, NatIso.ofComponents_inv_app, Iso.trans_inv,
+    ModuleCat.hom_comp, LinearMap.comp_apply, LinearEquiv.toModuleIso_inv,
+    ModuleCat.hom_ofHom, LinearEquiv.coe_toLinearMap]
   apply congrArg
   rw [invariantsExtendScalarsEquiv, LinearEquiv.symm_trans_apply,
     invariantsBaseChangeEquivOfHasUnitProOrder_symm_apply, LinearEquiv.ofEq_symm,
