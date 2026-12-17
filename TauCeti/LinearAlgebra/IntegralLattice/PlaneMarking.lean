@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Order.Chebyshev
 public import TauCeti.LinearAlgebra.IntegralLattice.Isometry.Reflection
 public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.NormShell
 public import TauCeti.LinearAlgebra.IntegralLattice.Orthogonal.Splitting
@@ -20,6 +19,8 @@ public import TauCeti.LinearAlgebra.IntegralLattice.Scaling
 public import TauCeti.LinearAlgebra.IntegralLattice.Unit
 public import TauCeti.LinearAlgebra.Matrix.Cartan.EChainOrder
 import TauCeti.Algebra.Group.Submonoid.Telescoping
+import TauCeti.Data.Int.MulPred
+import TauCeti.LinearAlgebra.QuadraticForm.LightCone
 
 /-!
 # The plane-marking lattice `P_r`, its root system, and its Weyl group
@@ -105,29 +106,31 @@ theorem signature_planeMarkingLattice (r : ℕ) : (planeMarkingLattice r).signat
 
 /-- The coordinate identification `ℤ × (Fin r → ℤ) ≃ₗ[ℤ] P_r`. -/
 noncomputable def planeMarkingCoordsEquiv (r : ℕ) :
-    (ℤ × (Fin r → ℤ)) ≃ₗ[ℤ] planeMarkingLattice r where
-  toFun p := ⟨((p.1 : ℚ), fun i ↦ (p.2 i : ℚ)),
-    (mem_planeMarkingLattice_carrier_iff r _).mpr ⟨⟨p.1, rfl⟩, fun i ↦ ⟨p.2 i, rfl⟩⟩⟩
-  invFun x :=
-    (((mem_planeMarkingLattice_carrier_iff r x.val).mp x.property).1.choose,
-      fun i ↦ (((mem_planeMarkingLattice_carrier_iff r x.val).mp x.property).2 i).choose)
-  left_inv p := by
-    have hm := (mem_planeMarkingLattice_carrier_iff r ((p.1 : ℚ), fun i ↦ (p.2 i : ℚ))).mp
-      ((mem_planeMarkingLattice_carrier_iff r _).mpr ⟨⟨p.1, rfl⟩, fun i ↦ ⟨p.2 i, rfl⟩⟩)
-    exact Prod.ext (Int.cast_injective hm.1.choose_spec)
-      (funext fun i ↦ Int.cast_injective (hm.2 i).choose_spec)
-  right_inv x := Subtype.ext <| Prod.ext
-    ((mem_planeMarkingLattice_carrier_iff r x.val).mp x.property).1.choose_spec
-    (funext fun i ↦ (((mem_planeMarkingLattice_carrier_iff r x.val).mp x.property).2 i).choose_spec)
-  map_add' _ _ := Subtype.ext <| by ext <;> simp
-  map_smul' _ _ := Subtype.ext <| by ext <;> simp
+    (ℤ × (Fin r → ℤ)) ≃ₗ[ℤ] planeMarkingLattice r :=
+  let e := (LinearEquiv.ofInjective (Algebra.linearMap ℤ ℚ) Int.cast_injective).trans
+    (LinearEquiv.ofEq _ (rankOne 1).carrier (by
+      ext x
+      rw [LinearMap.mem_range, mem_rankOne_carrier_iff]
+      rfl))
+  (e.prodCongr (unitLatticeBasis (Fin r)).equivFun.symm).trans
+    (orthogonalSumCarrierEquiv (rankOne 1) (-unitLattice (Fin r))).symm
 
 theorem coe_planeMarkingCoordsEquiv_fst (r : ℕ) (p : ℤ × (Fin r → ℤ)) :
-    ((planeMarkingCoordsEquiv r p : planeMarkingLattice r) : ℚ × (Fin r → ℚ)).1 = (p.1 : ℚ) := (rfl)
+    ((planeMarkingCoordsEquiv r p : planeMarkingLattice r) : ℚ × (Fin r → ℚ)).1 = (p.1 : ℚ) := by
+  unfold planeMarkingCoordsEquiv
+  -- The carrier coercion is written for `P_r`; the equivalence lands in the orthogonal sum.
+  erw [LinearEquiv.trans_apply, LinearEquiv.prodCongr_apply,
+    coe_orthogonalSumCarrierEquiv_symm_apply]
+  simp only [LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply]
+  exact LinearEquiv.ofInjective_apply (Algebra.linearMap ℤ ℚ) p.1
 
 theorem coe_planeMarkingCoordsEquiv_snd (r : ℕ) (p : ℤ × (Fin r → ℤ)) (i : Fin r) :
-    ((planeMarkingCoordsEquiv r p : planeMarkingLattice r) : ℚ × (Fin r → ℚ)).2 i = (p.2 i : ℚ) :=
-  (rfl)
+    ((planeMarkingCoordsEquiv r p : planeMarkingLattice r) : ℚ × (Fin r → ℚ)).2 i =
+      (p.2 i : ℚ) := by
+  unfold planeMarkingCoordsEquiv
+  erw [LinearEquiv.trans_apply, LinearEquiv.prodCongr_apply,
+    coe_orthogonalSumCarrierEquiv_symm_apply]
+  simp [Pi.basisFun_apply, Pi.single_apply]
 
 /-- The `h`-coordinate functional on `P_r`. -/
 noncomputable def planeMarkingHCoeff (r : ℕ) : planeMarkingLattice r →ₗ[ℤ] ℤ :=
@@ -375,18 +378,10 @@ theorem isEven_planeMarkingOrthogonalLattice (r : ℕ) :
   intro ⟨x, hx⟩
   have ha : 3 * planeMarkingHCoeff r x + ∑ i, planeMarkingECoeff r x i = 0 :=
     (mem_planeMarkingOrthogonalSubmodule_iff_coords r x).mp hx
-  have hnorm : (planeMarkingLattice r).integralNorm x =
-      planeMarkingHCoeff r x * (planeMarkingHCoeff r x + 1) -
-        ∑ i, planeMarkingECoeff r x i * (planeMarkingECoeff r x i + 1) +
-          (3 * planeMarkingHCoeff r x + ∑ i, planeMarkingECoeff r x i) -
-            4 * planeMarkingHCoeff r x := by
-    rw [integralNorm_planeMarkingLattice]; simp only [sq, mul_add, mul_one, Finset.sum_add_distrib]
-    ring
-  have hsum_even : Even (∑ i, planeMarkingECoeff r x i * (planeMarkingECoeff r x i + 1)) :=
-    Finset.sum_induction _ _ (fun _ _ ha hb ↦ ha.add hb) ⟨0, rfl⟩
-      fun i _ ↦ Int.even_mul_succ_self _
-  rw [hnorm, ha, add_zero]
-  exact ((Int.even_mul_succ_self _).sub hsum_even).sub ⟨2 * planeMarkingHCoeff r x, by ring⟩
+  change Even ((planeMarkingLattice r).integralNorm x)
+  rw [integralNorm_planeMarkingLattice, Int.even_sub,
+    Int.even_pow' (by decide : 2 ≠ 0), Int.even_sum_sq_iff, Int.even_iff, Int.even_iff]
+  omega
 
 private theorem sq_sum_planeMarkingECoeff_of_mem {r : ℕ} {x : planeMarkingLattice r}
     (hx : x ∈ planeMarkingOrthogonalSubmodule r) :
@@ -401,25 +396,29 @@ theorem isPosDef_neg_planeMarkingOrthogonalLattice {r : ℕ} (hr : r ≤ 8) :
     (-planeMarkingOrthogonalLattice r).IsPosDef := by
   rw [isPosDef_iff_posDef_integralNorm]
   intro s hs
-  set x := (planeMarkingOrthogonalCarrierEquiv r).symm s
-  have hx : s = planeMarkingOrthogonalCarrierEquiv r x :=
-    ((planeMarkingOrthogonalCarrierEquiv r).apply_symm_apply s).symm
-  have hs0 : x ≠ 0 := fun h ↦ hs (by rw [hx, h, LinearEquiv.map_zero])
-  have hnorm : (-planeMarkingOrthogonalLattice r).integralNorm s =
-      ∑ i, planeMarkingECoeff r x.val i ^ 2 - planeMarkingHCoeff r x.val ^ 2 := by
-    rw [hx, integralNorm_neg_planeMarkingOrthogonalCarrierEquiv, integralNorm_planeMarkingLattice]
-    ring
-  have ha : 3 * planeMarkingHCoeff r x.val + ∑ i, planeMarkingECoeff r x.val i = 0 :=
-    (mem_planeMarkingOrthogonalSubmodule_iff_coords r x.val).mp x.property
-  have hcs := sq_sum_le_card_mul_sum_sq (s := Finset.univ)
-    (f := fun i ↦ planeMarkingECoeff r x.val i)
-  rw [Finset.card_univ, Fintype.card_fin, sq_sum_planeMarkingECoeff_of_mem x.property] at hcs
-  by_contra hnpos
-  have hsum0 : ∑ i, planeMarkingECoeff r x.val i ^ 2 ≤ 0 := by rw [hnorm] at hnpos; nlinarith
-  have hall0 : ∀ i, planeMarkingECoeff r x.val i = 0 := fun i ↦ sq_eq_zero_iff.mp <| le_antisymm
-    ((Finset.single_le_sum (fun _ _ ↦ sq_nonneg _) (Finset.mem_univ i)).trans hsum0) (sq_nonneg _)
-  have hc0 : planeMarkingHCoeff r x.val = 0 := by simp [hall0] at ha; omega
-  exact hs0 (Subtype.ext (planeMarkingLattice_ext (by simpa using hc0) (by simpa using hall0)))
+  obtain ⟨x, rfl⟩ := (planeMarkingOrthogonalCarrierEquiv r).surjective s
+  rw [integralNorm_neg_planeMarkingOrthogonalCarrierEquiv, neg_pos]
+  by_contra! hnorm
+  let L := planeMarkingLattice r
+  have hsig : L.sigPos = 1 := congrArg Prod.fst (signature_planeMarkingLattice r)
+  have ha : 0 < L.norm (planeMarkingAnticanonical r : ℚ × (Fin r → ℚ)) := by
+    rw [← L.integralNorm_cast, integralNorm_planeMarkingAnticanonical]
+    exact_mod_cast (show (0 : ℤ) < 9 - (r : ℤ) by omega)
+  have hpair : L.form (planeMarkingAnticanonical r) x.val = 0 := by
+    rw [← L.integralForm_cast]
+    exact_mod_cast (mem_planeMarkingOrthogonalSubmodule_iff r x.val).mp x.property
+  have hx : 0 ≤ L.norm x.val := by
+    rw [← L.integralNorm_cast]
+    exact_mod_cast hnorm
+  have hzero := QuadraticForm.eq_zero_of_polar_eq_zero_of_nonneg
+    (Q := L.form.toQuadraticMap) (y := (planeMarkingAnticanonical r : ℚ × (Fin r → ℚ)))
+    ((LinearMap.BilinForm.nondegenerate_toQuadraticMap_iff L.isSymm).mpr
+      (isUnimodular_planeMarkingLattice r).nondegenerate) hsig.le
+    (by simpa only [norm_apply, LinearMap.BilinMap.toQuadraticMap_apply] using ha)
+    (by rw [LinearMap.BilinMap.polar_toQuadraticMap, L.isSymm.eq x.val, hpair, add_zero])
+    (by simpa only [norm_apply, LinearMap.BilinMap.toQuadraticMap_apply] using hx)
+  exact hs ((planeMarkingOrthogonalCarrierEquiv r).map_eq_zero_iff.mpr
+    (Subtype.ext (Subtype.ext hzero)))
 
 /-- For `r ≤ 8`, `R_r = a^⊥` is negative definite. -/
 theorem isNegDef_planeMarkingOrthogonalLattice {r : ℕ} (hr : r ≤ 8) :
@@ -462,18 +461,24 @@ theorem coe_planeMarkingRootsEquiv_apply (r : ℕ) (α : planeMarkingRoots r) :
         ℚ ⊗[ℤ] planeMarkingOrthogonalSubmodule r) =
       1 ⊗ₜ[ℤ] (⟨α.val, ((mem_planeMarkingRoots_iff r _).mp α.property).1⟩ :
         planeMarkingOrthogonalSubmodule r) := by
-  change (planeMarkingOrthogonalCarrierEquiv r
-      ⟨α.val, ((mem_planeMarkingRoots_iff r _).mp α.property).1⟩ :
-      ℚ ⊗[ℤ] planeMarkingOrthogonalSubmodule r) = _
-  simp
+  unfold planeMarkingRootsEquiv
+  -- The composition uses the subtype given by the two root conditions.
+  erw [Equiv.trans_apply]
+  simp only [Equiv.subtypeEquiv_apply, LinearEquiv.coe_toEquiv,
+    coe_planeMarkingOrthogonalCarrierEquiv_apply]
+  exact congrArg (fun s : planeMarkingOrthogonalSubmodule r ↦ (1 : ℚ) ⊗ₜ[ℤ] s)
+    (Subtype.ext (Equiv.subtypeSubtypeEquivSubtypeInter_symm_apply_coe_coe _ _ α))
 
 /-- The inverse of `planeMarkingRootsEquiv` recovers the underlying vector in `P_r`. -/
 @[simp]
 theorem coe_planeMarkingRootsEquiv_symm_apply (r : ℕ)
     (s : (-planeMarkingOrthogonalLattice r).vectorsOfNorm 2) :
     ((planeMarkingRootsEquiv r).symm s : planeMarkingLattice r) =
-      ((planeMarkingOrthogonalCarrierEquiv r).symm s.val).val :=
-  (rfl)
+      ((planeMarkingOrthogonalCarrierEquiv r).symm s.val).val := by
+  unfold planeMarkingRootsEquiv
+  erw [Equiv.symm_trans_apply]
+  simp only [Equiv.subtypeEquiv_symm, Equiv.subtypeEquiv_apply, LinearEquiv.coe_symm_toEquiv]
+  erw [Equiv.symm_symm, Equiv.subtypeSubtypeEquivSubtypeInter_apply_coe]
 
 /-- For `r ≤ 8`, the root set `Δ_r` is finite. -/
 theorem finite_planeMarkingRoots {r : ℕ} (hr : r ≤ 8) : (planeMarkingRoots r).Finite :=
@@ -687,23 +692,14 @@ noncomputable def negPlaneMarkingOrthogonalLatticeIsometryThree :
   refine Isometry.ofGramMatrixEq
     ((planeMarkingSimpleRootBasis 3 (by omega)).reindex (finSumFinEquiv (m := 2) (n := 1)).symm)
     (orthogonalSumBasis _ _
-      (((DynkinType.A 2).simpleRootBasis (DynkinType.isSimplyLaced_A 2)).reindex
-        (finCongr (DynkinType.rank_A 2)))
-      (((DynkinType.A 1).simpleRootBasis (DynkinType.isSimplyLaced_A 1)).reindex
-        (finCongr (DynkinType.rank_A 1)))) ?_
-  have hA2 : (DynkinType.A 2).cartanMatrix.submatrix (finCongr (DynkinType.rank_A 2)).symm
-      (finCongr (DynkinType.rank_A 2)).symm = CartanMatrix.A 2 := by
-    ext a b
-    simp only [DynkinType.cartanMatrix_A, CartanMatrix.A]
-    fin_cases a <;> fin_cases b <;> decide
-  have hA1 : (DynkinType.A 1).cartanMatrix.submatrix (finCongr (DynkinType.rank_A 1)).symm
-      (finCongr (DynkinType.rank_A 1)).symm = CartanMatrix.A 1 := by
-    ext a b
-    simp only [DynkinType.cartanMatrix_A, CartanMatrix.A]
-    fin_cases a; fin_cases b; decide
-  rw [gramMatrix_orthogonalSum, gramMatrix_reindex, gramMatrix_reindex, gramMatrix_reindex,
-    DynkinType.gramMatrix_simpleRootBasis, DynkinType.gramMatrix_simpleRootBasis, hA2, hA1,
-    gramMatrix_neg_planeMarkingSimpleRootBasis le_rfl]
+      ((DynkinType.A 2).simpleRootBasis (DynkinType.isSimplyLaced_A 2))
+      ((DynkinType.A 1).simpleRootBasis (DynkinType.isSimplyLaced_A 1))) ?_
+  have htarget := gramMatrix_orthogonalSum _ _
+    ((DynkinType.A 2).simpleRootBasis (DynkinType.isSimplyLaced_A 2))
+    ((DynkinType.A 1).simpleRootBasis (DynkinType.isSimplyLaced_A 1))
+  simp only [DynkinType.gramMatrix_simpleRootBasis, DynkinType.cartanMatrix_A] at htarget
+  refine Eq.trans ?_ htarget.symm
+  rw [gramMatrix_reindex, gramMatrix_neg_planeMarkingSimpleRootBasis le_rfl]
   ext i j
   simp only [Matrix.submatrix_apply, Equiv.symm_symm, CartanMatrix.eChain_apply, CartanMatrix.A]
   rcases i with i | i <;> rcases j with j | j <;> fin_cases i <;> fin_cases j <;> decide
@@ -714,16 +710,15 @@ theorem negPlaneMarkingOrthogonalLatticeIsometryThree_carrierEquiv_apply_basis
     negPlaneMarkingOrthogonalLatticeIsometryThree.carrierEquiv
         (planeMarkingSimpleRootBasis 3 le_rfl (finSumFinEquiv i)) =
       orthogonalSumBasis _ _
-        (((DynkinType.A 2).simpleRootBasis (DynkinType.isSimplyLaced_A 2)).reindex
-          (finCongr (DynkinType.rank_A 2)))
-        (((DynkinType.A 1).simpleRootBasis (DynkinType.isSimplyLaced_A 1)).reindex
-          (finCongr (DynkinType.rank_A 1))) i := by
+        ((DynkinType.A 2).simpleRootBasis (DynkinType.isSimplyLaced_A 2))
+        ((DynkinType.A 1).simpleRootBasis (DynkinType.isSimplyLaced_A 1)) i := by
   apply Subtype.ext
   have hi := Basis.reindex_apply (planeMarkingSimpleRootBasis 3 le_rfl)
     (finSumFinEquiv (m := 2) (n := 1)).symm i
   rw [Equiv.symm_symm] at hi
-  rw [← hi, Isometry.coe_carrierEquiv_apply,
-    negPlaneMarkingOrthogonalLatticeIsometryThree, Isometry.ofGramMatrixEq_apply_basis]
+  rw [← hi, Isometry.coe_carrierEquiv_apply]
+  unfold negPlaneMarkingOrthogonalLatticeIsometryThree
+  exact Isometry.ofGramMatrixEq_apply_basis _ _ _ i
 
 /-- For `r = 3`, there are `8` roots. -/
 theorem ncard_planeMarkingRoots_three : (planeMarkingRoots 3).ncard = 8 := by
@@ -741,12 +736,11 @@ noncomputable def negPlaneMarkingOrthogonalLatticeIsometryFour :
     Isometry (-planeMarkingOrthogonalLattice 4)
       ((DynkinType.A 4).rootLattice (DynkinType.isSimplyLaced_A 4)) := by
   refine Isometry.ofGramMatrixEq (planeMarkingSimpleRootBasis 4 (by omega))
-    (((DynkinType.A 4).simpleRootBasis (DynkinType.isSimplyLaced_A 4)).reindex
-      (finCongr (DynkinType.rank_A 4))) ?_
-  rw [gramMatrix_neg_planeMarkingSimpleRootBasis (by omega), gramMatrix_reindex,
-    DynkinType.gramMatrix_simpleRootBasis]
+    ((DynkinType.A 4).simpleRootBasis (DynkinType.isSimplyLaced_A 4)) ?_
+  refine Eq.trans ?_ ((DynkinType.A 4).gramMatrix_simpleRootBasis _).symm
+  rw [gramMatrix_neg_planeMarkingSimpleRootBasis (by omega), DynkinType.cartanMatrix_A]
   ext i j
-  simp only [CartanMatrix.eChain_apply, DynkinType.cartanMatrix_A, CartanMatrix.A]
+  simp only [CartanMatrix.eChain_apply, CartanMatrix.A]
   fin_cases i <;> fin_cases j <;> decide
 
 /-- The rank-four isometry identifies the simple-root basis with that of `A₄` in order. -/
@@ -755,9 +749,9 @@ theorem negPlaneMarkingOrthogonalLatticeIsometryFour_carrierEquiv_apply_basis (i
         (planeMarkingSimpleRootBasis 4 (by omega) i) =
       (DynkinType.A 4).simpleRootBasis (DynkinType.isSimplyLaced_A 4) i := by
   apply Subtype.ext
-  rw [Isometry.coe_carrierEquiv_apply, negPlaneMarkingOrthogonalLatticeIsometryFour,
-    Isometry.ofGramMatrixEq_apply_basis, Basis.reindex_apply]
-  congr 2
+  rw [Isometry.coe_carrierEquiv_apply]
+  unfold negPlaneMarkingOrthogonalLatticeIsometryFour
+  exact Isometry.ofGramMatrixEq_apply_basis _ _ _ i
 
 /-- For `r = 4`, there are `20` roots. -/
 theorem ncard_planeMarkingRoots_four : (planeMarkingRoots 4).ncard = 20 := by
@@ -771,13 +765,12 @@ noncomputable def negPlaneMarkingOrthogonalLatticeIsometryFive :
     Isometry (-planeMarkingOrthogonalLattice 5)
       ((DynkinType.D 5).rootLattice (DynkinType.isSimplyLaced_D 5)) := by
   refine Isometry.ofGramMatrixEq ((planeMarkingSimpleRootBasis 5 (by omega)).reindex Fin.revPerm)
-    (((DynkinType.D 5).simpleRootBasis (DynkinType.isSimplyLaced_D 5)).reindex
-      (finCongr (DynkinType.rank_D 5))) ?_
+    ((DynkinType.D 5).simpleRootBasis (DynkinType.isSimplyLaced_D 5)) ?_
+  refine Eq.trans ?_ ((DynkinType.D 5).gramMatrix_simpleRootBasis _).symm
   rw [gramMatrix_reindex, gramMatrix_neg_planeMarkingSimpleRootBasis (by omega),
-    gramMatrix_reindex, DynkinType.gramMatrix_simpleRootBasis]
+    DynkinType.cartanMatrix_D]
   ext i j
-  simp only [Matrix.submatrix_apply, CartanMatrix.eChain_apply, DynkinType.cartanMatrix_D,
-    CartanMatrix.D]
+  simp only [Matrix.submatrix_apply, CartanMatrix.eChain_apply, CartanMatrix.D]
   fin_cases i <;> fin_cases j <;> decide
 
 /-- The rank-five isometry identifies the simple-root basis with that of `D₅` in reverse order. -/
@@ -786,10 +779,9 @@ theorem negPlaneMarkingOrthogonalLatticeIsometryFive_carrierEquiv_apply_basis (i
         (planeMarkingSimpleRootBasis 5 (by omega) (Fin.revPerm.symm i)) =
       (DynkinType.D 5).simpleRootBasis (DynkinType.isSimplyLaced_D 5) i := by
   apply Subtype.ext
-  rw [← Basis.reindex_apply (e := Fin.revPerm), Isometry.coe_carrierEquiv_apply,
-    negPlaneMarkingOrthogonalLatticeIsometryFive, Isometry.ofGramMatrixEq_apply_basis,
-    Basis.reindex_apply]
-  congr 2
+  rw [← Basis.reindex_apply (e := Fin.revPerm), Isometry.coe_carrierEquiv_apply]
+  unfold negPlaneMarkingOrthogonalLatticeIsometryFive
+  exact Isometry.ofGramMatrixEq_apply_basis _ _ _ i
 
 /-- For `r = 5`, there are `40` roots. -/
 theorem ncard_planeMarkingRoots_five : (planeMarkingRoots 5).ncard = 40 := by
