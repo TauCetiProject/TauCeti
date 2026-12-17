@@ -61,6 +61,25 @@ theorem intervalProjectionSymbol_one_smul_id (a b ξ : ℝ) :
   rw [intervalProjectionSymbol_apply_one, intervalProjectionSymbol_apply]
   split_ifs <;> simp
 
+/-- A nonzero affine change of frequency transports an interval projection. Negative
+dilations reverse its endpoints. No ordering of the original endpoints is needed. -/
+theorem intervalProjectionSymbol_comp_sub_div (a b u r ξ : ℝ) (hr : r ≠ 0) :
+    intervalProjectionSymbol X a b ((ξ - u) / r) =
+      intervalProjectionSymbol X (if 0 < r then u + r * a else u + r * b)
+        (if 0 < r then u + r * b else u + r * a) ξ := by
+  simp only [intervalProjectionSymbol_apply]
+  rcases hr.lt_or_gt with hr | hr
+  · simp only [not_lt_of_ge hr.le, ite_false]
+    congr 1
+    rw [lt_div_iff_of_neg hr, div_lt_iff_of_neg hr]
+    apply propext
+    constructor <;> rintro ⟨h₁, h₂⟩ <;> constructor <;> nlinarith
+  · simp only [hr, ite_true]
+    congr 1
+    rw [lt_div_iff₀ hr, div_lt_iff₀ hr]
+    apply propext
+    constructor <;> rintro ⟨h₁, h₂⟩ <;> constructor <;> nlinarith
+
 /-- An empty interval has zero projection symbol. -/
 @[simp]
 theorem intervalProjectionSymbol_eq_zero {a b : ℝ} (hab : b ≤ a) :
