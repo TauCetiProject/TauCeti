@@ -20,6 +20,7 @@ import Mathlib.Analysis.Analytic.IsolatedZeros
 import Mathlib.Analysis.SpecialFunctions.NonIntegrable
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.Analysis.Calculus.ContDiff.Cutoff
 import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 import TauCeti.Analysis.Calculus.DifferentialForm.Const
 import TauCeti.Analysis.Calculus.DifferentialForm.Regularity
@@ -60,7 +61,8 @@ where `χ` is a cutoff function vanishing near `0` and equal to `1` above a thre
 * `χ(s) τ` and `Θ` are smooth (`contDiff_cutoffPhaseForm`, `contDiff_cutoffCurrent`);
 * `Θ` is closed (`extDeriv_cutoffCurrent`);
 * `Θ` vanishes where `s > c`, because there `dτ = db`; hence its support lies in `{s ≤ c}`
-  (`tsupport_cutoffCurrent_subset`);
+  (`tsupport_cutoffCurrent_subset`), and it has compact support when `s > c` outside a compact
+  set (`hasCompactSupport_cutoffCurrent`);
 * `Θ` and `χ(s) τ` are invariant under gauge transformations
   `(b, α) ↦ (b - Im (u⁻¹ du), u α)` by unit-modulus functions `u`, which is how they are defined
   on a nontrivial line from local trivializations (`cutoffCurrent_sub_phaseForm_mul`);
@@ -466,6 +468,23 @@ theorem tsupport_cutoffCurrent_subset {c : ℝ} (hc : 0 ≤ c) (hα : ContDiff �
     exact hlt.not_ge hc
   exact hx (cutoffCurrent_eq_zero hα.contDiffAt h₀
     (eventuallyEq_of_mem (Ioi_mem_nhds hlt) hχ))
+
+/-- The cutoff current vanishes where `|α|² > c`, if `χ` vanishes near `0` and `χ = 1` on
+`(c, ∞)`. -/
+theorem cutoffCurrent_eq_zero_of_lt (hα : ContDiffAt ℝ 2 α x) (hχ₀ : χ =ᶠ[𝓝 0] 0) {c : ℝ}
+    (hχ₁ : EqOn χ 1 (Ioi c)) (hx : c < normSq (α x)) : cutoffCurrent χ b α x = 0 := by
+  refine cutoffCurrent_eq_zero hα (fun h ↦ ?_) (eventuallyEq_of_mem (Ioi_mem_nhds hx) hχ₁)
+  rw [h, normSq_zero] at hx
+  exact (nonneg_of_cutoff_eventuallyEq_zero_of_eqOn_one hχ₀ hχ₁).not_gt hx
+
+/-- **Compact support of the cutoff current.** If `χ` vanishes near `0`, `χ = 1` on `(c, ∞)` and
+`|α|² > c` outside a compact set, the cutoff current has compact support. -/
+theorem hasCompactSupport_cutoffCurrent (hα : ContDiff ℝ 2 α) (hχ₀ : χ =ᶠ[𝓝 0] 0) {c : ℝ}
+    (hχ₁ : EqOn χ 1 (Ioi c)) (hvac : ∀ᶠ x in cocompact E, c < normSq (α x)) :
+    HasCompactSupport (cutoffCurrent χ b α) := by
+  obtain ⟨K, hK, hKs⟩ := hasBasis_cocompact.eventually_iff.1 hvac
+  exact HasCompactSupport.intro hK fun x hx ↦
+    cutoffCurrent_eq_zero_of_lt hα.contDiffAt hχ₀ hχ₁ (hKs hx)
 
 /-! ### Gauge invariance -/
 
