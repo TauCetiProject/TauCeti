@@ -31,8 +31,7 @@ open scoped ENNReal NNReal FourierTransform
 
 namespace TauCeti
 
-/-- The endpoint and integrated derivative bounds for the reciprocal Haar cutoff cost at
-most nine on the reference band of length one half. -/
+/-- The numerical bound `π ^ 2 / 4 + π ≤ 9`. -/
 theorem pi_sq_div_four_add_pi_le_nine : Real.pi ^ 2 / 4 + Real.pi ≤ 9 := by
   nlinarith [Real.pi_pos, Real.pi_lt_d2]
 
