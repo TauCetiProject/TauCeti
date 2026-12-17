@@ -266,9 +266,8 @@ private theorem norm_add_sub_norm_sub_norm_mem_maximalIdeal_pow_of_finrank_prime
         hu0) (Nat.cast_nonneg p)
     simp only [hceil, pow_zero, Ideal.one_eq_top, Submodule.mem_top]
   let t := ⌈(u : ℝ)⌉₊
-  simp only [upperRamificationGroup_def,
-    inverseHerbrand_eq_self_of_upperRamificationGroup_eq_top K L hu,
-    lowerRamificationGroupReal_def, ← Int.natCast_ceil_eq_ceil (le_of_not_ge hu0)] at hu
+  replace hu :=
+    lowerRamificationGroup_ceil_eq_top_of_upperRamificationGroup_eq_top K L (le_of_not_ge hu0) hu
   have he : ramificationIndex K L = p :=
     (isTotallyRamified_iff_ramificationIndex_eq_finrank K L).1 <|
       isTotallyRamified_of_lowerRamificationGroup_eq_top (Int.natCast_nonneg t) hu

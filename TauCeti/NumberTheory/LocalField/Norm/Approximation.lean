@@ -72,31 +72,11 @@ private theorem unitFiltration_zero_le_map_normUnits_sup (hℓ : (finrank K L).P
     (hG : lowerRamificationGroup K L t = ⊤) :
     unitFiltration K 0 ≤
       (unitFiltration L 0).map (Algebra.normUnits K) ⊔ unitFiltration K t := by
-  set S := (unitFiltration L 0).map (Algebra.normUnits K)
-  have hstep (n : ℕ) (hn : n < t) : unitFiltration K n ≤ S ⊔ unitFiltration K (n + 1) := by
-    have hbij := normGradedMap_bijective_of_lowerRamificationGroup_eq_top hℓ
-      (top_le_iff.1 (hG.ge.trans (lowerRamificationGroup_antitone K L
-        (show (n : ℤ) + 1 ≤ t by omega))))
-    have hindex : (((unitFiltration L (psiNat K L n)).map (Algebra.normUnits K)) ⊔
-        unitFiltration K (n + 1)).relIndex (unitFiltration K n) = 1 := by
-      rw [relIndex_normUnits_unitFiltration_sup_eq_index_range_normGradedMap,
-        MonoidHom.range_eq_top.2 hbij.2, Subgroup.index_top]
-    exact (Subgroup.relIndex_eq_one.1 hindex).trans <|
-      sup_le_sup_right (Subgroup.map_mono (unitFiltration_antitone (Nat.zero_le _))) _
-  have happrox (n : ℕ) (hn : n ≤ t) : unitFiltration K 0 ≤ S ⊔ unitFiltration K n := by
-    induction n with
-    | zero => exact le_sup_right
-    | succ n ih => exact (ih (by omega)).trans (sup_le le_sup_left (hstep n (by omega)))
-  exact happrox t le_rfl
-
-/-- If `G^u = Gal(L/K)` at a positive index `u`, then the lower ramification group `G_t` is the
-whole Galois group for `t = ⌈u⌉₊`: the inverse Herbrand function fixes `u`. -/
-private theorem lowerRamificationGroup_ceil_eq_top {u : RamificationIndexDomain}
-    (hu0 : 0 < (u : ℝ)) (hu : upperRamificationGroup K L u = ⊤) :
-    lowerRamificationGroup K L ⌈(u : ℝ)⌉₊ = ⊤ := by
-  simpa only [upperRamificationGroup_def,
-    inverseHerbrand_eq_self_of_upperRamificationGroup_eq_top K L hu,
-    lowerRamificationGroupReal_def, ← Int.natCast_ceil_eq_ceil hu0.le] using hu
+  refine unitFiltration_le_sup_of_le_sup (Nat.zero_le t) fun n _ hn ↦
+    unitFiltration_le_map_normUnits_sup_of_surjective n (Nat.zero_le _) ?_
+  exact (normGradedMap_bijective_of_lowerRamificationGroup_eq_top hℓ
+    (top_le_iff.1 (hG.ge.trans (lowerRamificationGroup_antitone K L
+      (show (n : ℤ) + 1 ≤ t by omega))))).2
 
 variable (K L) in
 /-- Every unit of `K` is the norm of a unit of `L` up to `U(K, ⌈u⌉₊)` whenever `G^u = Gal(L/K)`,
@@ -137,7 +117,8 @@ private theorem unitNormApprox_of_forall_finrank_lt
   have := IsGalois.tower_top_of_isGalois K F L
   have hF := upperRamificationGroup_eq_top_tower_bot K F L hu
   set t := ⌈(u : ℝ)⌉₊
-  have hFt := lowerRamificationGroup_ceil_eq_top (not_le.1 hu0) hF
+  have hFt :=
+    lowerRamificationGroup_ceil_eq_top_of_upperRamificationGroup_eq_top K F (not_le.1 hu0).le hF
   have hF0 : lowerRamificationGroup K F 0 = ⊤ :=
     top_le_iff.1 (hFt.ge.trans (lowerRamificationGroup_antitone K F (Int.natCast_nonneg t)))
   have hψ : psiNat K F t = t := (psiNat_eq_self_iff K F).2 (hFt.trans hF0.symm)
@@ -181,7 +162,7 @@ theorem exists_norm_sub_mem_maximalIdeal_pow_of_upperRamificationGroup_eq_top
     exact Submodule.mem_top
   set t := ⌈(u : ℝ)⌉₊
   have htot := isTotallyRamified_of_lowerRamificationGroup_eq_top (Int.natCast_nonneg t)
-    (lowerRamificationGroup_ceil_eq_top (not_le.1 hu0) hu)
+    (lowerRamificationGroup_ceil_eq_top_of_upperRamificationGroup_eq_top K L (not_le.1 hu0).le hu)
   obtain ⟨π, hπ⟩ := IsDiscreteValuationRing.exists_irreducible 𝒪[L]
   have hϖ := htot.irreducible_norm hπ
   rcases eq_or_ne a 0 with rfl | ha
@@ -199,9 +180,9 @@ theorem exists_norm_sub_mem_maximalIdeal_pow_of_upperRamificationGroup_eq_top
   have hwyz : (w : 𝒪[K]) = Algebra.norm 𝒪[K] (y' : 𝒪[L]) * z' := by
     apply Subtype.ext
     have h := congrArg (fun x : Kˣ ↦ (x : K)) hyz
-    simp only [Units.val_mul, Algebra.coe_normUnits, Units.coe_map] at h
+    simp only [Units.val_mul, Algebra.coe_normUnits, Units.coe_map, RingHom.toMonoidHom_eq_coe,
+      MonoidHom.coe_ofClass, Subring.coe_subtype] at h
     rw [Subring.coe_mul, coe_norm_integerRing, hy', hz'z, h]
-    rfl
   refine ⟨y' * π ^ k, ?_⟩
   rw [map_mul, map_pow, hwyz]
   have heq : Algebra.norm 𝒪[K] (y' : 𝒪[L]) * Algebra.norm 𝒪[K] π ^ k -

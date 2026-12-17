@@ -66,13 +66,9 @@ theorem map_normUnits_unitFiltration_eq_of_surjective_normGradedMap (v : ℕ)
   have hclosed : IsClosed (S : Set Kˣ) :=
     ((isCompact_unitFiltration (K := L) _).image (continuous_normUnits K L)).isClosed
   -- Each successive quotient is exhausted by norms from a subgroup of the fixed source step.
-  have hstep (n : ℕ) (hn : v ≤ n) : unitFiltration K n ≤ S ⊔ unitFiltration K (n + 1) := by
-    have hindex : (((unitFiltration L (psiNat K L n)).map (Algebra.normUnits K)) ⊔
-        unitFiltration K (n + 1)).relIndex (unitFiltration K n) = 1 := by
-      rw [relIndex_normUnits_unitFiltration_sup_eq_index_range_normGradedMap,
-        MonoidHom.range_eq_top.2 (h n hn), Subgroup.index_top]
-    exact (Subgroup.relIndex_eq_one.1 hindex).trans <| sup_le_sup_right
-      (Subgroup.map_mono (unitFiltration_antitone ((psiNat_strictMono K L).monotone hn))) _
+  have hstep (n : ℕ) (hn : v ≤ n) : unitFiltration K n ≤ S ⊔ unitFiltration K (n + 1) :=
+    unitFiltration_le_map_normUnits_sup_of_surjective n ((psiNat_strictMono K L).monotone hn)
+      (h n hn)
   exact le_antisymm (map_normUnits_unitFiltration_psiNat_le K L v)
     (unitFiltration_le_of_isClosed_of_le_sup hclosed hstep)
 
