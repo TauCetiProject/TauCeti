@@ -142,7 +142,8 @@ private theorem riemann_spatial (i j k l : ι) :
   · simp [riemannOfJet_def, christoffelDerivOfJet_def, christoffelOfJet_def, hzero, hA]
 
 -- In `ddg m k i j` the first two slots are differentiation indices.
--- Only terms with two time slots can contribute to the mixed components below.
+-- Of the six patterns of `ddg` with two time slots, only the second time derivative of the
+-- spatial block survives in the mixed curvature components.
 variable (hd₃ : ∀ k, dg k (.inr ()) (.inr ()) = 0)
   (hdd_tijt : ∀ i j, ddg (.inr ()) (.inl i) (.inl j) (.inr ()) = 0)
   (hdd_ittj : ∀ i j, ddg (.inl i) (.inr ()) (.inr ()) (.inl j) = 0)
@@ -190,11 +191,16 @@ private theorem riemann_time (i l : ι) :
 /-! ### Scalar curvature -/
 
 include hdd_itjt hdd_titj in
-/-- **The scalar curvature of a cylinder jet.** The spatial Gram matrix `A` and its first time
-derivative `A'` are symmetric. For coefficients involving time, the first derivatives vanish,
-as do the second derivatives with exactly two time indices among their four slots. These conditions
-hold for `g_t + dt²` in a product chart. The spatial block may have arbitrary second time derivative
-`A''`. The identity extends to singular `A`, when both sides vanish. -/
+/-- **The scalar curvature of a cylinder jet.** Write `t` for the time index `Sum.inr ()`,
+`i` and `j` for spatial indices, and `k` for any index. Assume the spatial Gram matrix `A` and
+its first time derivative `A' i j = dg t i j` are symmetric.
+
+As for `g_t + dt²` in a product chart, assume `dg k i t`, `dg k t i` and `dg k t t` vanish.
+The five second derivatives assumed to vanish are `ddg t i j t`, `ddg i t t j`, `ddg i j t t`,
+`ddg i t j t` and `ddg t i t j`. The remaining pattern with two time indices is the unrestricted
+second time derivative `A'' i j = ddg t t i j` of the spatial block.
+
+The identity extends to singular `A`, when both sides vanish. -/
 theorem scalarCurvatureOfJet_fromBlocks_one (hAs : A.IsSymm)
     (hds : ∀ i j, dg (.inr ()) (.inl i) (.inl j) = dg (.inr ()) (.inl j) (.inl i)) :
     scalarCurvatureOfJet (fromBlocks A 0 0 1) dg ddg =
