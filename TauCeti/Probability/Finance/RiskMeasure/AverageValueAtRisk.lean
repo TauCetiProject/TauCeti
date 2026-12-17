@@ -271,6 +271,19 @@ theorem valueAtRisk_le_averageValueAtRisk (μ : Measure ℝ) [IsZeroOrProbabilit
 
 variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X Y : Ω → ℝ}
 
+/-- The law of an almost everywhere measurable position with integrable negative part has
+integrable negative part. -/
+private theorem integrable_max_neg_map (hX : AEMeasurable X P)
+    (hXi : Integrable (fun ω ↦ max (-X ω) 0) P) :
+    Integrable (fun x : ℝ ↦ max (-x) 0) (P.map X) :=
+  (integrable_map_measure (by fun_prop) hX).2 hXi
+
+/-- The stop-loss function is subadditive: `(-(u + v) - (a + b))⁺ ≤ (-u - a)⁺ + (-v - b)⁺`. -/
+private theorem max_neg_add_sub_le (u v a b : ℝ) :
+    max (-(u + v) - (a + b)) 0 ≤ max (-u - a) 0 + max (-v - b) 0 := by
+  have h := max_add_add_le_max_add_max (a := -u - a) (b := -v - b) (c := (0 : ℝ)) (d := 0)
+  rwa [add_zero, show -u - a + (-v - b) = -(u + v) - (a + b) by ring] at h
+
 /-- Average Value at Risk is antitone for almost sure order: if `X ≤ Y` almost surely and the
 negative part of `X` is integrable, then `AVaR_t(Y) ≤ AVaR_t(X)` at every level `t < 1` (at levels
 `t ≤ 0` both sides are `0`). The negative part of `Y` is then integrable as well, since it is at
@@ -288,8 +301,8 @@ theorem averageValueAtRisk_map_le_of_ae_le [IsZeroOrProbabilityMeasure P] (h1 : 
   rw [averageValueAtRisk_def, averageValueAtRisk_def]
   refine mul_le_mul_of_nonneg_left (setIntegral_mono_on ?_ ?_ measurableSet_Ioo
     fun s hs ↦ valueAtRisk_map_le_of_ae_le hs.1 hX hY h) (inv_nonneg.2 h0.le)
-  · exact integrableOn_valueAtRisk_Ioo_zero _ ((integrable_map_measure (by fun_prop) hY).2 hYi) h1
-  · exact integrableOn_valueAtRisk_Ioo_zero _ ((integrable_map_measure (by fun_prop) hX).2 hXi) h1
+  · exact integrableOn_valueAtRisk_Ioo_zero _ (integrable_max_neg_map hY hYi) h1
+  · exact integrableOn_valueAtRisk_Ioo_zero _ (integrable_max_neg_map hX hXi) h1
 
 /-- Average Value at Risk is cash invariant: `AVaR_t(X + m) = AVaR_t(X) - m` at every level
 `0 < t < 1`, for an almost everywhere measurable position whose negative part is integrable. -/
@@ -297,8 +310,7 @@ theorem averageValueAtRisk_map_add_const [IsProbabilityMeasure P] (h0 : 0 < t) (
     (hX : AEMeasurable X P) (hXi : Integrable (fun ω ↦ max (-X ω) 0) P) (m : ℝ) :
     averageValueAtRisk (P.map (X + Function.const Ω m)) t =
       averageValueAtRisk (P.map X) t - m := by
-  have hint := integrableOn_valueAtRisk_Ioo_zero _
-    ((integrable_map_measure (by fun_prop) hX).2 hXi) h1
+  have hint := integrableOn_valueAtRisk_Ioo_zero _ (integrable_max_neg_map hX hXi) h1
   rw [averageValueAtRisk_def, averageValueAtRisk_def,
     setIntegral_congr_fun measurableSet_Ioo
       fun s hs ↦ valueAtRisk_map_add_const hs.1 (hs.2.trans h1) hX m,
@@ -331,34 +343,32 @@ theorem averageValueAtRisk_map_add_le [IsProbabilityMeasure P] (h1 : t < 1)
   have hXYi : Integrable (fun ω ↦ max (-(X + Y) ω) 0) P :=
     (hXi.add hYi).mono' (by fun_prop) (ae_of_all _ fun ω ↦ by
       rw [Real.norm_of_nonneg (le_max_right _ _), Pi.add_apply, Pi.add_apply]
-      exact max_le (by linarith [le_max_left (-X ω) 0, le_max_left (-Y ω) 0]) (by positivity))
+      simpa using max_neg_add_sub_le (X ω) (Y ω) 0 0)
   -- The objectives of the laws as integrals over `Ω`, and their integrability.
   have hmap {Z : Ω → ℝ} (hZ : AEMeasurable Z P) (z : ℝ) :
       ∫ x, max (-x - z) 0 ∂(P.map Z) = ∫ ω, max (-Z ω - z) 0 ∂P :=
     integral_map hZ (by fun_prop)
-  have hlaw {Z : Ω → ℝ} (hZ : AEMeasurable Z P) (hZi : Integrable (fun ω ↦ max (-Z ω) 0) P) :
-      Integrable (fun x : ℝ ↦ max (-x) 0) (P.map Z) :=
-    (integrable_map_measure (by fun_prop) hZ).2 hZi
   have hint {Z : Ω → ℝ} (hZ : AEMeasurable Z P) (hZi : Integrable (fun ω ↦ max (-Z ω) 0) P)
       (z : ℝ) : Integrable (fun ω ↦ max (-Z ω - z) 0) P :=
-    (integrable_map_measure (by fun_prop) hZ).1 ((integrable_max_neg_sub_iff z).2 (hlaw hZ hZi))
+    (integrable_map_measure (by fun_prop) hZ).1
+      ((integrable_max_neg_sub_iff z).2 (integrable_max_neg_map hZ hZi))
   set a := valueAtRisk (P.map X) t
   set b := valueAtRisk (P.map Y) t
   -- The objective for `X + Y` at `a + b` is at most the sum of the objectives at `a` and `b`.
   have hle : averageValueAtRisk (P.map (X + Y)) t ≤
       a + b + t⁻¹ * ∫ ω, max (-(X + Y) ω - (a + b)) 0 ∂P := by
     rw [← hmap hXY]
-    exact (isLeast_averageValueAtRisk (P.map (X + Y)) (hlaw hXY hXYi) h0 h1).1.2 ⟨a + b, rfl⟩
+    exact (isLeast_averageValueAtRisk (P.map (X + Y)) (integrable_max_neg_map hXY hXYi) h0
+      h1).1.2 ⟨a + b, rfl⟩
   have hsum : ∫ ω, max (-(X + Y) ω - (a + b)) 0 ∂P ≤
       ∫ ω, max (-X ω - a) 0 ∂P + ∫ ω, max (-Y ω - b) 0 ∂P := by
     rw [← integral_add (hint hX hXi a) (hint hY hYi b)]
     refine integral_mono_of_nonneg (ae_of_all _ fun _ ↦ le_max_right _ _)
       ((hint hX hXi a).add (hint hY hYi b)) (ae_of_all _ fun ω ↦ ?_)
-    simp only [Pi.add_apply]
-    exact max_le (by linarith [le_max_left (-X ω - a) 0, le_max_left (-Y ω - b) 0])
-      (by positivity)
-  rw [averageValueAtRisk_eq_valueAtRisk_add _ (hlaw hX hXi) h0 h1,
-    averageValueAtRisk_eq_valueAtRisk_add _ (hlaw hY hYi) h0 h1, hmap hX, hmap hY]
+    exact max_neg_add_sub_le (X ω) (Y ω) a b
+  rw [averageValueAtRisk_eq_valueAtRisk_add _ (integrable_max_neg_map hX hXi) h0 h1,
+    averageValueAtRisk_eq_valueAtRisk_add _ (integrable_max_neg_map hY hYi) h0 h1, hmap hX,
+    hmap hY]
   have := mul_le_mul_of_nonneg_left hsum (inv_nonneg.2 h0.le)
   linarith
 
