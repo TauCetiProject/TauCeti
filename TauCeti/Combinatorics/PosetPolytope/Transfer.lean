@@ -37,8 +37,11 @@ For any relation `<` on `P`:
 * `TauCeti.transfer_injective`: the transfer map is injective when `<` is well-founded.
 * `TauCeti.transfer_le_sub_of_bddAbove`: `transfer f x ≤ f x - f y` for `y < x`, when `f` is
   bounded above below `x`; `TauCeti.transfer_le_sub` is the form for finite `P`.
-* `TauCeti.transfer_eq_or_exists`: for finite `P`, `transfer f x` is `f x` or `f x - f y` for some
-  `y < x`.
+* `TauCeti.transfer_eq_or_exists_of_finite`: `transfer f x` is `f x` or `f x - f y` for some
+  `y < x`, when the values of `f` below `x` form a finite set; `TauCeti.transfer_eq_or_exists` is
+  the form for finite `P`.
+* `TauCeti.transfer_integral`: for finite `P` with a well-founded `<` and every real `m`, the
+  function `x ↦ m * f x` takes integer values if and only if `x ↦ m * transfer f x` does.
 
 For a finite partial order `P`:
 
@@ -50,9 +53,10 @@ For a finite partial order `P`:
   send the order polytope into the chain polytope and back; these two hold for every partial
   order. Hence `TauCeti.image_transfer_orderPolytope`: transfer maps the order polytope onto the
   chain polytope.
-* `TauCeti.transfer_integral`, `TauCeti.inverseTransfer_integral`: for every real `m`, the
-  function `x ↦ m * f x` takes integer values if and only if `x ↦ m * transfer f x` does, so the
-  transfer map matches the lattice points of the dilates of the two polytopes.
+* `TauCeti.inverseTransfer_integral`: for every real `m`, the function `x ↦ m * g x` takes
+  integer values if and only if `x ↦ m * inverseTransfer g x` does; with
+  `TauCeti.transfer_integral`, the transfer map matches the lattice points of the dilates of the
+  two polytopes.
 
 ## References
 
@@ -113,14 +117,43 @@ theorem transfer_le_sub [Finite P] (f : P → ℝ) {x y : P} (h : y < x) :
     transfer f x ≤ f x - f y :=
   transfer_le_sub_of_bddAbove (Set.toFinite _).bddAbove h
 
+/-- When the values of `f` below `x` form a finite set, the maximum in the transfer map is
+attained: `transfer f x` is `f x` or `f x - f y` for some `y < x`. -/
+theorem transfer_eq_or_exists_of_finite {f : P → ℝ} {x : P} (hf : (f '' {y | y < x}).Finite) :
+    transfer f x = f x ∨ ∃ y < x, transfer f x = f x - f y := by
+  rw [transfer_apply]
+  rcases (Set.insert_nonempty 0 (f '' {y | y < x})).csSup_mem (hf.insert 0) with h | ⟨y, hy, h⟩
+  · exact .inl (by rw [h, sub_zero])
+  · exact .inr ⟨y, hy, by rw [← h]⟩
+
 /-- For finite `P`, the maximum in the transfer map is attained: `transfer f x` is `f x` or
 `f x - f y` for some `y < x`. -/
 theorem transfer_eq_or_exists [Finite P] (f : P → ℝ) (x : P) :
-    transfer f x = f x ∨ ∃ y < x, transfer f x = f x - f y := by
-  rw [transfer_apply]
-  rcases (Set.insert_nonempty 0 (f '' {y | y < x})).csSup_mem (Set.toFinite _) with h | ⟨y, hy, h⟩
-  · exact .inl (by rw [h, sub_zero])
-  · exact .inr ⟨y, hy, by rw [← h]⟩
+    transfer f x = f x ∨ ∃ y < x, transfer f x = f x - f y :=
+  transfer_eq_or_exists_of_finite (Set.toFinite _)
+
+/-- For every real `m`, the function `x ↦ m * f x` takes integer values if and only if
+`x ↦ m * transfer f x` does, for finite `P` with a well-founded `<`. Together with
+`TauCeti.image_transfer_orderPolytope`, for a natural number `m` this matches the lattice points of
+the `m`-th dilates of the two polytopes. -/
+theorem transfer_integral [Finite P] [WellFoundedLT P] (m : ℝ) (f : P → ℝ) :
+    (∀ x, ∃ z : ℤ, m * f x = z) ↔ ∀ x, ∃ z : ℤ, m * transfer f x = z := by
+  constructor
+  · intro h x
+    obtain ⟨a, ha⟩ := h x
+    rcases transfer_eq_or_exists f x with h0 | ⟨y, -, hy⟩
+    · exact ⟨a, by rw [h0, ha]⟩
+    · obtain ⟨b, hb⟩ := h y
+      exact ⟨a - b, by rw [hy, mul_sub, ha, hb, Int.cast_sub]⟩
+  · intro h x
+    induction x using WellFoundedLT.induction with
+    | _ x ih =>
+    obtain ⟨a, ha⟩ := h x
+    rcases transfer_eq_or_exists f x with h0 | ⟨y, hyx, hy⟩
+    · exact ⟨a, by rw [← h0, ha]⟩
+    · obtain ⟨b, hb⟩ := ih y hyx
+      rw [hy, mul_sub, sub_eq_iff_eq_add] at ha
+      exact ⟨a + b, by rw [ha, hb, Int.cast_add]⟩
 
 end LT
 
@@ -287,12 +320,8 @@ theorem transfer_inverseTransfer (g : P → ℝ) : transfer (inverseTransfer g) 
 
 /-- Inverse transfer undoes transfer, on all of `P → ℝ`. -/
 @[simp]
-theorem inverseTransfer_transfer (f : P → ℝ) : inverseTransfer (transfer f) = f := by
-  funext x
-  induction x using WellFoundedLT.induction with
-  | _ x ih =>
-  rw [inverseTransfer_eq_add, Set.image_congr fun y hy ↦ ih y hy, transfer_apply, Set.Iio_def,
-    sub_add_cancel]
+theorem inverseTransfer_transfer (f : P → ℝ) : inverseTransfer (transfer f) = f :=
+  transfer_injective (transfer_inverseTransfer (transfer f))
 
 /-- Stanley's transfer map as a self-equivalence of `P → ℝ`. -/
 noncomputable def transferEquiv : (P → ℝ) ≃ (P → ℝ) where
@@ -333,31 +362,6 @@ theorem image_inverseTransfer_chainPolytope :
     inverseTransfer '' chainPolytope P = orderPolytope P :=
   Set.ext fun f ↦ ⟨by rintro ⟨g, hg, rfl⟩; exact inverseTransfer_mem_orderPolytope hg,
     fun hf ↦ ⟨_, transfer_mem_chainPolytope hf, inverseTransfer_transfer f⟩⟩
-
-/-- For every real `m`, the function `x ↦ m * f x` takes integer values if and only if
-`x ↦ m * transfer f x` does. Together with `TauCeti.image_transfer_orderPolytope`, for a natural
-number `m` this matches the lattice points of the `m`-th dilates of the two polytopes. -/
-theorem transfer_integral (m : ℝ) (f : P → ℝ) :
-    (∀ x, ∃ z : ℤ, m * f x = z) ↔ ∀ x, ∃ z : ℤ, m * transfer f x = z := by
-  -- The subtracted maximum is either `0` or a value `f y` with `y < x`.
-  have hmem (x : P) : sSup (insert 0 (f '' {y | y < x})) ∈ insert 0 (f '' {y | y < x}) :=
-    (Set.insert_nonempty 0 _).csSup_mem (Set.toFinite _)
-  constructor
-  · intro h x
-    obtain ⟨a, ha⟩ := h x
-    rcases hmem x with h0 | ⟨y, -, hy⟩
-    · exact ⟨a, by rw [transfer_apply, h0, sub_zero, ha]⟩
-    · obtain ⟨b, hb⟩ := h y
-      exact ⟨a - b, by rw [transfer_apply, ← hy, mul_sub, ha, hb, Int.cast_sub]⟩
-  · intro h x
-    induction x using WellFoundedLT.induction with
-    | _ x ih =>
-    obtain ⟨a, ha⟩ := h x
-    rw [transfer_apply, mul_sub, sub_eq_iff_eq_add] at ha
-    rcases hmem x with h0 | ⟨y, hyx, hy⟩
-    · exact ⟨a, by rw [ha, h0, mul_zero, add_zero]⟩
-    · obtain ⟨b, hb⟩ := ih y hyx
-      exact ⟨a + b, by rw [ha, ← hy, hb, Int.cast_add]⟩
 
 /-- For every real `m`, the function `x ↦ m * g x` takes integer values if and only if
 `x ↦ m * inverseTransfer g x` does. -/
