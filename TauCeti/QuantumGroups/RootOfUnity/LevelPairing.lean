@@ -155,7 +155,6 @@ theorem coe_levelScale (i : ι) : (levelScale (K := K) (d := d) ℓ i : K) = (ro
   rfl
 
 omit [P.IsCrystallographic] [Finite ι] [P.IsReduced] in
-@[simp]
 theorem coe_inv_levelScale (i : ι) :
     ((levelScale (K := K) (d := d) ℓ i)⁻¹ : Kˣ) = (rootLevel d ℓ i : K) := by
   simp [levelScale]
