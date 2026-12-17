@@ -36,9 +36,9 @@ sum `∑_{a + k = n} g k • ι y ^ a * ι z ^ k * ι x ^ a` with `g 0 ≠ 0` is
   nonzero generator does not lie in the step of the PBW filtration before the `n`-th.
 * `TauCeti.UniversalEnvelopingAlgebra.ι_pow_mul_ι_pow_notMem_pbwFiltrationPrevious`: for nonzero
   `x` and `y`, `ι y ^ m * ι x ^ n` does not lie in the step before the `(m + n)`-th.
-* `TauCeti.UniversalEnvelopingAlgebra.ι_pow_mul_ι_pow_add_ne_zero`: for nonzero `x` and `y`, adding
-  to a nonzero multiple of `ι y ^ m * ι x ^ n` an element of the step before the `(m + n)`-th gives
-  a nonzero element.
+* `TauCeti.UniversalEnvelopingAlgebra.smul_ι_pow_mul_ι_pow_add_ne_zero`: for nonzero `x` and `y`,
+  adding to a nonzero multiple of `ι y ^ m * ι x ^ n` an element of the step before the
+  `(m + n)`-th gives a nonzero element.
 * `TauCeti.UniversalEnvelopingAlgebra.sum_antidiagonal_smul_ι_pow_mul_ne_zero`: for nonzero `x`
   and `y`, any `z` and `g 0 ≠ 0`, the sum `∑_{a + k = n} g k • ι y ^ a * ι z ^ k * ι x ^ a` is
   nonzero.
@@ -120,7 +120,7 @@ theorem ι_pow_mul_ι_pow_notMem_pbwFiltrationPrevious {x y : A} (hy : y ≠ 0) 
 /-- **Terms of lower PBW degree do not cancel a product of powers of two nonzero generators**: for
 nonzero `x y : A`, nonzero `s : R` and `r` in the step of the PBW filtration before the
 `(m + n)`-th, `s • (ι y ^ m * ι x ^ n) + r ≠ 0`. -/
-theorem ι_pow_mul_ι_pow_add_ne_zero {x y : A} (hy : y ≠ 0) (hx : x ≠ 0) {m n : ℕ} {s : R}
+theorem smul_ι_pow_mul_ι_pow_add_ne_zero {x y : A} (hy : y ≠ 0) (hx : x ≠ 0) {m n : ℕ} {s : R}
     (hs : s ≠ 0) {r : _root_.UniversalEnvelopingAlgebra R A}
     (hr : r ∈ pbwFiltrationPrevious R A (m + n)) :
     s • (_root_.UniversalEnvelopingAlgebra.ι R y ^ m *
@@ -141,11 +141,12 @@ theorem sum_antidiagonal_smul_ι_pow_mul_ne_zero {x y : A} (hx : x ≠ 0) (hy : 
         _root_.UniversalEnvelopingAlgebra.ι R x ^ p.1)) ≠ 0 := by
   cases n with
   | zero =>
-    simpa using ι_pow_mul_ι_pow_add_ne_zero (R := R) hy hx (m := 0) (n := 0) hg (zero_mem _)
+    simpa using smul_ι_pow_mul_ι_pow_add_ne_zero (R := R) hy hx (m := 0) (n := 0) hg
+      (zero_mem _)
   | succ m =>
     rw [Nat.sum_antidiagonal_succ']
     simp only [pow_zero, one_mul]
-    refine ι_pow_mul_ι_pow_add_ne_zero hy hx hg ?_
+    refine smul_ι_pow_mul_ι_pow_add_ne_zero hy hx hg ?_
     -- the top degree `2m + 2`, written as a successor to peel off the step below it
     have hdeg : m + 1 + (m + 1) = 2 * m + 1 + 1 := by ring
     rw [hdeg, pbwFiltrationPrevious_succ]

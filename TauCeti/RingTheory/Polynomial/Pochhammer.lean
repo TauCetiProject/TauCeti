@@ -475,14 +475,20 @@ theorem sum_choose_mul_descPochhammer_eval {R : Type*} [Ring R] (n : ℕ) {u v :
 /-- **The recurrence of `C(n, k) x^{(k)}` in `k`**: for natural numbers `n` and `k` and `x : R`,
 `C(n, k + 1) x^{(k + 1)} (k + 1) = C(n, k) x^{(k)} (n - k) (x - k)`, where `x^{(k)}` is the
 falling factorial `(descPochhammer R k).eval x`. -/
-theorem _root_.Nat.choose_succ_mul_descPochhammer_succ_eval {R : Type*} [CommRing R] (n k : ℕ)
+theorem _root_.Nat.choose_succ_mul_descPochhammer_succ_eval {R : Type*} [Ring R] (n k : ℕ)
     (x : R) :
     (n.choose (k + 1) : R) * (descPochhammer R (k + 1)).eval x * (k + 1) =
       n.choose k * (descPochhammer R k).eval x * ((n - k : ℕ) * (x - k)) := by
-  have h := congrArg (Nat.cast : ℕ → R) (Nat.choose_succ_right_eq n k)
-  push_cast at h
   rw [descPochhammer_succ_eval]
-  linear_combination (descPochhammer R k).eval x * (x - k) * h
+  calc (n.choose (k + 1) : R) * ((descPochhammer R k).eval x * (x - k)) * (k + 1)
+      = ((n.choose (k + 1) * (k + 1) : ℕ) : R) * ((descPochhammer R k).eval x * (x - k)) := by
+        rw [← Nat.cast_succ, mul_assoc, ← (Nat.cast_commute (k + 1) _).eq, ← mul_assoc,
+          ← Nat.cast_mul]
+    _ = n.choose k * ((n - k : ℕ) * ((descPochhammer R k).eval x * (x - k))) := by
+        rw [Nat.choose_succ_right_eq, Nat.cast_mul, mul_assoc]
+    _ = n.choose k * (descPochhammer R k).eval x * ((n - k : ℕ) * (x - k)) := by
+        rw [← mul_assoc ((n - k : ℕ) : R), (Nat.cast_commute (n - k) _).eq, mul_assoc,
+          ← mul_assoc]
 
 section Ascending
 
