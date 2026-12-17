@@ -123,6 +123,11 @@ theorem det_cartanMatrix_dvd_natCard_pow {I : Type v} [Fintype I]
     (cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive).det ∣
       (Nat.card G : ℤ) ^ Fintype.card I := by
   let : IsArtinianRing k[G] := IsArtinianRing.of_finite k k[G]
+  -- The conclusion's `cartanMatrix` is elaborated under the statement-local `letI`
+  -- instance, which is this same term `IsArtinianRing.of_finite k k[G]`; the `change`
+  -- restates the goal under the locally installed instance so that the `cartanMatrix`
+  -- terms below (and the divisibility witness `hdvd` in the companion proof) refer to
+  -- one and the same instance.
   change (cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive).det ∣
     (Nat.card G : ℤ) ^ Fintype.card I
   let bP := indecomposableProjectiveClassBasis P hind hPnoniso hPexhaustive
@@ -147,6 +152,10 @@ theorem det_cartanMatrix_ne_zero {I : Type v} [Fintype I] [DecidableEq I]
     letI : IsArtinianRing k[G] := IsArtinianRing.of_finite k k[G]
     (cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive).det ≠ 0 := by
   let : IsArtinianRing k[G] := IsArtinianRing.of_finite k k[G]
+  -- As in `det_cartanMatrix_dvd_natCard_pow`: the `change` restates the goal, whose
+  -- `cartanMatrix` was elaborated under the statement-local `letI`, under the locally
+  -- installed instance of the same term, so the appeal to
+  -- `det_cartanMatrix_dvd_natCard_pow` below typechecks against a single instance.
   change (cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive).det ≠ 0
   intro hzero
   have hdvd : (cartanMatrix P S hind hPnoniso hPexhaustive hSnoniso hSexhaustive).det ∣

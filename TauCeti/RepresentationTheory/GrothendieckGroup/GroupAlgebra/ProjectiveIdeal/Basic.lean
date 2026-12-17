@@ -9,8 +9,6 @@ public import TauCeti.RepresentationTheory.FDRep.Projective
 public import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.GreenRing
 
 import TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Universal
-import TauCeti.RepresentationTheory.Rep.Ihom
-import TauCeti.RepresentationTheory.Rep.Projective
 
 /-!
 # The diagonal tensor `G₀(k[G])`-module on `K₀(proj k[G])` and the Cartan ideal
@@ -28,9 +26,10 @@ structure, on `K₀(proj k[G])`. It proves that `cartanMap k[G]` is `G₀(k[G])`
 (`TauCeti.cartanMap_smul`), so that its range is an ideal, the *Cartan ideal*
 `TauCeti.cartanIdealK0 k G` of `G₀(k[G])`.
 
-The object-level constructions `projObjToFDRep` and `FDRep.tensorProjObj` live in
-`TauCeti.RepresentationTheory.FDRep.Projective`, which this module imports; this module
-keeps the Grothendieck-group API built on them.
+The object-level constructions `projObjToFDRep` and `FDRep.tensorProjObj`, and their
+functorial forms `TauCeti.projToFDRepFunctor` and `TauCeti.fdRepTensor{Left,Right}ProjFunctor`,
+live in `TauCeti.RepresentationTheory.FDRep.Projective`, which this module imports; this
+module keeps the Grothendieck-group API built on them.
 
 This file is ported from PaperLib, file
 `PaperLib/RepresentationTheory/GrothendieckGroup/ProjectiveIdeal/Basic.lean` of
@@ -88,113 +87,10 @@ section DiagonalTensorModule
 
 variable {k G : Type u} [Field k] [Group G] [Finite G]
 
-private noncomputable def projToFDRepFunctor :
-    (finiteProjectiveModules k[G]).FullSubcategory ⥤ FDRep k G where
-  obj P := P.projObjToFDRep
-  map {P Q} f :=
-    FDRep.forget₂HomLinearEquiv P.projObjToFDRep Q.projObjToFDRep
-      (P.projObjToFDRepIso.hom ≫
-        (Rep.ofModuleMonoidAlgebra (k := k) (G := G)).map f.hom ≫
-          Q.projObjToFDRepIso.inv)
-  map_id P := by
-    change FDRep.forget₂HomLinearEquiv P.projObjToFDRep P.projObjToFDRep
-        (P.projObjToFDRepIso.hom ≫
-          (Rep.ofModuleMonoidAlgebra (k := k) (G := G)).map (𝟙 (P.obj)) ≫
-            P.projObjToFDRepIso.inv) =
-      𝟙 P.projObjToFDRep
-    have hφ : (P.projObjToFDRepIso.hom ≫
-          (Rep.ofModuleMonoidAlgebra (k := k) (G := G)).map (𝟙 (P.obj)) ≫
-            P.projObjToFDRepIso.inv) =
-        𝟙 ((forget₂ (FDRep k G) (Rep k G)).obj P.projObjToFDRep) := by
-      rw [CategoryTheory.Functor.map_id, CategoryTheory.Category.id_comp,
-        CategoryTheory.Iso.hom_inv_id]
-    rw [hφ]
-    rfl
-  map_comp {P Q R} f g := by
-    change FDRep.forget₂HomLinearEquiv P.projObjToFDRep R.projObjToFDRep
-        (P.projObjToFDRepIso.hom ≫
-          (Rep.ofModuleMonoidAlgebra (k := k) (G := G)).map (f ≫ g).hom ≫
-            R.projObjToFDRepIso.inv) =
-      FDRep.forget₂HomLinearEquiv P.projObjToFDRep Q.projObjToFDRep
-        (P.projObjToFDRepIso.hom ≫
-          (Rep.ofModuleMonoidAlgebra (k := k) (G := G)).map f.hom ≫
-            Q.projObjToFDRepIso.inv) ≫
-      FDRep.forget₂HomLinearEquiv Q.projObjToFDRep R.projObjToFDRep
-        (Q.projObjToFDRepIso.hom ≫
-          (Rep.ofModuleMonoidAlgebra (k := k) (G := G)).map g.hom ≫
-            R.projObjToFDRepIso.inv)
-    have hφ : (P.projObjToFDRepIso.hom ≫
-          (Rep.ofModuleMonoidAlgebra (k := k) (G := G)).map (f ≫ g).hom ≫
-            R.projObjToFDRepIso.inv) =
-        (P.projObjToFDRepIso.hom ≫
-          (Rep.ofModuleMonoidAlgebra (k := k) (G := G)).map f.hom ≫
-            Q.projObjToFDRepIso.inv) ≫
-        (Q.projObjToFDRepIso.hom ≫
-          (Rep.ofModuleMonoidAlgebra (k := k) (G := G)).map g.hom ≫
-            R.projObjToFDRepIso.inv) := by
-      rw [CategoryTheory.ObjectProperty.FullSubcategory.comp_hom,
-        CategoryTheory.Functor.map_comp]
-      simp only [CategoryTheory.Category.assoc, CategoryTheory.Iso.inv_hom_id_assoc]
-    rw [hφ]
-    rfl
-
-private instance instAdditiveProjToFDRepFunctor :
-    (projToFDRepFunctor (k := k) (G := G)).Additive where
-  map_add := by
-    intros X Y f g
-    have hfg : (f + g).hom = f.hom + g.hom := rfl
-    change FDRep.forget₂HomLinearEquiv X.projObjToFDRep Y.projObjToFDRep
-        (X.projObjToFDRepIso.hom ≫
-          (Rep.ofModuleMonoidAlgebra (k := k) (G := G)).map (f + g).hom ≫
-            Y.projObjToFDRepIso.inv) =
-      FDRep.forget₂HomLinearEquiv X.projObjToFDRep Y.projObjToFDRep
-        (X.projObjToFDRepIso.hom ≫
-          (Rep.ofModuleMonoidAlgebra (k := k) (G := G)).map f.hom ≫
-            Y.projObjToFDRepIso.inv) +
-      FDRep.forget₂HomLinearEquiv X.projObjToFDRep Y.projObjToFDRep
-        (X.projObjToFDRepIso.hom ≫
-          (Rep.ofModuleMonoidAlgebra (k := k) (G := G)).map g.hom ≫
-            Y.projObjToFDRepIso.inv)
-    have hφ : (X.projObjToFDRepIso.hom ≫
-          (Rep.ofModuleMonoidAlgebra (k := k) (G := G)).map (f + g).hom ≫
-            Y.projObjToFDRepIso.inv) =
-        (X.projObjToFDRepIso.hom ≫
-          (Rep.ofModuleMonoidAlgebra (k := k) (G := G)).map f.hom ≫
-            Y.projObjToFDRepIso.inv) +
-        (X.projObjToFDRepIso.hom ≫
-          (Rep.ofModuleMonoidAlgebra (k := k) (G := G)).map g.hom ≫
-            Y.projObjToFDRepIso.inv) := by
-      rw [hfg, CategoryTheory.Functor.map_add, CategoryTheory.Preadditive.add_comp,
-        CategoryTheory.Preadditive.comp_add]
-    rw [hφ, map_add]
-
-/-- The module underlying the composite tensor functor at `V` is the module named by
-`FDRep.tensorProjObj_obj`: the composite computes the same tensor product of
-representations, and `FDRep.tensorProjObj_obj` identifies its module with that of
-`V.tensorProjObj P`. -/
-private theorem fdRepTensorRightProjFunctor_obj_eq
-    (P : (finiteProjectiveModules k[G]).FullSubcategory) (V : FDRep k G) :
-    ((tensorRight P.projObjToFDRep ⋙
-      forget₂ (FDRep k G) (Rep.{u} k G) ⋙
-        Rep.toModuleMonoidAlgebra.{u, u, u}).obj V) = (V.tensorProjObj P).obj :=
-  (Eq.refl _).trans (FDRep.tensorProjObj_obj V P).symm
-
-private noncomputable def fdRepTensorRightProjFunctor
-    (P : (finiteProjectiveModules k[G]).FullSubcategory) :
-    FDRep k G ⥤ (finiteProjectiveModules k[G]).FullSubcategory :=
-  (finiteProjectiveModules k[G]).lift
-    (tensorRight P.projObjToFDRep ⋙
-      forget₂ (FDRep k G) (Rep.{u} k G) ⋙ Rep.toModuleMonoidAlgebra.{u, u, u})
-    fun V ↦ (fdRepTensorRightProjFunctor_obj_eq P V).symm ▸ (V.tensorProjObj P).property
-
-private instance instAdditiveFdRepTensorRightProjFunctor
-    (P : (finiteProjectiveModules k[G]).FullSubcategory) :
-    (fdRepTensorRightProjFunctor P).Additive := by
-  have : (fdRepTensorRightProjFunctor P ⋙ (finiteProjectiveModules k[G]).ι).Additive :=
-    inferInstanceAs (tensorRight P.projObjToFDRep ⋙
-      forget₂ (FDRep k G) (Rep.{u} k G) ⋙ Rep.toModuleMonoidAlgebra.{u, u, u}).Additive
-  exact Functor.additive_of_comp_faithful _ (finiteProjectiveModules k[G]).ι
-
+/-- Tensoring with a fixed finitely generated projective module on the representation
+side preserves conflations: a short exact sequence of representations stays short exact
+after tensoring with `P.projObjToFDRep`, and the equivalence to finitely generated
+modules carries it to a conflation of finitely generated projective modules. -/
 private theorem isConflationExact_fdRepTensorRightProjFunctor
     (P : (finiteProjectiveModules k[G]).FullSubcategory) :
     (ExactStructure.abelian (FDRep k G)).IsConflationExact
@@ -207,54 +103,9 @@ private theorem isConflationExact_fdRepTensorRightProjFunctor
       ((ExactStructure.abelian_conflation _).mpr h1)
     rw [finiteModulesExactStructure_conflation_iff, ← ShortComplex.map_comp] at h2
     exact ShortComplex.shortExact_of_iso
-      ((S.map (tensorRight P.projObjToFDRep)).mapNatIso
-        (eqToIso (fdRepEquivalence_functor_comp_ι k G))) h2
-
-/-- The object of `fdRepTensorRightProjFunctor P` at `V` is `V.tensorProjObj P`: the two are
-built from the same tensor product of representations, and `FDRep.tensorProjObj_obj` names
-the underlying module. -/
-private noncomputable def fdRepTensorRightProjFunctor_obj_iso
-    (P : (finiteProjectiveModules k[G]).FullSubcategory) (V : FDRep k G) :
-    (fdRepTensorRightProjFunctor P).obj V ≅ V.tensorProjObj P :=
-  ObjectProperty.isoMk _ (eqToIso
-    (fdRepTensorRightProjFunctor_obj_eq P V :
-      ((fdRepTensorRightProjFunctor P).obj V).obj = (V.tensorProjObj P).obj))
-
-/-- The module underlying the composite tensor functor at `P` is the module named by
-`FDRep.tensorProjObj_obj`: the composite computes the same tensor product of
-representations, and `FDRep.tensorProjObj_obj` identifies its module with that of
-`V.tensorProjObj P`. -/
-private theorem fdRepTensorLeftProjFunctor_obj_eq (V : FDRep k G)
-    (P : (finiteProjectiveModules k[G]).FullSubcategory) :
-    ((projToFDRepFunctor ⋙ tensorLeft V ⋙
-      forget₂ (FDRep k G) (Rep.{u} k G) ⋙
-        Rep.toModuleMonoidAlgebra.{u, u, u}).obj P) = (V.tensorProjObj P).obj :=
-  (Eq.refl _).trans (FDRep.tensorProjObj_obj V P).symm
-
-private noncomputable def fdRepTensorLeftProjFunctor (V : FDRep k G) :
-    (finiteProjectiveModules k[G]).FullSubcategory ⥤
-      (finiteProjectiveModules k[G]).FullSubcategory :=
-  (finiteProjectiveModules k[G]).lift
-    (projToFDRepFunctor ⋙ tensorLeft V ⋙
-      forget₂ (FDRep k G) (Rep.{u} k G) ⋙ Rep.toModuleMonoidAlgebra.{u, u, u})
-    fun P ↦ (fdRepTensorLeftProjFunctor_obj_eq V P).symm ▸ (V.tensorProjObj P).property
-
-private instance instAdditiveFdRepTensorLeftProjFunctor (V : FDRep k G) :
-    (fdRepTensorLeftProjFunctor V).Additive := by
-  have : (fdRepTensorLeftProjFunctor V ⋙ (finiteProjectiveModules k[G]).ι).Additive :=
-    inferInstanceAs (projToFDRepFunctor ⋙ tensorLeft V ⋙
-      forget₂ (FDRep k G) (Rep.{u} k G) ⋙ Rep.toModuleMonoidAlgebra.{u, u, u}).Additive
-  exact Functor.additive_of_comp_faithful _ (finiteProjectiveModules k[G]).ι
-
-/-- The object of `fdRepTensorLeftProjFunctor V` at `P` is `V.tensorProjObj P`: the two are
-built from the same tensor product of representations, and `FDRep.tensorProjObj_obj` names
-the underlying module. -/
-private noncomputable def fdRepTensorLeftProjFunctor_obj_iso (V : FDRep k G)
-    (P : (finiteProjectiveModules k[G]).FullSubcategory) :
-    (fdRepTensorLeftProjFunctor V).obj P ≅ V.tensorProjObj P :=
-  ObjectProperty.isoMk _ (eqToIso
-    (fdRepTensorLeftProjFunctor_obj_eq V P :
-      ((fdRepTensorLeftProjFunctor V).obj P).obj = (V.tensorProjObj P).obj))
+      (((S.map (tensorRight P.projObjToFDRep)).mapNatIso
+        (eqToIso (fdRepEquivalence_functor_comp_ι k G))).trans
+        (S.mapNatIso (fdRepTensorRightProjFunctorCompιIso P).symm)) h2
 
 private noncomputable def fdRepProjBiadditiveInvariant :
     ExactK0.BiadditiveInvariant (ExactStructure.abelian (FDRep k G))
@@ -262,37 +113,29 @@ private noncomputable def fdRepProjBiadditiveInvariant :
       (ExactK0.{u} (finiteProjectiveModulesExactStructure k[G])) where
   obj V P := ExactK0.of.{u} (V.tensorProjObj P)
   map_iso₁ {V V'} e P :=
-    (ExactK0.of_congr.{u} (fdRepTensorRightProjFunctor_obj_iso P V).symm).trans
+    (ExactK0.of_congr.{u} (fdRepTensorRightProjFunctorObjIso P V).symm).trans
       ((ExactK0.of_congr.{u} ((fdRepTensorRightProjFunctor P).mapIso e)).trans
-        (ExactK0.of_congr.{u} (fdRepTensorRightProjFunctor_obj_iso P V')))
+        (ExactK0.of_congr.{u} (fdRepTensorRightProjFunctorObjIso P V')))
   map_conflation₂ V {S} hS := by
     have hexact : (finiteProjectiveModulesExactStructure k[G]).IsConflationExact
         (finiteProjectiveModulesExactStructure k[G]) (fdRepTensorLeftProjFunctor V) := by
       rw [finiteProjectiveModulesExactStructure_eq_split]
       exact ExactStructure.isConflationExact_split _
     have h := ExactK0.of_conflation.{u} (hexact.map_conflation hS)
-    change ExactK0.of.{u} ((fdRepTensorLeftProjFunctor V).obj S.X₂) =
-      ExactK0.of.{u} ((fdRepTensorLeftProjFunctor V).obj S.X₁) +
-        ExactK0.of.{u} ((fdRepTensorLeftProjFunctor V).obj S.X₃) at h
-    rw [ExactK0.of_congr.{u} (fdRepTensorLeftProjFunctor_obj_iso V S.X₂),
-      ExactK0.of_congr.{u} (fdRepTensorLeftProjFunctor_obj_iso V S.X₁),
-      ExactK0.of_congr.{u} (fdRepTensorLeftProjFunctor_obj_iso V S.X₃)] at h
+    rw [ShortComplex.map_X₂, ShortComplex.map_X₁, ShortComplex.map_X₃] at h
+    rw [ExactK0.of_congr.{u} (fdRepTensorLeftProjFunctorObjIso V S.X₂),
+      ExactK0.of_congr.{u} (fdRepTensorLeftProjFunctorObjIso V S.X₁),
+      ExactK0.of_congr.{u} (fdRepTensorLeftProjFunctorObjIso V S.X₃)] at h
     exact h
   map_conflation₁ {S} hS P := by
     have hexact : (ExactStructure.abelian (FDRep k G)).IsConflationExact
         (finiteProjectiveModulesExactStructure k[G]) (fdRepTensorRightProjFunctor P) :=
       isConflationExact_fdRepTensorRightProjFunctor P
     have h := ExactK0.of_conflation.{u} (hexact.map_conflation hS)
-    have e₂ : (S.map (fdRepTensorRightProjFunctor P)).X₂ =
-        (fdRepTensorRightProjFunctor P).obj S.X₂ := rfl
-    have e₁ : (S.map (fdRepTensorRightProjFunctor P)).X₁ =
-        (fdRepTensorRightProjFunctor P).obj S.X₁ := rfl
-    have e₃ : (S.map (fdRepTensorRightProjFunctor P)).X₃ =
-        (fdRepTensorRightProjFunctor P).obj S.X₃ := rfl
-    rw [e₂, e₁, e₃] at h
-    rw [ExactK0.of_congr.{u} (fdRepTensorRightProjFunctor_obj_iso P S.X₂),
-      ExactK0.of_congr.{u} (fdRepTensorRightProjFunctor_obj_iso P S.X₁),
-      ExactK0.of_congr.{u} (fdRepTensorRightProjFunctor_obj_iso P S.X₃)] at h
+    rw [ShortComplex.map_X₂, ShortComplex.map_X₁, ShortComplex.map_X₃] at h
+    rw [ExactK0.of_congr.{u} (fdRepTensorRightProjFunctorObjIso P S.X₂),
+      ExactK0.of_congr.{u} (fdRepTensorRightProjFunctorObjIso P S.X₁),
+      ExactK0.of_congr.{u} (fdRepTensorRightProjFunctorObjIso P S.X₃)] at h
     exact h
 
 variable (k G) in
