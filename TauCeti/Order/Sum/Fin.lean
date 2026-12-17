@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Fintype.Fin
+public import Mathlib.Logic.Equiv.Fin.Basic
+public import Mathlib.Order.Hom.Basic
 public import Mathlib.Order.Sum.Order
 import Mathlib.Order.Interval.Finset.Fin
 
@@ -29,6 +31,9 @@ over the two alphabets.
 Mathlib's `Fin.append` would give a map on `Fin (i + (k - i))` rather than on `Fin k`;
 `Fin.appendLex` is defined on `Fin k` for every `i`, so that it can be compared with an arbitrary
 map `Fin k → α ⊕ₗ β`.
+
+For two finite ordinals, `OrderIso.finSumFinLex m n : Fin m ⊕ₗ Fin n ≃o Fin (m + n)` is Mathlib's
+`finSumFinEquiv` as an order isomorphism: it lists `Fin m` first and then `Fin n`.
 -/
 
 public section
@@ -156,3 +161,25 @@ theorem Fin.strictMono_appendLex_iff {k i : ℕ} (hik : i ≤ k) {ψ : Fin i →
     exact Sum.Lex.inl_lt_inr _ _
   · rw [appendLex_of_le ψ χ j hj]
     exact Sum.Lex.inr_lt_inr_iff.mpr (h.2 (Fin.mk_lt_mk.mpr (by omega)))
+
+namespace OrderIso
+
+/-- `finSumFinEquiv` as an order isomorphism from the lexicographic sum: the first `m` indices of
+`Fin (m + n)` come from `Fin m` and the last `n` from `Fin n`. -/
+def finSumFinLex (m n : ℕ) : Fin m ⊕ₗ Fin n ≃o Fin (m + n) where
+  toEquiv := ofLex.trans finSumFinEquiv
+  map_rel_iff' {x y} := by
+    obtain ⟨a | a, rfl⟩ := toLex.surjective x <;> obtain ⟨b | b, rfl⟩ := toLex.surjective y <;>
+      simp [← Fin.val_fin_le] <;> omega
+
+@[simp]
+theorem finSumFinLex_apply (m n : ℕ) (x : Fin m ⊕ₗ Fin n) :
+    finSumFinLex m n x = finSumFinEquiv (ofLex x) :=
+  (rfl)
+
+@[simp]
+theorem finSumFinLex_symm_apply (m n : ℕ) (i : Fin (m + n)) :
+    (finSumFinLex m n).symm i = toLex (finSumFinEquiv.symm i) :=
+  (rfl)
+
+end OrderIso

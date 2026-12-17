@@ -103,6 +103,21 @@ lemma mapPullHom_def ⦃X₁ X₂ : C⦄ ⦃M₁ : F.obj (.mk (op X₁))⦄ ⦃M
       (η.app (.mk (op Y))).toFunctor.map φ ≫ (η.naturality f₂.op.toLoc).hom.toNatTrans.app M₂ :=
   (rfl)
 
+/-- The image of a local morphism `φ` under `η` is an isomorphism exactly when the component of `η`
+sends `φ` to an isomorphism. -/
+lemma isIso_mapPullHom_iff ⦃X₁ X₂ : C⦄ ⦃M₁ : F.obj (.mk (op X₁))⦄ ⦃M₂ : F.obj (.mk (op X₂))⦄
+    ⦃Y : C⦄ ⦃f₁ : Y ⟶ X₁⦄ ⦃f₂ : Y ⟶ X₂⦄
+    (φ : (F.map f₁.op.toLoc).toFunctor.obj M₁ ⟶ (F.map f₂.op.toLoc).toFunctor.obj M₂) :
+    IsIso (η.mapPullHom φ) ↔ IsIso ((η.app _).toFunctor.map φ) := by
+  rw [mapPullHom_def, isIso_comp_left_iff, isIso_comp_right_iff]
+
+/-- The image of an isomorphism between pullbacks is an isomorphism. -/
+instance isIso_mapPullHom ⦃X₁ X₂ : C⦄ ⦃M₁ : F.obj (.mk (op X₁))⦄
+    ⦃M₂ : F.obj (.mk (op X₂))⦄ ⦃Y : C⦄ ⦃f₁ : Y ⟶ X₁⦄ ⦃f₂ : Y ⟶ X₂⦄
+    (m : (F.map f₁.op.toLoc).toFunctor.obj M₁ ⟶ (F.map f₂.op.toLoc).toFunctor.obj M₂)
+    [IsIso m] : IsIso (η.mapPullHom m) :=
+  (η.isIso_mapPullHom_iff m).2 inferInstance
+
 /-- A morphism equals `mapPullHom` of `φ` exactly when its conjugate by the naturality
 isomorphisms equals the component functor's image of `φ`. -/
 lemma mapPullHom_eq_map_iff ⦃X₁ X₂ : C⦄ ⦃M₁ : F.obj (.mk (op X₁))⦄
@@ -121,6 +136,16 @@ lemma mapPullHom_eq_map_iff ⦃X₁ X₂ : C⦄ ⦃M₁ : F.obj (.mk (op X₁))�
   · intro h
     rw [mapPullHom_def, h]
     simp
+
+/-- Two local morphisms have the same image under `mapPullHom` exactly when the component of `η`
+sends them to the same morphism. -/
+lemma mapPullHom_eq_mapPullHom_iff ⦃X₁ X₂ : C⦄ ⦃M₁ : F.obj (.mk (op X₁))⦄
+    ⦃M₂ : F.obj (.mk (op X₂))⦄ ⦃Y : C⦄ ⦃f₁ : Y ⟶ X₁⦄ ⦃f₂ : Y ⟶ X₂⦄
+    {φ φ' : (F.map f₁.op.toLoc).toFunctor.obj M₁ ⟶ (F.map f₂.op.toLoc).toFunctor.obj M₂} :
+    η.mapPullHom φ = η.mapPullHom φ' ↔
+      (η.app (.mk (op Y))).toFunctor.map φ = (η.app (.mk (op Y))).toFunctor.map φ' :=
+  ⟨fun h ↦ ((η.mapPullHom_eq_map_iff φ _).1 h).trans ((η.mapPullHom_eq_map_iff φ' _).1 rfl).symm,
+    fun h ↦ by rw [mapPullHom_def, mapPullHom_def, h]⟩
 
 /-- The image of an identity is an identity. -/
 @[simp]
@@ -340,6 +365,30 @@ def presheafHomMap {U : C} (M N : F.obj (.mk (op U))) :
 lemma presheafHomMap_app_apply {U : C} (M N : F.obj (.mk (op U))) (T : (Over U)ᵒᵖ)
     (y : (F.presheafHom M N).obj T) :
     dsimp% (η.presheafHomMap M N).app T y = η.mapPullHom y := (rfl)
+
+/-- The identity strong transformation induces the identity on the Hom presheaf. -/
+@[simp]
+lemma id_presheafHomMap {U : C} (M N : F.obj (.mk (op U))) :
+    (𝟙 F : F ⟶ F).presheafHomMap M N = 𝟙 (F.presheafHom M N) := by
+  ext T : 2
+  refine ConcreteCategory.hom_ext _ _ fun y ↦ ?_
+  rw [presheafHomMap_app_apply, id_mapPullHom]
+  -- The identity natural transformation acts by the identity function on sections.
+  rfl
+
+/-- A composite of strong transformations induces the composite of the maps on Hom presheaves. -/
+@[simp]
+lemma comp_presheafHomMap {H : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}} (θ : G ⟶ H)
+    {U : C} (M N : F.obj (.mk (op U))) :
+    (η ≫ θ).presheafHomMap M N = η.presheafHomMap M N ≫
+      θ.presheafHomMap ((η.app (.mk (op U))).toFunctor.obj M)
+        ((η.app (.mk (op U))).toFunctor.obj N) := by
+  ext T : 2
+  refine ConcreteCategory.hom_ext _ _ fun y ↦ ?_
+  rw [NatTrans.comp_app]
+  -- The component of `η ≫ θ` is definitionally the composite of the component functors.
+  erw [CategoryTheory.comp_apply, presheafHomMap_app_apply,
+    presheafHomMap_app_apply, presheafHomMap_app_apply, comp_mapPullHom]
 
 /-- A strong transformation with fully faithful components identifies the presheaves of
 morphisms between objects and between their images. -/

@@ -1,31 +1,47 @@
 /-
-Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Copyright (c) 2026 Bastiaan J Braams, The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: Bastiaan J Braams, The Tau Ceti contributors
 -/
 module
 
 public import TauCeti.Analysis.SpecialFunctions.Bessel.ComplexI
+public import TauCeti.Analysis.SpecialFunctions.Bessel.K.Basic
 public import TauCeti.Analysis.SpecialFunctions.Bessel.PositiveAxisK
 import Mathlib.Analysis.Complex.RealDeriv
 import Mathlib.MeasureTheory.Integral.ExpDecay
 import Mathlib.MeasureTheory.Integral.IntegralEqImproper
 import TauCeti.Analysis.Complex.IteratedDeriv
+import TauCeti.Analysis.ODE.Complex.Wronskian
 import TauCeti.Analysis.ODE.Wronskian
 import TauCeti.Analysis.SpecialFunctions.Bessel.K.Equation
 import TauCeti.Analysis.SpecialFunctions.Bessel.K.Schlafli
+import TauCeti.Analysis.SpecialFunctions.Bessel.SolutionSpace
 
 /-!
-# The solutions of the modified Bessel equation on the positive axis
+# The solutions of the modified Bessel equation
 
-For a complex order `ν`, this file describes the solutions `w : ℝ → ℂ` of the modified Bessel
-equation
+For a complex order `ν`, this file describes the solutions of the modified Bessel equation
 
-`u² w''(u) + u w'(u) − (u² + ν²) w(u) = 0`          (DLMF 10.25.1)
+`z² w′′(z) + z w′(z) − (z² + ν²) w(z) = 0`          (DLMF 10.25.1)
 
-on the positive axis `u > 0`, in terms of the decaying solution `K_ν(u)`
-(`Complex.positiveAxisBesselK`) and the solution `I_ν(u)` (`Complex.besselI`, restricted to the
-positive axis):
+in terms of the modified Bessel functions `K_ν` and `I_ν`, first for holomorphic solutions on
+the principal slit plane and then for solutions `w : ℝ → ℂ` on the positive axis.
+
+## The slit plane
+
+For every complex order `ν`, the modified Bessel functions `Complex.besselK ν` and
+`Complex.besselI ν` span the holomorphic solutions of the modified Bessel equation on every
+preconnected open subset of the principal slit plane, including at integer orders, since their
+Wronskian `𝒲{K_ν, I_ν} = 1/z` (DLMF 10.28.2, `Complex.besselK_mul_deriv_besselI_sub`) vanishes
+nowhere. The span argument is `IsOpen.exists_eq_mul_add_mul_of_secondOrderLinearEquation`, as for
+the pair `J_ν`, `Y_ν` in `TauCeti.Analysis.SpecialFunctions.Bessel.SolutionSpace`.
+
+## The positive axis
+
+On the positive axis `u > 0`, the solutions `w : ℝ → ℂ` are described in terms of the decaying
+solution `K_ν(u)` (`Complex.positiveAxisBesselK`) and the solution `I_ν(u)` (`Complex.besselI`,
+restricted to the positive axis):
 
 * the Wronskian of the pair is `K_ν(u) I_ν′(u) − K_ν′(u) I_ν(u) = 1/u` (DLMF 10.28.2);
 * every solution is `α K_ν + β I_ν` on `(0, ∞)` for a unique pair of constants `α`, `β`, so the
@@ -38,7 +54,7 @@ The last statement is the dichotomy used for the Fourier modes of a square-integ
 eigenfunction of the hyperbolic Laplacian: such a mode is `√y` times a solution of the modified
 Bessel equation in `2π|n|y`, and square-integrability excludes the growing solution.
 
-## Proofs
+## Proofs on the positive axis
 
 The equation is the Sturm–Liouville equation `(u w′)′ = (u + ν²/u) w`, so for two solutions `f`, `g`
 the product `u (f g′ − f′ g)` is constant on `(0, ∞)` (Abel's identity). For the pair `K_ν`, `I_ν`
@@ -56,6 +72,11 @@ For the growth of `I_ν`, write `G(u) = K_ν(u) I_ν(u) − log u`. By the Wrons
 
 ## Main results
 
+* `IsOpen.exists_eq_mul_besselK_add_mul_besselI_of_modified_bessel_ode`: every holomorphic
+  solution of the modified Bessel equation on a preconnected open subset of the slit plane is
+  `a K_ν + b I_ν` there.
+* `IsOpen.exists_eq_mul_besselK_add_mul_besselI_of_normalized_modified_bessel_ode`: the same for
+  the equation in the normalized form `w′′ + w′/z + (−1 − ν²/z²) w = 0`.
 * `Complex.positiveAxisBesselK_mul_deriv_besselI_sub`: the Wronskian
   `K_ν(u) I_ν′(u) − K_ν′(u) I_ν(u) = 1/u` on the positive axis.
 * `Complex.existsUnique_eqOn_mul_positiveAxisBesselK_add_mul_besselI_of_bessel_ode`: every
@@ -68,6 +89,11 @@ For the growth of `I_ν`, write `G(u) = K_ν(u) I_ν(u) − log u`. By the Wrons
 
 * NIST *Digital Library of Mathematical Functions*, 10.25.1, 10.28.2 and §10.25(ii),
   <https://dlmf.nist.gov/10.25>, <https://dlmf.nist.gov/10.28>.
+
+The slit-plane results are adapted from B. Braams, `lean-DLMF`
+(<https://github.com/bjbraams/lean-DLMF>), file `DLMF/Struve/SeriesAndEquations.lean`
+(`eq_besselK_besselI_of_residual`), with the span argument replaced by Tau Ceti's span criterion
+for second-order linear equations.
 -/
 
 public section
@@ -75,6 +101,51 @@ public section
 noncomputable section
 
 open Set Filter Topology Asymptotics MeasureTheory
+
+/-! ### The slit plane -/
+
+/-- The modified Bessel functions `K_ν`, `I_ν` span the holomorphic solutions of the modified
+Bessel equation `z² w′′ + z w′ − (z² + ν²) w = 0` on every preconnected open subset of the slit
+plane, for every complex order `ν`. -/
+theorem IsOpen.exists_eq_mul_besselK_add_mul_besselI_of_modified_bessel_ode {U : Set ℂ}
+    (hU : IsOpen U) (hUc : IsPreconnected U) (hUs : U ⊆ Complex.slitPlane)
+    (ν : ℂ) {f : ℂ → ℂ} (hf : DifferentiableOn ℂ f U)
+    (hode : ∀ z ∈ U,
+      z ^ 2 * deriv (deriv f) z + z * deriv f z - (z ^ 2 + ν ^ 2) * f z = 0) :
+    ∃ a b : ℂ, ∀ z ∈ U, f z = a * Complex.besselK ν z + b * Complex.besselI ν z := by
+  obtain rfl | ⟨z₀, hz₀⟩ := U.eq_empty_or_nonempty
+  · exact ⟨0, 0, by simp⟩
+  -- The modified Bessel equation is `P w′′ + Q w′ + R w = 0` with `R z = -(z² + ν²)`.
+  have hR {g : ℂ → ℂ} {z : ℂ}
+      (h : z ^ 2 * deriv (deriv g) z + z * deriv g z - (z ^ 2 + ν ^ 2) * g z = 0) :
+      z ^ 2 * deriv (deriv g) z + id z * deriv g z + -(z ^ 2 + ν ^ 2) * g z = 0 := by
+    rw [id_eq]
+    linear_combination h
+  exact hU.exists_eq_mul_add_mul_of_secondOrderLinearEquation hUc dense_univ
+    (P := fun z => z ^ 2) (Q := id) (R := fun z => -(z ^ 2 + ν ^ 2))
+    (fun z hz => pow_ne_zero 2 (Complex.slitPlane_ne_zero (hUs hz.1)))
+    ((Complex.analyticOnNhd_besselK ν).differentiableOn.mono hUs)
+    ((Complex.analyticOnNhd_besselI ν).differentiableOn.mono hUs) hf
+    (fun z hz => hR (Complex.besselK_ode ν (hUs hz.1)))
+    (fun z hz => hR (Complex.besselI_ode ν (hUs hz.1)))
+    (fun z hz => hR (hode z hz.1)) hz₀
+    (by
+      rw [Complex.besselK_mul_deriv_besselI_sub ν (hUs hz₀)]
+      exact one_div_ne_zero (Complex.slitPlane_ne_zero (hUs hz₀)))
+
+/-- `K_ν`, `I_ν` span the solutions of `w′′ + w′/z + (−1 − ν²/z²) w = 0` on any preconnected
+open subset of the slit plane. -/
+theorem IsOpen.exists_eq_mul_besselK_add_mul_besselI_of_normalized_modified_bessel_ode {U : Set ℂ}
+    (hU : IsOpen U) (hUc : IsPreconnected U) (hUs : U ⊆ Complex.slitPlane)
+    (ν : ℂ) (u : ℂ → ℂ) (hu : DifferentiableOn ℂ u U)
+    (h : ∀ z ∈ U, deriv^[2] u z + deriv u z / z + (-1 - ν ^ 2 / z ^ 2) * u z = 0) :
+    ∃ A B : ℂ, ∀ z ∈ U, u z = A * Complex.besselK ν z + B * Complex.besselI ν z :=
+  hU.exists_eq_mul_besselK_add_mul_besselI_of_modified_bessel_ode
+    hUc hUs ν hu fun z hz ↦ by
+      have hz₀ := Complex.slitPlane_ne_zero (hUs hz)
+      have h' := hz₀.add_div_add_sub_div_sq_mul_eq_zero_iff.mp (h z hz)
+      rw [Function.iterate_succ_apply', Function.iterate_one] at h'
+      linear_combination h'
 
 namespace Complex
 

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicGeometry.Artinian
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
 public import TauCeti.RingTheory.RegularLocalRing.Normal
 public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Regular
@@ -44,6 +45,8 @@ rings.
 * `TauCeti.AlgebraicGeometry.IsRegular.isNormal`: regular schemes are normal.
 * `TauCeti.AlgebraicGeometry.IsRegular.of_isNormalScheme_of_topologicalKrullDim_le_one`: a locally
   Noetherian normal scheme of dimension at most one is regular.
+* `TauCeti.AlgebraicGeometry.IsRegular.of_isLocallyArtinian`: a reduced locally Artinian scheme is
+  regular.
 
 
 ## References
@@ -223,5 +226,18 @@ theorem IsRegular.of_isNormalScheme_of_topologicalKrullDim_le_one [IsLocallyNoet
     · exact (IsDiscreteValuationRing.of_krullDimLE_one hx).toIsPrincipalIdealRing
   infer_instance
 
+/-- A reduced locally Artinian scheme is regular: its local rings are reduced of dimension zero,
+hence fields. For instance, the reduction of a scheme finite over a field is regular. -/
+instance IsRegular.of_isLocallyArtinian [IsLocallyArtinian X] [IsReduced X] : IsRegular X := by
+  refine ⟨fun x ↦ ?_⟩
+  -- Points of the discrete space `X` have no proper generizations, so their local rings have
+  -- dimension zero.
+  have hx : Order.coheight x = 0 := Order.coheight_eq_zero.mpr fun _ hy ↦
+    (Scheme.le_iff_specializes.mp hy).eq.le
+  have : Ring.KrullDimLE 0 (X.presheaf.stalk x) := by
+    rw [Ring.krullDimLE_iff, ringKrullDim_stalk_eq_coheight, hx]
+    simp
+  let := (Ring.KrullDimLE.isField_of_isReduced (R := X.presheaf.stalk x)).toField
+  infer_instance
 
 end TauCeti.AlgebraicGeometry

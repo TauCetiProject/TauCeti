@@ -33,6 +33,8 @@ symmetric `P`.
   `TauCeti.IsWeilSymmetric.coeff_zero_of_monic`: a monic symmetric `P` has constant term `q ^ g`.
 * `TauCeti.IsWeilSymmetric.aeval_eq_pow_mul_aeval_add`: for `0 < q`, symmetric `P` and `x * y = q`
   in a commutative ring, `P(x) = x ^ g * h_P(x + y)`.
+* `TauCeti.IsWeilSymmetric.pow_mul_aeval_eq`: for symmetric `P` and `x * y = q`,
+  `x ^ (2 g) * P(y) = q ^ g * P(x)`; for `0 < q` this is `P(T) = T ^ (2 g) * P(q / T) / q ^ g`.
 * `TauCeti.realWeilPolynomial_spec`: for `0 < q` and symmetric `P`, `P` is the Weil lift
   `TauCeti.weilLift q g h_P`, the polynomial `T ^ g * h_P(T + q / T)` with the powers of `T`
   cleared.
@@ -179,6 +181,23 @@ theorem IsWeilSymmetric.aeval_eq_pow_mul_aeval_add {A : Type*} [CommRing A] (hq 
   simp only [map_add, map_sum, map_mul, aeval_C, algebraMap_int_eq, Int.coe_castRingHom, hD]
   rw [mul_add, mul_sum]
   ring
+
+/-- **The functional equation in evaluated form**: for a symmetric polynomial `P` of genus `g`
+and `x * y = q` in a commutative ring, `x ^ (2 g) * P(y) = q ^ g * P(x)`. With `y = q / x`, for
+instance `x = X` in `RatFunc ℚ`, this is `T ^ (2 g) * P(q / T) = q ^ g * P(T)`. -/
+theorem IsWeilSymmetric.pow_mul_aeval_eq {A : Type*} [CommRing A] (hP : IsWeilSymmetric q g P)
+    {x y : A} (hxy : x * y = q) : x ^ (2 * g) * aeval y P = (q : A) ^ g * aeval x P := by
+  rw [aeval_eq_sum_range, aeval_eq_sum_range, hP.natDegree_eq, mul_sum, mul_sum]
+  -- match the term `a_j y ^ j` on the left with the term `a_{2g-j} x ^ (2g-j)` on the right
+  conv_rhs => rw [← sum_range_reflect]
+  refine sum_congr rfl fun j hj ↦ ?_
+  have hj : j ≤ 2 * g := Nat.lt_succ_iff.1 (mem_range.1 hj)
+  have hc : (q : A) ^ j * (P.coeff j : A) = (q : A) ^ g * (P.coeff (2 * g - j) : A) := by
+    exact_mod_cast congrArg (Int.cast : ℤ → A) (hP.pow_mul_coeff hj)
+  have hp : x ^ j * y ^ j = (q : A) ^ j := by rw [← mul_pow, hxy]
+  rw [Nat.add_sub_cancel, ← pow_sub_mul_pow x hj]
+  simp only [zsmul_eq_mul]
+  linear_combination ((P.coeff j : A) * x ^ (2 * g - j)) * hp + x ^ (2 * g - j) * hc
 
 /-- **The defining identity of the real Weil polynomial**, as a polynomial identity: for `0 < q`
 and `P` symmetric of genus `g`, `P` is the Weil lift
