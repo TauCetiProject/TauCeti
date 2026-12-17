@@ -121,11 +121,7 @@ theorem exists_injective_indep_range_iff' [Finite ι] (M : Matroid α) (t : ι �
           (hfI.subset (image_subset_range f _)).encard_le_eRk_of_subset
             (image_subset_iff.2 fun i hi ↦ mem_biUnion hi (hft i))
   -- for each finite set `s` of indices, an independent subset of `⋃ i ∈ s, t i` of size `s.card`
-  have hJ (s : Finset ι) : ∃ J ⊆ ⋃ i ∈ s, t i, M.Indep J ∧ J.encard = s.card := by
-    obtain ⟨I, hI⟩ := M.exists_isBasis' (⋃ i ∈ s, t i)
-    obtain ⟨J, hJI, hJs⟩ := exists_subset_encard_eq ((h s).trans_eq hI.encard_eq_eRk.symm)
-    exact ⟨J, hJI.trans hI.subset, hI.indep.subset hJI, hJs⟩
-  choose J hJt hJM hJcard using hJ
+  choose J hJt hJM hJcard using fun s ↦ M.le_eRk_iff.1 (h s)
   have := Fintype.ofFinite ι
   -- the finite sets `t' i ⊆ t i` of the elements of `t i` in some `J s` satisfy the condition
   have ht' (i : ι) : (⋃ s, J s ∩ t i).Finite :=
