@@ -188,8 +188,9 @@ theorem _root_.MeasureTheory.Measure.map_signedRankStatistic_pi (P : Measure ℝ
       (Measure.pi fun _ : Fin n ↦
           bernoulliMeasure (1 : ℝ) 0 ⟨1 / 2, by norm_num, by norm_num⟩).map
         fun b ↦ ∑ j : Fin n, ((j : ℕ) + 1 : ℝ) * b j := by
-  -- The fair-coin parameter `⟨1 / 2, _, _⟩` of the statement is `unitInterval.half` by definition.
-  rw [show (⟨1 / 2, by norm_num, by norm_num⟩ : unitInterval) = unitInterval.half from rfl]
+  -- The fair-coin parameter `⟨1 / 2, _, _⟩` of the statement is `unitInterval.half`.
+  rw [show (⟨1 / 2, by norm_num, by norm_num⟩ : unitInterval) = unitInterval.half from
+    Subtype.ext unitInterval.coe_half.symm]
   ext S hS
   rw [Measure.map_apply measurable_signedRankStatistic hS,
     P.measure_signedRankStatistic_preimage hsymm hS, map_sum_pi_bernoulliMeasure_half,
@@ -238,10 +239,13 @@ theorem _root_.MeasureTheory.Measure.integral_variance_signedRankStatistic (P : 
     ∫ x, signedRankStatistic x ∂(Measure.pi fun _ : Fin n ↦ P) = n * (n + 1) / 4 ∧
       Var[signedRankStatistic; Measure.pi fun _ : Fin n ↦ P] =
         n * (n + 1) * (2 * n + 1) / 24 := by
-  -- `Trans` unifies the parameter `⟨1 / 2, _, _⟩` with `unitInterval.half` by definition.
+  -- The fair-coin parameter `⟨1 / 2, _, _⟩` of `map_signedRankStatistic_pi` is
+  -- `unitInterval.half`.
   have hlaw : (Measure.pi fun _ : Fin n ↦ P).map signedRankStatistic =
-      (Measure.pi fun _ : Fin n ↦ fairCoin).map rankSum :=
-    (P.map_signedRankStatistic_pi hsymm).trans map_sum_pi_bernoulliMeasure_half
+      (Measure.pi fun _ : Fin n ↦ fairCoin).map rankSum := by
+    rw [P.map_signedRankStatistic_pi hsymm,
+      show (⟨1 / 2, by norm_num, by norm_num⟩ : unitInterval) = unitInterval.half from
+        Subtype.ext unitInterval.coe_half.symm, map_sum_pi_bernoulliMeasure_half]
   have h : IdentDistrib signedRankStatistic rankSum (Measure.pi fun _ : Fin n ↦ P)
       (Measure.pi fun _ : Fin n ↦ fairCoin) :=
     ⟨measurable_signedRankStatistic.aemeasurable, (measurable_of_finite _).aemeasurable, hlaw⟩
