@@ -337,12 +337,8 @@ quotients is the product of the quotient topologies exactly when the product pro
 is a quotient map. -/
 theorem isDTopologyCompatible_prod_quotient_iff {s : Setoid X} {t : Setoid Y} :
     IsDTopologyCompatible (Quotient s × Quotient t) ↔
-      IsQuotientMap (Prod.map (Quotient.mk s) (Quotient.mk t)) := by
-  have h := isSubduction_prodMap_quotient_mk s t
-  refine ⟨fun hQ ↦ ?_, h.isDTopologyCompatible⟩
-  have hq := h.isQuotientMap_dTopology
-  rwa [IsDTopologyCompatible.dTop_eq (X × Y),
-    IsDTopologyCompatible.dTop_eq (Quotient s × Quotient t)] at hq
+      IsQuotientMap (Prod.map (Quotient.mk s) (Quotient.mk t)) :=
+  (isSubduction_prodMap_quotient_mk s t).isDTopologyCompatible_iff
 
 /-- The D-topology of a product of orbit spaces is the product of the quotient topologies, when
 the groups act by homeomorphisms and the D-topology of the product of the spaces is the product
