@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.BigOperators.Finset.Pairs
 public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.Unipotent.Volume
 public import TauCeti.MeasureTheory.Constructions.Pi
 
@@ -37,7 +36,7 @@ private def frameIndex (ϱ : ℕ) (κ : Type*) :
     FinStrictUpper (ϱ + 1) ⊕ (Fin ϱ × κ) ⊕ FinStrictUpper ϱ ≃
       {x : Fin ϱ × BesselIndex ϱ κ // IsBesselUFreePos x} where
   toFun
-    | .inl ⟨(a, b), h⟩ => ⟨(⟨a, by dsimp only at h; omega⟩, besselFrame b),
+    | .inl ⟨(a, b), h⟩ => ⟨(a.castPred (Fin.ne_last_of_lt h), besselFrame b),
         by dsimp only at h; simp; omega⟩
     | .inr (.inl (a, i)) => ⟨(a, .inr (.inl (.inl i))), by simp; omega⟩
     | .inr (.inr ⟨(a, b), h⟩) => ⟨(a, .inr (.inr b)),
