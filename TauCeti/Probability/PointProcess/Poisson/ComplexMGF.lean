@@ -9,7 +9,7 @@ public import TauCeti.Probability.PointProcess.Poisson.Basic
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Probability.Moments.ComplexMGF
 import TauCeti.Probability.Distributions.Poisson.Basic
-import TauCeti.Probability.Distributions.Poisson.ComplexMGF
+import TauCeti.MeasureTheory.Integral.BoundedSupport
 import Mathlib.Probability.Independence.Integration
 import Mathlib.Probability.Kernel.MeasurableIntegral
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.DominatedApproximation
@@ -137,31 +137,6 @@ private theorem complexMGF_integral_simpleFunc (h : IsPoissonRandomMeasure P N �
   simp only [complexMGF]
   exact integral_congr_ae (hcount.mono fun ω hω ↦ congrArg (fun y : ℝ ↦ cexp (z * y)) hω)
 
-omit [MeasurableSpace X] in
-/-- A real function bounded by `c` and vanishing outside `S` is bounded by the indicator of `S`
-with value `c`. -/
-private theorem norm_le_indicator_of_support_subset {g : X → ℝ} {S : Set X} {c : ℝ}
-    (hg : ∀ x, |g x| ≤ c) (hgS : support g ⊆ S) (x : X) :
-    ‖g x‖ ≤ S.indicator (fun _ ↦ c) x := by
-  rw [← Set.indicator_eq_self.mpr hgS, norm_indicator_eq_indicator_norm]
-  exact Set.indicator_le_indicator ((Real.norm_eq_abs _).trans_le (hg x))
-
-/-- The modulus of `exp (z ∫ g dμ)` for `g` bounded by `c` and vanishing outside a set `S` of
-finite measure is at most `exp (|z| c μ(S))`. -/
-private theorem norm_cexp_mul_integral_le {μ : Measure X} {g : X → ℝ} {S : Set X}
-    (hS : MeasurableSet S) (hμS : μ S < ∞) {c : ℝ} (hg : ∀ x, |g x| ≤ c)
-    (hgS : support g ⊆ S) (z : ℂ) :
-    ‖cexp (z * ∫ x, g x ∂μ)‖ ≤ Real.exp (‖z‖ * c * (μ S).toReal) := by
-  have hle : ‖∫ x, g x ∂μ‖ ≤ c * (μ S).toReal := by
-    refine (norm_integral_le_of_norm_le ((integrable_indicator_iff hS).mpr
-      (integrableOn_const hμS.ne)) (Eventually.of_forall
-        (norm_le_indicator_of_support_subset hg hgS))).trans_eq ?_
-    rw [integral_indicator_const _ hS, smul_eq_mul, measureReal_def, mul_comm]
-  rw [Complex.norm_exp]
-  refine Real.exp_le_exp.mpr ((Complex.re_le_norm _).trans ?_)
-  rw [norm_mul, Complex.norm_real, mul_assoc]
-  exact mul_le_mul_of_nonneg_left hle (norm_nonneg z)
-
 /-- The random variable `exp (z ∫ g dN)` is measurable for a measurable `g`. -/
 private theorem IsPoissonRandomMeasure.aestronglyMeasurable_cexp_mul_integral
     (h : IsPoissonRandomMeasure P N Λ) {g : X → ℝ} (hg : Measurable g) (z : ℂ) :
@@ -186,40 +161,12 @@ private theorem IsPoissonRandomMeasure.tendsto_complexMGF_integral
     ((h.hasLaw_toReal hS hΛS).integrable_exp_mul_map_cast_poissonMeasure (‖z‖ * c))
     (fun k ↦ ?_) ?_
   · filter_upwards [h.ae_lt_top hS hΛS] with ω hω
-    exact norm_cexp_mul_integral_le hS hω (hsc k) (hsS k) z
-  · -- Where `N(S)` is finite, `∫ s k dN → ∫ f dN` by dominated convergence against `N ω`.
+    exact norm_cexp_mul_integral_le hω (hsc k) (hsS k) z
+  · -- Where `N(S)` is finite, `∫ s k dN → ∫ f dN` by bounded convergence against `N ω`.
     filter_upwards [h.ae_lt_top hS hΛS] with ω hω
     exact ((continuous_ofReal.tendsto _).const_mul z).cexp.comp
-      (tendsto_integral_of_dominated_convergence (S.indicator fun _ ↦ c)
-        (fun k ↦ (hs k).aestronglyMeasurable)
-        ((integrable_indicator_iff hS).mpr (integrableOn_const hω.ne))
-        (fun k ↦ Eventually.of_forall (norm_le_indicator_of_support_subset (hsc k) (hsS k)))
-        (Eventually.of_forall hlim))
-
-/-- If measurable functions `s k`, uniformly bounded and vanishing outside a measurable set `S`
-of finite measure, converge pointwise to `f`, then `∫ (exp (z s k) - 1) dμ` converges to
-`∫ (exp (z f) - 1) dμ`. -/
-private theorem tendsto_integral_cexp_mul_sub_one {μ : Measure X} {f : X → ℝ} {s : ℕ → X → ℝ}
-    (hs : ∀ k, Measurable (s k)) {S : Set X} (hS : MeasurableSet S) (hμS : μ S < ∞) {c : ℝ}
-    (hsc : ∀ k x, |s k x| ≤ c) (hsS : ∀ k, support (s k) ⊆ S)
-    (hlim : ∀ x, Tendsto (fun k ↦ s k x) atTop (𝓝 (f x))) (z : ℂ) :
-    Tendsto (fun k ↦ ∫ x, (cexp (z * s k x) - 1) ∂μ) atTop
-      (𝓝 (∫ x, (cexp (z * f x) - 1) ∂μ)) := by
-  refine tendsto_integral_of_dominated_convergence (S.indicator fun _ ↦ Real.exp (‖z‖ * c) + 1)
-    (fun k ↦ by fun_prop (disch := exact hs k))
-    ((integrable_indicator_iff hS).mpr (integrableOn_const hμS.ne))
-    (fun k ↦ Eventually.of_forall fun x ↦ ?_)
-    (Eventually.of_forall fun x ↦
-      ((((continuous_ofReal.tendsto _).const_mul z).cexp).sub_const 1).comp (hlim x))
-  by_cases hx : x ∈ S
-  · rw [Set.indicator_of_mem hx]
-    refine (norm_sub_le _ _).trans ?_
-    rw [norm_one, Complex.norm_exp]
-    gcongr
-    refine (Complex.re_le_norm _).trans ?_
-    rw [norm_mul, Complex.norm_real, Real.norm_eq_abs]
-    exact mul_le_mul_of_nonneg_left (hsc k x) (norm_nonneg z)
-  · simp [Set.indicator_of_notMem hx, notMem_support.mp fun h ↦ hx (hsS k h)]
+      (tendsto_integral_of_norm_le_of_support_subset (fun k ↦ (hs k).aestronglyMeasurable) hω
+        (fun k x ↦ (Real.norm_eq_abs _).trans_le (hsc k x)) hsS (.of_forall hlim))
 
 variable {f : X → ℝ} {C : ℝ}
 
@@ -233,7 +180,7 @@ theorem IsPoissonRandomMeasure.integrable_cexp_mul_integral (h : IsPoissonRandom
     ((h.hasLaw_toReal hS hsupp).integrable_exp_mul_map_cast_poissonMeasure (‖z‖ * C))
     (h.aestronglyMeasurable_cexp_mul_integral hf z) ?_
   filter_upwards [h.ae_lt_top hS hsupp] with ω hω
-  exact norm_cexp_mul_integral_le hS hω hC subset_rfl z
+  exact norm_cexp_mul_integral_le hω hC subset_rfl z
 
 /-- **The finite-window formula.** For a Poisson random measure `N` with intensity `Λ` and a
 measurable `f` bounded by `C` whose support has finite intensity, the complex moment-generating
@@ -255,7 +202,7 @@ theorem IsPoissonRandomMeasure.complexMGF_integral (h : IsPoissonRandomMeasure P
     hsC hsS hlim z) ?_
   simp_rw [hk]
   exact (continuous_exp.tendsto _).comp (tendsto_integral_cexp_mul_sub_one
-    (fun k ↦ (s k).measurable) hS hsupp hsC hsS hlim z)
+    (fun k ↦ (s k).aestronglyMeasurable) hsupp hsC hsS (.of_forall hlim) z)
 
 /-- **The finite-window formula, real form.** For a Poisson random measure `N` with intensity `Λ`
 and a measurable `f` bounded by `C` whose support has finite intensity, the moment-generating
