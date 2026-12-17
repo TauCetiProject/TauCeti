@@ -177,13 +177,16 @@ theorem ker_lmapDomain {α β R M : Type*} [Semiring R] [AddCommGroup M] [Module
     -- is the image of `mapDomain f c = 0`, and `c` differs from it by a sum of basis differences.
     let g : α → α := Function.invFun f ∘ f
     have hg (a : α) : f a = f (g a) := (Function.invFun_eq ⟨a, rfl⟩).symm
+    have hgc : (c.sum fun a m => single (g a) m) = 0 := by
+      -- This sum is `mapDomain g c` by definition, and `g` factors through `f`.
+      change mapDomain g c = 0
+      rw [mapDomain_comp, hc, mapDomain_zero]
     have hc' : c = c.sum fun a m => single a m - single (g a) m := by
-      rw [sum_sub, sum_single, ← mapDomain, mapDomain_comp, hc, mapDomain_zero, sub_zero]
+      rw [sum_sub, sum_single, hgc, sub_zero]
     rw [hc']
     exact Submodule.finsuppSum_mem _ _ _ _ fun a _ =>
       Submodule.subset_span ⟨a, g a, c a, hg a, rfl⟩
   · rintro _ ⟨a, b, m, hab, rfl⟩
-    rw [SetLike.mem_coe, LinearMap.mem_ker, map_sub, lmapDomain_apply, lmapDomain_apply,
-      mapDomain_single, mapDomain_single, hab, sub_self]
+    simp [mapDomain_sub, hab]
 
 end Finsupp
