@@ -50,7 +50,7 @@ namespace FirstOrder
 
 namespace Language
 
-open Structure BoundedFormula Cardinal
+open Structure BoundedFormula Cardinal TauCeti
 
 section WellSorted
 
@@ -397,12 +397,11 @@ theorem realize_relativizeElem_elemSort {A : Type w} [L.withMonadicSets.Structur
     matchesSort_iff.2 fun a => (L.hasSort_elem _).2 (v a).property
   have hxs : L.MatchesSort (fun _ => .elem) (Subtype.val ∘ xs) :=
     matchesSort_iff.2 fun i => (L.hasSort_elem _).2 (xs i).property
-  rw [(L.wellSorted_relativizeElem φ).realize_iff_monadicSum hv hxs]
-  have hcv : L.monadicEquivSum ∘ (Subtype.val ∘ v) = MonadicSum.elem ∘ v :=
-    funext fun a => L.monadicEquivSum_of_isElem (v a).property
-  have hcxs : L.monadicEquivSum ∘ (Subtype.val ∘ xs) = MonadicSum.elem ∘ xs :=
-    funext fun i => L.monadicEquivSum_of_isElem (xs i).property
-  rw [hcv, hcxs, L.realize_relativizeElem_monadicSum]
+  rw [(L.wellSorted_relativizeElem φ).realize_iff_monadicSum hv hxs,
+    L.monadicEquivSum_comp_eq_elem (xs := Subtype.val ∘ v) fun a => (v a).property,
+    L.monadicEquivSum_comp_eq_elem (xs := Subtype.val ∘ xs) fun i => (xs i).property]
+  simp only [Function.comp_apply, Subtype.coe_eta]
+  exact L.realize_relativizeElem_monadicSum _ φ v xs
 
 /-- An element-relativized `L`-sentence holds in `MonadicSum N S` iff the original sentence holds
 in `N`. -/
@@ -432,8 +431,8 @@ private theorem isSatisfiable_monadicSortTheory_union_of_model {N : Type w} [Non
   exact Theory.Model.isSatisfiable (MonadicSum N S)
 
 /-- A well-sorted `L.withMonadicSets`-theory `T` is jointly satisfiable with `L.monadicSortTheory`
-if and only if it has a canonical monadic model `MonadicSum N S` in the minimal universe
-`max u v`. -/
+if and only if it has a canonical monadic model `MonadicSum N S` in `Type (max u v)`, the universe
+used by `Theory.IsSatisfiable`. -/
 theorem isSatisfiable_monadicSortTheory_union_iff {T : L.withMonadicSets.Theory}
     (hT : ∀ φ ∈ T, L.WellSortedSentence φ) :
     (L.monadicSortTheory ∪ T).IsSatisfiable ↔
@@ -495,11 +494,8 @@ private noncomputable def extractElemEmbedding {N : Type w} [L.Structure N] {S :
     {B : Type w'} [L.withMonadicSets.Structure B] [B ⊨ L.monadicSortTheory]
     (e : B ↪ₑ[L.withMonadicSets] MonadicSum N S) :
     { f : ElemSort L B ↪[L] N // ∀ x, e x.val = .elem (f x) } := by
-  have helem : ∀ x : ElemSort L B, ∃ y : N, e x.val = .elem y := fun x => by
-    have hrel := (e.map_rel L.monadicElemRel ![x.val]).2 ((L.isElem_iff_relMap x.val).1 x.property)
-    have harg : (⇑e ∘ ![x.val]) = ![e x.val] := funext fun i => by match i with | ⟨0, _⟩ => rfl
-    rw [harg] at hrel
-    exact (MonadicSum.isElem_iff S (e x.val)).1 ((L.isElem_iff_relMap _).2 hrel)
+  have helem : ∀ x : ElemSort L B, ∃ y : N, e x.val = .elem y := fun x =>
+    (MonadicSum.isElem_iff S (e x.val)).1 ((L.isElem_map_iff e x.val).2 x.property)
   choose f hf using helem
   refine ⟨⟨⟨f, fun x₁ x₂ h => Subtype.ext (e.injective (by rw [hf x₁, hf x₂, h]))⟩, ?_, ?_⟩, hf⟩
   · intro n fn xs
@@ -521,10 +517,7 @@ private noncomputable def extractSetEmbedding {N : Type w} [L.Structure N] {S : 
   have hset : ∀ X : L.extractedSets B, ∃ Y : S,
       e ((L.setSortEquivExtractedSets (A := B)).symm X).val = .set Y := fun X => by
     let X₀ := (L.setSortEquivExtractedSets (A := B)).symm X
-    have hrel := (e.map_rel L.monadicSetRel ![X₀.val]).2 ((L.isSet_iff_relMap _).1 X₀.property)
-    have harg : (⇑e ∘ ![X₀.val]) = ![e X₀.val] := funext fun i => by match i with | ⟨0, _⟩ => rfl
-    rw [harg] at hrel
-    exact (MonadicSum.isSet_iff S _).1 ((L.isSet_iff_relMap _).2 hrel)
+    exact (MonadicSum.isSet_iff S _).1 ((L.isSet_map_iff e X₀.val).2 X₀.property)
   choose g hg using hset
   refine ⟨⟨g, fun X₁ X₂ h => ?_⟩, hg⟩
   have hsub : (L.setSortEquivExtractedSets (A := B)).symm X₁ =
@@ -552,14 +545,8 @@ private theorem extract_wellSorted_iff {N : Type w} [L.Structure N] {S : Set (Se
     have hX : (X : Set (ElemSort L B)) = L.extSet X₀ := by
       rw [← L.coe_setSortEquivExtractedSets]
       exact congrArg Subtype.val (L.setSortEquivExtractedSets.apply_symm_apply X).symm
-    have hrel := e.map_rel L.monadicMemRel ![x.val, X₀.val]
-    rw [hX, mem_extSet_iff, L.monadicMem_iff_relMap, ← hrel]
-    have harg : (⇑e ∘ ![x.val, X₀.val]) = ![MonadicSum.elem (f x), MonadicSum.set (g X)] := by
-      funext i
-      match i with
-      | ⟨0, _⟩ => simp [hf x]
-      | ⟨1, _⟩ => simp [X₀, hg X]
-    rw [harg, ← L.monadicMem_iff_relMap, MonadicSum.monadicMem_elem_set]
+    rw [hX, mem_extSet_iff, ← L.monadicMem_map_iff e, hf x, hg X,
+      MonadicSum.monadicMem_elem_set]
   · have hcomp : ⇑e ∘ L.monadicEquivSum.symm = MonadicSum.map f g := by
       funext a
       cases a with
@@ -569,11 +556,8 @@ private theorem extract_wellSorted_iff {N : Type w} [L.Structure N] {S : Set (Se
       hxs.comp_monadicEquivSum_symm).symm
     have h2 := (e.map_boundedFormula φ
       (L.monadicEquivSum.symm ∘ v) (L.monadicEquivSum.symm ∘ xs)).symm
-    have hid : (⇑(L.monadicEquivSum (A := B)) ∘ ⇑(L.monadicEquivSum (A := B)).symm) = id :=
-      funext (L.monadicEquivSum (A := B)).apply_symm_apply
-    rw [← Function.comp_assoc, hid, Function.id_comp, ← Function.comp_assoc, hid,
-      Function.id_comp] at h1
-    rw [← Function.comp_assoc, hcomp, ← Function.comp_assoc, hcomp] at h2
+    simp only [← Function.comp_assoc, _root_.Equiv.self_comp_symm, Function.id_comp] at h1
+    simp only [← Function.comp_assoc, hcomp] at h2
     exact h1.trans h2
 
 end ElementaryExtraction
@@ -651,8 +635,10 @@ private theorem exists_countable_monadicSum_elementary_of_finite {N : Type w} [N
       simp [Set.preimage_preimage, hX₀]⟩,
     eN.symm.injective.countable, Set.Finite.countable (Set.toFinite S'),
     f.toEmbedding, g.toEmbedding, hg, fun {α σ n τ φ} _ v xs _ _ => ?_⟩
-  have he : ⇑e = MonadicSum.map f.toEmbedding g.toEmbedding := by
-    exact MonadicSum.coe_equivCongr f g hg
+  have he : (e : MonadicSum (Shrink.{w'} N) S' → MonadicSum N S) =
+      MonadicSum.map f.toEmbedding g.toEmbedding := by
+    rw [Equiv.coe_toEmbedding, _root_.Equiv.coe_toEmbedding]
+    exact (Equiv.coe_toElementaryEmbedding _).trans (MonadicSum.coe_equivCongr f g hg)
   rw [← he]
   exact (e.map_boundedFormula φ v xs).symm
 

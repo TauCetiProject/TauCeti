@@ -73,21 +73,9 @@ instance Countable.countable_relations [Countable L.Symbols] : Countable (Σ n, 
 
 /-- Equivalence splitting `(L.sum L').Symbols` into `L.Symbols ⊕ L'.Symbols`. -/
 def sumSymbolsEquiv (L L' : Language) :
-    (L.sum L').Symbols ≃ L.Symbols ⊕ L'.Symbols where
-  toFun
-    | .inl ⟨n, .inl f⟩ => .inl (.inl ⟨n, f⟩)
-    | .inl ⟨n, .inr f⟩ => .inr (.inl ⟨n, f⟩)
-    | .inr ⟨n, .inl R⟩ => .inl (.inr ⟨n, R⟩)
-    | .inr ⟨n, .inr R⟩ => .inr (.inr ⟨n, R⟩)
-  invFun
-    | .inl (.inl ⟨n, f⟩) => .inl ⟨n, .inl f⟩
-    | .inl (.inr ⟨n, R⟩) => .inr ⟨n, .inl R⟩
-    | .inr (.inl ⟨n, f⟩) => .inl ⟨n, .inr f⟩
-    | .inr (.inr ⟨n, R⟩) => .inr ⟨n, .inr R⟩
-  left_inv
-    | .inl ⟨_, .inl _⟩ | .inl ⟨_, .inr _⟩ | .inr ⟨_, .inl _⟩ | .inr ⟨_, .inr _⟩ => rfl
-  right_inv
-    | .inl (.inl _) | .inl (.inr _) | .inr (.inl _) | .inr (.inr _) => rfl
+    (L.sum L').Symbols ≃ L.Symbols ⊕ L'.Symbols :=
+  (Equiv.sumCongr (Equiv.sigmaSumDistrib _ _) (Equiv.sigmaSumDistrib _ _)).trans
+    (Equiv.sumSumSumComm _ _ _ _)
 
 /-- The sum of two languages with finitely many symbols has finitely many symbols. -/
 instance finite_symbols_sum {L' : Language} [Finite L.Symbols] [Finite L'.Symbols] :
