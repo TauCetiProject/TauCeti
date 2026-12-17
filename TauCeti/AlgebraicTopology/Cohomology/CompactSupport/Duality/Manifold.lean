@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Duality.MayerVietoris
 public import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Euclidean.Duality
 public import TauCeti.AlgebraicTopology.Cohomology.CompactSupport.Manifold
+public import TauCeti.AlgebraicTopology.Cohomology.IntegralCup
 public import TauCeti.AlgebraicTopology.Singular.LocalHomology.IsFundamentalClass
 
 import TauCeti.CategoryTheory.Linear.Int
@@ -53,6 +54,9 @@ with the orientation restricted from `o`, that its duality map is bijective in e
   oriented manifold, the cap product with the fundamental class is bijective.
 * `TauCeti.IsFundamentalClass.bijective_singularCapAddHom`: the same for an integral fundamental
   class given without an orientation.
+* `TauCeti.HomologicalOrientation.torsionPoincareDualEquiv`: for a closed oriented manifold,
+  capping with the fundamental class restricts to an isomorphism of the torsion subgroups of
+  integral cohomology and homology in complementary degrees.
 
 ## References
 
@@ -136,6 +140,28 @@ theorem bijective_singularCapAddHom_fundamentalClass [CompactSpace M] (p q : ℕ
   funext α
   exact (TopCat.singularCapAddHom_apply ..).trans
     (o.dualityMap_compactSupportCohomologyIsoOfCompactSpace_inv hn L p q h α).symm
+
+/-- **Poincaré duality on torsion subgroups**: for a closed oriented manifold `M` of dimension
+`n = p + q`, capping with the fundamental class `[M]` restricts to an isomorphism
+`Tors Hᵖ(M; ℤ) ≃ Tors H_q(M; ℤ)`. -/
+def torsionPoincareDualEquiv [CompactSpace M] {p q : ℕ} (h : p + q = n) :
+    AddCommGroup.torsion ((TopCat.of M).integralCohomology p) ≃+
+      AddCommGroup.torsion (((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) q).obj
+        (ModuleCat.of ℤ ℤ)).obj (TopCat.of M)) :=
+  let e := AddEquiv.ofBijective _
+    (o.bijective_singularCapAddHom_fundamentalClass hn (ModuleCat.of ℤ ℤ) p q h)
+  (e.addSubgroupMap _).trans (AddEquiv.addSubgroupCongr e.map_torsion)
+
+/-- The Poincaré dual of a torsion class `α` is the cap product `[M] ⌢ α`. -/
+@[simp]
+theorem coe_torsionPoincareDualEquiv_apply [CompactSpace M] {p q : ℕ} (h : p + q = n)
+    (α : AddCommGroup.torsion ((TopCat.of M).integralCohomology p)) :
+    (o.torsionPoincareDualEquiv hn h α :
+        ((AlgebraicTopology.singularHomologyFunctor (ModuleCat.{0} ℤ) q).obj
+          (ModuleCat.of ℤ ℤ)).obj (TopCat.of M)) =
+      (TopCat.of M).singularCapAddHom ℤ (ρ_ _).inv (ρ_ (ModuleCat.of ℤ ℤ)).hom h
+        (o.fundamentalClass hn) α :=
+  (rfl)
 
 end HomologicalOrientation
 

@@ -459,7 +459,7 @@ theorem exists_common_fixed_vector_of_baseChange
   let e := TensorProduct.equivFinsuppOfBasisLeft b (N := V)
   have he : e w ≠ 0 := fun h ↦ hw (e.map_eq_zero_iff.mp h)
   obtain ⟨i, hi⟩ := Finsupp.ne_iff.mp he
-  simp only [Finsupp.coe_zero, Pi.zero_apply] at hi
+  simp only [FunLike.coe_zero, Pi.zero_apply] at hi
   exact ⟨e w i, hi, equivFinsuppOfBasisLeft_apply_fixed_of_baseChange b ρ hfixed i⟩
 
 end
@@ -565,6 +565,13 @@ underlying linear map. -/
 theorem toLinearMap_baseChange
     (f : IntertwiningMap ρ σ) (A : Type*) [Semiring A] [Algebra R A] :
     (f.baseChange A).toLinearMap = f.toLinearMap.baseChange A :=
+  (rfl)
+
+/-- A base-changed intertwining map has the same underlying function as the base change of the
+underlying linear map. Not `@[simp]`: it would rewrite the left-hand side of
+`Representation.IntertwiningMap.baseChange_tmul`. -/
+theorem coe_baseChange (f : IntertwiningMap ρ σ) (A : Type*) [Semiring A] [Algebra R A] :
+    ⇑(f.baseChange A) = f.toLinearMap.baseChange A :=
   (rfl)
 
 /-- The `A[G]`-linear map attached to a base-changed intertwining map `f` is `A ⊗ f` on the
@@ -956,7 +963,7 @@ theorem coeff_baseChangeOfMulActionEquiv_one_tmul (v : MonoidAlgebra R X) (x : X
   induction v using MonoidAlgebra.induction_linear with
   | zero => simp
   | add v w hv hw =>
-    simp only [TensorProduct.tmul_add, map_add, MonoidAlgebra.coeff_add, Finsupp.add_apply, hv,
+    simp only [TensorProduct.tmul_add, map_add, MonoidAlgebra.coeff_add, add_apply, hv,
       hw]
   | single y r =>
     rw [baseChangeOfMulActionEquiv_tmul_single, MonoidAlgebra.coeff_single,

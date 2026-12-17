@@ -14,8 +14,8 @@ import TauCeti.Algebra.Coalgebra.Cocommutative
 /-!
 # The reduced connected center of an affine group
 
-Over an algebraically closed field `k`, the **reduced connected center** `Z(G)°_red` of a
-finite-type affine group `G` is the identity component of its reduced center. It is cut out by
+Over a perfect field `k`, the **reduced connected center** `Z(G)°_red` of a finite-type affine
+group `G` is the identity component of its reduced center. It is cut out by
 `FiniteTypeCommHopfAlgCat.reducedConnectedCenterDefiningIdeal`, and it is the greatest smooth
 connected central closed subgroup of `G`: every central closed subgroup with reduced,
 geometrically connected coordinate algebra lies in it. This universal property makes the reduced
@@ -23,11 +23,17 @@ connected center characteristic, so it is preserved by every automorphism of `G`
 from the identity component of the scheme-theoretic center: in characteristic `p`, the center
 `μ_p` of `SL_p` is connected, while its reduced connected center is trivial.
 
+Perfectness of `k` is what makes the construction work: the reduced center is a closed subgroup
+because a tensor product of reduced algebras over a perfect field is reduced, and it is smooth
+because a reduced affine group of finite type over a perfect field is smooth. Over an imperfect
+field the reduction of a closed subgroup need not be a subgroup.
+
 For a closed subgroup `N` of `G`, `HopfIdeal.reducedConnectedCenter` cuts out the reduced
-connected center `Z(N)°_red` of `N` as a closed subgroup of `G`. When `G` is reduced and `N` is
-normal in `G`, the reduced connected center of `N` is normal in `G` as well: it is characteristic
-in `N`, it is reduced, and normality of a reduced closed subgroup of a reduced ambient group can
-be tested on rational points. No reducedness of `N` itself is needed. Applied to the unipotent
+connected center `Z(N)°_red` of `N` as a closed subgroup of `G`. When `k` is algebraically
+closed, `G` is reduced and `N` is normal in `G`, the reduced connected center of `N` is normal in
+`G` as well: it is characteristic in `N`, it is reduced, and normality of a reduced closed
+subgroup of a reduced ambient group over an algebraically closed field can be tested on rational
+points. No reducedness of `N` itself is needed. Applied to the unipotent
 radical `R_u(G)` of a reduced `G`, which is normal by
 `FiniteTypeCommHopfAlgCat.isNormal_unipotentRadicalDefiningIdeal`, this gives a smooth connected
 normal subgroup of `G` that is central in `R_u(G)`. The reduced connected center of `G` is
@@ -50,8 +56,8 @@ trivial exactly when every smooth connected central closed subgroup is trivial.
   as a closed subgroup of the ambient group.
 * `TauCeti.HopfIdeal.isCocomm_reducedConnectedCenter`: the reduced connected center of a closed
   subgroup is commutative.
-* `TauCeti.HopfIdeal.IsNormal.reducedConnectedCenter`: the reduced connected center of a normal
-  closed subgroup of a reduced affine group is normal.
+* `TauCeti.HopfIdeal.IsNormal.reducedConnectedCenter`: over an algebraically closed field, the
+  reduced connected center of a normal closed subgroup of a reduced affine group is normal.
 
 ## References
 
@@ -75,14 +81,18 @@ universe u
 
 noncomputable section
 
-variable {k : Type u} [Field k] [IsAlgClosed k]
+variable {k : Type u} [Field k]
+
+section PerfectField
+
+variable [PerfectField k]
 
 namespace FiniteTypeCommHopfAlgCat
 
 variable (G : FiniteTypeCommHopfAlgCat.{u, u} k)
 
 /-- The Hopf ideal cutting out the reduced connected center `Z(G)°_red` of a finite-type affine
-group over an algebraically closed field: the identity component of the reduced center. -/
+group over a perfect field: the identity component of the reduced center. -/
 def reducedConnectedCenterDefiningIdeal : HopfIdeal k G :=
   (CommHopfAlgCat.reducedCenterDefiningIdeal G.obj).identityComponent
 
@@ -125,7 +135,7 @@ theorem smooth_reducedConnectedCenter :
     CommHopfAlgCat.isReduced_quotient_reducedCenterDefiningIdeal G.obj
   let _ : Algebra.Smooth k (quotient G (CommHopfAlgCat.reducedCenterDefiningIdeal G.obj)) :=
     (smoothCommHopfAlgProperty_iff _).mp
-      (smoothCommHopfAlgProperty_of_isAlgClosed_of_isReduced k _)
+      (smoothCommHopfAlgProperty_of_perfectField_of_isReduced k _)
   HopfIdeal.smooth_identityComponent _
 
 /-- The coordinate algebra of the reduced connected center is reduced. -/
@@ -322,11 +332,20 @@ noncomputable instance isCocomm_reducedConnectedCenter (I : HopfIdeal k H) :
     (FiniteTypeCommHopfAlgCat.quotient H I)).isCocomm_quotient
   TauCeti.Coalgebra.IsCocomm.of_surjective e.inv.hom (ConcreteCategory.bijective_of_isIso e.inv).2
 
+end HopfIdeal
+
+end PerfectField
+
+namespace HopfIdeal
+
+variable {H : FiniteTypeCommHopfAlgCat.{u, u} k}
+
 /-- **The reduced connected center of a normal subgroup is normal.** Over an algebraically
 closed field, the reduced connected center `Z(N)°_red` of a normal closed subgroup `N` of a
 reduced finite-type affine group `G` is normal in `G`. The subgroup `N` itself need not be
 reduced. -/
-theorem IsNormal.reducedConnectedCenter {I : HopfIdeal k H} (hI : I.IsNormal) [IsReduced H] :
+theorem IsNormal.reducedConnectedCenter [IsAlgClosed k] {I : HopfIdeal k H} (hI : I.IsNormal)
+    [IsReduced H] :
     I.reducedConnectedCenter.IsNormal := by
   let N := FiniteTypeCommHopfAlgCat.quotient H I
   let _ := FiniteTypeCommHopfAlgCat.isReduced_reducedConnectedCenter N

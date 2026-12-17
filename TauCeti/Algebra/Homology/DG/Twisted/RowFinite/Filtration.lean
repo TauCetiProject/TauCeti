@@ -26,6 +26,11 @@ module on generators of one index, with the coefficient differential alone.
 The same holds for the differential with coefficients in a DG right module
 (`TauCeti.RowFiniteTwistingCocycle.coefficientDifferential_sub_mem_indexFiltration`).
 
+Coefficients pushed forward along a map into the generators of index at most `p` lie in the stage
+`p` (`TauCeti.mapDomain_mem_rowFiniteIndexFiltration`), and a vector of the stage `p` agrees,
+modulo the stage `p - 1`, with the push-forward of its restriction to the generators of index `p`
+(`TauCeti.sub_mapDomain_comapDomain_mem_rowFiniteIndexFiltration`).
+
 The degree-`n` part of each stage, `rowFiniteIndexGrading`, is its intersection with the
 total-degree grading; for cohomologically nonpositive coefficients, total degree `n` forces
 index at most `-n`.
@@ -108,6 +113,17 @@ theorem rowFiniteIndexFiltration_eq_bot {p : ℤ} (hp : ∀ x, p < ind x) :
   have hs : {x | ind x ≤ p} = (∅ : Set P) := by ext x; simp [not_le.mpr (hp x)]
   simp [rowFiniteIndexFiltration, hs]
 
+/-- A vector pushed forward along a map into the generators of index at most `p` lies in the stage
+`p`. -/
+theorem mapDomain_mem_rowFiniteIndexFiltration {Q : Type*} {ι : Q → P} {p : ℤ}
+    (hι : ∀ j, ind (ι j) ≤ p) (c : Q →₀ A) :
+    Finsupp.mapDomain ι c ∈ rowFiniteIndexFiltration (R := R) ind p := by
+  rw [mem_rowFiniteIndexFiltration_iff]
+  intro x hx
+  rw [Finsupp.mapDomain_of_notMem_range]
+  rintro ⟨j, rfl⟩
+  exact (hι j).not_gt hx
+
 /-- Restriction of a filtration stage to its generators of maximal index. -/
 noncomputable def rowFiniteIndexProjection (p : ℤ) :
     rowFiniteIndexFiltration (R := R) (A := A) ind p →ₗ[R] {x // ind x = p} →₀ A :=
@@ -157,6 +173,29 @@ theorem rowFiniteIndexProjection_mem_grading (𝒜 : ℤ → Submodule R A) {p n
 
 end Filtration
 
+section FiltrationGroup
+
+variable {R : Type uR} {A : Type uA} {P : Type uP} [Semiring R] [AddCommGroup A] [Module R A]
+  (ind : P → ℤ)
+
+/-- A vector in the stage `p` agrees, modulo the stage `p - 1`, with the push-forward of its
+restriction along an injective map `ι` whose range contains every generator of index `p`. -/
+theorem sub_mapDomain_comapDomain_mem_rowFiniteIndexFiltration {Q : Type*} {ι : Q → P}
+    (hι : Function.Injective ι) {p : ℤ} (hp : ∀ x, ind x = p → x ∈ Set.range ι) {f : P →₀ A}
+    (hf : f ∈ rowFiniteIndexFiltration (R := R) ind p) :
+    f - Finsupp.mapDomain ι (Finsupp.comapDomain ι f hι.injOn) ∈
+      rowFiniteIndexFiltration (R := R) ind (p - 1) := by
+  rw [mem_rowFiniteIndexFiltration_iff] at hf ⊢
+  intro x hx
+  rw [_root_.sub_apply, sub_eq_zero]
+  by_cases hx' : x ∈ Set.range ι
+  · obtain ⟨j, rfl⟩ := hx'
+    rw [Finsupp.mapDomain_apply_of_injective hι, Finsupp.comapDomain_apply]
+  · rw [Finsupp.mapDomain_of_notMem_range _ _ hx',
+      hf x (lt_of_le_of_ne (by omega) fun h ↦ hx' (hp x h.symm))]
+
+end FiltrationGroup
+
 section IndexGrading
 
 variable {R : Type uR} {M : Type uM} {P : Type uP}
@@ -200,13 +239,6 @@ theorem mapDomain_subtypeVal_mem_rowFiniteTotalGrading {p n : ℤ} {f : {x // in
     exact hf _
   · rw [Finsupp.mapDomain_of_notMem_range _ _ (by rintro ⟨y, rfl⟩; exact hx y.property)]
     exact zero_mem _
-
-/-- A family of coefficients on the generators of index `p`, extended by zero, lies in the stage
-of index `p` of the index filtration. -/
-theorem mapDomain_subtypeVal_mem_rowFiniteIndexFiltration {p : ℤ} (f : {x // ind x = p} →₀ M) :
-    f.mapDomain Subtype.val ∈ rowFiniteIndexFiltration (R := R) ind p :=
-  (mem_rowFiniteIndexFiltration_iff ind).2 fun _ hx ↦
-    Finsupp.mapDomain_of_notMem_range _ _ (by rintro ⟨z, rfl⟩; exact hx.ne' z.property)
 
 /-- For cohomologically nonpositive coefficients, a vector of total degree `n` is carried by
 generators of index at most `-n`. -/
@@ -318,7 +350,7 @@ theorem rowFiniteTwistedDifferential_sub_mem_indexFiltration {p : ℤ} {f : P �
     intro y hy
     exact hm x y (by simp only [Set.mem_ofPred_eq, not_le] at hy; omega)
   exact (Finsupp.mem_supported' R _).mpr fun y hy ↦ by
-    simp only [Finsupp.smul_apply, smul_eq_mul]
+    simp only [smul_apply, smul_eq_mul]
     rw [(Finsupp.mem_supported' A _).mp hrow y hy, mul_zero]
 
 /-- The full differential preserves every cell-filtration stage. -/
@@ -346,7 +378,7 @@ theorem rowFiniteIndexProjection_differential (p : ℤ)
   have h := (mem_rowFiniteIndexFiltration_iff ind).mp
     (rowFiniteTwistedDifferential_sub_mem_indexFiltration (𝒜 := 𝒜) (d := d) m hm f.property)
     x.val (by omega)
-  simpa only [rowFiniteIndexProjection_apply, Finsupp.sub_apply, Finsupp.mapRange.linearMap_apply,
+  simpa only [rowFiniteIndexProjection_apply, sub_apply, Finsupp.mapRange.linearMap_apply,
     Finsupp.mapRange_apply, sub_eq_zero] using h
 
 /-- On every representative the quotient differential is induced by the actual twisted
