@@ -171,8 +171,8 @@ theorem prod_range_binomial_one_sub_natCast (k : ℕ) :
   induction k with
   | zero => simp
   | succ k ih =>
-    rw [Finset.prod_range_succ, ih, smul_mul_assoc, mul_sub, binomial_mul_binomial_one,
-      ← nsmul_eq_mul', add_sub_cancel_left, smul_smul, Nat.factorial_succ, mul_comm]
+    rw [Finset.prod_range_succ, ih, smul_mul_assoc, mul_sub, binomial_mul_binomial_one]
+    simp [Nat.factorial_succ, mul_comm, mul_assoc]
 
 /-- Pascal's rule: the binomial distribution `binom(H, k + 1)` takes `(T - 1) * a` to the value
 of `binom(H, k)` at `a`. -/
@@ -210,17 +210,10 @@ theorem ofConv_binomial_T_one_sub_one_pow_mul_of_lt {j k : ℕ} (h : k < j) (a :
 @[simp]
 theorem ofConv_binomial_T_one_sub_one_pow (k j : ℕ) :
     (binomial R k).ofConv ((T 1 - 1 : R[T;T⁻¹]) ^ j) = if j = k then 1 else 0 := by
-  rcases lt_trichotomy j k with h | rfl | h
-  · obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_lt h
-    have h0 := ofConv_binomial_add_T_one_sub_one_pow_mul R j (i + 1) 1
-    rw [mul_one, ← add_assoc] at h0
-    rw [h0, ofConv_binomial_apply_one, ite_eq_right i.succ_ne_zero, ite_eq_right (by omega)]
-  · have h0 := ofConv_binomial_add_T_one_sub_one_pow_mul R j 0 1
-    rw [mul_one, add_zero] at h0
-    rw [h0, ofConv_binomial_apply_one, ite_eq_left rfl, ite_eq_left rfl]
-  · have h0 := ofConv_binomial_T_one_sub_one_pow_mul_of_lt R h 1
-    rw [mul_one] at h0
-    rw [h0, ite_eq_right h.ne']
+  obtain h | h := le_or_gt j k
+  · obtain ⟨i, rfl⟩ := Nat.exists_eq_add_of_le h
+    simpa using ofConv_binomial_add_T_one_sub_one_pow_mul R j i 1
+  · simpa [h.ne'] using ofConv_binomial_T_one_sub_one_pow_mul_of_lt R h 1
 
 /-- The binomial distributions are linearly independent. -/
 theorem linearIndependent_binomial : LinearIndependent R (binomial R) := by
@@ -424,8 +417,7 @@ theorem distributionsBasis_repr_apply (n : ℕ) (μ : Bialgebra.distributions R 
     (k : Fin (n + 1)) :
     (distributionsBasis R n).repr μ k =
       (μ : ConvolutionDual R R[T;T⁻¹]).ofConv ((T 1 - 1 : R[T;T⁻¹]) ^ (k : ℕ)) := by
-  rw [distributionsBasis, Basis.map_repr, LinearEquiv.trans_apply, LinearEquiv.symm_symm,
-    Basis.dualBasis_repr, jetBasis_apply, Bialgebra.distributionsEquivDual_apply_mk]
+  simp [distributionsBasis, ← Bialgebra.distributionsEquivDual_apply_mk]
 
 variable {R} in
 /-- A distribution on `𝔾ₘ` of order at most `n` is the combination of the binomial distributions
