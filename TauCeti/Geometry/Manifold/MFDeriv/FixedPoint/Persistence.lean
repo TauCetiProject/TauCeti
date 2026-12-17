@@ -30,8 +30,15 @@ identity in value and derivative,
 then every point of `K` of period `k` for `g ∘ Φ` is again nondegenerate
 (`IsCompact.eventually_forall_isNondegenerateFixedPt_iterate_comp`), and that if no point of `K`
 has period `k` for `g`, none has for `g ∘ Φ` as soon as `ψ` is close enough to the identity in
-value (`IsCompact.eventually_forall_not_isFixedPt_iterate_comp`).
-Both hold for all small enough `ε > 0`, so finitely many such conditions hold together.
+value (`IsCompact.eventually_forall_not_isFixedPt_iterate_comp`). Likewise, if an iterate `g^[j]`
+maps `K` into an open set `O`, so does `(g ∘ Φ)^[j]` for `ψ` close enough to the identity in value
+(`IsCompact.eventually_forall_mapsTo_iterate_comp`).
+All hold for all small enough `ε > 0`, so finitely many such conditions hold together.
+
+A property of self-maps of `M` that persists in this way at every `C¹` map having it is
+*stable under perturbations in charts* (`TauCeti.IsStableUnderChartPerturbation`). Such
+properties are closed under finite conjunctions, so a perturbation built as a composite of finitely
+many perturbations in charts, each chosen small enough after the previous ones, keeps them all.
 
 These are the persistence statements of Robinson's Baire argument on a manifold: the perturbations
 making the periodic points of an area-preserving surface map nondegenerate, one chart ball at a
@@ -64,6 +71,13 @@ nondegeneracy of `x`. Nondegeneracy is read in a chart by determinants, by
 * `IsCompact.eventually_forall_not_isFixedPt_iterate_comp`: so does the absence of points of
   period `k` in `K`, under every perturbation small enough in value; this only needs `g`
   continuous.
+* `IsCompact.eventually_forall_mapsTo_iterate_comp`: so does the condition that `g^[j]` maps `K`
+  into an open set, under every perturbation small enough in value.
+* `TauCeti.IsStableUnderChartPerturbation`: properties of self-maps persisting under every small
+  enough perturbation in a chart, closed under finite conjunctions
+  (`TauCeti.IsStableUnderChartPerturbation.and`,
+  `TauCeti.isStableUnderChartPerturbation_forall_mem_finset`); the three conditions above are
+  examples.
 
 ## References
 
@@ -479,6 +493,126 @@ theorem _root_.IsCompact.eventually_forall_not_isFixedPt_iterate_comp [T2Space M
   exact hK₀ x₀ hx₀K (tendsto_nhds_unique (hP.tendsto_iterate_comp hg k hx)
     (hx.congr fun m ↦ (not_not.1 (hfix m)).symm))
 
+omit [IsManifold I n M] [BoundarylessManifold I M] in
+/-- **Mapping a compact set into an open set persists under perturbations in a chart.** Let `g`
+be a continuous map of a charted space `M`, `K ⊆ M` compact and `O ⊆ M` open with
+`g^[j] '' K ⊆ O`. Let `κ` be a partial diffeomorphism from `M` to a normed space `V` and `L` a
+closed subset of its source. For all small enough `ε > 0`, every continuous `Φ : M → M` equal to
+the identity outside `L` and read through `κ` as a map `ψ` of `V` with `‖ψ z - z‖ ≤ ε` for all
+`z` keeps `(g ∘ Φ)^[j] '' K ⊆ O`. -/
+theorem _root_.IsCompact.eventually_forall_mapsTo_iterate_comp {K : Set M} (hK : IsCompact K)
+    {g : M → M} (hg : Continuous g) {j : ℕ} {O : Set M} (hO : IsOpen O) (hKO : MapsTo g^[j] K O)
+    (κ : PartialDiffeomorph I 𝓘(ℝ, V) M V n) {L : Set M} (hL : IsClosed L)
+    (hLκ : L ⊆ κ.source) :
+    ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (Φ : M → M) (ψ : V → V), Continuous Φ → (∀ x ∉ L, Φ x = x) →
+      (∀ x ∈ κ.source, Φ x = κ.symm (ψ (κ x))) → (∀ z, ‖ψ z - z‖ ≤ ε) →
+      MapsTo (g ∘ Φ)^[j] K O := by
+  refine (eventually_forall_of_isChartPerturbationSeq hK hL hLκ (D := fun _ _ ↦ True)
+    (fun _ _ _ _ _ ↦ trivial) (P := fun Φ x ↦ (g ∘ Φ)^[j] x ∈ O)
+    fun Φ ψ ε x x₀ hP _ _ _ hx₀K hx hxO ↦ ?_).mono
+    fun ε h Φ ψ hΦc hΦL hΦκ h₀ ↦ h Φ ψ hΦc hΦL hΦκ h₀ trivial
+  obtain ⟨m, hm⟩ := ((hP.tendsto_iterate_comp hg j hx).eventually
+    (hO.mem_nhds (hKO hx₀K))).exists
+  exact hxO m hm
+
 end Chart
+
+/-! ### Properties stable under perturbations in charts -/
+
+section Stable
+
+variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  (I : ModelWithCorners ℝ E H) [TopologicalSpace M] [ChartedSpace H M]
+  (V : Type*) [NormedAddCommGroup V] [NormedSpace ℝ V]
+
+/-- A property `P` of self-maps of `M` is *stable under perturbations in charts into `V`* when it
+survives every small enough perturbation carried by a smooth partial diffeomorphism
+`κ : M → V`, at every `C¹` map having it. Explicitly: for every `C¹` map `g` with `P g`, every
+such `κ` and every closed subset `L` of its source, for all small enough `ε > 0`, the property
+`P (g ∘ Φ)` holds for every continuous `Φ : M → M` equal to the identity outside `L` and read
+through `κ` as a map `ψ` of `V` with `‖ψ z - z‖ ≤ ε` and `‖Dψ(z) - 1‖ ≤ ε` for all `z`.
+
+Nondegeneracy of the points of a given period in a compact set, absence of such points, and an
+iterate mapping a compact set into an open set are examples
+(`TauCeti.isStableUnderChartPerturbation_forall_isNondegenerateFixedPt`,
+`TauCeti.isStableUnderChartPerturbation_forall_not_isFixedPt`,
+`TauCeti.isStableUnderChartPerturbation_mapsTo_iterate`). -/
+def IsStableUnderChartPerturbation (P : (M → M) → Prop) : Prop :=
+  ∀ g : M → M, ContMDiff I I 1 g → P g → ∀ (κ : PartialDiffeomorph I 𝓘(ℝ, V) M V ∞) (L : Set M),
+    IsClosed L → L ⊆ κ.source → ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (Φ : M → M) (ψ : V → V),
+      Continuous Φ → (∀ x ∉ L, Φ x = x) → (∀ x ∈ κ.source, Φ x = κ.symm (ψ (κ x))) →
+      (∀ z, ‖ψ z - z‖ ≤ ε) → (∀ z, ‖fderiv ℝ ψ z - ContinuousLinearMap.id ℝ V‖ ≤ ε) →
+      P (g ∘ Φ)
+
+variable {I V}
+
+/-- The defining property of `TauCeti.IsStableUnderChartPerturbation`. -/
+theorem isStableUnderChartPerturbation_iff {P : (M → M) → Prop} :
+    IsStableUnderChartPerturbation I V P ↔
+      ∀ g : M → M, ContMDiff I I 1 g → P g → ∀ (κ : PartialDiffeomorph I 𝓘(ℝ, V) M V ∞)
+        (L : Set M), IsClosed L → L ⊆ κ.source → ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (Φ : M → M) (ψ : V → V),
+          Continuous Φ → (∀ x ∉ L, Φ x = x) → (∀ x ∈ κ.source, Φ x = κ.symm (ψ (κ x))) →
+          (∀ z, ‖ψ z - z‖ ≤ ε) → (∀ z, ‖fderiv ℝ ψ z - ContinuousLinearMap.id ℝ V‖ ≤ ε) →
+          P (g ∘ Φ) :=
+  Iff.rfl
+
+/-- A property stable under perturbations in charts, at a `C¹` map `g` having it, survives every
+small enough perturbation of `g` in a chart `κ` that is the identity outside a closed subset `L` of
+its source. -/
+theorem IsStableUnderChartPerturbation.eventually {P : (M → M) → Prop}
+    (hP : IsStableUnderChartPerturbation I V P) {g : M → M} (hg : ContMDiff I I 1 g) (hPg : P g)
+    (κ : PartialDiffeomorph I 𝓘(ℝ, V) M V ∞) {L : Set M} (hL : IsClosed L) (hLκ : L ⊆ κ.source) :
+    ∀ᶠ ε in 𝓝[>] (0 : ℝ), ∀ (Φ : M → M) (ψ : V → V), Continuous Φ → (∀ x ∉ L, Φ x = x) →
+      (∀ x ∈ κ.source, Φ x = κ.symm (ψ (κ x))) → (∀ z, ‖ψ z - z‖ ≤ ε) →
+      (∀ z, ‖fderiv ℝ ψ z - ContinuousLinearMap.id ℝ V‖ ≤ ε) → P (g ∘ Φ) :=
+  hP g hg hPg κ L hL hLκ
+
+/-- A constant property, such as `True`, is stable under perturbations in charts. -/
+theorem isStableUnderChartPerturbation_const (p : Prop) :
+    IsStableUnderChartPerturbation I V fun _ : M → M ↦ p :=
+  fun _ _ hp _ _ _ _ ↦ Eventually.of_forall fun _ _ _ _ _ _ _ _ ↦ hp
+
+/-- Stability under perturbations in charts is preserved by conjunction. -/
+theorem IsStableUnderChartPerturbation.and {P Q : (M → M) → Prop}
+    (hP : IsStableUnderChartPerturbation I V P) (hQ : IsStableUnderChartPerturbation I V Q) :
+    IsStableUnderChartPerturbation I V fun g ↦ P g ∧ Q g :=
+  fun g hg hPQ κ L hL hLκ ↦ (hP g hg hPQ.1 κ L hL hLκ).and (hQ g hg hPQ.2 κ L hL hLκ) |>.mono
+    fun _ h Φ ψ hΦc hΦL hΦκ h₀ h₁ ↦
+      ⟨h.1 Φ ψ hΦc hΦL hΦκ h₀ h₁, h.2 Φ ψ hΦc hΦL hΦκ h₀ h₁⟩
+
+/-- Stability under perturbations in charts is preserved by finite conjunctions. -/
+theorem isStableUnderChartPerturbation_forall_mem_finset {ι : Type*} {s : Finset ι}
+    {P : ι → (M → M) → Prop} (hP : ∀ i ∈ s, IsStableUnderChartPerturbation I V (P i)) :
+    IsStableUnderChartPerturbation I V fun g ↦ ∀ i ∈ s, P i g :=
+  fun g hg hPg κ L hL hLκ ↦ (eventually_all_finset s).2 (fun i hi ↦ hP i hi g hg (hPg i hi) κ L hL
+    hLκ) |>.mono fun _ h Φ ψ hΦc hΦL hΦκ h₀ h₁ i hi ↦ h i hi Φ ψ hΦc hΦL hΦκ h₀ h₁
+
+/-- An iterate mapping a compact set into an open set is a property stable under perturbations in
+charts. -/
+theorem isStableUnderChartPerturbation_mapsTo_iterate {K O : Set M} (hK : IsCompact K)
+    (hO : IsOpen O) (j : ℕ) :
+    IsStableUnderChartPerturbation I V fun g ↦ MapsTo g^[j] K O :=
+  fun _ hg hKO κ _ hL hLκ ↦ (hK.eventually_forall_mapsTo_iterate_comp hg.continuous hO hKO κ hL
+    hLκ).mono fun _ h Φ ψ hΦc hΦL hΦκ h₀ _ ↦ h Φ ψ hΦc hΦL hΦκ h₀
+
+/-- Having no point of period `k` in a compact set is a property stable under perturbations in
+charts. -/
+theorem isStableUnderChartPerturbation_forall_not_isFixedPt [T2Space M] {K : Set M}
+    (hK : IsCompact K) (k : ℕ) :
+    IsStableUnderChartPerturbation I V fun g ↦ ∀ x ∈ K, ¬IsFixedPt g^[k] x :=
+  fun _ hg hK₀ κ _ hL hLκ ↦ (hK.eventually_forall_not_isFixedPt_iterate_comp hg.continuous hK₀ κ hL
+    hLκ).mono fun _ h Φ ψ hΦc hΦL hΦκ h₀ _ ↦ h Φ ψ hΦc hΦL hΦκ h₀
+
+/-- On a Hausdorff boundaryless manifold modelled on a finite-dimensional space, nondegeneracy of
+the points of period `k` in a compact set is a property stable under perturbations in charts. -/
+theorem isStableUnderChartPerturbation_forall_isNondegenerateFixedPt [FiniteDimensional ℝ E]
+    [IsManifold I ∞ M] [BoundarylessManifold I M] [T2Space M] {K : Set M} (hK : IsCompact K)
+    (k : ℕ) :
+    IsStableUnderChartPerturbation I V fun g ↦
+      ∀ x ∈ K, IsFixedPt g^[k] x → IsNondegenerateFixedPt I g^[k] x :=
+  fun _ hg hnd κ _ hL hLκ ↦
+    hK.eventually_forall_isNondegenerateFixedPt_iterate_comp hg hnd (by simp) κ hL hLκ
+
+end Stable
 
 end TauCeti

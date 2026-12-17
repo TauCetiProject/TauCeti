@@ -426,7 +426,7 @@ private theorem submartingale_sq_simpleGains_energyCutoff
     intro i hi
     exact (memLp_energyCutoff hτ ha δ (mem_range.mp hi) (p := ∞)).mul
       ((hW.memLp_eval _ (p := 2) (by simp)).sub (hW.memLp_eval _ (p := 2) (by simp)))
-  refine ⟨fun t ↦ (hX.stronglyAdapted t).pow 2, fun s t hst ↦ ?_,
+  refine ⟨fun t ↦ (hX.stronglyAdapted t).pow 2, fun {s t} hst ↦ ?_,
     fun t ↦ (hX₂ t).integrable_sq⟩
   have hj := Integrable.norm_condExp_rpow_le (μ := P) (m := ℱ s) (f := X t)
     (p := 2) (by norm_num) (by

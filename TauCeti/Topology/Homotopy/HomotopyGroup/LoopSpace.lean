@@ -5,10 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.AlgebraicTopology.FundamentalGroupoid.SimplyConnected
 public import TauCeti.Topology.Homotopy.GenLoop.Loop
 public import TauCeti.Topology.Homotopy.HomotopyGroup.Basic
 public import TauCeti.Topology.Homotopy.HomotopyGroup.Homeomorph
 public import TauCeti.Topology.Homotopy.HomotopyGroup.Homotopy
+import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
 import TauCeti.Topology.PathComponent
 
 /-!
@@ -63,6 +65,9 @@ concatenation in the matching direction.
   loop space are commutative, including the fundamental group.
 * `TauCeti.zerothHomotopyDoubleLoopSpaceEquiv`: the path components of the double loop space
   `Ω (Ω X x) (Path.refl x)` are the elements of `π₂(X, x)`.
+* `TauCeti.pathConnectedSpace_genLoop_iff`, `TauCeti.simplyConnectedSpace_genLoop_iff`: the space
+  `Ω^ N X x` is path connected exactly when `π_N(X, x)` is trivial, and `Ω^ (Fin n) X x` is simply
+  connected exactly when `π_n(X, x)` and `π_(n + 1)(X, x)` are trivial.
 
 ## References
 
@@ -604,6 +609,33 @@ theorem pathConnectedSpace_doubleLoopSpace_iff (x : X) :
     PathConnectedSpace (Ω (Ω X x) (Path.refl x)) ↔ Subsingleton (π_ 2 X x) :=
   (pathConnectedSpace_loopSpace_iff_subsingleton_pi1 (Path.refl x)).trans
     (pathLoopSpaceMulEquiv (X := X) (x := x) 0).toEquiv.subsingleton_congr
+
+/-- The space `Ω^ N X x` of generalized loops is path connected if and only if the homotopy group
+`HomotopyGroup N X x` is trivial: its path components are the elements of that group. -/
+theorem pathConnectedSpace_genLoop_iff {N : Type*} (x : X) :
+    PathConnectedSpace (Ω^ N X x) ↔ Subsingleton (HomotopyGroup N X x) := by
+  rw [pathConnectedSpace_iff_zerothHomotopy, zerothHomotopyEquiv.subsingleton_congr]
+  exact and_iff_right ⟨ZerothHomotopy.mk GenLoop.const⟩
+
+/-- The fundamental group of the space `Ω^ (Fin n) X x` of `n`-dimensional generalized loops,
+based at the constant loop, is trivial if and only if `π_ (n + 1) X x` is trivial. -/
+theorem subsingleton_fundamentalGroup_genLoop_iff (n : ℕ) (x : X) :
+    Subsingleton (FundamentalGroup (Ω^ (Fin n) X x) GenLoop.const) ↔
+      Subsingleton (π_ (n + 1) X x) :=
+  pi1MulEquivFundamentalGroup.symm.toEquiv.subsingleton_congr.trans
+    ((piLoopSpaceMulEquiv 0 n).toEquiv.trans
+      (congrEquiv (finCongr (by omega)))).subsingleton_congr
+
+/-- **Simple connectivity of a space of generalized loops.** The space `Ω^ (Fin n) X x` of
+`n`-dimensional generalized loops is simply connected if and only if `π_ n X x` and
+`π_ (n + 1) X x` are both trivial. For `n = 2` this says that the double loop space of `X` is
+simply connected exactly when `π₂(X, x)` and `π₃(X, x)` vanish. -/
+theorem simplyConnectedSpace_genLoop_iff (n : ℕ) (x : X) :
+    SimplyConnectedSpace (Ω^ (Fin n) X x) ↔
+      Subsingleton (π_ n X x) ∧ Subsingleton (π_ (n + 1) X x) := by
+  rw [← pathConnectedSpace_genLoop_iff, ← subsingleton_fundamentalGroup_genLoop_iff]
+  refine ⟨fun _ => ⟨inferInstance, inferInstance⟩, fun ⟨_, _⟩ => ?_⟩
+  exact simplyConnectedSpace_of_subsingleton_fundamentalGroup GenLoop.const
 
 /-- The homotopy group `π_ k (Ω X x) (Path.refl x)` (including `k = 0`) is trivial if and only if
 `π_ (k + 1) X x` is trivial. -/
