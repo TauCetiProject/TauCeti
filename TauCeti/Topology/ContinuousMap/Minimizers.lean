@@ -18,16 +18,18 @@ approximate minimizers of maps converging to `f` converge to the set of minimize
 
 ## Main results
 
-* `isClosed_setOf_forall_apply_le`: the minimizers of a continuous map form a closed
+* `TauCeti.isClosed_setOf_forall_apply_le`: the minimizers of a continuous map form a closed
   set.
-* `ContinuousMap.isClosed_setOf_forall_le`: the minimizer relation is closed.
-* `ContinuousMap.tendsto_nhdsSet_setOf_forall_le`: approximate minimizers of maps converging to
+* `TauCeti.isClosed_setOf_forall_le`: the minimizer relation is closed.
+* `TauCeti.tendsto_nhdsSet_setOf_forall_le`: approximate minimizers of maps converging to
   `f` converge to the set of minimizers of `f`.
 -/
 
 public section
 
 open Filter Set Topology
+
+namespace TauCeti
 
 variable {X : Type*} [TopologicalSpace X]
 
@@ -37,8 +39,6 @@ theorem isClosed_setOf_forall_apply_le {α : Type*} [TopologicalSpace α] [Preor
     IsClosed {s | ∀ t, f s ≤ f t} := by
   simp only [ofPred_forall]
   exact isClosed_iInter fun t ↦ (isClosed_Iic (a := f t)).preimage hf
-
-namespace ContinuousMap
 
 /-- When evaluation is continuous, the pairs of a continuous map and a minimizer of the map
 form a closed set. -/
@@ -74,7 +74,7 @@ theorem tendsto_nhdsSet_setOf_forall_le {α : Type*} [TopologicalSpace α] [Preo
   obtain ⟨T, hTV, hT, hcov⟩ := hV.isClosed_compl.isCompact.elim_finite_subcover_image
     (fun x hx ↦ (hUo x hx).preimage f.continuous) fun x hx ↦ mem_biUnion hx (hfU x hx)
   have hmaps : ∀ᶠ a in l, MapsTo (h a) Vᶜ (⋃ x ∈ T, U x) :=
-    hh.eventually (eventually_mapsTo hV.isClosed_compl.isCompact
+    hh.eventually (ContinuousMap.eventually_mapsTo hV.isClosed_compl.isCompact
       (isOpen_biUnion fun x hx ↦ hUo x (hTV hx)) fun x hx ↦ by simpa using hcov hx)
   filter_upwards [hmaps, (eventually_all_finite hT).2 fun x hx ↦ hU x (hTV hx)] with a ha hno
   by_contra hua
@@ -82,4 +82,4 @@ theorem tendsto_nhdsSet_setOf_forall_le {α : Type*} [TopologicalSpace α] [Preo
   obtain ⟨t, ht⟩ := hno x hxT _ hx
   exact ht (hu a t)
 
-end ContinuousMap
+end TauCeti

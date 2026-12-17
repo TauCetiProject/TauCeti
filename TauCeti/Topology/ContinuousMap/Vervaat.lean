@@ -45,10 +45,10 @@ Vervaat transform `vervaat g` is the cyclic shift of `ĝ` to its first minimum t
   drift-corrected path.
 
 The set of pairs `(f, s)` such that `s` is a minimum time of `f` is closed in `C(I, ℝ) × I`
-(`ContinuousMap.isClosed_setOf_forall_le`), and its projections to `C(I, ℝ)` along the compact
+(`TauCeti.isClosed_setOf_forall_le`), and its projections to `C(I, ℝ)` along the compact
 factor `I` are closed. This gives the measurability of `firstArgmin`, since `firstArgmin f ≤ r`
 exactly when `f` has a minimum time in `[0, r]` (`TauCeti.firstArgmin_le_iff`). Approximate minimum
-times converge by `ContinuousMap.tendsto_nhdsSet_setOf_forall_le`. The cyclic shift is jointly
+times converge by `TauCeti.tendsto_nhdsSet_setOf_forall_le`. The cyclic shift is jointly
 continuous because the drift-corrected path extends to a continuous `1`-periodic function. At a
 path with a minimum at `0 ≡ 1`, the first minimum times of nearby paths may lie near `0` or near
 `1`, but the cyclic shifts by `0` and by `1` agree.
@@ -63,7 +63,7 @@ public section
 
 noncomputable section
 
-open Filter Set Topology unitInterval ContinuousMap
+open Filter Set Topology unitInterval
 
 namespace TauCeti
 
