@@ -86,6 +86,9 @@ form `B_x : T_xM × T_xM → T_{f x}N` (`TauCeti.immersionSecondFundamentalFormA
   the principal curvatures.
 * `TauCeti.immersionMeanCurvatureVector_eq_zero_of_immersionSecondFundamentalFormAt_eq_zero`:
   totally geodesic points are minimal.
+* `TauCeti.immersionMeanCurvatureVector_eq_trace_div_smul`,
+  `TauCeti.immersionSecondFundamentalFormNormSq_eq_trace_mul_self`: in codimension one, for a unit
+  normal `ν`, `H = ((tr S_ν) / m) • ν` and `|B_x|² = tr (S_ν²)`.
 * `TauCeti.contMDiffAt_immersionMeanCurvatureVector`,
   `TauCeti.contMDiff_immersionMeanCurvatureVector`: `H` is `C^k` along a `C^{k+2}` immersion,
   including at boundary and corner points of the source.
@@ -376,6 +379,43 @@ theorem inner_immersionMeanCurvatureVector_eq_sum_div (ht : cov.IsTorsionFree) {
     ⟪immersionMeanCurvatureVector (I := I) cov f x, ν⟫_ℝ =
       (∑ i, immersionPrincipalCurvatures I f x ht hm ν i) / m := by
   rw [inner_immersionMeanCurvatureVector, trace_immersionShapeOperatorAt ht hm, hm]
+
+/-! ### Codimension one -/
+
+/-- **The mean curvature vector in codimension one.** If the normal space of `f` at `x` is a line
+and `ν` is a unit normal vector, then `H = ((tr S_ν) / m) • ν`, the scalar mean curvature in the
+direction `ν` times `ν`. -/
+theorem immersionMeanCurvatureVector_eq_trace_div_smul
+    (hline : finrank ℝ (orthogonalNormalSpace I J f x) = 1) {ν : TangentSpace J (f x)}
+    (hν : ν ∈ orthogonalNormalSpace I J f x) (hν1 : ‖ν‖ = 1) :
+    immersionMeanCurvatureVector (I := I) cov f x =
+      (LinearMap.trace ℝ _ (immersionShapeOperatorAt (I := I) cov f x ν) / finrank ℝ E) • ν := by
+  set b := stdOrthonormalBasis ℝ (TangentSpace I x)
+  simp_rw [immersionMeanCurvatureVector_eq_sum b,
+    immersionSecondFundamentalFormAt_eq_inner_smul hline hν hν1, ← Finset.sum_smul, smul_smul,
+    LinearMap.trace_eq_sum_inner _ b, real_inner_comm (b _), div_eq_inv_mul]
+
+/-- **The squared norm of the second fundamental form in codimension one.** If the normal space of
+`f` at `x` is a line, `ν` is a unit normal vector and `∇` is torsion-free, then
+`|B_x|² = tr (S_ν²)`, the sum of the squares of the principal curvatures in the direction `ν`. -/
+theorem immersionSecondFundamentalFormNormSq_eq_trace_mul_self (ht : cov.IsTorsionFree)
+    (hline : finrank ℝ (orthogonalNormalSpace I J f x) = 1) {ν : TangentSpace J (f x)}
+    (hν : ν ∈ orthogonalNormalSpace I J f x) (hν1 : ‖ν‖ = 1) :
+    immersionSecondFundamentalFormNormSq (I := I) cov f x =
+      LinearMap.trace ℝ _ (immersionShapeOperatorAt (I := I) cov f x ν *
+        immersionShapeOperatorAt (I := I) cov f x ν) := by
+  set S := immersionShapeOperatorAt (I := I) cov f x ν
+  set b := stdOrthonormalBasis ℝ (TangentSpace I x)
+  rw [immersionSecondFundamentalFormNormSq_eq_sum b, LinearMap.trace_eq_sum_inner _ b]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  -- Each row of `B_x` in the basis is the row `⟪S bᵢ, bⱼ⟫` of `S_ν`, whose squares sum to
+  -- `‖S bᵢ‖² = ⟪bᵢ, S² bᵢ⟫` by Parseval and the symmetry of `S_ν`.
+  have hrow := b.sum_sq_norm_inner_left (S (b i))
+  simp only [Real.norm_eq_abs, sq_abs] at hrow
+  simp_rw [immersionSecondFundamentalFormAt_eq_inner_smul hline hν hν1, norm_smul, hν1, mul_one,
+    Real.norm_eq_abs, sq_abs]
+  rw [hrow, ← real_inner_self_eq_norm_sq, mul_apply_eq_comp,
+    isSymmetric_immersionShapeOperatorAt ht ν (b i) (S (b i))]
 
 end Pointwise
 

@@ -50,6 +50,12 @@ instance : Countable (Σ k, natPredicateLanguage.Relations k) := by
   rintro ⟨_, ⟨i⟩⟩
   exact ⟨i, rfl⟩
 
+/-- The language of countably many unary predicates has infinitely many relation symbols. -/
+instance : Infinite (Σ k, natPredicateLanguage.Relations k) :=
+  Infinite.of_injective (fun i : ℕ => (⟨1, NatPredicateRel.pred i⟩ : Σ k, _)) fun i j h => by
+    cases h
+    rfl
+
 /-- The one-point structure in the language of countably many unary predicates in which the
 predicate `pred i` holds exactly when `i ∈ S`. -/
 @[instance_reducible]

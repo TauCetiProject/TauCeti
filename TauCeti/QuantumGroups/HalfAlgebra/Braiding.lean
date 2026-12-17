@@ -21,42 +21,49 @@ public section
 
 namespace TauCeti
 
-variable {I X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K]
-variable (D : CartanDatum I X Y) (q : K)
+variable {I R : Type*} [CommMonoid R]
+variable (A : SymmetrizableDatum I) (q : Rˣ)
 
 local notation "castDegree" => Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ)
-local notation "B" => D.toSymmetrizableDatum.symmetrizedMatrix.finsuppBilinForm
+local notation "B" => A.symmetrizedMatrix.finsuppBilinForm
 
 /-- The bicharacter on positive multidegrees given by the symmetrized Cartan form. -/
-noncomputable def cartanBicharacter (hq : q ≠ 0) : AddChar (I →₀ ℕ) (AddChar (I →₀ ℕ) K) where
+noncomputable def cartanBicharacter : AddChar (I →₀ ℕ) (AddChar (I →₀ ℕ) R) where
   toFun μ :=
-    { toFun := fun ν => q ^ B (castDegree μ) (castDegree ν)
+    { toFun := fun ν => ↑(q ^ B (castDegree μ) (castDegree ν))
       map_zero_eq_one' := by simp
-      map_add_eq_mul' := fun ν ν' => by simp only [map_add, zpow_add₀ hq] }
+      map_add_eq_mul' := fun ν ν' => by simp only [map_add, zpow_add, Units.val_mul] }
   map_zero_eq_one' := by ext ν; simp
   map_add_eq_mul' μ μ' := by
     ext ν
-    simp only [mul_apply, map_add, LinearMap.add_apply, zpow_add₀ hq]
+    simp only [mul_apply, map_add, LinearMap.add_apply, zpow_add, Units.val_mul]
     rfl
 
 /-- The exponent of the Cartan bicharacter is the symmetrized root pairing. -/
-theorem cartanBicharacter_apply (hq : q ≠ 0) (μ ν : I →₀ ℕ) :
-    cartanBicharacter D q hq μ ν = q ^ B (castDegree μ) (castDegree ν) := (rfl)
+theorem cartanBicharacter_apply (μ ν : I →₀ ℕ) :
+    cartanBicharacter A q μ ν = ↑(q ^ B (castDegree μ) (castDegree ν)) := (rfl)
 
 /-- Values of the Cartan bicharacter on the two simple degrees. -/
 @[simp]
-theorem cartanBicharacter_single_single (hq : q ≠ 0) (i j : I) :
-    cartanBicharacter D q hq (Finsupp.single i 1) (Finsupp.single j 1) =
-      cartanBraiding D q i j := by
+theorem cartanBicharacter_single_single (i j : I) :
+    cartanBicharacter A q (Finsupp.single i 1) (Finsupp.single j 1) =
+      ↑((q ^ A.symmetrizer i) ^ A.cartan i j) := by
   classical
   rw [cartanBicharacter_apply]
   simp [Finsupp.mapRange.addMonoidHom_apply, SymmetrizableDatum.symmetrizedMatrix_apply,
     ← zpow_natCast, ← zpow_mul]
 
 /-- The Cartan bicharacter is symmetric. -/
-theorem cartanBicharacter_comm (hq : q ≠ 0) (μ ν : I →₀ ℕ) :
-    cartanBicharacter D q hq μ ν = cartanBicharacter D q hq ν μ := by
+theorem cartanBicharacter_comm (μ ν : I →₀ ℕ) :
+    cartanBicharacter A q μ ν = cartanBicharacter A q ν μ := by
   rw [cartanBicharacter_apply, cartanBicharacter_apply,
-    D.toSymmetrizableDatum.isSymm_symmetrizedMatrix.finsuppBilinForm.eq]
+    A.isSymm_symmetrizedMatrix.finsuppBilinForm.eq]
+
+/-- Over a field, the simple-degree values are the Cartan braiding scalars. -/
+theorem cartanBicharacter_mk0_single_single {X Y K : Type*} [AddCommGroup X] [AddCommGroup Y]
+    [Field K] (D : CartanDatum I X Y) (q : K) (hq : q ≠ 0) (i j : I) :
+    cartanBicharacter D.toSymmetrizableDatum (Units.mk0 q hq)
+      (Finsupp.single i 1) (Finsupp.single j 1) = cartanBraiding D q i j := by
+  simp
 
 end TauCeti

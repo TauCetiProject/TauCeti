@@ -9,6 +9,8 @@ public import TauCeti.FieldTheory.GaloisCohomology.Kummer.Basic
 public import TauCeti.FieldTheory.SquareClassGroup.Multiplicative
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.TrivialF2
 public import TauCeti.RingTheory.RootsOfUnity.ZMod
+public import TauCeti.Topology.Algebra.Group.Generation.Basic
+import TauCeti.RepresentationTheory.Homological.ContCohomology.TopologicallyFinitelyGenerated
 
 /-!
 # The `μ₂` coefficients as trivial `F₂` coefficients
@@ -82,6 +84,9 @@ the class of `a` to `(a)`.
   any of its representatives.
 * `TauCeti.kummerClass_eq_kummerClass_iff_isSquare_mul`: two units have the same Kummer class
   exactly when their product is a square.
+* `TauCeti.finite_squareClassGroup_of_isTopologicallyFinitelyGenerated`: a field with `2 ≠ 0`
+  whose absolute Galois group is topologically finitely generated has finitely many square
+  classes.
 -/
 
 public section
@@ -744,5 +749,25 @@ theorem linearIndependent_kummerClass_iff {ι : Type*} (a : ι → Kˣ) :
   simpa only [e, Function.comp_def, AddMonoidHom.coe_toZModLinearMap,
     AddEquiv.coe_toAddMonoidHom, kummerSquareClassEquiv_squareClass] using
     h.trans (linearIndependent_squareClass_iff a)
+
+omit [Invertible (2 : K)] in
+/-- **A topologically finitely generated absolute Galois group has finitely many square classes.**
+If `2 ≠ 0` in `K` and `Γ_K` is topologically finitely generated, then `Kˣ ⧸ (Kˣ)²` is finite: by
+Kummer theory it is `H¹(Γ_K, 𝔽₂)`, the continuous homomorphisms `Γ_K → 𝔽₂`, and such a
+homomorphism is determined by its values on a finite topological generating set. -/
+theorem finite_squareClassGroup_of_isTopologicallyFinitelyGenerated (h2 : (2 : K) ≠ 0)
+    (hfg : IsTopologicallyFinitelyGenerated (Field.absoluteGaloisGroup K)) :
+    Finite (SquareClassGroup K) := by
+  let _ : Invertible (2 : K) := invertibleOfNonzero h2
+  have hG : IsTopologicallyFinitelyGenerated (AbsoluteGaloisGroup K) :=
+    (isTopologicallyFinitelyGenerated_congr (absoluteGaloisGroupRestrictEquiv K)).mp hfg
+  -- `H¹(Γ_K, 𝔽₂)` is finite, and Kummer theory identifies it with the square classes.
+  have : Finite (trivialF2 (AbsoluteGaloisGroup K)).V :=
+    Finite.of_equiv _ (trivialF2Equiv _).toEquiv.symm
+  have := hG.finite_H1 (M := (trivialF2 (AbsoluteGaloisGroup K)).V)
+  have e := explicitH1AddEquivContinuousCohomology (AbsoluteGaloisGroup K)
+    (trivialF2 (AbsoluteGaloisGroup K)).V
+  rw [ofDiscreteModule_trivialF2] at e
+  exact Finite.of_equiv _ ((kummerSquareClassEquiv K).trans e.symm).toEquiv.symm
 
 end TauCeti

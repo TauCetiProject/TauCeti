@@ -79,3 +79,35 @@ theorem nonvanishingLocus_toTwistingSheaf (n : ℕ) (r : 𝒜 n) :
 end twistingSheaf
 
 end AlgebraicGeometry.Proj
+
+namespace AlgebraicGeometry.Scheme.Hom
+
+open AlgebraicGeometry.Scheme.Modules
+
+universe u
+
+variable {A : Type u} {σ : Type*} [CommRing A] [SetLike σ A] [AddSubgroupClass σ A]
+  {𝒜 : ℕ → σ} [GradedRing 𝒜] {X : Scheme.{u}} {ι : Type u}
+
+/-- Under an isomorphism of the pulled-back twisting sheaf, the pulled-back homogeneous
+section is nonvanishing exactly over the preimage of its standard open. -/
+theorem preimage_basicOpen_eq_nonvanishingLocus_toTwistingSheaf
+    (f : X ⟶ Proj 𝒜) (t : ι → 𝒜 1) (hcover : ⨆ i, Proj.basicOpen 𝒜 (t i : A) = ⊤)
+    (n : ℕ) {L : X.Modules} (e : (pullback f).obj (Proj.twistingSheaf 𝒜 (n : ℤ)) ≅ L)
+    (r : 𝒜 n) :
+    letI := Proj.isInvertible_twistingSheaf_of_iSup_eq_top
+      (fun i ↦ (t i : A)) (fun i ↦ (t i).property) hcover (n : ℤ)
+    letI : TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X L :=
+      (TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X).prop_of_iso e (by infer_instance)
+    f ⁻¹ᵁ Proj.basicOpen 𝒜 (r : A) = L.nonvanishingLocus
+      (e.hom.app ⊤ (f.pullbackSectionsLE (Proj.twistingSheaf 𝒜 (n : ℤ)) ⊤ ⊤ f.preimage_top.ge
+        (Proj.toTwistingSheaf 𝒜 rfl ⊤ r))) := by
+  let := Proj.isInvertible_twistingSheaf_of_iSup_eq_top
+    (fun i ↦ (t i : A)) (fun i ↦ (t i).property) hcover (n : ℤ)
+  let : TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X L :=
+    (TauCeti.AlgebraicGeometry.SheafOfModules.isInvertible X).prop_of_iso e (by infer_instance)
+  rw [nonvanishingLocus_hom_app, f.nonvanishingLocus_pullbackSectionsLE,
+    Proj.twistingSheaf.nonvanishingLocus_toTwistingSheaf
+      (fun i ↦ (t i : A)) (fun i ↦ (t i).property) hcover n r, top_inf_eq]
+
+end AlgebraicGeometry.Scheme.Hom

@@ -180,7 +180,7 @@ noncomputable def ratAddValuation : AddValuation R (WithTop ℚ) :=
       rw [map_ratLogGauge, logGauge_one]; simp)
     (fun x y ↦ by
       rw [min_le_iff]
-      simpa only [← WithTop.map_le_iff ((↑) : ℚ → ℝ) Rat.cast_le, map_ratLogGauge, min_le_iff]
+      simpa only [← WithTop.map_le_map_iff ((↑) : ℚ → ℝ) Rat.cast_le, map_ratLogGauge, min_le_iff]
         using ϖ.min_le_logGauge_add x y)
     (fun x y ↦ WithTop.map_injective (Rat.cast_injective (α := ℝ)) <| by
       rw [← Rat.coe_castHom, WithTop.map_add, Rat.coe_castHom, map_ratLogGauge, map_ratLogGauge,
@@ -231,7 +231,7 @@ theorem ratAddValuation_eq_intCast {m : ℤ} (h : ‖x‖ = ‖(ϖ.unit : R)‖ 
 /-- The rational valuation reverses the order of the norm. -/
 theorem ratAddValuation_le_ratAddValuation_iff {y : R} :
     ϖ.ratAddValuation hϖ x ≤ ϖ.ratAddValuation hϖ y ↔ ‖y‖ ≤ ‖x‖ := by
-  rw [← WithTop.map_le_iff ((↑) : ℚ → ℝ) Rat.cast_le, map_ratAddValuation, map_ratAddValuation,
+  rw [← WithTop.map_le_map_iff ((↑) : ℚ → ℝ) Rat.cast_le, map_ratAddValuation, map_ratAddValuation,
     logGauge_le_logGauge_iff]
 
 /-- The rational valuation of `ϖ` is one. -/

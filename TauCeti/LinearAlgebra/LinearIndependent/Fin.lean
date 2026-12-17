@@ -82,6 +82,24 @@ end TauCeti
 
 namespace LinearIndependent
 
+/-- Eliminate the first vector when right multiplication by its pivot is injective. -/
+theorem fin_succ_smul_sub_smul {K E : Type*} [Ring K] [AddCommGroup E]
+    [Module K E] {d : ℕ} {f : Fin (d + 1) → E} (hf : LinearIndependent K f)
+    (l : E →ₗ[K] K) (h : IsRightRegular (l (f 0))) :
+    LinearIndependent K (fun i : Fin d ↦ l (f 0) • f i.succ - l (f i.succ) • f 0) := by
+  let w : Fin (d + 1) → K := Fin.cons 1 fun _ ↦ l (f 0)
+  have hw : ∀ i, IsRightRegular (w i) := by
+    intro i
+    cases i using Fin.cases with
+    | zero => exact isRegular_one.right
+    | succ i => exact h
+  let c : Fin (d + 1) → K := Fin.cons 0 fun i ↦ -l (f i.succ)
+  have hi := (linearIndependent_add_smul_iff (c := c) (i := 0) (by simp [c])).2
+    (hf.smul_of_isRightRegular hw)
+  convert hi.comp Fin.succ (Fin.succ_injective d) using 1
+  funext i
+  simp [w, c, sub_eq_add_neg]
+
 open TauCeti
 
 /-- Restricting the right block of a concatenation along an injection preserves independence. -/

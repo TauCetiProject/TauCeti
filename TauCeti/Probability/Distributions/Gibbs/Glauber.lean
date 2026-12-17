@@ -89,12 +89,7 @@ theorem glauber_gibbs_apply [Fintype V] (U : (V → A) → ℝ) (β : ℝ) (x : 
     (gibbs U β).glauber x = (Fintype.card V : ℝ≥0∞)⁻¹ • ∑ v, ∑ a,
       ENNReal.ofReal (exp (-(β * U (Function.update x v a))) /
         ∑ b, exp (-(β * U (Function.update x v b)))) • Measure.dirac (Function.update x v a) := by
-  rw [Measure.glauber_apply]
-  congr 1
-  refine sum_congr rfl fun v _ ↦ ?_
-  have hx : x ∈ ({v}ᶜ : Set V).pi fun w ↦ {x w} := Set.mem_pi.2 fun w _ ↦ rfl
-  split_ifs with h
-  · exact absurd h (gibbs_pos_of_mem U β hx).ne'
-  · exact cond_gibbs_pi_compl_singleton U β x v
+  rw [Measure.glauber_apply_of_singleton_ne_zero _ (gibbs_singleton_pos U β x).ne']
+  simp_rw [cond_gibbs_pi_compl_singleton]
 
 end TauCeti
