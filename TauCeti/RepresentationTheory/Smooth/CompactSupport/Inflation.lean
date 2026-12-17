@@ -38,7 +38,7 @@ theorem convIndicator_mapDomain_subtype_apply {G Q R : Type*} [Group G] [Topolog
     | zero => simp
     | add a b ha hb =>
       simp only [mapDomain_add, map_add, Submodule.coe_add, add_apply, coeff_add,
-        Finsupp.add_apply, ha, hb]
+        add_apply, ha, hb]
     | single k c =>
       have hmem : (K.subtype k)⁻¹ * g ∈ U ↔ q k = q y := by
         have hk := SetLike.ext_iff.mp
@@ -48,6 +48,7 @@ theorem convIndicator_mapDomain_subtype_apply {G Q R : Type*} [Group G] [Topolog
           MonoidHom.mem_ker, map_mul, map_inv, inv_mul_eq_one] using hk
       rw [mapDomain_single, mapDomain_single, convIndicator_single_apply, hmem, coeff_single,
         Finsupp.single_apply]
+      exact if_congr eq_comm rfl rfl
   · rw [dite_eq_right hg]
     have hUK : U.toSubgroup ≤ K := hker.symm ▸ Subgroup.map_subtype_le q.ker
     exact convIndicator_mapDomain_subtype_apply_of_notMem hUK a hg

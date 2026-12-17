@@ -271,7 +271,7 @@ theorem le_radius_ofScalars_of_regularSingular {ρ : ℂ} {fs gs es a : ℕ → 
       (mem_range.2 hk)
     linarith
   have hbound := norm_mul_pow_le_mul_choose (a := a) (q := fun s ↦
-      (ρ + s) * (ρ + s - 1) + fs 0 * (ρ + s) + gs 0) t.property
+      (ρ + s) * (ρ + s - 1) + fs 0 * (ρ + s) + gs 0) t.val_nonneg
     (le_max_of_le_right (le_max_right _ _)) hq
     (fun n ↦ (hMf n).trans (le_max_left _ _)) (fun n ↦ (hMg n).trans (le_max_right _ _)) hMe hm
     (by simp only [B]; linarith [sum_nonneg fun k (_ : k ∈ range s₂) ↦

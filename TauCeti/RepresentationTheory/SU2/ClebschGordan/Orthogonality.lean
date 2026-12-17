@@ -161,17 +161,19 @@ private theorem sum_clebschGordan_mul_clebschGordan_of_ne {d₁ d₂ d d' i i' :
 
 /-- Coefficients of different spins `j ≠ j'` are orthogonal. -/
 private theorem sum_clebschGordan_mul_clebschGordan_of_ne_left {d₁ d₂ d d' i i' : ℕ}
-    (hd : d ≠ d') (hi : i ≤ d) (hi' : i' ≤ d') :
+    (hd : d ≠ d') :
     ∑ i₁ ∈ range (d₁ + 1), ∑ i₂ ∈ range (d₂ + 1),
       clebschGordan d₁ d₂ d i₁ i₂ i * clebschGordan d₁ d₂ d' i₁ i₂ i' = 0 := by
+  by_cases hr : i ≤ d ∧ i' ≤ d'
+  swap
+  · -- Out of range every term vanishes.
+    rcases not_and_or.1 hr with h | h <;> simp [clebschGordan_eq_zero_of_lt (not_le.1 h)]
+  obtain ⟨hi, hi'⟩ := hr
   by_cases hm : 2 * i + d' = 2 * i' + d
   · -- At equal weights the two eigenvalues `j (j + 1) - m (m + 1)` differ.
     refine (mul_eq_zero.1 (sub_mul_sum_clebschGordan_mul d₁ d₂ d d' i i')).resolve_left
       (sub_ne_zero.2 fun heq ↦ hd ?_)
-    rw [Nat.cast_inj] at heq
-    zify [hi, hi'] at heq hm
-    have h0 : ((i' : ℤ) - i) * (d + 1 + i' - i) = 0 := by linear_combination heq - (i' + 1) * hm
-    rcases mul_eq_zero.1 h0 with h0 | h0 <;> omega
+    exact (eq_and_eq_of_succ_mul_sub_eq hi hi' hm (Nat.cast_inj.1 heq).symm).1
   · exact sum_clebschGordan_mul_clebschGordan_of_ne hm
 
 /-- At the top weight, the coefficients of the admissible triple `(a + L, b + L, a + b)` have
@@ -244,7 +246,7 @@ theorem sum_clebschGordan_mul_clebschGordan {d₁ d₂ d d' i i' : ℕ} (h : IsT
   · by_cases hi' : i' ≤ d'
     · by_cases hd : d = d'
       · exact sum_clebschGordan_mul_clebschGordan_of_ne fun hm ↦ hdi ⟨hd, by omega⟩
-      · exact sum_clebschGordan_mul_clebschGordan_of_ne_left hd hi hi'
+      · exact sum_clebschGordan_mul_clebschGordan_of_ne_left hd
     · exact sum_eq_zero fun _ _ ↦ sum_eq_zero fun _ _ ↦ by
         rw [clebschGordan_eq_zero_of_lt (not_le.1 hi'), mul_zero]
 

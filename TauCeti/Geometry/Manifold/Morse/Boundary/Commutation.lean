@@ -263,7 +263,7 @@ theorem morseBoundary_comp_morseContinuationMap_eq_iff
     refine Finsupp.lhom_ext fun p a ↦ Finsupp.ext fun r ↦ ?_
     -- Over `ZMod 2`, both maps send `a • p` to `a` times their value at `p`.
     rw [LinearMap.comp_apply, LinearMap.comp_apply, ← Finsupp.smul_single_one, map_smul,
-      map_smul, map_smul, map_smul, Finsupp.smul_apply, Finsupp.smul_apply, h0]
+      map_smul, map_smul, map_smul, smul_apply, smul_apply, h0]
 
 end Count
 

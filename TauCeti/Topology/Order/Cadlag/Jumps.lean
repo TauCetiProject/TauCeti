@@ -136,6 +136,25 @@ theorem countable_setOf_dist_leftLim_pos (hf : IsCadlag f) :
 
 end Jumps
 
+section LeftLimitBound
+
+variable {X E : Type*} [LinearOrder X] [TopologicalSpace X] [OrderTopology X]
+  [PseudoMetricSpace E] {f g : X → E}
+
+/-- A uniform distance bound also bounds the distance between corresponding left limits. -/
+theorem dist_leftLim_le (hf : IsCadlag f) (hg : IsCadlag g) {T : X} {C : ℝ}
+    (h : ∀ s ≤ T, dist (f s) (g s) ≤ C) {t : X} (ht : t ≤ T) :
+    dist (f.leftLim t) (g.leftLim t) ≤ C := by
+  rcases eq_or_neBot (𝓝[<] t) with hbot | hbot
+  · rw [leftLim_eq_of_eq_bot _ hbot, leftLim_eq_of_eq_bot _ hbot]
+    exact h t ht
+  · apply le_of_tendsto_of_tendsto
+      ((hf.tendsto_nhdsLT_leftLim t).dist (hg.tendsto_nhdsLT_leftLim t)) tendsto_const_nhds
+    filter_upwards [self_mem_nhdsWithin] with s hs
+    exact h s (hs.le.trans ht)
+
+end LeftLimitBound
+
 section Compact
 
 variable {X E : Type*} [ConditionallyCompleteLinearOrder X] [TopologicalSpace X]

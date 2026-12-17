@@ -170,7 +170,7 @@ theorem ContractionSemigroup.ofLpMultiplication_generator_apply_apply (hp : p �
   have h := congrArg (fun y : lp (fun _ : ι => ℝ) p => y i)
     (S.resolventLeftInv 1 zero_lt_one ⟨x, hx⟩)
   rw [ofLpMultiplication_resolvent_apply_apply] at h
-  simp only [one_smul, lp.coeFn_sub, Pi.sub_apply] at h
+  simp only [one_smul, FunLike.coe_sub, Pi.sub_apply] at h
   have hne : (1 + (m i : ℝ)) ≠ 0 := by positivity
   field_simp [hne] at h
   dsimp only [S] at h
@@ -191,7 +191,7 @@ theorem ContractionSemigroup.ofLpMultiplication_mem_domain_iff (hp : p ≠ ∞)
     have heq : (fun i => (m i : ℝ) * x i) =
         ⇑(-S.toStronglyContinuousSemigroup.generator x') := by
       funext i
-      simp only [lp.coeFn_neg, Pi.neg_apply]
+      simp only [FunLike.coe_neg, Pi.neg_apply]
       rw [ofLpMultiplication_generator_apply_apply]
       simp [x']
     rw [heq]
@@ -201,10 +201,9 @@ theorem ContractionSemigroup.ofLpMultiplication_mem_domain_iff (hp : p ≠ ∞)
     have heq : S.resolvent 1 zero_lt_one (x + z) = x := by
       ext i
       rw [ofLpMultiplication_resolvent_apply_apply]
-      simp only [lp.coeFn_add, Pi.add_apply]
+      -- The sequence `z` records the assumed summability of the weighted vector.
+      simp only [FunLike.coe_add, Pi.add_apply, z, lp.coe_mk]
       have hne : (1 + (m i : ℝ)) ≠ 0 := by positivity
-      -- The subtype `z` records the assumed summability of the weighted vector.
-      simp only [z]
       field_simp [hne]
     rw [← heq]
     exact S.resolvent_mem_domain 1 zero_lt_one (x + z)
@@ -231,7 +230,7 @@ theorem ContractionSemigroup.ofLpMultiplication_not_continuousAt_zero (hp : p �
     simpa [e] using lp.norm_single (E := fun _ : ι => ℝ)
       (zero_lt_one.trans_le (Fact.out : 1 ≤ p)) i (1 : ℝ)
   have heval : (T e) i = Real.exp (-1) - 1 := by
-    simp only [T, sub_apply, lp.coeFn_sub, Pi.sub_apply,
+    simp only [T, sub_apply,
       ofLpMultiplication_apply_apply_apply, NNReal.coe_zero, zero_mul, neg_zero,
       Real.exp_zero, one_mul]
     simp [t, e, inv_mul_cancel₀ hmi.ne']
