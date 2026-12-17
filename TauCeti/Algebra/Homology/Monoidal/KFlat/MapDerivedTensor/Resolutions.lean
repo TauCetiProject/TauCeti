@@ -103,19 +103,6 @@ instance : IsIso (F.cochainTensorComparison χ) := by
     exact NatIso.isIso_of_isIso_app _
   exact NatIso.isIso_of_isIso_app _
 
-/-- On a left K-flat complex whose image is K-flat, the component of the canonical comparison of
-`cochainTensorComparison` is invertible: it is the explicit composite of
-`mapDerivedTensorComparison_app_app_of_isKFlat_left_of_isKFlat_map`, whose factors are
-isomorphisms. No resolution of the second input is needed. -/
-instance isIso_mapDerivedTensorComparison_cochainTensorComparison_app_app
-    (K L : CochainComplex C ℤ) [K.IsKFlat]
-    [CochainComplex.IsKFlat ((F.mapHomologicalComplex (.up ℤ)).obj K)] :
-    IsIso (((F.mapDerivedTensorComparison (F.cochainTensorComparison χ)).app
-      (DerivedCategory.Q.obj K)).app (DerivedCategory.Q.obj L)) := by
-  rw [mapDerivedTensorComparison_app_app_of_isKFlat_left_of_isKFlat_map,
-    cochainTensorComparison_app_app]
-  infer_instance
-
 /-- The tensor comparison on a left K-flat complex whose image is K-flat, from the image of the
 derived tensor product to the derived tensor product of the images: the inverse of the component
 of the canonical comparison of `cochainTensorComparison`. No resolution of the second input is
@@ -138,6 +125,7 @@ lemma mapDerivedTensorKFlatIso_inv (K L : CochainComplex C ℤ) [K.IsKFlat]
 
 /-- The forward map of `mapDerivedTensorKFlatIso`, expressed using the two tensor counits and
 the exact-functor and cochain comparison isomorphisms. -/
+@[simp]
 lemma mapDerivedTensorKFlatIso_hom (K L : CochainComplex C ℤ) [K.IsKFlat]
     [CochainComplex.IsKFlat ((F.mapHomologicalComplex (.up ℤ)).obj K)] :
     (F.mapDerivedTensorKFlatIso χ K L).hom =
