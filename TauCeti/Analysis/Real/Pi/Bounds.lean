@@ -18,11 +18,15 @@ It extends `Mathlib.Analysis.Real.Pi.Bounds`.
 
 public section
 
-namespace Real
+namespace TauCeti
 
 /-- The numerical bound `π ^ 2 / 4 + π ≤ 9`. -/
 theorem pi_sq_div_four_add_pi_le_nine : Real.pi ^ 2 / 4 + Real.pi ≤ 9 := by
   nlinarith [Real.pi_pos, Real.pi_lt_d2]
+
+end TauCeti
+
+namespace Real
 
 /-- The power `π ^ n` is bounded by `n!` when `n` is zero or at least seven. -/
 theorem pi_pow_le_factorial_of_eq_zero_or_seven_le {n : ℕ} (hn : n = 0 ∨ 7 ≤ n) :

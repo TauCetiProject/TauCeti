@@ -57,7 +57,7 @@ theorem FourierMultiplierBound.localized_inv_fourier_shiftCorrelation_haarStep
   apply hb.mono
   apply mul_le_mul_of_nonneg_right (α := ℝ≥0) _ (by positivity)
   have hnum : Real.pi ^ 2 / 4 + (1 - 1 / 2) * (2 * Real.pi) ≤ 9 := by
-    nlinarith only [Real.pi_sq_div_four_add_pi_le_nine]
+    nlinarith only [pi_sq_div_four_add_pi_le_nine]
   dsimp only [M, K]
   exact_mod_cast hnum
 

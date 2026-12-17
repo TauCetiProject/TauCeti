@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
+import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.DerivIntegrable
 
 /-!
@@ -16,7 +17,9 @@ import Mathlib.MeasureTheory.Integral.IntervalIntegral.DerivIntegrable
 The derivative of a function that is `C¹` on `[[a, b]]` is interval-integrable on `a..b`. The
 within-interval derivative is continuous on the compact interval, and it agrees with `deriv`
 on the interior, hence almost everywhere. The same argument makes every continuous function
-of the derivative integrable on `[a, b]`.
+of the derivative integrable on `[a, b]`. A uniformly bounded complex derivative is also
+integrable on `[a, b]`, with its norm integral bounded by the positive interval length times
+the uniform bound.
 
 For a function monotone on `[a, b]`, the integral of the norm of its derivative over `[a, b]` is
 at most its increment (`MonotoneOn.lintegral_enorm_deriv_le`; G. Leoni, *A First Course in
@@ -32,7 +35,7 @@ Adapted from `ClosedPwC1Curve.deriv_intervalIntegrable_piece` in the AINTLIB
 public section
 
 open MeasureTheory Set
-open scoped ContDiff ENNReal
+open scoped ContDiff ENNReal NNReal
 
 /-- A continuous function of the derivative of a `C¹` curve on `[a, b]` is integrable on
 `[a, b]`. The ordinary and within-interval derivatives agree away from the endpoints. -/
@@ -85,3 +88,27 @@ theorem MonotoneOn.lintegral_enorm_deriv_le {f : ℝ → ℝ} {a b : ℝ} (hf : 
         rw [← ofReal_integral_eq_lintegral_ofReal hint hnonneg, intervalIntegral.integral_of_le hab,
           integral_Icc_eq_integral_Ioc]
     _ ≤ ENNReal.ofReal (f b - f a) := ENNReal.ofReal_le_ofReal hle
+
+namespace TauCeti
+
+variable {a b : ℝ} {φ : ℝ → ℂ}
+
+/-- A uniformly bounded derivative is integrable on a bounded closed interval. -/
+theorem integrableOn_deriv_of_norm_le {K : ℝ≥0}
+    (hK : ∀ t ∈ Icc a b, ‖deriv φ t‖ ≤ K) :
+    IntegrableOn (deriv φ) (Icc a b) :=
+  Integrable.of_bound (aestronglyMeasurable_deriv φ _) K
+    (ae_restrict_of_forall_mem measurableSet_Icc hK)
+
+/-- The integral of the derivative norm is at most the interval length times a uniform
+bound on the derivative. The positive part of the length also covers empty intervals. -/
+theorem setIntegral_norm_deriv_le {K : ℝ≥0}
+    (hK : ∀ t ∈ Icc a b, ‖deriv φ t‖ ≤ K) :
+    (∫ t in Icc a b, ‖deriv φ t‖) ≤ Real.toNNReal (b - a) * K := by
+  have hb := norm_setIntegral_le_of_norm_le_const (f := fun t ↦ ‖deriv φ t‖)
+    (measure_Icc_lt_top (μ := volume)) (fun t ht ↦ by simpa using hK t ht)
+  have hn : 0 ≤ ∫ t in Icc a b, ‖deriv φ t‖ := integral_nonneg fun _ ↦ norm_nonneg _
+  simpa only [Real.norm_eq_abs, abs_of_nonneg hn, Real.volume_real_Icc,
+    Real.coe_toNNReal', mul_comm] using hb
+
+end TauCeti

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Interval
 public import TauCeti.Analysis.Fourier.Multiplier.Integral
+public import TauCeti.MeasureTheory.Integral.IntervalIntegral.DerivIntegrable
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 
@@ -85,24 +86,6 @@ theorem indicator_smul_eq_sub_setIntegral_intervalProjectionSymbol
     have hout : ¬(a < ξ ∧ ξ < t) := by
       grind
     simp [intervalProjectionSymbol_apply, hout]
-
-/-- A uniformly bounded derivative is integrable on a bounded closed interval. -/
-theorem integrableOn_deriv_of_norm_le {K : ℝ≥0}
-    (hK : ∀ t ∈ Icc a b, ‖deriv φ t‖ ≤ K) :
-    IntegrableOn (deriv φ) (Icc a b) :=
-  Integrable.of_bound (aestronglyMeasurable_deriv φ _) K
-    (ae_restrict_of_forall_mem measurableSet_Icc hK)
-
-/-- The integral of the derivative norm is at most the interval length times a uniform
-bound on the derivative. The positive part of the length also covers empty intervals. -/
-theorem setIntegral_norm_deriv_le {K : ℝ≥0}
-    (hK : ∀ t ∈ Icc a b, ‖deriv φ t‖ ≤ K) :
-    (∫ t in Icc a b, ‖deriv φ t‖) ≤ Real.toNNReal (b - a) * K := by
-  have hb := norm_setIntegral_le_of_norm_le_const (f := fun t ↦ ‖deriv φ t‖)
-    (measure_Icc_lt_top (μ := volume)) (fun t ht ↦ by simpa using hK t ht)
-  have hn : 0 ≤ ∫ t in Icc a b, ‖deriv φ t‖ := integral_nonneg fun _ ↦ norm_nonneg _
-  simpa only [Real.norm_eq_abs, abs_of_nonneg hn, Real.volume_real_Icc,
-    Real.coe_toNNReal', mul_comm] using hb
 
 variable {p : ℝ≥0∞} {C : ℝ≥0}
 

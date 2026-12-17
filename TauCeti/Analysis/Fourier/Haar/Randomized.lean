@@ -71,6 +71,6 @@ theorem FourierMultiplierBound.randomized_localized_inv_fourier_shiftCorrelation
   rw [← NNReal.coe_le_coe]
   push_cast [M, K]
   norm_num
-  nlinarith only [Real.pi_sq_div_four_add_pi_le_nine]
+  nlinarith only [pi_sq_div_four_add_pi_le_nine]
 
 end TauCeti
