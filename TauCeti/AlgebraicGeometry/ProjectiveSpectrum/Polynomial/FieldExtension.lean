@@ -9,6 +9,8 @@ public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Polynomial.ZeroLocus
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.BaseChange
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Proper
 public import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
+public import Mathlib.FieldTheory.Perfect
+import TauCeti.AlgebraicGeometry.Geometrically.Reduced
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.RingTheory.TensorProduct.MvPolynomial
 
@@ -63,7 +65,7 @@ theorem projectiveCoeffMap_asHomogeneousIdeal
     (projectiveCoeffMap σ K L x :
       ProjectiveSpectrum (homogeneousSubmodule σ K)).asHomogeneousIdeal =
       x.asHomogeneousIdeal.comap (gradedCoeffMap σ K L) := by
-  rw [projectiveCoeffMap, Proj.asHomogeneousIdeal_map]
+  rw [projectiveCoeffMap, Proj.map_asHomogeneousIdeal]
 
 /-- Polynomial projective space commutes with scalar extension. -/
 theorem isPullback_projectiveCoeffMap :
@@ -94,7 +96,7 @@ theorem comap_projectiveVanishingIdeal [PerfectField K] (I : Ideal (MvPolynomial
     (projectiveVanishingIdeal (homogeneousSubmodule σ K) I).comap (projectiveCoeffMap σ K L) =
       projectiveVanishingIdeal (homogeneousSubmodule σ L) (I.map (map (algebraMap K L))) := by
   rw [projectiveVanishingIdeal_def, projectiveVanishingIdeal_def,
-    Scheme.IdealSheafData.comap_vanishingIdeal_of_perfectField
+    Scheme.IdealSheafData.comap_vanishingIdeal_of_geometricallyReduced
       (isPullback_projectiveCoeffMap σ K L)]
   refine congrArg _ (TopologicalSpace.Closeds.ext ?_)
   rw [TopologicalSpace.Closeds.coe_preimage, coe_projectiveZeroLocus, coe_projectiveZeroLocus]

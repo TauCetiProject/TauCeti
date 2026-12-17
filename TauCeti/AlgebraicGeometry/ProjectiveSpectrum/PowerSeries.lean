@@ -24,9 +24,9 @@ locus of the extended homogeneous ideal of formal relations.
 
 public section
 
-open ProjectiveSpectrum Topology TauCeti.Huber
+open ProjectiveSpectrum Topology MvPolynomial
 
-namespace MvPolynomial
+namespace TauCeti.Huber
 
 attribute [local instance] MvPolynomial.gradedAlgebra
 
@@ -44,7 +44,7 @@ theorem closure_range_projectivePoint_weightedEval :
     closure (Set.range fun z : U ↦ projectivePoint 𝕜
       (fun i ↦ weightedEval (algebraMap K 𝕜) z.val (B i)) (hn z z.property)) =
       zeroLocus (homogeneousSubmodule σ 𝕜)
-        ((homogeneousRelations K B).toIdeal.map (map (algebraMap K 𝕜))) := by
+        ((homogeneousRelations K B).toIdeal.map (MvPolynomial.map (algebraMap K 𝕜))) := by
   rw [← zeroLocus_vanishingIdeal_eq_closure, vanishingIdeal_range_projectivePoint,
     map_homogeneousRelations_weightedEval hU B hs, coe_toIdeal]
 
@@ -66,4 +66,4 @@ theorem isIrreducible_range_projectivePoint_weightedEval :
   exact ProjectiveSpectrum.isIrreducible_zeroLocus_of_isPrime (homogeneousRelations 𝕜 G)
     (irrelevant_not_le_homogeneousRelations hG)
 
-end MvPolynomial
+end TauCeti.Huber

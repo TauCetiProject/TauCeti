@@ -38,7 +38,7 @@ positive degrees: the degree-zero part of the section ring `⨁ₙ L(nD)` over `
 constants, which is larger than `k` when `k` is not algebraically closed in the function field.
 
 For a surjection of graded algebras the image is the projective zero locus of
-the kernel. On points, `AlgebraicGeometry.Proj.asHomogeneousIdeal_map` identifies
+the kernel. On points, `AlgebraicGeometry.Proj.map_asHomogeneousIdeal` identifies
 the homogeneous ideal of the image point with the inverse image of the prime.
 
 ## Main results
@@ -137,7 +137,7 @@ variable {A B σ τ : Type u} [CommRing A] [SetLike σ A] [AddSubgroupClass σ A
 
 /-- The point map on projective spectra pulls homogeneous primes back along the graded map. -/
 @[simp]
-theorem asHomogeneousIdeal_map (f : 𝒜 →+*ᵍ ℬ)
+theorem map_asHomogeneousIdeal (f : 𝒜 →+*ᵍ ℬ)
     (hf : irrelevant ℬ ≤ (irrelevant 𝒜).map f) (y : ProjectiveSpectrum ℬ) :
     (Proj.map f hf y : ProjectiveSpectrum 𝒜).asHomogeneousIdeal =
       y.asHomogeneousIdeal.comap f := by
@@ -151,7 +151,7 @@ theorem range_map_of_surjective (f : 𝒜 →+*ᵍ ℬ) (hs : Function.Surjectiv
   constructor
   · rintro ⟨y, rfl⟩
     refine (mem_zeroLocus 𝒜 (Proj.map f (irrelevant_le_map_of_surjective f hs) y) _).mpr ?_
-    rw [asHomogeneousIdeal_map f _ y]
+    rw [map_asHomogeneousIdeal f _ y]
     intro p hp
     rw [SetLike.mem_coe, ← HomogeneousIdeal.mem_iff, HomogeneousIdeal.toIdeal_comap]
     exact Ideal.ker_le_comap f.toRingHom hp
@@ -175,7 +175,7 @@ theorem range_map_of_surjective (f : 𝒜 →+*ᵍ ℬ) (hs : Function.Surjectiv
       exact hm
     refine ⟨⟨x'.asHomogeneousIdeal.map f, hprime, hn⟩, ?_⟩
     apply ProjectiveSpectrum.ext
-    rw [asHomogeneousIdeal_map f]
+    rw [map_asHomogeneousIdeal f]
     apply HomogeneousIdeal.ext
     rw [HomogeneousIdeal.toIdeal_comap, HomogeneousIdeal.toIdeal_map]
     exact he
