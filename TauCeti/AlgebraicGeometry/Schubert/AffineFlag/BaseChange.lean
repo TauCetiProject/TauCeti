@@ -23,9 +23,8 @@ For sections of a quasi-coherent sheaf on nested affine opens, restriction is su
 map `f`. The comparison maps compose (`IsBaseChange.flagSchemeHom_comp`), so one can
 compare flags on overlaps without choosing coordinates on the modules of sections.
 
-For `N = S ⊗[R] M` and `f m = 1 ⊗ₜ m` the comparison is
-`TauCeti.AlgebraicGeometry.flagBaseChangeHom`, as in the Grassmannian construction
-`Module.Grassmannian.baseChangeHom`.
+For extension of scalars along `R → S`, take `N = S ⊗[R] M` and `f m = 1 ⊗ₜ m`.
+The comparison is `(TensorProduct.isBaseChange R M S).flagSchemeHom q`.
 -/
 
 public section
@@ -232,45 +231,5 @@ instance isIso_flagSchemeHom_ofEquiv {N : Type u} [AddCommGroup N] [Module R N]
   (ofEquiv e).isIso_flagSchemeHom q Function.bijective_id
 
 end IsBaseChange
-
-namespace TauCeti.AlgebraicGeometry
-
-variable (R R' : Type u) [CommRing R] [CommRing R'] [Algebra R R']
-  (M : Type u) [AddCommGroup M] [Module R M] {n : ℕ} (q : Fin n → ℕ)
-
-/-- The projection from the flag scheme after extending the base ring, induced by the canonical
-identification of the tensor products in each step. -/
-def flagBaseChangeHom :
-    (flagScheme R' (R' ⊗[R] M) q).left ⟶ (flagScheme R M q).left :=
-  (TensorProduct.isBaseChange R M R').flagSchemeHom q
-
-/-- The tensor-product projection is the comparison for the map `m ↦ 1 ⊗ₜ m`. -/
-theorem flagBaseChangeHom_eq_flagSchemeHom :
-    flagBaseChangeHom R R' M q = (TensorProduct.isBaseChange R M R').flagSchemeHom q :=
-  (rfl)
-
-/-- Base change of flags agrees with base change of each Grassmannian step. -/
-@[reassoc (attr := simp)]
-theorem flagBaseChangeHom_π (i : Fin n) :
-    flagBaseChangeHom R R' M q ≫ flagSchemeπ R M q i =
-      flagSchemeπ R' (R' ⊗[R] M) q i ≫ baseChangeHom R R' M (q i) := by
-  rw [flagBaseChangeHom_eq_flagSchemeHom, IsBaseChange.flagSchemeHom_π,
-    baseChangeHom_eq_grassmannianSchemeHom]
-
-/-- The flag base-change projection lies over the map of affine base schemes. -/
-@[reassoc (attr := simp)]
-theorem flagBaseChangeHom_toSpec :
-    flagBaseChangeHom R R' M q ≫ (flagScheme R M q).hom =
-      (flagScheme R' (R' ⊗[R] M) q).hom ≫
-        Spec.map (CommRingCat.ofHom (algebraMap R R')) :=
-  (TensorProduct.isBaseChange R M R').flagSchemeHom_toSpec q
-
-/-- Formation of the flag scheme commutes with arbitrary extension of the affine base ring. -/
-theorem isPullback_flagBaseChangeHom :
-    IsPullback (flagBaseChangeHom R R' M q) (flagScheme R' (R' ⊗[R] M) q).hom
-      (flagScheme R M q).hom (Spec.map (CommRingCat.ofHom (algebraMap R R'))) :=
-  (TensorProduct.isBaseChange R M R').isPullback_flagSchemeHom q
-
-end TauCeti.AlgebraicGeometry
 
 end
