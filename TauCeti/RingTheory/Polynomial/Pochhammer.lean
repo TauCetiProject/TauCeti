@@ -110,7 +110,8 @@ and, with alternating signs, the descending ones in the ascending ones, over eve
   `∑_{j ≤ n} C(n, j) u^{(j)} v^{(n - j)} = (u + v)^{(n)}` for falling factorials of commuting
   `u` and `v`.
 * `Nat.choose_succ_mul_descPochhammer_succ_eval`: the recurrence
-  `C(n, k + 1) (x)_{k+1} (k + 1) = C(n, k) (x)_k (n - k) (x - k)` of `C(n, k) (x)_k` in `k`.
+  `C(n, k + 1) x^{(k + 1)} (k + 1) = C(n, k) x^{(k)} (n - k) (x - k)` of `C(n, k) x^{(k)}` in `k`,
+  for the falling factorials `x^{(k)}`.
 * `TauCeti.ascPochhammer_eval_neg_mul_ascPochhammer_eval`,
   `TauCeti.ascPochhammer_eval_neg_mul_ascPochhammer_eval_add_two`: the products
   `(−a)ₖ (a)ₖ = (−1)ᵏ ∏_{l<k} (a² − l²)` and `(−a)ₖ (a + 2)ₖ = (−1)ᵏ ∏_{l<k} ((a + 1)² − (l + 1)²)`.
@@ -471,9 +472,9 @@ theorem sum_choose_mul_descPochhammer_eval {R : Type*} [Ring R] (n : ℕ) {u v :
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [hbridge, hbridge, mul_assoc]
 
-/-- **The recurrence of `C(n, k) (x)_k` in `k`**: for natural numbers `n` and `k` and `x : R`,
-`C(n, k + 1) (x)_{k+1} (k + 1) = C(n, k) (x)_k (n - k) (x - k)`, where `(x)_k` is the falling
-factorial `(descPochhammer R k).eval x`. -/
+/-- **The recurrence of `C(n, k) x^{(k)}` in `k`**: for natural numbers `n` and `k` and `x : R`,
+`C(n, k + 1) x^{(k + 1)} (k + 1) = C(n, k) x^{(k)} (n - k) (x - k)`, where `x^{(k)}` is the
+falling factorial `(descPochhammer R k).eval x`. -/
 theorem _root_.Nat.choose_succ_mul_descPochhammer_succ_eval {R : Type*} [CommRing R] (n k : ℕ)
     (x : R) :
     (n.choose (k + 1) : R) * (descPochhammer R (k + 1)).eval x * (k + 1) =

@@ -399,7 +399,7 @@ theorem exists_mem_rootSpace_lie_eq_coroot_and_smul_eq {α : Weight K H L} {f : 
   by_cases hα : α.IsZero
   · -- both root spaces are then `H`, which is abelian, and the coroot is zero
     refine ⟨e, he, ?_, 1, one_smul K e⟩
-    have hα' : ⇑α = 0 := hα
+    have hα' : ⇑α = 0 := (Weight.coe_eq_zero_iff α).mpr hα
     rw [Weight.coe_neg, hα', neg_zero, rootSpace_zero_eq K L H] at hf
     rw [hα', rootSpace_zero_eq K L H] at he
     rw [coroot_eq_zero_iff.mpr hα, ZeroMemClass.coe_zero]

@@ -14,8 +14,9 @@ import TauCeti.Algebra.Lie.Sl2.Associative
 # Moving a bracket past the powers of an action
 
 Let `L` be a Lie algebra over a commutative ring `R` acting on a module `M`, and write `Z` for the
-action `LieModule.toEnd R L M z` of an element `z : L`. This file computes `⁅e, Z^k w⁆` when the
-iterated brackets of `e` with `z` stop after at most two steps.
+action `LieModule.toEnd R L M z` of an element `z : L`. This file computes `⁅e, Z^k w⁆` in two
+cases: when `⁅e, z⁆` commutes with `z`, and when `h = ⁅e, z⁆` satisfies `⁅h, z⁆ = -2 z`, as for
+the raising and lowering elements of an `sl₂`-triple, and `w` is an eigenvector of `h`.
 
 * If `⁅e, z⁆ = y` and `⁅y, z⁆ = 0`, then `⁅e, Z^k w⁆ = Z^k ⁅e, w⁆ + k ⁅y, Z^(k-1) w⁆`; in
   particular, if `⁅e, z⁆ = 0`, then `⁅e, Z^k w⁆ = Z^k ⁅e, w⁆`.
