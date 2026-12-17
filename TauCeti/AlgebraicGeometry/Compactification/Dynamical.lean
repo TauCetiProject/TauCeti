@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Compactification.Correspondence
 public import TauCeti.AlgebraicGeometry.Compactification.CartierBoundary
 import TauCeti.AlgebraicGeometry.Blowup.Product
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.FinitePresentation
+import TauCeti.AlgebraicGeometry.IdealSheaf.Power
 
 /-!
 # Dynamical compactifications
@@ -473,6 +474,16 @@ end Hom
 
 section Refine₂
 
+/-- If the open complements of the supports of `I₁ * J₁` and of `I₂ * J₂` are both `U`, so is that
+of `I₁ * I₂ * (J₁ * J₂)`. -/
+private theorem compl_support_mul_mul_mul_of_eq {Y : Scheme} {I₁ J₁ I₂ J₂ : Y.IdealSheafData}
+    {U : Y.Opens} (h₁ : (I₁ * J₁).support.compl = U) (h₂ : (I₂ * J₂).support.compl = U) :
+    (I₁ * I₂ * (J₁ * J₂)).support.compl = U := by
+  rw [mul_mul_mul_comm, support_mul]
+  calc _ = (I₁ * J₁).support.compl ⊓ (I₂ * J₂).support.compl :=
+        (TopologicalSpace.Closeds.complOrderIso _).map_sup _ _
+    _ = U := by rw [h₁, h₂, inf_idem]
+
 variable (A₁ A₂ : DynamicalCompactification p₁ p₂ hp) {B : CorrespondenceCompactification p₁ p₂ hp}
   (g₁ : B ⟶ A₁.toCorrespondenceCompactification) (g₂ : B ⟶ A₂.toCorrespondenceCompactification)
   (hg₁ : Compactification.strict f g₁.space) (hg₂ : Compactification.strict f g₂.space)
@@ -487,18 +498,11 @@ noncomputable def refine₂ : DynamicalCompactification p₁ p₂ hp where
   positive := A₁.positive.comap g₁.space.hom.h * A₂.positive.comap g₂.space.hom.h
   negative := A₁.negative.comap g₁.space.hom.h * A₂.negative.comap g₂.space.hom.h
   boundary := by
-    have h₁ : (A₁.positive.comap g₁.space.hom.h * A₁.negative.comap g₁.space.hom.h).support.compl =
-        B.space.j.opensRange := (A₁.refine g₁ hg₁).boundary
-    have h₂ : (A₂.positive.comap g₂.space.hom.h * A₂.negative.comap g₂.space.hom.h).support.compl =
-        B.space.j.opensRange := (A₂.refine g₂ hg₂).boundary
-    rw [mul_mul_mul_comm, support_mul]
-    ext x
-    have hx₁ := SetLike.ext_iff.mp h₁ x
-    have hx₂ := SetLike.ext_iff.mp h₂ x
-    simp only [TopologicalSpace.Closeds.compl, TopologicalSpace.Opens.mem_mk,
-      TopologicalSpace.Closeds.coe_sup, Set.mem_compl_iff, Set.mem_union, SetLike.mem_coe]
-      at hx₁ hx₂ ⊢
-    tauto
+    have h₁ := (A₁.refine g₁ hg₁).boundary
+    have h₂ := (A₂.refine g₂ hg₂).boundary
+    simp only [refine_positive, refine_negative] at h₁ h₂
+    -- Both refinements have space `B.space` (`refine_toCorrespondenceCompactification`).
+    exact compl_support_mul_mul_mul_of_eq h₁ h₂
   expanded := by
     rw [comap_mul, comap_mul, support_mul, support_mul]
     exact sup_le_sup (A₁.refine g₁ hg₁).expanded (A₂.refine g₂ hg₂).expanded
@@ -532,14 +536,14 @@ theorem refine₂_snd : (A₁.refine₂ A₂ g₁ g₂ hg₁ hg₂).snd = B.snd 
 /-- The map from the refinement along `g₁` and `g₂` to `A₁`, given by `g₁`. -/
 noncomputable def refine₂Fst : A₁.refine₂ A₂ g₁ g₂ hg₁ hg₂ ⟶ A₁ where
   hom := g₁
-  positive_le := mul_le_of_le_one_right bot_le le_top
-  negative_le := mul_le_of_le_one_right bot_le le_top
+  positive_le := mul_le_of_le_one_right' (by simp)
+  negative_le := mul_le_of_le_one_right' (by simp)
 
 /-- The map from the refinement along `g₁` and `g₂` to `A₂`, given by `g₂`. -/
 noncomputable def refine₂Snd : A₁.refine₂ A₂ g₁ g₂ hg₁ hg₂ ⟶ A₂ where
   hom := g₂
-  positive_le := mul_le_of_le_one_left bot_le le_top
-  negative_le := mul_le_of_le_one_left bot_le le_top
+  positive_le := mul_le_of_le_one_left' (by simp)
+  negative_le := mul_le_of_le_one_left' (by simp)
 
 @[simp]
 theorem refine₂Fst_hom : (A₁.refine₂Fst A₂ g₁ g₂ hg₁ hg₂).hom = g₁ :=
@@ -563,22 +567,20 @@ theorem IsStrictDynamical.refine₂ {A₁ A₂ : DynamicalCompactification p₁ 
   obtain ⟨a₂, b₂, ha₂, hab₂, hpos₂, hneg₂⟩ := h₂.refine g₂ hg₂
   simp only [refine_positive, refine_negative, refine_fst, refine_snd] at hpos₁ hneg₁ hpos₂ hneg₂
   -- The exponents `a₁ * a₂ < a₁ * a₂ + 1` work for both factors of both boundaries: raise
-  -- `x ^ a ≤ y ^ b` to the power `c` with `a * c = a₁ * a₂`, then lower the exponent of `y ≤ ⊤`.
+  -- `x ^ a ≤ y ^ b` to the power `c` with `a * c = a₁ * a₂`, then use that powers of `y` decrease.
   have key {x y : B.ambient.IdealSheafData} {a b : ℕ} (hab : a < b) (h : x ^ a ≤ y ^ b)
       (hn : a ∣ a₁ * a₂) : x ^ (a₁ * a₂) ≤ y ^ (a₁ * a₂ + 1) := by
     obtain ⟨c, hc⟩ := hn
     have hc₀ : 0 < c :=
       Nat.pos_of_ne_zero (by rintro rfl; exact (Nat.mul_pos ha₁ ha₂).ne' (hc.trans (mul_zero a)))
     rw [hc, pow_mul]
-    refine (pow_le_pow_left₀ bot_le h c).trans ?_
+    refine (pow_le_pow_left h c).trans ?_
     rw [← pow_mul]
-    exact pow_le_pow_of_le_one bot_le le_top (by nlinarith)
+    exact Scheme.IdealSheafData.pow_le_pow_right _ (by nlinarith)
   refine ⟨a₁ * a₂, a₁ * a₂ + 1, Nat.mul_pos ha₁ ha₂, Nat.lt_succ_self _, ?_, ?_⟩ <;>
     simp only [refine₂_positive, refine₂_negative, refine₂_fst, refine₂_snd, comap_mul, mul_pow]
-  · exact mul_le_mul_of_nonneg (key hab₁ hpos₁ (dvd_mul_right _ _))
-      (key hab₂ hpos₂ (dvd_mul_left _ _)) bot_le bot_le
-  · exact mul_le_mul_of_nonneg (key hab₁ hneg₁ (dvd_mul_right _ _))
-      (key hab₂ hneg₂ (dvd_mul_left _ _)) bot_le bot_le
+  · exact mul_le_mul' (key hab₁ hpos₁ (dvd_mul_right _ _)) (key hab₂ hpos₂ (dvd_mul_left _ _))
+  · exact mul_le_mul' (key hab₁ hneg₁ (dvd_mul_right _ _)) (key hab₂ hneg₂ (dvd_mul_left _ _))
 
 /-- The refinement along two strict refinements of compact dynamical compactifications is compact
 dynamical. -/
@@ -637,15 +639,19 @@ theorem commonRefinement_negative : (A₁.commonRefinement A₂).negative =
 
 @[simp]
 theorem commonRefinement_fst : (A₁.commonRefinement A₂).fst =
-    CorrespondenceCompactification.fst
-      (A₁.toCorrespondenceCompactification.commonRefinement A₂.toCorrespondenceCompactification) :=
-  (rfl)
+    (Compactification.commonRefinementFst
+      (A₁.refineSpace (Compactification.commonRefinementFst A₁.space A₂.space)).source
+      (A₂.refineSpace (Compactification.commonRefinementSnd A₁.space A₂.space)).source).hom.h ≫
+      (A₁.refineSpace (Compactification.commonRefinementFst A₁.space A₂.space)).fst :=
+  CorrespondenceCompactification.commonRefinement_fst _ _
 
 @[simp]
 theorem commonRefinement_snd : (A₁.commonRefinement A₂).snd =
-    CorrespondenceCompactification.snd
-      (A₁.toCorrespondenceCompactification.commonRefinement A₂.toCorrespondenceCompactification) :=
-  (rfl)
+    (Compactification.commonRefinementFst
+      (A₁.refineSpace (Compactification.commonRefinementFst A₁.space A₂.space)).source
+      (A₂.refineSpace (Compactification.commonRefinementSnd A₁.space A₂.space)).source).hom.h ≫
+      (A₁.refineSpace (Compactification.commonRefinementFst A₁.space A₂.space)).snd :=
+  CorrespondenceCompactification.commonRefinement_snd _ _
 
 instance : IsSchemeTheoreticallyDominant (A₁.commonRefinement A₂).space.j := by
   rw [commonRefinement_toCorrespondenceCompactification]

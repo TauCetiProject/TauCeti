@@ -515,8 +515,9 @@ section Dense
 
 variable {A B : CorrespondenceCompactification p₁ p₂ hp}
 
-instance [IsSchemeTheoreticallyDominant A.j] : IsSchemeTheoreticallyDominant A.source.j :=
-  ‹IsSchemeTheoreticallyDominant A.j›
+instance [IsSchemeTheoreticallyDominant A.j] : IsSchemeTheoreticallyDominant A.source.j := by
+  rw [source_j]
+  infer_instance
 
 /-- When `C` is scheme-theoretically dense in the ambient scheme of `A`, a map of the spaces and a
 map of the sources form a map of compactified correspondences. -/
@@ -577,6 +578,44 @@ theorem commonRefinement_space :
     (A₁.commonRefinement A₂).space = (Compactification.commonRefinement A₁.space A₂.space).obj :=
   rfl
 
+@[simp]
+theorem commonRefinement_ambient : (A₁.commonRefinement A₂).ambient =
+    (Compactification.commonRefinement
+      (A₁.refineSpace (Compactification.commonRefinementFst A₁.space A₂.space)).source
+      (A₂.refineSpace (Compactification.commonRefinementSnd A₁.space A₂.space)).source).obj.Xbar :=
+  rfl
+
+@[simp]
+theorem commonRefinement_pairMap : (A₁.commonRefinement A₂).pairMap =
+    (Compactification.commonRefinementFst
+      (A₁.refineSpace (Compactification.commonRefinementFst A₁.space A₂.space)).source
+      (A₂.refineSpace (Compactification.commonRefinementSnd A₁.space A₂.space)).source).hom.h ≫
+      (A₁.refineSpace (Compactification.commonRefinementFst A₁.space A₂.space)).pairMap :=
+  rfl
+
+@[simp]
+theorem commonRefinement_j : (A₁.commonRefinement A₂).j =
+    (Compactification.commonRefinement
+      (A₁.refineSpace (Compactification.commonRefinementFst A₁.space A₂.space)).source
+      (A₂.refineSpace (Compactification.commonRefinementSnd A₁.space A₂.space)).source).obj.j :=
+  rfl
+
+@[simp]
+theorem commonRefinement_fst : (A₁.commonRefinement A₂).fst =
+    (Compactification.commonRefinementFst
+      (A₁.refineSpace (Compactification.commonRefinementFst A₁.space A₂.space)).source
+      (A₂.refineSpace (Compactification.commonRefinementSnd A₁.space A₂.space)).source).hom.h ≫
+      (A₁.refineSpace (Compactification.commonRefinementFst A₁.space A₂.space)).fst :=
+  refineSource_fst _ _ _
+
+@[simp]
+theorem commonRefinement_snd : (A₁.commonRefinement A₂).snd =
+    (Compactification.commonRefinementFst
+      (A₁.refineSpace (Compactification.commonRefinementFst A₁.space A₂.space)).source
+      (A₂.refineSpace (Compactification.commonRefinementSnd A₁.space A₂.space)).source).hom.h ≫
+      (A₁.refineSpace (Compactification.commonRefinementFst A₁.space A₂.space)).snd :=
+  refineSource_snd _ _ _
+
 instance : IsSchemeTheoreticallyDominant (A₁.commonRefinement A₂).space.j :=
   inferInstanceAs
     (IsSchemeTheoreticallyDominant (Compactification.commonRefinement A₁.space A₂.space).obj.j)
@@ -618,6 +657,24 @@ theorem commonRefinementFst_space : (A₁.commonRefinementFst A₂).space =
 theorem commonRefinementSnd_space : (A₁.commonRefinementSnd A₂).space =
     Compactification.commonRefinementSnd A₁.space A₂.space :=
   (rfl)
+
+@[simp]
+theorem commonRefinementFst_source_h : (A₁.commonRefinementFst A₂).source.hom.h =
+    (Compactification.commonRefinementFst
+      (A₁.refineSpace (Compactification.commonRefinementFst A₁.space A₂.space)).source
+      (A₂.refineSpace (Compactification.commonRefinementSnd A₁.space A₂.space)).source).hom.h ≫
+      (A₁.refineSpaceHom
+        (Compactification.commonRefinementFst A₁.space A₂.space)).source.hom.h := by
+  simp [commonRefinementFst]
+
+@[simp]
+theorem commonRefinementSnd_source_h : (A₁.commonRefinementSnd A₂).source.hom.h =
+    (Compactification.commonRefinementSnd
+      (A₁.refineSpace (Compactification.commonRefinementFst A₁.space A₂.space)).source
+      (A₂.refineSpace (Compactification.commonRefinementSnd A₁.space A₂.space)).source).hom.h ≫
+      (A₂.refineSpaceHom
+        (Compactification.commonRefinementSnd A₁.space A₂.space)).source.hom.h := by
+  simp [commonRefinementSnd]
 
 /-- The map from the common refinement to the first compactified correspondence is strict on the
 space. -/
