@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Geometry.Euclidean.Altitude
 public import TauCeti.LinearAlgebra.AffineSpace.Simplex.AffineBasis
+import Mathlib.Analysis.Normed.Affine.AddTorsorBases
 import Mathlib.Geometry.Euclidean.SignedDist
 import TauCeti.Analysis.InnerProductSpace.Gram.Pair
 
@@ -26,6 +27,9 @@ opposite facet's span measured along this normal, divided by the height
 of a simplex of dimension at least two are linearly independent
 (`Affine.Simplex.linearIndependent_facetNormal_pair`). The facet normals of a segment `[v₀, v₁]` are
 `±(v₁ - v₀) / dist v₀ v₁` (`Affine.Simplex.facetNormal_zero`, `Affine.Simplex.facetNormal_one`).
+Near a point on exactly one closed facet of a full-dimensional simplex, the open simplex agrees
+with the open half-space on the inward side of that facet
+(`Affine.Simplex.eventually_mem_interior_closedInterior_iff_inner_facetNormal_lt`).
 -/
 
 public section
@@ -148,5 +152,39 @@ theorem linearIndependent_facetNormal_pair [Nat.AtLeastTwo n] {i j : Fin (n + 1)
     real_inner_self_eq_norm_sq, real_inner_self_eq_norm_sq, norm_facetNormal, norm_facetNormal,
     one_pow, one_mul]
   exact (sub_pos.mpr ((sq_lt_one_iff_abs_lt_one _).2 hc)).ne'
+
+open Filter Topology
+
+variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+
+/-- For a simplex spanning the space, near a point `x` of the closed facet opposite `vᵢ` that lies
+on no other closed facet, the open simplex is the open half-space `{z | ⟪z - x, νᵢ⟫ < 0}`, where
+`νᵢ` is the facet normal. -/
+theorem eventually_mem_interior_closedInterior_iff_inner_facetNormal_lt {n : ℕ}
+    (K : Simplex ℝ F (n + 1)) (hs : affineSpan ℝ (range K.points) = ⊤) {i : Fin (n + 2)}
+    {x : F} (hx : x ∈ (K.faceOpposite i).closedInterior)
+    (hxj : ∀ j ≠ i, x ∉ (K.faceOpposite j).closedInterior) :
+    ∀ᶠ z in 𝓝 x, z ∈ interior K.closedInterior ↔ ⟪z - x, K.facetNormal i⟫ < 0 := by
+  set b := K.affineBasis hs
+  have : FiniteDimensional ℝ F := b.finiteDimensional
+  have hΩ : interior K.closedInterior = {z | ∀ k, 0 < b.coord k z} := by
+    rw [← convexHull_eq_closedInterior, ← K.coe_affineBasis hs]
+    exact b.interior_convexHull
+  obtain ⟨hnonneg, hxi⟩ := (K.mem_closedInterior_faceOpposite_iff hs i).1 hx
+  -- The coordinates at the other vertices are positive at `x`, hence near `x`.
+  have hpos : ∀ j ≠ i, 0 < b.coord j x := fun j hj ↦ (hnonneg j).lt_of_ne' fun h0 ↦
+    hxj j hj ((K.mem_closedInterior_faceOpposite_iff hs j).2 ⟨hnonneg, h0⟩)
+  have hev : ∀ᶠ z in 𝓝 x, ∀ j ≠ i, 0 < b.coord j z := eventually_all.2 fun j ↦ by
+    by_cases hj : j = i
+    · exact .of_forall fun _ h ↦ absurd hj h
+    · exact ((b.coord j).continuous_of_finiteDimensional.continuousAt.eventually
+        (lt_mem_nhds (hpos j hj))).mono fun _ h _ ↦ h
+  filter_upwards [hev] with z hz
+  rw [hΩ, mem_ofPred_eq, ← vsub_eq_sub, K.inner_vsub_facetNormal hs, hxi, zero_sub, mul_neg,
+    neg_lt_zero, mul_pos_iff_of_pos_left (K.height_pos i)]
+  refine ⟨fun h ↦ h i, fun h k ↦ ?_⟩
+  rcases eq_or_ne k i with rfl | hk
+  · exact h
+  · exact hz k hk
 
 end Affine.Simplex

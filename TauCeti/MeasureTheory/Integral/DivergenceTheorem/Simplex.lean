@@ -5,9 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.BoundedVariation.LipschitzDomain.OuterNormal
-public import TauCeti.Geometry.Euclidean.Altitude
-import TauCeti.Analysis.BoundedVariation.LipschitzDomain.Perimeter
+public import TauCeti.Analysis.BoundedVariation.LipschitzDomain.Simplex
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.Analysis.Convex.Combination
 import TauCeti.Analysis.Convex.Measure
@@ -28,13 +26,6 @@ measure, with the outward unit normal `Affine.Simplex.facetNormal`.
 
 ## Main results
 
-* `Affine.Simplex.eventually_mem_interior_closedInterior_iff_inner_facetNormal_lt`: for a
-  simplex spanning the space, near a point of a closed facet lying on no other closed facet, the
-  open simplex is the open half-space bounded by the facet's hyperplane on the side opposite the
-  facet normal.
-* `Affine.Simplex.ae_outerNormal_interior_closedInterior_eq_facetNormal`: for a simplex of
-  dimension at least two spanning the space, at almost every point of a closed facet, the
-  measure-theoretic outer normal of the open simplex is the facet normal.
 * `Affine.Simplex.integral_div_eq_sum_facet`: the divergence theorem on a simplex.
 
 In dimension at least two, the proof multiplies `u` by a smooth cutoff equal to one near the
@@ -42,8 +33,8 @@ simplex and applies the divergence theorem on a Lipschitz domain,
 `Set.IsLipschitzDomain.setIntegral_trace_fderiv_eq_setIntegral_inner_outerNormal`, to the open
 simplex. Its frontier is the union of the closed facets, which overlap in null sets
 (`Affine.Simplex.euclideanHausdorffMeasure_inter_closedInterior_faceOpposite_eq_zero`);
-almost every point of a facet lies on no other facet and in the reduced boundary, where the outer
-normal is the facet normal by `TauCeti.outerNormal_eq_of_eventually_mem_iff_inner_lt`. In
+the outer normal agrees almost everywhere on each facet with the facet normal by
+`Affine.Simplex.ae_outerNormal_interior_closedInterior_eq_facetNormal`. In
 dimension one the facets are the endpoints, `μHE[0]` is counting measure, and the statement is the
 fundamental theorem of calculus along the segment.
 
@@ -65,73 +56,7 @@ namespace Affine.Simplex
 
 variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
 
-/-- For a simplex spanning the space, near a point `x` of the closed facet opposite `vᵢ` that lies
-on no other closed facet, the open simplex is the open half-space `{z | ⟪z - x, νᵢ⟫ < 0}`, where
-`νᵢ` is the facet normal. -/
-theorem eventually_mem_interior_closedInterior_iff_inner_facetNormal_lt {n : ℕ}
-    (K : Simplex ℝ F (n + 1)) (hs : affineSpan ℝ (range K.points) = ⊤) {i : Fin (n + 2)}
-    {x : F} (hx : x ∈ (K.faceOpposite i).closedInterior)
-    (hxj : ∀ j ≠ i, x ∉ (K.faceOpposite j).closedInterior) :
-    ∀ᶠ z in 𝓝 x, z ∈ interior K.closedInterior ↔ ⟪z - x, K.facetNormal i⟫ < 0 := by
-  set b := K.affineBasis hs
-  have : FiniteDimensional ℝ F := b.finiteDimensional
-  have hΩ : interior K.closedInterior = {z | ∀ k, 0 < b.coord k z} := by
-    rw [← convexHull_eq_closedInterior, ← K.coe_affineBasis hs]
-    exact b.interior_convexHull
-  obtain ⟨hnonneg, hxi⟩ := (K.mem_closedInterior_faceOpposite_iff hs i).1 hx
-  -- The coordinates at the other vertices are positive at `x`, hence near `x`.
-  have hpos : ∀ j ≠ i, 0 < b.coord j x := fun j hj ↦ (hnonneg j).lt_of_ne' fun h0 ↦
-    hxj j hj ((K.mem_closedInterior_faceOpposite_iff hs j).2 ⟨hnonneg, h0⟩)
-  have hev : ∀ᶠ z in 𝓝 x, ∀ j ≠ i, 0 < b.coord j z := eventually_all.2 fun j ↦ by
-    by_cases hj : j = i
-    · exact .of_forall fun _ h ↦ absurd hj h
-    · exact ((b.coord j).continuous_of_finiteDimensional.continuousAt.eventually
-        (lt_mem_nhds (hpos j hj))).mono fun _ h _ ↦ h
-  filter_upwards [hev] with z hz
-  rw [hΩ, mem_ofPred_eq, ← vsub_eq_sub, K.inner_vsub_facetNormal hs, hxi, zero_sub, mul_neg,
-    neg_lt_zero, mul_pos_iff_of_pos_left (K.height_pos i)]
-  refine ⟨fun h ↦ h i, fun h k ↦ ?_⟩
-  rcases eq_or_ne k i with rfl | hk
-  · exact h
-  · exact hz k hk
-
 variable [MeasurableSpace F] [BorelSpace F]
-
-/-- **The outer normal of a simplex is the facet normal.** Let `K` be a simplex of dimension
-`n + 2 ≥ 2` spanning a space of the same dimension and let `μ` be an additive Haar measure. At
-`Hⁿ⁺¹`-almost every point `x` of the closed facet opposite `vᵢ` lying in the open set `U`, the
-outer normal of the open simplex in `U` is the facet normal `νᵢ`. -/
-theorem ae_outerNormal_interior_closedInterior_eq_facetNormal [FiniteDimensional ℝ F]
-    {μ : Measure F} [μ.IsAddHaarMeasure] {n : ℕ} (K : Simplex ℝ F (n + 2))
-    (hF : finrank ℝ F = n + 2) (U : Opens F) (i : Fin (n + 3)) :
-    ∀ᵐ x ∂(μHE[n + 1] : Measure F).restrict (K.faceOpposite i).closedInterior,
-      x ∈ U → outerNormal μ U (interior K.closedInterior) x = K.facetNormal i := by
-  have hs := K.affineSpan_eq_top hF
-  have hn : 2 ≤ finrank ℝ F := by omega
-  rw [ae_restrict_iff' (K.faceOpposite i).isCompact_closedInterior.isClosed.measurableSet]
-  -- Almost every frontier point in `U` is a reduced-boundary point.
-  have h1 : ∀ᵐ x ∂μHE[n + 1], x ∈ (K.faceOpposite i).closedInterior → x ∈ U →
-      x ∈ reducedBoundary μ U (interior K.closedInterior) := by
-    have h := (ae_eq_set.1 ((K.isLipschitzDomain_interior_closedInterior
-      hF).frontier_inter_ae_eq_reducedBoundary (μ := μ) hn U)).1
-    simp only [hF, show n + 2 - 1 = n + 1 from rfl] at h
-    refine ae_iff.2 (measure_mono_null (fun x hx ↦ ?_) h)
-    simp only [mem_ofPred_eq, not_imp] at hx
-    exact ⟨⟨K.closedInterior_faceOpposite_subset_frontier_interior_closedInterior hs i hx.1,
-      hx.2.1⟩, hx.2.2⟩
-  -- Almost every point of the facet lies on no other facet.
-  have h2 : ∀ᵐ x ∂μHE[n + 1], ∀ j, j ≠ i → x ∈ (K.faceOpposite i).closedInterior →
-      x ∉ (K.faceOpposite j).closedInterior := by
-    refine ae_all_iff.2 fun j ↦ ?_
-    by_cases hj : j = i
-    · exact .of_forall fun _ h ↦ absurd hj h
-    · filter_upwards [measure_eq_zero_iff_ae_notMem.1
-        (K.euclideanHausdorffMeasure_inter_closedInterior_faceOpposite_eq_zero (Ne.symm hj))]
-        with x hx _ hxi hxj using hx ⟨hxi, hxj⟩
-  filter_upwards [h1, h2] with x hx1 hx2 hx hxU
-  exact outerNormal_eq_of_eventually_mem_iff_inner_lt hn (hx1 hx hxU) (K.norm_facetNormal i)
-    (K.eventually_mem_interior_closedInterior_iff_inner_facetNormal_lt hs hx
-      fun j hj ↦ hx2 j hj hx)
 
 /-- The divergence theorem on a simplex of dimension at least two, deduced from the divergence
 theorem on a Lipschitz domain. -/
