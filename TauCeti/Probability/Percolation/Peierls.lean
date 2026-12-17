@@ -45,9 +45,9 @@ percolation probability on `ℤ²` is positive for `p > 2/3`.
 ## Main results
 
 * `SimpleGraph.Walk.measurableSet_setOf_forall_mem_edgeSet_closedDualGraph`: the configurations
-  whose closed dual graph contains a given closed dual walk form a measurable set;
-* `SimpleGraph.Walk.IsCycle.bondPercolation_setOf_forall_mem_edgeSet_closedDualGraph`: a dual
-  cycle of length `n` lies in the closed dual graph with probability `(1 - p) ^ n`;
+  whose closed dual graph contains a given dual walk form a measurable set;
+* `SimpleGraph.Walk.IsTrail.bondPercolation_setOf_forall_mem_edgeSet_closedDualGraph`: a dual
+  trail of length `n` lies in the closed dual graph with probability `(1 - p) ^ n`;
 * `TauCeti.isLowerSet_closedDualCycleEvent`: the event is decreasing in the configuration;
 * `TauCeti.measurableSet_closedDualCycleEvent`: the event is measurable;
 * `TauCeti.bondPercolation_real_closedDualCycleEvent_le`: for `p > 2/3` and `q = 3 (1 - p)`, its
@@ -74,7 +74,7 @@ open TauCeti
 
 /-- A walk of the dual lattice lies in the closed dual graph of `G` exactly when the primal edges
 it crosses are all closed. -/
-private theorem setOf_forall_mem_edges_eq {u : Fin 2 → ℤ} (c : (latticeGraph 2).Walk u u) :
+private theorem setOf_forall_mem_edges_eq {u v : Fin 2 → ℤ} (c : (latticeGraph 2).Walk u v) :
     {G : SimpleGraph (Fin 2 → ℤ) | ∀ e ∈ c.edges, e ∈ (closedDualGraph G).edgeSet} =
       {G | Disjoint ((c.edges.map Sym2.latticeDualCrossedEdge).toFinset :
         Set (Sym2 (Fin 2 → ℤ))) G.edgeSet} := by
@@ -84,20 +84,20 @@ private theorem setOf_forall_mem_edges_eq {u : Fin 2 → ℤ} (c : (latticeGraph
     forall_apply_eq_imp_iff₂]
   exact forall₂_congr fun e he => and_iff_right (c.edges_subset_edgeSet he)
 
-/-- The configurations whose closed dual graph contains a given closed walk of the dual lattice
-form a measurable set. -/
-theorem measurableSet_setOf_forall_mem_edgeSet_closedDualGraph {u : Fin 2 → ℤ}
-    (c : (latticeGraph 2).Walk u u) :
+/-- The configurations whose closed dual graph contains a given walk of the dual lattice form a
+measurable set. -/
+theorem measurableSet_setOf_forall_mem_edgeSet_closedDualGraph {u v : Fin 2 → ℤ}
+    (c : (latticeGraph 2).Walk u v) :
     MeasurableSet
       {G : SimpleGraph (Fin 2 → ℤ) | ∀ e ∈ c.edges, e ∈ (closedDualGraph G).edgeSet} := by
   rw [setOf_forall_mem_edges_eq]
   simp only [← Set.subset_compl_iff_disjoint_left]
   exact measurableSet_setOfPred.2 (measurable_edgeSet.subset measurable_const)
 
-/-- A cycle of the dual lattice of length `n` lies in the closed dual graph with probability
+/-- A trail of the dual lattice of length `n` lies in the closed dual graph with probability
 `(1 - p) ^ n`: it crosses `n` distinct primal edges, which must all be closed. -/
-theorem IsCycle.bondPercolation_setOf_forall_mem_edgeSet_closedDualGraph {u : Fin 2 → ℤ}
-    {c : (latticeGraph 2).Walk u u} (hc : c.IsCycle) (p : I) :
+theorem IsTrail.bondPercolation_setOf_forall_mem_edgeSet_closedDualGraph {u v : Fin 2 → ℤ}
+    {c : (latticeGraph 2).Walk u v} (hc : c.IsTrail) (p : I) :
     bondPercolation 2 p {G | ∀ e ∈ c.edges, e ∈ (closedDualGraph G).edgeSet} =
       (toNNReal (σ p) : ℝ≥0∞) ^ c.length := by
   rw [setOf_forall_mem_edges_eq, bondPercolation_setOf_disjoint_edgeSet p,
@@ -245,7 +245,7 @@ private theorem bondPercolation_biUnion_cyclesAt_le (p : I) (k n : ℕ) :
         measure_biUnion_finset_le _ _
     _ = ∑ _c ∈ hfin.toFinset, (toNNReal (σ p) : ℝ≥0∞) ^ n := Finset.sum_congr rfl fun c hc => by
         obtain ⟨hcyc, -, hlen, -⟩ := hfin.mem_toFinset.1 hc
-        rw [hcyc.bondPercolation_setOf_forall_mem_edgeSet_closedDualGraph, hlen]
+        rw [hcyc.isTrail.bondPercolation_setOf_forall_mem_edgeSet_closedDualGraph, hlen]
     _ ≤ 3 ^ (n - 2) * (toNNReal (σ p) : ℝ≥0∞) ^ n := by
         rw [Finset.sum_const, nsmul_eq_mul]
         gcongr
