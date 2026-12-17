@@ -546,7 +546,7 @@ theorem IsOrderUnitNorm.of_closedBall_eq_Icc
     exact ⟨(neg_nonpos.2 hnegnonpos).trans hnegnonpos, le_rfl⟩)
   have hscaled : e ≤ ‖e‖ • e := ((hnorm (norm_nonneg e)).1 le_rfl).2
   have hm : ‖e‖ ≤ ‖‖e‖ • e‖ := norm_le_norm_of_abs_le_abs (by
-    rwa [abs_of_nonneg hnegnonpos, abs_of_nonneg (smul_nonneg (norm_nonneg e) hnegnonpos)])
+    rwa [abs_of_nonneg hnegnonpos, abs_of_nonneg (_root_.smul_nonneg (norm_nonneg e) hnegnonpos)])
   rw [norm_smul, Real.norm_of_nonneg (norm_nonneg e)] at hm
   have heOne : ‖e‖ = 1 := le_antisymm heLe (by
     by_contra! h
