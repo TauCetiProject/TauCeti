@@ -15,15 +15,15 @@ This file defines the finite open tight-binding chain on `ℓ²(Fin N)` under `T
 - `openChainAdj N` : the real adjacency matrix `A(P_N)` of the `N`-vertex path graph.
 - `openHamiltonian t N` : the tight-binding Hamiltonian `H = -t · A(P_N)`.
 - `positionOp a N` : the diagonal position observable `(X ψ)_i = a (i + 1) ψ_i`.
-- `modeOneState d` : the fundamental transport mode `pathSinVec d 1`, normalized to unit norm
-  when `1 ≤ d` and equal to `0` when `d = 0`.
+- `modeOneState d` : the fundamental transport mode `pathSinVec d 1`, of unit norm when `1 ≤ d`
+  and equal to `0` when `d = 0`.
 
 It proves symmetry (`IsHermitian`) of `openChainAdj`, `openHamiltonian`, and `positionOp`.
 
-This is Layer 1 of the roadmap `OpenTightBindingChain`. It supplies the chain, its two observables
-(the Hamiltonian and the position) and its fundamental mode: the objects on which the later layers
-of that roadmap state the step time and the travel-time bound, and which `TightBindingAlphaModel`
-uses to read the coherence constant as an uncertainty ratio of the chain.
+These are the Hamiltonian, the position observable and the normalized lowest sine mode of the
+path-graph chain, the objects needed to state transport and uncertainty bounds for it.
+The matrices are real symmetric, hence Hermitian observables. Reading `⟨ψ, M ψ⟩` as an expectation
+value or variance requires a unit vector `ψ`; the definitions here do not normalize their input.
 
 ## References
 
