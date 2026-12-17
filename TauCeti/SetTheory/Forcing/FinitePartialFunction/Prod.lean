@@ -49,6 +49,8 @@ over the pieces.
 
 * `TauCeti.Forcing.FinitePartialFunction.lookup_comap`, `keys_comap`: the values and the domain
   of a pullback.
+* `TauCeti.Forcing.FinitePartialFunction.comap_insert_apply`, `comap_union`, `comap_restrict`:
+  pullback commutes with insertion, union and restriction.
 * `TauCeti.Forcing.FinitePartialFunction.comap_map`, `map_comap`: pullback inverts transport on
   the left, and transport inverts pullback up to restriction to the range.
 * `TauCeti.Forcing.FinitePartialFunction.comap_le_iff_le_map`, `gc_comap_map`: pullback and
@@ -96,13 +98,13 @@ noncomputable def comap (f : κ ↪ ι) (p : FinitePartialFunction β) :
 variable (f : κ ↪ ι) (g : κ' ↪ ι) {p q : FinitePartialFunction β}
 
 /-- The pullback along `f` takes at `j` the value of `p` at `f j`. -/
-@[simp]
+@[simp, grind =]
 theorem lookup_comap (p : FinitePartialFunction β) (j : κ) :
     (p.comap f).lookup j = p.lookup (f j) := by
   rw [comap, lookup_mk, Finmap.keysLookupEquiv_symm_apply_lookup]
 
 /-- The pullback along `f` decides the coordinates that `f` sends into the domain of `p`. -/
-@[simp]
+@[simp, grind =]
 theorem keys_comap (p : FinitePartialFunction β) :
     (p.comap f).keys = p.keys.preimage f f.injective.injOn := by
   rw [comap, keys_mk, Finmap.keysLookupEquiv_symm_apply_keys]
@@ -117,6 +119,31 @@ theorem comap_mono : Monotone (comap (β := β) f) := fun _ _ h =>
 @[simp]
 theorem comap_top : (⊤ : FinitePartialFunction β).comap f = ⊤ :=
   ext fun j => by rw [lookup_comap, lookup_top, lookup_top]
+
+/-- Inserting at a coordinate `f j` commutes with pullback along `f`. -/
+@[simp]
+theorem comap_insert_apply (p : FinitePartialFunction β) (j : κ) (b : β (f j)) :
+    (p.insert (f j) b).comap f = (p.comap f).insert j b :=
+  ext fun k => by rcases eq_or_ne k j with rfl | hk <;> grind
+
+/-- Inserting at a coordinate outside the range of `f` does not change the pullback along `f`. -/
+@[simp]
+theorem comap_insert_of_notMem_range (p : FinitePartialFunction β) {i : ι} (b : β i)
+    (h : i ∉ Set.range f) : (p.insert i b).comap f = p.comap f :=
+  ext fun j => by rw [lookup_comap, lookup_comap, lookup_insert_of_ne fun hj => h ⟨j, hj⟩]
+
+/-- Pullback distributes over the union of conditions. -/
+theorem comap_union (p q : FinitePartialFunction β) :
+    (p.union q).comap f = (p.comap f).union (q.comap f) :=
+  ext fun j => by by_cases hj : f j ∈ p.keys <;> grind [Finset.mem_preimage]
+
+/-- Pullback along `f` of the restriction to `s` is the restriction of the pullback to the
+preimage of `s`. -/
+theorem comap_restrict (s : Set ι) [DecidablePred (· ∈ s)] [DecidablePred (· ∈ f ⁻¹' s)]
+    (p : FinitePartialFunction β) : (p.restrict s).comap f = (p.comap f).restrict (f ⁻¹' s) :=
+  ext fun j => by
+    rw [lookup_comap, lookup_restrict, lookup_restrict, lookup_comap]
+    exact if_congr Set.mem_preimage.symm rfl rfl
 
 /-- **Pullback inverts transport.** Pulling back along `f` a condition transported along `f`
 recovers it. -/
@@ -150,13 +177,14 @@ theorem comap_le_iff_le_map {x : FinitePartialFunction fun j => β (f j)} :
   (gc_comap_map f).le_iff_le
 
 /-- **Lifting along the pullback.** The pullbacks along `f` of the strengthenings of `p` are
-exactly the strengthenings of the pullback of `p`. Transported along `f`, a strengthening `x` of
-`p.comap f` is a strengthening of the restriction of `p` to the range of `f`, and so lifts along
-the restriction (`TauCeti.Forcing.FinitePartialFunction.exists_le_restrict_eq_iff`). -/
+exactly the strengthenings of the pullback of `p`; this is the projection property used for
+product forcing. -/
 theorem exists_le_comap_eq_iff {x : FinitePartialFunction fun j => β (f j)} :
     (∃ q ≤ p, q.comap f = x) ↔ x ≤ p.comap f := by
   classical
   refine ⟨fun ⟨q, hq, hx⟩ => hx ▸ comap_mono f hq, fun h => ?_⟩
+  -- Transported along `f`, `x` strengthens the restriction of `p` to the range of `f`, so it
+  -- lifts along the restriction.
   obtain ⟨q, hq, hx⟩ := exists_le_restrict_eq_iff.2
     ⟨by rw [keys_map]; exact Finset.coe_map_subset_range f x.keys,
       map_comap f rfl p ▸ map_mono f _ h⟩

@@ -51,7 +51,7 @@ example :
       ((∅ : FinitePartialFunction _).insert 0 true).insert 1 false
     (e p).1.lookup ⟨0, even_zero⟩ = some true ∧
       (e p).2.lookup ⟨1, Nat.not_even_one⟩ = some false := by
-  simp [lookup_insert_of_ne]
+  simp
 
 -- Cohen forcing on a sum of coordinate types is the product of the Cohen forcings.
 noncomputable example {ι κ : Type*} [DecidableEq ι] [DecidableEq κ] :
