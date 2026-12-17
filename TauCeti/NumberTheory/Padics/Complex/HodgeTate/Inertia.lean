@@ -54,6 +54,20 @@ private theorem scalar_embedding_apply (x : K) :
   rw [RingHom.comp_apply, IntermediateField.algebraMap_apply, PadicComplex.coe_eq]
 
 omit [FiniteDimensional ℚ_[p] K] in
+private theorem scalar_embedding_inv_apply
+    (η : Gal(PadicAlgCl p/K) →ₜ* Kˣ) (g : Gal(PadicAlgCl p/K)) :
+    let γ := (algebraMap (PadicAlgCl p) ℂ_[p]).comp (algebraMap K (PadicAlgCl p))
+    let ν := (Units.map (algebraMap K (PadicAlgCl p)).toMonoidHom).comp η.toMonoidHom
+    γ (η⁻¹ g : K) = algebraMap (PadicAlgCl p) ℂ_[p] (ν g⁻¹ : PadicAlgCl p) := by
+  dsimp only
+  rw [inv_apply, map_inv, MonoidHom.comp_apply, Units.coe_map_inv, RingHom.comp_apply]
+  rfl
+
+private theorem map_unit_mul_inv {R S : Type*} [CommRing R] [CommRing S]
+    (γ : R →+* S) (u : Rˣ) : γ (u : R) * γ ((u⁻¹ : Rˣ) : R) = 1 := by
+  rw [← map_mul, Units.mul_inv, map_one]
+
+omit [FiniteDimensional ℚ_[p] K] in
 private theorem smul_scalar_embedding (g : Gal(PadicAlgCl p/K)) (x : K) :
     let γ := (algebraMap (PadicAlgCl p) ℂ_[p]).comp (algebraMap K (PadicAlgCl p))
     AlgEquiv.restrictScalarsHom ℚ_[p] g • γ x = γ x := by
@@ -128,9 +142,9 @@ theorem hasHodgeTateJumps_inv_of_finite_inertia
     rw [← map_one j, ← hj.nhds_eq_comap]
     filter_upwards [h, ht.eventually (eventually_fontaineThetaTensor_mapTensor O z)] with g hg hg'
     obtain ⟨o, ho, ho'⟩ := hg
+    rw [neg_zero, twist_zero, one_mul, scalar_embedding_inv_apply η g]
     unfold y
     rw [← hg', ho, map_mul, fontaineThetaTensor_one_tmul, ho']
-    simp [ν, γ]
   have hγ : ∀ x : K, ∀ᶠ g in comap j (𝓝 1), j g • γ x = γ x :=
     fun x ↦ (mem_range_coe_iff_eventually_smul_eq.mp
       ⟨(x : PadicAlgCl p), (scalar_embedding_apply x).symm⟩).comap j
@@ -174,13 +188,13 @@ theorem exists_invariant_generator_of_finite_inertia
   have hy (g : Gal(PadicAlgCl p/K)) : γ (η g : K) * g • e f x = e f x := by
     have ha : (ContinuousRep.ofCharacter η⁻¹).toRepresentation g x =
         (((η g)⁻¹ : Kˣ) : K) • x := by
-      rw [smul_eq_mul]
-      exact (ContinuousRep.ofCharacter_apply η⁻¹ g x).trans (by rw [inv_apply])
+      simp only [ContinuousRep.coe_toRepresentation, ContinuousRep.ofCharacter_apply,
+        inv_apply, smul_eq_mul]
     have hg := mem_hodgeTateInvariants.mp hf g x
     rw [ha, map_smulₛₗ] at hg
     simp only [smul_eq_mul, neg_zero, twist_zero, one_mul,
       AlgEquiv.restrictScalarsHom_apply, algEquiv_restrictScalars_smul] at hg
-    rw [← hg, ← mul_assoc, ← map_mul, Units.mul_inv, map_one, one_mul]
+    rw [← hg, ← mul_assoc, map_unit_mul_inv, one_mul]
   refine ⟨e f x, hx, ?_, fun z hz ↦ ?_⟩
   · simpa only [γ, scalar_embedding_apply] using hy
   simp only [← scalar_embedding_apply] at hz
