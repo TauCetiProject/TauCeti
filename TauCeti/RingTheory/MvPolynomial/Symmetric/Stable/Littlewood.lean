@@ -12,7 +12,6 @@ public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Pieri
 import TauCeti.Algebra.BigOperators.Finset.Filter
 import TauCeti.Algebra.BigOperators.Finset.Pairs
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Specialization
-import TauCeti.RingTheory.MvPowerSeries.Basic
 import TauCeti.RingTheory.PowerSeries.Expand
 import TauCeti.RingTheory.PowerSeries.Geometric.Basic
 
@@ -439,7 +438,8 @@ private theorem coe_stableSymmetricProj_sum_stableSchur {n : ℕ} (d : ℕ) (s :
   have hX : MvPolynomial.aeval (R := R) (MvPowerSeries.X : Fin d → MvPowerSeries (Fin d) R) =
       MvPolynomial.coeToMvPowerSeries.algHom R :=
     MvPolynomial.algHom_ext fun i => by simp
-  rw [map_sum, Submodule.coe_sum, hX, ← map_sum, MvPolynomial.coeToMvPowerSeries.algHom_self_apply]
+  rw [map_sum, Submodule.coe_sum, hX, ← map_sum, MvPolynomial.coeToMvPowerSeries.algHom_apply,
+    Algebra.algebraMap_self, MvPowerSeries.map_id, RingHom.id_apply]
   simp only [coe_stableSymmetricProj_stableSchur]
 
 /-- Recording the degree by `t`, the polynomial `1 - xᵢ xⱼ` becomes `1 - xᵢ xⱼ t²`. -/

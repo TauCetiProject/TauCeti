@@ -8,7 +8,6 @@ module
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Algebra
 public import TauCeti.RingTheory.MvPowerSeries.Quasisymmetric
 import TauCeti.Data.Finsupp.Fin
-import TauCeti.RingTheory.MvPowerSeries.Basic
 import TauCeti.RingTheory.MvPowerSeries.InitialSegment
 import TauCeti.RingTheory.MvPowerSeries.Rename
 
@@ -16,11 +15,11 @@ import TauCeti.RingTheory.MvPowerSeries.Rename
 # The quasisymmetric functions as quasisymmetric power series
 
 A quasisymmetric function over a commutative semiring `R` is a compatible family of quasisymmetric
-polynomials, one in each finite alphabet `Fin d`. Reading all of them at once gives a power series
-in the countably many variables `x₀, x₁, …`: its coefficient at an exponent vector `s : ℕ →₀ ℕ` is
-the coefficient of the same monomial in the specialization to any alphabet `Fin d` containing the
-support of `s`. This is the classical description of `QSym_R` as the ring of quasisymmetric power
-series of bounded degree.
+polynomials of bounded degree, one in each finite alphabet `Fin d`. Reading all of them at once
+gives a power series in the countably many variables `x₀, x₁, …`: its coefficient at an exponent
+vector `s : ℕ →₀ ℕ` is the coefficient of the same monomial in the specialization to any alphabet
+`Fin d` containing the support of `s`. This is the classical description of `QSym_R` as the ring of
+quasisymmetric power series of bounded degree.
 
 The map is the algebra homomorphism `TauCeti.QuasisymmetricFunction.toMvPowerSeries R`, the lift
 (`MvPowerSeries.liftFin`) of the specializations. It is characterized by
@@ -86,8 +85,7 @@ finite alphabet containing its variables
 noncomputable def toMvPowerSeries : QuasisymmetricFunction R →ₐ[R] MvPowerSeries ℕ R :=
   MvPowerSeries.liftFin (fun d => (coeToMvPowerSeries.algHom R).comp (specialization R d))
     fun d e h => AlgHom.ext fun x => by
-      simp only [AlgHom.comp_apply, coeToMvPowerSeries.algHom_self_apply,
-        MvPowerSeries.killCompl_coe, Fin.coe_castLEEmb, killCompl_specialization h]
+      simp [killCompl_specialization h]
 
 /-- **The power series of a quasisymmetric function restricts to its specializations**: setting the
 variables `x_d, x_(d+1), …` to zero gives the specialization to `d` variables. Together with
@@ -96,8 +94,7 @@ variables `x_d, x_(d+1), …` to zero gives the specialization to `d` variables.
 theorem killCompl_toMvPowerSeries (d : ℕ) (x : QuasisymmetricFunction R) :
     MvPowerSeries.killCompl Fin.valEmbedding (toMvPowerSeries R x) =
       (specialization R d x : MvPowerSeries (Fin d) R) := by
-  rw [toMvPowerSeries, MvPowerSeries.killCompl_liftFin, AlgHom.comp_apply,
-    coeToMvPowerSeries.algHom_self_apply]
+  simp [toMvPowerSeries]
 
 /-- **The coefficients of the power series of a quasisymmetric function**: the coefficient at a
 monomial in the variables `x₀, …, x_(d-1)` is its coefficient in the specialization to `d`
@@ -166,8 +163,9 @@ theorem coeff_toMvPowerSeries_of_stableMonomialQuasisymmetric (α : Composition 
   · subst h
     rw [coeff_monomialQuasisymmetric_eq_ite_ofFinsupp α t
       (by rw [Finsupp.embDomain_eq_mapDomain, Finsupp.degree_mapDomain])]
-    simp only [Finsupp.embDomain_eq_mapDomain, Sigma.mk.inj_iff, heq_eq_eq, true_and, eq_comm,
-      Composition.ofFinsupp_mapDomain (f := Fin.valEmbedding) Fin.val_strictMono]
+    have hval : StrictMono (Fin.valEmbedding (n := d)) := by simpa using Fin.val_strictMono
+    simp only [Finsupp.embDomain_eq_mapDomain, Sigma.mk.inj_iff, heq_eq_eq, true_and,
+      eq_comm (a := α), Composition.ofFinsupp_mapDomain hval]
   · rw [ite_eq_right fun h' => h (congrArg Sigma.fst h'),
       (isHomogeneous_monomialQuasisymmetric α).coeff_eq_zero]
     rwa [Finsupp.embDomain_eq_mapDomain, Finsupp.degree_mapDomain] at h

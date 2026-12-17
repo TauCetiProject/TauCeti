@@ -20,8 +20,6 @@ products use the polynomial API, for example when substituting polynomials into 
 `MvPolynomial.constantCoeff_coe` identifies the constant coefficient before and after coercion
 using Mathlib's `MvPolynomial.coeff_coe`. `MvPolynomial.coe_sum_smul_X` writes a finite linear
 combination of polynomial variables as a sum of constant multiples of power-series variables.
-`MvPolynomial.coeToMvPowerSeries.algHom_self_apply` says that Mathlib's algebra homomorphism
-`MvPolynomial.coeToMvPowerSeries.algHom R` over the coefficients `R` themselves is the coercion.
 The coefficient semiring need only be commutative; no norm or topology is required.
 
 `MvPowerSeries.isScalarTower_right` records that coefficientwise left scalar multiplication on
@@ -54,16 +52,6 @@ coefficient as a polynomial. -/
 theorem constantCoeff_coe (p : MvPolynomial σ R) :
     MvPowerSeries.constantCoeff (p : MvPowerSeries σ R) = constantCoeff p := by
   rw [← MvPowerSeries.coeff_zero_eq_constantCoeff_apply, coeff_coe, constantCoeff_eq]
-
-/-- Over the same coefficients, the algebra homomorphism `MvPolynomial.coeToMvPowerSeries.algHom`
-from polynomials to power series is the coercion.
-
-Not a `simp` lemma: `simp` already rewrites the left-hand side by
-`MvPolynomial.coeToMvPowerSeries.algHom_apply`. -/
-theorem coeToMvPowerSeries.algHom_self_apply (p : MvPolynomial σ R) :
-    coeToMvPowerSeries.algHom R p = (p : MvPowerSeries σ R) := by
-  rw [coeToMvPowerSeries.algHom_apply, Algebra.algebraMap_self, MvPowerSeries.map_id,
-    RingHom.id_apply]
 
 /-- The coercion of polynomials to power series commutes with products of powers. -/
 @[simp, norm_cast]

@@ -182,7 +182,7 @@ quasisymmetric polynomials to quasisymmetric polynomials. -/
 theorem killCompl [LinearOrder τ] (hp : p.IsQuasisymmetric) {f : τ → σ} (hf : StrictMono f) :
     (killCompl hf.injective p).IsQuasisymmetric := by
   rw [← MvPowerSeries.isQuasisymmetric_coe, ← MvPowerSeries.killCompl_coe ⟨f, hf.injective⟩]
-  exact (MvPowerSeries.isQuasisymmetric_coe.mpr hp).killCompl hf
+  exact (MvPowerSeries.isQuasisymmetric_coe.mpr hp).killCompl (by simpa using hf)
 
 /-- **Setting the last variable to zero preserves quasisymmetry**: evaluating a quasisymmetric
 polynomial in `d + 1` variables at `x_0, …, x_(d-1), 0` gives a quasisymmetric polynomial in `d`

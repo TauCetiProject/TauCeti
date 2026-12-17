@@ -13,12 +13,13 @@ import TauCeti.Data.Finsupp.Fin
 /-!
 # The symmetric functions as symmetric power series
 
-A symmetric function over a commutative semiring `R` is a compatible family of symmetric
-polynomials, one in each finite alphabet `Fin d`. Reading all of them at once gives a power series
-in the countably many variables `x₀, x₁, …`: its coefficient at an exponent vector `s : ℕ →₀ ℕ` is
-the coefficient of the same monomial in the specialization to any alphabet `Fin d` containing the
-support of `s`. The compatibility of the specializations is what makes this independent of `d`.
-This is the classical description of `Λ_R` as the ring of symmetric power series of bounded degree.
+A symmetric function over a commutative semiring `R` is a compatible family of symmetric polynomials
+of bounded degree, one in each finite alphabet `Fin d`. Reading all of them at once gives a power
+series in the countably many variables `x₀, x₁, …`: its coefficient at an exponent vector
+`s : ℕ →₀ ℕ` is the coefficient of the same monomial in the specialization to any alphabet `Fin d`
+containing the support of `s`. The compatibility of the specializations is what makes this
+independent of `d`. This is the classical description of `Λ_R` as the ring of symmetric power series
+of bounded degree.
 
 The map is the algebra homomorphism `TauCeti.SymmetricFunction.toMvPowerSeries R`, the restriction
 to `Λ_R` of the power series map `TauCeti.QuasisymmetricFunction.toMvPowerSeries R` of the ring of
