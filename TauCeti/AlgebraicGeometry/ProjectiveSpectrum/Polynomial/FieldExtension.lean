@@ -56,6 +56,15 @@ noncomputable def projectiveCoeffMap :
   Proj.map (gradedCoeffMap σ K L) (HomogeneousIdeal.irrelevant_le_map_of_isBaseChange _
     _ (gradedCoeffMap_commutes σ K L) (isBaseChange_mapAlgHom σ K L))
 
+/-- The projection from scalar extension contracts the homogeneous prime of a point. -/
+@[simp]
+theorem projectiveCoeffMap_asHomogeneousIdeal
+    (x : ProjectiveSpectrum (homogeneousSubmodule σ L)) :
+    (projectiveCoeffMap σ K L x :
+      ProjectiveSpectrum (homogeneousSubmodule σ K)).asHomogeneousIdeal =
+      x.asHomogeneousIdeal.comap (gradedCoeffMap σ K L) := by
+  rw [projectiveCoeffMap, Proj.asHomogeneousIdeal_map]
+
 /-- Polynomial projective space commutes with scalar extension. -/
 theorem isPullback_projectiveCoeffMap :
     IsPullback (projectiveCoeffMap σ K L) (Proj.toSpecCoeff (homogeneousSubmodule σ L))
@@ -70,7 +79,7 @@ theorem preimage_projectiveCoeffMap (I : Ideal (MvPolynomial σ K)) :
       zeroLocus (homogeneousSubmodule σ L) (I.map (map (algebraMap K L))) := by
   refine Set.ext fun (x : ProjectiveSpectrum (homogeneousSubmodule σ L)) ↦ ?_
   refine (mem_zeroLocus _ (projectiveCoeffMap σ K L x) I).trans ?_
-  rw [projectiveCoeffMap, Proj.asHomogeneousIdeal_map (gradedCoeffMap σ K L) _ x]
+  rw [projectiveCoeffMap_asHomogeneousIdeal σ K L x]
   refine Iff.trans ?_ (mem_zeroLocus _ x _).symm
   exact (Ideal.map_le_iff_le_comap (f := map (algebraMap K L)) (I := I)
     (K := x.asHomogeneousIdeal.toIdeal)).symm
