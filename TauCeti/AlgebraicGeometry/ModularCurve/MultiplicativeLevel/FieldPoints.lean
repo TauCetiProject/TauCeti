@@ -57,36 +57,27 @@ variable [DecidableEq F] {N : ℕ} [NeZero N] [IsSepClosed F] (hN : (N : F) ≠ 
 at invertible level are precisely embeddings of the roots of unity into its group of points. -/
 noncomputable def multiplicativeLevelPointsEquiv :
     (multiplicativeLevel (Spec (.of F)) N).obj (op W.toEllObj) ≃
-      {m : Additive (rootsOfUnity N F) →+ W.toAffine.Point // Function.Injective m} := by
-  have : Etale (GroupScheme.mu (Spec (.of F)) N).X.hom := by
-    rw [GroupScheme.etale_diagonalizable_iff, Nat.card_ulift, Nat.card_zmod,
-      Scheme.isInvertibleOn_Spec_iff]
-    exact isUnit_iff_ne_zero.mpr hN
-  have := W.toEllipticCurveGeom.etale_torsion_hom (n := N) (by simpa using hN)
-  let e := GroupScheme.muPointsMulEquiv F N
-  let d := W.toEllipticCurveGeomTorsionPointsMulEquiv N
-  -- Keep G itself as the underlying object so that its monoid structure is inferred.
-  -- Bundling just the structure map with ofHom would replace G by Over.mk G.hom.
-  let bundle (G : Over (Spec (.of F))) [IsFinite G.hom] [Etale G.hom] :
-      FiniteEtaleScheme (Spec (.of F)) :=
-    ⟨G, (finiteEtaleSchemeProperty_iff G).mpr ⟨inferInstance, inferInstance⟩⟩
-  let X := bundle (GroupScheme.mu (Spec (.of F)) N).X
-  let Y := bundle (W.toEllipticCurveGeom.torsion N).X
-  refine (multiplicativeLevelEquiv W.toEllObj).trans
-    ((FiniteEtaleScheme.closedImmersionEquiv X Y).trans ?_)
-  let b := AddMonoidHom.torsionByEquiv (B := W.toAffine.Point)
-    (nsmul_additive_rootsOfUnity_eq_zero (M := F) N)
-  refine Equiv.subtypeEquiv ((e.monoidHomCongrLeftEquiv).trans
-    (d.monoidHomCongrRightEquiv.trans (MonoidHom.toAdditiveLeft.trans b))) ?_
-  intro f
-  -- Passing from torsion points to all points postcomposes with the subgroup inclusion.
-  have hb (k : Additive (rootsOfUnity N F) →+ AddSubgroup.torsionBy W.toAffine.Point N) :
-      ⇑(b k) = Subtype.val ∘ k :=
-    funext fun x ↦ AddMonoidHom.torsionByEquiv_apply _ k x
-  simp only [Equiv.trans_apply, hb, Subtype.val_injective.of_comp_iff,
-    MonoidHom.coe_toAdditiveLeft, MulEquiv.monoidHomCongrLeftEquiv_apply,
-    MulEquiv.monoidHomCongrRightEquiv_apply, MonoidHom.coe_comp, MulEquiv.coe_toMonoidHom,
-    EquivLike.comp_injective, EquivLike.injective_comp]
+      {m : Additive (rootsOfUnity N F) →+ W.toAffine.Point // Function.Injective m} :=
+  have := GroupScheme.etale_mu_of_ne_zero hN
+  have := W.toEllipticCurveGeom.etale_torsion_hom (n := N)
+    (by simpa only [Int.cast_natCast] using hN)
+  (multiplicativeLevelEquiv W.toEllObj).trans <|
+    (FiniteEtaleScheme.closedImmersionEquiv
+      (FiniteEtaleScheme.ofOver (GroupScheme.mu (Spec (.of F)) N).X)
+      (FiniteEtaleScheme.ofOver (W.toEllipticCurveGeom.torsion N).X)).trans <|
+    Equiv.subtypeEquiv
+      ((GroupScheme.muPointsMulEquiv F N).monoidHomCongrLeftEquiv.trans <|
+        (W.toEllipticCurveGeomTorsionPointsMulEquiv N).monoidHomCongrRightEquiv.trans <|
+        MonoidHom.toAdditiveLeft.trans <|
+        AddMonoidHom.torsionByEquiv (nsmul_additive_rootsOfUnity_eq_zero (M := F) N))
+      fun _ ↦ by
+        -- Forgetting torsion postcomposes with the injective subgroup inclusion.
+        simp only [Equiv.trans_apply]
+        rw [funext (AddMonoidHom.torsionByEquiv_apply _ _)]
+        simp only [← Function.comp_def, Subtype.val_injective.of_comp_iff,
+          MonoidHom.coe_toAdditiveLeft, MulEquiv.monoidHomCongrLeftEquiv_apply,
+          MulEquiv.monoidHomCongrRightEquiv_apply, MonoidHom.coe_comp, MulEquiv.coe_toMonoidHom,
+          EquivLike.comp_injective, EquivLike.injective_comp]
 
 /-- Evaluation sends a root to the corresponding section followed by the immersion
 and the torsion inclusion. -/
@@ -99,8 +90,9 @@ theorem multiplicativeLevelPointsEquiv_apply
           (multiplicativeLevelEquiv W.toEllObj α).val) ≫
             W.toEllipticCurveGeom.torsionι N)).toAdd := by
   rw [← toAdd_toEllipticCurveGeomTorsionPointsMulEquiv]
-  simp only [multiplicativeLevelPointsEquiv, Equiv.trans_apply, Equiv.subtypeEquiv_apply,
-    AddMonoidHom.torsionByEquiv_apply, MonoidHom.toAdditiveLeft_apply_apply,
+  -- The forward map ends with the torsion inclusion applied to the transported homomorphism.
+  refine (AddMonoidHom.torsionByEquiv_apply _ _ ξ).trans ?_
+  simp only [Equiv.toFun_as_coe, MonoidHom.toAdditiveLeft_apply_apply,
     MulEquiv.monoidHomCongrRightEquiv_apply, MulEquiv.monoidHomCongrLeftEquiv_apply,
     MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom]
   apply congrArg (fun y ↦ (W.toEllipticCurveGeomTorsionPointsMulEquiv N y).toAdd.val)

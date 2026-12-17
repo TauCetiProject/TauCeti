@@ -10,7 +10,6 @@ public import TauCeti.AlgebraicGeometry.GroupScheme.RootsOfUnity
 import TauCeti.Algebra.AlgebraicGroup.RootsOfUnity.Basic
 import TauCeti.Algebra.Group.ULift
 import TauCeti.AlgebraicGeometry.Scheme.SpecOver.Sections
-import TauCeti.Data.ZMod.MonoidHomEquiv
 
 /-!
 # Sections of the group scheme of roots of unity
@@ -38,16 +37,9 @@ variable (R : Type u) [CommRing R] (N : ℕ) [NeZero N]
 noncomputable def muSectionCharacterMulEquiv :
     (𝟙_ (Over (Spec (.of R))) ⟶ (mu (Spec (.of R)) N).X) ≃*
       (Multiplicative (ULift.{u} (ZMod N)) →* Rˣ) :=
-  let e : (mu (Spec (.of R)) N).X ≅
-      (DiagonalizableGroup.groupScheme R
-        (FGCommGrpCat.of (Multiplicative (ULift.{u} (ZMod N))))).X :=
-    (Grp.forget _).mapIso (diagonalizableSpecIso (ULift.{u} (ZMod N)) R)
-  have : IsMonHom e.hom := by
-    dsimp only [e]
-    rw [Functor.mapIso_hom, Grp.forget_map]
-    infer_instance
+  let e := diagonalizableSpecIso (ULift.{u} (ZMod N)) R
   (specSectionsMulEquiv R _).trans <|
-    (Hom.mulEquivCongrRight e _).trans <|
+    (Hom.mulEquivCongrRight (asIso e.hom.hom.hom) _).trans <|
     DiagonalizableGroup.schemePointsMulEquiv (R := R) (A := R)
       (FGCommGrpCat.of (Multiplicative (ULift.{u} (ZMod N))))
 
@@ -60,17 +52,15 @@ theorem muSectionCharacterMulEquiv_apply
         (FGCommGrpCat.of (Multiplicative (ULift.{u} (ZMod N))))
         (CartesianMonoidalCategory.toUnit _ ≫ x ≫
           (diagonalizableSpecIso (ULift.{u} (ZMod N)) R).hom.hom.hom) := by
-  unfold muSectionCharacterMulEquiv
-  extract_lets e he
-  simp only [MulEquiv.trans_apply, specSectionsMulEquiv_apply]
   apply congrArg (DiagonalizableGroup.schemePointsMulEquiv (R := R) (A := R) _)
+  simp only [MulEquiv.toFun_eq_coe, specSectionsMulEquiv_apply]
+  let e := asIso (diagonalizableSpecIso (ULift.{u} (ZMod N)) R).hom.hom.hom
   -- The generated equation evaluates on the carrier of the Yoneda monoid.
   calc
     _ = (MonCat.ofHom (IsMonHom.monoidHom e.hom _)).hom
         (CartesianMonoidalCategory.toUnit _ ≫ x) := Hom.mulEquivCongrRight_apply e _ _
     _ = _ := by
-      rw [MonCat.hom_ofHom, IsMonHom.monoidHom_apply, Category.assoc]
-      simp only [e, Functor.mapIso_hom, Grp.forget_map]
+      simp only [MonCat.hom_ofHom, IsMonHom.monoidHom_apply, Category.assoc, e, asIso_hom]
 
 /-- The power map acts on section characters by precomposition with multiplication by `a`. -/
 @[simp]
@@ -100,8 +90,8 @@ theorem muPointsMulEquiv_apply
     (muPointsMulEquiv R N x : Rˣ) =
       muSectionCharacterMulEquiv R N x (Multiplicative.ofAdd (ULift.up 1)) := by
   apply Units.ext
-  simp only [muPointsMulEquiv, MulEquiv.trans_apply,
-    RootsOfUnityGroup.characterMulEquivRootsOfUnity_apply, MulEquiv.monoidHomCongrLeft_apply,
+  refine (RootsOfUnityGroup.characterMulEquivRootsOfUnity_apply N _).trans ?_
+  simp only [MulEquiv.toFun_eq_coe, MulEquiv.monoidHomCongrLeft_apply,
     MonoidHom.comp_apply, MonoidHom.coe_ofClass,
     AddEquiv.toMultiplicative_apply_symm_apply, RootsOfUnityGroup.generator, toAdd_ofAdd,
     AddEquiv.ulift_symm_apply]
@@ -123,7 +113,11 @@ theorem muPointsMulEquiv_muPow (a : ZMod N)
   simp only [Subgroup.coe_pow, muPointsMulEquiv_apply, muSectionCharacterMulEquiv_muPow,
     MonoidHom.comp_apply, AddMonoidHom.toMultiplicative_apply_apply, toAdd_ofAdd,
     AddMonoidHom.coe_mulLeft]
-  rw [← map_pow, ZMod.ofAdd_up_one_pow_val]
+  have h := congrArg (AddEquiv.toMultiplicative (AddEquiv.ulift : ULift.{u} (ZMod N) ≃+ _)).symm
+    (RootsOfUnityGroup.generator_pow_val N (.ofAdd a))
+  simp only [map_pow, RootsOfUnityGroup.generator, AddEquiv.toMultiplicative_apply_symm_apply,
+    toAdd_ofAdd, AddEquiv.ulift_symm_apply] at h
+  rw [← map_pow, h]
   apply congrArg (muSectionCharacterMulEquiv R N x)
   apply congrArg Multiplicative.ofAdd
   apply ULift.ext

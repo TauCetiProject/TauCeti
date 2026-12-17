@@ -49,8 +49,6 @@ of an elliptic curve is exhibited from a point of order `4` and an independent p
 * `Multiplicative.mem_zpowers_ofAdd_one`: the element `1` generates `ℤ/Nℤ`.
 * `Multiplicative.ofAdd_one_pow`, `Multiplicative.ofAdd_natCast`,
   `Multiplicative.ofAdd_intCast`: power and cast identities for `ofAdd`.
-* `ZMod.ofAdd_up_one_pow_val`: for positive modulus, the lifted generator raised to the least
-  residue of an element gives its lift.
 * `MonoidHom.ext_mzmod`: two monoid homomorphisms out of `Multiplicative (ZMod N)` agreeing on
   `ofAdd 1` are equal (for arbitrary `N : ℕ`).
 * `TauCeti.zmodLift_ofAdd_one`, `TauCeti.zmodLift_ofAdd_natCast`,
@@ -143,15 +141,6 @@ theorem Multiplicative.ofAdd_natCast (k : ℕ) :
 theorem Multiplicative.ofAdd_intCast (k : ℤ) :
     (.ofAdd (k : ZMod N) : Multiplicative (ZMod N)) = (.ofAdd 1) ^ k := by
   rw [← zsmul_one k, ofAdd_zsmul]
-
-/-- Raising the lifted generator to the least residue of `a` gives the lift of `a`. -/
-theorem ZMod.ofAdd_up_one_pow_val.{u} {n : ℕ} [NeZero n] (a : ZMod n) :
-    Multiplicative.ofAdd (ULift.up.{u} (1 : ZMod n)) ^ a.val =
-      Multiplicative.ofAdd (ULift.up a) := by
-  rw [← ofAdd_nsmul]
-  apply congrArg Multiplicative.ofAdd
-  apply ULift.ext
-  simp only [ULift.smul_down, nsmul_one, ZMod.natCast_zmod_val]
 
 /-- Two monoid homomorphisms out of `Multiplicative (ZMod N)` that agree on the generator
 `ofAdd 1` are equal. -/
