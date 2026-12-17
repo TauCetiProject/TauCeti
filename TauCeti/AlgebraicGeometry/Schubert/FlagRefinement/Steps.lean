@@ -34,7 +34,7 @@ abbrev Steps (A : Type u) (M : Type v) [CommRing A] [AddCommGroup M] [Module A M
 
 variable {A : Type u} {M : Type v} [CommRing A] [AddCommGroup M] [Module A M] {n : ℕ} in
 /-- The kernels are nested even for a weak inequality of indices. -/
-theorem Steps.le {q : Fin n → ℕ} (G : Steps A M q) {i j} (hij : i ≤ j) :
+theorem Steps.mono {q : Fin n → ℕ} (G : Steps A M q) {i j} (hij : i ≤ j) :
     (G.val i).toSubmodule ≤ (G.val j).toSubmodule := by
   have hm : Monotone fun k ↦ (G.val k).toSubmodule := monotone_iff_forall_lt.mpr G.property
   exact hm hij

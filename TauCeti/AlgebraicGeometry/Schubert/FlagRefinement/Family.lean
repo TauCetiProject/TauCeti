@@ -46,7 +46,8 @@ local notation "y" => Over.Hom.left (flagSchemeHomEquiv.symm F)
 variable {B : Type u} [CommRing B] [Algebra R B] [Algebra A B] [IsScalarTower R A B]
 
 /-- A lift through the forgetful morphism is automatically over the ground ring. -/
-theorem toSpec_of_comp_flagSchemeForget (b : Spec (.of B) ⟶ (flagScheme R M q).left)
+theorem comp_hom_eq_algebraMap_of_comp_flagSchemeForget
+    (b : Spec (.of B) ⟶ (flagScheme R M q).left)
     (hb : b ≫ g = Spec.algebraMap A B ≫ y) :
     b ≫ (flagScheme R M q).hom = Spec.algebraMap R B := by
   rw [← Over.w (flagSchemeForget R M q he), ← Category.assoc, hb, Category.assoc, Over.w]
@@ -59,7 +60,7 @@ def refinementsEquiv (B : Type u) [CommRing B] [Algebra R B] [Algebra A B] [IsSc
       b ≫ g = Spec.algebraMap A B ≫ y} ≃ Refinements F B where
   toFun b := by
     let w : Over.mk (Spec.algebraMap R B) ⟶ flagScheme R M q :=
-      Over.homMk b.val (toSpec_of_comp_flagSchemeForget he F b.val b.property)
+      Over.homMk b.val (comp_hom_eq_algebraMap_of_comp_flagSchemeForget he F b.val b.property)
     refine ⟨flagSchemeHomEquiv w, fun i ↦ ?_⟩
     rw [← flagSchemeHomEquiv_comp_flagSchemeForget he w]
     have h := flagSchemeHomEquiv_apply_of_comp (IsScalarTower.toAlgHom R A B)
@@ -88,7 +89,8 @@ theorem refinementsEquiv_apply_val (b : {b : Spec (.of B) ⟶ (flagScheme R M q)
     b ≫ g = Spec.algebraMap A B ≫ y}) :
     (refinementsEquiv he F B b).val =
       flagSchemeHomEquiv
-        (Over.homMk b.val (toSpec_of_comp_flagSchemeForget he F b.val b.property)) :=
+        (Over.homMk b.val
+          (comp_hom_eq_algebraMap_of_comp_flagSchemeForget he F b.val b.property)) :=
   (rfl)
 
 /-- The inverse sends the entire refinement to its classifying morphism. -/
