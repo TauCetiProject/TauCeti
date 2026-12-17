@@ -174,7 +174,7 @@ theorem exists_slobodeckijEnergy_smul_le {E 𝕜 X : Type*} [NormedAddCommGroup 
   set q := p.toReal
   set k : E → ℝ≥0∞ := fun h ↦
     min ((K : ℝ≥0∞) * ‖h‖ₑ) (2 * M) ^ q / ‖h‖ₑ ^ ((finrank ℝ E : ℝ) + s * q) with hk
-  have hk0 : ∫⁻ h, k h ∂μ < ∞ := lintegral_min_rpow_div_lt_top hs0 hs1 hq K M
+  have hk0 : ∫⁻ h, k h ∂μ < ∞ := lintegral_min_rpow_div_lt_top hs0 hs1 hq K (2 * M)
   have hMq : (M : ℝ≥0∞) ^ q ≠ ∞ := ENNReal.rpow_ne_top_of_nonneg hq.le ENNReal.coe_ne_top
   set A : ℝ≥0∞ := max 1 (2 ^ (q - 1))
   have hA : A ≠ ∞ := max_ne_top ENNReal.one_ne_top
