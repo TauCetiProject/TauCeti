@@ -1327,6 +1327,7 @@ theorem Intertwines.posPow (hX : A.Intertwines B X)
     (hinj : Function.Injective (A.negPow hA h s) ↔ Function.Injective (B.negPow hB h' s)) :
     (A.posPow hA h s).Intertwines (B.posPow hB h' s) X := by
   have hneg := (ContinuousLinearMap.intertwines_toPMap_top_iff _ _ _).mpr (hX.comp_negPow hG s)
+  unfold LinearPMap.posPow
   apply hneg.inverse
   rw [LinearMap.toPMap_ker, LinearMap.toPMap_ker, top_inf_eq, top_inf_eq,
     LinearMap.ker_eq_bot, LinearMap.ker_eq_bot]

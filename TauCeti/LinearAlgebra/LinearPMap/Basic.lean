@@ -201,6 +201,8 @@ theorem inverse_apply_eq_zero_of_ker_ne_bot {M : Type*} [AddCommGroup M] [Module
       z.1 = 0 → z.2 = 0 := by
     intro h
     exact hx0 (h (0, x) ⟨(x, 0), (f.mem_ker_iff_mem_graph).mp hx, rfl⟩ rfl)
+  -- The inverse applies the graph constructor to the swapped graph, which fails its criterion.
+  unfold inverse at y ⊢
   exact Submodule.toLinearPMap_apply_eq_zero_of_not_forall hbad y
 
 /-- A vector `x` lies in the domain of a partial linear map with value `y` exactly when `(x, y)`
