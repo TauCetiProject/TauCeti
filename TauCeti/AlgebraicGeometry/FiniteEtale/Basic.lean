@@ -26,7 +26,9 @@ surjectivity uses affineness of finite morphisms. The inverse is naturally ident
 `AlgebraicGeometry.algΓ` using `AlgebraicGeometry.algΓAlgSpecAdjunction`. The classification
 over a separably closed field uses `CommAlgCat.FiniteEtale.equivOfIsSepClosed`, and
 `equivOfIsSepClosedFunctorCompInclIso` identifies the finite set it attaches to a finite étale
-scheme with the set of sections of that scheme.
+scheme with the set of sections of that scheme. Thus the sections functor is fully faithful
+(`fullyFaithfulSections`), and every function on sections comes from a unique morphism
+(`postcomp_bijective`).
 
 ## References
 
@@ -339,6 +341,26 @@ theorem equivOfIsSepClosedFunctorCompInclIso_hom_app_apply (K : Type u) [Field K
       eqToHom (ofHom_obj _).symm ≫ ((equivOfIsSepClosed K).functor.preimage
         (FintypeCat.homMk fun _ ↦ y)).hom :=
   (rfl)
+
+/-- The functor taking a finite étale scheme over a separably closed field to its
+set of sections is fully faithful. -/
+noncomputable def fullyFaithfulSections (K : Type u) [Field K] [IsSepClosed K] :
+    ((finiteEtaleSchemeProperty (Spec (.of K))).ι ⋙
+      coyoneda.obj (op (Over.mk (𝟙 _)))).FullyFaithful :=
+  (Functor.FullyFaithful.ofFullyFaithful _).ofIso (equivOfIsSepClosedFunctorCompInclIso K)
+
+open MonoidalCategory in
+/-- Morphisms between finite étale schemes over a separably closed field correspond
+bijectively to functions on their rational points. -/
+theorem postcomp_bijective {K : Type u} [Field K] [IsSepClosed K]
+    (X Y : FiniteEtaleScheme (Spec (.of K))) :
+    Function.Bijective
+      (fun f : X.obj ⟶ Y.obj ↦ fun x : 𝟙_ (Over (Spec (.of K))) ⟶ X.obj ↦ x ≫ f) := by
+  -- The full subcategory forgets to Over, where the tensor unit is the identity on Spec K
+  -- and coyoneda acts by postcomposition.
+  exact TypeCat.homEquiv.bijective.comp
+    (((fullyFaithfulSections K).map_bijective X Y).comp
+      (((finiteEtaleSchemeProperty _).fullyFaithfulι.homEquiv (X := X) (Y := Y)).symm.bijective))
 
 end FiniteEtaleScheme
 
