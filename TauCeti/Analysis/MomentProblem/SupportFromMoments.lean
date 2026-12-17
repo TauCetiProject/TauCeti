@@ -8,22 +8,18 @@ module
 public import Mathlib.Algebra.MvPolynomial.Basic
 public import Mathlib.MeasureTheory.Constructions.Pi
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
-public import TauCeti.Algebra.Order.Ring.Ordering.QuadraticModule.MvPolynomial
 import Mathlib.Data.Finsupp.Encodable
 import Mathlib.MeasureTheory.Constructions.Projective
-import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import Mathlib.RingTheory.MvPolynomial.Basic
 import Mathlib.Topology.Algebra.MvPolynomial
 import TauCeti.MeasureTheory.Integral.Bochner.Markov
-import TauCeti.MeasureTheory.Measure.MvPolynomialZeroLocus
 import TauCeti.Probability.Moments.CompactDeterminacy
-import TauCeti.Topology.ContinuousMap.CompactConvergence.Polynomial
 
 /-!
 # Supports of measures from their moments
 
 For a measure `μ` on `ℝ^ι` with every polynomial integrable, this file reads off sets carrying `μ`
-from its moments. Where `μ` is finite and carried by a compact set, integrability is automatic.
+from its moments.
 
 ## Main statements
 
@@ -35,9 +31,6 @@ from its moments. Where `μ` is finite and carried by a compact set, integrabili
 * `TauCeti.integral_eq_zero_and_measure_compl_zeroLocus`: **support in a zero set**. For countable
   `ι`, if `∫ p dμ ≥ 0` for every `p` in an ideal `I`, then `∫ p dμ = 0` on `I` and `μ` is carried
   by the zero set of `I`.
-* `TauCeti.measure_compl_basicClosedSet_eq_zero_iff`: **support in `K(g)`**. A finite measure
-  carried by some compact set is carried by `K(g) = {x | g₁(x) ≥ 0, …, g_k(x) ≥ 0}` exactly when
-  `∫ q dμ ≥ 0` for all `q` in the quadratic module `Q(g)`.
 
 ## Implementation notes
 
@@ -47,20 +40,15 @@ For moment growth, Markov's inequality gives `μ{|g| ≥ γ} ≤ M (c/γ)^{2n} �
 countable dimension for countable `ι`, the zero set of `I` is that of countably many elements of
 `I`. Determinacy in infinitely many variables reduces to the marginals in finitely many variables.
 
-For the support in `K(g)`, let `g⁻ = max (-g, 0)`. Polynomials `pₙ` that converge to `√(g⁻)`
-uniformly on the compact set give `0 ≤ ∫ g pₙ² dμ → ∫ g g⁻ dμ = -∫ (g⁻)² dμ`, so `g⁻ = 0` almost
-everywhere.
-
 ## References
 
 * K. Schmüdgen, *The Moment Problem*, Graduate Texts in Mathematics 277, Springer, 2017,
-  Propositions 12.15, 12.17, 12.18 and 12.19, pp. 291–292.
+  Propositions 12.15, 12.17 and 12.19, pp. 291–292.
 -/
 
 public section
 
-open Filter MeasureTheory MvPolynomial Set
-open scoped Topology
+open MeasureTheory MvPolynomial Set
 
 namespace TauCeti
 
@@ -186,79 +174,5 @@ theorem Measure.ext_of_forall_integral_eval_eq_of_support {K : Set (ι → ℝ)}
   · rw [integral_map hs.aemeasurable (hp p).aestronglyMeasurable,
       integral_map hs.aemeasurable (hp p).aestronglyMeasurable]
     simpa only [heval] using hmom (rename (↑) p)
-
-/-- Let `μ` be a finite measure carried by a compact set and `g` a polynomial. If `∫ g p² dμ ≥ 0`
-for every polynomial `p`, then `g ≥ 0` almost everywhere. -/
-theorem measure_setOf_eval_neg_eq_zero {μ : Measure (ι → ℝ)} [IsFiniteMeasure μ]
-    {C : Set (ι → ℝ)} (hC : IsCompact C) (hμC : μ Cᶜ = 0) {g : MvPolynomial ι ℝ}
-    (hg : ∀ p : MvPolynomial ι ℝ, 0 ≤ ∫ x, eval x (g * p ^ 2) ∂μ) :
-    μ {x | eval x g < 0} = 0 := by
-  have hgc : Continuous fun x ↦ eval x g := g.continuous_eval
-  have hgm : Measurable fun x ↦ eval x g := measurable_eval g
-  have hCae : ∀ᵐ x ∂μ, x ∈ C := by
-    filter_upwards [measure_eq_zero_iff_ae_notMem.1 hμC] with x hx using not_not.1 hx
-  -- `h = √(g⁻)` is continuous, and `g h² = -(g⁻)²`
-  let h (x : ι → ℝ) : ℝ := √(max (-eval x g) 0)
-  have hh : Continuous h := by fun_prop
-  have hgh (x : ι → ℝ) : eval x g * h x ^ 2 = -(max (-eval x g) 0) ^ 2 := by
-    simp only [h, Real.sq_sqrt (le_max_right _ _)]
-    rcases le_total (-eval x g) 0 with h0 | h0
-    · simp [max_eq_right h0]
-    · rw [max_eq_left h0]; ring
-  obtain ⟨p, hp⟩ := exists_seq_mvPolynomial_tendstoUniformlyOn hC hh.continuousOn
-  obtain ⟨G, hG⟩ := hC.exists_bound_of_continuousOn hgc.continuousOn
-  obtain ⟨H, hH⟩ := hC.exists_bound_of_continuousOn hh.continuousOn
-  have hlim : Tendsto (fun n ↦ ∫ x, eval x (g * p n ^ 2) ∂μ) atTop
-      (𝓝 (∫ x, eval x g * h x ^ 2 ∂μ)) := by
-    refine tendsto_integral_filter_of_dominated_convergence (fun _ ↦ G * (1 + H) ^ 2)
-      (.of_forall fun n ↦ (measurable_eval _).aestronglyMeasurable) ?_ (integrable_const _) ?_
-    · filter_upwards [Metric.tendstoUniformlyOn_iff.1 hp 1 one_pos] with n hn
-      filter_upwards [hCae] with x hx
-      have h1 : ‖eval x (p n)‖ ≤ 1 + H :=
-        (norm_le_norm_add_norm_sub (h x) _).trans
-          (by linarith [hH x hx, (dist_eq_norm (h x) _).symm.trans_lt (hn x hx)])
-      rw [map_mul, map_pow, norm_mul, norm_pow]
-      have := (norm_nonneg _).trans (hG x hx)
-      gcongr
-      exact hG x hx
-    · filter_upwards [hCae] with x hx
-      simpa only [map_mul, map_pow] using ((hp.tendsto_at hx).pow 2).const_mul (eval x g)
-  have hneg : ∫ x, (max (-eval x g) 0) ^ 2 ∂μ = 0 := by
-    have := ge_of_tendsto' hlim fun n ↦ hg (p n)
-    simp only [hgh, integral_neg, neg_nonneg] at this
-    exact this.antisymm (integral_nonneg fun x ↦ sq_nonneg _)
-  have hint : Integrable (fun x : ι → ℝ ↦ (max (-eval x g) 0) ^ 2) μ := by
-    refine .of_bound (by fun_prop) (G ^ 2) ?_
-    filter_upwards [hCae] with x hx
-    have h1 : |eval x g| ≤ G := hG x hx
-    rw [norm_pow, Real.norm_of_nonneg (le_max_right _ _)]
-    exact pow_le_pow_left₀ (le_max_right _ _)
-      (max_le ((neg_le_abs _).trans h1) ((abs_nonneg _).trans h1)) 2
-  refine measure_eq_zero_iff_ae_notMem.2 ?_
-  filter_upwards [(integral_eq_zero_iff_of_nonneg (fun x ↦ sq_nonneg _) hint).1 hneg] with x hx
-  simpa using hx
-
-/-- **Support in `K(g)`** (Schmüdgen, Proposition 12.18). A finite measure carried by a compact set
-whose moment functional is nonnegative on the quadratic module `Q(g)` is carried by `K(g)`. -/
-theorem measure_compl_basicClosedSet_eq_zero {k : ℕ} (g : Fin k → MvPolynomial ι ℝ)
-    {μ : Measure (ι → ℝ)} [IsFiniteMeasure μ] {C : Set (ι → ℝ)} (hC : IsCompact C)
-    (hμC : μ Cᶜ = 0) (hpos : ∀ q ∈ quadraticModuleOf g, 0 ≤ ∫ x, eval x q ∂μ) :
-    μ (basicClosedSet g)ᶜ = 0 := by
-  have hcompl : (basicClosedSet g)ᶜ = ⋃ j, {x | eval x (g j) < 0} := by
-    ext x
-    simp
-  rw [hcompl, measure_iUnion_null_iff]
-  exact fun j ↦ measure_setOf_eval_neg_eq_zero hC hμC fun p ↦
-    hpos _ (apply_mul_sq_mem_quadraticModuleOf j p)
-
-/-- A finite measure carried by a compact set is carried by `K(g)` exactly when its moment
-functional is nonnegative on the quadratic module `Q(g)`. -/
-theorem measure_compl_basicClosedSet_eq_zero_iff {k : ℕ} (g : Fin k → MvPolynomial ι ℝ)
-    {μ : Measure (ι → ℝ)} [IsFiniteMeasure μ] {C : Set (ι → ℝ)} (hC : IsCompact C)
-    (hμC : μ Cᶜ = 0) :
-    μ (basicClosedSet g)ᶜ = 0 ↔ ∀ q ∈ quadraticModuleOf g, 0 ≤ ∫ x, eval x q ∂μ := by
-  refine ⟨fun h q hq ↦ integral_nonneg_of_ae ?_, measure_compl_basicClosedSet_eq_zero g hC hμC⟩
-  filter_upwards [measure_eq_zero_iff_ae_notMem.1 h] with x hx
-  exact eval_nonneg_of_mem_quadraticModuleOf (not_not.1 hx) hq
 
 end TauCeti
