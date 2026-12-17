@@ -9,7 +9,6 @@ public import TauCeti.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.HasLaw
 public import TauCeti.Probability.Distributions.Uniform.Sphere.Basic
 public import Mathlib.Probability.Moments.IntegrableExpMul
-public import Mathlib.Probability.Moments.MGFAnalytic
 public import TauCeti.MeasureTheory.Measure.Typeclasses.Probability
 
 /-!
@@ -361,21 +360,6 @@ theorem integrableExpSet_inner_vonMisesFisherNaturalMeasure (η θ : E) :
     integrable_tilted_iff (integrable_exp_inner_uniformSphereMeasure η)]
   simpa only [smul_eq_mul, ← exp_add, inner_add_left, real_inner_smul_left] using
     integrable_exp_inner_uniformSphereMeasure (η + t • θ)
-
-/-- Every linear observable is exponentially integrable for the uniform sphere law. -/
-@[simp]
-theorem integrableExpSet_inner_uniformSphereMeasure (θ : E) :
-    integrableExpSet (fun x : sphere (0 : E) 1 ↦ ⟪θ, (x : E)⟫_ℝ) (uniformSphereMeasure E) =
-      univ := by
-  simpa using integrableExpSet_inner_vonMisesFisherNaturalMeasure (0 : E) θ
-
-/-- The cumulant generating function of a linear observable under the uniform sphere law is
-analytic on all of `ℝ`. -/
-theorem analyticOnNhd_cgf_inner_uniformSphereMeasure (θ : E) :
-    AnalyticOnNhd ℝ (cgf (fun x : sphere (0 : E) 1 ↦ ⟪θ, (x : E)⟫_ℝ) (uniformSphereMeasure E))
-      univ := by
-  simpa [integrableExpSet_inner_uniformSphereMeasure] using
-    analyticOnNhd_cgf (X := fun x : sphere (0 : E) 1 ↦ ⟪θ, (x : E)⟫_ℝ) (μ := uniformSphereMeasure E)
 
 /-- Tilting the uniform sphere law by `t ⟪θ, ·⟫` gives the natural-parameter law at `t • θ`. -/
 theorem uniformSphereMeasure_tilted_mul_inner (θ : E) (t : ℝ) :
