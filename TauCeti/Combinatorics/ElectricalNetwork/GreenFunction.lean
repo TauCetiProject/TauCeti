@@ -50,20 +50,15 @@ theorem isPositiveRecurrent_walk (N : ElectricalNetwork V) (a : V) :
         N.walk_apply_of_weight_eq_zero h.symm]
     exact hi.isPositiveRecurrent_of_apply_singleton_pos (by simp)
 
-/-- **Geometric tail of visits before hitting a vertex.** For `a ≠ z`, the probability that
-the walk started at `a` visits `a` more than `k` times before reaching `z`, counting time zero,
-is `(1 - escapeProb a z) ^ k`. -/
-theorem markovChainLaw_walk_setOf_lt_encard_before_hittingAfter (ha : a ≠ z)
-    (k : ℕ) :
-    markovChainLaw (Measure.dirac a) N.walk {x | (k : ℕ∞) <
-      {n : ℕ | (n : WithTop ℕ) < Function.hittingAfter x {z} 0 ∧ x n = a}.encard} =
-      (1 - ENNReal.ofReal (N.escapeProb a z)) ^ k := by
-  rw [Measure.markovChainLaw_setOf_lt_encard_before_hittingAfter _ _ _ (measurableSet_singleton z),
-    markovChainLaw_dirac_hittingAfter_lt_eq_one_of_mem_of_notMem (Set.mem_singleton a)
-      (Set.mem_singleton_iff.not.mpr ha), one_mul, escapeProb_def, ofReal_measureReal,
+/-- For distinct vertices, the probability of returning to `a` before reaching `z` is
+one minus the escape probability, even when the network is disconnected. -/
+theorem markovChainLaw_dirac_hittingAfter_one_lt_hittingAfter_eq_one_sub_escapeProb (ha : a ≠ z) :
+    markovChainLaw (Measure.dirac a) N.walk
+      {x | Function.hittingAfter x {a} 1 < Function.hittingAfter x {z} 0} =
+      1 - ENNReal.ofReal (N.escapeProb a z) := by
+  rw [escapeProb_def, ofReal_measureReal,
     ← prob_compl_eq_one_sub (measurableSet_hittingAfter_coord_lt
       (measurableSet_singleton z) (measurableSet_singleton a) 0 1)]
-  congr 1
   refine measure_congr (Filter.Eventually.set_eq ?_)
   filter_upwards [(N.isPositiveRecurrent_walk a).isRecurrent.ae_hittingAfter_one_ne_top]
     with x hx
@@ -76,6 +71,19 @@ theorem markovChainLaw_walk_setOf_lt_encard_before_hittingAfter (ha : a ≠ z)
       (Set.mem_singleton_iff.mp (Function.hittingAfter_mem_of_ne_top (he.symm.trans_ne hx))))
   simp only [Set.mem_ofPred_eq, Set.mem_compl_iff, not_lt]
   exact ⟨le_of_lt, fun h => h.lt_of_ne hne⟩
+
+/-- **Geometric tail of visits before hitting a vertex.** For `a ≠ z`, the probability that
+the walk started at `a` visits `a` more than `k` times before reaching `z`, counting time zero,
+is `(1 - escapeProb a z) ^ k`. -/
+theorem markovChainLaw_walk_setOf_lt_encard_before_hittingAfter (ha : a ≠ z)
+    (k : ℕ) :
+    markovChainLaw (Measure.dirac a) N.walk {x | (k : ℕ∞) <
+      {n : ℕ | (n : WithTop ℕ) < Function.hittingAfter x {z} 0 ∧ x n = a}.encard} =
+      (1 - ENNReal.ofReal (N.escapeProb a z)) ^ k := by
+  rw [Measure.markovChainLaw_setOf_lt_encard_before_hittingAfter _ _ _ (measurableSet_singleton z),
+    markovChainLaw_dirac_hittingAfter_lt_eq_one_of_mem_of_notMem (Set.mem_singleton a)
+      (Set.mem_singleton_iff.not.mpr ha), one_mul,
+    markovChainLaw_dirac_hittingAfter_one_lt_hittingAfter_eq_one_sub_escapeProb ha]
 
 /-- **Law of the visit count.** For `a ≠ z` and positive escape probability, the count has
 Mathlib's geometric law shifted up by one, since the initial visit counts. On a
