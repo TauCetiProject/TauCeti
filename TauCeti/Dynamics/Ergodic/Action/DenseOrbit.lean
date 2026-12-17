@@ -27,6 +27,9 @@ variable [Group G] [MulAction G X]
 
 omit [TopologicalSpace X] in
 /-- An almost invariant event of positive measure has full measure for an ergodic action. -/
+@[to_additive
+  /-- An almost invariant event of positive measure
+has full measure for an ergodic additive action. -/]
 theorem MeasureTheory.ae_mem_of_forall_preimage_smul_ae_eq_of_measure_ne_zero
     {M : Type*} [SMul M X]
     [ErgodicSMul M X μ] {s : Set X} (hs : NullMeasurableSet s μ)
@@ -40,6 +43,8 @@ section DenseOrbit
 variable (G) [OpensMeasurableSpace X] [ContinuousConstSMul G X] [ErgodicSMul G X μ]
 
 /-- For an ergodic action, almost every orbit meets a given open set of positive measure. -/
+@[to_additive
+  /-- For an ergodic additive action, almost every orbit meets an open set of positive measure. -/]
 theorem MeasureTheory.ae_exists_smul_mem_of_isOpen {s : Set X} (hs : IsOpen s)
     (hμs : μ s ≠ 0) : ∀ᵐ x ∂μ, ∃ g : G, g • x ∈ s := by
   let A := {x : X | ∃ g : G, g • x ∈ s}
@@ -63,6 +68,9 @@ open TopologicalSpace in
 /-- For an ergodic action with continuous translations on a second-countable space,
 almost every orbit has closure equal to the support.
 The acting group need not be countable. -/
+@[to_additive ae_closure_addOrbit_eq_support
+  /-- For an ergodic additive action with continuous translations on a second-countable space,
+almost every orbit has closure equal to the support. -/]
 theorem MeasureTheory.ae_closure_orbit_eq_support [SecondCountableTopology X] :
     ∀ᵐ x ∂μ, closure (orbit G x) = μ.support := by
   have hb := isBasis_countableBasis X

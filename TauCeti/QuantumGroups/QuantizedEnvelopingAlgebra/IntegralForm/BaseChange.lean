@@ -48,7 +48,7 @@ open scoped nonZeroDivisors
 
 namespace TauCeti.QuantizedEnvelopingAlgebra
 
-variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] (D : CartanDatum ι X Y)
+variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] (D : CartanDatum ι X Y)
   (K : Type*) [Field K] [Algebra ℤ[T;T⁻¹] K]
 
 /-- When `vᵢ ≠ vᵢ⁻¹` for every `i`, Lusztig's integral form `U_A` generates `U_v` as a

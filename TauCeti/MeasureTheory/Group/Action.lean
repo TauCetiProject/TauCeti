@@ -163,6 +163,8 @@ open MulAction
 variable {G X : Type*} [TopologicalSpace X] [MeasurableSpace X] {μ : Measure X}
 
 /-- Each continuous scalar map that preserves the measure also preserves its support. -/
+@[to_additive addOrbit_subset_support
+  /-- A continuous translation that preserves the measure also preserves its support. -/]
 theorem Measure.orbit_subset_support [SMul G X] [ContinuousConstSMul G X]
     [SMulInvariantMeasure G X μ] {x : X} (hx : x ∈ μ.support) : orbit G x ⊆ μ.support := by
   rintro _ ⟨g, rfl⟩
@@ -175,6 +177,9 @@ variable [Group G] [MulAction G X] {U L : Subgroup G} [ContinuousConstSMul L X]
 
 /-- If one orbit contains the support, every larger subgroup of symmetries acts
 transitively on the support. -/
+@[to_additive addOrbit_eq_support_of_support_subset_addOrbit
+  /-- If one orbit contains the support, every larger additive subgroup of symmetries acts
+transitively on the support. -/]
 theorem Measure.orbit_eq_support_of_support_subset_orbit (hUL : U ≤ L)
     (hx : μ.support ⊆ orbit U x) {y : X} (hy : y ∈ μ.support) : orbit L y = μ.support := by
   refine Subset.antisymm (Measure.orbit_subset_support hy) ?_
@@ -183,6 +188,9 @@ theorem Measure.orbit_eq_support_of_support_subset_orbit (hUL : U ≤ L)
 
 /-- On a hereditarily Lindelöf space, if the support lies in a single orbit, almost every
 point has the support as its orbit under any larger subgroup of symmetries. -/
+@[to_additive ae_addOrbit_eq_support_of_support_subset_addOrbit
+  /-- On a hereditarily Lindelöf space, if the support lies in one orbit, almost every point
+has the support as its orbit under any larger additive subgroup of symmetries. -/]
 theorem Measure.ae_orbit_eq_support_of_support_subset_orbit [HereditarilyLindelofSpace X]
     (hUL : U ≤ L) (hx : μ.support ⊆ orbit U x) : ∀ᵐ y ∂μ, orbit L y = μ.support :=
   Filter.Eventually.mono Measure.support_mem_ae fun _ hy ↦

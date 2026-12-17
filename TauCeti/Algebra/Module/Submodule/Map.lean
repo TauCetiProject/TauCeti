@@ -54,6 +54,7 @@ product `I • ⊤` into `I • ⊤` (`Submodule.map_mem_smul_top`).
   an eigenvector with a unit eigenvalue onto itself.
 * `Submodule.mapIic_symm_apply`: the inverse of `Submodule.mapIic` takes inverse images along the
   inclusion.
+* `Submodule.isAtom_map_subtype_iff`: the inclusion of a submodule preserves and reflects atoms.
 * `Submodule.map_equiv_eq_iff`: a semilinear equivalence carries `p` onto `q` exactly when it
   maps a vector into `q` precisely when the vector lies in `p`.
 * `LinearEquiv.map_comap_subtype_ofSubmodules`: a semilinear equivalence restricted to `p` and
@@ -109,6 +110,13 @@ isomorphism's round-trip laws. -/
 theorem mapIic_symm_apply (p : Submodule R M) (N : Set.Iic p) :
     p.mapIic.symm N = (N : Submodule R M).comap p.subtype :=
   rfl
+
+/-- A submodule of `P` is an atom precisely when its image in the ambient module is an atom. -/
+@[simp]
+theorem isAtom_map_subtype_iff {P : Submodule R M} (W : Submodule R P) :
+    IsAtom (W.map P.subtype) ↔ IsAtom W := by
+  rw [← coe_mapIic_apply, ← P.mapIic.isAtom_iff W]
+  exact ⟨fun h ↦ h.Iic (P.mapIic W).property, IsAtom.of_isAtom_coe_Iic⟩
 
 section Equiv
 
