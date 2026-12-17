@@ -117,6 +117,8 @@ noncomputable def nerveFiberIso (G : C ⥤ Cat.{v, u}) (c : C) :
   let e := (toFiber G c).asIsomorphism
   { hom := nerveMap e.functor
     inv := nerveMap e.inverse
+    -- On each simplex nerveMap acts by postcomposition, so it takes functor composition
+    -- and identities to composition and identities of simplicial maps definitionally.
     hom_inv_id := congrArg nerveMap e.unit_eq.symm
     inv_hom_id := congrArg nerveMap e.counit_eq } ≪≫ nerve.fiberIso (forget G) c
 
