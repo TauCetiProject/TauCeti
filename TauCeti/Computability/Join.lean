@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Computability.TuringDegree
+import TauCeti.Computability.Primrec.Basic
 import TauCeti.Computability.RecursiveIn
 
 /-!
@@ -112,13 +113,7 @@ theorem join_turingReducible {g : ℕ →. ℕ} (hA : TuringReducible A.oracle g
   have hhalf : Nat.Primrec fun n => n / 2 :=
     Primrec.nat_iff.1 (Primrec.nat_div.comp Primrec.id (Primrec.const 2))
   -- on `Nat.pair n (Nat.pair a b)`, return `a` for even `n` and `b` for odd `n`
-  have hsel : Nat.Primrec fun p : ℕ =>
-      if p.unpair.1 % 2 = 0 then p.unpair.2.unpair.1 else p.unpair.2.unpair.2 :=
-    Primrec.nat_iff.1 <| Primrec.ite
-      (Primrec.eq.comp (Primrec.nat_mod.comp (Primrec.fst.comp Primrec.unpair) (Primrec.const 2))
-        (Primrec.const 0))
-      (Primrec.fst.comp <| Primrec.unpair.comp <| Primrec.snd.comp Primrec.unpair)
-      (Primrec.snd.comp <| Primrec.unpair.comp <| Primrec.snd.comp Primrec.unpair)
+  have hsel := Primrec.nat_iff.1 Primrec.unpair_parity_select
   have h := (Nat.Primrec.id.recursiveIn.pair (((RecursiveIn.iff_nat.1 hA).comp_primrec hhalf).pair
     ((RecursiveIn.iff_nat.1 hB).comp_primrec hhalf))).map_primrec hsel
   refine RecursiveIn.iff_nat.2 (h.of_eq fun n => ?_)

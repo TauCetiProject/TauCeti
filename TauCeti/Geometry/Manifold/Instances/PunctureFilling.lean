@@ -91,7 +91,7 @@ private theorem nonempty_puncturedDisc : Nonempty 𝔻* :=
 with values in `ℂ`: its source is the image of `φ i` and its target is `𝔻*`. -/
 def puncturedDiscChart {i : ι} (hi : IsOpenEmbedding (φ i)) : OpenPartialHomeomorph E ℂ :=
   have := nonempty_puncturedDisc
-  (isOpen_puncturedDisc.isOpenEmbedding_subtypeVal.toOpenPartialHomeomorph _).lift_openEmbedding hi
+  (isOpen_puncturedDisc.isOpenEmbedding_subtypeVal.toOpenPartialHomeomorph _).liftOpenEmbedding hi
 
 variable {i : ι} (hi : IsOpenEmbedding (φ i))
 
@@ -101,18 +101,18 @@ theorem puncturedDiscChart_source : (puncturedDiscChart hi).source = range (φ i
 
 @[simp]
 theorem puncturedDiscChart_target : (puncturedDiscChart hi).target = ball (0 : ℂ) 1 \ {0} := by
-  simp only [puncturedDiscChart, OpenPartialHomeomorph.lift_openEmbedding_target,
+  simp only [puncturedDiscChart, OpenPartialHomeomorph.liftOpenEmbedding_target,
     IsOpenEmbedding.toOpenPartialHomeomorph_target, Subtype.range_coe]
 
 @[simp]
 theorem puncturedDiscChart_apply (w : 𝔻*) : puncturedDiscChart hi (φ i w) = w := by
   have := nonempty_puncturedDisc
-  exact OpenPartialHomeomorph.lift_openEmbedding_apply _ hi
+  exact OpenPartialHomeomorph.liftOpenEmbedding_apply _ hi
 
 @[simp]
 theorem puncturedDiscChart_symm_apply (w : 𝔻*) : (puncturedDiscChart hi).symm w = φ i w := by
   have := nonempty_puncturedDisc
-  rw [puncturedDiscChart, OpenPartialHomeomorph.lift_openEmbedding_symm, Function.comp_apply,
+  rw [puncturedDiscChart, OpenPartialHomeomorph.liftOpenEmbedding_symm, Function.comp_apply,
     IsOpenEmbedding.toOpenPartialHomeomorph_left_inv]
 
 /-! ### The charts -/
@@ -125,13 +125,13 @@ private def unitDiscChart : OpenPartialHomeomorph 𝔻 ℂ :=
 
 /-- The chart at the added point `center φ i`: the inverse of the `i`-th filled disc. -/
 private def centerChart (i : ι) : OpenPartialHomeomorph (PunctureFilling φ) ℂ :=
-  unitDiscChart.lift_openEmbedding (isOpenEmbedding_disc (fun j => (hφ j).continuous) (hφ i))
+  unitDiscChart.liftOpenEmbedding (isOpenEmbedding_disc (fun j => (hφ j).continuous) (hφ i))
 
 variable [ChartedSpace ℂ E]
 
 /-- The chart at a point `incl φ x` of `E`: the chart of `E` at `x`. -/
 private def inclChart (x : E) : OpenPartialHomeomorph (PunctureFilling φ) ℂ :=
-  (chartAt ℂ x).lift_openEmbedding (isOpenEmbedding_incl fun j => (hφ j).continuous)
+  (chartAt ℂ x).liftOpenEmbedding (isOpenEmbedding_incl fun j => (hφ j).continuous)
 
 open Classical in
 /-- The preferred chart at a point of the puncture filling. -/
@@ -165,53 +165,53 @@ def chartedSpace : ChartedSpace ℂ (PunctureFilling φ) where
 /-- The chart of the puncture filling at a point of `E` is the chart of `E` at that point. -/
 theorem chartAt_incl (x : E) :
     @chartAt ℂ _ _ _ (chartedSpace hφ) (incl φ x) =
-      (chartAt ℂ x).lift_openEmbedding (isOpenEmbedding_incl fun j => (hφ j).continuous) :=
+      (chartAt ℂ x).liftOpenEmbedding (isOpenEmbedding_incl fun j => (hφ j).continuous) :=
   chart_incl hφ x
 
 /-- The chart of the puncture filling at the added point `center φ i` is the inverse of the
 `i`-th filled disc. -/
 theorem chartAt_center (i : ι) :
     @chartAt ℂ _ _ _ (chartedSpace hφ) (center φ i) =
-      (isOpen_ball.isOpenEmbedding_subtypeVal.toOpenPartialHomeomorph _).lift_openEmbedding
+      (isOpen_ball.isOpenEmbedding_subtypeVal.toOpenPartialHomeomorph _).liftOpenEmbedding
         (isOpenEmbedding_disc (fun j => (hφ j).continuous) (hφ i)) :=
   chart_center hφ i
 
 @[simp]
 theorem chartAt_incl_source (x : E) :
     (@chartAt ℂ _ _ _ (chartedSpace hφ) (incl φ x)).source = incl φ '' (chartAt ℂ x).source := by
-  rw [chartAt_incl, OpenPartialHomeomorph.lift_openEmbedding_source]
+  rw [chartAt_incl, OpenPartialHomeomorph.liftOpenEmbedding_source]
 
 @[simp]
 theorem chartAt_incl_target (x : E) :
     (@chartAt ℂ _ _ _ (chartedSpace hφ) (incl φ x)).target = (chartAt ℂ x).target := by
-  rw [chartAt_incl, OpenPartialHomeomorph.lift_openEmbedding_target]
+  rw [chartAt_incl, OpenPartialHomeomorph.liftOpenEmbedding_target]
 
 @[simp]
 theorem chartAt_incl_apply_incl (x y : E) :
     @chartAt ℂ _ _ _ (chartedSpace hφ) (incl φ x) (incl φ y) = chartAt ℂ x y := by
-  rw [chartAt_incl, OpenPartialHomeomorph.lift_openEmbedding_apply]
+  rw [chartAt_incl, OpenPartialHomeomorph.liftOpenEmbedding_apply]
 
 @[simp]
 theorem chartAt_incl_symm_apply (x : E) (z : ℂ) :
     (@chartAt ℂ _ _ _ (chartedSpace hφ) (incl φ x)).symm z = incl φ ((chartAt ℂ x).symm z) := by
-  rw [chartAt_incl, OpenPartialHomeomorph.lift_openEmbedding_symm, Function.comp_apply]
+  rw [chartAt_incl, OpenPartialHomeomorph.liftOpenEmbedding_symm, Function.comp_apply]
 
 @[simp]
 theorem chartAt_center_source (i : ι) :
     (@chartAt ℂ _ _ _ (chartedSpace hφ) (center φ i)).source = range (disc φ i) := by
-  rw [chartAt_center, OpenPartialHomeomorph.lift_openEmbedding_source,
+  rw [chartAt_center, OpenPartialHomeomorph.liftOpenEmbedding_source,
     IsOpenEmbedding.toOpenPartialHomeomorph_source, image_univ]
 
 @[simp]
 theorem chartAt_center_target (i : ι) :
     (@chartAt ℂ _ _ _ (chartedSpace hφ) (center φ i)).target = ball (0 : ℂ) 1 := by
-  rw [chartAt_center, OpenPartialHomeomorph.lift_openEmbedding_target,
+  rw [chartAt_center, OpenPartialHomeomorph.liftOpenEmbedding_target,
     IsOpenEmbedding.toOpenPartialHomeomorph_target, Subtype.range_coe]
 
 @[simp]
 theorem chartAt_center_apply_disc (i : ι) (z : 𝔻) :
     @chartAt ℂ _ _ _ (chartedSpace hφ) (center φ i) (disc φ i z) = z := by
-  rw [chartAt_center, OpenPartialHomeomorph.lift_openEmbedding_apply,
+  rw [chartAt_center, OpenPartialHomeomorph.liftOpenEmbedding_apply,
     IsOpenEmbedding.toOpenPartialHomeomorph_apply]
 
 @[simp]
@@ -222,7 +222,7 @@ theorem chartAt_center_apply_center (i : ι) :
 @[simp]
 theorem chartAt_center_symm_apply (i : ι) (z : 𝔻) :
     (@chartAt ℂ _ _ _ (chartedSpace hφ) (center φ i)).symm z = disc φ i z := by
-  rw [chartAt_center, OpenPartialHomeomorph.lift_openEmbedding_symm, Function.comp_apply,
+  rw [chartAt_center, OpenPartialHomeomorph.liftOpenEmbedding_symm, Function.comp_apply,
     IsOpenEmbedding.toOpenPartialHomeomorph_left_inv]
 
 /-- The atlas of the puncture filling consists of the charts of `E` and the inverses of the filled
@@ -315,7 +315,7 @@ private theorem restrictsTo_chartAt_incl (x : E) :
     symm_apply := fun z hz => ⟨hz, rfl⟩
     mem_target := fun z hz _ => hz
     source_inter := inter_eq_left.2 (image_subset_range _ _)
-    apply := fun _ _ => OpenPartialHomeomorph.lift_openEmbedding_apply _ _ }
+    apply := fun _ _ => OpenPartialHomeomorph.liftOpenEmbedding_apply _ _ }
 
 omit [TopologicalSpace E] in
 /-- A point lying on two different filled discs lies in `E`. -/

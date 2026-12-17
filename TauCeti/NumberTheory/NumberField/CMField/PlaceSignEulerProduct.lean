@@ -10,6 +10,7 @@ public import TauCeti.NumberTheory.NumberField.CMField.NeighborSteps
 import Mathlib.Analysis.SpecialFunctions.Log.Summable
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.Convergence
 import TauCeti.NumberTheory.ArithmeticDirichletSeries.EulerProduct.Analytic
+import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.NumberTheory.NumberField.CMField.ResidueField
 import TauCeti.NumberTheory.NumberField.CMField.Unramified
 import TauCeti.NumberTheory.NumberField.ResidueDegree

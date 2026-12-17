@@ -62,8 +62,8 @@ coordinate by `c - d i`. -/
 theorem algebraMap_sub_diagonalCLM_apply (d : ℓ^∞(ι, 𝕜)) (c : 𝕜) (x : ℓ^p(ι, 𝕜)) (i : ι) :
     ((algebraMap 𝕜 (ℓ^p(ι, 𝕜) →L[𝕜] ℓ^p(ι, 𝕜)) c - diagonalCLM (p := p) d) x) i =
       (c - d i) * x i := by
-  simp only [sub_apply, ContinuousLinearMap.algebraMap_apply, lp.coeFn_sub, Pi.sub_apply,
-    lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, diagonalCLM_apply]
+  simp only [sub_apply, ContinuousLinearMap.algebraMap_apply, FunLike.coe_smul, Pi.smul_apply,
+    smul_eq_mul, diagonalCLM_apply]
   ring
 
 /-- Diagonal operators act diagonally on the coordinate vectors. -/
@@ -170,7 +170,7 @@ supported coefficient family `∑ i ∈ s, lp.single ∞ i (d i)`. -/
 theorem diagonalTruncation_eq_diagonalCLM (d : ℓ^∞(ι, 𝕜)) (s : Finset ι) :
     diagonalTruncation (p := p) d s = diagonalCLM (p := p) (∑ i ∈ s, lp.single ∞ i (d i)) := by
   ext x j
-  simp only [diagonalTruncation_apply, diagonalCLM_apply, lp.coeFn_sum, lp.coeFn_single,
+  simp only [diagonalTruncation_apply, diagonalCLM_apply, FunLike.coe_sum, lp.coeFn_single,
     Finset.sum_apply, Finset.sum_pi_single, ite_mul, zero_mul]
 
 /-- A finite diagonal truncation has rank at most the number of retained coordinates. -/

@@ -37,6 +37,10 @@ function `F` on `G` which is invariant under right multiplication by the compone
 defines a locally constant function `y ↦ F(b)` on the total space, for any `b` carrying `y` into
 the component of `x₀`
 (`TauCeti.PrincipalBundle.exists_isLocallyConstant_apply_eq_of_op_smul_mem_connectedComponent`).
+For a homomorphism `χ : G →* D` into a group, this gives a locally constant `ε` with
+`ε(y · g) = ε(y) χ(g)` exactly when `χ` is trivial on the component stabilizer
+(`MonoidHom.exists_isLocallyConstant_op_smul_eq_mul_iff`); for `O(n)` and the
+determinant, such an `ε` is an orientation of the bundle.
 The charted total space of a fibre bundle of manifolds is locally connected
 (`TauCeti.ManifoldTotalSpace.locallyConnectedSpace` in
 `TauCeti.Geometry.Manifold.FiberBundle.LocallyConnected`), so these results apply to it.
@@ -50,6 +54,9 @@ The charted total space of a fibre bundle of manifolds is locally connected
 * `TauCeti.PrincipalBundle.exists_isLocallyConstant_apply_eq_of_op_smul_mem_connectedComponent`:
   a function on `G` invariant under the component stabilizer of `x₀` defines a locally constant
   function on the total space.
+* `MonoidHom.exists_isLocallyConstant_op_smul_eq_mul_iff`: a homomorphism `χ` from
+  `G` to a group admits a locally constant `χ`-equivariant function on the total space exactly
+  when it is trivial on the component stabilizer.
 
 ## References
 
@@ -137,6 +144,36 @@ theorem exists_isLocallyConstant_apply_eq_of_op_smul_mem_connectedComponent [Pre
   refine ⟨fun y ↦ F (a y), (IsLocallyConstant.iff_eventually_eq _).2 fun y ↦ ?_, fun _ _ ↦ key⟩
   exact Filter.eventually_of_mem ((isOpen_connectedComponent.preimage
     (continuous_const_smul (op (a y)))).mem_nhds (ha y)) fun _ hz ↦ key hz
+
+/-- **Equivariant locally constant functions on the total space.** Over a preconnected base and
+for a locally connected total space, let `χ : G →* D` be a homomorphism into any group. There is a
+locally constant function `ε` on the total space with `ε(y · g) = ε(y) χ(g)` exactly when `χ` is
+trivial on the component stabilizer of `x₀`. One direction is
+`IsLocallyConstant.componentStabilizer_le_ker`. Conversely, put `ε(y) = χ(b)⁻¹` for any
+`b` carrying `y` into the component of `x₀`
+(`TauCeti.PrincipalBundle.exists_isLocallyConstant_apply_eq_of_op_smul_mem_connectedComponent`):
+then `g⁻¹ b` carries `y · g` there, so `ε(y · g) = χ(g⁻¹ b)⁻¹ = ε(y) χ(g)`.
+
+For `G = O(n)` and `χ = det`, such an `ε` is an orientation of the bundle, a trivialization of its
+orientation character. -/
+theorem _root_.MonoidHom.exists_isLocallyConstant_op_smul_eq_mul_iff [PreconnectedSpace B]
+    [LocallyConnectedSpace (ManifoldTotalSpace G P)] {D : Type*} [Group D] (χ : G →* D)
+    (x₀ : ManifoldTotalSpace G P) :
+    (∃ ε : ManifoldTotalSpace G P → D, IsLocallyConstant ε ∧ ∀ y g, ε (op g • y) = ε y * χ g) ↔
+      componentStabilizer G x₀ ≤ χ.ker := by
+  refine ⟨fun ⟨ε, hε, hεχ⟩ ↦ hε.componentStabilizer_le_ker hεχ x₀,
+    fun h ↦ ?_⟩
+  -- `b ↦ χ(b)⁻¹` is invariant under right multiplication by the component stabilizer.
+  obtain ⟨ε, hε, hεF⟩ := exists_isLocallyConstant_apply_eq_of_op_smul_mem_connectedComponent
+    (x₀ := x₀) (F := fun b ↦ (χ b)⁻¹) fun b b' hb ↦ by
+      have hb' := MonoidHom.mem_ker.1 (h hb)
+      rw [map_mul, map_inv, inv_mul_eq_one] at hb'
+      rw [hb']
+  refine ⟨ε, hε, fun y g ↦ ?_⟩
+  obtain ⟨b, hb⟩ := exists_op_smul_mem_connectedComponent x₀ y
+  have hgb : op (g⁻¹ * b) • op g • y ∈ connectedComponent x₀ := by
+    simpa [smul_smul, ← op_mul] using hb
+  rw [hεF _ _ hgb, hεF _ _ hb, map_mul, map_inv, mul_inv_rev, inv_inv]
 
 end PrincipalBundle
 
