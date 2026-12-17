@@ -26,29 +26,24 @@ namespace LinearMap.BilinForm
 open LinearMap (BilinForm)
 attribute [local instance 100] LieRing.ofAssociativeRing
 
-section Ring
-variable {K V : Type*} [CommRing K] [AddCommGroup V] [Module K V] {B : BilinForm K V}
+variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {B : BilinForm K V}
 
 -- Evaluation at v determines the scalar in the extremal identity.
 private theorem double_bracket_eq_pairing_smul (hB : B.IsAlt) {X : Module.End K V}
     (hX : X ∈ B.skewAdjointSubmodule) (v : V)
-    (hcancel : X v ≠ 0 → Function.Injective (fun c : K ↦ c • X v))
     (h : ∃ c : K, ⁅X, ⁅X, (B.flip v).smulRight v⁆⁆ = c • X) :
     ⁅X, ⁅X, (B.flip v).smulRight v⁆⁆ = (2 * B v (X v)) • X := by
   by_cases hv : X v = 0
   · rw [B.lie_lie_smulRight_flip_of_apply_apply_eq_zero X hX v (by simp [hv]), hv]
     simp
   obtain ⟨c, hc⟩ := h
-  refine hc.trans (congrArg (· • X) (hcancel hv ?_))
+  refine hc.trans (congrArg (· • X) (smul_left_injective K hv ?_))
   have hval := (LinearMap.congr_fun hc v).symm
   rw [B.lie_lie_smulRight_flip_apply X hX, hB.apply_apply_apply_eq_zero_of_mem_skewAdjoint hX,
     hB.self_eq_zero] at hval
   simpa only [LinearMap.smul_apply, zero_smul, zero_add, add_zero, two_mul, add_smul] using hval
 
-end Ring
-
-variable {K V : Type*} [Field K] [NeZero (2 : K)] [AddCommGroup V] [Module K V]
-    {B : BilinForm K V}
+variable [NeZero (2 : K)]
 
 -- At u with B(u,Xu) ≠ 0, evaluate the identities for the generators at u and at Xu.
 -- The second evaluation removes a factor of three, including in characteristic three.
@@ -103,7 +98,7 @@ theorem IsAlt.extremal_iff_exists_smul_transvectionGenerator (hB : B.IsAlt) (hnd
       (IsRegular.of_ne_zero (NeZero.ne (2 : K))).left h0
     have hu : B u (X.val u) ≠ 0 := by
       rwa [← hB.neg_eq (X.val u) u, neg_ne_zero]
-    have h (v : V) := double_bracket_eq_pairing_smul hB X.property v (smul_left_injective K) (by
+    have h (v : V) := double_bracket_eq_pairing_smul hB X.property v (by
       obtain ⟨c, hc⟩ := hX (hB.transvectionGenerator v)
       exact ⟨c, by simpa only [LieSubalgebra.coe_bracket, IsAlt.coe_transvectionGenerator,
         SetLike.val_smul] using congrArg Subtype.val hc⟩)
