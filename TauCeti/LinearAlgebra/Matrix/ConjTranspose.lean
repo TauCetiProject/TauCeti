@@ -64,9 +64,9 @@ weights `d` by `d ∘ e`.
   depends only on the set, not on its defining predicate.
 * `Matrix.conjTranspose_mul_mul_mul_eq_of_commute`: if `Y` commutes with `J`, then
   `Yᴴ B Y J = Yᴴ (B J) Y`.
-* `Matrix.conjugate_pow_mul_mul_pow_eq_conjTranspose_mul`: conjugating
-  `S ^ ν₂ * Q * (A * S ^ ν₁)` by a square root `L` of `A` that commutes with `S` gives the Gram
-  product `(R * L * S ^ ν₂)ᴴ * (R * L * S ^ ν₁)`, where `R` is a square root of `Q`.
+* `Matrix.conjugate_mul_mul_eq_conjTranspose_mul`: conjugating
+  `T₂ * Q * (A * T₁)` by a square root `L` of `A` commuting with `T₁` and `T₂` gives the Gram
+  product `(R * L * T₂)ᴴ * (R * L * T₁)`, where `R` is a square root of `Q`.
 * `Matrix.conjTranspose_mul_mul_mul_of_star_mul_mul_eq`: if `star x * A * x = B`, then
   `(x F)ᴴ A (x F') = Fᴴ B F'`.
 * `Matrix.conjTranspose_inv_mul_mul_mul_inv_mul`: for invertible `x` with `star x * A * x = B`,
@@ -297,20 +297,20 @@ theorem conjTranspose_mul_mul_mul_eq_of_commute {n α : Type*} [Fintype n] [Semi
     Yᴴ * B * Y * J = Yᴴ * (B * J) * Y := by
   simp only [Matrix.mul_assoc, h.eq]
 
-/-- For square roots `L * L = A` and `R * R = Q`, with `L` invertible, `L`, `R`, `S` Hermitian
-and `L` commuting with `S`, conjugating `S ^ ν₂ * Q * (A * S ^ ν₁)` by `L` gives the Gram product
-`Xᴴ₂ * X₁` with `Xᵢ = R * L * S ^ νᵢ`. -/
-theorem conjugate_pow_mul_mul_pow_eq_conjTranspose_mul {n α : Type*} [Fintype n]
-    [DecidableEq n] [CommRing α] [StarRing α] {A Q S L R : Matrix n n α} (hLL : L * L = A)
-    (hL : IsUnit L.det) (hRR : R * R = Q) (hLh : Lᴴ = L) (hRh : Rᴴ = R) (hSh : Sᴴ = S)
-    (hLS : Commute L S) (ν₁ ν₂ : ℕ) :
-    L * (S ^ ν₂ * Q * (A * S ^ ν₁)) * L⁻¹ = (R * L * S ^ ν₂)ᴴ * (R * L * S ^ ν₁) := by
-  have h₁ : L * S ^ ν₁ * L⁻¹ = S ^ ν₁ := by
-    rw [(hLS.pow_right ν₁).eq, Matrix.mul_assoc, Matrix.mul_nonsing_inv _ hL, Matrix.mul_one]
+/-- For square roots `L * L = A` and `R * R = Q`, with `L` invertible, `L`, `R`, `T₂` Hermitian
+and `L` commuting with `T₁` and `T₂`, conjugating `T₂ * Q * (A * T₁)` by `L` gives the Gram product
+`Xᴴ₂ * X₁` with `Xᵢ = R * L * Tᵢ`. -/
+theorem conjugate_mul_mul_eq_conjTranspose_mul {n α : Type*} [Fintype n]
+    [DecidableEq n] [CommRing α] [StarRing α] {A Q T₁ T₂ L R : Matrix n n α} (hLL : L * L = A)
+    (hL : IsUnit L.det) (hRR : R * R = Q) (hLh : Lᴴ = L) (hRh : Rᴴ = R) (hT₂ : T₂ᴴ = T₂)
+    (hLT₁ : Commute L T₁) (hLT₂ : Commute L T₂) :
+    L * (T₂ * Q * (A * T₁)) * L⁻¹ = (R * L * T₂)ᴴ * (R * L * T₁) := by
+  have h₁ : L * T₁ * L⁻¹ = T₁ := by
+    rw [hLT₁.eq, Matrix.mul_assoc, Matrix.mul_nonsing_inv _ hL, Matrix.mul_one]
   -- Expand the Gram product and cancel the final square root against its inverse.
-  rw [conjTranspose_mul, conjTranspose_mul, conjTranspose_pow, hSh, hLh, hRh, ← hLL, ← hRR]
+  rw [conjTranspose_mul, conjTranspose_mul, hT₂, hLh, hRh, ← hLL, ← hRR]
   simp only [Matrix.mul_assoc]
-  rw [← Matrix.mul_assoc L (S ^ ν₁), h₁, ← Matrix.mul_assoc L (S ^ ν₂), (hLS.pow_right ν₂).eq]
+  rw [← Matrix.mul_assoc L T₁, h₁, ← Matrix.mul_assoc L T₂, hLT₂.eq]
   simp only [Matrix.mul_assoc]
 
 section NonUnitalSemiring

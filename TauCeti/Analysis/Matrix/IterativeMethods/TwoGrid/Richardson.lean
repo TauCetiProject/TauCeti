@@ -54,12 +54,12 @@ private theorem norm_sqrt_mul_sqrt_mul_pow_sq_le (A Q : Matrix n n 𝕜) (ν : �
   have hη := (richardsonEta_pos (2 * ν)).le
   by_cases hA : A.PosSemidef
   swap
-  · rw [CFC.sqrt, CFC.sqrt, cfcₙ_apply_of_not_predicate A (mt nonneg_iff_posSemidef.1 hA),
+  · rw [CFC.sqrt_of_not_nonneg (a := A) (mt nonneg_iff_posSemidef.1 hA),
       mul_zero, zero_mul, norm_zero, zero_pow two_ne_zero]
     positivity
   by_cases hQ : Q.PosSemidef
   swap
-  · rw [CFC.sqrt, cfcₙ_apply_of_not_predicate Q (mt nonneg_iff_posSemidef.1 hQ), zero_mul,
+  · rw [CFC.sqrt_of_not_nonneg (mt nonneg_iff_posSemidef.1 hQ), zero_mul,
       zero_mul, norm_zero, zero_pow two_ne_zero]
     positivity
   set L := CFC.sqrt A
@@ -142,16 +142,17 @@ theorem energyOpNorm_twoGridMatrix_le_richardson {ℓ : ℕ} {C_A : ℝ} (hG : H
     rw [smoother_def, hN, Matrix.smul_mul, Matrix.one_mul]
   have hLL : CFC.sqrt A * CFC.sqrt A = A := CFC.sqrt_mul_sqrt_self A hpd.posSemidef.nonneg
   have hRR : CFC.sqrt Q * CFC.sqrt Q = Q := CFC.sqrt_mul_sqrt_self Q hQ.nonneg
-  have hconj := conjugate_pow_mul_mul_pow_eq_conjTranspose_mul hLL hpd.isUnit_det_sqrt hRR
-    (by simpa only [← star_eq_conjTranspose] using (CFC.sqrt_nonneg A).star_eq)
-    (by simpa only [← star_eq_conjTranspose] using (CFC.sqrt_nonneg Q).star_eq)
-    (isHermitian_one.sub (hpd.isHermitian.smul (IsSelfAdjoint.all ‖A‖⁻¹))).eq
-    ((Commute.one_right A).sub_right ((Commute.refl A).smul_right ‖A‖⁻¹)).cfcSqrt
+  have hLS := ((Commute.one_right A).sub_right ((Commute.refl A).smul_right ‖A‖⁻¹)).cfcSqrt
+  have hSh := isHermitian_one.sub (hpd.isHermitian.smul (IsSelfAdjoint.all ‖A‖⁻¹))
   have hM (ν₁ ν₂ : ℕ) : energyOpNorm A (H.twoGridMatrix ν₁ ν₂ ℓ) ≤
       ‖(CFC.sqrt Q * CFC.sqrt A * (1 - (‖A‖⁻¹ : ℝ) • A) ^ ν₂)ᴴ *
         (CFC.sqrt Q * CFC.sqrt A * (1 - (‖A‖⁻¹ : ℝ) • A) ^ ν₁)‖ := by
+    have hconj := conjugate_mul_mul_eq_conjTranspose_mul hLL hpd.isUnit_det_sqrt hRR
+      (by simpa only [← star_eq_conjTranspose] using (CFC.sqrt_nonneg A).star_eq)
+      (by simpa only [← star_eq_conjTranspose] using (CFC.sqrt_nonneg Q).star_eq)
+      (hSh.pow ν₂).eq (hLS.pow_right ν₁) (hLS.pow_right ν₂)
     rw [← hconj, ← hS, ← H.twoGridMatrix_eq ν₁ ν₂ ℓ hpd.isUnit]
-    exact hpd.energyOpNorm_le_l2_opNorm _
+    exact (hpd.energyOpNorm_eq_l2_opNorm _).le
   have hX' (ν : ℕ) : ‖CFC.sqrt Q * CFC.sqrt A * (1 - (‖A‖⁻¹ : ℝ) • A) ^ ν‖ ≤
       √(C_A * richardsonEta (2 * ν)) := by
     refine (le_abs_self _).trans (Real.abs_le_sqrt ?_)

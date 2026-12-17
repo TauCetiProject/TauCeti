@@ -53,8 +53,8 @@ the minimiser.
 * `Matrix.energyNorm_conjTranspose_mul_self`, `Matrix.PosSemidef.energyNorm_eq_norm_sqrt_mulVec`:
   the energy norm of `v` for `Lᴴ L` is `‖L v‖`, and for a positive semidefinite `A` it is
   `‖A^{1/2} v‖`.
-* `Matrix.PosDef.energyNorm_mulVec_le`, `Matrix.PosDef.energyOpNorm_le_l2_opNorm`: for positive
-  definite `A`, `‖M v‖_A ≤ ‖M‖_A ‖v‖_A` and `‖M‖_A ≤ ‖A^{1/2} M A^{-1/2}‖`.
+* `Matrix.PosDef.energyNorm_mulVec_le`, `Matrix.PosDef.energyOpNorm_eq_l2_opNorm`: for positive
+  definite `A`, `‖M v‖_A ≤ ‖M‖_A ‖v‖_A` and `‖M‖_A = ‖A^{1/2} M A^{-1/2}‖`.
 * `Matrix.PosDef.energyOpNorm_mul_le`, `Matrix.PosDef.energyOpNorm_add_le`: for positive definite
   `A`, the energy operator norm is submultiplicative and satisfies the triangle inequality.
 -/
@@ -240,12 +240,6 @@ theorem PosDef.energyNorm_mulVec_le_l2_opNorm_mul {A : Matrix ι ι 𝕜} (hA : 
   simpa only [hA.posSemidef.energyNorm_eq_norm_sqrt_mulVec,
     PiLp.coe_symm_continuousLinearEquiv] using h
 
-/-- For positive definite `A`, the energy norm of `M` is at most the spectral norm of
-`A^{1/2} M A^{-1/2}`. -/
-theorem PosDef.energyOpNorm_le_l2_opNorm {A : Matrix ι ι 𝕜} (hA : A.PosDef) (M : Matrix ι ι 𝕜) :
-    energyOpNorm A M ≤ ‖CFC.sqrt A * M * (CFC.sqrt A)⁻¹‖ :=
-  energyOpNorm_le (norm_nonneg _) (hA.energyNorm_mulVec_le_l2_opNorm_mul M)
-
 omit [DecidableEq ι] in
 /-- For positive definite `A`, `‖M v‖_A ≤ ‖M‖_A ‖v‖_A` for every `v`. -/
 theorem PosDef.energyNorm_mulVec_le {A : Matrix ι ι 𝕜} (hA : A.PosDef) (M : Matrix ι ι 𝕜)
@@ -260,6 +254,17 @@ theorem PosDef.energyNorm_mulVec_le {A : Matrix ι ι 𝕜} (hA : A.PosDef) (M :
     exact h
   rw [← div_le_iff₀ hpos, energyOpNorm_def]
   exact le_csInf ⟨_, hmem⟩ fun c hc ↦ (div_le_iff₀ hpos).2 (hc.2 v)
+
+/-- For positive definite `A`, the energy operator norm of `M` equals the spectral norm of
+`A^{1/2} M A^{-1/2}`. -/
+theorem PosDef.energyOpNorm_eq_l2_opNorm {A : Matrix ι ι 𝕜} (hA : A.PosDef) (M : Matrix ι ι 𝕜) :
+    energyOpNorm A M = ‖CFC.sqrt A * M * (CFC.sqrt A)⁻¹‖ := by
+  refine le_antisymm (energyOpNorm_le (norm_nonneg _) (hA.energyNorm_mulVec_le_l2_opNorm_mul M)) ?_
+  refine l2_opNorm_le_of_forall_norm_mulVec_le _ (energyOpNorm_nonneg _ _) fun w ↦ ?_
+  have h := hA.energyNorm_mulVec_le M ((CFC.sqrt A)⁻¹ *ᵥ WithLp.ofLp w)
+  simpa only [hA.posSemidef.energyNorm_eq_norm_sqrt_mulVec, PiLp.coe_symm_continuousLinearEquiv,
+    mulVec_mulVec, Matrix.mul_nonsing_inv _ hA.isUnit_det_sqrt, one_mulVec,
+    WithLp.toLp_ofLp, Matrix.mul_assoc] using h
 
 omit [DecidableEq ι] in
 /-- The energy operator norm of the zero matrix is zero. -/
