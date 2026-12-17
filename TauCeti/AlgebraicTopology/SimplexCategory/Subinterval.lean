@@ -123,4 +123,41 @@ lemma subinterval_zero_eq_id {n : ℕ} (h : 0 + n ≤ n) : subinterval 0 n h = �
   rw [Fin.ext_iff]
   simp
 
+/-! ### Faces of a front face followed by a back face
+
+The coface maps `⦋k + q⦌ ⟶ ⦋k + q + 1⦌` omit either a vertex `i ≤ k` (the index `Fin.castAdd`)
+or a vertex `k + 1 + j` (the index `Fin.natAdd`). The following identities say how such a face
+meets the front face `0, …, k` and the back face `k, …, k + q` of `⦋k + q⦌`. They are the
+bookkeeping behind the coboundary formulas of the Alexander–Whitney cap and cup products. -/
+
+/-- A positive face of the back face is the back face of a face omitting a later vertex. -/
+lemma δ_succ_comp_subinterval {k q : ℕ} (j : Fin (q + 1)) :
+    δ j.succ ≫ subinterval k (q + 1) (by omega) =
+      subinterval k q (by omega) ≫
+        δ (Fin.cast (by omega : k + 1 + (q + 1) = k + q + 2) (Fin.natAdd (k + 1) j)) :=
+  δ_comp_subinterval _ _ (by simp only [Fin.val_succ, Fin.val_cast, Fin.val_natAdd]; omega) _
+
+/-- A face omitting a vertex of the front `k`-face restricts it to a face of the front
+`(k + 1)`-face. -/
+lemma subinterval_zero_comp_δ_castAdd {k q : ℕ} (i : Fin (k + 1)) :
+    subinterval 0 k (by omega) ≫
+        δ (Fin.cast (by omega : k + 1 + (q + 1) = k + q + 2) (Fin.castAdd (q + 1) i)) =
+      δ i.castSucc ≫ subinterval 0 (k + 1) (by omega) :=
+  (δ_comp_subinterval _ _ (by simp only [Fin.val_castSucc, Fin.val_cast, Fin.val_castAdd]; omega)
+    _).symm
+
+/-- A face omitting a vertex of the front `k`-face shifts the back `q`-face. -/
+lemma subinterval_comp_δ_castAdd {k q : ℕ} (i : Fin (k + 1)) :
+    subinterval k q (by omega) ≫
+        δ (Fin.cast (by omega : k + 1 + (q + 1) = k + q + 2) (Fin.castAdd (q + 1) i)) =
+      subinterval (k + 1) q (by omega) :=
+  subinterval_comp_δ_of_le _ (by simp only [Fin.val_cast, Fin.val_castAdd]; omega) _
+
+/-- A face omitting a vertex after the front `k`-face keeps it. -/
+lemma subinterval_zero_comp_δ_natAdd {k q : ℕ} (j : Fin (q + 1)) :
+    subinterval 0 k (by omega) ≫
+        δ (Fin.cast (by omega : k + 1 + (q + 1) = k + q + 2) (Fin.natAdd (k + 1) j)) =
+      subinterval 0 k (by omega) :=
+  subinterval_comp_δ_of_lt _ (by simp only [Fin.val_cast, Fin.val_natAdd]; omega) _
+
 end TauCeti.SimplexCategory

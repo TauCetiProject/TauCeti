@@ -33,8 +33,9 @@ In particular, on a σ-compact Hausdorff topological group, the scalar function
 continuous-generator step in measurable convolution arguments, without asserting that group
 multiplication itself is measurable for the product Borel σ-algebra.
 
-We also record `OpensMeasurableSpace.of_prod_left`: if the product `X × Y` with a nonempty second
-factor is an `OpensMeasurableSpace` for the product σ-algebra, then so is `X`.
+The lemmas `OpensMeasurableSpace.of_prod_left` and `OpensMeasurableSpace.of_prod_right` show that
+if the product σ-algebra contains the open sets of `X × Y`, then each factor has measurable open
+sets provided the other factor is nonempty.
 -/
 
 public section
@@ -125,3 +126,13 @@ theorem OpensMeasurableSpace.of_prod_left {X Y : Type*} [TopologicalSpace X] [Me
   have : s = (fun x => (x, b)) ⁻¹' (s ×ˢ univ) := by simp
   rw [this]
   exact (hs.prod isOpen_univ).measurableSet.preimage (measurable_prodMk_right)
+
+/-- If the product σ-algebra on `X × Y` contains every open set and `X` is nonempty, then every
+open set of `Y` is measurable. -/
+theorem OpensMeasurableSpace.of_prod_right {X Y : Type*} [TopologicalSpace X] [MeasurableSpace X]
+    [TopologicalSpace Y] [MeasurableSpace Y] [Nonempty X] [OpensMeasurableSpace (X × Y)] :
+    OpensMeasurableSpace Y := by
+  have : OpensMeasurableSpace (Y × X) :=
+    opensMeasurableSpace_iff_forall_measurableSet.2 fun s hs ↦
+      measurableSet_swap_iff.1 (hs.preimage continuous_swap).measurableSet
+  exact OpensMeasurableSpace.of_prod_left (Y := X)
