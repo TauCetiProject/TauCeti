@@ -244,16 +244,12 @@ theorem IsTransitive.exists_mem_isFunc_subset (hC : M ⊨ set.choice) {R : ZFSet
     simp only [mem_singleton, exists_eq_left]
   have hdef : (Set.univ : Set M).Definable Language.set
       {v : Fin 2 → M | (v 1 : ZFSet.{u}) = R ∩ prod {(v 0 : ZFSet.{u})} y} := by
-    have hR' : (Set.univ : Set M).Definable Language.set
-        {w : Fin 2 ⊕ Unit → M | (w (Sum.inr ()) : ZFSet.{u}) ∈ R} :=
-      Set.Definable.ofPred_const (L := Language.set) (p := fun (w : Fin 2 ⊕ Unit → M) (S : M) ↦
-        (w (Sum.inr ()) : ZFSet.{u}) ∈ (S : ZFSet.{u})) (definable_mem _ _ _)
-        (Set.mem_univ ⟨R, hR⟩)
     have h' : (Set.univ : Set M).Definable Language.set {v : Fin 2 → M | ∀ t : M,
         (t : ZFSet.{u}) ∈ (v 1 : ZFSet.{u}) ↔
           (t : ZFSet.{u}) ∈ R ∧ ∃ b ∈ y, (t : ZFSet.{u}) = pair (v 0 : ZFSet.{u}) b} :=
       Set.Definable.ofPred_forall ((definable_mem _ _ _).ofPred_iff
-        (hR'.inter (hM.definable_exists_mem hy (hM.definable_eq_pair _ _ _ _))))
+        ((definable_mem_const hR (Sum.inr ())).inter
+          (hM.definable_exists_mem hy (hM.definable_eq_pair _ _ _ _))))
     convert h' using 1
     ext v
     simp only [Set.mem_ofPred_eq]

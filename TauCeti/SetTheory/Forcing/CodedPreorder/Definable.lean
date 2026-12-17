@@ -47,8 +47,7 @@ definable over `M`, with the set of conditions as a parameter. -/
 theorem definable_mem_carrier (i : α) :
     (Set.univ : Set M).Definable Language.set
       {v : α → M | (v i : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u})} :=
-  Set.Definable.ofPred_const (L := Language.set) (p := fun (v : α → M) (C : M) ↦
-    (v i : ZFSet.{u}) ∈ (C : ZFSet.{u})) (definable_mem _ _ _) (Set.mem_univ P.carrier)
+  definable_mem_const P.carrier.prop i
 
 /-- Over a transitive set `M`, the condition `⟨x, y⟩ ∈ R` for the code `R` of the order of a
 preorder coded in `M`, between entries of a tuple of elements of `M`, is definable over `M`, with
