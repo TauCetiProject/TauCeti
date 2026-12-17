@@ -35,7 +35,7 @@ supplies its inputs at the output end, uniformly in `R`, and the resulting gluin
 
 * **The output end as a band chart.** The band chart of the output end
   (`TauCeti.Floer.movingEndsOutputBandChart`) has chart `φ'_∞`, which beyond the height `0` lies
-  outside the disc `|w| ≤ 2`. If the centers lie in the disc `|w| ≤ 3 / 2`, as those of the
+  in the region `|w| ≥ 2`. If the centers lie in the disc `|w| ≤ 3 / 2`, as those of the
   associativity path do (`TauCeti.Floer.norm_associativityCenter_le`), the chart lands in `U`
   there, and the conformal factor `r √ρ` of the metric read in it lies between `π` and
   `2π √(16 |ι| + 1)` (`TauCeti.Floer.movingEndsOutputBandChart_chart_mem`,

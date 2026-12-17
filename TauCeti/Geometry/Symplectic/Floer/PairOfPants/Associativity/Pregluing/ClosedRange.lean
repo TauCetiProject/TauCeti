@@ -72,16 +72,6 @@ namespace TauCeti.SymplecticForm
 
 open Floer
 
-/-- Beyond the height `1` of the output end, the output end chart avoids every center of the
-associativity configuration with plumbing factor `e^{-2πL} / 4`, for `L ≥ 0`. -/
-private theorem equivRealProdCLM_symm_positiveEndChart_inf_ne_associativityCenter {L : ℝ}
-    (hL : 0 ≤ L) (τ : ℝ) {ζ : ℝ × ℝ} (hζ : 1 < ζ.1) (j : Fin 3) :
-    Complex.equivRealProdCLM.symm (positiveEndChart inf ζ) ≠
-      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ j :=
-  equivRealProdCLM_symm_positiveEndChart_inf_ne
-    (fun i ↦ (norm_associativityCenter_le_of_nonneg hL τ i).trans
-      (by linarith [add_one_le_exp (2 * π), pi_pos])) hζ j
-
 section OutputEnd
 
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]

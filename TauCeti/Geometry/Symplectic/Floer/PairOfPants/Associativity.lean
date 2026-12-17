@@ -61,7 +61,9 @@ stated, and `N`, `N'` are the neck data of the two compositions
   `TauCeti.Floer.associativityPerturbation_positiveEndChart_inf_apply_one_eq_and_apply_I_eq`.
   That analysis also asks of the configuration at `τ` nonzero scales, disjoint input discs and
   input discs inside the disc of radius `2 e^{2π}`, which hold for `L ≥ 0`
-  (`TauCeti.Floer.associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le`);
+  (`TauCeti.Floer.associativityScale_ne_zero_and_pairwise_add_le_norm_sub_and_norm_add_le`),
+  and beyond the height `1` the output end chart misses the moving punctures
+  (`TauCeti.Floer.equivRealProdCLM_symm_positiveEndChart_inf_ne_associativityCenter`);
 * for `L > 4` it is `C^n` jointly in the neck length `L`, `τ`, the domain point and the target
   point, away from the three moving input punctures
   (`TauCeti.Floer.contMDiffAt_associativityPerturbation`, with
@@ -540,6 +542,17 @@ theorem associativityPerturbation_positiveEndChart_inf_apply_one_eq_and_apply_I_
         (Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)) y Complex.I := by
   rw [associativityPerturbation_positiveEndChart_inf_eq hL hHout hζ]
   exact ⟨rfl, rfl⟩
+
+/-- **The output end misses the moving punctures.** Beyond the height `1` of the output end, the
+positive end chart `φ'_∞` avoids every center of the associativity configuration at `τ` with
+plumbing factor `e^{-2πL} / 4`, for `L ≥ 0`. -/
+theorem equivRealProdCLM_symm_positiveEndChart_inf_ne_associativityCenter (hL : 0 ≤ L)
+    (τ : ℝ) {ζ : ℝ × ℝ} (hζ : 1 < ζ.1) (j : Fin 3) :
+    Complex.equivRealProdCLM.symm (positiveEndChart inf ζ) ≠
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ j :=
+  equivRealProdCLM_symm_positiveEndChart_inf_ne
+    (fun i ↦ (norm_associativityCenter_le_of_nonneg hL τ i).trans
+      (by linarith [add_one_le_exp (2 * π), pi_pos])) hζ j
 
 /-! ### Smoothness -/
 

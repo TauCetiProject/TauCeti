@@ -38,7 +38,7 @@ supplies these transfers, at the output end and at every input end.
   `TauCeti.Floer.movingEndsInputBandChart`), of conformal scale `2π |ψ_i(ζ) - c i|`
   (`TauCeti.Floer.movingEndsInputBandChart_scale_eq`).
 * **The conformal factor of the output end.** Beyond the height `0` the output end chart lies
-  outside the disc `|w| ≤ 2`. There the conformal factor `r √ρ` of the cylindrical metric read in
+  in the region `|w| ≥ 2`. There the conformal factor `r √ρ` of the cylindrical metric read in
   it is at least `π`
   (`TauCeti.Floer.pi_le_movingEndsOutputBandChart_scale_mul_sqrt_movingEndsWeight`), and if every
   center lies in the disc `|w| ≤ 3 / 2`, the chart misses the centers and the factor
@@ -155,7 +155,7 @@ theorem ne_movingEndsOutputBandChart_center_iff {z : ℝ × ℝ} :
 /-! ### The conformal factor on the output end -/
 
 /-- **The output end misses centers in the disc of radius `3 / 2`.** Beyond the height `0`, the
-output end chart `φ'_∞` lies outside the disc `|w| ≤ 2`, so it lands in the sphere with moving
+output end chart `φ'_∞` lies in the region `|w| ≥ 2`, so it lands in the sphere with moving
 input ends when every center satisfies `|c i| ≤ 3 / 2`. -/
 theorem movingEndsOutputBandChart_chart_mem (hc : ∀ i, ‖c i‖ ≤ 3 / 2) {ζ : ℝ × ℝ}
     (hζ : 0 ≤ ζ.1) :
