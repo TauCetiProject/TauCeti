@@ -8,8 +8,6 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.ClassFunction.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Conjugation.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.TwoSidedTranslation
-public import TauCeti.Algebra.Bialgebra.ComoduleAlgebra.Basic
-
 
 /-!
 # The conjugation action of an affine group on itself as a comodule algebra
