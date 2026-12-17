@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.GluedSolution
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Exhaustion
+import TauCeti.Analysis.Normed.Operator.ApproximateInverse
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.Conformal.Regularity
 
 /-!
@@ -35,7 +36,7 @@ norms tending to zero.
   the class of its jet is an element of `W^{1,p}_0(S)`
   (`TauCeti.Floer.toLp_orthonormalJet_mem_W1p_thricePuncturedSphereReal`), whose norm, the `Lᵖ`
   norm of the jet, tends to zero, so it is eventually at most any given `δ > 0`
-  (`TauCeti.Floer.eventually_exists_ae_eq_orthonormalJet_and_norm_le`).
+  (`TauCeti.ConformalSobolev.eventually_exists_ae_eq_orthonormalJet_and_norm_le`).
 * **The pairs of pants are weak solutions near `w_{R_k}`.** Each `w_k` is a classical solution, so
   `w_{R_k} + ξ_k` solves the Floer equation in the orthonormal frame
   (`TauCeti.SymplecticForm.ae_floerConformal_add_of_floerOperator_eq_zero`).
@@ -137,25 +138,10 @@ private theorem exists_nonneg_eventually_norm_floerConformalW1pOperator_preglueE
     isOpen_thricePuncturedSphereReal.measurableSet
   refine ⟨1 + max CJ 0 + (K * max B' 0 + L), by positivity, ?_⟩
   filter_upwards [hB', eventually_ge_atTop 1] with R hBR hR1 y
-  set w := preglueEnd q x u v R
-  have hBw : ∀ᵐ z ∂areaMeasure thricePuncturedSphereReal cylindricalWeight,
-      ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ w z (0, 1)‖ ≤ max B' 0 :=
-    hS.mono fun z hz ↦ (hBR z hz).trans (le_max_left _ _)
-  have hM := ω.memLp_top_floerConformalJetCoeff hS hJc hJ'c hG'c
-    isWeight_cylindricalWeight.aemeasurable
-    (aestronglyMeasurable_preglueEnd hxc hxp hu.continuousOn hv.continuous hvp hR1) hJC hJ'K hG'K
-    (fun z ↦ hJ z _) (fun z ↦ hG z _) (fun z ↦ hKs z _) (fun z ↦ hKt z _) hBw
-  -- At every point the coefficient field is `(J, J'(·) (ρ^(-1/2) ∂t w) + G')`.
-  have hcoeff : ∀ᵐ z ∂areaMeasure thricePuncturedSphereReal cylindricalWeight,
-      ‖ω.floerConformalJetCoeff cylindricalWeight
-        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt w z‖ ≤
-        1 + max CJ 0 + (K * max B' 0 + L) := by
-    filter_upwards [hBw] with z hz
-    rw [ω.floerConformalJetCoeff_eq_firstOrderJetCoeff (hJ z _) (hG z _) (hKs z _) (hKt z _)]
-    exact norm_firstOrderJetCoeff_flip_add_le ((hJC z _).trans (le_max_left _ _)) (hJ'K z _)
-      (hG'K z _) hz
-  rw [floerConformalW1pOperator_def, ContinuousLinearMap.comp_apply]
-  exact norm_jetOperator_apply_le hM hcoeff _
+  exact ω.norm_floerConformalW1pOperator_apply_le isWeight_cylindricalWeight hJc hJ'c hG'c
+    (aestronglyMeasurable_preglueEnd hxc hxp hu.continuousOn hv.continuous hvp hR1)
+    (fun z y ↦ (hJC z y).trans (le_max_left _ _)) hJ hJ'K hG hG'K hKs hKt
+    (hS.mono fun z hz ↦ (hBR z hz).trans (le_max_left _ _)) y
 
 /-- **Floer pairs of pants converging to a broken pair of pants are glued solutions.** Let
 `2 < p < ∞`. Under the hypotheses of `TauCeti.SymplecticForm.`
@@ -302,9 +288,10 @@ theorem exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_su
   set δ := min r (ε / c)
   have hδ : 0 < δ := lt_min hr (div_pos hε (by linarith))
   -- The classes `ξ_k ∈ W^{1,p}_0(S)` of the jets of `w_k - w_{R_k}` eventually have `‖ξ_k‖ ≤ δ`.
-  have hsmall := eventually_exists_ae_eq_orthonormalJet_and_norm_le hpt
+  have hsmall := eventually_exists_ae_eq_orthonormalJet_and_norm_le
     (f := fun k ↦ w k - preglueEnd q x u v (max 1 (R k)))
-    (fun k ↦ (hw k).sub (contDiffOn_preglueEnd hx2 hxp hu hv hvp (le_max_left _ _)))
+    (fun k ↦ toLp_orthonormalJet_mem_W1p_thricePuncturedSphereReal hpt
+      ((hw k).sub (contDiffOn_preglueEnd hx2 hxp hu hv hvp (le_max_left _ _))))
     ((hwj.and hmax).mono fun k ⟨h, hk⟩ ↦ by simpa only [hk] using h)
     (hwlim.congr' (hmax.mono fun k hk ↦ by simp only [hk])) hδ
   filter_upwards [hsmall, hmax, hR.eventually hev, hR.eventually hb] with k ⟨ξk, hkae, hk⟩ hkm
@@ -320,14 +307,11 @@ theorem exists_pos_forall_eventually_exists_rightInverse_ae_eq_orthonormalJet_su
   refine ⟨Q, hQR, hQn, ξk, hkae, ?_, ?_, hξF, fun η hη hηF hηk ↦ ?_⟩
   · exact hk.trans ((min_le_right _ _).trans (div_le_self hε.le hc1))
   · -- The kernel component is at most `(1 + ‖Q‖ b) ‖ξ_k‖ ≤ c δ ≤ ε`.
-    calc _ ≤ ‖ξk‖ + ‖Q‖ * (b * ‖ξk‖) := (norm_sub_le _ _).trans (add_le_add_right
-            ((le_opNorm _ _).trans (mul_le_mul_of_nonneg_left (hbk _) (norm_nonneg _))) _)
-      _ ≤ ‖ξk‖ + max C₁ 0 * (b * ‖ξk‖) := add_le_add_right (mul_le_mul_of_nonneg_right
-            (hQn.trans (le_max_left _ _)) (mul_nonneg hb0 (norm_nonneg _))) _
-      _ = ‖ξk‖ * c := by rw [hc]; ring
-      _ ≤ δ * c := mul_le_mul_of_nonneg_right hk (by linarith)
-      _ ≤ ε := (mul_le_mul_of_nonneg_right (min_le_right _ _) (by linarith)).trans
-            (div_mul_cancel₀ ε (by linarith)).le
+    calc _ ≤ c * ‖ξk‖ :=
+          norm_sub_apply_le_of_opNorm_le_of_norm_le Q (hQn.trans (le_max_left _ _)) (hbk _)
+      _ ≤ c * δ := mul_le_mul_of_nonneg_left hk (by linarith)
+      _ ≤ c * (ε / c) := mul_le_mul_of_nonneg_left (min_le_right _ _) (by linarith)
+      _ = ε := mul_div_cancel₀ ε (by linarith)
   · -- Two solutions in the ball of radius `r` with equal kernel components agree.
     have hle := hinj η ξk hη (hk.trans (min_le_left _ _)) hηF hξF
     rw [hηk, sub_self, norm_zero, mul_zero] at hle
