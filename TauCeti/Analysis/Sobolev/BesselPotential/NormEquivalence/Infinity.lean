@@ -301,11 +301,8 @@ private theorem abs_trapezoid_le (x : ℝ) : |trapezoid x| ≤ 1 := by
 
 private theorem ae_hasDerivAt_trapezoid :
     ∀ᵐ x ∂(volume : Measure ℝ), HasDerivAt trapezoid (trapezoidDeriv x) x := by
-  filter_upwards [ae_hasDerivAt_ramp (s := 0) one_pos, ae_hasDerivAt_ramp (s := 2) one_pos]
-    with x h₁ h₂
-  convert h₁.sub h₂ using 1
-  · rfl
-  · norm_num [trapezoidDeriv]
+  filter_upwards [ae_hasDerivAt_ramp_sub_ramp (s := 0) (t := 2) one_pos one_pos] with x h
+  exact h.congr_deriv (by norm_num [trapezoidDeriv])
 
 /-- The derivative `1_{[0, 1]} - 1_{[2, 3]}` of the trapezoid as an element of `L²(ℝ)`. -/
 private abbrev trapezoidDeriv₂ : Lp ℝ 2 (volume : Measure ℝ) :=

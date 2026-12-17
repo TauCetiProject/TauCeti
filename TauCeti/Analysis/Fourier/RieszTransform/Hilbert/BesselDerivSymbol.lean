@@ -53,18 +53,32 @@ theorem memLp_top_besselDerivSymbol : MemLp besselDerivSymbol ∞ volume :=
 
 /-- The difference `ξ (1 + ξ²)^{-1/2} - sign ξ` between `TauCeti.besselDerivSymbol` and the symbol
 `sign ξ` of `i H`, where `H` is the Hilbert transform. -/
-abbrev besselDerivSymbolSubSign (ξ : ℝ) : ℂ :=
-  ((inner ℝ ξ (1 : ℝ) * (1 + ‖ξ‖ ^ 2) ^ (-1 / 2 : ℝ) - 1 * Real.sign ξ : ℝ) : ℂ)
+def besselDerivSymbolSubSign (ξ : ℝ) : ℂ := besselDerivSymbol ξ - Real.sign ξ
+
+/-- `TauCeti.besselDerivSymbolSubSign` is `TauCeti.besselDerivSymbol` minus `sign ξ`. -/
+theorem besselDerivSymbolSubSign_apply (ξ : ℝ) :
+    besselDerivSymbolSubSign ξ = besselDerivSymbol ξ - Real.sign ξ :=
+  (rfl)
+
+/-- `TauCeti.besselDerivSymbolSubSign` is the complexification of the real function estimated in
+`TauCeti.abs_inner_mul_one_add_norm_sq_rpow_neg_half_sub_mul_sign_le` at `v = 1`. -/
+private theorem besselDerivSymbolSubSign_eq_ofReal (ξ : ℝ) :
+    besselDerivSymbolSubSign ξ =
+      ((inner ℝ ξ (1 : ℝ) * (1 + ‖ξ‖ ^ 2) ^ (-1 / 2 : ℝ) - 1 * Real.sign ξ : ℝ) : ℂ) := by
+  rw [besselDerivSymbolSubSign_apply, besselDerivSymbol]
+  push_cast
+  ring
 
 /-- The symbol `ξ (1 + ξ²)^{-1/2}` differs from `sign ξ` by at most `(1 + ξ²)⁻¹`. -/
 theorem norm_besselDerivSymbolSubSign_le (ξ : ℝ) :
     ‖besselDerivSymbolSubSign ξ‖ ≤ (1 + ξ ^ 2)⁻¹ := by
-  rw [Complex.norm_real, Real.norm_eq_abs]
+  rw [besselDerivSymbolSubSign_eq_ofReal, Complex.norm_real, Real.norm_eq_abs]
   simpa using abs_inner_mul_one_add_norm_sq_rpow_neg_half_sub_mul_sign_le 1 ξ
 
 /-- The difference `ξ (1 + ξ²)^{-1/2} - sign ξ` is integrable. -/
-theorem memLp_one_besselDerivSymbolSubSign : MemLp besselDerivSymbolSubSign 1 volume :=
-  memLp_one_iff_integrable.2
+theorem memLp_one_besselDerivSymbolSubSign : MemLp besselDerivSymbolSubSign 1 volume := by
+  rw [funext besselDerivSymbolSubSign_eq_ofReal]
+  exact memLp_one_iff_integrable.2
     (integrable_inner_mul_one_add_norm_sq_rpow_neg_half_sub_mul_sign 1).ofReal
 
 /-- The difference `ξ (1 + ξ²)^{-1/2} - sign ξ` is bounded by `1`. -/
@@ -99,11 +113,11 @@ theorem fourierMultiplierCLM_besselDerivSymbol_eq (f : Lp ℂ 2 (volume : Measur
       Lp.coeFn_add (Complex.I • rieszSymbolLp 1) (memLp_top_besselDerivSymbolSubSign.toLp _),
       Lp.coeFn_smul Complex.I (rieszSymbolLp (1 : ℝ)), coeFn_rieszSymbolLp (1 : ℝ),
       memLp_top_besselDerivSymbolSubSign.coeFn_toLp] with ξ h₁ h₂ h₃ h₄ h₅
-    rw [h₁, h₂, Pi.add_apply, h₃, Pi.smul_apply, h₄, h₅]
-    simp only [besselDerivSymbol, besselDerivSymbolSubSign, rieszSymbol_real, smul_eq_mul]
+    rw [h₁, h₂, Pi.add_apply, h₃, Pi.smul_apply, h₄, h₅, besselDerivSymbolSubSign_apply,
+      rieszSymbol_real, smul_eq_mul]
     push_cast
     linear_combination (Real.sign ξ : ℂ) * Complex.I_sq
-  rw [hσ, Lp.fourierMultiplierCLM_add, Lp.fourierMultiplierCLM_smul, rieszTransform_def]
-  rfl
+  rw [hσ, Lp.fourierMultiplierCLM_add, Lp.fourierMultiplierCLM_smul, rieszTransform_def,
+    add_apply, smul_apply]
 
 end TauCeti

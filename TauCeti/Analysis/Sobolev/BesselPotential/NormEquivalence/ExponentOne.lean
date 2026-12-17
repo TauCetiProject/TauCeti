@@ -391,11 +391,8 @@ private theorem abs_rampTrapezoid_le {ε : ℝ} (hε : 0 < ε) (hε₁ : ε ≤ 
 
 private theorem ae_hasDerivAt_rampTrapezoid {ε : ℝ} (hε : 0 < ε) :
     ∀ᵐ x ∂(volume : Measure ℝ), HasDerivAt (rampTrapezoid ε) (rampTrapezoidDeriv ε x) x := by
-  filter_upwards [ae_hasDerivAt_ramp (s := -ε) hε, ae_hasDerivAt_ramp (s := 1) one_pos]
-    with x h₁ h₂
-  convert h₁.sub h₂ using 1
-  · rfl
-  · norm_num [rampTrapezoidDeriv]
+  filter_upwards [ae_hasDerivAt_ramp_sub_ramp (s := -ε) (t := 1) hε one_pos] with x h
+  exact h.congr_deriv (by norm_num [rampTrapezoidDeriv])
 
 /-- The derivative of `rampTrapezoid ε` as an element of `L²(ℝ)`. -/
 private abbrev rampTrapezoidDeriv₂ (ε : ℝ) : Lp ℝ 2 (volume : Measure ℝ) :=
@@ -428,11 +425,7 @@ private theorem eLpNorm_one_rampTrapezoidDeriv_le {ε : ℝ} (hε : 0 < ε) :
   refine (eLpNorm_sub_le le_rfl).trans ?_
   rw [eLpNorm_indicator_const measurableSet_Ioo.nullMeasurableSet one_ne_zero ENNReal.one_ne_top,
     eLpNorm_indicator_const measurableSet_Ioo.nullMeasurableSet one_ne_zero ENNReal.one_ne_top]
-  simp only [ENNReal.toReal_one, div_one, ENNReal.rpow_one, Real.volume_Ioo, eNorm_one, one_mul,
-    sub_neg_eq_add, zero_add]
-  rw [← ofReal_norm, Real.norm_of_nonneg (inv_nonneg.2 hε.le),
-    ← ENNReal.ofReal_mul (inv_nonneg.2 hε.le), inv_mul_cancel₀ hε.ne']
-  norm_num
+  norm_num [Real.volume_Ioo, ← ofReal_norm, abs_of_pos hε, ← ENNReal.ofReal_mul, hε.le, hε.ne']
 
 private theorem eLpNorm_one_ofRealCLM_compLp_rampTrapezoidDeriv₂_le {ε : ℝ} (hε : 0 < ε) :
     eLpNorm (Complex.ofRealCLM.compLp (rampTrapezoidDeriv₂ ε)) 1 volume ≤ 2 := by
@@ -505,9 +498,10 @@ private theorem ae_inv_le_norm_rieszTransform_rampTrapezoidDeriv₂ {ε : ℝ} (
           (Lp.coeFn_sub (rieszTransform ℂ (1 : ℝ) (rampIndicator ε))
             (rieszTransform ℂ (1 : ℝ) indicatorIcc₁₂)))),
     ae_restrict_mem measurableSet_Ioo] with x ⟨h₁, h₂, hsub⟩ hx
-  rw [hsub, Pi.sub_apply, h₁ fun h ↦ hx.1.not_ge h.2, h₂ fun h ↦ hx.2.not_ge h.1,
-    Complex.real_smul, Complex.real_smul, ← Complex.ofReal_inv, ← Complex.ofReal_mul, mul_one,
-    ← Complex.ofReal_sub, Complex.norm_real, Real.norm_eq_abs]
+  rw [hsub, Pi.sub_apply, h₁ fun h ↦ hx.1.not_ge h.2, h₂ fun h ↦ hx.2.not_ge h.1]
+  simp only [Complex.real_smul, mul_one]
+  norm_cast
+  rw [Real.norm_eq_abs]
   refine le_trans ?_ (le_abs_self _)
   have hL₁ : ε / (x + ε) ≤ Real.log ((x - -ε) / (x - 0)) := by
     simpa using Real.sub_div_sub_le_log_div_sub (a := -ε) (b := 0) (by linarith [hx.1]) hx.1
@@ -533,10 +527,9 @@ private theorem setIntegral_Ioo_inv_add_sub {ε : ℝ} (hε : 0 < ε) (A : ℝ) 
   rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le zero_le_one,
     intervalIntegral.integral_sub
       (((continuousOn_inv_add_Icc hε).intervalIntegrable_of_Icc zero_le_one).const_mul _)
-      intervalIntegrable_const, intervalIntegral.integral_const_mul,
-    intervalIntegral.integral_comp_add_right (fun x ↦ x⁻¹), zero_add,
-    integral_inv_of_pos hε (by linarith), intervalIntegral.integral_const]
-  simp [add_comm]
+      intervalIntegrable_const]
+  simp [intervalIntegral.integral_comp_add_right (fun x ↦ x⁻¹),
+    integral_inv_of_pos hε (by linarith : 0 < 1 + ε)]
 
 /-- The bound `2 ‖ψ‖₁` for the multiplier `S` with the integrable symbol
 `ψ = besselDerivSymbolSubSign`, applied to the derivatives of the trapezoids. -/

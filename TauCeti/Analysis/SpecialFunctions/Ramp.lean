@@ -187,14 +187,22 @@ theorem memLp_deriv_ramp {s δ : ℝ} (hδ : 0 < δ) (p : ENNReal) :
   (memLp_indicator_const p measurableSet_Ioo.nullMeasurableSet δ⁻¹
     (Or.inr measure_Ioo_lt_top.ne)).ae_eq (deriv_ramp_ae_eq hδ).symm
 
+/-- For `δ₁, δ₂ > 0` the difference `ramp s δ₁ - ramp t δ₂` has, at almost every point, the
+difference of the normalized indicators of `(s, s + δ₁)` and `(t, t + δ₂)` as derivative. -/
+theorem ae_hasDerivAt_ramp_sub_ramp {s t δ₁ δ₂ : ℝ} (hδ₁ : 0 < δ₁) (hδ₂ : 0 < δ₂) :
+    ∀ᵐ x, HasDerivAt (ramp s δ₁ - ramp t δ₂)
+      ((Ioo s (s + δ₁)).indicator (fun _ ↦ δ₁⁻¹) x -
+        (Ioo t (t + δ₂)).indicator (fun _ ↦ δ₂⁻¹) x) x := by
+  filter_upwards [ae_hasDerivAt_ramp (s := s) hδ₁, ae_hasDerivAt_ramp (s := t) hδ₂] with y h₁ h₂
+  exact h₁.sub h₂
+
 /-- For `δ₁, δ₂ > 0` the derivative of `ramp s δ₁ - ramp t δ₂` is almost everywhere the
 difference of the normalized indicators of `(s, s + δ₁)` and `(t, t + δ₂)`. -/
 theorem deriv_ramp_sub_ramp_ae_eq {s t δ₁ δ₂ : ℝ} (hδ₁ : 0 < δ₁) (hδ₂ : 0 < δ₂) :
     deriv (ramp s δ₁ - ramp t δ₂) =ᵐ[volume] fun y ↦
       (Ioo s (s + δ₁)).indicator (fun _ ↦ δ₁⁻¹) y -
-        (Ioo t (t + δ₂)).indicator (fun _ ↦ δ₂⁻¹) y := by
-  filter_upwards [ae_hasDerivAt_ramp (s := s) hδ₁, ae_hasDerivAt_ramp (s := t) hδ₂] with y h₁ h₂
-  exact (h₁.sub h₂).deriv
+        (Ioo t (t + δ₂)).indicator (fun _ ↦ δ₂⁻¹) y :=
+  (ae_hasDerivAt_ramp_sub_ramp hδ₁ hδ₂).mono fun _ hx ↦ hx.deriv
 
 /-- For `δ₁, δ₂ > 0` the derivative of `ramp s δ₁ - ramp t δ₂` lies in every `Lᵖ`. -/
 theorem memLp_deriv_ramp_sub_ramp {s t δ₁ δ₂ : ℝ} (hδ₁ : 0 < δ₁) (hδ₂ : 0 < δ₂) (p : ENNReal) :

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.L2Multiplier.Basic
 import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.Analysis.Fourier.L2Multiplier.SquareIntegrableSymbol
 import TauCeti.Analysis.Fourier.LpSpace
 
 /-!
@@ -23,7 +24,8 @@ of an integrable function. Hence `T_m f` is essentially bounded:
 of the bound `‖T_m f‖_∞ ≤ ‖m‖₂ ‖f‖₂` for square-integrable symbols
 (`MeasureTheory.Lp.eLpNorm_fourierMultiplierCLM_top_le_of_memLp_two`): a multiplier whose symbol
 differs from that of another by an integrable function differs from it, on `L¹ ∩ L²`, by an
-operator from `L¹` to `L^∞`.
+operator from `L¹` to `L^∞`. Both are instances of the bound `‖T_m f‖_∞ ≤ ‖ψ • 𝓕 f‖₁`
+(`MeasureTheory.Lp.eLpNorm_fourierMultiplierCLM_top_le_of_integrable`).
 -/
 
 public section
@@ -69,23 +71,7 @@ theorem eLpNorm_fourierMultiplierCLM_top_le_of_memLp_one {m : Lp ℂ ∞ (volume
           exact TauCeti.eLpNorm_fourier_top_le _
   have hg₁ : MemLp g 1 volume := (memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2 <|
     hgψ.trans_lt (ENNReal.mul_lt_top hψ.eLpNorm_lt_top hf.eLpNorm_lt_top)
-  have hgm : ⇑(m • 𝓕 f : Lp F 2 (volume : Measure E)) =ᵐ[volume] g := by
-    filter_upwards [coeFn_lpSMul (r := 2) m (𝓕 f), hm] with ξ h₁ h₂
-    rw [h₁, Pi.smul_apply', h₂]
-  have hg₂ : MemLp g 2 volume := (Lp.memLp _).ae_eq hgm
-  have hT : fourierMultiplierCLM F m f = 𝓕⁻ (hg₂.toLp g) := by
-    rw [fourierMultiplierCLM_apply]
-    exact congrArg 𝓕⁻ (Lp.ext (hgm.trans hg₂.coeFn_toLp.symm))
-  -- `T_m f` is the inverse Fourier integral of the integrable function `g`.
-  have hgi : Integrable g volume := memLp_one_iff_integrable.1 hg₁
-  have hTg : ⇑(fourierMultiplierCLM F m f) =ᵐ[volume] 𝓕 g ∘ Neg.neg := by
-    rw [hT]
-    filter_upwards [hgi.coeFn_fourierInv_toLp hg₂] with x hx
-    rw [hx, Real.fourierInv_eq_fourier_neg, Function.comp_apply]
-  calc eLpNorm (fourierMultiplierCLM F m f) ∞ volume = eLpNorm (𝓕 g) ∞ volume := by
-        rw [eLpNorm_congr_ae hTg, eLpNorm_comp_measurePreserving
-          hgi.continuous_fourier.aestronglyMeasurable (Measure.measurePreserving_neg volume)]
-    _ ≤ eLpNorm g 1 volume := TauCeti.eLpNorm_fourier_top_le g
-    _ ≤ eLpNorm ψ 1 volume * eLpNorm f 1 volume := hgψ
+  exact (eLpNorm_fourierMultiplierCLM_top_le_of_integrable hm
+    (memLp_one_iff_integrable.1 hg₁)).trans hgψ
 
 end MeasureTheory.Lp
