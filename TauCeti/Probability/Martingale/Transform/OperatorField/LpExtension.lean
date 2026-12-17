@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Martingale.OnCover
 public import TauCeti.Probability.Martingale.Transform.OperatorField.Basic
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.LpOperator
 import TauCeti.Probability.Martingale.Convergence.Generated
 import TauCeti.Probability.Martingale.OnCover.Stopping
 
@@ -245,7 +246,9 @@ and `‖w‖ ≤ ‖u‖`. -/
 private theorem exists_isRelativeCondExp_iSup [SigmaFiniteFiltration μ ℱ] [Fact (1 ≤ p)]
     (u : Lp E p μ) : ∃ w : Lp E p μ, IsRelativeCondExp (iSup_le ℱ.le) μ u w ∧ ‖w‖ ≤ ‖u‖ :=
   have : SigmaFinite (μ.trim (iSup_le ℱ.le)) := sigmaFiniteTrim_mono _ (le_iSup ℱ 0)
-  Lp.exists_isRelativeCondExp_norm_le _ u
+  ⟨relativeCondExpLpCLM ℝ p (iSup_le ℱ.le) u, isRelativeCondExp_relativeCondExpLpCLM _ u,
+    (ContinuousLinearMap.le_of_opNorm_le _ (norm_relativeCondExpLpCLM_le _) u).trans_eq
+      (one_mul _)⟩
 
 /-- Let `f` be a family of relative conditional expectations of `u ∈ Lᵖ` with backward limit
 `c`. If the transform is bounded by `K` on finite tests, its truncations eventually lie in `Lᵖ`
@@ -378,7 +381,7 @@ private theorem eq_of_forall_finiteTest [SigmaFiniteFiltration μ ℱ] [Fact (1 
     (hST : ∀ ⦃a b : ℤ⦄, a ≤ b → ∀ ⦃g : ℤ → Ω → E⦄, MartingaleOnCover g ℱ μ →
       (∀ j ≤ a, g j = g a) → (∀ j, b ≤ j → g j = g b) → ∀ u : Lp E p μ, u =ᵐ[μ] g b →
       S u =ᵐ[μ] T u) {w : Lp E p μ} (hw : AEStronglyMeasurable[⨆ j, ℱ j] w μ) : S w = T w := by
-  refine (isClosed_eq S.continuous T.continuous).closure_subset_iff.2 ?_
+  refine Set.EqOn.closure ?_ S.continuous T.continuous
     (mem_closure_setOf_ae_eq_martingaleOnCover hp hp_top hw)
   rintro u ⟨_, _, hab, _, hg, hga, hgb, hu⟩
   exact Lp.ext (hST hab hg hga hgb u hu)
