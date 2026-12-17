@@ -70,17 +70,10 @@ private theorem sSup_simpleCoefficientSubmodules_le_restrictScalars_socle :
   refine sSup_le fun P hP ↦ ?_
   obtain ⟨M, hM, rfl⟩ := mem_simpleCoefficientSubmodules.mp hP
   have := isSimpleModule_convolution_iff.mpr hM
-  refine matrixCoefficientSubmodule_le fun φ m ↦ ?_
-  -- Each coefficient map `M → C` of the simple comodule `M` is zero or an embedding, so its
-  -- range is zero or a simple right coideal.
-  let f := (matrixCoefficientHom (C := C) φ).toConvolutionLinearMap
-  have hfm : matrixCoefficient (C := C) φ m = f m := by simp [f]
-  rw [hfm, Submodule.restrictScalars_mem]
-  rcases f.injective_or_eq_zero with hf | hf
-  · have : IsSimpleModule (WithConv (C →ₗ[k] k)) (LinearMap.range f) :=
-      IsSimpleModule.congr (LinearEquiv.ofInjective f hf).symm
-    exact le_socle this (LinearMap.mem_range_self f m)
-  · simp [hf]
+  -- The coefficient space of the simple comodule `M` lies in the `M`-isotypic component of `C`,
+  -- which is semisimple.
+  exact matrixCoefficientSubmodule_le_isotypicComponent.trans
+    (Submodule.restrictScalars_mono k (le_socle_iff_isSemisimpleModule.mpr inferInstance))
 
 /-- **Complete reducibility is detected by matrix coefficients.** A comodule over a field whose
 matrix coefficients lie in the sum of the simple coefficient spaces is completely reducible. -/
