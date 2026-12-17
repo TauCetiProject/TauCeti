@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fourier.Torus.Averaging.CompactWindow
+public import TauCeti.Analysis.Fourier.Torus.Averaging.UniformBound
+public import TauCeti.Analysis.SpecialFunctions.Pow.CompactSupport
 import TauCeti.MeasureTheory.Integral.Lebesgue.ShellSum
 import TauCeti.MeasureTheory.Function.LpSeminorm.LpNorm
 
@@ -17,6 +18,10 @@ integral estimate for every integrable periodic input. For Bochner `Lᵖ` averag
 condition is imposed on the `p`-th power of the window norm. The resulting limit applies to
 arbitrary `Lᵖ` torus functions and measurable windows, including Schwartz windows. Neither
 boundedness nor continuity of the periodic input is needed.
+
+Continuous compactly supported windows satisfy the decay hypothesis for every decay exponent
+and every positive norm power, by
+`HasCompactSupport.exists_norm_rpow_le_mul_one_add_norm_rpow`.
 
 The uniform bound comes from dyadic shells: their volume grows with the dimension, while
 the window decays at the strictly larger exponent. Approximation of the periodic input in

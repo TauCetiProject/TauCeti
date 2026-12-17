@@ -11,7 +11,7 @@ import TauCeti.Analysis.Normed.Lp.MeasurableSpace
 import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
-# Periodic averaging with compact windows
+# Uniform window bounds and the density criterion for periodic averaging
 
 A bound uniform in the dilation follows by covering a bounded window's support with unit
 lattice cells. A shared lower-integral criterion gives integrability and an integral-norm
