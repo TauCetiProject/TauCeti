@@ -156,18 +156,6 @@ theorem chainGrading_eq_generatorGrading_mul (r : ℤ) :
   · fin_cases i <;> simp
     ring
 
-/-- The powers of `c = λ gr(ρ₂) gr(ρ₁)`, the element whose fixed points grade the solid-torus
-module `torusRho₂Rho₁TypeA`: `cʲ` has Maslov component `-j / 2` and boundary `j ([2] - [0])`. -/
-theorem lambda_mul_grading_one_two_mul_grading_zero_one_zpow (j : ℤ) :
-    ((lambda : StrandGradingGroup (Fin 4)) * (single (1 : Fin 4) 2 (by decide)).grading *
-      (single (0 : Fin 4) 1 (by decide)).grading) ^ j =
-        StrandGradingGroup.mk (-j / 2) (j • (Pi.single 2 1 - Pi.single 0 1)) := by
-  rw [grading_single (by decide), grading_single (by decide)]
-  ext i
-  · simp [linking_fin_four]
-    ring
-  · fin_cases i <;> simp
-
 /-- **Periodicity of the chain labels.** Shifting the label by `j n` multiplies the grading element
 by `λ gr(ρ₂) gr(ρ₁)` to the power `j` on the left and by the framing element `P_n` to the power `j`
 on the right, up to `λ` to the power `2 j (r + 1) + n j (j - 1)`. -/

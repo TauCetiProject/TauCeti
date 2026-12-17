@@ -316,6 +316,18 @@ theorem isGraded_torusRho₃Rho₂TypeA {s₀ : S}
   rw [torusRho₃Rho₂TypeA_eq_threePointTypeA]
   exact isGraded_threePointTypeA hs₀
 
+/-- The powers of `c = λ gr(ρ₂) gr(ρ₁)`, the element whose fixed points grade the solid-torus
+module `torusRho₂Rho₁TypeA`: `cʲ` has Maslov component `-j / 2` and boundary `j ([2] - [0])`. -/
+theorem lambda_mul_grading_one_two_mul_grading_zero_one_zpow (j : ℤ) :
+    ((lambda : StrandGradingGroup (Fin 4)) * (single (1 : Fin 4) 2 (by decide)).grading *
+      (single (0 : Fin 4) 1 (by decide)).grading) ^ j =
+        StrandGradingGroup.mk (-j / 2) (j • (Pi.single 2 1 - Pi.single 0 1)) := by
+  rw [grading_single (by decide), grading_single (by decide)]
+  ext i
+  · simp [linking_fin_four]
+    ring
+  · fin_cases i <;> simp
+
 /-! ### The gradings of the pairings -/
 
 /-- **The pairing for `S¹ × S²` has relative Maslov grading `1`.** Grade `torusRho₂Rho₁TypeA` by
