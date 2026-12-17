@@ -24,6 +24,7 @@ a function constant on them multiplies its value by `|L : L ⊓ normalizer C|`.
 
 ## Main results
 
+* `Subgroup.conjSetAction_smul`: an element `l` of `L` acts on a set as conjugation by `l`.
 * `Subgroup.orbitRel_conjSetAction_iff`: two sets are in the same orbit exactly when an element of
   `L` conjugates one to the other.
 * `Subgroup.stabilizer_conjSetAction`: the stabilizer of `C` is `L ⊓ normalizer C`.
@@ -46,6 +47,14 @@ abbrev conjSetAction (L : Subgroup G) : MulAction L (Set G) :=
 
 variable {L : Subgroup G}
 
+/-- Under `Subgroup.conjSetAction`, an element `l` of `L` acts on a set as conjugation by `l`. -/
+@[simp]
+theorem conjSetAction_smul (l : L) (C : Set G) :
+    -- This shadows the pointwise action by left multiplication.
+    letI := (conjSetAction L).toSMul
+    l • C = MulAut.conj (l : G) • C :=
+  rfl
+
 /-- Two sets are in the same orbit of the conjugation action of `L` exactly when an element of `L`
 conjugates one to the other. -/
 theorem orbitRel_conjSetAction_iff {B C : Set G} :
@@ -55,7 +64,7 @@ theorem orbitRel_conjSetAction_iff {B C : Set G} :
   let act := conjSetAction L
   let := act.toSMul
   rw [MulAction.orbitRel_apply, MulAction.mem_orbit_iff, Subtype.exists]
-  simp only [MulAction.compHom_smul_def, MonoidHom.comp_apply, subtype_apply, exists_prop]
+  simp only [conjSetAction_smul, exists_prop]
 
 /-- The stabilizer of a set `C` under the conjugation action of `L` is `L ⊓ normalizer C`. -/
 theorem stabilizer_conjSetAction (C : Set G) :
@@ -65,8 +74,9 @@ theorem stabilizer_conjSetAction (C : Set G) :
   let act := conjSetAction L
   let := act.toSMul
   ext l
-  rw [MulAction.mem_stabilizer_iff, mem_subgroupOf, mem_inf, and_iff_right l.property]
-  -- The action of `L` on sets is by images under conjugation.
+  rw [MulAction.mem_stabilizer_iff, conjSetAction_smul, mem_subgroupOf, mem_inf,
+    and_iff_right l.property]
+  -- Conjugating a set by `l` is taking its image under conjugation.
   exact mem_normalizer_iff_conj_image_eq.symm
 
 /-- **Sums over the `L`-conjugates of a set**: a set `C` has `|L : L ⊓ normalizer C|` conjugates
@@ -88,7 +98,7 @@ theorem natCard_nsmul_eq_finsum_conj_smul [Finite L] {M : Type*} [AddCommMonoid 
   rw [stabilizer_conjSetAction, Nat.card_congr (subgroupOfEquivOfLe inf_le_left).toEquiv,
     horbit] at h
   rw [← h]
-  simp only [MulAction.compHom_smul_def, MonoidHom.comp_apply, subtype_apply,
-    hF _ (SetLike.coe_mem _), Finset.sum_const, Finset.card_univ, Nat.card_eq_fintype_card]
+  simp only [conjSetAction_smul, hF _ (SetLike.coe_mem _), Finset.sum_const, Finset.card_univ,
+    Nat.card_eq_fintype_card]
 
 end Subgroup
