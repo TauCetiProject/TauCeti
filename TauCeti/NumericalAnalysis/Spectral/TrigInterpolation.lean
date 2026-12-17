@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Fourier.Aliasing
+public import TauCeti.Analysis.Fourier.BandTrig.Interpolation
 import TauCeti.Analysis.Fourier.AddCircle
-import TauCeti.Analysis.Fourier.ZMod
-import TauCeti.Data.ZMod.FinEquiv
-import TauCeti.Data.ZMod.Ico
+import TauCeti.Analysis.Fourier.Monomial
 
 /-!
 # Trigonometric interpolation on an even grid
@@ -49,52 +47,30 @@ theorem trigNode_def (N j : ℕ) :
 theorem trigNode_zero (N : ℕ) : trigNode N 0 = 0 := by
   simp [trigNode_def]
 
-private theorem trigNode_eq_coe_two_pi_mul_div (N j : ℕ) :
-    trigNode N j = ((2 * π * j / ((2 * N : ℕ) : ℝ) : ℝ) : AddCircle (2 * π)) := by
-  rw [trigNode_def]
-  congr 1
-  simp only [Nat.cast_mul, Nat.cast_ofNat, mul_assoc, mul_div_mul_left _ _ (two_ne_zero' ℝ)]
-
-private theorem fourier_trigNode_val (N : ℕ) [NeZero N] (j : ZMod (2 * N)) (k : ℤ) :
-    AddCircle.fourier k (trigNode N j.val) = ZMod.stdAddChar (j * (k : ZMod (2 * N))) := by
-  rw [trigNode_eq_coe_two_pi_mul_div]
-  exact ZMod.fourier_mul_val_div_eq_stdAddChar (ne_of_gt Real.two_pi_pos) j k
-
 /-- The discrete Fourier coefficient at `k`, normalized by `2N`, from the samples of `u` at
 the `2N` equispaced nodes on the circle. The empty grid gives coefficient zero. -/
 def discreteCoeff (N : ℕ) (u : AddCircle (2 * π) → ℂ) (k : ℤ) : ℂ :=
-  if h : N = 0 then 0 else
-    letI : NeZero N := ⟨h⟩
-    sampleDFT (2 * N) (fun x : ℝ ↦ u (x : AddCircle (2 * π))) k
+  trigInterpCoeff N (fun x : ℝ ↦ u x) k
 
 /-- The discrete coefficient vanishes on the empty grid. -/
 @[simp]
-theorem discreteCoeff_zero_left (u : AddCircle (2 * π) → ℂ) (k : ℤ) : discreteCoeff 0 u k = 0 := by
-  simp [discreteCoeff]
+theorem discreteCoeff_zero_left (u : AddCircle (2 * π) → ℂ) (k : ℤ) : discreteCoeff 0 u k = 0 :=
+  trigInterpCoeff_zero_left (fun x : ℝ ↦ u x) k
 
 /-- For `N > 0`, the discrete coefficient is `sampleDFT` of the periodic lift to `ℝ` on the
 grid of size `2N`. -/
 theorem discreteCoeff_eq_sampleDFT (N : ℕ) [NeZero N] (u : AddCircle (2 * π) → ℂ) (k : ℤ) :
-    discreteCoeff N u k = sampleDFT (2 * N) (fun x : ℝ ↦ u (x : AddCircle (2 * π))) k := by
-  simp only [discreteCoeff, dite_eq_right (NeZero.ne N)]
-
-private theorem discreteCoeff_eq_dft (N : ℕ) [NeZero N] (u : AddCircle (2 * π) → ℂ) (k : ℤ) :
-    discreteCoeff N u k = ((2 * N : ℕ) : ℂ)⁻¹ *
-      ZMod.dft (fun j : ZMod (2 * N) ↦ u (trigNode N j.val)) (k : ZMod (2 * N)) := by
-  simp only [discreteCoeff_eq_sampleDFT, sampleDFT_def, trigNode_eq_coe_two_pi_mul_div]
+    discreteCoeff N u k = sampleDFT (2 * N) (fun x : ℝ ↦ u (x : AddCircle (2 * π))) k :=
+  trigInterpCoeff_eq_sampleDFT (fun x : ℝ ↦ u x) k
 
 /-- The discrete coefficient as a normalized sum of samples against the negative Fourier mode. -/
 theorem discreteCoeff_def (N : ℕ) (u : AddCircle (2 * π) → ℂ) (k : ℤ) :
     discreteCoeff N u k = (2 * N : ℂ)⁻¹ *
       ∑ j ∈ range (2 * N), u (trigNode N j) * AddCircle.fourier (-k) (trigNode N j) := by
-  rcases Nat.eq_zero_or_pos N with rfl | hN
-  · simp
-  have : NeZero N := ⟨hN.ne'⟩
-  rw [discreteCoeff_eq_dft, ZMod.dft_apply, ← ZMod.sum_val_eq_sum_range
-    (fun j ↦ u (trigNode N j) * AddCircle.fourier (-k) (trigNode N j))]
-  simp only [Nat.cast_mul, Nat.cast_ofNat, fourier_trigNode_val, Int.cast_neg, mul_neg, smul_eq_mul]
-  congr 1
-  exact sum_congr rfl fun _ _ ↦ mul_comm _ _
+  simp only [discreteCoeff, trigInterpCoeff_def, trigNode_def, AddCircle.fourier_coe_two_pi,
+    Nat.cast_mul, Nat.cast_ofNat, Int.cast_neg, neg_mul]
+  push_cast
+  rfl
 
 /-- The degree-`N` trigonometric interpolant of the samples of `u` on the `2N` equispaced nodes.
 The frequencies `-N` and `N` each carry half their discrete coefficient. -/
@@ -134,34 +110,31 @@ theorem fourierCoeff_trigInterpolant (N : ℕ) (u : AddCircle (2 * π) → ℂ) 
 theorem trigInterpolant_trigNode {N : ℕ} (u : AddCircle (2 * π) → ℂ) {j : ℕ}
     (hj : j < 2 * N) : trigInterpolant N u (trigNode N j) = u (trigNode N j) := by
   have : NeZero N := ⟨by omega⟩
-  let samples : ZMod (2 * N) → ℂ := fun z ↦ u (trigNode N z.val)
-  let summand (k : ZMod (2 * N)) :=
-    ((2 * N : ℕ) : ℂ)⁻¹ * ZMod.dft samples k * ZMod.stdAddChar ((j : ZMod (2 * N)) * k)
-  have hval := ZMod.val_natCast_of_lt hj
-  calc
-    trigInterpolant N u (trigNode N j) =
-        ∑ k ∈ Icc (-(N : ℤ)) N, summand (k : ZMod (2 * N)) / (if |k| = N then 2 else 1) := by
-      conv_lhs => rw [← hval]
-      simp only [trigInterpolant_def, discreteCoeff_eq_dft, fourier_trigNode_val,
-        div_mul_eq_mul_div, summand, samples]
-    _ = ∑ k ∈ Ico (-(N : ℤ)) N, summand (k : ZMod (2 * N)) := by
-      -- The two endpoint frequencies are the same residue modulo `2N`.
-      rw [Icc_eq_cons_Ico (by omega), sum_cons, Ico_eq_cons_Ioo (by omega)]
-      simp only [sum_cons, abs_neg, abs_of_nonneg (Int.natCast_nonneg N), ite_true, Int.cast_neg,
-        Int.cast_natCast, (ZMod.neg_eq_self_iff (N : ZMod (2 * N))).2
+  let summand (k : ℤ) := discreteCoeff N u k * AddCircle.fourier k (trigNode N j)
+  have hend : summand (-(N : ℤ)) = summand N := by
+    have hc : discreteCoeff N u (-(N : ℤ)) = discreteCoeff N u N := by
+      simp only [discreteCoeff_eq_sampleDFT, sampleDFT_def, Int.cast_neg, Int.cast_natCast,
+        (ZMod.neg_eq_self_iff (N : ZMod (2 * N))).2
           (.inr (by rw [ZMod.val_natCast_of_lt (by omega)]))]
+    simp only [summand, hc, trigNode_def, AddCircle.fourier_coe_two_pi]
+    congr 1
+    apply Complex.exp_eq_exp_iff_exists_int.mpr
+    refine ⟨-(j : ℤ), ?_⟩
+    have : (N : ℂ) ≠ 0 := NeZero.ne _
+    push_cast
+    field_simp
+    ring
+  calc
+    trigInterpolant N u (trigNode N j) = ∑ k ∈ band N, summand k := by
+      simp only [trigInterpolant_def, div_mul_eq_mul_div, band_def]
+      change ∑ k ∈ Icc (-(N : ℤ)) N, summand k / (if |k| = N then 2 else 1) = _
+      rw [Icc_eq_cons_Ico (by omega), sum_cons, Ico_eq_cons_Ioo (by omega)]
+      simp only [sum_cons, abs_neg, abs_of_nonneg (Int.natCast_nonneg N), ite_true, hend]
       rw [sum_congr rfl (fun k hk ↦ by rw [ite_eq_right (abs_lt.2 (mem_Ioo.1 hk)).ne, div_one])]
       ring
-    _ = ∑ k, summand k := by
-      have htop : -(N : ℤ) + ↑(2 * N) = (N : ℤ) := by omega
-      simpa only [htop] using ZMod.sum_Ico_intCast_eq_sum (-(N : ℤ)) summand
-    _ = ZMod.dft.symm (ZMod.dft samples) (j : ZMod (2 * N)) := by
-      simp only [summand, ZMod.invDFT_apply, smul_eq_mul, Finset.mul_sum]
-      refine sum_congr rfl fun k _ ↦ ?_
-      rw [mul_comm k (j : ZMod (2 * N))]
-      ring
-    _ = u (trigNode N j) := by
-      rw [LinearEquiv.symm_apply_apply]
-      simp only [samples, hval]
+    _ = trigInterp N (fun x : ℝ ↦ u x) (π * j / N) := by
+      simp only [trigInterp_def, bandTrigPoly_def, summand, discreteCoeff, trigNode_def,
+        AddCircle.fourier_coe_two_pi]
+    _ = u (trigNode N j) := trigInterp_apply_node (fun x : ℝ ↦ u x) hj
 
 end TauCeti
