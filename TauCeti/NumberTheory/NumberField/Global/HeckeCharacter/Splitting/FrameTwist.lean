@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Restriction
+import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Compatibility
 
 /-!
 # Rank twists at the determinant of an isotropic frame
