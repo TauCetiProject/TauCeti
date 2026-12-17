@@ -434,40 +434,47 @@ end Spectral
 
 section Weak
 
-/-- A *weak nodal domain* of `ψ : V → ℝ` is a vertex set `D` that is maximal among the sets that
-induce a connected subgraph of `G` and on which `ψ x * ψ y ≥ 0` for all `x` and `y`: a maximal
-connected set on which `ψ` does not change sign (Davies, Leydold and Stadler, Definition 1). A
-vertex where `ψ` vanishes may lie in several weak nodal domains. -/
+/-- **A weak nodal domain of `ψ`** (Davies, Leydold and Stadler, Definition 1): a set of
+vertices maximal among those that induce a connected subgraph and on which `ψ` takes no two
+values of opposite strict signs. Unlike a strong nodal domain, a weak nodal domain may contain
+vertices where `ψ` vanishes, and two weak nodal domains may meet at such vertices. -/
 def IsWeakNodalDomain (ψ : V → ℝ) (D : Set V) : Prop :=
-  Maximal (fun S : Set V ↦ (G.induce S).Connected ∧ ∀ x ∈ S, ∀ y ∈ S, 0 ≤ ψ x * ψ y) D
+  Maximal (fun D : Set V => (G.induce D).Connected ∧ ∀ x ∈ D, ∀ y ∈ D, 0 ≤ ψ x * ψ y) D
 
-variable {G} {ψ : V → ℝ} {D D' : Set V}
-
-/-- `D` is a weak nodal domain of `ψ` if it induces a connected subgraph on which `ψ` does not
-change sign, and contains every set with these properties that contains it. -/
-theorem isWeakNodalDomain_iff : G.IsWeakNodalDomain ψ D ↔
-    ((G.induce D).Connected ∧ ∀ x ∈ D, ∀ y ∈ D, 0 ≤ ψ x * ψ y) ∧
-      ∀ ⦃T : Set V⦄, (G.induce T).Connected ∧ (∀ x ∈ T, ∀ y ∈ T, 0 ≤ ψ x * ψ y) → D ⊆ T →
-        T ⊆ D :=
-  Iff.rfl
-
-/-- A vertex set that induces a connected subgraph on which `ψ` does not change sign, and that
-contains every set with these properties that contains it, is a weak nodal domain of `ψ`. -/
-theorem IsWeakNodalDomain.intro (hD : (G.induce D).Connected)
-    (hψ : ∀ x ∈ D, ∀ y ∈ D, 0 ≤ ψ x * ψ y)
-    (hmax : ∀ ⦃T : Set V⦄, (G.induce T).Connected → (∀ x ∈ T, ∀ y ∈ T, 0 ≤ ψ x * ψ y) →
-      D ⊆ T → T ⊆ D) :
-    G.IsWeakNodalDomain ψ D :=
-  isWeakNodalDomain_iff.mpr ⟨⟨hD, hψ⟩, fun _ hT ↦ hmax hT.1 hT.2⟩
+variable {G} {ψ : V → ℝ} {D D' E : Set V}
 
 /-- A weak nodal domain induces a connected subgraph. -/
 theorem IsWeakNodalDomain.connected (hD : G.IsWeakNodalDomain ψ D) : (G.induce D).Connected :=
-  hD.prop.1
+  hD.1.1
 
-/-- A function does not change sign on a weak nodal domain of it. -/
-theorem IsWeakNodalDomain.mul_nonneg (hD : G.IsWeakNodalDomain ψ D) {x y : V} (hx : x ∈ D)
-    (hy : y ∈ D) : 0 ≤ ψ x * ψ y :=
-  hD.prop.2 x hx y hy
+/-- On a weak nodal domain, `ψ` takes no two values of opposite strict signs. -/
+theorem IsWeakNodalDomain.mul_nonneg_of_mem (hD : G.IsWeakNodalDomain ψ D) {x y : V}
+    (hx : x ∈ D) (hy : y ∈ D) : 0 ≤ ψ x * ψ y :=
+  hD.1.2 x hx y hy
+
+/-- **Maximality of a weak nodal domain**: a connected, sign-consistent set containing a weak
+nodal domain is that domain. -/
+theorem IsWeakNodalDomain.eq_of_subset (hD : G.IsWeakNodalDomain ψ D)
+    (hEconn : (G.induce E).Connected) (hEsign : ∀ x ∈ E, ∀ y ∈ E, 0 ≤ ψ x * ψ y)
+    (hsub : D ⊆ E) : E = D :=
+  Set.Subset.antisymm (hD.2 ⟨hEconn, hEsign⟩ hsub) hsub
+
+/-- **Characterization of weak nodal domains**: `D` is a weak nodal domain of `ψ` if and only
+if it induces a connected subgraph, `ψ` takes no two values of opposite strict signs on it,
+and it is maximal with these two properties. -/
+theorem isWeakNodalDomain_iff :
+    G.IsWeakNodalDomain ψ D ↔
+      (G.induce D).Connected ∧ (∀ x ∈ D, ∀ y ∈ D, 0 ≤ ψ x * ψ y) ∧
+        ∀ E : Set V, (G.induce E).Connected → (∀ x ∈ E, ∀ y ∈ E, 0 ≤ ψ x * ψ y) →
+          D ⊆ E → E ⊆ D := by
+  constructor
+  · intro hD
+    exact ⟨hD.connected, fun x hx y hy => hD.mul_nonneg_of_mem hx hy,
+      fun E hEconn hEsign hsub => (hD.eq_of_subset hEconn hEsign hsub).le⟩
+  · rintro ⟨hconn, hsign, hmax⟩
+    refine ⟨⟨hconn, hsign⟩, ?_⟩
+    intro E hE hsub
+    exact hmax E hE.1 hE.2 hsub
 
 /-- A weak nodal domain `D` contains every vertex set `T` that meets it and induces a connected
 subgraph, provided `ψ` does not change sign on `D ∪ T`. -/
@@ -489,7 +496,7 @@ theorem IsWeakNodalDomain.mem_of_adj (hD : G.IsWeakNodalDomain ψ D) {u w : V} (
     exacts [.inl hx, .inl hu, .inr rfl]
   intro x hx y hy
   rcases h x hx with hxD | rfl <;> rcases h y hy with hyD | rfl
-  · exact hD.mul_nonneg hxD hyD
+  · exact hD.mul_nonneg_of_mem hxD hyD
   · exact hw x hxD
   · exact mul_comm (ψ y) (ψ x) ▸ hw y hyD
   · exact mul_self_nonneg _
@@ -502,7 +509,7 @@ theorem IsWeakNodalDomain.eq_of_mem (hD : G.IsWeakNodalDomain ψ D)
   have h : ∀ y ∈ D ∪ D', ∀ z ∈ D ∪ D', 0 ≤ ψ y * ψ z := by
     have hsgn : ∀ y ∈ D ∪ D', 0 ≤ ψ y * ψ x := by
       rintro y (hy | hy)
-      exacts [hD.mul_nonneg hy hx, hD'.mul_nonneg hy hx']
+      exacts [hD.mul_nonneg_of_mem hy hx, hD'.mul_nonneg_of_mem hy hx']
     exact fun y hy z hz ↦ TauCeti.mul_nonneg_of_mul_nonneg_of_mul_nonneg (hsgn y hy)
       (mul_comm (ψ z) (ψ x) ▸ hsgn z hz) hψx
   exact (hD'.subset_of_connected hD.connected ⟨x, hx', hx⟩ (Set.union_comm D D' ▸ h)).antisymm
@@ -518,8 +525,8 @@ theorem IsWeakNodalDomain.mul_nonpos_of_ne (hD : G.IsWeakNodalDomain ψ D)
   -- Otherwise `ψ` has the sign of `ψ w` on `D ∪ D'`, so `x ∈ D` and the domains share `x`.
   have hsgn : ∀ y ∈ D ∪ D', 0 ≤ ψ y * ψ w := by
     rintro y (hy | hy)
-    · exact hD.mul_nonneg hy hwD
-    · exact TauCeti.mul_nonneg_of_mul_nonneg_of_mul_nonneg (hD'.mul_nonneg hy hx) hxw.le
+    · exact hD.mul_nonneg_of_mem hy hwD
+    · exact TauCeti.mul_nonneg_of_mul_nonneg_of_mul_nonneg (hD'.mul_nonneg_of_mem hy hx) hxw.le
         (left_ne_zero_of_mul hxw.ne')
   have hxD : x ∈ D := hD.subset_of_connected hD'.connected ⟨z, hzD, hzD'⟩
     (fun y hy y' hy' ↦ TauCeti.mul_nonneg_of_mul_nonneg_of_mul_nonneg (hsgn y hy)
@@ -596,8 +603,9 @@ private theorem weakDomainOf_eq {D : G.WeakNodalDomain ψ} {v : V} (hv : v ∈ (
 private theorem weakDomainOf_eq_of_adj {x y : V} (hxy : G.Adj x y) (hψ : 0 < ψ x * ψ y) :
     G.weakDomainOf ψ x = G.weakDomainOf ψ y := by
   have hy := (G.weakDomainOf ψ x).property.mem_of_adj (mem_weakDomainOf x) hxy fun z hz ↦
-    TauCeti.mul_nonneg_of_mul_nonneg_of_mul_nonneg ((G.weakDomainOf ψ x).property.mul_nonneg hz
-      (mem_weakDomainOf x)) hψ.le (left_ne_zero_of_mul hψ.ne')
+    TauCeti.mul_nonneg_of_mul_nonneg_of_mul_nonneg
+      ((G.weakDomainOf ψ x).property.mul_nonneg_of_mem hz (mem_weakDomainOf x)) hψ.le
+      (left_ne_zero_of_mul hψ.ne')
   exact (weakDomainOf_eq hy (right_ne_zero_of_mul hψ.ne')).symm
 
 variable (G ψ) in
@@ -658,7 +666,7 @@ private theorem eq_of_mem_of_adj (hψ : G.lapMatrix ℝ *ᵥ ψ = θ • ψ) {α
         h.not_gt, ↓reduceIte, mul_zero, add_zero]
     · simp [(mul_eq_zero.mp h).resolve_right hw]
     · have huD := D.property.mem_of_adj hzD hzu fun x hx ↦
-        TauCeti.mul_nonneg_of_mul_nonneg_of_mul_nonneg (D.property.mul_nonneg hx hwD)
+        TauCeti.mul_nonneg_of_mul_nonneg_of_mul_nonneg (D.property.mul_nonneg_of_mem hx hwD)
           (mul_comm (ψ u) (ψ w) ▸ h.le) hw
       simp only [Function.comp_apply, weakDomainOf_eq huD (left_ne_zero_of_mul h.ne'), h,
         ↓reduceIte]

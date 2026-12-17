@@ -9,6 +9,9 @@ public import TauCeti.Algebra.Module.ZLattice.Prod.Quotient
 public import TauCeti.Geometry.Lie.Subgroup.Center
 public import TauCeti.Geometry.Lie.UniversalCover.DerivedFactor
 public import TauCeti.Topology.Algebra.Group.Quotient.Prod
+import TauCeti.Algebra.Module.ZLattice.Basic
+import TauCeti.Geometry.Lie.Exponential.Commute
+import TauCeti.Topology.Algebra.ContinuousMulEquiv
 
 /-!
 # The finite cover of a compact connected Lie group by a torus times a compact group
@@ -47,8 +50,19 @@ of `Γ` in `𝔷` (`TauCeti.UniversalCover.deckLattice`) is a full lattice in th
 is finitely covered by the product of a torus and a compact simply connected group with
 semisimple Lie algebra.
 
-For `G = U(n)` this is the cover `S¹ × SU(n) → U(n)`, `(z, A) ↦ zA`, with `n` sheets; for a torus
-`K` is trivial and the cover is the identity, while `𝔷 → G` itself is not a finite covering.
+For `G = U(n)` this is the cover `S¹ × SU(n) → U(n)`, `(z, A) ↦ zA`, with `n` sheets.
+
+Passing to the torus `𝔷 ⧸ Λ` is what makes the cover finite. The kernel `Γ` contains `Λ`, which is
+infinite unless `𝔷 = 0`, since a full lattice has no nonzero element of finite order
+(`TauCeti.UniversalCover.finite_deckLattice_iff`). So `𝔷 × K → G` has finite fibres exactly when
+`𝔷 = 0` (`TauCeti.UniversalCover.finite_centerProdDerivedProjHom_preimage_iff`).
+
+At the other extreme, `K` is trivial exactly when `G` is commutative
+(`TauCeti.UniversalCover.subsingleton_derivedFactor_iff`). If `G` is commutative, the Lie algebras
+of `G`, of `U` and of `K` are abelian, so `K` is commutative, hence equal to its finite centre,
+hence a point, being connected. Then `(𝔷 ⧸ Λ) × K → G` is injective, and it is an isomorphism of
+topological groups (`TauCeti.UniversalCover.torusProdDerivedCoverEquiv`): for a torus the cover is
+the identity, while `𝔷 × K → G` has infinite fibres as soon as `𝔷 ≠ 0`.
 
 ## Main definitions
 
@@ -56,6 +70,8 @@ For `G = U(n)` this is the cover `S¹ × SU(n) → U(n)`, `(z, A) ↦ zA`, with 
 * `TauCeti.UniversalCover.quotientKerCenterProdDerivedProjHom`: `(𝔷 × K) ⧸ Γ ≃ₜ* G`.
 * `TauCeti.UniversalCover.deckLattice`: the lattice `Λ ⊆ 𝔷`.
 * `TauCeti.UniversalCover.torusProdDerivedCover`: the finite covering `(𝔷 ⧸ Λ) × K → G`.
+* `TauCeti.UniversalCover.torusProdDerivedCoverEquiv`: for commutative `G`, this cover as an
+  isomorphism of topological groups.
 
 ## Main results
 
@@ -68,6 +84,14 @@ For `G = U(n)` this is the cover `S¹ × SU(n) → U(n)`, `(z, A) ↦ zA`, with 
   `TauCeti.UniversalCover.surjective_torusProdDerivedCover`,
   `TauCeti.UniversalCover.finite_torusProdDerivedCover_preimage`: `(𝔷 ⧸ Λ) × K → G` is a surjective
   covering map with finite fibres.
+* `TauCeti.UniversalCover.finite_deckLattice_iff`,
+  `TauCeti.UniversalCover.finite_ker_centerProdDerivedProjHom_iff`,
+  `TauCeti.UniversalCover.finite_centerProdDerivedProjHom_preimage_iff`: `Λ`, `Γ` and the fibres of
+  `𝔷 × K → G` are finite exactly when `𝔷 = 0`.
+* `TauCeti.UniversalCover.subsingleton_derivedFactor_iff`: `K` is trivial exactly when `G` is
+  commutative.
+* `TauCeti.UniversalCover.injective_torusProdDerivedCover`: for commutative `G` the cover
+  `(𝔷 ⧸ Λ) × K → G` is injective.
 
 ## References
 
@@ -320,5 +344,98 @@ theorem finite_torusProdDerivedCover_preimage (x : G) :
   rw [coe_torusProdDerivedCover, Set.preimage_comp, ← Set.image_singleton,
     Set.preimage_image_eq _ (quotientKerCenterProdDerivedProjHom I G).injective]
   exact Subgroup.finite_prodQuotientMap_preimage _ _
+
+/-! ### The infinite cover `𝔷 × K → G` and the case of a torus -/
+
+/-- **The deck lattice is finite exactly when the centre `𝔷` is zero**, as for every full lattice in
+a real vector space (`IsZLattice.finite_iff_subsingleton`). -/
+theorem finite_deckLattice_iff : Finite (deckLattice I G) ↔ Subsingleton (centerFactor I G) := by
+  rw [← IsZLattice.finite_iff_subsingleton (K := ℝ) (deckLattice I G).toAddSubgroup'.toIntSubmodule]
+  -- `toAddSubgroup'` and `toIntSubmodule` keep the carrier set, so membership in
+  -- `(deckLattice I G).toAddSubgroup'.toIntSubmodule` is membership in `deckLattice I G`
+  -- by definition.
+  exact (Equiv.subtypeEquiv Multiplicative.toAdd fun _ ↦ Iff.rfl).finite_iff
+
+/-- **The kernel `Γ` of `𝔷 × K → G` is finite exactly when the centre `𝔷` is zero.** -/
+theorem finite_ker_centerProdDerivedProjHom_iff :
+    Finite (centerProdDerivedProjHom I G).ker ↔ Subsingleton (centerFactor I G) := by
+  rw [← finite_deckLattice_iff]
+  refine ⟨fun _ ↦ Finite.of_injective (fun z : deckLattice I G ↦
+    (⟨(z.val, 1), z.property⟩ : (centerProdDerivedProjHom I G).ker)) fun z w h ↦
+      Subtype.ext (congrArg (fun p ↦ p.val.1) h), fun _ ↦ ?_⟩
+  -- The projection `Γ → K` has finite range, and its kernel lies in `Λ`.
+  let f := (MonoidHom.snd _ _).comp (centerProdDerivedProjHom I G).ker.subtype
+  have hf (γ : f.ker) :
+      ((γ.val : (centerProdDerivedProjHom I G).ker) :
+        Multiplicative (centerFactor I G) × derivedFactor I G).2 = 1 :=
+    f.mem_ker.mp γ.property
+  refine f.finite_iff_finite_ker_range.mpr ⟨Finite.of_injective (fun γ : f.ker ↦
+    (⟨γ.val.val.1, ?_⟩ : deckLattice I G)) fun γ δ h ↦ ?_, ?_⟩
+  · have hγ : MonoidHom.inl _ _ γ.val.val.1 = γ.val.val := Prod.ext rfl (hf γ).symm
+    exact Subgroup.mem_comap.mpr (hγ ▸ γ.val.property)
+  · exact Subtype.ext (Subtype.ext (Prod.ext (congrArg Subtype.val h) ((hf γ).trans (hf δ).symm)))
+  · rw [MonoidHom.range_comp, Subgroup.range_subtype]
+    infer_instance
+
+/-- **The fibres of `𝔷 × K → G` are finite exactly when the centre `𝔷` is zero.** So when `𝔷 ≠ 0`,
+for instance for a nontrivial torus, the covering `𝔷 × K → G` is not finite, and passing to the
+torus `𝔷 ⧸ Λ` is needed. -/
+theorem finite_centerProdDerivedProjHom_preimage_iff (x : G) :
+    Finite (centerProdDerivedProjHom I G ⁻¹' {x}) ↔ Subsingleton (centerFactor I G) := by
+  obtain ⟨p, rfl⟩ := surjective_centerProdDerivedProjHom I G x
+  rw [((centerProdDerivedProjHom I G).fiberEquivKer p).finite_iff,
+    finite_ker_centerProdDerivedProjHom_iff]
+
+omit [T2Space G] in
+attribute [local instance] Lie.ImmersedLieSubgroupData.t2Space in
+/-- **For a commutative group `G`, the group `K` is trivial.** -/
+instance subsingleton_derivedFactor [IsMulCommutative G] : Subsingleton (derivedFactor I G) := by
+  -- The Lie algebras of the universal covering group and of `K` are abelian, so `K` is
+  -- commutative; it then equals its finite centre, and is a point, being connected and Hausdorff.
+  have : IsLieAbelian (LeftInvariantDerivation I (UniversalCover (1 : G))) :=
+    (lieEquivProjHom I G).injective.isLieAbelian inferInstance
+  -- `D.X` is `derivedFactor I G` by definition, and `D.I'` is its model with corners.
+  let D := (derivedSeries ℝ (LeftInvariantDerivation I (UniversalCover (1 : G))) 1 :
+    LieSubalgebra ℝ (LeftInvariantDerivation I (UniversalCover (1 : G)))).integralLeafSubgroupData
+      (I := I)
+  have : IsLieAbelian (LeftInvariantDerivation D.I' D.X) :=
+    (Lie.ImmersedLieSubgroupData.injective_lieMap_toContMDiffMonoidMorphism D).isLieAbelian
+      inferInstance
+  have : IsMulCommutative (derivedFactor I G) := Lie.isMulCommutative_of_isLieAbelian D.I'
+  have : Finite (Subgroup.center (derivedFactor I G)) := inferInstance
+  rw [Subgroup.center_eq_top] at this
+  have : Finite (derivedFactor I G) := .of_equiv _ Subgroup.topEquiv.toEquiv
+  exact subsingleton_of_preconnected_totallyDisconnected
+
+/-- **The group `K` is trivial exactly when `G` is commutative**, that is, for a compact connected
+Lie group, exactly when `G` is a torus. -/
+theorem subsingleton_derivedFactor_iff : Subsingleton (derivedFactor I G) ↔ IsMulCommutative G := by
+  refine ⟨fun _ ↦ ⟨⟨fun a b ↦ ?_⟩⟩, fun _ ↦ inferInstance⟩
+  obtain ⟨p, rfl⟩ := surjective_centerProdDerivedProjHom I G a
+  obtain ⟨q, rfl⟩ := surjective_centerProdDerivedProjHom I G b
+  rw [← map_mul, ← map_mul, show p * q = q * p from Prod.ext (mul_comm _ _) (Subsingleton.elim _ _)]
+
+/-- **For a commutative `G`, the cover `(𝔷 ⧸ Λ) × K → G` is injective.** -/
+theorem injective_torusProdDerivedCover [IsMulCommutative G] :
+    Injective (torusProdDerivedCover I G) := by
+  refine (injective_iff_map_eq_one _).mpr fun ⟨t, k⟩ h ↦ ?_
+  induction t using QuotientGroup.induction_on with | H z =>
+  rw [Subsingleton.elim k 1, torusProdDerivedCover_mk] at h
+  rw [Subsingleton.elim k 1, Prod.mk_eq_one, QuotientGroup.eq_one_iff]
+  exact ⟨h, rfl⟩
+
+/-- **The cover of a torus is an isomorphism**: for a commutative compact connected Lie group `G`,
+`(𝔷 ⧸ Λ) × K → G` is an isomorphism of topological groups, with `K` trivial
+(`TauCeti.UniversalCover.subsingleton_derivedFactor`). So `G` is the torus `𝔷 ⧸ Λ`. -/
+noncomputable def torusProdDerivedCoverEquiv [IsMulCommutative G] :
+    (Multiplicative (centerFactor I G) ⧸ deckLattice I G) × derivedFactor I G ≃ₜ* G :=
+  ContinuousMulEquiv.ofBijectiveOfCompact (torusProdDerivedCover I G)
+    (continuous_torusProdDerivedCover I G)
+    ⟨injective_torusProdDerivedCover I G, surjective_torusProdDerivedCover I G⟩
+
+@[simp]
+theorem coe_torusProdDerivedCoverEquiv [IsMulCommutative G] :
+    ⇑(torusProdDerivedCoverEquiv I G) = torusProdDerivedCover I G :=
+  ContinuousMulEquiv.coe_ofBijectiveOfCompact _ _ _
 
 end TauCeti.UniversalCover

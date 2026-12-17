@@ -449,13 +449,13 @@ theorem quantizeDistribution_properAdjoint_eq_smulLeftCLM [FiniteDimensional ℂ
     (htest : ∀ g, quantizeTestFunctionCLM ha' g = TestFunction.smulLeftCLM _ _ _ φ₁
       (quantizeTestFunctionCLM (hc.properAdjoint hεr) (TestFunction.smulLeftCLM _ _ _ ψ₁ g)))
     (U : 𝓓'((⊤ : Opens (CoordinateSpace n)), W)) :
-    quantizeDistribution (ha'.properAdjoint hR) U = Distribution.smulLeftCLM hψ₁
-      (quantizeDistribution hc (Distribution.smulLeftCLM hφ₁ U)) := by
+    quantizeDistribution (ha'.properAdjoint hR) U = Distribution.smulLeftCLM _ _ _ ψ₁
+      (quantizeDistribution hc (Distribution.smulLeftCLM _ _ _ φ₁ U)) := by
   ext1 φ
   refine ext_inner_left ℂ fun v ↦ ?_
   rw [inner_quantizeDistribution_apply, adjointTestFunctionCLM_properAdjoint ha' hR, htest,
-    Distribution.smulLeftCLM_apply, inner_quantizeDistribution_apply,
-    ← quantizeTestFunctionCLM_properAdjoint hc hεr, Distribution.innerPairing_smulLeftCLM]
+    Distribution.smulLeftCLM_apply_apply, inner_quantizeDistribution_apply,
+    ← quantizeTestFunctionCLM_properAdjoint hc hεr, Distribution.innerPairing_smulLeftCLM hφ₁]
   congr 3
   refine TestFunction.ext fun y ↦ ?_
   simp [hψ₁, smul_smul]

@@ -20,10 +20,16 @@ On a finite-dimensional normed space, the norm condition also makes `A` and `R` 
 so the bound applies to `y = A⁻¹ b`. Finite dimension is needed: on `ℓ²` the right shift `A`
 and the left shift `R` satisfy `R A = I` while `A` is not invertible.
 
+Applied to a vector `x`, the defect is controlled by a bound on `A x` alone:
+`‖x - R (A x)‖ ≤ (1 + C b) ‖x‖` when `‖R‖ ≤ C` and `‖A x‖ ≤ b ‖x‖`. Gluing theorems use this
+for the component `ξ - Q (D ξ)` of `ξ` along the kernel of `D`, with `Q` a right inverse of `D`.
+
 ## Main results
 
 * `ContinuousLinearMap.norm_sub_le_of_norm_one_sub_comp_lt_one`: the residual bound for any
   solution, between seminormed spaces.
+* `ContinuousLinearMap.norm_sub_apply_le_of_opNorm_le_of_norm_le`: the bound on the defect at a
+  vector.
 * `ContinuousLinearMap.isUnit_and_norm_inverse_sub_le`: invertibility and the residual bound
   on a finite-dimensional normed space.
 
@@ -59,6 +65,19 @@ theorem norm_sub_le_of_norm_one_sub_comp_lt_one {𝕜 E F : Type*} [Nontrivially
   rw [← hsplit] at htri
   rw [le_div_iff₀ (sub_pos.mpr h)]
   nlinarith only [htri, hbound]
+
+/-- **The defect at a vector.** If `‖R‖ ≤ C` and `‖y‖ ≤ b ‖x‖`, then
+`‖x - R y‖ ≤ (1 + C b) ‖x‖`. For `y = A x` this bounds `(1 - R ∘ A) x` through a bound on `A x`
+alone; for a right inverse `R` of `A`, `x - R (A x)` is the component of `x` along the kernel of
+`A`. -/
+theorem norm_sub_apply_le_of_opNorm_le_of_norm_le {𝕜 E F : Type*}
+    [NontriviallyNormedField 𝕜] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+    [SeminormedAddCommGroup F] [NormedSpace 𝕜 F]
+    (R : F →L[𝕜] E) {b C : ℝ} (hR : ‖R‖ ≤ C) {x : E} {y : F} (hy : ‖y‖ ≤ b * ‖x‖) :
+    ‖x - R y‖ ≤ (1 + C * b) * ‖x‖ := by
+  calc _ ≤ ‖x‖ + C * (b * ‖x‖) :=
+        (norm_sub_le _ _).trans (add_le_add_right (R.le_of_opNorm_le_of_le hR hy) _)
+    _ = (1 + C * b) * ‖x‖ := by ring
 
 /-- **Residual bound in an induced norm.** Let `A` and `R` be continuous linear maps on a
 finite-dimensional normed space with `‖1 - R A‖ < 1`. Then `A` and `R` are invertible, and for

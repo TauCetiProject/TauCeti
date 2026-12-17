@@ -85,6 +85,33 @@ theorem zpow_eq_one_of_tangentTestReduction_comp_eq_one (x : tangentTest K M ⟶
   rw [zpow_tangentTest x hx, hn, zero_smul, tangentTestMap_zero, Category.assoc, hx,
     MonObj.comp_one]
 
+/-- A first-order point at the identity whose `n`-th power is trivial is itself trivial, whenever
+`n` is a unit in the base ring. -/
+theorem eq_one_of_zpow_eq_one_of_tangentTestReduction_comp_eq_one (x : tangentTest K M ⟶ G)
+    (hx : tangentTestReduction K M ≫ x = 1) {n : ℤ} (hn : IsUnit (n : K)) (hxn : x ^ n = 1) :
+    x = 1 := by
+  obtain ⟨u, hu⟩ := hn
+  have hmul : (((u⁻¹ : Kˣ) : K) • (LinearMap.id : M →ₗ[K] M)).comp
+      ((n : K) • (LinearMap.id : M →ₗ[K] M)) = LinearMap.id := by
+    ext m
+    simp [← hu, smul_smul]
+  calc
+    x = tangentTestMap (LinearMap.id : M →ₗ[K] M) ≫ x := by simp
+    _ = tangentTestMap (((u⁻¹ : Kˣ) : K) • (LinearMap.id : M →ₗ[K] M)) ≫
+        tangentTestMap ((n : K) • (LinearMap.id : M →ₗ[K] M)) ≫ x := by
+      rw [← Category.assoc, tangentTestMap_comp, hmul]
+    _ = tangentTestMap (((u⁻¹ : Kˣ) : K) • (LinearMap.id : M →ₗ[K] M)) ≫ x ^ n := by
+      rw [zpow_tangentTest x hx n]
+    _ = 1 := by rw [hxn, MonObj.comp_one]
+
+/-- A first-order point at the identity whose `n`-th natural power is trivial is itself trivial,
+whenever `n` is a unit in the base ring. -/
+theorem eq_one_of_pow_eq_one_of_tangentTestReduction_comp_eq_one (x : tangentTest K M ⟶ G)
+    (hx : tangentTestReduction K M ≫ x = 1) {n : ℕ} (hn : IsUnit (n : K)) (hxn : x ^ n = 1) :
+    x = 1 :=
+  eq_one_of_zpow_eq_one_of_tangentTestReduction_comp_eq_one x hx (n := (n : ℤ))
+    (by simpa using hn) (by simpa using hxn)
+
 end
 
 end TauCeti.GroupScheme

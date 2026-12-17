@@ -34,6 +34,10 @@ an open prime `𝔭`, which have the dimension and regularity of `A_𝔭`.
 * `TauCeti.AdicCompletion.isLocalRing_of_le`: the completion of a local ring along a finitely
   generated ideal `I ⊆ 𝔪` is a local ring.
 * `TauCeti.AdicCompletion.maximalIdeal_eq_map_of_le`: its maximal ideal is `𝔪 R̂`.
+* `TauCeti.AdicCompletion.isLocalRing_of_isMaximal`,
+  `TauCeti.AdicCompletion.maximalIdeal_eq_map_of_isMaximal`: the completion of any commutative ring
+  at a finitely generated maximal ideal `J` is a local ring with maximal ideal `J R̂`, and
+  `TauCeti.AdicCompletion.isAdicComplete_maximalIdeal_of_isMaximal`: it is complete for it.
 * `TauCeti.AdicCompletion.ringKrullDim_eq`: `R̂` and `R` have the same Krull dimension.
 * `TauCeti.AdicCompletion.isRegularLocalRing_iff`: `R̂` is regular if and only if `R` is.
 * `TauCeti.AdicCompletion.isRegularLocalRing_iff_of_isMaximal`: completing a Noetherian ring `R` at
@@ -79,6 +83,41 @@ theorem maximalIdeal_eq_map_of_le (hI : I ≤ maximalIdeal R) (fg : I.FG) :
     maximalIdeal (AdicCompletion I R) = (maximalIdeal R).map (algebraMap R (AdicCompletion I R)) :=
   haveI := isLocalRing_of_le hI fg
   (eq_maximalIdeal (AdicCompletion.isMaximal_map_of_le I _ hI fg)).symm
+
+end
+
+section IsMaximal
+
+variable {R : Type*} [CommRing R] (J : Ideal R) [J.IsMaximal]
+
+/-- The completion of a commutative ring at a finitely generated maximal ideal `J` is a local ring:
+it is complete along the maximal ideal `J R̂`, which therefore lies in its Jacobson radical. -/
+theorem isLocalRing_of_isMaximal (fg : J.FG) : IsLocalRing (AdicCompletion J R) :=
+  have := AdicCompletion.isMaximal_map_of_le J J le_rfl fg
+  have := AdicCompletion.isAdicComplete_self J fg
+  isLocalRing_of_isAdicComplete_maximal (J.map (algebraMap R (AdicCompletion J R)))
+
+/-- The maximal ideal of the completion of a commutative ring at a finitely generated maximal ideal
+`J` is `J R̂`. -/
+theorem maximalIdeal_eq_map_of_isMaximal (fg : J.FG) :
+    haveI := isLocalRing_of_isMaximal J fg
+    maximalIdeal (AdicCompletion J R) = J.map (algebraMap R (AdicCompletion J R)) :=
+  haveI := isLocalRing_of_isMaximal J fg
+  (eq_maximalIdeal (AdicCompletion.isMaximal_map_of_le J J le_rfl fg)).symm
+
+/-- The completion of a commutative ring at a finitely generated maximal ideal is complete for its
+maximal ideal. -/
+theorem isAdicComplete_maximalIdeal_of_isMaximal (fg : J.FG) :
+    haveI := isLocalRing_of_isMaximal J fg
+    IsAdicComplete (maximalIdeal (AdicCompletion J R)) (AdicCompletion J R) :=
+  haveI := isLocalRing_of_isMaximal J fg
+  (maximalIdeal_eq_map_of_isMaximal J fg).symm ▸ AdicCompletion.isAdicComplete_self J fg
+
+end IsMaximal
+
+section
+
+variable {R : Type*} [CommRing R] [IsLocalRing R] {I : Ideal R}
 
 variable [IsNoetherianRing R]
 

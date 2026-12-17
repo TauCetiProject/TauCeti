@@ -134,7 +134,7 @@ theorem simpleMultiplicities_apply_eq_card {ι : Type} [Finite ι] (f : ι → C
   classical
   let := Fintype.ofFinite ι
   rw [simpleMultiplicities_eq_of_iso_biproduct f e]
-  simp only [Finsupp.finsetSum_apply, Finsupp.single_apply, Nat.card_eq_fintype_card,
+  simp only [sum_apply, Finsupp.single_apply, @eq_comm _ S, Nat.card_eq_fintype_card,
     Fintype.card_subtype, Finset.card_eq_sum_ones, Finset.sum_filter]
 
 open scoped Classical in

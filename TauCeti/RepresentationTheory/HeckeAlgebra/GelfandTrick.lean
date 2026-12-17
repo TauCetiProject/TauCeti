@@ -7,7 +7,7 @@ module
 
 public import Mathlib.GroupTheory.Coset.Basic
 public import Mathlib.RepresentationTheory.Basic
-public import TauCeti.RepresentationTheory.HeckeOperator
+public import TauCeti.RepresentationTheory.HeckeOperator.Basic
 import Mathlib.Algebra.BigOperators.Finprod
 import Mathlib.Algebra.FiniteSupport.Basic
 import Mathlib.Tactic.Group
