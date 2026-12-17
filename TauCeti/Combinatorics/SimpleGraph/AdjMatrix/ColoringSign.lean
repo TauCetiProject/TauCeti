@@ -32,6 +32,11 @@ def coloringSign (R : Type*) [Zero R] [One R] [Neg R] {G : SimpleGraph V} (c : G
     Matrix V V R :=
   diagonal fun x => if c x then -1 else 1
 
+theorem coloringSign_def (R : Type*) [Zero R] [One R] [Neg R] {G : SimpleGraph V}
+    (c : G.Coloring Bool) :
+    coloringSign R c = diagonal fun x => if c x then -1 else 1 := by
+  rw [coloringSign]
+
 @[simp]
 theorem coloringSign_apply (R : Type*) [Zero R] [One R] [Neg R] {G : SimpleGraph V}
     (c : G.Coloring Bool) (i j : V) :

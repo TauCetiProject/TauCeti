@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.Bipartite.StaggeredMass
 public import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.HalfAngle
 
 /-!
 # The staggered mass on the path
@@ -18,8 +17,9 @@ open tight-binding chain `-t · A(Pₙ)` opens a spectral gap around `0`: no eig
 
 The path is bipartite with parts given by the parity of the vertex (`pathParityColoring`), so
 `pathSublattice n` is an instance of `SimpleGraph.coloringSign`. The anticommutation
-`S A = -(A S)`, the norm identity `‖(m S - t A) v‖² = m² ‖v‖² + t² ‖A v‖²`, and the spectral gap
-`|m| ≤ |E|` are all inherited from `Bipartite/StaggeredMass.lean`. For odd `n` the bound is
+`S A = -(A S)` comes from `AdjMatrix/ColoringSign.lean`, and the norm identity
+`‖(m S - t A) v‖² = m² ‖v‖² + t² ‖A v‖²` and the spectral gap `|m| ≤ |E|` come from
+`Bipartite/StaggeredMass.lean`. For odd `n` the bound is
 attained: `pathSinVec n ((n + 1) / 2)` lies in the kernel of `A` (`PathGraph/AdjSpectrum.lean`)
 and is supported on the even vertices, so it is an eigenvector with eigenvalue `m`.
 
@@ -50,18 +50,16 @@ namespace TauCeti
 
 variable {n : ℕ}
 
-/-- The proper two-colouring of the path graph `Pₙ` by vertex parity (`true` on odd sites). -/
+/-- The proper two-colouring of the path graph `Pₙ` by vertex parity (`true` on odd sites):
+Mathlib's `pathGraph.bicoloring`, which is `true` on even sites, with the colours swapped. -/
 def pathParityColoring (n : ℕ) : (pathGraph n).Coloring Bool :=
-  Coloring.mk (fun x => decide (Odd (x : ℕ))) fun {i j} hij => by
-    rcases pathGraph_adj.mp hij with h | h
-    · simp [← h, Nat.odd_iff]; omega
-    · simp [← h, Nat.odd_iff]; omega
+  (pathGraph n).recolorOfEquiv Equiv.boolNot (pathGraph.bicoloring n)
 
 @[simp]
 theorem pathParityColoring_apply (n : ℕ) (x : Fin n) :
     pathParityColoring n x = decide (Odd (x : ℕ)) := by
-  rw [pathParityColoring]
-  rfl
+  change (!decide ((x : ℕ) % 2 = 0)) = _
+  rcases Nat.mod_two_eq_zero_or_one (x : ℕ) with h | h <;> simp [Nat.odd_iff, h]
 
 /-- The sublattice sign matrix `S = diagonal ((-1) ^ x)` on the vertices of the path. -/
 noncomputable def pathSublattice (n : ℕ) : Matrix (Fin n) (Fin n) ℝ :=
@@ -71,6 +69,12 @@ noncomputable def pathSublattice (n : ℕ) : Matrix (Fin n) (Fin n) ℝ :=
 noncomputable def staggeredPathHamiltonian (t m : ℝ) (n : ℕ) : Matrix (Fin n) (Fin n) ℝ :=
   m • pathSublattice n - t • (pathGraph n).adjMatrix ℝ
 
+theorem pathSublattice_def (n : ℕ) :
+    pathSublattice n = diagonal fun x : Fin n => (-1 : ℝ) ^ (x : ℕ) := by
+  rw [pathSublattice]
+
+/-- `pathSublattice n` is the colouring sign matrix of the parity colouring
+`pathParityColoring n`. -/
 theorem pathSublattice_eq_coloringSign (n : ℕ) :
     pathSublattice n = coloringSign ℝ (pathParityColoring n) := by
   ext i j
@@ -129,7 +133,7 @@ theorem abs_le_abs_of_staggeredPathHamiltonian_mulVec {t m E : ℝ} {v : Fin n �
 theorem pathSublattice_mulVec_pathSinVec_half (hn : Odd n) :
     pathSublattice n *ᵥ pathSinVec n ((n + 1) / 2) = pathSinVec n ((n + 1) / 2) := by
   ext x
-  rw [pathSublattice_mulVec, pathSinVec_apply, TauCeti.pi_mul_div_succ_eq_pi_div_two_of_odd hn]
+  rw [pathSublattice_mulVec, pathSinVec_apply, mul_div_two_div_succ_of_odd π hn]
   rcases Nat.even_or_odd (x : ℕ) with he | ho
   · rw [he.neg_one_pow, one_mul]
   · have h : (2 * (((x : ℕ) + 1) / 2 : ℕ) : ℝ) = (x : ℕ) + 1 :=

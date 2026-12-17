@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
+public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.ColoringSign
 public import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
 public import TauCeti.Combinatorics.SimpleGraph.IncMatrix
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.QuadraticForm
@@ -77,7 +78,7 @@ Mathlib's `incMatrix` at the edges), `Q = U Uᵀ` over each non-associative semi
 * `Sym2.posSemidef_edgeSignlessLapMatrix`: the signless edge contribution is positive
   semidefinite over a star-ordered ring.
 * `SimpleGraph.signDiagonal_mul_lapMatrix_mul_signDiagonal`: `S L S = Q` for the sign matrix `S`
-  of a proper `2`-colouring.
+  (`SimpleGraph.coloringSign`) of a proper `2`-colouring.
 * `SimpleGraph.signlessLapEigenvalues_nonneg`: the signless Laplacian eigenvalues are nonnegative.
 
 The second-moment identity `SimpleGraph.sum_map_sq_signlessLapSpectrum` is adapted from
@@ -397,10 +398,9 @@ theorem signlessLapMatrix_eq_sum_edgeSignlessLapMatrix (R : Type*) [AddCommMonoi
 Laplacian. -/
 theorem signDiagonal_mul_lapMatrix_mul_signDiagonal (R : Type*) [NonAssocRing R]
     (c : G.Coloring Bool) :
-    diagonal (fun x ↦ if c x then (-1 : R) else 1) * G.lapMatrix R *
-      diagonal (fun x ↦ if c x then (-1 : R) else 1) = G.signlessLapMatrix R := by
+    coloringSign R c * G.lapMatrix R * coloringSign R c = G.signlessLapMatrix R := by
   ext i j
-  rw [mul_diagonal, diagonal_mul]
+  rw [coloringSign_def, mul_diagonal, diagonal_mul]
   rcases eq_or_ne i j with rfl | hij
   · rw [lapMatrix_apply_self, signlessLapMatrix_apply_self]
     cases c i <;> simp

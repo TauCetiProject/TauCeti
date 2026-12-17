@@ -9,7 +9,6 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Combinatorics.SimpleGraph.Hasse
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 public import Mathlib.NumberTheory.Real.GoldenRatio
-import TauCeti.Analysis.SpecialFunctions.Trigonometric.HalfAngle
 import TauCeti.Combinatorics.SimpleGraph.PathGraph.Basic
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.RootsExtrema
@@ -99,6 +98,15 @@ theorem strictAntiOn_two_mul_cos_pi_mul_add_one_div (n : ℕ) :
   simp only [mul_comm π]
   exact mul_lt_mul_of_pos_left hnode (by norm_num)
 
+/-- For odd `n`, the middle index `(n + 1) / 2` satisfies `x * ((n + 1) / 2) / (n + 1) = x / 2`. -/
+theorem mul_div_two_div_succ_of_odd {n : ℕ} (x : ℝ) (hn : Odd n) :
+    x * ((n + 1) / 2 : ℕ) / ((n : ℝ) + 1) = x / 2 := by
+  have h : (2 * ((n + 1) / 2 : ℕ) : ℝ) = n + 1 := mod_cast Nat.two_mul_div_two_of_even hn.add_one
+  have hk : (((n + 1) / 2 : ℕ) : ℝ) ≠ 0 :=
+    Nat.cast_ne_zero.mpr (Nat.div_pos (by have := hn.pos; omega) two_pos).ne'
+  rw [← h]
+  field_simp
+
 end TauCeti
 
 namespace SimpleGraph
@@ -144,7 +152,7 @@ theorem adjMatrix_pathGraph_mulVec_pathSinVec (n j : ℕ) :
 /-- For odd `n` the middle sine vector lies in the kernel of `A(Pₙ)`. -/
 theorem adjMatrix_pathGraph_mulVec_pathSinVec_half {n : ℕ} (hn : Odd n) :
     (pathGraph n).adjMatrix ℝ *ᵥ pathSinVec n ((n + 1) / 2) = 0 := by
-  rw [adjMatrix_pathGraph_mulVec_pathSinVec, TauCeti.pi_mul_div_succ_eq_pi_div_two_of_odd hn,
+  rw [adjMatrix_pathGraph_mulVec_pathSinVec, mul_div_two_div_succ_of_odd π hn,
     cos_pi_div_two, mul_zero, zero_smul]
 
 /-- **The adjacency spectrum of the path** (Brouwer–Haemers, §1.4.4; Cvetković–Rowlinson–Simić,
