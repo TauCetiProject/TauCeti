@@ -28,9 +28,10 @@ most `M - 1` and `‖z‖ ≤ r`, the estimates `|(α)ₙ| ≤ (M)ₙ` and, from
 index `k` of the series with `p` upper parameters `2M` and `q` lower parameters `1` at the point
 `r`. That series converges absolutely for every `r` when `p ≤ q`, and for `r < 1` when
 `p = q + 1`. This generalises to all `p` and `q` the in-tree majorant argument for `₀F₁`
-(`Complex.analyticAt_uncurry_regularizedHGFun_zero_singleton`). The joint analyticity of
-`₁F₂(1; b₁, b₂; x)` and of Gauss's `₂F₁`
-(`Complex.analyticAt_uncurry_regularizedHGFun_one_pair`,
+(`Complex.analyticAt_uncurry_regularizedHGFun_zero_singleton`). The joint holomorphy of the
+regularized Kummer function `₁F₁`, of `₁F₂(1; b₁, b₂; x)` and of Gauss's `₂F₁`
+(`Complex.differentiable_regularizedHGFun_singleton`,
+`Complex.analyticAt_uncurry_regularizedHGFun_one_pair`,
 `Complex.analyticAt_uncurry_regularizedGaussHGFun`) are special cases of the theorem here.
 
 ## Main results

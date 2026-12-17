@@ -39,8 +39,8 @@ namespace Complex
 
 variable {p q : ℕ}
 
-/-- **Joint holomorphy of `𝐅` in its parameters and argument** (DLMF §16.2(v)), where the
-series converges. With `p` upper parameters `α : Fin p → ℂ` and `q` lower parameters
+/-- **Joint holomorphy of `𝐅` in its parameters and argument** (DLMF §16.2(v)), on `‖z‖ < 1`,
+and everywhere when `p ≤ q`. With `p` upper parameters `α : Fin p → ℂ` and `q` lower parameters
 `β : Fin q → ℂ`, where `p ≤ q + 1`, the function
 `(α, β, z) ↦ 𝐅(univ.val.map α; univ.val.map β; z)` is analytic at every point with `‖z‖ < 1`,
 and at every point when `p ≤ q`. -/
