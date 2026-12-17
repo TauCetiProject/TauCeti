@@ -14,8 +14,10 @@ import TauCeti.LinearAlgebra.BilinearForm.Isotropic
 
 Given a symplectic basis with pairs `(e i, f i)`, the coordinate Lagrangians are the spans
 of families choosing one vector from each pair. Every Lagrangian is transverse to one of
-them. The selection argument also works for a smaller isotropic subspace and an arbitrary
-family of pairs with a diagonal cross-pairing, over a commutative ring without zero divisors.
+them. More generally, over a commutative ring without zero divisors, suppose the first
+family is isotropic and the cross-pairing is diagonal with nonzero diagonal entries.
+For any isotropic submodule, one can then select one vector per pair so that their
+images in the quotient are independent.
 
 ## Main results
 
@@ -37,8 +39,8 @@ variable {ι : Type*}
 
 open Classical in
 /-- One can pick one vector from each pair so that the images are independent modulo an
-isotropic subspace. Only the first family needs to be isotropic, and the diagonal pairings
-can be arbitrary nonzero scalars. -/
+isotropic submodule if the first family is isotropic and the cross-pairing is diagonal
+with nonzero diagonal entries. -/
 theorem exists_linearIndependent_mkQ_piecewise {K V : Type*} [CommRing K] [NoZeroDivisors K]
     [AddCommGroup V] [Module K V] {B : LinearMap.BilinForm K V} {W : Submodule K V}
     {e f : ι → V} (hW : W ≤ B.orthogonal W)
