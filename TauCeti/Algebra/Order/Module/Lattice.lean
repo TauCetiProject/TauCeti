@@ -27,10 +27,10 @@ variable {𝕜 E : Type*} [Field 𝕜] [LinearOrder 𝕜] [IsStrictOrderedRing �
 protected theorem abs_smul (c : 𝕜) (x : E) : |c • x| = |c| • |x| := by
   have hnonneg (r : 𝕜) (hr : 0 ≤ r) : |r • x| = r • |x| := by
     rcases hr.eq_or_lt with rfl | hr
-    · simp only [zero_smul, abs_eq_sup_neg, neg_zero, sup_idem]
+    · simp only [zero_smul, abs, neg_zero, sup_idem]
     have hs := (OrderIso.smulRight (β := E) hr).map_sup x (-x)
     simp only [OrderIso.smulRight_apply] at hs
-    rw [abs_eq_sup_neg (r • x), abs_eq_sup_neg x, hs, smul_neg]
+    rw [abs, abs, hs, smul_neg]
   rcases le_total 0 c with hc | hc
   · rw [abs_of_nonneg hc]
     exact hnonneg c hc

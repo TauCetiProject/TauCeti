@@ -233,11 +233,26 @@ theorem norm_le_iff (v : PrincipalOrderIdeal u) {r : ℝ} (hr : 0 ≤ r) :
 theorem abs_val_le_norm_smul (v : PrincipalOrderIdeal u) : |v.val| ≤ ‖v‖ • u :=
   (v.norm_le_iff (norm_nonneg v)).1 le_rfl
 
-instance : HasSolidNorm (PrincipalOrderIdeal u) where
-  solid v w h := by
-    have h' : |v.val| ≤ |w.val| := by
-      simpa only [PrincipalOrderIdeal.val_abs] using PrincipalOrderIdeal.val_le_val.2 h
-    exact (v.norm_le_iff (norm_nonneg w)).2 (h'.trans w.abs_val_le_norm_smul)
+/-- For a nonzero generator, the principal ideal carries the order-unit norm of `unit`. The
+unit has norm one and closed balls about zero are the symmetric order intervals. -/
+theorem isOrderUnitNorm_unit (hu : u ≠ 0) : IsOrderUnitNorm (unit : PrincipalOrderIdeal u) :=
+  isArchimedeanOrderUnit_unit.isOrderUnitNorm (fun h ↦ hu (by
+    simpa only [val_unit, val_zero] using congrArg val h))
+
+private theorem eq_zero_of_generator_eq_zero (hu : u = 0) (v : PrincipalOrderIdeal u) :
+    v = 0 := by
+  apply PrincipalOrderIdeal.ext
+  rw [val_zero]
+  have h : |v.val| ≤ 0 := by simpa only [hu, smul_zero] using v.abs_val_le_norm_smul
+  obtain ⟨hl, hr⟩ := TauCeti.abs_le.1 h
+  exact le_antisymm hr (by simpa only [neg_zero] using hl)
+
+instance : HasSolidNorm (PrincipalOrderIdeal u) := by
+  by_cases hu : u = 0
+  · refine ⟨fun v w _ ↦ ?_⟩
+    rw [eq_zero_of_generator_eq_zero hu v, norm_zero]
+    exact norm_nonneg w
+  · exact (isOrderUnitNorm_unit hu).hasSolidNorm
 
 /-- The ambient norm of an element is at most its order-unit norm times the generator's norm. -/
 theorem norm_val_le (v : PrincipalOrderIdeal u) : ‖v.val‖ ≤ ‖v‖ * ‖u‖ := by
@@ -250,20 +265,10 @@ theorem norm_val_le (v : PrincipalOrderIdeal u) : ‖v.val‖ ≤ ‖v‖ * ‖u
 /-- The order-unit norm takes suprema of nonnegative elements to maxima of their norms. -/
 theorem norm_sup {v w : PrincipalOrderIdeal u} (hv : 0 ≤ v) (hw : 0 ≤ w) :
     ‖v ⊔ w‖ = max ‖v‖ ‖w‖ := by
-  have hmax := (norm_nonneg v).trans (le_max_left ‖v‖ ‖w‖)
-  have hv' : 0 ≤ v.val := val_nonneg.2 hv
-  have hw' : 0 ≤ w.val := val_nonneg.2 hw
-  refine le_antisymm ((PrincipalOrderIdeal.norm_le_iff _ hmax).2 ?_) (max_le ?_ ?_)
-  · rw [PrincipalOrderIdeal.val_sup, abs_of_nonneg (hv'.trans le_sup_left)]
-    exact sup_le
-      (by simpa only [abs_of_nonneg hv'] using (v.norm_le_iff hmax).1 (le_max_left _ _))
-      (by simpa only [abs_of_nonneg hw'] using (w.norm_le_iff hmax).1 (le_max_right _ _))
-  · exact norm_le_norm_of_abs_le_abs (by
-      rw [abs_of_nonneg hv, abs_of_nonneg (hv.trans le_sup_left)]
-      exact le_sup_left)
-  · exact norm_le_norm_of_abs_le_abs (by
-      rw [abs_of_nonneg hw, abs_of_nonneg (hw.trans le_sup_right)]
-      exact le_sup_right)
+  by_cases hu : u = 0
+  · simp only [eq_zero_of_generator_eq_zero hu v, eq_zero_of_generator_eq_zero hu w,
+      sup_idem]
+  · exact (isOrderUnitNorm_unit hu).norm_sup hv hw
 
 /-- The continuous linear inclusion of the principal ideal into its ambient lattice. -/
 noncomputable def inclusion : PrincipalOrderIdeal u →L[ℝ] E :=
@@ -299,12 +304,6 @@ theorem image_inclusion_Icc (v : PrincipalOrderIdeal u) :
     · exact val_nonneg.1 (by simpa only [val_mk] using hx.1)
     · exact val_le_val.1 (by simpa only [val_mk] using hx.2)
 
-/-- For a nonzero generator, the principal ideal carries the order-unit norm of `unit`. The
-unit has norm one and closed balls about zero are the symmetric order intervals. -/
-theorem isOrderUnitNorm_unit (hu : u ≠ 0) : IsOrderUnitNorm (unit : PrincipalOrderIdeal u) :=
-  isArchimedeanOrderUnit_unit.isOrderUnitNorm (fun h ↦ hu (by
-    simpa only [val_unit, val_zero] using congrArg val h))
-
 @[simp] theorem norm_unit (hu : u ≠ 0) : ‖(unit : PrincipalOrderIdeal u)‖ = 1 :=
   (isOrderUnitNorm_unit hu).norm_eq_one
 
@@ -316,9 +315,7 @@ instance [CompleteSpace E] : CompleteSpace (PrincipalOrderIdeal u) := by
   have hcomp : (⇑inclusion ∘ v) = fun n ↦ (v n).val := funext fun n ↦ inclusion_apply (v n)
   rw [hcomp] at hv'
   obtain ⟨x, hx⟩ := cauchySeq_tendsto_of_complete hv'
-  have hc : Continuous (fun z : E ↦ |z|) := by
-    simpa only [TauCeti.abs_eq_sup_neg, id_eq] using
-      (continuous_id.sup continuous_neg : Continuous (fun z : E ↦ z ⊔ -z))
+  have hc : Continuous (fun z : E ↦ |z|) := continuous_id.sup continuous_neg
   have hclose : ∀ ε : ℝ, 0 < ε → ∃ N, ∀ n ≥ N, |(v n).val - x| ≤ ε • u := by
     intro ε hε
     obtain ⟨N, hN⟩ := Metric.cauchySeq_iff.1 hv ε hε

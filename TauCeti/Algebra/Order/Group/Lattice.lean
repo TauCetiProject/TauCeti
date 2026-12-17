@@ -18,10 +18,6 @@ lattice operations on principal order ideals.
 
 public section
 
-/-- The absolute value in an additive lattice is the supremum of a vector and its negation. -/
-theorem TauCeti.abs_eq_sup_neg {E : Type*} [AddCommGroup E] [Lattice E] (x : E) :
-    |x| = x ⊔ -x := (rfl)
-
 /-- Taking the infimum with a nonnegative element is subadditive on nonnegative elements. -/
 theorem TauCeti.add_inf_le_inf_add_inf_of_nonneg {E : Type*}
     [AddCommGroup E] [Lattice E] [IsOrderedAddMonoid E] {a b c : E}
