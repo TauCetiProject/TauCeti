@@ -117,7 +117,7 @@ theorem cone_apply_cone {v : ι} {n : ℕ} (z : OrderedSimplicialChain K R n)
   | add z₁ z₂ h₁ h₂ => simp [h₁, h₂]
   | single e' a =>
     by_cases h : (∀ w ∈ e'.val.val, w < v) ∧ insert v e'.val.val ∈ K
-    · have hiff : e'.cone v h.1 h.2 = e.cone v hlt hK ↔ e' = e :=
+    · have hiff : e.cone v hlt hK = e'.cone v h.1 h.2 ↔ e = e' :=
         ⟨fun h' ↦ by simpa using congrArg (·.face (Fin.last (n + 1))) h', fun h' ↦ by subst h'; rfl⟩
       simp only [cone_single e' h.1 h.2, single_apply, hiff]
     · have hne : e' ≠ e := by rintro rfl; exact h ⟨hlt, hK⟩

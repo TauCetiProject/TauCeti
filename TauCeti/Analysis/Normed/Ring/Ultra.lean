@@ -308,7 +308,7 @@ variable {R} in
 /-- An element lies in the closed unit ball exactly when its norm is at most one. -/
 @[simp]
 theorem Subring.mem_unitClosedBall {x : R} : x ∈ Subring.unitClosedBall R ↔ ‖x‖ ≤ 1 :=
-  Submonoid.mem_unitClosedBall R
+  Submonoid.mem_unitClosedBall
 
 /-- The carrier of `Subring.unitClosedBall R` is `Metric.closedBall 0 1`. -/
 @[simp]

@@ -92,9 +92,7 @@ the grading of the source. -/
 noncomputable abbrev kernelObj : GradedModuleCat.{v} 𝒜 where
   carrier := LinearMap.ker f.hom
   grading := M.grading.ker f.isHomogeneous
-  gradedSMul := ⟨fun {_ _} _ _ ha hz ↦ by
-    rw [InternalGrading.mem_ker_piece] at hz ⊢
-    exact SetLike.GradedSMul.smul_mem (B := M.grading.piece) ha hz⟩
+  gradedSMul := inferInstance
 
 /-- The inclusion of the kernel of a morphism of graded modules. -/
 @[expose]

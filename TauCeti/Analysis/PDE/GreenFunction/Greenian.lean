@@ -27,9 +27,13 @@ with `h_x` the greatest harmonic minorant of `Φ(· - x)` on `Ω`, truncated bel
 (`TauCeti.greenFunction`, valued in `ℝ≥0∞`).
 
 For `n ≥ 3` the Newtonian kernel is nonnegative, so `0` is a harmonic minorant and every open
-set is Greenian (`TauCeti.isGreenian_of_three_le`). On the unit ball, outside dimension two, the
-greatest harmonic minorant of `Φ(· - x)` is Tau Ceti's reflected-pole corrector
-`TauCeti.ballGreenCorrector n x` (`TauCeti.greatestHarmonicMinorant_unitBall`): the corrector is a
+set is Greenian (`TauCeti.isGreenian_of_three_le`). In the plane, every bounded open set `Ω` is
+Greenian (`TauCeti.isGreenian_of_isBounded`): the constant `-(2π)⁻¹ log (diam Ω)` is a harmonic
+minorant of `Φ(· - x) = -(2π)⁻¹ log ‖· - x‖`.
+
+On the unit ball, outside dimension two, the greatest harmonic minorant of `Φ(· - x)` is Tau Ceti's
+reflected-pole corrector `TauCeti.ballGreenCorrector n x`
+(`TauCeti.greatestHarmonicMinorant_unitBall`): the corrector is a
 minorant because the ball's Green kernel `TauCeti.ballGreenKernel n x` is positive, and every
 harmonic minorant `h` satisfies `h - (corrector) ≤ (kernel)`, which tends to `0` at the unit
 sphere, so `h ≤ (corrector)` by the comparison principle. Hence the Green function of the unit
@@ -44,6 +48,7 @@ ball is `TauCeti.ballGreenKernel n` off the diagonal (`TauCeti.greenFunction_uni
 ## Main statements
 
 * `TauCeti.isGreenian_of_three_le`: for `n ≥ 3`, every open set is Greenian.
+* `TauCeti.isGreenian_of_isBounded`: a bounded open subset of `ℝ²` is Greenian.
 * `TauCeti.greatestHarmonicMinorant_unitBall`: on the unit ball, for `n ≠ 0, 2`, the greatest
   harmonic minorant of `Φ(· - x)` is the reflected-pole corrector.
 * `TauCeti.greenFunction_unitBall`: for `n ≠ 2` the Green function of the unit ball is the ball's
@@ -137,6 +142,19 @@ theorem isGreenian_of_three_le (hn : 3 ≤ n) {Ω : Set (EuclideanSpace ℝ (Fin
     exact le_top
   · rw [fundamentalSolution_of_ne_zero (by omega) h, Pi.zero_apply, EReal.coe_le_coe_iff]
     exact (newtonianKernel_pos n hn h).le
+
+/-- **Bounded planar open sets are Greenian**: in `ℝ²`, the constant `-(2π)⁻¹ log (diam Ω)` is a
+harmonic minorant of `Φ(· - x) = -(2π)⁻¹ log ‖· - x‖` on a bounded open set `Ω`. -/
+theorem isGreenian_of_isBounded {Ω : Set (EuclideanSpace ℝ (Fin 2))} (hΩ : IsOpen Ω)
+    (hb : Bornology.IsBounded Ω) : IsGreenian Ω := by
+  refine isGreenian_iff.2 ⟨hΩ, fun x hx ↦ ⟨fun _ ↦ -(2 * Real.pi)⁻¹ * Real.log (diam Ω),
+    harmonicOnNhd_const _, fun y hy ↦ ?_⟩⟩
+  rcases eq_or_ne (y - x) 0 with h | h
+  · rw [h, fundamentalSolution_zero]
+    exact le_top
+  rw [fundamentalSolution_two_of_ne_zero h, EReal.coe_le_coe_iff, neg_mul, neg_mul, neg_le_neg_iff]
+  have hd : ‖y - x‖ ≤ diam Ω := by rw [← dist_eq_norm]; exact dist_le_diam_of_mem hb hy hx
+  gcongr
 
 /-! ### The unit ball -/
 
