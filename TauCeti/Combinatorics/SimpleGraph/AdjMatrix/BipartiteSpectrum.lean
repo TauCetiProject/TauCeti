@@ -109,7 +109,7 @@ theorem isBipartite_iff_rootMultiplicity_neg :
 /-- For a bipartite graph the adjacency spectrum over any commutative ring is symmetric: if
 `μ` is an eigenvalue then so is `-μ`. Conjugation by the sign diagonal of a bipartition sends
 the adjacency matrix to its negative, and conjugation preserves the spectrum. -/
-theorem IsBipartite.neg_mem_spectrum (h : G.IsBipartite) {K : Type*} [CommRing K] {μ : K}
+theorem IsBipartite.neg_mem_spectrum_adjMatrix (h : G.IsBipartite) {K : Type*} [CommRing K] {μ : K}
     (hμ : μ ∈ spectrum K (G.adjMatrix K)) : -μ ∈ spectrum K (G.adjMatrix K) := by
   obtain ⟨D, hD, hconj⟩ := h.exists_mul_adjMatrix_mul_eq_neg K
   have h1 : spectrum K (-(G.adjMatrix K)) = spectrum K (G.adjMatrix K) := by
@@ -225,7 +225,7 @@ theorem isBipartite_iff_neg_mem_spectrum (hG : G.Connected) {r : ℝ} {x : V →
   constructor
   · intro hb
     have hx0 : x ≠ 0 := fun h ↦ (hx (Classical.arbitrary V)).ne' (congrFun h _)
-    exact hb.neg_mem_spectrum (K := ℝ) (mem_spectrum_iff_exists_mulVec_eq_smul.2 ⟨x, hx0, hAx⟩)
+    exact hb.neg_mem_spectrum_adjMatrix (K := ℝ) (mem_spectrum_iff_exists_mulVec_eq_smul.2 ⟨x, hx0, hAx⟩)
   · intro hspec
     rcases subsingleton_or_nontrivial V with hV | hV
     · exact ⟨Coloring.mk (fun _ ↦ 0) fun {v w} hvw ↦ absurd (Subsingleton.elim v w) hvw.ne⟩
