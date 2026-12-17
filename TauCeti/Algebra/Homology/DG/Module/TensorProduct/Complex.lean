@@ -49,8 +49,6 @@ variable {R A M N : Type*} [CommRing R] [Ring A] [Algebra R A]
   [SetLike.GradedSMul 𝒜 𝒩]
   {dM : M →ₗ[R] M} {dN : N →ₗ[R] N}
 
-attribute [local instance] tensorGradedRight tensorGradedLeft
-
 omit [IsScalarTower R Aᵐᵒᵖ M] [IsScalarTower R A N] in
 open MulOpposite in
 /-- The tensor differential built from two graded Leibniz rules has cohomological degree one
@@ -169,8 +167,6 @@ variable {R : Type uR} {A : Type uA} [CommRing R] [Ring A] [Algebra R A]
   {dM' : M' →ₗ[R] M'} {dN' : N' →ₗ[R] N'}
   (hM : IsDGRightModule hA ℳ dM) (hN : IsDGLeftModule hA 𝒩 dN)
   (hM' : IsDGRightModule hA ℳ' dM') (hN' : IsDGLeftModule hA 𝒩' dN')
-
-attribute [local instance] tensorGradedRight tensorGradedLeft
 
 /-- Equivariant degree-zero chain maps induce a map of ordinary balanced tensor complexes,
 sending `m ⊗ n` to `f m ⊗ g n`. -/

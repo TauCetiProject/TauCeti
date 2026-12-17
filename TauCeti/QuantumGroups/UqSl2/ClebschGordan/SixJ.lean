@@ -407,7 +407,7 @@ equals `ζ^((m + n - k) / 2)`, reflecting the `K⁻¹` factor in `ΔF = F ⊗ K�
 private def tripleRightCoord [Fact (q ≠ 0)] (ε δ ζ : ℤˣ) (i j k : Fin 2) :
     Tensor ℂ (UqSl2 q) (LadderModule q 1 ε)
       (Tensor ℂ (UqSl2 q) (LadderModule q 1 δ) (LadderModule q 1 ζ)) →ₗ[ℂ] ℂ :=
-  ((Finsupp.lapply (i, (j, k))).comp
+  ((FunLike.evalLinearMap _ _ (i, (j, k))).comp
     ((basis q 1 ε).tensorProduct ((basis q 1 δ).tensorProduct (basis q 1 ζ))).repr.toLinearMap).comp
     (((TensorProduct.congr (LinearEquiv.refl ℂ _)
       (tensorEquiv ℂ (UqSl2 q) (LadderModule q 1 δ) (LadderModule q 1 ζ))).toLinearMap).comp
@@ -418,7 +418,7 @@ private theorem tripleRightCoord_tmul [Fact (q ≠ 0)] (ε δ ζ : ℤˣ) (i j k
         (tmul ℂ (UqSl2 q) (vec q 1 ε a) (tmul ℂ (UqSl2 q) (vec q 1 δ b) (vec q 1 ζ c))) =
       (if (i : ℤ) = a then 1 else 0) *
         ((if (j : ℤ) = b then 1 else 0) * (if (k : ℤ) = c then 1 else 0)) := by
-  simp only [tripleRightCoord, LinearMap.comp_apply, Finsupp.lapply_apply,
+  simp only [tripleRightCoord, LinearMap.comp_apply, FunLike.evalLinearMap_apply,
       LinearEquiv.coe_toLinearMap,
     TensorProduct.congr_tmul, LinearEquiv.refl_apply, tensorEquiv_tmul,
     Module.Basis.tensorProduct_repr_tmul_apply, basis_repr_vec, smul_eq_mul]
@@ -772,7 +772,7 @@ theorem toMatrix_assoc_clebschGordanBasis (hq : IsGenericQuantumParameter q)
     simpa [recouplingHom_def] using recouplingHom_vec (ε := ε) (δ := δ) (ζ := ζ) hq i j r s k
   rw [LinearMap.toMatrix_apply, clebschGordanLeftBasis_apply, LinearMap.restrictScalars_apply,
     LinearEquiv.coe_toLinearMap, clebschGordanRightBasis_repr_apply, hrec, map_smul,
-    Finsupp.smul_apply, basis_repr_vec, smul_eq_mul, recouplingCoeff_eq_ite]
+    smul_apply, basis_repr_vec, smul_eq_mul, recouplingCoeff_eq_ite]
   norm_cast; split_ifs <;> simp_all
 
 /-- Matrix of `(BialgebraModule.assoc).symm` in the coupled normalized `F`-ladder bases: entries
@@ -800,7 +800,7 @@ theorem toMatrix_assoc_symm_clebschGordanBasis (hq : IsGenericQuantumParameter q
     simpa [invRecouplingHom_def] using invRecouplingHom_vec (ε := ε) (δ := δ) (ζ := ζ) hq r s i j l
   rw [LinearMap.toMatrix_apply, clebschGordanRightBasis_apply, LinearMap.restrictScalars_apply,
     LinearEquiv.coe_toLinearMap, clebschGordanLeftBasis_repr_apply, hinv, map_smul,
-    Finsupp.smul_apply, basis_repr_vec, smul_eq_mul, invRecouplingCoeff_eq_ite]
+    smul_apply, basis_repr_vec, smul_eq_mul, invRecouplingCoeff_eq_ite]
   norm_cast; split_ifs <;> simp_all
 
 end CoupledBasis

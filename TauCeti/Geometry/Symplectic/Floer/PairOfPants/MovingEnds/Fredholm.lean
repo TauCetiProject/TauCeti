@@ -68,7 +68,11 @@ proves that its cokernel is finite-dimensional too, so that `D_u` is Fredholm
   (`TauCeti.SymplecticForm.orthogonal_range_floerConformalSobolevOperator_movingEnds_eq_bot`).
   This is the form in which the regularity of `u` enters the gluing of Floer cylinders to the ends.
 
-The target is a symplectic vector space. The index of `D_u` is not computed here.
+The target is a symplectic vector space. The index of `D_u` is not computed here: for data that
+agree on the ends with the quadratic model it is the index of the model operator, which is `0` for
+slopes in `(-2π, 0)`
+(`index_floerConformalSobolevOperator_eq_zero_of_movingEnds_div_two_mul_norm_sq`, in the namespace
+`TauCeti.SymplecticForm`, in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Index`).
 
 ## References
 

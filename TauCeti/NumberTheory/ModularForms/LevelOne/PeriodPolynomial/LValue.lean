@@ -108,7 +108,7 @@ theorem evenPeriodPolynomial_eq_zero_iff (hk : k = w + 2) (f : CuspForm 𝒮ℒ 
   rw [← Submodule.coe_eq_zero, ← LinearEquiv.map_eq_zero_iff (binaryFormMonomialBasis ℂ w).repr,
     Finsupp.ext_iff, ← Fin.forall_imp_sub_iff_forall_le]
   refine forall_congr' fun j ↦ ?_
-  rw [Finsupp.zero_apply, binaryFormMonomialBasis_repr_evenPeriodPolynomial]
+  rw [zero_apply, binaryFormMonomialBasis_repr_evenPeriodPolynomial]
   split_ifs with hj
   · simp [hj, binaryFormMonomialBasis_repr_periodPolynomial_eq_zero_iff]
   · simp [hj]
@@ -121,7 +121,7 @@ theorem oddPeriodPolynomial_eq_zero_iff (hk : k = w + 2) (f : CuspForm 𝒮ℒ k
   rw [← Submodule.coe_eq_zero, ← LinearEquiv.map_eq_zero_iff (binaryFormMonomialBasis ℂ w).repr,
     Finsupp.ext_iff, ← Fin.forall_imp_sub_iff_forall_le]
   refine forall_congr' fun j ↦ ?_
-  rw [Finsupp.zero_apply, binaryFormMonomialBasis_repr_oddPeriodPolynomial]
+  rw [zero_apply, binaryFormMonomialBasis_repr_oddPeriodPolynomial]
   split_ifs with hj
   · simp [hj]
   · simp [Nat.not_even_iff_odd.1 hj, binaryFormMonomialBasis_repr_periodPolynomial_eq_zero_iff]

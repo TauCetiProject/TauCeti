@@ -393,7 +393,7 @@ private theorem linearIndependent_mk_basis
     simpa [← mk_eq_zero_iff, map_sum] using hg
   have hrepr : b.repr (∑ j ∈ s, g j • b j) i = g i • 1 := by
     simp only [map_sum, LinearMapClass.map_smul_of_tower b.repr, Basis.repr_self,
-      Finsupp.smul_single, Finset.sum_apply']
+      Finsupp.smul_single, sum_apply]
     rw [Finset.sum_eq_single_of_mem i hi fun j _ hj ↦ Finsupp.single_eq_of_ne' hj,
       Finsupp.single_eq_same]
   have h := constantCoeff_repr_eq_zero b hmem i

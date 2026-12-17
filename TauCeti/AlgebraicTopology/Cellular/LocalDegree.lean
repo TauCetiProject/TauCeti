@@ -880,7 +880,7 @@ theorem cellularChainGroupMap_cellularChainBasis_eq_zero
       (skeletonLT C' (n : ℕ∞) : Set Y)) :
     cellularChainGroupMap C C' hf (ModuleCat.of R R) n (cellularChainBasis C R n i) = 0 := by
   refine (cellularChainBasis C' R n).repr.injective (Finsupp.ext fun k ↦ ?_)
-  rw [map_zero, Finsupp.zero_apply]
+  rw [map_zero, zero_apply]
   let x : skeletonObj C' (n + 1) := ⟨map n k 0, map_mem_skeletonLT_succ k (by simp)⟩
   have hx : (x : Y) ∈ openCell n k := ⟨0, mem_ball_zero_iff.2 (by simp), rfl⟩
   exact cellularChainBasis_repr_cellularChainGroupMap_eq_zero_of_notMem C C' R hf x hx

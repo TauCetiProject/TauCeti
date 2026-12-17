@@ -18,8 +18,10 @@ In a sober space, the generic points of irreducible components are precisely the
 with no proper generization. Every point of a closed subset is a specialization of such a
 generic point of that subset, which has no proper generization in the subset
 (`IsClosed.exists_maximal_specializes`). These facts let one choose component-generic points
-without Noetherianity or a dimension argument. In a Noetherian space, every dense open set contains
-all the component-generic points.
+without Noetherianity or a dimension argument. Likewise, a component-generic point in the image of
+a continuous map from a quasi-sober space is the image of a component-generic point
+(`Continuous.exists_mem_genericPoints_specializes_apply_eq`). In a Noetherian space, every dense
+open set contains all the component-generic points.
 
 In a quasi-sober space where the closure of every component-generic point has nonempty
 interior, a generization-stable subset is dense exactly when it contains all component-generic
@@ -46,6 +48,18 @@ variable {X : Type*} [TopologicalSpace X]
 theorem Specializes.closure_eq_of_mem_genericPoints {x y : X}
     (hy : y ⤳ x) (hx : x ∈ genericPoints X) : _root_.closure {y} = _root_.closure {x} :=
   (hx.2 isIrreducible_singleton.closure hy.closure_subset).antisymm hy.closure_subset
+
+/-- If a continuous map from a quasi-sober space sends `x` to a component-generic point of a `T₀`
+space, then some component-generic point of the source specializing to `x` has the same image. In
+particular every component-generic point in the image is the image of a component-generic point. -/
+theorem Continuous.exists_mem_genericPoints_specializes_apply_eq {Y : Type*}
+    [TopologicalSpace Y] [QuasiSober X] [T0Space Y] {f : X → Y} (hf : Continuous f) {x : X}
+    (hx : f x ∈ genericPoints Y) : ∃ η ∈ genericPoints X, η ⤳ x ∧ f η = f x := by
+  let C : irreducibleComponents X :=
+    ⟨irreducibleComponent x, irreducibleComponent_mem_irreducibleComponents x⟩
+  have hη := (genericPoints.isGenericPoint_ofComponent C).specializes mem_irreducibleComponent
+  exact ⟨_, (genericPoints.ofComponent C).property, hη,
+    (inseparable_iff_closure_eq.mpr ((hη.map hf).closure_eq_of_mem_genericPoints hx)).eq⟩
 
 namespace TauCeti
 

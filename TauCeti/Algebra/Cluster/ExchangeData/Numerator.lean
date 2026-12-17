@@ -61,13 +61,13 @@ noncomputable def exchangeExponent [Finite I] (d : ExchangeData 𝕂 row)
 @[simp]
 theorem exchangeExponent_apply_row_self [Finite I] (d : ExchangeData 𝕂 row)
     (k : K) (l : ℕ) : d.exchangeExponent k l (row k) = -1 := by
-  simp [exchangeExponent, Finsupp.coe_equivFunOnFinite_symm]
+  simp [exchangeExponent]
 
 theorem exchangeExponent_apply_of_ne [Finite I] (d : ExchangeData 𝕂 row)
     (k : K) (l : ℕ) {i : I} (hi : i ≠ row k) :
     d.exchangeExponent k l i =
       l * (d.dividedColumn k i)⁺ + ((d.polynomial k).degree - l : ℕ) * (d.dividedColumn k i)⁻ := by
-  simp [exchangeExponent, Finsupp.coe_equivFunOnFinite_symm, hi]
+  simp [exchangeExponent, hi]
 
 theorem exchangeExponent_apply [Finite I] (d : ExchangeData 𝕂 row)
     (k : K) (l : ℕ) (i : I) [Decidable (i = row k)] :
@@ -114,7 +114,7 @@ theorem exchangeExponent_add_single_nonneg [Finite I] (d : ExchangeData 𝕂 row
     0 ≤ (d.exchangeExponent k l + Finsupp.single (row k) (1 : ℤ)) i := by
   obtain rfl | hi := eq_or_ne i (row k)
   · simp
-  · simpa only [Finsupp.add_apply, Finsupp.single_eq_of_ne hi, add_zero] using
+  · simpa only [add_apply, Finsupp.single_eq_of_ne hi, add_zero] using
       d.exchangeExponent_nonneg_of_ne k l hi
 
 /-- Successive exchange exponents are spaced by the divided column. -/
@@ -125,7 +125,7 @@ theorem exchangeExponent_eq_add_smul_dividedColumnVector [Finite I] (d : Exchang
   by_cases hi : i = row k
   · subst i
     simp
-  · simp only [Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul, dividedColumnVector_apply,
+  · simp only [add_apply, smul_apply, smul_eq_mul, dividedColumnVector_apply,
       exchangeExponent_apply_of_ne d k _ hi, Nat.cast_sub hl, Nat.sub_zero, Nat.cast_zero, zero_mul,
       zero_add]
     have h := posPart_sub_negPart (d.dividedColumn k i)
@@ -156,7 +156,7 @@ theorem exchangeExponent_eq_matrixMutationLeft_col_add [Finite I] [DecidableEq I
       Finsupp.equivFunOnFinite.symm ((matrixMutationLeft row d.exchange.matrix k 1).col (row k)) +
         (l : ℤ) • Finsupp.equivFunOnFinite.symm (d.dividedColumn k) := by
   ext i
-  simp only [Finsupp.add_apply, Finsupp.smul_apply, Finsupp.coe_equivFunOnFinite_symm,
+  simp only [add_apply, smul_apply, Finsupp.coe_equivFunOnFinite_symm,
     smul_eq_mul, Matrix.col_apply, matrixMutationLeft_apply_col, neg_one_mul, posPart_neg]
   by_cases hi : i = row k
   · subst i
@@ -183,7 +183,7 @@ theorem exchangeExponent_add_single [Finite I] (d : ExchangeData 𝕂 row) (k : 
         ((d.polynomial k).degree : ℤ) •
           Finsupp.equivFunOnFinite.symm (fun i ↦ (d.dividedColumn k i)⁻) := by
   ext i
-  simp only [Finsupp.add_apply, Finsupp.smul_apply, Finsupp.coe_equivFunOnFinite_symm,
+  simp only [add_apply, smul_apply, Finsupp.coe_equivFunOnFinite_symm,
     dividedColumnVector_apply, smul_eq_mul]
   obtain rfl | hi := eq_or_ne i (row k)
   · simp
@@ -242,8 +242,8 @@ theorem dividedColumn_mutation_erase {R : Type*} [CommSemiring R] [Finite I]
   dsimp only
   ext i
   by_cases hi : i = row k
-  · simp [hi, Finsupp.coe_equivFunOnFinite_symm]
-  · simp only [Finsupp.erase_ne hi, Finsupp.add_apply, Finsupp.smul_apply,
+  · simp [hi]
+  · simp only [Finsupp.erase_ne hi, add_apply, smul_apply,
       Finsupp.coe_equivFunOnFinite_symm, dividedColumn_mutation, hi, hj, or_self,
       ite_false, d.exchangeExponent_apply_of_ne k 0 hi, Nat.cast_zero, zero_mul,
       Nat.sub_zero, zero_add, smul_eq_mul]
@@ -289,7 +289,7 @@ theorem latticeMutation_exchangeExponent_mutation_sub_eq {R : Type*} [CommSemiri
   -- Substitution changes the exponent in the selected row to the negative of its new value.
   -- In each other row its added term cancels the slope change from matrix mutation.
   ext i
-  simp only [Finsupp.sub_apply]
+  simp only [sub_apply]
   by_cases hi : i = row k
   · subst i
     simp only [latticeMutation_apply_row, hexponent d hl, hexponent _ hl',
@@ -425,8 +425,8 @@ theorem mapDomain_posExponent_add_negExponent [Finite I]
   · subst hi
     simp [Finsupp.mapDomain_of_notMem_range (f := Subtype.val (p := (· ≠ row k))) _ (row k)
       (by simp)]
-  · rw [Finsupp.add_apply, Finsupp.mapDomain_apply_of_injective Subtype.val_injective _ ⟨i, hi⟩]
-    simp [exchangeExponent_apply_of_ne d k l hi, hi, nsmul_eq_mul]
+  · rw [add_apply, Finsupp.mapDomain_apply_of_injective Subtype.val_injective _ ⟨i, hi⟩]
+    simp [exchangeExponent_apply_of_ne d k l hi, hi]
 
 /-- The positive-part monomial `M_k^+ = ∏_{i ≠ row k} X_i^{(β_k i)⁺}` in
 `LaurentRing R {i : I // i ≠ row k}`. -/
@@ -589,7 +589,7 @@ theorem coeff_rename_exchangeNumerator_mul_inv_unitX_of_matrix_ne_zero {R : Type
         (((LaurentRing.unitX (row k))⁻¹ : (LaurentRing R I)ˣ) : LaurentRing R I)).coeff
       (d.exchangeExponent k l) = c.toScalar ((d.polynomial k).coeff l) := by
   rw [rename_exchangeNumerator_mul_inv_unitX, AddMonoidAlgebra.coeff_sum,
-    Finsupp.finsetSum_apply, Finset.sum_eq_single_of_mem l (by simp; omega)]
+    sum_apply, Finset.sum_eq_single_of_mem l (by simp; omega)]
   · simp
   · refine fun m hm hml ↦ ?_
     have hm : m ≤ (d.polynomial k).degree := Nat.lt_succ_iff.mp (Finset.mem_range.mp hm)

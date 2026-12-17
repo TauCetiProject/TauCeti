@@ -678,7 +678,7 @@ theorem _root_.Module.Basis.criticalHessianMatrix_posDef_iff
     b.criticalHessianMatrix_isSymm hf, true_and]
   refine ⟨fun h v hv ↦ ?_, fun h c hc ↦ ?_⟩
   · rw [b.criticalHessian_eq_dotProduct_criticalHessianMatrix_mulVec]
-    exact h ((not_congr Finsupp.coe_eq_zero).mpr (b.repr.map_ne_zero_iff.mpr hv))
+    exact h ((not_congr FunLike.coe_zero_iff).mpr (b.repr.map_ne_zero_iff.mpr hv))
   · have hpos := h _ (b.equivFun.symm.map_ne_zero_iff.mpr hc)
     rwa [b.criticalHessian_eq_dotProduct_criticalHessianMatrix_mulVec, ← b.equivFun_apply,
       b.equivFun.apply_symm_apply] at hpos
