@@ -174,6 +174,8 @@ punctured neighbourhood of `x`. Away from `x` the lift is the unique preimage of
 at `x`. The value `σ x` is ignored. -/
 def iteratedPointTwistOfPole (x : X) (m : ℕ) (σ ρ : ∀ z, E z) (z : X) :
     (iteratedPointTwistCore F E x m).Fiber z :=
+  -- The twist fibre is definitionally F. Elaborate the conditional in F so that the
+  -- rewrites below match both branches without unfolding the fibre at implicit transparency.
   show F from if h : z = x then (trivializationAt F E x ⟨x, ρ x⟩).2
   else ((iteratedPointTwistDiv_bijective (F := F) (E := E) h m).2 (σ z)).choose
 
