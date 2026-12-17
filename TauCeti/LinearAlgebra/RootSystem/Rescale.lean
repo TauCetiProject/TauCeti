@@ -22,7 +22,8 @@ dropped: in the non-reduced root system `BC₁` with roots `±α, ±2α`, the in
 `c = 2` on `±α` and `c = 1` on `±2α` sends `α` and `2α` to the same vector `2α`. For a finite root
 pairing over a torsion-free module the coroot condition follows from the root condition
 (`RootPairing.injective_inv_smul_coroot`), and for a reduced root pairing over a field of
-characteristic zero both hold for every invariant family (`RootPairing.injective_smul_root`).
+characteristic other than `2` the root condition holds for every invariant family
+(`RootPairing.injective_smul_root`).
 
 This is the construction behind the level-`ℓ` pairing of a root datum at a root of unity, whose
 roots are the coroots `β^∨` scaled by `1/ℓ_β`.
@@ -157,10 +158,10 @@ theorem injective_inv_smul_coroot [Finite ι] [HasUniqueDiv M] [HasUniqueDiv N]
   simp only [h', smul_smul]
   rw [mul_comm (c i : R), ← mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_mul]
 
-/-- For a reduced root pairing over a field of characteristic zero, every reflection-invariant
-family of units keeps distinct roots distinct: proportional roots are equal or opposite, and the
-family agrees on a root and its negative. -/
-theorem injective_smul_root {K M N : Type*} [Field K] [CharZero K] [AddCommGroup M] [Module K M]
+/-- For a reduced root pairing over a field of characteristic other than `2`, every
+reflection-invariant family of units keeps distinct roots distinct: proportional roots are equal
+or opposite, and the family agrees on a root and its negative. -/
+theorem injective_smul_root {K M N : Type*} [Field K] [NeZero (2 : K)] [AddCommGroup M] [Module K M]
     [AddCommGroup N] [Module K N] (P : RootPairing ι K M N) [P.IsReduced] {c : ι → Kˣ}
     (hc : ∀ i j, c (P.reflectionPerm i j) = c j) :
     Injective fun i ↦ (c i : K) • P.root i := by
@@ -175,6 +176,7 @@ theorem injective_smul_root {K M N : Type*} [Field K] [CharZero K] [AddCommGroup
   · obtain rfl := (P.root_eq_neg_iff).mp hij
     rw [hc, root_reflectionPerm, reflection_apply_self, smul_neg, neg_eq_iff_add_eq_zero,
       ← two_smul K, smul_smul, smul_eq_zero] at h
-    simp [P.ne_zero] at h
+    simp only [mul_eq_zero, Units.ne_zero, or_false, P.ne_zero] at h
+    exact absurd h two_ne_zero
 
 end RootPairing
