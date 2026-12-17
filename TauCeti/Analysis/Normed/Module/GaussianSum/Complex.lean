@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.Distributions.Gaussian.ProperComplex.Product
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
 import TauCeti.MeasureTheory.Function.LpSeminorm.Reflection
+import TauCeti.Probability.Distributions.Gaussian.Symmetry
 
 /-!
 # Real and circular Gaussian sums
@@ -124,11 +125,8 @@ theorem eLpNorm_realGaussianSum_le_sqrt_two_mul (x : ι → E) {p : ℝ≥0∞}
   let γ : Measure (ι → ℝ) := Measure.pi fun _ ↦ gaussianReal 0 1
   let S : (ι → ℝ) → E := fun g ↦ ∑ i, g i • x i
   have hS : StronglyMeasurable S := by fun_prop
-  have hscalar : MeasurePreserving (fun t : ℝ ↦ -t) (gaussianReal 0 1)
-      (gaussianReal 0 1) :=
-    ⟨measurable_neg, by simpa only [neg_zero] using (gaussianReal_map_neg (μ := 0) (v := 1))⟩
   have hneg : MeasurePreserving (fun g : ι → ℝ ↦ -g) γ γ :=
-    measurePreserving_pi _ _ (fun _ ↦ hscalar)
+    measurePreserving_pi _ _ (fun _ ↦ Measure.measurePreserving_neg (gaussianReal 0 1))
   have hle : eLpNorm S p γ ≤
       eLpNorm (fun z : (ι → ℝ) × (ι → ℝ) ↦ S z.1 + Complex.I • S z.2) p (γ.prod γ) := by
     rw [← eLpNorm_comp_measurePreserving hS.aestronglyMeasurable
