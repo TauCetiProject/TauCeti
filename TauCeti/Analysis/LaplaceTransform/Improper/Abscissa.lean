@@ -60,11 +60,15 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] {f : ℝ → E} 
 
 /-! ### The abscissa of convergence -/
 
+section Conv
+
 /-- The abscissa of convergence `σ_c(f) ∈ [-∞, ∞]` of the Laplace integral of `f`: the infimum of
 the real `x` at which the improper integral converges. It is `⊤` when the integral converges at no
 real point and `⊥` when it converges at every real point. -/
-def laplaceAbscissaOfConv (f : ℝ → E) : EReal :=
+def laplaceAbscissaOfConv [CompleteSpace E] (f : ℝ → E) : EReal :=
   sInf (Real.toEReal '' {x : ℝ | ImproperLaplaceConvergent f x})
+
+variable [CompleteSpace E]
 
 /-- `σ_c(f) < a` exactly when the Laplace integral converges at some real `x < a`. -/
 theorem laplaceAbscissaOfConv_lt_iff :
@@ -97,6 +101,8 @@ theorem ImproperLaplaceConvergent.laplaceAbscissaOfConv_le (h : ImproperLaplaceC
 theorem not_improperLaplaceConvergent_of_lt_laplaceAbscissaOfConv
     (h : (s.re : EReal) < laplaceAbscissaOfConv f) : ¬ ImproperLaplaceConvergent f s :=
   fun hs ↦ hs.laplaceAbscissaOfConv_le.not_gt h
+
+end Conv
 
 /-! ### The abscissa of absolute convergence -/
 
@@ -145,7 +151,7 @@ theorem not_integrableOn_of_lt_laplaceAbscissaOfAbsConv
 /-! ### Comparison of the abscissae -/
 
 /-- **Comparison of the abscissae**: `σ_c(f) ≤ σ_a(f)`. -/
-theorem laplaceAbscissaOfConv_le_laplaceAbscissaOfAbsConv (f : ℝ → E) :
+theorem laplaceAbscissaOfConv_le_laplaceAbscissaOfAbsConv [CompleteSpace E] (f : ℝ → E) :
     laplaceAbscissaOfConv f ≤ laplaceAbscissaOfAbsConv f :=
   le_laplaceAbscissaOfAbsConv_iff.mpr fun _ hx ↦ by
     simpa using hx.hasLaplace.hasImproperLaplace.improperLaplaceConvergent.laplaceAbscissaOfConv_le
