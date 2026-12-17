@@ -41,7 +41,8 @@ A field in a slab of regular levels is steered by the displacement isotopy of an
 to the identity by pushing the generator forward through a flow box, as in
 `TauCeti.Analysis.Calculus.DisplacementIsotopy.FlowBox`, where the modification is shown to be
 `C¹`-small. The bounds here are the input for the corresponding `C^n` estimate of the steered
-field, which is not part of this file.
+field there
+(`exists_norm_iteratedFDeriv_timeDependentFlowBoxPushforward_displacementIsotopyGenerator_sub_le`).
 
 ## Main results
 
