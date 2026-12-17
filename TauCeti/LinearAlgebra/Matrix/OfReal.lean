@@ -88,17 +88,12 @@ namespace Matrix
 
 variable {l m n : Type*}
 
-/-- Extending a real matrix to the complex numbers applies the inclusion to each entry. -/
-theorem mapMatrix_ofRealHom_eq_map [Fintype n] [DecidableEq n] (A : Matrix n n ℝ) :
-    Complex.ofRealHom.mapMatrix A = A.map ((↑) : ℝ → ℂ) := by
-  ext i j
-  simp [RingHom.mapMatrix_apply]
-
 /-- The complex image `O` of an orthogonal real matrix `O` satisfies `O Oᵀ = 1`. -/
 theorem map_ofReal_mul_transpose_map_ofReal_eq_one [Fintype n] [DecidableEq n] {O : Matrix n n ℝ}
     (hO : O ∈ orthogonalGroup n ℝ) : O.map ((↑) : ℝ → ℂ) * (O.map ((↑) : ℝ → ℂ))ᵀ = 1 := by
-  rw [← transpose_map, ← mapMatrix_ofRealHom_eq_map, ← mapMatrix_ofRealHom_eq_map,
-    ← map_mul, (mem_orthogonalGroup_iff _ _).1 hO, map_one]
+  rw [← transpose_map]
+  simpa only [map_mul, map_one, RingHom.mapMatrix_apply] using!
+    congrArg Complex.ofRealHom.mapMatrix ((mem_orthogonalGroup_iff _ _).1 hO)
 
 /-- An orthogonal real matrix is unitary as a complex matrix. -/
 theorem map_ofReal_mem_unitaryGroup [Fintype n] [DecidableEq n] {O : Matrix n n ℝ}
