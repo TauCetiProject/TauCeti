@@ -38,7 +38,9 @@ indexed by square classes and ordered by the square-class height.
   the scaling with factor `s`.
 * `WeierstrassCurve.Δ_shortCurve_pow_mul`, `WeierstrassCurve.isElliptic_shortCurve_pow_mul` and
   `WeierstrassCurve.j_shortCurve_pow_mul`: the model at a unit `u` has discriminant `u⁶Δ(E)`, is
-  elliptic when `E` is, and has the same `j`-invariant.
+  elliptic when `E` is, and has the same `j`-invariant;
+  `WeierstrassCurve.isUnit_of_isElliptic_shortCurve_pow_mul`: conversely, `u` is a unit when the
+  model at `u` is elliptic.
 * `WeierstrassCurve.quadraticTwistOf_zero_shortCurve`: the twist of `shortCurve A B` by the
   parameters `(0, n)` is the model at `-4n`.
 * `WeierstrassCurve.exists_smul_quadraticTwistOf_zero_neg_eq_shortCurve` and
@@ -98,6 +100,14 @@ theorem isElliptic_shortCurve_pow_mul [(shortCurve A B).IsElliptic] {u : R} (hu 
     (shortCurve (u ^ 2 * A) (u ^ 3 * B)).IsElliptic := by
   rw [isElliptic_iff, Δ_shortCurve_pow_mul]
   exact (hu.pow 6).mul (shortCurve A B).isUnit_Δ
+
+/-- Conversely, if the short model `y² = x³ + u²Ax + u³B` is elliptic then `u` is a unit, since
+its discriminant `u⁶Δ(E)` is a unit. -/
+theorem isUnit_of_isElliptic_shortCurve_pow_mul {u : R}
+    [(shortCurve (u ^ 2 * A) (u ^ 3 * B)).IsElliptic] : IsUnit u := by
+  have := (shortCurve (u ^ 2 * A) (u ^ 3 * B)).isUnit_Δ
+  rw [Δ_shortCurve_pow_mul] at this
+  exact (isUnit_pow_iff (by norm_num)).mp (isUnit_of_mul_isUnit_left this)
 
 /-- **The twist of `shortCurve A B` by parameters `(0, n)`** — the trace and norm of a square root
 of `-n` — is the short model at `-4n`: the twist parameter's discriminant `D = 0² - 4n` scales
