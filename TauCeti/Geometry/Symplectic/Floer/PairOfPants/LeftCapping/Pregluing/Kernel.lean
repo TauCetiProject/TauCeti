@@ -49,7 +49,7 @@ namespace `TauCeti.SymplecticForm`). This file computes the kernel, in the same 
   chart and of `D_{w_R}`, which satisfy its hypotheses by
   `exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_cappedDomain`. Read in
   the end chart, `D_v` is followed by the invertible multiplication by a rotation, which does not
-  change its kernel (`ker_jetOperator_endModelRotation_comp_floerJetCoeff`).
+  change its kernel (`ker_jetOperator_endModelRotation_comp_floerJetCoeff_of_contDiff`).
 * **A rigid member and an index-one cylinder.** At the boundary of a one-dimensional moduli space
   the member `u` is rigid and the cylinder `v` has index one. If `D_u` is onto with zero kernel and
   `D_v` is onto with a one-dimensional kernel, that kernel is spanned by the infinitesimal
@@ -271,7 +271,8 @@ theorem eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueEnd_
   -- of the pair of pants at that end has the kernel of `D_v`.
   have hHe : positiveEndHamiltonian H one = H one :=
     positiveEndHamiltonian_of_endSign_eq_one _ endSign_one
-  have hker := ker_jetOperator_endModelRotation_comp_floerJetCoeff ω one hHs hJ₁ hv (Bv := Bv)
+  have hker := ker_jetOperator_endModelRotation_comp_floerJetCoeff_of_contDiff ω one
+    (contDiff_uncurry_positiveEndHamiltonian_snd hHs) hJ₁ hv (Bv := Bv)
     (by rwa [hHe])
   rw [hHe] at hker
   rw [floerConformalSobolevOperator_def] at hQu hDu
