@@ -148,6 +148,7 @@ theorem val_comp_codRestrict [IsManifold J n N] (f : SmoothEmbedding I J n M N)
   funext (f.val_codRestrict_apply U h)
 
 /-- Corestricting a smooth embedding to an open subset does not change its differential. -/
+@[simp]
 theorem mfderiv_codRestrict_apply [IsManifold J n N] (f : SmoothEmbedding I J n M N)
     (U : Opens N) (h : ∀ x, f x ∈ U) (x : M) (v : TangentSpace I x) :
     mfderiv I J (f.codRestrict U h) x v = mfderiv I J f x v := by
