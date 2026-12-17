@@ -18,12 +18,11 @@ normalized theta functional for the new frame for any right-invariant probabilit
 
 ## Attribution
 
-This is the moved-space case of the ShortGRH Weil representations roadmap, §5.6(d).
 Compare `New.Space.IsThetaFunctional.comp` in `src/Lib/Weil/Construction/AdelicRepresentation.lean`
 and `New.Space.theta_move` in `src/Lib/Weil/Construction/CanonicalTheta.lean` of
 https://github.com/leanprover-community/riemann-hypothesis (commit `bc0e48a9c6`, Apache 2.0,
 from https://github.com/lsernau/grh-lean at `72fead1`). The proof here was derived independently
-by applying the transport theorem of §3.6(d) to the frame coordinates.
+by applying `ReproducingModel.IsThetaFunctional.transport` to the frame coordinates.
 -/
 
 public section

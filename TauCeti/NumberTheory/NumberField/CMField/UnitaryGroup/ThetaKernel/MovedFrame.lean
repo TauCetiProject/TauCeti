@@ -17,8 +17,8 @@ functionals introduce a single phase, uniform in the characters and the datum.
 
 ## Attribution
 
-The ShortGRH Weil representations roadmap §6.3 adapts the compatibility of splittings from
-Harris, Kudla and Sweet, *Theta dichotomy for unitary groups* (JAMS 1996), §1, to frame changes.
+For the compatibility of splittings underlying the change of frame, see
+Harris, Kudla and Sweet, *Theta dichotomy for unitary groups* (JAMS 1996), §1.
 Compare `New.Space.pairTheta_move` in `src/Lib/Weil/DualPair/FiniteAction.lean` of
 https://github.com/leanprover-community/riemann-hypothesis (commit `bc0e48a9c6`, Apache 2.0,
 from https://github.com/lsernau/grh-lean at `72fead1`). These proofs were derived independently
