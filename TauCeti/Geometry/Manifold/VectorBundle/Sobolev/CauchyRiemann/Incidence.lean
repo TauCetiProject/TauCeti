@@ -111,7 +111,7 @@ theory of operators extended by finitely many constraints
   incidence sign changes by `(-1) ^ k`, with `k` the dimension of the kernel at the crossing
   (`TauCeti.IsRealCauchyRiemannOperator.incidenceSign_eq_neg_one_pow_mul_of_crossing`), from the
   same law for complex signs along augmented Fredholm paths
-  (`TauCeti.complexAugmentationSign_detLineOrientationTransport_of_crossing`).
+  (`TauCeti.complexAugmentationSign_detLineOrientationTransport_eq_neg_one_pow_mul`).
   Once the normal operators of a curve along a path of almost complex structures are realized as
   such a differentiable family on a fixed bundle, the sign of the curve through the points can
   only change where its incidence operator degenerates, and changes at a regular crossing with a
@@ -790,7 +790,7 @@ theorem incidenceSign_eq_neg_one_pow_mul_of_crossing {t₀ : ℝ} (hat : a < t�
   have : ∀ y, T2Space (V y) := fun y ↦ FiberBundle.t2Space F V y
   rw [incidenceSign_def, incidenceSign_def,
     ← detLineOrientationTransport_canonicalDetLineOrientation A hL hLs hcont hp hp_top]
-  exact complexAugmentationSign_detLineOrientationTransport_of_crossing hat htb hcont _
+  exact complexAugmentationSign_detLineOrientationTransport_eq_neg_one_pow_mul hat htb hcont _
     (fun t ht hne ↦ (prod_evalL_bijective_iff A (hL t) (hLs t) hc x).2 (hb t ht hne)) hd hΓ _
 
 end Family
