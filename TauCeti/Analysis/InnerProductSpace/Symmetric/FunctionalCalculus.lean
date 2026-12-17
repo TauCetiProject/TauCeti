@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.Positive
+public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 /-!
 # The functional calculus of a symmetric operator in finite dimension
@@ -54,6 +55,9 @@ calculus of a Hermitian matrix.
   of `T`.
 * `LinearMap.IsSymmetric.norm_cfc_apply_sq_add_norm_cfc_apply_sq`: `‖f(T)x‖² + ‖g(T)x‖² = ‖x‖²`
   when `f² + g² = 1` on the eigenvalues of `T`.
+* `LinearMap.IsSymmetric.norm_cfc_rpow_apply_le`: `‖T^s x‖ ≤ ‖T‖^s ‖x‖` for `s ≥ 0`.
+* `LinearMap.IsPositive.cfc_rpow_mul_cfc_rpow`: `T^a T^b = T^(a + b)` for a positive operator `T`
+  and `a, b ≥ 0`.
 
 ## References
 
@@ -284,3 +288,37 @@ theorem isPositive_cfc_iff (hT : T.IsSymmetric) {f : ℝ → ℝ} :
   exact inner_self_nonneg
 
 end LinearMap.IsSymmetric
+
+namespace LinearMap.IsSymmetric
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [FiniteDimensional 𝕜 E] {T : E →ₗ[𝕜] E}
+
+/-- **Norm bound for powers**: `‖T^s x‖ ≤ ‖T‖^s ‖x‖` for a symmetric operator `T` and `s ≥ 0`, the
+power being `Real.rpow` in the functional calculus. -/
+theorem norm_cfc_rpow_apply_le (hT : T.IsSymmetric) {s : ℝ} (hs : 0 ≤ s) (x : E) :
+    ‖hT.cfc (· ^ s) x‖ ≤ ‖T.toContinuousLinearMap‖ ^ s * ‖x‖ := by
+  refine hT.norm_cfc_apply_le _ (fun μ hμ ↦ ?_) x
+  refine (Real.abs_rpow_le_abs_rpow μ s).trans (Real.rpow_le_rpow (abs_nonneg μ) ?_ hs)
+  -- An eigenvalue is bounded by the operator norm.
+  obtain ⟨v, hv, hv0⟩ := hμ.exists_hasEigenvector
+  have h := T.toContinuousLinearMap.le_opNorm v
+  rw [coe_toContinuousLinearMap', mem_eigenspace_iff.1 hv, norm_smul, RCLike.norm_ofReal] at h
+  exact le_of_mul_le_mul_right h (norm_pos_iff.2 hv0)
+
+end LinearMap.IsSymmetric
+
+namespace LinearMap.IsPositive
+
+variable {𝕜 E : Type*} [RCLike 𝕜] [NormedAddCommGroup E] [InnerProductSpace 𝕜 E]
+  [FiniteDimensional 𝕜 E] {T : E →ₗ[𝕜] E}
+
+/-- **Powers of a positive operator add**: `T^a T^b = T^(a + b)` for `a, b ≥ 0`, with `0^0 = 1`. -/
+theorem cfc_rpow_mul_cfc_rpow (hT : T.IsPositive) {a b : ℝ} (ha : 0 ≤ a) (hb : 0 ≤ b) :
+    hT.isSymmetric.cfc (· ^ a) * hT.isSymmetric.cfc (· ^ b) =
+      hT.isSymmetric.cfc (· ^ (a + b)) := by
+  rw [← IsSymmetric.cfc_mul]
+  exact hT.isSymmetric.cfc_congr fun μ hμ ↦ (Real.rpow_add_of_nonneg
+    (eigenvalue_nonneg_of_nonneg hμ hT.re_inner_nonneg_right) ha hb).symm
+
+end LinearMap.IsPositive

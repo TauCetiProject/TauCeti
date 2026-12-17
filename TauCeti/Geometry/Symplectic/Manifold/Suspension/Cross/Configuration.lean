@@ -138,8 +138,7 @@ theorem eq_range_orbitTorus_of_mem_embeddedCurveConfigurations (hσc : σ.IsClos
       integralTopForm ((complexManifoldOrientation ℂ C.carrier).reindex
         (finCongr ((finrank_real_of_complex ℂ).symm.trans Complex.finrank_real_complex)))
         (mpullback 𝓘(ℝ, ℂ) (𝓘(ℝ).prod (𝓘(ℝ).prod I)) C.toFun (verticalForm hσ hσc).val.val) := by
-    rw [areaHom_apply, embeddedCurveClass_range,
-      closedFormHomologyPeriod_homologyClass_eq_neg_integralTopForm, _root_.neg_neg]
+    rw [embeddedCurveClass_range, areaHom_homologyClass]
   have hnonneg : ∀ T ∈ {S | IsEmbeddedPseudoholomorphicImage J S},
       0 ≤ f (embeddedCurveClass J T) := fun T hT ↦ by
     obtain ⟨C, rfl⟩ := isEmbeddedPseudoholomorphicImage_iff.1 hT

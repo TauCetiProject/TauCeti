@@ -37,8 +37,6 @@ compactly supported distribution `g T` from `Ω` to the whole space.
 * `Distribution.coe_smulLeftCLM`: Mathlib's product `g T` is `T` composed with multiplication
   by `g`.
 * `Distribution.smulLeftCLM_const`: a constant `c` acts as the scalar `c`.
-* `Distribution.smulLeftCLM_smulLeftCLM`: multiplying by `h` and then by `g` is multiplying by
-  `g h`.
 * `Distribution.mapCLM_smulLeftCLM`: multiplying by `g` commutes with a linear map of the values.
 * `Distribution.dsupport_smulLeftCLM_subset_inter`: the support of `g T` lies in the supports of `g`
   and of `T`.
@@ -100,12 +98,6 @@ theorem smulLeftCLM_const (c : ℝ) (T : 𝓓'^{n}(Ω, F)) :
     smulLeftCLM Ω F n (fun _ ↦ c) T = c • T := by
   ext φ
   simp
-
-/-- Multiplying a distribution by `h` and then by `g` is multiplying it by `g h`. -/
-theorem smulLeftCLM_smulLeftCLM (hg : ContDiff ℝ n g) (hh : ContDiff ℝ n h)
-    (T : 𝓓'^{n}(Ω, F)) :
-    smulLeftCLM Ω F n g (smulLeftCLM Ω F n h T) = smulLeftCLM Ω F n (g * h) T := by
-  rw [smulLeftCLM_smulLeftCLM_apply hh hg, mul_comm]
 
 /-- Multiplication by a smooth function commutes with applying a continuous linear map to the
 values. -/

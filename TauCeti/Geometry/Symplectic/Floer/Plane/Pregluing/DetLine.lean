@@ -113,7 +113,8 @@ theorem surjective_jetOperator_endRotation_comp_floerJetCoeff_coprod_zero
           (fun p ↦ H p.2) v ζ)).comp
             (CylinderSobolev.H1 V).subtypeL).coprod
         (0 : Unit →L[ℝ] Lp V 2 stripMeasure)) := fun y ↦ by
-  obtain ⟨hRot, hRot', hFv⟩ := memLp_endRotation_and_floerJetCoeff ω hHs hJe hv hvB
+  obtain ⟨hRot, hRot', hFv⟩ := memLp_endRotation_and_floerJetCoeff ω (Hv := fun p ↦ H p.2)
+      (hHs.comp (contDiff_fst.snd.prodMk contDiff_snd)) hJe hv hvB
   -- Multiplication by the inverse rotation followed by the rotation is the identity.
   have hinv := Lp.operatorMultiplication_comp_operatorMultiplication_eq_id_of_comp_eq_id (p := 2)
     hRot' hRot (.of_forall fun _ ↦ endRotation_comp_endRotation_neg _ _)
@@ -191,7 +192,8 @@ noncomputable def floerCylinderEndGluingDetLineEquiv (ω : SymplecticForm V)
             Lp V 2 (volume.restrict (univ : Set (ℝ × ℝ)))) :
         ConformalSobolev.H1 V univ cylindricalWeight →ₗ[ℝ]
           Lp V 2 (volume.restrict (univ : Set (ℝ × ℝ)))).detLine :=
-  have hRot := memLp_endRotation_and_floerJetCoeff ω hHs hJe hv hvB
+  have hRot := memLp_endRotation_and_floerJetCoeff ω (Hv := fun p ↦ H p.2)
+      (hHs.comp (contDiff_fst.snd.prodMk contDiff_snd)) hJe hv hvB
   (TensorProduct.congr (LinearEquiv.refl ℝ _)
     ((LinearMap.detLineCongrOfEq (congrArg ContinuousLinearMap.toLinearMap
       (floerSobolevOperator_def ω 2 _ _ _ v))).trans
@@ -242,9 +244,12 @@ theorem floerCylinderEndGluingDetLineEquiv_apply (ω : SymplecticForm V)
         ((LinearMap.detLineCongrOfEq (congrArg ContinuousLinearMap.toLinearMap
           (floerSobolevOperator_def ω 2 _ _ _ v))).trans
           (detLineJetOperatorCompEquiv
-            (memLp_endRotation_and_floerJetCoeff ω hHs hJe hv hvB).1
-            (memLp_endRotation_and_floerJetCoeff ω hHs hJe hv hvB).2.1
-            (memLp_endRotation_and_floerJetCoeff ω hHs hJe hv hvB).2.2
+            (memLp_endRotation_and_floerJetCoeff ω (Hv := fun p ↦ H p.2)
+              (hHs.comp (contDiff_fst.snd.prodMk contDiff_snd)) hJe hv hvB).1
+            (memLp_endRotation_and_floerJetCoeff ω (Hv := fun p ↦ H p.2)
+              (hHs.comp (contDiff_fst.snd.prodMk contDiff_snd)) hJe hv hvB).2.1
+            (memLp_endRotation_and_floerJetCoeff ω (Hv := fun p ↦ H p.2)
+              (hHs.comp (contDiff_fst.snd.prodMk contDiff_snd)) hJe hv hvB).2.2
             (.of_forall fun _ ↦ endRotation_comp_endRotation_neg _ _)
             (.of_forall fun _ ↦ endRotation_neg_comp_endRotation _ _)
             (CylinderSobolev.H1 V).subtypeL)) t) :=
@@ -863,7 +868,8 @@ theorem eventually_forall_exists_pos_preglueEndDetLineEquiv_apply_eq_smul
                 (Kt := fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x
                   Complex.I) x (u := u) hv hvB (rightInverse_of_comp hQu).surjective
                 (rightInverse_of_comp hQv).surjective R hQ h t := by
-  obtain ⟨hRot, hRot', hFv⟩ := memLp_endRotation_and_floerJetCoeff ω hHs hJe hv hvB
+  obtain ⟨hRot, hRot', hFv⟩ := memLp_endRotation_and_floerJetCoeff ω (Hv := fun p ↦ H p.2)
+      (hHs.comp (contDiff_fst.snd.prodMk contDiff_snd)) hJe hv hvB
   have := finiteDimensional_ker_jetOperator_floerConformalJetCoeff univ cylindricalWeight ω
           (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
           (fun z x ↦ positive.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
