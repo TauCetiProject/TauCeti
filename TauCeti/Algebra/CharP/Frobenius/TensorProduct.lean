@@ -6,10 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.FieldTheory.Finite.Basic
-public import Mathlib.RingTheory.Flat.Equalizer
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import TauCeti.Algebra.CharP.Frobenius.Range
 public import TauCeti.Algebra.Group.Idempotent
+public import TauCeti.RingTheory.IsTensorProduct.EqLocus
 
 /-!
 # Frobenius on tensor products
@@ -40,7 +40,7 @@ the affine connectedness argument for Drinfeld's lemma.
 ## References
 
 * Mathlib's `FiniteField.frobeniusAlgHom`, the finite-field Frobenius algebra endomorphism.
-* Mathlib's `AlgHom.tensorEqualizerEquiv` identifies the equalizer after flat base change.
+* `RingHom.eqLocus_eq_range_of_isPushout` gives the flat base-change criterion for equalizers.
 * V. G. Drinfeld, *Langlands' conjecture for GL(2) over functional fields*, Proceedings of the
   International Congress of Mathematicians (Helsinki, 1978), Proposition 1.
 -/
@@ -77,7 +77,8 @@ theorem frobenius_surjective_tensorProduct {k R B : Type*} [CommSemiring k] [Com
     (fun r b ↦ by
       obtain ⟨r', hr'⟩ := hfrobR r
       obtain ⟨b', hb'⟩ := hfrobB b
-      exact ⟨r' ⊗ₜ[k] b', by simp [← hr', ← hb', frobenius_def, Algebra.TensorProduct.tmul_pow]⟩)
+      exact ⟨r' ⊗ₜ[k] b', by
+        simp [← hr', ← hb', frobenius_def, Algebra.TensorProduct.tmul_pow]⟩)
     (fun _ _ ⟨x', hx'⟩ ⟨y', hy'⟩ ↦ ⟨x' + y', by rw [map_add, hx', hy']⟩)
 
 /-- The `p ^ n`-th power of a tensor lies in the image of the tensor product of the subalgebras
@@ -111,29 +112,32 @@ theorem map_frobeniusAlgHom_eq_self_iff
     (hR : ∀ r : R, r ^ Fintype.card K = r → r ∈ Set.range (algebraMap K R)) (x : S ⊗[K] R) :
     Algebra.TensorProduct.map (AlgHom.id K S) (FiniteField.frobeniusAlgHom K R) x = x ↔
       ∃ s : S, s ⊗ₜ[K] (1 : R) = x := by
-  constructor
-  · intro hx
-    let E := AlgHom.equalizer (FiniteField.frobeniusAlgHom K R) (AlgHom.id K R)
-    have hE : Function.Surjective (algebraMap K E) := by
-      intro r
-      have hr := (AlgHom.mem_equalizer (FiniteField.frobeniusAlgHom K R)
-        (AlgHom.id K R) (r : R)).mp r.property
-      obtain ⟨k, hk⟩ := hR r (by
-        simpa only [FiniteField.coe_frobeniusAlgHom, AlgHom.id_apply] using hr)
-      refine ⟨k, Subtype.ext ?_⟩
-      simpa only [Subalgebra.coe_algebraMap] using hk
-    obtain ⟨y, hy⟩ := (AlgHom.tensorEqualizerEquiv K S
-      (FiniteField.frobeniusAlgHom K R) (AlgHom.id K R)).surjective
-        ⟨x, by
-          simpa only [AlgHom.mem_equalizer, Algebra.TensorProduct.map_id,
-            AlgHom.id_apply] using hx⟩
-    obtain ⟨s, rfl⟩ := Algebra.TensorProduct.includeLeft_surjective K S hE y
-    refine ⟨s, ?_⟩
-    simpa only [AlgHom.tensorEqualizerEquiv_apply, AlgHom.coe_tensorEqualizer,
-      Algebra.TensorProduct.includeLeft_apply, Algebra.TensorProduct.map_tmul, AlgHom.id_apply,
-      map_one] using congrArg Subtype.val hy
-  · rintro ⟨s, rfl⟩
-    rw [Algebra.TensorProduct.map_tmul, AlgHom.id_apply, map_one]
+  let : Algebra R (S ⊗[K] R) := Algebra.TensorProduct.rightAlgebra
+  let f := FiniteField.frobeniusAlgHom K R
+  let f' := Algebra.TensorProduct.map (AlgHom.id K S) f
+  have hbase : (algebraMap R R).eqLocus f.toRingHom = (algebraMap K R).range := by
+    ext r
+    rw [RingHom.mem_eqLocus, RingHom.mem_range]
+    constructor
+    · intro hr
+      have hfr : f r = r := hr.symm
+      exact hR r (by simpa only [f, FiniteField.coe_frobeniusAlgHom] using hfr)
+    · rintro ⟨k, rfl⟩
+      exact (f.commutes k).symm
+  have hright : f'.toRingHom.comp (algebraMap R (S ⊗[K] R)) =
+      (algebraMap R (S ⊗[K] R)).comp f.toRingHom :=
+    congrArg AlgHom.toRingHom (Algebra.TensorProduct.map_comp_includeRight (AlgHom.id K S) f)
+  have hleft : f'.toRingHom.comp (algebraMap S (S ⊗[K] R)) =
+      (algebraMap (S ⊗[K] R) (S ⊗[K] R)).comp (algebraMap S (S ⊗[K] R)) :=
+    congrArg AlgHom.toRingHom
+      ((Algebra.TensorProduct.map_comp_includeLeft (AlgHom.id K S) f).trans (AlgHom.comp_id _))
+  have hfixed := RingHom.eqLocus_eq_range_of_isPushout
+    (R := K) (R' := S) (A := R) (B := R) (A' := S ⊗[K] R) (B' := S ⊗[K] R)
+    hbase hright hleft
+  -- Express the pure tensors as values of the left algebra map to use `RingHom.mem_range`.
+  change f' x = x ↔ ∃ s : S, (algebraMap S (S ⊗[K] R)) s = x
+  rw [← RingHom.mem_range, ← hfixed, RingHom.mem_eqLocus]
+  exact eq_comm
 
 /-- **Idempotents fixed by the partial Frobenius.** Suppose every Frobenius-fixed element of
 `R` comes from `K` and every idempotent of `S` is `0` or `1`. Then every idempotent of
