@@ -62,7 +62,8 @@ theorem mem_orthogonal_scalarCommutatorRelations_iff (z : U) :
   rw [mem_orthogonal_iff]
   constructor
   · intro h x y
-    simpa only [map_sub, sub_eq_zero] using h _ (scalarCommutator_mem k V x y)
+    simpa only [map_sub, sub_eq_zero] using
+      h _ (tmul_sub_tmul_mem_scalarCommutatorRelations k V x y)
   · intro h t ht
     have hs := (bijective_algebraMap_of_linearEquiv
       ((opLinearEquiv k).trans (TensorProduct.lid k kᵐᵒᵖ).symm)).2

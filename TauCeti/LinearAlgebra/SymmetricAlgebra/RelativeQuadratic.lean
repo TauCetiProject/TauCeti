@@ -46,7 +46,7 @@ theorem scalarCommutatorRelations_eq_span : scalarCommutatorRelations k V =
     Submodule.span (k ⊗[k] kᵐᵒᵖ) (Set.range fun t : V × V ↦ tm t.1 t.2 - tm t.2 t.1) := (rfl)
 
 /-- Each generator commutator is in the commutator relation submodule. -/
-theorem scalarCommutator_mem (x y : V) :
+theorem tmul_sub_tmul_mem_scalarCommutatorRelations (x y : V) :
     tm x y - tm y x ∈ scalarCommutatorRelations k V :=
   Submodule.subset_span (Set.mem_range_self (x, y))
 
@@ -57,7 +57,7 @@ local notation "S" => _root_.SymmetricAlgebra k V
 /-- The generators of the commutator quotient commute pairwise. -/
 theorem scalarCommutator_ι_commute (x y : V) : Commute (ι R x) (ι R y) := by
   simpa only [map_sub, eval₂_tmul, sub_eq_zero, commute_iff_eq] using
-    eval₂_base_ι_eq_zero R (scalarCommutator_mem k V x y)
+    eval₂_base_ι_eq_zero R (tmul_sub_tmul_mem_scalarCommutatorRelations k V x y)
 
 /-- Swap two adjacent generators in the commutator quotient. -/
 theorem scalarCommutator_ι_mul_comm (x y : V) :

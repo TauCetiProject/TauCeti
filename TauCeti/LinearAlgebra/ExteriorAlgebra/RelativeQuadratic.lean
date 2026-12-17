@@ -43,7 +43,7 @@ theorem scalarSquareRelations_eq_span : scalarSquareRelations k V =
     Submodule.span (k ⊗[k] kᵐᵒᵖ) (Set.range fun x : V ↦ tmul k k x x) := (rfl)
 
 /-- Each diagonal tensor is in the square relation submodule. -/
-theorem scalarSquare_mem (x : V) : tmul k k x x ∈ scalarSquareRelations k V :=
+theorem tmul_self_mem_scalarSquareRelations (x : V) : tmul k k x x ∈ scalarSquareRelations k V :=
   Submodule.subset_span (Set.mem_range_self x)
 
 local notation "R" => scalarSquareRelations k V
@@ -59,7 +59,7 @@ theorem sum_tmul_mem_scalarSquareRelations {I : Type*} [Fintype I] (c : I → V)
   let L := (R).restrictScalars k
   have sq (f : V) : L.mkQ (tm f f) = 0 := by
     rw [Submodule.mkQ_apply, Submodule.Quotient.mk_eq_zero, Submodule.restrictScalars_mem]
-    exact scalarSquare_mem k V f
+    exact tmul_self_mem_scalarSquareRelations k V f
   have swap (f g : V) : L.mkQ (tm f g) + L.mkQ (tm g f) = 0 := by
     simpa only [add_tmul, tmul_add, map_add, sq, zero_add, add_zero] using sq (g + f)
   rw [← Submodule.restrictScalars_mem k, ← Submodule.Quotient.mk_eq_zero L,
@@ -79,7 +79,7 @@ theorem sum_tmul_mem_scalarSquareRelations {I : Type*} [Fintype I] (c : I → V)
 /-- The square of each generator vanishes in the square quotient. -/
 @[simp]
 theorem scalarSquare_ι_sq_zero (x : V) : ι R x * ι R x = 0 := by
-  simpa only [eval₂_tmul] using eval₂_base_ι_eq_zero R (scalarSquare_mem k V x)
+  simpa only [eval₂_tmul] using eval₂_base_ι_eq_zero R (tmul_self_mem_scalarSquareRelations k V x)
 
 private def exteriorHom : Q →ₐ[k] ExteriorAlgebra k V := by
   apply liftOfScalars R (ExteriorAlgebra.ι k)
