@@ -76,10 +76,12 @@ theorem measureReal_exists_abs_sum_ge_le [Nonempty n] {X : n → Ω → ℝ} (h_
   -- At the threshold `√(4 n log r)` each row contributes `2 exp (-2 log r) = 2 / r²`.
   have hexp : exp (-√(4 * Fintype.card n * log (Fintype.card m)) ^ 2 /
       (2 * (((1 : ℝ≥0) : ℝ) * ((Fintype.card n : ℝ≥0) : ℝ)))) = ((Fintype.card m : ℝ) ^ 2)⁻¹ := by
-    rw [sq_sqrt (by positivity), NNReal.coe_one, NNReal.coe_natCast, one_mul,
-      show -(4 * Fintype.card n * log (Fintype.card m)) / (2 * Fintype.card n) =
-        -(2 * log (Fintype.card m)) by field_simp; ring,
-      exp_neg, two_mul, exp_add, exp_log hr, sq]
+    rw [sq_sqrt (by positivity), ← exp_log (inv_pos.2 (pow_pos hr 2))]
+    congr 1
+    push_cast
+    rw [log_inv, log_pow]
+    field_simp
+    ring
   rw [hexp]
   field_simp
 
