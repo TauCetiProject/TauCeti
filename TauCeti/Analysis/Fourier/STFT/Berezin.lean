@@ -58,7 +58,7 @@ def berezin (u : H) : (H →L[ℂ] H) →L[ℂ] (E × E →ᵇ ℂ) :=
     (‖u‖ ^ 2) fun T ↦
       (BoundedContinuousFunction.norm_le (by positivity)).mpr (norm_inner_shift_le u T)
 
-theorem berezin_apply (u : H) (T : H →L[ℂ] H) (z : E × E) :
+@[simp] theorem berezin_apply (u : H) (T : H →L[ℂ] H) (z : E × E) :
     berezin u T z = ⟪shift z u, T (shift z u)⟫_ℂ := (rfl)
 
 /-- The transform has norm at most one for a unit testing window. -/
@@ -88,16 +88,17 @@ theorem memLp_berezinKernel_top (g h u : H) : MemLp (berezinKernel g h u) ∞ :=
   rw [berezinKernel_apply, norm_mul, Complex.norm_conj]
   exact mul_le_mul (norm_stft_le g u _) (norm_stft_le h u _) (norm_nonneg _) (by positivity)
 
-local instance : (volume : Measure (E × E)).IsNegInvariant :=
-  Measure.IsAddHaarMeasure.isNegInvariant_of_innerRegular volume
-
-theorem integrable_berezinKernel (g h u : H) : Integrable (berezinKernel g h u) :=
-  (Measure.measurePreserving_neg (volume : Measure (E × E))).integrable_comp_of_integrable
+-- Inferring negation invariance of the product from scratch exceeds the instance
+-- search size bound here. Supply the product instance explicitly in the three proofs below.
+theorem integrable_berezinKernel (g h u : H) : Integrable (berezinKernel g h u) := by
+  have : (volume : Measure (E × E)).IsNegInvariant := isNegInvariant_volume_prod
+  exact (Measure.measurePreserving_neg (volume : Measure (E × E))).integrable_comp_of_integrable
     ((memLp_stft g u).integrable_mul (memLp_stft h u).star)
 
 /-- The kernel has mass `⟪g, h⟫` when the testing window is normalized. -/
 @[simp] theorem integral_berezinKernel (g h u : H) :
     ∫ v, berezinKernel g h u v = (‖u‖ : ℂ) ^ 2 * ⟪g, h⟫_ℂ := by
+  have : (volume : Measure (E × E)).IsNegInvariant := isNegInvariant_volume_prod
   rw [← integral_neg_eq_self (berezinKernel g h u) volume]
   simpa only [berezinKernel_apply, neg_neg, RCLike.inner_apply, inner_self_eq_norm_sq_to_K,
     RCLike.ofReal_eq_complex_ofReal] using integral_inner_stft h u g u
@@ -106,6 +107,7 @@ theorem integrable_berezinKernel (g h u : H) : Integrable (berezinKernel g h u) 
 theorem convolutionExistsAt_berezinKernel {m : E × E → ℂ} (hm : Integrable m ∨ MemLp m ∞)
     (g h u : H) (z : E × E) :
     ConvolutionExistsAt m (berezinKernel g h u) z (ContinuousLinearMap.mul ℂ ℂ) := by
+  have : (volume : Measure (E × E)).IsNegInvariant := isNegInvariant_volume_prod
   rcases hm with hm | hm
   · exact ConvolutionExists.of_memLp_memLp _ (memLp_one_iff_integrable.mpr hm)
       (memLp_berezinKernel_top g h u) z

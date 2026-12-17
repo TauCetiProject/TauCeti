@@ -15,8 +15,9 @@ The measure space structure on `G × H` takes `volume` to be `volume.prod volume
 that a product of Haar measures is a Haar measure (`MeasureTheory.Measure.prod.instIsHaarMeasure`),
 but instance search does not see through `volume` to the product measure. This file records the
 instance for `volume` itself (`TauCeti.isHaarMeasure_volume_prod`, and its additive version
-`TauCeti.isAddHaarMeasure_volume_prod`), so that for instance Lebesgue measure on `ℝ × ℝ` is known
-to be translation invariant.
+`TauCeti.isAddHaarMeasure_volume_sum`), so that for instance Lebesgue measure on `ℝ × ℝ` is known
+to be translation invariant. Invariance under inversion or negation also passes from the
+factors to the product.
 -/
 
 public section
@@ -35,6 +36,20 @@ instance isHaarMeasure_volume_prod {G H : Type*} [Group G] [TopologicalSpace G] 
     [(volume : Measure G).IsHaarMeasure] [(volume : Measure H).IsHaarMeasure]
     [SFinite (volume : Measure H)] : (volume : Measure (G × H)).IsHaarMeasure :=
   by rw [volume_eq_prod]; infer_instance
+
+/-- The canonical product measure is invariant under inversion if both factors are. -/
+@[to_additive isNegInvariant_volume_prod /-- The canonical product measure is invariant under
+negation if both factors are. -/]
+instance isInvInvariant_volume_prod {G H : Type*} [Inv G] [MeasureSpace G] [MeasurableInv G]
+    [Inv H] [MeasureSpace H] [MeasurableInv H] [(volume : Measure G).IsInvInvariant]
+    [(volume : Measure H).IsInvInvariant] :
+    (volume : Measure (G × H)).IsInvInvariant where
+  inv_eq_self := by
+    rw [inv_def, volume_eq_prod]
+    by_cases h : SFinite (volume : Measure H)
+    · exact (map_prod_map (volume : Measure G) (volume : Measure H) measurable_inv
+        measurable_inv).symm.trans (by rw [map_inv_eq_self, map_inv_eq_self])
+    · simp [prod_eq_zero_of_not_sfinite h]
 
 end TauCeti
 

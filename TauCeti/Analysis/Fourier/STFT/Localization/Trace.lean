@@ -117,14 +117,6 @@ theorem norm_localizationL1_le (g h : H) (m : M) :
     ContinuousLinearMap.trace_rankOne, LinearIsometry.inner_map_map, smul_eq_mul,
     integral_const_mul, mul_comm]
 
-/-- The weak integral is absolutely convergent for every integrable mask. -/
-theorem integrable_localization {m : E × E → ℂ} (hm : Integrable m) (g h k f : H) :
-    Integrable (fun z ↦ m z * stft g f z * conj (stft h k z)) := by
-  have hg := hm.mul_bdd (continuous_stft g f).aestronglyMeasurable
-    (Filter.Eventually.of_forall (norm_stft_le g f))
-  exact hg.mul_bdd (continuous_stft h k).star.aestronglyMeasurable
-    (Filter.Eventually.of_forall fun z ↦ by simpa using norm_stft_le h k z)
-
 /-- The trace-class integral has the same weak formula as bounded-mask localization. -/
 theorem isLocalization_localizationL1 (g h : H) (m : M) :
     IsLocalization g h m (localizationL1 g h m).toContinuousLinearMap := by

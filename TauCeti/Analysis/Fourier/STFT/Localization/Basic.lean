@@ -92,6 +92,14 @@ theorem integrable_localization_of_memLp_top {m : E × E → ℂ} (hm : MemLp m 
     (g h k f : H) : Integrable (fun z ↦ m z * stft g f z * conj (stft h k z)) :=
   (hm.mul (memLp_stft g f) (r := 2)).integrable_mul (memLp_stft h k).star
 
+/-- The weak integral is absolutely convergent for every integrable mask. -/
+theorem integrable_localization_of_integrable {m : E × E → ℂ} (hm : Integrable m) (g h k f : H) :
+    Integrable (fun z ↦ m z * stft g f z * conj (stft h k z)) := by
+  have hg := hm.mul_bdd (continuous_stft g f).aestronglyMeasurable
+    (Filter.Eventually.of_forall (norm_stft_le g f))
+  exact hg.mul_bdd (continuous_stft h k).star.aestronglyMeasurable
+    (Filter.Eventually.of_forall fun z ↦ by simpa using norm_stft_le h k z)
+
 /-- The compression satisfies the weak localization formula. -/
 theorem isLocalization_localization (g h : H) (m : M) :
     IsLocalization g h m (localization g h m) := by
@@ -124,7 +132,7 @@ theorem norm_localization_le (g h : H) (m : M) :
 @[simp] theorem localization_zero_right (g : H) (m : M) : localization g 0 m = 0 :=
   norm_le_zero_iff.mp ((norm_localization_le g 0 m).trans (by simp))
 
-theorem localization_add_mask (g h : H) (m n : M) :
+@[simp] theorem localization_add_mask (g h : H) (m n : M) :
     localization g h (m + n) = localization g h m + localization g h n := by
   ext f : 1
   simp [localization_apply, Lp.multiplicationOperator_add]
@@ -134,12 +142,12 @@ theorem localization_add_mask (g h : H) (m n : M) :
   ext f : 1
   simp [localization_apply, Lp.multiplicationOperator_smul]
 
-theorem localization_add_left (g g' h : H) (m : M) :
+@[simp] theorem localization_add_left (g g' h : H) (m : M) :
     localization (g + g') h m = localization g h m + localization g' h m := by
   ext f : 1
   simp [localization_apply, analysis_add]
 
-theorem localization_add_right (g h h' : H) (m : M) :
+@[simp] theorem localization_add_right (g h h' : H) (m : M) :
     localization g (h + h') m = localization g h m + localization g h' m := by
   ext f : 1
   simp [localization_apply, analysis_add]
