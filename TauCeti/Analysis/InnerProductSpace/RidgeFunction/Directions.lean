@@ -19,7 +19,7 @@ import TauCeti.RingTheory.MvPolynomial.Polarization
 
 A ridge function on a real inner product space `E` with direction `a` is a function
 `x ↦ h ⟪a, x⟫`; the span of those with a continuous profile `h` and a direction in a set `Ω` is
-`TauCeti.ridgeSpan Ω` (`TauCeti/Analysis/InnerProductSpace/RidgeFunction.lean`). This file
+`TauCeti.ridgeSpan Ω` (`TauCeti/Analysis/InnerProductSpace/RidgeFunction/Basic.lean`). This file
 determines when the ridge polynomials with directions in `Ω`, those with a polynomial profile `h`,
 span all polynomials up to a given degree. The answer depends only on the set
 `L(Ω) = (Set.univ : Set ℝ) • Ω` of real multiples of points of `Ω`.
