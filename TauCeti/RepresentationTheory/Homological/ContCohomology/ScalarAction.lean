@@ -187,8 +187,8 @@ theorem map_smul_of_hom_smul (φ : H →ₜ* G)
     -- by definition but on which instance search finds no action of `R`.
     (hf : ∀ (r : R) (m : M), f.hom (r • m) = r • (show N from f.hom m)) (n : ℕ) (r : R)
     (x : continuousCohomology n (ofDiscreteModule ℤ G M)) :
-    map φ f n (r • x) = r • map φ f n x := by
-  -- The scalars act by coefficient maps, and `map φ f n` is natural in the coefficients.
+    resMap φ f n (r • x) = r • resMap φ f n x := by
+  -- The scalars act by coefficient maps, and `resMap φ f n` is natural in the coefficients.
   rw [smul_def, smul_def, ← ConcreteCategory.comp_apply, ← ConcreteCategory.comp_apply,
     map_comp_coeffMap φ f f (ofDiscreteModuleSMulMap G M r) (ofDiscreteModuleSMulMap H N r)
       (TopRep.hom_ext (DFunLike.ext _ _ fun m ↦
@@ -200,8 +200,8 @@ is `R`-linear. -/
 theorem map_ofDiscreteModulePair_smul (φ : H →ₜ* G) (f : M →ₗ[R] N)
     (hf : ∀ (h : H) (m : M), f (φ h • m) = h • f m) (n : ℕ) (r : R)
     (x : continuousCohomology n (ofDiscreteModule ℤ G M)) :
-    map φ (ofDiscreteModulePair (φ : H →* G) f.toAddMonoidHom.toIntLinearMap hf) n (r • x) =
-      r • map φ (ofDiscreteModulePair (φ : H →* G) f.toAddMonoidHom.toIntLinearMap hf) n x :=
+    resMap φ (ofDiscreteModulePair (φ : H →* G) f.toAddMonoidHom.toIntLinearMap hf) n (r • x) =
+      r • resMap φ (ofDiscreteModulePair (φ : H →* G) f.toAddMonoidHom.toIntLinearMap hf) n x :=
   map_smul_of_hom_smul φ _ (fun r m ↦
     (ofDiscreteModulePair_hom_apply (φ : H →* G) f.toAddMonoidHom.toIntLinearMap hf (r • m)).trans
       ((f.map_smul r m).trans (congrArg (r • ·)

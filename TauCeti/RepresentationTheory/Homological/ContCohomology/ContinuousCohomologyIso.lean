@@ -237,13 +237,13 @@ variable (G : Type u) [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
 /-- **Transport of the compatible-pair pullback in degree zero.** The comparison carries the
 explicit pullback `TauCeti.ContCohomology.explicitMap0` along a compatible pair to Mathlib's
-`ContinuousCohomology.map` along the same pair. The two transports below are its instances at the
+`ContinuousCohomology.resMap` along the same pair. The two transports below are its instances at the
 inclusion of a subgroup and at the identity of the group. -/
 theorem explicitH0Iso_map (H : Type u) [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
     (N : Type u) [AddCommGroup N] [TopologicalSpace N] [DiscreteTopology N]
     [DistribMulAction H N] (φ : H →ₜ* G) (f : M →+ N)
     (hf : ∀ (h : H) (m : M), f (φ h • m) = h • f m) (x : H0 G M) :
-    _root_.ContinuousCohomology.map φ
+    _root_.ContinuousCohomology.resMap φ
         (ofDiscreteModulePair (φ : H →* G) f.toIntLinearMap fun h m => hf h m) 0
         ((explicitH0IsoContinuousCohomology G M).hom x) =
       (explicitH0IsoContinuousCohomology H N).hom
