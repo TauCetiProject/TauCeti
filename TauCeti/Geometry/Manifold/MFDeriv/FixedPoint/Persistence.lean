@@ -46,10 +46,10 @@ A property of self-maps of `M` that persists in this way at every `C¹` map havi
 properties are closed under finite conjunctions, so a perturbation built as a composite of finitely
 many perturbations in charts, each chosen small enough after the previous ones, keeps them all.
 The invariant of the induction over the periods up to a cutoff `N` is one: if every point of `K` of
-period at most `n` is a nondegenerate fixed point of every `g^[k]`, `1 ≤ k ≤ N`, that fixes it,
-then this persists
-(`isStableUnderChartPerturbation_forall_isNondegenerateFixedPt_iterate_of_exists_isFixedPt`),
-because these points are isolated among the points of period at most `N`.
+period at most `n` is a nondegenerate fixed point of every `g^[k]`, `1 ≤ k ≤ N`, that fixes it
+(`TauCeti.IsNondegenerateCoversUpToPeriod`), then this persists
+(`TauCeti.isStableUnderChartPerturbation_isNondegenerateCoversUpToPeriod`), because these points
+are isolated among the points of period at most `N`.
 
 These are the persistence statements of Robinson's Baire argument on a manifold: the perturbations
 making the periodic points of an area-preserving surface map nondegenerate, one chart ball at a
@@ -75,6 +75,13 @@ determinant of `1 - D` is continuous, so the limit has the eigenvalue `1` too, a
 nondegeneracy of `x`. Nondegeneracy is read in a chart by determinants, by
 `PartialDiffeomorph.isNondegenerateFixedPt_iff_det_id_sub_fderiv_ne_zero`.
 
+## Main definitions
+
+* `TauCeti.IsStableUnderChartPerturbation`: properties of self-maps persisting under every small
+  enough perturbation in a chart.
+* `TauCeti.IsNondegenerateCoversUpToPeriod I g K N n`: every point of `K` of period at most `n` is
+  a nondegenerate fixed point of every iterate `g^[k]`, `1 ≤ k ≤ N`, that fixes it.
+
 ## Main results
 
 * `IsCompact.eventually_forall_isNondegenerateFixedPt_iterate_comp`: nondegeneracy of the points
@@ -86,14 +93,16 @@ nondegeneracy of `x`. Nondegeneracy is read in a chart by determinants, by
   into an open set, under every perturbation small enough in value.
 * `IsCompact.eventually_forall_fixedPoints_iterate_comp_inter_eq`: a perturbation small enough in
   `C¹` that keeps the nondegenerate points of period `k` in `K` periodic adds no new ones.
-* `TauCeti.IsStableUnderChartPerturbation`: properties of self-maps persisting under every small
-  enough perturbation in a chart, closed under finite conjunctions
-  (`TauCeti.IsStableUnderChartPerturbation.and`,
-  `TauCeti.isStableUnderChartPerturbation_forall_mem_finset`); the three conditions above are
-  examples.
-* `isStableUnderChartPerturbation_forall_isNondegenerateFixedPt_iterate_of_exists_isFixedPt`:
-  nondegeneracy of the covers of the periodic orbits of period at most `n` through `K` is stable
-  under perturbations in charts.
+* `TauCeti.IsStableUnderChartPerturbation.and`,
+  `TauCeti.isStableUnderChartPerturbation_forall_mem_finset`: properties stable under perturbations
+  in charts are closed under finite conjunctions. Nondegeneracy of the points of period `k` in `K`,
+  their absence, and `g^[j]` mapping `K` into an open set, the conditions of the first three results
+  above, are examples (`TauCeti.isStableUnderChartPerturbation_forall_isNondegenerateFixedPt`,
+  `TauCeti.isStableUnderChartPerturbation_forall_not_isFixedPt`,
+  `TauCeti.isStableUnderChartPerturbation_mapsTo_iterate`).
+* `TauCeti.isStableUnderChartPerturbation_isNondegenerateCoversUpToPeriod`: nondegeneracy of the
+  covers of the periodic orbits of period at most `n` through `K` is stable under perturbations in
+  charts.
 
 ## References
 
@@ -760,24 +769,45 @@ theorem IsStableUnderChartPerturbation.of_forall_exists {P : (M → M) → Prop}
   exact (hQ.eventually hg hQg κ hL hLκ).mono fun _ h' Φ ψ hΦc hΦL hΦκ h₀ h₁ ↦
     hQP _ (h' Φ ψ hΦc hΦL hΦκ h₀ h₁)
 
+variable (I) in
+/-- The periodic orbits of period at most `n` through `K` are **nondegenerate in all their covers
+up to period `N`**: every point `x ∈ K` fixed by some `g^[j]`, `1 ≤ j ≤ n`, is a nondegenerate
+fixed point of every iterate `g^[k]`, `1 ≤ k ≤ N`, that fixes it. This is the invariant of
+Robinson's induction over the periods up to the cutoff `N`. -/
+def IsNondegenerateCoversUpToPeriod (g : M → M) (K : Set M) (N n : ℕ) : Prop :=
+  ∀ k ∈ Finset.Icc 1 N, ∀ x ∈ K, IsFixedPt g^[k] x → (∃ j ∈ Finset.Icc 1 n, IsFixedPt g^[j] x) →
+    IsNondegenerateFixedPt I g^[k] x
+
+/-- The defining property of `TauCeti.IsNondegenerateCoversUpToPeriod`. -/
+theorem isNondegenerateCoversUpToPeriod_iff {g : M → M} {K : Set M} {N n : ℕ} :
+    IsNondegenerateCoversUpToPeriod I g K N n ↔
+      ∀ k ∈ Finset.Icc 1 N, ∀ x ∈ K, IsFixedPt g^[k] x →
+        (∃ j ∈ Finset.Icc 1 n, IsFixedPt g^[j] x) → IsNondegenerateFixedPt I g^[k] x :=
+  Iff.rfl
+
+/-- The covers of the orbits of period at most `0` are vacuously nondegenerate. -/
+@[simp]
+theorem isNondegenerateCoversUpToPeriod_zero (g : M → M) (K : Set M) (N : ℕ) :
+    IsNondegenerateCoversUpToPeriod I g K N 0 := by
+  rintro k - x - - ⟨j, hj, -⟩
+  simp at hj
+
 /-- **Nondegeneracy of the covers of short orbits is stable under perturbations in charts.** On a
 Hausdorff boundaryless manifold modelled on a finite-dimensional space, let `K` be compact and
-`n, N` periods. The property that every point `x ∈ K` fixed by some `g^[j]`, `1 ≤ j ≤ n`, is a
-nondegenerate fixed point of every `g^[k]`, `1 ≤ k ≤ N`, that fixes it, is stable under
-perturbations in charts: the periodic orbits of period at most `n` through `K` stay nondegenerate
-in all their covers of period at most `N`.
+`n, N` periods. The property `TauCeti.IsNondegenerateCoversUpToPeriod`, that every point `x ∈ K`
+fixed by some `g^[j]`, `1 ≤ j ≤ n`, is a nondegenerate fixed point of every `g^[k]`, `1 ≤ k ≤ N`,
+that fixes it, is stable under perturbations in charts: the periodic orbits of period at most `n`
+through `K` stay nondegenerate in all their covers of period at most `N`.
 
 At a map `g` with this property, the points of `K` of period at most `n` are isolated among the
 points of period at most `N`. Small compact neighbourhoods of finitely many of them, on which
 the only points of period at most `N` are their centres, cover them. On these neighbourhoods the
 points of every period `k ≤ N` stay nondegenerate, and on the rest of `K` no point of period at
 most `n` appears. -/
-theorem isStableUnderChartPerturbation_forall_isNondegenerateFixedPt_iterate_of_exists_isFixedPt
+theorem isStableUnderChartPerturbation_isNondegenerateCoversUpToPeriod
     [FiniteDimensional ℝ E] [IsManifold I ∞ M] [BoundarylessManifold I M] [T2Space M] {K : Set M}
     (hK : IsCompact K) (N n : ℕ) :
-    IsStableUnderChartPerturbation I V fun g ↦ ∀ k ∈ Finset.Icc 1 N, ∀ x ∈ K,
-      IsFixedPt g^[k] x → (∃ j ∈ Finset.Icc 1 n, IsFixedPt g^[j] x) →
-        IsNondegenerateFixedPt I g^[k] x := by
+    IsStableUnderChartPerturbation I V (IsNondegenerateCoversUpToPeriod I · K N n) := by
   refine .of_forall_exists fun g hg hnd ↦ ?_
   have := Manifold.locallyCompact_of_finiteDimensional (M := M) I
   -- The points `F` of `K` of period at most `n`.

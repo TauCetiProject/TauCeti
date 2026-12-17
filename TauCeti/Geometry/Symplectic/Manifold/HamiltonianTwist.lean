@@ -222,7 +222,7 @@ private theorem exists_mem_compactHamiltonianGroup_of_forall_le_norm [FiniteDime
         ∀ x ∈ κ.source, Φ x = κ.symm (stdComplexSymplecticForm.hamiltonianFlow H hX 1 (κ x)) := by
   have hHB : tsupport H ⊆ Metric.closedBall 0 r := closure_minimal (fun w hw ↦ by
     by_contra hwB
-    exact hw (hH0 w (by simpa [mem_closedBall_zero_iff] using (not_le.1 (by simpa using hwB)).le)))
+    exact hw (hH0 w (not_le.1 (mt mem_closedBall_zero_iff.2 hwB)).le))
     Metric.isClosed_closedBall
   obtain ⟨Φ, hΦ, hΦS, hΦκ⟩ :=
     hσ.exists_mem_compactHamiltonianGroup_eq_symm_hamiltonianFlow hκσ hHc hHs (hHB.trans hr) hX 1
@@ -302,8 +302,7 @@ private theorem exists_forall_exists_mem_compactHamiltonianGroup_hasMFDerivAt
     rw [hΦκ x hx]
     simp [κ]
   · exact (e.norm_apply_apply_symm_sub_le (fun w ↦ by simpa using hdisp w) z).trans hθ₁.le
-  · refine (e.norm_fderiv_comp_comp_symm_sub_id_le hderiv z).trans ?_
-    nlinarith [hθ₂]
+  · exact (e.norm_fderiv_comp_comp_symm_sub_id_le hderiv z).trans ((Eq.le (by ring)).trans hθ₂.le)
 
 /-- **A small Hamiltonian twist in a chart makes a periodic orbit nondegenerate in all
 iterates.** Let `(M, σ)` be a boundaryless symplectic surface, `p` a periodic point of period

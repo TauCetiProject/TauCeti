@@ -68,6 +68,9 @@ along `g` with `∫ g ≠ 0` has zero ordinary flux but does not lie in `Ham_c`
 * `TauCeti.SmoothForm.compactHamiltonianGroup_le_compactIsotopyStabilizer`,
   `TauCeti.SmoothForm.compactHamiltonianGroup_le_hamiltonianGroup`:
   `Ham_c(M, σ) ≤ Symp_(c,0)(M, σ)` and `Ham_c(M, σ) ≤ Ham(M, σ)`.
+* `TauCeti.SmoothForm.compactHamiltonianGroup_le_diffeomorphStabilizer`,
+  `TauCeti.SmoothForm.mpullback_comp_of_mem_compactHamiltonianGroup`: elements of `Ham_c(M, σ)`
+  preserve `σ`, and so does their composite with a smooth map preserving `σ`.
 * `TauCeti.Diffeotopy.HomotopicWith.final_mem_compactHamiltonianGroup`: a diffeotopy homotopic,
   with a common compact support, to a compactly supported Hamiltonian diffeotopy ends in
   `Ham_c(M, σ)`.
@@ -213,6 +216,21 @@ theorem compactHamiltonianGroup_le_compactIsotopyStabilizer :
   rintro _ ⟨Φ, ⟨K, hK, hΦK⟩, hΦ, -, rfl⟩
   exact final_mem_compactIsotopyStabilizer hK hΦK hΦ
 
+/-- Compactly supported Hamiltonian diffeomorphisms preserve `σ`: `Ham_c(M, σ)` lies in the
+stabilizer of `σ`. -/
+theorem compactHamiltonianGroup_le_diffeomorphStabilizer :
+    compactHamiltonianGroup σ ≤ diffeomorphStabilizer σ :=
+  compactHamiltonianGroup_le_compactIsotopyStabilizer.trans
+    (compactIsotopyStabilizer_le_isotopyStabilizer.trans isotopyStabilizer_le_diffeomorphStabilizer)
+
+/-- A smooth map `g` preserving `σ`, composed with an element `Φ` of `Ham_c(M, σ)`, preserves `σ`:
+`(g ∘ Φ)^* σ = Φ^* (g^* σ) = σ`. -/
+theorem mpullback_comp_of_mem_compactHamiltonianGroup {g : M → M} (hg : ContMDiff J J ∞ g)
+    (hgσ : mpullback g hg σ = σ) {Φ : M ≃ₘ⟮J, J⟯ M} (hΦ : Φ ∈ compactHamiltonianGroup σ) :
+    mpullback (g ∘ Φ) (hg.comp Φ.contMDiff) σ = σ := by
+  rw [mpullback_comp Φ g Φ.contMDiff hg, LinearMap.comp_apply, hgσ,
+    mem_diffeomorphStabilizer.1 (compactHamiltonianGroup_le_diffeomorphStabilizer hΦ)]
+
 /-- Compactly supported Hamiltonian diffeomorphisms are Hamiltonian:
 `Ham_c(M, σ) ≤ Ham(M, σ)`. -/
 theorem compactHamiltonianGroup_le_hamiltonianGroup :
@@ -241,9 +259,7 @@ theorem mul_mul_inv_mem_compactHamiltonianGroup {f φ : M ≃ₘ⟮J, J⟯ M}
 diffeomorphisms preserving `σ`. -/
 instance normal_compactHamiltonianGroup_subgroupOf_diffeomorphStabilizer :
     ((compactHamiltonianGroup σ).subgroupOf (diffeomorphStabilizer σ)).Normal :=
-  (Subgroup.normal_subgroupOf_iff (compactHamiltonianGroup_le_compactIsotopyStabilizer.trans
-    (compactIsotopyStabilizer_le_isotopyStabilizer.trans
-      isotopyStabilizer_le_diffeomorphStabilizer))).2
+  (Subgroup.normal_subgroupOf_iff compactHamiltonianGroup_le_diffeomorphStabilizer).2
     fun _ _ hφ hf ↦ mul_mul_inv_mem_compactHamiltonianGroup hf hφ
 
 /-- The compactly supported Hamiltonian group of `σ` is a normal subgroup of the compactly
