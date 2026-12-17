@@ -7,6 +7,7 @@ module
 
 public import TauCeti.ModelTheory.SetTheory.Rank
 public import TauCeti.SetTheory.Forcing.CodedPreorder
+public import TauCeti.SetTheory.Forcing.CodedPreorder.Definable
 public import TauCeti.SetTheory.Forcing.PName
 public import TauCeti.SetTheory.ZFC.Basic
 public import TauCeti.SetTheory.ZFC.Rank
@@ -73,10 +74,18 @@ exactly the ordinals of `M` (`ZFSet.IsTransitive.mem_iff_mem_toZFSet_rank`), and
 `M` is the valuation of a ground name, so the extension and the ground have the same ordinals
 (`TauCeti.Forcing.CodedPreorder.exists_mem_groundNames_mk_val_eq_iff`).
 
+Over a transitive model `M` of ZF, being a name code is definable over `M`
+(`TauCeti.Forcing.CodedPreorder.definable_isNameCode`): whether an element of `M` is a name code is
+decided by the name codes of smaller rank, so the internal recursion on rank
+`ZFSet.IsTransitive.definable_of_rank_recursion` applies. Quantifiers over the ground names are
+therefore quantifiers over a definable set of elements of `M`, as the definability of forcing over
+the ground requires.
+
 ## Main declarations
 
 * `TauCeti.Forcing.CodedPreorder.IsNameCode`: name codes, characterized by
-  `TauCeti.Forcing.CodedPreorder.isNameCode_iff`.
+  `TauCeti.Forcing.CodedPreorder.isNameCode_iff`; over a transitive model of ZF they are definable
+  (`TauCeti.Forcing.CodedPreorder.definable_isNameCode`).
 * `TauCeti.Forcing.CodedPreorder.decodeName`: the poset name coded by a set, characterized by
   `TauCeti.Forcing.CodedPreorder.exists_child_decodeName_iff`; quantifiers over its children are
   quantifiers over the pairs of the code
@@ -463,6 +472,40 @@ open FirstOrder Language
 
 variable (hM : M.IsTransitive) [M ⊨ Theory.zf]
 include hM
+
+/-- **Name codes are definable over the ground.** Over a transitive model `M` of ZF, being a name
+code, for an element of `M`, is definable over `M`, with the set of conditions as a parameter. -/
+theorem definable_isNameCode :
+    (Set.univ : Set M).Definable Language.set {v : Fin 1 → M | P.IsNameCode (v 0)} := by
+  -- Being a name code is determined by the name codes of smaller rank.
+  refine hM.definable_of_rank_recursion (R := fun x S ↦
+    ∀ z ∈ x, ∃ σ, ∃ p ∈ (P.carrier : ZFSet.{u}), z = pair σ p ∧ σ ∈ S) (fun x hx ↦ ?_) ?_
+  · rw [isNameCode_iff]
+    refine forall₂_congr fun z hz ↦ exists_congr fun σ ↦ exists_congr fun p ↦
+      and_congr_right fun _ ↦ and_congr_right fun he ↦ ?_
+    subst he
+    rw [mem_sep, mem_inter, mem_vonNeumann]
+    exact ⟨fun h ↦ ⟨⟨hM.mem_of_pair_mem_left (hM.mem_trans hz hx),
+      (rank_lt_rank_pair_left _ _).trans (rank_lt_of_mem hz)⟩, h⟩, fun h ↦ h.2⟩
+  · have hdef : (Set.univ : Set M).Definable Language.set {v : Fin 2 → M | ∀ z : M,
+        (z : ZFSet.{u}) ∈ (v 0 : ZFSet.{u}) → ∃ σ p : M, (p : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u}) ∧
+          (z : ZFSet.{u}) = pair (σ : ZFSet.{u}) p ∧ (σ : ZFSet.{u}) ∈ (v 1 : ZFSet.{u})} :=
+      Set.Definable.ofPred_forall (L := Language.set) <| (definable_mem _ _ _).ofPred_imp <|
+        Set.Definable.ofPred_exists (L := Language.set) <|
+        Set.Definable.ofPred_exists (L := Language.set) <| (P.definable_mem_carrier _).inter <|
+        (hM.definable_eq_pair _ _ _ _).inter (definable_mem _ _ _)
+    convert hdef using 1
+    ext v
+    simp only [Set.mem_ofPred_eq]
+    constructor
+    · intro h z hz
+      obtain ⟨σ, p, hp, he, hσ⟩ := h z hz
+      have hpM := hM.mem_trans hz (v 0).prop
+      rw [he] at hpM
+      exact ⟨⟨σ, hM.mem_of_pair_mem_left hpM⟩, ⟨p, hM.mem_of_pair_mem_right hpM⟩, hp, he, hσ⟩
+    · intro h z hz
+      obtain ⟨σ, p, hp, he, hσ⟩ := h ⟨z, hM.mem_trans hz (v 0).prop⟩ hz
+      exact ⟨σ, p, hp, he, hσ⟩
 
 /-- **The generic code in a transitive model of ZF.** Relative to an element `o` of a transitive
 model `M` of ZF, the code of the canonical name of the generic filter is an element of `M`. -/
