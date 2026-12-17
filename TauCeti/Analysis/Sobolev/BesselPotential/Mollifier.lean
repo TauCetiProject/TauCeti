@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Sobolev.BesselPotential.FourierTruncation
+public import TauCeti.Analysis.Sobolev.BesselPotential.ImaginaryOrder
 public import TauCeti.Analysis.Sobolev.BesselPotential.LineDeriv
 import TauCeti.Analysis.Distribution.SchwartzSpace.Basic
 import TauCeti.Analysis.Distribution.Sobolev
@@ -49,23 +50,7 @@ For `ε > 0` and `j ≥ 0` it proves the bounds of Bona and Smith on these molli
   `BesselPotentialSpace.tendstoUniformlyOn_rpow_neg_mul_norm_mollifierCLM_sub`). They are not
   uniform on bounded sets: the factor `ε ^ j ⟨ξ⟩ ^ j θ(ε ξ)` is not small at `‖ξ‖ ≈ 1 / ε`.
 
-The mollifiers also have the structure the Bona–Smith method uses:
-
-* `J_ε` commutes with directional derivatives
-  (`BesselPotentialSpace.lineDerivCLM_mollifierCLM`) and with the Bessel potentials
-  (`BesselPotentialSpace.besselPotential_toDistr_mollifierCLM`).
-* For real-valued `θ` it is self-adjoint on every `Hˢ`, in particular on `L² = H⁰`
-  (`BesselPotentialSpace.inner_mollifierCLM_left`); if `θ (-η) = conj (θ η)`, for instance for
-  real even `θ`, it commutes with conjugation of the values, so it preserves real fields
-  (`BesselPotentialSpace.mollifierCLM_conjPostcomp`).
-* `‖J_ε u‖_r ≤ ‖θ‖_∞ ‖u‖_s` for `r ≤ s`, uniformly in `ε`
-  (`BesselPotentialSpace.norm_mollifierCLM_apply_le_of_le`), and if only `θ 0 = 1`,
-  `J_ε u → u` in `Hˢ` as `ε → 0`, `ε ≠ 0` (`BesselPotentialSpace.tendsto_mollifierCLM_self`).
-* If `θ = 1` on the closed ball of radius `c` and `û` vanishes outside the ball of radius `N`,
-  then `J_ε u = u` once `|ε| N ≤ c`
-  (`BesselPotentialSpace.mollifierCLM_eq_self_of_truncationCLM_eq`).
-
-The limits are dominated convergence on the Fourier side
+The little-o limits are dominated convergence on the Fourier side
 (`BesselPotentialSpace.tendsto_norm_of_coeFn_fourier_toLp`): the rescaled symbols are bounded
 uniformly in `ε ∈ (0, 1]` by the constants of the first two bounds and tend to `0` pointwise.
 Uniformity on compact sets follows since a uniformly bounded family of operators converging
@@ -77,8 +62,27 @@ quasilinear evolution equations on their data: one solves with the mollified dat
 which lie in `H^{s+1}` with norm `O(ε⁻¹)`, and compares the solutions for two values of `ε` in
 `L²`, where the data differ by `o(ε ^ s)`.
 
-Neither the radial symmetry of `θ` nor real values of `θ` are needed here; `θ = 1` near `0` is
-needed only for the approximation statements. For `ε = 0` the symbol `θ 0` need not map `Hˢ` into
+The mollifiers also have the structure the Bona–Smith method uses:
+
+* `J_ε` commutes with directional derivatives
+  (`BesselPotentialSpace.lineDerivCLM_mollifierCLM`) and with the Bessel potentials
+  (`BesselPotentialSpace.besselPotentialCLM_mollifierCLM`).
+* For real-valued `θ` it is self-adjoint on every `Hˢ`, in particular on `L² = H⁰`
+  (`BesselPotentialSpace.inner_mollifierCLM_left`); if `θ (-η) = conj (θ η)`, for instance for
+  real even `θ`, it commutes with conjugation of the values, so it preserves real fields
+  (`BesselPotentialSpace.mollifierCLM_conjPostcomp`).
+* `‖J_ε u‖_r ≤ ‖θ‖_∞ ‖u‖_s` for `r ≤ s`, uniformly in `ε`
+  (`BesselPotentialSpace.norm_mollifierCLM_apply_le_of_le`), and if only `θ 0 = 1`,
+  `J_ε u → u` in `Hˢ` as `ε → 0`, `ε ≠ 0` (`BesselPotentialSpace.tendsto_mollifierCLM_self`).
+* If `θ = 1` on the closed ball of radius `c` and `û` vanishes outside the ball of radius `N`,
+  then `J_ε u = u` once `|ε| N ≤ c`
+  (`BesselPotentialSpace.mollifierCLM_eq_self_of_truncationCLM_eq`).
+
+The smoothing and approximation bounds and their little-o forms need neither radial symmetry nor
+real values of `θ`, and among them only the approximation statements need `θ = 1` near `0`. The
+structure results state the conditions on `θ` they need: real values for self-adjointness,
+`θ (-η) = conj (θ η)` for the commutation with conjugation, `θ 0 = 1` for `J_ε u → u`, and `θ = 1`
+on a closed ball for `J_ε u = u`. For `ε = 0` the symbol `θ 0` need not map `Hˢ` into
 `Hʳ`, and `mollifierCLM θ 0 r s` is the junk value `0`.
 
 ## References
@@ -251,13 +255,20 @@ theorem lineDerivCLM_mollifierCLM (θ : 𝓢(E, ℂ)) (ε : ℝ) (v : E) (u : H^
     coeFn_fourier_toLp_lineDerivCLM v u] with ξ h₁ h₂ h₃ h₄
   rw [h₁, h₂, h₃, h₄, add_sub_add_right_eq_sub, smul_comm]
 
-/-- **Mollifiers commute with the Bessel potentials**: `Λᵗ J_ε u = J_ε Λᵗ u` for every real `t`
-and `ε ≠ 0`. -/
-theorem besselPotential_toDistr_mollifierCLM (θ : 𝓢(E, ℂ)) {ε : ℝ} (hε : ε ≠ 0) (t : ℝ)
-    (u : H^{s}(E, F)) :
-    besselPotential E F t (mollifierCLM θ ε r s u).toDistr =
-      fourierMultiplierCLM F (fun ξ ↦ θ (ε • ξ)) (besselPotential E F t u.toDistr) := by
-  rw [toDistr_mollifierCLM θ hε, besselPotential_fourierMultiplierCLM (by fun_prop)]
+/-- **Mollifiers commute with the Bessel potentials**: `Λᶻ J_ε u = J_ε Λᶻ u` in `H^{r - re z}` for
+`u ∈ Hˢ`, every complex order `z`, in particular every real one, and every `ε`. -/
+theorem besselPotentialCLM_mollifierCLM (θ : 𝓢(E, ℂ)) (ε : ℝ) (z : ℂ) (u : H^{s}(E, F)) :
+    besselPotentialCLM ENNReal.one_lt_two ENNReal.ofNat_ne_top z (mollifierCLM θ ε r s u) =
+      mollifierCLM θ ε (r - z.re) (s - z.re)
+        (besselPotentialCLM ENNReal.one_lt_two ENNReal.ofNat_ne_top z u) := by
+  rcases eq_or_ne ε 0 with rfl | hε
+  · simp only [mollifierCLM_zero, zero_apply, map_zero]
+  have hθ : (fun ξ : E ↦ θ (ε • ξ)).HasTemperateGrowth := by fun_prop
+  have hz := TauCeti.hasTemperateGrowth_japaneseBracketCpow (H := E) z
+  refine ext ?_
+  rw [toDistr_besselPotentialCLM, toDistr_mollifierCLM θ hε, toDistr_mollifierCLM θ hε,
+    toDistr_besselPotentialCLM, fourierMultiplierCLM_fourierMultiplierCLM_apply hθ hz,
+    fourierMultiplierCLM_fourierMultiplierCLM_apply hz hθ, mul_comm]
 
 /-- **Self-adjointness.** For real-valued `θ` the mollifier is self-adjoint on every `Hˢ`, in
 particular on `L² = H⁰`. -/
