@@ -230,8 +230,7 @@ of finite locally free sheaves. -/
 lemma pullback_def {Y : Scheme.{u}} (f : X ⟶ Y) :
     pullback f = (Scheme.Modules.isFiniteLocallyFree X).lift
       ((Scheme.Modules.isFiniteLocallyFree Y).ι ⋙ Scheme.Modules.pullback f)
-      (fun E ↦ ⟨Scheme.Modules.isLocallyFree_pullback f E.obj,
-        Scheme.Modules.isFinitePresentation_pullback f E.obj⟩) :=
+      (fun E ↦ Scheme.Modules.isFiniteLocallyFree_pullback f E.property) :=
   (rfl)
 
 variable {X} in

@@ -100,8 +100,7 @@ is finite locally free if and only if its pullback `fᵢ^* M` to each member `f�
 open cover is. -/
 theorem isFiniteLocallyFree_iff_forall_pullback (𝒰 : X.OpenCover) (M : X.Modules) :
     isFiniteLocallyFree X M ↔ ∀ i, isFiniteLocallyFree (𝒰.X i) ((pullback (𝒰.f i)).obj M) := by
-  refine ⟨fun ⟨_, _⟩ i ↦ ⟨isLocallyFree_pullback _ M, isFinitePresentation_pullback _ M⟩,
-    fun h ↦ ?_⟩
+  refine ⟨fun hM i ↦ isFiniteLocallyFree_pullback (𝒰.f i) hM, fun h ↦ ?_⟩
   choose 𝒱 h𝒱 using fun i ↦ (isFiniteLocallyFree_iff_exists_openCover _).mp (h i)
   -- Every point `x` lies in the image of some `𝒰.f i`, say of `y`, and `y` lies in the image of
   -- a member of `𝒱 i`; the composites of these members with `𝒰.f i` cover `X` and trivialize `M`.
