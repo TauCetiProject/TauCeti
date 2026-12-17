@@ -20,9 +20,12 @@ zero.
 The construction is the twist `HahnSeries.twistEquiv` by the character `n ↦ a ^ n`.
 This makes rescaling available without a fraction field or a field of coefficients.
 
-Coefficient changes commute with rescaling by the image unit. Changing coefficients, refining
-by `d` and rescaling takes a lower exponent bound `m` to `d * m`. When the coefficient map
-reflects zero, the refined bound also recovers the original bound.
+Coefficient changes commute with rescaling by the image unit. After coefficient change,
+refinement by `d` and unit rescaling, the order is at least `d` times the original order.
+Equality holds when the coefficient map reflects zero. By `HahnSeries.le_orderTop_iff_forall`,
+a lower exponent bound `m` then corresponds to the refined bound `d * m`. Holomorphy and
+cuspidality of the original series correspond to `m = 0` and `m = 1`, respectively, with
+refined bounds `0` and `d`.
 
 Rescaling an expanded series `f (X ^ d)` by `a` is expansion of the series rescaled by
 `a ^ d`. Consequently, rescaling by a `d`-th root of unity fixes every expanded series.
@@ -50,8 +53,10 @@ Rescaling an expanded series `f (X ^ d)` by `a` is expansion of the series resca
 * `TauCeti.LaurentSeries.rescale_expand_mapRingHom_of_pow_eq`: rescaling commutes with
   refinement and coefficient change when the refined unit raised to the `d`-th power is the
   image of the original unit.
-* `TauCeti.LaurentSeries.forall_coeff_rescale_expand_mapRingHom_eq_zero_iff`: the original
-  bound `m` is equivalent to the refined bound `d * m` when the coefficient map reflects zero.
+* `TauCeti.LaurentSeries.orderTop_nsmul_le_orderTop_rescale_expand_mapRingHom` gives the lower
+  bound on the refined order for any coefficient map.
+* `TauCeti.LaurentSeries.orderTop_rescale_expand_mapRingHom` gives equality when the
+  coefficient map reflects zero.
 * `TauCeti.LaurentSeries.rescale_expand_of_pow_eq_one`: rescaling by a `d`-th root of unity
   fixes the image of expansion by `d`.
 -/
@@ -182,39 +187,30 @@ section
 
 variable {A S : Type*} [NonAssocSemiring A] [CommSemiring S]
 
-/-- The coefficient at `d * n` after coefficient change, refinement and rescaling is the
-image of the original coefficient at `n` multiplied by the corresponding power of the unit. -/
-theorem coeff_rescale_expand_mapRingHom_mul (φ : A →+* S)
-    (b : Sˣ) (d : ℕ+) (f : A⸨X⸩) (n : ℤ) :
-    (rescale b (expand S d (mapRingHom φ f))).coeff ((d : ℤ) * n) =
-      ↑(b ^ ((d : ℤ) * n)) * φ (f.coeff n) := by
-  simp
-
 /-- Refinement and a unit change of parameter preserve the constant coefficient
 up to the given map of coefficient rings. -/
 theorem coeff_zero_rescale_expand_mapRingHom (φ : A →+* S)
     (b : Sˣ) (d : ℕ+) (f : A⸨X⸩) :
     (rescale b (expand S d (mapRingHom φ f))).coeff 0 = φ (f.coeff 0) := by
-  simpa using coeff_rescale_expand_mapRingHom_mul φ b d f 0
+  simpa using coeff_expand_mul d (mapRingHom φ f) 0
 
-/-- Coefficient change, refinement by `d` and unit rescaling take the lower exponent bound `m`
-to `d * m` for every coefficient homomorphism. -/
-theorem forall_coeff_rescale_expand_mapRingHom_eq_zero
-    (φ : A →+* S) (b : Sˣ) (d : ℕ+) {f : A⸨X⸩} {m : ℤ} (h : ∀ n < m, f.coeff n = 0) :
-    ∀ n < (d : ℤ) * m, (rescale b (expand S d (mapRingHom φ f))).coeff n = 0 := by
-  simpa only [coeff_rescale, Units.mul_right_eq_zero, forall_coeff_expand_eq_zero_iff] using
-    forall_coeff_mapRingHom_eq_zero φ h
+/-- After coefficient change, refinement by `d` and rescaling, the order is at least
+`d` times the original order. It can increase further if the leading coefficient maps to zero. -/
+theorem orderTop_nsmul_le_orderTop_rescale_expand_mapRingHom (φ : A →+* S)
+    (b : Sˣ) (d : ℕ+) (f : A⸨X⸩) :
+    (d : ℕ) • f.orderTop ≤ (rescale b (expand S d (mapRingHom φ f))).orderTop := by
+  rw [orderTop_rescale, orderTop_expand]
+  apply nsmul_le_nsmul_right
+  apply le_orderTop_iff_forall.mpr
+  intro n hn
+  simp [coeff_eq_zero_of_lt_orderTop hn]
 
-/-- After a coefficient change reflecting zero, refinement by `d` and unit rescaling,
-a lower bound `m` on exponents is equivalent to the bound `d * m` in the new parameter.
-Taking `m = 0` or `m = 1` gives holomorphy or cuspidality of `f`, respectively.
-The corresponding refined bounds are `0` and `d`. -/
-theorem forall_coeff_rescale_expand_mapRingHom_eq_zero_iff
-    {φ : A →+* S} (hφ : ∀ x : A, φ x = 0 → x = 0) (b : Sˣ) (d : ℕ+) (f : A⸨X⸩) (m : ℤ) :
-    (∀ n < (d : ℤ) * m, (rescale b (expand S d (mapRingHom φ f))).coeff n = 0) ↔
-      ∀ n < m, f.coeff n = 0 := by
-  simpa only [coeff_rescale, Units.mul_right_eq_zero, forall_coeff_expand_eq_zero_iff] using
-    forall_coeff_mapRingHom_eq_zero_iff hφ f m
+/-- If the coefficient map reflects zero, refinement by `d` followed by unit rescaling
+multiplies the order by `d`, including for the zero series. -/
+theorem orderTop_rescale_expand_mapRingHom {φ : A →+* S} (hφ : ∀ x : A, φ x = 0 → x = 0)
+    (b : Sˣ) (d : ℕ+) (f : A⸨X⸩) :
+    (rescale b (expand S d (mapRingHom φ f))).orderTop = (d : ℕ) • f.orderTop := by
+  rw [orderTop_rescale, orderTop_expand, mapRingHom_apply, orderTop_map_eq _ hφ]
 
 end
 
