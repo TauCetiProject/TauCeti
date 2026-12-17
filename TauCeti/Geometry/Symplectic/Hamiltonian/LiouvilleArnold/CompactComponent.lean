@@ -14,7 +14,7 @@ import TauCeti.Topology.Connected.LevelSet
 
 Let `σ` be a symplectic form on a boundaryless Hausdorff manifold `M`, and let
 `F : M → (ι → ℝ)` be a smooth family of pairwise Poisson-commuting functions, with the conventions
-`ι_{X_f} σ = df` and `{f, g} = σ(X_f, X_g) = df(X_g)`. The Hamiltonian vector fields `X_{Fᵢ}`
+`ι_{X_f} σ = -df` and `{f, g} = σ(X_f, X_g) = dg(X_f)`. The Hamiltonian vector fields `X_{Fᵢ}`
 need not be complete on `M`. Let `L` be the connected component of a point `x` in its level
 `F⁻¹(F x)`, and suppose that `L` is compact. Then every `X_{Fᵢ}` is complete along `L`
 (`IsNondegenerate.mem_flowDomain_and_flowOf_mem_connectedComponentIn_of_isCompact`),

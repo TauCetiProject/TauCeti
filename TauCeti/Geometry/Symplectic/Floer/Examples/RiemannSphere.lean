@@ -94,7 +94,7 @@ the Riemann sphere is simply connected.
 * **Recapping at a sphere.** Any two cap classes of a loop in the Riemann sphere differ by
   recapping with a unique multiple `k • ℓ`
   (`TauCeti.Floer.SphericalCapClass.existsUnique_zsmul_riemannSphereGenerator_vadd_eq`). With the
-  orientation of `SphericalCapClass`, recapping by `k • ℓ` lowers the capped action of `ω_FS` by
+  orientation of `SphericalCapClass`, recapping by `k • ℓ` raises the capped action of `ω_FS` by
   exactly `k` (`TauCeti.Floer.SphericalCapClass.action_zsmul_riemannSphereGenerator_vadd`).
 
 These are the coefficient data of capped Floer theory on `CP¹` for the actual symplectic form and
@@ -500,13 +500,13 @@ theorem existsUnique_zsmul_riemannSphereGenerator_vadd_eq
     (ofHomotopyGroup_ne_zero (.inl area_riemannSphereGenerator_ne_zero)) D D'
 
 /-- **The action of recapping at the standard sphere.** For every time-dependent Hamiltonian,
-recapping a cap class by `k` copies of the standard sphere lowers its capped action for the
+recapping a cap class by `k` copies of the standard sphere raises its capped action for the
 Fubini–Study form by exactly `k`. -/
 theorem action_zsmul_riemannSphereGenerator_vadd (Ham : ℝ → OnePoint ℂ → ℝ)
     (h : ∃ u, IsSmoothBasedCap 𝓘(ℝ, ℂ) γ u) (k : ℤ) (q : SphericalCapClass ω_FS c₁_FS γ) :
     action _ _ (homologySphereIntegralHom_hurewiczIntHom _ _ x) Ham h
         (k • riemannSphereGenerator +ᵥ q) =
-      -k + action _ _ (homologySphereIntegralHom_hurewiczIntHom _ _ x) Ham h q := by
+      k + action _ _ (homologySphereIntegralHom_hurewiczIntHom _ _ x) Ham h q := by
   rw [action_vadd, map_zsmul, area_riemannSphereGenerator, zsmul_eq_mul, mul_one]
 
 end SphericalCapClass

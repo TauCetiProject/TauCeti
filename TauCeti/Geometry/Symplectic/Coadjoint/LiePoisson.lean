@@ -17,7 +17,8 @@ Let `G` be a real Lie group with finite-dimensional boundaryless model and Lie a
 Kirillov–Kostant–Souriau form `ω_ν` (`Module.Dual.coadjointOrbitForm`) and the injective immersion
 `ι : O → 𝔤*`, `[g] ↦ Ad*_g ν` (`Representation.orbitMap` of the coadjoint representation). Write
 `dι_x : T_x O → 𝔤*` for its differential at `x` (`TauCeti.SmoothTwoForm.IsMomentMap.differential`
-of the moment map `ι`).
+of `ι` as a moment map of `-ω_ν`, `Module.Dual.isMomentMap_neg_coadjointOrbitForm`; the moment map
+of `ω_ν` itself is `-ι`).
 
 The dual space `𝔤*` carries the positive Lie–Poisson structure `{ℓ_α, ℓ_β} = ℓ_⁅α, β⁆`, where
 `ℓ_α(μ) = μ α` is the linear function of `α ∈ 𝔤`. Covectors at `μ ∈ 𝔤*` are elements of
@@ -45,14 +46,14 @@ Lie–Poisson tensor on the tangent image of the orbit, with these signs.
   (`Module.Dual.eval₂_coadjointOrbitForm_eq_kirillovForm`). Equivalently, after applying `dι_x` to
   the second argument only, `ω_ν(v, w) = -⟨dι_x w, α⟩` for every `w`
   (`Module.Dual.eval₂_coadjointOrbitForm_eq_neg_differential_of_eq_kirillovForm`).
-* **The positive Lie–Poisson convention.** With the conventions `ι_(X_f) ω = df` and
+* **The positive Lie–Poisson convention.** With the conventions `ι_(X_f) ω = -df` and
   `{f, g} = ω(X_f, X_g)`, the restrictions of linear functions satisfy
   `{ℓ_ξ ∘ ι, ℓ_η ∘ ι} = ℓ_⁅ξ, η⁆ ∘ ι`
   (`Module.Dual.poissonBracket_orbitMap_coadjointRepresentation_apply`).
-  More generally the orbit map, like every moment map whose cocycle vanishes, is a Poisson map:
-  restrictions `F ∘ ι` and `G ∘ ι` of functions with derivatives `α` and `β` at `μ` have Poisson
-  bracket `π_μ(α, β)` at `x`
-  (`TauCeti.SmoothTwoForm.IsMomentMap.poissonBracket_eq_apply_lie_of_mvfderiv_eq`).
+  More generally the orbit map is a Poisson map: a moment map `μ` whose cocycle vanishes
+  satisfies `{F ∘ μ, G ∘ μ}(x) = -μ(x) ⁅α, β⁆` for functions with derivatives `α` and `β`
+  (`TauCeti.SmoothTwoForm.IsMomentMap.poissonBracket_eq_apply_lie_of_mvfderiv_eq`), and the
+  orbit map is minus the moment map `-ι` of `ω_ν`.
 
 These are pointwise statements about the orbit through `ν`: they identify the tangent image
 `T_μ(G · ν)` with the sharp image `π♯_μ(T*_μ 𝔤*)`, but they do not identify the symplectic leaves
@@ -108,13 +109,14 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 action `⁅ξ, μ⁆ = -π♯_μ ξ`, the negative of the Lie–Poisson sharp image `μ.kirillovForm ξ`. -/
 theorem differential_orbitMap_coadjointRepresentation_fundamentalVectorField
     (x : G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν) (ξ : GroupLieAlgebra I G) :
-    ν.isEquivariantMomentMap_coadjointOrbitForm.differential x
+    ν.isMomentMap_neg_coadjointOrbitForm.differential x
         (fundamentalVectorField
           𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν)) ξ x) =
       -((coadjointRepresentation ℝ I G).orbitMap ν x).kirillovForm ξ := by
-  have h := ν.isEquivariantMomentMap_coadjointOrbitForm
+  have h := ν.isMomentMap_neg_coadjointOrbitForm
   rw [← InfinitesimalAction.fundamental_apply,
-    h.differential_apply_of_momentCocycle_eq_zero (h.momentCocycle_eq_zero x)]
+    h.differential_apply_of_momentCocycle_eq_zero
+      (ν.momentCocycle_neg_coadjointOrbitForm_eq_zero x)]
   ext η
   rw [LinearMap.neg_apply, kirillovForm_eq_neg_lie_apply, neg_neg]
 
@@ -126,7 +128,7 @@ theorem differential_orbitMap_coadjointRepresentation_eq_kirillovForm_iff
     {v : TangentSpace
       𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν)) x}
     {α : GroupLieAlgebra I G} :
-    ν.isEquivariantMomentMap_coadjointOrbitForm.differential x v =
+    ν.isMomentMap_neg_coadjointOrbitForm.differential x v =
         ((coadjointRepresentation ℝ I G).orbitMap ν x).kirillovForm α ↔
       v = fundamentalVectorField
         𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν))
@@ -142,7 +144,7 @@ the image `π♯_μ(𝔤) = {μ.kirillovForm α}` of the Lie–Poisson sharp map
 generator `ξ_O(x)`, which is carried to `π♯_μ(-ξ)`. -/
 theorem range_differential_orbitMap_coadjointRepresentation
     (x : G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν) :
-    LinearMap.range (ν.isEquivariantMomentMap_coadjointOrbitForm.differential x) =
+    LinearMap.range (ν.isMomentMap_neg_coadjointOrbitForm.differential x) =
       LinearMap.range ((coadjointRepresentation ℝ I G).orbitMap ν x).kirillovForm := by
   refine le_antisymm ?_ fun _ ⟨α, hα⟩ ↦
     ⟨_, (differential_orbitMap_coadjointRepresentation_eq_kirillovForm_iff.2 rfl).trans hα⟩
@@ -164,7 +166,7 @@ theorem range_mfderiv_orbitMap_coadjointRepresentation_components {κ : Type*} [
         𝓘(ℝ, κ → ℝ) (fun y i ↦ (coadjointRepresentation ℝ I G).orbitMap ν y (b i)) x) =
       Set.range fun ξ : GroupLieAlgebra I G ↦
         fun i ↦ (⁅ξ, (coadjointRepresentation ℝ I G).orbitMap ν x⁆ : Dual ℝ _) (b i) := by
-  have h := ν.isEquivariantMomentMap_coadjointOrbitForm.toIsMomentMap
+  have h := ν.isMomentMap_neg_coadjointOrbitForm
   ext w
   constructor
   · rintro ⟨v, rfl⟩
@@ -186,7 +188,7 @@ of the coadjoint orbit with image `μ = ι x`, the image of the differential of 
 `𝔤_μ^0`, the covectors vanishing on the coadjoint stabilizer `𝔤_μ = {ξ | ⁅ξ, μ⁆ = 0}`. -/
 theorem range_differential_orbitMap_coadjointRepresentation_eq_dualAnnihilator
     (x : G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν) :
-    LinearMap.range (ν.isEquivariantMomentMap_coadjointOrbitForm.differential x) =
+    LinearMap.range (ν.isMomentMap_neg_coadjointOrbitForm.differential x) =
       (lieAnnihilator ℝ (GroupLieAlgebra I G)
         ((coadjointRepresentation ℝ I G).orbitMap ν x)).toSubmodule.dualAnnihilator := by
   rw [range_differential_orbitMap_coadjointRepresentation, range_kirillovForm]
@@ -212,15 +214,17 @@ theorem eval₂_coadjointOrbitForm_eq_neg_differential_of_eq_kirillovForm
     {v : TangentSpace
       𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν)) x}
     {α : GroupLieAlgebra I G}
-    (hv : ν.isEquivariantMomentMap_coadjointOrbitForm.differential x v =
+    (hv : ν.isMomentMap_neg_coadjointOrbitForm.differential x v =
       ((coadjointRepresentation ℝ I G).orbitMap ν x).kirillovForm α)
     (w : TangentSpace
       𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν)) x) :
     SmoothBundleForm.eval₂ ν.coadjointOrbitForm x v w =
-      -ν.isEquivariantMomentMap_coadjointOrbitForm.differential x w α := by
+      -ν.isMomentMap_neg_coadjointOrbitForm.differential x w α := by
   rw [differential_orbitMap_coadjointRepresentation_eq_kirillovForm_iff.1 hv,
     ← InfinitesimalAction.fundamental_apply,
-    ← ν.isEquivariantMomentMap_coadjointOrbitForm.differential_apply_eq_eval₂, map_neg]
+    ν.isMomentMap_neg_coadjointOrbitForm.differential_apply_eq_eval₂, SmoothBundleForm.eval₂_neg,
+    neg_neg, map_neg, SmoothBundleForm.eval₂_swap]
+  exact (congrArg Neg.neg (SmoothBundleForm.eval₂_neg_right _ x w _)).trans (neg_neg _)
 
 /-- **The Kirillov–Kostant–Souriau form inverts the Lie–Poisson sharp map.** At a point `x` of the
 coadjoint orbit with image `μ = ι x`, if the differential of the orbit map carries `v` and `w` to
@@ -234,9 +238,9 @@ theorem eval₂_coadjointOrbitForm_eq_kirillovForm
     {v w : TangentSpace
       𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν)) x}
     {α β : GroupLieAlgebra I G}
-    (hv : ν.isEquivariantMomentMap_coadjointOrbitForm.differential x v =
+    (hv : ν.isMomentMap_neg_coadjointOrbitForm.differential x v =
       ((coadjointRepresentation ℝ I G).orbitMap ν x).kirillovForm α)
-    (hw : ν.isEquivariantMomentMap_coadjointOrbitForm.differential x w =
+    (hw : ν.isMomentMap_neg_coadjointOrbitForm.differential x w =
       ((coadjointRepresentation ℝ I G).orbitMap ν x).kirillovForm β) :
     SmoothBundleForm.eval₂ ν.coadjointOrbitForm x v w =
       ((coadjointRepresentation ℝ I G).orbitMap ν x).kirillovForm α β := by
@@ -254,10 +258,15 @@ theorem poissonBracket_orbitMap_coadjointRepresentation_apply (ξ η : GroupLieA
     (x : G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν) :
     ν.coadjointOrbitForm.poissonBracket (fun y ↦ (coadjointRepresentation ℝ I G).orbitMap ν y ξ)
       (fun y ↦ (coadjointRepresentation ℝ I G).orbitMap ν y η) x =
-      (coadjointRepresentation ℝ I G).orbitMap ν x ⁅ξ, η⁆ :=
+      (coadjointRepresentation ℝ I G).orbitMap ν x ⁅ξ, η⁆ := by
+  -- The negated orbit map is the moment map of `ω_ν`; the linear functions are its components
+  -- along `-ξ` and `-η`.
   have h := ν.isEquivariantMomentMap_coadjointOrbitForm
-  h.poissonBracket_eq_apply_lie_of_mvfderiv_eq ν.isSymplectic_coadjointOrbitForm.isNondegenerate
-    (h.momentCocycle_eq_zero x) (fun v ↦ (h.differential_apply x v ξ).symm)
-    (fun v ↦ (h.differential_apply x v η).symm)
+  refine (h.poissonBracket_eq_apply_lie_of_mvfderiv_eq
+    ν.isSymplectic_coadjointOrbitForm.isNondegenerate (h.momentCocycle_eq_zero x) (Z := -ξ)
+    (Z' := -η) (fun v ↦ ?_) (fun v ↦ ?_)).trans ?_
+  all_goals try rw [map_neg, h.differential_apply]
+  all_goals simp only [LinearMap.neg_apply, mvfderiv_fun_neg, neg_apply, neg_neg, neg_lie,
+    lie_neg]
 
 end Module.Dual

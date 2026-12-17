@@ -24,9 +24,9 @@ for the loop area `a`. With the energy identity on discs
 (`TauCeti.SymplecticForm.integral_floerEnergyDensity_pssPlanePerturbation_closedBall`), and since
 the curvature vanishes outside `D_2`, this gives, for a `C²` map and `R ≥ 2`,
 
-`∫_{D_R} E = ε A_H(ℓ_R) - ∫_ℂ R_K(u)`
+`∫_{D_R} E = ε A_H(ℓ_R) + ∫_ℂ R_K(u)`
 
-for the Hamiltonian action `A_H(x) = a(x) + ∫₀¹ H(t, x(t)) dt`
+for the Hamiltonian action `A_H(x) = a(x) - ∫₀¹ H(t, x(t)) dt`
 (`integral_floerEnergyDensity_pssPlanePerturbation_closedBall_eq_endSign_mul_hamiltonianAction`
 in `TauCeti.SymplecticForm`).
 The plane itself serves as the cap of its end loop. If `|H| ≤ B`, the curvature term is at most
@@ -37,7 +37,7 @@ input action of a positive plane is at least `-B`
 (`SymplecticForm.neg_le_endSign_mul_hamiltonianAction_pssPlanePerturbation`).
 
 If the actions `A_H(ℓ_R)` converge to `a` as `R → ∞`, then the energy of such a solution over the
-whole plane is `ε a - ∫_ℂ R_K(u)`
+whole plane is `ε a + ∫_ℂ R_K(u)`
 (`SymplecticForm.lintegral_floerEnergyDensity_pssPlanePerturbation_eq`), it is at most `ε a + B`
 (`SymplecticForm.lintegral_floerEnergyDensity_pssPlanePerturbation_le`), and `-B ≤ ε a`
 (`SymplecticForm.neg_le_endSign_mul_of_tendsto_hamiltonianAction_pssPlanePerturbation`). These are
@@ -109,9 +109,9 @@ perturbation of a PSS plane given by a period-one `C¹` Hamiltonian `H`, with co
 `K_s(z) = K(z)(1)` and `K_t(z) = K(z)(i)` in the global coordinate `z = s + i t` of `ℂ`, and let
 `u` be a `C²` map. For `R ≥ 2`, the Floer energy of `u` over the disc `‖w‖ ≤ exp (2πR)` is `ε`
 times the Hamiltonian action of the loop `ℓ_R(t) = u(φ(ε R + i t))` along its boundary circle,
-minus the integrated curvature over the plane:
+plus the integrated curvature over the plane:
 
-`∫_{D_R} E = ε A_H(ℓ_R) - ∫_ℂ R_K(u)`.
+`∫_{D_R} E = ε A_H(ℓ_R) + ∫_ℂ R_K(u)`.
 
 Here `ε` is the sign of the end of the plane and `φ(z) = exp (2π ε z)` is the end lift. -/
 theorem integral_floerEnergyDensity_pssPlanePerturbation_closedBall_eq_endSign_mul_hamiltonianAction
@@ -122,7 +122,7 @@ theorem integral_floerEnergyDensity_pssPlanePerturbation_closedBall_eq_endSign_m
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u z =
       p.endSign * ω.hamiltonianAction H (fun t ↦ u (Complex.equivRealProdCLM
-          (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) -
+          (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) +
         ∫ z, ω.hamiltonianCurvature
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) := by
@@ -147,7 +147,7 @@ theorem abs_integral_floerEnergyDensity_pssPlanePerturbation_closedBall_sub_le
       p.endSign * ω.hamiltonianAction H (fun t ↦ u (Complex.equivRealProdCLM
           (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I))))| ≤ B := by
   rw [integral_floerEnergyDensity_pssPlanePerturbation_closedBall_eq_endSign_mul_hamiltonianAction
-      ω hH hHs hu hR, sub_sub_cancel_left, abs_neg]
+      ω hH hHs hu hR, add_sub_cancel_left]
   exact ω.abs_integral_hamiltonianCurvature_pssPlanePerturbation_le hH hHs hB u
 
 /-- **The action bound on the circles of a PSS plane.** Let `K` be the perturbation of a PSS plane
@@ -183,7 +183,7 @@ theorem neg_le_endSign_mul_hamiltonianAction_pssPlanePerturbation (ω : Symplect
   linarith
 
 /-- Under convergence of the actions of the boundary loops, the energy over the discs
-`‖w‖ ≤ exp (2πR)` converges to `ε` times the limiting action minus the integrated curvature. -/
+`‖w‖ ≤ exp (2πR)` converges to `ε` times the limiting action plus the integrated curvature. -/
 private theorem tendsto_integral_floerEnergyDensity_closedBall (ω : SymplecticForm V)
     (hH : Periodic H 1) (hHs : ContDiff ℝ 1 (uncurry H)) {u : ℝ × ℝ → V} (hu : ContDiff ℝ 2 u)
     {a : ℝ} (ha : Tendsto (fun R ↦ ω.hamiltonianAction H (fun t ↦ u (Complex.equivRealProdCLM
@@ -192,10 +192,10 @@ private theorem tendsto_integral_floerEnergyDensity_closedBall (ω : SymplecticF
         Metric.closedBall 0 (Real.exp (2 * π * R)), ω.floerEnergyDensity
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u z) atTop
-      (𝓝 (p.endSign * a - ∫ z, ω.hamiltonianCurvature
+      (𝓝 (p.endSign * a + ∫ z, ω.hamiltonianCurvature
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z))) :=
-  ((ha.const_mul p.endSign).sub_const _).congr' <| (eventually_ge_atTop 2).mono fun _ hR ↦
+  ((ha.const_mul p.endSign).add_const _).congr' <| (eventually_ge_atTop 2).mono fun _ hR ↦
     (integral_floerEnergyDensity_pssPlanePerturbation_closedBall_eq_endSign_mul_hamiltonianAction
       ω hH hHs hu hR).symm
 
@@ -205,7 +205,7 @@ period-one `C¹` Hamiltonian `H`, and let `u` be a `C²` map solving the Floer e
 the actions of the loops `ℓ_R(t) = u(φ(ε R + i t))` converge to `a` as `R → ∞`, then the energy
 of `u` is
 
-`E(u) = ε a - ∫_ℂ R_K(u)`. -/
+`E(u) = ε a + ∫_ℂ R_K(u)`. -/
 theorem lintegral_floerEnergyDensity_pssPlanePerturbation_eq (ω : SymplecticForm V)
     (hH : Periodic H 1) (hHs : ContDiff ℝ 1 (uncurry H)) {u : ℝ × ℝ → V} (hu : ContDiff ℝ 2 u)
     {J : ℝ × ℝ → AlmostComplexStructure V} (hJ : ∀ z, ω.Tames (J z))
@@ -219,7 +219,7 @@ theorem lintegral_floerEnergyDensity_pssPlanePerturbation_eq (ω : SymplecticFor
     ∫⁻ z, ENNReal.ofReal (ω.floerEnergyDensity
         (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u z) =
-      ENNReal.ofReal (p.endSign * a - ∫ z, ω.hamiltonianCurvature
+      ENNReal.ofReal (p.endSign * a + ∫ z, ω.hamiltonianCurvature
         (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z)) := by
   -- Exhaust the plane by the discs `D_R`, on which the energy density is continuous.
@@ -258,7 +258,7 @@ theorem lintegral_floerEnergyDensity_pssPlanePerturbation_le (ω : SymplecticFor
       ENNReal.ofReal (p.endSign * a + B) := by
   rw [lintegral_floerEnergyDensity_pssPlanePerturbation_eq ω hH hHs hu hJ hfloer ha]
   refine ENNReal.ofReal_le_ofReal ?_
-  linarith [neg_abs_le (∫ z, ω.hamiltonianCurvature
+  linarith [le_abs_self (∫ z, ω.hamiltonianCurvature
       (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ p.perturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z)),
     ω.abs_integral_hamiltonianCurvature_pssPlanePerturbation_le (p := p) hH hHs hB u]

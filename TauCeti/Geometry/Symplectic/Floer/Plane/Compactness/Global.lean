@@ -34,7 +34,7 @@ threshold that does not depend on the translation
 statement on the whole plane,
 `exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pssPlanePerturbation_univ` in
 the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`: there is a threshold `δ > 0` such that every
-sequence of solutions whose capped end actions `aₖ` satisfy `ε aₖ ≤ A` has a subsequence converging
+sequence of solutions whose capped end actions `aₖ` satisfy `-ε aₖ ≤ A` has a subsequence converging
 off a finite set `Z` of the plane with `#Z * δ ≤ A + B`, every disc about a point of `Z` eventually
 carrying energy at least `δ`, and the energy densities eventually bounded near every point off `Z`.
 The solutions converge locally uniformly off `Z` after applying an injective `C¹` map `e : M → F`
@@ -327,7 +327,7 @@ private theorem exists_pos_forall_window (hω : ω.IsNondegenerate) (p : PSSPlan
       (∀ k, Tendsto (fun R ↦ cappedLoopAction ω.val H (fun t ↦ u k (equivRealProdCLM
         (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) (u k ∘ p.endDisc R)) atTop
           (𝓝 (a k))) →
-      (∀ k, p.endSign * a k ≤ A) →
+      (∀ k, -(p.endSign * a k) ≤ A) →
       ∀ i ⦃ψ : ℕ → ℕ⦄, StrictMono ψ → ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ Z : Set (ℝ × ℝ),
         (∀ z ∈ Z, ∀ N ∈ 𝓝 z, ∀ᶠ n in atTop, ENNReal.ofReal δ ≤
           (volume.restrict univ).withDensity (fun y ↦ ENNReal.ofReal (ω.floerEnergyDensity
@@ -404,7 +404,7 @@ is the end lift of the positive plane in real coordinates. Let `e : M → F` be 
 into a normed space, such as the Whitney embedding. There is a threshold `δ > 0` with the following
 property. Let `uₖ` be `C³` solutions of `(du - X_K)^{0,1} = 0` on the plane for `J(z, u)`, whose
 end loops along the circles `‖w‖ = exp (2πR)`, each capped by the disc `uₖ ∘ endDisc R` of the
-plane that it bounds, have capped actions converging to `aₖ` as `R → ∞`, with `ε aₖ ≤ A`. Then
+plane that it bounds, have capped actions converging to `aₖ` as `R → ∞`, with `-ε aₖ ≤ A`. Then
 there are a subsequence `φ`, a finite set `Z` of the plane with `#Z * δ ≤ A + B` and a map `v`,
 continuous off `Z`, such that along `φ` every disc about a point of `Z` eventually carries energy at
 least `δ`, the energy densities are eventually bounded near every point off `Z`, and the solutions
@@ -427,7 +427,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pssPl
       (∀ k, Tendsto (fun R ↦ cappedLoopAction ω.val H (fun t ↦ u k (equivRealProdCLM
         (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) (u k ∘ p.endDisc R)) atTop
           (𝓝 (a k))) →
-      (∀ k, p.endSign * a k ≤ A) →
+      (∀ k, -(p.endSign * a k) ≤ A) →
       ∃ (φ : ℕ → ℕ) (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M), StrictMono φ ∧
         Z.card * δ ≤ A + B ∧
         (∀ z ∈ Z, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε, ω.floerEnergyDensity

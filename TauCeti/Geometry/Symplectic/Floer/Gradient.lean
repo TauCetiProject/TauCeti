@@ -16,8 +16,8 @@ import TauCeti.MeasureTheory.Measure.Prod
 # The Floer equation as a gradient flow, and its reflection
 
 Let `(V, ω)` be a symplectic vector space and `H : ℝ → V → ℝ` a time-dependent Hamiltonian, with
-Hamiltonian vector fields `X_t = X_{H_t}`, `ω(X_t, ·) = dH_t`. The action
-`A_H(γ) = ½ ∫₀¹ ω(γ, γ') dt + ∫₀¹ H_t(γ) dt` of a loop (`TauCeti.SymplecticForm.hamiltonianAction`)
+Hamiltonian vector fields `X_t = X_{H_t}`, `ω(X_t, ·) = -dH_t`. The action
+`A_H(γ) = ½ ∫₀¹ ω(γ, γ') dt - ∫₀¹ H_t(γ) dt` of a loop (`TauCeti.SymplecticForm.hamiltonianAction`)
 has first variation
 
 `d/dε A_H(γ + ε ξ) |_{ε = 0} = ∫₀¹ ω(ξ, γ' - X_t(γ)) dt`
@@ -37,7 +37,7 @@ diagonal. Since `-J J = 1`,
 (`SymplecticForm.hasDerivAt_hamiltonianAction_add_smul_associatedBilinForm`): when `-J` is
 compatible with `ω`, `J (γ' - X(γ))` is the `L²` gradient of the action for the metric `g`, and the
 gradient of the Hamiltonian term is `-J X_t`
-(`SymplecticForm.associatedBilinForm_neg_apply_neg_hamiltonianVectorField`). Its negative gradient
+(`SymplecticForm.associatedBilinForm_neg_apply_apply_hamiltonianVectorField`). Its negative gradient
 flow is the Floer equation
 
 `∂_s u + J (∂_t u - X_t(u)) = 0`
@@ -116,28 +116,27 @@ theorem hasDerivAt_hamiltonianAction_add_smul (ω : SymplecticForm V) {H : ℝ �
   obtain ⟨-, hHd⟩ := hasDerivAt_intervalIntegral_of_contDiffOn isOpen_univ hG.contDiffOn
     (subset_univ ({(0 : ℝ)} ×ˢ uIcc 0 1)) (x₀ := 0)
   have hslice (t : ℝ) :
-      fderiv ℝ G (0, t) (1, 0) = ω (ω.hamiltonianVectorField (H t) (γ t)) (ξ t) := by
+      fderiv ℝ G (0, t) (1, 0) = ω (ξ t) (ω.hamiltonianVectorField (H t) (γ t)) := by
     have hHt : DifferentiableAt ℝ (H t) (γ t) :=
       ((hH.comp (contDiff_const.prodMk contDiff_id)).differentiable one_ne_zero) (γ t)
     have hline : HasDerivAt (fun ε : ℝ ↦ G (ε, t)) (fderiv ℝ (H t) (γ t) (ξ t)) 0 := by
       have := hHt.hasFDerivAt.comp_hasDerivAt_of_eq (0 : ℝ)
         (((hasDerivAt_id (0 : ℝ)).smul_const (ξ t)).const_add (γ t)) (by simp)
       simpa only [G, comp_def, id, one_smul] using this
-    rw [(hasDerivAt_slice_left ((hG.differentiable one_ne_zero) (0, t))).unique hline,
-      apply_hamiltonianVectorField]
+    rw [(hasDerivAt_slice_left ((hG.differentiable one_ne_zero) (0, t))).unique hline, ← ω.neg_eq,
+      apply_hamiltonianVectorField, neg_neg]
   simp only [hslice] at hHd
   have hγX : Continuous fun t ↦ ω.hamiltonianVectorField (H t) (γ t) :=
     (ω.contDiff_hamiltonianVectorField_uncurry (n := 0) (by simpa using hH)).continuous.comp
       (continuous_id.prodMk hγ.continuous)
-  have h := (ω.hasDerivAt_loopArea_add_smul hγ hξ hγ1 hξ1).add hHd
+  have h := (ω.hasDerivAt_loopArea_add_smul hγ hξ hγ1 hξ1).sub hHd
   simp only [hamiltonianAction_def]
   convert h using 1
-  rw [← intervalIntegral.integral_add
+  rw [← intervalIntegral.integral_sub
     ((ω.continuous_apply_comp hξ.continuous (hγ.continuous_deriv le_rfl)).intervalIntegrable _ _)
-    ((ω.continuous_apply_comp hγX hξ.continuous).intervalIntegrable _ _)]
+    ((ω.continuous_apply_comp hξ.continuous hγX).intervalIntegrable _ _)]
   refine intervalIntegral.integral_congr fun t _ ↦ ?_
-  simp only [map_sub, ← ω.neg_eq (ω.hamiltonianVectorField (H t) (γ t))]
-  ring
+  simp only [map_sub]
 
 /-- **The first variation of the action as a gradient.** Under the hypotheses of
 `TauCeti.SymplecticForm.hasDerivAt_hamiltonianAction_add_smul`, for every family `J t` of almost

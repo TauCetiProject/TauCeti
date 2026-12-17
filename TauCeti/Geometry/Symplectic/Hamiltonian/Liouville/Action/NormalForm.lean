@@ -21,13 +21,13 @@ import all Mathlib.Geometry.Manifold.LocalDiffeomorph
 
 Let `σ` be a symplectic form on a boundaryless Hausdorff manifold `M` of dimension `2 |ι|`, and let
 `F : M → (ι → ℝ)` be a smooth family of pairwise Poisson-commuting functions, with the conventions
-`ι_{X_f} σ = df` and `{f, g} = σ(X_f, X_g) = df(X_g)`. Let `L` be the connected component of a point
-`x` in its level `F⁻¹(F x)`, and suppose that `L` is compact and consists of regular points of `F`.
-The Hamiltonian vector fields of the `F_i` need not be complete.
+`ι_{X_f} σ = -df` and `{f, g} = σ(X_f, X_g) = dg(X_f)`. Let `L` be the connected component of a
+point `x` in its level `F⁻¹(F x)`, and suppose that `L` is compact and consists of regular points of
+`F`. The Hamiltonian vector fields of the `F_i` need not be complete.
 
 The **Liouville–Arnold theorem** in action–angle form says that a neighbourhood of `L` is
 symplectomorphic to an open piece of the cotangent bundle `T*Tⁿ` of the torus
-`Tⁿ = ι → AddCircle p`, with its canonical symplectic form `ω = -dλ = ∑ j, dθ_j ∧ dI_j`
+`Tⁿ = ι → AddCircle p`, with its canonical symplectic form `ω = dλ = ∑ j, dI_j ∧ dθ_j`
 (`TauCeti.CotangentBundle.symplecticForm`), in such a way that `F` becomes a function of the
 actions `I_j = ξ(e_j)` alone (`TauCeti.SmoothTwoForm.IsSymplectic.exists_actionAngle`). Precisely,
 for every period `p > 0` there are an open set `U ⊇ L`, an open set `D ⊆ ℝ^ι`, a map
@@ -45,14 +45,14 @@ for every period `p > 0` there are an open set `U ⊇ L`, an open set `D ⊆ ℝ
 The map `Φ` is assembled from the local action-angle coordinates near `L`
 (`TauCeti.SmoothTwoForm.IsSymplectic.exists_isLocalDiffeomorphAt_eval₂_mfderiv_eq_of_isCompact`):
 a local diffeomorphism `Ψ(θ, c)` on `ℝ^ι × U₀`, `2π`-periodic in the angles `θ` and injective
-modulo `2πℤ^ι`, pulling `σ` back to `∑ i, dθ_i ∧ dA_i` for action variables `A`. On the image of
+modulo `2πℤ^ι`, pulling `σ` back to `∑ i, dA_i ∧ dθ_i` for action variables `A`. On the image of
 `Ψ` set
 
 `Φ(Ψ(θ, c)) = κ((p / 2π) θ, (2π / p) A(c))`,
 
 where `κ(θ, I) = ∑ j, I_j dθ_j` at `[θ]` is the action–angle covering map of `T*Tⁿ`
 (`TauCeti.CotangentBundle.actionAngleCover`). This is well defined because `κ` is `p`-periodic in
-the angles, and it pulls `ω` back to `σ` because `κ` pulls `ω` back to `∑ j, dθ_j ∧ dI_j`
+the angles, and it pulls `ω` back to `σ` because `κ` pulls `ω` back to `∑ j, dI_j ∧ dθ_j`
 (`TauCeti.CotangentBundle.eval₂_symplecticForm_mfderiv_actionAngleCover`); the factors `p / 2π` and
 `2π / p` cancel. Taking `p = 2π` gives the classical angles of period `2π` and the actions `A`.
 
@@ -128,7 +128,7 @@ private theorem mfderiv_rescaledCover_apply {q : (ι → ℝ) × (ι → ℝ)}
   -- `rescaledCover p a A` is the composite of the covering map and the rescaling.
   exact DFunLike.congr_fun (hκ.comp q hS.hasMFDerivAt).mfderiv u
 
-/-- **The rescaled model pulls back the canonical form to `∑ i, dθ_i ∧ dA_i`.** The factors `a`
+/-- **The rescaled model pulls back the canonical form to `∑ i, dA_i ∧ dθ_i`.** The factors `a`
 and `a⁻¹` cancel. -/
 private theorem eval₂_symplecticForm_mfderiv_rescaledCover (ha : a ≠ 0)
     {q : (ι → ℝ) × (ι → ℝ)} {A' : (ι → ℝ) →L[ℝ] ι → ℝ} (hA : HasFDerivAt A A' q.2)
@@ -142,7 +142,7 @@ private theorem eval₂_symplecticForm_mfderiv_rescaledCover (ha : a ≠ 0)
         (mfderiv 𝓘(ℝ, (ι → ℝ) × (ι → ℝ))
           ((ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ)).prod 𝓘(ℝ, (ι → ℝ) →L[ℝ] ℝ))
           (rescaledCover p a A) q w) =
-      ∑ i, (v.1 i * A' w.2 i - w.1 i * A' v.2 i) := by
+      ∑ i, (w.1 i * A' v.2 i - v.1 i * A' w.2 i) := by
   rw [mfderiv_rescaledCover_apply hA v, mfderiv_rescaledCover_apply hA w]
   refine (CotangentBundle.eval₂_symplecticForm_mfderiv_actionAngleCover p _
     (a • v.1, a⁻¹ • A' v.2) (a • w.1, a⁻¹ • A' w.2)).trans

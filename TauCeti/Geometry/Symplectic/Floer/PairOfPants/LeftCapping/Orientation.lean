@@ -72,7 +72,7 @@ transport around a loop of data and maps is trivial
 Moving the map is moving the data
 (`TauCeti.SymplecticForm.floerConformalSobolevOperator_fun_add_eq_moved`): the operator along
 `u + d(μ, ·)` is that along `u` of the data read at the target point moved by `d(μ, z)`, with `K_t`
-corrected by `-ω(∂t d(μ, z), ·)`. Off `K` the map `d(μ, ·)` vanishes on an open set, so there the
+corrected by `ω(∂t d(μ, z), ·)`. Off `K` the map `d(μ, ·)` vanishes on an open set, so there the
 moved data are the original data, which are `(J, K_c)`; over `K` they are as regular and as
 compatible along `u` as the original data along `u + d(μ, ·)`, because `d` is `C³`. So the two
 paths of operators are paths of operators along `u` for moved paths of data agreeing with
@@ -544,7 +544,7 @@ theorem detLineOrientationTransport_floerConformalSobolevOperator_cappedExchange
 `μ ↦ (J'_μ, K_{s,μ}, K_{t,μ})` be a path of Floer data on `ℂ ∖ {1}` agreeing with the reference
 `(J, K_c)` off a compact subset `K`, and `d` a family of maps, jointly `C³`, with every `d(μ, ·)`
 vanishing on `ℂ ∖ {1}` off `K`. Along `u`, the data read at the target point moved by `d(μ, z)`,
-with `K_t` corrected by `-ω(∂t d(μ, z), ·)`, have the operators of the original data along
+with `K_t` corrected by `ω(∂t d(μ, z), ·)`, have the operators of the original data along
 `u + d(μ, ·)` (`TauCeti.SymplecticForm.floerConformalSobolevOperator_fun_add_eq_moved`). Since
 `d(μ, ·)` vanishes on the open set `(ℂ ∖ {1}) \ K`, the moved data still agree with `(J, K_c)` off
 `K`, and they are as regular and as compatible along `u` as the original data along
@@ -647,7 +647,7 @@ at `a` and at `b` are identified by `LinearMap.detLineCongrOfEq`.
 Moving the map is moving the data
 (`TauCeti.SymplecticForm.floerConformalSobolevOperator_fun_add_eq_moved`): along `u + d(μ, ·)` the
 operator is that along `u` of the data read at the target point moved by `d(μ, z)`, with `K_t`
-corrected by `-ω(∂t d(μ, z), ·)`. These moved data agree with `(J, K_c)` off `K`, so this is the
+corrected by `ω(∂t d(μ, z), ·)`. These moved data agree with `(J, K_c)` off `K`, so this is the
 statement along `u` for the two moved paths of data. -/
 theorem detLineOrientationTransport_floerConformalSobolevOperator_cappedExchange_fun_add_congr
     (ω : SymplecticForm V)

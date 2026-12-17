@@ -17,7 +17,7 @@ import TauCeti.Analysis.InnerProductSpace.Calculus
 Let `F` be a finite-dimensional complex inner product space of complex dimension `n`, a symplectic
 vector space for `ω = Im ⟪·, ·⟫` (`TauCeti.imInnerSymplecticForm`) with the compatible complex
 structure `i`, and let `0 < c < 2π`. The constant map `0` is a finite-energy solution of the
-Floer equation of the positive PSS plane for the quadratic Hamiltonian `(c / 2) ‖y‖²`
+Floer equation of the positive PSS plane for the quadratic Hamiltonian `-(c / 2) ‖y‖²`
 (`TauCeti.Floer.PSSPlane.perturbation`), asymptotic to the constant orbit at the origin, which is
 nondegenerate of Conley–Zehnder index `-n`
 (`TauCeti.orbitConleyZehnderIndex_mul_norm_sq_of_mem_Ioo`). This file computes the index of the
@@ -40,7 +40,7 @@ operator glued into the end.
 * **Operators with the model end.** Let `p` be the positive or the negative PSS plane, with end
   sign `ε = ±1`, and let `0 < ε c < 2π`. Let `(J, K_s, K_t, u)` be data of the plane that agree with
   the model on the end `‖w‖ > r`: there `J = i`, `u = 0`, and `(K_s, K_t)` is the perturbation of
-  `p` given by `(c / 2) ‖y‖²`. If `J` tames `ω`, is `C³` along `u` and compatible with `ω` along
+  `p` given by `-(c / 2) ‖y‖²`. If `J` tames `ω`, is `C³` along `u` and compatible with `ω` along
   `u` over the disc `‖w‖ ≤ r`, `u` is `C³` and `(K_s, K_t)` is `C²` along `u`, then the
   realization of the linearized operator of `(J, K_s, K_t)` along `u` is Fredholm of index `0`
   (`isFredholm_floerConformalSobolevOperator_and_index_eq_zero_of_end_div_two_mul_norm_sq`, in the
@@ -58,8 +58,8 @@ last to the perturbation
 (`isFredholm_floerConformalSobolevOperator_and_index_eq_of_pssPlane_perturbation`, in the
 namespace `TauCeti.SymplecticForm`). On the end every intermediate operator is that of the model,
 along a map equal to `0` near each point of the end, so it inherits the Floer equation and the
-zero energy of the model there. The negative plane given by `(c / 2) ‖y‖²` is the positive plane
-given by `(-c / 2) ‖y‖²` (`TauCeti.Floer.PSSPlane.perturbation_negative`).
+zero energy of the model there. The negative plane given by `-(c / 2) ‖y‖²` is the positive plane
+given by `(c / 2) ‖y‖²` (`TauCeti.Floer.PSSPlane.perturbation_negative`).
 
 ## Main results
 
@@ -99,14 +99,14 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
 /-- **The quadratic model plane is bijective.** Let `F` be a finite-dimensional complex inner
 product space with the symplectic form `Im ⟪·, ·⟫` and the complex structure `i`, and let
 `0 < c < 2π`. Along the constant map `0`, the realization `D : W^{1,2}(ℂ, F) → L²(ℂ, F)` of the
-linearized operator of the positive PSS plane of `(c / 2) ‖y‖²` is bijective. -/
+linearized operator of the positive PSS plane of `-(c / 2) ‖y‖²` is bijective. -/
 theorem bijective_floerConformalSobolevOperator_positive_div_two_mul_norm_sq {c : ℝ} (hc₀ : 0 < c)
     (hc : c < 2 * π) :
     Bijective ((imInnerSymplecticForm F).floerConformalSobolevOperator univ
       PSSPlane.cylindricalWeight
       (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
+      (fun z x ↦ positive.perturbation (fun _ y ↦ -c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ positive.perturbation (fun _ y ↦ -c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
       (fun _ ↦ 0)) :=
   ⟨injective_floerConformalSobolevOperator_positive_div_two_mul_norm_sq hc₀.le,
     surjective_floerConformalSobolevOperator_positive_div_two_mul_norm_sq hc
@@ -114,7 +114,7 @@ theorem bijective_floerConformalSobolevOperator_positive_div_two_mul_norm_sq {c 
 
 /-- **The quadratic model plane has index zero.** For `0 < c < 2π`, the realization
 `D : W^{1,2}(ℂ, F) → L²(ℂ, F)` of the linearized operator of the positive PSS plane of
-`(c / 2) ‖y‖²` along the constant map `0` has index `0`. Its asymptotic orbit, the origin, has
+`-(c / 2) ‖y‖²` along the constant map `0` has index `0`. Its asymptotic orbit, the origin, has
 Conley–Zehnder index `-n` (`TauCeti.orbitConleyZehnderIndex_mul_norm_sq_of_mem_Ioo`), so this is
 the value `n + CZ(0)`. -/
 theorem index_floerConformalSobolevOperator_positive_div_two_mul_norm_sq {c : ℝ} (hc₀ : 0 < c)
@@ -122,34 +122,34 @@ theorem index_floerConformalSobolevOperator_positive_div_two_mul_norm_sq {c : �
     ((imInnerSymplecticForm F).floerConformalSobolevOperator univ
       PSSPlane.cylindricalWeight
       (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
+      (fun z x ↦ positive.perturbation (fun _ y ↦ -c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ positive.perturbation (fun _ y ↦ -c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
       (fun _ ↦ 0)).index = 0 :=
   ContinuousLinearMap.index_eq_zero_of_bijective _
     (bijective_floerConformalSobolevOperator_positive_div_two_mul_norm_sq hc₀ hc)
 
 /-- A map of the plane that vanishes near a point solves there the Floer equation of the positive
-PSS plane of `(c / 2) ‖y‖²` for the standard complex structure, as the constant map `0` does. -/
+PSS plane of `-(c / 2) ‖y‖²` for the standard complex structure, as the constant map `0` does. -/
 private theorem isComplexLinearMap_perturbedFDeriv_of_eventuallyEq_zero (c : ℝ) {u : ℝ × ℝ → F}
     {z : ℝ × ℝ} (h : u =ᶠ[𝓝 z] fun _ ↦ 0) :
     IsComplexLinearMap (AlmostComplexStructure.product ℝ)
       (AlmostComplexStructure.ofComplexModule F)
       ((imInnerSymplecticForm F).perturbedFDeriv
-        (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
+        (fun z x ↦ positive.perturbation (fun _ y ↦ -c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ positive.perturbation (fun _ y ↦ -c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
         u z : ℝ × ℝ →ₗ[ℝ] F) := by
   rw [perturbedFDeriv_congr_of_eventuallyEq _ _ _ h, perturbedFDeriv_positive_div_two_mul_norm_sq,
     ContinuousLinearMap.toLinearMap_zero]
   exact isComplexLinearMap_zero _ _
 
 /-- A map of the plane that vanishes on the end `‖w‖ > r` has zero energy there for the positive
-PSS plane of `(c / 2) ‖y‖²`. -/
+PSS plane of `-(c / 2) ‖y‖²`. -/
 private theorem setLIntegral_floerEnergyDensity_eq_zero_of_end (c : ℝ) {u : ℝ × ℝ → F} {r : ℝ}
     (hur : ∀ z, r < ‖equivRealProdCLM.symm z‖ → u z = 0) :
     ∫⁻ z in {z | r < ‖equivRealProdCLM.symm z‖},
       ENNReal.ofReal ((imInnerSymplecticForm F).floerEnergyDensity
-        (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
+        (fun z x ↦ positive.perturbation (fun _ y ↦ -c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ positive.perturbation (fun _ y ↦ -c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
         u z) = 0 := by
   have hEo : IsOpen {z : ℝ × ℝ | r < ‖equivRealProdCLM.symm z‖} :=
     isOpen_lt continuous_const (by fun_prop)
@@ -176,30 +176,31 @@ private theorem isFredholm_and_index_eq_zero_of_end_positive_div_two_mul_norm_sq
     (hKt : ∀ z, ContDiffAt ℝ 2 (uncurry Kt) (z, u z))
     (hKsr : ∀ z, r < ‖equivRealProdCLM.symm z‖ →
       Ks z = fun x ↦
-        positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
+        positive.perturbation (fun _ y ↦ -c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
     (hKtr : ∀ z, r < ‖equivRealProdCLM.symm z‖ →
       Kt z = fun x ↦
-        positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I) :
+        positive.perturbation (fun _ y ↦ -c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I) :
     ((imInnerSymplecticForm F).floerConformalSobolevOperator univ cylindricalWeight
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).IsFredholm ∧
     ((imInnerSymplecticForm F).floerConformalSobolevOperator univ cylindricalWeight
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).index = 0 := by
   -- The data of the model: the Hamiltonian, its orbit `0` in `K = {0}`, and the standard
   -- structure, which is compatible with `ω`.
-  have hH : Periodic (fun (_ : ℝ) (y : F) ↦ c / 2 * ‖y‖ ^ 2) 1 := fun _ ↦ rfl
-  have hHs : ContDiff ℝ 4 (uncurry fun (_ : ℝ) (y : F) ↦ c / 2 * ‖y‖ ^ 2) :=
-    (contDiff_div_two_mul_norm_sq ℂ c).comp contDiff_snd
-  have hL := lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (G := F) (c / 2)
+  have hH : Periodic (fun (_ : ℝ) (y : F) ↦ -c / 2 * ‖y‖ ^ 2) 1 := fun _ ↦ rfl
+  have hHs : ContDiff ℝ 4 (uncurry fun (_ : ℝ) (y : F) ↦ -c / 2 * ‖y‖ ^ 2) :=
+    (contDiff_div_two_mul_norm_sq ℂ (-c)).comp contDiff_snd
+  have hL := lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (G := F) (-c / 2)
   have hi : (imInnerSymplecticForm F).Compatible (AlmostComplexStructure.ofComplexModule F) :=
     imInnerSymplecticForm_compatible
   have hnd (x : ℝ → F) (_ : Periodic x 1) (_ : ∀ t, HasDerivAt x
-      ((imInnerSymplecticForm F).hamiltonianVectorField (c / 2 * ‖·‖ ^ 2) (x t)) t)
+      ((imInnerSymplecticForm F).hamiltonianVectorField (-c / 2 * ‖·‖ ^ 2) (x t)) t)
       (hx : ∀ t, x t ∈ ({0} : Set F)) :
       IsNondegenerateFixedPt 𝓘(ℝ, F)
         ((imInnerSymplecticForm F).timeDependentHamiltonianFlow _ hL 0 1) (x 0) := by
     rw [Set.mem_singleton_iff.mp (hx 0)]
-    exact isNondegenerateFixedPt_timeDependentHamiltonianFlow_div_two_mul_norm_sq_zero hL
-      (ne_mul_intCast_of_mem_Ioo two_pi_pos (m := 0) ⟨by simpa using hc₀, by simpa using hc⟩)
+    exact isNondegenerateFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_zero (-c / 2) _
+      fun k hk ↦ ne_mul_intCast_of_mem_Ioo two_pi_pos (m := 0)
+        ⟨by simpa using hc₀, by simpa using hc⟩ (-k) (by push_cast; linarith)
   -- The end `‖w‖ > r` is open, so `u` vanishes near each of its points: there it solves the Floer
   -- equation and has zero, hence finite, energy, as `0` does.
   have hEo : IsOpen {z : ℝ × ℝ | r < ‖equivRealProdCLM.symm z‖} :=
@@ -223,12 +224,12 @@ complex inner product space with the symplectic form `ω = Im ⟪·, ·⟫`, let
 the negative PSS plane, with end sign `ε = ±1`, and let `0 < ε c < 2π`. Let `(J, K_s, K_t, u)` be
 data of the plane that agree on the end `‖w‖ > r` with the quadratic model: there `J` is the
 complex structure `i`, `u = 0`, and `(K_s, K_t)` is the perturbation of the PSS plane `p` given by
-`(c / 2) ‖y‖²`. Let `J` tame `ω`, be `C³` along `u` and compatible with `ω` along `u` over the disc
+`-(c / 2) ‖y‖²`. Let `J` tame `ω`, be `C³` along `u` and compatible with `ω` along `u` over the disc
 `‖w‖ ≤ r`, let `u` be `C³` and `(K_s, K_t)` be `C²` along `u`. Then the realization
 `D_u : W^{1,2}(ℂ, F) → L²(ℂ, F)` of the linearized Floer operator of `(J, K_s, K_t)` along `u` is
 Fredholm of index `0`.
 
-The negative plane given by `(c / 2) ‖y‖²` is the positive plane given by `(-c / 2) ‖y‖²`
+The negative plane given by `-(c / 2) ‖y‖²` is the positive plane given by `(c / 2) ‖y‖²`
 (`TauCeti.Floer.PSSPlane.perturbation_negative`), which is why the condition is on `ε c`. -/
 theorem isFredholm_floerConformalSobolevOperator_and_index_eq_zero_of_end_div_two_mul_norm_sq
     (p : PSSPlane) {c : ℝ} (hc₀ : 0 < p.endSign * c) (hc : p.endSign * c < 2 * π)
@@ -243,9 +244,9 @@ theorem isFredholm_floerConformalSobolevOperator_and_index_eq_zero_of_end_div_tw
     (hKs : ∀ z, ContDiffAt ℝ 2 (uncurry Ks) (z, u z))
     (hKt : ∀ z, ContDiffAt ℝ 2 (uncurry Kt) (z, u z))
     (hKsr : ∀ z, r < ‖equivRealProdCLM.symm z‖ →
-      Ks z = fun x ↦ p.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
+      Ks z = fun x ↦ p.perturbation (fun _ y ↦ -c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
     (hKtr : ∀ z, r < ‖equivRealProdCLM.symm z‖ →
-      Kt z = fun x ↦ p.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I) :
+      Kt z = fun x ↦ p.perturbation (fun _ y ↦ -c / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I) :
     ((imInnerSymplecticForm F).floerConformalSobolevOperator univ cylindricalWeight
       (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt u).IsFredholm ∧
     ((imInnerSymplecticForm F).floerConformalSobolevOperator univ cylindricalWeight
@@ -257,8 +258,8 @@ theorem isFredholm_floerConformalSobolevOperator_and_index_eq_zero_of_end_div_tw
       hu hur hKs hKt hKsr hKtr
   | negative =>
     rw [endSign_negative, neg_one_mul] at hc₀ hc
-    have h : negative.perturbation (fun (_ : ℝ) (y : F) ↦ c / 2 * ‖y‖ ^ 2) =
-        positive.perturbation fun _ y ↦ -c / 2 * ‖y‖ ^ 2 := by
+    have h : negative.perturbation (fun (_ : ℝ) (y : F) ↦ -c / 2 * ‖y‖ ^ 2) =
+        positive.perturbation fun _ y ↦ -(-c) / 2 * ‖y‖ ^ 2 := by
       rw [perturbation_negative]
       congr 1
       funext _ y

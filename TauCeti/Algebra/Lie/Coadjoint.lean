@@ -50,8 +50,9 @@ Two identities of `ω_ν` are, under the geometric hypotheses above, the pointwi
 facts that the coadjoint orbit is a Hamiltonian space with closed form:
 
 * contraction of `ω_ν` with the generator `[ξ]` is evaluation at `ξ` after the orbit derivative
-  (`Module.Dual.kksForm_mk_left`): this is the moment map equation `ι_(ξ_O) ω = d⟨ι, ξ⟩` at `ν`
-  for the inclusion `ι` of the orbit into `L*`;
+  (`Module.Dual.kksForm_mk_left`): this is the equation `ι_(ξ_O) ω = d⟨ι, ξ⟩` at `ν` for the
+  inclusion `ι` of the orbit into `L*`, so `-ι` is a moment map of `ω` in the convention
+  `ι_(ξ_O) ω = -d⟨μ, ξ⟩`;
 * the cyclic sum of `ω_ν([⁅ξ, η⁆], [ζ])` vanishes (`Module.Dual.kksForm_jacobi`), which is the
   Jacobi identity and gives closedness of the invariant form on the orbit.
 
@@ -243,8 +244,9 @@ theorem kksForm_mk (ξ η : L) :
 
 /-- Contracting the Kirillov–Kostant–Souriau form with the generator `[ξ]` is evaluation at `ξ`
 after the algebraic orbit derivative. When the coadjoint orbit through `ν` is a smooth homogeneous
-space of a Lie group integrating `L`, this is the moment map equation `ι_(ξ_O) ω = d⟨ι, ξ⟩` at `ν`
-for the inclusion `ι` of the orbit into `L*`, whose derivative is `coadjointTangentMap ν`. -/
+space of a Lie group integrating `L`, this is the equation `ι_(ξ_O) ω = d⟨ι, ξ⟩` at `ν` for the
+inclusion `ι` of the orbit into `L*`, whose derivative is `coadjointTangentMap ν`: the moment map
+equation `ι_(ξ_O) ω = -d⟨μ, ξ⟩` for `μ = -ι`. -/
 theorem kksForm_mk_left (ξ : L) (y : L ⧸ (lieAnnihilator R L ν).toSubmodule) :
     ν.kksForm (Submodule.Quotient.mk ξ) y = ν.coadjointTangentMap y ξ := by
   induction y using Submodule.Quotient.induction_on with

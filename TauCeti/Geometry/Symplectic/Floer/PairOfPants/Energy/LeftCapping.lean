@@ -34,7 +34,7 @@ For a map `u` which is `C¹` on `S`, whose loops `t ↦ u(φ_1(R + i t))` along 
 `t ↦ u(c + φ_∞(-R + i t))` along the recentred output end converge pointwise to loops `x_1` and
 `x_∞` as `R → ∞`, and whose energy and area densities are integrable,
 
-`∫_S E = ∫_S u^*ω + ∫₀¹ H_1(t, x_1(t)) dt - ∫₀¹ H_∞(t, x_∞(t)) dt - ∫_S R_{K_c}(u)`
+`∫_S E = ∫_S u^*ω - ∫₀¹ H_1(t, x_1(t)) dt + ∫₀¹ H_∞(t, x_∞(t)) dt + ∫_S R_{K_c}(u)`
 
 (`SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_cappedExchangePerturbation`). The
 puncture `0` of `S` is a null set, so the integrals over `S` are those over the capped domain; the
@@ -54,12 +54,12 @@ in the namespace `TauCeti.SmoothTwoForm`); this is the form in which the compact
 the family use it. Along every map the integrated curvature is at most `B_0 + (B_0 + B_1 + B_∞)` for
 `|H_q| ≤ B_q`
 (`SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_cappedExchangePerturbation_le`),
-so the energy differs from the area plus the Hamiltonian terms by at most that constant, uniformly
+so the energy differs from the area minus the Hamiltonian terms by at most that constant, uniformly
 in `c` and `L`
 (`SmoothTwoForm.IsNondegenerate.abs_integral_floerEnergyDensity_cappedExchangePerturbation_sub_le`).
 For a solution of the Floer equation with tamed almost complex structures the energy density is
-nonnegative, so a bound `A` on the area plus the Hamiltonian terms bounds the energy over every part
-of the domain by `A + (B_0 + (B_0 + B_1 + B_∞))`
+nonnegative, so a bound `A` on the area minus the Hamiltonian terms bounds the energy over every
+part of the domain by `A + (B_0 + (B_0 + B_1 + B_∞))`
 (`SmoothTwoForm.IsNondegenerate.setIntegral_floerEnergyDensity_cappedExchangePerturbation_le`).
 
 The proof reduces to the start `c = 0` of the family, the capping datum at `0`. Pulling back along
@@ -91,7 +91,7 @@ truncation `TauCeti.ThricePuncturedSphere.cappedExchangeTruncation c R`, a compa
 period-one `C¹` Hamiltonians `H_q`, a neck length `L > 4` and `R ≥ L - 1`, the Floer energy of `u`
 for `K_c` over this truncation is
 
-`∫ E = A_{H_1}(ℓ_1(R)) - A_{H_∞}(ℓ^c_∞(R)) - ∫_{ℂ ∖ {1}} R_{K_c}(u)`
+`∫ E = A_{H_1}(ℓ_1(R)) - A_{H_∞}(ℓ^c_∞(R)) + ∫_{ℂ ∖ {1}} R_{K_c}(u)`
 
 (`SymplecticForm.integral_floerEnergyDensity_cappedExchangePerturbation_cappedExchangeTruncation`),
 where `A_H` is the Hamiltonian action `TauCeti.SymplecticForm.hamiltonianAction`. The
@@ -112,9 +112,9 @@ Hamiltonians with `H_0` replaced by `0`. Away from the annulus where the negativ
 into the end at `0`, the two data agree: near the capped puncture both vanish, and elsewhere the
 capped datum is the input-exchange datum, whose component on the end at `0` is switched off where
 the signed longitudinal coordinate of that end is at most `1`. The annulus lies inside the
-truncation with recentred output end once `R ≥ L - 1`, so the energy plus the integrated curvature
+truncation with recentred output end once `R ≥ L - 1`, so the energy minus the integrated curvature
 over that truncation is the same for both data
-(`SymplecticForm.setIntegral_floerEnergyDensity_add_hamiltonianCurvature_eq_of_eqOn`), while
+(`SymplecticForm.setIntegral_floerEnergyDensity_sub_hamiltonianCurvature_eq_of_eqOn`), while
 outside that truncation the curvature of `K_c` vanishes on `ℂ ∖ {1}`
 (`SymplecticForm.hamiltonianCurvature_cappedExchangePerturbation_eq_zero`) and that of the
 input-exchange datum vanishes on `S = ℂ ∖ {0, 1}`
@@ -305,8 +305,8 @@ private theorem IsNondegenerate.integrableOn_and_integral_floerEnergyDensity_zer
           Complex.I) v z =
       (∫ z in thricePuncturedSphereReal,
           (SmoothBundleForm.eval₂ ω (v z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I v z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I v z stdComplexLineImag) : ℝ)) +
-        h₁ - hinf -
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I v z stdComplexLineImag) : ℝ)) -
+        h₁ + hinf +
         ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
           (fun z x ↦ cappedExchangePerturbation H L 0 (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ cappedExchangePerturbation H L 0 (Complex.equivRealProdCLM.symm z) x
@@ -366,8 +366,8 @@ private theorem IsNondegenerate.integrableOn_and_integral_floerEnergyDensity_of_
           Complex.I) u z =
       (∫ z in thricePuncturedSphereReal,
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
-        h₁ - hinf -
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
+        h₁ + hinf +
         ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
           (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x
@@ -406,7 +406,7 @@ at `1` and `∫₀¹ H_∞(t, u(c + φ_∞(-R + i t))) dt` along the circles of 
 converge to `h_1` and `h_∞` as `R → ∞`, and whose Floer energy density for `K_c` and symplectic
 area density are integrable over `S`. Then
 
-`∫_S E = ∫_S u^*ω + h_1 - h_∞ - ∫_S R_{K_c}(u)`.
+`∫_S E = ∫_S u^*ω - h_1 + h_∞ + ∫_S R_{K_c}(u)`.
 
 The capped puncture `0` contributes no Hamiltonian term, and no bound on the Hamiltonians is
 needed. -/
@@ -432,8 +432,8 @@ theorem IsNondegenerate.integral_floerEnergyDensity_cappedExchangePerturbation_o
           Complex.I) u z =
       (∫ z in thricePuncturedSphereReal,
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
-        h₁ - hinf -
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
+        h₁ + hinf +
         ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
           (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x
@@ -510,7 +510,7 @@ along the circles of the input end at `1` and `t ↦ u(c + φ_∞(-R + i t))` al
 recentred output end converge pointwise to loops `x₁` and `x_∞` as `R → ∞`, and whose Floer energy
 density for `K_c` and symplectic area density are integrable over `S`. Then
 
-`∫_S E = ∫_S u^*ω + ∫₀¹ H_1(t, x₁(t)) dt - ∫₀¹ H_∞(t, x_∞(t)) dt - ∫_S R_{K_c}(u)`.
+`∫_S E = ∫_S u^*ω - ∫₀¹ H_1(t, x₁(t)) dt + ∫₀¹ H_∞(t, x_∞(t)) dt + ∫_S R_{K_c}(u)`.
 
 The capped puncture `0` contributes no Hamiltonian term. -/
 theorem IsNondegenerate.integral_floerEnergyDensity_cappedExchangePerturbation
@@ -535,8 +535,8 @@ theorem IsNondegenerate.integral_floerEnergyDensity_cappedExchangePerturbation
           Complex.I) u z =
       (∫ z in thricePuncturedSphereReal,
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
-        (∫ t in (0 : ℝ)..1, H one t (x₁ t)) - (∫ t in (0 : ℝ)..1, H inf t (xinf t)) -
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
+        (∫ t in (0 : ℝ)..1, H one t (x₁ t)) + (∫ t in (0 : ℝ)..1, H inf t (xinf t)) +
         ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
           (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x
@@ -588,7 +588,7 @@ theorem
 /-- **The energy bound along the input-exchange family capped at `0`, for a manifold target.**
 Under the hypotheses of
 `SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_cappedExchangePerturbation`, the Floer
-energy over `S` differs from its topological part, the symplectic area plus the Hamiltonian terms
+energy over `S` differs from its topological part, the symplectic area minus the Hamiltonian terms
 at the asymptotic orbits, by at most `B_0 + (B_0 + B_1 + B_∞)`, uniformly in `c` and in the neck
 length `L`. -/
 theorem IsNondegenerate.abs_integral_floerEnergyDensity_cappedExchangePerturbation_sub_le
@@ -614,11 +614,11 @@ theorem IsNondegenerate.abs_integral_floerEnergyDensity_cappedExchangePerturbati
       (∫ z in thricePuncturedSphereReal,
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
             (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
-        ((∫ t in (0 : ℝ)..1, H one t (x₁ t)) - ∫ t in (0 : ℝ)..1, H inf t (xinf t))| ≤
+        ((∫ t in (0 : ℝ)..1, H inf t (xinf t)) - ∫ t in (0 : ℝ)..1, H one t (x₁ t))| ≤
       B zero + ∑ q, B q := by
-  have hsub (a b d e : ℝ) : a + b - d - e - a - (b - d) = -e := by ring
+  have hsub (a b d e : ℝ) : a - b + d + e - a - (d - b) = e := by ring
   rw [hω.integral_floerEnergyDensity_cappedExchangePerturbation hH hHs hB hL hc₀ hc₁ hu hx₁ hxinf
-    hE hA, hsub, abs_neg]
+    hE hA, hsub]
   exact ω.abs_setIntegral_hamiltonianCurvature_cappedExchangePerturbation_le hH hHs hB hL hc₀ hc₁ u
     _
 
@@ -627,7 +627,7 @@ domain, along the input-exchange family capped at `0`, for a manifold target.** 
 Floer equation on `S` for the member `c ∈ [0, 1]` of the family, for almost complex structures
 tamed by the two-form, under the hypotheses of
 `SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_cappedExchangePerturbation`, with
-symplectic area plus the Hamiltonian terms at the asymptotic orbits at most `A`. Then over every
+symplectic area minus the Hamiltonian terms at the asymptotic orbits at most `A`. Then over every
 set `Ω`, which may contain the capped puncture `0`, the energy is at most
 `A + (B_0 + (B_0 + B_1 + B_∞))`, uniformly in `c` and in the neck length `L`: the complement of `S`
 is a null set. This is the energy bound that compactness of the family consumes. -/
@@ -658,8 +658,8 @@ theorem IsNondegenerate.setIntegral_floerEnergyDensity_cappedExchangePerturbatio
     {A : ℝ}
     (htop : (∫ z in thricePuncturedSphereReal,
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
-        (∫ t in (0 : ℝ)..1, H one t (x₁ t)) - (∫ t in (0 : ℝ)..1, H inf t (xinf t)) ≤ A)
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
+        (∫ t in (0 : ℝ)..1, H one t (x₁ t)) + (∫ t in (0 : ℝ)..1, H inf t (xinf t)) ≤ A)
     (Ω : Set (ℝ × ℝ)) :
     ∫ z in Ω, ω.floerEnergyDensity
         (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
@@ -736,9 +736,9 @@ the global coordinate `z = s + i t` of `ℂ`, and let `u` be a map which is `C²
 `ℂ ∖ {1}`. For `R ≥ L - 1`, the Floer energy of `u` over the capped truncation with recentred output
 end is the change of action between the loop `ℓ_1(t) = u(φ_1(R + i t))` along the boundary circle
 of the remaining input end and the loop `ℓ^c_∞(t) = u(c + φ_∞(-R + i t))` along the boundary circle
-of the recentred output end, minus the integrated curvature over the capped domain `ℂ ∖ {1}`:
+of the recentred output end, plus the integrated curvature over the capped domain `ℂ ∖ {1}`:
 
-`∫ E = A_{H_1}(ℓ_1) - A_{H_∞}(ℓ^c_∞) - ∫_{ℂ ∖ {1}} R_{K_c}(u)`. -/
+`∫ E = A_{H_1}(ℓ_1) - A_{H_∞}(ℓ^c_∞) + ∫_{ℂ ∖ {1}} R_{K_c}(u)`. -/
 theorem integral_floerEnergyDensity_cappedExchangePerturbation_cappedExchangeTruncation
     (ω : SymplecticForm V) (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContDiff ℝ 1 (uncurry (H q)))
     (hL : 4 < L) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {u : ℝ × ℝ → V}
@@ -751,7 +751,7 @@ theorem integral_floerEnergyDensity_cappedExchangePerturbation_cappedExchangeTru
       ω.hamiltonianAction (H one) (fun t ↦ u (Complex.equivRealProdCLM
           (one.cylindricalEndLift (↑R + ↑t * Complex.I)))) -
         ω.hamiltonianAction (H inf) (fun t ↦ u (Complex.equivRealProdCLM
-          (↑c + inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) -
+          (↑c + inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) +
         ∫ z in {z : ℝ × ℝ | Complex.equivRealProdCLM.symm z ≠ 1}, ω.hamiltonianCurvature
           (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ cappedExchangePerturbation H L c (Complex.equivRealProdCLM.symm z) x Complex.I)
@@ -790,7 +790,7 @@ theorem integral_floerEnergyDensity_cappedExchangePerturbation_cappedExchangeTru
       beta_reduce
       rw [cappedExchangePerturbation_of_notMem_exchangeTruncation (by linarith) hc₀ hc₁ hR hz.2 x]
   -- So the energy plus the curvature over `T` is the same for both data.
-  have h₁ := ω.setIntegral_floerEnergyDensity_add_hamiltonianCurvature_eq_of_eqOn hSo
+  have h₁ := ω.setIntegral_floerEnergyDensity_sub_hamiltonianCurvature_eq_of_eqOn hSo
     ((hu.mono hSU).of_le one_le_two) ((hK 1).mono (prod_mono hSU subset_rfl))
     ((hK Complex.I).mono (prod_mono hSU subset_rfl)) (hK' 1) (hK' Complex.I) hTc hTS (hagree 1)
     (hagree Complex.I)
@@ -827,7 +827,7 @@ theorem integral_floerEnergyDensity_cappedExchangePerturbation_cappedExchangeTru
   have hone : one ≠ zero := by decide
   have hinf : inf ≠ zero := by decide
   simp only [update_self, update_of_ne hone, update_of_ne hinf, hamiltonianAction_def,
-    Pi.zero_apply, intervalIntegral.integral_zero, add_zero] at h₂ ⊢
+    Pi.zero_apply, intervalIntegral.integral_zero] at h₂ ⊢
   linarith
 
 /-- **The energy and the actions along the input-exchange family capped at `0`.** If the end
@@ -849,7 +849,7 @@ theorem abs_integral_floerEnergyDensity_cappedExchangePerturbation_cappedExchang
         ω.hamiltonianAction (H inf) (fun t ↦ u (Complex.equivRealProdCLM
           (↑c + inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))))| ≤ B zero + ∑ q, B q := by
   rw [integral_floerEnergyDensity_cappedExchangePerturbation_cappedExchangeTruncation ω hH hHs hL
-    hc₀ hc₁ hu hR, sub_sub_cancel_left, abs_neg]
+    hc₀ hc₁ hu hR, add_sub_cancel_left]
   have hB₀ (q : Puncture) : 0 ≤ B q := (abs_nonneg _).trans (hB q 0 0)
   have hsum₀ : 0 ≤ B zero + ∑ q, B q := add_nonneg (hB₀ _) (Finset.sum_nonneg fun q _ ↦ hB₀ q)
   have hsum : ENNReal.ofReal (B zero) + ∑ q, ENNReal.ofReal (B q) =

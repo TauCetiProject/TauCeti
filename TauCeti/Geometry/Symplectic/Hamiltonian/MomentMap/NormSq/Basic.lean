@@ -13,7 +13,7 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 # The norm square of a moment map
 
 Let `μ : M → 𝔤*` be a moment map of an infinitesimal action `Z ↦ Z_M` of a finite-dimensional
-real Lie algebra on a manifold with a two-form `σ`, so that `dμ^Z = ι_{Z_M} σ` for every
+real Lie algebra on a manifold with a two-form `σ`, so that `dμ^Z = -ι_{Z_M} σ` for every
 component `μ^Z = ⟨μ, Z⟩`. Fix a linear map `K : 𝔤* → 𝔤` that is symmetric,
 `⟨ν, K ν'⟩ = ⟨ν', K ν⟩`, such as the inverse of `X ↦ B X` for an inner product, or any
 nondegenerate symmetric form, `B` on `𝔤` (`LinearMap.BilinForm.IsSymm.apply_toDual_symm_comm`).
@@ -29,7 +29,7 @@ variation.
 Differentiating `⟨μ, K μ⟩` and using the symmetry of `K`, the differential of `f` at `x` is twice
 the differential of the component of `μ` along the frozen element `β x`:
 
-`df_x = 2 dμ^{β x}_x = 2 σ((β x)_M x, ·)`
+`df_x = 2 dμ^{β x}_x = 2 σ(·, (β x)_M x)`
 
 (`TauCeti.SmoothTwoForm.IsMomentMap.mvfderiv_momentNormSq`,
 `TauCeti.SmoothTwoForm.IsMomentMap.mvfderiv_momentNormSq_apply`). Consequently:
@@ -49,7 +49,7 @@ the differential of the component of `μ` along the frozen element `β x`:
   These are Kirwan's critical sets `Z_β ∩ μ⁻¹(β)`;
 * for a Riemannian metric and a field of endomorphisms `J` with `⟪J u, v⟫ = σ(u, v)`, as for the
   metric `σ(·, J ·)` of an almost complex structure `J` compatible with `σ`, the gradient of `f`
-  is `2 J (β x)_M x` (`TauCeti.SmoothTwoForm.IsMomentMap.mgradient_momentNormSq`). This is the
+  is `-2 J (β x)_M x` (`TauCeti.SmoothTwoForm.IsMomentMap.mgradient_momentNormSq`). This is the
   vector field whose negative flow drives the norm-square stratification.
 
 The norm square is smooth (`TauCeti.SmoothTwoForm.IsMomentMap.contMDiff_momentNormSq`), and so
@@ -199,11 +199,12 @@ theorem mvfderiv_momentNormSq (h : σ.IsMomentMap a μ)
   ring
 
 /-- **The differential of the norm square of a moment map, through `σ`.** For a symmetric `K`,
-`d‖μ‖²_x (v) = 2 σ((K (μ x))_M x, v)`. -/
+`d‖μ‖²_x (v) = 2 σ(v, (K (μ x))_M x)`. -/
 theorem mvfderiv_momentNormSq_apply (h : σ.IsMomentMap a μ)
     (hK : ∀ ν ν' : Module.Dual ℝ 𝔤, ν (K ν') = ν' (K ν)) (x : M) (v : TangentSpace I x) :
-    mvfderiv I (momentNormSq μ K) x v = 2 * SmoothBundleForm.eval₂ σ x (a (K (μ x)) x) v := by
-  rw [h.mvfderiv_momentNormSq hK, smul_apply, h.eval₂_apply, smul_eq_mul]
+    mvfderiv I (momentNormSq μ K) x v = 2 * SmoothBundleForm.eval₂ σ x v (a (K (μ x)) x) := by
+  rw [h.mvfderiv_momentNormSq hK, smul_apply, ← h.differential_apply,
+    h.differential_apply_eq_eval₂, smul_eq_mul]
 
 /-- A point is critical for the norm square `‖μ‖²` exactly when it is critical for the component
 `μ^{K (μ x)}` of `μ` along `K (μ x)`. No nondegeneracy of `σ` is needed. -/
@@ -245,15 +246,17 @@ theorem criticalPoints_momentNormSq_eq (h : σ.IsMomentMap a μ)
 /-- **The gradient of the norm square of a moment map.** Let `M` carry a Riemannian metric and
 let `J` be an endomorphism of `T_x M` with `⟪J u, v⟫ = σ(u, v)`, as for the metric `σ(·, J ·)` of
 an almost complex structure `J` compatible with `σ`. Then the gradient of `‖μ‖²` at `x` is
-`2 J (K (μ x))_M x`. -/
+`-2 J (K (μ x))_M x`. -/
 theorem mgradient_momentNormSq [FiniteDimensional ℝ E]
     [RiemannianBundle (fun x : M ↦ TangentSpace I x)] (h : σ.IsMomentMap a μ)
     (hK : ∀ ν ν' : Module.Dual ℝ 𝔤, ν (K ν') = ν' (K ν)) {x : M}
     (J : TangentSpace I x →ₗ[ℝ] TangentSpace I x)
     (hJ : ∀ u v, inner ℝ (J u) v = SmoothBundleForm.eval₂ σ x u v) :
-    Manifold.mgradient I (momentNormSq μ K) x = (2 : ℝ) • J (a (K (μ x)) x) := by
+    Manifold.mgradient I (momentNormSq μ K) x = (-2 : ℝ) • J (a (K (μ x)) x) := by
   refine (Manifold.eq_mgradient_iff.2 fun v ↦ ?_).symm
-  rw [real_inner_smul_left, hJ, h.mvfderiv_momentNormSq_apply hK]
+  rw [real_inner_smul_left, hJ, h.mvfderiv_momentNormSq_apply hK,
+    SmoothBundleForm.eval₂_swap σ x v]
+  ring
 
 end Infinitesimal
 

@@ -290,10 +290,10 @@ theorem exists_forall_norm_sub_le_mul_integral_of_nondegenerate (hH : ContDiff �
 /-- Near an orbit `x` of `X_{H_t}`, the integrand of the action expansion
 `TauCeti.SymplecticForm.hamiltonianAction_sub_hamiltonianAction_eq_integral_of_apply_eq`, at a
 point `y` within `m` of `x t` and a velocity `v`, is at most `D (m ‖v - X_{H_t}(y)‖ + m²)`. -/
-private theorem exists_abs_half_mul_apply_add_sub_sub_fderiv_le (hH : ContDiff ℝ 2 (uncurry H))
+private theorem exists_abs_half_mul_apply_sub_sub_sub_fderiv_le (hH : ContDiff ℝ 2 (uncurry H))
     (hx : ∀ t, HasDerivAt x (ω.hamiltonianVectorField (H t) (x t)) t) :
     ∃ δ > 0, ∃ D, 0 ≤ D ∧ ∀ t ∈ Icc (0 : ℝ) 1, ∀ (y v : V) (m : ℝ), ‖y - x t‖ ≤ m → m ≤ δ →
-      |(1 / 2 : ℝ) * ω (y - x t) (v - ω.hamiltonianVectorField (H t) (x t)) +
+      |(1 / 2 : ℝ) * ω (y - x t) (v - ω.hamiltonianVectorField (H t) (x t)) -
         (H t y - H t (x t) - fderiv ℝ (H t) (x t) (y - x t))| ≤
         D * (m * ‖v - ω.hamiltonianVectorField (H t) y‖ + m ^ 2) := by
   set X : ℝ → V → V := fun t ↦ ω.hamiltonianVectorField (H t)
@@ -324,7 +324,7 @@ private theorem exists_abs_half_mul_apply_add_sub_sub_fderiv_le (hH : ContDiff �
   have h2 : 0 ≤ B * |L| * (m * ‖v - X t y‖) := by positivity
   have h3 : 0 ≤ B * m ^ 2 := by positivity
   calc _ ≤ |(1 / 2 : ℝ) * ω (y - x t) (v - X t (x t))| +
-        |H t y - H t (x t) - fderiv ℝ (H t) (x t) (y - x t)| := abs_add_le _ _
+        |H t y - H t (x t) - fderiv ℝ (H t) (x t) (y - x t)| := abs_sub _ _
     _ = (1 / 2 : ℝ) * |ω (y - x t) (v - X t (x t))| +
         |H t y - H t (x t) - fderiv ℝ (H t) (x t) (y - x t)| := by
         rw [abs_mul, abs_of_pos (by norm_num : (0 : ℝ) < 1 / 2)]
@@ -353,7 +353,7 @@ theorem exists_abs_hamiltonianAction_sub_le_of_forall_norm_le {P : (ℝ → V) �
   have hxc : Continuous x := continuous_iff_continuousAt.2 fun t ↦ (hx t).continuousAt
   obtain ⟨δ₁, hδ₁, C₁, hC₁, hiso⟩ :=
     exists_forall_norm_sub_le_mul_integral_of_forall_norm_le hH hx hC₀ hA
-  obtain ⟨δ₂, hδ₂, D, hD, hpt⟩ := exists_abs_half_mul_apply_add_sub_sub_fderiv_le hH hx
+  obtain ⟨δ₂, hδ₂, D, hD, hpt⟩ := exists_abs_half_mul_apply_sub_sub_sub_fderiv_le hH hx
   refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, D * C₁ + D * C₁ ^ 2, by positivity,
     fun {γ γ'} hγ' hγ hγP hγx ↦ ?_⟩
   set X : ℝ → V → V := fun t ↦ ω.hamiltonianVectorField (H t)
@@ -374,7 +374,7 @@ theorem exists_abs_hamiltonianAction_sub_le_of_forall_norm_le {P : (ℝ → V) �
   have hmδ : m ≤ δ₂ := (hγx t₀ ht₀).trans (min_le_right _ _)
   have hN0 : 0 ≤ N := integral_nonneg zero_le_one fun _ _ ↦ norm_nonneg _
   -- Integrate the pointwise bound on the integrand of the action expansion.
-  have hint : |∫ t in (0 : ℝ)..1, ((1 / 2 : ℝ) * ω (γ t - x t) (γ' t - X t (x t)) +
+  have hint : |∫ t in (0 : ℝ)..1, ((1 / 2 : ℝ) * ω (γ t - x t) (γ' t - X t (x t)) -
       (H t (γ t) - H t (x t) - fderiv ℝ (H t) (x t) (γ t - x t)))| ≤ D * (m * N + m ^ 2) := by
     rw [← Real.norm_eq_abs]
     refine (intervalIntegral.norm_integral_le_of_norm_le zero_le_one

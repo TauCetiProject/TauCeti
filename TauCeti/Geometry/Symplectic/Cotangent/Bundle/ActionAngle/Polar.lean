@@ -20,7 +20,7 @@ Let `V` be a real inner product plane with an orthonormal basis `b`, so that `(V
 standard symplectic plane in the coordinates `(x, y)` of `b`, and let `S¹ = ℝ / 2πℤ`, read as the
 one-dimensional torus `Fin 1 → AddCircle (2 * π)`, whose cotangent bundle carries the global
 action–angle coordinates `(θ, I)` of `TauCeti.CotangentBundle.actionAngleCover`, with canonical
-form `ω = dθ ∧ dI`. For a radial profile `h : ℝ → ℝ`, this file studies the map
+form `ω = dI ∧ dθ`. For a radial profile `h : ℝ → ℝ`, this file studies the map
 
 `Φ_h : V → T*S¹`, `q ↦ h(‖q‖) dθ` at the polar angle `θ(q)`
 
@@ -30,28 +30,28 @@ section exactly when `h(c) = 0`, each point to the zero covector over its own an
 
 Away from the origin, `Φ_h` pulls the canonical form back to a multiple of the area form:
 
-`Φ_h^* (dθ ∧ dI) = -(h'(r) / r) dx ∧ dy`,  `r = ‖q‖`
+`Φ_h^* (dI ∧ dθ) = (h'(r) / r) dx ∧ dy`,  `r = ‖q‖`
 
 (`TauCeti.CotangentBundle.eval₂_symplecticForm_mfderiv_polarCovector`). Indeed
-`dx ∧ dy = r dr ∧ dθ` while `dθ ∧ d(h(r)) = -h'(r) dr ∧ dθ`. Hence `Φ_h` is symplectic on the
-punctured plane exactly when `h'(r) = -r` for every `r > 0`
+`dx ∧ dy = r dr ∧ dθ` while `d(h(r)) ∧ dθ = h'(r) dr ∧ dθ`. Hence `Φ_h` is symplectic on the
+punctured plane exactly when `h'(r) = r` for every `r > 0`
 (`TauCeti.CotangentBundle.forall_eval₂_symplecticForm_mfderiv_polarCovector_eq_det_iff`).
 
-For `h(r) = (1 - r²) / 2` this holds: the map `(r, θ) ↦ (θ, (1 - r²) / 2)` is symplectic and sends
+For `h(r) = (r² - 1) / 2` this holds: the map `(r, θ) ↦ (θ, (r² - 1) / 2)` is symplectic and sends
 the unit circle, a Lagrangian curve of the plane, to the zero section
-(`TauCeti.CotangentBundle.eval₂_symplecticForm_mfderiv_polarCovector_one_sub_sq_div_two`). It is
+(`TauCeti.CotangentBundle.eval₂_symplecticForm_mfderiv_polarCovector_sq_sub_one_div_two`). It is
 injective on the punctured plane, a local diffeomorphism there, and its image is the set
-`{I < 1 / 2}` of covectors with action less than `1 / 2`, which contains the zero section
-(`TauCeti.CotangentBundle.injOn_polarCovector_one_sub_sq_div_two`,
-`TauCeti.CotangentBundle.isLocalDiffeomorphAt_polarCovector_one_sub_sq_div_two`,
-`TauCeti.CotangentBundle.polarCovector_one_sub_sq_div_two_image_compl_zero`). So it identifies the
+`{I > -1 / 2}` of covectors with action greater than `-1 / 2`, which contains the zero section
+(`TauCeti.CotangentBundle.injOn_polarCovector_sq_sub_one_div_two`,
+`TauCeti.CotangentBundle.isLocalDiffeomorphAt_polarCovector_sq_sub_one_div_two`,
+`TauCeti.CotangentBundle.polarCovector_sq_sub_one_div_two_image_compl_zero`). So it identifies the
 punctured plane, a neighbourhood of the unit circle, symplectically with a neighbourhood of the
 zero section of `T*S¹`, sending each point of the circle to the zero covector over its angle: an
 explicit instance of Weinstein's Lagrangian neighbourhood theorem.
 
-The profile `h(r) = 1 - r` also sends the unit circle to the zero section, and it agrees with
-`(1 - r²) / 2` to first order at `r = 1`. But it pulls `dθ ∧ dI` back to `(1 / r) dx ∧ dy`
-(`TauCeti.CotangentBundle.eval₂_symplecticForm_mfderiv_polarCovector_one_sub`), so it is symplectic
+The profile `h(r) = r - 1` also sends the unit circle to the zero section, and it agrees with
+`(r² - 1) / 2` to first order at `r = 1`. But it pulls `dI ∧ dθ` back to `(1 / r) dx ∧ dy`
+(`TauCeti.CotangentBundle.eval₂_symplecticForm_mfderiv_polarCovector_sub_one`), so it is symplectic
 only along the circle.
 
 ## Main definitions
@@ -67,21 +67,21 @@ only along the circle.
   `TauCeti.CotangentBundle.polarCovector_smul_polarRadialUnit_eq_zeroSection` sends `r e_r(θ)` to
   the zero covector at `θ`.
 * `TauCeti.CotangentBundle.eval₂_symplecticForm_mfderiv_polarCovector`:
-  `Φ_h^* (dθ ∧ dI) = -(h'(r) / r) dx ∧ dy` on the punctured plane.
+  `Φ_h^* (dI ∧ dθ) = (h'(r) / r) dx ∧ dy` on the punctured plane.
 * `TauCeti.CotangentBundle.forall_eval₂_symplecticForm_mfderiv_polarCovector_eq_det_iff`: `Φ_h` is
-  symplectic on the punctured plane exactly when `h'(r) = -r` for `r > 0`.
+  symplectic on the punctured plane exactly when `h'(r) = r` for `r > 0`.
 * `TauCeti.CotangentBundle.contMDiffAt_polarCovector`,
   `TauCeti.CotangentBundle.isLocalDiffeomorphAt_polarCovector`,
   `TauCeti.CotangentBundle.injOn_polarCovector`,
   `TauCeti.CotangentBundle.polarCovector_image_compl_zero`: smoothness, local diffeomorphism where
   `h' ≠ 0`, injectivity for `h` injective on `(0, ∞)`, and the image of the punctured plane.
-* `TauCeti.CotangentBundle.eval₂_symplecticForm_mfderiv_polarCovector_one_sub_sq_div_two`,
-  `TauCeti.CotangentBundle.isLocalDiffeomorphAt_polarCovector_one_sub_sq_div_two`,
-  `TauCeti.CotangentBundle.injOn_polarCovector_one_sub_sq_div_two`,
-  `TauCeti.CotangentBundle.polarCovector_one_sub_sq_div_two_image_compl_zero`: the profile
-  `(1 - r²) / 2` identifies the punctured plane symplectically with `{I < 1 / 2}` in `T*S¹`.
-* `TauCeti.CotangentBundle.eval₂_symplecticForm_mfderiv_polarCovector_one_sub`: the profile
-  `1 - r` gives `(1 / r) dx ∧ dy`.
+* `TauCeti.CotangentBundle.eval₂_symplecticForm_mfderiv_polarCovector_sq_sub_one_div_two`,
+  `TauCeti.CotangentBundle.isLocalDiffeomorphAt_polarCovector_sq_sub_one_div_two`,
+  `TauCeti.CotangentBundle.injOn_polarCovector_sq_sub_one_div_two`,
+  `TauCeti.CotangentBundle.polarCovector_sq_sub_one_div_two_image_compl_zero`: the profile
+  `(r² - 1) / 2` identifies the punctured plane symplectically with `{I > -1 / 2}` in `T*S¹`.
+* `TauCeti.CotangentBundle.eval₂_symplecticForm_mfderiv_polarCovector_sub_one`: the profile
+  `r - 1` gives `(1 / r) dx ∧ dy`.
 
 ## References
 
@@ -219,7 +219,7 @@ private theorem polarCovector_comp_smul_polarRadialUnit_eventuallyEq {x : ℝ ×
   ((isOpen_lt continuous_const continuous_fst).eventually_mem hr).mono fun y hy ↦
     polarCovector_smul_polarRadialUnit b hy y.2 h
 
-/-- `Φ_h^* (dθ ∧ dI) = -(h'(r) / r) dx ∧ dy` at a point of polar coordinates `(r, θ)`, `r > 0`,
+/-- `Φ_h^* (dI ∧ dθ) = (h'(r) / r) dx ∧ dy` at a point of polar coordinates `(r, θ)`, `r > 0`,
 on the images of tangent vectors under polar coordinates. -/
 private theorem eval₂_symplecticForm_mfderiv_polarCovector_smul_polarRadialUnit {h : ℝ → ℝ}
     {x : ℝ × ℝ} (hr : 0 < x.1) (hh : DifferentiableAt ℝ h x.1) (a c : ℝ × ℝ) :
@@ -232,7 +232,7 @@ private theorem eval₂_symplecticForm_mfderiv_polarCovector_smul_polarRadialUni
         (mfderiv 𝓘(ℝ, V) ((ModelWithCorners.pi fun _ : Fin 1 ↦ 𝓘(ℝ)).prod
           𝓘(ℝ, (Fin 1 → ℝ) →L[ℝ] ℝ)) (polarCovector b h) (x.1 • polarRadialUnit (b 0) (b 1) x.2)
           (fderiv ℝ (fun x : ℝ × ℝ ↦ x.1 • polarRadialUnit (b 0) (b 1) x.2) x c)) =
-      -(deriv h x.1 / x.1) *
+      deriv h x.1 / x.1 *
         b.toBasis.det ![fderiv ℝ (fun x : ℝ × ℝ ↦ x.1 • polarRadialUnit (b 0) (b 1) x.2) x a,
           fderiv ℝ (fun x : ℝ × ℝ ↦ x.1 • polarRadialUnit (b 0) (b 1) x.2) x c] := by
   have hP := isLocalDiffeomorphAt_smul_polarRadialUnit b hr
@@ -258,15 +258,14 @@ private theorem eval₂_symplecticForm_mfderiv_polarCovector_smul_polarRadialUni
     det_fderiv_smul_polarRadialUnit]
   refine (eval₂_symplecticForm_mfderiv_actionAngleCover (2 * π) (polarActionAngle h x) _ _).trans
     ?_
-  -- The sum has the single term `a.θ (h'(r) c.r) - c.θ (h'(r) a.r)`.
-  have key : a.2 * (deriv h x.1 * c.1) - c.2 * (deriv h x.1 * a.1) =
-      -(deriv h x.1 / x.1 * (x.1 * (a.1 * c.2 - c.1 * a.2))) := by
+  -- The sum has the single term `(h'(r) a.r) c.θ - (h'(r) c.r) a.θ`.
+  have key : deriv h x.1 * a.1 * c.2 - deriv h x.1 * c.1 * a.2 =
+      deriv h x.1 / x.1 * (x.1 * (a.1 * c.2 - c.1 * a.2)) := by
     field_simp
-    ring
   simpa [polarActionAngleDeriv] using key
 
 /-- **The pullback of the canonical form.** Away from the origin, the map `Φ_h : q ↦ h(‖q‖) dθ`
-pulls the canonical form `dθ ∧ dI` of `T*S¹` back to `-(h'(r) / r) dx ∧ dy`, where `r = ‖q‖` and
+pulls the canonical form `dI ∧ dθ` of `T*S¹` back to `(h'(r) / r) dx ∧ dy`, where `r = ‖q‖` and
 `dx ∧ dy` is the area form of the basis `b`. -/
 theorem eval₂_symplecticForm_mfderiv_polarCovector {h : ℝ → ℝ} {q : V} (hq : q ≠ 0)
     (hh : DifferentiableAt ℝ h ‖q‖) (u v : TangentSpace 𝓘(ℝ, V) q) :
@@ -277,7 +276,7 @@ theorem eval₂_symplecticForm_mfderiv_polarCovector {h : ℝ → ℝ} {q : V} (
           𝓘(ℝ, (Fin 1 → ℝ) →L[ℝ] ℝ)) (polarCovector b h) q u)
         (mfderiv 𝓘(ℝ, V) ((ModelWithCorners.pi fun _ : Fin 1 ↦ 𝓘(ℝ)).prod
           𝓘(ℝ, (Fin 1 → ℝ) →L[ℝ] ℝ)) (polarCovector b h) q v) =
-      -(deriv h ‖q‖ / ‖q‖) * b.toBasis.det ![u, v] := by
+      deriv h ‖q‖ / ‖q‖ * b.toBasis.det ![u, v] := by
   -- Write `q = r e_r(θ)` in polar coordinates.
   obtain ⟨x, hr, rfl⟩ := exists_pos_smul_polarRadialUnit_eq b hq
   rw [b.norm_smul_polarRadialUnit hr.le] at hh ⊢
@@ -289,9 +288,9 @@ theorem eval₂_symplecticForm_mfderiv_polarCovector {h : ℝ → ℝ} {q : V} (
   obtain ⟨c, rfl⟩ := hsurj v
   exact eval₂_symplecticForm_mfderiv_polarCovector_smul_polarRadialUnit b hr hh a c
 
-/-- **`Φ_h` is symplectic exactly when `h'(r) = -r`.** For a profile `h` differentiable on
-`(0, ∞)`, the map `Φ_h` pulls the canonical form `dθ ∧ dI` of `T*S¹` back to the area form
-`dx ∧ dy` of the basis `b` at every point of the punctured plane exactly when `h'(r) = -r` for every
+/-- **`Φ_h` is symplectic exactly when `h'(r) = r`.** For a profile `h` differentiable on
+`(0, ∞)`, the map `Φ_h` pulls the canonical form `dI ∧ dθ` of `T*S¹` back to the area form
+`dx ∧ dy` of the basis `b` at every point of the punctured plane exactly when `h'(r) = r` for every
 `r > 0`. -/
 theorem forall_eval₂_symplecticForm_mfderiv_polarCovector_eq_det_iff {h : ℝ → ℝ}
     (hh : ∀ r, 0 < r → DifferentiableAt ℝ h r) :
@@ -304,7 +303,7 @@ theorem forall_eval₂_symplecticForm_mfderiv_polarCovector_eq_det_iff {h : ℝ 
           (mfderiv 𝓘(ℝ, V) ((ModelWithCorners.pi fun _ : Fin 1 ↦ 𝓘(ℝ)).prod
             𝓘(ℝ, (Fin 1 → ℝ) →L[ℝ] ℝ)) (polarCovector b h) q v) =
         b.toBasis.det ![u, v]) ↔
-      ∀ r, 0 < r → deriv h r = -r := by
+      ∀ r, 0 < r → deriv h r = r := by
   refine ⟨fun H r hr ↦ ?_, fun H q hq u v ↦ ?_⟩
   · -- Evaluate at `q = r b₀` on the basis `(b₀, b₁)`, where `dx ∧ dy` is `1`.
     have hq : ‖r • b 0‖ = r := by rw [norm_smul, b.norm_eq_one, mul_one, norm_of_nonneg hr.le]
@@ -322,44 +321,43 @@ theorem forall_eval₂_symplecticForm_mfderiv_polarCovector_eq_det_iff {h : ℝ 
     rw [eval₂_symplecticForm_mfderiv_polarCovector b hq (hh _ hr), H _ hr]
     field_simp
 
-private theorem hasDerivAt_one_sub_sq_div_two (r : ℝ) :
-    HasDerivAt (fun r : ℝ ↦ (1 - r ^ 2) / 2) (-r) r := by
-  convert ((hasDerivAt_pow 2 r).const_sub 1).div_const 2 using 1
+private theorem hasDerivAt_sq_sub_one_div_two (r : ℝ) :
+    HasDerivAt (fun r : ℝ ↦ (r ^ 2 - 1) / 2) r r := by
+  convert ((hasDerivAt_pow 2 r).sub_const 1).div_const 2 using 1
   ring
 
-/-- **The profile `(1 - r²) / 2` is symplectic.** The map `(r, θ) ↦ (θ, I = (1 - r²) / 2)` pulls
-the canonical form `dθ ∧ dI` of `T*S¹` back to the area form `dx ∧ dy` of the punctured plane. It
+/-- **The profile `(r² - 1) / 2` is symplectic.** The map `(r, θ) ↦ (θ, I = (r² - 1) / 2)` pulls
+the canonical form `dI ∧ dθ` of `T*S¹` back to the area form `dx ∧ dy` of the punctured plane. It
 sends the unit circle to the zero section
 (`TauCeti.CotangentBundle.polarCovector_eq_zeroSection_iff`). -/
-theorem eval₂_symplecticForm_mfderiv_polarCovector_one_sub_sq_div_two {q : V} (hq : q ≠ 0)
+theorem eval₂_symplecticForm_mfderiv_polarCovector_sq_sub_one_div_two {q : V} (hq : q ≠ 0)
     (u v : TangentSpace 𝓘(ℝ, V) q) :
     SmoothBundleForm.eval₂
         (symplecticForm (ModelWithCorners.pi fun _ : Fin 1 ↦ 𝓘(ℝ)) (Fin 1 → AddCircle (2 * π)))
-        (polarCovector b (fun r ↦ (1 - r ^ 2) / 2) q)
+        (polarCovector b (fun r ↦ (r ^ 2 - 1) / 2) q)
         (mfderiv 𝓘(ℝ, V) ((ModelWithCorners.pi fun _ : Fin 1 ↦ 𝓘(ℝ)).prod
-          𝓘(ℝ, (Fin 1 → ℝ) →L[ℝ] ℝ)) (polarCovector b fun r ↦ (1 - r ^ 2) / 2) q u)
+          𝓘(ℝ, (Fin 1 → ℝ) →L[ℝ] ℝ)) (polarCovector b fun r ↦ (r ^ 2 - 1) / 2) q u)
         (mfderiv 𝓘(ℝ, V) ((ModelWithCorners.pi fun _ : Fin 1 ↦ 𝓘(ℝ)).prod
-          𝓘(ℝ, (Fin 1 → ℝ) →L[ℝ] ℝ)) (polarCovector b fun r ↦ (1 - r ^ 2) / 2) q v) =
+          𝓘(ℝ, (Fin 1 → ℝ) →L[ℝ] ℝ)) (polarCovector b fun r ↦ (r ^ 2 - 1) / 2) q v) =
       b.toBasis.det ![u, v] :=
   (forall_eval₂_symplecticForm_mfderiv_polarCovector_eq_det_iff b
-    fun r _ ↦ (hasDerivAt_one_sub_sq_div_two r).differentiableAt).2
-    (fun r _ ↦ (hasDerivAt_one_sub_sq_div_two r).deriv) q hq u v
+    fun r _ ↦ (hasDerivAt_sq_sub_one_div_two r).differentiableAt).2
+    (fun r _ ↦ (hasDerivAt_sq_sub_one_div_two r).deriv) q hq u v
 
-/-- **The profile `1 - r` is not symplectic off the unit circle.** Like the profile
-`(1 - r²) / 2`, the map `(r, θ) ↦ (θ, I = 1 - r)` sends the unit circle to the zero section, but it
-pulls the canonical form `dθ ∧ dI` back to `(1 / r) dx ∧ dy`. -/
-theorem eval₂_symplecticForm_mfderiv_polarCovector_one_sub {q : V} (hq : q ≠ 0)
+/-- **The profile `r - 1` is not symplectic off the unit circle.** Like the profile
+`(r² - 1) / 2`, the map `(r, θ) ↦ (θ, I = r - 1)` sends the unit circle to the zero section, but it
+pulls the canonical form `dI ∧ dθ` back to `(1 / r) dx ∧ dy`. -/
+theorem eval₂_symplecticForm_mfderiv_polarCovector_sub_one {q : V} (hq : q ≠ 0)
     (u v : TangentSpace 𝓘(ℝ, V) q) :
     SmoothBundleForm.eval₂
         (symplecticForm (ModelWithCorners.pi fun _ : Fin 1 ↦ 𝓘(ℝ)) (Fin 1 → AddCircle (2 * π)))
-        (polarCovector b (fun r ↦ 1 - r) q)
+        (polarCovector b (fun r ↦ r - 1) q)
         (mfderiv 𝓘(ℝ, V) ((ModelWithCorners.pi fun _ : Fin 1 ↦ 𝓘(ℝ)).prod
-          𝓘(ℝ, (Fin 1 → ℝ) →L[ℝ] ℝ)) (polarCovector b fun r ↦ 1 - r) q u)
+          𝓘(ℝ, (Fin 1 → ℝ) →L[ℝ] ℝ)) (polarCovector b fun r ↦ r - 1) q u)
         (mfderiv 𝓘(ℝ, V) ((ModelWithCorners.pi fun _ : Fin 1 ↦ 𝓘(ℝ)).prod
-          𝓘(ℝ, (Fin 1 → ℝ) →L[ℝ] ℝ)) (polarCovector b fun r ↦ 1 - r) q v) =
+          𝓘(ℝ, (Fin 1 → ℝ) →L[ℝ] ℝ)) (polarCovector b fun r ↦ r - 1) q v) =
       ‖q‖⁻¹ * b.toBasis.det ![u, v] := by
-  have hd (r : ℝ) : HasDerivAt (fun r : ℝ ↦ 1 - r) (-1) r := by
-    simpa using (hasDerivAt_id r).const_sub 1
+  have hd (r : ℝ) : HasDerivAt (fun r : ℝ ↦ r - 1) 1 r := (hasDerivAt_id r).sub_const 1
   rw [eval₂_symplecticForm_mfderiv_polarCovector b hq (hd _).differentiableAt, (hd _).deriv]
   ring
 
@@ -402,7 +400,7 @@ theorem injOn_polarCovector {h : ℝ → ℝ} (hh : InjOn h (Ioi 0)) :
     ← norm_smul_polarRadialUnit_of_coe_eq_polarAngle b hq' (Real.Angle.coe_toReal _), hn, hθ]
 
 /-- **`Φ_h` is a local diffeomorphism where `h' ≠ 0`.** At `q ≠ 0` with `h` smooth near `‖q‖` and
-`h'(‖q‖) ≠ 0`, the pullback `-(h'(r) / r) dx ∧ dy` of `dθ ∧ dI` is nondegenerate, so the
+`h'(‖q‖) ≠ 0`, the pullback `(h'(r) / r) dx ∧ dy` of `dI ∧ dθ` is nondegenerate, so the
 differential of `Φ_h` is injective. -/
 theorem isLocalDiffeomorphAt_polarCovector {h : ℝ → ℝ} {q : V} (hq : q ≠ 0)
     (hh : ∀ᶠ r in nhds ‖q‖, ContDiffAt ℝ ∞ h r) (hh' : deriv h ‖q‖ ≠ 0) :
@@ -423,7 +421,7 @@ theorem isLocalDiffeomorphAt_polarCovector {h : ℝ → ℝ} {q : V} (hq : q ≠
   · -- A vector killed by the differential pairs to zero with every vector under `dx ∧ dy`.
     have hr : ‖q‖ ≠ 0 := norm_ne_zero_iff.2 hq
     have h (v : TangentSpace 𝓘(ℝ, V) q) : b.toBasis.det ![u, v] = 0 := by
-      have h1 : -(deriv h ‖q‖ / ‖q‖) * b.toBasis.det ![u, v] = 0 :=
+      have h1 : deriv h ‖q‖ / ‖q‖ * b.toBasis.det ![u, v] = 0 :=
         (eval₂_symplecticForm_mfderiv_polarCovector b hq
           (hh.self_of_nhds.differentiableAt (by simp)) u v).symm.trans (by
             rw [hu, eval₂_symplecticForm]
@@ -454,26 +452,26 @@ theorem polarCovector_image_compl_zero (h : ℝ → ℝ) :
       · rw [Subsingleton.elim i 0]
         exact hz
 
-/-- **The profile `(1 - r²) / 2` is injective on the punctured plane.** -/
-theorem injOn_polarCovector_one_sub_sq_div_two :
-    InjOn (polarCovector b fun r ↦ (1 - r ^ 2) / 2) {0}ᶜ :=
+/-- **The profile `(r² - 1) / 2` is injective on the punctured plane.** -/
+theorem injOn_polarCovector_sq_sub_one_div_two :
+    InjOn (polarCovector b fun r ↦ (r ^ 2 - 1) / 2) {0}ᶜ :=
   injOn_polarCovector b fun r hr r' hr' h ↦
     (sq_eq_sq₀ (le_of_lt hr) (le_of_lt hr')).1 (by linarith [h])
 
-/-- **The profile `(1 - r²) / 2` is a local diffeomorphism on the punctured plane.** -/
-theorem isLocalDiffeomorphAt_polarCovector_one_sub_sq_div_two {q : V} (hq : q ≠ 0) :
+/-- **The profile `(r² - 1) / 2` is a local diffeomorphism on the punctured plane.** -/
+theorem isLocalDiffeomorphAt_polarCovector_sq_sub_one_div_two {q : V} (hq : q ≠ 0) :
     IsLocalDiffeomorphAt 𝓘(ℝ, V) ((ModelWithCorners.pi fun _ : Fin 1 ↦ 𝓘(ℝ)).prod
-      𝓘(ℝ, (Fin 1 → ℝ) →L[ℝ] ℝ)) ∞ (polarCovector b fun r ↦ (1 - r ^ 2) / 2) q :=
+      𝓘(ℝ, (Fin 1 → ℝ) →L[ℝ] ℝ)) ∞ (polarCovector b fun r ↦ (r ^ 2 - 1) / 2) q :=
   isLocalDiffeomorphAt_polarCovector b hq (Filter.Eventually.of_forall fun _ ↦ by fun_prop)
-    (by rw [(hasDerivAt_one_sub_sq_div_two _).deriv]; simpa using hq)
+    (by rw [(hasDerivAt_sq_sub_one_div_two _).deriv]; simpa using hq)
 
-/-- **The image of the punctured plane is `{I < 1 / 2}`.** The profile `(1 - r²) / 2` maps the
-punctured plane onto the covectors of `T*S¹` with action less than `1 / 2`. This set contains the
-zero section, and it is open since the action map is continuous
+/-- **The image of the punctured plane is `{I > -1 / 2}`.** The profile `(r² - 1) / 2` maps the
+punctured plane onto the covectors of `T*S¹` with action greater than `-1 / 2`. This set contains
+the zero section, and it is open since the action map is continuous
 (`TauCeti.CotangentBundle.contMDiff_torusActions`). -/
-theorem polarCovector_one_sub_sq_div_two_image_compl_zero :
-    (polarCovector b fun r ↦ (1 - r ^ 2) / 2) '' {0}ᶜ =
-      {z | torusActions (2 * π) z 0 < 1 / 2} := by
+theorem polarCovector_sq_sub_one_div_two_image_compl_zero :
+    (polarCovector b fun r ↦ (r ^ 2 - 1) / 2) '' {0}ᶜ =
+      {z | torusActions (2 * π) z 0 > -1 / 2} := by
   rw [polarCovector_image_compl_zero]
   ext z
   simp only [mem_ofPred_eq, mem_image, mem_Ioi]
@@ -482,7 +480,7 @@ theorem polarCovector_one_sub_sq_div_two_image_compl_zero :
     rw [← hz]
     nlinarith
   · intro hz
-    refine ⟨√(1 - 2 * torusActions (2 * π) z 0), Real.sqrt_pos.2 (by linarith), ?_⟩
+    refine ⟨√(1 + 2 * torusActions (2 * π) z 0), Real.sqrt_pos.2 (by linarith), ?_⟩
     rw [Real.sq_sqrt (by linarith)]
     ring
 

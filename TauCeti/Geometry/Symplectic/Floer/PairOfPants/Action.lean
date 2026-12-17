@@ -22,9 +22,9 @@ Hamiltonians `H_q` on the three ends of `S = ℂ ∖ {0, 1}`, with values in a s
 `t ↦ u(φ_q(±R + i t))` along the boundary circle `±s = R` of the end `q`, where `φ_q` is the end
 lift `Puncture.cylindricalEndLift`. This file rewrites the energy identity of
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Curvature` with Hamiltonian actions
-`A_H(x) = a(x) + ∫₀¹ H(t, x(t)) dt` (`TauCeti.SymplecticForm.hamiltonianAction`):
+`A_H(x) = a(x) - ∫₀¹ H(t, x(t)) dt` (`TauCeti.SymplecticForm.hamiltonianAction`):
 
-`∫_{S_R} E = A_{H_0}(ℓ_0(R)) + A_{H_1}(ℓ_1(R)) - A_{H_∞}(ℓ_∞(R)) - ∫_S R_K(u)`
+`∫_{S_R} E = A_{H_0}(ℓ_0(R)) + A_{H_1}(ℓ_1(R)) - A_{H_∞}(ℓ_∞(R)) + ∫_S R_K(u)`
 
 for `R ≥ 2`
 (`integral_floerEnergyDensity_pairOfPantsPerturbation_truncation_eq_sum_hamiltonianAction`).
@@ -46,11 +46,11 @@ For a solution of the Floer equation `(du - X_K)^{0,1} = 0` with tame almost com
 the energy density is nonnegative. If the actions of the three end loops converge to limits `a_q`
 as `R → ∞`, then the energy of the solution over all of `S` is
 
-`E(u) = a_0 + a_1 - a_∞ - ∫_S R_K(u)`
+`E(u) = a_0 + a_1 - a_∞ + ∫_S R_K(u)`
 
 (`SymplecticForm.lintegral_floerEnergyDensity_pairOfPantsPerturbation_eq`, an instance of
 `SymplecticForm.lintegral_floerEnergyDensity_eq_of_eq_smul_endAngularForm`). This is the energy
-identity `E = A₁ + A₂ - A₀ + ω(A) - ∫ R_K` of the pair-of-pants product for a vector space
+identity `E = A₁ + A₂ - A₀ + ω(A) + ∫ R_K` of the pair-of-pants product for a vector space
 target, on which every sphere has zero area. If `|H_q| ≤ B_q`, the curvature bound gives the
 energy bound `E(u) ≤ a_0 + a_1 - a_∞ + B_0 + B_1 + B_∞`
 (`SymplecticForm.lintegral_floerEnergyDensity_pairOfPantsPerturbation_le`) and the action bound
@@ -60,23 +60,24 @@ under which the counts of such solutions form a supported product kernel
 (`TauCeti.NovikovModule.kernelProduct`).
 
 The constant `B_0 + B_1 + B_∞` can be replaced by the one-sided constant
-`-∫₀¹ h_0 - ∫₀¹ h_1 + ∫₀¹ h_∞` for any functions of time, integrable over one period, with
-`h_q ≤ H_q` on the inputs and `H_∞ ≤ h_∞` on the output, and then no bound on `|H_q|` is needed
-(`SymplecticForm.sum_mul_integral_le_setIntegral_hamiltonianCurvature_pairOfPantsPerturbation`).
+`∫₀¹ h_0 + ∫₀¹ h_1 - ∫₀¹ h_∞` for any functions of time, integrable over one period, with
+`H_q ≤ h_q` on the inputs and `h_∞ ≤ H_∞` on the output, and then no bound on `|H_q|` is needed
+(`SymplecticForm.setIntegral_hamiltonianCurvature_pairOfPantsPerturbation_le_sum_mul_integral`).
 This gives the action bounds
-`A_{H_∞}(ℓ_∞(R)) ≤ A_{H_0}(ℓ_0(R)) + A_{H_1}(ℓ_1(R)) - ∫₀¹ h_0 - ∫₀¹ h_1 + ∫₀¹ h_∞` on each
-truncation (`SymplecticForm.hamiltonianAction_le_add_add_sub_sum`) and its limit
-`a_∞ ≤ a_0 + a_1 - ∫₀¹ h_0 - ∫₀¹ h_1 + ∫₀¹ h_∞`
-(`SymplecticForm.le_add_add_sub_sum_of_tendsto_hamiltonianAction`), with the corresponding energy
-bounds. A change of normalization `H_q ↦ H_q + c_q(t)`, `h_q ↦ h_q + c_q(t)` changes the actions and
-the constant by the same amounts `∫₀¹ c_q`, so these bounds are invariant under it.
+`A_{H_∞}(ℓ_∞(R)) ≤ A_{H_0}(ℓ_0(R)) + A_{H_1}(ℓ_1(R)) + ∫₀¹ h_0 + ∫₀¹ h_1 - ∫₀¹ h_∞` on each
+truncation (`SymplecticForm.hamiltonianAction_le_add_add_sum_mul_integral`) and its limit
+`a_∞ ≤ a_0 + a_1 + ∫₀¹ h_0 + ∫₀¹ h_1 - ∫₀¹ h_∞`
+(`SymplecticForm.le_add_add_sum_mul_integral_of_tendsto_hamiltonianAction`), with the
+corresponding energy bounds. A change of normalization `H_q ↦ H_q + c_q(t)`, `h_q ↦ h_q + c_q(t)`
+changes the actions by `-∫₀¹ c_q` and the constant by `±∫₀¹ c_q`, so these bounds are invariant
+under it.
 
 When the pair of pants is a piece of a larger domain, glued along the end `q`, the map is only
 defined on part of that end. Cutting `S_R` along the circle `±s = c` of the end `q`, `2 ≤ c ≤ R`,
 the energy over the part `±s ≤ c` of `S_R` of a map which is `C²` only on the part `±s < c + 1` of
 `S` is
 
-`∑_{r ≠ q} ±A_{H_r}(ℓ_r(R)) + ±A_{H_q}(ℓ_q(c)) - ∫ R_K(u)`,
+`∑_{r ≠ q} ±A_{H_r}(ℓ_r(R)) + ±A_{H_q}(ℓ_q(c)) + ∫ R_K(u)`,
 
 with the curvature integrated over the same part, by
 `SymplecticForm.integral_floerEnergyDensity_pairOfPantsPerturbation_inter_eq_sum_hamiltonianAction`.
@@ -101,13 +102,13 @@ open scoped Topology
 
 namespace TauCeti
 
-/-- For the constants `h_q = ∓B_q`, the one-sided constant `∑ q, ε_q ∫₀¹ h_q` of the action
-bounds is `-(B_0 + B_1 + B_∞)`. -/
-theorem ThricePuncturedSphere.Puncture.sum_endSign_mul_integral_neg_endSign_mul
+/-- For the constants `h_q = ±B_q`, the one-sided constant `∑ q, ε_q ∫₀¹ h_q` of the action
+bounds is `B_0 + B_1 + B_∞`. -/
+theorem ThricePuncturedSphere.Puncture.sum_endSign_mul_integral_endSign_mul
     (B : Puncture → ℝ) :
-    ∑ q, q.endSign * ∫ _ in (0 : ℝ)..1, -(q.endSign * B q) = -∑ q, B q := by
+    ∑ q, q.endSign * ∫ _ in (0 : ℝ)..1, q.endSign * B q = ∑ q, B q := by
   simp_rw [intervalIntegral.integral_const, sub_zero, one_smul]
-  exact sum_endSign_mul_neg_endSign_mul B
+  exact sum_endSign_mul_endSign_mul B
 
 namespace SymplecticForm
 
@@ -165,10 +166,10 @@ pair-of-pants perturbation of period-one `C¹` Hamiltonians `H_q` on the three e
 `S = ℂ ∖ {0, 1}`, with components `K_s(z) = K(z)(1)` and `K_t(z) = K(z)(i)` in the global coordinate
 `z = s + i t` of `ℂ`, and let `u` be a map which is `C²` on `S`. For `R ≥ 2`, the Floer energy of
 `u` over the truncation `S_R` is the signed sum of the Hamiltonian actions of the loops
-`ℓ_q(t) = u(φ_q(±R + i t))` along its three boundary circles, minus the integrated curvature over
+`ℓ_q(t) = u(φ_q(±R + i t))` along its three boundary circles, plus the integrated curvature over
 `S`:
 
-`∫_{S_R} E = ∑ q, ±A_{H_q}(ℓ_q) - ∫_S R_K(u)`,
+`∫_{S_R} E = ∑ q, ±A_{H_q}(ℓ_q) + ∫_S R_K(u)`,
 
 with the sign `+` on the input ends `0` and `1` and `-` on the output end `∞`. -/
 theorem integral_floerEnergyDensity_pairOfPantsPerturbation_truncation_eq_sum_hamiltonianAction
@@ -182,7 +183,7 @@ theorem integral_floerEnergyDensity_pairOfPantsPerturbation_truncation_eq_sum_ha
         (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
         u z =
       (∑ q, q.endSign * ω.hamiltonianAction (H q) (fun t ↦ u (Complex.equivRealProdCLM
-          (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I))))) -
+          (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I))))) +
         ∫ z in {z : ℝ × ℝ | Complex.equivRealProdCLM.symm z ≠ 0 ∧
             Complex.equivRealProdCLM.symm z ≠ 1}, ω.hamiltonianCurvature
           (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
@@ -193,7 +194,7 @@ theorem integral_floerEnergyDensity_pairOfPantsPerturbation_truncation_eq_sum_ha
       (hu.of_le one_le_two) (by linarith : (1 : ℝ) ≤ R),
     integral_symplecticForm_fderiv_truncation ω hu (by linarith),
     smoothTransition.one_of_one_le (by linarith : (1 : ℝ) ≤ R - 1), one_mul]
-  simp only [hamiltonianAction_def, mul_add, Finset.sum_add_distrib]
+  simp only [hamiltonianAction_def, mul_sub, Finset.sum_sub_distrib]
 
 /-- **The energy of a pair of pants.** Let `K` be the pair-of-pants perturbation of period-one
 `C¹` Hamiltonians `H_q` on the three ends of `S = ℂ ∖ {0, 1}`, and let `u` be a map which is `C²`
@@ -201,7 +202,7 @@ on `S` and solves the Floer equation `(du - X_K)^{0,1} = 0` there for almost com
 `J(z)` tamed by `ω`. If the actions of the loops `ℓ_q(t) = u(φ_q(±R + i t))` along the circles
 `±s = R` of the ends converge to `a_q` as `R → ∞`, then the energy of `u` is
 
-`E(u) = a_0 + a_1 - a_∞ - ∫_S R_K(u)`. -/
+`E(u) = a_0 + a_1 - a_∞ + ∫_S R_K(u)`. -/
 theorem lintegral_floerEnergyDensity_pairOfPantsPerturbation_eq (ω : SymplecticForm V)
     (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContDiff ℝ 1 (uncurry (H q))) {u : ℝ × ℝ → V}
     (hu : ContDiffOn ℝ 2 u {z : ℝ × ℝ | Complex.equivRealProdCLM.symm z ≠ 0 ∧
@@ -223,7 +224,7 @@ theorem lintegral_floerEnergyDensity_pairOfPantsPerturbation_eq (ω : Symplectic
           (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
           u z) =
-      ENNReal.ofReal ((∑ q, q.endSign * a q) -
+      ENNReal.ofReal ((∑ q, q.endSign * a q) +
         ∫ z in {z : ℝ × ℝ | Complex.equivRealProdCLM.symm z ≠ 0 ∧
             Complex.equivRealProdCLM.symm z ≠ 1}, ω.hamiltonianCurvature
           (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
@@ -261,22 +262,22 @@ theorem abs_integral_floerEnergyDensity_pairOfPantsPerturbation_truncation_sub_s
       ∑ q, q.endSign * ω.hamiltonianAction (H q) (fun t ↦ u (Complex.equivRealProdCLM
         (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I))))| ≤ ∑ q, B q := by
   rw [integral_floerEnergyDensity_pairOfPantsPerturbation_truncation_eq_sum_hamiltonianAction
-    ω hH hHs hu hR, sub_sub_cancel_left, abs_neg]
+    ω hH hHs hu hR, add_sub_cancel_left]
   exact abs_setIntegral_hamiltonianCurvature_pairOfPantsPerturbation_le ω hH hHs hB u _
 
 /-! ### One-sided action bounds -/
 
 /-- **The one-sided energy bound on a truncated pair of pants.** Let `h_q` be functions of time,
-integrable over one period, with `h_q ≤ H_q` on the input ends and `H_∞ ≤ h_∞` on the output
-end, that is `±h_q(t) ≤ ±H_q(t, x)`. Then for every `R ≥ 2` the Floer energy of `u` over the
-truncation `S_R` is at most the signed sum of the actions of its boundary loops minus
+integrable over one period, with `H_q ≤ h_q` on the input ends and `h_∞ ≤ H_∞` on the output
+end, that is `±H_q(t, x) ≤ ±h_q(t)`. Then for every `R ≥ 2` the Floer energy of `u` over the
+truncation `S_R` is at most the signed sum of the actions of its boundary loops plus
 `∫₀¹ h_0 + ∫₀¹ h_1 - ∫₀¹ h_∞`:
 
-`∫_{S_R} E ≤ A_{H_0}(ℓ_0) + A_{H_1}(ℓ_1) - A_{H_∞}(ℓ_∞) - ∫₀¹ h_0 - ∫₀¹ h_1 + ∫₀¹ h_∞`. -/
-theorem integral_floerEnergyDensity_pairOfPantsPerturbation_truncation_le_sum_sub_sum
+`∫_{S_R} E ≤ A_{H_0}(ℓ_0) + A_{H_1}(ℓ_1) - A_{H_∞}(ℓ_∞) + ∫₀¹ h_0 + ∫₀¹ h_1 - ∫₀¹ h_∞`. -/
+theorem integral_floerEnergyDensity_pairOfPantsPerturbation_truncation_le_sum_add_sum
     (ω : SymplecticForm V) (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContDiff ℝ 1 (uncurry (H q)))
     {h : Puncture → ℝ → ℝ} (hh : ∀ q, IntervalIntegrable (h q) volume 0 1)
-    (hhH : ∀ q t x, q.endSign * h q t ≤ q.endSign * H q t x) {u : ℝ × ℝ → V}
+    (hHh : ∀ q t x, q.endSign * H q t x ≤ q.endSign * h q t) {u : ℝ × ℝ → V}
     (hu : ContDiffOn ℝ 2 u {z : ℝ × ℝ | Complex.equivRealProdCLM.symm z ≠ 0 ∧
       Complex.equivRealProdCLM.symm z ≠ 1})
     {R : ℝ} (hR : 2 ≤ R) :
@@ -285,30 +286,29 @@ theorem integral_floerEnergyDensity_pairOfPantsPerturbation_truncation_le_sum_su
         (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
         u z ≤
       (∑ q, q.endSign * ω.hamiltonianAction (H q) (fun t ↦ u (Complex.equivRealProdCLM
-          (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I))))) -
+          (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I))))) +
         ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, h q t := by
   rw [integral_floerEnergyDensity_pairOfPantsPerturbation_truncation_eq_sum_hamiltonianAction
     ω hH hHs hu hR]
-  exact sub_le_sub_left
-    (sum_mul_integral_le_setIntegral_hamiltonianCurvature_pairOfPantsPerturbation
-      ω hH hHs hh hhH hu.continuousOn) _
+  exact add_le_add le_rfl
+    (setIntegral_hamiltonianCurvature_pairOfPantsPerturbation_le_sum_mul_integral
+      ω hH hHs hh hHh hu.continuousOn)
 
 /-- **The one-sided action bound on a truncated pair of pants.** Let `u` be a map which is `C²`
 on `S = ℂ ∖ {0, 1}` and solves the Floer equation `(du - X_K)^{0,1} = 0` on the truncation `S_R`,
 `R ≥ 2`, for almost complex structures `J(z)` tamed by `ω`, where `K` is the pair-of-pants
 perturbation of period-one `C¹` Hamiltonians `H_q`. If `h_q` are functions of time, integrable
-over one period, with `h_q ≤ H_q` on the input ends and `H_∞ ≤ h_∞` on the output end, then
+over one period, with `H_q ≤ h_q` on the input ends and `h_∞ ≤ H_∞` on the output end, then
 
-`A_{H_∞}(ℓ_∞) ≤ A_{H_0}(ℓ_0) + A_{H_1}(ℓ_1) - ∫₀¹ h_0 - ∫₀¹ h_1 + ∫₀¹ h_∞`
+`A_{H_∞}(ℓ_∞) ≤ A_{H_0}(ℓ_0) + A_{H_1}(ℓ_1) + ∫₀¹ h_0 + ∫₀¹ h_1 - ∫₀¹ h_∞`
 
 for the loops `ℓ_q(t) = u(φ_q(±R + i t))` on the boundary of `S_R`. The constant only depends on
-lower bounds for the input Hamiltonians and an upper bound for the output Hamiltonian, and it
-shifts by `∫₀¹ c_q` exactly as the actions do under a change of normalization
-`H_q ↦ H_q + c_q(t)`. -/
-theorem hamiltonianAction_le_add_add_sub_sum (ω : SymplecticForm V)
+upper bounds for the input Hamiltonians and a lower bound for the output Hamiltonian, and it
+shifts exactly as the actions do under a change of normalization `H_q ↦ H_q + c_q(t)`. -/
+theorem hamiltonianAction_le_add_add_sum_mul_integral (ω : SymplecticForm V)
     (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContDiff ℝ 1 (uncurry (H q)))
     {h : Puncture → ℝ → ℝ} (hh : ∀ q, IntervalIntegrable (h q) volume 0 1)
-    (hhH : ∀ q t x, q.endSign * h q t ≤ q.endSign * H q t x) {u : ℝ × ℝ → V}
+    (hHh : ∀ q t x, q.endSign * H q t x ≤ q.endSign * h q t) {u : ℝ × ℝ → V}
     (hu : ContDiffOn ℝ 2 u {z : ℝ × ℝ | Complex.equivRealProdCLM.symm z ≠ 0 ∧
       Complex.equivRealProdCLM.symm z ≠ 1})
     {R : ℝ} (hR : 2 ≤ R) {J : ℝ × ℝ → AlmostComplexStructure V}
@@ -324,26 +324,26 @@ theorem hamiltonianAction_le_add_add_sub_sum (ω : SymplecticForm V)
       ω.hamiltonianAction (H zero) (fun t ↦ u (Complex.equivRealProdCLM
           (zero.cylindricalEndLift (↑R + ↑t * Complex.I)))) +
         ω.hamiltonianAction (H one) (fun t ↦ u (Complex.equivRealProdCLM
-          (one.cylindricalEndLift (↑R + ↑t * Complex.I)))) -
+          (one.cylindricalEndLift (↑R + ↑t * Complex.I)))) +
         ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, h q t := by
   -- The energy over `S_R` is nonnegative.
   have hE := setIntegral_nonneg (μ := volume) (measurableSet_preimage_truncation R) fun z hz ↦
     ω.floerEnergyDensity_nonneg (hJ z hz) (hfloer z hz)
-  have hle := integral_floerEnergyDensity_pairOfPantsPerturbation_truncation_le_sum_sub_sum
-    ω hH hHs hh hhH hu hR
+  have hle := integral_floerEnergyDensity_pairOfPantsPerturbation_truncation_le_sum_add_sum
+    ω hH hHs hh hHh hu hR
   simp only [sum_univ, endSign_zero, endSign_one, endSign_inf, one_mul, neg_one_mul] at hle ⊢
   linarith
 
 /-- **The one-sided energy bound for a pair of pants.** Under the hypotheses of
 `SymplecticForm.lintegral_floerEnergyDensity_pairOfPantsPerturbation_eq`, if `h_q` are
-functions of time, integrable over one period, with `h_q ≤ H_q` on the input ends and
-`H_∞ ≤ h_∞` on the output end, then
+functions of time, integrable over one period, with `H_q ≤ h_q` on the input ends and
+`h_∞ ≤ H_∞` on the output end, then
 
-`E(u) ≤ a_0 + a_1 - a_∞ - ∫₀¹ h_0 - ∫₀¹ h_1 + ∫₀¹ h_∞`. -/
-theorem lintegral_floerEnergyDensity_pairOfPantsPerturbation_le_sum_sub_sum
+`E(u) ≤ a_0 + a_1 - a_∞ + ∫₀¹ h_0 + ∫₀¹ h_1 - ∫₀¹ h_∞`. -/
+theorem lintegral_floerEnergyDensity_pairOfPantsPerturbation_le_sum_add_sum
     (ω : SymplecticForm V) (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContDiff ℝ 1 (uncurry (H q)))
     {h : Puncture → ℝ → ℝ} (hh : ∀ q, IntervalIntegrable (h q) volume 0 1)
-    (hhH : ∀ q t x, q.endSign * h q t ≤ q.endSign * H q t x) {u : ℝ × ℝ → V}
+    (hHh : ∀ q t x, q.endSign * H q t x ≤ q.endSign * h q t) {u : ℝ × ℝ → V}
     (hu : ContDiffOn ℝ 2 u {z : ℝ × ℝ | Complex.equivRealProdCLM.symm z ≠ 0 ∧
       Complex.equivRealProdCLM.symm z ≠ 1})
     {J : ℝ × ℝ → AlmostComplexStructure V}
@@ -363,24 +363,24 @@ theorem lintegral_floerEnergyDensity_pairOfPantsPerturbation_le_sum_sub_sum
           (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
           u z) ≤
-      ENNReal.ofReal ((∑ q, q.endSign * a q) - ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, h q t) := by
+      ENNReal.ofReal ((∑ q, q.endSign * a q) + ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, h q t) := by
   rw [lintegral_floerEnergyDensity_pairOfPantsPerturbation_eq ω hH hHs hu hJ hfloer ha]
-  exact ENNReal.ofReal_le_ofReal (sub_le_sub_left
-    (sum_mul_integral_le_setIntegral_hamiltonianCurvature_pairOfPantsPerturbation
-      ω hH hHs hh hhH hu.continuousOn) _)
+  exact ENNReal.ofReal_le_ofReal (add_le_add le_rfl
+    (setIntegral_hamiltonianCurvature_pairOfPantsPerturbation_le_sum_mul_integral
+      ω hH hHs hh hHh hu.continuousOn))
 
 /-- **The one-sided action bound for a pair of pants.** Under the hypotheses of
 `SymplecticForm.lintegral_floerEnergyDensity_pairOfPantsPerturbation_eq`, if `h_q` are
-functions of time, integrable over one period, with `h_q ≤ H_q` on the input ends and
-`H_∞ ≤ h_∞` on the output end, then the limiting actions of the ends satisfy
+functions of time, integrable over one period, with `H_q ≤ h_q` on the input ends and
+`h_∞ ≤ H_∞` on the output end, then the limiting actions of the ends satisfy
 
-`a_∞ ≤ a_0 + a_1 - ∫₀¹ h_0 - ∫₀¹ h_1 + ∫₀¹ h_∞`.
+`a_∞ ≤ a_0 + a_1 + ∫₀¹ h_0 + ∫₀¹ h_1 - ∫₀¹ h_∞`.
 
-This is the limit `R → ∞` of `SymplecticForm.hamiltonianAction_le_add_add_sub_sum`. -/
-theorem le_add_add_sub_sum_of_tendsto_hamiltonianAction (ω : SymplecticForm V)
+This is the limit `R → ∞` of `SymplecticForm.hamiltonianAction_le_add_add_sum_mul_integral`. -/
+theorem le_add_add_sum_mul_integral_of_tendsto_hamiltonianAction (ω : SymplecticForm V)
     (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContDiff ℝ 1 (uncurry (H q)))
     {h : Puncture → ℝ → ℝ} (hh : ∀ q, IntervalIntegrable (h q) volume 0 1)
-    (hhH : ∀ q t x, q.endSign * h q t ≤ q.endSign * H q t x) {u : ℝ × ℝ → V}
+    (hHh : ∀ q t x, q.endSign * H q t x ≤ q.endSign * h q t) {u : ℝ × ℝ → V}
     (hu : ContDiffOn ℝ 2 u {z : ℝ × ℝ | Complex.equivRealProdCLM.symm z ≠ 0 ∧
       Complex.equivRealProdCLM.symm z ≠ 1})
     {J : ℝ × ℝ → AlmostComplexStructure V}
@@ -395,20 +395,20 @@ theorem le_add_add_sub_sum_of_tendsto_hamiltonianAction (ω : SymplecticForm V)
     {a : Puncture → ℝ}
     (ha : ∀ q, Tendsto (fun R ↦ ω.hamiltonianAction (H q) (fun t ↦ u (Complex.equivRealProdCLM
       (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I))))) atTop (𝓝 (a q))) :
-    a inf ≤ a zero + a one - ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, h q t := by
+    a inf ≤ a zero + a one + ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, h q t := by
   have h₀ := ha zero
   have h₁ := ha one
   have hinf := ha inf
   simp only [endSign_zero, endSign_one, endSign_inf, one_mul, neg_one_mul] at h₀ h₁ hinf
-  exact le_of_tendsto_of_tendsto hinf ((h₀.add h₁).sub_const _) <| eventually_atTop.2
-    ⟨2, fun R hR ↦ hamiltonianAction_le_add_add_sub_sum ω hH hHs hh hhH hu hR
+  exact le_of_tendsto_of_tendsto hinf ((h₀.add h₁).add_const _) <| eventually_atTop.2
+    ⟨2, fun R hR ↦ hamiltonianAction_le_add_add_sum_mul_integral ω hH hHs hh hHh hu hR
       (fun z hz ↦ hJ z (preimage_truncation_subset_thricePuncturedSphereReal R hz))
       fun z hz ↦ hfloer z (preimage_truncation_subset_thricePuncturedSphereReal R hz)⟩
 
 /-! ### Action bounds for bounded Hamiltonians
 
-If `|H_q| ≤ B_q`, the constants `h_q = ∓B_q` satisfy the one-sided bounds `±h_q ≤ ±H_q`, and the
-one-sided constant `-∫₀¹ h_0 - ∫₀¹ h_1 + ∫₀¹ h_∞` becomes `B_0 + B_1 + B_∞`. -/
+If `|H_q| ≤ B_q`, the constants `h_q = ±B_q` satisfy the one-sided bounds `±H_q ≤ ±h_q`, and the
+one-sided constant `∫₀¹ h_0 + ∫₀¹ h_1 - ∫₀¹ h_∞` becomes `B_0 + B_1 + B_∞`. -/
 
 /-- **The energy bound for a pair of pants.** Under the hypotheses of
 `SymplecticForm.lintegral_floerEnergyDensity_pairOfPantsPerturbation_eq`, if moreover
@@ -436,10 +436,10 @@ theorem lintegral_floerEnergyDensity_pairOfPantsPerturbation_le (ω : Symplectic
           (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
           u z) ≤
       ENNReal.ofReal ((∑ q, q.endSign * a q) + ∑ q, B q) := by
-  have h := lintegral_floerEnergyDensity_pairOfPantsPerturbation_le_sum_sub_sum ω hH hHs
-    (h := fun q _ ↦ -(q.endSign * B q)) (fun _ ↦ intervalIntegrable_const)
-    (endSign_mul_neg_endSign_mul_le hB) hu hJ hfloer ha
-  rwa [sum_endSign_mul_integral_neg_endSign_mul, sub_neg_eq_add] at h
+  have h := lintegral_floerEnergyDensity_pairOfPantsPerturbation_le_sum_add_sum ω hH hHs
+    (h := fun q _ ↦ q.endSign * B q) (fun _ ↦ intervalIntegrable_const)
+    (endSign_mul_le_endSign_mul_endSign_mul hB) hu hJ hfloer ha
+  rwa [sum_endSign_mul_integral_endSign_mul] at h
 
 /-- **The action bound on a truncated pair of pants.** Let `K` be the pair-of-pants perturbation
 of period-one `C¹` Hamiltonians `H_q` with `|H_q| ≤ B_q`, and let `u` be a map which is `C²` on
@@ -470,10 +470,10 @@ theorem hamiltonianAction_le_add_add_sum (ω : SymplecticForm V)
           (zero.cylindricalEndLift (↑R + ↑t * Complex.I)))) +
         ω.hamiltonianAction (H one) (fun t ↦ u (Complex.equivRealProdCLM
           (one.cylindricalEndLift (↑R + ↑t * Complex.I)))) + ∑ q, B q := by
-  have h := hamiltonianAction_le_add_add_sub_sum ω hH hHs
-    (h := fun q _ ↦ -(q.endSign * B q)) (fun _ ↦ intervalIntegrable_const)
-    (endSign_mul_neg_endSign_mul_le hB) hu hR hJ hfloer
-  rwa [sum_endSign_mul_integral_neg_endSign_mul, sub_neg_eq_add] at h
+  have h := hamiltonianAction_le_add_add_sum_mul_integral ω hH hHs
+    (h := fun q _ ↦ q.endSign * B q) (fun _ ↦ intervalIntegrable_const)
+    (endSign_mul_le_endSign_mul_endSign_mul hB) hu hR hJ hfloer
+  rwa [sum_endSign_mul_integral_endSign_mul] at h
 
 /-- **The action bound for a pair of pants.** Under the hypotheses of
 `SymplecticForm.lintegral_floerEnergyDensity_pairOfPantsPerturbation_eq`, if moreover
@@ -501,10 +501,10 @@ theorem le_add_add_sum_of_tendsto_hamiltonianAction (ω : SymplecticForm V)
     (ha : ∀ q, Tendsto (fun R ↦ ω.hamiltonianAction (H q) (fun t ↦ u (Complex.equivRealProdCLM
       (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I))))) atTop (𝓝 (a q))) :
     a inf ≤ a zero + a one + ∑ q, B q := by
-  have h := le_add_add_sub_sum_of_tendsto_hamiltonianAction ω hH hHs
-    (h := fun q _ ↦ -(q.endSign * B q)) (fun _ ↦ intervalIntegrable_const)
-    (endSign_mul_neg_endSign_mul_le hB) hu hJ hfloer ha
-  rwa [sum_endSign_mul_integral_neg_endSign_mul, sub_neg_eq_add] at h
+  have h := le_add_add_sum_mul_integral_of_tendsto_hamiltonianAction ω hH hHs
+    (h := fun q _ ↦ q.endSign * B q) (fun _ ↦ intervalIntegrable_const)
+    (endSign_mul_le_endSign_mul_endSign_mul hB) hu hJ hfloer ha
+  rwa [sum_endSign_mul_integral_endSign_mul] at h
 
 /-! ### Truncations with one end cut short -/
 
@@ -693,7 +693,7 @@ theorem integral_floerEnergyDensity_pairOfPantsPerturbation_inter_eq_sum_hamilto
           (fun t ↦ u (Complex.equivRealProdCLM
             (r.cylindricalEndLift (↑(r.endSign * R) + ↑t * Complex.I))))) +
         q.endSign * ω.hamiltonianAction (H q) (fun t ↦ u (Complex.equivRealProdCLM
-          (q.cylindricalEndLift (↑(q.endSign * c) + ↑t * Complex.I)))) -
+          (q.cylindricalEndLift (↑(q.endSign * c) + ↑t * Complex.I)))) +
         ∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation R ∩
             {z | q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).re ≤ c},
           ω.hamiltonianCurvature

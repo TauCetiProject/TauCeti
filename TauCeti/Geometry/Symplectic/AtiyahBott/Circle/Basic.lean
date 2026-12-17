@@ -42,7 +42,9 @@ Atiyah–Bott description of the gauge action on this affine space as a Hamilton
   `⟨μ(a), ξ⟩ = ∫_M B(i da, i ξ) = ∫_M ξ da` (`TauCeti.atiyahBottMoment`). By Stokes' theorem on
   the closed surface, `∫_M ξ db = -∫_M dξ ∧ b`, which is the moment map equation
   `ι_(ξ_a) Ω = dμ_ξ` in directional form: `μ_ξ(a + t b) = μ_ξ(a) + t Ω(ξ_a, b)`
-  (`TauCeti.atiyahBottMoment_add_smul_apply`). The moment map is gauge invariant
+  (`TauCeti.atiyahBottMoment_add_smul_apply`). In the
+  convention `ι_(ξ_M) σ = -d⟨μ, ξ⟩` of `TauCeti.SmoothTwoForm.IsMomentMap`, `μ` is a moment map for
+  `-Ω`, and `-μ` one for `Ω`. The moment map is gauge invariant
   (`TauCeti.atiyahBottMoment_circleGaugeAction`), which is equivariance for the trivial coadjoint
   action of an abelian group, and its zero level is the set of flat connections, `da = 0`
   (`TauCeti.atiyahBottMoment_eq_zero_iff`).

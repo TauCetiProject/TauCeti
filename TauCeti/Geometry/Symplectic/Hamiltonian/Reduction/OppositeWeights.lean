@@ -17,7 +17,7 @@ import Mathlib.Topology.MetricSpace.ProperSpace
 
 The circle acts on `ℂ²` with the weights `1` and `-1`,
 `ξ • (z₀, z₁) = (e^{iξ} z₀, e^{-iξ} z₁)`, with moment map
-`μ = -½ (|z₀|² - |z₁|²)`. In Tau Ceti's weight model these are `TauCeti.weightRotation` and
+`μ = ½ (|z₀|² - |z₁|²)`. In Tau Ceti's weight model these are `TauCeti.weightRotation` and
 `TauCeti.weightMomentMap` for the weights `![id, -id]` on `ℝ`, in the real coordinates
 `z_j = q_j + i p_j` of `EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2)`. The value `0` is a
 singular value of `μ`: the origin is a fixed point lying on the zero level. This file computes the
@@ -118,8 +118,7 @@ theorem fderiv_weightMomentMap_id_neg_id_apply_eq_zero_iff
   simp only [Fin.sum_univ_two, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one,
     add_apply, ContinuousLinearMap.smulRight_apply, neg_apply, smul_apply,
     ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_snd', PiLp.proj_apply, smul_eq_mul,
-    ContinuousLinearMap.coe_fst', smul_neg, ContinuousLinearMap.id_apply, mul_one, neg_neg,
-    zero_apply]
+    ContinuousLinearMap.coe_fst', smul_neg, ContinuousLinearMap.id_apply, mul_one, zero_apply]
   constructor <;> intro h <;> linarith
 
 /-! ### The invariant `z₀ z₁` -/

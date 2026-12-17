@@ -35,7 +35,7 @@ variables in the sense that their Hamiltonian flows, for the standard symplectic
 
 * **The angular action.** For the orientation `o` of `b`, with quarter turn `J`, the Hamiltonian
   vector field of `L` is `(J q, J p)`
-  (`TauCeti.stdSymplecticForm_hamiltonianVectorField_angularMomentum_eq_rightAngleRotation`). Its
+  (`TauCeti.canSymplecticForm_hamiltonianVectorField_angularMomentum_eq_rightAngleRotation`). Its
   flow is the rotation `(q, p) ↦ (R_t q, R_t p)` of the plane by the angle `t`, so it is
   `2π`-periodic (`TauCeti.periodic_of_forall_hasDerivAt_angularMomentum`). These facts hold for
   every central force and are proved in
@@ -46,10 +46,10 @@ variables in the sense that their Hamiltonian flows, for the standard symplectic
 
   `X_{I_r} = Ω_r⁻¹ X_H - sign(L) X_L`, with `Ω_r⁻¹ = κ √(m / (-2H)) / (-2H)`
 
-  (`TauCeti.stdSymplecticForm_hamiltonianVectorField_keplerRadialAction`). Since `H` and `L`
+  (`TauCeti.canSymplecticForm_hamiltonianVectorField_keplerRadialAction`). Since `H` and `L`
   Poisson-commute, `I_r` Poisson-commutes with both
-  (`TauCeti.stdSymplecticForm_poissonBracket_centralForceHamiltonian_keplerRadialAction`,
-  `TauCeti.stdSymplecticForm_poissonBracket_angularMomentum_keplerRadialAction`), and both are
+  (`TauCeti.canSymplecticForm_poissonBracket_centralForceHamiltonian_keplerRadialAction`,
+  `TauCeti.canSymplecticForm_poissonBracket_angularMomentum_keplerRadialAction`), and both are
   constant along its solutions. If `γ` solves Hamilton's equations for
   `I_r` in the bound phase space, then rotating `γ(Ω_r τ)` back by the angle
   `sign(L) Ω_r τ` gives a solution of Hamilton's equations for `H`, a bound Kepler motion of the
@@ -169,47 +169,48 @@ variable [FiniteDimensional ℝ V]
 energy and nonzero angular momentum, the Hamiltonian vector field of the radial action is
 `Ω_r⁻¹ X_H - sign(L) X_L`, where `X_H` and `X_L` are those of the energy and the angular momentum
 and `Ω_r⁻¹ = κ √(m / (-2H)) / (-2H)` is the inverse of the radial frequency. -/
-theorem stdSymplecticForm_hamiltonianVectorField_keplerRadialAction {x : V × V} (hq : x.1 ≠ 0)
+theorem canSymplecticForm_hamiltonianVectorField_keplerRadialAction {x : V × V} (hq : x.1 ≠ 0)
     (hE : centralForceHamiltonian m (fun r ↦ -κ / r) x ≠ 0)
     (hℓ : angularMomentum (b 0) (b 1) x ≠ 0) :
-    (stdSymplecticForm (V := V)).hamiltonianVectorField (keplerRadialAction b m κ) x =
+    (canSymplecticForm (V := V)).hamiltonianVectorField (keplerRadialAction b m κ) x =
       (κ * √(m / (-2 * centralForceHamiltonian m (fun r ↦ -κ / r) x)) /
           (-2 * centralForceHamiltonian m (fun r ↦ -κ / r) x)) •
-        (stdSymplecticForm (V := V)).hamiltonianVectorField
+        (canSymplecticForm (V := V)).hamiltonianVectorField
           (centralForceHamiltonian m (fun r ↦ -κ / r)) x -
       (SignType.sign (angularMomentum (b 0) (b 1) x) : ℝ) •
-        (stdSymplecticForm (V := V)).hamiltonianVectorField (angularMomentum (b 0) (b 1)) x := by
+        (canSymplecticForm (V := V)).hamiltonianVectorField (angularMomentum (b 0) (b 1)) x := by
   rw [eq_comm, SymplecticForm.eq_hamiltonianVectorField_iff,
     (hasFDerivAt_keplerRadialAction b hq hE hℓ).fderiv]
   intro v
   simp [map_sub, map_smul]
+  ring
 
 /-- **The radial action is a first integral of the energy.** Off the collision set, at a state of
 nonzero energy and nonzero angular momentum, the energy Poisson-commutes with the radial action. -/
-theorem stdSymplecticForm_poissonBracket_centralForceHamiltonian_keplerRadialAction {x : V × V}
+theorem canSymplecticForm_poissonBracket_centralForceHamiltonian_keplerRadialAction {x : V × V}
     (hq : x.1 ≠ 0) (hE : centralForceHamiltonian m (fun r ↦ -κ / r) x ≠ 0)
     (hℓ : angularMomentum (b 0) (b 1) x ≠ 0) :
-    (stdSymplecticForm (V := V)).poissonBracket (centralForceHamiltonian m (fun r ↦ -κ / r))
+    (canSymplecticForm (V := V)).poissonBracket (centralForceHamiltonian m (fun r ↦ -κ / r))
       (keplerRadialAction b m κ) x = 0 := by
-  rw [SymplecticForm.poissonBracket_eq_fderiv,
-    stdSymplecticForm_hamiltonianVectorField_keplerRadialAction b hq hE hℓ]
+  rw [SymplecticForm.poissonBracket_eq_neg_fderiv,
+    canSymplecticForm_hamiltonianVectorField_keplerRadialAction b hq hE hℓ]
   simp [SymplecticForm.fderiv_apply_hamiltonianVectorField,
     ← SymplecticForm.poissonBracket_eq_fderiv,
-    stdSymplecticForm_poissonBracket_centralForceHamiltonian_angularMomentum]
+    canSymplecticForm_poissonBracket_angularMomentum_centralForceHamiltonian]
 
 /-- **The radial and angular actions Poisson-commute.** Off the collision set, at a state of
 nonzero energy and nonzero angular momentum, the angular momentum Poisson-commutes with the radial
 action. -/
-theorem stdSymplecticForm_poissonBracket_angularMomentum_keplerRadialAction {x : V × V}
+theorem canSymplecticForm_poissonBracket_angularMomentum_keplerRadialAction {x : V × V}
     (hq : x.1 ≠ 0) (hE : centralForceHamiltonian m (fun r ↦ -κ / r) x ≠ 0)
     (hℓ : angularMomentum (b 0) (b 1) x ≠ 0) :
-    (stdSymplecticForm (V := V)).poissonBracket (angularMomentum (b 0) (b 1))
+    (canSymplecticForm (V := V)).poissonBracket (angularMomentum (b 0) (b 1))
       (keplerRadialAction b m κ) x = 0 := by
-  rw [SymplecticForm.poissonBracket_eq_fderiv,
-    stdSymplecticForm_hamiltonianVectorField_keplerRadialAction b hq hE hℓ]
+  rw [SymplecticForm.poissonBracket_eq_neg_fderiv,
+    canSymplecticForm_hamiltonianVectorField_keplerRadialAction b hq hE hℓ]
   simp [SymplecticForm.fderiv_apply_hamiltonianVectorField,
     ← SymplecticForm.poissonBracket_eq_fderiv,
-    stdSymplecticForm_poissonBracket_angularMomentum_centralForceHamiltonian]
+    canSymplecticForm_poissonBracket_centralForceHamiltonian_angularMomentum]
 
 /-! ### The flow of the radial action -/
 
@@ -217,9 +218,9 @@ theorem stdSymplecticForm_poissonBracket_angularMomentum_keplerRadialAction {x :
 fields of the Kepler energy and of the angular momentum, both are conserved. -/
 private theorem energy_angularMomentum_eq_of_hasDerivAt {γ : ℝ → V × V} {a c : ℝ → ℝ}
     (hγ : ∀ t, HasDerivAt γ
-      (a t • (stdSymplecticForm (V := V)).hamiltonianVectorField
+      (a t • (canSymplecticForm (V := V)).hamiltonianVectorField
           (centralForceHamiltonian m (fun r ↦ -κ / r)) (γ t) +
-        c t • (stdSymplecticForm (V := V)).hamiltonianVectorField
+        c t • (canSymplecticForm (V := V)).hamiltonianVectorField
           (angularMomentum (b 0) (b 1)) (γ t)) t)
     (hq : ∀ t, (γ t).1 ≠ 0) (t : ℝ) :
     centralForceHamiltonian m (fun r ↦ -κ / r) (γ t) =
@@ -230,15 +231,15 @@ private theorem energy_angularMomentum_eq_of_hasDerivAt {γ : ℝ → V × V} {a
   have hL (s : ℝ) := (hasFDerivAt_angularMomentum (b 0) (b 1) (γ s)).differentiableAt
   -- The energy and the angular momentum Poisson-commute.
   have hHL (s : ℝ) : fderiv ℝ (centralForceHamiltonian m (fun r ↦ -κ / r)) (γ s)
-      ((stdSymplecticForm (V := V)).hamiltonianVectorField (angularMomentum (b 0) (b 1))
+      ((canSymplecticForm (V := V)).hamiltonianVectorField (angularMomentum (b 0) (b 1))
         (γ s)) = 0 := by
     rw [← SymplecticForm.poissonBracket_eq_fderiv,
-      stdSymplecticForm_poissonBracket_centralForceHamiltonian_angularMomentum]
+      canSymplecticForm_poissonBracket_angularMomentum_centralForceHamiltonian]
   have hLH (s : ℝ) : fderiv ℝ (angularMomentum (b 0) (b 1)) (γ s)
-      ((stdSymplecticForm (V := V)).hamiltonianVectorField
+      ((canSymplecticForm (V := V)).hamiltonianVectorField
         (centralForceHamiltonian m (fun r ↦ -κ / r)) (γ s)) = 0 := by
-    rw [← SymplecticForm.poissonBracket_eq_fderiv, ← SymplecticForm.neg_poissonBracket,
-      stdSymplecticForm_poissonBracket_centralForceHamiltonian_angularMomentum, neg_zero]
+    rw [← SymplecticForm.poissonBracket_eq_fderiv,
+      canSymplecticForm_poissonBracket_centralForceHamiltonian_angularMomentum]
   constructor
   · refine is_const_of_deriv_eq_zero
       (fun s ↦ ((hH s).hasFDerivAt.comp_hasDerivAt s (hγ s)).differentiableAt) (fun s ↦ ?_) t 0
@@ -255,13 +256,13 @@ curve moving along `k a X_H + (k s + θ') (J q, J p)`. -/
 private theorem hasDerivAt_rotation_comp_kepler [Fact (finrank ℝ V = 2)]
     (o : Orientation ℝ V (Fin 2)) {γ : ℝ → V × V} {a s k θ' : ℝ}
     (hv : ∀ t, HasDerivAt γ
-      (a • (stdSymplecticForm (V := V)).hamiltonianVectorField
+      (a • (canSymplecticForm (V := V)).hamiltonianVectorField
           (centralForceHamiltonian m (fun r ↦ -κ / r)) (γ t) +
         s • (o.rightAngleRotation (γ t).1, o.rightAngleRotation (γ t).2)) t)
     (hq : ∀ t, (γ t).1 ≠ 0) (t : ℝ) :
     HasDerivAt (fun t ↦ (o.rotation (θ' * t : ℝ) (γ (k * t)).1,
         o.rotation (θ' * t : ℝ) (γ (k * t)).2))
-      ((k * a) • (stdSymplecticForm (V := V)).hamiltonianVectorField
+      ((k * a) • (canSymplecticForm (V := V)).hamiltonianVectorField
           (centralForceHamiltonian m (fun r ↦ -κ / r))
           (o.rotation (θ' * t : ℝ) (γ (k * t)).1, o.rotation (θ' * t : ℝ) (γ (k * t)).2) +
         (k * s + θ') • (o.rightAngleRotation (o.rotation (θ' * t : ℝ) (γ (k * t)).1),
@@ -271,7 +272,7 @@ private theorem hasDerivAt_rotation_comp_kepler [Fact (finrank ℝ V = 2)]
   have hθ : HasDerivAt (fun t ↦ θ' * t) θ' t := by
     simpa using (hasDerivAt_id t).const_mul θ'
   have hγk := (hv (k * t)).scomp t hk
-  rw [stdSymplecticForm_hamiltonianVectorField_centralForceHamiltonian_linearIsometryEquiv _
+  rw [canSymplecticForm_hamiltonianVectorField_centralForceHamiltonian_linearIsometryEquiv _
     (hasDerivAt_kepler_potential κ (norm_ne_zero_iff.2 (hq _))) (hq _)]
   convert (o.hasDerivAt_rotation hθ hγk.fst).prodMk (o.hasDerivAt_rotation hθ hγk.snd) using 1
   · rfl
@@ -299,7 +300,7 @@ theorem mul_sqrt_div_div_eq_sqrt_mul_rpow_kepler (hm : 0 < m) (hκ : 0 < κ) {E 
 Hamilton's equations for the Kepler radial action `I_r = κ √(m / (-2H)) - |L|`, defined for all
 time and staying in the bound phase space `{q ≠ 0, H < 0, L ≠ 0}`, is `2π`-periodic. -/
 theorem periodic_of_forall_hasDerivAt_keplerRadialAction (hm : 0 < m) {γ : ℝ → V × V}
-    (hγ : ∀ t, HasDerivAt γ ((stdSymplecticForm (V := V)).hamiltonianVectorField
+    (hγ : ∀ t, HasDerivAt γ ((canSymplecticForm (V := V)).hamiltonianVectorField
       (keplerRadialAction b m κ) (γ t)) t)
     (hB : ∀ t, γ t ∈ keplerBoundPhaseSpace b m κ) :
     Function.Periodic γ (2 * π) := by
@@ -314,23 +315,23 @@ theorem periodic_of_forall_hasDerivAt_keplerRadialAction (hm : 0 < m) {γ : ℝ 
   have hc : 0 < c := div_pos (mul_pos hκ (sqrt_pos.2 (div_pos hm (by linarith))))
     (by linarith)
   -- The energy and the angular momentum are conserved, so `γ` moves along `c X_H - σ X_L`.
-  have hγ' (t : ℝ) := stdSymplecticForm_hamiltonianVectorField_keplerRadialAction b (hq t)
+  have hγ' (t : ℝ) := canSymplecticForm_hamiltonianVectorField_keplerRadialAction b (hq t)
     ((mem_keplerBoundPhaseSpace b).1 (hB t)).2.1.ne ((mem_keplerBoundPhaseSpace b).1 (hB t)).2.2 ▸
     hγ t
   have hcons := energy_angularMomentum_eq_of_hasDerivAt b (fun t ↦ by
     simpa only [sub_eq_add_neg, ← neg_smul] using hγ' t) hq
   have hv (t : ℝ) : HasDerivAt γ
-      (c • (stdSymplecticForm (V := V)).hamiltonianVectorField
+      (c • (canSymplecticForm (V := V)).hamiltonianVectorField
           (centralForceHamiltonian m (fun r ↦ -κ / r)) (γ t) +
         (-σ) • (o.rightAngleRotation (γ t).1, o.rightAngleRotation (γ t).2)) t := by
     have h := hγ' t
     rwa [(hcons t).1, (hcons t).2,
-      stdSymplecticForm_hamiltonianVectorField_angularMomentum_eq_rightAngleRotation b rfl,
+      canSymplecticForm_hamiltonianVectorField_angularMomentum_eq_rightAngleRotation b rfl,
       sub_eq_add_neg, ← neg_smul] at h
   -- Rotating `γ (τ / c)` by the angle `σ τ / c` gives a bound Kepler motion `δ`.
   set δ : ℝ → V × V := fun τ ↦ (o.rotation (σ * c⁻¹ * τ : ℝ) (γ (c⁻¹ * τ)).1,
     o.rotation (σ * c⁻¹ * τ : ℝ) (γ (c⁻¹ * τ)).2) with hδdef
-  have hδ (τ : ℝ) : HasDerivAt δ ((stdSymplecticForm (V := V)).hamiltonianVectorField
+  have hδ (τ : ℝ) : HasDerivAt δ ((canSymplecticForm (V := V)).hamiltonianVectorField
       (centralForceHamiltonian m (fun r ↦ -κ / r)) (δ τ)) τ := by
     have h := hasDerivAt_rotation_comp_kepler o (k := c⁻¹) (θ' := σ * c⁻¹) hv hq τ
     rwa [inv_mul_cancel₀ hc.ne', one_smul, show c⁻¹ * -σ + σ * c⁻¹ = 0 by ring, zero_smul,
@@ -359,7 +360,7 @@ radial action which is defined for all time and stays in the bound phase space. 
 theorem exists_forall_hasDerivAt_keplerRadialAction (hm : 0 < m) {x : V × V}
     (hx : x ∈ keplerBoundPhaseSpace b m κ) :
     ∃ γ : ℝ → V × V, γ 0 = x ∧ ∀ t, γ t ∈ keplerBoundPhaseSpace b m κ ∧
-      HasDerivAt γ ((stdSymplecticForm (V := V)).hamiltonianVectorField
+      HasDerivAt γ ((canSymplecticForm (V := V)).hamiltonianVectorField
         (keplerRadialAction b m κ) (γ t)) t := by
   have : Fact (finrank ℝ V = 2) := ⟨by simp [finrank_eq_card_basis b.toBasis]⟩
   set o : Orientation ℝ V (Fin 2) := b.toBasis.orientation with ho
@@ -368,7 +369,7 @@ theorem exists_forall_hasDerivAt_keplerRadialAction (hm : 0 < m) {x : V × V}
   -- A Kepler motion `η` through `x` is global on the bound phase space, and conserves the energy
   -- and the angular momentum.
   obtain ⟨η, hη0, hη⟩ := SymplecticForm.exists_forall_hasDerivAt_of_isCompleteVectorField
-    stdSymplecticForm (U := keplerBoundPhaseSpace b m κ)
+    canSymplecticForm (U := keplerBoundPhaseSpace b m κ)
     (f := fun y ↦ centralForceEnergyMomentumMap b m (fun r ↦ -κ / r) y 0)
     (contMDiff_pi_module_iff.1 (contMDiff_centralForceEnergyMomentumMap_keplerBoundPhaseSpace b) 0
       |>.of_le (by simp))
@@ -391,9 +392,9 @@ theorem exists_forall_hasDerivAt_keplerRadialAction (hm : 0 < m) {x : V × V}
   have hqt : (o.rotation (-σ * t : ℝ) (η (c * t)).1, o.rotation (-σ * t : ℝ) (η (c * t)).2).1 ≠
       0 := by simpa using hηq (c * t)
   refine ⟨(mem_keplerBoundPhaseSpace b).2 ⟨hqt, hHt ▸ hE, hLt ▸ hℓ⟩, ?_⟩
-  rw [stdSymplecticForm_hamiltonianVectorField_keplerRadialAction b hqt (hHt ▸ hE.ne) (hLt ▸ hℓ),
+  rw [canSymplecticForm_hamiltonianVectorField_keplerRadialAction b hqt (hHt ▸ hE.ne) (hLt ▸ hℓ),
     hHt, hLt,
-    stdSymplecticForm_hamiltonianVectorField_angularMomentum_eq_rightAngleRotation b rfl, ← hc,
+    canSymplecticForm_hamiltonianVectorField_angularMomentum_eq_rightAngleRotation b rfl, ← hc,
     ← hσ, ← ho, sub_eq_add_neg, ← neg_smul]
   have h := hasDerivAt_rotation_comp_kepler o (a := 1) (s := 0) (k := c) (θ' := -σ)
     (fun t ↦ by simpa only [one_smul, zero_smul, add_zero] using (hη t).2) hηq t

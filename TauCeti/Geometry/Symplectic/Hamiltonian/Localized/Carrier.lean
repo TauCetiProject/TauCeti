@@ -102,7 +102,7 @@ theorem norm_hamiltonianVectorField_le_seminorm (ω : SymplecticForm V) (hn : 1 
   have hf : fderiv ℝ (fun y' ↦ h (z, y')) y =
       (fderiv ℝ h (z, y)).comp (ContinuousLinearMap.inr ℝ P V) :=
     (hd.hasFDerivAt.comp y (hasFDerivAt_prodMk_right z y)).fderiv
-  rw [hamiltonianVectorField_def, hf]
+  rw [hamiltonianVectorField_def, hf, norm_neg]
   refine (ContinuousLinearMap.le_opNorm _ _).trans (mul_le_mul_of_nonneg_left ?_ (norm_nonneg _))
   calc ‖(fderiv ℝ h (z, y)).comp (ContinuousLinearMap.inr ℝ P V)‖
       ≤ ‖fderiv ℝ h (z, y)‖ * ‖ContinuousLinearMap.inr ℝ P V‖ :=

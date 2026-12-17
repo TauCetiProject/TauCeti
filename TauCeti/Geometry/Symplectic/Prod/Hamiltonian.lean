@@ -52,7 +52,7 @@ theorem hamiltonianVectorField_prodL2 (ω₁ : SymplecticForm V) (ω₂ : Symple
     (hK₁.hasFDerivAt.comp p (WithLp.fstL 2 ℝ V W).hasFDerivAt).add
       (hK₂.hasFDerivAt.comp p (WithLp.sndL 2 ℝ V W).hasFDerivAt)
   refine ((eq_hamiltonianVectorField_iff _ _ _ _).2 fun v ↦ ?_).symm
-  simp [hd.fderiv]
+  simp [hd.fderiv, add_comm]
 
 /-- **The derivative of the Hamiltonian vector field of a split Hamiltonian** is the block sum of
 the derivatives of the Hamiltonian vector fields of its two summands, at a point near which both

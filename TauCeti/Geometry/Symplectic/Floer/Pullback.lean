@@ -442,7 +442,7 @@ theorem hamiltonianCurvature_perturbationPullback (ω : SymplecticForm V)
       stdComplexLineImag_eq]
   have hderiv := fderiv_perturbationPullback_sub_fderiv_perturbationPullback hφ hKs hKt
   rw [hamiltonianCurvature_def, hamiltonianCurvature_def]
-  linear_combination hderiv - hbracket
+  linear_combination hderiv + hbracket
 
 /-- **Holomorphic changes of coordinates preserve the Floer equation.** If `dφ` is complex linear
 at `w` and `u` solves `(du - X_K)^{0,1} = 0` at `φ w`, then `u ∘ φ` solves the Floer equation

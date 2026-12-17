@@ -17,7 +17,7 @@ Let a Lie group `G` act smoothly, freely and properly on a manifold `Q`, with or
 Magnetic cotangent reduction
 (`TauCeti.CotangentBundle.mpullback_magneticReducedSpaceDiffeomorph_twistedSymplecticForm`)
 identifies the reduced space `T*Q //_ν G = μ⁻¹(ν) / G_ν` with the cotangent bundle `T*(Q ⧸ G)`
-carrying the twisted symplectic form `ω + π^* β`, once a `G`-invariant one-form `α` on `Q` with
+carrying the twisted symplectic form `ω - π^* β`, once a `G`-invariant one-form `α` on `Q` with
 `α(ξ_Q) = -ν(ξ)` is given; the magnetic term `β` is the two-form on `Q ⧸ G` with `ρ^* β = dα`.
 
 This file produces `α` from a principal connection. The orbit projection is a smooth principal
@@ -39,7 +39,8 @@ of `ν` with the curvature `F_A = dA_Q + ½ [A_Q ∧ A_Q]` of `A_Q`
 Since every principal bundle over a Hausdorff σ-compact base has a connection form
 (`TauCeti.PrincipalBundle.exists_isConnectionForm`), this gives **magnetic cotangent reduction at
 every coadjoint-fixed value**: for a σ-compact `Q`, the reduced space `T*Q //_ν G` is
-symplectomorphic to `(T*(Q ⧸ G), ω + π^* β)` for a closed two-form `β` on `Q ⧸ G`
+symplectomorphic to `(T*(Q ⧸ G), ω + π^* β)` for a closed two-form `β` on `Q ⧸ G`, namely minus
+the magnetic term of a connection
 (`TauCeti.CotangentBundle.exists_isClosed_and_exists_mpullback_twistedSymplecticForm_eq`), with
 no one-form `α` supplied. Changing the connection changes `β` by an exact form and the
 diffeomorphism by a fibre translation
@@ -95,7 +96,7 @@ variable (hreg : ∀ z, momentMap IG G z = ν → Surjective (h.differential z))
 form of the bundle of orbits `Q → Q ⧸ G`, read on `Q` as `A_Q`, let `β` be the bracket of `𝔤` on
 the model space, and let `ν ∈ 𝔤*` be fixed by the coadjoint action. The diffeomorphism
 `μ⁻¹(ν) / G_ν ≅ T*(Q ⧸ G)` of magnetic reduction for the one-form `⟨ν, A_Q⟩` pulls the twisted form
-`ω + π^* b` back to the reduced symplectic form `η`, where `b` is the two-form on `Q ⧸ G` whose
+`ω - π^* b` back to the reduced symplectic form `η`, where `b` is the two-form on `Q ⧸ G` whose
 pullback along the orbit projection `ρ` is the pairing `⟨ν, F_A⟩` of `ν` with the curvature
 `F_A = dA_Q + ½ [A_Q ∧ A_Q]` of `A_Q`. Such a `b` exists, is unique and is closed
 (`ProperSMul.existsUnique_mpullback_quotientMk_eq_mapCoeff_gaugeCurvature`,
@@ -137,7 +138,7 @@ theorem mpullback_magneticReducedSpaceDiffeomorph_twistedSymplecticForm_of_curva
                 (fun g ↦ ProperSMul.mpullback_smul_mapCoeff_orbitConnectionForm hA (hν g))
                 (ProperSMul.mapCoeff_orbitConnectionForm_apply_fundamentalVectorField hA ν) hreg hn
                 d).contMDiff
-              (twistedSymplecticForm b) = η := by
+              (twistedSymplecticForm (-b)) = η := by
   intro b hb
   rw [Lie.mapCoeff_gaugeCurvature_eq_mextDerivₗ hβ hν] at hb
   exact mpullback_magneticReducedSpaceDiffeomorph_twistedSymplecticForm hreg hn d hb
@@ -149,9 +150,9 @@ reduced symplectic form `η` of the Marsden–Weinstein–Meyer theorem, is symp
 cotangent bundle `T*(Q ⧸ G)` with the twisted symplectic form `ω + π^* β` of some closed two-form
 `β` on `Q ⧸ G`.
 
-The two-form `β` is the magnetic term of a principal connection: for a connection form `A` of the
-bundle of orbits, which exists by `TauCeti.PrincipalBundle.exists_isConnectionForm`, it is the form
-with `ρ^* β = d⟨ν, A_Q⟩`, the pairing of `ν` with the curvature of `A_Q`
+The two-form `β` is minus the magnetic term of a principal connection: for a connection form `A`
+of the bundle of orbits, which exists by `TauCeti.PrincipalBundle.exists_isConnectionForm`, it is
+the form with `ρ^* β = -d⟨ν, A_Q⟩`, minus the pairing of `ν` with the curvature of `A_Q`
 (`CotangentBundle.mpullback_magneticReducedSpaceDiffeomorph_twistedSymplecticForm_of_curvature`),
 and the diffeomorphism is
 `TauCeti.CotangentBundle.magneticReducedSpaceDiffeomorph` for the one-form `⟨ν, A_Q⟩`. -/
@@ -187,7 +188,7 @@ theorem exists_isClosed_and_exists_mpullback_twistedSymplecticForm_eq [SigmaComp
   obtain ⟨β, hβ, -⟩ := ProperSMul.existsUnique_mpullback_quotientMk_eq_mextDerivₗ hαinv
     (c := -ν) hα
   intro η hη
-  exact ⟨β, ProperSMul.isClosed_of_mpullback_quotientMk_eq_mextDerivₗ hβ,
+  exact ⟨-β, (ProperSMul.isClosed_of_mpullback_quotientMk_eq_mextDerivₗ hβ).neg,
     magneticReducedSpaceDiffeomorph h hαinv hα hreg hn d,
     mpullback_magneticReducedSpaceDiffeomorph_twistedSymplecticForm hreg hn d hβ η hη⟩
 

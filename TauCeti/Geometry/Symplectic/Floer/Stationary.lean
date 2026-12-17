@@ -22,7 +22,7 @@ the cylinders inserted at the ends of a pair of pants, count maps `u : ℝ × �
 `∂_s u + J (∂_t u - X_{H_t}(u)) = 0`
 
 for the cylindrical perturbation `K = H_t dt`, up to the translations `(s, t) ↦ (s + c, t)`, with
-the convention `ι_{X_H} ω = dH`. This file is the manifold-target counterpart of
+the convention `ι_{X_H} ω = -dH`. This file is the manifold-target counterpart of
 `TauCeti.Geometry.Symplectic.Floer.Translation`: it identifies the fixed points of the translation
 action and shows that the action is free elsewhere.
 
@@ -53,12 +53,12 @@ nonstationary finite-energy solution is fixed by no nontrivial translation
 (`SmoothTwoForm.IsNondegenerate.eq_zero_of_lintegral_floerEnergyDensity_ne_top_of_periodic`).
 
 For a weakly exact form, the energy of a Floer cylinder over a rectangle `[a, b] × [0, 1]` is the
-drop of the action of its loops
+increase of the action of its loops
 (`IsNondegenerate.setLIntegral_Icc_prod_floerEnergyDensity_eq_contractibleLoopAction_sub` in
 `SmoothTwoForm`). So a Floer cylinder along which the action is constant has zero energy, and it
 is stationary (`SmoothTwoForm.IsNondegenerate.forall_apply_eq_of_forall_contractibleLoopAction_eq`).
 Likewise the limits `L₀` and `L₁` of the action at the two ends of a nonstationary Floer cylinder
-satisfy `L₁ < L₀` (`SmoothTwoForm.IsNondegenerate.lt_of_tendsto_contractibleLoopAction`).
+satisfy `L₀ < L₁` (`SmoothTwoForm.IsNondegenerate.lt_of_tendsto_contractibleLoopAction`).
 
 Apart from that totalized equivalence, these are statements about classical solutions; no Sobolev
 completion, compactness or transversality is asserted.
@@ -81,7 +81,7 @@ completion, compactness or transversality is asserted.
 * `SmoothTwoForm.IsNondegenerate.forall_apply_eq_of_forall_contractibleLoopAction_eq`: for a
   weakly exact form, a Floer cylinder along which the action is constant is stationary.
 * `SmoothTwoForm.IsNondegenerate.lt_of_tendsto_contractibleLoopAction`: for a weakly exact form,
-  the action drops strictly along a nonstationary Floer cylinder.
+  the action increases strictly along a nonstationary Floer cylinder.
 
 ## References
 
@@ -432,8 +432,8 @@ nondegenerate weakly exact two-form on a manifold `M`, `H` a jointly `C¹` Hamil
 `C²` cylinder of period one in `t`, one loop of which has a cap, solving the Floer equation
 `∂_s u + J (∂_t u - X_{H_t}(u)) = 0` on the strip `ℝ × [0, 1]` for almost complex structures `J z`
 along `u` tamed by `ω` there. If all the loops `u(s, ·)` have the same action, then `u` does not
-depend on `s`: its energy over each rectangle `[a, b] × [0, 1]` is the drop of the action, which
-vanishes. -/
+depend on `s`: its energy over each rectangle `[a, b] × [0, 1]` is the increase of the action,
+which vanishes. -/
 theorem IsNondegenerate.forall_apply_eq_of_forall_contractibleLoopAction_eq
     (hω : ω.IsNondegenerate) (hωe : IsWeaklyExact ω.val)
     (hH : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H))
@@ -448,7 +448,8 @@ theorem IsNondegenerate.forall_apply_eq_of_forall_contractibleLoopAction_eq
       contractibleLoopAction ω.val H (fun t ↦ u (0, t))) :
     ∀ s t, u (s, t) = u (0, t) := by
   have hper₂ (z : ℝ × ℝ) : u (z.1, z.2 + 1) = u z := hper z.1 z.2
-  -- The energy over each rectangle `[-n, n] × [0, 1]` is the drop of the action, which vanishes.
+  -- The energy over each rectangle `[-n, n] × [0, 1]` is the increase of the action, which
+  -- vanishes.
   have hE : ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
       ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) u z) = 0 := by
     rw [← iUnion_Icc_neg_prod]
@@ -456,15 +457,15 @@ theorem IsNondegenerate.forall_apply_eq_of_forall_contractibleLoopAction_eq
       zero_le
     rw [hω.setLIntegral_Icc_prod_floerEnergyDensity_eq_contractibleLoopAction_sub hωe hH hu hper₂
       (neg_le_self n.cast_nonneg) (exists_isCap_of_exists_isCap hu hper₂ hcap _).choose_spec J
-      (fun z hz ↦ hJ z ⟨mem_univ _, hz.2⟩) (fun z hz ↦ hfloer z ⟨mem_univ _, hz.2⟩), hA (-n),
-      hA n, sub_self, ENNReal.ofReal_zero]
+      (fun z hz ↦ hJ z ⟨mem_univ _, hz.2⟩) (fun z hz ↦ hfloer z ⟨mem_univ _, hz.2⟩), hA n,
+      hA (-n), sub_self, ENNReal.ofReal_zero]
   exact hω.forall_apply_eq_of_lintegral_floerEnergyDensity_eq_zero hH (hu.of_le one_le_two) hper J
     hJ hfloer hE
 
-/-- **The action drops strictly along a nonstationary Floer cylinder.** Let `ω`, `H`, `J` and `u`
-be as in `IsNondegenerate.forall_apply_eq_of_forall_contractibleLoopAction_eq`. If the actions of
-the loops `u(s, ·)` tend to `L₀` as `s → -∞` and to `L₁` as `s → ∞`, and `u` depends on `s`, then
-`L₁ < L₀`: the energy `L₀ - L₁` of `u` is positive, since a Floer cylinder of zero energy is
+/-- **The action increases strictly along a nonstationary Floer cylinder.** Let `ω`, `H`, `J` and
+`u` be as in `IsNondegenerate.forall_apply_eq_of_forall_contractibleLoopAction_eq`. If the actions
+of the loops `u(s, ·)` tend to `L₀` as `s → -∞` and to `L₁` as `s → ∞`, and `u` depends on `s`, then
+`L₀ < L₁`: the energy `L₁ - L₀` of `u` is positive, since a Floer cylinder of zero energy is
 stationary. -/
 theorem IsNondegenerate.lt_of_tendsto_contractibleLoopAction
     (hω : ω.IsNondegenerate) (hωe : IsWeaklyExact ω.val)
@@ -478,9 +479,9 @@ theorem IsNondegenerate.lt_of_tendsto_contractibleLoopAction
     (hcap : ∃ s w, IsCap I w fun t ↦ u (s, t)) {L₀ L₁ : ℝ}
     (h₀ : Tendsto (fun s ↦ contractibleLoopAction ω.val H fun t ↦ u (s, t)) atBot (𝓝 L₀))
     (h₁ : Tendsto (fun s ↦ contractibleLoopAction ω.val H fun t ↦ u (s, t)) atTop (𝓝 L₁))
-    (hns : ∃ s t, u (s, t) ≠ u (0, t)) : L₁ < L₀ := by
+    (hns : ∃ s t, u (s, t) ≠ u (0, t)) : L₀ < L₁ := by
   by_contra! hle
-  -- The energy `L₀ - L₁` of `u` vanishes, so `u` is stationary.
+  -- The energy `L₁ - L₀` of `u` vanishes, so `u` is stationary.
   obtain ⟨s, t, hst⟩ := hns
   refine hst (hω.forall_apply_eq_of_lintegral_floerEnergyDensity_eq_zero hH (hu.of_le one_le_two)
     hper J hJ hfloer ?_ s t)

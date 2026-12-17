@@ -7,16 +7,17 @@ module
 
 public import TauCeti.Geometry.Symplectic.Hamiltonian.TimeDependent
 public import TauCeti.Geometry.Symplectic.Prod.Basic
-public import TauCeti.Geometry.Symplectic.Standard.Compatible
+public import TauCeti.Geometry.Symplectic.Hamiltonian.Standard
 
 /-!
 # The extended phase space of a time-dependent Hamiltonian
 
 Let `(V, ω)` be a finite-dimensional symplectic vector space and `H : ℝ → V → ℝ` a time-dependent
-Hamiltonian, with the conventions `ι_{X_H} ω = dH` and `{F, G} = ω(X_F, X_G) = dF(X_G)`. The
+Hamiltonian, with the conventions `ι_{X_H} ω = -dH` and `{F, G} = ω(X_F, X_G) = dG(X_F)`. The
 **extended phase space** is `V × T*ℝ`, where the cotangent space `T*ℝ = ℝ × ℝ` of the time axis
-has coordinates the time `t` and its conjugate momentum `e`, and carries the form `dt ∧ de`. Its
-symplectic form is the direct sum `ω ⊕ (dt ∧ de)` (`TauCeti.SymplecticForm.extended`). When `V` is
+has coordinates the time `t` and its conjugate momentum `e`, and carries the canonical form
+`de ∧ dt` (`TauCeti.canSymplecticForm`). Its symplectic form is the direct sum `ω ⊕ (de ∧ dt)`
+(`TauCeti.SymplecticForm.extended`). When `V` is
 the linear cotangent space of a configuration space `Q`, this is the linear model of the cotangent
 space of `Q × ℝ`. The **extended Hamiltonian** is the autonomous Hamiltonian
 
@@ -37,7 +38,7 @@ and the momentum `e` of the time absorbs the change of energy. Accordingly:
   (`TauCeti.SymplecticForm.hasDerivAt_extended_hamiltonianVectorField_of_hasDerivAt`).
 
 A time-dependent function `F(t, x)` becomes an autonomous function on the extended phase space,
-and its Poisson bracket with `K` there is `∂_t F + {F, H}`
+and the Poisson bracket of `K` with it there is `∂_t F + {H, F}`
 (`TauCeti.SymplecticForm.extended_poissonBracket_extendedHamiltonian`). This is also the derivative
 of `F` along any solution of the nonautonomous equation
 (`TauCeti.SymplecticForm.hasDerivAt_apply_of_hasDerivAt_hamiltonianVectorField`, in
@@ -95,13 +96,13 @@ theorem fderiv_extendedHamiltonian_apply {H : ℝ → V → ℝ} {t : ℝ} {x : 
 
 namespace SymplecticForm
 
-/-- The symplectic form `ω ⊕ (dt ∧ de)` of the **extended phase space** `V × T*ℝ` of `(V, ω)`. -/
+/-- The symplectic form `ω ⊕ (de ∧ dt)` of the **extended phase space** `V × T*ℝ` of `(V, ω)`. -/
 noncomputable def extended (ω : SymplecticForm V) : SymplecticForm (V × (ℝ × ℝ)) :=
-  ω.prod stdSymplecticForm
+  ω.prod canSymplecticForm
 
 @[simp]
 theorem extended_apply (ω : SymplecticForm V) (a b : V × (ℝ × ℝ)) :
-    ω.extended a b = ω a.1 b.1 + (a.2.1 * b.2.2 - a.2.2 * b.2.1) := by
+    ω.extended a b = ω a.1 b.1 + (a.2.2 * b.2.1 - a.2.1 * b.2.2) := by
   simp [extended, mul_comm]
 
 variable [FiniteDimensional ℝ V]
@@ -151,12 +152,12 @@ theorem hasDerivAt_extended_hamiltonianVectorField_of_hasDerivAt (ω : Symplecti
 
 /-- **The bracket with the extended Hamiltonian is the total time derivative.** A time-dependent
 function `F(t, x)`, viewed as an autonomous function on the extended phase space, has Poisson
-bracket `∂_t F + {F_t, H_t}` with the extended Hamiltonian. -/
+bracket `∂_t F + {H_t, F_t}` with the extended Hamiltonian, which comes first. -/
 theorem extended_poissonBracket_extendedHamiltonian (ω : SymplecticForm V) {F H : ℝ → V → ℝ}
     {t : ℝ} {x : V} (hF : DifferentiableAt ℝ (uncurry F) (t, x))
     (hH : DifferentiableAt ℝ (uncurry H) (t, x)) (e : ℝ) :
-    ω.extended.poissonBracket (fun y ↦ F y.2.1 y.1) (extendedHamiltonian H) (x, (t, e)) =
-      timeFDeriv (uncurry F) t x + ω.poissonBracket (F t) (H t) x := by
+    ω.extended.poissonBracket (extendedHamiltonian H) (fun y ↦ F y.2.1 y.1) (x, (t, e)) =
+      timeFDeriv (uncurry F) t x + ω.poissonBracket (H t) (F t) x := by
   rw [poissonBracket_eq_fderiv, hamiltonianVectorField_extendedHamiltonian ω hH,
     (hasFDerivAt_apply_snd_fst hF e).fderiv, poissonBracket_eq_fderiv]
   simp

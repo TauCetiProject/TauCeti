@@ -378,8 +378,8 @@ theorem cartanTwoForm_comp_tangentMap (hL : ContMDiff J.tangent 𝓘(ℝ, ℝ) �
     cartanTwoForm (L ∘ tangentMap I J h) hLh =
       SmoothForm.mpullback (tangentMap I J h) (h.contMDiff.contMDiff_tangentMap (by simp))
         (cartanTwoForm L hL) := by
-  rw [cartanTwoForm_eq_neg_mextDerivₗ, cartanTwoForm_eq_neg_mextDerivₗ,
-    cartanForm_comp_tangentMap hL h hLh, map_neg, ← SmoothForm.mextDerivₗ_mpullback]
+  rw [cartanTwoForm_eq_mextDerivₗ, cartanTwoForm_eq_mextDerivₗ,
+    cartanForm_comp_tangentMap hL h hLh, ← SmoothForm.mextDerivₗ_mpullback]
 
 variable [FiniteDimensional ℝ E] [FiniteDimensional ℝ F]
   [BoundarylessManifold J.tangent (TangentBundle J N)]

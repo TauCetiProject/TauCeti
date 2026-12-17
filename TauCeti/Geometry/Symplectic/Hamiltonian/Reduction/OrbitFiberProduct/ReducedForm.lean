@@ -44,36 +44,36 @@ so it is a smooth surjective submersion, and its fibres are the orbits of the di
 When `G` acts properly and `G_c` acts freely on the level, the Marsden–Weinstein–Meyer reduced form
 `ω_red` on `Q` is the unique symplectic form with
 
-`q_W^* ω_red = pr_M^* σ - pr_O^* ω_KKS` on `W_O`
+`q_W^* ω_red = pr_M^* σ + pr_O^* ω_KKS` on `W_O`
 
-(`existsUnique_isSymplectic_mpullback_orbitFiberProductProj_eq_sub`, in the namespace
+(`existsUnique_isSymplectic_mpullback_orbitFiberProductProj_eq_add`, in the namespace
 `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`), where `pr_M` and `pr_O` are the two projections of
-`W_O ⊆ M × O`. This is the form `ω - μ^* ω_KKS` of orbit reduction on `μ⁻¹(O)`, read on the
+`W_O ⊆ M × O`. This is the form `ω + μ^* ω_KKS` of orbit reduction on `μ⁻¹(O)`, read on the
 manifold `W_O`. More generally, for an action preserving `σ`, a two-form `η` on `Q` satisfies
-`π^* η = i^* σ` exactly when `q_W^* η = pr_M^* σ - pr_O^* ω_KKS`
-(`mpullback_quotientMk_eq_iff_mpullback_orbitFiberProductProj_eq_sub`): pulled back along `Φ`, the
-two sides become the two sides of the orbit-reduction identity `q_Y^* η = i_Y^* σ - pr_Y^* ω_KKS`
+`π^* η = i^* σ` exactly when `q_W^* η = pr_M^* σ + pr_O^* ω_KKS`
+(`mpullback_quotientMk_eq_iff_mpullback_orbitFiberProductProj_eq_add`): pulled back along `Φ`, the
+two sides become the two sides of the orbit-reduction identity `q_Y^* η = i_Y^* σ + pr_Y^* ω_KKS`
 on `Y_O`
-(`TauCeti.SmoothTwoForm.IsMomentMap.mpullback_quotientMk_eq_iff_mpullback_orbitProj_eq_sub`), and
-pullback along a diffeomorphism is injective. Consequently `pr_M^* σ - pr_O^* ω_KKS` is a closed
+(`TauCeti.SmoothTwoForm.IsMomentMap.mpullback_quotientMk_eq_iff_mpullback_orbitProj_eq_add`), and
+pullback along a diffeomorphism is injective. Consequently `pr_M^* σ + pr_O^* ω_KKS` is a closed
 two-form on `W_O` whose null space at each point is the kernel of the differential of `q_W`
-(`isClosed_and_ker_bilinFormAt_sub_eq_ker_mfderiv_orbitFiberProductProj`): its null spaces are
+(`isClosed_and_ker_bilinFormAt_add_eq_ker_mfderiv_orbitFiberProductProj`): its null spaces are
 the tangent spaces of the fibres of `q_W`, which are the `G`-orbits of `W_O`.
 
 **The shifting construction.** The points of `W_O` are the zeros of the shifting map
-`Ψ(x, o) = μ(x) - ι_O(o)` on `M × O`, the moment map of the diagonal action on `M × O⁻`, where `O⁻`
-carries `-ω_KKS`. Zero is a regular value of `Ψ`
+`Ψ(x, o) = μ(x) - ι_O(o)` on `M × O`, the moment map of the diagonal action on `M × O`, where `O`
+carries `ω_KKS`. Zero is a regular value of `Ψ`
 (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.isRegularValue_sub_orbitMap`), and the identity of
 points is a diffeomorphism from the transverse fibre-product atlas of `W_O` to the regular-fibre
 atlas of `Ψ⁻¹(0)` (`TauCeti.ShiftingLevel`,
 `TauCeti.SmoothTwoForm.IsEquivariantMomentMap.shiftingLevelChartedSpace`)
 (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.orbitFiberProductDiffeomorphShiftingLevel`), since
 both make the inclusion into `M × O` a smooth embedding. Read on `Ψ⁻¹(0)` through it, the orbit
-projection `q_O (x, g G_c) = [g⁻¹ • x]` satisfies `q_O^* ω_red = pr_M^* σ - pr_O^* ω_KKS`, and
+projection `q_O (x, g G_c) = [g⁻¹ • x]` satisfies `q_O^* ω_red = pr_M^* σ + pr_O^* ω_KKS`, and
 `ω_red` is the unique symplectic form doing so
-(`existsUnique_isSymplectic_mpullback_orbitFiberProductProj_comp_symm_eq_sub`): the reduced space
-of `M` at `c` is reduced from `M × O⁻` along the zero level of `Ψ`. The Marsden–Weinstein–Meyer
-reduced space of `M × O⁻` at zero, and its symplectomorphism with the reduced space of `M` at `c`,
+(`existsUnique_isSymplectic_mpullback_orbitFiberProductProj_comp_symm_eq_add`): the reduced space
+of `M` at `c` is reduced from `M × O` along the zero level of `Ψ`. The Marsden–Weinstein–Meyer
+reduced space of `M × O` at zero, and its symplectomorphism with the reduced space of `M` at `c`,
 are in `TauCeti.Geometry.Symplectic.Hamiltonian.Reduction.OrbitFiberProduct.Shifting`.
 
 ## Main definitions
@@ -94,13 +94,13 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMoment
 * `orbitFiberProductProj_orbitFiberProductDiffeomorph`: `q_W ∘ Φ = q_Y`.
 * `orbitFiberProductProj_eq_orbitFiberProductProj_iff`: the fibres of `q_W` are the `G`-orbits.
 * `isSubmersion_orbitFiberProductProj`: `q_W` is a smooth submersion.
-* `mpullback_quotientMk_eq_iff_mpullback_orbitFiberProductProj_eq_sub`: a two-form `η` on the
-  reduced space satisfies `π^* η = i^* σ` exactly when `q_W^* η = pr_M^* σ - pr_O^* ω_KKS`.
-* `existsUnique_isSymplectic_mpullback_orbitFiberProductProj_eq_sub`: the reduced form is the
-  unique symplectic form with `q_W^* ω_red = pr_M^* σ - pr_O^* ω_KKS`.
-* `isClosed_and_ker_bilinFormAt_sub_eq_ker_mfderiv_orbitFiberProductProj`: the form
-  `pr_M^* σ - pr_O^* ω_KKS` on `W_O` is closed with null spaces `ker d q_W`.
-* `existsUnique_isSymplectic_mpullback_orbitFiberProductProj_comp_symm_eq_sub`: the same identity
+* `mpullback_quotientMk_eq_iff_mpullback_orbitFiberProductProj_eq_add`: a two-form `η` on the
+  reduced space satisfies `π^* η = i^* σ` exactly when `q_W^* η = pr_M^* σ + pr_O^* ω_KKS`.
+* `existsUnique_isSymplectic_mpullback_orbitFiberProductProj_eq_add`: the reduced form is the
+  unique symplectic form with `q_W^* ω_red = pr_M^* σ + pr_O^* ω_KKS`.
+* `isClosed_and_ker_bilinFormAt_add_eq_ker_mfderiv_orbitFiberProductProj`: the form
+  `pr_M^* σ + pr_O^* ω_KKS` on `W_O` is closed with null spaces `ker d q_W`.
+* `existsUnique_isSymplectic_mpullback_orbitFiberProductProj_comp_symm_eq_add`: the same identity
   on the zero level `Ψ⁻¹(0)` of the shifting map, with its regular-fibre atlas.
 
 ## References
@@ -110,7 +110,7 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMoment
 * E. Meinrenken, *Symplectic geometry*, lecture notes, University of Toronto, 2000,
   Proposition 8.6 (the shifting trick).
 * L. Bates, E. Lerman, *Proper group actions and symplectic stratified spaces*, Pacific Journal of
-  Mathematics 181 (1997), 201–229, Proposition 11 (the form `ω - μ^* ω_KKS` on `μ⁻¹(O)`).
+  Mathematics 181 (1997), 201–229, Proposition 11 (the form `ω + μ^* ω_KKS` on `μ⁻¹(O)`).
 -/
 
 public section
@@ -378,12 +378,12 @@ Marsden–Weinstein–Meyer theorem, and for an action of `G` preserving `σ`, a
 reduced space `μ⁻¹(c) ⧸ G_c` is a reduced form, `π^* η = i^* σ` for the orbit projection `π` and
 the inclusion `i` of the level, exactly when
 
-`q_W^* η = pr_M^* σ - pr_O^* ω_KKS`
+`q_W^* η = pr_M^* σ + pr_O^* ω_KKS`
 
 on the orbit fibre product `W_O = {(x, o) ∈ M × O | μ(x) = ι_O(o)}`, for the orbit projection
 `q_W (x, g G_c) = [g⁻¹ • x]` and the two projections `pr_M (x, o) = x` and `pr_O (x, o) = o`.
 Neither closedness nor nondegeneracy of `σ` or `η` is needed. -/
-theorem mpullback_quotientMk_eq_iff_mpullback_orbitFiberProductProj_eq_sub
+theorem mpullback_quotientMk_eq_iff_mpullback_orbitFiberProductProj_eq_add
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
     (η : letI := h.orbitRelQuotientChartedSpace c hreg hn d
@@ -403,7 +403,7 @@ theorem mpullback_quotientMk_eq_iff_mpullback_orbitFiberProductProj_eq_sub
       SmoothForm.mpullback (h.orbitFiberProductProj c b)
           (h.isSubmersion_orbitFiberProductProj hreg hn d b).contMDiff η =
         SmoothForm.mpullback (fun p : OrbitFiberProduct μ c b ↦ p.val.1)
-            (contMDiff_fst.comp (h.isSmoothEmbedding_coe_orbitFiberProduct hreg b).contMDiff) σ -
+            (contMDiff_fst.comp (h.isSmoothEmbedding_coe_orbitFiberProduct hreg b).contMDiff) σ +
           SmoothForm.mpullback (fun p : OrbitFiberProduct μ c b ↦ p.val.2)
             (contMDiff_snd.comp (h.isSmoothEmbedding_coe_orbitFiberProduct hreg b).contMDiff)
             c.coadjointOrbitForm := by
@@ -444,14 +444,14 @@ theorem mpullback_quotientMk_eq_iff_mpullback_orbitFiberProductProj_eq_sub
   -- orbit-reduction identity on the balanced product.
   have hΦ := SmoothForm.mpullback_injective_of_rightInverse (F := ℝ) (k := 2) Φ.contMDiff
     Φ.symm.contMDiff Φ.apply_symm_apply
-  have key := h.toIsMomentMap.mpullback_quotientMk_eq_iff_mpullback_orbitProj_eq_sub (F := F)
+  have key := h.toIsMomentMap.mpullback_quotientMk_eq_iff_mpullback_orbitProj_eq_add (F := F)
     (ι := h.levelSubMulActionSubtype c) hG (h.contMDiff_levelSubMulActionSubtype hreg hn)
     (fun z ↦ by simpa using h.mem_levelSubMulAction.1 z.property)
     (fun _ ↦ h.momentCocycle_eq_zero _)
     (h.isSubmersion_quotientMk_levelSubMulAction hreg hn d).contMDiff η
   simp only [coe_levelSubMulActionSubtype] at key
   refine key.trans ?_
-  rw [← hΦ.eq_iff, map_sub, SmoothForm.mpullback_mpullback, SmoothForm.mpullback_mpullback,
+  rw [← hΦ.eq_iff, map_add, SmoothForm.mpullback_mpullback, SmoothForm.mpullback_mpullback,
     SmoothForm.mpullback_mpullback]
   simp only [hq, hM, hO]
 
@@ -461,13 +461,13 @@ coadjoint-equivariant moment map `μ`, let `c` be a regular value of `μ`, and l
 stabilizer `G_c`, with the Lie group structure `d`, act freely on the level `μ⁻¹(c)`. Then the
 reduced space `Q = μ⁻¹(c) ⧸ G_c` carries a unique symplectic form `ω_red` with
 
-`q_W^* ω_red = pr_M^* σ - pr_O^* ω_KKS`
+`q_W^* ω_red = pr_M^* σ + pr_O^* ω_KKS`
 
 on the orbit fibre product `W_O = {(x, o) ∈ M × O | μ(x) = ι_O(o)}`, for the orbit projection
 `q_W (x, g G_c) = [g⁻¹ • x]` and the two projections `pr_M (x, o) = x` and `pr_O (x, o) = o`, with
 the Kirillov–Kostant–Souriau form `ω_KKS` on `O = G ⧸ G_c`. It is the reduced form
 `π^* ω_red = i^* σ` of `existsUnique_isSymplectic_mpullback_quotientMk_eq_mpullback`. -/
-theorem existsUnique_isSymplectic_mpullback_orbitFiberProductProj_eq_sub (hσ : σ.IsSymplectic)
+theorem existsUnique_isSymplectic_mpullback_orbitFiberProductProj_eq_add (hσ : σ.IsSymplectic)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ) :
     letI := h.orbitFiberProductChartedSpace c hreg b
@@ -481,7 +481,7 @@ theorem existsUnique_isSymplectic_mpullback_orbitFiberProductProj_eq_sub (hσ : 
         SmoothForm.mpullback (h.orbitFiberProductProj c b)
             (h.isSubmersion_orbitFiberProductProj hreg hn d b).contMDiff η =
           SmoothForm.mpullback (fun p : OrbitFiberProduct μ c b ↦ p.val.1)
-              (contMDiff_fst.comp (h.isSmoothEmbedding_coe_orbitFiberProduct hreg b).contMDiff) σ -
+              (contMDiff_fst.comp (h.isSmoothEmbedding_coe_orbitFiberProduct hreg b).contMDiff) σ +
             SmoothForm.mpullback (fun p : OrbitFiberProduct μ c b ↦ p.val.2)
               (contMDiff_snd.comp (h.isSmoothEmbedding_coe_orbitFiberProduct hreg b).contMDiff)
               c.coadjointOrbitForm := by
@@ -492,18 +492,18 @@ theorem existsUnique_isSymplectic_mpullback_orbitFiberProductProj_eq_sub (hσ : 
   let _ := h.orbitRelQuotientChartedSpace c hreg hn d
   have := h.isManifold_orbitRelQuotient hreg hn d
   exact (existsUnique_congr fun η ↦ and_congr_right fun _ ↦
-    h.mpullback_quotientMk_eq_iff_mpullback_orbitFiberProductProj_eq_sub hreg hn d b hG η).1
+    h.mpullback_quotientMk_eq_iff_mpullback_orbitFiberProductProj_eq_add hreg hn d b hG η).1
       (h.existsUnique_isSymplectic_mpullback_quotientMk_eq_mpullback hreg hn d hσ hG)
 
-/-- **The null foliation of `pr_M^* σ - pr_O^* ω_KKS` on the orbit fibre product.** With the
-hypotheses of the Marsden–Weinstein–Meyer theorem, the two-form `pr_M^* σ - pr_O^* ω_KKS` on
+/-- **The null foliation of `pr_M^* σ + pr_O^* ω_KKS` on the orbit fibre product.** With the
+hypotheses of the Marsden–Weinstein–Meyer theorem, the two-form `pr_M^* σ + pr_O^* ω_KKS` on
 `W_O = {(x, o) ∈ M × O | μ(x) = ι_O(o)}` is closed, and its null space at each point is the kernel
 of the differential of the orbit projection `q_W : W_O → μ⁻¹(c) ⧸ G_c`. So the null distribution
 of this form is `ker d q_W`, the tangent distribution to the fibres of `q_W`, which are the
 `G`-orbits of `W_O`
 (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.orbitFiberProductProj_eq_orbitFiberProductProj_iff`).
 -/
-theorem isClosed_and_ker_bilinFormAt_sub_eq_ker_mfderiv_orbitFiberProductProj
+theorem isClosed_and_ker_bilinFormAt_add_eq_ker_mfderiv_orbitFiberProductProj
     (hσ : σ.IsSymplectic)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ) :
@@ -511,12 +511,12 @@ theorem isClosed_and_ker_bilinFormAt_sub_eq_ker_mfderiv_orbitFiberProductProj
     haveI := h.isManifold_orbitFiberProduct hreg b
     letI := h.orbitRelQuotientChartedSpace c hreg hn d
     (SmoothForm.mpullback (fun p : OrbitFiberProduct μ c b ↦ p.val.1)
-          (contMDiff_fst.comp (h.isSmoothEmbedding_coe_orbitFiberProduct hreg b).contMDiff) σ -
+          (contMDiff_fst.comp (h.isSmoothEmbedding_coe_orbitFiberProduct hreg b).contMDiff) σ +
         SmoothForm.mpullback (fun p : OrbitFiberProduct μ c b ↦ p.val.2)
           (contMDiff_snd.comp (h.isSmoothEmbedding_coe_orbitFiberProduct hreg b).contMDiff)
           c.coadjointOrbitForm).IsClosed ∧
       ∀ p, LinearMap.ker ((SmoothForm.mpullback (fun p : OrbitFiberProduct μ c b ↦ p.val.1)
-          (contMDiff_fst.comp (h.isSmoothEmbedding_coe_orbitFiberProduct hreg b).contMDiff) σ -
+          (contMDiff_fst.comp (h.isSmoothEmbedding_coe_orbitFiberProduct hreg b).contMDiff) σ +
         SmoothForm.mpullback (fun p : OrbitFiberProduct μ c b ↦ p.val.2)
           (contMDiff_snd.comp (h.isSmoothEmbedding_coe_orbitFiberProduct hreg b).contMDiff)
           c.coadjointOrbitForm).bilinFormAt p) =
@@ -533,7 +533,7 @@ theorem isClosed_and_ker_bilinFormAt_sub_eq_ker_mfderiv_orbitFiberProductProj
   -- A symplectic form on the base of a surjective submersion pulls back to a closed form whose
   -- null spaces are the vertical directions.
   obtain ⟨η, ⟨hη, hηq⟩, -⟩ :=
-    h.existsUnique_isSymplectic_mpullback_orbitFiberProductProj_eq_sub hreg hn d b hσ hG
+    h.existsUnique_isSymplectic_mpullback_orbitFiberProductProj_eq_add hreg hn d b hσ hG
   exact (isSymplectic_iff_of_mpullback_eq hq.contMDiff (h.orbitFiberProductProj_surjective b)
     (hq.surjective_mfderiv (by simp)) hηq).1 hη
 
@@ -676,12 +676,12 @@ Marsden–Weinstein–Meyer theorem, give the zero level `Ψ⁻¹(0)` of the shi
 `Ψ⁻¹(0)` with the orbit fibre product. Then the reduced space carries a unique symplectic form
 `ω_red` with
 
-`q_O^* ω_red = pr_M^* σ - pr_O^* ω_KKS`
+`q_O^* ω_red = pr_M^* σ + pr_O^* ω_KKS`
 
 on `Ψ⁻¹(0)`, for the two projections `pr_M (x, o) = x` and `pr_O (x, o) = o`. This is the form of
-`M × O⁻`, with the reversed Kirillov–Kostant–Souriau form, restricted to the zero level of its
+`M × O`, with the Kirillov–Kostant–Souriau form on `O`, restricted to the zero level of its
 moment map `Ψ`: the shifting construction. -/
-theorem existsUnique_isSymplectic_mpullback_orbitFiberProductProj_comp_symm_eq_sub
+theorem existsUnique_isSymplectic_mpullback_orbitFiberProductProj_comp_symm_eq_add
     (hσ : σ.IsSymplectic)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ) :
@@ -703,7 +703,7 @@ theorem existsUnique_isSymplectic_mpullback_orbitFiberProductProj_comp_symm_eq_s
           SmoothForm.mpullback
               (fun p : ShiftingLevel μ c b ↦ p.val.1)
               (contMDiff_fst.comp (h.isSmoothEmbedding_coe_shiftingLevel hreg b).contMDiff)
-              σ -
+              σ +
             SmoothForm.mpullback
               (fun p : ShiftingLevel μ c b ↦ p.val.2)
               (contMDiff_snd.comp (h.isSmoothEmbedding_coe_shiftingLevel hreg b).contMDiff)
@@ -720,8 +720,8 @@ theorem existsUnique_isSymplectic_mpullback_orbitFiberProductProj_comp_symm_eq_s
   have he := SmoothForm.mpullback_injective_of_rightInverse (F := ℝ) (k := 2) e.contMDiff
     e.symm.contMDiff e.apply_symm_apply
   refine (existsUnique_congr fun η ↦ and_congr_right fun _ ↦ ?_).1
-    (h.existsUnique_isSymplectic_mpullback_orbitFiberProductProj_eq_sub hreg hn d b hσ hG)
-  rw [← he.eq_iff, map_sub, SmoothForm.mpullback_mpullback, SmoothForm.mpullback_mpullback,
+    (h.existsUnique_isSymplectic_mpullback_orbitFiberProductProj_eq_add hreg hn d b hσ hG)
+  rw [← he.eq_iff, map_add, SmoothForm.mpullback_mpullback, SmoothForm.mpullback_mpullback,
     SmoothForm.mpullback_mpullback]
   have hq : (h.orbitFiberProductProj c b ∘ e.symm) ∘ e = h.orbitFiberProductProj c b :=
     funext fun p ↦ by simp

@@ -46,7 +46,7 @@ four-dimensional spaces. The map is injective, and its image is all of `ξ⁰ �
 `(q, θ)` vanishes on the fibre direction, so it is the pullback of the covector `p = z(·, 0)` of
 `ℝ²`, and `ker p` contains, hence is, the contact element `θ`. Therefore `Φ` is a diffeomorphism
 `T*ℝ² ∖ 0 ≃ ξ⁰ ∖ 0` (`TauCeti.contactElementSymplectizationDiffeomorph`) carrying `θ` to the
-Liouville form and `dθ` to `dλ = -ω`.
+Liouville form and `dθ` to `dλ = ω`.
 
 ## Main definitions
 
@@ -68,7 +68,7 @@ Liouville form and `dθ` to `dλ = -ω`.
 * `TauCeti.range_cotangentToContactElementAnnihilator`: the image of `Φ` is `ξ⁰ ∖ 0`.
 * `TauCeti.mpullback_contactElementSymplectizationDiffeomorph_annihilatorLiouvilleForm`,
   `TauCeti.mpullback_contactElementSymplectizationDiffeomorph_mextDerivₗ_annihilatorLiouvilleForm`:
-  the diffeomorphism carries `θ` to the Liouville form of `T*ℝ²` and `dθ` to `dλ = -ω`.
+  the diffeomorphism carries `θ` to the Liouville form of `T*ℝ²` and `dθ` to `dλ = ω`.
 
 ## References
 
@@ -380,7 +380,7 @@ theorem range_cotangentToContactElementAnnihilator :
       rw [cotangentToContactElementAnnihilator_snd_apply]
       exact (hW v).symm
 
-/-- The differential of the map is injective: the map pulls `dθ` back to `dλ`, which is minus the
+/-- The differential of the map is injective: the map pulls `dθ` back to `dλ`, which is the
 nondegenerate canonical symplectic form of `T*ℝ²`. -/
 private theorem injective_mfderiv_cotangentToContactElementAnnihilator :
     Injective (mfderiv (𝓘(ℝ, ℝ × ℝ).prod 𝓘(ℝ, (ℝ × ℝ) →L[ℝ] ℝ))
@@ -397,14 +397,11 @@ private theorem injective_mfderiv_cotangentToContactElementAnnihilator :
       (n := ∞)).annihilatorLiouvilleForm) z v w
   rw [hv, SmoothBundleForm.eval₂_zero_left, hd, SmoothBundleForm.eval₂_apply,
     SmoothForm.coe_mpullback, mpullback_subtype_val_apply] at h₁
-  -- The right side is `-ω(v, w)`.
+  -- The right side is `ω(v, w)`.
   have hω := symplecticForm_apply (I := 𝓘(ℝ, ℝ × ℝ)) (M := ℝ × ℝ) z.val ![v, w]
-  rw [symplecticForm_eq_neg_mextDeriv, Pi.neg_apply, _root_.neg_apply,
-    ← mextDerivₗ_apply] at hω
+  rw [← mextDeriv_liouvilleForm, ← mextDerivₗ_apply] at hω
   -- `v` and `w` are tangent vectors at `z` of `T*ℝ² ∖ 0`, hence at `z` of `T*ℝ²`.
-  have h₂ := (congrArg Neg.neg h₁).symm.trans hω
-  rw [neg_zero] at h₂
-  exact h₂.symm
+  exact (h₁.symm.trans hω).symm
 
 /-- The map, with values in the symplectization `ξ⁰ ∖ 0`. -/
 private def toAnnihilatorPunctured :
@@ -506,10 +503,10 @@ theorem mpullback_contactElementSymplectizationDiffeomorph_annihilatorLiouvilleF
   exact congrArg (fun f ↦ TauCeti.mpullback _ _ f _)
     (funext coe_contactElementSymplectizationDiffeomorph_apply)
 
-/-- **The diffeomorphism is symplectic for `dλ = -ω`.** The diffeomorphism `T*ℝ² ∖ 0 ≃ ξ⁰ ∖ 0`
-pulls the symplectic form `dθ` of the symplectization back to the exterior derivative `dλ = -ω` of
-the Liouville form of `T*ℝ²`, where `ω` is the canonical symplectic form: it is a symplectomorphism
-from `(T*ℝ² ∖ 0, -ω)` to `(ξ⁰ ∖ 0, dθ)`. -/
+/-- **The diffeomorphism is symplectic.** The diffeomorphism `T*ℝ² ∖ 0 ≃ ξ⁰ ∖ 0` pulls the
+symplectic form `dθ` of the symplectization back to the exterior derivative `dλ = ω` of the
+Liouville form of `T*ℝ²`, the canonical symplectic form: it is a symplectomorphism from
+`(T*ℝ² ∖ 0, ω)` to `(ξ⁰ ∖ 0, dθ)`. -/
 theorem mpullback_contactElementSymplectizationDiffeomorph_mextDerivₗ_annihilatorLiouvilleForm :
     SmoothForm.mpullback contactElementSymplectizationDiffeomorph
         contactElementSymplectizationDiffeomorph.contMDiff
@@ -517,10 +514,10 @@ theorem mpullback_contactElementSymplectizationDiffeomorph_mextDerivₗ_annihila
           (n := ∞)).annihilatorPunctured → _) contMDiff_subtypeVal
           (mextDerivₗ _ 1
             (isContactDistribution_contactElementDistribution (n := ∞)).annihilatorLiouvilleForm)) =
-      -SmoothForm.mpullback (Subtype.val : punctured 𝓘(ℝ, ℝ × ℝ) (ℝ × ℝ) → _) contMDiff_subtypeVal
+      SmoothForm.mpullback (Subtype.val : punctured 𝓘(ℝ, ℝ × ℝ) (ℝ × ℝ) → _) contMDiff_subtypeVal
         (symplecticForm 𝓘(ℝ, ℝ × ℝ) (ℝ × ℝ)) := by
   rw [← SmoothForm.mextDerivₗ_mpullback, ← SmoothForm.mextDerivₗ_mpullback,
     mpullback_contactElementSymplectizationDiffeomorph_annihilatorLiouvilleForm,
-    SmoothForm.mextDerivₗ_mpullback, symplecticForm_eq_neg_mextDerivₗ, map_neg, neg_neg]
+    SmoothForm.mextDerivₗ_mpullback, symplecticForm_eq_mextDerivₗ]
 
 end TauCeti

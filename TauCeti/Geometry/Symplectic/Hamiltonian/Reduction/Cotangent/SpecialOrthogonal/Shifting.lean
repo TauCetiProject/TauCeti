@@ -16,10 +16,10 @@ import TauCeti.Geometry.Symplectic.Manifold.Prod
 The rotation group `SO(3)` acts on `T*ℝ³` by the cotangent lift, with moment map the angular
 momentum `μ(q, p) = ν_(q ⨯₃ p)`. For a nonzero value `c`, the shifting theorem
 (`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.mpullback_shiftingReducedSpaceDiffeomorph`)
-identifies the reduced space `μ⁻¹(c) / G_c` with the reduced space at zero of `T*ℝ³ × O⁻`, where
-`O = SO(3) ⧸ G_c` is the coadjoint orbit of `c` with the reversed Kirillov–Kostant–Souriau form and
+identifies the reduced space `μ⁻¹(c) / G_c` with the reduced space at zero of `T*ℝ³ × O`, where
+`O = SO(3) ⧸ G_c` is the coadjoint orbit of `c` with the Kirillov–Kostant–Souriau form and
 `Ψ(x, o) = μ(x) - ι_O(o)` is the shifting moment map
-(`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.prod_neg_coadjointOrbitForm`). This file counts the
+(`TauCeti.SmoothTwoForm.IsEquivariantMomentMap.prod_coadjointOrbitForm`). This file counts the
 dimensions on the shifted side. The declarations named without a namespace below are in
 `TauCeti.CotangentBundle`.
 
@@ -29,13 +29,13 @@ dimensions on the shifted side. The declarations named without a namespace below
   (`finrank_prod_quotientModelSpace_specialOrthogonalGroup`).
 * **The zero level.** Zero is a regular value of `Ψ`, so at each point of `Ψ⁻¹(0)` the tangent
   space `ker dΨ` of the level has dimension `8 - 3 = 5`
-  (`finrank_ker_differential_prod_neg_coadjointOrbitForm_specialOrthogonalGroup`),
+  (`finrank_ker_differential_prod_coadjointOrbitForm_specialOrthogonalGroup`),
   and the regular-level charts of `Ψ⁻¹(0)` are modelled on `ℝ⁵`
   (`finrank_prod_quotientModelSpace_sub_finrank_specialOrthogonalGroup`).
 * **The reduced space.** The stabilizer of `0` is all of `SO(3)`, which acts freely on `Ψ⁻¹(0)`,
   and the reduced space `Ψ⁻¹(0) / SO(3)` is modelled on a space of dimension
   `dim (T*ℝ³ × O) - dim 𝔰𝔬(3) - dim 𝔰𝔬(3) = 8 - 3 - 3 = 2`
-  (`finrank_quotientModelSpace_prod_neg_coadjointOrbitForm_specialOrthogonalGroup`).
+  (`finrank_quotientModelSpace_prod_coadjointOrbitForm_specialOrthogonalGroup`).
   This is the dimension `6 - 3 - 1 = 2` of the reduced space `μ⁻¹(c) / G_c` of the unshifted
   reduction (`finrank_quotientModelSpace_specialOrthogonalGroup`), as the
   shifting theorem requires: shifting trades the one-dimensional stabilizer algebra `𝔤_c` for the
@@ -102,46 +102,46 @@ variable (h : (symplecticForm 𝓘(ℝ, Fin 3 → ℝ) (Fin 3 → ℝ)).IsEquiva
 /-- **The zero level of the shifting moment map is five-dimensional.** For `c ≠ 0` and a point
 `(x, o)` of `T*ℝ³ × SO(3) ⧸ G_c` with `μ(x) = ι_O(o)`, the tangent space `ker dΨ` of the level
 `Ψ⁻¹(0)` of `Ψ(x, o) = μ(x) - ι_O(o)` has dimension `8 - 3 = 5`. -/
-theorem finrank_ker_differential_prod_neg_coadjointOrbitForm_specialOrthogonalGroup
+theorem finrank_ker_differential_prod_coadjointOrbitForm_specialOrthogonalGroup
     {c : Module.Dual ℝ 𝔰𝔬₃} (hc : c ≠ 0)
     {p : T*ℝ³ × SO₃ ⧸ (Lie.coadjointRepresentation ℝ I₃ SO₃).stabilizer c}
     (hp : momentMap I₃ SO₃ p.1 = (Lie.coadjointRepresentation ℝ I₃ SO₃).orbitMap c p.2) :
-    finrank ℝ (LinearMap.ker ((h.prod_neg_coadjointOrbitForm c).differential p)) = 5 := by
-  have hsurj := h.forall_differential_surjective_prod_neg_coadjointOrbitForm
+    finrank ℝ (LinearMap.ker ((h.prod_coadjointOrbitForm c).differential p)) = 5 := by
+  have hsurj := h.forall_differential_surjective_prod_coadjointOrbitForm
     (forall_differential_surjective_momentMap_specialOrthogonalGroup h hc) p (sub_eq_zero.2 hp)
   have hrn := LinearMap.finrank_range_add_finrank_ker
-    ((h.prod_neg_coadjointOrbitForm c).differential p)
+    ((h.prod_coadjointOrbitForm c).differential p)
   rw [LinearMap.range_eq_top.2 hsurj, finrank_top, Subspace.dual_finrank_eq,
     finrank_groupLieAlgebra_specialOrthogonalGroup_fin_three, finrank_tangentSpace,
     finrank_prod_quotientModelSpace_specialOrthogonalGroup hc] at hrn
   omega
 
 /-- **The reduced space of the shifted product is two-dimensional.** For `c ≠ 0`, the reduced
-space `Ψ⁻¹(0) / SO(3)` at zero of `T*ℝ³ × O⁻`, with `O = SO(3) ⧸ G_c` and
+space `Ψ⁻¹(0) / SO(3)` at zero of `T*ℝ³ × O`, with `O = SO(3) ⧸ G_c` and
 `Ψ(x, o) = μ(x) - ι_O(o)`, is modelled on a space of dimension
 `dim (T*ℝ³ × O) - dim 𝔰𝔬(3) - dim 𝔰𝔬(3) = 8 - 3 - 3 = 2`, for any Lie group structure `d₀` on the
 stabilizer of zero, modelled on `F₀`. This agrees with the dimension of the reduced space
 `μ⁻¹(c) / G_c` (`finrank_quotientModelSpace_specialOrthogonalGroup`). -/
-theorem finrank_quotientModelSpace_prod_neg_coadjointOrbitForm_specialOrthogonalGroup
+theorem finrank_quotientModelSpace_prod_coadjointOrbitForm_specialOrthogonalGroup
     {c : Module.Dual ℝ 𝔰𝔬₃} (hc : c ≠ 0) {n₀ : ℕ}
     (hn₀ : finrank ℝ (((Fin 3 → ℝ) × ((Fin 3 → ℝ) →L[ℝ] ℝ)) × Subgroup.QuotientModelSpace I₃
       ((Lie.coadjointRepresentation ℝ I₃ SO₃).stabilizer c)) - finrank ℝ 𝔰𝔬₃ = n₀)
     {F₀ : Type*} [NormedAddCommGroup F₀] [NormedSpace ℝ F₀] [FiniteDimensional ℝ F₀]
     (d₀ : Lie.EmbeddedLieSubgroupData I₃ ((Lie.coadjointRepresentation ℝ I₃ SO₃).stabilizer 0) F₀)
-    (p : (h.prod_neg_coadjointOrbitForm c).levelSubMulAction 0) :
+    (p : (h.prod_coadjointOrbitForm c).levelSubMulAction 0) :
     finrank ℝ (ProperSMul.QuotientModelSpace F₀ (Fin n₀ → ℝ)) = 2 := by
   have : ContinuousSMul SO₃ T*ℝ³ := ContMDiffSMul.continuousSMul (I := I₃)
     (I' := 𝓘(ℝ, Fin 3 → ℝ).prod 𝓘(ℝ, (Fin 3 → ℝ) →L[ℝ] ℝ)) ∞
   have : ProperSMul SO₃ (T*ℝ³ × SO₃ ⧸ (Lie.coadjointRepresentation ℝ I₃ SO₃).stabilizer c) :=
     properSMul_of_compactSpace _ _
   have := isCancelSMul_levelSubMulAction_specialOrthogonalGroup h hc
-  have := h.isCancelSMul_levelSubMulAction_prod_neg_coadjointOrbitForm (c := c)
-  have hΨ := h.prod_neg_coadjointOrbitForm c
+  have := h.isCancelSMul_levelSubMulAction_prod_coadjointOrbitForm (c := c)
+  have hΨ := h.prod_coadjointOrbitForm c
   have hsum := hΨ.finrank_quotientModelSpace_add_finrank_add_finrank_lieAnnihilator
-    (h.forall_differential_surjective_prod_neg_coadjointOrbitForm
+    (h.forall_differential_surjective_prod_coadjointOrbitForm
       (forall_differential_surjective_momentMap_specialOrthogonalGroup h hc)) hn₀ d₀
     (isSymplectic_symplecticForm.isNondegenerate.prod
-      c.isSymplectic_coadjointOrbitForm.isNondegenerate.neg) p
+      c.isSymplectic_coadjointOrbitForm.isNondegenerate) p
   -- The coadjoint stabilizer of `0` is all of `𝔰𝔬(3)`.
   rw [lieAnnihilator_zero, LieSubalgebra.topEquiv.toLinearEquiv.finrank_eq] at hsum
   rw [finrank_groupLieAlgebra_specialOrthogonalGroup_fin_three,

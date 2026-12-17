@@ -36,7 +36,7 @@ symplectic form and exchanges the two hemispheres, so the chart maps the open se
 bijectively onto the points of the phase space with `q₃ < 0`
 (`TauCeti.bijOn_sphericalPendulumLowerParam`), is smooth there, and pulls `ω₀` back to the standard
 form `⟪x, ξ'⟫ - ⟪ξ, x'⟫` of `ℝ² × ℝ²`
-(`TauCeti.stdSymplecticForm_fderiv_sphericalPendulumLowerParam`): it is a Darboux parametrization
+(`TauCeti.canSymplecticForm_fderiv_sphericalPendulumLowerParam`): it is a Darboux parametrization
 of a neighbourhood of the south pole, with `(0, 0) ↦ (-e₃, 0)`.
 
 The reflection fixes `J` and turns the height `q₃` into `-q₃`, so the energy–momentum maps read
@@ -64,7 +64,7 @@ of elliptic–elliptic type in Williamson's classification. At the north pole th
   hemisphere.
 * `TauCeti.bijOn_sphericalPendulumLowerParam`: they parametrize the points of the phase space with
   `q₃ < 0` bijectively.
-* `TauCeti.stdSymplecticForm_fderiv_sphericalPendulumLowerParam`: they are symplectic.
+* `TauCeti.canSymplecticForm_fderiv_sphericalPendulumLowerParam`: they are symplectic.
 * `TauCeti.hessianQuadraticForm_sphericalPendulumHamiltonian_comp_sphericalPendulumLowerParam_zero`,
   `TauCeti.hessianQuadraticForm_angularMomentum_comp_sphericalPendulumLowerParam_zero`: the
   Hessians of `H` and `J` at the south pole in these coordinates.
@@ -182,10 +182,10 @@ private theorem sphericalPendulumLowerParam_eq_comp :
   refine Prod.ext ?_ ?_ <;> ext i <;> fin_cases i <;> simp
 
 /-- The reflection preserves the standard symplectic form of `ℝ³ × ℝ³`. -/
-private theorem stdSymplecticForm_horizontalReflectionPair
+private theorem canSymplecticForm_horizontalReflectionPair
     (u w : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)) :
-    stdSymplecticForm (horizontalReflectionPair u) (horizontalReflectionPair w) =
-      stdSymplecticForm u w := by
+    canSymplecticForm (horizontalReflectionPair u) (horizontalReflectionPair w) =
+      canSymplecticForm u w := by
   simp [LinearIsometryEquiv.inner_map_map]
 
 /-- The reflection maps the upper half `q₃ > 0` of the phase space onto the lower half. -/
@@ -233,17 +233,17 @@ theorem contDiffAt_sphericalPendulumLowerParam {n : WithTop ℕ∞} {z} (hz : �
 `(x, ξ) ↦ (q, p)` pulls the symplectic form `ω₀((a, b), (a', b')) = ⟪a, b'⟫ - ⟪b, a'⟫` of
 `ℝ³ × ℝ³`, whose restriction is the symplectic form of the spherical pendulum, back to the
 standard symplectic form `⟪x, ξ'⟫ - ⟪ξ, x'⟫` of `ℝ² × ℝ²`. -/
-theorem stdSymplecticForm_fderiv_sphericalPendulumLowerParam {z} (hz : ‖z.1‖ < 1)
+theorem canSymplecticForm_fderiv_sphericalPendulumLowerParam {z} (hz : ‖z.1‖ < 1)
     (u w : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2)) :
-    stdSymplecticForm (fderiv ℝ sphericalPendulumLowerParam z u)
-      (fderiv ℝ sphericalPendulumLowerParam z w) = stdSymplecticForm u w := by
+    canSymplecticForm (fderiv ℝ sphericalPendulumLowerParam z u)
+      (fderiv ℝ sphericalPendulumLowerParam z w) = canSymplecticForm u w := by
   have hd : DifferentiableAt ℝ sphericalPendulumUpperParam z :=
     (contDiffAt_sphericalPendulumUpperParam (n := 1) hz).differentiableAt one_ne_zero
   rw [sphericalPendulumLowerParam_eq_comp,
     (horizontalReflectionPair.hasFDerivAt.comp z hd.hasFDerivAt).fderiv]
   simp only [ContinuousLinearMap.comp_apply]
-  exact (stdSymplecticForm_horizontalReflectionPair _ _).trans
-    (stdSymplecticForm_fderiv_sphericalPendulumUpperParam hz u w)
+  exact (canSymplecticForm_horizontalReflectionPair _ _).trans
+    (canSymplecticForm_fderiv_sphericalPendulumUpperParam hz u w)
 
 /-! ### Energy and angular momentum in the canonical coordinates -/
 
@@ -382,27 +382,27 @@ theorem hessianQuadraticForm_angularMomentum_comp_sphericalPendulumLowerParam_ze
 /-! ### The south pole is an elliptic–elliptic point -/
 
 /-- The vectors `(q₁, p₁, q₂, p₂)` dual to the Darboux coordinates
-`Q₁ = (x₁ - ξ₂) / √2`, `P₁ = (x₂ + ξ₁) / √2`, `Q₂ = (x₁ + ξ₂) / √2`, `P₂ = (ξ₁ - x₂) / √2`. -/
+`Q₁ = (x₂ + ξ₁) / √2`, `P₁ = (x₁ - ξ₂) / √2`, `Q₂ = (ξ₁ - x₂) / √2`, `P₂ = (x₁ + ξ₂) / √2`. -/
 private noncomputable def ellipticDarbouxVectors :
     Fin 2 × Fin 2 → EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2) :=
   let c : ℝ := (√2)⁻¹
-  fun i ↦ ![![(EuclideanSpace.single 0 c, EuclideanSpace.single 1 (-c)),
-      (EuclideanSpace.single 1 c, EuclideanSpace.single 0 c)],
-    ![(EuclideanSpace.single 0 c, EuclideanSpace.single 1 c),
-      (EuclideanSpace.single 1 (-c), EuclideanSpace.single 0 c)]] i.1 i.2
+  fun i ↦ ![![(EuclideanSpace.single 1 c, EuclideanSpace.single 0 c),
+      (EuclideanSpace.single 0 c, EuclideanSpace.single 1 (-c))],
+    ![(EuclideanSpace.single 1 (-c), EuclideanSpace.single 0 c),
+      (EuclideanSpace.single 0 c, EuclideanSpace.single 1 c)]] i.1 i.2
 
 private theorem inv_sqrt_two_sq : (√2)⁻¹ ^ 2 = (1 / 2 : ℝ) := by
   rw [inv_pow, Real.sq_sqrt zero_le_two, one_div]
 
 private theorem exists_isDarbouxBasis_coe_eq_ellipticDarbouxVectors :
     ∃ b : Module.Basis (Fin 2 × Fin 2) ℝ (EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2)),
-      (stdSymplecticForm (V := EuclideanSpace ℝ (Fin 2))).IsDarbouxBasis b ∧
+      (canSymplecticForm (V := EuclideanSpace ℝ (Fin 2))).IsDarbouxBasis b ∧
         ⇑b = ellipticDarbouxVectors := by
   have hc : (√2)⁻¹ * (√2)⁻¹ = (1 / 2 : ℝ) := by rw [← sq, inv_sqrt_two_sq]
   refine SymplecticForm.exists_isDarbouxBasis_coe_eq (by simp) (fun i j ↦ ?_) (fun i j ↦ ?_)
     (fun i j ↦ ?_) <;>
   fin_cases i <;> fin_cases j <;>
-  simp [ellipticDarbouxVectors, stdSymplecticForm_apply, EuclideanSpace.inner_single_left] <;>
+  simp [ellipticDarbouxVectors, canSymplecticForm_apply, EuclideanSpace.inner_single_left] <;>
   linarith
 
 /-- **The Hessians at the south pole are elliptic–elliptic.** There is a Darboux basis of
@@ -415,7 +415,7 @@ in the Darboux coordinates `Q₁ = (x₁ - ξ₂) / √2`, `P₁ = (x₂ + ξ₁
 -- of `TauCeti.Geometry.Symplectic.Hamiltonian.SphericalPendulum.FocusFocus`.
 theorem exists_isDarbouxBasis_span_hessian_sphericalPendulumLowerParam_eq_span_elliptic :
     ∃ b : Module.Basis (Fin 2 × Fin 2) ℝ (EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2)),
-      (stdSymplecticForm (V := EuclideanSpace ℝ (Fin 2))).IsDarbouxBasis b ∧
+      (canSymplecticForm (V := EuclideanSpace ℝ (Fin 2))).IsDarbouxBasis b ∧
         Submodule.span ℝ (range ![
           hessianQuadraticForm (sphericalPendulumHamiltonian ∘ sphericalPendulumLowerParam) 0,
           hessianQuadraticForm (angularMomentum (EuclideanSpace.single 0 1)
@@ -437,7 +437,7 @@ theorem exists_isDarbouxBasis_span_hessian_sphericalPendulumLowerParam_eq_span_e
       hessianQuadraticForm_angularMomentum_comp_sphericalPendulumLowerParam_zero,
       EuclideanSpace.real_norm_sq_eq, Fin.sum_univ_two]
     fin_cases k <;>
-    simp [ellipticDarbouxVectors, stdSymplecticForm_apply, EuclideanSpace.inner_single_left]
+    simp [ellipticDarbouxVectors, canSymplecticForm_apply, EuclideanSpace.inner_single_left]
     -- The left side is `(√2)⁻¹ ^ 2 / 2 = 1 / 4` times a sum of squares equal to the right side.
     · linear_combination ((z.1 0 - z.2 1) ^ 2 + (z.2 0 + z.1 1) ^ 2) / 2 * inv_sqrt_two_sq
     · linear_combination ((z.1 0 + z.2 1) ^ 2 + (z.2 0 - z.1 1) ^ 2) / 2 * inv_sqrt_two_sq
@@ -474,7 +474,7 @@ Hessians of `H` and `J` span a Cartan subalgebra of `sp(4, ℝ)`. Its type is el
 Hessians span the space of the two elliptic blocks of a Darboux basis. -/
 theorem
     isNondegenerateRankZeroPoint_sphericalPendulumEnergyMomentum_comp_sphericalPendulumLowerParam :
-    (stdSymplecticForm (V := EuclideanSpace ℝ (Fin 2))).IsNondegenerateRankZeroPoint
+    (canSymplecticForm (V := EuclideanSpace ℝ (Fin 2))).IsNondegenerateRankZeroPoint
       (sphericalPendulumEnergyMomentum ∘ sphericalPendulumLowerParam) 0 := by
   have hF : ContDiffAt ℝ 2 (sphericalPendulumEnergyMomentum ∘ sphericalPendulumLowerParam) 0 :=
     contDiff_sphericalPendulumEnergyMomentum.contDiffAt.comp 0

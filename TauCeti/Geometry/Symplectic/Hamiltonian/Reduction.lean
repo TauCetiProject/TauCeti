@@ -102,15 +102,15 @@ include hpi
 
 /-- **The Hamiltonian equation descends.** Let `p^* η = i^* σ`, let `X` be a Hamiltonian vector
 field of `f` for `σ`, and let `f ∘ i = F ∘ p`. If `di Y = X(i z)`, then `dp Y` satisfies the
-Hamiltonian equation of `F` on the image of `dp`: `η(dp Y, dp v) = dF(dp v)`. No nondegeneracy is
-needed. -/
+Hamiltonian equation of `F` on the image of `dp`: `η(dp Y, dp v) = -dF(dp v)`. No nondegeneracy
+is needed. -/
 theorem eval₂_mfderiv_eq_mvfderiv_of_mpullback_eq (hX : σ.IsHamiltonianVectorField f X)
     (hfF : f ∘ i = F ∘ p) (hf : MDifferentiableAt I 𝓘(ℝ) f (i z))
     (hF : MDifferentiableAt J 𝓘(ℝ) F (p z)) {Y : TangentSpace I₀ z}
     (hY : mfderiv I₀ I i z Y = X (i z)) (v : TangentSpace I₀ z) :
     SmoothBundleForm.eval₂ η (p z) (mfderiv I₀ J p z Y) (mfderiv I₀ J p z v) =
-      mvfderiv J F (p z) (mfderiv I₀ J p z v) := by
-  -- Both sides are `σ(X(i z), di v) = df(di v) = d(f ∘ i)(v) = d(F ∘ p)(v)`.
+      -mvfderiv J F (p z) (mfderiv I₀ J p z v) := by
+  -- Both sides are `σ(X(i z), di v) = -df(di v) = -d(f ∘ i)(v) = -d(F ∘ p)(v)`.
   rw [← SmoothForm.eval₂_mpullback p hp, hpi, SmoothForm.eval₂_mpullback, hY,
     isHamiltonianVectorField_iff.1 hX,
     ← mvfderiv_comp_apply z hf ((hi z).mdifferentiableAt (by simp)), hfF,
@@ -146,13 +146,13 @@ theorem poissonBracket_eq_of_mpullback_eq [FiniteDimensional ℝ E] (hσ : σ.Is
     (htan : σ.hamiltonianVectorField g (i z) ∈ LinearMap.range (mfderiv I₀ I i z).toLinearMap) :
     η.poissonBracket F G (p z) = σ.poissonBracket f g (i z) := by
   obtain ⟨Y, hY⟩ := htan
-  -- `{F, G} = dF(X_G) = dF(dp Y) = d(F ∘ p)(Y) = d(f ∘ i)(Y) = df(X_g) = {f, g}`.
-  rw [η.poissonBracket_eq_mvfderiv, σ.poissonBracket_eq_mvfderiv,
+  -- `{F, G} = -dF(X_G) = -dF(dp Y) = -d(F ∘ p)(Y) = -d(f ∘ i)(Y) = -df(X_g) = {f, g}`.
+  rw [η.poissonBracket_eq_neg_mvfderiv, σ.poissonBracket_eq_neg_mvfderiv,
     ← hη.mfderiv_eq_hamiltonianVectorField_of_mpullback_eq hi hp hpi
       (hσ.isHamiltonianVectorField_hamiltonianVectorField g) hgG hg hG hsurj hY,
     ← mvfderiv_comp_apply z hF ((hp z).mdifferentiableAt (by simp)), ← hfF,
     mvfderiv_comp_apply z hf ((hi z).mdifferentiableAt (by simp))]
-  exact congrArg _ hY
+  exact congrArg (fun w ↦ -mvfderiv I f (i z) w) hY
 
 /-- **Hamiltonian flows descend.** Let `p^* η = i^* σ` with `η` nondegenerate, let `X` be a
 Hamiltonian vector field of `f` for `σ`, and let `f ∘ i = F ∘ p`. If a differentiable curve `γ` in

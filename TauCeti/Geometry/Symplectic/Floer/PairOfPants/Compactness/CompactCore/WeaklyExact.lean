@@ -84,7 +84,7 @@ subsets of `W` lying over `S`, cylindrical on the three ends, with every frozen 
 following property. Let `uₖ` be smooth solutions of `(du - X_{K + δ_{pₖ}})^{0,1} = 0` on `S` for
 `J_{pₖ}(z, u)` and parameters `pₖ ∈ A`, whose end loops converge pointwise to loops `xₖ q`, whose
 symplectic area densities are integrable over `S`, and whose topological energy
-`∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` is at most `E`. Then no bubbling occurs: there are a
+`∫_S uₖ^*ω - ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` is at most `E`. Then no bubbling occurs: there are a
 subsequence `φ`, a limit `p₀ ∈ A` of the parameters `p_{φ n}` and a map `v` such that, along `φ`,
 
 * `v` is `C¹` on `S`, and the solutions converge to `v` on `S`, locally uniformly after applying
@@ -135,7 +135,7 @@ theorem exists_tendstoLocallyUniformlyOn_comp_subseq_pairOfPantsPerturbation_add
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
       (∀ k, (∫ z in thricePuncturedSphereReal, (SmoothBundleForm.eval₂ ω (u k z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) +
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) -
         ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x k q t) ≤ E) →
       ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ p₀ ∈ A, Tendsto (fun n ↦ p (φ n)) atTop (𝓝 p₀) ∧
         ∃ v : ℝ × ℝ → M,

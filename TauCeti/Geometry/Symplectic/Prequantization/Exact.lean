@@ -21,11 +21,11 @@ import TauCeti.Geometry.Manifold.VectorField.Regularity
 /-!
 # The exact prequantum line
 
-A real one-form `θ` defines the connection `d + iθ/ℏ` on the trivial complex line.
+A real one-form `θ` defines the connection `d - iθ/ℏ` on the trivial complex line.
 The connection is encoded by Mathlib's `CovariantDerivative` on the real smooth bundle with
 fibre `ℂ`. It is smooth, commutes with constant complex scalars, and preserves the standard
-Hermitian metric. Its curvature operator at `x` is multiplication by `i dθ/ℏ`, hence by `-iω/ℏ`
-when `ω = -dθ` at `x`, on fields differentiable at `x` and sections `C²` there.
+Hermitian metric. Its curvature operator at `x` is multiplication by `-i dθ/ℏ`, hence by `-iω/ℏ`
+when `ω = dθ` at `x`, on fields differentiable at `x` and sections `C²` there.
 Adding a one-form whose exterior derivative vanishes at `x` preserves this curvature evaluation.
 The construction does not require nondegeneracy of the two-form.
 
@@ -49,21 +49,22 @@ section Basic
 
 variable [IsManifold I 1 M]
 
-/-- The connection `d + iθ/ℏ` on the trivial complex line, regarded as a real
-smooth vector bundle: the trivial connection twisted by `θ` and multiplication by `i/ℏ`.
+/-- The connection `d - iθ/ℏ` on the trivial complex line, regarded as a real
+smooth vector bundle: the trivial connection twisted by `θ` and multiplication by `-i/ℏ`.
 Prequantization uses `0 < ℏ`; the formula is defined at all real scales, with Lean's
 totalized inverse. -/
 def exactPrequantumConnection (θ : SmoothForm I M ℝ 1) (ℏ : ℝ) :
     CovariantDerivative I ℂ (Trivial M ℂ) :=
   (CovariantDerivative.trivial (I := I) ℂ).addOneForm
-    (CovariantDerivative.smulRightOneForm θ fun _ ↦ ℏ⁻¹ • ContinuousLinearMap.lsmul ℝ ℂ Complex.I)
+    (CovariantDerivative.smulRightOneForm θ fun _ ↦
+      ℏ⁻¹ • ContinuousLinearMap.lsmul ℝ ℂ (-Complex.I))
 
 /-- Evaluation of the exact-line connection in its global unit frame. -/
 @[simp]
 theorem exactPrequantumConnection_apply (θ : SmoothForm I M ℝ 1) (ℏ : ℝ)
     (s : M → ℂ) (x : M) (v : TangentSpace I x) :
     exactPrequantumConnection θ ℏ s x v =
-      mvfderiv I s x v + ((θ : RoughForm I M ℝ 1) x ![v] / ℏ) • (Complex.I * s x) := by
+      mvfderiv I s x v - ((θ : RoughForm I M ℝ 1) x ![v] / ℏ) • (Complex.I * s x) := by
   rw [exactPrequantumConnection, CovariantDerivative.addOneForm_smulRightOneForm_apply,
     CovariantDerivative.trivial_apply]
   simp only [smul_apply, ContinuousLinearMap.lsmul_apply, Complex.real_smul, smul_eq_mul,
@@ -78,25 +79,25 @@ theorem exactPrequantumConnection_zero (ℏ : ℝ) :
   ext s x v
   simp only [exactPrequantumConnection_apply, ZeroMemClass.coe_zero, Pi.zero_apply,
     FunLike.coe_zero, zero_div, zero_smul, CovariantDerivative.trivial_apply]
-  exact add_zero _
+  exact sub_zero _
 
-/-- Changing the primitive adds precisely the corresponding imaginary one-form
+/-- Changing the primitive by `β` adds precisely the imaginary one-form `-iβ/ℏ`
 to the line connection. No differentiability of the section is required. -/
 theorem exactPrequantumConnection_add_apply (θ β : SmoothForm I M ℝ 1) (ℏ : ℝ)
     (s : M → ℂ) (x : M) (v : TangentSpace I x) :
     exactPrequantumConnection (θ + β) ℏ s x v =
-      exactPrequantumConnection θ ℏ s x v +
+      exactPrequantumConnection θ ℏ s x v -
         (β.val x ![v] / ℏ) • (Complex.I * s x) := by
   simp only [exactPrequantumConnection_apply, AddMemClass.coe_add, Pi.add_apply,
     _root_.add_apply, add_div, add_smul]
   abel
 
 /-- The endomorphism-valued difference of two exact-line connections is multiplication by
-`i(θ - β)/ℏ`. -/
+`i(β - θ)/ℏ`. -/
 theorem exactPrequantumConnection_difference_apply (θ β : SmoothForm I M ℝ 1) (ℏ : ℝ)
     (x : M) (z : ℂ) (v : TangentSpace I x) :
     ((exactPrequantumConnection θ ℏ).difference (exactPrequantumConnection β ℏ)) x z v =
-      ((θ.val x ![v] - β.val x ![v]) / ℏ) • (Complex.I * z) := by
+      ((β.val x ![v] - θ.val x ![v]) / ℏ) • (Complex.I * z) := by
   have hz : MDifferentiableAt I (I.prod 𝓘(ℝ, ℂ))
       (T% (fun _ ↦ z : Π y, Trivial M ℂ y)) x := by
     simp only [mdifferentiableAt_section_iff, Trivial.fiberBundle_trivializationAt',
@@ -139,7 +140,7 @@ theorem mvfderiv_inner_eq_exactPrequantumConnection (θ : SmoothForm I M ℝ 1) 
         inner ℂ (s x) (exactPrequantumConnection θ ℏ t x v) := by
   rw [mvfderiv_inner_apply hs ht]
   simp only [exactPrequantumConnection_apply, RCLike.inner_apply', Complex.real_smul,
-    map_add, map_mul, Complex.conj_ofReal, Complex.conj_I]
+    map_sub, map_mul, Complex.conj_ofReal, Complex.conj_I]
   ring
 
 /-- The real bundle metric underlying the standard Hermitian metric is parallel. -/
@@ -180,8 +181,8 @@ theorem exactPrequantumConnection_neg_conj_apply (θ : SmoothForm I M ℝ 1) (�
   rw [exactPrequantumConnection_apply, exactPrequantumConnection_apply, ← hc,
     Complex.conjCLE.mvfderiv_comp_apply, hc]
   simp only [NegMemClass.coe_neg, Pi.neg_apply, _root_.neg_apply, neg_div,
-    neg_smul, Function.comp_apply, Complex.real_smul, map_add, map_mul, Complex.conj_ofReal,
-    Complex.conj_I, neg_mul, mul_neg]
+    neg_smul, Function.comp_apply, Complex.real_smul, map_sub, map_mul, Complex.conj_ofReal,
+    Complex.conj_I, neg_mul, mul_neg, sub_neg_eq_add]
 
 end Basic
 
@@ -195,7 +196,7 @@ instance {n : ℕ∞ω} [ENat.LEInfty n] (θ : SmoothForm I M ℝ 1) (ℏ : ℝ)
   refine CovariantDerivative.contMDiffCovariantDerivative_addOneForm_smulRightOneForm
     (cov := CovariantDerivative.trivial (I := I) ℂ) inferInstance θ ?_
   exact contMDiff_const_trivialHom (I := I) (M := M)
-    (ℏ⁻¹ • ContinuousLinearMap.lsmul ℝ ℂ Complex.I : ℂ →L[ℝ] ℂ)
+    (ℏ⁻¹ • ContinuousLinearMap.lsmul ℝ ℂ (-Complex.I) : ℂ →L[ℝ] ℂ)
 
 end Smooth
 
@@ -210,10 +211,10 @@ theorem curvatureOperator_exactPrequantumConnection (θ : SmoothForm I M ℝ 1) 
     (hX : MDiffAt (T% X) x) (hY : MDiffAt (T% Y) x)
     (hs : ContMDiffAt I 𝓘(ℝ, ℂ) 2 s x) :
     (exactPrequantumConnection θ ℏ).curvatureOperator X Y s x =
-      (mextDeriv (θ : RoughForm I M ℝ 1) x ![X x, Y x] / ℏ) • (Complex.I * s x) := by
+      -(mextDeriv (θ : RoughForm I M ℝ 1) x ![X x, Y x] / ℏ) • (Complex.I * s x) := by
   have : IsManifold I (minSmoothness ℝ 2) M := IsManifold.of_le (n := 2) (by simp)
-  -- The exact-line connection is the trivial connection twisted by `θ` and `J = i / ℏ`.
-  let L : ℂ →L[ℝ] ℂ := ℏ⁻¹ • ContinuousLinearMap.lsmul ℝ ℂ Complex.I
+  -- The exact-line connection is the trivial connection twisted by `θ` and `J = -i / ℏ`.
+  let L : ℂ →L[ℝ] ℂ := ℏ⁻¹ • ContinuousLinearMap.lsmul ℝ ℂ (-Complex.I)
   have htriv (f : Π y : M, Trivial M ℂ y) (hf : MDifferentiableAt I 𝓘(ℝ, ℂ) f x) :
       MDifferentiableAt I (I.prod 𝓘(ℝ, ℂ)) (T% f) x := by
     simpa only [mdifferentiableAt_section_iff, Trivial.fiberBundle_trivializationAt',
@@ -234,18 +235,17 @@ theorem curvatureOperator_exactPrequantumConnection (θ : SmoothForm I M ℝ 1) 
   simp [L, div_eq_inv_mul]
   ring
 
-/-- If `σ = -dθ` at `x`, the curvature operator at `x` acts by `-iσ(X, Y)/ℏ` on
+/-- If `σ = dθ` at `x`, the curvature operator at `x` acts by `-iσ(X, Y)/ℏ` on
 fields differentiable at `x` and sections `C²` there. -/
-theorem curvatureOperator_exactPrequantumConnection_of_mextDeriv_eq_neg
+theorem curvatureOperator_exactPrequantumConnection_of_mextDeriv_eq
     (θ : SmoothForm I M ℝ 1) (σ : SmoothForm I M ℝ 2) (ℏ : ℝ)
     {X Y : Π x : M, TangentSpace I x} {s : M → ℂ} {x : M}
-    (hθ : mextDeriv θ.val x = -σ.val x)
+    (hθ : mextDeriv θ.val x = σ.val x)
     (hX : MDiffAt (T% X) x) (hY : MDiffAt (T% Y) x)
     (hs : ContMDiffAt I 𝓘(ℝ, ℂ) 2 s x) :
     (exactPrequantumConnection θ ℏ).curvatureOperator X Y s x =
       -(σ.val x ![X x, Y x] / ℏ) • (Complex.I * s x) := by
   rw [curvatureOperator_exactPrequantumConnection θ ℏ hX hY hs, hθ]
-  rw [_root_.neg_apply, neg_div]
 
 /-- Adding a one-form whose exterior derivative vanishes at `x` preserves the curvature operator
 there on fields differentiable at `x` and sections `C²` there. -/
@@ -270,12 +270,12 @@ section CurvatureTensor
 
 variable [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M]
 
-/-- The curvature tensor is multiplication by `i dθ/ℏ` on the complex fibre. -/
+/-- The curvature tensor is multiplication by `-i dθ/ℏ` on the complex fibre. -/
 @[simp]
 theorem curvatureTensor_exactPrequantumConnection (θ : SmoothForm I M ℝ 1) (ℏ : ℝ)
     (x : M) (u v : TangentSpace I x) (z : ℂ) :
     (exactPrequantumConnection θ ℏ).curvatureTensor x u v z =
-      ((mextDerivₗ I 1 θ).val x ![u, v] / ℏ) • (Complex.I * z) := by
+      -((mextDerivₗ I 1 θ).val x ![u, v] / ℏ) • (Complex.I * z) := by
   obtain ⟨X, hX, rfl⟩ := FiberBundle.exists_contMDiff_section_eq I E ∞ u
   obtain ⟨Y, hY, rfl⟩ := FiberBundle.exists_contMDiff_section_eq I E ∞ v
   have hz : ContMDiff I (I.prod 𝓘(ℝ, ℂ)) ∞ (T% (fun _ ↦ z : Π y, Trivial M ℂ y)) := fun y ↦ by

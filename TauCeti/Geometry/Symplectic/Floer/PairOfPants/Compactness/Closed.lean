@@ -39,7 +39,7 @@ once its hypotheses are checked for the pair of pants.
   and the target point (`TauCeti.Floer.contMDiffAt_uncurry_pairOfPantsPerturbation`). The
   almost complex structures read in the charts are assumed `C²`.
 * **The energy bound.** The energy of a solution over any part of `S` is at most its topological
-  energy `∫_S u^*ω + ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt` plus `B₀ + B₁ + B_∞`
+  energy `∫_S u^*ω - ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt` plus `B₀ + B₁ + B_∞`
   (`IsNondegenerate.setIntegral_floerEnergyDensity_pairOfPantsPerturbation_le` in the namespace
   `TauCeti.SmoothTwoForm`). The energy density of a solution with converging end loops and
   integrable area density is integrable
@@ -279,7 +279,7 @@ read in the chart at every point of `M`. Let `e : M → F` be injective and diff
 vector fields of the two components of `K` be at most `L`. There is a threshold `δ > 0` with the
 following property. Let `uₖ` be `C³` solutions of `(du - X_K)^{0,1} = 0` on `S` for `J(z, u)`,
 whose end loops `t ↦ uₖ(φ_q(±R + i t))` converge pointwise to loops `xₖ(q)` as `R → ∞`, with
-integrable area density and topological energy `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ(q)(t)) dt ≤ A`,
+integrable area density and topological energy `∫_S uₖ^*ω - ∑ q, ±∫₀¹ H_q(t, xₖ(q)(t)) dt ≤ A`,
 and let `Ω ⊆ D` be open; finiteness of their energy is not assumed. Then there are a
 subsequence `φ` and a finite set `Z ⊆ Ω` with `#Z * δ ≤ A + B₀ + B₁ + B_∞` such that, along `φ`,
 every disc about a point of `Z` eventually carries energy at least `δ`, the energy densities are
@@ -315,7 +315,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pairO
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
       (∀ k, (∫ z in thricePuncturedSphereReal, (SmoothBundleForm.eval₂ ω (u k z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) +
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) -
         ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x k q t) ≤ A) →
       ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ Z : Finset (ℝ × ℝ), ↑Z ⊆ Ω ∧
         Z.card * δ ≤ A + ∑ q, B q ∧

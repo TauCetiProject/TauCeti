@@ -29,7 +29,7 @@ caps of its ends to its energy.
   sum of their areas (`TauCeti.Floer.RawCap.area_glue₃`), and likewise for cap classes
   (`TauCeti.Floer.SphericalCapClass.area_glue₃`). For the capped action of cap classes this is
   `TauCeti.Floer.SphericalCapClass.action_glue₃`: the action of the glued cap class is the sum of
-  the actions of the three input cap classes minus the integral over `w`, up to the change of the
+  the actions of the three input cap classes plus the integral over `w`, up to the change of the
   Hamiltonian terms.
 * **Two smooth pairs of pants sewn together.** If the four-holed sphere `W` is a smooth pair of
   pants `w` with a smooth pair of pants `w'` sewn into its first input, then gluing caps along `W`
@@ -264,7 +264,7 @@ theorem area_glue₃_right {w w' : ℝ × ℝ → M}
 smooth based homotopy from `γ₀` to the iterated collared concatenation of `γ₁`, `γ₂` and `γ₃`.
 Gluing cap classes `q₁`, `q₂`, `q₃` of the inputs along it gives a cap class of `γ₀` whose action,
 for the Hamiltonian `Ham₀` at the output, is the sum of the actions of `q₁`, `q₂` and `q₃`, for the
-Hamiltonians `Ham₁`, `Ham₂` and `Ham₃` at the inputs, minus the integral of `σ` over `w`, plus the
+Hamiltonians `Ham₁`, `Ham₂` and `Ham₃` at the inputs, plus the integral of `σ` over `w` and the
 change of the Hamiltonian terms. -/
 theorem action_glue₃ {w : ℝ × ℝ → M}
     (hw : IsSmoothBasedHomotopy I γ₀ ((γ₁.collaredTrans γ₂).collaredTrans γ₃) w)
@@ -273,12 +273,12 @@ theorem action_glue₃ {w : ℝ × ℝ → M}
     action hσ hdσ hω Ham₀ h₀ (glue₃ (hw.homotopyClass ≫
         inv (Path.collaredTransHom (γ₁.collaredTrans γ₂) γ₃) ≫
           HSpace.pathHmul (inv (Path.collaredTransHom γ₁ γ₂) :) (𝟙 _)) q₁ q₂ q₃) =
-      action hσ hdσ hω Ham₁ h₁ q₁ + action hσ hdσ hω Ham₂ h₂ q₂ + action hσ hdσ hω Ham₃ h₃ q₃ -
+      action hσ hdσ hω Ham₁ h₁ q₁ + action hσ hdσ hω Ham₂ h₂ q₂ + action hσ hdσ hω Ham₃ h₃ q₃ +
           rectangleIntegral σ w (0, 0) (1, 1) +
         ((∫ t in 0..1, Ham₀ t (γ₀.extend t)) - (∫ t in 0..1, Ham₁ t (γ₁.extend t)) -
           (∫ t in 0..1, Ham₂ t (γ₂.extend t)) - ∫ t in 0..1, Ham₃ t (γ₃.extend t)) := by
-  rw [action_eq_neg_area_add, action_eq_neg_area_add, action_eq_neg_area_add,
-    action_eq_neg_area_add, area_glue₃ hω h₀ h₁ h₂ h₃ hw]
+  rw [action_eq_area_add, action_eq_area_add, action_eq_area_add,
+    action_eq_area_add, area_glue₃ hω h₀ h₁ h₂ h₃ hw]
   ring
 
 end SphericalCapClass

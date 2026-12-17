@@ -19,7 +19,7 @@ in an orthonormal basis `b` of `V`. Together they form the map
 `(H, L, A₁, A₂) : V × V → ℝ⁴` (`TauCeti.keplerFirstIntegrals`).
 
 Each of them Poisson-commutes with `H`
-(`TauCeti.stdSymplecticForm_poissonBracket_keplerFirstIntegrals`). On the four-dimensional phase
+(`TauCeti.canSymplecticForm_poissonBracket_keplerFirstIntegrals`). On the four-dimensional phase
 space they cannot all be independent: they satisfy the length identity
 
 `A₁² + A₂² = (m κ)² + 2 m H L²`
@@ -274,9 +274,9 @@ variable [FiniteDimensional ℝ V]
 
 /-- **The four Kepler integrals are first integrals.** Off the collision set, each component of
 `(H, L, A₁, A₂)` Poisson-commutes with the Kepler Hamiltonian `H`. -/
-theorem stdSymplecticForm_poissonBracket_keplerFirstIntegrals (hm : m ≠ 0) {x : V × V}
+theorem canSymplecticForm_poissonBracket_keplerFirstIntegrals (hm : m ≠ 0) {x : V × V}
     (hq : x.1 ≠ 0) (i : Fin 4) :
-    (stdSymplecticForm (V := V)).poissonBracket (fun y ↦ keplerFirstIntegrals b m κ y i)
+    (canSymplecticForm (V := V)).poissonBracket (fun y ↦ keplerFirstIntegrals b m κ y i)
       (centralForceHamiltonian m fun r ↦ -κ / r) x = 0 := by
   match i with
   | 0 =>
@@ -284,15 +284,15 @@ theorem stdSymplecticForm_poissonBracket_keplerFirstIntegrals (hm : m ≠ 0) {x 
     exact SymplecticForm.poissonBracket_self _ _ _
   | 1 =>
     simp only [keplerFirstIntegrals_one]
-    have h := stdSymplecticForm_poissonBracket_centralForceHamiltonian_angularMomentum
+    have h := canSymplecticForm_poissonBracket_centralForceHamiltonian_angularMomentum
       (m := m) (U := fun r ↦ -κ / r) (x := x) (b 0) (b 1)
     rw [← SymplecticForm.neg_poissonBracket] at h
     exact neg_eq_zero.1 h
   | 2 =>
     simp only [keplerFirstIntegrals_two]
-    exact stdSymplecticForm_poissonBracket_inner_rungeLenz hm κ (b 0) hq
+    exact canSymplecticForm_poissonBracket_inner_rungeLenz hm κ (b 0) hq
   | 3 =>
     simp only [keplerFirstIntegrals_three]
-    exact stdSymplecticForm_poissonBracket_inner_rungeLenz hm κ (b 1) hq
+    exact canSymplecticForm_poissonBracket_inner_rungeLenz hm κ (b 1) hq
 
 end TauCeti

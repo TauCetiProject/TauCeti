@@ -68,7 +68,7 @@ coordinates; the boundary terms along the angular sides cancel by periodicity, a
 circles `±s = 1` vanish with the cutoff. For `R ≥ 1` and a map `u` which is `C¹` on an open set
 containing `S_R`, for instance on `S`, this gives
 
-`∫_{S_R} E = ∫_{S_R} u^*ω + β(R - 1) ∑ q, ±∫₀¹ H_q(t, u(φ_q(±R + i t))) dt - ∫_{S_R} R_K(u)`,
+`∫_{S_R} E = ∫_{S_R} u^*ω - β(R - 1) ∑ q, ±∫₀¹ H_q(t, u(φ_q(±R + i t))) dt + ∫_{S_R} R_K(u)`,
 
 with the sign `+` on the input ends `0`, `1` and `-` on the output end `∞`. Here the area density
 `ω(∂_s u, ∂_t u)` is continuous near `S_R`, so integrable over the compact set `S_R`, and so is the
@@ -76,7 +76,7 @@ energy density, since it differs from the area density by the curvature and the 
 derivative `d(K(u))`, which is continuous near `S_R`. Since nothing is assumed of `u` away from
 `S_R`, the identity applies to the pieces of a map defined on a larger surface into which the
 pair of pants is glued, such as the plumbed four-punctured sphere. With the curvature bound, the
-energy over `S_R` therefore differs from the area plus the Hamiltonian boundary terms by at most
+energy over `S_R` therefore differs from the area minus the Hamiltonian boundary terms by at most
 `B₀ + B₁ + B_∞`, uniformly in `R`. Letting `R → ∞`
 gives the energy identity on the whole pair of pants, in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Asymptotic`.
@@ -85,7 +85,7 @@ The ends need not be truncated at a common height. Over the truncation at height
 (`TauCeti.ThricePuncturedSphere.truncationAt`), where `±s ≤ R q` on the end `q`, the same argument
 gives
 
-`∫ E = ∫ u^*ω + ∑ q, β(R q - 1) (±∫₀¹ H_q(t, u(φ_q(±R q + i t))) dt) - ∫ R_K(u)`
+`∫ E = ∫ u^*ω - ∑ q, β(R q - 1) (±∫₀¹ H_q(t, u(φ_q(±R q + i t))) dt) + ∫ R_K(u)`
 
 (`SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_pairOfPantsPerturbation_truncationAt`),
 of which the identity on `S_R` is the case of equal heights. With the height `c ≤ R` on one end
@@ -97,14 +97,14 @@ truncated plumbed four-punctured sphere, on which `u` need not extend beyond the
 The two-sided constant `B₀ + B₁ + B_∞` does not behave well under a change of normalization
 `H_q ↦ H_q + c_q(t)`, which leaves the Floer equation unchanged and shifts the actions of the ends
 by `∫₀¹ c_q`. A one-sided constant transforms correctly. Let `h_q` be functions of time,
-integrable over one period, with `h_q ≤ H_q` on the input ends and `H_∞ ≤ h_∞` on the output end.
+integrable over one period, with `H_q ≤ h_q` on the input ends and `h_∞ ≤ H_∞` on the output end.
 In the coordinates of the end `q` the curvature, multiplied by the Jacobian of the end chart, is
 `±β'(±s - 1) H_q(t)`, and `β' ≥ 0` has integral one. Since the curvature is supported in the
 disjoint images of the strips of the ends, the change of variables formula gives
 
-`∫₀¹ h_0 + ∫₀¹ h_1 - ∫₀¹ h_∞ ≤ ∫_S R_K(u)`.
+`∫_S R_K(u) ≤ ∫₀¹ h_0 + ∫₀¹ h_1 - ∫₀¹ h_∞`.
 
-For the best choices `h_q = inf H_q(t, ·)` on the inputs and `h_∞ = sup H_∞(t, ·)`, when they are
+For the best choices `h_q = sup H_q(t, ·)` on the inputs and `h_∞ = inf H_∞(t, ·)`, when they are
 integrable, this is the estimate of Schwarz.
 
 ## Main results
@@ -142,9 +142,9 @@ integrable, this is the estimate of Schwarz.
   resulting energy bound, uniform in the truncation; the manifold version is
   `IsNondegenerate.abs_integral_floerEnergyDensity_pairOfPantsPerturbation_truncation_sub_le` in
   the namespace `SmoothTwoForm`.
-* `SmoothTwoForm.sum_mul_integral_le_setIntegral_hamiltonianCurvature_pairOfPantsPerturbation`:
+* `SmoothTwoForm.setIntegral_hamiltonianCurvature_pairOfPantsPerturbation_le_sum_mul_integral`:
   the one-sided curvature bound, for a manifold target; the vector-space case is
-  `SymplecticForm.sum_mul_integral_le_setIntegral_hamiltonianCurvature_pairOfPantsPerturbation`.
+  `SymplecticForm.setIntegral_hamiltonianCurvature_pairOfPantsPerturbation_le_sum_mul_integral`.
 
 ## References
 
@@ -564,22 +564,22 @@ private theorem setIntegral_deriv_smoothTransition_endSign (q : Puncture) :
     smoothTransition.integral_deriv_mul_sub, abs_endSign, inv_one]
 
 /-- **The one-sided curvature bound on one end, for a manifold target.** If `h` is a function of
-time, integrable over one period, with `±h(t) ≤ ±H_q(t, x)` for the sign of the end `q`, then along
+time, integrable over one period, with `±H_q(t, x) ≤ ±h(t)` for the sign of the end `q`, then along
 every map `u` continuous on `S` the curvature of the pair-of-pants perturbation over the image of
-the strip of the end `q` integrates to at least `±∫₀¹ h`. In the coordinates of the end the
+the strip of the end `q` integrates to at most `±∫₀¹ h`. In the coordinates of the end the
 curvature, multiplied by the Jacobian of the end chart, is `±β'(±s - 1) H_q(t)`, and `β' ≥ 0` has
 integral one. -/
-private theorem endSign_mul_integral_le_setIntegral_image_endChart (ω : SmoothTwoForm I M)
+private theorem setIntegral_image_endChart_le_endSign_mul_integral (ω : SmoothTwoForm I M)
     (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q))) {q : Puncture}
     {h : ℝ → ℝ} (hh : IntervalIntegrable h volume 0 1)
-    (hhH : ∀ t x, q.endSign * h t ≤ q.endSign * H q t x) {u : ℝ × ℝ → M}
+    (hHh : ∀ t x, q.endSign * H q t x ≤ q.endSign * h t) {u : ℝ × ℝ → M}
     (hu : ContinuousOn u thricePuncturedSphereReal) :
-    q.endSign * ∫ t in (0 : ℝ)..1, h t ≤
-      ∫ z in endChart q '' endStrip q, ω.hamiltonianCurvature
+    ∫ z in endChart q '' endStrip q, ω.hamiltonianCurvature
         (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
-        z (u z) := by
+        z (u z) ≤
+      q.endSign * ∫ t in (0 : ℝ)..1, h t := by
   -- Lebesgue measure on `ℝ × ℝ` is the product measure, an additive Haar measure.
   have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
   have hmeas := measurableSet_endStrip q
@@ -598,8 +598,8 @@ private theorem endSign_mul_integral_le_setIntegral_image_endChart (ω : SmoothT
       (hg.intervalIntegrable one_ne_zero (t := 0)
         ((zero_add (1 : ℝ)).symm ▸ hh.congr_ae ((ae_restrict_mem measurableSet_uIoc).mono hgh))
         _ _)
-  have hgH (t : ℝ) (x : M) : q.endSign * g t ≤ q.endSign * H q t x := by
-    have := hhH (toIocMod one_pos 0 t) x
+  have hgH (t : ℝ) (x : M) : q.endSign * H q t x ≤ q.endSign * g t := by
+    have := hHh (toIocMod one_pos 0 t) x
     rwa [← self_sub_toIocDiv_zsmul, (hH q).sub_zsmul_eq] at this
   have hgint : ∫ t in (0 : ℝ)..1, h t = ∫ t in Ico (-1 / 2 : ℝ) (1 / 2), g t := by
     rw [intervalIntegral.integral_congr_ae (ae_of_all _ hgh), integral_Ico_eq_integral_Ioo,
@@ -609,51 +609,50 @@ private theorem endSign_mul_integral_le_setIntegral_image_endChart (ω : SmoothT
   have hβ : Integrable fun s : ℝ ↦ deriv smoothTransition (q.endSign * s - 1) :=
     (smoothTransition.integrable_deriv.comp_sub_right 1).comp_mul_left' q.endSign_ne_zero
   rw [integral_image_eq_integral_abs_det_fderiv_smul volume hmeas hφ (injOn_endChart q)]
-  calc q.endSign * ∫ t in (0 : ℝ)..1, h t
-      = ∫ ζ in endStrip q,
+  calc _ ≤ ∫ ζ in endStrip q,
           deriv smoothTransition (q.endSign * ζ.1 - 1) * (q.endSign * g ζ.2) := by
-        rw [Measure.volume_eq_prod, endStrip_def,
-          setIntegral_prod_mul (fun s ↦ deriv smoothTransition (q.endSign * s - 1))
-            (fun t ↦ q.endSign * g t), integral_const_mul,
-          setIntegral_deriv_smoothTransition_endSign, one_mul, hgint]
-    _ ≤ _ := by
         refine setIntegral_mono_on ?_ ?_ hmeas fun ζ hζ ↦ ?_
-        · rw [IntegrableOn, Measure.volume_eq_prod, endStrip_def, ← Measure.prod_restrict]
-          exact hβ.restrict.mul_prod (hgi.const_mul _)
         · refine (integrableOn_image_iff_integrableOn_abs_det_fderiv_smul volume hmeas hφ
             (injOn_endChart q) _).1
             ((integrableOn_hamiltonianCurvature_pairOfPantsPerturbation ω hH hHs hu).mono_set ?_)
           rintro _ ⟨ζ, hζ, rfl⟩
           exact endChart_mem_thricePuncturedSphereReal (endSign_mul_pos_of_mem_endStrip hζ).le
+        · rw [IntegrableOn, Measure.volume_eq_prod, endStrip_def, ← Measure.prod_restrict]
+          exact hβ.restrict.mul_prod (hgi.const_mul _)
         · -- In the coordinates of the end the curvature is `±β'(±s - 1) H_q(t)`.
           rw [abs_of_pos (det_fderiv_endChart_pos q ζ), smul_eq_mul,
             det_mul_hamiltonianCurvature_pairOfPantsPerturbation_endChart ω hH hHs
               (endSign_mul_pos_of_mem_endStrip hζ)]
-          exact (mul_le_mul_of_nonneg_left (hgH ζ.2 (u (endChart q ζ)))
-            smoothTransition.monotone.deriv_nonneg).trans_eq (by ring)
+          exact (le_of_eq (by ring)).trans (mul_le_mul_of_nonneg_left (hgH ζ.2 (u (endChart q ζ)))
+            smoothTransition.monotone.deriv_nonneg)
+    _ = q.endSign * ∫ t in (0 : ℝ)..1, h t := by
+        rw [Measure.volume_eq_prod, endStrip_def,
+          setIntegral_prod_mul (fun s ↦ deriv smoothTransition (q.endSign * s - 1))
+            (fun t ↦ q.endSign * g t), integral_const_mul,
+          setIntegral_deriv_smoothTransition_endSign, one_mul, hgint]
 
 /-- **The one-sided curvature bound on the pair of pants, for a manifold target.** Let `h_q` be
-functions of time, integrable over one period, with `h_q ≤ H_q` on the input ends and `H_∞ ≤ h_∞`
-on the output end, that is `±h_q(t) ≤ ±H_q(t, x)`. Along every map `u` continuous on `S`, the
+functions of time, integrable over one period, with `H_q ≤ h_q` on the input ends and `h_∞ ≤ H_∞`
+on the output end, that is `±H_q(t, x) ≤ ±h_q(t)`. Along every map `u` continuous on `S`, the
 integrated curvature of the pair-of-pants perturbation of period-one `C¹` Hamiltonians `H_q` on a
 manifold with a two-form satisfies
 
-`∫₀¹ h_0 + ∫₀¹ h_1 - ∫₀¹ h_∞ ≤ ∫_S R_K(u)`.
+`∫_S R_K(u) ≤ ∫₀¹ h_0 + ∫₀¹ h_1 - ∫₀¹ h_∞`.
 
 Unlike the two-sided bound `|∫_S R_K(u)| ≤ B_0 + B_1 + B_∞`, it needs no bound on `|H_q|`, and
 the constant transforms correctly under a change of normalization `H_q ↦ H_q + c_q(t)`, which
 shifts the actions of the ends by `∫₀¹ c_q`. -/
-theorem sum_mul_integral_le_setIntegral_hamiltonianCurvature_pairOfPantsPerturbation
+theorem setIntegral_hamiltonianCurvature_pairOfPantsPerturbation_le_sum_mul_integral
     (ω : SmoothTwoForm I M) (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
     {h : Puncture → ℝ → ℝ} (hh : ∀ q, IntervalIntegrable (h q) volume 0 1)
-    (hhH : ∀ q t x, q.endSign * h q t ≤ q.endSign * H q t x) {u : ℝ × ℝ → M}
+    (hHh : ∀ q t x, q.endSign * H q t x ≤ q.endSign * h q t) {u : ℝ × ℝ → M}
     (hu : ContinuousOn u thricePuncturedSphereReal) :
-    ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, h q t ≤
-      ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
+    ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
         (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
-        z (u z) := by
+        z (u z) ≤
+      ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, h q t := by
   have := Measure.prod.instIsAddHaarMeasure (volume : Measure ℝ) (volume : Measure ℝ)
   have hR := integrableOn_hamiltonianCurvature_pairOfPantsPerturbation ω hH hHs hu
   have hsub (q : Puncture) : endChart q '' endStrip q ⊆ thricePuncturedSphereReal := by
@@ -665,7 +664,7 @@ theorem sum_mul_integral_le_setIntegral_hamiltonianCurvature_pairOfPantsPerturba
     integral_iUnion_fintype measurableSet_image_endChart_endStrip pairwise_disjoint_image_endChart
       fun q ↦ hR.mono_set (hsub q)]
   · exact Finset.sum_le_sum fun q _ ↦
-      endSign_mul_integral_le_setIntegral_image_endChart ω hH hHs (hh q) (hhH q) hu
+      setIntegral_image_endChart_le_endSign_mul_integral ω hH hHs (hh q) (hHh q) hu
   · have hlt (q : Puncture) : (positiveEndCoord q z).1 < 1 := by
       by_contra! hq
       exact hz.2 (mem_iUnion.2 ⟨q, mem_image_endChart hz.1 (by linarith)⟩)
@@ -678,8 +677,8 @@ variable [FiniteDimensional ℝ E] {ω : SmoothTwoForm I M}
 
 /-- **The energy identity over a rectangle of an end, for a manifold target.** Over the image in
 `S` of a rectangle `[a₁, b₁] × [-1/2, 1/2)` of the part `±s > 1/2` of the end `q`, the Floer
-energy is the symplectic area, plus the integrals of the Hamiltonian term `β(±s - 1) H_q(t)` over
-the outgoing boundary circle minus the incoming one, minus the integrated curvature. The map `u`
+energy is the symplectic area, minus the integrals of the Hamiltonian term `β(±s - 1) H_q(t)` over
+the outgoing boundary circle minus the incoming one, plus the integrated curvature. The map `u`
 need only be `C¹` on an open set `V` containing the image of the whole strip `[a₁, b₁] × ℝ`. -/
 private theorem IsNondegenerate.integral_floerEnergyDensity_image_endChart
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
@@ -693,11 +692,11 @@ private theorem IsNondegenerate.integral_floerEnergyDensity_image_endChart
         u z =
       (∫ z in endChart q '' (Icc a₁ b₁ ×ˢ Ico (-1 / 2) (1 / 2)),
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
         ((∫ t in (-1 / 2 : ℝ)..1 / 2,
             smoothTransition (q.endSign * b₁ - 1) * H q t (u (endChart q (b₁, t)))) -
           ∫ t in (-1 / 2 : ℝ)..1 / 2,
-            smoothTransition (q.endSign * a₁ - 1) * H q t (u (endChart q (a₁, t)))) -
+            smoothTransition (q.endSign * a₁ - 1) * H q t (u (endChart q (a₁, t)))) +
         ∫ z in endChart q '' (Icc a₁ b₁ ×ˢ Ico (-1 / 2) (1 / 2)), ω.hamiltonianCurvature
           (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
@@ -750,8 +749,8 @@ private theorem IsNondegenerate.integral_floerEnergyDensity_image_endChart
     intervalIntegral.integral_const_mul, intervalIntegral.integral_const_mul]
 
 /-- **The energy identity on an end piece, for a manifold target.** Over the end piece
-`1 ≤ ±s ≤ R` of the end `q`, the Floer energy is the symplectic area, plus `±β(R - 1)` times the
-integral of `H_q(t)` over the boundary circle `±s = R`, minus the integrated curvature, for a map
+`1 ≤ ±s ≤ R` of the end `q`, the Floer energy is the symplectic area, minus `±β(R - 1)` times the
+integral of `H_q(t)` over the boundary circle `±s = R`, plus the integrated curvature, for a map
 `u` which is `C¹` on an open set containing the image of the part `0 < ±s ≤ R` of the end. -/
 private theorem IsNondegenerate.integral_floerEnergyDensity_image_endPiece
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
@@ -765,9 +764,9 @@ private theorem IsNondegenerate.integral_floerEnergyDensity_image_endPiece
         u z =
       (∫ z in endChart q '' endPiece q R,
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
         smoothTransition (R - 1) *
-          (q.endSign * ∫ t in (-1 / 2 : ℝ)..1 / 2, H q t (u (endChart q (q.endSign * R, t)))) -
+          (q.endSign * ∫ t in (-1 / 2 : ℝ)..1 / 2, H q t (u (endChart q (q.endSign * R, t)))) +
         ∫ z in endChart q '' endPiece q R, ω.hamiltonianCurvature
           (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
@@ -825,10 +824,10 @@ finite-dimensional manifold with a nondegenerate two-form, with components `K_s(
 `K_t(z) = K(z)(i)` in the global coordinate `z = s + i t` of `ℂ`, let `R q ≥ 1` be heights on the
 three ends, and let `u` be a map which is `C¹` on an open set `V` containing the truncation `S_R`
 at these heights (`TauCeti.ThricePuncturedSphere.truncationAt`). Then the Floer energy over `S_R`
-is the symplectic area, plus the signed sum over the three ends of `β(R q - 1)` times the integral
-of `H_q(t)` along the boundary circle `±s = R q`, minus the integrated curvature:
+is the symplectic area, minus the signed sum over the three ends of `β(R q - 1)` times the integral
+of `H_q(t)` along the boundary circle `±s = R q`, plus the integrated curvature:
 
-`∫_{S_R} E = ∫_{S_R} u^*ω + ∑ q, β(R q - 1) (±∫₀¹ H_q(t, u(φ_q(±R q + i t))) dt) - ∫_{S_R} R_K(u)`.
+`∫_{S_R} E = ∫_{S_R} u^*ω - ∑ q, β(R q - 1) (±∫₀¹ H_q(t, u(φ_q(±R q + i t))) dt) + ∫_{S_R} R_K(u)`.
 
 Here `φ_q` is the end lift of `q`, the sign is `+` on the input ends `0` and `1` and `-` on the
 output end `∞`, and `β = smoothTransition` is the cutoff of the perturbation. The energy, area and
@@ -847,10 +846,10 @@ theorem IsNondegenerate.integral_floerEnergyDensity_pairOfPantsPerturbation_trun
         u z =
       (∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncationAt R,
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
         (∑ q, smoothTransition (R q - 1) * (q.endSign * ∫ t in (0 : ℝ)..1,
           H q t (u (Complex.equivRealProdCLM
-            (q.cylindricalEndLift (↑(q.endSign * R q) + ↑t * Complex.I)))))) -
+            (q.cylindricalEndLift (↑(q.endSign * R q) + ↑t * Complex.I)))))) +
         ∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncationAt R, ω.hamiltonianCurvature
           (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
@@ -906,7 +905,7 @@ theorem IsNondegenerate.integral_floerEnergyDensity_pairOfPantsPerturbation_trun
   rw [hsplit _ hE, hsplit _ harea, hsplit _ hcurv, hCE, hCR,
     Finset.sum_congr rfl fun q _ => hω.integral_floerEnergyDensity_image_endPiece hH hHs hVo
       (fun z h₀ h₁ ↦ hTV (endChart_mem_preimage_truncationAt hR₀ h₀ h₁)) hu (hR q),
-    Finset.sum_sub_distrib, Finset.sum_add_distrib]
+    Finset.sum_add_distrib, Finset.sum_sub_distrib]
   simp only [intervalIntegral_endChart_boundary_eq hH]
   ring
 
@@ -915,11 +914,11 @@ pair-of-pants perturbation of period-one `C¹` Hamiltonians `H_q` on a finite-di
 with a nondegenerate two-form, with components `K_s(z) = K(z)(1)` and `K_t(z) = K(z)(i)` in the
 global coordinate `z = s + i t` of `ℂ`, and let `u` be a map which is `C¹` on an open set `V`
 containing the truncation `S_R` of `S`, for instance on `S` itself. For `R ≥ 1`, the Floer energy
-over `S_R` is the symplectic area, plus `β(R - 1)` times
+over `S_R` is the symplectic area, minus `β(R - 1)` times
 the signed sum over the three ends of the integrals of `H_q(t)` along the boundary circles
-`±s = R`, minus the integrated curvature:
+`±s = R`, plus the integrated curvature:
 
-`∫_{S_R} E = ∫_{S_R} u^*ω + β(R - 1) ∑ q, ±∫₀¹ H_q(t, u(φ_q(±R + i t))) dt - ∫_{S_R} R_K(u)`.
+`∫_{S_R} E = ∫_{S_R} u^*ω - β(R - 1) ∑ q, ±∫₀¹ H_q(t, u(φ_q(±R + i t))) dt + ∫_{S_R} R_K(u)`.
 
 Here `φ_q` is the end lift of `q`, the sign is `+` on the input ends `0` and `1` and `-` on the
 output end `∞`, and `β = smoothTransition` is the cutoff of the perturbation, so `β(R - 1) = 1`
@@ -940,10 +939,10 @@ theorem IsNondegenerate.integral_floerEnergyDensity_pairOfPantsPerturbation_trun
         u z =
       (∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation R,
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
         smoothTransition (R - 1) * (∑ q, q.endSign * ∫ t in (0 : ℝ)..1,
           H q t (u (Complex.equivRealProdCLM
-            (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I))))) -
+            (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I))))) +
         ∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation R, ω.hamiltonianCurvature
           (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
@@ -955,9 +954,9 @@ theorem IsNondegenerate.integral_floerEnergyDensity_pairOfPantsPerturbation_trun
 /-- **The energy identity on a truncated pair of pants with one end cut short, for a manifold
 target.** Let `1 ≤ c ≤ R`, and cut the truncation `S_R` along the circle `±s = c` of the end `q`,
 keeping the part `±s ≤ c`. For a map `u` which is `C¹` on an open set `V` containing this region,
-the Floer energy over it is the symplectic area, plus `β(R - 1)` times the signed integrals of the
-Hamiltonians of the two other ends along their circles `±s = R`, plus `β(c - 1)` times the signed
-integral of `H_q` along the cut, minus the integrated curvature. Nothing is assumed about `u`
+the Floer energy over it is the symplectic area, minus `β(R - 1)` times the signed integrals of the
+Hamiltonians of the two other ends along their circles `±s = R`, minus `β(c - 1)` times the signed
+integral of `H_q` along the cut, plus the integrated curvature. Nothing is assumed about `u`
 beyond the cut, which is how this applies to a pair of pants glued into a larger domain along
 the end `q`. This is the manifold-target form of the identity with one end cut short in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Action`, with the area of `u` in place of the
@@ -978,13 +977,13 @@ theorem IsNondegenerate.integral_floerEnergyDensity_pairOfPantsPerturbation_inte
       (∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation R ∩
           {z | q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).re ≤ c},
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
         (smoothTransition (R - 1) * ∑ r ∈ Finset.univ.erase q, r.endSign *
           ∫ t in (0 : ℝ)..1, H r t (u (Complex.equivRealProdCLM
-            (r.cylindricalEndLift (↑(r.endSign * R) + ↑t * Complex.I))))) +
+            (r.cylindricalEndLift (↑(r.endSign * R) + ↑t * Complex.I))))) -
         smoothTransition (c - 1) * (q.endSign * ∫ t in (0 : ℝ)..1, H q t
           (u (Complex.equivRealProdCLM
-            (q.cylindricalEndLift (↑(q.endSign * c) + ↑t * Complex.I))))) -
+            (q.cylindricalEndLift (↑(q.endSign * c) + ↑t * Complex.I))))) +
         ∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation R ∩
             {z | q.endSign * (q.endCoord (Complex.equivRealProdCLM.symm z)).re ≤ c},
           ω.hamiltonianCurvature
@@ -1004,7 +1003,7 @@ theorem IsNondegenerate.integral_floerEnergyDensity_pairOfPantsPerturbation_inte
 /-- **The energy bound on the truncated pair of pants, for a manifold target.** If the end
 Hamiltonians are bounded, `|H_q| ≤ B_q`, then for every `R ≥ 1` and every map `u` which is `C¹`
 on an open set containing the truncation `S_R`, the Floer energy over `S_R` differs from the
-symplectic area plus the Hamiltonian boundary terms by at most `B₀ + B₁ + B_∞`, uniformly in
+symplectic area minus the Hamiltonian boundary terms by at most `B₀ + B₁ + B_∞`, uniformly in
 `R`. -/
 theorem IsNondegenerate.abs_integral_floerEnergyDensity_pairOfPantsPerturbation_truncation_sub_le
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
@@ -1019,13 +1018,13 @@ theorem IsNondegenerate.abs_integral_floerEnergyDensity_pairOfPantsPerturbation_
         u z) -
       (∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation R,
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
         smoothTransition (R - 1) * (∑ q, q.endSign * ∫ t in (0 : ℝ)..1,
           H q t (u (Complex.equivRealProdCLM
             (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))))| ≤ ∑ q, B q := by
-  have hsub (a b c : ℝ) : a + b - c - a - b = -c := by ring
+  have hsub (a b c : ℝ) : a - b + c - a + b = c := by ring
   rw [hω.integral_floerEnergyDensity_pairOfPantsPerturbation_truncation hH hHs hVo hTV hu hR,
-    hsub, abs_neg]
+    hsub]
   exact abs_setIntegral_hamiltonianCurvature_pairOfPantsPerturbation_le ω hH hHs hB u _
 
 end Energy
@@ -1149,10 +1148,10 @@ theorem integrableOn_truncation_pairOfPantsPerturbation (ω : SymplecticForm V)
 perturbation of period-one `C¹` Hamiltonians `H_q` on the three ends of `S = ℂ ∖ {0, 1}`, with
 components `K_s(z) = K(z)(1)` and `K_t(z) = K(z)(i)` in the global coordinate `z = s + i t` of `ℂ`,
 and let `u` be a map which is `C¹` on `S`. For `R ≥ 1`, over the truncation `S_R` of `S` the Floer
-energy of `u` is its symplectic area, plus `β(R - 1)` times the signed sum over the three ends of
-the integrals of `H_q(t)` along the boundary circles `±s = R`, minus the integrated curvature:
+energy of `u` is its symplectic area, minus `β(R - 1)` times the signed sum over the three ends of
+the integrals of `H_q(t)` along the boundary circles `±s = R`, plus the integrated curvature:
 
-`∫_{S_R} E = ∫_{S_R} u^*ω + β(R - 1) ∑ q, ±∫₀¹ H_q(t, u(φ_q(±R + i t))) dt - ∫_{S_R} R_K(u)`.
+`∫_{S_R} E = ∫_{S_R} u^*ω - β(R - 1) ∑ q, ±∫₀¹ H_q(t, u(φ_q(±R + i t))) dt + ∫_{S_R} R_K(u)`.
 
 Here `φ_q` is the end lift of `q`, the sign is `+` on the input ends `0` and `1` and `-` on the
 output end `∞`, and `β = smoothTransition` is the cutoff of the perturbation, so `β(R - 1) = 1`
@@ -1167,10 +1166,10 @@ theorem integral_floerEnergyDensity_pairOfPantsPerturbation_truncation (ω : Sym
         (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
         u z =
       (∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation R,
-          ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag)) +
+          ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag)) -
         smoothTransition (R - 1) * (∑ q, q.endSign * ∫ t in (0 : ℝ)..1,
           H q t (u (Complex.equivRealProdCLM
-            (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I))))) -
+            (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I))))) +
         ∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation R, ω.hamiltonianCurvature
           (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
@@ -1184,7 +1183,7 @@ theorem integral_floerEnergyDensity_pairOfPantsPerturbation_truncation (ω : Sym
 
 /-- **The energy bound on the truncated pair of pants.** If the end Hamiltonians are bounded,
 `|H_q| ≤ B_q`, then for every `R ≥ 1` the Floer energy over the truncation `S_R` differs from the
-symplectic area plus the Hamiltonian boundary terms by at most `B₀ + B₁ + B_∞`, uniformly in `R`.
+symplectic area minus the Hamiltonian boundary terms by at most `B₀ + B₁ + B_∞`, uniformly in `R`.
 -/
 theorem abs_integral_floerEnergyDensity_pairOfPantsPerturbation_truncation_sub_le
     (ω : SymplecticForm V) (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContDiff ℝ 1 (uncurry (H q)))
@@ -1196,13 +1195,12 @@ theorem abs_integral_floerEnergyDensity_pairOfPantsPerturbation_truncation_sub_l
         (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
         u z) -
       (∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation R,
-          ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag)) -
+          ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag)) +
         smoothTransition (R - 1) * (∑ q, q.endSign * ∫ t in (0 : ℝ)..1,
           H q t (u (Complex.equivRealProdCLM
             (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))))| ≤ ∑ q, B q := by
-  have hsub (a b c : ℝ) : a + b - c - a - b = -c := by ring
-  rw [integral_floerEnergyDensity_pairOfPantsPerturbation_truncation ω hH hHs hu hR, hsub,
-    abs_neg]
+  have hsub (a b c : ℝ) : a - b + c - a + b = c := by ring
+  rw [integral_floerEnergyDensity_pairOfPantsPerturbation_truncation ω hH hHs hu hR, hsub]
   exact abs_setIntegral_hamiltonianCurvature_pairOfPantsPerturbation_le ω hH hHs hB u _
 
 /-- **The curvature is integrable over the pair of pants.** Along a map `u` which is continuous
@@ -1228,32 +1226,32 @@ theorem integrableOn_hamiltonianCurvature_pairOfPantsPerturbation (ω : Symplect
 /-! ### One-sided curvature bounds -/
 
 /-- **The one-sided curvature bound on the pair of pants.** Let `h_q` be functions of time,
-integrable over one period, with `h_q ≤ H_q` on the input ends and `H_∞ ≤ h_∞` on the output
-end, that is `±h_q(t) ≤ ±H_q(t, x)`. Along every map `u` continuous on `S`, the integrated
+integrable over one period, with `H_q ≤ h_q` on the input ends and `h_∞ ≤ H_∞` on the output
+end, that is `±H_q(t, x) ≤ ±h_q(t)`. Along every map `u` continuous on `S`, the integrated
 curvature of the pair-of-pants perturbation of period-one `C¹` Hamiltonians `H_q` satisfies
 
-`∫₀¹ h_0 + ∫₀¹ h_1 - ∫₀¹ h_∞ ≤ ∫_S R_K(u)`.
+`∫_S R_K(u) ≤ ∫₀¹ h_0 + ∫₀¹ h_1 - ∫₀¹ h_∞`.
 
 Unlike the two-sided bound `|∫_S R_K(u)| ≤ B_0 + B_1 + B_∞`, it needs no bound on `|H_q|`, and
 the constant transforms correctly under a change of normalization `H_q ↦ H_q + c_q(t)`, which
 shifts the actions of the ends by `∫₀¹ c_q`. This is the vector-space case of the
 manifold-target bound
-`SmoothTwoForm.sum_mul_integral_le_setIntegral_hamiltonianCurvature_pairOfPantsPerturbation`. -/
-theorem sum_mul_integral_le_setIntegral_hamiltonianCurvature_pairOfPantsPerturbation
+`SmoothTwoForm.setIntegral_hamiltonianCurvature_pairOfPantsPerturbation_le_sum_mul_integral`. -/
+theorem setIntegral_hamiltonianCurvature_pairOfPantsPerturbation_le_sum_mul_integral
     (ω : SymplecticForm V) (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContDiff ℝ 1 (uncurry (H q)))
     {h : Puncture → ℝ → ℝ} (hh : ∀ q, IntervalIntegrable (h q) volume 0 1)
-    (hhH : ∀ q t x, q.endSign * h q t ≤ q.endSign * H q t x) {u : ℝ × ℝ → V}
+    (hHh : ∀ q t x, q.endSign * H q t x ≤ q.endSign * h q t) {u : ℝ × ℝ → V}
     (hu : ContinuousOn u {z : ℝ × ℝ | Complex.equivRealProdCLM.symm z ≠ 0 ∧
       Complex.equivRealProdCLM.symm z ≠ 1}) :
-    ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, h q t ≤
-      ∫ z in {z : ℝ × ℝ | Complex.equivRealProdCLM.symm z ≠ 0 ∧
-          Complex.equivRealProdCLM.symm z ≠ 1}, ω.hamiltonianCurvature
+    ∫ z in {z : ℝ × ℝ | Complex.equivRealProdCLM.symm z ≠ 0 ∧
+        Complex.equivRealProdCLM.symm z ≠ 1}, ω.hamiltonianCurvature
         (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
-        z (u z) := by
+        z (u z) ≤
+      ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, h q t := by
   have h :=
-    SmoothTwoForm.sum_mul_integral_le_setIntegral_hamiltonianCurvature_pairOfPantsPerturbation
-      ω.constSmooth hH (contMDiff_uncurry_of_contDiff hHs) hh hhH hu
+    SmoothTwoForm.setIntegral_hamiltonianCurvature_pairOfPantsPerturbation_le_sum_mul_integral
+      ω.constSmooth hH (contMDiff_uncurry_of_contDiff hHs) hh hHh hu
   simp only [hamiltonianCurvature_constSmooth] at h
   exact h
 

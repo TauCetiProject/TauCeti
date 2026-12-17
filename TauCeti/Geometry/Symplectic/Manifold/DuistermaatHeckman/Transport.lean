@@ -15,7 +15,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.ReducedCla
 
 Let a compact Lie group `G` act smoothly on a σ-compact boundaryless manifold `M`, preserving a
 closed two-form `σ`, with moment map `μ : M → 𝔤*` for the fundamental vector fields,
-`ι_{ξ_M} σ = d μ_ξ`, which is `G`-invariant, as for a torus, and proper. Let the segment
+`ι_{ξ_M} σ = -d μ_ξ`, which is `G`-invariant, as for a torus, and proper. Let the segment
 `[c₀, c₁]` of `𝔤*` lie in an open set of values over which every point is a regular point of `μ`,
 such as a chamber of regular values. The levels `L₀ = μ⁻¹(c₀)` and `L₁ = μ⁻¹(c₁)` are then
 embedded submanifolds on which `G` acts; when it acts freely, the reduced spaces `B_i = L_i ⧸ G`
@@ -33,16 +33,16 @@ to a diffeomorphism `Ψ : B₀ ≃ B₁` of the reduced spaces
 (`ProperSMul.orbitRelQuotientDiffeomorph`), and the homotopy `Φ` is the level homotopy of
 the Duistermaat–Heckman variation of reduced forms
 (`TauCeti.SmoothTwoForm.IsMomentMap.deRhamCohomology_mk_eq_add_of_isConnectionForm`). Hence, for
-a connection form `A` of the principal bundle `L₀ → B₀` with curvature `F_A`, and when `c₁ - c₀` is
+a connection form `A` of the principal bundle `L₀ → B₀` with curvature `F_A`, and when `c₀ - c₁` is
 fixed by the coadjoint action, as for every value of a torus,
 
-`Ψ^* [ω₁] = [ω₀] + [⟨c₁ - c₀, F_A⟩]`
+`Ψ^* [ω₁] = [ω₀] + [⟨c₀ - c₁, F_A⟩]`
 
 in the de Rham cohomology of `B₀`
 (`TauCeti.SmoothTwoForm.IsMomentMap.exists_deRhamCohomology_map_eq_add_of_isConnectionForm`). This
-is the variation `[ω_{c₁}] = [ω_{c₀}] + ⟨c₁ - c₀, [F]⟩` of Duistermaat and Heckman, read through
+is the variation `[ω_{c₁}] = [ω_{c₀}] + ⟨c₀ - c₁, [F]⟩` of Duistermaat and Heckman, read through
 the identification `Ψ` of the reduced spaces, with the sign of the conventions
-`ι_{ξ_M} σ = d μ_ξ` and `A(ξ_P) = -ξ` on the fundamental vector fields of the left action.
+`ι_{ξ_M} σ = -d μ_ξ` and `A(ξ_P) = -ξ` on the fundamental vector fields of the left action.
 
 The moment map is read in the continuous dual `StrongDual ℝ E` of the Lie algebra, where
 properness and regularity make sense, through `LinearMap.toContinuousLinearMap`. Neither
@@ -55,7 +55,7 @@ structures for which their inclusions are smooth embeddings, such as the regular
 * `TauCeti.SmoothTwoForm.IsMomentMap.exists_deRhamCohomology_map_eq_add_of_isConnectionForm`: the
   reduced spaces over the ends of a segment of regular values are diffeomorphic, by a
   diffeomorphism induced by an equivariant diffeomorphism of the levels, and it pulls the reduced
-  class at `c₁` back to the reduced class at `c₀` plus the curvature class `⟨c₁ - c₀, [F_A]⟩`.
+  class at `c₁` back to the reduced class at `c₀` plus the curvature class `⟨c₀ - c₁, [F_A]⟩`.
 
 ## References
 
@@ -120,7 +120,7 @@ inclusion of `L₀` to the inclusion of `L₁` composed with `e`, and such that 
 `Ψ : L₀ ⧸ G ≃ L₁ ⧸ G` of reduced spaces induced by `e` satisfies the following. Let `ω_i` be the
 reduced forms, with `π_i^* ω_i = ι_i^* σ` for the orbit projections `π_i` and the inclusions `ι_i`,
 let `A` be a connection form of the principal bundle `L₀ → L₀ ⧸ G`, and let `F` be the two-form on
-`L₀ ⧸ G` whose pullback is the pairing `⟨c₁ - c₀, F_A⟩` with the curvature of `A`. If `c₁ - c₀` is
+`L₀ ⧸ G` whose pullback is the pairing `⟨c₀ - c₁, F_A⟩` with the curvature of `A`. If `c₀ - c₁` is
 fixed by the coadjoint action, as for every value of a torus, then `Ψ^* [ω₁] = [ω₀] + [F]`. -/
 theorem exists_deRhamCohomology_map_eq_add_of_isConnectionForm
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G J M) μ) (hσ : σ.IsClosed)
@@ -146,7 +146,7 @@ theorem exists_deRhamCohomology_map_eq_add_of_isConnectionForm
         (M := {x : M // μ x = c₀})
       PrincipalBundle.IsConnectionForm A)
     (hβ : ∀ a b : GroupLieAlgebra I G, β a b = ⁅a, b⁆)
-    (hc : ∀ g : G, Lie.coadjointRepresentation ℝ I G g (c₁ - c₀) = c₁ - c₀) :
+    (hc : ∀ g : G, Lie.coadjointRepresentation ℝ I G g (c₀ - c₁) = c₀ - c₁) :
     ∃ (e : {x : M // μ x = c₀} ≃ₘ⟮I', I'⟯ {x : M // μ x = c₁})
       (he : ∀ (g : G) z, e (g • z) = g • e z),
       (∃ Φ : {x : M // μ x = c₀} × Icc (0 : ℝ) 1 → M, ContMDiff (I'.prod (𝓡∂ 1)) J ∞ Φ ∧
@@ -170,7 +170,7 @@ theorem exists_deRhamCohomology_map_eq_add_of_isConnectionForm
           SmoothForm.mpullback Subtype.val h₁.contMDiff σ →
         SmoothForm.mpullback (Quotient.mk (MulAction.orbitRel G {x : M // μ x = c₀}))
             (contMDiff_quotientMk (I := I) (G := G) (I' := I') (M := {x : M // μ x = c₀})) F =
-          SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap (c₁ - c₀))
+          SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap (c₀ - c₁))
             (gaugeCurvature β (orbitConnectionForm A)) →
         deRhamCohomology.map (orbitRelQuotientDiffeomorph I I le_rfl (MulEquiv.refl G) e he)
             (orbitRelQuotientDiffeomorph I I le_rfl (MulEquiv.refl G) e he).contMDiff 2

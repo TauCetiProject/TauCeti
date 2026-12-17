@@ -25,11 +25,11 @@ written `freeParticleHamiltonian m + U ∘ Prod.fst`, with Hamilton's equations 
 
 At each time `t` it is linear in `(q, p)`, and its Hamiltonian vector field is the constant field
 `X_{F_t} = (-t e, -m e♭)` (`TauCeti.hamiltonianVectorField_galileanBoost`). Its explicit time
-derivative is `∂_t F = -p(e)` (`TauCeti.timeFDeriv_uncurry_galileanBoost`), and its Poisson bracket
-with the energy is `{F_t, H} = dF_t(X_H) = p(e) + t DU(q)(e)` for `m ≠ 0`
+derivative is `∂_t F = -p(e)` (`TauCeti.timeFDeriv_uncurry_galileanBoost`), and the Poisson
+bracket of the energy with it is `{H, F_t} = dF_t(X_H) = p(e) + t DU(q)(e)` for `m ≠ 0`
 (`TauCeti.poissonBracket_galileanBoost`). So
 
-`∂_t F + {F_t, H} = t DU(q)(e)`
+`∂_t F + {H, F_t} = t DU(q)(e)`
 
 (`TauCeti.timeFDeriv_add_poissonBracket_galileanBoost`). By the conservation criterion for
 time-dependent functions
@@ -44,15 +44,15 @@ with no global Lipschitz hypothesis on the Hamiltonian vector field
 `m ⟪q(t), e⟫ = m ⟪q(0), e⟫ + t p(0)(e)`; this is the Hamiltonian counterpart of the Noether
 charge of the Lagrangian boost (`TauCeti.mul_inner_sub_inner_eq_of_eulerLagrange`).
 
-For the free particle, `U = 0`, the identity reads `∂_t F + {F_t, H} = -p(e) + p(e) = 0`
+For the free particle, `U = 0`, the identity reads `∂_t F + {H, F_t} = -p(e) + p(e) = 0`
 (`TauCeti.timeFDeriv_add_poissonBracket_galileanBoost_freeParticleHamiltonian`), and the boost is
 constant along free motion (`TauCeti.galileanBoost_freeParticleEvolution`). The criterion with the
-opposite sign, `∂_t F - {F_t, H} = 0`, would reject this conserved quantity: there the left side is
+opposite sign, `∂_t F - {H, F_t} = 0`, would reject this conserved quantity: there the left side is
 `-2 p(e)` (`TauCeti.timeFDeriv_sub_poissonBracket_galileanBoost_freeParticleHamiltonian`), which
 is nonzero at some state for every `e ≠ 0`
 (`TauCeti.not_forall_timeFDeriv_sub_poissonBracket_galileanBoost_freeParticleHamiltonian_eq_zero`).
-This fixes the sign in the conservation criterion against the convention `ι_{X_H} ω = dH` and
-`{F, G} = dF(X_G)`.
+This fixes the sign in the conservation criterion against the convention `ι_{X_H} ω = -dH` and
+`{F, G} = ω(X_F, X_G) = dG(X_F)`.
 
 ## Main definitions
 
@@ -61,7 +61,7 @@ This fixes the sign in the conservation criterion against the convention `ι_{X_
 ## Main results
 
 * `TauCeti.hamiltonianVectorField_galileanBoost`: `X_{F_t} = (-t e, -m e♭)`.
-* `TauCeti.timeFDeriv_add_poissonBracket_galileanBoost`: `∂_t F + {F_t, H} = t DU(q)(e)`.
+* `TauCeti.timeFDeriv_add_poissonBracket_galileanBoost`: `∂_t F + {H, F_t} = t DU(q)(e)`.
 * `TauCeti.forall_galileanBoost_timeDependentHamiltonianFlow_eq_iff`: the boost is conserved by
   the evolution of `H` exactly when `DU(q)(e) = 0` for all `q`.
 * `TauCeti.galileanBoost_eq_of_hasDerivAt`: the boost is constant along solutions on an open
@@ -158,13 +158,13 @@ theorem hamiltonianVectorField_galileanBoost (m : ℝ) (e : E) (t : ℝ) (x : E 
   simp [toDual_apply_apply]
   ring
 
-/-- **The bracket of the boost with the energy.** For a particle of nonzero mass `m` in a
-potential `U` differentiable at `q`, the Poisson bracket of the boost with the energy
-`H(q, p) = ‖p‖² / (2m) + U(q)` is `{F_t, H}(q, p) = p(e) + t DU(q)(e)`. -/
+/-- **The bracket of the energy with the boost.** For a particle of nonzero mass `m` in a
+potential `U` differentiable at `q`, the Poisson bracket of the energy with the boost
+`H(q, p) = ‖p‖² / (2m) + U(q)` is `{H, F_t}(q, p) = p(e) + t DU(q)(e)`. -/
 theorem poissonBracket_galileanBoost {m : ℝ} (hm : m ≠ 0) (e : E) (t : ℝ) {U : E → ℝ}
     {x : E × StrongDual ℝ E} (hU : DifferentiableAt ℝ U x.1) :
-    (strongDualCotangentSymplecticForm (V := E)).poissonBracket (galileanBoost m e t)
-        (freeParticleHamiltonian m + U ∘ Prod.fst) x =
+    (strongDualCotangentSymplecticForm (V := E)).poissonBracket
+        (freeParticleHamiltonian m + U ∘ Prod.fst) (galileanBoost m e t) x =
       x.2 e + t * fderiv ℝ U x.1 e := by
   have hH : HasFDerivAt (freeParticleHamiltonian m + U ∘ Prod.fst)
       (m⁻¹ • (apply ℝ ℝ ((toDual ℝ E).symm x.2)).comp (snd ℝ E (StrongDual ℝ E)) +
@@ -182,22 +182,22 @@ theorem poissonBracket_galileanBoost {m : ℝ} (hm : m ≠ 0) (e : E) (t : ℝ) 
 
 /-- **The rate of change of the boost.** Along the motion of a particle of nonzero mass `m` in a
 potential `U` differentiable at `q`, the Galilean boost changes at the rate
-`∂_t F + {F_t, H} = t DU(q)(e)`. -/
+`∂_t F + {H, F_t} = t DU(q)(e)`. -/
 theorem timeFDeriv_add_poissonBracket_galileanBoost {m : ℝ} (hm : m ≠ 0) (e : E) (t : ℝ)
     {U : E → ℝ} {x : E × StrongDual ℝ E} (hU : DifferentiableAt ℝ U x.1) :
     timeFDeriv (uncurry (galileanBoost m e)) t x +
-        (strongDualCotangentSymplecticForm (V := E)).poissonBracket (galileanBoost m e t)
-          (freeParticleHamiltonian m + U ∘ Prod.fst) x =
+        (strongDualCotangentSymplecticForm (V := E)).poissonBracket
+          (freeParticleHamiltonian m + U ∘ Prod.fst) (galileanBoost m e t) x =
       t * fderiv ℝ U x.1 e := by
   rw [timeFDeriv_uncurry_galileanBoost, poissonBracket_galileanBoost hm e t hU]
   ring
 
-/-- With the opposite sign, `∂_t F - {F_t, H} = -2 p(e) - t DU(q)(e)`. -/
+/-- With the opposite sign, `∂_t F - {H, F_t} = -2 p(e) - t DU(q)(e)`. -/
 theorem timeFDeriv_sub_poissonBracket_galileanBoost {m : ℝ} (hm : m ≠ 0) (e : E) (t : ℝ)
     {U : E → ℝ} {x : E × StrongDual ℝ E} (hU : DifferentiableAt ℝ U x.1) :
     timeFDeriv (uncurry (galileanBoost m e)) t x -
-        (strongDualCotangentSymplecticForm (V := E)).poissonBracket (galileanBoost m e t)
-          (freeParticleHamiltonian m + U ∘ Prod.fst) x =
+        (strongDualCotangentSymplecticForm (V := E)).poissonBracket
+          (freeParticleHamiltonian m + U ∘ Prod.fst) (galileanBoost m e t) x =
       -(2 * x.2 e) - t * fderiv ℝ U x.1 e := by
   rw [timeFDeriv_uncurry_galileanBoost, poissonBracket_galileanBoost hm e t hU]
   ring
@@ -214,7 +214,7 @@ theorem galileanBoost_eq_of_hasDerivAt {m : ℝ} (hm : m ≠ 0) {e : E} {U : E �
       (freeParticleHamiltonian m + U ∘ Prod.fst) (x t)) t)
     {t₀ t₁ : ℝ} (h₀ : t₀ ∈ s) (h₁ : t₁ ∈ s) :
     galileanBoost m e t₀ (x t₀) = galileanBoost m e t₁ (x t₁) := by
-  -- Along the solution the boost has derivative `∂_t F + {F_t, H} = t DU(e) = 0`.
+  -- Along the solution the boost has derivative `∂_t F + {H, F_t} = t DU(e) = 0`.
   have hderiv (t : ℝ) (ht : t ∈ s) : HasDerivAt (fun u ↦ galileanBoost m e u (x u)) 0 t := by
     have h := SymplecticForm.hasDerivAt_apply_of_hasDerivAt_hamiltonianVectorField
       (strongDualCotangentSymplecticForm (V := E))
@@ -249,34 +249,34 @@ theorem forall_galileanBoost_timeDependentHamiltonianFlow_eq_iff {m : ℝ} (hm :
 /-! ### The free particle -/
 
 /-- **The free-particle boost satisfies the conservation criterion.** For the free particle of
-nonzero mass `m`, `∂_t F + {F_t, H} = -p(e) + p(e) = 0`. -/
+nonzero mass `m`, `∂_t F + {H, F_t} = -p(e) + p(e) = 0`. -/
 theorem timeFDeriv_add_poissonBracket_galileanBoost_freeParticleHamiltonian {m : ℝ} (hm : m ≠ 0)
     (e : E) (t : ℝ) (x : E × StrongDual ℝ E) :
     timeFDeriv (uncurry (galileanBoost m e)) t x +
-        (strongDualCotangentSymplecticForm (V := E)).poissonBracket (galileanBoost m e t)
-          (freeParticleHamiltonian m) x = 0 := by
+        (strongDualCotangentSymplecticForm (V := E)).poissonBracket
+          (freeParticleHamiltonian m) (galileanBoost m e t) x = 0 := by
   simpa using timeFDeriv_add_poissonBracket_galileanBoost hm e t (U := 0) (x := x)
     (differentiableAt_const 0)
 
 /-- For the free particle, the criterion with the opposite sign evaluates the boost to
-`∂_t F - {F_t, H} = -2 p(e)`. -/
+`∂_t F - {H, F_t} = -2 p(e)`. -/
 theorem timeFDeriv_sub_poissonBracket_galileanBoost_freeParticleHamiltonian {m : ℝ} (hm : m ≠ 0)
     (e : E) (t : ℝ) (x : E × StrongDual ℝ E) :
     timeFDeriv (uncurry (galileanBoost m e)) t x -
-        (strongDualCotangentSymplecticForm (V := E)).poissonBracket (galileanBoost m e t)
-          (freeParticleHamiltonian m) x = -(2 * x.2 e) := by
+        (strongDualCotangentSymplecticForm (V := E)).poissonBracket
+          (freeParticleHamiltonian m) (galileanBoost m e t) x = -(2 * x.2 e) := by
   simpa using timeFDeriv_sub_poissonBracket_galileanBoost hm e t (U := 0) (x := x)
     (differentiableAt_const 0)
 
 /-- **The opposite sign convention rejects the boost.** For the free particle of nonzero mass and
-a direction `e ≠ 0`, the identity `∂_t F - {F_t, H} = 0` fails at the state `(0, e♭)`, where
+a direction `e ≠ 0`, the identity `∂_t F - {H, F_t} = 0` fails at the state `(0, e♭)`, where
 `p(e) = ‖e‖² ≠ 0`; so a conservation criterion with this sign would wrongly reject the conserved
 Galilean boost. -/
 theorem not_forall_timeFDeriv_sub_poissonBracket_galileanBoost_freeParticleHamiltonian_eq_zero
     {m : ℝ} (hm : m ≠ 0) {e : E} (he : e ≠ 0) :
     ¬ ∀ t x, timeFDeriv (uncurry (galileanBoost m e)) t x -
-        (strongDualCotangentSymplecticForm (V := E)).poissonBracket (galileanBoost m e t)
-          (freeParticleHamiltonian m) x = 0 := by
+        (strongDualCotangentSymplecticForm (V := E)).poissonBracket
+          (freeParticleHamiltonian m) (galileanBoost m e t) x = 0 := by
   intro h
   have h₀ := h 0 (0, toDual ℝ E e)
   rw [timeFDeriv_sub_poissonBracket_galileanBoost_freeParticleHamiltonian hm,

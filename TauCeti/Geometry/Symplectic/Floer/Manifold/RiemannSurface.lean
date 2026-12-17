@@ -27,7 +27,7 @@ the punctured spheres of Floer theory, whose perturbations equal `H(t) dt` in th
 coordinates of the ends; there no single coordinate covers the whole domain.
 
 The Floer equation `(du - X_K)^{0,1} = 0` and the curvature
-`R_K = ∂ₛK_t - ∂ₜK_s - {K_s, K_t}` are defined in local coordinates `z = s + i t`. This file reads
+`R_K = ∂ₛK_t - ∂ₜK_s + {K_s, K_t}` are defined in local coordinates `z = s + i t`. This file reads
 them in every holomorphic chart `e` of `S` and shows that the readings fit together, so that the
 equation is a condition on `u : S → M` and `R_K ds ∧ dt` is a two-form on `S` with values in
 functions on `M`.
@@ -189,7 +189,7 @@ open Floer
 variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
   {I : ModelWithCorners ℝ E H} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I (⊤ : ℕ∞) M]
 
-/-- The curvature `R_K = ∂ₛK_t - ∂ₜK_s - {K_s, K_t}` of a Hamiltonian perturbation `K` on a Riemann
+/-- The curvature `R_K = ∂ₛK_t - ∂ₜK_s + {K_s, K_t}` of a Hamiltonian perturbation `K` on a Riemann
 surface, read in the chart `e` at the coordinate `ζ = s + i t`: the curvature
 `TauCeti.SmoothTwoForm.hamiltonianCurvature` of the components of the perturbation read in `e`. -/
 def hamiltonianCurvatureInChart (ω : SmoothTwoForm I M) (K : S → M → ℂ →L[ℝ] ℝ)

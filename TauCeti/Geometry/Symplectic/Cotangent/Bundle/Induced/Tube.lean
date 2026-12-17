@@ -24,7 +24,7 @@ and `𝔪` a `K`-invariant complement of `𝔨` in the coadjoint stabilizer of `
 space at the base point `[1, 0, 0]` is the model `(𝔪 × 𝔪*) × (𝔮 × V)` of the linear normal form
 (`TauCeti.CotangentBundle.localModelTangentEquiv`), on which `Ω` is
 
-`((m, a), (q, u)), ((m', b), (q', w)) ↦ b(m) - a(m') + ν ⁅q, q'⁆ + ω_V(u, w)`.
+`((m, a), (q, u)), ((m', b), (q', w)) ↦ b(m) - a(m') - ν ⁅q, q'⁆ + ω_V(u, w)`.
 
 Suppose that `e : (𝔪 × 𝔪*) × (𝔮 × V) ≃ T_p M` is a linear normal form of `σ` at `p` in these
 coordinates: it carries this form to `σ_p`, it sends `((m, 0), (0, 0))` to the orbit direction
@@ -42,7 +42,7 @@ which matches the two forms as full tensors along the zero orbit:
 
 `σ_{g • p}(dΦ X, dΦ Y) = Ω_{[g, 0]}(X, Y)` for all tangent vectors `X, Y` at `[g, 0]`.
 
-The fibre directions `(a, v) ↦ e ((0, a), (0, v))` of `e` form a `K`-equivariant linear slice,
+The fibre directions `(a, v) ↦ e ((0, -a), (0, v))` of `e` form a `K`-equivariant linear slice,
 injective with range a complement of the orbit tangent space `𝔤 · p`, since the Lie algebra of `K`
 acts trivially at `p` and `𝔤 = 𝔨 ⊕ j(𝔪) ⊕ 𝔮`. The tube with prescribed linear slice
 (`TauCeti.BalancedProduct.exists_partialDiffeomorph_liftRightTranslation_mfderiv_eq`) realizes
@@ -93,19 +93,20 @@ variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSp
 /-! ### The linear slice of a linear normal form -/
 
 variable (V 𝔮) in
-/-- The fibre directions `(a, v) ↦ ((0, a), (0, v))` of the model `(𝔪 × 𝔪*) × (𝔮 × V)` of the
-linear normal form, read on the fibre `𝔪* × V` of the local model. -/
+/-- The fibre directions `(a, v) ↦ ((0, -a), (0, v))` of the model `(𝔪 × 𝔪*) × (𝔮 × V)` of the
+linear normal form, read on the fibre `𝔪* × V` of the local model, with the sign of
+`TauCeti.CotangentBundle.localModelTangentEquiv` on `𝔪*`. -/
 private def localModelFiberInclusion : (StrongDual ℝ 𝔪 × V) →ₗ[ℝ] (𝔪 × Dual ℝ 𝔪) × (𝔮 × V) :=
-  (LinearMap.inr ℝ 𝔪 (Dual ℝ 𝔪) ∘ₗ ContinuousLinearMap.coeLM ℝ).prodMap (LinearMap.inr ℝ 𝔮 V)
+  (LinearMap.inr ℝ 𝔪 (Dual ℝ 𝔪) ∘ₗ (-ContinuousLinearMap.coeLM ℝ)).prodMap (LinearMap.inr ℝ 𝔮 V)
 
 private theorem localModelFiberInclusion_apply (z : StrongDual ℝ 𝔪 × V) :
-    localModelFiberInclusion V 𝔮 z = ((0, (z.1 : 𝔪 →ₗ[ℝ] ℝ)), (0, z.2)) :=
+    localModelFiberInclusion V 𝔮 z = ((0, -(z.1 : 𝔪 →ₗ[ℝ] ℝ)), (0, z.2)) :=
   (rfl)
 
 variable [FiniteDimensional ℝ 𝔪] [FiniteDimensional ℝ V]
 
 /-- The linear slice of a linear normal form `e : (𝔪 × 𝔪*) × (𝔮 × V) ≃ T_p M`: its restriction
-`(a, v) ↦ e ((0, a), (0, v))` to the fibre directions, as a continuous linear map from the fibre
+`(a, v) ↦ e ((0, -a), (0, v))` to the fibre directions, as a continuous linear map from the fibre
 `𝔪* × V` of the local model. -/
 private def localModelSlice (e : ((𝔪 × Dual ℝ 𝔪) × (𝔮 × V)) ≃ₗ[ℝ] TangentSpace IM p) :
     (StrongDual ℝ 𝔪 × V) →L[ℝ] TangentSpace IM p :=
@@ -113,7 +114,7 @@ private def localModelSlice (e : ((𝔪 × Dual ℝ 𝔪) × (𝔮 × V)) ≃ₗ
 
 private theorem localModelSlice_apply (e : ((𝔪 × Dual ℝ 𝔪) × (𝔮 × V)) ≃ₗ[ℝ] TangentSpace IM p)
     (z : StrongDual ℝ 𝔪 × V) :
-    localModelSlice e z = e ((0, (z.1 : 𝔪 →ₗ[ℝ] ℝ)), (0, z.2)) :=
+    localModelSlice e z = e ((0, -(z.1 : 𝔪 →ₗ[ℝ] ℝ)), (0, z.2)) :=
   (rfl)
 
 private theorem localModelSlice_injective
@@ -121,7 +122,7 @@ private theorem localModelSlice_injective
     Injective (localModelSlice e) := by
   intro z z' h
   rw [localModelSlice_apply, localModelSlice_apply] at h
-  simp only [e.injective.eq_iff, Prod.mk.injEq, true_and] at h
+  simp only [e.injective.eq_iff, Prod.mk.injEq, true_and, neg_inj] at h
   exact Prod.ext (ContinuousLinearMap.coe_injective h.1) h.2
 
 variable [FiniteDimensional ℝ E] [LieGroup I ∞ G] {K : Subgroup G}
@@ -134,7 +135,7 @@ omit [ContMDiffSMul 𝓘(ℝ, F) I ∞ K G] in
 a complement of the Lie algebra `𝔨` of `K` in `𝔤`, and let
 `e : (𝔪 × 𝔪*) × (𝔮 × V) ≃ T_p M` send `((m, 0), (0, 0))` to `(j m)_M(p)` and `((0, 0), (q, 0))` to
 `q_M(p)`. Then the orbit tangent space `𝔤 · p` and the range of the linear slice
-`(a, v) ↦ e ((0, a), (0, v))` are complementary. -/
+`(a, v) ↦ e ((0, -a), (0, v))` are complementary. -/
 private theorem isCompl_orbitTangent_range_localModelSlice (hK : ∀ k : K, (k : G) • p = p)
     (hC : IsCompl (LinearMap.range (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).toLinearMap)
       (LinearMap.range (j.coprod 𝔮.subtype)))
@@ -177,8 +178,8 @@ private theorem isCompl_orbitTangent_range_localModelSlice (hK : ∀ k : K, (k :
     have h : (((m, b), (q, v)) : (𝔪 × Dual ℝ 𝔪) × (𝔮 × V)) =
         ((m, 0), (q, 0)) + ((0, b), (0, v)) := by simp
     rw [h, map_add, ← hjq]
-    refine Submodule.add_mem_sup (a.mem_orbitTangent p _) ⟨(LinearMap.toContinuousLinearMap b, v),
-      ?_⟩
+    refine Submodule.add_mem_sup (a.mem_orbitTangent p _)
+      ⟨(LinearMap.toContinuousLinearMap (-b), v), ?_⟩
     simp [localModelSlice_apply]
 
 /-! ### The tubular comparison -/
@@ -202,7 +203,7 @@ variable [I.Boundaryless] [IsClosed (K : Set G)] [FiniteDimensional ℝ F] [LieG
 
 omit [SMulCommClass K ℝ V] [ContMDiffSMul 𝓘(ℝ, F) 𝓘(ℝ, V) ∞ K V] in
 /-- A map `f : G ×_K (𝔪* × V) → M` whose differential at `[1, 0]` sends `dq(ξ, z)` to
-`ξ_M(p) + e ((0, a), (0, v))`, for `z = (a, v)`, has differential `e` at `[1, 0]` when read through
+`ξ_M(p) + e ((0, -a), (0, v))`, for `z = (a, v)`, has differential `e` at `[1, 0]` when read through
 the tangent identification `TauCeti.CotangentBundle.localModelTangentEquiv` of the model. -/
 private theorem mfderiv_localModelTangentEquiv (hj : ∀ m, P (j m) = m) (hP𝔮 : ∀ q ∈ 𝔮, P q = 0)
     (hC : IsCompl (LinearMap.range (K.subtype.groupLieAlgebraMap 𝓘(ℝ, F) I).toLinearMap)
@@ -230,7 +231,7 @@ private theorem mfderiv_localModelTangentEquiv (hj : ∀ m, P (j m) = m) (hP𝔮
       e x := by
   obtain ⟨⟨m, b⟩, ⟨q, v⟩⟩ := x
   rw [localModelTangentEquiv_apply, hdf, localModelSlice_apply, map_add, Pi.add_apply,
-    ← he𝔪, ← he𝔮, ← map_add, ← map_add, LinearMap.coe_toContinuousLinearMap]
+    ← he𝔪, ← he𝔮, ← map_add, ← map_add, LinearMap.coe_toContinuousLinearMap, neg_neg]
   congr 1
   simp
 
@@ -241,7 +242,7 @@ section `j` of
 `P : 𝔤 → 𝔪` with `j(𝔪)` in the coadjoint stabilizer of `ν` and a subspace `𝔮 ⊆ ker P` such that
 `𝔤 = 𝔨 ⊕ j(𝔪) ⊕ 𝔮`. Let `e : (𝔪 × 𝔪*) × (𝔮 × V) ≃ T_p M` be a linear normal form of `σ` at `p`:
 
-* `σ_p(e x, e y) = b(m) - a(m') + ν ⁅q, q'⁆ + ω_V(u, w)` for `x = ((m, a), (q, u))` and
+* `σ_p(e x, e y) = b(m) - a(m') - ν ⁅q, q'⁆ + ω_V(u, w)` for `x = ((m, a), (q, u))` and
   `y = ((m', b), (q', w))`;
 * `e ((m, 0), (0, 0)) = (j m)_M(p)` and `e ((0, 0), (q, 0)) = q_M(p)`;
 * `e ((0, k • a), (0, k • v)) = dk_p (e ((0, a), (0, v)))` for `k ∈ K`.
@@ -262,7 +263,7 @@ theorem exists_partialDiffeomorph_eval₂_mfderiv_eq_balancedProductInducedForm
       (LinearMap.range (j.coprod 𝔮.subtype)))
     (hjν : ∀ (m : 𝔪) (ζ : GroupLieAlgebra I G), ν (⁅j m, ζ⁆ : GroupLieAlgebra I G) = 0)
     (e : ((𝔪 × Dual ℝ 𝔪) × (𝔮 × V)) ≃ₗ[ℝ] TangentSpace IM p)
-    (he : ∀ x y, σ.eval₂ p (e x) (e y) = y.1.2 x.1.1 - x.1.2 y.1.1 +
+    (he : ∀ x y, σ.eval₂ p (e x) (e y) = y.1.2 x.1.1 - x.1.2 y.1.1 -
       ν (⁅(x.2.1 : GroupLieAlgebra I G), y.2.1⁆ : GroupLieAlgebra I G) + ωV x.2.2 y.2.2)
     (he𝔪 : ∀ m, e ((m, 0), (0, 0)) = InfinitesimalAction.fundamental I G IM M (j m) p)
     (he𝔮 : ∀ q : 𝔮, e ((0, 0), (q, 0)) = InfinitesimalAction.fundamental I G IM M q p)
@@ -306,7 +307,10 @@ theorem exists_partialDiffeomorph_eval₂_mfderiv_eq_balancedProductInducedForm
   obtain ⟨ι, U, Φ, hι, hι0, -, hU, h0U, hUK, hΦ, hsource, -, -, hdΦ⟩ :=
     BalancedProduct.exists_partialDiffeomorph_liftRightTranslation_mfderiv_eq (F := F) hK
       (localModelSlice e) (localModelSlice_injective e)
-      (isCompl_orbitTangent_range_localModelSlice hp hC e he𝔪 he𝔮) fun k z ↦ heK k z.1 z.2
+      (isCompl_orbitTangent_range_localModelSlice hp hC e he𝔪 he𝔮) fun k z ↦ by
+        have h := heK k (-z.1) z.2
+        rw [smul_neg] at h
+        exact h
   have hequiv (g : G) (y) : Φ (g • y) = g • Φ y := by
     rw [hΦ]
     exact BalancedProduct.liftRightTranslation_smul ι g y

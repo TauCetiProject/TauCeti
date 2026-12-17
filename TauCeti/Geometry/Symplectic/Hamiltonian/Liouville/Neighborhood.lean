@@ -16,7 +16,7 @@ import TauCeti.Topology.Connected.LevelSet
 # Commuting Hamiltonian flows are complete near a compact component of a level
 
 Let `σ` be a nondegenerate two-form on a finite-dimensional boundaryless Hausdorff manifold `M`,
-with the conventions `ι_{X_f} σ = df` and `{f, g} = σ(X_f, X_g) = df(X_g)`, and let
+with the conventions `ι_{X_f} σ = -df` and `{f, g} = σ(X_f, X_g) = dg(X_f)`, and let
 `F : M → (ι → ℝ)` be a family of pairwise Poisson-commuting `C²` functions. Their Hamiltonian
 vector fields need not be complete on `M`. This file shows that they become complete after
 restriction to a suitable open neighbourhood of any compact connected component `L` of a level

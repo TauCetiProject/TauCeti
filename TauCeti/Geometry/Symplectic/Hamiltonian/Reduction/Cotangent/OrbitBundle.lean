@@ -49,7 +49,7 @@ of the cotangent bundle of `Q ⧸ G` to the orbit bundle, a smooth vector bundle
   `G_c`-orbits as fibres, and it is smooth along smooth families in the level
   (`TauCeti.CotangentBundle.contMDiff_pullbackFibrationReductionMap_comp`).
 * **The form.** Let `β_c` be the two-form on `Q ⧸ G_c` with `ρ_c^* β_c = dα`. The *Sternberg form*
-  on `σ^* T*(Q ⧸ G)` is the restriction of `pr₁^* ω + pr₂^* β_c`, its pullback along
+  on `σ^* T*(Q ⧸ G)` is the restriction of `pr₁^* ω - pr₂^* β_c`, its pullback along
   `w ↦ (Bundle.Pullback.lift σ w, π w)` into `T*(Q ⧸ G) × Q ⧸ G_c`. Along the level, the map pulls
   it back to the canonical symplectic form of `T*Q`
   (`TauCeti.CotangentBundle.mpullback_pullbackFibrationReductionMap_comp_prod_symplecticForm`).
@@ -194,7 +194,7 @@ theorem contMDiff_pullbackFibrationReductionMap_comp (hρ : IsSubmersion I IB �
 /-- **The reduced form in the pullback picture.** Let `ρ` be a smooth submersion with boundaryless
 source, `ρ_c` and `σ` smooth maps with `σ ∘ ρ_c = ρ`, and `β_c` a two-form on `B_c` with
 `ρ_c^* β_c = dα`. On `σ^* T*B`, the fibre product `T*B ×_B B_c`, take the restriction of
-`pr₁^* ω_B + pr₂^* β_c`, its pullback along `w ↦ (Bundle.Pullback.lift σ w, π w)`. Along a smooth
+`pr₁^* ω_B - pr₂^* β_c`, its pullback along `w ↦ (Bundle.Pullback.lift σ w, π w)`. Along a smooth
 family `f` of covectors `p` at `q` such that `p + α_q` vanishes on the vertical tangent vectors of
 `ρ`, the fibration reduction map into `σ^* T*B` pulls this form back to the canonical symplectic
 form of `T*Q`. -/
@@ -211,7 +211,7 @@ theorem mpullback_pullbackFibrationReductionMap_comp_prod_symplecticForm [IsMani
         (contMDiff_pullbackFibrationReductionMap_comp hρ hρc hσ' hσ hf hz le_rfl)
         (SmoothForm.mpullback (fun w ↦ (Pullback.lift σ w, w.proj))
           ((Bundle.Pullback.contMDiff_lift σ hσ').prodMk (contMDiff_proj _))
-          (SmoothTwoForm.prod (symplecticForm IB B) βc)) =
+          (SmoothTwoForm.prod (symplecticForm IB B) (-βc))) =
       SmoothForm.mpullback f hf (symplecticForm I Q) := by
   rw [SmoothForm.mpullback_mpullback, SmoothForm.mpullback_congr _
     (contMDiff_fibrationReductionMap_comp hρ hρc hf hz le_rfl) (funext fun x ↦ ?_)]
@@ -224,7 +224,7 @@ theorem mpullback_pullbackFibrationReductionMap_comp_prod_symplecticForm [IsMani
 a smooth family of covectors `p` at `q` such that `p + α_q` vanishes on the vertical tangent
 vectors of `ρ`. Let `κ : X → R` be a surjective smooth submersion and `η` a two-form on `R` with
 `κ^* η = f^* ω`. Then a smooth map `Φ : R → σ^* T*B` with `Φ ∘ κ` equal to the fibration reduction
-map along `f` pulls the restriction of `pr₁^* ω_B + pr₂^* β_c` back to `η`. -/
+map along `f` pulls the restriction of `pr₁^* ω_B - pr₂^* β_c` back to `η`. -/
 theorem mpullback_prod_symplecticForm_eq_of_comp_eq
     [IsManifold IBc ∞ Bc] [IsManifold IX ∞ X]
     [ContMDiffVectorBundle ∞ (EB →L[ℝ] ℝ) ((σ : Bc → B) *ᵖ fun x : B ↦ TangentSpace IB x →L[ℝ] ℝ)
@@ -245,7 +245,7 @@ theorem mpullback_prod_symplecticForm_eq_of_comp_eq
     SmoothForm.mpullback Φ hΦ
         (SmoothForm.mpullback (fun w ↦ (Pullback.lift σ w, w.proj))
           ((Bundle.Pullback.contMDiff_lift σ hσ').prodMk (contMDiff_proj _))
-          (SmoothTwoForm.prod (symplecticForm IB B) βc)) = η := by
+          (SmoothTwoForm.prod (symplecticForm IB B) (-βc))) = η := by
   -- Pulling back along `κ` is injective, and `Φ ∘ κ` is the fibration reduction map along `f`.
   refine SmoothForm.mpullback_injective_of_surjective hκ.contMDiff hκs
     (hκ.surjective_mfderiv (by simp)) ?_
@@ -500,7 +500,7 @@ fibre product `T*(Q ⧸ G) ×_{Q ⧸ G} Q ⧸ G_c`. The diffeomorphism sends the
 at `q` in `μ⁻¹(c)` to the point over `[q] ∈ Q ⧸ G_c` given by the unique covector `p'` at
 `[q] ∈ Q ⧸ G` with `p + α_q = p' ∘ dρ_q`
 (`TauCeti.CotangentBundle.fibrationReducedSpaceDiffeomorph_mk`). It carries the reduced symplectic
-form to the restriction of `pr₁^* ω + pr₂^* β_c`, where `ρ_c^* β_c = dα`
+form to the restriction of `pr₁^* ω - pr₂^* β_c`, where `ρ_c^* β_c = dα`
 (`TauCeti.CotangentBundle.mpullback_fibrationReducedSpaceDiffeomorph_prod_symplecticForm`).
 
 The hypotheses `h` and `hreg` are those of the atlas: they hold by
@@ -556,7 +556,7 @@ pullback `dα` along the surjective submersion `ρ_c` is
 the fibres of `Q ⧸ G_c → Q ⧸ G` it is minus the Kirillov–Kostant–Souriau form
 (`Subgroup.eval₂_mfderiv_orbitRelQuotientMk_fundamentalVectorField`). The orbit-bundle
 diffeomorphism `μ⁻¹(c) / G_c ≅ σ^* T*(Q ⧸ G)` pulls the Sternberg form, the restriction of
-`pr₁^* ω + pr₂^* β_c` along `w ↦ (Bundle.Pullback.lift σ w, π w)` from `T*(Q ⧸ G) × Q ⧸ G_c`, back
+`pr₁^* ω - pr₂^* β_c` along `w ↦ (Bundle.Pullback.lift σ w, π w)` from `T*(Q ⧸ G) × Q ⧸ G_c`, back
 to the reduced symplectic form `η` of the Marsden–Weinstein–Meyer theorem, the form on the reduced
 space with `π^* η = i^* ω` for the orbit projection `π` and the inclusion `i` of the level into
 `T*Q`. -/
@@ -607,7 +607,7 @@ theorem mpullback_fibrationReducedSpaceDiffeomorph_prod_symplecticForm :
                     (K := (Lie.coadjointRepresentation ℝ IG G).stabilizer c)).contMDiff).prodMk
                   (contMDiff_proj _))
                 (SmoothTwoForm.prod (symplecticForm 𝓘(ℝ, ProperSMul.QuotientModelSpace EG E)
-                  (MulAction.orbitRel.Quotient G Q)) β)) = η := by
+                  (MulAction.orbitRel.Quotient G Q)) (-β))) = η := by
   have := properSMul (IG := IG) (G := G) (I := I) (M := Q)
   let _ : T2Space G := IG.t2Space_of_lieGroup ∞
   have hc := Lie.isClosed_stabilizer_coadjointRepresentation IG c

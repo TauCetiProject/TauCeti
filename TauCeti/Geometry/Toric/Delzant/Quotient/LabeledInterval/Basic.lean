@@ -23,7 +23,7 @@ Let `a > 0` and let `m 0, m 1` be positive integer labels on the two endpoints o
 here the normals `m 0, -m 1` and the support constants `0, -m 1 a`. This cuts out the same
 interval (`TauCeti.Toric.facetPolyhedron_nsmul`), but the construction now takes place in `ℂ²`
 with coordinates `z_j = q_j + i p_j`, under the torus `(ℝ / 2πℤ)²` acting by
-`z_j ↦ exp(-i θ_j) z_j`. This file identifies the resulting quotient
+`z_j ↦ exp(i θ_j) z_j`. This file identifies the resulting quotient
 (`TauCeti.Toric.DelzantQuotient`) with the weighted ellipsoid quotient of
 `TauCeti.Geometry.Toric.WeightedCircle.Basic`, and through it with the complex projective line.
 
@@ -38,7 +38,7 @@ with coordinates `z_j = q_j + i p_j`, under the torus `(ℝ / 2πℤ)²` acting 
   and the complex coordinates identify it with the ellipsoid
   `TauCeti.Toric.weightedEllipsoid (m 1) (m 0) (m 0 * m 1 * a)`
   (`TauCeti.Toric.labeledIntervalLevelHomeomorph`). The kernel element `(m 1 • v, m 0 • v)` acts
-  there as the weighted rotation by `exp(-i v)`
+  there as the weighted rotation by `exp(i v)`
   (`TauCeti.Toric.labeledIntervalLevelHomeomorph_vadd`).
 * **The quotient.** For coprime labels, two points of the level have the same class exactly when
   their complex coordinates lie in one orbit of the weighted circle
@@ -235,23 +235,23 @@ theorem coe_labeledIntervalLevelHomeomorph_symm_apply (hm : m ≠ 0)
 
 /-- **The kernel torus acts by weighted rotations.** In the complex coordinates of the level, the
 element `(m 1 • v, m 0 • v)` of the kernel torus of the labeled interval acts as the rotation by
-`exp(-i v)` with the weights `m 1, m 0`, `(z₀, z₁) ↦ (exp(-i v) ^ m 1 z₀, exp(-i v) ^ m 0 z₁)`. -/
+`exp(i v)` with the weights `m 1, m 0`, `(z₀, z₁) ↦ (exp(i v) ^ m 1 z₀, exp(i v) ^ m 0 z₁)`. -/
 theorem labeledIntervalLevelHomeomorph_vadd (hm : m ≠ 0) (v : AddCircle (2 * π))
     (x : delzantLevel (Int.castAddHom ℝ) (fun j ↦ m j • ![(1 : ℤ), -1] j)
       (fun j ↦ m j * ![0, -a] j)) :
     labeledIntervalLevelHomeomorph hm (![m 1 • v, m 0 • v] +ᵥ x) =
-      AddCircle.toCircle (-v) • labeledIntervalLevelHomeomorph hm x := by
+      AddCircle.toCircle v • labeledIntervalLevelHomeomorph hm x := by
   obtain ⟨s, rfl⟩ := QuotientAddGroup.mk_surjective v
   have hθ : (![m 1 • (s : AddCircle (2 * π)), m 0 • (s : AddCircle (2 * π))]) =
       fun j ↦ ((![(m 1 : ℝ) * s, m 0 * s] j : ℝ) : AddCircle (2 * π)) := by
     ext j
     fin_cases j <;> simp [← nsmul_eq_mul]
-  have hu : (AddCircle.toCircle (-(s : AddCircle (2 * π))) : ℂ) = Complex.exp (-s * I) := by
-    rw [← AddCircle.coe_neg, AddCircle.toCircle_apply_mk]
-    simp [pi_ne_zero, Complex.exp_neg]
+  have hu : (AddCircle.toCircle (s : AddCircle (2 * π)) : ℂ) = Complex.exp (s * I) := by
+    rw [AddCircle.toCircle_apply_mk]
+    simp [pi_ne_zero]
   -- The rotation by the angle `n s` is the `n`-th power of the rotation by `s`.
   have hpow (n : ℕ) :
-      (Real.cos (-(n * s)) + Real.sin (-(n * s)) * I : ℂ) = Complex.exp (-s * I) ^ n := by
+      (Real.cos (n * s) + Real.sin (n * s) * I : ℂ) = Complex.exp (s * I) ^ n := by
     rw [← Complex.exp_natCast_mul, Complex.ofReal_cos, Complex.ofReal_sin, ← Complex.exp_mul_I]
     push_cast
     ring_nf
@@ -263,12 +263,12 @@ theorem labeledIntervalLevelHomeomorph_vadd (hm : m ≠ 0) (v : AddCircle (2 * �
     rw [← complexEuclideanEquivRealProd_symm_apply,
       complexEuclideanEquivRealProd_symm_weightRotation_apply,
       complexEuclideanEquivRealProd_symm_apply]
-    simp only [Pi.neg_apply, Matrix.cons_val_zero, hpow]
+    simp only [Matrix.cons_val_zero, hpow]
   · simp only [weightedRotation_snd, hu]
     rw [← complexEuclideanEquivRealProd_symm_apply,
       complexEuclideanEquivRealProd_symm_weightRotation_apply,
       complexEuclideanEquivRealProd_symm_apply]
-    simp only [Pi.neg_apply, Matrix.cons_val_one, Matrix.cons_val_zero, hpow]
+    simp only [Matrix.cons_val_one, Matrix.cons_val_zero, hpow]
 
 /-! ### The quotient -/
 
@@ -287,13 +287,13 @@ theorem mk_eq_mk_iff_exists_smul_labeledIntervalLevelHomeomorph (hm : (m 0).Copr
   · rintro ⟨θ, hθ, rfl⟩
     obtain ⟨v, rfl⟩ := (mem_ker_facetTorusHom_labeledInterval_iff_exists hm).1 hθ
     exact ⟨_, (labeledIntervalLevelHomeomorph_vadd _ v y).symm⟩
-  · -- The circle element `exp(i s)` is the action of the kernel element `(m 1 • (-s), m 0 • (-s))`.
+  · -- The circle element `exp(i s)` is the action of the kernel element `(m 1 • s, m 0 • s)`.
     rintro ⟨u, hu⟩
     obtain ⟨s, rfl⟩ := Circle.exp_surjective u
-    refine ⟨![m 1 • (-s : AddCircle (2 * π)), m 0 • (-s : AddCircle (2 * π))],
+    refine ⟨![m 1 • (s : AddCircle (2 * π)), m 0 • (s : AddCircle (2 * π))],
       (mem_ker_facetTorusHom_labeledInterval_iff_exists hm).2 ⟨_, rfl⟩,
       (labeledIntervalLevelHomeomorph hm.ne_zero).injective ?_⟩
-    rw [labeledIntervalLevelHomeomorph_vadd, ← hu, neg_neg, AddCircle.toCircle_apply_mk,
+    rw [labeledIntervalLevelHomeomorph_vadd, ← hu, AddCircle.toCircle_apply_mk,
       div_self (by positivity), one_mul]
 
 /-- **The Delzant quotient of a labeled interval is a weighted ellipsoid quotient.** For coprime

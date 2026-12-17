@@ -24,7 +24,7 @@ Let `F` be a finite-dimensional complex inner product space, with the symplectic
 moving input ends has input ends with centers `c i` and nonzero scales `a i`, and an output end at
 `∞`; it is the plane minus the centers, `U = ℂ ∖ {c i}`, and it carries the Hamiltonian
 perturbation `TauCeti.Floer.puncturedSpherePerturbation`. Put on the input end `i` the quadratic
-Hamiltonian `(b_i / 2) ‖y‖²` and on the output end `(b_∞ / 2) ‖y‖²`. The constant map `0` solves
+Hamiltonian `-(b_i / 2) ‖y‖²` and on the output end `-(b_∞ / 2) ‖y‖²`. The constant map `0` solves
 the Floer equation of these data. The input discs `‖w - c i‖ < ‖a i‖ / 2` are taken pairwise
 disjoint and inside the disc `‖w‖ ≤ 2 exp (2π)` on which the output datum vanishes, as for the
 Fredholm theory of these spheres. This file studies the realization
@@ -103,18 +103,18 @@ private def modelRate (c a : ι → ℂ) (b : ι → ℝ) (bout : ℝ) (w : ℂ)
   | some i => b i * smoothTransition ((zero.endCoord ((w - c i) / a i)).re - 1)
 
 omit [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] in
-/-- The perturbation of the Hamiltonians `(b_e / 2) ‖y‖²`, evaluated on a tangent vector `v`, is
-`A ‖y‖²` for the scalar `A = ∑ e, (b_e β(±s_e - 1) / 2) Im ((-2π (w - p_e))⁻¹ v)`, `p_e` the center
+/-- The perturbation of the Hamiltonians `-(b_e / 2) ‖y‖²`, evaluated on a tangent vector `v`, is
+`A ‖y‖²` for the scalar `A = -∑ e, (b_e β(±s_e - 1) / 2) Im ((-2π (w - p_e))⁻¹ v)`, `p_e` the center
 of the end `e`. -/
 private theorem puncturedSpherePerturbation_div_two_mul_norm_sq (ha : ∀ i, a i ≠ 0)
     (b : ι → ℝ) (bout : ℝ) (w v : ℂ) :
-    (fun y : F ↦ puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
-      (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) w y v) = fun y ↦
-      (∑ e, modelRate c a b bout w e / 2 *
+    (fun y : F ↦ puncturedSpherePerturbation c a (fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2)
+      (fun _ y ↦ -bout / 2 * ‖y‖ ^ 2) w y v) = fun y ↦
+      (∑ e, -modelRate c a b bout w e / 2 *
         ((-(2 * π * (w - movingEndCenter c e)))⁻¹ * v).im) * ‖y‖ ^ 2 := by
   funext y
-  have hin (i : ι) : inputEndPerturbation (c i) (a i) (fun _ y ↦ b i / 2 * ‖y‖ ^ 2) w y v =
-      modelRate c a b bout w (some i) / 2 *
+  have hin (i : ι) : inputEndPerturbation (c i) (a i) (fun _ y ↦ -b i / 2 * ‖y‖ ^ 2) w y v =
+      -modelRate c a b bout w (some i) / 2 *
         ((-(2 * π * (w - movingEndCenter c (some i))))⁻¹ * v).im * ‖y‖ ^ 2 := by
     have hκ : (-(2 * π * ((w - c i) / a i - 0)))⁻¹ * ((a i)⁻¹ * v) =
         (-(2 * π * (w - c i)))⁻¹ * v := by
@@ -129,8 +129,8 @@ private theorem puncturedSpherePerturbation_div_two_mul_norm_sq (ha : ∀ i, a i
       smul_apply, endAngularForm_apply, endCenter_zero, hκ, smul_eq_mul]
     simp only [modelRate, movingEndCenter_some]
     ring
-  have hout : negativePlanePerturbation (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) w y v =
-      modelRate c a b bout w none / 2 *
+  have hout : negativePlanePerturbation (fun _ y ↦ -bout / 2 * ‖y‖ ^ 2) w y v =
+      -modelRate c a b bout w none / 2 *
         ((-(2 * π * (w - movingEndCenter c none)))⁻¹ * v).im * ‖y‖ ^ 2 := by
     rw [negativePlanePerturbation_def, smul_apply, endAngularForm_apply,
       endCenter_inf, smul_eq_mul]
@@ -239,12 +239,12 @@ private abbrev modelComplexStructure : ℝ × ℝ → F → F →L[ℝ] F :=
   fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap
 
 omit [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] in
-/-- The perturbation of the Hamiltonians `(b_e / 2) ‖y‖²` on the sphere with moving input ends,
+/-- The perturbation of the Hamiltonians `-(b_e / 2) ‖y‖²` on the sphere with moving input ends,
 evaluated on the tangent vector `v`, in the real coordinates of `ℂ`. -/
 private abbrev modelPerturbation (c a : ι → ℂ) (b : ι → ℝ) (bout : ℝ) (v : ℂ) :
     ℝ × ℝ → F → ℝ :=
-  fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
-    (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x v
+  fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2)
+    (fun _ y ↦ -bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x v
 
 omit [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] in
 /-- The model perturbation at a point of the sphere is `A ‖y‖²` for a scalar `A` depending on the
@@ -252,7 +252,7 @@ point. -/
 private theorem modelPerturbation_apply (ha : ∀ i, a i ≠ 0) (b : ι → ℝ) (bout : ℝ) (v : ℂ)
     (z : ℝ × ℝ) :
     modelPerturbation (F := F) c a b bout v z = fun y ↦
-      (∑ e, modelRate c a b bout (equivRealProdCLM.symm z) e / 2 *
+      (∑ e, -modelRate c a b bout (equivRealProdCLM.symm z) e / 2 *
         ((-(2 * π * (equivRealProdCLM.symm z - movingEndCenter c e)))⁻¹ * v).im) * ‖y‖ ^ 2 :=
   puncturedSpherePerturbation_div_two_mul_norm_sq ha b bout _ v
 
@@ -266,8 +266,9 @@ private theorem floerLinearizationCoeff_eq_modelSlope (ha : ∀ i, a i ≠ 0) (b
       -(modelSlope c a b bout (equivRealProdCLM.symm z) 1 • v +
         modelSlope c a b bout (equivRealProdCLM.symm z) I • (I • v)) := by
   rw [floerLinearizationCoeff_mul_norm_sq (modelPerturbation_apply ha b bout 1 z)
-    (modelPerturbation_apply ha b bout I z), sub_eq_add_neg, ← neg_smul]
-  congr 3 <;>
+    (modelPerturbation_apply ha b bout I z), sub_eq_add_neg, ← neg_smul, neg_add, ← neg_smul,
+    ← neg_smul]
+  congr 2 <;>
   simp only [modelSlope, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply,
     ContinuousLinearMap.coe_comp, Function.comp_apply, ContinuousLinearMap.mul_apply',
     reCLM_apply, smul_eq_mul, Finset.mul_sum, ← Finset.sum_neg_distrib] <;>
@@ -282,18 +283,18 @@ private theorem perturbedFDeriv_model (ha : ∀ i, a i ≠ 0) (b : ι → ℝ) (
   ext <;> simp [hamiltonianOneForm_apply, modelPerturbation_apply ha]
 
 /-- A map vanishing near a point solves there the Floer equation of the perturbation
-`TauCeti.Floer.puncturedSpherePerturbation` of the Hamiltonians `(b_i / 2) ‖y‖²` and
-`(b_∞ / 2) ‖y‖²`, for the complex structure `i`, as the constant map `0` does. -/
+`TauCeti.Floer.puncturedSpherePerturbation` of the Hamiltonians `-(b_i / 2) ‖y‖²` and
+`-(b_∞ / 2) ‖y‖²`, for the complex structure `i`, as the constant map `0` does. -/
 theorem isComplexLinearMap_perturbedFDeriv_movingEnds_div_two_mul_norm_sq_of_eventuallyEq_zero
     (ha : ∀ i, a i ≠ 0) (b : ι → ℝ) (bout : ℝ) {u : ℝ × ℝ → F} {z : ℝ × ℝ}
     (h : u =ᶠ[𝓝 z] fun _ ↦ 0) :
     IsComplexLinearMap (AlmostComplexStructure.product ℝ)
       (AlmostComplexStructure.ofComplexModule F)
       ((imInnerSymplecticForm F).perturbedFDeriv
-        (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
-          (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
-          (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
+        (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2)
+          (fun _ y ↦ -bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
+        (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2)
+          (fun _ y ↦ -bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
         u z : ℝ × ℝ →ₗ[ℝ] F) := by
   rw [perturbedFDeriv_congr_of_eventuallyEq _ _ _ h, perturbedFDeriv_model ha,
     ContinuousLinearMap.toLinearMap_zero]
@@ -301,57 +302,59 @@ theorem isComplexLinearMap_perturbedFDeriv_movingEnds_div_two_mul_norm_sq_of_eve
 
 omit [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] in
 /-- The Hamiltonian `H'(t, y) = -H_∞(-t, y)` of the output end, read in its positive end chart, is
-`-(b_∞ / 2) ‖y‖²`. -/
+`(b_∞ / 2) ‖y‖²`. -/
 private theorem neg_div_two_mul_norm_sq_output (bout : ℝ) :
-    (fun t (y : F) ↦ -(fun (_ : ℝ) (y : F) ↦ bout / 2 * ‖y‖ ^ 2) (-t) y) =
-      fun _ y ↦ -(bout / 2) * ‖y‖ ^ 2 := by
+    (fun t (y : F) ↦ -(fun (_ : ℝ) (y : F) ↦ -bout / 2 * ‖y‖ ^ 2) (-t) y) =
+      fun _ y ↦ bout / 2 * ‖y‖ ^ 2 := by
   funext t y
   ring
 
 omit [FiniteDimensional ℂ F] in
 /-- The quadratic Hamiltonians are jointly smooth in time and space. -/
 private theorem contDiff_uncurry_model (b : ℝ) {n : ℕ∞} :
-    ContDiff ℝ n (uncurry fun (_ : ℝ) (y : F) ↦ b / 2 * ‖y‖ ^ 2) :=
-  contDiff_uncurry_div_two_mul_norm_sq ℂ (c := fun _ : ℝ ↦ b) contDiff_const
+    ContDiff ℝ n (uncurry fun (_ : ℝ) (y : F) ↦ -b / 2 * ‖y‖ ^ 2) :=
+  contDiff_uncurry_div_two_mul_norm_sq ℂ (c := fun _ : ℝ ↦ -b) contDiff_const
 
 omit [Fintype ι] in
 /-- The end data of the quadratic model: for slopes outside `2πℤ` the origin is a nondegenerate
-fixed point of the time-one map of `(b_i / 2) ‖y‖²` on every input end, and of the Hamiltonian
-`H'(t, y) = -(b_∞ / 2) ‖y‖²` of the output end read in its positive end chart, whose constant orbit
+fixed point of the time-one map of `-(b_i / 2) ‖y‖²` on every input end, and of the Hamiltonian
+`H'(t, y) = (b_∞ / 2) ‖y‖²` of the output end read in its positive end chart, whose constant orbit
 `0` it is; the suspensions of these Hamiltonians are Lipschitz. -/
 theorem exists_endData_movingEnds_div_two_mul_norm_sq {b : ι → ℝ} {bout : ℝ}
     (hb' : ∀ i (k : ℤ), b i ≠ 2 * π * k) (hbout' : ∀ k : ℤ, bout ≠ 2 * π * k) :
     (∃ L : ι → ℝ≥0, ∃ hX : ∀ i, LipschitzWith (L i)
         ((imInnerSymplecticForm F).timeDependentHamiltonianSuspension
-          fun (_ : ℝ) (y : F) ↦ b i / 2 * ‖y‖ ^ 2),
+          fun (_ : ℝ) (y : F) ↦ -b i / 2 * ‖y‖ ^ 2),
       ∀ i, IsNondegenerateFixedPt 𝓘(ℝ, F) ((imInnerSymplecticForm F).timeDependentHamiltonianFlow
-        (fun (_ : ℝ) (y : F) ↦ b i / 2 * ‖y‖ ^ 2) (hX i) 0 1) 0) ∧
+        (fun (_ : ℝ) (y : F) ↦ -b i / 2 * ‖y‖ ^ 2) (hX i) 0 1) 0) ∧
     (∃ Lout : ℝ≥0, ∃ hXout : LipschitzWith Lout
         ((imInnerSymplecticForm F).timeDependentHamiltonianSuspension
-          fun (t : ℝ) (y : F) ↦ -(fun (_ : ℝ) (y : F) ↦ bout / 2 * ‖y‖ ^ 2) (-t) y),
+          fun (t : ℝ) (y : F) ↦ -(fun (_ : ℝ) (y : F) ↦ -bout / 2 * ‖y‖ ^ 2) (-t) y),
       IsNondegenerateFixedPt 𝓘(ℝ, F) ((imInnerSymplecticForm F).timeDependentHamiltonianFlow
-        (fun (t : ℝ) (y : F) ↦ -(fun (_ : ℝ) (y : F) ↦ bout / 2 * ‖y‖ ^ 2) (-t) y) hXout 0 1) 0) ∧
+        (fun (t : ℝ) (y : F) ↦ -(fun (_ : ℝ) (y : F) ↦ -bout / 2 * ‖y‖ ^ 2) (-t) y) hXout 0 1) 0) ∧
     ∀ t, HasDerivAt (fun _ ↦ (0 : F)) ((imInnerSymplecticForm F).hamiltonianVectorField
-      (fun y ↦ -(fun (_ : ℝ) (y : F) ↦ bout / 2 * ‖y‖ ^ 2) (-t) y) 0) t := by
-  have hX (i : ι) := lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (G := F) (b i / 2)
-  have hXout := lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (G := F) (-(bout / 2))
+      (fun y ↦ -(fun (_ : ℝ) (y : F) ↦ -bout / 2 * ‖y‖ ^ 2) (-t) y) 0) t := by
+  have hX (i : ι) :=
+    lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (G := F) (-b i / 2)
+  have hXout := lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (G := F) (bout / 2)
   refine ⟨⟨_, hX, fun i ↦ isNondegenerateFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_zero _
-    (hX i) (s := 0) (t := 1) fun m hm ↦ hb' i m (by linarith)⟩, ?_, fun t ↦ ?_⟩
+    (hX i) (s := 0) (t := 1) fun m hm ↦ hb' i (-m) (by push_cast; linarith)⟩, ?_, fun t ↦ ?_⟩
   · rw [neg_div_two_mul_norm_sq_output]
     exact ⟨_, hXout, isNondegenerateFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_zero _ hXout
-      (s := 0) (t := 1) fun m hm ↦ hbout' (-m) (by push_cast; linarith)⟩
-  · simpa only [← neg_mul] using
-      hasDerivAt_const_zero_hamiltonianVectorField_mul_norm_sq (G := F) (-(bout / 2)) t
+      (s := 0) (t := 1) fun m hm ↦ hbout' m (by linarith)⟩
+  · rw [congrFun (neg_div_two_mul_norm_sq_output (F := F) bout) t]
+    exact hasDerivAt_const_zero_hamiltonianVectorField_mul_norm_sq (G := F) (bout / 2) t
 
 omit [FiniteDimensional ℂ F] in
 /-- The perturbation `TauCeti.Floer.puncturedSpherePerturbation` of the quadratic Hamiltonians
-`(b_i / 2) ‖y‖²` and `(b_∞ / 2) ‖y‖²`, evaluated on a tangent vector `v`, is smooth off the
+`-(b_i / 2) ‖y‖²` and `-(b_∞ / 2) ‖y‖²`, evaluated on a tangent vector `v`, is smooth off the
 centers, jointly in the point of the plane and the target point. -/
 theorem contDiffAt_uncurry_puncturedSpherePerturbation_div_two_mul_norm_sq (ha : ∀ i, a i ≠ 0)
     (b : ι → ℝ) (bout : ℝ) (v : ℂ) {n : ℕ∞} {z : ℝ × ℝ}
     (hz : z ∈ {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠ c i}) (x : F) :
     ContDiffAt ℝ n (uncurry fun z x ↦ puncturedSpherePerturbation c a
-      (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2) (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x v)
+      (fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2) (fun _ y ↦ -bout / 2 * ‖y‖ ^ 2)
+      (equivRealProdCLM.symm z) x v)
       (z, x) :=
   contDiffAt_uncurry_puncturedSpherePerturbation (fun _ _ ↦ rfl)
     (fun i ↦ contDiff_uncurry_model (b i)) (fun _ ↦ rfl) (contDiff_uncurry_model bout) ha hz x v
@@ -368,7 +371,7 @@ private theorem memLp_floerConformalJetCoeff_model (ha : ∀ i, a i ≠ 0)
   have hdef (k : ℝ) := sliceDefect_comp_snd_eq_zero
     (hasDerivAt_const_zero_hamiltonianVectorField_mul_norm_sq (G := F) k)
   refine memLp_floerConformalJetCoeff_of_movingEnds (imInnerSymplecticForm F) (R₁ := 2)
-    (H := fun i _ y ↦ b i / 2 * ‖y‖ ^ 2) (Hout := fun _ y ↦ bout / 2 * ‖y‖ ^ 2)
+    (H := fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2) (Hout := fun _ y ↦ -bout / 2 * ‖y‖ ^ 2)
     (fun _ _ ↦ rfl) (fun i ↦ contDiff_uncurry_model (b i)) (fun _ ↦ rfl)
     (contDiff_uncurry_model bout) ha hsep hout (x := fun _ _ ↦ 0)
     (fun _ ↦ continuousOn_const) (Je := fun _ _ _ ↦ AlmostComplexStructure.ofComplexModule F)
@@ -429,7 +432,7 @@ complex structure `i`. Let the input ends have nonzero scales `a i`, with pairwi
 `‖w - c i‖ < ‖a i‖ / 2` inside the disc `‖w‖ ≤ 2 exp (2π)`. If `b_i ≤ 0` on every input end and
 `b_∞ ≥ -2π` on the output end, the realization `D : W^{1,2}_0(U, F) → L²(U, F)`, `U = ℂ ∖ {c i}`,
 of the linearized operator of the perturbation `TauCeti.Floer.puncturedSpherePerturbation` of the
-Hamiltonians `(b_i / 2) ‖y‖²` and `(b_∞ / 2) ‖y‖²`, along the constant map `0`, has dense range:
+Hamiltonians `-(b_i / 2) ‖y‖²` and `-(b_∞ / 2) ‖y‖²`, along the constant map `0`, has dense range:
 every element of `L²` orthogonal to its range vanishes. -/
 theorem denseRange_floerConformalSobolevOperator_movingEnds_div_two_mul_norm_sq
     (ha : ∀ i, a i ≠ 0) (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
@@ -438,10 +441,10 @@ theorem denseRange_floerConformalSobolevOperator_movingEnds_div_two_mul_norm_sq
     DenseRange ((imInnerSymplecticForm F).floerConformalSobolevOperator
       {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠ c i} (movingEndsWeight c)
       (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
-        (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
-        (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
+      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2)
+        (fun _ y ↦ -bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2)
+        (fun _ y ↦ -bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
       (fun _ ↦ 0)) := by
   set U := {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠ c i}
   set D := (imInnerSymplecticForm F).floerConformalSobolevOperator U (movingEndsWeight c)
@@ -474,7 +477,7 @@ theorem denseRange_floerConformalSobolevOperator_movingEnds_div_two_mul_norm_sq
 /-- **The quadratic model on a sphere with moving input ends is Fredholm.** Let the input ends
 have nonzero scales `a i`, with pairwise disjoint discs `‖w - c i‖ < ‖a i‖ / 2` inside the disc
 `‖w‖ ≤ 2 exp (2π)`. If no slope `b_i` or `b_∞` is a multiple of `2π`, so that the origin is a
-nondegenerate one-periodic orbit of each `(b_e / 2) ‖y‖²`, the realization
+nondegenerate one-periodic orbit of each `-(b_e / 2) ‖y‖²`, the realization
 `D : W^{1,2}_0(U, F) → L²(U, F)`, `U = ℂ ∖ {c i}`, of the linearized operator of the perturbation
 `TauCeti.Floer.puncturedSpherePerturbation` of these Hamiltonians, along the constant map `0`, is
 Fredholm. -/
@@ -485,22 +488,22 @@ theorem isFredholm_floerConformalSobolevOperator_movingEnds_div_two_mul_norm_sq
     ((imInnerSymplecticForm F).floerConformalSobolevOperator
       {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠ c i} (movingEndsWeight c)
       (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
-        (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
-        (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
+      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2)
+        (fun _ y ↦ -bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2)
+        (fun _ y ↦ -bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
       (fun _ ↦ 0)).IsFredholm := by
-  -- The origin is a nondegenerate orbit of `(b_i / 2) ‖y‖²` and of `-(b_∞ / 2) ‖y‖²`.
+  -- The origin is a nondegenerate orbit of `-(b_i / 2) ‖y‖²` and of `-(b_∞ / 2) ‖y‖²`.
   obtain ⟨⟨_, hX, hnd⟩, ⟨_, hXout, hndout⟩, hxout⟩ :=
     exists_endData_movingEnds_div_two_mul_norm_sq (F := F) hb' hbout'
   -- The constant map `0` has vanishing slice defect for every quadratic Hamiltonian.
   have hdef (k : ℝ) := sliceDefect_comp_snd_eq_zero
     (hasDerivAt_const_zero_hamiltonianVectorField_mul_norm_sq (G := F) k)
   refine isFredholm_floerConformalSobolevOperator_of_movingEnds (imInnerSymplecticForm F)
-    (H := fun i _ y ↦ b i / 2 * ‖y‖ ^ 2) (Hout := fun _ y ↦ bout / 2 * ‖y‖ ^ 2)
+    (H := fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2) (Hout := fun _ y ↦ -bout / 2 * ‖y‖ ^ 2)
     (fun _ _ ↦ rfl) (fun i ↦ contDiff_uncurry_model (b i)) (fun _ ↦ rfl)
     (contDiff_uncurry_model bout) ha hsep hout hX (x := fun _ _ ↦ 0)
-    (fun i ↦ hasDerivAt_const_zero_hamiltonianVectorField_mul_norm_sq (b i / 2)) hnd
+    (fun i ↦ hasDerivAt_const_zero_hamiltonianVectorField_mul_norm_sq (-b i / 2)) hnd
     (Je := fun _ _ _ ↦ AlmostComplexStructure.ofComplexModule F) (fun _ ↦ contDiff_const)
     (fun _ _ ↦ imInnerSymplecticForm_compatible) hXout (xout := fun _ ↦ 0) hxout hndout
     (Jout := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) contDiff_const
@@ -530,7 +533,7 @@ nonzero scales `a i`, with pairwise disjoint discs `‖w - c i‖ < ‖a i‖ / 
 `‖w‖ ≤ 2 exp (2π)`. If `b_i ≤ 0` on every input end, `b_∞ ≥ -2π` on the output end, and no slope is
 a multiple of `2π`, the realization `D : W^{1,2}_0(U, F) → L²(U, F)`, `U = ℂ ∖ {c i}`, of the
 linearized operator of the perturbation `TauCeti.Floer.puncturedSpherePerturbation` of the
-Hamiltonians `(b_i / 2) ‖y‖²` and `(b_∞ / 2) ‖y‖²`, along the constant map `0`, is onto. -/
+Hamiltonians `-(b_i / 2) ‖y‖²` and `-(b_∞ / 2) ‖y‖²`, along the constant map `0`, is onto. -/
 theorem surjective_floerConformalSobolevOperator_movingEnds_div_two_mul_norm_sq
     (ha : ∀ i, a i ≠ 0) (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
     (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) {b : ι → ℝ} {bout : ℝ}
@@ -539,10 +542,10 @@ theorem surjective_floerConformalSobolevOperator_movingEnds_div_two_mul_norm_sq
     Surjective ((imInnerSymplecticForm F).floerConformalSobolevOperator
       {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠ c i} (movingEndsWeight c)
       (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
-        (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
-        (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
+      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2)
+        (fun _ y ↦ -bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2)
+        (fun _ y ↦ -bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
       (fun _ ↦ 0)) := by
   have hF := isFredholm_floerConformalSobolevOperator_movingEnds_div_two_mul_norm_sq (F := F) ha
     hsep hout hb' hbout'

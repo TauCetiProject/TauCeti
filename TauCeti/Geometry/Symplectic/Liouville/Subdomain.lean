@@ -79,7 +79,7 @@ variable {E H M E' H' M' : Type*}
 
 /-- **Changing the primitive of a Liouville domain inside the domain.** If `W` is a Liouville
 domain for the primitive `α` and `k` is a smooth function supported in the interior of `W`, then
-`W` is a Liouville domain for `α - dk`. Its Liouville field is `Z - X_k`, which agrees with the
+`W` is a Liouville domain for `α - dk`. Its Liouville field is `Z + X_k`, which agrees with the
 Liouville field `Z` of `α` along the boundary. -/
 theorem IsLiouvilleDomain.sub_mextDerivₗ [FiniteDimensional ℝ E] (hW : IsLiouvilleDomain ω α W)
     (k : C^(⊤ : ℕ∞)⟮I, M; ℝ⟯) (hk : tsupport k ⊆ interior W) :
@@ -90,14 +90,14 @@ theorem IsLiouvilleDomain.sub_mextDerivₗ [FiniteDimensional ℝ E] (hW : IsLio
     simpa using hW.mextDeriv_eq
   obtain ⟨Z, hZs, hZα, f, c, hf, rfl, hout⟩ := hW.exists_liouville_outward
   set X := ω.hamiltonianVectorField k
-  have hX : RoughForm.interior X ω.val = mextDeriv (RoughForm.ofFunction I k) :=
+  have hX : RoughForm.interior X ω.val = -mextDeriv (RoughForm.ofFunction I k) :=
     SmoothTwoForm.isHamiltonianVectorField_iff_interior_eq.1
       (hW.isNondegenerate.isHamiltonianVectorField_hamiltonianVectorField k)
-  refine ⟨Z - X, hZs.sub_section (hW.isNondegenerate.contMDiff_hamiltonianVectorField le_rfl
+  refine ⟨Z + X, hZs.add_section (hW.isNondegenerate.contMDiff_hamiltonianVectorField le_rfl
     (k.contMDiff.of_le (by simp))), ?_, f, c, hf, rfl, fun x hx ↦ ?_⟩
-  · -- `ι_{Z - X_k} ω = ι_Z ω - ι_{X_k} ω = α - dk`.
-    rw [RoughForm.interior_sub_field, hZα, hX, AddSubgroupClass.coe_sub, mextDerivₗ_apply,
-      SmoothForm.coe_ofFunction]
+  · -- `ι_{Z + X_k} ω = ι_Z ω + ι_{X_k} ω = α - dk`.
+    rw [RoughForm.interior_add_field, hZα, hX, AddSubgroupClass.coe_sub, mextDerivₗ_apply,
+      SmoothForm.coe_ofFunction, sub_eq_add_neg]
   -- Along the level, `k` vanishes near `x`, so `X_k x = 0`.
   have hxk : x ∉ tsupport k := fun hxk ↦ by
     have hcrit := mem_criticalPoints.1 (mem_criticalPoints_of_mem_interior_setOf_le

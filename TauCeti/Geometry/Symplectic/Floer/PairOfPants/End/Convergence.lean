@@ -48,7 +48,7 @@ a derivative bound nor taming constants have to be assumed for the convergence
 
 **The energy identity.** Consequently the orbits in the energy identity
 
-`E(u) = A_{H_0}(y_0) + A_{H_1}(y_1) - A_{H_∞}(y_∞) - ∫_S R_K(u)`
+`E(u) = A_{H_0}(y_0) + A_{H_1}(y_1) - A_{H_∞}(y_∞) + ∫_S R_K(u)`
 
 of `TauCeti.SymplecticForm.exists_lintegral_floerEnergyDensity_eq_sum_hamiltonianAction` are the
 limits of the ends of `u`, not merely limits along sequences
@@ -183,7 +183,7 @@ of `u ∘ φ'_q` is bounded on some half-cylinder. Then the end loops `t ↦ u(�
 uniformly, as `s → ∞`, to `1`-periodic orbits `y_q` of the `H_q`, their actions converge to the
 actions of the `y_q`, and
 
-`E(u) = A_{H_0}(y_0) + A_{H_1}(y_1) - A_{H_∞}(y_∞) - ∫ R_K(u)`. -/
+`E(u) = A_{H_0}(y_0) + A_{H_1}(y_1) - A_{H_∞}(y_∞) + ∫ R_K(u)`. -/
 theorem exists_lintegral_floerEnergyDensity_eq_sum_hamiltonianAction_of_isNondegenerateFixedPt
     (hK : ∀ z ∈ thricePuncturedSphereReal, ∀ x v,
       ContDiffAt ℝ 1 (uncurry fun z x ↦ K (Complex.equivRealProdCLM.symm z) x v) (z, x))
@@ -218,7 +218,7 @@ theorem exists_lintegral_floerEnergyDensity_eq_sum_hamiltonianAction_of_isNondeg
       ∫⁻ z, ENNReal.ofReal (ω.floerEnergyDensity
           (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z) =
-        ENNReal.ofReal (∑ q, q.endSign * ω.hamiltonianAction (H q) (y q) -
+        ENNReal.ofReal (∑ q, q.endSign * ω.hamiltonianAction (H q) (y q) +
           ∫ z, ω.hamiltonianCurvature (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
             (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z)) := by
   obtain ⟨y, hy, hEy⟩ := exists_lintegral_floerEnergyDensity_eq_sum_hamiltonianAction hK hKH hH

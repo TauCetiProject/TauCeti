@@ -16,7 +16,7 @@ import TauCeti.Algebra.Module.ZLattice.Family.Lift
 
 Let `σ` be a symplectic form on a boundaryless manifold `M` of dimension `2 |ι|`, and let
 `F : M → (ι → ℝ)` be a smooth family of pairwise Poisson-commuting functions with complete
-Hamiltonian vector fields, with the conventions `ι_{X_f} σ = df` and `{f, g} = σ(X_f, X_g)`. Their
+Hamiltonian vector fields, with the conventions `ι_{X_f} σ = -df` and `{f, g} = σ(X_f, X_g)`. Their
 flows generate an action `v • y` of `ι → ℝ` on `M`
 (`TauCeti.SmoothTwoForm.IsSymplectic.hamiltonianFlowAction`).
 

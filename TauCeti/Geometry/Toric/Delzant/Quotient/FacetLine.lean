@@ -21,9 +21,9 @@ import TauCeti.Topology.Algebra.MulAction.LeftToRight
 Let `i : N →+ V` be an integral lattice and `(u, c)` the facet presentation of a Delzant polytope
 `Δ`, with level `Z ⊆ ℂ^ι` and Delzant quotient `M_Δ = Z / N_Δ`
 (`TauCeti.Toric.DelzantQuotient i u c`). The torus `(ℝ / 2πℤ)^ι` acts on `ℂ^ι` by the rotations
-`z_j ↦ exp(-i θ_j) z_j` (`TauCeti.torusRotation`), so it acts on the coordinate
+`z_j ↦ exp(i θ_j) z_j` (`TauCeti.torusRotation`), so it acts on the coordinate
 `z_j = q_j + i p_j` (the `j`-th coordinate of `TauCeti.complexEuclideanEquivRealProd`) through the
-coordinate character `θ ↦ exp(-i θ_j)` (`TauCeti.torusCoordinateCharacter`,
+coordinate character `θ ↦ exp(i θ_j)` (`TauCeti.torusCoordinateCharacter`,
 `TauCeti.complexEuclideanEquivRealProd_symm_torusRotation_apply`). Restricted to the kernel torus
 `N_Δ`, these are the **facet characters** `χ_j` (`TauCeti.Toric.facetCharacter`).
 
@@ -36,7 +36,7 @@ homeomorphism `TauCeti.Toric.DelzantQuotient.homeomorphOrbitRelQuotient`.
 
 * **Linear relations.** For an integral character `m : N →+ ℤ`, the character
   `∏_j χ_j ^ m(u_j)` is trivial on `N_Δ`: an element of `N_Δ` has angles `t ∈ ℝ^ι` with
-  `∑_j t_j i(u_j) = 2π i(n)`, on which it takes the value `exp(-i ∑_j m(u_j) t_j) = exp(-2πi m(n))`
+  `∑_j t_j i(u_j) = 2π i(n)`, on which it takes the value `exp(i ∑_j m(u_j) t_j) = exp(2πi m(n))`
   (`TauCeti.Toric.prod_facetCharacter_zpow_eq_one`). As the first Chern class of the line of a
   character is additive in the character, `∑_j m(u_j) D_j = 0`
   (`TauCeti.Toric.IsDelzant.sum_zsmul_facetClass_eq_zero`). These are the linear relations of the
@@ -96,7 +96,7 @@ variable [Fintype ι]
 
 variable (i u) in
 /-- The **facet character** `χ_j` of the kernel torus `N_Δ`: the restriction of the `j`-th
-coordinate character `θ ↦ exp(-i θ_j)`, through which `N_Δ` acts on the coordinate `z_j` of
+coordinate character `θ ↦ exp(i θ_j)`, through which `N_Δ` acts on the coordinate `z_j` of
 the level. -/
 def facetCharacter (j : ι) : kernelTorus i u →ₜ* Circle :=
   (torusCoordinateCharacter j).comp ⟨(kernelTorus i u).subtype, continuous_subtypeVal⟩
@@ -118,8 +118,8 @@ theorem complexEuclideanEquivRealProd_symm_kernelTorus_smul_apply (j : ι) (θ :
 
 /-- **The linear relations among the facet characters.** For every integral character
 `m : N →+ ℤ`, the product `∏_j χ_j ^ m(u_j)` of the facet characters is trivial on the kernel
-torus: on `t ∈ ℝ^ι` with `∑_j t_j i(u_j) = 2π i(n)` it is `exp(-i ∑_j m(u_j) t_j)`
-`= exp(-2πi m(n)) = 1`. -/
+torus: on `t ∈ ℝ^ι` with `∑_j t_j i(u_j) = 2π i(n)` it is `exp(i ∑_j m(u_j) t_j)`
+`= exp(2πi m(n)) = 1`. -/
 theorem prod_facetCharacter_zpow_eq_one (hi : IsIntegralLattice i) (m : N →+ ℤ) :
     ∏ j, facetCharacter i u j ^ m (u j) = 1 := by
   refine ContinuousMonoidHom.ext fun θ ↦ ?_
@@ -129,18 +129,17 @@ theorem prod_facetCharacter_zpow_eq_one (hi : IsIntegralLattice i) (m : N →+ �
     AddMonoidHom.mem_range] at hθ
   obtain ⟨n, hn⟩ := hθ
   -- Pairing `∑_j t_j i(u_j) = 2π i(n)` with the real extension of `m`.
-  have hsum : ∑ j, (m (u j) : ℝ) * -t j = (-m n : ℤ) * (2 * π) := by
+  have hsum : ∑ j, (m (u j) : ℝ) * t j = (m n : ℤ) * (2 * π) := by
     have h := congrArg (hi.realCharacter m) hn
     simp only [AddMonoidHom.smul_apply, map_smul, Fintype.linearCombination_apply, map_sum,
       hi.realCharacter_apply, smul_eq_mul] at h
-    simp only [mul_neg, Finset.sum_neg_distrib, Int.cast_neg, neg_mul, neg_inj]
     rw [mul_comm _ (2 * π), h]
     exact Finset.sum_congr rfl fun j _ ↦ mul_comm _ _
   have hθ' : θ.val = Multiplicative.ofAdd fun k ↦ (t k : AddCircle (2 * π)) := by
     rw [ht, ofAdd_toAdd]
   -- `Circle.exp` takes sums to products.
   have hprod := congrArg Additive.toMul
-    (map_sum Circle.expHom (fun j ↦ (m (u j) : ℝ) * -t j) Finset.univ)
+    (map_sum Circle.expHom (fun j ↦ (m (u j) : ℝ) * t j) Finset.univ)
   simp only [Circle.expHom_apply, Function.comp_apply, toMul_sum, toMul_ofMul] at hprod
   simp only [prod_apply, ContinuousMonoidHom.zpow_apply,
     one_apply, facetCharacter_apply, hθ', torusCoordinateCharacter_ofAdd_coe,

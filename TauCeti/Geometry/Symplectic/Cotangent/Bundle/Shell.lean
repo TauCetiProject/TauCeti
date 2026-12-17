@@ -12,7 +12,7 @@ import TauCeti.Topology.FiberBundle.Separation
 # Shells of covectors: the outward direction on a disconnected boundary
 
 Let `M` be a smooth Riemannian manifold without boundary, with cotangent bundle `T*M`, canonical
-form `ω = -dλ` and radial field `Z = p ∂_p`, the Liouville field of the primitive `-λ`, whose flow
+form `ω = dλ` and radial field `Z = p ∂_p`, the Liouville field of the primitive `λ`, whose flow
 is the fibre dilation `ψ_t(p) = e^t p` (`TauCeti.flowOf_vectorBundleEulerField`). Every cosphere
 bundle `{‖p‖ = c}`, `c > 0`, is transverse to `Z`, since the norm of covectors differentiates `Z`
 to `‖p‖` (`TauCeti.CotangentBundle.mfderiv_norm_snd_vectorBundleEulerField`).

@@ -20,9 +20,9 @@ model operators of the pair of pants and of the spheres with moving input ends l
 equation along the constant map `0`, for Hamiltonian perturbations whose two components at each
 point are multiples `p ‖y‖²` and `q ‖y‖²` of the squared norm.
 
-* **The coefficient.** For the complex structure `i`, the Hamiltonian vector fields `-2 p i y` and
-  `-2 q i y` are complex linear, so the zeroth-order part of the linearized operator at such a
-  point is `v ↦ -(2 q v - 2 p i v)`, along every map
+* **The coefficient.** For the complex structure `i`, the Hamiltonian vector fields `2 p i y` and
+  `2 q i y` are complex linear, so the zeroth-order part of the linearized operator at such a
+  point is `v ↦ 2 q v - 2 p i v`, along every map
   (`TauCeti.SymplecticForm.floerLinearizationCoeff_mul_norm_sq`). The quadratic model operators
   on the plane, on the pair of pants and on spheres with moving input ends are computed from it.
 * **The conjugated cokernel equation.** If the zeroth-order part is `-(σ(1) v + σ(i) i v)` for a
@@ -50,14 +50,14 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
 
 /-- **The zeroth-order coefficient for quadratic Hamiltonians.** Along any map `u`, for the
 complex structure `i` and Hamiltonians whose components at `z` are `p ‖y‖²` and `q ‖y‖²`, the
-zeroth-order part of the linearized operator at `z` is `v ↦ -(2 q v - 2 p i v)`. -/
+zeroth-order part of the linearized operator at `z` is `v ↦ 2 q v - 2 p i v`. -/
 theorem floerLinearizationCoeff_mul_norm_sq {Ks Kt : ℝ × ℝ → F → ℝ} {u : ℝ × ℝ → F}
     {z : ℝ × ℝ} {p q : ℝ}
     (hKs : Ks z = fun y ↦ p * ‖y‖ ^ 2) (hKt : Kt z = fun y ↦ q * ‖y‖ ^ 2) (v : F) :
     (imInnerSymplecticForm F).floerLinearizationCoeff
         (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
         Ks Kt u z v =
-      -((2 * q) • v - (2 * p) • (I • v)) := by
+      (2 * q) • v - (2 * p) • (I • v) := by
   rw [floerLinearizationCoeff_apply, hKs, hKt,
     hamiltonianVectorField_imInnerSymplecticForm_mul_norm_sq,
     hamiltonianVectorField_imInnerSymplecticForm_mul_norm_sq]
@@ -65,10 +65,10 @@ theorem floerLinearizationCoeff_mul_norm_sq {Ks Kt : ℝ × ℝ → F → ℝ} {
     fderiv_fun_const_smul differentiableAt_fun_id, fderiv_fun_id, smul_apply,
     ContinuousLinearMap.id_apply, LinearMap.coe_toContinuousLinearMap',
     AlmostComplexStructure.ofComplexModule_apply, smul_smul, ← Complex.coe_smul]
-  rw [← neg_smul, ← sub_smul, ← sub_smul, ← neg_smul]
+  rw [← neg_smul, ← sub_smul, ← sub_smul]
   congr 1
   push_cast
-  linear_combination (2 * q : ℂ) * I_sq
+  linear_combination (-2 * q : ℂ) * I_sq
 
 /-- **The conjugated cokernel equation.** Let the zeroth-order part of the linearized operator
 along `0` at `z`, for the complex structure `i`, be `v ↦ -(σ(1) v + σ(i) i v)` for a real covector

@@ -74,8 +74,9 @@ from the `C¹` compactness theorems for fixed data,
 `exists_pos_forall_tendstoLocallyUniformlyOn_fderiv_subseq_off_finset` in the same two namespaces,
 applied to the translated ends.
 
-For solutions whose end loops have actions converging to `aₖ` with `ε aₖ ≤ A`, and `|H| ≤ b`, the
-energy is at most `A + b`
+For solutions whose end loops have actions converging to `aₖ` with `ε aₖ ≤ A` in a vector space,
+or capped actions converging to `aₖ` with `-ε aₖ ≤ A` in a manifold, and `|H| ≤ b`, the energy is
+at most `A + b`
 (`TauCeti.SymplecticForm.lintegral_floerEnergyDensity_pssPlanePerturbation_le` and
 `TauCeti.SmoothTwoForm.IsNondegenerate.lintegral_floerEnergyDensity_pssPlanePerturbation_le`).
 The bubbles at the points of `Z`, and the assembly of the levels into a broken configuration, are

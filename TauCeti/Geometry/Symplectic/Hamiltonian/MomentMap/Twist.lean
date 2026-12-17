@@ -25,7 +25,7 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.WeightModel.Twist
 
 Let a commutative Lie group `G` with Lie algebra `𝔤 = E` act on a manifold `M` with a closed
 two-form `σ`, preserving it, with moment map `μ : M → 𝔤*`
-(`TauCeti.SmoothTwoForm.HamiltonianTorusData`), with the convention `ι_{ξ_M} σ = dμ_ξ`. For a map
+(`TauCeti.SmoothTwoForm.HamiltonianTorusData`), with the convention `ι_{ξ_M} σ = -dμ_ξ`. For a map
 `k : 𝔤* → 𝔤`, the **moment twist**
 
 `φ_k x = exp (k (μ x)) • x`
@@ -36,10 +36,10 @@ and compose by adding, `φ_k ∘ φ_k' = φ_(k + k')`, so each is a bijection wi
 
 **Moment twists by gradients are symplectic.** The differential of a moment twist is
 `dφ_k v = d(g •) v + (dk (dμ v))_M`, for `g = exp (k (μ x))` (`TauCeti.mfderiv_momentTwist`). The
-element `g` preserves `σ`, the orbits are isotropic and `σ(ξ_M, d(g •) v) = dμ(v)(ξ)`, so `φ_k`
+element `g` preserves `σ`, the orbits are isotropic and `σ(ξ_M, d(g •) v) = -dμ(v)(ξ)`, so `φ_k`
 pulls `σ` back to
 
-`σ(v, w) + b' (dk b) - b (dk b')`, where `b = dμ(v)` and `b' = dμ(w)`
+`σ(v, w) + b (dk b') - b' (dk b)`, where `b = dμ(v)` and `b' = dμ(w)`
 
 (`eval₂_mfderiv_momentTwist`). Hence `φ_k` preserves `σ` wherever `dk` is symmetric
 (`eval₂_mfderiv_momentTwist_of_symm`), for instance when `k` is the gradient of a function
@@ -53,7 +53,7 @@ commutes with the action and preserves `μ` near `x₀`, and moves `x₀` within
 `Ψ(X, c) = exp X • s c` of an isotropic section `s` through `x₀` (`TauCeti.torusAngleMap`). Since
 `Φ` keeps the action coordinate, `Φ (s c) = exp (k c) • s c` for a smooth `k`, and equivariance
 gives `Φ = φ_k` near `x₀`. The section `Φ ∘ s` is isotropic like `s`, while moving `s` by `k` adds
-`b' (dk b) - b (dk b')` to its pulled back form
+`b (dk b') - b' (dk b)` to its pulled back form
 (`eval₂_mfderiv_torusAngleMap_section`), so `dk` is symmetric and `k` is a gradient on a ball
 (`StarConvex.exists_contDiffOn_forall_hasFDerivAt_of_fderiv_symmetric`, in the root namespace).
 
@@ -313,7 +313,7 @@ variable {σ : SmoothTwoForm I' M} {μ : M → Module.Dual ℝ (GroupLieAlgebra 
 /-- **The symplectic form under a moment twist.** If `k` is differentiable at `μ x`, the moment
 twist `φ` pulls `σ` back at `x` to
 
-`(φ^* σ)(v, w) = σ(v, w) + b' (dk b) - b (dk b')`, where `b = dμ_x(v)` and `b' = dμ_x(w)` are
+`(φ^* σ)(v, w) = σ(v, w) + b (dk b') - b' (dk b)`, where `b = dμ_x(v)` and `b' = dμ_x(w)` are
 read in `𝔤*`.
 
 The group element `exp (k (μ x))` preserves `σ`, the orbits are isotropic, and the orbit
@@ -324,13 +324,13 @@ theorem eval₂_mfderiv_momentTwist (h : σ.HamiltonianTorusData μ) {k : Strong
     SmoothBundleForm.eval₂ σ (momentTwist I G μ k x) (mfderiv I' I' (momentTwist I G μ k) x v)
         (mfderiv I' I' (momentTwist I G μ k) x w) =
       SmoothBundleForm.eval₂ σ x v w +
-        (LinearMap.toContinuousLinearMap (h.toIsMomentMap.differential x w) : StrongDual ℝ E)
-          (fderiv ℝ k (LinearMap.toContinuousLinearMap (μ x))
-            (LinearMap.toContinuousLinearMap (h.toIsMomentMap.differential x v) :
-              StrongDual ℝ E)) -
         (LinearMap.toContinuousLinearMap (h.toIsMomentMap.differential x v) : StrongDual ℝ E)
           (fderiv ℝ k (LinearMap.toContinuousLinearMap (μ x))
             (LinearMap.toContinuousLinearMap (h.toIsMomentMap.differential x w) :
+              StrongDual ℝ E)) -
+        (LinearMap.toContinuousLinearMap (h.toIsMomentMap.differential x w) : StrongDual ℝ E)
+          (fderiv ℝ k (LinearMap.toContinuousLinearMap (μ x))
+            (LinearMap.toContinuousLinearMap (h.toIsMomentMap.differential x v) :
               StrongDual ℝ E)) := by
   -- Write `g = exp (k (μ x))`, `A u = d(g •)_x u`, `b = dμ_x v`, `b' = dμ_x w`.
   set c : M → StrongDual ℝ E := fun y ↦ LinearMap.toContinuousLinearMap (μ y)
@@ -350,12 +350,12 @@ theorem eval₂_mfderiv_momentTwist (h : σ.HamiltonianTorusData μ) {k : Strong
       (fundamentalVectorField I' ζ (g • x)) = 0 :=
     h.eval₂_fundamentalVectorField_fundamentalVectorField _ _ _
   have hcross₁ : SmoothBundleForm.eval₂ σ (g • x) (fundamentalVectorField I' η (g • x)) (A w) =
-      h.toIsMomentMap.differential x w η :=
+      -h.toIsMomentMap.differential x w η :=
     h.eval₂_fundamentalVectorField_mfderiv_smul g x η w
   have hcross₂ : SmoothBundleForm.eval₂ σ (g • x) (A v) (fundamentalVectorField I' ζ (g • x)) =
-      -h.toIsMomentMap.differential x v ζ := by
-    rw [SmoothBundleForm.eval₂_swap]
-    exact congrArg Neg.neg (h.eval₂_fundamentalVectorField_mfderiv_smul g x ζ v)
+      h.toIsMomentMap.differential x v ζ := by
+    rw [SmoothBundleForm.eval₂_swap, neg_eq_iff_eq_neg]
+    exact h.eval₂_fundamentalVectorField_mfderiv_smul g x ζ v
   rw [mfderiv_momentTwist hμ hk, mfderiv_momentTwist hμ hk,
     h.toIsMomentMap.mfderiv_toContinuousLinearMap_apply,
     h.toIsMomentMap.mfderiv_toContinuousLinearMap_apply]
@@ -387,7 +387,7 @@ theorem eval₂_mfderiv_momentTwist_of_symm (h : σ.HamiltonianTorusData μ)
         (mfderiv I' I' (momentTwist I G μ k) x w) =
       SmoothBundleForm.eval₂ σ x v w := by
   rw [h.eval₂_mfderiv_momentTwist hk,
-    hsym (LinearMap.toContinuousLinearMap (h.toIsMomentMap.differential x v) : StrongDual ℝ E),
+    hsym (LinearMap.toContinuousLinearMap (h.toIsMomentMap.differential x w) : StrongDual ℝ E),
     add_sub_cancel_right]
 
 /-- **Moment twists by gradients are symplectic.** Let `F : 𝔤* → ℝ` have differential
@@ -465,7 +465,7 @@ private theorem exists_eventually_apply_eq_torusAngleMap (h : σ.HamiltonianToru
 /-- **The angle function of a symplectic map is a gradient.** Let `s` be an isotropic section of
 the moment map over an open set `U`, and let `Φ` be differentiable at `s c` and preserve `σ` there,
 with `Φ (s c') = exp (k c') • s c'` for `c'` near `c`. Then `b' (dk b) = b (dk b')` at `c`: the
-moved section `Φ ∘ s` is isotropic like `s`, while moving `s` by `k` adds `b' (dk b) - b (dk b')`
+moved section `Φ ∘ s` is isotropic like `s`, while moving `s` by `k` adds `b (dk b') - b' (dk b)`
 to the pulled back form. -/
 private theorem apply_fderiv_eq_of_eventually_apply_eq_torusAngleMap
     (h : σ.HamiltonianTorusData μ) {s : StrongDual ℝ E → M} {U : Set (StrongDual ℝ E)}

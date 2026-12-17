@@ -14,14 +14,14 @@ import TauCeti.Geometry.Manifold.VectorField.LieBracket
 /-!
 # Lie brackets of Hamiltonian vector fields
 
-Let `σ` be a closed two-form on a manifold `M`, with the convention `ι_X σ = df` for a Hamiltonian
+Let `σ` be a closed two-form on a manifold `M`, with the convention `ι_X σ = -df` for a Hamiltonian
 vector field `X` of `f`. If `X` and `Y` are differentiable Hamiltonian vector fields of `C²`
 functions `f` and `g`, then
 
 `d(σ(X, Y)) = -ι_{[X, Y]} σ`,
 
-so the Lie bracket `[X, Y]` is a Hamiltonian vector field of `-σ(X, Y)`, and `-[X, Y]` one of
-`σ(X, Y)` (`TauCeti.SmoothTwoForm.IsHamiltonianVectorField.mvfderiv_eval₂`,
+so the Lie bracket `[X, Y]` is a Hamiltonian vector field of `σ(X, Y)`, and `-[X, Y]` one of
+`-σ(X, Y)` (`TauCeti.SmoothTwoForm.IsHamiltonianVectorField.mvfderiv_eval₂`,
 `TauCeti.SmoothTwoForm.IsHamiltonianVectorField.mlieBracket` and
 `TauCeti.SmoothTwoForm.IsHamiltonianVectorField.neg_mlieBracket`). No nondegeneracy is needed, and
 the model space may be any Banach space. Two consequences hold in the same generality:
@@ -33,20 +33,20 @@ the model space may be any Banach space. Two consequences hold in the same gener
   so is `σ(X, Y)` (`TauCeti.SmoothTwoForm.IsHamiltonianVectorField.mvfderiv_eval₂_apply_eq_zero`).
 
 More generally, the Lie bracket of two symplectic vector fields `X` and `Y`, that is smooth vector
-fields with closed contractions `ι_X σ` and `ι_Y σ`, is a Hamiltonian vector field of `σ(Y, X)`
+fields with closed contractions `ι_X σ` and `ι_Y σ`, is a Hamiltonian vector field of `σ(X, Y)`
 (`TauCeti.SmoothTwoForm.isHamiltonianVectorField_mlieBracket`), although `X` and `Y` themselves
 need not be Hamiltonian.
 
 Suppose moreover that the model space is complete and that every flat map `v ↦ σ(v, ·)` is
 invertible, as for a strongly nondegenerate form on a Banach manifold or for any nondegenerate form
 in finite dimension. Then every `C²` function `f` has the Hamiltonian vector field
-`X_f = (σ♭)⁻¹ df`, the Poisson bracket is `{f, g} = σ(X_f, X_g) = df(X_g)`, and the identity above
-says
+`X_f = -(σ♭)⁻¹ df`, the Poisson bracket is `{f, g} = σ(X_f, X_g) = dg(X_f)`, and the identity
+above says
 
-`X_{{f, g}} = -[X_f, X_g]`
+`X_{{f, g}} = [X_f, X_g]`
 
 (`TauCeti.SmoothTwoForm.hamiltonianVectorField_poissonBracket_of_isInvertible`): the map
-`f ↦ -X_f` takes Poisson brackets to Lie brackets of vector fields. It gives the identity
+`f ↦ X_f` takes Poisson brackets to Lie brackets of vector fields. It gives the identity
 `{f, {g, k}} = {{f, g}, k} - {{f, k}, g}` and the **Jacobi identity**
 `{f, {g, k}} + {g, {k, f}} + {k, {f, g}} = 0` for `C²` functions
 (`TauCeti.SmoothTwoForm.poissonBracket_poissonBracket_of_isInvertible` and
@@ -108,23 +108,23 @@ theorem mvfderiv_eval₂ (hσ : σ.IsClosed) (hX : σ.IsHamiltonianVectorField f
   have : IsManifold I (minSmoothness ℝ 2) M := IsManifold.of_le (n := ∞) (by simp)
   -- Extend `v` to a vector field `W` and evaluate `dσ(X, Y, W) = 0` by the invariant formula.
   -- The terms of `dσ(X, Y, W) = 0` that differentiate `σ` along the fields.
-  have hYW : (fun y ↦ σ.val y ![Y y, W y]) = fun y ↦ mvfderiv I g y (W y) := by
+  have hYW : (fun y ↦ σ.val y ![Y y, W y]) = fun y ↦ -mvfderiv I g y (W y) := by
     funext y; rw [← SmoothBundleForm.eval₂_apply, isHamiltonianVectorField_iff.1 hY y]
-  have hXW : (fun y ↦ σ.val y ![X y, W y]) = fun y ↦ mvfderiv I f y (W y) := by
+  have hXW : (fun y ↦ σ.val y ![X y, W y]) = fun y ↦ -mvfderiv I f y (W y) := by
     funext y; rw [← SmoothBundleForm.eval₂_apply, isHamiltonianVectorField_iff.1 hX y]
-  have hgX : (fun y ↦ mvfderiv I g y (X y)) = fun y ↦ -SmoothBundleForm.eval₂ σ y (X y) (Y y) := by
-    funext y; rw [← isHamiltonianVectorField_iff.1 hY y, SmoothBundleForm.eval₂_swap]
-  have hfY : (fun y ↦ mvfderiv I f y (Y y)) = fun y ↦ SmoothBundleForm.eval₂ σ y (X y) (Y y) := by
-    funext y; rw [← isHamiltonianVectorField_iff.1 hX y]
+  have hgX : (fun y ↦ mvfderiv I g y (X y)) = fun y ↦ SmoothBundleForm.eval₂ σ y (X y) (Y y) := by
+    funext y; rw [SmoothBundleForm.eval₂_swap, isHamiltonianVectorField_iff.1 hY y, neg_neg]
+  have hfY : (fun y ↦ mvfderiv I f y (Y y)) = fun y ↦ -SmoothBundleForm.eval₂ σ y (X y) (Y y) := by
+    funext y; rw [isHamiltonianVectorField_iff.1 hX y, neg_neg]
   -- The bracket terms of `dσ(X, Y, W) = 0`.
-  have hXWY : σ.val x ![mlieBracket I X W x, Y x] = -mvfderiv I g x (mlieBracket I X W x) := by
+  have hXWY : σ.val x ![mlieBracket I X W x, Y x] = mvfderiv I g x (mlieBracket I X W x) := by
     rw [← SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_swap,
-      isHamiltonianVectorField_iff.1 hY x]
-  have hYWX : σ.val x ![mlieBracket I Y W x, X x] = -mvfderiv I f x (mlieBracket I Y W x) := by
+      isHamiltonianVectorField_iff.1 hY x, neg_neg]
+  have hYWX : σ.val x ![mlieBracket I Y W x, X x] = mvfderiv I f x (mlieBracket I Y W x) := by
     rw [← SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_swap,
-      isHamiltonianVectorField_iff.1 hX x]
+      isHamiltonianVectorField_iff.1 hX x, neg_neg]
   have h := SmoothForm.mextDeriv_apply_two (φ := σ) hX' hY' hW
-  rw [(SmoothForm.isClosed_def σ).1 hσ, hYW, hXW, hXWY, hYWX,
+  rw [(SmoothForm.isClosed_def σ).1 hσ, hYW, hXW, hXWY, hYWX, mvfderiv_fun_neg, mvfderiv_fun_neg,
     mvfderiv_mlieBracket hg h2 hX' hW, mvfderiv_mlieBracket hf h2 hY' hW, hgX, hfY,
     mvfderiv_fun_neg, hWx] at h
   simp only [Pi.zero_apply, FunLike.coe_zero, neg_apply,
@@ -133,31 +133,30 @@ theorem mvfderiv_eval₂ (hσ : σ.IsClosed) (hX : σ.IsHamiltonianVectorField f
 
 /-- **The Lie bracket of Hamiltonian vector fields is Hamiltonian.** For a closed form `σ` and
 differentiable Hamiltonian vector fields `X` of `f` and `Y` of `g`, with `f` and `g` of class `C²`,
-the bracket `[X, Y]` is a Hamiltonian vector field of `-σ(X, Y)`. -/
+the bracket `[X, Y]` is a Hamiltonian vector field of `σ(X, Y)`. -/
 theorem mlieBracket (hσ : σ.IsClosed) (hX : σ.IsHamiltonianVectorField f X)
     (hY : σ.IsHamiltonianVectorField g Y) (hf : ContMDiff I 𝓘(ℝ) 2 f)
     (hg : ContMDiff I 𝓘(ℝ) 2 g)
     (hX' : MDifferentiable I I.tangent (fun y ↦ (X y : TangentBundle I M)))
     (hY' : MDifferentiable I I.tangent (fun y ↦ (Y y : TangentBundle I M))) :
-    σ.IsHamiltonianVectorField (fun y ↦ -SmoothBundleForm.eval₂ σ y (X y) (Y y))
+    σ.IsHamiltonianVectorField (fun y ↦ SmoothBundleForm.eval₂ σ y (X y) (Y y))
       (mlieBracket I X Y) :=
   isHamiltonianVectorField_iff.2 fun x v ↦ by
-    rw [mvfderiv_fun_neg, neg_apply,
-      hX.mvfderiv_eval₂ hσ hY (hf x) (hg x) (hX' x) (hY' x), neg_neg]
+    rw [hX.mvfderiv_eval₂ hσ hY (hf x) (hg x) (hX' x) (hY' x), neg_neg]
 
-/-- **The pairing of two Hamiltonian vector fields is Hamiltonian.** For a closed form `σ` and
-differentiable Hamiltonian vector fields `X` of `f` and `Y` of `g`, with `f` and `g` of class `C²`,
-the function `σ(X, Y)` has the Hamiltonian vector field `-[X, Y]`. -/
+/-- **The negated bracket of two Hamiltonian vector fields is Hamiltonian.** For a closed form `σ`
+and differentiable Hamiltonian vector fields `X` of `f` and `Y` of `g`, with `f` and `g` of class
+`C²`, the function `-σ(X, Y)` has the Hamiltonian vector field `-[X, Y]`. -/
 theorem neg_mlieBracket (hσ : σ.IsClosed) (hX : σ.IsHamiltonianVectorField f X)
     (hY : σ.IsHamiltonianVectorField g Y) (hf : ContMDiff I 𝓘(ℝ) 2 f)
     (hg : ContMDiff I 𝓘(ℝ) 2 g)
     (hX' : MDifferentiable I I.tangent (fun y ↦ (X y : TangentBundle I M)))
     (hY' : MDifferentiable I I.tangent (fun y ↦ (Y y : TangentBundle I M))) :
-    σ.IsHamiltonianVectorField (fun y ↦ SmoothBundleForm.eval₂ σ y (X y) (Y y))
+    σ.IsHamiltonianVectorField (fun y ↦ -SmoothBundleForm.eval₂ σ y (X y) (Y y))
       (-VectorField.mlieBracket I X Y) :=
   isHamiltonianVectorField_iff.2 fun x v ↦ by
-    rw [hX.mvfderiv_eval₂ hσ hY (hf x) (hg x) (hX' x) (hY' x), Pi.neg_apply,
-      SmoothBundleForm.eval₂_neg_left]
+    rw [mvfderiv_fun_neg, neg_apply, hX.mvfderiv_eval₂ hσ hY (hf x) (hg x) (hX' x) (hY' x),
+      Pi.neg_apply, SmoothBundleForm.eval₂_neg_left, neg_neg]
 
 /-- **The Jacobi identity for Hamiltonian vector fields.** For a closed form `σ` and Hamiltonian
 vector fields `X`, `Y`, `Z` of functions `f`, `g`, `k` of class `C²` at `x`, with the three fields
@@ -174,17 +173,22 @@ theorem eval₂_mlieBracket_jacobi (hσ : σ.IsClosed) {k : M → ℝ} {Z : (x :
       SmoothBundleForm.eval₂ σ x (VectorField.mlieBracket I Y Z x) (X x) +
         SmoothBundleForm.eval₂ σ x (VectorField.mlieBracket I Z X x) (Y x) = 0 := by
   have : IsManifold I (minSmoothness ℝ 2) M := IsManifold.of_le (n := ∞) (by simp)
-  -- `σ(Z, [X, Y]) = dk([X, Y]) = X(σ(Z, Y)) - Y(σ(Z, X))`, and each derivative is a bracket term.
-  have hZY : (fun y ↦ mvfderiv I k y (Y y)) = fun y ↦ SmoothBundleForm.eval₂ σ y (Z y) (Y y) :=
-    funext fun y ↦ (isHamiltonianVectorField_iff.1 hZ y (Y y)).symm
-  have hZX : (fun y ↦ mvfderiv I k y (X y)) = fun y ↦ SmoothBundleForm.eval₂ σ y (Z y) (X y) :=
-    funext fun y ↦ (isHamiltonianVectorField_iff.1 hZ y (X y)).symm
+  -- `-σ(Z, [X, Y]) = dk([X, Y]) = X(-σ(Z, Y)) - Y(-σ(Z, X))`, and each derivative is a bracket
+  -- term.
+  have hk' (y : M) (v : TangentSpace I y) :
+      mvfderiv I k y v = -SmoothBundleForm.eval₂ σ y (Z y) v := by
+    rw [isHamiltonianVectorField_iff.1 hZ y v, neg_neg]
+  have hZY : (fun y ↦ mvfderiv I k y (Y y)) = fun y ↦ -SmoothBundleForm.eval₂ σ y (Z y) (Y y) :=
+    funext fun y ↦ hk' y (Y y)
+  have hZX : (fun y ↦ mvfderiv I k y (X y)) = fun y ↦ -SmoothBundleForm.eval₂ σ y (Z y) (X y) :=
+    funext fun y ↦ hk' y (X y)
   have h := mvfderiv_mlieBracket hk (by simp) hX' hY'
-  rw [hZY, hZX, hZ.mvfderiv_eval₂ hσ hY hk hg hZ' hY', hZ.mvfderiv_eval₂ hσ hX hk hf hZ' hX',
-    ← isHamiltonianVectorField_iff.1 hZ x, mlieBracket_swap_apply (V := Z) (W := Y)] at h
-  rw [SmoothBundleForm.eval₂_swap σ x (VectorField.mlieBracket I X Y x), h,
-    SmoothBundleForm.eval₂_neg_left]
-  ring
+  rw [hZY, hZX, mvfderiv_fun_neg, mvfderiv_fun_neg, neg_apply, neg_apply,
+    hZ.mvfderiv_eval₂ hσ hY hk hg hZ' hY',
+    hZ.mvfderiv_eval₂ hσ hX hk hf hZ' hX', hk' x, mlieBracket_swap_apply (V := Z) (W := Y)] at h
+  rw [SmoothBundleForm.eval₂_swap σ x (VectorField.mlieBracket I X Y x)]
+  simp only [SmoothBundleForm.eval₂_neg_left] at h ⊢
+  linear_combination h
 
 /-- **Poisson's theorem.** Let `σ` be a closed form and `X`, `Y`, `Z` Hamiltonian vector fields of
 `f`, `g`, `k`, with `f`, `g`, `k` of class `C²` at `x` and `X`, `Y` differentiable at `x`. If `f`
@@ -201,31 +205,40 @@ theorem mvfderiv_eval₂_apply_eq_zero (hσ : σ.IsClosed) {k : M → ℝ}
     (hfZ : ∀ᶠ y in 𝓝 x, mvfderiv I f y (Z y) = 0) (hgZ : ∀ᶠ y in 𝓝 x, mvfderiv I g y (Z y) = 0) :
     mvfderiv I (fun y ↦ SmoothBundleForm.eval₂ σ y (X y) (Y y)) x (Z x) = 0 := by
   have : IsManifold I (minSmoothness ℝ 2) M := IsManifold.of_le (n := ∞) (by simp)
-  -- `dk(Y) = σ(Z, Y) = -dg(Z)` and `dk(X) = -df(Z)` vanish near `x`, so `dk([X, Y]) = 0` at `x`.
+  -- `dk(Y) = -σ(Z, Y) = -dg(Z)` and `dk(X) = -df(Z)` vanish near `x`, so `dk([X, Y]) = 0` at `x`.
   have hkY : (fun y ↦ mvfderiv I k y (Y y)) =ᶠ[𝓝 x] fun _ ↦ (0 : ℝ) := hgZ.mono fun y hy ↦ by
+    have e₁ := isHamiltonianVectorField_iff.1 hZ y (Y y)
+    have e₂ := isHamiltonianVectorField_iff.1 hY y (Z y)
+    rw [SmoothBundleForm.eval₂_swap] at e₁
     dsimp only
-    rw [← isHamiltonianVectorField_iff.1 hZ y, SmoothBundleForm.eval₂_swap,
-      isHamiltonianVectorField_iff.1 hY y, hy, neg_zero]
+    linarith
   have hkX : (fun y ↦ mvfderiv I k y (X y)) =ᶠ[𝓝 x] fun _ ↦ (0 : ℝ) := hfZ.mono fun y hy ↦ by
+    have e₁ := isHamiltonianVectorField_iff.1 hZ y (X y)
+    have e₂ := isHamiltonianVectorField_iff.1 hX y (Z y)
+    rw [SmoothBundleForm.eval₂_swap] at e₁
     dsimp only
-    rw [← isHamiltonianVectorField_iff.1 hZ y, SmoothBundleForm.eval₂_swap,
-      isHamiltonianVectorField_iff.1 hX y, hy, neg_zero]
+    linarith
   have h := mvfderiv_mlieBracket hk (by simp) hX' hY'
   rw [hkY.mvfderiv_eq, hkX.mvfderiv_eq, mvfderiv_const, zero_apply, zero_apply, sub_self] at h
-  rw [hX.mvfderiv_eval₂ hσ hY hf hg hX' hY', SmoothBundleForm.eval₂_swap,
-    isHamiltonianVectorField_iff.1 hZ x, h, neg_zero, neg_zero]
+  have e := isHamiltonianVectorField_iff.1 hZ x (VectorField.mlieBracket I X Y x)
+  rw [hX.mvfderiv_eval₂ hσ hY hf hg hX' hY', SmoothBundleForm.eval₂_swap]
+  linarith
 
 end IsHamiltonianVectorField
 
 /-- **The bracket of symplectic vector fields is Hamiltonian.** For a closed two-form `σ` and
 smooth vector fields `X`, `Y` with closed contractions, `[X, Y]` is a Hamiltonian vector field of
-`σ(Y, X)`: `ι_{[X, Y]} σ = d(σ(Y, X))`. -/
+`σ(X, Y)`: `ι_{[X, Y]} σ = -d(σ(X, Y)) = d(σ(Y, X))`. -/
 theorem isHamiltonianVectorField_mlieBracket (hσ : σ.IsClosed)
     {X Y : Cₛ^∞⟮I; E, TangentSpace I (M := M)⟯} (hX : X ∈ σ.symplecticVectorFields)
     (hY : Y ∈ σ.symplecticVectorFields) :
-    σ.IsHamiltonianVectorField (fun x ↦ SmoothBundleForm.eval₂ σ x (Y x) (X x))
+    σ.IsHamiltonianVectorField (fun x ↦ SmoothBundleForm.eval₂ σ x (X x) (Y x))
       (mlieBracket I X Y) := by
+  rw [show (fun x ↦ SmoothBundleForm.eval₂ σ x (X x) (Y x)) =
+      fun x ↦ -SmoothBundleForm.eval₂ σ x (Y x) (X x) from
+    funext fun x ↦ SmoothBundleForm.eval₂_swap σ x _ _]
   refine isHamiltonianVectorField_iff.2 fun x v ↦ ?_
+  rw [mvfderiv_fun_neg, neg_apply, neg_neg]
   -- Extend `v` to a vector field `Z`, differentiable at `x`.
   let Z : (y : M) → TangentSpace I y := FiberBundle.extend E v
   have hZ : MDifferentiableAt I I.tangent (fun y ↦ (Z y : TangentBundle I M)) x :=
@@ -270,14 +283,14 @@ variable [CompleteSpace E] (hflat : ∀ x, (σ.flat x).IsInvertible)
 include hflat
 
 /-- On a Banach manifold, if `σ` is closed and every flat map of `σ` is invertible, the Hamiltonian
-vector field of the Poisson bracket of two `C²` functions is `X_{{f, g}} = -[X_f, X_g]`. -/
+vector field of the Poisson bracket of two `C²` functions is `X_{{f, g}} = [X_f, X_g]`. -/
 theorem hamiltonianVectorField_poissonBracket_of_isInvertible (hσ : σ.IsClosed)
     (hf : ContMDiff I 𝓘(ℝ) 2 f) (hg : ContMDiff I 𝓘(ℝ) 2 g) :
     σ.hamiltonianVectorField (σ.poissonBracket f g) =
-      -mlieBracket I (σ.hamiltonianVectorField f) (σ.hamiltonianVectorField g) := by
+      mlieBracket I (σ.hamiltonianVectorField f) (σ.hamiltonianVectorField g) := by
   refine ((isHamiltonianVectorField_iff_eq_of_isInvertible hflat).1 ?_).symm
   rw [show σ.poissonBracket f g = _ from funext (σ.poissonBracket_def f g)]
-  exact (isHamiltonianVectorField_hamiltonianVectorField_of_isInvertible hflat f).neg_mlieBracket hσ
+  exact (isHamiltonianVectorField_hamiltonianVectorField_of_isInvertible hflat f).mlieBracket hσ
     (isHamiltonianVectorField_hamiltonianVectorField_of_isInvertible hflat g) hf hg
     (mdifferentiable_hamiltonianVectorField_of_isInvertible hflat hf)
     (mdifferentiable_hamiltonianVectorField_of_isInvertible hflat hg)
@@ -290,8 +303,7 @@ theorem mlieBracket_hamiltonianVectorField_eq_zero_of_isInvertible (hσ : σ.IsC
     (hfg : σ.poissonBracket f g =ᶠ[𝓝 x] fun _ ↦ 0) :
     mlieBracket I (σ.hamiltonianVectorField f) (σ.hamiltonianVectorField g) x = 0 := by
   have h0 := hamiltonianVectorField_eq_zero_of_eventuallyEq (σ := σ) hfg
-  rwa [hamiltonianVectorField_poissonBracket_of_isInvertible hflat hσ hf hg, Pi.neg_apply,
-    neg_eq_zero] at h0
+  rwa [hamiltonianVectorField_poissonBracket_of_isInvertible hflat hσ hf hg] at h0
 
 /-- On a Banach manifold, if `σ` is closed and every flat map of `σ` is invertible, the Poisson
 bracket of `C²` functions satisfies `{f, {g, k}} = {{f, g}, k} - {{f, k}, g}`. -/
@@ -300,7 +312,7 @@ theorem poissonBracket_poissonBracket_of_isInvertible (hσ : σ.IsClosed) {k : M
     σ.poissonBracket f (σ.poissonBracket g k) x =
       σ.poissonBracket (σ.poissonBracket f g) k x -
         σ.poissonBracket (σ.poissonBracket f k) g x := by
-  -- With `{f, g} = σ(X_f, X_g)` and `X_{{f, g}} = -[X_f, X_g]`, this is the Jacobi identity for
+  -- With `{f, g} = σ(X_f, X_g)` and `X_{{f, g}} = [X_f, X_g]`, this is the Jacobi identity for
   -- the Hamiltonian vector fields `X_f`, `X_g`, `X_k`.
   have hJ := (isHamiltonianVectorField_hamiltonianVectorField_of_isInvertible hflat f
     ).eval₂_mlieBracket_jacobi hσ
@@ -314,10 +326,9 @@ theorem poissonBracket_poissonBracket_of_isInvertible (hσ : σ.IsClosed) {k : M
   rw [poissonBracket_def, poissonBracket_def, poissonBracket_def,
     hamiltonianVectorField_poissonBracket_of_isInvertible hflat hσ hg hk,
     hamiltonianVectorField_poissonBracket_of_isInvertible hflat hσ hf hg,
-    hamiltonianVectorField_poissonBracket_of_isInvertible hflat hσ hf hk, Pi.neg_apply,
-    Pi.neg_apply, Pi.neg_apply, SmoothBundleForm.eval₂_neg_right, SmoothBundleForm.eval₂_neg_left,
-    SmoothBundleForm.eval₂_neg_left, SmoothBundleForm.eval₂_swap σ x (σ.hamiltonianVectorField f x)]
-  linear_combination hJ
+    hamiltonianVectorField_poissonBracket_of_isInvertible hflat hσ hf hk,
+    SmoothBundleForm.eval₂_swap σ x (σ.hamiltonianVectorField f x)]
+  linear_combination -hJ
 
 /-- **The Jacobi identity for the Poisson bracket.** On a Banach manifold, if `σ` is closed and
 every flat map of `σ` is invertible, then `{f, {g, k}} + {g, {k, f}} + {k, {f, g}} = 0` for `C²`
@@ -341,11 +352,11 @@ variable [FiniteDimensional ℝ E] (h : σ.IsNondegenerate)
 include h
 
 /-- For a nondegenerate closed form on a finite-dimensional manifold, the Hamiltonian vector field
-of the Poisson bracket of two `C²` functions is `X_{{f, g}} = -[X_f, X_g]`. -/
+of the Poisson bracket of two `C²` functions is `X_{{f, g}} = [X_f, X_g]`. -/
 theorem hamiltonianVectorField_poissonBracket (hσ : σ.IsClosed) (hf : ContMDiff I 𝓘(ℝ) 2 f)
     (hg : ContMDiff I 𝓘(ℝ) 2 g) :
     σ.hamiltonianVectorField (σ.poissonBracket f g) =
-      -mlieBracket I (σ.hamiltonianVectorField f) (σ.hamiltonianVectorField g) :=
+      mlieBracket I (σ.hamiltonianVectorField f) (σ.hamiltonianVectorField g) :=
   hamiltonianVectorField_poissonBracket_of_isInvertible h.isInvertible_flat hσ hf hg
 
 /-- **Locally Poisson-commuting functions have commuting Hamiltonian vector fields.** For a

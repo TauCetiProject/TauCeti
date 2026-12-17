@@ -32,10 +32,11 @@ of the toric theory.
   the rotation field `x ↦ (s e₀) × x`, where `s = Im (ι_* ξ)` is the imaginary part of the image of
   `ξ` under the derivative of the inclusion `ι : Circle → ℂ`
   (`TauCeti.SphereRotation.mvfderiv_coe_fundamentalVectorField`). This is the Hamiltonian vector
-  field of the height `x ↦ s x₀` (`TauCeti.mvfderiv_hamiltonianVectorField_sphereAreaForm`).
-* So the **height** is the moment map: `μ(x)(ξ) = x₀ Im (ι_* ξ)`
+  field of the negated height `x ↦ -s x₀`, in the convention
+  `ι_{X_f} σ = -df` (`TauCeti.mvfderiv_hamiltonianVectorField_sphereAreaForm`).
+* So the **negated height** is the moment map: `μ(x)(ξ) = -x₀ Im (ι_* ξ)`
   (`TauCeti.SphereRotation.momentMap`, `TauCeti.SphereRotation.momentMap_apply`), whose
-  component along the generator of `t ↦ exp (t i)` is `x₀`
+  component along the generator of `t ↦ exp (t i)` is `-x₀`
   (`TauCeti.SphereRotation.momentMap_apply_mfderiv_circleExp`). The rotations with this moment
   map are Hamiltonian torus data (`TauCeti.SphereRotation.hamiltonianTorusData_momentMap`).
 
@@ -58,12 +59,12 @@ of the action.
 
 ## Main definitions
 
-* `TauCeti.SphereRotation.momentMap`: the height moment map `μ(x)(ξ) = x₀ Im (ι_* ξ)`.
+* `TauCeti.SphereRotation.momentMap`: the height moment map `μ(x)(ξ) = -x₀ Im (ι_* ξ)`.
 
 ## Main results
 
 * `TauCeti.SphereRotation.hamiltonianTorusData_momentMap`: the rotations of `S²` about an axis are
-  a Hamiltonian circle action with the height as moment map.
+  a Hamiltonian circle action with the negated height as moment map.
 * `TauCeti.SphereRotation.range_momentMap`: the moment polytope is a segment.
 * `TauCeti.SphereRotation.extremePoints_convexHull_range_momentMap`: its extreme points are the
   images `±ℓ` of the poles.
@@ -169,25 +170,26 @@ theorem mvfderiv_coe_fundamentalVectorField (ξ : GroupLieAlgebra (𝓡 1) Circl
 variable (x : S²)
 
 /-- **The height moment map** of the rotations of the sphere about the first axis:
-`μ(x)(ξ) = x₀ Im (ι_* ξ)`, where `ι_* ξ` is the image of `ξ` under the derivative at `1` of the
-inclusion `Circle → ℂ`. Along the generator of `t ↦ exp (t i)` it is the height `x₀`
+`μ(x)(ξ) = -x₀ Im (ι_* ξ)`, where `ι_* ξ` is the image of `ξ` under the derivative at `1` of the
+inclusion `Circle → ℂ`. Along the generator of `t ↦ exp (t i)` it is `-x₀`
 (`TauCeti.SphereRotation.momentMap_apply_mfderiv_circleExp`). -/
 def momentMap : Module.Dual ℝ (GroupLieAlgebra (𝓡 1) Circle) :=
-  (x : ℝ³) 0 • ℓ
+  -((x : ℝ³) 0 • ℓ)
 
-/-- The height moment map is the height times the functional `ℓ = Im ∘ ι_*`. -/
-theorem momentMap_def : momentMap x = (x : ℝ³) 0 • ℓ :=
+/-- The height moment map is minus the height times the functional `ℓ = Im ∘ ι_*`. -/
+theorem momentMap_def : momentMap x = -((x : ℝ³) 0 • ℓ) :=
   (rfl)
 
-/-- The value of the height moment map on `ξ` is `x₀ Im (ι_* ξ)`. -/
+/-- The value of the height moment map on `ξ` is `-x₀ Im (ι_* ξ)`. -/
 theorem momentMap_apply (ξ : GroupLieAlgebra (𝓡 1) Circle) :
-    momentMap x ξ = (x : ℝ³) 0 * (mvfderiv (𝓡 1) (fun z : Circle ↦ (z : ℂ)) 1 ξ).im := by
+    momentMap x ξ = -(x : ℝ³) 0 * (mvfderiv (𝓡 1) (fun z : Circle ↦ (z : ℂ)) 1 ξ).im := by
   simp [momentMap_def]
 
-/-- **The moment map along the generator of the rotations** `t ↦ exp (t i)` is the height `x₀`. -/
+/-- **The moment map along the generator of the rotations** `t ↦ exp (t i)` is the
+negated height `-x₀`. -/
 @[simp]
 theorem momentMap_apply_mfderiv_circleExp :
-    momentMap x (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 (1 : ℝ)) = (x : ℝ³) 0 := by
+    momentMap x (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 (1 : ℝ)) = -(x : ℝ³) 0 := by
   refine (momentMap_apply x _).trans ?_
   rw [mvfderiv_coe_mfderiv_circleExp, Complex.I_im, mul_one]
 
@@ -204,36 +206,38 @@ private theorem momentMap_eq_momentMap_iff_apply_zero_eq {y : S²} :
   refine ⟨fun h ↦ ?_, fun h ↦ by rw [momentMap_def, momentMap_def, h]⟩
   simpa using congr($h (mfderiv 𝓘(ℝ) (𝓡 1) Circle.exp 0 (1 : ℝ)))
 
-/-- **The height is a moment map of the rotations**: the fundamental vector field of `ξ` is the
-Hamiltonian vector field of `x ↦ μ(x)(ξ) = x₀ Im (ι_* ξ)` for the area form of the sphere. -/
+/-- **The negated height is a moment map of the rotations**: the fundamental vector field of `ξ` is
+the Hamiltonian vector field of `x ↦ μ(x)(ξ) = -x₀ Im (ι_* ξ)` for the area form of the sphere. -/
 theorem isMomentMap_momentMap :
     sphereAreaForm.IsMomentMap (InfinitesimalAction.fundamental (𝓡 1) Circle (𝓡 2) S²)
       momentMap := by
   refine SmoothTwoForm.isMomentMap_iff.2 fun ξ ↦ ?_
   set s := (mvfderiv (𝓡 1) (fun z : Circle ↦ (z : ℂ)) 1 ξ).im
-  -- The component `μ_ξ` is the height `y ↦ y ⬝ (s e₀)`.
-  have hμ : (fun y : S² ↦ momentMap y ξ) = fun y : S² ↦ ofLp (y : ℝ³) ⬝ᵥ ![s, 0, 0] := by
+  -- The component `μ_ξ` is the function `y ↦ y ⬝ (-s e₀)`.
+  have hμ : (fun y : S² ↦ momentMap y ξ) = fun y : S² ↦ ofLp (y : ℝ³) ⬝ᵥ ![-s, 0, 0] := by
     funext y
     simp [momentMap_apply, s, dotProduct, Fin.sum_univ_three]
   have hX : InfinitesimalAction.fundamental (𝓡 1) Circle (𝓡 2) S² ξ =
-      sphereAreaForm.hamiltonianVectorField fun y : S² ↦ ofLp (y : ℝ³) ⬝ᵥ ![s, 0, 0] := by
+      sphereAreaForm.hamiltonianVectorField fun y : S² ↦ ofLp (y : ℝ³) ⬝ᵥ ![-s, 0, 0] := by
     funext y
     refine injective_mvfderiv_subtypeVal_sphere y ?_
     rw [InfinitesimalAction.fundamental_apply, mvfderiv_coe_fundamentalVectorField,
       mvfderiv_hamiltonianVectorField_sphereAreaForm]
+    -- `(s e₀) × y = y × (-s e₀)`.
+    rw [show ![-s, 0, 0] = -![s, 0, 0] by simp, map_neg, cross_anticomm]
   rw [hμ, hX]
   refine ⟨?_, SmoothTwoForm.IsNondegenerate.isHamiltonianVectorField_hamiltonianVectorField
     isSymplectic_sphereAreaForm.isNondegenerate _⟩
-  have hlin : (fun y : S² ↦ ofLp (y : ℝ³) ⬝ᵥ ![s, 0, 0]) =
-      fun y : S² ↦ inner ℝ (toLp 2 ![s, 0, 0]) (y : ℝ³) := by
+  have hlin : (fun y : S² ↦ ofLp (y : ℝ³) ⬝ᵥ ![-s, 0, 0]) =
+      fun y : S² ↦ inner ℝ (toLp 2 ![-s, 0, 0]) (y : ℝ³) := by
     funext y
     simp [EuclideanSpace.inner_eq_star_dotProduct]
   rw [hlin]
   exact (contMDiff_inner_coe_sphere _).of_le le_top
 
 /-- **The rotating sphere is a Hamiltonian circle space**: the rotations of `S²` about the first
-axis preserve the area form, and the height `μ(x)(ξ) = x₀ Im (ι_* ξ)` is an invariant moment map
-of them. -/
+axis preserve the area form, and the negated height `μ(x)(ξ) = -x₀ Im (ι_* ξ)` is an invariant
+moment map of them. -/
 theorem hamiltonianTorusData_momentMap : sphereAreaForm.HamiltonianTorusData momentMap :=
   SmoothTwoForm.hamiltonianTorusData_iff.2
     ⟨mpullback_smul_sphereAreaForm, isMomentMap_momentMap, fun z _ ↦ momentMap_smul z⟩
@@ -265,7 +269,7 @@ private def southPole : S² :=
   ⟨-EuclideanSpace.single 0 1, by simp⟩
 
 /-- **The fixed points map onto the endpoints `±ℓ`**: the moment images of the two poles are
-`ℓ = Im ∘ ι_*` and `-ℓ`. -/
+`-ℓ` and `ℓ`, where `ℓ = Im ∘ ι_*`. -/
 theorem image_momentMap_fixedPoints : momentMap '' MulAction.fixedPoints Circle S² = {ℓ, -ℓ} := by
   have hneg (f : Module.Dual ℝ (GroupLieAlgebra (𝓡 1) Circle)) : (-1 : ℝ) • f = -f :=
     neg_one_smul ℝ f
@@ -274,11 +278,11 @@ theorem image_momentMap_fixedPoints : momentMap '' MulAction.fixedPoints Circle 
   constructor
   · rintro ⟨y, hy, rfl⟩
     rcases abs_eq (zero_le_one' ℝ) |>.1 hy with h | h
-    · exact .inl (by rw [momentMap_def, h, one_smul])
-    · exact .inr (by rw [momentMap_def, h, hneg])
+    · exact .inr (by rw [momentMap_def, h, one_smul])
+    · exact .inl (by rw [momentMap_def, h, hneg, neg_neg])
   · rintro (rfl | rfl)
-    · exact ⟨northPole, by simp [northPole], by simp [momentMap_def, northPole]⟩
     · exact ⟨southPole, by simp [southPole], by simp [momentMap_def, southPole, hneg]⟩
+    · exact ⟨northPole, by simp [northPole], by simp [momentMap_def, northPole]⟩
 
 /-- **The moment polytope of the rotating sphere is a segment**: the image of the height moment
 map is the segment from `-ℓ` to `ℓ`, where `ℓ = Im ∘ ι_*`. -/

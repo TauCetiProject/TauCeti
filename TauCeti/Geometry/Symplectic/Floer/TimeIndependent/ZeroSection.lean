@@ -16,15 +16,16 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.Transport
 import TauCeti.Geometry.Symplectic.Standard.L2
 
 /-!
-# Floer strips of a small Hamiltonian on the zero section are gradient lines
+# Floer strips of a small Hamiltonian on the zero section are negative gradient lines
 
-Let `V` be a finite-dimensional real inner product space and consider the cotangent model `V × V`
-with its standard symplectic form `ω₀ = Σ dqᵢ ∧ dpᵢ` and complex structure `J(q, p) = (-p, q)`.
-For a function `h : V → ℝ` put `H(q, p) = h(q)`. A Floer strip of `H` with boundary on the zero
-section `p = 0` is a map `u` of the strip `ℝ × [0, 1]` solving `∂s u + J (∂t u - X_H(u)) = 0`
-with `u(s, 0)` and `u(s, 1)` on the zero section. These are the strips counted by the Floer
-differential of the zero section and its image under the time-one flow of `X_H`, the graph of
-`-dh`.
+Let `V` be a finite-dimensional real inner product space and consider the model `V × V` with its
+standard symplectic form `ω₀((x₁, y₁), (x₂, y₂)) = ⟪x₁, y₂⟫ - ⟪y₁, x₂⟫` and complex structure
+`J(x, y) = (-y, x)`. It is the cotangent bundle of `V` with position `q = x` and momentum `p = -y`,
+so that `ω₀ = Σ dpᵢ ∧ dqᵢ`. For a function `h : V → ℝ` put `H(x, y) = h(x)`. A Floer strip of `H`
+with boundary on the zero section `y = 0` is a map `u` of the strip `ℝ × [0, 1]` solving
+`∂s u + J (∂t u - X_H(u)) = 0` with `u(s, 0)` and `u(s, 1)` on the zero section. These are the
+strips counted by the Floer differential of the zero section and its image under the time-one flow
+of `X_H`, the graph of `-dh`.
 
 This file shows that when `h` is `C³`-small relative to the derivative of the strip, every such
 strip is a reparametrized Morse trajectory of `h`. Let `h` be `C³` with Hessian and third
@@ -33,29 +34,29 @@ derivative bounded by `‖d∇h‖ ≤ a < π` and `‖d²∇h‖ ≤ c`, and le
 
 * `u` does not depend on `t`, `u(s, t) = u(s, 0)`
   (`TauCeti.eqOn_comp_fst_of_isComplexLinearMap_perturbedFDeriv_of_snd_eq_zero`);
-* its position `q(s) = (u(s, 0)).1` is an upward gradient line of `h`, `q' = ∇h(q)`
-  (`TauCeti.hasDerivAt_gradient_of_isComplexLinearMap_perturbedFDeriv_of_snd_eq_zero`);
-* for the negative gradient flow `φ` of `h`, `u(s, t) = (φ₋ₛ(q₀), 0)` with `q₀ = (u(0, 0)).1`
+* its position `q(s) = (u(s, 0)).1` is a downward gradient line of `h`, `q' = -∇h(q)`
+  (`TauCeti.hasDerivAt_neg_gradient_of_isComplexLinearMap_perturbedFDeriv_of_snd_eq_zero`);
+* for the negative gradient flow `φ` of `h`, `u(s, t) = (φₛ(q₀), 0)` with `q₀ = (u(0, 0)).1`
   (`TauCeti.eqOn_negativeGradientFlow_of_isComplexLinearMap_perturbedFDeriv`);
 * `u` converges to `(x, 0)` as `s → -∞` and to `(y, 0)` as `s → +∞` exactly when `q₀` lies in
-  the stable set of `x` and the unstable set of `y` for `φ`
-  (`TauCeti.tendsto_atBot_and_tendsto_atTop_iff_mem_stableSet_inter_unstableSet_of_snd_eq_zero`).
+  the unstable set of `x` and the stable set of `y` for `φ`
+  (`TauCeti.tendsto_atBot_and_tendsto_atTop_iff_mem_unstableSet_inter_stableSet_of_snd_eq_zero`).
 
-Conversely every map `(s, t) ↦ (φ₋ₛ(q₀), 0)` solves the Floer equation with boundary on the zero
+Conversely every map `(s, t) ↦ (φₛ(q₀), 0)` solves the Floer equation with boundary on the zero
 section (`TauCeti.isComplexLinearMap_perturbedFDeriv_comp_fst_and_snd_eq_zero_iff`). So the `C³`
 Floer strips of `H` on the zero section with derivative at most `M` are exactly the maps
-`(s, t) ↦ (φ₋ₛ(q₀), 0)` that are `C³` and have Euclidean derivative at most `M` on the strip, and
-those running from `x` to `y` are parametrized by `W^s(x) ∩ W^u(y)`. For `εh` the bounds `a` and
-`c` are multiplied by `|ε|`, so for a fixed `M` the smallness conditions hold once `ε` is small
-enough.
+`(s, t) ↦ (φₛ(q₀), 0)` that are `C³` and have Euclidean derivative at most `M` on the strip, and
+those running from `x` to `y` are parametrized by `W^u(x) ∩ W^s(y)`, the Morse trajectories of `h`
+from `x` down to `y`. For `εh` the bounds `a` and `c` are multiplied by `|ε|`, so for a fixed `M`
+the smallness conditions hold once `ε` is small enough.
 
 The analytic statement is
 `TauCeti.SymplecticForm.eqOn_comp_fst_of_isComplexLinearMap_perturbedFDeriv_of_isIsotropic`, for
 a symplectic vector space whose inner product is `ω(·, J ·)`. The product `V × V` carries the
 supremum norm, so that statement is applied on the Euclidean product `WithLp 2 (V × V)`, to which
 `ω₀`, `J` and `H` are transported along the identity map. There `ω₀(·, J ·)` is the inner
-product, the zero section is isotropic, and the gradient `(∇h(q), 0)` of `H` is tangent to it.
-The Hamiltonian vector field `X_H(q, p) = (0, -∇h(q))` has derivatives bounded by those of `∇h`.
+product, the zero section is isotropic, and the gradient `(∇h(x), 0)` of `H` is tangent to it.
+The Hamiltonian vector field `X_H(x, y) = (0, ∇h(x))` has derivatives bounded by those of `∇h`.
 
 ## References
 
@@ -94,11 +95,11 @@ private theorem hamiltonianVectorField_ωL2 (K : V × V → ℝ) (x : V × V) :
       WithLp.toLp 2 (stdSymplecticForm.hamiltonianVectorField K x) := by
   simpa [Function.comp_def] using (isSymplectomorphism_toL2.map_hamiltonianVectorField K x).symm
 
-/-- The Hamiltonian vector field of `H(q, p) = h(q)` on the Euclidean product is
-`(0, -∇h(q))`. -/
+/-- The Hamiltonian vector field of `H(x, y) = h(x)` on the Euclidean product is
+`(0, ∇h(x))`. -/
 private theorem hamiltonianVectorField_ωL2_fst (h : V → ℝ) :
     stdSymplecticFormL2.hamiltonianVectorField (fun y : WithLp 2 (V × V) ↦ h y.fst) =
-      fun y ↦ WithLp.toLp 2 (0, -∇ h y.fst) := by
+      fun y ↦ WithLp.toLp 2 (0, ∇ h y.fst) := by
   funext y
   rw [← WithLp.toLp_ofLp (p := 2) y]
   exact (hamiltonianVectorField_ωL2 (fun y ↦ h y.1) _).trans
@@ -118,33 +119,29 @@ private theorem isComplexLinearMap_perturbedFDeriv_ωL2_iff (Ks Kt : ℝ × ℝ 
   -- `K ∘ toL2.symm` is `K ∘ WithLp.ofLp`, by definition.
   exact isSymplectomorphism_toL2.isComplexLinearMap_perturbedFDeriv_comp_iff _ Ks Kt u z
 
-omit [InnerProductSpace ℝ V] [FiniteDimensional ℝ V] in
-private theorem toLp_zero_neg (x : V) : WithLp.toLp 2 ((0 : V), -x) = -WithLp.toLp 2 (0, x) := by
-  rw [← WithLp.toLp_neg, Prod.neg_mk, neg_zero]
-
-/-- The first two derivatives of the Hamiltonian vector field of `H(q, p) = h(q)` on the
-Euclidean product: `dX_H(y) v = (0, -d∇h(q) v_q)` and `d²X_H(y) v w = (0, -d²∇h(q) v_q w_q)`. -/
+/-- The first two derivatives of the Hamiltonian vector field of `H(x, y) = h(x)` on the
+Euclidean product: `dX_H(z) v = (0, d∇h(x) v_x)` and `d²X_H(z) v w = (0, d²∇h(x) v_x w_x)`. -/
 private theorem fderiv_hamiltonianVectorField_ωL2_fst_apply {h : V → ℝ} (hh : ContDiff ℝ 3 h)
     (y v w : WithLp 2 (V × V)) :
     fderiv ℝ (stdSymplecticFormL2.hamiltonianVectorField fun y : WithLp 2 (V × V) ↦ h y.fst) y v =
-        WithLp.toLp 2 (0, -fderiv ℝ (∇ h) y.fst v.fst) ∧
+        WithLp.toLp 2 (0, fderiv ℝ (∇ h) y.fst v.fst) ∧
       fderiv ℝ (fderiv ℝ
           (stdSymplecticFormL2.hamiltonianVectorField fun y : WithLp 2 (V × V) ↦ h y.fst)) y v w =
-        WithLp.toLp 2 (0, -fderiv ℝ (fderiv ℝ (∇ h)) y.fst v.fst w.fst) := by
+        WithLp.toLp 2 (0, fderiv ℝ (fderiv ℝ (∇ h)) y.fst v.fst w.fst) := by
   have hg : ContDiff ℝ 2 (∇ h) := hh.gradient_right (by norm_num)
   -- Shortcut instances: the norm on bilinear maps of `WithLp 2 (V × V)` is not found otherwise.
   let : NormedAddCommGroup (WithLp 2 (V × V) →L[ℝ] WithLp 2 (V × V)) := inferInstance
   let : NormedSpace ℝ (WithLp 2 (V × V) →L[ℝ] WithLp 2 (V × V)) := inferInstance
-  -- `X_H = ι ∘ ∇h ∘ π` for the linear maps `π = fst` and `ι = -inr`.
+  -- `X_H = ι ∘ ∇h ∘ π` for the linear maps `π = fst` and `ι = inr`.
   set π' : WithLp 2 (V × V) →L[ℝ] V := WithLp.fstL 2 ℝ V V
   set ι : V →L[ℝ] WithLp 2 (V × V) :=
     (toL2 (V := V) : (V × V) →L[ℝ] WithLp 2 (V × V)).comp
-      ((ContinuousLinearMap.inr ℝ V V).comp (-ContinuousLinearMap.id ℝ V))
+      (ContinuousLinearMap.inr ℝ V V)
   have hX : stdSymplecticFormL2.hamiltonianVectorField (fun y : WithLp 2 (V × V) ↦ h y.fst) =
       fun y ↦ ι (∇ h (π' y)) := by
     rw [hamiltonianVectorField_ωL2_fst]
     funext y
-    simp [ι, π', toLp_zero_neg]
+    simp [ι, π']
   -- The derivative of `κ ∘ f ∘ π` is `κ ∘ df ∘ π`.
   have hcomp : ∀ {A B : Type _} [NormedAddCommGroup A] [NormedSpace ℝ A] [NormedAddCommGroup B]
       [NormedSpace ℝ B] (κ : A →L[ℝ] B) {f : V → A}, Differentiable ℝ f →
@@ -160,9 +157,9 @@ private theorem fderiv_hamiltonianVectorField_ωL2_fst_apply {h : V → ℝ} (hh
     hcomp ι (hg.differentiable (by norm_num))
   refine ⟨?_, ?_⟩
   · rw [hX, hdX]
-    simp [Φ, ι, π', toLp_zero_neg]
+    simp [Φ, ι, π']
   · rw [hX, hdX, hcomp Φ ((hg.fderiv_right (m := 1) (by norm_num)).differentiable (by norm_num))]
-    simp [Φ, ι, π', toLp_zero_neg]
+    simp [Φ, ι, π']
 
 /-- The first derivative of the Hamiltonian vector field of `H(q, p) = h(q)` on the Euclidean
 product is bounded by that of `∇h`. -/
@@ -171,7 +168,7 @@ private theorem norm_fderiv_hamiltonianVectorField_ωL2_fst_le {h : V → ℝ} (
     ‖fderiv ℝ (stdSymplecticFormL2.hamiltonianVectorField fun y : WithLp 2 (V × V) ↦ h y.fst) y‖ ≤
       ‖fderiv ℝ (∇ h) y.fst‖ :=
   ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _) fun v ↦ by
-    rw [(fderiv_hamiltonianVectorField_ωL2_fst_apply hh y v v).1, WithLp.norm_toLp_snd, norm_neg]
+    rw [(fderiv_hamiltonianVectorField_ωL2_fst_apply hh y v v).1, WithLp.norm_toLp_snd]
     exact ((fderiv ℝ (∇ h) y.fst).le_opNorm v.fst).trans
       (mul_le_mul_of_nonneg_left (WithLp.norm_fst_le (x := v)) (norm_nonneg _))
 
@@ -182,7 +179,7 @@ private theorem norm_fderiv_fderiv_hamiltonianVectorField_ωL2_fst_apply_le {h :
     ‖fderiv ℝ (fderiv ℝ
         (stdSymplecticFormL2.hamiltonianVectorField fun y : WithLp 2 (V × V) ↦ h y.fst)) y v w‖ ≤
       ‖fderiv ℝ (fderiv ℝ (∇ h)) y.fst‖ * ‖v‖ * ‖w‖ := by
-  rw [(fderiv_hamiltonianVectorField_ωL2_fst_apply hh y v w).2, WithLp.norm_toLp_snd, norm_neg]
+  rw [(fderiv_hamiltonianVectorField_ωL2_fst_apply hh y v w).2, WithLp.norm_toLp_snd]
   calc ‖fderiv ℝ (fderiv ℝ (∇ h)) y.fst v.fst w.fst‖
       ≤ ‖fderiv ℝ (fderiv ℝ (∇ h)) y.fst‖ * ‖v.fst‖ * ‖w.fst‖ :=
         (fderiv ℝ (fderiv ℝ (∇ h)) y.fst).le_opNorm₂ v.fst w.fst
@@ -196,7 +193,7 @@ private theorem norm_fderiv_fderiv_hamiltonianVectorField_ωL2_fst_apply_le {h :
 variable {h : V → ℝ} {u : ℝ × ℝ → V × V} {a c M : ℝ}
 
 /-- The hypotheses of the strip theorem, transported to the Euclidean product: the
-time-independence and the gradient equation of the transported strip. -/
+time-independence and the negative gradient equation of the transported strip. -/
 private theorem eqOn_and_hasDerivAt_toLp (hh : ContDiff ℝ 3 h)
     (ha : ∀ q, ‖fderiv ℝ (∇ h) q‖ ≤ a) (hc : ∀ q, ‖fderiv ℝ (fderiv ℝ (∇ h)) q‖ ≤ c)
     (haπ : a < π) (hcM : c * M < 2 * (π - a) ^ 2) (hu : ContDiff ℝ 3 u)
@@ -209,7 +206,7 @@ private theorem eqOn_and_hasDerivAt_toLp (hh : ContDiff ℝ 3 h)
     EqOn (fun w ↦ WithLp.toLp 2 (u w)) (fun z ↦ WithLp.toLp 2 (u (z.1, 0)))
         {z | z.2 ∈ Icc (0 : ℝ) 1} ∧
       ∀ s, HasDerivAt (fun s ↦ WithLp.toLp 2 (u (s, 0)))
-        (WithLp.toLp 2 (∇ h (u (s, 0)).1, 0)) s := by
+        (WithLp.toLp 2 (-∇ h (u (s, 0)).1, 0)) s := by
   have hH : ContDiff ℝ 3 (fun y : WithLp 2 (V × V) ↦ h y.fst) :=
     hh.comp (WithLp.fstL 2 ℝ V V).contDiff
   have hu' : ContDiff ℝ 3 (fun w ↦ WithLp.toLp 2 (u w)) := WithLp.contDiff_toLp.comp hu
@@ -242,10 +239,11 @@ private theorem eqOn_and_hasDerivAt_toLp (hh : ContDiff ℝ 3 h)
   refine ⟨eqOn_comp_fst_of_isComplexLinearMap_perturbedFDeriv_of_isIsotropic
     stdSymplecticFormL2_apply_productL2 isIsotropic_zeroSectionL2 hH hHL ha' hc' haπ hcM hu' hb0
     hb1 hfl' hM, fun s ↦ ?_⟩
-  have hd := hasDerivAt_gradient_of_isComplexLinearMap_perturbedFDeriv_of_isIsotropic
+  have hd := hasDerivAt_neg_gradient_of_isComplexLinearMap_perturbedFDeriv_of_isIsotropic
     stdSymplecticFormL2_apply_productL2 isIsotropic_zeroSectionL2 hH hHL ha' hc' haπ hcM hu' hb0
-    hb1 hfl' hM s
-  rwa [gradient_comp_fst] at hd
+      hb1 hfl' hM s
+  rw [gradient_comp_fst] at hd
+  simpa [← WithLp.toLp_neg] using hd
 
 /-- **Small Floer strips on the zero section are time-independent.** Let `h : V → ℝ` be `C³`
 with `‖d∇h‖ ≤ a < π` and `‖d²∇h‖ ≤ c`, and put `H(q, p) = h(q)` on the cotangent model `V × V`.
@@ -265,10 +263,10 @@ theorem eqOn_comp_fst_of_isComplexLinearMap_perturbedFDeriv_of_snd_eq_zero (hh :
     EqOn u (fun z ↦ u (z.1, 0)) {z | z.2 ∈ Icc (0 : ℝ) 1} := fun _ hz ↦
   congrArg WithLp.ofLp ((eqOn_and_hasDerivAt_toLp hh ha hc haπ hcM hu hu0 hu1 hfl hM).1 hz)
 
-/-- **Small Floer strips on the zero section are gradient lines.** Under the hypotheses of
-`TauCeti.eqOn_comp_fst_of_isComplexLinearMap_perturbedFDeriv_of_snd_eq_zero`, the position
-`q(s) = (u(s, 0)).1` of the strip is an upward gradient line of `h`, `q' = ∇h(q)`. -/
-theorem hasDerivAt_gradient_of_isComplexLinearMap_perturbedFDeriv_of_snd_eq_zero
+/-- **Small Floer strips on the zero section are negative gradient lines.** Under the hypotheses
+of `TauCeti.eqOn_comp_fst_of_isComplexLinearMap_perturbedFDeriv_of_snd_eq_zero`, the position
+`q(s) = (u(s, 0)).1` of the strip is a downward gradient line of `h`, `q' = -∇h(q)`. -/
+theorem hasDerivAt_neg_gradient_of_isComplexLinearMap_perturbedFDeriv_of_snd_eq_zero
     (hh : ContDiff ℝ 3 h) (ha : ∀ q, ‖fderiv ℝ (∇ h) q‖ ≤ a)
     (hc : ∀ q, ‖fderiv ℝ (fderiv ℝ (∇ h)) q‖ ≤ c) (haπ : a < π) (hcM : c * M < 2 * (π - a) ^ 2)
     (hu : ContDiff ℝ 3 u) (hu0 : ∀ s, (u (s, 0)).2 = 0) (hu1 : ∀ s, (u (s, 1)).2 = 0)
@@ -278,13 +276,13 @@ theorem hasDerivAt_gradient_of_isComplexLinearMap_perturbedFDeriv_of_snd_eq_zero
           ℝ × ℝ →ₗ[ℝ] V × V))
     (hM : ∀ z : ℝ × ℝ, z.2 ∈ Icc (0 : ℝ) 1 → ‖fderiv ℝ (fun w ↦ WithLp.toLp 2 (u w)) z‖ ≤ M)
     (s : ℝ) :
-    HasDerivAt (fun s ↦ (u (s, 0)).1) (∇ h (u (s, 0)).1) s := by
+    HasDerivAt (fun s ↦ (u (s, 0)).1) (-∇ h (u (s, 0)).1) s := by
   have hd := (eqOn_and_hasDerivAt_toLp hh ha hc haπ hcM hu hu0 hu1 hfl hM).2 s
   simpa [Function.comp_def] using (WithLp.fstL 2 ℝ V V).hasFDerivAt.comp_hasDerivAt s hd
 
 /-- **Small Floer strips on the zero section are Morse trajectories.** Under the hypotheses of
 `TauCeti.eqOn_comp_fst_of_isComplexLinearMap_perturbedFDeriv_of_snd_eq_zero`, let `φ` be the
-negative gradient flow of `h`. Then `u(s, t) = (φ₋ₛ(q₀), 0)` on the strip, where `q₀` is the
+negative gradient flow of `h`. Then `u(s, t) = (φₛ(q₀), 0)` on the strip, where `q₀` is the
 position of `u(0, 0)`. The Lipschitz bound `hf` only serves to define `φ`. -/
 theorem eqOn_negativeGradientFlow_of_isComplexLinearMap_perturbedFDeriv {K : ℝ≥0}
     (hf : LipschitzWith K (∇ h)) (hh : ContDiff ℝ 3 h) (ha : ∀ q, ‖fderiv ℝ (∇ h) q‖ ≤ a)
@@ -295,11 +293,11 @@ theorem eqOn_negativeGradientFlow_of_isComplexLinearMap_perturbedFDeriv {K : ℝ
         ((stdSymplecticForm (V := V)).perturbedFDeriv (fun _ _ ↦ 0) (fun _ y ↦ h y.1) u z :
           ℝ × ℝ →ₗ[ℝ] V × V))
     (hM : ∀ z : ℝ × ℝ, z.2 ∈ Icc (0 : ℝ) 1 → ‖fderiv ℝ (fun w ↦ WithLp.toLp 2 (u w)) z‖ ≤ M) :
-    EqOn u (fun z ↦ (negativeGradientFlow h hf (-z.1) (u (0, 0)).1, 0))
+    EqOn u (fun z ↦ (negativeGradientFlow h hf z.1 (u (0, 0)).1, 0))
       {z | z.2 ∈ Icc (0 : ℝ) 1} := by
   -- The boundary curve `γ(s) = u(s, 0)` is a time-independent Floer strip on the zero section.
-  have hd : ∀ s, HasDerivAt (fun s ↦ u (s, 0)) (∇ h (u (s, 0)).1, 0) s := fun s ↦ by
-    have hq := hasDerivAt_gradient_of_isComplexLinearMap_perturbedFDeriv_of_snd_eq_zero hh ha hc
+  have hd : ∀ s, HasDerivAt (fun s ↦ u (s, 0)) (-∇ h (u (s, 0)).1, 0) s := fun s ↦ by
+    have hq := hasDerivAt_neg_gradient_of_isComplexLinearMap_perturbedFDeriv_of_snd_eq_zero hh ha hc
       haπ hcM hu hu0 hu1 hfl hM s
     have hp : HasDerivAt (fun s ↦ (u (s, 0)).2) 0 s := by
       simpa [hu0] using hasDerivAt_const s (0 : V)
@@ -316,9 +314,9 @@ theorem eqOn_negativeGradientFlow_of_isComplexLinearMap_perturbedFDeriv {K : ℝ
 /-- **The ends of a small Floer strip on the zero section.** Under the hypotheses of
 `TauCeti.eqOn_negativeGradientFlow_of_isComplexLinearMap_perturbedFDeriv`, for every
 `t ∈ [0, 1]` the strip converges to `(x, 0)` as `s → -∞` and to `(y, 0)` as `s → +∞` exactly
-when the position `q₀` of `u(0, 0)` lies in the stable set of `x` and in the unstable set of `y`
+when the position `q₀` of `u(0, 0)` lies in the unstable set of `x` and in the stable set of `y`
 for the negative gradient flow of `h`. -/
-theorem tendsto_atBot_and_tendsto_atTop_iff_mem_stableSet_inter_unstableSet_of_snd_eq_zero
+theorem tendsto_atBot_and_tendsto_atTop_iff_mem_unstableSet_inter_stableSet_of_snd_eq_zero
     {K : ℝ≥0} (hf : LipschitzWith K (∇ h)) (hh : ContDiff ℝ 3 h)
     (ha : ∀ q, ‖fderiv ℝ (∇ h) q‖ ≤ a) (hc : ∀ q, ‖fderiv ℝ (fderiv ℝ (∇ h)) q‖ ≤ c)
     (haπ : a < π) (hcM : c * M < 2 * (π - a) ^ 2) (hu : ContDiff ℝ 3 u)
@@ -330,15 +328,15 @@ theorem tendsto_atBot_and_tendsto_atTop_iff_mem_stableSet_inter_unstableSet_of_s
     (hM : ∀ z : ℝ × ℝ, z.2 ∈ Icc (0 : ℝ) 1 → ‖fderiv ℝ (fun w ↦ WithLp.toLp 2 (u w)) z‖ ≤ M)
     {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) (x y : V) :
     (Tendsto (fun s ↦ u (s, t)) atBot (𝓝 (x, 0)) ∧ Tendsto (fun s ↦ u (s, t)) atTop (𝓝 (y, 0))) ↔
-      (u (0, 0)).1 ∈ Flow.stableSet (negativeGradientFlow h hf) x ∩
-        Flow.unstableSet (negativeGradientFlow h hf) y := by
+      (u (0, 0)).1 ∈ Flow.unstableSet (negativeGradientFlow h hf) x ∩
+        Flow.stableSet (negativeGradientFlow h hf) y := by
   have hu' := eqOn_negativeGradientFlow_of_isComplexLinearMap_perturbedFDeriv hf hh ha hc haπ hcM
     hu hu0 hu1 hfl hM
-  set γ : ℝ → V × V := fun s ↦ (negativeGradientFlow h hf (-s) (u (0, 0)).1, 0)
+  set γ : ℝ → V × V := fun s ↦ (negativeGradientFlow h hf s (u (0, 0)).1, 0)
   have hγu : (fun s ↦ u (s, t)) = γ := funext fun s ↦ hu' (x := (s, t)) ht
   have hγ0 : (γ 0).1 = (u (0, 0)).1 := by simp [γ]
   rw [hγu, ← hγ0]
-  exact tendsto_atBot_and_tendsto_atTop_iff_mem_stableSet_inter_unstableSet hf
+  exact tendsto_atBot_and_tendsto_atTop_iff_mem_unstableSet_inter_stableSet hf
     (fun s ↦ by rw [hγ0]) x y
 
 end TauCeti

@@ -428,12 +428,12 @@ theorem IsExactLagrangianMap.isHorizontalMap_contactization (hL : hσ.IsExactLag
     SmoothForm.coe_mpullback]
   exact hL.mpullback_eq
 
-/-- **Projections of horizontal lifts are exact Lagrangian.** Let `σ = -dθ`. A smooth map
+/-- **Projections of horizontal lifts are exact Lagrangian.** Let `σ = dθ`. A smooth map
 `ι : L → W` with injective differentials from a manifold of half the dimension is an exact
 Lagrangian map with smooth primitive `h` exactly when its lift `x ↦ (ι x, h x)` is horizontal for
 the kernel of the contactization form `dz - θ`. -/
 theorem isExactLagrangianMap_iff_isHorizontalMap_contactization [FiniteDimensional ℝ E]
-    (hθ : σ = -mextDerivₗ I 1 θ) (hι : ContMDiff J I ∞ ι) (hh : ContMDiff J 𝓘(ℝ) ∞ h)
+    (hθ : σ = mextDerivₗ I 1 θ) (hι : ContMDiff J I ∞ ι) (hh : ContMDiff J 𝓘(ℝ) ∞ h)
     (hinj : ∀ x, Function.Injective (mfderiv J I ι x)) (hdim : 2 * finrank ℝ E' = finrank ℝ E) :
     hσ.IsExactLagrangianMap J θ ι h ↔
       IsHorizontalMap J θ.contactization.kerDistribution (fun x ↦ (ι x, h x)) := by
@@ -443,41 +443,42 @@ theorem isExactLagrangianMap_iff_isHorizontalMap_contactization [FiniteDimension
 
 variable [CompleteSpace E] [FiniteDimensional ℝ E] [I.Boundaryless] [J.Boundaryless]
 
-/-- **The Legendrian lift of an exact Lagrangian immersion.** Let `σ = -dθ`. If `ι : L → W` is an
+/-- **The Legendrian lift of an exact Lagrangian immersion.** Let `σ = dθ`. If `ι : L → W` is an
 immersion from a nonempty manifold which is an exact Lagrangian map with primitive `h`, then
 `x ↦ (ι x, h x)` is a Legendrian immersion for the contact structure `ker (dz - θ)`. -/
 theorem IsExactLagrangianMap.isLegendrianImmersion_contactization [Nonempty L]
-    (hθ : σ = -mextDerivₗ I 1 θ) (hL : hσ.IsExactLagrangianMap J θ ι h)
+    (hθ : σ = mextDerivₗ I 1 θ) (hL : hσ.IsExactLagrangianMap J θ ι h)
     (hι : Manifold.IsImmersion J I ∞ ι) :
     IsLegendrianImmersion J θ.contactization.kerDistribution (fun x ↦ (ι x, h x)) where
   isContactDistribution :=
     -- The kernel of `dz - θ` is a `C¹` contact structure, which needs a `C²` manifold structure.
     have : IsManifold (I.prod 𝓘(ℝ)) (1 + 1) (W × ℝ) := .of_le (n := ∞) (by norm_num)
-    (SmoothForm.isContactForm_contactization_iff.2 (hθ ▸ hσ)).isContactDistribution_kerDistribution
+    (SmoothForm.isContactForm_contactization_iff.2
+      (hθ ▸ hσ).neg).isContactDistribution_kerDistribution
   isImmersion := hι.prodMk hL.contMDiff_primitive (by simp)
   isHorizontalMap := hL.isHorizontalMap_contactization hι.contMDiff
   two_mul_finrank_add_one := by
     rw [finrank_prod, finrank_self, hL.isLagrangianMap.two_mul_finrank
       (hι.mfderiv_injective (by simp) (Classical.arbitrary L))]
 
-/-- **The Legendrian lift of an exact Lagrangian embedding.** Let `σ = -dθ`. If `ι : L → W` is a
+/-- **The Legendrian lift of an exact Lagrangian embedding.** Let `σ = dθ`. If `ι : L → W` is a
 smooth embedding of a nonempty manifold which is an exact Lagrangian map with primitive `h`, then
 `x ↦ (ι x, h x)` is a Legendrian embedding for the contact structure `ker (dz - θ)`. -/
 theorem IsExactLagrangianMap.isLegendrianEmbedding_contactization [Nonempty L]
-    (hθ : σ = -mextDerivₗ I 1 θ) (hL : hσ.IsExactLagrangianMap J θ ι h)
+    (hθ : σ = mextDerivₗ I 1 θ) (hL : hσ.IsExactLagrangianMap J θ ι h)
     (hι : Manifold.IsSmoothEmbedding J I ∞ ι) :
     IsLegendrianEmbedding J θ.contactization.kerDistribution (fun x ↦ (ι x, h x)) where
   toIsLegendrianImmersion := hL.isLegendrianImmersion_contactization hθ hι.isImmersion
   isEmbedding := .of_comp (hι.isImmersion.contMDiff.continuous.prodMk
     hL.contMDiff_primitive.continuous) continuous_fst hι.isEmbedding
 
-/-- **Projections of Legendrian immersions are exact Lagrangian.** Let `σ = -dθ`. If the lift
+/-- **Projections of Legendrian immersions are exact Lagrangian.** Let `σ = dθ`. If the lift
 `x ↦ (ι x, h x)` is a Legendrian immersion for the contact structure `ker (dz - θ)`, then `ι` is
 an exact Lagrangian map with primitive `h`. Together with
 `IsExactLagrangianMap.isLegendrianImmersion_contactization`, the Legendrian immersions into the
 contactization are exactly the lifts of the exact Lagrangian immersions through their primitives. -/
 theorem _root_.TauCeti.IsLegendrianImmersion.isExactLagrangianMap_contactization
-    (hθ : σ = -mextDerivₗ I 1 θ)
+    (hθ : σ = mextDerivₗ I 1 θ)
     (hL : IsLegendrianImmersion J θ.contactization.kerDistribution (fun x ↦ (ι x, h x))) :
     hσ.IsExactLagrangianMap J θ ι h := by
   have hι := SmoothForm.isImmersion_of_isHorizontalMap_contactization θ hL.isImmersion
@@ -503,8 +504,8 @@ the Liouville form `λ` of the cotangent bundle, is a contact form. -/
 theorem isContactForm_contactization_liouvilleForm :
     (liouvilleForm I M).contactization.IsContactForm :=
   SmoothForm.isContactForm_contactization_iff.2 <| by
-    rw [← symplecticForm_eq_neg_mextDerivₗ]
-    exact isSymplectic_symplecticForm.isNondegenerate
+    rw [← symplecticForm_eq_mextDerivₗ]
+    exact isSymplectic_symplecticForm.isNondegenerate.neg
 
 end CotangentBundle
 

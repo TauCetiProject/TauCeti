@@ -19,10 +19,10 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 /-!
 # Examples: Hamiltonian vector fields on the plane
 
-Explicit computations on the standard symplectic plane `(ℝ², dq ∧ dp)`, the constant two-form
-`(stdSymplecticForm (V := ℝ)).constSmooth` with `dq ∧ dp (v, w) = v₁ w₂ - v₂ w₁`, test the
-Hamiltonian formalism of `TauCeti.SmoothTwoForm.IsHamiltonianVectorField` (`ι_X σ = df`) and show
-that the hypotheses of its general statements cannot be dropped.
+Explicit computations on the phase plane `(ℝ², dp ∧ dq)` of position `q` and momentum `p`, the
+constant two-form `(canSymplecticForm (V := ℝ)).constSmooth` with `dp ∧ dq (v, w) = v₂ w₁ - v₁ w₂`,
+test the Hamiltonian formalism of `TauCeti.SmoothTwoForm.IsHamiltonianVectorField`
+(`ι_X σ = -df`) and show that the hypotheses of its general statements cannot be dropped.
 
 * **Nondegeneracy is needed for uniqueness and zeros.** For the zero two-form every vector field
   is a Hamiltonian vector field of a constant function
@@ -35,27 +35,27 @@ that the hypotheses of its general statements cannot be dropped.
 * **The Leibniz rule.** The coordinates have the Hamiltonian vector fields `X_q = -∂_p` and
   `X_p = ∂_q` (`isHamiltonianVectorField_fst`, `isHamiltonianVectorField_snd`), and the Leibniz
   rule `X_{qp} = q X_p + p X_q` gives `X_{qp} = q ∂_q - p ∂_p`
-  (`isHamiltonianVectorField_fst_mul_snd`). Their Poisson bracket is `{q, p} = 1`
-  (`poissonBracket_fst_snd`), which is `dq(X_p)`.
+  (`isHamiltonianVectorField_fst_mul_snd`). Their Poisson bracket is `{p, q} = 1`
+  (`poissonBracket_snd_fst`), which is `dq(X_p)`.
 * **Conservation of energy needs a preconnected set of times.** For `H(q, p) = p`, with
   `X_H = ∂_q`, the curve equal to `(t, 0)` for `t ∈ (0, 1)` and to `(t, 5)` for `t ∈ (2, 3)` is an
   integral curve of `X_H` on `(0, 1) ∪ (2, 3)` along which `H` takes the values `0` and `5`
   (`exists_isMIntegralCurveOn_snd_ne`), unlike on an interval
   (`TauCeti.SmoothTwoForm.IsHamiltonianVectorField.apply_eq_of_isMIntegralCurveOn`).
 * **Transport needs invertible differentials.** The inclusion `φ(q₁, p₁) = (q₁, p₁, 0, 0)` of the
-  plane into `(ℝ⁴, dq₁ ∧ dp₁ + dq₂ ∧ dp₂)` is a symplectic map
+  plane into `(ℝ⁴, dp₁ ∧ dq₁ + dp₂ ∧ dq₂)` is a symplectic map
   (`isSymplecticMap_inl`) whose differential is not invertible
   (`not_isInvertible_mfderiv_inl`). For `h = q₂` the function
   `h ∘ φ = 0` has Hamiltonian vector field `0`, while `X_h = -∂_{p₂} ≠ 0`
   (`mfderiv_inl_hamiltonianVectorField_ne`): the invertibility hypothesis of
   `TauCeti.SmoothTwoForm.IsSymplecticMap.mfderiv_hamiltonianVectorField_comp` cannot be dropped.
-* **The coordinates of `ℝ⁴`.** The form `dq₁ ∧ dp₁ + dq₂ ∧ dp₂` is nondegenerate
-  (`isNondegenerate_prodStdSymplecticForm`), and the Hamiltonian vector field of a linear function
-  `ω(a, ·)` is the constant field `a` (`hamiltonianVectorField_prodStdSymplecticForm_apply_left`).
+* **The coordinates of `ℝ⁴`.** The form `dp₁ ∧ dq₁ + dp₂ ∧ dq₂` is nondegenerate
+  (`isNondegenerate_prodCanSymplecticForm`), and the Hamiltonian vector field of a linear function
+  `ω(a, ·)` is the constant field `-a` (`hamiltonianVectorField_prodCanSymplecticForm_apply_left`).
   So `X_{q₁} = -∂_{p₁}` and `X_{p₁} = ∂_{q₁}`
-  (`hamiltonianVectorField_prodStdSymplecticForm_fst_comp_fst`,
-  `hamiltonianVectorField_prodStdSymplecticForm_snd_comp_fst`), and `{q₁, p₁} = 1`
-  (`poissonBracket_prodStdSymplecticForm_fst_comp_fst_snd_comp_fst`).
+  (`hamiltonianVectorField_prodCanSymplecticForm_fst_comp_fst`,
+  `hamiltonianVectorField_prodCanSymplecticForm_snd_comp_fst`), and `{p₁, q₁} = 1`
+  (`poissonBracket_prodCanSymplecticForm_snd_comp_fst_fst_comp_fst`).
 * **The variational equation.** For the oscillator `H = (q² + p²) / 2`, with
   `X_H = p ∂_q - q ∂_p`, the flow `φ_t(q, p) = (q cos t + p sin t, -q sin t + p cos t)` is linear,
   so its differential is its own matrix `R(t)`, and `R' = A R` for
@@ -63,8 +63,8 @@ that the hypotheses of its general statements cannot be dropped.
   `fderiv_hamiltonianVectorField_oscillator`). Reading the equation with the transpose `Aᵀ` gives
   the opposite rotation `R(-t)` (`hasDerivAt_oscillatorEvolution_neg_comp`).
 * **A flow that is not Hamiltonian need not be symplectic.** The field `X = q ∂_q` has the flow
-  `φ_t(q, p) = (eᵗ q, p)` (`hasDerivAt_dilationFst`), which pulls `dq ∧ dp` back to
-  `eᵗ dq ∧ dp` (`eval₂_mfderiv_dilationFst`), so it is not a symplectic map for `t ≠ 0`
+  `φ_t(q, p) = (eᵗ q, p)` (`hasDerivAt_dilationFst`), which pulls `dp ∧ dq` back to
+  `eᵗ dp ∧ dq` (`eval₂_mfderiv_dilationFst`), so it is not a symplectic map for `t ≠ 0`
   (`not_isSymplecticMap_dilationFst`); indeed `X` is the Hamiltonian vector field of no function
   (`not_isHamiltonianVectorField_dilationField`). The time-dependent Hamiltonian `H_t = t q` has
   `X_{H_t} = -t ∂_p` (`isHamiltonianVectorField_const_mul_fst`) and the flow
@@ -127,26 +127,26 @@ theorem exists_isHamiltonianVectorField_zero_ne_zero :
 
 /-- The position coordinate `q` has the Hamiltonian vector field `X_q = -∂_p`. -/
 theorem isHamiltonianVectorField_fst :
-    (stdSymplecticForm (V := ℝ)).constSmooth.IsHamiltonianVectorField (fun x ↦ x.1)
+    (canSymplecticForm (V := ℝ)).constSmooth.IsHamiltonianVectorField (fun x ↦ x.1)
       (fun _ ↦ ((0 : ℝ), (-1 : ℝ))) :=
   (SymplecticForm.isNondegenerate_constSmooth _).isHamiltonianVectorField_iff_eq.2 <|
     funext fun x ↦ by
       rw [SymplecticForm.hamiltonianVectorField_constSmooth]
-      exact (stdSymplecticForm_hamiltonianVectorField_fst x).symm
+      simpa using (canSymplecticForm_hamiltonianVectorField_inner_fst (1 : ℝ) x).symm
 
 /-- The momentum coordinate `p` has the Hamiltonian vector field `X_p = ∂_q`. -/
 theorem isHamiltonianVectorField_snd :
-    (stdSymplecticForm (V := ℝ)).constSmooth.IsHamiltonianVectorField (fun x ↦ x.2)
+    (canSymplecticForm (V := ℝ)).constSmooth.IsHamiltonianVectorField (fun x ↦ x.2)
       (fun _ ↦ ((1 : ℝ), (0 : ℝ))) :=
   (SymplecticForm.isNondegenerate_constSmooth _).isHamiltonianVectorField_iff_eq.2 <|
     funext fun x ↦ by
       rw [SymplecticForm.hamiltonianVectorField_constSmooth]
-      exact (stdSymplecticForm_hamiltonianVectorField_snd x).symm
+      simpa using (canSymplecticForm_hamiltonianVectorField_inner_snd (1 : ℝ) x).symm
 
 /-- **The Leibniz rule on the plane.** The product `qp` has the Hamiltonian vector field
 `X_{qp} = q X_p + p X_q = q ∂_q - p ∂_p`. -/
 theorem isHamiltonianVectorField_fst_mul_snd :
-    (stdSymplecticForm (V := ℝ)).constSmooth.IsHamiltonianVectorField (fun x ↦ x.1 * x.2)
+    (canSymplecticForm (V := ℝ)).constSmooth.IsHamiltonianVectorField (fun x ↦ x.1 * x.2)
       (fun x ↦ (x.1, -x.2)) := by
   have hX : (fun x : ℝ × ℝ ↦ ((x.1, -x.2) : ℝ × ℝ)) =
       (fun x : ℝ × ℝ ↦ x.1) • (fun _ ↦ ((1 : ℝ), (0 : ℝ))) +
@@ -157,13 +157,13 @@ theorem isHamiltonianVectorField_fst_mul_snd :
   exact isHamiltonianVectorField_fst.mul isHamiltonianVectorField_snd
     differentiable_fst.mdifferentiable differentiable_snd.mdifferentiable
 
-/-- **The canonical relation.** The Poisson bracket of the coordinates is `{q, p} = 1`. -/
-theorem poissonBracket_fst_snd :
-    (stdSymplecticForm (V := ℝ)).constSmooth.poissonBracket (fun x ↦ x.1) (fun x ↦ x.2) =
+/-- **The canonical relation.** The Poisson bracket of the coordinates is `{p, q} = 1`. -/
+theorem poissonBracket_snd_fst :
+    (canSymplecticForm (V := ℝ)).constSmooth.poissonBracket (fun x ↦ x.2) (fun x ↦ x.1) =
       fun _ ↦ 1 := by
   funext x
   rw [SymplecticForm.poissonBracket_constSmooth]
-  simpa using stdSymplecticForm_poissonBracket_inner_fst_inner_snd (1 : ℝ) (1 : ℝ) x
+  simpa using canSymplecticForm_poissonBracket_inner_snd_inner_fst (1 : ℝ) (1 : ℝ) x
 
 /-! ### Conservation of energy needs a preconnected set of times -/
 
@@ -190,19 +190,19 @@ theorem exists_isMIntegralCurveOn_snd_ne :
 
 /-! ### Transport needs invertible differentials -/
 
-/-- The symplectic form `dq₁ ∧ dp₁ + dq₂ ∧ dp₂` of `ℝ⁴`, written `(ℝ × ℝ) × (ℝ × ℝ)` with
+/-- The symplectic form `dp₁ ∧ dq₁ + dp₂ ∧ dq₂` of `ℝ⁴`, written `(ℝ × ℝ) × (ℝ × ℝ)` with
 coordinates `((q₁, p₁), (q₂, p₂))`. -/
-abbrev prodStdSymplecticForm : SmoothTwoForm 𝓘(ℝ, (ℝ × ℝ) × (ℝ × ℝ)) ((ℝ × ℝ) × (ℝ × ℝ)) :=
-  ((stdSymplecticForm (V := ℝ)).prod (stdSymplecticForm (V := ℝ))).constSmooth
+abbrev prodCanSymplecticForm : SmoothTwoForm 𝓘(ℝ, (ℝ × ℝ) × (ℝ × ℝ)) ((ℝ × ℝ) × (ℝ × ℝ)) :=
+  ((canSymplecticForm (V := ℝ)).prod (canSymplecticForm (V := ℝ))).constSmooth
 
 /-- The inclusion `inl : (q₁, p₁) ↦ ((q₁, p₁), (0, 0))` of the plane into `ℝ⁴` is a symplectic
 map. -/
 theorem isSymplecticMap_inl :
-    (stdSymplecticForm (V := ℝ)).constSmooth.IsSymplecticMap prodStdSymplecticForm
+    (canSymplecticForm (V := ℝ)).constSmooth.IsSymplecticMap prodCanSymplecticForm
       (inl ℝ (ℝ × ℝ) (ℝ × ℝ)) := by
   have key : ∀ a b : ℝ × ℝ,
-      (stdSymplecticForm (V := ℝ)).prod (stdSymplecticForm (V := ℝ)) (inl ℝ (ℝ × ℝ) (ℝ × ℝ) a)
-        (inl ℝ (ℝ × ℝ) (ℝ × ℝ) b) = stdSymplecticForm a b := fun a b ↦ by
+      (canSymplecticForm (V := ℝ)).prod (canSymplecticForm (V := ℝ)) (inl ℝ (ℝ × ℝ) (ℝ × ℝ) a)
+        (inl ℝ (ℝ × ℝ) (ℝ × ℝ) b) = canSymplecticForm a b := fun a b ↦ by
     simp
   exact SmoothTwoForm.isSymplecticMap_iff.2 fun x v w ↦
     (SymplecticForm.eval₂_constSmooth_mfderiv_continuousLinearMap _ (inl ℝ (ℝ × ℝ) (ℝ × ℝ)) x v
@@ -210,8 +210,8 @@ theorem isSymplecticMap_inl :
       ((key v w).trans (SymplecticForm.constSmooth_apply _ x v w).symm)
 
 /-- The Hamiltonian vector field of `h = q₂` on `ℝ⁴` is `-∂_{p₂}`. -/
-theorem hamiltonianVectorField_prodStdSymplecticForm_fst_comp_snd :
-    prodStdSymplecticForm.hamiltonianVectorField (fun y ↦ y.2.1) =
+theorem hamiltonianVectorField_prodCanSymplecticForm_fst_comp_snd :
+    prodCanSymplecticForm.hamiltonianVectorField (fun y ↦ y.2.1) =
       fun _ ↦ (((0 : ℝ), (0 : ℝ)), ((0 : ℝ), -1)) := by
   refine ((SymplecticForm.isNondegenerate_constSmooth _).isHamiltonianVectorField_iff_eq.1
     (SmoothTwoForm.isHamiltonianVectorField_iff.2 fun x v ↦ ?_)).symm
@@ -224,55 +224,57 @@ theorem hamiltonianVectorField_prodStdSymplecticForm_fst_comp_snd :
   obtain ⟨⟨q₁, p₁⟩, q₂, p₂⟩ := v
   simp
 
-/-- The form `dq₁ ∧ dp₁ + dq₂ ∧ dp₂` on `ℝ⁴` is nondegenerate. -/
-theorem isNondegenerate_prodStdSymplecticForm : prodStdSymplecticForm.IsNondegenerate :=
+/-- The form `dp₁ ∧ dq₁ + dp₂ ∧ dq₂` on `ℝ⁴` is nondegenerate. -/
+theorem isNondegenerate_prodCanSymplecticForm : prodCanSymplecticForm.IsNondegenerate :=
   SymplecticForm.isNondegenerate_constSmooth _
 
 /-- The Hamiltonian vector field of the linear function `ω(a, ·)` on `ℝ⁴` is the constant
-field `a`. -/
-theorem hamiltonianVectorField_prodStdSymplecticForm_apply_left (a : (ℝ × ℝ) × (ℝ × ℝ)) :
-    prodStdSymplecticForm.hamiltonianVectorField
-        (fun y ↦ (stdSymplecticForm (V := ℝ)).prod stdSymplecticForm a y) =
-      fun _ ↦ a := by
+field `-a`. -/
+theorem hamiltonianVectorField_prodCanSymplecticForm_apply_left (a : (ℝ × ℝ) × (ℝ × ℝ)) :
+    prodCanSymplecticForm.hamiltonianVectorField
+        (fun y ↦ (canSymplecticForm (V := ℝ)).prod canSymplecticForm a y) =
+      fun _ ↦ -a := by
   rw [SymplecticForm.hamiltonianVectorField_constSmooth]
   exact funext (SymplecticForm.hamiltonianVectorField_apply_left _ a)
 
 /-- The Hamiltonian vector field of the position `q₁` on `ℝ⁴` is `X_{q₁} = -∂_{p₁}`. -/
-theorem hamiltonianVectorField_prodStdSymplecticForm_fst_comp_fst :
-    prodStdSymplecticForm.hamiltonianVectorField (fun y : (ℝ × ℝ) × (ℝ × ℝ) ↦ y.1.1) =
+theorem hamiltonianVectorField_prodCanSymplecticForm_fst_comp_fst :
+    prodCanSymplecticForm.hamiltonianVectorField (fun y : (ℝ × ℝ) × (ℝ × ℝ) ↦ y.1.1) =
       fun _ ↦ (((0 : ℝ), (-1 : ℝ)), ((0 : ℝ), (0 : ℝ))) := by
-  -- The position `q₁` is the linear function `ω(-∂_{p₁}, ·)`.
+  -- The position `q₁` is the linear function `ω(∂_{p₁}, ·)`.
   have h : (fun y : (ℝ × ℝ) × (ℝ × ℝ) ↦ y.1.1) = fun y ↦
-      (stdSymplecticForm (V := ℝ)).prod stdSymplecticForm
-        (((0 : ℝ), (-1 : ℝ)), ((0 : ℝ), (0 : ℝ))) y := by
+      (canSymplecticForm (V := ℝ)).prod canSymplecticForm
+        (((0 : ℝ), (1 : ℝ)), ((0 : ℝ), (0 : ℝ))) y := by
     funext y
     simp
-  rw [h, hamiltonianVectorField_prodStdSymplecticForm_apply_left]
+  rw [h, hamiltonianVectorField_prodCanSymplecticForm_apply_left]
+  exact funext fun _ ↦ by simp
 
 /-- The Hamiltonian vector field of the momentum `p₁` on `ℝ⁴` is `X_{p₁} = ∂_{q₁}`. -/
-theorem hamiltonianVectorField_prodStdSymplecticForm_snd_comp_fst :
-    prodStdSymplecticForm.hamiltonianVectorField (fun y : (ℝ × ℝ) × (ℝ × ℝ) ↦ y.1.2) =
+theorem hamiltonianVectorField_prodCanSymplecticForm_snd_comp_fst :
+    prodCanSymplecticForm.hamiltonianVectorField (fun y : (ℝ × ℝ) × (ℝ × ℝ) ↦ y.1.2) =
       fun _ ↦ (((1 : ℝ), (0 : ℝ)), ((0 : ℝ), (0 : ℝ))) := by
-  -- The momentum `p₁` is the linear function `ω(∂_{q₁}, ·)`.
+  -- The momentum `p₁` is the linear function `ω(-∂_{q₁}, ·)`.
   have h : (fun y : (ℝ × ℝ) × (ℝ × ℝ) ↦ y.1.2) = fun y ↦
-      (stdSymplecticForm (V := ℝ)).prod stdSymplecticForm
-        (((1 : ℝ), (0 : ℝ)), ((0 : ℝ), (0 : ℝ))) y := by
+      (canSymplecticForm (V := ℝ)).prod canSymplecticForm
+        (((-1 : ℝ), (0 : ℝ)), ((0 : ℝ), (0 : ℝ))) y := by
     funext y
     simp
-  rw [h, hamiltonianVectorField_prodStdSymplecticForm_apply_left]
+  rw [h, hamiltonianVectorField_prodCanSymplecticForm_apply_left]
+  exact funext fun _ ↦ by simp
 
-/-- **The canonical relation on `ℝ⁴`.** The Poisson bracket of the first position and momentum is
-`{q₁, p₁} = 1`. -/
-theorem poissonBracket_prodStdSymplecticForm_fst_comp_fst_snd_comp_fst
+/-- **The canonical relation on `ℝ⁴`.** The Poisson bracket of the first momentum and position is
+`{p₁, q₁} = 1`. -/
+theorem poissonBracket_prodCanSymplecticForm_snd_comp_fst_fst_comp_fst
     (x : (ℝ × ℝ) × (ℝ × ℝ)) :
-    prodStdSymplecticForm.poissonBracket (fun y : (ℝ × ℝ) × (ℝ × ℝ) ↦ y.1.1) (fun y ↦ y.1.2) x =
+    prodCanSymplecticForm.poissonBracket (fun y : (ℝ × ℝ) × (ℝ × ℝ) ↦ y.1.2) (fun y ↦ y.1.1) x =
       1 := by
   have hd : fderiv ℝ (fun y : (ℝ × ℝ) × (ℝ × ℝ) ↦ y.1.1) x =
       (fst ℝ ℝ ℝ).comp (fst ℝ (ℝ × ℝ) (ℝ × ℝ)) :=
     ((fst ℝ ℝ ℝ).comp (fst ℝ (ℝ × ℝ) (ℝ × ℝ))).fderiv
   rw [SmoothTwoForm.poissonBracket_eq_mvfderiv,
-    hamiltonianVectorField_prodStdSymplecticForm_snd_comp_fst]
-  -- `{q₁, p₁} = dq₁(X_{p₁}) = dq₁(∂_{q₁})`.
+    hamiltonianVectorField_prodCanSymplecticForm_snd_comp_fst]
+  -- `{p₁, q₁} = dq₁(X_{p₁}) = dq₁(∂_{q₁})`.
   refine (mvfderiv_eq_fderiv_apply (fun y : (ℝ × ℝ) × (ℝ × ℝ) ↦ y.1.1) x _).trans ?_
   rw [hd]
   simp
@@ -282,15 +284,15 @@ inclusion `φ = inl` of the plane does not carry the Hamiltonian vector field of
 of `h`, which is `-∂_{p₂} ≠ 0`. -/
 theorem mfderiv_inl_hamiltonianVectorField_ne (x : ℝ × ℝ) :
     mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, (ℝ × ℝ) × (ℝ × ℝ)) (inl ℝ (ℝ × ℝ) (ℝ × ℝ)) x
-        ((stdSymplecticForm (V := ℝ)).constSmooth.hamiltonianVectorField
+        ((canSymplecticForm (V := ℝ)).constSmooth.hamiltonianVectorField
           ((fun y : (ℝ × ℝ) × (ℝ × ℝ) ↦ y.2.1) ∘ inl ℝ (ℝ × ℝ) (ℝ × ℝ)) x) ≠
-      prodStdSymplecticForm.hamiltonianVectorField (fun y ↦ y.2.1) (inl ℝ (ℝ × ℝ) (ℝ × ℝ) x) := by
+      prodCanSymplecticForm.hamiltonianVectorField (fun y ↦ y.2.1) (inl ℝ (ℝ × ℝ) (ℝ × ℝ) x) := by
   have hcomp : (fun y : (ℝ × ℝ) × (ℝ × ℝ) ↦ y.2.1) ∘ inl ℝ (ℝ × ℝ) (ℝ × ℝ) =
       fun _ ↦ (0 : ℝ) := by
     funext _
     simp
   rw [hcomp, SmoothTwoForm.hamiltonianVectorField_const,
-    hamiltonianVectorField_prodStdSymplecticForm_fst_comp_snd]
+    hamiltonianVectorField_prodCanSymplecticForm_fst_comp_snd]
   intro h
   have h2 := congrArg (fun z : (ℝ × ℝ) × (ℝ × ℝ) ↦ z.2.2) h
   -- The zero tangent vector is the zero of the model space `ℝ⁴`.
@@ -315,11 +317,11 @@ theorem not_isInvertible_mfderiv_inl (x : ℝ × ℝ) :
 /-- The Hamiltonian vector field `X_H(q, p) = (p, -q)` of the oscillator `H = (q² + p²) / 2` has
 the constant derivative `A = [[0, 1], [-1, 0]]`. -/
 theorem fderiv_hamiltonianVectorField_oscillator (x : ℝ × ℝ) :
-    fderiv ℝ ((stdSymplecticForm (V := ℝ)).hamiltonianVectorField
+    fderiv ℝ ((canSymplecticForm (V := ℝ)).hamiltonianVectorField
       (fun y ↦ (y.1 ^ 2 + y.2 ^ 2) / 2)) x = (snd ℝ ℝ ℝ).prod (-fst ℝ ℝ ℝ) := by
-  rw [show (stdSymplecticForm (V := ℝ)).hamiltonianVectorField (fun y ↦ (y.1 ^ 2 + y.2 ^ 2) / 2) =
+  rw [show (canSymplecticForm (V := ℝ)).hamiltonianVectorField (fun y ↦ (y.1 ^ 2 + y.2 ^ 2) / 2) =
       (snd ℝ ℝ ℝ).prod (-fst ℝ ℝ ℝ) from
-    funext fun y ↦ (stdSymplecticForm_hamiltonianVectorField_oscillator y).trans (by simp)]
+    funext fun y ↦ (canSymplecticForm_hamiltonianVectorField_oscillator y).trans (by simp)]
   exact ((snd ℝ ℝ ℝ).prod (-fst ℝ ℝ ℝ)).fderiv
 
 /-- **The transposed equation rotates the other way.** `t ↦ R(-t)`, the oscillator flow run
@@ -346,37 +348,39 @@ theorem hasDerivAt_dilationFst (t : ℝ) (x : ℝ × ℝ) :
     HasDerivAt (fun s ↦ dilationFst s x) ((dilationFst t x).1, 0) t := by
   simpa using ((Real.hasDerivAt_exp t).mul_const x.1).prodMk (hasDerivAt_const t x.2)
 
-/-- The flow of `q ∂_q` pulls `dq ∧ dp` back to `eᵗ dq ∧ dp`. -/
+/-- The flow of `q ∂_q` pulls `dp ∧ dq` back to `eᵗ dp ∧ dq`. -/
 theorem eval₂_mfderiv_dilationFst (t : ℝ) (x : ℝ × ℝ) (v w : TangentSpace 𝓘(ℝ, ℝ × ℝ) x) :
-    (stdSymplecticForm (V := ℝ)).constSmooth.eval₂ (dilationFst t x)
+    (canSymplecticForm (V := ℝ)).constSmooth.eval₂ (dilationFst t x)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℝ × ℝ) (dilationFst t) x v)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℝ × ℝ) (dilationFst t) x w) =
-      Real.exp t * (stdSymplecticForm (V := ℝ)).constSmooth.eval₂ x v w := by
-  have key : ∀ a b : ℝ × ℝ, stdSymplecticForm (dilationFst t a) (dilationFst t b) =
-      Real.exp t * stdSymplecticForm a b := fun a b ↦ by
-    simp [stdSymplecticForm_apply, mul_sub, mul_left_comm, mul_assoc]
+      Real.exp t * (canSymplecticForm (V := ℝ)).constSmooth.eval₂ x v w := by
+  have key : ∀ a b : ℝ × ℝ, canSymplecticForm (dilationFst t a) (dilationFst t b) =
+      Real.exp t * canSymplecticForm a b := fun a b ↦ by
+    simp [canSymplecticForm_apply, mul_sub, mul_left_comm, mul_assoc]
   exact (SymplecticForm.eval₂_constSmooth_mfderiv_continuousLinearMap _ (dilationFst t) x v w).trans
     ((key v w).trans (congrArg (Real.exp t * ·) (SymplecticForm.constSmooth_apply _ x v w)).symm)
 
 /-- The time-`t` flow of `q ∂_q` is not a symplectic map for `t ≠ 0`. -/
 theorem not_isSymplecticMap_dilationFst {t : ℝ} (ht : t ≠ 0) :
-    ¬ (stdSymplecticForm (V := ℝ)).constSmooth.IsSymplecticMap
-      (stdSymplecticForm (V := ℝ)).constSmooth (dilationFst t) := by
+    ¬ (canSymplecticForm (V := ℝ)).constSmooth.IsSymplecticMap
+      (canSymplecticForm (V := ℝ)).constSmooth (dilationFst t) := by
   intro h
   have h1 := (eval₂_mfderiv_dilationFst t 0 ((1 : ℝ), (0 : ℝ)) ((0 : ℝ), (1 : ℝ))).symm.trans
     (SmoothTwoForm.isSymplecticMap_iff.1 h 0 _ _)
-  rw [eval₂_constSmooth_stdSymplecticForm 0 ((1 : ℝ), (0 : ℝ)) ((0 : ℝ), (1 : ℝ))] at h1
+  rw [eval₂_constSmooth_canSymplecticForm 0 ((1 : ℝ), (0 : ℝ)) ((0 : ℝ), (1 : ℝ))] at h1
   exact ht (Real.exp_eq_one_iff t |>.1 (by simpa using h1))
 
 /-- Off the axis `q = 0`, a Hamiltonian of `q ∂_q` is differentiable with differential `q dp`. -/
 private theorem differentiableAt_of_isHamiltonianVectorField_dilationField {f : ℝ × ℝ → ℝ}
-    (hf : (stdSymplecticForm (V := ℝ)).constSmooth.IsHamiltonianVectorField f dilationField)
+    (hf : (canSymplecticForm (V := ℝ)).constSmooth.IsHamiltonianVectorField f dilationField)
     {x : ℝ × ℝ} (hx : x.1 ≠ 0) :
     DifferentiableAt ℝ f x ∧ ∀ v : ℝ × ℝ, fderiv ℝ f x v = x.1 * v.2 := by
   have key : ∀ v : ℝ × ℝ, fderiv ℝ f x v = x.1 * v.2 := fun v ↦ by
-    have := ((eval₂_constSmooth_stdSymplecticForm x _ v).symm.trans
-      (SmoothTwoForm.isHamiltonianVectorField_iff.1 hf x v)).trans (mvfderiv_eq_fderiv_apply f x v)
-    simpa using this.symm
+    have := (eval₂_constSmooth_canSymplecticForm x _ v).symm.trans
+      (SmoothTwoForm.isHamiltonianVectorField_iff.1 hf x v) |>.trans
+        (congrArg Neg.neg (mvfderiv_eq_fderiv_apply f x v))
+    simp at this
+    linarith
   refine ⟨?_, key⟩
   -- Where `f` is not differentiable its differential is `0`, which is not `q dp` for `q ≠ 0`.
   by_contra hd
@@ -386,9 +390,9 @@ private theorem differentiableAt_of_isHamiltonianVectorField_dilationField {f : 
   exact hx this.symm
 
 /-- The field `q ∂_q` is the Hamiltonian vector field of no function `f : ℝ² → ℝ`, differentiable
-or not, on `(ℝ², dq ∧ dp)`. -/
+or not, on `(ℝ², dp ∧ dq)`. -/
 theorem not_isHamiltonianVectorField_dilationField (f : ℝ × ℝ → ℝ) :
-    ¬ (stdSymplecticForm (V := ℝ)).constSmooth.IsHamiltonianVectorField f dilationField := by
+    ¬ (canSymplecticForm (V := ℝ)).constSmooth.IsHamiltonianVectorField f dilationField := by
   intro hf
   -- Off the axis `q = 0` a Hamiltonian is constant in `q` and grows like `q p` in `p`; comparing
   -- its values at the corners of `[1, 2] × [0, 1]` gives `2 = 1`.
@@ -416,7 +420,7 @@ theorem not_isHamiltonianVectorField_dilationField (f : ℝ × ℝ → ℝ) :
 /-- The time-dependent Hamiltonian `H_t(q, p) = t q` has the Hamiltonian vector field
 `X_{H_t} = -t ∂_p`. -/
 theorem isHamiltonianVectorField_const_mul_fst (t : ℝ) :
-    (stdSymplecticForm (V := ℝ)).constSmooth.IsHamiltonianVectorField (fun x ↦ t * x.1)
+    (canSymplecticForm (V := ℝ)).constSmooth.IsHamiltonianVectorField (fun x ↦ t * x.1)
       (fun _ ↦ ((0 : ℝ), -t)) := by
   have hX : (fun _ : ℝ × ℝ ↦ ((0 : ℝ), -t)) = t • fun _ ↦ ((0 : ℝ), (-1 : ℝ)) := by
     funext x
@@ -443,8 +447,8 @@ theorem hasDerivAt_translationFlow (s t : ℝ) (x : ℝ × ℝ) :
 /-- **The flow of `H_t = t q` is symplectic**: it is a translation, hence a symplectic map at all
 times. -/
 theorem isSymplecticMap_translationFlow (s t : ℝ) :
-    (stdSymplecticForm (V := ℝ)).constSmooth.IsSymplecticMap
-      (stdSymplecticForm (V := ℝ)).constSmooth (translationFlow s t) := by
+    (canSymplecticForm (V := ℝ)).constSmooth.IsSymplecticMap
+      (canSymplecticForm (V := ℝ)).constSmooth (translationFlow s t) := by
   have h : translationFlow s t =
       fun x ↦ Multiplicative.ofAdd (((0 : ℝ), -(t ^ 2 - s ^ 2) / 2) : ℝ × ℝ) • x := by
     funext x

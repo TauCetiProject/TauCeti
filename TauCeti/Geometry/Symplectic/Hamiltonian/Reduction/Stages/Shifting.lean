@@ -21,17 +21,17 @@ reduces `μ - c` in stages at zero. When `c` is not fixed by the coadjoint actio
 equivariant and the first stage is not preserved by `G`. This file treats that case through the
 shifting construction.
 
-The diagonal action of `G` on `M × O⁻ = (M × O, σ ⊞ (-ω_KKS))` has the coadjoint-equivariant
-moment map `Ψ(x, o) = μ(x) - ι_O(o)` (`IsEquivariantMomentMap.prod_neg_coadjointOrbitForm`), and
+The diagonal action of `G` on `M × O = (M × O, σ ⊞ ω_KKS)` has the coadjoint-equivariant
+moment map `Ψ(x, o) = μ(x) - ι_O(o)` (`IsEquivariantMomentMap.prod_coadjointOrbitForm`), and
 the map `Ψ⁻¹(0) → μ⁻¹(c) ⧸ G_c`, `(x, g G_c) ↦ [g⁻¹ • x]`, is a surjective submersion whose fibres
 are the `G`-orbits and which pulls a reduced form `η` of `μ⁻¹(c) ⧸ G_c`, `π^* η = i^* σ`, back to
-the restriction of `σ ⊞ (-ω_KKS)` to `Ψ⁻¹(0)`
+the restriction of `σ ⊞ ω_KKS` to `Ψ⁻¹(0)`
 (`IsEquivariantMomentMap.isSubmersion_orbitFiberProductProj_comp_levelDiffeomorph`,
 `IsEquivariantMomentMap.orbitFiberProductProj_levelDiffeomorph_eq_iff_exists_smul`,
 `IsEquivariantMomentMap.mpullback_orbitFiberProductProj_comp_levelDiffeomorph`). So it presents
-the direct reduction of `M × O⁻` at zero by `G`, with reduced space `μ⁻¹(c) ⧸ G_c` itself.
+the direct reduction of `M × O` at zero by `G`, with reduced space `μ⁻¹(c) ⧸ G_c` itself.
 
-Now reduce `M × O⁻` in stages at zero, along a pair of homomorphisms of Lie groups `K →ι G →p R`
+Now reduce `M × O` in stages at zero, along a pair of homomorphisms of Lie groups `K →ι G →p R`
 as in reduction in stages at zero
 (`IsEquivariantMomentMap.exists_diffeomorph_apply_eq_and_mpullback_eq_of_ker_le_range`); for a
 closed normal subgroup `N` these are `K = N` and `R = G ⧸ N`:
@@ -46,16 +46,16 @@ closed normal subgroup `N` these are `K = N` and `R = G ⧸ N`:
 **Reduction in stages at an arbitrary value** says that the result is the reduction of `M` at
 `c`: there is a diffeomorphism `Φ : μ⁻¹(c) ⧸ G_c → Q₂` with `Φ [x] = [[(x, G_c)]]` and
 `Φ^* η₂ = η`
-(`exists_diffeomorph_quotientMk_eq_and_mpullback_eq_prod_neg_coadjointOrbitForm`).
+(`exists_diffeomorph_quotientMk_eq_and_mpullback_eq_prod_coadjointOrbitForm`).
 The point `(x, G_c)` lies in `Ψ⁻¹(0)` because `ι_O(G_c) = c = μ(x)`, so the formula is the image
 of the stages comparison `[(x, G_c)] ↦ [[(x, G_c)]]` under the shifting map, which sends
 `(x, G_c)` to `[x]`.
 
-The hypotheses of each stage are those of reduction in stages at zero for `M × O⁻`: regularity of
+The hypotheses of each stage are those of reduction in stages at zero for `M × O`: regularity of
 `0` for `Ψ_K` and for `μ₁`, and presentations `π₁`, `π₂` of the two stages, surjective
 submersions whose fibres are the orbits of `K` and of `R`. Regularity of `0` for `Ψ` is not
 assumed, since it follows from regularity of `c` for `μ`
-(`IsEquivariantMomentMap.forall_differential_surjective_prod_neg_coadjointOrbitForm`). The
+(`IsEquivariantMomentMap.forall_differential_surjective_prod_coadjointOrbitForm`). The
 hypotheses on the direct reduction are those of the Marsden–Weinstein–Meyer theorem at `c`.
 Neither closedness nor nondegeneracy of `σ` is needed.
 
@@ -63,7 +63,7 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsEquivariantMoment
 
 ## Main results
 
-* `exists_diffeomorph_quotientMk_eq_and_mpullback_eq_prod_neg_coadjointOrbitForm`:
+* `exists_diffeomorph_quotientMk_eq_and_mpullback_eq_prod_coadjointOrbitForm`:
   **reduction in stages at an arbitrary value**, through the shifting construction.
 
 ## References
@@ -94,12 +94,12 @@ stabilizer `G_c`, with the Lie group structure `d`, acts freely on the level `μ
 `O = G ⧸ G_c` be the coadjoint orbit of `c`. Let `K` act on `M × O` through a homomorphism
 `ι : K →* G`, and let `p : G →* R` be a surjective homomorphism whose differential `dp` is
 surjective with `ker dp ≤ range dι`; for a closed normal subgroup `N ⊲ G`, these are `K = N` and
-`R = G ⧸ N`. Reduce `M × O⁻ = (M × O, σ ⊞ (-ω_KKS))`, with the shifting moment map
+`R = G ⧸ N`. Reduce `M × O = (M × O, σ ⊞ ω_KKS)`, with the shifting moment map
 `Ψ(x, o) = μ(x) - ι_O(o)`, in stages at zero:
 
 * let `0` be a regular value of `Ψ_K = Ψ ∘ dι`, and `π₁ : Ψ_K⁻¹(0) → Q₁` a surjective submersion
   onto a manifold with an action of `R`, whose fibres are the `K`-orbits, with
-  `π₁ (g • z) = p g • π₁ z`, carrying a form `η₁` with `π₁^* η₁ = i₁^* (σ ⊞ (-ω_KKS))` and a
+  `π₁ (g • z) = p g • π₁ z`, carrying a form `η₁` with `π₁^* η₁ = i₁^* (σ ⊞ ω_KKS)` and a
   coadjoint-equivariant moment map `μ₁` of `R` with `μ₁ (π₁ z) ∘ dp = Ψ z`;
 * let `0` be a regular value of `μ₁`, and `π₂ : μ₁⁻¹(0) → Q₂` a surjective submersion whose fibres
   are the `R`-orbits, carrying a form `η₂` with `π₂^* η₂ = i₂^* η₁`.
@@ -107,7 +107,7 @@ surjective with `ker dp ≤ range dι`; for a closed normal subgroup `N ⊲ G`, 
 Let `η` be a reduced form of the Marsden–Weinstein–Meyer reduced space `μ⁻¹(c) ⧸ G_c` of `M` at
 `c`, `π^* η = i^* σ`. Then there is a diffeomorphism `Φ : μ⁻¹(c) ⧸ G_c → Q₂` with
 `Φ [x] = [[(x, G_c)]]` and `Φ^* η₂ = η`. -/
-theorem exists_diffeomorph_quotientMk_eq_and_mpullback_eq_prod_neg_coadjointOrbitForm
+theorem exists_diffeomorph_quotientMk_eq_and_mpullback_eq_prod_coadjointOrbitForm
     -- All binders are local to the theorem rather than section variables: the unused section
     -- variable check walks the large proof term once for each section variable.
     {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
@@ -153,30 +153,30 @@ theorem exists_diffeomorph_quotientMk_eq_and_mpullback_eq_prod_neg_coadjointOrbi
     (hreg₁ : ∀ q : M × G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer c,
       (μ q.1 - (Lie.coadjointRepresentation ℝ I G).orbitMap c q.2).comp
           (ι.groupLieAlgebraMap IK I).toLinearMap = 0 →
-        Surjective (((h.prod_neg_coadjointOrbitForm c).comp_monoidHom ι hι hsmul).differential q))
+        Surjective (((h.prod_coadjointOrbitForm c).comp_monoidHom ι hι hsmul).differential q))
     (hn₁ : finrank ℝ (E' × Subgroup.QuotientModelSpace I
       ((Lie.coadjointRepresentation ℝ I G).stabilizer c)) - finrank ℝ (GroupLieAlgebra IK K) = n₁)
     {η₁ : SmoothTwoForm IQ₁ Q₁} {μ₁ : Q₁ → Module.Dual ℝ (GroupLieAlgebra IR R)}
     (h₁ : η₁.IsEquivariantMomentMap μ₁) (hreg₂ : ∀ y, μ₁ y = 0 → Surjective (h₁.differential y))
     (hn₂ : finrank ℝ EQ₁ - finrank ℝ (GroupLieAlgebra IR R) = n₂)
-    {π₁ : ((h.prod_neg_coadjointOrbitForm c).comp_monoidHom ι hι hsmul).levelSubMulAction 0 → Q₁}
+    {π₁ : ((h.prod_coadjointOrbitForm c).comp_monoidHom ι hι hsmul).levelSubMulAction 0 → Q₁}
     {π₂ : h₁.levelSubMulAction 0 → Q₂} {η₂ : SmoothTwoForm IQ₂ Q₂}
     (hπ₁surj : Surjective π₁)
     (hπ₁fib : ∀ z z', π₁ z = π₁ z' ↔ ∃ k : K,
       k • (z' : M × G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer c) = z)
     (hπ₁G : ∀ (g : G)
-      (z z' : ((h.prod_neg_coadjointOrbitForm c).comp_monoidHom ι hι hsmul).levelSubMulAction 0),
+      (z z' : ((h.prod_coadjointOrbitForm c).comp_monoidHom ι hι hsmul).levelSubMulAction 0),
       (z' : M × G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer c) = g • (z : M × _) →
         π₁ z' = p g • π₁ z)
     (hμ₁ : ∀ z, (μ₁ (π₁ z)).comp (p.groupLieAlgebraMap I IR).toLinearMap =
       μ (z : M × G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer c).1 -
         (Lie.coadjointRepresentation ℝ I G).orbitMap c (z : M × _).2)
     (hπ₂surj : Surjective π₂) (hπ₂fib : ∀ y y', π₂ y = π₂ y' ↔ ∃ r : R, r • (y' : Q₁) = y) :
-    letI := ((h.prod_neg_coadjointOrbitForm c).comp_monoidHom ι hι
+    letI := ((h.prod_coadjointOrbitForm c).comp_monoidHom ι hι
       hsmul).levelSubMulActionChartedSpace 0 hreg₁ hn₁
     letI := h₁.levelSubMulActionChartedSpace 0 hreg₂ hn₂
     letI := h.orbitRelQuotientChartedSpace c hreg hn d
-    haveI := ((h.prod_neg_coadjointOrbitForm c).comp_monoidHom ι hι
+    haveI := ((h.prod_coadjointOrbitForm c).comp_monoidHom ι hι
       hsmul).isManifold_levelSubMulAction hreg₁ hn₁
     haveI := h₁.isManifold_levelSubMulAction hreg₂ hn₂
     haveI := h.isManifold_orbitRelQuotient hreg hn d
@@ -185,9 +185,9 @@ theorem exists_diffeomorph_quotientMk_eq_and_mpullback_eq_prod_neg_coadjointOrbi
         (MulAction.orbitRel.Quotient ((Lie.coadjointRepresentation ℝ I G).stabilizer c)
           (h.levelSubMulAction c))),
       SmoothForm.mpullback π₁ hπ₁.contMDiff η₁ = SmoothForm.mpullback Subtype.val
-        (((h.prod_neg_coadjointOrbitForm c).comp_monoidHom ι hι
+        (((h.prod_coadjointOrbitForm c).comp_monoidHom ι hι
           hsmul).isSmoothEmbedding_coe_levelSubMulAction hreg₁ hn₁).contMDiff
-        (σ.prod (-c.coadjointOrbitForm)) →
+        (σ.prod c.coadjointOrbitForm) →
       SmoothForm.mpullback π₂ hπ₂.contMDiff η₂ = SmoothForm.mpullback Subtype.val
         (h₁.isSmoothEmbedding_coe_levelSubMulAction hreg₂ hn₂).contMDiff η₁ →
       letI := h.levelSubMulActionChartedSpace c hreg hn
@@ -198,7 +198,7 @@ theorem exists_diffeomorph_quotientMk_eq_and_mpullback_eq_prod_neg_coadjointOrbi
       ∃ Φ : MulAction.orbitRel.Quotient ((Lie.coadjointRepresentation ℝ I G).stabilizer c)
           (h.levelSubMulAction c) ≃ₘ⟮𝓘(ℝ, ProperSMul.QuotientModelSpace F (Fin n → ℝ)), IQ₂⟯ Q₂,
         (∀ (x : h.levelSubMulAction c)
-          (z₁ : ((h.prod_neg_coadjointOrbitForm c).comp_monoidHom ι hι hsmul).levelSubMulAction 0)
+          (z₁ : ((h.prod_coadjointOrbitForm c).comp_monoidHom ι hι hsmul).levelSubMulAction 0)
           (y : h₁.levelSubMulAction 0),
           (z₁ : M × G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer c) =
               ((x : M), ((1 : G) : G ⧸ (Lie.coadjointRepresentation ℝ I G).stabilizer c)) →
@@ -207,13 +207,13 @@ theorem exists_diffeomorph_quotientMk_eq_and_mpullback_eq_prod_neg_coadjointOrbi
   obtain ⟨n₀, hn₀⟩ : ∃ n₀, finrank ℝ (E' × Subgroup.QuotientModelSpace I
       ((Lie.coadjointRepresentation ℝ I G).stabilizer c)) - finrank ℝ (GroupLieAlgebra I G) = n₀ :=
     ⟨_, rfl⟩
-  have hK := (h.prod_neg_coadjointOrbitForm c).comp_monoidHom ι hι hsmul
+  have hK := (h.prod_coadjointOrbitForm c).comp_monoidHom ι hι hsmul
   let _ := hK.levelSubMulActionChartedSpace 0 hreg₁ hn₁
   let _ := h₁.levelSubMulActionChartedSpace 0 hreg₂ hn₂
   let _ := h.orbitRelQuotientChartedSpace c hreg hn d
   let _ := h.levelSubMulActionChartedSpace c hreg hn
-  let _ := (h.prod_neg_coadjointOrbitForm c).levelSubMulActionChartedSpace 0
-    (h.forall_differential_surjective_prod_neg_coadjointOrbitForm hreg) hn₀
+  let _ := (h.prod_coadjointOrbitForm c).levelSubMulActionChartedSpace 0
+    (h.forall_differential_surjective_prod_coadjointOrbitForm hreg) hn₀
   let b := Module.finBasis ℝ (GroupLieAlgebra I G)
   let _ := h.orbitFiberProductChartedSpace c hreg b
   have := hK.isManifold_levelSubMulAction hreg₁ hn₁
@@ -221,9 +221,9 @@ theorem exists_diffeomorph_quotientMk_eq_and_mpullback_eq_prod_neg_coadjointOrbi
   have := h.isManifold_orbitRelQuotient hreg hn d
   have := h.isManifold_levelSubMulAction hreg hn
   intro hπ₁ hπ₂ η hη₁ hη₂ hη
-  -- The shifting map `(x, g G_c) ↦ [g⁻¹ • x]` presents the direct reduction of `M × O⁻` at zero.
+  -- The shifting map `(x, g G_c) ↦ [g⁻¹ • x]` presents the direct reduction of `M × O` at zero.
   obtain ⟨Φ, hΦ, hΦη⟩ :=
-    (h.prod_neg_coadjointOrbitForm c).exists_diffeomorph_apply_eq_and_mpullback_eq_of_ker_le_range
+    (h.prod_coadjointOrbitForm c).exists_diffeomorph_apply_eq_and_mpullback_eq_of_ker_le_range
     hι hsmul hp hdp hker hreg₁ hn₁ hn₀ h₁ hreg₂ hn₂ hπ₁surj hπ₁fib hπ₁G hμ₁ hπ₂surj hπ₂fib
     ((h.orbitFiberProductProj_surjective b).comp
       (h.levelDiffeomorphOrbitFiberProduct hreg hn₀ b).surjective)
@@ -232,7 +232,7 @@ theorem exists_diffeomorph_quotientMk_eq_and_mpullback_eq_prod_neg_coadjointOrbi
     (h.mpullback_orbitFiberProductProj_comp_levelDiffeomorph hreg hn d hn₀ b hG η hη)
   refine ⟨Φ, fun x z₁ y hz₁ hy ↦ ?_, hΦη⟩
   -- The point `(x, G_c)` lies in `Ψ⁻¹(0)`, and the shifting map sends it to `[1⁻¹ • x] = [x]`.
-  have hx := h.prodMk_one_mem_levelSubMulAction_prod_neg_coadjointOrbitForm x
+  have hx := h.prodMk_one_mem_levelSubMulAction_prod_coadjointOrbitForm x
   have hz : Quotient.mk _ x =
       h.orbitFiberProductProj c b (h.levelDiffeomorphOrbitFiberProduct hreg hn₀ b ⟨_, hx⟩) := by
     rw [h.orbitFiberProductProj_levelDiffeomorphOrbitFiberProduct_mk]

@@ -26,7 +26,7 @@ brackets.
 
 * The symplectic vector fields, those with `L_X σ = 0`, form a Lie subalgebra
   (`TauCeti.SmoothTwoForm.symplecticLieSubalgebra`), because the bracket of two symplectic vector
-  fields is the Hamiltonian vector field of the smooth function `σ(Y, X)`
+  fields is the Hamiltonian vector field of the smooth function `σ(X, Y)`
   (`TauCeti.SmoothTwoForm.isHamiltonianVectorField_mlieBracket`).
 * The Hamiltonian vector fields of smooth functions form a Lie ideal of it
   (`TauCeti.SmoothTwoForm.hamiltonianLieIdeal`), the kernel of the class map
@@ -40,13 +40,13 @@ brackets.
 For a symplectic form `σ`, the Poisson bracket `{f, g} = σ(X_f, X_g)` of smooth functions is
 smooth (`TauCeti.SmoothTwoForm.IsNondegenerate.contMDiff_poissonBracket`) and makes the smooth
 functions a real Lie algebra, the **Poisson Lie algebra**
-`TauCeti.SmoothTwoForm.PoissonLieAlgebra σ hσ` of `(M, σ)`. Since `X_{{f, g}} = -[X_f, X_g]`
+`TauCeti.SmoothTwoForm.PoissonLieAlgebra σ hσ` of `(M, σ)`. Since `X_{{f, g}} = [X_f, X_g]`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.hamiltonianVectorField_poissonBracket`), the map
-`f ↦ -X_f` is a Lie algebra homomorphism from the Poisson Lie algebra to the symplectic vector
-fields (`TauCeti.SmoothTwoForm.negHamiltonianLieHom`). Its kernel consists of the functions with
-vanishing differential (`TauCeti.SmoothTwoForm.mem_ker_negHamiltonianLieHom_iff`), the closed
+`f ↦ X_f` is a Lie algebra homomorphism from the Poisson Lie algebra to the symplectic vector
+fields (`TauCeti.SmoothTwoForm.hamiltonianLieHom`). Its kernel consists of the functions with
+vanishing differential (`TauCeti.SmoothTwoForm.mem_ker_hamiltonianLieHom_iff`), the closed
 `0`-forms making up `H⁰_dR(M)`, and its range is the ideal of Hamiltonian vector fields
-(`TauCeti.SmoothTwoForm.range_negHamiltonianLieHom`). Together with the surjectivity of the class
+(`TauCeti.SmoothTwoForm.range_hamiltonianLieHom`). Together with the surjectivity of the class
 map (`TauCeti.SmoothTwoForm.IsNondegenerate.interiorClass_surjective`), this makes
 
 `0 → H⁰_dR(M) → (C^∞(M), {·, ·}) → {symplectic vector fields} → H¹_dR(M) → 0`
@@ -60,7 +60,7 @@ smooth functions by `TauCeti.SmoothTwoForm.poissonLieAlgebraEquiv`, and, as a Li
 Lie algebra of Hamiltonian functions `TauCeti.SmoothTwoForm.HamiltonianFunctionLieAlgebra σ hσ`,
 defined on any Banach model, by
 `TauCeti.SmoothTwoForm.poissonLieAlgebraEquivHamiltonianFunctionLieAlgebra`. Its Leibniz rule and
-the kernel of `f ↦ -X_f` are transported along this identification.
+the kernel of `f ↦ X_f` are transported along this identification.
 
 ## Main definitions
 
@@ -71,13 +71,13 @@ the kernel of `f ↦ -X_f` are transported along this identification.
 * `TauCeti.SmoothTwoForm.PoissonLieAlgebra σ hσ`: the smooth functions with the Poisson bracket.
 * `TauCeti.SmoothTwoForm.poissonLieAlgebraEquivHamiltonianFunctionLieAlgebra σ hσ`: the
   identification of the Poisson Lie algebra with the Lie algebra of Hamiltonian functions.
-* `TauCeti.SmoothTwoForm.negHamiltonianLieHom σ hσ`: the Lie algebra homomorphism `f ↦ -X_f`.
+* `TauCeti.SmoothTwoForm.hamiltonianLieHom σ hσ`: the Lie algebra homomorphism `f ↦ X_f`.
 
 ## Main results
 
 * `TauCeti.SmoothTwoForm.interiorClass_lie`: the class `[ι_[X, Y] σ]` of a bracket vanishes.
-* `TauCeti.SmoothTwoForm.mem_ker_negHamiltonianLieHom_iff`,
-  `TauCeti.SmoothTwoForm.range_negHamiltonianLieHom`: kernel and range of `f ↦ -X_f`.
+* `TauCeti.SmoothTwoForm.mem_ker_hamiltonianLieHom_iff`,
+  `TauCeti.SmoothTwoForm.range_hamiltonianLieHom`: kernel and range of `f ↦ X_f`.
 
 ## References
 
@@ -106,7 +106,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 /-! ### The Lie subalgebra of symplectic vector fields -/
 
 /-- The bracket of two symplectic vector fields of a closed two-form is the Hamiltonian vector
-field of a smooth function, namely of `σ(Y, X)`. -/
+field of a smooth function, namely of `σ(X, Y)`. -/
 theorem exists_isHamiltonianVectorField_lie (hσ : σ.IsClosed)
     {X Y : (LieAlgebroid.tangent I M).Sections}
     (hX : (LieAlgebroid.tangent I M).sectionsEquiv X ∈ σ.symplecticVectorFields)
@@ -115,8 +115,8 @@ theorem exists_isHamiltonianVectorField_lie (hσ : σ.IsClosed)
       ((LieAlgebroid.tangent I M).sectionsEquiv ⁅X, Y⁆) := by
   set X' := (LieAlgebroid.tangent I M).sectionsEquiv X
   set Y' := (LieAlgebroid.tangent I M).sectionsEquiv Y
-  let g : C^∞⟮I, M; ℝ⟯ := ⟨fun x ↦ SmoothBundleForm.eval₂ σ x (Y' x) (X' x),
-    SmoothForm.contMDiff_apply σ Y'.contMDiff X'.contMDiff⟩
+  let g : C^∞⟮I, M; ℝ⟯ := ⟨fun x ↦ SmoothBundleForm.eval₂ σ x (X' x) (Y' x),
+    SmoothForm.contMDiff_apply σ X'.contMDiff Y'.contMDiff⟩
   refine ⟨SmoothForm.ofFunction g, ?_⟩
   -- The bracket of the sections is the Lie bracket of the underlying vector fields.
   have hbr : ⇑((LieAlgebroid.tangent I M).sectionsEquiv ⁅X, Y⁆) = mlieBracket I X' Y' :=
@@ -186,7 +186,7 @@ theorem symplecticLieSubalgebra.ext {hσ : σ.IsClosed} {X Y : σ.symplecticLieS
 
 variable (σ) in
 /-- The **Lie ideal of Hamiltonian vector fields** of a closed two-form `σ`: the symplectic vector
-fields `X` whose class `[ι_X σ] ∈ H¹_dR(M)` vanishes, that is, with `ι_X σ = df` for a smooth
+fields `X` whose class `[ι_X σ] ∈ H¹_dR(M)` vanishes, that is, with `ι_X σ = -df` for a smooth
 function `f` (`TauCeti.SmoothTwoForm.mem_hamiltonianLieIdeal_iff`). It contains every bracket of
 symplectic vector fields (`TauCeti.SmoothTwoForm.lie_mem_hamiltonianLieIdeal`). -/
 def hamiltonianLieIdeal (hσ : σ.IsClosed) : LieIdeal ℝ (σ.symplecticLieSubalgebra hσ) where
@@ -386,102 +386,103 @@ theorem coe_poissonLieAlgebraEquivHamiltonianFunctionLieAlgebra_apply {hσ : σ.
       σ.poissonLieAlgebraEquiv hσ f :=
   PoissonLieAlgebra.coe_toHamiltonianFunctionLieAlgebra f
 
-/-! ### The Lie algebra homomorphism `f ↦ -X_f` -/
+/-! ### The Lie algebra homomorphism `f ↦ X_f` -/
 
-/-- The vector field `-X_f` of a smooth function `f`, as a symplectic vector field. -/
-private def negHamiltonian (hσ : σ.IsSymplectic) (f : σ.PoissonLieAlgebra hσ) :
+/-- The Hamiltonian vector field `X_f` of a smooth function `f`, as a symplectic vector field. -/
+private def hamiltonianSymplecticField (hσ : σ.IsSymplectic) (f : σ.PoissonLieAlgebra hσ) :
     σ.symplecticLieSubalgebra hσ.isClosed :=
   (σ.symplecticLieSubalgebraEquiv hσ.isClosed).symm
-    (hσ.isNondegenerate.negHamiltonianₗ (SmoothForm.ofFunction (σ.poissonLieAlgebraEquiv hσ f)))
+    (hσ.isNondegenerate.hamiltonianₗ (SmoothForm.ofFunction (σ.poissonLieAlgebraEquiv hσ f)))
 
-/-- The value of `-X_f` at a point. -/
-private theorem negHamiltonian_apply (hσ : σ.IsSymplectic) (f : σ.PoissonLieAlgebra hσ) (x : M) :
+/-- The value of `X_f` at a point. -/
+private theorem hamiltonianSymplecticField_apply (hσ : σ.IsSymplectic)
+    (f : σ.PoissonLieAlgebra hσ) (x : M) :
     (LieAlgebroid.tangent I M).sectionsEquiv
-        (negHamiltonian hσ f : (LieAlgebroid.tangent I M).Sections) x =
-      -σ.hamiltonianVectorField (σ.poissonLieAlgebraEquiv hσ f) x := by
-  rw [negHamiltonian, coe_symplecticLieSubalgebraEquiv_symm_apply, LinearEquiv.apply_symm_apply,
-    IsNondegenerate.coe_negHamiltonianₗ, SmoothForm.ofFunction_apply_zero]
+        (hamiltonianSymplecticField hσ f : (LieAlgebroid.tangent I M).Sections) x =
+      σ.hamiltonianVectorField (σ.poissonLieAlgebraEquiv hσ f) x := by
+  rw [hamiltonianSymplecticField, coe_symplecticLieSubalgebraEquiv_symm_apply,
+    LinearEquiv.apply_symm_apply, IsNondegenerate.coe_hamiltonianₗ,
+    SmoothForm.ofFunction_apply_zero]
 
 variable (σ) in
-/-- **The Lie algebra homomorphism `f ↦ -X_f`** from the Poisson Lie algebra of a symplectic form to
-its symplectic vector fields. That it preserves brackets is `X_{{f, g}} = -[X_f, X_g]`
+/-- **The Lie algebra homomorphism `f ↦ X_f`** from the Poisson Lie algebra of a symplectic form to
+its symplectic vector fields. That it preserves brackets is `X_{{f, g}} = [X_f, X_g]`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.hamiltonianVectorField_poissonBracket`). -/
-def negHamiltonianLieHom (hσ : σ.IsSymplectic) :
+def hamiltonianLieHom (hσ : σ.IsSymplectic) :
     σ.PoissonLieAlgebra hσ →ₗ⁅ℝ⁆ σ.symplecticLieSubalgebra hσ.isClosed where
-  toFun := negHamiltonian hσ
+  toFun := hamiltonianSymplecticField hσ
   map_add' f g := by
     ext x
-    simp [negHamiltonian_apply, add_comm, hamiltonianVectorField_add
+    simp [hamiltonianSymplecticField_apply, hamiltonianVectorField_add
       (PoissonLieAlgebra.mdifferentiableAt f x) (PoissonLieAlgebra.mdifferentiableAt g x)]
   map_smul' c f := by
     ext x
     rw [SetLike.val_smul, LinearMapClass.map_smul_of_tower]
-    simp [negHamiltonian_apply]
+    simp [hamiltonianSymplecticField_apply]
   map_lie' {f g} := by
     ext x
-    have hneg : ∀ u, ⇑((LieAlgebroid.tangent I M).sectionsEquiv
-        (negHamiltonian hσ u : (LieAlgebroid.tangent I M).Sections)) =
-        -σ.hamiltonianVectorField (σ.poissonLieAlgebraEquiv hσ u) :=
-      fun u ↦ funext (negHamiltonian_apply hσ u)
+    have hX : ∀ u, ⇑((LieAlgebroid.tangent I M).sectionsEquiv
+        (hamiltonianSymplecticField hσ u : (LieAlgebroid.tangent I M).Sections)) =
+        σ.hamiltonianVectorField (σ.poissonLieAlgebraEquiv hσ u) :=
+      fun u ↦ funext (hamiltonianSymplecticField_apply hσ u)
     rw [LieSubalgebra.coe_bracket, LieAlgebroid.sectionsEquiv_lie,
-      LieAlgebroid.tangent_bracket_apply, hneg, hneg, hneg, coe_poissonLieAlgebraEquiv_lie,
+      LieAlgebroid.tangent_bracket_apply, hX, hX, hX, coe_poissonLieAlgebraEquiv_lie,
       hσ.isNondegenerate.hamiltonianVectorField_poissonBracket hσ.isClosed
         (PoissonLieAlgebra.contMDiff_two f) (PoissonLieAlgebra.contMDiff_two g)]
-    simp [mlieBracket_neg_left, mlieBracket_neg_right]
 
-/-- The vector field of `f ↦ -X_f` is the negated Hamiltonian vector field. -/
+/-- The vector field of `f ↦ X_f` is the Hamiltonian vector field. -/
 @[simp]
-theorem negHamiltonianLieHom_apply (hσ : σ.IsSymplectic) (f : σ.PoissonLieAlgebra hσ) (x : M) :
+theorem hamiltonianLieHom_apply (hσ : σ.IsSymplectic) (f : σ.PoissonLieAlgebra hσ) (x : M) :
     (LieAlgebroid.tangent I M).sectionsEquiv
-        (σ.negHamiltonianLieHom hσ f : (LieAlgebroid.tangent I M).Sections) x =
-      -σ.hamiltonianVectorField (σ.poissonLieAlgebraEquiv hσ f) x :=
-  negHamiltonian_apply hσ f x
+        (σ.hamiltonianLieHom hσ f : (LieAlgebroid.tangent I M).Sections) x =
+      σ.hamiltonianVectorField (σ.poissonLieAlgebraEquiv hσ f) x :=
+  hamiltonianSymplecticField_apply hσ f x
 
-/-- As a symplectic vector field, `-X_f` is the image of `f` under the map `f ↦ -X_f` of
-`TauCeti.SmoothTwoForm.IsNondegenerate.negHamiltonianₗ`, defined on smooth `0`-forms. -/
-theorem symplecticLieSubalgebraEquiv_negHamiltonianLieHom (hσ : σ.IsSymplectic)
+/-- As a symplectic vector field, `X_f` is the image of `f` under the map `f ↦ X_f` of
+`TauCeti.SmoothTwoForm.IsNondegenerate.hamiltonianₗ`, defined on smooth `0`-forms. -/
+theorem symplecticLieSubalgebraEquiv_hamiltonianLieHom (hσ : σ.IsSymplectic)
     (f : σ.PoissonLieAlgebra hσ) :
-    σ.symplecticLieSubalgebraEquiv hσ.isClosed (σ.negHamiltonianLieHom hσ f) =
-      hσ.isNondegenerate.negHamiltonianₗ (SmoothForm.ofFunction (σ.poissonLieAlgebraEquiv hσ f)) :=
+    σ.symplecticLieSubalgebraEquiv hσ.isClosed (σ.hamiltonianLieHom hσ f) =
+      hσ.isNondegenerate.hamiltonianₗ (SmoothForm.ofFunction (σ.poissonLieAlgebraEquiv hσ f)) :=
   LinearEquiv.apply_symm_apply _ _
 
-/-- In finite dimension `f ↦ -X_f` on the Poisson Lie algebra is `f ↦ -X_f` on the Hamiltonian
-functions (`TauCeti.SmoothTwoForm.HamiltonianFunctionLieAlgebra.negVectorFieldLieHom`). -/
-theorem coe_negHamiltonianLieHom_apply_eq_negVectorFieldLieHom (hσ : σ.IsSymplectic)
+/-- In finite dimension `f ↦ X_f` on the Poisson Lie algebra is `f ↦ X_f` on the Hamiltonian
+functions (`TauCeti.SmoothTwoForm.HamiltonianFunctionLieAlgebra.vectorFieldLieHom`). -/
+theorem coe_hamiltonianLieHom_apply_eq_vectorFieldLieHom (hσ : σ.IsSymplectic)
     (f : σ.PoissonLieAlgebra hσ) :
-    (σ.negHamiltonianLieHom hσ f : (LieAlgebroid.tangent I M).Sections) =
-      HamiltonianFunctionLieAlgebra.negVectorFieldLieHom σ hσ
+    (σ.hamiltonianLieHom hσ f : (LieAlgebroid.tangent I M).Sections) =
+      HamiltonianFunctionLieAlgebra.vectorFieldLieHom σ hσ
         (σ.poissonLieAlgebraEquivHamiltonianFunctionLieAlgebra hσ f) :=
   (LieAlgebroid.tangent I M).sectionsEquiv.injective <| ContMDiffSection.ext fun x ↦ by
-    rw [negHamiltonianLieHom_apply, HamiltonianFunctionLieAlgebra.negVectorFieldLieHom_apply,
+    rw [hamiltonianLieHom_apply, HamiltonianFunctionLieAlgebra.vectorFieldLieHom_apply,
       HamiltonianFunctionLieAlgebra.vectorField_eq_hamiltonianVectorField,
       coe_poissonLieAlgebraEquivHamiltonianFunctionLieAlgebra_apply]
 
-/-- **The kernel of `f ↦ -X_f`** consists of the smooth functions with vanishing differential. -/
-theorem mem_ker_negHamiltonianLieHom_iff (hσ : σ.IsSymplectic) {f : σ.PoissonLieAlgebra hσ} :
-    f ∈ (σ.negHamiltonianLieHom hσ).ker ↔
+/-- **The kernel of `f ↦ X_f`** consists of the smooth functions with vanishing differential. -/
+theorem mem_ker_hamiltonianLieHom_iff (hσ : σ.IsSymplectic) {f : σ.PoissonLieAlgebra hσ} :
+    f ∈ (σ.hamiltonianLieHom hσ).ker ↔
       ∀ x, mvfderiv I (σ.poissonLieAlgebraEquiv hσ f) x = 0 := by
   rw [LieHom.mem_ker, ← ZeroMemClass.coe_eq_zero,
-    coe_negHamiltonianLieHom_apply_eq_negVectorFieldLieHom, ← LieHom.mem_ker,
-    HamiltonianFunctionLieAlgebra.mem_ker_negVectorFieldLieHom_iff,
+    coe_hamiltonianLieHom_apply_eq_vectorFieldLieHom, ← LieHom.mem_ker,
+    HamiltonianFunctionLieAlgebra.mem_ker_vectorFieldLieHom_iff,
     coe_poissonLieAlgebraEquivHamiltonianFunctionLieAlgebra_apply]
 
-/-- **The range of `f ↦ -X_f`** is the Lie ideal of Hamiltonian vector fields. -/
-theorem range_negHamiltonianLieHom (hσ : σ.IsSymplectic) :
-    (σ.negHamiltonianLieHom hσ).range = (σ.hamiltonianLieIdeal hσ.isClosed).toLieSubalgebra := by
+/-- **The range of `f ↦ X_f`** is the Lie ideal of Hamiltonian vector fields. -/
+theorem range_hamiltonianLieHom (hσ : σ.IsSymplectic) :
+    (σ.hamiltonianLieHom hσ).range = (σ.hamiltonianLieIdeal hσ.isClosed).toLieSubalgebra := by
   ext X
   rw [LieHom.mem_range, LieIdeal.mem_toLieSubalgebra,
     mem_hamiltonianLieIdeal_iff_interiorClass_eq_zero,
-    hσ.isNondegenerate.exact_negHamiltonianₗ_interiorClass _, Set.mem_range]
+    hσ.isNondegenerate.exact_hamiltonianₗ_interiorClass _, Set.mem_range]
   constructor
   · rintro ⟨f, rfl⟩
-    exact ⟨_, (symplecticLieSubalgebraEquiv_negHamiltonianLieHom hσ f).symm⟩
+    exact ⟨_, (symplecticLieSubalgebraEquiv_hamiltonianLieHom hσ f).symm⟩
   · rintro ⟨φ, hφ⟩
     -- Every smooth `0`-form is the form of a smooth function.
     refine ⟨(σ.poissonLieAlgebraEquiv hσ).symm
       (show C^∞⟮I, M; ℝ⟯ from ⟨_, φ.contMDiff_apply_zero⟩),
       (σ.symplecticLieSubalgebraEquiv _).injective ?_⟩
-    rw [symplecticLieSubalgebraEquiv_negHamiltonianLieHom, LinearEquiv.apply_symm_apply,
+    rw [symplecticLieSubalgebraEquiv_hamiltonianLieHom, LinearEquiv.apply_symm_apply,
       ← φ.eq_ofFunction, hφ]
 
 end SmoothTwoForm

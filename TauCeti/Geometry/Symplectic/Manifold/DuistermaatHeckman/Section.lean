@@ -55,11 +55,11 @@ The computation is pointwise. In the frame `(∂_θ₁, ∂_a₁, …, ∂_θₙ
 differential of `Φ` sends `∂_θᵢ` to the fundamental vector field of `Rᵢ`, and `∂_aⱼ` and `∂_bₗ`
 to the images under the action of `ds(Dⱼ, 0)` and `ds(0, eₗ)`. The orbits are isotropic, since
 `μ` is invariant, and an orbit direction `ξ_M` pairs with the image of `ds u` to
-`dμ(ds u)(ξ) = u.1 ξ`, since `μ ∘ s` is the first projection. So the angle directions pair with
-the action directions by `Dⱼ(Rᵢ) = δᵢⱼ` and vanish against the parameter directions, and the
-symplectic volume on this frame is the volume `σ^r / r!` of the parameter directions
-(`ContinuousAlternatingMap.inv_factorial_mul_wedgePow_add_apply_append`), moved back to the section
-by the invariance of `σ`. On the open box `θ ∈ (0, 2π)ⁿ` the angle map is injective
+`-dμ(ds u)(ξ) = -u.1 ξ`, since `μ ∘ s` is the first projection. So the angle directions pair with
+the action directions by `-Dⱼ(Rᵢ) = -δᵢⱼ` and vanish against the parameter directions, and the
+symplectic volume on this frame is `(-1)ⁿ` times the volume `σ^r / r!` of the parameter directions
+(`ContinuousAlternatingMap.inv_factorial_mul_wedgePow_add_apply_append_eq_mul_prod`), moved back to
+the section by the invariance of `σ`. On the open box `θ ∈ (0, 2π)ⁿ` the angle map is injective
 (`TauCeti.injOn_sectionAngleMap`), since two angles with the same image differ by a period, whose
 coordinates are integers; it covers the saturation up to the image of the boundary of the box
 (`TauCeti.setOf_smul_subset_image_sectionAngleMap`), which is Liouville-null.
@@ -520,11 +520,30 @@ private theorem mfderiv_sectionAngleMap_stdFrame_one (hU : IsOpen U)
   congr 3
   simp
 
+/-- At a point over the open domain `U` of a section `s` of the moment map, the fundamental vector
+field of `ξ` pairs with the image of the section direction `ds u` to `-u.1 ξ`. -/
+private theorem apply_fundamentalVectorField_mfderiv_section (h : σ.HamiltonianTorusData μ)
+    (hU : IsOpen U)
+    (hs : ContMDiffOn 𝓘(ℝ, StrongDual ℝ E × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') ∞ s U)
+    (hμs : ∀ p ∈ U, (LinearMap.toContinuousLinearMap (μ (s p)) : StrongDual ℝ E) = p.1)
+    {w : (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ)} (hw : (∑ j, w.2.1 j • D j, w.2.2) ∈ U)
+    (ξ : GroupLieAlgebra I G) (u : StrongDual ℝ E × (Fin (2 * r) → ℝ)) :
+    σ.val (sectionAngleMap I G R D s w)
+        ![fundamentalVectorField (I := I) (G := G) 𝓘(ℝ, E') ξ (sectionAngleMap I G R D s w),
+          mfderiv 𝓘(ℝ, E') 𝓘(ℝ, E')
+            (fun x : M ↦ mulInvariantExp (I := I) (G := G) (∑ i, w.1 i • R i : E) • x)
+            (s (∑ j, w.2.1 j • D j, w.2.2))
+            (mfderiv 𝓘(ℝ, StrongDual ℝ E × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') s
+              (∑ j, w.2.1 j • D j, w.2.2) u)] = -u.1 ξ :=
+  (SmoothBundleForm.eval₂_apply σ _ _ _).symm.trans
+    ((h.eval₂_fundamentalVectorField_mfderiv_smul _ _ ξ _).trans (congrArg Neg.neg
+      (h.differential_mfderiv_section hU hs (ContinuousLinearMap.fst ℝ _ _) hμs hw u ξ)))
+
 /-- **The symplectic volume in angle coordinates.** At a point over the open domain `U` of a
 section `s` of the moment map, with the `Dⱼ` dual to the `Rᵢ`, the symplectic volume form
 `σ^(r+n) / (r+n)!` takes on the image of the coordinate frame under the differential of the angle
-map the value of the fibre volume density: the angle directions span an isotropic subspace, pair
-with the action directions by `δᵢⱼ` and vanish against the parameter directions. -/
+map `(-1)ⁿ` times the value of the fibre volume density: the angle directions span an isotropic
+subspace, pair with the action directions by `-δᵢⱼ` and vanish against the parameter directions. -/
 private theorem volumeForm_sectionAngleMap (h : σ.HamiltonianTorusData μ) (hU : IsOpen U)
     (hs : ContMDiffOn 𝓘(ℝ, StrongDual ℝ E × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') ∞ s U)
     (hμs : ∀ p ∈ U, (LinearMap.toContinuousLinearMap (μ (s p)) : StrongDual ℝ E) = p.1)
@@ -533,7 +552,7 @@ private theorem volumeForm_sectionAngleMap (h : σ.HamiltonianTorusData μ) (hU 
     (σ.volumeForm (r + n)).val (sectionAngleMap I G R D s w)
         (fun t ↦ mfderiv 𝓘(ℝ, (Fin n → ℝ) × (Fin n → ℝ) × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E')
           (sectionAngleMap I G R D s) w (frameBasis n r t)) =
-      σ.fiberVolumeDensity r s (∑ j, w.2.1 j • D j, w.2.2) := by
+      (-1) ^ n * σ.fiberVolumeDensity r s (∑ j, w.2.1 j • D j, w.2.2) := by
   set p : StrongDual ℝ E × (Fin (2 * r) → ℝ) := (∑ j, w.2.1 j • D j, w.2.2)
   set g := mulInvariantExp (I := I) (G := G) (∑ i, w.1 i • R i : E)
   set A := mfderiv 𝓘(ℝ, E') 𝓘(ℝ, E') (fun x : M ↦ g • x) (s p)
@@ -557,35 +576,30 @@ private theorem volumeForm_sectionAngleMap (h : σ.HamiltonianTorusData μ) (hU 
       K l = A (mfderiv 𝓘(ℝ, StrongDual ℝ E × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') s p
         (0, Pi.single l 1)) :=
     (mfderiv_sectionAngleMap_section hU hs hw 0 (Pi.single l 1)).trans (by congr 3; simp)
-  -- An orbit direction pairs with the image of `ds u` to `u.1 ξ`.
-  have hpair (ξ : GroupLieAlgebra I G) (u : StrongDual ℝ E × (Fin (2 * r) → ℝ)) :
-      σ.val (sectionAngleMap I G R D s w)
-          ![fundamentalVectorField (I := I) (G := G) 𝓘(ℝ, E') ξ (sectionAngleMap I G R D s w),
-            A (mfderiv 𝓘(ℝ, StrongDual ℝ E × (Fin (2 * r) → ℝ)) 𝓘(ℝ, E') s p u)] = u.1 ξ :=
-    (SmoothBundleForm.eval₂_apply σ _ _ _).symm.trans
-      ((h.eval₂_fundamentalVectorField_mfderiv_smul g (s p) ξ _).trans
-        (h.differential_mfderiv_section hU hs (ContinuousLinearMap.fst ℝ _ _) hμs hw u ξ))
+  have hpair := apply_fundamentalVectorField_mfderiv_section (R := R) h hU hs hμs hw
   have h₀₀ (i j : Fin n) : σ.val (sectionAngleMap I G R D s w) ![B (i, 0), B (j, 0)] = 0 := by
     rw [hB0, hB0]
     exact (SmoothBundleForm.eval₂_apply σ _ _ _).symm.trans
       (h.eval₂_fundamentalVectorField_fundamentalVectorField _ _ _)
   have h₀₁ (i j : Fin n) : σ.val (sectionAngleMap I G R D s w) ![B (i, 0), B (j, 1)] =
-      if i = j then 1 else 0 := by
+      if i = j then -1 else 0 := by
     rw [hB0, hB1]
-    exact (hpair _ _).trans (hRD i j)
+    exact (hpair _ _).trans ((congrArg Neg.neg (hRD i j)).trans (by rw [neg_ite, neg_zero]))
   have hk (i : Fin n) (l : Fin (2 * r)) :
       σ.val (sectionAngleMap I G R D s w) ![B (i, 0), K l] = 0 := by
     rw [hB0, hK]
-    exact (hpair _ _).trans (zero_apply _)
+    exact (hpair _ _).trans (neg_eq_zero.2 (zero_apply _))
   rw [volumeForm_apply, smul_apply, hframe, smul_eq_mul,
-    ContinuousAlternatingMap.inv_factorial_mul_wedgePow_add_apply_append _ B K h₀₀ h₀₁ hk,
-    ← smul_eq_mul, ← smul_apply, ← volumeForm_apply, fiberVolumeDensity_apply]
+    ContinuousAlternatingMap.inv_factorial_mul_wedgePow_add_apply_append_eq_mul_prod _ B
+      (fun _ ↦ -1) K h₀₀ h₀₁ hk,
+    Finset.prod_const, Finset.card_univ, Fintype.card_fin, ← smul_eq_mul (_⁻¹), ← smul_apply,
+    ← volumeForm_apply, fiberVolumeDensity_apply]
   -- The fibre volume is moved back to the section by the invariance of `σ` under `g`.
   have hinv := congrFun (SmoothTwoForm.mpullback_volumeForm (n := r)
     ((SmoothForm.coe_mpullback _ _ σ).symm.trans (congrArg Subtype.val (h.mpullback_smul g))))
     (s p)
   rw [← hinv, TauCeti.mpullback_apply]
-  exact congrArg _ (funext hK)
+  exact congrArg (fun v ↦ (-1) ^ n * (σ.volumeForm r).val _ v) (funext hK)
 
 /-! ### The Liouville measure in angle coordinates -/
 
@@ -644,7 +658,8 @@ private theorem map_withDensity_restrict_sectionAngleMap [T2Space M] [Measurable
   refine congrArg _ (withDensity_congr_ae ((ae_restrict_iff' hWo.measurableSet).2
     (Filter.Eventually.of_forall fun w hw ↦ ?_)))
   dsimp only
-  rw [volumeForm_sectionAngleMap h hU hs hμs hRD (hW w hw)]
+  -- The sign `(-1)ⁿ` of the volume form disappears in the absolute value.
+  rw [volumeForm_sectionAngleMap h hU hs hμs hRD (hW w hw), abs_mul, abs_neg_one_pow, one_mul]
 
 end SmoothTwoForm.HamiltonianTorusData
 

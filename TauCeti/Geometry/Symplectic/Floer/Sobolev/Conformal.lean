@@ -55,7 +55,7 @@ of a test section `ξ` is the `L²` norm of `D_u ξ`
 coefficient field over `U` (`TauCeti.SymplecticForm.floerConformalSobolevOperator_congr_of_eqOn`).
 Moving the map `u` by `d` is moving the data: the realization along `u + d` is that along `u` of
 the data read at the moved target point `y + d(z)`, with `K_t` corrected by the linear function
-`-ω(∂t d(z), ·)`
+`ω(∂t d(z), ·)`
 (`TauCeti.SymplecticForm.floerConformalSobolevOperator_fun_add_eq_comp_add_right`). For a family
 `d` of maps over `P × (ℝ × ℝ)`, these moved data are `TauCeti.SymplecticForm.movedAlmostComplex`,
 `TauCeti.SymplecticForm.movedHamiltonian` and `TauCeti.SymplecticForm.movedTimeHamiltonian`, and
@@ -281,7 +281,7 @@ theorem floerConformalJetCoeff_comp_congr_of_eventuallyEq (ω : SymplecticForm V
 
 /-- **Moving the map is moving the data.** The coefficient field on conformal jets at `z` along the
 map `u + d` is that along `u` of the data read at the moved target point `y + d(z)`, with `K_t`
-corrected by the linear function `-ω(∂t d(z), ·)`
+corrected by the linear function `ω(∂t d(z), ·)`
 (`floerLinearizationCoeff_fun_add_eq_comp_add_right`). -/
 theorem floerConformalJetCoeff_fun_add_eq_comp_add_right (ω : SymplecticForm V) (ρ : ℝ × ℝ → ℝ)
     (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) {u d : ℝ × ℝ → V} {z : ℝ × ℝ}
@@ -289,7 +289,7 @@ theorem floerConformalJetCoeff_fun_add_eq_comp_add_right (ω : SymplecticForm V)
     (hKt : ∀ᶠ y in 𝓝 (u z + d z), DifferentiableAt ℝ (Kt z) y) :
     ω.floerConformalJetCoeff ρ J Ks Kt (fun w ↦ u w + d w) z =
       ω.floerConformalJetCoeff ρ (fun w y ↦ J w (y + d w)) (fun w y ↦ Ks w (y + d w))
-        (fun w y ↦ Kt w (y + d w) - ω (fderiv ℝ d w stdComplexLineImag) y) u z := by
+        (fun w y ↦ Kt w (y + d w) + ω (fderiv ℝ d w stdComplexLineImag) y) u z := by
   rw [floerConformalJetCoeff_def, floerConformalJetCoeff_def,
     ω.floerLinearizationCoeff_fun_add_eq_comp_add_right J Ks Kt hu hd hKt]
 
@@ -646,7 +646,7 @@ theorem floerConformalSobolevOperator_congr_of_eqOn (ω : SymplecticForm V) (hU 
 /-- **Moving the map is moving the data.** On a measurable set `U` on which `u` and `d` are
 differentiable and each `K_t(z)` is differentiable near `u(z) + d(z)`, the conformal Sobolev
 realization of the linearized Floer operator along `u + d` is that along `u` of the data read at
-the moved target point `y + d(z)`, with `K_t` corrected by the linear function `-ω(∂t d(z), ·)`
+the moved target point `y + d(z)`, with `K_t` corrected by the linear function `ω(∂t d(z), ·)`
 (`floerConformalJetCoeff_fun_add_eq_comp_add_right`). -/
 theorem floerConformalSobolevOperator_fun_add_eq_comp_add_right (ω : SymplecticForm V)
     (hU : MeasurableSet U) (J : ℝ × ℝ → V → V →L[ℝ] V) (Ks Kt : ℝ × ℝ → V → ℝ) {u d : ℝ × ℝ → V}
@@ -654,13 +654,13 @@ theorem floerConformalSobolevOperator_fun_add_eq_comp_add_right (ω : Symplectic
     (hKt : ∀ z ∈ U, ∀ᶠ y in 𝓝 (u z + d z), DifferentiableAt ℝ (Kt z) y) :
     ω.floerConformalSobolevOperator U ρ J Ks Kt (fun w ↦ u w + d w) =
       ω.floerConformalSobolevOperator U ρ (fun w y ↦ J w (y + d w)) (fun w y ↦ Ks w (y + d w))
-        (fun w y ↦ Kt w (y + d w) - ω (fderiv ℝ d w stdComplexLineImag) y) u :=
+        (fun w y ↦ Kt w (y + d w) + ω (fderiv ℝ d w stdComplexLineImag) y) u :=
   ω.floerConformalSobolevOperator_congr_of_eqOn hU fun z hz ↦
     ω.floerConformalJetCoeff_fun_add_eq_comp_add_right ρ J Ks Kt (hu z hz) (hd z hz) (hKt z hz)
 
 /-- **The moved `K_t` of a family is as regular as the original one along the moved map.** For
 families `K` of Hamiltonians and `d` of maps on the plane depending on a parameter in `P`, the
-Hamiltonians `(q, y) ↦ K q (y + d q) - ω(∂t d(q), y)` of
+Hamiltonians `(q, y) ↦ K q (y + d q) + ω(∂t d(q), y)` of
 `floerConformalSobolevOperator_fun_add_eq_comp_add_right`, read along the family, are `C^n` at
 `(p, y)` when `K` is `C^n` at `(p, y + d p)` and `d` is `C^m` at `p`, for `n + 1 ≤ m`. -/
 theorem contDiffAt_uncurry_comp_add_sub_fderiv (ω : SymplecticForm V) {P : Type*}
@@ -668,8 +668,8 @@ theorem contDiffAt_uncurry_comp_add_sub_fderiv (ω : SymplecticForm V) {P : Type
     {p : P × (ℝ × ℝ)} {y : V} {m n : WithTop ℕ∞} (hK : ContDiffAt ℝ n (uncurry K) (p, y + d p))
     (hd : ContDiffAt ℝ m d p) (hnm : n + 1 ≤ m) :
     ContDiffAt ℝ n (uncurry fun q x ↦
-      K q (x + d q) - ω (fderiv ℝ (fun w ↦ d (q.1, w)) q.2 stdComplexLineImag) x) (p, y) :=
-  (ContDiffAt.comp_prodMk_add (g := uncurry K) hK (hd.of_le (le_self_add.trans hnm))).sub
+      K q (x + d q) + ω (fderiv ℝ (fun w ↦ d (q.1, w)) q.2 stdComplexLineImag) x) (p, y) :=
+  (ContDiffAt.comp_prodMk_add (g := uncurry K) hK (hd.of_le (le_self_add.trans hnm))).add
     (ω.contDiffAt_apply_clm_apply stdComplexLineImag y (hd.fderiv_slice hnm))
 
 /-! ### Moved data along families of maps -/
@@ -690,12 +690,12 @@ def movedHamiltonian (K : X → V → ℝ) (d : X → V) : X → V → ℝ :=
   fun p y ↦ K p (y + d p)
 
 /-- The `dt`-Hamiltonians of a family of data over `P × (ℝ × ℝ)` read at the target point moved
-by a family `d` of maps, corrected by the linear function `-ω(∂t d(μ, z), ·)`. Along `u`, these
+by a family `d` of maps, corrected by the linear function `ω(∂t d(μ, z), ·)`. Along `u`, these
 are the `dt`-Hamiltonians whose operator is that of the original data along `u + d(μ, ·)`
 (`floerConformalSobolevOperator_fun_add_eq_comp_add_right`). -/
 def movedTimeHamiltonian (ω : SymplecticForm V) (K : P × (ℝ × ℝ) → V → ℝ)
     (d : P × (ℝ × ℝ) → V) : P × (ℝ × ℝ) → V → ℝ :=
-  fun p y ↦ K p (y + d p) - ω (fderiv ℝ (fun w ↦ d (p.1, w)) p.2 stdComplexLineImag) y
+  fun p y ↦ K p (y + d p) + ω (fderiv ℝ (fun w ↦ d (p.1, w)) p.2 stdComplexLineImag) y
 
 omit [FiniteDimensional ℝ V] in
 @[simp]
@@ -715,7 +715,7 @@ omit [FiniteDimensional ℝ V] in
 theorem movedTimeHamiltonian_apply (ω : SymplecticForm V) (K : P × (ℝ × ℝ) → V → ℝ)
     (d : P × (ℝ × ℝ) → V) (p : P × (ℝ × ℝ)) (y : V) :
     ω.movedTimeHamiltonian K d p y =
-      K p (y + d p) - ω (fderiv ℝ (fun w ↦ d (p.1, w)) p.2 stdComplexLineImag) y :=
+      K p (y + d p) + ω (fderiv ℝ (fun w ↦ d (p.1, w)) p.2 stdComplexLineImag) y :=
   (rfl)
 
 /-- **Moving the map is moving the data**, for a family `d` of maps at the parameter `μ`: on a

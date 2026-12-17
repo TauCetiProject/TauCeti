@@ -36,12 +36,12 @@ data agree outside a compact part of `S`, and its curvature vanishes there
 (`SymplecticForm.hamiltonianCurvature_pairOfPantsContinuationPerturbation_eq_zero_of_lt`). By the
 pointwise energy identity, the energy plus the integrated curvature over a compact region does not
 change when the datum is changed inside it
-(`TauCeti.SymplecticForm.setIntegral_floerEnergyDensity_add_hamiltonianCurvature_eq_of_eqOn`).
+(`TauCeti.SymplecticForm.setIntegral_floerEnergyDensity_sub_hamiltonianCurvature_eq_of_eqOn`).
 Comparing with the energy identity of the pair of pants in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Action` therefore gives, for a map `u` which is `C²`
 on `S` and every `R ≥ 2` with `R ≥ L_q + 1` for all `q`,
 
-`∫_{S_R} E = A_{H_0}(ℓ_0) + A_{H_1}(ℓ_1) - A_{H_∞}(ℓ_∞) - ∫_S R_K(u)`
+`∫_{S_R} E = A_{H_0}(ℓ_0) + A_{H_1}(ℓ_1) - A_{H_∞}(ℓ_∞) + ∫_S R_K(u)`
 
 (`integral_floerEnergyDensity_pairOfPantsContinuationPerturbation_truncation_eq_sum`),
 where `ℓ_q(t) = u(φ_q(±R + i t))` are the loops on the boundary circles of the truncation `S_R` and
@@ -62,7 +62,7 @@ Beyond the single height `2 + ∑ q, |L_q|` the datum is `H_q(t) dt` on every en
 identity of `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.Identity` also applies to it on
 the whole of `S`. For a solution `u` of the Floer equation with tame almost complex structures
 whose end loops have actions converging to `a_q`, the energy is
-`E(u) = a_0 + a_1 - a_∞ - ∫_S R_K(u)`
+`E(u) = a_0 + a_1 - a_∞ + ∫_S R_K(u)`
 (`SymplecticForm.lintegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_eq`), and
 `E(u) ≤ a_0 + a_1 - a_∞ + ∑ q, (B_q + D_q)`
 (`SymplecticForm.lintegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le`), whatever
@@ -75,7 +75,7 @@ manifold energy identity of the pair of pants
 (`SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_pairOfPantsPerturbation_truncation`)
 does: for `R ≥ 2` with `R ≥ L_q + 1` for all `q`,
 
-`∫_{S_R} E = ∫_{S_R} u^*ω + ∑ q, ±∫₀¹ H_q(t, ℓ_q(t)) dt - ∫_S R_K(u)`
+`∫_{S_R} E = ∫_{S_R} u^*ω - ∑ q, ±∫₀¹ H_q(t, ℓ_q(t)) dt + ∫_S R_K(u)`
 
 (`IsNondegenerate.integral_floerEnergyDensity_pairOfPantsContinuationPerturbation_truncation`, in
 the namespace `SmoothTwoForm`). The integrability of the energy density, which the comparison
@@ -84,7 +84,7 @@ needs, follows from that of the curvature
 For a solution of the Floer equation with tamed almost complex structures the right-hand side
 without the curvature term is at least `-∑ q, (B_q + D_q)`, on every such truncation and, letting
 `R → ∞`, for the asymptotic loops `x_q` of the ends
-(`IsNondegenerate.neg_sum_le_integral_add_sum_of_pairOfPantsContinuationPerturbation`, in the
+(`IsNondegenerate.neg_sum_le_integral_sub_sum_of_pairOfPantsContinuationPerturbation`, in the
 namespace `SmoothTwoForm`). For such a solution the energy density is nonnegative, so it is
 integrable over `S` as soon as the end loops converge and the area density is integrable
 (`IsNondegenerate.integrableOn_floerEnergyDensity_pairOfPantsContinuationPerturbation`, in the
@@ -98,8 +98,8 @@ cylindrical on the ends
 (`SmoothTwoForm.IsNondegenerate.lintegral_floerEnergyDensity_eq_of_eq_smul_endAngularForm`) also
 gives the energy of a Floer solution as an extended integral, assuming only that the area density
 is integrable and that the integrals `∫₀¹ H_q(t, u(φ_q(s, t))) dt` of the outer Hamiltonians
-along the end loops tend to limits `h_q`: then `E(u) = ∫ u^*ω + h_0 + h_1 - h_∞ - ∫_S R_K(u)` and
-`E(u) ≤ ∫ u^*ω + h_0 + h_1 - h_∞ + ∑ q, (B_q + D_q)`, whatever the neck positions
+along the end loops tend to limits `h_q`: then `E(u) = ∫ u^*ω - h_0 - h_1 + h_∞ + ∫_S R_K(u)` and
+`E(u) ≤ ∫ u^*ω - h_0 - h_1 + h_∞ + ∑ q, (B_q + D_q)`, whatever the neck positions
 (`IsNondegenerate.lintegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_eq` and
 `IsNondegenerate.lintegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le`, in the
 namespace `SmoothTwoForm`).
@@ -110,7 +110,7 @@ The capped energy identity for data cylindrical on the ends
 actions `A_{H_q}(x_q, D_q ⋆ u)` of the outer Hamiltonians, capping the output by the disc glued
 from the input caps `D₀` and `D₁` along `u`. With the same curvature bound, for a Floer solution
 with tamed almost complex structures
-`A_{H_0}(x_0, D₀ ⋆ u) + A_{H_1}(x_1, D₁ ⋆ u) - A_{H_∞}(x_∞, (D₀ ⋆ u ⋆ D₁) ⋆ u)` is at least
+`A_{H_∞}(x_∞, (D₀ ⋆ u ⋆ D₁) ⋆ u) - A_{H_0}(x_0, D₀ ⋆ u) - A_{H_1}(x_1, D₁ ⋆ u)` is at least
 `-∑ q, (B_q + D_q)` and the energy is at most this combination plus `∑ q, (B_q + D_q)`, whatever
 the neck positions
 (`neg_sum_le_asymptoticCappedAction_of_pairOfPantsContinuationPerturbation` and
@@ -136,7 +136,7 @@ in the namespace `SmoothTwoForm.IsNondegenerate`).
 * `IsNondegenerate.integrableOn_floerEnergyDensity_pairOfPantsContinuationPerturbation`, in the
   namespace `SmoothTwoForm`: a Floer solution with converging end loops and integrable area density
   has finite energy, for a manifold target, whatever the neck positions.
-* `SmoothTwoForm.IsNondegenerate.neg_sum_le_integral_add_sum_of_pairOfPantsContinuationPerturbation`
+* `SmoothTwoForm.IsNondegenerate.neg_sum_le_integral_sub_sum_of_pairOfPantsContinuationPerturbation`
   and its truncated version: the lower bound on the topological energy of a Floer solution, for a
   manifold target, uniform in the neck positions.
 * `IsNondegenerate.setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le`, in the
@@ -264,10 +264,10 @@ actions.** Let `K` be the pair-of-pants perturbation with continuation necks at 
 `K_s(z) = K(z)(1)` and `K_t(z) = K(z)(i)` in the global coordinate `z = s + i t` of `ℂ`, and let
 `u` be a map which is `C²` on `S = ℂ ∖ {0, 1}`. For `R ≥ 2` with `R ≥ L_q + 1` for every end `q`,
 the Floer energy of `u` over the truncation `S_R` is the signed sum of the actions, for the outer
-Hamiltonians, of the loops `ℓ_q(t) = u(φ_q(±R + i t))` along its three boundary circles, minus the
+Hamiltonians, of the loops `ℓ_q(t) = u(φ_q(±R + i t))` along its three boundary circles, plus the
 integrated curvature over `S`:
 
-`∫_{S_R} E = ∑ q, ±A_{H_q}(ℓ_q) - ∫_S R_K(u)`,
+`∫_{S_R} E = ∑ q, ±A_{H_q}(ℓ_q) + ∫_S R_K(u)`,
 
 with the sign `+` on the input ends `0` and `1` and `-` on the output end `∞`. -/
 theorem integral_floerEnergyDensity_pairOfPantsContinuationPerturbation_truncation_eq_sum
@@ -281,7 +281,7 @@ theorem integral_floerEnergyDensity_pairOfPantsContinuationPerturbation_truncati
           pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x Complex.I)
         u z =
       (∑ q, q.endSign * ω.hamiltonianAction (H q) (fun t ↦ u (Complex.equivRealProdCLM
-          (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I))))) -
+          (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I))))) +
         ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
           (fun z x ↦
             pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x 1)
@@ -301,7 +301,7 @@ theorem integral_floerEnergyDensity_pairOfPantsContinuationPerturbation_truncati
     contDiffAt_uncurry_pairOfPantsContinuationPerturbation (n := 1) hG hH hGs hHs L hz x v
   have hKp := fun z (hz : z ∈ thricePuncturedSphereReal) x v ↦
     contDiffAt_uncurry_pairOfPantsPerturbation (n := 1) hH hHs hz x v
-  have hcomp := ω.setIntegral_floerEnergyDensity_add_hamiltonianCurvature_eq_of_eqOn
+  have hcomp := ω.setIntegral_floerEnergyDensity_sub_hamiltonianCurvature_eq_of_eqOn
     isOpen_thricePuncturedSphereReal (hu.of_le one_le_two) (hC hKc 1) (hC hKc Complex.I)
     (hC hKp 1) (hC hKp Complex.I)
     (isCompact_preimage_truncation R)
@@ -352,7 +352,7 @@ theorem abs_integral_floerEnergyDensity_pairOfPantsContinuationPerturbation_trun
       ∑ q, q.endSign * ω.hamiltonianAction (H q) (fun t ↦ u (Complex.equivRealProdCLM
         (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I))))| ≤ ∑ q, (B q + D q) := by
   rw [integral_floerEnergyDensity_pairOfPantsContinuationPerturbation_truncation_eq_sum
-    ω hG hH hGs hHs hu hR hRL, sub_sub_cancel_left, abs_neg]
+    ω hG hH hGs hHs hu hR hRL, add_sub_cancel_left]
   exact abs_setIntegral_hamiltonianCurvature_pairOfPantsContinuationPerturbation_le ω hG hH hGs hHs
     hGB hHB hD L u _
 
@@ -389,14 +389,14 @@ theorem hamiltonianAction_le_add_add_sum_of_pairOfPantsContinuationPerturbation
           (zero.cylindricalEndLift (↑R + ↑t * Complex.I)))) +
         ω.hamiltonianAction (H one) (fun t ↦ u (Complex.equivRealProdCLM
           (one.cylindricalEndLift (↑R + ↑t * Complex.I)))) + ∑ q, (B q + D q) := by
-  -- The energy over `S_R` is nonnegative, and it is the signed sum of the actions minus the
-  -- integrated curvature, which is at least `-∑ q, (B_q + D_q)`.
+  -- The energy over `S_R` is nonnegative, and it is the signed sum of the actions plus the
+  -- integrated curvature, which is at most `∑ q, (B_q + D_q)`.
   have hE := setIntegral_nonneg (μ := volume) (measurableSet_preimage_truncation R) fun z hz ↦
     ω.floerEnergyDensity_nonneg (hJ z hz) (hfloer z hz)
   rw [integral_floerEnergyDensity_pairOfPantsContinuationPerturbation_truncation_eq_sum
     ω hG hH hGs hHs hu hR hRL] at hE
   have hC := (abs_le.1 (abs_setIntegral_hamiltonianCurvature_pairOfPantsContinuationPerturbation_le
-    ω hG hH hGs hHs hGB hHB hD L u thricePuncturedSphereReal)).1
+    ω hG hH hGs hHs hGB hHB hD L u thricePuncturedSphereReal)).2
   simp only [sum_univ, endSign_zero, endSign_one, endSign_inf, one_mul, neg_one_mul] at hE hC ⊢
   linarith
 
@@ -462,7 +462,7 @@ inner Hamiltonians `G_q` to outer Hamiltonians `H_q`, and let `u` be a `C²` map
 curvature term `R_K(u)` is integrable. If on each end `q` the actions `A_{H_q}` of the loops
 `t ↦ u(φ_q(s, t))` tend to `a_q` as `±s → ∞`, then the energy of `u` is
 
-`E(u) = a_0 + a_1 - a_∞ - ∫ R_K(u)`. -/
+`E(u) = a_0 + a_1 - a_∞ + ∫ R_K(u)`. -/
 theorem lintegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_eq (ω : SymplecticForm V)
     (hG : ∀ q, Periodic (G q) 1) (hH : ∀ q, Periodic (H q) 1)
     (hGs : ∀ q, ContDiff ℝ 1 (uncurry (G q))) (hHs : ∀ q, ContDiff ℝ 1 (uncurry (H q)))
@@ -489,7 +489,7 @@ theorem lintegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_eq (ω 
         (fun z x ↦
           pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x Complex.I)
         u z) =
-      ENNReal.ofReal (∑ q, q.endSign * a q - ∫ z, ω.hamiltonianCurvature
+      ENNReal.ofReal (∑ q, q.endSign * a q + ∫ z, ω.hamiltonianCurvature
         (fun z x ↦ pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦
           pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x Complex.I)
@@ -531,8 +531,8 @@ theorem lintegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le (ω 
   rw [lintegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_eq ω hG hH hGs hHs L hu hJ
     hfloer (integrable_hamiltonianCurvature_pairOfPantsContinuationPerturbation ω hG hH hGs hHs hGB
       hHB hD L hu.continuousOn) ha]
-  refine ENNReal.ofReal_le_ofReal (sub_le_iff_le_add.2 ?_)
-  linarith [neg_abs_le (∫ z, ω.hamiltonianCurvature
+  refine ENNReal.ofReal_le_ofReal ?_
+  linarith [le_abs_self (∫ z, ω.hamiltonianCurvature
     (fun z x ↦ pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x 1)
     (fun z x ↦
       pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x Complex.I)
@@ -563,10 +563,10 @@ from period-one `C¹` inner Hamiltonians `G_q` to outer Hamiltonians `H_q` on a 
 manifold with a nondegenerate two-form, with components `K_s(z) = K(z)(1)` and `K_t(z) = K(z)(i)`
 in the global coordinate `z = s + i t` of `ℂ`, and let `u` be a map which is `C¹` on `S`. For
 `R ≥ 2` with `R ≥ L_q + 1` for every end `q`, the Floer energy of `u` over the truncation `S_R` is
-the symplectic area, plus the signed sum of the integrals of the outer Hamiltonians along the
-boundary loops `ℓ_q(t) = u(φ_q(±R + i t))`, minus the integrated curvature over `S`:
+the symplectic area, minus the signed sum of the integrals of the outer Hamiltonians along the
+boundary loops `ℓ_q(t) = u(φ_q(±R + i t))`, plus the integrated curvature over `S`:
 
-`∫_{S_R} E = ∫_{S_R} u^*ω + ∑ q, ±∫₀¹ H_q(t, ℓ_q(t)) dt - ∫_S R_K(u)`,
+`∫_{S_R} E = ∫_{S_R} u^*ω - ∑ q, ±∫₀¹ H_q(t, ℓ_q(t)) dt + ∫_S R_K(u)`,
 
 with the sign `+` on the input ends `0` and `1` and `-` on the output end `∞`. The energy, area and
 curvature densities are integrable over `S_R` automatically. -/
@@ -583,10 +583,10 @@ theorem integral_floerEnergyDensity_pairOfPantsContinuationPerturbation_truncati
         u z =
       (∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation R,
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
         (∑ q, q.endSign * ∫ t in (0 : ℝ)..1,
           H q t (u (Complex.equivRealProdCLM
-            (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I))))) -
+            (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I))))) +
         ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
           (fun z x ↦
             pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x 1)
@@ -609,7 +609,7 @@ theorem integral_floerEnergyDensity_pairOfPantsContinuationPerturbation_truncati
     hu.continuousOn).mono_set hTS
   -- Outside `S_R` the datum is the pair-of-pants datum of `H`, so the energy plus the integrated
   -- curvature over `S_R` is the same for both data.
-  have hcomp := hω.setIntegral_floerEnergyDensity_add_hamiltonianCurvature_eq_of_eqOn
+  have hcomp := hω.setIntegral_floerEnergyDensity_sub_hamiltonianCurvature_eq_of_eqOn
     isOpen_thricePuncturedSphereReal hu (hKc 1) (hKc Complex.I) (hKp 1) (hKp Complex.I) hT hTS
     (eqOn_pairOfPantsContinuationPerturbation hR hRL 1)
     (eqOn_pairOfPantsContinuationPerturbation hR hRL Complex.I)
@@ -636,7 +636,7 @@ theorem integral_floerEnergyDensity_pairOfPantsContinuationPerturbation_truncati
 /-- **The energy bound on a truncated pair of pants with continuation necks, for a manifold
 target.** If `|G_q|, |H_q| ≤ B_q` and `|H_q - G_q| ≤ D_q`, then for every `R ≥ 2` with
 `R ≥ L_q + 1` for all `q`, the Floer energy of `u` over the truncation `S_R` differs from the
-symplectic area plus the Hamiltonian boundary terms by at most `∑ q, (B_q + D_q)`, uniformly in
+symplectic area minus the Hamiltonian boundary terms by at most `∑ q, (B_q + D_q)`, uniformly in
 `R` and in the neck positions. -/
 theorem abs_integral_floerEnergyDensity_pairOfPantsContinuationPerturbation_truncation_sub_le
     (hω : ω.IsNondegenerate) (hG : ∀ q, Periodic (G q) 1) (hH : ∀ q, Periodic (H q) 1)
@@ -651,15 +651,15 @@ theorem abs_integral_floerEnergyDensity_pairOfPantsContinuationPerturbation_trun
         (fun z x ↦
           pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x Complex.I)
         u z) -
-      (∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation R,
+      ((∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation R,
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
             (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
         ∑ q, q.endSign * ∫ t in (0 : ℝ)..1,
           H q t (u (Complex.equivRealProdCLM
-            (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I))))| ≤ ∑ q, (B q + D q) := by
-  have hsub (a b c : ℝ) : a + b - c - a - b = -c := by ring
+            (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))))| ≤
+        ∑ q, (B q + D q) := by
   rw [hω.integral_floerEnergyDensity_pairOfPantsContinuationPerturbation_truncation hG hH hGs hHs
-    hu hR hRL, hsub, abs_neg]
+    hu hR hRL, add_sub_cancel_left]
   exact abs_setIntegral_hamiltonianCurvature_pairOfPantsContinuationPerturbation_le ω hG hH hGs hHs
     hGB hHB hD L u _
 
@@ -669,9 +669,9 @@ below, for a manifold target.** Let `u` be a map which is `C¹` on `S` and solve
 spaces `T_{u(z)} M` tamed by the two-form, where `K` is the perturbation with continuation necks
 from period-one `C¹` Hamiltonians `G_q` to `H_q` with `|G_q|, |H_q| ≤ B_q` and
 `|H_q - G_q| ≤ D_q`. If `R ≥ 2` and `R ≥ L_q + 1` for all `q`, then the symplectic area of `u`
-over `S_R` plus the Hamiltonian boundary terms is at least `-∑ q, (B_q + D_q)`. The constant does
+over `S_R` minus the Hamiltonian boundary terms is at least `-∑ q, (B_q + D_q)`. The constant does
 not depend on the neck positions. -/
-theorem neg_sum_le_integral_add_sum_of_pairOfPantsContinuationPerturbation_truncation
+theorem neg_sum_le_integral_sub_sum_of_pairOfPantsContinuationPerturbation_truncation
     (hω : ω.IsNondegenerate) (hG : ∀ q, Periodic (G q) 1) (hH : ∀ q, Periodic (H q) 1)
     (hGs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (G q)))
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
@@ -693,7 +693,7 @@ theorem neg_sum_le_integral_add_sum_of_pairOfPantsContinuationPerturbation_trunc
     -∑ q, (B q + D q) ≤
       (∫ z in Complex.equivRealProdCLM.symm ⁻¹' truncation R,
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
         ∑ q, q.endSign * ∫ t in (0 : ℝ)..1,
           H q t (u (Complex.equivRealProdCLM
             (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) := by
@@ -711,7 +711,7 @@ Let `u` be a map which is `C¹` on `S`, whose loops `t ↦ u(φ_q(±R + i t))` a
 end `q` converge pointwise to loops `x_q` as `R → ∞`, and whose Floer energy density and
 symplectic area density are integrable over `S`. Then
 
-`∫_S E = ∫_S u^*ω + ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt - ∫_S R_K(u)`,
+`∫_S E = ∫_S u^*ω - ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt + ∫_S R_K(u)`,
 
 with the sign `+` on the input ends `0`, `1` and `-` on the output end `∞`. Only the outer
 Hamiltonians appear in the boundary term, and the curvature term is integrable
@@ -739,8 +739,8 @@ theorem integral_floerEnergyDensity_pairOfPantsContinuationPerturbation
         u z =
       (∫ z in thricePuncturedSphereReal,
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
-        (∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x q t)) -
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
+        (∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x q t)) +
         ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
           (fun z x ↦
             pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x 1)
@@ -750,10 +750,10 @@ theorem integral_floerEnergyDensity_pairOfPantsContinuationPerturbation
           z (u z) := by
   -- Both sides are the limits as `R → ∞` of the two sides of the identity on the truncation
   -- `S_R`, which holds once `R ≥ 2` and `R ≥ L_q + 1` for all `q`.
-  have hrhs := ((tendsto_setIntegral_truncation hA).add
+  have hrhs := ((tendsto_setIntegral_truncation hA).sub
     (tendsto_finsetSum Finset.univ fun q _ ↦
       (tendsto_intervalIntegral_endLoop (fun q ↦ (hHs q).continuous) hHB hu.continuousOn
-        (hx q)).const_mul q.endSign)).sub_const
+        (hx q)).const_mul q.endSign)).add_const
     (∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
       (fun z x ↦ pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦
@@ -769,7 +769,7 @@ theorem integral_floerEnergyDensity_pairOfPantsContinuationPerturbation
 the hypotheses of the energy identity
 `integral_floerEnergyDensity_pairOfPantsContinuationPerturbation`, if `|G_q|, |H_q| ≤ B_q` and
 `|H_q - G_q| ≤ D_q`, the Floer energy over `S` differs from its topological part, the symplectic
-area plus the Hamiltonian terms at the asymptotic orbits, by at most `∑ q, (B_q + D_q)`, whatever
+area minus the Hamiltonian terms at the asymptotic orbits, by at most `∑ q, (B_q + D_q)`, whatever
 the neck positions. -/
 theorem abs_integral_floerEnergyDensity_pairOfPantsContinuationPerturbation_sub_le
     (hω : ω.IsNondegenerate) (hG : ∀ q, Periodic (G q) 1) (hH : ∀ q, Periodic (H q) 1)
@@ -796,13 +796,12 @@ theorem abs_integral_floerEnergyDensity_pairOfPantsContinuationPerturbation_sub_
         (fun z x ↦
           pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x Complex.I)
         u z) -
-      (∫ z in thricePuncturedSphereReal,
+      ((∫ z in thricePuncturedSphereReal,
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
             (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
-        ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x q t)| ≤ ∑ q, (B q + D q) := by
-  have hsub (a b c : ℝ) : a + b - c - a - b = -c := by ring
+        ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x q t))| ≤ ∑ q, (B q + D q) := by
   rw [hω.integral_floerEnergyDensity_pairOfPantsContinuationPerturbation hG hH hGs hHs hHB hu hx hE
-    hA, hsub, abs_neg]
+    hA, add_sub_cancel_left]
   exact abs_setIntegral_hamiltonianCurvature_pairOfPantsContinuationPerturbation_le ω hG hH hGs hHs
     hGB hHB hD L u _
 
@@ -867,9 +866,9 @@ hypotheses of
 other than the integrability of its energy density, which follows
 (`IsNondegenerate.integrableOn_floerEnergyDensity_pairOfPantsContinuationPerturbation`, in the
 namespace `SmoothTwoForm`), with `|G_q|, |H_q| ≤ B_q` and `|H_q - G_q| ≤ D_q`. Since its energy
-is nonnegative, its symplectic area plus the Hamiltonian terms of the outer Hamiltonians at the
+is nonnegative, its symplectic area minus the Hamiltonian terms of the outer Hamiltonians at the
 asymptotic orbits is at least `-∑ q, (B_q + D_q)`, for all neck positions. -/
-theorem neg_sum_le_integral_add_sum_of_pairOfPantsContinuationPerturbation
+theorem neg_sum_le_integral_sub_sum_of_pairOfPantsContinuationPerturbation
     (hω : ω.IsNondegenerate) (hG : ∀ q, Periodic (G q) 1) (hH : ∀ q, Periodic (H q) 1)
     (hGs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (G q)))
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
@@ -895,14 +894,14 @@ theorem neg_sum_le_integral_add_sum_of_pairOfPantsContinuationPerturbation
     -∑ q, (B q + D q) ≤
       (∫ z in thricePuncturedSphereReal,
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
         ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x q t) := by
   have hE := hω.integrableOn_floerEnergyDensity_pairOfPantsContinuationPerturbation hG hH hGs hHs
     hHB hu hx hA hJ hfloer
   have hpos := setIntegral_nonneg (μ := volume) isOpen_thricePuncturedSphereReal.measurableSet
     fun z hz ↦ floerEnergyDensity_nonneg hω (hJ z hz) (hfloer z hz)
   have hC := (abs_le.1 (abs_setIntegral_hamiltonianCurvature_pairOfPantsContinuationPerturbation_le
-    ω hG hH hGs hHs hGB hHB hD L u thricePuncturedSphereReal)).1
+    ω hG hH hGs hHs hGB hHB hD L u thricePuncturedSphereReal)).2
   rw [hω.integral_floerEnergyDensity_pairOfPantsContinuationPerturbation hG hH hGs hHs hHB hu hx hE
     hA] at hpos
   linarith
@@ -912,7 +911,7 @@ pair of pants with continuation necks, for a manifold target.** Let `u` solve th
 `S` for almost complex structures tamed by the two-form, under the hypotheses of
 `SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_pairOfPantsContinuationPerturbation`
 other than the integrability of its energy density, with `|G_q|, |H_q| ≤ B_q`,
-`|H_q - G_q| ≤ D_q`, and symplectic area plus the Hamiltonian terms of the outer Hamiltonians at
+`|H_q - G_q| ≤ D_q`, and symplectic area minus the Hamiltonian terms of the outer Hamiltonians at
 the asymptotic orbits at most `A`. Then over every subset `Ω ⊆ S` the energy is at most
 `A + ∑ q, (B_q + D_q)`, whatever the neck positions; this is the energy bound that compactness of
 the family consumes, with no finiteness of the energy assumed. -/
@@ -942,7 +941,7 @@ theorem setIntegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le
     {A : ℝ}
     (htop : (∫ z in thricePuncturedSphereReal,
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
         ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x q t) ≤ A)
     {Ω : Set (ℝ × ℝ)} (hΩ : Ω ⊆ thricePuncturedSphereReal) :
     ∫ z in Ω, ω.floerEnergyDensity
@@ -966,7 +965,7 @@ from period-one `C¹` Hamiltonians `G_q` to `H_q`, and suppose that its symplect
 integrable. If on each end `q` the integrals `∫₀¹ H_q(t, u(φ_q(s, t))) dt` tend to `h_q` as
 `±s → ∞`, then the energy of `u` is
 
-`E(u) = ∫ u^*ω + h₀ + h₁ - h_∞ - ∫ R_K(u)`.
+`E(u) = ∫ u^*ω - h₀ - h₁ + h_∞ + ∫ R_K(u)`.
 
 Neither the integrability of the energy density nor the convergence of the end loops is
 assumed. -/
@@ -999,8 +998,8 @@ theorem lintegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_eq
         u z) =
       ENNReal.ofReal ((∫ z, (SmoothBundleForm.eval₂ ω (u z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
-        ∑ q, q.endSign * h q -
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
+        ∑ q, q.endSign * h q +
         ∫ z, ω.hamiltonianCurvature
           (fun z x ↦
             pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x 1)
@@ -1022,7 +1021,7 @@ theorem lintegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_eq
 terms of the limits of the end integrals.** Under the hypotheses of
 `SmoothTwoForm.IsNondegenerate.lintegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_eq`,
 if `|G_q|, |H_q| ≤ B_q` and `|H_q - G_q| ≤ D_q`, then the energy of `u` is at most
-`∫ u^*ω + h₀ + h₁ - h_∞ + ∑ q, (B_q + D_q)`, whatever the neck positions. -/
+`∫ u^*ω - h₀ - h₁ + h_∞ + ∑ q, (B_q + D_q)`, whatever the neck positions. -/
 theorem lintegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le
     (hω : ω.IsNondegenerate) (hG : ∀ q, Periodic (G q) 1) (hH : ∀ q, Periodic (H q) 1)
     (hGs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (G q)))
@@ -1054,7 +1053,7 @@ theorem lintegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le
         u z) ≤
       ENNReal.ofReal ((∫ z, (SmoothBundleForm.eval₂ ω (u z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
         ∑ q, q.endSign * h q + ∑ q, (B q + D q)) := by
   rw [hω.lintegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_eq hG hH hGs hHs hu hJ
     hfloer hA hh]
@@ -1062,7 +1061,7 @@ theorem lintegral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le
   have hRB := abs_setIntegral_hamiltonianCurvature_pairOfPantsContinuationPerturbation_le ω hG hH
     hGs hHs hGB hHB hD L u univ
   rw [setIntegral_univ] at hRB
-  linarith [neg_abs_le (∫ z, ω.hamiltonianCurvature
+  linarith [le_abs_self (∫ z, ω.hamiltonianCurvature
     (fun z x ↦ pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x 1)
     (fun z x ↦
       pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x Complex.I)
@@ -1091,9 +1090,9 @@ the pair of pants which is `C¹` on `S`, with integrable symplectic area density
 loops along the circles of the end `q` converge pointwise to loops `x_q`, and which solves the
 Floer equation `(du - X_K)^{0,1} = 0` on `S` for almost complex structures tamed by the two-form.
 Let `D₀` and `D₁` be `C¹` maps of the plane which end at `s = 1` at the loops of `u` along the
-input ends `0` and `1` at height `0` and share their seam. Then the asymptotic capped actions of
-the outer Hamiltonians at the inputs minus that at the output, capped by the disc glued from the
-input caps along `u`, is at least `-∑ q, (B_q + D_q)`, whatever the neck positions. -/
+input ends `0` and `1` at height `0` and share their seam. Then the asymptotic capped action of
+the outer Hamiltonian at the output, capped by the disc glued from the input caps along `u`, minus
+those at the inputs, is at least `-∑ q, (B_q + D_q)`, whatever the neck positions. -/
 theorem neg_sum_le_asymptoticCappedAction_of_pairOfPantsContinuationPerturbation
     (hω : ω.IsNondegenerate) {G : Puncture → ℝ → M → ℝ} (hG : ∀ q, Periodic (G q) 1)
     (hH : ∀ q, Periodic (H q) 1)
@@ -1120,10 +1119,10 @@ theorem neg_sum_le_asymptoticCappedAction_of_pairOfPantsContinuationPerturbation
           (fun z x ↦ pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x
             Complex.I) u z).toLinearMap) :
     -∑ q, (B q + D q) ≤
-      asymptoticCappedAction ω.val (H Puncture.zero) u Puncture.zero D₀ (x Puncture.zero) +
-        asymptoticCappedAction ω.val (H Puncture.one) u Puncture.one D₁ (x Puncture.one) -
-        asymptoticCappedAction ω.val (H Puncture.inf) u Puncture.inf
-          (pairOfPantsGluedDisc D₀ D₁ u) (x Puncture.inf) :=
+      asymptoticCappedAction ω.val (H Puncture.inf) u Puncture.inf
+          (pairOfPantsGluedDisc D₀ D₁ u) (x Puncture.inf) -
+        asymptoticCappedAction ω.val (H Puncture.zero) u Puncture.zero D₀ (x Puncture.zero) -
+        asymptoticCappedAction ω.val (H Puncture.one) u Puncture.one D₁ (x Puncture.one) :=
   hω.neg_le_asymptoticCappedAction_of_isComplexLinearMap_of_eq_smul_endAngularForm
     (fun w x ↦ contMDiffAt_pairOfPantsContinuationPerturbation_prod hG hH hGs hHs L w x)
     (fun _ _ x hw ↦ pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_le hw x) hH
@@ -1132,13 +1131,13 @@ theorem neg_sum_le_asymptoticCappedAction_of_pairOfPantsContinuationPerturbation
     (ω.integrableOn_hamiltonianCurvature_pairOfPantsContinuationPerturbation hG hH hGs hHs L
       hu.continuousOn)
     (abs_le.1 (ω.abs_setIntegral_hamiltonianCurvature_pairOfPantsContinuationPerturbation_le hG hH
-      hGs hHs hGB hHB hD L u _)).1 hJ hfloer
+      hGs hHs hGB hHB hD L u _)).2 hJ hfloer
 
 /-- **The energy cutoff of a Floer pair of pants with continuation necks.** Under the hypotheses
 of `IsNondegenerate.neg_sum_le_asymptoticCappedAction_of_pairOfPantsContinuationPerturbation`, the
-energy of the Floer solution `u` is at most the asymptotic capped actions of the outer
-Hamiltonians at the inputs minus that at the output, capped by the disc glued from the input caps
-along `u`, plus `∑ q, (B_q + D_q)`, whatever the neck positions. -/
+energy of the Floer solution `u` is at most the asymptotic capped action of the outer
+Hamiltonian at the output, capped by the disc glued from the input caps along `u`, minus those at
+the inputs, plus `∑ q, (B_q + D_q)`, whatever the neck positions. -/
 theorem
     integral_floerEnergyDensity_pairOfPantsContinuationPerturbation_le_asymptoticCappedAction_add
     (hω : ω.IsNondegenerate) {G : Puncture → ℝ → M → ℝ} (hG : ∀ q, Periodic (G q) 1)
@@ -1170,10 +1169,11 @@ theorem
         (fun z x ↦
           pairOfPantsContinuationPerturbation G H L (Complex.equivRealProdCLM.symm z) x Complex.I)
         u z ≤
-      asymptoticCappedAction ω.val (H Puncture.zero) u Puncture.zero D₀ (x Puncture.zero) +
-        asymptoticCappedAction ω.val (H Puncture.one) u Puncture.one D₁ (x Puncture.one) -
-        asymptoticCappedAction ω.val (H Puncture.inf) u Puncture.inf
-          (pairOfPantsGluedDisc D₀ D₁ u) (x Puncture.inf) + ∑ q, (B q + D q) :=
+      asymptoticCappedAction ω.val (H Puncture.inf) u Puncture.inf
+          (pairOfPantsGluedDisc D₀ D₁ u) (x Puncture.inf) -
+        asymptoticCappedAction ω.val (H Puncture.zero) u Puncture.zero D₀ (x Puncture.zero) -
+        asymptoticCappedAction ω.val (H Puncture.one) u Puncture.one D₁ (x Puncture.one) +
+        ∑ q, (B q + D q) :=
   hω.setIntegral_floerEnergyDensity_le_asymptoticCappedAction_add_of_eq_smul_endAngularForm
     (fun w x ↦ contMDiffAt_pairOfPantsContinuationPerturbation_prod hG hH hGs hHs L w x)
     (fun _ _ x hw ↦ pairOfPantsContinuationPerturbation_eq_smul_endAngularForm_of_le hw x) hH
@@ -1182,6 +1182,6 @@ theorem
     (ω.integrableOn_hamiltonianCurvature_pairOfPantsContinuationPerturbation hG hH hGs hHs L
       hu.continuousOn)
     (abs_le.1 (ω.abs_setIntegral_hamiltonianCurvature_pairOfPantsContinuationPerturbation_le hG hH
-      hGs hHs hGB hHB hD L u _)).1 hJ hfloer subset_rfl
+      hGs hHs hGB hHB hD L u _)).2 hJ hfloer subset_rfl
 
 end TauCeti.SmoothTwoForm.IsNondegenerate

@@ -18,7 +18,7 @@ with period lattice `Λ_b ⊆ T*_b B`, and fix a smooth section `s` of `π`, wit
 Lagrangian class of `π` is the obstruction to a global Lagrangian section. This file describes it
 relative to `s`, through local covector fields on `B` and their differences modulo `Λ`.
 
-Write `ω = -dλ` for the canonical symplectic form of `T*B`. A section `a` of `T*B → B` over an
+Write `ω = dλ` for the canonical symplectic form of `T*B`. A section `a` of `T*B → B` over an
 open set `U` moves `s` to the section `Φ_s ∘ a` of `π` over `U`, and
 
 `(Φ_s ∘ a)^* σ = a^* ω + s^* σ`
@@ -26,11 +26,11 @@ open set `U` moves `s` to the section `Φ_s ∘ a` of `π` over `U`, and
 (`IsLagrangianTorusFibration.eval₂_mfderiv_of_sectionMap_eventuallyEq`). So `Φ_s ∘ a` is
 Lagrangian at `b` exactly when `a^* ω = -s^* σ` at `b`
 (`IsLagrangianTorusFibration.eval₂_mfderiv_eq_zero_iff_of_sectionMap_eventuallyEq`). For the graph
-of a one-form `α` this condition reads `dα = s^* σ`, since the graph pulls `ω` back to `-dα`.
+of a one-form `α` this condition reads `dα = -s^* σ`, since the graph pulls `ω` back to `dα`.
 
 * **Local Lagrangian sections.** The form `s^* σ` is closed, so by the Poincaré lemma
-  (`TauCeti.exists_mextDeriv_eq_nhds`) it has a smooth primitive `α` near every point `b₀`, and the
-  smooth section `Φ_s ∘ α` of `π` is Lagrangian near `b₀`
+  (`TauCeti.exists_mextDeriv_eq_nhds`) it has a smooth primitive `ψ` near every point `b₀`, and the
+  smooth section `Φ_s ∘ α` of `π`, `α = -ψ`, is Lagrangian near `b₀`
   (`IsLagrangianTorusFibration.exists_eventually_eval₂_mfderiv_sectionMapGraph_eq_zero`).
 * **Gluing.** Let `(U_i)` be an open cover of `B` and `a_i` smooth sections of `T*B` over `U_i`
   with `a_i^* ω = -s^* σ`, the local data of local Lagrangian sections `Φ_s ∘ a_i`. Two such
@@ -50,8 +50,8 @@ is, exactly when the local primitives can be chosen so that the cocycle of diffe
 Lagrangian class of `π` in the cohomology of the sheaf `Z¹/Λ` of closed one-forms modulo periods,
 written through the reference section `s`, and a global Lagrangian section exists exactly when it
 is a coboundary; that cohomological reading is motivation only and is not formalised here.
-When `s^* σ` is exact, `s^* σ = dα`, the single global primitive `α` already gives the Lagrangian
-section `Φ_s ∘ α` (`IsLagrangianTorusFibration.isLagrangianMap_sectionMapGraph_iff`).
+When `s^* σ` is exact, `s^* σ = -dα`, the single global primitive `-α` already gives the
+Lagrangian section `Φ_s ∘ α` (`IsLagrangianTorusFibration.isLagrangianMap_sectionMapGraph_iff`).
 
 ## Main results
 
@@ -104,7 +104,7 @@ variable [T2Space M] [BoundarylessManifold I M] [I.Boundaryless] [T2Space B]
 
 /-- **Local Lagrangian sections exist.** Near every point `b₀` of `B` there is a smooth one-form
 `α` on `B` such that the smooth section `Φ_s ∘ α` of `π` (`sectionMapGraph`) pulls `σ` back to zero
-on a neighbourhood of `b₀`: by the Poincaré lemma the closed form `s^* σ` is `dα` near `b₀`. -/
+on a neighbourhood of `b₀`: by the Poincaré lemma the closed form `s^* σ` is `-dα` near `b₀`. -/
 theorem exists_eventually_eval₂_mfderiv_sectionMapGraph_eq_zero (hsm : ContMDiff J I ∞ s)
     (b₀ : B) :
     ∃ α : SmoothForm J B ℝ 1, ∀ᶠ b in 𝓝 b₀, ∀ v w : TangentSpace J b,
@@ -115,12 +115,12 @@ theorem exists_eventually_eval₂_mfderiv_sectionMapGraph_eq_zero (hsm : ContMDi
   obtain ⟨U, hU, ψ, hψ, hdψ⟩ := exists_mextDeriv_eq_nhds (r := ⊤) le_top
     (SmoothForm.mpullback s hsm σ).isSmoothForm
     (Eventually.of_forall fun b ↦ congrFun ((SmoothForm.isClosed_def _).1 (hσc.mpullback s hsm)) b)
-  let α : SmoothForm J B ℝ 1 := ⟨ψ, hψ.mem_smoothBundleForms⟩
-  -- `dα = dψ = s^* σ` near `b₀`.
+  let α : SmoothForm J B ℝ 1 := -⟨ψ, hψ.mem_smoothBundleForms⟩
+  -- `dα = -dψ = -s^* σ` near `b₀`.
   refine ⟨α, Filter.mem_of_superset hU fun b hb v w ↦
     h.eval₂_mfderiv_sectionMapGraph_eq_zero hσc hs hsm α ?_ v w⟩
-  rw [mextDerivₗ_apply]
-  exact hdψ b hb
+  rw [map_neg, NegMemClass.coe_neg, Pi.neg_apply, mextDerivₗ_apply]
+  exact congrArg Neg.neg (hdψ b hb)
 
 /-! ### Gluing local lifts -/
 

@@ -188,7 +188,7 @@ private structure WellMotion (m ℓ E r₁ r₂ : ℝ) (U : ℝ → ℝ) (γ : �
   hlt : ∀ r ∈ Ioo r₁ r₂, effectivePotential m ℓ U r < E
   hd₁ : deriv (effectivePotential m ℓ U) r₁ ≠ 0
   hd₂ : deriv (effectivePotential m ℓ U) r₂ ≠ 0
-  hγ : ∀ t, HasDerivAt γ ((stdSymplecticForm (V := ℝ)).hamiltonianVectorField
+  hγ : ∀ t, HasDerivAt γ ((canSymplecticForm (V := ℝ)).hamiltonianVectorField
     (centralForceHamiltonian m (effectivePotential m ℓ U)) (γ t)) t
   h₀ : (γ t₀).1 ∈ Icc r₁ r₂
   hE : centralForceHamiltonian m (effectivePotential m ℓ U) (γ t₀) = E
@@ -553,7 +553,7 @@ private theorem WellMotion.sub_eq_two_mul_apsidalAngle (hM : WellMotion m ℓ E 
     (hM.mem_Icc_and_eq s).2 hM.hlt (Or.inl ⟨hs, h₂⟩) (hT.trans hs.symm)
     (fun u hu ↦ hmem u (Or.inl hu)) (fun u hu ↦ hmem u (Or.inr hu)) fun u _ ↦ hθ u
 
-variable (hγ : ∀ t, HasDerivAt γ ((stdSymplecticForm (V := ℝ)).hamiltonianVectorField
+variable (hγ : ∀ t, HasDerivAt γ ((canSymplecticForm (V := ℝ)).hamiltonianVectorField
     (centralForceHamiltonian m (effectivePotential m ℓ U)) (γ t)) t)
   (h₀ : (γ t₀).1 ∈ Icc r₁ r₂)
   (hE : centralForceHamiltonian m (effectivePotential m ℓ U) (γ t₀) = E)

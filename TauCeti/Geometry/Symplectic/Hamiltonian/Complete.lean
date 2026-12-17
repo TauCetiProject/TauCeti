@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Integrable
 # Completeness of Hamiltonian vector fields with proper first integrals
 
 Let `σ` be a nondegenerate two-form on a finite-dimensional boundaryless manifold `M`, with the
-conventions `ι_{X_f} σ = df` and `{f, g} = σ(X_f, X_g) = df(X_g)`. A first integral `g` of a `C²`
+conventions `ι_{X_f} σ = -df` and `{f, g} = σ(X_f, X_g) = dg(X_f)`. A first integral `g` of a `C²`
 Hamiltonian `f` is constant along the whole maximal integral curve of the Hamiltonian vector field
 `X_f` through each point.
 

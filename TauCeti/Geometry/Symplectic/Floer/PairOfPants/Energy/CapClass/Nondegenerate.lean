@@ -16,7 +16,7 @@ Let `u` be a finite-energy solution of a Floer equation `(du - X_K)^{0,1} = 0` o
 `S = ℂ ∖ {0, 1}` with values in a closed symplectic manifold `(M, ω)`, for a perturbation datum
 `K` equal to `H_q(t) dt` far out on each end `q`, whose almost complex structures are cylindrical
 on the ends. The energy identity at cap classes
-(`integral_floerEnergyDensity_eq_action_add_action_sub_action`, in the namespace
+(`integral_floerEnergyDensity_eq_action_sub_action_sub_action`, in the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate`, like the theorems below) holds for maps whose end loops
 converge in `C¹`, through charts of `M`, to smooth loops. The ends of such a Floer solution do so
 when its asymptotic orbits are nondegenerate
@@ -44,16 +44,16 @@ of a stationary cylinder (`TauCeti.norm_fderiv_comp_neg_fst_sub_snd_smulRight`),
 **The energy at cap classes.** Let `γ₀`, `γ₁`, `γ` be the loops in `M` to which the end loops of
 `u` converge, and `κ₀`, `κ₁`, `κ` cap classes of them. Then
 - the energy is
-  `E(u) = A_{H₀}(γ₀, κ₀) + A_{H₁}(γ₁, κ₁) - A_{H_∞}(γ, κ) + ω(A) - ∫_S R_K(u)`
-  (`integral_floerEnergyDensity_eq_action_add_action_sub_action_of_cylindrical`), where `A_H` is
+  `E(u) = A_{H_∞}(γ, κ) - A_{H₀}(γ₀, κ₀) - A_{H₁}(γ₁, κ₁) + ω(A) + ∫_S R_K(u)`
+  (`integral_floerEnergyDensity_eq_action_sub_action_sub_action_of_cylindrical`), where `A_H` is
   the capped action `TauCeti.Floer.SphericalCapClass.action` and `A = (κ₀ ⊔_u κ₁) -ᵥ κ` the class
   of `u`;
-- for almost complex structures tamed by `ω` and integrated curvature at least `-C`, with no
+- for almost complex structures tamed by `ω` and integrated curvature at most `C`, with no
   hypothesis on the energy of `u`, its energy over every region of `S` is at most
-  `A_{H₀}(γ₀, κ₀) + A_{H₁}(γ₁, κ₁) - A_{H_∞}(γ, κ) + ω(A) + C`
-  (`setIntegral_floerEnergyDensity_le_action_add_action_sub_action_add_of_cylindrical`), and this
+  `A_{H_∞}(γ, κ) - A_{H₀}(γ₀, κ₀) - A_{H₁}(γ₁, κ₁) + ω(A) + C`
+  (`setIntegral_floerEnergyDensity_le_action_sub_action_sub_action_add_of_cylindrical`), and this
   combination is at least `-C`
-  (`neg_le_action_add_action_sub_action_of_isComplexLinearMap_of_cylindrical`).
+  (`neg_le_action_sub_action_sub_action_of_isComplexLinearMap_of_cylindrical`).
 
 ## References
 
@@ -204,14 +204,14 @@ Suppose that its ends are cylindrical and nondegenerate in symplectic charts, as
 `exists_contDiff_eventually_norm_sub_add_norm_fderiv_sub_le_endChart_inf`, with smooth
 Hamiltonians `F_q` in the charts. Then for cap classes `κ₀`, `κ₁`, `κ` of these loops
 
-`∫_S E = A_{H₀}(γ₀, κ₀) + A_{H₁}(γ₁, κ₁) - A_{H_∞}(γ, κ) + a((κ₀ ⊔_u κ₁) -ᵥ κ) - ∫_S R_K(u)`,
+`∫_S E = A_{H_∞}(γ, κ) - A_{H₀}(γ₀, κ₀) - A_{H₁}(γ₁, κ₁) + a((κ₀ ⊔_u κ₁) -ᵥ κ) + ∫_S R_K(u)`,
 
 where `A_H` is the capped action `TauCeti.Floer.SphericalCapClass.action`, `κ₀ ⊔_u κ₁` the cap
 class of `γ` glued from `κ₀` and `κ₁` along the seamed pair of pants of `u`, and
 `a((κ₀ ⊔_u κ₁) -ᵥ κ)` the area `TauCeti.Floer.PeriodGroup.area` of the class of `u` relative to the
 three cap classes. The smooth based caps `h₀₁`, `h₀`, `h₁` of the loops of `u` at height `0`
 enter the gluing, and `hc₀`, `hc₁`, `h` those of the asymptotic loops define their actions. -/
-theorem integral_floerEnergyDensity_eq_action_add_action_sub_action_of_cylindrical
+theorem integral_floerEnergyDensity_eq_action_sub_action_sub_action_of_cylindrical
     (hω : ω.IsNondegenerate)
     (hK : ∀ (w : ThricePuncturedSphere) x, ContMDiffAt (𝓘(ℝ, ℂ).prod I) 𝓘(ℝ, ℂ →L[ℝ] ℝ) 1
       (fun p : ℂ × M ↦ K p.1 p.2) ((w : ℂ), x))
@@ -275,14 +275,14 @@ theorem integral_floerEnergyDensity_eq_action_add_action_sub_action_of_cylindric
     ∫ z in thricePuncturedSphereReal, ω.floerEnergyDensity
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z =
-      SphericalCapClass.action hσ hdσ ha₀ (H .zero) hc₀ κ₀ +
-        SphericalCapClass.action hσ hdσ ha₁ (H .one) hc₁ κ₁ -
-        SphericalCapClass.action hσ hdσ ha (H .inf) h κ +
+      SphericalCapClass.action hσ hdσ ha (H .inf) h κ -
+        SphericalCapClass.action hσ hdσ ha₀ (H .zero) hc₀ κ₀ -
+        SphericalCapClass.action hσ hdσ ha₁ (H .one) hc₁ κ₁ +
         PeriodGroup.area _ _
           (SphericalCapClass.pantsGlue (pairOfPantsHom hu.continuousOn hγ₀ hγ₁ hγ)
           (SphericalCapClass.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₀ hγ) κ₀)
           (SphericalCapClass.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₁ hγ) κ₁)
-          -ᵥ κ) -
+          -ᵥ κ) +
         ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
           (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) := by
@@ -291,21 +291,21 @@ theorem integral_floerEnergyDensity_eq_action_add_action_sub_action_of_cylindric
     exists_endHypotheses_of_cylindrical hω hKH hH hHs (hu.of_le (by simp)) hfloer
       hE.lintegral_lt_top.ne hs₀ hB huB hJq hJt φ hBφ hφ hHH' hH' hH'per hJJ' hW hJ' hJ'per hBW hL
       hnd
-  exact hω.integral_floerEnergyDensity_eq_action_add_action_sub_action hK hKH hH
+  exact hω.integral_floerEnergyDensity_eq_action_sub_action_sub_action hK hKH hH
     (fun q ↦ (hHs q).continuous) hu hE hA hR hγ₀ hγ₁ hγ
       hξ₀ hp₀ ht₀ hsrc₀ hconv₀ hξ₁ hp₁ ht₁ hsrc₁ hconv₁ hξ hp ht hsrc hconv
     ha₀ ha₁ ha hc₀ hc₁ h₀₁ h₀ h₁ h κ₀ κ₁ κ
 
 /-- **The energy cutoff of a Floer pair of pants with nondegenerate ends at cap classes of its
 asymptotic orbits.** Under the hypotheses of
-`integral_floerEnergyDensity_eq_action_add_action_sub_action_of_cylindrical`, without the
+`integral_floerEnergyDensity_eq_action_sub_action_sub_action_of_cylindrical`, without the
 integrability of the energy density, let the almost complex structures `J z` be tamed by `ω` and
-the integrated curvature be at least `-C`; the energy density is then integrable
+the integrated curvature be at most `C`; the energy density is then integrable
 (`integrableOn_floerEnergyDensity_of_isComplexLinearMap`). Then the energy of `u` over every
 region `Ω ⊆ S` is at most
-`A_{H₀}(γ₀, κ₀) + A_{H₁}(γ₁, κ₁) - A_{H_∞}(γ, κ) + a((κ₀ ⊔_u κ₁) -ᵥ κ) + C`:
+`A_{H_∞}(γ, κ) - A_{H₀}(γ₀, κ₀) - A_{H₁}(γ₁, κ₁) + a((κ₀ ⊔_u κ₁) -ᵥ κ) + C`:
 bounding the actions and the area of the class of `u` bounds its energy. -/
-theorem setIntegral_floerEnergyDensity_le_action_add_action_sub_action_add_of_cylindrical
+theorem setIntegral_floerEnergyDensity_le_action_sub_action_sub_action_add_of_cylindrical
     (hω : ω.IsNondegenerate)
     (hK : ∀ (w : ThricePuncturedSphere) x, ContMDiffAt (𝓘(ℝ, ℂ).prod I) 𝓘(ℝ, ℂ →L[ℝ] ℝ) 1
       (fun p : ℂ × M ↦ K p.1 p.2) ((w : ℂ), x))
@@ -362,17 +362,17 @@ theorem setIntegral_floerEnergyDensity_le_action_add_action_sub_action_add_of_cy
     (h₁ : ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop hu.continuousOn (q := .one) (by decide)) v)
     (h : ∃ v, IsSmoothBasedCap I γ v) (κ₀ : SphericalCapClass a c γ₀)
     (κ₁ : SphericalCapClass a c γ₁) (κ : SphericalCapClass a c γ)
-    {C : ℝ} (hC : -C ≤ ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
+    {C : ℝ} (hC : ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z))
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) ≤ C)
     (hJ : ∀ z ∈ thricePuncturedSphereReal, (hω.symplecticFormAt (u z)).Tames (J z))
     {Ω : Set (ℝ × ℝ)} (hΩ : Ω ⊆ thricePuncturedSphereReal) :
     ∫ z in Ω, ω.floerEnergyDensity
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z ≤
-      SphericalCapClass.action hσ hdσ ha₀ (H .zero) hc₀ κ₀ +
-        SphericalCapClass.action hσ hdσ ha₁ (H .one) hc₁ κ₁ -
-        SphericalCapClass.action hσ hdσ ha (H .inf) h κ +
+      SphericalCapClass.action hσ hdσ ha (H .inf) h κ -
+        SphericalCapClass.action hσ hdσ ha₀ (H .zero) hc₀ κ₀ -
+        SphericalCapClass.action hσ hdσ ha₁ (H .one) hc₁ κ₁ +
         PeriodGroup.area _ _
           (SphericalCapClass.pantsGlue (pairOfPantsHom hu.continuousOn hγ₀ hγ₁ hγ)
           (SphericalCapClass.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₀ hγ) κ₀)
@@ -388,21 +388,22 @@ theorem setIntegral_floerEnergyDensity_le_action_add_action_sub_action_add_of_cy
     exists_endHypotheses_of_cylindrical hω hKH hH hHs (hu.of_le (by simp)) hfloer
       hE.lintegral_lt_top.ne hs₀ hB huB hJq hJt φ hBφ hφ hHH' hH' hH'per hJJ' hW hJ' hJ'per hBW hL
       hnd
-  exact hω.setIntegral_floerEnergyDensity_le_action_add_action_sub_action_add hK hKH hH
+  exact hω.setIntegral_floerEnergyDensity_le_action_sub_action_sub_action_add hK hKH hH
     (fun q ↦ (hHs q).continuous) hu hA hR hγ₀ hγ₁ hγ
       hξ₀ hp₀ ht₀ hsrc₀ hconv₀ hξ₁ hp₁ ht₁ hsrc₁ hconv₁ hξ hp ht hsrc hconv
     ha₀ ha₁ ha hc₀ hc₁ h₀₁ h₀ h₁ h κ₀ κ₁ κ hC hJ hfloer hΩ
 
 /-- **The capped actions of a Floer pair of pants with nondegenerate ends are bounded below.** Under
 the hypotheses of
-`setIntegral_floerEnergyDensity_le_action_add_action_sub_action_add_of_cylindrical`, the capped
-actions of the inputs minus that of the output plus the area of the class of `u` are at least `-C`:
+`setIntegral_floerEnergyDensity_le_action_sub_action_sub_action_add_of_cylindrical`, the capped
+actions of the output minus those of the inputs plus the area of the class of `u` are at least
+`-C`:
 
-`-C ≤ A_{H₀}(γ₀, κ₀) + A_{H₁}(γ₁, κ₁) - A_{H_∞}(γ, κ) + a((κ₀ ⊔_u κ₁) -ᵥ κ)`.
+`-C ≤ A_{H_∞}(γ, κ) - A_{H₀}(γ₀, κ₀) - A_{H₁}(γ₁, κ₁) + a((κ₀ ⊔_u κ₁) -ᵥ κ)`.
 
 This is the lower bound on the area of the classes of Floer pairs of pants between given capped
 nondegenerate orbits behind the support of the coefficients of the pair-of-pants product. -/
-theorem neg_le_action_add_action_sub_action_of_isComplexLinearMap_of_cylindrical
+theorem neg_le_action_sub_action_sub_action_of_isComplexLinearMap_of_cylindrical
     (hω : ω.IsNondegenerate)
     (hK : ∀ (w : ThricePuncturedSphere) x, ContMDiffAt (𝓘(ℝ, ℂ).prod I) 𝓘(ℝ, ℂ →L[ℝ] ℝ) 1
       (fun p : ℂ × M ↦ K p.1 p.2) ((w : ℂ), x))
@@ -459,21 +460,21 @@ theorem neg_le_action_add_action_sub_action_of_isComplexLinearMap_of_cylindrical
     (h₁ : ∃ v, IsSmoothBasedCap I (pairOfPantsInputLoop hu.continuousOn (q := .one) (by decide)) v)
     (h : ∃ v, IsSmoothBasedCap I γ v) (κ₀ : SphericalCapClass a c γ₀)
     (κ₁ : SphericalCapClass a c γ₁) (κ : SphericalCapClass a c γ)
-    {C : ℝ} (hC : -C ≤ ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
+    {C : ℝ} (hC : ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
       (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z))
+      (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z) ≤ C)
     (hJ : ∀ z ∈ thricePuncturedSphereReal, (hω.symplecticFormAt (u z)).Tames (J z))
  :
     -C ≤
-      SphericalCapClass.action hσ hdσ ha₀ (H .zero) hc₀ κ₀ +
-        SphericalCapClass.action hσ hdσ ha₁ (H .one) hc₁ κ₁ -
-        SphericalCapClass.action hσ hdσ ha (H .inf) h κ +
+      SphericalCapClass.action hσ hdσ ha (H .inf) h κ -
+        SphericalCapClass.action hσ hdσ ha₀ (H .zero) hc₀ κ₀ -
+        SphericalCapClass.action hσ hdσ ha₁ (H .one) hc₁ κ₁ +
         PeriodGroup.area _ _
           (SphericalCapClass.pantsGlue (pairOfPantsHom hu.continuousOn hγ₀ hγ₁ hγ)
           (SphericalCapClass.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₀ hγ) κ₀)
           (SphericalCapClass.transport (pairOfPantsSeam hu.continuousOn (by decide) hγ₁ hγ) κ₁)
           -ᵥ κ) := by
-  have hcut := setIntegral_floerEnergyDensity_le_action_add_action_sub_action_add_of_cylindrical hω
+  have hcut := setIntegral_floerEnergyDensity_le_action_sub_action_sub_action_add_of_cylindrical hω
     hK hKH hH hHs hu hfloer hA hR hs₀ hB huB hJq hJt φ hBφ hφ hHH' hH' hH'per hJJ' hW hJ' hJ'per
     hBW hL hnd hγ₀ hγ₁ hγ ha₀ ha₁ ha hc₀ hc₁ h₀₁ h₀ h₁ h κ₀ κ₁ κ hC hJ (empty_subset _)
   rw [Measure.restrict_empty, integral_zero_measure] at hcut

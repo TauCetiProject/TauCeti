@@ -26,7 +26,7 @@ projectivization `ℙ ℂ (Fin 3 → ℂ)` and a plane `P = ker m` is the point 
 `TauCeti.Geometry.Symplectic.BottSamelson.Ambient` models the same triples differently: as points
 `(L₁, L', L)` of three copies of the sphere-quotient model `CP²`, with the plane `P = L'^⊥` given by
 its orthogonal line. It carries the form `a σ₁ + b σ₂ + c σ₁` (`TauCeti.BottSamelson.ambientForm`),
-with `σ₁ = -2π ω_FS` on the lines and `σ₂ = 2π ω_FS` on the planes. This file restricts that form
+with `σ₁ = 2π ω_FS` on the lines and `σ₂ = -2π ω_FS` on the planes. This file restricts that form
 to `X` and proves that the restriction is symplectic for positive weights.
 
 **The ambient point.** The two models are related by the map
@@ -52,7 +52,7 @@ The restricted form is the pullback of `a σ₁ + b σ₂ + c σ₁` along the c
 of `X` with the ambient point (`TauCeti.BottSamelson.varietyForm`).
 
 **Positivity.** Conjugation is antiholomorphic and reverses the Fubini–Study form, so the ambient
-point pulls `a σ₁ + b σ₂ + c σ₁` back to the negative of the form
+point pulls `a σ₁ + b σ₂ + c σ₁` back to the form
 
 `2π (a ω_FS ⊕ b ω_FS ⊕ c ω_FS)` (`TauCeti.BottSamelson.kahlerAmbientForm`)
 
@@ -60,9 +60,9 @@ on `ℂP² × ℂP² × ℂP²`, built from the Fubini–Study forms of the thre
 (`TauCeti.BottSamelson.mpullback_ambientPoint_ambientForm`). For `a, b, c > 0` that form is a
 positive combination of Kähler forms on the factors, so it is closed and compatible with the
 product complex structure. The inclusion of `X` is holomorphic with injective real derivative, so
-its restriction is a Kähler form on `X` (`TauCeti.BottSamelson.isKahler_neg_varietyForm`). Hence
+its restriction is a Kähler form on `X` (`TauCeti.BottSamelson.isKahler_varietyForm`). Hence
 the restriction of `a σ₁ + b σ₂ + c σ₁` to `X` is closed and nondegenerate, a symplectic form
-(`TauCeti.BottSamelson.isSymplectic_varietyForm`), whose negative is Kähler.
+(`TauCeti.BottSamelson.isSymplectic_varietyForm`).
 
 This positivity argument adapts the Kähler form of the blown-up plane
 (`TauCeti.Geometry.Manifold.Morse.Examples.BlownUpPlane.Kahler`): there too a positive combination
@@ -88,10 +88,10 @@ the pseudoholomorphic inclusion of a complex submanifold is Kähler
 * `TauCeti.BottSamelson.moment_ambientPoint_range`: the ambient torus moment map takes exactly the
   values of the hexagon on `X`.
 * `TauCeti.BottSamelson.mpullback_ambientPoint_ambientForm`: the ambient point pulls
-  `a σ₁ + b σ₂ + c σ₁` back to `-2π (a ω_FS ⊕ b ω_FS ⊕ c ω_FS)`.
-* `TauCeti.BottSamelson.varietyForm_eq_neg_mpullback_kahlerAmbientForm`: the restricted form is the
-  negative of the restriction of `2π (a ω_FS ⊕ b ω_FS ⊕ c ω_FS)`.
-* `TauCeti.BottSamelson.isKahler_neg_varietyForm`: for positive weights, its negative is a Kähler
+  `a σ₁ + b σ₂ + c σ₁` back to `2π (a ω_FS ⊕ b ω_FS ⊕ c ω_FS)`.
+* `TauCeti.BottSamelson.varietyForm_eq_mpullback_kahlerAmbientForm`: the restricted form is the
+  restriction of `2π (a ω_FS ⊕ b ω_FS ⊕ c ω_FS)`.
+* `TauCeti.BottSamelson.isKahler_varietyForm`: for positive weights, the restricted form is a Kähler
   form for the complex structure of `X`.
 * `TauCeti.BottSamelson.isSymplectic_varietyForm`: for positive weights, the restricted form is
   symplectic.
@@ -285,14 +285,14 @@ theorem compatible_kahlerAmbientForm (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) :
         (mul_pos two_pos Real.pi_pos)
 
 variable (a b c) in
-/-- **The ambient point reverses the sign of the positive product form.** Pulled back along
+/-- **The ambient point carries the ambient form to the positive product form.** Pulled back along
 `([v₁], [m], [v]) ↦ ([v₁], [conj m], [v])`, the ambient form `a σ₁ + b σ₂ + c σ₁` of
-`CP² × CP² × CP²`, with `σ₁ = -2π ω_FS` and `σ₂ = 2π ω_FS`, is `-2π (a ω_FS ⊕ b ω_FS ⊕ c ω_FS)`:
-on the line factors `σ₁` is already negative, and on the plane factor conjugation reverses
+`CP² × CP² × CP²`, with `σ₁ = 2π ω_FS` and `σ₂ = -2π ω_FS`, is `2π (a ω_FS ⊕ b ω_FS ⊕ c ω_FS)`:
+on the line factors `σ₁` is already positive, and on the plane factor conjugation reverses
 `ω_FS`. -/
 theorem mpullback_ambientPoint_ambientForm :
     SmoothForm.mpullback ambientPoint contMDiff_ambientPoint (ambientForm a b c) =
-      -kahlerAmbientForm a b c := by
+      kahlerAmbientForm a b c := by
   have hs := contMDiff_homeomorphProjectivization_symm_real 2 ∞
   have hcs := contMDiff_conjugation.comp hs
   -- On a line factor, `(ℙ ≃ CP²)^* (s ω_FS)` is `s ω_FS` on the projectivization.
@@ -305,11 +305,11 @@ theorem mpullback_ambientPoint_ambientForm :
     rw [← SmoothForm.mpullback_mpullback (homeomorphProjectivization 2).symm (conjugation 2) hs
       contMDiff_conjugation, map_smul, mpullback_conjugation_fubiniStudyForm, smul_neg, map_neg,
       ← hline]
-  have hl (s : ℝ) : (s * -(2 * Real.pi)) • projectivizationFubiniStudyForm 2 =
-      (-(2 * Real.pi)) • (s • projectivizationFubiniStudyForm 2) := by
+  have hl (s : ℝ) : (s * (2 * Real.pi)) • projectivizationFubiniStudyForm 2 =
+      (2 * Real.pi) • (s • projectivizationFubiniStudyForm 2) := by
     module
-  have hp : -((b * (2 * Real.pi)) • projectivizationFubiniStudyForm 2) =
-      (-(2 * Real.pi)) • (b • projectivizationFubiniStudyForm 2) := by
+  have hp : -((b * -(2 * Real.pi)) • projectivizationFubiniStudyForm 2) =
+      (2 * Real.pi) • (b • projectivizationFubiniStudyForm 2) := by
     module
   rw [ambientForm_def]
   -- By definition `ambientPoint` is the product map of `hs`, `hcs` and `hs`.
@@ -317,7 +317,6 @@ theorem mpullback_ambientPoint_ambientForm :
   rw [SmoothTwoForm.mpullback_prodMap_prod hcs hs, smul_smul, smul_smul, smul_smul, hline,
     hplane, hline, hl, hl, hp, SmoothTwoForm.smul_prod_smul,
     SmoothTwoForm.smul_prod_smul, kahlerAmbientForm_def]
-  module
 
 /-! ### The restricted form -/
 
@@ -352,22 +351,22 @@ theorem eval₂_varietyForm (x : variety) (v w : TangentSpace 𝓘(ℝ, Fin 3 �
   SmoothForm.eval₂_mpullback _ _ _ x v w
 
 variable (a b c) in
-/-- **The restricted form is the negative of a restricted product form**: the restriction of
-`a σ₁ + b σ₂ + c σ₁` to `X` is minus the restriction of `2π (a ω_FS ⊕ b ω_FS ⊕ c ω_FS)` along the
+/-- **The restricted form is a restricted product form**: the restriction of
+`a σ₁ + b σ₂ + c σ₁` to `X` is the restriction of `2π (a ω_FS ⊕ b ω_FS ⊕ c ω_FS)` along the
 inclusion `X ⊆ ℂP² × ℂP² × ℂP²`. -/
-theorem varietyForm_eq_neg_mpullback_kahlerAmbientForm :
+theorem varietyForm_eq_mpullback_kahlerAmbientForm :
     varietyForm a b c =
-      -SmoothForm.mpullback Subtype.val (isSmoothEmbedding_subtypeVal_variety_real ∞).contMDiff
+      SmoothForm.mpullback Subtype.val (isSmoothEmbedding_subtypeVal_variety_real ∞).contMDiff
         (kahlerAmbientForm a b c) := by
   rw [varietyForm_def, ← SmoothForm.mpullback_mpullback Subtype.val ambientPoint
     (isSmoothEmbedding_subtypeVal_variety_real ∞).contMDiff contMDiff_ambientPoint,
-    mpullback_ambientPoint_ambientForm, map_neg]
+    mpullback_ambientPoint_ambientForm]
 
 variable (a b c) in
 /-- The restricted form is closed, for all weights. -/
 theorem isClosed_varietyForm : (varietyForm a b c).IsClosed := by
-  rw [varietyForm_eq_neg_mpullback_kahlerAmbientForm]
-  exact ((isClosed_kahlerAmbientForm a b c).mpullback _ _).neg
+  rw [varietyForm_eq_mpullback_kahlerAmbientForm]
+  exact (isClosed_kahlerAmbientForm a b c).mpullback _ _
 
 /-- The inclusion of `X` into `ℂP² × ℂP² × ℂP²` is pseudoholomorphic for the complex structure of
 `X` and the product complex structure: its three components are holomorphic. -/
@@ -388,13 +387,13 @@ theorem isPseudoholomorphic_subtypeVal_variety :
           isPseudoholomorphic_ofComplexManifold_iff.2
             ((contMDiff_snd.comp hsnd).mdifferentiable (by simp))⟩⟩
 
-/-- **The negative of the restricted form is Kähler.** For positive weights, minus the restriction
+/-- **The restricted form is Kähler.** For positive weights, the restriction
 of `a σ₁ + b σ₂ + c σ₁` to `X` is a Kähler form for the complex structure of `X`: it is the
 restriction of the form `2π (a ω_FS ⊕ b ω_FS ⊕ c ω_FS)`, which is closed and positive on the complex
 lines of `ℂP² × ℂP² × ℂP²`, along a holomorphic embedding. -/
-theorem isKahler_neg_varietyForm (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) :
-    (-varietyForm a b c).IsKahler (ofComplexManifold (Fin 3 → ℂ) variety) := by
-  rw [varietyForm_eq_neg_mpullback_kahlerAmbientForm, _root_.neg_neg]
+theorem isKahler_varietyForm (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) :
+    (varietyForm a b c).IsKahler (ofComplexManifold (Fin 3 → ℂ) variety) := by
+  rw [varietyForm_eq_mpullback_kahlerAmbientForm]
   exact SmoothTwoForm.isKahler_ofComplexManifold_iff.2
     ⟨(isClosed_kahlerAmbientForm a b c).mpullback _ _,
       (compatible_kahlerAmbientForm ha hb hc).mpullback _ isPseudoholomorphic_subtypeVal_variety
@@ -403,7 +402,7 @@ theorem isKahler_neg_varietyForm (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) :
 /-- **The word `121` Bott–Samelson variety is symplectic.** For positive weights, the restriction to
 `X` of the ambient form `a σ₁ + b σ₂ + c σ₁` is closed and nondegenerate. -/
 theorem isSymplectic_varietyForm (ha : 0 < a) (hb : 0 < b) (hc : 0 < c) :
-    (varietyForm a b c).IsSymplectic := by
-  exact SmoothTwoForm.isSymplectic_neg_iff.1 (isKahler_neg_varietyForm ha hb hc).isSymplectic
+    (varietyForm a b c).IsSymplectic :=
+  (isKahler_varietyForm ha hb hc).isSymplectic
 
 end TauCeti.BottSamelson

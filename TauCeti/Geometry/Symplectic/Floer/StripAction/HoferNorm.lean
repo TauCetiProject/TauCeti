@@ -20,28 +20,28 @@ the Floer equation `∂_s u + J (∂_t u - X_{G_z}(u)) = 0` with boundary on `L�
 `L₁ = i₁(N₁)` for the linear homotopy `G = H₀ + β(s) (H₁ - H₀)` (`TauCeti.Floer.linearHomotopy`),
 whose profile `β` increases from `0` for `s ≤ a` to `1` for `s ≥ b`. Its energy is
 
-`E(u) = A_{H₀}(x₀) - A_{H₁}(x₁) - ∫∫_{[a, b] × [0, 1]} (∂_s G)(s, t, u(s, t))`
+`E(u) = A_{H₁}(x₁) - A_{H₀}(x₀) + ∫∫_{[a, b] × [0, 1]} (∂_s G)(s, t, u(s, t))`
 
 in terms of the actions `TauCeti.lagrangianPathAction` of its asymptotic chords, by
-`IsNondegenerate.lintegral_floerEnergyDensity_eq_lagrangianPathAction_sub_sub_integral` in the
+`IsNondegenerate.lintegral_floerEnergyDensity_eq_lagrangianPathAction_sub_add_integral` in the
 namespace `TauCeti.SmoothTwoForm`, as are the results below.
 The curvature term `∂_s G = β'(s) (H₁ - H₀)` has no sign in general. This file bounds it.
 
-* **Bounded curvature.** If `H₀ - H₁ ≤ B(t)` along `u`, the curvature term is at most `∫₀¹ B`,
-  since `β` increases by `1` in total. So the action increases by at most `∫₀¹ B` from the chord at
-  `-∞` to the chord at `+∞`, `A_{H₁}(x₁) ≤ A_{H₀}(x₀) + ∫₀¹ B`, and the energy is at most
-  `A_{H₀}(x₀) - A_{H₁}(x₁) + ∫₀¹ B`. Over a rectangle `[a, b] × [0, 1]` the same argument gives
-  the action shift `(β(b) - β(a)) ∫₀¹ B` between the paths at `s = a` and at `s = b`.
+* **Bounded curvature.** If `H₁ - H₀ ≤ B(t)` along `u`, the curvature term is at most `∫₀¹ B`,
+  since `β` increases by `1` in total. So the action decreases by at most `∫₀¹ B` from the chord at
+  `+∞` to the chord at `-∞`, `A_{H₀}(x₀) ≤ A_{H₁}(x₁) + ∫₀¹ B`, and the energy is at most
+  `A_{H₁}(x₁) - A_{H₀}(x₀) + ∫₀¹ B`. Over a rectangle `[a, b] × [0, 1]` the same argument gives
+  the action shift `(β(b) - β(a)) ∫₀¹ B` between the paths at `s = b` and at `s = a`.
 * **The Hofer norm.** On a compact manifold the best uniform choice is
-  `B(t) = max_x (H₀ - H₁)(t, x)`, so the action increases by at most the positive part
-  `E⁺(H₀ - H₁) = ∫₀¹ max_x (H₀ - H₁)(t, x) dt` of the Hofer norm (`TauCeti.hoferPlus`), and the
-  energy is at most `A_{H₀}(x₀) - A_{H₁}(x₁) + E⁺(H₀ - H₁)`. When `H₀ - H₁` is nonpositive somewhere
-  at each time, `E⁺(H₀ - H₁)` is at most the Hofer norm `‖H₀ - H₁‖` (`TauCeti.hoferNorm`).
+  `B(t) = max_x (H₁ - H₀)(t, x)`, so the action decreases by at most the positive part
+  `E⁺(H₁ - H₀) = ∫₀¹ max_x (H₁ - H₀)(t, x) dt` of the Hofer norm (`TauCeti.hoferPlus`), and the
+  energy is at most `A_{H₁}(x₁) - A_{H₀}(x₀) + E⁺(H₁ - H₀)`. When `H₁ - H₀` is nonpositive somewhere
+  at each time, `E⁺(H₁ - H₀)` is at most the Hofer norm `‖H₁ - H₀‖` (`TauCeti.hoferNorm`).
 
 The energy bound depends only on the two chords and on the Hamiltonians, not on the strip: all
 continuation strips between two given chords have uniformly bounded energy, which is the input of
 the compactness of their moduli spaces. The bounds with `B` do not need `M` to be compact: it
-suffices that `H₀ - H₁ ≤ B` along the strip, as holds for instance with a constant `B` when `H₀`
+suffices that `H₁ - H₀ ≤ B` along the strip, as holds for instance with a constant `B` when `H₀`
 and `H₁` are constant outside a compact set, as on a Liouville completion.
 
 These are the counterparts, for strips between exact Lagrangians, of the action shift of
@@ -98,9 +98,9 @@ Hamiltonians, `β` a monotone `C¹` profile and `G = H₀ + β(s) (H₁ - H₀)`
 `u` be a `C²` map whose sides `s ↦ u(s, 0)` and `s ↦ u(s, 1)` are `i₀ ∘ c₀` and `i₁ ∘ c₁` on
 `[a, b]` for `C¹` curves `c₀` and `c₁`, where `i₀^* α = d f₀` and `i₁^* α = d f₁`, solving the
 Floer equation `∂_s u + J_z (∂_t u - X_{G_z}(u)) = 0` on `[a, b] × [0, 1]` for almost complex
-structures `J_z` tamed by `ω`. If `H₀ - H₁ ≤ B` along `u` on `[a, b] × [0, 1]`, for a function `B`
-integrable on `[0, 1]`, then the action of the path at `s = b` for `G(b, ·)` is at most the action
-of the path at `s = a` for `G(a, ·)` plus `(β(b) - β(a)) ∫₀¹ B`. -/
+structures `J_z` tamed by `ω`. If `H₁ - H₀ ≤ B` along `u` on `[a, b] × [0, 1]`, for a function `B`
+integrable on `[0, 1]`, then the action of the path at `s = a` for `G(a, ·)` is at most the action
+of the path at `s = b` for `G(b, ·)` plus `(β(b) - β(a)) ∫₀¹ B`. -/
 theorem IsNondegenerate.lagrangianPathAction_le_lagrangianPathAction_add_of_linearHomotopy
     (hω : ω.IsNondegenerate) (hα : mextDeriv α.val = ω.val)
     (hH₀ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H₀))
@@ -119,16 +119,16 @@ theorem IsNondegenerate.lagrangianPathAction_le_lagrangianPathAction_add_of_line
       J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -
         ω.hamiltonianVectorField (Floer.linearHomotopy β H₀ H₁ z) (u z)) = 0)
     {B : ℝ → ℝ} (hB : IntegrableOn B (Icc 0 1))
-    (hHB : ∀ z ∈ Icc a b ×ˢ Icc 0 1, H₀ z.2 (u z) - H₁ z.2 (u z) ≤ B z.2) :
-    lagrangianPathAction α.val f₀ f₁ (fun t ↦ Floer.linearHomotopy β H₀ H₁ (b, t))
-        (fun t ↦ u (b, t)) (c₀ b) (c₁ b) ≤
-      lagrangianPathAction α.val f₀ f₁ (fun t ↦ Floer.linearHomotopy β H₀ H₁ (a, t))
-          (fun t ↦ u (a, t)) (c₀ a) (c₁ a) +
+    (hHB : ∀ z ∈ Icc a b ×ˢ Icc 0 1, H₁ z.2 (u z) - H₀ z.2 (u z) ≤ B z.2) :
+    lagrangianPathAction α.val f₀ f₁ (fun t ↦ Floer.linearHomotopy β H₀ H₁ (a, t))
+        (fun t ↦ u (a, t)) (c₀ a) (c₁ a) ≤
+      lagrangianPathAction α.val f₀ f₁ (fun t ↦ Floer.linearHomotopy β H₀ H₁ (b, t))
+          (fun t ↦ u (b, t)) (c₀ b) (c₁ b) +
         (β b - β a) * ∫ t in Icc 0 1, B t := by
-  have h := hω.lagrangianPathAction_le_lagrangianPathAction_sub_integral hα
+  have h := hω.lagrangianPathAction_le_lagrangianPathAction_add_integral hα
     (Floer.contMDiff_uncurry_linearHomotopy hβ hH₀ hH₁) hu hi₀ hf₀ hL₀ hc₀ hi₁ hf₁ hL₁ hc₁ hab hu₀
     hu₁ J hJ hfloer
-  linarith [Floer.neg_setIntegral_fderiv_linearHomotopy_le hH₀ hH₁ hβ hβm hu.continuous hab hB hHB]
+  linarith [Floer.setIntegral_fderiv_linearHomotopy_le hH₀ hH₁ hβ hβm hu.continuous hab hB hHB]
 
 /-- **The action shift of a continuation strip between its asymptotic chords.** Let `ω = dα` be a
 nondegenerate exact two-form on a finite-dimensional manifold, `H₀` and `H₁` two `C¹`
@@ -138,9 +138,9 @@ profile `β` with `β = 0` on `s ≤ a` and `β = 1` on `s ≥ b`. Let `u` be a 
 `i₀^* α = d f₀` and `i₁^* α = d f₁`, solving the Floer equation
 `∂_s u + J_z (∂_t u - X_{G_z}(u)) = 0` on `ℝ × [0, 1]` for almost complex structures `J_z` tamed by
 `ω`, whose paths `u(s, ·)` converge in `C¹` to `x₀` as `s → -∞` and to `x₁` as `s → ∞`, with the
-lifts of their endpoints converging to `p₀`, `p₁` and to `q₀`, `q₁`. If `H₀ - H₁ ≤ B` along `u` on
+lifts of their endpoints converging to `p₀`, `p₁` and to `q₀`, `q₁`. If `H₁ - H₀ ≤ B` along `u` on
 `[a, b] × [0, 1]`, for a function `B` integrable on `[0, 1]`, then
-`A_{H₁}(x₁) ≤ A_{H₀}(x₀) + ∫₀¹ B`. -/
+`A_{H₀}(x₀) ≤ A_{H₁}(x₁) + ∫₀¹ B`. -/
 theorem IsNondegenerate.lagrangianPathAction_le_lagrangianPathAction_add_of_tendsto_linearHomotopy
     (hω : ω.IsNondegenerate) (hα : mextDeriv α.val = ω.val)
     (hH₀ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H₀))
@@ -167,21 +167,21 @@ theorem IsNondegenerate.lagrangianPathAction_le_lagrangianPathAction_add_of_tend
     (hp₀ : Tendsto c₀ atBot (𝓝 p₀)) (hp₁ : Tendsto c₁ atBot (𝓝 p₁))
     (hq₀ : Tendsto c₀ atTop (𝓝 q₀)) (hq₁ : Tendsto c₁ atTop (𝓝 q₁))
     {B : ℝ → ℝ} (hB : IntegrableOn B (Icc 0 1))
-    (hHB : ∀ z ∈ Icc a b ×ˢ Icc 0 1, H₀ z.2 (u z) - H₁ z.2 (u z) ≤ B z.2) :
-    lagrangianPathAction α.val f₀ f₁ H₁ x₁ q₀ q₁ ≤
-      lagrangianPathAction α.val f₀ f₁ H₀ x₀ p₀ p₁ + ∫ t in Icc 0 1, B t := by
-  have h := hω.lagrangianPathAction_le_lagrangianPathAction_sub_integral_of_tendsto hα
+    (hHB : ∀ z ∈ Icc a b ×ˢ Icc 0 1, H₁ z.2 (u z) - H₀ z.2 (u z) ≤ B z.2) :
+    lagrangianPathAction α.val f₀ f₁ H₀ x₀ p₀ p₁ ≤
+      lagrangianPathAction α.val f₀ f₁ H₁ x₁ q₀ q₁ + ∫ t in Icc 0 1, B t := by
+  have h := hω.lagrangianPathAction_le_lagrangianPathAction_add_integral_of_tendsto hα
     (Floer.contMDiff_uncurry_linearHomotopy hβ hH₀ hH₁)
     (fun s hs ↦ Floer.linearHomotopy_eq_left_of_eq_zero (hβ₀ s hs))
     (fun s hs ↦ Floer.linearHomotopy_eq_right_of_eq_one (hβ₁ s hs)) hu hi₀ hf₀ hL₀ hc₀ hi₁ hf₁ hL₁
     hc₁ hu₀ hu₁ J hJ hfloer hlim₀ hlim₁ hp₀ hp₁ hq₀ hq₁
-  linarith [Floer.neg_setIntegral_fderiv_linearHomotopy_le_integral hH₀ hH₁ hβ hβm hβ₀ hβ₁
+  linarith [Floer.setIntegral_fderiv_linearHomotopy_le_integral hH₀ hH₁ hβ hβm hβ₀ hβ₁
     hu.continuous hB hHB]
 
 /-- **The energy bound of a continuation strip between its asymptotic chords.** Under the
 hypotheses of
 `IsNondegenerate.lagrangianPathAction_le_lagrangianPathAction_add_of_tendsto_linearHomotopy`, the
-energy of `u` is at most `A_{H₀}(x₀) - A_{H₁}(x₁) + ∫₀¹ B`. The bound depends on `u` only through
+energy of `u` is at most `A_{H₁}(x₁) - A_{H₀}(x₀) + ∫₀¹ B`. The bound depends on `u` only through
 its asymptotic chords and the bound `B`. -/
 theorem
     IsNondegenerate.lintegral_floerEnergyDensity_le_lagrangianPathAction_sub_add_of_linearHomotopy
@@ -210,17 +210,17 @@ theorem
     (hp₀ : Tendsto c₀ atBot (𝓝 p₀)) (hp₁ : Tendsto c₁ atBot (𝓝 p₁))
     (hq₀ : Tendsto c₀ atTop (𝓝 q₀)) (hq₁ : Tendsto c₁ atTop (𝓝 q₁))
     {B : ℝ → ℝ} (hB : IntegrableOn B (Icc 0 1))
-    (hHB : ∀ z ∈ Icc a b ×ˢ Icc 0 1, H₀ z.2 (u z) - H₁ z.2 (u z) ≤ B z.2) :
+    (hHB : ∀ z ∈ Icc a b ×ˢ Icc 0 1, H₁ z.2 (u z) - H₀ z.2 (u z) ≤ B z.2) :
     ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
         ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (Floer.linearHomotopy β H₀ H₁) u z) ≤
-      ENNReal.ofReal (lagrangianPathAction α.val f₀ f₁ H₀ x₀ p₀ p₁ -
-        lagrangianPathAction α.val f₀ f₁ H₁ x₁ q₀ q₁ + ∫ t in Icc 0 1, B t) := by
-  rw [hω.lintegral_floerEnergyDensity_eq_lagrangianPathAction_sub_sub_integral hα
+      ENNReal.ofReal (lagrangianPathAction α.val f₀ f₁ H₁ x₁ q₀ q₁ -
+        lagrangianPathAction α.val f₀ f₁ H₀ x₀ p₀ p₁ + ∫ t in Icc 0 1, B t) := by
+  rw [hω.lintegral_floerEnergyDensity_eq_lagrangianPathAction_sub_add_integral hα
     (Floer.contMDiff_uncurry_linearHomotopy hβ hH₀ hH₁)
     (fun s hs ↦ Floer.linearHomotopy_eq_left_of_eq_zero (hβ₀ s hs))
     (fun s hs ↦ Floer.linearHomotopy_eq_right_of_eq_one (hβ₁ s hs)) hu hi₀ hf₀ hL₀ hc₀ hi₁ hf₁ hL₁
     hc₁ hu₀ hu₁ J hJ hfloer hlim₀ hlim₁ hp₀ hp₁ hq₀ hq₁]
-  have hcurv := Floer.neg_setIntegral_fderiv_linearHomotopy_le_integral hH₀ hH₁ hβ hβm hβ₀ hβ₁
+  have hcurv := Floer.setIntegral_fderiv_linearHomotopy_le_integral hH₀ hH₁ hβ hβm hβ₀ hβ₁
     hu.continuous hB hHB
   exact ENNReal.ofReal_le_ofReal (by linarith)
 
@@ -230,11 +230,11 @@ section Compact
 
 variable [CompactSpace M]
 
-/-- **The action shift of a continuation strip is at most `E⁺(H₀ - H₁)`.** Under the hypotheses of
+/-- **The action shift of a continuation strip is at most `E⁺(H₁ - H₀)`.** Under the hypotheses of
 `IsNondegenerate.lagrangianPathAction_le_lagrangianPathAction_add_of_tendsto_linearHomotopy`
-without the bound `B`, on a compact manifold, `A_{H₁}(x₁) ≤ A_{H₀}(x₀) + E⁺(H₀ - H₁)`, where
-`E⁺(H₀ - H₁) = ∫₀¹ max_x (H₀ - H₁)(t, x) dt` (`TauCeti.hoferPlus`). In particular continuation
-strips along `H₀ ≤ H₁` do not increase the action. -/
+without the bound `B`, on a compact manifold, `A_{H₀}(x₀) ≤ A_{H₁}(x₁) + E⁺(H₁ - H₀)`, where
+`E⁺(H₁ - H₀) = ∫₀¹ max_x (H₁ - H₀)(t, x) dt` (`TauCeti.hoferPlus`). In particular continuation
+strips along `H₁ ≤ H₀` do not decrease the action from the chord at `-∞` to the chord at `+∞`. -/
 theorem IsNondegenerate.lagrangianPathAction_le_lagrangianPathAction_add_hoferPlus
     (hω : ω.IsNondegenerate) (hα : mextDeriv α.val = ω.val)
     (hH₀ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H₀))
@@ -260,10 +260,10 @@ theorem IsNondegenerate.lagrangianPathAction_le_lagrangianPathAction_add_hoferPl
       (atTop ×ˢ 𝓝[Icc 0 1] t) (𝓝 ⟨x₁ t, Manifold.curveVelocity I x₁ t⟩))
     (hp₀ : Tendsto c₀ atBot (𝓝 p₀)) (hp₁ : Tendsto c₁ atBot (𝓝 p₁))
     (hq₀ : Tendsto c₀ atTop (𝓝 q₀)) (hq₁ : Tendsto c₁ atTop (𝓝 q₁)) :
-    lagrangianPathAction α.val f₀ f₁ H₁ x₁ q₀ q₁ ≤
-      lagrangianPathAction α.val f₀ f₁ H₀ x₀ p₀ p₁ + hoferPlus (H₀ - H₁) := by
-  -- On a compact manifold `t ↦ max_x (H₀ - H₁)(t, x)` is continuous and bounds `H₀ - H₁`.
-  have hc : Continuous (uncurry (H₀ - H₁)) := hH₀.continuous.sub hH₁.continuous
+    lagrangianPathAction α.val f₀ f₁ H₀ x₀ p₀ p₁ ≤
+      lagrangianPathAction α.val f₀ f₁ H₁ x₁ q₀ q₁ + hoferPlus (H₁ - H₀) := by
+  -- On a compact manifold `t ↦ max_x (H₁ - H₀)(t, x)` is continuous and bounds `H₁ - H₀`.
+  have hc : Continuous (uncurry (H₁ - H₀)) := hH₁.continuous.sub hH₀.continuous
   rw [hoferPlus_def]
   exact hω.lagrangianPathAction_le_lagrangianPathAction_add_of_tendsto_linearHomotopy hα hH₀ hH₁ hβ
     hβm hβ₀ hβ₁ hu hi₀ hf₀ hL₀ hc₀ hi₁ hf₁ hL₁ hc₁ hu₀ hu₁ J hJ hfloer hlim₀ hlim₁ hp₀ hp₁ hq₀ hq₁
@@ -272,8 +272,8 @@ theorem IsNondegenerate.lagrangianPathAction_le_lagrangianPathAction_add_hoferPl
 
 /-- **The action shift of a continuation strip is at most the Hofer norm.** Under the hypotheses of
 `IsNondegenerate.lagrangianPathAction_le_lagrangianPathAction_add_hoferPlus`, if moreover at every
-time `t ∈ [0, 1]` there is a point `x` with `H₀(t, x) ≤ H₁(t, x)`, for instance because `H₀` and
-`H₁` agree at some point, then `A_{H₁}(x₁) ≤ A_{H₀}(x₀) + ‖H₀ - H₁‖` for the Hofer norm
+time `t ∈ [0, 1]` there is a point `x` with `H₁(t, x) ≤ H₀(t, x)`, for instance because `H₀` and
+`H₁` agree at some point, then `A_{H₀}(x₀) ≤ A_{H₁}(x₁) + ‖H₁ - H₀‖` for the Hofer norm
 `TauCeti.hoferNorm`. -/
 theorem IsNondegenerate.lagrangianPathAction_le_lagrangianPathAction_add_hoferNorm
     (hω : ω.IsNondegenerate) (hα : mextDeriv α.val = ω.val)
@@ -300,17 +300,17 @@ theorem IsNondegenerate.lagrangianPathAction_le_lagrangianPathAction_add_hoferNo
       (atTop ×ˢ 𝓝[Icc 0 1] t) (𝓝 ⟨x₁ t, Manifold.curveVelocity I x₁ t⟩))
     (hp₀ : Tendsto c₀ atBot (𝓝 p₀)) (hp₁ : Tendsto c₁ atBot (𝓝 p₁))
     (hq₀ : Tendsto c₀ atTop (𝓝 q₀)) (hq₁ : Tendsto c₁ atTop (𝓝 q₁))
-    (hsign : ∀ t ∈ Icc (0 : ℝ) 1, ∃ x, H₀ t x ≤ H₁ t x) :
-    lagrangianPathAction α.val f₀ f₁ H₁ x₁ q₀ q₁ ≤
-      lagrangianPathAction α.val f₀ f₁ H₀ x₀ p₀ p₁ + hoferNorm (H₀ - H₁) := by
-  have hle := hoferPlus_le_hoferNorm (H := H₀ - H₁) fun t ht ↦
+    (hsign : ∀ t ∈ Icc (0 : ℝ) 1, ∃ x, H₁ t x ≤ H₀ t x) :
+    lagrangianPathAction α.val f₀ f₁ H₀ x₀ p₀ p₁ ≤
+      lagrangianPathAction α.val f₀ f₁ H₁ x₁ q₀ q₁ + hoferNorm (H₁ - H₀) := by
+  have hle := hoferPlus_le_hoferNorm (H := H₁ - H₀) fun t ht ↦
     (hsign t ht).imp fun _ hx ↦ sub_nonpos.2 hx
   linarith [hω.lagrangianPathAction_le_lagrangianPathAction_add_hoferPlus hα hH₀ hH₁ hβ hβm hβ₀ hβ₁
     hu hi₀ hf₀ hL₀ hc₀ hi₁ hf₁ hL₁ hc₁ hu₀ hu₁ J hJ hfloer hlim₀ hlim₁ hp₀ hp₁ hq₀ hq₁]
 
 /-- **The energy bound of a continuation strip in terms of the Hofer norm.** Under the hypotheses
 of `IsNondegenerate.lagrangianPathAction_le_lagrangianPathAction_add_hoferPlus`, the energy of `u`
-is at most `A_{H₀}(x₀) - A_{H₁}(x₁) + E⁺(H₀ - H₁)`. So all continuation strips from `x₀` to `x₁`
+is at most `A_{H₁}(x₁) - A_{H₀}(x₀) + E⁺(H₁ - H₀)`. So all continuation strips from `x₀` to `x₁`
 have uniformly bounded energy. -/
 theorem IsNondegenerate.lintegral_floerEnergyDensity_le_lagrangianPathAction_sub_add_hoferPlus
     (hω : ω.IsNondegenerate) (hα : mextDeriv α.val = ω.val)
@@ -339,10 +339,10 @@ theorem IsNondegenerate.lintegral_floerEnergyDensity_le_lagrangianPathAction_sub
     (hq₀ : Tendsto c₀ atTop (𝓝 q₀)) (hq₁ : Tendsto c₁ atTop (𝓝 q₁)) :
     ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
         ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (Floer.linearHomotopy β H₀ H₁) u z) ≤
-      ENNReal.ofReal (lagrangianPathAction α.val f₀ f₁ H₀ x₀ p₀ p₁ -
-        lagrangianPathAction α.val f₀ f₁ H₁ x₁ q₀ q₁ + hoferPlus (H₀ - H₁)) := by
-  -- On a compact manifold `t ↦ max_x (H₀ - H₁)(t, x)` is continuous and bounds `H₀ - H₁`.
-  have hc : Continuous (uncurry (H₀ - H₁)) := hH₀.continuous.sub hH₁.continuous
+      ENNReal.ofReal (lagrangianPathAction α.val f₀ f₁ H₁ x₁ q₀ q₁ -
+        lagrangianPathAction α.val f₀ f₁ H₀ x₀ p₀ p₁ + hoferPlus (H₁ - H₀)) := by
+  -- On a compact manifold `t ↦ max_x (H₁ - H₀)(t, x)` is continuous and bounds `H₁ - H₀`.
+  have hc : Continuous (uncurry (H₁ - H₀)) := hH₁.continuous.sub hH₀.continuous
   rw [hoferPlus_def]
   exact hω.lintegral_floerEnergyDensity_le_lagrangianPathAction_sub_add_of_linearHomotopy hα hH₀
     hH₁ hβ hβm hβ₀ hβ₁ hu hi₀ hf₀ hL₀ hc₀ hi₁ hf₁ hL₁ hc₁ hu₀ hu₁ J hJ hfloer hlim₀ hlim₁ hp₀ hp₁

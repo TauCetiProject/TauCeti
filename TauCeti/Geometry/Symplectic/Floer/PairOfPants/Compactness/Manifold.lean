@@ -31,7 +31,7 @@ Two inputs combine.
   and the energy identity on the pair of pants
   (`TauCeti.SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_pairOfPantsPerturbation`)
   bounds the energy over `S` by its topological part
-  `∫_S u^*ω + ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt` plus `B₀ + B₁ + B_∞`. Since the energy density of a
+  `∫_S u^*ω - ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt` plus `B₀ + B₁ + B_∞`. Since the energy density of a
   solution is nonnegative where the structures are tamed, this bounds the energy over every part
   of `S`.
 * **Compactness in a symplectic chart.** Read in the chart, the perturbation has the Hamiltonians
@@ -306,7 +306,7 @@ chart, `dφ_x ∘ J(z, x) = J'(z, φ x) ∘ dφ_x` for `z ∈ D` and `x ∈ C`, 
 containing `D × φ(C)`. There is a threshold `δ > 0` with the following property. Let `uₖ` be `C³`
 solutions of `(du - X_K)^{0,1} = 0` on `S` for `J(z, u)`, whose end loops `t ↦ uₖ(φ_q(±R + i t))`
 converge pointwise to loops `xₖ(q)` as `R → ∞`, with integrable area density and topological
-energy `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ(q)(t)) dt ≤ A`, and with `uₖ(Ω) ⊆ C` for an open
+energy `∫_S uₖ^*ω - ∑ q, ±∫₀¹ H_q(t, xₖ(q)(t)) dt ≤ A`, and with `uₖ(Ω) ⊆ C` for an open
 `Ω ⊆ D`; finiteness of their energy is not assumed. Then there are a subsequence `ψ`, a finite
 set `Z ⊆ Ω` with `#Z * δ ≤ A + B₀ + B₁ + B_∞`, and a map `v`, continuous on `Ω \ Z` with values
 in `C`, such that along `ψ` every disc about a point of `Z` eventually carries energy at least
@@ -344,7 +344,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_subseq_off_finset_pairOfPant
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
       (∀ k, (∫ z in thricePuncturedSphereReal, (SmoothBundleForm.eval₂ ω (u k z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) +
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) -
         ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x k q t) ≤ A) →
       (∀ k, MapsTo (u k) Ω C) →
       ∃ (ψ : ℕ → ℕ) (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M), StrictMono ψ ∧

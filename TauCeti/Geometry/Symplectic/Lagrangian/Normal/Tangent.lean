@@ -13,8 +13,8 @@ public import TauCeti.Geometry.Symplectic.Lagrangian.Normal.Basic
 
 At a point of a Lagrangian immersion `f : N → M`, the quotient of the ambient
 tangent space by `range (df)` is canonically the continuous dual of the source
-tangent space. The identification is `[n] ↦ (v ↦ σ(df v, n))`; in particular it
-uses the sign appropriate to the canonical form `ω = -dλ` on a cotangent bundle.
+tangent space. The identification is `[n] ↦ (v ↦ σ(df v, n))`; along the zero section of a
+cotangent bundle, with its canonical form `ω = dλ`, it sends a vertical covector to its negative.
 For a map with Lagrangian tangent images, the differential need only be injective
 at the point in question. Thus it also applies to embeddings and does not impose
 compactness, closedness of the two-form, or a choice of transverse complement.

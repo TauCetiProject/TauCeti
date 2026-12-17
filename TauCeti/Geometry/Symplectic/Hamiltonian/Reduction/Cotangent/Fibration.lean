@@ -60,12 +60,12 @@ made for maps `ρ` and `ρ_c` with the properties of the two orbit projections t
 * **The forms.** Let `β_c` be a two-form on `B_c` with `ρ_c^* β_c = dα`. For the orbit projection
   of `G_c` this is the magnetic term: `dα` is `G_c`-invariant and vanishes on the `G_c`-orbit
   directions, and it lives on `Q ⧸ G_c`, not on `Q ⧸ G`. Along every smooth family `f` in
-  `μ⁻¹(c)` the fibration reduction map pulls the product form `pr₁^* ω_B + pr₂^* β_c` of
+  `μ⁻¹(c)` the fibration reduction map pulls the product form `pr₁^* ω_B - pr₂^* β_c` of
   `T*B × B_c` (`TauCeti.SmoothTwoForm.prod`) back to the canonical symplectic form of `T*Q`
   (`TauCeti.CotangentBundle.mpullback_fibrationReductionMap_comp_prod_symplecticForm`). Indeed the
-  magnetic reduction map pulls `ω_B` back to `ω_Q - π^* dα`, and the second factor contributes
-  `π^* ρ_c^* β_c = π^* dα`. So the form on the fibre product that corresponds to the reduced form
-  is the restriction of `pr₁^* ω_B + pr₂^* β_c`.
+  magnetic reduction map pulls `ω_B` back to `ω_Q + π^* dα`, and the second factor contributes
+  `-π^* ρ_c^* β_c = -π^* dα`. So the form on the fibre product that corresponds to the reduced form
+  is the restriction of `pr₁^* ω_B - pr₂^* β_c`.
 
 For the orbit projections of a free proper action, the hypotheses on `ρ` hold and those on `ρ_c`
 hold for the orbit projection of `G_c` on the level of sets; the fibre and image statements are
@@ -85,7 +85,7 @@ file.
 * `TauCeti.CotangentBundle.fibrationReductionMap_eq_fibrationReductionMap_iff`: on `μ⁻¹(c)` the
   fibres are the `G_c`-orbits.
 * `TauCeti.CotangentBundle.mpullback_fibrationReductionMap_comp_prod_symplecticForm`: the map
-  pulls `pr₁^* ω_B + pr₂^* β_c` back to the canonical symplectic form along the level.
+  pulls `pr₁^* ω_B - pr₂^* β_c` back to the canonical symplectic form along the level.
 * `ProperSMul.fibrationReductionMap_eq_fibrationReductionMap_iff_quotientMk`,
   `ProperSMul.image_fibrationReductionMap_preimage_momentMap_quotientMk`: the same for the orbit
   projections of `G` and of `G_c`.
@@ -186,7 +186,7 @@ theorem contMDiff_fibrationReductionMap_comp (hρ : IsSubmersion I IB ∞ ρ)
 submersion with boundaryless source, `ρ_c` a smooth map and `β_c` a two-form on `B_c` with
 `ρ_c^* β_c = dα`. Along a smooth family `f` of covectors `p` at `q` such that `p + α_q` vanishes on
 the vertical tangent vectors of `ρ`, the fibration reduction map pulls the product form
-`pr₁^* ω_B + pr₂^* β_c` of `T*B × B_c` back to the canonical symplectic form of `T*Q`. -/
+`pr₁^* ω_B - pr₂^* β_c` of `T*B × B_c` back to the canonical symplectic form of `T*Q`. -/
 theorem mpullback_fibrationReductionMap_comp_prod_symplecticForm [IsManifold IBc ∞ Bc]
     [IsManifold IX ∞ X] (hρ : IsSubmersion I IB ∞ ρ) (hρc : ContMDiff I IBc ∞ ρc)
     {βc : SmoothTwoForm IBc Bc} (hβc : SmoothForm.mpullback ρc hρc βc = mextDerivₗ I 1 α)
@@ -194,7 +194,7 @@ theorem mpullback_fibrationReductionMap_comp_prod_symplecticForm [IsManifold IBc
     (hz : ∀ x v, mfderiv I IB ρ (f x).proj v = 0 → (f x).snd v + α.val (f x).proj ![v] = 0) :
     SmoothForm.mpullback (fibrationReductionMap I IB ρ ρc α ∘ f)
         (contMDiff_fibrationReductionMap_comp hρ hρc hf hz le_rfl)
-        (SmoothTwoForm.prod (symplecticForm IB B) βc) =
+        (SmoothTwoForm.prod (symplecticForm IB B) (-βc)) =
       SmoothForm.mpullback f hf (symplecticForm I Q) := by
   have hπ : ContMDiff IX I ∞ fun x ↦ (f x).proj := (contMDiff_proj _).comp hf
   rw [SmoothTwoForm.prod_def, map_add, SmoothForm.mpullback_mpullback,
@@ -203,9 +203,9 @@ theorem mpullback_fibrationReductionMap_comp_prod_symplecticForm [IsManifold IBc
       (contMDiff_magneticReductionMap_comp hρ hf hz le_rfl) rfl,
     mpullback_magneticReductionMap_comp_symplecticForm hρ hf hz,
     SmoothForm.mpullback_congr (f := Prod.snd ∘ fibrationReductionMap I IB ρ ρc α ∘ f) _
-      (hρc.comp hπ) rfl, ← SmoothForm.mpullback_mpullback _ _ hπ hρc, hβc]
-  -- The second factor contributes `(π ∘ f)^* dα`, cancelling the magnetic correction.
-  exact sub_add_cancel _ _
+      (hρc.comp hπ) rfl, map_neg, ← SmoothForm.mpullback_mpullback _ _ hπ hρc, hβc]
+  -- The second factor contributes `-(π ∘ f)^* dα`, cancelling the magnetic correction.
+  exact add_neg_cancel_right _ _
 
 end Smooth
 

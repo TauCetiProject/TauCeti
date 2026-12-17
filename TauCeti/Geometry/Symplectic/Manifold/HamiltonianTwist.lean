@@ -49,7 +49,7 @@ product of one twist at a point of each orbit, which fixes the points of these o
 **The construction.** Take a Darboux chart `κ : M → ℂ` centred at `p`, with `κ^* ω = σ` for the
 standard area form `ω(z, w) = Re z Im w - Im z Re w` (`TauCeti.stdComplexSymplecticForm`). For a
 smooth cutoff `k` equal to the identity near `0` and vanishing on `[ρ² / 4, ∞)`, the radial
-Hamiltonian `-(θ / 2) k(‖z‖²)` of the profile `θ k` (`TauCeti.radialHamiltonian`) is supported
+Hamiltonian `(θ / 2) k(‖z‖²)` of the profile `θ k` (`TauCeti.radialHamiltonian`) is supported
 in a disc inside the target of `κ`, and its Hamiltonian flow on `ℂ` rotates the smaller disc where
 `k` is the identity by the angle `θ` at time one (`TauCeti.hamiltonianFlow_radialHamiltonian`).
 Read through `κ`, this time-one map is an element `Φ` of `Ham_c(M, σ)`
@@ -111,7 +111,7 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 form `σ`, and let the disc of radius `ρ` about `0` lie in its target, over `U`. For every angle `θ`
 some element of `Ham_c(M, σ)` is the identity outside a compact subset of `U`, and agrees with the
 rotation `κ⁻¹ ∘ (exp (i θ) ·) ∘ κ` over the disc of radius `ρ / 4`: the time-one map of the
-Hamiltonian flow of the radial Hamiltonian `-(θ / 2) k(‖z‖²)` (`TauCeti.radialHamiltonian`), for a
+Hamiltonian flow of the radial Hamiltonian `(θ / 2) k(‖z‖²)` (`TauCeti.radialHamiltonian`), for a
 cutoff `k` equal to the identity near `0` and vanishing for `|s| ≥ ρ² / 4`, read through `κ`. -/
 private theorem exists_mem_compactHamiltonianGroup_of_darbouxChart [FiniteDimensional ℝ E]
     {σ : SmoothTwoForm I M} (hσ : σ.IsSymplectic) {κ : PartialDiffeomorph I 𝓘(ℝ, ℂ) M ℂ ∞}

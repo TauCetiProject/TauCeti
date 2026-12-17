@@ -36,13 +36,13 @@ vector fields preserve `P`.
 * **Observables preserve polarized sections.** Let `σ` be nondegenerate, `ℏ ≠ 0`, and let `∇` be
   a connection on the trivial complex line commuting with complex scalars and with curvature
   `R(X, Y) = -(i/ℏ) σ(X, Y)`. If the Hamiltonian vector field of a smooth function `f` preserves
-  `P`, then the prequantum operator `Q_f = iℏ ∇_{X_f} + f` sends `C²` polarized sections to
+  `P`, then the prequantum operator `Q_f = -iℏ ∇_{X_f} + f` sends `C²` polarized sections to
   polarized sections (`TauCeti.SmoothTwoForm.isPolarizedSection_prequantumOperator`). For a local
   field `Z` tangent to `P`,
-  `∇_Z (Q_f s) = iℏ (R(Z, X_f) s + ∇_{X_f} ∇_Z s + ∇_{[Z, X_f]} s) + f ∇_Z s + Z(f) s`,
+  `∇_Z (Q_f s) = -iℏ (R(Z, X_f) s + ∇_{X_f} ∇_Z s + ∇_{[Z, X_f]} s) + f ∇_Z s + Z(f) s`,
   where `∇_Z s` vanishes near the point, `[Z, X_f] = -[X_f, Z]` is again tangent to `P`, and
-  `iℏ R(Z, X_f) s = -Z(f) s` cancels the last term. This applies to the exact prequantum line
-  `d + iθ/ℏ` with `σ = -dθ`
+  `-iℏ R(Z, X_f) s = -Z(f) s` cancels the last term. This applies to the exact prequantum line
+  `d - iθ/ℏ` with `σ = dθ`
   (`TauCeti.SmoothTwoForm.isPolarizedSection_prequantumOperator_exactPrequantumConnection`).
 * For a coisotropic distribution, such as a real polarization, the Hamiltonian vector field of a
   basic function `a` is tangent to `P`, so `Q_a` acts on polarized sections by multiplication by
@@ -230,7 +230,7 @@ variable [FiniteDimensional ℝ E]
 /-- **Observables preserve polarized sections.** Let `σ` be nondegenerate, `ℏ ≠ 0`, and let `∇`
 be a `C¹` connection on the trivial complex line which commutes with complex scalars and has
 curvature `R(X, Y) s = -(i/ℏ) σ(X, Y) s`. If the Hamiltonian vector field of a smooth function
-`f` preserves the distribution `P`, then the prequantum operator `Q_f = iℏ ∇_{X_f} + f` sends a
+`f` preserves the distribution `P`, then the prequantum operator `Q_f = -iℏ ∇_{X_f} + f` sends a
 `C²` section polarized along `P` to a section polarized along `P`. -/
 theorem isPolarizedSection_prequantumOperator (hσ : σ.IsNondegenerate) (hℏ : ℏ ≠ 0)
     [CovariantDerivative.ContMDiffCovariantDerivative cov 1]
@@ -261,12 +261,12 @@ theorem isPolarizedSection_prequantumOperator (hσ : σ.IsNondegenerate) (hℏ :
     rw [mlieBracket_swap_apply, map_neg, hsP hU hbr
       (fun y hy ↦ preservesDistribution_iff.1 hfP hU hZ hZP y hy) x hx,
       neg_zero]
-  -- `σ(Z, X_f) = -σ(X_f, Z) = -Z(f)`.
-  have hσZX : σ.val x ![Z x, X x] = -mvfderiv I f x (Z x) := by
+  -- `σ(Z, X_f) = -σ(X_f, Z) = Z(f)`.
+  have hσZX : σ.val x ![Z x, X x] = mvfderiv I f x (Z x) := by
     rw [← SmoothBundleForm.eval₂_apply, SmoothBundleForm.eval₂_swap,
-      hσ.eval₂_hamiltonianVectorField]
+      hσ.eval₂_hamiltonianVectorField, neg_neg]
   -- The curvature identity along `Z` and `X_f` therefore reduces to
-  -- `∇_Z (∇_{X_f} s) = -(σ(Z, X_f)/ℏ) i s = (Z(f)/ℏ) i s`.
+  -- `∇_Z (∇_{X_f} s) = -(σ(Z, X_f)/ℏ) i s = -(Z(f)/ℏ) i s`.
   have hcurv := hR x Z X ((hZat hx).mdifferentiableAt (by simp))
     ((hX x).mdifferentiableAt (by simp))
   rw [CovariantDerivative.curvatureOperator_apply, hZs', hbrs, hσZX] at hcurv
@@ -281,11 +281,11 @@ theorem isPolarizedSection_prequantumOperator (hσ : σ.IsNondegenerate) (hℏ :
   linear_combination (mvfderiv I f x (Z x) : ℂ) * s x * Complex.I_sq
 
 /-- **Observables preserve polarized sections of the exact prequantum line.** If `σ` is
-nondegenerate, `σ = -dθ` and `ℏ ≠ 0`, then for a smooth function `f` whose Hamiltonian vector
-field preserves the distribution `P`, the prequantum operator of the connection `d + iθ/ℏ` sends a
+nondegenerate, `σ = dθ` and `ℏ ≠ 0`, then for a smooth function `f` whose Hamiltonian vector
+field preserves the distribution `P`, the prequantum operator of the connection `d - iθ/ℏ` sends a
 `C²` section polarized along `P` to a section polarized along `P`. -/
 theorem isPolarizedSection_prequantumOperator_exactPrequantumConnection (hσ : σ.IsNondegenerate)
-    (hℏ : ℏ ≠ 0) (θ : SmoothForm I M ℝ 1) (hθ : ∀ x, mextDeriv θ.val x = -σ.val x)
+    (hℏ : ℏ ≠ 0) (θ : SmoothForm I M ℝ 1) (hθ : ∀ x, mextDeriv θ.val x = σ.val x)
     (hf : ContMDiff I 𝓘(ℝ) ∞ f) (hfP : σ.PreservesDistribution P f)
     (hs : ContMDiff I 𝓘(ℝ, ℂ) 2 s)
     (hsP : (exactPrequantumConnection θ ℏ).IsPolarizedSection P s) :
@@ -293,7 +293,7 @@ theorem isPolarizedSection_prequantumOperator_exactPrequantumConnection (hσ : �
       (σ.prequantumOperator (exactPrequantumConnection θ ℏ) ℏ f s) :=
   isPolarizedSection_prequantumOperator hσ hℏ
     (fun c t ↦ exactPrequantumConnection_const_smul θ ℏ t c)
-    (fun x _ _ hX hY ↦ curvatureOperator_exactPrequantumConnection_of_mextDeriv_eq_neg θ σ ℏ
+    (fun x _ _ hX hY ↦ curvatureOperator_exactPrequantumConnection_of_mextDeriv_eq θ σ ℏ
       (hθ x) hX hY (hs x)) hf hfP hs hsP
 
 /-- **Basic functions act on polarized sections by multiplication.** For a coisotropic

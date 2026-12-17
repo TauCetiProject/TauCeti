@@ -19,8 +19,7 @@ local hypotheses needed by later constructions, while the global theorem is the 
 used by de Rham cohomology; in particular pullback preserves closed forms
 (`TauCeti.IsSmoothForm.mextDeriv_mpullback_eq_zero`).
 If a map pulls a one-form `θ` back to the differential `dp` of a function, it pulls `-θ` back to
-`d(-p)` (`TauCeti.mpullback_neg_eq_mextDeriv_ofFunction_neg`), as when the primitive of a
-symplectic form `σ = -dθ` is taken to be `-θ`.
+`d(-p)` (`TauCeti.mpullback_neg_eq_mextDeriv_ofFunction_neg`).
 
 For a map from a subset `s` of a normed space, such as a cylinder `s ×ˢ Icc 0 1` or a simplex,
 the within-set pullback commutes with the flat exterior derivative within `s`

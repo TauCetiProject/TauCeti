@@ -17,7 +17,7 @@ Let `ω` be a nondegenerate two-form on a closed manifold `M`, such as a closed 
 and let `K` be the perturbation `TauCeti.Floer.PSSPlane.perturbation` of a PSS plane `p` with end
 sign `ε`, given by a period-one `C³` Hamiltonian `H` with `|H| ≤ B`. A sequence of PSS planes
 `uₖ : ℂ → M`, solutions of `(du - X_K)^{0,1} = 0` whose capped end actions `aₖ` satisfy
-`ε aₖ ≤ A`, has a subsequence which converges on the plane off a finite set `Z` of bubbling
+`-ε aₖ ≤ A`, has a subsequence which converges on the plane off a finite set `Z` of bubbling
 points, with energy densities eventually bounded near every point off `Z`: in the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate`, this is
 `exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_pssPlanePerturbation_univ`,
@@ -43,7 +43,7 @@ counterpart for PSS planes of the theorem for pairs of pants,
 in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Regularity`.
 
 No energy is lost off the bubbling points. By the energy identity of a PSS plane, each `uₖ` has
-Floer energy at most `ε aₖ + B ≤ A + B` (in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
+Floer energy at most `-ε aₖ + B ≤ A + B` (in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
 `lintegral_floerEnergyDensity_pssPlanePerturbation_le`), and its energy density is continuous, so
 it is integrable over the plane. Since the energy densities converge locally uniformly off `Z` and
 energy at least `δ` concentrates at each point of `Z`, a further subsequence assigns to every point
@@ -117,7 +117,7 @@ is the end lift of the positive plane in real coordinates. Let `e : M → F` be 
 into a normed space, such as the Whitney embedding. There is a threshold `δ > 0` with the following
 property. Let `uₖ` be smooth solutions of `(du - X_K)^{0,1} = 0` on the plane for `J(z, u)`, whose
 end loops along the circles `‖w‖ = exp (2πR)`, each capped by the disc `uₖ ∘ endDisc R` of the
-plane that it bounds, have capped actions converging to `aₖ` as `R → ∞`, with `ε aₖ ≤ A`. Then
+plane that it bounds, have capped actions converging to `aₖ` as `R → ∞`, with `-ε aₖ ≤ A`. Then
 there are a subsequence `φ`, a finite set `Z` of the plane with `#Z * δ ≤ A + B` and a map `v`
 such that, along `φ`,
 
@@ -148,7 +148,7 @@ theorem
       (∀ k, Tendsto (fun R ↦ cappedLoopAction ω.val H (fun t ↦ u k (equivRealProdCLM
         (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) (u k ∘ p.endDisc R)) atTop
           (𝓝 (a k))) →
-      (∀ k, p.endSign * a k ≤ A) →
+      (∀ k, -(p.endSign * a k) ≤ A) →
       ∃ (φ : ℕ → ℕ) (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M), StrictMono φ ∧
         Z.card * δ ≤ A + B ∧
         (∀ z ∈ Z, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε, ω.floerEnergyDensity
@@ -203,7 +203,7 @@ hypotheses of
 there is a threshold `δ > 0` with the following property. Let `uₖ` be smooth solutions of
 `(du - X_K)^{0,1} = 0` on the plane for `J(z, u)`, whose end loops along the circles
 `‖w‖ = exp (2πR)`, each capped by the disc `uₖ ∘ endDisc R` of the plane that it bounds, have capped
-actions converging to `aₖ` as `R → ∞`, with `ε aₖ ≤ A`. Then there are a subsequence `φ`, a finite
+actions converging to `aₖ` as `R → ∞`, with `-ε aₖ ≤ A`. Then there are a subsequence `φ`, a finite
 set `Z` of the plane, a map `v` and masses `m` such that, along `φ`,
 
 * every disc about a point of `Z` eventually carries energy at least `δ`;
@@ -237,7 +237,7 @@ exists_pos_forall_tendsto_setIntegral_floerEnergyDensity_ball_subseq_off_finset_
       (∀ k, Tendsto (fun R ↦ cappedLoopAction ω.val H (fun t ↦ u k (equivRealProdCLM
         (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) (u k ∘ p.endDisc R)) atTop
           (𝓝 (a k))) →
-      (∀ k, p.endSign * a k ≤ A) →
+      (∀ k, -(p.endSign * a k) ≤ A) →
       ∃ (φ : ℕ → ℕ) (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M) (m : ℝ × ℝ → ℝ), StrictMono φ ∧
         (∀ z ∈ Z, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε, ω.floerEnergyDensity
           (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)

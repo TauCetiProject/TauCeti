@@ -30,9 +30,9 @@ integrals along `x_q`. Since `K` is `H_q(t) dt` beyond the height `2` on each en
 identity for data cylindrical on the ends
 (`SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_of_eq_smul_endAngularForm`) gives
 
-`∫_S E = ∫_S u^*ω + ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt - ∫_S R_K(u)`,
+`∫_S E = ∫_S u^*ω - ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt + ∫_S R_K(u)`,
 
-the identity `E = ∫ u^*ω + ∫_∂ K(u) - ∫ R_K(u)` with the boundary term evaluated at the asymptotic
+the identity `E = ∫ u^*ω - ∫_∂ K(u) + ∫ R_K(u)` with the boundary term evaluated at the asymptotic
 orbits, with the sign `+` on the input ends `0`, `1` and `-` on the output end `∞`. Hence the
 energy differs from this topological part by at most `B₀ + B₁ + B_∞` for bounds `|H_q| ≤ B_q`.
 For a solution of the Floer equation with tamed almost complex structures the energy density is
@@ -40,10 +40,10 @@ nonnegative, so on a manifold target it is integrable as soon as the area densit
 topological part is at least `-(B₀ + B₁ + B_∞)`. Once the area is expressed
 through the actions of capped orbits and the product class, this becomes the lower bound on the
 valuation of the output monomials of the pair-of-pants product. By the one-sided curvature bound
-`SmoothTwoForm.sum_mul_integral_le_setIntegral_hamiltonianCurvature_pairOfPantsPerturbation`, the
-constant `-(B₀ + B₁ + B_∞)` may be replaced by `∫₀¹ h_0 + ∫₀¹ h_1 - ∫₀¹ h_∞` for functions of time
-with `h_q ≤ H_q` on the inputs and `H_∞ ≤ h_∞` on the output. Both sides of the resulting bound
-change by `∑ q, ±∫₀¹ c_q` under a change of normalization `H_q ↦ H_q + c_q(t)`,
+`SmoothTwoForm.setIntegral_hamiltonianCurvature_pairOfPantsPerturbation_le_sum_mul_integral`, the
+constant `-(B₀ + B₁ + B_∞)` may be replaced by `-∫₀¹ h_0 - ∫₀¹ h_1 + ∫₀¹ h_∞` for functions of
+time with `H_q ≤ h_q` on the inputs and `h_∞ ≤ H_∞` on the output. Both sides of the resulting bound
+change by `-∑ q, ±∫₀¹ c_q` under a change of normalization `H_q ↦ H_q + c_q(t)`,
 `h_q ↦ h_q + c_q(t)`.
 
 The results are stated for a manifold target, and the vector-space statements are their
@@ -77,16 +77,16 @@ specializations to the constant form `SymplecticForm.constSmooth`.
 * `SmoothTwoForm.IsNondegenerate.abs_integral_floerEnergyDensity_pairOfPantsPerturbation_sub_le`,
   `SymplecticForm.abs_integral_floerEnergyDensity_pairOfPantsPerturbation_sub_le`: the resulting
   energy bound.
-* `SmoothTwoForm.IsNondegenerate.neg_sum_le_integral_add_sum_of_isComplexLinearMap`,
-  `SymplecticForm.neg_sum_le_integral_add_sum_of_isComplexLinearMap`: the lower bound on the
+* `SmoothTwoForm.IsNondegenerate.neg_sum_le_integral_sub_sum_of_isComplexLinearMap`,
+  `SymplecticForm.neg_sum_le_integral_sub_sum_of_isComplexLinearMap`: the lower bound on the
   topological energy of a Floer solution.
 * `SmoothTwoForm.IsNondegenerate.setIntegral_floerEnergyDensity_pairOfPantsPerturbation_le`: the
   energy of a Floer solution over any part of the pair of pants is at most its topological energy
   plus `B₀ + B₁ + B_∞`, the energy bound of compactness.
-* `SmoothTwoForm.IsNondegenerate.sum_mul_integral_le_integral_add_sum_of_isComplexLinearMap`,
-  `SymplecticForm.sum_mul_integral_le_integral_add_sum_of_isComplexLinearMap`: the lower bound
-  with the one-sided constant `∫₀¹ h_0 + ∫₀¹ h_1 - ∫₀¹ h_∞` for functions of time `h_q ≤ H_q` on
-  the inputs and `H_∞ ≤ h_∞` on the output, which is invariant under a change of normalization
+* `SmoothTwoForm.IsNondegenerate.neg_sum_mul_integral_le_integral_sub_sum_of_isComplexLinearMap`,
+  `SymplecticForm.neg_sum_mul_integral_le_integral_sub_sum_of_isComplexLinearMap`: the lower bound
+  with the one-sided constant `-∫₀¹ h_0 - ∫₀¹ h_1 + ∫₀¹ h_∞` for functions of time `H_q ≤ h_q` on
+  the inputs and `h_∞ ≤ H_∞` on the output, which is invariant under a change of normalization
   `H_q ↦ H_q + c_q(t)`, `h_q ↦ h_q + c_q(t)`.
 
 ## References
@@ -316,7 +316,7 @@ in the global coordinate `z = s + i t` of `ℂ`. Let `u` be a map which is `C¹`
 `t ↦ u(φ_q(±R + i t))` along the circles of the end `q` converge pointwise to loops `x_q` as
 `R → ∞`, and whose Floer energy density and symplectic area density are integrable over `S`. Then
 
-`∫_S E = ∫_S u^*ω + ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt - ∫_S R_K(u)`,
+`∫_S E = ∫_S u^*ω - ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt + ∫_S R_K(u)`,
 
 with the sign `+` on the input ends `0`, `1` and `-` on the output end `∞`. The middle term is the
 boundary integral `∫_∂ K(u)` at the asymptotic orbits, and the curvature term is integrable
@@ -341,8 +341,8 @@ theorem IsNondegenerate.integral_floerEnergyDensity_pairOfPantsPerturbation
         u z =
       (∫ z in thricePuncturedSphereReal,
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
-        (∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x q t)) -
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
+        (∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x q t)) +
         ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
           (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
@@ -406,7 +406,7 @@ theorem IsNondegenerate.integrableOn_floerEnergyDensity_pairOfPantsPerturbation
 
 /-- **The energy bound on the pair of pants, for a manifold target.** Under the hypotheses of
 `SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_pairOfPantsPerturbation`, the Floer
-energy over `S` differs from its topological part, the symplectic area plus the Hamiltonian terms
+energy over `S` differs from its topological part, the symplectic area minus the Hamiltonian terms
 at the asymptotic orbits, by at most `B₀ + B₁ + B_∞`. -/
 theorem IsNondegenerate.abs_integral_floerEnergyDensity_pairOfPantsPerturbation_sub_le
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
@@ -428,10 +428,10 @@ theorem IsNondegenerate.abs_integral_floerEnergyDensity_pairOfPantsPerturbation_
         u z) -
       (∫ z in thricePuncturedSphereReal,
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
         ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x q t)| ≤ ∑ q, B q := by
-  have hsub (a b c : ℝ) : a + b - c - a - b = -c := by ring
-  rw [hω.integral_floerEnergyDensity_pairOfPantsPerturbation hH hHs hB hu hx hE hA, hsub, abs_neg]
+  have hsub (a b c : ℝ) : a - b + c - a + b = c := by ring
+  rw [hω.integral_floerEnergyDensity_pairOfPantsPerturbation hH hHs hB hu hx hE hA, hsub]
   exact abs_setIntegral_hamiltonianCurvature_pairOfPantsPerturbation_le ω hH hHs hB u _
 
 /-- **The topological energy of a pair-of-pants solution is bounded below, for a manifold
@@ -440,9 +440,9 @@ structures `J z` on the tangent spaces `T_{u(z)} M` tamed by the two-form, under
 `SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_pairOfPantsPerturbation` other than the
 integrability of its energy density, which follows
 (`SmoothTwoForm.IsNondegenerate.integrableOn_floerEnergyDensity_pairOfPantsPerturbation`). Since its
-energy is nonnegative, its symplectic area plus the Hamiltonian terms at the asymptotic orbits is
+energy is nonnegative, its symplectic area minus the Hamiltonian terms at the asymptotic orbits is
 at least `-(B₀ + B₁ + B_∞)`. -/
-theorem IsNondegenerate.neg_sum_le_integral_add_sum_of_isComplexLinearMap
+theorem IsNondegenerate.neg_sum_le_integral_sub_sum_of_isComplexLinearMap
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
     {B : Puncture → ℝ} (hB : ∀ q t x, |H q t x| ≤ B q) {u : ℝ × ℝ → M}
@@ -463,7 +463,7 @@ theorem IsNondegenerate.neg_sum_le_integral_add_sum_of_isComplexLinearMap
     -∑ q, B q ≤
       (∫ z in thricePuncturedSphereReal,
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
         ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x q t) := by
   have hE := hω.integrableOn_floerEnergyDensity_pairOfPantsPerturbation hH hHs hB hu hx hA hJ
     hfloer
@@ -475,10 +475,10 @@ theorem IsNondegenerate.neg_sum_le_integral_add_sum_of_isComplexLinearMap
 
 /-- **The energy of a Floer pair of pants over any part of the domain, for a manifold target.**
 Under the hypotheses of
-`SmoothTwoForm.IsNondegenerate.neg_sum_le_integral_add_sum_of_isComplexLinearMap`, the energy of
+`SmoothTwoForm.IsNondegenerate.neg_sum_le_integral_sub_sum_of_isComplexLinearMap`, the energy of
 the solution over any part `Ω` of `S` is at most its topological energy plus `B₀ + B₁ + B_∞`:
 
-`∫_Ω ρ(u) ≤ ∫_S u^*ω + ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt + ∑ q, B_q`.
+`∫_Ω ρ(u) ≤ ∫_S u^*ω - ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt + ∑ q, B_q`.
 
 The energy density is nonnegative, since the structures are tamed, so the energy over `Ω` is at
 most the energy over `S`, which the energy identity bounds. This is the energy bound with which
@@ -508,7 +508,7 @@ theorem IsNondegenerate.setIntegral_floerEnergyDensity_pairOfPantsPerturbation_l
         (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I) u z ≤
       (∫ z in thricePuncturedSphereReal,
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
         (∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x q t)) + ∑ q, B q := by
   have hE := hω.integrableOn_floerEnergyDensity_pairOfPantsPerturbation hH hHs hB hu hx hA hJ
     hfloer
@@ -519,21 +519,21 @@ theorem IsNondegenerate.setIntegral_floerEnergyDensity_pairOfPantsPerturbation_l
 
 /-- **The one-sided lower bound on the topological energy of a pair-of-pants solution, for a
 manifold target.** Under the hypotheses of
-`SmoothTwoForm.IsNondegenerate.neg_sum_le_integral_add_sum_of_isComplexLinearMap`, let `h_q` be
-functions of time, integrable over one period, with `h_q ≤ H_q` on the input ends and
-`H_∞ ≤ h_∞` on the output end, that is `±h_q(t) ≤ ±H_q(t, x)`. Then
+`SmoothTwoForm.IsNondegenerate.neg_sum_le_integral_sub_sum_of_isComplexLinearMap`, let `h_q` be
+functions of time, integrable over one period, with `H_q ≤ h_q` on the input ends and
+`h_∞ ≤ H_∞` on the output end, that is `±H_q(t, x) ≤ ±h_q(t)`. Then
 
-`∫₀¹ h_0 + ∫₀¹ h_1 - ∫₀¹ h_∞ ≤ ∫_S u^*ω + ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt`.
+`-∫₀¹ h_0 - ∫₀¹ h_1 + ∫₀¹ h_∞ ≤ ∫_S u^*ω - ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt`.
 
 Unlike the constant `-(B₀ + B₁ + B_∞)`, the left side changes by the same amount
-`∑ q, ±∫₀¹ c_q` as the right side under a change of normalization `H_q ↦ H_q + c_q(t)`,
+`-∑ q, ±∫₀¹ c_q` as the right side under a change of normalization `H_q ↦ H_q + c_q(t)`,
 `h_q ↦ h_q + c_q(t)`. -/
-theorem IsNondegenerate.sum_mul_integral_le_integral_add_sum_of_isComplexLinearMap
+theorem IsNondegenerate.neg_sum_mul_integral_le_integral_sub_sum_of_isComplexLinearMap
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
     {B : Puncture → ℝ} (hB : ∀ q t x, |H q t x| ≤ B q)
     {h : Puncture → ℝ → ℝ} (hh : ∀ q, IntervalIntegrable (h q) volume 0 1)
-    (hhH : ∀ q t x, q.endSign * h q t ≤ q.endSign * H q t x) {u : ℝ × ℝ → M}
+    (hHh : ∀ q t x, q.endSign * H q t x ≤ q.endSign * h q t) {u : ℝ × ℝ → M}
     (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u thricePuncturedSphereReal) {x : Puncture → ℝ → M}
     (hx : ∀ q t, Tendsto (fun R : ℝ ↦ u (Complex.equivRealProdCLM
       (q.cylindricalEndLift (↑(q.endSign * R) + ↑t * Complex.I)))) atTop (𝓝 (x q t)))
@@ -548,17 +548,17 @@ theorem IsNondegenerate.sum_mul_integral_le_integral_add_sum_of_isComplexLinearM
           (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
           u z).toLinearMap) :
-    ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, h q t ≤
+    -∑ q, q.endSign * ∫ t in (0 : ℝ)..1, h q t ≤
       (∫ z in thricePuncturedSphereReal,
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
         ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x q t) := by
   have hE := hω.integrableOn_floerEnergyDensity_pairOfPantsPerturbation hH hHs hB hu hx hA hJ
     hfloer
   have hpos := setIntegral_nonneg (μ := volume) isOpen_thricePuncturedSphereReal.measurableSet
     fun z hz ↦ floerEnergyDensity_nonneg hω (hJ z hz) (hfloer z hz)
-  have hR := ω.sum_mul_integral_le_setIntegral_hamiltonianCurvature_pairOfPantsPerturbation hH hHs
-    hh hhH hu.continuousOn
+  have hR := ω.setIntegral_hamiltonianCurvature_pairOfPantsPerturbation_le_sum_mul_integral hH hHs
+    hh hHh hu.continuousOn
   rw [hω.integral_floerEnergyDensity_pairOfPantsPerturbation hH hHs hB hu hx hE hA] at hpos
   linarith
 
@@ -578,7 +578,7 @@ be a map which is `C¹` on `S`, whose loops `t ↦ u(φ_q(±R + i t))` along the
 `q` converge pointwise to loops `x_q` as `R → ∞`, and whose Floer energy density and symplectic
 area density are integrable over `S`. Then
 
-`∫_S E = ∫_S u^*ω + ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt - ∫_S R_K(u)`,
+`∫_S E = ∫_S u^*ω - ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt + ∫_S R_K(u)`,
 
 with the sign `+` on the input ends `0`, `1` and `-` on the output end `∞`. The middle term is the
 boundary integral `∫_∂ K(u)` at the asymptotic orbits, and the curvature term is integrable
@@ -605,8 +605,8 @@ theorem integral_floerEnergyDensity_pairOfPantsPerturbation (ω : SymplecticForm
         u z =
       (∫ z in {z : ℝ × ℝ | Complex.equivRealProdCLM.symm z ≠ 0 ∧
           Complex.equivRealProdCLM.symm z ≠ 1},
-          ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag)) +
-        (∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x q t)) -
+          ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag)) -
+        (∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x q t)) +
         ∫ z in {z : ℝ × ℝ | Complex.equivRealProdCLM.symm z ≠ 0 ∧
           Complex.equivRealProdCLM.symm z ≠ 1}, ω.hamiltonianCurvature
           (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
@@ -633,7 +633,7 @@ theorem integral_floerEnergyDensity_pairOfPantsPerturbation (ω : SymplecticForm
 
 /-- **The energy bound on the pair of pants.** Under the hypotheses of
 `SymplecticForm.integral_floerEnergyDensity_pairOfPantsPerturbation`, the Floer energy over `S`
-differs from its topological part, the symplectic area plus the Hamiltonian terms at the
+differs from its topological part, the symplectic area minus the Hamiltonian terms at the
 asymptotic orbits, by at most `B₀ + B₁ + B_∞`. -/
 theorem abs_integral_floerEnergyDensity_pairOfPantsPerturbation_sub_le (ω : SymplecticForm V)
     (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContDiff ℝ 1 (uncurry (H q)))
@@ -657,18 +657,18 @@ theorem abs_integral_floerEnergyDensity_pairOfPantsPerturbation_sub_le (ω : Sym
         u z) -
       (∫ z in {z : ℝ × ℝ | Complex.equivRealProdCLM.symm z ≠ 0 ∧
           Complex.equivRealProdCLM.symm z ≠ 1},
-          ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag)) -
+          ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag)) +
         ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x q t)| ≤ ∑ q, B q := by
-  have hsub (a b c : ℝ) : a + b - c - a - b = -c := by ring
-  rw [integral_floerEnergyDensity_pairOfPantsPerturbation ω hH hHs hB hu hx hE hA, hsub, abs_neg]
+  have hsub (a b c : ℝ) : a - b + c - a + b = c := by ring
+  rw [integral_floerEnergyDensity_pairOfPantsPerturbation ω hH hHs hB hu hx hE hA, hsub]
   exact abs_setIntegral_hamiltonianCurvature_pairOfPantsPerturbation_le ω hH hHs hB u _
 
 /-- **The topological energy of a pair-of-pants solution is bounded below.** Let `u` solve the
 Floer equation `(du - X_K)^{0,1} = 0` on `S` for almost complex structures `J z` tamed by `ω`,
 under the hypotheses of `SymplecticForm.integral_floerEnergyDensity_pairOfPantsPerturbation`.
-Since its energy is nonnegative, its symplectic area plus the Hamiltonian terms at the asymptotic
+Since its energy is nonnegative, its symplectic area minus the Hamiltonian terms at the asymptotic
 orbits is at least `-(B₀ + B₁ + B_∞)`. -/
-theorem neg_sum_le_integral_add_sum_of_isComplexLinearMap (ω : SymplecticForm V)
+theorem neg_sum_le_integral_sub_sum_of_isComplexLinearMap (ω : SymplecticForm V)
     (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContDiff ℝ 1 (uncurry (H q)))
     {B : Puncture → ℝ} (hB : ∀ q t x, |H q t x| ≤ B q) {u : ℝ × ℝ → V}
     (hu : ContDiffOn ℝ 1 u {z : ℝ × ℝ | Complex.equivRealProdCLM.symm z ≠ 0 ∧
@@ -696,7 +696,7 @@ theorem neg_sum_le_integral_add_sum_of_isComplexLinearMap (ω : SymplecticForm V
     -∑ q, B q ≤
       (∫ z in {z : ℝ × ℝ | Complex.equivRealProdCLM.symm z ≠ 0 ∧
           Complex.equivRealProdCLM.symm z ≠ 1},
-          ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag)) +
+          ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag)) -
         ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x q t) := by
   have hpos := setIntegral_nonneg (μ := volume) (s := {z : ℝ × ℝ |
       Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1})
@@ -707,19 +707,19 @@ theorem neg_sum_le_integral_add_sum_of_isComplexLinearMap (ω : SymplecticForm V
   linarith [h.2]
 
 /-- **The one-sided lower bound on the topological energy of a pair-of-pants solution.** Under the
-hypotheses of `SymplecticForm.neg_sum_le_integral_add_sum_of_isComplexLinearMap`, let `h_q` be
-functions of time, integrable over one period, with `h_q ≤ H_q` on the input ends and
-`H_∞ ≤ h_∞` on the output end, that is `±h_q(t) ≤ ±H_q(t, x)`. Then
+hypotheses of `SymplecticForm.neg_sum_le_integral_sub_sum_of_isComplexLinearMap`, let `h_q` be
+functions of time, integrable over one period, with `H_q ≤ h_q` on the input ends and
+`h_∞ ≤ H_∞` on the output end, that is `±H_q(t, x) ≤ ±h_q(t)`. Then
 
-`∫₀¹ h_0 + ∫₀¹ h_1 - ∫₀¹ h_∞ ≤ ∫_S u^*ω + ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt`.
+`-∫₀¹ h_0 - ∫₀¹ h_1 + ∫₀¹ h_∞ ≤ ∫_S u^*ω - ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt`.
 
 This is the vector-space case of
-`SmoothTwoForm.IsNondegenerate.sum_mul_integral_le_integral_add_sum_of_isComplexLinearMap`. -/
-theorem sum_mul_integral_le_integral_add_sum_of_isComplexLinearMap (ω : SymplecticForm V)
+`SmoothTwoForm.IsNondegenerate.neg_sum_mul_integral_le_integral_sub_sum_of_isComplexLinearMap`. -/
+theorem neg_sum_mul_integral_le_integral_sub_sum_of_isComplexLinearMap (ω : SymplecticForm V)
     (hH : ∀ q, Periodic (H q) 1) (hHs : ∀ q, ContDiff ℝ 1 (uncurry (H q)))
     {B : Puncture → ℝ} (hB : ∀ q t x, |H q t x| ≤ B q)
     {h : Puncture → ℝ → ℝ} (hh : ∀ q, IntervalIntegrable (h q) volume 0 1)
-    (hhH : ∀ q t x, q.endSign * h q t ≤ q.endSign * H q t x) {u : ℝ × ℝ → V}
+    (hHh : ∀ q t x, q.endSign * H q t x ≤ q.endSign * h q t) {u : ℝ × ℝ → V}
     (hu : ContDiffOn ℝ 1 u {z : ℝ × ℝ | Complex.equivRealProdCLM.symm z ≠ 0 ∧
       Complex.equivRealProdCLM.symm z ≠ 1})
     {x : Puncture → ℝ → V}
@@ -742,17 +742,17 @@ theorem sum_mul_integral_le_integral_add_sum_of_isComplexLinearMap (ω : Symplec
           (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
           u z : ℝ × ℝ →ₗ[ℝ] V)) :
-    ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, h q t ≤
+    -∑ q, q.endSign * ∫ t in (0 : ℝ)..1, h q t ≤
       (∫ z in {z : ℝ × ℝ | Complex.equivRealProdCLM.symm z ≠ 0 ∧
           Complex.equivRealProdCLM.symm z ≠ 1},
-          ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag)) +
+          ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag)) -
         ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x q t) := by
   have hpos := setIntegral_nonneg (μ := volume) (s := {z : ℝ × ℝ |
       Complex.equivRealProdCLM.symm z ≠ 0 ∧ Complex.equivRealProdCLM.symm z ≠ 1})
     isOpen_thricePuncturedSphereReal.measurableSet
     fun z hz ↦ ω.floerEnergyDensity_nonneg (hJ z hz) (hfloer z hz)
-  have hR := ω.sum_mul_integral_le_setIntegral_hamiltonianCurvature_pairOfPantsPerturbation hH hHs
-    hh hhH hu.continuousOn
+  have hR := ω.setIntegral_hamiltonianCurvature_pairOfPantsPerturbation_le_sum_mul_integral hH hHs
+    hh hHh hu.continuousOn
   rw [ω.integral_floerEnergyDensity_pairOfPantsPerturbation hH hHs hB hu hx hE hA] at hpos
   linarith
 

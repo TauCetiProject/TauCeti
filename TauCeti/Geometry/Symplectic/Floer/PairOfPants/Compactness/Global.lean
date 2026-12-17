@@ -68,7 +68,7 @@ is the form of compactness that the families of the pair-of-pants product take o
 compact window of parameters, for instance the continuation family with bounded neck positions.
 The pair of pants itself is the case of a one-point parameter space,
 `exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_thricePuncturedSphereReal`, for
-solutions of topological energy `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ(q)(t)) dt ≤ A`, whose energy is
+solutions of topological energy `∫_S uₖ^*ω - ∑ q, ±∫₀¹ H_q(t, xₖ(q)(t)) dt ≤ A`, whose energy is
 then finite and need not be assumed so.
 
 Some families move their output end: the input-exchange family behind graded commutativity is
@@ -1067,7 +1067,7 @@ for `z ∈ S = ℂ ∖ {0, 1}` (read in real coordinates) and `C²` read in the 
 threshold `δ > 0` with the following property. Let `uₖ` be `C³` solutions of
 `(du - X_K)^{0,1} = 0` on `S` for `J(z, u)`, whose end loops `t ↦ uₖ(φ_q(±R + i t))` converge
 pointwise to loops `xₖ(q)` as `R → ∞`, with integrable area density and topological energy
-`∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ(q)(t)) dt ≤ A`; finiteness of their energy is not assumed.
+`∫_S uₖ^*ω - ∑ q, ±∫₀¹ H_q(t, xₖ(q)(t)) dt ≤ A`; finiteness of their energy is not assumed.
 Then there are a subsequence `φ`, a finite set `Z ⊆ S` with `#Z * δ ≤ A + B_0 + B_1 + B_∞` and a
 map `v : S \ Z → M`, continuous, such that along `φ` every disc about a point of `Z` eventually
 carries energy at least `δ`, the energy densities are eventually bounded near every point of
@@ -1101,7 +1101,7 @@ theorem exists_pos_forall_tendstoLocallyUniformlyOn_comp_subseq_off_finset_thric
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
       (∀ k, (∫ z in thricePuncturedSphereReal, (SmoothBundleForm.eval₂ ω (u k z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) +
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) -
         ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x k q t) ≤ A) →
       ∃ (φ : ℕ → ℕ) (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M), StrictMono φ ∧
         ↑Z ⊆ thricePuncturedSphereReal ∧ Z.card * δ ≤ A + ∑ q, B q ∧

@@ -24,17 +24,17 @@ Liouville, one-form `λ`: at a covector `p` over `x`, it evaluates a tangent vec
 `λ_p(v) = p(dπ v)`,
 
 where `π : T*M → M` is the bundle projection (`TauCeti.CotangentBundle.liouvilleForm`). Its
-negative exterior derivative is the canonical symplectic form `ω = -dλ`
+exterior derivative is the canonical symplectic form `ω = dλ`
 (`TauCeti.CotangentBundle.symplecticForm`).
 
 Both forms are computed in the preferred charts of `T*M`, with coordinates `(q, p)`: there `λ` is
 the linear Liouville form `λ_(q,p)(δq, δp) = p(δq)`, that is `Σ pᵢ dqᵢ`
 (`TauCeti.CotangentBundle.inChartAt_liouvilleForm`), and `ω` is the linear form
-`TauCeti.strongDualCotangentSymplecticForm`, that is `Σ dqᵢ ∧ dpᵢ`
+`TauCeti.strongDualCotangentSymplecticForm`, that is `Σ dpᵢ ∧ dqᵢ`
 (`TauCeti.CotangentBundle.inChartAt_symplecticForm_apply`). The chart formula for `λ` reduces to
 the derivative of the projection in a bundle chart,
 `Bundle.mfderiv_proj_comp_mfderivWithin_extChartAt_symm`; it gives smoothness of `λ`, and that
-of `ω` follows from the linear identity `TauCeti.neg_extDeriv_cotangentLiouvilleForm`. The sign
+of `ω` follows from the linear identity `TauCeti.extDeriv_cotangentLiouvilleForm`. The sign
 conventions are therefore those of the linear model. Consequently `ω` is closed and nondegenerate
 (`TauCeti.CotangentBundle.isSymplectic_symplecticForm`).
 
@@ -50,8 +50,8 @@ and nothing here assumes finite dimension.
 * `TauCeti.CotangentBundle.liouvilleForm_apply_eq_zero_of_mem_ker`: it vanishes on vertical
   vectors.
 * `TauCeti.CotangentBundle.mpullback_liouvilleForm`: its pullback by the section of a one-form.
-* `TauCeti.CotangentBundle.symplecticForm`: the canonical symplectic form `ω = -dλ`.
-* `TauCeti.CotangentBundle.mextDeriv_neg_liouvilleForm`: `-λ` is a primitive of `ω`.
+* `TauCeti.CotangentBundle.symplecticForm`: the canonical symplectic form `ω = dλ`.
+* `TauCeti.CotangentBundle.mextDeriv_liouvilleForm`: `λ` is a primitive of `ω`.
 * `TauCeti.CotangentBundle.inChartAt_symplecticForm_apply`: its chart formula.
 * `TauCeti.CotangentBundle.isSymplectic_symplecticForm`: `ω` is symplectic.
 * `TauCeti.CotangentBundle.isLagrangian_ker_mfderiv_proj`: the fibres of `T*M → M` are
@@ -304,31 +304,25 @@ section Symplectic
 variable [IsManifold I ∞ M]
 
 variable (I M) in
-/-- The **canonical symplectic form** `ω = -dλ` of the cotangent bundle `T*M`, where `λ` is the
+/-- The **canonical symplectic form** `ω = dλ` of the cotangent bundle `T*M`, where `λ` is the
 Liouville form `TauCeti.CotangentBundle.liouvilleForm`. In every bundle chart it is the linear
-form `TauCeti.strongDualCotangentSymplecticForm`, that is `Σ dqᵢ ∧ dpᵢ`. -/
+form `TauCeti.strongDualCotangentSymplecticForm`, that is `Σ dpᵢ ∧ dqᵢ`. -/
 def symplecticForm : SmoothTwoForm (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) (CotangentBundle I M) :=
-  -mextDerivₗ (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 1 (liouvilleForm I M)
+  mextDerivₗ (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 1 (liouvilleForm I M)
 
-/-- The canonical symplectic form is minus the bundled exterior derivative of the Liouville
-form. -/
-theorem symplecticForm_eq_neg_mextDerivₗ :
-    symplecticForm I M = -mextDerivₗ (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 1 (liouvilleForm I M) :=
+/-- The canonical symplectic form is the bundled exterior derivative of the Liouville form. -/
+theorem symplecticForm_eq_mextDerivₗ :
+    symplecticForm I M = mextDerivₗ (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 1 (liouvilleForm I M) :=
   (rfl)
 
-/-- The canonical symplectic form is minus the exterior derivative of the Liouville form. -/
-theorem symplecticForm_eq_neg_mextDeriv :
-    (symplecticForm I M).val = -mextDeriv (liouvilleForm I M).val := by
-  rw [symplecticForm, NegMemClass.coe_neg, mextDerivₗ_apply]
-
-/-- `-λ` is a primitive of the canonical symplectic form `ω = -dλ`. -/
-theorem mextDeriv_neg_liouvilleForm :
-    mextDeriv (-liouvilleForm I M).val = (symplecticForm I M).val := by
-  rw [NegMemClass.coe_neg, mextDeriv_neg, symplecticForm_eq_neg_mextDeriv]
+/-- `λ` is a primitive of the canonical symplectic form `ω = dλ`. -/
+theorem mextDeriv_liouvilleForm :
+    mextDeriv (liouvilleForm I M).val = (symplecticForm I M).val := by
+  rw [symplecticForm, mextDerivₗ_apply]
 
 /-- **Chart formula for the canonical symplectic form.** In every preferred chart of the cotangent
 bundle, the canonical symplectic form is the linear form
-`TauCeti.strongDualCotangentSymplecticForm`, `ω((δq, δp), (δq', δp')) = δp'(δq) - δp(δq')`. -/
+`TauCeti.strongDualCotangentSymplecticForm`, `ω((δq, δp), (δq', δp')) = δp(δq') - δp'(δq)`. -/
 theorem inChartAt_symplecticForm_apply (z₀ : CotangentBundle I M) {w : E × (E →L[ℝ] ℝ)}
     (hw : w ∈ (extChartAt (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) z₀).target)
     (v : Fin 2 → E × (E →L[ℝ] ℝ)) :
@@ -339,13 +333,12 @@ theorem inChartAt_symplecticForm_apply (z₀ : CotangentBundle I M) {w : E × (E
   have hd : (mextDeriv (liouvilleRough I M)).inChartAt z₀ w =
       extDerivWithin ((liouvilleRough I M).inChartAt z₀) (range (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))) w :=
     isSmoothForm_liouvilleRough.inChartAt_mextDeriv_eq z₀ hw
-  rw [symplecticForm_eq_neg_mextDeriv, coe_liouvilleForm, RoughForm.inChartAt_neg, Pi.neg_apply,
-    _root_.neg_apply, hd,
+  rw [← mextDeriv_liouvilleForm, coe_liouvilleForm, hd,
     (inChartAt_liouvilleRough_eventuallyEq z₀ hw).extDerivWithin_eq
       (inChartAt_liouvilleRough z₀ hw), extDerivWithin,
     fderivWithin_eq_fderiv huniq (differentiableAt_cotangentLiouvilleForm w),
     ← extDeriv]
-  exact neg_extDeriv_cotangentLiouvilleForm_apply w v
+  exact extDeriv_cotangentLiouvilleForm_apply w v
 
 /-- At a covector `z`, read in the preferred chart at `z` itself, where tangent vectors are their
 own coordinates, the canonical symplectic form is the linear form. -/
@@ -369,8 +362,7 @@ theorem eval₂_symplecticForm (z : CotangentBundle I M)
 /-- The canonical symplectic form of the cotangent bundle is closed and nondegenerate. -/
 theorem isSymplectic_symplecticForm : (symplecticForm I M).IsSymplectic where
   isClosed := by
-    rw [SmoothForm.isClosed_def, symplecticForm_eq_neg_mextDeriv, mextDeriv_neg,
-      SmoothForm.mextDeriv_mextDeriv, neg_zero]
+    rw [SmoothForm.isClosed_def, ← mextDeriv_liouvilleForm, SmoothForm.mextDeriv_mextDeriv]
   isNondegenerate := by
     rw [SmoothTwoForm.isNondegenerate_iff_separatingLeft]
     intro z v hv
@@ -406,7 +398,7 @@ variable {E' H' N : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [Topolog
 
 /-- **Lagrangian fibres through a symplectic local diffeomorphism.** Let `q : T*M → N` be a local
 diffeomorphism which pulls a nondegenerate two-form `σ` on `N` back to the canonical symplectic form
-`ω = -dλ`, and let `p : N → M` be a smooth map with `p ∘ q` the bundle projection. Then at every
+`ω = dλ`, and let `p : N → M` be a smooth map with `p ∘ q` the bundle projection. Then at every
 point `q z`, the kernel of the differential of `p` is a Lagrangian subspace for `σ`: the
 differential of `q` at `z` is a linear symplectomorphism carrying the vertical tangent space of
 `T*M`, which is Lagrangian, onto it. -/

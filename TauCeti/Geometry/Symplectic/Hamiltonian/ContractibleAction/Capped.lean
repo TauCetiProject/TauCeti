@@ -23,27 +23,29 @@ at its centre `x` to `γ`: `D (0, ·) = x` and `D (1, ·) = γ`, like the cone `
 vector space. It is a cap of `γ` (`TauCeti.IsCap`) run backwards. For a two-form `ω` and a
 time-dependent Hamiltonian `H`, the action of `γ` capped by `D` is
 
-`A_H(γ, D) = ∫ D^* ω + ∫₀¹ H(t, γ(t)) dt`
+`A_H(γ, D) = -∫ D^* ω + ∫₀¹ H(t, γ(t)) dt`
 
-(`TauCeti.cappedLoopAction`), the convention of capped Floer theory in which the positive ends of
-a Floer solution are its inputs, and the action increases along Floer cylinders. It is the
+(`TauCeti.cappedLoopAction`). Since `D` is a cap of `γ` run backwards, this is minus the Floer
+action `-∫ u^* ω - ∫₀¹ H(t, γ(t)) dt` of `γ` capped by `u`: the Floer action increases along Floer
+cylinders, so this action decreases along them
+(`TauCeti.SmoothTwoForm.IsNondegenerate.cappedLoopAction_le_cappedLoopAction`). It is the
 manifold counterpart of the action `TauCeti.SymplecticForm.hamiltonianAction` of a loop in a
 symplectic vector space, which caps the loop by the cone over it.
 
 * **Recapping.** Gluing a sphere `B` from a point `y` to the centre `x` of `D` gives the disc
-  `B ⋆ D` (`TauCeti.rectangleTrans B D`) of `γ`, and `A_H(γ, B ⋆ D) = ω(B) + A_H(γ, D)`
+  `B ⋆ D` (`TauCeti.rectangleTrans B D`) of `γ`, and `A_H(γ, B ⋆ D) = -ω(B) + A_H(γ, D)`
   (`TauCeti.cappedLoopAction_rectangleTrans_left`). Conversely, two discs `D` and `D'` of `γ`
   differ by the sphere `D' ⋆ D⁻¹` obtained by gluing them along `γ`, and
-  `A_H(γ, D') - A_H(γ, D) = ω(D' ⋆ D⁻¹)` (`TauCeti.cappedLoopAction_sub_cappedLoopAction`). These
-  are the recapping laws `A_H(γ, B # D) = A_H(γ, D) + ω(B)` of the abstract cap classes of
+  `A_H(γ, D') - A_H(γ, D) = -ω(D' ⋆ D⁻¹)` (`TauCeti.cappedLoopAction_sub_cappedLoopAction`). These
+  are the recapping laws `A_H(γ, B # D) = A_H(γ, D) - ω(B)` of the abstract cap classes of
   `TauCeti.Geometry.Symplectic.Floer.Cap.Basic`.
 * **Homotopy invariance.** For a closed form, the action only depends on the disc up to
   homotopy through discs of `γ` (`TauCeti.cappedLoopAction_eq_of_homotopy`), by Stokes' formula
   for a homotopy (`TauCeti.rectangleIntegral_eq_of_homotopy`).
 * **Transport along a cylinder.** For a cylinder `w` from `γ₀` to `γ₁`, the disc `D ⋆ w` caps
-  `γ₁`, and `A_H(γ₁, D ⋆ w) - A_H(γ₀, D)` is the area of `w` plus the change of the Hamiltonian
-  term (`TauCeti.cappedLoopAction_rectangleTrans_sub_cappedLoopAction`). This is how the energy
-  of a Floer cylinder becomes a difference of capped actions, in
+  `γ₁`, and `A_H(γ₁, D ⋆ w) - A_H(γ₀, D)` is minus the area of `w` plus the change of the
+  Hamiltonian term (`TauCeti.cappedLoopAction_rectangleTrans_sub_cappedLoopAction`). This is how
+  the energy of a Floer cylinder becomes a difference of capped actions, in
   `TauCeti.Geometry.Symplectic.Floer.CylinderAction`.
 * **Rotating time.** For a Hamiltonian `1`-periodic in time, rotating the time origin by `θ` in
   the Hamiltonian, the loop and the disc, `H (t + θ)`, `γ (t + θ)` and `D (s, t + θ)`, does not
@@ -55,7 +57,7 @@ symplectic vector space, which caps the loop by the cone over it.
   (`TauCeti.SymplecticForm.hamiltonianAction_add_const`).
 * **Special cases.** The constant loop capped by the constant disc has action the time average
   of `H` (`TauCeti.cappedLoopAction_const`). For an exact form `ω = dθ` the action is
-  `∫_γ θ + ∫₀¹ H(t, γ(t)) dt` for every disc (`TauCeti.cappedLoopAction_mextDeriv`). For a weakly
+  `-∫_γ θ + ∫₀¹ H(t, γ(t)) dt` for every disc (`TauCeti.cappedLoopAction_mextDeriv`). For a weakly
   exact form the action does not depend on the disc, and it is minus the action
   `TauCeti.contractibleLoopAction` of the standing convention, which caps a loop by a disc
   running from the loop to its centre and subtracts the Hamiltonian term
@@ -73,7 +75,7 @@ symplectic vector space, which caps the loop by the cone over it.
 
 * `TauCeti.cappedLoopAction_rectangleTrans_left`: the recapping law.
 * `TauCeti.cappedLoopAction_sub_cappedLoopAction`: two discs of a loop give actions differing by
-  the area of the sphere they bound.
+  minus the area of the sphere they bound.
 * `TauCeti.cappedLoopAction_eq_of_homotopy`: homotopy invariance for closed forms.
 * `TauCeti.cappedLoopAction_comp_add_right`: invariance under a rotation of the time origin.
 * `TauCeti.cappedLoopAction_rectangleTrans_sub_cappedLoopAction`: transport of the disc along a
@@ -101,15 +103,15 @@ variable {E HM M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topologica
 
 /-- The **capped action** of a loop `γ` capped by a map `D` of the plane, for a two-form `ω` and a
 time-dependent Hamiltonian `H`:
-`A_H(γ, D) = ∫ D^* ω + ∫₀¹ H(t, γ(t)) dt`, the area integral over the unit square. It is meant for
+`A_H(γ, D) = -∫ D^* ω + ∫₀¹ H(t, γ(t)) dt`, the area integral over the unit square. It is meant for
 a disc `D` bounding `γ`, a cylinder `IsLoopCylinder I D (fun _ ↦ x) γ` from the constant loop at
 its centre `x` to `γ`. -/
 def cappedLoopAction (ω : RoughForm I M ℝ 2) (H : ℝ → M → ℝ) (γ : ℝ → M) (D : ℝ × ℝ → M) : ℝ :=
-  rectangleIntegral ω D (0, 0) (1, 1) + ∫ t in 0..1, H t (γ t)
+  -rectangleIntegral ω D (0, 0) (1, 1) + ∫ t in 0..1, H t (γ t)
 
 theorem cappedLoopAction_def (ω : RoughForm I M ℝ 2) (H : ℝ → M → ℝ) (γ : ℝ → M)
     (D : ℝ × ℝ → M) :
-    cappedLoopAction ω H γ D = rectangleIntegral ω D (0, 0) (1, 1) + ∫ t in 0..1, H t (γ t) :=
+    cappedLoopAction ω H γ D = -rectangleIntegral ω D (0, 0) (1, 1) + ∫ t in 0..1, H t (γ t) :=
   (rfl)
 
 /-- The capped action only depends on the loop through its values on the unit interval. -/
@@ -124,7 +126,7 @@ theorem cappedLoopAction_congr_loop (ω : RoughForm I M ℝ 2) (H : ℝ → M �
 @[simp]
 theorem cappedLoopAction_const (ω : RoughForm I M ℝ 2) (H : ℝ → M → ℝ) (x : M) :
     cappedLoopAction ω H (fun _ ↦ x) (fun _ ↦ x) = ∫ t in 0..1, H t x := by
-  rw [cappedLoopAction_def, rectangleIntegral_const, zero_add]
+  rw [cappedLoopAction_def, rectangleIntegral_const, neg_zero, zero_add]
 
 /-- **Normalizing a Hamiltonian shifts the capped action.** Adding a function `c` of time to the
 Hamiltonian adds its time average `∫₀¹ c` to the action of every capped loop. -/
@@ -163,28 +165,28 @@ section Continuous
 variable [IsManifold I 1 M] {ω : RoughForm I M ℝ 2}
 
 /-- **The recapping law.** Gluing a cylinder `B` that ends at the centre `x` of a disc `D` of `γ`
-in front of `D` adds the area of `B` to the action. When `B` is a sphere, from a constant loop to
-the constant loop at `x`, the glued map `B ⋆ D` is again a disc of `γ`, and this is the law
-`A_H(γ, B ⋆ D) = ω(B) + A_H(γ, D)`. -/
+in front of `D` subtracts the area of `B` from the action. When `B` is a sphere, from a constant
+loop to the constant loop at `x`, the glued map `B ⋆ D` is again a disc of `γ`, and this is the law
+`A_H(γ, B ⋆ D) = -ω(B) + A_H(γ, D)`. -/
 theorem cappedLoopAction_rectangleTrans_left (hω : IsSmoothForm I 0 ω) (H : ℝ → M → ℝ)
     {B D : ℝ × ℝ → M} {β γ : ℝ → M} {x : M} (hB : IsLoopCylinder I B β fun _ ↦ x)
     (hD : IsLoopCylinder I D (fun _ ↦ x) γ) :
     cappedLoopAction ω H γ (rectangleTrans B D) =
-      rectangleIntegral ω B (0, 0) (1, 1) + cappedLoopAction ω H γ D := by
+      -rectangleIntegral ω B (0, 0) (1, 1) + cappedLoopAction ω H γ D := by
   rw [cappedLoopAction_def, cappedLoopAction_def,
     rectangleIntegral_rectangleTrans hω (hB.contMDiff.of_le one_le_two)
-      (hD.contMDiff.of_le one_le_two) fun t ↦ (hB.apply_one t).trans (hD.apply_zero t).symm,
-    add_assoc]
+      (hD.contMDiff.of_le one_le_two) fun t ↦ (hB.apply_one t).trans (hD.apply_zero t).symm]
+  ring
 
 /-- **Two discs differ by a sphere.** For two discs `D` and `D'` of the same loop `γ`, with
-centres `x` and `x'`, the difference of the actions is the area of the sphere
+centres `x` and `x'`, the difference of the actions is minus the area of the sphere
 `D' ⋆ D⁻¹` from `x'` to `x` obtained by gluing `D'` to `D` run backwards
 (`TauCeti.IsLoopCylinder.trans`, `TauCeti.IsLoopCylinder.symm`). -/
 theorem cappedLoopAction_sub_cappedLoopAction (hω : IsSmoothForm I 0 ω) (H : ℝ → M → ℝ)
     {D D' : ℝ × ℝ → M} {γ : ℝ → M} {x x' : M} (hD : IsLoopCylinder I D (fun _ ↦ x) γ)
     (hD' : IsLoopCylinder I D' (fun _ ↦ x') γ) :
     cappedLoopAction ω H γ D' - cappedLoopAction ω H γ D =
-      rectangleIntegral ω (rectangleTrans D' (D ∘ Prod.map (fun s ↦ 1 - s) id)) (0, 0) (1, 1) := by
+      -rectangleIntegral ω (rectangleTrans D' (D ∘ Prod.map (fun s ↦ 1 - s) id)) (0, 0) (1, 1) := by
   rw [cappedLoopAction_def, cappedLoopAction_def,
     rectangleIntegral_rectangleTrans hω (hD'.contMDiff.of_le one_le_two)
       (hD.symm.contMDiff.of_le one_le_two)
@@ -194,12 +196,12 @@ theorem cappedLoopAction_sub_cappedLoopAction (hω : IsSmoothForm I 0 ω) (H : �
 
 /-- **Transport of a disc along a cylinder.** For a disc `D` of `γ₀` and a cylinder `w` from `γ₀`
 to `γ₁`, the glued map `D ⋆ w` is a disc of `γ₁` (`TauCeti.IsLoopCylinder.trans`), and its action
-exceeds that of `(γ₀, D)` by the area of `w` and the change of the Hamiltonian term. -/
+exceeds that of `(γ₀, D)` by minus the area of `w` plus the change of the Hamiltonian term. -/
 theorem cappedLoopAction_rectangleTrans_sub_cappedLoopAction (hω : IsSmoothForm I 0 ω)
     (H : ℝ → M → ℝ) {D w : ℝ × ℝ → M} {γ₀ γ₁ : ℝ → M} {x : M}
     (hD : IsLoopCylinder I D (fun _ ↦ x) γ₀) (hw : IsLoopCylinder I w γ₀ γ₁) :
     cappedLoopAction ω H γ₁ (rectangleTrans D w) - cappedLoopAction ω H γ₀ D =
-      rectangleIntegral ω w (0, 0) (1, 1) + (∫ t in 0..1, H t (γ₁ t)) -
+      -rectangleIntegral ω w (0, 0) (1, 1) + (∫ t in 0..1, H t (γ₁ t)) -
         ∫ t in 0..1, H t (γ₀ t) := by
   rw [cappedLoopAction_def, cappedLoopAction_def,
     rectangleIntegral_rectangleTrans hω (hD.contMDiff.of_le one_le_two)
@@ -237,12 +239,12 @@ theorem cappedLoopAction_comp_prodMap_one_sub_eq_neg_cylinderAction [IsManifold 
 
 
 /-- For an exact form `dθ`, the capped action of a loop `γ` with any disc is
-`∫_γ θ + ∫₀¹ H(t, γ(t)) dt`, by Green's formula: the line integral along the centre of the disc
+`-∫_γ θ + ∫₀¹ H(t, γ(t)) dt`, by Green's formula: the line integral along the centre of the disc
 vanishes. -/
 theorem cappedLoopAction_mextDeriv [IsManifold I 2 M] {θ : RoughForm I M ℝ 1}
     (hθ : IsSmoothForm I 1 θ) (H : ℝ → M → ℝ) {D : ℝ × ℝ → M} {γ : ℝ → M} {x : M}
     (hD : IsLoopCylinder I D (fun _ ↦ x) γ) :
-    cappedLoopAction (mextDeriv θ) H γ D = pathIntegral θ γ 0 1 + ∫ t in 0..1, H t (γ t) := by
+    cappedLoopAction (mextDeriv θ) H γ D = -pathIntegral θ γ 0 1 + ∫ t in 0..1, H t (γ t) := by
   rw [cappedLoopAction_def, hD.rectangleIntegral_mextDeriv hθ, pathIntegral_const_curve,
     sub_zero]
 

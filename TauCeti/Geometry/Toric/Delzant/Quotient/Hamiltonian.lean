@@ -23,7 +23,7 @@ this action is a Hamiltonian torus action with moment map `β_ℝ^* μ_Δ`, wher
 (`TauCeti.Toric.IsDelzant.hamiltonianTorusData_delzantQuotientSymplecticForm`):
 
 * **Smoothness.** The torus acts smoothly on the level `Z`, by restricting the rotations
-  `z_j ↦ exp(-i θ_j) z_j` of `ℂ^ι` (`TauCeti.Toric.IsDelzant.contMDiffVAdd_delzantLevel`), and
+  `z_j ↦ exp(i θ_j) z_j` of `ℂ^ι` (`TauCeti.Toric.IsDelzant.contMDiffVAdd_delzantLevel`), and
   hence on `M_Δ` (`TauCeti.Toric.IsDelzant.contMDiffVAdd_delzantQuotient`), since the projection
   `π : Z → M_Δ` is a surjective submersion intertwining the two actions.
 * **Symplectomorphisms.** Every `θ ∈ T` preserves `ω_Δ`
@@ -38,7 +38,7 @@ this action is a Hamiltonian torus action with moment map `β_ℝ^* μ_Δ`, wher
   (`TauCeti.Toric.hamiltonianVectorField_delzantMomentMap`). Since `π^* ω_Δ = i^* ω` and
   `μ(z) = β_ℝ^* μ_Δ [z]` on `Z`
   (`TauCeti.Toric.DelzantQuotient.delzantMomentMap_eq_comp_reducedMomentMap`), this gives
-  `ω_Δ(ξ_M, dπ w) = d⟨μ_Δ, β_ℝ ξ⟩(dπ w)` for every tangent vector `w` of `Z`
+  `ω_Δ(ξ_M, dπ w) = -d⟨μ_Δ, β_ℝ ξ⟩(dπ w)` for every tangent vector `w` of `Z`
   (`TauCeti.SmoothTwoForm.eval₂_mfderiv_eq_mvfderiv_of_mpullback_eq`), and these `dπ w`
   exhaust the tangent spaces of `M_Δ`
   (`TauCeti.Toric.IsDelzant.isMomentMap_delzantQuotientSymplecticForm`).
@@ -123,7 +123,7 @@ as angle velocities `ξ : ι → ℝ`. -/
 
 /-- **The fundamental vector fields on the level are rotation generators.** For the torus acting on
 the level, the inclusion into `ℂ^ι` sends the fundamental vector field `ξ_Z(z)` of `ξ ∈ ℝ^ι` to the
-generator `weightGenerator (-ξ) z` of the rotations, which is the Hamiltonian vector field of
+generator `weightGenerator ξ z` of the rotations, which is the Hamiltonian vector field of
 `⟨μ, ξ⟩` (`TauCeti.Toric.hamiltonianVectorField_delzantMomentMap`). -/
 theorem mvfderiv_coe_fundamentalVectorField_delzantLevel (z : delzantLevel i u c) (ξ : ι → ℝ) :
     letI := hΔ.delzantLevelChartedSpace hi
@@ -133,7 +133,7 @@ theorem mvfderiv_coe_fundamentalVectorField_delzantLevel (z : delzantLevel i u c
         (fundamentalVectorField 𝓘(ℝ, Fin (Fintype.card ι + finrank ℝ V) → ℝ)
           (I := ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
           (G := Multiplicative (ι → AddCircle (2 * π))) ξ z) =
-      weightGenerator (-ξ) z := by
+      weightGenerator ξ z := by
   let _ := hΔ.delzantLevelChartedSpace hi
   have := hΔ.contMDiffVAdd_delzantLevel hi
   have hcoe := (hΔ.contMDiff_coe_delzantLevel hi (m := ∞)).mdifferentiableAt (x := z) (by simp)
@@ -193,7 +193,7 @@ theorem fundamentalVectorField_delzantQuotientMk (z : delzantLevel i u c) (ξ : 
     (fun g ↦ ?_) ξ).symm
   rw [← toAdd_vadd, ← toAdd_vadd, DelzantQuotient.vadd_mk]
 
-/-- The moment map equation `ω_Δ(ξ_M, ·) = d⟨μ_Δ, β_ℝ ξ⟩` on the Delzant quotient. -/
+/-- The moment map equation `ω_Δ(ξ_M, ·) = -d⟨μ_Δ, β_ℝ ξ⟩` on the Delzant quotient. -/
 private theorem eval₂_delzantQuotientSymplecticForm_fundamentalVectorField
     (hβ : Function.Surjective (Fintype.linearCombination ℝ fun j ↦ i (u j))) (ξ : ι → ℝ)
     (q : DelzantQuotient i u c) :
@@ -205,7 +205,7 @@ private theorem eval₂_delzantQuotientSymplecticForm_fundamentalVectorField
           (Fin (Fintype.card ι + finrank ℝ V) → ℝ))
           (I := ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
           (G := Multiplicative (ι → AddCircle (2 * π))) ξ q) v =
-      mvfderiv 𝓘(ℝ, ProperSMul.QuotientModelSpace (kernelTorusLieAlgebra i u)
+      -mvfderiv 𝓘(ℝ, ProperSMul.QuotientModelSpace (kernelTorusLieAlgebra i u)
           (Fin (Fintype.card ι + finrank ℝ V) → ℝ))
         (fun q ↦ DelzantQuotient.reducedMomentMap hβ q
           (Fintype.linearCombination ℝ (fun j ↦ i (u j)) ξ)) q v := by
@@ -218,7 +218,7 @@ private theorem eval₂_delzantQuotientSymplecticForm_fundamentalVectorField
   have := hΔ.isManifold_delzantQuotient hi
   -- In `ℂ^ι`, the generator of `ξ` is the Hamiltonian vector field of `⟨μ, ξ⟩`.
   have hX : stdSymplecticForm.constSmooth.IsHamiltonianVectorField
-      (fun y ↦ delzantMomentMap c y ξ) (weightGenerator (-ξ)) := by
+      (fun y ↦ delzantMomentMap c y ξ) (weightGenerator ξ) := by
     have h := (SymplecticForm.isNondegenerate_constSmooth stdSymplecticForm
       ).isHamiltonianVectorField_hamiltonianVectorField fun y ↦ delzantMomentMap c y ξ
     rwa [SymplecticForm.hamiltonianVectorField_constSmooth,
@@ -247,7 +247,7 @@ private theorem eval₂_delzantQuotientSymplecticForm_fundamentalVectorField
 /-- **The moment map of the torus action on the Delzant quotient.** For the action of the torus
 `(ℝ / 2πℤ)^ι` on `(M_Δ, ω_Δ)`, the reduced moment map composed with `β_ℝ : ℝ^ι → V`,
 `ξ ↦ ⟨μ_Δ, β_ℝ ξ⟩`, is a moment map of the fundamental vector fields:
-`ω_Δ(ξ_M, ·) = d⟨μ_Δ, β_ℝ ξ⟩`. -/
+`ω_Δ(ξ_M, ·) = -d⟨μ_Δ, β_ℝ ξ⟩`. -/
 theorem isMomentMap_delzantQuotientSymplecticForm
     (hβ : Function.Surjective (Fintype.linearCombination ℝ fun j ↦ i (u j))) :
     letI := hΔ.delzantQuotientChartedSpace hi

@@ -14,7 +14,7 @@ public import TauCeti.Topology.Algebra.ProperAction.Basic
 
 Let `i : N →+ V` be an integral lattice and let `(u, c)` be a facet presentation of a polytope
 `Δ = {y ∈ V* | c j ≤ ⟨y, u j⟩ for every j}`. The torus `T = (ℝ / 2πℤ)^ι` acts on `ℂ^ι` by
-`z_j ↦ exp(-i θ_j) z_j` (`TauCeti.torusRotation`), with moment map
+`z_j ↦ exp(i θ_j) z_j` (`TauCeti.torusRotation`), with moment map
 `⟨μ(z), t⟩ = Σ_j t_j (½ |z_j|² + c_j)` (`TauCeti.Toric.delzantMomentMap`). The kernel torus
 `N_Δ = ker (T → V / 2π i(N))` of `TauCeti.Toric.facetTorusHom` preserves the zero level `Z` of its
 moment map (`TauCeti.Toric.delzantLevel`), and Delzant's construction realizes `Δ` as the moment
@@ -370,13 +370,13 @@ theorem reducedMomentMap_eq_reducedMomentMap_iff {q q' : DelzantQuotient i u c} 
       have h' := congrArg (fun y : StrongDual ℝ V ↦ y (i (u j))) h
       simp only [reducedMomentMap_mk_apply] at h'
       linarith
-  refine ⟨((fun j ↦ ((-t j : ℝ) : AddCircle (2 * π)) : ι → AddCircle (2 * π)) :
+  refine ⟨((fun j ↦ ((t j : ℝ) : AddCircle (2 * π)) : ι → AddCircle (2 * π)) :
     (ι → AddCircle (2 * π)) ⧸ (facetTorusHom i u (2 * π)).ker), ?_⟩
   rw [coe_vadd_mk]
   congr 1
   ext1
   rw [coe_vadd_delzantLevel, torusRotation_coe]
-  simpa [Pi.neg_def] using ht
+  exact ht
 
 /-- **The orbit space of a Delzant quotient is its polytope.** When the real normals span `V` and
 the polytope `Δ` is bounded, as for a Delzant polytope, the reduced moment map induces a

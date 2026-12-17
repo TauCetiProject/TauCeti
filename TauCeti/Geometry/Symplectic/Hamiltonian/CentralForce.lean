@@ -18,7 +18,7 @@ import TauCeti.Analysis.Calculus.MeanValue
 # Central forces and the Kepler problem
 
 Let `V` be a finite-dimensional real inner product space, with phase space `V × V` of positions
-`q` and momenta `p` and standard symplectic form `ω₀ = Σ dqᵢ ∧ dpᵢ`. A particle of mass `m` in a
+`q` and momenta `p` and standard symplectic form `ω = Σ dpᵢ ∧ dqᵢ`. A particle of mass `m` in a
 central potential `U` has Hamiltonian `H(q, p) = ‖p‖² / (2m) + U(‖q‖)`
 (`TauCeti.centralForceHamiltonian`). Away from the collision set `q = 0`, Hamilton's equations
 read `q' = p / m`, `p' = -(U'(‖q‖) / ‖q‖) q`.
@@ -60,25 +60,25 @@ there.
 * `TauCeti.centralForceHamiltonian_smul`: isometries fixing the origin, such as rotations,
   preserve every central-force Hamiltonian.
 * `TauCeti.centralForceHamiltonian_linearIsometryEquiv`,
-  `TauCeti.stdSymplecticForm_hamiltonianVectorField_centralForceHamiltonian_linearIsometryEquiv`:
+  `TauCeti.canSymplecticForm_hamiltonianVectorField_centralForceHamiltonian_linearIsometryEquiv`:
   applying a linear isometry to positions and momenta alike preserves every central-force
   Hamiltonian and commutes with its Hamiltonian vector field.
-* `TauCeti.stdSymplecticForm_hamiltonianVectorField_centralForceHamiltonian`: Hamilton's
+* `TauCeti.canSymplecticForm_hamiltonianVectorField_centralForceHamiltonian`: Hamilton's
   equations for a central force.
 * `TauCeti.fderiv_angularMomentum_apply`: the Leibniz rule `dL(δq, δp) = L(δq, p) + L(q, δp)`.
-* `TauCeti.stdSymplecticForm_hamiltonianVectorField_angularMomentum`: angular momentum generates
+* `TauCeti.canSymplecticForm_hamiltonianVectorField_angularMomentum`: angular momentum generates
   rotations.
-* `TauCeti.stdSymplecticForm_poissonBracket_centralForceHamiltonian_angularMomentum`,
-  `TauCeti.stdSymplecticForm_poissonBracket_angularMomentum_centralForceHamiltonian`:
+* `TauCeti.canSymplecticForm_poissonBracket_centralForceHamiltonian_angularMomentum`,
+  `TauCeti.canSymplecticForm_poissonBracket_angularMomentum_centralForceHamiltonian`:
   conservation of angular momentum, `{H, L} = 0 = {L, H}`.
-* `TauCeti.stdSymplecticForm_poissonBracket_sq_sub_inner_sq_centralForceHamiltonian`:
+* `TauCeti.canSymplecticForm_poissonBracket_sq_sub_inner_sq_centralForceHamiltonian`:
   conservation of the squared angular momentum in every dimension, `{ℓ², H} = 0`.
 * `TauCeti.sq_sub_inner_sq_eq_of_hasDerivAt`: `ℓ²` is constant along integral curves of `H`.
 * `TauCeti.centralForceHamiltonian_eq_of_hasDerivAt`: `H` is constant along integral curves of `H`
   avoiding the collision set.
 * `TauCeti.hasDerivAt_reverse_hamiltonianVectorField_centralForceHamiltonian`: time reversal,
   `s ↦ (q(-s), -p(-s))` is again a motion.
-* `TauCeti.stdSymplecticForm_poissonBracket_inner_rungeLenz`: conservation of the Runge–Lenz
+* `TauCeti.canSymplecticForm_poissonBracket_inner_rungeLenz`: conservation of the Runge–Lenz
   vector, `{⟪A, e⟫, H} = 0`.
 * `TauCeti.norm_rungeLenz_eq_of_hasDerivAt_kepler`: `‖A‖` is constant along Kepler motions
   avoiding the collision set.
@@ -526,45 +526,45 @@ variable [FiniteDimensional ℝ V]
 
 /-- **Hamilton's equations for a central force.** Away from the collision set, the Hamiltonian
 vector field of `‖p‖² / (2m) + U(‖q‖)` is `(p / m, -(U'(‖q‖) / ‖q‖) q)`. -/
-theorem stdSymplecticForm_hamiltonianVectorField_centralForceHamiltonian {m : ℝ} {U : ℝ → ℝ}
+theorem canSymplecticForm_hamiltonianVectorField_centralForceHamiltonian {m : ℝ} {U : ℝ → ℝ}
     {U' : ℝ} {x : V × V} (hU : HasDerivAt U U' ‖x.1‖) (hq : x.1 ≠ 0) :
-    (stdSymplecticForm (V := V)).hamiltonianVectorField (centralForceHamiltonian m U) x =
+    (canSymplecticForm (V := V)).hamiltonianVectorField (centralForceHamiltonian m U) x =
       (m⁻¹ • x.2, -((U' / ‖x.1‖) • x.1)) :=
-  stdSymplecticForm_hamiltonianVectorField (hasFDerivAt_centralForceHamiltonian hU hq)
+  canSymplecticForm_hamiltonianVectorField (hasFDerivAt_centralForceHamiltonian hU hq)
 
 /-- **Central forces are equivariant under linear isometries.** Off the collision set, applying a
 linear isometry `φ` to positions and momenta alike commutes with the Hamiltonian vector field of a
 central-force Hamiltonian: `X_H(φ q, φ p) = (φ X_H(q, p).1, φ X_H(q, p).2)`. -/
-theorem stdSymplecticForm_hamiltonianVectorField_centralForceHamiltonian_linearIsometryEquiv
+theorem canSymplecticForm_hamiltonianVectorField_centralForceHamiltonian_linearIsometryEquiv
     {m : ℝ} {U : ℝ → ℝ} {U' : ℝ} (φ : V ≃ₗᵢ[ℝ] V) {x : V × V}
     (hU : HasDerivAt U U' ‖x.1‖) (hq : x.1 ≠ 0) :
-    (stdSymplecticForm (V := V)).hamiltonianVectorField (centralForceHamiltonian m U)
+    (canSymplecticForm (V := V)).hamiltonianVectorField (centralForceHamiltonian m U)
         (φ x.1, φ x.2) =
-      (φ ((stdSymplecticForm (V := V)).hamiltonianVectorField (centralForceHamiltonian m U) x).1,
-        φ ((stdSymplecticForm (V := V)).hamiltonianVectorField
+      (φ ((canSymplecticForm (V := V)).hamiltonianVectorField (centralForceHamiltonian m U) x).1,
+        φ ((canSymplecticForm (V := V)).hamiltonianVectorField
           (centralForceHamiltonian m U) x).2) := by
   have hU' : HasDerivAt U U' ‖φ x.1‖ := by rwa [φ.norm_map]
   have hq' : φ x.1 ≠ 0 := by simpa using hq
-  rw [stdSymplecticForm_hamiltonianVectorField_centralForceHamiltonian (x := (φ x.1, φ x.2))
-    hU' hq', stdSymplecticForm_hamiltonianVectorField_centralForceHamiltonian hU hq]
+  rw [canSymplecticForm_hamiltonianVectorField_centralForceHamiltonian (x := (φ x.1, φ x.2))
+    hU' hq', canSymplecticForm_hamiltonianVectorField_centralForceHamiltonian hU hq]
   simp [map_smul]
 
 /-- **Angular momentum generates rotations.** The Hamiltonian vector field of the angular momentum
 in the plane of `u` and `w` is `(R q, R p)` for the infinitesimal rotation
 `R z = ⟪z, u⟫ w - ⟪z, w⟫ u`. -/
-theorem stdSymplecticForm_hamiltonianVectorField_angularMomentum (u w : V) (x : V × V) :
-    (stdSymplecticForm (V := V)).hamiltonianVectorField (angularMomentum u w) x =
+theorem canSymplecticForm_hamiltonianVectorField_angularMomentum (u w : V) (x : V × V) :
+    (canSymplecticForm (V := V)).hamiltonianVectorField (angularMomentum u w) x =
       (⟪x.1, u⟫_ℝ • w - ⟪x.1, w⟫_ℝ • u, ⟪x.2, u⟫_ℝ • w - ⟪x.2, w⟫_ℝ • u) := by
-  rw [stdSymplecticForm_hamiltonianVectorField (hasFDerivAt_angularMomentum u w x), neg_sub]
+  rw [canSymplecticForm_hamiltonianVectorField (hasFDerivAt_angularMomentum u w x), neg_sub]
 
 /-- **Conservation of angular momentum.** Every component of the angular momentum Poisson-commutes
 with a central-force Hamiltonian. -/
-theorem stdSymplecticForm_poissonBracket_centralForceHamiltonian_angularMomentum {m : ℝ}
+theorem canSymplecticForm_poissonBracket_centralForceHamiltonian_angularMomentum {m : ℝ}
     {U : ℝ → ℝ} {x : V × V} (u w : V) :
-    (stdSymplecticForm (V := V)).poissonBracket (centralForceHamiltonian m U)
+    (canSymplecticForm (V := V)).poissonBracket (centralForceHamiltonian m U)
       (angularMomentum u w) x = 0 := by
-  rw [SymplecticForm.poissonBracket_eq_fderiv,
-    stdSymplecticForm_hamiltonianVectorField_angularMomentum]
+  rw [SymplecticForm.poissonBracket_eq_neg_fderiv,
+    canSymplecticForm_hamiltonianVectorField_angularMomentum, neg_eq_zero]
   -- The Hamiltonian is even along the rotation direction, so its derivative there vanishes.
   refine fderiv_apply_eq_zero_of_apply_add_smul_neg _ fun t ↦ ?_
   have hrot (z : V) :
@@ -579,34 +579,34 @@ theorem stdSymplecticForm_poissonBracket_centralForceHamiltonian_angularMomentum
 
 /-- **Conservation of angular momentum**, with the bracket in the other order: every component
 of the angular momentum Poisson-commutes with a central-force Hamiltonian, `{L, H} = 0`. -/
-theorem stdSymplecticForm_poissonBracket_angularMomentum_centralForceHamiltonian {m : ℝ}
+theorem canSymplecticForm_poissonBracket_angularMomentum_centralForceHamiltonian {m : ℝ}
     {U : ℝ → ℝ} {x : V × V} (u w : V) :
-    (stdSymplecticForm (V := V)).poissonBracket (angularMomentum u w)
+    (canSymplecticForm (V := V)).poissonBracket (angularMomentum u w)
       (centralForceHamiltonian m U) x = 0 := by
   rw [← SymplecticForm.neg_poissonBracket,
-    stdSymplecticForm_poissonBracket_centralForceHamiltonian_angularMomentum, neg_zero]
+    canSymplecticForm_poissonBracket_centralForceHamiltonian_angularMomentum, neg_zero]
 
 /-- **Conservation of the squared angular momentum.** The squared
 length `ℓ² = ‖q‖² ‖p‖² - ⟪q, p⟫²` of the angular momentum bivector Poisson-commutes with every
 central-force Hamiltonian, in every dimension and at every point of phase space. -/
-theorem stdSymplecticForm_poissonBracket_sq_sub_inner_sq_centralForceHamiltonian {m : ℝ}
+theorem canSymplecticForm_poissonBracket_sq_sub_inner_sq_centralForceHamiltonian {m : ℝ}
     {U : ℝ → ℝ} {x : V × V} :
-    (stdSymplecticForm (V := V)).poissonBracket
+    (canSymplecticForm (V := V)).poissonBracket
       (fun y : V × V ↦ ‖y.1‖ ^ 2 * ‖y.2‖ ^ 2 - ⟪y.1, y.2⟫_ℝ ^ 2)
       (centralForceHamiltonian m U) x = 0 := by
   -- At `x`, the differential of `ℓ²` is twice that of the angular momentum in the plane of `x.1`
-  -- and `x.2`, so the bracket is `-2` times a bracket of the angular momentum with the Hamiltonian.
-  have hX : (stdSymplecticForm (V := V)).hamiltonianVectorField
+  -- and `x.2`, so the bracket is `2` times a bracket of the angular momentum with the Hamiltonian.
+  have hX : (canSymplecticForm (V := V)).hamiltonianVectorField
       (fun y : V × V ↦ ‖y.1‖ ^ 2 * ‖y.2‖ ^ 2 - ⟪y.1, y.2⟫_ℝ ^ 2) x =
         (2 : ℝ) •
-          (stdSymplecticForm (V := V)).hamiltonianVectorField (angularMomentum x.1 x.2) x := by
-    rw [stdSymplecticForm_hamiltonianVectorField (hasStrictFDerivAt_sq_sub_inner_sq x).hasFDerivAt,
-      stdSymplecticForm_hamiltonianVectorField_angularMomentum, real_inner_self_eq_norm_sq,
+          (canSymplecticForm (V := V)).hamiltonianVectorField (angularMomentum x.1 x.2) x := by
+    rw [canSymplecticForm_hamiltonianVectorField (hasStrictFDerivAt_sq_sub_inner_sq x).hasFDerivAt,
+      canSymplecticForm_hamiltonianVectorField_angularMomentum, real_inner_self_eq_norm_sq,
       real_inner_self_eq_norm_sq, real_inner_comm x.2 x.1, Prod.smul_mk, Prod.mk.injEq]
     constructor <;> module
-  rw [SymplecticForm.poissonBracket_eq_neg_fderiv, hX, map_smul,
+  rw [SymplecticForm.poissonBracket_eq_fderiv, hX, map_smul,
     ← SymplecticForm.poissonBracket_eq_fderiv,
-    stdSymplecticForm_poissonBracket_centralForceHamiltonian_angularMomentum, smul_zero, neg_zero]
+    canSymplecticForm_poissonBracket_angularMomentum_centralForceHamiltonian, smul_zero]
 
 /-- **Conservation of the squared angular momentum along the motion.** Let `γ` be an integral
 curve of the Hamiltonian vector field of a central-force Hamiltonian on a preconnected set `s`
@@ -615,16 +615,16 @@ value at all times `t₀, t ∈ s`. -/
 theorem sq_sub_inner_sq_eq_of_hasDerivAt {m : ℝ} {U : ℝ → ℝ} {γ : ℝ → V × V} {s : Set ℝ}
     (hs : IsPreconnected s)
     (hγ : ∀ t ∈ s, HasDerivAt γ
-      ((stdSymplecticForm (V := V)).hamiltonianVectorField (centralForceHamiltonian m U) (γ t)) t)
+      ((canSymplecticForm (V := V)).hamiltonianVectorField (centralForceHamiltonian m U) (γ t)) t)
     {t₀ t : ℝ} (ht₀ : t₀ ∈ s) (ht : t ∈ s) :
     ‖(γ t).1‖ ^ 2 * ‖(γ t).2‖ ^ 2 - ⟪(γ t).1, (γ t).2⟫_ℝ ^ 2 =
       ‖(γ t₀).1‖ ^ 2 * ‖(γ t₀).2‖ ^ 2 - ⟪(γ t₀).1, (γ t₀).2⟫_ℝ ^ 2 :=
   -- `ℓ²` Poisson-commutes with `H`, so it is a first integral of the motion.
-  stdSymplecticForm.apply_eq_of_hasDerivWithinAt_of_poissonBracket_eq_zero
+  canSymplecticForm.apply_eq_of_hasDerivWithinAt_of_poissonBracket_eq_zero
     (F := fun y : V × V ↦ ‖y.1‖ ^ 2 * ‖y.2‖ ^ 2 - ⟪y.1, y.2⟫_ℝ ^ 2) hs
     (fun u hu ↦ (hγ u hu).hasDerivWithinAt)
     (fun u _ ↦ (hasStrictFDerivAt_sq_sub_inner_sq (γ u)).hasFDerivAt.differentiableAt)
-    (fun _ _ ↦ stdSymplecticForm_poissonBracket_sq_sub_inner_sq_centralForceHamiltonian) ht₀ ht
+    (fun _ _ ↦ canSymplecticForm_poissonBracket_sq_sub_inner_sq_centralForceHamiltonian) ht₀ ht
 
 /-- **Conservation of energy along the motion.** Let `γ` be an integral curve of the Hamiltonian
 vector field of a central-force Hamiltonian `H` on a preconnected set `s` of times, avoiding the
@@ -633,11 +633,11 @@ collision set, with `U` differentiable along it. Then `H` takes the same value a
 theorem centralForceHamiltonian_eq_of_hasDerivAt {m : ℝ} {U : ℝ → ℝ} {γ : ℝ → V × V}
     {s : Set ℝ} (hs : IsPreconnected s)
     (hγ : ∀ t ∈ s, HasDerivAt γ
-      ((stdSymplecticForm (V := V)).hamiltonianVectorField (centralForceHamiltonian m U) (γ t)) t)
+      ((canSymplecticForm (V := V)).hamiltonianVectorField (centralForceHamiltonian m U) (γ t)) t)
     (hq : ∀ t ∈ s, (γ t).1 ≠ 0) (hU : ∀ t ∈ s, DifferentiableAt ℝ U ‖(γ t).1‖) {t₀ t : ℝ}
     (ht₀ : t₀ ∈ s) (ht : t ∈ s) :
     centralForceHamiltonian m U (γ t) = centralForceHamiltonian m U (γ t₀) :=
-  stdSymplecticForm.apply_eq_of_hasDerivWithinAt_hamiltonianVectorField hs
+  canSymplecticForm.apply_eq_of_hasDerivWithinAt_hamiltonianVectorField hs
     (fun u hu ↦ (hγ u hu).hasDerivWithinAt)
     (fun u hu ↦
       (hasFDerivAt_centralForceHamiltonian (hU u hu).hasDerivAt (hq u hu)).differentiableAt)
@@ -648,14 +648,14 @@ theorem centralForceHamiltonian_eq_of_hasDerivAt {m : ℝ} {U : ℝ → ℝ} {γ
 at `‖q‖`, then the reversed motion `s ↦ (q(-s), -p(-s))` solves them at time `t`. -/
 theorem hasDerivAt_reverse_hamiltonianVectorField_centralForceHamiltonian {m : ℝ} {U : ℝ → ℝ}
     {γ : ℝ → V × V} {t : ℝ}
-    (hγ : HasDerivAt γ ((stdSymplecticForm (V := V)).hamiltonianVectorField
+    (hγ : HasDerivAt γ ((canSymplecticForm (V := V)).hamiltonianVectorField
       (centralForceHamiltonian m U) (γ (-t))) (-t))
     (hq : (γ (-t)).1 ≠ 0) (hU : DifferentiableAt ℝ U ‖(γ (-t)).1‖) :
     HasDerivAt (fun s ↦ ((γ (-s)).1, -(γ (-s)).2))
-      ((stdSymplecticForm (V := V)).hamiltonianVectorField (centralForceHamiltonian m U)
+      ((canSymplecticForm (V := V)).hamiltonianVectorField (centralForceHamiltonian m U)
         ((γ (-t)).1, -(γ (-t)).2)) t := by
-  rw [stdSymplecticForm_hamiltonianVectorField_centralForceHamiltonian hU.hasDerivAt hq] at hγ
-  rw [stdSymplecticForm_hamiltonianVectorField_centralForceHamiltonian
+  rw [canSymplecticForm_hamiltonianVectorField_centralForceHamiltonian hU.hasDerivAt hq] at hγ
+  rw [canSymplecticForm_hamiltonianVectorField_centralForceHamiltonian
     (x := ((γ (-t)).1, -(γ (-t)).2)) hU.hasDerivAt hq]
   have h := ((ContinuousLinearMap.id ℝ V).prodMap (-ContinuousLinearMap.id ℝ V)).hasFDerivAt
     |>.comp_hasDerivAt t (hγ.scomp t (hasDerivAt_neg t))
@@ -664,43 +664,35 @@ theorem hasDerivAt_reverse_hamiltonianVectorField_centralForceHamiltonian {m : �
 /-- Angular momentum rotates the Runge–Lenz vector. In any dimension, for the plane
 specified by `u, w`, the bracket is the component of the infinitesimal rotation of `A`.
 The vectors `u, w` need not be orthonormal. -/
-theorem stdSymplecticForm_poissonBracket_inner_rungeLenz_angularMomentum
+theorem canSymplecticForm_poissonBracket_angularMomentum_inner_rungeLenz
     (m κ : ℝ) (u w e : V) {x : V × V} :
-    (stdSymplecticForm (V := V)).poissonBracket (fun y ↦ ⟪rungeLenz m κ y, e⟫_ℝ)
-      (angularMomentum u w) x =
+    (canSymplecticForm (V := V)).poissonBracket (angularMomentum u w)
+      (fun y ↦ ⟪rungeLenz m κ y, e⟫_ℝ) x =
         ⟪rungeLenz m κ x, u⟫_ℝ * ⟪w, e⟫_ℝ -
           ⟪rungeLenz m κ x, w⟫_ℝ * ⟪u, e⟫_ℝ := by
   by_cases hq : x.1 = 0
   · -- On the collision set the Runge–Lenz vector vanishes along the rotation direction.
     rw [show rungeLenz m κ x = 0 by simp [rungeLenz, hq], SymplecticForm.poissonBracket_eq_fderiv,
-      stdSymplecticForm_hamiltonianVectorField_angularMomentum]
+      canSymplecticForm_hamiltonianVectorField_angularMomentum]
     simp only [inner_zero_left, zero_mul, sub_self]
     exact fderiv_apply_eq_zero_of_apply_add_smul_neg _ fun t ↦ by simp [rungeLenz, hq]
-  -- The terms differentiating the invariant scalars `‖p‖²`, `⟨q,p⟩`, and `‖q‖` cancel.
-  have halg (P qp qe pe qu pu qw pw ue we c d : ℝ) :
-      P * (qu * we) - pe * (qu * pw) - c * (qu * we) + d * (qu * qw) -
-          (P * (qw * ue) - pe * (qw * pu) - c * (qw * ue) + d * (qw * qu)) -
-        (2 * qe * (pw * pu) - pe * (pw * qu) - qp * (pw * ue) -
-          (2 * qe * (pu * pw) - pe * (pu * qw) - qp * (pu * we))) =
-      (P * qu - qp * pu - c * qu) * we - (P * qw - qp * pw - c * qw) * ue := by ring
-  rw [stdSymplecticForm_poissonBracket (hasFDerivAt_inner_rungeLenz m κ e hq)
-    (hasFDerivAt_angularMomentum u w x)]
+  rw [canSymplecticForm_poissonBracket (hasFDerivAt_angularMomentum u w x)
+    (hasFDerivAt_inner_rungeLenz m κ e hq)]
   obtain ⟨q, p⟩ := x
-  simpa only [rungeLenz_apply, inner_sub_left, inner_sub_right, inner_add_left,
-    real_inner_smul_left, real_inner_smul_right, real_inner_comm] using
-    halg (‖p‖ ^ 2) ⟪q, p⟫_ℝ ⟪q, e⟫_ℝ ⟪p, e⟫_ℝ ⟪q, u⟫_ℝ ⟪p, u⟫_ℝ
-      ⟪q, w⟫_ℝ ⟪p, w⟫_ℝ ⟪u, e⟫_ℝ ⟪w, e⟫_ℝ (m * κ / ‖q‖)
-      (m * κ * ⟪q, e⟫_ℝ / ‖q‖ ^ 3)
+  -- The terms differentiating the invariant scalars `‖p‖²`, `⟨q,p⟩`, and `‖q‖` cancel.
+  simp only [rungeLenz_apply, inner_sub_left, inner_sub_right, inner_add_right,
+    real_inner_smul_right, real_inner_comm]
+  ring
 
 /-- **Conservation of the Runge–Lenz vector.** Away from the collision set, every component of the
 Runge–Lenz vector Poisson-commutes with the Kepler Hamiltonian `‖p‖² / (2m) - κ / ‖q‖`. -/
-theorem stdSymplecticForm_poissonBracket_inner_rungeLenz {m : ℝ} (hm : m ≠ 0) (κ : ℝ) (e : V)
+theorem canSymplecticForm_poissonBracket_inner_rungeLenz {m : ℝ} (hm : m ≠ 0) (κ : ℝ) (e : V)
     {x : V × V} (hq : x.1 ≠ 0) :
-    (stdSymplecticForm (V := V)).poissonBracket (fun y ↦ ⟪rungeLenz m κ y, e⟫_ℝ)
+    (canSymplecticForm (V := V)).poissonBracket (fun y ↦ ⟪rungeLenz m κ y, e⟫_ℝ)
       (centralForceHamiltonian m fun r ↦ -κ / r) x = 0 := by
   have hr : ‖x.1‖ ≠ 0 := norm_ne_zero_iff.2 hq
   have hU := hasDerivAt_kepler_potential κ hr
-  rw [stdSymplecticForm_poissonBracket (hasFDerivAt_inner_rungeLenz m κ e hq)
+  rw [canSymplecticForm_poissonBracket (hasFDerivAt_inner_rungeLenz m κ e hq)
     (hasFDerivAt_centralForceHamiltonian hU hq)]
   simp [inner_sub_left, inner_add_left, real_inner_smul_right, real_inner_comm]
   field_simp
@@ -711,7 +703,7 @@ the Runge–Lenz vector is constant along an integral curve of the Kepler Hamilt
 on a preconnected set of times avoiding the collision set. -/
 theorem norm_rungeLenz_eq_of_hasDerivAt_kepler {m : ℝ} (hm : m ≠ 0) {κ : ℝ} {s : Set ℝ}
     (hs : IsPreconnected s) {γ : ℝ → V × V}
-    (hγ : ∀ t ∈ s, HasDerivAt γ ((stdSymplecticForm (V := V)).hamiltonianVectorField
+    (hγ : ∀ t ∈ s, HasDerivAt γ ((canSymplecticForm (V := V)).hamiltonianVectorField
       (centralForceHamiltonian m (fun r ↦ -κ / r)) (γ t)) t)
     (hq : ∀ t ∈ s, (γ t).1 ≠ 0) {t₀ t : ℝ} (ht₀ : t₀ ∈ s) (ht : t ∈ s) :
     ‖rungeLenz m κ (γ t)‖ = ‖rungeLenz m κ (γ t₀)‖ := by
@@ -728,7 +720,7 @@ distance to the centre at every time `t ∈ s` is at least `ℓ² / (m κ + ‖A
 squared angular momentum `ℓ²` and the Runge–Lenz vector `A` at any time `τ ∈ s`. -/
 theorem sq_sub_inner_sq_div_le_norm_fst_of_hasDerivAt_kepler {m κ : ℝ} {s : Set ℝ}
     (hs : IsPreconnected s) {γ : ℝ → V × V}
-    (hγ : ∀ t ∈ s, HasDerivAt γ ((stdSymplecticForm (V := V)).hamiltonianVectorField
+    (hγ : ∀ t ∈ s, HasDerivAt γ ((canSymplecticForm (V := V)).hamiltonianVectorField
       (centralForceHamiltonian m (fun r ↦ -κ / r)) (γ t)) t)
     (hq : ∀ t ∈ s, (γ t).1 ≠ 0) {τ t : ℝ} (hτ : τ ∈ s) (ht : t ∈ s) :
     (‖(γ τ).1‖ ^ 2 * ‖(γ τ).2‖ ^ 2 - ⟪(γ τ).1, (γ τ).2⟫_ℝ ^ 2) /
@@ -739,7 +731,7 @@ theorem sq_sub_inner_sq_div_le_norm_fst_of_hasDerivAt_kepler {m κ : ℝ} {s : S
     · -- With zero mass the position does not move, so the static bound at `τ` applies.
       have hderiv (u : ℝ) (hu : u ∈ s) : HasDerivWithinAt (Prod.fst ∘ γ) 0 s u := by
         have h := hasFDerivAt_fst.comp_hasDerivAt u (hγ u hu)
-        rw [stdSymplecticForm_hamiltonianVectorField_centralForceHamiltonian
+        rw [canSymplecticForm_hamiltonianVectorField_centralForceHamiltonian
           (hasDerivAt_kepler_potential κ (norm_ne_zero_iff.2 (hq u hu))) (hq u hu)] at h
         simpa using h.hasDerivWithinAt
       rw [show (γ t).1 = (γ τ).1 from hs.eq_of_hasDerivWithinAt_zero hderiv ht hτ]

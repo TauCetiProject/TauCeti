@@ -134,7 +134,7 @@ theorem isHamiltonianVectorField_cartanTwoForm_potentialForce (hV : MDifferentia
     eval₂_cartanTwoForm_vertical hL v ξ, map_neg (fiberHessian L v),
     ((isRegularLagrangian_iff.1 hreg) v).self_apply_inverse, neg_apply, neg_neg]
   -- `d(V ∘ π)_v(ξ) = dV_x(dπ ξ)`.
-  exact (mvfderiv_comp_apply (g := V) (f := π E (TangentSpace I)) v (hV v.proj)
+  exact congrArg Neg.neg (mvfderiv_comp_apply (g := V) (f := π E (TangentSpace I)) v (hV v.proj)
     ((contMDiff_proj (n := 1) (TangentSpace I) v).mdifferentiableAt one_ne_zero) ξ).symm
 
 /-- **Adding a potential adds its force.** For a smooth regular Lagrangian `L` and a potential
@@ -165,7 +165,7 @@ theorem isHamiltonianVectorField_lagrangianEnergy_sub_comp_proj
     (hV.comp (contMDiff_proj (TangentSpace I)) v).mdifferentiableAt (by simp)
   rw [cartanTwoForm_sub_comp_proj hL hLV, SmoothBundleForm.eval₂_add_left,
     SmoothTwoForm.isHamiltonianVectorField_iff.1 hX v ξ, hF v ξ, hE, mvfderiv_add hEd hVd,
-    add_apply]
+    add_apply, neg_add]
 
 variable [FiniteDimensional ℝ E] [BoundarylessManifold I.tangent (TangentBundle I M)]
 

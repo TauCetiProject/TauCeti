@@ -44,7 +44,7 @@ levels, the time-one map is a `G`-equivariant diffeomorphism `μ⁻¹(c₀) ≃ 
 `μ⁻¹(c₁)` composed with this diffeomorphism
 (`TauCeti.Manifold.exists_equivariant_diffeomorph_levels`). This homotopy is the input of the
 Duistermaat–Heckman variation of reduced forms
-(`TauCeti.SmoothTwoForm.IsMomentMap.homotopyOperator_mpullback_apply_eq_neg`). For a moment map
+(`TauCeti.SmoothTwoForm.IsMomentMap.homotopyOperator_mpullback_apply_eq`). For a moment map
 read in a basis of its Lie algebra, with the levels presented as images of equivariant smooth
 embeddings, the same restriction is
 `TauCeti.SmoothTwoForm.IsMomentMap.exists_equivariant_diffeomorph_and_homotopy`, and for the

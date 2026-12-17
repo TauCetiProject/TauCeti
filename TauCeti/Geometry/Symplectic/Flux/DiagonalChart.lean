@@ -13,7 +13,7 @@ public import TauCeti.Geometry.Symplectic.Lagrangian.Embedding.DiagonalChart
 # The flux of a path of graphs in the Weinstein chart of the diagonal
 
 Let `σ` be a closed two-form on a manifold `M` and let `φ : U ≃ V` be a chart from an open set `U`
-of `M × M` to an open set `V` of `T*M` pulling the canonical form `ω = -dλ` back to
+of `M × M` to an open set `V` of `T*M` pulling the canonical form `ω = dλ` back to
 `pr₂^* σ - pr₁^* σ`, such as the Weinstein chart of the diagonal of a compact symplectic manifold
 (`TauCeti.SmoothTwoForm.IsSymplectic.exists_diffeomorph_opens_cotangent_diagonal`). For a closed
 one-form `θ` whose multiples `t θ`, `t ∈ [0, 1]`, have graphs in `V`, suppose that the images of
@@ -24,21 +24,21 @@ these graphs are the graphs of a diffeotopy `h_t` of `M`, parametrized by a seco
 
 This file computes the flux of the path `h_t`:
 
-`Flux(h) = -[θ]`
+`Flux(h) = [θ]`
 
-(`Diffeomorph.flux_eq_neg_of_symm_section_smul_eq_graph`), and every `h_t` preserves `σ`
+(`Diffeomorph.flux_eq_of_symm_section_smul_eq_graph`), and every `h_t` preserves `σ`
 (`Diffeomorph.mpullback_timeSlice_eq_of_symm_section_smul_eq_graph`). No sign convention enters
-beyond `ω = -dλ` and the order `pr₂^* σ - pr₁^* σ`: the sign is forced by `φ` carrying one form to
+beyond `ω = dλ` and the order `pr₂^* σ - pr₁^* σ`: the sign is forced by `φ` carrying one form to
 the other. No smallness of `θ` is needed beyond the existence of `f` and `h`, and `M` need not be
 compact.
 
 The proof compares the motions on the cylinder `M × [0, 1]`. The map `S(x, t) = t θ_x` pulls `ω`
-back to `-d(t θ)`, so the homotopy operator, which integrates the contraction with `∂ₜ`, sends
-`S^* ω` to `-θ` (`TauCeti.CotangentBundle.homotopyOperator_mpullback_symplecticForm_smul_section`).
+back to `d(t θ)`, so the homotopy operator, which integrates the contraction with `∂ₜ`, sends
+`S^* ω` to `θ` (`TauCeti.CotangentBundle.homotopyOperator_mpullback_symplecticForm_smul_section`).
 Through the chart, `S^* ω` is the difference of the pullbacks of `σ` along the motions of `h ∘ f`
-and of `f`, so the flux form of `h ∘ f` is the flux form of `f` minus `θ`. The flux form of a
+and of `f`, so the flux form of `h ∘ f` is the flux form of `f` plus `θ`. The flux form of a
 pointwise composite is the sum of the flux forms up to an exact form
-(`TauCeti.Diffeotopy.fluxForm_trans_sub_sub_mem_exactForms`), which leaves `Flux(h) = -[θ]`.
+(`TauCeti.Diffeotopy.fluxForm_trans_sub_sub_mem_exactForms`), which leaves `Flux(h) = [θ]`.
 
 On a compact manifold such diffeotopies exist for small one-forms. For a smooth family `θ_p`,
 `p ∈ P`, with `θ_{p₀} = 0`, and every `p` near `p₀`, the path of graphs of `t θ_p`, `t ∈ [0, 1]`,
@@ -48,8 +48,8 @@ is the path of graphs of a diffeotopy
 depending smoothly on `s` (`Diffeomorph.eventually_exists_symm_section_eq_graph`), and a path in a
 smooth family of diffeomorphisms is a diffeotopy
 (`TauCeti.Diffeotopy.exists_apply_eq_of_contMDiff`). So for a closed one-form `θ` and `c` near `0`,
-the path of graphs of `t c θ` is a path of symplectomorphisms with flux `-c [θ]`
-(`Diffeomorph.eventually_exists_diffeotopy_flux_eq_neg`).
+the path of graphs of `t c θ` is a path of symplectomorphisms with flux `c [θ]`
+(`Diffeomorph.eventually_exists_diffeotopy_flux_eq`).
 
 Conversely, symplectic maps near the identity are endpoints of such paths. Let `k_p`, `p ∈ P`, be a
 smooth family of maps of `M` with `k_{p₀} = id`. Near `p₀` the chart reads the graph of `k_p` as
@@ -57,10 +57,10 @@ the graph of a one-form `θ_p`, depending smoothly on `p` and vanishing at `p₀
 (`Diffeomorph.exists_contMDiff_symm_section_eq_graph`). For `p` near `p₀`, the path of graphs of
 `t θ_p` is the path of graphs of a diffeotopy `h_t`, and at `t = 1` the graph of `h_1` is the
 graph of `k_p`, so `h_1 = k_p`. If `k_p` preserves `σ`, then `θ_p` is closed, every `h_t` preserves
-`σ`, and the flux of `h` is `-[θ_p]`
-(`Diffeomorph.eventually_exists_diffeotopy_final_eq_and_flux_eq_neg`). For a family of
+`σ`, and the flux of `h` is `[θ_p]`
+(`Diffeomorph.eventually_exists_diffeotopy_final_eq_and_flux_eq`). For a family of
 diffeomorphisms this says that `k_p` lies in the isotopy stabilizer of `σ`, with endpoint flux the
-class of `-[θ_p]` modulo the flux group (`Diffeomorph.eventually_exists_endpointFlux_eq_neg`). With
+class of `[θ_p]` modulo the flux group (`Diffeomorph.eventually_exists_endpointFlux_eq`). With
 Weinstein's chart of the diagonal of a compact symplectic manifold, every symplectomorphism of a
 smooth family through the identity, near the identity, is joined to the identity by a smooth
 symplectic isotopy (`TauCeti.SmoothTwoForm.IsSymplectic.`
@@ -69,20 +69,20 @@ symplectic isotopy (`TauCeti.SmoothTwoForm.IsSymplectic.`
 ## Main results
 
 * `TauCeti.CotangentBundle.homotopyOperator_mpullback_symplecticForm_smul_section`: the homotopy
-  operator sends the pullback of `ω` along `(x, t) ↦ t θ_x` to `-θ`.
+  operator sends the pullback of `ω` along `(x, t) ↦ t θ_x` to `θ`.
 * `Diffeomorph.mpullback_timeSlice_eq_of_symm_section_smul_eq_graph`: every map of the path of
   graphs preserves `σ`.
-* `Diffeomorph.fluxForm_add_mem_exactForms_of_symm_section_smul_eq_graph`,
-  `Diffeomorph.flux_eq_neg_of_symm_section_smul_eq_graph`: the flux of the path of graphs of
-  `t θ` is `-[θ]`.
+* `Diffeomorph.fluxForm_sub_mem_exactForms_of_symm_section_smul_eq_graph`,
+  `Diffeomorph.flux_eq_of_symm_section_smul_eq_graph`: the flux of the path of graphs of
+  `t θ` is `[θ]`.
 * `Diffeomorph.eventually_exists_diffeotopy_symm_section_smul_eq_graph`: on a compact manifold,
   the path of graphs of `t θ_p` exists for `θ_p` in a smooth family near `θ_{p₀} = 0`.
-* `Diffeomorph.eventually_exists_diffeotopy_flux_eq_neg`: for small multiples `c θ` of a closed
-  one-form the path of graphs exists, and has flux `-c [θ]`.
-* `Diffeomorph.eventually_exists_diffeotopy_final_eq_and_flux_eq_neg`,
-  `Diffeomorph.eventually_exists_endpointFlux_eq_neg`: in a smooth family through the identity, a
+* `Diffeomorph.eventually_exists_diffeotopy_flux_eq`: for small multiples `c θ` of a closed
+  one-form the path of graphs exists, and has flux `c [θ]`.
+* `Diffeomorph.eventually_exists_diffeotopy_final_eq_and_flux_eq`,
+  `Diffeomorph.eventually_exists_endpointFlux_eq`: in a smooth family through the identity, a
   symplectic map near the identity is the end of a diffeotopy preserving `σ`, with flux and
-  endpoint flux minus the class of its one-form in the chart.
+  endpoint flux the class of its one-form in the chart.
 * `eventually_mem_isotopyStabilizer_of_mem_diffeomorphStabilizer`, in the namespace
   `TauCeti.SmoothTwoForm.IsSymplectic`: on a compact symplectic manifold, symplectomorphisms of a
   smooth family through the identity are, near the identity, symplectically isotopic to the
@@ -132,19 +132,19 @@ private theorem mpullback_slice_mpullback_liouvilleForm_smul_section (θ : Smoot
     (funext fun _ ↦ rfl) _).trans (mpullback_liouvilleForm _)
 
 /-- **The canonical form along the linear path of graphs.** For a smooth one-form `θ`, the map
-`S(x, t) = t θ_x` from the cylinder `M × [0, 1]` to `T*M` pulls `ω = -dλ` back to `-d(t θ)`, and
+`S(x, t) = t θ_x` from the cylinder `M × [0, 1]` to `T*M` pulls `ω = dλ` back to `d(t θ)`, and
 the homotopy operator `h`, which integrates the contraction with `∂ₜ` over `[0, 1]`, sends `S^* ω`
-to `-θ`. -/
+to `θ`. -/
 theorem homotopyOperator_mpullback_symplecticForm_smul_section (θ : SmoothForm I M ℝ 1) :
     homotopyOperator
         (SmoothForm.mpullback _ (contMDiff_cylinder_smul_section θ) (symplecticForm I M)).val =
-      -θ.val := by
+      θ.val := by
   have : IsManifold I 2 M := IsManifold.of_le (n := ∞) (by simp)
   have : IsManifold (I.prod (𝓡∂ 1)) 2 (M × unitInterval) := IsManifold.of_le (n := ∞) (by simp)
   set β := SmoothForm.mpullback _ (contMDiff_cylinder_smul_section θ) (liouvilleForm I M) with hβ
   have hω : SmoothForm.mpullback _ (contMDiff_cylinder_smul_section θ) (symplecticForm I M) =
-      -mextDerivₗ (I.prod (𝓡∂ 1)) 1 β := by
-    rw [symplecticForm_eq_neg_mextDerivₗ, map_neg, SmoothForm.mextDerivₗ_mpullback]
+      mextDerivₗ (I.prod (𝓡∂ 1)) 1 β := by
+    rw [symplecticForm_eq_mextDerivₗ, SmoothForm.mextDerivₗ_mpullback]
   -- `β = S^* λ` kills `∂ₜ`, since `S` lies over the projection `M × [0, 1] → M`, so `h β = 0`.
   have hβ₀ : homotopyOperator β.val = 0 := funext fun x ↦ homotopyOperator_apply_eq_zero
     fun t v ↦ by
@@ -155,8 +155,7 @@ theorem homotopyOperator_mpullback_symplecticForm_smul_section (θ : SmoothForm 
       -- definitionally, so the value is the covector applied to `0`.
       exact map_zero _
   -- The cochain-homotopy identity then gives `h (dβ) = ι₁^* β - ι₀^* β = θ - 0`.
-  rw [hω, NegMemClass.coe_neg, mextDerivₗ_apply, ← neg_one_smul ℝ, homotopyOperator_smul,
-    neg_one_smul, neg_inj]
+  rw [hω, mextDerivₗ_apply]
   funext x
   have key := mextDeriv_homotopyOperator_add_homotopyOperator_mextDeriv
     (β.isSmoothForm.of_le (by simp)) x
@@ -231,9 +230,9 @@ theorem mpullback_timeSlice_eq_of_symm_section_smul_eq_graph
 /-- **The flux form of a path of graphs in the Weinstein chart.** Let `φ : U ≃ V` pull the
 canonical form `ω` of `T*M` back to `pr₂^* σ - pr₁^* σ` for a closed two-form `σ`, let `θ` be a
 closed one-form whose multiples `t θ`, `t ∈ [0, 1]`, have graphs in `V`, and let `f_t`, `h_t` be
-diffeotopies with `φ⁻¹(t θ_x) = (f_t x, h_t (f_t x))`. Then the flux form of `h` is `-θ` up to an
+diffeotopies with `φ⁻¹(t θ_x) = (f_t x, h_t (f_t x))`. Then the flux form of `h` is `θ` up to an
 exact form. -/
-theorem fluxForm_add_mem_exactForms_of_symm_section_smul_eq_graph
+theorem fluxForm_sub_mem_exactForms_of_symm_section_smul_eq_graph
     (hφσ : SmoothForm.mpullback φ φ.contMDiff
         (SmoothForm.mpullback (Subtype.val : V → CotangentBundle I M) contMDiff_subtypeVal
           (CotangentBundle.symplecticForm I M)) =
@@ -243,31 +242,30 @@ theorem fluxForm_add_mem_exactForms_of_symm_section_smul_eq_graph
       (SmoothForm.degreeOneEquiv ((t : ℝ) • θ) x) ∈ V)
     {F G : TauCeti.Diffeotopy I ∞ M}
     (hgraph : ∀ t x, (φ.symm ⟨_, hV t x⟩ : M × M) = (F (t, x), G (t, F (t, x)))) :
-    G.fluxForm σ + θ ∈ exactForms I M 1 := by
+    G.fluxForm σ - θ ∈ exactForms I M 1 := by
   have : IsManifold I 1 M := IsManifold.of_le (n := ∞) (by simp)
-  -- The flux form of `h ∘ f` is the flux form of `f` minus `θ`.
-  have htrans : θ = F.fluxForm σ - (F.trans G).fluxForm σ := by
-    rw [← neg_sub, ← neg_eq_iff_eq_neg]
+  -- The flux form of `h ∘ f` is the flux form of `f` plus `θ`.
+  have htrans : (F.trans G).fluxForm σ - F.fluxForm σ = θ := by
     apply Subtype.ext
     rw [Submodule.coe_sub, TauCeti.Diffeotopy.coe_fluxForm, TauCeti.Diffeotopy.coe_fluxForm,
       ← homotopyOperator_sub ((SmoothForm.mpullback _ _ σ).isSmoothForm.of_le (by simp))
         ((SmoothForm.mpullback _ _ σ).isSmoothForm.of_le (by simp)), ← Submodule.coe_sub,
       φ.mpullback_cylinderMap_trans_sub hφσ hV hgraph,
-      CotangentBundle.homotopyOperator_mpullback_symplecticForm_smul_section, NegMemClass.coe_neg]
+      CotangentBundle.homotopyOperator_mpullback_symplecticForm_smul_section]
   -- The flux form of `h ∘ f` is also that of `h` plus that of `f` for `h₁^* σ = σ`.
   have key := F.fluxForm_trans_sub_sub_mem_exactForms G hσ
   rw [TauCeti.Diffeotopy.final_def,
     φ.mpullback_timeSlice_eq_of_symm_section_smul_eq_graph hφσ hθ hV hgraph 1] at key
   convert neg_mem key using 1
-  rw [htrans]
+  rw [← htrans]
   abel
 
 /-- **The flux of a path of graphs in the Weinstein chart.** Let `φ : U ≃ V` pull the canonical
 form `ω` of `T*M` back to `pr₂^* σ - pr₁^* σ` for a closed two-form `σ`, let `θ` be a closed
 one-form whose multiples `t θ`, `t ∈ [0, 1]`, have graphs in `V`, and let `f_t`, `h_t` be
 diffeotopies with `φ⁻¹(t θ_x) = (f_t x, h_t (f_t x))`, so that the graph of `h_t` is the image of
-the graph of `t θ`. Then the flux of the path `h` is `-[θ]`. -/
-theorem flux_eq_neg_of_symm_section_smul_eq_graph
+the graph of `t θ`. Then the flux of the path `h` is `[θ]`. -/
+theorem flux_eq_of_symm_section_smul_eq_graph
     (hφσ : SmoothForm.mpullback φ φ.contMDiff
         (SmoothForm.mpullback (Subtype.val : V → CotangentBundle I M) contMDiff_subtypeVal
           (CotangentBundle.symplecticForm I M)) =
@@ -278,10 +276,9 @@ theorem flux_eq_neg_of_symm_section_smul_eq_graph
     {F G : TauCeti.Diffeotopy I ∞ M}
     (hgraph : ∀ t x, (φ.symm ⟨_, hV t x⟩ : M × M) = (F (t, x), G (t, F (t, x))))
     (hG : G.final ∈ SmoothForm.diffeomorphStabilizer σ) :
-    G.flux ⟨σ, hσ⟩ hG = -deRhamCohomology.mk I 1 θ := by
-  rw [TauCeti.Diffeotopy.flux_def, ← map_neg, deRhamCohomology.mk_eq_mk_iff, NegMemClass.coe_neg,
-    sub_neg_eq_add]
-  exact φ.fluxForm_add_mem_exactForms_of_symm_section_smul_eq_graph hφσ
+    G.flux ⟨σ, hσ⟩ hG = deRhamCohomology.mk I 1 θ := by
+  rw [TauCeti.Diffeotopy.flux_def, deRhamCohomology.mk_eq_mk_iff]
+  exact φ.fluxForm_sub_mem_exactForms_of_symm_section_smul_eq_graph hφσ
     ((SmoothForm.isClosed_def _).mpr ((mem_closedForms I σ).mp hσ))
     ((SmoothForm.isClosed_def _).mpr ((mem_closedForms I θ.val).mp θ.property)) hV hgraph
 
@@ -379,12 +376,12 @@ theorem eventually_exists_diffeotopy_symm_section_smul_eq_graph [FiniteDimension
   refine (hgr (γ t) x).trans (Prod.ext (hF (t, x)).symm ?_)
   exact ((hG (t, F (t, x))).trans (congrArg (h (γ t)) (hF (t, x)))).symm
 
-/-- **The path of graphs of a small multiple has flux minus its class.** Let `M` be compact and
+/-- **The path of graphs of a small multiple has flux its class.** Let `M` be compact and
 let `φ : U ≃ V` be a Weinstein chart of the diagonal for a closed two-form `σ`, sending `(x, x)` to
 the zero covector at `x` and pulling `ω` back to `pr₂^* σ - pr₁^* σ`. For a closed one-form `θ`
 and every `c` near `0`, the images of the graphs of `t c θ`, `t ∈ [0, 1]`, are the graphs of a
-path `h_t` of diffeomorphisms preserving `σ`, and the flux of `h` is `-c [θ]`. -/
-theorem eventually_exists_diffeotopy_flux_eq_neg [FiniteDimensional ℝ E] [I.Boundaryless]
+path `h_t` of diffeomorphisms preserving `σ`, and the flux of `h` is `c [θ]`. -/
+theorem eventually_exists_diffeotopy_flux_eq [FiniteDimensional ℝ E] [I.Boundaryless]
     [CompactSpace M] [T2Space M]
     (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
       zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
@@ -398,7 +395,7 @@ theorem eventually_exists_diffeotopy_flux_eq_neg [FiniteDimensional ℝ E] [I.Bo
       (∀ t x, (φ.symm ⟨_, hV t x⟩ : M × M) = (F (t, x), G (t, F (t, x)))) ∧
       (∀ t, SmoothForm.mpullback (G.timeSlice t) (G.timeSlice t).contMDiff σ = σ) ∧
       ∃ hG : G.final ∈ SmoothForm.diffeomorphStabilizer σ,
-        G.flux ⟨σ, hσ⟩ hG = -(c • deRhamCohomology.mk I 1 θ) := by
+        G.flux ⟨σ, hσ⟩ hG = c • deRhamCohomology.mk I 1 θ := by
   filter_upwards [φ.eventually_exists_diffeotopy_symm_section_smul_eq_graph hφ₀ hφσ
     (θ := fun c : ℝ ↦ c • θ.val) (CotangentBundle.contMDiff_smul_section θ.val) (zero_smul ℝ _)]
     with c ⟨hV, F, G, hgraph⟩
@@ -412,7 +409,7 @@ theorem eventually_exists_diffeotopy_flux_eq_neg [FiniteDimensional ℝ E] [I.Bo
     exact hslice 1
   refine ⟨hV, F, G, hgraph, hslice, hG, ?_⟩
   rw [← map_smul]
-  exact φ.flux_eq_neg_of_symm_section_smul_eq_graph hφσ hσ (θ := c • θ)
+  exact φ.flux_eq_of_symm_section_smul_eq_graph hφσ hσ (θ := c • θ)
     (fun t x ↦ by simpa only [Submodule.coe_smul] using hV t x)
     (fun t x ↦ by simpa only [Submodule.coe_smul] using hgraph t x) hG
 
@@ -422,8 +419,8 @@ to the zero covector at `x` and pulling `ω` back to `pr₂^* σ - pr₁^* σ`. 
 smooth family of maps of `M` with `k_{p₀} = id`. For every `p` near `p₀` such that `k_p` preserves
 `σ`, there are a closed one-form `θ` and a diffeomorphism `f` with
 `φ⁻¹(θ_x) = (f x, k_p (f x))`, so that the chart carries the graph of `θ` onto the graph of `k_p`,
-and a diffeotopy `h_t` preserving `σ` at every time with `h_1 = k_p` and flux `-[θ]`. -/
-theorem eventually_exists_diffeotopy_final_eq_and_flux_eq_neg [FiniteDimensional ℝ E]
+and a diffeotopy `h_t` preserving `σ` at every time with `h_1 = k_p` and flux `[θ]`. -/
+theorem eventually_exists_diffeotopy_final_eq_and_flux_eq [FiniteDimensional ℝ E]
     [I.Boundaryless] [CompactSpace M] [T2Space M]
     (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
       zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
@@ -441,7 +438,7 @@ theorem eventually_exists_diffeotopy_final_eq_and_flux_eq_neg [FiniteDimensional
         ∃ G : TauCeti.Diffeotopy I ∞ M,
           (∀ t, G.timeSlice t ∈ SmoothForm.diffeomorphStabilizer σ) ∧ ⇑G.final = k p ∧
           ∃ hG : G.final ∈ SmoothForm.diffeomorphStabilizer σ,
-            G.flux ⟨σ, hσ⟩ hG = -deRhamCohomology.mk I 1 θ := by
+            G.flux ⟨σ, hσ⟩ hG = deRhamCohomology.mk I 1 θ := by
   obtain ⟨W, hp₀, θ, hθ, hθ₀, hV, f, hgraph⟩ := φ.exists_contMDiff_symm_section_eq_graph hφ₀ hk hk₀
   -- For `p` near `p₀`, the images of the graphs of `t θ_p` are the graphs of a path `h_t`.
   have hpath : ∀ᶠ p in 𝓝 p₀, ∃ hp : p ∈ W, ∃ (hV' : ∀ (t : unitInterval) x,
@@ -475,16 +472,16 @@ theorem eventually_exists_diffeotopy_final_eq_and_flux_eq_neg [FiniteDimensional
       (φ.mpullback_timeSlice_eq_of_symm_section_smul_eq_graph hφσ hθc hV' hgr t)
   have hG := SmoothForm.final_mem_diffeomorphStabilizer hslice
   exact ⟨θc, hV q, f q, hgraph q, G, hslice, hfin, hG,
-    φ.flux_eq_neg_of_symm_section_smul_eq_graph hφσ hσ (θ := θc) hV' hgr hG⟩
+    φ.flux_eq_of_symm_section_smul_eq_graph hφσ hσ (θ := θc) hV' hgr hG⟩
 
 /-- **The endpoint flux of a symplectomorphism near the identity, read in the Weinstein chart.**
 Let `M` be compact and let `φ : U ≃ V` be a Weinstein chart of the diagonal for a closed two-form
 `σ`, sending `(x, x)` to the zero covector at `x` and pulling `ω` back to `pr₂^* σ - pr₁^* σ`. Let
 `k_p`, `p ∈ P`, be a smooth family of diffeomorphisms of `M` with `k_{p₀} = id`. For every `p` near
 `p₀` such that `k_p` preserves `σ`, `k_p` lies in the isotopy stabilizer of `σ`, and its endpoint
-flux is the class of `-[θ]` modulo the flux group, where `θ` is the closed one-form whose graph
+flux is the class of `[θ]` modulo the flux group, where `θ` is the closed one-form whose graph
 the chart carries onto the graph of `k_p`. -/
-theorem eventually_exists_endpointFlux_eq_neg [FiniteDimensional ℝ E] [I.Boundaryless]
+theorem eventually_exists_endpointFlux_eq [FiniteDimensional ℝ E] [I.Boundaryless]
     [CompactSpace M] [T2Space M]
     (hφ₀ : ∀ x, ∃ h : (x, x) ∈ U, (φ ⟨(x, x), h⟩ : CotangentBundle I M) =
       zeroSection (E →L[ℝ] ℝ) (fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x)
@@ -500,9 +497,9 @@ theorem eventually_exists_endpointFlux_eq_neg [FiniteDimensional ℝ E] [I.Bound
         (∀ x, (φ.symm ⟨_, hV x⟩ : M × M) = (f x, k p (f x))) ∧
         ∃ h : k p ∈ SmoothForm.isotopyStabilizer σ,
           endpointFlux ⟨σ, hσ⟩ ⟨k p, h⟩ = Multiplicative.ofAdd
-            ((-deRhamCohomology.mk I 1 θ : deRhamCohomology I M 1) :
+            ((deRhamCohomology.mk I 1 θ : deRhamCohomology I M 1) :
               deRhamCohomology I M 1 ⧸ fluxGroup ⟨σ, hσ⟩) := by
-  filter_upwards [φ.eventually_exists_diffeotopy_final_eq_and_flux_eq_neg hφ₀ hφσ hσ
+  filter_upwards [φ.eventually_exists_diffeotopy_final_eq_and_flux_eq hφ₀ hφσ hσ
     (k := fun p ↦ ⇑(k p)) hk hk₀] with p hp hkσ
   obtain ⟨θ, hV, f, hgraph, G, hslice, hfin, hG, hflux⟩ :=
     hp (SmoothForm.mem_diffeomorphStabilizer.1 hkσ)
@@ -530,7 +527,7 @@ theorem eventually_mem_isotopyStabilizer_of_mem_diffeomorphStabilizer [FiniteDim
       k p ∈ SmoothForm.isotopyStabilizer σ := by
   obtain ⟨U, V, φ, hφ₀, hφσ⟩ := hσ.exists_diffeomorph_opens_cotangent_diagonal
   have hσc : σ ∈ closedForms I M 2 := hσ.isClosed.mem_closedForms
-  filter_upwards [φ.eventually_exists_endpointFlux_eq_neg (fun x ↦ (hφ₀ x).imp fun _ h ↦ h.1)
+  filter_upwards [φ.eventually_exists_endpointFlux_eq (fun x ↦ (hφ₀ x).imp fun _ h ↦ h.1)
     hφσ hσc hk hk₀] with p hp hkσ
   obtain ⟨-, -, -, -, h, -⟩ := hp hkσ
   exact h

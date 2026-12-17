@@ -19,21 +19,21 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
 # The linearized Floer operator along a time-independent cylinder
 
 Let `(V, ω)` be a symplectic vector space whose inner product is the metric `g = ω(·, J ·)` of a
-constant compatible almost complex structure `J`, and let `H : V → ℝ` be an autonomous
-Hamiltonian. A map `(s, t) ↦ γ(s)` solves the Floer equation of `K = H dt` exactly when
-`γ' = J X_H(γ)`, that is, when `γ` is a gradient line of `H`
-(`TauCeti.SymplecticForm.Invariant.isComplexLinearMap_perturbedFDeriv_comp_fst_iff`). Conversely,
-if `H` is `C³` with `‖dX_H‖ ≤ a < 2π` and `‖d²X_H‖ ≤ c`, then a `C³` Floer cylinder `u` of period
-one in `t` with `‖du‖ ≤ M`, where `c M < 2 (2π - a)²`, is of this form
+constant compatible almost complex structure `J`, and let `H : V → ℝ` be an autonomous Hamiltonian.
+A map `(s, t) ↦ γ(s)` solves the Floer equation of `K = H dt` exactly when `γ' = J X_H(γ) = -∇H(γ)`,
+that is, when `γ` is a negative gradient line of `H`
+(`TauCeti.SymplecticForm.Invariant.isComplexLinearMap_perturbedFDeriv_comp_fst_iff`). Conversely, if
+`H` is `C³` with `‖dX_H‖ ≤ a < 2π` and `‖d²X_H‖ ≤ c`, then a `C³` Floer cylinder `u` of period one
+in `t` with `‖du‖ ≤ M`, where `c M < 2 (2π - a)²`, is of this form
 (`TauCeti.SymplecticForm.eq_comp_fst_of_isComplexLinearMap_perturbedFDeriv`). This file studies the
 linearized Floer operator along such a time-independent cylinder `u(s, t) = γ(s)`,
 
 `D ξ = ∂s ξ + J (∂t ξ - dX_H(γ(s)) ξ)`
 
 (`TauCeti.SymplecticForm.floerLinearization_const_eq`), and compares it with the linearization
-`ζ ↦ ζ' - J dX_H(γ) ζ` of the ordinary differential equation `γ' = J X_H(γ)` of the gradient lines,
-the Morse operator along `γ`. The coefficients of `D` do not depend on `t`, so `D` preserves the
-splitting of a map `ξ` of period one in `t` into its slice average and the rest.
+`ζ ↦ ζ' - J dX_H(γ) ζ` of the ordinary differential equation `γ' = J X_H(γ)` of the negative
+gradient lines, the Morse operator along `γ`. The coefficients of `D` do not depend on `t`, so `D`
+preserves the splitting of a map `ξ` of period one in `t` into its slice average and the rest.
 
 * **The zero Fourier mode.** For a `C¹` map `ξ` of period one in `t`, the slice average of `D ξ`
   is the Morse operator applied to the slice average `ξbar(s) = ∫₀¹ ξ(s, t) dt`:
@@ -57,9 +57,9 @@ splitting of a map `ξ` of period one in `t` into its slice average and the rest
   by the slice-energy argument with Wirtinger's inequality
   (`TauCeti.SymplecticForm.eq_zero_of_floerLinearization_eq_zero`). So the remaining modes carry no
   kernel: `D ξ = 0` exactly when `ξ` does not depend on `t` and `ζ(s) = ξ(s, 0)` solves the
-  linearized gradient equation `ζ' = d(∇H)(γ) ζ`, where `J dX_H = d(∇H)` is the Hessian operator
-  of `H` (`TauCeti.SymplecticForm.forall_floerLinearization_eq_zero_iff`). For bounded `ξ` this
-  reads `ζ' = J dX_H(γ) ζ`
+  linearized negative gradient equation `ζ' = -d(∇H)(γ) ζ`, where `J dX_H = -d(∇H)` is minus the
+  Hessian operator of `H` (`TauCeti.SymplecticForm.forall_floerLinearization_eq_zero_iff`). For
+  bounded `ξ` this reads `ζ' = J dX_H(γ) ζ`
   (`TauCeti.SymplecticForm.forall_floerLinearization_comp_fst_eq_zero_iff`).
 * **The adjoint equation.** Under the same hypotheses, a bounded `C²` map `η` of period one in `t`
   solves the formal adjoint equation `-∂s η + J (∂t η - dX_H(γ(s)) η) = 0` exactly when it does not
@@ -219,13 +219,13 @@ theorem eq_comp_fst_of_floerLinearization_eq_zero (hg : ∀ v w, ω v (J w) = �
       exact (norm_sub_le _ _).trans (add_le_add h (hB z))
   simpa [sub_eq_zero] using congrFun (hshift t) (s, 0)
 
-/-- **The kernel of the linearized operator along a gradient line.** Under the hypotheses of
-`TauCeti.SymplecticForm.eq_comp_fst_of_floerLinearization_eq_zero`, a `C²` map `ξ` of period one
+/-- **The kernel of the linearized operator along a negative gradient line.** Under the hypotheses
+of `TauCeti.SymplecticForm.eq_comp_fst_of_floerLinearization_eq_zero`, a `C²` map `ξ` of period one
 in `t` with bounded mean-zero part lies in the kernel of the linearized Floer operator along
 `(s, t) ↦ γ(s)` exactly when it does not depend on `t` and `ζ(s) = ξ(s, 0)` solves the linearized
-gradient equation `ζ' = d(∇H)(γ) ζ`, written with the Hessian operator
+negative gradient equation `ζ' = -d(∇H)(γ) ζ`, written with the Hessian operator
 `TauCeti.hessianOperator H = d(∇H)`. These are the solutions that describe the kernel of the
-linearized Morse operator `ζ ↦ ζ' - d(∇H)(γ) ζ` of a gradient line `γ`. -/
+linearized Morse operator `ζ ↦ ζ' + d(∇H)(γ) ζ` of a negative gradient line `γ`. -/
 theorem forall_floerLinearization_eq_zero_iff (hg : ∀ v w, ω v (J w) = ⟪v, w⟫)
     (hH : ContDiff ℝ 3 H) (ha : ∀ x, ‖fderiv ℝ (ω.hamiltonianVectorField H) x‖ ≤ a)
     (hc : ∀ x, ‖fderiv ℝ (fderiv ℝ (ω.hamiltonianVectorField H)) x‖ ≤ c)
@@ -236,24 +236,25 @@ theorem forall_floerLinearization_eq_zero_iff (hg : ∀ v w, ω v (J w) = ⟪v, 
     (∀ z, ω.floerLinearization (fun _ _ ↦ J.toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
         (fun _ ↦ H) (fun z ↦ γ z.1) ξ z = 0) ↔
       (∀ s t, ξ (s, t) = ξ (s, 0)) ∧
-        ∀ s, HasDerivAt (fun s ↦ ξ (s, 0)) (hessianOperator H (γ s) (ξ (s, 0))) s := by
+        ∀ s, HasDerivAt (fun s ↦ ξ (s, 0)) (-hessianOperator H (γ s) (ξ (s, 0))) s := by
   have hζ : Differentiable ℝ fun s ↦ ξ (s, 0) :=
     (hξ.differentiable two_ne_zero).comp (differentiable_id.prodMk (differentiable_const 0))
-  -- On a map that does not depend on `t`, `D` is the Morse operator `ζ' - d(∇H)(γ) ζ`.
+  -- On a map that does not depend on `t`, `D` is the Morse operator `ζ' + d(∇H)(γ) ζ`.
   have hDζ (z : ℝ × ℝ) : ω.floerLinearization (fun _ _ ↦ J.toLinearMap.toContinuousLinearMap)
       (fun _ _ ↦ 0) (fun _ ↦ H) (fun z ↦ γ z.1) (fun z ↦ ξ (z.1, 0)) z =
-        deriv (fun s ↦ ξ (s, 0)) z.1 - hessianOperator H (γ z.1) (ξ (z.1, 0)) := by
-    rw [← apply_fderiv_hamiltonianVectorField_eq_hessianOperator hg]
-    exact floerLinearization_comp_fst ω J (fun _ ↦ H) _ (fun s ↦ ξ (s, 0)) z
+        deriv (fun s ↦ ξ (s, 0)) z.1 + hessianOperator H (γ z.1) (ξ (z.1, 0)) := by
+    rw [floerLinearization_comp_fst ω J (fun _ ↦ H) _ (fun s ↦ ξ (s, 0)) z,
+      apply_fderiv_hamiltonianVectorField_eq_neg_hessianOperator hg, sub_neg_eq_add]
   constructor
   · intro hD
     have ht := eq_comp_fst_of_floerLinearization_eq_zero hg hH ha hc ha2π hcM hγ hM hξ hper hD hB
     refine ⟨ht, fun s ↦ ?_⟩
     have h := hD (s, 0)
-    rw [show ξ = fun z ↦ ξ (z.1, 0) from funext fun z ↦ ht z.1 z.2, hDζ, sub_eq_zero] at h
-    exact (hζ s).hasDerivAt.congr_deriv h
+    rw [show ξ = fun z ↦ ξ (z.1, 0) from funext fun z ↦ ht z.1 z.2, hDζ] at h
+    exact (hζ s).hasDerivAt.congr_deriv (eq_neg_of_add_eq_zero_left h)
   · rintro ⟨ht, hd⟩ z
-    rw [show ξ = fun z ↦ ξ (z.1, 0) from funext fun z ↦ ht z.1 z.2, hDζ, (hd z.1).deriv, sub_self]
+    rw [show ξ = fun z ↦ ξ (z.1, 0) from funext fun z ↦ ht z.1 z.2, hDζ, (hd z.1).deriv,
+      neg_add_cancel]
 
 /-- **The bounded kernel of the linearized operator along a time-independent cylinder.** Let the
 inner product of `V` be the metric `ω(·, J ·)` of a constant compatible almost complex structure
@@ -261,7 +262,7 @@ inner product of `V` be the metric `ω(·, J ·)` of a constant compatible almos
 be a `C¹` curve with `‖γ'‖ ≤ M`, where `c M < 2 (2π - a)²`. A bounded `C²` map `ξ` of period one in
 `t` lies in the kernel of the linearized Floer operator `D ξ = ∂s ξ + J (∂t ξ - dX_H(γ(s)) ξ)`
 along `(s, t) ↦ γ(s)` exactly when it does not depend on `t` and `ζ(s) = ξ(s, 0)` solves the
-linearized gradient equation `ζ' = J dX_H(γ) ζ`. This is the case of bounded `ξ` of
+linearized negative gradient equation `ζ' = J dX_H(γ) ζ`. This is the case of bounded `ξ` of
 `TauCeti.SymplecticForm.forall_floerLinearization_eq_zero_iff`. -/
 theorem forall_floerLinearization_comp_fst_eq_zero_iff (hg : ∀ v w, ω v (J w) = ⟪v, w⟫)
     (hH : ContDiff ℝ 3 H) (ha : ∀ x, ‖fderiv ℝ (ω.hamiltonianVectorField H) x‖ ≤ a)
@@ -280,7 +281,7 @@ theorem forall_floerLinearization_comp_fst_eq_zero_iff (hg : ∀ v w, ω v (J w)
       simpa using intervalIntegral.norm_integral_le_of_norm_le_const
         (a := 0) (b := 1) (f := fun t ↦ ξ (z.1, t)) fun t _ ↦ hB (z.1, t)))
   rw [forall_floerLinearization_eq_zero_iff hg hH ha hc ha2π hcM hγ hM hξ hper hB']
-  simp only [apply_fderiv_hamiltonianVectorField_eq_hessianOperator hg]
+  simp only [apply_fderiv_hamiltonianVectorField_eq_neg_hessianOperator hg]
 
 /-- **The adjoint equation along a time-independent cylinder.** Under the hypotheses of
 `TauCeti.SymplecticForm.forall_floerLinearization_comp_fst_eq_zero_iff`, a bounded `C²` map `η`

@@ -84,7 +84,7 @@ Read back in the end chart `φ_q`, this gives, for each end `q`:
 
 **The energy identity.** Consequently, the energy of such a solution is
 
-`E(u) = A_{H_0}(y_0) + A_{H_1}(y_1) - A_{H_∞}(y_∞) - ∫_S R_K(u)`
+`E(u) = A_{H_0}(y_0) + A_{H_1}(y_1) - A_{H_∞}(y_∞) + ∫_S R_K(u)`
 
 for one-periodic orbits `y_q` of the end Hamiltonians
 (`TauCeti.SymplecticForm.exists_lintegral_floerEnergyDensity_eq_sum_hamiltonianAction`, and
@@ -748,7 +748,7 @@ for uniformly tame almost complex structures, with integrable curvature term `R_
 energy over `S`. Then there are `1`-periodic orbits `y_q` of the Hamiltonian vector fields of the
 `H_q` such that
 
-`E(u) = A_{H_0}(y_0) + A_{H_1}(y_1) - A_{H_∞}(y_∞) - ∫ R_K(u)`.
+`E(u) = A_{H_0}(y_0) + A_{H_1}(y_1) - A_{H_∞}(y_∞) + ∫ R_K(u)`.
 
 The orbits are asymptotic orbits of `u` at the ends, as in
 `TauCeti.SymplecticForm.exists_periodic_hasDerivAt_tendsto_hamiltonianAction_endChart_of_floer`:
@@ -783,7 +783,7 @@ theorem exists_lintegral_floerEnergyDensity_eq_sum_hamiltonianAction
       ∫⁻ z, ENNReal.ofReal (ω.floerEnergyDensity
           (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) u z) =
-        ENNReal.ofReal (∑ q, q.endSign * ω.hamiltonianAction (H q) (y q) -
+        ENNReal.ofReal (∑ q, q.endSign * ω.hamiltonianAction (H q) (y q) +
           ∫ z, ω.hamiltonianCurvature (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x 1)
             (fun z x ↦ K (Complex.equivRealProdCLM.symm z) x Complex.I) z (u z)) := by
   choose y hy using fun q ↦
@@ -802,7 +802,7 @@ equation `(du - X_K)^{0,1} = 0` on `S` for uniformly tame almost complex structu
 energy. Then there are `1`-periodic orbits `y_q` of the Hamiltonian vector fields of the `H_q`
 such that
 
-`E(u) = A_{H_0}(y_0) + A_{H_1}(y_1) - A_{H_∞}(y_∞) - ∫_S R_K(u)`.
+`E(u) = A_{H_0}(y_0) + A_{H_1}(y_1) - A_{H_∞}(y_∞) + ∫_S R_K(u)`.
 
 The orbits are asymptotic orbits of `u` at the ends: the loops `t ↦ u(φ_q(±s_n, t))` converge
 uniformly to `y_q` along some `s_n → ∞`, and the actions `A_{H_q}(u(φ_q(±s, ·)))` tend to
@@ -832,7 +832,7 @@ theorem exists_lintegral_floerEnergyDensity_pairOfPantsPerturbation_eq
           (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)
           u z) =
-        ENNReal.ofReal (∑ q, q.endSign * ω.hamiltonianAction (H q) (y q) -
+        ENNReal.ofReal (∑ q, q.endSign * ω.hamiltonianAction (H q) (y q) +
           ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
             (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x 1)
             (fun z x ↦ pairOfPantsPerturbation H (Complex.equivRealProdCLM.symm z) x Complex.I)

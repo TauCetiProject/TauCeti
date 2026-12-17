@@ -21,7 +21,7 @@ and `i` is differentiable at every `g x`. Then `ψ` pulls the Liouville form `λ
 `λ(dψ v) = (ψ x)(dπ dψ v)`, and `π ∘ ψ = i ∘ g`, so `dπ dψ v = di (dg v)` is annihilated by
 `ψ x`.
 
-Consequently such a smooth `ψ` is isotropic for the canonical symplectic form `ω = -dλ`
+Consequently such a smooth `ψ` is isotropic for the canonical symplectic form `ω = dλ`
 (`TauCeti.CotangentBundle.isIsotropicMap_of_conormal`). When `ψ` has injective differentials and
 its source has the dimension of `M`, it is an exact Lagrangian map with primitive `0`
 (`TauCeti.CotangentBundle.isExactLagrangianMap_of_conormal`).
@@ -126,14 +126,14 @@ theorem isIsotropicMap_of_conormal (hproj : ∀ x, (ψ x).proj = i (g x))
     (hi : ∀ x, MDifferentiableAt J I i (g x)) (hann : ∀ x, (ψ x).snd ∘L mfderiv J I i (g x) = 0) :
     (isSymplectic_symplecticForm (I := I) (M := M)).isNondegenerate.IsIsotropicMap K ψ :=
   SmoothTwoForm.IsNondegenerate.isIsotropicMap_of_mpullback_eq_mextDeriv
-    symplecticForm_eq_neg_mextDerivₗ hψ contMDiff_const
+    symplecticForm_eq_mextDerivₗ hψ contMDiff_const
     ((mpullback_liouvilleForm_eq_zero_of_conormal hproj (hψ.mdifferentiable (by simp)) hg hi
       hann).trans mextDeriv_ofFunction_zero.symm)
 
 /-- **Conormal maps of the dimension of `M` are exact Lagrangian.** On a finite-dimensional
 manifold `M`, a smooth map `ψ : X → T*M` with injective differentials from a manifold of the
 dimension of `M`, lying over `i ∘ g` and with covectors `ψ x` annihilating the tangent images of
-`i` at `g x`, is an exact Lagrangian map for the primitive `λ` of `ω = -dλ`, with primitive `0`,
+`i` at `g x`, is an exact Lagrangian map for the primitive `λ` of `ω = dλ`, with primitive `0`,
 provided `g` is differentiable and `i` is differentiable at every `g x`. -/
 theorem isExactLagrangianMap_of_conormal [FiniteDimensional ℝ E]
     (hproj : ∀ x, (ψ x).proj = i (g x)) (hψ : ContMDiff K (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) ∞ ψ)
@@ -143,7 +143,7 @@ theorem isExactLagrangianMap_of_conormal [FiniteDimensional ℝ E]
     (isSymplectic_symplecticForm (I := I) (M := M)).isNondegenerate.IsExactLagrangianMap K
       (liouvilleForm I M) ψ 0 := by
   refine (SmoothTwoForm.IsNondegenerate.isExactLagrangianMap_iff_of_finrank
-    symplecticForm_eq_neg_mextDerivₗ hψ hinj ?_).mpr ⟨contMDiff_const,
+    symplecticForm_eq_mextDerivₗ hψ hinj ?_).mpr ⟨contMDiff_const,
       (mpullback_liouvilleForm_eq_zero_of_conormal hproj (hψ.mdifferentiable (by simp)) hg hi
         hann).trans mextDeriv_ofFunction_zero.symm⟩
   rw [finrank_prod, ContinuousLinearMap.dual_finrank_eq, hdim, two_mul]
@@ -180,7 +180,7 @@ theorem mpullback_conormalInclusion_liouvilleForm (hi : ContMDiff J I ∞ i)
 
 /-- **The canonical symplectic form vanishes on the conormal bundle.** For a smooth map `i : Q → M`
 with injective differentials and `finrank ℝ F + k = finrank ℝ E`, the canonical inclusion of the
-conormal bundle into `T*M` pulls `ω = -dλ` back to `0`. -/
+conormal bundle into `T*M` pulls `ω = dλ` back to `0`. -/
 theorem mpullback_conormalInclusion_symplecticForm (hi : ContMDiff J I ∞ i)
     (hinj : ∀ q, Function.Injective (mfderiv J I i q)) (hk : finrank ℝ F + k = finrank ℝ E) :
     letI := conormalFiberBundle (n := ∞) hi (by simp) hinj hk
@@ -191,8 +191,8 @@ theorem mpullback_conormalInclusion_symplecticForm (hi : ContMDiff J I ∞ i)
   let := conormalFiberBundle (n := ∞) hi (by simp) hinj hk
   let := conormalVectorBundle (n := ∞) hi (by simp) hinj hk
   let := conormalContMDiffVectorBundle (n := ∞) hi (by simp) hinj hk
-  rw [symplecticForm_eq_neg_mextDerivₗ, map_neg, ← SmoothForm.mextDerivₗ_mpullback,
-    mpullback_conormalInclusion_liouvilleForm hi hinj hk, map_zero, neg_zero]
+  rw [symplecticForm_eq_mextDerivₗ, ← SmoothForm.mextDerivₗ_mpullback,
+    mpullback_conormalInclusion_liouvilleForm hi hinj hk, map_zero]
 
 /-- **The conormal bundle is isotropic in `T*M`.** For any smooth map `i : Q → M` with injective
 differentials and `finrank ℝ F + k = finrank ℝ E`, the canonical inclusion of the conormal bundle
@@ -215,7 +215,7 @@ theorem isIsotropicMap_conormalInclusion (hi : ContMDiff J I ∞ i)
 /-- **The conormal bundle of an embedded submanifold is an exact Lagrangian in `T*M`.** For a
 smooth embedding `i : Q → M` of a boundaryless manifold `Q` into a finite-dimensional manifold `M`
 with `finrank ℝ F + k = finrank ℝ E`, the canonical inclusion of the conormal bundle into `T*M` is
-an exact Lagrangian map for the Liouville primitive `λ` of `ω = -dλ`, with primitive `0`. -/
+an exact Lagrangian map for the Liouville primitive `λ` of `ω = dλ`, with primitive `0`. -/
 theorem isExactLagrangianMap_conormalInclusion [J.Boundaryless] (hi : IsSmoothEmbedding J I ∞ i)
     (hk : finrank ℝ F + k = finrank ℝ E) :
     letI := conormalFiberBundle (n := ∞) hi.contMDiff (by simp)

@@ -231,9 +231,9 @@ theorem tendsto_hamiltonianAction_of_tendsto_integral_norm_sq_sliceDefect
   -- Hence the actions converge.
   have hω1 := hdct (fun p ↦ ω p.2 (X p.1 p.2)) (ω.continuous_apply_comp continuous_snd hX)
   have hH1 := hdct (uncurry H) hH.continuous
-  have hlim := ((hω1.add hpair).const_mul (1 / 2 : ℝ)).add hH1
+  have hlim := ((hω1.add hpair).const_mul (1 / 2 : ℝ)).sub hH1
   have hxd : ∀ t, deriv x t = X t (x t) := fun t ↦ (hx t).deriv
-  have hxA : ω.hamiltonianAction H x = 1 / 2 * ((∫ t in (0 : ℝ)..1, ω (x t) (X t (x t))) + 0) +
+  have hxA : ω.hamiltonianAction H x = 1 / 2 * ((∫ t in (0 : ℝ)..1, ω (x t) (X t (x t))) + 0) -
       ∫ t in (0 : ℝ)..1, H t (x t) := by
     rw [add_zero, hamiltonianAction_def, loopArea_def]
     simp only [hxd]

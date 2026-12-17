@@ -23,7 +23,7 @@ import TauCeti.Topology.VectorBundle.Frame.Periodic
 # The Conley–Zehnder index in vertical frames of a cotangent bundle
 
 Let `T*M` be the cotangent bundle of a finite-dimensional manifold `M`, with its canonical
-symplectic form `ω = -dλ` (`TauCeti.CotangentBundle.symplecticForm`), and let `π : T*M → M` be the
+symplectic form `ω = dλ` (`TauCeti.CotangentBundle.symplecticForm`), and let `π : T*M → M` be the
 projection. The *vertical* tangent space at a covector `z` is the kernel of `dπ_z`, the tangent
 space of the fibre through `z`; it is a Lagrangian subspace
 (`TauCeti.CotangentBundle.isLagrangian_ker_mfderiv_proj`).

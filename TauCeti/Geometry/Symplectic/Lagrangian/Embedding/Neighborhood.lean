@@ -21,7 +21,7 @@ an embedding of a compact boundaryless manifold `Q` with Lagrangian tangent imag
 Lagrangian neighbourhood theorem**
 (`TauCeti.SmoothTwoForm.IsSymplectic.exists_diffeomorph_opens_cotangent_of_isLagrangianEmbedding`)
 says that a neighbourhood of `i(Q)` in `(M, σ)` is symplectomorphic to a neighbourhood of the zero
-section in the cotangent bundle `T*Q` with its canonical form `ω = -dλ`, by a map sending each
+section in the cotangent bundle `T*Q` with its canonical form `ω = dλ`, by a map sending each
 point `i q` to the zero covector at `q`. So the germ of a symplectic manifold along a compact
 Lagrangian submanifold `Q` depends only on `Q`, and every such germ is the cotangent germ: near
 `i(Q)`, the pair `(M, i(Q))` looks like `(T*Q, 0_Q)`.
@@ -37,15 +37,15 @@ germs of `σ` along `i(Q)` and of `ω` along the zero section. The zero section 
 second countable because `Q` is, being embedded in `M`.
 
 The linear content of the theorem, the identification of the normal space
-`T_(i q) M ⧸ di_q(T_q Q)` with `T*_q Q` by `[v] ↦ σ(di_q ·, v)`, is
+`T_(i q) M ⧸ di_q(T_q Q)` with `T*_q Q` by `[v] ↦ σ(v, di_q ·)`, is
 `TauCeti.SmoothEmbedding.normalSpaceEquivOfIsLagrangianMap`. Every such chart realizes exactly
 this identification: if a map `Ψ` into `T*Q`, symplectic at `i q`, carries `i` to the zero section
 near `q`, then the vertical part of `dΨ(v)`, its fibre component in the canonical splitting
-`T_(0_q)(T*Q) ≅ T_q Q × T*_q Q` of `TauCeti.Bundle.zeroSectionTangentEquiv`, is `σ(di_q ·, v)`
+`T_(0_q)(T*Q) ≅ T_q Q × T*_q Q` of `TauCeti.Bundle.zeroSectionTangentEquiv`, is `σ(v, di_q ·)`
 (`TauCeti.SmoothTwoForm.IsSymplecticMapOn.snd_zeroSectionTangentEquiv_mfderiv_apply`, and
 `Diffeomorph.snd_zeroSectionTangentEquiv_mfderiv_apply` for the charts of Weinstein's theorem).
-Indeed `ω` pairs `d0_q(w) = dΨ(di_q w)` with `dΨ(v)` to the vertical part of `dΨ(v)` at `w`
-(`TauCeti.CotangentBundle.eval₂_symplecticForm_mfderiv_zeroSection`), and to `σ(di_q w, v)`
+Indeed `ω` pairs `dΨ(v)` with `d0_q(w) = dΨ(di_q w)` to the vertical part of `dΨ(v)` at `w`
+(`TauCeti.CotangentBundle.eval₂_symplecticForm_mfderiv_zeroSection`), and to `σ(v, di_q w)`
 because `Ψ` is symplectic. No choice made in the construction of the chart affects it.
 
 The diagonal of `M × M` is a Lagrangian embedding for `pr₂^* σ - pr₁^* σ`, the negative of the
@@ -53,7 +53,7 @@ twisted product. On a compact symplectic manifold, Weinstein's theorem therefore
 neighbourhood of the diagonal symplectomorphic to a neighbourhood of the zero section of `T*M`,
 by a map sending `(x, x)` to the zero covector at `x`
 (`TauCeti.SmoothTwoForm.IsSymplectic.exists_diffeomorph_opens_cotangent_diagonal`). Its normal
-identification at `(x, x)` sends the tangent vector `(u, v)` to `σ(·, v - u)`, and its linear model
+identification at `(x, x)` sends the tangent vector `(u, v)` to `σ(v - u, ·)`, and its linear model
 at a point is `TauCeti.SymplecticForm.diagonalChart`. This is the chart in which the graphs of
 symplectomorphisms close to the identity are read as graphs of closed one-forms on `M`, and the
 order `v - u` is the sign convention of that reading.
@@ -65,10 +65,10 @@ order `v - u` is the sign convention of that reading.
   zero section of its cotangent bundle, each point of the submanifold going to its zero covector.
 * `TauCeti.SmoothTwoForm.IsSymplecticMapOn.snd_zeroSectionTangentEquiv_mfderiv_apply`,
   `Diffeomorph.snd_zeroSectionTangentEquiv_mfderiv_apply`: the normal identification of such a
-  chart is `[v] ↦ σ(di ·, v)`.
+  chart is `[v] ↦ σ(v, di ·)`.
 * `TauCeti.SmoothTwoForm.IsSymplectic.exists_diffeomorph_opens_cotangent_diagonal`: the Weinstein
   chart of the diagonal of a compact symplectic manifold, with normal identification
-  `(u, v) ↦ σ(·, v - u)`.
+  `(u, v) ↦ σ(v - u, ·)`.
 
 ## References
 
@@ -103,7 +103,7 @@ variable {E F H G Q M : Type*}
 second-countable boundaryless manifold `M`, and let `i : Q → M` be a Lagrangian embedding of a
 compact boundaryless manifold `Q`. Then there are open neighbourhoods `U` of `i(Q)` in `M` and `V`
 of the zero section in the cotangent bundle `T*Q`, and a diffeomorphism `φ : U → V` pulling the
-canonical symplectic form `ω = -dλ` of `T*Q` back to `σ`, with `φ (i q)` the zero covector at `q`
+canonical symplectic form `ω = dλ` of `T*Q` back to `σ`, with `φ (i q)` the zero covector at `q`
 for every `q`. -/
 theorem exists_diffeomorph_opens_cotangent_of_isLagrangianEmbedding [I.Boundaryless]
     [J.Boundaryless] [CompactSpace Q] [T2Space M] [SecondCountableTopology M]
@@ -155,8 +155,8 @@ variable {E F H G Q N : Type*}
 /-- **The normal identification of a symplectic chart onto the zero section.** Let `Ψ` be a map
 from `(N, σ)` to the cotangent bundle `T*Q` with its canonical form, symplectic at `i q`, which
 near `q` carries `i : Q → N` to the zero section. Then the vertical part of `dΨ(n)`, for a tangent
-vector `n` of `N` at `i q`, is the covector `σ(di_q ·, n)`. So the normal identification of any
-such chart along `i` is `[n] ↦ σ(di ·, n)`, whatever chart is chosen. -/
+vector `n` of `N` at `i q`, is the covector `σ(n, di_q ·)`. So the normal identification of any
+such chart along `i` is `[n] ↦ σ(n, di ·)`, whatever chart is chosen. -/
 theorem snd_zeroSectionTangentEquiv_mfderiv_apply {σ : SmoothTwoForm J N}
     {Ψ : N → CotangentBundle I Q} {s : Set N}
     (hΨ : σ.IsSymplecticMapOn (CotangentBundle.symplecticForm I Q) Ψ s) {i : Q → N} {q : Q}
@@ -167,7 +167,7 @@ theorem snd_zeroSectionTangentEquiv_mfderiv_apply {σ : SmoothTwoForm J N}
     (TauCeti.Bundle.zeroSectionTangentEquiv (I := I) (F := E →L[ℝ] ℝ)
         (V := fun x : Q ↦ TangentSpace I x →L[ℝ] ℝ) q
         (mfderiv J (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) Ψ (i q) n)).2 w =
-      SmoothBundleForm.eval₂ σ (i q) (mfderiv I J i q w) n := by
+      SmoothBundleForm.eval₂ σ (i q) n (mfderiv I J i q w) := by
   set z₀ := zeroSection (E →L[ℝ] ℝ) (fun x : Q ↦ TangentSpace I x →L[ℝ] ℝ) q
   set ξ := mfderiv J (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) Ψ (i q) n
   -- All tangent spaces of `T*Q` are the model space, so the form at `Ψ (i q) = z₀` can be read at
@@ -182,16 +182,16 @@ theorem snd_zeroSectionTangentEquiv_mfderiv_apply {σ : SmoothTwoForm J N}
       E × (E →L[ℝ] ℝ)) = mfderiv I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))
         (zeroSection (E →L[ℝ] ℝ) (fun x : Q ↦ TangentSpace I x →L[ℝ] ℝ)) q w :=
     (mfderiv_comp_apply q hΨd hi w).symm.trans (DFunLike.congr_fun hΨi.mfderiv_eq w)
-  calc _ = SmoothBundleForm.eval₂ (CotangentBundle.symplecticForm I Q) z₀
+  calc _ = SmoothBundleForm.eval₂ (CotangentBundle.symplecticForm I Q) z₀ ξ
         (mfderiv I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))
-          (zeroSection (E →L[ℝ] ℝ) (fun x : Q ↦ TangentSpace I x →L[ℝ] ℝ)) q w) ξ :=
+          (zeroSection (E →L[ℝ] ℝ) (fun x : Q ↦ TangentSpace I x →L[ℝ] ℝ)) q w) :=
         (CotangentBundle.eval₂_symplecticForm_mfderiv_zeroSection q w ξ).symm
-    _ = SmoothBundleForm.eval₂ (CotangentBundle.symplecticForm I Q) z₀
-        (mfderiv J (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) Ψ (i q) (mfderiv I J i q w)) ξ :=
+    _ = SmoothBundleForm.eval₂ (CotangentBundle.symplecticForm I Q) z₀ ξ
+        (mfderiv J (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) Ψ (i q) (mfderiv I J i q w)) :=
         congrArg (fun a : E × (E →L[ℝ] ℝ) ↦
-          SmoothBundleForm.eval₂ (CotangentBundle.symplecticForm I Q) z₀ a ξ) hd.symm
-    _ = SmoothBundleForm.eval₂ (CotangentBundle.symplecticForm I Q) (Ψ (i q))
-        (mfderiv J (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) Ψ (i q) (mfderiv I J i q w)) ξ :=
+          SmoothBundleForm.eval₂ (CotangentBundle.symplecticForm I Q) z₀ ξ a) hd.symm
+    _ = SmoothBundleForm.eval₂ (CotangentBundle.symplecticForm I Q) (Ψ (i q)) ξ
+        (mfderiv J (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) Ψ (i q) (mfderiv I J i q w)) :=
         (key _ hΨi.eq_of_nhds _ _).symm
     _ = _ := hΨ.apply hq _ _
 
@@ -213,7 +213,7 @@ open subset of `(N, σ)` onto an open subset of `T*Q` pulling the canonical form
 sends each point `i q` of `U` to the zero covector at `q`, as the charts of Weinstein's theorem
 `TauCeti.SmoothTwoForm.IsSymplectic.exists_diffeomorph_opens_cotangent_of_isLagrangianEmbedding`
 do. Then the vertical part of `dφ(n)`, for a tangent vector `n` at `i q`, is the covector
-`σ(di_q ·, n)`. -/
+`σ(n, di_q ·)`. -/
 theorem snd_zeroSectionTangentEquiv_mfderiv_apply {σ : SmoothTwoForm J N} {U : Opens N}
     {V : Opens (CotangentBundle I Q)} (φ : U ≃ₘ⟮J, I.prod 𝓘(ℝ, E →L[ℝ] ℝ)⟯ V)
     (hφ : SmoothForm.mpullback φ φ.contMDiff
@@ -227,7 +227,7 @@ theorem snd_zeroSectionTangentEquiv_mfderiv_apply {σ : SmoothTwoForm J N} {U : 
     (TauCeti.Bundle.zeroSectionTangentEquiv (I := I) (F := E →L[ℝ] ℝ)
         (V := fun x : Q ↦ TangentSpace I x →L[ℝ] ℝ) q
         (mfderiv J (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) φ ⟨i q, hU q⟩ n)).2 w =
-      SmoothBundleForm.eval₂ σ (i q) (mfderiv I J i q w) n := by
+      SmoothBundleForm.eval₂ σ (i q) n (mfderiv I J i q w) := by
   -- Extend `φ` to a partial diffeomorphism `Ψ` from `N` to `T*Q`, symplectic on its source.
   have hU' : Nonempty U := ⟨⟨i q, hU q⟩⟩
   set Ψ := φ.toPartialDiffeomorph.liftOpens hU'
@@ -262,9 +262,9 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 /-- **The Weinstein chart of the diagonal.** Let `σ` be a symplectic form on a compact Hausdorff
 second-countable boundaryless manifold `M`, and give `M × M` the form `pr₂^* σ - pr₁^* σ`, the
 negative of the twisted product. Then a neighbourhood of the diagonal is symplectomorphic to a
-neighbourhood of the zero section of `T*M` with its canonical form `ω = -dλ`, by a map `φ` sending
+neighbourhood of the zero section of `T*M` with its canonical form `ω = dλ`, by a map `φ` sending
 each diagonal point `(x, x)` to the zero covector at `x`. The normal identification of `φ` at
-`(x, x)` sends the tangent vector `(u, v)` to the covector `σ(·, v - u)`: this is the vertical part
+`(x, x)` sends the tangent vector `(u, v)` to the covector `σ(v - u, ·)`: this is the vertical part
 of `dφ(u, v)`. -/
 theorem exists_diffeomorph_opens_cotangent_diagonal [CompactSpace M] [T2Space M]
     [SecondCountableTopology M] {σ : SmoothTwoForm I M} (hσ : σ.IsSymplectic) :
@@ -278,7 +278,7 @@ theorem exists_diffeomorph_opens_cotangent_diagonal [CompactSpace M] [T2Space M]
             (V := fun y : M ↦ TangentSpace I y →L[ℝ] ℝ) x
             (mfderiv (I.prod I) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) φ ⟨(x, x), h⟩
               ((Manifold.tangentSpaceProdEquiv (x, x)).symm (u, v)))).2 w =
-            SmoothBundleForm.eval₂ σ x w (v - u)) ∧
+            SmoothBundleForm.eval₂ σ x (v - u) w) ∧
       SmoothForm.mpullback φ φ.contMDiff
           (SmoothForm.mpullback (Subtype.val : V → CotangentBundle I M) contMDiff_subtypeVal
             (CotangentBundle.symplecticForm I M)) =
@@ -294,14 +294,14 @@ theorem exists_diffeomorph_opens_cotangent_diagonal [CompactSpace M] [T2Space M]
   replace hpull := hpull.trans (congrArg _ (neg_one_smul ℝ (σ.twistedProd σ)))
   refine ⟨U, V, φ, fun x ↦ ⟨(hφ x).1, (hφ x).2, fun u v w ↦ ?_⟩, hpull⟩
   -- The normal identification of the chart, evaluated on the tangent vector `(w, w)` of the
-  -- diagonal: `-(σ(w, u) - σ(w, v)) = σ(w, v - u)`.
+  -- diagonal: `-(σ(u, w) - σ(v, w)) = σ(v - u, w)`.
   refine (φ.snd_zeroSectionTangentEquiv_mfderiv_apply hpull (fun y ↦ (hφ y).1)
     (fun y ↦ (hφ y).2) (mdifferentiableAt_id.prodMk mdifferentiableAt_id) _ w).trans ?_
   -- The diagonal has differential `w ↦ (w, w)`.
   have hw := TauCeti.SmoothEmbedding.mfderiv_diagonal (I := I) x w
   rw [TauCeti.SmoothEmbedding.coe_diagonal] at hw
   rw [hw, SmoothBundleForm.eval₂_neg, eval₂_twistedProd, ContinuousLinearEquiv.apply_symm_apply,
-    ContinuousLinearEquiv.apply_symm_apply, SmoothBundleForm.eval₂_sub_right]
+    ContinuousLinearEquiv.apply_symm_apply, SmoothBundleForm.eval₂_sub_left]
   exact neg_sub _ _
 
 end TauCeti.SmoothTwoForm.IsSymplectic

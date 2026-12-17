@@ -38,7 +38,7 @@ arbitrary nondegenerate symmetric matrix, in particular a Hessian that is not di
 symplectic basis.
 
 For the form `ω(x, y) = xᵀ J y`, `exp (t J S)` is the linearized flow of the quadratic Hamiltonian
-`H(x) = xᵀ S x / 2` with `ι_{X_H} ω = dH`. Since `J` is unitary, `‖J S‖ = ‖S‖`
+`H(x) = -xᵀ S x / 2` with `ι_{X_H} ω = -dH`. Since `J` is unitary, `‖J S‖ = ‖S‖`
 (`Matrix.l2_opNorm_J_mul`), which is how the bound on `S` controls `exp (t J S)`.
 
 ## Paths avoiding `-1`

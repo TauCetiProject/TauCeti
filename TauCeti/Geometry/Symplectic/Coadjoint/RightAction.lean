@@ -15,8 +15,9 @@ Let `G` be a real Lie group with Lie algebra `𝔤 = GroupLieAlgebra I G`, let `
 `O = G ⧸ G_ν` be its coadjoint orbit with the Kirillov–Kostant–Souriau form `ω`
 (`Module.Dual.coadjointOrbitForm`) and the orbit map `μ : O → 𝔤*`, `[g] ↦ Ad*_g ν`. Tau Ceti's
 conventions are those of a left action: `Ad*_g ν = ν ∘ Ad_(g⁻¹)`, the generator `ξ_O` of `ξ ∈ 𝔤`
-is the derivative of `g ↦ g • x` at the identity, and `μ` is a moment map,
-`d⟨μ, ξ⟩ = ι_(ξ_O) ω` (`Module.Dual.isEquivariantMomentMap_coadjointOrbitForm`). Differentiating
+is the derivative of `g ↦ g • x` at the identity, and `d⟨μ, ξ⟩ = ι_(ξ_O) ω`, so that `-μ` is a
+moment map in the convention `ι_(ξ_O) ω = -d⟨-μ, ξ⟩`
+(`Module.Dual.isEquivariantMomentMap_coadjointOrbitForm`). Differentiating
 the coadjoint action gives `⟨dμ(ξ_O), η⟩ = ⟨μ, ⁅η, ξ⁆⟩`.
 
 Much of the literature instead lets `𝔤` act on `𝔤*` by `⟨ξ · ν, η⟩ = ⟨ν, ⁅ξ, η⁆⟩`. This is the
@@ -36,8 +37,9 @@ generator of the right action (`TauCeti.rightFundamentalVectorField`):
   (`TauCeti.LeftToRightAction.rightFundamentalVectorField_apply_eq_neg`), and they differentiate
   `μ'` by the literature's rule `⟨dμ'(ξ♯), η⟩ = ⟨μ', ⁅ξ, η⁆⟩`
   (`Module.Dual.mvfderiv_orbitMap_equiv_symm_apply_rightFundamentalVectorField`);
-* with neither the form nor the moment map negated, the contraction equation changes sign:
-  `ι_(ξ♯) ω' = -d⟨μ', ξ⟩`, that is, `ξ♯` is the Hamiltonian vector field of `-⟨μ', ξ⟩`
+* with neither the form nor the orbit map negated, the contraction equation changes sign:
+  `ι_(ξ♯) ω' = -d⟨μ', ξ⟩`, that is, `ξ♯` is the Hamiltonian vector field of `⟨μ', ξ⟩`, so that
+  `μ'` itself is a moment map of the right action
   (`Module.Dual.isHamiltonianVectorField_rightCoadjointOrbitForm_rightFundamentalVectorField`);
 * the KKS values on generators are unchanged, `ω'(ξ♯, η♯) = ⟨μ', ⁅ξ, η⁆⟩`
   (`Module.Dual.eval₂_rightCoadjointOrbitForm_rightFundamentalVectorField`), because both
@@ -158,22 +160,25 @@ theorem mvfderiv_orbitMap_equiv_symm_apply_rightFundamentalVectorField
           𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν))
           ξ y) =
       (coadjointRepresentation ℝ I G).orbitMap ν ((LeftToRightAction.equiv G _).symm y)
-        ⁅ξ, η⁆ :=
-  ν.isEquivariantMomentMap_coadjointOrbitForm.mvfderiv_apply_equiv_symm_rightFundamentalVectorField
-    y ξ η
+        ⁅ξ, η⁆ := by
+  simpa only [LinearMap.neg_apply, mvfderiv_fun_neg, neg_apply, neg_inj] using
+    ν.isEquivariantMomentMap_coadjointOrbitForm
+      |>.mvfderiv_apply_equiv_symm_rightFundamentalVectorField y ξ η
 
 /-- **The contraction equation in the right-action convention.** With the KKS form and the orbit
 map both unchanged, the generator `ξ♯` of the right action is the Hamiltonian vector field of
-`-⟨μ', ξ⟩`: `ι_(ξ♯) ω' = -d⟨μ', ξ⟩`. -/
+`⟨μ', ξ⟩`: `ι_(ξ♯) ω' = -d⟨μ', ξ⟩`. -/
 theorem isHamiltonianVectorField_rightCoadjointOrbitForm_rightFundamentalVectorField
     (ξ : GroupLieAlgebra I G) :
     ν.rightCoadjointOrbitForm.IsHamiltonianVectorField
-      (fun y ↦ -(coadjointRepresentation ℝ I G).orbitMap ν
+      (fun y ↦ (coadjointRepresentation ℝ I G).orbitMap ν
         ((LeftToRightAction.equiv G _).symm y) ξ)
       (rightFundamentalVectorField
-        𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν)) ξ) :=
-  ν.isEquivariantMomentMap_coadjointOrbitForm.toIsMomentMap
+        𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν)) ξ) := by
+  have h := ν.isEquivariantMomentMap_coadjointOrbitForm.toIsMomentMap
     |>.isHamiltonianVectorField_rightFundamentalVectorField ξ
+  simp only [LinearMap.neg_apply, neg_neg] at h
+  exact h
 
 /-- **The KKS values on generators are convention independent.** The form `ω'` pairs the
 generators `ξ♯` and `η♯` of the right action to `⟨μ', ⁅ξ, η⁆⟩`, as `ω` pairs `ξ_O` and `η_O`. -/
@@ -186,8 +191,10 @@ theorem eval₂_rightCoadjointOrbitForm_rightFundamentalVectorField
         (rightFundamentalVectorField
           𝓘(ℝ, Subgroup.QuotientModelSpace I ((coadjointRepresentation ℝ I G).stabilizer ν)) η y) =
       (coadjointRepresentation ℝ I G).orbitMap ν ((LeftToRightAction.equiv G _).symm y)
-        ⁅ξ, η⁆ :=
-  ν.isEquivariantMomentMap_coadjointOrbitForm.eval₂_mpullback_equiv_symm_rightFundamentalVectorField
-    y ξ η
+        ⁅ξ, η⁆ := by
+  have h := ν.isEquivariantMomentMap_coadjointOrbitForm
+    |>.eval₂_mpullback_equiv_symm_rightFundamentalVectorField y ξ η
+  simp only [LinearMap.neg_apply, neg_neg] at h
+  exact h
 
 end Module.Dual

@@ -14,7 +14,7 @@ public import TauCeti.Geometry.Symplectic.Cotangent.Bundle.Graph
 For a finite family of positive periods `p i`, let `Tⁿ = ∀ i, AddCircle (p i)` be the torus with
 coordinate time forms `dt_i` (`TauCeti.torusTimeForm p i`), and let `α_c = ∑ j, c j • dt_j` be the
 closed one-form with constant coefficients `c : ι → ℝ`. This file records the basic examples of
-Lagrangian sections of the cotangent bundle `T*Tⁿ` with its canonical symplectic form `ω = -dλ`.
+Lagrangian sections of the cotangent bundle `T*Tⁿ` with its canonical symplectic form `ω = dλ`.
 
 * The graph of `α_c` is a Lagrangian map for every `c`, since `α_c` is closed
   (`TauCeti.CotangentBundle.isLagrangianMap_section_sum_smul_torusTimeForm`).
@@ -65,7 +65,7 @@ theorem isLagrangianMap_section_sum_smul_torusTimeForm (c : ι → ℝ) :
 
 /-- **The graph of a constant-coefficient angle form is exact only when it is the zero section.**
 The section of the cotangent bundle of the torus defined by `∑ j, c j • dt_j` is an exact
-Lagrangian map, for the primitive `λ` of `ω = -dλ` and some primitive on the torus, if and only if
+Lagrangian map, for the primitive `λ` of `ω = dλ` and some primitive on the torus, if and only if
 `c = 0`. -/
 theorem exists_isExactLagrangianMap_section_sum_smul_torusTimeForm_iff (c : ι → ℝ) :
     (∃ h : (∀ i, AddCircle (p i)) → ℝ,
@@ -114,7 +114,7 @@ theorem isLagrangianMap_section_torusTimeForm (i : ι) :
 
 /-- **The graph of an angle form is not exact.** The section of the cotangent bundle of the torus
 defined by the coordinate time form `dt_i` is not an exact Lagrangian map for the primitive `λ` of
-`ω = -dλ`, whatever primitive on the torus is chosen. -/
+`ω = dλ`, whatever primitive on the torus is chosen. -/
 @[simp]
 theorem not_exists_isExactLagrangianMap_section_torusTimeForm (i : ι) :
     ¬∃ h : (∀ i, AddCircle (p i)) → ℝ,

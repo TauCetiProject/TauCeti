@@ -485,7 +485,7 @@ theorem exists_isFredholm_and_index_floerConformalSobolevOperator_update_eq
 
 /-- **The end data of Hamiltonians chosen end by end.** Let `H` be end data with nondegenerate
 orbits `y_q`, and take on the ends in `s` the Hamiltonians `H_q` with the orbits `y_q`, and on the
-other ends the quadratic Hamiltonians `(c_q / 2) ‖y‖²`, `c_q ∉ 2πℤ`, with the constant orbits `0`.
+other ends the quadratic Hamiltonians `-(c_q / 2) ‖y‖²`, `c_q ∉ 2πℤ`, with the constant orbits `0`.
 These are again end data with nondegenerate orbits. -/
 private theorem piecewise_endData {c : Puncture → ℝ} (hc' : ∀ q (k : ℤ), c q ≠ 2 * π * k)
     {H : Puncture → ℝ → F → ℝ} (hH : ∀ q, Periodic (H q) 1)
@@ -500,23 +500,23 @@ private theorem piecewise_endData {c : Puncture → ℝ} (hc' : ∀ q (k : ℤ),
       ((imInnerSymplecticForm F).timeDependentHamiltonianFlow (positiveEndHamiltonian H q) (hX q)
         0 1) (y q 0))
     (s : Finset Puncture) :
-    (∀ p, Periodic (s.piecewise H (fun q _ y ↦ c q / 2 * ‖y‖ ^ 2) p) 1) ∧
-    (∀ p, ContDiff ℝ 3 (uncurry (s.piecewise H (fun q _ (y : F) ↦ c q / 2 * ‖y‖ ^ 2) p))) ∧
+    (∀ p, Periodic (s.piecewise H (fun q _ y ↦ -c q / 2 * ‖y‖ ^ 2) p) 1) ∧
+    (∀ p, ContDiff ℝ 3 (uncurry (s.piecewise H (fun q _ (y : F) ↦ -c q / 2 * ‖y‖ ^ 2) p))) ∧
     ∃ hXs : ∀ p, LipschitzWith (s.piecewise Λ (fun q ↦ 2 * ‖q.endSign * c q / 2‖₊) p)
       ((imInnerSymplecticForm F).timeDependentHamiltonianSuspension
-        (positiveEndHamiltonian (s.piecewise H (fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)) p)),
+        (positiveEndHamiltonian (s.piecewise H (fun q _ y ↦ -c q / 2 * ‖y‖ ^ 2)) p)),
     (∀ p t, HasDerivAt (s.piecewise y (fun _ _ ↦ 0) p)
       ((imInnerSymplecticForm F).hamiltonianVectorField
-        (positiveEndHamiltonian (s.piecewise H (fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)) p t)
+        (positiveEndHamiltonian (s.piecewise H (fun q _ y ↦ -c q / 2 * ‖y‖ ^ 2)) p t)
         (s.piecewise y (fun _ _ ↦ 0) p t)) t) ∧
     (∀ p, Periodic (s.piecewise y (fun _ _ ↦ 0) p) 1) ∧
     ∀ p, IsNondegenerateFixedPt 𝓘(ℝ, F)
       ((imInnerSymplecticForm F).timeDependentHamiltonianFlow
-        (positiveEndHamiltonian (s.piecewise H (fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)) p) (hXs p) 0 1)
+        (positiveEndHamiltonian (s.piecewise H (fun q _ y ↦ -c q / 2 * ‖y‖ ^ 2)) p) (hXs p) 0 1)
       (s.piecewise y (fun _ _ ↦ 0) p 0) := by
   have hXs (p : Puncture) : LipschitzWith (s.piecewise Λ (fun q ↦ 2 * ‖q.endSign * c q / 2‖₊) p)
       ((imInnerSymplecticForm F).timeDependentHamiltonianSuspension
-        (positiveEndHamiltonian (s.piecewise H (fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)) p)) := by
+        (positiveEndHamiltonian (s.piecewise H (fun q _ y ↦ -c q / 2 * ‖y‖ ^ 2)) p)) := by
     rw [positiveEndHamiltonian_piecewise]
     by_cases hp : p ∈ s
     · simpa only [Finset.piecewise_eq_of_mem _ _ _ hp] using hX p
@@ -574,16 +574,16 @@ private theorem exists_isFredholm_and_index_piecewise {c : Puncture → ℝ}
       ((imInnerSymplecticForm F).floerConformalSobolevOperator thricePuncturedSphereReal
         cylindricalWeight
         (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-        (fun z x ↦ pairOfPantsPerturbation (s.piecewise H fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
+        (fun z x ↦ pairOfPantsPerturbation (s.piecewise H fun q _ y ↦ -c q / 2 * ‖y‖ ^ 2)
           (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsPerturbation (s.piecewise H fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
+        (fun z x ↦ pairOfPantsPerturbation (s.piecewise H fun q _ y ↦ -c q / 2 * ‖y‖ ^ 2)
           (equivRealProdCLM.symm z) x I) w).IsFredholm ∧
       (((imInnerSymplecticForm F).floerConformalSobolevOperator thricePuncturedSphereReal
         cylindricalWeight
         (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-        (fun z x ↦ pairOfPantsPerturbation (s.piecewise H fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
+        (fun z x ↦ pairOfPantsPerturbation (s.piecewise H fun q _ y ↦ -c q / 2 * ‖y‖ ^ 2)
           (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ pairOfPantsPerturbation (s.piecewise H fun q _ y ↦ c q / 2 * ‖y‖ ^ 2)
+        (fun z x ↦ pairOfPantsPerturbation (s.piecewise H fun q _ y ↦ -c q / 2 * ‖y‖ ^ 2)
           (equivRealProdCLM.symm z) x I) w).index : ℝ) =
         ∑ q ∈ s, ((imInnerSymplecticForm F).orbitConleyZehnderIndex
           (contDiff_uncurry_positiveEndHamiltonian ((hHs q).of_le (by norm_num)))
@@ -604,16 +604,16 @@ private theorem exists_isFredholm_and_index_piecewise {c : Puncture → ℝ}
     obtain ⟨hGp, hGs, hXG, hxG, hxGp, hndG⟩ := piecewise_endData hc' hH hHs hX hy hyp hnd s
     obtain ⟨hHp, hHs', hXH, -, -, -⟩ := piecewise_endData hc' hH hHs hX hy hyp hnd (insert q s)
     have hGH (p : Puncture) (hpq : p ≠ q) :
-        s.piecewise H (fun q _ (y : F) ↦ c q / 2 * ‖y‖ ^ 2) p =
-          (insert q s).piecewise H (fun q _ (y : F) ↦ c q / 2 * ‖y‖ ^ 2) p :=
+        s.piecewise H (fun q _ (y : F) ↦ -c q / 2 * ‖y‖ ^ 2) p =
+          (insert q s).piecewise H (fun q _ (y : F) ↦ -c q / 2 * ‖y‖ ^ 2) p :=
       by simp [hpq]
     have hHq : positiveEndHamiltonian
-        ((insert q s).piecewise H fun q _ (y : F) ↦ c q / 2 * ‖y‖ ^ 2) q =
+        ((insert q s).piecewise H fun q _ (y : F) ↦ -c q / 2 * ‖y‖ ^ 2) q =
         positiveEndHamiltonian H q :=
       (positiveEndHamiltonian_piecewise _ _ _ _).trans
         (Finset.piecewise_eq_of_mem _ _ _ (Finset.mem_insert_self q s))
-    have hGq : positiveEndHamiltonian (s.piecewise H fun q _ (y : F) ↦ c q / 2 * ‖y‖ ^ 2) q =
-        positiveEndHamiltonian (fun q _ (y : F) ↦ c q / 2 * ‖y‖ ^ 2) q :=
+    have hGq : positiveEndHamiltonian (s.piecewise H fun q _ (y : F) ↦ -c q / 2 * ‖y‖ ^ 2) q =
+        positiveEndHamiltonian (fun q _ (y : F) ↦ -c q / 2 * ‖y‖ ^ 2) q :=
       (positiveEndHamiltonian_piecewise _ _ _ _).trans (Finset.piecewise_eq_of_notMem _ _ _ hq)
     obtain ⟨w, hw, T', hT', hwx, hFw, hindw⟩ :=
       exists_isFredholm_and_index_floerConformalSobolevOperator_update_eq hGH hGp hHp hGs hHs' hXG
@@ -626,7 +626,7 @@ private theorem exists_isFredholm_and_index_piecewise {c : Puncture → ℝ}
         (contDiff_uncurry_positiveEndHamiltonian ((hHs q).of_le (by norm_num)))
         (continuous_iff_continuousAt.2 fun t ↦ (hy q t).continuousAt) hHq rfl,
       orbitConleyZehnderIndex_congr _ _ _
-        (contDiff_uncurry_positiveEndHamiltonian (H := fun q _ (y : F) ↦ c q / 2 * ‖y‖ ^ 2)
+        (contDiff_uncurry_positiveEndHamiltonian (H := fun q _ (y : F) ↦ -c q / 2 * ‖y‖ ^ 2)
           (q := q) (contDiff_uncurry_mul_norm_sq ℂ _))
         continuous_const hGq
         (Finset.piecewise_eq_of_notMem _ _ _ hq),

@@ -19,7 +19,7 @@ symplectic linear equivalences. It is the fibrewise normal identification used
 in the Lagrangian neighborhood theorem.
 
 For the zero section of `V × V*`, the normal class of `(v, α)` corresponds to
-`α`, with a positive sign for the convention `ω = -dλ`.
+`-α`, the sign coming from the convention `ω = dλ`.
 
 ## References
 
@@ -74,13 +74,14 @@ theorem IsLagrangian.normalEquivDual_naturality
       LinearEquiv.ofSubmodules_apply] using
       he.apply v n
 
-/-- On the canonical cotangent zero section, the normal covector is the vertical
-coordinate, with the positive sign. This is an explicit sign check; the general
+/-- On the canonical cotangent zero section, the normal covector is minus the vertical
+coordinate, since `ω = dλ` pairs `(0, β)` with `(v, 0)` to `-β(v)`. This is an explicit sign
+check; the general
 normal-duality evaluation lemma already supplies the simplifier normal form. -/
 theorem normalEquivDual_cotangentZeroSection_mk_apply (n : V × Module.Dual ℝ V)
     (v : cotangentZeroSection (V := V)) :
     isLagrangian_cotangentZeroSection.normalEquivDual (Submodule.Quotient.mk n) v =
-      n.2 v.val.1 := by
+      -n.2 v.val.1 := by
   simp [mem_cotangentZeroSection_iff.mp v.property]
 
 end TauCeti.SymplecticForm

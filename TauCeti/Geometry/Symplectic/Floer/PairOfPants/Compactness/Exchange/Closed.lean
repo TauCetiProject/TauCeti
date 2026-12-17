@@ -35,7 +35,7 @@ applies once its hypotheses are checked for the family.
   namespace `TauCeti.SmoothTwoForm`, by
   `TauCeti.SmoothTwoForm.IsNondegenerate.contDiffOn_hamiltonianVectorFieldInChartAt`).
 * **The energy bound.** Uniformly in `c ∈ [0, 1]`, the Floer energy over `S` exceeds the
-  topological energy `∫_S u^*ω + ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt` by at most `B₀ + B₁ + B_∞`
+  topological energy `∫_S u^*ω - ∑ q, ±∫₀¹ H_q(t, x_q(t)) dt` by at most `B₀ + B₁ + B_∞`
   (`IsNondegenerate.abs_integral_floerEnergyDensity_exchangePerturbation_sub_le` in the namespace
   `TauCeti.SmoothTwoForm`). The solutions are not assumed to have finite energy: for a solution
   with integrable symplectic area density whose end loops converge pointwise, the energy density
@@ -130,7 +130,7 @@ the following property. Let `uₖ` be `C³` maps from `S` to `M` solving the Flo
 `(du - X_{K_{cₖ}})^{0,1} = 0` for the structures `J_{cₖ}(z, u)`, with `cₖ ∈ C`, whose input loops
 `uₖ(φ_q(R + i t))` and recentred output loops `uₖ(cₖ + φ_∞(-R + i t))` converge pointwise to loops
 `xₖ q` as `R → ∞`, whose symplectic area densities are integrable over `S`, and whose topological
-energy `∫_S uₖ^*ω + ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` is at most `A`, and let `Ω ⊆ D` be open. Their
+energy `∫_S uₖ^*ω - ∑ q, ±∫₀¹ H_q(t, xₖ q t) dt` is at most `A`, and let `Ω ⊆ D` be open. Their
 Floer energy densities are then integrable over `S`
 (`IsNondegenerate.integrableOn_floerEnergyDensity_exchangePerturbation_of_tendsto_endLoop`), so
 no finite-energy hypothesis is needed. Then there are a subsequence `φ`, a limit `c₀ ∈ C` of the
@@ -176,7 +176,7 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_comp_subseq_off_fins
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
       (∀ k, (∫ z in thricePuncturedSphereReal, (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
-        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) +
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) -
           ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x k q t) ≤ A) →
       ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ c₀ ∈ C, Tendsto (fun n ↦ c (φ n)) atTop (𝓝 c₀) ∧
         ∃ Z : Finset (ℝ × ℝ), ↑Z ⊆ Ω ∧ Z.card * δ ≤ A + ∑ q, B q ∧
@@ -283,7 +283,7 @@ theorem
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
       (∀ k, (∫ z in thricePuncturedSphereReal, (SmoothBundleForm.eval₂ σ (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
-        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) +
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) -
           ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x k q t) ≤ A) →
       ∃ φ : ℕ → ℕ, StrictMono φ ∧ ∃ c₀ ∈ C, Tendsto (fun n ↦ c (φ n)) atTop (𝓝 c₀) ∧
         ∃ Z : Finset (ℝ × ℝ), ↑Z ⊆ Ω ∧ Z.card * δ ≤ A + ∑ q, B q ∧

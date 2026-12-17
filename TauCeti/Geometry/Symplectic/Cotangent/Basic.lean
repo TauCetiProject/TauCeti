@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Dual.Lemmas
 public import TauCeti.Geometry.Symplectic.Lagrangian.Basic
 public import TauCeti.LinearAlgebra.BilinearForm.PolarizationForm
+import TauCeti.LinearAlgebra.BilinearForm.Basic
 
 /-!
 # The canonical symplectic form on a cotangent space
@@ -15,12 +16,12 @@ public import TauCeti.LinearAlgebra.BilinearForm.PolarizationForm
 For a real vector space `V`, the product `V × V*` is the linear model of its cotangent bundle.
 It carries the canonical symplectic form
 
-`ω((v, α), (w, β)) = β(v) - α(w)`.
+`ω((v, α), (w, β)) = α(w) - β(v)`.
 
-This file packages the real case of the standard polarized form `TauCeti.polarizationForm` as a
-`SymplecticForm`, and records the two canonical Lagrangian subspaces: the zero section `V × {0}`
-and a cotangent fiber `{0} × V*`. These are the pointwise linear-algebra inputs for cotangent
-bundles in exact Lagrangian Floer theory.
+This file packages the real case of the negative of the standard polarized form
+`TauCeti.polarizationForm` as a `SymplecticForm`, and records the two canonical Lagrangian
+subspaces: the zero section `V × {0}` and a cotangent fiber `{0} × V*`. These are the pointwise
+linear-algebra inputs for cotangent bundles in exact Lagrangian Floer theory.
 
 ## Main declarations
 
@@ -31,8 +32,10 @@ bundles in exact Lagrangian Floer theory.
 * `TauCeti.SymplecticForm.isLagrangian_cotangentZeroSection`: the zero section is Lagrangian.
 * `TauCeti.SymplecticForm.isLagrangian_cotangentFiber`: the cotangent fiber is Lagrangian.
 
-The sign convention is the standard one `ω = -dλ`, where the tautological one-form is
-`λ_(q,p)(δq,δp) = p(δq)`.
+The sign convention is `ω = dλ = dp ∧ dq`, where the tautological one-form is
+`λ_(q,p)(δq,δp) = p(δq)`. With the convention `ι_{X_H} ω = -dH` for Hamiltonian vector fields
+(`TauCeti.SymplecticForm.hamiltonianVectorField`), this gives Hamilton's equations
+`q' = ∂H/∂p`, `p' = -∂H/∂q`.
 -/
 
 public section
@@ -43,18 +46,19 @@ open LinearMap
 
 variable {V : Type*} [AddCommGroup V] [Module ℝ V]
 
-/-- The canonical symplectic form on the linear cotangent space `V × V*`, with formula
-`ω((v, α), (w, β)) = β(v) - α(w)`. -/
+/-- The canonical symplectic form `dp ∧ dq` on the linear cotangent space `V × V*`, with formula
+`ω((v, α), (w, β)) = α(w) - β(v)`. -/
 noncomputable def cotangentSymplecticForm : SymplecticForm (V × Module.Dual ℝ V) where
-  toBilinForm := polarizationForm ℝ V
-  isAlt := polarizationForm_isAlt ℝ V
-  nondegenerate := polarizationForm_nondegenerate ℝ V
+  toBilinForm := -polarizationForm ℝ V
+  isAlt := (polarizationForm_isAlt ℝ V).neg
+  nondegenerate := TauCeti.BilinForm.nondegenerate_neg_iff.2 (polarizationForm_nondegenerate ℝ V)
 
 /-- Evaluation of the canonical cotangent symplectic form. -/
 @[simp]
 lemma cotangentSymplecticForm_apply (x y : V × Module.Dual ℝ V) :
-    cotangentSymplecticForm x y = y.2 x.1 - x.2 y.1 :=
-  polarizationForm_apply x y
+    cotangentSymplecticForm x y = x.2 y.1 - y.2 x.1 := by
+  change -polarizationForm ℝ V x y = _
+  rw [polarizationForm_apply, neg_sub]
 
 /-- The zero section `V × {0}` in the linear cotangent space `V × V*`. -/
 def cotangentZeroSection : Submodule ℝ (V × Module.Dual ℝ V) :=

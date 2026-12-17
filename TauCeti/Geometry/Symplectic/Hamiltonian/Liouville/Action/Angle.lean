@@ -12,15 +12,15 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Action.Basic
 
 Let `σ` be a symplectic form on a boundaryless manifold `M`, and let `F : M → (ι → ℝ)` be a smooth
 family of pairwise Poisson-commuting functions with complete Hamiltonian vector fields, with the
-conventions `ι_{X_f} σ = df` and `{f, g} = σ(X_f, X_g) = df(X_g)`. Their flows generate an action
+conventions `ι_{X_f} σ = -df` and `{f, g} = σ(X_f, X_g) = dg(X_f)`. Their flows generate an action
 `v • y` of `ι → ℝ` on `M` (`TauCeti.SmoothTwoForm.IsSymplectic.hamiltonianFlowAction`).
 
 ## Moving a section by the flow action
 
 For a section `s` of `F`, so that `F ∘ s = id`, moving `s` by a map `h : (ι → ℝ) → (ι → ℝ)`
-changes `s^* σ` by the exact form `∑ᵢ dhᵢ ∧ dcᵢ`
+changes `s^* σ` by the exact form `∑ᵢ dcᵢ ∧ dhᵢ`
 (`TauCeti.SmoothTwoForm.IsSymplectic.eval₂_mfderiv_hamiltonianFlowAction_section`); the moved map
-`h • s` is again a section. Choosing `h` with `∑ᵢ dhᵢ ∧ dcᵢ = -s^* σ` therefore turns `s` into an
+`h • s` is again a section. Choosing `h` with `∑ᵢ dcᵢ ∧ dhᵢ = -s^* σ` therefore turns `s` into an
 isotropic section, `s^* σ = 0`, which is Lagrangian when `M` has dimension `2 |ι|`.
 
 ## The angle map
@@ -40,11 +40,11 @@ the torus `(ℝ / 2πℤ)^ι`; for a section `s`, points of different levels nev
 Since the period one-forms `∑ⱼ λ⁽ⁱ⁾ⱼ dcⱼ` are closed, the pullback of `σ` along
 `Ψ` is
 
-`Ψ^* σ = ∑ᵢ dθᵢ ∧ dAᵢ + s^* σ`
+`Ψ^* σ = ∑ᵢ dAᵢ ∧ dθᵢ + s^* σ`
 
 (`TauCeti.SmoothTwoForm.IsSymplectic.eval₂_mfderiv_angleMap`), and for an isotropic section `s`
-it is `Ψ^* σ = ∑ᵢ dθᵢ ∧ dAᵢ`. Reading this as the Liouville–Arnold normal form
-`σ = ∑ᵢ dθᵢ ∧ dIᵢ` needs `(θ, c) ↦ Ψ(θ, c)` to be a local diffeomorphism, so that `(θ, A)` are
+it is `Ψ^* σ = ∑ᵢ dAᵢ ∧ dθᵢ`. Reading this as the Liouville–Arnold normal form
+`σ = ∑ᵢ dIᵢ ∧ dθᵢ` needs `(θ, c) ↦ Ψ(θ, c)` to be a local diffeomorphism, so that `(θ, A)` are
 coordinates; this is proved in `TauCeti.Geometry.Symplectic.Hamiltonian.Liouville.Action.Chart`.
 
 ## Action-angle coordinates
@@ -52,10 +52,10 @@ coordinates; this is proved in `TauCeti.Geometry.Symplectic.Hamiltonian.Liouvill
 Writing the values as `c = g(I)` for a local right inverse `g` of the action map `A`, the map
 `(θ, I) ↦ Ψ(θ, g I)` pulls `σ` back to
 
-`∑ᵢ dθᵢ ∧ dIᵢ + (s ∘ g)^* σ`
+`∑ᵢ dIᵢ ∧ dθᵢ + (s ∘ g)^* σ`
 
 (`TauCeti.SmoothTwoForm.IsSymplectic.eval₂_mfderiv_angleMap_comp_prodMap`), which is
-`∑ᵢ dθᵢ ∧ dIᵢ` when `s` is isotropic: in the parameters `(θ, I)` the pullback of `σ` is the
+`∑ᵢ dIᵢ ∧ dθᵢ` when `s` is isotropic: in the parameters `(θ, I)` the pullback of `σ` is the
 standard form.
 
 ## Main definitions
@@ -77,12 +77,12 @@ All in the namespace `TauCeti.SmoothTwoForm.IsSymplectic`:
   `2π ℤ^ι` across levels.
 * `range_angleMap`: for a basis of periods, the angles sweep out the whole orbit of `s c` under
   the Hamiltonian flow action.
-* `eval₂_mfderiv_angleMap`: `Ψ^* σ = ∑ᵢ dθᵢ ∧ dAᵢ + s^* σ`.
-* `eval₂_mfderiv_angleMap_of_eval₂_eq_zero`: `Ψ^* σ = ∑ᵢ dθᵢ ∧ dAᵢ` for an isotropic section.
+* `eval₂_mfderiv_angleMap`: `Ψ^* σ = ∑ᵢ dAᵢ ∧ dθᵢ + s^* σ`.
+* `eval₂_mfderiv_angleMap_of_eval₂_eq_zero`: `Ψ^* σ = ∑ᵢ dAᵢ ∧ dθᵢ` for an isotropic section.
 * `eval₂_mfderiv_angleMap_comp_prodMap`: in the parameters `(θ, I)`, with `c = g(I)` for a local
-  right inverse `g` of `A`, the pullback of `σ` is `∑ᵢ dθᵢ ∧ dIᵢ + (s ∘ g)^* σ`;
+  right inverse `g` of `A`, the pullback of `σ` is `∑ᵢ dIᵢ ∧ dθᵢ + (s ∘ g)^* σ`;
   `eval₂_mfderiv_angleMap_comp_prodMap_of_eval₂_eq_zero`: for an isotropic section, it is
-  `∑ᵢ dθᵢ ∧ dIᵢ`.
+  `∑ᵢ dIᵢ ∧ dθᵢ`.
 
 ## References
 
@@ -125,7 +125,7 @@ depending on `c : ι → ℝ`:
 
 When `s` is a section of `F` and the `λ⁽ⁱ⁾` are periods along it, this map is `2π`-periodic in
 each angle `θᵢ` (`TauCeti.SmoothTwoForm.IsSymplectic.angleMap_add_two_pi_mul_intCast`), and it pulls
-`σ` back to `∑ᵢ dθᵢ ∧ dAᵢ + s^* σ` for action variables `A`
+`σ` back to `∑ᵢ dAᵢ ∧ dθᵢ + s^* σ` for action variables `A`
 (`TauCeti.SmoothTwoForm.IsSymplectic.eval₂_mfderiv_angleMap`). -/
 noncomputable def angleMap (s : (ι → ℝ) → M) (p : ι → (ι → ℝ) → ι → ℝ) (q : (ι → ℝ) × (ι → ℝ)) :
     M :=
@@ -296,7 +296,7 @@ differentiable at `c`, let the `λ⁽ⁱ⁾`, differentiable at `c`, be periods 
 let `A` be action variables for them at `c`, `dAᵢ = (2π)⁻¹ ∑ⱼ λ⁽ⁱ⁾ⱼ dcⱼ`. Then at `(θ, c)` the
 angle map pulls `σ` back to
 
-`Ψ^* σ = ∑ᵢ dθᵢ ∧ dAᵢ + s^* σ`.
+`Ψ^* σ = ∑ᵢ dAᵢ ∧ dθᵢ + s^* σ`.
 
 The terms coming from the variation of the periods with `c` cancel because the period one-forms
 `∑ⱼ λ⁽ⁱ⁾ⱼ dcⱼ` are closed
@@ -311,7 +311,7 @@ theorem eval₂_mfderiv_angleMap {A : (ι → ℝ) → ι → ℝ}
     SmoothBundleForm.eval₂ σ (hσ.angleMap hF hcomm hc s p (θ, c))
         (mfderiv 𝓘(ℝ, (ι → ℝ) × (ι → ℝ)) I (hσ.angleMap hF hcomm hc s p) (θ, c) (a, b))
         (mfderiv 𝓘(ℝ, (ι → ℝ) × (ι → ℝ)) I (hσ.angleMap hF hcomm hc s p) (θ, c) (a', b')) =
-      ∑ i, (a i * fderiv ℝ (fun c ↦ A c i) c b' - a' i * fderiv ℝ (fun c ↦ A c i) c b) +
+      ∑ i, (a' i * fderiv ℝ (fun c ↦ A c i) c b - a i * fderiv ℝ (fun c ↦ A c i) c b') +
         SmoothBundleForm.eval₂ σ (s c) (mfderiv 𝓘(ℝ, ι → ℝ) I s c b)
           (mfderiv 𝓘(ℝ, ι → ℝ) I s c b') := by
   set u : (ι → ℝ) × (ι → ℝ) → ι → ℝ := fun q ↦ ∑ i, ((2 * π)⁻¹ * q.1 i) • p i q.2
@@ -368,10 +368,10 @@ theorem eval₂_mfderiv_angleMap {A : (ι → ℝ) → ι → ℝ}
 
 /-- **The angle map of an isotropic section.** If, in addition to the hypotheses of
 `TauCeti.SmoothTwoForm.IsSymplectic.eval₂_mfderiv_angleMap`, the section `s` is isotropic at `c`,
-`s^* σ = 0`, then the angle map pulls `σ` back to `Ψ^* σ = ∑ᵢ dθᵢ ∧ dAᵢ` at `(θ, c)`. Since `Ψ`
+`s^* σ = 0`, then the angle map pulls `σ` back to `Ψ^* σ = ∑ᵢ dAᵢ ∧ dθᵢ` at `(θ, c)`. Since `Ψ`
 is a local diffeomorphism for independent periods
 (`TauCeti.SmoothTwoForm.IsSymplectic.isLocalDiffeomorphAt_angleMap`), `(θ, A)` are coordinates,
-and this gives the Liouville–Arnold normal form `σ = ∑ᵢ dθᵢ ∧ dIᵢ` in the angles `θᵢ` and the
+and this gives the Liouville–Arnold normal form `σ = ∑ᵢ dIᵢ ∧ dθᵢ` in the angles `θᵢ` and the
 actions `Iᵢ = Aᵢ`. -/
 theorem eval₂_mfderiv_angleMap_of_eval₂_eq_zero {A : (ι → ℝ) → ι → ℝ}
     (hs : MDifferentiableAt 𝓘(ℝ, ι → ℝ) I s c) (hFs : ∀ᶠ c' in 𝓝 c, F (s c') = c')
@@ -385,7 +385,7 @@ theorem eval₂_mfderiv_angleMap_of_eval₂_eq_zero {A : (ι → ℝ) → ι →
     SmoothBundleForm.eval₂ σ (hσ.angleMap hF hcomm hc s p (θ, c))
         (mfderiv 𝓘(ℝ, (ι → ℝ) × (ι → ℝ)) I (hσ.angleMap hF hcomm hc s p) (θ, c) (a, b))
         (mfderiv 𝓘(ℝ, (ι → ℝ) × (ι → ℝ)) I (hσ.angleMap hF hcomm hc s p) (θ, c) (a', b')) =
-      ∑ i, (a i * fderiv ℝ (fun c ↦ A c i) c b' - a' i * fderiv ℝ (fun c ↦ A c i) c b) := by
+      ∑ i, (a' i * fderiv ℝ (fun c ↦ A c i) c b - a i * fderiv ℝ (fun c ↦ A c i) c b') := by
   rw [hσ.eval₂_mfderiv_angleMap hF hcomm hc hs hFs hp hps hA]
   exact add_eq_left.2 (hL b b')
 
@@ -407,7 +407,7 @@ theorem mdifferentiableAt_angleMap (hs : MDifferentiableAt 𝓘(ℝ, ι → ℝ)
 the action map `A` near `y`, with derivative `G` at `y`. Then at `(θ, y)` the map
 `(θ, I) ↦ Ψ(θ, g I)` pulls `σ` back to
 
-`∑ᵢ dθᵢ ∧ dIᵢ + (s ∘ g)^* σ`. -/
+`∑ᵢ dIᵢ ∧ dθᵢ + (s ∘ g)^* σ`. -/
 theorem eval₂_mfderiv_angleMap_comp_prodMap {A g : (ι → ℝ) → ι → ℝ}
     {G : (ι → ℝ) →L[ℝ] ι → ℝ} {y : ι → ℝ} (hg : HasFDerivAt g G y)
     (hAg : ∀ᶠ y' in 𝓝 y, A (g y') = y') (hs : MDifferentiableAt 𝓘(ℝ, ι → ℝ) I s (g y))
@@ -421,7 +421,7 @@ theorem eval₂_mfderiv_angleMap_comp_prodMap {A g : (ι → ℝ) → ι → ℝ
           (a, b))
         (mfderiv 𝓘(ℝ, (ι → ℝ) × (ι → ℝ)) I (hσ.angleMap hF hcomm hc s p ∘ Prod.map id g) (θ, y)
           (a', b')) =
-      a ⬝ᵥ b' - a' ⬝ᵥ b +
+      a' ⬝ᵥ b - a ⬝ᵥ b' +
         SmoothBundleForm.eval₂ σ (s (g y)) (mfderiv 𝓘(ℝ, ι → ℝ) I s (g y) (G b))
           (mfderiv 𝓘(ℝ, ι → ℝ) I s (g y) (G b')) := by
   -- The reparametrization `(θ, I) ↦ (θ, g I)` and the chain rule.
@@ -449,7 +449,7 @@ theorem eval₂_mfderiv_angleMap_comp_prodMap {A g : (ι → ℝ) → ι → ℝ
 /-- **The pullback of `σ` in action-angle coordinates for an isotropic section.** If, in addition
 to the hypotheses of `TauCeti.SmoothTwoForm.IsSymplectic.eval₂_mfderiv_angleMap_comp_prodMap`, the
 section `s` is isotropic at `g y`, then at `(θ, y)` the map `(θ, I) ↦ Ψ(θ, g I)` pulls `σ` back
-to the standard form `∑ᵢ dθᵢ ∧ dIᵢ`. -/
+to the standard form `∑ᵢ dIᵢ ∧ dθᵢ`. -/
 theorem eval₂_mfderiv_angleMap_comp_prodMap_of_eval₂_eq_zero {A g : (ι → ℝ) → ι → ℝ}
     {G : (ι → ℝ) →L[ℝ] ι → ℝ} {y : ι → ℝ} (hg : HasFDerivAt g G y)
     (hAg : ∀ᶠ y' in 𝓝 y, A (g y') = y') (hs : MDifferentiableAt 𝓘(ℝ, ι → ℝ) I s (g y))
@@ -466,7 +466,7 @@ theorem eval₂_mfderiv_angleMap_comp_prodMap_of_eval₂_eq_zero {A g : (ι → 
           (a, b))
         (mfderiv 𝓘(ℝ, (ι → ℝ) × (ι → ℝ)) I (hσ.angleMap hF hcomm hc s p ∘ Prod.map id g) (θ, y)
           (a', b')) =
-      a ⬝ᵥ b' - a' ⬝ᵥ b := by
+      a' ⬝ᵥ b - a ⬝ᵥ b' := by
   rw [hσ.eval₂_mfderiv_angleMap_comp_prodMap hF hcomm hc hg hAg hs hFs hp hps hA]
   exact add_eq_left.2 (hL (G b) (G b'))
 

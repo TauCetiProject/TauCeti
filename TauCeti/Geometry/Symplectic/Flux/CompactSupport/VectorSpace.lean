@@ -12,7 +12,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.VectorSpace
 # Hamiltonian flows of a symplectic vector space in `Ham_c`
 
 Let `(V, ω)` be a finite-dimensional symplectic vector space and `H : V → ℝ` a Hamiltonian whose
-vector field `X_H`, `ω(X_H, ·) = dH` (`TauCeti.SymplecticForm.hamiltonianVectorField`), is globally
+vector field `X_H`, `ω(X_H, ·) = -dH` (`TauCeti.SymplecticForm.hamiltonianVectorField`), is globally
 Lipschitz, with flow `φ_t` (`TauCeti.SymplecticForm.hamiltonianFlow`). The same data read on `V` as
 a manifold modelled on itself, with the constant symplectic form `ω.constSmooth`, have the
 Hamiltonian vector field of the manifold theory

@@ -27,7 +27,7 @@ form `ω` with primitive `α`, Liouville field `Z` (`ι_Z ω = α`) and Liouvill
 `M \ W`. Symplectic homology is built from Hamiltonians which are functions `φ ∘ r` of the radial
 coordinate on the cylindrical end, typically linear at infinity, `φ(r) = a r + b`
 (`TauCeti.IsLinearAtInfinity`). This file computes the Hamiltonian dynamics of such functions
-there, with the convention `ι_{X_H} ω = dH`.
+there, with the convention `ι_{X_H} ω = -dH`.
 
 The radial coordinate is a radial function of `Z` on the cylindrical end, `dr(Z) = r`
 (`TauCeti.IsLiouvilleCompletion.mvfderiv_liouvilleRadialCoordinate_apply`), so the results on
@@ -37,7 +37,7 @@ Hamiltonians that are functions of a radial function in
 The basic field is the Hamiltonian vector field `X_r` of the radial coordinate. On the cylindrical
 end:
 
-* `α(X_r) = -r`, since `α(X_r) = ω(Z, X_r) = -dr(Z)` and `dr(Z) = r`
+* `α(X_r) = r`, since `α(X_r) = ω(Z, X_r) = dr(Z)` and `dr(Z) = r`
   (`TauCeti.IsLiouvilleCompletion.apply_hamiltonianVectorField_liouvilleRadialCoordinate`); in
   particular `X_r` vanishes nowhere there;
 * `X_r` is tangent to the levels of `r`, `dr(X_r) = 0`, as for every Hamiltonian vector field;
@@ -45,7 +45,7 @@ end:
   (`TauCeti.IsLiouvilleCompletion.contMDiffAt_hamiltonianVectorField_liouvilleRadialCoordinate`);
 * `X_{φ ∘ r} = φ'(r) X_r` wherever the Hamiltonian agrees with `φ ∘ r` near the point
   (`TauCeti.IsLiouvilleCompletion.hamiltonianVectorField_eq_smul_of_eventuallyEq`), so that
-  `α(X_{φ ∘ r}) = -r φ'(r)`;
+  `α(X_{φ ∘ r}) = r φ'(r)`;
 * `X_r` is invariant under the Liouville flow, `dψ_s(X_r) = X_r ∘ ψ_s`, as long as both points lie
   on the cylindrical end
   (`TauCeti.IsLiouvilleCompletion.mfderiv_flowOf_hamiltonianVectorField_liouvilleRadialCoordinate`):
@@ -80,7 +80,7 @@ Floer complexes additionally needs a nondegeneracy assumption on the orbits, not
 ## Main results
 
 * `TauCeti.IsLiouvilleCompletion.apply_hamiltonianVectorField_liouvilleRadialCoordinate`:
-  `α(X_r) = -r` on the cylindrical end.
+  `α(X_r) = r` on the cylindrical end.
 * `TauCeti.IsLiouvilleCompletion.contMDiffAt_hamiltonianVectorField_liouvilleRadialCoordinate`:
   `X_r` is smooth on the cylindrical end.
 * `TauCeti.IsLiouvilleCompletion.hamiltonianVectorField_eq_smul_of_eventuallyEq`:
@@ -125,12 +125,12 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   {x : M} {F : M → ℝ} {φ : ℝ → ℝ}
 
 /-- **The primitive on the radial field.** On the cylindrical end of a completion, the primitive
-`α` takes the value `-r` on the Hamiltonian vector field `X_r` of the radial coordinate:
-`α(X_r) = ω(Z, X_r) = -dr(Z) = -r`. -/
+`α` takes the value `r` on the Hamiltonian vector field `X_r` of the radial coordinate:
+`α(X_r) = ω(Z, X_r) = dr(Z) = r`. -/
 theorem apply_hamiltonianVectorField_liouvilleRadialCoordinate (h : IsLiouvilleCompletion ω α W)
     (hZ : RoughForm.interior Z ω.val = α.val) (hx : x ∉ W) :
     α.val x ![ω.hamiltonianVectorField (liouvilleRadialCoordinate Z W) x] =
-      -liouvilleRadialCoordinate Z W x := by
+      liouvilleRadialCoordinate Z W x := by
   rw [h.isNondegenerate.apply_hamiltonianVectorField_of_interior_eq (z := Z x)
       (fun v ↦ by rw [← hZ, RoughForm.interior_apply]),
     h.mvfderiv_liouvilleRadialCoordinate_apply hZ hx]
@@ -153,8 +153,9 @@ theorem contMDiffAt_hamiltonianVectorField_liouvilleRadialCoordinate
       (T% (ω.hamiltonianVectorField (liouvilleRadialCoordinate Z W))) x :=
   ((SmoothTwoForm.contMDiffAt_inverse_flat (h.isNondegenerate.isInvertible_flat x)).clm_bundle_apply
     (ContMDiffAt.contMDiffAt_totalSpaceMk_mvfderiv
-      ((h.contMDiffAt_liouvilleRadialCoordinate hZ hx).of_le (by simp)))).congr_of_eventuallyEq
-    (.of_forall fun y ↦ by simp only [SmoothTwoForm.hamiltonianVectorField_def])
+      ((h.contMDiffAt_liouvilleRadialCoordinate hZ hx).of_le (by simp)).neg)).congr_of_eventuallyEq
+    (.of_forall fun y ↦ by simp only [SmoothTwoForm.hamiltonianVectorField_def, mvfderiv_fun_neg,
+      map_neg])
 
 /-- **Hamiltonian vector fields of radial functions.** On the cylindrical end of a completion,
 if a Hamiltonian `F` agrees with `φ ∘ r` near `x`, then `X_F(x) = φ'(r x) X_r(x)`. -/
@@ -169,13 +170,13 @@ theorem hamiltonianVectorField_eq_smul_of_eventuallyEq (h : IsLiouvilleCompletio
     ((h.contMDiffAt_liouvilleRadialCoordinate hZ hx).mdifferentiableAt (by simp))]
 
 /-- **The primitive on the field of a radial Hamiltonian.** On the cylindrical end of a
-completion, if a Hamiltonian `F` agrees with `φ ∘ r` near `x`, then `α(X_F) = -r φ'(r)` at `x`. -/
+completion, if a Hamiltonian `F` agrees with `φ ∘ r` near `x`, then `α(X_F) = r φ'(r)` at `x`. -/
 theorem apply_hamiltonianVectorField_of_eventuallyEq (h : IsLiouvilleCompletion ω α W)
     (hZ : RoughForm.interior Z ω.val = α.val) (hx : x ∉ W)
     (hF : F =ᶠ[𝓝 x] φ ∘ liouvilleRadialCoordinate Z W)
     (hφ : DifferentiableAt ℝ φ (liouvilleRadialCoordinate Z W x)) :
     α.val x ![ω.hamiltonianVectorField F x] =
-      -(liouvilleRadialCoordinate Z W x * deriv φ (liouvilleRadialCoordinate Z W x)) :=
+      liouvilleRadialCoordinate Z W x * deriv φ (liouvilleRadialCoordinate Z W x) :=
   h.isNondegenerate.apply_hamiltonianVectorField_of_eventuallyEq_comp hZ
     ((h.contMDiffAt_liouvilleRadialCoordinate hZ hx).mdifferentiableAt (by simp))
     (h.mvfderiv_liouvilleRadialCoordinate_apply hZ hx) hF hφ

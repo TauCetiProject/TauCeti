@@ -23,8 +23,8 @@ import TauCeti.RepresentationTheory.Semisimple
 
 Let `Z ↦ Z_M` be an infinitesimal action of a Lie algebra `𝔤` on a manifold `M` with a
 nondegenerate two-form `σ`, let `μ : M → 𝔤*` and `x ∈ M`, and suppose the moment identity
-`σ_x(ξ_M, ζ_M) = μ(x) ⁅ξ, ζ⁆` holds at `x`, as it does for a coadjoint-equivariant moment map. Put
-`ν = μ(x)`, let `𝔥 = 𝔤_x` be the isotropy algebra and `𝔨 = 𝔤_ν` the coadjoint stabilizer, so that
+`σ_x(ξ_M, ζ_M) = -μ(x) ⁅ξ, ζ⁆` holds at `x`, as it does for a coadjoint-equivariant moment map. Put
+`ν = -μ(x)`, let `𝔥 = 𝔤_x` be the isotropy algebra and `𝔨 = 𝔤_ν` the coadjoint stabilizer, so that
 `𝔥 ≤ 𝔨`, and choose complements
 
 `𝔤 = 𝔥 ⊕ 𝔪 ⊕ 𝔮`, with `𝔥 ⊕ 𝔪 = 𝔨`.
@@ -582,20 +582,21 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {𝔤 : Type*} [LieRing 𝔤] [LieAlgebra ℝ 𝔤]
   {σ : SmoothTwoForm I M} {a : InfinitesimalAction 𝔤 I M} {μ : M → Dual ℝ 𝔤} {x : M}
 
-/-- Where the cocycle of `μ` vanishes, `σ_x(ξ_M, ζ_M) = μ(x) ⁅ξ, ζ⁆`. -/
+/-- Where the cocycle of `μ` vanishes, `σ_x(ξ_M, ζ_M) = -μ(x) ⁅ξ, ζ⁆`. -/
 private theorem symplecticFormAt_eval_eval (hσ : σ.IsNondegenerate)
     (hc : σ.momentCocycle a μ x = 0) (ξ ζ : 𝔤) :
-    hσ.symplecticFormAt x (a.eval x ξ) (a.eval x ζ) = μ x ⁅ξ, ζ⁆ := by
-  rw [symplecticFormAt_apply, InfinitesimalAction.eval_apply, InfinitesimalAction.eval_apply]
+    hσ.symplecticFormAt x (a.eval x ξ) (a.eval x ζ) = (-μ x) ⁅ξ, ζ⁆ := by
+  rw [symplecticFormAt_apply, InfinitesimalAction.eval_apply, InfinitesimalAction.eval_apply,
+    LinearMap.neg_apply]
   exact momentCocycle_eq_zero_iff.1 hc ξ ζ
 
 /-- **The linear normal form of a Hamiltonian action at a point.** Let `σ` be a nondegenerate
 two-form on a finite-dimensional manifold, carrying an infinitesimal action `Z ↦ Z_M` of `𝔤`, and
-let `μ : M → 𝔤*` have vanishing cocycle at `x`, so that `σ_x(ξ_M, ζ_M) = μ(x) ⁅ξ, ζ⁆`. Let `𝔪` be a
-complement of the isotropy algebra `𝔤_x` in the coadjoint stabilizer `𝔤_{μ(x)}`, and `𝔮` a
-complement of `𝔤_{μ(x)}` in `𝔤`. Then some linear symplectomorphism from
+let `μ : M → 𝔤*` have vanishing cocycle at `x`, so that `σ_x(ξ_M, ζ_M) = -μ(x) ⁅ξ, ζ⁆`. Let `𝔪` be a
+complement of the isotropy algebra `𝔤_x` in the coadjoint stabilizer `𝔤_{-μ(x)}`, and `𝔮` a
+complement of `𝔤_{-μ(x)}` in `𝔤`. Then some linear symplectomorphism from
 
-`(𝔪 × 𝔪*) × (𝔮 × V)`, `Ω((ξ, a, ζ, v), (ξ', a', ζ', v')) = a'(ξ) - a(ξ') + μ(x) ⁅ζ, ζ'⁆ +
+`(𝔪 × 𝔪*) × (𝔮 × V)`, `Ω((ξ, a, ζ, v), (ξ', a', ζ', v')) = a'(ξ) - a(ξ') - μ(x) ⁅ζ, ζ'⁆ +
 ω_V(v, v')`,
 
 where `V` is the symplectic slice at `x`, to `(T_x M, σ_x)` sends `(ξ, 0, 0, 0)` to `ξ_M(x)`,
@@ -603,11 +604,11 @@ where `V` is the symplectic slice at `x`, to `(T_x M, σ_x)` sends `(ξ, 0, 0, 0
 theorem exists_isSymplectomorphism_cotangent_prod_kirillov_prod_symplecticSlice
     [FiniteDimensional ℝ E] (hσ : σ.IsNondegenerate) (hc : σ.momentCocycle a μ x = 0)
     {𝔪 𝔮 : Submodule ℝ 𝔤} (h𝔪 : Disjoint (a.isotropy x).toSubmodule 𝔪)
-    (h𝔪' : (a.isotropy x).toSubmodule ⊔ 𝔪 = (lieAnnihilator ℝ 𝔤 (μ x)).toSubmodule)
-    (h𝔮 : IsCompl (lieAnnihilator ℝ 𝔤 (μ x)).toSubmodule 𝔮) :
+    (h𝔪' : (a.isotropy x).toSubmodule ⊔ 𝔪 = (lieAnnihilator ℝ 𝔤 (-μ x)).toSubmodule)
+    (h𝔮 : IsCompl (lieAnnihilator ℝ 𝔤 (-μ x)).toSubmodule 𝔮) :
     ∃ e : ((𝔪 × Dual ℝ 𝔪) × (𝔮 × hσ.SymplecticSlice a x)) ≃ₗ[ℝ] TangentSpace I x,
       SymplecticForm.IsSymplectomorphism (cotangentSymplecticForm.prod
-        (((μ x).kirillovSymplecticForm h𝔮).prod ((hσ.symplecticFormAt x).reduction
+        (((-μ x).kirillovSymplecticForm h𝔮).prod ((hσ.symplecticFormAt x).reduction
           ((hσ.symplecticFormAt x).orthogonal (a.orbitTangent x))))) (hσ.symplecticFormAt x) e ∧
       (∀ ξ : 𝔪, e ((ξ, 0), (0, 0)) = a ξ x) ∧ (∀ ζ : 𝔮, e ((0, 0), (ζ, 0)) = a ζ x) ∧
       ∀ u : (hσ.symplecticFormAt x).orthogonal (a.orbitTangent x),
@@ -623,7 +624,7 @@ theorem exists_isSymplectomorphism_cotangent_prod_kirillov_prod_symplecticSlice
   subst hW
   obtain ⟨e, he, h₁, h₂, h₃⟩ :=
     (hσ.symplecticFormAt x).exists_isSymplectomorphism_cotangent_prod_kirillov_prod_reduction
-      (a.eval x) (μ x) (symplecticFormAt_eval_eval hσ hc) h𝔪 h𝔪' h𝔮
+      (a.eval x) (-μ x) (symplecticFormAt_eval_eval hσ hc) h𝔪 h𝔪' h𝔮
   exact ⟨e, he, fun ξ ↦ (h₁ ξ).trans (a.eval_apply x _), fun ζ ↦ (h₂ ζ).trans (a.eval_apply x _),
     h₃⟩
 
@@ -700,15 +701,15 @@ include hσ hσG hc hx
 
 /-- **Invariant complements at a point with compact stabilizer.** Let the stabilizer `H = G_x` be
 compact and preserve a nondegenerate two-form `σ`, and let the cocycle of `μ` vanish at `x`. Then
-the isotropy algebra `𝔥 = 𝔤_x` and the coadjoint stabilizer `𝔨 = 𝔤_{μ(x)}` are invariant under the
+the isotropy algebra `𝔥 = 𝔤_x` and the coadjoint stabilizer `𝔨 = 𝔤_{-μ(x)}` are invariant under the
 adjoint action of `H`, and they have `H`-invariant complements `𝔤 = 𝔥 ⊕ 𝔪 ⊕ 𝔮` with
 `𝔥 ⊕ 𝔪 = 𝔨`. -/
 theorem exists_subrepresentation_complements :
     ∃ 𝔪 𝔮 : Subrepresentation ((Lie.adjointRepresentation ℝ I G).comp (stabilizer G x).subtype),
       Disjoint ((InfinitesimalAction.fundamental I G I' M).isotropy x).toSubmodule 𝔪.toSubmodule ∧
       ((InfinitesimalAction.fundamental I G I' M).isotropy x).toSubmodule ⊔ 𝔪.toSubmodule =
-        (lieAnnihilator ℝ (GroupLieAlgebra I G) (μ x)).toSubmodule ∧
-      IsCompl (lieAnnihilator ℝ (GroupLieAlgebra I G) (μ x)).toSubmodule 𝔮.toSubmodule := by
+        (lieAnnihilator ℝ (GroupLieAlgebra I G) (-μ x)).toSubmodule ∧
+      IsCompl (lieAnnihilator ℝ (GroupLieAlgebra I G) (-μ x)).toSubmodule 𝔮.toSubmodule := by
   have := Lie.isSemisimpleRepresentation_adjointRepresentation_comp_subtype (I := I) hx
   rw [InfinitesimalAction.isotropy_toSubmodule]
   exact SymplecticForm.exists_subrepresentation_isCompl_lieAnnihilator
@@ -717,11 +718,11 @@ theorem exists_subrepresentation_complements :
 
 /-- **The equivariant linear normal form at a point with compact stabilizer.** Let the stabilizer
 `H = G_x` of `x` be compact and preserve a nondegenerate two-form `σ`, and let the cocycle of `μ`
-vanish at `x`. For `H`-invariant complements `𝔪` of `𝔤_x` in `𝔤_{μ(x)}` and `𝔮` of `𝔤_{μ(x)}` in
+vanish at `x`. For `H`-invariant complements `𝔪` of `𝔤_x` in `𝔤_{-μ(x)}` and `𝔮` of `𝔤_{-μ(x)}` in
 `𝔤` (`TauCeti.SmoothTwoForm.IsNondegenerate.exists_subrepresentation_complements`), some
 `H`-equivariant linear symplectomorphism from
 
-`(𝔪 × 𝔪*) × (𝔮 × V)`, `Ω((ξ, a, ζ, v), (ξ', a', ζ', v')) = a'(ξ) - a(ξ') + μ(x) ⁅ζ, ζ'⁆ +
+`(𝔪 × 𝔪*) × (𝔮 × V)`, `Ω((ξ, a, ζ, v), (ξ', a', ζ', v')) = a'(ξ) - a(ξ') - μ(x) ⁅ζ, ζ'⁆ +
 ω_V(v, v')`,
 
 where `V` is the symplectic slice at `x` and `H` acts on `𝔪`, `𝔮` by the adjoint action, on `𝔪*`
@@ -733,13 +734,13 @@ theorem exists_equivariant_isSymplectomorphism_cotangent_prod_kirillov_prod_symp
     (h𝔪 : Disjoint ((InfinitesimalAction.fundamental I G I' M).isotropy x).toSubmodule
       𝔪.toSubmodule)
     (h𝔪' : ((InfinitesimalAction.fundamental I G I' M).isotropy x).toSubmodule ⊔ 𝔪.toSubmodule =
-      (lieAnnihilator ℝ (GroupLieAlgebra I G) (μ x)).toSubmodule)
-    (h𝔮 : IsCompl (lieAnnihilator ℝ (GroupLieAlgebra I G) (μ x)).toSubmodule 𝔮.toSubmodule) :
+      (lieAnnihilator ℝ (GroupLieAlgebra I G) (-μ x)).toSubmodule)
+    (h𝔮 : IsCompl (lieAnnihilator ℝ (GroupLieAlgebra I G) (-μ x)).toSubmodule 𝔮.toSubmodule) :
     ∃ e : ((𝔪.toSubmodule × Dual ℝ 𝔪.toSubmodule) ×
         (𝔮.toSubmodule × hσ.SymplecticSlice (InfinitesimalAction.fundamental I G I' M) x)) ≃ₗ[ℝ]
         TangentSpace I' x,
       SymplecticForm.IsSymplectomorphism (cotangentSymplecticForm.prod
-        (((μ x).kirillovSymplecticForm h𝔮).prod ((hσ.symplecticFormAt x).reduction
+        (((-μ x).kirillovSymplecticForm h𝔮).prod ((hσ.symplecticFormAt x).reduction
           ((hσ.symplecticFormAt x).orthogonal
             ((InfinitesimalAction.fundamental I G I' M).orbitTangent x)))))
         (hσ.symplecticFormAt x) e ∧
@@ -773,7 +774,7 @@ theorem exists_equivariant_isSymplectomorphism_cotangent_prod_kirillov_prod_symp
           (𝔮.toSubmodule × (hσ.symplecticFormAt x).ReducedSpace
             ((hσ.symplecticFormAt x).orthogonal W))) ≃ₗ[ℝ] TangentSpace I' x,
         SymplecticForm.IsSymplectomorphism (cotangentSymplecticForm.prod
-          (((μ x).kirillovSymplecticForm h𝔮).prod ((hσ.symplecticFormAt x).reduction
+          (((-μ x).kirillovSymplecticForm h𝔮).prod ((hσ.symplecticFormAt x).reduction
             ((hσ.symplecticFormAt x).orthogonal W)))) (hσ.symplecticFormAt x) e ∧
         (∀ ξ : 𝔪.toSubmodule, e ((ξ, 0), (0, 0)) = InfinitesimalAction.fundamental I G I' M ξ x) ∧
         (∀ ζ : 𝔮.toSubmodule, e ((0, 0), (ζ, 0)) = InfinitesimalAction.fundamental I G I' M ζ x) ∧
@@ -787,7 +788,7 @@ theorem exists_equivariant_isSymplectomorphism_cotangent_prod_kirillov_prod_symp
   rintro W rfl πV hπV
   obtain ⟨e, he, h₁, h₂, h₃, h₄⟩ :=
     SymplecticForm.exists_equivariant_isSymplectomorphism_cotangent_prod_kirillov_prod_reduction
-      (hσ.symplecticFormAt x) _ (μ x) (isInvariantForm_tangentRepresentation (I := I) hσ hσG)
+      (hσ.symplecticFormAt x) _ (-μ x) (isInvariantForm_tangentRepresentation (I := I) hσ hσG)
       eval_adjointRepresentation (symplecticFormAt_eval_eval hσ hc) h𝔪 h𝔪' h𝔮 hπV
   exact ⟨e, he, fun ξ ↦ (h₁ ξ).trans (InfinitesimalAction.eval_apply _ x _),
     fun ζ ↦ (h₂ ζ).trans (InfinitesimalAction.eval_apply _ x _), h₃, h₄⟩
@@ -854,7 +855,7 @@ theorem exists_continuousLinearEquiv_of_symplecticSlice
     simp only [LieSubalgebra.mem_toSubmodule, Lie.mem_isotropy_fundamental_iff, hstab]
   obtain ⟨A, hA, hAρ, hAK⟩ :=
     SymplecticForm.exists_equivariant_isSymplectomorphism_apply_eq_of_reduction_of_eq
-      (hσ.symplecticFormAt x) _ (μ x) (isInvariantForm_tangentRepresentation (I := I) hσ hσG)
+      (hσ.symplecticFormAt x) _ (-μ x) (isInvariantForm_tangentRepresentation (I := I) hσ hσG)
       eval_adjointRepresentation (symplecticFormAt_eval_eval hσ hc)
       (InfinitesimalAction.orbitTangent_eq_range _ x)
       (toLinearMapMonoidHom_comp_symplecticSliceRepresentation_mk hσ hσG)

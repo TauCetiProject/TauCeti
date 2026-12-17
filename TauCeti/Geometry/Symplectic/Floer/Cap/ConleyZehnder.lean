@@ -26,10 +26,10 @@ caps differ by the sphere `D' -ᵥ D ∈ π₂(M, x)`,
 
 (`TauCeti.Floer.IsSmoothBasedCap.frameConleyZehnderIndex_eq_sub_two_mul_firstChernHom`), with
 `c₁` the first Chern number `TauCeti.SmoothTwoForm.IsNondegenerate.firstChernHom` of an almost
-complex structure tamed by `σ`. Replacing the cap `D` by `D'` also lowers the capped action by the
-area `σ(D' -ᵥ D)` (`TauCeti.Floer.RawCap.action_vadd`), so the index moves with the action: this is
-the recapping law of the grading of capped Hamiltonian Floer theory, which in the sign convention
-of `TauCeti.SymplecticForm.conleyZehnderIndex` is the index itself
+complex structure tamed by `σ`. Replacing the cap `D` by `D'` raises the capped action by the
+area `σ(D' -ᵥ D)` (`TauCeti.Floer.RawCap.action_vadd`), so the index moves against the action: this
+is the recapping law of the grading of capped Hamiltonian Floer theory, which in the sign
+convention of `TauCeti.SymplecticForm.conleyZehnderIndex` is the index itself
 (`TauCeti.Floer.SphericalCapClass.grading`).
 
 The frames are taken complex linear for `J` over the caps, constant on the three edges of the

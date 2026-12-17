@@ -23,14 +23,14 @@ Let `i : N →+ V` be an integral lattice and let `(u, c)` be a facet presentati
 `Δ = {y ∈ V* | c j ≤ ⟨y, u j⟩ for every j}` with `d = #ι` facets. Delzant's construction realizes
 `Δ` as the moment polytope of a symplectic reduction of `ℂ^ι`.
 
-The torus `(ℝ / 2πℤ)^ι` acts on `ℂ^ι` by `z_j ↦ exp(-i θ_j) z_j`. Writing `z_j = q_j + i p_j`, this
-is the weight model of `TauCeti.weightMomentMap` with the weights `t ↦ -t_j`, so with the
-conventions `ω = Σ dq_j ∧ dp_j` and `ι_{X_H} ω = dH` the action has the moment map
+The torus `(ℝ / 2πℤ)^ι` acts on `ℂ^ι` by `z_j ↦ exp(i θ_j) z_j`. Writing `z_j = q_j + i p_j`, this
+is the weight model of `TauCeti.weightMomentMap` with the weights `t ↦ t_j`, so with the
+conventions `ω = Σ dq_j ∧ dp_j` and `ι_{X_H} ω = -dH` the action has the moment map
 
 `⟨μ(z), t⟩ = Σ_j t_j (½ |z_j|² + c_j)`
 
 (`TauCeti.Toric.delzantMomentMap c`), normalized by the support constants `c`. The Hamiltonian
-vector field of `⟨μ, t⟩` is the generator of the rotation by the angles `-t`
+vector field of `⟨μ, t⟩` is the generator of the rotation by the angles `t`
 (`TauCeti.Toric.hamiltonianVectorField_delzantMomentMap`).
 
 The kernel torus `N_Δ` of `(ℝ / 2πℤ)^ι → V / 2π i(N)` (`TauCeti.Toric.facetTorusHom`) has Lie
@@ -54,13 +54,13 @@ reduction needs.
   with `z_j = 0`. If the real normals of these facets are linearly independent, an element `t` of
   the Lie algebra `𝔫` whose generator vanishes at `z` has `t_j = 0` wherever `z_j ≠ 0`, so
   `Σ_j t_j i(u_j) = 0` is a linear relation among the active normals and `t = 0`: the
-  infinitesimal action of `𝔫` is free at `z` (`TauCeti.Toric.weightGenerator_neg_eq_zero_iff`).
+  infinitesimal action of `𝔫` is free at `z` (`TauCeti.Toric.weightGenerator_eq_zero_iff`).
   Call the presentation *simple* when this holds at every point of `Δ`. A Delzant polytope is
   simple, and so is a rational simple polytope in an integral lattice
   (`TauCeti.Toric.IsRationalSimple.linearIndepOn_real_activeSet`). For a Delzant polytope the
   active normals at `y` are moreover part of a lattice basis, at a vertex of `Δ`, and the same
   argument for angles shows that `N_Δ` itself acts freely on `Z`
-  (`TauCeti.Toric.IsDelzant.weightRotation_neg_eq_self_iff`).
+  (`TauCeti.Toric.IsDelzant.weightRotation_eq_self_iff`).
 * **Regularity.** In the weight model the image of the derivative of the moment map at `z` has
   the dimension of the orbit through `z`. For a simple presentation the infinitesimal action is
   free, so the derivative of the moment map of `N_Δ` is surjective at every point of `Z`, and `0`
@@ -86,9 +86,9 @@ reduction needs.
 ## Main definitions
 
 * `TauCeti.Toric.delzantMomentMap c`: the moment map `Σ_j (½ |z_j|² + c_j) e_j^*` of the action of
-  `(ℝ / 2πℤ)^ι` on `ℂ^ι` by `z_j ↦ exp(-i θ_j) z_j`.
+  `(ℝ / 2πℤ)^ι` on `ℂ^ι` by `z_j ↦ exp(i θ_j) z_j`.
 * `TauCeti.Toric.delzantLevel i u c`: the zero level `Z` of the moment map of the kernel torus,
-  with the action `z_j ↦ exp(-i θ_j) z_j` of `(ℝ / 2πℤ)^ι` by `TauCeti.torusRotation`.
+  with the action `z_j ↦ exp(i θ_j) z_j` of `(ℝ / 2πℤ)^ι` by `TauCeti.torusRotation`.
 * `TauCeti.Toric.delzantLevelCongr e`: the relabelling `z ↦ z ∘ e.symm` of coordinates, as a
   homeomorphism between levels which correspond along `e : ι' ≃ ι`.
 * `TauCeti.Toric.delzantLevelChartedSpace`: the implicit-function atlas of the level of a simple
@@ -109,7 +109,7 @@ reduction needs.
 * `TauCeti.Toric.weightReindex_mem_delzantLevel_iff`, `TauCeti.Toric.delzantLevel_add`,
   `TauCeti.Toric.delzantLevel_comp_left`: relabelling the facets relabels the coordinates of `Z`,
   while translating `Δ` or changing the lattice compatibly does not change `Z`.
-* `TauCeti.Toric.weightGenerator_neg_eq_zero_iff`: for a simple presentation, the infinitesimal
+* `TauCeti.Toric.weightGenerator_eq_zero_iff`: for a simple presentation, the infinitesimal
   action of the kernel torus is free on `Z`.
 * `TauCeti.Toric.surjective_fderiv_delzantMomentMap_comp`: for a simple presentation, `0` is a
   regular value of the moment map of the kernel torus.
@@ -123,7 +123,7 @@ reduction needs.
   kernel torus.
 * `TauCeti.Toric.contMDiff_codRestrict_delzantLevel`: a smooth map into `ℂ^ι` with values in `Z`
   is smooth into `Z`.
-* `TauCeti.Toric.IsDelzant.weightRotation_neg_eq_self_iff`: for a Delzant polytope, the kernel
+* `TauCeti.Toric.IsDelzant.weightRotation_eq_self_iff`: for a Delzant polytope, the kernel
   torus acts freely on `Z`.
 * `TauCeti.Toric.IsDelzant.isManifold_delzantLevel`, together with
   `TauCeti.Toric.IsDelzant.contMDiff_coe_delzantLevel`,
@@ -162,16 +162,16 @@ variable {ι N V : Type*} [Fintype ι] [AddCommGroup N] [NormedAddCommGroup V] [
 
 variable (c) in
 /-- The moment map `⟨μ(z), t⟩ = Σ_j t_j (½ |z_j|² + c_j)` of the action of the torus
-`(ℝ / 2πℤ)^ι` on `ℂ^ι` by `z_j ↦ exp(-i θ_j) z_j`, normalized by the support constants `c`. In the
-real coordinates `z_j = q_j + i p_j` it is the weight-model moment map for the weights `t ↦ -t_j`
+`(ℝ / 2πℤ)^ι` on `ℂ^ι` by `z_j ↦ exp(i θ_j) z_j`, normalized by the support constants `c`. In the
+real coordinates `z_j = q_j + i p_j` it is the weight-model moment map for the weights `t ↦ t_j`
 plus the constant `Σ_j c_j e_j^*`. -/
 def delzantMomentMap (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) : StrongDual ℝ (ι → ℝ) :=
-  weightMomentMap (fun j ↦ -ContinuousLinearMap.proj j) x + ∑ j, c j • ContinuousLinearMap.proj j
+  weightMomentMap (fun j ↦ ContinuousLinearMap.proj j) x + ∑ j, c j • ContinuousLinearMap.proj j
 
 @[simp]
 theorem delzantMomentMap_apply (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) (t : ι → ℝ) :
     delzantMomentMap c x t = ∑ j, t j * ((x.1 j ^ 2 + x.2 j ^ 2) / 2 + c j) := by
-  simp only [delzantMomentMap, add_apply, weightMomentMap_apply, neg_apply,
+  simp only [delzantMomentMap, add_apply, weightMomentMap_apply,
     ContinuousLinearMap.proj_apply, FunLike.coe_sum, Finset.sum_apply, FunLike.coe_smul,
     Pi.smul_apply, smul_eq_mul, Finset.mul_sum, ← Finset.sum_add_distrib]
   exact Finset.sum_congr rfl fun j _ ↦ by ring
@@ -186,7 +186,7 @@ theorem hasFDerivAt_delzantMomentMap (x : EuclideanSpace ℝ ι × EuclideanSpac
             EuclideanSpace ℝ ι × EuclideanSpace ℝ ι →L[ℝ] ℝ)
         (ContinuousLinearMap.proj j : StrongDual ℝ (ι → ℝ)))
       x := by
-  refine ((hasFDerivAt_weightMomentMap (fun j ↦ -ContinuousLinearMap.proj j) x).add_const
+  refine ((hasFDerivAt_weightMomentMap (fun j ↦ ContinuousLinearMap.proj j) x).add_const
     (∑ j, c j • ContinuousLinearMap.proj j : StrongDual ℝ (ι → ℝ))).congr_fderiv
       (Finset.sum_congr rfl fun j _ ↦ ?_)
   ext v t <;> simp
@@ -231,15 +231,15 @@ theorem delzantMomentMap_torusRotation (θ : ι → AddCircle (2 * π))
   simp only [delzantMomentMap_apply, torusRotation_apply_normSq]
 
 /-- **The moment map equation.** The Hamiltonian vector field of the component `⟨μ, t⟩` is the
-generator of the rotation `z_j ↦ exp(-i t_j) z_j`. -/
+generator of the rotation `z_j ↦ exp(i t_j) z_j`. -/
 theorem hamiltonianVectorField_delzantMomentMap (t : ι → ℝ)
     (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
     stdSymplecticForm.hamiltonianVectorField (fun y ↦ delzantMomentMap c y t) x =
-      weightGenerator (-t) x := by
+      weightGenerator t x := by
   -- By definition, `⟨μ, t⟩` is the weight-model component `⟨μ_α, t⟩` plus the constant
   -- `Σ_j c_j t_j`.
   have hf : HasFDerivAt (fun y ↦ delzantMomentMap c y t) _ x :=
-    (hasFDerivAt_weightMomentMap_apply (fun j ↦ -ContinuousLinearMap.proj j) t x).add_const
+    (hasFDerivAt_weightMomentMap_apply (fun j ↦ ContinuousLinearMap.proj j) t x).add_const
       ((∑ j, c j • ContinuousLinearMap.proj j : StrongDual ℝ (ι → ℝ)) t)
   rw [stdSymplecticForm_hamiltonianVectorField hf]
   ext j <;> simp
@@ -296,7 +296,7 @@ theorem torusRotation_mem_delzantLevel_iff (θ : ι → AddCircle (2 * π))
     torusRotation θ x ∈ delzantLevel i u c ↔ x ∈ delzantLevel i u c := by
   simp [mem_delzantLevel]
 
-/-- The action `z_j ↦ exp(-i θ_j) z_j` of the torus `(ℝ / 2πℤ)^ι` on the level `Z`. -/
+/-- The action `z_j ↦ exp(i θ_j) z_j` of the torus `(ℝ / 2πℤ)^ι` on the level `Z`. -/
 instance : AddAction (ι → AddCircle (2 * π)) (delzantLevel i u c) where
   -- The underlying point of `θ +ᵥ x` is `torusRotation θ x` by definition, so the action laws
   -- are those of `torusRotation` evaluated at `x`.
@@ -533,13 +533,13 @@ variable [FiniteDimensional ℝ V]
 /-- **The infinitesimal action of the kernel torus is free on the level of a simple
 presentation.** Suppose that at every point of `Δ` the real normals `i (u j)` of the active facets
 are linearly independent. For `t` in the Lie algebra `𝔫 = ker β_ℝ` of the kernel torus, the
-generator of `z_j ↦ exp(-i t_j) z_j` vanishes at a point of the level exactly when `t = 0`. -/
-theorem weightGenerator_neg_eq_zero_iff
+generator of `z_j ↦ exp(i t_j) z_j` vanishes at a point of the level exactly when `t = 0`. -/
+theorem weightGenerator_eq_zero_iff
     (hΔ : ∀ y ∈ facetPolyhedron i u c,
       LinearIndepOn ℝ (fun j ↦ i (u j)) (activeSet (facetPairing i u) c y))
     {x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι} (hx : x ∈ delzantLevel i u c) {t : ι → ℝ}
     (ht : t ∈ LinearMap.ker (Fintype.linearCombination ℝ fun j ↦ i (u j))) :
-    weightGenerator (-t) x = 0 ↔ t = 0 := by
+    weightGenerator t x = 0 ↔ t = 0 := by
   rw [weightGenerator_apply_eq_zero_iff]
   refine ⟨fun h ↦ ?_, fun h ↦ by simp [h]⟩
   obtain ⟨y, hy⟩ := mem_delzantLevel_iff.1 hx
@@ -561,21 +561,21 @@ theorem surjective_fderiv_delzantMomentMap_comp
     Function.Surjective (fderiv ℝ (fun y ↦ (delzantMomentMap c y).comp
       (LinearMap.ker (Fintype.linearCombination ℝ fun j ↦ i (u j))).subtypeL) x) := by
   set 𝔫 := LinearMap.ker (Fintype.linearCombination ℝ fun j ↦ i (u j))
-  -- Restricted to `𝔫`, `μ` is the weight-model moment map for the weights `t ↦ -t_j` on `𝔫`.
-  set α : ι → StrongDual ℝ 𝔫 := fun j ↦ -(ContinuousLinearMap.proj j).comp 𝔫.subtypeL
+  -- Restricted to `𝔫`, `μ` is the weight-model moment map for the weights `t ↦ t_j` on `𝔫`.
+  set α : ι → StrongDual ℝ 𝔫 := fun j ↦ (ContinuousLinearMap.proj j).comp 𝔫.subtypeL
   have hfun : (fun y ↦ (delzantMomentMap c y).comp 𝔫.subtypeL) = fun y ↦
       weightMomentMap α y + (∑ j, c j • ContinuousLinearMap.proj j).comp 𝔫.subtypeL := by
     funext y
     ext t
     simp only [ContinuousLinearMap.comp_apply, delzantMomentMap, add_apply,
-      weightMomentMap_apply, α, neg_apply]
+      weightMomentMap_apply, α]
   -- The infinitesimal action of `𝔫` at `x` is injective.
   have hinj : Function.Injective (weightInfinitesimalAction α x) := by
     rw [← LinearMap.ker_eq_bot, LinearMap.ker_eq_bot']
     intro t ht
-    have h : weightGenerator (-(t : ι → ℝ)) x = 0 := by
-      simpa [α, Pi.neg_def] using ht
-    exact Subtype.ext ((weightGenerator_neg_eq_zero_iff hΔ hx t.property).1 h)
+    have h : weightGenerator (t : ι → ℝ) x = 0 := by
+      simpa [α] using ht
+    exact Subtype.ext ((weightGenerator_eq_zero_iff hΔ hx t.property).1 h)
   suffices h : LinearMap.range (fderiv ℝ (fun y ↦ (delzantMomentMap c y).comp 𝔫.subtypeL)
       x).toLinearMap = ⊤ from LinearMap.range_eq_top.1 h
   have hd : HasFDerivAt (fun y ↦ (delzantMomentMap c y).comp 𝔫.subtypeL)
@@ -690,13 +690,13 @@ private theorem exists_isSmoothVertex_of_mem_delzantLevel
 
 include hi in
 /-- **The kernel torus acts freely on the level.** Let `t` be a lift of an element of the kernel
-torus `N_Δ ⊆ (ℝ / 2πℤ)^ι`. The rotation `z_j ↦ exp(-i t_j) z_j` fixes a point of the level exactly
+torus `N_Δ ⊆ (ℝ / 2πℤ)^ι`. The rotation `z_j ↦ exp(i t_j) z_j` fixes a point of the level exactly
 when the element is trivial. -/
-theorem weightRotation_neg_eq_self_iff {x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι}
+theorem weightRotation_eq_self_iff {x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι}
     (hx : x ∈ delzantLevel i u c) {t : ι → ℝ}
     (ht : (fun j ↦ (t j : AddCircle (2 * π))) ∈ (facetTorusHom i u (2 * π)).ker) :
-    weightRotation (-t) x = x ↔ (fun j ↦ (t j : AddCircle (2 * π))) = 0 := by
-  rw [weightRotation_neg_apply_eq_self_iff]
+    weightRotation t x = x ↔ (fun j ↦ (t j : AddCircle (2 * π))) = 0 := by
+  rw [weightRotation_apply_eq_self_iff_coe]
   constructor
   · intro h
     obtain ⟨v, hv, hvx⟩ := hΔ.exists_isSmoothVertex_of_mem_delzantLevel hx
@@ -706,13 +706,13 @@ theorem weightRotation_neg_eq_self_iff {x : EuclideanSpace ℝ ι × EuclideanSp
 
 include hi in
 /-- **The infinitesimal action of the kernel torus is free on the level.** For `t` in the Lie
-algebra `𝔫 = ker β_ℝ` of the kernel torus, the generator of `z_j ↦ exp(-i t_j) z_j` vanishes at
+algebra `𝔫 = ker β_ℝ` of the kernel torus, the generator of `z_j ↦ exp(i t_j) z_j` vanishes at
 a point of the level exactly when `t = 0`. -/
-theorem weightGenerator_neg_eq_zero_iff {x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι}
+theorem weightGenerator_eq_zero_iff {x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι}
     (hx : x ∈ delzantLevel i u c) {t : ι → ℝ}
     (ht : t ∈ LinearMap.ker (Fintype.linearCombination ℝ fun j ↦ i (u j))) :
-    weightGenerator (-t) x = 0 ↔ t = 0 :=
-  Toric.weightGenerator_neg_eq_zero_iff
+    weightGenerator t x = 0 ↔ t = 0 :=
+  Toric.weightGenerator_eq_zero_iff
     (fun _ ↦ hΔ.isRationalSimple.linearIndepOn_real_activeSet hi) hx ht
 
 include hi in

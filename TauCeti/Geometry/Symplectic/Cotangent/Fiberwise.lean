@@ -12,24 +12,22 @@ import TauCeti.Analysis.Calculus.DifferentialForm.Basic
 # Fibrewise negation and magnetic translation of a linear cotangent space
 
 On the normed linear cotangent space `V × V'` (with `V'` the continuous dual), with Liouville form
-`λ_(q,p)(δq, δp) = p(δq)` and canonical symplectic form `ω = -dλ`
+`λ_(q,p)(δq, δp) = p(δq)` and canonical symplectic form `ω = dλ`
 (`TauCeti.strongDualCotangentSymplecticForm`), this file records how two fibrewise maps act on
-these forms. They are the linear models of the maps that compare sign conventions for cotangent
-bundles and that remove an exact magnetic term.
+these forms. They are the linear models of the anti-symplectic involution of a cotangent bundle
+and of the maps that remove an exact magnetic term.
 
 * The **fibrewise negation** `ν(q, p) = (q, -p)` (`TauCeti.cotangentFiberNeg`) covers the
-  identity of `V`, satisfies `ν^*λ = -λ` and reverses `ω`. It therefore identifies the cotangent
-  space with the symplectic form `dλ = -ω` of the opposite sign convention with the cotangent
-  space with `ω`, and it carries the Liouville primitive `λ` of `dλ` to the primitive `-λ` of `ω`.
-  Its Liouville vector field is the radial field `Z(q, p) = (0, p)`, that is `p ∂_p`
-  (`TauCeti.cotangentLiouvilleField`): `ι_Z ω = -λ`.
+  identity of `V`, satisfies `ν^*λ = -λ` and reverses `ω`: it is an anti-symplectic involution.
+  The Liouville vector field of the primitive `λ` of `ω` is the radial field `Z(q, p) = (0, p)`,
+  that is `p ∂_p` (`TauCeti.cotangentLiouvilleField`): `ι_Z ω = λ`.
 * The **magnetic translation** `Ψ_σ(q, p) = (q, p - σ_q)` by a one-form `σ` on `V`
   (`TauCeti.cotangentFiberTranslate`) also covers the identity of `V`, and it is a bijection with
   inverse `Ψ_{-σ}`. At every point where `σ` is differentiable, it satisfies the pointwise
-  identities `Ψ_σ^*λ = λ - π^*σ` and `Ψ_σ^*ω = ω + π^*dσ`, where `π` is the projection to `V`.
+  identities `Ψ_σ^*λ = λ - π^*σ` and `Ψ_σ^*ω = ω - π^*dσ`, where `π` is the projection to `V`.
   These need `σ` to be differentiable only at the base point, and the second is proved by direct
   computation, without the second derivative of `σ`. So for a smooth `σ` (for which `Ψ_σ` and
-  `Ψ_{-σ}` are smooth), `Ψ_σ` is a symplectomorphism from the magnetic form `ω + π^*dσ` to `ω`,
+  `Ψ_{-σ}` are smooth), `Ψ_σ` is a symplectomorphism from the magnetic form `ω - π^*dσ` to `ω`,
   and for a smooth closed `σ` it preserves `ω`. This file records the pointwise identities; it
   does not bundle `Ψ_σ` as a symplectomorphism.
 
@@ -42,19 +40,19 @@ Conjugating a magnetic translation by `ν` changes the sign of the one-form
   `TauCeti.strongDualCotangentSymplecticForm_cotangentFiberNeg`.
 * `TauCeti.cotangentLiouvilleField`, with
   `TauCeti.strongDualCotangentSymplecticForm_cotangentLiouvilleField` and
-  `TauCeti.curryLeft_extDeriv_neg_cotangentLiouvilleForm`.
+  `TauCeti.curryLeft_extDeriv_cotangentLiouvilleForm`.
 * `TauCeti.cotangentFiberTranslate`, with its derivative `TauCeti.fderiv_cotangentFiberTranslate`,
   `TauCeti.cotangentLiouvilleForm_cotangentFiberTranslate` (`Ψ_σ^*λ = λ - π^*σ`) and
   `TauCeti.strongDualCotangentSymplecticForm_fderiv_cotangentFiberTranslate`
-  (`Ψ_σ^*ω = ω + π^*dσ`).
+  (`Ψ_σ^*ω = ω - π^*dσ`).
 
 ## References
 
 * D. McDuff, D. Salamon, *Introduction to Symplectic Topology*, 3rd ed., Oxford, 2017,
   Section 3.2 (cotangent bundles and the Liouville form).
 * J.-F. Barraud, M. Damian, V. Humilière, A. Oancea, *Floer homology with DG coefficients.
-  Applications to cotangent bundles*, arXiv:2404.07953: the sign conventions for cotangent
-  bundles and the magnetic cotangent bundles of Corollary D.
+  Applications to cotangent bundles*, arXiv:2404.07953: the magnetic cotangent bundles of
+  Corollary D.
 -/
 
 public section
@@ -103,7 +101,7 @@ lemma strongDualCotangentSymplecticForm_cotangentFiberNeg (v w : V × StrongDual
 /-! ### The radial Liouville field -/
 
 /-- The radial vector field `p ∂_p` of the linear cotangent space, `(q, p) ↦ (0, p)`, as a
-continuous linear map. It is the Liouville vector field of the primitive `-λ` of `ω`
+continuous linear map. It is the Liouville vector field of the primitive `λ` of `ω`
 (`strongDualCotangentSymplecticForm_cotangentLiouvilleField`). -/
 def cotangentLiouvilleField : (V × StrongDual ℝ V) →L[ℝ] (V × StrongDual ℝ V) :=
   (ContinuousLinearMap.inr ℝ V (StrongDual ℝ V)).comp
@@ -115,10 +113,10 @@ lemma cotangentLiouvilleField_apply (x : V × StrongDual ℝ V) :
     cotangentLiouvilleField x = (0, x.2) :=
   (rfl)
 
-/-- The radial field is the Liouville field of `-λ` for `ω`: `ι_Z ω = -λ`. -/
+/-- The radial field is the Liouville field of `λ` for `ω`: `ι_Z ω = λ`. -/
 lemma strongDualCotangentSymplecticForm_cotangentLiouvilleField (x v : V × StrongDual ℝ V) :
     strongDualCotangentSymplecticForm (cotangentLiouvilleField x) v =
-      -cotangentLiouvilleForm x (fun _ ↦ v) := by
+      cotangentLiouvilleForm x (fun _ ↦ v) := by
   simp
 
 /-- The fibrewise negation preserves the radial field. -/
@@ -127,13 +125,13 @@ lemma cotangentLiouvilleField_cotangentFiberNeg (x : V × StrongDual ℝ V) :
       cotangentFiberNeg (cotangentLiouvilleField x) := by
   simp
 
-/-- The radial field `p ∂_p` satisfies `ι_{p ∂_p} d(-λ) = -λ` for the tautological form
+/-- The radial field `p ∂_p` satisfies `ι_{p ∂_p} dλ = λ` for the tautological form
 `λ = p dq`. -/
-lemma curryLeft_extDeriv_neg_cotangentLiouvilleForm (x : V × StrongDual ℝ V) :
-    (extDeriv (-cotangentLiouvilleForm) x).curryLeft (cotangentLiouvilleField x) =
-      -cotangentLiouvilleForm x := by
+lemma curryLeft_extDeriv_cotangentLiouvilleForm (x : V × StrongDual ℝ V) :
+    (extDeriv cotangentLiouvilleForm x).curryLeft (cotangentLiouvilleField x) =
+      cotangentLiouvilleForm x := by
   ext v
-  simp [extDeriv_neg]
+  simp
 
 /-! ### Magnetic translation -/
 
@@ -234,16 +232,16 @@ lemma cotangentLiouvilleForm_cotangentFiberTranslate {σ : V → V [⋀^Fin 1]�
     simp [Subsingleton.elim i 0]
   simp [fderiv_cotangentFiberTranslate hσ, hv]
 
-/-- **The magnetic translation pulls `ω` back to the magnetic form `ω + π^*dσ`.** On tangent
+/-- **The magnetic translation pulls `ω` back to the magnetic form `ω - π^*dσ`.** On tangent
 vectors `v` and `w` at `x`,
-`ω(DΨ_σ v, DΨ_σ w) = ω(v, w) + dσ_q(δq_v, δq_w)`, where `q = π x`. Only the differentiability of
+`ω(DΨ_σ v, DΨ_σ w) = ω(v, w) - dσ_q(δq_v, δq_w)`, where `q = π x`. Only the differentiability of
 `σ` at `q` is used. -/
 lemma strongDualCotangentSymplecticForm_fderiv_cotangentFiberTranslate
     {σ : V → V [⋀^Fin 1]→L[ℝ] ℝ} {x : V × StrongDual ℝ V} (hσ : DifferentiableAt ℝ σ x.1)
     (v w : V × StrongDual ℝ V) :
     strongDualCotangentSymplecticForm (fderiv ℝ (cotangentFiberTranslate σ) x v)
         (fderiv ℝ (cotangentFiberTranslate σ) x w) =
-      strongDualCotangentSymplecticForm v w + extDeriv σ x.1 ![v.1, w.1] := by
+      strongDualCotangentSymplecticForm v w - extDeriv σ x.1 ![v.1, w.1] := by
   rw [extDeriv_apply_pair]
   simp only [fderiv_cotangentFiberTranslate hσ, ofSubsingletonLIE_symm_apply,
     strongDualCotangentSymplecticForm_apply, _root_.sub_apply, ofSubsingleton_symm_apply_apply]

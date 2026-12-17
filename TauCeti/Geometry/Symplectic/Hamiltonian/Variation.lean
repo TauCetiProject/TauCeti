@@ -28,7 +28,7 @@ fields `X_{H_t}` are Lipschitz on each bounded set with a constant independent o
 derivatives converge as `p → lam`, uniformly over `(t, y)` in a compact set
 (`TauCeti.SymplecticForm.eventually_forall_norm_hamiltonianVectorField_sub_le`).
 
-The contraction convention is `ω(X_H, ·) = dH`. See McDuff–Salamon, *Introduction to Symplectic
+The contraction convention is `ω(X_H, ·) = -dH`. See McDuff–Salamon, *Introduction to Symplectic
 Topology*, the discussion of Hamiltonian vector fields. Mixed derivatives use
 `TauCeti.hasFDerivAt_spatialFDeriv`.
 -/
@@ -51,8 +51,8 @@ theorem contDiffAt_hamiltonianVectorField_uncurry (ω : SymplecticForm V)
       (Function.uncurry fun w : P × V ↦ K w.1) ((p, x), x) :=
     hK.comp ((p, x), x) (contDiffAt_fst.fst.prodMk contDiffAt_snd)
   simpa only [hamiltonianVectorField_def, Function.comp_def] using
-    ω.toBilinForm.toContinuousBilinearMap.inverse.contDiff.contDiffAt.comp (p, x)
-      (hK'.fderiv contDiffAt_snd le_rfl)
+    (ω.toBilinForm.toContinuousBilinearMap.inverse.contDiff.contDiffAt.comp (p, x)
+      (hK'.fderiv contDiffAt_snd le_rfl)).neg
 
 /-- A jointly `C^(n+1)` Hamiltonian family has jointly `C^n` Hamiltonian vector fields. This is
 the global form of `contDiffAt_hamiltonianVectorField_uncurry`. -/
@@ -130,11 +130,11 @@ theorem fderiv_hamiltonianVectorField_parameter_apply (ω : SymplecticForm V)
   have hA := hasFDerivAt_spatialFDeriv (𝕜 := ℝ) (F := Function.uncurry K)
     (by simpa using hK)
   have hδ := hasFDerivAt_parameterFDeriv_apply (F := fun w ↦ K w.1 w.2) hK h
-  have hX := ω.toBilinForm.toContinuousBilinearMap.inverse.hasFDerivAt.comp p hA
-  simp only [Function.comp_def, Function.uncurry_def] at hX
+  have hX := (ω.toBilinForm.toContinuousBilinearMap.inverse.hasFDerivAt.comp p hA).neg
+  simp only [Function.comp_def, Function.uncurry_def, Pi.neg_def] at hX
   simp only [hamiltonianVectorField_def]
   rw [hX.fderiv]
-  simp only [comp_apply]
+  simp only [neg_apply, comp_apply]
   rw [hδ.fderiv]
 
 /-- Along a varying target point, the variation is the spatial linearization plus the

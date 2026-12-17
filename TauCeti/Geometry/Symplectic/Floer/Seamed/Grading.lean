@@ -573,7 +573,7 @@ variable [FiniteDimensional ℝ E] [IsManifold I ∞ M] [T2Space M] [LocallyComp
 
 /-- **A point of a fibre of the reference-cylinder cover is determined by its action and its
 recapped Conley–Zehnder index.** For the area transgression and any `Ic`, two points of the fibre
-over `γ` differ by a class `g` of the period group, which lowers the action by `g.1` and raises the
+over `γ` differ by a class `g` of the period group, which raises the action by `g.1` and the
 recapped index by `2 g.2`; so they are equal exactly when they have the same action, for any
 Hamiltonian `Ham`, and the same recapped index. -/
 theorem eq_iff_referenceCylinderCoverAction_eq_and_recappedConleyZehnderIndex_eq
@@ -589,7 +589,7 @@ theorem eq_iff_referenceCylinderCoverAction_eq_and_recappedConleyZehnderIndex_eq
   refine ⟨fun he ↦ he ▸ ⟨rfl, rfl⟩, fun ⟨hA, hCZ⟩ ↦ ?_⟩
   rw [recappedConleyZehnderIndex_eq_recappedConleyZehnderIndex_iff]
     at hCZ
-  rw [← vsub_vadd e' e, referenceCylinderCoverAction_vadd, sub_eq_self] at hA
+  rw [← vsub_vadd e' e, referenceCylinderCoverAction_vadd, add_eq_left] at hA
   rw [← vsub_eq_zero_iff_eq]
   exact Subtype.ext (Prod.ext hA hCZ)
 

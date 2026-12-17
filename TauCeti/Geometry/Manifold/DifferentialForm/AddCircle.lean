@@ -114,6 +114,18 @@ theorem eval₂_wedge_timeForm_realLineCoordForm (y : AddCircle p × ℝ)
     SmoothForm.mpullback_snd_apply, timeForm_apply, SmoothForm.realLineCoordForm_apply,
     Manifold.tangentSpaceProdEquiv_apply, Matrix.cons_val_zero]
 
+/-- On the circle cylinder, the wedge of the real coordinate form and the angular time form
+evaluates as `v₂ w₁ - w₂ v₁`, the area form `dI ∧ dθ` with the action coordinate first. -/
+theorem eval₂_wedge_realLineCoordForm_timeForm (y : AddCircle p × ℝ)
+    (v w : TangentSpace (𝓘(ℝ).prod 𝓘(ℝ)) y) :
+    SmoothBundleForm.eval₂
+      (SmoothForm.wedge (SmoothForm.mpullback Prod.snd contMDiff_snd SmoothForm.realLineCoordForm)
+        (SmoothForm.mpullback Prod.fst contMDiff_fst (timeForm p))) y v w =
+      v.2 * w.1 - w.2 * v.1 := by
+  simp only [SmoothForm.eval₂_wedge_one_one, SmoothForm.mpullback_fst_apply,
+    SmoothForm.mpullback_snd_apply, timeForm_apply, SmoothForm.realLineCoordForm_apply,
+    Manifold.tangentSpaceProdEquiv_apply, Matrix.cons_val_zero]
+
 /-- As a section of the cotangent bundle, the time form is the constant section `id`. -/
 @[simp]
 theorem degreeOneEquiv_timeForm (x : AddCircle p) :

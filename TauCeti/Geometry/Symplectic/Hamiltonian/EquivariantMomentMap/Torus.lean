@@ -197,7 +197,7 @@ theorem neg (h : σ.HamiltonianTorusData μ) : (-σ).HamiltonianTorusData fun x 
   toIsEquivariantMomentMap := h.toIsEquivariantMomentMap.neg
   mpullback_smul g := by rw [map_neg, h.mpullback_smul]
 
-/-- **The orbits of a Hamiltonian torus action are isotropic**: `σ(ξ_M, η_M) = dμ_ξ(η_M) = 0`,
+/-- **The orbits of a Hamiltonian torus action are isotropic**: `σ(ξ_M, η_M) = -dμ_ξ(η_M) = 0`,
 since the moment map is invariant. -/
 theorem eval₂_fundamentalVectorField_fundamentalVectorField
     (h : σ.HamiltonianTorusData μ) (ξ η : GroupLieAlgebra I G) (z : M) :
@@ -205,6 +205,7 @@ theorem eval₂_fundamentalVectorField_fundamentalVectorField
       (fundamentalVectorField I' η z) = 0 := by
   rw [← InfinitesimalAction.fundamental_apply (I := I) (G := G) (I' := I') (M := M) ξ]
   refine ((isHamiltonianVectorField_iff.1 (h.isHamiltonianVectorField ξ)) z _).trans ?_
+  rw [neg_eq_zero]
   exact mvfderiv_fundamentalVectorField_eq_zero_of_smul_invariant
     ((h.contMDiff ξ).mdifferentiableAt (by simp))
     ((ContMDiffSMul.contMDiff_smul_const (I := I) (n := 1) z).mdifferentiableAt one_ne_zero)

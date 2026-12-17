@@ -56,7 +56,7 @@ In this chart
 * the moment map is the translate of the weight model at `v`:
   `μ_Δ = v + Σ_k ½ |w_k|² ε_k`
   (`TauCeti.Toric.DelzantQuotient.reducedMomentMap_vertexChart_symm`);
-* the residual torus acts by the standard rotation `w_k ↦ exp(-i φ_k) w_k` of `ℂ^A`, through the
+* the residual torus acts by the standard rotation `w_k ↦ exp(i φ_k) w_k` of `ℂ^A`, through the
   isomorphism `(ℝ / 2πℤ)^A ≃ T` above
   (`TauCeti.Toric.DelzantQuotient.vertexChart_symm_torusRotation`,
   `TauCeti.Toric.DelzantQuotient.vertexChart_vadd`).
@@ -134,15 +134,15 @@ theorem mem_fixedPoints_iff (hi : IsIntegralLattice i) {q : DelzantQuotient i u 
   have hu : Submodule.span ℝ (range fun j ↦ i (u j)) = ⊤ := by
     rw [← Fintype.range_linearCombination, LinearMap.range_eq_top]
     exact hβ
-  rw [AddAction.mem_fixedPoints, ← forall_exists_weightRotation_neg_apply_eq_iff_mem_extremePoints
+  rw [AddAction.mem_fixedPoints, ← forall_exists_weightRotation_apply_eq_iff_mem_extremePoints
     hi hu fun j ↦ (reducedMomentMap_mk_apply hβ x j).symm]
-  -- The class of real angles `t` fixes the class of `x` exactly when the rotation of `x` by `-t`
+  -- The class of real angles `t` fixes the class of `x` exactly when the rotation of `x` by `t`
   -- is a rotation of `x` by an element of the kernel torus.
   have key (t : ι → ℝ) :
       ((fun j ↦ (t j : AddCircle (2 * π)) : ι → AddCircle (2 * π)) :
         (ι → AddCircle (2 * π)) ⧸ (facetTorusHom i u (2 * π)).ker) +ᵥ mk x = mk x ↔
       ∃ t' : ι → ℝ, (fun j ↦ (t' j : AddCircle (2 * π))) ∈ (facetTorusHom i u (2 * π)).ker ∧
-        weightRotation (-t) x = weightRotation (-t') x := by
+        weightRotation t x = weightRotation t' x := by
     rw [coe_vadd_mk, mk_eq_mk_iff]
     constructor
     · rintro ⟨θ, hθ, h⟩
@@ -190,7 +190,7 @@ private theorem vertexMoment_apply_active
     (w : EuclideanSpace ℝ (activeSet (facetPairing i u) c v) ×
       EuclideanSpace ℝ (activeSet (facetPairing i u) c v))
     (k : activeSet (facetPairing i u) c v) :
-    (v + weightMomentMap (fun k ↦ -hv.edgeBasis hi k) w) (i (u k)) =
+    (v + weightMomentMap (fun k ↦ hv.edgeBasis hi k) w) (i (u k)) =
       (w.1 k ^ 2 + w.2 k ^ 2) / 2 + c k := by
   classical
   have hk : v (i (u k)) = c k := by simpa using mem_activeSet.1 k.property
@@ -206,7 +206,7 @@ def vertexLift
       EuclideanSpace ℝ (activeSet (facetPairing i u) c v)) :
     EuclideanSpace ℝ ι × EuclideanSpace ℝ ι :=
   (WithLp.toLp 2 fun j ↦ if h : j ∈ activeSet (facetPairing i u) c v then w.1 ⟨j, h⟩ else
-      √(2 * ((v + weightMomentMap (fun k ↦ -hv.edgeBasis hi k) w) (i (u j)) - c j)),
+      √(2 * ((v + weightMomentMap (fun k ↦ hv.edgeBasis hi k) w) (i (u j)) - c j)),
     WithLp.toLp 2 fun j ↦ if h : j ∈ activeSet (facetPairing i u) c v then w.2 ⟨j, h⟩ else 0)
 
 /-- The coordinates of `vertexLift w` in `A` are those of `w`. -/
@@ -234,7 +234,7 @@ theorem vertexLift_fst_of_notMem
       EuclideanSpace ℝ (activeSet (facetPairing i u) c v))
     {j : ι} (hj : j ∉ activeSet (facetPairing i u) c v) :
     (vertexLift hv hi w).1 j =
-      √(2 * ((v + weightMomentMap (fun k ↦ -hv.edgeBasis hi k) w) (i (u j)) - c j)) := by
+      √(2 * ((v + weightMomentMap (fun k ↦ hv.edgeBasis hi k) w) (i (u j)) - c j)) := by
   simp only [vertexLift, PiLp.toLp_apply, dite_eq_right_of_eq_false (eq_false hj)]
 
 @[simp]
@@ -257,9 +257,9 @@ private theorem vertexLift_moment
     {w : EuclideanSpace ℝ (activeSet (facetPairing i u) c v) ×
       EuclideanSpace ℝ (activeSet (facetPairing i u) c v)}
     (hw : ∀ j ∉ activeSet (facetPairing i u) c v,
-      c j ≤ (v + weightMomentMap (fun k ↦ -hv.edgeBasis hi k) w) (i (u j))) (j : ι) :
+      c j ≤ (v + weightMomentMap (fun k ↦ hv.edgeBasis hi k) w) (i (u j))) (j : ι) :
     ((vertexLift hv hi w).1 j ^ 2 + (vertexLift hv hi w).2 j ^ 2) / 2 + c j =
-      (v + weightMomentMap (fun k ↦ -hv.edgeBasis hi k) w) (i (u j)) := by
+      (v + weightMomentMap (fun k ↦ hv.edgeBasis hi k) w) (i (u j)) := by
   by_cases hj : j ∈ activeSet (facetPairing i u) c v
   · rw [vertexLift_fst_of_mem hv hi w hj, vertexLift_snd_of_mem hv hi w hj]
     exact (vertexMoment_apply_active hv hi w ⟨j, hj⟩).symm
@@ -271,7 +271,7 @@ private theorem vertexLift_moment
 outside `A`. -/
 private theorem vertexMoment_zero_le (hvP : v ∈ facetPolyhedron i u c) :
     ∀ j ∉ activeSet (facetPairing i u) c v,
-      c j ≤ (v + weightMomentMap (fun k ↦ -hv.edgeBasis hi k) 0) (i (u j)) := fun j _ ↦ by
+      c j ≤ (v + weightMomentMap (fun k ↦ hv.edgeBasis hi k) 0) (i (u j)) := fun j _ ↦ by
   rw [weightMomentMap_zero, add_zero]
   exact mem_facetPolyhedron.1 hvP j
 
@@ -288,7 +288,7 @@ theorem vertexLift_mem_delzantLevel
     {w : EuclideanSpace ℝ (activeSet (facetPairing i u) c v) ×
       EuclideanSpace ℝ (activeSet (facetPairing i u) c v)}
     (hw : ∀ j ∉ activeSet (facetPairing i u) c v,
-      c j ≤ (v + weightMomentMap (fun k ↦ -hv.edgeBasis hi k) w) (i (u j))) :
+      c j ≤ (v + weightMomentMap (fun k ↦ hv.edgeBasis hi k) w) (i (u j))) :
     vertexLift hv hi w ∈ delzantLevel i u c :=
   mem_delzantLevel_of_forall_eq (vertexLift_moment hv hi hw)
 
@@ -326,9 +326,9 @@ private def inactiveArg (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
 /-- The element of the kernel torus that rotates the coordinates of `x` outside the active facets
 to nonnegative reals. -/
 private def normalizer (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) : ι → AddCircle (2 * π) :=
-  inactiveArg (i := i) (u := u) (c := c) (v := v) x -
-    Function.extend Subtype.val
-      (hv.vertexTorusHom (2 * π) (inactiveArg (i := i) (u := u) (c := c) (v := v) x)) 0
+  Function.extend Subtype.val
+      (hv.vertexTorusHom (2 * π) (inactiveArg (i := i) (u := u) (c := c) (v := v) x)) 0 -
+    inactiveArg (i := i) (u := u) (c := c) (v := v) x
 
 private theorem normalizer_mem_ker (hi : IsIntegralLattice i)
     (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) :
@@ -338,9 +338,9 @@ private theorem normalizer_mem_ker (hi : IsIntegralLattice i)
 
 private theorem normalizer_inactive (x : EuclideanSpace ℝ ι × EuclideanSpace ℝ ι) {j : ι}
     (hj : j ∉ activeSet (facetPairing i u) c v) :
-    normalizer hv x j = ((⟨x.1 j, x.2 j⟩ : ℂ).arg : AddCircle (2 * π)) := by
+    normalizer hv x j = ((-(⟨x.1 j, x.2 j⟩ : ℂ).arg : ℝ) : AddCircle (2 * π)) := by
   simp only [normalizer, Pi.sub_apply, Function.extend_val_apply' hj,
-    Pi.zero_apply, sub_zero, inactiveArg, hj, ↓reduceIte]
+    Pi.zero_apply, zero_sub, inactiveArg, hj, ↓reduceIte, AddCircle.coe_neg]
 
 /-- Rotating by the normalizer makes the coordinates outside the active facets nonnegative reals,
 of the same moduli. -/
@@ -349,7 +349,7 @@ private theorem torusRotation_normalizer_inactive (x : EuclideanSpace ℝ ι × 
     (torusRotation (normalizer hv x) x).1 j = √(x.1 j ^ 2 + x.2 j ^ 2) ∧
       (torusRotation (normalizer hv x) x).2 j = 0 := by
   rw [torusRotation_apply_fst, torusRotation_apply_snd, normalizer_inactive hv x hj,
-    Function.Periodic.lift_coe, Function.Periodic.lift_coe]
+    Function.Periodic.lift_coe, Function.Periodic.lift_coe, cos_neg, sin_neg]
   -- Write the coordinate `z_j` in polar form `‖z_j‖ (cos a + i sin a)`.
   set z : ℂ := ⟨x.1 j, x.2 j⟩
   have hre : x.1 j = ‖z‖ * cos z.arg := (Complex.norm_mul_cos_arg z).symm
@@ -382,8 +382,8 @@ private theorem continuousAt_normalizer {x : EuclideanSpace ℝ ι × EuclideanS
             (x.1 j, x.2 j))).congr fun _ ↦ Complex.ext (by simp) (by simp)
       exact ContinuousAt.comp (g := fun z : ℂ ↦ (z.arg : AddCircle (2 * π)))
         (Complex.continuousAt_arg_coe_angle hz) hmk.continuousAt
-  exact harg.sub (((continuous_extend_subtypeVal 0).comp
-    (hv.continuous_vertexTorusHom (p := 2 * π))).continuousAt.comp harg)
+  exact (((continuous_extend_subtypeVal 0).comp
+    (hv.continuous_vertexTorusHom (p := 2 * π))).continuousAt.comp harg).sub harg
 
 /-- The normalizer of a point whose coordinates outside `A` are already nonnegative reals is
 trivial. -/
@@ -536,7 +536,7 @@ variable [Fintype ι] {v : StrongDual ℝ V} (hv : IsSmoothVertex i u c v)
 of its class. -/
 private theorem vertexMoment_activeCoords_normalizer (x : delzantLevel i u c) :
     haveI := hi.finiteDimensional
-    v + weightMomentMap (fun k ↦ -hv.edgeBasis hi k)
+    v + weightMomentMap (fun k ↦ hv.edgeBasis hi k)
         (activeCoords (i := i) (u := u) (c := c) (v := v)
           (torusRotation (normalizer hv x) x)) =
       reducedMomentMap (hv.surjective_linearCombination_real hi) (mk x) := by
@@ -568,7 +568,7 @@ private theorem vertexChartFun_mem_target {q : DelzantQuotient i u c}
       haveI := hi.finiteDimensional
       c j < reducedMomentMap (hv.surjective_linearCombination_real hi) q (i (u j))) :
     ∀ j ∉ activeSet (facetPairing i u) c v, c j <
-      (v + weightMomentMap (fun k ↦ -hv.edgeBasis hi k) (vertexChartFun hv hi q)) (i (u j)) := by
+      (v + weightMomentMap (fun k ↦ hv.edgeBasis hi k) (vertexChartFun hv hi q)) (i (u j)) := by
   have := hi.finiteDimensional
   induction q using DelzantQuotient.inductionOn with | h x =>
   intro j hj
@@ -585,7 +585,7 @@ private def vertexChartSymm
     (w : EuclideanSpace ℝ (activeSet (facetPairing i u) c v) ×
       EuclideanSpace ℝ (activeSet (facetPairing i u) c v)) : DelzantQuotient i u c :=
   if hw : ∀ j ∉ activeSet (facetPairing i u) c v,
-      c j ≤ (v + weightMomentMap (fun k ↦ -hv.edgeBasis hi k) w) (i (u j)) then
+      c j ≤ (v + weightMomentMap (fun k ↦ hv.edgeBasis hi k) w) (i (u j)) then
     mk ⟨vertexLift hv hi w, vertexLift_mem_delzantLevel hv hi hw⟩
   else
     mk ⟨vertexLift hv hi 0, vertexLift_mem_delzantLevel hv hi (vertexMoment_zero_le hv hi hvP)⟩
@@ -594,7 +594,7 @@ private theorem vertexChartSymm_of_le
     {w : EuclideanSpace ℝ (activeSet (facetPairing i u) c v) ×
       EuclideanSpace ℝ (activeSet (facetPairing i u) c v)}
     (hw : ∀ j ∉ activeSet (facetPairing i u) c v,
-      c j ≤ (v + weightMomentMap (fun k ↦ -hv.edgeBasis hi k) w) (i (u j))) :
+      c j ≤ (v + weightMomentMap (fun k ↦ hv.edgeBasis hi k) w) (i (u j))) :
     vertexChartSymm hv hi hvP w = mk ⟨vertexLift hv hi w, vertexLift_mem_delzantLevel hv hi hw⟩ :=
   dite_eq_left_of_eq_true (eq_true hw)
 
@@ -602,7 +602,7 @@ private theorem vertexChartSymm_of_not_le
     {w : EuclideanSpace ℝ (activeSet (facetPairing i u) c v) ×
       EuclideanSpace ℝ (activeSet (facetPairing i u) c v)}
     (hw : ¬ ∀ j ∉ activeSet (facetPairing i u) c v,
-      c j ≤ (v + weightMomentMap (fun k ↦ -hv.edgeBasis hi k) w) (i (u j))) :
+      c j ≤ (v + weightMomentMap (fun k ↦ hv.edgeBasis hi k) w) (i (u j))) :
     vertexChartSymm hv hi hvP w =
       mk ⟨vertexLift hv hi 0, vertexLift_mem_delzantLevel hv hi (vertexMoment_zero_le hv hi hvP)⟩ :=
   dite_eq_right_of_eq_false (eq_false hw)
@@ -612,7 +612,7 @@ private theorem vertexChartSymm_mem_source
     {w : EuclideanSpace ℝ (activeSet (facetPairing i u) c v) ×
       EuclideanSpace ℝ (activeSet (facetPairing i u) c v)}
     (hw : ∀ j ∉ activeSet (facetPairing i u) c v,
-      c j < (v + weightMomentMap (fun k ↦ -hv.edgeBasis hi k) w) (i (u j))) :
+      c j < (v + weightMomentMap (fun k ↦ hv.edgeBasis hi k) w) (i (u j))) :
     ∀ j ∉ activeSet (facetPairing i u) c v,
       haveI := hi.finiteDimensional
       c j < reducedMomentMap (hv.surjective_linearCombination_real hi)
@@ -633,7 +633,7 @@ private theorem vertexChartSymm_vertexChartFun {q : DelzantQuotient i u c}
   have := hi.finiteDimensional
   induction q using DelzantQuotient.inductionOn with | h x =>
   have hle : ∀ j ∉ activeSet (facetPairing i u) c v, c j ≤
-      (v + weightMomentMap (fun k ↦ -hv.edgeBasis hi k)
+      (v + weightMomentMap (fun k ↦ hv.edgeBasis hi k)
         (activeCoords (i := i) (u := u) (c := c) (v := v)
           (torusRotation (normalizer hv x) x)))
         (i (u j)) := fun j _ ↦ by
@@ -650,7 +650,7 @@ private theorem vertexChartFun_vertexChartSymm
     {w : EuclideanSpace ℝ (activeSet (facetPairing i u) c v) ×
       EuclideanSpace ℝ (activeSet (facetPairing i u) c v)}
     (hw : ∀ j ∉ activeSet (facetPairing i u) c v,
-      c j < (v + weightMomentMap (fun k ↦ -hv.edgeBasis hi k) w) (i (u j))) :
+      c j < (v + weightMomentMap (fun k ↦ hv.edgeBasis hi k) w) (i (u j))) :
     vertexChartFun hv hi (vertexChartSymm hv hi hvP w) = w := by
   have hw' := fun j hj ↦ (hw j hj).le
   have hpos : ∀ j ∉ activeSet (facetPairing i u) c v,
@@ -667,7 +667,7 @@ private theorem vertexChartFun_vertexChartSymm
 private theorem continuousOn_vertexChartSymm :
     ContinuousOn (vertexChartSymm hv hi hvP)
       {w | ∀ j ∉ activeSet (facetPairing i u) c v,
-        c j < (v + weightMomentMap (fun k ↦ -hv.edgeBasis hi k) w) (i (u j))} := by
+        c j < (v + weightMomentMap (fun k ↦ hv.edgeBasis hi k) w) (i (u j))} := by
   refine continuousOn_iff_continuous_domRestrict.2 ?_
   refine (continuous_mk.comp (((continuous_vertexLift hv hi).comp
     continuous_subtypeVal).subtype_mk fun w ↦ ?_)).congr fun w ↦ ?_
@@ -695,7 +695,7 @@ def vertexChart :
     haveI := hi.finiteDimensional
     c j < reducedMomentMap (hv.surjective_linearCombination_real hi) q (i (u j))}
   target := {w | ∀ j ∉ activeSet (facetPairing i u) c v,
-    c j < (v + weightMomentMap (fun k ↦ -hv.edgeBasis hi k) w) (i (u j))}
+    c j < (v + weightMomentMap (fun k ↦ hv.edgeBasis hi k) w) (i (u j))}
   map_source' _ hq := vertexChartFun_mem_target hv hi hq
   map_target' _ hw := vertexChartSymm_mem_source hv hi hvP hw
   left_inv' _ hq := vertexChartSymm_vertexChartFun hv hi hvP hq
@@ -729,7 +729,7 @@ theorem vertexChart_source :
 
 theorem vertexChart_target :
     (vertexChart hv hi hvP).target = {w | ∀ j ∉ activeSet (facetPairing i u) c v,
-      c j < (v + weightMomentMap (fun k ↦ -hv.edgeBasis hi k) w) (i (u j))} :=
+      c j < (v + weightMomentMap (fun k ↦ hv.edgeBasis hi k) w) (i (u j))} :=
   (rfl)
 
 @[simp]
@@ -737,7 +737,7 @@ theorem mem_vertexChart_target_iff
     {w : EuclideanSpace ℝ (activeSet (facetPairing i u) c v) ×
       EuclideanSpace ℝ (activeSet (facetPairing i u) c v)} :
     w ∈ (vertexChart hv hi hvP).target ↔ ∀ j ∉ activeSet (facetPairing i u) c v,
-      c j < (v + weightMomentMap (fun k ↦ -hv.edgeBasis hi k) w) (i (u j)) :=
+      c j < (v + weightMomentMap (fun k ↦ hv.edgeBasis hi k) w) (i (u j)) :=
   Iff.rfl
 
 /-- Every point in the target of the vertex chart satisfies the weak facet inequalities outside
@@ -747,7 +747,7 @@ theorem le_of_mem_vertexChart_target
       EuclideanSpace ℝ (activeSet (facetPairing i u) c v)}
     (hw : w ∈ (vertexChart hv hi hvP).target) :
     ∀ j ∉ activeSet (facetPairing i u) c v,
-      c j ≤ (v + weightMomentMap (fun k ↦ -hv.edgeBasis hi k) w) (i (u j)) :=
+      c j ≤ (v + weightMomentMap (fun k ↦ hv.edgeBasis hi k) w) (i (u j)) :=
   fun j hj ↦ ((mem_vertexChart_target_iff hv hi hvP).1 hw j hj).le
 
 /-- **The source of the vertex chart.** A point of the Delzant quotient lies in the source of the
@@ -796,7 +796,7 @@ theorem vertexChart_symm_apply
     {w : EuclideanSpace ℝ (activeSet (facetPairing i u) c v) ×
       EuclideanSpace ℝ (activeSet (facetPairing i u) c v)}
     (hw : ∀ j ∉ activeSet (facetPairing i u) c v,
-      c j ≤ (v + weightMomentMap (fun k ↦ -hv.edgeBasis hi k) w) (i (u j))) :
+      c j ≤ (v + weightMomentMap (fun k ↦ hv.edgeBasis hi k) w) (i (u j))) :
     (vertexChart hv hi hvP).symm w =
       mk ⟨vertexLift hv hi w, vertexLift_mem_delzantLevel hv hi hw⟩ := by
   rw [coe_vertexChart_symm]
@@ -808,7 +808,7 @@ theorem vertexChart_symm_of_not_forall_le
     {w : EuclideanSpace ℝ (activeSet (facetPairing i u) c v) ×
       EuclideanSpace ℝ (activeSet (facetPairing i u) c v)}
     (hw : ¬ ∀ j ∉ activeSet (facetPairing i u) c v,
-      c j ≤ (v + weightMomentMap (fun k ↦ -hv.edgeBasis hi k) w) (i (u j))) :
+      c j ≤ (v + weightMomentMap (fun k ↦ hv.edgeBasis hi k) w) (i (u j))) :
     (vertexChart hv hi hvP).symm w = (vertexChart hv hi hvP).symm 0 := by
   rw [coe_vertexChart_symm, vertexChartSymm_of_not_le hv hi hvP hw,
     vertexChartSymm_of_le hv hi hvP (vertexMoment_zero_le hv hi hvP)]
@@ -844,10 +844,10 @@ theorem reducedMomentMap_vertexChart_symm
     {w : EuclideanSpace ℝ (activeSet (facetPairing i u) c v) ×
       EuclideanSpace ℝ (activeSet (facetPairing i u) c v)}
     (hw : ∀ j ∉ activeSet (facetPairing i u) c v,
-      c j ≤ (v + weightMomentMap (fun k ↦ -hv.edgeBasis hi k) w) (i (u j))) :
+      c j ≤ (v + weightMomentMap (fun k ↦ hv.edgeBasis hi k) w) (i (u j))) :
     haveI := hi.finiteDimensional
     reducedMomentMap (hv.surjective_linearCombination_real hi) ((vertexChart hv hi hvP).symm w) =
-      v + weightMomentMap (fun k ↦ -hv.edgeBasis hi k) w := by
+      v + weightMomentMap (fun k ↦ hv.edgeBasis hi k) w := by
   have := hi.finiteDimensional
   rw [vertexChart_symm_apply hv hi hvP hw,
     (reducedMomentMap_mk_eq_iff _).2 (vertexLift_moment hv hi hw)]
@@ -857,7 +857,7 @@ the vertex chart. -/
 theorem add_weightMomentMap_vertexChart {q : DelzantQuotient i u c}
     (hq : q ∈ (vertexChart hv hi hvP).source) :
     haveI := hi.finiteDimensional
-    v + weightMomentMap (fun k ↦ -hv.edgeBasis hi k) (vertexChart hv hi hvP q) =
+    v + weightMomentMap (fun k ↦ hv.edgeBasis hi k) (vertexChart hv hi hvP q) =
       reducedMomentMap (hv.surjective_linearCombination_real hi) q := by
   have := hi.finiteDimensional
   rw [← reducedMomentMap_vertexChart_symm hv hi hvP
@@ -865,7 +865,7 @@ theorem add_weightMomentMap_vertexChart {q : DelzantQuotient i u c}
     (vertexChart hv hi hvP).left_inv hq]
 
 /-- **The centre of the vertex chart.** A point of the source of the chart at `v` is sent to `0`
-exactly when it lies over `v`: the weights `-ε_k` of the translated weight model are linearly
+exactly when it lies over `v`: the weights `ε_k` of the translated weight model are linearly
 independent. -/
 theorem vertexChart_eq_zero_iff {q : DelzantQuotient i u c}
     (hq : q ∈ (vertexChart hv hi hvP).source) :
@@ -874,8 +874,8 @@ theorem vertexChart_eq_zero_iff {q : DelzantQuotient i u c}
       reducedMomentMap (hv.surjective_linearCombination_real hi) q = v := by
   have := hi.finiteDimensional
   rw [← add_weightMomentMap_vertexChart hv hi hvP hq, add_eq_left,
-    weightMomentMap_eq_zero_iff (α := fun k ↦ -hv.edgeBasis hi k)
-      (hv.edgeBasis hi).linearIndependent.neg]
+    weightMomentMap_eq_zero_iff (α := fun k ↦ hv.edgeBasis hi k)
+      (hv.edgeBasis hi).linearIndependent]
 
 /-- The point of the Delzant quotient at the centre of the vertex chart lies over `v`; it is the
 fixed point over `v` (`TauCeti.Toric.DelzantQuotient.bijOn_reducedMomentMap_fixedPoints`). -/
@@ -889,7 +889,7 @@ theorem reducedMomentMap_vertexChart_symm_zero :
     weightMomentMap_zero, add_zero]
 
 /-- **Equivariance of the vertex chart.** The inverse of the chart intertwines the rotation
-`w_k ↦ exp(-i φ_k) w_k` of `ℂ^A` with the action of the residual torus through the isomorphism
+`w_k ↦ exp(i φ_k) w_k` of `ℂ^A` with the action of the residual torus through the isomorphism
 `(ℝ / 2πℤ)^A ≃ (ℝ / 2πℤ)^ι / N_Δ` (`TauCeti.Toric.IsSmoothVertex.vertexTorusEquiv`). -/
 theorem vertexChart_symm_torusRotation
     (w : EuclideanSpace ℝ (activeSet (facetPairing i u) c v) ×
@@ -898,15 +898,15 @@ theorem vertexChart_symm_torusRotation
     (vertexChart hv hi hvP).symm (torusRotation φ w) =
       hv.vertexTorusEquiv (2 * π) hi φ +ᵥ (vertexChart hv hi hvP).symm w := by
   by_cases hw : ∀ j ∉ activeSet (facetPairing i u) c v,
-      c j ≤ (v + weightMomentMap (fun k ↦ -hv.edgeBasis hi k) w) (i (u j))
+      c j ≤ (v + weightMomentMap (fun k ↦ hv.edgeBasis hi k) w) (i (u j))
   · have hφw : ∀ j ∉ activeSet (facetPairing i u) c v,
-        c j ≤ (v + weightMomentMap (fun k ↦ -hv.edgeBasis hi k) (torusRotation φ w)) (i (u j)) := by
+        c j ≤ (v + weightMomentMap (fun k ↦ hv.edgeBasis hi k) (torusRotation φ w)) (i (u j)) := by
       simpa only [weightMomentMap_torusRotation] using hw
     rw [vertexChart_symm_apply hv hi hvP hw, vertexChart_symm_apply hv hi hvP hφw,
       IsSmoothVertex.vertexTorusEquiv_apply, coe_vadd_mk]
     exact congrArg mk (Subtype.ext (vertexLift_torusRotation hv hi φ w))
   · have hφw : ¬ ∀ j ∉ activeSet (facetPairing i u) c v,
-        c j ≤ (v + weightMomentMap (fun k ↦ -hv.edgeBasis hi k) (torusRotation φ w)) (i (u j)) := by
+        c j ≤ (v + weightMomentMap (fun k ↦ hv.edgeBasis hi k) (torusRotation φ w)) (i (u j)) := by
       simpa only [weightMomentMap_torusRotation] using hw
     rw [vertexChart_symm_of_not_forall_le hv hi hvP hw,
       vertexChart_symm_of_not_forall_le hv hi hvP hφw,
@@ -916,7 +916,7 @@ theorem vertexChart_symm_torusRotation
     rw [coe_vadd_delzantLevel, ← vertexLift_torusRotation, map_zero]
 
 /-- **Equivariance of the vertex chart.** The vertex chart intertwines the action of the class of
-`φ ∈ (ℝ / 2πℤ)^A` in the residual torus with the rotation `w_k ↦ exp(-i φ_k) w_k`. -/
+`φ ∈ (ℝ / 2πℤ)^A` in the residual torus with the rotation `w_k ↦ exp(i φ_k) w_k`. -/
 theorem vertexChart_vadd (q : DelzantQuotient i u c)
     (φ : activeSet (facetPairing i u) c v → AddCircle (2 * π)) :
     vertexChart hv hi hvP (hv.vertexTorusEquiv (2 * π) hi φ +ᵥ q) =

@@ -13,7 +13,7 @@ import TauCeti.Topology.Algebra.GroupAction.Effective
 # The affine span of the image of a moment map
 
 Let `μ : M → 𝔤*` be a moment map of an infinitesimal action `Z ↦ Z_M` of a Lie algebra `𝔤` on a
-preconnected manifold `M` with a nondegenerate two-form `σ`, so that `dμ_Z = ι_{Z_M} σ` for every
+preconnected manifold `M` with a nondegenerate two-form `σ`, so that `ι_{Z_M} σ = -dμ_Z` for every
 `Z ∈ 𝔤`. Write `𝔨 = {Z ∈ 𝔤 | Z_M = 0}` for the kernel of the infinitesimal action, the
 intersection of all isotropy algebras `𝔤_x`. This file computes the affine span of the image
 `μ(M)`, its *affine support*:
@@ -23,7 +23,7 @@ intersection of all isotropy algebras `𝔤_x`. This file computes the affine sp
 where `𝔨⁰ ⊆ 𝔤*` is the annihilator of `𝔨`
 (`TauCeti.SmoothTwoForm.IsMomentMap.affineSpan_range`). The reason is that a component
 `μ_Z = ⟨μ, Z⟩` is constant on the preconnected manifold `M` exactly when its differential
-`ι_{Z_M} σ` vanishes, that is, by nondegeneracy, exactly when `Z_M = 0`
+`-ι_{Z_M} σ` vanishes, that is, by nondegeneracy, exactly when `Z_M = 0`
 (`TauCeti.SmoothTwoForm.IsMomentMap.eq_zero_iff_forall_apply_eq`). So the vectors `Z` killing every
 difference `μ(x) - μ(y)` are exactly the elements of `𝔨`, and when `𝔤` is finite-dimensional the
 direction of the affine span is the annihilator of `𝔨`. In particular the affine span of `μ(M)`
@@ -94,14 +94,16 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {σ : SmoothTwoForm I M} {a : InfinitesimalAction 𝔤 I M} {μ : M → Module.Dual ℝ 𝔤}
 
 /-- On a preconnected manifold, the component `μ_Z` of a moment map is constant when the generated
-vector field `Z_M` vanishes, since its differential is `ι_{Z_M} σ = 0`. -/
+vector field `Z_M` vanishes, since its differential is `-ι_{Z_M} σ = 0`. -/
 theorem apply_eq_apply_of_eq_zero [PreconnectedSpace M] (h : σ.IsMomentMap a μ) {Z : 𝔤}
     (hZ : a Z = 0) (x y : M) : μ x Z = μ y Z := by
   refine MDifferentiable.apply_eq_of_mfderiv_eq_zero (fun y ↦ h.mdifferentiableAt Z y)
     (fun z ↦ ?_) x y
   rw [← mvfderiv_eq_zero_iff]
   ext v
-  rw [← h.eval₂_apply, hZ, Pi.zero_apply, SmoothBundleForm.eval₂_zero_left, zero_apply]
+  have hv := h.eval₂_apply Z z v
+  rw [hZ, Pi.zero_apply, SmoothBundleForm.eval₂_zero_left] at hv
+  rw [zero_apply, ← neg_eq_zero, ← hv]
 
 /-- For a nondegenerate form, the vector field `Z_M` vanishes when the component `μ_Z` of a moment
 map is constant: every point is then a critical point of `μ_Z`. -/

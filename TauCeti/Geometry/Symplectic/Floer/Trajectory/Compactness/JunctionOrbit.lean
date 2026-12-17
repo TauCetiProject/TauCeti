@@ -128,7 +128,7 @@ structure on `M` and smooth in `t` in the charts of `M`. Let `e : M → F` be an
 into a finite-dimensional normed space for which `c ‖d e v‖² ≤ ω(v, J_t v)` with `c > 0`, such as a
 Whitney embedding. Let `u_k` be smooth Floer cylinders of period one in `t`, with integrable energy
 density over the strip `ℝ × [0, 1)` and one loop with a cap, whose actions tend to `a₀` as
-`s → -∞` and to `a₁ < a₀` as `s → ∞`, and whose loops converge uniformly on `[0, 1]` after `e` to
+`s → -∞` and to `a₁ > a₀` as `s → ∞`, and whose loops converge uniformly on `[0, 1]` after `e` to
 loops `x₀` as `s → -∞` and `x₁` as `s → ∞` of period one.
 
 Then there are a subsequence `u (φ n)`, a number `ℓ + 1` of levels `g j`, shifts `τ j n` and
@@ -159,7 +159,7 @@ theorem exists_subseq_forall_mem_periodicSolutions_of_isWeaklyExact
       (ω.perturbedMFDeriv (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k) z).toLinearMap)
     (hint : ∀ k, IntegrableOn (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun w ↦ H w.2) (u k))
       (univ ×ˢ Ico 0 1))
-    (hcap : ∀ k, ∃ s w, IsCap I w fun t ↦ u k (s, t)) {a₀ a₁ : ℝ} (ha : a₁ < a₀)
+    (hcap : ∀ k, ∃ s w, IsCap I w fun t ↦ u k (s, t)) {a₀ a₁ : ℝ} (ha : a₀ < a₁)
     (hu₀ : ∀ k, Tendsto (fun s ↦ contractibleLoopAction ω.val H fun t ↦ u k (s, t)) atBot (𝓝 a₀))
     (hu₁ : ∀ k, Tendsto (fun s ↦ contractibleLoopAction ω.val H fun t ↦ u k (s, t)) atTop (𝓝 a₁))
     {x₀ x₁ : ℝ → M} (hx₀per : Periodic x₀ 1) (hx₁per : Periodic x₁ 1)

@@ -32,7 +32,7 @@ primitive `ι_Z ω`, which need not be the given one. On the plane, with `λ = x
 is `λ = p dq` and `Z = p ∂_p + ∂_q`.
 
 On the linear cotangent space, with the tautological form `λ = p dq` and the canonical symplectic
-form `-dλ`, the radial field `p ∂_p` is the Liouville field of the primitive `-λ`
+form `dλ`, the radial field `p ∂_p` is the Liouville field of the primitive `λ`
 (`TauCeti.isLiouvilleVectorField_cotangentLiouvilleField`).
 
 ## Main declarations
@@ -202,14 +202,13 @@ section Cotangent
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V]
 
 /-- On the linear cotangent space, the radial field `p ∂_p` is a Liouville vector field of the
-canonical symplectic form `d(-λ) = -dλ`, as the Liouville field of its primitive `-λ`. -/
+canonical symplectic form `dλ`, as the Liouville field of its primitive `λ`. -/
 theorem isLiouvilleVectorField_cotangentLiouvilleField :
-    IsLiouvilleVectorField (I := 𝓘(ℝ, V × StrongDual ℝ V)) (extDeriv (-cotangentLiouvilleForm))
+    IsLiouvilleVectorField (I := 𝓘(ℝ, V × StrongDual ℝ V)) (extDeriv cotangentLiouvilleForm)
       cotangentLiouvilleField :=
-  (isLiouvilleVectorField_extDeriv_iff contDiff_cotangentLiouvilleForm.neg
-    cotangentLiouvilleField.differentiable).mpr <| congrArg extDeriv <| funext fun x ↦
-      (curryLeft_extDeriv_neg_cotangentLiouvilleForm x).trans
-        (Pi.neg_apply cotangentLiouvilleForm x).symm
+  (isLiouvilleVectorField_extDeriv_iff contDiff_cotangentLiouvilleForm
+    cotangentLiouvilleField.differentiable).mpr <| congrArg extDeriv <| funext
+      curryLeft_extDeriv_cotangentLiouvilleForm
 
 end Cotangent
 

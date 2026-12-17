@@ -19,7 +19,7 @@ import TauCeti.Analysis.Calculus.Morse.ScalarComposition
 
 The phase space of the spherical pendulum is `T*S² = {(q, p) : ‖q‖ = 1, ⟪q, p⟫ = 0}` inside
 `ℝ³ × ℝ³` (`TauCeti.sphericalPendulumPhaseSpace`), with the symplectic form restricted from
-`ω₀((a, b), (a', b')) = ⟪a, b'⟫ - ⟪b, a'⟫`, and the energy–momentum map is `F = (H, J)`,
+`ω((a, b), (a', b')) = ⟪b, a'⟫ - ⟪a, b'⟫`, and the energy–momentum map is `F = (H, J)`,
 `H(q, p) = ‖p‖² / 2 + q₃` and `J(q, p) = q₁ p₂ - q₂ p₁`
 (`TauCeti.sphericalPendulumEnergyMomentum`). This file shows that the unstable equilibrium, the
 pendulum at rest at the north pole `(q, p) = (e₃, 0)`, is a nondegenerate rank-zero point of `F`
@@ -34,14 +34,14 @@ the unique tangent vector `p` at `q(x)` with `⟪p, dq_x v⟫ = ⟪ξ, v⟫`, na
 parametrization of the upper hemisphere. It maps the open set `{‖x‖ < 1}` bijectively onto the
 points of the phase space with `q₃ > 0` (`TauCeti.bijOn_sphericalPendulumUpperParam`), it is
 smooth there, and it is symplectic: it pulls
-`ω₀` back to the standard form `⟪x, ξ'⟫ - ⟪ξ, x'⟫` of `ℝ² × ℝ²`
-(`TauCeti.stdSymplecticForm_fderiv_sphericalPendulumUpperParam`). So it is a Darboux
-parametrization of a neighbourhood of the north pole in `(T*S², ω₀)`, with `(0, 0) ↦ (e₃, 0)`.
+`ω` back to the canonical form `⟪ξ, x'⟫ - ⟪x, ξ'⟫` of `ℝ² × ℝ²`
+(`TauCeti.canSymplecticForm_fderiv_sphericalPendulumUpperParam`). So it is a Darboux
+parametrization of a neighbourhood of the north pole in `(T*S², ω)`, with `(0, 0) ↦ (e₃, 0)`.
 
 In these coordinates `H = (‖ξ‖² - ⟪ξ, x⟫²) / 2 + √(1 - ‖x‖²)` and `J = x₁ ξ₂ - x₂ ξ₁`, so the
 Hessians at the origin are `‖ξ‖² - ‖x‖²` and `2 (x₁ ξ₂ - x₂ ξ₁)`. Their Hamiltonian endomorphisms
-are `(x, ξ) ↦ 2 (ξ, x)`, a hyperbolic map with square `4`, and twice the quarter turn of both
-planes, an elliptic map with square `-4`, and they commute
+are `(x, ξ) ↦ -2 (ξ, x)`, a hyperbolic map with square `4`, and `-2` times the quarter turn of
+both planes, an elliptic map with square `-4`, and they commute
 (`hamiltonianEnd_hessian_sphericalPendulumHamiltonian_comp_sphericalPendulumUpperParam_mul_self`,
 `hamiltonianEnd_hessianQuadraticForm_angularMomentum_comp_sphericalPendulumUpperParam_mul_self`,
 `quadraticPoissonBracket_hessianQuadraticForm_comp_sphericalPendulumUpperParam_eq_zero`). By the
@@ -60,7 +60,7 @@ critical value of `F` (`TauCeti.eventually_isRegularValue_sphericalPendulumEnerg
   hemisphere.
 * `TauCeti.bijOn_sphericalPendulumUpperParam`: they parametrize the points of the phase space with
   `q₃ > 0` bijectively.
-* `TauCeti.stdSymplecticForm_fderiv_sphericalPendulumUpperParam`: they are symplectic.
+* `TauCeti.canSymplecticForm_fderiv_sphericalPendulumUpperParam`: they are symplectic.
 * `TauCeti.hessianQuadraticForm_sphericalPendulumHamiltonian_comp_sphericalPendulumUpperParam_zero`,
   `TauCeti.hessianQuadraticForm_angularMomentum_comp_sphericalPendulumUpperParam_zero`: the
   Hessians of `H` and `J` at the north pole in these coordinates.
@@ -332,13 +332,13 @@ private theorem hasFDerivAt_sphericalPendulumUpperParam
   exact (hasFDerivAt_position hz).prodMk (hι.sub (hc.smul (hasFDerivAt_position hz)))
 
 /-- **The canonical coordinates are symplectic.** Over the open unit disc, the derivative of
-`(x, ξ) ↦ (q, p)` pulls the symplectic form `ω₀((a, b), (a', b')) = ⟪a, b'⟫ - ⟪b, a'⟫` of
+`(x, ξ) ↦ (q, p)` pulls the symplectic form `ω((a, b), (a', b')) = ⟪b, a'⟫ - ⟪a, b'⟫` of
 `ℝ³ × ℝ³`, whose restriction is the symplectic form of the spherical pendulum, back to the
-standard symplectic form `⟪x, ξ'⟫ - ⟪ξ, x'⟫` of `ℝ² × ℝ²`. -/
-theorem stdSymplecticForm_fderiv_sphericalPendulumUpperParam {z} (hz : ‖z.1‖ < 1)
+canonical symplectic form `⟪ξ, x'⟫ - ⟪x, ξ'⟫` of `ℝ² × ℝ²`. -/
+theorem canSymplecticForm_fderiv_sphericalPendulumUpperParam {z} (hz : ‖z.1‖ < 1)
     (u w : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2)) :
-    stdSymplecticForm (fderiv ℝ sphericalPendulumUpperParam z u)
-      (fderiv ℝ sphericalPendulumUpperParam z w) = stdSymplecticForm u w := by
+    canSymplecticForm (fderiv ℝ sphericalPendulumUpperParam z u)
+      (fderiv ℝ sphericalPendulumUpperParam z w) = canSymplecticForm u w := by
   have hs := (sqrt_one_sub_norm_sq_pos hz).ne'
   rw [(hasFDerivAt_sphericalPendulumUpperParam hz).fderiv]
   simp only [positionFDeriv, Fin.isValue, neg_smul, ContinuousLinearMap.add_comp,
@@ -347,7 +347,7 @@ theorem stdSymplecticForm_fderiv_sphericalPendulumUpperParam {z} (hz : ‖z.1‖
     ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_fst',
     ContinuousLinearMap.smulRight_apply, PiLp.proj_apply, neg_apply, smul_apply, coe_innerSL_apply,
     smul_eq_mul, sub_apply, ContinuousLinearMap.coe_snd', smul_neg, fderivInnerCLM_apply,
-    stdSymplecticForm_apply, PiLp.add_apply, PiLp.smul_apply, PiLp.single_apply, mul_ite, mul_one,
+    canSymplecticForm_apply, PiLp.add_apply, PiLp.smul_apply, PiLp.single_apply, mul_ite, mul_one,
     mul_zero, PiLp.neg_apply, PiLp.sub_apply, Fin.sum_univ_three, ↓reduceIte, zero_ne_one,
     add_zero, Fin.reduceEq, neg_zero, one_ne_zero, zero_add, zero_sub, neg_add_rev, neg_neg,
     mul_neg, neg_mul]
@@ -501,31 +501,33 @@ private theorem commute_swapEnd_rotEnd : Commute swapEnd rotEnd := by
     simp [rotEnd, swapEnd]
 
 private theorem hamiltonianEnd_hessianQuadraticForm_hamiltonian :
-    (stdSymplecticForm (V := EuclideanSpace ℝ (Fin 2))).hamiltonianEnd
+    (canSymplecticForm (V := EuclideanSpace ℝ (Fin 2))).hamiltonianEnd
       (hessianQuadraticForm (sphericalPendulumHamiltonian ∘ sphericalPendulumUpperParam) 0) =
-      (2 : ℝ) • swapEnd := by
-  refine ((stdSymplecticForm.eq_hamiltonianEnd_iff).2 fun v w ↦ ?_).symm
+      (-2 : ℝ) • swapEnd := by
+  refine ((canSymplecticForm.eq_hamiltonianEnd_iff).2 fun v w ↦ ?_).symm
   simp only [QuadraticMap.polar,
     hessianQuadraticForm_sphericalPendulumHamiltonian_comp_sphericalPendulumUpperParam_zero]
   simp only [swapEnd, LinearMap.smul_apply, LinearMap.prod_apply, LinearMap.coe_snd,
-    LinearMap.coe_fst, Function.prod_apply, Prod.smul_mk, stdSymplecticForm_apply,
+    LinearMap.coe_fst, Function.prod_apply, Prod.smul_mk, canSymplecticForm_apply,
     PiLp.inner_apply, PiLp.smul_apply, smul_eq_mul, RCLike.inner_apply, conj_trivial,
     Fin.sum_univ_two, Fin.isValue, Prod.snd_add, EuclideanSpace.real_norm_sq_eq, PiLp.add_apply,
     Prod.fst_add]
   ring
 
 private theorem hamiltonianEnd_hessianQuadraticForm_angularMomentum :
-    (stdSymplecticForm (V := EuclideanSpace ℝ (Fin 2))).hamiltonianEnd
+    (canSymplecticForm (V := EuclideanSpace ℝ (Fin 2))).hamiltonianEnd
       (hessianQuadraticForm (angularMomentum (EuclideanSpace.single 0 1)
-        (EuclideanSpace.single 1 1) ∘ sphericalPendulumUpperParam) 0) = (2 : ℝ) • rotEnd := by
-  refine ((stdSymplecticForm.eq_hamiltonianEnd_iff).2 fun v w ↦ ?_).symm
+        (EuclideanSpace.single 1 1) ∘ sphericalPendulumUpperParam) 0) = (-2 : ℝ) • rotEnd := by
+  refine ((canSymplecticForm.eq_hamiltonianEnd_iff).2 fun v w ↦ ?_).symm
   simp only [QuadraticMap.polar,
     hessianQuadraticForm_angularMomentum_comp_sphericalPendulumUpperParam_zero]
+  rw [show (-2 : ℝ) • rotEnd = -((2 : ℝ) • rotEnd) from neg_smul (2 : ℝ) rotEnd,
+    LinearMap.neg_apply, map_neg, LinearMap.neg_apply, neg_eq_iff_eq_neg]
   simp only [rotEnd, Fin.isValue, ContinuousLinearMap.coe_prodMap,
     ContinuousLinearMap.toLinearMap_add, ContinuousLinearMap.coe_smulRight,
     ContinuousLinearMap.toLinearMap_neg, LinearMap.smul_apply, LinearMap.prodMap_apply,
     LinearMap.add_apply, LinearMap.coe_smulRight, LinearMap.neg_apply, ContinuousLinearMap.coe_coe,
-    PiLp.proj_apply, neg_smul, Prod.smul_mk, smul_add, smul_neg, stdSymplecticForm_apply,
+    PiLp.proj_apply, neg_smul, Prod.smul_mk, smul_add, smul_neg, canSymplecticForm_apply,
     PiLp.inner_apply, PiLp.add_apply, PiLp.neg_apply, PiLp.smul_apply, PiLp.single_apply,
     smul_eq_mul, mul_ite, mul_one, mul_zero, RCLike.inner_apply, conj_trivial, Fin.sum_univ_two,
     ↓reduceIte, zero_ne_one, add_zero, mul_neg, one_ne_zero, neg_zero, zero_add, Prod.fst_add,
@@ -533,29 +535,29 @@ private theorem hamiltonianEnd_hessianQuadraticForm_angularMomentum :
   ring
 
 /-- **The energy Hessian at the north pole is hyperbolic.** In the canonical coordinates, the
-Hamiltonian endomorphism of the Hessian of `H` at the origin is `(x, ξ) ↦ 2 (ξ, x)`, whose square
+Hamiltonian endomorphism of the Hessian of `H` at the origin is `(x, ξ) ↦ -2 (ξ, x)`, whose square
 is `4`. -/
 -- `hessian` stands for `hessianQuadraticForm` here: the full name would be 106 characters, more
 -- than the 100-character line limit allows.
 theorem
     hamiltonianEnd_hessian_sphericalPendulumHamiltonian_comp_sphericalPendulumUpperParam_mul_self :
-    (stdSymplecticForm (V := EuclideanSpace ℝ (Fin 2))).hamiltonianEnd
+    (canSymplecticForm (V := EuclideanSpace ℝ (Fin 2))).hamiltonianEnd
         (hessianQuadraticForm (sphericalPendulumHamiltonian ∘ sphericalPendulumUpperParam) 0) *
-      (stdSymplecticForm (V := EuclideanSpace ℝ (Fin 2))).hamiltonianEnd
+      (canSymplecticForm (V := EuclideanSpace ℝ (Fin 2))).hamiltonianEnd
         (hessianQuadraticForm (sphericalPendulumHamiltonian ∘ sphericalPendulumUpperParam) 0) =
       4 := by
   rw [hamiltonianEnd_hessianQuadraticForm_hamiltonian, smul_mul_smul, swapEnd_mul_self]
   norm_num [ofNat_smul_eq_nsmul (R := ℝ)]
 
 /-- **The angular momentum Hessian at the north pole is elliptic.** In the canonical coordinates,
-the Hamiltonian endomorphism of the Hessian of `J` at the origin is twice the quarter turn of both
-planes, whose square is `-4`. -/
+the Hamiltonian endomorphism of the Hessian of `J` at the origin is `-2` times the quarter turn of
+both planes, whose square is `-4`. -/
 theorem
     hamiltonianEnd_hessianQuadraticForm_angularMomentum_comp_sphericalPendulumUpperParam_mul_self :
-    (stdSymplecticForm (V := EuclideanSpace ℝ (Fin 2))).hamiltonianEnd
+    (canSymplecticForm (V := EuclideanSpace ℝ (Fin 2))).hamiltonianEnd
         (hessianQuadraticForm (angularMomentum (EuclideanSpace.single 0 1)
           (EuclideanSpace.single 1 1) ∘ sphericalPendulumUpperParam) 0) *
-      (stdSymplecticForm (V := EuclideanSpace ℝ (Fin 2))).hamiltonianEnd
+      (canSymplecticForm (V := EuclideanSpace ℝ (Fin 2))).hamiltonianEnd
         (hessianQuadraticForm (angularMomentum (EuclideanSpace.single 0 1)
           (EuclideanSpace.single 1 1) ∘ sphericalPendulumUpperParam) 0) =
       -4 := by
@@ -565,7 +567,7 @@ theorem
 /-- In the canonical coordinates, the Hessians of `H` and `J` at the north pole Poisson-commute:
 their Hamiltonian endomorphisms commute. -/
 theorem quadraticPoissonBracket_hessianQuadraticForm_comp_sphericalPendulumUpperParam_eq_zero :
-    (stdSymplecticForm (V := EuclideanSpace ℝ (Fin 2))).quadraticPoissonBracket
+    (canSymplecticForm (V := EuclideanSpace ℝ (Fin 2))).quadraticPoissonBracket
       (hessianQuadraticForm (sphericalPendulumHamiltonian ∘ sphericalPendulumUpperParam) 0)
       (hessianQuadraticForm (angularMomentum (EuclideanSpace.single 0 1)
         (EuclideanSpace.single 1 1) ∘ sphericalPendulumUpperParam) 0) = 0 := by
@@ -586,7 +588,7 @@ Hamiltonian endomorphisms of the Hessians have squares `4` and `-4` and commute:
 and one elliptic commuting generator, the focus–focus block. -/
 theorem
     isNondegenerateRankZeroPoint_sphericalPendulumEnergyMomentum_comp_sphericalPendulumUpperParam :
-    (stdSymplecticForm (V := EuclideanSpace ℝ (Fin 2))).IsNondegenerateRankZeroPoint
+    (canSymplecticForm (V := EuclideanSpace ℝ (Fin 2))).IsNondegenerateRankZeroPoint
       (sphericalPendulumEnergyMomentum ∘ sphericalPendulumUpperParam) 0 := by
   have hF : ContDiffAt ℝ 2 (sphericalPendulumEnergyMomentum ∘ sphericalPendulumUpperParam) 0 :=
     contDiff_sphericalPendulumEnergyMomentum.contDiffAt.comp 0

@@ -18,28 +18,28 @@ import TauCeti.Geometry.Symplectic.ConleyZehnder
 # The Conley–Zehnder index of the constant orbits of a small Hamiltonian
 
 Let `(V, ω)` be a symplectic vector space of dimension `2n`, `F : V → ℝ` a `C²` function and `p` a
-nondegenerate critical point of `F`, with the convention `ι_{X_F} ω = dF`. For small `ε > 0` the
+nondegenerate critical point of `F`, with the convention `ι_{X_F} ω = -dF`. For small `ε > 0` the
 constant orbit at `p` is a nondegenerate one-periodic orbit of the autonomous Hamiltonian `εF`
 (`TauCeti.Geometry.Symplectic.Hamiltonian.ConstantOrbit`), and the derivative at `p` of its
 evolution from time `0` to time `t` is `exp (t ε dX_F(p))`
 (`TauCeti.SymplecticForm.fderiv_timeDependentHamiltonianFlow_const_mul`). This file computes the
 Conley–Zehnder index (`TauCeti.GLSymplectic.conleyZehnderIndex`) of this linearized flow, read as a
 path of symplectic matrices in a basis `b` of `V` indexed by `n ⊕ n`. When `ω` has matrix `-J` in
-`b` (the coordinates of `ℂⁿ`), for small `ε > 0` it is `n - ind_p(F)`, where `ind_p(F)` is the
-Morse index (`TauCeti.morseIndex`); when `ω` has matrix `J` in `b` it is `ind_p(F) - n`. The former
-is the grading of the generators of the Floer complex of a `C²`-small Morse Hamiltonian, through
-which capped Hamiltonian Floer theory with `μ = -CZ` grades the critical point `p`, capped by the
-constant disc, in degree `μ = ind_p(F) - n`.
+`b` (the coordinates of `ℂⁿ`), for small `ε > 0` it is `ind_p(F) - n`, where `ind_p(F)` is the
+Morse index (`TauCeti.morseIndex`); when `ω` has matrix `J` in `b` it is `n - ind_p(F)`. With the
+normalization of `TauCeti.GLSymplectic.conleyZehnderIndex`, in which small counterclockwise
+rotations of `ℂ` have index `-1`, capped Hamiltonian Floer theory with `μ = -CZ` then grades the
+critical point `p`, capped by the constant disc, in degree `μ = n - ind_p(F)`.
 
 The computation has three steps.
 
-* **The linearized vector field.** Contracting `dX_F(p)` with `ω` gives the Hessian,
-  `ω(dX_F(p) u, v) = d²F(p)(u, v)`. In matrices, if `G` is the matrix of `ω` and `S` the matrix of
-  the Hessian in the basis `b`, the matrix `M` of `dX_F(p)` satisfies `Mᵀ G = S`
+* **The linearized vector field.** Contracting `dX_F(p)` with `ω` gives minus the Hessian,
+  `ω(dX_F(p) u, v) = -d²F(p)(u, v)`. In matrices, if `G` is the matrix of `ω` and `S` the matrix of
+  the Hessian in the basis `b`, the matrix `M` of `dX_F(p)` satisfies `Mᵀ G = -S`
   (`TauCeti.SymplecticForm.transpose_toMatrix_fderiv_hamiltonianVectorField_mul`). Since `ω` is
-  antisymmetric and the Hessian symmetric, `G M = -S`
+  antisymmetric and the Hessian symmetric, `G M = S`
   (`TauCeti.SymplecticForm.toMatrix_mul_toMatrix_fderiv_hamiltonianVectorField`), so `M = J S` when
-  `G = J` and `M = J (-S)` when `G = -J`.
+  `G = -J` and `M = J (-S)` when `G = J`.
 * **The linearized flow.** Hence the matrix of `exp (t ε dX_F(p))` is `exp (t ε M)`
   (`TauCeti.SymplecticForm.toMatrix_fderiv_timeDependentHamiltonianFlow_const_mul`). When `G` is
   `±J` this is `exp (t J T)` with `T = ±ε S` symmetric and nondegenerate, and the normalization of
@@ -54,22 +54,22 @@ The sign of the index depends on the orientation of the basis. In a basis with
 `ω (b (inl i)) (b (inr j)) = δᵢⱼ`, that is, in which `ω` has matrix `-J` for Mathlib's `Matrix.J`,
 the coordinates `(b (inl i), b (inr i))` are the real and imaginary parts of `ℂⁿ`, with `ω` the
 imaginary part of the Hermitian product and `J` the multiplication by `i`. There the index is
-`n - ind_p(F)` for small `ε`
-(`TauCeti.SymplecticForm.eventually_conleyZehnderIndex_eq_card_sub_morseIndex`). For example, on
-`ℂ` the counterclockwise rotations `exp (t J θ)`, `θ > 0` small, are the flow of the maximum
-`-θ |z|² / 2`, and have index `-1 = 1 - 2`, as in
+`ind_p(F) - n` for small `ε`
+(`TauCeti.SymplecticForm.eventually_conleyZehnderIndex_eq_morseIndex_sub_card`). For example, on
+`ℂ` the counterclockwise rotations `exp (t J θ)`, `θ > 0` small, are the flow of the minimum
+`θ |z|² / 2`, and have index `-1 = 0 - 1`, as in
 `TauCeti.GLSymplectic.conleyZehnderIndex_map_ofUnitary_eq_neg_sum_sign_of_rotation`; the clockwise
-ones are the flow of the minimum `θ |z|² / 2` and have index `1 = 1 - 0`. In a basis in which `ω`
-has matrix `J`, such as `TauCeti.stdSymplecticBasis`, the same computation gives `ind_p(F) - n`
-(`TauCeti.SymplecticForm.eventually_conleyZehnderIndex_eq_morseIndex_sub_card`). The smallness of
+ones are the flow of the maximum `-θ |z|² / 2` and have index `1 = 2 - 1`. In a basis in which `ω`
+has matrix `J`, such as `TauCeti.stdSymplecticBasis`, the same computation gives `n - ind_p(F)`
+(`TauCeti.SymplecticForm.eventually_conleyZehnderIndex_eq_card_sub_morseIndex`). The smallness of
 `ε` is needed: for `F = π |z|²` and `ε = 1` the time-one map is the identity.
 
 The reflected Hamiltonian `t ↦ -H_{-t}` of `H = εF` is `ε(-F)`, and `-F` has Morse index
 `2n - ind_p(F)` at `p`. So, in a basis in which `ω` has matrix `-J`, the two indices are opposite
 (`TauCeti.SymplecticForm.eventually_conleyZehnderIndex_neg_eq_neg_conleyZehnderIndex`): in capped
-Floer theory, where `μ = -CZ`, the constant orbit at `p` has degree `ind_p(F) - n` for `εF` and
-`n - ind_p(F)` for the reflected Hamiltonian in such a basis. At the minimum of a function on `ℂ`
-these are `-1` and `1`.
+Floer theory, where `μ = -CZ`, the constant orbit at `p` has degree `n - ind_p(F)` for `εF` and
+`ind_p(F) - n` for the reflected Hamiltonian in such a basis. At the minimum of a function on `ℂ`
+these are `1` and `-1`.
 
 The paths are the actual matrices of the derivatives of the global Hamiltonian evolution, which
 form a path of symplectic matrices for every `ε`
@@ -81,18 +81,18 @@ a symplectic vector space, the local model at a critical point of a symplectic m
 * `TauCeti.SymplecticForm.transpose_toMatrix_fderiv_hamiltonianVectorField_mul`: the matrix of
   `dX_F(p)` contracted with the matrix of `ω` is the Hessian matrix.
 * `TauCeti.SymplecticForm.toMatrix_mul_toMatrix_fderiv_hamiltonianVectorField`: the matrix of `ω`
-  times the matrix of `dX_F(p)` is minus the Hessian matrix.
+  times the matrix of `dX_F(p)` is the Hessian matrix.
 * `TauCeti.SymplecticForm.toMatrix_fderiv_hamiltonianVectorField_eq_J_mul` and
   `TauCeti.SymplecticForm.toMatrix_fderiv_hamiltonianVectorField_eq_J_mul_neg`: in a basis in which
-  `ω` has matrix `±J`, this matrix is `±J S`.
+  `ω` has matrix `∓J`, this matrix is `±J S`.
 * `TauCeti.SymplecticForm.toMatrix_fderiv_timeDependentHamiltonianFlow_const_mul`: the matrix of
   the linearized evolution of `εF` at a critical point is a matrix exponential.
 * `TauCeti.SymplecticForm.exists_path_toMatrix_fderiv_timeDependentHamiltonianFlow`: these matrices
   form a path of symplectic matrices.
-* `TauCeti.SymplecticForm.eventually_conleyZehnderIndex_eq_card_sub_morseIndex`: for small
-  `ε > 0`, its Conley–Zehnder index is `n - ind_p(F)` in a basis in which `ω` has matrix `-J`.
-* `TauCeti.SymplecticForm.eventually_conleyZehnderIndex_eq_morseIndex_sub_card`: it is
-  `ind_p(F) - n` in a basis in which `ω` has matrix `J`.
+* `TauCeti.SymplecticForm.eventually_conleyZehnderIndex_eq_morseIndex_sub_card`: for small
+  `ε > 0`, its Conley–Zehnder index is `ind_p(F) - n` in a basis in which `ω` has matrix `-J`.
+* `TauCeti.SymplecticForm.eventually_conleyZehnderIndex_eq_card_sub_morseIndex`: it is
+  `n - ind_p(F)` in a basis in which `ω` has matrix `J`.
 * `TauCeti.SymplecticForm.eventually_conleyZehnderIndex_neg_eq_neg_conleyZehnderIndex`: in a basis
   in which `ω` has matrix `-J`, for small `ε > 0`, the linearized evolutions of `εF` and of its
   reflection `ε(-F)` have opposite indices.
@@ -124,36 +124,36 @@ section Matrices
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
 /-- **The matrix of the linearized Hamiltonian vector field.** In a basis `b`, the transpose of the
-matrix of `dX_F(p)` times the matrix of `ω` is the matrix of the Hessian of `F` at `p`: this is the
-identity `ω(dX_F(p) u, v) = d²F(p)(u, v)` in coordinates. -/
+matrix of `dX_F(p)` times the matrix of `ω` is minus the matrix of the Hessian of `F` at `p`: this
+is the identity `ω(dX_F(p) u, v) = -d²F(p)(u, v)` in coordinates. -/
 theorem transpose_toMatrix_fderiv_hamiltonianVectorField_mul (b : Module.Basis ι ℝ V)
     (hF : DifferentiableAt ℝ (fderiv ℝ F) p) :
     (LinearMap.toMatrix b b (fderiv ℝ (ω.hamiltonianVectorField F) p))ᵀ *
         LinearMap.BilinForm.toMatrix b ω.toBilinForm =
-      LinearMap.BilinForm.toMatrix b (fderiv ℝ (fderiv ℝ F) p).toBilinForm := by
-  rw [← LinearMap.BilinForm.toMatrix_compLeft]
+      -LinearMap.BilinForm.toMatrix b (fderiv ℝ (fderiv ℝ F) p).toBilinForm := by
+  rw [← LinearMap.BilinForm.toMatrix_compLeft, ← map_neg]
   congr 1
   ext u v
   exact ω.apply_fderiv_hamiltonianVectorField hF u v
 
 /-- **The matrix of the linearized Hamiltonian vector field, contracted on the left.** In a basis
-`b`, the matrix of `ω` times the matrix of `dX_F(p)` is minus the matrix of the Hessian of `F` at
-`p`, since `ω` is antisymmetric and the Hessian is symmetric. -/
+`b`, the matrix of `ω` times the matrix of `dX_F(p)` is the matrix of the Hessian of `F` at `p`,
+since `ω` is antisymmetric and the Hessian is symmetric. -/
 theorem toMatrix_mul_toMatrix_fderiv_hamiltonianVectorField (b : Module.Basis ι ℝ V)
     (hF : ContDiffAt ℝ 2 F p) :
     LinearMap.BilinForm.toMatrix b ω.toBilinForm *
         LinearMap.toMatrix b b (fderiv ℝ (ω.hamiltonianVectorField F) p) =
-      -LinearMap.BilinForm.toMatrix b (fderiv ℝ (fderiv ℝ F) p).toBilinForm := by
+      LinearMap.BilinForm.toMatrix b (fderiv ℝ (fderiv ℝ F) p).toBilinForm := by
   have hω : (LinearMap.BilinForm.toMatrix b ω.toBilinForm)ᵀ =
       -LinearMap.BilinForm.toMatrix b ω.toBilinForm := by
     ext i j
     simpa [LinearMap.BilinForm.toMatrix_apply] using (ω.isAlt.neg_eq (b i) (b j)).symm
-  -- Transposing `Mᵀ G = S` gives `Gᵀ M = Sᵀ`, that is `-(G M) = S`.
+  -- Transposing `Mᵀ G = -S` gives `Gᵀ M = -Sᵀ`, that is `-(G M) = -S`.
   have h := congrArg transpose (ω.transpose_toMatrix_fderiv_hamiltonianVectorField_mul b
     ((hF.fderiv_right (m := 1) (by norm_num)).differentiableAt one_ne_zero))
-  rw [transpose_mul, transpose_transpose, hω,
-    (isHermitian_toMatrix_toBilinForm_fderiv_fderiv b hF).isSymm.eq] at h
-  rw [← h, Matrix.neg_mul, neg_neg]
+  rw [transpose_mul, transpose_transpose, hω, transpose_neg,
+    (isHermitian_toMatrix_toBilinForm_fderiv_fderiv b hF).isSymm.eq, Matrix.neg_mul, neg_inj] at h
+  exact h
 
 /-- **The matrix of the linearized evolution at a critical point.** If `p` is a critical point of a
 `C²` function `F`, the matrix in a basis `b` of the derivative at `p` of the Hamiltonian evolution
@@ -176,32 +176,33 @@ variable {n : Type*} [Fintype n] [DecidableEq n]
 
 /-! ### Bases in which `ω` has matrix `±J` -/
 
-/-- **The matrix of the linearized Hamiltonian vector field in a symplectic basis.** In a basis
-`b` in which `ω` has matrix `J`, the matrix of `dX_F(p)` is `J S`, for the matrix `S` of the
-Hessian of `F` at `p`. The point `p` need not be critical. -/
-theorem toMatrix_fderiv_hamiltonianVectorField_eq_J_mul (b : Module.Basis (n ⊕ n) ℝ V)
-    (hb : LinearMap.BilinForm.toMatrix b ω.toBilinForm = J n ℝ) (hF : ContDiffAt ℝ 2 F p) :
-    LinearMap.toMatrix b b (fderiv ℝ (ω.hamiltonianVectorField F) p) =
-      J n ℝ * LinearMap.BilinForm.toMatrix b (fderiv ℝ (fderiv ℝ F) p).toBilinForm :=
-  ω.toMatrix_eq_J_mul_toMatrix_of_apply_eq
-    (ω.apply_fderiv_hamiltonianVectorField
-      ((hF.fderiv_right (m := 1) (by norm_num)).differentiableAt one_ne_zero))
-    ((LinearMap.BilinForm.isSymm_toMatrix_iff_isSymm b).1
-      (isHermitian_toMatrix_toBilinForm_fderiv_fderiv b hF).isSymm) hb
-
 /-- **The matrix of the linearized Hamiltonian vector field in a complex basis.** In a basis `b` in
-which `ω` has matrix `-J`, the matrix of `dX_F(p)` is `J (-S)`, for the matrix `S` of the Hessian
-of `F` at `p`. The point `p` need not be critical. -/
-theorem toMatrix_fderiv_hamiltonianVectorField_eq_J_mul_neg (b : Module.Basis (n ⊕ n) ℝ V)
+which `ω` has matrix `-J`, the matrix of `dX_F(p)` is `J S`, for the matrix `S` of the Hessian of
+`F` at `p`. The point `p` need not be critical. -/
+theorem toMatrix_fderiv_hamiltonianVectorField_eq_J_mul (b : Module.Basis (n ⊕ n) ℝ V)
     (hb : LinearMap.BilinForm.toMatrix b ω.toBilinForm = -J n ℝ) (hF : ContDiffAt ℝ 2 F p) :
+    LinearMap.toMatrix b b (fderiv ℝ (ω.hamiltonianVectorField F) p) =
+      J n ℝ * LinearMap.BilinForm.toMatrix b (fderiv ℝ (fderiv ℝ F) p).toBilinForm := by
+  have h := ω.toMatrix_mul_toMatrix_fderiv_hamiltonianVectorField b hF
+  rw [hb] at h
+  set M := LinearMap.toMatrix b b (fderiv ℝ (ω.hamiltonianVectorField F) p)
+  -- `-J M = S`, so `M = J (-J M) = J S`.
+  calc M = J n ℝ * (-J n ℝ * M) := by rw [← Matrix.mul_assoc, J_mul_neg_J, Matrix.one_mul]
+    _ = _ := by rw [h]
+
+/-- **The matrix of the linearized Hamiltonian vector field in a symplectic basis.** In a basis
+`b` in which `ω` has matrix `J`, the matrix of `dX_F(p)` is `J (-S)`, for the matrix `S` of the
+Hessian of `F` at `p`. The point `p` need not be critical. -/
+theorem toMatrix_fderiv_hamiltonianVectorField_eq_J_mul_neg (b : Module.Basis (n ⊕ n) ℝ V)
+    (hb : LinearMap.BilinForm.toMatrix b ω.toBilinForm = J n ℝ) (hF : ContDiffAt ℝ 2 F p) :
     LinearMap.toMatrix b b (fderiv ℝ (ω.hamiltonianVectorField F) p) =
       J n ℝ * -LinearMap.BilinForm.toMatrix b (fderiv ℝ (fderiv ℝ F) p).toBilinForm := by
   have h := ω.toMatrix_mul_toMatrix_fderiv_hamiltonianVectorField b hF
   rw [hb] at h
   set M := LinearMap.toMatrix b b (fderiv ℝ (ω.hamiltonianVectorField F) p)
-  -- `-J M = -S`, so `M = J (-J M) = J (-S)`.
+  -- `J M = S`, so `M = J (-J M) = J (-S)`.
   calc M = J n ℝ * (-J n ℝ * M) := by rw [← Matrix.mul_assoc, J_mul_neg_J, Matrix.one_mul]
-    _ = _ := by rw [h]
+    _ = _ := by rw [Matrix.neg_mul, h]
 
 /-- In a basis in which `ω` has matrix `±J`, the matrix of `dX_F(p)` is `J T` for a symmetric
 `T`. -/
@@ -212,10 +213,10 @@ private theorem exists_isHermitian_toMatrix_fderiv_hamiltonianVectorField_eq
     ∃ T : Matrix (n ⊕ n) (n ⊕ n) ℝ, T.IsHermitian ∧
       LinearMap.toMatrix b b (fderiv ℝ (ω.hamiltonianVectorField F) p) = J n ℝ * T := by
   rcases hb with hb | hb
-  · exact ⟨_, isHermitian_toMatrix_toBilinForm_fderiv_fderiv b hF,
-      ω.toMatrix_fderiv_hamiltonianVectorField_eq_J_mul b hb hF⟩
   · exact ⟨_, (isHermitian_toMatrix_toBilinForm_fderiv_fderiv b hF).neg,
       ω.toMatrix_fderiv_hamiltonianVectorField_eq_J_mul_neg b hb hF⟩
+  · exact ⟨_, isHermitian_toMatrix_toBilinForm_fderiv_fderiv b hF,
+      ω.toMatrix_fderiv_hamiltonianVectorField_eq_J_mul b hb hF⟩
 
 /-! ### The path of linearized evolutions -/
 
@@ -282,10 +283,35 @@ variable (b : Module.Basis (n ⊕ n) ℝ V)
 basis of `V` indexed by `n ⊕ n` with `ω (b (inl i)) (b (inr j)) = δᵢⱼ`, that is, in which `ω` has
 matrix `-J`, and let `p` be a nondegenerate critical point of a `C²` function `F`. For every small
 `ε > 0`, the path `t ↦ dφ_{0,t}(p)`, `t ∈ [0, 1]`, of the matrices in `b` of the derivatives of the
-Hamiltonian evolution of `εF` has Conley–Zehnder index `n - ind_p(F)`. Such paths exist by
+Hamiltonian evolution of `εF` has Conley–Zehnder index `ind_p(F) - n`. Such paths exist by
 `TauCeti.SymplecticForm.exists_path_toMatrix_fderiv_timeDependentHamiltonianFlow`. -/
-theorem eventually_conleyZehnderIndex_eq_card_sub_morseIndex
+theorem eventually_conleyZehnderIndex_eq_morseIndex_sub_card
     (hb : LinearMap.BilinForm.toMatrix b ω.toBilinForm = -J n ℝ) (hF : ContDiff ℝ 2 F)
+    (hp : IsNondegenerateCriticalPoint F p) :
+    ∀ᶠ ε in 𝓝[>] 0, ∀ {K : ℝ≥0}
+      (hX : LipschitzWith K (ω.timeDependentHamiltonianSuspension fun _ y ↦ ε * F y))
+      {A B : GLSymplectic n ℝ} (γ : Path A B),
+      (∀ t : I, ((γ t : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ) =
+        LinearMap.toMatrix b b
+          (fderiv ℝ (ω.timeDependentHamiltonianFlow (fun _ y ↦ ε * F y) hX 0 t) p)) →
+      GLSymplectic.conleyZehnderIndex γ = morseIndex F p - Fintype.card n := by
+  filter_upwards [ω.eventually_conleyZehnderIndex_eq_neg_signature_div_two b
+    (isHermitian_toMatrix_toBilinForm_fderiv_fderiv b hp.contDiffAt)
+    (hp.isUnit_det_toMatrix_toBilinForm_fderiv_fderiv b)
+    (ω.toMatrix_fderiv_hamiltonianVectorField_eq_J_mul b hb hp.contDiffAt) hF
+    hp.fderiv_eq_zero] with ε hε K hX A B γ hγ
+  rw [hε hX γ hγ, hp.signature_toMatrix_toBilinForm_fderiv_fderiv b,
+    Module.finrank_eq_card_basis b, Fintype.card_sum]
+  push_cast
+  ring
+
+/-- **The Conley–Zehnder index in a symplectic basis.** In a basis `b` in which `ω` has matrix
+`J`, as for `TauCeti.stdSymplecticBasis`, the path of the linearized evolutions of `εF` at a
+nondegenerate critical point `p` has Conley–Zehnder index `n - ind_p(F)` for every small `ε > 0`:
+the opposite of `TauCeti.SymplecticForm.eventually_conleyZehnderIndex_eq_morseIndex_sub_card`, since
+this change of orientation is antisymplectic. -/
+theorem eventually_conleyZehnderIndex_eq_card_sub_morseIndex
+    (hb : LinearMap.BilinForm.toMatrix b ω.toBilinForm = J n ℝ) (hF : ContDiff ℝ 2 F)
     (hp : IsNondegenerateCriticalPoint F p) :
     ∀ᶠ ε in 𝓝[>] 0, ∀ {K : ℝ≥0}
       (hX : LipschitzWith K (ω.timeDependentHamiltonianSuspension fun _ y ↦ ε * F y))
@@ -311,7 +337,7 @@ theorem eventually_conleyZehnderIndex_eq_card_sub_morseIndex
 which `ω` has matrix `-J` and `p` a nondegenerate critical point of a `C²` function `F`. The
 reflected Hamiltonian `t ↦ -H_{-t}` of the autonomous `H = εF` is `ε(-F)`. For every small `ε > 0`,
 the paths of matrices in `b` of the linearized evolutions of `ε(-F)` and of `εF` at `p` have
-opposite Conley–Zehnder indices: `ind_p(F) - n` and `n - ind_p(F)`, since the Morse indices of `F`
+opposite Conley–Zehnder indices: `n - ind_p(F)` and `ind_p(F) - n`, since the Morse indices of `F`
 and `-F` at `p` add up to `2n`. -/
 theorem eventually_conleyZehnderIndex_neg_eq_neg_conleyZehnderIndex
     (hb : LinearMap.BilinForm.toMatrix b ω.toBilinForm = -J n ℝ) (hF : ContDiff ℝ 2 F)
@@ -327,8 +353,8 @@ theorem eventually_conleyZehnderIndex_neg_eq_neg_conleyZehnderIndex
         LinearMap.toMatrix b b
           (fderiv ℝ (ω.timeDependentHamiltonianFlow (fun _ y ↦ ε * (-F) y) hX' 0 t) p)) →
       GLSymplectic.conleyZehnderIndex γ' = -GLSymplectic.conleyZehnderIndex γ := by
-  filter_upwards [ω.eventually_conleyZehnderIndex_eq_card_sub_morseIndex b hb hF hp,
-    ω.eventually_conleyZehnderIndex_eq_card_sub_morseIndex (F := -F) b hb hF.neg hp.neg]
+  filter_upwards [ω.eventually_conleyZehnderIndex_eq_morseIndex_sub_card b hb hF hp,
+    ω.eventually_conleyZehnderIndex_eq_morseIndex_sub_card (F := -F) b hb hF.neg hp.neg]
     with ε hε hε' K K' hX hX' A B A' B' γ γ' hγ hγ'
   -- The Morse indices of `F` and `-F` at `p` add up to `dim V = 2n`.
   have hsum : (morseIndex (-F) p : ℝ) + morseIndex F p = Fintype.card n + Fintype.card n := by
@@ -336,32 +362,7 @@ theorem eventually_conleyZehnderIndex_neg_eq_neg_conleyZehnderIndex
     rw [Module.finrank_eq_card_basis b, Fintype.card_sum] at h
     exact_mod_cast h
   rw [hε hX γ hγ, hε' hX' γ' hγ']
-  linear_combination -hsum
-
-/-- **The Conley–Zehnder index in the opposite orientation.** In a basis `b` in which `ω` has
-matrix `J`, as for `TauCeti.stdSymplecticBasis`, the path of the linearized evolutions of `εF` at a
-nondegenerate critical point `p` has Conley–Zehnder index `ind_p(F) - n` for every small `ε > 0`:
-the opposite of `TauCeti.SymplecticForm.eventually_conleyZehnderIndex_eq_card_sub_morseIndex`, since
-this change of orientation is antisymplectic. -/
-theorem eventually_conleyZehnderIndex_eq_morseIndex_sub_card
-    (hb : LinearMap.BilinForm.toMatrix b ω.toBilinForm = J n ℝ) (hF : ContDiff ℝ 2 F)
-    (hp : IsNondegenerateCriticalPoint F p) :
-    ∀ᶠ ε in 𝓝[>] 0, ∀ {K : ℝ≥0}
-      (hX : LipschitzWith K (ω.timeDependentHamiltonianSuspension fun _ y ↦ ε * F y))
-      {A B : GLSymplectic n ℝ} (γ : Path A B),
-      (∀ t : I, ((γ t : GL (n ⊕ n) ℝ) : Matrix (n ⊕ n) (n ⊕ n) ℝ) =
-        LinearMap.toMatrix b b
-          (fderiv ℝ (ω.timeDependentHamiltonianFlow (fun _ y ↦ ε * F y) hX 0 t) p)) →
-      GLSymplectic.conleyZehnderIndex γ = morseIndex F p - Fintype.card n := by
-  filter_upwards [ω.eventually_conleyZehnderIndex_eq_neg_signature_div_two b
-    (isHermitian_toMatrix_toBilinForm_fderiv_fderiv b hp.contDiffAt)
-    (hp.isUnit_det_toMatrix_toBilinForm_fderiv_fderiv b)
-    (ω.toMatrix_fderiv_hamiltonianVectorField_eq_J_mul b hb hp.contDiffAt) hF
-    hp.fderiv_eq_zero] with ε hε K hX A B γ hγ
-  rw [hε hX γ hγ, hp.signature_toMatrix_toBilinForm_fderiv_fderiv b,
-    Module.finrank_eq_card_basis b, Fintype.card_sum]
-  push_cast
-  ring
+  linear_combination hsum
 
 end SymplecticBasis
 

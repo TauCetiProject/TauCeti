@@ -224,7 +224,8 @@ field of `ℓ ∘ F` is a semisimple endomorphism. -/
 theorem isSemisimple_fderiv_hamiltonianVectorField (h : ω.IsNondegenerateRankZeroPoint F x)
     (ℓ : G →L[ℝ] ℝ) :
     Module.End.IsSemisimple (fderiv ℝ (ω.hamiltonianVectorField (ℓ ∘ F)) x : Module.End ℝ E) := by
-  rw [ω.fderiv_hamiltonianVectorField (ℓ.contDiff.contDiffAt.comp x h.contDiffAt)]
+  rw [ω.fderiv_hamiltonianVectorField (ℓ.contDiff.contDiffAt.comp x h.contDiffAt),
+    Module.End.isSemisimple_neg]
   exact h.isNondegenerateQuadraticFamily.isSemisimple_hamiltonianEnd
     (Submodule.smul_mem _ _ (Submodule.subset_span ⟨ℓ, rfl⟩))
 
@@ -237,7 +238,7 @@ theorem commute_fderiv_hamiltonianVectorField (h : ω.IsNondegenerateRankZeroPoi
       (fderiv ℝ (ω.hamiltonianVectorField (ℓ' ∘ F)) x : Module.End ℝ E) := by
   rw [ω.fderiv_hamiltonianVectorField (ℓ.contDiff.contDiffAt.comp x h.contDiffAt),
     ω.fderiv_hamiltonianVectorField (ℓ'.contDiff.contDiffAt.comp x h.contDiffAt),
-    ← quadraticPoissonBracket_eq_zero_iff]
+    Commute.neg_left_iff, Commute.neg_right_iff, ← quadraticPoissonBracket_eq_zero_iff]
   exact ω.quadraticPoissonBracket_eq_zero_of_mem_span
     h.isNondegenerateQuadraticFamily.quadraticPoissonBracket_eq_zero
     (Submodule.smul_mem _ _ (Submodule.subset_span ⟨ℓ, rfl⟩))

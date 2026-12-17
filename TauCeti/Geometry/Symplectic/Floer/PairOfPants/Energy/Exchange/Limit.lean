@@ -30,7 +30,7 @@ hypothesis that the energy density is integrable. This file removes that hypothe
 truncations exhaust `S`, so by monotone convergence the energy over `S` is the limit of the
 energies over `T_R`, and the truncated identity gives
 
-`E(u) = ∫_S u^*ω + h₀ + h₁ - h_∞ - ∫_S R_{K_c}(u)`
+`E(u) = ∫_S u^*ω - h₀ - h₁ + h_∞ + ∫_S R_{K_c}(u)`
 
 (`SmoothTwoForm.IsNondegenerate.lintegral_floerEnergyDensity_exchangePerturbation_eq`). For this
 the curvature term must be integrable over `S`. The diffeomorphism `Φ_c`
@@ -49,16 +49,16 @@ it. When `|H_q| ≤ B_q`, the integral of the absolute value of the curvature is
 `B₀ + B₁ + B_∞`
 (`TauCeti.SmoothTwoForm.lintegral_enorm_hamiltonianCurvature_exchangePerturbation_le`), so
 
-`E(u) ≤ ∫_S u^*ω + h₀ + h₁ - h_∞ + B₀ + B₁ + B_∞`
+`E(u) ≤ ∫_S u^*ω - h₀ - h₁ + h_∞ + B₀ + B₁ + B_∞`
 
 uniformly in `c ∈ [0, 1]`
 (`SmoothTwoForm.IsNondegenerate.lintegral_floerEnergyDensity_exchangePerturbation_le`). This is the
 energy bound with which Gromov–Floer compactness applies to the solutions of the whole family. In
 the other direction, the nonnegativity of the energy over the truncations gives the lower bound
 
-`-(B₀ + B₁ + B_∞) ≤ ∫_S u^*ω + h₀ + h₁ - h_∞`
+`-(B₀ + B₁ + B_∞) ≤ ∫_S u^*ω - h₀ - h₁ + h_∞`
 
-(`SmoothTwoForm.IsNondegenerate.neg_sum_le_integral_add_sum_of_tendsto_exchangePerturbation`). It
+(`SmoothTwoForm.IsNondegenerate.neg_sum_le_integral_sub_sum_of_tendsto_exchangePerturbation`). It
 bounds the curvature term on each truncation, so it needs neither the integral of the curvature over
 `S` nor its integrability there. Once the area is expressed through the actions of capped
 orbits and the class of the solution, this is the lower bound on the valuation of the output
@@ -176,7 +176,7 @@ terms `∫₀¹ H_q(t, u(φ_q(R + i t))) dt` along the circles of the input ends
 `∫₀¹ H_∞(t, u(c + φ_∞(-R + i t))) dt` along the circles of the recentred output end converge to
 `h_q` as `R → ∞`. Then the energy of `u` over `S` is
 
-`E(u) = ∫_S u^*ω + h₀ + h₁ - h_∞ - ∫_S R_{K_c}(u)`.
+`E(u) = ∫_S u^*ω - h₀ - h₁ + h_∞ + ∫_S R_{K_c}(u)`.
 
 In particular the energy is finite. Neither the integrability of the energy density nor the
 convergence of the end loops is assumed. -/
@@ -204,8 +204,8 @@ theorem IsNondegenerate.lintegral_floerEnergyDensity_exchangePerturbation_eq
         (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I) u z) =
       ENNReal.ofReal ((∫ z in thricePuncturedSphereReal,
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
-        ∑ q, q.endSign * h q -
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
+        ∑ q, q.endSign * h q +
         ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
           (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I)
@@ -225,7 +225,7 @@ theorem IsNondegenerate.lintegral_floerEnergyDensity_exchangePerturbation_eq
   rw [iUnion_preimage_exchangeTruncation,
     withDensity_apply _ isOpen_thricePuncturedSphereReal.measurableSet] at hlim
   refine tendsto_nhds_unique hlim ((ENNReal.continuous_ofReal.tendsto _).comp
-    ((((tendsto_setIntegral_exchangeTruncation c hA).add (tendsto_exchangeBoundary hh hhinf)).sub
+    ((((tendsto_setIntegral_exchangeTruncation c hA).sub (tendsto_exchangeBoundary hh hhinf)).add
       (tendsto_setIntegral_exchangeTruncation c hR))) |>.congr' ?_)
   -- On `T R`, `R ≥ 2`, the energy density is integrable and the truncated identity applies.
   filter_upwards [eventually_ge_atTop 2] with R hR₂
@@ -242,7 +242,7 @@ theorem IsNondegenerate.lintegral_floerEnergyDensity_exchangePerturbation_eq
 its end terms.** Under the hypotheses of
 `SmoothTwoForm.IsNondegenerate.lintegral_floerEnergyDensity_exchangePerturbation_eq`, if
 `|H_q| ≤ B_q`, then the energy of `u` over `S` is at most
-`∫_S u^*ω + h₀ + h₁ - h_∞ + B₀ + B₁ + B_∞`, uniformly in `c ∈ [0, 1]`. -/
+`∫_S u^*ω - h₀ - h₁ + h_∞ + B₀ + B₁ + B_∞`, uniformly in `c ∈ [0, 1]`. -/
 theorem IsNondegenerate.lintegral_floerEnergyDensity_exchangePerturbation_le
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
@@ -267,12 +267,12 @@ theorem IsNondegenerate.lintegral_floerEnergyDensity_exchangePerturbation_le
         (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I) u z) ≤
       ENNReal.ofReal ((∫ z in thricePuncturedSphereReal,
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
         ∑ q, q.endSign * h q + ∑ q, B q) := by
   rw [hω.lintegral_floerEnergyDensity_exchangePerturbation_eq hH hHs hc₀ hc₁ hu hJ hfloer hA hh
     hhinf]
   refine ENNReal.ofReal_le_ofReal ?_
-  linarith [neg_abs_le (∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
+  linarith [le_abs_self (∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
       (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x 1)
       (fun z x ↦ exchangePerturbation H c (Complex.equivRealProdCLM.symm z) x Complex.I)
       z (u z)), abs_setIntegral_hamiltonianCurvature_exchangePerturbation_le ω hH hHs hB hc₀ hc₁ u
@@ -375,11 +375,11 @@ structures `J z` on the tangent spaces `T_{u(z)} M` tamed by the two-form, with 
 If its symplectic area density is integrable over `S` and the Hamiltonian terms along the circles
 of the input ends and of the recentred output end converge to `h_q`, then
 
-`-(B₀ + B₁ + B_∞) ≤ ∫_S u^*ω + h₀ + h₁ - h_∞`,
+`-(B₀ + B₁ + B_∞) ≤ ∫_S u^*ω - h₀ - h₁ + h_∞`,
 
 uniformly in `c`. Neither the integrability of the energy density nor the convergence of the end
 loops is assumed. -/
-theorem IsNondegenerate.neg_sum_le_integral_add_sum_of_tendsto_exchangePerturbation
+theorem IsNondegenerate.neg_sum_le_integral_sub_sum_of_tendsto_exchangePerturbation
     (hω : ω.IsNondegenerate) (hH : ∀ q, Periodic (H q) 1)
     (hHs : ∀ q, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H q)))
     (hB : ∀ q t x, |H q t x| ≤ B q) (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
@@ -401,13 +401,13 @@ theorem IsNondegenerate.neg_sum_le_integral_add_sum_of_tendsto_exchangePerturbat
     -∑ q, B q ≤
       (∫ z in thricePuncturedSphereReal,
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
         ∑ q, q.endSign * h q := by
   have hTS := preimage_exchangeTruncation_subset c
-  refine ge_of_tendsto ((tendsto_setIntegral_exchangeTruncation c hA).add
+  refine ge_of_tendsto ((tendsto_setIntegral_exchangeTruncation c hA).sub
     (tendsto_exchangeBoundary hh hhinf)) ?_
   filter_upwards [eventually_ge_atTop 2] with R hR
-  exact hω.neg_sum_le_integral_add_of_exchangePerturbation_exchangeTruncation hH hHs hB hc₀ hc₁ hu
+  exact hω.neg_sum_le_integral_sub_of_exchangePerturbation_exchangeTruncation hH hHs hB hc₀ hc₁ hu
     hR (fun z hz ↦ hJ z (hTS R hz)) (fun z hz ↦ hfloer z (hTS R hz))
 
 end SmoothTwoForm

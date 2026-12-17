@@ -29,7 +29,7 @@ corner at the image `v = μ(p)` of each fixed point `p`
 This is read off the weight normal form at `p`
 (`TauCeti.SmoothTwoForm.IsMomentMap.exists_weightModelChart`): in a chart `z = (q, p)` of `M` at
 `p` onto a ball of `ℂⁿ`, the group acts by rotating `zₖ` by the character `χₖ` with real weight
-`αₖ`, and `μ = μ(p) - ½ Σₖ |zₖ|² αₖ`.
+`αₖ`, and `μ = μ(p) + ½ Σₖ |zₖ|² αₖ`.
 
 * **The weights are dual to a lattice basis.** An element `ξ ∈ 𝔤` which rotates every coordinate
   by a multiple of `2π` fixes the chart pointwise. By the identity principle for compact group
@@ -37,18 +37,18 @@ This is read off the weight normal form at `p`
   `ξ ∈ 2π i(N)`. That is,
   the local model is an effective action of `𝔤 / 2π i(N)`, and its `n = dim G` weights are dual to
   a `ℤ`-basis `b` of `N` (`TauCeti.exists_basis_iff_forall_weightRotation_eq_id_iff`).
-* **The corner inequalities hold globally.** For `ξ` on which every weight is positive, `μ^ξ` has a
+* **The corner inequalities hold globally.** For `ξ` on which every weight is negative, `μ^ξ` has a
   local maximum at `p`; when the one-parameter subgroup of `ξ` is moreover dense in `G`, `μ^ξ` is a
   Morse function with even indices, so this local maximum is global
   (`TauCeti.SmoothTwoForm.IsMomentMap.isMaxOn_of_isLocalMax`). Such `ξ` are dense in the open cone
-  of positive weights, so by continuity `μ^ξ ≤ μ^ξ(p)` on `M` for every `ξ` in its closure
+  of negative weights, so by continuity `μ^ξ ≤ μ^ξ(p)` on `M` for every `ξ` in its closure
   (`TauCeti.SmoothTwoForm.IsMomentMap.apply_le_apply_of_mem_closure`), in particular for
-  `ξ = i(bₖ)`. Hence `Δ` lies in the cone `{y | y(i(bₖ)) ≤ v(i(bₖ)) for all k}`.
+  `ξ = -i(bₖ)`. Hence `Δ` lies in the cone `{y | v(i(bₖ)) ≤ y(i(bₖ)) for all k}`.
 * **The chart fills the cone near `v`.** The image of the weight model is exactly the simplicial
   cone of `b` (`TauCeti.range_weightMomentMap_of_basis`), and a point of the cone at distance
-  `Σₖ -2 ⟨y - v, i(bₖ)⟩ < r²` from `v` is the image of a point of the chart ball of radius `r`.
+  `Σₖ 2 ⟨y - v, i(bₖ)⟩ < r²` from `v` is the image of a point of the chart ball of radius `r`.
 
-So near `v` the polytope `Δ` is the cone with inward normals `-bₖ`, a `ℤ`-basis of `N`.
+So near `v` the polytope `Δ` is the cone with inward normals `bₖ`, a `ℤ`-basis of `N`.
 
 This is the polytope half of Delzant's theorem that the moment image of a symplectic toric
 manifold is a Delzant polytope; the other half is convexity of `μ(M)` itself, `μ(M) = Δ`, which is
@@ -151,10 +151,10 @@ theorem exists_basis_apply_eq_coord (hi : Toric.IsIntegralLattice i)
     obtain ⟨k, hk⟩ := hint j (i m) ((hperiod (i m)).2 (mem_range_self m))
     exact ⟨k, by rw [map_smul, hk, smul_eq_mul, mul_comm]⟩
 
-/-- **Components with nonnegative weights are maximal at the fixed point.** In a weight chart at a
-fixed point `p` of a symplectic toric manifold, if every weight is nonnegative on `ξ`, then `μ^ξ`
+/-- **Components with nonpositive weights are maximal at the fixed point.** In a weight chart at a
+fixed point `p` of a symplectic toric manifold, if every weight is nonpositive on `ξ`, then `μ^ξ`
 attains its maximum at `p`. -/
-private theorem apply_le_apply_of_forall_nonneg
+private theorem apply_le_apply_of_forall_nonpos
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsSymplectic)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
       (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
@@ -163,40 +163,41 @@ private theorem apply_le_apply_of_forall_nonneg
       mfderiv I' 𝓘(ℝ, EuclideanSpace ℝ (Fin n) × EuclideanSpace ℝ (Fin n)) chart x
         (fundamentalVectorField I' ξ x) = weightInfinitesimalAction α (chart x) ξ)
     (hμchart : ∀ x ∈ chart.source, ∀ ξ, μ x ξ = μ p ξ + weightMomentMap α (chart x) ξ)
-    {ξ : GroupLieAlgebra I G} (hξ : ∀ k, 0 ≤ α k ξ) (x : M) :
+    {ξ : GroupLieAlgebra I G} (hξ : ∀ k, α k ξ ≤ 0) (x : M) :
     μ x ξ ≤ μ p ξ := by
-  -- On the chart, `μ^ξ' = μ^ξ'(p) - ½ Σₖ αₖ(ξ') |zₖ|²`, so `p` is a local maximum of `μ^ξ'` for
-  -- every `ξ'` in the open cone `V` of elements on which every weight is positive.
-  set V : Set (GroupLieAlgebra I G) := {ξ' | ∀ k, 0 < α k ξ'}
+  -- On the chart, `μ^ξ' = μ^ξ'(p) + ½ Σₖ αₖ(ξ') |zₖ|²`, so `p` is a local maximum of `μ^ξ'` for
+  -- every `ξ'` in the open cone `V` of elements on which every weight is negative.
+  set V : Set (GroupLieAlgebra I G) := {ξ' | ∀ k, α k ξ' < 0}
   have hV : IsOpen V := by
     simp only [V, ofPred_forall]
-    exact isOpen_iInter_of_finite fun k ↦ isOpen_lt continuous_const (α k).continuous
+    exact isOpen_iInter_of_finite fun k ↦ isOpen_lt (α k).continuous continuous_const
   have hmax (ξ' : GroupLieAlgebra I G) (hξ'V : ξ' ∈ V) : IsLocalMax (fun y ↦ μ y ξ') p :=
     Filter.mem_of_superset (chart.open_source.mem_nhds hpchart) fun y hy ↦ by
       dsimp only [mem_ofPred_eq]
       rw [hμchart y hy ξ', add_le_iff_nonpos_right, weightMomentMap_apply α (chart y) ξ']
-      refine mul_nonpos_of_nonpos_of_nonneg (by norm_num) (Finset.sum_nonneg fun k _ ↦ ?_)
-      exact mul_nonneg (hξ'V k).le (by positivity)
+      refine mul_nonpos_of_nonneg_of_nonpos (by norm_num) (Finset.sum_nonpos fun k _ ↦ ?_)
+      exact mul_nonpos_of_nonpos_of_nonneg (hξ'V k).le (by positivity)
   -- These local maxima are global on the closure of `V`, which contains `ξ`.
   refine h.apply_le_apply_of_mem_closure hσ hG hdim hV hmax ?_ x
-  -- The weights are the coordinates of an isomorphism `𝔤 ≃ ℝⁿ`, so some `ξ₁` has all weights `1`,
-  -- and `ξ + t ξ₁ ∈ V` for `t > 0` tends to `ξ`.
+  -- The weights are the coordinates of an isomorphism `𝔤 ≃ ℝⁿ`, so some `ξ₁` has all weights
+  -- `-1`, and `ξ + t ξ₁ ∈ V` for `t > 0` tends to `ξ`.
   set A : GroupLieAlgebra I G →ₗ[ℝ] Fin n → ℝ := LinearMap.pi fun k ↦ (α k).toLinearMap
   have hA (ξ' : GroupLieAlgebra I G) (k : Fin n) : A ξ' k = α k ξ' := LinearMap.pi_apply _ _ _
-  obtain ⟨ξ₁, hξ₁⟩ : ∃ ξ₁, A ξ₁ = fun _ ↦ (1 : ℝ) :=
+  obtain ⟨ξ₁, hξ₁⟩ : ∃ ξ₁, A ξ₁ = fun _ ↦ (-1 : ℝ) :=
     (bijective_pi_of_mfderiv_eq hgen hpchart hdim).2 _
   refine mem_closure_of_tendsto (f := fun t : ℝ ↦ ξ + t • ξ₁) (b := 𝓝[>] 0)
     ((Continuous.tendsto' (by fun_prop) 0 _ (by simp)).mono_left nhdsWithin_le_nhds) ?_
   filter_upwards [self_mem_nhdsWithin] with t ht k
   rw [← hA, map_add, map_smul, hξ₁]
-  simpa [hA] using add_pos_of_nonneg_of_pos (hξ k) ht
+  simp only [hA, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+  linarith [hξ k, mem_Ioi.1 ht]
 
 /-- **Near the image of a fixed point, the moment polytope is the cone of a weight chart.** Let a
 torus `G` act smoothly and effectively on a compact connected symplectic manifold `(M, σ)` without
 boundary, preserving `σ`, with moment map `μ`, and with `dim M = 2 dim G`. In a weight chart at a
 fixed point `p`, onto the ball of radius `r`, whose weights `α` are dual to a `ℤ`-basis `b` of the
 integral lattice `i : N →+ 𝔤`, the moment polytope `conv μ(M)` is cut out near `v = μ(p)` by the
-inequalities `⟨y, i(b_k)⟩ ≤ ⟨v, i(b_k)⟩`. -/
+inequalities `⟨v, i(b_k)⟩ ≤ ⟨y, i(b_k)⟩`. -/
 theorem eventually_mem_convexHull_range_iff_of_apply_eq_coord
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsSymplectic)
     (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
@@ -211,29 +212,34 @@ theorem eventually_mem_convexHull_range_iff_of_apply_eq_coord
     (b : Module.Basis (Fin n) ℤ N) (hα : ∀ j m, α j (i m) = b.coord j m) :
     ∀ᶠ y in 𝓝 (LinearMap.toContinuousLinearMap (μ p) : StrongDual ℝ E),
       y ∈ convexHull ℝ (range fun x ↦ (LinearMap.toContinuousLinearMap (μ x) : StrongDual ℝ E)) ↔
-        ∀ k, y (i (b k)) ≤ (LinearMap.toContinuousLinearMap (μ p) : StrongDual ℝ E) (i (b k)) := by
+        ∀ k, (LinearMap.toContinuousLinearMap (μ p) : StrongDual ℝ E) (i (b k)) ≤ y (i (b k)) := by
   set f : M → StrongDual ℝ E := fun x ↦ LinearMap.toContinuousLinearMap (μ x)
-  -- Every point of the polytope lies in the cone `{y | y(i(bₖ)) ≤ v(i(bₖ)) for all k}`, since
-  -- each weight `αⱼ` is nonnegative on `i(bₖ)`.
-  have hcone : convexHull ℝ (range f) ⊆ {y | ∀ k, y (i (b k)) ≤ f p (i (b k))} := by
+  -- Every point of the polytope lies in the cone `{y | v(i(bₖ)) ≤ y(i(bₖ)) for all k}`, since
+  -- each weight `αⱼ` is nonpositive on `-i(bₖ)`.
+  have hcone : convexHull ℝ (range f) ⊆ {y | ∀ k, f p (i (b k)) ≤ y (i (b k))} := by
     refine convexHull_min ?_ ?_
     · rintro _ ⟨x, rfl⟩ k
-      refine apply_le_apply_of_forall_nonneg h hσ hG hdim hpchart hgen hμchart (fun j ↦ ?_) x
-      rw [hα, Module.Basis.coord_apply, Module.Basis.repr_self]
+      have hk := apply_le_apply_of_forall_nonpos h hσ hG hdim hpchart hgen hμchart
+        (ξ := -(show GroupLieAlgebra I G from i (b k))) (fun j ↦ ?_) x
+      · rw [(μ x).map_neg (show GroupLieAlgebra I G from i (b k)),
+          (μ p).map_neg (show GroupLieAlgebra I G from i (b k)), neg_le_neg_iff] at hk
+        exact hk
+      change α j (-i (b k)) ≤ 0
+      rw [map_neg, hα, Module.Basis.coord_apply, Module.Basis.repr_self, neg_nonpos]
       exact Int.cast_nonneg (by rw [Finsupp.single_apply]; split_ifs <;> norm_num)
     · simp only [ofPred_forall]
-      exact convex_iInter fun k ↦ convex_halfSpace_le
+      exact convex_iInter fun k ↦ convex_halfSpace_ge
         ((ContinuousLinearMap.apply ℝ ℝ (i (b k))).isLinear) _
   -- Near `v = f p`, every point of that cone is the image of a point of the chart ball.
-  set U : Set (StrongDual ℝ E) := {y | ∑ k, -2 * (y - f p) (i (b k)) < r ^ 2}
+  set U : Set (StrongDual ℝ E) := {y | ∑ k, 2 * (y - f p) (i (b k)) < r ^ 2}
   have hU : U ∈ 𝓝 (f p) :=
     (isOpen_lt (by fun_prop) continuous_const).mem_nhds (by simp [hr])
   filter_upwards [hU] with y hy
   refine ⟨fun hyΔ k ↦ hcone hyΔ k, fun hyc ↦ subset_convexHull ℝ _ ?_⟩
   obtain ⟨z, hz⟩ : y - f p ∈ range (weightMomentMap α) := by
     rw [range_weightMomentMap_of_basis hi b hα]
-    exact fun k ↦ by rw [sub_apply, sub_nonpos]; exact hyc k
-  -- The point `z` lies in the chart ball, since `‖z‖² = Σₖ -2 ⟨y - v, i(bₖ)⟩ < r²`.
+    exact fun k ↦ by rw [sub_apply, sub_nonneg]; exact hyc k
+  -- The point `z` lies in the chart ball, since `‖z‖² = Σₖ 2 ⟨y - v, i(bₖ)⟩ < r²`.
   have hzt : z ∈ chart.target := by
     rw [htarget, mem_ofPred_eq, EuclideanSpace.real_norm_sq_eq, EuclideanSpace.real_norm_sq_eq,
       ← Finset.sum_add_distrib]
@@ -269,14 +275,12 @@ theorem exists_eventually_mem_convexHull_range_iff_of_mem_fixedPoints
   obtain ⟨n, χ, α, chart, r, hχ, hint, hpchart, -, hr, htarget, hequiv, -, hgen, hμchart⟩ :=
     h.exists_weightModelChart hσ hG (MulAction.mem_fixedPoints.1 hp)
   obtain ⟨b, hα⟩ := exists_basis_apply_eq_coord hi hperiod hdim hχ hint hpchart hequiv hgen
-  -- The inward normals are `-bₖ`.
-  set b' := b.map (LinearEquiv.neg ℤ)
-  have hb' (k : Fin n) : b' k = -b k := by simp [b']
-  refine ⟨range b', (linearIndepOn_id_range_iff b'.injective).2 b'.linearIndependent,
-    b'.span_eq, ?_⟩
+  -- The inward normals are the `bₖ`.
+  refine ⟨range b, (linearIndepOn_id_range_iff b.injective).2 b.linearIndependent,
+    b.span_eq, ?_⟩
   filter_upwards [eventually_mem_convexHull_range_iff_of_apply_eq_coord h hσ hG hdim hi hpchart hr
     htarget hgen hμchart b hα] with y hy
-  simp only [forall_mem_range, hb', map_neg, neg_le_neg_iff]
+  simp only [forall_mem_range]
   exact hy
 
 /-- **The moment polytope of a symplectic toric manifold is Delzant.** Let a torus `G` act smoothly

@@ -65,7 +65,7 @@ and is trivial around loops
 the map is moving the data
 (`TauCeti.SymplecticForm.floerConformalSobolevOperator_fun_add_eq_comp_add_right`): along
 `u + d(μ, ·)` the operator is that along `u` of the data read at the target point moved by
-`d(μ, z)`, with `K_t` corrected by `-ω(∂t d(μ, z), ·)`
+`d(μ, z)`, with `K_t` corrected by `ω(∂t d(μ, z), ·)`
 (`TauCeti.SymplecticForm.movedAlmostComplex`, `TauCeti.SymplecticForm.movedHamiltonian`,
 `TauCeti.SymplecticForm.movedTimeHamiltonian`). These moved data are the original data near the
 ends (`TauCeti.SymplecticForm.movedAlmostComplex_eq_of_eq_zero`,

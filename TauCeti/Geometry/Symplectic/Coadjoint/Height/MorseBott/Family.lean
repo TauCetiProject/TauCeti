@@ -225,7 +225,7 @@ theorem exists_isMorseBottFamily_orbitMap_coadjointRepresentation_apply [Compact
     (doubleCosetQuotientEquivOrbitCriticalPoints B hT hB hsep μ X d).property
   refine ⟨L, C, hM, fun d ↦ .ofIsSmoothEmbedding _ (hi d), hψ,
     IsMorseBottFamily.of_forall_eq_orbit (fun _ ↦ continuous_subtypeVal.smul continuous_const)
-      (by simp) ((Module.Dual.isEquivariantMomentMap_coadjointOrbitForm _).contMDiff _) hψ hnd x
+      (by simp) (Module.Dual.contMDiff_orbitMap_coadjointRepresentation_apply _ _) hψ hnd x
       (fun d ↦ (hx d).symm)
       (fun d d' h ↦ (doubleCosetQuotientEquivOrbitCriticalPoints B hT hB hsep μ X).injective
         (Subtype.ext h)) fun y hy ↦ ?_⟩
@@ -303,10 +303,9 @@ theorem eulerChar_quotient_stabilizer_coadjointRepresentation_eq_finsum
     FiniteCWType.of_isManifold _ 𝓘(ℝ, L d)
   refine ⟨this, hcw, ?_⟩
   rw [finsum_eq_sum_of_fintype]
-  exact (Module.Dual.isEquivariantMomentMap_coadjointOrbitForm ν).toIsMomentMap
-    |>.eulerChar_eq_sum_eulerChar
-    (Module.Dual.isSymplectic_coadjointOrbitForm ν).isNondegenerate
-    (fun g ↦ (Module.Dual.isSymplecticMap_smul_coadjointOrbitForm ν g).apply) hfam
+  exact (Module.Dual.isMomentMap_neg_coadjointOrbitForm ν).eulerChar_eq_sum_eulerChar
+    (Module.Dual.isSymplectic_neg_coadjointOrbitForm ν).isNondegenerate
+    (fun g ↦ (Module.Dual.isSymplecticMap_smul_neg_coadjointOrbitForm ν g).apply) hfam
 
 /-- **On a full flag manifold every critical orbit of a height has the same Euler characteristic.**
 Let `T` be a maximal torus of a compact connected Lie group `G`, `B` an invariant form with trivial

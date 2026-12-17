@@ -20,9 +20,9 @@ import TauCeti.Geometry.Symplectic.JHolomorphic.RealChart
 
 Let `F` be a finite-dimensional complex inner product space of complex dimension `n`, a symplectic
 vector space for `ω = Im ⟪·, ·⟫` with the compatible complex structure `i`. For `c ∈ ℝ` the
-quadratic Hamiltonian `(c / 2) ‖y‖²` has the vector field `-c i y`
+quadratic Hamiltonian `-(c / 2) ‖y‖²` has the vector field `-c i y`
 (`TauCeti.hamiltonianVectorField_imInnerSymplecticForm_mul_norm_sq`), so the constant map `0`
-solves the Floer equation of the positive PSS plane for `(c / 2) ‖y‖²`
+solves the Floer equation of the positive PSS plane for `-(c / 2) ‖y‖²`
 (`TauCeti.SymplecticForm.floerOperator_zero_positive_div_two_mul_norm_sq`); for `0 < c < 2π` its
 asymptotic orbit, the origin, is nondegenerate of Conley–Zehnder index `-n`
 (`TauCeti.orbitConleyZehnderIndex_mul_norm_sq_of_mem_Ioo`). This file proves that for `c ≥ 0`
@@ -34,7 +34,7 @@ model plane is the reference value for the index of PSS planes, which is invaria
 deformations of the data and additive when a Floer cylinder is glued into the end of the plane.
 
 The proof reads the operator on the end `w = e^{2π(s + it)}` of the plane, where the perturbation
-is `β(s - 1) (c / 2) ‖y‖² dt` for the smooth transition `β`
+is `-β(s - 1) (c / 2) ‖y‖² dt` for the smooth transition `β`
 (`TauCeti.Floer.PSSPlane.perturbation_cylindricalEndLift`), so that the linearized operator is
 `∂s + i ∂t - c β(s - 1)`.
 
@@ -116,7 +116,7 @@ private theorem exists_hamiltonianVectorField_perturbation_mul_norm_sq (a : ℝ)
     ∃ c : ℂ, (imInnerSymplecticForm F).hamiltonianVectorField
       (fun x : F ↦ positive.perturbation (fun _ y ↦ a * ‖y‖ ^ 2) w x v) = fun y ↦ c • y := by
   obtain ⟨c, hc⟩ := exists_perturbation_mul_norm_sq (F := F) a w v
-  exact ⟨(-2 * c : ℝ) * I, by rw [hc, hamiltonianVectorField_imInnerSymplecticForm_mul_norm_sq]⟩
+  exact ⟨(2 * c : ℝ) * I, by rw [hc, hamiltonianVectorField_imInnerSymplecticForm_mul_norm_sq]⟩
 
 omit [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] in
 /-- **The model data read on the end.** Along the end lift `ψ` of the positive plane in real
@@ -135,16 +135,16 @@ private theorem perturbationPullback_mul_norm_sq (a : ℝ) (v ζ : ℝ × ℝ) :
   ring
 
 /-- The Hamiltonian vector field of the pulled-back model datum: multiplication by
-`-2 v₂ β(ζ₁ - 1) a i`. -/
+`2 v₂ β(ζ₁ - 1) a i`. -/
 private theorem hamiltonianVectorField_perturbationPullback_mul_norm_sq (a : ℝ) (v ζ : ℝ × ℝ) :
     (imInnerSymplecticForm F).hamiltonianVectorField
       (perturbationPullback (realChart positive.cylindricalEndLift) (modelKs a) (modelKt a) v ζ) =
-      fun y ↦ ((-2 * (v.2 * Real.smoothTransition (ζ.1 - 1) * a) : ℝ) * I : ℂ) • y := by
+      fun y ↦ ((2 * (v.2 * Real.smoothTransition (ζ.1 - 1) * a) : ℝ) * I : ℂ) • y := by
   rw [perturbationPullback_mul_norm_sq, hamiltonianVectorField_imInnerSymplecticForm_mul_norm_sq]
 
 /-- **The zeroth-order part of the linearized operator on the end.** For the constant structure
 `i`, along the constant map `0`, the zeroth-order part of the linearized operator of the pulled-back
-model datum `β(s - 1) a ‖y‖² dt` is multiplication by `-2 a β(s - 1)`. -/
+model datum `β(s - 1) a ‖y‖² dt` is multiplication by `2 a β(s - 1)`. -/
 private theorem floerLinearizationCoeff_perturbationPullback_mul_norm_sq (a : ℝ) (ζ : ℝ × ℝ)
     (v : F) :
     (imInnerSymplecticForm F).floerLinearizationCoeff (fun _ _ ↦ modelJ)
@@ -152,7 +152,7 @@ private theorem floerLinearizationCoeff_perturbationPullback_mul_norm_sq (a : �
           (modelKs a) (modelKt a) stdComplexLineReal)
         (perturbationPullback (realChart positive.cylindricalEndLift)
           (modelKs a) (modelKt a) stdComplexLineImag) 0 ζ v =
-      -(2 * a * Real.smoothTransition (ζ.1 - 1)) • v := by
+      (2 * a * Real.smoothTransition (ζ.1 - 1)) • v := by
   have hX (c : ℂ) : fderiv ℝ (fun y : F ↦ c • y) 0 v = c • v := by
     have h : HasFDerivAt (fun y : F ↦ c • y) (c • ContinuousLinearMap.id ℝ F) (0 : F) :=
       (hasFDerivAt_id (0 : F)).const_smul c
@@ -165,7 +165,7 @@ private theorem floerLinearizationCoeff_perturbationPullback_mul_norm_sq (a : �
     stdComplexLineReal_snd, zero_mul, mul_zero, ofReal_zero, zero_smul, smul_zero, sub_zero,
     zero_sub, LinearMap.coe_toContinuousLinearMap', AlmostComplexStructure.ofComplexModule_apply]
   rw [← Complex.coe_smul]
-  linear_combination (norm := module) (2 * a * Real.smoothTransition (ζ.1 - 1) : ℂ) • I_sq • v
+  linear_combination (norm := module) (-(2 * a * Real.smoothTransition (ζ.1 - 1)) : ℂ) • I_sq • v
 
 omit [FiniteDimensional ℂ F] in
 /-- The perturbation of the model plane is differentiable in the target point. -/
@@ -188,17 +188,17 @@ private theorem differentiable_hamiltonianVectorField_perturbation_mul_norm_sq (
 
 /-- **The constant map is a solution.** For every `c ∈ ℝ` and every almost complex structure `J`,
 the constant map `0` solves the Floer equation of the positive PSS plane for the Hamiltonian
-`(c / 2) ‖y‖²` everywhere: the Hamiltonian vector field `-c i y` vanishes at the origin. -/
+`-(c / 2) ‖y‖²` everywhere: the Hamiltonian vector field `-c i y` vanishes at the origin. -/
 theorem floerOperator_zero_positive_div_two_mul_norm_sq (c : ℝ) (J : ℝ × ℝ → F → F →L[ℝ] F)
     (z : ℝ × ℝ) :
     (imInnerSymplecticForm F).floerOperator J
-      (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2)
+      (fun z x ↦ positive.perturbation (fun _ y ↦ -c / 2 * ‖y‖ ^ 2)
         (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2)
+      (fun z x ↦ positive.perturbation (fun _ y ↦ -c / 2 * ‖y‖ ^ 2)
         (Complex.equivRealProdCLM.symm z) x I) 0 z = 0 := by
   rw [floerOperator_def, Pi.zero_apply,
-    (differentiable_hamiltonianVectorField_perturbation_mul_norm_sq (c / 2) _ 1).2,
-    (differentiable_hamiltonianVectorField_perturbation_mul_norm_sq (c / 2) _ I).2]
+    (differentiable_hamiltonianVectorField_perturbation_mul_norm_sq (-c / 2) _ 1).2,
+    (differentiable_hamiltonianVectorField_perturbation_mul_norm_sq (-c / 2) _ I).2]
   simp
 
 end Data
@@ -208,14 +208,15 @@ end Data
 section Classical
 
 /-- **The model operator on the end.** Along the end lift `ψ`, a section `ξ` annihilated by the
-linearized operator of the model plane solves `∂s (ξ ∘ ψ) + i ∂t (ξ ∘ ψ) = 2 a β(s - 1) (ξ ∘ ψ)`. -/
+linearized operator of the model plane solves
+`∂s (ξ ∘ ψ) + i ∂t (ξ ∘ ψ) = -2 a β(s - 1) (ξ ∘ ψ)`. -/
 private theorem fderiv_comp_realChart_add_I_smul_eq {a : ℝ} {ξ : ℝ × ℝ → F}
     (hξ : ContDiff ℝ 1 ξ)
     (hD : ∀ z, (imInnerSymplecticForm F).floerLinearization
       (fun _ _ ↦ modelJ) (modelKs a) (modelKt a) 0 ξ z = 0) (ζ : ℝ × ℝ) :
     fderiv ℝ (ξ ∘ realChart positive.cylindricalEndLift) ζ (1, 0) +
         I • fderiv ℝ (ξ ∘ realChart positive.cylindricalEndLift) ζ (0, 1) =
-      (2 * a * Real.smoothTransition (ζ.1 - 1) : ℝ) •
+      (-2 * a * Real.smoothTransition (ζ.1 - 1) : ℝ) •
         (ξ ∘ realChart positive.cylindricalEndLift) ζ := by
   set ψ := realChart positive.cylindricalEndLift
   have hψ : ContDiff ℝ ⊤ ψ := contDiff_realChart positive.contDiff_cylindricalEndLift
@@ -228,8 +229,8 @@ private theorem fderiv_comp_realChart_add_I_smul_eq {a : ℝ} {ξ : ℝ × ℝ �
     (Eventually.of_forall fun _ ↦ differentiable_perturbation_mul_norm_sq a _ I _)
     ((differentiable_hamiltonianVectorField_perturbation_mul_norm_sq a _ 1).1 _)
     ((differentiable_hamiltonianVectorField_perturbation_mul_norm_sq a _ I).1 _)
-    (by simpa only [mul_div_cancel_left₀ a two_ne_zero] using
-      floerOperator_zero_positive_div_two_mul_norm_sq (2 * a) _ (ψ ζ))
+    (by simpa only [neg_neg, mul_div_cancel_left₀ a two_ne_zero] using
+      floerOperator_zero_positive_div_two_mul_norm_sq (-(2 * a)) _ (ψ ζ))
   rw [hD (ψ ζ)] at h
   simp only [smul_zero, map_zero, sub_zero, floerLinearization_eq_add, Pi.zero_comp] at h
   rw [floerLinearizationCoeff_perturbationPullback_mul_norm_sq] at h
@@ -239,13 +240,13 @@ private theorem fderiv_comp_realChart_add_I_smul_eq {a : ℝ} {ξ : ℝ × ℝ �
 
 omit [FiniteDimensional ℂ F] in
 /-- The complex components `⟪w, ξ ∘ ψ⟫` of a `C¹` section `ξ` of the plane with `∫ ρ ‖ξ‖² < ∞`,
-solving `∂s (ξ ∘ ψ) + i ∂t (ξ ∘ ψ) = 2 a β(s - 1) (ξ ∘ ψ)` on the end for some `a ≥ 0`, vanish: they
-are bounded at the pole and square integrable at `s → +∞`. -/
-private theorem inner_comp_realChart_eq_zero {a : ℝ} (ha : 0 ≤ a) {ξ : ℝ × ℝ → F}
+solving `∂s (ξ ∘ ψ) + i ∂t (ξ ∘ ψ) = -2 a β(s - 1) (ξ ∘ ψ)` on the end for some `a ≤ 0`, vanish:
+they are bounded at the pole and square integrable at `s → +∞`. -/
+private theorem inner_comp_realChart_eq_zero {a : ℝ} (ha : a ≤ 0) {ξ : ℝ × ℝ → F}
     (hξ : ContDiff ℝ 1 ξ)
     (hD : ∀ ζ, fderiv ℝ (ξ ∘ realChart positive.cylindricalEndLift) ζ (1, 0) +
         I • fderiv ℝ (ξ ∘ realChart positive.cylindricalEndLift) ζ (0, 1) =
-      (2 * a * Real.smoothTransition (ζ.1 - 1) : ℝ) •
+      (-2 * a * Real.smoothTransition (ζ.1 - 1) : ℝ) •
         (ξ ∘ realChart positive.cylindricalEndLift) ζ)
     (hi : Integrable fun z ↦ cylindricalWeight z * ‖ξ z‖ ^ 2) (w : F) :
     (fun ζ ↦ ⟪w, (ξ ∘ realChart positive.cylindricalEndLift) ζ⟫_ℂ) = 0 := by
@@ -260,7 +261,7 @@ private theorem inner_comp_realChart_eq_zero {a : ℝ} (ha : 0 ≤ a) {ξ : ℝ 
   have hper (s t : ℝ) : (L ∘ (ξ ∘ ψ)) (s, t + 1) = (L ∘ (ξ ∘ ψ)) (s, t) := by
     simp only [Function.comp_apply, ψ, realChart_cylindricalEndLift_add_one]
   have hν (z : ℝ × ℝ) : fderiv ℝ (L ∘ (ξ ∘ ψ)) z (1, 0) + I * fderiv ℝ (L ∘ (ξ ∘ ψ)) z (0, 1) =
-      ((2 * a * Real.smoothTransition (z.1 - 1) : ℝ) : ℂ) * (L ∘ (ξ ∘ ψ)) z := by
+      ((-2 * a * Real.smoothTransition (z.1 - 1) : ℝ) : ℂ) * (L ∘ (ξ ∘ ψ)) z := by
     rw [hfd, hfd, ← inner_smul_right, ← inner_add_right, hD z, ← Complex.coe_smul,
       inner_smul_right]
     simp [L]
@@ -289,18 +290,18 @@ private theorem inner_comp_realChart_eq_zero {a : ℝ} (ha : 0 ≤ a) {ξ : ℝ 
     rw [div_mul_eq_mul_div, le_div_iff₀ (by positivity)]
     nlinarith [mul_le_mul_of_nonneg_left h1 (by positivity : 0 ≤ ‖w‖ ^ 2 * ‖ξ (ψ ζ)‖ ^ 2)]
   exact eq_zero_of_cauchyRiemann_of_bounded_of_integrableOn hfc hper
-    (ν := fun s ↦ 2 * a * Real.smoothTransition (s - 1))
+    (ν := fun s ↦ -2 * a * Real.smoothTransition (s - 1))
     (continuous_const.mul (Real.smoothTransition.continuous.comp (continuous_sub_right 1))) hν
     (s₁ := 1) (s₂ := 0) Real.two_pi_pos
     (fun s hs ↦ by rw [Real.smoothTransition.zero_of_nonpos (by linarith), mul_zero])
-    (fun s _ ↦ mul_nonneg (by positivity) (Real.smoothTransition.nonneg _)) hC hi2
+    (fun s _ ↦ mul_nonneg (by linarith) (Real.smoothTransition.nonneg _)) hC hi2
 
-/-- **Classical solutions of the model operator vanish.** Let `a ≥ 0` and let `ξ` be a `C¹` section
+/-- **Classical solutions of the model operator vanish.** Let `a ≤ 0` and let `ξ` be a `C¹` section
 of the plane annihilated by the linearized operator of the model plane along the constant map `0`,
 with `∫ ρ ‖ξ‖² < ∞` for the cylindrical weight `ρ`. Then `ξ = 0`. Read on the end, `ξ` solves
-`∂s ξ + i ∂t ξ = 2 a β(s - 1) ξ`; its Fourier modes `e^{2πikt}` with `k ≥ 0` cannot decay at
+`∂s ξ + i ∂t ξ = -2 a β(s - 1) ξ`; its Fourier modes `e^{2πikt}` with `k ≥ 0` cannot decay at
 `s → +∞`, and those with `k < 0` blow up at the pole `s → -∞`, where `ξ` is bounded. -/
-private theorem eq_zero_of_floerLinearization_mul_norm_sq_eq_zero {a : ℝ} (ha : 0 ≤ a)
+private theorem eq_zero_of_floerLinearization_mul_norm_sq_eq_zero {a : ℝ} (ha : a ≤ 0)
     {ξ : ℝ × ℝ → F} (hξ : ContDiff ℝ 1 ξ)
     (hD : ∀ z, (imInnerSymplecticForm F).floerLinearization
       (fun _ _ ↦ modelJ) (modelKs a) (modelKt a) 0 ξ z = 0)
@@ -363,24 +364,24 @@ private theorem contDiff_floerLinearizationCoeff_mul_norm_sq (a : ℝ) :
 /-- **The linearized operator of the quadratic model plane is injective.** Let `F` be a
 finite-dimensional complex inner product space with the symplectic form `Im ⟪·, ·⟫` and the
 complex structure `i`, and let `c ≥ 0`. Along the constant map `0`, which solves the Floer equation
-of the positive PSS plane for the Hamiltonian `(c / 2) ‖y‖²`, the realization
+of the positive PSS plane for the Hamiltonian `-(c / 2) ‖y‖²`, the realization
 `D : W^{1,2}(ℂ, F) → L²(ℂ, F)` of the linearized operator is injective. -/
 theorem injective_floerConformalSobolevOperator_positive_div_two_mul_norm_sq {c : ℝ}
     (hc : 0 ≤ c) :
     Injective ((imInnerSymplecticForm F).floerConformalSobolevOperator univ
       PSSPlane.cylindricalWeight
       (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2)
+      (fun z x ↦ positive.perturbation (fun _ y ↦ -c / 2 * ‖y‖ ^ 2)
         (Complex.equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ positive.perturbation (fun _ y ↦ c / 2 * ‖y‖ ^ 2)
+      (fun z x ↦ positive.perturbation (fun _ y ↦ -c / 2 * ‖y‖ ^ 2)
         (Complex.equivRealProdCLM.symm z) x I)
       (fun _ ↦ 0)) := by
   refine injective_floerConformalSobolevOperator_of_eqOn_zero isWeight_cylindricalWeight
-    (memLp_floerConformalJetCoeff_mul_norm_sq (c / 2)) contDiffOn_const
+    (memLp_floerConformalJetCoeff_mul_norm_sq (-c / 2)) contDiffOn_const
     (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toContinuousLinearMap_mul_self)
-    (contDiff_floerLinearizationCoeff_mul_norm_sq (c / 2)).contDiffOn
+    (contDiff_floerLinearizationCoeff_mul_norm_sq (-c / 2)).contDiffOn
     fun ξ hξ hD hi ↦ ?_
-  rw [eq_zero_of_floerLinearization_mul_norm_sq_eq_zero (a := c / 2) (by positivity)
+  rw [eq_zero_of_floerLinearization_mul_norm_sq_eq_zero (a := -c / 2) (by linarith)
     (contDiffOn_univ.1 hξ)
     (fun z ↦ by rw [floerLinearization_eq_add]; exact hD z (mem_univ z))
     (integrableOn_univ.1 hi)]

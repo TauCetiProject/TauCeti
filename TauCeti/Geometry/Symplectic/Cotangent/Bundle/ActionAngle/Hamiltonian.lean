@@ -21,11 +21,11 @@ import TauCeti.Topology.Homotopy.AddCircle
 Let `p > 0` and let `Tⁿ = ι → AddCircle p`. A covector `ξ` of the torus over `[θ]` has
 **actions** `I_j = ξ(e_j)` (`TauCeti.CotangentBundle.torusActions`), and in the action–angle
 coordinates `κ(θ, I) = ∑ j, I_j dθ_j` (`TauCeti.CotangentBundle.actionAngleCover`) the canonical
-symplectic form of `T*Tⁿ` is `ω = ∑ j, dθ_j ∧ dI_j`. The action map is smooth, since its composite
+symplectic form of `T*Tⁿ` is `ω = ∑ j, dI_j ∧ dθ_j`. The action map is smooth, since its composite
 with the surjective local diffeomorphism `κ` is the projection `(θ, I) ↦ I`.
 
 A Hamiltonian that depends on the actions alone, `H = h(I)`, therefore has the Hamiltonian vector
-field (for the convention `ι_{X_H} ω = dH`)
+field (for the convention `ι_{X_H} ω = -dH`)
 
 `X_H = ∑ j, (∂h / ∂I_j) ∂θ_j`
 
@@ -115,15 +115,16 @@ theorem hamiltonianVectorField_comp_torusActions_actionAngleCover {h : (ι → �
   -- Both vectors have the same contraction with `ω`, which is nondegenerate.
   refine (hω.isInvertible_flat _).injective (ContinuousLinearMap.ext fun w ↦ ?_)
   obtain ⟨u, rfl⟩ := hsurj w
-  rw [hω.flat_hamiltonianVectorField, SmoothTwoForm.flat_apply]
-  refine (mvfderiv_comp_torusActions_mfderiv_actionAngleCover p hh u).trans
-    (Eq.trans ?_ (eval₂_symplecticForm_mfderiv_actionAngleCover p x _ u).symm)
+  rw [hω.flat_hamiltonianVectorField, SmoothTwoForm.flat_apply, neg_apply,
+    mvfderiv_comp_torusActions_mfderiv_actionAngleCover p hh u]
+  refine Eq.trans ?_ (eval₂_symplecticForm_mfderiv_actionAngleCover p x _ u).symm
+  simp only [Pi.zero_apply, zero_mul, zero_sub, Finset.sum_neg_distrib, neg_inj]
   -- `dh(u₂) = ∑ j, (∂h / ∂I_j) u₂ⱼ`, by expanding `u₂` in the standard basis.
   refine (LinearMap.pi_apply_eq_sum_univ (fderiv ℝ h x.2 : (ι → ℝ) →ₗ[ℝ] ℝ) _).trans
     (Finset.sum_congr rfl fun j _ ↦ ?_)
   have hj : (fun k ↦ if j = k then (1 : ℝ) else 0) = Pi.single j 1 :=
     funext fun k ↦ by simp [Pi.single_apply, eq_comm]
-  simp [hj, mul_comm]
+  simp [hj]
 
 /-- **The motions of a Hamiltonian of the actions are linear on the invariant tori.** For
 `H = h(I)`, the curve `t ↦ κ(θ + t ∇h(I), I)`, which keeps the actions `I` and turns the angles

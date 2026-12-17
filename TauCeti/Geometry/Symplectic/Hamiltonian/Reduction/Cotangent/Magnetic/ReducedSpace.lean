@@ -27,18 +27,18 @@ This file proves that the Marsden–Weinstein–Meyer reduced space of `T*Q` at 
 the Marsden–Weinstein–Meyer theorem, is the cotangent bundle of the orbit space with a magnetic
 term,
 
-`T*Q //_ν G = μ⁻¹(ν) / G_ν ≅ (T*(Q ⧸ G), ω + π^* β)`,
+`T*Q //_ν G = μ⁻¹(ν) / G_ν ≅ (T*(Q ⧸ G), ω - π^* β)`,
 
 where `β` is the closed two-form on `Q ⧸ G` with `ρ^* β = dα` (for `α = ⟨ν, A⟩`, the `ν`-component
-of the curvature of `A`), and `ω + π^* β` is the twisted symplectic form
-`TauCeti.CotangentBundle.twistedSymplecticForm β`.
+of the curvature of `A`), and `ω - π^* β` is the twisted symplectic form
+`TauCeti.CotangentBundle.twistedSymplecticForm (-β)`.
 
 * **The map.** The magnetic reduction map `Φ` (`TauCeti.CotangentBundle.magneticReductionMap`)
   sends a covector `p` at `q` in `μ⁻¹(ν)` to the unique covector `p'` at `[q]` with
   `p + α_q = p' ∘ dρ_q`. Its fibres on `μ⁻¹(ν)` are the `G`-orbits, which are the `G_ν`-orbits, and
   it is onto, so it descends to a bijection from the reduced space onto `T*(Q ⧸ G)`.
-* **The forms.** Along `μ⁻¹(ν)` the magnetic reduction map pulls `ω + π^* β` back to the canonical
-  symplectic form of `T*Q`. So the descended map pulls `ω + π^* β` back to the reduced symplectic
+* **The forms.** Along `μ⁻¹(ν)` the magnetic reduction map pulls `ω - π^* β` back to the canonical
+  symplectic form of `T*Q`. So the descended map pulls `ω - π^* β` back to the reduced symplectic
   form (`TauCeti.CotangentBundle.mpullback_magneticReducedSpaceDiffeomorph_twistedSymplecticForm`).
 * **A diffeomorphism.** Since the reduced form is nondegenerate and both sides have dimension
   `2 (dim Q - dim G)` (`TauCeti.CotangentBundle.finrank_quotientModelSpace_level`), the recognition
@@ -48,7 +48,7 @@ of the curvature of `A`), and `ω + π^* β` is the twisted symplectic form
   diffeomorphism of `α'` is that of `α` followed by the fibre translation of `T*(Q ⧸ G)` by `γ`
   (`TauCeti.CotangentBundle.magneticReducedSpaceDiffeomorph_eq_vectorBundleTranslateDiffeomorph`).
   The magnetic term changes from `β` to `β + dγ`, and the translation by `γ` pulls
-  `ω + π^* (β + dγ)` back to `ω + π^* β`
+  `ω - π^* (β + dγ)` back to `ω - π^* β`
   (`TauCeti.CotangentBundle.mpullback_vectorBundleTranslateDiffeomorph_twistedSymplecticForm`).
 * **The zero value.** For `α = 0` and `ν = 0` this is cotangent reduction at zero, where
   `β = 0` and the twisted form is the canonical one; the diffeomorphism
@@ -57,7 +57,7 @@ of the curvature of `A`), and `ω + π^* β` is the twisted symplectic form
 * **Along an orbit submersion.** If `ρ : Q → B` is any surjective smooth submersion whose fibres
   are the `G`-orbits, it identifies `Q ⧸ G` with `B` (`ProperSMul.diffeomorphOfOrbitSubmersion`),
   and composing with the cotangent lift of that identification gives the symplectomorphism
-  `T*Q //_ν G ≅ (T*B, ω + π^* β)` for the two-form `β` on `B` with `ρ^* β = dα`
+  `T*Q //_ν G ≅ (T*B, ω - π^* β)` for the two-form `β` on `B` with `ρ^* β = dα`
   (`TauCeti.CotangentBundle.magneticOrbitSubmersionReducedSpaceDiffeomorph`). It sends the orbit of
   a covector `p` at `q` to the magnetic reduced covector of `p` along `ρ`, the covector `p'` at
   `ρ q` with `p + α_q = p' ∘ dρ_q`. For the Hopf map `S³ → S²` this is the magnetic reduced space
@@ -80,14 +80,14 @@ As for the reduced space at zero, the statements take as arguments the data `h`,
 * `TauCeti.CotangentBundle.magneticReducedSpaceDiffeomorph_mk`: the diffeomorphism sends the orbit
   of a covector `p` at `q` in `μ⁻¹(ν)` to its magnetic reduced covector.
 * `TauCeti.CotangentBundle.mpullback_magneticReducedSpaceDiffeomorph_twistedSymplecticForm`:
-  **magnetic cotangent reduction**, the diffeomorphism pulls `ω + π^* β` back to the reduced
+  **magnetic cotangent reduction**, the diffeomorphism pulls `ω - π^* β` back to the reduced
   symplectic form.
 * `TauCeti.CotangentBundle.magneticReducedSpaceDiffeomorph_eq_vectorBundleTranslateDiffeomorph`:
   changing the one-form changes the diffeomorphism by a fibre translation.
 * `TauCeti.CotangentBundle.magneticOrbitSubmersionReducedSpaceDiffeomorph_mk`,
   `mpullback_magneticOrbitSubmersionReducedSpaceDiffeomorph_twistedSymplecticForm`, in
   `TauCeti.CotangentBundle`: for an orbit submersion `ρ`, the orbit of a covector goes to its
-  magnetic reduced covector along `ρ`, and `T*Q //_ν G ≅ (T*B, ω + π^* β)` is a symplectomorphism.
+  magnetic reduced covector along `ρ`, and `T*Q //_ν G ≅ (T*B, ω - π^* β)` is a symplectomorphism.
 
 ## References
 
@@ -139,7 +139,7 @@ include hαinv hα in
 /-- The magnetic reduction map on the level `μ⁻¹(ν)` descends to a diffeomorphism from the reduced
 space onto `T*(Q ⧸ G)`, by the recognition of reduced spaces
 `TauCeti.SmoothTwoForm.exists_diffeomorph_comp_eq_and_mpullback_eq`: its fibres are the `G`-orbits,
-which are the `G_ν`-orbits; it is onto; it pulls the twisted form `ω + π^* β`, for `ρ^* β = dα`,
+which are the `G_ν`-orbits; it is onto; it pulls the twisted form `ω - π^* β`, for `ρ^* β = dα`,
 back to the restriction of the canonical form of `T*Q`; and both sides have dimension
 `2 (dim Q - dim G)`, as `ν` is coadjoint-fixed. On an empty `Q` both sides are empty. -/
 private theorem exists_diffeomorph_quotientMk_eq_magneticReductionMap :
@@ -187,7 +187,7 @@ private theorem exists_diffeomorph_quotientMk_eq_magneticReductionMap :
     hηs.isNondegenerate _ (fun w ↦ ?_) (fun z z' ↦ ?_)
     ((finrank_quotientModelSpace_level hν hn d).trans
       ProperSMul.finrank_quotientModelSpace_prod_dual.symm)
-    ((ProperSMul.mpullback_magneticReductionMap_comp_symplecticForm_add_mpullback_quotientMk hα hβ
+    ((ProperSMul.mpullback_magneticReductionMap_comp_symplecticForm_sub_mpullback_quotientMk hα hβ
       hi fun z ↦ h.mem_levelSubMulAction.1 z.property).trans hη.symm)).imp
     fun Φ hΦ z ↦ congrFun hΦ.1 z
   · obtain ⟨z, hz, rfl⟩ := ProperSMul.exists_momentMap_eq_and_magneticReductionMap_eq_quotientMk
@@ -209,7 +209,7 @@ Marsden–Weinstein–Meyer theorem, is diffeomorphic to the cotangent bundle `T
 space. The diffeomorphism sends the orbit of a covector `p` at `q` in `μ⁻¹(ν)` to the unique
 covector `p'` at `[q]` with `p + α_q = p' ∘ dρ_q`
 (`TauCeti.CotangentBundle.magneticReducedSpaceDiffeomorph_mk`), and it carries the reduced
-symplectic form to the twisted form `ω + π^* β` of `T*(Q ⧸ G)`, where `ρ^* β = dα`
+symplectic form to the twisted form `ω - π^* β` of `T*(Q ⧸ G)`, where `ρ^* β = dα`
 (`TauCeti.CotangentBundle.mpullback_magneticReducedSpaceDiffeomorph_twistedSymplecticForm`).
 
 The hypotheses `h` and `hreg` are those of the atlas: they hold by
@@ -244,12 +244,12 @@ theorem magneticReducedSpaceDiffeomorph_mk (z : h.levelSubMulAction ν) :
 `Q ⧸ G` with `ρ^* β = dα`, which exists and is closed
 (`ProperSMul.existsUnique_mpullback_quotientMk_eq_mextDerivₗ`,
 `ProperSMul.isClosed_of_mpullback_quotientMk_eq_mextDerivₗ`). The diffeomorphism
-`μ⁻¹(ν) / G_ν ≅ T*(Q ⧸ G)` pulls the twisted form `ω + π^* β` of `T*(Q ⧸ G)` back to the reduced
+`μ⁻¹(ν) / G_ν ≅ T*(Q ⧸ G)` pulls the twisted form `ω - π^* β` of `T*(Q ⧸ G)` back to the reduced
 symplectic form `η` of the Marsden–Weinstein–Meyer theorem, the form on the reduced space with
 `π^* η = i^* ω` for the orbit projection `π` and the inclusion `i` of the level into `T*Q`
 (`existsUnique_isSymplectic_mpullback_quotientMk_eq_mpullback` in
 `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`). So the diffeomorphism is a symplectomorphism
-`(T*Q //_ν G, ω_red) ≅ (T*(Q ⧸ G), ω + π^* β)`. -/
+`(T*Q //_ν G, ω_red) ≅ (T*(Q ⧸ G), ω - π^* β)`. -/
 theorem mpullback_magneticReducedSpaceDiffeomorph_twistedSymplecticForm :
     haveI := properSMul (IG := IG) (G := G) (I := I) (M := Q)
     letI := h.levelSubMulActionChartedSpace ν hreg hn
@@ -270,7 +270,7 @@ theorem mpullback_magneticReducedSpaceDiffeomorph_twistedSymplecticForm :
               (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn).contMDiff (symplecticForm I Q) →
           SmoothForm.mpullback (magneticReducedSpaceDiffeomorph h hαinv hα hreg hn d)
               (magneticReducedSpaceDiffeomorph h hαinv hα hreg hn d).contMDiff
-              (twistedSymplecticForm β) = η := by
+              (twistedSymplecticForm (-β)) = η := by
   have := properSMul (IG := IG) (G := G) (I := I) (M := Q)
   let := h.levelSubMulActionChartedSpace ν hreg hn
   have := h.isManifold_levelSubMulAction hreg hn
@@ -284,8 +284,8 @@ theorem mpullback_magneticReducedSpaceDiffeomorph_twistedSymplecticForm :
   refine SmoothForm.mpullback_injective_of_surjective hp.contMDiff Quotient.mk_surjective
     (hp.surjective_mfderiv (by simp)) (((SmoothForm.mpullback_mpullback _ _ _
       (magneticReducedSpaceDiffeomorph h hαinv hα hreg hn d).contMDiff _).trans ?_).trans hη.symm)
-  rw [twistedSymplecticForm_def]
-  convert ProperSMul.mpullback_magneticReductionMap_comp_symplecticForm_add_mpullback_quotientMk
+  rw [twistedSymplecticForm_def, map_neg, ← sub_eq_add_neg]
+  convert ProperSMul.mpullback_magneticReductionMap_comp_symplecticForm_sub_mpullback_quotientMk
     hα hβ (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn).contMDiff
     fun z ↦ h.mem_levelSubMulAction.1 z.property using 3
   exact funext (magneticReducedSpaceDiffeomorph_mk hreg hn d)
@@ -349,7 +349,7 @@ the reduced space `T*Q //_ν G = μ⁻¹(ν) / G_ν` of the cotangent bundle, wi
 Marsden–Weinstein–Meyer theorem, is diffeomorphic to `T*B`. The orbit of a covector `p` at `q` in
 `μ⁻¹(ν)` goes to the unique covector `p'` at `ρ q` with `p + α_q = p' ∘ dρ_q`
 (`TauCeti.CotangentBundle.magneticOrbitSubmersionReducedSpaceDiffeomorph_mk`), and the reduced
-symplectic form corresponds to the twisted form `ω + π^* β` of `T*B`, where `ρ^* β = dα`
+symplectic form corresponds to the twisted form `ω - π^* β` of `T*B`, where `ρ^* β = dα`
 (`mpullback_magneticOrbitSubmersionReducedSpaceDiffeomorph_twistedSymplecticForm`, in the namespace
 `TauCeti.CotangentBundle`). It is magnetic cotangent reduction
 (`TauCeti.CotangentBundle.magneticReducedSpaceDiffeomorph`) followed by the cotangent lift of the
@@ -414,10 +414,10 @@ theorem magneticOrbitSubmersionReducedSpaceDiffeomorph_mk_snd_apply_mfderiv
 
 /-- **Magnetic cotangent reduction along an orbit submersion: the symplectic forms.** Let `β` be a
 two-form on `B` with `ρ^* β = dα`. The diffeomorphism `μ⁻¹(ν) / G_ν ≅ T*B` pulls the twisted form
-`ω + π^* β` of `T*B` back to the reduced symplectic form `η` of the Marsden–Weinstein–Meyer
+`ω - π^* β` of `T*B` back to the reduced symplectic form `η` of the Marsden–Weinstein–Meyer
 theorem, the form on the reduced space with `π^* η = i^* ω` for the orbit projection `π` and the
 inclusion `i` of the level into `T*Q`. So it is a symplectomorphism
-`(T*Q //_ν G, ω_red) ≅ (T*B, ω + π^* β)`. -/
+`(T*Q //_ν G, ω_red) ≅ (T*B, ω - π^* β)`. -/
 theorem mpullback_magneticOrbitSubmersionReducedSpaceDiffeomorph_twistedSymplecticForm :
     haveI := properSMul (IG := IG) (G := G) (I := I) (M := Q)
     letI := h.levelSubMulActionChartedSpace ν hreg hn
@@ -435,7 +435,7 @@ theorem mpullback_magneticOrbitSubmersionReducedSpaceDiffeomorph_twistedSymplect
               (magneticOrbitSubmersionReducedSpaceDiffeomorph h hαinv hα hreg hn d hρ hρsurj hfib)
               (magneticOrbitSubmersionReducedSpaceDiffeomorph h hαinv hα hreg hn d hρ hρsurj
                 hfib).contMDiff
-              (twistedSymplecticForm β) = η := by
+              (twistedSymplecticForm (-β)) = η := by
   have := properSMul (IG := IG) (G := G) (I := I) (M := Q)
   let := h.levelSubMulActionChartedSpace ν hreg hn
   have := h.isManifold_levelSubMulAction hreg hn
@@ -449,8 +449,8 @@ theorem mpullback_magneticOrbitSubmersionReducedSpaceDiffeomorph_twistedSymplect
     (hp.surjective_mfderiv (by simp)) (((SmoothForm.mpullback_mpullback _ _ _
       (magneticOrbitSubmersionReducedSpaceDiffeomorph h hαinv hα hreg hn d hρ hρsurj
         hfib).contMDiff _).trans ?_).trans hη.symm)
-  rw [twistedSymplecticForm_def]
-  convert mpullback_magneticReductionMap_comp_symplecticForm_add_mpullback hρ hβ
+  rw [twistedSymplecticForm_def, map_neg, ← sub_eq_add_neg]
+  convert mpullback_magneticReductionMap_comp_symplecticForm_sub_mpullback hρ hβ
     (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn).contMDiff
     (levelSubMulAction_snd_add_apply_eq_zero_of_mfderiv_eq_zero hα hρ hfib) using 3
   exact funext (magneticOrbitSubmersionReducedSpaceDiffeomorph_mk hreg hn d hρ hρsurj hfib)

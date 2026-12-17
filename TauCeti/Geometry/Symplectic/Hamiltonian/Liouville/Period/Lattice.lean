@@ -181,7 +181,7 @@ theorem contMDiff_hamiltonianFlowActionComp_uncurry (hκ : ContMDiff J 𝓘(ℝ,
 
 /-- **Moving a map by the Hamiltonian flow action of `κ ∘ π`.** For maps `f : N → ℝ^ι` and
 `g : N → M`, differentiable at `n`, the map `n ↦ f n • g n` pulls `σ` back to
-`g^* σ + ∑ᵢ dfᵢ ∧ d(κᵢ ∘ π ∘ g)` at `n`. This is
+`g^* σ + ∑ᵢ d(κᵢ ∘ π ∘ g) ∧ dfᵢ` at `n`. This is
 `TauCeti.SmoothTwoForm.IsSymplectic.eval₂_mfderiv_hamiltonianFlowAction_comp` for the components
 of `κ ∘ π`. -/
 theorem eval₂_mfderiv_hamiltonianFlowActionComp_comp {E'' H'' N : Type*}
@@ -194,8 +194,8 @@ theorem eval₂_mfderiv_hamiltonianFlowActionComp_comp {E'' H'' N : Type*}
         (mfderiv I' I (fun n ↦ h.hamiltonianFlowActionComp hσc hκ (f n) (g n)) n ξ)
         (mfderiv I' I (fun n ↦ h.hamiltonianFlowActionComp hσc hκ (f n) (g n)) n ξ') =
       SmoothBundleForm.eval₂ σ (g n) (mfderiv I' I g n ξ) (mfderiv I' I g n ξ') +
-        (mfderiv I' 𝓘(ℝ, ι → ℝ) f n ξ ⬝ᵥ mfderiv I' 𝓘(ℝ, ι → ℝ) ((κ ∘ π) ∘ g) n ξ' -
-          mfderiv I' 𝓘(ℝ, ι → ℝ) f n ξ' ⬝ᵥ mfderiv I' 𝓘(ℝ, ι → ℝ) ((κ ∘ π) ∘ g) n ξ) :=
+        (mfderiv I' 𝓘(ℝ, ι → ℝ) f n ξ' ⬝ᵥ mfderiv I' 𝓘(ℝ, ι → ℝ) ((κ ∘ π) ∘ g) n ξ -
+          mfderiv I' 𝓘(ℝ, ι → ℝ) f n ξ ⬝ᵥ mfderiv I' 𝓘(ℝ, ι → ℝ) ((κ ∘ π) ∘ g) n ξ') :=
   (⟨hσc, hσ⟩ : σ.IsSymplectic).eval₂_mfderiv_hamiltonianFlowAction_comp _ _ _ hf hg ξ ξ'
 
 end FlowAction

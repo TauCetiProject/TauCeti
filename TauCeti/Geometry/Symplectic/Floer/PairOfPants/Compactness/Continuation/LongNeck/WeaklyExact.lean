@@ -153,7 +153,7 @@ theorem exists_tendstoLocallyUniformlyOn_comp_subseq_pantsContinuation_longNeck_
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal)
     (htop : ∀ k, (∫ z in thricePuncturedSphereReal, (SmoothBundleForm.eval₂ σ (u k z)
       (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) +
+      (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) -
         ∑ q, q.endSign * ∫ t in (0 : ℝ)..1, H q t (x k q t) ≤ A) :
     ∃ (φ : ℕ → ℕ) (v : ℝ × ℝ → M) (v' : Puncture → ℝ × ℝ → M), StrictMono φ ∧
       -- The pair of pants.

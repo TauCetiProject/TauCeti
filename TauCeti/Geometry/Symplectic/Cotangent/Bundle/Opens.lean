@@ -14,7 +14,7 @@ import TauCeti.Geometry.Manifold.DifferentialForm.Opens
 # Canonical cotangent forms on open restrictions
 
 The canonical inclusion `T*U → T*M` over an open submanifold preserves the Liouville form
-and the canonical symplectic form `ω = -dλ`. Thus the diffeomorphism
+and the canonical symplectic form `ω = dλ`. Thus the diffeomorphism
 `CotangentBundle.restrictOpen` identifies the intrinsic forms of `T*U` with the restrictions
 of the ambient forms to the open subset `π⁻¹(U)`. These formulas allow cotangent calculations
 to be restricted to arbitrary open sets without choosing coordinates or changing signs.
@@ -128,7 +128,7 @@ variable [IsManifold I ∞ M]
 theorem mpullback_openInclusion_symplecticForm (U : Opens M) :
     SmoothForm.mpullback (openInclusion U) (contMDiff_openInclusion U) (symplecticForm I M) =
       symplecticForm I U := by
-  rw [symplecticForm_eq_neg_mextDerivₗ, symplecticForm_eq_neg_mextDerivₗ, map_neg,
+  rw [symplecticForm_eq_mextDerivₗ, symplecticForm_eq_mextDerivₗ,
     ← SmoothForm.mextDerivₗ_mpullback, mpullback_openInclusion_liouvilleForm]
 
 /-- The open-restriction diffeomorphism identifies the intrinsic symplectic form with the
@@ -338,7 +338,7 @@ theorem mpullback_restrictOpen_symm_symplecticForm (U : Opens M) :
 
 /-- **Fibre translation of `π⁻¹(U)` shifts the canonical symplectic form.** Translating the
 fibres over an open subset `U` by a one-form `β` on `U` pulls the restricted symplectic form back
-to itself minus the pullback of `dβ` along the projection `π⁻¹(U) → U`. -/
+to itself plus the pullback of `dβ` along the projection `π⁻¹(U) → U`. -/
 theorem mpullback_overOpenTranslateDiffeomorph_symplecticForm (U : Opens M)
     (β : SmoothForm I U ℝ 1) :
     SmoothForm.mpullback (overOpenTranslateDiffeomorph U β)
@@ -346,13 +346,13 @@ theorem mpullback_overOpenTranslateDiffeomorph_symplecticForm (U : Opens M)
         (SmoothForm.mpullback (Subtype.val : overOpen (I := I) U → CotangentBundle I M)
           contMDiff_subtypeVal (symplecticForm I M)) =
       SmoothForm.mpullback (Subtype.val : overOpen (I := I) U → CotangentBundle I M)
-          contMDiff_subtypeVal (symplecticForm I M) -
+          contMDiff_subtypeVal (symplecticForm I M) +
         SmoothForm.mpullback (restrictOpen U).symm (restrictOpen U).symm.contMDiff
           (SmoothForm.mpullback (TotalSpace.proj : CotangentBundle I U → U)
             (contMDiff_proj _) (mextDerivₗ I 1 β)) :=
   (mpullback_conj_restrictOpen U _ _ _ (mpullback_restrictOpen_symplecticForm U)).trans <|
     (congrArg _ (mpullback_vectorBundleTranslateDiffeomorph_symplecticForm β)).trans <|
-      (map_sub _ _ _).trans (congrArg (· - _) (mpullback_restrictOpen_symm_symplecticForm U))
+      (map_add _ _ _).trans (congrArg (· + _) (mpullback_restrictOpen_symm_symplecticForm U))
 
 /-- **Fibre translation of `π⁻¹(U)` by a closed one-form is symplectic.** Translating the fibres
 over an open subset `U` by a one-form `β` on `U` preserves the restricted symplectic form exactly

@@ -23,10 +23,10 @@ which separate these notions from their naive replacements. All declarations are
 (`TauCeti.stdSymplecticForm` for `V = ℝ`):
 
 * the oscillator `H = (q² + p²) / 2` (`ellipticHamiltonian`) has Hamiltonian vector field
-  `X_H = (p, -q)`, whose square is `-1`, so its eigenvalues are `± i`
+  `X_H = (-p, q)`, whose square is `-1`, so its eigenvalues are `± i`
   (`hamiltonianVectorField_ellipticHamiltonian`, `hamiltonianEnd_ellipticForm_mul_self`); the
   origin is a point of type `(1, 0, 0)` (`hasWilliamsonTypeAt_ellipticHamiltonian`);
-* the saddle `H = q p` (`hyperbolicHamiltonian`) has `X_H = (q, -p)`, whose square is `1`, so its
+* the saddle `H = q p` (`hyperbolicHamiltonian`) has `X_H = (-q, p)`, whose square is `1`, so its
   eigenvalues are `± 1` (`hamiltonianVectorField_hyperbolicHamiltonian`,
   `hamiltonianEnd_hyperbolicForm_mul_self`); the origin is a point of type `(0, 1, 0)`
   (`hasWilliamsonTypeAt_hyperbolicHamiltonian`).
@@ -38,7 +38,7 @@ The Hessian of the oscillator at the origin is positive definite, but that of th
 positive definite Hessians would accept the first and wrongly reject the second.
 
 * The function `H = q² / 2` (`parabolicHamiltonian`) is critical exactly along the line `q = 0`
-  (`fderiv_parabolicHamiltonian_eq_zero_iff`), with Hamiltonian vector field `X_H = (0, -q)`
+  (`fderiv_parabolicHamiltonian_eq_zero_iff`), with Hamiltonian vector field `X_H = (0, q)`
   (`hamiltonianVectorField_parabolicHamiltonian`). This linearization is nilpotent but not zero
   (`hamiltonianEnd_parabolicForm_mul_self`, `hamiltonianEnd_parabolicForm_ne_zero`), so its span
   contains no nonzero semisimple element
@@ -49,9 +49,9 @@ positive definite Hessians would accept the first and wrongly reject the second.
 
 **Four dimensions.** On `ℝ⁴ = (ℝ × ℝ) × (ℝ × ℝ)` with coordinates `((q₁, p₁), (q₂, p₂))` and
 `ω = dq₁ ∧ dp₁ + dq₂ ∧ dp₂`, let `f₁ = q₁ p₁ + q₂ p₂` and `f₂ = q₁ p₂ - q₂ p₁`
-(`focusFocusMap = (f₁, f₂)`). The Hamiltonian vector field of `f₁` is `+1` on `(q₁, q₂)` and `-1`
-on `(p₁, p₂)`, and that of `f₂` rotates both pairs, `(q₁, q₂) ↦ (-q₂, q₁)` and
-`(p₁, p₂) ↦ (-p₂, p₁)` (`hamiltonianVectorField_focusFocusFirst`,
+(`focusFocusMap = (f₁, f₂)`). The Hamiltonian vector field of `f₁` is `-1` on `(q₁, q₂)` and `+1`
+on `(p₁, p₂)`, and that of `f₂` rotates both pairs, `(q₁, q₂) ↦ (q₂, -q₁)` and
+`(p₁, p₂) ↦ (p₂, -p₁)` (`hamiltonianVectorField_focusFocusFirst`,
 `hamiltonianVectorField_focusFocusSecond`). These linearizations square to `1` and `-1`, a
 hyperbolic and an elliptic generator, and they commute
 (`hamiltonianEnd_focusFocusFirstForm_mul_self`, `hamiltonianEnd_focusFocusSecondForm_mul_self`,
@@ -151,22 +151,23 @@ theorem hamiltonianEnd_parabolicForm_apply (x : ℝ × ℝ) :
     ring
   · simp [QuadraticMap.polar, coe_parabolicForm, parabolicHamiltonian]
 
-/-- The Hamiltonian vector field of the oscillator is `X_H = (p, -q)`. -/
+/-- The Hamiltonian vector field of the oscillator is `X_H = (-p, q)`. -/
 theorem hamiltonianVectorField_ellipticHamiltonian (x : ℝ × ℝ) :
-    (stdSymplecticForm (V := ℝ)).hamiltonianVectorField ellipticHamiltonian x = (x.2, -x.1) := by
-  rw [← coe_ellipticForm, hamiltonianVectorField_quadraticForm, hamiltonianEnd_ellipticForm_apply]
+    (stdSymplecticForm (V := ℝ)).hamiltonianVectorField ellipticHamiltonian x = (-x.2, x.1) := by
+  rw [← coe_ellipticForm, hamiltonianVectorField_quadraticForm, LinearMap.neg_apply,
+    hamiltonianEnd_ellipticForm_apply, Prod.neg_mk, neg_neg]
 
-/-- The Hamiltonian vector field of the saddle is `X_H = (q, -p)`. -/
+/-- The Hamiltonian vector field of the saddle is `X_H = (-q, p)`. -/
 theorem hamiltonianVectorField_hyperbolicHamiltonian (x : ℝ × ℝ) :
-    (stdSymplecticForm (V := ℝ)).hamiltonianVectorField hyperbolicHamiltonian x = (x.1, -x.2) := by
-  rw [← coe_hyperbolicForm, hamiltonianVectorField_quadraticForm,
-    hamiltonianEnd_hyperbolicForm_apply]
+    (stdSymplecticForm (V := ℝ)).hamiltonianVectorField hyperbolicHamiltonian x = (-x.1, x.2) := by
+  rw [← coe_hyperbolicForm, hamiltonianVectorField_quadraticForm, LinearMap.neg_apply,
+    hamiltonianEnd_hyperbolicForm_apply, Prod.neg_mk, neg_neg]
 
-/-- The Hamiltonian vector field of `q² / 2` is `X_H = (0, -q)`. -/
+/-- The Hamiltonian vector field of `q² / 2` is `X_H = (0, q)`. -/
 theorem hamiltonianVectorField_parabolicHamiltonian (x : ℝ × ℝ) :
-    (stdSymplecticForm (V := ℝ)).hamiltonianVectorField parabolicHamiltonian x = (0, -x.1) := by
-  rw [← coe_parabolicForm, hamiltonianVectorField_quadraticForm,
-    hamiltonianEnd_parabolicForm_apply]
+    (stdSymplecticForm (V := ℝ)).hamiltonianVectorField parabolicHamiltonian x = (0, x.1) := by
+  rw [← coe_parabolicForm, hamiltonianVectorField_quadraticForm, LinearMap.neg_apply,
+    hamiltonianEnd_parabolicForm_apply, Prod.neg_mk, neg_zero, neg_neg]
 
 /-- The linearization of the oscillator squares to `-1`: its eigenvalues are `± i`. -/
 theorem hamiltonianEnd_ellipticForm_mul_self :
@@ -361,20 +362,22 @@ theorem hamiltonianEnd_focusFocusSecondForm_apply (y : (ℝ × ℝ) × (ℝ × �
   rcases c with c | c <;> fin_cases c <;>
     simp [QuadraticMap.polar, coe_focusFocusSecondForm, focusFocusSecond] <;> ring
 
-/-- The Hamiltonian vector field of `f₁ = q₁ p₁ + q₂ p₂` is `+1` on `(q₁, q₂)` and `-1` on
+/-- The Hamiltonian vector field of `f₁ = q₁ p₁ + q₂ p₂` is `-1` on `(q₁, q₂)` and `+1` on
 `(p₁, p₂)`. -/
 theorem hamiltonianVectorField_focusFocusFirst (y : (ℝ × ℝ) × (ℝ × ℝ)) :
     planeProdForm.hamiltonianVectorField focusFocusFirst y =
-      ((y.1.1, -y.1.2), (y.2.1, -y.2.2)) := by
-  rw [← coe_focusFocusFirstForm, hamiltonianVectorField_quadraticForm,
+      ((-y.1.1, y.1.2), (-y.2.1, y.2.2)) := by
+  rw [← coe_focusFocusFirstForm, hamiltonianVectorField_quadraticForm, LinearMap.neg_apply,
     hamiltonianEnd_focusFocusFirstForm_apply]
+  simp only [Prod.neg_mk, neg_neg]
 
 /-- The Hamiltonian vector field of `f₂ = q₁ p₂ - q₂ p₁` rotates both pairs of coordinates. -/
 theorem hamiltonianVectorField_focusFocusSecond (y : (ℝ × ℝ) × (ℝ × ℝ)) :
     planeProdForm.hamiltonianVectorField focusFocusSecond y =
-      ((-y.2.1, -y.2.2), (y.1.1, y.1.2)) := by
-  rw [← coe_focusFocusSecondForm, hamiltonianVectorField_quadraticForm,
+      ((y.2.1, y.2.2), (-y.1.1, -y.1.2)) := by
+  rw [← coe_focusFocusSecondForm, hamiltonianVectorField_quadraticForm, LinearMap.neg_apply,
     hamiltonianEnd_focusFocusSecondForm_apply]
+  simp only [Prod.neg_mk, neg_neg]
 
 /-- The linearization of `f₁` squares to `1`: it is a hyperbolic generator. -/
 theorem hamiltonianEnd_focusFocusFirstForm_mul_self :

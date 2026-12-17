@@ -16,8 +16,8 @@ import Mathlib.MeasureTheory.Measure.Haar.NormedSpace
 # Curvature and energy of the pair-of-pants perturbation on its ends
 
 The energy of a solution of the perturbed Cauchy–Riemann equation `(du - X_K)^{0,1} = 0` is its
-symplectic area, plus the boundary integral of `K(u)`, minus the integral of the curvature
-`R_K = ∂_s K_t - ∂_t K_s - {K_s, K_t}` (`TauCeti.SymplecticForm.integral_floerEnergyDensity`).
+symplectic area, minus the boundary integral of `K(u)`, plus the integral of the curvature
+`R_K = ∂_s K_t - ∂_t K_s + {K_s, K_t}` (`TauCeti.SymplecticForm.integral_floerEnergyDensity`).
 An energy bound for the pair-of-pants product therefore needs a bound on `∫ sup_x |R_K|` which
 does not depend on how far out the ends are cut off.
 
@@ -46,8 +46,9 @@ The components `K_s` and `K_t` of the perturbation in end coordinates are
   integrated curvature along any map over a rectangle `[a₁, b₁] × [a₂, b₂]` in the end is at most
   `∫_{a₂}^{b₂} h`, uniformly in `a₁` and `b₁`.
 * `TauCeti.SymplecticForm.abs_integral_floerEnergyDensity_pairOfPantsEndComponent_sub_le`:
-  consequently the Floer energy over such a rectangle differs from the symplectic area plus the
-  Hamiltonian boundary terms `∫ β(±s - 1) H_q(t, u(s, t)) dt` at its two ends by at most `∫ h`.
+  consequently the Floer energy over such a rectangle differs from the symplectic area minus the
+  difference of the Hamiltonian boundary terms `∫ β(±s - 1) H_q(t, u(s, t)) dt` at its two ends
+  by at most `∫ h`.
 
 ## References
 
@@ -187,8 +188,8 @@ theorem integral_abs_hamiltonianCurvature_pairOfPantsEndComponent_le (ω : Sympl
 /-- **Uniform energy estimate on an end.** Let `H_q` be `C¹` and let `h` bound it on `[a₂, b₂]`,
 uniformly on the target. For a map `u` which is `C¹` near a rectangle `[a₁, b₁] × [a₂, b₂]` in the
 part `±s > 0` of the end `q`, the Floer energy of `u` over the rectangle for the pair-of-pants
-perturbation differs from its symplectic area plus the Hamiltonian boundary terms
-`∫ β(±s - 1) H_q(t, u(s, t)) dt` at `s = b₁` and `s = a₁` by at most `∫_{a₂}^{b₂} h`,
+perturbation differs from its symplectic area minus the difference of the Hamiltonian boundary
+terms `∫ β(±s - 1) H_q(t, u(s, t)) dt` at `s = b₁` and `s = a₁` by at most `∫_{a₂}^{b₂} h`,
 independently of `a₁` and `b₁`. -/
 theorem abs_integral_floerEnergyDensity_pairOfPantsEndComponent_sub_le (ω : SymplecticForm V)
     (hH : Periodic (H q) 1) (hHs : ContDiff ℝ 1 (uncurry (H q))) {U : Set (ℝ × ℝ)}
@@ -197,7 +198,7 @@ theorem abs_integral_floerEnergyDensity_pairOfPantsEndComponent_sub_le (ω : Sym
     (hh : ∀ t ∈ Icc a.2 b.2, ∀ x, |H q t x| ≤ h t) (hhi : IntegrableOn h (Icc a.2 b.2)) :
     |(∫ z in Icc a b,
         ω.floerEnergyDensity (pairOfPantsEndComponent H q 1) (pairOfPantsEndComponent H q I) u z) -
-      ((∫ z in Icc a b, ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag)) +
+      ((∫ z in Icc a b, ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag)) -
         ((∫ t in a.2..b.2, smoothTransition (q.endSign * b.1 - 1) * H q t (u (b.1, t))) -
           ∫ t in a.2..b.2, smoothTransition (q.endSign * a.1 - 1) * H q t (u (a.1, t))))| ≤
       ∫ t in Icc a.2 b.2, h t := by
@@ -232,7 +233,7 @@ theorem abs_integral_floerEnergyDensity_pairOfPantsEndComponent_sub_le (ω : Sym
       ∫ t in a.2..b.2, smoothTransition (q.endSign * a.1 - 1) * H q t (u (a.1, t)) :=
     intervalIntegral.integral_congr fun t _ ↦
       pairOfPantsEndComponent_I_of_pos (z := (a.1, t)) hH ha _
-  rw [hs₁, hs₂, ht₁, ht₂, zero_add, sub_zero, sub_sub_cancel_left, abs_neg]
+  rw [hs₁, hs₂, ht₁, ht₂, zero_add, sub_zero, add_sub_cancel_left]
   have hHd (t : ℝ) (_ : t ∈ Icc a.2 b.2) (x : V) : DifferentiableAt ℝ (fun t ↦ H q t x) t :=
     (hHs.comp (contDiff_id.prodMk contDiff_const)).differentiable one_ne_zero t
   exact abs_integral_le_integral_abs.trans

@@ -14,7 +14,7 @@ public import TauCeti.Topology.ComplexProjectiveSpace.Plucker
 
 Identify `𝔲(n + 1)*` with the Hermitian matrices by the trace pairing `⟨H, X⟩ = -i tr(H X)`. The
 coadjoint orbit of `U(n + 1)` through `⟨diag(0, 1, …, 1), ·⟩` is the orbit of rank-`n` projectors,
-the Grassmannian of hyperplanes `W` of `ℂⁿ⁺¹`, with the inclusion moment map `W ↦ ⟨Π_W, ·⟩` and its
+the Grassmannian of hyperplanes `W` of `ℂⁿ⁺¹`, with the inclusion `W ↦ ⟨Π_W, ·⟩` and its
 Kirillov–Kostant–Souriau form `σ`. The orbit is already `CPⁿ` with `+2π ω_FS`, through a
 diffeomorphism `Φ` passing from a line `L` to the hyperplane `L^⊥`
 (`exists_diffeomorph_mpullback_two_pi_smul_eq_coadjointOrbitForm`, in the namespace

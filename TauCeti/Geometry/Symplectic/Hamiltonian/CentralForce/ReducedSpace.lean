@@ -51,7 +51,7 @@ The diffeomorphism is obtained from the recognition of reduced spaces
   `⟪q, p⟫` and imaginary part `L`, so the rotation by `q / q'` carries `(q', p')` to `(q, p)`.
 * **The forms.** Along any smooth map `f` into the punctured phase space of an inner product
   plane on which the angular momentum is constant, `f^* ω₀ = (r, p_r)^* (dr ∧ dp_r)`
-  (`TauCeti.mpullback_stdSymplecticForm_of_angularMomentum_eq`): in the global polar canonical
+  (`TauCeti.mpullback_canSymplecticForm_of_angularMomentum_eq`): in the global polar canonical
   coordinates `(r, p_r, θ, L)` of `TauCeti.polarCanonicalDiffeomorph`, the standard form is
   `dr ∧ dp_r + dθ ∧ dL`, and `dL` pulls back to zero.
 
@@ -102,7 +102,7 @@ local notation "𝕄" => puncturedPhaseSpace ℂ
 
 /-- The phase space `T*(0, ∞) = (0, ∞) × ℝ` of the radial motion, with coordinates `(r, p_r)`: an
 open subset of `ℝ × ℝ`. Its area form `dr ∧ dp_r` is the pullback of
-`stdSymplecticForm (V := ℝ)` along `Subtype.val`, in the statements that use it. -/
+`canSymplecticForm (V := ℝ)` along `Subtype.val`, in the statements that use it. -/
 def radialPhaseSpace : TopologicalSpace.Opens (ℝ × ℝ) :=
   ⟨{x | 0 < x.1}, isOpen_lt continuous_const continuous_fst⟩
 
@@ -114,7 +114,7 @@ theorem mem_radialPhaseSpace {x : ℝ × ℝ} : x ∈ radialPhaseSpace ↔ 0 < x
 
 /-- The standard symplectic form of the punctured planar phase space. -/
 local notation "σL" => SmoothForm.mpullback (Subtype.val : 𝕄 → ℂ × ℂ) contMDiff_subtypeVal
-  (SymplecticForm.constSmooth (stdSymplecticForm (V := ℂ)))
+  (SymplecticForm.constSmooth (canSymplecticForm (V := ℂ)))
 
 /-- The rotational moment map. -/
 local notation "μL" => fun x : 𝕄 ↦ angularMomentum 1 I (x : ℂ × ℂ) • imCircleLieAlgebra
@@ -226,7 +226,7 @@ private theorem exists_reducedSpace_diffeomorph :
             (h.isSmoothEmbedding_coe_levelSubMulAction hreg hn).contMDiff (σL) →
         SmoothForm.mpullback Φ Φ.contMDiff
           (SmoothForm.mpullback (Subtype.val : radialPhaseSpace → ℝ × ℝ) contMDiff_subtypeVal
-            (SymplecticForm.constSmooth (stdSymplecticForm (V := ℝ)))) = η := by
+            (SymplecticForm.constSmooth (canSymplecticForm (V := ℝ)))) = η := by
   let := h.levelSubMulActionChartedSpace (ℓ • imCircleLieAlgebra) hreg hn
   have := h.isManifold_levelSubMulAction hreg hn
   let := h.orbitRelQuotientChartedSpace (ℓ • imCircleLieAlgebra) hreg hn d
@@ -243,10 +243,10 @@ private theorem exists_reducedSpace_diffeomorph :
   -- Along the level, `σ` is `dr ∧ dp_r`.
   have hpΨ : SmoothForm.mpullback _ hΨ
       (SmoothForm.mpullback (Subtype.val : radialPhaseSpace → ℝ × ℝ) contMDiff_subtypeVal
-        (SymplecticForm.constSmooth (stdSymplecticForm (V := ℝ)))) =
+        (SymplecticForm.constSmooth (canSymplecticForm (V := ℝ)))) =
       SmoothForm.mpullback _ hp.contMDiff η₀ := by
     rw [hη₀, SmoothForm.mpullback_mpullback,
-      mpullback_stdSymplecticForm_of_angularMomentum_eq Complex.orthonormalBasisOneI hι
+      mpullback_canSymplecticForm_of_angularMomentum_eq Complex.orthonormalBasisOneI hι
         fun z ↦ by simpa [Complex.coe_orthonormalBasisOneI] using
           mem_levelSubMulAction_angularMomentum_iff.1 z.property]
     -- Both sides pull back along `z ↦ radialProjection z`, through `radialPhaseSpace` or not.
@@ -322,7 +322,7 @@ theorem mpullback_angularMomentumReducedSpaceDiffeomorph :
       SmoothForm.mpullback (angularMomentumReducedSpaceDiffeomorph h hreg hn d)
           (angularMomentumReducedSpaceDiffeomorph h hreg hn d).contMDiff
           (SmoothForm.mpullback (Subtype.val : radialPhaseSpace → ℝ × ℝ) contMDiff_subtypeVal
-            (SymplecticForm.constSmooth (stdSymplecticForm (V := ℝ)))) = η :=
+            (SymplecticForm.constSmooth (canSymplecticForm (V := ℝ)))) = η :=
   (exists_reducedSpace_diffeomorph hreg hn d).choose_spec.2
 
 /-- **Reduction of planar central forces: the reduced Hamiltonian.** On the level of angular

@@ -34,7 +34,7 @@ Two inputs combine.
   `TauCeti.SmoothTwoForm.IsNondegenerate`,
   `abs_integral_floerEnergyDensity_cappedExchangePerturbation_sub_le`) bounds the Floer energy
   over `S` by its topological part
-  `∫_S u^*ω + ∫₀¹ H_1(t, x_1(t)) dt - ∫₀¹ H_∞(t, x_∞(t)) dt` plus `B_0 + (B_0 + B_1 + B_∞)`, for
+  `∫_S u^*ω - ∫₀¹ H_1(t, x_1(t)) dt + ∫₀¹ H_∞(t, x_∞(t)) dt` plus `B_0 + (B_0 + B_1 + B_∞)`, for
   `|H_q| ≤ B_q`, uniformly in `c`. Since the energy density of a solution is nonnegative where the
   structures are tamed, and the capped puncture is a null set, this bounds the energy over every
   part of the capped domain.
@@ -142,7 +142,7 @@ input-exchange family capped at `0` with neck length `L`, with `cₖ ∈ C`. Sup
 `uₖ` along the input end at `1` and along the output end recentred at `cₖ` converge pointwise to
 loops `x₁ₖ` and `x_∞ₖ`, that the energy and area densities of `uₖ` are integrable over
 `S = ℂ ∖ {0, 1}`, that the topological energy
-`∫_S uₖ^*ω + ∫₀¹ H_1(t, x₁ₖ(t)) dt - ∫₀¹ H_∞(t, x_∞ₖ(t)) dt` is at most `A`, and that
+`∫_S uₖ^*ω - ∫₀¹ H_1(t, x₁ₖ(t)) dt + ∫₀¹ H_∞(t, x_∞ₖ(t)) dt` is at most `A`, and that
 `uₖ(Ω) ⊆ K` for an open `Ω ⊆ D`. Then there are a subsequence `ψ`, a limit `c₀ ∈ C` of
 `c_{ψ n}`, a finite set `Z ⊆ Ω` with `#Z * δ ≤ A + (B_0 + (B_0 + B_1 + B_∞))`, and a map `v`,
 continuous on `Ω \ Z` with values in `K`, such that along `ψ` every disc about a point of `Z`
@@ -190,8 +190,8 @@ theorem exists_pos_forall_tendsto_tendstoLocallyUniformlyOn_subseq_off_finset_ca
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) thricePuncturedSphereReal) →
       (∀ k, (∫ z in thricePuncturedSphereReal, (SmoothBundleForm.eval₂ ω (u k z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineReal)
-        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) +
-          (∫ t in (0 : ℝ)..1, H one t (x₁ k t)) - (∫ t in (0 : ℝ)..1, H inf t (xinf k t)) ≤
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u k) z stdComplexLineImag) : ℝ)) -
+          (∫ t in (0 : ℝ)..1, H one t (x₁ k t)) + (∫ t in (0 : ℝ)..1, H inf t (xinf k t)) ≤
         A) →
       (∀ k, MapsTo (u k) Ω K) →
       ∃ (ψ : ℕ → ℕ) (c₀ : ℝ) (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M), StrictMono ψ ∧ c₀ ∈ C ∧

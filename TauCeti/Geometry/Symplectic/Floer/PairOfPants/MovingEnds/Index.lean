@@ -24,7 +24,7 @@ sphere with moving input ends has input ends with centers `c i` and nonzero scal
 output end at `∞`; it is the plane minus the centers, `U = ℂ ∖ {c i}`, with the Hamiltonian
 perturbation `TauCeti.Floer.puncturedSpherePerturbation`. The members of the associativity family
 of the pair-of-pants product are Floer data on such spheres. Put on the input end `i` the
-quadratic Hamiltonian `(b_i / 2) ‖y‖²` and on the output end `(b_∞ / 2) ‖y‖²`. For slopes outside
+quadratic Hamiltonian `-(b_i / 2) ‖y‖²` and on the output end `-(b_∞ / 2) ‖y‖²`. For slopes outside
 `2πℤ` the origin is a nondegenerate one-periodic orbit at every end, and the constant map `0`
 solves the Floer equation of these data. As for the Fredholm theory of these spheres, the input
 discs `‖w - c i‖ < ‖a i‖ / 2` are taken pairwise disjoint and inside the disc `‖w‖ ≤ 2 exp (2π)`.
@@ -102,8 +102,8 @@ have nonzero scales `a i`, with pairwise disjoint discs `‖w - c i‖ < ‖a i�
 `‖w‖ ≤ 2 exp (2π)`, and let the slopes satisfy `-2π < b_i < 0` on every input end and
 `-2π < b_∞ < 0` on the output end. Along the constant map `0`, the realization
 `D : W^{1,2}_0(U, F) → L²(U, F)`, `U = ℂ ∖ {c i}`, of the linearized operator of the perturbation
-`TauCeti.Floer.puncturedSpherePerturbation` of the Hamiltonians `(b_i / 2) ‖y‖²` and
-`(b_∞ / 2) ‖y‖²` is bijective. -/
+`TauCeti.Floer.puncturedSpherePerturbation` of the Hamiltonians `-(b_i / 2) ‖y‖²` and
+`-(b_∞ / 2) ‖y‖²` is bijective. -/
 theorem bijective_floerConformalSobolevOperator_movingEnds_div_two_mul_norm_sq
     (ha : ∀ i, a i ≠ 0) (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
     (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) {b : ι → ℝ} {bout : ℝ}
@@ -112,10 +112,10 @@ theorem bijective_floerConformalSobolevOperator_movingEnds_div_two_mul_norm_sq
     Bijective ((imInnerSymplecticForm F).floerConformalSobolevOperator
       {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠ c i} (movingEndsWeight c)
       (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
-        (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
-        (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
+      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2)
+        (fun _ y ↦ -bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2)
+        (fun _ y ↦ -bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
       (fun _ ↦ 0)) :=
   ⟨injective_floerConformalSobolevOperator_movingEnds_div_two_mul_norm_sq ha hsep hout
       (fun i ↦ (hb₀ i).le) hbout.le,
@@ -129,8 +129,8 @@ theorem bijective_floerConformalSobolevOperator_movingEnds_div_two_mul_norm_sq
 /-- **The quadratic model on a sphere with moving input ends has index zero.** For slopes
 `-2π < b_i < 0` on every input end and `-2π < b_∞ < 0` on the output end, the realization
 `D : W^{1,2}_0(U, F) → L²(U, F)` of the linearized operator of the perturbation
-`TauCeti.Floer.puncturedSpherePerturbation` of the Hamiltonians `(b_i / 2) ‖y‖²` and
-`(b_∞ / 2) ‖y‖²` along the constant map `0` has index `0`. -/
+`TauCeti.Floer.puncturedSpherePerturbation` of the Hamiltonians `-(b_i / 2) ‖y‖²` and
+`-(b_∞ / 2) ‖y‖²` along the constant map `0` has index `0`. -/
 theorem index_floerConformalSobolevOperator_movingEnds_div_two_mul_norm_sq
     (ha : ∀ i, a i ≠ 0) (hsep : Pairwise fun i j ↦ ‖a i‖ / 2 + ‖a j‖ / 2 ≤ ‖c i - c j‖)
     (hout : ∀ i, ‖c i‖ + ‖a i‖ / 2 ≤ 2 * Real.exp (2 * π)) {b : ι → ℝ} {bout : ℝ}
@@ -139,10 +139,10 @@ theorem index_floerConformalSobolevOperator_movingEnds_div_two_mul_norm_sq
     ((imInnerSymplecticForm F).floerConformalSobolevOperator
       {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠ c i} (movingEndsWeight c)
       (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
-        (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
-        (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
+      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2)
+        (fun _ y ↦ -bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2)
+        (fun _ y ↦ -bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
       (fun _ ↦ 0)).index = 0 :=
   ContinuousLinearMap.index_eq_zero_of_bijective _
     (bijective_floerConformalSobolevOperator_movingEnds_div_two_mul_norm_sq ha hsep hout hb₀ hb
@@ -165,26 +165,26 @@ private theorem isFredholm_and_index_eq_of_movingEnds_map_div_two_mul_norm_sq
     ((imInnerSymplecticForm F).floerConformalSobolevOperator
       {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠ c i} (movingEndsWeight c)
       (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
-        (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
-        (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
+      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2)
+        (fun _ y ↦ -bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2)
+        (fun _ y ↦ -bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
       u).IsFredholm ∧
     ((imInnerSymplecticForm F).floerConformalSobolevOperator
       {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠ c i} (movingEndsWeight c)
       (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
-        (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
-        (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
+      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2)
+        (fun _ y ↦ -bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2)
+        (fun _ y ↦ -bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
       u).index =
     ((imInnerSymplecticForm F).floerConformalSobolevOperator
       {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠ c i} (movingEndsWeight c)
       (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
-        (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
-        (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
+      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2)
+        (fun _ y ↦ -bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2)
+        (fun _ y ↦ -bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
       (fun _ ↦ 0)).index := by
   -- The end data of the model: the Hamiltonians, their constant orbits `0`, nondegenerate, and the
   -- standard structure, compatible with `ω`.
@@ -201,7 +201,7 @@ private theorem isFredholm_and_index_eq_of_movingEnds_map_div_two_mul_norm_sq
   have hF (z : ℝ × ℝ) :=
     isComplexLinearMap_perturbedFDeriv_movingEnds_div_two_mul_norm_sq_of_eventuallyEq_zero
       (F := F) (c := c) ha b bout (z := z) EventuallyEq.rfl
-  have h₀ (i : ι) := tendstoUniformly_and_sliceDefect_comp_of_eventuallyEq_const (hx (b i))
+  have h₀ (i : ι) := tendstoUniformly_and_sliceDefect_comp_of_eventuallyEq_const (hx (-b i))
     (contDiff_realChart (n := 1) (f := fun z ↦ c i + a i * zero.cylindricalEndLift z)
       (by fun_prop)).continuous (u := fun _ ↦ (0 : F)) (a := 2) fun _ _ ↦ EventuallyEq.rfl
   have h₀out := tendstoUniformly_and_sliceDefect_comp_of_eventuallyEq_const hxout
@@ -210,8 +210,8 @@ private theorem isFredholm_and_index_eq_of_movingEnds_map_div_two_mul_norm_sq
   have hF₀ := isFredholm_floerConformalSobolevOperator_movingEnds_div_two_mul_norm_sq (F := F) ha
     hsep hout hb' hbout'
   exact ⟨(isFredholm_floerConformalSobolevOperator_iff_of_movingEnds_map _ (fun _ _ ↦ rfl)
-    (fun i ↦ hHs (b i)) (fun _ ↦ rfl) (hHs bout) ha hsep hout hX (x := fun _ _ ↦ 0)
-    (fun i ↦ hx (b i)) hnd (Je := fun _ _ _ ↦ AlmostComplexStructure.ofComplexModule F)
+    (fun i ↦ hHs (-b i)) (fun _ ↦ rfl) (hHs (-bout)) ha hsep hout hX (x := fun _ _ ↦ 0)
+    (fun i ↦ hx (-b i)) hnd (Je := fun _ _ _ ↦ AlmostComplexStructure.ofComplexModule F)
     (fun _ ↦ contDiff_const) (fun _ _ ↦ hi) hXout hxout hndout
     (Jout := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) contDiff_const (fun _ ↦ hi)
     (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) (fun _ _ _ ↦ rfl) (fun _ _ ↦ rfl)
@@ -221,8 +221,8 @@ private theorem isFredholm_and_index_eq_of_movingEnds_map_div_two_mul_norm_sq
     (fun _ _ ↦ hF _) (fun i ↦ (h₀ i).1.tendstoUniformlyOn) (fun i ↦ (h₀ i).2.tendstoUniformlyOn)
     h₀out.1.tendstoUniformlyOn h₀out.2.tendstoUniformlyOn).2 hF₀,
     index_floerConformalSobolevOperator_eq_of_movingEnds_map _ (fun _ _ ↦ rfl)
-    (fun i ↦ hHs (b i)) (fun _ ↦ rfl) (hHs bout) ha hsep hout hX (x := fun _ _ ↦ 0)
-    (fun i ↦ hx (b i)) hnd (Je := fun _ _ _ ↦ AlmostComplexStructure.ofComplexModule F)
+    (fun i ↦ hHs (-b i)) (fun _ ↦ rfl) (hHs (-bout)) ha hsep hout hX (x := fun _ _ ↦ 0)
+    (fun i ↦ hx (-b i)) hnd (Je := fun _ _ _ ↦ AlmostComplexStructure.ofComplexModule F)
     (fun _ ↦ contDiff_const) (fun _ _ ↦ hi) hXout hxout hndout
     (Jout := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) contDiff_const (fun _ ↦ hi)
     (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) (fun _ _ _ ↦ rfl) (fun _ _ ↦ rfl)
@@ -260,27 +260,27 @@ private theorem isFredholm_and_index_eq_of_movingEnds_data_div_two_mul_norm_sq
       ContDiffAt ℝ 2 (uncurry Kt) (z, u z))
     (hK : ∀ i (ζ : ℝ × ℝ), 2 < ζ.1 →
       Ks (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) = (fun y ↦
-          puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
-            (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm
+          puncturedSpherePerturbation c a (fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2)
+            (fun _ y ↦ -bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm
               (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)) y 1) ∧
         Kt (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) = fun y ↦
-          puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
-            (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm
+          puncturedSpherePerturbation c a (fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2)
+            (fun _ y ↦ -bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm
               (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)) y I)
     (hKout : ∀ ζ : ℝ × ℝ, 2 < ζ.1 →
       Ks (positiveEndChart inf ζ) = (fun y ↦ puncturedSpherePerturbation c a
-          (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2) (fun _ y ↦ bout / 2 * ‖y‖ ^ 2)
+          (fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2) (fun _ y ↦ -bout / 2 * ‖y‖ ^ 2)
           (equivRealProdCLM.symm (positiveEndChart inf ζ)) y 1) ∧
         Kt (positiveEndChart inf ζ) = fun y ↦ puncturedSpherePerturbation c a
-          (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2) (fun _ y ↦ bout / 2 * ‖y‖ ^ 2)
+          (fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2) (fun _ y ↦ -bout / 2 * ‖y‖ ^ 2)
           (equivRealProdCLM.symm (positiveEndChart inf ζ)) y I)
     (hFu : ((imInnerSymplecticForm F).floerConformalSobolevOperator
   {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠ c i} (movingEndsWeight c)
   (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-  (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
-    (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
-  (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
-    (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
+  (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2)
+    (fun _ y ↦ -bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
+  (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2)
+    (fun _ y ↦ -bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
   u).IsFredholm) :
     ((imInnerSymplecticForm F).floerConformalSobolevOperator
       {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠ c i} (movingEndsWeight c)
@@ -291,10 +291,10 @@ private theorem isFredholm_and_index_eq_of_movingEnds_data_div_two_mul_norm_sq
     ((imInnerSymplecticForm F).floerConformalSobolevOperator
       {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠ c i} (movingEndsWeight c)
       (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
-        (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
-        (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
+      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2)
+        (fun _ y ↦ -bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2)
+        (fun _ y ↦ -bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
       u).index := by
   -- The end data of the model: the Hamiltonians, their constant orbits `0`, nondegenerate, and the
   -- standard structure, compatible with `ω`.
@@ -315,14 +315,14 @@ private theorem isFredholm_and_index_eq_of_movingEnds_data_div_two_mul_norm_sq
   have hFout (ζ : ℝ × ℝ) (hζ : 2 < ζ.1) :=
     isComplexLinearMap_perturbedFDeriv_movingEnds_div_two_mul_norm_sq_of_eventuallyEq_zero
       (F := F) (c := c) ha b bout (hurout ζ hζ)
-  have hlim (i : ι) := tendstoUniformly_and_sliceDefect_comp_of_eventuallyEq_const (hx (b i))
+  have hlim (i : ι) := tendstoUniformly_and_sliceDefect_comp_of_eventuallyEq_const (hx (-b i))
     (contDiff_realChart (n := 1) (f := fun z ↦ c i + a i * zero.cylindricalEndLift z)
       (by fun_prop)).continuous (hur i)
   have hlimout := tendstoUniformly_and_sliceDefect_comp_of_eventuallyEq_const hxout
     (contDiff_positiveEndChart inf 1).continuous hurout
   exact ⟨(isFredholm_floerConformalSobolevOperator_iff_of_movingEnds_data _ (fun _ _ ↦ rfl)
-    (fun i ↦ hHs (b i)) (fun _ ↦ rfl) (hHs bout) ha hsep hout hX (x := fun _ _ ↦ 0)
-    (fun i ↦ hx (b i)) hnd (Je := fun _ _ _ ↦ AlmostComplexStructure.ofComplexModule F)
+    (fun i ↦ hHs (-b i)) (fun _ ↦ rfl) (hHs (-bout)) ha hsep hout hX (x := fun _ _ ↦ 0)
+    (fun i ↦ hx (-b i)) hnd (Je := fun _ _ _ ↦ AlmostComplexStructure.ofComplexModule F)
     (fun _ ↦ contDiff_const) (fun _ _ ↦ hi) hXout hxout hndout
     (Jout := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) contDiff_const (fun _ ↦ hi)
     (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) (J' := J) (fun _ _ _ ↦ rfl)
@@ -332,8 +332,8 @@ private theorem isFredholm_and_index_eq_of_movingEnds_data_div_two_mul_norm_sq
     (fun i ↦ (hlim i).1.tendstoUniformlyOn) (fun i ↦ (hlim i).2.tendstoUniformlyOn)
     hlimout.1.tendstoUniformlyOn hlimout.2.tendstoUniformlyOn).1 hFu,
     index_floerConformalSobolevOperator_eq_of_movingEnds_data _ (fun _ _ ↦ rfl)
-    (fun i ↦ hHs (b i)) (fun _ ↦ rfl) (hHs bout) ha hsep hout hX (x := fun _ _ ↦ 0)
-    (fun i ↦ hx (b i)) hnd (Je := fun _ _ _ ↦ AlmostComplexStructure.ofComplexModule F)
+    (fun i ↦ hHs (-b i)) (fun _ ↦ rfl) (hHs (-bout)) ha hsep hout hX (x := fun _ _ ↦ 0)
+    (fun i ↦ hx (-b i)) hnd (Je := fun _ _ _ ↦ AlmostComplexStructure.ofComplexModule F)
     (fun _ ↦ contDiff_const) (fun _ _ ↦ hi) hXout hxout hndout
     (Jout := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) contDiff_const (fun _ ↦ hi)
     (J := fun _ _ ↦ AlmostComplexStructure.ofComplexModule F) (J' := J) (fun _ _ _ ↦ rfl)
@@ -351,7 +351,7 @@ Let `F` be a finite-dimensional complex inner product space with the symplectic 
 with the quadratic model beyond `s = 2` in the chart `ψ_i = realChart (z ↦ c i + a i φ₀(z))` of
 every input end and in the positive end chart `φ'_∞` of the output end: there `J` is the complex
 structure `i`, `(K_s, K_t)` is the perturbation `TauCeti.Floer.puncturedSpherePerturbation` of the
-Hamiltonians `(b_i / 2) ‖y‖²` and `(b_∞ / 2) ‖y‖²`, and `u` vanishes near every point. Let `J`
+Hamiltonians `-(b_i / 2) ‖y‖²` and `-(b_∞ / 2) ‖y‖²`, and `u` vanishes near every point. Let `J`
 tame `ω`, be `C¹` along `u` and compatible with `ω` along `u`, let `u` be `C¹` and `(K_s, K_t)` be
 `C²` along `u`. Then the realization `D_u : W^{1,2}_0(U, F) → L²(U, F)` of the linearized Floer
 operator of `(J, K_s, K_t)` along `u` is Fredholm, of the index of the model operator along the
@@ -381,19 +381,19 @@ theorem isFredholm_floerConformalSobolevOperator_and_index_eq_of_movingEnds_div_
       ContDiffAt ℝ 2 (uncurry Kt) (z, u z))
     (hK : ∀ i (ζ : ℝ × ℝ), 2 < ζ.1 →
       Ks (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) = (fun y ↦
-          puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
-            (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm
+          puncturedSpherePerturbation c a (fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2)
+            (fun _ y ↦ -bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm
               (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)) y 1) ∧
         Kt (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) = fun y ↦
-          puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
-            (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm
+          puncturedSpherePerturbation c a (fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2)
+            (fun _ y ↦ -bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm
               (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)) y I)
     (hKout : ∀ ζ : ℝ × ℝ, 2 < ζ.1 →
       Ks (positiveEndChart inf ζ) = (fun y ↦ puncturedSpherePerturbation c a
-          (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2) (fun _ y ↦ bout / 2 * ‖y‖ ^ 2)
+          (fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2) (fun _ y ↦ -bout / 2 * ‖y‖ ^ 2)
           (equivRealProdCLM.symm (positiveEndChart inf ζ)) y 1) ∧
         Kt (positiveEndChart inf ζ) = fun y ↦ puncturedSpherePerturbation c a
-          (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2) (fun _ y ↦ bout / 2 * ‖y‖ ^ 2)
+          (fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2) (fun _ y ↦ -bout / 2 * ‖y‖ ^ 2)
           (equivRealProdCLM.symm (positiveEndChart inf ζ)) y I) :
     ((imInnerSymplecticForm F).floerConformalSobolevOperator
       {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠ c i} (movingEndsWeight c)
@@ -404,10 +404,10 @@ theorem isFredholm_floerConformalSobolevOperator_and_index_eq_of_movingEnds_div_
     ((imInnerSymplecticForm F).floerConformalSobolevOperator
       {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠ c i} (movingEndsWeight c)
       (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
-        (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
-        (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
+      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2)
+        (fun _ y ↦ -bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x 1)
+      (fun z x ↦ puncturedSpherePerturbation c a (fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2)
+        (fun _ y ↦ -bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm z) x I)
       fun _ ↦ 0).index := by
   -- First move the map from `0` to `u` for the model data, then the data along `u`.
   obtain ⟨hFu, hmap⟩ := isFredholm_and_index_eq_of_movingEnds_map_div_two_mul_norm_sq ha hsep hout
@@ -452,19 +452,19 @@ theorem index_floerConformalSobolevOperator_eq_zero_of_movingEnds_div_two_mul_no
       ContDiffAt ℝ 2 (uncurry Kt) (z, u z))
     (hK : ∀ i (ζ : ℝ × ℝ), 2 < ζ.1 →
       Ks (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) = (fun y ↦
-          puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
-            (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm
+          puncturedSpherePerturbation c a (fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2)
+            (fun _ y ↦ -bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm
               (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)) y 1) ∧
         Kt (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ) = fun y ↦
-          puncturedSpherePerturbation c a (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2)
-            (fun _ y ↦ bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm
+          puncturedSpherePerturbation c a (fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2)
+            (fun _ y ↦ -bout / 2 * ‖y‖ ^ 2) (equivRealProdCLM.symm
               (realChart (fun z ↦ c i + a i * zero.cylindricalEndLift z) ζ)) y I)
     (hKout : ∀ ζ : ℝ × ℝ, 2 < ζ.1 →
       Ks (positiveEndChart inf ζ) = (fun y ↦ puncturedSpherePerturbation c a
-          (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2) (fun _ y ↦ bout / 2 * ‖y‖ ^ 2)
+          (fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2) (fun _ y ↦ -bout / 2 * ‖y‖ ^ 2)
           (equivRealProdCLM.symm (positiveEndChart inf ζ)) y 1) ∧
         Kt (positiveEndChart inf ζ) = fun y ↦ puncturedSpherePerturbation c a
-          (fun i _ y ↦ b i / 2 * ‖y‖ ^ 2) (fun _ y ↦ bout / 2 * ‖y‖ ^ 2)
+          (fun i _ y ↦ -b i / 2 * ‖y‖ ^ 2) (fun _ y ↦ -bout / 2 * ‖y‖ ^ 2)
           (equivRealProdCLM.symm (positiveEndChart inf ζ)) y I) :
     ((imInnerSymplecticForm F).floerConformalSobolevOperator
       {z : ℝ × ℝ | ∀ i, equivRealProdCLM.symm z ≠ c i} (movingEndsWeight c)

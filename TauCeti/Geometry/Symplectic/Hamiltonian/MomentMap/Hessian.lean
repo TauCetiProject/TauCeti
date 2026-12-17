@@ -35,14 +35,14 @@ Hessian of `μ^ξ` at such a point `p` from the isotropy representation of `T_ξ
 
 Every `exp (t ξ)` fixes `p`, so its differential `d(exp (t ξ))_p` is an operator on `T_p M`; let
 `A_ξ` be the derivative of `t ↦ d(exp (t ξ))_p` at `t = 0`, the infinitesimal isotropy action
-of `ξ` at `p`. At a zero of a Hamiltonian vector field the Hessian of the Hamiltonian is `σ_p`
+of `ξ` at `p`. At a zero of a Hamiltonian vector field the Hessian of the Hamiltonian is `-σ_p`
 applied to the linearization of the field, and the linearization of `ξ_M` at `p` is `A_ξ`
 (`TauCeti.hasDerivAt_mfderiv_mulInvariantExp_smul_smul`). Hence
 
-`Hess μ^ξ (p) (v, w) = σ_p(A_ξ v, w)`
+`Hess μ^ξ (p) (v, w) = -σ_p(A_ξ v, w)`
 
 (`TauCeti.SmoothTwoForm.IsMomentMap.criticalHessian_apply_eq_eval₂_deriv`). So the Hessian
-quadratic form `v ↦ σ_p(A_ξ v, v)` is twice the quadratic Hamiltonian of the linear isotropy
+quadratic form `v ↦ -σ_p(A_ξ v, v)` is twice the quadratic Hamiltonian of the linear isotropy
 action of `ξ` on `(T_p M, σ_p)`; in particular it depends only on the isotropy representation of
 the one-parameter subgroup on `T_p M`.
 
@@ -71,11 +71,11 @@ For these fixed-point results neither closedness of `σ`, equivariance of `μ` n
 All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
 
 * `criticalHessian_apply_eq_eval₂_lie`: for a closed form, at a critical point of `μ^X`, the
-  Hessian of `μ^X` against `Y_M x` is `σ_x(⁅X, Y⁆_M x, ·)`.
+  Hessian of `μ^X` against `Y_M x` is `-σ_x(⁅X, Y⁆_M x, ·)`.
 * `criticalHessian_apply_apply_eq_lie_lie`: where moreover the cocycle of `μ` vanishes, the
   Hessian on generators is `μ(x)(⁅⁅X, Y⁆, Z⁆)`.
 * `criticalHessian_apply_eq_eval₂_deriv`: at a zero `p` of `ξ_M`, the Hessian of `μ^ξ` is
-  `σ_p(A_ξ v, w)`.
+  `-σ_p(A_ξ v, w)`.
 * `criticalHessian_apply_eq_eval₂_isotropyLinearization`: the same, for `ξ` in the isotropy algebra
   of `p` and the linearized isotropy action `TauCeti.isotropyLinearization`.
 * `criticalHessian_apply_apply_eq_of_invariant`: an almost complex structure preserving `σ` and
@@ -117,19 +117,19 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpa
 
 /-- **The Hessian of a moment map component against a generator.** For a closed form, at a
 critical point `x` of the component `μ^X`, the Hessian of `μ^X` pairs a tangent vector `v` with the
-generator `Y_M x` to `σ_x(⁅X, Y⁆_M x, v)`, the derivative of `μ^⁅X, Y⁆` along `v`. Indeed
-`dμ^X(Y_M) = σ(X_M, Y_M)`, which differs from `μ^⁅X, Y⁆` by a locally constant function. -/
+generator `Y_M x` to `-σ_x(⁅X, Y⁆_M x, v)`, the derivative of `μ^⁅X, Y⁆` along `v`. Indeed
+`dμ^X(Y_M) = -σ(X_M, Y_M)`, which differs from `μ^⁅X, Y⁆` by a locally constant function. -/
 theorem criticalHessian_apply_eq_eval₂_lie (h : σ.IsMomentMap a μ) (hσ : σ.IsClosed)
     (hx : x ∈ criticalPoints I fun y ↦ μ y X) (v : TangentSpace I x) (Y : 𝔤) :
-    criticalHessian I (fun y ↦ μ y X) x v (a Y x) = SmoothBundleForm.eval₂ σ x (a ⁅X, Y⁆ x) v := by
+    criticalHessian I (fun y ↦ μ y X) x v (a Y x) = -SmoothBundleForm.eval₂ σ x (a ⁅X, Y⁆ x) v := by
   have h2 : (2 : WithTop ℕ∞) ≤ ∞ := by simp
   have : IsManifold I 2 M := IsManifold.of_le h2
   have hY : (fun y ↦ mvfderiv I (fun z ↦ μ z X) y (a Y y)) =
-      fun y ↦ SmoothBundleForm.eval₂ σ y (a X y) (a Y y) :=
-    funext fun y ↦ (h.eval₂_apply X y _).symm
+      fun y ↦ -SmoothBundleForm.eval₂ σ y (a X y) (a Y y) :=
+    funext fun y ↦ by rw [h.eval₂_apply, neg_neg]
   rw [criticalHessian_apply_eq_mvfderiv ((h.contMDiff X).of_le h2 x)
       (mem_criticalPoints.1 hx) ((a.contMDiff Y x).mdifferentiableAt (by simp)), hY,
-    h.mvfderiv_eval₂ hσ, h.eval₂_apply]
+    mvfderiv_fun_neg, h.mvfderiv_eval₂ hσ, neg_neg, h.eval₂_apply, neg_neg]
 
 /-- **The Hessian of a moment map component on generators.** For a closed form, at a critical
 point `x` of the component `μ^X` at which the moment map is infinitesimally equivariant, the
@@ -137,7 +137,7 @@ Hessian of `μ^X` pairs the generators `Z_M x` and `Y_M x` to `μ(x)(⁅⁅X, Y�
 theorem criticalHessian_apply_apply_eq_lie_lie (h : σ.IsMomentMap a μ) (hσ : σ.IsClosed)
     (hx : x ∈ criticalPoints I fun y ↦ μ y X) (hc : σ.momentCocycle a μ x = 0) (Z Y : 𝔤) :
     criticalHessian I (fun y ↦ μ y X) x (a Z x) (a Y x) = μ x ⁅⁅X, Y⁆, Z⁆ := by
-  rw [h.criticalHessian_apply_eq_eval₂_lie hσ hx, momentCocycle_eq_zero_iff.1 hc]
+  rw [h.criticalHessian_apply_eq_eval₂_lie hσ hx, momentCocycle_eq_zero_iff.1 hc, neg_neg]
 
 end Lie
 
@@ -171,12 +171,12 @@ private theorem mvfderiv_eq_zero_and_hamiltonianVectorField_eq
 omit [IsTopologicalGroup G] in
 /-- **The Hessian of a moment map component at a fixed point.** Let `p` be a zero of the
 fundamental vector field `ξ_M`, so that every `exp (t ξ)` fixes `p`. Then the Hessian of the
-component `μ^ξ` at `p` is `σ_p(A_ξ v, w)`, where `A_ξ` is the derivative at `t = 0` of the
+component `μ^ξ` at `p` is `-σ_p(A_ξ v, w)`, where `A_ξ` is the derivative at `t = 0` of the
 differentials `d(exp (t ξ))_p`, operators on `T_p M`. -/
 theorem criticalHessian_apply_eq_eval₂_deriv
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsNondegenerate)
     (hp : fundamentalVectorField I' ξ p = 0) (v w : TangentSpace I' p) :
-    criticalHessian I' (fun y ↦ μ y ξ) p v w = SmoothBundleForm.eval₂ σ p
+    criticalHessian I' (fun y ↦ μ y ξ) p v w = -SmoothBundleForm.eval₂ σ p
       (deriv (F := E' →L[ℝ] E') (fun t : ℝ ↦
         mfderiv I' I' (fun y : M ↦ mulInvariantExp (t • ξ) • y) p) 0 v) w := by
   obtain ⟨hcrit, hX⟩ := h.mvfderiv_eq_zero_and_hamiltonianVectorField_eq hσ hp
@@ -185,13 +185,13 @@ theorem criticalHessian_apply_eq_eval₂_deriv
 
 omit [IsTopologicalGroup G] in
 /-- **The Hessian of a moment map component through the linearized isotropy action.** For `ξ` in
-the isotropy algebra of `p`, the Hessian of `μ^ξ` at its critical point `p` is `σ_p(A_ξ v, w)`, for
+the isotropy algebra of `p`, the Hessian of `μ^ξ` at its critical point `p` is `-σ_p(A_ξ v, w)`, for
 the linearized isotropy action `A_ξ` of `TauCeti.isotropyLinearization`. -/
 theorem criticalHessian_apply_eq_eval₂_isotropyLinearization [CompleteSpace E] [CompleteSpace E']
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsNondegenerate)
     (ξ : (InfinitesimalAction.fundamental I G I' M).isotropy p) (v w : TangentSpace I' p) :
     criticalHessian I' (fun y ↦ μ y ξ) p v w =
-      SmoothBundleForm.eval₂ σ p (isotropyLinearization I' p ξ v) w := by
+      -SmoothBundleForm.eval₂ σ p (isotropyLinearization I' p ξ v) w := by
   have hp : fundamentalVectorField I' (ξ : GroupLieAlgebra I G) p = 0 := by
     rw [← InfinitesimalAction.fundamental_apply]
     exact (InfinitesimalAction.mem_isotropy_iff _ p).1 ξ.property
@@ -225,7 +225,7 @@ theorem criticalHessian_apply_apply_eq_of_invariant
         rwa [hg] at this) u
   rw [h.criticalHessian_apply_eq_eval₂_isotropyLinearization hσ ⟨ξ, hξ⟩,
     h.criticalHessian_apply_eq_eval₂_isotropyLinearization hσ ⟨ξ, hξ⟩, hA]
-  exact hKσ.apply p _ v
+  exact congrArg Neg.neg (hKσ.apply p _ v)
 
 /-- **The null space of the Hessian of a moment map component.** At a zero `p` of the fundamental
 vector field `ξ_M`, a tangent vector lies in the null space of the Hessian of `μ^ξ` exactly when it

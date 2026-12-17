@@ -24,7 +24,7 @@ two-form on `Q ⧸ G_c` with `ρ_c^* β_c = dα`. Besides the fibration version
 *embedding version*: the reduced space `T*Q //_c G = μ⁻¹(c) / G_c` maps by an injective symplectic
 immersion into the cotangent bundle of the orbit bundle, with its magnetic form,
 
-`μ⁻¹(c) / G_c ↪ (T*(Q ⧸ G_c), ω + π^* β_c)`,
+`μ⁻¹(c) / G_c ↪ (T*(Q ⧸ G_c), ω - π^* β_c)`,
 
 (`TauCeti.CotangentBundle.reducedSpaceEmbedding`), by sending the orbit of a covector `p` at `q` to
 the unique covector `p''` at `ρ_c q` with `p + α_q = p'' ∘ d(ρ_c)_q`, its magnetic reduced
@@ -32,9 +32,9 @@ covector along `ρ_c` (`TauCeti.CotangentBundle.reducedSpaceEmbedding_mk`). This
 
 * injective (`TauCeti.CotangentBundle.reducedSpaceEmbedding_injective`) and smooth
   (`TauCeti.CotangentBundle.contMDiff_reducedSpaceEmbedding`);
-* symplectic: it pulls `ω + π^* β_c` back to the reduced symplectic form of the
+* symplectic: it pulls `ω - π^* β_c` back to the reduced symplectic form of the
   Marsden–Weinstein–Meyer theorem
-  (`TauCeti.CotangentBundle.mpullback_reducedSpaceEmbedding_symplecticForm_add_mpullback`), so its
+  (`TauCeti.CotangentBundle.mpullback_reducedSpaceEmbedding_symplecticForm_sub_mpullback`), so its
   differential is injective (`TauCeti.CotangentBundle.injective_mfderiv_reducedSpaceEmbedding`);
 * onto the covectors vanishing on the vertical tangent vectors of `σ`
   (`TauCeti.CotangentBundle.range_reducedSpaceEmbedding`), so, on a nonempty `Q`, onto all of
@@ -67,8 +67,8 @@ magnetic form `ω_{B_c} + π^* β` back to the Sternberg form, the restriction o
 
 * `TauCeti.CotangentBundle.reducedSpaceEmbedding_mk`: the embedding sends the orbit of `p` to the
   covector `p''` with `p + α_q = p'' ∘ d(ρ_c)_q`.
-* `TauCeti.CotangentBundle.mpullback_reducedSpaceEmbedding_symplecticForm_add_mpullback`: it pulls
-  the magnetic form `ω + π^* β_c` back to the reduced symplectic form.
+* `TauCeti.CotangentBundle.mpullback_reducedSpaceEmbedding_symplecticForm_sub_mpullback`: it pulls
+  the magnetic form `ω - π^* β_c` back to the reduced symplectic form.
 * `TauCeti.CotangentBundle.range_reducedSpaceEmbedding`,
   `TauCeti.CotangentBundle.surjective_reducedSpaceEmbedding_iff`: its image, and the criterion
   `𝔤_c = 𝔤` for it to be onto.
@@ -221,7 +221,7 @@ theorem mpullback_pullbackCotangentMap_symplecticForm
         (symplecticForm IBc Bc) =
       SmoothForm.mpullback (Pullback.lift σ) (Bundle.Pullback.contMDiff_lift σ hσ)
         (symplecticForm IB B) := by
-  rw [symplecticForm_eq_neg_mextDerivₗ, symplecticForm_eq_neg_mextDerivₗ, map_neg, map_neg,
+  rw [symplecticForm_eq_mextDerivₗ, symplecticForm_eq_mextDerivₗ,
     ← SmoothForm.mextDerivₗ_mpullback, ← SmoothForm.mextDerivₗ_mpullback,
     mpullback_pullbackCotangentMap_liouvilleForm hσ]
 
@@ -545,8 +545,8 @@ on the orbit bundle `Q ⧸ G_c` with `ρ_c^* β_c = dα`, which exists
 (`Subgroup.existsUnique_mpullback_orbitRelQuotientMk_eq_mextDerivₗ`), and `η` the reduced symplectic
 form of the Marsden–Weinstein–Meyer theorem, the form on the reduced space with `π^* η = i^* ω` for
 the orbit projection `π` and the inclusion `i` of the level into `T*Q`. The embedding of the reduced
-space pulls the magnetic form `ω + π^* β_c` of `T*(Q ⧸ G_c)` back to `η`. -/
-theorem mpullback_reducedSpaceEmbedding_symplecticForm_add_mpullback :
+space pulls the magnetic form `ω - π^* β_c` of `T*(Q ⧸ G_c)` back to `η`. -/
+theorem mpullback_reducedSpaceEmbedding_symplecticForm_sub_mpullback :
     haveI := properSMul (IG := IG) (G := G) (I := I) (M := Q)
     letI : T2Space G := IG.t2Space_of_lieGroup ∞
     haveI := Lie.isClosed_stabilizer_coadjointRepresentation IG c
@@ -579,7 +579,7 @@ theorem mpullback_reducedSpaceEmbedding_symplecticForm_add_mpullback :
                     (Lie.lieSubalgebraOfSubgroup (I := IG)
                       ((Lie.coadjointRepresentation ℝ IG G).stabilizer c)).toSubmodule E)
                   (MulAction.orbitRel.Quotient ((Lie.coadjointRepresentation ℝ IG G).stabilizer c)
-                    Q) +
+                    Q) -
                 SmoothForm.mpullback (TotalSpace.proj : CotangentBundle 𝓘(ℝ,
                     ProperSMul.QuotientModelSpace (Lie.lieSubalgebraOfSubgroup (I := IG)
                       ((Lie.coadjointRepresentation ℝ IG G).stabilizer c)).toSubmodule E)
@@ -605,6 +605,7 @@ theorem mpullback_reducedSpaceEmbedding_symplecticForm_add_mpullback :
   intro β hβ η hη
   -- The embedding is the orbit-bundle diffeomorphism followed by the pullback of covectors, which
   -- carries the magnetic form to the Sternberg form.
+  rw [sub_eq_add_neg, ← map_neg]
   exact mpullback_symplecticForm_add_mpullback_eq_of_eq_pullbackCotangentMap hσ.contMDiff
     (fibrationReducedSpaceDiffeomorph h hαinv hα hreg hn d).contMDiff
     (mpullback_fibrationReducedSpaceDiffeomorph_prod_symplecticForm hreg hn d hβ η hη) _
@@ -646,7 +647,7 @@ theorem injective_mfderiv_reducedSpaceEmbedding :
     hn d isSymplectic_symplecticForm mpullback_smul_symplecticForm
   exact ((SmoothTwoForm.isSymplecticMap_iff_mpullback_eq
     (contMDiff_reducedSpaceEmbedding hreg hn d)).2
-      (mpullback_reducedSpaceEmbedding_symplecticForm_add_mpullback hreg hn d hβ η
+      (mpullback_reducedSpaceEmbedding_symplecticForm_sub_mpullback hreg hn d hβ η
         hη)).mfderiv_injective hηs.isNondegenerate
 
 /-- **The embedding version of cotangent reduction is onto exactly when `𝔤_c = 𝔤`.** On a nonempty

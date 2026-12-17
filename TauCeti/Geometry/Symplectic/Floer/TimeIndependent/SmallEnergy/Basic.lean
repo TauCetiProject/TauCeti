@@ -29,7 +29,7 @@ not depend on `ε`.
 **Time independence.** If moreover the derivatives of `X_H` are bounded everywhere,
 `‖dX_H‖ ≤ a` and `‖d²X_H‖ ≤ c`, and the inner product of `V` is the metric `ω(·, J ·)`, then there
 is `ε₀ > 0` such that for `0 ≤ ε ≤ ε₀` every such cylinder of energy at most `δ` is independent of
-`t`, and `s ↦ u(s, 0)` is an upward gradient line of `ε H`
+`t`, and `s ↦ u(s, 0)` is a downward gradient line of `ε H`
 (`exists_pos_forall_eq_comp_fst_of_setLIntegral_floerEnergyDensity_const_mul_le`).
 Indeed `X_{ε H} = ε X_H`, so `‖dX_{ε H}‖ ≤ ε a` and `‖d²X_{ε H}‖ ≤ ε c`, while the a priori
 bound `M` does not depend on `ε`. For small `ε` the smallness condition `ε c M < 2 (2π - ε a)²` of
@@ -48,7 +48,7 @@ invariant under a lattice `Λ ⊆ V`, the lift of a Hamiltonian on the flat toru
   Floer cylinders of `ε H`, `ε ∈ [0, 1]`, in a compact set and of small energy have uniformly
   bounded derivatives.
 * `exists_pos_forall_eq_comp_fst_of_setLIntegral_floerEnergyDensity_const_mul_le`:
-  for small `ε` they are independent of `t`, and are gradient lines of `ε H`.
+  for small `ε` they are independent of `t`, and are downward gradient lines of `ε H`.
 
 ## References
 
@@ -110,14 +110,14 @@ private theorem mul_lt_two_mul_pi_and_mul_lt_of_le_div {ε a b : ℝ} (ha0 : 0 �
     exact (mul_le_mul_of_nonneg_right hεb hb0).trans_lt h
   exact ⟨by linarith [pi_pos], by nlinarith [pi_pos]⟩
 
-/-- **Floer cylinders of small energy for a small Hamiltonian are time-independent gradient
+/-- **Floer cylinders of small energy for a small Hamiltonian are time-independent negative gradient
 lines.** Let the inner product of `V` be the metric `ω(·, J ·)` of a constant compatible almost
-complex structure `J`, let `H` be a `C³` autonomous Hamiltonian with `‖dX_H‖ ≤ a` and
-`‖d²X_H‖ ≤ c` everywhere, and let `K ⊆ V` be compact. There are `ε₀ > 0` and `δ > 0` with the
-following property, for every `ε ∈ [0, ε₀]`. Let `u` be a `C³` solution of the Floer equation
+complex structure `J`, let `H` be a `C³` autonomous Hamiltonian with `‖dX_H‖ ≤ a` and `‖d²X_H‖ ≤ c`
+everywhere, and let `K ⊆ V` be compact. There are `ε₀ > 0` and `δ > 0` with the following property,
+for every `ε ∈ [0, ε₀]`. Let `u` be a `C³` solution of the Floer equation
 `∂s u + J (∂t u - ε X_H(u)) = 0` of `ε H dt`, of period one in `t`, with image in `K` and Floer
 energy at most `δ` over the strip `ℝ × [0, 1]`. Then `u(s, t) = u(s, 0)`, and `γ(s) = u(s, 0)`
-solves `γ' = ∇(ε H)(γ)`. -/
+solves `γ' = -∇(ε H)(γ)`. -/
 theorem exists_pos_forall_eq_comp_fst_of_setLIntegral_floerEnergyDensity_const_mul_le
     (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) (hH : ContDiff ℝ 3 H) {a c : ℝ}
     (ha : ∀ x, ‖fderiv ℝ (ω.hamiltonianVectorField H) x‖ ≤ a)
@@ -132,7 +132,7 @@ theorem exists_pos_forall_eq_comp_fst_of_setLIntegral_floerEnergyDensity_const_m
           ENNReal.ofReal (ω.floerEnergyDensity (fun _ _ ↦ 0) (fun _ x ↦ ε * H x) u z) ≤
         ENNReal.ofReal δ →
       u = (fun z ↦ u (z.1, 0)) ∧
-        ∀ s, HasDerivAt (fun s ↦ u (s, 0)) (∇ (fun x ↦ ε * H x) (u (s, 0))) s := by
+        ∀ s, HasDerivAt (fun s ↦ u (s, 0)) (-∇ (fun x ↦ ε * H x) (u (s, 0))) s := by
   have hJ : ω.Tames J := fun v hv ↦ by
     rw [hg]
     exact real_inner_self_pos.2 hv
@@ -160,7 +160,7 @@ theorem exists_pos_forall_eq_comp_fst_of_setLIntegral_floerEnergyDensity_const_m
   rw [abs_of_nonneg hε0] at haε hcε
   have hH' : ContDiff ℝ 3 (fun x ↦ ε * H x) := contDiff_const.mul hH
   exact ⟨eq_comp_fst_of_isComplexLinearMap_perturbedFDeriv hg hH' haε hcε hπ hεc' hu hper hfl hbd,
-    hasDerivAt_gradient_of_isComplexLinearMap_perturbedFDeriv hg hH' haε hcε hπ hεc' hu hper hfl
+    hasDerivAt_neg_gradient_of_isComplexLinearMap_perturbedFDeriv hg hH' haε hcε hπ hεc' hu hper hfl
       hbd⟩
 
 end TauCeti.SymplecticForm

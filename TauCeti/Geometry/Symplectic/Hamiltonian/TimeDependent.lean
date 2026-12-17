@@ -52,10 +52,10 @@ the autonomous Hamiltonian vector field.
   of the linearized Hamiltonian equation along any continuous path is symplectic.
 * `TauCeti.SymplecticForm.timeDependentHamiltonianFlow_const`: recovery of the autonomous flow.
 * `TauCeti.SymplecticForm.hasDerivAt_apply_of_hasDerivAt_hamiltonianVectorField`: a
-  time-dependent function `F` changes along a solution at the rate `∂_t F + {F_t, H_t}`; in
+  time-dependent function `F` changes along a solution at the rate `∂_t F + {H_t, F_t}`; in
   particular (`..._self`) the energy changes at the rate `∂_t H`.
 * `TauCeti.SymplecticForm.forall_apply_timeDependentHamiltonianFlow_eq_iff`: a differentiable
-  `F` is conserved by the evolution exactly when `∂_t F + {F_t, H_t} = 0`.
+  `F` is conserved by the evolution exactly when `∂_t F + {H_t, F_t} = 0`.
 * `TauCeti.SymplecticForm.hasDerivAt_comp_neg_of_hasDerivAt_hamiltonianVectorField_neg`: reversing
   time turns a solution of `y' = X_{-G}(y)` into a solution of `x' = X_G(x)`; for instance a
   solution for the reversed Hamiltonian `-H_{-t}` into a solution for `H_t`
@@ -149,15 +149,14 @@ theorem continuous_timeDependentHamiltonianFlow (omega : SymplecticForm V)
   continuous_timeDependentFlow _ hX
 
 /-- At a point where `H` is jointly differentiable, the Hamiltonian vector field of the
-fixed-time Hamiltonian `H t` is the contraction-dual of the spatial Jacobian of `H`. -/
+fixed-time Hamiltonian `H t` is minus the contraction-dual of the spatial Jacobian of `H`. -/
 theorem hamiltonianVectorField_eq_inverse_spatialFDeriv (omega : SymplecticForm V)
     {H : ℝ → V → ℝ} {t : ℝ} {x : V} (hH : DifferentiableAt ℝ (Function.uncurry H) (t, x)) :
     omega.hamiltonianVectorField (H t) x =
-      omega.toBilinForm.toContinuousBilinearMap.inverse
+      -omega.toBilinForm.toContinuousBilinearMap.inverse
         (spatialFDeriv (𝕜 := ℝ) (Function.uncurry H) x t) := by
-  rw [eq_comm, eq_hamiltonianVectorField_iff, ← fderiv_timeSlice hH]
-  exact fun w ↦ congrArg (fun L : V →L[ℝ] ℝ ↦ L w)
-    (omega.isInvertible_toContinuousBilinearMap.self_apply_inverse _)
+  rw [hamiltonianVectorField_def, ← fderiv_timeSlice hH]
+  rfl
 
 /-- A jointly `C^(n+2)` time-dependent Hamiltonian has a `C^(n+1)` suspended Hamiltonian vector
 field. -/
@@ -165,7 +164,7 @@ theorem contDiff_timeDependentHamiltonianSuspension (omega : SymplecticForm V) (
     {H : ℝ → V → ℝ} (hH : ContDiff ℝ (n + 2) (Function.uncurry H)) :
     ContDiff ℝ (n + 1) (omega.timeDependentHamiltonianSuspension H) := by
   have hfun : omega.timeDependentHamiltonianSuspension H = fun p : ℝ × V ↦
-      ((1 : ℝ), omega.toBilinForm.toContinuousBilinearMap.inverse
+      ((1 : ℝ), -omega.toBilinForm.toContinuousBilinearMap.inverse
         ((fderiv ℝ (Function.uncurry H) p).comp (ContinuousLinearMap.inr ℝ ℝ V))) := by
     funext ⟨t, x⟩
     rw [timeDependentHamiltonianSuspension_apply,
@@ -173,7 +172,7 @@ theorem contDiff_timeDependentHamiltonianSuspension (omega : SymplecticForm V) (
       spatialFDeriv_def]
   rw [hfun]
   exact contDiff_const.prodMk (omega.toBilinForm.toContinuousBilinearMap.inverse.contDiff.comp
-    ((hH.fderiv_right (m := n + 1) (by norm_cast)).clm_comp contDiff_const))
+    ((hH.fderiv_right (m := n + 1) (by norm_cast)).clm_comp contDiff_const)).neg
 
 /-- Each evolution map of a time-dependent Hamiltonian preserves the symplectic form on tangent
 vectors, provided the suspended Hamiltonian field is `C¹` and each fixed-time Hamiltonian is
@@ -316,12 +315,12 @@ theorem timeDependentHamiltonianFlow_const (omega : SymplecticForm V) (H : V →
 
 /-- **The derivative of a time-dependent function along a solution.** If `x` solves the
 nonautonomous equation `x' = X_{H_t}(x)` at `t` and `F` is differentiable at `(t, x t)`, then
-`d/dt F(t, x(t)) = ∂_t F(t, x(t)) + {F_t, H_t}(x(t))`. -/
+`d/dt F(t, x(t)) = ∂_t F(t, x(t)) + {H_t, F_t}(x(t))`. -/
 theorem hasDerivAt_apply_of_hasDerivAt_hamiltonianVectorField (omega : SymplecticForm V)
     {F H : ℝ → V → ℝ} {x : ℝ → V} {t : ℝ} (hF : DifferentiableAt ℝ (uncurry F) (t, x t))
     (hx : HasDerivAt x (omega.hamiltonianVectorField (H t) (x t)) t) :
     HasDerivAt (fun s ↦ F s (x s))
-      (timeFDeriv (uncurry F) t (x t) + omega.poissonBracket (F t) (H t) (x t)) t := by
+      (timeFDeriv (uncurry F) t (x t) + omega.poissonBracket (H t) (F t) (x t)) t := by
   have hspatial : spatialFDeriv (uncurry F) (x t) t = fderiv ℝ (F t) (x t) :=
     (fderiv_timeSlice hF).symm
   rw [poissonBracket_eq_fderiv, ← hspatial]
@@ -359,15 +358,15 @@ theorem hasDerivAt_comp_neg_of_hasDerivAt_hamiltonianVectorField_reverse
 
 /-- **Conserved quantities of a time-dependent Hamiltonian.** For a time-dependent Hamiltonian
 whose suspended vector field is Lipschitz, a differentiable time-dependent function `F` is constant
-along its evolution, `F(t, Φ_{s,t} x) = F(s, x)`, exactly when `∂_t F + {F_t, H_t} = 0`. -/
+along its evolution, `F(t, Φ_{s,t} x) = F(s, x)`, exactly when `∂_t F + {H_t, F_t} = 0`. -/
 theorem forall_apply_timeDependentHamiltonianFlow_eq_iff (omega : SymplecticForm V)
     {F H : ℝ → V → ℝ} {K : ℝ≥0} (hX : LipschitzWith K (omega.timeDependentHamiltonianSuspension H))
     (hF : Differentiable ℝ (uncurry F)) :
     (∀ s t x, F t (omega.timeDependentHamiltonianFlow H hX s t x) = F s x) ↔
-      ∀ t x, timeFDeriv (uncurry F) t x + omega.poissonBracket (F t) (H t) x = 0 := by
+      ∀ t x, timeFDeriv (uncurry F) t x + omega.poissonBracket (H t) (F t) x = 0 := by
   have hderiv : ∀ s t x, HasDerivAt (fun u ↦ F u (omega.timeDependentHamiltonianFlow H hX s u x))
       (timeFDeriv (uncurry F) t (omega.timeDependentHamiltonianFlow H hX s t x) +
-        omega.poissonBracket (F t) (H t) (omega.timeDependentHamiltonianFlow H hX s t x)) t :=
+        omega.poissonBracket (H t) (F t) (omega.timeDependentHamiltonianFlow H hX s t x)) t :=
     fun s t x ↦ omega.hasDerivAt_apply_of_hasDerivAt_hamiltonianVectorField (hF _)
       (omega.hasDerivAt_timeDependentHamiltonianFlow H hX s t x)
   constructor

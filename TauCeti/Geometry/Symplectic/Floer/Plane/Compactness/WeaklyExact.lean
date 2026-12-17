@@ -20,7 +20,7 @@ end to structures `J_∞(t, x)` in the end coordinates. PSS planes, the solution
 `(du - X_K)^{0,1} = 0` on the plane `ℂ`, are counted by the Piunikhin–Salamon–Schwarz maps and by
 the unit of the pair-of-pants product.
 
-In general, smooth solutions `uₖ` whose capped end actions `aₖ` satisfy `ε aₖ ≤ A` have a
+In general, smooth solutions `uₖ` whose capped end actions `aₖ` satisfy `-ε aₖ ≤ A` have a
 subsequence converging in `C¹` off a finite set `Z` of bubbling points, and every point of `Z`
 carries a bubble: a plane holomorphic for the structure frozen at the bubbling point, whose area
 lies between a positive quantum and the mass lost there (in the namespace
@@ -75,7 +75,7 @@ frozen structure `J(z, ·)` a smooth almost complex structure. Let `e : M → F`
 map into a normed space, such as the Whitney embedding. Let `uₖ` be smooth solutions of
 `(du - X_K)^{0,1} = 0` on the plane for `J(z, u)`, whose end loops along the circles
 `‖w‖ = exp (2πR)`, each capped by the disc `uₖ ∘ endDisc R` of the plane that it bounds, have capped
-actions converging to `aₖ` as `R → ∞`, with `ε aₖ ≤ A`. Then no bubbling occurs: there are a
+actions converging to `aₖ` as `R → ∞`, with `-ε aₖ ≤ A`. Then no bubbling occurs: there are a
 subsequence `φ` and a map `v` such that, along `φ`,
 
 * `v` is `C¹`, and the solutions converge to `v` locally uniformly after applying `e`, and
@@ -101,7 +101,7 @@ theorem exists_tendstoLocallyUniformly_comp_subseq_pssPlanePerturbation_of_isWea
     (ha : ∀ k, Tendsto (fun R ↦ cappedLoopAction ω.val H (fun t ↦ u k (equivRealProdCLM
       (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) (u k ∘ p.endDisc R)) atTop
         (𝓝 (a k)))
-    (hA : ∀ k, p.endSign * a k ≤ A) :
+    (hA : ∀ k, -(p.endSign * a k) ≤ A) :
     ∃ (φ : ℕ → ℕ) (v : ℝ × ℝ → M), StrictMono φ ∧
       ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 v ∧
       TendstoLocallyUniformly (fun n ↦ e ∘ u (φ n)) (e ∘ v) atTop ∧

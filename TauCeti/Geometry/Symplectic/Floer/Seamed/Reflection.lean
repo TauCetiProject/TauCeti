@@ -41,8 +41,8 @@ the namespace `TauCeti.Floer`):
 `A_{H∨}(R e) = -A_H(e)`.
 
 This is compatible with the two recapping laws: translating `e` by a class `g` of the period group
-lowers `A_H(e)` by the area `g.1`, while it translates `R e` by `-g`
-(`TauCeti.Floer.referenceCylinderCoverSymm_vadd`), which raises `A_{H∨}(R e)` by the same area.
+raises `A_H(e)` by the area `g.1`, while it translates `R e` by `-g`
+(`TauCeti.Floer.referenceCylinderCoverSymm_vadd`), which lowers `A_{H∨}(R e)` by the same area.
 
 The reversal of reference cylinders asks that the transgressions of the reversed side read, through
 the homeomorphism `Y_ψ ≃ₜ Y_{ψ⁻¹}` of `TauCeti.MappingTorus.symmHomeomorph`, as those of `γ₀`. For

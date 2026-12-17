@@ -41,7 +41,7 @@ For a smooth transverse generating family on a finite-dimensional boundaryless m
   (`TauCeti.CotangentBundle.range_mfderiv_coe_familyCriticalSet`).
 * **Exactness.** Along `Σ_S`, the source projection pulls the Liouville form `λ` of `T*M` back
   to `d(S|Σ_S)` (`TauCeti.CotangentBundle.mpullback_generatingSource_comp_coe_liouvilleForm`),
-  because `dS = d_q S + ∂_a S` and `∂_a S` vanishes on `Σ_S`. Since `ω = -dλ`, the source
+  because `dS = d_q S + ∂_a S` and `∂_a S` vanishes on `Σ_S`. Since `ω = dλ`, the source
   projection is isotropic along `Σ_S`.
 * **Immersion.** At a point where the differential of `∂_a S` is surjective, the differential of
   the source projection is injective on its kernel
@@ -373,7 +373,7 @@ theorem isExactLagrangianMap_generatingSource_comp_coe :
   have := isManifold_familyCriticalSet hS hreg
   have hval := (isSmoothEmbedding_coe_familyCriticalSet hS hreg).contMDiff
   refine (SmoothTwoForm.IsNondegenerate.isExactLagrangianMap_iff_of_finrank
-    symplecticForm_eq_neg_mextDerivₗ (contMDiff_generatingSource_comp_coe hS hreg)
+    symplecticForm_eq_mextDerivₗ (contMDiff_generatingSource_comp_coe hS hreg)
     (injective_mfderiv_generatingSource_comp_coe hS hreg) ?_).mpr
     ⟨hS.comp hval, mpullback_generatingSource_comp_coe_liouvilleForm hS hreg⟩
   exact two_mul_finrank_eq_finrank_prod_dual

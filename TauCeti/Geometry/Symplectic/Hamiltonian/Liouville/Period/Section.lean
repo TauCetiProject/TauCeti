@@ -32,7 +32,7 @@ For a smooth section `s`, the section map is a smooth local diffeomorphism
 
 `Φ_s^* σ = ω + π^* (s^* σ)`
 
-(`IsLagrangianTorusFibration.mpullback_sectionMap`), where `ω = -dλ` is the canonical symplectic
+(`IsLagrangianTorusFibration.mpullback_sectionMap`), where `ω = dλ` is the canonical symplectic
 form of `T*B` and `π : T*B → B` is the bundle projection. The sign in `(-ξ) • s(b)` is the one for
 which the canonical form appears with a plus sign. In particular, if `s` is a Lagrangian section,
 `s^* σ = 0`, then `Φ_s` is a symplectic local diffeomorphism from `(T*B, ω)` onto `M`
@@ -51,7 +51,7 @@ The statements are proved in coordinates `κ : B → ℝⁿ` around a point of t
 (`IsLagrangianTorusFibration.hamiltonianFlowActionComp`), the section map is the second cover read
 through the first. The pullback of `σ` along the second cover is computed by
 `TauCeti.SmoothTwoForm.IsSymplectic.eval₂_mfderiv_hamiltonianFlowAction_comp`, and the pullback of
-`ω` along the first cover is `∑ j, dκ_j ∧ dc_j`
+`ω` along the first cover is `∑ j, dc_j ∧ dκ_j`
 (`TauCeti.CotangentBundle.eval₂_symplecticForm_mfderiv_coordinateCover`).
 
 ## Main definitions
@@ -113,7 +113,7 @@ variable (h : hσ.IsLagrangianTorusFibration J π) (hσc : σ.IsClosed) {s : B �
 /-- **The section map** `Φ_s : T*B → M` of a section `s` of the fibration: a covector `ξ` at `b`
 goes to the point `(-ξ) • s(b)` of the fibre over `b`, for the action of `T*_b B` on that fibre
 (`fiberAction`). With this sign it pulls `σ` back to `ω + π^* (s^* σ)` for the canonical form
-`ω = -dλ` of `T*B` (`mpullback_sectionMap`). -/
+`ω = dλ` of `T*B` (`mpullback_sectionMap`). -/
 def sectionMap (ξ : CotangentBundle J B) : M :=
   h.fiberAction hσc ξ.proj (-ξ.snd) ⟨s ξ.proj, hs ξ.proj⟩
 
@@ -225,14 +225,14 @@ private def coverSection (q : (ι → ℝ) × B) : M :=
 omit [FiniteDimensional ℝ F] [T2Space B] in
 include hs in
 /-- **The pullback along `(c, x) ↦ (-c) • s x`.** It pulls `σ` back to `s^* σ` plus the form
-`(w, u), (w', u') ↦ w' ⬝ᵥ dκ u - w ⬝ᵥ dκ u'`. -/
+`(w, u), (w', u') ↦ w ⬝ᵥ dκ u' - w' ⬝ᵥ dκ u`. -/
 private theorem eval₂_mfderiv_coverSection (hsm : ContMDiff J I ∞ s) (q : (ι → ℝ) × B)
     (v v' : TangentSpace (𝓘(ℝ, ι → ℝ).prod J) q) :
     SmoothBundleForm.eval₂ σ (h.coverSection hσc s hκ q)
         (mfderiv (𝓘(ℝ, ι → ℝ).prod J) I (h.coverSection hσc s hκ) q v)
         (mfderiv (𝓘(ℝ, ι → ℝ).prod J) I (h.coverSection hσc s hκ) q v') =
       SmoothBundleForm.eval₂ σ (s q.2) (mfderiv J I s q.2 v.2) (mfderiv J I s q.2 v'.2) +
-        (v'.1 ⬝ᵥ mfderiv J 𝓘(ℝ, ι → ℝ) κ q.2 v.2 - v.1 ⬝ᵥ mfderiv J 𝓘(ℝ, ι → ℝ) κ q.2 v'.2) := by
+        (v.1 ⬝ᵥ mfderiv J 𝓘(ℝ, ι → ℝ) κ q.2 v'.2 - v'.1 ⬝ᵥ mfderiv J 𝓘(ℝ, ι → ℝ) κ q.2 v.2) := by
   -- The derivatives of `(c, x) ↦ -c`, `(c, x) ↦ s x` and `(c, x) ↦ κ (π (s x)) = κ x`.
   have hneg : HasMFDerivAt (𝓘(ℝ, ι → ℝ).prod J) 𝓘(ℝ, ι → ℝ) (fun q : (ι → ℝ) × B ↦ -q.1) q
       ((-ContinuousLinearMap.id ℝ (ι → ℝ)).comp (ContinuousLinearMap.fst ℝ (ι → ℝ) F)) :=
@@ -265,7 +265,7 @@ private theorem eval₂_mfderiv_coverSection (hsm : ContMDiff J I ∞ s) (q : (�
   rw [hneg', hneg', hsnd, hsnd, hκs, hκs]
   -- `(-a) ⬝ᵥ b = -(a ⬝ᵥ b)`, where the negation is taken in the tangent space of `ι → ℝ`, a
   -- type synonym of `ι → ℝ`.
-  have e (a a' b b' : ι → ℝ) : -a ⬝ᵥ b' - -a' ⬝ᵥ b = a' ⬝ᵥ b - a ⬝ᵥ b' := by
+  have e (a a' b b' : ι → ℝ) : -a' ⬝ᵥ b - -a ⬝ᵥ b' = a ⬝ᵥ b' - a' ⬝ᵥ b := by
     rw [neg_dotProduct, neg_dotProduct]
     ring
   exact congrArg₂ (· + ·) rfl (e _ _ _ _)
@@ -420,7 +420,7 @@ smooth section `s`, at every covector `ξ` and on tangent vectors `V` and `W` of
 
 `σ(dΦ_s V, dΦ_s W) = ω(V, W) + σ(ds (dπ V), ds (dπ W))`,
 
-where `ω = -dλ` is the canonical symplectic form of `T*B` and `π : T*B → B` is the bundle
+where `ω = dλ` is the canonical symplectic form of `T*B` and `π : T*B → B` is the bundle
 projection. -/
 theorem eval₂_mfderiv_sectionMap (hsm : ContMDiff J I ∞ s) (ξ : CotangentBundle J B)
     (V W : TangentSpace (J.prod 𝓘(ℝ, F →L[ℝ] ℝ)) ξ) :
@@ -437,7 +437,7 @@ theorem eval₂_mfderiv_sectionMap (hsm : ContMDiff J I ∞ s) (ξ : CotangentBu
   exact h.eval₂_mfderiv_sectionMap_coordinateCover hσc hs hκ hsm hb (Fintype.card_fin _)
 
 /-- **The section map pulls `σ` back to the canonical form plus the pullback of `s^* σ`**:
-`Φ_s^* σ = ω + π^* (s^* σ)`, where `ω = -dλ` is the canonical symplectic form of `T*B` and
+`Φ_s^* σ = ω + π^* (s^* σ)`, where `ω = dλ` is the canonical symplectic form of `T*B` and
 `π : T*B → B` is the bundle projection. -/
 theorem mpullback_sectionMap (hsm : ContMDiff J I ∞ s) :
     SmoothForm.mpullback (h.sectionMap hσc hs) (h.contMDiff_sectionMap hσc hs hsm) σ =
@@ -451,7 +451,7 @@ theorem mpullback_sectionMap (hsm : ContMDiff J I ∞ s) :
 
 /-- **A Lagrangian section gives a symplectic section map.** If the smooth section `s` pulls `σ`
 back to zero, as the section of a Lagrangian submanifold does, then `Φ_s` pulls `σ` back to the
-canonical symplectic form `ω = -dλ` of `T*B`. -/
+canonical symplectic form `ω = dλ` of `T*B`. -/
 theorem mpullback_sectionMap_eq_symplecticForm (hsm : ContMDiff J I ∞ s)
     (hsσ : SmoothForm.mpullback s hsm σ = 0) :
     SmoothForm.mpullback (h.sectionMap hσc hs) (h.contMDiff_sectionMap hσc hs hsm) σ =

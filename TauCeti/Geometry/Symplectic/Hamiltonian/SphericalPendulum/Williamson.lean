@@ -83,7 +83,7 @@ namespace TauCeti
 coordinates `TauCeti.sphericalPendulumLowerParam` near the south pole `(-e₃, 0)`, the
 energy–momentum map has a nondegenerate point of Williamson type `(2, 0, 0)` at the origin. -/
 theorem hasWilliamsonTypeAt_sphericalPendulumEnergyMomentum_comp_sphericalPendulumLowerParam :
-    (stdSymplecticForm (V := EuclideanSpace ℝ (Fin 2))).HasWilliamsonTypeAt
+    (canSymplecticForm (V := EuclideanSpace ℝ (Fin 2))).HasWilliamsonTypeAt
       (sphericalPendulumEnergyMomentum ∘ sphericalPendulumLowerParam) 0 2 0 0 := by
   have hF : ContDiffAt ℝ 2 (sphericalPendulumEnergyMomentum ∘ sphericalPendulumLowerParam) 0 :=
     contDiff_sphericalPendulumEnergyMomentum.contDiffAt.comp 0
@@ -105,7 +105,7 @@ energy–momentum map has a nondegenerate point of Williamson type `(0, 0, 1)` a
 of each of the Hessians of `H` and `J` there, `½ Hess H` and `½ Hess J`, form the focus–focus block
 of a Darboux basis. -/
 theorem hasWilliamsonTypeAt_sphericalPendulumEnergyMomentum_comp_sphericalPendulumUpperParam :
-    (stdSymplecticForm (V := EuclideanSpace ℝ (Fin 2))).HasWilliamsonTypeAt
+    (canSymplecticForm (V := EuclideanSpace ℝ (Fin 2))).HasWilliamsonTypeAt
       (sphericalPendulumEnergyMomentum ∘ sphericalPendulumUpperParam) 0 0 0 1 := by
   have hF : ContDiffAt ℝ 2 (sphericalPendulumEnergyMomentum ∘ sphericalPendulumUpperParam) 0 :=
     contDiff_sphericalPendulumEnergyMomentum.contDiffAt.comp 0
@@ -155,9 +155,9 @@ private theorem hasWilliamsonTypeAt_of_comp
     {y : EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2)} {x : sphericalPendulumPhaseSpace}
     (hPy : P y = x) (hP : ContDiffAt ℝ ∞ P y)
     (hmem : ∀ᶠ z in 𝓝 y, P z ∈ sphericalPendulumPhaseSpace)
-    (hω : ∀ u w, stdSymplecticForm (fderiv ℝ P y u) (fderiv ℝ P y w) = stdSymplecticForm u w)
+    (hω : ∀ u w, canSymplecticForm (fderiv ℝ P y u) (fderiv ℝ P y w) = canSymplecticForm u w)
     {kₑ kₕ k_f : ℕ}
-    (h : (stdSymplecticForm (V := EuclideanSpace ℝ (Fin 2))).HasWilliamsonTypeAt
+    (h : (canSymplecticForm (V := EuclideanSpace ℝ (Fin 2))).HasWilliamsonTypeAt
       (sphericalPendulumEnergyMomentum ∘ P) y kₑ kₕ k_f) :
     isSymplectic_sphericalPendulumSymplecticForm.isNondegenerate.HasWilliamsonTypeAt
       (fun x : sphericalPendulumPhaseSpace ↦ sphericalPendulumEnergyMomentum x) x kₑ kₕ k_f := by
@@ -185,7 +185,7 @@ private theorem hasWilliamsonTypeAt_of_comp
   have hσ (u w) : SmoothBundleForm.eval₂ sphericalPendulumSymplecticForm (φ y)
       (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2)) 𝓘(ℝ, Fin 4 → ℝ) φ y u)
       (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2)) 𝓘(ℝ, Fin 4 → ℝ) φ y w) =
-        stdSymplecticForm u w := by
+        canSymplecticForm u w := by
     rw [eval₂_sphericalPendulumSymplecticForm, ← hω u w, ← hd]
     -- The composite of the differentials, applied to `u`, is the differential of the composite.
     rfl
@@ -194,7 +194,7 @@ private theorem hasWilliamsonTypeAt_of_comp
   have hinj : Injective
       (mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin 2) × EuclideanSpace ℝ (Fin 2)) 𝓘(ℝ, Fin 4 → ℝ) φ y) := by
     refine (injective_iff_map_eq_zero _).2 fun u hu ↦
-      stdSymplecticForm.nondegenerate.1 u fun w ↦ ?_
+      canSymplecticForm.nondegenerate.1 u fun w ↦ ?_
     have h := hσ u w
     rw [hu, SmoothBundleForm.eval₂_zero_left] at h
     exact h.symm
@@ -203,7 +203,7 @@ private theorem hasWilliamsonTypeAt_of_comp
       (fun x : sphericalPendulumPhaseSpace ↦ sphericalPendulumEnergyMomentum x) (φ y) :=
     (contDiff_sphericalPendulumEnergyMomentum.contMDiff.comp hemb.contMDiff).contMDiffAt.of_le
       (by norm_num)
-  rw [← hφy, ← SymplecticForm.hasWilliamsonTypeAt_comp_right_iff stdSymplecticForm
+  rw [← hφy, ← SymplecticForm.hasWilliamsonTypeAt_comp_right_iff canSymplecticForm
     (hφs.of_le (by norm_num)) hinv hσ hF]
   exact h.congr_of_eventuallyEq
     (hφ.mono fun z hz ↦ congrArg sphericalPendulumEnergyMomentum hz.symm)
@@ -221,7 +221,7 @@ theorem hasWilliamsonTypeAt_sphericalPendulumEnergyMomentum_two_zero_zero
     (contDiffAt_sphericalPendulumLowerParam (by simp))
     ((continuous_fst.norm.tendsto 0).eventually (eventually_le_nhds (by simp)) |>.mono fun _ ↦
       sphericalPendulumLowerParam_mem_sphericalPendulumPhaseSpace)
-    (stdSymplecticForm_fderiv_sphericalPendulumLowerParam (by simp))
+    (canSymplecticForm_fderiv_sphericalPendulumLowerParam (by simp))
     hasWilliamsonTypeAt_sphericalPendulumEnergyMomentum_comp_sphericalPendulumLowerParam
 
 /-- **The unstable equilibrium of the spherical pendulum is focus–focus.** The equilibrium at rest
@@ -237,7 +237,7 @@ theorem hasWilliamsonTypeAt_sphericalPendulumEnergyMomentum_zero_zero_one
     (contDiffAt_sphericalPendulumUpperParam (by simp))
     ((continuous_fst.norm.tendsto 0).eventually (eventually_le_nhds (by simp)) |>.mono fun _ ↦
       sphericalPendulumUpperParam_mem_sphericalPendulumPhaseSpace)
-    (stdSymplecticForm_fderiv_sphericalPendulumUpperParam (by simp))
+    (canSymplecticForm_fderiv_sphericalPendulumUpperParam (by simp))
     hasWilliamsonTypeAt_sphericalPendulumEnergyMomentum_comp_sphericalPendulumUpperParam
 
 /-- The stable equilibrium `(-e₃, 0)` is a nondegenerate point of type `(2, 0, 0)` of the integrable

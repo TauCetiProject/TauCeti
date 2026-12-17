@@ -81,15 +81,16 @@ the capped orbit.
 
 ## Sign convention
 
-Recapping by `B` lowers both the Conley–Zehnder index, by `2 c₁(B)`, and the capped action, by the
-area of `B` (`TauCeti.Floer.SphericalCapClass.action_vadd`), so the index moves with the action, as
-the grading of capped Hamiltonian Floer theory does. In the sign convention of
-`TauCeti.SymplecticForm.conleyZehnderIndex`, which reads paths in bases in which the symplectic
-form has the matrix `Matrix.J`, the index is therefore the grading `μ` itself, not its negative.
-This agrees with the normalization of `μ` at the constant orbits of a small Morse Hamiltonian
-`ε F`, whose index is `ind_p(F) - n`
-(`exists_pos_forall_conleyZehnderIndex_eq_manifoldMorseIndex_sub` in the namespace
-`TauCeti.SmoothTwoForm.IsNondegenerate`).
+In the sign convention of `TauCeti.SymplecticForm.conleyZehnderIndex`, which reads paths in bases
+in which the symplectic form has the matrix `Matrix.J`, the grading `μ` is the index itself, not
+its negative. This is the homological normalization of capped Hamiltonian Floer theory: the
+constant orbit at a critical point `p` of a small Morse Hamiltonian `ε F`, capped by the constant
+disc, has index `n - ind_p(F)`
+(`exists_pos_forall_conleyZehnderIndex_eq_sub_manifoldMorseIndex` in the namespace
+`TauCeti.SmoothTwoForm.IsNondegenerate`). Recapping by `B` lowers the index by `2 c₁(B)` and raises
+the capped action by the area of `B` (`TauCeti.Floer.SphericalCapClass.action_vadd`), so the
+grading moves against the action: for a monotone form, with area `κ c₁` on the period group, the
+sum of the action and `κ / 2` times the grading does not change under recapping.
 The convention `μ = -CZ` refers to the index read in complex coordinates, which has the opposite
 sign.
 
@@ -505,8 +506,8 @@ theorem conleyZehnderIndex_vadd (B : SphericalPeriodGroup ω c) (q : SphericalCa
   lift_vadd _ _ _ B q
 
 /-- **The recapping law of the grading.** Recapping a cap class by a class `B` of the period group
-lowers its grading by the degree `2 c₁(B)` of `B`, as it lowers the capped action by the area of
-`B` (`TauCeti.Floer.SphericalCapClass.action_vadd`). -/
+lowers its grading by the degree `2 c₁(B)` of `B`, while it raises the capped action by the area
+of `B` (`TauCeti.Floer.SphericalCapClass.action_vadd`). -/
 @[simp]
 theorem grading_vadd (B : SphericalPeriodGroup ω c) (q : SphericalCapClass ω c γ) :
     grading h hc hcap hΦ hΦσ (B +ᵥ q) = -PeriodGroup.degree _ _ B + grading h hc hcap hΦ hΦσ q := by

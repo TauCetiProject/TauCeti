@@ -24,7 +24,7 @@ symplectic form `ω_V`. The group `H` acts on `V` by linear symplectomorphisms
 (`TauCeti.SmoothTwoForm.IsNondegenerate.symplecticSliceRepresentation`). This file constructs the
 corresponding action of the isotropy algebra `𝔥 = 𝔤_p` and its quadratic moment map
 
-`μ_V : V → 𝔥*`, `μ_V(v)(ξ) = ½ ω_V(ξ v, v)`,
+`μ_V : V → 𝔥*`, `μ_V(v)(ξ) = ½ ω_V(v, ξ v)`,
 
 the moment map of the slice in the local normal form `G ×_H (𝔪* × V)` of a Hamiltonian action
 near the orbit of `p`.
@@ -45,10 +45,10 @@ Hence `ξ ↦ A_ξ` descends to a linear map `𝔥 → sp(V, ω_V)`, `ξ ↦ ([u
 (`TauCeti.SmoothTwoForm.IsNondegenerate.symplecticSliceMomentMap`). It has the two properties
 of a moment map:
 
-* **The moment equation** `dμ_V^ξ = ι_(ξ v) ω_V`. Since `ξ` acts skew-adjointly, `μ_V^ξ` is a
-  quadratic form whose polarization is `ω_V(ξ v, w)`
+* **The moment equation** `dμ_V^ξ = -ι_(ξ v) ω_V`. Since `ξ` acts skew-adjointly, `μ_V^ξ` is a
+  quadratic form whose polarization is `ω_V(w, ξ v)`
   (`TauCeti.SymplecticForm.linearMomentMap_add`), so the derivative of `μ_V^ξ` at `v` in the
-  direction `w` is `ω_V(ξ v, w)`
+  direction `w` is `ω_V(w, ξ v)`
   (`TauCeti.SmoothTwoForm.IsNondegenerate.hasDerivAt_symplecticSliceMomentMap_add_smul`). This is
   stated along lines, as `V` carries no preferred norm.
 * **`H`-equivariance.** Let `h ∈ H` and `ξ, η ∈ 𝔥` with `η = Ad_h ξ`. Then
@@ -68,7 +68,7 @@ No moment map on `M`, no closedness of `σ` and no compactness of `H` is used.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.symplecticSliceIsotropyAction hσ hσG`: the linear map
   `𝔥 → sp(V, ω_V)`, `ξ ↦ ([u] ↦ [A_ξ u])`.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.symplecticSliceMomentMap hσ hσG`: the slice moment map
-  `μ_V : V → 𝔥*`, `μ_V(v)(ξ) = ½ ω_V(ξ v, v)`.
+  `μ_V : V → 𝔥*`, `μ_V(v)(ξ) = ½ ω_V(v, ξ v)`.
 
 ## References
 
@@ -253,7 +253,7 @@ theorem symplecticSliceRepresentation_symplecticSliceIsotropyAction (g : stabili
 
 /-! ### The slice moment map -/
 
-/-- The **slice moment map** `μ_V : V → 𝔥*`, `μ_V(v)(ξ) = ½ ω_V(ξ v, v)`, of the action of the
+/-- The **slice moment map** `μ_V : V → 𝔥*`, `μ_V(v)(ξ) = ½ ω_V(v, ξ v)`, of the action of the
 isotropy algebra `𝔥` of `p` on the symplectic slice `V`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.symplecticSliceIsotropyAction`): the linear symplectic
 moment map of `(V, ω_V)` restricted along that action. -/
@@ -263,7 +263,7 @@ def symplecticSliceMomentMap (v : hσ.SymplecticSlice (InfinitesimalAction.funda
     ((InfinitesimalAction.fundamental I G I' M).orbitTangent p))).linearMomentMap v).comp
       (hσ.symplecticSliceIsotropyAction hσG)
 
-/-- `μ_V(v)(ξ) = ½ ω_V(ξ v, v)`. -/
+/-- `μ_V(v)(ξ) = ½ ω_V(v, ξ v)`. -/
 @[simp]
 theorem symplecticSliceMomentMap_apply
     (v : hσ.SymplecticSlice (InfinitesimalAction.fundamental I G I' M) p)
@@ -271,21 +271,21 @@ theorem symplecticSliceMomentMap_apply
     hσ.symplecticSliceMomentMap hσG v ξ =
       (hσ.symplecticFormAt p).reduction ((hσ.symplecticFormAt p).orthogonal
         ((InfinitesimalAction.fundamental I G I' M).orbitTangent p))
-          ((hσ.symplecticSliceIsotropyAction hσG ξ :
-            Module.End ℝ (hσ.SymplecticSlice (InfinitesimalAction.fundamental I G I' M) p)) v) v /
+          v ((hσ.symplecticSliceIsotropyAction hσG ξ :
+            Module.End ℝ (hσ.SymplecticSlice (InfinitesimalAction.fundamental I G I' M) p)) v) /
         2 := by
   rw [symplecticSliceMomentMap, LinearMap.comp_apply, SymplecticForm.linearMomentMap_apply]
 
 /-- **The moment equation of the slice moment map.** The derivative of `μ_V^ξ` at `v` in the
-direction `w` is `ω_V(ξ v, w)`, that is, `dμ_V^ξ = ι_(ξ v) ω_V`. -/
+direction `w` is `ω_V(w, ξ v)`, that is, `dμ_V^ξ = -ι_(ξ v) ω_V`. -/
 theorem hasDerivAt_symplecticSliceMomentMap_add_smul
     (v w : hσ.SymplecticSlice (InfinitesimalAction.fundamental I G I' M) p)
     (ξ : (InfinitesimalAction.fundamental I G I' M).isotropy p) :
     HasDerivAt (fun t : ℝ ↦ hσ.symplecticSliceMomentMap hσG (v + t • w) ξ)
       ((hσ.symplecticFormAt p).reduction ((hσ.symplecticFormAt p).orthogonal
         ((InfinitesimalAction.fundamental I G I' M).orbitTangent p))
-          ((hσ.symplecticSliceIsotropyAction hσG ξ :
-            Module.End ℝ (hσ.SymplecticSlice (InfinitesimalAction.fundamental I G I' M) p)) v) w)
+          w ((hσ.symplecticSliceIsotropyAction hσG ξ :
+            Module.End ℝ (hσ.SymplecticSlice (InfinitesimalAction.fundamental I G I' M) p)) v))
       0 := by
   simp only [symplecticSliceMomentMap, LinearMap.comp_apply]
   exact SymplecticForm.hasDerivAt_linearMomentMap_add_smul _ v w _

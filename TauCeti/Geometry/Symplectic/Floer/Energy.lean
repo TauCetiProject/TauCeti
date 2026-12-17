@@ -29,9 +29,9 @@ import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
 Inhomogeneous Floer equations on a Riemann surface with coordinates `z = (s, t)` are perturbed by
 a Hamiltonian-valued one-form `K = K_s ds + K_t dt`, given here by two families of Hamiltonians
 `Ks Kt : ℝ × ℝ → V → ℝ` on a symplectic vector space `(V, ω)`. Writing `X_F` for the Hamiltonian
-vector field (`ω(X_F, ·) = dF`) and `{F, G} = ω(X_F, X_G)` for the Poisson bracket, we define:
+vector field (`ω(X_F, ·) = -dF`) and `{F, G} = ω(X_F, X_G)` for the Poisson bracket, we define:
 
-* the *curvature* `R_K = ∂_s K_t - ∂_t K_s - {K_s, K_t}`, a function of `(z, x)`;
+* the *curvature* `R_K = ∂_s K_t - ∂_t K_s + {K_s, K_t}`, a function of `(z, x)`;
 * the *perturbed derivative* `du - X_K = du - ds ⊗ X_{K_s}(u) - dt ⊗ X_{K_t}(u)` of a map
   `u : ℝ × ℝ → V`;
 * the *Floer energy density* `ω(∂_s u - X_{K_s}(u), ∂_t u - X_{K_t}(u))`.
@@ -50,10 +50,10 @@ integration. Such constants exist uniformly over a compact set of tamed structur
 energy bounds the `L²` norm of the perturbed derivative.
 
 The main result is the energy identity: pointwise,
-`ω(∂_s u - X_{K_s}, ∂_t u - X_{K_t}) = ω(∂_s u, ∂_t u) + d(K(u)) - R_K(u)`,
+`ω(∂_s u - X_{K_s}, ∂_t u - X_{K_t}) = ω(∂_s u, ∂_t u) - d(K(u)) + R_K(u)`,
 where `d(K(u)) = ∂_s (K_t(u)) - ∂_t (K_s(u))` is the exterior derivative of the pulled-back
 one-form `K(u) = K_s(u) ds + K_t(u) dt`. Integrated over a rectangle using Stokes' formula,
-the energy is the symplectic area plus the boundary integral of `K(u)` minus the integral of the
+the energy is the symplectic area minus the boundary integral of `K(u)` plus the integral of the
 curvature. Curvature bounds therefore turn into energy bounds. For a cylindrical perturbation
 `K = H_t dt`, the curvature vanishes; for the perturbation `K = H_{(s, t)} dt` of a homotopy of
 Hamiltonians, it is `∂_s H_{(s, t)}`, and in particular for a continuation perturbation
@@ -85,8 +85,8 @@ Hamiltonians, it is `∂_s H_{(s, t)}`, and in particular for a continuation per
 * `SymplecticForm.integral_floerEnergyDensity`: the energy identity on a rectangle.
 * `SymplecticForm.exists_mem_Icc_mul_setIntegral_floerEnergyDensity_le`: some slice of a
   rectangle has at most the average energy.
-* `SymplecticForm.floerEnergyDensity_add_hamiltonianCurvature_eq`: for a `C²` map, the energy
-  density plus the curvature is the exterior derivative of the one-form `K(u) + λ(u)`, where
+* `SymplecticForm.floerEnergyDensity_sub_hamiltonianCurvature_eq`: for a `C²` map, the energy
+  density minus the curvature is the exterior derivative of the one-form `λ(u) - K(u)`, where
   `λₓ(v) = ½ ω(x, v)` is the primitive of `ω`; this globalizes the energy identity to domains
   that are not rectangles.
 * `SymplecticForm.isComplexLinearMap_perturbedFDeriv_iff`: the coordinate form of the Floer
@@ -105,9 +105,9 @@ Hamiltonians, it is `∂_s H_{(s, t)}`, and in particular for a continuation per
   manifold statement in `TauCeti.Geometry.Symplectic.Floer.Manifold`.
 * `SymplecticForm.hamiltonianCurvature_autonomous`,
   `SymplecticForm.floerEnergyDensity_fun_const`,
-  `SymplecticForm.floerEnergyDensity_fun_const_add_hamiltonianCurvature`: for a perturbation
+  `SymplecticForm.hamiltonianCurvature_sub_floerEnergyDensity_fun_const`: for a perturbation
   `F ds + G dt` that does not depend on the domain point (as opposed to the target-independent
-  case `SymplecticForm.hamiltonianCurvature_const`), the curvature is `-{F, G}`; a constant map
+  case `SymplecticForm.hamiltonianCurvature_const`), the curvature is `{F, G}`; a constant map
   has energy density `{K_s, K_t}`, so at constant maps the energy identity holds with no
   regularity assumption.
 * `SymplecticForm.perturbedFDeriv_add_const`, `SymplecticForm.floerEnergyDensity_add_const`,
@@ -186,18 +186,18 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
 
 section Curvature
 
-/-- The curvature `R_K = ∂_s K_t - ∂_t K_s - {K_s, K_t}` of the Hamiltonian perturbation one-form
+/-- The curvature `R_K = ∂_s K_t - ∂_t K_s + {K_s, K_t}` of the Hamiltonian perturbation one-form
 `K = K_s ds + K_t dt`, at the domain point `z = (s, t)` and the target point `x`. -/
 noncomputable def hamiltonianCurvature (ω : SymplecticForm V) (Ks Kt : ℝ × ℝ → V → ℝ)
     (z : ℝ × ℝ) (x : V) : ℝ :=
-  fderiv ℝ (fun w ↦ Kt w x) z stdComplexLineReal - fderiv ℝ (fun w ↦ Ks w x) z stdComplexLineImag -
+  fderiv ℝ (fun w ↦ Kt w x) z stdComplexLineReal - fderiv ℝ (fun w ↦ Ks w x) z stdComplexLineImag +
     ω.poissonBracket (Ks z) (Kt z) x
 
 theorem hamiltonianCurvature_def (ω : SymplecticForm V) (Ks Kt : ℝ × ℝ → V → ℝ) (z : ℝ × ℝ)
     (x : V) :
     ω.hamiltonianCurvature Ks Kt z x =
       fderiv ℝ (fun w ↦ Kt w x) z stdComplexLineReal -
-        fderiv ℝ (fun w ↦ Ks w x) z stdComplexLineImag - ω.poissonBracket (Ks z) (Kt z) x :=
+        fderiv ℝ (fun w ↦ Ks w x) z stdComplexLineImag + ω.poissonBracket (Ks z) (Kt z) x :=
   (rfl)
 
 /-- Without a `ds` component, the curvature of `K = K_t dt` is `∂_s K_t`. -/
@@ -301,11 +301,11 @@ theorem hamiltonianCurvature_add_of_eq_zero_on (ω : SymplecticForm V)
       ω.hamiltonianCurvature_eq_zero_of_eventuallyEq_zero hs ht x, add_zero]
 
 /-- A perturbation `K = F ds + G dt` that does not depend on the domain point has curvature
-`R_K = -{F, G}`: only the Poisson bracket term remains. -/
+`R_K = {F, G}`: only the Poisson bracket term remains. -/
 @[simp]
 theorem hamiltonianCurvature_autonomous (ω : SymplecticForm V) (F G : V → ℝ)
     (z : ℝ × ℝ) (x : V) :
-    ω.hamiltonianCurvature (fun _ ↦ F) (fun _ ↦ G) z x = -ω.poissonBracket F G x := by
+    ω.hamiltonianCurvature (fun _ ↦ F) (fun _ ↦ G) z x = ω.poissonBracket F G x := by
   simp [hamiltonianCurvature_def]
 
 /-- Curvature commutes with translations of the domain. -/
@@ -526,14 +526,14 @@ theorem floerEnergyDensity_fun_const (ω : SymplecticForm V) (Ks Kt : ℝ × ℝ
     ω.floerEnergyDensity Ks Kt (fun _ ↦ x) z = ω.poissonBracket (Ks z) (Kt z) x := by
   simp [floerEnergyDensity_def, poissonBracket_def]
 
-/-- **The energy identity at a constant map.** The Floer energy density of a constant map plus the
-curvature is the exterior derivative `∂_s K_t - ∂_t K_s` of the perturbation at its value, with no
-regularity assumption. This is the constant-map case of the pointwise energy identity
+/-- **The energy identity at a constant map.** The curvature minus the Floer energy density of a
+constant map is the exterior derivative `∂_s K_t - ∂_t K_s` of the perturbation at its value, with
+no regularity assumption. This is the constant-map case of the pointwise energy identity
 `floerEnergyDensity_eq`, where `∂_s u = ∂_t u = 0`, holding without its differentiability
 hypotheses. -/
-theorem floerEnergyDensity_fun_const_add_hamiltonianCurvature (ω : SymplecticForm V)
+theorem hamiltonianCurvature_sub_floerEnergyDensity_fun_const (ω : SymplecticForm V)
     (Ks Kt : ℝ × ℝ → V → ℝ) (x : V) (z : ℝ × ℝ) :
-    ω.floerEnergyDensity Ks Kt (fun _ ↦ x) z + ω.hamiltonianCurvature Ks Kt z x =
+    ω.hamiltonianCurvature Ks Kt z x - ω.floerEnergyDensity Ks Kt (fun _ ↦ x) z =
       fderiv ℝ (fun w ↦ Kt w x) z stdComplexLineReal -
         fderiv ℝ (fun w ↦ Ks w x) z stdComplexLineImag := by
   rw [floerEnergyDensity_fun_const, hamiltonianCurvature_def]
@@ -583,15 +583,15 @@ theorem floerEnergyDensity_congr_perturbation (ω : SymplecticForm V)
 variable {Ks Kt : ℝ × ℝ → V → ℝ} {u : ℝ × ℝ → V} {z : ℝ × ℝ}
 
 /-- **The pointwise energy identity.** The Floer energy density is the symplectic area density
-`ω(∂_s u, ∂_t u)`, plus the exterior derivative `∂_s (K_t(u)) - ∂_t (K_s(u))` of the pulled-back
-one-form `K(u)`, minus the curvature `R_K(u)`. -/
+`ω(∂_s u, ∂_t u)`, minus the exterior derivative `∂_s (K_t(u)) - ∂_t (K_s(u))` of the pulled-back
+one-form `K(u)`, plus the curvature `R_K(u)`. -/
 theorem floerEnergyDensity_eq (ω : SymplecticForm V) (hu : DifferentiableAt ℝ u z)
     (hKs : DifferentiableAt ℝ (uncurry Ks) (z, u z))
     (hKt : DifferentiableAt ℝ (uncurry Kt) (z, u z)) :
     ω.floerEnergyDensity Ks Kt u z =
-      ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag) +
+      ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag) -
         (fderiv ℝ (fun w ↦ Kt w (u w)) z stdComplexLineReal -
-          fderiv ℝ (fun w ↦ Ks w (u w)) z stdComplexLineImag) -
+          fderiv ℝ (fun w ↦ Ks w (u w)) z stdComplexLineImag) +
         ω.hamiltonianCurvature Ks Kt z (u z) := by
   -- The chain rule along the graph of `u`, and the domain slices, for `K = Ks` and `K = Kt`.
   have hgraph (K : ℝ × ℝ → V → ℝ) (hK : DifferentiableAt ℝ (uncurry K) (z, u z)) (v : ℝ × ℝ) :
@@ -606,12 +606,13 @@ theorem floerEnergyDensity_eq (ω : SymplecticForm V) (hu : DifferentiableAt ℝ
     hgraph Kt hKt, hgraph Ks hKs, hslice Kt hKt, hslice Ks hKs]
   -- Contracting the Hamiltonian vector fields with `du` gives the target derivatives of `K`.
   have hs : ω.toBilinForm (ω.hamiltonianVectorField (Ks z) (u z))
-      (fderiv ℝ u z stdComplexLineImag) = fderiv ℝ (Ks z) (u z) (fderiv ℝ u z stdComplexLineImag) :=
+      (fderiv ℝ u z stdComplexLineImag) =
+        -fderiv ℝ (Ks z) (u z) (fderiv ℝ u z stdComplexLineImag) :=
     ω.apply_hamiltonianVectorField _ _ _
   have ht : ω.toBilinForm (fderiv ℝ u z stdComplexLineReal)
       (ω.hamiltonianVectorField (Kt z) (u z)) =
-        -fderiv ℝ (Kt z) (u z) (fderiv ℝ u z stdComplexLineReal) := by
-    rw [← ω.apply_hamiltonianVectorField, ω.neg_eq]
+        fderiv ℝ (Kt z) (u z) (fderiv ℝ u z stdComplexLineReal) := by
+    rw [← neg_neg (fderiv ℝ (Kt z) (u z) _), ← ω.apply_hamiltonianVectorField, ω.neg_eq]
   simp only [map_sub, LinearMap.sub_apply]
   rw [hs, ht]
   ring
@@ -729,17 +730,17 @@ theorem norm_fderiv_stdComplexLineReal_sq_le (ω : SymplecticForm V)
   -- `c ‖∂ₛu - X_{K_s}‖²` is at most the energy density `ω(∂ₛu - X_{K_s}, J (∂ₛu - X_{K_s}))`.
   exact norm_sq_le_of_mul_norm_sub_sq_le hc (hJc _)
 
-/-- **The energy density plus the curvature is exact.** For a `C²` map `u` into a symplectic
-vector space and a perturbation `K = K_s ds + K_t dt`, the Floer energy density plus the
+/-- **The energy density minus the curvature is exact.** For a `C²` map `u` into a symplectic
+vector space and a perturbation `K = K_s ds + K_t dt`, the Floer energy density minus the
 curvature `R_K(u)` is the exterior derivative `∂_s α_t - ∂_t α_s` of the one-form
-`α = K(u) + λ(u)`, where `λₓ(v) = ½ ω(x, v)` is the primitive of `ω`. -/
-theorem floerEnergyDensity_add_hamiltonianCurvature_eq (ω : SymplecticForm V)
+`α = λ(u) - K(u)`, where `λₓ(v) = ½ ω(x, v)` is the primitive of `ω`. -/
+theorem floerEnergyDensity_sub_hamiltonianCurvature_eq (ω : SymplecticForm V)
     (hu : ContDiffAt ℝ 2 u z) (hKs : DifferentiableAt ℝ (uncurry Ks) (z, u z))
     (hKt : DifferentiableAt ℝ (uncurry Kt) (z, u z)) :
-    ω.floerEnergyDensity Ks Kt u z + ω.hamiltonianCurvature Ks Kt z (u z) =
-      fderiv ℝ (fun w ↦ Kt w (u w) + 1 / 2 * ω (u w) (fderiv ℝ u w stdComplexLineImag)) z
+    ω.floerEnergyDensity Ks Kt u z - ω.hamiltonianCurvature Ks Kt z (u z) =
+      fderiv ℝ (fun w ↦ 1 / 2 * ω (u w) (fderiv ℝ u w stdComplexLineImag) - Kt w (u w)) z
           stdComplexLineReal -
-        fderiv ℝ (fun w ↦ Ks w (u w) + 1 / 2 * ω (u w) (fderiv ℝ u w stdComplexLineReal)) z
+        fderiv ℝ (fun w ↦ 1 / 2 * ω (u w) (fderiv ℝ u w stdComplexLineReal) - Ks w (u w)) z
           stdComplexLineImag := by
   have hu₁ : DifferentiableAt ℝ u z := hu.differentiableAt (by norm_num)
   have hgraph {K : ℝ × ℝ → V → ℝ} (hK : DifferentiableAt ℝ (uncurry K) (z, u z)) :
@@ -755,10 +756,10 @@ theorem floerEnergyDensity_add_hamiltonianCurvature_eq (ω : SymplecticForm V)
   have hsymm : fderiv ℝ (fderiv ℝ u) z stdComplexLineReal stdComplexLineImag =
       fderiv ℝ (fderiv ℝ u) z stdComplexLineImag stdComplexLineReal :=
     hu.isSymmSndFDerivAt (by norm_num [minSmoothness_of_isRCLikeNormedField]) _ _
-  rw [fderiv_fun_add (hgraph hKt) ((hL _).differentiableAt.const_mul _),
-    fderiv_fun_add (hgraph hKs) ((hL _).differentiableAt.const_mul _),
+  rw [fderiv_fun_sub ((hL _).differentiableAt.const_mul _) (hgraph hKt),
+    fderiv_fun_sub ((hL _).differentiableAt.const_mul _) (hgraph hKs),
     fderiv_const_mul (hL _).differentiableAt, fderiv_const_mul (hL _).differentiableAt]
-  simp only [add_apply, smul_apply, smul_eq_mul, hL', hsymm]
+  simp only [sub_apply, smul_apply, smul_eq_mul, hL', hsymm]
   rw [ω.floerEnergyDensity_eq hu₁ hKs hKt]
   linear_combination (-1 / 2 : ℝ) *
     ω.neg_eq (fderiv ℝ u z stdComplexLineImag) (fderiv ℝ u z stdComplexLineReal)
@@ -998,10 +999,10 @@ theorem continuousOn_hamiltonianCurvature_comp (ω : SymplecticForm V) {U : Set 
       fderiv ℝ (fun w ↦ K w (u z)) z v = fderiv ℝ (uncurry K) (z, u z) (v, 0) :=
     congrArg (· v) (fderiv_slice_left (f := uncurry K) (hdiff K hK hz))
   have h : ContinuousOn (fun z ↦ fderiv ℝ (uncurry Kt) (z, u z) (stdComplexLineReal, 0) -
-      fderiv ℝ (uncurry Ks) (z, u z) (stdComplexLineImag, 0) -
+      fderiv ℝ (uncurry Ks) (z, u z) (stdComplexLineImag, 0) +
         ω (ω.hamiltonianVectorField (Ks z) (u z)) (ω.hamiltonianVectorField (Kt z) (u z))) U :=
     (((hD Kt hKt).clm_apply continuousOn_const).sub
-      ((hD Ks hKs).clm_apply continuousOn_const)).sub
+      ((hD Ks hKs).clm_apply continuousOn_const)).add
         (ω.continuousOn_apply_comp
           (ω.continuousOn_hamiltonianVectorField_comp_of_contDiffOn hu hKs)
           (ω.continuousOn_hamiltonianVectorField_comp_of_contDiffOn hu hKt))
@@ -1017,18 +1018,18 @@ theorem continuous_hamiltonianCurvature_comp (ω : SymplecticForm V) (hu : Conti
 
 /-- **The energy identity on a rectangle.** For a map `u` and perturbation data that are `C¹` over
 an open neighbourhood of a rectangle `[a₁, b₁] × [a₂, b₂]`, the integral of the Floer energy
-density over the rectangle is the symplectic area, plus the integral of the pulled-back one-form
-`K(u) = K_s(u) ds + K_t(u) dt` over the positively oriented boundary, minus the integral of the
+density over the rectangle is the symplectic area, minus the integral of the pulled-back one-form
+`K(u) = K_s(u) ds + K_t(u) dt` over the positively oriented boundary, plus the integral of the
 curvature `R_K(u)`. -/
 theorem integral_floerEnergyDensity (ω : SymplecticForm V) {U : Set (ℝ × ℝ)} (hU : IsOpen U)
     (hu : ContDiffOn ℝ 1 u U) (hKs : ContDiffOn ℝ 1 (uncurry Ks) (U ×ˢ univ))
     (hKt : ContDiffOn ℝ 1 (uncurry Kt) (U ×ˢ univ)) {a b : ℝ × ℝ} (hab : a ≤ b)
     (habU : Icc a b ⊆ U) :
     ∫ z in Icc a b, ω.floerEnergyDensity Ks Kt u z =
-      (∫ z in Icc a b, ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag)) +
+      (∫ z in Icc a b, ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag)) -
         ((∫ s in a.1..b.1, Ks (s, a.2) (u (s, a.2))) + (∫ t in a.2..b.2, Kt (b.1, t) (u (b.1, t))) -
           (∫ s in a.1..b.1, Ks (s, b.2) (u (s, b.2))) -
-          ∫ t in a.2..b.2, Kt (a.1, t) (u (a.1, t))) -
+          ∫ t in a.2..b.2, Kt (a.1, t) (u (a.1, t))) +
         ∫ z in Icc a b, ω.hamiltonianCurvature Ks Kt z (u z) := by
   -- The pulled-back components `K_s(u)` and `K_t(u)`, to which Green's theorem applies.
   have hmem {z : ℝ × ℝ} (hz : z ∈ U) : (z, u z) ∈ U ×ˢ (univ : Set V) := ⟨hz, mem_univ _⟩
@@ -1054,14 +1055,14 @@ theorem integral_floerEnergyDensity (ω : SymplecticForm V) {U : Set (ℝ × ℝ
     ((ω.continuousOn_hamiltonianCurvature_comp hU hu.continuousOn hKs hKt).mono
       habU).integrableOn_compact isCompact_Icc
   have hsum : IntegrableOn (fun z ↦
-      ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag) +
+      ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag) -
         (fderiv ℝ (fun w ↦ Kt w (u w)) z stdComplexLineReal -
           fderiv ℝ (fun w ↦ Ks w (u w)) z stdComplexLineImag)) (Icc a b) :=
-    harea.add hderiv
+    harea.sub hderiv
   rw [setIntegral_congr_fun measurableSet_Icc fun z hz ↦ ω.floerEnergyDensity_eq
       ((hu.differentiableOn one_ne_zero z (habU hz)).differentiableAt (hU.mem_nhds (habU hz)))
       (hKdiff hKs (habU hz)) (hKdiff hKt (habU hz)),
-    integral_sub hsum hcurv, integral_add harea hderiv, stdComplexLineReal_eq,
+    integral_add hsum hcurv, integral_sub harea hderiv, stdComplexLineReal_eq,
     stdComplexLineImag_eq, integral_fderiv_sub_fderiv_Icc hU hg hf hab habU]
 
 /-- **Monotonicity of the energy in the domain.** If `u` solves the Floer equation on a measurable

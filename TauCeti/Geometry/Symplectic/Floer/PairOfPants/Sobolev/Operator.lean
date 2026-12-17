@@ -72,7 +72,7 @@ defect vanishes, so the zeroth-order part of the end datum is `C_end = -J D_t`, 
 (`mul_norm_floerConformalJetCoeff_sub_floerConformalJetCoeff_positiveEndChart_le_of_orbit`).
 
 Along a map `u + d`, the operator is the operator along `u` of the data read at the target point
-moved by `d`, with `K_t` corrected by `-ω(∂t d, ·)`
+moved by `d`, with `K_t` corrected by `ω(∂t d, ·)`
 (`TauCeti.SymplecticForm.floerConformalSobolevOperator_pairOfPants_fun_add_eq_comp_add_right`).
 
 The bounds on `u` and on the slice defects on the ends are of the kind provided by the convergence
@@ -593,7 +593,7 @@ theorem memLp_floerConformalJetCoeff_pairOfPants (ω : SymplecticForm V)
 
 /-- Along a map `u + d` with `u` and `d` differentiable on `S`, the pair-of-pants operator is the
 operator along `u` of the data read at the target point moved by `d`, with `K_t` corrected by
-`-ω(∂t d, ·)`. This is
+`ω(∂t d, ·)`. This is
 `TauCeti.SymplecticForm.floerConformalSobolevOperator_fun_add_eq_comp_add_right` for `C²`
 Hamiltonians `K_t`. -/
 theorem floerConformalSobolevOperator_pairOfPants_fun_add_eq_comp_add_right
@@ -606,7 +606,7 @@ theorem floerConformalSobolevOperator_pairOfPants_fun_add_eq_comp_add_right
       ω.floerConformalSobolevOperator thricePuncturedSphereReal cylindricalWeight
         (fun z y ↦ (J z (y + d z)).toLinearMap.toContinuousLinearMap)
         (fun z y ↦ Ks z (y + d z))
-        (fun z y ↦ Kt z (y + d z) - ω (fderiv ℝ d z stdComplexLineImag) y) u := by
+        (fun z y ↦ Kt z (y + d z) + ω (fderiv ℝ d z stdComplexLineImag) y) u := by
   have hKtd (z : ℝ × ℝ) (hz : z ∈ thricePuncturedSphereReal) :
       ∀ᶠ y in nhds (u z + d z), DifferentiableAt ℝ (Kt z) y :=
     (((hKt z hz).comp (u z + d z) (contDiffAt_const.prodMk contDiffAt_id)).eventually

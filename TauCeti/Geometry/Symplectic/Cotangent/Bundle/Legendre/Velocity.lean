@@ -33,7 +33,7 @@ is not hyperregular (`TauCeti.not_isHyperregularLagrangian_exp_snd`), and the Ha
 `H = E_L ∘ FL⁻¹` is not defined on all of `T*ℝ`.
 
 For a smooth real Lagrangian `f(v)`, the Cartan two-form pairs the tangent vectors `(a, b)` and
-`(c, d)` of `TE` at `(q, v)` by `D²f(v)(d, a) - D²f(v)(b, c)`
+`(c, d)` of `TE` at `(q, v)` by `D²f(v)(b, c) - D²f(v)(d, a)`
 (`TauCeti.eval₂_cartanTwoForm_comp_snd`), and the differential of the energy sends `(c, d)` to
 `D²f(v)(d, v)` (`TauCeti.mvfderiv_lagrangianEnergy_comp_snd`). So the uniform motion
 `(q, v) ↦ (v, 0)` is a Lagrangian vector field of `f(v)`, with no regularity assumption
@@ -188,12 +188,12 @@ private theorem hasFDerivAt_linearLegendreMap_comp_snd (hf : ContDiff ℝ ∞ f)
 
 /-- **The Cartan two-form of a Lagrangian depending only on the velocity.** On a normed space,
 for a smooth Lagrangian `f(v)`, the Cartan two-form at `(q, v)` pairs the tangent vectors
-`X = (a, b)` and `W = (c, d)` of `TE` by `ω_L(X, W) = D²f(v)(d, a) - D²f(v)(b, c)`. -/
+`X = (a, b)` and `W = (c, d)` of `TE` by `ω_L(X, W) = D²f(v)(b, c) - D²f(v)(d, a)`. -/
 theorem eval₂_cartanTwoForm_comp_snd
     (hL : ContMDiff 𝓘(ℝ, E).tangent 𝓘(ℝ, ℝ) ∞ fun v : TangentBundle 𝓘(ℝ, E) E ↦ f v.snd)
     (v : TangentBundle 𝓘(ℝ, E) E) (X W : TangentSpace 𝓘(ℝ, E).tangent v) :
     SmoothBundleForm.eval₂ (cartanTwoForm _ hL) v X W =
-      fderiv ℝ (fderiv ℝ f) v.snd W.2 X.1 - fderiv ℝ (fderiv ℝ f) v.snd X.2 W.1 := by
+      fderiv ℝ (fderiv ℝ f) v.snd X.2 W.1 - fderiv ℝ (fderiv ℝ f) v.snd W.2 X.1 := by
   -- `f` is smooth: it is `L` along the fibre of `TE` over `0`.
   have hf : ContDiff ℝ ∞ f := hL.contDiff_tangentBundle_mk_constBase 0
   rw [eval₂_cartanTwoForm_eq_fderiv_linearLegendreMap, comp_extChartAt_symm_comp_snd,

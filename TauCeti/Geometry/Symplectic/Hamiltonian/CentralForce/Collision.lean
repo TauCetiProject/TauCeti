@@ -86,7 +86,7 @@ variable {m ℓ : ℝ} {U : ℝ → ℝ}
 at time `a` cannot avoid the collision `r = 0` at all later times. -/
 theorem snd_nonneg_of_forall_hasDerivAt_hamiltonianVectorField_effectivePotential (hm : 0 < m)
     {γ : ℝ → ℝ × ℝ} {a : ℝ}
-    (hγ : ∀ t ≥ a, HasDerivAt γ ((stdSymplecticForm (V := ℝ)).hamiltonianVectorField
+    (hγ : ∀ t ≥ a, HasDerivAt γ ((canSymplecticForm (V := ℝ)).hamiltonianVectorField
       (centralForceHamiltonian m (effectivePotential m ℓ U)) (γ t)) t)
     (hr : ∀ t ≥ a, 0 < (γ t).1) (hU : ∀ t ≥ a, DifferentiableAt ℝ U (γ t).1)
     (hforce : ∀ t ≥ a, ℓ ^ 2 / (m * (γ t).1 ^ 3) ≤ deriv U (γ t).1) :
@@ -129,11 +129,11 @@ Hamiltonian vector field of `H_ℓ(r, p_r) = p_r² / (2m) + U_ℓ(r)` at time `-
 `r > 0` with `U` differentiable at the radius, then the reversed motion
 `s ↦ (r(-s), -p_r(-s))` is an integral curve of the same field at time `t`. -/
 theorem hasDerivAt_reverse_hamiltonianVectorField_effectivePotential {γ : ℝ → ℝ × ℝ} {t : ℝ}
-    (hγ : HasDerivAt γ ((stdSymplecticForm (V := ℝ)).hamiltonianVectorField
+    (hγ : HasDerivAt γ ((canSymplecticForm (V := ℝ)).hamiltonianVectorField
       (centralForceHamiltonian m (effectivePotential m ℓ U)) (γ (-t))) (-t))
     (hr : 0 < (γ (-t)).1) (hU : DifferentiableAt ℝ U (γ (-t)).1) :
     HasDerivAt (fun s ↦ ((γ (-s)).1, -(γ (-s)).2))
-      ((stdSymplecticForm (V := ℝ)).hamiltonianVectorField
+      ((canSymplecticForm (V := ℝ)).hamiltonianVectorField
         (centralForceHamiltonian m (effectivePotential m ℓ U)) ((γ (-t)).1, -(γ (-t)).2)) t := by
   -- This is the time reversal of central-force motion on `V = ℝ` in the potential `U_ℓ`.
   refine hasDerivAt_reverse_hamiltonianVectorField_centralForceHamiltonian hγ hr.ne' ?_
@@ -147,7 +147,7 @@ nowhere repulsive along `γ`, `ℓ² / (m r³) ≤ U'(r)`, then the radial momen
 nonpositive. -/
 theorem snd_nonpos_of_forall_hasDerivAt_hamiltonianVectorField_effectivePotential (hm : 0 < m)
     {γ : ℝ → ℝ × ℝ} {a : ℝ}
-    (hγ : ∀ t ≤ a, HasDerivAt γ ((stdSymplecticForm (V := ℝ)).hamiltonianVectorField
+    (hγ : ∀ t ≤ a, HasDerivAt γ ((canSymplecticForm (V := ℝ)).hamiltonianVectorField
       (centralForceHamiltonian m (effectivePotential m ℓ U)) (γ t)) t)
     (hr : ∀ t ≤ a, 0 < (γ t).1) (hU : ∀ t ≤ a, DifferentiableAt ℝ U (γ t).1)
     (hforce : ∀ t ≤ a, ℓ ^ 2 / (m * (γ t).1 ^ 3) ≤ deriv U (γ t).1) :
@@ -168,7 +168,7 @@ nowhere repulsive along `γ`, `ℓ² / (m r³) ≤ U'(r)`, then the radial momen
 effective force vanishes, `U'(r) = ℓ² / (m r³)`, at every time. -/
 theorem snd_eq_zero_and_deriv_eq_of_forall_hasDerivAt_hamiltonianVectorField_effectivePotential
     (hm : 0 < m) {γ : ℝ → ℝ × ℝ}
-    (hγ : ∀ t, HasDerivAt γ ((stdSymplecticForm (V := ℝ)).hamiltonianVectorField
+    (hγ : ∀ t, HasDerivAt γ ((canSymplecticForm (V := ℝ)).hamiltonianVectorField
       (centralForceHamiltonian m (effectivePotential m ℓ U)) (γ t)) t)
     (hr : ∀ t, 0 < (γ t).1) (hU : ∀ t, DifferentiableAt ℝ U (γ t).1)
     (hforce : ∀ t, ℓ ^ 2 / (m * (γ t).1 ^ 3) ≤ deriv U (γ t).1) (t : ℝ) :
@@ -202,7 +202,7 @@ repulsive along `γ`, `ℓ² / (m ‖q‖³) ≤ U'(‖q‖)`, then at every tim
 `U'(‖q‖) = ℓ² / (m ‖q‖³)`: the motion keeps a constant distance from the origin. -/
 theorem radialMomentum_eq_zero_and_deriv_eq_of_forall_hasDerivAt (hm : 0 < m) {γ : ℝ → V × V}
     (hγ : ∀ t, HasDerivAt γ
-      ((stdSymplecticForm (V := V)).hamiltonianVectorField (centralForceHamiltonian m U) (γ t)) t)
+      ((canSymplecticForm (V := V)).hamiltonianVectorField (centralForceHamiltonian m U) (γ t)) t)
     (hq : ∀ t, (γ t).1 ≠ 0) (hU : ∀ t, DifferentiableAt ℝ U ‖(γ t).1‖) {ℓ t₀ : ℝ}
     (hℓ : ℓ ^ 2 = ‖(γ t₀).1‖ ^ 2 * ‖(γ t₀).2‖ ^ 2 - ⟪(γ t₀).1, (γ t₀).2⟫_ℝ ^ 2)
     (hforce : ∀ t, ℓ ^ 2 / (m * ‖(γ t).1‖ ^ 3) ≤ deriv U ‖(γ t).1‖) (t : ℝ) :
@@ -224,7 +224,7 @@ Then its squared angular momentum `‖q‖² ‖p‖² - ⟪q, p⟫²` is nonzer
 momentum cannot avoid the collision set at all times. -/
 theorem sq_sub_inner_sq_ne_zero_of_hasDerivAt (hm : 0 < m) {γ : ℝ → V × V}
     (hγ : ∀ t, HasDerivAt γ
-      ((stdSymplecticForm (V := V)).hamiltonianVectorField (centralForceHamiltonian m U) (γ t)) t)
+      ((canSymplecticForm (V := V)).hamiltonianVectorField (centralForceHamiltonian m U) (γ t)) t)
     (hq : ∀ t, (γ t).1 ≠ 0) (hU : ∀ t, DifferentiableAt ℝ U ‖(γ t).1‖)
     (hattr : ∀ t, 0 < deriv U ‖(γ t).1‖) (t : ℝ) :
     ‖(γ t).1‖ ^ 2 * ‖(γ t).2‖ ^ 2 - ⟪(γ t).1, (γ t).2⟫_ℝ ^ 2 ≠ 0 := by
@@ -245,7 +245,7 @@ theorem not_isCompleteVectorField_hamiltonianVectorField_puncturedPhaseSpace [No
     (hm : 0 < m) (hU : ContDiffOn ℝ 2 U (Ioi 0)) (hU' : ∀ r, 0 < r → 0 ≤ deriv U r) :
     ¬ IsCompleteVectorField (SmoothTwoForm.hamiltonianVectorField
       (SmoothForm.mpullback (Subtype.val : puncturedPhaseSpace V → V × V) contMDiff_subtypeVal
-        (stdSymplecticForm (V := V)).constSmooth)
+        (canSymplecticForm (V := V)).constSmooth)
       (centralForceHamiltonian m U ∘ Subtype.val)) := by
   intro hcomplete
   -- The Hamiltonian is `C²` off the collision set, so its flow gives global motions.
@@ -274,7 +274,7 @@ collision set, with `U` differentiable along it. If its squared angular momentum
 on the ray through `q(t₀)`. -/
 theorem sameRay_fst_of_hasDerivAt {γ : ℝ → V × V} {s : Set ℝ} (hs : IsPreconnected s)
     (hγ : ∀ t ∈ s, HasDerivAt γ
-      ((stdSymplecticForm (V := V)).hamiltonianVectorField (centralForceHamiltonian m U) (γ t)) t)
+      ((canSymplecticForm (V := V)).hamiltonianVectorField (centralForceHamiltonian m U) (γ t)) t)
     (hq : ∀ t ∈ s, (γ t).1 ≠ 0) (hU : ∀ t ∈ s, DifferentiableAt ℝ U ‖(γ t).1‖) {t₀ t : ℝ}
     (ht₀ : t₀ ∈ s) (hℓ : ‖(γ t₀).1‖ ^ 2 * ‖(γ t₀).2‖ ^ 2 - ⟪(γ t₀).1, (γ t₀).2⟫_ℝ ^ 2 = 0)
     (ht : t ∈ s) :
@@ -290,7 +290,7 @@ theorem sameRay_fst_of_hasDerivAt {γ : ℝ → V × V} {s : Set ℝ} (hs : IsPr
       (by simpa [radialProjection_fst] using hU u hu)).inv
       (by simpa [radialProjection_fst] using hr.ne')
     have h₂ := hγ u hu
-    rw [stdSymplecticForm_hamiltonianVectorField_centralForceHamiltonian (hU u hu).hasDerivAt
+    rw [canSymplecticForm_hamiltonianVectorField_centralForceHamiltonian (hU u hu).hasDerivAt
       (hq u hu)] at h₂
     have h := h₁.smul ((hasFDerivAt_fst (𝕜 := ℝ) (p := γ u)).comp_hasDerivAt u h₂)
     have hp := (sq_sub_inner_sq_eq_zero_iff (hq u hu)).1
@@ -317,7 +317,7 @@ times the unit vector `q(t₀) / ‖q(t₀)‖`. -/
 theorem snd_eq_radialMomentum_smul_of_hasDerivAt {γ : ℝ → V × V} {s : Set ℝ}
     (hs : IsPreconnected s)
     (hγ : ∀ t ∈ s, HasDerivAt γ
-      ((stdSymplecticForm (V := V)).hamiltonianVectorField (centralForceHamiltonian m U) (γ t)) t)
+      ((canSymplecticForm (V := V)).hamiltonianVectorField (centralForceHamiltonian m U) (γ t)) t)
     (hq : ∀ t ∈ s, (γ t).1 ≠ 0) (hU : ∀ t ∈ s, DifferentiableAt ℝ U ‖(γ t).1‖) {t₀ t : ℝ}
     (ht₀ : t₀ ∈ s) (hℓ : ‖(γ t₀).1‖ ^ 2 * ‖(γ t₀).2‖ ^ 2 - ⟪(γ t₀).1, (γ t₀).2⟫_ℝ ^ 2 = 0)
     (ht : t ∈ s) :

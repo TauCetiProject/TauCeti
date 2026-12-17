@@ -22,10 +22,10 @@ Let `a` and `b` be positive natural numbers. The circle acts on `ℂ²` with wei
 
 `u • (z₁, z₂) = (u ^ a z₁, u ^ b z₂)`
 
-(`TauCeti.Toric.weightedRotation a b u`). For the angle `θ` and `u = exp(-i θ)` this is the action
-`z_j ↦ exp(-i a_j θ) z_j`, which in the real coordinates `z_j = q_j + i p_j` is the weight model of
-`TauCeti.weightMomentMap` with the weights `-a` and `-b`. With the standard symplectic form of
-`ℂ²` and the convention `ι_{X_H} ω = dH` it therefore has the moment map
+(`TauCeti.Toric.weightedRotation a b u`). For the angle `θ` and `u = exp(i θ)` this is the action
+`z_j ↦ exp(i a_j θ) z_j`, which in the real coordinates `z_j = q_j + i p_j` is the weight model of
+`TauCeti.weightMomentMap` with the weights `a` and `b`. With the standard symplectic form of
+`ℂ²` and the convention `ι_{X_H} ω = -dH` it therefore has the moment map
 `μ(z) = (a |z₁|² + b |z₂|²) / 2`, whose level `ε` is the ellipsoid
 
 `E = {z ∈ ℂ² | a |z₁|² + b |z₂|² = 2 ε}`
@@ -44,7 +44,7 @@ The isotropy of the action is read off from the weights:
   (`TauCeti.Toric.natCard_stabilizer_weightedEllipsoid_of_snd_eq_zero`), and those on the axis
   `z₁ = 0` the cyclic stabilizer of order `b`.
 * **Periods.** Accordingly the rotation by the angle `θ` has least period `2π / gcd(a, b)` at the
-  points off the axes (`TauCeti.Toric.isLeast_weightedRotation_exp_neg_eq_self`), and least
+  points off the axes (`TauCeti.Toric.isLeast_weightedRotation_exp_eq_self`), and least
   periods `2π / a` and `2π / b` on the axes `z₂ = 0` and `z₁ = 0`.
 
 When `a` and `b` are coprime and `ε > 0`, the reduced space `E / S¹` is a topological sphere with
@@ -86,9 +86,9 @@ over the two poles are recorded separately and are not erased.
 * `TauCeti.Toric.weightedRotation_eq_self_iff`: the stabilizer of a point of `ℂ²`;
   `TauCeti.Toric.weightedRotation_eq_self_iff_of_ne_zero`: off the axes it is the group of
   `gcd(a, b)`-th roots of unity.
-* `TauCeti.Toric.isLeast_weightedRotation_exp_neg_eq_self`,
-  `TauCeti.Toric.isLeast_weightedRotation_exp_neg_eq_self_of_snd_eq_zero`,
-  `TauCeti.Toric.isLeast_weightedRotation_exp_neg_eq_self_of_fst_eq_zero`: the least periods
+* `TauCeti.Toric.isLeast_weightedRotation_exp_eq_self`,
+  `TauCeti.Toric.isLeast_weightedRotation_exp_eq_self_of_snd_eq_zero`,
+  `TauCeti.Toric.isLeast_weightedRotation_exp_eq_self_of_fst_eq_zero`: the least periods
   `2π / gcd(a, b)`, `2π / a` and `2π / b` of the rotations off the axes and on the two axes.
 * `TauCeti.Toric.isCompact_weightedEllipsoid`: the ellipsoid is compact.
 * `TauCeti.Toric.natCard_stabilizer_weightedEllipsoid_of_ne_zero`: off the axes the stabilizer has
@@ -128,8 +128,8 @@ variable (a b : ℕ)
 /-! ### The weighted circle action -/
 
 /-- The action `(z₁, z₂) ↦ (u ^ a z₁, u ^ b z₂)` of a circle element `u` on `ℂ²`, with weights
-`a` and `b`. The rotation by the angle `θ` in the convention `z_j ↦ exp(-i a_j θ) z_j` is the
-action of `u = exp(-i θ)`. -/
+`a` and `b`. The rotation `z_j ↦ exp(i a_j θ) z_j` by the angle `θ` is the action of
+`u = exp(i θ)`. -/
 def weightedRotation (u : Circle) (z : ℂ × ℂ) : ℂ × ℂ :=
   ((u : ℂ) ^ a * z.1, (u : ℂ) ^ b * z.2)
 
@@ -176,55 +176,52 @@ theorem weightedRotation_eq_self_iff_of_ne_zero {u : Circle} {z : ℂ × ℂ} (h
   simp [h₁, h₂]
 
 /-- **The periods of a point off the axes.** The rotation by the angle `θ`,
-`z_j ↦ exp(-i a_j θ) z_j`, fixes a point with both coordinates nonzero exactly when `θ` is an
+`z_j ↦ exp(i a_j θ) z_j`, fixes a point with both coordinates nonzero exactly when `θ` is an
 integer multiple of `2π / gcd(a, b)`. For coprime weights these are the multiples of `2π`. -/
-theorem weightedRotation_exp_neg_eq_self_iff (hab : a.gcd b ≠ 0) {z : ℂ × ℂ} (h₁ : z.1 ≠ 0)
+theorem weightedRotation_exp_eq_self_iff (hab : a.gcd b ≠ 0) {z : ℂ × ℂ} (h₁ : z.1 ≠ 0)
     (h₂ : z.2 ≠ 0) {θ : ℝ} :
-    weightedRotation a b (Circle.exp (-θ)) z = z ↔ ∃ n : ℤ, θ = n * (2 * π / a.gcd b) := by
+    weightedRotation a b (Circle.exp θ) z = z ↔ ∃ n : ℤ, θ = n * (2 * π / a.gcd b) := by
   rw [weightedRotation_eq_self_iff_of_ne_zero h₁ h₂, Circle.exp_pow_eq_one_iff hab]
-  constructor <;> rintro ⟨n, hn⟩ <;> exact ⟨-n, by push_cast; linarith⟩
 
 /-- **The least period of a point off the axes** is `2π / gcd(a, b)`, so `2π` for coprime
 weights. -/
-theorem isLeast_weightedRotation_exp_neg_eq_self (hab : a.gcd b ≠ 0) {z : ℂ × ℂ} (h₁ : z.1 ≠ 0)
+theorem isLeast_weightedRotation_exp_eq_self (hab : a.gcd b ≠ 0) {z : ℂ × ℂ} (h₁ : z.1 ≠ 0)
     (h₂ : z.2 ≠ 0) :
-    IsLeast {θ : ℝ | 0 < θ ∧ weightedRotation a b (Circle.exp (-θ)) z = z}
+    IsLeast {θ : ℝ | 0 < θ ∧ weightedRotation a b (Circle.exp θ) z = z}
       (2 * π / a.gcd b) := by
-  simp_rw [weightedRotation_exp_neg_eq_self_iff hab h₁ h₂]
+  simp_rw [weightedRotation_exp_eq_self_iff hab h₁ h₂]
   exact isLeast_pos_int_mul (div_pos (by positivity) (Nat.cast_pos.2 (Nat.pos_of_ne_zero hab)))
 
 /-- **The periods of a point on the axis `z₂ = 0`.** The rotation by the angle `θ` fixes a point
 `(z₁, 0)` with `z₁ ≠ 0` exactly when `θ` is an integer multiple of `2π / a`. -/
-theorem weightedRotation_exp_neg_eq_self_iff_of_snd_eq_zero (ha : 0 < a) {z : ℂ × ℂ}
+theorem weightedRotation_exp_eq_self_iff_of_snd_eq_zero (ha : 0 < a) {z : ℂ × ℂ}
     (h₁ : z.1 ≠ 0) (h₂ : z.2 = 0) {θ : ℝ} :
-    weightedRotation a b (Circle.exp (-θ)) z = z ↔ ∃ n : ℤ, θ = n * (2 * π / a) := by
+    weightedRotation a b (Circle.exp θ) z = z ↔ ∃ n : ℤ, θ = n * (2 * π / a) := by
   rw [weightedRotation_eq_self_iff]
   simp only [ne_eq, h₁, not_false_eq_true, forall_const, h₂, not_true_eq_false,
     IsEmpty.forall_iff, and_true, Circle.exp_pow_eq_one_iff ha.ne']
-  constructor <;> rintro ⟨n, hn⟩ <;> exact ⟨-n, by push_cast; linarith⟩
 
 /-- **The least period of a point on the axis `z₂ = 0`** is `2π / a`. -/
-theorem isLeast_weightedRotation_exp_neg_eq_self_of_snd_eq_zero (ha : 0 < a) {z : ℂ × ℂ}
+theorem isLeast_weightedRotation_exp_eq_self_of_snd_eq_zero (ha : 0 < a) {z : ℂ × ℂ}
     (h₁ : z.1 ≠ 0) (h₂ : z.2 = 0) :
-    IsLeast {θ : ℝ | 0 < θ ∧ weightedRotation a b (Circle.exp (-θ)) z = z} (2 * π / a) := by
-  simp_rw [weightedRotation_exp_neg_eq_self_iff_of_snd_eq_zero ha h₁ h₂]
+    IsLeast {θ : ℝ | 0 < θ ∧ weightedRotation a b (Circle.exp θ) z = z} (2 * π / a) := by
+  simp_rw [weightedRotation_exp_eq_self_iff_of_snd_eq_zero ha h₁ h₂]
   exact isLeast_pos_int_mul (by positivity)
 
 /-- **The periods of a point on the axis `z₁ = 0`.** The rotation by the angle `θ` fixes a point
 `(0, z₂)` with `z₂ ≠ 0` exactly when `θ` is an integer multiple of `2π / b`. -/
-theorem weightedRotation_exp_neg_eq_self_iff_of_fst_eq_zero (hb : 0 < b) {z : ℂ × ℂ}
+theorem weightedRotation_exp_eq_self_iff_of_fst_eq_zero (hb : 0 < b) {z : ℂ × ℂ}
     (h₁ : z.1 = 0) (h₂ : z.2 ≠ 0) {θ : ℝ} :
-    weightedRotation a b (Circle.exp (-θ)) z = z ↔ ∃ n : ℤ, θ = n * (2 * π / b) := by
+    weightedRotation a b (Circle.exp θ) z = z ↔ ∃ n : ℤ, θ = n * (2 * π / b) := by
   rw [weightedRotation_eq_self_iff]
   simp only [ne_eq, h₁, not_true_eq_false, IsEmpty.forall_iff, h₂, not_false_eq_true,
     forall_const, true_and, Circle.exp_pow_eq_one_iff hb.ne']
-  constructor <;> rintro ⟨n, hn⟩ <;> exact ⟨-n, by push_cast; linarith⟩
 
 /-- **The least period of a point on the axis `z₁ = 0`** is `2π / b`. -/
-theorem isLeast_weightedRotation_exp_neg_eq_self_of_fst_eq_zero (hb : 0 < b) {z : ℂ × ℂ}
+theorem isLeast_weightedRotation_exp_eq_self_of_fst_eq_zero (hb : 0 < b) {z : ℂ × ℂ}
     (h₁ : z.1 = 0) (h₂ : z.2 ≠ 0) :
-    IsLeast {θ : ℝ | 0 < θ ∧ weightedRotation a b (Circle.exp (-θ)) z = z} (2 * π / b) := by
-  simp_rw [weightedRotation_exp_neg_eq_self_iff_of_fst_eq_zero hb h₁ h₂]
+    IsLeast {θ : ℝ | 0 < θ ∧ weightedRotation a b (Circle.exp θ) z = z} (2 * π / b) := by
+  simp_rw [weightedRotation_exp_eq_self_iff_of_fst_eq_zero hb h₁ h₂]
   exact isLeast_pos_int_mul (by positivity)
 
 /-! ### The ellipsoid -/

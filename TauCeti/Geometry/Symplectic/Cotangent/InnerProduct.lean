@@ -13,39 +13,40 @@ import Mathlib.Analysis.InnerProductSpace.Calculus
 /-!
 # The doubled inner product space as a cotangent space
 
-Let `V` be a finite-dimensional real inner product space. Identifying the second factor of
-`V × V` with the continuous dual by the Riesz map `y ↦ ⟪y, ·⟫` gives the continuous linear
-equivalence
+Let `V` be a finite-dimensional real inner product space, and read `V × V` as momenta and
+positions `(x, y) = (p, q)`, as in `TauCeti.Geometry.Symplectic.Hamiltonian.Standard`. Identifying
+the momentum factor with the continuous dual by the Riesz map `x ↦ ⟪x, ·⟫` gives the continuous
+linear equivalence
 
-`(x, y) ↦ (x, ⟪y, ·⟫)` (`TauCeti.cotangentInnerEquiv`)
+`(x, y) ↦ (y, ⟪x, ·⟫)` (`TauCeti.cotangentInnerEquiv`)
 
-of `V × V` with the continuous-dual cotangent space `V × V*`, in which `x` is the position `q` and
-`⟪y, ·⟫` the momentum `p`. It carries the standard symplectic form `⟪x₁, y₂⟫ - ⟪y₁, x₂⟫` of `V × V`
-to the canonical form `ω_can = -dλ_can` of the cotangent space
+of `V × V` with the continuous-dual cotangent space `V × V*`, in which `y` is the position `q` and
+`⟪x, ·⟫` the momentum `p`. It carries the standard symplectic form `⟪x₁, y₂⟫ - ⟪y₁, x₂⟫` of `V × V`
+to the canonical form `ω_can = dλ_can` of the cotangent space
 (`TauCeti.isSymplectomorphism_cotangentInnerEquiv`), where `λ_can = p dq` is the Liouville form
-`TauCeti.cotangentLiouvilleForm`. For `V = ℝⁿ` with coordinates `q = x`, `p = y`, this is
-`ω₀ = Σ_j dx_j ∧ dy_j = ω_can`; composed with `(x, y) ↦ x + i y`, it identifies `ℂⁿ` with the
-cotangent space of `ℝⁿ` in the sign convention of the cotangent theory.
+`TauCeti.cotangentLiouvilleForm`. For `V = ℝⁿ` with coordinates `p = x`, `q = y`, this is
+`ω₀ = Σ_j dx_j ∧ dy_j = Σ_j dp_j ∧ dq_j = ω_can`; composed with `(x, y) ↦ x + i y`, it identifies
+`ℂⁿ` with the cotangent space of `ℝⁿ`, with `z = p + i q`.
 
 The two natural primitives of the standard form differ by an exact form. The radial primitive
 `α_z(v) = ω₀(z, v) / 2 = (⟪x, v_y⟫ - ⟪y, v_x⟫) / 2` of `V × V`
 (`TauCeti.SymplecticForm.radialPrimitive`), which on `ℝⁿ × ℝⁿ` is
 `(1/2) Σ_j (x_j dy_j - y_j dx_j)`, is
 
-`α = -λ_can + (1/2) d⟪x, y⟫`
+`α = λ_can - (1/2) d⟪x, y⟫`
 
-after reading `λ_can = Σ_j y_j dx_j` on `V × V` through the identification, which is its own
+after reading `λ_can = Σ_j x_j dy_j` on `V × V` through the identification, which is its own
 differential (`TauCeti.radialPrimitive_stdSymplecticForm_apply`, stated on each tangent vector).
-So `α` and `-λ_can` have the same periods along closed curves, and a submanifold is exact for one
+So `α` and `λ_can` have the same periods along closed curves, and a submanifold is exact for one
 primitive exactly when it is exact for the other.
 
 ## Main declarations
 
-* `TauCeti.cotangentInnerEquiv`: the identification `(x, y) ↦ (x, ⟪y, ·⟫)` of `V × V` with
+* `TauCeti.cotangentInnerEquiv`: the identification `(x, y) ↦ (y, ⟪x, ·⟫)` of `V × V` with
   `V × V*`.
 * `TauCeti.isSymplectomorphism_cotangentInnerEquiv`: it is a symplectomorphism from the standard
   form to the canonical cotangent form.
-* `TauCeti.radialPrimitive_stdSymplecticForm_apply`: `α = -λ_can + (1/2) d⟪x, y⟫`.
+* `TauCeti.radialPrimitive_stdSymplecticForm_apply`: `α = λ_can - (1/2) d⟪x, y⟫`.
 * `LinearIsometryEquiv.cotangent_cotangentInnerEquiv`: through the identification, the linear
   cotangent lift of a linear isometry equivalence `R` is `(x, y) ↦ (R x, R y)`.
 
@@ -63,25 +64,26 @@ namespace TauCeti
 
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
 
-/-- The identification `(x, y) ↦ (x, ⟪y, ·⟫)` of the doubled inner product space `V × V` with the
-continuous-dual cotangent space `V × V*`, through the Riesz map in the second factor. -/
+/-- The identification `(x, y) ↦ (y, ⟪x, ·⟫)` of the doubled inner product space `V × V` of
+momenta and positions with the continuous-dual cotangent space `V × V*`, through the Riesz map in
+the momentum factor. -/
 noncomputable def cotangentInnerEquiv : (V × V) ≃L[ℝ] (V × StrongDual ℝ V) :=
   (cotangentModelEquiv.trans strongDualCotangentEquiv.symm).toContinuousLinearEquiv
 
-/-- The identification `TauCeti.cotangentInnerEquiv` keeps the position. -/
+/-- The identification `TauCeti.cotangentInnerEquiv` keeps the position, the second coordinate. -/
 @[simp]
-theorem cotangentInnerEquiv_apply_fst (z : V × V) : (cotangentInnerEquiv z).1 = z.1 := by
+theorem cotangentInnerEquiv_apply_fst (z : V × V) : (cotangentInnerEquiv z).1 = z.2 := by
   simp [cotangentInnerEquiv]
 
-/-- The identification `TauCeti.cotangentInnerEquiv` sends `y` to the momentum `⟪y, ·⟫`. -/
+/-- The identification `TauCeti.cotangentInnerEquiv` sends `x` to the momentum `⟪x, ·⟫`. -/
 @[simp]
 theorem cotangentInnerEquiv_apply_snd_apply (z : V × V) (w : V) :
-    (cotangentInnerEquiv z).2 w = ⟪z.2, w⟫_ℝ := by
+    (cotangentInnerEquiv z).2 w = ⟪z.1, w⟫_ℝ := by
   simp [cotangentInnerEquiv]
 
 /-- **The standard form is the canonical cotangent form.** The identification
-`(x, y) ↦ (x, ⟪y, ·⟫)` is a symplectomorphism from the standard symplectic form of `V × V` to the
-canonical symplectic form `-dλ_can` of `V × V*`. -/
+`(x, y) ↦ (y, ⟪x, ·⟫)` is a symplectomorphism from the standard symplectic form of `V × V` to the
+canonical symplectic form `dλ_can` of `V × V*`. -/
 theorem isSymplectomorphism_cotangentInnerEquiv :
     SymplecticForm.IsSymplectomorphism (stdSymplecticForm (V := V))
       (strongDualCotangentSymplecticForm (V := V)) cotangentInnerEquiv.toLinearEquiv :=
@@ -89,13 +91,13 @@ theorem isSymplectomorphism_cotangentInnerEquiv :
 
 /-- **The radial primitive and the Liouville form.** The radial primitive
 `α = (⟪x, dy⟫ - ⟪y, dx⟫) / 2` of the standard symplectic form of `V × V` is
-`-λ_can + (1/2) d⟪x, y⟫`, where `λ_can = ⟪y, dx⟫` is the Liouville form `p dq` read through
-`(x, y) ↦ (x, ⟪y, ·⟫)`: at every point `z` and on every tangent vector `v`,
-`α_z(v) = -λ_can(ψ z)(ψ v) + (1/2) d⟪x, y⟫_z(v)` for `ψ = TauCeti.cotangentInnerEquiv`, which is its
+`λ_can - (1/2) d⟪x, y⟫`, where `λ_can = ⟪x, dy⟫` is the Liouville form `p dq` read through
+`(x, y) ↦ (y, ⟪x, ·⟫)`: at every point `z` and on every tangent vector `v`,
+`α_z(v) = λ_can(ψ z)(ψ v) - (1/2) d⟪x, y⟫_z(v)` for `ψ = TauCeti.cotangentInnerEquiv`, which is its
 own differential. -/
 theorem radialPrimitive_stdSymplecticForm_apply (z v : V × V) :
     (stdSymplecticForm (V := V)).radialPrimitive.val z ![v] =
-      -cotangentLiouvilleForm (cotangentInnerEquiv z) ![cotangentInnerEquiv v] +
+      cotangentLiouvilleForm (cotangentInnerEquiv z) ![cotangentInnerEquiv v] -
         2⁻¹ * fderiv ℝ (fun z : V × V ↦ ⟪z.1, z.2⟫_ℝ) z v := by
   -- The radial primitive is stated on tangent vectors of the model space, which are the vectors
   -- of `V × V` only up to definitional unfolding; `Eq.trans` bridges the two types.
@@ -121,7 +123,7 @@ variable {V W : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteD
   [NormedAddCommGroup W] [InnerProductSpace ℝ W] [FiniteDimensional ℝ W]
 
 /-- **The linear cotangent lift of an isometry moves position and momentum together.** Identify
-a covector `p` with the vector `y` such that `p = ⟪y, ·⟫` (`TauCeti.cotangentInnerEquiv`). Then the
+a covector `p` with the vector `x` such that `p = ⟪x, ·⟫` (`TauCeti.cotangentInnerEquiv`). Then the
 linear cotangent lift `(q, p) ↦ (R q, p ∘ R⁻¹)` of a linear isometry equivalence `R` is
 `(x, y) ↦ (R x, R y)`. -/
 @[simp]
@@ -130,7 +132,7 @@ theorem cotangent_cotangentInnerEquiv (R : V ≃ₗᵢ[ℝ] W) (z : V × V) :
       cotangentInnerEquiv (Prod.map R R z) := by
   refine Prod.ext (by simp) (ContinuousLinearMap.ext fun w ↦ ?_)
   rw [ContinuousLinearEquiv.cotangent_apply_snd_apply, cotangentInnerEquiv_apply_snd_apply,
-    cotangentInnerEquiv_apply_snd_apply, Prod.map_snd, ← R.inner_map_map]
+    cotangentInnerEquiv_apply_snd_apply, Prod.map_fst, ← R.inner_map_map]
   exact congrArg _ (R.toContinuousLinearEquiv.apply_symm_apply w)
 
 end LinearIsometryEquiv

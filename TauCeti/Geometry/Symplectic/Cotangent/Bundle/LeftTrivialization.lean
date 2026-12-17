@@ -38,13 +38,13 @@ In these coordinates the canonical forms of `T*G` are expressed through the left
 `θ_g = d(L_{g⁻¹})_g`. The Liouville form is `⟨a, θ⟩`: it sends a tangent vector `(v, α)` at
 `(g, a)` to `a (θ_g v)`
 (`TauCeti.CotangentBundle.mpullback_leftTrivialization_liouvilleForm_apply`).
-The canonical symplectic form `ω = -dλ` pairs `(v, α)` and `(w, β)` at `(g, a)` to
+The canonical symplectic form `ω = dλ` pairs `(v, α)` and `(w, β)` at `(g, a)` to
 
-`β (θ_g v) - α (θ_g w) + a ⁅θ_g v, θ_g w⁆`
+`α (θ_g w) - β (θ_g v) - a ⁅θ_g v, θ_g w⁆`
 
 (`TauCeti.CotangentBundle.eval₂_mpullback_leftTrivialization_symplecticForm`). The first two terms
-pair the group directions with the dual directions; the last is the Kirillov form of `a`, which is
-the restriction of `ω` to the slice `G × {a}`. The moment map of the cotangent lift of left
+pair the group directions with the dual directions; the last is minus the Kirillov form of `a`, and
+it is the restriction of `ω` to the slice `G × {a}`. The moment map of the cotangent lift of left
 multiplication becomes the coadjoint orbit map `(g, a) ↦ Ad*_g a`
 (`TauCeti.CotangentBundle.momentMap_leftTrivialization`).
 
@@ -55,11 +55,11 @@ on the product fields `(ξ^L, α)` and `(η^L, β)`, where `ξ^L` is the left-in
 `(⁅ξ, η⁆^L, 0)`.
 
 Pulling the left-trivialized symplectic form back along `id × f` for a smooth map `f : N → 𝔤*`
-gives the two-form `-d⟨f, θ⟩` on `G × N`, where the one-form `⟨f, θ⟩` sends `(v, u)` at `(g, n)`
+gives the two-form `d⟨f, θ⟩` on `G × N`, where the one-form `⟨f, θ⟩` sends `(v, u)` at `(g, n)`
 to `f n (θ_g v)`. It pairs `(v, u)` and `(w, u')` at `(g, n)` to
-`df_n u' (θ_g v) - df_n u (θ_g w) + f n ⁅θ_g v, θ_g w⁆`
+`df_n u (θ_g w) - df_n u' (θ_g v) - f n ⁅θ_g v, θ_g w⁆`
 (`TauCeti.CotangentBundle.eval₂_mpullback_prodMap_leftTrivialization_symplecticForm`). With
-`f (η, v) = ν + η + μ_V v` on `N = 𝔪* × V` this is the form `-d⟨ν + η + μ_V(v), θ⟩` on
+`f (η, v) = ν + η + μ_V v` on `N = 𝔪* × V` this is the form `d⟨ν + η + μ_V(v), θ⟩` on
 `G × (𝔪* × V)` of the Marle–Guillemin–Sternberg local model of a Hamiltonian action near an orbit.
 
 ## Main definitions
@@ -90,11 +90,11 @@ to `f n (θ_g v)`. It pairs `(v, u)` and `(w, u')` at `(g, n)` to
 * `TauCeti.CotangentBundle.mpullback_leftTrivialization_liouvilleForm_apply`: the Liouville form is
   `⟨a, θ⟩`.
 * `TauCeti.CotangentBundle.eval₂_mpullback_leftTrivialization_symplecticForm`: the symplectic form
-  pairs `(v, α)` and `(w, β)` to `β (θ v) - α (θ w) + a ⁅θ v, θ w⁆`.
+  pairs `(v, α)` and `(w, β)` to `α (θ w) - β (θ v) - a ⁅θ v, θ w⁆`.
 * `TauCeti.CotangentBundle.isSymplectic_mpullback_leftTrivialization_symplecticForm`: this form is
   symplectic on `G × 𝔤*`.
 * `TauCeti.CotangentBundle.eval₂_mpullback_prodMap_leftTrivialization_symplecticForm`: the
-  two-form `-d⟨f, θ⟩` on `G × N`, the pullback along `id × f`.
+  two-form `d⟨f, θ⟩` on `G × N`, the pullback along `id × f`.
 
 ## References
 
@@ -402,14 +402,14 @@ private theorem mlieBracket_prodVectorField_mulInvariantVectorField (ξ η : Gro
     ← mulInvariantVectorField_mlieBracket, ← GroupLieAlgebra.bracket_def]
 
 /-- **The canonical symplectic form in the left trivialization.** At `(g, a)` it pairs the tangent
-vectors `(v, α)` and `(w, β)` to `β (θ v) - α (θ w) + a ⁅θ v, θ w⁆`, where `θ = d(L_{g⁻¹})_g`
-translates tangent vectors at `g` to the Lie algebra and the last term is the Kirillov form of `a`
-(`Module.Dual.kirillovForm`). -/
+vectors `(v, α)` and `(w, β)` to `α (θ w) - β (θ v) - a ⁅θ v, θ w⁆`, where `θ = d(L_{g⁻¹})_g`
+translates tangent vectors at `g` to the Lie algebra and the last term is minus the Kirillov form of
+`a` (`Module.Dual.kirillovForm`). -/
 theorem eval₂_mpullback_leftTrivialization_symplecticForm (p : G × (E →L[ℝ] ℝ))
     (v w : TangentSpace (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) p) :
     (SmoothForm.mpullback (leftTrivialization I G) (leftTrivialization I G).contMDiff
       (symplecticForm I G)).eval₂ p v w =
-      w.2 (mfderiv I I (p.1⁻¹ * ·) p.1 v.1) - v.2 (mfderiv I I (p.1⁻¹ * ·) p.1 w.1) +
+      v.2 (mfderiv I I (p.1⁻¹ * ·) p.1 w.1) - w.2 (mfderiv I I (p.1⁻¹ * ·) p.1 v.1) -
         Module.Dual.kirillovForm (L := GroupLieAlgebra I G) (p.2 : E →ₗ[ℝ] ℝ)
           (mfderiv I I (p.1⁻¹ * ·) p.1 v.1) (mfderiv I I (p.1⁻¹ * ·) p.1 w.1) := by
   -- Write `v` and `w` as the values at `p` of product fields `(ξ^L, α)` and `(η^L, β)`.
@@ -443,12 +443,11 @@ theorem eval₂_mpullback_leftTrivialization_symplecticForm (p : G × (E →L[�
       (fun q ↦ lam.val q ![prodVectorField (mulInvariantVectorField ζ) (constVectorField γ) q]) =
         (fun a : E →L[ℝ] ℝ ↦ a (@id E ζ)) ∘ Prod.snd :=
     funext fun q ↦ liouville_prodVectorField ζ (constVectorField γ) q
-  -- The invariant formula `dλ(X, Y) = X(λ Y) - Y(λ X) - λ [X, Y]`, with `ω = -dλ`.
+  -- The invariant formula `dλ(X, Y) = X(λ Y) - Y(λ X) - λ [X, Y]`, with `ω = dλ`.
   have hω : (SmoothForm.mpullback (leftTrivialization I G) (leftTrivialization I G).contMDiff
-      (symplecticForm I G)).eval₂ p (X p) (Y p) = -(mextDeriv lam.val p ![X p, Y p]) := by
-    rw [symplecticForm_eq_neg_mextDerivₗ, map_neg, ← SmoothForm.mextDerivₗ_mpullback,
-      SmoothBundleForm.eval₂_apply, NegMemClass.coe_neg, Pi.neg_apply, mextDerivₗ_apply,
-      _root_.neg_apply]
+      (symplecticForm I G)).eval₂ p (X p) (Y p) = mextDeriv lam.val p ![X p, Y p] := by
+    rw [symplecticForm_eq_mextDerivₗ, ← SmoothForm.mextDerivₗ_mpullback,
+      SmoothBundleForm.eval₂_apply, mextDerivₗ_apply]
   rw [← hv, ← hw, hω, SmoothForm.mextDeriv_apply_one hX hY, hlam, hlam,
     mlieBracket_prodVectorField_mulInvariantVectorField, liouville_prodVectorField,
     mvfderiv_comp_snd_apply, mvfderiv_comp_snd_apply, mvfderiv_apply_eval, mvfderiv_apply_eval]
@@ -457,11 +456,11 @@ theorem eval₂_mpullback_leftTrivialization_symplecticForm (p : G × (E →L[�
   have hk : Module.Dual.kirillovForm (L := GroupLieAlgebra I G) (p.2 : E →ₗ[ℝ] ℝ) ξ η =
       p.2 (⁅ξ, η⁆ : GroupLieAlgebra I G) :=
     (Module.Dual.kirillovForm_apply _ ξ η).trans (congrFun (ContinuousLinearMap.coe_coe p.2) _)
-  linear_combination -hk
+  linear_combination hk
 
-/-- **The form `-d⟨f, θ⟩` on `G × N`.** Pulling the left-trivialized canonical symplectic form back
+/-- **The form `d⟨f, θ⟩` on `G × N`.** Pulling the left-trivialized canonical symplectic form back
 along `id × f` for a smooth map `f : N → 𝔤*` gives the two-form that pairs `(v, u)` and `(w, u')`
-at `(g, n)` to `df_n u' (θ v) - df_n u (θ w) + f n ⁅θ v, θ w⁆`, where `θ = d(L_{g⁻¹})_g`. -/
+at `(g, n)` to `df_n u (θ w) - df_n u' (θ v) - f n ⁅θ v, θ w⁆`, where `θ = d(L_{g⁻¹})_g`. -/
 theorem eval₂_mpullback_prodMap_leftTrivialization_symplecticForm {EN HN : Type*}
     [NormedAddCommGroup EN] [NormedSpace ℝ EN] [TopologicalSpace HN]
     {IN : ModelWithCorners ℝ EN HN} {N : Type*} [TopologicalSpace N] [ChartedSpace HN N]
@@ -470,8 +469,8 @@ theorem eval₂_mpullback_prodMap_leftTrivialization_symplecticForm {EN HN : Typ
     (SmoothForm.mpullback (Prod.map id f) (contMDiff_id.prodMap hf)
       (SmoothForm.mpullback (leftTrivialization I G) (leftTrivialization I G).contMDiff
         (symplecticForm I G))).eval₂ p v w =
-      mvfderiv IN f p.2 w.2 (mfderiv I I (p.1⁻¹ * ·) p.1 v.1) -
-        mvfderiv IN f p.2 v.2 (mfderiv I I (p.1⁻¹ * ·) p.1 w.1) +
+      mvfderiv IN f p.2 v.2 (mfderiv I I (p.1⁻¹ * ·) p.1 w.1) -
+        mvfderiv IN f p.2 w.2 (mfderiv I I (p.1⁻¹ * ·) p.1 v.1) -
         Module.Dual.kirillovForm (L := GroupLieAlgebra I G) (f p.2 : E →ₗ[ℝ] ℝ)
           (mfderiv I I (p.1⁻¹ * ·) p.1 v.1) (mfderiv I I (p.1⁻¹ * ·) p.1 w.1) := by
   rw [SmoothForm.eval₂_mpullback, eval₂_mpullback_leftTrivialization_symplecticForm,

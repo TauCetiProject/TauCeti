@@ -18,12 +18,12 @@ computes the periodic orbits of the Hamiltonian flows of the quadratic Hamiltoni
 which are linear at infinity with slope `a` on the unit ball
 (`TauCeti.isLinearAtInfinity_mul_norm_sq`) and enter the symplectic homology of the ball.
 
-The Hamiltonian vector field of `a ‖x‖²` is `-2 a J x`
+The Hamiltonian vector field of `a ‖x‖²` is `2 a J x`
 (`TauCeti.SymplecticForm.hamiltonianVectorField_mul_norm_sq`), so its flow is a rotation along the
 complex lines of `J` (`TauCeti.AlmostComplexStructure.eq_cos_smul_add_sin_smul_of_hasDerivAt`).
-Its integral curves are `cos (2 a t) x - sin (2 a t) J x`
+Its integral curves are `cos (2 a t) x + sin (2 a t) J x`
 (`TauCeti.SymplecticForm.eq_of_hasDerivAt_hamiltonianVectorField_mul_norm_sq`), which keep the norm
-of `x` (`TauCeti.SymplecticForm.norm_cos_smul_sub_sin_smul`), and one not
+of `x` (`TauCeti.SymplecticForm.norm_cos_smul_add_sin_smul`), and one not
 starting at the origin has period `T` exactly when `a T ∈ πℤ`
 (`TauCeti.SymplecticForm.periodic_iff_of_hasDerivAt_hamiltonianVectorField_mul_norm_sq`). So
 `a ‖x‖²` has a `1`-periodic orbit away from the origin exactly when `a ∈ πℤ`
@@ -42,7 +42,7 @@ orbit at the origin. They match the Reeb periods `k π` of the unit sphere
 ## Main results
 
 * `TauCeti.SymplecticForm.eq_of_hasDerivAt_hamiltonianVectorField_mul_norm_sq`: the integral
-  curves of `X_{a ‖x‖²} = -2 a J x` are the rotations `cos (2 a t) x - sin (2 a t) J x`.
+  curves of `X_{a ‖x‖²} = 2 a J x` are the rotations `cos (2 a t) x + sin (2 a t) J x`.
 * `TauCeti.SymplecticForm.periodic_iff_of_hasDerivAt_hamiltonianVectorField_mul_norm_sq`: an
   integral curve not starting at the origin has period `T` exactly when `a T ∈ πℤ`.
 * `TauCeti.SymplecticForm.exists_periodic_one_ne_zero_hamiltonianVectorField_mul_norm_sq_iff`:
@@ -68,49 +68,40 @@ namespace TauCeti.SymplecticForm
 variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V] [FiniteDimensional ℝ V]
   {ω : SymplecticForm V} {J : AlmostComplexStructure V}
 
-omit [FiniteDimensional ℝ V] in
-/-- The rotation `cos (2 a t) x - sin (2 a t) J x` is the rotation by the angle `-2 a t`, the form
-in which `TauCeti.AlmostComplexStructure` states the rotations solving `γ' = θ J γ`. -/
-private theorem cos_smul_sub_sin_smul_eq (a t : ℝ) (x : V) :
-    Real.cos (2 * a * t) • x - Real.sin (2 * a * t) • J x =
-      Real.cos (-2 * a * t) • x + Real.sin (-2 * a * t) • J x := by
-  simp [neg_mul, Real.cos_neg, Real.sin_neg, sub_eq_add_neg, mul_assoc]
-
 /-- **The flow of a quadratic Hamiltonian is a rotation.** If the inner product of `V` is the
-metric `ω(·, J ·)`, the curve `t ↦ cos (2 a t) x - sin (2 a t) J x` is an integral curve of the
+metric `ω(·, J ·)`, the curve `t ↦ cos (2 a t) x + sin (2 a t) J x` is an integral curve of the
 Hamiltonian vector field of `y ↦ a ‖y‖²`. -/
 theorem hasDerivAt_hamiltonianVectorField_mul_norm_sq (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) (a : ℝ)
     (x : V) (t : ℝ) :
-    HasDerivAt (fun t ↦ Real.cos (2 * a * t) • x - Real.sin (2 * a * t) • J x)
+    HasDerivAt (fun t ↦ Real.cos (2 * a * t) • x + Real.sin (2 * a * t) • J x)
       (ω.hamiltonianVectorField (fun y ↦ a * ‖y‖ ^ 2)
-        (Real.cos (2 * a * t) • x - Real.sin (2 * a * t) • J x)) t := by
-  simp only [hamiltonianVectorField_mul_norm_sq hg, cos_smul_sub_sin_smul_eq]
-  exact J.hasDerivAt_cos_smul_add_sin_smul (-2 * a) x t
+        (Real.cos (2 * a * t) • x + Real.sin (2 * a * t) • J x)) t := by
+  simp only [hamiltonianVectorField_mul_norm_sq hg]
+  exact J.hasDerivAt_cos_smul_add_sin_smul (2 * a) x t
 
 omit [FiniteDimensional ℝ V] in
 /-- If the inner product of `V` is the metric `ω(·, J ·)`, the rotations
-`cos θ • x - sin θ • J x` along the complex lines of `J` preserve the norm. -/
-theorem norm_cos_smul_sub_sin_smul (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) (θ : ℝ) (x : V) :
-    ‖Real.cos θ • x - Real.sin θ • J x‖ = ‖x‖ := by
+`cos θ • x + sin θ • J x` along the complex lines of `J` preserve the norm. -/
+theorem norm_cos_smul_add_sin_smul (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) (θ : ℝ) (x : V) :
+    ‖Real.cos θ • x + Real.sin θ • J x‖ = ‖x‖ := by
   -- `x` and `J x` are orthogonal and have the same norm.
   have horth : ⟪x, J x⟫ = 0 := by
     rw [← hg, J.apply_apply]
     simp
   have hJ := ω.norm_apply_eq_norm_of_apply_apply_self_eq_inner (fun v ↦ hg v v) x
-  rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), norm_sub_sq_real]
+  rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), norm_add_sq_real]
   simp [inner_smul_left, inner_smul_right, horth, norm_smul, hJ, mul_pow]
   linear_combination ‖x‖ ^ 2 * Real.cos_sq_add_sin_sq θ
 
 /-- **The integral curves of a quadratic Hamiltonian.** If the inner product of `V` is the metric
 `ω(·, J ·)`, every integral curve of the Hamiltonian vector field of `y ↦ a ‖y‖²` is the rotation
-`t ↦ cos (2 a t) γ(0) - sin (2 a t) J γ(0)` of its initial value along the complex line of `J`
+`t ↦ cos (2 a t) γ(0) + sin (2 a t) J γ(0)` of its initial value along the complex line of `J`
 through it. -/
 theorem eq_of_hasDerivAt_hamiltonianVectorField_mul_norm_sq (hg : ∀ v w, ω v (J w) = ⟪v, w⟫)
     {a : ℝ} {γ : ℝ → V}
     (hγ : ∀ t, HasDerivAt γ (ω.hamiltonianVectorField (fun y ↦ a * ‖y‖ ^ 2) (γ t)) t) (t : ℝ) :
-    γ t = Real.cos (2 * a * t) • γ 0 - Real.sin (2 * a * t) • J (γ 0) := by
+    γ t = Real.cos (2 * a * t) • γ 0 + Real.sin (2 * a * t) • J (γ 0) := by
   simp only [hamiltonianVectorField_mul_norm_sq hg] at hγ
-  rw [cos_smul_sub_sin_smul_eq]
   exact J.eq_cos_smul_add_sin_smul_of_hasDerivAt hγ t
 
 /-- **The periods of a quadratic Hamiltonian.** If the inner product of `V` is the metric
@@ -120,9 +111,9 @@ theorem periodic_iff_of_hasDerivAt_hamiltonianVectorField_mul_norm_sq
     (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) {a : ℝ} {γ : ℝ → V}
     (hγ : ∀ t, HasDerivAt γ (ω.hamiltonianVectorField (fun y ↦ a * ‖y‖ ^ 2) (γ t)) t) (T : ℝ) :
     Periodic γ T ↔ γ 0 = 0 ∨ ∃ k : ℤ, a * T = k * π := by
-  have hγ' : γ = fun t ↦ Real.cos (-2 * a * t) • γ 0 + Real.sin (-2 * a * t) • J (γ 0) := by
+  have hγ' : γ = fun t ↦ Real.cos (2 * a * t) • γ 0 + Real.sin (2 * a * t) • J (γ 0) := by
     funext t
-    rw [eq_of_hasDerivAt_hamiltonianVectorField_mul_norm_sq hg hγ t, cos_smul_sub_sin_smul_eq]
+    rw [eq_of_hasDerivAt_hamiltonianVectorField_mul_norm_sq hg hγ t]
   obtain ⟨x, hx⟩ : ∃ x, γ 0 = x := ⟨_, rfl⟩
   rw [hx] at hγ' ⊢
   rcases eq_or_ne x 0 with h0 | h0
@@ -130,10 +121,8 @@ theorem periodic_iff_of_hasDerivAt_hamiltonianVectorField_mul_norm_sq
     rw [hγ']
     simp [h0]
   · rw [hγ', J.periodic_cos_smul_add_sin_smul_iff h0, or_iff_right h0]
-    -- `-2 a T = k (2 π)` exactly when `a T = (-k) π`.
-    exact (Equiv.neg ℤ).exists_congr fun k ↦ by
-      rw [Equiv.neg_apply, Int.cast_neg]
-      constructor <;> intro hk <;> linarith
+    -- `2 a T = k (2 π)` exactly when `a T = k π`.
+    exact exists_congr fun k ↦ by constructor <;> intro hk <;> linarith
 
 /-- **The degenerate slopes are the multiples of `π`.** If `V` is nonzero and its inner product is
 the metric `ω(·, J ·)`, the Hamiltonian `y ↦ a ‖y‖²` has a `1`-periodic orbit through a nonzero

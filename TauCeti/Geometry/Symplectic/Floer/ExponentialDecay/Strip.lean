@@ -35,7 +35,7 @@ from `L₀` to `L₁` which is `δ`-close to `x` satisfies `‖γ - x‖ ≤ C �
 (`TauCeti.SymplecticForm.exists_forall_norm_sub_le_mul_integral_of_disjoint`) and
 `|A_H(γ) - A_H(x)| ≤ C ∫₀¹ ‖γ' - X_{H_t}(γ)‖²`
 (`TauCeti.SymplecticForm.exists_abs_hamiltonianAction_sub_le_of_disjoint`). In the second
-estimate the action `A_H(γ) = ½ ∫₀¹ ω(γ, γ') + ∫₀¹ H_t(γ)` of
+estimate the action `A_H(γ) = ½ ∫₀¹ ω(γ, γ') - ∫₀¹ H_t(γ)` of
 `TauCeti.SymplecticForm.hamiltonianAction` has no term linear in `γ - x`, because the endpoint terms
 `ω(x, γ - x)` vanish at `t = 0` and `t = 1` on the isotropic `L₀` and `L₁`.
 

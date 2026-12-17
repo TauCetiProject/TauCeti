@@ -34,7 +34,7 @@ for the spherical pendulum.
   `TauCeti.CotangentBundle.IsClosedLatticeFamily`), and its torus bundle `T*B/Λ`
   (`IsLagrangianTorusFibration.periodTorusBundle`, an instance of
   `TauCeti.CotangentBundle.TorusBundle`) is a symplectic manifold, with the form descended from the
-  canonical form `ω = -dλ` of `T*B`, and a regular Lagrangian torus fibration over `B`.
+  canonical form `ω = dλ` of `T*B`, and a regular Lagrangian torus fibration over `B`.
 * **The section map descends to `T*B/Λ`.** For a section `s` of `π`, the section map
   `Φ_s : T*B → M`, `Φ_s(ξ) = (-ξ) • s(b)` (`IsLagrangianTorusFibration.sectionMap`), identifies
   exactly the covectors over the same point differing by a period. So it descends to a bijection
@@ -306,7 +306,7 @@ theorem mpullback_torusBundleSectionDiffeomorph (hc : IsClosedLatticeFamily ι �
 
 /-- **A Lagrangian section identifies the fibration with `T*B/Λ`.** If `s` is a smooth Lagrangian
 section, `s^* σ = 0`, the diffeomorphism `T*B/Λ ≃ M` it defines over `B` pulls `σ` back to the
-symplectic form of `T*B/Λ` descended from the canonical form `ω = -dλ`. -/
+symplectic form of `T*B/Λ` descended from the canonical form `ω = dλ`. -/
 theorem mpullback_torusBundleSectionDiffeomorph_eq_symplecticForm (hc : IsClosedLatticeFamily ι Λ)
     (hsm : ContMDiff J I ∞ s) (hsσ : SmoothForm.mpullback s hsm σ = 0) :
     SmoothForm.mpullback (h.torusBundleSectionDiffeomorph hσc hΛ hΛπ hs hsm)
@@ -340,8 +340,8 @@ theorem exists_lagrangian_section_iff_torusBundle (hc : IsClosedLatticeFamily ι
     refine ⟨Ψ ∘ z₀, Ψ.contMDiff.comp hz, fun b ↦ by rw [comp_apply, hΨπ, TorusBundle.proj_mk],
       ?_⟩
     rw [← SmoothForm.mpullback_mpullback _ _ hz Ψ.contMDiff, hΨσ,
-      mpullback_comp_section_eq_neg_mextDerivₗ (TorusBundle.contMDiff_mk _)
-        (TorusBundle.mpullback_mk_symplecticForm _ _), map_zero, neg_zero]
+      mpullback_comp_section_eq_mextDerivₗ (TorusBundle.contMDiff_mk _)
+        (TorusBundle.mpullback_mk_symplecticForm _ _), map_zero]
 
 /-- **Lagrangian sections and the period torus bundle.** A regular Lagrangian torus fibration
 `π : M → B` has a smooth Lagrangian section exactly when there is a diffeomorphism `T*B/Λ ≃ M` over

@@ -15,11 +15,11 @@ import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 # Global action–angle coordinates of uncoupled harmonic oscillators
 
 Consider finitely many uncoupled harmonic oscillators, the `i`-th of mass `m i > 0` and angular
-frequency `ν i > 0`, on the phase space `V × V`, `V = EuclideanSpace ℝ ι`, with its standard
-symplectic form `ω₀ = Σ dqᵢ ∧ dpᵢ` and energies `Eᵢ = pᵢ² / (2 mᵢ) + mᵢ νᵢ² qᵢ² / 2`
-(`TauCeti.oscillatorEnergies`). Let `B = (0, ∞)^ι` be the open set of energy values at which every
-oscillator is excited (`TauCeti.oscillatorPositiveEnergies`), and `M = E⁻¹(B)` the open set of
-states over it.
+frequency `ν i > 0`, on the phase space `V × V`, `V = EuclideanSpace ℝ ι`, of positions and
+momenta, with the canonical symplectic form `ω = Σ dpᵢ ∧ dqᵢ` and energies
+`Eᵢ = pᵢ² / (2 mᵢ) + mᵢ νᵢ² qᵢ² / 2` (`TauCeti.oscillatorEnergies`). Let `B = (0, ∞)^ι` be the
+open set of energy values at which every oscillator is excited
+(`TauCeti.oscillatorPositiveEnergies`), and `M = E⁻¹(B)` the open set of states over it.
 
 This file shows that the oscillators are the basic example of global action–angle coordinates
 in the sense of Duistermaat:
@@ -29,7 +29,7 @@ in the sense of Duistermaat:
   over `c ∈ B` is the image of the whole angle space at the actions `cᵢ / νᵢ` under the
   action–angle parametrization, so it is connected
   (`TauCeti.isConnected_preimage_oscillatorEnergies_singleton`).
-* Hence `E : M → B` is a regular Lagrangian torus fibration for the restriction of `ω₀`
+* Hence `E : M → B` is a regular Lagrangian torus fibration for the restriction of `ω`
   (`TauCeti.isLagrangianTorusFibration_oscillatorEnergies`), an instance of
   `TauCeti.SmoothTwoForm.IsIntegrableSystem.isLagrangianTorusFibration_restrictPreimage`.
 * The action–angle chart `TauCeti.oscillatorActionAngleChart`, restricted to `M`, is an injective
@@ -143,9 +143,9 @@ theorem isConnected_preimage_oscillatorEnergies_singleton [Finite ι] (hm : ∀ 
 /-- **Uncoupled oscillators are a regular Lagrangian torus fibration.** For positive masses and
 frequencies, the energies `E`, restricted to the open set of states at which every oscillator is
 excited, are a regular Lagrangian torus fibration onto `(0, ∞)^ι` for the restriction of the
-standard symplectic form: a proper submersion with connected Lagrangian fibres. -/
+canonical symplectic form: a proper submersion with connected Lagrangian fibres. -/
 theorem isLagrangianTorusFibration_oscillatorEnergies (hm : ∀ i, 0 < m i) (hν : ∀ i, 0 < ν i) :
-    ((SymplecticForm.isSymplectic_constSmooth (stdSymplecticForm (V := 𝕍))).isNondegenerate
+    ((SymplecticForm.isSymplectic_constSmooth (canSymplecticForm (V := 𝕍))).isNondegenerate
       |>.mpullback_subtype_val ((oscillatorPositiveEnergies ι).comap
         ⟨oscillatorEnergies m ν, (contDiff_oscillatorEnergies m ν).continuous⟩)
       ).IsLagrangianTorusFibration 𝓘(ℝ, ι → ℝ)
@@ -166,8 +166,8 @@ variable [DecidableEq ι]
 /-- **Uncoupled oscillators have global action–angle coordinates.** For positive masses and
 frequencies, on the open set of states at which every oscillator is excited there is an injective
 local diffeomorphism `Φ` into the cotangent bundle of the torus `(ℝ / 2πℤ)^ι` which pulls the
-canonical symplectic form back to the standard symplectic form and whose actions are
-`Iᵢ = Eᵢ / νᵢ`: global action–angle coordinates of the Lagrangian torus fibration
+canonical symplectic form `dλ` back to the canonical symplectic form of `V × V` and whose actions
+are `Iᵢ = Eᵢ / νᵢ`: global action–angle coordinates of the Lagrangian torus fibration
 `TauCeti.isLagrangianTorusFibration_oscillatorEnergies`. The chart `Φ` is the action–angle chart
 `TauCeti.oscillatorActionAngleChart`, restricted to these states. -/
 theorem exists_injective_actionAngle_oscillatorEnergies (hm : ∀ i, 0 < m i) (hν : ∀ i, 0 < ν i) :
@@ -181,7 +181,7 @@ theorem exists_injective_actionAngle_oscillatorEnergies (hm : ∀ i, 0 < m i) (h
             (CotangentBundle.symplecticForm (ModelWithCorners.pi fun _ : ι ↦ 𝓘(ℝ))
               (ι → AddCircle (2 * π))) =
           SmoothForm.mpullback Subtype.val contMDiff_subtypeVal
-            (stdSymplecticForm (V := 𝕍)).constSmooth ∧
+            (canSymplecticForm (V := 𝕍)).constSmooth ∧
         ∀ y, CotangentBundle.torusActions (2 * π) (Φ y) =
           fun i ↦ oscillatorEnergies m ν y i / ν i := by
   set V := (oscillatorPositiveEnergies ι).comap

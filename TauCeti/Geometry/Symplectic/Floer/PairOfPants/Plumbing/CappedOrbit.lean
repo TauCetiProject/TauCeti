@@ -17,7 +17,7 @@ Plumb the output end at `∞` of a pair of pants `S'`, with Hamiltonians `Ha`, i
 `L > 4`, through the plumbing map `ψ`, with the plumbed perturbation `K`
 (`TauCeti.Floer.plumbedPerturbation`). For a map `u` of the four-punctured sphere
 `Σ_L = ℂ ∖ {0, 1, ψ(1)}` into a manifold `M` with a nondegenerate two-form `ω`, the energy identity
-`∫ E = ∫ u^*ω + (Hamiltonian terms at the asymptotic loops) - ∫ R_K(u)`
+`∫ E = ∫ u^*ω - (Hamiltonian terms at the asymptotic loops) + ∫ R_K(u)`
 (`SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_plumbedPerturbation`) keeps the area
 `∫ u^*ω` as a separate term, which on a target that is not symplectically aspherical depends on the
 homotopy class of `u`. This file writes it through capped actions of the four asymptotic orbits, as
@@ -28,8 +28,8 @@ receiving one by a disc `D`, and the output by the cap glued from them along `u`
 (`TauCeti.Floer.plumbedGluedDisc`), whose area is computed in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Plumbing.GluedDisc`. Then
 
-`∫ E = A(x'₀, D₀ ⋆ u|₀) + A(x'₁, D₁ ⋆ u|₁) + A(x_r, D ⋆ u|_r) - A(x_∞, output cap ⋆ u|_∞)
-  - ∫ R_K(u)`
+`∫ E = A(x_∞, output cap ⋆ u|_∞) - A(x'₀, D₀ ⋆ u|₀) - A(x'₁, D₁ ⋆ u|₁) - A(x_r, D ⋆ u|_r)
+  + ∫ R_K(u)`
 
 for the asymptotic capped actions `A` (`TauCeti.Floer.asymptoticCappedAction`), each capped by its
 cap followed by `u` along its end
@@ -43,14 +43,14 @@ and for a Floer solution with tame almost complex structures the combination is 
 `-(∑ Ba + ∑ Bb)`
 (`IsNondegenerate.neg_sum_add_sum_le_asymptoticCappedAction_of_plumbedPerturbation`, both in
 `TauCeti.SmoothTwoForm`): the action of the output, capped by the cap glued from the caps of the
-inputs, is at most the sum of the capped actions of the three inputs plus a constant independent
+inputs, is at least the sum of the capped actions of the three inputs minus a constant independent
 of the neck length. These are the energy cutoff and the action bound behind the support of the
 counts of the broken compositions of the pair-of-pants product.
 
 ## Main results
 
-* `TauCeti.Floer.setIntegral_add_sum_add_sum_eq_asymptoticCappedAction_plumbedGluedDisc`: the
-  symplectic area plus the Hamiltonian terms at the loops of the four ends is the combination of
+* `TauCeti.Floer.setIntegral_sub_sum_add_sum_eq_asymptoticCappedAction_plumbedGluedDisc`: the
+  symplectic area minus the Hamiltonian terms at the loops of the four ends is the combination of
   the capped actions, with no Floer equation involved.
 
 In the namespace `TauCeti.SmoothTwoForm`:
@@ -85,13 +85,13 @@ variable {E G M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   {I : ModelWithCorners ℝ E G} [TopologicalSpace M] [ChartedSpace G M] {q : Puncture} {L : ℝ}
 
 /-- **The topological energy of a plumbed sphere through the caps of its ends.** The symplectic
-area of a map `u` of the plumbed four-punctured sphere, plus the Hamiltonian terms at any loops
+area of a map `u` of the plumbed four-punctured sphere, minus the Hamiltonian terms at any loops
 `xa`, `xb` of its four outer ends, with the sign `+` on the inputs and `-` on the output, is the
-asymptotic capped actions of the three inputs at these loops minus that of the output, for the caps
+asymptotic capped action of the output at these loops minus those of the three inputs, for the caps
 of `TauCeti.Floer.setIntegral_plumbedSphere_eq_rectangleIntegral_plumbedGluedDisc`: the inputs
 capped by `D₀`, `D₁` and `D` followed by `u` along their ends, the output by the cap glued from them
 along `u` (`TauCeti.Floer.plumbedGluedDisc`) followed by `u` along the output end. -/
-theorem setIntegral_add_sum_add_sum_eq_asymptoticCappedAction_plumbedGluedDisc
+theorem setIntegral_sub_sum_add_sum_eq_asymptoticCappedAction_plumbedGluedDisc
     [IsManifold I (⊤ : ℕ∞) M] (ω : SmoothTwoForm I M) (hq : q ≠ inf)
     {r : Puncture} (hrq : r ≠ q) (hr : r ≠ inf) (hL : 4 < L) {Ha Hb : Puncture → ℝ → M → ℝ}
     {u : ℝ × ℝ → M}
@@ -117,16 +117,16 @@ theorem setIntegral_add_sum_add_sum_eq_asymptoticCappedAction_plumbedGluedDisc
         Complex.equivRealProdCLM.symm z ≠ 1) ∧
         Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1}, (SmoothBundleForm.eval₂ ω (u z)
         (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+        (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
         ((∑ p ∈ Finset.univ.erase inf, ∫ t in (0 : ℝ)..1, Ha p t (xa p t)) +
           ∑ p ∈ Finset.univ.erase q, p.endSign * ∫ t in (0 : ℝ)..1, Hb p t (xb p t)) =
-      asymptoticCappedAction ω.val (Ha zero) (u ∘ realChart (q.plumbingMap L)) zero D₀
-          (xa zero) +
+      asymptoticCappedAction ω.val (Hb inf) u inf (plumbedGluedDisc q L D₀ D₁ D u)
+          (xb inf) -
+        asymptoticCappedAction ω.val (Ha zero) (u ∘ realChart (q.plumbingMap L)) zero D₀
+          (xa zero) -
         asymptoticCappedAction ω.val (Ha one) (u ∘ realChart (q.plumbingMap L)) one D₁
-          (xa one) +
-        asymptoticCappedAction ω.val (Hb r) u r D (xb r) -
-        asymptoticCappedAction ω.val (Hb inf) u inf (plumbedGluedDisc q L D₀ D₁ D u)
-          (xb inf) := by
+          (xa one) -
+        asymptoticCappedAction ω.val (Hb r) u r D (xb r) := by
   have hA' : IntegrableOn (fun z ↦ ω.val (u z)
       ![mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (1, 0), mfderiv 𝓘(ℝ, ℝ × ℝ) I u z (0, 1)])
       {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
@@ -163,10 +163,9 @@ with asymptotic loops `xa` along the inputs of the inserted pair of pants and `x
 remaining input `r` and the output of the receiving one. Cap the inputs of the inserted pair of
 pants by `C¹` maps `D₀`, `D₁` sharing their seam, and the input `r` by a `C¹` map `D` sharing its
 seam with the cap of the receiving input carried through the neck. Then the energy of `u` is the
-asymptotic capped actions of the three inputs, each capped by its cap followed by `u` along its
-end, minus that of the output, capped by the cap glued from them along `u`
-(`TauCeti.Floer.plumbedGluedDisc`) followed by `u` along the output end, minus the integrated
-curvature. -/
+asymptotic capped action of the output, capped by the cap glued from the input caps along `u`
+(`TauCeti.Floer.plumbedGluedDisc`) followed by `u` along the output end, minus those of the three
+inputs, each capped by its cap followed by `u` along its end, plus the integrated curvature. -/
 theorem IsNondegenerate.integral_floerEnergyDensity_plumbedPerturbation_eq_asymptoticCappedAction
     (hω : ω.IsNondegenerate) (hq : q ≠ inf) {r : Puncture} (hrq : r ≠ q) (hr : r ≠ inf)
     (hHa : ∀ p, Periodic (Ha p) 1) (hHb : ∀ p, Periodic (Hb p) 1)
@@ -209,13 +208,13 @@ theorem IsNondegenerate.integral_floerEnergyDensity_plumbedPerturbation_eq_asymp
         (fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x Complex.I)
         u z =
-      asymptoticCappedAction ω.val (Ha zero) (u ∘ realChart (q.plumbingMap L)) zero D₀
-          (xa zero) +
-        asymptoticCappedAction ω.val (Ha one) (u ∘ realChart (q.plumbingMap L)) one D₁
-          (xa one) +
-        asymptoticCappedAction ω.val (Hb r) u r D (xb r) -
-        asymptoticCappedAction ω.val (Hb inf) u inf (plumbedGluedDisc q L D₀ D₁ D u)
+      asymptoticCappedAction ω.val (Hb inf) u inf (plumbedGluedDisc q L D₀ D₁ D u)
           (xb inf) -
+        asymptoticCappedAction ω.val (Ha zero) (u ∘ realChart (q.plumbingMap L)) zero D₀
+          (xa zero) -
+        asymptoticCappedAction ω.val (Ha one) (u ∘ realChart (q.plumbingMap L)) one D₁
+          (xa one) -
+        asymptoticCappedAction ω.val (Hb r) u r D (xb r) +
         ∫ z in {z : ℝ × ℝ | (Complex.equivRealProdCLM.symm z ≠ 0 ∧
         Complex.equivRealProdCLM.symm z ≠ 1) ∧
         Complex.equivRealProdCLM.symm z ≠ q.plumbingMap L 1}, ω.hamiltonianCurvature
@@ -223,14 +222,14 @@ theorem IsNondegenerate.integral_floerEnergyDensity_plumbedPerturbation_eq_asymp
           (fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x Complex.I)
           z (u z) := by
   rw [hω.integral_floerEnergyDensity_plumbedPerturbation hq hHa hHb hHas hHbs hab hL hBa hBb hu hxa
-    hxb hE hA, setIntegral_add_sum_add_sum_eq_asymptoticCappedAction_plumbedGluedDisc ω hq hrq hr
+    hxb hE hA, setIntegral_sub_sum_add_sum_eq_asymptoticCappedAction_plumbedGluedDisc ω hq hrq hr
       hL hu hA hD₀ hD₁ hD h₀₁ h₁₀ h₀ h₁ hDr hs₀ hs₁ xa xb]
 
 /-- **The energy cutoff on a plumbed four-punctured sphere.** Under the hypotheses of
 `IsNondegenerate.integral_floerEnergyDensity_plumbedPerturbation_eq_asymptoticCappedAction`, the
-energy of `u` is at most the asymptotic capped actions of the three inputs minus that of the
-output, plus `∑ p, Ba p + ∑ p, Bb p`, whatever the neck length `L > 4`. So an upper bound on the
-capped actions bounds the energy. -/
+energy of `u` is at most the asymptotic capped action of the output minus those of the three
+inputs, plus `∑ p, Ba p + ∑ p, Bb p`, whatever the neck length `L > 4`. So a bound on the capped
+actions bounds the energy. -/
 theorem
     IsNondegenerate.integral_floerEnergyDensity_plumbedPerturbation_le_asymptoticCappedAction_add
     (hω : ω.IsNondegenerate) (hq : q ≠ inf) {r : Puncture} (hrq : r ≠ q) (hr : r ≠ inf)
@@ -274,16 +273,16 @@ theorem
         (fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x Complex.I)
         u z ≤
-      asymptoticCappedAction ω.val (Ha zero) (u ∘ realChart (q.plumbingMap L)) zero D₀
-          (xa zero) +
+      asymptoticCappedAction ω.val (Hb inf) u inf (plumbedGluedDisc q L D₀ D₁ D u)
+          (xb inf) -
+        asymptoticCappedAction ω.val (Ha zero) (u ∘ realChart (q.plumbingMap L)) zero D₀
+          (xa zero) -
         asymptoticCappedAction ω.val (Ha one) (u ∘ realChart (q.plumbingMap L)) one D₁
-          (xa one) +
-        asymptoticCappedAction ω.val (Hb r) u r D (xb r) -
-        asymptoticCappedAction ω.val (Hb inf) u inf (plumbedGluedDisc q L D₀ D₁ D u)
-          (xb inf) + (∑ p, Ba p + ∑ p, Bb p) := by
+          (xa one) -
+        asymptoticCappedAction ω.val (Hb r) u r D (xb r) + (∑ p, Ba p + ∑ p, Bb p) := by
   have h := (abs_le.1 (hω.abs_integral_floerEnergyDensity_plumbedPerturbation_sub_le hq hHa hHb
     hHas hHbs hab hL hBa hBb hu hxa hxb hE hA)).2
-  have heq := setIntegral_add_sum_add_sum_eq_asymptoticCappedAction_plumbedGluedDisc ω hq hrq hr
+  have heq := setIntegral_sub_sum_add_sum_eq_asymptoticCappedAction_plumbedGluedDisc ω hq hrq hr
     hL hu hA hD₀ hD₁ hD h₀₁ h₁₀ h₀ h₁ hDr hs₀ hs₁ xa xb (Ha := Ha) (Hb := Hb)
   linarith
 
@@ -292,10 +291,10 @@ Under the hypotheses of
 `IsNondegenerate.integral_floerEnergyDensity_plumbedPerturbation_eq_asymptoticCappedAction`, other
 than the integrability of the energy density, let `u` solve the Floer equation
 `(du - X_K)^{0,1} = 0` for almost complex structures `J z` on the tangent spaces `T_{u(z)} M` tamed
-by the two-form. Then the asymptotic capped actions of the three
-inputs minus that of the output, capped by the cap glued from the input caps along `u`, is at least
-`-(∑ p, Ba p + ∑ p, Bb p)`, whatever the neck length `L > 4`: the action of the output, so capped,
-is at most the sum of the capped actions of the inputs plus that constant. -/
+by the two-form. Then the asymptotic capped action of the output, capped by the cap glued from the
+input caps along `u`, minus those of the three inputs is at least `-(∑ p, Ba p + ∑ p, Bb p)`,
+whatever the neck length `L > 4`: the action of the output, so capped, is at least the sum of the
+capped actions of the inputs minus that constant. -/
 theorem IsNondegenerate.neg_sum_add_sum_le_asymptoticCappedAction_of_plumbedPerturbation
     (hω : ω.IsNondegenerate) (hq : q ≠ inf) {r : Puncture} (hrq : r ≠ q) (hr : r ≠ inf)
     (hHa : ∀ p, Periodic (Ha p) 1) (hHb : ∀ p, Periodic (Hb p) 1)
@@ -340,16 +339,16 @@ theorem IsNondegenerate.neg_sum_add_sum_le_asymptoticCappedAction_of_plumbedPert
           (fun z x ↦ plumbedPerturbation Ha Hb q L (Complex.equivRealProdCLM.symm z) x Complex.I)
           u z).toLinearMap) :
     -(∑ p, Ba p + ∑ p, Bb p) ≤
-      asymptoticCappedAction ω.val (Ha zero) (u ∘ realChart (q.plumbingMap L)) zero D₀
-          (xa zero) +
+      asymptoticCappedAction ω.val (Hb inf) u inf (plumbedGluedDisc q L D₀ D₁ D u)
+          (xb inf) -
+        asymptoticCappedAction ω.val (Ha zero) (u ∘ realChart (q.plumbingMap L)) zero D₀
+          (xa zero) -
         asymptoticCappedAction ω.val (Ha one) (u ∘ realChart (q.plumbingMap L)) one D₁
-          (xa one) +
-        asymptoticCappedAction ω.val (Hb r) u r D (xb r) -
-        asymptoticCappedAction ω.val (Hb inf) u inf (plumbedGluedDisc q L D₀ D₁ D u)
-          (xb inf) := by
-  have h := hω.neg_sum_add_sum_le_integral_add_sum_add_sum_of_plumbedPerturbation hq hHa hHb hHas
+          (xa one) -
+        asymptoticCappedAction ω.val (Hb r) u r D (xb r) := by
+  have h := hω.neg_sum_add_sum_le_integral_sub_sum_add_sum_of_plumbedPerturbation hq hHa hHb hHas
     hHbs hab hL hBa hBb hu hxa hxb hA hJ hfloer
-  rwa [setIntegral_add_sum_add_sum_eq_asymptoticCappedAction_plumbedGluedDisc ω hq hrq hr hL hu hA
+  rwa [setIntegral_sub_sum_add_sum_eq_asymptoticCappedAction_plumbedGluedDisc ω hq hrq hr hL hu hA
     hD₀ hD₁ hD h₀₁ h₁₀ h₀ h₁ hDr hs₀ hs₁ xa xb] at h
 
 end TauCeti.SmoothTwoForm

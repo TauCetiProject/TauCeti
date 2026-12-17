@@ -40,8 +40,7 @@ The Liouville form `λ` vanishes on `N*Q`, hence on the unit conormal bundle. So
 manifold of positive dimension `n + 1`, the unit conormal bundle is a Legendrian embedding of a
 manifold of dimension `n` into the contact manifold `S*M` of dimension `2 n + 1`, for its contact
 structure `ker(λ|S*M)` (`TauCeti.CotangentBundle.isLegendrianEmbedding_unitConormalInclusion`).
-This is also the kernel of the contact form `α_b = -λ|S*M` of the opposite coorientation, the
-boundary form of the primitive `-λ` of `ω = -dλ`.
+This is also the kernel of the contact form `α_b = -λ|S*M` of the opposite coorientation.
 
 For a `C¹` closed embedding, the image `N*Q ∩ S*M` of the unit conormal bundle is closed in `S*M`
 (`TauCeti.CotangentBundle.isClosed_range_unitConormalInclusion`), since `N*Q` is closed in `T*M`.
@@ -427,8 +426,8 @@ theorem isSmoothEmbedding_unitConormalInclusion (hi : IsSmoothEmbedding J I ∞ 
 /-- **The unit conormal bundle is Legendrian.** For a smooth embedding `i : Q → M` into a
 Riemannian manifold of positive dimension `n + 1`, the inclusion of the unit conormal bundle, a
 manifold of dimension `n`, into the unit cosphere bundle is a Legendrian embedding for the contact
-structure `ker(λ|S*M)`. This is also the kernel of the contact form `α_b = -λ|S*M`, the
-restriction of the primitive `-λ` of `ω = -dλ` (`TauCeti.SmoothForm.kerDistribution_neg`). -/
+structure `ker(λ|S*M)`. This is also the kernel of the contact form `α_b = -λ|S*M`
+(`TauCeti.SmoothForm.kerDistribution_neg`). -/
 theorem isLegendrianEmbedding_unitConormalInclusion [Nontrivial E]
     (hi : IsSmoothEmbedding J I ∞ i) (hk : finrank ℝ F + k = finrank ℝ E) :
     letI := conormalFiberBundle (n := ∞) hi.contMDiff (by simp)

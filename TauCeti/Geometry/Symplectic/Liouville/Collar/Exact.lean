@@ -10,18 +10,18 @@ public import TauCeti.Geometry.Symplectic.Liouville.Collar.Basic
 /-!
 # Liouville collars in the convention `ω = -dθ`
 
-Two sign conventions for exact symplectic forms are in use. In the convention of an exact
-symplectic manifold, used for the canonical form `ω = -dλ` of a cotangent bundle, a primitive `θ`
-of the form satisfies `ω = -dθ`, and its Liouville field `Z` is defined by `ι_Z ω = -θ`. In the
-convention of Liouville domains in Floer theory, `ω = dθ_D` and `ι_Z ω = θ_D`. The two are related
-by `θ_D = -θ`: the equations `ω = -dθ`, `ι_Z ω = -θ` and `ω = dθ_D`, `ι_Z ω = θ_D` are the same
+Two sign conventions for exact symplectic forms are in use. In the convention of an exact symplectic
+manifold, a primitive `θ` of the form satisfies `ω = -dθ`, and its Liouville field `Z` is defined by
+`ι_Z ω = -θ`. In the convention of Liouville domains in Floer theory, which is also that of the
+canonical form `ω = dλ` of a cotangent bundle, `ω = dθ_D` and `ι_Z ω = θ_D`. The two are related by
+`θ_D = -θ`: the equations `ω = -dθ`, `ι_Z ω = -θ` and `ω = dθ_D`, `ι_Z ω = θ_D` are the same
 equations, and they define the same Liouville field `Z`, the same local flow and the same
 hypersurfaces of contact type. The predicates `TauCeti.IsContactType`,
 `TauCeti.IsRestrictedContactType` and `TauCeti.IsLiouvilleDomain`, and the collar theorems of
-`TauCeti.Geometry.Symplectic.Liouville.Collar.Basic`, are stated in the second convention. This
-file states the collar theorem in the first, building on the first-convention contact-type results
-of `TauCeti.Geometry.Symplectic.Liouville.ContactType`. (In Lean, `λ` is a keyword, so the
-primitive is called `θ`.)
+`TauCeti.Geometry.Symplectic.Liouville.Collar.Basic`, are stated in the second convention. This file
+states the collar theorem in the first, building on the first-convention contact-type results of
+`TauCeti.Geometry.Symplectic.Liouville.ContactType`. (In Lean, `λ` is a keyword, so the primitive is
+called `θ`.)
 
 * **Contact type.** If `dθ = -ω`, a hypersurface `ι : S → M` is of restricted contact type for `ω`
   with primitive `-θ` exactly when some smooth vector field `Z` with `ι_Z ω = -θ` is transverse
@@ -40,10 +40,10 @@ primitive is called `θ`.)
   Floer convention this is the collar identity `Φ^* θ_D = eᵗ α`.
 
 For the unit codisc bundle `D*Q` of a compact Riemannian manifold, which is a Liouville domain for
-the primitive `θ_D = -λ` (`TauCeti.CotangentBundle.isLiouvilleDomain_codiscBundle`) with boundary
-`S*Q` (`TauCeti.CotangentBundle.frontier_codiscBundle`), the boundary form is `α_b = -λ|S*Q`
-(`TauCeti.CotangentBundle.isContactForm_mpullback_neg_liouvilleForm_cosphereBundle`), and the
-Reeb field of `λ|S*Q` is the opposite one
+the primitive `θ_D = λ` (`TauCeti.CotangentBundle.isLiouvilleDomain_codiscBundle`) with boundary
+`S*Q` (`TauCeti.CotangentBundle.frontier_codiscBundle`), the boundary form is `α_g = λ|S*Q`
+(`TauCeti.CotangentBundle.isContactForm_mpullback_liouvilleForm_cosphereBundle`), and the
+Reeb field of `-λ|S*Q` is the opposite one
 (`TauCeti.CotangentBundle.mfderiv_coe_reebVectorField_neg_cosphereBundle`).
 
 The theorems are stated with the letter `σ` for the symplectic form, since `ω` is notation for

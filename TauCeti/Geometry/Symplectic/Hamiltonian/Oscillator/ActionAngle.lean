@@ -17,8 +17,8 @@ import TauCeti.LinearAlgebra.BilinearForm.Isometry
 # Action–angle coordinates of the harmonic oscillator
 
 A harmonic oscillator of mass `m > 0` and angular frequency `ν > 0` has phase space the
-standard symplectic plane `ℝ × ℝ` of positions `q` and momenta `p`, with
-`ω₀ = dq ∧ dp`, and Hamiltonian
+plane `ℝ × ℝ` of positions `q` and momenta `p`, with the canonical symplectic form
+`ω = dp ∧ dq` (`TauCeti.canSymplecticForm`), and Hamiltonian
 
 `H(q, p) = p² / (2m) + m ν² q² / 2`
 
@@ -33,8 +33,8 @@ For `I > 0` this is a symplectic change of coordinates in which the oscillator b
 rotation of the angle:
 
 * it pulls `H` back to `ν I`, so `I` is the action `E / ν` of an orbit of energy `E`;
-* its derivative carries the standard form `dθ ∧ dI` to `dq ∧ dp`, where `θ` plays the role of
-  the position and `I` that of the momentum, so `ω₀ = dθ ∧ dI` in these coordinates;
+* its derivative carries the canonical form `dI ∧ dθ` to `dp ∧ dq`, where `θ` plays the role of
+  the position and `I` that of the momentum, so `ω = dI ∧ dθ` in these coordinates;
 * it carries the vector field `ν ∂_θ` to the Hamiltonian vector field of `H`, so
   `t ↦ (θ + ν t, I)` parametrizes an integral curve of Hamilton's equations through the point
   with coordinates `(θ, I)`.
@@ -66,7 +66,7 @@ positive masses, frequencies and actions it is a closed embedding onto the invar
 ## Main results
 
 * `TauCeti.oscillatorHamiltonian_oscillatorActionAngle`: `H` is `ν I` in action–angle coordinates.
-* `TauCeti.stdSymplecticForm_fderiv_oscillatorActionAngle`: the parametrization is symplectic.
+* `TauCeti.canSymplecticForm_fderiv_oscillatorActionAngle`: the parametrization is symplectic.
 * `TauCeti.fderiv_oscillatorActionAngle_apply_frequency`: the Hamiltonian vector field is `ν ∂_θ`.
 * `TauCeti.hasDerivAt_oscillatorActionAngle`: `t ↦ (θ + ν t, I)` solves Hamilton's equations.
 * `TauCeti.oscillatorActionAngle_eq_oscillatorActionAngle_iff`: off the origin, a point determines
@@ -191,30 +191,30 @@ theorem hasFDerivAt_oscillatorActionAngle (m ν : ℝ) {y : ℝ × ℝ} (hI : 0 
   · simp [oscillatorActionAngle_apply, div_eq_mul_inv]
 
 /-- **The action–angle parametrization is symplectic**: at every point of positive action its
-derivative pulls the standard form `dq ∧ dp` back to the standard form `dθ ∧ dI`. -/
-theorem stdSymplecticForm_fderiv_oscillatorActionAngle (hm : 0 < m) (hν : 0 < ν) {y : ℝ × ℝ}
+derivative pulls the canonical form `dp ∧ dq` back to the canonical form `dI ∧ dθ`. -/
+theorem canSymplecticForm_fderiv_oscillatorActionAngle (hm : 0 < m) (hν : 0 < ν) {y : ℝ × ℝ}
     (hI : 0 < y.2) (u v : ℝ × ℝ) :
-    stdSymplecticForm (fderiv ℝ (oscillatorActionAngle m ν) y u)
+    canSymplecticForm (fderiv ℝ (oscillatorActionAngle m ν) y u)
         (fderiv ℝ (oscillatorActionAngle m ν) y v) =
-      stdSymplecticForm u v := by
+      canSymplecticForm u v := by
   have hr0 : √(2 * y.2) ≠ 0 := by positivity
   have hc0 : √(m * ν) ≠ 0 := by positivity
   rw [(hasFDerivAt_oscillatorActionAngle m ν hI).fderiv]
-  simp only [stdSymplecticForm_apply, RCLike.inner_apply, RCLike.conj_to_real,
-    ContinuousLinearMap.prod_apply, add_apply, smul_apply, coe_fst', coe_snd', smul_eq_mul]
+  simp only [canSymplecticForm_real_apply, ContinuousLinearMap.prod_apply, add_apply,
+    smul_apply, coe_fst', coe_snd', smul_eq_mul]
   field_simp
-  linear_combination (u.1 * v.2 - u.2 * v.1) * √(2 * y.2) ^ 2 * Real.sin_sq_add_cos_sq y.1
+  linear_combination (u.2 * v.1 - u.1 * v.2) * √(2 * y.2) ^ 2 * Real.sin_sq_add_cos_sq y.1
 
 /-- At positive action the real action–angle parametrization is a local diffeomorphism. -/
 theorem isLocalDiffeomorphAt_oscillatorActionAngle (hm : 0 < m) (hν : 0 < ν)
     {y : ℝ × ℝ} (hy : 0 < y.2) :
     IsLocalDiffeomorphAt 𝓘(ℝ, ℝ × ℝ) 𝓘(ℝ, ℝ × ℝ) ∞ (oscillatorActionAngle m ν) y := by
   let L := fderiv ℝ (oscillatorActionAngle m ν) y
-  let ι : (stdSymplecticForm (V := ℝ)).toBilinForm →bᵢ
-      (stdSymplecticForm (V := ℝ)).toBilinForm :=
+  let ι : (canSymplecticForm (V := ℝ)).toBilinForm →bᵢ
+      (canSymplecticForm (V := ℝ)).toBilinForm :=
     { toLinearMap := L.toLinearMap
-      map_app' := stdSymplecticForm_fderiv_oscillatorActionAngle hm hν hy }
-  have hinj : Function.Injective L := ι.injective (stdSymplecticForm (V := ℝ)).nondegenerate.1
+      map_app' := canSymplecticForm_fderiv_oscillatorActionAngle hm hν hy }
+  have hinj : Function.Injective L := ι.injective (canSymplecticForm (V := ℝ)).nondegenerate.1
   let e := (LinearEquiv.ofBijective L.toLinearMap
     ⟨hinj, LinearMap.injective_iff_surjective.mp hinj⟩).toContinuousLinearEquiv
   refine isLocalDiffeomorphAt_of_mfderiv_eq
@@ -250,7 +250,7 @@ positive action; where the parametrization vanishes identically along the `θ`-d
 are `0`. -/
 theorem fderiv_oscillatorActionAngle_apply_frequency (m ν : ℝ) (y : ℝ × ℝ) :
     fderiv ℝ (oscillatorActionAngle m ν) y (ν, 0) =
-      (stdSymplecticForm (V := ℝ)).hamiltonianVectorField (oscillatorHamiltonian m ν)
+      (canSymplecticForm (V := ℝ)).hamiltonianVectorField (oscillatorHamiltonian m ν)
         (oscillatorActionAngle m ν y) := by
   by_cases h : 0 < y.2 ∧ 0 < m * ν
   · obtain ⟨hI, hmν⟩ := h
@@ -259,7 +259,7 @@ theorem fderiv_oscillatorActionAngle_apply_frequency (m ν : ℝ) (y : ℝ × �
     have hm0 : m ≠ 0 := left_ne_zero_of_mul hmν.ne'
     have hν0 : ν ≠ 0 := right_ne_zero_of_mul hmν.ne'
     rw [(hasFDerivAt_oscillatorActionAngle m ν hI).fderiv,
-      stdSymplecticForm_hamiltonianVectorField_oscillatorHamiltonian, oscillatorActionAngle_apply]
+      canSymplecticForm_hamiltonianVectorField_oscillatorHamiltonian, oscillatorActionAngle_apply]
     ext
     · simp
       field_simp
@@ -270,7 +270,7 @@ theorem fderiv_oscillatorActionAngle_apply_frequency (m ν : ℝ) (y : ℝ × �
   · have hz (a : ℝ) : oscillatorActionAngle m ν (a, y.2) = 0 :=
       oscillatorActionAngle_eq_zero_of_not _ h
     have hy : oscillatorActionAngle m ν y = 0 := hz y.1
-    rw [hy, stdSymplecticForm_hamiltonianVectorField_oscillatorHamiltonian]
+    rw [hy, canSymplecticForm_hamiltonianVectorField_oscillatorHamiltonian]
     simp only [Prod.snd_zero, mul_zero, neg_zero, zero_div, Prod.fst_zero, Prod.mk_zero_zero]
     exact fderiv_oscillatorActionAngle_apply_frequency_of_eq_zero hz
 
@@ -280,13 +280,13 @@ in action–angle coordinates is an integral curve of the Hamiltonian vector fie
 whenever `I ≤ 0` or `m ν ≤ 0`, where the parametrization vanishes. -/
 theorem hasDerivAt_oscillatorActionAngle (m ν θ I t : ℝ) :
     HasDerivAt (fun s ↦ oscillatorActionAngle m ν (θ + ν * s, I))
-      ((stdSymplecticForm (V := ℝ)).hamiltonianVectorField (oscillatorHamiltonian m ν)
+      ((canSymplecticForm (V := ℝ)).hamiltonianVectorField (oscillatorHamiltonian m ν)
         (oscillatorActionAngle m ν (θ + ν * t, I))) t := by
   by_cases h : 0 < I ∧ 0 < m * ν
   swap
   · have h0 (s : ℝ) : oscillatorActionAngle m ν (s, I) = 0 :=
       oscillatorActionAngle_eq_zero_of_not _ h
-    simp only [h0, stdSymplecticForm_hamiltonianVectorField_oscillatorHamiltonian, Prod.fst_zero,
+    simp only [h0, canSymplecticForm_hamiltonianVectorField_oscillatorHamiltonian, Prod.fst_zero,
       Prod.snd_zero, zero_div, mul_zero, neg_zero, Prod.mk_zero_zero]
     exact hasDerivAt_const t 0
   obtain ⟨hI, -⟩ := h

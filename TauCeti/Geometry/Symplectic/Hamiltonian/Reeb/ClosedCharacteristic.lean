@@ -19,7 +19,7 @@ import TauCeti.Topology.Order.IntermediateValue
 # Closed Reeb orbits are closed characteristics
 
 Let `σ` be a nondegenerate two-form on a finite-dimensional manifold `M` and `θ` a one-form with
-`dθ = -σ`, and let `ι : S → M` be a hypersurface on which a function `K` takes the value `c`, in
+`dθ = σ`, and let `ι : S → M` be a hypersurface on which a function `K` takes the value `c`, in
 the sense that the tangent image of `ι` at each point is the kernel of `dK`. If the restriction
 `ι^* θ` is a contact form, its Reeb field `R` is carried by `dι` to the rescaled Hamiltonian field
 `X_K / θ(X_K)` (`TauCeti.SmoothTwoForm.IsNondegenerate.mfderiv_reebVectorField_mpullback`), where
@@ -119,7 +119,7 @@ variable [IsManifold J 2 S]
 the rescaled Hamiltonian field `X_K / θ(X_K)`. -/
 private theorem isMIntegralCurve_comp_reebVectorField (hσ : σ.IsNondegenerate)
     (hι : ContMDiff J I ∞ ι) (hα : (SmoothForm.mpullback ι hι θ).IsContactForm)
-    (hdθ : ∀ s, mextDeriv θ.val (ι s) = -σ.val (ι s))
+    (hdθ : ∀ s, mextDeriv θ.val (ι s) = σ.val (ι s))
     (hK : ∀ s, (mfderiv J I ι s).range = (mvfderiv I K (ι s)).ker) {γ : ℝ → S}
     (hγ : IsMIntegralCurve γ (SmoothForm.mpullback ι hι θ).reebVectorField) :
     IsMIntegralCurve (ι ∘ γ) fun x ↦
@@ -134,7 +134,7 @@ a closed characteristic. -/
 private theorem hasContractibleClosedCharacteristic_of_isMIntegralCurve_reebVectorField_of_pos
     (hσ : σ.IsNondegenerate) (hι : ContMDiff J I ∞ ι)
     (hα : (SmoothForm.mpullback ι hι θ).IsContactForm)
-    (hdθ : ∀ s, mextDeriv θ.val (ι s) = -σ.val (ι s)) (hKs : ContMDiff I 𝓘(ℝ) 1 K)
+    (hdθ : ∀ s, mextDeriv θ.val (ι s) = σ.val (ι s)) (hKs : ContMDiff I 𝓘(ℝ) 1 K)
     (hK : ∀ s, (mfderiv J I ι s).range = (mvfderiv I K (ι s)).ker) (hKι : ∀ s, K (ι s) = c)
     {γ : ℝ → S} (hγ : IsMIntegralCurve γ (SmoothForm.mpullback ι hι θ).reebVectorField)
     {P : ℝ} (hP : 0 < P) (hper : Periodic γ P)
@@ -181,7 +181,7 @@ private theorem hasContractibleClosedCharacteristic_of_isMIntegralCurve_reebVect
     fun t ↦ hKι _, g', hg', fun t ↦ by rw [hg'γ, hgγ, comp_apply, comp_apply]⟩
 
 /-- **A contractible closed Reeb orbit is a contractible closed characteristic.** Let `σ` be a
-nondegenerate two-form, `θ` a one-form with `dθ = -σ` along `ι : S → M`, and let the tangent image
+nondegenerate two-form, `θ` a one-form with `dθ = σ` along `ι : S → M`, and let the tangent image
 of `ι` at each point be the kernel of `dK`, for a `C¹` function `K` equal to `c` along `ι`. If the
 restriction `ι^* θ` is a contact form, then a `P`-periodic orbit `γ` of its Reeb field, `P > 0`,
 whose loop `ι ∘ γ : ℝ ⧸ Pℤ → W` is contractible in `W`, makes the level `K⁻¹(c)` carry a closed
@@ -190,7 +190,7 @@ field `X_K`. -/
 theorem IsNondegenerate.hasContractibleClosedCharacteristic_of_isMIntegralCurve_reebVectorField
     (hσ : σ.IsNondegenerate) (hι : ContMDiff J I ∞ ι)
     (hα : (SmoothForm.mpullback ι hι θ).IsContactForm)
-    (hdθ : ∀ s, mextDeriv θ.val (ι s) = -σ.val (ι s)) (hKs : ContMDiff I 𝓘(ℝ) 1 K)
+    (hdθ : ∀ s, mextDeriv θ.val (ι s) = σ.val (ι s)) (hKs : ContMDiff I 𝓘(ℝ) 1 K)
     (hK : ∀ s, (mfderiv J I ι s).range = (mvfderiv I K (ι s)).ker) (hKι : ∀ s, K (ι s) = c)
     {γ : ℝ → S} (hγ : IsMIntegralCurve γ (SmoothForm.mpullback ι hι θ).reebVectorField)
     {P : ℝ} (hP : 0 < P) (hper : Periodic γ P)
@@ -221,7 +221,7 @@ orbit of `X_K`, is `δ` itself, so it closes up. -/
 private theorem exists_isMIntegralCurve_reebVectorField_of_pos (hσ : σ.IsNondegenerate)
     (hι : ContMDiff J I ∞ ι)
     (hα : (SmoothForm.mpullback ι hι θ).IsContactForm)
-    (hdθ : ∀ s, mextDeriv θ.val (ι s) = -σ.val (ι s)) (hKs : ContMDiff I 𝓘(ℝ) 2 K)
+    (hdθ : ∀ s, mextDeriv θ.val (ι s) = σ.val (ι s)) (hKs : ContMDiff I 𝓘(ℝ) 2 K)
     (hK : ∀ s, (mfderiv J I ι s).range = (mvfderiv I K (ι s)).ker) (hinj : Injective ι)
     (hcι : ∀ x, K x = c → x ∈ range ι) {T : ℝ} (hT : 0 < T) {δ : ℝ → M}
     (hδ : IsMIntegralCurve δ (σ.hamiltonianVectorField K)) (hper : Periodic δ T)
@@ -281,7 +281,7 @@ private theorem exists_isMIntegralCurve_reebVectorField_of_pos (hσ : σ.IsNonde
 
 /-- **On a compact embedded level, contractible closed characteristics are contractible closed
 Reeb orbits.** Let `σ` be a nondegenerate two-form on a boundaryless manifold, `θ` a one-form with
-`dθ = -σ` along `ι : S → M`, and let `ι` be an injective map from a compact boundaryless manifold
+`dθ = σ` along `ι : S → M`, and let `ι` be an injective map from a compact boundaryless manifold
 onto the level `K⁻¹(c)` of a `C²` function `K`, whose tangent image at each point is the kernel of
 `dK`. If the restriction `ι^* θ` is a contact form, then the level `K⁻¹(c)` carries a closed
 characteristic contractible in `W` exactly when the Reeb field of `ι^* θ` has a `P`-periodic orbit
@@ -290,7 +290,7 @@ theorem
     IsNondegenerate.hasContractibleClosedCharacteristic_iff_exists_isMIntegralCurve_reebVectorField
     (hσ : σ.IsNondegenerate) (hι : ContMDiff J I ∞ ι)
     (hα : (SmoothForm.mpullback ι hι θ).IsContactForm)
-    (hdθ : ∀ s, mextDeriv θ.val (ι s) = -σ.val (ι s)) (hKs : ContMDiff I 𝓘(ℝ) 2 K)
+    (hdθ : ∀ s, mextDeriv θ.val (ι s) = σ.val (ι s)) (hKs : ContMDiff I 𝓘(ℝ) 2 K)
     (hK : ∀ s, (mfderiv J I ι s).range = (mvfderiv I K (ι s)).ker) (hinj : Injective ι)
     (hKι : K ⁻¹' {c} = range ι) :
     σ.HasContractibleClosedCharacteristic W K c ↔
@@ -332,7 +332,7 @@ section Primitive
 variable [IsManifold J ∞ S] [BoundarylessManifold I M] [T2Space M] [BoundarylessManifold J S]
   [CompactSpace S]
 
-/-- **Closed characteristics give closed Reeb orbits of a primitive, run backwards.** Let `σ` be a
+/-- **Closed characteristics give closed Reeb orbits of a primitive.** Let `σ` be a
 nondegenerate two-form, `α` a one-form with `dα = σ` along `ι`, and `ι : S → M` an injective smooth
 map from a compact boundaryless manifold, whose tangent images are the kernels of `dK` for a `C²`
 function `K`, with every point of the level `K⁻¹(c)` in its image. If the restriction `ι^* α` is
@@ -340,9 +340,8 @@ a contact form and the level carries a closed characteristic contractible in `W`
 field of `ι^* α` has a periodic orbit `γ`, of nonzero period, whose loop `ι ∘ γ`, run at another
 speed, is contractible in `W`.
 
-The closed characteristic is a closed Reeb orbit of `ι^* (-α)`, with `d(-α) = -σ`, run at another
-speed (`IsNondegenerate.exists_isMIntegralCurve_reebVectorField_comp_eq`), and reversing time
-turns it into one of `ι^* α`. -/
+The closed characteristic is a closed Reeb orbit of `ι^* α` run at another speed
+(`IsNondegenerate.exists_isMIntegralCurve_reebVectorField_comp_eq`). -/
 theorem
     IsNondegenerate.exists_isMIntegralCurve_reebVectorField_of_hasContractibleClosedCharacteristic
     (hσ : σ.IsNondegenerate) {α : SmoothForm I M ℝ 1} (hι : ContMDiff J I ∞ ι) (hιi : Injective ι)
@@ -353,18 +352,10 @@ theorem
     ∃ γ : ℝ → S, IsMIntegralCurve γ (SmoothForm.mpullback ι hι α).reebVectorField ∧
       (∃ τ, τ ≠ 0 ∧ Periodic γ τ) ∧ ∃ (T : ℝ) (ψ : ℝ ≃ₜ ℝ), 0 < T ∧
         ∃ g : C(AddCircle T, W), g.Nullhomotopic ∧ ∀ t : ℝ, (g t : M) = ι (γ (ψ t)) := by
-  have hαneg : (SmoothForm.mpullback ι hι (-α)).IsContactForm :=
-    (SmoothForm.isContactForm_mpullback_neg_iff hι α).2 hα
-  have hdθ (s : S) : mextDeriv (-α).val (ι s) = -σ.val (ι s) := by
-    rw [NegMemClass.coe_neg, mextDeriv_neg, Pi.neg_apply, hdα s]
   obtain ⟨T, δ, hT, hδ, hper, -, hδK, g, hg, hgδ⟩ := hasContractibleClosedCharacteristic_iff.1 h
   obtain ⟨γ, hγ, ⟨τ, hτ, hγτ⟩, ψ, -, hδeq⟩ := hσ.exists_isMIntegralCurve_reebVectorField_comp_eq
-    hι hιi hαneg hKs hdθ hK hδ (hcι _ (hδK 0)) hT.ne' hper
-  refine ⟨γ ∘ (· * -1), ?_, ⟨τ / -1, by simpa using hτ, hγτ.mul_const' (-1)⟩, T,
-    ψ.trans (Homeomorph.neg ℝ), hT, g, hg, fun t ↦ ?_⟩
-  · refine (isMIntegralCurve_congr_vectorField fun t ↦ ?_).1 (hγ.comp_mul (-1))
-    rw [Pi.smul_apply, map_neg, hα.reebVectorField_neg, neg_one_smul, neg_neg]
-  · simp [hgδ, hδeq]
+    hι hιi hα hKs hdα hK hδ (hcι _ (hδK 0)) hT.ne' hper
+  exact ⟨γ, hγ, ⟨τ, hτ, hγτ⟩, T, ψ, hT, g, hg, fun t ↦ by simp [hgδ, hδeq]⟩
 
 end Primitive
 

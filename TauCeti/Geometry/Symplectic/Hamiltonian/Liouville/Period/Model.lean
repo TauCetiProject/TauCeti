@@ -28,7 +28,7 @@ comparison diffeomorphism of that torus bundle with `T*B/Λ`
 `T*B/Λ ≃ M` over `B` (`IsLagrangianTorusFibration.sectionDiffeomorph`).
 
 The translations of `T*B` by the forms `α_i` preserve `Φ_s`, hence the pullback
-`Φ_s^* σ = ω + π^* (s^* σ)`, and so they preserve the canonical form `ω = -dλ`. A translation by a
+`Φ_s^* σ = ω + π^* (s^* σ)`, and so they preserve the canonical form `ω = dλ`. A translation by a
 one-form preserves `ω` exactly when the form is closed, so **the frame `α` is closed**
 (`IsLagrangianTorusFibration.isClosed_of_periodLattice_eq`), and `T*B/Λ` carries the symplectic
 form descended from `ω` (`TauCeti.CotangentBundle.LatticeQuotient.symplecticForm`). The
@@ -197,7 +197,7 @@ theorem mpullback_sectionDiffeomorph (hsm : ContMDiff J I ∞ s) :
 
 /-- **A Lagrangian section identifies the fibration with its model.** If `s` is a smooth
 Lagrangian section, `s^* σ = 0`, the diffeomorphism `T*B/Λ ≃ M` it defines over `B` pulls `σ`
-back to the symplectic form of `T*B/Λ` descended from the canonical form `ω = -dλ`. -/
+back to the symplectic form of `T*B/Λ` descended from the canonical form `ω = dλ`. -/
 theorem mpullback_sectionDiffeomorph_eq_symplecticForm (hsm : ContMDiff J I ∞ s)
     (hsσ : SmoothForm.mpullback s hsm σ = 0) :
     SmoothForm.mpullback (h.sectionDiffeomorph hσc hs hα hΛ hsm)

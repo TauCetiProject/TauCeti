@@ -23,13 +23,13 @@ weight `a = 0`, where the moment map forgets the first line
 (`TauCeti.BottSamelson.moment_zero_left`).
 
 Let `π : X → ℂP² × ℂP²`, `π (L₁, P, L) = (P, L)`, be the projection to the flag manifold
-(`TauCeti.BottSamelson.flagProjection`). At `a = 0` the form forgets the first line too: it is minus
+(`TauCeti.BottSamelson.flagProjection`). At `a = 0` the form forgets the first line too: it is
 the pullback along `π` of the form `2π (b ω_FS ⊕ c ω_FS)`
-(`TauCeti.BottSamelson.varietyForm_zero_left_eq_neg_mpullback_flagProjection`). So every tangent
+(`TauCeti.BottSamelson.varietyForm_zero_left_eq_mpullback_flagProjection`). So every tangent
 vector of `X` killed by `dπ` lies in the kernel of the form, for all weights
 (`TauCeti.BottSamelson.ker_mfderiv_flagProjection_le_ker_bilinFormAt_varietyForm_zero_left`). For
 positive `b` and `c` the form `2π (b ω_FS ⊕ c ω_FS)` is Kähler and `π` is holomorphic, so the form
-at `a = 0` is negative on `v` and `J v` unless `dπ v = 0`. Hence its kernel is exactly the kernel of
+at `a = 0` is positive on `v` and `J v` unless `dπ v = 0`. Hence its kernel is exactly the kernel of
 `dπ` (`TauCeti.BottSamelson.ker_bilinFormAt_varietyForm_zero_left`).
 
 The kernel of `dπ` is nonzero exactly on the exceptional locus `E = {P = P₀}`
@@ -59,8 +59,8 @@ example at the torus-fixed point `([e₀], [e₂], [e₀])` of the exceptional l
 
 ## Main results
 
-* `TauCeti.BottSamelson.varietyForm_zero_left_eq_neg_mpullback_flagProjection`: at `a = 0` the
-  form is minus the pullback along `π` of `2π (b ω_FS ⊕ c ω_FS)`.
+* `TauCeti.BottSamelson.varietyForm_zero_left_eq_mpullback_flagProjection`: at `a = 0` the
+  form is the pullback along `π` of `2π (b ω_FS ⊕ c ω_FS)`.
 * `TauCeti.BottSamelson.ker_bilinFormAt_varietyForm_zero_left`: for `b, c > 0` the kernel of the
   form at `a = 0` is the kernel of `dπ`.
 * `TauCeti.BottSamelson.injective_mfderiv_flagProjection_iff`: `dπ` is injective exactly off the
@@ -117,14 +117,14 @@ theorem isPseudoholomorphic_flagProjection :
 
 variable (b c) in
 /-- **At `a = 0` the form forgets the first line.** The restriction of `0 σ₁ + b σ₂ + c σ₁` to `X`
-is minus the pullback along `π (L₁, P, L) = (P, L)` of the form `2π (b ω_FS ⊕ c ω_FS)` on
+is the pullback along `π (L₁, P, L) = (P, L)` of the form `2π (b ω_FS ⊕ c ω_FS)` on
 `ℂP² × ℂP²`. -/
-theorem varietyForm_zero_left_eq_neg_mpullback_flagProjection :
+theorem varietyForm_zero_left_eq_mpullback_flagProjection :
     varietyForm 0 b c =
-      -SmoothForm.mpullback flagProjection contMDiff_flagProjection
+      SmoothForm.mpullback flagProjection contMDiff_flagProjection
         ((2 * Real.pi) • ((b • ComplexProjectiveSpace.projectivizationFubiniStudyForm 2).prod
           (c • ComplexProjectiveSpace.projectivizationFubiniStudyForm 2))) := by
-  rw [varietyForm_eq_neg_mpullback_kahlerAmbientForm, kahlerAmbientForm_def, zero_smul,
+  rw [varietyForm_eq_mpullback_kahlerAmbientForm, kahlerAmbientForm_def, zero_smul,
     SmoothTwoForm.prod_def 0, map_zero, zero_add, ← map_smul, SmoothForm.mpullback_mpullback]
   -- `flagProjection` is `Prod.snd ∘ Subtype.val` by definition.
   rfl
@@ -152,9 +152,8 @@ theorem ker_mfderiv_flagProjection_le_ker_bilinFormAt_varietyForm_zero_left (x :
   rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe] at hv
   rw [LinearMap.mem_ker]
   ext w
-  rw [SmoothForm.bilinFormAt_apply, varietyForm_zero_left_eq_neg_mpullback_flagProjection,
-    SmoothBundleForm.eval₂_neg, SmoothForm.eval₂_mpullback, hv, SmoothBundleForm.eval₂_zero_left,
-    neg_zero, LinearMap.zero_apply]
+  rw [SmoothForm.bilinFormAt_apply, varietyForm_zero_left_eq_mpullback_flagProjection,
+    SmoothForm.eval₂_mpullback, hv, SmoothBundleForm.eval₂_zero_left, LinearMap.zero_apply]
 
 /-- **The kernel of the form at `a = 0` is the kernel of `dπ`.** For positive weights `b` and `c`,
 a tangent vector of `X` pairs to zero with every tangent vector under the restriction of
@@ -169,13 +168,13 @@ theorem ker_bilinFormAt_varietyForm_zero_left (hb : 0 < b) (hc : 0 < c) (x : var
   rw [LinearMap.mem_ker] at hv
   rw [LinearMap.mem_ker, ContinuousLinearMap.coe_coe]
   by_contra hne
-  -- The form is negative on `v` and its complex rotation unless `dπ v = 0`.
+  -- The form is positive on `v` and its complex rotation unless `dπ v = 0`.
   have hpos := SmoothTwoForm.tames_iff.1 (compatible_flagForm hb hc).tames _ _ hne
   have h0 := LinearMap.congr_fun hv (ofComplexManifold (Fin 3 → ℂ) variety x v)
-  rw [SmoothForm.bilinFormAt_apply, varietyForm_zero_left_eq_neg_mpullback_flagProjection,
-    SmoothBundleForm.eval₂_neg, SmoothForm.eval₂_mpullback,
+  rw [SmoothForm.bilinFormAt_apply, varietyForm_zero_left_eq_mpullback_flagProjection,
+    SmoothForm.eval₂_mpullback,
     (isPseudoholomorphic_flagProjection.isPseudoholomorphicAt x).mfderiv_apply_commute,
-    LinearMap.zero_apply, neg_eq_zero] at h0
+    LinearMap.zero_apply] at h0
   exact hpos.ne' h0
 
 /-! ### The exceptional fibres -/

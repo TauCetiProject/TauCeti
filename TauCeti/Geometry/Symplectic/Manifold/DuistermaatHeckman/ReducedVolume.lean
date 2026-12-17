@@ -13,11 +13,11 @@ public import TauCeti.Geometry.Symplectic.Manifold.Volume.Polynomial
 # Reduced volumes are polynomial over a star-shaped set of regular values
 
 Let a compact Lie group `G` act smoothly on a manifold `M`, preserving a closed two-form `σ`, with a
-`G`-invariant moment map `μ : M → 𝔤*` for the fundamental vector fields, `ι_{ξ_M} σ = d μ_ξ`, as
+`G`-invariant moment map `μ : M → 𝔤*` for the fundamental vector fields, `ι_{ξ_M} σ = -d μ_ξ`, as
 for a Hamiltonian torus action. Suppose that `μ` is proper, read in a basis `b` of `𝔤`, and let `U`
 be a set of values, star-shaped about a value `c₀`, over which every point is a regular point of
 `μ`, such as a chamber of regular values of a torus moment map containing `c₀`. Assume that
-`c - c₀` is fixed by the coadjoint action of `G` for every `c ∈ U` (automatic for a torus). Fix a
+`c₀ - c` is fixed by the coadjoint action of `G` for every `c ∈ U` (automatic for a torus). Fix a
 presentation `i₀ : P₀ → M` of the level `μ⁻¹(c₀)` on which `G` acts freely and properly, so that
 the reduced space `B₀ = P₀ ⧸ G` is a compact manifold, oriented by `o` in dimension `2 n`, with
 reduced form `ω₀`. Let `A` be a connection form of the principal bundle `P₀ → B₀`, and let
@@ -29,7 +29,7 @@ The Duistermaat–Heckman variation
 through a diffeomorphism `Θ_c : B₀ ≃ B_c` of reduced spaces induced by an equivariant
 diffeomorphism of levels, the reduced class at `c ∈ U` with the affine class
 
-`Θ_c^* [ω_c] = [ω₀] + Σ (c - c₀)(b i) [F_i]`.
+`Θ_c^* [ω_c] = [ω₀] + Σ (c₀ - c)(b i) [F_i]`.
 
 The symplectic volume `∫ ω^n / n!` of a closed two-form on a compact oriented manifold only depends
 on its de Rham class, so the volume of `B_c`, computed on `B₀` through `Θ_c`, is the volume of this
@@ -119,7 +119,7 @@ theorem integralTopForm_mpullback_volumeForm_eq_add
       haveI := contMDiffFiberBundle_orbitRelFiber (I := I) (G := G) (I' := I') (M := P₀)
       PrincipalBundle.IsConnectionForm A)
     (hβ : ∀ a b : GroupLieAlgebra I G, β a b = ⁅a, b⁆)
-    (hc : ∀ g : G, Lie.coadjointRepresentation ℝ I G g (c₁ - c₀) = c₁ - c₀) {n : ℕ} :
+    (hc : ∀ g : G, Lie.coadjointRepresentation ℝ I G g (c₀ - c₁) = c₀ - c₁) {n : ℕ} :
     letI := orbitRelQuotientChartedSpace I G I' P₀
     letI := orbitRelQuotientChartedSpace I G I' P₁
     ∀ (o : Manifold.Orientation 𝓘(ℝ, QuotientModelSpace E E')
@@ -137,7 +137,7 @@ theorem integralTopForm_mpullback_volumeForm_eq_add
         SmoothForm.mpullback i₁ hi₁ σ →
       SmoothForm.mpullback (Quotient.mk (MulAction.orbitRel G P₀))
           (contMDiff_quotientMk (I := I) (G := G) (I' := I') (M := P₀)) F =
-        SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap (c₁ - c₀))
+        SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap (c₀ - c₁))
           (gaugeCurvature β (orbitConnectionForm A)) →
       integralTopForm o (SmoothForm.mpullback
           (orbitRelQuotientDiffeomorph I I le_rfl (MulEquiv.refl G) e he)
@@ -166,7 +166,7 @@ theorem integralTopForm_mpullback_volumeForm_eq_add
 /-- **Reduced volumes are polynomial over a star-shaped set of regular values.** Let a compact Lie
 group `G` act on `M`, preserving a closed two-form `σ`, with a `G`-invariant moment map `μ`, proper
 when read in a basis `b` of `𝔤`. Let `U` be a set of values, star-shaped about `c₀` (for instance a
-convex set containing `c₀`), over which every point is a regular point of `μ`, with `c - c₀` fixed
+convex set containing `c₀`), over which every point is a regular point of `μ`, with `c₀ - c` fixed
 by the coadjoint action for `c ∈ U`, as for every value of a torus. Let the level `μ⁻¹(c₀)` be
 presented by a `G`-equivariant smooth embedding `i₀ : P₀ → M` on which `G` acts freely and
 properly, let `o` orient the reduced space `P₀ ⧸ G` in dimension `2 n`, let `ω₀` be its reduced
@@ -187,7 +187,7 @@ theorem exists_totalDegree_le_integralTopForm_mpullback_volumeForm_eq_eval [T2Sp
     (b : Module.Basis ι ℝ (GroupLieAlgebra I G)) (hμp : IsProperMap fun x i ↦ μ x (b i))
     {U : Set (Module.Dual ℝ (GroupLieAlgebra I G))} (hU : StarConvex ℝ c₀ U)
     (hreg : ∀ x, μ x ∈ U → Surjective (h.differential x))
-    (hUc : ∀ c ∈ U, ∀ g : G, Lie.coadjointRepresentation ℝ I G g (c - c₀) = c - c₀)
+    (hUc : ∀ c ∈ U, ∀ g : G, Lie.coadjointRepresentation ℝ I G g (c₀ - c) = c₀ - c)
     {i₀ : P₀ → M} (hi₀ : Manifold.IsSmoothEmbedding I' J ∞ i₀)
     (hi₀G : ∀ (g : G) p, i₀ (g • p) = g • i₀ p) (hi₀μ : range i₀ = μ ⁻¹' {c₀})
     (hA : letI := orbitRelQuotientChartedSpace I G I' P₀
@@ -239,7 +239,7 @@ theorem exists_totalDegree_le_integralTopForm_mpullback_volumeForm_eq_eval [T2Sp
     rw [← isCompact_univ_iff, hi₀.isEmbedding.isInducing.isCompact_iff, image_univ, hi₀μ,
       hlevel]
     exact hμp.isCompact_preimage isCompact_singleton
-  -- The polynomial is the volume of the affine class `[ω₀] + Σ (c - c₀)(b i) [F_i]`.
+  -- The polynomial is the volume of the affine class `[ω₀] + Σ (c₀ - c)(b i) [F_i]`.
   have hFsum (a : ι → ℝ) : ∑ i, a i • F i ∈ closedForms 𝓘(ℝ, QuotientModelSpace E E') _ 2 :=
     Submodule.sum_mem _ fun i _ ↦ Submodule.smul_mem _ _ (hF i)
   -- In the basis `b`, the pairing of `ν ∈ 𝔤*` with the curvature descends to `Σ ν(b i) F_i`.
@@ -257,20 +257,20 @@ theorem exists_totalDegree_le_integralTopForm_mpullback_volumeForm_eq_eval [T2Sp
     simp only [map_sum, map_smul, hFA, SmoothForm.mapCoeff_sum_left,
       SmoothForm.mapCoeff_smul_left, LinearMap.sum_apply, LinearMap.smul_apply]
   obtain ⟨P, hP, hPc⟩ := exists_totalDegree_le_integralTopForm_volumeForm_eq_eval o
-    (β := ω₀ - ∑ i, c₀ (b i) • F i) (F := F) (U := univ)
-    (σ := fun a ↦ ω₀ - ∑ i, c₀ (b i) • F i + ∑ i, a i • F i)
-    (fun a _ ↦ Submodule.add_mem _ (Submodule.sub_mem _ hω₀ (hFsum _)) (hFsum a))
-    (fun a _ ↦ by simp)
+    (β := ω₀ + ∑ i, c₀ (b i) • F i) (F := fun i ↦ -F i) (U := univ)
+    (σ := fun a ↦ ω₀ + ∑ i, c₀ (b i) • F i - ∑ i, a i • F i)
+    (fun a _ ↦ Submodule.sub_mem _ (Submodule.add_mem _ hω₀ (hFsum _)) (hFsum a))
+    (fun a _ ↦ by simp [sub_eq_add_neg])
   refine ⟨P, hP, fun c hc P₁ _ _ _ _ _ _ _ i₁ hi₁ hi₁G hi₁μ ↦ ?_⟩
   -- Identify the levels over the segment from `c₀` to `c` and apply the variation there.
   obtain ⟨e, Φ, he, hΦ, hΦμ, hΦG, hΦ₀, hΦ₁⟩ := h.exists_equivariant_diffeomorph_and_homotopy hμG b
     hμp (fun x hx ↦ hreg x (hU.segment_subset hc hx)) hi₀ hi₁ hi₀G hi₁G hi₀μ hi₁μ
   refine ⟨e, he, fun {ω₁} hω₁ h₁ ↦ ?_⟩
   rw [integralTopForm_mpullback_volumeForm_eq_add h hσ hσinv hi₀.contMDiff hi₁.contMDiff e he hΦ
-    hΦμ hΦG hΦ₀ hΦ₁ hA hβ (hUc c hc) o hω₀ hω₁ (hFsum fun i ↦ (c - c₀) (b i)) h₀ h₁
-    (hFν (c - c₀)), ← hPc _ (mem_univ _)]
-  have hform : ω₀ + ∑ i, (c - c₀) (b i) • F i =
-      ω₀ - ∑ i, c₀ (b i) • F i + ∑ i, c (b i) • F i := by
+    hΦμ hΦG hΦ₀ hΦ₁ hA hβ (hUc c hc) o hω₀ hω₁ (hFsum fun i ↦ (c₀ - c) (b i)) h₀ h₁
+    (hFν (c₀ - c)), ← hPc _ (mem_univ _)]
+  have hform : ω₀ + ∑ i, (c₀ - c) (b i) • F i =
+      ω₀ + ∑ i, c₀ (b i) • F i - ∑ i, c (b i) • F i := by
     refine Subtype.ext ?_
     simp only [Submodule.coe_add, Submodule.coe_sub, Submodule.coe_sum, Submodule.coe_smul,
       LinearMap.sub_apply, sub_smul, Finset.sum_sub_distrib]

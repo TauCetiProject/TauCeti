@@ -20,7 +20,7 @@ import Mathlib.Analysis.SpecialFunctions.Trigonometric.Bounds
 On the complex line with its standard area form `ω(z, w) = Re z Im w - Im z Re w`
 (`TauCeti.stdComplexSymplecticForm`), a function of the squared distance to a point `p`,
 
-`H(w) = -G(‖w - p‖²) / 2`  (`TauCeti.radialHamiltonian G p`),
+`H(w) = G(‖w - p‖²) / 2`  (`TauCeti.radialHamiltonian G p`),
 
 has the Hamiltonian vector field `X_H(w) = i G'(‖w - p‖²) (w - p)`, which rotates each circle
 about `p` at the constant angular speed `G'` of its squared radius. Its flow is therefore explicit:
@@ -72,7 +72,7 @@ orbits. If `p` is a periodic point of `φ` of period `k` and the twist is suppor
 
 ## Main definitions
 
-* `TauCeti.radialHamiltonian G p`: the Hamiltonian `w ↦ -G(‖w - p‖²) / 2`.
+* `TauCeti.radialHamiltonian G p`: the Hamiltonian `w ↦ G(‖w - p‖²) / 2`.
 
 ## Main results
 
@@ -116,21 +116,21 @@ namespace TauCeti
 open Complex Filter Metric Topology
 open scoped ContDiff
 
-/-- The **radial Hamiltonian** `w ↦ -G(‖w - p‖²) / 2` on the complex line, a function of the
+/-- The **radial Hamiltonian** `w ↦ G(‖w - p‖²) / 2` on the complex line, a function of the
 squared distance to the centre `p`. For the standard area form its Hamiltonian flow rotates each
 circle about `p` at the angular speed `G'` of its squared radius
 (`TauCeti.hamiltonianFlow_radialHamiltonian`). -/
 def radialHamiltonian (G : ℝ → ℝ) (p w : ℂ) : ℝ :=
-  -G (‖w - p‖ ^ 2) / 2
+  G (‖w - p‖ ^ 2) / 2
 
 @[simp]
 theorem radialHamiltonian_apply (G : ℝ → ℝ) (p w : ℂ) :
-    radialHamiltonian G p w = -G (‖w - p‖ ^ 2) / 2 := (rfl)
+    radialHamiltonian G p w = G (‖w - p‖ ^ 2) / 2 := (rfl)
 
 /-- A `Cⁿ` profile gives a `Cⁿ` radial Hamiltonian. -/
 theorem contDiff_radialHamiltonian {n : WithTop ℕ∞} {G : ℝ → ℝ} (hG : ContDiff ℝ n G) (p : ℂ) :
     ContDiff ℝ n (radialHamiltonian G p) :=
-  ((hG.comp ((contDiff_id.sub contDiff_const).norm_sq ℝ)).neg).div_const 2
+  (hG.comp ((contDiff_id.sub contDiff_const).norm_sq ℝ)).div_const 2
 
 /-- Scaling the profile scales the radial Hamiltonian. -/
 theorem radialHamiltonian_const_mul (c : ℝ) (G : ℝ → ℝ) (p : ℂ) :
@@ -156,13 +156,13 @@ theorem radialHamiltonian_eventuallyEq_zero {G : ℝ → ℝ} {R : ℝ} (hG : �
     (by fun_prop : Continuous fun z : ℂ ↦ ‖z - p‖ ^ 2)).mem_nhds hw] with z hz
   simp [hG _ hz.le]
 
-/-- The derivative of the radial Hamiltonian: `dH(w) v = -G'(‖w - p‖²) ⟪w - p, v⟫`. -/
+/-- The derivative of the radial Hamiltonian: `dH(w) v = G'(‖w - p‖²) ⟪w - p, v⟫`. -/
 theorem hasFDerivAt_radialHamiltonian {G : ℝ → ℝ} {g : ℝ} {p w : ℂ}
     (hG : HasDerivAt G g (‖w - p‖ ^ 2)) :
-    HasFDerivAt (radialHamiltonian G p) (-g • innerSL ℝ (w - p)) w := by
+    HasFDerivAt (radialHamiltonian G p) (g • innerSL ℝ (w - p)) w := by
   have hn : HasFDerivAt (fun w : ℂ ↦ ‖w - p‖ ^ 2) (2 • innerSL ℝ (w - p)) w :=
     ((hasFDerivAt_id w).sub_const p).norm_sq
-  convert (hG.hasFDerivAt.comp w hn).const_mul (-(1 / 2) : ℝ) using 1
+  convert (hG.hasFDerivAt.comp w hn).const_mul (1 / 2 : ℝ) using 1
   · ext w'
     simp only [radialHamiltonian_apply, Function.comp_apply]
     ring
@@ -210,7 +210,7 @@ theorem hamiltonianFlow_radialHamiltonian {G : ℝ → ℝ} {p : ℂ} {K : NNRea
   exact h.symm
 
 /-- **Slow periodic orbits of a radial Hamiltonian are constant.** Let `γ` be a solution of
-Hamilton's equations of the radial Hamiltonian `-G(‖w - p‖²) / 2` (`TauCeti.radialHamiltonian`) on
+Hamilton's equations of the radial Hamiltonian `G(‖w - p‖²) / 2` (`TauCeti.radialHamiltonian`) on
 the complex line, whose vector field is globally Lipschitz, and let `γ` be `T`-periodic with
 `T ≠ 0`. The orbit turns about `p` at the angular speed `G'(‖γ 0 - p‖²)`; if the angle
 `T G'(‖γ 0 - p‖²)` it turns through in one period is less than `2π` in absolute value, then `γ` is

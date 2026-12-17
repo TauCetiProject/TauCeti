@@ -18,7 +18,7 @@ import Mathlib.Analysis.Calculus.MeanValue
 # Radial reduction of central-force motion
 
 Let `V` be a finite-dimensional real inner product space, with phase space `V × V` and standard
-symplectic form `ω₀ = Σ dqᵢ ∧ dpᵢ`, and let `H(q, p) = ‖p‖² / (2m) + U(‖q‖)` be a central-force
+symplectic form `ω = Σ dpᵢ ∧ dqᵢ`, and let `H(q, p) = ‖p‖² / (2m) + U(‖q‖)` be a central-force
 Hamiltonian (`TauCeti.centralForceHamiltonian`). Away from the collision set `q = 0`, write
 `r = ‖q‖` for the distance to the origin, `p_r = ⟪q, p⟫ / ‖q‖` for the radial momentum
 (`TauCeti.radialMomentum`), and `ℓ² = ‖q‖² ‖p‖² - ⟪q, p⟫²` for the squared length of the angular
@@ -32,7 +32,7 @@ momentum is radial, `p = p_r (q / ‖q‖)` (`TauCeti.sq_sub_inner_sq_eq_zero_if
 
 (`TauCeti.effectivePotential`). The squared angular momentum `ℓ²` Poisson-commutes with `H` in
 every dimension
-(`TauCeti.stdSymplecticForm_poissonBracket_sq_sub_inner_sq_centralForceHamiltonian`). Fixing its
+(`TauCeti.canSymplecticForm_poissonBracket_sq_sub_inner_sq_centralForceHamiltonian`). Fixing its
 value, the radial motion is the one-dimensional Hamiltonian system on the half-line `r > 0` with
 phase space `ℝ × ℝ` and *reduced Hamiltonian*
 
@@ -71,7 +71,7 @@ Two consequences describe the qualitative radial motion:
 * `TauCeti.centralForceHamiltonian_radialProjection`: `H(q, p) = H_ℓ(r, p_r)`.
 * `TauCeti.centralForceHamiltonian_eq_radialMomentum_sq_div_add_effectivePotential`:
   `H(q, p) = p_r² / (2m) + U_ℓ(‖q‖)`.
-* `TauCeti.stdSymplecticForm_hamiltonianVectorField_centralForceHamiltonian_effectivePotential`: the
+* `TauCeti.canSymplecticForm_hamiltonianVectorField_centralForceHamiltonian_effectivePotential`: the
   reduced Hamilton equations `r' = p_r / m`, `p_r' = ℓ² / (m r³) - U'(r)`.
 * `TauCeti.fderiv_radialProjection_hamiltonianVectorField_centralForceHamiltonian`: the radial
   projection carries `X_H` to `X_{H_ℓ}`.
@@ -81,7 +81,7 @@ Two consequences describe the qualitative radial motion:
 * `TauCeti.effectivePotential_le_centralForceHamiltonian`,
   `TauCeti.centralForceHamiltonian_eq_effectivePotential_iff`: the effective potential bounds the
   energy, with equality exactly at the radial turning points.
-* `stdSymplecticForm_hamiltonianVectorField_centralForceHamiltonian_effectivePotential_eq_zero_iff`:
+* `canSymplecticForm_hamiltonianVectorField_centralForceHamiltonian_effectivePotential_eq_zero_iff`:
   the equilibria of the reduced system are the critical points of the effective potential.
 * `TauCeti.centralForceHamiltonian_effectivePotential_eq_of_hasDerivAt`,
   `TauCeti.hasDerivAt_fst_of_hasDerivAt_hamiltonianVectorField_effectivePotential`: along the
@@ -454,15 +454,15 @@ variable [FiniteDimensional ℝ V]
 /-- **Hamilton's equations for the radial motion.** On the half-line `r > 0`, the Hamiltonian
 vector field of the reduced Hamiltonian `H_ℓ(r, p_r) = p_r² / (2m) + U_ℓ(r)` is
 `(p_r / m, ℓ² / (m r³) - U'(r))`. -/
-theorem stdSymplecticForm_hamiltonianVectorField_centralForceHamiltonian_effectivePotential
+theorem canSymplecticForm_hamiltonianVectorField_centralForceHamiltonian_effectivePotential
     {m ℓ : ℝ} {U : ℝ → ℝ} {U' r : ℝ} (hU : HasDerivAt U U' r) (hr : 0 < r) (p_r : ℝ) :
-    (stdSymplecticForm (V := ℝ)).hamiltonianVectorField
+    (canSymplecticForm (V := ℝ)).hamiltonianVectorField
         (centralForceHamiltonian m (effectivePotential m ℓ U)) (r, p_r) =
       (p_r / m, ℓ ^ 2 / (m * r ^ 3) - U') := by
   have hU' : HasDerivAt (effectivePotential m ℓ U) (U' - ℓ ^ 2 / (m * r ^ 3)) ‖(r, p_r).1‖ := by
     rw [Real.norm_of_nonneg hr.le]
     exact hasDerivAt_effectivePotential hU hr.ne'
-  rw [stdSymplecticForm_hamiltonianVectorField_centralForceHamiltonian hU' (by exact hr.ne'),
+  rw [canSymplecticForm_hamiltonianVectorField_centralForceHamiltonian hU' (by exact hr.ne'),
     Real.norm_of_nonneg hr.le]
   ext
   · simp [div_eq_inv_mul]
@@ -472,13 +472,13 @@ theorem stdSymplecticForm_hamiltonianVectorField_centralForceHamiltonian_effecti
 vanishes at `(r, p_r)`, `r > 0`, exactly when `p_r = 0` and `r` is a critical point of the
 effective potential. These are the circular orbits of radius `r`. -/
 theorem
-    stdSymplecticForm_hamiltonianVectorField_centralForceHamiltonian_effectivePotential_eq_zero_iff
+    canSymplecticForm_hamiltonianVectorField_centralForceHamiltonian_effectivePotential_eq_zero_iff
     {m ℓ : ℝ} (hm : m ≠ 0) {U : ℝ → ℝ} {U' r : ℝ} (hU : HasDerivAt U U' r) (hr : 0 < r)
     (p_r : ℝ) :
-    (stdSymplecticForm (V := ℝ)).hamiltonianVectorField
+    (canSymplecticForm (V := ℝ)).hamiltonianVectorField
         (centralForceHamiltonian m (effectivePotential m ℓ U)) (r, p_r) = 0 ↔
       p_r = 0 ∧ HasDerivAt (effectivePotential m ℓ U) 0 r := by
-  rw [stdSymplecticForm_hamiltonianVectorField_centralForceHamiltonian_effectivePotential hU hr,
+  rw [canSymplecticForm_hamiltonianVectorField_centralForceHamiltonian_effectivePotential hU hr,
     hasDerivAt_effectivePotential_zero_iff hU hr.ne']
   simp [hm, sub_eq_zero, eq_comm (a := U')]
 
@@ -487,7 +487,7 @@ theorem
 field on `[t₁, t₂]` in the half-line `r > 0`, with `U` differentiable along it. -/
 theorem centralForceHamiltonian_effectivePotential_eq_of_hasDerivAt {m ℓ : ℝ} {U : ℝ → ℝ}
     {γ : ℝ → ℝ × ℝ} {t₁ t₂ : ℝ}
-    (hγ : ∀ t ∈ Set.Icc t₁ t₂, HasDerivAt γ ((stdSymplecticForm (V := ℝ)).hamiltonianVectorField
+    (hγ : ∀ t ∈ Set.Icc t₁ t₂, HasDerivAt γ ((canSymplecticForm (V := ℝ)).hamiltonianVectorField
       (centralForceHamiltonian m (effectivePotential m ℓ U)) (γ t)) t)
     (hr : ∀ t ∈ Set.Icc t₁ t₂, 0 < (γ t).1)
     (hU : ∀ t ∈ Set.Icc t₁ t₂, DifferentiableAt ℝ U (γ t).1) :
@@ -510,12 +510,12 @@ the half-line `r > 0`, with `U` differentiable at the radius, the radius has der
 `r' = p_r / m`. -/
 theorem hasDerivAt_fst_of_hasDerivAt_hamiltonianVectorField_effectivePotential {m ℓ : ℝ}
     {U : ℝ → ℝ} {γ : ℝ → ℝ × ℝ} {t : ℝ}
-    (hγ : HasDerivAt γ ((stdSymplecticForm (V := ℝ)).hamiltonianVectorField
+    (hγ : HasDerivAt γ ((canSymplecticForm (V := ℝ)).hamiltonianVectorField
       (centralForceHamiltonian m (effectivePotential m ℓ U)) (γ t)) t)
     (hr : 0 < (γ t).1) (hU : DifferentiableAt ℝ U (γ t).1) :
     HasDerivAt (fun s ↦ (γ s).1) ((γ t).2 / m) t := by
   rw [← Prod.mk.eta (p := γ t),
-    stdSymplecticForm_hamiltonianVectorField_centralForceHamiltonian_effectivePotential
+    canSymplecticForm_hamiltonianVectorField_centralForceHamiltonian_effectivePotential
       hU.hasDerivAt hr] at hγ
   convert (hasFDerivAt_fst (𝕜 := ℝ) (p := γ t)).comp_hasDerivAt t hγ using 1 <;>
     simp [Function.comp_def]
@@ -525,12 +525,12 @@ half-line `r > 0`, with `U` differentiable at the radius, the radial momentum ha
 `p_r' = ℓ² / (m r³) - U'(r)`, the negative of the derivative of the effective potential. -/
 theorem hasDerivAt_snd_of_hasDerivAt_hamiltonianVectorField_effectivePotential {m ℓ : ℝ}
     {U : ℝ → ℝ} {γ : ℝ → ℝ × ℝ} {t : ℝ}
-    (hγ : HasDerivAt γ ((stdSymplecticForm (V := ℝ)).hamiltonianVectorField
+    (hγ : HasDerivAt γ ((canSymplecticForm (V := ℝ)).hamiltonianVectorField
       (centralForceHamiltonian m (effectivePotential m ℓ U)) (γ t)) t)
     (hr : 0 < (γ t).1) (hU : DifferentiableAt ℝ U (γ t).1) :
     HasDerivAt (fun s ↦ (γ s).2) (ℓ ^ 2 / (m * (γ t).1 ^ 3) - deriv U (γ t).1) t := by
   rw [← Prod.mk.eta (p := γ t),
-    stdSymplecticForm_hamiltonianVectorField_centralForceHamiltonian_effectivePotential
+    canSymplecticForm_hamiltonianVectorField_centralForceHamiltonian_effectivePotential
       hU.hasDerivAt hr] at hγ
   convert (hasFDerivAt_snd (𝕜 := ℝ) (p := γ t)).comp_hasDerivAt t hγ using 1 <;>
     simp [Function.comp_def]
@@ -546,13 +546,13 @@ theorem fderiv_radialProjection_hamiltonianVectorField_centralForceHamiltonian {
     {U : ℝ → ℝ} {U' : ℝ} {x : V × V} (hU : HasDerivAt U U' ‖x.1‖) (hq : x.1 ≠ 0)
     (hℓ : ℓ ^ 2 = ‖x.1‖ ^ 2 * ‖x.2‖ ^ 2 - ⟪x.1, x.2⟫_ℝ ^ 2) :
     fderiv ℝ radialProjection x
-        ((stdSymplecticForm (V := V)).hamiltonianVectorField (centralForceHamiltonian m U) x) =
-      (stdSymplecticForm (V := ℝ)).hamiltonianVectorField
+        ((canSymplecticForm (V := V)).hamiltonianVectorField (centralForceHamiltonian m U) x) =
+      (canSymplecticForm (V := ℝ)).hamiltonianVectorField
         (centralForceHamiltonian m (effectivePotential m ℓ U)) (radialProjection x) := by
   have hr : ‖x.1‖ ≠ 0 := norm_ne_zero_iff.2 hq
   rw [(hasFDerivAt_radialProjection hq).fderiv,
-    stdSymplecticForm_hamiltonianVectorField_centralForceHamiltonian hU hq, radialProjection,
-    stdSymplecticForm_hamiltonianVectorField_centralForceHamiltonian_effectivePotential hU
+    canSymplecticForm_hamiltonianVectorField_centralForceHamiltonian hU hq, radialProjection,
+    canSymplecticForm_hamiltonianVectorField_centralForceHamiltonian_effectivePotential hU
       (norm_pos_iff.2 hq), hℓ]
   ext
   · simp [real_inner_smul_right, radialMomentum]
@@ -570,12 +570,12 @@ on `s` of the Hamiltonian vector field of the reduced Hamiltonian
 theorem hasDerivAt_radialProjection_comp {m ℓ : ℝ} {U : ℝ → ℝ} {γ : ℝ → V × V} {s : Set ℝ}
     (hs : IsPreconnected s)
     (hγ : ∀ t ∈ s, HasDerivAt γ
-      ((stdSymplecticForm (V := V)).hamiltonianVectorField (centralForceHamiltonian m U) (γ t)) t)
+      ((canSymplecticForm (V := V)).hamiltonianVectorField (centralForceHamiltonian m U) (γ t)) t)
     (hq : ∀ t ∈ s, (γ t).1 ≠ 0) (hU : ∀ t ∈ s, DifferentiableAt ℝ U ‖(γ t).1‖) {t₀ : ℝ}
     (ht₀ : t₀ ∈ s)
     (hℓ : ℓ ^ 2 = ‖(γ t₀).1‖ ^ 2 * ‖(γ t₀).2‖ ^ 2 - ⟪(γ t₀).1, (γ t₀).2⟫_ℝ ^ 2) :
     ∀ t ∈ s, HasDerivAt (radialProjection ∘ γ)
-      ((stdSymplecticForm (V := ℝ)).hamiltonianVectorField
+      ((canSymplecticForm (V := ℝ)).hamiltonianVectorField
         (centralForceHamiltonian m (effectivePotential m ℓ U)) (radialProjection (γ t))) t := by
   intro t ht
   have h := ((hasFDerivAt_radialProjection (hq t ht)).comp_hasDerivAt t (hγ t ht))
@@ -593,15 +593,15 @@ theorem forall_hasDerivAt_circularMotion_iff_eq {m : ℝ} (hm : m ≠ 0) {U : �
     (hU : HasDerivAt U U' r₀) (hr₀ : 0 < r₀) (ω : ℝ) {u w : V} (hu : ‖u‖ = 1) (hw : ‖w‖ = 1)
     (huw : ⟪u, w⟫_ℝ = 0) :
     (∀ t, HasDerivAt (circularMotion m r₀ ω u w)
-      ((stdSymplecticForm (V := V)).hamiltonianVectorField (centralForceHamiltonian m U)
+      ((canSymplecticForm (V := V)).hamiltonianVectorField (centralForceHamiltonian m U)
         (circularMotion m r₀ ω u w t)) t) ↔ U' = m * r₀ * ω ^ 2 := by
-  have hX (t : ℝ) : (stdSymplecticForm (V := V)).hamiltonianVectorField
+  have hX (t : ℝ) : (canSymplecticForm (V := V)).hamiltonianVectorField
       (centralForceHamiltonian m U) (circularMotion m r₀ ω u w t) =
         ((r₀ * ω) • (-Real.sin (ω * t) • u + Real.cos (ω * t) • w),
           -(U' • (Real.cos (ω * t) • u + Real.sin (ω * t) • w))) := by
     have hn : ‖(circularMotion m r₀ ω u w t).1‖ = r₀ := by
       rw [← radialProjection_fst, radialProjection_circularMotion m hr₀.le ω hu hw huw t]
-    rw [stdSymplecticForm_hamiltonianVectorField_centralForceHamiltonian (hn ▸ hU)
+    rw [canSymplecticForm_hamiltonianVectorField_centralForceHamiltonian (hn ▸ hU)
       (fun h ↦ hr₀.ne' (by rw [← hn, h, norm_zero])), hn]
     ext
     · simp only [circularMotion, smul_smul]
@@ -629,7 +629,7 @@ theorem forall_hasDerivAt_circularMotion_iff {m : ℝ} (hm : m ≠ 0) {U : ℝ �
     (hU : HasDerivAt U U' r₀) (hr₀ : 0 < r₀) (ω : ℝ) {u w : V} (hu : ‖u‖ = 1) (hw : ‖w‖ = 1)
     (huw : ⟪u, w⟫_ℝ = 0) :
     (∀ t, HasDerivAt (circularMotion m r₀ ω u w)
-      ((stdSymplecticForm (V := V)).hamiltonianVectorField (centralForceHamiltonian m U)
+      ((canSymplecticForm (V := V)).hamiltonianVectorField (centralForceHamiltonian m U)
         (circularMotion m r₀ ω u w t)) t) ↔
       HasDerivAt (effectivePotential m (m * r₀ ^ 2 * ω) U) 0 r₀ := by
   have he : (m * r₀ ^ 2 * ω) ^ 2 / (m * r₀ ^ 3) = m * r₀ * ω ^ 2 := by

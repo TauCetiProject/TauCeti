@@ -15,7 +15,7 @@ Let `ω` be a nondegenerate two-form on a closed manifold `M`, such as a closed 
 and let `K` be the perturbation `TauCeti.Floer.PSSPlane.perturbation` of a PSS plane `p` with end
 sign `ε`, given by a period-one `C³` Hamiltonian `H` with `|H| ≤ B`. A sequence of smooth PSS
 planes `uₖ : ℂ → M`, solutions of `(du - X_K)^{0,1} = 0` whose capped end actions `aₖ` satisfy
-`ε aₖ ≤ A`, has a subsequence which converges in `C¹` off a finite set `Z` of bubbling points to a
+`-ε aₖ ≤ A`, has a subsequence which converges in `C¹` off a finite set `Z` of bubbling points to a
 solution `v` of the same equation, of finite energy off `Z` (in the namespace
 `TauCeti.SmoothTwoForm.IsNondegenerate`,
 `…_tendsto_setIntegral_floerEnergyDensity_ball_subseq_off_finset_pssPlanePerturbation`, in
@@ -96,7 +96,7 @@ differential into a finite-dimensional normed space, such as the Whitney embeddi
 threshold `δ > 0` with the following property. Let `uₖ` be smooth solutions of
 `(du - X_K)^{0,1} = 0` on the plane for `J(z, u)`, whose end loops along the circles
 `‖w‖ = exp (2πR)`, each capped by the disc `uₖ ∘ endDisc R` of the plane that it bounds, have capped
-actions converging to `aₖ` as `R → ∞`, with `ε aₖ ≤ A`. Then there are a subsequence `φ`, a finite
+actions converging to `aₖ` as `R → ∞`, with `-ε aₖ ≤ A`. Then there are a subsequence `φ`, a finite
 set `Z` of the plane, a map `v` and masses `m` with the properties of
 `…_tendsto_setIntegral_floerEnergyDensity_ball_subseq_off_finset_pssPlanePerturbation`:
 
@@ -131,7 +131,7 @@ exists_pos_forall_exists_mem_periodicSolutions_subseq_off_finset_pssPlanePerturb
       (∀ k, Tendsto (fun R ↦ cappedLoopAction ω.val H (fun t ↦ u k (equivRealProdCLM
         (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) (u k ∘ p.endDisc R)) atTop
           (𝓝 (a k))) →
-      (∀ k, p.endSign * a k ≤ A) →
+      (∀ k, -(p.endSign * a k) ≤ A) →
       ∃ (φ : ℕ → ℕ) (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M) (m : ℝ × ℝ → ℝ), StrictMono φ ∧
         (∀ z ∈ Z, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε, ω.floerEnergyDensity
           (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)
@@ -211,7 +211,7 @@ exists_pos_forall_exists_mem_periodicSolutions_atTop_subseq_off_finset_pssPlaneP
       (∀ k, Tendsto (fun R ↦ cappedLoopAction ω.val H (fun t ↦ u k (equivRealProdCLM
         (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) (u k ∘ p.endDisc R)) atTop
           (𝓝 (a k))) →
-      (∀ k, p.endSign * a k ≤ A) →
+      (∀ k, -(p.endSign * a k) ≤ A) →
       ∃ (φ : ℕ → ℕ) (Z : Finset (ℝ × ℝ)) (v : ℝ × ℝ → M) (m : ℝ × ℝ → ℝ), StrictMono φ ∧
         (∀ z ∈ Z, ∀ ε > 0, ∀ᶠ n in atTop, δ ≤ ∫ y in ball z ε, ω.floerEnergyDensity
           (fun z x ↦ p.perturbation H (equivRealProdCLM.symm z) x 1)

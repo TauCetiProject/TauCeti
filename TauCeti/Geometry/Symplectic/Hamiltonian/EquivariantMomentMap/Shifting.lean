@@ -21,9 +21,9 @@ The **shifting map** is
 
 Its zero level is the set of pairs `(x, n)` with `μ(x) = ι(n)`, a copy of `μ⁻¹(ι(N))` when
 `ι` is injective, and of `μ⁻¹(O)` when `ι` is moreover onto `O`. For an orbit with its
-coadjoint-orbit symplectic form reversed, `M × O⁻`, the map `Ψ` is the moment map of the diagonal
-action, and the reduced space of `M` at `c` is the reduced space of `M × O⁻` at zero: this is the
-shifting trick. As for the level sets of a moment map
+Kirillov–Kostant–Souriau form, the map `Ψ` is the moment map of the diagonal
+action on `M × O`, and the reduced space of `M` at `c` is the reduced space of `M × O` at zero: this
+is the shifting trick. As for the level sets of a moment map
 (`TauCeti.SmoothTwoForm.IsMomentMap.isRegularPoint_iff_isotropy_eq_bot`), `Ψ` is read in a basis `b`
 of `𝔤`, as the map `(x, n) ↦ (μ(x)(b i) - ι(n)(b i))_i` to `ℝ^κ`.
 

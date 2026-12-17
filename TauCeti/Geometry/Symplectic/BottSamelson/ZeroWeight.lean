@@ -27,13 +27,12 @@ factor, so
 
 `ω_(0,b,c) = π^* (b σ₂ + c σ₁)` (`TauCeti.BottSamelson.varietyForm_zero_left`),
 
-the pullback along `π` of the weighted Kirillov–Kostant–Souriau forms of the planes and the lines.
-Hence every tangent vector killed by the derivative of `π` lies in the kernel of `ω_(0,b,c)`
-(`TauCeti.BottSamelson.eval₂_varietyForm_zero_left_eq_zero`), and `ω_(0,b,c)` vanishes along every
-map into `X` on which `π` is constant
-(`TauCeti.BottSamelson.mpullback_varietyForm_zero_left_eq_zero`). This is the symplectic
-counterpart of the moment map at `a = 0`, which forgets `L₁` too
-(`TauCeti.BottSamelson.moment_zero_left`).
+the pullback along `π` of the weighted negatives of the Kirillov–Kostant–Souriau forms of the planes
+and the lines. Hence every tangent vector killed by the derivative of `π` lies in the kernel of
+`ω_(0,b,c)` (`TauCeti.BottSamelson.eval₂_varietyForm_zero_left_eq_zero`), and `ω_(0,b,c)` vanishes
+along every map into `X` on which `π` is constant
+(`TauCeti.BottSamelson.mpullback_varietyForm_zero_left_eq_zero`). This is the symplectic counterpart
+of the moment map at `a = 0`, which forgets `L₁` too (`TauCeti.BottSamelson.moment_zero_left`).
 
 **Degeneracy along the exceptional fibres.** Over a flag `(L, P₀)` the fibre of `π` is the
 projective line of all the lines of `P₀`
@@ -132,12 +131,12 @@ variable (b c) in
 /-- **At `a = 0` the form of the variety is pulled back from the flags.** The restriction of
 `0 σ₁ + b σ₂ + c σ₁` to the Bott–Samelson variety is the pullback along the flag point
 `(L₁, P, L) ↦ (P^⊥, L)` of the form `b σ₂ + c σ₁` of the plane and line factors, with
-`σ₂ = 2π ω_FS` and `σ₁ = -2π ω_FS`. -/
+`σ₂ = -2π ω_FS` and `σ₁ = 2π ω_FS`. -/
 theorem varietyForm_zero_left :
     varietyForm 0 b c =
       SmoothForm.mpullback flagPoint contMDiff_flagPoint
-        ((b • (2 * Real.pi) • fubiniStudyForm 2).prod
-          (c • (-(2 * Real.pi)) • fubiniStudyForm 2)) := by
+        ((b • (-(2 * Real.pi)) • fubiniStudyForm 2).prod
+          (c • (2 * Real.pi) • fubiniStudyForm 2)) := by
   rw [varietyForm_def, ambientForm_def, zero_smul, SmoothTwoForm.prod_def, map_zero, zero_add,
     SmoothForm.mpullback_mpullback]
   exact SmoothForm.mpullback_congr _ _ (funext flagPoint_def).symm _

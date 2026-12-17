@@ -41,21 +41,21 @@ closed symplectic manifold, whose loops along the circles of the ends `r ≠ q` 
 cap the output by the disc `TauCeti.Floer.pairOfPantsGluedDisc D₀ D₁ u` glued from them along `u`.
 Write `A_r` for the asymptotic capped action of `x_r` for the Hamiltonian `update H q 0 r`, capped
 by `D₀`, `D₁` or the glued disc followed by `u` along the end `r`. The term `A_q` of the capped end
-is the area of `D_q` plus that of `u` beyond the height `0` of the end `q`: the area of the sphere
-glued from `D_q` and the disc that `u` bounds near the capped puncture, when `u` extends across
-it.
+is minus the area of `D_q` and of `u` beyond the height `0` of the end `q`: minus the area of the
+sphere glued from `D_q` and the disc that `u` bounds near the capped puncture, when `u` extends
+across it.
 
 * **The energy identity.** For `L > 4`, if the energy density and the area density of `u` are
-  integrable over `S`, then `∫_S E = A_0 + A_1 - A_∞ - ∫_S R_{K_L}(u)`
+  integrable over `S`, then `∫_S E = A_∞ - A_0 - A_1 + ∫_S R_{K_L}(u)`
   (`integral_floerEnergyDensity_plumbedPerturbation_single_inf_eq_asymptoticCappedAction`, in the
   namespace `TauCeti.SmoothTwoForm.IsNondegenerate`).
 * **The action bound.** For a solution `u` of the Floer equation for `K_L` with almost complex
   structures tamed by `ω`, and `|H_r| ≤ B_r`,
-  `-(B_q + B₀ + B₁ + B_∞) ≤ A_0 + A_1 - A_∞`
+  `-(B_q + B₀ + B₁ + B_∞) ≤ A_∞ - A_0 - A_1`
   (`neg_add_sum_le_asymptoticCappedAction_of_isComplexLinearMap_plumbedPerturbation_single_inf`,
   in the same namespace).
 * **The energy cutoff.** For such a solution the energy over every `Ω ⊆ S` is at most
-  `A_0 + A_1 - A_∞ + B_q + B₀ + B₁ + B_∞`
+  `A_∞ - A_0 - A_1 + B_q + B₀ + B₁ + B_∞`
   (`setIntegral_floerEnergyDensity_plumbedPerturbation_single_inf_le_asymptoticCappedAction_add`,
   in the same namespace).
 
@@ -182,9 +182,9 @@ along a neck of length `L > 4`. Let `u` be a map which is `C¹` on `S`, whose lo
 `R → ∞`, and whose Floer energy density for the capped datum and symplectic area density are
 integrable over `S`. Let `D₀` and `D₁` be `C¹` maps of the plane which end at `s = 1` at the loops
 of `u` along the input ends `0` and `1` at height `0` and share their seam. Then the energy of `u`
-is the asymptotic capped actions of the inputs, for the end Hamiltonians `update H q 0`, capped by
-`D₀` and `D₁` followed by `u` along their ends, minus that of the output `x_∞`, capped by the disc
-glued from `D₀` and `D₁` along `u` followed by `u` along the output end, minus the integrated
+is the asymptotic capped action of the output `x_∞`, capped by the disc glued from `D₀` and `D₁`
+along `u` followed by `u` along the output end, minus those of the inputs, for the end Hamiltonians
+`update H q 0`, capped by `D₀` and `D₁` followed by `u` along their ends, plus the integrated
 curvature. The Hamiltonian of the capped end is `0`, so its loop `x_q` does not enter. -/
 theorem integral_floerEnergyDensity_plumbedPerturbation_single_inf_eq_asymptoticCappedAction
     (hω : ω.IsNondegenerate) (hq : q ≠ inf) (hH : ∀ r, Periodic (H r) 1)
@@ -210,12 +210,12 @@ theorem integral_floerEnergyDensity_plumbedPerturbation_single_inf_eq_asymptotic
           (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L
           (Complex.equivRealProdCLM.symm z) x Complex.I) u z =
-      asymptoticCappedAction ω.val (update H q 0 Puncture.zero) u Puncture.zero D₀
-          (x Puncture.zero) +
-        asymptoticCappedAction ω.val (update H q 0 Puncture.one) u Puncture.one D₁
-          (x Puncture.one) -
-        asymptoticCappedAction ω.val (H Puncture.inf) u Puncture.inf
+      asymptoticCappedAction ω.val (H Puncture.inf) u Puncture.inf
           (pairOfPantsGluedDisc D₀ D₁ u) (x Puncture.inf) -
+        asymptoticCappedAction ω.val (update H q 0 Puncture.zero) u Puncture.zero D₀
+            (x Puncture.zero) -
+        asymptoticCappedAction ω.val (update H q 0 Puncture.one) u Puncture.one D₁
+            (x Puncture.one) +
         ∫ z in thricePuncturedSphereReal, ω.hamiltonianCurvature
           (fun z x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L
             (Complex.equivRealProdCLM.symm z) x 1)
@@ -239,8 +239,8 @@ hypotheses of
 without integrability of the energy density, let `u` solve the Floer equation
 `(du - X_{K_L})^{0,1} = 0` on `S` for almost complex structures `J z` on the tangent spaces
 `T_{u(z)} M` tamed by the two-form. Since the energy is nonnegative and the integrated curvature is
-at most `B_q + B₀ + B₁ + B_∞` in absolute value, the asymptotic capped actions of the inputs, for
-the end Hamiltonians `update H q 0`, minus that of the output, capped by the disc glued from the
+at most `B_q + B₀ + B₁ + B_∞`, the asymptotic capped action of the output, minus those of the
+inputs for the end Hamiltonians `update H q 0`, capped by the disc glued from the
 input caps along `u`, is at least `-(B_q + B₀ + B₁ + B_∞)`, whatever the neck length `L > 4`. -/
 theorem neg_add_sum_le_asymptoticCappedAction_of_isComplexLinearMap_plumbedPerturbation_single_inf
     (hω : ω.IsNondegenerate) (hq : q ≠ inf) (hH : ∀ r, Periodic (H r) 1)
@@ -266,12 +266,12 @@ theorem neg_add_sum_le_asymptoticCappedAction_of_isComplexLinearMap_plumbedPertu
           (fun z x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L
             (Complex.equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap) :
     -(B q + ∑ r, B r) ≤
-      asymptoticCappedAction ω.val (update H q 0 Puncture.zero) u Puncture.zero D₀
-          (x Puncture.zero) +
+      asymptoticCappedAction ω.val (H Puncture.inf) u Puncture.inf
+          (pairOfPantsGluedDisc D₀ D₁ u) (x Puncture.inf) -
+        asymptoticCappedAction ω.val (update H q 0 Puncture.zero) u Puncture.zero D₀
+            (x Puncture.zero) -
         asymptoticCappedAction ω.val (update H q 0 Puncture.one) u Puncture.one D₁
-          (x Puncture.one) -
-        asymptoticCappedAction ω.val (H Puncture.inf) u Puncture.inf
-          (pairOfPantsGluedDisc D₀ D₁ u) (x Puncture.inf) := by
+            (x Puncture.one) := by
   have h := hω.neg_le_asymptoticCappedAction_of_isComplexLinearMap_of_eq_smul_endAngularForm
     (H := update H q 0) (T₀ := L)
     (fun w x ↦ contMDiffAt_plumbedPerturbation_single_inf hq hH hHs hL (Or.inr w.property) x)
@@ -281,14 +281,14 @@ theorem neg_add_sum_le_asymptoticCappedAction_of_isComplexLinearMap_plumbedPertu
     (ω.integrableOn_hamiltonianCurvature_plumbedPerturbation_single_inf hq hH hHs hL
       hu.continuousOn)
     (abs_le.1 (ω.abs_setIntegral_hamiltonianCurvature_plumbedPerturbation_single_inf_le hq hH hHs
-      hB hL u _)).1 hJ hfloer
+      hB hL u _)).2 hJ hfloer
   rwa [update_of_ne hq.symm] at h
 
 /-- **The energy cutoff of the capping family at its capped asymptotic orbits.** Under the
 hypotheses of
 `neg_add_sum_le_asymptoticCappedAction_of_isComplexLinearMap_plumbedPerturbation_single_inf`,
 the energy of the Floer solution `u` over every region `Ω ⊆ S` is at most the asymptotic capped
-actions of the inputs, for the end Hamiltonians `update H q 0`, minus that of the output, capped by
+action of the output, minus those of the inputs for the end Hamiltonians `update H q 0`, capped by
 the disc glued from the input caps along `u`, plus `B_q + B₀ + B₁ + B_∞`, whatever the neck length
 `L > 4`. So an upper bound on the capped actions bounds the energy uniformly over the family. -/
 theorem
@@ -321,12 +321,12 @@ theorem
           (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ plumbedPerturbation (Pi.single inf (H q)) H q L
           (Complex.equivRealProdCLM.symm z) x Complex.I) u z ≤
-      asymptoticCappedAction ω.val (update H q 0 Puncture.zero) u Puncture.zero D₀
-          (x Puncture.zero) +
+      asymptoticCappedAction ω.val (H Puncture.inf) u Puncture.inf
+          (pairOfPantsGluedDisc D₀ D₁ u) (x Puncture.inf) -
+        asymptoticCappedAction ω.val (update H q 0 Puncture.zero) u Puncture.zero D₀
+            (x Puncture.zero) -
         asymptoticCappedAction ω.val (update H q 0 Puncture.one) u Puncture.one D₁
-          (x Puncture.one) -
-        asymptoticCappedAction ω.val (H Puncture.inf) u Puncture.inf
-          (pairOfPantsGluedDisc D₀ D₁ u) (x Puncture.inf) + (B q + ∑ r, B r) := by
+            (x Puncture.one) + (B q + ∑ r, B r) := by
   have h :=
     hω.setIntegral_floerEnergyDensity_le_asymptoticCappedAction_add_of_eq_smul_endAngularForm
       (H := update H q 0) (T₀ := L)
@@ -337,7 +337,7 @@ theorem
       (ω.integrableOn_hamiltonianCurvature_plumbedPerturbation_single_inf hq hH hHs hL
         hu.continuousOn)
       (abs_le.1 (ω.abs_setIntegral_hamiltonianCurvature_plumbedPerturbation_single_inf_le hq hH hHs
-        hB hL u _)).1 hJ hfloer hΩ
+        hB hL u _)).2 hJ hfloer hΩ
   rwa [update_of_ne hq.symm] at h
 
 /-- **The energy density of the capping family is integrable.** Plumb the negative plane with

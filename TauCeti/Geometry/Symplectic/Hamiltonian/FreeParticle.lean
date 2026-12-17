@@ -21,7 +21,7 @@ canonical symplectic form `ω((v, α), (w, β)) = β(v) - α(w)`
 `H(q, p) = ‖p‖² / (2m)`
 
 (`TauCeti.freeParticleHamiltonian`), where `‖p‖` is the dual norm, equal to the norm of the
-Riesz representative `p♯ ∈ E` of `p`. With the convention `ι_(X_H) ω = dH`, Hamilton's equations
+Riesz representative `p♯ ∈ E` of `p`. With the convention `ι_(X_H) ω = -dH`, Hamilton's equations
 are `q' = p♯ / m`, `p' = 0`: the Hamiltonian vector field is the linear field
 `(q, p) ↦ (p♯ / m, 0)` (`TauCeti.freeParticleVelocity`), see
 `TauCeti.hamiltonianVectorField_freeParticleHamiltonian`. Its flow is the linear free motion

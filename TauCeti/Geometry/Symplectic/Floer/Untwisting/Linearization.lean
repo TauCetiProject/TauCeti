@@ -13,7 +13,7 @@ import TauCeti.Geometry.Manifold.VectorBundle.SectionAlongCurve.Tangent
 # The linearized Floer operator under untwisting by the Hamiltonian flow
 
 Let `σ` be a two-form on a finite-dimensional boundaryless manifold `M`, `H : ℝ → M → ℝ` a
-time-dependent Hamiltonian whose Hamiltonian vector fields `ι_{X_{H t}} σ = d(H t)` have a complete
+time-dependent Hamiltonian whose Hamiltonian vector fields `ι_{X_{H t}} σ = -d(H t)` have a complete
 suspension, and `φ_t = φ_{s, t}` its time-dependent flow from a fixed initial time `s`. Moving a map
 `v : ℝ × ℝ → M` by the flow gives `w(s', t) = φ_t (v(s', t))`, and
 `TauCeti.Geometry.Symplectic.Floer.Untwisting.Basic` shows that this turns the unperturbed

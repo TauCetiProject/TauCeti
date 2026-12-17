@@ -225,7 +225,7 @@ theorem continuousOn_floerConformalSobolevOperator_movingEnds_family (ω : Sympl
 Let `p ↦ (J_p, K_{s,p}, K_{t,p})`, `p ∈ I`, be a family of data on the sphere minus the centers
 and `d` a family of maps, jointly `C^{n+2}` off the centers, with every `d(p, ·)` vanishing near
 every point beyond `s = 2` of every end, and let `u` be differentiable off the centers. Along `u`,
-the data read at the target point moved by `d(p, z)`, with `K_t` corrected by `-ω(∂t d(p, z), ·)`,
+the data read at the target point moved by `d(p, z)`, with `K_t` corrected by `ω(∂t d(p, z), ·)`,
 have the operators of the original data along `u + d(p, ·)`
 (`TauCeti.SymplecticForm.floerConformalSobolevOperator_fun_add_eq_moved`). Beyond `s = 2` on every
 end they are the original data, hence the end data. They are `C^n` (with `C^{n+1}` Hamiltonians)

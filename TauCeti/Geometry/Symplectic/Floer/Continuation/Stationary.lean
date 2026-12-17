@@ -36,22 +36,22 @@ These solutions show that the action estimates for continuation cylinders are sh
 one-sided.
 
 * **The curvature bound is attained.** For `f(s, t) = ε(s)` the curvature `∂_s G = ε'(s)` does
-  not depend on `(t, x)`, so `c(s) = -ε'(s)` is the least admissible bound in
+  not depend on `(t, x)`, so `c(s) = ε'(s)` is the least admissible bound in
   `TauCeti.SmoothTwoForm.IsNondegenerate.cylinderAction_le_cylinderAction_add_integral`, and the
   stationary cylinders attain it
-  (`TauCeti.cylinderAction_add_eq_cylinderAction_add_setIntegral_neg_deriv`).
-* **The bound by `E⁺(H₀ - H₁)` is attained.** For `H₀ = H` and `H₁ = H + c(t)` the action changes
-  by exactly `-∫₀¹ c = ∫₀¹ max_x (H₀ - H₁)(t, x) dt = E⁺(H₀ - H₁)`
-  (`TauCeti.cylinderAction_add_const_eq_cylinderAction_add_hoferPlus`), the bound of
+  (`TauCeti.cylinderAction_add_eq_cylinderAction_add_setIntegral_deriv`).
+* **The bound by `E⁺(H₁ - H₀)` is attained.** For `H₀ = H` and `H₁ = H + c(t)` the action at the
+  `H₀` end exceeds that at the `H₁` end by exactly `∫₀¹ c = ∫₀¹ max_x (H₁ - H₀)(t, x) dt =
+  E⁺(H₁ - H₀)` (`TauCeti.cylinderAction_eq_cylinderAction_add_const_add_hoferPlus`), the bound of
   `TauCeti.SmoothTwoForm.IsNondegenerate.cylinderAction_le_cylinderAction_add_hoferPlus`. For
-  `c = δ > 0` the continuation homotopy is monotone and lowers every action by exactly `δ`; for
-  `c = -δ < 0` it raises every action by exactly `δ`.
-* **It is not a bound by the Hofer norm.** The difference `H₀ - H₁ = -c(t)` is constant in space,
-  so its Hofer norm vanishes (`TauCeti.hoferNorm_const`). When `∫₀¹ c < 0` the action rises
-  nonetheless, so the hypothesis of
+  `c = -δ < 0` the continuation homotopy is monotone and every action at the `H₁` end exceeds the
+  one at the `H₀` end by exactly `δ`; for `c = δ > 0` it falls short of it by exactly `δ`.
+* **It is not a bound by the Hofer norm.** The difference `H₁ - H₀ = c(t)` is constant in space,
+  so its Hofer norm vanishes (`TauCeti.hoferNorm_const`). When `∫₀¹ c > 0` the action at the `H₀`
+  end exceeds that at the `H₁` end nonetheless, so the hypothesis of
   `TauCeti.SmoothTwoForm.IsNondegenerate.cylinderAction_le_cylinderAction_add_hoferNorm` that
-  `H₀ ≤ H₁` somewhere at each time cannot be dropped
-  (`TauCeti.not_cylinderAction_add_const_le_cylinderAction_add_hoferNorm`).
+  `H₁ ≤ H₀` somewhere at each time cannot be dropped
+  (`TauCeti.not_cylinderAction_le_cylinderAction_add_const_add_hoferNorm`).
 
 No existence, rigidity or count of continuation cylinders is asserted: these are statements about
 the explicit stationary solutions.
@@ -61,11 +61,11 @@ the explicit stationary solutions.
 * `TauCeti.SmoothTwoForm.mfderiv_comp_snd_add_eq_zero_of_mem_periodicSolutions`: the stationary
   cylinder over a periodic orbit of `H` solves the Floer equation of `H_t + f(s, t)`.
 * `TauCeti.cylinderAction_add_eq_cylinderAction_add_sub_integral`: its exact action shift.
-* `TauCeti.cylinderAction_add_eq_cylinderAction_add_setIntegral_neg_deriv`: equality in the
+* `TauCeti.cylinderAction_add_eq_cylinderAction_add_setIntegral_deriv`: equality in the
   curvature bound for `f(s, t) = ε(s)`.
-* `TauCeti.cylinderAction_add_const_eq_cylinderAction_add_hoferPlus`: equality in the `E⁺` bound
+* `TauCeti.cylinderAction_eq_cylinderAction_add_const_add_hoferPlus`: equality in the `E⁺` bound
   for `H₀ = H` and `H₁ = H + c(t)`.
-* `TauCeti.not_cylinderAction_add_const_le_cylinderAction_add_hoferNorm`: the Hofer norm does not
+* `TauCeti.not_cylinderAction_le_cylinderAction_add_const_add_hoferNorm`: the Hofer norm does not
   bound the action shift without its sign hypothesis.
 
 ## References
@@ -138,19 +138,19 @@ private theorem comp_snd_comp_prodMap (x : ℝ → M) (g : ℝ → ℝ) :
   simp
 
 omit [TopologicalSpace M] in
-/-- The difference of a Hamiltonian and its normalization by `c(t)` is `-c(t)`, a function of time
-alone. -/
-private theorem sub_add_const_eq (H : ℝ → M → ℝ) (c : ℝ → ℝ) :
-    (H - fun t y ↦ H t y + c t) = fun t _ ↦ -c t := by
+/-- The difference of the normalization of a Hamiltonian by `c(t)` and the Hamiltonian is `c(t)`,
+a function of time alone. -/
+private theorem add_const_sub_eq (H : ℝ → M → ℝ) (c : ℝ → ℝ) :
+    ((fun t y ↦ H t y + c t) - H) = fun t _ ↦ c t := by
   funext t y
   simp
 
 omit [TopologicalSpace M] in
-/-- `E⁺(H - (H + c)) = -∫₀¹ c` on a nonempty space. -/
-private theorem hoferPlus_sub_add_const [Nonempty M] (H : ℝ → M → ℝ) (c : ℝ → ℝ) :
-    hoferPlus (H - fun t y ↦ H t y + c t) = -∫ t in 0..1, c t := by
-  rw [sub_add_const_eq, hoferPlus_const, intervalIntegral.integral_of_le zero_le_one,
-    integral_Icc_eq_integral_Ioc, integral_neg]
+/-- `E⁺((H + c) - H) = ∫₀¹ c` on a nonempty space. -/
+private theorem hoferPlus_add_const_sub [Nonempty M] (H : ℝ → M → ℝ) (c : ℝ → ℝ) :
+    hoferPlus ((fun t y ↦ H t y + c t) - H) = ∫ t in 0..1, c t := by
+  rw [add_const_sub_eq, hoferPlus_const, intervalIntegral.integral_of_le zero_le_one,
+    integral_Icc_eq_integral_Ioc]
 
 variable [IsManifold I 1 M] {σ : RoughForm I M ℝ 2}
 
@@ -183,78 +183,74 @@ theorem cylinderAction_add_eq_cylinderAction_add_sub_integral (hσ : IsSmoothFor
 
 /-- **The curvature bound is attained.** Let `ε` be a `C¹` function of `s` and
 `G(s, t) = H_t + ε(s)`, whose curvature `∂_s G = ε'(s)` does not depend on `(t, x)`. Along the
-stationary cylinder `u(s, t) = x t` over `[a, b]`, the action of `x` for `G(b, ·)` measured against
-`v` is exactly its action for `G(a, ·)` measured against `w # v` plus `∫_a^b (-ε')`. So the bound
-`c(s) = -ε'(s)` of
+stationary cylinder `u(s, t) = x t` over `[a, b]`, the action of `x` for `G(a, ·)` measured against
+`w # v` is exactly its action for `G(b, ·)` measured against `v` plus `∫_a^b ε'`. So the bound
+`c(s) = ε'(s)` of
 `TauCeti.SmoothTwoForm.IsNondegenerate.cylinderAction_le_cylinderAction_add_integral`, the least
 one admissible for this homotopy, is attained by the stationary cylinders over the periodic orbits
 of `H`, which solve the Floer equation of `G`
 (`TauCeti.SmoothTwoForm.mfderiv_comp_snd_add_eq_zero_of_mem_periodicSolutions`). For
-nondecreasing `ε` the homotopy is monotone and lowers the action by `ε(b) - ε(a) ≥ 0`; replacing
-`ε` by `-ε` raises it by the same amount. -/
-theorem cylinderAction_add_eq_cylinderAction_add_setIntegral_neg_deriv (hσ : IsSmoothForm I 0 σ)
+nonincreasing `ε` the homotopy is monotone and the action for `G(b, ·)` exceeds the one for
+`G(a, ·)` by `ε(a) - ε(b) ≥ 0`; replacing `ε` by `-ε` lowers it by the same amount. -/
+theorem cylinderAction_add_eq_cylinderAction_add_setIntegral_deriv (hσ : IsSmoothForm I 0 σ)
     (hv : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 v) (hv₀ : ∀ t, v (0, t) = x t)
     (hH : IntervalIntegrable (fun t ↦ H t (x t)) volume 0 1) {ε : ℝ → ℝ} (hε : ContDiff ℝ 1 ε)
     (hab : a ≤ b) :
-    cylinderAction σ (fun t y ↦ H t y + ε b) v =
-      cylinderAction σ (fun t y ↦ H t y + ε a)
-          (rectangleTrans ((fun w ↦ x w.2) ∘ Prod.map (fun s ↦ a + (b - a) * s) id) v) +
-        ∫ s in Icc a b, -deriv ε s := by
+    cylinderAction σ (fun t y ↦ H t y + ε a)
+        (rectangleTrans ((fun w ↦ x w.2) ∘ Prod.map (fun s ↦ a + (b - a) * s) id) v) =
+      cylinderAction σ (fun t y ↦ H t y + ε b) v + ∫ s in Icc a b, deriv ε s := by
   have h := cylinderAction_add_eq_cylinderAction_add_sub_integral (a := a) (b := b) hσ hv hv₀
     (fun z ↦ ε z.1) hH (by simp) (by simp)
-  have hint : ∫ s in Icc a b, -deriv ε s = ε a - ε b := by
-    rw [integral_neg, integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le hab,
+  have hint : ∫ s in Icc a b, deriv ε s = ε b - ε a := by
+    rw [integral_Icc_eq_integral_Ioc, ← intervalIntegral.integral_of_le hab,
       intervalIntegral.integral_deriv_eq_sub (fun s _ ↦ hε.differentiable one_ne_zero s)
         ((hε.continuous_deriv le_rfl).intervalIntegrable a b)]
-    ring
   rw [hint]
   simp only [intervalIntegral.integral_const, sub_zero, smul_eq_mul, one_mul] at h
   linarith
 
-/-- **The bound by `E⁺(H₀ - H₁)` is attained.** Let `σ` be a continuous two-form and `v` a `C¹`
+/-- **The bound by `E⁺(H₁ - H₀)` is attained.** Let `σ` be a continuous two-form and `v` a `C¹`
 map with initial loop `x = v (0, ·)`, and glue the stationary cylinder `u(s, t) = x t` over
-`[a, b]` to `v` as `w # v`. For `H₀ = H` and `H₁ = H + c(t)`, the action of `x` for `H₁` measured
-against `v` is exactly its action for `H₀` measured against `w # v` plus
-`E⁺(H₀ - H₁) = ∫₀¹ max_y (H₀ - H₁)(t, y) dt = -∫₀¹ c` (`TauCeti.hoferPlus`). When `x` is a
+`[a, b]` to `v` as `w # v`. For `H₀ = H` and `H₁ = H + c(t)`, the action of `x` for `H₀` measured
+against `w # v` is exactly its action for `H₁` measured against `v` plus
+`E⁺(H₁ - H₀) = ∫₀¹ max_y (H₁ - H₀)(t, y) dt = ∫₀¹ c` (`TauCeti.hoferPlus`). When `x` is a
 `1`-periodic orbit of `H` and `a ≤ 0 ≤ 1 ≤ b`, the stationary cylinder solves the equation of the
 continuation homotopy from `H₀` to `H₁`
 (`SmoothTwoForm.mfderiv_comp_snd_add_eq_zero_of_mem_periodicSolutions_continuationHomotopy`), so
 the bound of
 `TauCeti.SmoothTwoForm.IsNondegenerate.cylinderAction_le_cylinderAction_add_hoferPlus` is attained.
-For `c = δ > 0` the homotopy is monotone and the action drops by exactly `δ`; for `c = -δ < 0` it
-rises by exactly `δ`. -/
-theorem cylinderAction_add_const_eq_cylinderAction_add_hoferPlus [Nonempty M]
+For `c = -δ < 0` the homotopy is monotone and the action for `H₁` exceeds the one for `H₀` by
+exactly `δ`; for `c = δ > 0` it falls short of it by exactly `δ`. -/
+theorem cylinderAction_eq_cylinderAction_add_const_add_hoferPlus [Nonempty M]
     (a b : ℝ) (hσ : IsSmoothForm I 0 σ) (hv : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 v)
     (hv₀ : ∀ t, v (0, t) = x t) (hH : IntervalIntegrable (fun t ↦ H t (x t)) volume 0 1)
     {c : ℝ → ℝ} (hc : IntervalIntegrable c volume 0 1) :
-    cylinderAction σ (fun t y ↦ H t y + c t) v =
-      cylinderAction σ H
-          (rectangleTrans ((fun w ↦ x w.2) ∘ Prod.map (fun s ↦ a + (b - a) * s) id) v) +
-        hoferPlus (H - fun t y ↦ H t y + c t) := by
+    cylinderAction σ H
+        (rectangleTrans ((fun w ↦ x w.2) ∘ Prod.map (fun s ↦ a + (b - a) * s) id) v) =
+      cylinderAction σ (fun t y ↦ H t y + c t) v + hoferPlus ((fun t y ↦ H t y + c t) - H) := by
   have hHv : IntervalIntegrable (fun t ↦ H t (v (0, t))) volume 0 1 := by
     simpa only [hv₀] using hH
   rw [comp_snd_comp_prodMap, cylinderAction_rectangleTrans_comp_snd hσ H hv hv₀,
-    cylinderAction_add_const _ _ hHv hc, hoferPlus_sub_add_const]
+    cylinderAction_add_const _ _ hHv hc, hoferPlus_add_const_sub]
   ring
 
 /-- **The Hofer norm does not bound the action shift.** For `H₀ = H` and `H₁ = H + c(t)` with
-`∫₀¹ c < 0`, the stationary cylinder over the initial loop `x = v (0, ·)` of a
+`∫₀¹ c > 0`, the stationary cylinder over the initial loop `x = v (0, ·)` of a
 `C¹` map `v`, a solution of the continuation equation
-from `H₀` to `H₁` when `x` is a `1`-periodic orbit of `H`, raises the action of `x` by
-`-∫₀¹ c > 0`, although `H₀ - H₁` is constant in space and has Hofer norm `0`
-(`TauCeti.hoferNorm_const`). So the estimate
+from `H₀` to `H₁` when `x` is a `1`-periodic orbit of `H`, has action at the `H₀` end exceeding the
+action at the `H₁` end by `∫₀¹ c > 0`, although `H₁ - H₀` is constant in space and has Hofer norm
+`0` (`TauCeti.hoferNorm_const`). So the estimate
 `TauCeti.SmoothTwoForm.IsNondegenerate.cylinderAction_le_cylinderAction_add_hoferNorm` fails
-without its hypothesis that `H₀ ≤ H₁` somewhere at each time; the action estimate is one-sided. -/
-theorem not_cylinderAction_add_const_le_cylinderAction_add_hoferNorm [Nonempty M]
+without its hypothesis that `H₁ ≤ H₀` somewhere at each time; the action estimate is one-sided. -/
+theorem not_cylinderAction_le_cylinderAction_add_const_add_hoferNorm [Nonempty M]
     (a b : ℝ) (hσ : IsSmoothForm I 0 σ) (hv : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 v)
     (hv₀ : ∀ t, v (0, t) = x t) (hH : IntervalIntegrable (fun t ↦ H t (x t)) volume 0 1)
-    {c : ℝ → ℝ} (hc : IntervalIntegrable c volume 0 1) (hneg : ∫ t in 0..1, c t < 0) :
-    ¬ cylinderAction σ (fun t y ↦ H t y + c t) v ≤
-      cylinderAction σ H
-          (rectangleTrans ((fun w ↦ x w.2) ∘ Prod.map (fun s ↦ a + (b - a) * s) id) v) +
-        hoferNorm (H - fun t y ↦ H t y + c t) := by
-  rw [cylinderAction_add_const_eq_cylinderAction_add_hoferPlus a b hσ hv hv₀ hH hc,
-    hoferPlus_sub_add_const, sub_add_const_eq, hoferNorm_const]
+    {c : ℝ → ℝ} (hc : IntervalIntegrable c volume 0 1) (hpos : 0 < ∫ t in 0..1, c t) :
+    ¬ cylinderAction σ H
+          (rectangleTrans ((fun w ↦ x w.2) ∘ Prod.map (fun s ↦ a + (b - a) * s) id) v) ≤
+      cylinderAction σ (fun t y ↦ H t y + c t) v + hoferNorm ((fun t y ↦ H t y + c t) - H) := by
+  rw [cylinderAction_eq_cylinderAction_add_const_add_hoferPlus a b hσ hv hv₀ hH hc,
+    hoferPlus_add_const_sub, add_const_sub_eq, hoferNorm_const]
   linarith
 
 end TauCeti

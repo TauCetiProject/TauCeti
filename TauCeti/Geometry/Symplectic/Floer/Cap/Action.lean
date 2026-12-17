@@ -15,7 +15,7 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.ContractibleAction.Capped
 
 Let `M` be a compact boundaryless manifold with a closed `C¹` two-form `ω`, such as a closed
 symplectic manifold, and let `γ` be a loop based at `x`. The capped action
-`A_H(γ, D) = ∫ D^* ω + ∫₀¹ H(t, γ(t)) dt` of `TauCeti.cappedLoopAction` is defined for a
+`A_H(γ, D) = -∫ D^* ω + ∫₀¹ H(t, γ(t)) dt` of `TauCeti.cappedLoopAction` is defined for a
 differentiable disc `D` bounding `γ`, while the cap API of capped Floer theory works with raw caps
 (`TauCeti.Floer.RawCap γ`): homotopy classes of continuous discs relative to their boundary,
 which form a torsor under `π₂(M, x)`. This file shows that the capped action is a function of the
@@ -29,19 +29,19 @@ their raw caps differ is the class of the double loop that runs from the centre 
 back to the centre of `D'`, so by
 `TauCeti.IsSmoothDisc.sphereIntegral_loopPath_symm_trans`
 
-`A_H(γ, D') - A_H(γ, D) = -∫_{D'.rawCap -ᵥ D.rawCap} ω`
+`A_H(γ, D') - A_H(γ, D) = ∫_{D'.rawCap -ᵥ D.rawCap} ω`
 
-(`TauCeti.IsSmoothDisc.cappedLoopAction_sub_cappedLoopAction_eq_neg_sphereIntegral`). In
+(`TauCeti.IsSmoothDisc.cappedLoopAction_sub_cappedLoopAction_eq_sphereIntegral`). In
 particular smooth discs with the same raw cap have the same action. The sign is that of the
 orientation conventions: a raw cap runs from the loop to its centre, the reverse of the disc of the
 capped action, which runs from its centre to the loop. So gluing a sphere `a` at the centre of the
 raw cap glues the sphere `a` run backwards in front of the disc, and changes the action by
-`-∫_a ω`.
+`∫_a ω`.
 
 Consequently, once `γ` bounds one smooth disc `D₀`, the capped action for a closed `C¹` form `ω`
 descends to a function on all raw caps of `γ`, `TauCeti.IsSmoothDisc.rawCapAction`: it is
 `A_H(γ, D)` on the raw cap of every smooth disc `D` (`TauCeti.IsSmoothDisc.rawCapAction_rawCap`),
-it obeys the recapping law `A(a +ᵥ P) = A(P) - ∫_a ω` (`TauCeti.IsSmoothDisc.rawCapAction_vadd`),
+it obeys the recapping law `A(a +ᵥ P) = A(P) + ∫_a ω` (`TauCeti.IsSmoothDisc.rawCapAction_vadd`),
 and it does not depend on the reference disc `D₀`
 (`TauCeti.IsSmoothDisc.rawCapAction_eq_rawCapAction`). That every raw cap of a smooth loop is the
 raw cap of a smooth disc is not treated here.
@@ -52,13 +52,13 @@ based cap (`TauCeti.Floer.IsSmoothBasedCap`), through the area of raw caps
 `TauCeti.Floer.SphericalCapClass ω c γ` of capped Hamiltonian Floer theory.
 
 * **The action of a raw cap.** A raw cap `D` is oriented from `γ` to its centre, so the area term
-  of the capped action is minus its area (`TauCeti.Floer.RawCap.area`), and
-  `RawCap.action σ Ham h D = -RawCap.area σ h D + ∫₀¹ Ham(t, γ(t)) dt`. On the raw cap of a smooth
+  `-∫ D^* σ` of the capped action is its area (`TauCeti.Floer.RawCap.area`), and
+  `RawCap.action σ Ham h D = RawCap.area σ h D + ∫₀¹ Ham(t, γ(t)) dt`. On the raw cap of a smooth
   based cap `u` it is the capped action of `γ` with the disc `u` run backwards
   (`TauCeti.Floer.RawCap.action_homotopyClass`).
 * **The recapping law.** Gluing a sphere `a ∈ π₂(M, x)` to a raw cap, with the orientation of the
-  cap, lowers the action by the integral of `σ` over `a`
-  (`TauCeti.Floer.RawCap.action_vadd`), and two raw caps have actions differing by minus the
+  cap, raises the action by the integral of `σ` over `a`
+  (`TauCeti.Floer.RawCap.action_vadd`), and two raw caps have actions differing by the
   integral over the sphere by which they differ (`TauCeti.Floer.RawCap.action_sub_action`). When
   `σ` vanishes on spheres the action does not depend on the cap
   (`TauCeti.Floer.RawCap.action_eq_action_of_vanishesOnSpheres`).
@@ -66,24 +66,24 @@ based cap (`TauCeti.Floer.IsSmoothBasedCap`), through the area of raw caps
   group `Γ = SphericalPeriodGroup ω c`, and suppose that `ω` is the integral of `σ` on spherical
   classes: `ω` of the Hurewicz class of every sphere `a` is `∫_a σ`. Then the action descends to the
   cap classes of `γ` (`TauCeti.Floer.SphericalCapClass.action`), and recapping a cap class by a
-  class `B ∈ Γ` lowers its action by the area of `B`
+  class `B ∈ Γ` raises its action by the area of `B`
   (`TauCeti.Floer.SphericalCapClass.action_vadd`). So the cap classes of finitely many orbits,
-  with their actions, are generators with an equivariant potential for the periods
+  with minus their actions, are generators with an equivariant potential for the periods
   `PeriodGroup.area`, in the sense of `TauCeti.NovikovModule`. When the area is injective on `Γ`,
   for instance when `c` vanishes on spherical classes, a cap class is determined by its action
   (`TauCeti.Floer.SphericalCapClass.action_injective`). In general a cap class is determined by
   its action and the first Chern number of the class by which it differs from another
   (`TauCeti.Floer.SphericalCapClass.eq_iff_action_eq_and_chern_vsub_eq_zero`).
-* **The action and the area of a cap class.** The action of a cap class is minus its area
+* **The action and the area of a cap class.** The action of a cap class is its area
   `TauCeti.Floer.SphericalCapClass.area`, the descent of the area of raw caps in
   `TauCeti/Geometry/Symplectic/Floer/Cap/Area.lean`, plus the Hamiltonian term
-  (`TauCeti.Floer.SphericalCapClass.action_eq_neg_area_add`). Its recapping and gluing laws are
+  (`TauCeti.Floer.SphericalCapClass.action_eq_area_add`). Its recapping and gluing laws are
   those of the area.
 * **Gluing a smooth cylinder or pair of pants.** Gluing a smooth based homotopy `w` from `γ₀` to
   `γ` to a cap class of `γ` adds the integral of `σ` over `w` to its area
-  (`TauCeti.Floer.SphericalCapClass.area_glue`), so it lowers the capped action by that integral,
+  (`TauCeti.Floer.SphericalCapClass.area_glue`), so it raises the capped action by that integral,
   up to the change of the Hamiltonian term (`TauCeti.Floer.SphericalCapClass.action_glue`).
-  Likewise, gluing cap classes to a smooth pair of pants gives the sum of their actions minus the
+  Likewise, gluing cap classes to a smooth pair of pants gives the sum of their actions plus the
   integral of `σ` over the pair of pants, up to the change of the Hamiltonian terms
   (`TauCeti.Floer.SphericalCapClass.action_pantsGlue`).
 * **Reflection.** For the reflected Hamiltonian `Ham' t = -Ham (1 - t)`, which is
@@ -97,7 +97,7 @@ based cap (`TauCeti.Floer.IsSmoothBasedCap`), through the area of raw caps
 The sign in the recapping law comes from the orientation of the torsor of raw caps:
 `a +ᵥ D` glues `a` with the orientation of the cap, from `γ` to its centre, while the capped action
 measures the disc from its centre to `γ`. With the orientation of the disc, gluing a sphere `B` to
-`D` is `(-B) +ᵥ D`, and the law reads `A_H(γ, B # D) = ω(B) + A_H(γ, D)`.
+`D` is `(-B) +ᵥ D`, and the law reads `A_H(γ, B # D) = -ω(B) + A_H(γ, D)`.
 
 The descent takes a homomorphism `ω` on `H₂(M; ℤ)` together with its agreement with the sphere
 integral `TauCeti.sphereIntegralHom` as inputs. Such an `ω` exists for every closed `C¹` two-form,
@@ -119,8 +119,8 @@ since the integral over spheres factors through their Hurewicz classes in `H₂(
 
 * `TauCeti.IsSmoothDisc.sphereIntegral_rawCap_vsub_rawCap`: the integral of a closed form over
   the sphere by which the raw caps of two smooth discs differ.
-* `TauCeti.IsSmoothDisc.cappedLoopAction_sub_cappedLoopAction_eq_neg_sphereIntegral`: the change
-  of the capped action between two smooth discs is minus the area of that sphere.
+* `TauCeti.IsSmoothDisc.cappedLoopAction_sub_cappedLoopAction_eq_sphereIntegral`: the change
+  of the capped action between two smooth discs is the area of that sphere.
 * `TauCeti.IsSmoothDisc.cappedLoopAction_eq_of_rawCap_eq`: the capped action only depends on the
   raw cap.
 * `TauCeti.IsSmoothDisc.rawCapAction_rawCap`, `TauCeti.IsSmoothDisc.rawCapAction_vadd`,
@@ -129,7 +129,7 @@ since the integral over spheres factors through their Hurewicz classes in `H₂(
 * `TauCeti.Floer.RawCap.action_vadd`, `TauCeti.Floer.SphericalCapClass.action_vadd`: the
   recapping laws.
 * `TauCeti.Floer.SphericalCapClass.action_sub_action`: two cap classes have actions differing by
-  minus the area of the class by which they differ.
+  the area of the class by which they differ.
 * `TauCeti.Floer.SphericalCapClass.action_injective`: when the area is injective on the period
   group, a cap class is determined by its action.
 * `TauCeti.Floer.SphericalCapClass.eq_iff_action_eq_and_chern_vsub_eq_zero`: a cap class is
@@ -220,13 +220,13 @@ variable {ω : RoughForm I M ℝ 2}
 
 /-- **Two smooth discs give capped actions differing by the area of a sphere.** For a closed `C¹`
 two-form `ω` and smooth discs `D` and `D'` bounding the same loop, `A_H(γ, D') - A_H(γ, D)` is
-minus the integral of `ω` over the sphere `D'.rawCap -ᵥ D.rawCap` by which their raw caps differ.
+the integral of `ω` over the sphere `D'.rawCap -ᵥ D.rawCap` by which their raw caps differ.
 The loop `ℓ` in the Hamiltonian term is arbitrary, since that term is the same for both discs. -/
-theorem cappedLoopAction_sub_cappedLoopAction_eq_neg_sphereIntegral (hω : IsSmoothForm I 1 ω)
+theorem cappedLoopAction_sub_cappedLoopAction_eq_sphereIntegral (hω : IsSmoothForm I 1 ω)
     (hdω : mextDeriv ω = 0) (H : ℝ → M → ℝ) (ℓ : ℝ → M) (hD : IsSmoothDisc I γ D)
     (hD' : IsSmoothDisc I γ D') :
     cappedLoopAction ω H ℓ D' - cappedLoopAction ω H ℓ D =
-      -sphereIntegral ω x (hD'.rawCap -ᵥ hD.rawCap).toMul := by
+      sphereIntegral ω x (hD'.rawCap -ᵥ hD.rawCap).toMul := by
   rw [sphereIntegral_rawCap_vsub_rawCap hω hdω hD hD', cappedLoopAction_def,
     cappedLoopAction_def]
   ring
@@ -237,25 +237,25 @@ theorem cappedLoopAction_eq_of_rawCap_eq (hω : IsSmoothForm I 1 ω) (hdω : mex
     (H : ℝ → M → ℝ) (ℓ : ℝ → M) (hD : IsSmoothDisc I γ D) (hD' : IsSmoothDisc I γ D')
     (h : hD.rawCap = hD'.rawCap) : cappedLoopAction ω H ℓ D = cappedLoopAction ω H ℓ D' := by
   have : Nonempty (Floer.RawCap γ) := ⟨hD.rawCap⟩
-  have := cappedLoopAction_sub_cappedLoopAction_eq_neg_sphereIntegral hω hdω H ℓ hD hD'
-  rw [h, vsub_self, toMul_zero, sphereIntegral_one hω hdω, neg_zero, sub_eq_zero] at this
+  have := cappedLoopAction_sub_cappedLoopAction_eq_sphereIntegral hω hdω H ℓ hD hD'
+  rw [h, vsub_self, toMul_zero, sphereIntegral_one hω hdω, sub_eq_zero] at this
   exact this.symm
 
 variable {D₀ D₁ : ℝ × ℝ → M}
 
 /-- The **capped action on raw caps** of a loop `γ` that bounds a smooth disc `D₀`:
-`A(P) = A_H(γ, D₀) - ∫_{P -ᵥ D₀.rawCap} ω` for a raw cap `P` of `γ`. When `ω` is a closed `C¹`
+`A(P) = A_H(γ, D₀) + ∫_{P -ᵥ D₀.rawCap} ω` for a raw cap `P` of `γ`. When `ω` is a closed `C¹`
 two-form, it is `A_H(γ, D)` on the raw cap of every smooth disc `D`
 (`TauCeti.IsSmoothDisc.rawCapAction_rawCap`), and it does not depend on `D₀`
 (`TauCeti.IsSmoothDisc.rawCapAction_eq_rawCapAction`). -/
 def rawCapAction (hD₀ : IsSmoothDisc I γ D₀) (ω : RoughForm I M ℝ 2) (H : ℝ → M → ℝ)
     (P : Floer.RawCap γ) : ℝ :=
-  cappedLoopAction ω H γ.extend D₀ - sphereIntegral ω x (P -ᵥ hD₀.rawCap).toMul
+  cappedLoopAction ω H γ.extend D₀ + sphereIntegral ω x (P -ᵥ hD₀.rawCap).toMul
 
 theorem rawCapAction_def (hD₀ : IsSmoothDisc I γ D₀) (ω : RoughForm I M ℝ 2) (H : ℝ → M → ℝ)
     (P : Floer.RawCap γ) :
     hD₀.rawCapAction ω H P =
-      cappedLoopAction ω H γ.extend D₀ - sphereIntegral ω x (P -ᵥ hD₀.rawCap).toMul :=
+      cappedLoopAction ω H γ.extend D₀ + sphereIntegral ω x (P -ᵥ hD₀.rawCap).toMul :=
   (rfl)
 
 /-- For a closed `C¹` two-form `ω`, the capped action on the raw cap of a smooth disc `D` is
@@ -264,16 +264,16 @@ theorem rawCapAction_def (hD₀ : IsSmoothDisc I γ D₀) (ω : RoughForm I M �
 theorem rawCapAction_rawCap (hω : IsSmoothForm I 1 ω) (hdω : mextDeriv ω = 0)
     (hD₀ : IsSmoothDisc I γ D₀) (H : ℝ → M → ℝ) (hD : IsSmoothDisc I γ D) :
     hD₀.rawCapAction ω H hD.rawCap = cappedLoopAction ω H γ.extend D := by
-  have := cappedLoopAction_sub_cappedLoopAction_eq_neg_sphereIntegral hω hdω H γ.extend hD₀ hD
+  have := cappedLoopAction_sub_cappedLoopAction_eq_sphereIntegral hω hdω H γ.extend hD₀ hD
   rw [rawCapAction_def]
   linarith
 
 /-- **The recapping law.** For a closed `C¹` two-form `ω`, gluing a sphere `a ∈ π₂(M, x)` at the
-centre of a raw cap changes the capped action by minus the integral of `ω` over `a`. -/
+centre of a raw cap changes the capped action by the integral of `ω` over `a`. -/
 theorem rawCapAction_vadd (hω : IsSmoothForm I 1 ω) (hdω : mextDeriv ω = 0)
     (hD₀ : IsSmoothDisc I γ D₀) (H : ℝ → M → ℝ) (a : Additive (π_ 2 M x))
     (P : Floer.RawCap γ) :
-    hD₀.rawCapAction ω H (a +ᵥ P) = hD₀.rawCapAction ω H P - sphereIntegral ω x a.toMul := by
+    hD₀.rawCapAction ω H (a +ᵥ P) = hD₀.rawCapAction ω H P + sphereIntegral ω x a.toMul := by
   have : Nonempty (Floer.RawCap γ) := ⟨P⟩
   have h := (sphereIntegralHom x hω hdω).map_add a (P -ᵥ hD₀.rawCap)
   simp only [sphereIntegralHom_apply] at h
@@ -315,18 +315,18 @@ variable {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M
 namespace RawCap
 
 /-- The **capped action** of a loop `γ` with a raw cap `D`, for a two-form `σ` and a
-time-dependent Hamiltonian `Ham`: minus the area of `D` plus `∫₀¹ Ham(t, γ(t)) dt`. The raw cap is
-oriented from `γ` to its centre, so minus its area is the area of the disc from its centre to `γ`,
+time-dependent Hamiltonian `Ham`: the area of `D` plus `∫₀¹ Ham(t, γ(t)) dt`. The raw cap is
+oriented from `γ` to its centre, so its area is minus the area of the disc from its centre to `γ`,
 as in `TauCeti.cappedLoopAction`. It is defined for loops with a smooth based cap (`h`), like
 `TauCeti.Floer.RawCap.area`. -/
 def action (σ : RoughForm I M ℝ 2) (Ham : ℝ → M → ℝ) (h : ∃ u, IsSmoothBasedCap I γ u)
     (D : RawCap γ) : ℝ :=
-  -RawCap.area σ h D + ∫ t in 0..1, Ham t (γ.extend t)
+  RawCap.area σ h D + ∫ t in 0..1, Ham t (γ.extend t)
 
 /-- The defining equation of `TauCeti.Floer.RawCap.action`. -/
 theorem action_def (σ : RoughForm I M ℝ 2) (Ham : ℝ → M → ℝ) (h : ∃ u, IsSmoothBasedCap I γ u)
     (D : RawCap γ) :
-    action σ Ham h D = -RawCap.area σ h D + ∫ t in 0..1, Ham t (γ.extend t) :=
+    action σ Ham h D = RawCap.area σ h D + ∫ t in 0..1, Ham t (γ.extend t) :=
   (rfl)
 
 /-- **The action of a smooth cap.** For a closed `C¹` two-form, the action of the raw cap of a
@@ -343,18 +343,18 @@ theorem action_homotopyClass (hσ : IsSmoothForm I 1 σ) (hdσ : mextDeriv σ = 
   simp only [γ.extend_apply ht, hu.apply_zero ⟨t, ht⟩]
 
 /-- **The recapping law.** Gluing a sphere `a ∈ π₂(M, x)` to a raw cap, with the orientation of
-the cap, lowers the action by the integral of a closed `C¹` two-form over `a`. -/
+the cap, raises the action by the integral of a closed `C¹` two-form over `a`. -/
 theorem action_vadd (hσ : IsSmoothForm I 1 σ) (hdσ : mextDeriv σ = 0) (Ham : ℝ → M → ℝ)
     (h : ∃ u, IsSmoothBasedCap I γ u) (a : Additive (π_ 2 M x)) (D : RawCap γ) :
-    action σ Ham h (a +ᵥ D) = -sphereIntegralHom x hσ hdσ a + action σ Ham h D := by
+    action σ Ham h (a +ᵥ D) = sphereIntegralHom x hσ hdσ a + action σ Ham h D := by
   rw [action_def, action_def, RawCap.area_vadd hσ hdσ h]
   ring
 
-/-- **Two raw caps differ by a sphere.** The actions of two raw caps of `γ` differ by minus the
+/-- **Two raw caps differ by a sphere.** The actions of two raw caps of `γ` differ by the
 integral of a closed `C¹` two-form over the sphere by which they differ. -/
 theorem action_sub_action (hσ : IsSmoothForm I 1 σ) (hdσ : mextDeriv σ = 0) (Ham : ℝ → M → ℝ)
     (h : ∃ u, IsSmoothBasedCap I γ u) (D' D : RawCap γ) :
-    action σ Ham h D' - action σ Ham h D = -sphereIntegralHom x hσ hdσ (D' -ᵥ D) := by
+    action σ Ham h D' - action σ Ham h D = sphereIntegralHom x hσ hdσ (D' -ᵥ D) := by
   rw [action_def, action_def, ← RawCap.area_sub_area hσ hdσ h]
   ring
 
@@ -364,7 +364,7 @@ theorem action_eq_action_of_vanishesOnSpheres (hσ : IsSmoothForm I 1 σ) (hdσ 
     (hS : VanishesOnSpheres σ) (Ham : ℝ → M → ℝ) (h : ∃ u, IsSmoothBasedCap I γ u)
     (D' D : RawCap γ) : action σ Ham h D' = action σ Ham h D := by
   rw [← sub_eq_zero, action_sub_action hσ hdσ, sphereIntegralHom_apply,
-    hS.sphereIntegral_eq_zero, neg_zero]
+    hS.sphereIntegral_eq_zero]
 
 /-- **Normalization.** Adding a function `f` of time to the Hamiltonian adds `∫₀¹ f` to the
 action, for an integrable `f` and a Hamiltonian that is integrable along `γ`. -/
@@ -414,28 +414,28 @@ variable {M : Type} [TopologicalSpace M] [ChartedSpace H M]
 
 /-- The **capped action** of a loop `γ` with a cap class, for a closed `C¹` two-form `σ`, a
 time-dependent Hamiltonian `Ham` and a homomorphism `ω` on `H₂(M; ℤ)` that agrees with the
-integral of `σ` on the Hurewicz classes of spheres (`hω`): minus the area
+integral of `σ` on the Hurewicz classes of spheres (`hω`): the area
 `TauCeti.Floer.SphericalCapClass.area` of the cap class plus `∫₀¹ Ham(t, γ(t)) dt`, as for raw caps
 in `TauCeti.Floer.RawCap.action`. It is the action of any raw cap in the class
 (`TauCeti.Floer.SphericalCapClass.action_mk`). -/
 def action (hσ : IsSmoothForm I 1 σ) (hdσ : mextDeriv σ = 0)
     (hω : ∀ a, ω (hurewiczIntHom M x 1 a) = sphereIntegralHom x hσ hdσ a) (Ham : ℝ → M → ℝ)
     (h : ∃ u, IsSmoothBasedCap I γ u) (q : SphericalCapClass ω c γ) : ℝ :=
-  -area hσ hdσ hω h q + ∫ t in 0..1, Ham t (γ.extend t)
+  area hσ hdσ hω h q + ∫ t in 0..1, Ham t (γ.extend t)
 
 variable (hω : ∀ a, ω (hurewiczIntHom M x 1 a) = sphereIntegralHom x hσ hdσ a)
   (Ham : ℝ → M → ℝ) (h : ∃ u, IsSmoothBasedCap I γ u)
 
-/-- The capped action of a cap class is minus its area plus the Hamiltonian term. -/
-theorem action_eq_neg_area_add (q : SphericalCapClass ω c γ) :
-    action hσ hdσ hω Ham h q = -area hσ hdσ hω h q + ∫ t in 0..1, Ham t (γ.extend t) :=
+/-- The capped action of a cap class is its area plus the Hamiltonian term. -/
+theorem action_eq_area_add (q : SphericalCapClass ω c γ) :
+    action hσ hdσ hω Ham h q = area hσ hdσ hω h q + ∫ t in 0..1, Ham t (γ.extend t) :=
   (rfl)
 
 /-- The action of the cap class of a raw cap is the action of the raw cap. -/
 @[simp]
 theorem action_mk (D : RawCap γ) :
     action hσ hdσ hω Ham h (mk ω c D) = RawCap.action σ Ham h D := by
-  rw [action_eq_neg_area_add, area_mk, RawCap.action_def]
+  rw [action_eq_area_add, area_mk, RawCap.action_def]
 
 /-- **The constant cap class has action `0` for the zero Hamiltonian.** The class of the constant
 cap of the constant loop at `x` has area `0`, the integral of `σ` over a constant map, and the
@@ -444,14 +444,14 @@ theorem action_zero_mk_refl
     (hω : ∀ a, ω (hurewiczIntHom M x 1 a) = sphereIntegralHom x hσ hdσ a) :
     action hσ hdσ hω 0 ⟨_, isSmoothBasedCap_refl x⟩
       (mk ω c (isSmoothBasedCap_refl (I := I) x).homotopyClass) = 0 := by
-  rw [action_eq_neg_area_add, area_mk, RawCap.area_homotopyClass hσ hdσ, rectangleIntegral_const]
+  rw [action_eq_area_add, area_mk, RawCap.area_homotopyClass hσ hdσ, rectangleIntegral_const]
   simp
 
 /-- **Two cap classes differ by a class of the period group.** The actions of two cap classes of
-`γ` differ by minus the area of the class by which they differ. -/
+`γ` differ by the area of the class by which they differ. -/
 theorem action_sub_action (q' q : SphericalCapClass ω c γ) :
-    action hσ hdσ hω Ham h q' - action hσ hdσ hω Ham h q = -PeriodGroup.area _ _ (q' -ᵥ q) := by
-  rw [action_eq_neg_area_add, action_eq_neg_area_add, ← area_sub_area hω h]
+    action hσ hdσ hω Ham h q' - action hσ hdσ hω Ham h q = PeriodGroup.area _ _ (q' -ᵥ q) := by
+  rw [action_eq_area_add, action_eq_area_add, ← area_sub_area hω h]
   ring
 
 /-- **A cap class is determined by its action and Chern number.** Two cap classes of `γ` are equal
@@ -461,24 +461,24 @@ theorem eq_iff_action_eq_and_chern_vsub_eq_zero {q' q : SphericalCapClass ω c �
     q' = q ↔ action hσ hdσ hω Ham h q' = action hσ hdσ hω Ham h q ∧
       PeriodGroup.chern _ _ (q' -ᵥ q) = 0 := by
   rw [← SphericalCapClass.vsub_eq_zero_iff_eq, PeriodGroup.ext_iff, map_zero, map_zero,
-    ← sub_eq_zero (a := action _ _ _ _ _ _), action_sub_action, neg_eq_zero]
+    ← sub_eq_zero (a := action _ _ _ _ _ _), action_sub_action]
 
 /-- **Transport of the capped action along a smooth cylinder.** Gluing a smooth based homotopy `w`
-from `γ₀` to `γ` to a cap class of `γ` changes its capped action by minus the integral of `σ` over
+from `γ₀` to `γ` to a cap class of `γ` changes its capped action by the integral of `σ` over
 `w`, and by the change of the Hamiltonian term from `γ` to `γ₀`. -/
 theorem action_glue {γ₀ : Ω M x} {w : ℝ × ℝ → M} (hw : IsSmoothBasedHomotopy I γ₀ γ w)
     (h₀ : ∃ u, IsSmoothBasedCap I γ₀ u) (q : SphericalCapClass ω c γ) :
     action hσ hdσ hω Ham h₀ (glue hw.homotopyClass q) =
-      action hσ hdσ hω Ham h q - rectangleIntegral σ w (0, 0) (1, 1) +
+      action hσ hdσ hω Ham h q + rectangleIntegral σ w (0, 0) (1, 1) +
         ((∫ t in 0..1, Ham t (γ₀.extend t)) - ∫ t in 0..1, Ham t (γ.extend t)) := by
-  rw [action_eq_neg_area_add, action_eq_neg_area_add, area_glue hω h hw h₀]
+  rw [action_eq_area_add, action_eq_area_add, area_glue hω h hw h₀]
   ring
 
 /-- **The capped action of cap classes glued to a smooth pair of pants.** Let `w` be a smooth based
 homotopy from `γ₀` to the collared concatenation of `γ₁` and `γ₂`. Gluing cap classes `q₁` of `γ₁`
 and `q₂` of `γ₂` to it gives a cap class of `γ₀` whose action, for the Hamiltonian `Ham₀` at the
 output, is the sum of the actions of `q₁` and `q₂`, for the Hamiltonians `Ham₁` and `Ham₂` at the
-inputs, minus the integral of `σ` over `w`, plus the change of the Hamiltonian terms. -/
+inputs, plus the integral of `σ` over `w` and the change of the Hamiltonian terms. -/
 theorem action_pantsGlue {γ₀ γ₁ γ₂ : Ω M x} {w : ℝ × ℝ → M}
     (hw : IsSmoothBasedHomotopy I γ₀ (γ₁.collaredTrans γ₂) w) (Ham₀ Ham₁ Ham₂ : ℝ → M → ℝ)
     (h₀ : ∃ u, IsSmoothBasedCap I γ₀ u) (h₁ : ∃ u, IsSmoothBasedCap I γ₁ u)
@@ -486,11 +486,11 @@ theorem action_pantsGlue {γ₀ γ₁ γ₂ : Ω M x} {w : ℝ × ℝ → M}
     (q₂ : SphericalCapClass ω c γ₂) :
     action hσ hdσ hω Ham₀ h₀
         (pantsGlue (hw.homotopyClass ≫ inv (Path.collaredTransHom γ₁ γ₂)) q₁ q₂) =
-      action hσ hdσ hω Ham₁ h₁ q₁ + action hσ hdσ hω Ham₂ h₂ q₂ -
+      action hσ hdσ hω Ham₁ h₁ q₁ + action hσ hdσ hω Ham₂ h₂ q₂ +
           rectangleIntegral σ w (0, 0) (1, 1) +
         ((∫ t in 0..1, Ham₀ t (γ₀.extend t)) - (∫ t in 0..1, Ham₁ t (γ₁.extend t)) -
           ∫ t in 0..1, Ham₂ t (γ₂.extend t)) := by
-  rw [action_eq_neg_area_add, action_eq_neg_area_add, action_eq_neg_area_add,
+  rw [action_eq_area_add, action_eq_area_add, action_eq_area_add,
     area_pantsGlue hω hw h₀ h₁ h₂]
   ring
 
@@ -517,11 +517,11 @@ theorem action_congrLoop {x' : M} (hx : x = x') {γ' : Ω M x'} (hγ : ∀ t, γ
 variable [PathConnectedSpace M]
 
 /-- **The recapping law on cap classes.** Recapping a cap class by a class `B` of the period group
-lowers its action by the area of `B`. -/
+raises its action by the area of `B`. -/
 @[simp]
 theorem action_vadd (B : SphericalPeriodGroup ω c) (q : SphericalCapClass ω c γ) :
-    action hσ hdσ hω Ham h (B +ᵥ q) = -PeriodGroup.area _ _ B + action hσ hdσ hω Ham h q := by
-  rw [action_eq_neg_area_add, action_eq_neg_area_add, area_vadd hω h]
+    action hσ hdσ hω Ham h (B +ᵥ q) = PeriodGroup.area _ _ B + action hσ hdσ hω Ham h q := by
+  rw [action_eq_area_add, action_eq_area_add, area_vadd hω h]
   ring
 
 /-- **A cap class is determined by its action when the area is injective on the period group**, as
@@ -531,7 +531,7 @@ theorem action_injective
     (hinj : Function.Injective (PeriodGroup.area _ _ : SphericalPeriodGroup ω c →+ ℝ)) :
     Function.Injective (action (c := c) hσ hdσ hω Ham h) := by
   have : Nonempty (RawCap γ) := ⟨h.choose_spec.homotopyClass⟩
-  refine AddTorsor.injective_of_forall_vadd_eq_add (δ := -PeriodGroup.area _ _)
+  refine AddTorsor.injective_of_forall_vadd_eq_add (δ := PeriodGroup.area _ _)
     (action_vadd hω Ham h) fun B B' hB ↦ hinj ?_
   simpa using hB
 

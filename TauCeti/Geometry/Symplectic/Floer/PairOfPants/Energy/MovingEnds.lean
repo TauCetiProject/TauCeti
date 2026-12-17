@@ -21,7 +21,7 @@ count the curves comparing the two products in the associativity proof.
 Assume the input and output Hamiltonians are jointly `C¹` in time and the target point and are
 period one in time. The finite-truncation identity in
 `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Energy.MovingEnds.Truncation` expresses the
-energy on `Σ_R` as the area plus the boundary Hamiltonian terms minus the integrated curvature.
+energy on `Σ_R` as the area minus the boundary Hamiltonian terms plus the integrated curvature.
 Assume the input scales are nonzero and the discs of radii `‖a i‖ / 2` about the centers `c i`
 are pairwise disjoint and contained in the disc of radius `2 exp (2π)` about zero. If the
 absolute values of the period-one Hamiltonians are bounded by `B i` and `Bout`, the integrated
@@ -32,7 +32,7 @@ the asymptotic loops. If `u` is `C¹` there with integrable energy and area dens
 along the circles of the input end `i` and of the output end converge pointwise to loops `x i` and
 `xout` as `R → ∞`, then
 
-`∫ E = ∫ u^*ω + (∑ i, ∫₀¹ H_i(t, x_i(t)) dt - ∫₀¹ Hout(t, xout(t)) dt) - ∫ R_K(u)`.
+`∫ E = ∫ u^*ω - (∑ i, ∫₀¹ H_i(t, x_i(t)) dt - ∫₀¹ Hout(t, xout(t)) dt) + ∫ R_K(u)`.
 
 The truncations exhaust the sphere minus its punctures
 (`TauCeti.ThricePuncturedSphere.iUnion_puncturedSphereTruncation`), so the three integrals over
@@ -47,8 +47,8 @@ In the namespace `TauCeti.SmoothTwoForm`:
 
 * `IsNondegenerate.abs_integral_floerEnergyDensity_puncturedSpherePerturbation_truncation_sub_le`:
   the resulting energy bound, uniform in `R` and in the configuration.
-* `IsNondegenerate.neg_sum_add_le_integral_add_of_puncturedSpherePerturbation_truncation`: for a
-  solution of the Floer equation with tame almost complex structures, the area plus the Hamiltonian
+* `IsNondegenerate.neg_sum_add_le_integral_sub_of_puncturedSpherePerturbation_truncation`: for a
+  solution of the Floer equation with tame almost complex structures, the area minus the Hamiltonian
   boundary terms is at least `-(∑ i, B i + Bout)`.
 * `IsNondegenerate.setIntegral_floerEnergyDensity_puncturedSpherePerturbation_le`: for such a
   solution, the energy over any part of `Σ_R` is at most the topological energy on `Σ_R` plus
@@ -65,7 +65,7 @@ In the namespace `TauCeti.SmoothTwoForm`:
   energy density, such as that of a Floer solution for tame structures, is integrable over the
   sphere minus its punctures as soon as the area density is, with no assumption on the ends.
 * `IsNondegenerate.abs_integral_floerEnergyDensity_puncturedSpherePerturbation_sub_le` and
-  `IsNondegenerate.neg_sum_add_le_integral_add_of_puncturedSpherePerturbation`: the resulting
+  `IsNondegenerate.neg_sum_add_le_integral_sub_of_puncturedSpherePerturbation`: the resulting
   energy bound, and the lower bound on the topological energy of a Floer solution, which needs no
   finite-energy hypothesis.
 
@@ -75,7 +75,7 @@ In the namespace `TauCeti.SymplecticForm`, for a symplectic vector space target:
   bound on `Σ_R`, uniform in `R` and in the configuration.
 * `setIntegral_floerEnergyDensity_puncturedSpherePerturbation_le`: for a solution of the Floer
   equation with tame almost complex structures, the energy over any part of `Σ_R` is at most the
-  area plus the Hamiltonian boundary terms plus `∑ i, B i + Bout`.
+  area minus the Hamiltonian boundary terms plus `∑ i, B i + Bout`.
 
 ## References
 
@@ -125,7 +125,7 @@ variable [FiniteDimensional ℝ E] {ω : SmoothTwoForm I M}
 Under the hypotheses of
 `SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_puncturedSpherePerturbation_truncation`,
 if the Hamiltonians are bounded, `|H i| ≤ B i` and `|Hout| ≤ Bout`, then the Floer energy over the
-truncation `Σ_R` differs from the symplectic area plus the Hamiltonian boundary terms by at most
+truncation `Σ_R` differs from the symplectic area minus the Hamiltonian boundary terms by at most
 `∑ i, B i + Bout`, uniformly in `R` and in the configuration of the input ends. -/
 theorem
     IsNondegenerate.abs_integral_floerEnergyDensity_puncturedSpherePerturbation_truncation_sub_le
@@ -143,16 +143,15 @@ theorem
           (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x
             Complex.I) u z) -
-      (∫ z in Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a R,
+      ((∫ z in Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a R,
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
             (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
         smoothTransition (R - 1) * ((∑ i, ∫ t in (0 : ℝ)..1, H i t (u (Complex.equivRealProdCLM
             (c i + a i * zero.cylindricalEndLift (↑R + ↑t * Complex.I))))) -
           ∫ t in (0 : ℝ)..1, Hout t (u (Complex.equivRealProdCLM
-            (inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))))| ≤ ∑ i, B i + Bout := by
-  have hsub (x y z : ℝ) : x + y - z - x - y = -z := by ring
+            (inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I))))))| ≤ ∑ i, B i + Bout := by
   rw [hω.integral_floerEnergyDensity_puncturedSpherePerturbation_truncation hH hHs hHout hHouts ha
-    hsep hout hVo hTV hu hR, hsub, abs_neg]
+    hsep hout hVo hTV hu hR, add_sub_cancel_left]
   -- The supports of the input end data lie in the discs `‖w - c i‖ < ‖a i‖ / 2`.
   obtain ⟨hsep', hout'⟩ := separation_norm_mul_exp_neg_two_pi_div_two hsep hout
   exact ω.abs_setIntegral_hamiltonianCurvature_puncturedSpherePerturbation_le hH hHs hHout hHouts ha
@@ -164,9 +163,9 @@ for a manifold target.** Let `u` solve the Floer equation `(du - X_K)^{0,1} = 0`
 `Σ_R` for almost complex structures `J z` on the tangent spaces `T_{u(z)} M` tamed by the two-form,
 under the hypotheses of
 `IsNondegenerate.abs_integral_floerEnergyDensity_puncturedSpherePerturbation_truncation_sub_le`.
-Since its energy is nonnegative, its symplectic area over `Σ_R` plus the Hamiltonian terms of the
+Since its energy is nonnegative, its symplectic area over `Σ_R` minus the Hamiltonian terms of the
 boundary circles is at least `-(∑ i, B i + Bout)`, whatever the configuration of the input ends. -/
-theorem IsNondegenerate.neg_sum_add_le_integral_add_of_puncturedSpherePerturbation_truncation
+theorem IsNondegenerate.neg_sum_add_le_integral_sub_of_puncturedSpherePerturbation_truncation
     (hω : ω.IsNondegenerate) (hH : ∀ i, Periodic (H i) 1)
     (hHs : ∀ i, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H i))) (hHout : Periodic Hout 1)
     (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry Hout)) (ha : ∀ i, a i ≠ 0)
@@ -188,7 +187,7 @@ theorem IsNondegenerate.neg_sum_add_le_integral_add_of_puncturedSpherePerturbati
     -(∑ i, B i + Bout) ≤
       (∫ z in Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a R,
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
         smoothTransition (R - 1) * ((∑ i, ∫ t in (0 : ℝ)..1, H i t (u (Complex.equivRealProdCLM
             (c i + a i * zero.cylindricalEndLift (↑R + ↑t * Complex.I))))) -
           ∫ t in (0 : ℝ)..1, Hout t (u (Complex.equivRealProdCLM
@@ -208,7 +207,7 @@ bounded by its topological energy, for a manifold target.** Let `u` solve the Fl
 spaces `T_{u(z)} M` tamed by the two-form, under the hypotheses of
 `IsNondegenerate.abs_integral_floerEnergyDensity_puncturedSpherePerturbation_truncation_sub_le`.
 Then the Floer energy of `u` over every subset `S ⊆ Σ_R` is at most its symplectic area over
-`Σ_R` plus the Hamiltonian terms of the boundary circles, plus `∑ i, B i + Bout`, whatever the
+`Σ_R` minus the Hamiltonian terms of the boundary circles, plus `∑ i, B i + Bout`, whatever the
 configuration of the input ends. -/
 theorem IsNondegenerate.setIntegral_floerEnergyDensity_puncturedSpherePerturbation_le
     (hω : ω.IsNondegenerate) (hH : ∀ i, Periodic (H i) 1)
@@ -237,7 +236,7 @@ theorem IsNondegenerate.setIntegral_floerEnergyDensity_puncturedSpherePerturbati
           Complex.I) u z ≤
       (∫ z in Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a R,
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
         smoothTransition (R - 1) * ((∑ i, ∫ t in (0 : ℝ)..1, H i t (u (Complex.equivRealProdCLM
             (c i + a i * zero.cylindricalEndLift (↑R + ↑t * Complex.I))))) -
           ∫ t in (0 : ℝ)..1, Hout t (u (Complex.equivRealProdCLM
@@ -261,7 +260,7 @@ sphere with moving input ends, for a manifold target.** Let `u` be `C¹` off the
 input ends and solve the Floer equation on the truncation `Σ_R`, `R ≥ 1`, for almost complex
 structures tamed by the two-form, under the hypotheses of
 `IsNondegenerate.setIntegral_floerEnergyDensity_puncturedSpherePerturbation_le`, with symplectic
-area over `Σ_R` plus the Hamiltonian terms of the boundary circles at most `A`. Then over every
+area over `Σ_R` minus the Hamiltonian terms of the boundary circles at most `A`. Then over every
 subset `S ⊆ Σ_R` the energy density is integrable and the energy is at most
 `A + (∑ i, B i + Bout)`. -/
 theorem
@@ -285,7 +284,7 @@ theorem
     {A : ℝ}
     (hA : (∫ z in Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a R,
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
         smoothTransition (R - 1) * ((∑ i, ∫ t in (0 : ℝ)..1, H i t (u (Complex.equivRealProdCLM
             (c i + a i * zero.cylindricalEndLift (↑R + ↑t * Complex.I))))) -
           ∫ t in (0 : ℝ)..1, Hout t (u (Complex.equivRealProdCLM
@@ -415,7 +414,7 @@ density integrable there. Suppose the loops `t ↦ u(c i + a i φ₀(R + i t))` 
 input end `i` converge pointwise to loops `x i`, and the loops `t ↦ u(φ_∞(-R + i t))` along the
 circles of the output end converge pointwise to a loop `xout`, as `R → ∞`. Then
 
-`∫ E = ∫ u^*ω + (∑ i, ∫₀¹ H_i(t, x_i(t)) dt - ∫₀¹ Hout(t, xout(t)) dt) - ∫ R_K(u)`,
+`∫ E = ∫ u^*ω - (∑ i, ∫₀¹ H_i(t, x_i(t)) dt - ∫₀¹ Hout(t, xout(t)) dt) + ∫ R_K(u)`,
 
 the integrals over the sphere minus its punctures, the curvature term being integrable. -/
 theorem IsNondegenerate.integral_floerEnergyDensity_puncturedSpherePerturbation
@@ -447,8 +446,8 @@ theorem IsNondegenerate.integral_floerEnergyDensity_puncturedSpherePerturbation
           Complex.I) u z =
       (∫ z in {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i},
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
-        ((∑ i, ∫ t in (0 : ℝ)..1, H i t (x i t)) - ∫ t in (0 : ℝ)..1, Hout t (xout t)) -
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
+        ((∑ i, ∫ t in (0 : ℝ)..1, H i t (x i t)) - ∫ t in (0 : ℝ)..1, Hout t (xout t)) +
         ∫ z in {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i},
           ω.hamiltonianCurvature
             (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x 1)
@@ -467,9 +466,9 @@ theorem IsNondegenerate.integral_floerEnergyDensity_puncturedSpherePerturbation
       Tendsto (fun R ↦ ∫ z in T R, f z) atTop (𝓝 (∫ z in S, f z)) := by
     simpa only [hTS] using tendsto_setIntegral_of_monotone hTm hmono (hTS ▸ hf)
   -- Both sides of the identity on the truncations converge as `R → ∞`.
-  refine tendsto_nhds_unique ((hlim hE).congr' ?_) (((hlim hA).add
+  refine tendsto_nhds_unique ((hlim hE).congr' ?_) (((hlim hA).sub
     (tendsto_smoothTransition_mul_sum_sub_intervalIntegral hHs hHouts ha hsep hout hB hBout
-      hu.continuousOn hx hxout)).sub
+      hu.continuousOn hx hxout)).add
     (hlim (ω.integrableOn_hamiltonianCurvature_puncturedSpherePerturbation hH hHs hHout hHouts ha
       hsep hout hB hBout hu.continuousOn)))
   filter_upwards [eventually_ge_atTop 1] with R hR
@@ -479,7 +478,7 @@ theorem IsNondegenerate.integral_floerEnergyDensity_puncturedSpherePerturbation
 /-- **The energy bound on the whole sphere with moving input ends, for a manifold target.** Under
 the hypotheses of
 `SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_puncturedSpherePerturbation`, the Floer
-energy differs from the symplectic area plus the Hamiltonian terms at the asymptotic loops by at
+energy differs from the symplectic area minus the Hamiltonian terms at the asymptotic loops by at
 most `∑ i, B i + Bout`, uniformly in the configuration of the input ends. -/
 theorem IsNondegenerate.abs_integral_floerEnergyDensity_puncturedSpherePerturbation_sub_le
     (hω : ω.IsNondegenerate) (hH : ∀ i, Periodic (H i) 1)
@@ -508,14 +507,13 @@ theorem IsNondegenerate.abs_integral_floerEnergyDensity_puncturedSpherePerturbat
         (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x 1)
         (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x
           Complex.I) u z) -
-      (∫ z in {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i},
+      ((∫ z in {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i},
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
             (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
-        ((∑ i, ∫ t in (0 : ℝ)..1, H i t (x i t)) - ∫ t in (0 : ℝ)..1, Hout t (xout t))| ≤
+        ((∑ i, ∫ t in (0 : ℝ)..1, H i t (x i t)) - ∫ t in (0 : ℝ)..1, Hout t (xout t)))| ≤
       ∑ i, B i + Bout := by
-  have hsub (x y z : ℝ) : x + y - z - x - y = -z := by ring
   rw [hω.integral_floerEnergyDensity_puncturedSpherePerturbation hH hHs hHout hHouts ha hsep hout
-    hB hBout hu hx hxout hE hA, hsub, abs_neg]
+    hB hBout hu hx hxout hE hA, add_sub_cancel_left]
   obtain ⟨hsep', hout'⟩ := separation_norm_mul_exp_neg_two_pi_div_two hsep hout
   exact ω.abs_setIntegral_hamiltonianCurvature_puncturedSpherePerturbation_le hH hHs hHout hHouts ha
     hsep' hout' hB hBout u _
@@ -571,18 +569,18 @@ theorem IsNondegenerate.integrableOn_floerEnergyDensity_puncturedSpherePerturbat
     (ae_restrict_of_forall_mem hPo.measurableSet fun z hz ↦ ⟨?_, tendsto_const_nhds⟩))
   · exact hω.integrableOn_floerEnergyDensity_puncturedSpherePerturbation_truncation hH hHs hHout
       hHouts hPo (hTP n) hu
-  · -- The energy over `Σ_R` is at most its area plus the Hamiltonian terms of the boundary
+  · -- The energy over `Σ_R` is at most its area minus the Hamiltonian terms of the boundary
     -- circles, up to the bound on the curvature.
     have hR : (1 : ℝ) ≤ n + 1 := by linarith [n.cast_nonneg (α := ℝ)]
     have h := (abs_le.1
       (hω.abs_integral_floerEnergyDensity_puncturedSpherePerturbation_truncation_sub_le hH hHs
         hHout hHouts ha hsep hout hB hBout hPo (hTP n) hu hR)).2
-    rw [sub_sub, sub_le_iff_le_add] at h
+    rw [sub_le_iff_le_add, sub_eq_add_neg (∫ z in T n, _)] at h
     refine h.trans ((add_le_add le_rfl (add_le_add ?_ ?_)).trans_eq (add_comm _ _))
     · exact (le_abs_self _).trans (abs_integral_le_integral_abs.trans (setIntegral_mono_set
         hA.abs (ae_of_all _ fun _ ↦ abs_nonneg _) (Eventually.of_forall (hTP n))))
     · -- The cutoff `smoothTransition (R - 1)` lies in `[0, 1]`.
-      refine (le_abs_self _).trans ?_
+      refine (neg_le_abs _).trans ?_
       rw [abs_mul, abs_of_nonneg (smoothTransition.nonneg _)]
       refine (mul_le_of_le_one_left (abs_nonneg _) (smoothTransition.le_one _)).trans
         ((abs_sub _ _).trans (add_le_add ((Finset.abs_sum_le_sum_abs _ _).trans
@@ -603,9 +601,9 @@ tamed by the two-form, under the hypotheses of
 `SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_puncturedSpherePerturbation` other than
 the integrability of the energy density, which follows
 (`IsNondegenerate.integrableOn_floerEnergyDensity_puncturedSpherePerturbation`). Since its energy
-is nonnegative, its symplectic area plus the Hamiltonian terms at the asymptotic loops is at least
+is nonnegative, its symplectic area minus the Hamiltonian terms at the asymptotic loops is at least
 `-(∑ i, B i + Bout)`, whatever the configuration of the input ends. -/
-theorem IsNondegenerate.neg_sum_add_le_integral_add_of_puncturedSpherePerturbation
+theorem IsNondegenerate.neg_sum_add_le_integral_sub_of_puncturedSpherePerturbation
     (hω : ω.IsNondegenerate) (hH : ∀ i, Periodic (H i) 1)
     (hHs : ∀ i, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (H i))) (hHout : Periodic Hout 1)
     (hHouts : ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry Hout)) (ha : ∀ i, a i ≠ 0)
@@ -635,7 +633,7 @@ theorem IsNondegenerate.neg_sum_add_le_integral_add_of_puncturedSpherePerturbati
     -(∑ i, B i + Bout) ≤
       (∫ z in {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i},
           (SmoothBundleForm.eval₂ ω (u z) (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+            (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
         ((∑ i, ∫ t in (0 : ℝ)..1, H i t (x i t)) - ∫ t in (0 : ℝ)..1, Hout t (xout t)) := by
   have he (z) (hz) := floerEnergyDensity_nonneg hω (hJ z hz) (hfloer z hz)
   have hE₀ := setIntegral_nonneg (μ := volume)
@@ -663,7 +661,7 @@ Hamiltonians `H i` with `|H i| ≤ B i`, such that the discs `‖w - c i‖ < �
 disjoint and lie in the disc `‖w‖ ≤ 2 exp (2π)`, and let the output end have a period-one `C¹`
 Hamiltonian `Hout` with `|Hout| ≤ Bout`. For a map `u` which is `C¹` on an open set containing the
 truncation `Σ_R`, `R ≥ 1`, the Floer energy over `Σ_R` differs from the symplectic area
-`∫ ω(∂ₛu, ∂ₜu)` plus `β(R - 1)` times the Hamiltonian terms of the boundary circles by at most
+`∫ ω(∂ₛu, ∂ₜu)` minus `β(R - 1)` times the Hamiltonian terms of the boundary circles by at most
 `∑ i, B i + Bout`, uniformly in `R` and in the configuration of the input ends. -/
 theorem abs_integral_floerEnergyDensity_puncturedSpherePerturbation_truncation_sub_le
     (ω : SymplecticForm V) (hH : ∀ i, Periodic (H i) 1) (hHs : ∀ i, ContDiff ℝ 1 (uncurry (H i)))
@@ -679,12 +677,13 @@ theorem abs_integral_floerEnergyDensity_puncturedSpherePerturbation_truncation_s
           (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x 1)
           (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x
             Complex.I) u z) -
-      (∫ z in Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a R,
+      ((∫ z in Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a R,
           ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag)) -
         smoothTransition (R - 1) * ((∑ i, ∫ t in (0 : ℝ)..1, H i t (u (Complex.equivRealProdCLM
             (c i + a i * Puncture.zero.cylindricalEndLift (↑R + ↑t * Complex.I))))) -
           ∫ t in (0 : ℝ)..1, Hout t (u (Complex.equivRealProdCLM
-            (Puncture.inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))))| ≤ ∑ i, B i + Bout := by
+            (Puncture.inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I))))))| ≤
+      ∑ i, B i + Bout := by
   have hω := isNondegenerate_constSmooth ω
   have h := hω.abs_integral_floerEnergyDensity_puncturedSpherePerturbation_truncation_sub_le
     hH (fun i ↦ contMDiff_prod_modelWithCornersSelf_iff.2 (hHs i).contMDiff) hHout
@@ -698,7 +697,7 @@ hypotheses of
 `SymplecticForm.abs_integral_floerEnergyDensity_puncturedSpherePerturbation_truncation_sub_le`, let
 `u` solve the Floer equation `(du - X_K)^{0,1} = 0` on the truncation `Σ_R` for almost complex
 structures `J z` tamed by `ω`. Then the Floer energy of `u` over any measurable `Ω ⊆ Σ_R` is at
-most its topological energy on `Σ_R`, the symplectic area plus `β(R - 1)` times the Hamiltonian
+most its topological energy on `Σ_R`, the symplectic area minus `β(R - 1)` times the Hamiltonian
 terms of the boundary circles, plus `∑ i, B i + Bout`. -/
 theorem setIntegral_floerEnergyDensity_puncturedSpherePerturbation_le (ω : SymplecticForm V)
     (hH : ∀ i, Periodic (H i) 1) (hHs : ∀ i, ContDiff ℝ 1 (uncurry (H i)))
@@ -723,7 +722,7 @@ theorem setIntegral_floerEnergyDensity_puncturedSpherePerturbation_le (ω : Symp
         (fun z x ↦ puncturedSpherePerturbation c a H Hout (Complex.equivRealProdCLM.symm z) x
           Complex.I) u z ≤
       (∫ z in Complex.equivRealProdCLM.symm ⁻¹' puncturedSphereTruncation c a R,
-          ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag)) +
+          ω (fderiv ℝ u z stdComplexLineReal) (fderiv ℝ u z stdComplexLineImag)) -
         smoothTransition (R - 1) * ((∑ i, ∫ t in (0 : ℝ)..1, H i t (u (Complex.equivRealProdCLM
             (c i + a i * Puncture.zero.cylindricalEndLift (↑R + ↑t * Complex.I))))) -
           ∫ t in (0 : ℝ)..1, Hout t (u (Complex.equivRealProdCLM

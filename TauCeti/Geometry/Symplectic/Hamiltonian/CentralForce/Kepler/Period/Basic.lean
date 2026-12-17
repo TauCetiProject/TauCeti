@@ -388,7 +388,7 @@ variable [FiniteDimensional ℝ V] {γ : ℝ → V × V}
 centre solves Newton's equations `q' = p / m`, `p' = -(κ / r³) q`, conserves its energy, and has
 nonzero angular momentum. -/
 private theorem kepler_newton (hm : 0 < m) (hκ : 0 < κ)
-    (hγ : ∀ t, HasDerivAt γ ((stdSymplecticForm (V := V)).hamiltonianVectorField
+    (hγ : ∀ t, HasDerivAt γ ((canSymplecticForm (V := V)).hamiltonianVectorField
       (centralForceHamiltonian m fun r ↦ -κ / r) (γ t)) t)
     (hq : ∀ t, (γ t).1 ≠ 0)
     (hE : centralForceHamiltonian m (fun r ↦ -κ / r) (γ 0) = -κ / (2 * a)) :
@@ -398,7 +398,7 @@ private theorem kepler_newton (hm : 0 < m) (hκ : 0 < κ)
       (∀ t, ‖(γ t).2‖ ^ 2 / (2 * m) - κ / ‖(γ t).1‖ = -κ / (2 * a)) ∧
       0 < ‖(γ 0).1‖ ^ 2 * ‖(γ 0).2‖ ^ 2 - ⟪(γ 0).1, (γ 0).2⟫_ℝ ^ 2 := by
   have hU (t : ℝ) := hasDerivAt_kepler_potential κ (norm_ne_zero_iff.2 (hq t))
-  have hγ' (t : ℝ) := stdSymplecticForm_hamiltonianVectorField_centralForceHamiltonian (m := m)
+  have hγ' (t : ℝ) := canSymplecticForm_hamiltonianVectorField_centralForceHamiltonian (m := m)
     (hU t) (hq t) ▸ hγ t
   -- The energy is conserved.
   have hEt (t : ℝ) : centralForceHamiltonian m (fun r ↦ -κ / r) (γ t) = -κ / (2 * a) :=
@@ -428,7 +428,7 @@ for the Runge–Lenz vector `A` of `γ 0`, and let `n = √(κ / (m a³))` be it
 * `p = (m n / (1 - e cos ψ)) (cos ψ Q - sin ψ P)`. -/
 theorem exists_eccentricAnomaly_of_forall_hasDerivAt_kepler (hm : 0 < m) (hκ : 0 < κ)
     (ha : 0 < a)
-    (hγ : ∀ t, HasDerivAt γ ((stdSymplecticForm (V := V)).hamiltonianVectorField
+    (hγ : ∀ t, HasDerivAt γ ((canSymplecticForm (V := V)).hamiltonianVectorField
       (centralForceHamiltonian m fun r ↦ -κ / r) (γ t)) t)
     (hq : ∀ t, (γ t).1 ≠ 0)
     (hE : centralForceHamiltonian m (fun r ↦ -κ / r) (γ 0) = -κ / (2 * a)) {e : ℝ}
@@ -476,7 +476,7 @@ motion of the Kepler problem, a solution of Hamilton's equations for
 `H(q, p) = ‖p‖² / (2m) - κ / ‖q‖` defined for all time and avoiding the centre, with energy
 `-κ / (2a)`. Then `γ` is periodic with period `2π √(m / κ) a^(3/2)`. -/
 theorem periodic_of_forall_hasDerivAt_kepler (hm : 0 < m) (hκ : 0 < κ) (ha : 0 < a)
-    (hγ : ∀ t, HasDerivAt γ ((stdSymplecticForm (V := V)).hamiltonianVectorField
+    (hγ : ∀ t, HasDerivAt γ ((canSymplecticForm (V := V)).hamiltonianVectorField
       (centralForceHamiltonian m fun r ↦ -κ / r) (γ t)) t)
     (hq : ∀ t, (γ t).1 ≠ 0)
     (hE : centralForceHamiltonian m (fun r ↦ -κ / r) (γ 0) = -κ / (2 * a)) :
@@ -512,7 +512,7 @@ distance `‖q‖` to the centre and the pairing `⟪q, p⟫` take their values 
 particular if `γ s = γ 0`, then `s` is a whole multiple of the period `2π √(m / κ) a^(3/2)`.
 For a circular motion both quantities are constant, and the conclusion fails. -/
 theorem exists_int_eq_mul_of_forall_hasDerivAt_kepler (hm : 0 < m) (hκ : 0 < κ) (ha : 0 < a)
-    (hγ : ∀ t, HasDerivAt γ ((stdSymplecticForm (V := V)).hamiltonianVectorField
+    (hγ : ∀ t, HasDerivAt γ ((canSymplecticForm (V := V)).hamiltonianVectorField
       (centralForceHamiltonian m fun r ↦ -κ / r) (γ t)) t)
     (hq : ∀ t, (γ t).1 ≠ 0)
     (hE : centralForceHamiltonian m (fun r ↦ -κ / r) (γ 0) = -κ / (2 * a))

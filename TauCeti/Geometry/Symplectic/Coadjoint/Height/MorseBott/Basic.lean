@@ -18,7 +18,8 @@ import TauCeti.Topology.Algebra.ConstMulAction
 Let `T` be a maximal torus of a compact Lie group `G`, with Lie algebra `𝔱`, let `B` be an
 `Ad`-invariant bilinear form on `𝔤` with trivial left radical, and let `O = G ⧸ G_ν` be the
 coadjoint orbit of `ν = B (e μ)` for `μ ∈ 𝔱`, with its Kirillov–Kostant–Souriau form and orbit map
-`Φ`. For `X ∈ 𝔱` the height `f_X(x) = Φ x (e X)` is a component of the moment map `Φ`. Its
+`Φ`. For `X ∈ 𝔱` the height `f_X(x) = Φ x (e X)` is a component of `Φ`, a moment map of minus the
+KKS form (`Module.Dual.isMomentMap_neg_coadjointOrbitForm`). Its
 critical set is the finite union of the orbits `Z_G(X) · [n_w]` of the Weyl group points under the
 adjoint stabilizer `Z_G(X) = {k | Ad_k X = X}`
 (`TauCeti.Lie.criticalPoints_eq_iUnion_orbit_normalizerQuotientToCoadjointOrbit`), indexed by the
@@ -311,8 +312,8 @@ theorem exists_isNondegenerateCriticalSubmanifold_orbit_criticalPoints [CompactS
     BoundarylessManifold.isInteriorPoint μ)
   set ξ := leftInvariantDerivationLieEquivGroupLieAlgebra (I := I) (G := G)
     BoundarylessManifold.isInteriorPoint X
-  have h := (Module.Dual.isEquivariantMomentMap_coadjointOrbitForm ν).toIsMomentMap
-  have hσ := (Module.Dual.isSymplectic_coadjointOrbitForm ν).isNondegenerate
+  have h := Module.Dual.isMomentMap_neg_coadjointOrbitForm ν
+  have hσ := (Module.Dual.isSymplectic_neg_coadjointOrbitForm ν).isNondegenerate
   have hcrit := h.criticalPoints_eq_fixedPoints hσ ξ
   have : ContMDiffConstSMul 𝓘(ℝ, Subgroup.QuotientModelSpace I
       ((coadjointRepresentation ℝ I G).stabilizer ν)) ∞ G
@@ -431,10 +432,10 @@ theorem exists_isNondegenerateCriticalSubmanifold_orbit_stabilizer [CompactSpace
               (G := G) BoundarylessManifold.isInteriorPoint X))
             ((Subtype.val ∘ (Subtype.val : U → _)) y) :=
   -- `Z_G(X)` is a closed subgroup commuting with `T_X`, with finitely many critical orbits.
-  (Dual.isEquivariantMomentMap_coadjointOrbitForm (B (leftInvariantDerivationLieEquivGroupLieAlgebra
-      (I := I) (G := G) BoundarylessManifold.isInteriorPoint μ))).toIsMomentMap
+  (Dual.isMomentMap_neg_coadjointOrbitForm (B (leftInvariantDerivationLieEquivGroupLieAlgebra
+      (I := I) (G := G) BoundarylessManifold.isInteriorPoint μ)))
     |>.exists_isNondegenerateCriticalSubmanifold_orbit
-      (Dual.isSymplectic_coadjointOrbitForm (B (leftInvariantDerivationLieEquivGroupLieAlgebra
+      (Dual.isSymplectic_neg_coadjointOrbitForm (B (leftInvariantDerivationLieEquivGroupLieAlgebra
         (I := I) (G := G) BoundarylessManifold.isInteriorPoint μ))).isNondegenerate
       (isClosed_stabilizer_continuousAdjointRepresentation (X : LeftInvariantDerivation I G))
       (stabilizer_continuousAdjointRepresentation_eq_centralizer_closedOneParameterSubgroup

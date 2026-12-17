@@ -47,7 +47,7 @@ complex structure, and has zero energy there (in the namespace `TauCeti.Symplect
 hypotheses of the Fredholm theory of PSS planes and of the invariance of their index under the data
 over the disc.
 
-**The formula along one map.** Start from the quadratic model plane of `G = (π / 2) ‖y‖²` along
+**The formula along one map.** Start from the quadratic model plane of `G = -(π / 2) ‖y‖²` along
 the constant map `0`, whose operator has index `0`
 (`TauCeti.SymplecticForm.index_floerConformalSobolevOperator_positive_div_two_mul_norm_sq`) while
 its orbit, the origin, has Conley–Zehnder index `-n`
@@ -117,26 +117,30 @@ variable {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℂ F] [FiniteDim
 attribute [local instance] InnerProductSpace.complexToReal
 
 omit [InnerProductSpace ℂ F] [FiniteDimensional ℂ F] in
-/-- The quadratic model Hamiltonian `(π / 2) ‖y‖²` has period one. -/
+/-- The quadratic model Hamiltonian `-(π / 2) ‖y‖²` has period one. -/
 private theorem periodic_pi_div_two_mul_norm_sq :
-    Periodic (fun (_ : ℝ) (y : F) ↦ π / 2 * ‖y‖ ^ 2) 1 :=
+    Periodic (fun (_ : ℝ) (y : F) ↦ -π / 2 * ‖y‖ ^ 2) 1 :=
   fun _ ↦ rfl
 
 omit [FiniteDimensional ℂ F] in
-/-- The quadratic model Hamiltonian `(π / 2) ‖y‖²` is jointly smooth. -/
+/-- The quadratic model Hamiltonian `-(π / 2) ‖y‖²` is jointly smooth. -/
 private theorem contDiff_uncurry_pi_div_two_mul_norm_sq {n : WithTop ℕ∞} :
-    ContDiff ℝ n (uncurry fun (_ : ℝ) (y : F) ↦ π / 2 * ‖y‖ ^ 2) :=
+    ContDiff ℝ n (uncurry fun (_ : ℝ) (y : F) ↦ -π / 2 * ‖y‖ ^ 2) :=
   contDiff_uncurry_div_two_mul_norm_sq ℂ contDiff_const
 
-/-- `π` is not a multiple of `2π`, so the origin is a nondegenerate orbit of `(π / 2) ‖y‖²`. -/
+/-- `π` is not a multiple of `2π`, so the origin is a nondegenerate orbit of `-(π / 2) ‖y‖²`. -/
 private theorem pi_ne_two_pi_mul_intCast : ∀ k : ℤ, π ≠ 2 * π * k :=
   ne_mul_intCast_of_mem_Ioo two_pi_pos (m := 0)
     ⟨by simpa using pi_pos, by simpa using (by linarith [pi_pos] : π < 2 * π)⟩
 
+/-- `-π` is not a multiple of `2π` either. -/
+private theorem neg_pi_ne_two_pi_mul_intCast (k : ℤ) : -π ≠ 2 * π * k :=
+  fun hk ↦ pi_ne_two_pi_mul_intCast (-k) (by push_cast; linarith)
+
 /-- **The interpolating cylinder from the origin to an orbit.** Let `y` be a nondegenerate
 one-periodic orbit of a period-one, jointly `C³` Hamiltonian `H` with globally Lipschitz suspended
 vector field. Along the interpolating cylinder `v(s, t) = β(s) y(t)` from `0` to `y`, the
-coefficient field of the continuation datum from `(π / 2) ‖y‖²` to `H` with the structure `i`
+coefficient field of the continuation datum from `-(π / 2) ‖y‖²` to `H` with the structure `i`
 is bounded, and the realization `D_v : W^{1,2}(ℝ × S¹, F) → L²` of its linearized operator is
 Fredholm, of index `CZ(H, y) - CZ(0) = n + CZ(H, y)`. -/
 private theorem isFredholm_and_index_loopInterpolation_zero {H : ℝ → F → ℝ} (hH : Periodic H 1)
@@ -149,37 +153,38 @@ private theorem isFredholm_and_index_loopInterpolation_zero {H : ℝ → F → �
       ((imInnerSymplecticForm F).timeDependentHamiltonianFlow H hL 0 1) (y 0)) :
     (∃ B, ∀ ζ, ‖(imInnerSymplecticForm F).floerJetCoeff
       (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (continuationHomotopy (fun _ y ↦ π / 2 * ‖y‖ ^ 2) H)
+      (fun _ _ ↦ 0) (continuationHomotopy (fun _ y ↦ -π / 2 * ‖y‖ ^ 2) H)
       (loopInterpolation (fun _ ↦ 0) y) ζ‖ ≤ B) ∧
     ((imInnerSymplecticForm F).floerSobolevOperator 2
       (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (continuationHomotopy (fun _ y ↦ π / 2 * ‖y‖ ^ 2) H)
+      (fun _ _ ↦ 0) (continuationHomotopy (fun _ y ↦ -π / 2 * ‖y‖ ^ 2) H)
       (loopInterpolation (fun _ ↦ 0) y)).IsFredholm ∧
     (((imInnerSymplecticForm F).floerSobolevOperator 2
       (fun _ _ ↦ (AlmostComplexStructure.ofComplexModule F).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (continuationHomotopy (fun _ y ↦ π / 2 * ‖y‖ ^ 2) H)
+      (fun _ _ ↦ 0) (continuationHomotopy (fun _ y ↦ -π / 2 * ‖y‖ ^ 2) H)
       (loopInterpolation (fun _ ↦ 0) y)).index : ℝ) =
       Module.finrank ℂ F + (imInnerSymplecticForm F).orbitConleyZehnderIndex
         (hHs.of_le (by norm_num)) (continuous_iff_continuousAt.2 fun t ↦ (hy t).continuousAt) := by
   have hx₀ (t : ℝ) : HasDerivAt (fun _ : ℝ ↦ (0 : F))
-      ((imInnerSymplecticForm F).hamiltonianVectorField (fun y : F ↦ π / 2 * ‖y‖ ^ 2) 0) t :=
-    hasDerivAt_const_zero_hamiltonianVectorField_mul_norm_sq (π / 2) t
+      ((imInnerSymplecticForm F).hamiltonianVectorField (fun y : F ↦ -π / 2 * ‖y‖ ^ 2) 0) t :=
+    hasDerivAt_const_zero_hamiltonianVectorField_mul_norm_sq (-π / 2) t
   obtain ⟨hB, hD, hind⟩ :=
     exists_bound_and_isFredholm_and_index_floerSobolevOperator_loopInterpolation _
       imInnerSymplecticForm_apply (lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq _)
       contDiff_uncurry_pi_div_two_mul_norm_sq periodic_pi_div_two_mul_norm_sq hL hHs hH hx₀
       (fun _ ↦ rfl)
       (isNondegenerateFixedPt_timeDependentHamiltonianFlow_div_two_mul_norm_sq_zero (G := F)
-        (lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (π / 2))
-        pi_ne_two_pi_mul_intCast) hy hyp hnd
-  -- The origin has Conley–Zehnder index `-n`, since `0 < π / 2 < π`.
+        (lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (-π / 2))
+        neg_pi_ne_two_pi_mul_intCast) hy hyp hnd
+  -- The origin has Conley–Zehnder index `-n`, since `-π < -π / 2 < 0`.
   have hCZ₀ : (imInnerSymplecticForm F).orbitConleyZehnderIndex
       (contDiff_uncurry_pi_div_two_mul_norm_sq (n := 2))
       (continuous_iff_continuousAt.2 fun t ↦ (hx₀ t).continuousAt) =
         -(Module.finrank ℂ F : ℝ) := by
-    rw [orbitConleyZehnderIndex_mul_norm_sq_of_mem_Ioo (k := 0)
-      ⟨by simpa using pi_pos, by simpa using (by linarith [pi_pos] : π / 2 < π)⟩]
-    simp
+    rw [orbitConleyZehnderIndex_mul_norm_sq_of_mem_Ioo (k := -1)
+      ⟨by push_cast; linarith [pi_pos], by push_cast; linarith [pi_pos]⟩]
+    push_cast
+    ring
   refine ⟨hB, hD, ?_⟩
   rw [hind, hCZ₀]
   ring
@@ -251,7 +256,7 @@ private theorem index_continuationPerturbation_eq_of_comp_realChart_eq {G H : �
 is a `C³` map `w` of the plane with `w ∘ φ = y` beyond a height `T ≥ 1`, along which the operator
 of the positive PSS plane for `H` with the complex structure `i` has index `n + CZ(H, y)`. The map
 `w` glues the interpolating cylinder from `0` to `y` into the end of the constant map `0` of the
-quadratic model plane of `(π / 2) ‖y‖²`, along a long neck. -/
+quadratic model plane of `-(π / 2) ‖y‖²`, along a long neck. -/
 private theorem exists_index_floerConformalSobolevOperator_eq_finrank_add {H : ℝ → F → ℝ}
     (hH : Periodic H 1) (hHs : ContDiff ℝ 4 (uncurry H)) {L : ℝ≥0}
     (hL : LipschitzWith L ((imInnerSymplecticForm F).timeDependentHamiltonianSuspension H))
@@ -273,8 +278,8 @@ private theorem exists_index_floerConformalSobolevOperator_eq_finrank_add {H : �
           (hHs.of_le (by norm_num))
           (continuous_iff_continuousAt.2 fun t ↦ (hy t).continuousAt) := by
   have hHs₂ : ContDiff ℝ 2 (uncurry H) := hHs.of_le (by norm_num)
-  have hGp : Periodic (fun (_ : ℝ) (y : F) ↦ π / 2 * ‖y‖ ^ 2) 1 := periodic_pi_div_two_mul_norm_sq
-  have hGs₂ : ContDiff ℝ 2 (uncurry fun (_ : ℝ) (y : F) ↦ π / 2 * ‖y‖ ^ 2) :=
+  have hGp : Periodic (fun (_ : ℝ) (y : F) ↦ -π / 2 * ‖y‖ ^ 2) 1 := periodic_pi_div_two_mul_norm_sq
+  have hGs₂ : ContDiff ℝ 2 (uncurry fun (_ : ℝ) (y : F) ↦ -π / 2 * ‖y‖ ^ 2) :=
     contDiff_uncurry_pi_div_two_mul_norm_sq
   have hyc : ContDiff ℝ 3 y :=
     contDiff_of_hasDerivAt_hamiltonianVectorField _ (n := 2) (hHs.of_le (by norm_num)) hy
@@ -282,7 +287,7 @@ private theorem exists_index_floerConformalSobolevOperator_eq_finrank_add {H : �
     contDiff_loopInterpolation contDiff_const hyc
   have h0p : Periodic (fun _ : ℝ ↦ (0 : F)) 1 := fun _ ↦ rfl
   have hvp := periodic_loopInterpolation h0p hyp
-  -- The quadratic model plane of `(π / 2) ‖y‖²` along the constant map `0` has index `0`.
+  -- The quadratic model plane of `-(π / 2) ‖y‖²` along the constant map `0` has index `0`.
   have hD₀ := isFredholm_floerConformalSobolevOperator_positive_div_two_mul_norm_sq (F := F)
     pi_ne_two_pi_mul_intCast
   have hind₀ := index_floerConformalSobolevOperator_positive_div_two_mul_norm_sq (F := F) pi_pos

@@ -574,7 +574,8 @@ theorem mpullback_coe_levelSubMulAction_apply_eq_zero_of_mem_orbitTangent
     obtain ⟨ξ, -, hξ⟩ :=
       (h.map_mfderiv_coe_orbitTangent_levelSubMulAction hreg hn d z).le ⟨u, hu, rfl⟩
     rw [SmoothForm.eval₂_mpullback, ← ContinuousLinearMap.coe_coe, ← hξ,
-      InfinitesimalAction.eval_apply, ← h.differential_apply_eq_eval₂]
+      InfinitesimalAction.eval_apply, SmoothBundleForm.eval₂_swap, neg_eq_zero,
+      ← h.differential_apply_eq_eval₂]
     exact LinearMap.congr_fun
       ((h.range_mfderiv_coe_levelSubMulAction hreg hn z).le ⟨w, rfl⟩) ξ
   intro v j hj

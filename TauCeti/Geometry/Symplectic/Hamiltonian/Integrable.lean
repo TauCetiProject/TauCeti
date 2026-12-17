@@ -21,8 +21,8 @@ import TauCeti.Geometry.Symplectic.Hamiltonian.Manifold.Naturality
 /-!
 # First integrals and completely integrable systems
 
-Let `σ` be a nondegenerate two-form on a manifold `M`, with the conventions `ι_{X_f} σ = df` and
-`{f, g} = σ(X_f, X_g) = df(X_g)`. A function `g` is a **first integral** of a Hamiltonian `f`
+Let `σ` be a nondegenerate two-form on a manifold `M`, with the conventions `ι_{X_f} σ = -df` and
+`{f, g} = σ(X_f, X_g) = dg(X_f)`. A function `g` is a **first integral** of a Hamiltonian `f`
 when `{g, f} = 0` (`TauCeti.SmoothTwoForm.IsFirstIntegral`), that is when `g` is stationary along
 the Hamiltonian vector field `X_f`. A first integral which is differentiable at every point of an
 integral curve of `X_f` is constant along that curve
@@ -174,7 +174,7 @@ theorem IsNondegenerate.isFirstIntegral_poissonBracket [FiniteDimensional ℝ E]
 /-- A first integral of `f` is a function stationary along the Hamiltonian vector field of `f`. -/
 theorem isFirstIntegral_iff_mvfderiv :
     σ.IsFirstIntegral f g ↔ ∀ x, mvfderiv I g x (σ.hamiltonianVectorField f x) = 0 := by
-  simp only [isFirstIntegral_iff, σ.poissonBracket_eq_mvfderiv]
+  simp only [isFirstIntegral_iff, σ.poissonBracket_eq_neg_mvfderiv, neg_eq_zero]
 
 /-- **Conservation of first integrals.** A first integral `g` of `f`, differentiable along an
 integral curve of the Hamiltonian vector field of `f` on an interval of times (or any
@@ -199,11 +199,11 @@ theorem IsFirstIntegral.apply_eq_of_isMIntegralCurve (hg : σ.IsFirstIntegral f 
 
 /-- **Evolution of an observable.** Along an integral curve `γ` of the Hamiltonian vector field of
 `f`, a function `g` differentiable at `γ t` evolves by the Poisson bracket:
-`d/dt g (γ t) = {g, f} (γ t)`. -/
+`d/dt g (γ t) = {f, g} (γ t)`. -/
 theorem hasDerivAt_comp_of_isMIntegralCurveAt {γ : ℝ → M} {t : ℝ}
     (hγ : IsMIntegralCurveAt γ (σ.hamiltonianVectorField f) t)
     (hg : MDifferentiableAt I 𝓘(ℝ) g (γ t)) :
-    HasDerivAt (g ∘ γ) (σ.poissonBracket g f (γ t)) t := by
+    HasDerivAt (g ∘ γ) (σ.poissonBracket f g (γ t)) t := by
   rw [σ.poissonBracket_eq_mvfderiv]
   exact Manifold.hasDerivAt_comp_curve hg hγ.hasMFDerivAt
 
@@ -303,7 +303,7 @@ theorem ker_mfderiv_le_ker_iff (hx : IsRegularPoint I 𝓘(ℝ, ι → ℝ) F x)
   rw [hσ.ker_mfderiv_eq_span_hamiltonianVectorField hx (h.poissonBracket_eq_zero · · x)
     h.two_mul_card_eq_finrank, Submodule.span_le, Set.range_subset_iff]
   simp only [SetLike.mem_coe, LinearMap.mem_ker, ContinuousLinearMap.coe_coe,
-    σ.poissonBracket_eq_neg_mvfderiv, neg_eq_zero]
+    σ.poissonBracket_eq_mvfderiv]
 
 /-- A Hamiltonian `f` of which every integral `F_i` is a first integral has, at each regular
 point `x`, a differential vanishing on the kernel of `dF_x`. -/

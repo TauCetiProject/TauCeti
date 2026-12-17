@@ -14,20 +14,20 @@ public import TauCeti.Geometry.Symplectic.Hamiltonian.HoferNorm
 Let `ω` be a nondegenerate two-form on a finite-dimensional manifold `M` and `H₀`, `H₁` two `C¹`
 time-dependent Hamiltonians. Along a solution `u` of the Floer equation for the continuation
 homotopy from `H₀` to `H₁` (`TauCeti.Floer.continuationHomotopy`), with almost complex structures
-tamed by `ω`, the capped action at the `H₁` end exceeds the capped action at the `H₀` end, with
-the cap carried along the cylinder, by at most `∫₀¹ h` for any bound `H₀ - H₁ ≤ h`
+tamed by `ω`, the capped action at the `H₀` end, with the cap carried along the cylinder, exceeds
+the capped action at the `H₁` end by at most `∫₀¹ h` for any bound `H₁ - H₀ ≤ h`
 (`SmoothTwoForm.IsNondegenerate.cylinderAction_le_cylinderAction_add_of_continuationHomotopy`).
 This file reads off the two consequences for the action filtration.
 
-* **Monotone homotopies preserve the action.** If `H₀ ≤ H₁` on `[0, 1] × M`, the action does not
-  increase from the `H₀` end to the `H₁` end
+* **Monotone homotopies preserve the action.** If `H₁ ≤ H₀` on `[0, 1] × M`, the action at the
+  `H₀` end is at most the action at the `H₁` end
   (`SmoothTwoForm.IsNondegenerate.cylinderAction_le_cylinderAction_of_continuationHomotopy_of_le`),
   so a continuation map along a monotone homotopy preserves the action filtration.
 * **General homotopies shift the action by at most the Hofer norm.** On a compact manifold the
-  best bound is `h(t) = max_x (H₀ - H₁)(t, x)`, so the action increases by at most the positive
-  part `E⁺(H₀ - H₁) = ∫₀¹ max_x (H₀ - H₁)(t, x) dt` of the Hofer norm
-  (`TauCeti.SmoothTwoForm.IsNondegenerate.cylinderAction_le_cylinderAction_add_hoferPlus`), and
-  so by at most the Hofer norm `‖H₀ - H₁‖` whenever `H₀ - H₁` is nonpositive somewhere at each
+  best bound is `h(t) = max_x (H₁ - H₀)(t, x)`, so the action at the `H₀` end exceeds that at the
+  `H₁` end by at most the positive part `E⁺(H₁ - H₀) = ∫₀¹ max_x (H₁ - H₀)(t, x) dt` of the Hofer
+  norm (`TauCeti.SmoothTwoForm.IsNondegenerate.cylinderAction_le_cylinderAction_add_hoferPlus`),
+  and so by at most the Hofer norm `‖H₁ - H₀‖` whenever `H₁ - H₀` is nonpositive somewhere at each
   time, as for two Hamiltonians normalized to have the same mean, or agreeing at some point
   (`TauCeti.SmoothTwoForm.IsNondegenerate.cylinderAction_le_cylinderAction_add_hoferNorm`).
 
@@ -38,11 +38,11 @@ compactness and counting of continuation cylinders are not treated here.
 ## Main results
 
 * `SmoothTwoForm.IsNondegenerate.cylinderAction_le_cylinderAction_of_continuationHomotopy_of_le`:
-  monotone homotopies do not increase the capped action.
+  monotone homotopies preserve the capped action filtration.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.cylinderAction_le_cylinderAction_add_hoferPlus`: the
-  action increases by at most `E⁺(H₀ - H₁)`.
+  action shift is at most `E⁺(H₁ - H₀)`.
 * `TauCeti.SmoothTwoForm.IsNondegenerate.cylinderAction_le_cylinderAction_add_hoferNorm`: the
-  action increases by at most `‖H₀ - H₁‖`.
+  action shift is at most `‖H₁ - H₀‖`.
 
 ## References
 
@@ -68,12 +68,12 @@ variable {E HM M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topologica
   [IsManifold I (⊤ : ℕ∞) M] [FiniteDimensional ℝ E] {ω : SmoothTwoForm I M} {H₀ H₁ : ℝ → M → ℝ}
   {u v : ℝ × ℝ → M} {a b : ℝ}
 
-/-- **Monotone homotopies do not increase the capped action.** Let `ω` be a nondegenerate two-form
-on a finite-dimensional manifold and `H₀ ≤ H₁` on `[0, 1] × M` two `C¹` time-dependent
+/-- **Monotone homotopies preserve the capped action filtration.** Let `ω` be a nondegenerate
+two-form on a finite-dimensional manifold and `H₁ ≤ H₀` on `[0, 1] × M` two `C¹` time-dependent
 Hamiltonians. If `u` solves the Floer equation `∂_s u + J_z (∂_t u - X_{H_z}(u)) = 0` for the
 continuation homotopy from `H₀` to `H₁` on `[a, b] × [0, 1]`, with `a ≤ 0 ≤ 1 ≤ b` and almost
 complex structures `J z` tamed by `ω`, and `v` is a `C¹` map with `v(0, ·) = u(b, ·)`, then
-`A_{H₁}(γ_b, v) ≤ A_{H₀}(γ_a, w # v)` for the capped action `TauCeti.cylinderAction`, where
+`A_{H₀}(γ_a, w # v) ≤ A_{H₁}(γ_b, v)` for the capped action `TauCeti.cylinderAction`, where
 `w # v` glues `u`, rescaled from `[a, b]` to `[0, 1]`, to `v`. -/
 theorem IsNondegenerate.cylinderAction_le_cylinderAction_of_continuationHomotopy_of_le
     (hω : ω.IsNondegenerate)
@@ -85,22 +85,22 @@ theorem IsNondegenerate.cylinderAction_le_cylinderAction_of_continuationHomotopy
     (hfloer : ∀ z ∈ Icc a b ×ˢ Icc 0 1, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal +
       J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -
         ω.hamiltonianVectorField (continuationHomotopy H₀ H₁ z) (u z)) = 0)
-    (hle : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x, H₀ t x ≤ H₁ t x) :
-    cylinderAction ω.val H₁ v ≤
-      cylinderAction ω.val H₀ (rectangleTrans (u ∘ Prod.map (fun s ↦ a + (b - a) * s) id) v) := by
+    (hle : ∀ t ∈ Icc (0 : ℝ) 1, ∀ x, H₁ t x ≤ H₀ t x) :
+    cylinderAction ω.val H₀ (rectangleTrans (u ∘ Prod.map (fun s ↦ a + (b - a) * s) id) v) ≤
+      cylinderAction ω.val H₁ v := by
   simpa using hω.cylinderAction_le_cylinderAction_add_of_continuationHomotopy hH₀ hH₁ hu ha hb
     hv hv₀ J hJ hfloer (h := fun _ ↦ 0) (fun t ht x ↦ sub_nonpos.2 (hle t ht x))
     integrableOn_zero
 
 variable [CompactSpace M]
 
-/-- **The action shift of a continuation cylinder is at most `E⁺(H₀ - H₁)`.** Let `ω` be a
+/-- **The action shift of a continuation cylinder is at most `E⁺(H₁ - H₀)`.** Let `ω` be a
 nondegenerate two-form on a compact finite-dimensional manifold and `H₀`, `H₁` two `C¹`
 time-dependent Hamiltonians. If `u` solves the Floer equation for the continuation homotopy from
 `H₀` to `H₁` on `[a, b] × [0, 1]`, with `a ≤ 0 ≤ 1 ≤ b` and almost complex structures tamed by
 `ω`, and `v` is a `C¹` map with `v(0, ·) = u(b, ·)`, then
-`A_{H₁}(γ_b, v) ≤ A_{H₀}(γ_a, w # v) + E⁺(H₀ - H₁)`, where
-`E⁺(H₀ - H₁) = ∫₀¹ max_x (H₀ - H₁)(t, x) dt` (`TauCeti.hoferPlus`). -/
+`A_{H₀}(γ_a, w # v) ≤ A_{H₁}(γ_b, v) + E⁺(H₁ - H₀)`, where
+`E⁺(H₁ - H₀) = ∫₀¹ max_x (H₁ - H₀)(t, x) dt` (`TauCeti.hoferPlus`). -/
 theorem IsNondegenerate.cylinderAction_le_cylinderAction_add_hoferPlus (hω : ω.IsNondegenerate)
     (hH₀ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H₀))
     (hH₁ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H₁)) (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
@@ -110,10 +110,9 @@ theorem IsNondegenerate.cylinderAction_le_cylinderAction_add_hoferPlus (hω : ω
     (hfloer : ∀ z ∈ Icc a b ×ˢ Icc 0 1, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal +
       J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -
         ω.hamiltonianVectorField (continuationHomotopy H₀ H₁ z) (u z)) = 0) :
-    cylinderAction ω.val H₁ v ≤
-      cylinderAction ω.val H₀ (rectangleTrans (u ∘ Prod.map (fun s ↦ a + (b - a) * s) id) v) +
-        hoferPlus (H₀ - H₁) := by
-  have hc : Continuous (uncurry (H₀ - H₁)) := hH₀.continuous.sub hH₁.continuous
+    cylinderAction ω.val H₀ (rectangleTrans (u ∘ Prod.map (fun s ↦ a + (b - a) * s) id) v) ≤
+      cylinderAction ω.val H₁ v + hoferPlus (H₁ - H₀) := by
+  have hc : Continuous (uncurry (H₁ - H₀)) := hH₁.continuous.sub hH₀.continuous
   rw [hoferPlus_def]
   exact hω.cylinderAction_le_cylinderAction_add_of_continuationHomotopy hH₀ hH₁ hu ha hb hv hv₀ J
     hJ hfloer (fun t _ x ↦ (hc.uncurry_left t).le_ciSup_of_compactSpace x)
@@ -121,9 +120,9 @@ theorem IsNondegenerate.cylinderAction_le_cylinderAction_add_hoferPlus (hω : ω
 
 /-- **The action shift of a continuation cylinder is at most the Hofer norm.** Under the hypotheses
 of `TauCeti.SmoothTwoForm.IsNondegenerate.cylinderAction_le_cylinderAction_add_hoferPlus`, if
-moreover at every time `t ∈ [0, 1]` there is a point `x` with `H₀(t, x) ≤ H₁(t, x)`, for instance
+moreover at every time `t ∈ [0, 1]` there is a point `x` with `H₁(t, x) ≤ H₀(t, x)`, for instance
 because `H₀` and `H₁` are normalized to have the same mean or agree at some point, then
-`A_{H₁}(γ_b, v) ≤ A_{H₀}(γ_a, w # v) + ‖H₀ - H₁‖` for the Hofer norm `TauCeti.hoferNorm`. -/
+`A_{H₀}(γ_a, w # v) ≤ A_{H₁}(γ_b, v) + ‖H₁ - H₀‖` for the Hofer norm `TauCeti.hoferNorm`. -/
 theorem IsNondegenerate.cylinderAction_le_cylinderAction_add_hoferNorm (hω : ω.IsNondegenerate)
     (hH₀ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H₀))
     (hH₁ : ContMDiff (𝓘(ℝ).prod I) 𝓘(ℝ) 1 (uncurry H₁)) (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) I 1 u)
@@ -133,11 +132,10 @@ theorem IsNondegenerate.cylinderAction_le_cylinderAction_add_hoferNorm (hω : ω
     (hfloer : ∀ z ∈ Icc a b ×ˢ Icc 0 1, mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal +
       J z (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag -
         ω.hamiltonianVectorField (continuationHomotopy H₀ H₁ z) (u z)) = 0)
-    (hsign : ∀ t ∈ Icc (0 : ℝ) 1, ∃ x, H₀ t x ≤ H₁ t x) :
-    cylinderAction ω.val H₁ v ≤
-      cylinderAction ω.val H₀ (rectangleTrans (u ∘ Prod.map (fun s ↦ a + (b - a) * s) id) v) +
-        hoferNorm (H₀ - H₁) := by
-  have hle := hoferPlus_le_hoferNorm (H := H₀ - H₁) fun t ht ↦
+    (hsign : ∀ t ∈ Icc (0 : ℝ) 1, ∃ x, H₁ t x ≤ H₀ t x) :
+    cylinderAction ω.val H₀ (rectangleTrans (u ∘ Prod.map (fun s ↦ a + (b - a) * s) id) v) ≤
+      cylinderAction ω.val H₁ v + hoferNorm (H₁ - H₀) := by
+  have hle := hoferPlus_le_hoferNorm (H := H₁ - H₀) fun t ht ↦
     (hsign t ht).imp fun _ hx ↦ sub_nonpos.2 hx
   linarith [hω.cylinderAction_le_cylinderAction_add_hoferPlus hH₀ hH₁ hu ha hb hv hv₀ J hJ hfloer]
 

@@ -14,7 +14,7 @@ public import TauCeti.Geometry.Symplectic.Manifold.DuistermaatHeckman.BasicForm
 # The Duistermaat–Heckman variation of reduced classes
 
 Let a Lie group `G` act smoothly on a manifold `M` preserving a closed two-form `σ`, with moment
-map `μ : M → 𝔤*` for the fundamental vector fields, `ι_{ξ_M} σ = d μ_ξ`. Let `G` also act freely
+map `μ : M → 𝔤*` for the fundamental vector fields, `ι_{ξ_M} σ = -d μ_ξ`. Let `G` also act freely
 and properly on a boundaryless manifold `P`, and let `Φ : P × [0, 1] → M` be a smooth
 `G`-equivariant homotopy along which `μ` moves linearly from `c₀` to `c₁`,
 
@@ -27,7 +27,7 @@ two-forms with `π^* ω_i = Φ_i^* σ` for the orbit projection `π : P → B` a
 `Φ_i = Φ (·, i)`.
 
 This file proves that they differ by a curvature term and an exact form. Let `α` be a
-`G`-invariant one-form on `P` with `α(ξ_P) = -(c₁ - c₀)(ξ)` on every fundamental vector field, and
+`G`-invariant one-form on `P` with `α(ξ_P) = (c₁ - c₀)(ξ)` on every fundamental vector field, and
 let `F` be the two-form on `B` with `π^* F = d α`, which exists and is closed
 (`ProperSMul.existsUnique_mpullback_quotientMk_eq_mextDerivₗ`). Then
 
@@ -39,8 +39,8 @@ for a one-form `γ` on `B`
 (`TauCeti.SmoothTwoForm.IsMomentMap.deRhamCohomology_mk_eq_add`). The proof compares two invariant
 one-forms on `P` taking the same constant values on the fundamental vector fields: `α`, and the
 homotopy operator `η = h (Φ^* σ)`, which is `G`-invariant because `Φ` is equivariant and `σ` is
-invariant, takes the value `η(ξ_P) = -(c₁ - c₀)(ξ)`
-(`TauCeti.SmoothTwoForm.IsMomentMap.homotopyOperator_mpullback_apply_eq_neg`) and satisfies
+invariant, takes the value `η(ξ_P) = (c₁ - c₀)(ξ)`
+(`TauCeti.SmoothTwoForm.IsMomentMap.homotopyOperator_mpullback_apply_eq`) and satisfies
 `d η = π^* (ω₁ - ω₀)` (`TauCeti.SmoothForm.mpullback_sub_eq_mextDeriv_homotopyOperator`), as
 collected in `TauCeti.SmoothTwoForm.IsMomentMap.exists_mpullback_eq_add_mextDerivₗ`. Their
 difference `η - α` is basic, so it descends to a one-form `γ` on `B`, and `d γ` is the difference of
@@ -49,16 +49,16 @@ the two descended exterior derivatives
 
 The one-form `α` comes from a connection. For a connection form `A` of the principal bundle of
 orbits `P → B`, read on `P` as `A_P` with `A_P(ξ_P) = -ξ`
-(`ProperSMul.orbitConnectionForm`), and a value `c₁ - c₀` fixed by the coadjoint action, as for
-every value of a torus, the pairing `α = ⟨c₁ - c₀, A_P⟩` is such a one-form, and `d α` is the
-pairing `⟨c₁ - c₀, F_A⟩` with the curvature of `A_P`. Hence
+(`ProperSMul.orbitConnectionForm`), and a value `c₀ - c₁` fixed by the coadjoint action, as for
+every value of a torus, the pairing `α = ⟨c₀ - c₁, A_P⟩` is such a one-form, and `d α` is the
+pairing `⟨c₀ - c₁, F_A⟩` with the curvature of `A_P`. Hence
 
-`ω₁ = ω₀ + ⟨c₁ - c₀, F_A⟩ + d γ`,  `[ω₁] = [ω₀] + [⟨c₁ - c₀, F_A⟩]`
+`ω₁ = ω₀ + ⟨c₀ - c₁, F_A⟩ + d γ`,  `[ω₁] = [ω₀] + [⟨c₀ - c₁, F_A⟩]`
 
 (`TauCeti.SmoothTwoForm.IsMomentMap.exists_eq_add_add_mextDerivₗ_of_isConnectionForm`,
 `TauCeti.SmoothTwoForm.IsMomentMap.deRhamCohomology_mk_eq_add_of_isConnectionForm`). This is the
-Duistermaat–Heckman variation `[ω_{c₁}] = [ω_{c₀}] + ⟨c₁ - c₀, [F]⟩` of the reduced symplectic
-classes. The sign is that of the convention `ι_{ξ_M} σ = d μ_ξ` for the left action and of the
+Duistermaat–Heckman variation `[ω_{c₁}] = [ω_{c₀}] + ⟨c₀ - c₁, [F]⟩` of the reduced symplectic
+classes. The sign is that of the convention `ι_{ξ_M} σ = -d μ_ξ` for the left action and of the
 connection `A_P(ξ_P) = -ξ`, which is `A(ξ^right) = ξ` for the principal right action
 `p · g = g⁻¹ • p`. Neither nondegeneracy of `σ` nor compactness of `P` is used, and the
 identification of the levels with `P` through `Φ` is a hypothesis.
@@ -66,11 +66,11 @@ identification of the levels with `P` through `Φ` is a hypothesis.
 ## Main results
 
 * `TauCeti.SmoothTwoForm.IsMomentMap.exists_eq_add_add_mextDerivₗ`: `ω₁ = ω₀ + F + d γ` for the
-  descended exterior derivative `F` of an invariant one-form with `α(ξ_P) = -(c₁ - c₀)(ξ)`.
+  descended exterior derivative `F` of an invariant one-form with `α(ξ_P) = (c₁ - c₀)(ξ)`.
 * `TauCeti.SmoothTwoForm.IsMomentMap.deRhamCohomology_mk_eq_add`: `[ω₁] = [ω₀] + [F]`.
 * `TauCeti.SmoothTwoForm.IsMomentMap.exists_eq_add_add_mextDerivₗ_of_isConnectionForm`,
   `TauCeti.SmoothTwoForm.IsMomentMap.deRhamCohomology_mk_eq_add_of_isConnectionForm`: the same with
-  `F` the descended curvature pairing `⟨c₁ - c₀, F_A⟩` of a connection form.
+  `F` the descended curvature pairing `⟨c₀ - c₁, F_A⟩` of a connection form.
 
 ## References
 
@@ -116,7 +116,7 @@ properly on `P`, and let `Φ : P × [0, 1] → M` be a smooth `G`-equivariant ho
 moves linearly from `c₀` to `c₁`. Let `ω₀` and `ω₁` be two-forms on the orbit space `P ⧸ G` whose
 pullbacks along the orbit projection `π` are the pullbacks of `σ` along the end slices of `Φ`, and
 let `F` be the two-form on `P ⧸ G` with `π^* F = d α` for a `G`-invariant one-form `α` on `P`
-pairing every fundamental vector field `ξ_P` with `-(c₁ - c₀)(ξ)`. Then `ω₁ = ω₀ + F + d γ` for a
+pairing every fundamental vector field `ξ_P` with `(c₁ - c₀)(ξ)`. Then `ω₁ = ω₀ + F + d γ` for a
 one-form `γ` on `P ⧸ G`. -/
 theorem exists_eq_add_add_mextDerivₗ
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G J M) μ) (hσ : σ.IsClosed)
@@ -127,7 +127,7 @@ theorem exists_eq_add_add_mextDerivₗ
     (hΦG : ∀ (g : G) p t, Φ (g • p, t) = g • Φ (p, t)) {α : SmoothForm I' P ℝ 1}
     (hαinv : ∀ g : G, SmoothForm.mpullback (fun p : P ↦ g • p)
       (ContMDiffSMul.contMDiff_const_smul (I := I) (I' := I') g) α = α)
-    (hα : ∀ p ξ, α.val p ![fundamentalVectorField I' ξ p] = -(c₁ - c₀) ξ) :
+    (hα : ∀ p ξ, α.val p ![fundamentalVectorField I' ξ p] = (c₁ - c₀) ξ) :
     letI := orbitRelQuotientChartedSpace I G I' P
     ∀ {ω₀ ω₁ F : SmoothForm 𝓘(ℝ, QuotientModelSpace E E') (MulAction.orbitRel.Quotient G P) ℝ 2},
       SmoothForm.mpullback (Quotient.mk (MulAction.orbitRel G P))
@@ -142,7 +142,7 @@ theorem exists_eq_add_add_mextDerivₗ
         ω₁ = ω₀ + F + mextDerivₗ _ 1 γ := by
   let _ := orbitRelQuotientChartedSpace I G I' P
   intro ω₀ ω₁ F h₀ h₁ hF
-  -- The invariant one-form `η = h (Φ^* σ)`, which pairs `ξ_P` with `-(c₁ - c₀)(ξ)`, like `α`.
+  -- The invariant one-form `η = h (Φ^* σ)`, which pairs `ξ_P` with `(c₁ - c₀)(ξ)`, like `α`.
   obtain ⟨η, hηinv, hη, hΦη⟩ := h.exists_mpullback_eq_add_mextDerivₗ hσ hσinv hΦ hΦμ hΦG
   -- `d η = π^* (ω₁ - ω₀)`, by the homotopy formula.
   have hdη : SmoothForm.mpullback (Quotient.mk (MulAction.orbitRel G P))
@@ -151,8 +151,7 @@ theorem exists_eq_add_add_mextDerivₗ
     rw [map_sub, h₀, h₁, hΦη, add_sub_cancel_left]
   -- `η - α` descends to `γ`, and `ω₁ - ω₀ = F + d γ`.
   obtain ⟨γ, -, hγ⟩ := exists_mpullback_quotientMk_eq_sub_and_eq_add_mextDerivₗ hαinv hηinv
-    (fun p ξ ↦ (hα p ξ).trans (LinearMap.neg_apply _ _).symm)
-    (fun p ξ ↦ (hη p ξ).trans (LinearMap.neg_apply (c₁ - c₀) ξ).symm) hF hdη
+    hα hη hF hdη
   exact ⟨γ, by rw [add_assoc, ← hγ, add_sub_cancel]⟩
 
 /-- **The Duistermaat–Heckman variation of reduced classes.** In the setting of
@@ -167,7 +166,7 @@ theorem deRhamCohomology_mk_eq_add
     (hΦG : ∀ (g : G) p t, Φ (g • p, t) = g • Φ (p, t)) {α : SmoothForm I' P ℝ 1}
     (hαinv : ∀ g : G, SmoothForm.mpullback (fun p : P ↦ g • p)
       (ContMDiffSMul.contMDiff_const_smul (I := I) (I' := I') g) α = α)
-    (hα : ∀ p ξ, α.val p ![fundamentalVectorField I' ξ p] = -(c₁ - c₀) ξ) :
+    (hα : ∀ p ξ, α.val p ![fundamentalVectorField I' ξ p] = (c₁ - c₀) ξ) :
     letI := orbitRelQuotientChartedSpace I G I' P
     ∀ {ω₀ ω₁ F : SmoothForm 𝓘(ℝ, QuotientModelSpace E E') (MulAction.orbitRel.Quotient G P) ℝ 2}
       (hω₀ : ω₀ ∈ closedForms 𝓘(ℝ, QuotientModelSpace E E') _ 2)
@@ -201,9 +200,9 @@ variable {A : letI := orbitRelQuotientChartedSpace I G I' P
 
 /-- **The Duistermaat–Heckman variation by the curvature of a connection.** In the setting of
 `TauCeti.SmoothTwoForm.IsMomentMap.exists_eq_add_add_mextDerivₗ`, let `A` be a connection form of
-the principal bundle of orbits `P → P ⧸ G`, read on `P` as `A_P`, and suppose `c₁ - c₀` is fixed
+the principal bundle of orbits `P → P ⧸ G`, read on `P` as `A_P`, and suppose `c₀ - c₁` is fixed
 by the coadjoint action, as for every value of a torus. If `F` is the two-form on `P ⧸ G` whose
-pullback is the pairing `⟨c₁ - c₀, F_A⟩` of `c₁ - c₀` with the curvature of `A_P`, then
+pullback is the pairing `⟨c₀ - c₁, F_A⟩` of `c₀ - c₁` with the curvature of `A_P`, then
 `ω₁ = ω₀ + F + d γ` for a one-form `γ` on `P ⧸ G`. -/
 theorem exists_eq_add_add_mextDerivₗ_of_isConnectionForm
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G J M) μ) (hσ : σ.IsClosed)
@@ -217,7 +216,7 @@ theorem exists_eq_add_add_mextDerivₗ_of_isConnectionForm
       haveI := contMDiffFiberBundle_orbitRelFiber (I := I) (G := G) (I' := I') (M := P)
       PrincipalBundle.IsConnectionForm A)
     (hβ : ∀ a b : GroupLieAlgebra I G, β a b = ⁅a, b⁆)
-    (hc : ∀ g : G, Lie.coadjointRepresentation ℝ I G g (c₁ - c₀) = c₁ - c₀) :
+    (hc : ∀ g : G, Lie.coadjointRepresentation ℝ I G g (c₀ - c₁) = c₀ - c₁) :
     letI := orbitRelQuotientChartedSpace I G I' P
     ∀ {ω₀ ω₁ F : SmoothForm 𝓘(ℝ, QuotientModelSpace E E') (MulAction.orbitRel.Quotient G P) ℝ 2},
       SmoothForm.mpullback (Quotient.mk (MulAction.orbitRel G P))
@@ -228,22 +227,23 @@ theorem exists_eq_add_add_mextDerivₗ_of_isConnectionForm
         SmoothForm.mpullback (fun p ↦ Φ (p, 1)) (hΦ.comp (contMDiff_id.prodMk contMDiff_const)) σ →
       SmoothForm.mpullback (Quotient.mk (MulAction.orbitRel G P))
           (contMDiff_quotientMk (I := I) (G := G) (I' := I') (M := P)) F =
-        SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap (c₁ - c₀))
+        SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap (c₀ - c₁))
           (gaugeCurvature β (orbitConnectionForm A)) →
       ∃ γ : SmoothForm 𝓘(ℝ, QuotientModelSpace E E') (MulAction.orbitRel.Quotient G P) ℝ 1,
         ω₁ = ω₀ + F + mextDerivₗ _ 1 γ := by
   let _ := orbitRelQuotientChartedSpace I G I' P
   intro ω₀ ω₁ F h₀ h₁ hF
   rw [Lie.mapCoeff_gaugeCurvature_eq_mextDerivₗ hβ hc] at hF
-  -- The pairing `⟨c₁ - c₀, A_P⟩` is invariant and pairs `ξ_P` with `-(c₁ - c₀)(ξ)`.
+  -- The pairing `⟨c₀ - c₁, A_P⟩` is invariant and pairs `ξ_P` with `(c₁ - c₀)(ξ)`.
   exact exists_eq_add_add_mextDerivₗ h hσ hσinv hΦ hΦμ hΦG
     (fun g ↦ mpullback_smul_mapCoeff_orbitConnectionForm hA (hc g))
-    (mapCoeff_orbitConnectionForm_apply_fundamentalVectorField hA (c₁ - c₀)) h₀ h₁ hF
+    (fun p ξ ↦ (mapCoeff_orbitConnectionForm_apply_fundamentalVectorField hA (c₀ - c₁) p ξ).trans
+      (by simp)) h₀ h₁ hF
 
 /-- **The Duistermaat–Heckman variation of reduced classes by the curvature of a connection.** In
 the setting of `TauCeti.SmoothTwoForm.IsMomentMap.exists_eq_add_add_mextDerivₗ_of_isConnectionForm`,
 the de Rham classes of the reduced forms satisfy `[ω₁] = [ω₀] + [F]`, where `F` descends the
-curvature pairing `⟨c₁ - c₀, F_A⟩`. -/
+curvature pairing `⟨c₀ - c₁, F_A⟩`. -/
 theorem deRhamCohomology_mk_eq_add_of_isConnectionForm
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G J M) μ) (hσ : σ.IsClosed)
     (hσinv : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
@@ -256,7 +256,7 @@ theorem deRhamCohomology_mk_eq_add_of_isConnectionForm
       haveI := contMDiffFiberBundle_orbitRelFiber (I := I) (G := G) (I' := I') (M := P)
       PrincipalBundle.IsConnectionForm A)
     (hβ : ∀ a b : GroupLieAlgebra I G, β a b = ⁅a, b⁆)
-    (hc : ∀ g : G, Lie.coadjointRepresentation ℝ I G g (c₁ - c₀) = c₁ - c₀) :
+    (hc : ∀ g : G, Lie.coadjointRepresentation ℝ I G g (c₀ - c₁) = c₀ - c₁) :
     letI := orbitRelQuotientChartedSpace I G I' P
     ∀ {ω₀ ω₁ F : SmoothForm 𝓘(ℝ, QuotientModelSpace E E') (MulAction.orbitRel.Quotient G P) ℝ 2}
       (hω₀ : ω₀ ∈ closedForms 𝓘(ℝ, QuotientModelSpace E E') _ 2)
@@ -270,7 +270,7 @@ theorem deRhamCohomology_mk_eq_add_of_isConnectionForm
         SmoothForm.mpullback (fun p ↦ Φ (p, 1)) (hΦ.comp (contMDiff_id.prodMk contMDiff_const)) σ →
       SmoothForm.mpullback (Quotient.mk (MulAction.orbitRel G P))
           (contMDiff_quotientMk (I := I) (G := G) (I' := I') (M := P)) F =
-        SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap (c₁ - c₀))
+        SmoothForm.mapCoeff (F := E) (LinearMap.toContinuousLinearMap (c₀ - c₁))
           (gaugeCurvature β (orbitConnectionForm A)) →
       deRhamCohomology.mk _ 2 ⟨ω₁, hω₁⟩ =
         deRhamCohomology.mk _ 2 ⟨ω₀, hω₀⟩ + deRhamCohomology.mk _ 2 ⟨F, hFc⟩ := by
@@ -279,7 +279,8 @@ theorem deRhamCohomology_mk_eq_add_of_isConnectionForm
   rw [Lie.mapCoeff_gaugeCurvature_eq_mextDerivₗ hβ hc] at hF
   exact deRhamCohomology_mk_eq_add h hσ hσinv hΦ hΦμ hΦG
     (fun g ↦ mpullback_smul_mapCoeff_orbitConnectionForm hA (hc g))
-    (mapCoeff_orbitConnectionForm_apply_fundamentalVectorField hA (c₁ - c₀)) hω₀ hω₁ hFc h₀ h₁ hF
+    (fun p ξ ↦ (mapCoeff_orbitConnectionForm_apply_fundamentalVectorField hA (c₀ - c₁) p ξ).trans
+      (by simp)) hω₀ hω₁ hFc h₀ h₁ hF
 
 end ConnectionForm
 

@@ -17,10 +17,10 @@ import TauCeti.Geometry.Symplectic.Floer.StripAction.Asymptotic
 # Hamiltonian chords of a function on the base from the zero section to itself
 
 Let `M` be a manifold without boundary modelled on a finite-dimensional space, with cotangent
-bundle `π : T*M → M`, Liouville form `λ` and canonical symplectic form `ω = -dλ`, and let `g` be a
+bundle `π : T*M → M`, Liouville form `λ` and canonical symplectic form `ω = dλ`, and let `g` be a
 `C²` function on `M`. The zero section `0_M`, taken twice, with the Hamiltonian `H = g ∘ π` is the
 Hamiltonian model of the Floer complex of `0_M` and the graph of `-dg`. With the convention
-`ι_{X_H} ω = dH` the Hamiltonian flow of `g ∘ π` translates each fibre,
+`ι_{X_H} ω = -dH` the Hamiltonian flow of `g ∘ π` translates each fibre,
 `φ_t(x, p) = (x, p - t dg_x)` (`TauCeti.CotangentBundle.flowOf_hamiltonianVectorField_comp_proj`),
 so the time-one map carries the zero section onto the graph of `d(-g)`
 (`TauCeti.CotangentBundle.flowOf_one_hamiltonianVectorField_comp_proj_comp_zeroSection`). For
@@ -36,7 +36,7 @@ that complex, their actions, and the energy of the strips between them.
   (`TauCeti.CotangentBundle.mem_criticalPoints_and_eqOn_of_forall_hasMFDerivAt`).
   Conversely, the constant path at the zero covector over a critical point is a chord
   (`TauCeti.CotangentBundle.hasMFDerivAt_const_zeroSection_of_mem_criticalPoints`).
-* **Actions.** Take the primitive `-λ` of `ω` and the primitive `0` of `-λ` along the zero section,
+* **Actions.** Take the primitive `λ` of `ω` and the primitive `0` of `λ` along the zero section,
   as in the convention of `TauCeti.lagrangianPathAction`. Then the chord over the critical point `x`
   has action `-g(x)`
   (`TauCeti.CotangentBundle.lagrangianPathAction_eq_neg_of_forall_hasMFDerivAt`): `λ` integrates to
@@ -48,9 +48,9 @@ that complex, their actions, and the energy of the strips between them.
   covector over a critical point of `g`
   (`TauCeti.CotangentBundle.isLagrangianPathActionCritical_zeroSection_iff`).
 * **Energy.** A Floer strip of `g ∘ π` with boundary on the zero section, converging in `C¹` at its
-  ends to chords over `p` and `q`, has energy `g(q) - g(p)`
+  ends to chords over `p` and `q`, has energy `g(p) - g(q)`
   (`TauCeti.CotangentBundle.lintegral_floerEnergyDensity_eq_sub_of_forall_hasMFDerivAt`), and
-  `g(p) < g(q)` when `p ≠ q`
+  `g(q) < g(p)` when `p ≠ q`
   (`TauCeti.CotangentBundle.apply_lt_apply_of_ne_of_forall_hasMFDerivAt`).
 * **Nondegeneracy.** A chord is nondegenerate when the time-one map carries the tangent space of the
   zero section at its start to a complement of the tangent space of the zero section at its end.
@@ -74,8 +74,8 @@ In the namespace `TauCeti.CotangentBundle`:
   over a critical point is a chord.
 * `lagrangianPathAction_eq_neg_of_forall_hasMFDerivAt`: the chord over `x` has action `-g(x)`.
 * `lintegral_floerEnergyDensity_eq_sub_of_forall_hasMFDerivAt`: a Floer strip from the chord over
-  `p` to the chord over `q` has energy `g(q) - g(p)`.
-* `apply_lt_apply_of_ne_of_forall_hasMFDerivAt`: such a strip with `p ≠ q` has `g(p) < g(q)`.
+  `p` to the chord over `q` has energy `g(p) - g(q)`.
+* `apply_lt_apply_of_ne_of_forall_hasMFDerivAt`: such a strip with `p ≠ q` has `g(q) < g(p)`.
 * `isLagrangianPathActionCritical_zeroSection_iff`: the critical points of the action of paths
   from the zero section to itself are the constant paths at the zero covectors over critical
   points.
@@ -133,13 +133,12 @@ theorem hasMFDerivAt_const_zeroSection_of_mem_criticalPoints
     ContinuousLinearMap.smulRight_zero]
   exact hasMFDerivAt_const _ _
 
-/-- `-λ` pulls back to `0 = d0` along the zero section. -/
-private theorem mpullback_zeroSection_neg_liouvilleForm :
+/-- `λ` pulls back to `0 = d0` along the zero section. -/
+private theorem mpullback_zeroSection_liouvilleForm :
     mpullback I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))
       (zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ))
-      (-liouvilleForm I M).val = mextDeriv (RoughForm.ofFunction I (0 : M → ℝ)) := by
-  rw [NegMemClass.coe_neg, map_neg, isExactLagrangianMap_zeroSection.mpullback_eq,
-    mextDeriv_ofFunction_zero, neg_zero]
+      (liouvilleForm I M).val = mextDeriv (RoughForm.ofFunction I (0 : M → ℝ)) :=
+  isExactLagrangianMap_zeroSection.mpullback_eq
 
 omit [FiniteDimensional ℝ E] in
 /-- The time-independent Hamiltonian `g ∘ π` of a `C²` function `g` on `M` is `C¹` in time and
@@ -193,8 +192,8 @@ theorem mem_criticalPoints_and_eqOn_of_forall_hasMFDerivAt (hg : ContMDiff I �
 
 /-- **The action of a chord from the zero section to itself.** Let `g` be a `C²` function on `M`.
 A Hamiltonian chord `γ` of `g ∘ π` from the zero covector `0_x` to the zero covector `0_y` has
-action `-g(x)`, for the primitive `-λ` of the canonical symplectic form and the primitive `0` of
-`-λ` along the zero section. -/
+action `-g(x)`, for the primitive `λ` of the canonical symplectic form and the primitive `0` of
+`λ` along the zero section. -/
 theorem lagrangianPathAction_eq_neg_of_forall_hasMFDerivAt (hg : ContMDiff I 𝓘(ℝ) 2 g)
     {γ : ℝ → CotangentBundle I M}
     (h₀ : γ 0 = zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x)
@@ -202,12 +201,12 @@ theorem lagrangianPathAction_eq_neg_of_forall_hasMFDerivAt (hg : ContMDiff I �
     (hγ : ∀ t ∈ Icc (0 : ℝ) 1, HasMFDerivAt 𝓘(ℝ, ℝ) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) γ t
       ((1 : ℝ →L[ℝ] ℝ).smulRight
         ((symplecticForm I M).hamiltonianVectorField (g ∘ TotalSpace.proj) (γ t)))) :
-    lagrangianPathAction (-liouvilleForm I M).val 0 0 (fun _ ↦ g ∘ TotalSpace.proj) γ x y =
+    lagrangianPathAction (liouvilleForm I M).val 0 0 (fun _ ↦ g ∘ TotalSpace.proj) γ x y =
       -g x := by
   obtain ⟨-, -, hγx⟩ := mem_criticalPoints_and_eqOn_of_forall_hasMFDerivAt hg h₀ h₁ hγ
   -- On `[0, 1]` the chord is the constant path at `0_x`, along which `λ` integrates to `0` and
   -- `g ∘ π` takes the value `g x`.
-  have hpath : pathIntegral (-liouvilleForm I M).val γ 0 1 = 0 := by
+  have hpath : pathIntegral (liouvilleForm I M).val γ 0 1 = 0 := by
     rw [pathIntegral_congr_of_eqOn_uIoo
       (hγx.mono (by simpa using Ioo_subset_Icc_self (a := (0 : ℝ)) (b := 1))),
       pathIntegral_const_curve]
@@ -224,7 +223,7 @@ function on `M`, and `u` a `C²` Floer strip of `g ∘ π` in `T*M` with boundar
 `ℝ × [0, 1]` for almost complex structures `J_z` tamed by the canonical symplectic form. If the
 paths `u(s, ·)` converge in `C¹` to Hamiltonian chords `x₀` from `0_p₀` to `0_p₁` as `s → -∞` and
 `x₁` from `0_q₀` to `0_q₁` as `s → ∞`, where `p₀`, `p₁`, `q₀` and `q₁` are the limits of the lifts
-`c₀` and `c₁`, then the energy of `u` is `g(q₀) - g(p₀)`. -/
+`c₀` and `c₁`, then the energy of `u` is `g(p₀) - g(q₀)`. -/
 theorem lintegral_floerEnergyDensity_eq_sub_of_forall_hasMFDerivAt (hg : ContMDiff I 𝓘(ℝ) 2 g)
     {u : ℝ × ℝ → CotangentBundle I M} (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 2 u)
     {c₀ c₁ : ℝ → M} (hc₀ : ContMDiff 𝓘(ℝ, ℝ) I 1 c₀) (hc₁ : ContMDiff 𝓘(ℝ, ℝ) I 1 c₁)
@@ -264,23 +263,23 @@ theorem lintegral_floerEnergyDensity_eq_sub_of_forall_hasMFDerivAt (hg : ContMDi
     ∫⁻ z in (univ : Set ℝ) ×ˢ Icc 0 1,
         ENNReal.ofReal ((symplecticForm I M).floerEnergyDensity (fun _ _ ↦ 0)
           (fun _ ↦ g ∘ TotalSpace.proj) u z) =
-      ENNReal.ofReal (g q₀ - g p₀) := by
+      ENNReal.ofReal (g p₀ - g q₀) := by
   have hσ := (isSymplectic_symplecticForm (I := I) (M := M)).isNondegenerate
   have hi : MDifferentiable I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))
       (zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ)) :=
     mdifferentiable_zeroSection ℝ _
   have hf : ContMDiff I 𝓘(ℝ) 1 (0 : M → ℝ) := contMDiff_const
-  have hL := mpullback_zeroSection_neg_liouvilleForm (I := I) (M := M)
-  rw [hσ.lintegral_floerEnergyDensity_eq_lagrangianPathAction_sub mextDeriv_neg_liouvilleForm
+  have hL := mpullback_zeroSection_liouvilleForm (I := I) (M := M)
+  rw [hσ.lintegral_floerEnergyDensity_eq_lagrangianPathAction_sub mextDeriv_liouvilleForm
     (contMDiff_uncurry_const_comp_proj hg) hu hi hf hL hc₀ hi hf hL hc₁
     hu₀ hu₁ J hJ hfloer hlim₀ hlim₁ hp₀ hp₁ hq₀ hq₁,
     lagrangianPathAction_eq_neg_of_forall_hasMFDerivAt hg hx₀₀ hx₀₁ hx₀,
     lagrangianPathAction_eq_neg_of_forall_hasMFDerivAt hg hx₁₀ hx₁₁ hx₁, neg_sub_neg]
 
-/-- **Floer strips between distinct chords increase `g`.** Under the hypotheses of
+/-- **Floer strips between distinct chords decrease `g`.** Under the hypotheses of
 `TauCeti.CotangentBundle.lintegral_floerEnergyDensity_eq_sub_of_forall_hasMFDerivAt`, if the
 chords at the two ends of the strip start over different points `p₀ ≠ q₀`, then
-`g(p₀) < g(q₀)`: the action `-g` strictly decreases along the strip. -/
+`g(q₀) < g(p₀)`: the action `-g` strictly increases along the strip. -/
 theorem apply_lt_apply_of_ne_of_forall_hasMFDerivAt (hg : ContMDiff I 𝓘(ℝ) 2 g)
     {u : ℝ × ℝ → CotangentBundle I M} (hu : ContMDiff 𝓘(ℝ, ℝ × ℝ) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 2 u)
     {c₀ c₁ : ℝ → M} (hc₀ : ContMDiff 𝓘(ℝ, ℝ) I 1 c₀) (hc₁ : ContMDiff 𝓘(ℝ, ℝ) I 1 c₁)
@@ -317,14 +316,14 @@ theorem apply_lt_apply_of_ne_of_forall_hasMFDerivAt (hg : ContMDiff I 𝓘(ℝ) 
     (hx₁ : ∀ t ∈ Icc (0 : ℝ) 1, HasMFDerivAt 𝓘(ℝ, ℝ) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) x₁ t
       ((1 : ℝ →L[ℝ] ℝ).smulRight
         ((symplecticForm I M).hamiltonianVectorField (g ∘ TotalSpace.proj) (x₁ t))))
-    (hne : p₀ ≠ q₀) : g p₀ < g q₀ := by
+    (hne : p₀ ≠ q₀) : g q₀ < g p₀ := by
   have hσ := (isSymplectic_symplecticForm (I := I) (M := M)).isNondegenerate
   have hi : MDifferentiable I (I.prod 𝓘(ℝ, E →L[ℝ] ℝ))
       (zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ)) :=
     mdifferentiable_zeroSection ℝ _
   have hf : ContMDiff I 𝓘(ℝ) 1 (0 : M → ℝ) := contMDiff_const
-  have hL := mpullback_zeroSection_neg_liouvilleForm (I := I) (M := M)
-  have h := hσ.lagrangianPathAction_lt_lagrangianPathAction mextDeriv_neg_liouvilleForm
+  have hL := mpullback_zeroSection_liouvilleForm (I := I) (M := M)
+  have h := hσ.lagrangianPathAction_lt_lagrangianPathAction mextDeriv_liouvilleForm
     (contMDiff_uncurry_const_comp_proj hg) hu hi hf hL hc₀ hi hf hL hc₁
     hu₀ hu₁ J hJ hfloer hlim₀ hlim₁ hp₀ hp₁ hq₀ hq₁
     ⟨0, left_mem_Icc.2 zero_le_one, by
@@ -338,14 +337,14 @@ variable [I.Boundaryless]
 /-- **The critical points of the action of paths from the zero section to itself.** Let `g` be a
 `C²` function on a manifold without boundary modelled on a finite-dimensional space, and `γ` a
 `C²` path in `T*M` from the zero covector `0_x` to the zero covector `0_y`. Then `γ` is a critical
-point of the action of `g ∘ π` for paths from the zero section to itself, with the primitive `-λ`
+point of the action of `g ∘ π` for paths from the zero section to itself, with the primitive `λ`
 of the canonical symplectic form and the primitive `0` along the zero section, exactly when `x` is
 a critical point of `g`, `y = x`, and `γ` is constant at `0_x` on `[0, 1]`. -/
 theorem isLagrangianPathActionCritical_zeroSection_iff (hg : ContMDiff I 𝓘(ℝ) 2 g)
     {γ : ℝ → CotangentBundle I M} (hγ : ContMDiff 𝓘(ℝ, ℝ) (I.prod 𝓘(ℝ, E →L[ℝ] ℝ)) 2 γ)
     (h₀ : γ 0 = zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) x)
     (h₁ : γ 1 = zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ) y) :
-    IsLagrangianPathActionCritical I I (-liouvilleForm I M).val 0 0
+    IsLagrangianPathActionCritical I I (liouvilleForm I M).val 0 0
         (zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ))
         (zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ))
         (fun _ ↦ g ∘ TotalSpace.proj) γ x y ↔
@@ -357,8 +356,8 @@ theorem isLagrangianPathActionCritical_zeroSection_iff (hg : ContMDiff I 𝓘(�
       (zeroSection (E →L[ℝ] ℝ) (fun x : M ↦ TangentSpace I x →L[ℝ] ℝ)) :=
     mdifferentiable_zeroSection ℝ _
   have hf : ContMDiff I 𝓘(ℝ) 1 (0 : M → ℝ) := contMDiff_const
-  have hL := mpullback_zeroSection_neg_liouvilleForm (I := I) (M := M)
-  rw [hσ.isLagrangianPathActionCritical_iff mextDeriv_neg_liouvilleForm
+  have hL := mpullback_zeroSection_liouvilleForm (I := I) (M := M)
+  rw [hσ.isLagrangianPathActionCritical_iff mextDeriv_liouvilleForm
     (contMDiff_uncurry_const_comp_proj hg) hi hf hL hi hf hL hγ h₀ h₁]
   refine ⟨mem_criticalPoints_and_eqOn_of_forall_hasMFDerivAt hg h₀ h₁, ?_⟩
   rintro ⟨hx, -, hγx⟩ t ht

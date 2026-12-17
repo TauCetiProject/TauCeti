@@ -18,7 +18,7 @@ with end sign `ε`, given by a period-one Hamiltonian `H` with `|H| ≤ B`. The
 Piunikhin–Salamon–Schwarz maps, and the unit cycle of the pair-of-pants product, count solutions
 `u : ℂ → M` of `(du - X_K)^{0,1} = 0` that converge along the end to a one-periodic orbit `x₁` of
 the end Hamiltonian `ε H(ε t)`. This file proves that a sequence `uₖ` of such solutions, with
-capped end actions `aₖ` bounded by `ε aₖ ≤ A`, converges along one subsequence to a broken
+capped end actions `aₖ` bounded by `-ε aₖ ≤ A`, converges along one subsequence to a broken
 configuration: a solution `v` on the plane, off finitely many bubbling points, followed along the
 end by a chain of Floer cylinders of the end data running from the end orbit of `v` to `x₁`
 (in the namespace `TauCeti.SmoothTwoForm.IsNondegenerate`,
@@ -102,7 +102,7 @@ following property.
 
 Let `uₖ` be smooth solutions on the plane of the Floer equation for `J(z, u)` and the perturbation
 of `p` given by `H`, whose end loops, each capped by the disc of the plane that it bounds, have
-capped actions converging to `aₖ` with `ε aₖ ≤ A`, and whose readings `uₖ(ℓ(s, 0))` converge,
+capped actions converging to `aₖ` with `-ε aₖ ≤ A`, and whose readings `uₖ(ℓ(s, 0))` converge,
 measured through `e`, to a one-periodic orbit `x₁` of `ε H(ε t)` as `s → ∞`. Then along one
 subsequence `φ`:
 
@@ -153,7 +153,7 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_comp_realChart_po
       (∀ k, Tendsto (fun R ↦ cappedLoopAction ω.val H (fun t ↦ u k (equivRealProdCLM
         (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) (u k ∘ p.endDisc R)) atTop
           (𝓝 (a k))) →
-      (∀ k, p.endSign * a k ≤ A) →
+      (∀ k, -(p.endSign * a k) ≤ A) →
       ∀ ⦃x₁ : ℝ → M⦄, x₁ ∈ periodicSolutions
         (fun t ↦ ω.hamiltonianVectorField (fun y ↦ p.endSign * H (p.endSign * t) y)) 1 →
       (∀ k, Tendsto (fun s ↦ e (u k (realChart positive.cylindricalEndLift (s, 0)))) atTop

@@ -44,7 +44,7 @@ the Hamiltonian vector field of the restriction of `J` is this rotation
 the bracket of the restrictions of `H` and `J` is the ambient bracket
 `{H, J}(q, p) = dH (R q, R p) = ⟪p, R p⟫ + (R q)₃ = 0`
 (`TauCeti.SmoothTwoForm.IsNondegenerate.poissonBracket_comp_of_mem_range`,
-`TauCeti.stdSymplecticForm_poissonBracket_sphericalPendulumHamiltonian_angularMomentum`,
+`TauCeti.canSymplecticForm_poissonBracket_sphericalPendulumHamiltonian_angularMomentum`,
 `TauCeti.poissonBracket_sphericalPendulumHamiltonian_angularMomentum_comp_subtypeVal`).
 
 The critical points of `F = (H, J)` on the phase space all have vertical momentum `p₃ = 0`
@@ -110,13 +110,13 @@ noncomputable def sphericalPendulumSymplecticForm :
     SmoothTwoForm 𝓘(ℝ, Fin 4 → ℝ) sphericalPendulumPhaseSpace :=
   SmoothForm.mpullback (Subtype.val : sphericalPendulumPhaseSpace → _)
     isSmoothEmbedding_coe_sphericalPendulumPhaseSpace.contMDiff
-    (stdSymplecticForm (V := EuclideanSpace ℝ (Fin 3))).constSmooth
+    (canSymplecticForm (V := EuclideanSpace ℝ (Fin 3))).constSmooth
 
 theorem sphericalPendulumSymplecticForm_def :
     sphericalPendulumSymplecticForm =
       SmoothForm.mpullback (Subtype.val : sphericalPendulumPhaseSpace → _)
         isSmoothEmbedding_coe_sphericalPendulumPhaseSpace.contMDiff
-        (stdSymplecticForm (V := EuclideanSpace ℝ (Fin 3))).constSmooth :=
+        (canSymplecticForm (V := EuclideanSpace ℝ (Fin 3))).constSmooth :=
   (rfl)
 
 /-- The symplectic form of the spherical pendulum evaluates as `ω₀` on the tangent images in
@@ -124,7 +124,7 @@ theorem sphericalPendulumSymplecticForm_def :
 theorem eval₂_sphericalPendulumSymplecticForm (x : sphericalPendulumPhaseSpace)
     (v w : TangentSpace 𝓘(ℝ, Fin 4 → ℝ) x) :
     SmoothBundleForm.eval₂ sphericalPendulumSymplecticForm x v w =
-      stdSymplecticForm
+      canSymplecticForm
         (mfderiv 𝓘(ℝ, Fin 4 → ℝ) 𝓘(ℝ, EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3))
           Subtype.val x v)
         (mfderiv 𝓘(ℝ, Fin 4 → ℝ) 𝓘(ℝ, EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3))
@@ -138,7 +138,7 @@ map through `(q, p)`, `q ≠ 0`, is a symplectic subspace of `ℝ³ × ℝ³`: i
 only in zero. -/
 theorem isSymplectic_ker_fderiv_sphericalPendulumConstraint
     {x : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)} (hx : x.1 ≠ 0) :
-    (stdSymplecticForm (V := EuclideanSpace ℝ (Fin 3))).IsSymplectic
+    (canSymplecticForm (V := EuclideanSpace ℝ (Fin 3))).IsSymplectic
       (fderiv ℝ sphericalPendulumConstraint x).ker := by
   have hker (v : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)) :
       v ∈ (fderiv ℝ sphericalPendulumConstraint x).ker ↔
@@ -165,7 +165,7 @@ theorem isSymplectic_ker_fderiv_sphericalPendulumConstraint
 its standard symplectic form. -/
 theorem isSymplecticSubmanifoldEmbedding_coe_sphericalPendulumPhaseSpace :
     (SymplecticForm.isNondegenerate_constSmooth
-      (stdSymplecticForm (V := EuclideanSpace ℝ (Fin 3)))).IsSymplecticSubmanifoldEmbedding
+      (canSymplecticForm (V := EuclideanSpace ℝ (Fin 3)))).IsSymplecticSubmanifoldEmbedding
       𝓘(ℝ, Fin 4 → ℝ) (Subtype.val : sphericalPendulumPhaseSpace → _) := by
   rw [SmoothTwoForm.IsNondegenerate.isSymplecticSubmanifoldEmbedding_iff_of_isSmoothEmbedding
     isSmoothEmbedding_coe_sphericalPendulumPhaseSpace,
@@ -189,10 +189,10 @@ theorem isSymplectic_sphericalPendulumSymplecticForm :
 the rotations preserve `‖q‖²` and `⟪q, p⟫`. -/
 theorem hamiltonianVectorField_angularMomentum_mem_ker_fderiv_sphericalPendulumConstraint
     (x : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)) :
-    (stdSymplecticForm (V := EuclideanSpace ℝ (Fin 3))).hamiltonianVectorField
+    (canSymplecticForm (V := EuclideanSpace ℝ (Fin 3))).hamiltonianVectorField
         (angularMomentum (EuclideanSpace.single 0 1) (EuclideanSpace.single 1 1)) x ∈
       (fderiv ℝ sphericalPendulumConstraint x).ker := by
-  rw [stdSymplecticForm_hamiltonianVectorField_angularMomentum, LinearMap.mem_ker,
+  rw [canSymplecticForm_hamiltonianVectorField_angularMomentum, LinearMap.mem_ker,
     ContinuousLinearMap.coe_coe, fderiv_sphericalPendulumConstraint_apply]
   simp only [inner_sub_right, inner_sub_left, inner_smul_right, inner_smul_left,
     EuclideanSpace.inner_single_right, EuclideanSpace.inner_single_left, RCLike.conj_to_real,
@@ -201,17 +201,17 @@ theorem hamiltonianVectorField_angularMomentum_mem_ker_fderiv_sphericalPendulumC
 
 /-- The energy and the vertical angular momentum Poisson-commute on `ℝ³ × ℝ³`: the derivative of the
 energy along the infinitesimal rotation `(R q, R p)` is `⟪p, R p⟫ + (R q)₃ = 0`. -/
-theorem stdSymplecticForm_poissonBracket_sphericalPendulumHamiltonian_angularMomentum
+theorem canSymplecticForm_poissonBracket_sphericalPendulumHamiltonian_angularMomentum
     (x : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3)) :
-    (stdSymplecticForm (V := EuclideanSpace ℝ (Fin 3))).poissonBracket sphericalPendulumHamiltonian
+    (canSymplecticForm (V := EuclideanSpace ℝ (Fin 3))).poissonBracket sphericalPendulumHamiltonian
       (angularMomentum (EuclideanSpace.single 0 1) (EuclideanSpace.single 1 1)) x = 0 := by
   have hH : HasFDerivAt sphericalPendulumHamiltonian
       ((ContinuousLinearMap.fst ℝ ℝ ℝ).comp (fderiv ℝ sphericalPendulumEnergyMomentum x)) x := by
     convert ((contDiff_sphericalPendulumEnergyMomentum (n := 1)).differentiable one_ne_zero
       x).hasFDerivAt.fst using 1
     exact funext fun y ↦ (fst_sphericalPendulumEnergyMomentum y).symm
-  rw [SymplecticForm.poissonBracket_eq_fderiv,
-    stdSymplecticForm_hamiltonianVectorField_angularMomentum, hH.fderiv,
+  rw [SymplecticForm.poissonBracket_eq_neg_fderiv, neg_eq_zero,
+    canSymplecticForm_hamiltonianVectorField_angularMomentum, hH.fderiv,
     ContinuousLinearMap.comp_apply, fderiv_sphericalPendulumEnergyMomentum_apply]
   simp [inner_sub_right, inner_smul_right, EuclideanSpace.inner_single_right]
   ring
@@ -226,9 +226,9 @@ theorem mfderiv_coe_sphericalPendulumPhaseSpace_hamiltonianVectorField_angularMo
         Subtype.val x (sphericalPendulumSymplecticForm.hamiltonianVectorField
           (fun y ↦ angularMomentum (EuclideanSpace.single 0 1) (EuclideanSpace.single 1 1)
             (y : EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3))) x) =
-      (stdSymplecticForm (V := EuclideanSpace ℝ (Fin 3))).hamiltonianVectorField
+      (canSymplecticForm (V := EuclideanSpace ℝ (Fin 3))).hamiltonianVectorField
         (angularMomentum (EuclideanSpace.single 0 1) (EuclideanSpace.single 1 1)) x := by
-  have hk : (SymplecticForm.constSmooth stdSymplecticForm).hamiltonianVectorField
+  have hk : (SymplecticForm.constSmooth canSymplecticForm).hamiltonianVectorField
       (angularMomentum (EuclideanSpace.single 0 1) (EuclideanSpace.single 1 1)) x ∈
         (mfderiv 𝓘(ℝ, Fin 4 → ℝ) 𝓘(ℝ, EuclideanSpace ℝ (Fin 3) × EuclideanSpace ℝ (Fin 3))
           Subtype.val x).range := by
@@ -263,7 +263,7 @@ theorem poissonBracket_sphericalPendulumHamiltonian_angularMomentum_comp_subtype
         rw [SymplecticForm.hamiltonianVectorField_constSmooth]
         exact ⟨_, mfderiv_coe_sphericalPendulumPhaseSpace_hamiltonianVectorField_angularMomentum x⟩)
   rwa [Function.comp_def, Function.comp_def, SymplecticForm.poissonBracket_constSmooth,
-    stdSymplecticForm_poissonBracket_sphericalPendulumHamiltonian_angularMomentum] at h
+    canSymplecticForm_poissonBracket_sphericalPendulumHamiltonian_angularMomentum] at h
 
 /-! ### Density of the regular points -/
 

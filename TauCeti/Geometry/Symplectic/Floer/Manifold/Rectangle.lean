@@ -25,8 +25,8 @@ nondegenerate two-form, and the integrability of the curvature.
 ## Main results
 
 * `SmoothTwoForm.IsNondegenerate.integral_floerEnergyDensity_image_of_perturbationPullback`: the
-  energy is the symplectic area, plus the boundary terms of the two sides `s = a₁` and `s = b₁`,
-  minus the integrated curvature.
+  energy is the symplectic area, minus the boundary terms of the two sides `s = a₁` and `s = b₁`,
+  plus the integrated curvature.
 * `SmoothTwoForm.integrableOn_hamiltonianCurvature_image_of_perturbationPullback`: the curvature
   is integrable over the image of the half-open rectangle as soon as the map is continuous on a
   set containing the image of the closed rectangle.
@@ -118,9 +118,9 @@ pullback along `φ` is the continuation datum `P(s) H(t) dt` on `U`, with `P` an
 `C¹`, as on a cylindrical end of a punctured surface in the end coordinates. Let `u` be `C¹` on an
 open set `V ⊇ φ(U)`, for a nondegenerate two-form on a
 finite-dimensional manifold. Over the image under `φ` of the rectangle `[a₁, b₁] × [t₀, t₁)`, on
-which `φ` is injective, the Floer energy is the symplectic area, plus the boundary term
+which `φ` is injective, the Floer energy is the symplectic area, minus the boundary term
 `P(b₁) ∫ H(t, u(φ(b₁, t))) dt - P(a₁) ∫ H(t, u(φ(a₁, t))) dt` of the two sides `s = b₁` and
-`s = a₁`, minus the integrated curvature. The densities are integrable automatically. -/
+`s = a₁`, plus the integrated curvature. The densities are integrable automatically. -/
 theorem IsNondegenerate.integral_floerEnergyDensity_image_of_perturbationPullback
     [FiniteDimensional ℝ E] (hω : ω.IsNondegenerate) (hUo : IsOpen U) (hVo : IsOpen V)
     (hφ : ContDiffOn ℝ 2 φ U) (hdet : ∀ w ∈ U, 0 ≤ (fderiv ℝ φ w).det) (hUV : MapsTo φ U V)
@@ -135,9 +135,9 @@ theorem IsNondegenerate.integral_floerEnergyDensity_image_of_perturbationPullbac
     ∫ z in φ '' (Icc a₁ b₁ ×ˢ Ico t₀ t₁), ω.floerEnergyDensity Ks Kt u z =
       (∫ z in φ '' (Icc a₁ b₁ ×ˢ Ico t₀ t₁), (SmoothBundleForm.eval₂ ω (u z)
           (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineReal)
-          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) +
+          (mfderiv 𝓘(ℝ, ℝ × ℝ) I u z stdComplexLineImag) : ℝ)) -
         (P b₁ * (∫ t in t₀..t₁, Hφ t (u (φ (b₁, t)))) -
-          P a₁ * ∫ t in t₀..t₁, Hφ t (u (φ (a₁, t)))) -
+          P a₁ * ∫ t in t₀..t₁, Hφ t (u (φ (a₁, t)))) +
         ∫ z in φ '' (Icc a₁ b₁ ×ˢ Ico t₀ t₁), ω.hamiltonianCurvature Ks Kt z (u z) := by
   set Ks' := perturbationPullback φ Ks Kt stdComplexLineReal
   set Kt' := perturbationPullback φ Ks Kt stdComplexLineImag

@@ -28,7 +28,7 @@ moved to the right action changes the sign of its contraction equation and keeps
   `TauCeti.SmoothForm.mpullback_mpullback_symm` and `IsLocalDiffeomorph.isSymplectic_mpullback_iff`
   show that `equiv^* σ' = σ` and that `σ'` is symplectic exactly when `σ` is;
 * if `μ` is a moment map, then `ξ♯` is the Hamiltonian vector field of `-⟨μ', ξ⟩` for `σ'`,
-  `ι_(ξ♯) σ' = -d⟨μ', ξ⟩`
+  `ι_(ξ♯) σ' = d⟨μ', ξ⟩`
   (`TauCeti.SmoothTwoForm.IsMomentMap.isHamiltonianVectorField_rightFundamentalVectorField`);
 * if `μ` is moreover equivariant, then `μ'` is equivariant for the right coadjoint action,
   `μ'(y · g) = μ'(y) ∘ Ad_g`
@@ -37,7 +37,7 @@ moved to the right action changes the sign of its contraction equation and keeps
   the generators differentiate it by `⟨dμ'(ξ♯), η⟩ = ⟨μ', ⁅ξ, η⁆⟩`
   (`mvfderiv_apply_equiv_symm_rightFundamentalVectorField`, in the namespace
   `TauCeti.SmoothTwoForm.IsEquivariantMomentMap`), and the values of `σ'` on generators are those
-  of `σ`, `σ'(ξ♯, η♯) = ⟨μ', ⁅ξ, η⁆⟩` (`eval₂_mpullback_equiv_symm_rightFundamentalVectorField`, in
+  of `σ`, `σ'(ξ♯, η♯) = -⟨μ', ⁅ξ, η⁆⟩` (`eval₂_mpullback_equiv_symm_rightFundamentalVectorField`, in
   the same namespace).
 
 ## References
@@ -102,7 +102,7 @@ attribute [local instance] lieGroupOne
 /-- **The contraction equation for the converted right action.** If `μ` is a moment map of the
 left action for `σ`, then on `LeftToRightAction G M`, with neither the form nor the moment map
 negated, the generator `ξ♯` of the right action is the Hamiltonian vector field of `-⟨μ', ξ⟩`:
-`ι_(ξ♯) σ' = -d⟨μ', ξ⟩`. -/
+`ι_(ξ♯) σ' = d⟨μ', ξ⟩`. -/
 theorem IsMomentMap.isHamiltonianVectorField_rightFundamentalVectorField
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (ξ : GroupLieAlgebra I G) :
     IsHamiltonianVectorField
@@ -136,10 +136,10 @@ theorem mvfderiv_apply_equiv_symm_rightFundamentalVectorField (h : σ.IsEquivari
   -- The negation on the left is taken in the tangent space of `LeftToRightAction G M` at `y`,
   -- which is the tangent space of `M` at `(equiv G M).symm y` with the same charts, so
   -- `rw [map_neg]` cannot match it syntactically; `map_neg` applies up to this identification.
-  exact (map_neg _ _).trans (congrArg Neg.neg hc)
+  exact (map_neg _ _).trans hc
 
 /-- **The values of the form on generators are convention independent.** The carried form `σ'`
-pairs the generators `ξ♯` and `η♯` of the right action to `⟨μ', ⁅ξ, η⁆⟩`, as `σ` pairs `ξ_M`
+pairs the generators `ξ♯` and `η♯` of the right action to `-⟨μ', ⁅ξ, η⁆⟩`, as `σ` pairs `ξ_M`
 and `η_M`, because both generators change sign. -/
 theorem eval₂_mpullback_equiv_symm_rightFundamentalVectorField (h : σ.IsEquivariantMomentMap μ)
     (y : LeftToRightAction G M) (ξ η : GroupLieAlgebra I G) :
@@ -147,7 +147,7 @@ theorem eval₂_mpullback_equiv_symm_rightFundamentalVectorField (h : σ.IsEquiv
         (SmoothForm.mpullback (LeftToRightAction.equiv G M).symm
           LeftToRightAction.contMDiff_equiv_symm σ) y
         (rightFundamentalVectorField I' ξ y) (rightFundamentalVectorField I' η y) =
-      μ ((LeftToRightAction.equiv G M).symm y) ⁅ξ, η⁆ := by
+      -μ ((LeftToRightAction.equiv G M).symm y) ⁅ξ, η⁆ := by
   rw [LeftToRightAction.eval₂_mpullback_equiv_symm,
     LeftToRightAction.rightFundamentalVectorField_apply_eq_neg,
     LeftToRightAction.rightFundamentalVectorField_apply_eq_neg]
