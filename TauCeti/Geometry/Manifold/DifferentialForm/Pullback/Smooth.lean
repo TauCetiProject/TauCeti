@@ -36,6 +36,9 @@ a map pulls one form back to another near a set once its restriction to an open 
 (`TauCeti.SmoothForm.eventually_mpullback_eq_of_subtype_val_comp_eq`). Pulling back along a map
 restricted to an open subset is, at each point of the subset, pulling back along the map itself
 (`TauCeti.SmoothForm.coe_mpullback_comp_subtypeVal_apply`).
+In particular, if `β(df_y v) = c α(v)` for one-forms `α`, `β` at a point `y` of `U`, the pullback
+of `β` along the restriction is `c` times the restriction of `α` at `y`
+(`TauCeti.SmoothForm.coe_mpullback_comp_subtypeVal_apply_eq_smul`).
 A pullback `f^* φ` is invariant under every map `ψ` with `f ∘ ψ = f` near a point
 (`TauCeti.SmoothForm.mpullback_apply_mfderiv_of_eventuallyEq`).
 Pullback commutes with wedge products and wedge powers
@@ -679,6 +682,23 @@ theorem coe_mpullback_comp_subtypeVal_apply {U : TopologicalSpace.Opens M} {f : 
     (mpullback _ hf φ).val x = TauCeti.mpullback (F := F) I I' f φ.val x := by
   rw [coe_mpullback]
   exact TauCeti.mpullback_comp_subtype_val_apply (I := I) (V := F) f φ.val x
+
+/-- **First-order data on an open subset: the values.** Let `f : M → M'` be smooth on an open
+subset `U` of `M`, and let `y ∈ U` with `β(df_y v) = c α(v)` for every tangent vector `v`. Then
+the pullback of `β` along the restriction of `f` to `U` is `c` times the restriction of `α`
+at `y`. -/
+theorem coe_mpullback_comp_subtypeVal_apply_eq_smul {U : TopologicalSpace.Opens M} {f : M → M'}
+    (hf : ContMDiff I I' ∞ (f ∘ (Subtype.val : U → M))) {α : SmoothForm I M ℝ 1}
+    {β : SmoothForm I' M' ℝ 1} {y : U} {c : ℝ}
+    (h : ∀ v : TangentSpace I (y : M), β.val (f y) ![mfderiv I I' f y v] = c * α.val y ![v]) :
+    (mpullback _ hf β).val y =
+      c • (mpullback (Subtype.val : U → M) contMDiff_subtypeVal α).val y := by
+  rw [coe_mpullback_comp_subtypeVal_apply, coe_mpullback_subtype_val_apply]
+  ext u
+  have hu : u = ![u 0] := funext fun j ↦ by rw [Subsingleton.elim j 0]; rfl
+  rw [hu, TauCeti.mpullback_apply_one, h]
+  -- Both sides are `c * α_y (u 0)`, read on the tangent spaces of `U` and of `M`.
+  rfl
 
 /-- Pullback along a smooth map with a smooth right inverse is injective. -/
 theorem mpullback_injective_of_rightInverse {f : M → M'} {g : M' → M}

@@ -35,6 +35,8 @@ noncomputable section
 namespace TauCeti.KLR.BlockCyclotomicModule
 
 open QuiverHeckeAlgebra
+open CyclotomicQuiverHeckeAlgebra
+  (isIdempotentElem_mkAlgHom_contentIdempotent isMulCentral_mkAlgHom_contentIdempotent)
 
 variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} (P : Parameters A k) (Λ : I → ℕ)
@@ -108,6 +110,24 @@ theorem commute_blockContentProjection_rightAction (a n m : ℕ) (h : a + n ≤ 
       ((CyclotomicQuiverHeckeAlgebra.isMulCentral_mkAlgHom_contentIdempotent β).comm z.unop).op
   exact (hz.map (rightAction P Λ a n m h)).mul_left
     (commute_disjointBlockRight_rightAction P Λ a n m h h' hab (contentIdempotent ν) z)
+
+/-- A cyclotomic coefficient whose compression to the block content is zero annihilates
+that content projection. -/
+theorem rightAction_blockContentProjection_eq_zero (a n m : ℕ) (h : a + n ≤ m)
+    (β : I →₀ ℕ) {b l : ℕ} (h' : b + l ≤ m) (hab : a + n ≤ b ∨ b + l ≤ a)
+    (ν : I →₀ ℕ)
+    (z : (CyclotomicQuiverHeckeAlgebra P n Λ)ᵐᵒᵖ)
+    (hz : ((isIdempotentElem_mkAlgHom_contentIdempotent β).compressAlgHom k
+        (isMulCentral_mkAlgHom_contentIdempotent β)) z.unop = 0) :
+    rightAction P Λ a n m h z * blockContentProjection P Λ a n m h β h' hab ν = 0 := by
+  have hzero : CyclotomicQuiverHeckeAlgebra.mkAlgHom (contentIdempotent β) * z.unop = 0 := by
+    simpa only [IsIdempotentElem.val_compressAlgHom, IsIdempotentElem.Corner.val_zero] using
+      congrArg Subtype.val hz
+  rw [blockContentProjection_def, ← mul_assoc, ← map_mul]
+  have hop : z * MulOpposite.op
+      (CyclotomicQuiverHeckeAlgebra.mkAlgHom (contentIdempotent β)) = 0 := by
+    exact MulOpposite.unop_injective hzero
+  rw [hop, map_zero, zero_mul]
 
 /-- The differential transports the contents of the first strand and the remaining block
 to the corresponding contents of the initial block and last strand. -/

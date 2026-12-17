@@ -42,7 +42,8 @@ namespace TauCeti
 variable {G X : Type*} [Group G] [TopologicalSpace X] [MulAction G X]
   [TopologicalSpace G] [IsTopologicalGroup G] [ContinuousSMul G X]
   [SigmaCompactSpace G] [LocallyCompactSpace X] [T2Space X]
-  {H : Subgroup G} {x : X} {u : ℝ → G} (hd : HasDenseTails u H x)
+  {H : Subgroup G} {x : X} {u : ℝ → G}
+  (hd : orbit H x ⊆ omegaLimit atTop (fun t y ↦ u t • y) {x})
   (hH : IsClosed (H : Set G)) (ho : IsClosed (orbit H x)) (hu : ∀ t, u t ∈ H)
 
 include hd hH ho hu
@@ -50,7 +51,8 @@ include hd hH ho hu
 /-- A continuous function that vanishes on the stabilizer vanishes on the
 subgroup if its inverse translates along the trajectory are polynomials
 of uniformly bounded degree. -/
-theorem HasDenseTails.eq_zero_of_polynomial_translates {F : H → ℝ} (hc : Continuous F)
+theorem eq_zero_of_orbit_subset_omegaLimit_of_polynomial_translates
+    {F : H → ℝ} (hc : Continuous F)
     {d : ℕ} (hp : ∀ a : H, ∃ p : ℝ[X], p.natDegree ≤ d ∧
       ∀ t : ℝ, p.eval t = F ((⟨u t, hu t⟩ : H)⁻¹ * a))
     (hz : ∀ a ∈ stabilizer H x, F a = 0) (a : H) : F a = 0 := by
@@ -60,7 +62,7 @@ theorem HasDenseTails.eq_zero_of_polynomial_translates {F : H → ℝ} (hc : Con
     exact hc.comp (continuous_const.mul continuous_id)
   have hroot (b : H) :
       ∃ᶠ z in 𝓝 b ×ˢ (atTop : Filter ℝ), (p z.1).eval z.2 = 0 := by
-    apply (hd.frequently_smul_eq hH ho hu b).mono
+    apply (frequently_smul_eq_of_orbit_subset_omegaLimit hd hH ho hu b).mono
     rintro ⟨c, t⟩ h
     rw [he]
     apply hz
@@ -73,19 +75,21 @@ open TauCeti.Polynomial
 
 /-- Polynomial identities on the stabilizer extend to all subgroup
 elements in any coordinates with a uniform bound on the translate degrees. -/
-theorem HasDenseTails.eval_eq_zero_of_stabilizer {ι : Type*} {c : H → ι → ℝ}
-    (hc : Continuous c) {d : ℕ}
+theorem eval_eq_zero_of_stabilizer_of_orbit_subset_omegaLimit
+    {ι : Type*} {c : H → ι → ℝ} (hc : Continuous c) {d : ℕ}
     (hp : ∀ a : H, IsPolynomialPath d (fun t ↦ c ((⟨u t, hu t⟩ : H)⁻¹ * a)))
     {P : MvPolynomial ι ℝ} (hz : ∀ a ∈ stabilizer H x, MvPolynomial.eval (c a) P = 0)
     (a : H) : MvPolynomial.eval (c a) P = 0 := by
-  exact hd.eq_zero_of_polynomial_translates hH ho hu (P.continuous_eval.comp hc)
+  exact eq_zero_of_orbit_subset_omegaLimit_of_polynomial_translates hd hH ho hu
+    (P.continuous_eval.comp hc)
     (d := P.totalDegree * d) (fun b ↦ (hp b).exists_polynomial_mvPolynomial_eval P) hz a
 
 /-- In a continuous real matrix representation with polynomial entries
 along the inverse trajectory, the stabilizer image is Zariski dense
 in the image of the subgroup. -/
-theorem HasDenseTails.eval_matrix_eq_zero_of_stabilizer {ι : Type*} [Fintype ι]
-    [DecidableEq ι] {ρ : H →* Matrix.GeneralLinearGroup ι ℝ} (hρ : Continuous ρ)
+theorem eval_matrix_eq_zero_of_stabilizer_of_orbit_subset_omegaLimit
+    {ι : Type*} [Fintype ι] [DecidableEq ι] {ρ : H →* Matrix.GeneralLinearGroup ι ℝ}
+    (hρ : Continuous ρ)
     (hp : ∀ i j, ∃ p : ℝ[X], ∀ t : ℝ, p.eval t = (ρ (⟨u t, hu t⟩ : H)⁻¹).val i j)
     {P : MvPolynomial (ι × ι) ℝ}
     (hz : ∀ a ∈ stabilizer H x, MvPolynomial.eval (Function.uncurry (ρ a).val) P = 0)
@@ -95,8 +99,8 @@ theorem HasDenseTails.eval_matrix_eq_zero_of_stabilizer {ι : Type*} [Fintype ι
   have hm : IsPolynomialPath (Finset.univ.sup D)
       (fun t ↦ Function.uncurry (ρ (⟨u t, hu t⟩ : H)⁻¹).val) :=
     ⟨fun ⟨i, j⟩ ↦ ⟨p i j, Finset.le_sup (f := D) (Finset.mem_univ (i, j)), he i j⟩⟩
-  refine hd.eval_eq_zero_of_stabilizer hH ho hu (c := fun b ↦ Function.uncurry (ρ b).val)
-    ?_ (d := Finset.univ.sup D) ?_ hz a
+  refine eval_eq_zero_of_stabilizer_of_orbit_subset_omegaLimit hd hH ho hu
+    (c := fun b ↦ Function.uncurry (ρ b).val) ?_ (d := Finset.univ.sup D) ?_ hz a
   · exact continuous_pi fun ij ↦ (Units.continuous_val.comp hρ).matrix_elem ij.1 ij.2
   · intro b
     simp only [map_mul, Matrix.GeneralLinearGroup.coe_mul]
