@@ -135,6 +135,7 @@ open QuiverHeckeAlgebra
 variable {I k : Type*} [Fintype I] [DecidableEq I] [CommRing k]
   {A : SymmetrizableDatum I} (P : Parameters A k) (Λ : I → ℕ)
 
+variable (A) in
 /-- The degree of the cyclotomic differential on the summand with first colour `c` and
 remaining content `β`: the cyclotomic dot power followed by crossing `c` past `β`. -/
 def resolutionDifferentialDegree (β : I →₀ ℕ) (c : I) : ℤ :=
@@ -142,8 +143,8 @@ def resolutionDifferentialDegree (β : I →₀ ℕ) (c : I) : ℤ :=
 
 omit [Fintype I] [DecidableEq I] in
 /-- The differential degree expressed through the simple-coroot pairing on `Λ - β`. -/
-theorem resolutionDifferentialDegree_def (β : I →₀ ℕ) (c : I) :
-    resolutionDifferentialDegree (A := A) Λ β c =
+theorem resolutionDifferentialDegree_eq_symmetrizer_mul (β : I →₀ ℕ) (c : I) :
+    resolutionDifferentialDegree A Λ β c =
       (A.symmetrizer c : ℤ) * (Λ c + A.corootPairing Λ β c) := by
   rw [resolutionDifferentialDegree, A.corootPairing_def, Finsupp.weight_apply]
   have h : β.sum (fun j m => m • A.crossingDegree j c) =
@@ -162,7 +163,7 @@ private theorem selected_differential_mem (β : I →₀ ℕ) (c : I) :
     blockMap P 0 1 (β.degree + 1) (by omega) (contentIdempotent (Finsupp.single c 1)) *
         blockMap P 1 β.degree (β.degree + 1) (by omega) (contentIdempotent β) *
         (cyclotomicFactor P Λ β.degree * resolutionCrossingWord P β.degree) ∈
-      gradedPiece P (β.degree + 1) (resolutionDifferentialDegree (A := A) Λ β c) := by
+      gradedPiece P (β.degree + 1) (resolutionDifferentialDegree A Λ β c) := by
   classical
   -- Transport the consecutive-block expansion to the differential's strand count.
   have hsum (m : ℕ) (h : 1 + β.degree = m) :
@@ -188,14 +189,21 @@ private theorem selected_differential_mem (β : I →₀ ℕ) (c : I) :
       Finsupp.weight (fun t => A.crossingDegree t c) β := by
     simpa only [s, Seq.ofCounts_apply, Finsupp.weight_apply] using
       s.sum_comp (fun t => A.crossingDegree t c)
-  simpa [resolutionDifferentialDegree, Fin.append_left_eq_cons, hi0, hs] using
+  have hzero : (Fin.append i j ∘ Fin.cast (Nat.add_comm β.degree 1)) 0 = c := by
+    simpa only [Fin.append_left_eq_cons, Function.comp_apply, Fin.cast_cast, Fin.cast_refl, id_eq,
+      Fin.cons_zero] using hi0
+  have hsucc (r : Fin β.degree) :
+      (Fin.append i j ∘ Fin.cast (Nat.add_comm β.degree 1)) r.succ = j r := by
+    simp only [Fin.append_left_eq_cons, Function.comp_apply, Fin.cast_cast, Fin.cast_refl, id_eq,
+      Fin.cons_succ]
+  simpa only [resolutionDifferentialDegree, hzero, hsucc, hs] using
     e_mul_cyclotomicFactor_mul_resolutionCrossingWord_mem_gradedPiece P Λ
       (Fin.append i j ∘ Fin.cast (Nat.add_comm β.degree 1))
 
 variable [Fact P.IsHomogeneous]
 
 /-- On a homogeneous source element, first projecting to `(c, β)` and applying the
-resolution differential raises degree by `resolutionDifferentialDegree (A := A) Λ β c`. -/
+resolution differential raises degree by `resolutionDifferentialDegree A Λ β c`. -/
 theorem resolutionDifferential_blockContentProjection_mem_grading_piece
     (β : I →₀ ℕ) (c : I) {d : ℤ}
     {x : BlockCyclotomicModule P Λ 1 β.degree (β.degree + 1) (by omega)}
@@ -204,7 +212,7 @@ theorem resolutionDifferential_blockContentProjection_mem_grading_piece
         (blockContentProjection P Λ 1 β.degree (β.degree + 1) (by omega) β
           (b := 0) (l := 1) (by omega) (.inr (by omega)) (Finsupp.single c 1) x) ∈
       (grading P Λ 0 β.degree (β.degree + 1) (by omega)).piece
-        (d + resolutionDifferentialDegree (A := A) Λ β c) := by
+        (d + resolutionDifferentialDegree A Λ β c) := by
   obtain ⟨z, hz, rfl⟩ := (mem_grading_piece_iff P Λ _ _ _ _).mp hx
   rw [blockContentProjection_mk, resolutionDifferential_mk]
   simpa only [mul_assoc] using mk_mem_grading_piece P Λ 0 β.degree (β.degree + 1) _
