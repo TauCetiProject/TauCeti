@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.AlternatingForm
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.AlternatingForm
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Complex
 public import TauCeti.Analysis.InnerProductSpace.ExteriorPower.AlmostComplexType
@@ -83,6 +82,9 @@ the Hodge star of complex-valued differential forms on a Hermitian manifold.
   `TauCeti.complexAlternatingFormInner_typeProjection_left_eq_right`: for an orthogonal complex
   structure the type decomposition is an orthogonal splitting.
 * `Orientation.complexFormHodgeStar_apply`: `⋆(α + i β) = ⋆α + i ⋆β`.
+* `Orientation.complexFormHodgeStar_complexFormHodgeStar`,
+  `Orientation.complexAlternatingFormInner_complexFormHodgeStar`: `⋆⋆ = (-1) ^ (k l)`, and `⋆`
+  preserves the Hermitian Gram product.
 * `Orientation.alternatingDerivation_complexFormHodgeStar`: for skew-adjoint `J`, the complex
   Hodge star commutes with the derivation action of `J`.
 * `Orientation.isOfType_complexFormHodgeStar_iff`: the type law, `⋆` sends the forms of type
@@ -415,14 +417,32 @@ theorem complexFormHodgeStar_apply (hkl : k + l = finrank ℝ V) (α : V [⋀^Fi
           (o.formHodgeStar hkl (reCLM.compContinuousAlternatingMap α)) +
         I • ofRealCLM.compContinuousAlternatingMap
           (o.formHodgeStar hkl (imCLM.compContinuousAlternatingMap α)) := by
-  have hI (y : ⋀[ℝ]^l V) : (I ⊗ₜ[ℝ] y : ℂ ⊗[ℝ] ⋀[ℝ]^l V) = I • (1 ⊗ₜ[ℝ] y) := by
-    rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
-  rw [complexFormHodgeStar, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
-    complexAlternatingFormEquiv_symm_apply, map_add, complexHodgeStar_tmul,
-    complexHodgeStar_tmul, hI, map_add, map_smul, complexAlternatingFormEquiv_one_tmul,
+  simp only [complexFormHodgeStar, LinearEquiv.trans_apply, complexAlternatingFormEquiv_symm_apply,
+    map_add, complexHodgeStar_tmul, TensorProduct.tmul_eq_smul_one_tmul I, map_smul,
     complexAlternatingFormEquiv_one_tmul, ← formHodgeStar_alternatingFormEquiv,
-    ← formHodgeStar_alternatingFormEquiv, LinearEquiv.apply_symm_apply,
     LinearEquiv.apply_symm_apply]
+
+/-- **The square of the complex Hodge star of forms**: `⋆⋆α = (-1) ^ (k l) α` for a complex-valued
+`k`-form `α`. -/
+theorem complexFormHodgeStar_complexFormHodgeStar (hkl : k + l = finrank ℝ V)
+    (hlk : l + k = finrank ℝ V) (α : V [⋀^Fin k]→L[ℝ] ℂ) :
+    o.complexFormHodgeStar hlk (o.complexFormHodgeStar hkl α) = (-1 : ℂ) ^ (k * l) • α := by
+  rw [← (complexAlternatingFormEquiv V k).apply_symm_apply α,
+    complexFormHodgeStar_complexAlternatingFormEquiv,
+    complexFormHodgeStar_complexAlternatingFormEquiv, complexHodgeStar_complexHodgeStar, map_smul]
+
+/-- The complex Hodge star of forms preserves the Hermitian Gram product. -/
+@[simp]
+theorem complexAlternatingFormInner_complexFormHodgeStar (hkl : k + l = finrank ℝ V)
+    (α β : V [⋀^Fin k]→L[ℝ] ℂ) :
+    complexAlternatingFormInner V l (o.complexFormHodgeStar hkl α) (o.complexFormHodgeStar hkl β) =
+      complexAlternatingFormInner V k α β := by
+  rw [← (complexAlternatingFormEquiv V k).apply_symm_apply α,
+    ← (complexAlternatingFormEquiv V k).apply_symm_apply β,
+    complexFormHodgeStar_complexAlternatingFormEquiv,
+    complexFormHodgeStar_complexAlternatingFormEquiv,
+    complexAlternatingFormInner_complexAlternatingFormEquiv,
+    complexAlternatingFormInner_complexAlternatingFormEquiv, sesqComplexification_complexHodgeStar]
 
 /-- The complex-linear Hodge star of a real-valued form is the Hodge star of real-valued forms. -/
 @[simp]

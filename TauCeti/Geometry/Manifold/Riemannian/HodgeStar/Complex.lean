@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.InnerProductSpace.AlternatingForm.Complex
-public import TauCeti.Geometry.Manifold.DifferentialForm.AlmostComplexType
 public import TauCeti.Geometry.Manifold.DifferentialForm.Complexification
-public import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Basic
+public import TauCeti.Geometry.Manifold.Riemannian.AlmostComplex
 
 /-!
 # The complex-linear and conjugate Hodge stars of complex-valued forms
@@ -58,8 +57,8 @@ adjoint of `∂bar` must.
   `TauCeti.SmoothForm.barHodgeStar_barHodgeStar`: `⋆⋆ = (-1) ^ (k l)` and
   `barStar barStar = (-1) ^ (k l)`.
 * `TauCeti.SmoothForm.coe_complexHodgeStar_apply`: the complex-linear star at a point.
-* `TauCeti.SmoothForm.alternatingDerivation_complexHodgeStar`: for orthogonal `J`, the star
-  commutes with the derivation action of `J`.
+* `TauCeti.SmoothForm.alternatingDerivation_complexHodgeStar`: the star commutes with the
+  derivation action of every skew-adjoint endomorphism field, such as an orthogonal `J`.
 * `TauCeti.SmoothForm.isOfType_complexHodgeStar_iff`,
   `TauCeti.SmoothForm.isOfType_barHodgeStar_iff`: the type laws `⋆ : Ω^(p,q) → Ω^(n-q,n-p)` and
   `barStar : Ω^(p,q) → Ω^(n-p,n-q)`.
@@ -203,6 +202,7 @@ theorem barHodgeStar_neg_orientation (o : Manifold.Orientation I M (Fin m)) (hkl
 
 /-- At every point, the complex-linear Hodge star of a complex-valued form is the complex-linear
 Hodge star `Orientation.complexFormHodgeStar` of the tangent space. -/
+@[simp]
 theorem coe_complexHodgeStar_apply (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m)
     (α : SmoothForm I M ℂ k) (x : M) :
     (complexHodgeStar o hkl α).val x =
@@ -218,28 +218,22 @@ theorem coe_complexHodgeStar_apply (o : Manifold.Orientation I M (Fin m)) (hkl :
   ext v
   simp [RoughForm.hodgeStar_apply, hmap]
 
-variable {J : SmoothAlmostComplexStructure I M}
-
-omit [FiniteDimensional ℝ E] [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)] in
-/-- An orthogonal almost complex structure is skew-adjoint on every tangent space. -/
-private theorem inner_apply_left_of_orthogonal
-    (hJ : ∀ (x : M) (u w : TangentSpace I x), ⟪J x u, J x w⟫ = ⟪u, w⟫) (x : M)
-    (u w : TangentSpace I x) : ⟪J x u, w⟫ = -⟪u, J x w⟫ := by
-  simpa using (J.almostComplexStructureAt x).bilinForm_apply_left_eq_neg_apply_right
-    (g := innerₗ (TangentSpace I x)) (fun a b ↦ by simpa using hJ x a b) u w
-
-/-- For an almost complex structure `J` orthogonal for the metric, the derivation action of `J`
-commutes with the complex-linear Hodge star of complex-valued forms. -/
+/-- The derivation action of a smooth endomorphism field `A` of the tangent bundle that is
+skew-adjoint on every tangent space, such as an orthogonal almost complex structure, commutes with
+the complex-linear Hodge star of complex-valued forms. -/
 theorem alternatingDerivation_complexHodgeStar (o : Manifold.Orientation I M (Fin m))
-    (hkl : k + l = m) (hJ : ∀ (x : M) (u w : TangentSpace I x), ⟪J x u, J x w⟫ = ⟪u, w⟫)
+    (hkl : k + l = m)
+    (A : ContMDiffSection I (E →L[ℝ] E) ∞ fun x : M ↦ TangentSpace I x →L[ℝ] TangentSpace I x)
+    (hA : ∀ (x : M) (u w : TangentSpace I x), ⟪A x u, w⟫ = -⟪u, A x w⟫)
     (α : SmoothForm I M ℂ k) :
-    J.toEndomorphism.alternatingDerivation (complexHodgeStar o hkl α) =
-      complexHodgeStar o hkl (J.toEndomorphism.alternatingDerivation α) :=
+    A.alternatingDerivation (complexHodgeStar o hkl α) =
+      complexHodgeStar o hkl (A.alternatingDerivation α) :=
   Subtype.ext <| funext fun x ↦ by
     let := o.fact_finrank_tangentSpace x
     simp only [ContMDiffSection.coe_alternatingDerivation, coe_complexHodgeStar_apply]
-    exact (o.orientationAt x).alternatingDerivation_complexFormHodgeStar _
-      (inner_apply_left_of_orthogonal hJ x) _
+    exact (o.orientationAt x).alternatingDerivation_complexFormHodgeStar _ (hA x) _
+
+variable {J : SmoothAlmostComplexStructure I M}
 
 /-- **The type law for the complex-linear Hodge star.** For an almost complex structure `J`
 orthogonal for the metric, `⋆` maps the complex-valued `k`-forms of type `(p,q)` onto the
@@ -254,7 +248,7 @@ theorem isOfType_complexHodgeStar_iff (o : Manifold.Orientation I M (Fin m)) (hk
   let := o.fact_finrank_tangentSpace x
   rw [coe_complexHodgeStar_apply]
   exact (o.orientationAt x).isOfType_complexFormHodgeStar_iff _
-    (inner_apply_left_of_orthogonal hJ x) hpq hpq' h
+    (J.inner_apply_left hJ x) hpq hpq' h
 
 /-- **The type law for the conjugate Hodge star.** For an almost complex structure `J` orthogonal
 for the metric, `barStar` maps the complex-valued `k`-forms of type `(p,q)` onto the `l`-forms of
@@ -296,7 +290,7 @@ theorem complexHodgeStar_typeProjection (o : Manifold.Orientation I M (Fin m)) (
     have hβ : J.toEndomorphism.alternatingDerivation
         (complexHodgeStar o hkl (J.typeProjection r s α)) =
           (((r : ℂ) - s) * Complex.I) • complexHodgeStar o hkl (J.typeProjection r s α) := by
-      rw [alternatingDerivation_complexHodgeStar o hkl hJ,
+      rw [alternatingDerivation_complexHodgeStar o hkl _ (J.inner_apply_left hJ),
         (isOfType_iff.1 (J.isOfType_typeProjection hrs' α)).2, map_smul]
     have hne' : ((p' : ℂ) - q') * Complex.I - ((r : ℂ) - s) * Complex.I ≠ 0 := by
       rw [← sub_mul]
@@ -306,8 +300,8 @@ theorem complexHodgeStar_typeProjection (o : Manifold.Orientation I M (Fin m)) (
     refine Subtype.ext <| funext fun x ↦ ?_
     have hx := congrArg (fun φ : SmoothForm I M ℂ l ↦
       (J.toEndomorphism x).typeProjection p' q' (φ.val x)) hβ
-    have hsmul (c : ℂ) (φ : SmoothForm I M ℂ l) : (c • φ).val x = c • φ.val x := (rfl)
-    simp only [ContMDiffSection.coe_alternatingDerivation, hsmul, map_smul,
+    simp only [ContMDiffSection.coe_alternatingDerivation, smul_toRoughForm, Pi.smul_apply,
+      map_smul,
       ContinuousLinearMap.typeProjection_alternatingDerivation (fun v ↦ J.apply_apply x v)] at hx
     have h0 : (((p' : ℂ) - q') * Complex.I - ((r : ℂ) - s) * Complex.I) •
         (J.toEndomorphism x).typeProjection p' q'
