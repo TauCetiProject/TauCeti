@@ -121,6 +121,8 @@ an algebra are those of the whole algebra.
 * `Representation.IsIrreducible.span_range_apply_eq_top`: an irreducible representation is
   spanned by the orbit of any nonzero vector, so it has countable dimension when that orbit is
   countable (`Representation.IsIrreducible.rank_le_aleph0`).
+* `Representation.IsIrreducible.iSup_map_eq_top`: more generally, the translates of any nonzero
+  subspace of an irreducible representation span it.
 * `Representation.IsIrreducible.algebraMap_intertwiningMap_bijective_of_lift_rank_lt`: Schur's
   lemma for an irreducible representation of dimension less than the cardinality of an
   algebraically closed field, with no finite-dimensionality hypothesis.
@@ -658,6 +660,15 @@ theorem IsIrreducible.span_range_apply_eq_top [ρ.IsIrreducible] {v : V} (hv : v
   rcases eq_bot_or_eq_top (cyclicSubrepresentation ρ v) with h | h
   · exact absurd (h ▸ mem_cyclicSubrepresentation_self v) (by simpa using hv)
   · simp [h]
+
+/-- **Translates of a nonzero subspace span an irreducible representation.** If `ρ` is
+irreducible and `W` is a nonzero subspace of `V`, then the translates `ρ g W` span `V`. -/
+theorem IsIrreducible.iSup_map_eq_top [ρ.IsIrreducible] {W : Submodule k V} (hW : W ≠ ⊥) :
+    ⨆ g, W.map (ρ g) = ⊤ := by
+  obtain ⟨v, hv, hv0⟩ := W.ne_bot_iff.1 hW
+  rw [eq_top_iff, ← span_range_apply_eq_top (ρ := ρ) hv0, Submodule.span_le]
+  rintro _ ⟨g, rfl⟩
+  exact Submodule.mem_iSup_of_mem g (Submodule.mem_map_of_mem hv)
 
 /-- **An irreducible representation in which some nonzero vector has a countable orbit has
 countable dimension.** -/

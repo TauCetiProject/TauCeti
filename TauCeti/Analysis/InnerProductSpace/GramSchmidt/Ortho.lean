@@ -93,7 +93,7 @@ theorem _root_.Module.Basis.repr_gramSchmidt_self_eq_one (b : Basis ι 𝕜 E) (
     b.repr (gramSchmidt 𝕜 b i) i = 1 := by
   have h := congrArg (fun x ↦ b.repr x i) (gramSchmidt_def'' 𝕜 (b : ι → E) i)
   simp only [Basis.repr_self, Finsupp.single_eq_same, map_add, map_sum, map_smul,
-    Finsupp.add_apply, Finsupp.coe_finsetSum, Finset.sum_apply, Finsupp.smul_apply,
+    add_apply, FunLike.coe_sum, Finset.sum_apply, smul_apply,
     smul_eq_mul] at h
   rw [Finset.sum_eq_zero (fun j hj ↦ ?_), add_zero] at h
   · exact h.symm

@@ -14,6 +14,7 @@ import TauCeti.AlgebraicGeometry.Blowup.Restriction
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.DivisorialPart
 import TauCeti.AlgebraicGeometry.IdealSheaf.FiniteLength
 import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
+import TauCeti.AlgebraicGeometry.IdealSheaf.Noetherian
 import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 import TauCeti.RingTheory.Length.Quotient
 
@@ -184,8 +185,7 @@ private theorem isRegularSurfaceCosupported_blowupTransform [IsLocallyNoetherian
       exact (hI.2 _ (P.support_blowupTransform_le I r hz)).2.2
   have : IsLocallyNoetherian P.blowup := LocallyOfFiniteType.isLocallyNoetherian P.blowupToBase
   refine ⟨?_, fun z hz ↦ ?_⟩
-  · have := LocallyOfFiniteType.isLocallyNoetherian J.subschemeι
-    have := J.isLocallyArtinian_subscheme_of_length_stalkIdeal_lt_top hJ
+  · have := J.isLocallyArtinian_subscheme_of_length_stalkIdeal_lt_top hJ
     exact J.finite_support_of_isLocallyArtinian
       ((P.blowupToBase.isProperMap.isCompact_preimage hI.1.isCompact).of_isClosed_subset
         J.support.isClosed (P.support_blowupTransform_le I r))
@@ -319,7 +319,6 @@ theorem exists_isRegularPointTower_isEffectiveCartier_comap [IsLocallyNoetherian
     (hdim : ∀ x ∈ I.support, ringKrullDim (X.presheaf.stalk x) = 2) :
     ∃ (n : ℕ) (Y : Scheme.{u}) (T : BlowupTower X n Y),
       BlowupTower.IsRegularPointTower X T ∧ (I.comap T.toBase).IsEffectiveCartier := by
-  have := LocallyOfFiniteType.isLocallyNoetherian I.subschemeι
   have hlen (x : X) : colength I x < ⊤ :=
     I.length_stalkIdeal_lt_top_of_forall_isClosed_singleton (fun _ hy ↦
       Scheme.isClosed_singleton_of_ringKrullDim_stalk_eq I.support.isClosed (n := 2) (by decide)

@@ -9,7 +9,9 @@ public import Mathlib.Algebra.DirectSum.Module
 public import Mathlib.FieldTheory.IsAlgClosed.Basic
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Isotypic
 public import TauCeti.Algebra.Coalgebra.Comodule.MatrixCoefficient.Simple
+import TauCeti.Algebra.Coalgebra.Comodule.Schur
 import TauCeti.Algebra.Coalgebra.Subcomodule.Finite
+import TauCeti.Algebra.DirectSum.Module
 
 /-!
 # Direct sums of coefficient spaces
@@ -31,8 +33,10 @@ sum of the tensor products of `Mᵢ*` and `Mᵢ`, balanced over the endomorphism
 of the coefficient spaces. Explicitly, the induced map on the direct sum of the balanced tensor
 products `Mᵢ* ⊗_{Eᵢ} Mᵢ` over the rings `Eᵢ` of comodule endomorphisms
 (`TauCeti.Comodule.directSumBalancedMatrixCoefficientTensor`) is injective over any field
-(`TauCeti.Comodule.directSumBalancedMatrixCoefficientTensor_injective`). Over an algebraically
-closed field the endomorphisms are scalars, so the map on `⨁ᵢ Mᵢ* ⊗ Mᵢ` is itself injective.
+(`TauCeti.Comodule.directSumBalancedMatrixCoefficientTensor_injective`). When the endomorphisms
+of each `Mᵢ` are scalars, as they are over an algebraically closed field, there are no balancing
+relations, so the map on `⨁ᵢ Mᵢ* ⊗ Mᵢ` is itself injective
+(`TauCeti.Comodule.directSumMatrixCoefficientTensor_injective_of_forall_exists_eq_smul_id`).
 Neither step uses linear reductivity, so this holds in every characteristic
 and for every coalgebra; what can fail without linear reductivity is surjectivity. For a linearly
 reductive coalgebra the map is surjective on a family containing exactly one copy of each simple
@@ -48,6 +52,9 @@ Peter–Weyl theorems are `TauCeti.Coalgebra.IsLinearlyReductive.balancedPeterWe
 * `TauCeti.Comodule.range_directSumMatrixCoefficientTensor`: its range is `⨆ᵢ C(Mᵢ)`.
 * `TauCeti.Comodule.directSumMatrixCoefficientTensor_eq_zero_iff`: over any field, the kernel
   for pairwise non-isomorphic simple comodules consists of the componentwise balancing relations.
+* `TauCeti.Comodule.directSumMatrixCoefficientTensor_injective_of_forall_exists_eq_smul_id`:
+  injectivity over any field for pairwise non-isomorphic simple comodules whose endomorphisms are
+  scalars.
 * `TauCeti.Comodule.directSumMatrixCoefficientTensor_injective`: injectivity over an
   algebraically closed field for pairwise non-isomorphic simple comodules.
 * `TauCeti.Comodule.directSumBalancedMatrixCoefficientTensor`: the induced map on the direct sum
@@ -219,6 +226,21 @@ theorem directSumBalancedMatrixCoefficientTensor_injective {ι : Type*} [Decidab
     balancedTensorRelations_eq_balancingSubmodule]
   exact hx i
 
+/-- **The coefficient maps of non-isomorphic simple comodules with scalar endomorphisms are
+jointly injective.** Over any field, for a family of simple comodules with no nonzero morphism
+between distinct members, each of which has only the scalars as comodule endomorphisms, the map
+`⨁ᵢ Mᵢ* ⊗ Mᵢ → C` is injective. -/
+theorem directSumMatrixCoefficientTensor_injective_of_forall_exists_eq_smul_id {ι : Type*}
+    [DecidableEq ι] (M : ι → Type*) [∀ i, AddCommGroup (M i)] [∀ i, Module k (M i)]
+    [∀ i, Comodule k C (M i)] [∀ i, IsSimpleOrder (Subcomodule k C (M i))]
+    (hM : Pairwise fun i j ↦ ∀ f : Hom k C (M i) (M j), f = 0)
+    (hend : ∀ i, ∀ f : Hom k C (M i) (M i), ∃ c : k, f = c • Hom.id k C (M i)) :
+    Function.Injective (directSumMatrixCoefficientTensor (R := k) (C := C) M) := by
+  rw [directSumMatrixCoefficientTensor]
+  refine iSupIndep.directSum_toModule_injective (M := fun i ↦ Module.Dual k (M i) ⊗[k] M i) ?_
+    fun i ↦ matrixCoefficientTensor_injective_of_forall_exists_eq_smul_id (hend i)
+  simpa only [range_matrixCoefficientTensor] using iSupIndep_matrixCoefficientSubmodule M hM
+
 /-- **The coefficient maps of non-isomorphic simple comodules are jointly injective.** Over an
 algebraically closed field, for a family of simple comodules with no nonzero morphism between
 distinct members, the map `⨁ᵢ Mᵢ* ⊗ Mᵢ → C` is injective. -/
@@ -226,13 +248,9 @@ theorem directSumMatrixCoefficientTensor_injective [IsAlgClosed k] {ι : Type*} 
     (M : ι → Type*) [∀ i, AddCommGroup (M i)] [∀ i, Module k (M i)] [∀ i, Comodule k C (M i)]
     [∀ i, IsSimpleOrder (Subcomodule k C (M i))]
     (hM : Pairwise fun i j ↦ ∀ f : Hom k C (M i) (M j), f = 0) :
-    Function.Injective (directSumMatrixCoefficientTensor (R := k) (C := C) M) := by
-  rw [directSumMatrixCoefficientTensor_eq_comp]
-  refine (iSupIndep_matrixCoefficientSubmodule M hM).dfinsupp_lsum_injective.comp ?_
-  refine (DirectSum.lmap_injective _).mpr fun i ↦ ?_
-  intro x y h
-  exact matrixCoefficientTensor_injective
-    (by simpa [matrixCoefficientTensorCodRestrict] using congrArg Subtype.val h)
+    Function.Injective (directSumMatrixCoefficientTensor (R := k) (C := C) M) :=
+  directSumMatrixCoefficientTensor_injective_of_forall_exists_eq_smul_id M hM
+    fun _ f ↦ f.exists_eq_smul_id
 
 end Field
 
