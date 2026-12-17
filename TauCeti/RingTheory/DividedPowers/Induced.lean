@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.DividedPowers.RatAlgebra
+public import Mathlib.RingTheory.DividedPowers.DPMorphism
+public import Mathlib.RingTheory.DividedPowers.Padic
+public import Mathlib.RingTheory.DividedPowers.SubDPIdeal
 
 /-!
 # Divided powers induced from an overring
@@ -25,6 +27,14 @@ power `hJ.dpow n (f x)` with `x ∈ I` is the image of an element of `A` which l
 divided power morphism by `DividedPowers.isDPMorphism_of_isSMulRegular_factorial`, in
 `TauCeti.RingTheory.DividedPowers.DPMorphism`.
 
+More generally, divided powers `γ` on an ideal `J` of `B` restrict along an injective ring map
+`f : A →+* B` to every ideal `I` of `A` with `f(I) ⊆ J` that is stable, that is,
+`γₙ(f(x)) ∈ f(I)` for all `x ∈ I` and `n ≠ 0`; then `f` is a divided power morphism, and this is the
+only divided power structure on `I` for which it is one. Stability is not automatic: in `ℚ`, with
+`γₙ(x) = xⁿ / n!` on the unit ideal, the ideal `3ℤ` of `ℤ` is not stable, since `γ₃(3) = 9 / 2`.
+`DividedPowers.ofInjective` treats the case `I.map f = J`; `DividedPowers.comapOfInjective` only
+assumes `I.map f ≤ J`, which is the case of a subring `A` of `B`.
+
 Divided powers are unique on an ideal of a ring in which every factorial is a regular element,
 since `n! • dpow n x = x ^ n`; this applies to every subring of a ring in which the factorials are
 units.
@@ -33,12 +43,21 @@ units.
 
 * `DividedPowers.ofIsUnitFactorial`: the divided powers `x ↦ x ^ n / n!` on an ideal of a
   semiring in which every factorial is a unit.
+* `DividedPowers.comapOfInjective`: the divided powers on a stable ideal `I` of `A`, restricted
+  along an injective ring map `f : A →+* B` from a divided power structure on `J ⊇ f(I)`.
 
 ## Main results
 
 * `DividedPowers.ofIsUnitFactorial_dpow`: the formula for `DividedPowers.ofIsUnitFactorial`.
 * `DividedPowers.exists_dpow_eq_of_mem_span`: the hypothesis of `DividedPowers.ofInjective` holds
   on an ideal as soon as it holds on a set of generators which `f` maps into `J`.
+* `DividedPowers.map_ofInjective_dpow`: the divided powers `DividedPowers.ofInjective` are
+  computed in `B`.
+* `DividedPowers.map_comapOfInjective_dpow`, `DividedPowers.isDPMorphism_comapOfInjective`,
+  `DividedPowers.eq_comapOfInjective_iff`: the restricted divided powers are computed in `B`, and
+  they are the only divided powers on `I` making `f` a divided power morphism.
+* `DividedPowers.isDPMorphism_comapOfInjective_iff`: a ring map into `A` is a divided power
+  morphism for the restricted divided powers if and only if its composite with `f` is one for `γ`.
 * `DividedPowers.eq_of_isSMulRegular_factorial`: divided powers are unique on an ideal of a ring
   in which every factorial is a regular element.
 
@@ -53,6 +72,7 @@ in `DividedPowers.exists_dpow_eq_of_mem_span` follows Mathlib's
 
 * P. Berthelot and A. Ogus, *Notes on crystalline cohomology*, Princeton University Press, 1978,
   §3, Example 3.2(2) and Lemma 3.6.
+* [Stacks Project, Tag 07GV](https://stacks.math.columbia.edu/tag/07GV).
 -/
 
 public section
@@ -135,6 +155,80 @@ theorem exists_dpow_eq_of_mem_span (f : A →+* B) (hJ : DividedPowers J) {S : S
     obtain ⟨y, hy, hfy⟩ := ihx n
     refine ⟨a ^ n * y, fun hn ↦ mul_mem_left _ _ (hy hn), ?_⟩
     rw [smul_eq_mul, map_mul, map_mul, map_pow, hfy, hJ.dpow_mul (hmemJ hx)]
+
+/-- The divided powers `DividedPowers.ofInjective` are computed in `B`: `f(δₙ(x)) = γₙ(f(x))` for
+`x ∈ I`. -/
+theorem map_ofInjective_dpow {I : Ideal A} (f : A →+* B) (hf : Function.Injective f)
+    (hJ : DividedPowers J) (hIJ : I.map f = J)
+    (hmem : ∀ (n : ℕ) {x : A} (_ : x ∈ I), ∃ (y : A) (_ : n ≠ 0 → y ∈ I), f y = hJ.dpow n (f x))
+    {n : ℕ} {x : A} (hx : x ∈ I) :
+    f ((ofInjective I J f hf hJ hIJ hmem).dpow n x) = hJ.dpow n (f x) := by
+  classical
+  simp only [ofInjective, dite_eq_left hx]
+  exact (Exists.choose_spec (hmem n hx)).2
+
+variable (hJ : DividedPowers J) {f : A →+* B} {I : Ideal A}
+
+/-- An ideal `I` of `A` with `f(I) ⊆ J` and `γₙ(f(x)) ∈ f(I)` for all `x ∈ I` and `n ≠ 0` is a
+sub-divided-power ideal after mapping along `f`. -/
+theorem isSubDPIdeal_map_of_dpow_mem_image (hIJ : I.map f ≤ J)
+    (hstab : ∀ n ≠ 0, ∀ x ∈ I, hJ.dpow n (f x) ∈ f '' I) : hJ.IsSubDPIdeal (I.map f) := by
+  refine (span_isSubDPIdeal_iff (hI := hJ) ?_).mpr ?_
+  · rintro _ ⟨x, hx, rfl⟩
+    exact hIJ (mem_map_of_mem f hx)
+  · rintro n hn _ ⟨x, hx, rfl⟩
+    obtain ⟨y, hy, hyx⟩ := hstab n hn x hx
+    exact hyx ▸ subset_span ⟨y, hy, rfl⟩
+
+/-- The divided powers on an ideal `I` of `A`, restricted along an injective ring map
+`f : A →+* B` from a divided power structure `γ` on an ideal `J ⊇ f(I)` of `B`, provided `I` is
+stable: `γₙ(f(x)) ∈ f(I)` for all `x ∈ I` and `n ≠ 0`. Its divided powers satisfy
+`f(δₙ(x)) = γₙ(f(x))` (`DividedPowers.map_comapOfInjective_dpow`). -/
+noncomputable def comapOfInjective (hf : Function.Injective f) (hIJ : I.map f ≤ J)
+    (hstab : ∀ n ≠ 0, ∀ x ∈ I, hJ.dpow n (f x) ∈ f '' I) : DividedPowers I :=
+  open scoped Classical in
+  ofInjective I (I.map f) f hf ((hJ.isSubDPIdeal_map_of_dpow_mem_image hIJ hstab).dividedPowers hJ)
+    rfl fun n x hx ↦ by
+      classical
+      rw [IsSubDPIdeal.dpow_eq_of_mem _ _ (mem_map_of_mem f hx)]
+      by_cases hn : n = 0
+      · exact ⟨1, fun h ↦ (h hn).elim,
+          by rw [hn, hJ.dpow_zero (hIJ (mem_map_of_mem f hx)), map_one]⟩
+      · obtain ⟨y, hy, hyx⟩ := hstab n hn x hx
+        exact ⟨y, fun _ ↦ hy, hyx⟩
+
+variable (hf : Function.Injective f) (hIJ : I.map f ≤ J)
+  (hstab : ∀ n ≠ 0, ∀ x ∈ I, hJ.dpow n (f x) ∈ f '' I)
+
+/-- The restricted divided powers are computed in `B`: `f(δₙ(x)) = γₙ(f(x))` for `x ∈ I`. -/
+@[simp]
+theorem map_comapOfInjective_dpow {n : ℕ} {x : A} (hx : x ∈ I) :
+    f ((hJ.comapOfInjective hf hIJ hstab).dpow n x) = hJ.dpow n (f x) := by
+  classical
+  rw [comapOfInjective, map_ofInjective_dpow _ _ _ _ _ hx, IsSubDPIdeal.dpow_eq_of_mem _ _
+    (mem_map_of_mem f hx)]
+
+/-- The inclusion `f` is a divided power morphism for the restricted divided powers. -/
+theorem isDPMorphism_comapOfInjective :
+    IsDPMorphism (hJ.comapOfInjective hf hIJ hstab) hJ f :=
+  ⟨hIJ, fun _ hx ↦ (hJ.map_comapOfInjective_dpow hf hIJ hstab hx).symm⟩
+
+/-- The restricted divided powers are the only divided power structure on `I` for which the
+injective map `f` is a divided power morphism. -/
+theorem eq_comapOfInjective_iff (δ : DividedPowers I) :
+    δ = hJ.comapOfInjective hf hIJ hstab ↔ IsDPMorphism δ hJ f := by
+  refine ⟨fun h ↦ h ▸ hJ.isDPMorphism_comapOfInjective hf hIJ hstab, fun h ↦ ?_⟩
+  refine DividedPowers.ext _ _ fun n x hx ↦ hf ?_
+  rw [hJ.map_comapOfInjective_dpow hf hIJ hstab hx, h.dpow_comp x hx]
+
+/-- A ring map `g : R →+* A` with `g(K) ⊆ I` is a divided power morphism into the restricted
+divided powers on `I` if and only if `f ∘ g` is a divided power morphism into `(J, γ)`. -/
+theorem isDPMorphism_comapOfInjective_iff {R : Type*} [CommSemiring R] {K : Ideal R}
+    (hK : DividedPowers K) {g : R →+* A} (hKI : K.map g ≤ I) :
+    IsDPMorphism hK (hJ.comapOfInjective hf hIJ hstab) g ↔ IsDPMorphism hK hJ (f.comp g) := by
+  refine ⟨(hJ.isDPMorphism_comapOfInjective hf hIJ hstab).comp, fun h ↦ ⟨hKI, fun a ha ↦ hf ?_⟩⟩
+  rw [hJ.map_comapOfInjective_dpow hf hIJ hstab (hKI (mem_map_of_mem g ha))]
+  exact h.dpow_comp a ha
 
 end Injective
 

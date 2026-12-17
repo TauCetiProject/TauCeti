@@ -108,7 +108,7 @@ theorem cauchyTransform_add_mul_I_sub_cauchyTransform_sub_mul_I (u : 𝓓'(Ω, �
   rcases eq_or_ne γ 0 with rfl | hγ
   · have h0 : TestFunction.smulLeftCLM _ _ _ (cauchyPDFReal x 0) χ = 0 := by
       ext t
-      rw [smulLeftCLM_apply_apply (TauCeti.Probability.contDiff_cauchyPDFReal x 0)]
+      rw [TestFunction.smulLeftCLM_apply_apply (TauCeti.Probability.contDiff_cauchyPDFReal x 0)]
       simp
     rw [h0, map_zero]
     simp

@@ -18,6 +18,10 @@ Let `f` be a polynomial over a commutative ring `R` and `N` an `R[X]`-module. Th
 `R[X]/(f) = AdjoinRoot f` acts on `N/(f)N` (`Polynomial.instModuleAdjoinRootQuotientSMulTop`),
 through Mathlib's action `Module.instQuotientIdealSubmoduleHSMulTop` of `R[X]/I` on `N/IN`.
 
+For an ideal `I` of `R`, the class of `p` in the `R`-module `R[X]/(f)` lies in `I · R[X]/(f)`
+exactly when `p` lies in `(f) + I[X]` (`AdjoinRoot.mk_mem_smul_top_iff`), as for the quotients of
+`R`-modules in `Submodule.Quotient.mk_mem_smul_top_iff`.
+
 For `g ∣ f`, the reduction `N/(f)N → N/(g)N` is semilinear over the reduction
 `AdjoinRoot.algHomOfDvd : R[X]/(f) → R[X]/(g)` (`AdjoinRoot.factor_smul`). This is the case of
 principal ideals of `Submodule.factor_smul`, for the reductions of ideal quotients. Bundled as a
@@ -39,6 +43,8 @@ in `N/(f)N`. This is Mathlib's equivalence `Submodule.Quotient.equiv` of the quo
 ## Main results
 
 * `AdjoinRoot.mk_smul`: the class of `p` in `R[X]/(f)` acts on `N/(f)N` as `p`.
+* `AdjoinRoot.mk_mem_smul_top_iff`: the class of `p` in `R[X]/(f)` lies in `I · R[X]/(f)`, for an
+  ideal `I` of `R`, exactly when `p ∈ (f) + I[X]`.
 * `AdjoinRoot.factor_smul`: the reduction `N/(f)N → N/(g)N` sends `c • y` to the reduction of `c`
   times that of `y`.
 * `LinearEquiv.quotientSMulTopEquiv_mk`, `LinearEquiv.factor_quotientSMulTopEquiv`: the
@@ -69,6 +75,15 @@ namespace AdjoinRoot
 theorem mk_smul (f p : R[X]) (y : N ⧸ (Ideal.span {f} • ⊤ : Submodule R[X] N)) :
     mk f p • y = p • y :=
   Module.IsTorsionBySet.mk_smul (Module.isTorsionBySet_quotient_ideal_smul N _) p y
+
+/-- For an ideal `I` of `R`, the class of `p` in `R[X]/(f)` lies in `I · R[X]/(f)` exactly when `p`
+lies in `(f) + I[X]`. -/
+theorem mk_mem_smul_top_iff {f p : R[X]} {I : Ideal R} :
+    mk f p ∈ (I • ⊤ : Submodule R (AdjoinRoot f)) ↔ p ∈ Ideal.span {f} ⊔ I.map C := by
+  -- `I · R[X]/(f)` is the image of `I[X]` under `mk f`, the quotient map by `(f)`.
+  rw [Ideal.smul_top_eq_map, Submodule.restrictScalars_mem, algebraMap_eq, of, ← Ideal.map_map,
+    sup_comm]
+  exact Ideal.mem_quotient_iff_mem_sup
 
 /-- For `g ∣ f`, the reduction `N/(f)N → N/(g)N` is semilinear over the reduction
 `AdjoinRoot.algHomOfDvd : R[X]/(f) → R[X]/(g)`. -/

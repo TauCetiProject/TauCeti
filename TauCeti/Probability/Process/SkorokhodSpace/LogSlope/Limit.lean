@@ -18,6 +18,11 @@ and `OrderIso.exists_eq_trans_of_tsum_logSlope_ne_top`. They pass frequent log-s
 pointwise limits. The final theorem constructs time changes `μ k` satisfying
 `μ k = (l k).trans (μ (k + 1))`, bounds the log-slope of `μ k` by the corresponding tail sum, and
 proves that these log-slopes tend to zero.
+`OrderIso.tendsto_apply_of_tendsto_logSlope` and
+`OrderIso.tendsto_symm_apply_of_tendsto_logSlope` show that time changes whose log-slopes tend
+to `0`, and their inverses, converge at every fixed time.
+`OrderIso.tendsto_iSup_Iic_edist_of_tendsto_logSlope` gives uniform convergence to the identity
+on each bounded interval.
 
 ## References
 
@@ -36,6 +41,41 @@ open Filter Set
 open scoped ENNReal NNReal Topology
 
 namespace OrderIso
+
+/-- Time changes whose log-slopes tend to `0` converge at every fixed time. -/
+theorem tendsto_apply_of_tendsto_logSlope {ι : Type*} {l : Filter ι}
+    {clocks : ι → ℝ≥0 ≃o ℝ≥0} (hlog : Tendsto (fun i ↦ (clocks i).logSlope) l (𝓝 0)) (s : ℝ≥0) :
+    Tendsto (fun i ↦ clocks i s) l (𝓝 s) := by
+  rw [tendsto_iff_forall_eventually_mem]
+  intro U hU
+  obtain ⟨c, hc, hcU⟩ := OrderIso.exists_forall_logSlope_lt_apply_mem s hU
+  filter_upwards [hlog.eventually_lt_const hc] with i hi
+  exact hcU (clocks i) hi
+
+/-- The inverses of time changes whose log-slopes tend to `0` converge at every fixed time. -/
+theorem tendsto_symm_apply_of_tendsto_logSlope {ι : Type*} {l : Filter ι}
+    {clocks : ι → ℝ≥0 ≃o ℝ≥0} (hlog : Tendsto (fun i ↦ (clocks i).logSlope) l (𝓝 0)) (s : ℝ≥0) :
+    Tendsto (fun i ↦ (clocks i).symm s) l (𝓝 s) := by
+  have hsymm : Tendsto (fun i ↦ ((clocks i).symm).logSlope) l (𝓝 0) := by
+    simpa only [OrderIso.logSlope_symm] using hlog
+  exact OrderIso.tendsto_apply_of_tendsto_logSlope hsymm s
+
+/-- Time changes of vanishing log-slope approach the identity uniformly on bounded intervals. -/
+theorem tendsto_iSup_Iic_edist_of_tendsto_logSlope {ι : Type*} {l : Filter ι}
+    {r : ι → ℝ≥0 ≃o ℝ≥0} (hr : Tendsto (fun i ↦ (r i).logSlope) l (𝓝 0)) (T : ℝ≥0) :
+    Tendsto (fun i ↦ ⨆ t ∈ Iic T, edist (r i t) t) l (𝓝 0) := by
+  have h : Tendsto (fun i ↦ ENNReal.ofReal (T * (Real.exp (r i).logSlope.toReal - 1)))
+      l (𝓝 0) := by
+    have hγ := (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp hr
+    simpa using ENNReal.tendsto_ofReal ((hγ.rexp.sub_const 1).const_mul (T : ℝ))
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le' tendsto_const_nhds h
+    (Eventually.of_forall fun _ ↦ zero_le) ?_
+  filter_upwards [hr.eventually_lt_const ENNReal.zero_lt_top] with i hi
+  refine iSup₂_le fun t ht ↦ ?_
+  rw [edist_dist, NNReal.dist_eq]
+  exact ENNReal.ofReal_le_ofReal (((r i).abs_sub_le_mul_exp_logSlope hi.ne t).trans
+    (mul_le_mul_of_nonneg_right (NNReal.coe_le_coe.2 ht)
+      (sub_nonneg.2 (Real.one_le_exp ENNReal.toReal_nonneg))))
 
 private theorem secant_bounds_of_logSlope_le_toReal {l : ℝ≥0 ≃o ℝ≥0} {c : ℝ≥0∞}
     (hc : c ≠ ∞) (hl : l.logSlope ≤ c) {s t : ℝ≥0} (hst : s < t) :

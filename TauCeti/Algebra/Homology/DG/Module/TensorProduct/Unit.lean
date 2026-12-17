@@ -54,8 +54,6 @@ local notation "G" => InternalGrading.ofDecomposition 𝒩
 local notation "T" => grading (𝒜 := 𝒜) (InternalGrading.ofDecomposition 𝒜) G
 local notation "K" => cochainComplex hA.isDGRightModule hN
 
-attribute [local instance] tensorGradedRight tensorGradedLeft
-
 -- The degree-piece isomorphisms and differential compatibility proofs below adapt the
 -- formalization pattern of `cochainComplexAssoc` in
 -- `TauCeti/Algebra/Homology/DG/Module/TensorProduct/Associator.lean`.
@@ -147,8 +145,6 @@ variable {M : Type uM} [AddCommGroup M] [Module R M] [Module Aᵐᵒᵖ M]
 local notation "G" => InternalGrading.ofDecomposition ℳ
 local notation "T" => grading (𝒜 := 𝒜) G (InternalGrading.ofDecomposition 𝒜)
 local notation "K" => cochainComplex hM hA.isDGLeftModule
-
-attribute [local instance] tensorGradedRight tensorGradedLeft
 
 private noncomputable def ridDegreeIso (p : ℤ) :
     (K).X p ≅ (gradedCochainComplexLift.{uR, uM, uA} ℳ dM

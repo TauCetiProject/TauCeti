@@ -111,7 +111,7 @@ noncomputable def gradedSimplyBlockedSpecialization (R : Type*) [CommSemiring R]
     apply Subtype.ext
     apply Finsupp.ext
     intro x
-    simp only [simplyBlockedSpecialization_apply, Submodule.coe_smul, Finsupp.smul_apply,
+    simp only [simplyBlockedSpecialization_apply, Submodule.coe_smul, smul_apply,
       RingHom.id_apply]
     exact (MvPolynomial.killCompl (f := Subtype.val) Subtype.val_injective).toLinearMap.map_smul r _
 
@@ -168,7 +168,7 @@ theorem X_smul_mem_bigradedChainHatPiece {R : Type*} [CommSemiring R]
   convert h using 1
   apply Finsupp.ext
   intro x
-  simp only [simplyBlockedLift_apply, Finsupp.smul_apply, smul_eq_mul, map_mul, rename_X]
+  simp only [simplyBlockedLift_apply, smul_apply, smul_eq_mul, map_mul, rename_X]
 
 /-- The homogeneous pieces span the entire specialized chain module. -/
 theorem iSup_bigradedChainHatPiece_eq_top (R : Type*) [CommSemiring R] (i : Fin n) :

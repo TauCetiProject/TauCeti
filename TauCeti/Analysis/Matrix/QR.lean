@@ -212,7 +212,9 @@ theorem IsReducedQR.eq_of_pos {A Q Q' : Matrix m (Fin n) 𝕜} {R R' : Matrix (F
   let := invertibleOfIsUnitDet R hd
   have hir : R⁻¹.IsUpperTriangular := blockTriangular_inv_of_blockTriangular h.isUpperTriangular
   have hwp (i : Fin n) : 0 < W i i := by
-    rw [hW, mul_apply_diag_of_isUpperTriangular h'.isUpperTriangular hir,
+    have hdiag := congrFun (IsUpperTriangular.diag_mul h'.isUpperTriangular hir) i
+    simp only [Pi.mul_apply, diag_apply] at hdiag
+    rw [hW, hdiag,
       eq_inv_of_mul_eq_one_left (inv_apply_diag_mul_of_isUpperTriangular h.isUpperTriangular i)]
     exact mul_pos (hp' i) (RCLike.inv_pos_of_pos (hp i))
   have hw : W = 1 :=
