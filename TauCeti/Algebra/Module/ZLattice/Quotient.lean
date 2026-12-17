@@ -326,7 +326,7 @@ theorem natCast_smul_le (c : ℕ) : (c : ℝ) • L ≤ L := by
 theorem smul_submoduleOf_eq_range_lsmul (c : ℕ) :
     ((c : ℝ) • L).submoduleOf L = LinearMap.range (LinearMap.lsmul ℤ L c) := by
   ext v
-  simp [mem_smul_submoduleOf_iff]
+  simp [-mem_submoduleOf, mem_smul_submoduleOf_iff]
 
 /-- For a `ℤ`-basis `b` of `L` and `c ≠ 0`, reduction modulo `c` of the coordinates in `b`
 identifies `L / cL` with `(ℤ / c)^ι`. This is the coordinate map of the basis `ModN.basis b` of
@@ -363,7 +363,7 @@ theorem card_quotient_smul_submoduleOf (c : ℕ) :
     Nat.card (L ⧸ ((c : ℝ) • L).submoduleOf L) = c ^ finrank ℝ E := by
   have h : (((c : ℝ) • L).submoduleOf L).toAddSubgroup = (nsmulAddMonoidHom (α := L) c).range := by
     ext v
-    simp [mem_smul_submoduleOf_iff]
+    simp [-mem_submoduleOf, mem_smul_submoduleOf_iff]
   rw [← ZLattice.rank ℝ L, ← AddSubgroup.index_range_nsmul L c, ← h]
   -- The quotient by a submodule is by definition the quotient by its additive subgroup, whose
   -- order is the index.

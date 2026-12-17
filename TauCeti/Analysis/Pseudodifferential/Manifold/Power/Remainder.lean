@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Power.Basic
 public import TauCeti.Analysis.Pseudodifferential.Manifold.Sobolev.Remainder
 public import TauCeti.Geometry.Manifold.ContMDiffMap.L2
+import TauCeti.Algebra.Group.Semiconj
 import TauCeti.Analysis.Pseudodifferential.Manifold.Inverse
 
 /-!
@@ -164,7 +165,6 @@ variable (hm : 0 < m) (hA : IsSelfAdjoint (chartSobolevRealization hμ he φ hφ
   (hpos : ∀ u : (chartSobolevRealization hμ he φ hφ P hm.le).domain,
     0 ≤ RCLike.re ⟪chartSobolevRealization hμ he φ hφ P hm.le u, (u : Lp ℂ 2 μ)⟫_ℂ)
   (hker : (chartSobolevRealization hμ he φ hφ P hm.le).ker = ⊥)
-include hpos hker
 
 /-- The realization of `P` in `L²(M, μ)`, with domain `H^m(M)`. -/
 local notation "𝒜" => chartSobolevRealization hμ he φ hφ P hm.le
@@ -182,10 +182,12 @@ private theorem exists_linearMap_negPow_eq_toL2 (hPe : IsClassicalElliptic m P) 
   let L : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ] Lp ℂ 2 μ :=
     ((𝒜).negPow hA h σ).toLinearMap ∘ₗ ContMDiffMap.toL2 μ
   have hL (u) : L u ∈ LinearMap.range (ContMDiffMap.toL2 (I := 𝓘(ℝ, CoordinateSpace n)) μ) :=
-    let ⟨v, hv⟩ := hPe.exists_toLp_eq_negPow_chartSobolevRealization_toLp hm hA h hker hpos σ u
+    let ⟨v, hv⟩ := hPe.exists_toLp_eq_negPow_chartSobolevRealization_toLp hm hA h σ u
     ⟨v, by simpa only [L, LinearMap.comp_apply, ContinuousLinearMap.coe_coe,
       ContMDiffMap.toL2_apply] using hv⟩
   exact ⟨L.codLift _ hinj hL, fun u ↦ (LinearMap.congr_fun (L.comp_codLift _ hinj hL) u).symm⟩
+
+include hpos hker
 
 /-- `A^σ` acts on smooth functions: they lie in its domain, and there is an operator `T` on smooth
 functions with `A^σ u = T u`. -/
@@ -197,10 +199,11 @@ private theorem exists_linearMap_posPow_eq_toL2 (hPe : IsClassicalElliptic m P) 
         (𝒜).posPow hA h σ ⟨_, hu⟩ = ContMDiffMap.toL2 μ (T u) := by
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
   have hinj := ContMDiffMap.toL2_injective (I := 𝓘(ℝ, CoordinateSpace n)) μ
+  have hP := hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)
   have hdom (u : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯) :
       ContMDiffMap.toL2 μ u ∈ ((𝒜).posPow hA h σ).domain :=
     ContMDiffMap.toL2_apply μ u ▸
-      hPe.toLp_mem_domain_posPow_chartSobolevRealization hA h hpos hker σ u
+      toLp_mem_domain_posPow_chartSobolevRealization hA h hpos hP hker σ u
   let L : C^∞⟮𝓘(ℝ, CoordinateSpace n), M; 𝓘(ℝ, ℂ), ℂ⟯ →ₗ[ℂ] Lp ℂ 2 μ :=
     ((𝒜).posPow hA h σ).toFun ∘ₗ (ContMDiffMap.toL2 μ).codRestrict _ hdom
   have hL (u) : L u ∈ LinearMap.range (ContMDiffMap.toL2 (I := 𝓘(ℝ, CoordinateSpace n)) μ) := by
@@ -221,12 +224,12 @@ private theorem exists_inverse [NeZero n] (hPe : IsClassicalElliptic m P) :
       ∀ w, (𝒜).negPow hA h 1 (ContMDiffMap.toL2 μ (P w)) = ContMDiffMap.toL2 μ w := by
   have := hμ.isPositiveDensityMeasure.isOpenPosMeasure
   have hinj := ContMDiffMap.toL2_injective (I := 𝓘(ℝ, CoordinateSpace n)) μ
-  obtain ⟨G, hG⟩ := exists_linearMap_negPow_eq_toL2 hm hA h hpos hker hPe 1
+  have hP := hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)
+  obtain ⟨G, hG⟩ := exists_linearMap_negPow_eq_toL2 hm hA h hPe 1
   -- `A^1 w = P w` on smooth functions, so `w = A^{-1} (P w)`.
   have hA1 (w) : (𝒜).negPow hA h 1 (ContMDiffMap.toL2 μ (P w)) = ContMDiffMap.toL2 μ w := by
-    have h1 := hPe.posPow_natCast_chartSobolevRealization_toLp hA h hpos hker 1 w
-    rw [LinearPMap.posPow_apply_eq_iff hpos hker, pow_one] at h1
-    simpa only [Nat.cast_one, ContMDiffMap.toL2_apply] using h1.symm
+    simpa only [Nat.cast_one, pow_one, ContMDiffMap.toL2_apply] using
+      negPow_natCast_toLp_pow_apply hA h hpos hP hker 1 w
   have hGP : G ∘ₗ P = LinearMap.id :=
     LinearMap.ext fun w ↦ hinj <| by rw [LinearMap.comp_apply, ← hG, hA1, LinearMap.id_apply]
   exact ⟨G, hPe.mem_classicalPseudodifferentialOperators_of_comp_eq_id hGP, hG, hA1⟩
@@ -255,12 +258,10 @@ private theorem comp_comp_eq_of_negPow_eq_toL2 {σ : ℝ≥0}
     (hA1 : ∀ w, (𝒜).negPow hA h 1 (ContMDiffMap.toL2 μ (P w)) = ContMDiffMap.toL2 μ w)
     (hT : ∀ u, (𝒜).negPow hA h σ (ContMDiffMap.toL2 μ u) = ContMDiffMap.toL2 μ (T u)) :
     P ∘ₗ T ∘ₗ G = T := by
-  have hcomm (f) :=
-    congrArg (· f) (LinearPMap.commute_negPow_negPow (hA := hA) (h := h) hpos 1 σ).eq
-  simp only [mul_apply_eq_comp] at hcomm
   -- `T (G u) = A^{-σ} (A^{-1} u) = A^{-1} (A^{-σ} u) = A^{-1} (T u)`.
   refine comp_comp_eq_of_toL2_comp_eq hm hA h hpos hker hA1 fun u ↦ ?_
-  rw [← hT (G u), ← hG u, ← hT u, hcomm]
+  rw [← hT (G u), ← hG u, ← hT u,
+    (LinearPMap.commute_negPow_negPow (hA := hA) (h := h) hpos 1 σ).apply_apply]
 
 /-- **`A^σ` commutes with the inverse of `P` on smooth functions.** If `G` is `A^{-1}` on smooth
 functions, inverting `P` there, and `T` is `A^σ` on smooth functions, then `T = P T G`. -/
@@ -276,13 +277,11 @@ private theorem comp_comp_eq_of_posPow_eq_toL2 {σ : ℝ≥0}
   -- `A^{-σ}` inverts `A^σ`: `u = A^{-σ} (T u)`.
   have hσ (u) : ContMDiffMap.toL2 μ u = (𝒜).negPow hA h σ (ContMDiffMap.toL2 μ (T u)) :=
     (LinearPMap.posPow_apply_eq_iff hpos hker σ _ _).1 (hT u).2
-  have hcomm (f) :=
-    congrArg (· f) (LinearPMap.commute_negPow_negPow (hA := hA) (h := h) hpos 1 σ).eq
-  simp only [mul_apply_eq_comp] at hcomm
   -- `T (G u) = A^{-1} (T u)`: both are sent to `A^{-1} u` by the injective `A^{-σ}`.
   refine comp_comp_eq_of_toL2_comp_eq hm hA h hpos hker hA1 fun u ↦
     LinearPMap.negPow_injective (hA := hA) (h := h) hpos hker σ ?_
-  rw [← hσ, ← hG, hσ u, hcomm]
+  rw [← hσ, ← hG, hσ u,
+    (LinearPMap.commute_negPow_negPow (hA := hA) (h := h) hpos 1 σ).apply_apply]
 
 /-- **Negative powers agreeing with classical operators modulo remainders are classical.** On a
 compact manifold of positive dimension, let `P` be an elliptic classical pseudodifferential
@@ -308,7 +307,7 @@ theorem exists_mem_classicalPseudodifferentialOperators_negPow_of_eq_sub [NeZero
       ∀ u, (𝒜).negPow hA h σ (ContMDiffMap.toL2 μ u) = ContMDiffMap.toL2 μ (T u) := by
   have hP := hPe.mem_of_isProperlySupported (isProperlySupported_of_compactSpace P)
   obtain ⟨G, hGmem, hG, hA1⟩ := exists_inverse hm hA h hpos hker hPe
-  obtain ⟨T, hT⟩ := exists_linearMap_negPow_eq_toL2 hm hA h hpos hker hPe σ
+  obtain ⟨T, hT⟩ := exists_linearMap_negPow_eq_toL2 hm hA h hPe σ
   -- `T = P T G`, and `T` agrees with `Q` modulo the remainders of `A^{-σ}`.
   have hTQ := mem_classicalPseudodifferentialOperators_and_sub_mem_of_comp_comp_eq (hμ := hμ)
     (hφ := hφ) hP hGmem hm (comp_comp_eq_of_negPow_eq_toL2 hm hA h hpos hker hG hA1 hT) hQ

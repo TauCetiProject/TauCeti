@@ -23,8 +23,8 @@ import TauCeti.MeasureTheory.Group.Arithmetic
 `TauCeti.multHaar` is the measure `dt / t` on `ℝ`, concentrated on `(0, ∞)`: Lebesgue measure on
 `(0, ∞)` with density `t⁻¹`. It is the image of Lebesgue measure under `Real.exp`
 (`TauCeti.map_volume_exp`, and `TauCeti.lintegral_multHaar_eq_lintegral_exp` for lower
-integrals) and under `u ↦ e ^ (-u)` (`TauCeti.map_volume_exp_neg`); in
-particular `Real.exp` is quasi-measure-preserving from Lebesgue
+integrals and `TauCeti.eLpNorm_comp_log_multHaar` for `Lᵖ` seminorms) and under `u ↦ e ^ (-u)`
+(`TauCeti.map_volume_exp_neg`); in particular `Real.exp` is quasi-measure-preserving from Lebesgue
 measure to Lebesgue measure on `(0, ∞)` (`TauCeti.quasiMeasurePreserving_exp`). It is invariant
 under every dilation `t ↦ c t` with `c > 0` (`TauCeti.map_multHaar_mul_left`,
 `TauCeti.eLpNorm_comp_mul_left_multHaar`), is invariant under
@@ -158,6 +158,15 @@ of the integrand composed with the exponential. -/
 theorem lintegral_multHaar_eq_lintegral_exp (g : ℝ → ℝ≥0∞) :
     ∫⁻ t, g t ∂multHaar = ∫⁻ u, g (Real.exp u) := by
   rw [← map_volume_exp, (Real.continuous_exp.measurableEmbedding Real.exp_injective).lintegral_map]
+
+/-- The substitution `t = e ^ u`: the `L^q(dt / t)` seminorm of `t ↦ f (log t)` is the Lebesgue
+`L^q` seminorm of `f`. -/
+theorem eLpNorm_comp_log_multHaar {ε : Type*} [TopologicalSpace ε] [ContinuousENorm ε]
+    (f : ℝ → ε) (q : ℝ≥0∞) :
+    eLpNorm (fun t ↦ f (Real.log t)) q multHaar = eLpNorm f q volume := by
+  rw [← map_volume_exp,
+    (Real.continuous_exp.measurableEmbedding Real.exp_injective).eLpNorm_map_measure]
+  simp [Function.comp_def]
 
 /-- The exponential is quasi-measure-preserving from Lebesgue measure to Lebesgue measure on
 `(0, ∞)`: preimages under `Real.exp` of null subsets of `(0, ∞)` are null. -/

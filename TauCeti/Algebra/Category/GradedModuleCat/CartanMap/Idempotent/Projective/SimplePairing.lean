@@ -179,7 +179,7 @@ theorem gradedProjectiveSimplePairing_basis_shiftObj [DecidableEq I] (i j : I) (
   rw [laurentK0_of_shiftObj (S j), map_smul, gradedProjectiveSimplePairing_of_right,
     projective_eq_basis he he₀ hprim hnoniso,
     Module.Basis.repr_self, Finsupp.single_apply]
-  split_ifs <;> simp
+  split_ifs <;> simp_all
 
 /-- The basis classes `[A eᵢ]` and `[Sⱼ]` pair as a Kronecker delta. -/
 @[simp high]
@@ -189,7 +189,7 @@ theorem gradedProjectiveSimplePairing_basis [DecidableEq I] (i j : I) :
       if i = j then 1 else 0 := by
   rw [gradedProjectiveSimplePairing_of_right, projective_eq_basis he he₀ hprim hnoniso,
     Module.Basis.repr_self, Finsupp.single_apply]
-  split_ifs <;> simp
+  split_ifs <;> simp_all
 
 /-! ### Perfectness -/
 

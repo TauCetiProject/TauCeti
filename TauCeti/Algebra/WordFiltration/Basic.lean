@@ -414,7 +414,6 @@ abbrev previousRestricted (k : ℕ) :
   (wordFiltrationPrevious f k).submoduleOf (wordFiltration f k)
 
 /-- Membership in the restricted preceding step is ambient membership in the preceding step. -/
-@[simp]
 theorem mem_previousRestricted_iff (k : ℕ)
     (x : wordFiltration f k) :
     x ∈ previousRestricted f k ↔ (x : A) ∈ wordFiltrationPrevious f k :=

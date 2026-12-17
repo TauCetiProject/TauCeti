@@ -458,9 +458,8 @@ theorem exists_mem_classicalPseudodifferentialOperators_posPow_chartSobolevReali
         (chartSobolevRealization hμ he φ hφ (ContMDiffMap.complexifyLinearMap D.val)
           (zero_le_two : (0 : ℝ) ≤ 2)).posPow hA h σ ⟨_, hu⟩ = ContMDiffMap.toL2 μ (T u) :=
   -- The fractional negative powers are classical, hence so are all positive powers.
-  ((isClassicalElliptic_complexifyLinearMap_iff D.property).2 fun x ξ hξ ↦
-    (hD x ξ hξ).ne).exists_mem_classicalPseudodifferentialOperators_posPow_of_forall_lt_one hA h
-    hpos hker (fun _ hτ hτ1 ↦
+  exists_mem_classicalPseudodifferentialOperators_posPow_of_forall_lt_one hA h hpos hker
+    (complexifyLinearMap_mem_classicalPseudodifferentialOperators D.property) (fun _ hτ hτ1 ↦
       exists_mem_classicalPseudodifferentialOperators_negPow_of_lt_one hA h hpos hker hD hτ hτ1) σ
 
 include hpos hker in

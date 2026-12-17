@@ -21,7 +21,10 @@ The underlying ring automorphism of an algebra automorphism turns the identity a
 automorphisms admits at most one isomorphism from any algebra
 (`AlgEquiv.subsingleton_of_subsingleton_aut`). A group homomorphism into the algebra
 endomorphisms, lifted to the automorphisms through `AlgEquiv.algHomUnitsEquiv`, still acts by the
-same endomorphisms (`AlgEquiv.algHomUnitsEquiv_comp_toHomUnits_apply`). The iterates of an
+same endomorphisms (`AlgEquiv.algHomUnitsEquiv_comp_toHomUnits_apply`). The ring maps
+underlying a bijective algebra map and its inverse, both written as coerced algebra maps, form a
+`RingHomInvPair` (`AlgEquiv.ringHomInvPair_ofBijective`,
+`AlgEquiv.ringHomInvPair_ofBijective_symm`). The iterates of an
 automorphism and of its inverse cancel (`AlgEquiv.iterate_apply_iterate_symm_apply`,
 `AlgEquiv.iterate_symm_apply_iterate_apply`): these restate `Equiv.iterate_apply_iterate_symm_apply`
 and `Equiv.iterate_symm_apply_iterate_apply` with the coercions of `A ≃ₐ[R] A`, which `simp` and
@@ -147,6 +150,27 @@ theorem ne_one_of_apply_eq_neg [Ring A] [Algebra R A] (σ : A ≃ₐ[R] A)
 theorem apply_div_eq_neg_iff [DivisionRing A] [Algebra R A] (σ : A ≃ₐ[R] A) {x e : A}
     (he : e ≠ 0) (hσe : σ e = e) : σ (x / e) = -(x / e) ↔ σ x = -x := by
   rw [map_div₀, hσe, ← neg_div, div_left_inj₀ he]
+
+section OfBijective
+
+variable {B B' : Type*} [Semiring B] [Semiring B'] [Algebra R B] [Algebra R B']
+
+/-- The ring map underlying a bijective algebra map `φ` and that of its inverse
+`(AlgEquiv.ofBijective φ hφ).symm` are mutually inverse. This is Mathlib's
+`RingHomInvPair.of_ringEquiv` with both maps written as coerced algebra maps, the form that
+`LinearEquiv.ofBijective` needs for maps semilinear over `φ`; instance search does not identify
+the two coercions. -/
+theorem ringHomInvPair_ofBijective (φ : B →ₐ[R] B') (hφ : Function.Bijective φ) :
+    RingHomInvPair (φ : B →+* B') (((ofBijective φ hφ).symm : B' →ₐ[R] B) : B' →+* B) :=
+  RingHomInvPair.of_ringEquiv (ofBijective φ hφ).toRingEquiv
+
+/-- The mirror of `AlgEquiv.ringHomInvPair_ofBijective`: Mathlib's
+`RingHomInvPair.of_ringEquiv_symm` with both maps written as coerced algebra maps. -/
+theorem ringHomInvPair_ofBijective_symm (φ : B →ₐ[R] B') (hφ : Function.Bijective φ) :
+    RingHomInvPair (((ofBijective φ hφ).symm : B' →ₐ[R] B) : B' →+* B) (φ : B →+* B') :=
+  RingHomInvPair.of_ringEquiv_symm (ofBijective φ hφ).toRingEquiv
+
+end OfBijective
 
 end AlgEquiv
 
