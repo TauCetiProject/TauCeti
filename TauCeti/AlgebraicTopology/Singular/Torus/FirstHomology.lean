@@ -259,9 +259,9 @@ theorem _root_.Matrix.det_singularHomologyMap_smulVecHom [Fintype ι] [Decidable
     (A : Matrix ι ι ℤ) {p : ℝ} (hp : p ≠ 0) :
     LinearMap.det (singularHomologyMap ℤ 1 (A.smulVecHom (AddCircle p)).toContinuousMap) =
       A.det := by
-  rw [← LinearMap.det_conj _ (torusFirstHomologyEquiv (fun _ : ι ↦ p) fun _ ↦ hp),
-    ← LinearMap.comp_assoc, ← LinearEquiv.conj_apply,
-    torusFirstHomologyEquiv_conj_singularHomologyMap_smulVecHom, toLin'_apply', det_mulVecLin]
+  rw [← det_mulVecLin, ← toLin'_apply',
+    ← torusFirstHomologyEquiv_conj_singularHomologyMap_smulVecHom A hp, LinearEquiv.conj_apply,
+    LinearMap.comp_assoc, LinearMap.det_conj]
 
 /-- **A graph loop is homologous to the straight loop of direction `(1, 0)`.** The graph
 `t ↦ (t, g t)` in `ℝ² / ℤ²` of a continuous function `g` on the circle with `g 0 = 0`

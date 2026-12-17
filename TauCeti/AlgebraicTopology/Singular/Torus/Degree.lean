@@ -104,7 +104,9 @@ theorem singularHomologyMap_eq_det_smul_of_homeomorph {X : Type} [TopologicalSpa
     (z : ((singularChains ℤ).obj (TopCat.of X)).homology n) :
     singularHomologyMap ℤ n g z = LinearMap.det (singularHomologyMap ℤ 1 g) • z := by
   -- `singularHomologyMap` is the map of the singular homology functor with coefficients
-  -- `ModuleCat.of ℤ ℤ`, which is the monoidal unit `𝟙_ (ModuleCat ℤ)` of the torus statements.
+  -- `ModuleCat.of ℤ ℤ` (`singularHomologyMap_eq_singularHomologyFunctor_map`), which is the
+  -- monoidal unit `𝟙_ (ModuleCat ℤ)` of the torus statements. Rewriting with that lemma would leave
+  -- `z` and the module arguments of `LinearMap.det` at the old type, so `z` is restated too.
   revert z
   change ∀ z : ((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj (𝟙_ _)).obj (TopCat.of X),
     ((singularHomologyFunctor (ModuleCat.{0} ℤ) n).obj (𝟙_ _)).map (TopCat.ofHom g) z =

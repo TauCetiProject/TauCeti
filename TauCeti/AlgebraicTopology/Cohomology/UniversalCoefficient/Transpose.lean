@@ -106,8 +106,7 @@ theorem singularHomologyMap_eq_smul_of_singularCohomologyMap_eq_smul {n : ℕ}
   obtain ⟨α, hα⟩ := (X.singularKronecker_bijective_of_projective_homology_lt
     (R := 𝟙_ (ModuleCat.{w} k)) (𝟙_ (ModuleCat.{w} k)) n hX).2
       (ModuleCat.ofHom φ : _ ⟶ 𝟙_ (ModuleCat.{w} k))
-  -- `ModuleCat.ofHom φ` applies as `φ`.
-  have hφ : ∀ y, φ y = X.singularKronecker k n α y := fun y ↦ by rw [hα]; rfl
+  have hφ : ∀ y, φ y = X.singularKronecker k n α y := fun y ↦ by rw [hα, ModuleCat.ofHom_apply]
   rw [map_sub, hφ, hφ, ← ModuleCat.comp_apply, ← singularKronecker_naturality, hg, map_smul,
     map_smul]
   simp

@@ -151,10 +151,13 @@ private def smulVecHomMul (A : Matrix ι ι ℤ) :
 private theorem det_id_sub_singularHomologyMap_smulVecHom_int (A : Matrix ι ι ℤ) (hp : p ≠ 0) :
     (LinearMap.id - singularHomologyMap ℤ 1
         (A.smulVecHom (AddCircle p)).toContinuousMap).det = (1 - A).det := by
-  rw [← LinearMap.det_conj _ (torusFirstHomologyEquiv (fun _ : ι ↦ p) fun _ ↦ hp),
-    ← LinearMap.comp_assoc, ← LinearEquiv.conj_apply, map_sub, LinearEquiv.conj_id,
-    torusFirstHomologyEquiv_conj_singularHomologyMap_smulVecHom, ← mulVecLin_one,
-    ← toLin'_apply' 1, ← map_sub, toLin'_apply', det_mulVecLin]
+  let e := torusFirstHomologyEquiv (fun _ : ι ↦ p) fun _ ↦ hp
+  have h : e.conj (LinearMap.id - singularHomologyMap ℤ 1
+      (A.smulVecHom (AddCircle p)).toContinuousMap) = toLin' (1 - A) := by
+    rw [map_sub, LinearEquiv.conj_id, torusFirstHomologyEquiv_conj_singularHomologyMap_smulVecHom,
+      map_sub, toLin'_apply' 1, mulVecLin_one]
+  rw [← LinearMap.det_conj _ e, ← LinearMap.comp_assoc, ← LinearEquiv.conj_apply, h,
+    toLin'_apply', det_mulVecLin]
 
 /-- **The Lefschetz number of a linear endomorphism of a torus.** For `p ≠ 0`, an integer matrix
 `A` and a field `k` of characteristic zero, the map `x ↦ A • x` of the torus `ι → AddCircle p` has
