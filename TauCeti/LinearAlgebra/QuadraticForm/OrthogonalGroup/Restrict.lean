@@ -29,6 +29,8 @@ dimension induction in the Cartan--Dieudonné theorem.
   restriction respects the group operations.
 * `TauCeti.QuadraticMap.isIsometry_associated_of_mem_orthogonalGroup`: an orthogonal map is an
   isometry of the associated bilinear form.
+* `TauCeti.QuadraticMap.associated_apply_of_mem_orthogonalGroup`: an orthogonal map preserves the
+  associated bilinear form.
 * `TauCeti.QuadraticMap.map_orthogonal_of_mem_orthogonalGroup`: an orthogonal map mapping `W` onto
   itself maps the orthogonal complement of `W` onto itself.
 * `TauCeti.QuadraticMap.map_orthogonal_polarBilin_of_mem_orthogonalGroup`: the same for the polar
@@ -112,6 +114,11 @@ theorem isIsometry_associated_of_mem_orthogonalGroup (hg : g ∈ orthogonalGroup
   BilinForm.isIsometry_iff.mpr fun x y ↦ by
     simp only [QuadraticMap.associated_apply, ← map_add, LinearEquiv.coe_toLinearMap,
       map_app_of_mem_orthogonalGroup hg]
+
+/-- An orthogonal map preserves the associated bilinear form. -/
+theorem associated_apply_of_mem_orthogonalGroup (hg : g ∈ orthogonalGroup Q) (x y : M) :
+    QuadraticMap.associated Q (g x) (g y) = QuadraticMap.associated Q x y :=
+  BilinForm.isIsometry_iff.mp (isIsometry_associated_of_mem_orthogonalGroup hg) x y
 
 /-- An orthogonal map mapping `W` onto itself maps the orthogonal complement of `W` onto itself. -/
 theorem map_orthogonal_of_mem_orthogonalGroup (hg : g ∈ orthogonalGroup Q) {W : Submodule R M}

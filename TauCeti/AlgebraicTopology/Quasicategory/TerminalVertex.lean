@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicTopology.SimplicialSet.Nerve
 public import Mathlib.CategoryTheory.Limits.Preorder
+public import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.StdSimplex
 public import TauCeti.AlgebraicTopology.SimplicialSet.Slice.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.StrictSegal
@@ -33,7 +34,8 @@ matter (`SSet.isTerminalVertex_iff_of_isStrictSegal`). In particular, a vertex o
 a category is terminal exactly when it is a terminal object of the category
 (`CategoryTheory.nerve.isTerminalVertex_iff`), and the last vertex of `Δ[n]` is terminal
 (`SSet.stdSimplex.isTerminalVertex_last`). Every vertex of a terminal simplicial set, such as
-`Δ[0]`, is terminal (`SSet.isTerminalVertex_of_isTerminal`).
+`Δ[0]`, is terminal (`SSet.isTerminalVertex_of_isTerminal`). Trivial fibrations preserve and
+reflect terminal vertices (`SSet.isTerminalVertex_iff_of_rlp_monomorphisms`).
 
 ## References
 
@@ -250,6 +252,28 @@ theorem isTerminalVertex_iff_rlp_monomorphisms_π (x : X _⦋0⦌) :
     fun h ↦ isTerminalVertex_of_hasLiftingProperty_π fun n ↦
       h _ (modelCategoryQuillen.boundary_ι_mem_I n)⟩
 
+/-- **Trivial fibrations preserve and reflect terminal vertices.** -/
+theorem isTerminalVertex_iff_of_rlp_monomorphisms {p : X ⟶ Y}
+    (hp : (MorphismProperty.monomorphisms SSet.{u}).rlp p) (x : X _⦋0⦌) :
+    Y.IsTerminalVertex (p.app _ x) ↔ X.IsTerminalVertex x := by
+  refine ⟨fun h n σ₀ hσ₀ ↦ ?_, fun h n σ₀ hσ₀ ↦ ?_⟩
+  · -- Extend the image in `Y`, and lift the extension.
+    obtain ⟨τ, hτ⟩ := h (σ₀ ≫ p) (by
+      rw [← Category.assoc, yonedaEquiv_comp, ← NatTrans.naturality_apply, hσ₀])
+    have := hp _ (MorphismProperty.monomorphisms.infer_property ∂Δ[n + 1].ι)
+    have sq : CommSq σ₀ ∂Δ[n + 1].ι p τ := ⟨hτ⟩
+    exact ⟨sq.lift, sq.fac_left.symm⟩
+  · -- Lift the map on the boundary, with last vertex `x`, and extend the lift.
+    let i : Δ[0] ⟶ (∂Δ[n + 1] : SSet) :=
+      stdSimplex.map (SimplexCategory.const ⦋0⦌ ⦋n⦌ (Fin.last n)) ≫ boundary.ι 0
+    have : Mono i := (stdSimplex.isTerminalObj₀.isSplitMono_from i).mono
+    have := hp _ (MorphismProperty.monomorphisms.infer_property i)
+    have sq : CommSq (yonedaEquiv.symm x) i p σ₀ := ⟨yonedaEquiv.injective (by
+      rw [yonedaEquiv_comp, Equiv.apply_symm_apply, ← hσ₀, Category.assoc, yonedaEquiv_naturality])⟩
+    obtain ⟨τ, hτ⟩ := h sq.lift (by
+      rw [yonedaEquiv_naturality, ← Category.assoc, sq.fac_left, Equiv.apply_symm_apply])
+    exact ⟨τ ≫ p, by rw [← Category.assoc, ← hτ, sq.fac_right]⟩
+
 /-- Every vertex of a terminal simplicial set, such as `Δ[0]`, is terminal. -/
 lemma isTerminalVertex_of_isTerminal (hX : IsTerminal X) (x : X _⦋0⦌) : X.IsTerminalVertex x :=
   fun _ _ _ ↦ ⟨hX.from _, hX.hom_ext _ _⟩
@@ -290,6 +314,20 @@ theorem isTerminalVertex_iff_of_isStrictSegal [X.IsStrictSegal] (x : X _⦋0⦌)
     · exact c.d₁.symm
     · exact c.d₂.symm
   | n + 2 => exact IsStrictSegal.exists_boundary_extension σ₀
+
+namespace HomotopyCategory
+
+/-- Parallel edges into a terminal vertex have the same class. -/
+lemma edgeClass_eq_of_isTerminalVertex {Q T : SSet.{u}} (q : Q ⟶ T) {a b b' : Q _⦋0⦌}
+    (ha : IsTerminalVertex a) (η : Q.Edge b a) (η' : Q.Edge b' a) (hb : b = b') {z z' : T _⦋0⦌}
+    (h h' h'') :
+    (edgeClass q η h h' : mk z ⟶ mk z') = edgeClass q η' h'' h' := by
+  subst hb h h'
+  obtain ⟨s⟩ := ha.nonempty_compStruct η (.id a) η'
+  rw [← edgeClass_comp q s rfl rfl rfl, edgeClass_eq_id q _ _ (by
+    rw [Edge.id_edge, σ_naturality_apply]), Category.comp_id]
+
+end HomotopyCategory
 
 end SSet
 

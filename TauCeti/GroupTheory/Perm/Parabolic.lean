@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Data.Fin.Basic
 public import TauCeti.GroupTheory.Coxeter.Parabolic.Basic
 public import TauCeti.GroupTheory.Coxeter.Restriction
 public import TauCeti.GroupTheory.Perm.Coxeter
 public import TauCeti.GroupTheory.Perm.FiberSubgroup
 public import TauCeti.GroupTheory.Perm.SumCongr
 import Mathlib.Order.Fin.Basic
+import TauCeti.Data.Fin.PrefixCount.CutPairs
 
 /-!
 # Standard parabolic subgroups of `S_n`: two blocks and the level sets of a monotone function
@@ -86,6 +88,10 @@ points `w · μ` on a coadjoint orbit of `U(n)` through a point `μ` on a wall o
   `TauCeti.card_filter_lt_and_lt_add_permCoxeterSystem_length`: such a representative `w` has
   length `#{(x, y) | f x < f y, w y < w x}`, and the pairs with `f x < f y` kept in order by `w`
   number `#{(x, y) | f x < f y} - ℓ(w)`.
+* `TauCeti.mem_levelParabolicSet_twoBlockPartition` and
+  `TauCeti.card_filter_twoBlockPartition_lt`: the monotone labelling
+  `TauCeti.twoBlockPartition m p` of the letters below `p` and the others has the level indices
+  `k` with `k + 1 ≠ p`, and `p * (m - p)` pairs of letters in different blocks.
 
 ## References
 
@@ -504,6 +510,57 @@ theorem card_filter_lt_and_lt_add_permCoxeterSystem_length [DecidableLT α] (hf 
     fun ⟨h₁, h₂⟩ ↦ ⟨h₁, lt_of_le_of_ne (not_lt.mp h₂) (w.injective.ne (hf.reflect_lt h₁).ne')⟩⟩
 
 end Level
+
+/-! ### The two blocks of `TauCeti.twoBlockPartition` -/
+
+section TwoBlock
+
+open scoped Finset
+
+variable {m : ℕ} (p : ℕ)
+
+/-- `TauCeti.twoBlockPartition m p`, labelling the letters below `p` by `0` and the others by `1`,
+is monotone. -/
+theorem monotone_twoBlockPartition : Monotone (twoBlockPartition m p) := fun a c h ↦ by
+  have := Fin.le_def.mp h
+  simp only [twoBlockPartition_apply]
+  split_ifs <;> first | exact le_rfl | decide | omega
+
+variable {p} in
+/-- Two letters lie in the same block of `TauCeti.twoBlockPartition m p` exactly when both or
+neither lie below `p`. -/
+theorem twoBlockPartition_eq_twoBlockPartition_iff {a c : Fin m} :
+    twoBlockPartition m p a = twoBlockPartition m p c ↔ ((a : ℕ) < p ↔ (c : ℕ) < p) := by
+  simp only [twoBlockPartition_apply]
+  split_ifs <;> simp <;> omega
+
+variable {p} in
+/-- A letter lies in an earlier block of `TauCeti.twoBlockPartition m p` than another exactly when
+the first lies below `p` and the second does not. -/
+theorem twoBlockPartition_lt_twoBlockPartition_iff {a c : Fin m} :
+    twoBlockPartition m p a < twoBlockPartition m p c ↔ (a : ℕ) < p ∧ p ≤ (c : ℕ) := by
+  simp only [twoBlockPartition_apply]
+  split_ifs <;> simp <;> omega
+
+/-- **The level indices of `TauCeti.twoBlockPartition m p`** are the positions `k` other than the
+boundary `k + 1 = p` between the two blocks. -/
+theorem mem_levelParabolicSet_twoBlockPartition {k : Fin (m - 1)} :
+    k ∈ levelParabolicSet (twoBlockPartition m p) ↔ (k : ℕ) + 1 ≠ p := by
+  rw [mem_levelParabolicSet, twoBlockPartition_eq_twoBlockPartition_iff, val_strand,
+    val_strandSucc]
+  omega
+
+/-- **The pairs of letters in different blocks.** Exactly `p * (m - p)` pairs `(x, y)` of letters
+of `Fin m` have `x` in the first block of `TauCeti.twoBlockPartition m p` and `y` in the
+second. -/
+theorem card_filter_twoBlockPartition_lt :
+    #{q : Fin m × Fin m | twoBlockPartition m p q.1 < twoBlockPartition m p q.2} =
+      p * (m - p) := by
+  rw [← Fin.card_filter_val_lt_and_le_val m p]
+  exact congrArg Finset.card
+    (Finset.filter_congr fun q _ ↦ twoBlockPartition_lt_twoBlockPartition_iff)
+
+end TwoBlock
 
 /-- The two-block index set is the set of level indices of the monotone indicator of the second
 block, `i ↦ k ≤ i`. -/
