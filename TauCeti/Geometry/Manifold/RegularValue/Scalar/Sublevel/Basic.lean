@@ -69,8 +69,6 @@ as above.
 * `TauCeti.isManifold_scalarRegularSublevel`: the sublevel is a `C^m` manifold with boundary.
 * `TauCeti.boundary_scalarRegularSublevel` and `TauCeti.interior_scalarRegularSublevel`: its
   manifold boundary is the level `f⁻¹(a)`, and its manifold interior is `{x | f x < a}`.
-* `TauCeti.isManifold_boundary_scalarRegularSublevel`: the boundary is a manifold of one lower
-  dimension.
 * `TauCeti.nonempty_boundary_scalarRegularSublevel`: a nonempty proper regular sublevel of a
   preconnected manifold has nonempty boundary.
 * `TauCeti.contMDiff_subtypeVal_scalarRegularSublevel` and
@@ -678,17 +676,6 @@ theorem isManifold_scalarRegularSublevel {m : ℕ∞ω} [IsManifold I m M] (hm :
   isManifold_of_forall_mem_atlas_halfSpaceChart (I := I)
     (forall_mem_atlas_scalarRegularSublevel hreg hn hm hfm)
 
-/-- **The boundary of a regular sublevel is a manifold.** If `f` is `C^m`, `m ≥ 1`, `a` is a
-regular value and `n + 1 = dim E`, then the manifold boundary of `{f ≤ a}` with its sublevel atlas
-is a `C^m` `n`-manifold modelled on `EuclideanSpace ℝ (Fin n)`. -/
-theorem isManifold_boundary_scalarRegularSublevel {m : ℕ∞ω} [IsManifold I m M] (hm : 1 ≤ m)
-    (hfm : ContMDiff I 𝓘(ℝ) m f) :
-    letI := scalarRegularSublevelChartedSpace (hfm.of_le hm) hreg hn
-    IsManifold 𝓘(ℝ, EuclideanSpace ℝ (Fin n)) m ((𝓡∂ (n + 1)).boundary {x | f x ≤ a}) := by
-  let := scalarRegularSublevelChartedSpace (hfm.of_le hm) hreg hn
-  have := isManifold_scalarRegularSublevel hreg hn hm hfm
-  exact isManifold_boundary (n := n) (k := m) (M := {x | f x ≤ a})
-
 /-- The inclusion of a sublevel at a regular value of a `C^m` function, `m ≥ 1`, into `M` is
 `C^m` for the preferred atlas of the sublevel. -/
 theorem contMDiff_subtypeVal_scalarRegularSublevel {m : ℕ∞ω} [IsManifold I m M] (hm : 1 ≤ m)
@@ -760,9 +747,7 @@ theorem boundary_scalarRegularSublevel {m : ℕ∞ω} [IsManifold I m M] (hm : 1
     exact iff_of_true rfl rfl
 
 /-- **A nonempty proper regular sublevel has nonempty boundary.** On a preconnected manifold, if
-`{f ≤ a}` is nonempty and not everything, then its manifold boundary is nonempty. By the
-intermediate value theorem there is a point of the level, and its preferred face chart shows that
-it lies on the boundary. -/
+`{f ≤ a}` is nonempty and not everything, then its manifold boundary is nonempty. -/
 theorem nonempty_boundary_scalarRegularSublevel [PreconnectedSpace M]
     (hne : ({x | f x ≤ a} : Set M).Nonempty) (hproper : {x | f x ≤ a} ≠ univ) :
     letI := scalarRegularSublevelChartedSpace hf hreg hn
