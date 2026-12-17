@@ -55,6 +55,8 @@ The final examples check the composition order for `φ = 2 X` and `ψ = X + X²`
 
 * `TauCeti.LaurentSeries.isUnit_coe_of_isUnit_coeff_one`: a power series without constant
   coefficient whose linear coefficient is a unit is a unit of `R⸨X⸩`.
+* `PowerSeries.isUnit_coe_substInvOfIsUnit`: the compositional inverse of a formal coordinate
+  is a Laurent unit.
 * `TauCeti.LaurentSeries.substAlgEquiv_coe`: on power series it is
   `TauCeti.FormalCoordinate.substAlgEquiv`.
 * `TauCeti.LaurentSeries.algHom_eq_substAlgEquiv`: it is the only `R`-algebra endomorphism of
@@ -96,6 +98,14 @@ theorem isUnit_coe_toPowerSeries (φ : FormalCoordinate R) : IsUnit (φ.toPowerS
 theorem isUnit_coe_of_isUnit_coeff_one {f : R⟦X⟧} (h₀ : constantCoeff f = 0)
     (h₁ : IsUnit (coeff 1 f)) : IsUnit (f : R⸨X⸩) :=
   isUnit_coe_toPowerSeries ⟨f, h₀, h₁⟩
+
+/-- For any series with unit linear coefficient, `substInvOfIsUnit` produces a Laurent unit.
+Only the interpretation as a compositional inverse requires the constant term to vanish. -/
+@[simp]
+theorem _root_.PowerSeries.isUnit_coe_substInvOfIsUnit (g : R⟦X⟧)
+    (hg₁ : IsUnit (coeff 1 g)) :
+    IsUnit ((substInvOfIsUnit g hg₁ : R⟦X⟧) : R⸨X⸩) :=
+  isUnit_coe_of_isUnit_coeff_one (constantCoeff_substInvOfIsUnit g hg₁) (by simp)
 
 /-- Substituting a formal coordinate into `X ^ n` gives a unit of `R⸨X⸩`. -/
 private theorem isUnit_coe_substAlgEquiv_X_pow (φ : FormalCoordinate R) (n : ℕ) :

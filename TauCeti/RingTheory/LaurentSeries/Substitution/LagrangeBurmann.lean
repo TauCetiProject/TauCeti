@@ -24,7 +24,6 @@ a nonzero linear coefficient suffices and the substitution agrees with
 
 ## Main results
 
-* `PowerSeries.isUnit_coe_substInvOfIsUnit` shows that `ψ` is a Laurent unit.
 * `PowerSeries.zsmul_coeff_substOfIsUnit_substInvOfIsUnit` proves the formula above.
 
 Over a field we also have
@@ -57,13 +56,6 @@ open HahnSeries PowerSeries TauCeti.LaurentSeries
 namespace PowerSeries
 
 variable {R : Type*} [CommRing R]
-
-/-- For any series with unit linear coefficient, `substInvOfIsUnit` produces a Laurent unit.
-Only the interpretation as a compositional inverse requires the constant term to vanish. -/
-@[simp]
-theorem isUnit_coe_substInvOfIsUnit (g : R⟦X⟧) (hg₁ : IsUnit (coeff 1 g)) :
-    IsUnit ((substInvOfIsUnit g hg₁ : R⟦X⟧) : R⸨X⸩) :=
-  isUnit_coe_of_isUnit_coeff_one (constantCoeff_substInvOfIsUnit g hg₁) (by simp)
 
 /-- **Lagrange–Bürmann in residue form.** If `g` has zero constant coefficient and unit
 linear coefficient, its compositional inverse `f` satisfies `n [Xⁿ] H(f) = Res(H' g⁻ⁿ)`
