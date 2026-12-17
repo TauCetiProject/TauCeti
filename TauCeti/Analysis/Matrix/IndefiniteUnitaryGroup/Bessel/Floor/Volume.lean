@@ -13,6 +13,7 @@ import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.MeasureTheory.Constructions.Pi
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 import TauCeti.MeasureTheory.Measure.Haar.DistribChar
+import TauCeti.MeasureTheory.Measure.Haar.DistribChar.Matrix
 
 /-!
 # Volume of the floors and of their hyperbolic bases
@@ -166,10 +167,9 @@ theorem measurePreserving_mulVec (P : HermitianPlace A) (hu : T.det = u)
     have h_one : (star h_unit.unit * u * h_unit.unit) ^ 2 = 1 := by
       ext
       simpa [sq] using h_det
-    have h4 := congrArg (distribHaarChar A) h_one
-    rw [map_pow, map_one, map_mul, map_mul, distribHaarChar_star, h_mod, mul_one, ← sq, ← pow_mul,
-      pow_eq_one_iff_of_nonneg zero_le (by norm_num)] at h4
-    exact h4
+    have h4 : (distribHaarChar A h_unit.unit * distribHaarChar A h_unit.unit) ^ 2 = 1 := by
+      simpa [distribHaarChar_star, h_mod] using congrArg (distribHaarChar A) h_one
+    exact (pow_eq_one_iff_of_nonneg zero_le four_ne_zero).1 (by rw [← h4]; ring)
   have h_vol : (volume : Measure (μ → A)).map M.mulVec = volume := by
     rw [P.map_mulVec_volume M h_unit.unit rfl, h_md, inv_one, one_smul]
   have h_eq : (F.basisMatrix *ᵥ ·) = M.mulVec ∘ fun x ↦ x ∘ e := by
@@ -193,20 +193,13 @@ theorem map_floorBasis_volume (P : HermitianPlace A) (hb : b ≤ ϱ) (hu : T.det
   -- the block matrix `B` applies `F` to the coordinates of the middle block and fixes the others
   let B := fromBlocks F.basisMatrix 0 0
     (1 : Matrix (FloorIndex ϱ b ⊕ FloorIndex ϱ b) (FloorIndex ϱ b ⊕ FloorIndex ϱ b) A)
-  have h_block : MeasurePreserving (B *ᵥ ·) := by
-    have h_eq : (B *ᵥ ·) = (MeasurableEquiv.sumPiEquivProdPi fun _ ↦ A).symm ∘
-        Prod.map (F.basisMatrix *ᵥ ·) id ∘ MeasurableEquiv.sumPiEquivProdPi fun _ ↦ A := by
-      ext w (i | i) <;> simp [B, fromBlocks_mulVec, MeasurableEquiv.coe_sumPiEquivProdPi,
-        MeasurableEquiv.coe_sumPiEquivProdPi_symm, Function.comp_def]
-    rw [h_eq]
-    exact (volume_measurePreserving_sumPiEquivProdPi_symm _).comp
-      (((F.measurePreserving_mulVec P hu h_mod).prod (.id _)).comp
-        (volume_measurePreserving_sumPiEquivProdPi _))
+  have h_block : MeasurePreserving (B *ᵥ ·) :=
+    measurePreserving_fromBlocks_mulVec volume (F.measurePreserving_mulVec P hu h_mod)
+      (by simpa only [one_mulVec] using .id _)
   have h_eq : (F.floorBasis ϱ b *ᵥ ·) =
       (I *ᵥ ·) ∘ (B *ᵥ ·) ∘ fun x ↦ x ∘ (floorOrder ι m ϱ b).symm := by
     ext x i
-    rw [floorBasis_def, submatrix_mulVec_equiv, ← mulVec_mulVec, Function.comp_id,
-      Function.comp_apply, Function.comp_apply]
+    simp [I, B, floorBasis_def, submatrix_mulVec_equiv, ← mulVec_mulVec]
   rw [h_eq, ← h_incl]
   exact (MeasurePreserving.comp ⟨(continuous_const.matrix_mulVec continuous_id).measurable, rfl⟩
     (h_block.comp (measurePreserving_pi_comp_equiv (fun _ ↦ volume) _))).map_eq
