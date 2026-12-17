@@ -15,8 +15,8 @@ import TauCeti.Topology.Order.LeftRightLim
 A step function taking its right-hand value at its jump time is càdlàg
 (`TauCeti.isCadlag_ite_le`), and stopping any càdlàg path at a deterministic horizon preserves the
 càdlàg property (`IsCadlag.comp_min_const`), as does precomposition with a continuous strictly
-increasing map (`IsCadlag.comp_strictMono`). Precomposition with a continuous monotone map also
-preserves right continuity (`IsRightContinuous.comp_monotone`). Every monotone right-continuous
+increasing map (`IsCadlag.comp_strictMono`). Precomposition with a right-continuous monotone map
+also preserves right continuity (`IsRightContinuous.comp_monotone`). Every monotone right-continuous
 function into a conditionally complete linear order with the order topology is càdlàg
 (`Monotone.isCadlag`), right-continuity at a bottom element of a partial order is full continuity
 there (`ContinuousWithinAt.continuousAt_of_isBot`), and at any discontinuity where a natural-valued
@@ -114,14 +114,14 @@ theorem IsRightContinuous.eventually_eq {X Y : Type*} [TopologicalSpace X] [Preo
     ∀ᶠ x in 𝓝[>] a, f x = f a :=
   TauCeti.isRightContinuous_iff_eventually_eq.1 hf a
 
-/-- Precomposing a right-continuous function with a continuous monotone time change preserves
+/-- Precomposing a right-continuous function with a right-continuous monotone time change preserves
 right continuity. -/
 theorem IsRightContinuous.comp_monotone {α β Y : Type*} [Preorder α] [TopologicalSpace α]
     [PartialOrder β] [TopologicalSpace β] [TopologicalSpace Y]
     {f : β → Y} {g : α → β} (hf : IsRightContinuous f) (hg : Monotone g)
-    (hgc : Continuous g) : IsRightContinuous (f ∘ g) := by
+    (hgc : IsRightContinuous g) : IsRightContinuous (f ∘ g) := by
   intro a
-  exact (continuousWithinAt_Ioi_iff_Ici.mp (hf (g a))).comp hgc.continuousWithinAt
+  exact (continuousWithinAt_Ioi_iff_Ici.mp (hf (g a))).comp (hgc a)
     (fun _ h ↦ hg h.le)
 
 namespace IsCadlag

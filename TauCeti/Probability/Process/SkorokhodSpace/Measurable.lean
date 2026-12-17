@@ -107,7 +107,7 @@ private theorem tendsto_rightAverage [TopologicalSpace E]
   have hg : ContinuousWithinAt (fun u : ℝ ↦ f (x u.toNNReal)) (Ioi (t : ℝ)) (t : ℝ) := by
     simpa only [Function.comp_def, Real.toNNReal_coe] using
       ((IsRightContinuous.comp_monotone x.isCadlag.isRightContinuous Real.toNNReal_monotone
-        continuous_real_toNNReal).continuous_comp f.continuous (t : ℝ))
+        continuous_real_toNNReal.isRightContinuous).continuous_comp f.continuous (t : ℝ))
   simpa only [Real.toNNReal_coe] using
     TauCeti.intervalIntegral.tendsto_sub_inv_smul_integral_nhdsGT hmeas hg
 
@@ -130,9 +130,8 @@ theorem measurable_eval [PseudoEMetricSpace E] [MeasurableSpace E] [BorelSpace E
       exact (hc.smul (continuous_intervalIntegral_comp f (t : ℝ) s)).measurable
     · rw [tendsto_pi_nhds]
       exact fun x ↦ tendsto_rightAverage f x t
-  rw [hC]
-  -- The preimages agree because `f` is `g` as a bounded continuous function.
-  change MeasurableSet ((fun x : Cadlag E ↦ f (x t)) ⁻¹' {0})
+  have hfg : ⇑f = g := BoundedContinuousFunction.coe_ofNormedAddCommGroup ..
+  rw [hC, ← hfg]
   exact hm (measurableSet_singleton 0)
 
 /-- Evaluation is jointly Borel measurable in a càdlàg path and a time. -/
@@ -152,7 +151,7 @@ theorem measurable_eval₂ [PseudoEMetricSpace E] [MeasurableSpace E] [BorelSpac
     rintro ⟨x, t⟩
     have hrc : ContinuousWithinAt (fun s ↦ X s (x, t))
         (Ici (τ (x, t)).untopA) (τ (x, t)).untopA :=
-      continuousWithinAt_Ioi_iff_Ici.mp (x.isCadlag.isRightContinuous t)
+      isRightContinuous_iff_continuousWithinAt_Ici.mp x.isCadlag.isRightContinuous (τ (x, t)).untopA
     have hval : stoppedValue X τ (x, t) = x t := stoppedValue_of_eq (by rfl)
     simpa only [hval] using
       tendsto_stoppedValue_dyadicCeilTime X τ (x, t) WithTop.coe_ne_top hrc
@@ -161,9 +160,8 @@ theorem measurable_eval₂ [PseudoEMetricSpace E] [MeasurableSpace E] [BorelSpac
 topology. -/
 theorem measurable_leftLim₂ [PseudoEMetricSpace E] [MeasurableSpace E] [BorelSpace E] :
     Measurable fun p : Cadlag E × ℝ≥0 ↦ Function.leftLim p.1 p.2 := by
-  have hε : Tendsto (fun n : ℕ ↦ (1 / (n + 1) : ℝ≥0)) atTop (𝓝 0) := by
-    rw [← NNReal.tendsto_coe]
-    convert (tendsto_one_div_add_atTop_nhds_zero_nat (𝕜 := ℝ)) using 1 <;> simp
+  have hε : Tendsto (fun n : ℕ ↦ (1 / (n + 1) : ℝ≥0)) atTop (𝓝 0) :=
+    tendsto_one_div_add_atTop_nhds_zero_nat
   apply measurable_of_tendsto_metrizable
     (f := fun n (p : Cadlag E × ℝ≥0) ↦ p.1 (p.2 - 1 / (n + 1)))
   · intro n
@@ -171,9 +169,7 @@ theorem measurable_leftLim₂ [PseudoEMetricSpace E] [MeasurableSpace E] [BorelS
   · rw [tendsto_pi_nhds]
     rintro ⟨x, t⟩
     have htlim : Tendsto (fun n : ℕ ↦ t - 1 / (n + 1)) atTop (𝓝 t) := by
-      have hsub : Tendsto (fun ε : ℝ≥0 ↦ t - ε) (𝓝 0) (𝓝 (t - 0)) :=
-        (continuous_const.sub continuous_id).tendsto 0
-      simpa only [Function.comp_def, tsub_zero] using hsub.comp hε
+      simpa using hε.const_sub t
     by_cases ht : t = 0
     · subst t
       simpa [leftLim_eq_of_isBot isBot_zero] using

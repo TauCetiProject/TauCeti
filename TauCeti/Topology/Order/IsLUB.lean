@@ -42,9 +42,7 @@ theorem csSup_eq_of_subset_of_subset_closure {α : Type*} [ConditionallyComplete
     · rw [csSup_of_not_bddAbove hb, csSup_of_not_bddAbove]
       exact fun hT ↦ hb (hT.mono hST)
   · have hSe : S = ∅ := not_nonempty_iff_eq_empty.mp hS
-    have hTe : T = ∅ := eq_empty_iff_forall_notMem.2 fun y hy ↦ by
-      have hc := hTS hy
-      simp [hSe] at hc
+    have hTe : T = ∅ := by simpa [hSe] using hTS
     rw [hSe, hTe]
 
 /-- On a nonempty set where `f` is bounded below in a first-countable conditionally complete
