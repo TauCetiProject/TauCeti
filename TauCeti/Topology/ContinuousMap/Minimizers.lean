@@ -11,10 +11,10 @@ public import Mathlib.Topology.CompactOpen
 /-!
 # Minimizers of continuous maps
 
-For a continuous map `f : X → α` into an order-closed space, the set `{s | ∀ t, f s ≤ f t}` of
-its minimizers is closed. When evaluation is continuous, the pairs `(f, s)` of a map and a
-minimizer form a closed subset of `C(X, α) × X`. On a compact space `X`, approximate minimizers of
-maps converging to `f` converge to the set of minimizers of `f`.
+If every `Iic a` is closed in `α`, the minimizers `{s | ∀ t, f s ≤ f t}` of a continuous map
+`f : X → α` form a closed set. For order-closed `α`, when evaluation is continuous, the pairs
+`(f, s)` of a map and a minimizer form a closed subset of `C(X, α) × X`. On a compact space `X`,
+approximate minimizers of maps converging to `f` converge to the set of minimizers of `f`.
 
 ## Main results
 
@@ -31,12 +31,12 @@ open Filter Set Topology
 
 variable {X : Type*} [TopologicalSpace X]
 
-/-- The minimizers of a continuous map into an order-closed space form a closed set. -/
+/-- If every `Iic a` is closed, the minimizers of a continuous map form a closed set. -/
 theorem isClosed_setOf_forall_apply_le {α : Type*} [TopologicalSpace α] [Preorder α]
-    [OrderClosedTopology α] {f : X → α} (hf : Continuous f) :
+    [ClosedIicTopology α] {f : X → α} (hf : Continuous f) :
     IsClosed {s | ∀ t, f s ≤ f t} := by
   simp only [ofPred_forall]
-  exact isClosed_iInter fun t ↦ isClosed_le hf continuous_const
+  exact isClosed_iInter fun t ↦ (isClosed_Iic (a := f t)).preimage hf
 
 namespace ContinuousMap
 
