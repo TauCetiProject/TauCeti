@@ -7,6 +7,8 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.ProjValMeasure.Additivity
 public import Mathlib.MeasureTheory.OuterMeasure.AE
+public import Mathlib.Analysis.InnerProductSpace.Projection.Basic
+import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 
 /-!
 # Null sets of a projection-valued measure
@@ -15,7 +17,8 @@ A projection-valued measure `P` has a diagonal scalar measure `P.diag ξ` for ea
 The filter `P.ae` records sets that are conull for *every* diagonal measure. A measurable set
 is null for this filter precisely when its spectral projection vanishes. Likewise, a vector is fixed
 by the spectral projection of a measurable set exactly when its diagonal measure does not charge
-the complement.
+the complement, and a subspace `U` contains a vector charged on `B` exactly when `P(B)` does not
+vanish on `U`.
 Consequently, vectors with mutually singular diagonal measures are spectrally orthogonal, and
 their diagonal measures add.
 
@@ -114,6 +117,13 @@ theorem proj_eq_zero_of_subset (P : ProjValMeasure X H)
 theorem diag_apply_eq_zero_iff (P : ProjValMeasure X H) {B : Set X} (hB : MeasurableSet B)
     (ξ : H) : P.diag ξ B = 0 ↔ P.proj B hB ξ = 0 := by
   rw [← P.enorm_sq_proj_apply _ hB, pow_eq_zero_iff two_ne_zero, eNorm_eq_zero]
+
+/-- Some vector of a subspace `U` is charged on `B` by its diagonal measure exactly when
+`P(B) Q ≠ 0` for the orthogonal projection `Q` onto `U`. -/
+theorem exists_mem_diag_pos_iff (P : ProjValMeasure X H) {U : Submodule ℂ H}
+    [U.HasOrthogonalProjection] {B : Set X} (hB : MeasurableSet B) :
+    (∃ f ∈ U, 0 < P.diag f B) ↔ P.proj B hB * U.starProjection ≠ 0 := by
+  simp [Submodule.mul_starProjection_eq_zero_iff, pos_iff_ne_zero, P.diag_apply_eq_zero_iff hB]
 
 /-- The diagonal measure of a vector in a family's closed linear span is dominated by
 its sum of diagonal measures, without countability or ambient totality assumptions. -/
