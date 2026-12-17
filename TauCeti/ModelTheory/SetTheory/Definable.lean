@@ -52,7 +52,7 @@ its result.
 * `ZFSet.IsTransitive.sep_mem_of_definable`: closure under definable separation.
 * `ZFSet.IsTransitive.range_mem_of_definable`: closure under the range of a definable function.
 * `ZFSet.IsTransitive.sUnion_mem`, `ZFSet.IsTransitive.pair_mem`: closure under unions and
-  Kuratowski ordered pairs, with `ZFSet.IsTransitive.insert_mem`,
+  Kuratowski ordered pairs, with `ZFSet.IsTransitive.empty_mem`, `ZFSet.IsTransitive.insert_mem`,
   `ZFSet.IsTransitive.singleton_mem`, `ZFSet.IsTransitive.union_mem` and
   `ZFSet.IsTransitive.inter_mem`.
 * `ZFSet.IsTransitive.range_pair_const_mem`, `ZFSet.IsTransitive.definable_eq_range_pair_const`:
@@ -293,6 +293,10 @@ theorem IsTransitive.insert_singleton_mem {x y : ZFSet.{u}} (hx : x ∈ M) (hy :
   convert (hdef ⟨x, hx⟩).union (hdef ⟨y, hy⟩) using 1
   ext v
   simp [Subtype.ext_iff]
+
+/-- **Empty Set in a transitive model of ZF.** The empty set is an element of `M`. -/
+theorem IsTransitive.empty_mem : (∅ : ZFSet.{u}) ∈ M :=
+  hM.realize_emptySet_iff.1 (Theory.realize_sentence_of_mem Theory.zf (by simp))
 
 /-- In a transitive model of ZF, the singleton of an element of `M` is an element of `M`. -/
 theorem IsTransitive.singleton_mem {x : ZFSet.{u}} (hx : x ∈ M) : ({x} : ZFSet.{u}) ∈ M :=

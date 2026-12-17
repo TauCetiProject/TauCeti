@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.ModelTheory.Definability
 public import Mathlib.SetTheory.ZFC.Cardinal
 public import TauCeti.ModelTheory.SetTheory.Pair
 
@@ -40,6 +41,7 @@ injection in the universe of sets need not belong to `M`.
   `FirstOrder.Language.set.isSurjFuncFormula`: the formulas.
 * `ZFSet.IsTransitive.realize_isFuncFormula`, `ZFSet.IsTransitive.realize_isInjFuncFormula`,
   `ZFSet.IsTransitive.realize_isSurjFuncFormula`: their absoluteness for transitive sets.
+* `ZFSet.IsTransitive.definable_isInjFunc`: hence injections are definable over a transitive set.
 
 ## References
 
@@ -266,5 +268,16 @@ theorem IsTransitive.realize_isSurjFuncFormula (hM : M.IsTransitive) (v : Fin 3 
   simp [Formula.boundedFormula_realize_relabel, hM.realize_pairMemFormula,
     Matrix.empty_eq (default : Fin 0 → M), hM.forall_mem_imp_iff_forall_mem (v 1).prop,
     hM.exists_mem_mem_and_iff_exists_mem (v 0).prop]
+
+/-- In a transitive set `M`, the condition that `f` is the graph of an injective function from `x`
+to `y`, between entries of a tuple of elements of `M`, is definable over `M`. -/
+theorem IsTransitive.definable_isInjFunc (hM : M.IsTransitive) {α : Type*} (A : Set M)
+    (i j k : α) :
+    A.Definable Language.set
+      {v : α → M | IsInjFunc (v i : ZFSet.{u}) (v j : ZFSet.{u}) (v k : ZFSet.{u})} := by
+  refine (Set.empty_definable_iff.2 ⟨set.isInjFuncFormula.relabel ![i, j, k], ?_⟩).mono
+    (Set.empty_subset A)
+  ext v
+  simp [Formula.realize_relabel, hM.realize_isInjFuncFormula]
 
 end ZFSet
