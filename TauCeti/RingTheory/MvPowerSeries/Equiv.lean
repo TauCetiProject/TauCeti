@@ -103,7 +103,7 @@ theorem coeff_prod_toMvPowerSeries [Fintype σ] (g : σ → PowerSeries R) (e : 
       exact h (Finset.prod_eq_zero (Finset.mem_univ s) (by simp [hs]))
     refine hne (Finsupp.ext fun s ↦ ?_)
     have he : e s = l s s := by
-      rw [← hl.1, Finsupp.finsetSum_apply, Finset.sum_eq_single s]
+      rw [← hl.1, sum_apply, Finset.sum_eq_single s]
       · intro t _ hts
         rw [hs t, Finsupp.single_eq_of_ne hts.symm]
       · simp

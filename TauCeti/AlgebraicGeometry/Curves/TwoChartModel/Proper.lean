@@ -37,6 +37,8 @@ points, on the chart at infinity, are the poles of `x`.
 
 * `TauCeti.AlgebraicGeometry.twoChartModel.isProper`: for every nonzero `x`, the structure
   morphism to `Spec k` is proper; this is an instance.
+* `TauCeti.AlgebraicGeometry.twoChartModel.finite_compl_range_ιFinite`: for every nonzero `x`, the
+  finite chart has finite complement.
 
 For `x` transcendental over `k`:
 
@@ -165,5 +167,14 @@ theorem mem_range_ιFinite_iff (hxt : Transcendental k x)
       P _ hl
     rw [toPlace_eq_iff] at hyP
     exact ⟨_, (Scheme.Hom.comp_apply _ _ _).symm.trans (hy.symm.trans hyP)⟩
+
+/-- **The finite chart of the two-chart model has finite complement**: only finitely many points
+of `twoChartModel hF hx` lie off the chart `Spec 𝒪_x`. For `x` transcendental over `k` these are
+the poles of `x` (`TauCeti.AlgebraicGeometry.twoChartModel.mem_range_ιFinite_iff`). -/
+theorem finite_compl_range_ιFinite : (Set.range (ιFinite hF hx))ᶜ.Finite := by
+  rw [← Scheme.Hom.coe_opensRange, ← Scheme.Hom.image_top_eq_opensRange]
+  exact Scheme.finite_of_isClosed_of_genericPoint_notMem
+    (TauCeti.topologicalKrullDim_le_of_forall_coheight_le coheight_le_one)
+    (ιFinite hF hx ''ᵁ ⊤).isOpen.isClosed_compl fun h ↦ h (Scheme.genericPoint_mem _)
 
 end TauCeti.AlgebraicGeometry.twoChartModel
