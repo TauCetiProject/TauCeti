@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
+import Mathlib.Analysis.Complex.Convex
+import TauCeti.Analysis.Complex.RealIdentity
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
 
 /-!
@@ -45,6 +47,11 @@ and `exp(−A u) ≤ (N!)^s (s/A)^(sN) u^(−sN)` (`TauCeti.exp_neg_mul_le_facto
 * `TauCeti.isGevreyAsymp_zero_iff`: Gevrey asymptotic to `0` of order `s` is holomorphic and
   exponentially flat of order `1/s`.
 * `TauCeti.IsGevreyAsymp.optimal_truncation`: optimal truncation.
+* `TauCeti.IsGevreyAsymp.sub`: the difference of two Gevrey asymptotic functions.
+* `TauCeti.isOpen_logSector`, `TauCeti.convex_logSector`,
+  `DifferentiableOn.eqOn_zero_logSector`: the half-strip `logSector` in the coordinate `ζ` is open
+  and convex. A holomorphic function on it that vanishes near `x = 0` on one ray vanishes throughout
+  the half-strip.
 * `TauCeti.isGevreyAsymp_iff`, `TauCeti.isExpFlat_iff`: the defining conditions, with the
   accessors `TauCeti.IsGevreyAsymp.differentiableOn` and `TauCeti.IsGevreyAsymp.exists_bound`.
 
@@ -81,6 +88,32 @@ theorem mem_logSector {α β ρ : ℝ} {ζ : ℂ} :
 /-- A sector with `β ≤ α` is empty. -/
 theorem logSector_eq_empty {α β ρ : ℝ} (h : β ≤ α) : logSector α β ρ = ∅ :=
   eq_empty_iff_forall_notMem.2 fun _ hζ ↦ (hζ.2.1.trans hζ.2.2).not_ge h
+
+/-- A sector is open. -/
+theorem isOpen_logSector {α β ρ : ℝ} : IsOpen (logSector α β ρ) :=
+  (isOpen_lt continuous_re continuous_const).inter (isOpen_Ioo.preimage continuous_im)
+
+/-- A sector is convex in the logarithmic coordinate. -/
+theorem convex_logSector {α β ρ : ℝ} : Convex ℝ (logSector α β ρ) :=
+  (convex_halfSpace_re_lt _).inter ((convex_Ioo α β).is_linear_preimage imLm.isLinear)
+
+/-- **Identity theorem on a sector.** A holomorphic function on `logSector α β ρ` that vanishes
+near `x = 0` on one ray `arg x = c`, `α < c < β`, vanishes on the sector. -/
+theorem _root_.DifferentiableOn.eqOn_zero_logSector {f : ℂ → E} {α β ρ c T : ℝ}
+    (hf : DifferentiableOn ℂ f (logSector α β ρ)) (hc : c ∈ Ioo α β)
+    (h : ∀ t : ℝ, t < T → f (t + c * I) = 0) : EqOn f 0 (logSector α β ρ) := by
+  -- Translate the ray to the real axis.
+  let τ : ℂ → ℂ := fun ζ ↦ ζ + c * I
+  have hτ : Continuous τ := by fun_prop
+  have hconv : Convex ℝ (τ ⁻¹' logSector α β ρ) := convex_logSector.translate_preimage_left _
+  obtain ⟨t₀, ht₀⟩ := exists_lt (min T (Real.log ρ))
+  have hzero := (hf.comp (by fun_prop) (mapsTo_preimage τ _)).eqOn_of_frequently_ofReal_eq
+    (g := 0) (differentiableOn_const 0) (isOpen_logSector.preimage hτ) hconv.isPreconnected
+    (t₀ := t₀) (by simpa [τ] using And.intro (ht₀.trans_le (min_le_right _ _)) hc)
+    (eventually_nhdsWithin_of_eventually_nhds
+      ((gt_mem_nhds (ht₀.trans_le (min_le_left _ _))).mono h)).frequently
+  intro ζ hζ
+  simpa [τ] using hzero (x := ζ - c * I) (by simpa [τ] using hζ)
 
 /-- `f` is holomorphic on `logSector α β ρ` and Gevrey asymptotic of order `s` to `∑ aₙ xⁿ` on it:
 on every proper subsector the remainder after `N` terms is at most `C A^N (N!)^s |x|^N`
@@ -132,7 +165,7 @@ theorem isExpFlat_iff {k : ℝ} {f : ℂ → E} {α β ρ : ℝ} :
 
 /-- The Gevrey bound of `IsGevreyAsymp.exists_bound` with `0 ≤ C`, `1 ≤ A` and `|x|^N` written as
 `(exp (Re ζ))^N`. -/
-private theorem IsGevreyAsymp.exists_bound_nonneg {s : ℝ} {a : ℕ → E} {f : ℂ → E} {α β ρ : ℝ}
+theorem IsGevreyAsymp.exists_bound_nonneg {s : ℝ} {a : ℕ → E} {f : ℂ → E} {α β ρ : ℝ}
     (h : IsGevreyAsymp s a f α β ρ) {α' β' ρ' : ℝ} (hα : α < α') (hβ : β' < β) (hρ' : 0 < ρ')
     (hρ : ρ' < ρ) :
     ∃ C A : ℝ, 0 ≤ C ∧ 1 ≤ A ∧ ∀ (N : ℕ) (ζ : ℂ), ζ.re ≤ Real.log ρ' → ζ.im ∈ Icc α' β' →
@@ -146,6 +179,31 @@ private theorem IsGevreyAsymp.exists_bound_nonneg {s : ℝ} {a : ℕ → E} {f :
   calc _ ≤ C * A ^ N * (N ! : ℝ) ^ s * Real.exp (N * ζ.re) := hCA N ζ hre him
     _ = C * A ^ N * ((N ! : ℝ) ^ s * Real.exp ζ.re ^ N) := by rw [Real.exp_natCast_mul]; ring
     _ ≤ |C| * max |A| 1 ^ N * ((N ! : ℝ) ^ s * Real.exp ζ.re ^ N) := by gcongr
+    _ = _ := by ring
+
+/-- The difference of two functions Gevrey asymptotic of the same order on the same sector is Gevrey
+asymptotic of that order to the difference of the series. -/
+theorem IsGevreyAsymp.sub {s : ℝ} {a b : ℕ → E} {f g : ℂ → E} {α β ρ : ℝ}
+    (hf : IsGevreyAsymp s a f α β ρ) (hg : IsGevreyAsymp s b g α β ρ) :
+    IsGevreyAsymp s (a - b) (f - g) α β ρ := by
+  refine ⟨hf.differentiableOn.sub hg.differentiableOn, fun α' β' ρ' hα hβ hρ' hρ ↦ ?_⟩
+  obtain ⟨C₁, A₁, hC₁, hA₁, h₁⟩ := hf.exists_bound_nonneg hα hβ hρ' hρ
+  obtain ⟨C₂, A₂, hC₂, hA₂, h₂⟩ := hg.exists_bound_nonneg hα hβ hρ' hρ
+  refine ⟨C₁ + C₂, max A₁ A₂, fun N ζ hre him ↦ ?_⟩
+  have hrw : (f - g) ζ - ∑ n ∈ Finset.range N, cexp (n * ζ) • (a - b) n =
+      (f ζ - ∑ n ∈ Finset.range N, cexp (n * ζ) • a n) -
+        (g ζ - ∑ n ∈ Finset.range N, cexp (n * ζ) • b n) := by
+    simp only [Pi.sub_apply, smul_sub, Finset.sum_sub_distrib]
+    abel
+  rw [hrw, Real.exp_natCast_mul]
+  calc _ ≤ C₁ * A₁ ^ N * (N ! : ℝ) ^ s * Real.exp ζ.re ^ N +
+        C₂ * A₂ ^ N * (N ! : ℝ) ^ s * Real.exp ζ.re ^ N :=
+        norm_sub_le_of_le (h₁ N ζ hre him) (h₂ N ζ hre him)
+    _ ≤ C₁ * max A₁ A₂ ^ N * (N ! : ℝ) ^ s * Real.exp ζ.re ^ N +
+        C₂ * max A₁ A₂ ^ N * (N ! : ℝ) ^ s * Real.exp ζ.re ^ N := by
+        gcongr
+        · exact le_max_left _ _
+        · exact le_max_right _ _
     _ = _ := by ring
 
 /-- Optimal truncation for `s ≤ 0`: then `⌊|x|^(−1/s)⌋` is bounded on a proper subsector, and so
