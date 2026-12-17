@@ -107,20 +107,22 @@ open StripSobolev (stripMeasure)
 variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimensional ℝ V]
 
 /-- Read in the end lift, the operator of the cylinder piece is `D_v` followed by the invertible
-multiplication by the rotation of the end lift for `J_e(t, v)`, so it has the kernel of `D_v`. -/
-theorem ker_jetOperator_endRotation_comp_floerJetCoeff (ω : SymplecticForm V) {H : ℝ → V → ℝ}
-    (hHs : ContDiff ℝ 2 (uncurry H)) {Je : ℝ → V → AlmostComplexStructure V}
+multiplication by the rotation of the end lift for `J_e(t, v)`, so it has the kernel of `D_v`. This
+holds for the operator `D_v` of any jointly `C²` cylinder Hamiltonian `H_{(s, t)}`, such as the end
+datum `H(t) dt` or a continuation homotopy. -/
+theorem ker_jetOperator_endRotation_comp_floerJetCoeff (ω : SymplecticForm V)
+    {Hv : ℝ × ℝ → V → ℝ} (hHv : ContDiff ℝ 2 (uncurry Hv))
+    {Je : ℝ → V → AlmostComplexStructure V}
     (hJe : ContDiff ℝ 1 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap)
     {v : ℝ × ℝ → V} (hv : ContDiff ℝ 1 v)
     {Bv : ℝ} (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p ↦ H p.2) v ζ‖ ≤ Bv) :
+      (fun _ _ ↦ 0) Hv v ζ‖ ≤ Bv) :
     ((jetOperator 2 stripMeasure fun ζ ↦ (endRotation (Je ζ.2 (v ζ)) ζ.2).comp
       (ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun p ↦ H p.2) v ζ)).comp (CylinderSobolev.H1 V).subtypeL).ker =
+        Hv v ζ)).comp (CylinderSobolev.H1 V).subtypeL).ker =
       (ω.floerSobolevOperator 2 (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
-        (fun _ _ ↦ 0) (fun p ↦ H p.2) v).ker := by
-  obtain ⟨hRot, -, hFv⟩ := memLp_endRotation_and_floerJetCoeff ω (Hv := fun p ↦ H p.2)
-    (hHs.comp (contDiff_fst.snd.prodMk contDiff_snd)) hJe hv hvB
+        (fun _ _ ↦ 0) Hv v).ker := by
+  obtain ⟨hRot, -, hFv⟩ := memLp_endRotation_and_floerJetCoeff ω hHv hJe hv hvB
   rw [floerSobolevOperator_def]
   exact ker_jetOperator_comp_comp hRot hFv
     (.of_forall fun ζ ↦ Function.LeftInverse.injective
@@ -129,18 +131,17 @@ theorem ker_jetOperator_endRotation_comp_floerJetCoeff (ω : SymplecticForm V) {
 /-- If `D_v` has a finite-dimensional kernel, so has the operator of the cylinder piece read in the
 end lift. -/
 theorem finiteDimensional_ker_jetOperator_endRotation_comp_floerJetCoeff
-    (ω : SymplecticForm V) {H : ℝ → V → ℝ} (hHs : ContDiff ℝ 2 (uncurry H))
+    (ω : SymplecticForm V) {Hv : ℝ × ℝ → V → ℝ} (hHv : ContDiff ℝ 2 (uncurry Hv))
     {Je : ℝ → V → AlmostComplexStructure V}
     (hJe : ContDiff ℝ 1 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap)
     {v : ℝ × ℝ → V} (hv : ContDiff ℝ 1 v)
     {Bv : ℝ} (hvB : ∀ ζ, ‖ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap)
-      (fun _ _ ↦ 0) (fun p ↦ H p.2) v ζ‖ ≤ Bv) [FiniteDimensional ℝ (ω.floerSobolevOperator 2
-      (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-        (fun p ↦ H p.2) v).ker] :
+      (fun _ _ ↦ 0) Hv v ζ‖ ≤ Bv) [FiniteDimensional ℝ (ω.floerSobolevOperator 2
+      (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0) Hv v).ker] :
     FiniteDimensional ℝ ((jetOperator 2 stripMeasure fun ζ ↦ (endRotation (Je ζ.2 (v ζ)) ζ.2).comp
         (ω.floerJetCoeff (fun p y ↦ (Je p.2 y).toLinearMap.toContinuousLinearMap) (fun _ _ ↦ 0)
-          (fun p ↦ H p.2) v ζ)).comp (CylinderSobolev.H1 V).subtypeL).ker := by
-  rw [ker_jetOperator_endRotation_comp_floerJetCoeff ω hHs hJe hv hvB]
+          Hv v ζ)).comp (CylinderSobolev.H1 V).subtypeL).ker := by
+  rw [ker_jetOperator_endRotation_comp_floerJetCoeff ω hHv hJe hv hvB]
   infer_instance
 
 /-- **The index along the pre-glued plane is additive.** Let `H` be a jointly `C²` Hamiltonian of
@@ -424,7 +425,8 @@ theorem eventually_forall_projKerOfRightInverse_endPreglue_bijective_preglueEnd
       hx hxp hu hF hv hvp hvF hvB hκ hux' hdux' hvx' hdvx' hM
   obtain ⟨hRot, hRot', hFv⟩ := memLp_endRotation_and_floerJetCoeff ω (Hv := fun p ↦ H p.2)
     (hHs.comp (contDiff_fst.snd.prodMk contDiff_snd)) hJe hv hvB
-  have hker := ker_jetOperator_endRotation_comp_floerJetCoeff ω hHs hJe hv hvB
+  have hker := ker_jetOperator_endRotation_comp_floerJetCoeff ω (Hv := fun p ↦ H p.2)
+    (hHs.comp (contDiff_fst.snd.prodMk contDiff_snd)) hJe hv hvB
   -- The kernels of the pieces, read as kernels of first-order operators, are finite-dimensional.
   have : FiniteDimensional ℝ ((jetOperator 2 (volume.restrict (univ : Set (ℝ × ℝ)))
       (ω.floerConformalJetCoeff cylindricalWeight
