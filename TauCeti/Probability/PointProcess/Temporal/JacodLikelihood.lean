@@ -25,7 +25,7 @@ in `ℝ≥0∞` (`TauCeti.jacodLikelihood`). Here and below `ds Q(dz)` stands fo
 `nnvolume.prod Q`, `Λ_T = ∫⁻_{(0,T] × E} λ ds Q(dz)` is the integrated intensity, with
 `exp (-∞) = 0`, and `V_T` is the mass of `(0, T] × E` under `ds Q(dz)`, taken as a real number (so
 as `0` if it is infinite). If `Q` is s-finite, this mass is `T Q(E)`
-(`TauCeti.nnvolume_prod_Ioc_univ`). The definition allows every measure `Q`, but Mathlib's product
+(`TauCeti.nnvolume_prod_Ioc`). The definition allows every measure `Q`, but Mathlib's product
 measure is `0` by convention when `Q` is not s-finite, and then
 `Λ_T = V_T = 0`. Where `Λ_T = ∞` the likelihood is `0`. Suppose now that `Λ_T < ∞`.
 
@@ -86,7 +86,7 @@ variable {E : Type*} [MeasurableSpace E]
 distribution `Q`, in `ℝ≥0∞`: `exp (∫ log λ dω) · exp (-∫⁻ λ ds Q(dz)) · exp (V)`, the integrals over
 `(0, T] × E`, where `ds Q(dz)` is the product measure `nnvolume.prod Q` and `V` is the mass of
 `(0, T] × E` under it as a real number (`0` if the mass is infinite). For s-finite `Q` that mass is
-`T Q(E)` (`TauCeti.nnvolume_prod_Ioc_univ`). For `Q` not s-finite Mathlib's product measure is `0`
+`T Q(E)` (`TauCeti.nnvolume_prod_Ioc`). For `Q` not s-finite Mathlib's product measure is `0`
 by convention, and the last two factors are `1`.
 
 The likelihood is `0` on paths where `∫⁻ λ ds Q(dz) = ∞`. Where that integral is finite, the events
@@ -117,6 +117,12 @@ afterwards. -/
 def stoppedIntensity (lam : ℝ≥0 × TemporalPointMeasure E × E → ℝ≥0) (T : ℝ≥0)
     (q : ℝ≥0 × TemporalPointMeasure E × E) : ℝ≥0∞ :=
   if q.1 ≤ T then lam q else 1
+
+/-- Unfolds `TauCeti.stoppedIntensity`. -/
+theorem stoppedIntensity_def (lam : ℝ≥0 × TemporalPointMeasure E × E → ℝ≥0) (T : ℝ≥0)
+    (q : ℝ≥0 × TemporalPointMeasure E × E) :
+    stoppedIntensity lam T q = if q.1 ≤ T then (lam q : ℝ≥0∞) else 1 :=
+  (rfl)
 
 /-- Up to time `T` the stopped intensity is `λ`. -/
 @[simp] theorem stoppedIntensity_of_le {lam : ℝ≥0 × TemporalPointMeasure E × E → ℝ≥0} {T : ℝ≥0}
@@ -203,11 +209,11 @@ theorem jacodLikelihood_const [IsFiniteMeasure Q] {c : ℝ≥0} (hc : 0 < c) {n 
     jacodLikelihood Q (fun _ ↦ c) T ω =
       (c : ℝ≥0∞) ^ n * ENNReal.ofReal (Real.exp (-(((c : ℝ) - 1) * T * Q.real univ))) := by
   have hfin : ∫⁻ _ in Set.Ioc 0 T ×ˢ Set.univ, (c : ℝ≥0∞) ∂(nnvolume.prod Q) ≠ ∞ := by
-    rw [setLIntegral_const, nnvolume_prod_Ioc_univ, tsub_zero]
+    rw [setLIntegral_const, nnvolume_prod_Ioc, tsub_zero]
     exact ENNReal.mul_ne_top ENNReal.coe_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top
       (measure_ne_top Q univ))
   rw [jacodLikelihood_eq_ofReal_exp (lam := fun _ ↦ c) (ω := ω) hfin]
-  simp only [setLIntegral_const, nnvolume_prod_Ioc_univ, tsub_zero, setIntegral_const,
+  simp only [setLIntegral_const, nnvolume_prod_Ioc, tsub_zero, setIntegral_const,
     measureReal_def, hn]
   have hpow : (c : ℝ≥0∞) ^ n = ENNReal.ofReal (Real.exp (n * Real.log c)) := by
     rw [Real.exp_natCast_mul, Real.exp_log (NNReal.coe_pos.2 hc),
