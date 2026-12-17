@@ -43,15 +43,12 @@ variable {X : Type*} [NormedAddCommGroup X] [NormedSpace ℂ X]
   {p q : ℝ≥0∞} [Fact (1 ≤ p)] [Fact (1 ≤ q)] {A : ℝ≥0}
 
 omit [NormedSpace ℂ X] in
-private theorem tendsto_log_truncations {w G : ℝ → X} {Gₙ : ℕ → ℝ → X}
-    (hf : MemLp w p multHaar) (hp : p ≠ ⊤) (hG : MemLp G p volume)
-    (hGₙ : ∀ n, MemLp (Gₙ n) p volume)
-    (hG_eq : G = fun t ↦ w (Real.exp (-t)))
-    (hGₙ_eq : ∀ n, Gₙ n = fun t ↦
-      (Icc ((n : ℝ) + 1)⁻¹ ((n : ℝ) + 1)).indicator w (Real.exp (-t))) :
-    Tendsto (fun n ↦ (hGₙ n).toLp (Gₙ n)) atTop (𝓝 (hG.toLp G)) := by
-  have hmp : MeasurePreserving (fun t : ℝ ↦ Real.exp (-t)) volume multHaar :=
-    ⟨Real.measurable_exp.comp measurable_neg, map_volume_exp_neg⟩
+private theorem tendsto_log_truncations {w : ℝ → X} (hf : MemLp w p multHaar) (hp : p ≠ ⊤) :
+    Tendsto (fun n : ℕ ↦ ((hf.indicator (s := Icc ((n : ℝ) + 1)⁻¹ ((n : ℝ) + 1))
+        measurableSet_Icc.nullMeasurableSet).comp_measurePreserving measurePreserving_exp_neg).toLp
+          fun t ↦ (Icc ((n : ℝ) + 1)⁻¹ ((n : ℝ) + 1)).indicator w (Real.exp (-t)))
+      atTop (𝓝 ((hf.comp_measurePreserving measurePreserving_exp_neg).toLp
+        fun t ↦ w (Real.exp (-t)))) := by
   -- The omitted portions tend to zero in the weighted source norm.
   have htail := tendsto_eLpNorm_restrict_of_ae_eventually_notMem hp hf
     (.of_forall fun _ : ℕ ↦ measurableSet_Icc.compl.nullMeasurableSet)
@@ -61,11 +58,12 @@ private theorem tendsto_log_truncations {w G : ℝ → X} {Gₙ : ℕ → ℝ �
   convert htail using 1
   ext n
   calc
-    eLpNorm (Gₙ n - G) p volume =
-        eLpNorm ((Icc ((n : ℝ) + 1)⁻¹ ((n : ℝ) + 1)).indicator w - w) p multHaar := by
-      rw [hG_eq, hGₙ_eq]
-      exact eLpNorm_comp_measurePreserving
-        ((MemLp.indicator measurableSet_Icc.nullMeasurableSet hf).sub hf).aestronglyMeasurable hmp
+    eLpNorm ((fun t ↦ (Icc ((n : ℝ) + 1)⁻¹ ((n : ℝ) + 1)).indicator w (Real.exp (-t))) -
+          fun t ↦ w (Real.exp (-t))) p volume =
+        eLpNorm ((Icc ((n : ℝ) + 1)⁻¹ ((n : ℝ) + 1)).indicator w - w) p multHaar :=
+      eLpNorm_comp_measurePreserving
+        ((MemLp.indicator measurableSet_Icc.nullMeasurableSet hf).sub hf).aestronglyMeasurable
+        measurePreserving_exp_neg
     _ = _ := by
       rw [← eLpNorm_indicator_eq_eLpNorm_restrict measurableSet_Icc.compl.nullMeasurableSet,
         ← eLpNorm_neg]
@@ -85,11 +83,10 @@ private theorem exists_fourier_log_truncation_limit (h : FourierBound X ℝ p q 
   have hemb : MeasurableEmbedding fun t : ℝ ↦ Real.exp (-t) :=
     (Real.continuous_exp.measurableEmbedding Real.exp_injective).comp
       (Homeomorph.neg ℝ).measurableEmbedding
-  have hmp : MeasurePreserving (fun t : ℝ ↦ Real.exp (-t)) volume multHaar :=
-    ⟨hemb.measurable, map_volume_exp_neg⟩
-  have hG : MemLp G p volume := hf.comp_measurePreserving hmp
+  have hG : MemLp G p volume := hf.comp_measurePreserving measurePreserving_exp_neg
   have hGₙ (n : ℕ) : MemLp (Gₙ n) p volume :=
-    (MemLp.indicator measurableSet_Icc.nullMeasurableSet hf).comp_measurePreserving hmp
+    (MemLp.indicator measurableSet_Icc.nullMeasurableSet hf).comp_measurePreserving
+      measurePreserving_exp_neg
   have hiₙ (n : ℕ) : Integrable (Gₙ n) volume := by
     have : IsFiniteMeasure
         (multHaar.restrict (Icc ((n : ℝ) + 1)⁻¹ ((n : ℝ) + 1))) :=
@@ -102,12 +99,11 @@ private theorem exists_fourier_log_truncation_limit (h : FourierBound X ℝ p q 
     exact hwi
   -- Apply the bounded Fourier operator to the convergent logarithmic truncations.
   obtain ⟨U, hUA, hU⟩ := fourierBound_iff.1 h
-  have hlim := U.continuous.tendsto (hG.toLp G) |>.comp
-    (tendsto_log_truncations hf hp hG hGₙ rfl (fun _ ↦ rfl))
+  have hlim := U.continuous.tendsto (hG.toLp G) |>.comp (tendsto_log_truncations hf hp)
   refine ⟨U (hG.toLp G), ?_, ?_⟩
   · have hnorm : eLpNorm (hG.toLp G) p volume = eLpNorm w p multHaar := by
       rw [eLpNorm_congr_ae hG.coeFn_toLp]
-      exact eLpNorm_comp_measurePreserving hf.aestronglyMeasurable hmp
+      exact eLpNorm_comp_measurePreserving hf.aestronglyMeasurable measurePreserving_exp_neg
     rw [← hnorm]
     exact U.eLpNorm_apply_le_of_norm_le hUA _
   · refine ((Lp.tendsto_Lp_iff_tendsto_eLpNorm' _ _).1 hlim).congr fun n ↦ ?_
@@ -151,13 +147,7 @@ theorem FourierBound.exists_tendsto_eLpNorm_mellin_indicator_Icc
     ext s
     simp only [Pi.sub_apply, g]
     congr 1
-    let S := Icc ((n : ℝ) + 1)⁻¹ ((n : ℝ) + 1)
-    have hG' : (fun t : ℝ ↦ Real.exp (-((σ : ℂ) + s * I).re * t) •
-        S.indicator f (Real.exp (-t))) = fun t : ℝ ↦
-        S.indicator (fun t ↦ t ^ σ • f t) (Real.exp (-t)) := by
-      ext t
-      by_cases ht : Real.exp (-t) ∈ S <;> simp [ht, ← Real.exp_mul, mul_comm σ t]
-    rw [mellin_eq_fourier, hG', smul_eq_mul, inv_mul_eq_div]
-    simp [S]
+    rw [mellin_eq_fourier_exp_neg]
+    simp only [indicator_smul_apply]
 
 end TauCeti
