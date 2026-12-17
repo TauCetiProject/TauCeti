@@ -40,6 +40,8 @@ there the correction is `1` and the global period is the product of the local pe
 ## Main results
 
 * `WeierstrassCurve.globalPeriod_pos`: the global period is positive.
+* `WeierstrassCurve.abs_norm_Δ_smul_rpow`: a change of variables with scaling factor `u`
+  multiplies `|N_{K/ℚ}(Δ_W)| ^ (1/12)` by `|N_{K/ℚ} u|⁻¹`.
 * `WeierstrassCurve.globalPeriod_smul`: it is invariant under a change of variables.
 * `WeierstrassCurve.globalPeriod_eq_prod_of_isGlobalMinimal`: for a globally minimal equation it
   is the product of the local periods.
@@ -88,21 +90,25 @@ theorem globalPeriod_pos : 0 < W.globalPeriod := by
   exact mul_pos (Real.rpow_pos_of_pos (div_pos (abs_pos.mpr hΔ) hN) _)
     (Finset.prod_pos fun v _ ↦ W.localPeriod_pos v)
 
+omit [W.IsElliptic] in
+/-- **The twelfth root of the norm of the discriminant under a change of variables**: since
+`Δ(C • W) = u⁻¹² Δ(W)`, a change of variables with scaling factor `u` multiplies
+`|N_{K/ℚ}(Δ_W)| ^ (1/12)` by `|N_{K/ℚ} u|⁻¹`. -/
+theorem abs_norm_Δ_smul_rpow (C : VariableChange K) :
+    |(Algebra.norm ℚ (C • W).Δ : ℝ)| ^ (1 / 12 : ℝ) =
+      |(Algebra.norm ℚ (C.u : K) : ℝ)|⁻¹ * |(Algebra.norm ℚ W.Δ : ℝ)| ^ (1 / 12 : ℝ) := by
+  have hΔ : |(Algebra.norm ℚ (C • W).Δ : ℝ)| =
+      |(Algebra.norm ℚ (C.u : K) : ℝ)|⁻¹ ^ 12 * |(Algebra.norm ℚ W.Δ : ℝ)| := by
+    simp [variableChange_Δ, Algebra.norm_inv, abs_mul, abs_pow, abs_inv]
+  rw [hΔ, Real.mul_rpow (by positivity) (abs_nonneg _), one_div,
+    ← Nat.cast_ofNat (R := ℝ) (n := 12), Real.pow_rpow_inv_natCast (by positivity) (by norm_num)]
+
 /-- **The global period is invariant under a change of variables**, so it is an invariant of the
 curve and not of the equation presenting it. -/
 @[simp]
 theorem globalPeriod_smul (C : VariableChange K) : (C • W).globalPeriod = W.globalPeriod := by
-  set n : ℝ := |(Algebra.norm ℚ (C.u : K) : ℝ)| with hn
-  have hn0 : 0 < n :=
-    abs_pos.mpr (Rat.cast_ne_zero.mpr (Algebra.norm_ne_zero_iff.mpr C.u.ne_zero))
-  -- The norm of the discriminant changes by `N(u)⁻¹²`, so its twelfth root by `|N(u)|⁻¹`.
-  have hΔ : |(Algebra.norm ℚ (C • W).Δ : ℝ)| = n⁻¹ ^ 12 * |(Algebra.norm ℚ W.Δ : ℝ)| := by
-    simp [variableChange_Δ, Algebra.norm_inv, abs_mul, hn]
-  have h12 : (n⁻¹ ^ 12) ^ (1 / 12 : ℝ) = n⁻¹ := by
-    rw [one_div]
-    exact_mod_cast Real.pow_rpow_inv_natCast (n := 12) (inv_nonneg.mpr hn0.le) (by norm_num)
-  rw [globalPeriod_def, globalPeriod_def, prod_localPeriod_smul, minimalDiscriminantIdeal_smul,
-    hΔ, mul_div_assoc, Real.mul_rpow (by positivity) (by positivity), h12, ← hn]
+  simp only [globalPeriod_def, prod_localPeriod_smul, minimalDiscriminantIdeal_smul,
+    Real.div_rpow (abs_nonneg _) (Nat.cast_nonneg _), abs_norm_Δ_smul_rpow]
   field_simp
 
 /-- **For a globally minimal equation the global period is the product of the local periods**:

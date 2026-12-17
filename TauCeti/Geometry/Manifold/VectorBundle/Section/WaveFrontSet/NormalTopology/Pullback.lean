@@ -18,7 +18,7 @@ of the zero section, which does not meet the normal set of `f`: no `η ∈ Γ` a
 `f^* T` (`TauCeti.BundleDistribution.pullback`), whose wave front set lies in the fixed cone
 
 `f^* Γ = {(x, η ∘ D f(x)) | (f x, η) ∈ Γ}` (`ContMDiffMap.covectorPullback`, from
-`TauCeti.Geometry.Manifold.VectorBundle.Section.WaveFrontSet.Pullback`).
+`TauCeti.Geometry.Manifold.VectorBundle.Cotangent.Pullback`).
 
 This file proves that the pullback is continuous for the normal topologies of Hörmander's spaces
 on the manifolds (`TauCeti.BundleDistribution.ScalarWaveFrontSpace.pullbackCLM`):
@@ -47,14 +47,10 @@ continuous from `𝓓'_{Γ_β}` (`TauCeti.WaveFrontSpace.pullbackCLM`). The Eucl
 the reading `Γ_β` of `Γ` to be a closed cone of nonzero vectors
 (`TauCeti.BundleDistribution.isOpen_diff_chartCone`) avoiding the normal set of `g`, which is the
 hypothesis on `f` read in charts, and it lands in the reading of `f^* Γ` by the chain rule
-(`OpenPartialHomeomorph.adjoint_fderiv_toDual_symm_comp_mfderiv_symm`).
+(`TauCeti.BundleDistribution.covectorPullback_chartCone_subset_chartCone_covectorPullback`).
 
 ## Main declarations
 
-* `TauCeti.BundleDistribution.covectorPullback_chartCone_subset_chartCone_covectorPullback`: the
-  cone `f^* Γ`, read in charts.
-* `TauCeti.BundleDistribution.exists_restrictCLM_chartReading_pullback`: near each point of each
-  chart, the reading of `f^* T` is a Euclidean pullback of a reading of `T`.
 * `TauCeti.BundleDistribution.ScalarWaveFrontSpace.pullbackCLM`: the pullback
   `𝓓'_Γ(Y) →L[ℝ] 𝓓'_{f^* Γ}(X)`, with
   `TauCeti.BundleDistribution.ScalarWaveFrontSpace.toFunctional_pullbackCLM`.
@@ -73,8 +69,8 @@ public section
 
 noncomputable section
 
-open Bundle Function Set TopologicalSpace Distribution InnerProductSpace MeasureTheory
-open scoped Manifold ContDiff Distributions Topology
+open Bundle Set MeasureTheory
+open scoped Manifold ContDiff
 
 variable {E H X E' H' Y : Type*}
   [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
@@ -84,113 +80,10 @@ variable {E H X E' H' Y : Type*}
   [TopologicalSpace H'] {J : ModelWithCorners ℝ E' H'} [J.Boundaryless]
   [TopologicalSpace Y] [ChartedSpace H' Y] [T2Space Y] [IsManifold J ∞ Y]
 
-namespace TauCeti.BundleDistribution
-
-variable {f : C^∞⟮I, X; J, Y⟯}
-
-omit [T2Space X] [T2Space Y] in
-/-- **The pulled-back cone in charts.** On the domain `B` of the coordinate expression
-`g = c_β ∘ f ∘ c_α⁻¹`, the Euclidean pullback along `g` of the reading of `Γ` in `c_β` lies in the
-reading of `f^* Γ` in `c_α`. -/
-theorem covectorPullback_chartCone_subset_chartCone_covectorPullback
-    {Γ : Set (CotangentBundle J Y)} (α : X) (β : Y) {B : Set E}
-    (hB : B ⊆ f.chartPreimage (scalarDensityChart I α) (scalarDensityChart J β)) :
-    covectorPullback (scalarDensityChart J β ∘ f ∘ (scalarDensityChart I α).symm) B
-        (chartCone J Γ β) ⊆ chartCone I (f.covectorPullback Γ) α ∩ B ×ˢ univ := by
-  intro q hq
-  obtain ⟨hzB, η, hη, hq2⟩ := mem_covectorPullback.1 hq
-  refine ⟨?_, hzB, trivial⟩
-  obtain ⟨hzc, hfz⟩ := f.mem_chartPreimage.1 (hB hzB)
-  obtain ⟨x, hx, hxq⟩ : ∃ x ∈ (scalarDensityChart I α).source, scalarDensityChart I α x = q.1 :=
-    ⟨_, (scalarDensityChart I α).map_target hzc, (scalarDensityChart I α).right_inv hzc⟩
-  rw [← hxq] at hη hq2 hfz
-  rw [(scalarDensityChart I α).left_inv hx] at hfz
-  obtain ⟨ξ, hξ, rfl⟩ := exists_of_mem_chartCone hx hfz hη
-  rw [readCovector_def] at hq2
-  refine mem_chartCone_iff.2 ⟨⟨x, ξ ∘L mfderiv I J f x⟩, f.mem_covectorPullback.2 ⟨ξ, hξ, rfl⟩, hx,
-    Prod.ext hxq ?_⟩
-  rw [readCovector_def]
-  exact (adjoint_fderiv_toDual_symm_comp_mfderiv_symm_chart hx hfz ξ).symm.trans hq2
-
-section Pullback
+namespace TauCeti.BundleDistribution.ScalarWaveFrontSpace
 
 variable [MeasurableSpace E] [BorelSpace E] [MeasurableSpace E'] [BorelSpace E']
-
-/-- **The pullback near a point, read in any chart.** Let `z` be a point of the target of the
-preferred chart `c_α`, and `β = f (c_α⁻¹ z)`. On a neighbourhood `B` of `z`, inside the domain of
-the coordinate expression `g = c_β ∘ f ∘ c_α⁻¹` of `f`, the reading of `f^* T` at `α` is the
-Euclidean pullback `g^* T_β` of the reading of `T` at `β`, scaled by the ratio of the constants
-`c_E` with `μ_E = c_E • volume` as in
-`TauCeti.BundleDistribution.restrictCLM_chartReading_pullback`, for every scalar distribution `T`
-on `Y` whose wave front set does not meet the normal set of `f`. -/
-theorem exists_restrictCLM_chartReading_pullback (α : X) {z : E}
-    (hz : z ∈ (scalarDensityChart I α).target) :
-    ∃ (B : Opens E) (_ : z ∈ B) (hB : B ≤ f.chartPreimage (scalarDensityChart I α)
-      (scalarDensityChart J (f ((scalarDensityChart I α).symm z)))),
-      ∀ (T : BundleDistribution J Y ℝ (Trivial Y ℝ)) (h : ∀ p ∈ BundleTest.waveFrontSet J T,
-        ∀ x, f x = p.proj → p.snd ∘L mfderiv I J f x ≠ 0),
-        (Distribution.restrictCLM ((T.pullback f h).chartReading α) : 𝓓'(B, ℂ)) =
-          ((Measure.addHaarScalarFactor (Module.finBasis ℝ E).addHaar volume : ℝ) /
-              Measure.addHaarScalarFactor (Module.finBasis ℝ E').addHaar volume) •
-            (T.chartReading (f ((scalarDensityChart I α).symm z))).pullback
-              (scalarDensityChart J (f ((scalarDensityChart I α).symm z)) ∘ f ∘
-                (scalarDensityChart I α).symm)
-              ((f.contDiffOn_chartPreimage (contMDiffOn_baseSetChart_symm _ α)
-                (contMDiffOn_baseSetChart _ _)).mono hB)
-              (f.mapsTo_chartPreimage.mono_left hB)
-              (fun w hw ↦ adjoint_fderiv_apply_ne_zero_chartReading h α _ w (hB hw)) := by
-  -- The point `x = c_α⁻¹ z`, the chart transition `σ = c_x ∘ c_α⁻¹` and the domain `W` of the
-  -- coordinate expression `κ = c_(f x) ∘ f ∘ c_x⁻¹`.
-  set x := (scalarDensityChart I α).symm z
-  set σ := (scalarDensityChart I α).symm.trans (scalarDensityChart I x)
-  have hσ := contDiffOn_scalarDensityChart_symm_trans_and_symm (I := I) x α
-  set W := f.chartPreimage (scalarDensityChart I x) (scalarDensityChart J (f x))
-  let B : Opens E := ⟨σ.source ∩ σ ⁻¹' W, σ.isOpen_inter_preimage W.isOpen⟩
-  have hBσ : (B : Set E) ⊆ σ.source := inter_subset_left
-  have hBW : MapsTo σ B W := fun _ hw ↦ hw.2
-  -- On `B`, `c_α⁻¹` lands in the domain of `c_x`, where `c_x⁻¹ ∘ σ = c_α⁻¹`.
-  have hsymm (w : E) (hw : w ∈ B) :
-      (scalarDensityChart I x).symm (σ w) = (scalarDensityChart I α).symm w :=
-    (scalarDensityChart I x).left_inv ((OpenPartialHomeomorph.trans_source _ _).subset hw.1).2
-  have hxs : x ∈ (scalarDensityChart I x).source := mem_baseSetChart_source _ x
-  have hfxs : f x ∈ (scalarDensityChart J (f x)).source := mem_baseSetChart_source _ (f x)
-  have hzB : z ∈ B := by
-    refine ⟨?_, ?_⟩
-    · rw [OpenPartialHomeomorph.trans_source]
-      exact ⟨by simpa using hz, hxs⟩
-    · exact f.map_mem_chartPreimage hxs hfxs
-  have hB : B ≤ f.chartPreimage (scalarDensityChart I α) (scalarDensityChart J (f x)) :=
-    fun w hw ↦ f.mem_chartPreimage.2
-      ⟨by simpa using ((OpenPartialHomeomorph.trans_source _ _).subset hw.1).1,
-        by simpa [hsymm w hw] using (f.mem_chartPreimage.1 (hBW hw)).2⟩
-  refine ⟨B, hzB, hB, fun T h ↦ ?_⟩
-  have hκ : ContDiffOn ℝ ∞ (scalarDensityChart J (f x) ∘ f ∘ (scalarDensityChart I x).symm) W :=
-    f.contDiffOn_chartPreimage (contMDiffOn_baseSetChart_symm _ x)
-      (contMDiffOn_baseSetChart _ (f x))
-  have hσsurj : ∀ w ∈ B, Surjective (fderiv ℝ σ w) :=
-    surjective_fderiv_scalarDensityChart_symm_trans x α hBσ
-  have hgκ : EqOn (scalarDensityChart J (f x) ∘ f ∘ (scalarDensityChart I α).symm)
-      ((scalarDensityChart J (f x) ∘ f ∘ (scalarDensityChart I x).symm) ∘ σ) B :=
-    fun w hw ↦ by simp only [comp_apply, hsymm w hw]
-  calc (Distribution.restrictCLM ((T.pullback f h).chartReading α) : 𝓓'(B, ℂ))
-      = compCLMOfOpenPartialHomeomorph σ hσ.1 hσ.2 hBσ
-          ((mapsTo_scalarDensityChart_symm_trans x α).mono_left hBσ)
-          ((T.pullback f h).chartReading x) :=
-        restrictCLM_chartReading_eq_compCLMOfOpenPartialHomeomorph _ x α hBσ
-    _ = compCLMOfOpenPartialHomeomorph σ hσ.1 hσ.2 hBσ hBW
-          (Distribution.restrictCLM ((T.pullback f h).chartReading x)) := by
-        rw [← restrictCLM_compCLMOfOpenPartialHomeomorph le_rfl f.chartPreimage_le,
-          Distribution.restrictCLM_self]
-    _ = _ := by
-        rw [restrictCLM_chartReading_pullback, map_smul,
-          ← compCLMOfSubmersion_eq_compCLMOfOpenPartialHomeomorph volume hσ.1 hσ.2 hBσ hBW
-            (hsurj := hσsurj),
-          ← Distribution.pullback_eq_compCLMOfSubmersion_pullback hκ f.mapsTo_chartPreimage
-            (hσ.1.mono hBσ) hBW hσsurj _ _ hgκ]
-
-namespace ScalarWaveFrontSpace
-
-variable {Γ : Set (CotangentBundle J Y)}
+  {f : C^∞⟮I, X; J, Y⟯} {Γ : Set (CotangentBundle J Y)}
   (hΓ : IsOpen (zeroSectionCompl (E' →L[ℝ] ℝ) (fun y : Y ↦ TangentSpace J y →L[ℝ] ℝ) \ Γ))
   (hcone : ∀ p ∈ Γ, ∀ t : ℝ, 0 < t → TotalSpace.mk p.proj (t • p.snd) ∈ Γ)
   (hΓ0 : ∀ p ∈ Γ, p.snd ≠ 0)
@@ -251,8 +144,4 @@ theorem toFunctional_pullbackCLM (u : ScalarWaveFrontSpace Γ) :
         hN p (u.waveFrontSet_toFunctional_subset hp) :=
   (rfl)
 
-end ScalarWaveFrontSpace
-
-end Pullback
-
-end TauCeti.BundleDistribution
+end TauCeti.BundleDistribution.ScalarWaveFrontSpace

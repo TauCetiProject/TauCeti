@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Group.Action
-public import TauCeti.MeasureTheory.Group.OrbitChart
+public import Mathlib.MeasureTheory.Group.Action
+public import TauCeti.MeasureTheory.Group.OrbitImage
 public import TauCeti.Topology.Algebra.GroupAction.ThickPart
 import Mathlib.Topology.Metrizable.Urysohn
 import Mathlib.Topology.Baire.LocallyCompactRegular
@@ -67,14 +67,16 @@ theorem isCompact_compl_thinPart {U : Set G} (ho : IsOpen U) (h1 : 1 ∈ U) :
   have hA : A ∈ 𝓝 x := by
     simpa only [one_smul] using (isOpenMap_smul_of_sigmaCompact x (G := G)).image_mem_nhds
       (isOpen_interior.mem_nhds hK1)
-  have := isOpenPosMeasure_of_isPretransitive μ G
-  have hpos := Measure.measure_pos_of_mem_nhds μ hA
+  have hpos : 0 < μ A :=
+    (measure_isOpen_pos_of_smulInvariant_of_ne_zero G (NeZero.ne μ) isOpen_interior
+      ⟨x, mem_interior_iff_mem_nhds.mpr hA⟩).trans_le (measure_mono interior_subset)
   obtain ⟨C, _, hC, hC'⟩ := MeasurableSet.univ.exists_isCompact_sdiff_lt
     (measure_ne_top μ univ) hpos.ne'
-  apply (hK.inv.smul_set hC).of_isClosed_subset (isOpen_thinPart ho).isClosed_compl
+  have hop : IsOpen (thinPart X U) := isOpen_thinPart isOpenMap_smul_of_sigmaCompact ho
+  apply (hK.inv.smul_set hC).of_isClosed_subset hop.isClosed_compl
   intro y hy
   have he : μ A = μ ((fun g : G ↦ g • y) '' interior K) :=
-    measure_chart_eq_of_injOn m μ (isOpenMap_smul_of_sigmaCompact x)
+    measure_image_smul_eq_of_injOn m μ (isOpenMap_smul_of_sigmaCompact x)
       (by rw [MulAction.orbit_eq_univ]; exact mem_univ y) isOpen_interior hr hf
       (hinj x hx) (hinj y hy)
   have hn : ¬ (fun g : G ↦ g • y) '' interior K ⊆ univ \ C :=

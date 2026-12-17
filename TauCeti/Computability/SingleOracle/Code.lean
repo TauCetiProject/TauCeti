@@ -388,6 +388,12 @@ theorem eval_comp (cf cg : Code) (n : ℕ) :
     eval O (comp cf cg) n = eval O cg n >>= eval O cf :=
   (rfl)
 
+/-- A query after a program: if `c` returns `a` on input `n`, then `comp oracle c` returns the
+oracle's answer at `a`. -/
+theorem eval_comp_oracle {c : Code} {n a : ℕ} (h : eval O c n = Part.some a) :
+    eval O (comp oracle c) n = O a := by
+  rw [eval_comp, h, PFun.some_bind, eval_oracle]
+
 /-- Evaluation of a composed program is partial-function composition. -/
 theorem eval_comp_eq (O : ℕ →. ℕ) (cf cg : Code) :
     eval O (comp cf cg) = (eval O cf).comp (eval O cg) :=

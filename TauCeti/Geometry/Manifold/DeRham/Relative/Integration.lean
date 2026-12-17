@@ -45,6 +45,11 @@ supported top form is compared with the fundamental class of a manifold along it
 positively oriented simplex around the support is a relative cycle of the pair formed by the
 manifold and the complement of the support.
 
+Relative integration is natural in smooth maps of open pairs `f : (M, W) → (M', W')`
+(`TauCeti.relativeDeRhamIntegration_naturality`). On the target, `f` acts by pulling back smooth
+cochains along `f` and along its restriction `W → W'`
+(`TauCeti.relativeSmoothCochainComplex.map`).
+
 The cochain-level construction needs no finite dimensionality, separation or countability of
 `M`.
 
@@ -59,6 +64,13 @@ The cochain-level construction needs no finite dimensionality, separation or cou
   restriction with pairs of smooth chains.
 * `TauCeti.relativeDeRhamCohomology.integral`: the integral of relative de Rham classes over a
   relative smooth cycle.
+* `TauCeti.relativeSmoothCochainComplex.map`: the map of mapping cocones of restriction induced by
+  a smooth map of open pairs.
+
+## Main results
+
+* `TauCeti.relativeDeRhamIntegration_naturality`: relative integration is natural in smooth maps
+  of open pairs.
 
 ## References
 
@@ -168,6 +180,74 @@ theorem relativeDeRhamIntegration_fst :
       fst (deRhamRestriction I W) ≫
         extendMap (deRhamIntegration I M) ComplexShape.embeddingUpNat :=
   shiftFunctor_map_mappingCone_map_comp_fst _ _ _ _ _
+
+section Map
+
+variable {E' H' : Type} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+  {I' : ModelWithCorners ℝ E' H'} {M' : Type} [TopologicalSpace M'] [ChartedSpace H' M']
+  {W' : Opens M'} {f : M → M'} {g : W → W'}
+
+omit [IsManifold I 2 M] in
+/-- Restriction of smooth cochains to open subsets is natural in smooth maps of open pairs:
+restricting to `W'` and pulling back along the restriction `g : W → W'` of `f` is pulling back
+along `f` and restricting to `W`. -/
+@[reassoc]
+theorem smoothCochainRestriction_naturality (hf : ContMDiff I I' ∞ f) (hg : ContMDiff I I' ∞ g)
+    (hfg : ∀ x, (g x : M') = f x) :
+    smoothCochainRestriction I' W' ≫
+        extendMap (SSet.cochainComplexMap (smoothSingularSubcomplexMap g hg))
+          ComplexShape.embeddingUpNat =
+      extendMap (SSet.cochainComplexMap (smoothSingularSubcomplexMap f hf))
+          ComplexShape.embeddingUpNat ≫ smoothCochainRestriction I W := by
+  rw [smoothCochainRestriction_def, smoothCochainRestriction_def, ← extendMap_comp,
+    ← extendMap_comp, ← SSet.cochainComplexMap_comp, ← SSet.cochainComplexMap_comp,
+    ← smoothSingularSubcomplexMap_comp, ← smoothSingularSubcomplexMap_comp]
+  -- Both composites are induced by `x ↦ f x` on `W`.
+  congr 3
+  exact funext hfg
+
+omit [IsManifold I 2 M] in
+/-- The cochain map of mapping cocones of restriction of smooth cochains induced by a smooth map of
+open pairs `f : (M, W) → (M', W')`, given with its restriction `g : W → W'`: pullback of smooth
+cochains along `f` and along `g`. -/
+def relativeSmoothCochainComplex.map (hf : ContMDiff I I' ∞ f) (hg : ContMDiff I I' ∞ g)
+    (hfg : ∀ x, (g x : M') = f x) :
+    relativeSmoothCochainComplex I' W' ⟶ relativeSmoothCochainComplex I W :=
+  (CochainComplex.mappingCone.map _ _ _ _
+    (smoothCochainRestriction_naturality I W hf hg hfg))⟦(-1 : ℤ)⟧'
+
+omit [IsManifold I 2 M] in
+/-- The induced map of cocones of smooth cochains is the shift by `-1` of the map of mapping cones
+induced by pullback of smooth cochains. -/
+theorem relativeSmoothCochainComplex.map_def (hf : ContMDiff I I' ∞ f) (hg : ContMDiff I I' ∞ g)
+    (hfg : ∀ x, (g x : M') = f x) :
+    relativeSmoothCochainComplex.map I W hf hg hfg = (CochainComplex.mappingCone.map _ _ _ _
+      (smoothCochainRestriction_naturality I W hf hg hfg))⟦(-1 : ℤ)⟧' :=
+  (rfl)
+
+variable [IsManifold I' 2 M']
+
+/-- **Naturality of relative integration**: for a smooth map of open pairs `f : (M, W) → (M', W')`
+with restriction `g : W → W'`, relative integration commutes with pullback of relative forms and of
+relative smooth cochains. -/
+@[reassoc]
+theorem relativeDeRhamIntegration_naturality (hf : ContMDiff I I' ∞ f) (hg : ContMDiff I I' ∞ g)
+    (hfg : ∀ x, (g x : M') = f x) :
+    relativeDeRhamComplex.map I W hf hfg ≫ relativeDeRhamIntegration I W =
+      relativeDeRhamIntegration I' W' ≫ relativeSmoothCochainComplex.map I W hf hg hfg := by
+  rw [relativeDeRhamComplex.map_def I W hf hg, relativeDeRhamIntegration_def,
+    relativeDeRhamIntegration_def, relativeSmoothCochainComplex.map_def]
+  -- The four maps are shifts of maps of mapping cones, between the cocones
+  -- `mappingCocone _ = (mappingCone _)⟦-1⟧`; unfold the cocones so that the composites typecheck
+  -- as composites of shifted cone maps.
+  unfold relativeDeRhamComplex relativeSmoothCochainComplex CochainComplex.mappingCocone
+  rw [← Functor.map_comp, ← Functor.map_comp, ← CochainComplex.mappingCone.map_comp,
+    ← CochainComplex.mappingCone.map_comp]
+  -- The two maps of mapping cones agree componentwise by naturality of integration on `M` and on
+  -- `W`.
+  congr 2 <;> rw [← extendMap_comp, ← extendMap_comp, deRhamIntegration_naturality]
+
+end Map
 
 namespace relativeSmoothCochainComplex
 
