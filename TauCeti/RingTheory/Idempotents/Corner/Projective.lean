@@ -31,6 +31,25 @@ variable {R : Type*} [Semiring R] {e : R} (he : IsIdempotentElem e) (hc : IsMulC
 abbrev cornerCompHomModule : Module R he.Corner :=
   Module.compHom he.Corner (he.compressAlgHom ℕ hc).toRingHom
 
+/-- Compression scalars act on underlying corner elements by ambient multiplication. -/
+@[simp]
+theorem cornerCompHomModule_smul_val (r : R) (x : he.Corner) :
+    letI := he.cornerCompHomModule hc
+    (r • x).val = r * x.val := by
+  let _ := he.cornerCompHomModule hc
+  let f := (he.compressAlgHom ℕ hc).toRingHom
+  have hfr : (f r).val = e * r := he.val_compressAlgHom ℕ hc r
+  rw [RingHom.toModule_smul f, Corner.val_mul, hfr,
+    (hc.comm r).eq, mul_assoc, he.mul_corner_val]
+
+/-- Over a commutative semiring, the compression action equals the inherited corner action. -/
+theorem cornerCompHomModule_eq {S : Type*} [CommSemiring S] {a : S}
+    (ha : IsIdempotentElem a) (hac : IsMulCentral a) :
+    ha.cornerCompHomModule hac = Corner.instModule := by
+  apply Module.ext'
+  intro r x
+  exact Subtype.ext (ha.cornerCompHomModule_smul_val hac r x)
+
 /-- The regular module of a central corner, restricted along compression, is projective
 over the ambient semiring. -/
 theorem projective_compHom_corner :
@@ -42,10 +61,8 @@ theorem projective_compHom_corner :
     { toFun := Subtype.val
       map_add' := Corner.val_add
       map_smul' := fun r x => by
-        rw [RingHom.id_apply, RingHom.toModule_smul f, Corner.val_mul]
-        have hfr : (f r).val = e * r := he.val_compressAlgHom ℕ hc r
-        rw [hfr, (hc.comm r).eq, mul_assoc, he.mul_corner_val]
-        rw [smul_eq_mul] }
+        simpa only [RingHom.id_apply, smul_eq_mul] using
+          he.cornerCompHomModule_smul_val hc r x }
   let p := Module.compHom.toLinearMap f
   exact Module.Projective.of_split i p
     (LinearMap.ext fun x => he.compressAlgHom_val ℕ hc x)
@@ -57,14 +74,15 @@ theorem projective_corner_iff (M : Type*) [AddCommMonoid M] [Module he.Corner M]
     [Module R M] [letI := he.cornerCompHomModule hc; IsScalarTower R he.Corner M] :
     Module.Projective R M ↔ Module.Projective he.Corner M := by
   let _ := he.cornerCompHomModule hc
-  let f := (he.compressAlgHom ℕ hc).toRingHom
   let _ : IsScalarTower R he.Corner he.Corner := SMul.comp.isScalarTower _
   constructor
   · intro _
     apply Module.Projective.of_surjective_smul (R := R)
     intro x
     obtain ⟨r, hr⟩ := he.compressAlgHom_surjective ℕ hc x
-    exact ⟨r, (RingHom.toModule_smul f r 1).trans ((mul_one _).trans hr)⟩
+    refine ⟨r, Subtype.ext ?_⟩
+    rw [he.cornerCompHomModule_smul_val hc, Corner.val_one]
+    rw [← hr, he.val_compressAlgHom ℕ hc, (hc.comm r).eq]
   · intro _
     let _ := he.projective_compHom_corner hc
     exact Module.Projective.trans R he.Corner M
