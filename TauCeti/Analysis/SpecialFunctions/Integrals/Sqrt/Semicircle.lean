@@ -24,6 +24,7 @@ so the closed forms here hold for all real endpoints.
 * `TauCeti.integral_sqrt_const_sq_sub_sq`: the integral between any two real numbers.
 * `TauCeti.integral_sqrt_const_sq_sub_sq_right`: the integral from `a` to `R`, which is
   `(R² arccos (a / R) - a √(R² - a²)) / 2`.
+* `TauCeti.setLIntegral_Ioi_two_mul_sqrt`: the integral of the chord lengths above a given height.
 -/
 
 public section
@@ -74,7 +75,32 @@ theorem integral_sqrt_const_sq_sub_sq_right (hR : 0 ≤ R) (a : ℝ) :
   rw [integral_sqrt_const_sq_sub_sq hR]
   rcases hR.eq_or_lt with rfl | hR
   · simp [sqrt_eq_zero_of_nonpos, sq_nonneg]
-  rw [div_self hR.ne', arcsin_one, sub_self, sqrt_zero, arccos]
+  rw [div_self hR.ne', arcsin_one, sub_self, sqrt_zero, arccos_eq_pi_div_two_sub_arcsin]
   ring
+
+/-- The integral of the chord lengths of a disc of radius `R ≥ 0` over the heights above `t`. -/
+theorem setLIntegral_Ioi_two_mul_sqrt (hR : 0 ≤ R) (t : ℝ) :
+    ∫⁻ s in Ioi t, ENNReal.ofReal (2 * √(R ^ 2 - s ^ 2)) =
+      ENNReal.ofReal (R ^ 2 * arccos (t / R) - t * √(R ^ 2 - t ^ 2)) := by
+  have hzero {s : ℝ} (hs : R ≤ s) : √(R ^ 2 - s ^ 2) = 0 :=
+    sqrt_eq_zero_of_nonpos (sub_nonpos.2 (pow_le_pow_left₀ hR hs 2))
+  have hint : ∫⁻ s in Ioi t, ENNReal.ofReal (2 * √(R ^ 2 - s ^ 2)) =
+      ∫⁻ s in Ioc t R, ENNReal.ofReal (2 * √(R ^ 2 - s ^ 2)) := by
+    rw [← lintegral_indicator measurableSet_Ioi, ← lintegral_indicator measurableSet_Ioc]
+    congr 1 with s
+    by_cases hs : s ≤ R
+    · simp [indicator_apply, hs]
+    · simp [indicator_apply, hs, hzero (not_le.1 hs).le]
+  have hval := integral_sqrt_const_sq_sub_sq_right hR t
+  rw [hint]
+  rcases le_total t R with ht | ht
+  · rw [← ofReal_integral_eq_lintegral_ofReal
+      ((by fun_prop : Continuous fun s : ℝ ↦ 2 * √(R ^ 2 - s ^ 2)).integrableOn_Ioc)
+      (ae_of_all _ fun s ↦ by positivity), ← intervalIntegral.integral_of_le ht,
+      intervalIntegral.integral_const_mul, hval, mul_div_cancel₀ _ two_ne_zero]
+  · rw [Ioc_eq_empty ht.not_gt, setLIntegral_empty, hzero ht, mul_zero, sub_zero]
+    rcases hR.eq_or_lt with rfl | hR
+    · simp
+    · simp [arccos_eq_zero.2 ((one_le_div hR).2 ht)]
 
 end TauCeti
