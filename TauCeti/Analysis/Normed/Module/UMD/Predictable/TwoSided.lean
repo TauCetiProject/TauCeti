@@ -21,7 +21,7 @@ initial coefficient acts on the backward limit, so the tail contribution is reta
 
 The finite-window argument uses the time shift of
 `CubeBound.eLpNorm_add_sum_Ioc_smul_le`. The extension uses
-`TauCeti.exists_Lp_extension_martingaleTransform` with scalar multiplication viewed
+`TauCeti.exists_Lp_extension_martingaleTransform_of_iSup_eq` with scalar multiplication viewed
 as a continuous real-linear operator.
 
 Coefficients may be real or complex, and the measure may be infinite. The finite-window
@@ -133,7 +133,8 @@ theorem CubeBound.exists_Lp_extension_predictable_scalarTransform
         fun ω ↦ z ω • g a ω + ∑ j ∈ Ioc a b, v j ω • (g j ω - g (j - 1) ω) := by
     ext ω
     simp only [martingaleTransform_apply, ContinuousLinearMap.lsmulReal_apply]
-  have ht := exists_Lp_extension_martingaleTransform (E := E) (Y := E) (μ := μ) (K := C)
+  have ht := exists_Lp_extension_martingaleTransform_of_iSup_eq (E := E) (Y := E) (μ := μ)
+    (K := C)
     (z := fun ω ↦ ContinuousLinearMap.lsmulReal 𝕜 E (z ω))
     (v := fun j ω ↦ ContinuousLinearMap.lsmulReal 𝕜 E (v j ω)) hgen hp hptop
     (fun a b hab g hg _ _ _ ↦ by
