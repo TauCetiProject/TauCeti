@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.Global.HeckeCharacter.NormOne.Restriction
-import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Invariance
 
 /-!
 # Rank twists at the determinant of an isotropic frame
@@ -45,12 +44,11 @@ theorem ofNormOneHom_mul_inv_pow_apply_mul_normPow_pow (υ : HeckeCharacter E)
   have hu : (υ * normPow E (-s)) (u.val : IdeleClassGroup (𝓞 E) E) =
       (normOneAutomorphicRestriction υ).val u := by
     rw [mul_apply, normOneAutomorphicRestriction_apply, mul_eq_left]
-    refine normPow_apply_normOne (K := E) (-s) ⟨u.val, IdeleClassGroup.mk_mem_normOne_iff.mpr ?_⟩
-    rw [← ideleNorm_ideleNormMap (K := maximalRealSubfield E) u.val,
-      mem_normOneIdeles_iff.mp u.property, map_one]
+    exact normPow_apply_normOne (K := E) (-s)
+      ⟨u.val, IdeleClassGroup.mk_mem_normOne_iff.mpr (ideleNorm_eq_one_of_normOneIdeles u)⟩
   symm
-  rw [map_mul, map_inv, map_pow, map_pow, hu, mul_inv_rev, inv_inv,
-    ← mul_assoc, inv_mul_cancel_right]
+  simp only [map_mul, map_inv, map_pow, hu, mul_inv_rev, inv_inv, ← mul_assoc,
+    inv_mul_cancel_right]
   simp only [normPow_neg, mul_apply, inv_apply, pow_apply, ofNormOneHom_apply_mk, mul_pow,
     inv_pow, mul_inv, inv_inv, mul_assoc]
 
@@ -64,17 +62,16 @@ theorem inv_ofNormOneHom_mul_inv_pow_apply_mul_normPow_pow (υ : HeckeCharacter 
       (ν.val (ideleDivConj d))⁻¹ * (normOneAutomorphicRestriction υ).val u ^ r *
         ((υ * normPow E (-s)) (QuotientGroup.mk (complexConj E • d) ^ m *
           (u.val : IdeleClassGroup (𝓞 E) E) ^ r))⁻¹ := by
-  have hn : normPow E s (QuotientGroup.mk (complexConj E • d)) = normPow E s d := by
-    apply Units.ext
-    rw [normPow_apply, normPow_apply, ideleClassNorm_mk, ideleClassNorm_mk, ideleNorm_smul]
   have h := ofNormOneHom_mul_inv_pow_apply_mul_normPow_pow υ ν s (complexConj E • d) u⁻¹ m r
   have hu : (((u⁻¹).val : IdeleClassGroup (𝓞 E) E) ^ r)⁻¹ =
       (u.val : IdeleClassGroup (𝓞 E) E) ^ r := by
     rw [Subgroup.coe_inv, QuotientGroup.mk_inv, inv_pow]
     exact inv_inv ((u.val : IdeleClassGroup (𝓞 E) E) ^ r)
-  rw [hn, hu] at h
-  simpa only [mul_apply, inv_apply, pow_apply, ofNormOneHom_apply_mk,
-    IdeleGroup.ideleDivConj_complexConj_smul, map_inv,
-    hυ, inv_pow, inv_inv, mul_inv] using h
+  rw [normPow_mk_smul, hu] at h
+  simp only [mul_apply, inv_apply, pow_apply, inv_pow, ofNormOneHom_apply_mk] at h ⊢
+  -- Conjugation inverts the rank twist, including the character on the frame.
+  rw [hυ] at h
+  simpa only [IdeleGroup.ideleDivConj_complexConj_smul, map_inv, inv_pow, inv_inv,
+    mul_inv] using h
 
 end TauCeti.GlobalNumberFields.HeckeCharacter
