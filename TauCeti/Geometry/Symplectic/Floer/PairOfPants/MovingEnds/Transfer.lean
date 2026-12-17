@@ -162,10 +162,8 @@ theorem movingEndsOutputBandChart_chart_mem (hc : ∀ i, ‖c i‖ ≤ 3 / 2) {�
     (movingEndsOutputBandChart c).chart ζ ∈
       {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i} := by
   rw [movingEndsOutputBandChart_chart]
-  intro i h
-  have hw := two_le_norm_equivRealProdCLM_symm_positiveEndChart_inf hζ
-  rw [h] at hw
-  linarith [hc i]
+  exact fun i ↦ equivRealProdCLM_symm_positiveEndChart_inf_ne_of_norm_lt_two
+    (by linarith [hc i]) hζ
 
 /-- **The conformal factor of the output end is at least `π`.** Beyond the height `0` of the output
 end, the conformal factor `r √ρ` of the cylindrical metric `ρ (ds² + dt²)` of a sphere with moving

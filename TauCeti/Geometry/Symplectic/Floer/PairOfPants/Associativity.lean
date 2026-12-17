@@ -551,10 +551,9 @@ satisfy `|c j| ≤ 3 / 2`. -/
 theorem equivRealProdCLM_symm_positiveEndChart_inf_ne_associativityCenter (hL : 0 ≤ L)
     (τ : ℝ) {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) (j : Fin 3) :
     Complex.equivRealProdCLM.symm (positiveEndChart inf ζ) ≠
-      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ j := fun h ↦ by
-  have hw := two_le_norm_equivRealProdCLM_symm_positiveEndChart_inf hζ
-  rw [h] at hw
-  linarith [norm_associativityCenter_le_of_nonneg hL τ j]
+      associativityCenter (Real.exp (-(2 * π * L)) / 4) τ j :=
+  equivRealProdCLM_symm_positiveEndChart_inf_ne_of_norm_lt_two
+    (by linarith [norm_associativityCenter_le_of_nonneg hL τ j]) hζ
 
 /-! ### Smoothness -/
 
