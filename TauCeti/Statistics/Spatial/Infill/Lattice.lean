@@ -13,8 +13,8 @@ import Mathlib.Analysis.Complex.Basic
 import Mathlib.MeasureTheory.Constructions.Polish.StronglyMeasurable
 import Mathlib.MeasureTheory.Integral.IntegrableOn
 import TauCeti.Analysis.InnerProductSpace.WeightedMean
+import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.MeasureTheory.Integral.LatticeFolding
-import TauCeti.MeasureTheory.Integral.WeightedNormSq
 
 /-!
 # The best predictor from a lattice
