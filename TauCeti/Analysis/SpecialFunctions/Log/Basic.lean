@@ -17,6 +17,9 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
   logarithms within `log c`.
 * `Real.log_natCast_floor_le_log`: `log ⌊x⌋₊ ≤ log x` for `x ≥ 1`.
 * `Real.log_natCast_le_log_natCast`: `log` is monotone on the natural numbers, including at `0`.
+* `Real.log_one_add_mul_le` and `Real.log_one_add_mul_add_le`: `log (1 + a b)` and
+  `log (1 + a b' + c)` are bounded above by `log (1 + a) + log b` and
+  `log (1 + a) + log (b + c)`, for nonnegative `a`, `b'`, `c`, `b ≥ 1` and `b' + 1 ≤ b`.
 * `Real.mul_log_div`: `x log (x / y) = x log x - x log y` for `y ≠ 0`, including `x = 0`.
 * `NNReal.log_units_mul`: the logarithm of a product of units of `ℝ≥0` is the sum of the
   logarithms.
@@ -24,6 +27,8 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
   positive `x` and `y` are separated by at least `d > 0`.
 * `Real.inv_natCast_add_one_le_abs_log_sub_log`: a lower bound on spacing between logarithms
   of distinct positive integers.
+* `Real.log_sub_log_le_sub_div` and `Real.log_sub_log_lt_sub_div`: the tangent-line bound
+  `log y - log x ≤ (y - x) / x` for positive `x`, `y`, strict for `y ≠ x`.
 * `Real.mul_log_sub_log_nonneg`: if `0 < a`, `0 < b`, and `0 ≤ c * (b - a)`, then
   `0 ≤ c * (log b - log a)`.
 
@@ -64,6 +69,18 @@ theorem mul_log_div (x : ℝ) {y : ℝ} (hy : y ≠ 0) : x * log (x / y) = x * l
   · simp
   · rw [log_div hx hy, mul_sub]
 
+/-- `log (1 + a b) ≤ log (1 + a) + log b` for `a ≥ 0` and `b ≥ 1`. -/
+theorem log_one_add_mul_le {a b : ℝ} (ha : 0 ≤ a) (hb : 1 ≤ b) :
+    log (1 + a * b) ≤ log (1 + a) + log b := by
+  rw [← log_mul (by positivity) (by positivity)]
+  exact log_le_log (by positivity) (by nlinarith)
+
+/-- `log (1 + a b' + c) ≤ log (1 + a) + log (b + c)` for `a, b', c ≥ 0` and `b' + 1 ≤ b`. -/
+theorem log_one_add_mul_add_le {a b b' c : ℝ} (ha : 0 ≤ a) (hb' : 0 ≤ b') (hc : 0 ≤ c)
+    (hb : b' + 1 ≤ b) : log (1 + a * b' + c) ≤ log (1 + a) + log (b + c) := by
+  rw [← log_mul (by positivity) (by linarith)]
+  exact log_le_log (by positivity) (by nlinarith)
+
 /-- The logarithmic time `log (1 + r)` of a nonnegative `r` is nonnegative, so it survives the
 round trip through `ℝ≥0`. -/
 theorem coe_toNNReal_log_one_add {r : ℝ} (hr : 0 ≤ r) :
@@ -78,6 +95,20 @@ theorem mul_log_sub_log_nonneg {a b c : ℝ} (ha : 0 < a) (hb : 0 < b) (hc : 0 �
   rcases hc with ⟨h1, h2⟩ | ⟨h1, h2⟩
   · exact Or.inl ⟨h1, sub_nonneg.mpr ((log_le_log_iff ha hb).mpr (sub_nonneg.mp h2))⟩
   · exact Or.inr ⟨h1, sub_nonpos.mpr ((log_le_log_iff hb ha).mpr (sub_nonpos.mp h2))⟩
+
+/-- The tangent-line bound for `log` at a positive `x`: `log y - log x ≤ (y - x) / x` for
+positive `y`. -/
+theorem log_sub_log_le_sub_div {x y : ℝ} (hx : 0 < x) (hy : 0 < y) :
+    log y - log x ≤ (y - x) / x := by
+  rw [← log_div hy.ne' hx.ne', sub_div, div_self hx.ne']
+  exact log_le_sub_one_of_pos (div_pos hy hx)
+
+/-- The strict tangent-line bound for `log` at a positive `x`: `log y - log x < (y - x) / x` for
+positive `y ≠ x`. -/
+theorem log_sub_log_lt_sub_div {x y : ℝ} (hx : 0 < x) (hy : 0 < y) (hxy : y ≠ x) :
+    log y - log x < (y - x) / x := by
+  rw [← log_div hy.ne' hx.ne', sub_div, div_self hx.ne']
+  exact log_lt_sub_one_of_pos (div_pos hy hx) (by rwa [Ne, div_eq_one_iff_eq hx.ne'])
 
 end Real
 

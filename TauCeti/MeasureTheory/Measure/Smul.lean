@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Measure.CompleteLattice
 
 /-!
-# Order and positivity of scalar multiples of measures
+# Positivity of scalar multiples of measures
 
 If `a μ ≤ b μ` for a nonzero measure `μ` and a positive scalar `a`, then `b` is positive.
 

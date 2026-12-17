@@ -36,6 +36,10 @@ the same invariants. And the restriction of a class of `Hⁿ(G, A)` to `N` is fi
 (`TauCeti.groupCohomology.map_subtype_comp_conjNormalMap`), so restriction lands in the
 `G`-invariants, equivalently the `G ⧸ N`-invariants, of `Hⁿ(N, A)`.
 
+For a subgroup `H` and `g ∈ H`, the conjugation map `c_g : Hⁿ(H, A) → Hⁿ(gHg⁻¹, A)` is
+therefore the identity once `gHg⁻¹` is identified with `H`
+(`Subgroup.groupCohomologyConj_of_mem`).
+
 ## Main definitions
 
 * `TauCeti.groupCohomology.innerConjCoeff`: the coefficient morphism `A.ρ g` of the inner pair,
@@ -54,6 +58,8 @@ the same invariants. And the restriction of a class of `Hⁿ(G, A)` to `N` is fi
   of `Hⁿ(N, A)` are its `G`-invariants.
 * `TauCeti.groupCohomology.map_subtype_comp_conjNormalMap`: restriction to `N` followed by the
   action of any `g : G` is restriction.
+* `Subgroup.groupCohomologyConj_of_mem`: conjugation by an element of `H` is the identity of
+  `Hⁿ(H, A)`.
 
 ## References
 
@@ -88,6 +94,12 @@ def innerConjCoeff (A : Rep k G) : res φ A ⟶ A :=
     simp only [MonoidHom.comp_apply, hφ, ← Module.End.mul_eq_comp, ← map_mul]
     congr 1
     group⟩
+
+/-- The underlying linear map of the inner coefficient morphism is `A.ρ g`. -/
+@[simp]
+theorem innerConjCoeff_hom_toLinearMap (A : Rep k G) :
+    (innerConjCoeff g φ hφ A).hom.toLinearMap = A.ρ g :=
+  (rfl)
 
 /-- The inner coefficient morphism acts by `A.ρ g`. -/
 @[simp]
@@ -228,4 +240,64 @@ theorem map_subtype_comp_conjNormalMap (g : G) (n : ℕ) :
 
 end Normal
 
+section ConjugationRestriction
+
+variable {B : Type u} [Group B] (M : Rep k G) (A : Subgroup G)
+  (β : B →* G) (g : G) (h : ∀ b, g⁻¹ * β b * g ∈ A)
+
+/-- Multiplying the conjugating element on the right by an element of `A` does not change
+conjugation and restriction: the additional inner conjugation acts trivially on `Hⁿ(A, M)`.
+This holds for arbitrary coefficient representations and for homomorphisms with a kernel. -/
+public theorem conjRes_mul_of_mem (a : A) (n : ℕ) :
+    conjRes M A β (g * a)
+        (fun b ↦ by
+          simpa [mul_assoc] using A.mul_mem (A.mul_mem (A.inv_mem a.property) (h b)) a.property) n =
+      conjRes M A β g h n := by
+  let α := (MulAut.conj a⁻¹).toMonoidHom
+  have hα : ∀ x : A, α x = a⁻¹ * x * a := by intro x; simp [α]
+  let ι := innerConjCoeff a α hα (res A.subtype M)
+  have hi : map α ι n = 𝟙 _ :=
+    map_eq_id_of_inner a α hα (res A.subtype M) ι (fun _ ↦ rfl) n
+  calc
+    _ = map α ι n ≫ conjRes M A β g h n := by
+      rw [conjRes_def, conjRes_def, ← map_comp]
+      refine map_congr (MonoidHom.ext fun b ↦ Subtype.ext (by simp [α, mul_assoc]))
+        ?_ n
+      ext x
+      simp only [Rep.hom_comp_toLinearMap, Rep.resMap_hom_toLinearMap,
+        conjResCoeff_hom_toLinearMap, LinearMap.comp_apply]
+      dsimp only [ι]
+      rw [Representation.IntertwiningMap.toLinearMap_apply, innerConjCoeff_hom_apply]
+      simp only [map_mul, Module.End.mul_eq_comp, LinearMap.comp_apply]
+      rfl
+    _ = _ := by rw [hi, Category.id_comp]
+
+end ConjugationRestriction
+
 end TauCeti.groupCohomology
+
+namespace Subgroup
+
+open _root_.groupCohomology
+
+variable {k G : Type u} [CommRing k] [Group G] (H : Subgroup G) (A : Rep k G)
+
+/-- **Inner conjugation is trivial on group cohomology.** For `g ∈ H`, conjugation by `g` is the
+identity of `Hⁿ(H, A)` after identifying `gHg⁻¹` with `H`. -/
+@[reassoc]
+theorem groupCohomologyConj_of_mem {g : G} (hg : g ∈ H) (n : ℕ) :
+    groupCohomologyConj H A g n ≫
+      eqToHom (congrArg (fun U : Subgroup G ↦ groupCohomology (res U.subtype A) n)
+        (conj_smul_eq_self_of_mem hg)) = 𝟙 _ := by
+  let a : H := ⟨g, hg⟩
+  let φ := (MulAut.conj a⁻¹).toMonoidHom
+  have hφ : ∀ x, φ x = a⁻¹ * x * a := fun x ↦ by simp [φ]
+  rw [groupCohomologyConj_eq_map, TauCeti.groupCohomology.map_comp_eqToHom_subgroup
+    (conj_smul_eq_self_of_mem hg) (g := φ)
+    (ψ := TauCeti.groupCohomology.innerConjCoeff a φ hφ (res H.subtype A))
+    (fun s t hst ↦ Subtype.ext (by simp [φ, a, equivSMul_conj_symm_apply_coe, hst]))
+    (by rw [groupCohomologyConjCoeff_hom_toLinearMap]; simp [a]) n]
+  exact TauCeti.groupCohomology.map_eq_id_of_inner a φ hφ _ _
+    (TauCeti.groupCohomology.innerConjCoeff_hom_apply a φ hφ (res H.subtype A)) n
+
+end Subgroup

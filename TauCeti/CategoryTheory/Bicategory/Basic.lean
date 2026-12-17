@@ -29,14 +29,19 @@ sources and targets agree with those of `B` only after unfolding definitions, su
 `((𝟭 Γ).toPseudofunctor.comp F).obj x` and `F.obj x`; there `simp` cannot rewrite, while these
 lemmas apply by unification. For the same reason the unit and composition conditions take the
 comparison `2`-cells `e` and `e'` as arguments, with hypotheses that they are identities.
+In the same way, `whiskerRight_comp_comp_whiskerLeft_eq` and
+`whiskerLeft_comp_comp_whiskerRight_eq` remove whiskered identity comparisons on both sides of a
+2-cell.
 
 The formulas `Iso.inv_whiskerRight_whiskerLeft_eq_leftUnitor` and
 `Iso.whiskerLeft_inv_whiskerRight_eq_rightUnitor` reduce whiskering by an arrow isomorphic to an
 identity to left and right unitors.
 
 Endpoint transports `castHom` and `castHom₂` preserve composition, whiskering and coherence.
-The whiskering and associator congruence lemmas also compare 2-cells whose boundaries
-agree propositionally, without requiring explicit equality transports.
+The whiskering, unitor and associator congruence lemmas also compare 2-cells whose boundaries
+agree propositionally, without requiring explicit equality transports, and
+`hom_type_eq_of_heq`, `cast_id_of_heq` and `cast_comp_of_heq` transport identity and composite
+2-cells across heterogeneously equal `1`-cell boundaries.
 
 ## Main statements
 
@@ -198,6 +203,15 @@ theorem whiskerLeft_whiskerRight_heq {a b c d : B}
   obtain rfl := eq_of_heq hα
   rfl
 
+/-- Transporting the unitor comparison for `u` to a comparison from `v ≫ 𝟙 b` to `𝟙 a ≫ w`
+inserts the isomorphism induced by `v = w` between the two unitors. -/
+lemma cast_rightUnitor_trans_leftUnitor_symm {a b : B} {u v w : a ⟶ b}
+    (hv : u = v) (hw : u = w) :
+    cast (by subst hv hw; rfl) (ρ_ u ≪≫ (λ_ u).symm) =
+      ρ_ v ≪≫ eqToIso (hv.symm.trans hw) ≪≫ (λ_ w).symm := by
+  subst hv hw
+  simp
+
 /-- The isomorphisms `ρ_ X ≪≫ (λ_ X).symm : X ≫ 𝟙 b ≅ 𝟙 a ≫ X` are natural in `X`. -/
 lemma rightUnitor_trans_leftUnitor_symm_naturality {a b : B} {X Y : a ⟶ b} (Θ : X ⟶ Y) :
     Θ ▷ 𝟙 b ≫ (ρ_ Y ≪≫ (λ_ Y).symm).hom = (ρ_ X ≪≫ (λ_ X).symm).hom ≫ 𝟙 a ◁ Θ := by
@@ -314,6 +328,73 @@ theorem associator_hom_heq {X : Type*} [Bicategory X]
   cases eq_of_heq hg
   cases eq_of_heq hh
   rfl
+
+/-- Hom-types of `2`-cells are equal when their object endpoints and bounding `1`-cells agree
+heterogeneously. -/
+theorem hom_type_eq_of_heq {C : Type*} [Bicategory C] {a₁ a₂ b₁ b₂ : C}
+    (ha : a₁ = a₂) (hb : b₁ = b₂)
+    {f₁ : a₁ ⟶ b₁} {f₂ : a₂ ⟶ b₂} (hf : HEq f₁ f₂)
+    {g₁ : a₁ ⟶ b₁} {g₂ : a₂ ⟶ b₂} (hg : HEq g₁ g₂) :
+    (f₁ ⟶ g₁) = (f₂ ⟶ g₂) := by
+  subst ha hb; cases hf; cases hg; rfl
+
+/-- Casting an identity `2`-cell across heterogeneously equal `1`-cell boundaries yields the
+corresponding identity `2`-cell. -/
+theorem cast_id_of_heq {C : Type*} [Bicategory C] {a₁ a₂ b₁ b₂ : C}
+    (ha : a₁ = a₂) (hb : b₁ = b₂) {f₁ : a₁ ⟶ b₁} {f₂ : a₂ ⟶ b₂} (hf : HEq f₁ f₂)
+    (hh : (f₁ ⟶ f₁) = (f₂ ⟶ f₂)) :
+    cast hh (𝟙 f₁) = 𝟙 f₂ := by
+  subst ha hb; cases hf; rfl
+
+/-- Casting a vertical composite of `2`-cells across heterogeneously equal `1`-cell boundaries
+distributes over composition. -/
+theorem cast_comp_of_heq {C : Type*} [Bicategory C] {a₁ a₂ b₁ b₂ : C}
+    (ha : a₁ = a₂) (hb : b₁ = b₂) {f₁ g₁ k₁ : a₁ ⟶ b₁} {f₂ g₂ k₂ : a₂ ⟶ b₂}
+    (hf : HEq f₁ f₂) (hg : HEq g₁ g₂) (hk : HEq k₁ k₂)
+    (h₁ : (f₁ ⟶ g₁) = (f₂ ⟶ g₂)) (h₂ : (g₁ ⟶ k₁) = (g₂ ⟶ k₂))
+    (h₃ : (f₁ ⟶ k₁) = (f₂ ⟶ k₂)) (α' : f₁ ⟶ g₁) (β' : g₁ ⟶ k₁) :
+    cast h₃ (α' ≫ β') = cast h₁ α' ≫ cast h₂ β' := by
+  subst ha hb; cases hf; cases hg; cases hk; rfl
+
+/-- Composition of `1`-morphisms respects heterogeneous equality of their boundaries
+and factors. This applies without strict associativity of the bicategory. -/
+theorem comp_heq {C : Type*} [Bicategory C] {X Y Z X' Y' Z' : C}
+    {f : X ⟶ Y} {g : Y ⟶ Z} {f' : X' ⟶ Y'} {g' : Y' ⟶ Z'}
+    (hX : X = X') (hY : Y = Y') (hZ : Z = Z')
+    (hf : HEq f f') (hg : HEq g g') : HEq (f ≫ g) (f' ≫ g') := by
+  subst hX hY hZ
+  cases eq_of_heq hf
+  cases eq_of_heq hg
+  rfl
+
+/-- Flanking isomorphisms with unitors respects heterogeneous equality at either endpoint. -/
+theorem rightUnitor_trans_iso_trans_leftUnitor_symm_congr_heq
+    {C : Type*} [Bicategory C] {a b : C} {S₁ S₂ T₁ T₂ : a ⟶ b}
+    (hS : S₁ = S₂) (hT : T₁ = T₂) {σ₁ : S₁ ≅ T₁} {σ₂ : S₂ ≅ T₂}
+    (hσ : HEq σ₁ σ₂) :
+    HEq (ρ_ S₁ ≪≫ σ₁ ≪≫ (λ_ T₁).symm) (ρ_ S₂ ≪≫ σ₂ ≪≫ (λ_ T₂).symm) := by
+  subst hS hT
+  cases eq_of_heq hσ
+  rfl
+
+/-- Whiskered identity comparisons disappear around a 2-cell `X ≫ g ⟶ f ≫ Z`. -/
+theorem whiskerRight_comp_comp_whiskerLeft_eq {a b c d : B} {g : b ⟶ d} {f : a ⟶ c}
+    {X : a ⟶ b} {Z : c ⟶ d} {φ₁ : X ⟶ X} {φ₂ : Z ⟶ Z} (γ : X ≫ g ⟶ f ≫ Z)
+    (h₁ : φ₁ = 𝟙 X) (h₂ : φ₂ = 𝟙 Z) : φ₁ ▷ g ≫ γ ≫ f ◁ φ₂ = γ := by
+  -- The comparisons `φ₁`, `φ₂` are arguments, with hypotheses that they are identities, so that
+  -- the lemma applies by unification when the boundaries agree with `X`, `Z` only after
+  -- unfolding definitions; there `simp` cannot rewrite `𝟙 _ ▷ g` and `f ◁ 𝟙 _`.
+  subst h₁ h₂
+  simp
+
+/-- Whiskered identity comparisons disappear around a 2-cell `f ≫ X ⟶ Y ≫ g`. -/
+theorem whiskerLeft_comp_comp_whiskerRight_eq {a b c d : B} {f : a ⟶ b} {g : c ⟶ d}
+    {X : b ⟶ d} {Y : a ⟶ c} {φ₁ : X ⟶ X} {φ₂ : Y ⟶ Y} (γ : f ≫ X ⟶ Y ≫ g)
+    (h₁ : φ₁ = 𝟙 X) (h₂ : φ₂ = 𝟙 Y) : f ◁ φ₁ ≫ γ ≫ φ₂ ▷ g = γ := by
+  -- As for `whiskerRight_comp_comp_whiskerLeft_eq`, the comparisons are arguments so that the
+  -- lemma applies by unification.
+  subst h₁ h₂
+  simp
 
 end CategoryTheory.Bicategory
 

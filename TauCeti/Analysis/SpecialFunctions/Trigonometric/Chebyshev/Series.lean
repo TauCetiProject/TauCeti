@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Orthogonality
 import Mathlib.Algebra.Polynomial.Eval.SMul
 import Mathlib.Topology.Algebra.Polynomial
+import TauCeti.Analysis.SpecialFunctions.Integrals.AbsSin.Basic
 
 /-!
 # Chebyshev coefficients and projections
@@ -37,8 +38,13 @@ projection are defined to be zero, even for nonzero constant functions.
 
 * `TauCeti.chebyshevCoeff_eq_integral_measureT`: the weighted form of the coefficients.
 * `TauCeti.chebyshevCoeff_T`: coefficients of a Chebyshev polynomial are Kronecker deltas.
+* `TauCeti.norm_chebyshevCoeff_le`: a bound `M` on `[-1, 1]` gives `‖a_k‖ ≤ c_k M`.
+* `TauCeti.norm_chebyshevCoeff_le_four_div_pi_mul`: the same bound gives `‖a_k‖ ≤ (4/π) M` for
+  every `k`, which is sharper for `k ≠ 0`.
 * `TauCeti.chebyshevProj_eval_of_degree_le`: the projection reproduces polynomials of degree
   at most `n`.
+* `TauCeti.chebyshevCoeff_eval_eq_zero_of_degree_lt`: the coefficient `a_k` of a polynomial of
+  degree less than `k` vanishes.
 
 The integration-free interpolation and aliasing API lives in
 `TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.ExtremaInterpolation`.
@@ -100,6 +106,48 @@ theorem chebyshevCoeff_eq_integral_measureT (f : ℝ → ℝ) (k : ℕ) :
   congr 1
   refine intervalIntegral.integral_congr fun θ _ => ?_
   simp [Chebyshev.T_real_cos, mul_comm]
+
+/-- If `‖f x‖ ≤ M` on `[-1, 1]`, then `‖a_k‖ ≤ c_k M`, with `c₀ = 1` and `c_k = 2` for
+`k ≥ 1`. -/
+theorem norm_chebyshevCoeff_le {f : ℝ → E} {M : ℝ} (hM : ∀ x ∈ Set.Icc (-1) 1, ‖f x‖ ≤ M)
+    (k : ℕ) : ‖chebyshevCoeff f k‖ ≤ (if k = 0 then 1 else 2) * M := by
+  have hc : 0 ≤ (if k = 0 then 1 else 2 : ℝ) := by split_ifs <;> norm_num
+  have hI : ‖∫ θ in (0 : ℝ)..π, Real.cos (k * θ) • f (Real.cos θ)‖ ≤ M * |π - 0| :=
+    intervalIntegral.norm_integral_le_of_norm_le_const fun θ _ ↦ by
+      rw [norm_smul, Real.norm_eq_abs]
+      exact (mul_le_of_le_one_left (norm_nonneg _) (Real.abs_cos_le_one _)).trans
+        (hM _ ⟨Real.neg_one_le_cos _, Real.cos_le_one _⟩)
+  rw [sub_zero, abs_of_pos Real.pi_pos] at hI
+  rw [chebyshevCoeff_def, norm_smul, Real.norm_of_nonneg (div_nonneg hc Real.pi_pos.le)]
+  calc
+    _ ≤ (if k = 0 then 1 else 2) / π * (M * π) := by gcongr
+    _ = (if k = 0 then 1 else 2) * M := by field_simp
+
+/-- If `‖f x‖ ≤ M` on `[-1, 1]`, then `‖a_k‖ ≤ (4/π) M` for every `k`. For `k ≠ 0` this sharpens
+the factor `2` of `TauCeti.norm_chebyshevCoeff_le`, using `∫₀^π |cos(kθ)| dθ = 2`; for `k = 0` the
+factor `1` there is better. -/
+theorem norm_chebyshevCoeff_le_four_div_pi_mul {f : ℝ → E} {M : ℝ}
+    (hM : ∀ x ∈ Set.Icc (-1) 1, ‖f x‖ ≤ M) (k : ℕ) :
+    ‖chebyshevCoeff f k‖ ≤ 4 / π * M := by
+  rcases eq_or_ne k 0 with rfl | hk
+  · have hM0 : 0 ≤ M := (norm_nonneg _).trans (hM 0 (by norm_num))
+    refine (norm_chebyshevCoeff_le hM 0).trans ?_
+    rw [ite_eq_left rfl]
+    gcongr
+    exact (one_le_div Real.pi_pos).2 Real.pi_le_four
+  have hI : ‖∫ θ in (0 : ℝ)..π, Real.cos (k * θ) • f (Real.cos θ)‖ ≤
+      ∫ θ in (0 : ℝ)..π, |Real.cos (k * θ)| * M :=
+    intervalIntegral.norm_integral_le_of_norm_le Real.pi_pos.le
+      (ae_of_all _ fun θ _ ↦ by
+        rw [norm_smul, Real.norm_eq_abs]
+        gcongr
+        exact hM _ (Real.cos_mem_Icc θ))
+      (Continuous.intervalIntegrable (by fun_prop) _ _)
+  rw [intervalIntegral.integral_mul_const, integral_abs_cos_natCast_mul hk] at hI
+  rw [chebyshevCoeff_of_ne_zero f hk, norm_smul, Real.norm_of_nonneg (by positivity)]
+  calc
+    _ ≤ 2 / π * (2 * M) := by gcongr
+    _ = 4 / π * M := by ring
 
 /-- Chebyshev coefficients depend only on the function on `[-1, 1]`. -/
 theorem chebyshevCoeff_congr {f g : ℝ → E} (h : Set.EqOn f g (Set.Icc (-1) 1)) (k : ℕ) :
@@ -182,6 +230,15 @@ theorem chebyshevProj_succ (f : ℝ → E) (n : ℕ) (x : ℝ) :
     chebyshevProj f (n + 1) x =
       chebyshevProj f n x + (Chebyshev.T ℝ (n + 1 : ℕ)).eval x • chebyshevCoeff f (n + 1) := by
   rw [chebyshevProj_def, chebyshevProj_def, Finset.sum_range_succ]
+
+open Finset in
+/-- The first `n` projections sum to the Chebyshev series with triangular weights `n - j`. -/
+theorem sum_chebyshevProj_eq_sum (f : ℝ → E) (n : ℕ) (x : ℝ) :
+    ∑ k ∈ range n, chebyshevProj f k x =
+      ∑ j ∈ range n, ((n : ℝ) - j) • ((Chebyshev.T ℝ j).eval x • chebyshevCoeff f j) := by
+  simp_rw [chebyshevProj_def, range_eq_Ico, ← sum_Ico_Ico_comm]
+  refine sum_congr rfl fun j hj ↦ ?_
+  rw [sum_const, Nat.card_Ico, ← Nat.cast_smul_eq_nsmul ℝ, Nat.cast_sub (mem_Ico.mp hj).2.le]
 
 /-- Chebyshev projection preserves addition when both compositions with cosine are interval
 integrable. -/
@@ -280,5 +337,18 @@ theorem chebyshevProj_eval_of_degree_le {p : ℝ[X]} (n : ℕ) (hp : p.degree �
       funext x
       simp
     rw [heval, chebyshevProj_smul, hq]
+
+/-- The Chebyshev coefficient `a_k` of a polynomial of degree less than `k` vanishes. -/
+theorem chebyshevCoeff_eval_eq_zero_of_degree_lt {p : ℝ[X]} {k : ℕ} (hp : p.degree < k) :
+    chebyshevCoeff (fun x ↦ p.eval x) k = 0 := by
+  obtain _ | n := k
+  · -- only the zero polynomial has degree less than `0`
+    rw [Nat.cast_zero, Nat.WithBot.lt_zero_iff, degree_eq_bot] at hp
+    simp [hp, chebyshevCoeff_def]
+  -- the projections of degree `n` and `n + 1` both reproduce `p`; compare them at `1`
+  have h := congrFun (chebyshevProj_eval_of_degree_le (n + 1) hp.le) 1
+  rw [chebyshevProj_succ, chebyshevProj_eval_of_degree_le n (Order.le_of_lt_succ hp),
+    Chebyshev.T_eval_one, one_smul, add_eq_left] at h
+  exact h
 
 end TauCeti

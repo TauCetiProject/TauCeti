@@ -36,6 +36,8 @@ This file supplements Mathlib's basic API for moments and moment-generating func
   random variable.
 * `TauCeti.centralMoment_eq_integral_sub_pow`: the central moment of a variable with known mean
   `m` is the integral of `(X - m) ^ n`.
+* `TauCeti.integral_add_mul_sq`: the second moment of an affine function of a square-integrable
+  random variable, `E (a + b X)² = a² + 2 a b E X + b² E X²`.
 * `TauCeti.mgf_lt_measureReal_univ_of_nonneg_of_neg`: under a finite measure, the
   moment-generating function of a nonnegative random variable that is not almost surely zero is
   strictly less than its value `μ.real Set.univ` at zero at every negative argument.
@@ -70,12 +72,16 @@ This file supplements Mathlib's basic API for moments and moment-generating func
 * `ProbabilityTheory.integrable_exp_mul_sub_const_iff`: shifting a variable by a constant preserves
   integrability of `exp (t * X)`.
 * `ProbabilityTheory.mgf_sub_const`: `mgf (fun ω ↦ X ω - c) μ t = exp (-(t * c)) * mgf X μ t`.
+* `ProbabilityTheory.IndepFun.mgf_sub`: for independent `X` and `Y`,
+  `mgf (fun ω ↦ X ω - Y ω) μ t = mgf X μ t * mgf Y μ (-t)`.
 * `AEMeasurable.lintegral_ofReal_exp_mul_sub_sub_one_le_add_tsum`: Lebesgue-integral exponential
   remainder series bound for `0 ≤ t`.
 * `TauCeti.mgf_sub_integral_le_exp_integral_exp_mul_sub_sub_one`: centred MGF bound by
   `exp (E (exp (t * Y) - t * Y - 1))`.
 * `TauCeti.exp_mul_integral_le_mgf`: Jensen's inequality `exp (t E X) ≤ E exp (t X)` under a
   probability measure.
+* `TauCeti.ofReal_exp_integral_le_lintegral_ofReal_exp`: its lower-integral form
+  `exp (E X) ≤ ∫⁻ exp X`, with no integrability assumption on `exp X`.
 * `TauCeti.tendsto_mgf_sub_one_div_nhdsGT_zero` and `TauCeti.tendsto_cgf_div_nhdsGT_zero`: the
   right derivatives of the moment and cumulant generating functions at `0` are the mean, when
   `exp (t₀ X)` is integrable for some `t₀ > 0`, with no exponential moment at negative arguments.
@@ -113,6 +119,19 @@ theorem zero_mem_integrableExpSet_iff : (0 : ℝ) ∈ integrableExpSet X μ ↔ 
 theorem centralMoment_eq_integral_sub_pow {m : ℝ} (hmean : ∫ ω, X ω ∂μ = m) (n : ℕ) :
     centralMoment X n μ = ∫ ω, (X ω - m) ^ n ∂μ := by
   simp only [centralMoment, Pi.sub_apply, Pi.pow_apply, hmean]
+
+/-- **The second moment of an affine function** of a square-integrable random variable:
+`E (a + b X)² = a² + 2 a b E X + b² E X²`. -/
+theorem integral_add_mul_sq [IsProbabilityMeasure μ] (hX : MemLp X 2 μ) (a b : ℝ) :
+    ∫ ω, (a + b * X ω) ^ 2 ∂μ = a ^ 2 + 2 * a * b * ∫ ω, X ω ∂μ + b ^ 2 * ∫ ω, X ω ^ 2 ∂μ := by
+  have h1 : Integrable X μ := hX.integrable one_le_two
+  have h2 : Integrable (fun ω ↦ X ω ^ 2) μ := hX.integrable_sq
+  have hexp (ω : Ω) : (a + b * X ω) ^ 2 = a ^ 2 + (2 * a * b * X ω + b ^ 2 * X ω ^ 2) := by ring
+  have hi : Integrable (fun ω ↦ 2 * a * b * X ω + b ^ 2 * X ω ^ 2) μ :=
+    (h1.const_mul _).add (h2.const_mul _)
+  simp only [hexp, integral_add (integrable_const _) hi,
+    integral_add (h1.const_mul _) (h2.const_mul _), integral_const, integral_const_mul,
+    probReal_univ, smul_eq_mul, one_mul, add_assoc]
 
 /-- Under a finite measure, the moment-generating function of an almost surely nonnegative random
 variable that is positive on a set of positive measure is, at every negative argument, strictly
@@ -325,6 +344,15 @@ theorem mgf_sub_const {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} 
   have hsub : (fun ω ↦ X ω - c) = fun ω ↦ X ω + -c := funext fun ω ↦ sub_eq_add_neg _ _
   rw [hsub, mgf_add_const (-c), mul_comm, mul_neg]
 
+/-- The moment-generating function of the difference of two independent variables factors as
+`mgf X μ t * mgf Y μ (-t)`. -/
+theorem IndepFun.mgf_sub {Ω : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω} {X Y : Ω → ℝ}
+    {t : ℝ} (h : IndepFun X Y μ) (hX : AEStronglyMeasurable X μ)
+    (hY : AEStronglyMeasurable Y μ) :
+    mgf (fun ω ↦ X ω - Y ω) μ t = mgf X μ t * mgf Y μ (-t) := by
+  have hsub : (fun ω ↦ X ω - Y ω) = X + -Y := funext fun ω ↦ sub_eq_add_neg _ _
+  rw [hsub, h.neg_right.mgf_add' hX hY.neg, mgf_neg]
+
 end ProbabilityTheory
 
 namespace TauCeti
@@ -412,6 +440,24 @@ theorem exp_mul_integral_le_mgf [IsProbabilityMeasure μ] (hX : Integrable X μ)
   rw [← integral_const_mul, mgf]
   exact ConvexOn.map_integral_le convexOn_exp continuous_exp.continuousOn isClosed_univ
     (Eventually.of_forall fun _ ↦ mem_univ _) (hX.const_mul t) hexp
+
+/-- **Jensen's inequality for the exponential, as a lower integral**: under a probability
+measure, `exp (E X) ≤ ∫⁻ exp X` for an integrable `X`, with no integrability assumption on
+`exp X` (the right side may be infinite). -/
+theorem ofReal_exp_integral_le_lintegral_ofReal_exp [IsProbabilityMeasure μ]
+    (hX : Integrable X μ) :
+    ENNReal.ofReal (exp (∫ ω, X ω ∂μ)) ≤ ∫⁻ ω, ENNReal.ofReal (exp (X ω)) ∂μ := by
+  by_cases htop : ∫⁻ ω, ENNReal.ofReal (exp (X ω)) ∂μ = ⊤
+  · rw [htop]
+    exact le_top
+  have hexp : Integrable (fun ω ↦ exp (X ω)) μ :=
+    (lintegral_ofReal_ne_top_iff_integrable
+      (continuous_exp.comp_aestronglyMeasurable hX.aestronglyMeasurable)
+      (.of_forall fun _ ↦ (exp_pos _).le)).mp htop
+  rw [← ofReal_integral_eq_lintegral_ofReal hexp (.of_forall fun _ ↦ (exp_pos _).le)]
+  refine ENNReal.ofReal_le_ofReal ?_
+  simpa only [mgf, one_mul] using
+    exp_mul_integral_le_mgf (t := 1) hX (by simpa only [one_mul] using hexp)
 
 /-- The right derivative of the moment generating function at `0` is the mean:
 `(E exp (t X) - 1) / t → E X` as `t → 0⁺`, under a probability measure, for an integrable `X`

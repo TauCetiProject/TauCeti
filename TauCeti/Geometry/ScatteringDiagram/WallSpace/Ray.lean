@@ -6,7 +6,7 @@ Authors: Codex
 module
 
 public import TauCeti.Geometry.ScatteringDiagram.WallSpace.Map
-public import TauCeti.Algebra.Lie.Graded.Ray
+public import TauCeti.Algebra.Lie.Graded.Ray.Basic
 
 /-!
 # Wall spaces on supported rays

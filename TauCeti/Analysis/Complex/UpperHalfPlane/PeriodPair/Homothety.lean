@@ -21,7 +21,8 @@ rescaling, homothety, and the `SL(2, ℤ)` action on `ℍ`, so it descends to
 `TauCeti.PeriodPairHomothetyClass.leftOrder`. Every multiplier `α` satisfies the quadratic
 characteristic equation `α² - (2 Re α) α + |α|² = 0` with integer trace and norm, hence is an
 algebraic integer; the real multipliers are the integers, and the multiplier order is `ℤ` exactly
-when all multipliers are real.
+when all multipliers are real. Ring endomorphisms of `ℂ` preserve `leftOrder`, and any ring
+endomorphism fixing one non-real multiplier fixes the entire multiplier order.
 
 ## Main definitions
 
@@ -46,6 +47,11 @@ when all multipliers are real.
 * `PeriodPair.exists_intCast_eq_of_mem_leftOrder_lattice_of_im_eq_zero`,
   `PeriodPair.leftOrder_lattice_eq_bot_iff`: the real multipliers are the integers, and the
   multiplier order is `ℤ` exactly when all multipliers are real.
+* `PeriodPair.map_mem_leftOrder_lattice`,
+  `PeriodPair.exists_add_intCast_mul_mul_eq_intCast_mul_of_mem_leftOrder_lattice`,
+  `PeriodPair.map_eq_self_of_mem_leftOrder_lattice`: ring endomorphisms of `ℂ` preserve `leftOrder`;
+  a nonzero integer multiple of the lattice lies in `(ℤ + ℤ ω) · Ω`; fixing one non-real multiplier
+  fixes all of them.
 -/
 
 public section
@@ -128,7 +134,7 @@ private lemma leftMulMatrix_basis {α : ℂ} {a b e f : ℤ}
   ext i j
   fin_cases i <;> fin_cases j <;>
     simp only [Algebra.leftMulMatrix_eq_repr_mul, Fin.zero_eta, Fin.mk_one, h₁, h₂, map_add,
-      map_smul, Module.Basis.repr_self, Finsupp.add_apply, Finsupp.smul_apply] <;> simp
+      map_smul, Module.Basis.repr_self, add_apply, smul_apply] <;> simp
 
 /-- **The determinant is the norm.** If `α ω₁ = a ω₁ + b ω₂` and `α ω₂ = e ω₁ + f ω₂`, the
 determinant `a f - b e` of the integer matrix of `α` is its norm `|α|²` over `ℝ`. -/
@@ -233,6 +239,69 @@ theorem leftOrder_lattice_eq_bot_iff :
   · refine le_antisymm (fun α hα ↦ ?_) bot_le
     obtain ⟨m, hm⟩ := exists_intCast_eq_of_mem_leftOrder_lattice_of_im_eq_zero hα (h α hα)
     exact Algebra.mem_bot.mpr ⟨m, by simpa using hm⟩
+
+/-- Any ring endomorphism of `ℂ` preserves the multiplier order `L.lattice.leftOrder`. -/
+theorem map_mem_leftOrder_lattice {σ : ℂ →+* ℂ} {a : ℂ} (ha : a ∈ L.lattice.leftOrder) :
+    σ a ∈ L.lattice.leftOrder := by
+  obtain ⟨T, N, hquad, -, -⟩ := L.exists_sq_sub_intCast_mul_add_intCast_eq_zero ha
+  have hmap : σ a ^ 2 - (T : ℂ) * σ a + (N : ℂ) = 0 := by
+    simpa only [map_add, map_sub, map_mul, map_pow, map_intCast, map_zero] using congrArg σ hquad
+  have hfac : (σ a - a) * (σ a - ((T : ℂ) - a)) = 0 := by linear_combination hmap - hquad
+  rcases mul_eq_zero.mp hfac with h | h
+  · rw [sub_eq_zero.mp h]; exact ha
+  · rw [sub_eq_zero.mp h]; exact sub_mem (Subalgebra.intCast_mem _ T) ha
+
+private theorem eq_zero_of_intCast_add_intCast_mul_eq_zero {x y : ℤ} {ω : ℂ}
+    (hω : ω.im ≠ 0) (h : (x : ℂ) + (y : ℂ) * ω = 0) : y = 0 := by
+  simpa [hω] using congrArg Complex.im h
+
+/-- Given a non-real multiplier `ω ∈ L.lattice.leftOrder` and a nonzero period `Ω ∈ L.lattice`,
+there is a nonzero integer `m` such that every `l ∈ L.lattice` satisfies
+`((x : ℂ) + (y : ℂ) * ω) * Ω = (m : ℂ) * l` for some integers `x, y : ℤ`. -/
+theorem exists_add_intCast_mul_mul_eq_intCast_mul_of_mem_leftOrder_lattice {ω : ℂ}
+    (hω : ω ∈ L.lattice.leftOrder) (hω_im : ω.im ≠ 0) {Ω : ℂ} (hΩ : Ω ∈ L.lattice)
+    (hΩ_ne : Ω ≠ 0) :
+    ∃ m : ℤ, m ≠ 0 ∧ ∀ l ∈ L.lattice,
+      ∃ x y : ℤ, ((x : ℂ) + (y : ℂ) * ω) * Ω = (m : ℂ) * l := by
+  obtain ⟨a, b, hab⟩ := L.mem_lattice.mp hΩ
+  obtain ⟨c, e, hce⟩ := L.mem_lattice.mp (Submodule.mem_leftOrder_iff.mp hω _ hΩ)
+  have hm_ne : a * e - b * c ≠ 0 := by
+    intro h0
+    have h1 : ((e : ℂ) + ((-b : ℤ) : ℂ) * ω) * Ω = 0 := by
+      have : ((a * e - b * c : ℤ) : ℂ) * L.ω₁ = 0 := by simp [h0]
+      push_cast at this ⊢
+      linear_combination this - (e : ℂ) * hab + (b : ℂ) * hce
+    have h2 : (((-c : ℤ) : ℂ) + (a : ℂ) * ω) * Ω = 0 := by
+      have : ((a * e - b * c : ℤ) : ℂ) * L.ω₂ = 0 := by simp [h0]
+      push_cast at this ⊢
+      linear_combination this + (c : ℂ) * hab - (a : ℂ) * hce
+    have hb0 : b = 0 := neg_eq_zero.mp <|
+      eq_zero_of_intCast_add_intCast_mul_eq_zero hω_im ((mul_eq_zero.mp h1).resolve_right hΩ_ne)
+    have ha0 : a = 0 :=
+      eq_zero_of_intCast_add_intCast_mul_eq_zero hω_im ((mul_eq_zero.mp h2).resolve_right hΩ_ne)
+    exact hΩ_ne (by simpa [ha0, hb0] using hab.symm)
+  refine ⟨a * e - b * c, hm_ne, fun l hl ↦ ?_⟩
+  obtain ⟨x, y, rfl⟩ := L.mem_lattice.mp hl
+  refine ⟨x * e - y * c, y * a - x * b, ?_⟩
+  push_cast
+  linear_combination (x * e - y * c : ℂ) * hab.symm + (y * a - x * b : ℂ) * hce.symm
+
+/-- A ring endomorphism `σ` of `ℂ` fixing one non-real multiplier `ω ∈ L.lattice.leftOrder` fixes
+every multiplier in `L.lattice.leftOrder`. -/
+theorem map_eq_self_of_mem_leftOrder_lattice {ω : ℂ} (hω : ω ∈ L.lattice.leftOrder)
+    (hω_im : ω.im ≠ 0) {σ : ℂ →+* ℂ} (hσ : σ ω = ω) {a : ℂ} (ha : a ∈ L.lattice.leftOrder) :
+    σ a = a := by
+  obtain ⟨m, hm_ne, hm⟩ :=
+    L.exists_add_intCast_mul_mul_eq_intCast_mul_of_mem_leftOrder_lattice hω hω_im
+      L.ω₁_mem_lattice L.ω₁_ne_zero
+  obtain ⟨x, y, hxy⟩ := hm _ (Submodule.mem_leftOrder_iff.mp ha _ L.ω₁_mem_lattice)
+  have hrel : (m : ℂ) * a = (x : ℂ) + (y : ℂ) * ω := by
+    refine mul_right_cancel₀ L.ω₁_ne_zero ?_
+    linear_combination -hxy
+  refine mul_left_cancel₀ (Int.cast_ne_zero.mpr hm_ne) ?_
+  have hmap := congrArg σ hrel
+  simp only [map_mul, map_add, map_intCast, hσ] at hmap
+  exact hmap.trans hrel.symm
 
 end Multipliers
 

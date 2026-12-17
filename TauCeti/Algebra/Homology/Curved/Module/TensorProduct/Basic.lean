@@ -144,8 +144,6 @@ theorem curvedDifferential_eq_differential {hDG : IsDGAlgebra 𝒜 dA}
 
 /-! ### The balanced tensor complex -/
 
-attribute [local instance] tensorGradedRight tensorGradedLeft
-
 /-- The curved tensor differential has cohomological degree one. -/
 theorem isHomogeneous_curvedDifferential (hM : IsCurvedDGRightModule h ℳ dM)
     (hN : IsCurvedDGLeftModule h 𝒩 dN) :
@@ -232,8 +230,6 @@ variable {R : Type uR} {A : Type uA} [CommRing R] [Ring A] [Algebra R A]
   {dM : M →ₗ[R] M} {dN : N →ₗ[R] N} {dM' : M' →ₗ[R] M'} {dN' : N' →ₗ[R] N'}
   (hM : IsCurvedDGRightModule h ℳ dM) (hN : IsCurvedDGLeftModule h 𝒩 dN)
   (hM' : IsCurvedDGRightModule h ℳ' dM') (hN' : IsCurvedDGLeftModule h 𝒩' dN')
-
-attribute [local instance] tensorGradedRight tensorGradedLeft
 
 /-- Tensoring equivariant maps commuting with the differentials, the first of degree zero,
 commutes with the curved tensor differential. -/

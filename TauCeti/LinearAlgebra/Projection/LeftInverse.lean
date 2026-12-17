@@ -7,7 +7,9 @@ module
 
 public import Mathlib.LinearAlgebra.FixedSubmodule
 public import Mathlib.LinearAlgebra.Projection
+public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
 public import TauCeti.LinearAlgebra.LinearMap.Comp
+import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 
 /-!
 # The projection attached to a left inverse
@@ -51,9 +53,13 @@ are in `TauCeti.Examples.LinearAlgebra.Projection.LeftInverse`.
   `ψ ∘ₗ (id - φ ∘ₗ ψ) = 0` and `(id - φ ∘ₗ ψ) ∘ₗ φ = 0`.
 * `LinearMap.range_comp_of_comp_eq_id` and `LinearMap.ker_comp_of_comp_eq_id`: the range of
   `φ ∘ₗ ψ` is `range φ` and its kernel is `ker ψ`.
+* `Submodule.comap_subtype_le_map_inf_of_le`: for `Z ≤ A` and a left inverse `p` of the inclusion
+  of `Z`, the part of a submodule `N` lying in `Z` lies in `p (N ∩ A)`.
 * `LinearMap.projection_range_ker_of_comp_eq_id` and
   `LinearMap.projection_ker_range_of_comp_eq_id`: the projections of this decomposition are
   `φ ∘ₗ ψ` and `id - φ ∘ₗ ψ`.
+* `LinearMap.exists_linearEquiv_comp_eq_of_comp_eq_id`: over a division ring and on a
+  finite-dimensional `M`, two pairs `ψᵢ ∘ₗ φᵢ = id` are conjugate by an automorphism of `M`.
 * `LinearMap.id_sub_apply_mem_ker_of_mem_fixedSubmodule`: for endomorphisms, `id - φ` maps the
   `ψ`-fixed vectors into `ker ψ`.
 * `LinearMap.ker_fixedSubmoduleToKer` and `LinearMap.map_ker_fixedSubmoduleToKer`: the kernel of
@@ -90,6 +96,17 @@ theorem range_comp_of_comp_eq_id (h : ψ ∘ₗ φ = id) : range (φ ∘ₗ ψ) 
 /-- If `ψ ∘ₗ φ = id`, the kernel of `φ ∘ₗ ψ` is the kernel of `ψ`. -/
 theorem ker_comp_of_comp_eq_id (h : ψ ∘ₗ φ = id) : ker (φ ∘ₗ ψ) = ker ψ :=
   ker_comp_of_ker_eq_bot _ (ker_eq_bot_of_injective (injective_of_comp_eq_id φ ψ h))
+
+/-- For submodules `Z ≤ A` over `K`, a `K`-linear left inverse `p : V → Z` of the inclusion of `Z`
+(`p z = z` on `Z`), and a submodule `N` over a scalar ring `S` acting through `K`, the part
+`N ∩ Z` of `N` lying in `Z` lies in the image `p (N ∩ A)`. For `A = ⊤` and `p` a projection this
+is `Submodule.comap_subtype_le_map_projectionOnto`. -/
+theorem _root_.Submodule.comap_subtype_le_map_inf_of_le {S K V : Type*} [Semiring S] [Semiring K]
+    [AddCommMonoid V] [Module K V] [Module S K] [Module S V] [IsScalarTower S K V]
+    {Z A : Submodule K V} (hZA : Z ≤ A) (p : V →ₗ[K] Z) (hp : ∀ z : Z, p z = z)
+    (N : Submodule S V) :
+    N.comap (Z.subtype.restrictScalars S) ≤ (N ⊓ A.restrictScalars S).map (p.restrictScalars S) :=
+  fun z hz ↦ ⟨z, ⟨hz, hZA z.property⟩, hp z⟩
 
 end Semiring
 
@@ -180,5 +197,45 @@ theorem projection_ker_range_of_comp_eq_id (h : ψ ∘ₗ φ = id) :
         (isIdempotentElem_comp_of_comp_eq_id h), range_comp_of_comp_eq_id h]⟩
 
 end Ring
+
+section DivisionRing
+
+variable {K M N : Type*} [DivisionRing K] [AddCommGroup M] [Module K M] [AddCommGroup N]
+  [Module K N] [FiniteDimensional K M]
+
+/-- **Two retractions with sections are conjugate.** Let `M` be finite-dimensional over a
+division ring, and let `ψ₁ ψ₂ : M →ₗ[K] N` have right inverses `φ₁ φ₂`, so `ψᵢ ∘ₗ φᵢ = id`.
+Some automorphism `e` of `M` carries the first pair to the second: `ψ₂ ∘ₗ e = ψ₁` and
+`e ∘ₗ φ₁ = φ₂`. It is `e = φ₂ ψ₁ + σ (id - φ₁ ψ₁)` for an isomorphism `σ` from `ker ψ₁` onto
+`ker ψ₂`, which exists because both kernels have dimension `finrank M - finrank N`. -/
+theorem exists_linearEquiv_comp_eq_of_comp_eq_id {φ₁ φ₂ : N →ₗ[K] M} {ψ₁ ψ₂ : M →ₗ[K] N}
+    (h₁ : ψ₁ ∘ₗ φ₁ = id) (h₂ : ψ₂ ∘ₗ φ₂ = id) :
+    ∃ e : M ≃ₗ[K] M, ψ₂ ∘ₗ e.toLinearMap = ψ₁ ∧ e.toLinearMap ∘ₗ φ₁ = φ₂ := by
+  have hψφ₁ (c : N) : ψ₁ (φ₁ c) = c := LinearMap.congr_fun h₁ c
+  have hψφ₂ (c : N) : ψ₂ (φ₂ c) = c := LinearMap.congr_fun h₂ c
+  have hfin : Module.finrank K (ker ψ₁) = Module.finrank K (ker ψ₂) := by
+    have hr₁ := ψ₁.finrank_range_add_finrank_ker
+    have hr₂ := ψ₂.finrank_range_add_finrank_ker
+    rw [range_eq_top.mpr fun c ↦ ⟨_, hψφ₁ c⟩, finrank_top] at hr₁
+    rw [range_eq_top.mpr fun c ↦ ⟨_, hψφ₂ c⟩, finrank_top] at hr₂
+    omega
+  let σ := LinearEquiv.ofFinrankEq _ _ hfin
+  -- The projection `id - φ₁ ψ₁` onto `ker ψ₁`.
+  let p : M →ₗ[K] ker ψ₁ := (id - φ₁ ∘ₗ ψ₁).codRestrict _ fun x ↦ by simp [hψφ₁]
+  have hp (x : M) : (p x : M) = x - φ₁ (ψ₁ x) := by simp [p, codRestrict_apply]
+  let f := φ₂ ∘ₗ ψ₁ + (ker ψ₂).subtype ∘ₗ σ.toLinearMap ∘ₗ p
+  have hψf (x : M) : ψ₂ (f x) = ψ₁ x := by
+    have := (σ (p x)).property
+    rw [mem_ker] at this
+    simp [f, hψφ₂, this]
+  have hinj : Function.Injective f := (injective_iff_map_eq_zero f).mpr fun x hx ↦ by
+    have hψx : ψ₁ x = 0 := by rw [← hψf, hx, map_zero]
+    have hpx : p x = 0 := σ.injective <| Subtype.ext <| by simpa [f, hψx] using hx
+    simpa [hp, hψx] using congrArg Subtype.val hpx
+  refine ⟨LinearEquiv.ofInjectiveEndo f hinj, ext fun x ↦ by simp [hψf], ext fun c ↦ ?_⟩
+  have : p (φ₁ c) = 0 := Subtype.ext <| by rw [hp, hψφ₁, sub_self, ZeroMemClass.coe_zero]
+  simp [f, hψφ₁, this]
+
+end DivisionRing
 
 end LinearMap

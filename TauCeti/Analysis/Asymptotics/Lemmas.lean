@@ -120,6 +120,8 @@ resolvent-type functions, which are `O(1 / y)` there.
   satisfies `‖r • c‖ = ‖r‖ * ‖c‖` at `c`, then `ψ • c = o(ψ)` if and only if `c = 0`.
 * `Asymptotics.isBigO_smul_const_self`: `u • c = O(u)` for a scalar function `u` and a constant
   vector `c` with `‖r • c‖ ≤ ‖r‖ * ‖c‖` for every scalar `r`.
+* `Asymptotics.IsBigO.mul_norm_smul`: if `F = O(P)`, then `Q * ‖ψ • F‖ = O(P * Q * ‖ψ‖)`
+  for a bounded scalar action and arbitrary real-valued weights `P` and `Q`.
 * `Asymptotics.isBigO_principal_iff_of_nonneg`: for `g ≥ 0` on `s`, `f = O(g)` on `s` if and
   only if `‖f x‖ ≤ c * g x` on `s` for some `c`.
 * `Asymptotics.IsBigO.isBigO_principal_Ici_of_isBigO_principal_Icc`: `f = O(g)` at `atTop` and
@@ -141,6 +143,7 @@ resolvent-type functions, which are `O(1 / y)` there.
   is `g`.
 * `Asymptotics.IsEquivalent.eventually_ne_zero`: if `u ~ v` and `v` is eventually nonzero, then
   so is `u`.
+* `Asymptotics.IsEquivalent.mul_of_tendsto_one`: if `u ~ v` and `f → 1`, then `u * f ~ v`.
 * `Asymptotics.IsBigO.exists_norm_le_div_log`: `f = O((log x)⁻¹)` at `atTop` gives a uniform bound
   `‖f x‖ ≤ C / log x` on `[a, ∞)` (`a > 1`) when `f` is bounded on each `[a, b]`.
 * `Asymptotics.exists_forall_norm_le_mul_rpow_of_isBigO`: finitely many bounds `O(t ^ e k)` as
@@ -272,6 +275,21 @@ theorem IsBigO.comp_natFloor_rpow {E : Type*} [Norm E] {u : ℕ → E} {r : ℝ}
   exact (hu.comp_tendsto tendsto_nat_floor_atTop).trans <|
     (hequiv.rpow fun _ ↦ le_max_right _ _).isBigO.congr' EventuallyEq.rfl
       (hmax.fun_comp fun t ↦ t ^ r)
+
+/-- For a bounded scalar action, weighting the norm of `ψ • F` by `Q` preserves a growth bound
+on `F`, with comparison function `P * Q * ‖ψ‖`. No sign conditions on the weights are needed. -/
+theorem IsBigO.mul_norm_smul {α R E : Type*} [SeminormedAddGroup R] [SeminormedAddGroup E]
+    [SMulZeroClass R E] [IsBoundedSMul R E] {l : Filter α} {F : α → E} {P Q : α → ℝ} {ψ : α → R}
+    (hFP : F =O[l] P) :
+    (fun v ↦ Q v * ‖ψ v • F v‖) =O[l] fun v ↦ P v * Q v * ‖ψ v‖ := by
+  obtain ⟨C, hC⟩ := hFP.bound
+  refine IsBigO.of_bound C ?_
+  filter_upwards [hC] with v hv
+  simp only [norm_mul, Real.norm_of_nonneg (norm_nonneg _)]
+  calc ‖Q v‖ * ‖ψ v • F v‖ ≤ ‖Q v‖ * (‖ψ v‖ * (C * ‖P v‖)) :=
+        mul_le_mul_of_nonneg_left ((norm_smul_le _ _).trans
+          (mul_le_mul_of_nonneg_left hv (norm_nonneg _))) (norm_nonneg _)
+    _ = _ := by ring
 
 /-- **A big-O bound on a set by a nonnegative real function.** If `g ≥ 0` on `s`, then
 `f = O(g)` on `s` exactly when `‖f x‖ ≤ c * g x` on `s` for some constant `c`. -/
@@ -468,6 +486,16 @@ If `u ~[l] v` and `v` is eventually nonzero along `l`, then so is `u`, since `v 
 theorem IsEquivalent.eventually_ne_zero {α β : Type*} [NormedAddCommGroup β] {l : Filter α}
     {u v : α → β} (h : u ~[l] v) (hv : ∀ᶠ x in l, v x ≠ 0) : ∀ᶠ x in l, u x ≠ 0 :=
   h.isBigO_symm.eventually_ne_zero hv
+
+/-- **A factor tending to one preserves asymptotic equivalence.** If `u ~[l] v` and `f` tends
+to `1` along `l`, then `u * f ~[l] v`, in any normed ring. -/
+theorem IsEquivalent.mul_of_tendsto_one {α β : Type*} [NormedRing β] {l : Filter α}
+    {u v f : α → β} (huv : u ~[l] v) (hf : Tendsto f l (𝓝 1)) : u * f ~[l] v := by
+  refine IsEquivalent.trans (IsLittleO.of_bound fun c hc => ?_) huv
+  filter_upwards [Metric.tendsto_nhds.1 hf c hc] with x hx
+  rw [dist_eq_norm] at hx
+  rw [Pi.sub_apply, Pi.mul_apply, ← mul_sub_one, mul_comm c]
+  exact (norm_mul_le _ _).trans (mul_le_mul_of_nonneg_left hx.le (norm_nonneg _))
 
 /-- **An eventual `O((log x)⁻¹)` bound holds on a whole half-line `[a, ∞)` (`a > 1`).** If
 `f = O((log x)⁻¹)` at `atTop` and `f` is bounded on every compact interval `[a, b]`, then there is

@@ -10,12 +10,14 @@ import TauCeti.Logic.Equiv.Basic
 public import Mathlib.Data.Fintype.CardEmbedding
 public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Data.Finset.Sort
+import Mathlib.Algebra.BigOperators.GroupWithZero.Finset
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Data.Finset.Pairwise
 import Mathlib.Combinatorics.Enumerative.DoubleCounting
 import Mathlib.Data.Fin.VecNotation
 import Mathlib.Logic.Equiv.Fintype
 import Mathlib.Logic.Equiv.Embedding
+import Mathlib.Logic.Equiv.Fin.Basic
 
 /-! # Counting embeddings
 
@@ -31,7 +33,11 @@ pairwise disjoint family, injectivity only constrains indices sharing a cell, so
 over the cells: a cell `A` hosting `m` indices contributes the falling factorial
 `(#A).descFactorial m`, and an unused cell contributes one. In particular, distinct cells
 contribute just their sizes, and in general the count is at most the product of the sizes of the
-cells.
+cells. Taking as cells the labels whose point lies in each of a family of pairwise disjoint windows
+counts the injective tuples of labels with their points in prescribed windows.
+
+Summing over the injective `(n + 1)`-tuples, one can sum over the injective `n`-tuples and a last
+entry outside their range.
 
 Finally, we bound the embeddings with prescribed values on part of the domain. An embedding
 `f : β ↪ V` with `f ∘ e = x` along an embedding `e : α ↪ β` is determined by its values off the
@@ -49,11 +55,17 @@ embeddings sending some increasing `m`-tuple into a prescribed set `T` of `m`-tu
   cells are the families of embeddings, one for each cell, of the indices assigned to that cell.
 * `Nat.card_embedding_mem_eq_prod_descFactorial`: the count over a pairwise disjoint family
   of cells is the product of falling factorials of the cell sizes at the occurrence counts.
+* `Fintype.prod_embedding_snoc`, `Fintype.sum_embedding_snoc`: a product or sum over the
+  injective `(n + 1)`-tuples is one over the injective `n`-tuples and a new last entry.
 * `Nat.card_embedding_mem_eq_prod_of_injective`: for distinct disjoint cells, the count is the
   product of the cell sizes.
 * `Nat.card_embedding_mem_le_prod`: the count never exceeds the product of the cell sizes.
 * `TauCeti.natCard_embedding_map_univ_eq_factorial`: an `n`-element type maps onto a prescribed
   `n`-element finset by exactly `n!` embeddings.
+* `TauCeti.card_filter_embedding_forall_mem_eq_prod_descFactorial`: for pairwise disjoint windows
+  `B j`, the injective `k`-tuples of labels whose `p`th point lies in `B (c p)` number
+  `∏ⱼ Nⱼ (Nⱼ - 1) ⋯ (Nⱼ - kⱼ + 1)`. These are the factorial count moments of a finite point
+  configuration.
 * `Function.Embedding.natCard_embedding_comp_eq_le`: at most `card V ^ (card β - card α)`
   embeddings `f : β ↪ V` satisfy `f ∘ e = x`.
 * `Finset.natCard_embedding_exists_comp_mem_le`: at most
@@ -90,6 +102,28 @@ theorem card_subtype_apply_eq_apply {α β : Type*} [Fintype α] [Fintype β] {i
   classical
   rw [card_congr (Equiv.subtypeApplyEqApplyEquivFun hij), card_fun, card_subtype_compl]
   simp
+
+/-- **Products over injective tuples by their last entry.** An injective `(n + 1)`-tuple is an
+injective `n`-tuple `σ` with a last entry outside the range of `σ` appended by `Fin.snoc`. -/
+@[to_additive /-- **Summing over injective tuples by their last entry.** An injective
+`(n + 1)`-tuple is an injective `n`-tuple `σ` with a last entry outside the range of `σ` appended
+by `Fin.snoc`. -/]
+theorem prod_embedding_snoc {ι M : Type*} [Fintype ι] [DecidableEq ι] [CommMonoid M] (n : ℕ)
+    (f : (Fin (n + 1) → ι) → M) :
+    ∏ τ : Fin (n + 1) ↪ ι, f τ =
+      ∏ σ : Fin n ↪ ι, ∏ i ∈ ({i | i ∉ Set.range σ} : Finset ι), f (Fin.snoc σ i) := by
+  -- `τ` corresponds to its restriction along `Fin.castSucc` and its value at `Fin.last n`
+  let e : (Fin (n + 1) ↪ ι) ≃ Σ σ : Fin n ↪ ι, {i // i ∉ Set.range σ} :=
+    ((finSuccEquivLast (n := n)).embeddingCongr (Equiv.refl ι)).trans
+      (Function.Embedding.optionEmbeddingEquiv (Fin n) ι)
+  have he (p : Σ σ : Fin n ↪ ι, {i // i ∉ Set.range σ}) :
+      (e.symm p : Fin (n + 1) → ι) = Fin.snoc p.1 p.2.val := by
+    ext j
+    induction j using Fin.lastCases <;> simp [e]
+  rw [← e.symm.prod_comp, prod_sigma]
+  refine Finset.prod_congr rfl fun σ _ ↦ ?_
+  simp only [he]
+  exact (Finset.prod_subtype _ (fun i ↦ by simp) fun i ↦ f (Fin.snoc σ i)).symm
 
 end Fintype
 
@@ -211,6 +245,55 @@ theorem natCard_embedding_map_univ_eq_factorial {α β : Type*} [Fintype α] {t 
   rw [Nat.card_congr ((Equiv.subtypeEquivRight h).trans (Equiv.codRestrict α (t : Set β))),
     Nat.card_eq_fintype_card, Fintype.card_embedding_eq]
   simp [ht, Nat.descFactorial_self]
+
+/-- For pairwise disjoint windows `B j`, the injective `k`-tuples of labels `a` whose `p`th point
+`x (a p)` lies in the window `B (c p)` number `∏ⱼ Nⱼ (Nⱼ - 1) ⋯ (Nⱼ - kⱼ + 1)`, where
+`Nⱼ = #{i | x i ∈ B j}` and `kⱼ = #{p | c p = j}`. This is
+`Nat.card_embedding_mem_eq_prod_descFactorial` for the cells of labels with their point in each
+window, indexed by the windows. -/
+theorem card_filter_embedding_forall_mem_eq_prod_descFactorial {ι S κ : Type*} [Fintype ι]
+    [Fintype κ] [DecidableEq κ] {B : κ → Set S}
+    [∀ j, DecidablePred (· ∈ B j)] (hB : Pairwise (Disjoint on B)) (x : ι → S) {k : ℕ}
+    (c : Fin k → κ) :
+    #{a : Fin k ↪ ι | ∀ p, x (a p) ∈ B (c p)} =
+      ∏ j, Nat.descFactorial #{i | x i ∈ B j} #{p | c p = j} := by
+  classical
+  -- The labels with their point in the window `B j` form pairwise disjoint cells `C j`.
+  let C : κ → Finset ι := fun j ↦ {i | x i ∈ B j}
+  have hC : Pairwise (Disjoint on C) := fun j j' h ↦
+    disjoint_filter.2 fun _ _ hi hi' ↦ Set.disjoint_left.1 (hB h) hi hi'
+  have hdisj : ((univ.image C : Finset (Finset ι)) : Set (Finset ι)).PairwiseDisjoint id := by
+    rw [coe_image, coe_univ, Set.image_univ]
+    exact hC.range_pairwise
+  have hcard : Nat.card {a : Fin k ↪ ι // ∀ p, x (a p) ∈ B (c p)} =
+      Nat.card {a : Fin k ↪ ι // ∀ p, a p ∈ (C ∘ c) p} :=
+    Nat.card_congr (Equiv.subtypeEquivRight fun a ↦ by simp [C])
+  rw [← Fintype.card_subtype, ← Nat.card_eq_fintype_card, hcard,
+    Nat.card_embedding_mem_eq_prod_descFactorial (C ∘ c) (fun p ↦ mem_image_of_mem C (mem_univ _))
+      hdisj]
+  -- Distinct windows give the same cell only when both cells are empty.
+  refine prod_image' (fun j ↦ Nat.descFactorial #(C j) #{p | c p = j}) fun j _ ↦ ?_
+  rcases (C j).eq_empty_or_nonempty with hj | hj
+  · -- The indices assigned to the empty cell are those assigned to some window with no point.
+    have hfib : occCount (C ∘ c) (C j) = ∑ j' ∈ univ with C j' = C j, #{p | c p = j'} := by
+      rw [occCount_eq_card_filter, sum_card_fiberwise_eq_card_filter]
+      simp only [comp_apply, mem_filter, mem_univ, true_and]
+    rw [hfib, prod_congr rfl fun j' hj' ↦ by rw [(mem_filter.1 hj').2]]
+    simp only [hj, card_empty]
+    -- Both sides are `1` if no index is assigned to these windows and `0` otherwise.
+    have h0 (m : ℕ) : (0 : ℕ).descFactorial m = if m = 0 then 1 else 0 := by
+      cases m <;> simp
+    simp only [h0, prod_boole]
+    congr 1
+    exact propext sum_eq_zero_iff
+  · -- A nonempty cell determines its window.
+    have hCj (j' : κ) : C j' = C j ↔ j' = j := by
+      refine ⟨fun h ↦ by_contra fun hne ↦ hj.ne_empty ?_, fun h ↦ h ▸ rfl⟩
+      have hd := hC hne
+      rw [onFun, h] at hd
+      exact disjoint_self.1 hd
+    simp only [hCj, filter_eq', mem_univ, ↓reduceIte, prod_singleton, occCount_eq_card_filter,
+      comp_apply]
 
 end TauCeti
 

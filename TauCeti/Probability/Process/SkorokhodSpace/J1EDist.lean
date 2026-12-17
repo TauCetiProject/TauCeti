@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Integral.Lebesgue.Add
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import TauCeti.Probability.Process.SkorokhodSpace.Basic
 public import TauCeti.Probability.Process.SkorokhodSpace.LogSlope
+public import TauCeti.Topology.EMetricSpace.Truncated
 
 import Mathlib.Topology.Metrizable.Uniformity
 import TauCeti.Analysis.SpecialFunctions.ImproperIntegrals
@@ -41,7 +42,16 @@ values.
 
 * `TauCeti.Cadlag.stoppedEDist`: the truncated uniform distance `d(x, y, λ, u)` between `x` and
   the time change of `y` by `λ`, both stopped at `u`.
+* `TauCeti.Cadlag.stoppedEDist_le_of_forall_le`: a bound on `stoppedEDist` from a uniform bound
+  before the stopping time, when the time-changed path does not move near it.
 * `TauCeti.Cadlag.j1EDist`: the Ethier–Kurtz J1 distance.
+* `TauCeti.Cadlag.j1EDist_truncatedPseudoMetricSpace`: computing the J1 distance from the
+  bounded pseudometric `TauCeti.PseudoEMetricSpace.truncatedPseudoMetricSpace` gives the same
+  value, so results for pseudometric state spaces transfer to extended pseudometric ones.
+* `TauCeti.Cadlag.lintegral_exp_neg_mul_stoppedEDist_le`,
+  `TauCeti.Cadlag.j1EDist_le_max_of_forall_stoppedEDist_le`: a bound on the integral term of
+  `j1EDist`, and on `j1EDist` itself, from a bound on `stoppedEDist` at the stopping times before a
+  horizon and outside a measurable set.
 * `TauCeti.Cadlag.j1EDist_self`, `TauCeti.Cadlag.j1EDist_comm`,
   `TauCeti.Cadlag.j1EDist_triangle`, `TauCeti.Cadlag.j1EDist_le_one`: `j1EDist` is a
   pseudo-emetric bounded by `1`.
@@ -119,6 +129,25 @@ change and the stopping time. -/
     stoppedEDist (const a) (const b) l u = min 1 (edist a b) := by
   simp [stoppedEDist]
 
+/-- If `y` is constant between `u` and `λ u`, then `stoppedEDist x y λ u` is at most any bound on
+the distances `edist (x s) (y (λ s))` at the times `s ≤ u`: stopping both paths at `u` then only
+compares `x` with the time change of `y` before `u`. -/
+theorem stoppedEDist_le_of_forall_le {c : ℝ≥0∞} (hy : ∀ r ∈ uIcc u (l u), y r = y u)
+    (h : ∀ s ≤ u, edist (x s) (y (l s)) ≤ c) : stoppedEDist x y l u ≤ c :=
+  stoppedEDist_le_iff.2 fun t ↦ by
+    have hyl : y (min (l t) u) = y (l (min t u)) := by
+      rcases le_total t u with htu | hut
+      · rw [min_eq_left htu]
+        rcases le_total (l t) u with hlt | hlt
+        · rw [min_eq_left hlt]
+        · rw [min_eq_right hlt, hy (l t) (mem_uIcc.2 (.inl ⟨hlt, l.monotone htu⟩))]
+      · rw [min_eq_right hut, hy (l u) right_mem_uIcc]
+        rcases le_total (l t) u with hlt | hlt
+        · rw [min_eq_left hlt, hy (l t) (mem_uIcc.2 (.inr ⟨l.monotone hut, hlt⟩))]
+        · rw [min_eq_right hlt]
+    rw [hyl]
+    exact (min_le_right _ _).trans (h _ (min_le_right _ _))
+
 /-- A càdlàg path stopped at a real time, `u ↦ x(t ∧ u)`, is right-continuous in `u`. -/
 private theorem isRightContinuous_apply_min_toNNReal (x : Cadlag E) (t : ℝ≥0) :
     IsRightContinuous fun u : ℝ ↦ x (min t u.toNNReal) := fun _ ↦
@@ -146,6 +175,33 @@ theorem j1EDist_def (x y : Cadlag E) :
       (∫⁻ u in Ioi (0 : ℝ), ENNReal.ofReal (Real.exp (-u)) * stoppedEDist x y l u.toNNReal) := by
   rfl
 
+/-- The J1 distance computed from the bounded pseudometric
+`PseudoEMetricSpace.truncatedPseudoMetricSpace E`, which induces the same topology on `E`, equals
+the J1 distance of `E`, because `j1EDist` already truncates the state distance at `1`. Thus
+results proved for pseudometric state spaces transfer to extended pseudometric ones. -/
+theorem j1EDist_truncatedPseudoMetricSpace (x y : Cadlag E) :
+    @j1EDist E (PseudoEMetricSpace.truncatedPseudoMetricSpace E).toPseudoEMetricSpace x y =
+      j1EDist x y := by
+  let tE := PseudoEMetricSpace.truncatedPseudoMetricSpace E
+  have hdist (a b : E) :
+      @edist E tE.toPseudoEMetricSpace.toEDist a b = min (edist a b) 1 := by
+    let _ : PseudoMetricSpace E := tE
+    rw [edist_dist, PseudoEMetricSpace.truncatedPseudoMetricSpace_dist,
+      ENNReal.ofReal_toReal (by simp)]
+  have hmin (d : ℝ≥0∞) : min 1 (min d 1) = min 1 d := by
+    rw [min_comm d 1, ← min_assoc, min_self]
+  have hstop (l : ℝ≥0 ≃o ℝ≥0) (u : ℝ≥0) :
+      @stoppedEDist E tE.toPseudoEMetricSpace x y l u = stoppedEDist x y l u := by
+    have heq (t : ℝ≥0) :
+        min 1 (@edist E tE.toPseudoEMetricSpace.toEDist (x (min t u)) (y (min (l t) u))) =
+          min 1 (edist (x (min t u)) (y (min (l t) u))) := by rw [hdist, hmin]
+    apply le_antisymm
+    · exact (@stoppedEDist_le_iff E tE.toPseudoEMetricSpace x y l u _).2 fun t ↦
+        (heq t).le.trans (min_one_edist_le_stoppedEDist x y l u t)
+    · exact (@stoppedEDist_le_iff E ‹PseudoEMetricSpace E› x y l u _).2 fun t ↦
+        (heq t).ge.trans (@min_one_edist_le_stoppedEDist E tE.toPseudoEMetricSpace x y l u t)
+  simp only [j1EDist_def, hstop]
+
 /-- Each time change bounds `j1EDist` from above. -/
 theorem j1EDist_le (x y : Cadlag E) (l : ℝ≥0 ≃o ℝ≥0) :
     j1EDist x y ≤ max l.logSlope
@@ -165,6 +221,52 @@ private theorem lintegral_exp_neg_mul_stoppedEDist_le_one (x y : Cadlag E) (l : 
   calc _ ≤ ∫⁻ u in Ioi (0 : ℝ), ENNReal.ofReal (Real.exp (-u)) :=
         lintegral_mono fun _ ↦ mul_le_of_le_one_right' (stoppedEDist_le_one x y l _)
     _ = 1 := by simpa using lintegral_Ioi_ofReal_exp_neg_mul one_pos
+
+/-- The integral term of `j1EDist` is at most `c + volume B + exp (-T)` if `stoppedEDist` is at
+most `c` at the stopping times `u ∈ (0, T]` outside a measurable set `B`. -/
+theorem lintegral_exp_neg_mul_stoppedEDist_le {T : ℝ} {c : ℝ≥0∞} {B : Set ℝ}
+    (hB : MeasurableSet B)
+    (h : ∀ u : ℝ, 0 < u → u ≤ T → u ∉ B → stoppedEDist x y l u.toNNReal ≤ c) :
+    ∫⁻ u in Ioi (0 : ℝ), ENNReal.ofReal (Real.exp (-u)) * stoppedEDist x y l u.toNNReal ≤
+      c + volume B + ENNReal.ofReal (Real.exp (-T)) := by
+  set g : ℝ → ℝ≥0∞ := fun u ↦ ENNReal.ofReal (Real.exp (-u))
+  have hg : Measurable g := by fun_prop
+  have hint : ∫⁻ u in Ioi (0 : ℝ), g u = 1 := by
+    simpa [g] using lintegral_Ioi_ofReal_exp_neg_mul one_pos
+  -- Bound the integrand by `c` away from `B`, by `1` on `B`, and by `exp (-u)` after `T`.
+  calc _ ≤ ∫⁻ u in Ioi (0 : ℝ), (c * g u + B.indicator 1 u + (Ioi T).indicator g u) := by
+        refine setLIntegral_mono (by fun_prop (disch := measurability)) fun u hu ↦ ?_
+        have hg1 : g u ≤ 1 := ENNReal.ofReal_le_one.2 (Real.exp_le_one_iff.2
+          (neg_nonpos.2 (le_of_lt hu)))
+        by_cases huB : u ∈ B
+        · calc g u * _ ≤ 1 := mul_le_one hg1 (stoppedEDist_le_one x y l _)
+            _ ≤ _ := by
+              rw [indicator_of_mem huB, Pi.one_apply]
+              exact le_add_right (le_add_left le_rfl)
+        by_cases huT : T < u
+        · calc g u * _ ≤ g u := mul_le_of_le_one_right' (stoppedEDist_le_one x y l _)
+            _ ≤ _ := by simp [huT]
+        · calc g u * _ ≤ g u * c := mul_le_mul_right (h u hu (not_lt.1 huT) huB) _
+            _ ≤ _ := by rw [mul_comm]; exact le_self_add.trans le_self_add
+    _ ≤ c + volume B + ENNReal.ofReal (Real.exp (-T)) := by
+        rw [lintegral_add_left (by fun_prop (disch := measurability)),
+          lintegral_add_left (by fun_prop), lintegral_const_mul _ hg]
+        gcongr
+        · exact mul_le_of_le_one_right' hint.le
+        · rw [lintegral_indicator_one hB]
+          exact Measure.restrict_apply_le _ _
+        · calc _ ≤ ∫⁻ u, (Ioi T).indicator g u := setLIntegral_le_lintegral _ _
+            _ = ∫⁻ u in Ioi T, g u := lintegral_indicator measurableSet_Ioi _
+            _ = _ := by simpa using lintegral_Ioi_ofReal_exp_mul (a := -1) (by norm_num) T
+
+/-- `j1EDist x y` is at most `max (γ(λ)) (c + volume B + exp (-T))` if, for the time change `λ`,
+`stoppedEDist x y λ u` is at most `c` at the stopping times `u ∈ (0, T]` outside a measurable set
+`B`. -/
+theorem j1EDist_le_max_of_forall_stoppedEDist_le {T : ℝ} {c : ℝ≥0∞} {B : Set ℝ}
+    (hB : MeasurableSet B)
+    (h : ∀ u : ℝ, 0 < u → u ≤ T → u ∉ B → stoppedEDist x y l u.toNNReal ≤ c) :
+    j1EDist x y ≤ max l.logSlope (c + volume B + ENNReal.ofReal (Real.exp (-T))) :=
+  (j1EDist_le x y l).trans (max_le_max le_rfl (lintegral_exp_neg_mul_stoppedEDist_le hB h))
 
 /-- `j1EDist` is at most `1`. -/
 theorem j1EDist_le_one (x y : Cadlag E) : j1EDist x y ≤ 1 :=

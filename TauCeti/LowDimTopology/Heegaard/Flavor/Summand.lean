@@ -110,6 +110,8 @@ the complexes count domains, and `∂⁻ ∘ ∂⁻ = 0` is a hypothesis.
   `c` is nonempty exactly when the image of `HF^∞` meets `HF⁺(c)`.
 * `TauCeti.HeegaardRegionSystem.IsMaslovGrading.isLeast_epsilonTowerBottom`: the bottom of the
   tower of `c` is its least degree.
+* `TauCeti.HeegaardRegionSystem.IsMaslovGrading.epsilonTowerBottom_eq_of_epsilonTowerDegrees_eq`:
+  the bottom of the tower of `c` depends only on its tower degrees.
 * `TauCeti.HeegaardRegionSystem.IsMaslovGrading.exists_epsilonTowerBottom_eq_towerBottom`: the
   bottom of the tower of `HF⁺` is the bottom of the tower of some class.
 * `TauCeti.HeegaardRegionSystem.IsMaslovGrading.epsilonTowerBottom_eq_of_minusDifferential_eq_zero`
@@ -816,6 +818,20 @@ theorem epsilonTowerBottom_eq_zero_of_inf_eq_bot (h : H.IsMaslovGrading χ gr) {
     h.epsilonTowerBottom hd c = 0 := by
   rw [epsilonTowerBottom,
     dite_eq_right (by rw [h.epsilonTowerDegrees_nonempty_iff, not_not]; exact h0)]
+
+/-- **The bottom of the tower of an `ε`-class depends only on its tower degrees**: two classes of
+Maslov gradings, possibly of different diagrams, with the same tower degrees have the same bottom of
+the tower. -/
+theorem epsilonTowerBottom_eq_of_epsilonTowerDegrees_eq {n' : ℕ} {Point' Region' Basepoint' : Type*}
+    {H' : HeegaardRegionSystem n' Point' Region' Basepoint'} [Fintype Point'] [DecidableEq Region']
+    [Fintype Region'] [Fintype Basepoint'] [DecidableEq H'.EpsilonClass] {χ' : Region' → ℤ}
+    {gr' : H'.Generator → ℚ} {hd' : H'.minusDifferential χ' ∘ₗ H'.minusDifferential χ' = 0}
+    (h : H.IsMaslovGrading χ gr) (h' : H'.IsMaslovGrading χ' gr') {c : H.EpsilonClass}
+    {c' : H'.EpsilonClass} (e : h.epsilonTowerDegrees hd c = h'.epsilonTowerDegrees hd' c') :
+    h.epsilonTowerBottom hd c = h'.epsilonTowerBottom hd' c' := by
+  by_cases hne : (h.epsilonTowerDegrees hd c).Nonempty
+  · exact (h'.epsilonTowerBottom_eq_of_isLeast (e ▸ h.isLeast_epsilonTowerBottom hne)).symm
+  · rw [epsilonTowerBottom, epsilonTowerBottom, dite_eq_right hne, dite_eq_right (e ▸ hne)]
 
 /-- The bottom of the tower of `HF⁺` is at most the bottom of the tower of each class. -/
 theorem towerBottom_le_epsilonTowerBottom (h : H.IsMaslovGrading χ gr) {c : H.EpsilonClass}
