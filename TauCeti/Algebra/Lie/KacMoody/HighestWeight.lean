@@ -308,6 +308,18 @@ theorem iSup_map_weightSpace_eq_of_iSup_range_eq_top {ι : Type*} {V : ι → Ty
     iSup_iSup_map_weightSpace_eq_top (fun i => (f i : V i →ₗ[K] M)) hV hf
   exact congrFun ((iSupIndep_weightSpace R M).le_iff_eq_of_iSup_eq_top htop |>.mp hle) μ
 
+/-- A module spanned by images of weight modules is itself spanned by its weight spaces. -/
+theorem iSup_weightSpace_eq_top_of_iSup_range_eq_top {ι : Type*} {V : ι → Type*}
+    [∀ i, AddCommGroup (V i)] [∀ i, Module K (V i)]
+    [∀ i, LieRingModule (PresentedLieAlgebra R) (V i)]
+    [∀ i, LieModule K (PresentedLieAlgebra R) (V i)]
+    (f : ∀ i, V i →ₗ⁅K,PresentedLieAlgebra R⁆ M)
+    (hV : ∀ i, (⨆ μ, weightSpace R (V i) μ) = ⊤)
+    (hf : (⨆ i, LinearMap.range (f i : V i →ₗ[K] M)) = ⊤) :
+    (⨆ μ, weightSpace R M μ) = ⊤ := by
+  simp only [← iSup_map_weightSpace_eq_of_iSup_range_eq_top f hV hf]
+  exact iSup_iSup_map_weightSpace_eq_top (fun i => (f i : V i →ₗ[K] M)) hV hf
+
 /-! ## Lowering words -/
 
 variable (R) in

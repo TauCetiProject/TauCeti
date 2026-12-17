@@ -70,6 +70,12 @@ universe u v w w₁ w₂ w₃ w₄
 
 namespace DirectSum
 
+/-- The ranges of the linear summand inclusions span the external direct sum. -/
+theorem iSup_range_lof (R : Type u) (ι : Type w₂) (P : ι → Type w₁)
+    [Semiring R] [∀ i, AddCommMonoid (P i)] [∀ i, Module R (P i)] [DecidableEq ι] :
+    (⨆ i, LinearMap.range (lof R ι P i)) = ⊤ := by
+  simpa only [lof] using (DFinsupp.iSup_range_lsingle (R := R) (M := P))
+
 section LieModules
 
 variable (R : Type u) (ι : Type w₂) (L : Type v) (P : ι → Type w₁)
@@ -96,6 +102,12 @@ linear map of the Lie module morphism `DirectSum.lieModuleOf`. -/
 theorem lof_lie [DecidableEq ι] (i : ι) (x : L) (m : P i) :
     lof R ι P i ⁅x, m⁆ = ⁅x, lof R ι P i m⁆ :=
   (lieModuleOf R ι L P i).map_lie x m
+
+/-- The ranges of the Lie module summand inclusions span the external direct sum. -/
+theorem iSup_range_lieModuleOf_eq_top [DecidableEq ι] :
+    (⨆ i, LinearMap.range (lieModuleOf R ι L P i : P i →ₗ[R] ⨁ i, P i)) = ⊤ := by
+  simp only [lieModuleOf_toLinearMap]
+  exact iSup_range_lof R ι P
 
 /-- The projection of an external direct sum of Lie modules onto a summand is evaluation. -/
 @[simp]

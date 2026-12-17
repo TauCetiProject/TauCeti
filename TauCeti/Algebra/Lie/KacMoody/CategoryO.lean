@@ -102,8 +102,7 @@ theorem of_iSup_range_eq_top {ι : Type*} [Finite ι] {V : ι → Type*}
     iSup_map_weightSpace_eq_of_iSup_range_eq_top f
       (fun i => (h i).iSup_weightSpace_eq_top) hf μ
   refine ⟨?_, fun μ => ?_, ?_⟩
-  · simp only [← hweight, W]
-    exact iSup_iSup_map_weightSpace_eq_top (fun i => (f i : V i →ₗ[K] M))
+  · exact iSup_weightSpace_eq_top_of_iSup_range_eq_top f
       (fun i => (h i).iSup_weightSpace_eq_top) hf
   · let := fun i => (h i).finiteDimensional_weightSpace μ
     rw [← hweight]
@@ -126,9 +125,7 @@ theorem directSum {ι : Type*} [Finite ι] {V : ι → Type*}
     IsCategoryO R (⨁ i, V i) := by
   classical
   refine of_iSup_range_eq_top h (DirectSum.lieModuleOf K ι (PresentedLieAlgebra R) V) ?_
-  -- Rewrite the Lie inclusion to `lof`, then explicitly unfold `lof` to `DFinsupp.lsingle`.
-  simp only [DirectSum.lieModuleOf_toLinearMap, DirectSum.lof]
-  exact DFinsupp.iSup_range_lsingle
+  exact DirectSum.iSup_range_lieModuleOf_eq_top K ι (PresentedLieAlgebra R) V
 
 /-- A surjective homomorphism from a module in `O` has target in `O`. -/
 theorem of_surjective (hM : IsCategoryO R M) (f : M →ₗ⁅K,PresentedLieAlgebra R⁆ N)

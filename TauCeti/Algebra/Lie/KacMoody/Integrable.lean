@@ -11,12 +11,16 @@ public import TauCeti.Algebra.Lie.DirectSum
 import TauCeti.Algebra.Lie.Sl2.WeightString
 
 /-!
-# Integrability of simple highest-weight Kac–Moody modules
+# Integrable Kac–Moody modules and the highest-weight criterion
 
 A weight module is integrable when every simple raising and lowering generator acts locally
 nilpotently. A simple highest-weight module is integrable exactly when its highest weight takes
 nonnegative integral values on all simple coroots. No finite-dimensionality assumption is made
 on the algebra or its modules, so the result includes affine highest-weight modules.
+
+Integrability is preserved by Lie submodules, surjective images (hence quotients and
+isomorphisms), modules spanned by images of integrable modules, and arbitrary direct sums.
+These closure results supply the integrability component of integrable category `O`.
 
 The rank-one ladder formula makes `fᵢ^(n+1) v` a weight vector annihilated by every raising
 generator when `λ(hᵢ) = n`.
@@ -68,17 +72,15 @@ namespace IsIntegrable
 /-- Integrability passes to Lie submodules. -/
 theorem lieSubmodule (hM : IsIntegrable R M) (P : LieSubmodule K (PresentedLieAlgebra R) M) :
     IsIntegrable R P := by
-  refine ⟨P.iSup_kacMoodyWeightSpace_eq_top hM.1, ?_, ?_⟩
-  · intro i m
-    obtain ⟨n, hn⟩ := hM.2.1 i (m : M)
+  have hnil (x : PresentedLieAlgebra R)
+      (hx : ∀ m : M, ∃ n : ℕ, (toEnd K (PresentedLieAlgebra R) M x ^ n) m = 0)
+      (m : P) : ∃ n : ℕ, (toEnd K (PresentedLieAlgebra R) P x ^ n) m = 0 := by
+    obtain ⟨n, hn⟩ := hx (m : M)
     exact ⟨n, P.injective_incl (by
       simpa only [← toEnd_pow_apply_map P.incl, LieSubmodule.incl_apply,
         Submodule.coe_zero] using hn)⟩
-  · intro i m
-    obtain ⟨n, hn⟩ := hM.2.2 i (m : M)
-    exact ⟨n, P.injective_incl (by
-      simpa only [← toEnd_pow_apply_map P.incl, LieSubmodule.incl_apply,
-        Submodule.coe_zero] using hn)⟩
+  exact ⟨P.iSup_kacMoodyWeightSpace_eq_top hM.1,
+    fun i => hnil _ (hM.2.1 i), fun i => hnil _ (hM.2.2 i)⟩
 
 /-- A module spanned by images of integrable modules is integrable. -/
 theorem of_iSup_range_eq_top {ι : Type*} {V : ι → Type*}
@@ -107,9 +109,7 @@ theorem of_iSup_range_eq_top {ι : Type*} {V : ι → Type*}
   refine ⟨?_, fun i => hnil _ (locallyNilpotent_positiveGenerator R i)
     (fun j => (h j).2.1 i), fun i => hnil _ (locallyNilpotent_negativeGenerator R i)
     (fun j => (h j).2.2 i)⟩
-  simp only [← iSup_map_weightSpace_eq_of_iSup_range_eq_top f (fun i => (h i).1) hf]
-  exact iSup_iSup_map_weightSpace_eq_top (fun i => (f i : V i →ₗ[K] M))
-    (fun i => (h i).1) hf
+  exact iSup_weightSpace_eq_top_of_iSup_range_eq_top f (fun i => (h i).1) hf
 
 /-- A surjective image of an integrable module is integrable. -/
 theorem of_surjective {N : Type*} [AddCommGroup N] [Module K N]
@@ -138,9 +138,7 @@ theorem directSum {ι : Type*} {V : ι → Type*}
     IsIntegrable R (⨁ i, V i) := by
   classical
   refine of_iSup_range_eq_top h (DirectSum.lieModuleOf K ι (PresentedLieAlgebra R) V) ?_
-  -- Rewrite the Lie inclusion to `lof`, then explicitly unfold `lof` to `DFinsupp.lsingle`.
-  simp only [DirectSum.lieModuleOf_toLinearMap, DirectSum.lof]
-  exact DFinsupp.iSup_range_lsingle
+  exact DirectSum.iSup_range_lieModuleOf_eq_top K ι (PresentedLieAlgebra R) V
 
 end IsIntegrable
 
