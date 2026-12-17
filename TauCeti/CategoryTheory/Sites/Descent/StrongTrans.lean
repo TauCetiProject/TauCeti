@@ -137,6 +137,16 @@ lemma mapPullHom_eq_map_iff ⦃X₁ X₂ : C⦄ ⦃M₁ : F.obj (.mk (op X₁))�
     rw [mapPullHom_def, h]
     simp
 
+/-- Two local morphisms have the same image under `mapPullHom` exactly when the component of `η`
+sends them to the same morphism. -/
+lemma mapPullHom_eq_mapPullHom_iff ⦃X₁ X₂ : C⦄ ⦃M₁ : F.obj (.mk (op X₁))⦄
+    ⦃M₂ : F.obj (.mk (op X₂))⦄ ⦃Y : C⦄ ⦃f₁ : Y ⟶ X₁⦄ ⦃f₂ : Y ⟶ X₂⦄
+    {φ φ' : (F.map f₁.op.toLoc).toFunctor.obj M₁ ⟶ (F.map f₂.op.toLoc).toFunctor.obj M₂} :
+    η.mapPullHom φ = η.mapPullHom φ' ↔
+      (η.app (.mk (op Y))).toFunctor.map φ = (η.app (.mk (op Y))).toFunctor.map φ' :=
+  ⟨fun h ↦ ((η.mapPullHom_eq_map_iff φ _).1 h).trans ((η.mapPullHom_eq_map_iff φ' _).1 rfl).symm,
+    fun h ↦ by rw [mapPullHom_def, mapPullHom_def, h]⟩
+
 /-- The image of an identity is an identity. -/
 @[simp]
 lemma mapPullHom_id ⦃X : C⦄ ⦃M : F.obj (.mk (op X))⦄ ⦃Y : C⦄ (f : Y ⟶ X) :
