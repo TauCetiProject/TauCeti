@@ -30,8 +30,7 @@ proper `Z`, and taking for `Z` the `m` vertices of largest degree gives Grone's 
 `1 + d₁ + ⋯ + dₘ ≤ ν₁ + ⋯ + νₘ` for `1 ≤ m < n`
 (`SimpleGraph.Preconnected.one_add_sum_degree_le`). The term `h` cannot be replaced by the number
 of all components of the induced subgraph: for `Z` the whole vertex set both sums are twice the
-number of edges. The prefix sum of length one is the largest eigenvalue
-(`SimpleGraph.prefixSum_one_lapEigenvalues`).
+number of edges.
 
 ## Proof outline
 
@@ -90,13 +89,6 @@ private theorem card_filter_adj_vertsFinset_eq_zero [DecidableRel G.Adj]
 end Finite
 
 variable [Fintype V] [DecidableEq V] [DecidableRel G.Adj] {Z : Finset V}
-
-variable (G) in
-/-- The prefix sum of length one of the Laplacian eigenvalues is the largest eigenvalue. -/
-theorem prefixSum_one_lapEigenvalues [Nonempty V] :
-    TauCeti.prefixSum 1 G.lapEigenvalues = G.largestLapEigenvalue := by
-  rw [← zero_add 1, TauCeti.prefixSum_succ Fintype.card_pos, TauCeti.prefixSum_zero, zero_add,
-    largestLapEigenvalue_def]
 
 /-- The indicator vectors of two components of an induced subgraph are orthogonal for the
 Laplacian form. -/
