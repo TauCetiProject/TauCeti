@@ -14,10 +14,13 @@ public import TauCeti.RepresentationTheory.Induction.AsModule
 # Subgroup restriction and induction on `K₀(proj k[G])`
 
 For a commutative ring `k`, a group `G`, and a subgroup `H ≤ G`, this module constructs the
-subgroup restriction functor `TauCeti.projResFunctor` and homomorphism
-`TauCeti.projResK0 : K₀(proj k[G]) →+ K₀(proj k[H])` (for finite `G`), and the subgroup induction
-homomorphism `TauCeti.projIndK0 : K₀(proj k[H]) →+ K₀(proj k[G])` given by the balanced scalar
-extension `k[G] ⊗_{k[H]} -`. The canonical `k[G]`-linear equivalence
+subgroup restriction functor `TauCeti.projResFunctor` and identifies the subgroup restriction
+homomorphism `TauCeti.projResK0 : K₀(proj k[G]) →+ K₀(proj k[H])` (for finite `G`, from
+`TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Restriction`) with the map on
+`K₀` induced by that functor (`TauCeti.projResK0_def`). The subgroup induction
+homomorphism `TauCeti.projIndK0 : K₀(proj k[H]) →+ K₀(proj k[G])` (from
+`TauCeti.RepresentationTheory.GrothendieckGroup.GroupAlgebra.Induction`) is given by the
+balanced scalar extension `k[G] ⊗_{k[H]} -`. The canonical `k[G]`-linear equivalence
 `TauCeti.balancedExtensionEquivIndAsModule` (from `TauCeti.RepresentationTheory.Induction.AsModule`)
 identifies balanced extension with induction of
 representations `(Representation.ofModule' M).ind H.subtype`. With it, both `projResK0` and
@@ -88,23 +91,14 @@ theorem isConflationExact_projResFunctor (H : Subgroup G) [H.FiniteIndex] :
     finiteProjectiveModulesExactStructure_eq_split]
   exact ExactStructure.isConflationExact_split _
 
-/-- **Subgroup restriction on `K₀(proj k[G])`** along `k[H] ↪ k[G]`. -/
-noncomputable def projResK0 (H : Subgroup G) [H.FiniteIndex] :
-    ExactK0.{u} (finiteProjectiveModulesExactStructure k[G]) →+
-      ExactK0.{u} (finiteProjectiveModulesExactStructure k[H]) :=
-  ExactK0.map.{u, u} (projResFunctor k H) (isConflationExact_projResFunctor k H)
-
-/-- Definitional unfolding of `TauCeti.projResK0` via `TauCeti.ExactK0.map`. -/
+/-- The subgroup restriction homomorphism `TauCeti.projResK0` is the map on `K₀` induced
+by `TauCeti.projResFunctor` via `TauCeti.ExactK0.map`: both send the class of a projective
+module to the class of its scalar restriction. -/
 theorem projResK0_def (H : Subgroup G) [H.FiniteIndex] :
     projResK0 k H =
-      ExactK0.map.{u, u} (projResFunctor k H) (isConflationExact_projResFunctor k H) := (rfl)
-
-/-- Action of `TauCeti.projResK0` on the class of a finitely generated projective `k[G]`-module. -/
-@[simp, grind =]
-theorem projResK0_of (H : Subgroup G) [H.FiniteIndex]
-    (P : (finiteProjectiveModules k[G]).FullSubcategory) :
-    projResK0 k H (ExactK0.of.{u} P) = ExactK0.of.{u} ((projResFunctor k H).obj P) :=
-  ExactK0.map_of.{u, u} _ _ P
+      ExactK0.map.{u, u} (projResFunctor k H) (isConflationExact_projResFunctor k H) := by
+  refine ExactK0.hom_ext fun P ↦ ?_
+  rw [TauCeti.projResK0_of, ExactK0.map_of, projResFunctor]
 
 /-- Underlying `k[H]`-module of `(projResFunctor k H).obj P`. -/
 @[simp, grind =]
@@ -166,7 +160,7 @@ theorem cartanMap_projResK0 [Finite G] (H : Subgroup G)
   have h := DFunLike.congr_fun (ExactK0.map_comp_fromSplit.{u, u} (projResFunctor k H)
     (isConflationExact_projResFunctor k H)) x
   rw [AddMonoidHom.comp_apply, AddMonoidHom.comp_apply] at h
-  rw [projResK0, h]
+  rw [projResK0_def, h]
   have hc := (MonoidAlgebra.mapDomainRingHom k H.subtype
     ).cartanMap_fromSplit_finiteProjectiveModulesK0Restrict (projRes_moduleFinite k H)
       (projRes_moduleProjective k H) x
@@ -182,25 +176,16 @@ theorem cartanMap_projResK0 [Finite G] (H : Subgroup G)
   rw [hres]
   exact hc
 
-/-- **Subgroup induction on `K₀(proj k[H])`** via balanced extension `k[G] ⊗_{k[H]} -`. -/
-noncomputable def projIndK0 (H : Subgroup G) :
-    ExactK0.{u} (finiteProjectiveModulesExactStructure k[H]) →+
-      ExactK0.{u} (finiteProjectiveModulesExactStructure k[G]) :=
-  (MonoidAlgebra.mapDomainRingHom k H.subtype).finiteProjectiveModulesK0Extend
-
-/-- Definitional unfolding of `TauCeti.projIndK0`. -/
+/-- The subgroup induction homomorphism `TauCeti.projIndK0` is the extension-of-scalars
+map `RingHom.finiteProjectiveModulesK0Extend` along `k[H] →+* k[G]`: both send the class
+of a projective module to the class of its extension of scalars. (Main's `projIndK0` is
+not definitionally exposed outside its module, so this is proved on generators rather
+than by `rfl`.) -/
 theorem projIndK0_def (H : Subgroup G) :
     projIndK0 k H =
-      (MonoidAlgebra.mapDomainRingHom k H.subtype).finiteProjectiveModulesK0Extend := (rfl)
-
-/-- Action of `TauCeti.projIndK0` on the class of a finitely generated projective `k[H]`-module. -/
-@[simp, grind =]
-theorem projIndK0_of (H : Subgroup G)
-    (Q : (finiteProjectiveModules k[H]).FullSubcategory) :
-    projIndK0 k H (ExactK0.of.{u} Q) =
-      ExactK0.of.{u}
-        ((MonoidAlgebra.mapDomainRingHom k H.subtype).finiteProjectiveModulesExtendScalars.obj Q) :=
-  (MonoidAlgebra.mapDomainRingHom k H.subtype).finiteProjectiveModulesK0Extend_of Q
+      (MonoidAlgebra.mapDomainRingHom k H.subtype).finiteProjectiveModulesK0Extend := by
+  refine ExactK0.hom_ext fun Q ↦ ?_
+  rw [TauCeti.projIndK0_of, RingHom.finiteProjectiveModulesK0Extend_of]
 
 end SubgroupRestrictionAndInduction
 
