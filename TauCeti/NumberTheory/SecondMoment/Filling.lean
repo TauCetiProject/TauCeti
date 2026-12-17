@@ -179,8 +179,9 @@ theorem coe_kappa (Φ : CMType E) (v : InfinitePlace E) :
   rw [kappa, ← Complex.conj_eq_iff_re]
   simp [h, map_ofNat]
 
-/-- `π` is integral: `π_w` is a unit, or `|π_w| = |N|_w` since `π_{conj w}` is a unit. -/
+/-- `π` is an integral finite adele. -/
 theorem π_mem_integralAdeles : (S.π : 𝔸ᶠ[E]) ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E := by
+  -- `π_w` is a unit, or `|π_w| = |N|_w` since `π_{conj w}` is a unit.
   refine FiniteAdeleRing.mem_integralAdeles.mpr fun w ↦ ?_
   rw [HeightOneSpectrum.mem_adicCompletionIntegers]
   obtain h | ⟨-, h⟩ := S.π_unit_or w
@@ -248,8 +249,9 @@ theorem pow_six_le_two_pow : S.b ^ 6 ≤ 2 ^ ϱ := by
   exact (inv_le_inv₀ (by positivity) (pow_pos (by linarith [S.thousand_le_b]) 6)).mp h
 
 include S in
-/-- `10⁵ ≤ ϱ`: `2¹⁰²⁰⁰⁰ ≤ (200 f k rd_E)⁶⁰⁰⁰ ≤ b⁶ ≤ 2^ϱ`. -/
+/-- `10⁵ ≤ ϱ`, a consequence of the size conditions on `b`. -/
 theorem ten_pow_five_le : 10 ^ 5 ≤ ϱ := by
+  -- `2¹⁰²⁰⁰⁰ ≤ (200 f k rd_E)⁶⁰⁰⁰ ≤ b⁶ ≤ 2^ϱ`.
   obtain ⟨hf, hk, hrd⟩ := S.factors
   have h1 : (2 : ℝ) ^ 17 ≤
       200 * Fintype.card (InfinitePlace E) * Fintype.card κ * rootDiscr E := by
