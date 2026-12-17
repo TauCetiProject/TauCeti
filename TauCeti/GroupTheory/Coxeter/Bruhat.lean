@@ -74,6 +74,8 @@ comparisons change when both endpoints are multiplied by the same simple reflect
   partial order.
 * `CoxeterSystem.BruhatLE.bruhatLE_mul_simple`: the lifting property in the form `u ≤ w * s` when
   `u ≤ w` and `s` lengthens `u`.
+* `CoxeterSystem.BruhatLE.mul_simple_mul_simple_of_isRightDescent`: if `u ≤ w` and `s` shortens
+  `u` on the right, then `u * s ≤ w * s`.
 * `CoxeterSystem.BruhatLE.simple_mul_of_isLeftDescent`,
   `CoxeterSystem.BruhatLE.simple_mul_of_not_isLeftDescent`,
   `CoxeterSystem.BruhatLE.simple_mul_simple_mul_of_isLeftDescent` and
@@ -613,6 +615,13 @@ theorem BruhatLE.simple_mul_simple_mul_of_isLeftDescent (h : cs.BruhatLE u w) {i
   · exact (h.simple_mul_of_isLeftDescent i hw).bruhatLE_simple_mul
       (cs.isLeftDescent_iff_not_isLeftDescent_mul.mp hu)
   · exact h.simple_mul_of_not_isLeftDescent i hw
+
+/-- At a right descent of the lower endpoint, right multiplication of both endpoints by that
+simple reflection preserves Bruhat order. -/
+theorem BruhatLE.mul_simple_mul_simple_of_isRightDescent (h : cs.BruhatLE u w) {i : B}
+    (hu : cs.IsRightDescent u i) : cs.BruhatLE (u * cs.simple i) (w * cs.simple i) := by
+  simpa only [mul_inv_rev, cs.inv_simple, inv_inv] using
+    (h.inv.simple_mul_simple_mul_of_isLeftDescent (cs.isLeftDescent_inv_iff.mpr hu)).inv
 
 end
 
