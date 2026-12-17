@@ -9,18 +9,20 @@ public import Mathlib.Dynamics.BirkhoffSum.Maximal
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.MeasureTheory.Measure.Continuity
+import TauCeti.Dynamics.BirkhoffSum.Basic
 
 /-!
 # Simultaneous visits to sets of large measure
 
-The maximal ergodic inequality bounds the set of points whose orbits
-spend more than a given proportion of some initial interval outside a test set.
-For thresholds below one half, any two other points visit the test set together at
-arbitrarily late times. No ergodicity or finite total mass is required.
+For a positive threshold `a`, the exceptional set consists of the points whose orbits
+spend more than a proportion `a` of some initial interval outside a test set `A`.
 
-For measures of infinite mass, subtract the threshold only on a set of
-finite measure before applying the maximal ergodic inequality. The finite
-unions of preimages of the missing set cover all exceptional points.
+* If `a < 1 / 2`, any two points outside the exceptional set visit `A` together at
+  arbitrarily late times.
+* The maximal ergodic inequality gives `μ (maximalMissSet T a A) ≤ μ Aᶜ / a`.
+* If the missing masses of a sequence of test sets are summable, a single conull set
+  works for all pairs. Each pair visits every sufficiently late test set together
+  at arbitrarily late times. The threshold index can depend on the pair.
 -/
 
 public section
@@ -57,13 +59,6 @@ theorem birkhoffAverage_compl_le_of_notMem_maximalMissSet
     {x : X} (hx : x ∉ maximalMissSet T a A) (n : ℕ) :
     birkhoffAverage ℝ T (Aᶜ.indicator (fun _ ↦ (1 : ℝ))) n x ≤ a :=
   le_of_not_gt fun h ↦ hx (mem_maximalMissSet_iff.mpr ⟨n, h⟩)
-
-/-- Pointwise order of the observables gives the same order of their Birkhoff sums. -/
-theorem _root_.birkhoffSum_mono {M : Type*} [AddCommMonoid M] [PartialOrder M]
-    [IsOrderedAddMonoid M] {g f : X → M} (h : g ≤ f) (n : ℕ) (x : X) :
-    birkhoffSum T g n x ≤ birkhoffSum T f n x := by
-  unfold birkhoffSum
-  exact Finset.sum_le_sum fun i _ ↦ h (T^[i] x)
 
 /-- Enlarging the test set shrinks the exceptional set. -/
 theorem maximalMissSet_antitone (T : X → X) (a : ℝ) : Antitone (maximalMissSet T a) := by
@@ -193,7 +188,9 @@ theorem measure_maximalMissSet_le (ht : MeasurePreserving T μ μ) (ha₀ : 0 �
   exact (ht.measure_maximalMissSet_le_of_measurable ha₀ hm (he.trans_ne ha)).trans_eq
     (congrArg (· / ENNReal.ofReal a) he)
 
-/-- A summable sequence of missing masses gives simultaneous visits on a conull set. -/
+/-- If the masses of `(M k)ᶜ` are summable, there is a conull set `Z` such that for
+each pair `x, y ∈ Z` and all sufficiently large `k` (depending on the pair), the two
+points visit `M k` together at arbitrarily late times. -/
 theorem exists_conull_eventually_frequently_iterate_mem_and_mem (ht : MeasurePreserving T μ μ)
     {M : ℕ → Set X} (hs : (∑' k, μ (M k)ᶜ) ≠ ∞) :
     ∃ Z : Set X, (∀ᵐ x ∂μ, x ∈ Z) ∧ ∀ x ∈ Z, ∀ y ∈ Z, ∀ᶠ k in atTop,
