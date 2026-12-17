@@ -84,6 +84,15 @@ noncomputable def neighborSetFintypeOfFinite [Finite V] (G : SimpleGraph V) (v :
     Fintype (G.neighborSet v) :=
   Fintype.ofFinite _
 
+/-- A subgraph of a locally finite graph is locally finite: each neighbour set lies in the finite
+neighbour set of the larger graph. This is not an instance, since instance search cannot find the
+hypothesis `H ≤ G`. -/
+@[instance_reducible]
+noncomputable def LocallyFinite.ofLE {H G : SimpleGraph V} (h : H ≤ G) [G.LocallyFinite] :
+    H.LocallyFinite := fun v ↦
+  have := Finite.Set.subset _ (neighborSet_mono h v)
+  Fintype.ofFinite _
+
 /-- The number of common neighbours is the number of vertices adjacent to both endpoints. -/
 theorem card_commonNeighbors_eq_card_filter (G : SimpleGraph V) [Fintype V]
     [DecidableRel G.Adj] (v w : V) :
@@ -134,6 +143,13 @@ theorem sum_neighborFinset_comm (G : SimpleGraph V) [Fintype V] [G.LocallyFinite
   sum_comm' fun i j ↦ by
     simp only [mem_univ, true_and, and_true, mem_neighborFinset]
     exact ⟨Adj.symm, Adj.symm⟩
+
+/-- **Double counting over neighbourhoods.** Summing `f` over the neighbours of every vertex
+counts `f v` once for each neighbour of `v`. -/
+theorem sum_sum_neighborFinset (G : SimpleGraph V) [Fintype V] [G.LocallyFinite]
+    [AddCommMonoid M] (f : V → M) :
+    ∑ u, ∑ v ∈ G.neighborFinset u, f v = ∑ v, G.degree v • f v := by
+  simp [G.sum_neighborFinset_comm fun _ v ↦ f v, sum_const, card_neighborFinset_eq_degree]
 
 /-- The neighbours of `v` satisfying `p` are the vertices satisfying `p` that are adjacent to
 `v`. -/
