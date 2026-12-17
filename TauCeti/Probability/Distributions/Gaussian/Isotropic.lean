@@ -181,9 +181,7 @@ theorem integrable_inv_norm_sq_multivariateGaussian (hι : 3 ≤ Fintype.card ι
 `-‖x - m‖² / (2 v)`. -/
 private lemma neg_inner_smul_one_inv_div_two {v : ℝ} (hv : 0 < v) (m x : EuclideanSpace ℝ ι) :
     -⟪x - m, (v • (1 : Matrix ι ι ℝ))⁻¹.toEuclideanLin (x - m)⟫ / 2 = -‖x - m‖ ^ 2 / (2 * v) := by
-  rw [Matrix.nonsing_inv_smul, inv_one]
-  simp only [map_smul, Matrix.toLpLin_one, LinearMap.smul_apply, LinearMap.id_coe, id_eq,
-    inner_smul_right, real_inner_self_eq_norm_sq]
+  rw [Matrix.inner_toEuclideanLin_smul_one_inv, RCLike.ofReal_real_eq_id, id_eq]
   field_simp
 
 /-- **An isotropic Gaussian law is a Gibbs measure.** For `v > 0`, `N(m, v I)` is Lebesgue measure

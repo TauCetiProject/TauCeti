@@ -14,6 +14,7 @@ import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.InformationTheory.KullbackLeibler.Gaussian
 import TauCeti.MeasureTheory.Function.LpSeminorm.Lintegral
+import TauCeti.MeasureTheory.Integral.Lipschitz
 import TauCeti.Probability.Concentration.Poincare.Gaussian.LogSobolev.Multivariate
 import TauCeti.Probability.Concentration.Poincare.RelativeEntropy
 import TauCeti.Probability.Distributions.Gaussian.Isotropic
@@ -106,15 +107,14 @@ theorem klDiv_tilted_multivariateGaussian_add_smul_gradient_le {v : ℝ} (hv : 0
         rw [hνF]
         exact (logSobolevInequality_multivariateGaussian_smul_one _ hv.le).klDiv_tilted_le
           (hf1.sub (ContDiff.inner ℝ contDiff_const contDiff_id)) hFexp
-    _ ≤ ENNReal.ofReal (v / 2) *
-        ∫⁻ y, ((L : ℝ≥0∞) * ‖y - p‖ₑ) ^ 2 ∂(multivariateGaussian a (v • 1)).tilted f := by
-        gcongr with y
-        rw [hgradF, ← eDist_eq_eNorm_sub, ← eDist_eq_eNorm_sub]
-        exact hL.edist_le_mul y p
+    _ ≤ ENNReal.ofReal (v / 2) * ((L : ℝ≥0∞) ^ 2 *
+        ∫⁻ y, ‖y - p‖ₑ ^ 2 ∂(multivariateGaussian a (v • 1)).tilted f) := by
+        simp_rw [hgradF]
+        gcongr
+        exact hL.lintegral_eNorm_sub_sq_le id fun _ ↦ p
     _ = _ := by
-        simp_rw [mul_pow]
-        rw [lintegral_const_mul' _ _ (by simp), ← mul_assoc, ← ENNReal.ofReal_coe_nnreal,
-          ← ENNReal.ofReal_pow NNReal.zero_le_coe, ← ENNReal.ofReal_mul (by positivity)]
+        rw [← mul_assoc, ← ENNReal.ofReal_coe_nnreal, ← ENNReal.ofReal_pow NNReal.zero_le_coe,
+          ← ENNReal.ofReal_mul (by positivity)]
         ring_nf
 
 /-- **A Gaussian law tilted by a function with Lipschitz gradient.** Let `v > 0`, let `f` be
@@ -146,9 +146,7 @@ theorem klDiv_tilted_multivariateGaussian_le {v : ℝ} (hv : 0 < v) (a : Euclide
     by_contra hX
     have h2 : MemLp (fun y ↦ y - b) 2 ν := (continuous_id.sub continuous_const)
       |>.aestronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top.2 (lt_top_iff_ne_top.2 hX)
-    refine hint (((h2.integrable one_le_two).add (integrable_const b)).congr
-      (.of_forall fun y ↦ ?_))
-    simp
+    exact hint ((memLp_id_of_self_sub_integral h2).integrable one_le_two)
   have hL0 : L ≠ 0 := by
     rintro rfl
     have h0 : klDiv ν (multivariateGaussian (a + v • ∇ f b) (v • 1)) = 0 :=
