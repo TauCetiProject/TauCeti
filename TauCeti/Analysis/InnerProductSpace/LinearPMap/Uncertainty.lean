@@ -50,7 +50,7 @@ for all real shifts.
   `a, b`, the squared commutator and covariance terms are bounded by
   `(‖(A - a) ψ‖ * ‖(B - b) ψ‖) ^ 2`.
 - `LinearPMap.IsFormalAdjoint.robertson_schrodinger_expectation_le` : the `a = ⟨A⟩_ψ`,
-  `b = ⟨B⟩_ψ` instance for `‖ψ‖ = 1`, stated with `centeredApply` and `stddev`.
+  `b = ⟨B⟩_ψ` instance, stated with `centeredApply` and `stddev`.
 
 The form inequality `|Im ⟪(A - a) ψ, (B - b) ψ⟫| ≤ ‖(A - a) ψ‖ * ‖(B - b) ψ‖` for
 `ψ ∈ D(A) ∩ D(B)` and real shifts `a, b` is `TauCeti.abs_im_inner_le_norm` applied to the two
@@ -247,8 +247,8 @@ public theorem robertson_schrodinger_le {A B : E →ₗ.[ℂ] E}
   exact TauCeti.im_inner_sq_add_re_inner_sq_le_norm_mul_norm_sq _ _
 
 /-- **Robertson–Schrödinger inequality at the expectations**: the `a = ⟨A⟩_ψ`, `b = ⟨B⟩_ψ`
-instance of `robertson_schrodinger_le` for `‖ψ‖ = 1`, stated with `centeredApply` and
-`stddev`. -/
+instance of `robertson_schrodinger_le`, stated with `centeredApply` and `stddev`. It holds for
+every `ψ` in the domain; only the statistical reading of `⟨A⟩_ψ` and `stddev` assumes `‖ψ‖ = 1`. -/
 public theorem robertson_schrodinger_expectation_le {A B : E →ₗ.[ℂ] E}
     (hA : A.IsFormalAdjoint A) (hB : B.IsFormalAdjoint B) {ψ : E}
     (hψA : ψ ∈ A.domain) (hψB : ψ ∈ B.domain)
