@@ -51,26 +51,12 @@ theorem one_le_mulEquivHaarChar_of_tendsto_iterate_symm
   exact hn hn'
 
 omit [MeasurableSpace V] [BorelSpace V] in
-/-- A continuous group automorphism preserves the modular character. -/
-theorem modularCharacter_apply_mulEquiv (D : V ≃ₜ* V) (x : V) :
-    modularCharacter (D x) = modularCharacter x := by
-  borelize V
-  let ν : Measure V := haar
-  rw [modularCharacter_apply, modularCharacter_apply,
-    modularCharacterFun_eq_haarScalarFactor (ν.map D),
-    modularCharacterFun_eq_haarScalarFactor ν,
-    ← haarScalarFactor_map (ν.map (fun y ↦ y * x)) ν D]
-  congr 1
-  rw [Measure.map_map (by fun_prop) (by fun_prop),
-    Measure.map_map (by fun_prop) (by fun_prop)]
-  simp [Function.comp_def]
-
-omit [MeasurableSpace V] [BorelSpace V] in
 /-- The modular character is trivial on each element contracted by an automorphism. -/
 theorem modularCharacter_eq_one_of_tendsto_iterate {g : V}
     (hg : Tendsto (fun n : ℕ ↦ D^[n] g) atTop (𝓝 1)) : modularCharacter g = 1 := by
-  have h : (modularCharacter : V → ℝ≥0) ∘ D = modularCharacter :=
-    funext (modularCharacter_apply_mulEquiv D)
+  have h : (modularCharacter : V → ℝ≥0) ∘ D = modularCharacter := by
+    funext x
+    simp
   have he (n : ℕ) : modularCharacter (D^[n] g) = modularCharacter g :=
     congrFun (Function.iterate_invariant h n) g
   have ht := (TauCeti.continuous_modularCharacter.tendsto _).comp hg

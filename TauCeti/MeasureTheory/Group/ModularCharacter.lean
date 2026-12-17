@@ -142,6 +142,21 @@ theorem continuous_modularCharacter : Continuous (Measure.modularCharacter : G �
   exact continuous_induced_rng.mpr <| (hc.div_const _).congr fun g =>
     (modularCharacter_eq_integral_div f.continuous hfc hfi g).symm
 
+open MeasureTheory.Measure in
+/-- A continuous group automorphism preserves the modular character. -/
+@[simp] theorem modularCharacter_apply_mulEquiv (D : G ≃ₜ* G) (x : G) :
+    modularCharacter (D x) = modularCharacter x := by
+  borelize G
+  let ν : Measure G := haar
+  rw [modularCharacter_apply, modularCharacter_apply,
+    modularCharacterFun_eq_haarScalarFactor (ν.map D),
+    modularCharacterFun_eq_haarScalarFactor ν,
+    ← haarScalarFactor_map (ν.map (fun y ↦ y * x)) ν D]
+  congr 1
+  rw [Measure.map_map (by fun_prop) (by fun_prop),
+    Measure.map_map (by fun_prop) (by fun_prop)]
+  simp [Function.comp_def]
+
 /-- The real powers `c(x)^r` and `c(x⁻¹)^r` of the modular character multiply to one. -/
 theorem modularCharacter_rpow_mul_inv (r : ℝ) (x : G) :
     (Measure.modularCharacter x : ℝ) ^ r * (Measure.modularCharacter x⁻¹ : ℝ) ^ r = 1 := by
