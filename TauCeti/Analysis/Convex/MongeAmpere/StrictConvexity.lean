@@ -14,9 +14,9 @@ import Mathlib.Topology.Perfect
 import TauCeti.Analysis.Convex.EffectiveDomain.Basic
 import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.Analysis.Convex.Function.Topology
-import TauCeti.Analysis.Convex.Segment
 import TauCeti.Analysis.Convex.Subgradient.Image
 import TauCeti.Analysis.Convex.Straszewicz
+import TauCeti.Analysis.Normed.Module.Convex
 import TauCeti.Topology.Frontier
 
 /-!
