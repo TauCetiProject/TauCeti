@@ -11,7 +11,7 @@ public import TauCeti.Algebra.MonoidAlgebra.Augmentation.Basic
 public import TauCeti.Algebra.MonoidAlgebra.MapDomain
 public import TauCeti.RepresentationTheory.Intertwining
 import TauCeti.Algebra.Algebra.Subalgebra.Centralizer
-import TauCeti.LinearAlgebra.End.Centralizer
+import TauCeti.LinearAlgebra.End.Centralizer.Basic
 
 /-!
 # The monoid-algebra action of a representation

@@ -6,6 +6,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import Mathlib.AlgebraicGeometry.ProjectiveSpectrum.Basic
+public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.AlgebraicGeometry.Morphisms.Affine
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Basic
@@ -27,6 +28,10 @@ Iterating the avoidance on the generic points of irreducible components covers a
 scheme of dimension below `n` mapping to a projective spectrum by the preimages of `n` such
 basic opens.
 
+In homogeneous coordinates, the singleton case gives a form of positive degree that vanishes
+on the parameters mapping into a closed set and is nonzero at a chosen parameter outside its
+preimage.
+
 No field, finite generation, degree-one generation or nonempty-set hypothesis is required.
 The homogeneous prime-avoidance argument raises two sections to a common degree before adding
 them, so it applies over finite fields as well.
@@ -44,6 +49,9 @@ group orbits in projective and quasi-projective quotients.
   `AlgebraicGeometry.Proj.exists_homogeneous_basicOpen_superset_le`: a positive-degree homogeneous
   basic open around a finite set inside a prescribed open. The singleton case gives
   `AlgebraicGeometry.Proj.isBasis_basicOpen_pos` via Mathlib's `Opens.isBasis_iff_nbhd`.
+* `TauCeti.ProjectiveSpectrum.exists_isHomogeneous_aeval_ne_zero_and_preimage_subset`
+  gives a positive-degree homogeneous polynomial vanishing on the preimage of a closed set
+  and nonzero at a chosen point outside that preimage.
 * `AlgebraicGeometry.Scheme.Hom.exists_isAffineOpen_superset_of_isAffineHom_proj` and
   `AlgebraicGeometry.Scheme.Hom.exists_isAffineOpen_superset_of_isImmersion_proj`: common affine
   neighbourhoods inside prescribed source opens for affine morphisms and immersions into `Proj`.
@@ -178,6 +186,42 @@ theorem exists_basicOpen_superset_le
       ((ProjectiveSpectrum.mem_vanishingIdeal _ _).mp haI x hxW)
 
 end ProjectiveSpectrum
+
+end
+
+section
+
+open Topology MvPolynomial ProjectiveSpectrum
+
+attribute [local instance] MvPolynomial.gradedAlgebra
+
+variable {R A ι X T : Type*} [CommRing R] [CommSemiring A] [Algebra R A]
+  [TopologicalSpace X] {Φ : T → X} {j : X → ProjectiveSpectrum (homogeneousSubmodule ι R)}
+
+/-- A positive-degree homogeneous polynomial separates a chosen point from the preimage
+of a closed set in the given coordinates. -/
+theorem TauCeti.ProjectiveSpectrum.exists_isHomogeneous_aeval_ne_zero_and_preimage_subset
+    (hj : IsInducing j) (v : T → ι → A)
+    (hv : ∀ t (p : MvPolynomial ι R) (n : ℕ), p.IsHomogeneous n →
+      (p ∈ (j (Φ t)).asHomogeneousIdeal ↔ aeval (v t) p = 0))
+    {Z : Set X} (hZ : IsClosed Z)
+    {t : T} (ht : Φ t ∉ Z) :
+    ∃ (n : ℕ) (p : MvPolynomial ι R), 0 < n ∧ p.IsHomogeneous n ∧
+      aeval (v t) p ≠ 0 ∧
+      Φ ⁻¹' Z ⊆ {u | aeval (v u) p = 0} := by
+  obtain ⟨W, hW, rfl⟩ := hj.isClosed_iff.mp hZ
+  let U : TopologicalSpace.Opens (ProjectiveSpectrum (homogeneousSubmodule ι R)) :=
+    ⟨Wᶜ, hW.isOpen_compl⟩
+  have htU : {j (Φ t)} ⊆ (U : Set _) := Set.singleton_subset_iff.mpr ht
+  obtain ⟨n, hn, p, hp, hx, hu⟩ :=
+    exists_basicOpen_superset_le (Set.finite_singleton _) htU
+  refine ⟨n, p, hn, hp, ?_, ?_⟩
+  · exact (hv t p n hp).not.mp ((mem_basicOpen _ _ _).mp
+      (hx (Set.mem_singleton _)))
+  · intro u huZ
+    apply (hv u p n hp).mp
+    by_contra h
+    exact hu ((mem_basicOpen _ _ _).mpr h) huZ
 
 end
 
