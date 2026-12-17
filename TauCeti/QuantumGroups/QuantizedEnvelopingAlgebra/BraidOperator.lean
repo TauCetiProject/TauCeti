@@ -71,13 +71,6 @@ variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K] [Decidab
 
 local notation "U" => QuantizedEnvelopingAlgebra D q
 
-/-- `(-1)ⁿ u⁻ⁿ (-u)ⁿ = 1` for `u ≠ 0`: the scalar relating the two strings that define `Tᵢ⁻¹`. -/
-private theorem neg_one_pow_mul_zpow_neg_mul_neg_pow {u : K} (hu : u ≠ 0) (n : ℕ) :
-    (-1 : K) ^ n * u ^ (-(n : ℤ)) * (-u) ^ n = 1 := by
-  rw [zpow_neg, zpow_natCast, neg_pow u, mul_mul_mul_comm, ← mul_pow,
-    inv_mul_cancel₀ (pow_ne_zero n hu)]
-  norm_num
-
 /-- The generator values of `Tᵢ` satisfy all defining relations of `U` for generic `q`. -/
 private noncomputable def braidGeneratorTuple (i : ι) : GeneratorTuple D q U :=
   .ofSerre hgen (braidTuple D q i fun _ => quantumFactorial_ne_zero (hgen i) _)

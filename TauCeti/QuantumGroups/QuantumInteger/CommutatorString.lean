@@ -29,6 +29,8 @@ of Lusztig's braid operator `Tᵢ` on `Eⱼ`.
   Leibniz rules for commutators with a twisted commutator.
 * `TauCeti.unop_qCommString_op_eq_smul`: read backwards, a string in the parameter `q` is a
   multiple of the string in the parameter `q⁻¹`.
+* `TauCeti.neg_one_pow_mul_zpow_neg_mul_neg_pow`: the scalar identity `(-1)ⁿ u⁻ⁿ (-u)ⁿ = 1`
+  that cancels such a multiple.
 -/
 
 public section
@@ -195,6 +197,14 @@ theorem unop_qCommString_op_eq_smul {q : K} (hq : q ≠ 0) (a : ℤ) (z w : A) (
     show ((t + d : ℕ) : ℤ) * (a + (t + d : ℕ) - 1) + -((t : ℤ) * (a + (t + d : ℕ) - 1)) =
       d * (a + (t + d : ℕ) - 1) by push_cast; ring]
   rw [mul_right_comm ((-1 : K) ^ t), ← mul_pow]
+  norm_num
+
+/-- `(-1)ⁿ u⁻ⁿ (-u)ⁿ = 1` for `u ≠ 0`. With `u = q` this cancels the sign and the power of `q`
+produced by `unop_qCommString_op_eq_smul` when that factor is `(-1)ⁿ q⁻ⁿ`. -/
+theorem neg_one_pow_mul_zpow_neg_mul_neg_pow {u : K} (hu : u ≠ 0) (n : ℕ) :
+    (-1 : K) ^ n * u ^ (-(n : ℤ)) * (-u) ^ n = 1 := by
+  rw [zpow_neg, zpow_natCast, neg_pow u, mul_mul_mul_comm, ← mul_pow,
+    inv_mul_cancel₀ (pow_ne_zero n hu)]
   norm_num
 
 end QCommString
