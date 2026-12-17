@@ -47,9 +47,9 @@ theorem existsUnique_preimage_iff_ker_eq_bot (f : M →ₗ[R] N) {y : N}
   · intro hker
     have hKer : Subsingleton f.toAddMonoidHom.ker := ⟨fun a b ↦ by
       apply Subtype.ext
-      apply sub_eq_zero.mp
-      apply LinearMap.ker_eq_bot'.mp hker
-      simp [a.property, b.property]⟩
+      have ha : (a : M) = 0 := LinearMap.ker_eq_bot'.mp hker a a.property
+      have hb : (b : M) = 0 := LinearMap.ker_eq_bot'.mp hker b b.property
+      exact ha.trans hb.symm⟩
     have hFiber : Subsingleton {x : M // f x = y} :=
       (f.toAddMonoidHom.subtypeFiberEquivKer hx₀).subsingleton_congr.mpr hKer
     refine ⟨x₀, hx₀, fun x hx ↦ ?_⟩
