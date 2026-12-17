@@ -249,9 +249,8 @@ theorem isContMDiffGroupCocycle_coordChange :
   mul_eq i j k _ hb :=
     (e i).coordChange_one_mul_coordChange_one (e j) (e k) (heU i hb.1.1) (heU j hb.1.2)
       (heU k hb.2)
-  contMDiffOn i j := (ContMDiffFiberBundle.contMDiffOn_coordChange (e i) (e j)).comp
-    (contMDiff_id.prodMk contMDiff_const).contMDiffOn fun _ hb ↦
-      ⟨⟨heU i hb.1, heU j hb.2⟩, mem_univ _⟩
+  contMDiffOn i j := (ContMDiffFiberBundle.contMDiffOn_coordChange_apply (e i) (e j) 1).mono
+    fun _ hb ↦ ⟨heU i hb.1, heU j hb.2⟩
 
 section Independence
 
@@ -270,17 +269,12 @@ theorem isContMDiffCohomologous_coordChange :
       fun i j b ↦ (e' i).coordChange (e' j) b 1 := by
   refine isContMDiffCohomologous_iff.2
     ⟨fun i b ↦ (e' i).coordChange (e i) b 1, fun i ↦ ?_, fun i j b hb ↦ ?_⟩
-  · exact (ContMDiffFiberBundle.contMDiffOn_coordChange (e' i) (e i)).comp
-      (contMDiff_id.prodMk contMDiff_const).contMDiffOn fun _ hb ↦
-        ⟨⟨he'U i hb, heU i hb⟩, mem_univ _⟩
-  -- The transition function from `e j` to `e' j` inverts the one from `e' j` to `e j`.
-  have hinv : ((e' j).coordChange (e j) b 1)⁻¹ = (e j).coordChange (e' j) b 1 :=
-    inv_eq_of_mul_eq_one_left <| by
-      rw [(e' j).coordChange_one_mul_coordChange_one (e j) (e' j) (he'U j hb.2) (heU j hb.2)
-        (he'U j hb.2), (e' j).coordChange_same_apply (he'U j hb.2)]
-  rw [hinv, mul_assoc, (e' i).coordChange_one_mul_coordChange_one (e i) (e j) (he'U i hb.1)
-    (heU i hb.1) (heU j hb.2), (e' i).coordChange_one_mul_coordChange_one (e j) (e' j)
-    (he'U i hb.1) (heU j hb.2) (he'U j hb.2)]
+  · exact (ContMDiffFiberBundle.contMDiffOn_coordChange_apply (e' i) (e i) 1).mono
+      fun _ hb ↦ ⟨he'U i hb, heU i hb⟩
+  rw [(e' j).coordChange_one_inv (e j) (he'U j hb.2) (heU j hb.2), mul_assoc,
+    (e' i).coordChange_one_mul_coordChange_one (e i) (e j) (he'U i hb.1) (heU i hb.1) (heU j hb.2),
+    (e' i).coordChange_one_mul_coordChange_one (e j) (e' j) (he'U i hb.1) (heU j hb.2)
+      (he'U j hb.2)]
 
 /-- **The class of the transition cocycle does not depend on the trivializations.** Two families
 of trivializations of the atlas of the same `C^n` principal bundle over the members of a cover `U`
