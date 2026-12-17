@@ -214,7 +214,7 @@ theorem killCompl_rename_of_disjoint (hdisj : ∀ i j, e₁ i ≠ e₂ j) :
   · obtain ⟨j, hj⟩ := Finsupp.ne_iff.mp hd
     apply coeff_rename_eq_zero_of_apply_ne_zero e₁ a (j := e₂ j)
     · exact fun ⟨k, hk⟩ ↦ hdisj k j hk
-    · simpa only [embDomain_apply_self, Finsupp.zero_apply] using hj
+    · simpa only [embDomain_apply_self, zero_apply] using hj
 
 /-- **Renamings along embeddings with disjoint images agree only on constants**: if
 `rename e₁ a = rename e₂ b` and no `e₁ i` is an `e₂ j`, then `a` is the constant series at its own

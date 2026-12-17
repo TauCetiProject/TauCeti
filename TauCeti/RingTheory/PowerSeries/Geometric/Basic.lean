@@ -38,6 +38,8 @@ For the Lefschetz zeta function of a surface map of degree one, whose numerator
 
 * `TauCeti.powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one`:
   `(∑ aⁿ Xⁿ) * (1 - a X) = 1`.
+* `TauCeti.powerSeries_prod_mk_pow_mul_prod_one_sub_C_mul_X_eq_one`: over a commutative ring,
+  `(∏ᵢ ∑ aᵢⁿ Xⁿ) * ∏ᵢ (1 - aᵢ X) = 1` for a finite family `a`.
 * `TauCeti.powerSeries_eq_mk_pow_mul_mk_pow_of_mul_eq_one`: an inverse of `(1 - a X) * (1 - b X)`
   is `(∑ aⁿ Xⁿ) * (∑ bⁿ Xⁿ)`.
 * `TauCeti.powerSeries_X_mul_derivative_mk_pow`: the logarithmic derivative of the geometric
@@ -71,6 +73,16 @@ theorem powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one {R : Type*} [Ring R] (a : 
   cases n with
   | zero => simp
   | succ n => simp [pow_succ]
+
+/-- **Inverting a finite product of linear factors.** Over a commutative ring, the product of the
+geometric series `∑ aᵢⁿ Xⁿ` over a finite set `s` is a multiplicative inverse of
+`∏ i ∈ s, (1 - aᵢ X)`. -/
+theorem powerSeries_prod_mk_pow_mul_prod_one_sub_C_mul_X_eq_one {ι R : Type*} [CommRing R]
+    (s : Finset ι) (a : ι → R) :
+    (∏ i ∈ s, PowerSeries.mk fun n => a i ^ n) *
+        ∏ i ∈ s, (1 - PowerSeries.C (a i) * PowerSeries.X) = 1 := by
+  rw [← Finset.prod_mul_distrib]
+  exact Finset.prod_eq_one fun i _ => powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one (a i)
 
 /-- **Inverting a product of two linear factors.** A power series `f` with
 `f * ((1 - a X) * (1 - b X)) = 1` is the product `(∑ aⁿ Xⁿ) * (∑ bⁿ Xⁿ)` of the two geometric

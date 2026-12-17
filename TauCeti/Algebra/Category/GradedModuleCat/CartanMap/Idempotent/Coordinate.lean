@@ -209,7 +209,7 @@ theorem coeff_gradedCartanMatrix_of_ofIdeal_span_singleton {I J : Type*} [Fintyp
     rw [Module.Basis.coord_apply, Module.Basis.repr_self, Finsupp.single_apply]
     split_ifs with h
     · rw [h, hself]
-    · rw [hne (Ne.symm h)]
+    · rw [hne h]
   rw [gradedCartanMatrix_apply, ← Module.Basis.coord_apply, hcoord, hj]
   exact coeff_gradedIdempotentCoordinate_gradedCartanMap_ofIdeal_span_singleton
     (he i) (he₀ i) hf hI p

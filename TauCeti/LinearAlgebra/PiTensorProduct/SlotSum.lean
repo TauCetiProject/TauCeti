@@ -92,10 +92,11 @@ representing cocycle in the tensor-induced resolution.
   `D H + H D = 1 - ⨂ i, e i`.
 * `TauCeti.PiTensorProduct.slotSum_comp_map` and `TauCeti.PiTensorProduct.slotSum_comp_reindex`:
   the slot sum commutes with factorwise maps and with reindexing.
-* `TauCeti.PiTensorProduct.subsingletonEquiv_slotSum` and
-  `TauCeti.PiTensorProduct.isHomogeneous_subsingletonEquiv`: on a tensor product with a single
-  factor, the slot sum is the endomorphism of that factor, and identifying the tensor product with
-  that factor preserves the degree.
+* `TauCeti.PiTensorProduct.subsingletonEquiv_slotSum`,
+  `TauCeti.PiTensorProduct.isHomogeneous_subsingletonEquiv` and
+  `TauCeti.PiTensorProduct.subsingletonEquiv_symm_mem_totalDegreePiece`: on a tensor product with a
+  single factor, the slot sum is the endomorphism of that factor, and identifying the tensor
+  product with that factor preserves the degree in both directions.
 * `TauCeti.PiTensorProduct.isHomogeneous_slotSum`, `TauCeti.PiTensorProduct.isHomogeneous_map`,
   `TauCeti.PiTensorProduct.isHomogeneous_map_update`,
   `TauCeti.PiTensorProduct.isHomogeneous_reindex` and
@@ -446,6 +447,16 @@ theorem isHomogeneous_subsingletonEquiv [Subsingleton ι] (i₀ : ι) :
       PiTensorProduct.subsingletonEquiv_apply_tprod,
     add_zero, Fintype.sum_subsingleton _ i₀]
   exact hm i₀
+
+/-- On a tensor product with a single factor `i₀`, the inverse of the identification
+`PiTensorProduct.subsingletonEquiv` with that factor preserves the degree. -/
+theorem subsingletonEquiv_symm_mem_totalDegreePiece [Subsingleton ι] (i₀ : ι) {n : A} {x : M i₀}
+    (hx : x ∈ ℳ i₀ n) :
+    (PiTensorProduct.subsingletonEquiv (R := R) i₀).symm x ∈ totalDegreePiece ι ℳ n := by
+  rw [PiTensorProduct.subsingletonEquiv_symm_apply, ← Fintype.sum_subsingleton (fun _ : ι ↦ n) i₀]
+  refine tprod_mem_totalDegreePiece fun i ↦ ?_
+  obtain rfl := Subsingleton.elim i i₀
+  simpa using hx
 
 end Grading
 

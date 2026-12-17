@@ -21,7 +21,9 @@ import TauCeti.Data.Fintype.Card.Embedding
 fixed-cardinality subsets. `Set.powersetCard.map_refl` and `Set.powersetCard.map_map` show that
 these induced maps respect identities and composition of embeddings, and
 `Set.powersetCard.card_filter_map_equiv` shows that mapping along an equivalence of the ground types
-does not change how many `n`-element subsets have a given property.
+does not change how many `n`-element subsets have a given property, and
+`Set.powersetCard.card_filter_val` counts the `n`-element subsets whose underlying finite sets have
+a property inside `Finset.univ.powersetCard n`.
 
 `Set.powersetCard.card_filter_exists_eq_insert_erase`: for a `k`-subset `t`, `A ⊆ t` and `B`
 disjoint from `t`, exactly `#A * #B` of the `k`-subsets arise from `t` by exchanging an element
@@ -64,6 +66,10 @@ of `TauCeti.natCard_embedding_map_univ_eq_factorial`). Precomposing an embedding
 (`Set.powersetCard.ofFinEmb_trans_perm`, `Set.powersetCard.ofFinEmb_comp_perm`), and two embeddings
 `Fin r ↪ β` have the same unordered image precisely when they differ by a permutation of `Fin r`
 (`Set.powersetCard.ofFinEmb_eq_iff_exists_perm`).
+
+If `card ι ≤ k` and `card ι + k ≤ card α`, there are disjoint pairs of points of `α` indexed
+by `ι` and a `k`-element subset containing the first point of every pair and the second point of
+none (`Set.powersetCard.exists_embedding_sum_inl_mem_inr_notMem`).
 
 A bijection `e : α ≃ β` induces a bijection `Equiv.finsetCardCongr e k` of the `k`-element subsets
 of `α` with those of `β`, which is `Set.powersetCard.map k e.toEmbedding`
@@ -430,6 +436,38 @@ theorem card_filter_map_equiv {α β : Type*} [Fintype α] [Fintype β] (n : ℕ
   Finset.card_equiv (e.finsetCardCongr n) fun _ ↦ by
     simp only [Finset.mem_filter, Finset.mem_univ, true_and]
     rfl
+
+/-- Counting the `n`-element subsets whose underlying finite sets have a property is counting the
+finite sets with that property in `Finset.univ.powersetCard n`. -/
+theorem card_filter_val {α : Type*} [Fintype α] (n : ℕ) (q : Finset α → Prop) [DecidablePred q] :
+    (Finset.univ.filter fun s : powersetCard α n ↦ q s.val).card =
+      ((Finset.univ.powersetCard n).filter q).card := by
+  rw [← Finset.card_map (Function.Embedding.subtype _)]
+  congr 1
+  ext s
+  simp only [Finset.mem_map, Finset.mem_filter, Finset.mem_univ, true_and,
+    Function.Embedding.coe_subtype, Subtype.exists, exists_and_right, exists_eq_right,
+    Finset.mem_powersetCard, Finset.subset_univ, mem_iff]
+  tauto
+
+/-- If `card ι ≤ k` and `card ι + k ≤ card α`, there are disjoint pairs
+`{p (.inl r), p (.inr r)}` of points of `α` indexed by `ι` and a `k`-element subset containing the
+first point of every pair and the second point of none. -/
+theorem exists_embedding_sum_inl_mem_inr_notMem {α ι : Type*} [Fintype α] [Fintype ι] {k : ℕ}
+    (hk : Fintype.card ι ≤ k) (hn : Fintype.card ι + k ≤ Fintype.card α) :
+    ∃ (p : ι ⊕ ι ↪ α) (B : powersetCard α k),
+      (∀ r, p (.inl r) ∈ B.val) ∧ ∀ r, p (.inr r) ∉ B.val := by
+  classical
+  obtain ⟨B, -, hB⟩ := Finset.exists_subset_card_eq (s := (Finset.univ : Finset α)) (n := k) (by
+    rw [Finset.card_univ]
+    omega)
+  obtain ⟨e₁⟩ := Function.Embedding.nonempty_of_card_le
+    (α := ι) (β := {x // x ∈ B}) (by simp [hB, hk])
+  obtain ⟨e₂⟩ := Function.Embedding.nonempty_of_card_le (α := ι) (β := {x // x ∉ B}) (by
+    rw [Fintype.card_subtype_compl, Fintype.card_coe, hB]
+    omega)
+  exact ⟨(e₁.sumMap e₂).trans (Equiv.sumCompl fun x => x ∈ B).toEmbedding,
+    ofCard hB, fun r => by simp, fun r => by simpa using (e₂ r).property⟩
 
 open Finset in
 /-- **Counting exchanges.** For a `k`-subset `t`, a set `A ⊆ t` and a set `B` disjoint from `t`,
