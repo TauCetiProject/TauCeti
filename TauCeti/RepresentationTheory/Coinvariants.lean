@@ -200,6 +200,35 @@ theorem coinvariantsKer_map_le {K G' V' : Type*} [CommRing K] [SMul k K]
   rw [map_sub, hφ]
   exact Coinvariants.sub_mem_ker _ _
 
+namespace IntertwiningMap
+
+variable {W : Type*} [AddCommGroup W] [Module k W] {ρ} {σ : Representation k G W}
+
+/-- A surjective intertwining map takes the augmentation submodule onto the augmentation
+submodule of the target. -/
+theorem map_coinvariantsKer_of_surjective (f : IntertwiningMap ρ σ) (hf : Function.Surjective f) :
+    (Coinvariants.ker ρ).map f.toLinearMap = Coinvariants.ker σ := by
+  refine le_antisymm (ρ.coinvariantsKer_map_le (ρ' := σ) _root_.id f.toLinearMap
+    f.isIntertwining) ?_
+  rw [Coinvariants.ker, Submodule.span_le]
+  rintro _ ⟨⟨g, y⟩, rfl⟩
+  obtain ⟨x, rfl⟩ := hf y
+  exact ⟨ρ g x - x, Coinvariants.sub_mem_ker g x, by simp [f.isIntertwining]⟩
+
+/-- For a surjection, every element in the kernel on coinvariants lifts to the original kernel. -/
+theorem ker_coinvariantsMap_of_surjective (f : IntertwiningMap ρ σ) (hf : Function.Surjective f) :
+    LinearMap.ker (Coinvariants.map ρ σ f) =
+      (LinearMap.ker f.toLinearMap).map (Coinvariants.mk ρ) := by
+  have h := f.map_coinvariantsKer_of_surjective hf
+  -- `Coinvariants.map` is definitionally `mapQ` on the two augmentation submodules.
+  refine (Submodule.ker_mapQ (Coinvariants.ker ρ) (Coinvariants.ker σ) f.toLinearMap
+    (Submodule.map_le_iff_le_comap.mp h.le)).trans ?_
+  simp only [Coinvariants.mk, ← h, Submodule.comap_map_eq, Submodule.map_sup,
+    Submodule.mkQ_map_self, bot_sup_eq]
+  rfl
+
+end IntertwiningMap
+
 /-- Restricting a representation along a monoid homomorphism shrinks its augmentation submodule. -/
 theorem coinvariantsKer_comp_le {G' : Type*} [Monoid G'] (ψ : G' →* G) :
     Coinvariants.ker (ρ.comp ψ) ≤ Coinvariants.ker ρ := by

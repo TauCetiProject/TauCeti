@@ -16,10 +16,10 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Semilocal
 For a finite set `P` of places and a finite field `𝔽`, `TauCeti.piNonzeroVectors m P 𝔽` is the
 finset of the vectors `y` of `m → P → 𝔽` that are nonzero at every place: for every `w ∈ P` the
 vector `fun i ↦ y i w` of `m → 𝔽` is nonzero. These are the placewise version of the nonzero
-vectors `TauCeti.nonzeroVectors` of `m → 𝔽`. There are `(|𝔽| ^ |m| - 1) ^ |P|` of them. As a
-nonzero vector over a field is carried to any other by an invertible matrix
-(`TauCeti.exists_smul_eq_of_ne_zero`), a vector nonzero at every place is a column of an
-invertible matrix over `P → 𝔽`: it has a left inverse, and `GL` acts transitively
+vectors `Units.nonZeroSubMul (Matrix m m 𝔽) (m → 𝔽)` of `m → 𝔽`. There are
+`(|𝔽| ^ |m| - 1) ^ |P|` of them. As a nonzero vector over a field is carried to any other by an
+invertible matrix (`TauCeti.exists_smul_eq_of_ne_zero`), a vector nonzero at every place is a
+column of an invertible matrix over `P → 𝔽`: it has a left inverse, and `GL` acts transitively
 on such vectors over the semilocal ring `P → 𝔽` (`TauCeti.exists_smul_eq_of_mul_eq_one`). Along
 a surjective reduction onto `P → 𝔽` that reflects units, such as the reduction of a product of
 complete local rings onto their residue fields, it is then a column of the reduction of an
@@ -55,7 +55,7 @@ variable [Zero 𝔽]
 
 variable (m P 𝔽) in
 /-- The vectors of `m → P → 𝔽` that are nonzero at every place `w ∈ P`: the placewise version of
-`TauCeti.nonzeroVectors`. -/
+the nonzero vectors `Units.nonZeroSubMul (Matrix m m 𝔽) (m → 𝔽)`. -/
 def piNonzeroVectors : Finset (m → P → 𝔽) :=
   univ.filter fun y ↦ ∀ w, (fun i ↦ y i w) ≠ 0
 

@@ -94,7 +94,8 @@ diagonal matrix `diag(w)` the quadratic form `x ↦ ⟪x, diag(w) x⟫` is `x �
   (`Matrix.UnitaryGroup.det_toLinearIsometryEquiv`) and is continuous, with continuous inverse
   isometries, for the operator-norm topology
   (`Matrix.UnitaryGroup.continuous_toLinearIsometryEquiv`,
-  `Matrix.UnitaryGroup.continuous_toLinearIsometryEquiv_symm`), and its action on the unit
+  `Matrix.UnitaryGroup.continuous_toLinearIsometryEquiv_symm`), hence at each fixed vector
+  (`Matrix.UnitaryGroup.continuous_toLinearIsometryEquiv_apply`), and its action on the unit
   sphere is jointly continuous
   (`Matrix.UnitaryGroup.continuous_toLinearIsometryEquiv_smul_unitSphere`);
 * `Matrix.UnitaryGroup.ofLinearIsometryEquiv` — the inverse group isomorphism, taking a linear
@@ -673,6 +674,14 @@ theorem UnitaryGroup.continuous_toLinearIsometryEquiv :
   refine (continuous_toEuclideanCLM.comp continuous_subtypeVal).congr fun A ↦ ?_
   ext x
   simp
+
+/-- The image of a fixed vector under the linear isometry of a unitary matrix depends continuously
+on the matrix. -/
+theorem UnitaryGroup.continuous_toLinearIsometryEquiv_apply (x : EuclideanSpace 𝕜 ι) :
+    Continuous fun A : unitaryGroup ι 𝕜 ↦ UnitaryGroup.toLinearIsometryEquiv A x := by
+  simpa only [ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv]
+    using (UnitaryGroup.continuous_toLinearIsometryEquiv (ι := ι) (𝕜 := 𝕜)).clm_apply
+      (continuous_const (y := x))
 
 /-- The inverse of the linear isometry of a unitary matrix depends continuously on the matrix, for
 the subspace topology on the unitary group and the operator-norm topology. -/
