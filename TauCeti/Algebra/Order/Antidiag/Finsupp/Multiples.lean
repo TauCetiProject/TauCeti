@@ -44,7 +44,7 @@ theorem natCard_eq_card_filter_finsuppAntidiag {ι σ : Type*} [Fintype ι] [Dec
     have := congrArg (fun l : ι →₀ σ →₀ ℕ => l k) (congrArg Subtype.val h)
     obtain ⟨s, hs⟩ := Finsupp.ne_iff.mp (he k)
     have hks := DFunLike.congr_fun this s
-    simp only [Finsupp.coe_equivFunOnFinite_symm, Finsupp.smul_apply, smul_eq_mul] at hks
+    simp only [Finsupp.coe_equivFunOnFinite_symm, smul_apply, smul_eq_mul] at hks
     exact Nat.eq_of_mul_eq_mul_right (Nat.pos_of_ne_zero hs) hks
   · obtain ⟨l, hl⟩ := l
     simp only [mem_filter, mem_finsuppAntidiag, AddSubmonoid.mem_multiples_iff] at hl

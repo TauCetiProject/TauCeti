@@ -59,24 +59,45 @@ private def ordinaryLengthProductEquivAux (χ : AddChar ℕ (AddChar ℕ k)) (h�
   subst χ
   exact ⟨BraidedTensorProduct.trivialAlgEquiv _ _, BraidedTensorProduct.trivialAlgEquiv_apply _ _⟩
 
+/-- When the crossing parameter equals one, the length product is the ordinary tensor
+product. The source retains the given parameter in its algebra structure. -/
+def ordinaryLengthProductEquivOfEqOne (hq : q = 1) :
+    lengthProduct R P q ≃ₐ[k] (A ⊗[k] B) :=
+  (ordinaryLengthProductEquivAux R P (AddChar.natBichar q)
+    ((congrArg AddChar.natBichar hq).trans AddChar.natBichar_one)).val
+
+/-- The comparison at a trivial parameter recovers the underlying tensor. -/
+@[simp]
+theorem ordinaryLengthProductEquivOfEqOne_apply (hq : q = 1) (z : lengthProduct R P q) :
+    ordinaryLengthProductEquivOfEqOne R P q hq z = z.toTensorProduct :=
+  (ordinaryLengthProductEquivAux R P (AddChar.natBichar q)
+    ((congrArg AddChar.natBichar hq).trans AddChar.natBichar_one)).property z
+
+/-- The inverse equips an ordinary tensor with the given trivial braiding. -/
+@[simp]
+theorem ordinaryLengthProductEquivOfEqOne_symm_apply (hq : q = 1) (z : A ⊗[k] B) :
+    (ordinaryLengthProductEquivOfEqOne R P q hq).symm z =
+      BraidedTensorProduct.of (lengthPiece R) (lengthPiece P) (AddChar.natBichar q) z := by
+  apply (ordinaryLengthProductEquivOfEqOne R P q hq).injective
+  simp only [AlgEquiv.apply_symm_apply, ordinaryLengthProductEquivOfEqOne_apply,
+    BraidedTensorProduct.toTensorProduct_of]
+
 /-- At parameter one the length product is canonically the ordinary algebra tensor product. -/
 def ordinaryLengthProductEquiv : lengthProduct R P (1 : k) ≃ₐ[k] (A ⊗[k] B) :=
-  (ordinaryLengthProductEquivAux R P _ AddChar.natBichar_one).val
+  ordinaryLengthProductEquivOfEqOne R P 1 rfl
 
 /-- The canonical comparison with the ordinary product recovers the underlying tensor. -/
 @[simp]
 theorem ordinaryLengthProductEquiv_apply (z : lengthProduct R P (1 : k)) :
     ordinaryLengthProductEquiv R P z = z.toTensorProduct :=
-  (ordinaryLengthProductEquivAux R P _ AddChar.natBichar_one).property z
+  ordinaryLengthProductEquivOfEqOne_apply R P 1 rfl z
 
 /-- The inverse comparison regards an ordinary tensor as a braided tensor. -/
 @[simp]
 theorem ordinaryLengthProductEquiv_symm_apply (z : A ⊗[k] B) :
     (ordinaryLengthProductEquiv R P).symm z =
-      BraidedTensorProduct.of (lengthPiece R) (lengthPiece P) (AddChar.natBichar (1 : k)) z := by
-  apply (ordinaryLengthProductEquiv R P).injective
-  simp only [AlgEquiv.apply_symm_apply, ordinaryLengthProductEquiv_apply,
-    BraidedTensorProduct.toTensorProduct_of]
+      BraidedTensorProduct.of (lengthPiece R) (lengthPiece P) (AddChar.natBichar (1 : k)) z :=
+  ordinaryLengthProductEquivOfEqOne_symm_apply R P 1 rfl z
 
 variable {C : Type*} [Semiring C] [Algebra k C]
 

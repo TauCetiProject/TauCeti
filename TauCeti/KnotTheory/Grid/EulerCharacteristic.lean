@@ -329,8 +329,8 @@ theorem coeff_gradedEulerChar (R : Type*) [Ring R] [StrongRankCondition R] (k : 
     (G.gradedEulerChar R).coeff k =
       ∑ a ∈ G.alexanderSupport, if 2 * a = k then G.alexanderEulerChar R a else 0 := by
   rw [G.gradedEulerChar_eq_sum_alexanderSupport R]
-  simp only [AddMonoidAlgebra.coeff_sum, Finset.sum_apply',
-    AddMonoidAlgebra.coeff_smul_apply, T_apply, smul_eq_mul, mul_ite, mul_one, mul_zero]
+  simp only [AddMonoidAlgebra.coeff_sum, sum_apply,
+    AddMonoidAlgebra.coeff_smul_apply, T_apply, smul_eq_mul, mul_ite, mul_one, mul_zero, eq_comm]
 
 /-- Only even exponents occur in the graded Euler characteristic: the grading variable is a square
 root of the Alexander variable, and the Alexander gradings of an odd-component diagram are
