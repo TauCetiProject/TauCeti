@@ -23,9 +23,10 @@ These products provide positive interpolation measures for lacunary trigonometri
 
 The coefficient formulas assume `2 ∑_{i < j} kᵢ < kⱼ`. A successive ratio of at least
 three implies this condition by `Fin.two_mul_sum_Iio_lt_of_three_le` and positivity
-of the initial frequency. `rieszProduct_spectrum` supplies the strict windows needed to exclude
-frequencies from other lacunary classes; that support bound does not require uniqueness
-of the signed sums.
+of the initial frequency.
+`exists_div_lt_abs_and_abs_lt_mul_of_fourierCoeff_rieszProduct_ne_zero` supplies the
+strict windows needed to exclude frequencies from other lacunary classes; that support bound
+does not require uniqueness of the signed sums.
 
 ## References
 
@@ -262,42 +263,36 @@ theorem exists_near_frequency_of_fourierCoeff_rieszProduct_ne_zero {n : ℕ} {k 
 
 /-- The nonzero spectrum of a sufficiently lacunary Riesz product lies in the strict
 windows `(kⱼ/A, A kⱼ)`. The strictness includes the boundary value of the ratio bound. -/
-theorem rieszProduct_spectrum {n : ℕ} {k : Fin (n + 1) → ℤ}
-    (hk0 : 0 < k 0) {A B : ℝ} (hA : 1 < A)
+theorem exists_div_lt_abs_and_abs_lt_mul_of_fourierCoeff_rieszProduct_ne_zero
+    {n : ℕ} {k : Fin n → ℤ} (hk : ∀ i, 0 < k i) {A B : ℝ} (hA : 1 < A)
     (hB : (2 * A - 1) / (A - 1) ≤ B)
-    (hlac : ∀ i : Fin n, B * (k i.castSucc : ℝ) ≤ k i.succ)
-    (u : Fin (n + 1) → ℂ) {m : ℤ} (hm0 : m ≠ 0)
+    (hlac : ∀ i j : Fin n, j.val = i.val + 1 → B * (k i : ℝ) ≤ k j)
+    (u : Fin n → ℂ) {m : ℤ} (hm0 : m ≠ 0)
     (hm : AddCircle.fourierCoeff (fun t ↦ (rieszProduct k u t : ℂ)) m ≠ 0) :
     ∃ j, (k j : ℝ) / A < |(m : ℝ)| ∧ |(m : ℝ)| < A * k j := by
-  have hBpos : 0 < B := by
-    have : 1 < (2 * A - 1) / (A - 1) := (lt_div_iff₀ (by linarith)).mpr (by linarith)
-    linarith
-  have hk : ∀ i, 0 < k i := by
-    intro i
-    induction i using Fin.induction with
-    | zero => exact hk0
-    | succ i ih =>
-      have hi : (0 : ℝ) < k i.castSucc := by exact_mod_cast ih
-      have := (mul_pos hBpos hi).trans_le (hlac i)
-      exact_mod_cast this
   obtain ⟨j, hjl, hju⟩ :=
     exists_near_frequency_of_fourierCoeff_rieszProduct_ne_zero (fun i ↦ (hk i).le) u hm0 hm
-  have hsum := Fin.sub_one_mul_sum_Iio_le_sub (fun i ↦ (k i : ℝ)) hlac j
-  have hk0' : (0 : ℝ) < k 0 := by exact_mod_cast hk0
-  have hS : (0 : ℝ) ≤ ∑ i ∈ Finset.Iio j, (k i : ℝ) :=
-    Finset.sum_nonneg fun i _ ↦ by exact_mod_cast (hk i).le
-  have hB' : 2 * A - 1 ≤ B * (A - 1) := (div_le_iff₀ (by linarith)).mp hB
-  have hs : (B - 1) * (∑ i ∈ Finset.Iio j, (k i : ℝ)) < k j := by
-    exact lt_of_le_of_lt hsum (by linarith)
-  have hjl' : (k j : ℝ) - ∑ i ∈ Finset.Iio j, (k i : ℝ) ≤ |(m : ℝ)| := by
-    exact_mod_cast hjl
-  have hju' : |(m : ℝ)| ≤ (k j : ℝ) + ∑ i ∈ Finset.Iio j, (k i : ℝ) := by
-    exact_mod_cast hju
-  have hsA : A * (∑ i ∈ Finset.Iio j, (k i : ℝ)) < (A - 1) * k j := by
-    have hscaled := mul_lt_mul_of_pos_left hs (by linarith : 0 < A - 1)
-    nlinarith [mul_nonneg (sub_nonneg.mpr hB') hS]
-  refine ⟨j, (div_lt_iff₀ (by linarith)).mpr ?_, ?_⟩
-  · nlinarith
-  · nlinarith
+  cases n with
+  | zero => exact Fin.elim0 j
+  | succ n =>
+    have hstep (i : Fin n) : B * (k i.castSucc : ℝ) ≤ k i.succ :=
+      hlac i.castSucc i.succ rfl
+    have hsum := Fin.sub_one_mul_sum_Iio_le_sub (fun i ↦ (k i : ℝ)) hstep j
+    have hk0' : (0 : ℝ) < k 0 := by exact_mod_cast hk 0
+    have hS : (0 : ℝ) ≤ ∑ i ∈ Finset.Iio j, (k i : ℝ) :=
+      Finset.sum_nonneg fun i _ ↦ by exact_mod_cast (hk i).le
+    have hB' : 2 * A - 1 ≤ B * (A - 1) := (div_le_iff₀ (by linarith)).mp hB
+    have hs : (B - 1) * (∑ i ∈ Finset.Iio j, (k i : ℝ)) < k j := by
+      exact lt_of_le_of_lt hsum (by linarith)
+    have hjl' : (k j : ℝ) - ∑ i ∈ Finset.Iio j, (k i : ℝ) ≤ |(m : ℝ)| := by
+      exact_mod_cast hjl
+    have hju' : |(m : ℝ)| ≤ (k j : ℝ) + ∑ i ∈ Finset.Iio j, (k i : ℝ) := by
+      exact_mod_cast hju
+    have hsA : A * (∑ i ∈ Finset.Iio j, (k i : ℝ)) < (A - 1) * k j := by
+      have hscaled := mul_lt_mul_of_pos_left hs (by linarith : 0 < A - 1)
+      nlinarith [mul_nonneg (sub_nonneg.mpr hB') hS]
+    refine ⟨j, (div_lt_iff₀ (by linarith)).mpr ?_, ?_⟩
+    · nlinarith
+    · nlinarith
 
 end TauCeti

@@ -208,8 +208,9 @@ theorem eq_of_sum_mul_eq_of_two_mul_sum_Iio_lt {n : ℕ} {k : Fin n → ℤ}
 
 /-- A signed sum of nonnegative weights lies within the sum of earlier weights of
 the last weight whose digit has absolute value one. -/
-theorem abs_sum_mul_bounds_of_forall_gt_eq_zero {n : ℕ} {k : Fin n → ℤ}
-    (hk : ∀ i, 0 ≤ k i) {ε : Fin n → ℤ} (hε : ∀ i, |ε i| ≤ 1)
+theorem abs_sum_mul_bounds_of_forall_gt_eq_zero {R : Type*} [Ring R] [LinearOrder R]
+    [IsStrictOrderedRing R] {n : ℕ} {k : Fin n → R}
+    (hk : ∀ i, 0 ≤ k i) {ε : Fin n → R} (hε : ∀ i, |ε i| ≤ 1)
     (j : Fin n) (hj : |ε j| = 1) (hz : ∀ i, j < i → ε i = 0) :
     k j - ∑ i ∈ Finset.Iio j, k i ≤ |∑ i, ε i * k i| ∧
       |∑ i, ε i * k i| ≤ k j + ∑ i ∈ Finset.Iio j, k i := by
@@ -226,10 +227,11 @@ theorem abs_sum_mul_bounds_of_forall_gt_eq_zero {n : ℕ} {k : Fin n → ℤ}
       rw [hs]
       abel
     rw [he, abs_neg, hd] at h
-    omega
+    exact sub_le_iff_le_add.mpr
+      ((sub_le_iff_le_add.mp (h.trans hb)).trans_eq (add_comm _ _))
   · have h := abs_add_le (ε j * k j) (∑ i ∈ Finset.Iio j, ε i * k i)
     rw [← hs, hd] at h
-    omega
+    exact h.trans (add_le_add le_rfl hb)
 
 /-- Selecting `k` terms of a nonnegative monotone sequence of length `D * k`, the `j`-th at
 position at most `D * j`, the product of the selected terms raised to the power `D` is at most the
