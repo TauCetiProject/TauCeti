@@ -10,6 +10,7 @@ public import Mathlib.Probability.Independence.InfinitePi
 public import TauCeti.Probability.PatternRace.Correlation
 import TauCeti.Data.List.DropRight
 import TauCeti.Probability.Independence.DisjointBlocks
+import TauCeti.Probability.Process.StoppedValue
 
 /-!
 # The race between patterns and its fair-game identity
@@ -381,27 +382,6 @@ private theorem integral_indicator_correlation_observed_succ [Countable ι]
     chainPayoff_append, chainPayoff_singleton]
   field_simp
 
-omit [MeasurableSpace α] [MeasurableSingletonClass α] [DecidableEq α] [MeasurableSpace Ω] in
-/-- Telescoping a sequence stopped at `min τ n`: it changes only at the times `m < n` with
-`m < τ`. -/
-private theorem eq_add_sum_indicator_stopped {β : Type*} [AddCommGroup β] (τ : Ω → ℕ∞)
-    (g : ℕ → Ω → β) (n : ℕ) (ω : Ω) :
-    g (min (τ ω) n).toNat ω = g 0 ω +
-      ∑ m ∈ Finset.range n, {ω | (m : ℕ∞) < τ ω}.indicator (fun ω ↦ g (m + 1) ω - g m ω) ω := by
-  classical
-  have hfilter : (Finset.range n).filter (fun m : ℕ ↦ (m : ℕ∞) < τ ω) =
-      Finset.range (min (τ ω) n).toNat := by
-    ext m
-    induction τ ω using ENat.recTopCoe with
-    | top => simp
-    | coe k =>
-      rw [← (Nat.mono_cast (α := ℕ∞)).map_min, ENat.toNat_natCast]
-      simp only [Finset.mem_filter, Finset.mem_range, Nat.cast_lt]
-      omega
-  simp only [Set.indicator_apply, Set.mem_ofPred_eq, ← Finset.sum_filter, hfilter,
-    Finset.sum_range_sub (fun i ↦ g i ω)]
-  abel
-
 /-- **The fair-game identity.** Let the letters be drawn independently with law `μ`, let `A` be a
 countable family of patterns, and let `A j` be a pattern whose letters have positive probability
 and which is not a suffix of the history `h`. Then for every `n`, the mean correlation with `A j`
@@ -416,8 +396,8 @@ theorem integral_correlation_stopped [Countable ι] (hX : IsIIDLetters P X μ) (
   set f : ℕ → Ω → ℝ := fun m ω ↦ correlation μ (observed h X ω m) (A j) with hf
   have hSm : ∀ m, MeasurableSet (S m) := measurableSet_lt_raceTime hX.measurable
   have hfi : ∀ m, Integrable (f m) P := integrable_correlation_observed hX.measurable μ (A j)
-  have hc := eq_add_sum_indicator_stopped (raceTime A h X) f n
-  have hl := eq_add_sum_indicator_stopped (raceTime A h X) (fun m _ ↦ (m : ℝ)) n
+  have hc := apply_toNat_min_eq_add_sum_indicator (raceTime A h X) f n
+  have hl := apply_toNat_min_eq_add_sum_indicator (raceTime A h X) (fun m _ ↦ (m : ℝ)) n
   simp only [hf, observed_zero, Nat.cast_zero, zero_add, Nat.cast_succ, add_sub_cancel_left]
     at hc hl
   have hint : ∀ m, Integrable (fun ω ↦ (S m).indicator (fun ω ↦ f (m + 1) ω - f m ω) ω) P :=
