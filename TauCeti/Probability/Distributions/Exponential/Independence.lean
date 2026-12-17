@@ -32,9 +32,9 @@ argument that is at least the rate, since the exponential factor is not integrab
 * `ProbabilityTheory.HasLaw.setLIntegral_comp_sub_expMeasure_of_indepFun`: the overshoot of an
   exponential variable over an independent nonnegative threshold is exponential, in integral
   form.
-* `ProbabilityTheory.HasLaw.lt_of_mgf_sub_ne_zero`: if the moment-generating function of the
-  difference of an exponential variable and an independent variable is nonzero at `t`, then `t`
-  is less than the rate.
+* `ProbabilityTheory.HasLaw.lt_of_mgf_sub_ne_zero_of_expMeasure`: if the moment-generating
+  function of the difference of an exponential variable and an independent variable is nonzero
+  at `t`, then `t` is less than the rate.
 -/
 
 public section
@@ -109,7 +109,7 @@ theorem setLIntegral_comp_sub_expMeasure_of_indepFun {V : Ω → β} {θ : β �
 /-- If `X` has the exponential law of rate `δ` and is independent of `Y`, then the
 moment-generating function of `X - Y` is zero at every `t ≥ δ`, where `exp (t X)` is not
 integrable. So a nonzero value at `t` forces `t < δ`. -/
-theorem lt_of_mgf_sub_ne_zero {Y : Ω → ℝ} {t : ℝ} (hX : HasLaw X (expMeasure δ) P)
+theorem lt_of_mgf_sub_ne_zero_of_expMeasure {Y : Ω → ℝ} {t : ℝ} (hX : HasLaw X (expMeasure δ) P)
     (hY : AEMeasurable Y P) (hXY : IndepFun X Y P) (hmgf : mgf (fun ω ↦ X ω - Y ω) P t ≠ 0) :
     t < δ := by
   -- For a nonpositive rate the law is zero, so `P` is zero.

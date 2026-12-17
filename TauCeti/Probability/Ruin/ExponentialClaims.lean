@@ -145,7 +145,7 @@ private theorem setLIntegral_exp_overshoot_ruinTime_eq_succ (hZ : ∀ i, Measura
   have hmgf : ∫⁻ x, ENNReal.ofReal (exp (R * x)) ∂expMeasure δ = ENNReal.ofReal (δ / (δ - R)) := by
     rw [← ofReal_integral_eq_lintegral_ofReal ((integrable_exp_mul_expMeasure_iff hδ).2 hRδ)
       (ae_of_all _ fun _ ↦ (exp_pos _).le), ← mgf_id_expMeasure hδ hRδ]
-    rfl
+    simp only [mgf, id_eq]
   rw [hξ, hset, key, hmgf, mul_comm]
 
 /-- Summing over the ruin times `n + 1`: the integral of `exp (R ξ)` over the event of ruin, where
@@ -172,6 +172,7 @@ private theorem setLIntegral_exp_overshoot_eq_mul (hZ : ∀ i, Measurable (Z i))
       tsum_eq_zero_add' CompleteLattice.summable]
     simp [τ, ruinTime_eq_zero_iff, not_lt.2 hu]
   have hmass : P {ω | τ ω ≠ ⊤} = ∑' n : ℕ, P {ω | τ ω = ((n + 1 : ℕ) : WithTop ℕ)} := by
+    -- Unfolding `stoppedValue` turns the stopped constant process `1` into `1`.
     simpa only [stoppedValue, setLIntegral_one] using hsplit fun _ _ ↦ 1
   rw [hsplit, hmass, ← ENNReal.tsum_mul_left]
   exact tsum_congr fun n ↦ setLIntegral_exp_overshoot_ruinTime_eq_succ hZ hW hind hident hZW hZ0
@@ -187,7 +188,7 @@ private theorem ruinProb_eq_of_hasLaw_expMeasure_of_measurable (hZ : ∀ i, Meas
   have := hind.isProbabilityMeasure
   have hδ := pos_of_hasLaw_expMeasure hZ0
   have hRδ : R < δ :=
-    hZ0.lt_of_mgf_sub_ne_zero (hW 0).aemeasurable hZW (hmgf ▸ one_ne_zero)
+    hZ0.lt_of_mgf_sub_ne_zero_of_expMeasure (hW 0).aemeasurable hZW (hmgf ▸ one_ne_zero)
   set Y : ℕ → Ω → ℝ := fun i ω ↦ Z i ω - W i ω
   set τ := ruinTime Y u
   -- The claim has no atoms and is independent of the income, so the increment is not a.s. zero.
@@ -207,7 +208,8 @@ private theorem ruinProb_eq_of_hasLaw_expMeasure_of_measurable (hZ : ∀ i, Meas
       ofReal_integral_eq_lintegral_ofReal
         (Integrable.of_integral_ne_zero (by rw [hover]; exact (exp_pos _).ne'))
         (ae_of_all _ fun _ ↦ (exp_pos _).le)]
-    rfl
+    -- The integrand of `hover` is the stopped value of `exp (R (S_n - u))`.
+    simp only [stoppedValue_comp (fun x ↦ ENNReal.ofReal (exp (R * (x - u)))), Pi.sub_def]
   have hpos : 0 ≤ (δ - R) / δ := div_nonneg (sub_nonneg.2 hRδ.le) hδ.le
   have hcoef : 1 - R / δ = (δ - R) / δ := by field_simp
   have hδR : δ - R ≠ 0 := (sub_pos.2 hRδ).ne'
