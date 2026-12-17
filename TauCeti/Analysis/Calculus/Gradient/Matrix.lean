@@ -19,6 +19,8 @@ a known derivative. For a constant map it is zero. The support and topological s
 the topological support of the map, so the gradient preserves compact support. We give
 rules for addition, negation, subtraction and scaling by constants or functions, and prove
 continuity on open sets for `Cⁿ` maps with finitely many components and `1 ≤ n`.
+At a point of differentiability, `DifferentiableAt.classicalGradMatrix_apply` expresses
+each entry as a partial derivative of the corresponding component.
 -/
 
 public noncomputable section
@@ -55,8 +57,13 @@ theorem classicalGradMatrix_const (c : κ → 𝕜) (x : EuclideanSpace 𝕜 ι)
   ext
   simp [fderiv_const_apply]
 
-/-- The classical gradient vanishes outside the topological support of the map. -/
+/-- The classical gradient of the zero map is zero. -/
 @[simp]
+theorem classicalGradMatrix_zero (x : EuclideanSpace 𝕜 ι) :
+    classicalGradMatrix (0 : EuclideanSpace 𝕜 ι → κ → 𝕜) x = 0 := by
+  rw [Pi.zero_def, classicalGradMatrix_const]
+
+/-- The classical gradient vanishes outside the topological support of the map. -/
 theorem classicalGradMatrix_eq_zero_of_notMem_tsupport (hx : x ∉ tsupport u) :
     classicalGradMatrix u x = 0 := by
   ext
@@ -105,6 +112,14 @@ theorem classicalGradMatrix_const_smul (c : 𝕜) (u : EuclideanSpace 𝕜 ι �
   ext
   simp [fderiv_const_smul_field]
 
+/-- At a point of differentiability, each gradient entry is the derivative of the
+corresponding component along the coordinate vector. -/
+theorem _root_.DifferentiableAt.classicalGradMatrix_apply (hu : DifferentiableAt 𝕜 u x)
+    (q : κ × ι) :
+    classicalGradMatrix u x q = fderiv 𝕜 (fun y ↦ u y q.1) x (EuclideanSpace.basisFun ι 𝕜 q.2) := by
+  rw [TauCeti.classicalGradMatrix_apply, fderiv_apply hu, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.proj_apply]
+
 /-- If `g` and `u` are differentiable at `x`, the gradient of `g • u` there is `g x` times
 the gradient of `u` plus a term of rank at most one. -/
 theorem _root_.DifferentiableAt.classicalGradMatrix_smul {g : EuclideanSpace 𝕜 ι → 𝕜}
@@ -112,20 +127,14 @@ theorem _root_.DifferentiableAt.classicalGradMatrix_smul {g : EuclideanSpace �
     classicalGradMatrix (g • u) x = g x • classicalGradMatrix u x +
       fun q ↦ u x q.1 * fderiv 𝕜 g x (EuclideanSpace.basisFun ι 𝕜 q.2) := by
   -- Apply the product rule componentwise so the component type need not be finite.
-  have hp : HasFDerivAt (g • u)
-      (g x • fderiv 𝕜 u x + (fderiv 𝕜 g x).smulRight (u x)) x := by
-    refine hasFDerivAt_pi'.mpr fun i ↦ ?_
-    have hi : (fun z ↦ (g • u) z i) = g • (fun z ↦ u z i) := by
-      funext z
-      simp only [Pi.smul_apply', Pi.smul_apply]
-    rw [hi]
-    exact (hg.hasFDerivAt.smul (hasFDerivAt_pi'.mp hu.hasFDerivAt i)).congr_fderiv
-      (by ext v; simp)
-  rw [hp.classicalGradMatrix_eq]
-  ext
-  simp only [classicalGradMatrix_apply, add_apply, smul_apply,
-    ContinuousLinearMap.smulRight_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
-  ring
+  have hgu : DifferentiableAt 𝕜 (g • u) x := by
+    refine differentiableAt_pi.mpr fun i ↦ ?_
+    simp only [Pi.smul_apply', Pi.smul_apply, smul_eq_mul]
+    exact hg.fun_mul (differentiableAt_pi.mp hu i)
+  funext q
+  rw [hgu.classicalGradMatrix_apply, Pi.add_apply, Pi.smul_apply, hu.classicalGradMatrix_apply]
+  simp only [Pi.smul_apply', Pi.smul_apply, smul_eq_mul,
+    fderiv_fun_mul hg (differentiableAt_pi.mp hu q.1), add_apply, smul_apply]
 
 /-- A `Cⁿ` map of order at least one on an open set has a continuous gradient matrix there. -/
 theorem _root_.ContDiffOn.continuousOn_classicalGradMatrix_of_isOpen [Fintype κ]

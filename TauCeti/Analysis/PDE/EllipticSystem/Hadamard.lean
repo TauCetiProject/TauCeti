@@ -64,7 +64,7 @@ theorem integral_fderiv_fderiv_classicalGradMatrix_nonneg
     0 ≤ ∫ y, fderiv ℝ (fderiv ℝ F) (U y)
       (classicalGradMatrix φ y) (classicalGradMatrix φ y) ∂μ := by
   rw [← setIntegral_eq_integral_of_forall_compl_eq_zero (s := tsupport φ)
-    (fun y hy ↦ by simp [hy])]
+    (fun y hy ↦ by simp [classicalGradMatrix_eq_zero_of_notMem_tsupport hy])]
   refine IsLocalMin.setIntegral_fderiv_fderiv_self_nonneg ?_ hF hU
     (hφ.continuous_classicalGradMatrix (by simp)).continuousOn hc.isCompact
     (isClosed_tsupport φ).measurableSet hμ
