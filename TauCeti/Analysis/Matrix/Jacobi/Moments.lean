@@ -287,6 +287,17 @@ theorem measurable_jacobiSpectralChart (n : ℕ) : Measurable (jacobiSpectralCha
   refine measurable_jacobiEigenvalues.prodMk (measurable_pi_iff.mpr fun j => ?_)
   exact (measurable_pi_apply j.val).comp measurable_jacobiSpectralWeight
 
+/-- The Jacobi spectral chart is continuous on the positive-subdiagonal domain. -/
+theorem continuousOn_jacobiSpectralChart (n : ℕ) :
+    ContinuousOn (jacobiSpectralChart n) (jacobiDomain n) := by
+  have hweight : ContinuousOn
+      (fun p : (Fin (n + 1) → ℝ) × (Fin n → ℝ) => jacobiSpectralWeight p.1 p.2)
+      (jacobiDomain n) :=
+    continuousOn_jacobiSpectralWeight.mono fun p hp j => (hp j).ne'
+  refine continuous_jacobiEigenvalues.continuousOn.prodMk ?_
+  refine continuousOn_pi.mpr fun j => ?_
+  exact (continuous_apply j.val).comp_continuousOn hweight
+
 /-- The Jacobi moment map sending interleaved tridiagonal coordinates `x` to the first `2 * n + 1`
 moments `r ↦ (J ^ (r + 1)) 0 0`. -/
 def jacobiMomentMap (n : ℕ) (x : Fin (2 * n + 1) → ℝ) (r : Fin (2 * n + 1)) : ℝ :=
@@ -667,6 +678,29 @@ theorem differentiable_jacobiMomentMap (n : ℕ) : Differentiable ℝ (jacobiMom
   intro r
   exact differentiable_symmJacobi_pow_entry n (r.val + 1) 0 0
 
+private theorem prod_prefix_sq_mul {M : Type*} [CommMonoid M] (n : ℕ) (c : M)
+    (b : Fin n → M) :
+    (∏ k : Fin (n + 1), (∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b j) ^ 2) *
+      (∏ k : Fin n,
+        c * (∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b j) ^ 2 * b k) =
+      c ^ n * ∏ j : Fin n, b j ^ (4 * (n - j.val) - 1) := by
+  have hsplit : ∏ k : Fin n,
+      (c * (∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b j) ^ 2 * b k) =
+      c ^ n * (∏ k : Fin n, (∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b j) ^ 2) *
+        ∏ k : Fin n, b k := by
+    simp_rw [Finset.prod_mul_distrib, Finset.prod_const, Finset.card_univ, Fintype.card_fin]
+  rw [hsplit, Fin.prod_prefix_pow_succ b 2, Fin.prod_prefix_pow b 2]
+  calc (∏ j : Fin n, b j ^ (2 * (n - j.val))) *
+        (c ^ n * (∏ j : Fin n, b j ^ (2 * (n - 1 - j.val))) * ∏ j : Fin n, b j)
+      = c ^ n * ((∏ j : Fin n, b j ^ (2 * (n - j.val))) *
+          (∏ j : Fin n, b j ^ (2 * (n - 1 - j.val))) * ∏ j : Fin n, b j) := by ac_rfl
+    _ = c ^ n * ∏ j : Fin n, b j ^ (4 * (n - j.val) - 1) := by
+        congr 1
+        rw [← Finset.prod_mul_distrib, ← Finset.prod_mul_distrib]
+        refine Finset.prod_congr rfl fun j _ => ?_
+        rw [← pow_add, ← pow_succ]
+        congr 1; omega
+
 /-- **Jacobian determinant of the Jacobi moment map**: at `x = jacobiCoordEquiv n (a, b)`, the
 Fréchet derivative is lower triangular with determinant `2 ^ n * ∏ j, b j ^ (4 * (n - j) - 1)`. -/
 theorem det_fderiv_jacobiMomentMap (n : ℕ) (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ) :
@@ -756,7 +790,7 @@ theorem det_fderiv_jacobiMomentMap (n : ℕ) (a : Fin (n + 1) → ℝ) (b : Fin 
       finSuccSumFinInterleaveEquiv n (.inr k) = ⟨2 * k.val + 1, by omega⟩ :=
     Fin.ext (val_finSuccSumFinInterleaveEquiv_inr k)
   simp only [heven, hodd, hdiag_even, hdiag_odd]
-  exact Fin.prod_prefix_sq_mul n 2 b
+  exact prod_prefix_sq_mul n 2 b
 
 /-! ### Bijectivity of the spectral chart and injectivity of the spectral moment map -/
 

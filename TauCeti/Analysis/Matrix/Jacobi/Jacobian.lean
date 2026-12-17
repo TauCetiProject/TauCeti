@@ -87,7 +87,7 @@ theorem differentiable_spectralMomentMap (n : ℕ) : Differentiable ℝ (spectra
   exact hq.mul (hlam.pow (r.val + 1))
 
 /-- Partial derivative of `spectralMomentMap n` with respect to an eigenvalue coordinate. -/
-private theorem deriv_spectralMomentMap_lam (n : ℕ) (lam : Fin (n + 1) → ℝ)
+theorem deriv_spectralMomentMap_lam (n : ℕ) (lam : Fin (n + 1) → ℝ)
     (q' : {i : Fin (n + 1) // i ≠ Fin.last n} → ℝ) (r c : Fin (2 * n + 1)) (hc : c.val < n + 1) :
     deriv (fun t => spectralMomentMap n (Function.update (spectralCoordEquiv n (lam, q')) c t) r)
         (spectralCoordEquiv n (lam, q') c) =
@@ -144,7 +144,7 @@ private theorem deriv_spectralMomentMap_lam (n : ℕ) (lam : Fin (n + 1) → ℝ
   simpa using hsum.deriv
 
 /-- Partial derivative of `spectralMomentMap n` with respect to a weight coordinate. -/
-private theorem deriv_spectralMomentMap_weight (n : ℕ) (lam : Fin (n + 1) → ℝ)
+theorem deriv_spectralMomentMap_weight (n : ℕ) (lam : Fin (n + 1) → ℝ)
     (q' : {i : Fin (n + 1) // i ≠ Fin.last n} → ℝ) (r c : Fin (2 * n + 1))
     (hc : ¬c.val < n + 1) :
     deriv (fun t => spectralMomentMap n (Function.update (spectralCoordEquiv n (lam, q')) c t) r)
