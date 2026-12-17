@@ -7,8 +7,10 @@ module
 
 public import Mathlib.Algebra.Group.TransferInstance
 public import Mathlib.Algebra.Group.Ext
+public import Mathlib.Basic.Finite.Sigma
+public import Mathlib.Data.Fintype.EquivFin
 public import Mathlib.Data.Fintype.Sigma
-public import TauCeti.GroupTheory.FiniteDoubleRank
+public import Mathlib.SetTheory.Cardinal.NatCard
 
 /-!
 # Finite families of finite groups of bounded order
@@ -116,13 +118,5 @@ theorem existsUnique_finiteGroupClass_mulEquiv (B : ℕ) (G : Type*) [Group G] [
     apply (FiniteGroupClass.not_nonempty_mulEquiv_of_ne (C := C) (D := D) (Ne.symm hne))
     exact Nonempty.map2 (fun f g ↦ f.symm.trans g)
       (Nonempty.map2 (fun f g ↦ f.trans g.symm) hGT hout) hD
-
-/-- The effective finite-double rank bound gives a finite, duplicate-free family containing every
-finite group whose double rank is at most `R`. -/
-theorem existsUnique_finiteGroupClass_mulEquiv_of_finiteDoubleRank_le
-    (R : ℕ) (G : Type*) [Group G] [Finite G] (hG : ConjClasses.finiteDoubleRank G ≤ R) :
-    ∃! C : FiniteGroupClass (R ^ (2 ^ (R - 1))), Nonempty (G ≃* C.Carrier) :=
-  existsUnique_finiteGroupClass_mulEquiv _ G <|
-    ConjClasses.natCard_le_pow_two_pow_pred_of_finiteDoubleRank_le G hG
 
 end TauCeti
