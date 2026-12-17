@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicTopology.SimplicialSet.AnodyneExtensions.Basic
 public import Mathlib.CategoryTheory.MorphismProperty.WeakFactorizationSystem
 public import Mathlib.CategoryTheory.Presentable.Finite
 
+public import TauCeti.CategoryTheory.MorphismProperty.IsSmall
 public import TauCeti.CategoryTheory.MorphismProperty.LiftingProperty
 import Mathlib.AlgebraicTopology.SimplicialSet.FiniteColimits
 import Mathlib.AlgebraicTopology.SimplicialSet.Presentable
@@ -62,6 +63,21 @@ instance isSmall_I : MorphismProperty.IsSmall.{u} I.{u} :=
 def simplexIsoTests : MorphismProperty SSet.{u} :=
   I.{u} ⊔ ofHoms fun m : ℕ ↦ codiag (Δ[m] : SSet.{u})
 
+/-- Membership in the simplex tests splits into the boundary and fold families. -/
+@[simp]
+lemma simplexIsoTests_iff {X Y : SSet.{u}} (p : X ⟶ Y) :
+    simplexIsoTests p ↔ I p ∨ (ofHoms fun m : ℕ ↦ codiag (Δ[m] : SSet.{u})) p :=
+  Iff.rfl
+
+/-- Each boundary inclusion is a simplex test. -/
+lemma boundary_ι_mem_simplexIsoTests (n : ℕ) : simplexIsoTests (boundary.{u} n).ι :=
+  Or.inl (boundary_ι_mem_I n)
+
+/-- Each fold of two standard simplices is a simplex test. -/
+lemma codiag_mem_simplexIsoTests (n : ℕ) :
+    simplexIsoTests (codiag (Δ[n] : SSet.{u})) :=
+  Or.inr ⟨n⟩
+
 instance : IsSmall.{u} simplexIsoTests.{u} := by
   rw [simplexIsoTests]
   infer_instance
@@ -71,7 +87,6 @@ theorem rlp_simplexIsoTests : simplexIsoTests.rlp = isomorphisms SSet.{u} := by
   ext X Y p
   constructor
   · intro hp
-    rw [simplexIsoTests] at hp
     -- The folds give injectivity on simplices, so the boundary test applies to p itself.
     have hm : Mono p := by
       rw [NatTrans.mono_iff_mono_app]
@@ -82,7 +97,7 @@ theorem rlp_simplexIsoTests : simplexIsoTests.rlp = isomorphisms SSet.{u} := by
       obtain ⟨b, rfl⟩ := (@SSet.yonedaEquiv _ n.unop).surjective y
       have h : a ≫ p = b ≫ p := SSet.yonedaEquiv.injective he
       let g := codiag (Δ[n.unop.len] : SSet.{u})
-      have := hp g (Or.inr ⟨n.unop.len⟩)
+      have := hp g (codiag_mem_simplexIsoTests n.unop.len)
       have sq : CommSq (coprod.desc a b) g p (b ≫ p) := by
         constructor
         apply coprod.hom_ext <;> simp [g, h]
