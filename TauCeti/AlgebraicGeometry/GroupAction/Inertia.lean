@@ -64,6 +64,10 @@ Galois extensions of rings available for affine Galois covers.
 
 * `comp_eq_self_iff_mem_inertia`: the stabilizer of a point with values in a field is the inertia
   group of its image point.
+* `inertia_apply_of_mono`: an equivariant monomorphism, such as the inclusion of an invariant
+  open, preserves inertia groups.
+* `range_equalizer_ι`: the points of the scheme-theoretic fixed locus of `g`, the equalizer of
+  `σ g` and the identity, are the points whose inertia group contains `g`.
 * `ker_residueAction`, `ker_residueAlgAction`: the inertia group is the kernel of the action on
   the residue field.
 * `residueAlgAction_surjective`: if points of `Y` with values in a field and the same image in `X`
@@ -188,6 +192,16 @@ theorem comp_eq_self_iff_mem_inertia {K : Type u} [Field K] (f : Spec (.of K) �
     Scheme.Hom.SpecMap_residueFieldMap_fromSpecResidueField,
     Scheme.residueFieldCongr_fromSpecResidueField, reassoc_of% hf, hf, h]
 
+/-- `comp_eq_self_iff_mem_inertia` for the point `Spec κ(y') ⟶ Y` induced by a morphism
+`f : Y' ⟶ Y` at a point `y'` of `Y'`, whose image point is `f y'`. -/
+private theorem comp_eq_self_iff_mem_inertia_of_residueField {Y' : Scheme.{u}} (f : Y' ⟶ Y)
+    (y' : Y') {g : G} :
+    (Y'.fromSpecResidueField y' ≫ f) ≫ (σ g).asIso.hom = Y'.fromSpecResidueField y' ≫ f ↔
+      g ∈ inertia σ (f y') :=
+  have hy : (Y'.fromSpecResidueField y' ≫ f) (closedPoint (Y'.residueField y')) = f y' :=
+    (Scheme.Hom.comp_apply _ _ _).trans (congrArg f (Scheme.fromSpecResidueField_apply y' _))
+  hy ▸ comp_eq_self_iff_mem_inertia σ _
+
 /-- Moving a point by `g` conjugates its decomposition group by `g`. -/
 theorem decomposition_apply_eq_map_conj (g : G) (y : Y) :
     decomposition σ ((σ g).asIso.hom y) = (decomposition σ y).map (MulAut.conj g).toMonoidHom :=
@@ -203,6 +217,31 @@ theorem inertia_apply_eq_map_conj (g : G) (y : Y) :
     Iso.symm_hom, ← Category.assoc, ← Category.assoc, Iso.comp_inv_eq,
     ← Scheme.Hom.SpecMap_residueFieldMap_fromSpecResidueField (σ g).asIso.hom y, Category.assoc,
     cancel_epi]
+
+/-- **Inertia along an equivariant monomorphism.** If a monomorphism `f : Y' ⟶ Y`, for instance
+an open immersion, intertwines actions `σ'` on `Y'` and `σ` on `Y`, then the inertia group of
+`f y` for `σ` is the inertia group of `y` for `σ'`. -/
+theorem inertia_apply_of_mono {Y' : Scheme.{u}} (σ' : G →* Aut Y') (f : Y' ⟶ Y) [Mono f]
+    (hf : ∀ g : G, (σ' g).asIso.hom ≫ f = f ≫ (σ g).asIso.hom) (y : Y') :
+    inertia σ (f y) = inertia σ' y := by
+  ext g
+  rw [← comp_eq_self_iff_mem_inertia_of_residueField σ f y, mem_inertia, ← cancel_mono f]
+  simp only [Category.assoc, hf]
+
+/-- **The fixed locus of an element.** A point `y` lies in the image of the scheme-theoretic
+equalizer of `σ g` and the identity exactly when `g` lies in its inertia group, that is, when `g`
+fixes the canonical point `Spec κ(y) ⟶ Y`. -/
+theorem range_equalizer_ι (g : G) :
+    Set.range (Limits.equalizer.ι (σ g).asIso.hom (𝟙 Y)) = {y | g ∈ inertia σ y} := by
+  ext y
+  refine ⟨?_, fun hy ↦ ?_⟩
+  · rintro ⟨z, rfl⟩
+    exact (comp_eq_self_iff_mem_inertia_of_residueField σ _ z).mp
+      (by rw [Category.assoc, Limits.equalizer.condition, Category.comp_id])
+  · refine ⟨Limits.equalizer.lift (Y.fromSpecResidueField y)
+      (((mem_inertia σ).mp hy).trans (Category.comp_id _).symm) (closedPoint _), ?_⟩
+    exact (Scheme.Hom.comp_apply _ _ _).symm.trans
+      (by rw [Limits.equalizer.lift_ι]; exact Scheme.fromSpecResidueField_apply y _)
 
 /-- The residue field automorphism underlying `residueAction`. -/
 private noncomputable def residueIso {y : Y} {g : G} (hg : g ∈ decomposition σ y) :

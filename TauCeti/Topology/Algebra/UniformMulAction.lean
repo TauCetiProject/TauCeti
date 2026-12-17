@@ -106,7 +106,8 @@ instance continuousSMul [IsTopologicalRing R] : ContinuousSMul R (Completion M) 
     have h : a • x = ((a • m : M) : Completion M) + a • (x - m) := by
       rw [coe_smul, ← smul_add, add_sub_cancel]
     rw [Set.mem_preimage, h]
-    exact hU'U _ ham _ (hNO (Set.mk_mem_prod haN hm))
+    have hmem := hNO (Set.mk_mem_prod haN hm)
+    exact hU'U _ ham _ hmem
   · simpa using (continuous_const_smul a).tendsto (0 : Completion M)
 
 section Ring
