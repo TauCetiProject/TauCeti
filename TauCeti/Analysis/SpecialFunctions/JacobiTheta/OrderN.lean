@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Basic
 public import TauCeti.NumberTheory.ModularForms.JacobiTheta.Sections
+import TauCeti.Analysis.SpecialFunctions.Complex.Exp.Values
 
 /-!
 # Theta functions of order `N` with half-integer characteristics, in Jacobi's normalization
@@ -106,12 +107,6 @@ theorem hasSum_thetaBasis {N : ℕ} (hN : 0 < N) (r a b : ℕ) (z : ℂ) {τ : �
 
 /-! ### The space of theta functions of order `N` -/
 
-/-- The sign `(-1)^a` as the multiplier `e^{2πi(a/2)}`. -/
-private theorem cexp_two_pi_mul_I_mul_half (a : ℕ) : cexp (2 * π * I * (a / 2)) = (-1) ^ a := by
-  rw [← Complex.exp_pi_mul_I, ← Complex.exp_natCast_mul]
-  congr 1
-  ring
-
 /-- `z ↦ f (πz)` is a section of the theta line of level `N` with characteristics `(a/2, -b/2)` iff
 `f` is an entire function with `f (z + π) = (-1)^a f z` and
 `f (z + πτ) = (-1)^b e^{-iπτN} e^{-2iNz} f z`: a theta function of order `N` with characteristic
@@ -125,7 +120,7 @@ theorem comp_pi_mul_mem_thetaSections_iff {N a b : ℕ} {τ : ℂ} {f : ℂ → 
   have hsurj : Function.Surjective fun z : ℂ ↦ π * z := mul_left_surjective₀ hπ
   have hb (z : ℂ) : cexp (2 * π * I * ((-(b / 2) : ℝ) : ℂ) - π * I * N * τ - 2 * π * I * N * z) =
       (-1) ^ b * cexp (-(π * I * τ * N)) * cexp (-(2 * I * N * (π * z))) := by
-    rw [← inv_neg_one, inv_pow, ← cexp_two_pi_mul_I_mul_half, ← Complex.exp_neg,
+    rw [← inv_neg_one, inv_pow, ← Complex.exp_two_pi_mul_I_mul_natCast_div_two, ← Complex.exp_neg,
       ← Complex.exp_add, ← Complex.exp_add]
     congr 1
     push_cast
@@ -136,7 +131,7 @@ theorem comp_pi_mul_mem_thetaSections_iff {N a b : ℕ} {τ : ℂ} {f : ℂ → 
       h.comp (differentiable_id.div_const (π : ℂ))
   · refine (forall_congr' fun z ↦ ?_).trans hsurj.forall.symm
     push_cast
-    rw [cexp_two_pi_mul_I_mul_half, mul_add, mul_one]
+    rw [Complex.exp_two_pi_mul_I_mul_natCast_div_two, mul_add, mul_one]
   · exact (forall_congr' fun z ↦ by rw [hb, mul_add]).trans hsurj.forall.symm
 
 /-- `Θ_{N,r}^{a,b}(·|τ)` is a theta function of order `N` with characteristic `(a, b)`: it is
