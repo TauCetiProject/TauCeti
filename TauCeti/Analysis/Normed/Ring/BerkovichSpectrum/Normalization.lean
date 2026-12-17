@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Normed.Ring.BerkovichSpectrum.ResidueField
 public import Mathlib.Analysis.Normed.Field.Ultra
-public import Mathlib.Topology.Metrizable.Urysohn
 
 import TauCeti.Analysis.Normed.Algebra.Basic
 import TauCeti.Analysis.Normed.Ring.UnitBall
@@ -21,15 +20,11 @@ norm on *one* scalar of norm strictly between zero and one to define a point. In
 over the p-adics one can normalize at p. The completed residue field contains the base
 field isometrically and inherits ultrametricity from it.
 
-Evaluation on a dense family realizes the spectrum as a closed subspace of a product
-of real lines. In particular a separable ring has a second countable, hence metrizable,
-spectrum.
-
 ## References
 
 * J. Anschütz, G. Bosco, A.-C. Le Bras, J. E. Rodríguez Camargo and P. Scholze,
   *Analytic de Rham stacks of Fargues–Fontaine curves*, arXiv:2510.15196v2,
-  Definition 3.1.5 and Remark 3.1.6.
+  Definition 3.1.5.
 -/
 
 public section
@@ -41,17 +36,6 @@ namespace TauCeti.Spectrum
 section Ring
 
 variable {A : Type*} [SeminormedRing A]
-
-/-- The topology of the spectrum is already determined by evaluation on a dense family. -/
-theorem isClosedEmbedding_eval_of_denseRange {ι : Type*} {u : ι → A} (hu : DenseRange u) :
-    IsClosedEmbedding (fun x : Spectrum A ↦ fun i ↦ x (u i)) :=
-  (continuous_pi fun i ↦ continuous_eval (u i)).isClosedEmbedding fun x y h ↦
-    DFunLike.coe_injective (hu.equalizer x.continuous y.continuous h)
-
-/-- For a separable ring the spectrum embeds into a countable product of real lines. -/
-instance [TopologicalSpace.SeparableSpace A] : SecondCountableTopology (Spectrum A) := by
-  obtain ⟨u, hu⟩ := TopologicalSpace.exists_dense_seq A
-  exact (isClosedEmbedding_eval_of_denseRange hu).isEmbedding.secondCountableTopology
 
 variable {k : Type*} [NormedField k] [Algebra k A] [IsBoundedSMul k A]
 
@@ -85,15 +69,18 @@ theorem mem_range_toMulRingSeminorm_iff {c : k} (hc₀ : 0 < ‖c‖) (hc₁ : �
   -- The rescaled element is topologically nilpotent, but its value would exceed one.
   have hsmall : ‖c ^ (-m) • a ^ n‖ < 1 := by
     refine (norm_smul_le _ _).trans_lt ?_
-    rw [norm_zpow, zpow_neg, inv_mul_lt_iff₀ (zpow_pos hc₀ _), mul_one]
-    exact (norm_pow_le' a hn₀).trans_lt hl
+    simpa only [norm_zpow, zpow_neg ‖c‖] using
+      (inv_mul_lt_one₀ (zpow_pos hc₀ m)).mpr ((norm_pow_le' a hn₀).trans_lt hl)
   have hval : v (algebraMap k A (c ^ (-m))) = ‖c‖ ^ (-m) := by
     simpa only [MulRingSeminorm.comp_apply, hc] using map_zpow₀ (v.comp (algebraMap k A)) c (-m)
+  have heval : v (c ^ (-m) • a ^ n) = (‖c‖ ^ m)⁻¹ * v a ^ n := by
+    simp only [Algebra.smul_def, map_mul, hval, map_pow, zpow_neg ‖c‖]
+  have hlarge : 1 < v (c ^ (-m) • a ^ n) := by
+    rw [heval]
+    exact (one_lt_inv_mul₀ (zpow_pos hc₀ m)).mpr hr
   have h := norm_map_lt_one_of_continuousAt_zero (f := v) (fun x n _ ↦ norm_pow x n)
     hv.continuousAt hsmall
-  rw [Real.norm_eq_abs, abs_of_nonneg (apply_nonneg v _), Algebra.smul_def, map_mul,
-    hval, zpow_neg, map_pow, inv_mul_lt_iff₀ (zpow_pos hc₀ _), mul_one] at h
-  exact hr.not_ge h.le
+  exact hlarge.not_ge ((Real.le_norm_self _).trans h.le)
 
 end Ring
 
@@ -124,5 +111,16 @@ theorem isNonarchimedean (x : Spectrum A) : IsNonarchimedean x := by
   simpa only [← map_add, MulRingSeminorm.norm_residueMap, coe_toMulRingSeminorm] using
     IsUltrametricDist.norm_add_le_max (x.toMulRingSeminorm.residueMap a)
       (x.toMulRingSeminorm.residueMap b)
+
+include k in
+/-- If a bounded ring map from an algebra over an ultrametric field has dense range,
+every point of the target spectrum is nonarchimedean. -/
+theorem isNonarchimedean_of_denseRange {B : Type*} [SeminormedRing B] (f : A →+* B)
+    (hf : f.IsBounded) (hd : DenseRange f) (x : Spectrum B) : IsNonarchimedean x := by
+  intro a b
+  refine hd.induction_on₂ ?_ (fun r t ↦ ?_) a b
+  · exact isClosed_le (x.continuous.comp (continuous_fst.add continuous_snd))
+      ((x.continuous.comp continuous_fst).max (x.continuous.comp continuous_snd))
+  · simpa using (comap f hf x).isNonarchimedean k r t
 
 end TauCeti.Spectrum

@@ -138,7 +138,8 @@ theorem mem_rationalSubset_iff_of_span_eq_top (h : Ideal.span (insert g s) = ⊤
   rw [h] at hle
   exact x.toMulRingSeminorm.isPrime_ker.ne_top (top_unique hle)
 
-/-- Closedness requires no finiteness assumption on the numerator set. -/
+/-- If `g` and the elements of `s` generate the unit ideal, `rationalSubset s g` is closed
+even when `s` is infinite. -/
 theorem isClosed_rationalSubset (h : Ideal.span (insert g s) = ⊤) :
     IsClosed (rationalSubset s g) := by
   have heq : rationalSubset s g = ⋂ a ∈ s, {x : Spectrum A | x a ≤ x g} := by
@@ -184,8 +185,8 @@ theorem isRationalSubset_of_isUnit_mem (hs : s.Finite) {a : A} (ha : a ∈ inser
 variable (k : Type*) [NontriviallyNormedField k] [Algebra k A] [IsBoundedSMul k A]
 
 include k in
-/-- Distinct points can be separated by a rational neighborhood. Raising to a power
-allows a scalar to separate values even over a discretely valued field. -/
+/-- Distinct points can be separated by a rational neighborhood even when the value
+group of `k` is discrete. -/
 theorem exists_isRationalSubset_mem_nhds_notMem {x y : Spectrum A} (hne : x ≠ y) :
     ∃ U : Set (Spectrum A), IsRationalSubset U ∧ U ∈ 𝓝 x ∧ y ∉ U := by
   obtain ⟨a, ha⟩ := not_forall.mp (mt ext hne)
@@ -270,9 +271,9 @@ theorem exists_pos_le_apply_of_span_eq_top (h : Ideal.span (insert g s) = ⊤) :
   exact ⟨x g, (apply_nonneg x g).lt_of_ne (mem_rationalSubset_iff.mp hx).2.symm,
     fun _ hy ↦ hmin hy⟩
 
-/-- Perturbing the data by less than `ε` preserves the ratio conditions on the locus
-where the denominator has value at least `ε`. The bound on the denominator itself is
-part of the equivalence. -/
+/-- At a nonarchimedean point, perturbing each numerator and the denominator by less
+than `ε` preserves the conjunction of the ratio conditions and the lower bound `ε` on
+the value of the denominator. -/
 theorem mem_rationalSubset_image_and_le_iff_of_dist_lt {R : Type*} [SeminormedRing R]
     {x : Spectrum R} (hx : IsNonarchimedean x) {s : Set R} {g : R} {p : R → R} {ε : ℝ}
     (hp : ∀ a ∈ insert g s, dist a (p a) < ε) :
@@ -321,15 +322,9 @@ theorem isRationalSubset_iff_of_denseRange (f : A →+* B) (hf : f.IsBounded)
     refine ⟨rationalSubset (insert u (p '' s)) (p g), isRationalSubset_of_isUnit_mem
       ((hs.image p).insert u) (by simp) hu, ?_⟩
     ext x
-    have hx : IsNonarchimedean x := by
-      intro a b
-      refine hd.induction_on₂ ?_ (fun r t ↦ ?_) a b
-      · exact isClosed_le (x.continuous.comp (continuous_fst.add continuous_snd))
-          ((x.continuous.comp continuous_fst).max (x.continuous.comp continuous_snd))
-      · simpa using (comap f hf x).isNonarchimedean k r t
     have hu' : x (f u) = ‖c‖ := by simpa only [comap_apply] using (comap f hf x).apply_algebraMap c
     have hiff := mem_rationalSubset_image_and_le_iff_of_dist_lt (s := s) (g := g)
-      (p := f ∘ p) hx (fun a _ ↦ hp a)
+      (p := f ∘ p) (isNonarchimedean_of_denseRange k f hf hd x) (fun a _ ↦ hp a)
     rw [preimage_comap_rationalSubset, image_insert_eq, image_image]
     rw [and_iff_left_of_imp (fun h ↦ hcε.le.trans (hmin x h))] at hiff
     simp only [mem_rationalSubset_iff, forall_mem_insert, hu'] at hiff ⊢
