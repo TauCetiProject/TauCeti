@@ -166,8 +166,8 @@ theorem rootIntMatrix_eq_zero_of_card_ne (k : Fin n ⊕ Fin n) {a b : Fin (dimen
   have hcoord :=
     (polarizationBasis n).mem_evenOdd_iff_exteriorAlgebra_repr_eq_zero.1 hmem (signSet n a) hab
   rw [map_sum] at hcoord
-  simp only [coe_latticeBasis, map_zsmul, Module.Basis.repr_self, Finsupp.coe_finsetSum,
-    Finset.sum_apply, Finsupp.coe_smul, Pi.smul_apply, Finsupp.single_apply,
+  simp only [coe_latticeBasis, map_zsmul, Module.Basis.repr_self, FunLike.coe_sum,
+    Finset.sum_apply, FunLike.coe_smul, Pi.smul_apply, Finsupp.single_apply,
     EmbeddingLike.apply_eq_iff_eq] at hcoord
   simpa using hcoord
 
@@ -237,7 +237,7 @@ theorem lie_rootIntMatrix_inl_inr (i : Fin n) :
       congrArg (fun v ↦ (latticeBasis n).repr v a) (rootOperator_commutator_apply n hn i b)
     _ = _ := by
       rw [map_smul, Module.Basis.repr_self]
-      simp only [Finsupp.smul_apply, Finsupp.single_apply, smul_eq_mul,
+      simp only [smul_apply, Finsupp.single_apply, smul_eq_mul,
         Matrix.diagonal_apply, mul_ite, mul_one, mul_zero]
       split_ifs <;> grind
 

@@ -44,6 +44,8 @@ filtration keeps the refinement inside that level.
   type with `2 ^ k` elements.
 * `TauCeti.DyadicLevel.isProbabilityMeasure`: a dyadic level of `μ` contained in the ambient
   σ-algebra forces `μ` to be a probability measure.
+* `TauCeti.DyadicLevel.exists_finset_univ_ae_subset`: up to null sets, a countable cover by sets
+  of a dyadic level has a finite subcover.
 * `TauCeti.dyadicLevel_bot`: the trivial σ-algebra is a dyadic level of a probability measure.
 * `TauCeti.DyadicLevel.exists_refinement_measure_biUnion_diff_lt`: a dyadic level refines to a
   dyadic level in which finitely many given sets are approximated from inside.
@@ -112,6 +114,21 @@ theorem DyadicLevel.isProbabilityMeasure (ha : a ≤ m) (h : DyadicLevel μ a) :
   rw [← hcover, measure_iUnion hdisj fun i => ha _ (hD i).1, tsum_fintype]
   simp only [fun i => (hD i).2]
   rw [sum_fin_two_pow_const, two_pow_mul_inv_two_pow]
+
+/-- Up to a null set, a countable almost-everywhere cover of the space by sets of a dyadic level
+has a finite subcover: each cell has positive mass, so it lies almost everywhere in one set of the
+cover. -/
+theorem DyadicLevel.exists_finset_univ_ae_subset {ι : Type*} [Countable ι] (h : DyadicLevel μ a)
+    {A : ι → Set Ω} (hA : ∀ l, MeasurableSet[a] (A l)) (hAU : univ ≤ᵐ[μ] ⋃ l, A l) :
+    ∃ s : Finset ι, univ ≤ᵐ[μ] ⋃ l ∈ s, A l := by
+  classical
+  obtain ⟨k, D, hD, hdisj, hcover, hae⟩ := dyadicLevel_iff.1 h
+  choose l hl using fun i : Fin (2 ^ k) ↦ exists_ae_subset_of_forall_ae_eq_biUnion
+    ((subset_univ _).eventuallySubset.antisymm hAU) hdisj (fun l ↦ hae (A l) (hA l)) (j := i)
+    (by simp [(hD i).2])
+  refine ⟨Finset.univ.image l, ?_⟩
+  simpa only [hcover, Finset.set_biUnion_finset_image, Finset.mem_univ, iUnion_true] using
+    EventuallySubset.iUnion (t := fun i ↦ A (l i)) hl
 
 /-- The trivial σ-algebra is a dyadic level of a probability measure, with the single cell
 `univ`. -/

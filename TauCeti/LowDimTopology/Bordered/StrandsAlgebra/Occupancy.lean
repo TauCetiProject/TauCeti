@@ -124,7 +124,7 @@ algebra when `R` is nontrivial and `α` is nonempty. -/
 def strandSummand (k : ℕ) : NonUnitalSubalgebra R (StrandsAlgebra R α) where
   carrier := {x | ∀ φ, (basis R α).repr x φ ≠ 0 → #φ.source = k}
   add_mem' {x y} hx hy φ h := by
-    rw [map_add, Finsupp.add_apply] at h
+    rw [map_add, add_apply] at h
     by_cases hxφ : (basis R α).repr x φ = 0
     · exact hy φ (by simpa [hxφ] using h)
     · exact hx φ hxφ
@@ -147,7 +147,7 @@ theorem of_mem_strandSummand {φ : StrandDiagram α} (h : #φ.source = k) :
     (of φ : StrandsAlgebra R α) ∈ strandSummand R α k := by
   intro ψ hψ
   rw [basis_repr_of, Finsupp.single_apply] at hψ
-  rwa [← (ite_ne_right_iff.1 hψ).1]
+  rwa [(ite_ne_right_iff.1 hψ).1]
 
 /-- Over a nontrivial ring, a strand diagram lies in `A(n, k)` exactly when it has `k` strands. -/
 @[simp]
@@ -261,7 +261,7 @@ theorem mul_eq_zero_of_mem_strandSummand (hx : x ∈ strandSummand R α k)
   have := Fintype.ofFinite (StrandDiagram α)
   refine (basis R α).repr.injective (Finsupp.ext fun χ ↦ ?_)
   by_contra hχ
-  rw [map_zero, Finsupp.coe_zero, Pi.zero_apply] at hχ
+  rw [map_zero, FunLike.coe_zero, Pi.zero_apply] at hχ
   exact hkl ((mul_mem_strandSummand_left hx y χ hχ).symm.trans
     (mul_mem_strandSummand_right x hy χ hχ))
 
@@ -604,7 +604,7 @@ theorem oneStrandChordCoord_apply {i j : α} (h : i < j) (x : matchedSummand R M
 @[simp]
 theorem oneStrandChordCoord_oneStrandChord {i j i' j' : α} (h : i < j) (h' : i' < j') :
     oneStrandChordCoord R M h (oneStrandChord R M h') = if i' = i ∧ j' = j then 1 else 0 := by
-  simp [oneStrandChordCoord_apply, basis_repr_of, Finsupp.single_apply, single_inj]
+  simp [oneStrandChordCoord_apply, basis_repr_of, Finsupp.single_apply, single_inj, eq_comm]
 
 /-- **A tensor product of chords is nonzero** over a nontrivial ring, which may have zero divisors:
 the tensor product of the chord coordinates takes the value `1` on it. -/

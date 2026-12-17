@@ -45,9 +45,13 @@ GUE, are of this form.
 * `TauCeti.isDeterminantal_determinantalEnsemble`: for measurable generators `φᵢ`, the point
   measure `∑ᵢ δ_{xᵢ}` of the ensemble is a determinantal point process with kernel `K` with
   respect to `μ`.
+* `TauCeti.exists_isDeterminantal_finiteRankKernel`: the projection kernel of a measurable
+  orthonormal family is the kernel of a determinantal law on point measures.
+* `TauCeti.exists_isDeterminantal_projectionKernel`: the same for `projectionKernel φ J` and a
+  family `IsOrthonormalOn φ J μ`.
 
-The last statement reads factorial count moments as sums over injective choices of labels, by
-`TauCeti.PointMeasure.factorialCountMoment_ofTuple`.
+The proof of `TauCeti.isDeterminantal_determinantalEnsemble` reads factorial count moments as sums
+over injective choices of labels, by `TauCeti.PointMeasure.factorialCountMoment_ofTuple`.
 
 ## References
 
@@ -313,6 +317,46 @@ theorem isDeterminantal_determinantalEnsemble (hφm : ∀ i, Measurable (φ i))
     rw [← Set.indicator_mul_left (g := fun y ↦ ENNReal.ofReal (RCLike.re
       ((Matrix.of (finiteRankKernel φ)).submatrix y y).det))]
     simp only [Pi.one_apply, one_mul]
+
+/-- **Finite projection processes exist.** For a measurable family `φ` indexed by any finite type
+and orthonormal in `L²(μ)`, some probability measure on point measures is a determinantal point
+process, for the identity, with kernel `finiteRankKernel φ` with respect to `μ`. -/
+theorem exists_isDeterminantal_finiteRankKernel {ι : Type*} [Fintype ι] [DecidableEq ι]
+    {φ : ι → S → 𝕜} (hφm : ∀ i, Measurable (φ i))
+    (horth : ∀ i j, ∫ x, φ i x * star (φ j x) ∂μ = if i = j then 1 else 0) :
+    ∃ L : Measure (PointMeasure S), IsProbabilityMeasure L ∧
+      IsDeterminantal L id (finiteRankKernel φ) μ := by
+  -- A diagonal integral equal to `1` forces `φ i * star (φ i) = ‖φ i‖²` to be integrable.
+  have hφ (i : ι) : MemLp (φ i) 2 μ := by
+    have hint : Integrable (fun x ↦ φ i x * star (φ i x)) μ :=
+      Integrable.of_integral_ne_zero (by simpa using (horth i i).trans_ne (by simp))
+    rw [memLp_two_iff_integrable_sq_norm (hφm i).aestronglyMeasurable]
+    exact hint.norm.congr (.of_forall fun x ↦ by simp [sq])
+  let e := (Fintype.equivFin ι).symm
+  have hK : finiteRankKernel (φ ∘ e) = finiteRankKernel φ := by
+    funext x y
+    simp only [finiteRankKernel_def, Function.comp_apply]
+    exact e.sum_comp fun i ↦ φ i x * star (φ i y)
+  have h := isDeterminantal_determinantalEnsemble (φ := φ ∘ e) (fun i ↦ hφm (e i))
+    (fun i ↦ hφ (e i)) fun i j ↦ by
+      simpa only [Function.comp_apply, e.injective.eq_iff] using horth (e i) (e j)
+  rw [hK] at h
+  -- The witness is the law of `∑ᵢ δ_{xᵢ}` under the labelled determinantal ensemble.
+  exact ⟨_, h.map.isProbabilityMeasure, h.map⟩
+
+/-- **Finite projection processes exist** (Hough–Krishnapur–Peres–Virág, Lemma 4.5.1): for `φ k`,
+`k ∈ J`, orthonormal in `L²(μ)`, some probability measure on point measures is a determinantal
+point process, for the identity, with kernel `projectionKernel φ J` with respect to `μ`. -/
+theorem exists_isDeterminantal_projectionKernel {ι : Type*} [DecidableEq ι] {φ : ι → S → 𝕜}
+    {J : Finset ι} (hφ : IsOrthonormalOn φ J μ) :
+    ∃ L : Measure (PointMeasure S), IsProbabilityMeasure L ∧
+      IsDeterminantal L id (projectionKernel φ J) μ := by
+  obtain ⟨hφm, -, horth⟩ := isOrthonormalOn_iff.1 hφ
+  rw [projectionKernel_eq_finiteRankKernel]
+  -- `IsOrthonormalOn` pairs `conj (φ j) * φ i`; the finite rank form pairs `φ i * star (φ j)`.
+  exact exists_isDeterminantal_finiteRankKernel (fun k : J ↦ hφm k k.property) fun i j ↦ by
+    simpa only [mul_comm, RCLike.star_def, Subtype.ext_iff, @eq_comm _ (j : ι) i] using
+      horth j j.property i i.property
 
 end PointProcess
 
