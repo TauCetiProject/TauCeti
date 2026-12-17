@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 import Mathlib.LinearAlgebra.Matrix.Integer
+import TauCeti.Data.Matrix.DotProduct
 
 /-!
 # Coordinate bounds for definite quadratic forms and their isometries
@@ -103,8 +104,7 @@ theorem exists_pos_mul_sum_sq_le_dotProduct_mulVec {S : Matrix m m K}
   have hform (x : m → K) : x ⬝ᵥ (S + Sᵀ) *ᵥ x = 2 * (x ⬝ᵥ S *ᵥ x) := by
     rw [add_mulVec, dotProduct_add, dotProduct_transpose_mulVec, two_mul]
   have hpos : (S + Sᵀ).PosDef := posDef_iff_dotProduct_mulVec.2
-    ⟨by rw [IsHermitian, conjTranspose_eq_transpose_of_trivial, transpose_add, transpose_transpose,
-      add_comm], fun x hx ↦ by
+    ⟨isHermitian_iff_isSymm.mpr (isSymm_add_transpose_self S), fun x hx ↦ by
         rw [star_trivial, hform]
         exact mul_pos two_pos (hS x hx)⟩
   rcases isEmpty_or_nonempty m with hm | hm
@@ -114,7 +114,7 @@ theorem exists_pos_mul_sum_sq_le_dotProduct_mulVec {S : Matrix m m K}
   have h := hpos.dotProduct_self_le_dotProduct_mulVec_mul_trace_inv x
   rw [hform] at h
   rw [inv_mul_le_iff₀ (mul_pos two_pos ht)]
-  calc ∑ i, x i ^ 2 = x ⬝ᵥ x := by simp only [dotProduct, sq]
+  calc ∑ i, x i ^ 2 = x ⬝ᵥ x := (dotProduct_self_eq_sum_sq x).symm
     _ ≤ _ := h
     _ = _ := by ring
 
