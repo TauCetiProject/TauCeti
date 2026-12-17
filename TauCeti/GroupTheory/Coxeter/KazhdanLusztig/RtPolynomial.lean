@@ -336,11 +336,12 @@ theorem rtConditions_iff_rConditions {Rt : W → W → ℕ[X]} {R : W → W → 
     (cs.rtPolynomial u w).coeff 0 = if u = w then 1 else 0 := by
   classical
   -- At v = 1 the square substitution gives 1 and the tilde-R variable becomes 0.
-  have he := congrArg (LaurentPolynomial.eval₂ (RingHom.id ℤ) 1)
-    (cs.toLaurent_expand_rPolynomial_eq u w)
-  simp [Polynomial.hom_eval₂, Polynomial.eval₂_at_zero, expand_eval,
-    cs.rConditions_rPolynomial.eval_one] at he
-  exact_mod_cast he.symm
+  have he : ((cs.rtPolynomial u w).coeff 0 : ℤ) = (cs.rPolynomial u w).eval 1 := by
+    simpa [Polynomial.hom_eval₂, Polynomial.eval₂_at_zero, expand_eval] using
+      congrArg (LaurentPolynomial.eval₂ (RingHom.id ℤ) 1)
+        (cs.toLaurent_expand_rPolynomial_eq u w).symm
+  rw [cs.rConditions_rPolynomial.eval_one] at he
+  exact_mod_cast he
 
 /-- On a Bruhat interval of length one the tilde-R polynomial is `q`. -/
 theorem BruhatLE.rtPolynomial_eq_X {u w : W} (h : cs.BruhatLE u w)
