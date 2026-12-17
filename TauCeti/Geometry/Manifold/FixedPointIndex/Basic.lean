@@ -56,7 +56,7 @@ on the manifold intrinsic, and no smooth structure is used:
 * **The model space.** On `E` itself, with its trivial chart, the index is the local fixed-point
   index of `f` on any open set containing `x` (`TauCeti.localFixedPointIndex_modelSpace`).
 * **The index of a finite fixed set.** If `M` is a Euclidean neighbourhood retract, as every
-  compact smooth manifold is (`TauCeti.IsEuclideanNeighborhoodRetract.of_isManifold`), the
+  compact Hausdorff smooth manifold is (`TauCeti.IsEuclideanNeighborhoodRetract.of_isManifold`), the
   restriction of `f` to an open set `U` has Dold's fixed-point index
   `ContinuousMap.retractFixedPointIndex`. When `f` has finitely many fixed points in `U`, this
   index is the sum of the local indices at them
@@ -69,10 +69,12 @@ on the manifold intrinsic, and no smooth structure is used:
   signs `sgn det (1 - df_x)` (`TauCeti.globalFixedPointIndex_eq_sum_fixedPointSign`).
 
 These local indices are the terms of the Lefschetz fixed-point formula
-`∑ₓ i(f, x) = ∑ₖ (-1) ^ k tr (f_* | Hₖ(M; ℚ))` for a self-map of a compact manifold with isolated
-fixed points, which is not proved here. Applied to the iterates of a surface map, that formula
-identifies the Lefschetz numbers of the iterates with counts of periodic points weighted by these
-indices.
+`∑ₓ i(f, x) = ∑ₙ (-1) ^ n tr (f_* | Hₙ(M; k))`, over a field `k` in the universe of `M` (so over
+`ℚ` when `M : Type`), for a self-map with finitely many fixed points of a boundaryless manifold `M`
+which is a compact Euclidean neighbourhood retract, such as a compact Hausdorff smooth manifold
+(`TauCeti.intCast_finsum_localFixedPointIndex_eq_lefschetzNumber`). Applied to the
+iterates of a surface map, that formula identifies the Lefschetz numbers of the iterates with counts
+of periodic points weighted by these indices.
 
 ## Main definitions
 
@@ -415,7 +417,7 @@ variable [IsEuclideanNeighborhoodRetract M]
 
 variable (I) in
 /-- **The fixed-point index at an isolated fixed point is the local index.** Let `M` be a Euclidean
-neighbourhood retract, such as a compact smooth manifold
+neighbourhood retract, such as a compact Hausdorff smooth manifold
 (`TauCeti.IsEuclideanNeighborhoodRetract.of_isManifold`), and let `f : U → M` be the restriction of
 a continuous self-map `F` of `M` to an open set `U ∋ x`. If `x` is the only possible fixed point of
 `f`, the fixed-point index `ContinuousMap.retractFixedPointIndex` of `f` is the local fixed-point
@@ -473,7 +475,7 @@ theorem retractFixedPointIndex_eq_localFixedPointIndex {U : Opens M} {f : C(U, M
 
 variable (I) in
 /-- **The fixed-point index of a finite fixed set is the sum of the local indices.** Let `M` be a
-Euclidean neighbourhood retract, such as a compact smooth manifold
+Euclidean neighbourhood retract, such as a compact Hausdorff smooth manifold
 (`TauCeti.IsEuclideanNeighborhoodRetract.of_isManifold`), and let `f : U → M` be the restriction of
 a continuous self-map `F` of `M` to an open set `U`. If the fixed points of `F` in `U` are the
 points of a finite set `s`, the fixed-point index `ContinuousMap.retractFixedPointIndex` of `f` is
@@ -520,10 +522,11 @@ theorem retractFixedPointIndex_eq_sum_localFixedPointIndex {U : Opens M} {f : C(
 
 variable (I) in
 /-- **The fixed-point index of a self-map with nondegenerate fixed points** is the signed count of
-its fixed points. Let `M` be a Euclidean neighbourhood retract, such as a compact smooth manifold
-(`TauCeti.IsEuclideanNeighborhoodRetract.of_isManifold`), and let `f` be a continuous self-map of
-`M` whose fixed points are the points of a finite set `s`, all of them nondegenerate. Then the
-fixed-point index `ContinuousMap.globalFixedPointIndex` of `f` is `∑_{x ∈ s} sgn det (1 - df_x)`. -/
+its fixed points. Let `M` be a Euclidean neighbourhood retract, such as a compact Hausdorff smooth
+manifold (`TauCeti.IsEuclideanNeighborhoodRetract.of_isManifold`), and let `f` be a continuous
+self-map of `M` whose fixed points are the points of a finite set `s`, all of them nondegenerate.
+Then the fixed-point index `ContinuousMap.globalFixedPointIndex` of `f` is
+`∑_{x ∈ s} sgn det (1 - df_x)`. -/
 theorem globalFixedPointIndex_eq_sum_fixedPointSign {f : C(M, M)} {s : Finset M}
     (hs : ∀ x, x ∈ s ↔ f x = x) (h : ∀ x ∈ s, IsNondegenerateFixedPt I f x) :
     f.globalFixedPointIndex = ∑ x ∈ s, fixedPointSign I f x := by
@@ -534,7 +537,7 @@ theorem globalFixedPointIndex_eq_sum_fixedPointSign {f : C(M, M)} {s : Finset M}
 
 variable (I) in
 /-- **The fixed-point index of a self-map of a compact manifold with nondegenerate fixed points.**
-Let `M` be a compact Euclidean neighbourhood retract, such as a compact smooth manifold
+Let `M` be a compact Euclidean neighbourhood retract, such as a compact Hausdorff smooth manifold
 (`TauCeti.IsEuclideanNeighborhoodRetract.of_isManifold`), and let `f` be a continuous self-map of
 `M` all of whose fixed points are nondegenerate. They are then finitely many, and the fixed-point
 index `ContinuousMap.globalFixedPointIndex` of `f` is the count of its fixed points `x` with their

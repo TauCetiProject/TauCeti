@@ -410,7 +410,7 @@ theorem monodromyFiltration_eq_span (c : N.JordanChainBasis ι) (a : ℤ) :
     have hlen : c.len k ≤ l + (i + 1) := by
       by_contra! hlen
       have := c.basis_repr_pow_apply (i + 1) ((N ^ j) y) k l hlen
-      rw [hx, map_zero, Finsupp.coe_zero, Pi.zero_apply] at this
+      rw [hx, map_zero, FunLike.coe_zero, Pi.zero_apply] at this
       exact hp this.symm
     simp only [Set.mem_ofPred_eq]
     omega

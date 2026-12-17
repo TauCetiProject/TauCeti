@@ -26,6 +26,8 @@ so the score of `N(m, v • 1)` is `-(y - m) / v`.
   is `heatKernel (v / 2) (y - m)`.
 * `TauCeti.Probability.multivariateGaussianPDFReal_zero_smul_one`: the density of `N(0, v • 1)` is
   `heatKernel (v / 2)`.
+* `TauCeti.Probability.multivariateGaussianPDFReal_zero_smul_one_sub_eq_exp_mul_add`: the density
+  `φ` of `N(0, v • 1)` satisfies `φ(z - w) = exp (2 ⟪z, w⟫ / v) φ(z + w)`.
 * `TauCeti.Probability.multivariateGaussian_smul_one_eq_withDensity_heatKernel`: `N(m, v • 1)` is
   Lebesgue measure weighted by this translated heat kernel.
 * `TauCeti.Probability.multivariateGaussian_smul_one_eq_withDensity_sub`: equivalently,
@@ -85,6 +87,18 @@ at time `v / 2`. -/
 theorem multivariateGaussianPDFReal_zero_smul_one {v : ℝ} (hv : 0 < v) :
     multivariateGaussianPDFReal (0 : EuclideanSpace ℝ ι) (v • 1) = heatKernel (v / 2) :=
   funext fun y ↦ by rw [multivariateGaussianPDFReal_smul_one hv, sub_zero]
+
+/-- **Reflecting a displacement.** For the density `φ` of `N(0, v • 1)` with `v > 0`,
+`φ(z - w) = exp (2 ⟪z, w⟫ / v) φ(z + w)`. -/
+theorem multivariateGaussianPDFReal_zero_smul_one_sub_eq_exp_mul_add {v : ℝ} (hv : 0 < v)
+    (z w : EuclideanSpace ℝ ι) :
+    multivariateGaussianPDFReal 0 (v • 1) (z - w) =
+      exp (2 * ⟪z, w⟫ / v) * multivariateGaussianPDFReal 0 (v • 1) (z + w) := by
+  rw [multivariateGaussianPDFReal_zero_smul_one hv, heatKernel_apply, heatKernel_apply,
+    mul_left_comm, ← exp_add, norm_sub_sq_real, norm_add_sq_real]
+  congr 2
+  field_simp
+  ring
 
 /-- For `v > 0`, the density of the isotropic Gaussian law `N(m, v • 1)` is smooth. -/
 theorem contDiff_multivariateGaussianPDFReal_smul_one {v : ℝ} (hv : 0 < v)

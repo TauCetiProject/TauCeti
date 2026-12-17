@@ -50,6 +50,11 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
 * `NumberField.IsCMField.exists_complexConj_div_eq_iff`: Hilbert's Theorem 90 for `K / K⁺`.
 * `NumberField.IsCMField.eq_one_or_eq_complexConj`: the automorphisms of `K` over `K⁺` are the
   identity and complex conjugation.
+* `NumberField.IsCMField.mul_self_eq_one_of_forall_eq_complexConj`,
+  `NumberField.IsCMField.ne_one_of_forall_eq_complexConj`: an automorphism acting as complex
+  conjugation is a nontrivial involution, and
+  `NumberField.IsCMField.apply_complexConj_eq_neg_one_of_injective`: a faithful character into a
+  ring without zero divisors sends it to `-1`.
 * `NumberField.IsCMField.star_apply_mul_apply_eq_apply_iff`: `star x * x = a` holds in `K` if and
   only if it holds under one complex embedding.
 * `NumberField.IsCMField.im_complexEmbedding_eq_zero_of_complexConj_eq`,
@@ -64,6 +69,8 @@ Hilbert's Theorem 90, and then `x / bⁿ` is fixed by complex conjugation.
 * `NumberField.IsCMField.mul_star_mem_maximalRealSubfield`: `x · conj x` lies in `K⁺`.
 * `NumberField.IsCMField.complexConj_algebraMap`: complex conjugations of CM fields are compatible
   along field extensions.
+* `NumberField.IsCMField.map_complexConj`: field homomorphisms of CM fields commute with complex
+  conjugation.
 * `AlgEquiv.eq_one_or_eq_restrictScalars_complexConj`: the two automorphisms of an imaginary
   quadratic field.
 * `AlgEquiv.exists_restrictScalars_eq_or_complexConj_mul_eq`: the corresponding decomposition
@@ -231,6 +238,36 @@ variable {K} in
 theorem eq_one_or_eq_complexConj (σ : K ≃ₐ[K⁺] K) : σ = 1 ∨ σ = complexConj K :=
   Algebra.IsQuadraticExtension.algEquiv_eq_one_or_eq K⁺ K (complexConj_ne_one K) σ
 
+variable {K} in
+/-- An automorphism `c` of `K/F` acting on the CM field `K` as its complex conjugation is an
+involution. -/
+theorem mul_self_eq_one_of_forall_eq_complexConj {F : Type*} [CommSemiring F] [Algebra F K]
+    {c : K ≃ₐ[F] K} (hc : ∀ x, c x = complexConj K x) : c * c = 1 :=
+  AlgEquiv.ext fun x ↦ by
+    rw [AlgEquiv.mul_apply, hc, hc, complexConj_apply_apply, AlgEquiv.one_apply]
+
+variable {K} in
+/-- An automorphism `c` of `K/F` acting on the CM field `K` as its complex conjugation is not the
+identity. -/
+theorem ne_one_of_forall_eq_complexConj {F : Type*} [CommSemiring F] [Algebra F K]
+    {c : K ≃ₐ[F] K} (hc : ∀ x, c x = complexConj K x) : c ≠ 1 :=
+  fun h ↦ complexConj_ne_one K
+    (AlgEquiv.ext fun x ↦ by rw [← hc, h, AlgEquiv.one_apply, AlgEquiv.one_apply])
+
+variable {K} in
+/-- **A faithful character sends complex conjugation to `-1`.** Let `c ∈ Aut(K/F)` act on the CM
+field `K` as its complex conjugation. An injective character `χ : Aut(K/F) →* Rˣ` with values in
+a ring without zero divisors sends `c` to `-1`, since `c` has order `2`. -/
+theorem apply_complexConj_eq_neg_one_of_injective {F R : Type*} [CommSemiring F] [Algebra F K]
+    [Ring R] [NoZeroDivisors R] {c : K ≃ₐ[F] K} (hc : ∀ x, c x = complexConj K x)
+    (χ : (K ≃ₐ[F] K) →* Rˣ) (hχi : Function.Injective χ) : χ c = -1 := by
+  have h : (χ c : R) * χ c = 1 := by
+    rw [← Units.val_mul, ← map_mul, mul_self_eq_one_of_forall_eq_complexConj hc, map_one,
+      Units.val_one]
+  rcases mul_self_eq_one_iff.1 h with h | h
+  · exact absurd (hχi (by rw [map_one]; exact Units.ext h)) (ne_one_of_forall_eq_complexConj hc)
+  · exact Units.ext (by rw [h, Units.val_neg, Units.val_one])
+
 /-- **Hilbert's Theorem 90 for a CM field.** A unit `x` of a CM field satisfies
 `x * conj x = 1` if and only if `x = conj y / y` for a unit `y`. -/
 theorem exists_complexConj_div_eq_iff {x : Kˣ} :
@@ -251,6 +288,16 @@ theorem complexConj_algebraMap (L : Type*) [Field L] [CharZero L] [IsCMField L]
   apply φ.injective
   rw [complexEmbedding_complexConj]
   exact (complexEmbedding_complexConj K (φ.comp (algebraMap K L)) x).symm
+
+variable {K} in
+/-- **Field homomorphisms of CM fields commute with complex conjugation.** For a homomorphism
+`σ : K →+* K'` of CM fields, `σ (conj x) = conj (σ x)`: this is `complexConj_algebraMap` for the
+algebra structure given by `σ`. -/
+theorem map_complexConj {K' : Type*} [Field K'] [CharZero K'] [IsCMField K']
+    [Algebra.IsIntegral ℚ K'] (σ : K →+* K') (x : K) :
+    σ (complexConj K x) = complexConj K' (σ x) :=
+  letI := σ.toAlgebra
+  (complexConj_algebraMap K K' x).symm
 
 /-- Complex conjugation of the ring of integers of a CM field is an involution. -/
 @[simp]

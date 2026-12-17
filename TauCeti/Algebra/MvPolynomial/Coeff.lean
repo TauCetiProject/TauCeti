@@ -201,7 +201,7 @@ theorem coeff_apply_eq_mul_of_apply_monomial {f : Module.End R (MvPolynomial σ 
   classical
   conv_lhs => rw [p.as_sum, map_sum]
   simp only [hf, coeff_sum, smul_monomial, coeff_monomial, smul_eq_mul]
-  rw [Finset.sum_ite_eq']
+  rw [Finset.sum_ite_eq]
   split_ifs with hm
   · rfl
   · rw [notMem_support_iff.1 hm, mul_zero]
@@ -215,7 +215,7 @@ theorem coeff_sum_monomial_of_injOn {s : Finset ι} {a : ι → σ →₀ ℕ} {
   rw [coeff_sum]
   simp_rw [coeff_monomial]
   rw [Finset.sum_eq_single_of_mem j hj
-    fun i hi hne ↦ ite_eq_right fun h ↦ hne (ha (Finset.mem_coe.2 hi) (Finset.mem_coe.2 hj) h)]
+    fun i hi hne ↦ ite_eq_right fun h ↦ hne (ha (Finset.mem_coe.2 hi) (Finset.mem_coe.2 hj) h.symm)]
   simp
 
 /-- Suppose that, for each `i ∈ s`, the only pair of exponents of `q i` adding up to `β + β` is

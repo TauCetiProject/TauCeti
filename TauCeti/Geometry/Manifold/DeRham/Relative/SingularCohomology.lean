@@ -63,6 +63,16 @@ compatible with the absolute de Rham homomorphism `TauCeti.deRhamHom`
 (`TauCeti.singularCohomologyπ_relativeDeRhamHom`) and with the connecting maps of relative
 singular cohomology (`TauCeti.relativeDeRhamHom_δ`).
 
+All of this is natural in smooth maps of open pairs `f : (M, W) → (M', W')`. The lift of relative
+smooth cochains commutes with pullback (`TauCeti.relativeSmoothCochainLift_naturality`), so
+relative integration on cohomology carries the pullback
+`TauCeti.relativeDeRhamCohomology.map` of relative de Rham classes to the pullback of smooth
+relative cohomology classes (`TauCeti.relativeDeRhamCohomology.integration_naturality`). With the
+naturality of the relative smoothing isomorphism, the relative de Rham homomorphism carries it to
+the pullback of relative singular cohomology classes along the map of pairs `f`
+(`TauCeti.relativeDeRhamHom_map`). In particular, for open `W ⊆ W'` it commutes with the maps
+`H^n(M, W') → H^n(M, W)` that enlarge `W` (`TauCeti.relativeDeRhamHom_map_of_le`).
+
 ## Main definitions and results
 
 * `TauCeti.smoothCochainShortComplex I W`: the short exact sequence of real smooth singular
@@ -79,6 +89,9 @@ singular cohomology (`TauCeti.relativeDeRhamHom_δ`).
   cohomology.
 * `TauCeti.relativeDeRhamCohomology.integration_δ`, `TauCeti.relativeDeRhamHom_δ`: compatibility
   with the connecting maps.
+* `TauCeti.relativeDeRhamCohomology.integration_naturality`, `TauCeti.relativeDeRhamHom_map`:
+  naturality in smooth maps of open pairs.
+* `TauCeti.relativeDeRhamHom_map_of_le`: compatibility with enlarging `W`.
 
 ## References
 
@@ -245,6 +258,47 @@ theorem homologyMap_relativeSmoothCochainLift_extendHomologyIso_inv (n : ℕ)
           ((relativeSmoothCohomologyIso I W n).hom x)) = x := by
   simp [relativeSmoothCohomologyIso]
 
+section Map
+
+variable {E' H' : Type} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+  {I' : ModelWithCorners ℝ E' H'} {M' : Type} [TopologicalSpace M'] [ChartedSpace H' M']
+  {W' : Opens M'} {f : M → M'}
+ {g : W → W'}
+
+/-- The lift of relative smooth cochains to the mapping cocone of restriction is natural in smooth
+maps of open pairs `f : (M, W) → (M', W')`, given with the restriction `g : W → W'` of `f`. -/
+@[reassoc]
+theorem relativeSmoothCochainLift_naturality (hf : ContMDiff I I' ∞ f) (hW : Set.MapsTo f W W')
+    (hg : ContMDiff I I' ∞ g) (hfg : ∀ x, (g x : M') = f x) :
+    extendMap (SSetPair.cochainComplexMap (smoothSingularPairMap hf hW))
+        ComplexShape.embeddingUpNat ≫ relativeSmoothCochainLift I W =
+      relativeSmoothCochainLift I' W' ≫ relativeSmoothCochainComplex.map I W hf hg hfg := by
+  obtain rfl : g = hW.restrict f W W' := funext fun x ↦ Subtype.ext (hfg x)
+  -- The inclusions of relative cochains commute with pullback, before extension to `ℤ`.
+  have hα := congrArg (extendMap · ComplexShape.embeddingUpNat)
+    (SSetPair.cochainComplexπ_naturality (ModuleCat.of ℝ ℝ) ℝ (ModuleCat.of ℝ ℝ)
+      (smoothSingularPairMap hf hW))
+  simp only [smoothSingularPairMap_right, extendMap_comp] at hα
+  rw [relativeSmoothCochainLift, relativeSmoothCochainLift, relativeSmoothCochainComplex.map_def]
+  exact (CochainComplex.mappingCocone.lift_comp_map _ _ _ _ _ _ _ _ hα 0 0 (by simp) _ _).symm
+
+/-- The identification `relativeSmoothCohomologyIso` of the cohomology of the mapping cocone of
+restriction of smooth cochains with smooth relative cohomology is natural in smooth maps of open
+pairs. -/
+@[reassoc]
+theorem relativeSmoothCohomologyIso_hom_naturality (hf : ContMDiff I I' ∞ f)
+    (hW : Set.MapsTo f W W') (hg : ContMDiff I I' ∞ g) (hfg : ∀ x, (g x : M') = f x) (n : ℕ) :
+    homologyMap (relativeSmoothCochainComplex.map I W hf hg hfg) n ≫
+        (relativeSmoothCohomologyIso I W n).hom =
+      (relativeSmoothCohomologyIso I' W' n).hom ≫
+        homologyMap (SSetPair.cochainComplexMap (smoothSingularPairMap hf hW)) n := by
+  simp only [relativeSmoothCohomologyIso, Iso.trans_hom, Iso.symm_hom, asIso_inv, Category.assoc,
+    IsIso.eq_inv_comp]
+  rw [← homologyMap_comp_assoc, ← relativeSmoothCochainLift_naturality I W hf hW hg hfg]
+  simp [homologyMap_comp, extendHomologyIso_hom_naturality]
+
+end Map
+
 section Integration
 
 variable [IsManifold I 2 M]
@@ -381,6 +435,33 @@ theorem integration_δ (k : ℕ) (c : deRhamCohomology I W k) :
   rw [map_neg, iCycles_moduleCatCyclesMk, iCycles_moduleCatCyclesMk,
     relativeDeRhamIntegration_f_coord_symm_zero, neg_neg, hzi]
 
+section Map
+
+variable {E' H' : Type} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+  {I' : ModelWithCorners ℝ E' H'} {M' : Type} [TopologicalSpace M'] [ChartedSpace H' M']
+  {W' : Opens M'} {f : M → M'}
+  [IsManifold I' 2 M']
+
+/-- **Naturality of relative integration on cohomology**: for a smooth map `f : M → M'` carrying `W`
+into `W'`, the relative integral of the pullback of a class of `H^n(M', W')` is the pullback of its
+relative integral along the induced map of smooth singular pairs. -/
+theorem integration_naturality (hf : ContMDiff I I' ∞ f) (hW : Set.MapsTo f W W') (n : ℕ)
+    (x : relativeDeRhamCohomology I' W' n) :
+    integration I W n (map I W hf hW n x) =
+      homologyMap (SSetPair.cochainComplexMap (smoothSingularPairMap hf hW)) n
+        (integration I' W' n x) := by
+  have hg := hf.restrict_of_val_eq (U := W) hW.val_restrict_apply
+  suffices h : ModuleCat.ofHom (map I W hf hW n) ≫ ModuleCat.ofHom (integration I W n) =
+      ModuleCat.ofHom (integration I' W' n) ≫
+        homologyMap (SSetPair.cochainComplexMap (smoothSingularPairMap hf hW)) n from
+    ConcreteCategory.congr_hom h x
+  rw [ofHom_map, ofHom_integration, ofHom_integration, ← homologyMap_comp_assoc,
+    relativeDeRhamIntegration_naturality I W hf hg hW.val_restrict_apply, homologyMap_comp,
+    Category.assoc, relativeSmoothCohomologyIso_hom_naturality I W hf hW hg hW.val_restrict_apply,
+    Category.assoc]
+
+end Map
+
 end relativeDeRhamCohomology
 
 end Integration
@@ -461,6 +542,38 @@ theorem relativeDeRhamHom_δ [SigmaCompactSpace W] (k : ℕ) (c : deRhamCohomolo
   rw [homologyMap_cochainComplexMap_deRhamHom, ← integration_δ] at h
   rw [relativeDeRhamHom_apply, ← h]
   exact Iso.hom_inv_id_apply _ _
+
+section Map
+
+variable {E' H' : Type} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [TopologicalSpace H']
+  {I' : ModelWithCorners ℝ E' H'} {M' : Type} [TopologicalSpace M'] [ChartedSpace H' M']
+  {W' : Opens M'} {f : M → M'}
+  [FiniteDimensional ℝ E'] [T2Space M'] [SigmaCompactSpace M'] [IsManifold I' ∞ M']
+
+/-- **Naturality of the relative de Rham homomorphism**: for a smooth map `f : M → M'` carrying `W`
+into `W'`, the relative de Rham homomorphism of `(M, W)` applied to the pullback of a class of
+`H^n(M', W')` is the singular pullback along the map of pairs `f` of its relative de Rham
+homomorphism. -/
+theorem relativeDeRhamHom_map (hf : ContMDiff I I' ∞ f) (hW : Set.MapsTo f W W') (n : ℕ)
+    (x : relativeDeRhamCohomology I' W' n) :
+    relativeDeRhamHom I W n (relativeDeRhamCohomology.map I W hf hW n x) =
+      TopPair.singularCohomologyMap (TopPair.ofSubsetMap (TopCat.ofHom ⟨f, hf.continuous⟩) hW) n
+        (relativeDeRhamHom I' W' n x) := by
+  rw [relativeDeRhamHom_apply, integration_naturality, relativeDeRhamHom_apply]
+  exact ConcreteCategory.congr_hom (smoothSingularRelativeCohomologyIso_inv_naturality
+    (ModuleCat.of ℝ ℝ) ℝ (ModuleCat.of ℝ ℝ) hf hW n) (integration I' W' n x)
+
+end Map
+
+/-- **The relative de Rham homomorphism under enlargement of `W`.** For open subsets `W ⊆ W'` of
+`M`, the relative de Rham homomorphisms of `(M, W)` and `(M, W')` commute with the maps
+`H^n(M, W') → H^n(M, W)` induced by the identity of `M` as a map of pairs `(M, W) → (M, W')`. -/
+theorem relativeDeRhamHom_map_of_le {W' : Opens M} (h : W ≤ W') (n : ℕ)
+    (x : relativeDeRhamCohomology I W' n) :
+    relativeDeRhamHom I W n (relativeDeRhamCohomology.map I W contMDiff_id h n x) =
+      TopPair.singularCohomologyMap (TopPair.ofSubsetMap (𝟙 (TopCat.of M)) h) n
+        (relativeDeRhamHom I W' n x) :=
+  relativeDeRhamHom_map I W contMDiff_id h n x
 
 end SingularCohomology
 

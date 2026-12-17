@@ -285,7 +285,7 @@ theorem exists_norm_iteratedFDeriv_conicLiftCutoff_le (hε : ε ≠ 0) (hR : 1 �
     have hzero : q =ᶠ[𝓝 ξ] fun _ ↦ 0 := by
       filter_upwards [continuous_norm.continuousAt.eventually (gt_mem_nhds hξ)] with η hη
       simp [hq_def, φ.apply_inv_smul_eq_zero hR0 hη.le]
-    rw [(hzero.iteratedFDeriv ℝ k).eq_of_nhds, iteratedFDeriv_fun_zero, Pi.zero_apply, norm_zero]
+    rw [(hzero.iteratedFDeriv ℝ k).eq_of_nhds, iteratedFDeriv_fun_zero, norm_zero]
     positivity
   · exact hC ξ hξ
 

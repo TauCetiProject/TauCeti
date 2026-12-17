@@ -24,11 +24,12 @@ plane into `S` (`TauCeti.Floer.continuous_pairOfPantsOutputSweep`,
 `TauCeti.Floer.pairOfPantsOutputSweep_mem_thricePuncturedSphereReal`), `1`-periodic in its second
 variable (`TauCeti.Floer.pairOfPantsOutputSweep_apply_add_one`), but not smooth at the heights `1`
 and `2` where the pieces meet. It stays at height at most `0` on the two input ends
-(`TauCeti.Floer.fst_positiveEndCoord_pairOfPantsOutputSweep_nonpos`). Composed with a map of the
-pair of pants, it is the cylinder traced by the core and the output end of that map, which does not
-see the map on the input ends beyond their circles at height `0`. Unlike the smooth chart
-`TauCeti.Floer.pairOfPantsOutputChart R` of the truncation `S_R`, it runs through the whole output
-end.
+(`TauCeti.Floer.fst_positiveEndCoord_pairOfPantsOutputSweep_nonpos`), and up to the height `2` it
+runs in the closed disc of radius `2` (`TauCeti.Floer.norm_symm_pairOfPantsOutputSweep_le`).
+Composed with a map of the pair of pants, it is the cylinder traced by the core and the output end
+of that map, which does not see the map on the input ends beyond their circles at height `0`.
+Unlike the smooth chart `TauCeti.Floer.pairOfPantsOutputChart R` of the truncation `S_R`, it runs
+through the whole output end.
 -/
 
 public section
@@ -80,6 +81,15 @@ theorem pairOfPantsOutputSweep_mem_thricePuncturedSphereReal (z : ℝ × ℝ) :
   · exact pairOfPantsCoreChart_mem_thricePuncturedSphereReal z
   · exact pairOfPantsOutputCylinder_mem_thricePuncturedSphereReal _
   · exact endChart_mem_thricePuncturedSphereReal (by simp; linarith)
+
+/-- Up to the height `2`, the output sweep runs in the closed disc of radius `2`: through the core
+chart, which lies in the truncation `S₀`, and through the output circle. -/
+theorem norm_symm_pairOfPantsOutputSweep_le {s : ℝ} (hs : s ≤ 2) (t : ℝ) :
+    ‖Complex.equivRealProdCLM.symm (pairOfPantsOutputSweep (s, t))‖ ≤ 2 := by
+  rcases le_or_gt s 1 with h₁ | h₁
+  · rw [pairOfPantsOutputSweep_mk_of_le_one h₁]
+    exact (mem_truncation_zero_iff.1 (pairOfPantsCoreChart_mem_preimage_truncation (s, t))).2.2
+  · rw [pairOfPantsOutputSweep_mk_of_mem_Ioc ⟨h₁, hs⟩, norm_symm_pairOfPantsOutputCylinder]
 
 /-- **The output sweep stays off the input ends**: it lies at height at most `0` on each input end
 `q ≠ ∞`, since the core chart and the output cylinder lie at height at most `0` on every end and
