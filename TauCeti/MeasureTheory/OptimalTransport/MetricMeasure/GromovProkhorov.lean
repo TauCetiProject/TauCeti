@@ -387,6 +387,19 @@ theorem gromovProkhorovEDist_triangle (μ : Measure X) (ν : Measure Y) (ρ : Me
 
 end Triangle
 
+/-- Two Dirac laws are at zero Gromov–Prokhorov distance, irrespective of their ambient spaces. -/
+@[simp] theorem gromovProkhorovEDist_dirac_dirac (x : X) (y : Y) :
+    gromovProkhorovEDist (Measure.dirac x) (Measure.dirac y) = 0 := by
+  have hx := gromovProkhorovEDist_map_eq_zero (μ := Measure.dirac ())
+    (T := fun _ : Unit ↦ x) isometry_subsingleton measurable_const.aemeasurable
+  have hy := gromovProkhorovEDist_map_eq_zero (μ := Measure.dirac ())
+    (T := fun _ : Unit ↦ y) isometry_subsingleton measurable_const.aemeasurable
+  simp only [Measure.map_dirac' measurable_const] at hx hy
+  apply nonpos_iff_eq_zero.mp
+  calc
+    _ ≤ _ := gromovProkhorovEDist_triangle (Measure.dirac x) (Measure.dirac ()) (Measure.dirac y)
+    _ = 0 := by rw [gromovProkhorovEDist_comm (Measure.dirac x), hx, hy, zero_add]
+
 /-- **Pushing forward along an isometry does not increase the distance.** This holds for the
 Gromov–Prokhorov distance to any measure, and no `OpensMeasurableSpace` assumption is needed on
 either space. -/

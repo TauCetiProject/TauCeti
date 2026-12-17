@@ -48,6 +48,10 @@ against exactly this metric.
   `InnerProductSpace.Core ℝ V`.
 * `TauCeti.SymplecticForm.abs_apply_le_norm_mul_norm`: when the inner product of `V` is the
   metric `ω(·, J ·)`, the symplectic form is bounded by it, `|ω(v, w)| ≤ ‖v‖ ‖w‖`.
+* `TauCeti.SymplecticForm.half_mul_norm_sq_le_apply` and
+  `TauCeti.SymplecticForm.exists_pos_closedBall_subset_forall_half_mul_norm_sq_le_apply`: for that
+  inner product, `ω` tames an operator within `1 / 2` of `J` with constant `1 / 2`, and so tames a
+  continuous field of operators equal to `J` at a point on a closed ball about it.
 * `TauCeti.SymplecticForm.norm_toContinuousBilinearMap_le_one`: for that inner product, the
   continuous bilinear map of `ω` has operator norm at most one.
 * `TauCeti.SymplecticForm.inner_apply_left_eq_of_apply_apply_eq_inner` and
@@ -289,6 +293,38 @@ theorem abs_apply_le_norm_mul_norm (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) (v w 
   rw [hω, abs_neg, ← hJ]
   exact abs_real_inner_le_norm v (J w)
 
+/-- **Operators near `J` are tamed.** If the inner product of `V` is the metric `ω(·, J ·)`, an
+operator `T` within `1 / 2` of `J` is tamed by `ω` with constant `1 / 2`, since
+`ω(v, T v) = ‖v‖² + ω(v, (T - J) v)`. -/
+theorem half_mul_norm_sq_le_apply (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) {T T₀ : V →L[ℝ] V}
+    (hT₀ : ∀ v, T₀ v = J v) (hT : ‖T - T₀‖ ≤ 1 / 2) (v : V) :
+    1 / 2 * ‖v‖ ^ 2 ≤ ω v (T v) := by
+  have hsplit : ω v (T v) = ‖v‖ ^ 2 + ω v ((T - T₀) v) := by
+    rw [sub_apply, hT₀, ← real_inner_self_eq_norm_sq, ← hg]
+    simp [map_sub]
+  have herr : |ω v ((T - T₀) v)| ≤ ‖v‖ * (1 / 2 * ‖v‖) :=
+    (abs_apply_le_norm_mul_norm hg _ _).trans (mul_le_mul_of_nonneg_left
+      (((T - T₀).le_opNorm v).trans (mul_le_mul_of_nonneg_right hT (norm_nonneg _)))
+      (norm_nonneg _))
+  rw [hsplit]
+  nlinarith [neg_abs_le (ω v ((T - T₀) v))]
+
+open Metric Topology in
+/-- **Taming near a point where a field is `J`.** If the inner product of `V` is the metric
+`ω(·, J ·)` and a field `J'` of operators, continuous at `p₁`, equals `J` there, then `ω` tames
+`J'` with constant `1 / 2` on a closed ball about `p₁` inside any given neighbourhood of `p₁`. -/
+theorem exists_pos_closedBall_subset_forall_half_mul_norm_sq_le_apply
+    (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) {X : Type*} [PseudoMetricSpace X] {J' : X → V →L[ℝ] V}
+    {p₁ : X} {S : Set X} (hS : S ∈ 𝓝 p₁) (hJ' : ContinuousAt J' p₁) (hJ'₁ : ∀ v, J' p₁ v = J v) :
+    ∃ r > 0, closedBall p₁ r ⊆ S ∧ ∀ p ∈ closedBall p₁ r, ∀ v, 1 / 2 * ‖v‖ ^ 2 ≤ ω v (J' p v) := by
+  obtain ⟨ε, hε, hεS⟩ :=
+    Metric.mem_nhds_iff.1 (Filter.inter_mem hS (tendsto_nhds.1 hJ' (1 / 2) (by norm_num)))
+  have hball : closedBall p₁ (ε / 2) ⊆ ball p₁ ε := closedBall_subset_ball (half_lt_self hε)
+  refine ⟨ε / 2, half_pos hε, fun p hp ↦ (hεS (hball hp)).1, fun p hp ↦
+    half_mul_norm_sq_le_apply hg hJ'₁ ?_⟩
+  have hd : ‖J' p - J' p₁‖ < 1 / 2 := by simpa [dist_eq_norm] using (hεS (hball hp)).2
+  exact hd.le
+
 /-- If the inner product of `V` is the metric `ω(·, J ·)`, then the continuous bilinear map of
 `ω` has operator norm at most one. -/
 theorem norm_toContinuousBilinearMap_le_one [T2Space V] [FiniteDimensional ℝ V]
@@ -401,24 +437,12 @@ theorem symplecticForm_compatible {J : AlmostComplexStructure V}
 
 /-- **Operators near an orthogonal complex structure are tamed.** An operator `T` within `1 / 2`
 of an orthogonal complex structure `J` is tamed with constant `1 / 2` by the symplectic form
-`⟪J ·, ·⟫`, since `⟪J v, T v⟫ = ‖v‖² + ⟪J v, (T - J) v⟫`. -/
+`⟪J ·, ·⟫`, whose metric `⟪J ·, J ·⟫` is the inner product. -/
 theorem half_mul_norm_sq_le_symplecticForm_apply {J : AlmostComplexStructure V}
     (hJ : ∀ v w, ⟪J v, J w⟫ = ⟪v, w⟫) {T T₀ : V →L[ℝ] V} (hT₀ : ∀ v, T₀ v = J v)
     (hT : ‖T - T₀‖ ≤ 1 / 2) (v : V) :
-    1 / 2 * ‖v‖ ^ 2 ≤ J.symplecticForm hJ v (T v) := by
-  have hJv : ‖J v‖ = ‖v‖ := by
-    rw [← sq_eq_sq₀ (norm_nonneg _) (norm_nonneg _), ← real_inner_self_eq_norm_sq,
-      ← real_inner_self_eq_norm_sq, hJ]
-  have herr : |⟪J v, (T - T₀) v⟫| ≤ ‖v‖ * (1 / 2 * ‖v‖) := by
-    refine (abs_real_inner_le_norm _ _).trans ?_
-    rw [hJv]
-    gcongr
-    exact ((T - T₀).le_opNorm v).trans (mul_le_mul_of_nonneg_right hT (norm_nonneg _))
-  have hsplit : J.symplecticForm hJ v (T v) = ‖v‖ ^ 2 + ⟪J v, (T - T₀) v⟫ := by
-    rw [symplecticForm_apply, sub_apply, hT₀, inner_sub_right, hJ, real_inner_self_eq_norm_sq]
-    ring
-  rw [hsplit]
-  nlinarith [neg_abs_le ⟪J v, (T - T₀) v⟫]
+    1 / 2 * ‖v‖ ^ 2 ≤ J.symplecticForm hJ v (T v) :=
+  SymplecticForm.half_mul_norm_sq_le_apply (fun v w ↦ by rw [symplecticForm_apply, hJ]) hT₀ hT v
 
 end AlmostComplexStructure
 

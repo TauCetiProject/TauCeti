@@ -7,9 +7,10 @@ module
 
 public import Mathlib.NumberTheory.NumberField.AdeleRing
 public import Mathlib.Topology.Algebra.IsOpenUnits
-public import TauCeti.NumberTheory.NumberField.InfinitePlace.Completion.Real
+public import TauCeti.NumberTheory.NumberField.Global.Adeles.InfinitePlace
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Basic
 public import TauCeti.Topology.Homeomorph.Pi
+import TauCeti.Analysis.Real.Sqrt
 
 /-!
 # Topology of the adele ring of a number field
@@ -53,7 +54,8 @@ mixed space, the infinite component of the principal adele of `x ∈ K` is the m
 
 For any field `E`, `TauCeti.invSqrtTwo E` is the infinite adele with component `1/√2` at every
 infinite place (via `NumberField.InfinitePlace.Completion.ofReal`), satisfying
-`2 * (invSqrtTwo E * invSqrtTwo E) = 1` (`TauCeti.two_mul_invSqrtTwo_mul_self`).
+`2 * (invSqrtTwo E * invSqrtTwo E) = 1` (`TauCeti.two_mul_invSqrtTwo_mul_self`). It is the real
+infinite adele `TauCeti.infiniteAdeleOfReal E (√2)⁻¹`.
 -/
 
 public section
@@ -68,9 +70,10 @@ places. -/
 instance InfiniteAdeleRing.instT2Space : T2Space (InfiniteAdeleRing K) :=
   inferInstanceAs <| T2Space ((v : InfinitePlace K) → v.Completion)
 
-/-- The infinite adele ring has open units with continuous inversion, as a finite product of the
-completions at the infinite places, which are fields. -/
-instance InfiniteAdeleRing.instIsOpenUnits [NumberField K] : IsOpenUnits (InfiniteAdeleRing K) :=
+/-- When there are finitely many infinite places, the infinite adele ring has open units with
+continuous inversion, as a finite product of fields. -/
+instance InfiniteAdeleRing.instIsOpenUnits [Finite (InfinitePlace K)] :
+    IsOpenUnits (InfiniteAdeleRing K) :=
   inferInstanceAs <| IsOpenUnits ((v : InfinitePlace K) → v.Completion)
 
 open scoped Classical in
@@ -450,28 +453,28 @@ section InvSqrtTwo
 
 variable (E : Type*) [Field E]
 
-/-- The infinite adele `1/√2` of a field `E`: at every infinite place `w`, its component is the
-image of `(√2)⁻¹` under `NumberField.InfinitePlace.Completion.ofReal w`. -/
-noncomputable def invSqrtTwo : InfiniteAdeleRing E := fun w ↦
-  InfinitePlace.Completion.ofReal w (√2)⁻¹
+/-- The infinite adele `1/√2` of a field `E`: the real infinite adele of `(√2)⁻¹`, whose component
+at every infinite place `w` is the image of `(√2)⁻¹` under
+`NumberField.InfinitePlace.Completion.ofReal w`. -/
+noncomputable def invSqrtTwo : InfiniteAdeleRing E := infiniteAdeleOfReal E (√2)⁻¹
+
+/-- The infinite adele `1/√2` is the real infinite adele of `1/√2`. -/
+theorem invSqrtTwo_eq_infiniteAdeleOfReal : invSqrtTwo E = infiniteAdeleOfReal E (√2)⁻¹ :=
+  -- This is the definition.
+  (rfl)
 
 /-- The component of `invSqrtTwo E` at an infinite place `w`, read in `ℂ` through `w`, is
 `1/√2`. -/
 @[simp]
 theorem extensionEmbedding_invSqrtTwo (w : InfinitePlace E) :
-    InfinitePlace.Completion.extensionEmbedding w (invSqrtTwo E w) = ((√2)⁻¹ : ℝ) :=
-  InfinitePlace.Completion.extensionEmbedding_ofReal w (√2)⁻¹
+    InfinitePlace.Completion.extensionEmbedding w (invSqrtTwo E w) = ((√2)⁻¹ : ℝ) := by
+  rw [← infiniteAdeleToComplex_apply, invSqrtTwo_eq_infiniteAdeleOfReal,
+    infiniteAdeleToComplex_infiniteAdeleOfReal]
 
 /-- **`2 · r · r = 1`** for the infinite adele `r = 1/√2`. -/
 theorem two_mul_invSqrtTwo_mul_self : 2 * (invSqrtTwo E * invSqrtTwo E) = 1 := by
-  have hreal : (2 : ℝ) * ((√2)⁻¹ * (√2)⁻¹) = 1 := by
-    rw [← mul_inv, Real.mul_self_sqrt zero_le_two, mul_inv_cancel₀ two_ne_zero]
-  funext w
-  have h1 : (1 : InfiniteAdeleRing E) w = 1 :=
-    map_one (Pi.evalRingHom (fun v : InfinitePlace E ↦ v.Completion) w)
-  rw [InfiniteAdeleRing.mul_apply, InfiniteAdeleRing.ofNat_apply, InfiniteAdeleRing.mul_apply, h1,
-    invSqrtTwo, ← map_mul, ← map_ofNat (InfinitePlace.Completion.ofReal w), ← map_mul, hreal,
-    map_one]
+  have h := Real.map_inv_sqrt_sq_mul (infiniteAdeleOfReal E) (zero_lt_two' ℝ)
+  rwa [map_ofNat, sq, mul_comm, ← invSqrtTwo_eq_infiniteAdeleOfReal] at h
 
 end InvSqrtTwo
 

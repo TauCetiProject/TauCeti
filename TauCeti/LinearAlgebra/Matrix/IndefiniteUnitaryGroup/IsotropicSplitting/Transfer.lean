@@ -18,14 +18,17 @@ elements.
 
 * **Base change** (`TauCeti.IsotropicSplitting.map`): a ring homomorphism `f : R →+* S` commuting
   with the involutions carries `D` to the splitting `(k.map f, l.map f, ι.map f)` of `A.map f` over
-  `A₀.map f`. Its Levi element of `(f a, f g₀)` is `f (m(a, g₀))`
-  (`TauCeti.IsotropicSplitting.val_levi_map`), and its unipotent element of `(f c, f b)` is
-  `f (n(c, b))` (`TauCeti.IsotropicSplitting.val_unipotent_map`).
+  `A₀.map f`, whose coordinates are the images of the coordinates of `D`
+  (`TauCeti.IsotropicSplitting.map_kCoord`, `map_lCoord`, `map_ιCoord`). Its Levi element of
+  `(f a, f g₀)` is `f (m(a, g₀))` (`TauCeti.IsotropicSplitting.val_levi_map`), and its unipotent
+  element of `(f c, f b)` is `f (n(c, b))` (`TauCeti.IsotropicSplitting.val_unipotent_map`).
 * **Pullback by frames** (`TauCeti.IsotropicSplitting.pullback`): if invertible matrices `x` and
   `x₀` pull the forms back, `x* A x = B` and `x₀* A₀ x₀ = B₀`, then `(x⁻¹ k, x⁻¹ l, x⁻¹ ι x₀)` is a
-  splitting of `B` over `B₀`. Its Levi element of `(a, x₀⁻¹ g₀ x₀)` is `x⁻¹ m(a, g₀) x`
-  (`TauCeti.IsotropicSplitting.val_levi_pullback`), and its unipotent element of `(x₀⁻¹ c, b)` is
-  `x⁻¹ n(c, b) x` (`TauCeti.IsotropicSplitting.val_unipotent_pullback`).
+  splitting of `B` over `B₀`, with coordinates `kCoord x`, `lCoord x` and `x₀⁻¹ ιCoord x`
+  (`TauCeti.IsotropicSplitting.pullback_kCoord`, `pullback_lCoord`, `pullback_ιCoord`). Its Levi
+  element of `(a, x₀⁻¹ g₀ x₀)` is `x⁻¹ m(a, g₀) x` (`TauCeti.IsotropicSplitting.val_levi_pullback`),
+  and its unipotent element of `(x₀⁻¹ c, b)` is `x⁻¹ n(c, b) x`
+  (`TauCeti.IsotropicSplitting.val_unipotent_pullback`).
 
 Together they give the adelic frames of a rational splitting of a hermitian space with an adelic
 frame `x`: base change from the number field to the adeles, then pullback by `x`.
@@ -88,6 +91,24 @@ theorem map_l : (D.map hf).l = D.l.map f :=
 @[simp]
 theorem map_ι : (D.map hf).ι = D.ι.map f :=
   (rfl)
+
+/-- The coordinate along `k` of the base change is the image of the coordinate along `k`. -/
+@[simp]
+theorem map_kCoord : (D.map hf).kCoord = D.kCoord.map f := by
+  rw [kCoord_def, kCoord_def, map_l, Matrix.map_mul, conjTranspose_map _ hf]
+
+/-- The coordinate along `l` of the base change is the image of the coordinate along `l`. -/
+@[simp]
+theorem map_lCoord : (D.map hf).lCoord = D.lCoord.map f := by
+  rw [lCoord_def, lCoord_def, map_k, Matrix.map_mul, conjTranspose_map _ hf]
+
+/-- The coordinate along the core of the base change is the image of the coordinate along the
+core. -/
+@[simp]
+theorem map_ιCoord : (D.map hf).ιCoord = D.ιCoord.map f := by
+  rw [ιCoord_def, ιCoord_def, map_ι, ← conjTranspose_map _ hf,
+    (inv_eq_right_inv (GeneralLinearGroup.coe_map_mul_map_inv f D.isUnit_core.unit) :
+      (A₀.map f)⁻¹ = A₀⁻¹.map f), Matrix.map_mul, Matrix.map_mul]
 
 variable [DecidableEq n]
 
@@ -194,6 +215,29 @@ theorem pullback_l : (D.pullback hx hx₀).l = (x : Matrix n n R)⁻¹ * D.l :=
 theorem pullback_ι :
     (D.pullback hx hx₀).ι = (x : Matrix n n R)⁻¹ * (D.ι * (x₀ : Matrix n₀ n₀ R)) :=
   (rfl)
+
+/-- The coordinate along `k` of the pullback is `kCoord x`. -/
+@[simp]
+theorem pullback_kCoord : (D.pullback hx hx₀).kCoord = D.kCoord * (x : Matrix n n R) := by
+  rw [kCoord_def, kCoord_def, pullback_l, conjTranspose_inv_mul_mul hx]
+
+/-- The coordinate along `l` of the pullback is `lCoord x`. -/
+@[simp]
+theorem pullback_lCoord : (D.pullback hx hx₀).lCoord = D.lCoord * (x : Matrix n n R) := by
+  rw [lCoord_def, lCoord_def, pullback_k, conjTranspose_inv_mul_mul hx]
+
+/-- The coordinate along the core of the pullback is `x₀⁻¹ ιCoord x`. -/
+@[simp]
+theorem pullback_ιCoord :
+    (D.pullback hx hx₀).ιCoord = (x₀ : Matrix n₀ n₀ R)⁻¹ * D.ιCoord * (x : Matrix n n R) := by
+  -- Both are the solution `X` of `B₀ X = (x⁻¹ ι x₀)ᴴ B`, and `B₀` is invertible.
+  refine mul_right_injective_of_inv _ _ (nonsing_inv_mul _
+    ((isUnit_iff_isUnit_det _).1 (D.pullback hx hx₀).isUnit_core)) ?_
+  dsimp only
+  rw [← conjTranspose_ι_mul, pullback_ι, conjTranspose_inv_mul_mul hx, ← hx₀, conjTranspose_mul,
+    star_eq_conjTranspose]
+  simp only [Matrix.mul_assoc, conjTranspose_ι_mul_mul,
+    mul_nonsing_inv_cancel_left _ _ (isUnits_det_units x₀)]
 
 /-- The **Levi elements of a pullback** are the conjugates of the Levi elements: for
 `g₀' = x₀⁻¹ g₀ x₀`, the Levi element of `(a, g₀')` is `x⁻¹ m(a, g₀) x`. -/

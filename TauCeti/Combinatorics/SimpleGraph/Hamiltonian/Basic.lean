@@ -19,6 +19,8 @@ cycle, and show that being Hamiltonian is invariant under graph isomorphism.
   vertex of a nontrivial Hamiltonian path gives a Hamiltonian path on the remaining vertices.
 * `SimpleGraph.Walk.IsHamiltonianCycle.exists_isHamiltonian_walk_induce_ne`: deleting the base
   vertex of a Hamiltonian cycle gives a Hamiltonian path on the remaining vertices.
+* `SimpleGraph.Embedding.exists_isHamiltonian_walk_of_range_eq_compl`: a graph embedded onto all
+  but one vertex of a nontrivial Hamiltonian graph has a Hamiltonian path.
 * `SimpleGraph.Iso.isHamiltonian_iff`: isomorphic graphs are Hamiltonian together.
 -/
 
@@ -69,6 +71,21 @@ theorem IsHamiltonianCycle.exists_isHamiltonian_walk_induce_ne
   exact ⟨a, b, q, hq⟩
 
 end Walk
+
+omit [Fintype V] in
+/-- A graph embedded onto all but one vertex of a nontrivial Hamiltonian graph has a Hamiltonian
+path, obtained by deleting the omitted vertex from a Hamiltonian cycle. -/
+theorem Embedding.exists_isHamiltonian_walk_of_range_eq_compl
+    {W : Type*} [Fintype W] [DecidableEq W] [Nontrivial W] {H : SimpleGraph W}
+    (f : G ↪g H) {v : W} (hf : Set.range f = {v}ᶜ) (hH : H.IsHamiltonian) :
+    ∃ (a b : V) (p : G.Walk a b), p.IsHamiltonian := by
+  classical
+  let e : G ≃g H.induce {v}ᶜ := by
+    rw [← hf]
+    exact f.isoInduceRange
+  obtain ⟨p, hp⟩ := hH.exists_isHamiltonianCycle v
+  obtain ⟨a, b, q, hq⟩ := hp.exists_isHamiltonian_walk_induce_ne
+  exact ⟨e.symm a, e.symm b, q.map e.symm.toHom, hq.map e.symm.bijective⟩
 
 /-- Isomorphic graphs are Hamiltonian together. -/
 theorem Iso.isHamiltonian_iff {W : Type*} [Fintype W] [DecidableEq W] {H : SimpleGraph W}

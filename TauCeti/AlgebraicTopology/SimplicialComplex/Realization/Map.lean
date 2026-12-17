@@ -76,7 +76,7 @@ theorem map_apply (x : StandardSimplex σ) (f : α → β) (b : β) :
   classical
   rw [map_val, Finsupp.mapDomain_apply, Finsupp.sum_of_support_subset x.val
     (StandardSimplex.support_subset x)]
-  all_goals simp [Finsupp.single_apply]
+  all_goals simp [Finsupp.single_apply, eq_comm]
 
 /-- Affine pushforward between closed simplices is continuous for their coordinate topologies. -/
 theorem continuous_map (f : α → β) :

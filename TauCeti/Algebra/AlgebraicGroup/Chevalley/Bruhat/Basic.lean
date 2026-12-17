@@ -87,6 +87,17 @@ theorem bruhatCell_weylProjection (n : D.weylSubgroup K) :
       DoubleCoset.doubleCoset (n : D.points K) (D.borelSubgroup K) (D.borelSubgroup K) :=
   D.bruhatCell_eq_doubleCoset_of_weylProjection_eq K rfl
 
+variable {K} in
+/-- Extension of scalars sends each Bruhat cell into the cell with the same Weyl index. -/
+theorem map_mem_bruhatCell {L : Type*} [Field L] (f : K →+* L) {g : D.points K}
+    {w : (t.simplyConnectedRootDatum ht).weylGroup} (hg : g ∈ D.bruhatCell K w) :
+    (D.pointsPresentation K).map (D.pointsPresentation L) f g ∈ D.bruhatCell L w := by
+  obtain ⟨n, rfl⟩ := D.weylProjection_surjective K w
+  rw [bruhatCell_weylProjection] at hg
+  rw [← D.weylProjection_weylSubgroupMap K f n, bruhatCell_weylProjection, coe_weylSubgroupMap]
+  have hB := Subgroup.map_le_iff_le_comap.mp (D.map_borelSubgroup_le K f)
+  exact DoubleCoset.map_mem_doubleCoset _ (fun _ hx => hB hx) (fun _ hx => hB hx) hg
+
 /-- Every Weyl lift `n : D.weylSubgroup K` belongs to the Bruhat cell of `D.weylProjection K n`.
 -/
 theorem mem_bruhatCell_weylProjection (n : D.weylSubgroup K) :

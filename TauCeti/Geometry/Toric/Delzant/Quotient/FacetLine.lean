@@ -143,7 +143,7 @@ theorem prod_facetCharacter_zpow_eq_one (hi : IsIntegralLattice i) (m : N →+ �
     (map_sum Circle.expHom (fun j ↦ (m (u j) : ℝ) * -t j) Finset.univ)
   simp only [Circle.expHom_apply, Function.comp_apply, toMul_sum, toMul_ofMul] at hprod
   simp only [prod_apply, ContinuousMonoidHom.zpow_apply,
-    ContinuousMonoidHom.one_toFun, facetCharacter_apply, hθ', torusCoordinateCharacter_ofAdd_coe,
+    one_apply, facetCharacter_apply, hθ', torusCoordinateCharacter_ofAdd_coe,
     ← Circle.exp_intCast_mul]
   rw [← hprod, hsum, Circle.exp_int_mul_two_pi]
 
@@ -343,7 +343,7 @@ theorem facetSection_eq_zero_iff
   induction q using Quotient.inductionOn with | h x => ?_
   rw [hΔ.facetSection_mk_eq_zero_iff hi, DelzantQuotient.homeomorphOrbitRelQuotient_symm_mk,
     DelzantQuotient.reducedMomentMap_mk_apply]
-  simp [Complex.ext_iff, add_eq_zero_iff_of_nonneg, sq_nonneg]
+  simp
 
 end IsDelzant
 

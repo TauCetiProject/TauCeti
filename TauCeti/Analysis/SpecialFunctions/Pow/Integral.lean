@@ -20,6 +20,10 @@ import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 -- `setLIntegral_comp_preimage_of_map_eq_smul`, used only inside the proof of
 -- `TauCeti.setLIntegral_comp_mul_left_mul_rpow`.
 import TauCeti.MeasureTheory.Integral.Average.ChangeOfVariables
+-- `TauCeti.MeasureTheory.Integral.Lebesgue.Basic` is imported privately: it supplies
+-- `exists_measurable_le_lintegral_rpow_eq`, used only inside the proof of
+-- `MeasureTheory.Measure.lintegral_rpow_le_lintegral_meas_ofReal_lt_mul`.
+import TauCeti.MeasureTheory.Integral.Lebesgue.Basic
 
 /-!
 # Lower integrals of a real power, and the layer cake formula in `ℝ≥0∞`
@@ -744,14 +748,9 @@ theorem _root_.MeasureTheory.Measure.lintegral_rpow_le_lintegral_meas_ofReal_lt_
     (ν : Measure β) {u : β → ℝ≥0∞} {p : ℝ} (hp : 0 < p) :
     ∫⁻ x, u x ^ p ∂ν ≤ ENNReal.ofReal p *
       ∫⁻ t in Ioi (0 : ℝ), ν {x | ENNReal.ofReal t < u x} * ENNReal.ofReal (t ^ (p - 1)) := by
-  obtain ⟨g, hg, hgu, hint⟩ := exists_measurable_le_lintegral_eq ν (fun x ↦ u x ^ p)
-  let v := fun x ↦ g x ^ p⁻¹
-  have hv : Measurable v := hg.pow_const _
-  have hpow (x) : v x ^ p = g x := by simp [v, ← ENNReal.rpow_mul, hp.ne']
-  have hle (x) : v x ≤ u x :=
-    (ENNReal.rpow_le_rpow_iff hp).1 ((hpow x).trans_le (hgu x))
+  obtain ⟨v, hv, hle, hint⟩ := exists_measurable_le_lintegral_rpow_eq (μ := ν) u hp.le
   calc
-    ∫⁻ x, u x ^ p ∂ν = ∫⁻ x, v x ^ p ∂ν := by simpa only [hpow] using hint
+    ∫⁻ x, u x ^ p ∂ν = ∫⁻ x, v x ^ p ∂ν := hint
     _ = _ := lintegral_rpow_eq_lintegral_meas_ofReal_lt_mul ν hv.aemeasurable hp
     _ ≤ _ := by
       gcongr ENNReal.ofReal p * ?_

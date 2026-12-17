@@ -98,8 +98,8 @@ theorem d_characterCochain (χ : continuousZModDual p G) :
   apply Subtype.ext
   ext g₀ g₁ g₂
   rw [homogeneousCochains.d_one_apply, characterCochain_apply, characterCochain_apply,
-    characterCochain_apply, ← map_sub, ← map_sub, Submodule.coe_zero, ContinuousMap.zero_apply,
-    ContinuousMap.zero_apply, ContinuousMap.zero_apply, ← map_zero (trivialFpEquiv p G).symm]
+    characterCochain_apply, ← map_sub, ← map_sub, Submodule.coe_zero, zero_apply,
+    zero_apply, zero_apply, ← map_zero (trivialFpEquiv p G).symm]
   congr 1
   have h : Additive.toMul χ (g₀⁻¹ * g₂) =
       Additive.toMul χ (g₀⁻¹ * g₁) * Additive.toMul χ (g₁⁻¹ * g₂) := by

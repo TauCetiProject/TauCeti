@@ -270,7 +270,7 @@ theorem IsColumnReduced.cornerRank_eq_card {R : Matrix (Fin m) (Fin n) 𝕜} (hR
     (i j : ℕ) :
     cornerRank R i j = #{l : Fin n | l.val < j ∧ ∃ k : Fin m, i ≤ k.val ∧ low R l = k} := by
   have hf : StrictMono (Subtype.val : {a : Fin m // i ≤ a.val} → Fin m) :=
-    Subtype.strictMono_coe _
+    Subtype.val_strictMono _
   have hup : IsUpperSet (Set.range (Subtype.val : {a : Fin m // i ≤ a.val} → Fin m)) := by
     rintro a b hab ⟨a', rfl⟩
     exact ⟨⟨b, a'.property.trans (Fin.le_iff_val_le_val.mp hab)⟩, rfl⟩

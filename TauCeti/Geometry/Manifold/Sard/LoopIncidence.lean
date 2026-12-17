@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Manifold.Sard.Transversality
+public import TauCeti.Geometry.Manifold.Sard.Transversality.Basic
 
 /-!
 # Generic loops meet a family of surfaces in codimension one

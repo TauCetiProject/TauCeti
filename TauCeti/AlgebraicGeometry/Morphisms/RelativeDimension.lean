@@ -11,6 +11,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Flat
 public import Mathlib.AlgebraicGeometry.Morphisms.QuasiFinite
 public import Mathlib.AlgebraicGeometry.Noetherian
 public import Mathlib.RingTheory.Valuation.ValuationRing
+public import TauCeti.AlgebraicGeometry.Scheme.CodimensionOnePoint
 public import TauCeti.AlgebraicGeometry.Scheme.KrullDimension
 public import TauCeti.RingTheory.KrullDimension.Fiber
 import Mathlib.RingTheory.Flat.TorsionFree
@@ -412,6 +413,21 @@ theorem coheight_le_of_relativeDimensionLE_of_field {K : Type u} [Field K]
     (f : X ⟶ Spec (.of K)) [RelativeDimensionLE d f] (x : X) : Order.coheight x ≤ d := by
   exact_mod_cast (coheight_le_topologicalKrullDim x).trans
     ((relativeDimensionLE_iff_of_field f).mp inferInstance)
+
+/-- A codimension-one point of a scheme of dimension at most one over a field is closed. -/
+theorem CodimensionOnePoint.isClosed_singleton_of_relativeDimensionLE {K : Type u} [Field K]
+    (x : CodimensionOnePoint X) (f : X ⟶ Spec (.of K)) [RelativeDimensionLE 1 f] :
+    IsClosed {(x : X)} :=
+  isClosed_singleton_of_forall_coheight_le_one_of_coheight_eq_one
+    (coheight_le_of_relativeDimensionLE_of_field (d := 1) f) x.property
+
+/-- In relative dimension at most one over a field, a codimension-one point cannot
+specialize to a distinct point. -/
+theorem CodimensionOnePoint.not_specializes_of_ne_of_relativeDimensionLE {K : Type u} [Field K]
+    (y : CodimensionOnePoint X) (f : X ⟶ Spec (.of K)) [RelativeDimensionLE 1 f]
+    {x : X} (h : (y : X) ≠ x) : ¬ (y : X) ⤳ x := by
+  rw [specializes_iff_mem_closure, (y.isClosed_singleton_of_relativeDimensionLE f).closure_eq]
+  exact Ne.symm h
 
 end AlgebraicGeometry
 

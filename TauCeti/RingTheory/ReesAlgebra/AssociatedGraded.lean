@@ -206,9 +206,11 @@ variable (I)
 
 /-- The kernel of the symbol map `R[It] → gr_I R` is the extended ideal `I R[It]`. -/
 theorem ker_toAssociatedGraded :
-    RingHom.ker (toAssociatedGraded I) = I.map (algebraMap R (reesAlgebra I)) := by
+    RingHom.ker (toAssociatedGraded I : reesAlgebra I →+* I.AssociatedGraded) =
+      I.map (algebraMap R (reesAlgebra I)) := by
   ext f
-  rw [RingHom.mem_ker, toAssociatedGraded_eq_zero_iff, mem_map_algebraMap_reesAlgebra_iff]
+  rw [RingHom.mem_ker, RingHom.coe_coe, toAssociatedGraded_eq_zero_iff,
+    mem_map_algebraMap_reesAlgebra_iff]
 
 /-- Every element of `gr_I R` is the symbol of a Rees polynomial. -/
 theorem toAssociatedGraded_surjective : Function.Surjective (toAssociatedGraded I) := by

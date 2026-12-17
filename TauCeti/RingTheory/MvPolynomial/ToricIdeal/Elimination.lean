@@ -47,7 +47,8 @@ all relations of the monomial map, over an arbitrary commutative coefficient rin
 theorem toricIdeal_eq_comap_graph (a : ι → σ →₀ ℕ) :
     toricIdeal R a =
       (Ideal.span (Set.range fun i ↦ X (Sum.inr i) -
-        rename Sum.inl (monomial (a i) (1 : R)))).comap (rename (R := R) Sum.inr) := by
+        rename Sum.inl (monomial (a i) (1 : R)))).comap
+        (rename (R := R) (Sum.inr : ι → σ ⊕ ι)) := by
   rw [toricIdeal_eq_ker_aeval_monomial, ker_aeval_eq_comap_graph]
 
 end TauCeti

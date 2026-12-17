@@ -59,6 +59,8 @@ the lists.
   (`TauCeti.transversalCheck_eq_true_of_sortedTransversalCheck`).
 * `Subgroup.prod_length_le_natCard_of_transversalCheck`: the lower bound from the transversal
   check.
+* `Subgroup.isPretransitive_of_transversalCheck`: transitivity on a finite type from a first list
+  that is as long as the type.
 * `Subgroup.natCard_eq_prod_length_of_siftCheck`, `Subgroup.stabilizerChain_eq_bot_of_siftCheck`:
   the same conclusions from these checks and a list of generators of `H` that sift.
 
@@ -393,6 +395,18 @@ theorem prod_length_le_natCard_of_transversalCheck [Finite H] (hT : ∀ i < k, �
   prod_length_le_natCard
     (fun i hi r hr ↦ mem_stabilizerChain_of_transversalCheck (hT i hi r hr) htrans hi hr)
     fun i hi ↦ (TauCeti.transversalCheck_eq_true_iff.1 htrans i hi).2.2
+
+omit [DecidableEq G] in
+/-- **Transitivity from the transversal check.** If the lists `T 0, …, T (k - 1)` with `k ≠ 0`
+pass the check, the elements of `T 0` belong to `H`, and `T 0` has at least as many elements as
+the finite type `α`, then `H` is transitive on `α`: the images of `b 0` under `T 0` are distinct
+points of the orbit of `b 0`, so this orbit is all of `α`. -/
+theorem isPretransitive_of_transversalCheck [Finite α] (hk : k ≠ 0) (hT : ∀ r ∈ T 0, r ∈ H)
+    (htrans : TauCeti.transversalCheck b T k = true) (hcard : Nat.card α ≤ (T 0).length) :
+    IsPretransitive H α :=
+  (isPretransitive_iff_orbit_eq_univ (b 0)).2 <| (Set.eq_univ_iff_ncard _).2 <|
+    (Set.ncard_le_card _).antisymm <| hcard.trans <| length_le_ncard_orbit hT
+      (TauCeti.transversalCheck_eq_true_iff.1 htrans 0 (Nat.pos_of_ne_zero hk)).2.2
 
 /-- The hypotheses of `natCard_eq_prod_length_of_sift` other than the generation of `H`, from the
 finite checks `TauCeti.transversalCheck` and `TauCeti.siftCheck` and the memberships of the listed

@@ -469,7 +469,7 @@ inner product**: `⟨h_μ, m_ν⟩ = δ_(μν)` for partitions `μ` and `ν` of 
 theorem stableHallInner_stableHsymmPart_stableMsymm (μ ν : n.Partition) :
     stableHallInner R n (stableHsymmPart R μ) (stableMsymm R ν) = if μ = ν then 1 else 0 := by
   rw [stableHallInner_stableHsymmPart_left, ← stableMsymmBasis_apply, Module.Basis.repr_self,
-    Finsupp.single_eq_pi_single, Pi.single_apply]
+    Finsupp.coe_single, Pi.single_apply]
 
 /-- **The elementary products and the forgotten symmetric functions are dual for the Hall inner
 product**: `⟨e_μ, f_ν⟩ = δ_(μν)` for partitions `μ` and `ν` of `n`, the image under the isometry

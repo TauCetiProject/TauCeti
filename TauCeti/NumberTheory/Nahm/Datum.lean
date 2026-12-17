@@ -114,6 +114,18 @@ theorem quadraticExponent_smul (c : K) (x : ι → K) :
   simp only [quadraticExponent_def, mulVec_smul, dotProduct_smul, smul_dotProduct, smul_eq_mul]
   ring
 
+/-- Scaling a quadratic exponent by `c` and subtracting `b` times the coordinate sum gives a
+quadratic exponent again: `c Q(x) - b ∑ i, x i` is the quadratic exponent of `(c A, c B - b, c C)`.
+-/
+theorem mul_quadraticExponent_sub_mul_sum (c b : K) (x : ι → K) :
+    c * quadraticExponent A B C x - b * ∑ i, x i =
+      quadraticExponent (c • A) (c • B - fun _ ↦ b) (c * C) x := by
+  rw [quadraticExponent_def, quadraticExponent_def, Matrix.smul_mulVec, dotProduct_smul,
+    sub_dotProduct, smul_dotProduct, smul_eq_mul, smul_eq_mul]
+  have : (fun _ : ι ↦ b) ⬝ᵥ x = b * ∑ i, x i := by simp [dotProduct, Finset.mul_sum]
+  rw [this]
+  ring
+
 /-- Transposing `A` does not change the quadratic exponent. -/
 @[simp]
 theorem quadraticExponent_transpose (x : ι → K) :

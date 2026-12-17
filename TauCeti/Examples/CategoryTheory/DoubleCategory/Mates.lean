@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Coherence
+public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.TriplePasting
 public import TauCeti.Examples.CategoryTheory.Bicategory.Free
 
 /-!
@@ -26,9 +27,10 @@ without assuming `CategoryTheory.Bicategory.Strict`.
   rebracketing via `Prefunctor.rebracketIso`, and length-three vertical associator compatibility
   in `FreeBicategory (Quiver.SingleObj Unit)`, where neither horizontal composition nor vertical
   adjunction composition is strictly associative.
-* Triple horizontal pasting associativity, `2 × 2` middle-four interchange grids, arbitrary-path
-  horizontal and vertical concatenation comparison evaluation and mates preservation, and four-sided
-  boundary reduction under mates in the free loop bicategory.
+* Triple horizontal pasting associativity, triple horizontal and vertical pasting with explicit
+  concatenation comparisons, `2 × 2` middle-four interchange grids, arbitrary-path horizontal
+  and vertical concatenation comparison evaluation and mates preservation, and four-sided boundary
+  reduction under mates in the free loop bicategory.
 -/
 
 public section
@@ -433,6 +435,122 @@ example
       (rightAdjointDoubleCategory.representation FreeLoop).reduceCellEquiv _ _ _ _
         ((representedMatesDoubleIso FreeLoop).hom.map α) :=
   rightAdjointDoubleCategory.mates_map_reduceCellEquiv_heq α
+
+/-- Right-associated triple horizontal pasting on `[loop]` in `FreeLoop` respects the non-strict
+concatenation comparison `(α_ loop loop loop)` under taking mates. -/
+theorem freeLoop_tripleHComp_concatenation_mates
+    (α β γ : (leftAdjointDoubleCategory FreeLoop).Cell
+      loop.toPath loop.toPath
+      (@Quiver.Hom.toPath FreeLoop (adjunctionQuiver FreeLoop) _ _ idAdj)
+      (@Quiver.Hom.toPath FreeLoop (adjunctionQuiver FreeLoop) _ _ idAdj)) :
+    (representedMatesDoubleIso FreeLoop).hom.map
+        ((leftAdjointDoubleCategory FreeLoop).hComp α
+          ((leftAdjointDoubleCategory FreeLoop).hComp β γ)) =
+      idAdj.r ◁ (α_ loop loop loop).hom ≫
+        CategoryTheory.Bicategory.rightAdjointSquare.vcomp
+          ((representedMatesDoubleIso FreeLoop).hom.map α)
+          (CategoryTheory.Bicategory.rightAdjointSquare.vcomp
+            ((representedMatesDoubleIso FreeLoop).hom.map β)
+            ((representedMatesDoubleIso FreeLoop).hom.map γ)) ≫
+        (α_ loop loop loop).inv ▷ idAdj.r := by
+  simp only [representedMatesDoubleIso_hom_map]
+  rw [rightAdjointDoubleCategory.mates_map_hComp_hComp_right]
+  have he : Quiver.Path.evalComp loop.toPath (loop.toPath.cons loop) =
+      α_ loop loop loop :=
+    Quiver.Path.evalComp_cons_toPath_cons Quiver.Path.nil loop loop loop
+  have he' : Quiver.Path.evalComp loop.toPath loop.toPath = Iso.refl (loop ≫ loop) :=
+    (Quiver.Path.evalComp_toPath loop.toPath loop).trans
+      (Quiver.Path.evalCons_cons Quiver.Path.nil loop loop)
+  -- Normalize the two `evalComp` comparisons on `[loop]` and `[loop, loop]`.
+  erw [he, he']
+  let δ : idAdj.r ≫ (loop ≫ loop ≫ loop) ⟶ (loop ≫ loop ≫ loop) ≫ idAdj.r :=
+    CategoryTheory.Bicategory.rightAdjointSquare.vcomp
+      ((matesDoubleIso FreeLoop).hom.map α)
+      (CategoryTheory.Bicategory.rightAdjointSquare.vcomp
+        ((matesDoubleIso FreeLoop).hom.map β) ((matesDoubleIso FreeLoop).hom.map γ))
+  -- Singleton path evaluations compute to `loop` and `idAdj`; expose these endpoints
+  -- together so simplification need not transport the intervening dependent cells.
+  change idAdj.r ◁ ((α_ loop loop loop).hom ≫ loop ◁ 𝟙 (loop ≫ loop)) ≫
+    δ ≫ (loop ◁ 𝟙 (loop ≫ loop) ≫ (α_ loop loop loop).inv) ▷ idAdj.r =
+      idAdj.r ◁ (α_ loop loop loop).hom ≫ δ ≫ (α_ loop loop loop).inv ▷ idAdj.r
+  simp only [CategoryTheory.Bicategory.whiskerLeft_id, Category.comp_id, Category.id_comp]
+
+/-- Right-associated triple vertical pasting on `[idAdj]` in `FreeLoop` respects the non-strict
+reversed right-adjoint concatenation comparison under taking mates. -/
+theorem freeLoop_tripleVComp_concatenation_mates
+    (α β γ : (leftAdjointDoubleCategory FreeLoop).Cell
+      loop.toPath loop.toPath
+      (@Quiver.Hom.toPath FreeLoop (adjunctionQuiver FreeLoop) _ _ idAdj)
+      (@Quiver.Hom.toPath FreeLoop (adjunctionQuiver FreeLoop) _ _ idAdj)) :
+    (representedMatesDoubleIso FreeLoop).hom.map
+        ((leftAdjointDoubleCategory FreeLoop).vComp α
+          ((leftAdjointDoubleCategory FreeLoop).vComp β γ)) =
+      (α_ idAdj.r idAdj.r idAdj.r).inv ▷ loop ≫
+        CategoryTheory.Bicategory.rightAdjointSquare.hcomp
+          ((representedMatesDoubleIso FreeLoop).hom.map α)
+          (CategoryTheory.Bicategory.rightAdjointSquare.hcomp
+            ((representedMatesDoubleIso FreeLoop).hom.map β)
+            ((representedMatesDoubleIso FreeLoop).hom.map γ)) ≫
+        loop ◁ (α_ idAdj.r idAdj.r idAdj.r).hom := by
+  simp only [representedMatesDoubleIso_hom_map]
+  rw [rightAdjointDoubleCategory.mates_map_vComp_vComp_right]
+  have ha := Quiver.Path.evalAdjunctionComp_toPath_cons_toPath idAdj idAdj idAdj
+  have hhom : (Adj.rIso (Quiver.Path.evalAdjunctionComp idAdjPath idAdjPath₂)).hom =
+      (α_ idAdj.r idAdj.r idAdj.r).inv := by
+    erw [ha]
+    exact Adj.associator_inv_τr idAdj idAdj idAdj
+  have hinv : (Adj.rIso (Quiver.Path.evalAdjunctionComp idAdjPath idAdjPath₂)).inv =
+      (α_ idAdj.r idAdj.r idAdj.r).hom := by
+    erw [ha]
+    exact Adj.associator_hom_τr idAdj idAdj idAdj
+  -- Rewrite the `[idAdj, idAdj]` comparison via `evalAdjunctionComp_toPath_toPath` first.
+  erw [Quiver.Path.evalAdjunctionComp_toPath_toPath, hhom, hinv]
+  dsimp only [Adj.rIso, Iso.refl_hom, Iso.refl_inv]
+  simp only [Adj.id_τr]
+  let δ : ((idAdj.r ≫ idAdj.r) ≫ idAdj.r) ≫ loop ⟶
+      loop ≫ ((idAdj.r ≫ idAdj.r) ≫ idAdj.r) :=
+    CategoryTheory.Bicategory.rightAdjointSquare.hcomp
+      ((matesDoubleIso FreeLoop).hom.map α)
+      (CategoryTheory.Bicategory.rightAdjointSquare.hcomp
+        ((matesDoubleIso FreeLoop).hom.map β) ((matesDoubleIso FreeLoop).hom.map γ))
+  -- Normalize singleton evaluations together: rewriting just one endpoint would require
+  -- transporting the intervening dependent cells. The composite evaluates to `idAdj.r ≫ idAdj.r`.
+  change ((α_ idAdj.r idAdj.r idAdj.r).inv ≫ 𝟙 (idAdj.r ≫ idAdj.r) ▷ idAdj.r) ▷ loop ≫
+    δ ≫ loop ◁ (𝟙 (idAdj.r ≫ idAdj.r) ▷ idAdj.r ≫ (α_ idAdj.r idAdj.r idAdj.r).hom) =
+      (α_ idAdj.r idAdj.r idAdj.r).inv ▷ loop ≫ δ ≫ loop ◁ (α_ idAdj.r idAdj.r idAdj.r).hom
+  simp only [CategoryTheory.Bicategory.id_whiskerRight, Category.comp_id, Category.id_comp]
+
+-- Taking mates sends left-associated represented triple horizontal pasting on `loop` to the
+-- ambient-associator-conjugated right-associated represented triple pasting in `FreeLoop`.
+example
+    (α β γ : (leftAdjointDoubleCategory FreeLoop).Square loop loop idAdj idAdj) :
+    (representedMatesDoubleIso FreeLoop).hom.map
+        ((leftAdjointDoubleCategory.representation FreeLoop).hComp
+          ((leftAdjointDoubleCategory.representation FreeLoop).hComp α β) γ) =
+      idAdj.r ◁ (α_ loop loop loop).hom ≫
+        (rightAdjointDoubleCategory.representation FreeLoop).hComp
+          ((representedMatesDoubleIso FreeLoop).hom.map α)
+          ((rightAdjointDoubleCategory.representation FreeLoop).hComp
+            ((representedMatesDoubleIso FreeLoop).hom.map β)
+            ((representedMatesDoubleIso FreeLoop).hom.map γ)) ≫
+        (α_ loop loop loop).inv ▷ idAdj.r :=
+  rightAdjointDoubleCategory.mates_map_representation_hComp_assoc α β γ
+
+-- Taking mates sends left-associated represented triple vertical pasting on `idAdj` to the
+-- right-adjoint-associator-conjugated right-associated represented triple pasting in `FreeLoop`.
+example
+    (α β γ : (leftAdjointDoubleCategory FreeLoop).Square loop loop idAdj idAdj) :
+    (representedMatesDoubleIso FreeLoop).hom.map
+        ((leftAdjointDoubleCategory.representation FreeLoop).vComp
+          ((leftAdjointDoubleCategory.representation FreeLoop).vComp α β) γ) =
+      (α_ idAdj.r idAdj.r idAdj.r).inv ▷ loop ≫
+        (rightAdjointDoubleCategory.representation FreeLoop).vComp
+          ((representedMatesDoubleIso FreeLoop).hom.map α)
+          ((rightAdjointDoubleCategory.representation FreeLoop).vComp
+            ((representedMatesDoubleIso FreeLoop).hom.map β)
+            ((representedMatesDoubleIso FreeLoop).hom.map γ)) ≫
+        loop ◁ (α_ idAdj.r idAdj.r idAdj.r).hom :=
+  rightAdjointDoubleCategory.mates_map_representation_vComp_assoc α β γ
 
 end FreeLoopChecks
 

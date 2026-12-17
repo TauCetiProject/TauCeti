@@ -17,6 +17,9 @@ needed because the value at zero is zero in Mathlib's `ArithmeticFunction`. A co
 function is additive, satisfies `f (n ^ k) = k • f n` for positive `n`, and is determined by its
 values at primes through the factorization formula
 `f n = ∑ p ∈ n.primeFactors, n.factorization p • f p`. Mathlib's `Ω` is completely additive.
+Pointwise multiplication by a completely additive function is a derivation of the Dirichlet
+ring (`ArithmeticFunction.IsCompletelyAdditive.mul_pmul`), the rule behind identities such as
+Selberg's.
 
 `ArithmeticFunction.powOfAdditive k f`, the arithmetic function with value `k ^ f n` at every
 positive `n`, is defined in `TauCeti.NumberTheory.ArithmeticFunction.Additive`, where it is shown
@@ -102,6 +105,20 @@ theorem add [AddCommMonoid A] {f g : ArithmeticFunction A} (hf : IsCompletelyAdd
     (hg : IsCompletelyAdditive g) : IsCompletelyAdditive (f + g) where
   map_one := by simp [hf, hg]
   map_mul hm hn := by simp [hf.map_mul hm hn, hg.map_mul hm hn, add_add_add_comm]
+
+/-- **Leibniz rule**: multiplying pointwise by a completely additive `L` is a derivation of the
+Dirichlet ring, `(f * g) · L = (f · L) * g + f * (g · L)`. For `L = log` this is the
+arithmetic form of differentiating a product of Dirichlet series. -/
+theorem mul_pmul {R : Type*} [CommSemiring R] {L : ArithmeticFunction R}
+    (hL : IsCompletelyAdditive L) (f g : ArithmeticFunction R) :
+    (f * g).pmul L = f.pmul L * g + f * g.pmul L := by
+  ext n
+  simp only [pmul_apply, add_apply, ArithmeticFunction.mul_apply, Finset.sum_mul,
+    ← Finset.sum_add_distrib]
+  refine Finset.sum_congr rfl fun x hx ↦ ?_
+  obtain ⟨rfl, hn⟩ := Nat.mem_divisorsAntidiagonal.mp hx
+  rw [hL.map_mul (left_ne_zero_of_mul hn) (right_ne_zero_of_mul hn)]
+  ring
 
 /-- Casting a natural-valued completely additive function preserves complete additivity. -/
 theorem natCast [AddMonoidWithOne A] {f : ArithmeticFunction ℕ} (hf : IsCompletelyAdditive f) :

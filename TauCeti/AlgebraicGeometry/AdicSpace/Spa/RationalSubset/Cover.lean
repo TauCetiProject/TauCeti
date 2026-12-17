@@ -12,9 +12,9 @@ public import TauCeti.AlgebraicGeometry.AdicSpace.Spa.Support
 
 **Wedhorn, *Adic Spaces* (arXiv:1910.05934v1), Corollary 7.53.**
 
-For a finite subset `T` of a complete Hausdorff Huber pair `(A, A⁺)`, the standard rational
-family `(R(T/t))_{t ∈ T}` is a covering of `Spa (A, A⁺)` exactly when `T` generates the unit
-ideal:
+For a finite subset `T` of a henselian Huber pair `(A, A⁺)` (`TauCeti.Huber.IsHenselian`), for
+instance a complete Hausdorff one, the standard rational family `(R(T/t))_{t ∈ T}` is a covering
+of `Spa (A, A⁺)` exactly when `T` generates the unit ideal:
 
 ```text
 Ideal.span T = ⊤  ↔  Spa (A, A⁺) = ⋃ t ∈ T, R(T/t).
@@ -25,7 +25,7 @@ The `→` direction holds over an arbitrary commutative ring and is
 the one that needs the pair: a point of the cover is nonzero on some `t ∈ T`, so no point of the
 spectrum kills all of `T`, and the support criterion
 `TauCeti.ValuationSpectrum.span_eq_top_iff_forall_mem_spa_exists_notMem_supp` turns that into the
-spanning statement. Completeness enters only through that criterion.
+spanning statement. Henselianity enters only through that criterion.
 
 ## Main results
 
@@ -48,11 +48,11 @@ namespace TauCeti.ValuationSpectrum
 
 open TauCeti.Huber
 
-variable {A : Type*} [CommRing A] [UniformSpace A] [T2Space A] [CompleteSpace A]
-  [IsTopologicalRing A] [IsUniformAddGroup A] [IsHuberRing A]
+variable {A : Type*} [CommRing A] [TopologicalSpace A] [IsTopologicalRing A] [IsHuberRing A]
+  [IsHenselian A]
 
 /-- **The converse half of Wedhorn Corollary 7.53.** If the standard rational family
-`(R(T/t))_{t ∈ T}` covers `Spa (A, A⁺)` for a complete Hausdorff Huber pair, then `T` generates
+`(R(T/t))_{t ∈ T}` covers `Spa (A, A⁺)` for a henselian Huber pair, then `T` generates
 the unit ideal. -/
 theorem span_eq_top_of_spa_eq_biUnion_rationalSubset (Aplus : Subring A)
     (hplus : IsRingOfIntegralElements Aplus) {T : Finset A}
@@ -63,8 +63,8 @@ theorem span_eq_top_of_spa_eq_biUnion_rationalSubset (Aplus : Subring A)
   exact ⟨t, ht, fun hsupp ↦
     ((mem_rationalSubset_iff Aplus T t v).mp hmem).2.2 ((mem_supp_iff v t).mp hsupp)⟩
 
-/-- **Wedhorn Corollary 7.53.** A finite set `T` in a complete Hausdorff Huber pair generates the
-unit ideal exactly when the standard family `(R(T/t))_{t ∈ T}` covers `Spa (A, A⁺)`. -/
+/-- **Wedhorn Corollary 7.53.** A finite set `T` in a henselian Huber pair generates the unit
+ideal exactly when the standard family `(R(T/t))_{t ∈ T}` covers `Spa (A, A⁺)`. -/
 theorem span_eq_top_iff_spa_eq_biUnion_rationalSubset (Aplus : Subring A)
     (hplus : IsRingOfIntegralElements Aplus) {T : Finset A} :
     Ideal.span (T : Set A) = ⊤ ↔ spa Aplus = ⋃ t ∈ T, rationalSubset Aplus T t :=

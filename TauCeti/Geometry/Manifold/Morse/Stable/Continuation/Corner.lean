@@ -153,7 +153,7 @@ private theorem exists_arc_source_snd [Countable ι] {x z : criticalPoints 𝓘(
   -- Composition at the source after the isolated `a` is open on the unbroken configurations.
   exact exists_arc_snd_of_isCollared
     (h.isCollared_morseContinuationSpaceBoundary h₀ h₁ hf₀ hc₀ hc₁ hz hr hzr) (map_continuous _)
-    (injective_morseContinuationSpaceSourceComp hc₀ _ _ _)
+    ((isEmbedding_morseContinuationSpaceSourceComp hc₀ _ _ _).injective)
     (morseContinuationSpaceSourceComp_mem_morseContinuationSpaceBoundary hc₀ (hdense₀ x z))
     (IsMorseSmale.isOpenEmbedding_morseContinuationSpaceSourceComp_compl_prod_compl hc₀ hc₁ h₀ h₁
       hf₀ hdense₀ hdense₁ x z r).isOpenMap ha (isOpen_discrete _) hu
@@ -188,7 +188,7 @@ private theorem exists_arc_source_fst [Countable ι] {x z : criticalPoints 𝓘(
   -- Composition at the source before the isolated `n` is open on the unbroken trajectories.
   exact exists_arc_fst_of_isCollared
     (h₀.isCollared_morseBrokenTrajectorySpaceBoundary hf₀ hc₀ (hdense₀ x z) hxz) (map_continuous _)
-    (injective_morseContinuationSpaceSourceComp hc₀ _ _ _)
+    ((isEmbedding_morseContinuationSpaceSourceComp hc₀ _ _ _).injective)
     (morseContinuationSpaceSourceComp_mem_morseContinuationSpaceBoundary hc₀ (hdense₀ x z))
     (IsMorseSmale.isOpenEmbedding_morseContinuationSpaceSourceComp_compl_prod_compl hc₀ hc₁ h₀ h₁
       hf₀ hdense₀ hdense₁ x z r).isOpenMap hn (isOpen_discrete _) hu
@@ -225,7 +225,7 @@ private theorem exists_arc_target_fst [Countable ι] {x : criticalPoints 𝓘(�
   -- Composition at the target before the isolated `b` is open on the unbroken configurations.
   exact exists_arc_fst_of_isCollared
     (h.isCollared_morseContinuationSpaceBoundary h₀ h₁ hf₀ hc₀ hc₁ hx hw hxw) (map_continuous _)
-    (injective_morseContinuationSpaceTargetComp hc₁ _ _ _)
+    ((isEmbedding_morseContinuationSpaceTargetComp hc₁ _ _ _).injective)
     (morseContinuationSpaceTargetComp_mem_morseContinuationSpaceBoundary hc₁ (hdense₁ w r))
     (IsMorseSmale.isOpenEmbedding_morseContinuationSpaceTargetComp_compl_prod_compl hc₀ hc₁ h₀ h₁
       hf₀ hdense₀ hdense₁ x w r).isOpenMap hb (isOpen_discrete _) hu
@@ -260,7 +260,7 @@ private theorem exists_arc_target_snd [Countable ι] {x : criticalPoints 𝓘(�
   -- Composition at the target after the isolated `n` is open on the unbroken trajectories.
   exact exists_arc_snd_of_isCollared
     (h₁.isCollared_morseBrokenTrajectorySpaceBoundary hf₁ hc₁ (hdense₁ w r) hwr) (map_continuous _)
-    (injective_morseContinuationSpaceTargetComp hc₁ _ _ _)
+    ((isEmbedding_morseContinuationSpaceTargetComp hc₁ _ _ _).injective)
     (morseContinuationSpaceTargetComp_mem_morseContinuationSpaceBoundary hc₁ (hdense₁ w r))
     (IsMorseSmale.isOpenEmbedding_morseContinuationSpaceTargetComp_compl_prod_compl hc₀ hc₁ h₀ h₁
       hf₀ hdense₀ hdense₁ x w r).isOpenMap hn (isOpen_discrete _) hu
@@ -377,7 +377,8 @@ private theorem faces_of_source_source {x z z₂ : criticalPoints 𝓘(ℝ, E) f
         ha''
     rw [morseContinuationSpaceSourceComp_assoc] at hq
     obtain rfl := eq_of_morseContinuationSpaceSourceComp_eq hc₀ hdense₀ ha₃ ha hq
-    have hq' := (Prod.mk.inj (injective_morseContinuationSpaceSourceComp hc₀ _ _ _ hq)).2
+    have hq' :=
+      (Prod.mk.inj ((isEmbedding_morseContinuationSpaceSourceComp hc₀ _ _ _).injective hq)).2
     have hz₃z' := h₀.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf₀ a₄.property
     have hz'r := h.manifoldMorseIndex_le_of_mem_morseContinuationSpace h₀ h₁ hf₀ d''.property
     have ha₄ : a₄ ∉ hX₀.morseBrokenTrajectorySpaceBoundary c₀ z₃ z' := by
@@ -473,7 +474,8 @@ private theorem faces_of_target_target {x : criticalPoints 𝓘(ℝ, E) f₀}
       exact notMem_empty _
     rw [← morseContinuationSpaceTargetComp_assoc] at hq
     obtain rfl := eq_of_morseContinuationSpaceTargetComp_eq hc₁ hdense₁ hb₄ hb hq
-    have hq' := (Prod.mk.inj (injective_morseContinuationSpaceTargetComp hc₁ _ _ _ hq)).1
+    have hq' :=
+      (Prod.mk.inj ((isEmbedding_morseContinuationSpaceTargetComp hc₁ _ _ _).injective hq)).1
     exact Or.inr (eq_of_morseContinuationSpaceTargetComp_eq hc₁ hdense₁ hb₃ hb' hq')
   · exact Or.inl (eq_of_morseContinuationSpaceTargetComp_eq hc₁ hdense₁ hb'' hb hq)
 

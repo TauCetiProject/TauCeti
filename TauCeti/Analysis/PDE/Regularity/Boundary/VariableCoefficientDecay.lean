@@ -439,7 +439,7 @@ private theorem exists_setIntegral_ball_inter_norm_gradient_sq_le_rpow {α : ℝ
     fun _ _ => by positivity).trans hΦR
   exact hit (Φ := fun t => ∫ x in ball z t ∩ H, ‖W1p.gradient u x‖ ^ 2)
     (D := fun r => r ^ (2 * (α : ℝ)) * ((KG : ℝ) ^ 2 * r ^ ((n : ℝ) + 1)) +
-      4 * r ^ 2 * ∫ x in ball z r ∩ H, f x ^ 2) hR (div_nonneg Ka.property h.pos.le)
+      4 * r ^ 2 * ∫ x in ball z r ∩ H, f x ^ 2) hR (div_nonneg Ka.val_nonneg h.pos.le)
     (by rw [div_mul_eq_mul_div]; exact div_le_div_of_nonneg_right hM h.pos.le)
     (((Lp.memLp _).monotoneOn_setIntegral_ball_inter_norm_sq hball).mono Ioc_subset_Iic_self)
     (fun t _ => setIntegral_nonneg (measurableSet_ball.inter H.isOpen.measurableSet)
@@ -501,7 +501,7 @@ private theorem exists_setIntegral_ball_inter_norm_gradient_sub_le_rpow {α : �
       (⟪⨍ y in ball z t ∩ H, W1p.gradient u y, ν⟫_ℝ / ‖ν‖ ^ 2) • ν‖ ^ 2)
     (Φ := fun t => ∫ x in ball z t ∩ H, ‖W1p.gradient u x‖ ^ 2)
     (D := fun r => r ^ (2 * (α : ℝ)) * ((KG : ℝ) ^ 2 * r ^ ((n : ℝ) + 1)) +
-      4 * r ^ 2 * ∫ x in ball z r ∩ H, f x ^ 2) hR (div_nonneg Ka.property h.pos.le)
+      4 * r ^ 2 * ∫ x in ball z r ∩ H, f x ^ 2) hR (div_nonneg Ka.val_nonneg h.pos.le)
     (by rw [div_mul_eq_mul_div]; exact div_le_div_of_nonneg_right hM h.pos.le)
     (fun s _ t ht hst => setIntegral_norm_sub_inner_setAverage_div_smul_sq_le_of_subset
       (inter_subset_inter_left _ (ball_subset_ball hst)) measure_ball_inter_ne_top
