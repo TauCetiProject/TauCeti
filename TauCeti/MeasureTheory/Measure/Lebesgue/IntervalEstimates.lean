@@ -13,7 +13,11 @@ import Mathlib.Tactic.Linarith
 
 A set of volume greater than `ENNReal.ofReal (2 * d * r)` contains `d + 1` points
 at pairwise distance at least `r`. Bisection extends a volume estimate from short
-subintervals to the starting interval.
+subintervals to the starting interval. A positive lower bound on length at
+each point suffices for `volume_inter_Icc_le_of_local_bisection`.
+The lemma `ContinuousAt.exists_pos_le_sub_of_lt` supplies such a bound when
+a function must reach a threshold. By `exists_le_of_volume_lt`, a subinterval
+of greater volume than the sublevel set contains a point at or above the threshold.
 -/
 
 public section
@@ -127,6 +131,17 @@ theorem volume_inter_Icc_le_of_bisection (K : Set ℝ) (P : ℝ → ℝ → Prop
     apply ((measure_union_le _ _).trans (add_le_add h₁ h₂)).trans
     exact (ofReal_mul_sub_add hac.le hcb.le).le
 
+/-- If `f` is continuous at `t` and `f t < r`, every interval that contains `t`
+and a point where `f` reaches `r` has length at least some fixed `η > 0`. -/
+theorem _root_.ContinuousAt.exists_pos_le_sub_of_lt {f : ℝ → ℝ} {t : ℝ}
+    (hc : ContinuousAt f t) (ht : f t < r) :
+    ∃ η : ℝ, 0 < η ∧ ∀ c d : ℝ, t ∈ Icc c d → (∃ u ∈ Icc c d, r ≤ f u) → η ≤ d - c := by
+  obtain ⟨η, hη, hball⟩ := Metric.mem_nhds_iff.mp (hc.preimage_mem_nhds (Iio_mem_nhds ht))
+  refine ⟨η, hη, ?_⟩
+  rintro c d ht' ⟨u, hu, hu'⟩
+  by_contra! hlen
+  exact hu'.not_gt (hball (Metric.mem_ball.mpr ((Real.dist_le_of_mem_Icc hu ht').trans_lt hlen)))
+
 /-- Suppose admissible intervals through each point of `K` have a positive local
 lower bound on length. If both halves of every admissible interval with excess
 volume are admissible, `K` occupies at most a fraction `ε` of each admissible interval. -/
@@ -159,18 +174,12 @@ theorem volume_inter_Icc_le_of_local_bisection (K : Set ℝ) (P : ℝ → ℝ �
   intro c d hcd hP hv
   exact hstep c d hcd hP (hv.trans_le (measure_mono fun _ ht ↦ ⟨ht.1.1, ht.2⟩))
 
-/-- If a function is below a threshold for less than half the length of
-an interval, it reaches the threshold on every subinterval of at least half that length. -/
-theorem exists_le_of_half_le {f : ℝ → ℝ} {c d : ℝ} (hab : a < b) (hε : ε < 1 / 2)
-    (hv : volume {t ∈ Icc a b | f t < r} ≤ ENNReal.ofReal (ε * (b - a)))
-    (hsub : Icc c d ⊆ Icc a b) (hlen : (b - a) / 2 ≤ d - c) :
-    ∃ t ∈ Icc c d, r ≤ f t := by
+/-- A function reaches `r` on each subinterval of greater volume than its sublevel set. -/
+theorem exists_le_of_volume_lt {f : ℝ → ℝ} {c d : ℝ}
+    (hv : volume {t ∈ Icc a b | f t < r} < ENNReal.ofReal (d - c))
+    (hsub : Icc c d ⊆ Icc a b) : ∃ t ∈ Icc c d, r ≤ f t := by
   by_contra! hsmall
-  have hlt : ε * (b - a) < (b - a) / 2 := by
-    linarith [mul_lt_mul_of_pos_right hε (sub_pos.mpr hab)]
-  have hm := (measure_mono (show Icc c d ⊆ {t ∈ Icc a b | f t < r} from
-    fun t ht ↦ ⟨hsub ht, hsmall t ht⟩)).trans hv
-  rw [Real.volume_Icc] at hm
-  exact ((ENNReal.ofReal_lt_ofReal_iff (by linarith : 0 < d - c)).2 (hlt.trans_le hlen)).not_ge hm
+  rw [← Real.volume_Icc] at hv
+  exact hv.not_ge (measure_mono fun t ht ↦ ⟨hsub ht, hsmall t ht⟩)
 
 end TauCeti

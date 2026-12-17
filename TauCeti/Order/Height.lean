@@ -43,7 +43,7 @@ theorem chainHeight_le_natCast_iff {α : Type*} {s : Set α} {r : α → α → 
   omega
 
 /-- A strictly increasing map to a finite set bounds the size of every chain. -/
-theorem chainHeight_le_of_rank {A β : Type*} [PartialOrder A] [Preorder β] {P : Set A}
+theorem chainHeight_le_card_of_strictMonoOn {A β : Type*} [PartialOrder A] [Preorder β] {P : Set A}
     (r : A → β) (h : StrictMonoOn r P) {s : Finset β} (hs : MapsTo r P s) :
     P.chainHeight (· ≤ ·) ≤ s.card := by
   apply chainHeight_le_natCast_iff.mpr

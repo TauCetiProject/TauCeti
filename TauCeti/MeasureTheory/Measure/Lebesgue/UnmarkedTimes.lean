@@ -15,7 +15,7 @@ If each chain has at most `k` elements, `volume_unmarked_le` bounds the
 fraction of unmarked times by `k * ε`. The proof uses two estimates of type
 `HasSublevelBound` and induction on chain height. With `UniformSublevelBounds`,
 one threshold works for all such families. The join condition in
-`UniformSublevelBounds.exists_short_bound` then controls short candidates.
+`UniformSublevelBounds.exists_sublevel_bound_of_sup` then bounds the union of sublevel sets.
 
 See D. Kleinbock, *An extension of quantitative nondivergence and applications
 to Diophantine exponents*, Trans. Amer. Math. Soc. 360 (2008), §2.
@@ -44,16 +44,6 @@ theorem HasSublevelBound.mono {S' : Set J} (h : HasSublevelBound S F δ ρ ε)
     (hsub : S' ⊆ S) : HasSublevelBound S' F δ ρ ε :=
   fun i hi ↦ h i (hsub hi)
 
-private theorem exists_pos_le_sub_of_lt {f : ℝ → ℝ} {t : ℝ} (hc : Continuous f)
-    (ht : f t < r) : ∃ η : ℝ, 0 < η ∧ ∀ c d : ℝ, t ∈ Icc c d →
-      (∃ u ∈ Icc c d, r ≤ f u) → η ≤ d - c := by
-  obtain ⟨η, hη, hball⟩ := Metric.isOpen_iff.mp
-    (isOpen_lt hc (continuous_const (y := r))) t ht
-  refine ⟨η, hη, ?_⟩
-  rintro c d ht' ⟨u, hu, hu'⟩
-  by_contra! hlen
-  exact hu'.not_gt (hball (Metric.mem_ball.mpr ((Real.dist_le_of_mem_Icc hu ht').trans_lt hlen)))
-
 variable [Preorder J]
 
 /-- If every chain in `S` has at most `k` elements, the unmarked times make up
@@ -68,8 +58,7 @@ theorem volume_unmarked_le (hk : S.chainHeight (· ≤ ·) ≤ k) (hc : ∀ i �
     volume {t ∈ Icc a b | ¬IsMarked S F δ ρ t} ≤ ENNReal.ofReal (k * ε * (b - a)) := by
   induction k generalizing S a b with
   | zero =>
-    simp only [Nat.cast_zero, nonpos_iff_eq_zero, chainHeight_eq_zero_iff] at hk
-    have hall (t : ℝ) : IsMarked S F δ ρ t := isMarked_of_forall_le (by simp [hk])
+    have hall (t : ℝ) : IsMarked S F δ ρ t := isMarked_of_chainHeight_le_zero hk
     simp [hall]
   | succ k ih =>
     let P (c d : ℝ) := ∀ i ∈ S, ∃ t ∈ Icc c d, r ≤ F i t
@@ -80,14 +69,15 @@ theorem volume_unmarked_le (hk : S.chainHeight (· ≤ ·) ≤ k) (hc : ∀ i �
     refine volume_inter_Icc_le_of_local_bisection K P ?_ ?_ hreach
     · intro t ht
       obtain ⟨i, hi, hsmall'⟩ := exists_lt_of_not_isMarked hk ht
-      obtain ⟨η, hη, hlen⟩ := exists_pos_le_sub_of_lt (hc i hi) (hsmall'.trans hδ)
+      obtain ⟨η, hη, hlen⟩ :=
+        (hc i hi).continuousAt.exists_pos_le_sub_of_lt (hsmall'.trans hδ)
       exact ⟨η, hη, fun c d _ hp ht' ↦ hlen c d ht' (hp i hi)⟩
     -- If a function stays below ρ, remove its index and use the lower height bound.
     intro c d hcd hp hv
     have ht : ∀ i ∈ S, ∃ t ∈ Icc c d, ρ ≤ F i t := by
       intro i hi
       by_contra! hlow
-      have hsub : comparableSet S i ⊆ S := fun _ h ↦ (mem_comparableSet.mp h).1
+      have hsub : comparableSet S i ⊆ S := comparableSet_subset
       have hrest := ih (chainHeight_comparableSet_le hk hi) (fun j hj ↦ hc j (hsub hj))
         (hhalf.mono hsub) (hsmall.mono hsub) hcd (fun j hj ↦ hp j (hsub hj))
       have hcover : K ∩ Icc c d ⊆ {t ∈ Icc c d | F i t < δ} ∪
@@ -104,8 +94,11 @@ theorem volume_unmarked_le (hk : S.chainHeight (· ≤ ·) ≤ k) (hc : ∀ i �
       rw [← ENNReal.ofReal_add (by positivity) (by positivity), Nat.cast_succ]
       exact le_of_eq (congrArg ENNReal.ofReal (by ring))
     -- A sublevel set of relative volume below one half cannot contain either half.
+    have hlt : θ * (d - c) < (d - c) / 2 := by
+      linarith [mul_lt_mul_of_pos_right hθ (sub_pos.mpr hcd)]
     refine ⟨fun i hi ↦ ?_, fun i hi ↦ ?_⟩ <;>
-      refine exists_le_of_half_le (f := F i) hcd hθ (hhalf i hi hcd (ht i hi)) ?_ (by linarith)
+      refine exists_le_of_volume_lt (f := F i) ((hhalf i hi hcd (ht i hi)).trans_lt
+        ((ENNReal.ofReal_lt_ofReal_iff (by linarith)).mpr (by linarith))) ?_
     · exact Icc_subset_Icc le_rfl (by linarith)
     · exact Icc_subset_Icc (by linarith) le_rfl
 
@@ -148,7 +141,7 @@ theorem UniformSublevelBounds.exists_unmarked_bound (h : UniformSublevelBounds P
 Assume their join belongs to `S` and its value is at most the product of their values.
 Then some uniform threshold bounds the fraction of times when any member of `D`
 falls below that threshold by `ε`. -/
-theorem UniformSublevelBounds.exists_short_bound (h : UniformSublevelBounds P)
+theorem UniformSublevelBounds.exists_sublevel_bound_of_sup (h : UniformSublevelBounds P)
     (k : ℕ) (hε : 0 < ε) (hρ : 0 < ρ) :
     ∃ α ∈ Ioo 0 ρ, ∀ {J : Type*} [SemilatticeSup J] (S D : Set J) (F : J → ℝ → ℝ),
       D ⊆ S → S.chainHeight (· ≤ ·) ≤ k → (∀ i ∈ S, P (F i)) → ∀ {a b : ℝ}, a < b →
@@ -170,9 +163,10 @@ theorem UniformSublevelBounds.exists_short_bound (h : UniformSublevelBounds P)
   intro i hi hfi hji
   obtain ⟨hmem, hjb⟩ := hjoin t ht j hj (hs'.trans hδ.2).le i hi hfi.2 hji
   refine ⟨hmem, hjb.trans_lt ?_⟩
-  apply (mul_lt_mul_of_pos_left hs (hd.trans_le hfi.1)).trans_le
-  apply (mul_le_mul_of_nonneg_right hfi.2 hα.le).trans
-  rw [mul_comm]
-  exact (le_div_iff₀ hρ).mp (min_le_right ..)
+  have hprod : α * ρ ≤ δ := (le_div_iff₀ hρ).mp (min_le_right ..)
+  calc
+    F i t * F j t < F i t * α := mul_lt_mul_of_pos_left hs (hd.trans_le hfi.1)
+    _ ≤ ρ * α := mul_le_mul_of_nonneg_right hfi.2 hα.le
+    _ ≤ δ := by rwa [mul_comm]
 
 end TauCeti

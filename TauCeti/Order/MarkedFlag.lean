@@ -48,10 +48,13 @@ def comparableSet (S : Set J) (i : J) : Set J :=
 @[simp] theorem mem_comparableSet {j : J} :
     j ∈ comparableSet S i ↔ j ∈ S ∧ j ≠ i ∧ (i ≤ j ∨ j ≤ i) := Iff.rfl
 
+/-- Every candidate comparable to `i` in `S` belongs to `S`. -/
+theorem comparableSet_subset : comparableSet S i ⊆ S := fun _ h ↦ h.1
+
 private theorem insert_comparable {C : Finset J} (hi : i ∈ S)
     (hs : (C : Set J) ⊆ comparableSet S i) (hc : IsChain (· ≤ ·) (C : Set J)) :
     i ∉ C ∧ insert i (C : Set J) ⊆ S ∧ IsChain (· ≤ ·) (insert i (C : Set J)) :=
-  ⟨fun h ↦ (hs h).2.1 rfl, insert_subset hi fun _ h ↦ (hs h).1,
+  ⟨fun h ↦ (hs h).2.1 rfl, insert_subset hi (hs.trans comparableSet_subset),
     hc.insert fun _ h _ ↦ (hs h).2.2⟩
 
 /-- Removing one element and retaining only comparable elements lowers the height bound. -/
@@ -82,13 +85,18 @@ theorem isMarked_of_forall_le (h : ∀ i ∈ S, ρ ≤ F i t) : IsMarked S F δ 
   refine ⟨∅, by simp, by simp, by simp, ?_⟩
   exact fun i hi _ _ ↦ h i hi
 
-/-- An unmarked point must have at least one small value. -/
+/-- At height zero the family is empty, so every point is marked. -/
+theorem isMarked_of_chainHeight_le_zero (hk : S.chainHeight (· ≤ ·) ≤ (0 : ℕ)) :
+    IsMarked S F δ ρ t := by
+  simp only [Nat.cast_zero, nonpos_iff_eq_zero, chainHeight_eq_zero_iff] at hk
+  exact isMarked_of_forall_le (by simp [hk])
+
+/-- If every chain in `S` has at most `k` elements, an unmarked point
+must have at least one value below `δ`. -/
 theorem exists_lt_of_not_isMarked (hk : S.chainHeight (· ≤ ·) ≤ k)
     (h : ¬IsMarked S F δ ρ t) : ∃ i ∈ S, F i t < δ := by
   induction k generalizing S with
-  | zero =>
-    simp only [Nat.cast_zero, nonpos_iff_eq_zero, chainHeight_eq_zero_iff] at hk
-    exact (h (isMarked_of_forall_le (by simp [hk]))).elim
+  | zero => exact (h (isMarked_of_chainHeight_le_zero hk)).elim
   | succ k ih =>
     by_cases hlarge : ∀ i ∈ S, ρ ≤ F i t
     · exact (h (isMarked_of_forall_le hlarge)).elim
@@ -98,7 +106,7 @@ theorem exists_lt_of_not_isMarked (hk : S.chainHeight (· ≤ ·) ≤ k)
     · exact ⟨i, hi, hsmall⟩
     obtain ⟨j, hj, hj'⟩ := ih (chainHeight_comparableSet_le hk hi)
       (fun hj ↦ h (hj.of_comparableSet hi ⟨le_of_not_gt hsmall, hi'.le⟩))
-    exact ⟨j, (mem_comparableSet.mp hj).1, hj'⟩
+    exact ⟨j, comparableSet_subset hj, hj'⟩
 
 /-- A marked point bounds the value of every candidate comparable to the flag.
 An extension rule lets us apply this bound to an arbitrary candidate.

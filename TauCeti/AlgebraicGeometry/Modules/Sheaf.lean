@@ -9,6 +9,8 @@ public import TauCeti.Algebra.Category.ModuleCat.Sheaf.Exactness
 public import Mathlib.AlgebraicGeometry.Modules.Sheaf
 public import Mathlib.AlgebraicGeometry.AffineScheme
 public import TauCeti.CategoryTheory.Sites.ExactImageSieve
+import Mathlib.AlgebraicGeometry.Limits
+import TauCeti.Algebra.Category.ModuleCat.Sheaf.Defs
 import TauCeti.Algebra.Category.ModuleCat.Sheaf.OpensBasis
 
 /-!
@@ -43,7 +45,8 @@ using sections over the members of a basis.
   `𝒪_X`-modules is an epimorphism if every point has a neighbourhood on which the image of a single
   section generates the target;
 * `AlgebraicGeometry.Scheme.Modules.Hom.isIso_of_isBasis`: a morphism of `𝒪_X`-modules that is an
-  isomorphism on the sections over the members of a basis is an isomorphism.
+  isomorphism on the sections over the members of a basis is an isomorphism;
+* `AlgebraicGeometry.Scheme.Modules.isZero_of_isEmpty`: on an empty scheme every module is zero.
 
 `TauCeti/AlgebraicGeometry/Cohomology/Basic.lean` defines the cohomology of an `𝒪_X`-module as
 the sheaf cohomology of its underlying abelian sheaf, so this exactness is what puts that
@@ -257,6 +260,15 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.isIso_of_isBasis {M N : X.Mo
   have : IsIso ((TopCat.Sheaf.forget _ _).map ψ) := Functor.map_isIso _ _
   exact Scheme.Modules.Hom.isIso_iff_isIso_app.2 fun U ↦
     NatIso.isIso_app_of_isIso ((TopCat.Sheaf.forget _ _).map ψ) (Opposite.op U)
+
+/-- On an empty scheme, every `𝒪_X`-module is a zero object. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.isZero_of_isEmpty {X : Scheme.{u}} [IsEmpty X]
+    (M : X.Modules) : IsZero M :=
+  -- The sections of `X.ringCatSheaf` over `U` are, by definition, the ring `Γ(X, U)` viewed in
+  -- `RingCat` through the forgetful functor, whose underlying type is that of `Γ(X, U)`; it is a
+  -- subsingleton because `U` is empty.
+  TauCeti.SheafOfModules.isZero_of_forall_subsingleton (S := X.ringCatSheaf)
+    (fun U ↦ inferInstanceAs (Subsingleton Γ(X, U.unop))) M
 
 end Scheme.Modules
 
