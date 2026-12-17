@@ -135,8 +135,8 @@ theorem sign_eq_neg_one_or_eq_one (D : A.Chamber) (p : A.ColumnBasis × κ) :
     D.sign p = -1 ∨ D.sign p = 1 := by
   cases hs : D.sign p with
   | zero => exact absurd hs (D.sign_ne_zero p)
-  | neg => exact Or.inl rfl
-  | pos => exact Or.inr rfl
+  | neg_one => exact Or.inl rfl
+  | one => exact Or.inr rfl
 
 /-- The open cell of a chamber is open. -/
 theorem isOpen_signCell [Finite ι] (D : A.Chamber) :
