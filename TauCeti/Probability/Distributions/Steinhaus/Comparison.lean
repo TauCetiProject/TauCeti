@@ -39,6 +39,22 @@ namespace TauCeti
 variable {Ω ι X : Type*} [MeasurableSpace Ω] [Fintype ι]
   [NormedAddCommGroup X] [NormedSpace ℂ X] {μ : Measure Ω} {r : ι → Ω → Circle}
 
+private theorem IndependentPhases.eLpNorm_eLpNorm_sum_units_smul_smul_eq
+    (hr : IndependentPhases μ r) (x : ι → X) {p : ℝ≥0∞} (hp : 1 ≤ p) :
+    eLpNorm (fun ω ↦ eLpNorm (fun ε : ι → ℤˣ ↦ ∑ i, ε i • ((r i ω : ℂ) • x i)) p
+      (uniformOn Set.univ)) p μ = eLpNorm (fun ω ↦ ∑ i, (r i ω : ℂ) • x i) p μ := by
+  have := hr.independent.isProbabilityMeasure
+  have hm (i : ι) : AEMeasurable (fun ω ↦ (r i ω : ℂ)) μ :=
+    Circle.measurable_coe.comp_aemeasurable (hr.measurable i).aemeasurable
+  have hd (i : ι) : AEStronglyMeasurable (fun ω ↦ (r i ω : ℂ) • x i) μ :=
+    (hm i).aestronglyMeasurable.smul_const (x i)
+  rw [← eLpNorm_prod_eq_eLpNorm_eLpNorm_left
+    (aestronglyMeasurable_sum_units_smul_prod _ μ hd),
+    ← rademacherELpNorm_eq_eLpNorm_prod _ _ _ hd, rademacherELpNorm_def]
+  simp_rw [← smul_assoc, eLpNorm_sum_units_smul_smul_eq_of_map_units_smul_eq
+    hm (hr.map_units_smul_eq _) x p]
+  simp [eLpNorm_const, ne_of_gt (zero_lt_one.trans_le hp)]
+
 /-- The extended Lᵖ norm of an independent phase sum is at most `π / 2` times
 the corresponding real-sign norm, including the essential-supremum endpoint. -/
 theorem IndependentPhases.eLpNorm_sum_smul_le_pi_div_two_mul_eLpNorm_sum_units_smul
@@ -49,14 +65,7 @@ theorem IndependentPhases.eLpNorm_sum_smul_le_pi_div_two_mul_eLpNorm_sum_units_s
   have := hr.independent.isProbabilityMeasure
   have hm (i : ι) : AEMeasurable (fun ω ↦ (r i ω : ℂ)) μ :=
     Circle.measurable_coe.comp_aemeasurable (hr.measurable i).aemeasurable
-  have heq : rademacherELpNorm (fun i ω ↦ (r i ω : ℂ) • x i) p μ =
-      eLpNorm (fun ω ↦ ∑ i, (r i ω : ℂ) • x i) p μ := by
-    rw [rademacherELpNorm_def]
-    simp_rw [← smul_assoc, eLpNorm_sum_units_smul_smul_eq_of_map_units_smul_eq
-      hm (hr.map_units_smul_eq _) x p]
-    simp [eLpNorm_const, ne_of_gt (zero_lt_one.trans_le hp)]
-  rw [← heq, rademacherELpNorm_eq_eLpNorm_eLpNorm _ _ _
-    (fun i ↦ (hm i).aestronglyMeasurable.smul_const (x i))]
+  rw [← hr.eLpNorm_eLpNorm_sum_units_smul_smul_eq x hp]
   refine (eLpNorm_le_of_ae_eNorm_bound (p := p)
     (C := ENNReal.ofReal (π / 2) *
       eLpNorm (fun ε : ι → ℤˣ ↦ ∑ i, ε i • x i) p (uniformOn Set.univ))
@@ -74,8 +83,11 @@ theorem IndependentPhases.eLpNorm_sum_smul_le_pi_div_two_mul_eLpNorm_sum_units_s
     (c := fun i ↦ (r i ω : ℂ)) (fun δ ↦ ?_)
     (fun i _ ↦ (Circle.norm_coe (r i ω)).le)
   · simpa only [eNorm_eq_self, Finset.sum_fn, Pi.smul_apply, hcomm] using h
-  · simpa only [Finset.sum_fn, Pi.smul_apply, Function.id_def, ← mul_smul, mul_comm] using
-      (eLpNorm_sum_units_smul_units_smul p δ id x).le
+  · simpa only [Finset.sum_fn, Pi.smul_apply, Function.comp_def, Equiv.coe_mulLeft,
+      Pi.mul_apply, mul_smul] using
+      (eLpNorm_comp_measurePreserving (g := fun ε : ι → ℤˣ ↦ ∑ i, ε i • x i)
+        .of_discrete ((Equiv.mulLeft δ).measurePreserving_uniformOn_univ .of_discrete)
+        (p := p)).le
 
 /-- The extended Lᵖ norm of a real-sign sum is at most `π / 2` times
 the corresponding independent phase norm, including the essential-supremum endpoint. -/
@@ -84,16 +96,7 @@ theorem IndependentPhases.eLpNorm_sum_units_smul_le_pi_div_two_mul_eLpNorm_sum_s
     eLpNorm (fun ε : ι → ℤˣ ↦ ∑ i, ε i • x i) p (uniformOn Set.univ) ≤
       ENNReal.ofReal (π / 2) * eLpNorm (fun ω ↦ ∑ i, (r i ω : ℂ) • x i) p μ := by
   have := hr.independent.isProbabilityMeasure
-  have hm (i : ι) : AEMeasurable (fun ω ↦ (r i ω : ℂ)) μ :=
-    Circle.measurable_coe.comp_aemeasurable (hr.measurable i).aemeasurable
-  have heq : rademacherELpNorm (fun i ω ↦ (r i ω : ℂ) • x i) p μ =
-      eLpNorm (fun ω ↦ ∑ i, (r i ω : ℂ) • x i) p μ := by
-    rw [rademacherELpNorm_def]
-    simp_rw [← smul_assoc, eLpNorm_sum_units_smul_smul_eq_of_map_units_smul_eq
-      hm (hr.map_units_smul_eq _) x p]
-    simp [eLpNorm_const, ne_of_gt (zero_lt_one.trans_le hp)]
-  rw [← heq, rademacherELpNorm_eq_eLpNorm_eLpNorm _ _ _
-    (fun i ↦ (hm i).aestronglyMeasurable.smul_const (x i))]
+  rw [← hr.eLpNorm_eLpNorm_sum_units_smul_smul_eq x hp]
   calc
     _ = eLpNorm (fun _ : Ω ↦
         eLpNorm (fun ε : ι → ℤˣ ↦ ∑ i, ε i • x i) p (uniformOn Set.univ)) p μ := by
@@ -114,8 +117,10 @@ theorem IndependentPhases.eLpNorm_sum_units_smul_le_pi_div_two_mul_eLpNorm_sum_s
           (fun i _ ↦ (Circle.norm_coe ((r i ω)⁻¹)).le)
         · simpa only [eNorm_eq_self, Finset.sum_fn, Pi.smul_apply, Circle.coe_inv, hinv]
             using h
-        · simpa only [Finset.sum_fn, Pi.smul_apply, Function.id_def, ← mul_smul, mul_comm] using
-            (eLpNorm_sum_units_smul_units_smul p δ id
-              (fun i ↦ (r i ω : ℂ) • x i)).le)
+        · simpa only [Finset.sum_fn, Pi.smul_apply, Function.comp_def, Equiv.coe_mulLeft,
+            Pi.mul_apply, mul_smul] using
+            (eLpNorm_comp_measurePreserving
+              (g := fun ε : ι → ℤˣ ↦ ∑ i, ε i • ((r i ω : ℂ) • x i)) .of_discrete
+              ((Equiv.mulLeft δ).measurePreserving_uniformOn_univ .of_discrete) (p := p)).le)
 
 end TauCeti
