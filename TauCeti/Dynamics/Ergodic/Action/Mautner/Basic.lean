@@ -50,9 +50,11 @@ theorem ae_ergodicSMul_and_smulInvariantMeasure_actionComponentKernel_of_tendsto
   exact ae_ergodicSMul_actionComponentKernel_of_continuousSMul.and
     (ae_smulInvariantMeasure_actionComponentKernel_of_le (aeSMulInvariants_le_of_tendsto_conj h))
 
-/-- For a single symmetry `b`, disintegration gives ergodic measures for the actual map
-`x ↦ b • x`. Almost every component retains all symmetries that conjugation by
-integer powers of `b` contracts. The powers can have either sign. -/
+/-- Suppose that `b` and a first countable separable subgroup `U` preserve `μ`.
+For each element of `U`, assume that conjugation by some sequence of integer
+powers of `b` contracts the element to the identity. On almost every component
+for `Subgroup.zpowers b`, the map `x ↦ b • x` is ergodic and `U` preserves
+the component measure. -/
 theorem ae_ergodic_and_smulInvariantMeasure_actionComponentKernel_of_tendsto_zpow_conj
     [StandardBorelSpace X] [HasOuterApproxClosed X]
     {U : Subgroup G} [SMulInvariantMeasure U X μ]
