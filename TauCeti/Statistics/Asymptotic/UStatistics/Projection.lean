@@ -78,14 +78,14 @@ variable {E : Type*} [MeasurableSpace E]
 /-! ### Orthogonality of the terms of a degenerate kernel -/
 
 /-- Terms `r(x ∘ f)` and `r(x ∘ f')` of a degenerate kernel `r` (all of whose one-coordinate
-partial integrals vanish almost everywhere) are orthogonal under `Pⁿ` when the injections `f` and
-`f'` share at most one index. -/
+partial integrals vanish almost everywhere) are orthogonal under `Pⁿ` when `f` is injective and
+at most one coordinate of `f'` takes a value in the range of `f`. No integrability of `r` is
+assumed: if the product is not integrable, its Bochner integral is `0` by definition. -/
 theorem integral_comp_mul_comp_eq_zero_of_degenerate
     (P : Measure E) [IsProbabilityMeasure P] {m n : ℕ} (r : (Fin (m + 1) → E) → ℝ)
-    (hr : MemLp r 2 (Measure.pi fun _ ↦ P))
     (hdeg : ∀ j₀ : Fin (m + 1), ∀ᵐ a ∂P,
       ∫ z, r (j₀.insertNth a z) ∂(Measure.pi fun _ : Fin m ↦ P) = 0)
-    {f f' : Fin (m + 1) → Fin n} (hf : Injective f) (hf' : Injective f')
+    {f f' : Fin (m + 1) → Fin n} (hf : Injective f)
     (hov : ∀ a b, f' a ∈ Set.range f → f' b ∈ Set.range f → a = b) :
     ∫ x, r (x ∘ f) * r (x ∘ f') ∂(Measure.pi fun _ ↦ P) = 0 := by
   classical
@@ -97,10 +97,7 @@ theorem integral_comp_mul_comp_eq_zero_of_degenerate
       exact ⟨0, fun j hj ↦ (hex j hj).elim⟩
   set p : Fin n → Prop := fun l ↦ ∃ j', f (j₀.succAbove j') = l
   have hnp : ¬ p (f j₀) := fun ⟨j', hj'⟩ ↦ Fin.succAbove_ne j₀ j' (hf hj')
-  have hlaw := measurePreserving_pi_comp_embedding (fun _ : Fin n ↦ P) ⟨f, hf⟩
-  have hlaw' := measurePreserving_pi_comp_embedding (fun _ : Fin n ↦ P) ⟨f', hf'⟩
   refine integral_mul_eq_zero_of_integral_piEquivPiSubtypeProd_symm_eq_zero (fun _ ↦ P) p _ _
-    ((hr.comp_measurePreserving hlaw).integrable_mul (hr.comp_measurePreserving hlaw'))
     (fun x y hxy ↦ ?_) ?_
   · congr 1
     funext j
@@ -240,15 +237,13 @@ theorem hajekProjection_uStatistic_sub_integral_ae_eq (P : Measure E)
   have hterm (f : Fin (m + 1) ↪ Fin n) :=
     integrable_and_integral_comp_update_embedding P hsym hh f i (hx i)
   set c := (∫ y, h (Fin.cons (x i) y) ∂(Measure.pi fun _ : Fin m ↦ P)) - θ
-  -- Every index is the `j`-th value of equally many embeddings: this is the U-statistic of the
-  -- kernel `z ↦ ∑ j, if z j = i then c else 0` on the sample of the indices themselves.
+  -- Every index is the `j`-th value of equally many embeddings: the left side is the U-statistic
+  -- of the kernel `z ↦ ∑ j, if z j = i then c else 0` on the sample of the indices themselves.
   have hcount : ((n.descFactorial (m + 1) : ℕ) : ℝ)⁻¹ *
       ∑ f : Fin (m + 1) ↪ Fin n, ∑ j, (if f j = i then c else 0) = ((m + 1 : ℕ) / n : ℝ) * c := by
-    have h0 := uStatistic_sub_sub_mul_sum_eq_uStatistic hmn (fun _ ↦ 0) 0
-      (fun l : Fin n ↦ if l = i then c else 0) id
-    rw [uStatistic_const hmn, uStatistic_eq_sum_embedding] at h0
-    simpa only [sub_zero, zero_sub, sum_neg_distrib, mul_neg, neg_inj, comp_apply, id_eq,
-      Fintype.sum_ite_eq'] using h0.symm
+    have h0 := uStatistic_sum_apply_eq_mul_sum hmn (fun l : Fin n ↦ if l = i then c else 0) id
+    rw [uStatistic_eq_sum_embedding] at h0
+    simpa only [comp_apply, id_eq, Fintype.sum_ite_eq'] using h0
   have hU : ∫ y, uStatistic (m + 1) n h (update y i (x i)) ∂(Measure.pi fun _ : Fin n ↦ P) =
       θ + ((m + 1 : ℕ) / n : ℝ) * c := by
     simp only [uStatistic_eq_sum_embedding]
@@ -292,7 +287,7 @@ theorem integral_comp_mul_comp_le_of_degenerate
           rw [integral_div, integral_add (hL2 f hf).integrable_sq (hL2 f' hf').integrable_sq,
             hsq f hf, hsq f' hf']
           ring
-  · refine le_of_eq (integral_comp_mul_comp_eq_zero_of_degenerate P r hr hdeg hf hf'
+  · refine le_of_eq (integral_comp_mul_comp_eq_zero_of_degenerate P r hdeg hf
       fun a b ha hb' ↦ ?_)
     by_contra hab
     exact hb ⟨a, b, hab, ha, hb'⟩

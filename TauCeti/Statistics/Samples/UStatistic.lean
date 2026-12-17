@@ -48,6 +48,8 @@ the U-statistic is `0`; for `m = 0` it is the constant value of `h` at the empty
   `TauCeti.uStatistic_smul`, `TauCeti.uStatistic_sum`, `TauCeti.uStatistic_zero_kernel`,
   `TauCeti.uStatistic_const`: the U-statistic is linear in the kernel, and for `m ≤ n` a constant
   kernel gives that constant.
+* `TauCeti.uStatistic_sum_apply_eq_mul_sum`: for `m ≤ n`, the kernel `z ↦ ∑ⱼ g(zⱼ)` has
+  U-statistic `(m/n) ∑ᵢ g(xᵢ)`.
 * `TauCeti.uStatistic_sub_sub_mul_sum_eq_uStatistic`: for `m ≤ n`, subtracting a constant `θ` and
   `(m/n) ∑ᵢ g(xᵢ)` from the U-statistic of `h` gives the U-statistic of `h(z) - θ - ∑ⱼ g(zⱼ)`;
   `TauCeti.memLp_uStatistic_sub_sub_mul_sum`: that difference is square integrable
@@ -201,26 +203,33 @@ theorem uStatistic_const (hmn : m ≤ n) (c : ℝ) (x : Fin n → E) :
   have : Nonempty (Fin m ↪ Fin n) := Fin.nonempty_embedding_iff.2 hmn
   rw [uStatistic_eq_expect, Fintype.expect_const]
 
+/-- For `m ≤ n` the U-statistic of the kernel `z ↦ ∑ⱼ g(zⱼ)` is `(m/n) ∑ᵢ g(xᵢ)`: every
+observation is the `j`-th argument of the same number of embeddings. -/
+theorem uStatistic_sum_apply_eq_mul_sum (hmn : m ≤ n) (g : E → ℝ) (x : Fin n → E) :
+    uStatistic m n (fun z ↦ ∑ j, g (z j)) x = (m / n : ℝ) * ∑ i, g (x i) := by
+  rcases Nat.eq_zero_or_pos n with rfl | hn
+  · obtain rfl : m = 0 := by omega
+    simp
+  have hD : ((n.descFactorial m : ℕ) : ℝ) ≠ 0 := by
+    exact_mod_cast (Nat.descFactorial_eq_zero_iff_lt.not.2 (not_lt.2 hmn))
+  have hn : (n : ℝ) ≠ 0 := by positivity
+  have hS := natCast_mul_sum_filter_injective_sum_apply (α := Fin m) (fun i ↦ g (x i))
+  simp only [Fintype.card_fin] at hS
+  rw [uStatistic_def]
+  simp only [Function.comp_apply]
+  field_simp
+  linear_combination hS
+
 /-- For every constant `θ` and function `g`, subtracting `θ` and `(m/n) ∑ᵢ g(xᵢ)` from the
 U-statistic of `h` gives the U-statistic of the kernel `h(z) - θ - ∑ⱼ g(zⱼ)`. -/
 theorem uStatistic_sub_sub_mul_sum_eq_uStatistic (hmn : m ≤ n)
     (h : (Fin m → E) → ℝ) (θ : ℝ) (g : E → ℝ) (x : Fin n → E) :
     uStatistic m n h x - θ - (m / n : ℝ) * ∑ i, g (x i) =
       uStatistic m n (fun z ↦ h z - θ - ∑ j, g (z j)) x := by
-  have hD : ((n.descFactorial m : ℕ) : ℝ) ≠ 0 := by
-    exact_mod_cast (Nat.descFactorial_eq_zero_iff_lt.not.2 (not_lt.2 hmn))
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · obtain rfl : m = 0 := by omega
-    simp [uStatistic_def, Finset.filter_true_of_mem, Function.injective_of_subsingleton]
-  have hn : (n : ℝ) ≠ 0 := by positivity
-  have hS := natCast_mul_sum_filter_injective_sum_apply (α := Fin m) (fun i ↦ g (x i))
-  simp only [Fintype.card_fin] at hS
-  rw [uStatistic_def, uStatistic_def, Finset.sum_sub_distrib, Finset.sum_sub_distrib,
-    Finset.sum_const, card_filter_injective, Fintype.card_fin,
-    Fintype.card_fin, nsmul_eq_mul]
-  simp only [Function.comp_apply]
-  field_simp
-  linear_combination hS
+  have hk : (fun z ↦ h z - θ - ∑ j, g (z j)) = h - (fun _ ↦ θ) - fun z ↦ ∑ j, g (z j) := by
+    funext z
+    simp only [Pi.sub_apply]
+  rw [hk, uStatistic_sub, uStatistic_sub, uStatistic_const hmn, uStatistic_sum_apply_eq_mul_sum hmn]
 
 variable [MeasurableSpace E]
 

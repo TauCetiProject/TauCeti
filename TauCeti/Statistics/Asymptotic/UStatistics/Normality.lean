@@ -141,7 +141,7 @@ theorem tendstoInDistribution_uStatistic (P : Measure X)
   set Y : ℕ → (ℕ → X) → ℝ := fun n ω ↦ F n fun i ↦ ω i
   have hdiff (n : ℕ) (ω : ℕ → X) : Y n ω - T n ω = R n fun i ↦ ω i := by
     have hsq : Real.sqrt n * ((m + 1 : ℕ) / n) = (m + 1 : ℕ) * (Real.sqrt n)⁻¹ := by
-      rw [mul_div_assoc', mul_comm, mul_div_assoc, Real.sqrt_div_self', one_div]
+      rw [mul_div_left_comm, Real.sqrt_div_self', one_div]
     simp only [Y, T, F, R, sum_sub_distrib, sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul,
       ← mul_sum, Fin.sum_univ_eq_sum_range (fun i ↦ g (ω i)) n]
     linear_combination (∑ i ∈ range n, g (ω i) - n * θ) * hsq
