@@ -40,11 +40,16 @@ For a probability measure, `1 - ‖charFun μ u‖ ^ 2 = ∫ w, (1 - cos (u * w)
 (`TauCeti.one_sub_norm_charFun_sq_eq_integral`). If `μ` has an infinite second moment, so has
 `ρ` (`TauCeti.lintegral_ofReal_sq_map_sub_prod_eq_top`), and since `1 - cos s ≥ 2 s² / π²` for
 `|s| ≤ π`, truncating `ρ` to `|w| ≤ R` gives `(1 - ‖charFun μ t‖ ^ 2) / t ^ 2 → ∞` as `t → 0`
-(`TauCeti.tendsto_one_sub_norm_charFun_sq_div_sq_atTop`). This bounds the powers of the
-characteristic function near `0` in local limit theorems for summands with an infinite second
-moment. The **doubling inequality** `1 - ‖charFun μ (2 * t)‖ ^ 2 ≤ 4 * (1 - ‖charFun μ t‖ ^ 2)`
-holds for every probability measure `μ` on `ℝ`
+(`TauCeti.tendsto_one_sub_norm_charFun_sq_div_sq_atTop`), so that for every `M` the bound
+`M t² ≤ 1 - ‖charFun μ t‖²` holds near `0` (`TauCeti.exists_mul_sq_le_one_sub_norm_charFun_sq`).
+This bounds the powers of the characteristic function near `0` in local limit theorems for
+summands with an infinite second moment. The **doubling inequality**
+`1 - ‖charFun μ (2 * t)‖ ^ 2 ≤ 4 * (1 - ‖charFun μ t‖ ^ 2)` holds for every probability measure
+`μ` on `ℝ`
 (`MeasureTheory.Measure.one_sub_norm_charFun_two_mul_sq_le`).
+A translation does not change the modulus of the characteristic function
+(`MeasureTheory.Measure.norm_charFun_map_add_const`, and
+`MeasureTheory.Measure.norm_charFun_map_sub_const` for a random variable `X - m`).
 
 ## References
 
@@ -71,6 +76,31 @@ theorem norm_charFun_sq_eq_integral_cos_inner {E : Type*} [SeminormedAddCommGrou
     ‖charFun μ t‖ ^ 2 = ∫ w, Real.cos ⟪w, t⟫ ∂((μ.prod μ).map fun p ↦ p.1 - p.2) := by
   rw [integral_cos_inner_eq_re_charFun, charFun_map_sub_prod, mul_conj, ← normSq_eq_norm_sq,
     ofReal_re]
+
+/-- A translation does not change the modulus of the characteristic function. -/
+@[simp]
+theorem _root_.MeasureTheory.Measure.norm_charFun_map_add_const {E : Type*}
+    [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E] [BorelSpace E]
+    (μ : Measure E) (c t : E) : ‖charFun (μ.map (· + c)) t‖ = ‖charFun μ t‖ := by
+  rw [charFun_map_add_const, norm_mul, Complex.norm_exp_ofReal_mul_I, mul_one]
+
+/-- Centring does not change the modulus of the characteristic function. -/
+@[simp]
+theorem _root_.MeasureTheory.Measure.norm_charFun_map_sub_const {Ω E : Type*}
+    [MeasurableSpace Ω] [NormedAddCommGroup E] [InnerProductSpace ℝ E] [MeasurableSpace E]
+    [BorelSpace E] (P : Measure Ω) (X : Ω → E) (m t : E) :
+    ‖charFun (P.map fun ω ↦ X ω - m) t‖ = ‖charFun (P.map X) t‖ := by
+  by_cases hX : AEMeasurable X P
+  swap
+  · have hXm : ¬AEMeasurable (fun ω ↦ X ω - m) P := fun h ↦ hX (by simpa using h.add_const m)
+    obtain rfl | hP := eq_or_ne P 0
+    · simp
+    rw [Measure.map_of_not_aemeasurable_of_ne_zero hX hP,
+      Measure.map_of_not_aemeasurable_of_ne_zero hXm hP]
+  have h : (P.map fun ω ↦ X ω - m) = (P.map X).map (· + -m) := by
+    rw [AEMeasurable.map_map_of_aemeasurable (by fun_prop) hX]
+    simp only [Function.comp_def, sub_eq_add_neg]
+  rw [h, Measure.norm_charFun_map_add_const]
 
 variable {μ : Measure ℝ}
 
@@ -186,6 +216,17 @@ theorem tendsto_one_sub_norm_charFun_sq_div_sq_atTop [IsProbabilityMeasure μ]
         ∫⁻ w, (S R).indicator (fun w ↦ ENNReal.ofReal (w ^ 2)) w ∂ρ := by gcongr
     _ ≤ _ := ofReal_mul_lintegral_indicator_le_one_sub_norm_charFun_sq
         (by nlinarith [abs_nonneg t])
+
+/-- For a probability measure `μ` on `ℝ` with an infinite second moment and every `M`, there is
+`δ > 0` with `M t² ≤ 1 - ‖charFun μ t‖²` for `|t| < δ`. -/
+theorem exists_mul_sq_le_one_sub_norm_charFun_sq [IsProbabilityMeasure μ] (hμ : ¬MemLp id 2 μ)
+    (M : ℝ) : ∃ δ > 0, ∀ t, |t| < δ → M * t ^ 2 ≤ 1 - ‖charFun μ t‖ ^ 2 := by
+  obtain ⟨δ, hδ, h⟩ := Metric.eventually_nhds_iff.1 (eventually_nhdsWithin_iff.1
+    ((tendsto_one_sub_norm_charFun_sq_div_sq_atTop hμ).eventually (eventually_ge_atTop M)))
+  refine ⟨δ, hδ, fun t ht ↦ ?_⟩
+  rcases eq_or_ne t 0 with rfl | ht₀
+  · simp
+  · exact (le_div_iff₀ (by positivity)).1 (h (by simpa using ht) ht₀)
 
 /-- For `c ≥ 0`, `exp (-(c * ∑ k ∈ s, (1 - cos (x k))))` is at most `1`, as each `1 - cos (x k)` is
 nonnegative. This bounds the integrand of the conditioning bound

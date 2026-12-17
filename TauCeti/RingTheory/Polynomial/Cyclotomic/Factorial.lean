@@ -71,6 +71,7 @@ deeper digits of the factors do not enter.
 * `TauCeti.isRegular_factorialPoly`: `P_N` is a nonzerodivisor, as a unit times a monic polynomial.
 * `TauCeti.prod_cyclotomic_pow_dvd_factorialPoly`: `∏_{d ∈ s} Φ_d ^ e_d ∣ P_N` once
   `d e_d ≤ N` for every `d ∈ s`.
+* `TauCeti.cyclotomic_dvd_factorialPoly`: `Φ_d ∣ P_N` once `d ≤ N`, over every commutative ring.
 * `TauCeti.exists_dvd_factorialPoly`, `TauCeti.neg_one_pow_mul_factorialPoly_mem_cycloIndex`:
   every cyclotomic index divides some `P_N`, and `(-1) ^ N P_N` is a cyclotomic index for any
   set of orders containing `1, …, N`.
@@ -290,6 +291,11 @@ theorem cyclotomic_pow_dvd_factorialPoly {d k N : ℕ} (h : d * k ≤ N) :
     cyclotomic d R ^ k ∣ factorialPoly R N := by
   simpa using prod_cyclotomic_pow_dvd_factorialPoly (R := R) (s := {d}) (e := fun _ ↦ k)
     (by simpa using h)
+
+/-- `Φ_d ∣ P_N` once `d ≤ N`. -/
+theorem cyclotomic_dvd_factorialPoly {d N : ℕ} (h : d ≤ N) :
+    cyclotomic d R ∣ factorialPoly R N := by
+  simpa using cyclotomic_pow_dvd_factorialPoly (R := R) (k := 1) ((mul_one d).trans_le h)
 
 /-- The cofinal chain of cyclotomic indices is dominated by the factorial polynomials:
 `∏_{d ∈ S, 1 ≤ d ≤ N} Φ_d ^ N ∣ P_{N²}`. -/

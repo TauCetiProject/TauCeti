@@ -45,10 +45,17 @@ self-adjoint for the Hermitian form making the basis orthonormal.
   kernel dimension of a matrix over a field (in general, and with independent rows).
 * `Matrix.finrank_ker_mulVecLin_le_card`: the kernel dimension of a matrix over a field is at most
   its number of columns.
+* `Matrix.rank_eq_of_ker_mulVecLin_eq`: over a field, matrices with the same kernel have the same
+  rank.
 * `Matrix.ker_mulVecLin_eq_span_of_dotProduct_eq_zero`: for an independent family `x` orthogonal
   to the independent rows of a matrix `A`, with complementary sizes, the kernel of `A` is the span
   of `x`.
 * `Matrix.rank_map`: the rank is unchanged by a homomorphism of fields applied to the entries.
+* `Matrix.rank_mul_eq_left_of_mul_mul_eq_self`: for an inner inverse `D` of `A` (`A D A = A`),
+  the product `A D` has the rank of `A`.
+* `Matrix.le_rank_map_intCast_of_isUnit_submatrix`: an integer matrix with a square submatrix of
+  size `t` invertible over some field, such as `ZMod p`, has rank at least `t` over every field of
+  characteristic zero.
 * `Matrix.ker_mulVecLin_transpose_mul_diagonal_mul` and
   `Matrix.rank_transpose_mul_diagonal_mul`: positive diagonal weights preserve the kernel and
   rank of a Gram matrix over a linearly ordered ring and field, respectively.
@@ -345,6 +352,22 @@ theorem rank_map_le_rank_map_of_ker_le {K L : Type*} [CommRing R] [Field K] [Fie
   exact RingHom.mem_ker.mp (hker (RingHom.mem_ker.mpr h))
 
 omit [Fintype m] [DecidableEq m] [Finite n] in
+/-- **Integer rank witnesses.** If a square submatrix of size `t` of an integer matrix becomes
+invertible over some field `S`, for instance `ZMod p` for a prime `p`, then the matrix has rank at
+least `t` over every field of characteristic zero. -/
+theorem le_rank_map_intCast_of_isUnit_submatrix {K S : Type*} [Field K] [CharZero K] [Field S]
+    [Finite m] [Finite n] (A : Matrix m n ℤ) {t : ℕ} (e : Fin t → m) (c : Fin t → n)
+    (h : IsUnit ((A.map (Int.castRingHom S)).submatrix e c)) :
+    t ≤ (A.map (Int.castRingHom K)).rank :=
+  calc t = ((A.map (Int.castRingHom S)).submatrix e c).rank := by
+        rw [rank_of_isUnit _ h, Fintype.card_fin]
+    _ ≤ (A.map (Int.castRingHom S)).rank := rank_submatrix_le _ _ _
+    _ ≤ (A.map (Int.castRingHom K)).rank := by
+      refine rank_map_le_rank_map_of_ker_le _ _ _ ?_
+      rw [(RingHom.injective_iff_ker_eq_bot _).1 (Int.cast_injective (α := K))]
+      exact bot_le
+
+omit [Fintype m] [DecidableEq m] [Finite n] in
 /-- The rank of a matrix over a field is unchanged by applying a homomorphism to another field to
 its entries, since the images of its minors are the minors of its image. -/
 theorem rank_map {K L : Type*} [Field K] [Field L] [Finite m] [Finite n] (A : Matrix m n K)
@@ -369,6 +392,17 @@ theorem finrank_ker_mulVecLin {K m ι : Type*} [Field K] [Fintype ι] (A : Matri
     Module.finrank K (LinearMap.ker A.mulVecLin) = Fintype.card ι - A.rank := by
   have h := A.mulVecLin.finrank_range_add_finrank_ker
   rw [finrank_range_mulVecLin, Module.finrank_fintype_fun_eq_card] at h
+  omega
+
+/-- Over a field, two matrices with the same column index type (possibly different row types)
+and the same kernel have the same rank. -/
+theorem rank_eq_of_ker_mulVecLin_eq {K m m' ι : Type*} [Field K] [Fintype ι] {A : Matrix m ι K}
+    {B : Matrix m' ι K} (h : LinearMap.ker A.mulVecLin = LinearMap.ker B.mulVecLin) :
+    A.rank = B.rank := by
+  have hA := A.finrank_ker_mulVecLin
+  rw [h, B.finrank_ker_mulVecLin] at hA
+  have := A.rank_le_card_width
+  have := B.rank_le_card_width
   omega
 
 /-- Over a field, a matrix has rank less than its number of columns exactly when some nonzero
@@ -530,6 +564,14 @@ theorem rank_left_factor_eq {ι : Type*} [Fintype ι]
     _ ≤ L.rank := rank_mul_le_left L C
 
 end ExactRankFactorization
+
+/-- If `D` is an inner inverse of `A` (`A D A = A`), then `A D` has the rank of `A`. -/
+theorem rank_mul_eq_left_of_mul_mul_eq_self {R m n : Type*} [CommSemiring R]
+    [StrongRankCondition R] [Fintype m] [Fintype n] {A : Matrix m n R} {D : Matrix n m R}
+    (h : A * D * A = A) : (A * D).rank = A.rank := by
+  refine (rank_mul_le_left _ _).antisymm ?_
+  conv_lhs => rw [← h]
+  exact rank_mul_le_left _ _
 
 /-- Over a commutative semiring with the strong rank condition, the cardinal rank of a finite sum of
 outer products `vecMulVec (u i) (v i)` is at most the number of terms, with no finiteness assumption
