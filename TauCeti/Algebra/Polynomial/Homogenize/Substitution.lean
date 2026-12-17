@@ -181,6 +181,22 @@ theorem mul_homogSubst (p q : R[X]) {m n : ℕ} (hp : p.natDegree ≤ m) (hq : q
     (p * q).homogSubst (m + n) M = p.homogSubst m M * q.homogSubst n M := by
   simp [homogSubst, homogenize_mul p q hp hq]
 
+/-- Substitution distributes over a finite product at the sum of formal degrees bounding the
+factors. -/
+theorem prod_homogSubst {ι : Type*} (s : Finset ι) (p : ι → R[X]) (n : ι → ℕ)
+    (h : ∀ i ∈ s, (p i).natDegree ≤ n i) (M : Matrix (Fin 2) (Fin 2) R) :
+    (∏ i ∈ s, p i).homogSubst (∑ i ∈ s, n i) M = ∏ i ∈ s, (p i).homogSubst (n i) M := by
+  classical
+  induction s using Finset.induction_on with
+  | empty => simp [homogSubst, homogenize_one]
+  | insert a s ha ih =>
+    have hs : (∏ i ∈ s, p i).natDegree ≤ ∑ i ∈ s, n i :=
+      (natDegree_prod_le _ _).trans <|
+        Finset.sum_le_sum fun i hi ↦ h i (Finset.mem_insert_of_mem hi)
+    rw [Finset.prod_insert ha, Finset.prod_insert ha, Finset.sum_insert ha,
+      mul_homogSubst _ _ (h a (Finset.mem_insert_self a s)) hs,
+      ih fun i hi ↦ h i (Finset.mem_insert_of_mem hi)]
+
 /-- Substitution at formal degree `2 * n` sends the square of a polynomial of degree at most `n`
 to the square of its substitution at formal degree `n`. -/
 theorem sq_homogSubst (p : R[X]) {n : ℕ} (hp : p.natDegree ≤ n) (M : Matrix (Fin 2) (Fin 2) R) :
