@@ -231,6 +231,41 @@ theorem exp_lt_norm_symm_realChart_cylindricalEndLift_iff (p : PSSPlane) {R : �
   rw [norm_symm_realChart_cylindricalEndLift, Real.exp_lt_exp]
   exact mul_lt_mul_iff_right₀ Real.two_pi_pos
 
+/-- Far out along the end of the positive plane, the points `ℓ(s, 0)` avoid any finite set: their
+norms `exp (2π s)` tend to infinity. -/
+theorem eventually_realChart_positive_cylindricalEndLift_notMem (Z : Finset (ℝ × ℝ)) :
+    ∀ᶠ s in atTop, realChart positive.cylindricalEndLift (s, 0) ∉ Z := by
+  have hexp : Tendsto (fun s : ℝ ↦ Real.exp (2 * π * s)) atTop atTop :=
+    Real.tendsto_exp_atTop.comp (tendsto_id.const_mul_atTop Real.two_pi_pos)
+  filter_upwards [(eventually_all_finset Z).2 fun z _ ↦
+    hexp.eventually_gt_atTop ‖Complex.equivRealProdCLM.symm z‖] with s hs hZ
+  have h := hs _ hZ
+  rw [positive.norm_symm_realChart_cylindricalEndLift, endSign_positive, one_mul] at h
+  exact lt_irrefl _ h
+
+/-- The point at angle `t` on the circle `s` of the end of the positive plane is the point at angle
+`ε t` on the circle `ε s` of the end of `p`. -/
+theorem realChart_positive_cylindricalEndLift_eq (p : PSSPlane) (s t : ℝ) :
+    realChart positive.cylindricalEndLift (s, t) = Complex.equivRealProdCLM
+      (p.cylindricalEndLift (↑(p.endSign * s) + ↑(p.endSign * t) * Complex.I)) := by
+  cases p
+  · simp [realChart_apply, Complex.equivRealProdCLM_symm_apply]
+  · rw [cylindricalEndLift_negative_endSign_mul]
+    simp [realChart_apply, Complex.equivRealProdCLM_symm_apply]
+
+/-- **The end loops of `p`, read on the positive plane.** If the loops
+`t ↦ f(φ_p(ε R + i t))` along the end of `p` converge uniformly to `g` as `R → ∞`, then the loops
+`t ↦ f(ℓ(s, t))` in the coordinates `ℓ` of the end of the positive plane converge uniformly to
+`t ↦ g(ε t)` as `s → ∞`. -/
+theorem tendstoUniformly_comp_realChart_positive (p : PSSPlane) {X : Type*} [UniformSpace X]
+    {f : ℝ × ℝ → X} {g : ℝ → X}
+    (h : TendstoUniformly (fun R (t : ℝ) ↦ f (Complex.equivRealProdCLM
+      (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) g atTop) :
+    TendstoUniformly (fun s t ↦ f (realChart positive.cylindricalEndLift (s, t)))
+      (fun t ↦ g (p.endSign * t)) atTop := by
+  simpa only [comp_def, ← p.realChart_positive_cylindricalEndLift_eq] using
+    h.comp fun t ↦ p.endSign * t
+
 /-- The end lift in real coordinates has period one in the angular coordinate. -/
 @[simp]
 theorem realChart_cylindricalEndLift_add_one (p : PSSPlane) (s t : ℝ) :

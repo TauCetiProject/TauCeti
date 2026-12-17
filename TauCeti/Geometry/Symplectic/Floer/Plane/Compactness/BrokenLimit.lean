@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.Levels
 public import TauCeti.Geometry.Symplectic.Floer.Plane.Compactness.LimitOrbit
-import TauCeti.Geometry.Symplectic.Hamiltonian.PeriodicOrbit
 import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 
 /-!
@@ -47,10 +46,10 @@ bound of PSS planes with bounded end action (in the namespace
 `nonneg_and_lintegral_floerEnergyDensity_pssPlanePerturbation_le`).
 Far out along the end, the points `ℓ(s, 0)` avoid the finite set `Z`, so the solutions converge
 there to `v`, and the first orbit of the chain is the end orbit of `v`. Read in `ℓ`, that end orbit
-is `t ↦ x(ε t)`: the loop of the negative plane at angle `t` is the loop of the positive plane at
-angle `-t` (`TauCeti.Floer.PSSPlane.cylindricalEndLift_negative_endSign_mul`), and reversing time
+is `t ↦ x(ε t)` (`TauCeti.Floer.PSSPlane.tendstoUniformly_comp_realChart_positive`): the loop of
+the negative plane at angle `t` is the loop of the positive plane at angle `-t`, and reversing time
 carries the orbits of `H` to those of `-H(-t)`
-(`TauCeti.SmoothTwoForm.comp_neg_mem_periodicSolutions_hamiltonianVectorField_iff`).
+(`TauCeti.Floer.PSSPlane.mem_periodicSolutions_comp_endSign_mul`).
 
 The orbits of `H` and of `ε H(ε t)` coincide for the positive plane and are each other's time
 reversals for the negative plane. The statement assumes the nondegeneracy of both, since the limit
@@ -89,56 +88,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] [FiniteDimensional ℝ F] {ω : SmoothTwoForm I M} {H : ℝ → M → ℝ}
   {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {e : M → F}
-
-/-- The point at angle `t` on the circle `s` of the end of the positive plane is the point at angle
-`ε t` on the circle `ε s` of the end of `p`. -/
-private theorem realChart_positive_cylindricalEndLift_eq (p : PSSPlane) (s t : ℝ) :
-    realChart positive.cylindricalEndLift (s, t) =
-      equivRealProdCLM (p.cylindricalEndLift (↑(p.endSign * s) + ↑(p.endSign * t) * Complex.I)) :=
-  by
-  cases p
-  · simp [TauCeti.Complex.realChart_apply, Complex.equivRealProdCLM_symm_apply]
-  · rw [cylindricalEndLift_negative_endSign_mul]
-    simp [TauCeti.Complex.realChart_apply, Complex.equivRealProdCLM_symm_apply]
-
-/-- **The end orbit of a solution on `p`, read on the positive plane.** If the loops
-`t ↦ f(φ_p(ε R + i t))` along the end of `p` converge uniformly to `g` as `R → ∞`, then the loops
-`t ↦ f(ℓ(s, t))` in the coordinates `ℓ` of the end of the positive plane converge uniformly to
-`t ↦ g(ε t)` as `s → ∞`. -/
-private theorem tendstoUniformly_comp_realChart_positive (p : PSSPlane) {X : Type*}
-    [UniformSpace X] {f : ℝ × ℝ → X} {g : ℝ → X}
-    (h : TendstoUniformly (fun R (t : ℝ) ↦ f (equivRealProdCLM
-      (p.cylindricalEndLift (↑(p.endSign * R) + ↑t * Complex.I)))) g atTop) :
-    TendstoUniformly (fun s t ↦ f (realChart positive.cylindricalEndLift (s, t)))
-      (fun t ↦ g (p.endSign * t)) atTop := by
-  simpa only [comp_def, ← realChart_positive_cylindricalEndLift_eq] using
-    h.comp fun t ↦ p.endSign * t
-
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
-/-- **The end orbit of `H`, read on the positive plane, is an orbit of `ε H(ε t)`.** If `x` is a
-one-periodic orbit of the Hamiltonian vector field of `H`, then `t ↦ x(ε t)` is a one-periodic
-orbit of the end Hamiltonian `ε H(ε t)` of `p`: for the negative plane this is time reversal. -/
-private theorem comp_endSign_mul_mem_periodicSolutions (p : PSSPlane) {x : ℝ → M}
-    (hx : x ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H t)) 1) :
-    (fun t ↦ x (p.endSign * t)) ∈ periodicSolutions
-      (fun t ↦ ω.hamiltonianVectorField (fun y ↦ p.endSign * H (p.endSign * t) y)) 1 := by
-  cases p
-  · simpa only [endSign_positive, one_mul] using hx
-  · have h := (comp_neg_mem_periodicSolutions_hamiltonianVectorField_iff ω H
-      (γ := fun t ↦ x (-t))).1 (by simpa only [neg_neg] using hx)
-    simpa only [endSign_negative, neg_one_mul] using h
-
-/-- Far out along the end of the positive plane, the points `ℓ(s, 0)` avoid any finite set: their
-norms `exp (2π s)` tend to infinity. -/
-private theorem eventually_realChart_positive_cylindricalEndLift_notMem (Z : Finset (ℝ × ℝ)) :
-    ∀ᶠ s in atTop, realChart positive.cylindricalEndLift (s, 0) ∉ Z := by
-  have hexp : Tendsto (fun s : ℝ ↦ Real.exp (2 * Real.pi * s)) atTop atTop :=
-    Real.tendsto_exp_atTop.comp (tendsto_id.const_mul_atTop Real.two_pi_pos)
-  filter_upwards [(eventually_all_finset Z).2 fun z _ ↦
-    hexp.eventually_gt_atTop ‖equivRealProdCLM.symm z‖] with s hs hZ
-  have h := hs _ hZ
-  rw [positive.norm_symm_realChart_cylindricalEndLift, endSign_positive, one_mul] at h
-  exact lt_irrefl _ h
 
 /-- **PSS planes in a closed manifold converge to a broken configuration.** Let `ω` be a
 nondegenerate two-form on a closed manifold `M`, let `p` be a PSS plane with end sign `ε`, `H` a
@@ -298,10 +247,10 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_comp_realChart_po
   obtain ⟨ψ, Z, v, μ, hψ, hconc, hv, hconv, hpt, hdconv, hvfl, hint, hδμ, hμ, hμE, x, hx, hxu,
     hxp⟩ := hlim (u := fun k ↦ u (φ k)) (fun k ↦ hu _) (fun k ↦ hfl _) (fun k ↦ ha _) fun k ↦ hA _
   -- Read on the positive plane, the end orbit of `v` is the orbit `t ↦ x(ε t)` of `ε H(ε t)`.
-  have hvu := tendstoUniformly_comp_realChart_positive p (f := fun z ↦ e (v z)) hxu
+  have hvu := p.tendstoUniformly_comp_realChart_positive (f := fun z ↦ e (v z)) hxu
   -- The chain starts at that orbit, since far out along the end the solutions converge to `v`.
   have hγ0 : γ 0 = fun t ↦ x (p.endSign * t) := by
-    refine hstart hψ (v := v) ?_ (comp_endSign_mul_mem_periodicSolutions p hx) (hvu.tendsto_at 0)
+    refine hstart hψ (v := v) ?_ (p.mem_periodicSolutions_comp_endSign_mul hx) (hvu.tendsto_at 0)
     filter_upwards [eventually_realChart_positive_cylindricalEndLift_notMem Z] with s hs
     exact (he.continuous.tendsto _).comp (hpt _ hs)
   refine ⟨φ ∘ ψ, hφ.comp hψ, Z, v, μ, hconc, hv, hconv, hpt, hdconv, hvfl, hint, hδμ, hμ, hμE, m,

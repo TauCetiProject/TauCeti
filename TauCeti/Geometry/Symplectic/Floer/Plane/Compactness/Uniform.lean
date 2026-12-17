@@ -83,28 +83,6 @@ variable {E HM M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDi
   {J : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
   {Jend : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {T₀ : ℝ}
 
-/-- Loops along the end of the positive plane, read in the coordinates `(s, t)` of its end lift. -/
-private theorem tendstoUniformlyOn_comp_realChart_positive {X : Type*} [UniformSpace X]
-    {f : ℝ × ℝ → X} {g : ℝ → X}
-    (h : TendstoUniformly (fun R (t : ℝ) ↦ f (Complex.equivRealProdCLM
-      (positive.cylindricalEndLift (↑(positive.endSign * R) + ↑t * Complex.I)))) g atTop) :
-    TendstoUniformlyOn (fun s t ↦ f (realChart positive.cylindricalEndLift (s, t))) g atTop
-      (Icc 0 1) :=
-  TendstoUniformly.tendstoUniformlyOn <| by
-    simpa only [TauCeti.Complex.realChart_mk, endSign_positive, one_mul] using h
-
-/-- The loops along the end of the negative plane are those along the end of the positive plane,
-run backwards, so their limits are the limits for the positive plane, run backwards. -/
-private theorem tendstoUniformly_positive_of_negative {X : Type*} [UniformSpace X]
-    {f : ℝ × ℝ → X} {g : ℝ → X}
-    (h : TendstoUniformly (fun R (t : ℝ) ↦ f (Complex.equivRealProdCLM
-      (negative.cylindricalEndLift (↑(negative.endSign * R) + ↑t * Complex.I)))) g atTop) :
-    TendstoUniformly (fun R (t : ℝ) ↦ f (Complex.equivRealProdCLM
-      (positive.cylindricalEndLift (↑(positive.endSign * R) + ↑t * Complex.I))))
-      (fun t ↦ g (-t)) atTop := by
-  simpa only [Function.comp_def, cylindricalEndLift_negative_endSign_mul, neg_neg] using
-    h.comp fun t : ℝ ↦ -t
-
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
 /-- The data of a sequence of solutions on the end of the positive plane, read through its end lift
 `φ`: beyond some height `a`, the ends `u_k ∘ φ` are `C³` Floer half-cylinders for the cylindrical
@@ -235,7 +213,9 @@ private theorem tendstoUniformlyOn_setOf_exp_le_norm_of_floer_positive [FiniteDi
     (hloc.comp (realChart positive.cylindricalEndLift)
       (fun ζ hζ ↦ hV _ (exp_lt_norm_realChart_positive hζ.1))
       (contDiff_realChart positive.contDiff_cylindricalEndLift (n := 0)).continuous.continuousOn)
-    (tendstoUniformlyOn_comp_realChart_positive (f := fun z ↦ e (v z)) hv)
+    (TendstoUniformly.tendstoUniformlyOn <| by
+      simpa only [comp_def, endSign_positive, one_mul] using
+        positive.tendstoUniformly_comp_realChart_positive (f := fun z ↦ e (v z)) hv)
     (left_lt_add_div_two.2 hR)
   -- Every point of the part `‖w‖ ≥ exp (2πR)` of the plane is the image of a point of
   -- `(R', ∞) × [0, 1)` under the end lift.
@@ -310,7 +290,10 @@ theorem tendstoUniformlyOn_setOf_exp_le_norm_of_floer_pssPlanePerturbation [Fini
   obtain ⟨hH', hHs', hiso'⟩ := periodic_contMDiff_isolated_reverse hH hHs hiso
   exact tendstoUniformlyOn_setOf_exp_le_norm_of_floer_positive hω hH' hHs' hJe hJend he he_inj hde
     hc hJc hiso' hu hfloer hE hloc hV
-    (tendstoUniformly_positive_of_negative (f := fun z ↦ e (v z)) hv) hR
+    (y := fun t ↦ y (-t)) (by
+      simpa only [comp_def, TauCeti.Complex.realChart_mk, endSign_positive, endSign_negative,
+        one_mul, neg_one_mul] using
+        negative.tendstoUniformly_comp_realChart_positive (f := fun z ↦ e (v z)) hv) hR
 
 /-- `IsNondegenerate.eventually_eq_of_floer_pssPlanePerturbation` for the positive plane and an
 arbitrary Hamiltonian; the negative plane is reduced to it. -/
@@ -368,8 +351,12 @@ private theorem eventually_eq_of_floer_positive [FiniteDimensional ℝ F] (hω :
   exact eventually_eq_of_floer_atTop hω (hHs.of_le (by norm_num)) hH hJend
     (hω.contDiffOn_hamiltonianVectorFieldInChartAt_snd (n := 2) hHs) he he_inj hde hc hJc hiso
     (fun k ↦ (hhalf k).1) (fun k ↦ (hhalf k).2.1) (fun k ↦ (hhalf k).2.2) hE' hconv hy
-    (tendstoUniformlyOn_comp_realChart_positive (f := fun z ↦ e (v z)) hv) hy'
-    fun k ↦ tendstoUniformlyOn_comp_realChart_positive (f := fun z ↦ e (u k z)) (huy k)
+    (TendstoUniformly.tendstoUniformlyOn <| by
+      simpa only [comp_def, endSign_positive, one_mul] using
+        positive.tendstoUniformly_comp_realChart_positive (f := fun z ↦ e (v z)) hv) hy'
+    fun k ↦ TendstoUniformly.tendstoUniformlyOn <| by
+      simpa only [comp_def, endSign_positive, one_mul] using
+        positive.tendstoUniformly_comp_realChart_positive (f := fun z ↦ e (u k z)) (huy k)
 
 /-- **Without energy escaping along the end, PSS planes eventually have the asymptotic orbit of
 their limit.** Under the hypotheses of
@@ -429,8 +416,15 @@ theorem eventually_eq_of_floer_pssPlanePerturbation [FiniteDimensional ℝ F]
     (comp_neg_mem_periodicSolutions_hamiltonianVectorField_iff ω H).1 (by simpa only [neg_neg])
   have h := eventually_eq_of_floer_positive hω hH' hHs' hJe hJend he he_inj hde hc hJc hiso' hu
     hfloer hE hloc hV (hrev hy)
-    (tendstoUniformly_positive_of_negative (f := fun z ↦ e (v z)) hv) (fun k ↦ hrev (hy' k))
-    fun k ↦ tendstoUniformly_positive_of_negative (f := fun z ↦ e (u k z)) (huy k)
+    (by
+      simpa only [comp_def, TauCeti.Complex.realChart_mk, endSign_positive, endSign_negative,
+        one_mul, neg_one_mul] using
+        negative.tendstoUniformly_comp_realChart_positive (f := fun z ↦ e (v z)) hv)
+    (fun k ↦ hrev (hy' k))
+    fun k ↦ by
+      simpa only [comp_def, TauCeti.Complex.realChart_mk, endSign_positive, endSign_negative,
+        one_mul, neg_one_mul] using
+        negative.tendstoUniformly_comp_realChart_positive (f := fun z ↦ e (u k z)) (huy k)
   exact h.mono fun k hk ↦ funext fun t ↦ by simpa only [neg_neg] using congrFun hk (-t)
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
