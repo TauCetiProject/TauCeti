@@ -184,9 +184,9 @@ private theorem typeABoxMap_lTensor_mem {F : Matrix Y Y' (A ⊗[R] B)}
     (hF : F * N'.idMorphism = F) (ψ : Y → B ⊗[R] M) :
     typeABoxMap N N' (Mm.lTensor hB) F ψ ∈ N'.typeABoxTensor (Mm.lTensor hB) :=
   -- All B-idempotents are cycles for the zero differential, which leaves positive lengths intact.
-  let h₀ : IsUngradedDGAlgebra (0 : B →ₗ[R] B) := ⟨by simp, by simp⟩
-  typeABoxMap_mem_typeABoxTensor_of_act_succ_eq (IsStrictlyUnital.lTensor Mm h₀ hMm)
-    (Mm.lTensor_act_succ_eq hB h₀)
+  typeABoxMap_mem_typeABoxTensor_of_act_succ_eq
+    (IsStrictlyUnital.lTensor Mm IsUngradedDGAlgebra.zero hMm)
+    (Mm.lTensor_act_succ_eq hB IsUngradedDGAlgebra.zero)
     (fun st => ungradedTensorDifferential_tmul_eq_zero (hιA st.1) (LinearMap.zero_apply _)) hF ψ
 
 /-- The composite-homotopy operator lands in the box product over the final idempotents. -/
@@ -194,9 +194,9 @@ private theorem typeABoxCompHomotopy_lTensor_mem [DecidableEq Y''] (F : Matrix Y
     {G : Matrix Y' Y'' (A ⊗[R] B)} (hG : G * N''.idMorphism = G) (ψ : Y → B ⊗[R] M) :
     typeABoxCompHomotopy N N' N'' (Mm.lTensor hB) F G ψ ∈
       N''.typeABoxTensor (Mm.lTensor hB) :=
-  let h₀ : IsUngradedDGAlgebra (0 : B →ₗ[R] B) := ⟨by simp, by simp⟩
-  typeABoxCompHomotopy_mem_typeABoxTensor_of_act_succ_eq (IsStrictlyUnital.lTensor Mm h₀ hMm)
-    (Mm.lTensor_act_succ_eq hB h₀)
+  typeABoxCompHomotopy_mem_typeABoxTensor_of_act_succ_eq
+    (IsStrictlyUnital.lTensor Mm IsUngradedDGAlgebra.zero hMm)
+    (Mm.lTensor_act_succ_eq hB IsUngradedDGAlgebra.zero)
     (fun st => ungradedTensorDifferential_tmul_eq_zero (hιA st.1) (LinearMap.zero_apply _)) F hG ψ
 
 end Support
@@ -307,13 +307,13 @@ theorem morphismDifferential_typeABoxTypeDMap_eq_add {F G H : Matrix Y Y' (A ⊗
     typeABoxTypeDMap_add hB hK]
 
 /-- For a bounded module, the induced maps preserve composites up to homotopy.
-It suffices that `F` is a cycle fixed on the right by the intermediate idempotents and `G`
-is a homomorphism. Then `∂K = (M ⊠ F) * (M ⊠ G) + M ⊠ (F * G)` for the homotopy
+It suffices that `F` and `G` are cycles fixed on the right by their target idempotents.
+Then `∂K = (M ⊠ F) * (M ⊠ G) + M ⊠ (F * G)` for the homotopy
 `K` given by `TauCeti.TypeDStructure.typeABoxTypeDCompHomotopy`. -/
 theorem morphismDifferential_typeABoxTypeDCompHomotopy [DecidableEq Y'']
     {F : Matrix Y Y' (A ⊗[R] B)} {G : Matrix Y' Y'' (A ⊗[R] B)}
     (hF : F * N'.idMorphism = F) (hF' : morphismDifferential N N' F = 0)
-    (hG : G ∈ morphisms N' N'') (hG' : morphismDifferential N' N'' G = 0) :
+    (hG : G * N''.idMorphism = G) (hG' : morphismDifferential N' N'' G = 0) :
     morphismDifferential
         (N.typeABoxTypeD hB hMm (N.lTensorFinite_of_act_eq_zero hB Mm hK) hιA hidemB hιB hbM)
         (N''.typeABoxTypeD hB hMm (N''.lTensorFinite_of_act_eq_zero hB Mm hK) hιA hidemB hιB hbM)
@@ -322,21 +322,21 @@ theorem morphismDifferential_typeABoxTypeDCompHomotopy [DecidableEq Y'']
         typeABoxTypeDMap hB Mm N N'' σ bM (F * G) := by
   rw [typeABoxTypeDCompHomotopy, morphismDifferential_boxRowMatrix hB hidemB hbM
     (typeABoxCompHomotopy_lTensor_smul hB Mm N N' N'' F G)
-    (fun ψ _ => typeABoxCompHomotopy_lTensor_mem hB hMm hιA F (mul_idMorphism hG) ψ) hMm hιA hιB,
+    (fun ψ _ => typeABoxCompHomotopy_lTensor_mem hB hMm hιA F hG ψ) hMm hιA hιB,
     typeABoxTypeDMap_mul_typeABoxTypeDMap hB hMm hιA hbM G hF, typeABoxTypeDMap,
     ← boxRowMatrix_add]
   refine congrArg (boxRowMatrix N N'' σ bM) (LinearMap.ext fun φ => ?_)
   exact (typeABoxMap_typeABoxMap_add_typeABoxMap_mul_of_act_eq_zero N N' N'' _
-    (Mm.lTensor_act_eq_zero_of_le hB hK) hF' hG hG' φ).symm
+    (Mm.lTensor_act_eq_zero_of_le hB hK) hF' hG' φ).symm
 
 /-- **Homotopy invariance in the type `DD` structure.** For a bounded module and homomorphisms
 `F : N → N'` and `G : N' → N`, a homotopy `∂H = F * G + id` induces a homotopy
 `∂(K + M ⊠ H) = (M ⊠ F) * (M ⊠ G) + id`, with `K` the composite homotopy. The formula only
-requires right support for `F` and `H`. Applying it also to `G * F` transports a homotopy
+requires right support for `F`, `G` and `H`. Applying it also to `G * F` transports a homotopy
 equivalence to a homotopy equivalence of type `D` structures over `B`. -/
 theorem morphismDifferential_typeABoxTypeDCompHomotopy_add_typeABoxTypeDMap
     {F : Matrix Y Y' (A ⊗[R] B)} {G : Matrix Y' Y (A ⊗[R] B)} {H : Matrix Y Y (A ⊗[R] B)}
-    (hF : F * N'.idMorphism = F) (hF' : morphismDifferential N N' F = 0) (hG : G ∈ morphisms N' N)
+    (hF : F * N'.idMorphism = F) (hF' : morphismDifferential N N' F = 0) (hG : G * N.idMorphism = G)
     (hG' : morphismDifferential N' N G = 0) (hH : H * N.idMorphism = H)
     (hFG : morphismDifferential N N H = F * G + N.idMorphism) :
     morphismDifferential
