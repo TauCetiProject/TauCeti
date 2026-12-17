@@ -47,11 +47,12 @@ continuous functions with values in `ℂ^I` of an irreducible type, such that `W
 
 ## Main results
 
-* `TauCeti.BesselSystem.ext`: Bessel systems with the same data, the local forms being compared up
-  to the top index `ϱ + 1` only, are equal.
+* `TauCeti.HasLocalBounds.norm_bot_le`: the bound `(1 + b⁻¹⁰)/deg` of the bottom form.
+* `TauCeti.BesselSystem.ext`: Bessel systems with the same index set, functions, degree and type
+  are equal.
 * `TauCeti.BesselSystem.lintegral_sq_full_eq`, `TauCeti.BesselSystem.schurLe`,
-  `TauCeti.BesselSystem.eight_le`, `TauCeti.BesselSystem.norm_localForm_zero_le`: `‖W‖₂² = #I`,
-  Schur's inequality with constant `#I/deg`, `8 ≤ b`, and the bound of the bottom local form.
+  `TauCeti.BesselSystem.eight_le`: `‖W‖₂² = #I`, Schur's inequality with constant `#I/deg`, and
+  `8 ≤ b`.
 
 ## Implementation notes
 
@@ -61,17 +62,19 @@ The Haar measure `μ` of `G` and the quotient measure `μq` of `U \ G` are param
 representation, as in the orthonormality theorems for Bessel functions such as
 `TauCeti.IsBesselFunction.integral_rankOne_eq_smul_id`. In particular `ℂ^I` is nonzero, so `I` is
 nonempty (`TauCeti.BesselSystem.nonempty`). `h(z, σ z)` is the corner entry of
-`Matrix.frameGram`. The local forms of a Bessel system are indexed by `ℕ`, as in
-`TauCeti.SieveSystem`, which constrains only those with index at most `ϱ + 1`; the others are
-required to be zero, so that the system carries no free data. As in the source, `k - 1` is
-truncated, so the exponent `(k-1)/2` of the normalisation is the intended one for `k ≥ 1`.
+`Matrix.frameGram`. A Bessel system asserts that forms `J` with `TauCeti.HasLocalBounds` exist and
+does not contain them, since the local bounds do not determine `J`: the top form is prescribed only
+where `p_ϱ = q_ϱ = h(z, σ z)`. An argument that uses the forms obtains them from
+`TauCeti.BesselSystem.hasLocalBounds`. As in the source, `k - 1` is truncated, so the exponent
+`(k-1)/2` of the normalisation is the intended one for `k ≥ 1`.
 
 ## References
 
 * Adapted from `New.besselOrbitalIntegral`, `New.normalizedOrbitalIntegral`, `New.HasLocalBounds`,
   `New.Shape.openCellConst`, `New.Shape.scaledVolumeRatio` and `New.BesselSystem` in `grh-lean`
   (revision `72fead1`, `grh/src/New/Spanning/Bessel/Basic.lean`, Apache 2.0, Copyright 2026
-  Anthropic PBC). There `W` and `W♭` are a family indexed by `New.FullOrCut`; here two fields.
+  Anthropic PBC). There `W` and `W♭` are a family indexed by `New.FullOrCut`, here two fields, and
+  the forms of the local bounds are a field, here only their existence.
 -/
 
 public section
@@ -231,13 +234,21 @@ structure HasLocalBounds (μ : Measure (unitaryGroupOf (splitGram ϱ (middleGram
     J (ϱ + 1) p q =
       ⟪besselNormalizedOrbitalIntegral ϱ N μ W σ p, besselNormalizedOrbitalIntegral ϱ N μ W σ q⟫_ℂ
 
+/-- The bottom form of local bounds with degree `deg` has modulus at most `(1 + b⁻¹⁰)/deg`. -/
+theorem HasLocalBounds.norm_bot_le
+    {μ : Measure (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))} {b : ℝ}
+    {W : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)) → EuclideanSpace ℂ I} {deg : ℝ}
+    {J : ℕ → (ℕ → ℂˣ) → (ℕ → ℂˣ) → ℂ} (h : HasLocalBounds ϱ N μ b W deg J) (p q : ℕ → ℂˣ) :
+    ‖J 0 p q‖ ≤ (1 + b⁻¹ ^ 10) / deg :=
+  h.sieveSystem.norm_bot_le p q
+
 /-! ### Bessel systems -/
 
 variable (ϱ N) in
 /-- A **Bessel system** with parameters `(b, f)`: continuous functions `W` (`full`) and `W♭`
 (`cut`) from `G` to `ℂ^I` that form a cut pair of an irreducible type, such that `W` has the Schur
 bound `(P, #I/deg)` for every `P ≥ b⁵`, `8 r ≤ b` for `r = #(BesselIndex ϱ κ)`, and `W♭` has local
-bounds with degree `deg`. -/
+bounds with degree `deg` for some forms `J`, which are not part of the system. -/
 structure BesselSystem (μ μq : Measure (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N))))
     (b : ℝ) (f : ℕ) where
   /-- The index set `I` of the coordinates of the values. -/
@@ -264,12 +275,8 @@ structure BesselSystem (μ μq : Measure (unitaryGroupOf (splitGram ϱ (middleGr
     HasSchurBound ϱ N μ μq type full P (ENNReal.ofReal (Fintype.card Index / deg))
   /-- `8 r ≤ b`, for `r = #(BesselIndex ϱ κ)`. -/
   eight_mul_card_le : 8 * (Fintype.card (BesselIndex ϱ κ) : ℝ) ≤ b
-  /-- The forms of the local bounds of `W♭`. Only those with index at most `ϱ + 1` matter. -/
-  localForm : ℕ → (ℕ → ℂˣ) → (ℕ → ℂˣ) → ℂ
-  /-- The forms with index above `ϱ + 1`, which the local bounds do not constrain, are zero. -/
-  localForm_eq_zero (i : ℕ) (hi : ϱ + 1 < i) : localForm i = 0
-  /-- `W♭` has local bounds with degree `deg` for the forms `localForm`. -/
-  hasLocalBounds : HasLocalBounds ϱ N μ b cut deg localForm
+  /-- `W♭` has local bounds with degree `deg`, for some forms `J`. -/
+  hasLocalBounds : ∃ J, HasLocalBounds ϱ N μ b cut deg J
 
 attribute [instance] BesselSystem.fintype
 
@@ -283,16 +290,11 @@ instance nonempty : Nonempty S.Index :=
   have := S.irreducible.nontrivial
   not_isEmpty_iff.mp fun _ ↦ not_subsingleton (EuclideanSpace ℂ S.Index) inferInstance
 
-/-- Two Bessel systems are equal if their index sets, functions, degrees and types agree, and
-their local forms agree up to the top index `ϱ + 1`. -/
+/-- Two Bessel systems are equal if their index sets, functions, degrees and types agree. -/
 @[ext (iff := false)]
 theorem ext {S T : BesselSystem ϱ N μ μq b f} (hIndex : S.Index = T.Index)
     (hfull : S.full ≍ T.full) (hcut : S.cut ≍ T.cut) (hdeg : S.deg = T.deg)
-    (htype : S.type ≍ T.type) (hform : ∀ i ≤ ϱ + 1, S.localForm i = T.localForm i) : S = T := by
-  have hform' : S.localForm = T.localForm := funext fun i ↦ by
-    rcases le_or_gt i (ϱ + 1) with hi | hi
-    · exact hform i hi
-    · rw [S.localForm_eq_zero i hi, T.localForm_eq_zero i hi]
+    (htype : S.type ≍ T.type) : S = T := by
   cases S with | @mk I hI
   cases T with | @mk I' hI'
   obtain rfl : I = I' := hIndex
@@ -301,7 +303,6 @@ theorem ext {S T : BesselSystem ϱ N μ μq b f} (hIndex : S.Index = T.Index)
   cases hcut
   cases hdeg
   cases htype
-  cases hform'
   rfl
 
 /-- The squared `L²` norm of the full function is `#I`. -/
@@ -317,10 +318,6 @@ theorem eight_le (S : BesselSystem ϱ N μ μq b f) : 8 ≤ b := by
   refine le_trans ?_ S.eight_mul_card_le
   exact le_mul_of_one_le_right (by norm_num)
     (Nat.one_le_cast.mpr (Fintype.card_pos_iff.mpr ⟨BesselIndex.z _ _⟩))
-
-/-- The bottom local form has modulus at most `(1 + b⁻¹⁰)/deg`. -/
-theorem norm_localForm_zero_le (p q : ℕ → ℂˣ) : ‖S.localForm 0 p q‖ ≤ (1 + b⁻¹ ^ 10) / S.deg :=
-  S.hasLocalBounds.sieveSystem.norm_bot_le p q
 
 end BesselSystem
 
