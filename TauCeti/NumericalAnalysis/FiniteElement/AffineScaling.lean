@@ -85,6 +85,14 @@ theorem coe_cellMap_eq_comp :
     ⇑K.cellMap = (· + K.points 0) ∘ K.cellJacobian :=
   funext K.cellMap_eq_cellJacobian_add
 
+/-- The cell map sends the open reference simplex into the open cell. -/
+theorem mapsTo_cellMap_cellOpen :
+    MapsTo K.cellMap (TauCeti.refSimplex n).cellOpen K.cellOpen := by
+  rw [coe_cellOpen, coe_cellOpen, closedInterior_refSimplex]
+  exact (K.cellMap.isOpenMap K.cellMap.continuous_of_finiteDimensional
+    (K.cellMap_bijective (K.affineSpan_eq_top finrank_euclideanSpace_fin)).surjective)
+    |>.mapsTo_interior (K.cellMap_image_fullSimplex ▸ mapsTo_image _ _)
+
 /-- The cell map is `‖J_K‖`-Lipschitz. -/
 theorem lipschitzWith_cellMap :
     LipschitzWith ‖(K.cellJacobian : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n))‖₊
@@ -215,6 +223,25 @@ theorem inv_abs_det_cellJacobian_le [NeZero n] {σ : ℝ} (hK : K.cellDiam ≤ �
   rw [inv_le_comm₀ K.abs_det_cellJacobian_pos (div_pos (pow_pos hc n) (pow_pos K.cellDiam_pos n)),
     inv_div, div_le_iff₀' (pow_pos hc n)]
   exact K.cellDiam_pow_le_mul_abs_det_cellJacobian hK
+
+/-- On a shape-regular cell of dimension `m + 1`, the ratio of the upper facet scaling
+factor `‖J_K‖ ^ m` to the volume scaling factor `|det J_K|` is bounded by a constant
+depending on `m` and `σ` times the inverse cell diameter. -/
+theorem pow_norm_cellJacobian_mul_inv_abs_det_le {m : ℕ}
+    (K : Simplex ℝ (EuclideanSpace ℝ (Fin (m + 1))) (m + 1)) {σ : ℝ}
+    (hK : K.cellDiam ≤ σ * K.cellInball) :
+    ‖K.cellJacobian.toContinuousLinearMap‖ ^ m * |K.cellJacobian.toContinuousLinearMap.det|⁻¹ ≤
+      ((m + 1 : ℕ) : ℝ) ^ m * (4 * diam (fullSimplex (m + 1)) * |σ|) ^ (m + 1) * K.cellDiam⁻¹ := by
+  calc
+    _ ≤ (((m + 1 : ℕ) : ℝ) * K.cellDiam) ^ m *
+        ((4 * diam (fullSimplex (m + 1)) * |σ|) ^ (m + 1) / K.cellDiam ^ (m + 1)) := by
+          refine mul_le_mul (pow_le_pow_left₀ (norm_nonneg _) K.norm_cellJacobian_le _) ?_
+            (by positivity) (by positivity [K.cellDiam_nonneg])
+          rw [abs_of_pos (K.pos_of_cellDiam_le_mul_cellInball hK)]
+          exact K.inv_abs_det_cellJacobian_le hK
+    _ = _ := by
+      rw [mul_pow, pow_succ K.cellDiam]
+      field_simp [K.cellDiam_pos.ne']
 
 /-- **Change of variables on a cell.** For every function `g` on `ℝⁿ`, the `Lᵖ` seminorm of
 `g ∘ F_K` on the reference simplex is `|det J_K|^(-1/p)` times the `Lᵖ` seminorm of `g` on the

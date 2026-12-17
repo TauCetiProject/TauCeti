@@ -11,7 +11,7 @@ public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup
 import Mathlib.Data.Matrix.ColumnRowPartitioned
 import TauCeti.Analysis.Matrix.Sqrt
-import TauCeti.LinearAlgebra.Matrix.Gram.Complex
+import TauCeti.LinearAlgebra.Matrix.Gram.RCLike
 import TauCeti.LinearAlgebra.Matrix.PosDef.Basic
 
 /-!
@@ -255,7 +255,8 @@ theorem det_defect_smul (g : indefiniteUnitaryGroup p q ℂ) (Z : IndefiniteUnit
   have hgram := congrArg det (defect_congruence g Z.val W hWV)
   have hprod : (1 - Wᴴ * W).det * (Vᴴ * V).det = (1 - Z.valᴴ * Z.val).det := by
     simpa only [det_mul, mul_left_comm, mul_assoc] using hgram
-  rw [Matrix.det_conjTranspose_mul_self] at hprod
+  rw [Matrix.det_conjTranspose_mul_self, RCLike.ofReal_eq_complex_ofReal,
+    ← Complex.normSq_eq_norm_sq] at hprod
   have hnorm : Complex.normSq V.det ≠ 0 := by simpa using hdet.ne_zero
   have hquot := (eq_div_iff (by exact_mod_cast hnorm)).2 hprod
   -- Fold the local matrices to match the determinant quotient in `hquot`.

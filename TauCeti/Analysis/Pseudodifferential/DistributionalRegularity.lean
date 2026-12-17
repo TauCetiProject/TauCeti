@@ -13,7 +13,6 @@ import TauCeti.Analysis.Distribution.LineDeriv
 import TauCeti.Analysis.Distribution.Sobolev
 import TauCeti.Analysis.Distribution.TemperedDistribution.Cutoff
 import TauCeti.Analysis.Distribution.TemperedDistribution.Deriv
-import TauCeti.Analysis.Distribution.TestFunction.Postcomp
 import TauCeti.Analysis.Distribution.WaveFrontSet.Sobolev.LineDeriv
 import TauCeti.Analysis.Pseudodifferential.InteriorRegularity
 import TauCeti.Analysis.Pseudodifferential.Microlocal
@@ -249,17 +248,17 @@ variable {Ω : Opens (CoordinateSpace n)} {c : ι → ℂ} {g : ι → Coordinat
 `c i (g i ψ)` of its coefficients are smooth and compactly supported, and so it has compact spatial
 support. -/
 private theorem exists_hasCompactSpatialSupport_cutoff {V W : Type*} [NormedAddCommGroup V]
-    [NormedSpace ℂ V] [NormedAddCommGroup W] [NormedSpace ℂ W] (hg : ∀ i, ContDiff ℝ ∞ (g i))
+    [NormedSpace ℂ V] [NormedAddCommGroup W] [NormedSpace ℂ W]
     {M : ℕ} (hk : ∀ i ∈ t, k i ≤ M) (A : ι → V →L[ℂ] W) (ψ : 𝓓(Ω, ℂ)) :
-    ∃ hβ : ∀ i ∈ t, ContDiff ℝ ∞ fun y ↦ c i * TestFunction.smulLeftCLM (hg i) ψ y,
-      (∀ i ∈ t, HasCompactSupport fun y ↦ c i * TestFunction.smulLeftCLM (hg i) ψ y) ∧
+    ∃ hβ : ∀ i ∈ t, ContDiff ℝ ∞ fun y ↦ c i * TestFunction.smulLeftCLM _ _ _ (g i) ψ y,
+      (∀ i ∈ t, HasCompactSupport fun y ↦ c i * TestFunction.smulLeftCLM _ _ _ (g i) ψ y) ∧
       (ClassicalSymbol.ofDifferentialSymbol M t m
-        (fun i y ↦ (c i * TestFunction.smulLeftCLM (hg i) ψ y) • A i)
+        (fun i y ↦ (c i * TestFunction.smulLeftCLM _ _ _ (g i) ψ y) • A i)
         (fun i hi ↦ (hβ i hi).smul contDiff_const) hk).toSymbol.HasCompactSpatialSupport := by
   have hβc (i : ι) (_ : i ∈ t) :
-      HasCompactSupport fun y ↦ c i * TestFunction.smulLeftCLM (hg i) ψ y :=
-    (TestFunction.smulLeftCLM (hg i) ψ).hasCompactSupport.mul_left
-  exact ⟨fun i _ ↦ contDiff_const.mul (TestFunction.smulLeftCLM (hg i) ψ).contDiff, hβc,
+      HasCompactSupport fun y ↦ c i * TestFunction.smulLeftCLM _ _ _ (g i) ψ y :=
+    (TestFunction.smulLeftCLM _ _ _ (g i) ψ).hasCompactSupport.mul_left
+  exact ⟨fun i _ ↦ contDiff_const.mul (TestFunction.smulLeftCLM _ _ _ (g i) ψ).contDiff, hβc,
     ClassicalSymbol.hasCompactSpatialSupport_toSymbol_ofDifferentialSymbol M t m _ _ hk
       fun i hi ↦ (hβc i hi).smul_right⟩
 
@@ -273,22 +272,22 @@ theorem exists_cutoff_ofDifferentialSymbol_coefficient_eq {V W : Type*} [NormedA
     {l : Filter (CoordinateSpace n)} {b : ι → CoordinateSpace n → V →L[ℂ] W}
     (hb : ∀ i ∈ t, ContDiff ℝ ∞ (b i))
     (hbψ : ∀ᶠ y in l, ψ y = 1 ∧ ∀ i ∈ t, b i y = (c i * g i y) • A i) :
-    ∃ hβ : ∀ i ∈ t, ContDiff ℝ ∞ fun y ↦ c i * TestFunction.smulLeftCLM (hg i) ψ y,
-      (∀ i ∈ t, HasCompactSupport fun y ↦ c i * TestFunction.smulLeftCLM (hg i) ψ y) ∧
+    ∃ hβ : ∀ i ∈ t, ContDiff ℝ ∞ fun y ↦ c i * TestFunction.smulLeftCLM _ _ _ (g i) ψ y,
+      (∀ i ∈ t, HasCompactSupport fun y ↦ c i * TestFunction.smulLeftCLM _ _ _ (g i) ψ y) ∧
       (ClassicalSymbol.ofDifferentialSymbol M t m
-        (fun i y ↦ (c i * TestFunction.smulLeftCLM (hg i) ψ y) • A i)
+        (fun i y ↦ (c i * TestFunction.smulLeftCLM _ _ _ (g i) ψ y) • A i)
         (fun i hi ↦ (hβ i hi).smul contDiff_const) hk).toSymbol.HasCompactSpatialSupport ∧
       ∀ᶠ y in l, ∀ ξ,
         (ClassicalSymbol.ofDifferentialSymbol M t m
-          (fun i y ↦ (c i * TestFunction.smulLeftCLM (hg i) ψ y) • A i)
+          (fun i y ↦ (c i * TestFunction.smulLeftCLM _ _ _ (g i) ψ y) • A i)
           (fun i hi ↦ (hβ i hi).smul contDiff_const) hk).toSymbol.coefficient (y, ξ) =
         (ClassicalSymbol.ofDifferentialSymbol M t m b hb hk).toSymbol.coefficient (y, ξ) := by
-  obtain ⟨hβ, hβc, hc⟩ := exists_hasCompactSpatialSupport_cutoff (c := c) (m := m) hg hk A ψ
+  obtain ⟨hβ, hβc, hc⟩ := exists_hasCompactSpatialSupport_cutoff (c := c) (g := g) (m := m) hk A ψ
   refine ⟨hβ, hβc, hc, ?_⟩
   filter_upwards [hbψ] with y ⟨hψy, hby⟩ ξ
   simp only [ClassicalSymbol.coefficient_toSymbol_ofDifferentialSymbol, differentialSymbol_def]
   refine Finset.sum_congr rfl fun i hi ↦ ?_
-  simp only [hby i hi, TestFunction.smulLeftCLM_apply, hψy, Complex.real_smul, mul_one]
+  simp only [hby i hi, TestFunction.smulLeftCLM_apply_apply (hg i), hψy, Complex.real_smul, mul_one]
 
 open Metric in
 /-- The cutoffs of the regularity argument at a point `x ∈ Ω` near which the top-order part of the
@@ -315,28 +314,26 @@ theorem exists_cutoffs_isEllipticAbove_ofDifferentialSymbol {V W : Type*} [Norme
   have hεΩ : ball x ε ⊆ Ω := hεU.trans (inter_subset_left.trans inter_subset_right)
   -- Nested cutoffs: `ψ = 1` near `closedBall x (ε/4)` with support in `B(x, ε/2)`, and `χ = 1`
   -- near `closedBall x (ε/2)`. The conclusion holds for every `φ` supported in `B(x, ε/4)`.
-  obtain ⟨ψ, -, hψ1, hψs⟩ := TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
-    (isCompact_closedBall x (ε / 4)) isOpen_ball (closedBall_subset_ball (by linarith))
-    ((ball_subset_ball (by linarith : ε / 2 ≤ ε)).trans hεΩ)
-  obtain ⟨χ, -, hχ1, -⟩ := TestFunction.exists_cutoff_tsupport_subset (n := ⊤)
-    (isCompact_closedBall x (ε / 2)) isOpen_ball (closedBall_subset_ball (by linarith)) hεΩ
-  set ψ' : 𝓓(Ω, ℂ) := postcompCLM (𝕜 := ℝ) Complex.ofRealCLM ψ
-  have hψ' : tsupport ψ' ⊆ ball x (ε / 2) := (tsupport_postcompCLM_subset _ _).trans hψs
-  have hχ (K : Set (CoordinateSpace n)) (hK : K ⊆ closedBall x (ε / 2)) :
-      ∀ y ∈ K, (postcompCLM (𝕜 := ℝ) Complex.ofRealCLM χ) y = 1 := fun y hy ↦ by
-    simp [(hχ1.self_of_nhdsSet y (hK hy))]
+  obtain ⟨ψ, hψ1, hψs⟩ := TestFunction.exists_eventually_eq_one_tsupport_subset (n := ⊤) (𝕜 := ℂ)
+    (isCompact_closedBall x (ε / 4))
+    (isOpen_ball.mem_nhdsSet.2 (closedBall_subset_ball (by linarith : ε / 4 < ε / 2)))
+    ((closedBall_subset_ball (by linarith : ε / 4 < ε)).trans hεΩ)
+  obtain ⟨χ, hχ1, -⟩ := TestFunction.exists_eventually_eq_one_tsupport_subset (n := ⊤) (𝕜 := ℂ)
+    (isCompact_closedBall x (ε / 2)) Filter.univ_mem
+    ((closedBall_subset_ball (by linarith : ε / 2 < ε)).trans hεΩ)
   obtain ⟨b, hb, R, hR, hbx⟩ := exists_isEllipticAbove_ofDifferentialSymbol hB hk
     (by positivity : 0 < ε / 4) (by linarith) fun y hy ↦ (hεU hy).2
   refine ⟨ball x (ε / 4), ball_mem_nhds x (by positivity),
-    (ball_subset_ball (by linarith)).trans hεΩ, _, ψ', b, hb, R, hR,
-    hψ'.trans ((ball_subset_ball (by linarith)).trans
+    (ball_subset_ball (by linarith)).trans hεΩ, χ, ψ, b, hb, R, hR,
+    hψs.trans ((ball_subset_ball (by linarith)).trans
       (hεU.trans (inter_subset_left.trans inter_subset_left))),
-    hχ _ (hψ'.trans ball_subset_closedBall), fun φ hφs ↦
-      ⟨hχ _ (hφs.trans ((ball_subset_ball (by linarith)).trans ball_subset_closedBall)), ?_⟩⟩
+    fun y hy ↦ hχ1.self_of_nhdsSet y (ball_subset_closedBall (hψs hy)), fun φ hφs ↦
+      ⟨fun y hy ↦ hχ1.self_of_nhdsSet y (ball_subset_closedBall
+        (ball_subset_ball (by linarith) (hφs hy))), ?_⟩⟩
   -- Near the support of `φ`, `ψ = 1` and the frozen coefficients are the `B i`.
   filter_upwards [nhdsSet_mono (hφs.trans ball_subset_closedBall) hψ1,
     (isOpen_ball.mem_nhdsSet.2 hφs)] with y hy hyb
-  exact ⟨by simp [ψ', hy], hbx y (ball_subset_closedBall hyb)⟩
+  exact ⟨hy, hbx y (ball_subset_closedBall hyb)⟩
 
 end TauCeti
 
@@ -359,7 +356,7 @@ private theorem memSobolev_cutoffTempered_of_isEllipticAbove {p : ℝ≥0∞} [F
     (hbψ : ∀ᶠ y in 𝓝ˢ (tsupport φ),
       ψ y = 1 ∧ ∀ i, b i y = (c i * g i y) • ContinuousLinearMap.id ℂ ℂ) {s : ℝ}
     (hPψ : TemperedDistribution.MemSobolev s p
-      ((∑ i ∈ t, c i • smulLeftCLM (hg i) (∂^{m i} T)).cutoffTempered ψ)) :
+      ((∑ i ∈ t, c i • smulLeftCLM Ω ℂ ⊤ (g i) (∂^{m i} T)).cutoffTempered ψ)) :
     TemperedDistribution.MemSobolev (s + M) p (T.cutoffTempered φ) := by
   -- `u = χ T` has finite order on the `Lᵖ` scale.
   obtain ⟨r, hr⟩ := T.exists_memSobolev_cutoffTempered_of_one_lt hp hp_top χ
@@ -388,7 +385,7 @@ theorem IsLocallyMemSobolevAt.of_sum_smul_smulLeftCLM_iteratedLineDerivOp {p : �
     [Fact (1 ≤ p)] (hp : 1 < p) (hp_top : p ≠ (∞ : ℝ≥0∞)) (hg : ∀ i, ContDiff ℝ ∞ (g i)) {M : ℕ}
     (hk : ∀ i ∈ t, k i ≤ M) {T : 𝓓'(Ω, ℂ)} {x : CoordinateSpace n} {s : ℝ}
     (hσ : ∀ ξ, ξ ≠ 0 → constCoeffPrincipalSymbol t (fun i ↦ c i * g i x) m M ξ ≠ 0)
-    (hPT : (∑ i ∈ t, c i • Distribution.smulLeftCLM (hg i) (∂^{m i} T)).IsLocallyMemSobolevAt s
+    (hPT : (∑ i ∈ t, c i • Distribution.smulLeftCLM Ω ℂ ⊤ (g i) (∂^{m i} T)).IsLocallyMemSobolevAt s
       p x) :
     T.IsLocallyMemSobolevAt (s + M) p x := by
   obtain ⟨U, hU, hUΩ, hPU⟩ := isLocallyMemSobolevAt_iff.1 hPT
@@ -409,7 +406,7 @@ theorem IsLocallySobolevAt.of_sum_smul_smulLeftCLM_iteratedLineDerivOp
     (hg : ∀ i, ContDiff ℝ ∞ (g i)) {M : ℕ} (hk : ∀ i ∈ t, k i ≤ M) {T : 𝓓'(Ω, ℂ)}
     {x : CoordinateSpace n} {s : ℝ}
     (hσ : ∀ ξ, ξ ≠ 0 → constCoeffPrincipalSymbol t (fun i ↦ c i * g i x) m M ξ ≠ 0)
-    (hPT : (∑ i ∈ t, c i • Distribution.smulLeftCLM (hg i) (∂^{m i} T)).IsLocallySobolevAt s
+    (hPT : (∑ i ∈ t, c i • Distribution.smulLeftCLM Ω ℂ ⊤ (g i) (∂^{m i} T)).IsLocallySobolevAt s
       x) :
     T.IsLocallySobolevAt (s + M) x :=
   isLocallyMemSobolevAt_two_iff.1 <|
@@ -423,7 +420,7 @@ theorem isLocallySobolevAt_sum_smul_smulLeftCLM_iteratedLineDerivOp_iff
     (hg : ∀ i, ContDiff ℝ ∞ (g i)) {M : ℕ} (hk : ∀ i ∈ t, k i ≤ M) {T : 𝓓'(Ω, ℂ)}
     {x : CoordinateSpace n} {s : ℝ}
     (hσ : ∀ ξ, ξ ≠ 0 → constCoeffPrincipalSymbol t (fun i ↦ c i * g i x) m M ξ ≠ 0) :
-    (∑ i ∈ t, c i • Distribution.smulLeftCLM (hg i) (∂^{m i} T)).IsLocallySobolevAt s x ↔
+    (∑ i ∈ t, c i • Distribution.smulLeftCLM Ω ℂ ⊤ (g i) (∂^{m i} T)).IsLocallySobolevAt s x ↔
       T.IsLocallySobolevAt (s + M) x :=
   ⟨.of_sum_smul_smulLeftCLM_iteratedLineDerivOp hg hk hσ, fun h ↦ by
     simpa using h.sum_smul_smulLeftCLM_iteratedLineDerivOp t c hg m hk⟩
@@ -436,7 +433,7 @@ theorem sobolevSingularSupport_sum_smul_smulLeftCLM_iteratedLineDerivOp_of_foral
     (m : ∀ i, Fin (k i) → CoordinateSpace n) {M : ℕ} (hk : ∀ i ∈ t, k i ≤ M)
     (hσ : ∀ x ∈ Ω, ∀ ξ, ξ ≠ 0 → constCoeffPrincipalSymbol t (fun i ↦ c i * g i x) m M ξ ≠ 0)
     (T : 𝓓'(Ω, ℂ)) :
-    (∑ i ∈ t, c i • smulLeftCLM (hg i) (∂^{m i} T)).sobolevSingularSupport s =
+    (∑ i ∈ t, c i • smulLeftCLM Ω ℂ ⊤ (g i) (∂^{m i} T)).sobolevSingularSupport s =
       T.sobolevSingularSupport (s + M) := by
   ext x
   simp only [mem_sobolevSingularSupport_iff, and_congr_right_iff]
@@ -467,8 +464,8 @@ coefficients frozen at `x`, `principalSymbol t (fun i y ↦ c i * g i y) m M x`,
 theorem IsMicrolocallySobolevAt.of_sum_smul_smulLeftCLM_iteratedLineDerivOp
     (hg : ∀ i, ContDiff ℝ ∞ (g i)) {M : ℕ} (hk : ∀ i ∈ t, k i ≤ M) {T : 𝓓'(Ω, ℂ)}
     {x ξ : CoordinateSpace n} {s : ℝ}
-    (hPT : (∑ i ∈ t, c i • Distribution.smulLeftCLM (hg i) (∂^{m i} T)).IsMicrolocallySobolevAt s
-      x ξ)
+    (hPT : (∑ i ∈ t, c i • Distribution.smulLeftCLM Ω ℂ ⊤ (g i) (∂^{m i} T)).IsMicrolocallySobolevAt
+      s x ξ)
     (hξ : principalSymbol t (fun i y ↦ c i * g i y) m M x ξ ≠ 0) :
     T.IsMicrolocallySobolevAt (s + M) x ξ := by
   rcases eq_or_ne ξ 0 with rfl | hξ0
@@ -480,44 +477,39 @@ theorem IsMicrolocallySobolevAt.of_sum_smul_smulLeftCLM_iteratedLineDerivOp
     rw [zero_smul] at h0
     have hη := right_ne_zero_of_mul (h0 ▸ hξ)
     rwa [principalSymbol_def] at hη
-  obtain ⟨ε, hε, hεΩ⟩ := Metric.isOpen_iff.1 Ω.isOpen x hPT.mem
-  -- Nested cutoffs: `ψ = 1` near `closedBall x (ε / 4)` with support in `B(x, ε / 2)`, and
-  -- `χ = 1` near `closedBall x (ε / 2)`.
-  obtain ⟨ψ, hψ1, hψs⟩ := TestFunction.exists_complex_cutoff_tsupport_subset (n := ⊤)
-    (isCompact_closedBall x (ε / 4)) isOpen_ball (closedBall_subset_ball (by linarith))
-    ((ball_subset_ball (by linarith : ε / 2 ≤ ε)).trans hεΩ)
-  obtain ⟨χ, hχ1, -⟩ := TestFunction.exists_complex_cutoff_tsupport_subset (n := ⊤)
-    (isCompact_closedBall x (ε / 2)) isOpen_ball (closedBall_subset_ball (by linarith)) hεΩ
-  have hψx (y : CoordinateSpace n) (hy : y ∈ ball x (ε / 4)) : ψ y = 1 :=
-    hψ1.self_of_nhdsSet y (ball_subset_closedBall hy)
-  have hχx (y : CoordinateSpace n) (hy : y ∈ ball x (ε / 4)) : χ y = 1 :=
-    hχ1.self_of_nhdsSet y (closedBall_subset_closedBall (by linarith) (ball_subset_closedBall hy))
-  have hx4 : x ∈ ball x (ε / 4) := mem_ball_self (by positivity)
+  -- Both cutoffs equal one on `V`, and the outer one covers the full support of `ψ`.
+  obtain ⟨ψ, V, hV, hxV, hψV, -⟩ := TestFunction.exists_eqOn_one_tsupport_subset
+    (n := ⊤) (𝕜 := ℂ) Filter.univ_mem hPT.mem
+  obtain ⟨χ, hχ1, -⟩ := TestFunction.exists_eventually_eq_one_tsupport_subset (n := ⊤) (𝕜 := ℂ)
+    ψ.hasCompactSupport.isCompact Filter.univ_mem ψ.tsupport_subset
+  have hψx (y : CoordinateSpace n) (hy : y ∈ V) : ψ y = 1 := hψV hy
+  have hχx (y : CoordinateSpace n) (hy : y ∈ V) : χ y = 1 :=
+    hχ1.self_of_nhdsSet y (subset_tsupport _ (by simp [hψx y hy]))
   -- `χ T` is some `u ∈ H^r`, and the operator with coefficients cut off by `ψ` sends it to `ψ P T`.
   obtain ⟨r, hr⟩ := T.exists_memSobolev_cutoffTempered χ
   obtain ⟨hβ, hβc, hc⟩ :=
-    exists_hasCompactSpatialSupport_cutoff (c := c) (m := m) hg hk (fun _ ↦ .id ℂ ℂ) ψ
+    exists_hasCompactSpatialSupport_cutoff (c := c) (g := g) (m := m) hk (fun _ ↦ .id ℂ ℂ) ψ
   have hu := ClassicalSymbol.toDistr_quantizeSobolev_ofDifferentialSymbol M t m hk
     (fun i hi ↦ (hβc i hi).hasTemperateGrowth (hβ i hi)) hc r hr.toBesselPotentialSpace
   rw [hr.toBesselPotentialSpace_toDistr, sum_smulLeftCLM_iteratedLineDerivOp_cutoffTempered hg T
-    fun y hy ↦ hχ1.self_of_nhdsSet y (ball_subset_closedBall (hψs hy))] at hu
+    hχ1.self_of_nhdsSet] at hu
   -- Since `ψ x = 1`, the cut-off symbol has the principal symbol of `P` at `(x, ξ)`.
   have hprin : ((ClassicalSymbol.ofDifferentialSymbol M t m
-      (fun i y ↦ (c i * TestFunction.smulLeftCLM (hg i) ψ y) • ContinuousLinearMap.id ℂ ℂ)
+      (fun i y ↦ (c i * TestFunction.smulLeftCLM _ _ _ (g i) ψ y) • ContinuousLinearMap.id ℂ ℂ)
       (fun i hi ↦ (hβ i hi).smul contDiff_const) hk).principal.coefficient
         (x, ξ)).IsInvertible := by
     rw [ClassicalSymbol.coefficient_principal_ofDifferentialSymbol _ _ _ _ _ _ hξ0,
       differentialSymbol_filter_smul_id]
     exact ContinuousLinearMap.isInvertible_smul_id_iff.2 (mul_ne_zero (pow_ne_zero _ I_ne_zero)
-      (by simpa [principalSymbol_def, hψx x hx4] using hξ))
+      (by simpa [principalSymbol_def, hg, hψx x hxV] using hξ))
   obtain ⟨U, hU, Γ, hΓ, hξΓ, hcone, R, hell⟩ :=
     ClassicalSymbol.exists_isEllipticOn_of_isInvertible_coefficient_principal hξ0 hprin
   -- `ψ P T` agrees with `P T` near `x`, and `χ T` with `T`.
   have hD := hc.isMicrolocallySobolevAt_toDistribution_of_quantizeSobolev hU hΓ hcone hξΓ hell
-    (by rw [hu]; exact (isMicrolocallySobolevAt_iff_of_isVanishingOn_sub isOpen_ball hx4
+    (by rw [hu]; exact (isMicrolocallySobolevAt_iff_of_isVanishingOn_sub hV hxV
       (isVanishingOn_sub_toDistribution_cutoffTempered _ hψx)).1 hPT)
   rw [hr.toBesselPotentialSpace_toDistr] at hD
-  exact (isMicrolocallySobolevAt_iff_of_isVanishingOn_sub isOpen_ball hx4
+  exact (isMicrolocallySobolevAt_iff_of_isVanishingOn_sub hV hxV
     (isVanishingOn_sub_toDistribution_cutoffTempered T hχx)).2 hD
 
 /-- At a noncharacteristic covector `(x, ξ)` of `P = ∑ i ∈ t, c i g i ∂^(m i)`, with smooth real
@@ -527,7 +519,7 @@ theorem isMicrolocallySobolevAt_sum_smul_smulLeftCLM_iteratedLineDerivOp_iff
     (hg : ∀ i, ContDiff ℝ ∞ (g i)) {M : ℕ} (hk : ∀ i ∈ t, k i ≤ M) {T : 𝓓'(Ω, ℂ)}
     {x ξ : CoordinateSpace n} {s : ℝ}
     (hξ : principalSymbol t (fun i y ↦ c i * g i y) m M x ξ ≠ 0) :
-    (∑ i ∈ t, c i • smulLeftCLM (hg i) (∂^{m i} T)).IsMicrolocallySobolevAt s x ξ ↔
+    (∑ i ∈ t, c i • smulLeftCLM Ω ℂ ⊤ (g i) (∂^{m i} T)).IsMicrolocallySobolevAt s x ξ ↔
       T.IsMicrolocallySobolevAt (s + M) x ξ :=
   ⟨fun h ↦ h.of_sum_smul_smulLeftCLM_iteratedLineDerivOp hg hk hξ, fun h ↦ by
     simpa using h.sum_smul_smulLeftCLM_iteratedLineDerivOp t c hg m hk⟩
@@ -542,7 +534,7 @@ theorem
     (s : ℝ) (t : Finset ι) (c : ι → ℂ) (hg : ∀ i, ContDiff ℝ ∞ (g i))
     (m : ∀ i, Fin (k i) → CoordinateSpace n) {M : ℕ} (hk : ∀ i ∈ t, k i ≤ M) (T : 𝓓'(Ω, ℂ)) :
     T.sobolevWaveFrontSet (s + M) ⊆
-      (∑ i ∈ t, c i • smulLeftCLM (hg i) (∂^{m i} T)).sobolevWaveFrontSet s ∪
+      (∑ i ∈ t, c i • smulLeftCLM Ω ℂ ⊤ (g i) (∂^{m i} T)).sobolevWaveFrontSet s ∪
         characteristicSet t (fun i y ↦ c i * g i y) m M := by
   rintro ⟨x, ξ⟩ hp
   obtain ⟨hx, hξ, hT⟩ := mem_sobolevWaveFrontSet_iff.1 hp
@@ -559,7 +551,7 @@ theorem sobolevWaveFrontSet_sum_smul_smulLeftCLM_iteratedLineDerivOp_of_forall_n
     (m : ∀ i, Fin (k i) → CoordinateSpace n) {M : ℕ} (hk : ∀ i ∈ t, k i ≤ M)
     (hσ : ∀ x ∈ Ω, ∀ ξ, ξ ≠ 0 → principalSymbol t (fun i y ↦ c i * g i y) m M x ξ ≠ 0)
     (T : 𝓓'(Ω, ℂ)) :
-    (∑ i ∈ t, c i • smulLeftCLM (hg i) (∂^{m i} T)).sobolevWaveFrontSet s =
+    (∑ i ∈ t, c i • smulLeftCLM Ω ℂ ⊤ (g i) (∂^{m i} T)).sobolevWaveFrontSet s =
       T.sobolevWaveFrontSet (s + M) := by
   ext ⟨x, ξ⟩
   simp only [mem_sobolevWaveFrontSet_iff, and_congr_right_iff]
@@ -581,7 +573,8 @@ private theorem memBesov_cutoffTempered_of_isEllipticAbove
     (hR : (ClassicalSymbol.ofDifferentialSymbol M t m b hb hk).toSymbol.IsEllipticAbove R)
     (hbψ : ∀ᶠ y in 𝓝ˢ (tsupport φ),
       ψ y = 1 ∧ ∀ i, b i y = (c i * g i y) • ContinuousLinearMap.id ℂ ℂ) {s : ℝ}
-    (hPψ : ((∑ i ∈ t, c i • smulLeftCLM (hg i) (∂^{m i} T)).cutoffTempered ψ).MemBesov ρ s p q) :
+    (hPψ :
+      ((∑ i ∈ t, c i • smulLeftCLM Ω ℂ ⊤ (g i) (∂^{m i} T)).cutoffTempered ψ).MemBesov ρ s p q) :
     (T.cutoffTempered φ).MemBesov ρ (s + M) p q := by
   -- `u = χ T` has finite order on the Besov scale and on the Sobolev scale `H^r`.
   obtain ⟨r, hr⟩ := exists_memBesov_cutoffTempered ρ hp
@@ -613,7 +606,7 @@ theorem IsLocallyMemBesovAt.of_sum_smul_smulLeftCLM_iteratedLineDerivOp
     (hp : 1 < p) (hg : ∀ i, ContDiff ℝ ∞ (g i)) {M : ℕ} (hk : ∀ i ∈ t, k i ≤ M) {T : 𝓓'(Ω, ℂ)}
     {x : CoordinateSpace n} {s : ℝ}
     (hσ : ∀ ξ, ξ ≠ 0 → constCoeffPrincipalSymbol t (fun i ↦ c i * g i x) m M ξ ≠ 0)
-    (hPT : (∑ i ∈ t, c i • Distribution.smulLeftCLM (hg i) (∂^{m i} T)).IsLocallyMemBesovAt ρ s
+    (hPT : (∑ i ∈ t, c i • Distribution.smulLeftCLM Ω ℂ ⊤ (g i) (∂^{m i} T)).IsLocallyMemBesovAt ρ s
       p q x) :
     T.IsLocallyMemBesovAt ρ (s + M) p q x := by
   obtain ⟨U, hU, hUΩ, hPU⟩ := isLocallyMemBesovAt_iff.1 hPT
@@ -634,7 +627,7 @@ theorem IsLocallyCkHolderAt.of_sum_smul_smulLeftCLM_iteratedLineDerivOp
     (hg : ∀ i, ContDiff ℝ ∞ (g i)) {M : ℕ} (hk : ∀ i ∈ t, k i ≤ M) {T : 𝓓'(Ω, ℂ)}
     {x : CoordinateSpace n} {j : ℕ} {α : ℝ≥0} (hα0 : 0 < α) (hα1 : α < 1)
     (hσ : ∀ ξ, ξ ≠ 0 → constCoeffPrincipalSymbol t (fun i ↦ c i * g i x) m M ξ ≠ 0)
-    (hPT : (∑ i ∈ t, c i • Distribution.smulLeftCLM (hg i) (∂^{m i} T)).IsLocallyCkHolderAt j α
+    (hPT : (∑ i ∈ t, c i • Distribution.smulLeftCLM Ω ℂ ⊤ (g i) (∂^{m i} T)).IsLocallyCkHolderAt j α
       x) :
     T.IsLocallyCkHolderAt (j + M) α x := by
   have hreg := (hPT.isLocallyMemBesovAt default).of_sum_smul_smulLeftCLM_iteratedLineDerivOp

@@ -13,7 +13,9 @@ import Mathlib.LinearAlgebra.Complex.Module
 import TauCeti.Analysis.CStarAlgebra.CStarMatrix
 import TauCeti.Analysis.CStarAlgebra.Exponential
 import TauCeti.Analysis.CStarAlgebra.Unitary.Connected
+import TauCeti.LinearAlgebra.Matrix.Congruence
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Basic
 
 /-!
 # Lifting unitaries of the identity component along surjections
@@ -39,7 +41,9 @@ unitary matrix (`IsSelfAdjoint.exists_mem_unitary_matrix_map_eq`); this is the l
 half-exactness of `K₀`. For every unitary matrix `u` over `B` the block-diagonal unitary
 `diag(u, u⋆)` lifts (`Unitary.exists_mem_unitary_matrix_map_eq_fromBlocks`), since it is the
 product of the self-adjoint unitaries `[[0, u], [u⋆, 0]]` and `[[0, 1], [1, 0]]`; this is the
-lifting step of the index map of `K`-theory.
+lifting step of the index map of `K`-theory. A unitary lift of `T X`, for a unitary matrix `X` over
+`B` and a scalar matrix `T`, gives a unitary lift of `X`
+(`Unitary.exists_mem_unitary_matrix_map_eq_of_map_eq_map_algebraMap_mul`).
 
 ## References
 
@@ -156,3 +160,27 @@ theorem Unitary.exists_mem_unitary_matrix_map_eq_fromBlocks {n : Type*} [Fintype
   refine ⟨V * fromBlocks 0 1 1 0, mul_mem hV hT, ?_⟩
   rw [Matrix.map_mul, hVS]
   simp [fromBlocks_map, fromBlocks_multiply, Matrix.map_one]
+
+/-- **Removing a scalar factor from a unitary lift.** For a unital star homomorphism `φ : A → B`
+of C⋆-algebras with `B` nontrivial, if a unitary matrix `b` over `A` lifts `T X` for a scalar
+matrix `T` and a unitary matrix `X` over `B`, then `T` is unitary and the unitary `T⋆ b` lifts
+`X`. -/
+theorem Unitary.exists_mem_unitary_matrix_map_eq_of_map_eq_map_algebraMap_mul [Nontrivial B]
+    {m : Type*} [Fintype m] [DecidableEq m] (φ : F) {X : Matrix m m B}
+    (hX : X ∈ unitary (Matrix m m B)) {b : Matrix m m A} (hb : b ∈ unitary (Matrix m m A))
+    {T : Matrix m m ℂ} (hbT : b.map φ = T.map (algebraMap ℂ B) * X) :
+    ∃ a ∈ unitary (Matrix m m A), a.map φ = X := by
+  -- `T` is unitary, since `T.map algebraMap = φ(b) X⋆` is.
+  have hT : T ∈ unitary (Matrix m m ℂ) := by
+    rw [← Matrix.map_mem_unitary_iff (algebraMap ℂ B).injective algebraMap_star_comm]
+    have h' : T.map (algebraMap ℂ B) = b.map φ * star X := by
+      rw [hbT, Matrix.mul_assoc, Unitary.mul_star_self_of_mem hX, Matrix.mul_one]
+    rw [h']
+    exact mul_mem (Matrix.map_mem_unitary (φ : A →+* B) (map_star φ) hb) (Unitary.star_mem hX)
+  refine ⟨(star T).map (algebraMap ℂ A) * b,
+    mul_mem (Matrix.map_mem_unitary _ algebraMap_star_comm (Unitary.star_mem hT)) hb, ?_⟩
+  have hφT : ((star T).map (algebraMap ℂ A)).map φ = (star T).map (algebraMap ℂ B) :=
+    Matrix.map_map_algebraMap (AlgHom.ofClass φ) _
+  rw [Matrix.map_mul, hφT, hbT, ← Matrix.mul_assoc,
+    ← Matrix.map_mul, Unitary.star_mul_self_of_mem hT, Matrix.map_one _ (map_zero _) (map_one _),
+    Matrix.one_mul]

@@ -10,6 +10,8 @@ public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Scheme.Basic
 public import TauCeti.AlgebraicGeometry.GroupScheme.OfSpecZ
 public import TauCeti.AlgebraicGeometry.GroupScheme.Surjective.Basic
 public import Mathlib.AlgebraicGeometry.Noetherian
+import TauCeti.AlgebraicGeometry.GroupScheme.BaseChange
+import TauCeti.CategoryTheory.Comma.Over.Pullback
 import TauCeti.RingTheory.Noetherian.ULift
 
 /-!
@@ -38,12 +40,32 @@ so its fibre at a point `s` is `Spec κ(s)[M]`; these identifications are natura
   `locallyOfFinitePresentation_diagonalizable`: `D_S(M)` is affine, flat and of finite
   presentation over `S`; it is commutative by `TauCeti.GroupScheme.isCommMonObj_ofSpecZ`. With
   `TauCeti.GroupScheme.surjective_hom_of_monObj`, it is faithfully flat over `S`.
+* `TauCeti.GroupScheme.diagonalizableFst`: the projection `D_S(M) ⟶ D_ℤ(M)`, with the
+  extensionality lemma `diagonalizable_hom_ext`.
 * `TauCeti.GroupScheme.diagonalizableBaseChangeIso`: the base change of `D_S(M)` along
   `S' ⟶ S` is `D_{S'}(M)`.
+* `TauCeti.GroupScheme.diagonalizableToPullback M f`: the isomorphism of `D_{S'}(M)` with
+  `D_S(M) ×_S S'`, with `diagonalizableToPullback_fst` and `diagonalizableToPullback_snd`.
+* `TauCeti.GroupScheme.diagonalizableBaseChangeMap M f`: the morphism `D_{S'}(M) ⟶ D_S(M)` over
+  `f : S' ⟶ S`, with `isPullback_diagonalizableBaseChangeMap`, its compatibility with the group
+  laws (`mul_left_diagonalizableBaseChangeMap`, `one_left_diagonalizableBaseChangeMap`), with the
+  projections to `D_ℤ(M)` (`diagonalizableBaseChangeMap_diagonalizableFst`) and with the
+  homomorphisms `D(φ)` (`diagonalizableMap_left_diagonalizableBaseChangeMap`), and its
+  functoriality (`diagonalizableBaseChangeMap_id`, `diagonalizableBaseChangeMap_comp`).
 * `TauCeti.GroupScheme.diagonalizableSpecIso`: `D_{Spec R}(M)` is
   `TauCeti.DiagonalizableGroup.groupScheme R M`, the spectrum of `R[M]`.
 * `TauCeti.GroupScheme.diagonalizableFiberIso`: the fibre of `D_S(M)` at `s` is the spectrum of
   `κ(s)[M]`.
+
+## Implementation notes
+
+The base change `(Over.pullback f).mapGrp.obj (diagonalizable S M)` agrees with
+`pullback (diagonalizable S M).X.hom f` only at default transparency, since `Functor.mapGrp` is not
+reducible, and likewise `(diagonalizable S M).X.left` agrees with the fibre product
+`D_ℤ(M) ×_{Spec ℤ} S` only at default transparency. So `rw` and `simp` cannot rewrite composites
+that pass between the two forms. `diagonalizableToPullback` and `diagonalizableFst` are therefore
+stated with their sources and targets written out, and the facts about
+`diagonalizableBaseChangeIso` are restated through `diagonalizableToPullback` once, with `change`.
 
 ## References
 
@@ -129,9 +151,24 @@ instance locallyOfFinitePresentation_diagonalizable :
   ofSpecZ_X_hom_of_isStableUnderBaseChange (P := @LocallyOfFinitePresentation) S <| by
     infer_instance
 
+/-- The projection `D_S(M) ⟶ D_ℤ(M)` of `D_S(M) = D_ℤ(M) ×_{Spec ℤ} S` to the diagonalizable group
+scheme over `Spec ℤ`. -/
+noncomputable def diagonalizableFst :
+    (diagonalizable S M).X.left ⟶
+      (DiagonalizableGroup.groupScheme (ULift.{u} ℤ) (FGCommGrpCat.of (Multiplicative M))).X.left :=
+  pullback.fst _ _
+
+variable {S M} in
+/-- Morphisms into `D_S(M) = D_ℤ(M) ×_{Spec ℤ} S` are determined by their components in `D_ℤ(M)`
+and in `S`. -/
+theorem diagonalizable_hom_ext {T : Scheme.{u}} {k l : T ⟶ (diagonalizable S M).X.left}
+    (h₁ : k ≫ diagonalizableFst S M = l ≫ diagonalizableFst S M)
+    (h₂ : k ≫ (diagonalizable S M).X.hom = l ≫ (diagonalizable S M).X.hom) : k = l :=
+  pullback.hom_ext h₁ h₂
+
 section BaseChange
 
-variable {S} {S' : Scheme.{u}} (f : S' ⟶ S)
+variable {S} {S' S'' : Scheme.{u}} (f : S' ⟶ S)
 
 /-- The formation of `D_S(M)` commutes with base change: pulling `D_S(M)` back along
 `f : S' ⟶ S` gives `D_{S'}(M)`. It is a reducible abbreviation of a component of
@@ -149,6 +186,134 @@ theorem diagonalizableBaseChangeIso_hom_naturality (φ : N →+ M) :
         (diagonalizableBaseChangeIso N f).hom =
       (diagonalizableBaseChangeIso M f).hom ≫ diagonalizableMap S' φ :=
   (ofSpecZBaseChangeIso f).hom.naturality _
+
+/-- The identification of `D_{S'}(M)` with the base change `D_S(M) ×_S S'` of `D_S(M)` along
+`f : S' ⟶ S`: the inverse of `diagonalizableBaseChangeIso` on underlying schemes. -/
+noncomputable def diagonalizableToPullback :
+    (diagonalizable S' M).X.left ⟶ pullback (diagonalizable S M).X.hom f :=
+  (diagonalizableBaseChangeIso M f).inv.hom.hom.left
+
+/-- `diagonalizableToPullback` is an isomorphism: it underlies the inverse of
+`diagonalizableBaseChangeIso`. -/
+instance isIso_diagonalizableToPullback : IsIso (diagonalizableToPullback M f) :=
+  inferInstanceAs <|
+    IsIso ((Grp.forget _ ⋙ Over.forget _).map (diagonalizableBaseChangeIso M f).inv)
+
+/-- The morphism `D_{S'}(M) ⟶ D_S(M)` induced by `f : S' ⟶ S`: the identification
+`diagonalizableToPullback` of `D_{S'}(M)` with the base change of `D_S(M)` along `f`, followed by
+the projection to `D_S(M)`. -/
+noncomputable def diagonalizableBaseChangeMap :
+    (diagonalizable S' M).X.left ⟶ (diagonalizable S M).X.left :=
+  diagonalizableToPullback M f ≫ pullback.fst _ _
+
+/-- `diagonalizableToPullback` followed by the projection to `D_S(M)` is
+`diagonalizableBaseChangeMap`. -/
+@[reassoc (attr := simp)]
+theorem diagonalizableToPullback_fst :
+    diagonalizableToPullback M f ≫ pullback.fst _ _ = diagonalizableBaseChangeMap M f :=
+  (rfl)
+
+/-- `diagonalizableToPullback` lies over `S'`. -/
+@[reassoc (attr := simp)]
+theorem diagonalizableToPullback_snd :
+    diagonalizableToPullback M f ≫ pullback.snd _ _ = (diagonalizable S' M).X.hom :=
+  Over.w (diagonalizableBaseChangeIso M f).inv.hom.hom
+
+/-- The morphism `D_{S'}(M) ⟶ D_S(M)` lies over `f`. -/
+@[reassoc (attr := simp)]
+theorem diagonalizableBaseChangeMap_hom :
+    diagonalizableBaseChangeMap M f ≫ (diagonalizable S M).X.hom =
+      (diagonalizable S' M).X.hom ≫ f := by
+  rw [← diagonalizableToPullback_fst, Category.assoc, pullback.condition,
+    diagonalizableToPullback_snd_assoc]
+
+/-- **`D_{S'}(M)` is the base change of `D_S(M)` along `f : S' ⟶ S`.** -/
+theorem isPullback_diagonalizableBaseChangeMap :
+    IsPullback (diagonalizableBaseChangeMap M f) (diagonalizable S' M).X.hom
+      (diagonalizable S M).X.hom f :=
+  .of_iso_pullback ⟨diagonalizableBaseChangeMap_hom M f⟩ (asIso (diagonalizableToPullback M f))
+    (diagonalizableToPullback_fst M f) (diagonalizableToPullback_snd M f)
+
+/-- The morphism `D_{S'}(M) ⟶ D_S(M)` is the identity on the factor `D_ℤ(M)` of
+`D_{S'}(M) = D_ℤ(M) ×_{Spec ℤ} S'` and `D_S(M) = D_ℤ(M) ×_{Spec ℤ} S`. -/
+@[reassoc (attr := simp)]
+theorem diagonalizableBaseChangeMap_diagonalizableFst :
+    diagonalizableBaseChangeMap M f ≫ diagonalizableFst S M = diagonalizableFst S' M := by
+  -- `diagonalizableToPullback` is a component of `Over.pullbackCompIsoOfEq`
+  have h : (diagonalizableBaseChangeIso M f).inv.hom.hom =
+      (Over.pullbackCompIsoOfEq (specULiftZIsTerminal.hom_ext (f ≫ specULiftZIsTerminal.from S)
+        (specULiftZIsTerminal.from S'))).inv.app _ := by
+    rw [Over.pullbackCompIsoOfEq_inv_app]
+    exact Over.mapGrpPullbackCompOfEq_inv_app_hom_hom _ _ _
+  have h' : diagonalizableToPullback M f = _ := congrArg (fun φ ↦ φ.left) h
+  rw [← diagonalizableToPullback_fst, Category.assoc, h']
+  exact Over.pullbackCompIsoOfEq_inv_app_left_fst_fst _ _
+
+/-- The morphism `D_{S'}(M) ⟶ D_S(M)` carries the multiplication of `D_{S'}(M)` to that of
+`D_S(M)`. -/
+@[reassoc]
+theorem mul_left_diagonalizableBaseChangeMap :
+    μ[(diagonalizable S' M).X].left ≫ diagonalizableBaseChangeMap M f =
+      pullback.map _ _ _ _ (diagonalizableBaseChangeMap M f) (diagonalizableBaseChangeMap M f) f
+          (diagonalizableBaseChangeMap_hom M f).symm (diagonalizableBaseChangeMap_hom M f).symm ≫
+        μ[(diagonalizable S M).X].left := by
+  -- `μ` is the product of the two projections, and the base-change isomorphism is multiplicative
+  have h := pullback_mapGrp_mul_left_fst f (diagonalizable S M) _
+    (CartesianMonoidalCategory.fst (diagonalizable S' M).X (diagonalizable S' M).X ≫
+      (diagonalizableBaseChangeIso M f).inv.hom.hom)
+    (CartesianMonoidalCategory.snd (diagonalizable S' M).X (diagonalizable S' M).X ≫
+      (diagonalizableBaseChangeIso M f).inv.hom.hom)
+  rw [← MonObj.mul_comp, ← MonObj.mul_eq_mul] at h
+  change (μ[(diagonalizable S' M).X].left ≫ diagonalizableToPullback M f) ≫ pullback.fst _ _ =
+    pullback.lift ((pullback.fst (diagonalizable S' M).X.hom (diagonalizable S' M).X.hom ≫
+        diagonalizableToPullback M f) ≫ pullback.fst _ _)
+      ((pullback.snd (diagonalizable S' M).X.hom (diagonalizable S' M).X.hom ≫
+        diagonalizableToPullback M f) ≫ pullback.fst _ _) _ ≫
+      μ[(diagonalizable S M).X].left at h
+  simpa using h
+
+open MonoidalCategory in
+/-- The morphism `D_{S'}(M) ⟶ D_S(M)` carries the identity of `D_{S'}(M)` to that of `D_S(M)`. -/
+@[reassoc]
+theorem one_left_diagonalizableBaseChangeMap :
+    η[(diagonalizable S' M).X].left ≫ diagonalizableBaseChangeMap M f =
+      f ≫ η[(diagonalizable S M).X].left := by
+  have h := pullback_mapGrp_one_left_fst f (diagonalizable S M) (𝟙_ (Over S'))
+  rw [← MonObj.one_comp (diagonalizableBaseChangeIso M f).inv.hom.hom, ← MonObj.one_eq_one,
+    Over.tensorUnit_hom] at h
+  change (η[(diagonalizable S' M).X].left ≫ diagonalizableToPullback M f) ≫ pullback.fst _ _ =
+    𝟙 S' ≫ f ≫ η[(diagonalizable S M).X].left at h
+  simpa using h
+
+/-- The morphism induced by the identity of `S` is the identity. -/
+@[simp]
+theorem diagonalizableBaseChangeMap_id : diagonalizableBaseChangeMap M (𝟙 S) = 𝟙 _ :=
+  diagonalizable_hom_ext (by simp) (by simp)
+
+/-- The morphism induced by a composite is the composite of the induced morphisms. -/
+@[reassoc]
+theorem diagonalizableBaseChangeMap_comp (f' : S'' ⟶ S') :
+    diagonalizableBaseChangeMap M (f' ≫ f) =
+      diagonalizableBaseChangeMap M f' ≫ diagonalizableBaseChangeMap M f :=
+  diagonalizable_hom_ext (by simp) (by simp)
+
+variable {M N} in
+/-- The morphisms `D_{S'}(M) ⟶ D_S(M)` commute with the homomorphisms `D(φ)` induced by
+`φ : N →+ M`. -/
+@[reassoc]
+theorem diagonalizableMap_left_diagonalizableBaseChangeMap (φ : N →+ M) :
+    (diagonalizableMap S' φ).hom.hom.left ≫ diagonalizableBaseChangeMap N f =
+      diagonalizableBaseChangeMap M f ≫ (diagonalizableMap S φ).hom.hom.left := by
+  -- the naturality of `diagonalizableBaseChangeIso`, conjugated by the isomorphism
+  have h := diagonalizableBaseChangeIso_hom_naturality f φ
+  rw [← Iso.eq_comp_inv, Category.assoc, ← Iso.inv_comp_eq] at h
+  have h' : diagonalizableToPullback M f ≫
+      pullback.lift (pullback.fst _ _ ≫ (diagonalizableMap S φ).hom.hom.left)
+        (pullback.snd _ _) (by simp [pullback.condition]) =
+      (diagonalizableMap S' φ).hom.hom.left ≫ diagonalizableToPullback N f :=
+    congrArg (fun ψ ↦ ψ.hom.hom.left) h
+  rw [← diagonalizableToPullback_fst N f, ← reassoc_of% h', pullback.lift_fst,
+    diagonalizableToPullback_fst_assoc]
 
 end BaseChange
 

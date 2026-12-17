@@ -259,7 +259,7 @@ theorem isAtom_spechtSubrepresentation (μ : YoungDiagram) :
   rcases spechtSubrepresentation_le_or_le_orthogonal μ U with hle | hle
   · exact absurd (le_antisymm hU.le hle) hU.ne
   · exact le_bot_iff.mp
-      ((isCompl_orthogonalSubrepresentation_permutationModule (shapePartition μ)
+      ((isCompl_orthogonalSubrepresentation
         (spechtSubrepresentation (R := ℚ) μ)).disjoint hU.le hle)
 
 /-- **The Specht module is irreducible.**  This is James's Corollary 4.9 over a field of

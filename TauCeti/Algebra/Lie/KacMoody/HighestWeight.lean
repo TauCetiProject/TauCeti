@@ -182,6 +182,21 @@ theorem _root_.LieModuleHom.apply_mem_kacMoodyWeightSpace {N : Type*} [AddCommGr
   mem_weightSpace_iff.mpr fun x => by
     rw [← LieModuleHom.map_lie, mem_weightSpace_iff.mp hm, map_smul]
 
+/-- An injective homomorphism of `𝔤`-modules reflects membership in weight spaces. -/
+theorem _root_.LieModuleHom.apply_mem_kacMoodyWeightSpace_iff {N : Type*} [AddCommGroup N]
+    [Module K N] [LieRingModule (PresentedLieAlgebra R) N] [LieModule K (PresentedLieAlgebra R) N]
+    (f : M →ₗ⁅K,PresentedLieAlgebra R⁆ N) (hf : Function.Injective f) {μ : Module.Dual K H}
+    {m : M} : f m ∈ weightSpace R N μ ↔ m ∈ weightSpace R M μ := by
+  refine ⟨fun hm => mem_weightSpace_iff.mpr fun x => hf ?_, f.apply_mem_kacMoodyWeightSpace⟩
+  rw [LieModuleHom.map_lie, mem_weightSpace_iff.mp hm, map_smul]
+
+/-- The weight spaces of a Lie submodule are the traces of the ambient weight spaces. -/
+@[simp]
+theorem _root_.LieSubmodule.coe_mem_kacMoodyWeightSpace_iff
+    (P : LieSubmodule K (PresentedLieAlgebra R) M) {μ : Module.Dual K H} {m : P} :
+    (m : M) ∈ weightSpace R M μ ↔ m ∈ weightSpace R P μ :=
+  P.incl.apply_mem_kacMoodyWeightSpace_iff Subtype.val_injective
+
 /-! ## Lowering words -/
 
 variable (R) in

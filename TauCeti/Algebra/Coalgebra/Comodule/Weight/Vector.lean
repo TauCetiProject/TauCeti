@@ -29,8 +29,8 @@ commutative semiring, `HasNonzeroWeightVector` explicitly requires its exhibited
 group-like, while stability of a weight under taking its span needs no further assumptions.
 
 Weight vectors are the eigenvector form of the fixed vectors of
-`TauCeti.Algebra.Coalgebra.Comodule.Fixed`: a fixed vector is a weight vector of weight `1`. They
-are what the Lie--Kolchin argument produces for a connected solvable group, where fixed vectors
+`TauCeti.Algebra.Coalgebra.Comodule.Fixed.Basic`: a fixed vector is a weight vector of weight `1`.
+They are what the Lie--Kolchin argument produces for a connected solvable group, where fixed vectors
 are unavailable, and the flag induction of
 `TauCeti.Algebra.Coalgebra.Comodule.Flag.Triangular` turns them into a complete invariant flag.
 

@@ -37,6 +37,9 @@ Under the hypotheses of the uniform closeness of rescalings, `(1 + ‖a‖²)⁻
 `(1 + ‖b‖²)⁻¹ ⟪b, b'⟫` are within `(24 C + 12) δ`
 (`TauCeti.abs_inv_one_add_norm_sq_mul_inner_sub_le`).
 
+Since it only rescales by a function of the norm, `univUnitBall` commutes with linear isometries
+(`OpenPartialHomeomorph.univUnitBall_linearIsometry_apply`).
+
 For `f` a complex polynomial, `univUnitBall ∘ f` is the section `exp(u₀) f` of the background
 amplitude `u₀ = -log (1 + ‖f‖²) / 2` used to construct plane vortices with prescribed zeros.
 -/
@@ -116,6 +119,13 @@ variable {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E]
 /-- `univUnitBall` takes values in the closed unit ball. -/
 theorem norm_univUnitBall_le (x : E) : ‖univUnitBall x‖ ≤ 1 :=
   (mem_ball_zero_iff.1 (univUnitBall.map_source (Set.mem_univ x))).le
+
+/-- `univUnitBall` commutes with linear isometries, since it only rescales by a function of the
+norm. -/
+theorem univUnitBall_linearIsometry_apply {F : Type*} [SeminormedAddCommGroup F] [NormedSpace ℝ F]
+    (T : E →ₗᵢ[ℝ] F) (x : E) :
+    univUnitBall (T x) = T (univUnitBall x) := by
+  simp [univUnitBall_apply]
 
 /-- **A Lipschitz estimate for `univUnitBall`.** The radial map
 `x ↦ (√(1 + ‖x‖²))⁻¹ • x` onto the open unit ball satisfies

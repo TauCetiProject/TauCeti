@@ -49,6 +49,7 @@ compose trees, respectively.
 * `TauCeti.CompTree.eval_bind`, `TauCeti.CompTree.cost_bind`: composition evaluates the selected
   continuation and adds its cost.
 * `TauCeti.CompTree.depth_bind_le`: a uniform continuation depth bound bounds composition depth.
+* `TauCeti.CompTree.depth_bind`: continuations of equal depth `d` add `d` to the depth.
 * `TauCeti.CompTree.exists_comparison_certificate`: comparisons on a computation suffice to
   reproduce its output.
 * `TauCeti.CompTree.eval_comp_of_strictMono`, `TauCeti.CompTree.cost_comp_of_strictMono`: output
@@ -282,6 +283,13 @@ theorem depth_bind_le {δ : Type*} (t : CompTree n α) (f : α → CompTree n δ
   induction t with
   | leaf a => simpa using hf a
   | node i j l r ihl ihr => simp only [bind_node, depth_node]; omega
+
+/-- If every continuation has depth `d`, composition adds exactly `d` to the depth. -/
+theorem depth_bind {δ : Type*} (t : CompTree n α) (f : α → CompTree n δ) {d : ℕ}
+    (hf : ∀ a, (f a).depth = d) : (t.bind f).depth = t.depth + d := by
+  induction t with
+  | leaf a => simpa using hf a
+  | node i j l r ihl ihr => simp only [bind_node, depth_node, ihl, ihr]; omega
 
 /-! ### Invariance under order-preserving and order-reversing maps -/
 

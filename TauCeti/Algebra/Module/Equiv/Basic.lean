@@ -45,6 +45,8 @@ under `e` through `g`.
 
 * `LinearEquiv.map_ker_of_intertwine` and `LinearEquiv.map_range_of_intertwine`: transport of
   kernels and ranges across a pair of intertwining semilinear equivalences.
+* `LinearEquiv.conjRingEquiv_apply_eq_conj`: over commutative semirings, the ring isomorphism
+  `LinearEquiv.conjRingEquiv` agrees with the semilinear equivalence `LinearEquiv.conj`.
 * `LinearEquiv.conj_pow` and `LinearEquiv.ker_conj`: conjugation by a semilinear equivalence
   commutes with powers and transports kernels.
 * `LinearEquiv.eq_conjRingEquiv_apply_iff`: the conjugate `f ∘ d ∘ f⁻¹` of an endomorphism
@@ -264,6 +266,23 @@ theorem comp_self_eq_zero_iff_of_comp_eq (f : M ≃ₛₗ[σ] N) {d : M →ₗ[R
   rw [(f.eq_conjRingEquiv_apply_iff d).mpr hf.symm, ← Module.End.mul_eq_comp, ← map_mul,
     EmbeddingLike.map_eq_zero_iff, Module.End.mul_eq_comp]
 
+/-- The `n`th iterate of conjugation fixes an endomorphism precisely when it commutes
+with the `n`th iterate of the semilinear equivalence. -/
+theorem conjRingEquiv_iterate_eq_self_iff {R M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    {σ τ : R →+* R} [RingHomInvPair σ τ] [RingHomInvPair τ σ] (e : M ≃ₛₗ[σ] M)
+    (n : ℕ) (f : Module.End R M) : e.conjRingEquiv^[n] f = f ↔ Function.Commute f (e^[n]) := by
+  have heval : Function.Semiconj (fun p : Module.End R M × M ↦ p.1 p.2)
+      (Prod.map e.conjRingEquiv e) e := fun p ↦ by simp
+  have h (x : M) : (e.conjRingEquiv^[n] f) (e^[n] x) = e^[n] (f x) := by
+    simpa only [Prod.map_iterate, Prod.map_apply] using heval.iterate_right n (f, x)
+  constructor
+  · intro hf x
+    simpa only [hf] using h x
+  · intro hf
+    ext y
+    obtain ⟨x, rfl⟩ := e.surjective.iterate n y
+    exact (h x).trans (hf x).symm
+
 end ConjRingEquiv
 
 section Conj
@@ -271,6 +290,13 @@ section Conj
 variable {R S M N : Type*} [CommSemiring R] [CommSemiring S] [AddCommMonoid M] [AddCommMonoid N]
   [Module R M] [Module S N] {σ : R →+* S} {σ' : S →+* R} [RingHomInvPair σ σ']
   [RingHomInvPair σ' σ]
+
+/-- Over commutative semirings, the ring isomorphism `LinearEquiv.conjRingEquiv` of endomorphism
+rings induced by `e` is the semilinear equivalence `LinearEquiv.conj`. This transports results
+stated for ring homomorphisms, such as `IsNilpotent.map_exp`, to `e.conj`. -/
+theorem conjRingEquiv_apply_eq_conj (e : M ≃ₛₗ[σ] N) (f : Module.End R M) :
+    e.conjRingEquiv f = e.conj f :=
+  LinearMap.ext fun _ ↦ by simp only [conjRingEquiv_apply_apply, conj_apply_apply]
 
 /-- Conjugation by a semilinear equivalence commutes with powers. -/
 @[simp]

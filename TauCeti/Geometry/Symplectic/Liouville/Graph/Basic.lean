@@ -272,8 +272,7 @@ theorem isTransverseAlong_liouvilleGraph (hι : MDifferentiable J I ι)
   have h : (a - 1) • Z (ι s) + mfderiv J I ι s w = 0 := by
     refine (bijective_mfderiv_flowOf hZ (hc.mem_flowDomain t (ι s))).1 ?_
     rw [liouvilleGraph_apply] at hw
-    -- Keep `mvfderiv` folded, so that its value stays a real scalar.
-    simpa [-mvfderiv_apply_eq_mfderiv_apply, sub_smul, sub_add_eq_add_sub, map_sub, a] using
+    simpa [sub_smul, sub_add_eq_add_sub, map_sub, a] using
       sub_eq_zero.2 hw
   obtain ⟨ha, hw0⟩ := hZι.eq_zero_of_smul_add_eq_zero (hιs s) h
   subst hw0
@@ -306,7 +305,7 @@ theorem mpullback_liouvilleGraph_apply [IsManifold I 2 M] (hZ : ContMDiff I I.ta
     Matrix.cons_val_fin_one, ← Matrix.vec_single_eq_const] at hs ⊢
   -- Differentiate the graph, then use that `α` is linear and vanishes on `Z`.
   rw [mfderiv_liouvilleGraph_apply hZ hp hι hf hfs.ne', liouvilleGraph_apply, hs]
-  simp [-mvfderiv_apply_eq_mfderiv_apply, Real.exp_log hfs, ContinuousAlternatingMap.vecCons_add,
+  simp [Real.exp_log hfs, ContinuousAlternatingMap.vecCons_add,
     ContinuousAlternatingMap.vecCons_smul, RoughForm.apply_eq_zero_of_interior_eq hZα]
 
 /-- The Liouville graph of a `C^n` nowhere vanishing function over a `C^n` map, for a complete

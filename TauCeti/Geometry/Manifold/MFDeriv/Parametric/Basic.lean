@@ -9,7 +9,9 @@ public import Mathlib.Geometry.Manifold.ContMDiffMFDeriv
 public import Mathlib.Analysis.Calculus.FDeriv.Symmetric
 public import Mathlib.Geometry.Manifold.MFDeriv.NormedSpace
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
+import Mathlib.Analysis.Calculus.Deriv.Shift
 import TauCeti.Analysis.Calculus.ParametricFDeriv
+import TauCeti.Geometry.Manifold.VectorField.Regularity
 
 /-!
 # Parametric families of functions on a manifold
@@ -44,6 +46,8 @@ boundary points.
   identity near `x` at time `t` is, read in the chart at `x`, the identity near the image of `x`.
 * `TauCeti.Manifold.contMDiffAt_deriv_of_contMDiffAt_uncurry`: the parameter derivative of a
   jointly `C^n` family is `C^m` for `m + 1 ≤ n`.
+* `TauCeti.Manifold.contMDiffAt_deriv_fst_of_contMDiffAt`: the partial derivative in the parameter
+  of a `C^n` function on `𝕜 × M` is `C^m` for `m + 1 ≤ n`.
 * `ContMDiffAt.contMDiffAt_curveVelocity_snd`: for a jointly `C^n` map `f : 𝕜 → 𝕜 → M`, the
   velocities of the curves `f q`, as a map of both parameters to the tangent bundle, are `C^m`
   for `m + 1 ≤ n`. `ContMDiffAt.contMDiffAt_curveVelocity_fst` is the same statement for the
@@ -54,6 +58,8 @@ boundary points.
   is a `C^m` field along its central curve for `m + 1 ≤ n`.
 * `TauCeti.Manifold.hasDerivAt_mvfderiv_apply`: the parameter derivative of the differential of a
   jointly `C²` family is the differential of its parameter derivative.
+  `TauCeti.Manifold.mvfderiv_deriv_apply_of_mvfderiv_eq` restates it for a family of primitives of
+  given one-forms: the parameter derivative is a primitive of the parameter derivative of the forms.
 * `TauCeti.Manifold.contMDiffAt_mvfderiv_of_contMDiffAt_uncurry`: the differential at a fixed point
   of a jointly `C^n` family parametrized by a manifold is `C^m` in the parameter for `m + 1 ≤ n`.
 * `TauCeti.Manifold.contMDiff_mfderiv_apply_one_zero`: the velocity `q ↦ dΓ_q (1, 0)` of a `C^n`
@@ -145,6 +151,22 @@ theorem contMDiffAt_deriv_of_contMDiffAt_uncurry
   have hD' := contDiffWithinAt_deriv_slice_left (m := m)
     (contDiffWithinAt_extChartAt_symm_of_contMDiffAt_uncurry hF) (hrange x) hmn
   exact contMDiffAt_iff_source.2 (contMDiffWithinAt_iff_contDiffWithinAt.2 hD')
+
+/-- **Regularity of the partial derivative in the parameter.** If `G : 𝕜 × M → F'` is `C^n` at
+`p`, then its partial derivative `q ↦ ∂ᵣ G (r, q.2)` at `r = q.1` is `C^m` at `p` for every `m`
+with `m + 1 ≤ n`. -/
+theorem contMDiffAt_deriv_fst_of_contMDiffAt {G : 𝕜 × M → F'} {p : 𝕜 × M}
+    (hG : ContMDiffAt (𝓘(𝕜).prod I) 𝓘(𝕜, F') n G p) (hmn : m + 1 ≤ n) :
+    ContMDiffAt (𝓘(𝕜).prod I) 𝓘(𝕜, F') m (fun q ↦ deriv (fun r ↦ G (r, q.2)) q.1) p := by
+  -- Shift the parameter, so that the derivative is taken at the fixed parameter `0`.
+  have hf : ContMDiffAt (𝓘(𝕜).prod (𝓘(𝕜).prod I)) 𝓘(𝕜, F') n
+      (uncurry fun (r : 𝕜) (q : 𝕜 × M) ↦ G (q.1 + r, q.2)) (0, p) :=
+    hG.comp_of_eq ((contMDiffAt_snd.fst.add contMDiffAt_fst).prodMk contMDiffAt_snd.snd)
+      (by simp)
+  refine (contMDiffAt_deriv_of_contMDiffAt_uncurry hf hmn).congr_of_eventuallyEq
+    (Eventually.of_forall fun q ↦ ?_)
+  simp only
+  rw [deriv_comp_const_add (f := fun r ↦ G (r, q.2)), add_zero]
 
 variable [IsManifold I 1 M]
 
@@ -247,6 +269,86 @@ theorem hasDerivAt_mvfderiv_apply
     Function.id_comp]
   -- `tangentSpaceCastModel I x` is the identity of `E`, the tangent space at `x`.
   rfl
+
+/-- **Parameter derivatives of primitives.** If a family `F : 𝕜 → M → F'` is jointly `C²` at
+`(t, x)` (analytic, over a field other than `ℝ` or `ℂ`), and for `r` near `t` the differential of
+`F r` at `x`, applied to `v`, is `β r`, then the differential at `x` of the parameter derivative
+`y ↦ ∂ᵣ F (r, y)` at `r = t`, applied to `v`, is `β' t`. So the parameter derivative of a family of
+primitives of one-forms is a primitive of the parameter derivative of the forms. -/
+theorem mvfderiv_deriv_apply_of_mvfderiv_eq
+    (hF : ContMDiffAt (𝓘(𝕜).prod I) 𝓘(𝕜, F') (minSmoothness 𝕜 2) (uncurry F) (t, x))
+    {v : TangentSpace I x} {β : 𝕜 → F'} (hβ : ∀ᶠ r in 𝓝 t, mvfderiv I (F r) x v = β r) :
+    mvfderiv I (fun y ↦ deriv (fun r ↦ F r y) t) x v = deriv β t :=
+  ((hasDerivAt_mvfderiv_apply hF v).congr_of_eventuallyEq (hβ.mono fun _ h ↦ h.symm)).deriv.symm
+
+section DirectionField
+
+variable {E₀ : Type*} [NormedAddCommGroup E₀] [NormedSpace ℝ E₀]
+  {H₀ : Type*} [TopologicalSpace H₀] {I₀ : ModelWithCorners ℝ E₀ H₀}
+  {M₀ : Type*} [TopologicalSpace M₀] [ChartedSpace H₀ M₀]
+  {f : ℝ → M₀ → ℝ} {t₀ : ℝ} {x₀ : M₀}
+
+/-- Differentiating a jointly `C^n` scalar family along a `C^m` direction field gives
+a jointly `C^m` family on a `C^(m+1)` manifold when `m + 1 ≤ n`. -/
+theorem contMDiffAt_mvfderiv_family_apply
+    {n m : ℕ∞ω} [IsManifold I₀ (m + 1) M₀] (hmn : m + 1 ≤ n)
+    (hf : ContMDiffAt (𝓘(ℝ).prod I₀) 𝓘(ℝ) n (uncurry f) (t₀, x₀))
+    {W : (y : M₀) → TangentSpace I₀ y}
+    (hW : let : IsManifold I₀ 1 M₀ :=
+        IsManifold.of_le (n := m + 1) (le_add_of_nonneg_left zero_le)
+      ContMDiffAt I₀ I₀.tangent m (T% W) x₀) :
+    ContMDiffAt (𝓘(ℝ).prod I₀) 𝓘(ℝ) m
+      (fun p : ℝ × M₀ ↦ mvfderiv I₀ (f p.1) p.2 (W p.2)) (t₀, x₀) := by
+  let : IsManifold I₀ 1 M₀ :=
+    IsManifold.of_le (n := m + 1) (le_add_of_nonneg_left zero_le)
+  refine contMDiffAt_iff_le_ne_infty.mpr fun k hk hk' ↦ ?_
+  have hkm : k + 1 ≤ m + 1 := add_le_add_left hk 1
+  have hkn : k + 1 ≤ n := hkm.trans hmn
+  let : IsManifold I₀ (k + 1) M₀ := IsManifold.of_le (n := m + 1) hkm
+  let : IsManifold I₀ k M₀ := IsManifold.of_le (n := k + 1) (le_add_of_nonneg_right zero_le_one)
+  let : ContMDiffVectorBundle k E₀ (TangentSpace I₀ : M₀ → Type _) I₀ :=
+    TangentBundle.contMDiffVectorBundle
+  have hnearF := (contMDiffAt_iff_contMDiffAt_nhds
+    (show k + 1 ≠ ∞ from mt ENat.add_one_eq_coe_top_iff.mp hk')).mp (hf.of_le hkn)
+  have hnearW : ∀ᶠ q : ℝ × M₀ in 𝓝 (t₀, x₀), ContMDiffAt I₀ I₀.tangent k (T% W) q.2 :=
+    continuous_snd.continuousAt.eventually
+      ((contMDiffAt_iff_contMDiffAt_nhds hk').mp (hW.of_le hk))
+  obtain ⟨U, hsub, hU, hp⟩ := mem_nhds_iff.mp (hnearF.and hnearW)
+  have hFU : ContMDiffOn (𝓘(ℝ).prod I₀) 𝓘(ℝ) (k + 1) (uncurry f) U :=
+    fun q hq ↦ (hsub hq).1.contMDiffWithinAt
+  have hWU : ContMDiffOn (𝓘(ℝ).prod I₀) I₀.tangent k
+      (fun q : ℝ × M₀ ↦ (⟨q.2, W q.2⟩ : TangentBundle I₀ M₀)) U :=
+    fun q hq ↦ ((hsub hq).2.comp q contMDiffAt_snd).contMDiffWithinAt
+  exact (hFU.contMDiffOn_mvfderiv_snd_apply hU hWU le_rfl (t₀, x₀) hp).contMDiffAt
+    (hU.mem_nhds hp)
+
+variable [IsManifold I₀ ∞ M₀] in
+/-- The time derivative commutes with two spatial directional derivatives for a jointly
+`C³` family and a fixed `C²` inner direction field. -/
+theorem hasDerivAt_mvfderiv_mvfderiv_family_apply
+    (hf : ContMDiffAt (𝓘(ℝ).prod I₀) 𝓘(ℝ) 3 (uncurry f) (t₀, x₀))
+    {W : (y : M₀) → TangentSpace I₀ y} (hW : ContMDiffAt I₀ I₀.tangent 2 (T% W) x₀)
+    (u : TangentSpace I₀ x₀) :
+    HasDerivAt (fun s ↦ mvfderiv I₀ (fun y ↦ mvfderiv I₀ (f s) y (W y)) x₀ u)
+      (mvfderiv I₀ (fun y ↦ mvfderiv I₀ (fun z ↦ deriv (fun s ↦ f s z) t₀) y (W y)) x₀ u) t₀ := by
+  let : IsManifold I₀ ((2 : ℕ∞ω) + 1) M₀ :=
+    IsManifold.of_le (n := ∞) (by norm_num)
+  have hd := hasDerivAt_mvfderiv_apply (t := t₀) (x := x₀)
+    (F := fun s y ↦ mvfderiv I₀ (f s) y (W y))
+    (by
+      rw [minSmoothness_of_isRCLikeNormedField]
+      exact contMDiffAt_mvfderiv_family_apply (by norm_num) hf hW) u
+  have hnear := (contMDiffAt_iff_contMDiffAt_nhds (by simp)).mp
+    (hf.of_le (show (2 : ℕ∞ω) ≤ 3 by norm_num))
+  have heq : (fun y ↦ deriv (fun s ↦ mvfderiv I₀ (f s) y (W y)) t₀) =ᶠ[𝓝 x₀]
+      fun y ↦ mvfderiv I₀ (fun z ↦ deriv (fun s ↦ f s z) t₀) y (W y) := by
+    filter_upwards [(continuous_const.prodMk continuous_id).continuousAt.eventually hnear]
+      with y hy
+    exact (hasDerivAt_mvfderiv_apply (F := f)
+      (by rw [minSmoothness_of_isRCLikeNormedField]; exact hy) (W y)).deriv
+  exact hd.congr_deriv (congrArg (· u) heq.mvfderiv_eq)
+
+end DirectionField
 
 section ManifoldParameter
 

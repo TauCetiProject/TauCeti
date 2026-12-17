@@ -275,7 +275,7 @@ theorem charpolyRev_dartSymmMatrix :
     (G.dartSymmMatrix R).charpolyRev = (1 - X ^ 2) ^ #G.edgeFinset := by
   set σ := Function.Involutive.toPerm _ (Dart.symm_involutive (G := G))
   have hσ : σ⁻¹ = σ := Function.Involutive.toPerm_symm _
-  have hsupp : σ.support = univ := by
+  have hsupp : σ.supportFinset = univ := by
     ext d
     simpa [σ] using Dart.symm_ne d
   have hcyc : σ.cycleType = Multiset.replicate σ.cycleType.card 2 :=

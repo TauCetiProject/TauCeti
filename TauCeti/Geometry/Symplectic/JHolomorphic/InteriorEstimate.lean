@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.JHolomorphic.Energy.CompactSupport
 public import TauCeti.Analysis.Calculus.FDeriv.Smul
-import TauCeti.Analysis.Calculus.FDeriv.Integrable
+import TauCeti.Analysis.Calculus.FDeriv.Integrable.Basic
 import TauCeti.Geometry.Symplectic.CompatibleMetric
 
 /-!

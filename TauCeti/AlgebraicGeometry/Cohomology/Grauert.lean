@@ -7,6 +7,9 @@ module
 
 public import TauCeti.Algebra.Homology.ModuleCat.Grauert
 public import TauCeti.AlgebraicGeometry.Cohomology.Cech.FiniteProjective
+public import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
+import TauCeti.Algebra.Category.ModuleCat.ExtendScalars.Kernel
+import TauCeti.RingTheory.LocalProperties.Fiber.KernelBaseChange
 
 /-!
 # Grauert's theorem
@@ -41,28 +44,53 @@ The proof applies the algebraic Grauert theorem for complexes
 complex `P` of finite projective `R`-modules computing the cohomology of every base change of `M`
 (`TauCeti.AlgebraicGeometry.exists_finite_projective_complex_cohomology_pullback_of_compactSpace`).
 
-The base change isomorphisms are stated as the existence of `R'`-linear equivalences, as in
+The base change isomorphisms above are stated as the existence of `R'`-linear equivalences, as in
 `TauCeti.AlgebraicGeometry.exists_finite_projective_complex_cohomology_pullback`. The fibres in the
 statements over all of `Spec R` are the concrete pullbacks
 `pullback (X ↘ Spec R) (Spec κ(p) ⟶ Spec R)`; the base change statements accept any pullback
-square.
+square. In degree zero, if `p ↦ dim_{κ(p)} H⁰(X_p, M_p)` is locally constant, the canonical map
+`TauCeti.AlgebraicGeometry.cohomologyBaseChange H M 0 : R' ⊗_R H⁰(X, M) ⟶ H⁰(Y, g^* M)` is
+bijective for every scalar extension `R → R'`
+(`TauCeti.AlgebraicGeometry.bijective_cohomologyBaseChange_zero_of_isLocallyConstant`). Its proof
+shows that extension of scalars preserves the kernel of the Čech differential from degree zero
+to degree one, and applies
+`TauCeti.AlgebraicGeometry.isIso_sectionsPullbackExtend_app_top_of_isIso_kernelComparison` and
+`TauCeti.AlgebraicGeometry.bijective_cohomologyBaseChange_zero_of_isIso_sectionsPullbackExtend`.
+
+The same comparison gives cohomology and base change in degree zero over any Noetherian ring,
+reduced or not. If the base change map `κ(m) ⊗_R H⁰(X, M) ⟶ H⁰(X_m, M_m)` is surjective for
+every maximal ideal `m` of `R`, then `R' ⊗_R H⁰(X, M) ⟶ H⁰(Y, g^* M)` is bijective for every
+scalar extension `R → R'`
+(`TauCeti.AlgebraicGeometry.bijective_cohomologyBaseChange_zero_of_forall_surjective`), and
+`H⁰(X, M)` is a projective `R`-module
+(`TauCeti.AlgebraicGeometry.projective_cohomology_zero_of_forall_surjective`). Here surjectivity on
+global sections is surjectivity of the kernel comparison of the Čech complex, hence of that of
+the finite projective complex `P`, which is the base change map on the kernel of its first
+differential (`ModuleCat.epi_kernelComparison_extendScalars_iff`); surjectivity at every closed
+point makes the cokernel of that differential projective
+(`LinearMap.projective_quotient_range_of_forall_surjective_tensorKer_residueField`), so that
+extension of scalars preserves its kernel.
 
 ## References
 
 * D. Mumford, *Abelian Varieties*, §5, Corollary 2.
-* R. Hartshorne, *Algebraic Geometry*, GTM 52, Springer, 1977, Theorem III.12.9.
+* R. Hartshorne, *Algebraic Geometry*, GTM 52, Springer, 1977, Theorems III.12.9 and III.12.11.
 -/
 
 public section
 
 noncomputable section
 
-open CategoryTheory Limits AlgebraicGeometry Module TensorProduct
+open CategoryTheory Limits AlgebraicGeometry Module TensorProduct ComplexShape Opposite
+open TopologicalSpace
+open TauCeti.CategoryTheory
 open AlgebraicGeometry.Scheme.Modules TauCeti.AlgebraicGeometry.Scheme.Modules
 
 universe u
 
 namespace TauCeti.AlgebraicGeometry
+
+section Grauert
 
 variable {R : Type u} [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
   (M : X.Modules) [M.IsQuasicoherent]
@@ -240,5 +268,142 @@ theorem rankAtStalk_cohomology_zero_eq_finrank_cohomology_fiber
     (IsPullback.of_hasPullback _ _)
   rw [rankAtStalk_eq]
   exact e.finrank_eq
+
+end Grauert
+
+private lemma isIso_kernelComparison_cech_of_isLocallyConstant
+    {R R' : Type u} [CommRing R] [CommRing R'] [Algebra R R'] [IsNoetherianRing R]
+    [IsReduced R] {X : Scheme.{u}} [X.Over (Spec (.of R))] (M : X.Modules) [M.IsQuasicoherent]
+    (hM : ∀ x : X, Module.Flat R (M.presheaf.stalk x))
+    (hfin : ∀ n, Module.Finite R (Cohomology M n))
+    {ι : Type u} [Finite ι] [LinearOrder ι] (U : ι → X.Opens)
+    (hU : ∀ s : Finset ι, s.Nonempty → IsAffineOpen (s.inf U)) (hcover : ⨆ i, U i = ⊤)
+    (h : IsLocallyConstant fun p : PrimeSpectrum R ↦ finrank p.asIdeal.ResidueField
+      (Cohomology ((Scheme.Modules.pullback (pullback.fst (X ↘ Spec (.of R))
+        (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))))).obj M) 0)) :
+    IsIso (kernelComparison (((cechComplexFunctor U).obj
+      ((sectionsBasePresheafFunctor R).obj M)).d 0 1)
+      (ModuleCat.extendScalars (algebraMap R R'))) := by
+  obtain ⟨K, ψ, hK, -, hP, hψ, hψ', hPY⟩ :=
+    exists_finite_projective_complex_cohomology_pullback U M hU hcover hM hfin
+  have hP₀ := isLocallyConstant_finrank_homology_extendScalars M K hPY h
+  have := (hP 0).1
+  have := (hP 1).1
+  have := (hP 1).2
+  have := HomologicalComplex.isIso_kernelComparison_d_zero_one_of_isLocallyConstant (S := R') K hP₀
+  have := hψ' R' (algebraMap R R')
+  exact isIso_kernelComparison_cech_of_isIso_kernelComparison_ordered U M K ψ
+
+/-- **Grauert's theorem in degree zero, with the canonical map.** Let `X` be quasi-compact
+with affine diagonal over a reduced Noetherian ring `R`. For a quasi-coherent sheaf with
+`R`-flat stalks and finite cohomology, locally constant dimension of fibrewise global
+sections implies that the canonical map `R' ⊗_R H⁰(X, M) ⟶ H⁰(Y, g^* M)` is bijective for every
+scalar extension `R → R'`, where `Y = X ×_R R'`. -/
+theorem bijective_cohomologyBaseChange_zero_of_isLocallyConstant
+    {R : Type u} [CommRing R] [IsNoetherianRing R] [IsReduced R] {X : Scheme.{u}}
+    [X.Over (Spec (.of R))] [CompactSpace X] [IsAffineHom (pullback.diagonal (terminal.from X))]
+    (M : X.Modules) [M.IsQuasicoherent] (hM : ∀ x : X, Module.Flat R (M.presheaf.stalk x))
+    (hfin : ∀ n, Module.Finite R (Cohomology M n))
+    (h : IsLocallyConstant fun p : PrimeSpectrum R ↦ finrank p.asIdeal.ResidueField
+      (Cohomology ((Scheme.Modules.pullback (pullback.fst (X ↘ Spec (.of R))
+        (Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))))).obj M) 0))
+    {R' : Type u} [CommRing R'] [Algebra R R'] {Y : Scheme.{u}} [Y.Over (Spec (.of R'))]
+    {g : Y ⟶ X} (H : IsPullback g (Y ↘ Spec (.of R')) (X ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R R')))) :
+    Function.Bijective (cohomologyBaseChange H M 0) := by
+  obtain ⟨ι, _, _, U, hU, hcover⟩ := X.exists_finite_linearOrder_cover_isAffineOpen_inf
+  have := isIso_kernelComparison_cech_of_isLocallyConstant (R' := R') M hM hfin U hU hcover h
+  have := isIso_sectionsPullbackExtend_app_top_of_isIso_kernelComparison H U M hU hcover
+  exact bijective_cohomologyBaseChange_zero_of_isIso_sectionsPullbackExtend H M
+
+section CohomologyAndBaseChange
+
+variable {R : Type u} [CommRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
+  (M : X.Modules) [M.IsQuasicoherent] [IsNoetherianRing R] [CompactSpace X]
+  [IsAffineHom (pullback.diagonal (terminal.from X))]
+  (hM : ∀ x : X, Module.Flat R (M.presheaf.stalk x))
+  (hfin : ∀ n, Module.Finite R (Cohomology M n))
+  (h : ∀ (I : Ideal R) [I.IsMaximal], Function.Surjective (cohomologyBaseChange (R := R)
+    (R' := I.ResidueField) (IsPullback.of_hasPullback (X ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R I.ResidueField)))) M 0))
+
+include hM hfin h
+
+/-- The comparison complex of cohomology and base change in degree zero. Under its hypotheses
+there are a finite ordered open cover `U` of `X` with affine finite intersections and a finite
+projective complex `K` with a quasi-isomorphism `ψ` to the ordered Čech complex of `M` for `U`,
+preserved by every extension of scalars, such that the base change maps
+`κ(m) ⊗[R] ker d → ker (κ(m) ⊗ d)` on the kernel of the differential `d` of `K` from degree zero
+to degree one are surjective at every maximal ideal `m`. Indeed, surjectivity of the base change
+map on `H⁰` to the fibre is that of the kernel comparison of the Čech complex, hence of that of
+`K`, which is this base change map on kernels. -/
+private lemma exists_finite_projective_complex_forall_surjective_tensorKer :
+    ∃ (ι : Type u) (_ : Finite ι) (_ : LinearOrder ι) (U : ι → X.Opens)
+      (_ : ∀ s : Finset ι, s.Nonempty → IsAffineOpen (s.inf U)) (_ : ⨆ i, U i = ⊤)
+      (K : CochainComplex (ModuleCat.{u} R) ℤ) (_ : K.IsStrictlyGE 0)
+      (ψ : K ⟶ orderedCechComplex R U M) (_ : QuasiIso ψ),
+      (∀ i, Module.Finite R (K.X i) ∧ Module.Projective R (K.X i)) ∧
+      (∀ (R' : Type u) [CommRing R'] (f : R →+* R'),
+        QuasiIso (((ModuleCat.extendScalars f).mapHomologicalComplex (.up ℤ)).map ψ)) ∧
+      ∀ (I : Ideal R) [I.IsMaximal],
+        Function.Surjective ((K.d 0 1).hom.tensorKer I.ResidueField I.ResidueField) := by
+  obtain ⟨ι, _, _, U, hU, hcover⟩ := X.exists_finite_linearOrder_cover_isAffineOpen_inf
+  obtain ⟨K, ψ, hK₀, -, hK, hψ, hψ', -⟩ :=
+    exists_finite_projective_complex_cohomology_pullback U M hU hcover hM hfin
+  refine ⟨ι, inferInstance, inferInstance, U, hU, hcover, K, hK₀, ψ, hψ, hK, hψ', fun I _ ↦ ?_⟩
+  have := hψ' I.ResidueField (algebraMap R I.ResidueField)
+  have := epi_sectionsPullbackExtend_app_top_of_surjective_cohomologyBaseChange_zero _ M (h I)
+  have := epi_kernelComparison_of_epi_sectionsPullbackExtend_app_top (R := R)
+    (R' := I.ResidueField) (IsPullback.of_hasPullback (X ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R I.ResidueField)))) U M hU hcover
+  exact (ModuleCat.epi_kernelComparison_extendScalars_iff _).1
+    ((epi_kernelComparison_cech_iff_epi_kernelComparison_ordered (R' := I.ResidueField)
+      U M K ψ).1 ‹_›)
+
+/-- **Cohomology and base change in degree zero.** Let `R` be a Noetherian ring, `X` a
+quasi-compact scheme over `R` with affine diagonal and `M` a quasi-coherent sheaf on `X` with
+stalks flat over `R` and finitely generated cohomology. If for every maximal ideal `m` of `R` the
+base change map `κ(m) ⊗_R H⁰(X, M) ⟶ H⁰(X_m, M_m)` to the fibre is surjective, then the base
+change map `R' ⊗_R H⁰(X, M) ⟶ H⁰(Y, g^* M)` is bijective for every scalar extension `R → R'`,
+where `Y = X ×_R R'`. -/
+theorem bijective_cohomologyBaseChange_zero_of_forall_surjective
+    {R' : Type u} [CommRing R'] [Algebra R R'] {Y : Scheme.{u}} [Y.Over (Spec (.of R'))]
+    {g : Y ⟶ X} (H : IsPullback g (Y ↘ Spec (.of R')) (X ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R R')))) :
+    Function.Bijective (cohomologyBaseChange H M 0) := by
+  obtain ⟨ι, _, _, U, hU, hcover, K, _, ψ, _, hK, hψ, hs⟩ :=
+    exists_finite_projective_complex_forall_surjective_tensorKer M hM hfin h
+  have := (hK 0).1
+  have := (hK 1).2
+  -- Surjectivity at the closed points makes the cokernel of the first differential of `K`
+  -- projective, so that every extension of scalars preserves its kernel.
+  have := LinearMap.projective_quotient_range_of_forall_surjective_tensorKer_residueField _ hs
+  have := hψ R' (algebraMap R R')
+  have := ModuleCat.isIso_kernelComparison_extendScalars_of_projective_quotient (S := R') (K.d 0 1)
+  have := isIso_kernelComparison_cech_of_isIso_kernelComparison_ordered (R' := R') U M K ψ
+  have := isIso_sectionsPullbackExtend_app_top_of_isIso_kernelComparison H U M hU hcover
+  exact bijective_cohomologyBaseChange_zero_of_isIso_sectionsPullbackExtend H M
+
+/-- **Cohomology and base change in degree zero: global sections are locally free.** Under the
+hypotheses of `bijective_cohomologyBaseChange_zero_of_forall_surjective`, `H⁰(X, M)` is a
+projective `R`-module. -/
+theorem projective_cohomology_zero_of_forall_surjective :
+    Module.Projective R (Cohomology M 0) := by
+  obtain ⟨ι, _, _, U, hU, hcover, K, _, ψ, _, hK, -, hs⟩ :=
+    exists_finite_projective_complex_forall_surjective_tensorKer M hM hfin h
+  have := (hK 0).1
+  have := (hK 0).2
+  have := (hK 1).2
+  have := (LinearMap.projective_iff_projective_ker_of_forall_surjective_tensorKer_residueField
+    _ hs).1 inferInstance
+  -- `K` vanishes in negative degrees, so its homology in degree `0` is the kernel of its first
+  -- differential.
+  let eK : K.homology 0 ≅ ModuleCat.of R (LinearMap.ker (K.d 0 1).hom) :=
+    K.homologyIsoKernel 0 ≪≫ ModuleCat.kernelIsoKer _
+  obtain ⟨e⟩ := nonempty_linearEquiv_homology_orderedCechComplex (R := R) U M hU hcover 0
+  exact Module.Projective.of_equiv
+    (eK.symm.toLinearEquiv ≪≫ₗ (asIso (HomologicalComplex.homologyMap ψ 0)).toLinearEquiv ≪≫ₗ e)
+
+end CohomologyAndBaseChange
 
 end TauCeti.AlgebraicGeometry

@@ -13,10 +13,15 @@ public import TauCeti.Geometry.Manifold.Riemannian.Curvature.Operator
 # Pointwise scalar bounds for nonnegative curvature operators
 
 At a point where a metric has nonnegative curvature operator and scalar curvature at most `C`,
-the native curvature vector is bounded by `C / 2` times the three input norms and its full
-Riemann curvature norm is bounded by `n² * (C / 2)`, where `n` is the model dimension.
-These statements use only the hypotheses at the displayed point; no family-wide assumptions are
-needed. The corresponding connection-level estimates are supplied by `Scalar.Bounds`.
+the native curvature vector is bounded by `C / 2` times the three input norms. The full
+curvature norm is at most the scalar curvature, so the same cap bounds that norm.
+The corresponding connection-level estimates are supplied by `Scalar.Bounds`.
+
+## References
+
+* B. Kleiner and J. Lott, *Notes on Perelman's papers*, Section 41.
+* [Lean evaluation submissions](https://github.com/frenzymath/lean-eval-submissions)
+* [Poincaré Conjecture](https://github.com/frenzymath/PoincareConjecture)
 -/
 
 public noncomputable section
@@ -54,21 +59,15 @@ theorem norm_curvatureTensor_le_div_two_mul_of_scalarCurvature_le
     gcongr
   )
 
-/-- A pointwise scalar cap and nonnegative curvature operator bound the full Riemann curvature
-norm by `n² * (C / 2)`, where `n` is the model dimension. -/
-theorem riemannCurvatureNorm_le_finrank_sq_mul_div_two_of_scalarCurvature_le
-    (x : M) {C : ℝ} (hpos : g.HasNonnegativeCurvatureOperatorAt x)
-    (hscalar : g.scalarCurvature x ≤ C) :
-    g.riemannCurvatureNorm x ≤ (Module.finrank ℝ E : ℝ) ^ 2 * (C / 2) := by
+/-- The full Riemann curvature norm is at most scalar curvature at a point with
+nonnegative curvature operator. -/
+theorem riemannCurvatureNorm_le_scalarCurvature (x : M)
+    (hpos : g.HasNonnegativeCurvatureOperatorAt x) :
+    g.riemannCurvatureNorm x ≤ g.scalarCurvature x := by
   let : RiemannianBundle (TangentSpace I : M → Type _) := ⟨g.toRiemannianMetric⟩
-  rw [g.riemannCurvatureNorm_def]
-  have hbound :=
-    CovariantDerivative.riemannCurvatureNorm_le_finrank_sq_mul_scalarCurvature_div_two
-      (CovariantDerivative.leviCivitaConnection I M)
-      (CovariantDerivative.isMetricCompatible_leviCivitaConnection I) x
-      ((g.hasNonnegativeCurvatureOperatorAt_iff_isPositive x).mp hpos)
-  refine hbound.trans ?_
-  gcongr
-  simpa only [g.scalarCurvature_eq_scalarCurvature_leviCivitaConnection rfl] using hscalar
+  rw [g.riemannCurvatureNorm_def, g.scalarCurvature_eq_scalarCurvature_leviCivitaConnection rfl]
+  exact (CovariantDerivative.leviCivitaConnection I M).riemannCurvatureNorm_le_scalarCurvature
+    (CovariantDerivative.isMetricCompatible_leviCivitaConnection I) x
+    ((g.hasNonnegativeCurvatureOperatorAt_iff_isPositive x).mp hpos)
 
 end Bundle.ContMDiffRiemannianMetric

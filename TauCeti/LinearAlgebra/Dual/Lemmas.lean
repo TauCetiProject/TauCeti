@@ -47,7 +47,7 @@ space contains such a family, which gives coordinates on the space.
 * `Module.Dual.linearIndependent_iff_apply_basis`: a family of forms is linearly independent
   exactly when the family of its coefficient vectors with respect to a basis is.
 * `Module.Dual.eval_eq_applyₗ`: evaluation into the double dual is `LinearMap.applyₗ`.
-* `Module.Dual.linearIndependent_proj` and `Module.Dual.span_range_proj_eq_top`: the coordinate
+* `Module.Dual.linearIndependent_proj` and `Module.Dual.span_range_proj`: the coordinate
   projections on `ι → R` are linearly independent in the dual space, and span it when `ι` is
   finite.
 * `Module.Dual.apply_eq_mul_apply_of_nonneg`: over an ordered ring, if `f x = 1`, a functional `g`
@@ -184,18 +184,26 @@ theorem linearIndependent_proj :
   refine linearIndependent_iff'ₛ.mpr fun s l₁ l₂ h j hj ↦ ?_
   simpa [hj, Pi.single_apply] using LinearMap.congr_fun h (Pi.single j (1 : R))
 
-/-- The coordinate projections on `ι → R` span the dual space when `ι` is finite. -/
-theorem span_range_proj_eq_top [Finite ι] :
-    Submodule.span R (Set.range fun i : ι ↦ (LinearMap.proj i : Dual R (ι → R))) = ⊤ := by
-  classical
-  have h : ⇑(Pi.basisFun R ι).dualBasis = fun i ↦ (LinearMap.proj i : Dual R (ι → R)) := by
-    ext i x
-    simp
-  exact h ▸ (Pi.basisFun R ι).dualBasis.span_eq
-
 end Proj
 
 end CommSemiring
+
+/-- Replacing a coordinate projection by a form that is nonzero on the corresponding standard
+basis vector gives a linearly independent family. -/
+theorem linearIndependent_update_proj {R ι : Type*} [CommRing R] [IsDomain R] [Finite ι]
+    [DecidableEq ι] (l : Dual R (ι → R)) (j : ι) (hl : l (Pi.single j 1) ≠ 0) :
+    LinearIndependent R (Function.update LinearMap.proj j l) := by
+  have := Fintype.ofFinite ι
+  let e := Pi.basisFun R ι
+  have hproj : ⇑e.dualBasis = LinearMap.proj := by
+    ext i x
+    simp [e]
+  have hcoeff : e.dualBasis.repr l j ≠ 0 := by
+    simpa only [e, Basis.dualBasis_repr, Pi.basisFun_apply] using hl
+  rw [← hproj]
+  exact e.dualBasis.linearIndependent.update j l
+    ⟨1, one_mem _, e.dualBasis.repr l, mem_nonZeroDivisors_iff_ne_zero.mpr hcoeff,
+      by rw [one_smul, Basis.linearCombination_repr]⟩
 
 section OrderedCommRing
 
@@ -505,7 +513,7 @@ theorem forall_dual_apply_mem_iff {R M : Type*} [Semiring R] [AddCommMonoid M] [
     obtain ⟨s, hs⟩ := Module.Projective.out (R := R) (P := M)
     rw [← hs m, Finsupp.linearCombination_apply]
     exact Submodule.sum_mem _ fun x _ ↦
-      Submodule.smul_mem_smul (h (Finsupp.lapply x ∘ₗ s)) Submodule.mem_top
+      Submodule.smul_mem_smul (h (FunLike.evalLinearMap R (M →₀ R) x ∘ₗ s)) Submodule.mem_top
   · exact φ.apply_mem_of_mem_smul_top hm
 
 end Module
@@ -568,14 +576,14 @@ variable {K V ι : Type*} [Field K] [AddCommGroup V] [Module K V] [DecidableEq �
 coordinate on the span of the family. -/
 theorem exists_dual_forall_apply_eq_ite {v : ι → V} (hv : LinearIndependent K v) :
     ∃ f : ι → Dual K V, ∀ i j, f i (v j) = if i = j then 1 else 0 := by
-  choose f hf using fun i ↦ LinearMap.exists_extend ((Finsupp.lapply i).comp hv.repr)
+  choose f hf using fun i ↦
+    LinearMap.exists_extend ((FunLike.evalLinearMap K (ι →₀ K) i).comp hv.repr)
   refine ⟨f, fun i j ↦ ?_⟩
   have hj : v j ∈ Submodule.span K (Set.range v) := Submodule.subset_span ⟨j, rfl⟩
   have := LinearMap.congr_fun (hf i) ⟨v j, hj⟩
   rw [LinearMap.comp_apply, Submodule.subtype_apply] at this
   rw [this, LinearMap.comp_apply, hv.repr_eq_single j _ rfl,
-    Finsupp.lapply_apply, Finsupp.single_apply]
-  exact if_congr eq_comm rfl rfl
+    FunLike.evalLinearMap_apply, Finsupp.single_apply]
 
 /-- On a finite-dimensional space, a linearly independent family of functionals has a
 **biorthogonal family of vectors**: `f i (v j)` is `1` for `i = j` and `0` otherwise. -/

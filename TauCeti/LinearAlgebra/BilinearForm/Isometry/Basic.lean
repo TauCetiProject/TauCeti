@@ -28,7 +28,10 @@ lemmas `LinearMap.BilinForm.IsometryEquiv.toLinearEquiv_refl`,
 `LinearMap.BilinForm.IsometryEquiv.symm_apply_apply` and
 `LinearMap.BilinForm.IsometryEquiv.apply_symm_apply` for Mathlib's isometric equivalences, which
 map kernels and orthogonal complements
-(`LinearMap.BilinForm.IsometryEquiv.map_ker`, `LinearMap.BilinForm.IsometryEquiv.map_orthogonal`).
+(`LinearMap.BilinForm.IsometryEquiv.map_ker`, `LinearMap.BilinForm.IsometryEquiv.map_orthogonal`)
+and preserve reflexivity and positive definiteness
+(`LinearMap.BilinForm.IsometryEquiv.isRefl_iff`,
+`LinearMap.BilinForm.IsometryEquiv.posDef_toQuadraticMap_iff`).
 Isometric bilinear forms have isometric associated quadratic maps
 (`LinearMap.BilinForm.Equivalent.toQuadraticMap`); for symmetric forms the converse holds when `2`
 is a non-zero-divisor (`LinearMap.BilinForm.IsSymm.equivalent_iff_toQuadraticMap_equivalent`).
@@ -228,6 +231,26 @@ theorem map_orthogonal (f : B₁.IsometryEquiv B₂) (N : Submodule R M₁) :
   rw [Submodule.mem_map_equiv, LinearEquiv.symm_apply_apply]
   simp only [orthogonal, Submodule.orthogonalBilin_map, Submodule.mem_orthogonalBilin,
     LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, coe_toLinearEquiv, map_app]
+
+/-- Reflexivity is invariant under isometric equivalence. -/
+theorem isRefl_iff (f : B₁.IsometryEquiv B₂) : B₂.IsRefl ↔ B₁.IsRefl :=
+  ⟨fun h x y hxy ↦ by
+    rw [← f.map_app] at hxy ⊢
+    exact h _ _ hxy,
+  fun h x y hxy ↦ by
+    rw [← f.symm.map_app] at hxy ⊢
+    exact h _ _ hxy⟩
+
+/-- Positive definiteness of the associated quadratic map is invariant under isometric
+equivalence. -/
+theorem posDef_toQuadraticMap_iff [PartialOrder R] (f : B₁.IsometryEquiv B₂) :
+    B₂.toQuadraticMap.PosDef ↔ B₁.toQuadraticMap.PosDef :=
+  ⟨fun h x hx ↦ by
+    rw [LinearMap.BilinMap.toQuadraticMap_apply, ← f.map_app]
+    exact h (f x) ((map_ne_zero_iff _ f.toLinearEquiv.injective).mpr hx),
+  fun h x hx ↦ by
+    rw [LinearMap.BilinMap.toQuadraticMap_apply, ← f.symm.map_app]
+    exact h (f.symm x) ((map_ne_zero_iff _ f.symm.toLinearEquiv.injective).mpr hx)⟩
 
 end IsometryEquiv
 

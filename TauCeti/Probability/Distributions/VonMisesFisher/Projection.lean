@@ -416,7 +416,8 @@ theorem HasLaw.hasPDF_inner_vonMisesFisherMeasure
     (hX : HasLaw X (vonMisesFisherMeasure m κ) P)
     (hd : 2 ≤ Module.finrank ℝ E) :
     HasPDF (fun ω ↦ ⟪(m : E), (X ω : E)⟫) P := by
-  apply hasPDF_of_hasLaw_withDensity (measurable_vonMisesFisherProjectionPDF _ _).aemeasurable
+  refine HasLaw.hasPDF ?_
+    (measurable_vonMisesFisherProjectionPDF (Module.finrank ℝ E) κ).aemeasurable
   rw [← map_inner_vonMisesFisherMeasure_eq_withDensity hd m κ]
   exact (hasLaw_map (X := fun x : sphere (0 : E) 1 ↦ ⟪(m : E), (x : E)⟫)
     (by fun_prop)).comp hX
@@ -428,7 +429,7 @@ theorem HasLaw.pdf_eq_vonMisesFisherProjectionPDF
     (hd : 2 ≤ Module.finrank ℝ E) :
     pdf (fun ω ↦ ⟪(m : E), (X ω : E)⟫) P volume =ᵐ[volume]
       vonMisesFisherProjectionPDF (Module.finrank ℝ E) κ := by
-  apply pdf_eq_of_hasLaw_withDensity
+  refine HasLaw.pdf_eq ?_
     (measurable_vonMisesFisherProjectionPDF _ _).aemeasurable
   rw [← map_inner_vonMisesFisherMeasure_eq_withDensity hd m κ]
   exact (hasLaw_map (X := fun x : sphere (0 : E) 1 ↦ ⟪(m : E), (x : E)⟫)

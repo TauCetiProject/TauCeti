@@ -85,7 +85,8 @@ theorem mfderiv_mulInvariantVectorField (φ : G →* R) (hφ : MDifferentiable I
     rw [hfun]
   have h := hleft.symm.trans (hcomp.trans hright)
   rw [mul_one, ContinuousLinearMap.mfderiv_eq] at h
-  rw [mvfderiv_apply_eq_mfderiv_apply, mulInvariantVectorField]
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply,
+    mulInvariantVectorField]
   exact DFunLike.congr_fun h ξ
 
 /-- **The bracket of a matrix Lie group is the commutator.** Let `φ : G →* R` be a `C²`
@@ -120,6 +121,8 @@ theorem mvfderiv_lie [CompleteSpace E] [CompleteSpace R] (φ : G →* R)
       one_mul]
     -- The left side is a difference in the tangent space `TangentSpace 𝓘(𝕜, R) 1`, which is `R`.
     rfl
-  rw [mvfderiv_apply_eq_mfderiv_apply, GroupLieAlgebra.bracket_def, h, hbr, Ring.lie_def]
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, GroupLieAlgebra.bracket_def, h, hbr,
+    Ring.lie_def]
+  exact NormedSpace.fromTangentSpace_apply _ _
 
 end MonoidHom

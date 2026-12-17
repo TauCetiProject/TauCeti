@@ -339,6 +339,16 @@ namespace Puncture
 instance : Fintype Puncture :=
   ⟨{zero, one, inf}, fun q => by cases q <;> simp⟩
 
+/-- A statement about the punctures other than `0` holds at each of them once it holds at `1` and
+at `∞`. -/
+theorem forall_ne_zero_of_one_of_inf {P : ∀ q : Puncture, q ≠ zero → Prop}
+    (h₁ : P one (by decide)) (h_inf : P inf (by decide)) (q : Puncture) (hq : q ≠ zero) :
+    P q hq :=
+  match q with
+  | zero => absurd rfl hq
+  | one => h₁
+  | inf => h_inf
+
 /-- A product over the three punctures is the product of its values at `0`, `1` and `∞`. -/
 @[to_additive /-- A sum over the three punctures is the sum of its values at `0`, `1` and `∞`. -/]
 theorem prod_univ {M : Type*} [CommMonoid M] (f : Puncture → M) :

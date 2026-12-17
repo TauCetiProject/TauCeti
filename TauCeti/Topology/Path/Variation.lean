@@ -89,7 +89,7 @@ theorem eVariationOn_trans (γ : Path x y) (δ : Path y z) :
     rw [eVariationOn.eq_of_eqOn (f' := δ.extend ∘ (2 * · - 1)) (s := Icc (1 / 2) 1)
         fun t ht ↦ γ.extend_trans_of_half_le δ ht.1,
       eVariationOn.comp_eq_of_monotoneOn _ _ fun _ _ _ _ h ↦ by linarith]
-    norm_num [sub_eq_add_neg, image_affine_Icc']
+    norm_num [sub_eq_add_neg, image_affine_Icc]
   have hadd := eVariationOn.Icc_add_Icc (γ.trans δ).extend (s := univ)
     (a := 0) (b := 1 / 2) (c := 1) (by norm_num) (by norm_num) (mem_univ _)
   simpa only [univ_inter, hleft, hright, eVariationOn_extend] using hadd.symm

@@ -40,7 +40,7 @@ equivariant for the left actions of `U(n)`. It rests on two facts.
   `TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.QR`). This is the `QR` factorization.
 * **The stabilizer is `T`:** a unitary upper triangular matrix is diagonal
   (`TauCeti.mem_comap_toUnits_upperTriangularGroup_iff`, from
-  `TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Unitary`).
+  `TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Unitary.Basic`).
 
 The quotient `U(n) ⧸ T` is compact and `GL n 𝕜 ⧸ B` is Hausdorff because `B` is closed
 (`TauCeti.isClosed_upperTriangularGroup`, from

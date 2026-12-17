@@ -50,7 +50,11 @@ probabilities are computed.
   by the binomial–entropy bounds `TauCeti.choose_le_exp_mul_binEntropy` and
   `TauCeti.exp_mul_binEntropy_div_le_choose`, the term of level `k` lies between
   `exp (N (h m_k - f_β(m_k))) / (N + 1)` and `exp (N (h m_k - f_β(m_k)))`, where `f_β` is the
-  mean-field free energy `TauCeti.CurieWeiss.freeEnergy β`. Hence
+  mean-field free energy `TauCeti.CurieWeiss.freeEnergy β`. Hence the configurations with
+  magnetisation in a set `J` have total weight at most `(N + 1) exp (N c)` when `c` bounds
+  `h m - f_β(m)` on `J ∩ [-1, 1]` (`TauCeti.CurieWeiss.sum_exp_neg_energy_magnetization_mem_le`),
+  and at least the bound of any single level in `J`
+  (`TauCeti.CurieWeiss.exp_div_le_sum_exp_neg_energy_magnetization_mem`). For `J = ℝ`,
   `Z_N(β, h) ≤ (N + 1) exp (N ψ(β, h))` with `ψ` the pressure
   (`TauCeti.CurieWeiss.partitionFunction_le`), and every level gives a lower bound
   (`TauCeti.CurieWeiss.exp_div_le_partitionFunction`).
@@ -62,6 +66,8 @@ probabilities are computed.
   spins off a site `i`, the spin at `i` is `+1` with probability `(1 + tanh (β m'ᵢ + h)) / 2`,
   where `m'ᵢ = (1 / N) ∑_{j ≠ i} σⱼ`. The conditioning event is the one used by the Glauber
   dynamics `MeasureTheory.Measure.glauber`.
+* `TauCeti.CurieWeiss.curieWeiss_real_update_false_mul_one_sub_tanh`: detailed balance of the
+  heat-bath flip at a site `i`, with flip probabilities `(1 ∓ tanh (β m'ᵢ + h)) / 2`.
 
 The coupling `-β / (2 N)` puts the phase transition at `β = 1`. The diagonal terms `σᵢ² = 1`
 contribute the constant `β / 2` to `-energy`, which cancels in the law. Summing instead over
@@ -292,27 +298,52 @@ theorem exp_div_le_choose_mul_exp (β h : ℝ) {k : ℕ} (hk : k ≤ N) :
   gcongr
   exact exp_mul_binEntropy_div_le_choose hk
 
+/-- **Upper bound on the weight of a set of magnetisations**: if `h m - f_β(m) ≤ c` at every
+magnetisation `m ∈ J ∩ [-1, 1]`, then the configurations whose magnetisation lies in `J` have total
+Boltzmann weight at most `(N + 1) exp (N c)`, one term `exp (N c)` for each of the `N + 1`
+levels. -/
+theorem sum_exp_neg_energy_magnetization_mem_le (β h : ℝ) {J : Set ℝ} [DecidablePred (· ∈ J)]
+    {c : ℝ} (hc : ∀ m ∈ J ∩ Set.Icc (-1) 1, h * m - freeEnergy β m ≤ c) :
+    ∑ x with magnetization x ∈ J, exp (-energy N β h x) ≤ (N + 1) * exp (N * c) := by
+  rw [sum_exp_neg_energy_magnetization_mem]
+  calc _ ≤ ∑ k ∈ range (N + 1) with ((N : ℝ) - 2 * (k : ℕ)) / N ∈ J, exp (N * c) := by
+        refine sum_le_sum fun k hk ↦ (choose_mul_exp_le_exp β h k).trans ?_
+        rw [mem_filter, mem_range] at hk
+        gcongr
+        exact hc _ ⟨hk.2, sub_two_mul_div_mem_Icc (Nat.lt_succ_iff.mp hk.1)⟩
+    _ ≤ ∑ _k ∈ range (N + 1), exp (N * c) :=
+        sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun _ _ _ ↦ (exp_pos _).le
+    _ = (N + 1) * exp (N * c) := by simp
+
+/-- **Each level in a set bounds its weight from below**: if `k ≤ N` and the level
+`m_k = (N - 2 k) / N` lies in `J`, then the configurations whose magnetisation lies in `J` have
+total Boltzmann weight at least `exp (N (h m_k - f_β(m_k))) / (N + 1)`. -/
+theorem exp_div_le_sum_exp_neg_energy_magnetization_mem (β h : ℝ) {J : Set ℝ}
+    [DecidablePred (· ∈ J)] {k : ℕ} (hk : k ≤ N) (hkJ : ((N : ℝ) - 2 * k) / N ∈ J) :
+    exp (N * (h * (((N : ℝ) - 2 * k) / N) - freeEnergy β (((N : ℝ) - 2 * k) / N))) / (N + 1) ≤
+      ∑ x with magnetization x ∈ J, exp (-energy N β h x) := by
+  refine (exp_div_le_choose_mul_exp β h hk).trans ?_
+  rw [sum_exp_neg_energy_magnetization_mem]
+  exact single_le_sum (f := fun j ↦ (N.choose j : ℝ) * exp (N * (β * (((N : ℝ) - 2 * j) / N) ^ 2 /
+    2 + h * (((N : ℝ) - 2 * j) / N)))) (fun _ _ ↦ by positivity)
+    (mem_filter.2 ⟨mem_range.2 (Nat.lt_succ_of_le hk), hkJ⟩)
+
 /-- **The partition function is at most `(N + 1) exp (N ψ)`**, where `ψ = pressure β h` is the
 variational pressure: each of the `N + 1` levels contributes at most `exp (N ψ)`. -/
 theorem partitionFunction_le (N : ℕ) (β h : ℝ) :
     partitionFunction N β h ≤ (N + 1) * exp (N * pressure β h) := by
-  rw [partitionFunction_eq_sum_choose]
-  calc _ ≤ ∑ _k ∈ range (N + 1), exp (N * pressure β h) := by
-        refine sum_le_sum fun k hk ↦ (choose_mul_exp_le_exp β h k).trans ?_
-        gcongr
-        exact le_pressure β h (sub_two_mul_div_mem_Icc (Nat.lt_succ_iff.mp (mem_range.mp hk)))
-    _ = (N + 1) * exp (N * pressure β h) := by simp
+  classical
+  simpa [partitionFunction_def] using sum_exp_neg_energy_magnetization_mem_le (N := N) β h
+    (J := Set.univ) fun m hm ↦ le_pressure β h hm.2
 
 /-- **Each level bounds the partition function from below**: for `k ≤ N`,
 `exp (N (h m_k - f_β(m_k))) / (N + 1) ≤ Z_N(β, h)`. -/
 theorem exp_div_le_partitionFunction (β h : ℝ) {k : ℕ} (hk : k ≤ N) :
     exp (N * (h * (((N : ℝ) - 2 * k) / N) - freeEnergy β (((N : ℝ) - 2 * k) / N))) / (N + 1) ≤
       partitionFunction N β h := by
-  refine (exp_div_le_choose_mul_exp β h hk).trans ?_
-  rw [partitionFunction_eq_sum_choose]
-  exact single_le_sum (f := fun j ↦ (N.choose j : ℝ) * exp (N * (β * (((N : ℝ) - 2 * j) / N) ^ 2 /
-    2 + h * (((N : ℝ) - 2 * j) / N)))) (fun _ _ ↦ by positivity)
-    (mem_range.2 (Nat.lt_succ_of_le hk))
+  classical
+  simpa [partitionFunction_def] using exp_div_le_sum_exp_neg_energy_magnetization_mem β h
+    (J := Set.univ) hk (Set.mem_univ _)
 
 /-! ### Spin-flip symmetry -/
 
@@ -371,6 +402,32 @@ theorem integral_magnetization_curieWeiss_zero (N : ℕ) (β : ℝ) :
 
 /-! ### The heat-bath formula -/
 
+/-- Setting the spin at a site `i` to `+1` instead of `-1` adds `2 (β m'ᵢ + h)` to `-energy`,
+where `m'ᵢ = (1 / N) ∑_{j ≠ i} spin x j`. -/
+theorem neg_energy_update_false_eq (β h : ℝ) (x : Fin N → Bool) (i : Fin N) :
+    -energy N β h (Function.update x i false) =
+      -energy N β h (Function.update x i true) +
+        2 * (β * ((∑ j ∈ univ.erase i, spin x j) / N) + h) := by
+  rw [energy_apply, energy_apply, sum_spin_update, sum_spin_update, spin_of_false rfl,
+    spin_of_true rfl]
+  ring
+
+/-- **Detailed balance of the heat-bath flip** at a site `i`: with
+`t = tanh (β m'ᵢ + h)` and `m'ᵢ = (1 / N) ∑_{j ≠ i} spin x j`, the probability of the
+configuration with spin `+1` at `i` times `1 - t` equals the probability of the configuration
+with spin `-1` at `i` times `1 + t`. -/
+theorem curieWeiss_real_update_false_mul_one_sub_tanh (β h : ℝ) (x : Fin N → Bool) (i : Fin N) :
+    (curieWeiss N β h).real {Function.update x i false} *
+        (1 - tanh (β * ((∑ j ∈ univ.erase i, spin x j) / N) + h)) =
+      (curieWeiss N β h).real {Function.update x i true} *
+        (1 + tanh (β * ((∑ j ∈ univ.erase i, spin x j) / N) + h)) := by
+  set u := β * ((∑ j ∈ univ.erase i, spin x j) / N) + h with hu
+  rw [curieWeiss_real_singleton, curieWeiss_real_singleton, neg_energy_update_false_eq, ← hu,
+    tanh_eq, exp_add (-energy N β h _) (2 * u), two_mul, exp_add u u, Real.exp_neg u]
+  have hZ := partitionFunction_pos N β h
+  field_simp
+  ring
+
 /-- **The heat-bath formula**: conditionally on the spins off a site `i` agreeing with those of
 `x`, the spin at `i` is `+1` with probability `(1 + tanh (β m'ᵢ + h)) / 2`, where
 `m'ᵢ = (1 / N) ∑_{j ≠ i} spin x j`. The diagonal term `σᵢ² = 1` of the energy does not depend on
@@ -378,11 +435,10 @@ theorem integral_magnetization_curieWeiss_zero (N : ℕ) (β : ℝ) :
 theorem measureReal_cond_spin_eq_one (β h : ℝ) (x : Fin N → Bool) (i : Fin N) :
     ((curieWeiss N β h)[|({i}ᶜ : Set (Fin N)).pi fun j ↦ {x j}]).real {y | spin y i = 1} =
       (1 + tanh (β * ((∑ j ∈ univ.erase i, spin x j) / N) + h)) / 2 := by
+  have hbal := curieWeiss_real_update_false_mul_one_sub_tanh β h x i
+  have hpos := curieWeiss_real_singleton_pos N β h (Function.update x i false)
+  have hpos' := curieWeiss_real_singleton_pos N β h (Function.update x i true)
   set μ := curieWeiss N β h
-  set a := ∑ j ∈ univ.erase i, spin x j with ha
-  have hN : (N : ℝ) ≠ 0 := by
-    have : 0 < N := Fin.pos i
-    positivity
   have hne : Function.update x i false ≠ Function.update x i true := fun h ↦ by
     simpa using congr_fun h i
   have hinter : (({i}ᶜ : Set (Fin N)).pi fun j ↦ {x j}) ∩ {y | spin y i = 1} =
@@ -400,29 +456,9 @@ theorem measureReal_cond_spin_eq_one (β h : ℝ) (x : Fin N → Bool) (i : Fin 
   have hpair : μ.real {Function.update x i false, Function.update x i true} =
       μ.real {Function.update x i false} + μ.real {Function.update x i true} := by
     rw [Set.insert_eq, measureReal_union (by simpa using hne) (measurableSet_singleton _)]
-  -- the two weights are `A e^t` and `A e^{-t}` with `t = β a / N + h`
-  set t := β * (a / N) + h
-  set A := exp (β / (2 * N) * (1 + a ^ 2) + h * a)
-  have hplus : exp (-energy N β h (Function.update x i false)) = A * exp t := by
-    rw [energy_apply, sum_spin_update, spin_of_false rfl, ← ha, ← exp_add]
-    congr 1
-    simp only [t]
-    field_simp
-    ring
-  have hminus : exp (-energy N β h (Function.update x i true)) = A * exp (-t) := by
-    rw [energy_apply, sum_spin_update, spin_of_true rfl, ← ha, ← exp_add]
-    congr 1
-    simp only [t]
-    field_simp
-    ring
   rw [measureReal_def, cond_apply (by measurability), ENNReal.toReal_mul, ENNReal.toReal_inv,
     ← measureReal_def, ← measureReal_def, hinter, Set.pi_compl_singleton_eq_range_update,
-    Bool.range_eq, hpair, curieWeiss_real_singleton, curieWeiss_real_singleton, hplus, hminus,
-    tanh_eq]
-  have hZ := (partitionFunction_pos N β h).ne'
-  have hA : A ≠ 0 := (exp_pos _).ne'
-  have hs : exp t + exp (-t) ≠ 0 := (add_pos (exp_pos t) (exp_pos (-t))).ne'
-  field_simp
-  ring
+    Bool.range_eq, hpair, inv_mul_eq_div, div_eq_iff (by positivity)]
+  linear_combination hbal / 2
 
 end TauCeti.CurieWeiss

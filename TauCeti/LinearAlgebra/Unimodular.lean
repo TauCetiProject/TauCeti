@@ -77,6 +77,13 @@ open scoped TensorProduct
 
 namespace Module.IsUnimodular
 
+/-- A unimodular vector over a nontrivial semiring is nonzero. -/
+theorem ne_zero {R M : Type*} [Semiring R] [Nontrivial R] [AddCommMonoid M]
+    [Module R M] {m : M} (hm : Module.IsUnimodular R m) : m ≠ 0 := by
+  rintro rfl
+  obtain ⟨f, hf⟩ := Module.isUnimodular_iff.mp hm
+  simp at hf
+
 /-- Extending scalars preserves a unimodular vector. No flatness or commutativity of the target
 algebra is needed. -/
 theorem one_tmul {R S M : Type*} [CommSemiring R] [Semiring S]

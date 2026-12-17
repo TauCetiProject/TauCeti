@@ -42,6 +42,8 @@ Gilbarg--Trudinger, *Elliptic Partial Differential Equations of Second Order*, C
 
 * `TauCeti.laplacian_exp_inner`: `Δ (exp (α ⟪u, ·⟫)) x = α² ‖u‖² exp (α ⟪u, x⟫)`, the
   exponential barrier's Laplacian.
+* `TauCeti.helmholtz_exp_inner`: for a unit vector `e`, the barrier `exp (κ ⟪e, ·⟫)` solves
+  `(κ² - Δ) u = 0`.
 * `TauCeti.fderiv_exp_inner_apply`, `TauCeti.fderiv_fderiv_exp_inner_apply`: the first and
   second derivatives of the same barrier.
 * `TauCeti.gradient_exp_inner`: the gradient of the same barrier.
@@ -158,6 +160,12 @@ maximum principle with drift. -/
     _ = α ^ 2 * Real.exp (α * ⟪u, x⟫) * ‖u‖ ^ 2 := by
         rw [(stdOrthonormalBasis ℝ E).sum_sq_inner_left u]
     _ = α ^ 2 * ‖u‖ ^ 2 * Real.exp (α * ⟪u, x⟫) := by ring
+
+/-- **Exponential solutions of the modified Helmholtz equation**: for a unit vector `e`, the
+function `x ↦ exp (κ ⟪e, x⟫)` solves `(κ² - Δ) u = 0`. -/
+theorem helmholtz_exp_inner (κ : ℝ) {e : E} (he : ‖e‖ = 1) (x : E) :
+    κ ^ 2 * Real.exp (κ * ⟪e, x⟫) - Δ (fun y : E ↦ Real.exp (κ * ⟪e, y⟫)) x = 0 := by
+  rw [laplacian_exp_inner, he, one_pow, mul_one, sub_self]
 
 /-- **Strict interior obstruction.** If `0 < Δ f x + fderiv ℝ f x v` at a point where `f` is
 `C²`, then `f` has no local maximum at `x`. The direction `v` is arbitrary: at a local

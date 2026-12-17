@@ -46,6 +46,9 @@ of the chart is mapped into a hypersurface.
   quasi-finite morphism.
 * `AlgebraicGeometry.Scheme.Hom.strictMono`: a locally quasi-finite morphism
   is strictly monotone for the specialization order.
+* `AlgebraicGeometry.Scheme.Hom.not_subsingleton_range_comp_of_locallyQuasiFinite`: a nontrivial
+  irreducible scheme mapping injectively to the source of a locally quasi-finite morphism is not
+  mapped to a single point.
 * `AlgebraicGeometry.Scheme.Hom.coheight_le_coheight_apply`: under a locally quasi-finite morphism
   the coheight of a point is at most the coheight of its image.
 * `AlgebraicGeometry.Scheme.Hom.topologicalKrullDim_le`: the source of a locally quasi-finite
@@ -55,6 +58,8 @@ of the chart is mapped into a hypersurface.
   least that of the target, the morphism is dominant.
 * `AlgebraicGeometry.Scheme.Hom.topologicalKrullDim_eq_of_isClosedMap_of_surjective`:
   a closed, surjective, locally quasi-finite morphism preserves dimension.
+* `AlgebraicGeometry.Scheme.Hom.discreteTopology_fiber_of_topologicalKrullDim_le_zero`: a fibre
+  of dimension at most zero of a morphism locally of finite type is discrete.
 * `AlgebraicGeometry.Scheme.Hom.exists_ne_zero_image_subset_zeroLocus`: a locally quasi-finite
   morphism from an integral affine scheme to `Spec R` maps a proper closed subset into the zero
   locus of a nonzero element of `R`.
@@ -181,6 +186,24 @@ theorem Scheme.Hom.strictMono {X Y : Scheme.{u}} (f : X ⟶ Y)
       hfxy.symm rfl
   exact hxy_eq ▸ le_rfl
 
+/-- A nontrivial irreducible scheme mapping injectively to the source of a locally quasi-finite
+morphism is not mapped to a single point of its target, since the fibres of a locally
+quasi-finite morphism are discrete. -/
+theorem Scheme.Hom.not_subsingleton_range_comp_of_locallyQuasiFinite {W Z C : Scheme.{u}}
+    (r : W ⟶ Z) [LocallyQuasiFinite r] [IrreducibleSpace C] [Nontrivial C] (e : C ⟶ W)
+    (he : Function.Injective e) : ¬ (Set.range (e ≫ r)).Subsingleton := by
+  intro hsub
+  obtain ⟨c₀⟩ : Nonempty C := inferInstance
+  have hz : Set.range e ⊆ r ⁻¹' {r (e c₀)} := by
+    rintro _ ⟨x, rfl⟩
+    simpa using hsub ⟨x, rfl⟩ ⟨c₀, rfl⟩
+  have hirr : IsPreirreducible (Set.range e) := Set.image_univ (f := e) ▸
+    ((IrreducibleSpace.isIrreducible_univ C).image e e.continuous.continuousOn).isPreirreducible
+  have hrange : (Set.range e).Subsingleton :=
+    ((r.isDiscrete_preimage_singleton _).mono hz).subsingleton_of_isPreirreducible hirr
+  obtain ⟨a, b, hab⟩ := exists_pair_ne C
+  exact hab (he (hrange ⟨a, rfl⟩ ⟨b, rfl⟩))
+
 /-- Under a locally quasi-finite morphism the coheight of a point is at most the coheight of its
 image. -/
 theorem Scheme.Hom.coheight_le_coheight_apply {X Y : Scheme.{u}} (f : X ⟶ Y)
@@ -225,6 +248,19 @@ theorem Scheme.Hom.topologicalKrullDim_eq_of_isClosedMap_of_surjective
     (hf : IsClosedMap f) : topologicalKrullDim X = topologicalKrullDim Y :=
   le_antisymm f.topologicalKrullDim_le
     (hf.specializingMap.topologicalKrullDim_le_of_surjective f.surjective)
+
+/-- A fibre of dimension at most zero of a morphism locally of finite type is discrete. -/
+theorem Scheme.Hom.discreteTopology_fiber_of_topologicalKrullDim_le_zero {X Y : Scheme.{u}}
+    (f : X ⟶ Y) [LocallyOfFiniteType f] (y : Y) (h : topologicalKrullDim (f.fiber y) ≤ 0) :
+    DiscreteTopology (f.fiber y) := by
+  -- The fibre map is by definition the second projection of the pullback of `f` along
+  -- `Spec κ(y) ⟶ Y`, so it is locally of finite type by base change.
+  have : LocallyOfFiniteType (f.fiberToSpecResidueField y) :=
+    inferInstanceAs (LocallyOfFiniteType (Limits.pullback.snd _ _))
+  have : IsLocallyNoetherian (f.fiber y) :=
+    LocallyOfFiniteType.isLocallyNoetherian (f.fiberToSpecResidueField y)
+  have : IsLocallyArtinian (f.fiber y) := .of_topologicalKrullDim_le_zero h
+  infer_instance
 
 /-- **Quasi-finite morphisms over a normal base preserve the dimension of local rings.** Let
 `f : X ⟶ Y` be a dominant morphism of integral schemes, locally of finite type. If `f` is
