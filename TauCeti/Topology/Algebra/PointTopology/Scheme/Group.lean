@@ -54,6 +54,10 @@ lives on the type `Points`, on which the point topology and the analytic familie
   `TauCeti.SchemePointTopology.mapAlgHomMonoidHom_comp`: the two functorialities are compatible
   with composition, and `TauCeti.SchemePointTopology.mapMonoidHom_comp_mapAlgHomMonoidHom`: they
   commute with each other.
+* `TauCeti.SchemePointTopology.mapAlgHom_one`, `TauCeti.SchemePointTopology.mapAlgHom_mul`,
+  `TauCeti.SchemePointTopology.mapAlgHom_pow`, `TauCeti.SchemePointTopology.mapAlgHom_inv`,
+  `TauCeti.SchemePointTopology.mapAlgHom_div`, `TauCeti.SchemePointTopology.mapAlgHom_zpow`:
+  point-level preservation of monoid and group operations under `mapAlgHom`.
 * `TauCeti.SchemePointTopology.algebraPointsMulEquiv_map`: the comparison with the functor of
   algebra-valued points is natural in the algebra.
 
@@ -216,6 +220,20 @@ theorem mapAlgHom_one {R' : Type u} [CommRing R'] [Algebra k R'] (ψ : R →ₐ[
     mapAlgHom ψ (1 : Points (R := R) A.hom) = 1 := by
   rw [← mapAlgHomMonoidHom_apply, map_one]
 
+/-- A change of coefficient algebra preserves products of points. -/
+@[simp]
+theorem mapAlgHom_mul {R' : Type u} [CommRing R'] [Algebra k R'] (ψ : R →ₐ[k] R')
+    (x y : Points (R := R) A.hom) :
+    mapAlgHom ψ (x * y) = mapAlgHom ψ x * mapAlgHom ψ y := by
+  rw [← mapAlgHomMonoidHom_apply, map_mul, mapAlgHomMonoidHom_apply, mapAlgHomMonoidHom_apply]
+
+/-- A change of coefficient algebra preserves natural powers of points. -/
+@[simp]
+theorem mapAlgHom_pow {R' : Type u} [CommRing R'] [Algebra k R'] (ψ : R →ₐ[k] R')
+    (x : Points (R := R) A.hom) (n : ℕ) :
+    mapAlgHom ψ (x ^ n) = mapAlgHom ψ x ^ n := by
+  rw [← mapAlgHomMonoidHom_apply, map_pow, mapAlgHomMonoidHom_apply]
+
 /-- The identity of the coefficient algebra induces the identity of the monoid of points. -/
 @[simp]
 theorem mapAlgHomMonoidHom_id :
@@ -286,6 +304,27 @@ theorem map_div_left {X : Over (Spec (.of k))} (x y : X ⟶ A) (q : Points (R :=
 theorem inv_eq_map_inv (x : Points (R := R) A.hom) :
     x⁻¹ = map ι[A].left (Over.w ι[A]) x :=
   Subtype.ext (by rw [inv_val, map_val])
+
+/-- A change of coefficient algebra preserves inverses of points. -/
+@[simp]
+theorem mapAlgHom_inv {R' : Type u} [CommRing R'] [Algebra k R'] (ψ : R →ₐ[k] R')
+    (x : Points (R := R) A.hom) :
+    mapAlgHom ψ x⁻¹ = (mapAlgHom ψ x)⁻¹ := by
+  rw [← mapAlgHomMonoidHom_apply, map_inv, mapAlgHomMonoidHom_apply]
+
+/-- A change of coefficient algebra preserves quotients of points. -/
+@[simp]
+theorem mapAlgHom_div {R' : Type u} [CommRing R'] [Algebra k R'] (ψ : R →ₐ[k] R')
+    (x y : Points (R := R) A.hom) :
+    mapAlgHom ψ (x / y) = mapAlgHom ψ x / mapAlgHom ψ y := by
+  rw [← mapAlgHomMonoidHom_apply, map_div, mapAlgHomMonoidHom_apply, mapAlgHomMonoidHom_apply]
+
+/-- A change of coefficient algebra preserves integer powers of points. -/
+@[simp]
+theorem mapAlgHom_zpow {R' : Type u} [CommRing R'] [Algebra k R'] (ψ : R →ₐ[k] R')
+    (x : Points (R := R) A.hom) (n : ℤ) :
+    mapAlgHom ψ (x ^ n) = mapAlgHom ψ x ^ n := by
+  rw [← mapAlgHomMonoidHom_apply, map_zpow, mapAlgHomMonoidHom_apply]
 
 /-- The points of a commutative group scheme form a commutative group. -/
 noncomputable instance [IsCommMonObj A] : CommGroup (Points (R := R) A.hom) where
