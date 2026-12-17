@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Matrix.MeasurableSpace
+public import TauCeti.RepresentationTheory.SU2.Adjoint
 public import TauCeti.RepresentationTheory.SU2.Euler.Basic
 public import TauCeti.RepresentationTheory.SU2.MatrixElement.Orthogonality
 import Mathlib.MeasureTheory.Measure.FiniteMeasureExt
@@ -47,6 +49,9 @@ element `D^{n/2}_{n/2, n/2}(g) = g₀₀^n`, in Euler angles by an elementary in
 * `TauCeti.SU2.integral_haarProb_eq_setIntegral_eulerBox`,
   `TauCeti.SU2.integral_haarProb_eq_smul_setIntegral_eulerBox`: the Haar integral of an a.e.
   strongly measurable function in Euler angles.
+* `TauCeti.SU2.map_pauliRotation_haarProb`: the image of the normalized Haar measure of `SU(2)`
+  under the Pauli rotation is the normalized Haar measure of `SO(3)`, viewed in the `3 × 3` real
+  matrices.
 
 ## References
 
@@ -469,5 +474,23 @@ theorem integral_haarProb_eq_setIntegral_eulerBox {f : SU2 → ℂ}
   rw [integral_haarProb_eq_smul_setIntegral_eulerBox hf, Complex.real_smul]
   congr 1
   exact integral_congr_ae (ae_of_all _ fun p ↦ (Complex.real_smul ..).trans (mul_comm _ _))
+
+/-! ### The Haar measure of `SO(3)` -/
+
+/-- **Haar measure of `SO(3)`.** The image of the normalized Haar measure of `SU(2)` under the
+Pauli rotation `g ↦ pauliRotation g`, with `g` viewed in the unitary group, is the image of the
+normalized Haar measure of `SO(3)` in the `3 × 3` real matrices. -/
+theorem map_pauliRotation_haarProb :
+    (haarProb SU2).map (fun g : SU2 ↦
+        pauliRotation (Submonoid.inclusion Matrix.specialUnitaryGroup_le_unitaryGroup g)) =
+      (haarProb (Matrix.specialOrthogonalGroup (Fin 3) ℝ)).map Subtype.val := by
+  -- The double cover `toSO3` is a continuous surjective homomorphism of compact groups.
+  have h := (MonoidHom.measurePreserving (μ := haarProb SU2)
+    (ν := haarProb (Matrix.specialOrthogonalGroup (Fin 3) ℝ)) continuous_toSO3 toSO3_surjective
+    (by simp)).map_eq
+  rw [← h, Measure.map_map continuous_subtypeVal.measurable continuous_toSO3.measurable]
+  congr 1
+  funext g
+  exact (coe_toSO3 g).symm
 
 end TauCeti.SU2
