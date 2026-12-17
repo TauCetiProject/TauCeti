@@ -26,7 +26,9 @@ its basic laws:
 
 * `T_v^r T_v^s = T_v^{r+s}`, `T_v^0 = 1`, `T_0^r = 1` and `(T_v^r)⁻¹ = T_v^{-r}`, so that
   `r ↦ T_v^r` is a one-parameter subgroup;
-* `T_{cv}^r = T_v^{c²r}`;
+* `T_{cv}^r = T_v^{c²r}`, so in particular `T_{−v}^r = T_v^r`;
+* `T_{x+y}^r T_{x-y}^r = T_x^{2r} T_y^{2r}` for orthogonal `x` and `y`
+  (`LinearMap.BilinForm.IsAlt.symplecticTransvection_parallelogram`);
 * `g T_v^r g⁻¹ = T_{gv}^r` for every isometry `g` of `ω`;
 * `T_v^r` is a transvection in the sense of `LinearEquiv.transvections`, hence unipotent:
   `(T_v^r - 1)² = 0`.
@@ -106,10 +108,16 @@ theorem coe_symplecticTransvection (v : M) (r : R) :
 theorem symplecticTransvection_zero_right (v : M) : hω.symplecticTransvection v 0 = 1 :=
   Subtype.ext <| LinearEquiv.ext fun x => by simp
 
+/-- Every transvection along the radical is trivial. -/
+theorem symplecticTransvection_eq_one_of_mem_ker {v : M} (hz : v ∈ LinearMap.ker ω) (r : R) :
+    hω.symplecticTransvection v r = 1 := by
+  refine Subtype.ext (LinearEquiv.ext fun x ↦ ?_)
+  simp [LinearMap.mem_ker.mp hz]
+
 /-- The transvection along the zero vector is the identity. -/
 @[simp]
 theorem symplecticTransvection_zero_left (r : R) : hω.symplecticTransvection 0 r = 1 :=
-  Subtype.ext <| LinearEquiv.ext fun x => by simp
+  hω.symplecticTransvection_eq_one_of_mem_ker (Submodule.zero_mem _) r
 
 /-- Adding parameters multiplies transvections along the same vector:
 `T_v^{r+s} = T_v^r T_v^s`. -/
@@ -136,6 +144,31 @@ theorem symplecticTransvection_smul (c : R) (v : M) (r : R) :
   Subtype.ext <| LinearEquiv.ext fun x => by
     simp only [symplecticTransvection_apply, map_smul, LinearMap.smul_apply, smul_eq_mul, smul_smul]
     ring_nf
+
+/-- Reversing the direction of a symplectic transvection leaves it unchanged. -/
+@[simp]
+theorem symplecticTransvection_neg (v : M) (r : R) :
+    hω.symplecticTransvection (-v) r = hω.symplecticTransvection v r := by
+  rw [← neg_one_smul R v, symplecticTransvection_smul, neg_one_sq, one_mul]
+
+/-- A set containing all symplectic transvections along `v` contains those along
+every scalar multiple of `v`. -/
+theorem symplecticTransvection_smul_mem {S : Type*} [Membership ω.isometryGroup S]
+    {H : S} {v : M} (hv : ∀ t, hω.symplecticTransvection v t ∈ H) (c r : R) :
+    hω.symplecticTransvection (c • v) r ∈ H := by
+  rw [symplecticTransvection_smul]
+  exact hv _
+
+/-- A parallelogram identity for symplectic transvections in orthogonal directions. -/
+theorem symplecticTransvection_parallelogram {x y : M} (hxy : ω x y = 0)
+    (r : R) :
+    hω.symplecticTransvection (x + y) r * hω.symplecticTransvection (x - y) r =
+      hω.symplecticTransvection x (2 * r) * hω.symplecticTransvection y (2 * r) := by
+  refine Subtype.ext (LinearEquiv.ext fun z ↦ ?_)
+  simp only [Subgroup.coe_mul, mul_apply_eq_comp, symplecticTransvection_apply,
+    map_add, map_sub, LinearMap.add_apply, LinearMap.sub_apply, map_smul,
+    hω.self_eq_zero, hxy, hω.isRefl.eq_zero hxy, mul_zero, add_zero]
+  module
 
 /-- The symplectic transvections along a vector `v` form a one-parameter subgroup `r ↦ T_v^r` of
 the isometry group. -/
@@ -189,6 +222,12 @@ section Field
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {ω : LinearMap.BilinForm K V}
   (hω : ω.IsAlt)
+
+/-- A single symplectic transvection sends `x` to `y` when their pairing is nonzero. -/
+theorem symplecticTransvection_sub_apply {x y : V} (h : ω y x ≠ 0) :
+    (hω.symplecticTransvection (y - x) (ω y x)⁻¹ : V ≃ₗ[K] V) x = y := by
+  rw [symplecticTransvection_apply]
+  simp [hω.self_eq_zero, h]
 
 /-- **The fixed space of a symplectic transvection.** For `r ≠ 0`, the vectors fixed by `T_v^r`
 are those orthogonal to `v`, the kernel of `ω(v, ·)`. -/
@@ -261,6 +300,22 @@ theorem exists_eq_symplecticTransvection (hsep : ω.SeparatingLeft) {g : ω.isom
     rw [hgfu, zero_smul,
       LinearMap.transvection.of_left_eq_zero]
   exact ⟨u, hu, r, hr, Subtype.ext hgfu'⟩
+
+/-- If two directions pair nontrivially, a submonoid containing both transvection
+families contains the family along their sum. -/
+theorem symplecticTransvection_add_mem_of_pairing_ne_zero
+    {S : Type*} [SetLike S ω.isometryGroup] [SubmonoidClass S ω.isometryGroup]
+    {H : S} {x y : V}
+    (hx : ∀ t, hω.symplecticTransvection x t ∈ H)
+    (hy : ∀ t, hω.symplecticTransvection y t ∈ H)
+    (hxy : ω x y ≠ 0) (t : K) : hω.symplecticTransvection (x + y) t ∈ H := by
+  have hi : (hω.symplecticTransvection x (ω x y)⁻¹)⁻¹ ∈ H := by
+    rw [symplecticTransvection_inv]
+    exact hx _
+  have h := mul_mem (mul_mem (hx (ω x y)⁻¹) (hy t)) hi
+  rw [mul_symplecticTransvection_mul_inv, symplecticTransvection_apply, inv_mul_cancel₀ hxy,
+    one_smul, add_comm] at h
+  exact h
 
 end Field
 

@@ -15,7 +15,8 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Probability.Distributions.Gamma.PDF
 import TauCeti.Probability.HasLaw
 import TauCeti.Probability.Moments.Basic
-import TauCeti.Probability.Moments.Determinacy
+import TauCeti.Probability.Moments.IntegrableExpMul
+import TauCeti.Probability.Moments.LaplaceDeterminacy.Basic
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 
 /-!
@@ -82,6 +83,9 @@ exactly the half-line on which the shifted rate is still positive.
 * `TauCeti.Probability.gammaMeasure_eq_withDensity_restrict_Ioi` — the law is its density against
   Lebesgue
   measure on `Ioi 0`;
+* `TauCeti.Probability.hasLaw_gammaMeasure_of_cgf_eq` — conversely, an almost surely nonnegative
+  random variable whose cumulant-generating function on `(-∞, 0)` is `-a * log (1 - t / r)` has
+  the gamma law of shape `a` and rate `r`;
 
 The cumulative distribution function is computed in
 `TauCeti/Probability/Distributions/Gamma/Cdf.lean`.
@@ -628,3 +632,26 @@ theorem const_mul_gammaMeasure {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω
   exact (hasLaw_map (measurable_const_mul c).aemeasurable).fun_comp hX
 
 end ProbabilityTheory.HasLaw
+
+namespace TauCeti.Probability
+
+open MeasureTheory ProbabilityTheory
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} [IsProbabilityMeasure P] {X : Ω → ℝ}
+  {a r : ℝ}
+
+/-- **Identification from the cumulant-generating function.** An almost surely nonnegative random
+variable whose cumulant-generating function on `(-∞, 0)` is `t ↦ -a log (1 - t / r)` has the gamma
+law of shape `a` and rate `r`: a finite measure on `[0, ∞)` is determined by its
+moment-generating function on `(-∞, 0)` (`TauCeti.Measure.ext_of_mgf_eqOn_Iio`). -/
+theorem hasLaw_gammaMeasure_of_cgf_eq (hX : AEMeasurable X P) (hX0 : ∀ᵐ ω ∂P, 0 ≤ X ω)
+    (ha : 0 < a) (hr : 0 < r) (h : ∀ t < 0, cgf X P t = -a * Real.log (1 - t / r)) :
+    HasLaw X (gammaMeasure a r) P := by
+  have := isProbabilityMeasure_gammaMeasure ha hr
+  refine ⟨hX, Measure.ext_of_mgf_eqOn_Iio ((ae_map_iff hX measurableSet_Ici).2 hX0)
+    ((ae_pos_gammaMeasure a r).mono fun _ hx ↦ hx.le) fun t (ht : t < 0) ↦ ?_⟩
+  rw [mgf_id_map hX, ← exp_cgf (integrable_exp_mul_of_ge t 0 ht.le hX hX0),
+    ← exp_cgf (X := id) (integrable_exp_mul_id_gammaMeasure ha hr (ht.trans hr)), h t ht,
+    cgf_id_gammaMeasure ha hr (ht.trans hr)]
+
+end TauCeti.Probability

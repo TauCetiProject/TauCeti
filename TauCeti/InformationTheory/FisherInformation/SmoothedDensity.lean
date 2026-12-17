@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.InformationTheory.FisherInformation.Basic
+public import TauCeti.InformationTheory.FisherInformation.Relative
 public import TauCeti.Probability.DenoisingDiffusion.SmoothedDensity
 
 import TauCeti.LinearAlgebra.Matrix.PosSemidef

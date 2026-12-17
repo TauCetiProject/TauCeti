@@ -34,6 +34,8 @@ functors of graded cyclotomic quiver Hecke algebras.
 * `IsIdempotentElem.gradedCornerFunctor`: the functor `M ↦ eM` on graded modules.
 * `IsIdempotentElem.gradedCornerFunctorCompToModuleCatIso`: forgetting the grading of `eM` gives
   the ungraded corner of the underlying module.
+* `IsIdempotentElem.gradedCornerShiftIso`: the graded corner functor commutes with the grading
+  shifts.
 
 ## Main results
 
@@ -139,6 +141,36 @@ instance : (he.gradedCornerFunctor.{v} he₀).Linear k where
   map_smul {M N} _ _ := by
     ext x
     rfl
+
+/-- The graded corner functor commutes with the grading shift `M ↦ M{n}`: both composites send
+`M` to `eM` with its grading shifted by `n`, so the components are identities. -/
+def gradedCornerShiftIso (n : ℤ) :
+    shiftFunctor n ⋙ he.gradedCornerFunctor.{v} he₀ ≅
+      he.gradedCornerFunctor.{v} he₀ ⋙ shiftFunctor n :=
+  NatIso.ofComponents
+    (fun M ↦ isoMk (LinearEquiv.refl he.Corner (he.gradedCornerObj he₀ M)) fun p _ ↦
+      ((he.mem_gradedCornerObj_piece_iff he₀ _).trans (mem_shiftObj_piece_iff M n p _)).trans
+        (((he.mem_gradedCornerObj_piece_iff he₀ M).symm).trans
+          (mem_shiftObj_piece_iff _ n p _).symm))
+    fun _ ↦ rfl
+
+/-- The components of `IsIdempotentElem.gradedCornerShiftIso` are identities. -/
+@[simp]
+theorem gradedCornerShiftIso_hom_app_hom (n : ℤ) (M : GradedModuleCat.{v} 𝒜) :
+    ((he.gradedCornerShiftIso he₀ n).hom.app M).hom = LinearMap.id :=
+  (rfl)
+
+/-- The inverse components of `IsIdempotentElem.gradedCornerShiftIso` are identities. -/
+@[simp]
+theorem gradedCornerShiftIso_inv_app_hom (n : ℤ) (M : GradedModuleCat.{v} 𝒜) :
+    ((he.gradedCornerShiftIso he₀ n).inv.app M).hom = LinearMap.id :=
+  (rfl)
+
+/-- The graded corner module `eM` of a module `M` finite over `k` is finite over `k`, being the
+image of `M` under multiplication by `e`. -/
+instance (M : GradedModuleCat.{v} 𝒜) [Module.Finite k M] :
+    Module.Finite k ((he.gradedCornerFunctor he₀).obj M) :=
+  inferInstanceAs (Module.Finite k ↥(e • (⊤ : Submodule k M)))
 
 /-- The graded corner module and the ungraded corner of `M` have the same elements: `eM` as a
 `k`-submodule and as an additive subgroup. -/

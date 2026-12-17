@@ -6,11 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Convex.Integral
+public import Mathlib.MeasureTheory.Measure.Haar.Basic
 public import Mathlib.Topology.Semicontinuity.Basic
 
 import Mathlib.Analysis.Convex.Continuous
 import Mathlib.Analysis.Convex.Jensen
 import Mathlib.Analysis.LocallyConvex.Separation
+import Mathlib.MeasureTheory.Measure.Haar.Unique
 import TauCeti.Algebra.Order.Interval.Set.Group
 import TauCeti.Analysis.Convex.Function.Basic
 import TauCeti.Analysis.Convex.Subdifferential.Nonempty
@@ -40,7 +42,9 @@ which have no continuous extension to the boundary of the cone.
 
 The file also shows that a real function convex or concave on a compact interval `Icc a b` is
 integrable there for every locally finite measure (`ConvexOn.integrableOn_Icc`,
-`ConcaveOn.integrableOn_Icc`), with no continuity hypothesis at the endpoints.
+`ConcaveOn.integrableOn_Icc`), with no continuity hypothesis at the endpoints. On a whole
+finite-dimensional space of positive dimension, the exponential of a convex function is never
+integrable for an additive Haar measure (`ConvexOn.lintegral_exp_eq_top`).
 
 ## Implementation notes
 
@@ -84,6 +88,8 @@ semicontinuity through `lowerSemicontinuousOn_iff_isClosed_epigraph` and
 * `ConvexOn.integrableOn_Icc`, `ConcaveOn.integrableOn_Icc`: a real function convex (or concave)
   on `Icc a b` is integrable there for every locally finite measure. It need not be continuous at
   the endpoints, but it is continuous on `Ioo a b` and bounded on `Icc a b`.
+* `ConvexOn.lintegral_exp_eq_top`: the exponential of a convex function on a finite-dimensional
+  real normed space of positive dimension has infinite integral for every additive Haar measure.
 
 ## References
 
@@ -294,3 +300,41 @@ measure. -/
 theorem ConcaveOn.integrableOn_Icc {a b : ℝ} {φ : ℝ → ℝ} {μ : Measure ℝ}
     [IsLocallyFiniteMeasure μ] (hφ : ConcaveOn ℝ (Icc a b) φ) : IntegrableOn φ (Icc a b) μ := by
   simpa using hφ.neg.integrableOn_Icc.neg
+
+/-! ### Exponentials of convex functions -/
+
+/-- For a convex function `g` on a finite-dimensional real normed space of positive dimension, the
+exponential `exp ∘ g` has infinite integral for every additive Haar measure `μ`. -/
+theorem ConvexOn.lintegral_exp_eq_top {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [FiniteDimensional ℝ E] [Nontrivial E] [MeasurableSpace E] [BorelSpace E] (μ : Measure E)
+    [μ.IsAddHaarMeasure] {g : E → ℝ} (hg : ConvexOn ℝ univ g) :
+    ∫⁻ θ, ENNReal.ofReal (Real.exp (g θ)) ∂μ = ∞ := by
+  have hm : Measurable fun θ ↦ ENNReal.ofReal (Real.exp (g θ)) :=
+    ENNReal.measurable_ofReal.comp (Real.measurable_exp.comp
+      (continuousOn_univ.1 (hg.continuousOn isOpen_univ)).measurable)
+  -- The sum of `exp ∘ g` and its reflection, which has the same integral, is bounded below by a
+  -- positive constant: `g 0 ≤ (g θ + g (-θ)) / 2`, so `exp (g 0) ≤ exp (g θ) + exp (g (-θ))`.
+  have hle (θ : E) : ENNReal.ofReal (Real.exp (g 0)) ≤
+      ENNReal.ofReal (Real.exp (g θ)) + ENNReal.ofReal (Real.exp (g (-θ))) := by
+    have hmid := hg.2 (mem_univ θ) (mem_univ (-θ)) (by norm_num : (0 : ℝ) ≤ 1 / 2)
+      (by norm_num : (0 : ℝ) ≤ 1 / 2) (by norm_num)
+    rw [smul_neg, add_neg_cancel, smul_eq_mul, smul_eq_mul] at hmid
+    rw [← ENNReal.ofReal_add (Real.exp_pos _).le (Real.exp_pos _).le]
+    refine ENNReal.ofReal_le_ofReal ?_
+    rcases le_total (g (-θ)) (g θ) with h | h
+    · nlinarith [Real.exp_le_exp.2 (show g 0 ≤ g θ by linarith), Real.exp_pos (g (-θ))]
+    · nlinarith [Real.exp_le_exp.2 (show g 0 ≤ g (-θ) by linarith), Real.exp_pos (g θ)]
+  have htop : ∫⁻ _θ, ENNReal.ofReal (Real.exp (g 0)) ∂μ = ∞ := by
+    rw [lintegral_const, measure_univ_of_isAddLeftInvariant, ENNReal.mul_top]
+    exact (ENNReal.ofReal_pos.2 (Real.exp_pos _)).ne'
+  have h2 : ∫⁻ _θ, ENNReal.ofReal (Real.exp (g 0)) ∂μ ≤
+      2 * ∫⁻ θ, ENNReal.ofReal (Real.exp (g θ)) ∂μ := by
+    calc ∫⁻ _θ, ENNReal.ofReal (Real.exp (g 0)) ∂μ
+        ≤ ∫⁻ θ, (ENNReal.ofReal (Real.exp (g θ)) + ENNReal.ofReal (Real.exp (g (-θ)))) ∂μ :=
+          lintegral_mono hle
+      _ = ∫⁻ θ, ENNReal.ofReal (Real.exp (g θ)) ∂μ + ∫⁻ θ, ENNReal.ofReal (Real.exp (g (-θ))) ∂μ :=
+          lintegral_add_left hm _
+      _ = 2 * ∫⁻ θ, ENNReal.ofReal (Real.exp (g θ)) ∂μ := by
+          rw [lintegral_neg_eq_self (fun θ ↦ ENNReal.ofReal (Real.exp (g θ))), two_mul]
+  rw [htop, top_le_iff, ENNReal.mul_eq_top] at h2
+  simpa using h2

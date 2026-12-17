@@ -132,7 +132,7 @@ theorem derivativeIdeal_le_pow_span_X_iff_mvPowerSeries {n : ℕ}
     (h (apply_mem_derivativeIdeal k ((pderiv i).restrictScalars k) hf))
   have hz := coeff_of_lt_order (he.trans_le hp)
   rw [coeff_pderiv, mul_comm, ← Nat.cast_succ, ← nsmul_eq_mul] at hz
-  simpa only [Finsupp.add_apply, Finsupp.single_eq_same] using hz
+  simpa only [add_apply, Finsupp.single_eq_same] using hz
 
 end Order
 

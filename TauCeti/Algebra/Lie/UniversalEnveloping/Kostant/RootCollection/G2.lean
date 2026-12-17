@@ -8,9 +8,9 @@ module
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootCollection.Basic
 public import TauCeti.RingTheory.DividedPowers.RootString.G2.Signed
 public import TauCeti.RingTheory.DividedPowers.RootString.G2.ShortPair
-import TauCeti.Algebra.Lie.Chevalley.G2
 import TauCeti.Algebra.Ring.Opposite
 import TauCeti.LinearAlgebra.RootSystem.Finite.G2.RootString
+import TauCeti.LinearAlgebra.RootSystem.Finite.G2.StructureConstants
 
 /-!
 # Collection of Chevalley root divided powers in G₂ configurations
@@ -86,7 +86,7 @@ private theorem ι_root_mul_ι_root_of_triple_chain (hγ : P.root γ = P.root α
     (e α * e γ = e γ * e α + 2 • ((c.structConst α γ).sign • e δ)) ∧
       (e α * e δ = e δ * e α + 3 • ((c.structConst α δ).sign • e ε)) ∧
       (e δ * e γ = e γ * e δ + 3 • ((c.structConst δ γ).sign • e ζ)) := by
-  obtain ⟨_, h₂, h₃, h₄⟩ := c.natAbs_structConst_of_triple_chain hγ hδ hε
+  obtain ⟨_, h₂, h₃, h₄⟩ := natAbs_of_triple_chain c.natAbs_structConst hγ hδ hε
   exact ⟨ι_root_mul_ι_root_of_natAbs_eq c hδ h₂, ι_root_mul_ι_root_of_natAbs_eq c hε h₃,
     ι_root_mul_ι_root_of_natAbs_eq c hζ h₄⟩
 
@@ -229,7 +229,7 @@ theorem dividedPower_root_mul_dividedPower_root_of_g2_short_pair
             dividedPower p.1 (e γ) * dividedPower p.2.1 (e δ) *
             dividedPower p.2.2 (e ε) *
             dividedPower (m - p.1 - 2 * p.2.1 - p.2.2) (e α)) := by
-  obtain ⟨h₂, h₃, h₄⟩ := c.natAbs_structConst_of_g2_short_pair hγ hδ hε
+  obtain ⟨h₂, h₃, h₄⟩ := natAbs_of_g2_short_pair c.natAbs_structConst hγ hδ hε
   obtain ⟨h₅, h₆, _, h₉, h₈, h₁₀, h₁₁⟩ := commute_ι_root_of_g2_short_pair c hγ hδ hε
   -- Rescale the correction root vectors by the actual signs.
   let a := (c.structConst α β).sign

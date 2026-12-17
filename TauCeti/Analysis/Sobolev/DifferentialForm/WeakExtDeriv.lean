@@ -9,6 +9,8 @@ public import TauCeti.Analysis.InnerProductSpace.Covector
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 public import Mathlib.Analysis.Calculus.DifferentialForm.Basic
 import Mathlib.Analysis.Distribution.Distribution
+import TauCeti.Analysis.Distribution.TestFunction.LineDeriv
+import TauCeti.Analysis.Normed.Module.Alternating.Uncurry.Fin
 import TauCeti.Analysis.Sobolev.DifferentialForm.LocallyIntegrable
 
 /-!
@@ -31,13 +33,18 @@ The basic API supplies restriction, almost-everywhere congruence, linearity and 
 of a weak Fréchet derivative; `ContDiffOn.hasWeakExtDerivOn_extDeriv` and
 `HasWeakExtDerivOn.ae_eq_extDeriv` give agreement with Mathlib's classical `extDeriv`.
 `hasWeakExtDerivOn_zero_iff` recovers scalar weak differentiation in degree zero.
+
+The weak exterior derivative squares to zero: `HasWeakExtDerivOn.hasWeakExtDerivOn_deriv_zero`
+says that a weak exterior derivative is weakly closed, and `HasWeakExtDerivOn.ae_eq_zero` that a
+weak exterior derivative of a weak exterior derivative vanishes almost everywhere. This is the weak
+form of Mathlib's `extDeriv_extDeriv`; it needs no regularity of `u` beyond local integrability.
 -/
 
 public section
 
 noncomputable section
 
-open MeasureTheory TopologicalSpace
+open LineDeriv MeasureTheory TopologicalSpace
 open scoped Distributions
 
 namespace TauCeti
@@ -302,6 +309,52 @@ theorem HasWeakExtDerivOn.ae_eq {w₁ w₂ : V → Covector V (k + 1)}
   exact b.ext_alternating fun f _ ↦ hx f
 
 end Uniqueness
+
+/-! ### The weak exterior derivative squares to zero -/
+
+section ExtDerivExtDeriv
+
+/-- **A weak exterior derivative is weakly closed**: if `w` is a weak exterior derivative of `u`,
+then `0` is a weak exterior derivative of `w`. -/
+theorem HasWeakExtDerivOn.hasWeakExtDerivOn_deriv_zero [OpensMeasurableSpace V]
+    (h : HasWeakExtDerivOn μ Ω u w) : HasWeakExtDerivOn μ Ω w (0 : V → Covector V (k + 1 + 1)) := by
+  refine ⟨h.locallyIntegrableOn_deriv, locallyIntegrableOn_zero, fun φ v ↦ ?_⟩
+  -- Test `u` against `∂_{v j} φ`: each term of the identity for `w` becomes a sum of second
+  -- directional derivatives of `φ` against coefficients of `u`.
+  have hj (j : Fin (k + 1 + 1)) :
+      ∫ x, lineDeriv ℝ (φ : V → ℝ) x (v j) • (w x).ofCovector (j.removeNth v) ∂μ =
+        -∑ i : Fin (k + 1), (-1 : ℝ) ^ (i : ℕ) •
+          ∫ x, lineDeriv ℝ ((∂_{v j} φ : 𝓓(Ω, ℝ)) : V → ℝ) x (j.removeNth v i) •
+            (u x).ofCovector (i.removeNth (j.removeNth v)) ∂μ := by
+    simpa only [TestFunction.lineDerivOp_apply] using
+      h.integral_testFunction (∂_{v j} φ) (j.removeNth v)
+  have hi (j : Fin (k + 1 + 1)) (i : Fin (k + 1)) : Integrable (fun x ↦ (-1 : ℝ) ^ (j : ℕ) •
+      (-1 : ℝ) ^ (i : ℕ) • (lineDeriv ℝ ((∂_{v j} φ : 𝓓(Ω, ℝ)) : V → ℝ) x (j.removeNth v i) •
+        (u x).ofCovector (i.removeNth (j.removeNth v)))) μ :=
+    ((h.integrable_lineDeriv_testFunction (∂_{v j} φ) (j.removeNth v) i).smul
+      ((-1 : ℝ) ^ (i : ℕ))).smul ((-1 : ℝ) ^ (j : ℕ))
+  -- Pointwise, the double sum is the twice alternated symmetric second derivative of `φ`
+  -- paired with `u x`, which vanishes.
+  have hpt (x : V) : ∑ j : Fin (k + 1 + 1), (-1 : ℝ) ^ (j : ℕ) • ∑ i : Fin (k + 1),
+      (-1 : ℝ) ^ (i : ℕ) • (lineDeriv ℝ ((∂_{v j} φ : 𝓓(Ω, ℝ)) : V → ℝ) x (j.removeNth v i) •
+        (u x).ofCovector (i.removeNth (j.removeNth v))) = 0 := by
+    simp_rw [TestFunction.lineDeriv_lineDerivOp_eq_fderiv_fderiv]
+    exact ContinuousAlternatingMap.sum_neg_one_pow_smul_sum_removeNth_eq_zero_of_symmetric
+      ((φ.contDiff.contDiffAt (x := x)).isSymmSndFDerivAt (by simp)).eq (u x).ofCovector v
+  simp only [Pi.zero_apply, Covector.ofCovector_zero, FunLike.coe_zero, smul_zero, integral_zero,
+    hj, smul_neg, Finset.sum_neg_distrib, neg_neg, Finset.smul_sum, ← integral_smul]
+  simp_rw [← integral_finsetSum _ (fun i _ ↦ hi _ i)]
+  rw [← integral_finsetSum _ (fun j _ ↦ integrable_finsetSum _ (fun i _ ↦ hi j i))]
+  simp_rw [← Finset.smul_sum, hpt, integral_zero]
+
+/-- **The weak exterior derivative squares to zero**: a weak exterior derivative of a weak
+exterior derivative vanishes almost everywhere on the open set. -/
+theorem HasWeakExtDerivOn.ae_eq_zero [BorelSpace V] {z : V → Covector V (k + 1 + 1)}
+    (hu : HasWeakExtDerivOn μ Ω u w) (hw : HasWeakExtDerivOn μ Ω w z) :
+    z =ᵐ[μ.restrict Ω] 0 :=
+  hw.ae_eq hu.hasWeakExtDerivOn_deriv_zero
+
+end ExtDerivExtDeriv
 
 section Classical
 
