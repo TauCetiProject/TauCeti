@@ -60,21 +60,45 @@ noncomputable def sumInrCoord : (κ → R) →ₗ[R] M :=
   ((LinearEquiv.sumArrowLequivProdArrow ι κ R R).symm.trans b.equivFun.symm).toLinearMap.comp
     (LinearMap.inr R _ _)
 
+/-- The left coordinates after insertion into the left block. -/
+@[simp] theorem repr_sumInlCoord_inl (x : ι → R) (i : ι) :
+    b.repr (b.sumInlCoord x) (.inl i) = x i := by
+  rw [← Basis.equivFun_apply]
+  simp [sumInlCoord]
+
+/-- The right coordinates after insertion into the left block. -/
+@[simp] theorem repr_sumInlCoord_inr (x : ι → R) (i : κ) :
+    b.repr (b.sumInlCoord x) (.inr i) = 0 := by
+  rw [← Basis.equivFun_apply]
+  simp [sumInlCoord]
+
+/-- The left coordinates after insertion into the right block. -/
+@[simp] theorem repr_sumInrCoord_inl (x : κ → R) (i : ι) :
+    b.repr (b.sumInrCoord x) (.inl i) = 0 := by
+  rw [← Basis.equivFun_apply]
+  simp [sumInrCoord]
+
+/-- The right coordinates after insertion into the right block. -/
+@[simp] theorem repr_sumInrCoord_inr (x : κ → R) (i : κ) :
+    b.repr (b.sumInrCoord x) (.inr i) = x i := by
+  rw [← Basis.equivFun_apply]
+  simp [sumInrCoord]
+
 /-- The left coordinate map sends a standard basis vector to its left block vector. -/
 theorem sumInlCoord_basisFun (i : ι) :
     b.sumInlCoord (Pi.basisFun R ι i) = b (.inl i) := by
   classical
-  apply b.equivFun.injective
+  apply b.repr.injective
   ext j
-  cases j <;> simp [sumInlCoord, Pi.basisFun_apply, Pi.single_apply, eq_comm]
+  cases j <;> simp [Pi.basisFun_apply, Pi.single_apply, Finsupp.single_apply, eq_comm]
 
 /-- The right coordinate map sends a standard basis vector to its right block vector. -/
 theorem sumInrCoord_basisFun (j : κ) :
     b.sumInrCoord (Pi.basisFun R κ j) = b (.inr j) := by
   classical
-  apply b.equivFun.injective
-  ext i
-  cases i <;> simp [sumInrCoord, Pi.basisFun_apply, Pi.single_apply, eq_comm]
+  apply b.repr.injective
+  ext j
+  cases j <;> simp [Pi.basisFun_apply, Pi.single_apply, Finsupp.single_apply, eq_comm]
 
 /-- Inserting a single unit entry into the left block gives its basis vector. -/
 @[simp] theorem sumInlCoord_single_one [DecidableEq ι] (i : ι) :
@@ -91,11 +115,11 @@ theorem sumInrCoord_basisFun (j : κ) :
     b.sumInlCoord x = b.sumInrCoord y ↔ x = 0 ∧ y = 0 := by
   constructor
   · intro h
-    let E := (LinearEquiv.sumArrowLequivProdArrow ι κ R R).symm.trans b.equivFun.symm
-    have hh : (x, (0 : κ → R)) = (0, y) := E.injective (by
-      simpa only [sumInlCoord, sumInrCoord, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-        LinearMap.inl_apply, LinearMap.inr_apply, E] using h)
-    exact ⟨congrArg Prod.fst hh, (congrArg Prod.snd hh).symm⟩
+    constructor
+    · funext i
+      simpa using congrArg (fun z ↦ b.repr z (.inl i)) h
+    · funext j
+      simpa using congrArg (fun z ↦ b.repr z (.inr j)) h.symm
   · rintro ⟨rfl, rfl⟩
     rw [map_zero, map_zero]
 

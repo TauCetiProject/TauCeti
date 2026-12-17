@@ -73,23 +73,30 @@ theorem schemeIsotropicIntersectionLocus_le_ker_lift_iff [FiniteDimensional K (K
 
 variable [Module.Finite R M]
 
-include hF in
-/-- For a fixed codimension, the parameters with an isotropic witness to all
-intersection bounds form a closed locus. At geometric points the witness can
-be chosen over the very same algebraically closed field. -/
-theorem exists_isClosed_isotropic_intersection :
-    ∃ Z : Set X, IsClosed Z ∧
-      ∀ {K : Type u} [Field K] [Algebra R K] [IsAlgClosed K] (x : Spec (.of K) ⟶ X),
-        x ≫ p = Spec.map (CommRingCat.ofHom (algebraMap R K)) →
-        ∀ P : ∀ i, G(l i, K ⊗[R] M; K), (∀ i, x ≫ F i = toSchemeHom (P i)) →
-        (x (IsLocalRing.closedPoint K) ∈ Z ↔
-          ∃ N : G(k, K ⊗[R] M; K), N.toSubmodule ≤ (ω.baseChange K).orthogonal N.toSubmodule ∧
-            ∀ i, finrank K (K ⊗[R] M) ≤ s i + finrank K ↥(N.toSubmodule ⊓ (P i).toSubmodule)) := by
+/-- The parameters admitting an isotropic witness of codimension `k` that
+meets every member of the family in the specified dimension. -/
+noncomputable def isotropicIntersectionLocus : Set X :=
+  Set.range ((schemeIsotropicIntersectionLocus p F hF ω k s).subschemeι ≫
+    pullback.snd (toSpec R M k) p)
+
+/-- Proper projection takes the closed incidence subscheme to a closed set. -/
+theorem isClosed_isotropicIntersectionLocus :
+    IsClosed (isotropicIntersectionLocus p F hF ω k s) := by
   let I := schemeIsotropicIntersectionLocus p F hF ω k s
   let π := I.subschemeι ≫ pullback.snd (toSpec R M k) p
   have : IsProper π := by unfold π; infer_instance
-  refine ⟨Set.range π, π.isClosedMap.isClosed_range, ?_⟩
-  intro K _ _ _ x hx P hP
+  exact π.isClosedMap.isClosed_range
+
+include hx hP in
+/-- Over an algebraically closed field a witness can be taken over the same field. -/
+theorem mem_isotropicIntersectionLocus_iff [IsAlgClosed K] :
+    x (IsLocalRing.closedPoint K) ∈ isotropicIntersectionLocus p F hF ω k s ↔
+      ∃ N : G(k, K ⊗[R] M; K), N.toSubmodule ≤ (ω.baseChange K).orthogonal N.toSubmodule ∧
+        ∀ i, finrank K (K ⊗[R] M) ≤ s i + finrank K ↥(N.toSubmodule ⊓ (P i).toSubmodule) := by
+  let I := schemeIsotropicIntersectionLocus p F hF ω k s
+  let π := I.subschemeι ≫ pullback.snd (toSpec R M k) p
+  have : IsProper π := by unfold π; infer_instance
+  change x (IsLocalRing.closedPoint K) ∈ Set.range π ↔ _
   rw [← π.exists_comp_eq_iff_mem_range]
   constructor
   · rintro ⟨q, hq⟩
@@ -110,30 +117,38 @@ theorem exists_isClosed_isotropic_intersection :
       inclusion h, ?_⟩
     simp [π, I]
 
-include hF in
-/-- **Closedness of the half-dimension incidence locus.** Over every geometric point
-where the ambient space has dimension `n`, the closed set detects the existence of a nonzero
-isotropic subspace meeting each given subspace in at least half its dimension.
-For a vector space over a field, take `n` to be its dimension. The family
-need not consist of Lagrangians and the form need not be alternating. -/
-theorem exists_isClosed_isotropic_half_dimension (n : ℕ) :
-    ∃ Z : Set X, IsClosed Z ∧ (n = 0 → Z = ∅) ∧
-      ∀ {K : Type u} [Field K] [Algebra R K] [IsAlgClosed K], finrank K (K ⊗[R] M) = n →
-      ∀ x : Spec (.of K) ⟶ X, x ≫ p = Spec.map (CommRingCat.ofHom (algebraMap R K)) →
-      ∀ P : ∀ i, G(l i, K ⊗[R] M; K), (∀ i, x ≫ F i = toSchemeHom (P i)) →
-      (x (IsLocalRing.closedPoint K) ∈ Z ↔
-        ∃ W : Submodule K (K ⊗[R] M), W ≠ ⊥ ∧ W ≤ (ω.baseChange K).orthogonal W ∧
-          ∀ i, finrank K W ≤ 2 * finrank K ↥(W ⊓ (P i).toSubmodule)) := by
-  choose Z hc hZ using fun j : Fin n ↦
-    exists_isClosed_isotropic_intersection p F hF ω j (fun _ ↦ (n + j.val) / 2)
-  refine ⟨⋃ j, Z j, isClosed_iUnion_of_finite hc, ?_, ?_⟩
-  · rintro rfl
-    simp
-  intro K _ _ _ hn x hx P hP
-  rw [Set.mem_iUnion]
+/-- The half-dimension locus in ambient dimension `n`. The finite union runs over the
+codimensions of nonzero witnesses. -/
+noncomputable def isotropicHalfDimensionLocus (n : ℕ) : Set X :=
+  ⋃ j : Fin n, isotropicIntersectionLocus p F hF ω j (fun _ ↦ (n + j.val) / 2)
+
+/-- The half-dimension locus is a finite union of closed images. -/
+theorem isClosed_isotropicHalfDimensionLocus (n : ℕ) :
+    IsClosed (isotropicHalfDimensionLocus p F hF ω n) :=
+  isClosed_iUnion_of_finite fun j : Fin n ↦
+    isClosed_isotropicIntersectionLocus p F hF ω j (fun _ ↦ (n + j.val) / 2)
+
+omit [Module.Finite R M] in
+/-- In ambient dimension zero there are no nonzero witnesses. -/
+@[simp] theorem isotropicHalfDimensionLocus_zero :
+    isotropicHalfDimensionLocus p F hF ω 0 = ∅ := by
+  simp [isotropicHalfDimensionLocus]
+
+include hx hP in
+/-- A geometric point belongs exactly when a nonzero isotropic subspace meets each
+given subspace in at least half the dimension of the witness. The family need not
+consist of Lagrangians and the form need not be alternating. -/
+theorem mem_isotropicHalfDimensionLocus_iff [IsAlgClosed K] {n : ℕ}
+    (hn : finrank K (K ⊗[R] M) = n) :
+    x (IsLocalRing.closedPoint K) ∈ isotropicHalfDimensionLocus p F hF ω n ↔
+      ∃ W : Submodule K (K ⊗[R] M), W ≠ ⊥ ∧ W ≤ (ω.baseChange K).orthogonal W ∧
+        ∀ i, finrank K W ≤ 2 * finrank K ↥(W ⊓ (P i).toSubmodule) := by
+  have hZ (j : Fin n) :=
+    mem_isotropicIntersectionLocus_iff p F hF ω j (fun _ ↦ (n + j.val) / 2) x hx P hP
+  rw [isotropicHalfDimensionLocus, Set.mem_iUnion]
   constructor
   · rintro ⟨j, hj⟩
-    obtain ⟨N, hiso, h⟩ := (hZ j x hx P hP).mp hj
+    obtain ⟨N, hiso, h⟩ := (hZ j).mp hj
     have hd := N.finrank_toSubmodule
     refine ⟨N.toSubmodule, fun he ↦ ?_, hiso, fun i ↦ ?_⟩
     · rw [he, finrank_bot] at hd
@@ -146,7 +161,7 @@ theorem exists_isClosed_isotropic_half_dimension (n : ℕ) :
     let j : Fin n := ⟨finrank K ((K ⊗[R] M) ⧸ W), by omega⟩
     let N := ofFinrankQuotient (k := j.val) W rfl
     have hN : N.toSubmodule = W := toSubmodule_ofFinrankQuotient W rfl
-    refine ⟨j, (hZ j x hx P hP).mpr ⟨N, by rwa [hN], fun i ↦ ?_⟩⟩
+    refine ⟨j, (hZ j).mpr ⟨N, by rwa [hN], fun i ↦ ?_⟩⟩
     rw [hN]
     dsimp only [j]
     specialize h i

@@ -38,26 +38,40 @@ namespace Module.Grassmannian
 
 universe u
 
-/-- **The simultaneous half-dimension locus is proper and closed.** Over an arbitrary
-field the product of `r ≥ 4` Lagrangian Grassmannians has a proper closed subset whose
-geometric points are precisely the tuples admitting a nonzero isotropic subspace
-meeting each member in at least half the dimension of that subspace. The locus
-is empty exactly when the ambient space has dimension zero. -/
-theorem exists_isClosed_ne_univ_isotropic_half_dimension {k V : Type u} [Field k]
-    [AddCommGroup V] [Module k V] [FiniteDimensional k V] {B : LinearMap.BilinForm k V}
-    {d r : ℕ} (hB : B.IsAlt) (hnd : B.Nondegenerate)
+variable {k V : Type u} [Field k] [AddCommGroup V] [Module k V]
+
+/-- The locus of tuples admitting a nonzero isotropic witness to all half-dimension
+bounds. For a symplectic space of dimension `2 * d` this is a locus of Lagrangian tuples. -/
+noncomputable def lagrangianHalfDimensionLocus (B : LinearMap.BilinForm k V) (d r : ℕ) :
+    Set (isotropicProduct B d r).left :=
+  isotropicHalfDimensionLocus (isotropicProduct B d r).hom (isotropicProductπ B d r)
+    (isotropicProductπ_toSpec B d r) B (finrank k V)
+
+variable [FiniteDimensional k V]
+
+/-- The simultaneous half-dimension condition is closed in the product. -/
+theorem isClosed_lagrangianHalfDimensionLocus (B : LinearMap.BilinForm k V) (d r : ℕ) :
+    IsClosed (lagrangianHalfDimensionLocus B d r) :=
+  isClosed_isotropicHalfDimensionLocus _ _ (isotropicProductπ_toSpec B d r) B _
+
+variable {B : LinearMap.BilinForm k V} {d r : ℕ}
+
+/-- The geometric points of the simultaneous half-dimension locus. -/
+theorem mem_lagrangianHalfDimensionLocus_iff {K : Type u} [Field K] [Algebra k K] [IsAlgClosed K]
+    (x : Spec (.of K) ⟶ (isotropicProduct B d r).left)
+    (hx : x ≫ (isotropicProduct B d r).hom = Spec.map (CommRingCat.ofHom (algebraMap k K)))
+    (P : Fin r → G(d, K ⊗[k] V; K))
+    (hP : ∀ i, x ≫ isotropicProductπ B d r i = toSchemeHom (P i)) :
+    x (IsLocalRing.closedPoint K) ∈ lagrangianHalfDimensionLocus B d r ↔
+      ∃ W : Submodule K (K ⊗[k] V), W ≠ ⊥ ∧ W ≤ (B.baseChange K).orthogonal W ∧
+        ∀ i, finrank K W ≤ 2 * finrank K ↥(W ⊓ (P i).toSubmodule) :=
+  mem_isotropicHalfDimensionLocus_iff _ _ (isotropicProductπ_toSpec B d r) B x hx P hP
+    Module.finrank_baseChange
+
+/-- For at least four Lagrangians there is a tuple outside the half-dimension locus. -/
+theorem lagrangianHalfDimensionLocus_ne_univ (hB : B.IsAlt) (hnd : B.Nondegenerate)
     (hd : 2 * d = finrank k V) (hr : 4 ≤ r) :
-    ∃ Z : Set (isotropicProduct B d r).left, IsClosed Z ∧ Z ≠ Set.univ ∧ (Z = ∅ ↔ d = 0) ∧
-      ∀ {K : Type u} [Field K] [Algebra k K] [IsAlgClosed K],
-      ∀ x : Spec (.of K) ⟶ (isotropicProduct B d r).left,
-        x ≫ (isotropicProduct B d r).hom = Spec.map (CommRingCat.ofHom (algebraMap k K)) →
-      ∀ P : Fin r → G(d, K ⊗[k] V; K), (∀ i, x ≫ isotropicProductπ B d r i = toSchemeHom (P i)) →
-      (x (IsLocalRing.closedPoint K) ∈ Z ↔
-        ∃ W : Submodule K (K ⊗[k] V), W ≠ ⊥ ∧ W ≤ (B.baseChange K).orthogonal W ∧
-          ∀ i, finrank K W ≤ 2 * finrank K ↥(W ⊓ (P i).toSubmodule)) := by
-  obtain ⟨Z, hc, h0, hZ⟩ := exists_isClosed_isotropic_half_dimension
-    (isotropicProduct B d r).hom (isotropicProductπ B d r) (isotropicProductπ_toSpec B d r)
-    B (finrank k V)
+    lagrangianHalfDimensionLocus B d r ≠ Set.univ := by
   let K := AlgebraicClosure k
   have ha : (B.baseChange K).IsAlt := hB.baseChange
   have hn := hnd.baseChange K
@@ -80,29 +94,48 @@ theorem exists_isClosed_ne_univ_isotropic_half_dimension {k V : Type u} [Field k
   have hT (i : Fin r) : (P i).toSubmodule = T i := toSubmodule_ofFinrankQuotient (T i) (hq i)
   have hP (i : Fin r) : (P i).toSubmodule ≤ (B.baseChange K).orthogonal (P i).toSubmodule := by
     simpa only [hT i] using (ht i).le
-  refine ⟨Z, hc, ?_, ⟨?_, fun he ↦ h0 (by omega)⟩, fun {_} _ _ _ ↦ hZ Module.finrank_baseChange⟩
-  · obtain ⟨x, hx, hp⟩ := exists_isotropicProductPoint B d r P hP
-    intro he
-    obtain ⟨W, hw, hi, hW⟩ := (hZ Module.finrank_baseChange x hx P hp).mp
-      (by rw [he]; exact Set.mem_univ _)
-    have hW' (i : Fin r) : finrank K W ≤ 2 * finrank K ↥(W ⊓ T i) := by
-      rw [← hT i]
-      exact hW i
-    exact hw (h a hinj W hi (hW' ⟨0, by omega⟩) (hW' ⟨1, by omega⟩)
-      (hW' ⟨2, by omega⟩) (hW' ⟨3, by omega⟩))
+  obtain ⟨x, hx, hp⟩ := exists_isotropicProductPoint B d r P hP
+  intro he
+  obtain ⟨W, hw, hi, hW⟩ := (mem_lagrangianHalfDimensionLocus_iff x hx P hp).mp
+    (by rw [he]; exact Set.mem_univ _)
+  have hW' (i : Fin r) : finrank K W ≤ 2 * finrank K ↥(W ⊓ T i) := by
+    rw [← hT i]
+    exact hW i
+  exact hw (h a hinj W hi (hW' ⟨0, by omega⟩) (hW' ⟨1, by omega⟩)
+    (hW' ⟨2, by omega⟩) (hW' ⟨3, by omega⟩))
+
+/-- The locus is empty exactly in dimension zero, for any number of factors. -/
+theorem lagrangianHalfDimensionLocus_eq_empty_iff (hB : B.IsAlt) (hnd : B.Nondegenerate)
+    (hd : 2 * d = finrank k V) :
+    lagrangianHalfDimensionLocus B d r = ∅ ↔ d = 0 := by
+  constructor
   · intro he
     by_contra hne
-    let i : Fin r := ⟨0, by omega⟩
-    obtain ⟨x, hx, hp⟩ := exists_isotropicProductPoint B d r (fun _ ↦ P i) (fun _ ↦ hP i)
-    have hm : x (IsLocalRing.closedPoint K) ∈ Z := by
-      refine (hZ Module.finrank_baseChange x hx _ hp).mpr ⟨(P i).toSubmodule, ?_, hP i, ?_⟩
+    let K := AlgebraicClosure k
+    have ha : (B.baseChange K).IsAlt := hB.baseChange
+    have hn := hnd.baseChange K
+    obtain ⟨_, _, L, _, hL, _, _⟩ := ha.exists_four_lagrangians hn
+    have hdim := hd.trans (Module.finrank_baseChange (R := K)).symm
+    have hl := (LinearMap.BilinForm.eq_orthogonal_iff_two_mul_finrank_eq hn hL.le).mp hL
+    have hq : finrank K ((K ⊗[k] V) ⧸ L) = d := by
+      have := L.finrank_quotient_add_finrank
+      omega
+    let N := ofFinrankQuotient L hq
+    have hN : N.toSubmodule = L := toSubmodule_ofFinrankQuotient L hq
+    have hiso : N.toSubmodule ≤ (B.baseChange K).orthogonal N.toSubmodule := by
+      rw [hN]
+      exact hL.le
+    obtain ⟨x, hx, hp⟩ := exists_isotropicProductPoint B d r (fun _ ↦ N) (fun _ ↦ hiso)
+    have hm : x (IsLocalRing.closedPoint K) ∈ lagrangianHalfDimensionLocus B d r := by
+      refine (mem_lagrangianHalfDimensionLocus_iff x hx _ hp).mpr ⟨L, ?_, hL.le, ?_⟩
       · intro hz
-        have hi := (P i).finrank_toSubmodule
-        rw [hz, finrank_bot, Module.finrank_baseChange] at hi
+        rw [hz, finrank_bot] at hl
         omega
       · intro _
-        rw [inf_idem]
+        rw [hN, inf_idem]
         omega
     exact Set.notMem_empty _ (he ▸ hm)
+  · intro hd0
+    rw [lagrangianHalfDimensionLocus, ← hd, hd0, mul_zero, isotropicHalfDimensionLocus_zero]
 
 end Module.Grassmannian

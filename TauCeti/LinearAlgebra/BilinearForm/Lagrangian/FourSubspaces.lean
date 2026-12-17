@@ -93,10 +93,11 @@ private theorem graph_eq_orthogonal [Fintype ι] [DecidableEq ι] {b : Basis (ι
     simpa only [LinearMap.add_apply, LinearMap.comp_apply] using h
   · rw [finrank_pi, finrank_eq_card_basis b, Fintype.card_sum, two_mul]
   · intro i j
-    obtain ⟨hll, hrr, hlr, hrl⟩ := apply_basis_of_toMatrix_eq_J hb i j
     simp only [LinearMap.add_apply, LinearMap.comp_apply, hD, map_smul, map_add,
       Basis.sumInlCoord_basisFun, Basis.sumInrCoord_basisFun,
-      LinearMap.smul_apply, smul_eq_mul, hll, hrr, hlr, hrl]
+      LinearMap.smul_apply, smul_eq_mul, apply_inl_inl_of_toMatrix_eq_J hb,
+      apply_inr_inr_of_toMatrix_eq_J hb, apply_inl_inr_of_toMatrix_eq_J hb,
+      apply_inr_inl_of_toMatrix_eq_J hb]
     by_cases hij : i = j <;> simp [hij]
 
 /-- **Four Lagrangians in arbitrary characteristic.** A symplectic space admits a
@@ -131,7 +132,7 @@ theorem IsAlt.exists_four_lagrangians [FiniteDimensional K V] (hB : B.IsAlt)
     · rwa [finrank_pi, Fintype.card_fin]
     · intro i j
       simpa only [p, f, Basis.sumInrCoord_basisFun] using
-        (apply_basis_of_toMatrix_eq_J hb i j).2.1
+        apply_inr_inr_of_toMatrix_eq_J hb i j
   · exact fun a ↦ graph_eq_orthogonal hb (hD a)
   · intro a ha W hW h₁ h₂ h₃ h₄
     have h0 : D 0 = 0 := p.ext fun i ↦ by simp [hD]
@@ -143,7 +144,7 @@ theorem IsAlt.exists_four_lagrangians [FiniteDimensional K V] (hB : B.IsAlt)
     refine eq_bot_of_le_orthogonal_of_four_ranges hW p hef ?_ (hD a) ha h₂ h₁ h₃ h₄
     intro i
     simp only [p, e, f, Basis.sumInlCoord_basisFun, Basis.sumInrCoord_basisFun,
-      (apply_basis_of_toMatrix_eq_J hb i i).2.2.1]
+      apply_inl_inr_of_toMatrix_eq_J hb]
     simp
 
 end BilinForm
