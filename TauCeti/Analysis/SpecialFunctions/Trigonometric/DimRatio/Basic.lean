@@ -8,82 +8,81 @@ module
 public import Mathlib.Analysis.Real.Pi.Bounds
 
 /-!
-# The squared uncertainty ratio `C_N(d)²` of the open tight-binding chain exceeds one from `d = 4`
+# A trigonometric ratio indexed by the dimension exceeds one from `d = 4`
 
-Source and credit: the closed form of `C_N(d)²` is that of `uncertaintyRatio_sq_eq`, and the
-bound `1 < C_N(d)²` for `4 ≤ d` is that of `one_lt_uncertaintyRatio`, both formalised in
+Source and credit: the closed form of `dimRatioSq d` is that of `uncertaintyRatio_sq_eq`, and the
+bound `1 < dimRatioSq d` for `4 ≤ d` is that of `one_lt_uncertaintyRatio`, both formalised in
 `leanprover-community/physlib` at commit `7e0bd142f6` (`MaxCurrentState/Variances.lean` and
 `MaxCurrentState/UncertaintyRatio.lean`, author Eduardo Nava-Hernandez, GitHub naype888-cloud).
 The notion was introduced in physlib pull request #1723 (`ElementalUncertainty.lean`, as
 `C_Nava`). The physlib theorems are statements about the maximal-current state of the open chain;
-this file does not restate them. It defines the size-only closed form `coherenceConstantSq d`
-and proves its values at `d = 2, 3, 4, 5` and the lower bound `1 < C_N(d)²` for `4 ≤ d` by
+this file does not restate them. It defines the size-only closed form `dimRatioSq d`
+and proves its values at `d = 2, 3, 4, 5` and the lower bound `1 < dimRatioSq d` for `4 ≤ d` by
 trigonometric estimates.
 
-`C_N(d)²` is a closed form in `θ = π / (d + 1)` that depends on the size `d` only. For at least
-two sites and nonzero hopping it is the squared energy–position uncertainty ratio of the
-maximal-current state on the `d`-site open chain. It equals `1` at `d = 2, 3` and is
+`dimRatioSq d` is a closed form in `θ = π / (d + 1)` that depends on `d` only. It equals `1` at
+`d = 2, 3` and is
 strictly greater than `1` for every `d ≥ 4`: `d = 4, 5` in closed form, `d ≥ 6` by certified
 Taylor bounds on `sin` and `cos` and `Real.pi_gt_d2`.
 
 ## Main results
 
-- `theta_def`, `theta_pos` : evaluation and positivity of the fundamental angle.
-- `cos_theta_pos` : positivity of `cos (theta d)` for `2 ≤ d`.
-- `coherenceConstantSq_def` : unfolding equation of `coherenceConstantSq d`.
-- `coherenceConstantSq_two`, `coherenceConstantSq_three` : `C_N(2)² = C_N(3)² = 1`.
-- `coherenceConstantSq_four_eq` : `C_N(4)² = (99 - 42 √5) / 5`.
-- `coherenceConstantSq_five` : `C_N(5)² = 28 / 27`.
-- `one_lt_coherenceConstantSq` : `1 < C_N(d)²` for `4 ≤ d`.
+- `dimAngle_def`, `dimAngle_pos` : evaluation and positivity of the fundamental angle.
+- `cos_dimAngle_pos` : positivity of `cos (dimAngle d)` for `2 ≤ d`.
+- `dimRatioSq_def` : unfolding equation of `dimRatioSq d`.
+- `dimRatioSq_two`, `dimRatioSq_three` : `dimRatioSq 2 = dimRatioSq 3 = 1`.
+- `dimRatioSq_four_eq` : `dimRatioSq 4 = (99 - 42 √5) / 5`.
+- `dimRatioSq_five` : `dimRatioSq 5 = 28 / 27`.
+- `one_lt_dimRatioSq` : `1 < dimRatioSq d` for `4 ≤ d`.
 -/
 
 public noncomputable section
 
 open Real
 
-namespace TauCeti.TightBinding
+namespace TauCeti
 
 /-- The fundamental angle `θ_d = π/(d+1)`. -/
-noncomputable def theta (d : ℕ) : ℝ := π / ((d : ℝ) + 1)
+noncomputable def dimAngle (d : ℕ) : ℝ := π / ((d : ℝ) + 1)
 
-/-- Evaluation of `theta d`. -/
-theorem theta_def (d : ℕ) : theta d = π / ((d : ℝ) + 1) := by
+/-- Evaluation of `dimAngle d`. -/
+theorem dimAngle_def (d : ℕ) : dimAngle d = π / ((d : ℝ) + 1) := by
   rfl
 
 /-- The fundamental angle is positive. -/
-theorem theta_pos (d : ℕ) : 0 < theta d := by
-  rw [theta_def]
+theorem dimAngle_pos (d : ℕ) : 0 < dimAngle d := by
+  rw [dimAngle_def]
   positivity
 
-/-- `C_N(d)²` in closed form, a function of the size `d` only. For `2 ≤ d` and nonzero hopping
-it is the squared energy–position uncertainty ratio of the maximal-current state. -/
-noncomputable def coherenceConstantSq (d : ℕ) : ℝ :=
-  2 * ((d : ℝ) - 1) / (((d : ℝ) + 1) * Real.cos (theta d) ^ 2) *
-    (((((d : ℝ) + 1) ^ 2 + 2) / 6) * Real.sin (theta d) ^ 2 - 1)
+/-- The closed form `2 (d - 1) / ((d + 1) cos² θ) * (((d + 1)² + 2) / 6 * sin² θ - 1)` at
+`θ = π / (d + 1)`, a function of `d` only. -/
+noncomputable def dimRatioSq (d : ℕ) : ℝ :=
+  2 * ((d : ℝ) - 1) / (((d : ℝ) + 1) * Real.cos (dimAngle d) ^ 2) *
+    (((((d : ℝ) + 1) ^ 2 + 2) / 6) * Real.sin (dimAngle d) ^ 2 - 1)
 
-/-- Evaluation of `coherenceConstantSq d`. -/
-theorem coherenceConstantSq_def (d : ℕ) : coherenceConstantSq d =
-    2 * ((d : ℝ) - 1) / (((d : ℝ) + 1) * Real.cos (theta d) ^ 2) *
-      (((((d : ℝ) + 1) ^ 2 + 2) / 6) * Real.sin (theta d) ^ 2 - 1) := by
+/-- Evaluation of `dimRatioSq d`. -/
+theorem dimRatioSq_def (d : ℕ) : dimRatioSq d =
+    2 * ((d : ℝ) - 1) / (((d : ℝ) + 1) * Real.cos (dimAngle d) ^ 2) *
+      (((((d : ℝ) + 1) ^ 2 + 2) / 6) * Real.sin (dimAngle d) ^ 2 - 1) := by
   rfl
 
 
 /-! ## Values at `d = 2, 3, 4, 5` -/
 
-/-- `C_N(2)² = 1`. -/
+/-- `dimRatioSq 2 = 1`. -/
 @[simp]
-theorem coherenceConstantSq_two : coherenceConstantSq 2 = 1 := by
-  simp only [coherenceConstantSq, theta, Nat.cast_ofNat]
+theorem dimRatioSq_two : dimRatioSq 2 = 1 := by
+  simp only [dimRatioSq, dimAngle, Nat.cast_ofNat]
   have e1 : (2 : ℝ) + 1 = 3 := by norm_num
   have e2 : (2 : ℝ) - 1 = 1 := by norm_num
   rw [e1, e2]
   rw [cos_pi_div_three, sq_sin_pi_div_three]
   norm_num
 
-/-- `C_N(3)² = 1`. -/
+/-- `dimRatioSq 3 = 1`. -/
 @[simp]
-theorem coherenceConstantSq_three : coherenceConstantSq 3 = 1 := by
-  simp only [coherenceConstantSq, theta, Nat.cast_ofNat]
+theorem dimRatioSq_three : dimRatioSq 3 = 1 := by
+  simp only [dimRatioSq, dimAngle, Nat.cast_ofNat]
   have e1 : (3 : ℝ) + 1 = 4 := by norm_num
   have e2 : (3 : ℝ) - 1 = 2 := by norm_num
   rw [e1, e2]
@@ -92,10 +91,10 @@ theorem coherenceConstantSq_three : coherenceConstantSq 3 = 1 := by
   have hs : (√2 / 2)^2 = (2 : ℝ)/4 := by rw [div_pow, h2]; norm_num
   simp [hs]; norm_num
 
-/-- `C_N(4)² = (99 - 42 √5) / 5`. -/
+/-- `dimRatioSq 4 = (99 - 42 √5) / 5`. -/
 @[simp]
-theorem coherenceConstantSq_four_eq : coherenceConstantSq 4 = (99 - 42 * √5) / 5 := by
-  simp only [coherenceConstantSq, theta, Nat.cast_ofNat]
+theorem dimRatioSq_four_eq : dimRatioSq 4 = (99 - 42 * √5) / 5 := by
+  simp only [dimRatioSq, dimAngle, Nat.cast_ofNat]
   have e1 : (4 : ℝ) + 1 = 5 := by norm_num
   have e2 : (4 : ℝ) - 1 = 3 := by norm_num
   rw [e1, e2]
@@ -113,8 +112,8 @@ theorem coherenceConstantSq_four_eq : coherenceConstantSq 4 = (99 - 42 * √5) /
   rw [div_mul_eq_mul_div, div_eq_iff d1]
   linear_combination (21 / 4 : ℝ) * hs5
 
-private theorem one_lt_coherenceConstantSq_four : 1 < coherenceConstantSq 4 := by
-  rw [coherenceConstantSq_four_eq]
+private theorem one_lt_dimRatioSq_four : 1 < dimRatioSq 4 := by
+  rw [dimRatioSq_four_eq]
   have h5 : (0 : ℝ) < 5 := by norm_num
   rw [one_lt_div h5]
   have h : √5 < (47 : ℝ) / 21 := by
@@ -122,37 +121,37 @@ private theorem one_lt_coherenceConstantSq_four : 1 < coherenceConstantSq 4 := b
   have hs : (√5)^2 = (5 : ℝ) := sq_sqrt (by norm_num)
   nlinarith [hs, h, sqrt_nonneg 5]
 
-/-- `C_N(5)² = 28 / 27`. -/
+/-- `dimRatioSq 5 = 28 / 27`. -/
 @[simp]
-theorem coherenceConstantSq_five : coherenceConstantSq 5 = (28 : ℝ)/27 := by
-  simp only [coherenceConstantSq, theta, Nat.cast_ofNat]
+theorem dimRatioSq_five : dimRatioSq 5 = (28 : ℝ)/27 := by
+  simp only [dimRatioSq, dimAngle, Nat.cast_ofNat]
   have e1 : (5 : ℝ) + 1 = 6 := by norm_num
   have e2 : (5 : ℝ) - 1 = 4 := by norm_num
   rw [e1, e2]
   rw [sq_cos_pi_div_six, sin_pi_div_six]
   norm_num
 
-private theorem one_lt_coherenceConstantSq_five : 1 < coherenceConstantSq 5 := by
-  rw [coherenceConstantSq_five]; norm_num
+private theorem one_lt_dimRatioSq_five : 1 < dimRatioSq 5 := by
+  rw [dimRatioSq_five]; norm_num
 
 /-- The threshold `(d - 1) ((d + 1)² - 4) / ((d - 1) ((d + 1)² + 2) + 3 (d + 1))` for
-`cos (π / (d + 1)) ^ 2`: below it, `1 < coherenceConstantSq d`
-(`one_lt_coherenceConstantSq_of_cos_lt_threshold`). Internal to the `d ≥ 6` argument. -/
+`cos (π / (d + 1)) ^ 2`: below it, `1 < dimRatioSq d`
+(`one_lt_dimRatioSq_of_cos_lt_threshold`). Internal to the `d ≥ 6` argument. -/
 private noncomputable def thresholdCoherenceConstant (d : ℕ) : ℝ :=
   ((d : ℝ) - 1) * (((d : ℝ) + 1) ^ 2 - 4) /
     (((d : ℝ) - 1) * (((d : ℝ) + 1) ^ 2 + 2) + 3 * ((d : ℝ) + 1))
 
-/-- For `2 ≤ d`, `cos (theta d)` is positive. -/
-theorem cos_theta_pos (d : ℕ) (hd : 2 ≤ d) : 0 < cos (theta d) := by
-  rw [theta_def]
+/-- For `2 ≤ d`, `cos (dimAngle d)` is positive. -/
+theorem cos_dimAngle_pos (d : ℕ) (hd : 2 ≤ d) : 0 < cos (dimAngle d) := by
+  rw [dimAngle_def]
   have hNpos : (0 : ℝ) < (d : ℝ) + 1 := by positivity
   have hd2 : (2 : ℝ) ≤ d := by exact_mod_cast hd
   refine cos_pos_of_mem_Ioo ⟨by linarith [pi_pos, div_pos pi_pos hNpos], ?_⟩
   rw [div_lt_div_iff₀ hNpos (by norm_num : (0 : ℝ) < 2)]
   nlinarith [pi_pos]
 
-private theorem coherenceConstantSq_eq_cos_form (d : ℕ) :
-    coherenceConstantSq d =
+private theorem dimRatioSq_eq_cos_form (d : ℕ) :
+    dimRatioSq d =
       ((d : ℝ) - 1) / (3 * ((d : ℝ) + 1) * cos (π / ((d : ℝ) + 1)) ^ 2) *
         ((((d : ℝ) + 1) ^ 2 - 4) -
           (((d : ℝ) + 1) ^ 2 + 2) * cos (π / ((d : ℝ) + 1)) ^ 2) := by
@@ -161,18 +160,18 @@ private theorem coherenceConstantSq_eq_cos_form (d : ℕ) :
     -- sides vanish (the factor `(d - 1)`).
     have hd01 : d = 0 ∨ d = 1 := by have := hdlt; omega
     rcases hd01 with rfl | rfl
-    · simp only [coherenceConstantSq, theta, Nat.cast_zero]
+    · simp only [dimRatioSq, dimAngle, Nat.cast_zero]
       norm_num [Real.cos_pi, Real.sin_pi]
-    · simp only [coherenceConstantSq, theta, Nat.cast_one]
+    · simp only [dimRatioSq, dimAngle, Nat.cast_one]
       norm_num [Real.cos_pi_div_two, Real.sin_pi_div_two]
   · have hcos_ne : cos (π / ((d : ℝ) + 1)) ≠ 0 := by
-      have h := (cos_theta_pos d hd).ne'
-      rwa [theta_def] at h
+      have h := (cos_dimAngle_pos d hd).ne'
+      rwa [dimAngle_def] at h
     set N := (d : ℝ) + 1
     set c := cos (π / N) ^ 2
     have hs : sin (π / N) ^ 2 = 1 - c := sin_sq _
     have hcos_ne' : cos (π / N) ≠ 0 := by simpa [N] using hcos_ne
-    simp only [coherenceConstantSq, theta]
+    simp only [dimRatioSq, dimAngle]
     -- Fold `N`: `simp only` produces `(d : ℝ) + 1`, defeq to the `set` abbreviation.
     change
         2 * ((d : ℝ) - 1) / (N * cos (π / N) ^ 2) *
@@ -188,22 +187,22 @@ private theorem coherenceConstantSq_eq_cos_form (d : ℕ) :
     field_simp [hcos_ne', hN0]
     ring
 
-private theorem one_lt_coherenceConstantSq_of_cos_lt_threshold
+private theorem one_lt_dimRatioSq_of_cos_lt_threshold
     (d : ℕ) (hd : 2 ≤ d)
     (hthr : cos (π / ((d : ℝ) + 1)) ^ 2 < thresholdCoherenceConstant d) :
-    1 < coherenceConstantSq d := by
+    1 < dimRatioSq d := by
   have hcos_pos : 0 < cos (π / ((d : ℝ) + 1)) := by
-    have h := cos_theta_pos d hd
-    rwa [theta_def] at h
+    have h := cos_dimAngle_pos d hd
+    rwa [dimAngle_def] at h
   set N := (d : ℝ) + 1
   set c := cos (π / N) ^ 2
   have hcpos : 0 < c := by
     -- Unfold the `set` variable `c` to apply `sq_pos_of_pos`.
     change 0 < cos (π / N) ^ 2
     exact sq_pos_of_pos (by simpa [N] using hcos_pos)
-  have hform : coherenceConstantSq d =
+  have hform : dimRatioSq d =
       ((d : ℝ) - 1) / (3 * N * c) * ((N ^ 2 - 4) - (N ^ 2 + 2) * c) := by
-    simpa [N, c] using coherenceConstantSq_eq_cos_form d
+    simpa [N, c] using dimRatioSq_eq_cos_form d
   have hden : 0 < 3 * N * c := mul_pos (by positivity) hcpos
   set e := (N ^ 2 - 4) - (N ^ 2 + 2) * c
   have hthr' : c <
@@ -422,8 +421,8 @@ private theorem sq_sinLowerBound_gt_one_sub_threshold (d : ℕ) (hd : 6 ≤ d) :
     nlinarith [hweak, hlo, hden_pos]
   exact (div_lt_iff₀ hden_pos).mpr hmul
 
-private theorem one_lt_coherenceConstantSq_of_six_le (d : ℕ) (hd : 6 ≤ d) :
-    1 < coherenceConstantSq d := by
+private theorem one_lt_dimRatioSq_of_six_le (d : ℕ) (hd : 6 ≤ d) :
+    1 < dimRatioSq d := by
   have hd2 : 2 ≤ d := by omega
   set N := (d : ℝ) + 1
   have hN : (7 : ℝ) ≤ N := by
@@ -437,15 +436,15 @@ private theorem one_lt_coherenceConstantSq_of_six_le (d : ℕ) (hd : 6 ≤ d) :
   have hcos_thr : cos (π / N) ^ 2 < thresholdCoherenceConstant d := by
     have : 1 - s0lo ^ 2 < thresholdCoherenceConstant d := by linarith [hs0_gt]
     linarith [hcos_lt]
-  exact one_lt_coherenceConstantSq_of_cos_lt_threshold d hd2
+  exact one_lt_dimRatioSq_of_cos_lt_threshold d hd2
     (by simpa [N] using hcos_thr)
 
-/-- `C_N(d)² > 1` for `d ≥ 4`: `d = 4, 5` exactly, `d ≥ 6` by Taylor bounds. -/
-theorem one_lt_coherenceConstantSq (d : ℕ) (hd : 4 ≤ d) : 1 < coherenceConstantSq d := by
+/-- `dimRatioSq d > 1` for `d ≥ 4`: `d = 4, 5` exactly, `d ≥ 6` by Taylor bounds. -/
+theorem one_lt_dimRatioSq (d : ℕ) (hd : 4 ≤ d) : 1 < dimRatioSq d := by
   match d with
   | 0 | 1 | 2 | 3 => omega
-  | 4 => exact one_lt_coherenceConstantSq_four
-  | 5 => exact one_lt_coherenceConstantSq_five
-  | n + 6 => exact one_lt_coherenceConstantSq_of_six_le (n + 6) (by omega)
+  | 4 => exact one_lt_dimRatioSq_four
+  | 5 => exact one_lt_dimRatioSq_five
+  | n + 6 => exact one_lt_dimRatioSq_of_six_le (n + 6) (by omega)
 
-end TauCeti.TightBinding
+end TauCeti
