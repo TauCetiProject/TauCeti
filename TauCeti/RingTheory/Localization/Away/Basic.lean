@@ -173,7 +173,7 @@ public section
 theorem Subalgebra.isSMulRegular_natCast_localizationAway (p : ℕ) {A : Type*} [CommSemiring A]
     (S : Subalgebra A (Localization.Away (p : A))) : IsSMulRegular S (p : S) :=
   Subalgebra.isSMulRegular_of_coe <| IsUnit.isSMulRegular _ <| by
-    change IsUnit (S.val (p : S))
+    rw [← Subalgebra.val_apply, map_natCast]
     simpa only [map_natCast] using
       IsLocalization.Away.algebraMap_isUnit (S := Localization.Away (p : A)) (p : A)
 

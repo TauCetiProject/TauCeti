@@ -66,6 +66,8 @@ theorem periodPDEnvelopeOfIdeal_eq_iSup :
     periodPDEnvelopeOfIdeal p I = ⨆ x : I, periodPDEnvelope p A x := by
   apply le_antisymm
   · let S := ⨆ x : I, periodPDEnvelope p A x
+    -- Both orders compare carriers, so we can use the defining subring to apply
+    -- the universal property of dpowSubring.
     change (rationalPowers p A).dpowSubring (Set.range (algebraMap A _))
       (generators p I) ≤ S.toSubring
     refine dpowSubring_le_iff.mpr ⟨S.range_subset, ?_⟩
@@ -118,6 +120,9 @@ theorem periodPDEnvelopeOfIdeal_eq_of_span_singleton (h : I = span {ξ}) :
 namespace periodPDEnvelopeOfIdeal
 
 local notation "D" => periodPDEnvelopeOfIdeal p I
+
+private def presentationGenerator (h : I = span {ξ}) : I :=
+  ⟨ξ, I.span_singleton_le_iff_mem.mp h.ge⟩
 
 /-- The canonical presentation over `A` for a generator of `I`. -/
 def presentation (h : I = span {ξ}) : D ≃ₐ[A] periodPDEnvelope p A ξ :=
@@ -202,7 +207,7 @@ theorem map_presentation_augmentationIdeal (h : I = span {ξ}) :
     exact hle (mem_map_of_mem _ (periodPDEnvelope.dp_mem_xiIdeal p A (a * ξ) hn))
   · rw [periodPDEnvelope.xiIdeal_le_iff]
     intro n hn
-    let x : I := ⟨ξ, h.symm ▸ mem_span_singleton_self ξ⟩
+    let x := presentationGenerator h
     exact mem_map_of_mem (presentation p h : D →+* periodPDEnvelope p A ξ)
       (inclusion_dp_mem_augmentationIdeal p I x hn)
 
@@ -296,9 +301,10 @@ theorem isDPMorphism_presentation (h : I = span {ξ}) :
 /-- The inverse presentation preserves divided powers. -/
 theorem isDPMorphism_presentation_symm (h : I = span {ξ}) :
     IsDPMorphism (periodPDEnvelope.dividedPowers p A ξ) (dividedPowers p I)
-      (presentation p h).symm.toAlgHom.toRingHom := by
-  let x : I := ⟨ξ, h.symm ▸ mem_span_singleton_self ξ⟩
-  have he : (presentation p h).symm.toAlgHom.toRingHom = (inclusion p I x).toRingHom :=
+      ((presentation p h).symm : periodPDEnvelope p A ξ →+* D) := by
+  let x := presentationGenerator h
+  have he : ((presentation p h).symm : periodPDEnvelope p A ξ →+* D) =
+      (inclusion p I x).toRingHom :=
     RingHom.ext fun y ↦ Subtype.ext ((coe_presentation_symm p h y).trans
       (coe_inclusion p I x y).symm)
   rw [he]
@@ -317,13 +323,13 @@ theorem existsUnique_isDPMorphism
     ∃! g : D →+* E, g.comp (algebraMap A D) = f ∧ IsDPMorphism (dividedPowers p I) δ g := by
   obtain ⟨ξ, h, hreg⟩ := hI
   obtain ⟨g, ⟨hg, hgδ⟩, hu⟩ := periodPDEnvelope.existsUnique_isDPMorphism hreg δ hbase f
-    (hf (h.symm ▸ mem_span_singleton_self ξ))
+    (hf (presentationGenerator h).property)
   let e := presentation p h
-  refine ⟨g.comp e.toAlgHom.toRingHom, ⟨?_, IsDPMorphism.comp δ hgδ
+  refine ⟨g.comp e, ⟨?_, IsDPMorphism.comp δ hgδ
     (isDPMorphism_presentation p I h)⟩, ?_⟩
   · exact (congrArg g.comp e.toAlgHom.comp_algebraMap).trans hg
   intro k hk
-  have he := hu (k.comp e.symm.toAlgHom.toRingHom)
+  have he := hu (k.comp e.symm)
     ⟨(congrArg k.comp e.symm.toAlgHom.comp_algebraMap).trans hk.1,
       IsDPMorphism.comp δ hk.2 (isDPMorphism_presentation_symm p I h)⟩
   rw [← he]
