@@ -46,7 +46,7 @@ measure whose points admit simultaneous visits in pairs. The change of
 parameters must map the radius-`r` ball into the ball of radius `R` and satisfy the
 inverse Lipschitz bound. The parameter can avoid any prescribed null set. -/
 theorem exists_pos_measure_set_simultaneous_visits
-    (L : ℝ≥0) {r R : ℝ} (hr : 0 < r) :
+    (L : ℝ≥0) (R : ℝ) {r : ℝ} (hr : 0 < r) :
     ∃ ε : ℝ≥0∞, 0 < ε ∧ ∀ Q : Set X, MeasurableSet Q → μ Qᶜ < ε →
       ∃ A : Set X, MeasurableSet A ∧ μ A ≠ 0 ∧ ∀ x ∈ A, ∀ y ∈ A,
         ∀ θ : (Fin k → ℝ) → Fin k → ℝ,

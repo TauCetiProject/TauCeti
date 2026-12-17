@@ -38,7 +38,8 @@ prime ideal is nilpotent. This is the prime-spectrum counterpart of
 `MaximalSpectrum.basicOpen_eq_bot_iff_of_isIdempotentElem`.
 
 When there are finitely many minimal primes, every dense open contains them all and remains
-nonempty after any nontrivial localization.
+nonempty after any nontrivial localization. Dually, a zero locus `V(s)` is then nowhere dense
+exactly when `s` lies in no minimal prime (`PrimeSpectrum.isNowhereDense_zeroLocus_iff`).
 
 A bijection on minimal primes induces a bijection on irreducible components by taking closures
 of images under the spectral map.
@@ -203,6 +204,16 @@ theorem preimage_comap_nonempty_of_isOpen_of_dense (hfin : (minimalPrimes R).Fin
     rw [← Set.mem_preimage, ← IsLocalization.minimalPrimes_map M S (⊥ : Ideal R)]
     simpa only [Ideal.map_bot] using hp
   exact ⟨⟨p, hp.isPrime⟩, mem_of_isOpen_of_dense_of_mem_minimalPrimes hfin hs hdense hp'⟩
+
+/-- If there are finitely many minimal primes, the zero locus `V(s)` is nowhere dense exactly when
+`s` lies in no minimal prime, that is, when `V(s)` contains no irreducible component of
+`Spec R`. -/
+theorem isNowhereDense_zeroLocus_iff (hfin : (minimalPrimes R).Finite) (s : Set R) :
+    IsNowhereDense (zeroLocus s) ↔ ∀ p ∈ minimalPrimes R, ¬s ⊆ p := by
+  rw [(isClosed_zeroLocus s).isNowhereDense_iff, interior_eq_empty_iff_dense_compl]
+  exact ⟨fun hd p hp hsp ↦ mem_of_isOpen_of_dense_of_mem_minimalPrimes hfin
+      (isClosed_zeroLocus s).isOpen_compl hd (p := ⟨p, hp.1.1⟩) hp hsp,
+    fun h ↦ dense_of_forall_mem_minimalPrimes fun p hp ↦ h p hp⟩
 
 /-- The basic open set `D(a)` of a nonzerodivisor `a` is dense: it contains every minimal prime,
 since minimal primes consist of zero divisors. -/

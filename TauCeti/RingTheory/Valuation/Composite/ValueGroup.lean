@@ -7,7 +7,10 @@ module
 
 public import TauCeti.Algebra.Order.Group.ConvexSubgroup.Basic
 public import TauCeti.RingTheory.Valuation.Composite.Basic
+public import TauCeti.RingTheory.Valuation.ValuationSubring.ResidueFieldMap
 
+import TauCeti.Algebra.GroupWithZero.Range
+import TauCeti.Algebra.GroupWithZero.Range.Comp
 import TauCeti.RingTheory.Valuation.ValuationSubring
 
 /-!
@@ -32,7 +35,12 @@ resulting map `Γ_U → Γ_C` is an order embedding onto the kernel.
   `ValuationSubring.convexKerMapOfLE_eq_bot_iff`, `ValuationSubring.convexKerMapOfLE_eq_top_iff`:
   it is trivial exactly when `R = S`, and everything exactly when `S = ⊤`;
   `ValuationSubring.convexKerMapOfLE_le_convexKerMapOfLE_iff`: these kernels are ordered like the
-  coarsenings.
+  coarsenings;
+  `ValuationSubring.toSubgroup_convexKerMapOfLE`: as a subgroup it is the kernel of
+  `ValuationSubring.unitsMapOfLE`.
+* `ValuationSubring.valueGroup_comap_valuation_eq_map_unitsMapOfLE`: for a ring homomorphism
+  `f : T →+* K`, the value group of `S` restricted along `f` is the image under `Γ_R → Γ_S` of the
+  value group of `R` restricted along `f`.
 * `ValuationSubring.comapResidueValuation`: the valuation on `κ(A)` induced by the composite,
   with valuation subring `U` (`ValuationSubring.comapResidueValuation_le_one_iff`).
 * `ValuationSubring.valueGroupToComapResidue`: the induced map of value groups with zero, strictly
@@ -41,6 +49,9 @@ resulting map `Γ_U → Γ_C` is an order embedding onto the kernel.
   of `Γ_C → Γ_A` exactly when it comes from `Γ_U`.
 * `ValuationSubring.unitsValueGroupEquivConvexKer`: `Γ_U` is isomorphic, as an ordered group, to
   that kernel.
+* `ValuationSubring.valueGroup_comap_residueFieldMapComap`: for a homomorphism of fields
+  `f : k →+* K`, the value group of `U` restricted along `κ(A.comap f) → κ(A)` is the pullback
+  along `Γ_U → Γ_C` of the value group of `C` restricted along `f`.
 * `ValuationSubring.bijOn_valueGroupToComapResidue_Ico`: the embedding identifies the intervals
   below one starting at the values of a unit of `A` and its residue.
 
@@ -99,6 +110,26 @@ theorem units_mk0_valuation_mem_convexKerMapOfLE_iff (x : Kˣ) :
     Units.mk0 (R.valuation x) ((Valuation.ne_zero_iff _).mpr x.ne_zero) ∈
       convexKerMapOfLE R S h ↔ x ∈ S.unitGroup := by
   rw [mem_convexKerMapOfLE, Units.val_mk0, mapOfLE_valuation_apply, mem_unitGroup_iff]
+
+/-- The kernel of `Γ_R → Γ_S` along a coarsening `R ≤ S`, viewed as a subgroup, is the kernel of
+the group homomorphism `ValuationSubring.unitsMapOfLE`. -/
+theorem toSubgroup_convexKerMapOfLE :
+    (convexKerMapOfLE R S h).toSubgroup =
+      (unitsMapOfLE R S h : R.ValueGroupˣ →* S.ValueGroupˣ).ker := by
+  ext γ
+  simp [ConvexSubgroup.mem_toSubgroup, Units.ext_iff]
+
+/-- Along a coarsening `R ≤ S`, the map `Γ_R → Γ_S` sends the value group of `R` restricted along a
+ring homomorphism `f : T →+* K` onto the value group of `S` restricted along `f`. -/
+theorem valueGroup_comap_valuation_eq_map_unitsMapOfLE {T : Type*} [Ring T] (f : T →+* K) :
+    (S.valuation.comap f).valueGroup =
+      (R.valuation.comap f).valueGroup.map
+        (unitsMapOfLE R S h : R.ValueGroupˣ →* S.ValueGroupˣ) := by
+  have hcomp : ((S.valuation.comap f : Valuation T S.ValueGroup) : T →*₀ S.ValueGroup) =
+      (R.mapOfLE S h).comp (R.valuation.comap f) :=
+    MonoidWithZeroHom.ext fun t ↦ by simp [mapOfLE_valuation_apply]
+  rw [hcomp, MonoidWithZeroHom.valueGroup_comp]
+  exact congrArg (Subgroup.map · _) (MonoidHom.ext fun γ ↦ Units.ext (by simp))
 
 variable {R S h}
 
@@ -329,6 +360,43 @@ theorem coe_unitsValueGroupEquivConvexKer_apply (δ : U.ValueGroupˣ) :
     ((unitsValueGroupEquivConvexKer U δ : (A.comapResidue U).ValueGroupˣ) :
       (A.comapResidue U).ValueGroup) = valueGroupToComapResidue U δ :=
   (rfl)
+
+/-- Let `U` be a valuation subring of the residue field `κ(A)`, with composite
+`C = A.comapResidue U`, and `f : k →+* K` a homomorphism of fields. The value group of `U`
+restricted along `κ(A.comap f) → κ(A)` (`ValuationSubring.residueFieldMapComap`) is the pullback,
+along the embedding `Γ_U → Γ_C` (`ValuationSubring.valueGroupToComapResidue`), of the value group
+of `C` restricted along `f`: the values of `κ(A.comap f)` are the values of `k` lying in the kernel
+of `Γ_C → Γ_A`. -/
+theorem valueGroup_comap_residueFieldMapComap {k : Type*} [Field k] (f : k →+* K) :
+    (U.valuation.comap (A.residueFieldMapComap f)).valueGroup =
+      ((A.comapResidue U).valuation.comap f).valueGroup.comap
+        (Units.map
+          (valueGroupToComapResidue U : U.ValueGroup →* (A.comapResidue U).ValueGroup)) := by
+  ext δ
+  simp only [Subgroup.mem_comap, MonoidWithZeroHom.mem_valueGroup_iff,
+    Valuation.coe_toMonoidWithZeroHom, Valuation.comap_apply, Units.coe_map, MonoidHom.coe_ofClass]
+  constructor
+  · rintro ⟨y, hy⟩
+    obtain ⟨a, rfl⟩ := residue_surjective y
+    rw [residueFieldMapComap_residue] at hy
+    have h0 : residue A ⟨f a, mem_comap.mp a.property⟩ ≠ 0 := by
+      rintro h0
+      rw [h0, map_zero] at hy
+      exact δ.ne_zero hy.symm
+    refine ⟨a, ?_⟩
+    rw [← comapResidueValuation_residue U h0, ← valueGroupToComapResidue_valuation, hy]
+  · rintro ⟨x, hx⟩
+    have hker := (unitsValueGroupEquivConvexKer U δ).property
+    rw [mem_convexKerMapOfLE, coe_unitsValueGroupEquivConvexKer_apply, ← hx,
+      mapOfLE_valuation_apply] at hker
+    have hb : f x ∈ A := A.mem_of_valuation_le_one _ hker.le
+    have h0 : residue A ⟨f x, hb⟩ ≠ 0 :=
+      (residue_ne_zero_iff_isUnit _).mpr ((valuation_eq_one_iff A _).mpr hker)
+    refine ⟨residue (A.comap f) ⟨x, mem_comap.mpr hb⟩,
+      (strictMono_valueGroupToComapResidue U).injective ?_⟩
+    rw [residueFieldMapComap_residue, valueGroupToComapResidue_valuation,
+      comapResidueValuation_residue U h0]
+    exact hx
 
 open Set
 
