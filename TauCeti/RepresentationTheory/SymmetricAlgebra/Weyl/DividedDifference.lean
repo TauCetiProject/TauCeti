@@ -8,7 +8,7 @@ module
 public import TauCeti.GroupTheory.Coxeter.NilCoxeter
 public import TauCeti.LinearAlgebra.RootSystem.Coxeter.Presentation
 public import TauCeti.RepresentationTheory.SymmetricAlgebra.DividedDifference
-import TauCeti.RepresentationTheory.Dual
+public import TauCeti.RepresentationTheory.Weyl.Reflections
 
 /-!
 # Divided-difference operators of a root pairing
@@ -55,6 +55,12 @@ elements `w` reduced by `sₖ sₖ = 1` and by the braid relation of the group. 
 combinations of `αᵢ^∨` and `αⱼ^∨`; after clearing them the two products agree by `ring`. Only the
 two Cartan entries enter, so no rank-two root system is classified.
 
+The structure follows the braid relations for the integral Demazure operators on `ℤ[M]` in
+`TauCeti.LinearAlgebra.RootSystem.Weyl.Demazure.Braid` (`RootPairing.demazureOperator_braid_three`
+and its siblings, and `RootPairing.prod_map_demazureOperator_braidWord`): the same four rank-two
+configurations, and the same passage to the base through
+`RootPairing.Base.prod_map_braidWord_eq_of_rankTwo` and Matsumoto's theorem.
+
 ## Main definitions
 
 * `RootPairing.dividedDifference`: the divided-difference operator `∂ᵢ` of a root, as a linear map
@@ -66,7 +72,10 @@ two Cartan entries enter, so no rank-two root system is classified.
 
 * `RootPairing.ι_coroot'_mul_dividedDifference`: the defining identity `αᵢ^∨ · ∂ᵢ f = f - sᵢ f`,
   and `RootPairing.dividedDifference_eq_zero_iff`: `∂ᵢ f = 0` exactly when `sᵢ f = f`.
-* `RootPairing.dividedDifference_mul_self`: `∂ᵢ² = 0`.
+* `RootPairing.dividedDifference_ι` and `RootPairing.dividedDifference_mul`: `∂ᵢ φ = φ(αᵢ)` on a
+  linear form `φ`, and the twisted Leibniz rule `∂ᵢ (f g) = ∂ᵢ f · g + sᵢ f · ∂ᵢ g`.
+* `RootPairing.dividedDifference_dividedDifference` and `RootPairing.dividedDifference_mul_self`:
+  `∂ᵢ² = 0`.
 * `RootPairing.dividedDifference_mem_homogeneousSubmodule`: `∂ᵢ` lowers degrees by one.
 * `RootPairing.commute_dividedDifference_of_isOrthogonal`,
   `RootPairing.dividedDifference_braid_three`, `RootPairing.dividedDifference_braid_four` and
@@ -100,22 +109,6 @@ open Module TauCeti.SymmetricAlgebra
 
 namespace RootPairing
 
-section CommRing
-
-variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N]
-  [Module R N] (P : RootPairing ι R M N)
-
-/-- The contragredient action of the reflection in a root on a linear form:
-`sᵢ φ = φ - φ(αᵢ) αᵢ^∨`, the coroot `αᵢ^∨` read as the linear form `P.coroot' i` on `M`. -/
-theorem weylGroupRootRep_dual_ofIdx_apply (i : ι) (φ : Dual R M) :
-    P.weylGroupRootRep.dual (weylGroup.ofIdx P i) φ = φ - φ (P.root i) • P.coroot' i := by
-  ext x
-  rw [Representation.dual_apply_apply, weylGroup.ofIdx_inv_eq, weylGroupRootRep_ofIdx_apply,
-    reflection_apply, map_sub, map_smul, LinearMap.sub_apply, LinearMap.smul_apply, smul_eq_mul,
-    smul_eq_mul, mul_comm]
-
-end CommRing
-
 variable {ι K M N : Type*} [Field K] [AddCommGroup M] [Module K M] [AddCommGroup N] [Module K N]
   (P : RootPairing ι K M N)
 
@@ -131,18 +124,25 @@ noncomputable def dividedDifference (i : ι) :
     SymmetricAlgebra K (Dual K M) →ₗ[P.weylGroupRootRep.dual.symmetricAlgebraInvariants]
       SymmetricAlgebra K (Dual K M) :=
   P.weylGroupRootRep.dual.symmetricAlgebraDividedDifference (weylGroup.ofIdx P i) (P.coroot' i)
-    (fun φ ↦ by
-      rw [P.weylGroupRootRep_dual_ofIdx_apply, sub_sub_cancel]
-      exact Submodule.smul_mem _ _ (Submodule.mem_span_singleton_self _))
+    (P.sub_weylGroupRootRep_dual_ofIdx_mem_span i)
     (SymmetricAlgebra.isLeftRegular_ι (P.coroot'_ne_zero i))
+
+/-- The divided-difference operator of a root is the divided-difference operator
+`SymmetricAlgebra.dividedDifference` of the reflection `sᵢ` acting on linear forms, with
+divisor the coroot `αᵢ^∨`. -/
+theorem dividedDifference_apply (i : ι) (f : SymmetricAlgebra K (Dual K M)) :
+    P.dividedDifference i f =
+      SymmetricAlgebra.dividedDifference (P.weylGroupRootRep.dual (weylGroup.ofIdx P i))
+        (P.coroot' i) (P.sub_weylGroupRootRep_dual_ofIdx_mem_span i)
+        (SymmetricAlgebra.isLeftRegular_ι (P.coroot'_ne_zero i)) f := by
+  rw [dividedDifference, Representation.symmetricAlgebraDividedDifference_apply]
 
 /-- The defining identity of the divided-difference operator: `αᵢ^∨ · ∂ᵢ f = f - sᵢ f`. -/
 @[simp]
 theorem ι_coroot'_mul_dividedDifference (i : ι) (f : SymmetricAlgebra K (Dual K M)) :
     SymmetricAlgebra.ι K (Dual K M) (P.coroot' i) * P.dividedDifference i f =
       f - P.weylGroupRootRep.dual.symmetricAlgebra (weylGroup.ofIdx P i) f := by
-  rw [dividedDifference, Representation.symmetricAlgebraDividedDifference_apply,
-    Representation.symmetricAlgebra_apply]
+  rw [dividedDifference_apply, Representation.symmetricAlgebra_apply]
   exact SymmetricAlgebra.ι_mul_dividedDifference f
 
 /-- The divided difference `∂ᵢ f` is the unique `g` with `αᵢ^∨ · g = f - sᵢ f`. -/
@@ -150,8 +150,7 @@ theorem dividedDifference_eq_iff {i : ι} {f g : SymmetricAlgebra K (Dual K M)} 
     P.dividedDifference i f = g ↔
       SymmetricAlgebra.ι K (Dual K M) (P.coroot' i) * g =
         f - P.weylGroupRootRep.dual.symmetricAlgebra (weylGroup.ofIdx P i) f := by
-  rw [dividedDifference, Representation.symmetricAlgebraDividedDifference_apply,
-    Representation.symmetricAlgebra_apply]
+  rw [dividedDifference_apply, Representation.symmetricAlgebra_apply]
   exact SymmetricAlgebra.dividedDifference_eq_iff
 
 /-- The divided difference `∂ᵢ f` vanishes exactly when `f` is fixed by the reflection `sᵢ`. -/
@@ -161,30 +160,64 @@ theorem dividedDifference_eq_zero_iff {i : ι} {f : SymmetricAlgebra K (Dual K M
       P.weylGroupRootRep.dual.symmetricAlgebra (weylGroup.ofIdx P i) f = f := by
   rw [dividedDifference_eq_iff, mul_zero, eq_comm, sub_eq_zero, eq_comm]
 
-/-- The image of `∂ᵢ` is fixed by the reflection `sᵢ`. -/
+/-- The divided difference of a scalar vanishes. -/
+@[simp]
+theorem dividedDifference_algebraMap (i : ι) (c : K) :
+    P.dividedDifference i (algebraMap K (SymmetricAlgebra K (Dual K M)) c) = 0 := by
+  rw [dividedDifference_apply]
+  exact SymmetricAlgebra.dividedDifference_algebraMap c
+
+/-- On a linear form `φ`, the divided difference is the scalar `φ(αᵢ)`. -/
+@[simp]
+theorem dividedDifference_ι (i : ι) (φ : Dual K M) :
+    P.dividedDifference i (SymmetricAlgebra.ι K (Dual K M) φ) =
+      algebraMap K (SymmetricAlgebra K (Dual K M)) (φ (P.root i)) := by
+  rw [dividedDifference_apply]
+  exact SymmetricAlgebra.dividedDifference_ι
+    (by rw [P.weylGroupRootRep_dual_ofIdx_apply, sub_sub_cancel])
+
+/-- **The twisted Leibniz rule** `∂ᵢ (f g) = ∂ᵢ f · g + sᵢ f · ∂ᵢ g`. -/
+theorem dividedDifference_mul (i : ι) (f g : SymmetricAlgebra K (Dual K M)) :
+    P.dividedDifference i (f * g) =
+      P.dividedDifference i f * g +
+        P.weylGroupRootRep.dual.symmetricAlgebra (weylGroup.ofIdx P i) f *
+          P.dividedDifference i g := by
+  rw [dividedDifference_apply, dividedDifference_apply, dividedDifference_apply,
+    Representation.symmetricAlgebra_apply]
+  exact SymmetricAlgebra.dividedDifference_mul f g
+
+/-- The image of `∂ᵢ` is fixed by the reflection `sᵢ`.
+
+This is intentionally not a simp lemma: its left-hand side is not in simp normal form, since
+`Representation.symmetricAlgebra_apply` and `Representation.dual_apply` rewrite the action of `sᵢ`
+first. Its applied consequence `RootPairing.dividedDifference_dividedDifference` is a simp
+lemma. -/
 theorem symmetricAlgebra_ofIdx_dividedDifference (i : ι) (f : SymmetricAlgebra K (Dual K M)) :
     P.weylGroupRootRep.dual.symmetricAlgebra (weylGroup.ofIdx P i) (P.dividedDifference i f) =
       P.dividedDifference i f := by
-  rw [dividedDifference, Representation.symmetricAlgebraDividedDifference_apply,
-    Representation.symmetricAlgebra_apply]
+  rw [dividedDifference_apply, Representation.symmetricAlgebra_apply]
   exact SymmetricAlgebra.map_dividedDifference_eq
     (fun φ ↦ by rw [← mul_apply_eq_comp, ← map_mul, weylGroup.ofIdx_mul_self, map_one,
       one_apply_eq_self]) f
+
+/-- Applying the divided-difference operator of a root twice gives zero: `∂ᵢ (∂ᵢ f) = 0`. -/
+@[simp]
+theorem dividedDifference_dividedDifference (i : ι) (f : SymmetricAlgebra K (Dual K M)) :
+    P.dividedDifference i (P.dividedDifference i f) = 0 :=
+  P.dividedDifference_eq_zero_iff.2 (P.symmetricAlgebra_ofIdx_dividedDifference i f)
 
 /-- **The divided-difference operator of a root squares to zero**: `∂ᵢ² = 0`. -/
 @[simp]
 theorem dividedDifference_mul_self (i : ι) :
     P.dividedDifference i * P.dividedDifference i = 0 :=
-  LinearMap.ext fun f ↦ by
-    rw [mul_apply_eq_comp, LinearMap.zero_apply, dividedDifference_eq_zero_iff,
-      symmetricAlgebra_ofIdx_dividedDifference]
+  LinearMap.ext (P.dividedDifference_dividedDifference i)
 
 /-- **The divided-difference operator lowers degrees by one**: it sends the polynomial functions of
 degree `n + 1` to those of degree `n`. -/
 theorem dividedDifference_mem_homogeneousSubmodule (i : ι) {n : ℕ}
     {f : SymmetricAlgebra K (Dual K M)} (hf : f ∈ homogeneousSubmodule K (Dual K M) (n + 1)) :
     P.dividedDifference i f ∈ homogeneousSubmodule K (Dual K M) n := by
-  rw [dividedDifference, Representation.symmetricAlgebraDividedDifference_apply]
+  rw [dividedDifference_apply]
   exact SymmetricAlgebra.dividedDifference_mem_homogeneousSubmodule hf
 
 /-- **A product of divided-difference operators lowers degrees by its length**: the product of
@@ -346,10 +379,7 @@ theorem commute_dividedDifference_of_isOrthogonal (h : P.IsOrthogonal i j) :
   simp only [mul_apply_eq_comp, algebraMap_symmetricAlgebraAut_dividedDifference, hg]
   field_simp (disch := exact P.algebraMap_symmetricAlgebraAut_ι_coroot'_ne_zero _ _)
   -- Write the transported coroots in terms of `αᵢ^∨` and `αⱼ^∨`.
-  simp only [Representation.symmetricAlgebraAut_ι, map_mul, AlgEquiv.mul_apply, map_one,
-    one_mul, AlgEquiv.one_apply, weylGroupRootRep_dual_ofIdx_apply, root_coroot'_eq_pairing,
-    map_sub, map_smul, hij, hji, Algebra.smul_def]
-  simp only [map_zero]
+  simp only [algebraMap_symmetricAlgebraAut_mul_ofIdx_ι_coroot', hij, hji, map_zero]
   ring
 
 /-- **The braid relation of length three** for the divided-difference operators of two roots with
@@ -359,18 +389,15 @@ theorem dividedDifference_braid_three (hij : P.pairing i j = -1) (hji : P.pairin
       P.dividedDifference j * P.dividedDifference i * P.dividedDifference j := by
   have hg : 1 * weylGroup.ofIdx P j * weylGroup.ofIdx P i * weylGroup.ofIdx P j =
       1 * weylGroup.ofIdx P i * weylGroup.ofIdx P j * weylGroup.ofIdx P i := by
-    rw [one_mul, one_mul, ← mul_inv_eq_one]
-    simpa [mul_assoc, pow_succ] using
-      weylGroup.pow_three_ofIdx_mul_ofIdx_eq_one P j i (by rw [hij, hji]; norm_num)
+    rw [one_mul, one_mul]
+    exact weylGroup.ofIdx_braid_three P j i (by rw [hij, hji]; norm_num)
   refine P.ext_algebraMap_symmetricAlgebraAut_one fun f ↦ ?_
   -- Expand both products in the fraction field as combinations of the translates of `f`.
   simp only [mul_apply_eq_comp, algebraMap_symmetricAlgebraAut_dividedDifference,
     symmetricAlgebraAut_mul_ofIdx_dividedDifference, hg]
   field_simp (disch := exact P.algebraMap_symmetricAlgebraAut_ι_coroot'_ne_zero _ _)
   -- Write the transported coroots in terms of `αᵢ^∨` and `αⱼ^∨`.
-  simp only [Representation.symmetricAlgebraAut_ι, map_mul, AlgEquiv.mul_apply, map_one,
-    one_mul, AlgEquiv.one_apply, weylGroupRootRep_dual_ofIdx_apply, root_coroot'_eq_pairing,
-    map_sub, map_smul, pairing_same, hij, hji, Algebra.smul_def]
+  simp only [algebraMap_symmetricAlgebraAut_mul_ofIdx_ι_coroot', pairing_same, hij, hji]
   simp only [map_neg, map_one, map_ofNat]
   ring
 
@@ -385,18 +412,15 @@ theorem dividedDifference_braid_four (hij : P.pairing i j = -1) (hji : P.pairing
       weylGroup.ofIdx P i =
       1 * weylGroup.ofIdx P i * weylGroup.ofIdx P j * weylGroup.ofIdx P i *
         weylGroup.ofIdx P j := by
-    rw [one_mul, one_mul, ← mul_inv_eq_one]
-    simpa [mul_assoc, pow_succ] using
-      weylGroup.pow_four_ofIdx_mul_ofIdx_eq_one P j i (by rw [hij, hji]; norm_num)
+    rw [one_mul, one_mul]
+    exact weylGroup.ofIdx_braid_four P j i (by rw [hij, hji]; norm_num)
   refine P.ext_algebraMap_symmetricAlgebraAut_one fun f ↦ ?_
   -- Expand both products in the fraction field as combinations of the translates of `f`.
   simp only [mul_apply_eq_comp, algebraMap_symmetricAlgebraAut_dividedDifference,
     symmetricAlgebraAut_mul_ofIdx_dividedDifference, hg]
   field_simp (disch := exact P.algebraMap_symmetricAlgebraAut_ι_coroot'_ne_zero _ _)
   -- Write the transported coroots in terms of `αᵢ^∨` and `αⱼ^∨`.
-  simp only [Representation.symmetricAlgebraAut_ι, map_mul, AlgEquiv.mul_apply, map_one,
-    one_mul, AlgEquiv.one_apply, weylGroupRootRep_dual_ofIdx_apply, root_coroot'_eq_pairing,
-    map_sub, map_smul, pairing_same, hij, hji, Algebra.smul_def]
+  simp only [algebraMap_symmetricAlgebraAut_mul_ofIdx_ι_coroot', pairing_same, hij, hji]
   simp only [map_neg, map_one, map_ofNat]
   ring
 
@@ -412,9 +436,8 @@ theorem dividedDifference_braid_six (hij : P.pairing i j = -1) (hji : P.pairing 
       weylGroup.ofIdx P i * weylGroup.ofIdx P j * weylGroup.ofIdx P i =
       1 * weylGroup.ofIdx P i * weylGroup.ofIdx P j * weylGroup.ofIdx P i *
         weylGroup.ofIdx P j * weylGroup.ofIdx P i * weylGroup.ofIdx P j := by
-    rw [one_mul, one_mul, ← mul_inv_eq_one]
-    simpa [mul_assoc, pow_succ] using
-      weylGroup.pow_six_ofIdx_mul_ofIdx_eq_one P j i (by rw [hij, hji]; norm_num)
+    rw [one_mul, one_mul]
+    exact weylGroup.ofIdx_braid_six P j i (by rw [hij, hji]; norm_num)
   obtain ⟨A, hA⟩ : ∃ A, algebraMap _ (FractionRing (SymmetricAlgebra K (Dual K M)))
       (P.weylGroupRootRep.dual.symmetricAlgebraAut 1
         (SymmetricAlgebra.ι K (Dual K M) (P.coroot' i))) = A := ⟨_, rfl⟩
@@ -456,35 +479,11 @@ theorem prod_map_dividedDifference_braidWord (k l : b.support) :
     ((CoxeterSystem.braidWord (TauCeti.coxeterMatrixOfBase P b) k l).map
         fun m : b.support ↦ P.dividedDifference m).prod =
       ((CoxeterSystem.braidWord (TauCeti.coxeterMatrixOfBase P b) l k).map
-        fun m : b.support ↦ P.dividedDifference m).prod := by
-  rcases eq_or_ne k l with rfl | hkl
-  · rfl
-  have hc (k l : b.support) : (b.cartanMatrix k l : K) = P.pairing k l := by
-    simpa using b.algebraMap_cartanMatrixIn_apply ℤ k l
-  have hmem := TauCeti.cartanMatrix_mul_cartanMatrix_mem_of_ne P b hkl
-  have hsymm := b.cartanMatrix_apply_eq_zero_iff_symm (i := k) (j := l)
-  have hkl' := b.cartanMatrix_mem_of_ne hkl
-  have hlk' := b.cartanMatrix_mem_of_ne hkl.symm
-  simp only [Set.mem_insert_iff, Set.mem_singleton_iff] at hmem hkl' hlk'
-  -- The two Cartan entries form one of the four rank-two configurations, in either order.
-  have key : b.cartanMatrix k l = 0 ∧ b.cartanMatrix l k = 0 ∨
-      b.cartanMatrix k l = -1 ∧ b.cartanMatrix l k = -1 ∨
-      b.cartanMatrix k l = -1 ∧ b.cartanMatrix l k = -2 ∨
-      b.cartanMatrix k l = -2 ∧ b.cartanMatrix l k = -1 ∨
-      b.cartanMatrix k l = -1 ∧ b.cartanMatrix l k = -3 ∨
-      b.cartanMatrix k l = -3 ∧ b.cartanMatrix l k = -1 := by
-    rcases hkl' with h₁ | h₁ | h₁ | h₁ <;> rcases hlk' with h₂ | h₂ | h₂ | h₂ <;> simp_all
-  simp only [CoxeterSystem.braidWord, TauCeti.coxeterMatrixOfBase_apply]
-  rcases key with ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ | ⟨h₁, h₂⟩ <;>
-    have p₁ := hc k l <;> have p₂ := hc l k <;> simp only [h₁, h₂] at p₁ p₂ ⊢ <;>
-    norm_num [CoxeterSystem.alternatingWord, ← mul_assoc, TauCeti.coxeterOrder_zero,
-      TauCeti.coxeterOrder_one, TauCeti.coxeterOrder_two, TauCeti.coxeterOrder_three] at p₁ p₂ ⊢
-  · exact (P.commute_dividedDifference_of_isOrthogonal ⟨p₁.symm, p₂.symm⟩).eq
-  · exact (P.dividedDifference_braid_three p₁.symm p₂.symm).symm
-  · exact P.dividedDifference_braid_four p₁.symm p₂.symm
-  · exact (P.dividedDifference_braid_four p₂.symm p₁.symm).symm
-  · exact P.dividedDifference_braid_six p₁.symm p₂.symm
-  · exact (P.dividedDifference_braid_six p₂.symm p₁.symm).symm
+        fun m : b.support ↦ P.dividedDifference m).prod :=
+  b.prod_map_braidWord_eq_of_rankTwo P.dividedDifference
+    (fun _ _ h ↦ P.commute_dividedDifference_of_isOrthogonal h)
+    (fun _ _ ↦ P.dividedDifference_braid_three) (fun _ _ ↦ P.dividedDifference_braid_four)
+    (fun _ _ ↦ P.dividedDifference_braid_six) k l
 
 variable [P.IsReduced]
 
