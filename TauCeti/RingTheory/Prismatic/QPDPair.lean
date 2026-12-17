@@ -5,18 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
-public import TauCeti.Algebra.Category.ModuleCat.Monoidal.Tor.Basic
+public import Mathlib.Algebra.Category.ModuleCat.AB
+public import TauCeti.Algebra.Homology.DerivedCategory.Grothendieck
+public import TauCeti.Algebra.Homology.ModuleCat.CompletelyFlat.Basic
 public import TauCeti.RingTheory.DeltaRing.QDividedPower
 public import TauCeti.RingTheory.Prismatic.Crystalline
 public import TauCeti.RingTheory.Prismatic.Hom
 public import TauCeti.RingTheory.Prismatic.QDeRham
 
+import TauCeti.Algebra.Homology.ModuleCat.CompletelyFlat.RegularElement
 import TauCeti.Algebra.Regular.SMul
 import TauCeti.RingTheory.AdicCompletion.DerivedComplete.Endomorphism
 import TauCeti.RingTheory.PowerSeries.Ideal
 import TauCeti.RingTheory.PowerSeries.QInteger
-import TauCeti.RingTheory.Regular.Tor
 
 /-!
 # `q`-PD pairs
@@ -37,9 +38,10 @@ equal when their elements `q` and their ideals agree. Bhatt and Scholze phrase t
 `ℤ_p⟦q - 1⟧`-algebras `D`, with `q` the image of the variable; here `q` is just an element of `D`
 with `δ q = 0`, and no algebra structure is part of the data.
 
-The last condition is stated for the module `M = D ⧸ (q - 1)`: for every `D ⧸ p`-module `N`, the
-cohomology of `(M ⊗^L_D D ⧸ p) ⊗^L_{D ⧸ p} N = M ⊗^L_D N` in degree `-n` is `Tor_n^D(M, N)`, so
-finite `p`-complete Tor-amplitude says that these groups vanish for all large `n`.
+The last condition asks `D ⧸ (q - 1)`, placed in degree zero of `D(D)`, to have `p`-complete
+Tor-amplitude in some interval `[a, b]` (`TauCeti.DerivedDeRham.HasCompleteTorAmplitude`): for
+every `D ⧸ p`-module `N`, the derived tensor product `(D ⧸ (q - 1) ⊗^L_D D ⧸ p) ⊗^L_{D ⧸ p} N` has
+cohomology only in degrees `a` to `b`.
 
 Since `δ q = 0`, the congruence `δ [p]_q ≡ 1` modulo `[p]_q` makes `[p]_q` distinguished, so
 `(D, ([p]_q))` is a bounded prism (`TauCeti.QCrys.QPDPair.prism`). Maps of `q`-PD pairs are
@@ -51,8 +53,8 @@ the smallest `q`-PD ideal (`TauCeti.QCrys.QPDPair.ofSpanSubOne`,
 `TauCeti.QCrys.QPDPair.span_sub_one_le`). Examples are the `q`-PD pair
 `(ℤ_p⟦q - 1⟧, (q - 1))` over the `q`-de Rham prism (`TauCeti.QCrys.QPDPair.qDeRham`), built from
 the `p`-torsion-freeness of `ℤ_p⟦X⟧ ⧸ (X)`
-(`PowerSeries.isLeftRegular_natCast_quotient_span_X_iff`) and the vanishing of its higher `Tor`
-over `ℤ_p⟦X⟧` (`ModuleCat.isZero_Tor_add_two_quotientSpanSingleton_left`), and, at `q = 1`, the
+(`PowerSeries.isLeftRegular_natCast_quotient_span_X_iff`) and its complete Tor-amplitude `[-1, 0]`
+over `ℤ_p⟦X⟧` (`TauCeti.DerivedDeRham.hasCompleteTorAmplitude_quotient`), and, at `q = 1`, the
 pair `(D, (p))` of a `p`-torsion-free derived `p`-complete `δ`-ring
 (`TauCeti.QCrys.QPDPair.crystalline`), whose prism is the crystalline prism `(D, (p))`.
 
@@ -94,7 +96,7 @@ universe u
 
 namespace TauCeti.QCrys
 
-open DeltaRing
+open DeltaRing DerivedDeRham
 
 variable (p : ℕ) [hp : Fact p.Prime] (D : Type u) [CommRing D] [DeltaRing p D]
 
@@ -128,11 +130,9 @@ structure QPDPair where
     (∃ m : ℕ, (p : D ⧸ span {qInteger q p}) ^ m * x = 0) → (p : D ⧸ span {qInteger q p}) ^ n * x = 0
   /-- `D ⧸ (q - 1)` is `p`-torsion-free. -/
   isLeftRegular_natCast : IsLeftRegular (p : D ⧸ span {q - 1})
-  /-- `D ⧸ (q - 1)` has finite `p`-complete Tor-amplitude over `D`: `Tor_n^D(D ⧸ (q - 1), N)`
-  vanishes for every `D ⧸ p`-module `N` and every large `n`. -/
-  exists_isZero_Tor : ∃ b : ℕ, ∀ (N : ModuleCat.{u} (D ⧸ span {(p : D)})) (n : ℕ), b < n →
-    IsZero (((Tor (ModuleCat.{u} D) n).obj (ModuleCat.of D (D ⧸ span {q - 1}))).obj
-      ((ModuleCat.restrictScalars (Ideal.Quotient.mk (span {(p : D)}))).obj N))
+  /-- `D ⧸ (q - 1)` has finite `p`-complete Tor-amplitude over `D`. -/
+  exists_hasCompleteTorAmplitude : ∃ a b : ℤ, HasCompleteTorAmplitude (span {(p : D)}) a b
+    ((DerivedCategory.singleFunctor (ModuleCat.{u} D) 0).obj (ModuleCat.of D (D ⧸ span {q - 1})))
 
 namespace QPDPair
 
@@ -343,9 +343,8 @@ variable {q : D} (hq : delta p q = 0)
     (∃ m : ℕ, (p : D ⧸ span {qInteger q p}) ^ m * x = 0) →
       (p : D ⧸ span {qInteger q p}) ^ n * x = 0)
   (ht : IsLeftRegular (p : D ⧸ span {q - 1}))
-  (hTor : ∃ b : ℕ, ∀ (N : ModuleCat.{u} (D ⧸ span {(p : D)})) (n : ℕ), b < n →
-    IsZero (((Tor (ModuleCat.{u} D) n).obj (ModuleCat.of D (D ⧸ span {q - 1}))).obj
-      ((ModuleCat.restrictScalars (Ideal.Quotient.mk (span {(p : D)}))).obj N)))
+  (hTor : ∃ a b : ℤ, HasCompleteTorAmplitude (span {(p : D)}) a b
+    ((DerivedCategory.singleFunctor (ModuleCat.{u} D) 0).obj (ModuleCat.of D (D ⧸ span {q - 1}))))
 
 /-- **The `q`-PD pair `(D, (q - 1))`** (Bhatt and Scholze, Corollary 16.8): when `D` with `q`
 satisfies the conditions of a `q`-PD pair that do not involve the ideal, `(q - 1)` is a `q`-PD
@@ -363,7 +362,7 @@ def ofSpanSubOne : QPDPair p D where
   isRegular_qInteger := hreg
   bounded_torsion := hb
   isLeftRegular_natCast := ht
-  exists_isZero_Tor := hTor
+  exists_hasCompleteTorAmplitude := hTor
 
 @[simp]
 theorem ofSpanSubOne_q : (ofSpanSubOne hq hc hreg hb ht hTor).q = q :=
@@ -406,12 +405,11 @@ def crystalline : QPDPair p D where
       (quotEquivOfEq (by rw [sub_self, span_singleton_eq_bot])).trans (RingEquiv.quotientBot D)
     rw [← isLeftRegular_map_iff e, map_natCast]
     exact hB.left
-  exists_isZero_Tor := by
-    refine ⟨0, fun N n hn ↦ ?_⟩
-    obtain ⟨k, rfl⟩ : ∃ k, n = k + 1 := ⟨n - 1, by omega⟩
+  exists_hasCompleteTorAmplitude := by
+    -- `D ⧸ (1 - 1)` is `D`, a flat `D`-module.
     have : Module.Flat D (D ⧸ span {(1 : D) - 1}) := Module.Flat.of_linearEquiv
       (Submodule.quotEquivOfEqBot _ (by rw [sub_self, span_singleton_eq_bot]))
-    exact ModuleCat.isZero_Tor_succ_of_flat (ModuleCat.of D (D ⧸ span {(1 : D) - 1})) _ k
+    exact ⟨0, 0, (ModuleCat.isCompletelyFlat_single _).hasCompleteTorAmplitude⟩
 
 @[simp]
 theorem crystalline_q : (crystalline hB hc).q = 1 :=
@@ -448,11 +446,10 @@ noncomputable def qDeRham : letI := DeltaRing.qDeRham p; QPDPair p ℤ_[p]⟦X�
     (by
       rw [add_sub_cancel_left, PowerSeries.isLeftRegular_natCast_quotient_span_X_iff]
       exact (IsRegular.of_ne_zero (Nat.cast_ne_zero.mpr hp.out.ne_zero)).left)
-    ⟨1, fun N _ hn ↦ by
-      obtain ⟨n, rfl⟩ := Nat.exists_eq_add_of_le' hn
+    ⟨-1, 0, by
       rw [add_sub_cancel_left]
-      exact ModuleCat.isZero_Tor_add_two_quotientSpanSingleton_left
-        (.of_ne_zero (M := ℤ_[p]⟦X⟧) PowerSeries.X_ne_zero) _ n⟩
+      exact hasCompleteTorAmplitude_quotient (mem_nonZeroDivisors_of_ne_zero PowerSeries.X_ne_zero)
+        _⟩
 
 @[simp]
 theorem qDeRham_q : letI := DeltaRing.qDeRham p; (qDeRham p).q = 1 + PowerSeries.X :=
