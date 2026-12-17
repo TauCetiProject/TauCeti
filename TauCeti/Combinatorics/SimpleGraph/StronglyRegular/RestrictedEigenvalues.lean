@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 public import TauCeti.Combinatorics.SimpleGraph.StronglyRegular.Spectrum
+import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Eigenspace.Matrix
 
 /-!
@@ -41,6 +42,8 @@ the entry `1` at `z`, and it is an eigenvector for `r` whose entries sum to zero
 * `SimpleGraph.IsSRGWith.restrictedEigenvalues_eq`: the restricted eigenvalues of a strongly
   regular graph that is neither complete nor edgeless are the two roots of
   `x² - (ℓ - μ) x - (k - μ)`.
+* `SimpleGraph.IsSRGWith.spectrum_adjMatrix`: a strongly regular graph that is neither complete
+  nor edgeless has spectrum exactly `{k, r, s}`.
 * `SimpleGraph.exists_isSRGWith_iff_ncard_restrictedEigenvalues`: a regular graph that is neither
   complete nor edgeless is strongly regular exactly when it has two restricted eigenvalues.
 * `SimpleGraph.exists_isSRGWith_of_card_toFinset_adjSpectrum`: a connected regular graph with
@@ -83,12 +86,6 @@ theorem mem_restrictedEigenvalues_iff :
       ∃ u : V → ℝ, u ≠ 0 ∧ ∑ x, u x = 0 ∧ G.adjMatrix ℝ *ᵥ u = θ • u :=
   Iff.rfl
 
-/-- The entries of `A u` sum to `k` times the sum of the entries of `u`. -/
-private theorem IsRegularOfDegree.sum_adjMatrix_mulVec (hk : G.IsRegularOfDegree k) (u : V → ℝ) :
-    ∑ x, (G.adjMatrix ℝ *ᵥ u) x = k * ∑ x, u x := by
-  rw [← one_dotProduct, G.one_dotProduct_mulVec_adjMatrix, mul_sum]
-  simp only [hk.degree_eq]
-
 /-- **The degree of a connected regular graph is not a restricted eigenvalue.** -/
 theorem Connected.natCast_notMem_restrictedEigenvalues (hc : G.Connected)
     (hk : G.IsRegularOfDegree k) : (k : ℝ) ∉ G.restrictedEigenvalues := by
@@ -124,19 +121,6 @@ theorem IsRegularOfDegree.spectrum_adjMatrix_eq_insert [Nonempty V]
 
 /-! ### Two restricted eigenvalues -/
 
-/-- The action of `(A - r I)(A - s I)` on an eigenvector of `A`. -/
-private theorem sub_mul_sub_mulVec {A : Matrix V V ℝ} {u : V → ℝ} (h : A *ᵥ u = θ • u) :
-    ((A - r • 1) * (A - s • 1)) *ᵥ u = ((θ - r) * (θ - s)) • u := by
-  simp only [← mulVec_mulVec, sub_mulVec, smul_mulVec, one_mulVec, h, mulVec_sub, mulVec_smul]
-  module
-
-omit [DecidableEq V] in
-/-- The all-ones matrix maps a vector to the constant vector of the sum of its entries. -/
-private theorem of_one_mulVec (u : V → ℝ) :
-    (Matrix.of fun _ _ ↦ (1 : ℝ) : Matrix V V ℝ) *ᵥ u = fun _ ↦ ∑ x, u x := by
-  ext
-  simp [mulVec, dotProduct]
-
 /-- If the restricted eigenvalues of a regular graph lie in `{r, s}`, then `(A - r I)(A - s I)`
 vanishes on the vectors `n u - J u`. -/
 private theorem IsRegularOfDegree.sub_mul_sub_mul_eq_zero (hk : G.IsRegularOfDegree k)
@@ -159,7 +143,7 @@ private theorem IsRegularOfDegree.sub_mul_sub_mul_eq_zero (hk : G.IsRegularOfDeg
   have hA : G.adjMatrix ℝ *ᵥ (Q *ᵥ u) = hH.eigenvalues y • (Q *ᵥ u) := by
     rw [mulVec_mulVec, hAQ, ← mulVec_mulVec, hH.mulVec_eigenvectorBasis y, mulVec_smul]
   have hsum : ∑ x, (Q *ᵥ u) x = 0 := by
-    simp [hQ, sub_mulVec, smul_mulVec, of_one_mulVec, ← mul_sum]
+    simp [hQ, sub_mulVec, smul_mulVec, of_const_mulVec, ← mul_sum]
   have hzero : ((G.adjMatrix ℝ - r • 1) * (G.adjMatrix ℝ - s • 1) * Q) *ᵥ u = 0 := by
     rw [← mulVec_mulVec, sub_mul_sub_mulVec hA]
     by_cases hu : Q *ᵥ u = 0
@@ -188,7 +172,7 @@ theorem IsRegularOfDegree.restrictedEigenvalues_subset_pair_iff (hk : G.IsRegula
     module
   · rintro ⟨c, hc⟩ θ ⟨u, hu, hsum, hA⟩
     have h := sub_mul_sub_mulVec (r := r) (s := s) hA
-    rw [hc, smul_mulVec, of_one_mulVec, hsum] at h
+    rw [hc, smul_mulVec, of_const_mulVec, one_mul, hsum] at h
     have h0 : ((θ - r) * (θ - s)) • u = 0 := by
       rw [← h]
       ext
@@ -215,7 +199,7 @@ private theorem IsRegularOfDegree.mem_restrictedEigenvalues_of_mul_eq_smul
   · simp only [sub_mulVec, smul_mulVec, one_mulVec, Pi.sub_apply, Pi.smul_apply, smul_eq_mul,
       sum_sub_distrib, hk.sum_adjMatrix_mulVec, ← mul_sum, hw, mul_zero, sub_self]
   · have h1 := congrArg (· *ᵥ w) h
-    simp only [← mulVec_mulVec, smul_mulVec, of_one_mulVec, hw] at h1
+    simp only [← mulVec_mulVec, smul_mulVec, of_const_mulVec, one_mul, hw] at h1
     rw [sub_mulVec, smul_mulVec, one_mulVec, sub_eq_iff_eq_add] at h1
     rw [h1]
     ext
@@ -259,6 +243,17 @@ theorem IsSRGWith.restrictedEigenvalues_eq (h : G.IsSRGWith n k ℓ μ) (htop : 
   exact restrictedEigenvalues_eq_pair_of_mul_eq_smul htop hbot <|
     h.adjMatrix_sub_srgEigenvalueR_mul_sub_srgEigenvalueS
       (srgDiscriminant_nonneg (h.le_of_ne_top htop))
+
+/-- **The spectrum of a strongly regular graph.** A strongly regular graph with parameters
+`(n, k, ℓ, μ)` that is neither complete nor edgeless has exactly the eigenvalues `k`,
+`r = srgEigenvalueR k ℓ μ` and `s = srgEigenvalueS k ℓ μ`. When moreover `0 < μ`, these three
+eigenvalues are distinct: `s < r < k` (`IsSRGWith.srgEigenvalueS_lt_srgEigenvalueR`,
+`IsSRGWith.srgEigenvalueR_lt`). -/
+theorem IsSRGWith.spectrum_adjMatrix (h : G.IsSRGWith n k ℓ μ) (htop : G ≠ ⊤) (hbot : G ≠ ⊥) :
+    spectrum ℝ (G.adjMatrix ℝ) = {(k : ℝ), srgEigenvalueR k ℓ μ, srgEigenvalueS k ℓ μ} := by
+  obtain ⟨v, -, -⟩ := ne_bot_iff_exists_adj.1 hbot
+  have : Nonempty V := ⟨v⟩
+  rw [h.regular.spectrum_adjMatrix_eq_insert, h.restrictedEigenvalues_eq htop hbot]
 
 omit [DecidableEq V] in
 /-- A regular graph with at most two restricted eigenvalues is strongly regular. -/

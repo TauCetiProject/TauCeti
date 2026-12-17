@@ -86,6 +86,14 @@ namespace Matrix
 
 variable {n K : Type*} [Fintype n] [DecidableEq n] [Field K]
 
+/-- The action of `(A - r I)(A - s I)` on an eigenvector of `A` with eigenvalue `θ`. -/
+theorem sub_mul_sub_mulVec {R : Type*} [CommRing R] {A : Matrix n n R} {u : n → R}
+    {θ r s : R} (h : A *ᵥ u = θ • u) :
+    ((A - r • 1) * (A - s • 1)) *ᵥ u = ((θ - r) * (θ - s)) • u := by
+  have shift (x : R) : (A - x • 1) *ᵥ u = (θ - x) • u := by
+    rw [sub_mulVec, smul_mulVec, one_mulVec, h, sub_smul]
+  rw [← mulVec_mulVec, shift, mulVec_smul, shift, smul_smul, mul_comm]
+
 /-- A scalar `μ` lies in the spectrum of a square matrix `A` over a field exactly when `A` has a
 nonzero eigenvector for `μ`. -/
 theorem mem_spectrum_iff_exists_mulVec_eq_smul {A : Matrix n n K} {μ : K} :
