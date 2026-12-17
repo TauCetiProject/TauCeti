@@ -51,6 +51,10 @@ its source of generators, and it needs no finiteness.
 ## Main declarations
 
 * `TauCeti.unipotentCommHopfAlgProperty.expCoordinateAlgEquiv`: the isomorphism `H ≃ₐ[k] Sym(ω)`.
+* `TauCeti.unipotentCommHopfAlgProperty.coe_expCoordinateAlgEquiv` and
+  `TauCeti.unipotentCommHopfAlgProperty.coe_expCoordinateAlgEquiv_symm`: it is the exponential of
+  the universal tangent vector, and its inverse is given on generators by the logarithm of the
+  universal point.
 * `TauCeti.unipotentCommHopfAlgProperty.lift_expCoordinateAlgEquiv_apply`: composing it with the
   point `f` of the Lie algebra gives the exponential of `f`.
 * `TauCeti.unipotentCommHopfAlgProperty.lift_cotangentLinearEquiv_symm_expValuePointEquiv_symm`:
@@ -125,6 +129,13 @@ end Universal
 
 variable [CharZero k]
 
+omit hH in
+/-- Over a field `k` of characteristic zero, a tensor product of `k`-algebras is a `ℚ`-algebra
+through `k`. The exponential on points in `A` needs this structure on `A ⊗[k] H`. -/
+private noncomputable local instance algebraRatTensorProduct (A : Type w) (B : Type x)
+    [Semiring A] [Algebra k A] [Semiring B] [Algebra k B] : Algebra ℚ (A ⊗[k] B) :=
+  Algebra.compHom _ (algebraMap ℚ k)
+
 /-- **The exponential coordinates of a unipotent group in characteristic zero.** For a unipotent
 affine group `G` over a field `k` of characteristic zero, the coordinate ring of `G` is isomorphic
 to the symmetric algebra of the cotangent space of `G` at the identity, the coordinate ring of the
@@ -134,9 +145,6 @@ Lie algebra of `G` as a scheme. The isomorphism is the comorphism of the exponen
 `TauCeti.unipotentCommHopfAlgProperty.lift_cotangentLinearEquiv_symm_expValuePointEquiv_symm`. -/
 noncomputable def expCoordinateAlgEquiv :
     H ≃ₐ[k] SymmetricAlgebra k (Bialgebra.CotangentSpace k H) :=
-  letI : Algebra ℚ (SymmetricAlgebra k (Bialgebra.CotangentSpace k H) ⊗[k] H) :=
-    Algebra.compHom _ (algebraMap ℚ k)
-  letI : Algebra ℚ (H ⊗[k] H) := Algebra.compHom _ (algebraMap ℚ k)
   AlgEquiv.ofAlgHom
     (expValuePointEquiv hH _ (Derivation.cotangentLinearEquiv (SymmetricAlgebra.ι k _))).ofConv
     (SymmetricAlgebra.lift (Derivation.cotangentLinearEquiv.symm
@@ -145,6 +153,31 @@ noncomputable def expCoordinateAlgEquiv :
       LinearEquiv.symm_apply_apply, SymmetricAlgebra.lift_ι])
     (by rw [lift_comp_ofConv_expValuePointEquiv, LinearEquiv.apply_symm_apply,
       Equiv.apply_symm_apply, ofConv_toConv])
+
+/-- The exponential coordinates of a function on the unipotent group `G` are its value at the
+exponential of the universal tangent vector, the tangent vector with values in the symmetric
+algebra of the cotangent space given by the inclusion of the generators. -/
+theorem coe_expCoordinateAlgEquiv
+    [Algebra ℚ (SymmetricAlgebra k (Bialgebra.CotangentSpace k H) ⊗[k] H)] :
+    ⇑(expCoordinateAlgEquiv hH) =
+      (expValuePointEquiv hH _
+        (Derivation.cotangentLinearEquiv (SymmetricAlgebra.ι k _))).ofConv := by
+  -- Two `ℚ`-algebra structures on a ring are equal, so the one of the definition may be used.
+  obtain rfl := Subsingleton.elim ‹Algebra ℚ (_ ⊗[k] H)› (algebraRatTensorProduct _ H)
+  funext h
+  rw [expCoordinateAlgEquiv, AlgEquiv.ofAlgHom_apply]
+
+/-- The inverse of the exponential coordinates is the algebra map out of the symmetric algebra of
+the cotangent space given on generators by the logarithm of the universal point of the unipotent
+group `G`, the identity of its coordinate ring. -/
+theorem coe_expCoordinateAlgEquiv_symm [Algebra ℚ (H ⊗[k] H)] :
+    ⇑(expCoordinateAlgEquiv hH).symm =
+      SymmetricAlgebra.lift (Derivation.cotangentLinearEquiv.symm
+        ((expValuePointEquiv hH H).symm (toConv (AlgHom.id k H)))) := by
+  -- Two `ℚ`-algebra structures on a ring are equal, so the one of the definition may be used.
+  obtain rfl := Subsingleton.elim ‹Algebra ℚ (H ⊗[k] H)› (algebraRatTensorProduct H H)
+  funext s
+  rw [expCoordinateAlgEquiv, AlgEquiv.ofAlgHom_symm_apply]
 
 section ValueAlgebra
 
@@ -158,8 +191,7 @@ the tangent vector. -/
 theorem lift_expCoordinateAlgEquiv_apply (f : Bialgebra.CotangentSpace k H →ₗ[k] A) (h : H) :
     SymmetricAlgebra.lift f (expCoordinateAlgEquiv hH h) =
       (expValuePointEquiv hH A (Derivation.cotangentLinearEquiv f)).ofConv h := by
-  rw [expCoordinateAlgEquiv, AlgEquiv.ofAlgHom_apply, ← AlgHom.comp_apply,
-    lift_comp_ofConv_expValuePointEquiv]
+  rw [coe_expCoordinateAlgEquiv, ← AlgHom.comp_apply, lift_comp_ofConv_expValuePointEquiv]
 
 /-- **The inverse of the exponential coordinates induces the logarithm on points.** The value at
 the logarithm of an `A`-point `g` of the unipotent group `G`, an `A`-point of the Lie algebra of
@@ -170,8 +202,7 @@ theorem lift_cotangentLinearEquiv_symm_expValuePointEquiv_symm (g : WithConv (H 
     SymmetricAlgebra.lift
         (Derivation.cotangentLinearEquiv.symm ((expValuePointEquiv hH A).symm g)) s =
       g.ofConv ((expCoordinateAlgEquiv hH).symm s) := by
-  rw [expCoordinateAlgEquiv, AlgEquiv.ofAlgHom_symm_apply, ← AlgHom.comp_apply,
-    comp_lift_cotangentLinearEquiv_symm]
+  rw [coe_expCoordinateAlgEquiv_symm, ← AlgHom.comp_apply, comp_lift_cotangentLinearEquiv_symm]
 
 end ValueAlgebra
 
@@ -180,10 +211,11 @@ exponential coordinates of a function `h` have constant term the value of `h` at
 @[simp]
 theorem algebraMapInv_expCoordinateAlgEquiv (h : H) :
     SymmetricAlgebra.algebraMapInv (expCoordinateAlgEquiv hH h) = Coalgebra.counit (R := k) h := by
-  let : Algebra ℚ (k ⊗[k] H) := Algebra.compHom _ (algebraMap ℚ k)
-  have h0 := lift_expCoordinateAlgEquiv_apply hH (A := k) 0 h
-  rw [LinearEquiv.map_zero, expValuePointEquiv_zero] at h0
-  rw [SymmetricAlgebra.algebraMapInv, h0]
+  -- The constant term is the value at the origin, the zero functional on the cotangent space.
+  have h0 : (SymmetricAlgebra.algebraMapInv :
+      SymmetricAlgebra k (Bialgebra.CotangentSpace k H) →ₐ[k] k) = SymmetricAlgebra.lift 0 :=
+    SymmetricAlgebra.algHom_ext (LinearMap.ext fun x ↦ by simp [SymmetricAlgebra.algebraMapInv_ι])
+  rw [h0, lift_expCoordinateAlgEquiv_apply, LinearEquiv.map_zero, expValuePointEquiv_zero]
   simp
 
 /-- **The derivative of the exponential at the origin is the identity.** For `s` in a commutative
@@ -194,7 +226,6 @@ theorem lift_smul_expCoordinateAlgEquiv_apply_of_mul_self_eq_zero {A : Type w} [
     [Algebra k A] {s : A} (hs : s * s = 0) (f : Bialgebra.CotangentSpace k H →ₗ[k] A) (h : H) :
     SymmetricAlgebra.lift (s • f) (expCoordinateAlgEquiv hH h) =
       algebraMap k A (Coalgebra.counit (R := k) h) + s * f (Bialgebra.cotangentMap k H h) := by
-  let : Algebra ℚ (A ⊗[k] H) := Algebra.compHom _ (algebraMap ℚ k)
   rw [lift_expCoordinateAlgEquiv_apply, map_smul,
     expValuePointEquiv_smul_apply_of_mul_self_eq_zero hH hs,
     Derivation.algEquivSelf_cotangentLinearEquiv_apply]
@@ -236,10 +267,6 @@ cotangent map of `f`: `f ∘ exp = exp ∘ df` as morphisms of schemes. -/
 theorem map_cotangentSpaceMap_expCoordinateAlgEquiv (h : H) :
     SymmetricAlgebra.map k (Bialgebra.cotangentSpaceMap f) (expCoordinateAlgEquiv hH h) =
       expCoordinateAlgEquiv hK (f h) := by
-  let : Algebra ℚ (SymmetricAlgebra k (Bialgebra.CotangentSpace k K) ⊗[k] H) :=
-    Algebra.compHom _ (algebraMap ℚ k)
-  let : Algebra ℚ (SymmetricAlgebra k (Bialgebra.CotangentSpace k K) ⊗[k] K) :=
-    Algebra.compHom _ (algebraMap ℚ k)
   calc SymmetricAlgebra.map k (Bialgebra.cotangentSpaceMap f) (expCoordinateAlgEquiv hH h)
     _ = SymmetricAlgebra.lift (SymmetricAlgebra.ι k _ ∘ₗ Bialgebra.cotangentSpaceMap f)
           (expCoordinateAlgEquiv hH h) := by
@@ -275,9 +302,6 @@ private theorem map_expCoordinateAlgEquiv_comp_comulAlgHom :
         (expCoordinateAlgEquiv hH : H →ₐ[k] _)).comp (Bialgebra.comulAlgHom k H) =
       (Bialgebra.comulAlgHom k (SymmetricAlgebra k (Bialgebra.CotangentSpace k H))).comp
         (expCoordinateAlgEquiv hH : H →ₐ[k] _) := by
-  let : Algebra ℚ ((SymmetricAlgebra k (Bialgebra.CotangentSpace k H) ⊗[k]
-      SymmetricAlgebra k (Bialgebra.CotangentSpace k H)) ⊗[k] H) :=
-    Algebra.compHom _ (algebraMap ℚ k)
   -- A point of the Lie algebra with values in the tensor square, composed with the exponential
   -- coordinates, is the exponential of the corresponding tangent vector.
   have key (φ : SymmetricAlgebra k (Bialgebra.CotangentSpace k H) →ₐ[k]
