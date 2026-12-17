@@ -9,6 +9,7 @@ public import Mathlib.RingTheory.PowerSeries.Catalan
 public import TauCeti.RingTheory.PowerSeries.Lagrange.Solution
 public import TauCeti.RingTheory.PowerSeries.PowOf
 import TauCeti.Data.Nat.Choose.Dvd
+import TauCeti.RingTheory.PowerSeries.Trunc
 
 /-!
 # Fuss–Catalan numbers and the Fuss–Catalan series
@@ -25,16 +26,16 @@ The functional equation and the powers come from Lagrange inversion: `C_s - 1` i
 
 ## Main definitions
 
-* `TauCeti.fussCatalan s n`: the Fuss–Catalan number `C(s n + 1, n) / (s n + 1)`.
+* `Nat.fussCatalan s n`: the Fuss–Catalan number `C(s n + 1, n) / (s n + 1)`.
 * `PowerSeries.fussCatalanSeries R s`: the series `∑ fussCatalan s n Xⁿ` over a semiring `R`.
 
 ## Main results
 
-* `TauCeti.mul_fussCatalan`, `TauCeti.add_one_mul_fussCatalan_add_one`,
-  `TauCeti.mul_fussCatalan_eq_choose`: the forms `(s n + 1) fussCatalan s n = C(s n + 1, n)`,
+* `Nat.mul_fussCatalan`, `Nat.add_one_mul_fussCatalan_add_one`,
+  `Nat.mul_fussCatalan_eq_choose`: the forms `(s n + 1) fussCatalan s n = C(s n + 1, n)`,
   `(n + 1) fussCatalan s (n + 1) = C(s (n + 1), n)` and, for `s ≥ 1`,
   `((s - 1) n + 1) fussCatalan s n = C(s n, n)`.
-* `TauCeti.fussCatalan_two`: `fussCatalan 2 n = catalan n`.
+* `Nat.fussCatalan_two`: `fussCatalan 2 n = catalan n`.
 * `PowerSeries.fussCatalanSeries_eq`, `PowerSeries.eq_fussCatalanSeries`: the functional equation
   and uniqueness of its solution.
 * `PowerSeries.fussCatalanSeries_eq_one_add_lagrangeSolution`: the relation to Lagrange inversion.
@@ -55,12 +56,12 @@ Adapted from B. Braams, `lean-COMB` (<https://github.com/bjbraams/lean-COMB>), f
 
 public section
 
-namespace TauCeti
+namespace Nat
 
 /-! ### Fuss–Catalan numbers -/
 
 /-- The Fuss–Catalan number `C(s n + 1, n) / (s n + 1)`. The division is exact, by
-`TauCeti.mul_fussCatalan`. -/
+`Nat.mul_fussCatalan`. -/
 def fussCatalan (s n : ℕ) : ℕ :=
   (s * n + 1).choose n / (s * n + 1)
 
@@ -108,6 +109,7 @@ theorem fussCatalan_one_right (s : ℕ) : fussCatalan s 1 = 1 := by
   simpa using add_one_mul_fussCatalan_add_one s 0
 
 /-- For `s = 0` the Fuss–Catalan numbers are `1, 1, 0, 0, …`. -/
+@[simp]
 theorem fussCatalan_zero_left (n : ℕ) : fussCatalan 0 n = Nat.choose 1 n := by
   simp [fussCatalan_def]
 
@@ -116,11 +118,11 @@ theorem fussCatalan_zero_left (n : ℕ) : fussCatalan 0 n = Nat.choose 1 n := by
 theorem fussCatalan_one_left (n : ℕ) : fussCatalan 1 n = 1 := by
   simpa using mul_fussCatalan_eq_choose le_rfl n
 
-end TauCeti
+end Nat
 
 namespace PowerSeries
 
-open TauCeti
+open Nat (fussCatalan fussCatalan_zero_right add_one_mul_fussCatalan_add_one)
 
 /-! ### The Fuss–Catalan series -/
 
@@ -163,9 +165,14 @@ private theorem natCast_mul_coeff_binomialPow_one_add_lagrangeSolution {R A : Ty
     (n : A) * coeff n ((1 + lagrangeSolution ((1 + X : A⟦X⟧) ^ s)).binomialPow r) =
       algebraMap R A (r * Ring.choose ((s * n : ℕ) + r - 1) (n - 1)) := by
   rw [binomialPow_def, add_sub_cancel_left, natCast_mul_coeff_subst_lagrangeSolution _ _ hn,
-    derivative_binomialSeries, ← pow_mul, ← binomialSeries_nat (R := R), smul_mul_assoc,
-    ← binomialSeries_add, coeff_smul, binomialSeries_coeff, smul_smul, Algebra.smul_def, mul_one,
-    add_comm, add_sub_assoc]
+    derivative_binomialSeries, smul_mul_assoc]
+  have hprod : binomialSeries A (r - 1) * ((1 + X) ^ s) ^ n =
+      binomialSeries A (((s * n : ℕ) : R) + r - 1) := by
+    rw [← pow_mul, ← binomialSeries_nat (R := R), ← binomialSeries_add]
+    congr 1
+    ring
+  rw [hprod, coeff_smul, binomialSeries_coeff, smul_smul]
+  simp only [Algebra.smul_def, mul_one]
 
 /-- The Fuss–Catalan series is `1 + f`, where `f` is the solution of `f = X (1 + f) ^ s`. -/
 theorem fussCatalanSeries_eq_one_add_lagrangeSolution (R : Type*) [CommRing R] (s : ℕ) :
@@ -209,16 +216,9 @@ theorem eq_fussCatalanSeries {R : Type*} [Semiring R] {s : ℕ} {C : R⟦X⟧}
     | zero => simp
     | succ n =>
       -- The coefficients up to `n` of a power depend only on those of its base.
-      have hpow (j : ℕ) : ∀ k ≤ n, coeff k (C ^ j) = coeff k (fussCatalanSeries R s ^ j) := by
-        induction j with
-        | zero => simp
-        | succ j ihj =>
-          intro k hk
-          rw [pow_succ, pow_succ, coeff_mul, coeff_mul]
-          refine Finset.sum_congr rfl fun p hp ↦ ?_
-          have hp' := Finset.mem_antidiagonal.mp hp
-          rw [ihj p.1 (by omega), ih p.2 (by omega)]
-      rw [map_add, map_add, coeff_succ_X_mul, coeff_succ_X_mul, hpow s n le_rfl]
+      have hpow := coeff_eq_of_trunc_eq (trunc_pow_eq_of_trunc_eq (trunc_eq_trunc_iff.mpr ih) s)
+        (Nat.lt_succ_self n)
+      rw [map_add, map_add, coeff_succ_X_mul, coeff_succ_X_mul, hpow]
 
 /-! ### Powers of the Fuss–Catalan series -/
 
