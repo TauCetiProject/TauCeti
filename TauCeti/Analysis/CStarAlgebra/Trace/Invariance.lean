@@ -91,8 +91,9 @@ end IsTrace
 variable {α : Type*} {τ : B → α}
 
 omit [PartialOrder B] [StarOrderedRing B] in
-/-- **Adjoint invariance of traces**: `τ(f(x⋆x)) = τ(f(xx⋆))` for every real function `f`
-nonnegative on the quasispectrum of `x⋆x`; with `f(t) = t^{p/2}`, `τ(|x|^p) = τ(|x⋆|^p)`. -/
+/-- **Adjoint invariance**. If a map `τ : B → α` satisfies `τ(x⋆x) = τ(xx⋆)` for every `x`,
+then `τ(f(x⋆x)) = τ(f(xx⋆))` for every real function `f` nonnegative on the quasispectrum
+of `x⋆x`. Taking `f(t) = t^{p/2}` gives `τ(|x|^p) = τ(|x⋆|^p)`. -/
 theorem map_cfcₙ_star_mul_self_of_map_star_mul_self (hτ : ∀ x : B, τ (star x * x) = τ (x * star x))
     (x : B) {f : ℝ → ℝ}
     (hf : ∀ t ∈ quasispectrum ℝ (star x * x), 0 ≤ f t) :

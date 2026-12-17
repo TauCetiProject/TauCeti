@@ -15,7 +15,7 @@ public import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Rpo
 # Trace gauges on C⋆-algebras
 
 The extended gauge of exponent `p > 0` measures an element `b` by the `p`-th root of the
-trace of `|b|^p`. Its finite locus is the trace ideal `J_p`. We work with sets so that
+trace of `|b|^p`. Its finite locus is the set `J_p`. We work with sets so that
 adjoint invariance and inclusions between exponents are available before establishing
 the triangle inequality. Adjoint invariance, scaling and exponent comparisons require
 neither semifiniteness nor lower semicontinuity.
@@ -65,7 +65,7 @@ theorem traceGauge_one (b : B) : traceGauge τ 1 b = τ (CFC.abs b) := by
 theorem traceGauge_two (b : B) : traceGauge τ 2 b = τ (star b * b) ^ (2 : ℝ)⁻¹ := by
   simp [traceGauge_def, CFC.abs_nnrpow_two]
 
-/-- At exponent two the trace ideal is the square-integrable domain. -/
+/-- At exponent two the finite locus is the square-integrable domain. -/
 @[simp]
 theorem powIntegrable_two : powIntegrable τ 2 = sqIntegrable τ := by
   ext b
@@ -78,7 +78,7 @@ theorem traceGauge_star_of_map_star_mul_self (hτ : ∀ x : B, τ (star x * x) =
     traceGauge τ p (star b) = traceGauge τ p b := by
   rw [traceGauge_def, traceGauge_def, map_abs_nnrpow_star_of_map_star_mul_self hτ]
 
-/-- Each trace ideal is self-adjoint. -/
+/-- The adjoint-square identity makes each finite locus self-adjoint. -/
 @[simp high]
 theorem star_mem_powIntegrable_iff_of_map_star_mul_self
     (hτ : ∀ x : B, τ (star x * x) = τ (x * star x))
@@ -155,7 +155,7 @@ theorem map_abs_nnrpow_le (hp : 0 < p) (hpq : p ≤ q) (b : B) :
     ← hsmul _ CFC.nnrpow_nonneg, ← NNReal.smul_def, ← hn]
   exact hmono CFC.nnrpow_nonneg (CFC.nnrpow_le_nnNorm_rpow_smul (CFC.abs_nonneg b) hp hpq)
 
-/-- Trace ideals increase with the positive exponent. -/
+/-- The finite loci increase with the positive exponent. -/
 theorem powIntegrable_mono (hp : 0 < p) (hpq : p ≤ q) :
     powIntegrable τ p ⊆ powIntegrable τ q := by
   intro b hb
