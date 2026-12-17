@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.Transform.Boundedness
-import TauCeti.MeasureTheory.Function.StronglyMeasurable.OperatorField
 import TauCeti.Probability.Martingale.Transform.OperatorField.IntervalSum
+import TauCeti.Probability.Martingale.Transform.OperatorField.OrderedLimits
 
 /-!
 # Almost everywhere ordered limits of bounded martingale transforms
@@ -154,16 +154,14 @@ theorem exists_ae_tendsto_add_sum_Ioc_of_eLorentzNorm_iSup_le [CompleteSpace Y]
     ((hz x).mono ((iInf_le _ 0).trans (ℱ.le 0))).aestronglyMeasurable
   have hvm (j : ℤ) (x : E) : AEStronglyMeasurable (fun ω ↦ v j ω x) μ :=
     ((hv j x).mono (ℱ.le (j - 1))).aestronglyMeasurable
-  have hzc : AEStronglyMeasurable (fun ω ↦ z ω (c ω)) μ :=
-    (aestronglyMeasurable_of_tendsto_ae atBot hf hc).clm_apply_of_forall hzm
   have hconv : ∀ᵐ ω ∂μ, ∃ y, Tendsto (fun t : ℤ × ℤ ↦
       z ω (c ω) + ∑ k ∈ Ioc t.1 t.2, v k ω (f k ω - f (k - 1) ω)) (atBot ×ˢ atTop) (𝓝 y) := by
     filter_upwards [ae_exists_tendsto_sum_Ioc_of_eLorentzNorm_iSup_le hz hv hK hp hp' hu hfu]
       with ω ⟨y, hy⟩
     exact ⟨_, hy.const_add _⟩
   obtain ⟨g, hg⟩ := Filter.skolem.1 hconv
-  exact ⟨g, aestronglyMeasurable_of_tendsto_ae _ (fun t ↦ hzc.add
-    (Finset.aestronglyMeasurable_fun_sum _ fun k _ ↦
-      ((hf k).sub (hf (k - 1))).clm_apply_of_forall (hvm k))) hg, hg⟩
+  -- The ordered limit is the terminal value of a transformed path, hence measurable.
+  obtain ⟨_, hpath⟩ := (exists_isTransformPath_iff_tendsto_sum_Ioc hf hzm hvm hc).2 hg
+  exact ⟨g, hpath.aestronglyMeasurable_terminal, hg⟩
 
 end TauCeti
