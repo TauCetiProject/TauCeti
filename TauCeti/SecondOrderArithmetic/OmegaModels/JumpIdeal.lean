@@ -40,7 +40,7 @@ principal Turing ideal `{Y | Y ≤_T X}` is a jump ideal.
 * `TauCeti.SecondOrderArithmetic.isJumpIdeal_ARITH`,
   `TauCeti.SecondOrderArithmetic.ARITH_subset_of_isJumpIdeal`: `ARITH` is the unique minimum
   jump ideal.
-* `TauCeti.SecondOrderArithmetic.omegaJump_empty_notMem_ARITH`,
+* `TauCeti.SecondOrderArithmetic.setOf_unpair_mem_iterate_jump_empty_notMem_ARITH`,
   `TauCeti.SecondOrderArithmetic.not_isJumpIdeal_turingReducible`: separation witnesses.
 
 ## References
@@ -135,7 +135,7 @@ theorem iterate_jump_empty_mem_ARITH (n : ℕ) : Set.jump^[n] (∅ : Set ℕ) �
   ⟨n, .rfl⟩
 
 /-- The `ω`-jump `{⟨n, x⟩ | x ∈ ∅⁽ⁿ⁾}` is not arithmetical [DM, 5.6.9]. -/
-theorem omegaJump_empty_notMem_ARITH :
+theorem setOf_unpair_mem_iterate_jump_empty_notMem_ARITH :
     {p : ℕ | p.unpair.2 ∈ Set.jump^[p.unpair.1] (∅ : Set ℕ)} ∉ ARITH := by
   rintro ⟨n, hn⟩
   have hred : TuringReducible (Set.jump^[n + 1] (∅ : Set ℕ)).oracle
