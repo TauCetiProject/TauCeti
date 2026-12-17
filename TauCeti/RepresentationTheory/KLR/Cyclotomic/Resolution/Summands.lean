@@ -44,7 +44,7 @@ variable (a n m : ℕ) (h : a + n ≤ m) (β : I →₀ ℕ)
   {b : ℕ} (hb : b + 1 ≤ m) (hab : a + n ≤ b ∨ b + 1 ≤ a) (ν : I →₀ ℕ)
 
 /-- Cutting by content commutes with the polynomial variable on the disjoint strand. -/
-theorem commute_blockContentProjection_extraDot :
+theorem commute_blockContentProjection_disjointBlockRight_y :
     Commute (blockContentProjection P Λ a n m h β hb hab ν)
       (disjointBlockRight P Λ a n m h hb hab (y 0)) := by
   have hc := (commute_disjointBlockRight_rightAction P Λ a n m h hb hab (y 0)
@@ -69,7 +69,7 @@ theorem commute_blockContentProjection_polynomialRightAction
   | monomial d z =>
     rw [polynomialRightAction_monomial]
     exact (commute_blockContentProjection_rightAction P Λ a n m h β hb hab ν z).mul_right
-      ((commute_blockContentProjection_extraDot P Λ a n m h β hb hab ν).pow_right d)
+      ((commute_blockContentProjection_disjointBlockRight_y P Λ a n m h β hb hab ν).pow_right d)
 
 /-- The content projection, linear over polynomial scalars in the extra dot. -/
 def polynomialContentProjection :
