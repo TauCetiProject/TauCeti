@@ -251,3 +251,50 @@ theorem measurableSMul₂_of_countable {M X : Type*} [MeasurableSpace M] [Measur
   ⟨measurable_from_prod_countable_right fun m : M ↦ measurable_const_smul m⟩
 
 end MeasureTheory
+
+open MeasureTheory Set
+open scoped ENNReal
+
+section Visits
+
+variable {H X : Type*} [MeasurableSpace H] [MeasurableSpace X] [SMul H X]
+  [MeasurableSMul₂ H X] {m : Measure H} [SFinite m] {B : Set H} {A : Set X}
+
+/-- The volume of parameters in `B` that send a point into `A` depends measurably on the point. -/
+theorem MeasurableSet.measurable_visits (hb : MeasurableSet B) (ha : MeasurableSet A) :
+    Measurable (fun x : X ↦ m (B ∩ (· • x) ⁻¹' A)) :=
+  measurable_measure_prodMk_right ((hb.preimage measurable_fst).inter
+    (ha.preimage (measurable_fst.smul measurable_snd)))
+
+/-- The integral of the volume of visits to `A` is the product of the two measures.
+The scalar multiplication need only be measurable and preserve the measure. -/
+theorem MeasurableSet.lintegral_visits {μ : Measure X} [SFinite μ]
+    [SMulInvariantMeasure H X μ] (hb : MeasurableSet B) (ha : MeasurableSet A) :
+    ∫⁻ x, m (B ∩ (· • x) ⁻¹' A) ∂μ = m B * μ A := by
+  have hs := (MeasurePreserving.id m).skew_product (g := fun u x ↦ u • x)
+    measurable_smul (.of_forall fun u ↦ (measurePreserving_smul u μ).map_eq)
+  rw [← Measure.prod_prod, ← hs.measure_preimage (hb.prod ha).nullMeasurableSet,
+    Measure.prod_apply_symm (hs.measurable (hb.prod ha))]
+  apply lintegral_congr
+  intro x
+  apply congrArg (fun S ↦ m S)
+  ext u
+  simp
+
+/-- A positive measure set of starting points spends at most `δ` parameter measure
+outside `Q` when the mean time outside `Q` is strictly smaller than `δ`. -/
+theorem MeasurableSet.exists_measure_visits_compl_le {μ : Measure X}
+    [SMulInvariantMeasure H X μ] [SFinite μ]
+    {K : Set H} (hk : MeasurableSet K)
+    {Q : Set X} (hq : MeasurableSet Q) {δ : ℝ≥0∞} (hd : m K * μ Qᶜ < δ * μ univ) :
+    ∃ A : Set X, MeasurableSet A ∧ μ A ≠ 0 ∧ ∀ x ∈ A, m (K ∩ (· • x) ⁻¹' Qᶜ) ≤ δ := by
+  let A := {x | m (K ∩ (· • x) ⁻¹' Qᶜ) ≤ δ}
+  refine ⟨A, measurableSet_le (hk.measurable_visits hq.compl) measurable_const,
+    fun h ↦ hd.not_ge ?_, fun _ hx ↦ hx⟩
+  rw [← hk.lintegral_visits hq.compl]
+  calc
+    δ * μ univ = ∫⁻ _ : X, δ ∂μ := (lintegral_const _).symm
+    _ ≤ _ := lintegral_mono_ae ((measure_eq_zero_iff_ae_notMem.mp h).mono
+      fun _ hx ↦ (lt_of_not_ge hx).le)
+
+end Visits

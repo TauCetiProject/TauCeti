@@ -47,6 +47,9 @@ projections are right and left fibrations.
   `j` of `Δ[n]` is the vertex `j` of `Δ[n + m + 1]` and the vertex `j` of `Δ[m]` is the vertex
   `n + 1 + j`. In particular (`SSet.join.yonedaEquiv_inl_comp_stdSimplexIso_hom_eq_edge`),
   `Δ[1]` is the edge of `Δ[1 + m + 1]` from `0` to `1`.
+* `SSet.join.val_yonedaEquiv_comp_inl_comp_stdSimplexIso_hom`,
+  `SSet.join.val_yonedaEquiv_comp_inr_comp_stdSimplexIso_hom`: a simplex of `Δ[n]` keeps its
+  vertices in `Δ[n + m + 1]`, and the vertices of a simplex of `Δ[m]` are shifted by `n + 1`.
 * `SSet.join.inl_comp_stdSimplexIso_hom`, `SSet.join.mkOfSucc_zero_comp_stdSimplexIso_inv`,
   `SSet.join.mkOfSucc_succ_comp_stdSimplexIso_inv`: under `Δ[0] ⋆ Δ[n] ≅ Δ[n + 1]`, the cone point
   is the vertex `0`, the first edge of the spine is the cone on the vertex `0` of `Δ[n]`, and the
@@ -377,6 +380,31 @@ lemma yonedaEquiv_inr_comp_stdSimplexIso_hom (j : Fin (m + 1)) :
       (by rw [← he, obj₀Equiv_symm_mem_joinFiber_iff]; exact Fin.eq_one_of_ne_zero _ hp),
     JoinData.precomp_right_app]
   exact congrArg (fun v : Δ[m] _⦋0⦌ ↦ n + 1 + (v 0 : ℕ)) (univ_right_app_inr_app _ _)
+
+/-- The value in `ℕ` of `SSet.join.yonedaEquiv_inl_comp_stdSimplexIso_hom`: under
+`Δ[n] ⋆ Δ[m] ≅ Δ[n + m + 1]`, the vertex `j` of `Δ[n]` is the vertex `j`. -/
+lemma val_yonedaEquiv_inl_comp_stdSimplexIso_hom (j : Fin (n + 1)) :
+    (yonedaEquiv (inl Δ[n] Δ[m] ≫ (stdSimplexIso n m).hom) j : ℕ) = j :=
+  congrArg Fin.val (yonedaEquiv_inl_comp_stdSimplexIso_hom j)
+
+/-- The value in `ℕ` of `SSet.join.yonedaEquiv_inr_comp_stdSimplexIso_hom`: under
+`Δ[n] ⋆ Δ[m] ≅ Δ[n + m + 1]`, the vertex `j` of `Δ[m]` is the vertex `n + 1 + j`. -/
+lemma val_yonedaEquiv_inr_comp_stdSimplexIso_hom (j : Fin (m + 1)) :
+    (yonedaEquiv (inr Δ[n] Δ[m] ≫ (stdSimplexIso n m).hom) j : ℕ) = n + 1 + j :=
+  congrArg Fin.val (yonedaEquiv_inr_comp_stdSimplexIso_hom j)
+
+/-- A simplex `F` of `Δ[n]`, pushed into `Δ[n + m + 1]` through `Δ[n] ⋆ Δ[m]`, has the same
+vertices as `F`. -/
+lemma val_yonedaEquiv_comp_inl_comp_stdSimplexIso_hom (F : Δ[d] ⟶ Δ[n]) (j : Fin (d + 1)) :
+    (yonedaEquiv (F ≫ inl Δ[n] Δ[m] ≫ (stdSimplexIso n m).hom) j : ℕ) = yonedaEquiv F j := by
+  rw [stdSimplex.yonedaEquiv_comp_apply, val_yonedaEquiv_inl_comp_stdSimplexIso_hom]
+
+/-- A simplex `F` of `Δ[m]`, pushed into `Δ[n + m + 1]` through `Δ[n] ⋆ Δ[m]`, has its vertices
+shifted by `n + 1`. -/
+lemma val_yonedaEquiv_comp_inr_comp_stdSimplexIso_hom (F : Δ[d] ⟶ Δ[m]) (j : Fin (d + 1)) :
+    (yonedaEquiv (F ≫ inr Δ[n] Δ[m] ≫ (stdSimplexIso n m).hom) j : ℕ) =
+      n + 1 + yonedaEquiv F j := by
+  rw [stdSimplex.yonedaEquiv_comp_apply, val_yonedaEquiv_inr_comp_stdSimplexIso_hom]
 
 section cone
 
@@ -710,6 +738,26 @@ lemma joinVertex_map_comp_joinVertexIso_inv (f : k ⟶ k') :
     stdSimplex.map (SimplexCategory.joinVertex.map f) ≫ (joinVertexIso.{u} k').inv =
       (joinVertexIso k).inv ≫ map (stdSimplex.map f) (𝟙 Δ[0]) := by
   rw [Iso.comp_inv_eq, Category.assoc, map_comp_joinVertexIso_hom, Iso.inv_hom_id_assoc]
+
+/-- Under `Δ[n] ⋆ Δ[0] ≅ Δ[n + 1]`, the face opposite to the last vertex is `Δ[n]`. -/
+@[reassoc]
+lemma δ_last_comp_stdSimplexIso_inv (n : ℕ) :
+    stdSimplex.δ (Fin.last (n + 1)) ≫ (stdSimplexIso.{u} n 0).inv = inl Δ[n] Δ[0] := by
+  have h := joinVertexInl_comp_joinVertexIso_inv.{u} ⦋n⦌
+  rw [SimplexCategory.joinVertexInl_mk] at h
+  -- `h` is the claim, with `stdSimplexIso n 0` written as `joinVertexIso ⦋n⦌`.
+  exact h
+
+/-- Under `Δ[n] ⋆ Δ[0] ≅ Δ[n + 1]`, the face of `Δ[n + 2]` opposite to a vertex `i` other than the
+last one is the join of the face of `Δ[n + 1]` opposite to `i` with the last vertex. -/
+@[reassoc]
+lemma δ_castSucc_comp_stdSimplexIso_inv {n : ℕ} (i : Fin (n + 2)) :
+    stdSimplex.δ i.castSucc ≫ (stdSimplexIso.{u} (n + 1) 0).inv =
+      (stdSimplexIso n 0).inv ≫ map (stdSimplex.δ i) (𝟙 Δ[0]) := by
+  have h := joinVertex_map_comp_joinVertexIso_inv.{u} (SimplexCategory.δ i)
+  rw [SimplexCategory.joinVertex_map_δ] at h
+  -- `h` is the claim, with `stdSimplexIso n 0` written as `joinVertexIso ⦋n⦌`.
+  exact h
 
 end joinVertex
 

@@ -57,8 +57,8 @@ private theorem CubeBound.weak_bound {F : Filtration ℤ m} [SigmaFiniteFiltrati
     ENNReal.ofReal_ne_top hab c (fun j _ ↦ hc j)
   simp only [hua, Pi.zero_apply, smul_zero, zero_add] at ht
   refine (eLorentzNorm_top_le_eLpNorm.trans ht).trans (mul_le_mul_right ?_ _)
-  exact eLpNorm_mono_eNorm ((hu.stronglyAdapted b).mono (F.le b)).aestronglyMeasurable
-    fun ω ↦ (eNorm_le_runningMax le_rfl).trans_eq (eNorm_eq_self _).symm
+  exact eLpNorm_le_eLpNorm_runningMax le_rfl
+    ((hu.stronglyAdapted b).mono (F.le b)).aestronglyMeasurable
 
 /-- A bound at exponent `q ≥ 1` controls finite deterministic phase transforms at every
 exponent `p > 1`. The measure may be infinite; only the initial conditioning level must
