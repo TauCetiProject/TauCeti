@@ -95,6 +95,18 @@ theorem innerAut_scalar [CommSemiring R] (a : Rˣ) : innerAut (scalar n a) = 1 :
   simp only [scalar_apply, mul_diagonal, diagonal_mul, AlgEquiv.one_apply]
   rw [mul_right_comm, Units.mul_inv, one_mul]
 
+/-- Conjugating by `g` and then by `g⁻¹` is the identity. This is not a simp lemma: simp
+rewrites both inner automorphisms with `innerAut_apply` first. -/
+theorem innerAut_inv_apply_innerAut [CommSemiring R] (g : GL n R) (x : Matrix n n R) :
+    innerAut g⁻¹ (innerAut g x) = x := by
+  rw [map_inv, AlgEquiv.aut_inv, AlgEquiv.symm_apply_apply]
+
+/-- Conjugating by `g⁻¹` and then by `g` is the identity. This is not a simp lemma: simp
+rewrites both inner automorphisms with `innerAut_apply` first. -/
+theorem innerAut_apply_innerAut_inv [CommSemiring R] (g : GL n R) (x : Matrix n n R) :
+    innerAut g (innerAut g⁻¹ x) = x := by
+  rw [map_inv, AlgEquiv.aut_inv, AlgEquiv.apply_symm_apply]
+
 /-- Conjugation by an invertible matrix preserves the trace. -/
 theorem trace_innerAut [CommSemiring R] (g : GL n R) (x : Matrix n n R) :
     (innerAut g x).trace = x.trace := by

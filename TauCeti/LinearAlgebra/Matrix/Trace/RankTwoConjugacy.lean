@@ -8,8 +8,6 @@ module
 public import Mathlib.RingTheory.Ideal.Quotient.Defs
 public import Mathlib.RingTheory.LocalRing.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InnerAut
-import Mathlib.RingTheory.Jacobson.Ideal
-import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Diagonal.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Lift
 import TauCeti.LinearAlgebra.Matrix.Idempotent.Conjugacy
@@ -111,6 +109,18 @@ private noncomputable def conj (g : GL (Fin 2) B) (ρ : F) : S →+* Matrix (Fin
 private lemma conj_apply (g : GL (Fin 2) B) (ρ : F) (u : S) : conj g ρ u = innerAut g (ρ u) :=
   (rfl)
 
+/-- The reduction `u ↦ ρ(u) mod I` of a ring map, as a ring map to `M₂(B ⧸ I)`. -/
+private noncomputable def reduce (I : Ideal B) (ρ : F) : S →+* Matrix (Fin 2) (Fin 2) (B ⧸ I) :=
+  (Ideal.Quotient.mk I).mapMatrix.comp (ρ : S →+* _)
+
+private lemma reduce_apply (I : Ideal B) (ρ : F) (u : S) :
+    reduce I ρ u = (ρ u).map (Ideal.Quotient.mk I) :=
+  (rfl)
+
+private lemma trace_reduce (I : Ideal B) (ρ : F) (u : S) :
+    (reduce I ρ u).trace = Ideal.Quotient.mk I (ρ u).trace :=
+  (AddMonoidHom.map_trace (Ideal.Quotient.mk I) (ρ u)).symm
+
 variable [IsLocalRing B]
 
 /-- **Normalizing a realization.** Over a local ring `B`, if `e` is an idempotent with
@@ -121,8 +131,7 @@ theorem exists_innerAut_apply_eq (ρ : F) (he : IsIdempotentElem e) (he1 : (ρ e
     ∃ g : GL (Fin 2) B, innerAut g (ρ e) = !![1, 0; 0, 0] ∧ innerAut g (ρ y₀) 0 1 = 1 := by
   obtain ⟨g₁, hg₁⟩ := exists_semiconjBy_of_isIdempotentElem_of_trace_eq_one (he.map ρ) he1
   have hσe : conj g₁ ρ e = !![1, 0; 0, 0] := by
-    rw [conj_apply, innerAut_apply, hg₁.eq, Matrix.mul_assoc, ← Units.val_mul, mul_inv_cancel,
-      Units.val_one, Matrix.mul_one]
+    rw [conj_apply, innerAut_apply, hg₁.eq, Units.mul_inv_cancel_right]
   -- The conjugate `σ = g₁ ρ g₁⁻¹` sends `e` to `diag(1, 0)`, so its pairing value is
   -- `σ(y₀)₀₁ σ(z₀)₁₀`, and the upper right entry `σ(y₀)₀₁` is a unit.
   obtain ⟨s, hs⟩ : IsUnit (conj g₁ ρ y₀ 0 1) := by
@@ -155,8 +164,7 @@ theorem exists_innerAut_eq_of_trace_eq (ρ ρ' : F) (htr : ∀ u, (ρ' u).trace 
     hg'₀ (z₀ := z₀) (by rwa [conj_apply, trace_innerAut])
   refine ⟨g'⁻¹ * g, fun u => ?_⟩
   have hu' : innerAut g' (ρ' u) = innerAut g (ρ u) := by simpa only [conj_apply] using h u
-  rw [map_mul, AlgEquiv.mul_apply, ← hu', ← AlgEquiv.mul_apply, ← map_mul, inv_mul_cancel,
-    map_one, AlgEquiv.one_apply]
+  rw [map_mul, AlgEquiv.mul_apply, ← hu', innerAut_inv_apply_innerAut]
 
 /-- **The commutant of a realization is scalar.** Over a local ring `B`, if `e` is an idempotent
 with `tr ρ(e) = 1` and the pairing value `tr ρ(e y₀ (1 - e) z₀)` is a unit, then every matrix
@@ -190,8 +198,8 @@ theorem mem_range_scalar_of_forall_commute (ρ : F) (he : IsIdempotentElem e)
   refine ⟨c, ?_⟩
   calc scalar (Fin 2) c = innerAut g⁻¹ (innerAut g M) := by
         rw [hs, innerAut_apply, ← (scalar_commute _ (fun _ => Commute.all _ _) _).eq,
-          Matrix.mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one, Matrix.mul_one]
-    _ = M := by rw [← AlgEquiv.mul_apply, ← map_mul, inv_mul_cancel, map_one, AlgEquiv.one_apply]
+          Units.mul_inv_cancel_right]
+    _ = M := innerAut_inv_apply_innerAut g M
 
 /-- **Strict equivalence of congruent realizations.** Over a local ring `B`, let
 `ρ, ρ' : S → M₂(B)` be ring maps with the same trace that agree modulo an ideal `I`, let `e` be an
@@ -208,20 +216,17 @@ theorem exists_innerAut_eq_of_trace_eq_of_map_eq (I : Ideal B) (ρ ρ' : F)
   rcases eq_or_ne I ⊤ with rfl | hItop
   · exact ⟨g, Subsingleton.elim _ _, hg⟩
   have := TauCeti.isLocalRing_quotient hItop
-  have : IsLocalHom (Ideal.Quotient.mk I) := isLocalHom_of_le_jacobson
-    (IsLocalRing.ringJacobson_eq_maximalIdeal B ▸ IsLocalRing.le_maximalIdeal hItop)
+  have : IsLocalHom (Ideal.Quotient.mk I) := .of_surjective _ Ideal.Quotient.mk_surjective
   set π := Ideal.Quotient.mk I
-  -- The reduction `gbar` of `g` commutes with the reduction `ρbar` of `ρ`, hence is a scalar `c`.
-  let ρbar : S →+* Matrix (Fin 2) (Fin 2) (B ⧸ I) := π.mapMatrix.comp (ρ : S →+* _)
-  have htrbar (u : S) : (ρbar u).trace = π (ρ u).trace :=
-    (AddMonoidHom.map_trace π (ρ u)).symm
+  -- The reduction of `g` commutes with the reduction of `ρ`, hence is a scalar `c`.
   have hcomm (u : S) :
-      Commute (GeneralLinearGroup.map π g : Matrix (Fin 2) (Fin 2) (B ⧸ I)) (ρbar u) := by
+      Commute (GeneralLinearGroup.map π g : Matrix (Fin 2) (Fin 2) (B ⧸ I)) (reduce I ρ u) := by
     have h : (ρ' u).map π = (innerAut g (ρ u)).map π := by rw [hg u]
     rw [hI u, map_innerAut_apply, innerAut_apply, Units.eq_mul_inv_iff_mul_eq] at h
+    rw [reduce_apply]
     exact h.symm
-  obtain ⟨c, hc⟩ := mem_range_scalar_of_forall_commute ρbar he
-    (by rw [htrbar, he1, map_one]) (by rw [htrbar]; exact hu.map π) hcomm
+  obtain ⟨c, hc⟩ := mem_range_scalar_of_forall_commute (reduce I ρ) he
+    (by rw [trace_reduce, he1, map_one]) (by rw [trace_reduce]; exact hu.map π) hcomm
   have hc0 : π (g 0 0) = c := by simpa using (congrFun (congrFun hc 0) 0).symm
   have hunit : IsUnit (g 0 0) := by
     refine (isUnit_map_iff π _).mp ?_
@@ -251,18 +256,14 @@ theorem exists_map_innerAut_eq_of_trace_eq (I : Ideal B) (ρ : F) {F' : Type*}
   rcases eq_or_ne I ⊤ with rfl | hItop
   · exact ⟨1, fun u => Matrix.ext fun i j => Subsingleton.elim _ _⟩
   have := TauCeti.isLocalRing_quotient hItop
-  have : IsLocalHom (Ideal.Quotient.mk I) := isLocalHom_of_le_jacobson
-    (IsLocalRing.ringJacobson_eq_maximalIdeal B ▸ IsLocalRing.le_maximalIdeal hItop)
-  set π := Ideal.Quotient.mk I
-  -- The reduction of `ρ` and `ρbar` are conjugate over `B ⧸ I`, and `GL₂` lifts along `π`.
-  let ρI : S →+* Matrix (Fin 2) (Fin 2) (B ⧸ I) := π.mapMatrix.comp (ρ : S →+* _)
-  have htrI (u : S) : (ρI u).trace = π (ρ u).trace := (AddMonoidHom.map_trace π (ρ u)).symm
-  obtain ⟨gbar, hgbar⟩ := exists_innerAut_eq_of_trace_eq ρI (ρbar : S →+* _)
-    (fun u => by rw [RingHom.coe_coe, htr, htrI]) he (by rw [htrI, he1, map_one])
-    (by rw [htrI]; exact hu.map π)
-  obtain ⟨g, rfl⟩ := GeneralLinearGroup.map_surjective π Ideal.Quotient.mk_surjective gbar
+  have : IsLocalHom (Ideal.Quotient.mk I) := .of_surjective _ Ideal.Quotient.mk_surjective
+  -- The reduction of `ρ` and `ρbar` are conjugate over `B ⧸ I`, and `GL₂` lifts along the
+  -- quotient map.
+  obtain ⟨gbar, hgbar⟩ := exists_innerAut_eq_of_trace_eq (reduce I ρ) (ρbar : S →+* _)
+    (fun u => by rw [RingHom.coe_coe, htr, trace_reduce]) he (by rw [trace_reduce, he1, map_one])
+    (by rw [trace_reduce]; exact hu.map _)
+  obtain ⟨g, rfl⟩ := GeneralLinearGroup.map_surjective _ Ideal.Quotient.mk_surjective gbar
   refine ⟨g, fun u => ?_⟩
-  rw [map_innerAut_apply, ← RingHom.coe_coe ρbar, hgbar u]
-  rfl
+  rw [map_innerAut_apply, ← RingHom.coe_coe ρbar, hgbar u, reduce_apply]
 
 end Matrix

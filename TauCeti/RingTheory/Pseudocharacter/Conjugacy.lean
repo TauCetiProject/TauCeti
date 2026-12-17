@@ -28,8 +28,8 @@ deformations.
 
 In Pan's setting `2` is invertible and `e = (1 + c) / 2` for an involution `c` of trace zero. The
 values `x(σ, σ') = a(σσ') - a(σ) a(σ')` of the pairing generate the reducibility ideal of the
-generalized matrix algebra `TauCeti.IsPseudocharacter.oddGMAData`, so over a local ring the pairing
-takes a unit value exactly when that ideal is the unit ideal
+generalized matrix algebra `TauCeti.IsPseudocharacter.oddGMAData`, so over a local ring, if that
+ideal is the unit ideal, the pairing takes a unit value
 (`TauCeti.IsPseudocharacter.exists_isUnit_of_reducibilityIdeal_oddGMAData_eq_top`). In that case
 `τ` is the trace of an algebra map sending `c` to `diag(1, -1)`
 (`IsPseudocharacter.exists_algHom_trace_eq_apply_eq_of_reducibilityIdeal_oddGMAData_eq_top`).
