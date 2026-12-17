@@ -142,32 +142,22 @@ theorem marcinkiewicz_norm_add_le_of_disjoint (hψ : ConcaveOn ℝ (Ioi 0) ψ)
     ‖u + v‖ ≤ 2 / c * max ‖u‖ ‖v‖ := by
   set F := (u : α →ₘ[μ] ℝ).comp (‖·‖ₑ) continuous_eNorm
   set G := (v : α →ₘ[μ] ℝ).comp (‖·‖ₑ) continuous_eNorm
-  have hF : ⇑F =ᵐ[μ] fun x ↦ ‖(u : α → ℝ) x‖ₑ := AEEqFun.coeFn_comp _ continuous_eNorm _
-  have hG : ⇑G =ᵐ[μ] fun x ↦ ‖(v : α → ℝ) x‖ₑ := AEEqFun.coeFn_comp _ continuous_eNorm _
   have hdis : ∀ᵐ x ∂μ, F x = 0 ∨ G x = 0 := by
-    have h0 : ((|u| ⊓ |v| : (marcinkiewicz μ ψ).space) : α → ℝ) =ᵐ[μ] 0 := by
-      rw [huv, Submodule.coe_zero]
-      exact AEEqFun.coeFn_zero
-    filter_upwards [h0, coeFn_inf |u| |v|, coeFn_abs u, coeFn_abs v, hF, hG]
-      with x h0 hinf hu hv hFx hGx
-    rw [hinf, Pi.inf_apply, hu, hv, Pi.zero_apply] at h0
-    rw [hFx, hGx, eNorm_eq_zero, eNorm_eq_zero]
-    rcases le_total |(u : α → ℝ) x| |(v : α → ℝ) x| with hab | hab
-    · exact Or.inl (abs_eq_zero.1 ((inf_eq_left.2 hab).symm.trans h0))
-    · exact Or.inr (abs_eq_zero.1 ((inf_eq_right.2 hab).symm.trans h0))
-  have hle : (marcinkiewicz μ ψ).eNormOf ((u + v : (marcinkiewicz μ ψ).space) : α →ₘ[μ] ℝ) ≤
-      marcinkiewicz μ ψ (F + G) := by
-    refine eNormOf_le_of_ae ?_
-    filter_upwards [AEEqFun.coeFn_add F G, hF, hG,
-      AEEqFun.coeFn_add (u : α →ₘ[μ] ℝ) (v : α →ₘ[μ] ℝ)] with x hFG hFx hGx huvx
-    rw [hFG, Pi.add_apply, hFx, hGx, Submodule.coe_add, huvx, Pi.add_apply]
-    exact eNorm_add_le _ _
-  have key : ENNReal.ofReal ‖u + v‖ ≤ ENNReal.ofReal (2 / c * max ‖u‖ ‖v‖) := by
-    rw [ofReal_norm_eq_eNormOf, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_max,
-      ofReal_norm_eq_eNormOf, ofReal_norm_eq_eNormOf, eNormOf_def (u : α →ₘ[μ] ℝ),
-      eNormOf_def (v : α →ₘ[μ] ℝ)]
-    exact hle.trans (marcinkiewicz_add_le_of_ae_disjoint hψ hψ₀ hc hgap hdis)
-  exact (ENNReal.ofReal_le_ofReal_iff (by positivity)).1 key
+    filter_upwards [ae_eq_zero_or_eq_zero_of_abs_inf_abs_eq_zero huv,
+      AEEqFun.coeFn_comp _ continuous_eNorm (u : α →ₘ[μ] ℝ),
+      AEEqFun.coeFn_comp _ continuous_eNorm (v : α →ₘ[μ] ℝ)] with x hx hFx hGx
+    rw [hFx, hGx]
+    simpa only [Function.comp_apply, eNorm_eq_zero] using hx
+  rw [← ENNReal.ofReal_le_ofReal_iff (by positivity), ENNReal.ofReal_mul (by positivity),
+    ENNReal.ofReal_max]
+  simp only [ofReal_norm_eq_eNormOf]
+  calc (marcinkiewicz μ ψ).eNormOf ((u + v : (marcinkiewicz μ ψ).space) : α →ₘ[μ] ℝ)
+      ≤ marcinkiewicz μ ψ (F + G) := by
+        rw [Submodule.coe_add]
+        exact eNormOf_add_le_map_add _ _
+    _ ≤ ENNReal.ofReal (2 / c) * max (marcinkiewicz μ ψ F) (marcinkiewicz μ ψ G) :=
+        marcinkiewicz_add_le_of_ae_disjoint hψ hψ₀ hc hgap hdis
+    _ = _ := by rw [eNormOf_def, eNormOf_def]
 
 /-- If `ψ` is concave and nonnegative on `(0, ∞)` with a uniform lower dilation gap, then every
 norm-bounded disjoint sequence in the Marcinkiewicz space `M_ψ(μ)` converges weakly to zero. -/
