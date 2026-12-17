@@ -342,17 +342,15 @@ theorem basis_coord_zero_mul_basis (i j : Fin d) :
           hj0 _ fun h ↦ by simp only [Fin.ext_iff, Fin.val_zero] at h; omega, smul_zero]
 
 private def dualPairing :
-    Ramified 𝕜 d →ₗ[meromorphicGerms 𝕜 0] Module.Dual (meromorphicGerms 𝕜 0) (Ramified 𝕜 d) where
-  toFun x := ((basis 𝕜 d).coord 0).comp (LinearMap.mulLeft (meromorphicGerms 𝕜 0) x)
-  map_add' _ _ := by ext y; simp [add_mul]
-  map_smul' _ _ := by ext y; simp
+    Ramified 𝕜 d →ₗ[meromorphicGerms 𝕜 0] Module.Dual (meromorphicGerms 𝕜 0) (Ramified 𝕜 d) :=
+  (LinearMap.mul (meromorphicGerms 𝕜 0) (Ramified 𝕜 d)).compr₂ ((basis 𝕜 d).coord 0)
 
 private theorem dualPairing_injective : Function.Injective (dualPairing 𝕜 d) :=
   (injective_iff_map_eq_zero _).mpr fun x hx ↦ by
     by_contra hx0
     -- Pairing a nonzero element with its inverse gives the zeroth coordinate of one.
-    simpa only [dualPairing, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.comp_apply,
-      LinearMap.mulLeft_apply, mul_inv_cancel₀ hx0, basis_coord_zero_one, LinearMap.zero_apply,
+    simpa only [dualPairing, LinearMap.compr₂_apply, LinearMap.mul_apply',
+      mul_inv_cancel₀ hx0, basis_coord_zero_one, LinearMap.zero_apply,
       one_ne_zero] using LinearMap.congr_fun hx x⁻¹
 
 /-- The ramified field is self-dual via the pairing that takes the zeroth basis coordinate
@@ -368,7 +366,8 @@ product. -/
 @[simp]
 theorem dualEquiv_apply (x y : Ramified 𝕜 d) :
     dualEquiv 𝕜 d x y = (basis 𝕜 d).coord 0 (x * y) := by
-  simp [dualEquiv, LinearEquiv.ofBijective_apply, dualPairing]
+  simp only [dualEquiv, LinearEquiv.ofBijective_apply, dualPairing, LinearMap.compr₂_apply,
+    LinearMap.mul_apply']
 
 end Complete
 
@@ -563,6 +562,12 @@ theorem algHomEquivRootsOfUnity_symm_apply (η : rootsOfUnity (d : ℕ) 𝕜) :
     (algHomEquivRootsOfUnity 𝕜 d).symm η = (kummer 𝕜 d η).toAlgHom := by
   ext x
   simp [algHomEquivRootsOfUnity]
+
+/-- The endomorphism attached to `η` corresponds to `η` under `algHomEquivRootsOfUnity`. -/
+@[simp]
+theorem algHomEquivRootsOfUnity_kummer (η : rootsOfUnity (d : ℕ) 𝕜) :
+    algHomEquivRootsOfUnity 𝕜 d (kummer 𝕜 d η).toAlgHom = η := by
+  rw [← algHomEquivRootsOfUnity_symm_apply, Equiv.apply_symm_apply]
 
 end Ramified
 
