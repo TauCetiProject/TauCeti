@@ -99,7 +99,8 @@ private theorem glaubermanStage_exists_sub_smul_eq_nsmul_virtualCharacter
       (s.glaubermanStage_mem_irreducibleCharacters hcop hθ i.succ)
     have hfix : FixedPoints.subgroup S Γ ≤ FixedPoints.subgroup (s i.succ) Γ := by
       intro x hx
-      exact fun a ↦ hx (a : S)
+      exact (FixedPoints.mem_subgroup _ Γ _).2 fun a ↦
+        (FixedPoints.mem_subgroup S Γ _).1 hx (a : S)
     let ι := Subgroup.inclusion hfix
     let f₀ := W.character ∘ ι
     have hf₀ : f₀ ∈ virtualCharacters k _ :=
