@@ -38,6 +38,13 @@ namespace TauCeti
 variable {E : Type*} [SeminormedAddCommGroup E]
   {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ] [DecidableEq κ]
 
+private theorem sum_norm_sq_le_of_norm_toLp_le {A : ℝ} (hA : 0 ≤ A) (x : ι → E)
+    (h : ‖WithLp.toLp 2 x‖ ≤ A * rademacherSecondMoment x) :
+    ∑ i, ‖x i‖ ^ 2 ≤ A ^ 2 * rademacherSecondMoment x ^ 2 := by
+  simpa only [mul_pow, PiLp.norm_sq_eq_of_L2, WithLp.ofLp_toLp] using
+    (sq_le_sq₀ (norm_nonneg _)
+      (mul_nonneg hA (rademacherSecondMoment_nonneg x))).mpr h
+
 /-- Cotype-two bounds on the rows and columns give the product bound on the whole
 array. The randomization uses independent real signs on all entries. -/
 theorem norm_toLp_two_prod_le_mul_rademacherSecondMoment {A B : ℝ}
@@ -48,29 +55,20 @@ theorem norm_toLp_two_prod_le_mul_rademacherSecondMoment {A B : ℝ}
     ‖WithLp.toLp 2 y‖ ≤ A * B * rademacherSecondMoment y := by
   apply (sq_le_sq₀ (norm_nonneg _)
     (mul_nonneg (mul_nonneg hA hB) (rademacherSecondMoment_nonneg y))).mp
-  have hrow (i : ι) :
-      ∑ j, ‖y (i, j)‖ ^ 2 ≤ B ^ 2 * rademacherSecondMoment (fun j ↦ y (i, j)) ^ 2 := by
-    simpa only [mul_pow, PiLp.norm_sq_eq_of_L2, WithLp.ofLp_toLp] using
-      (sq_le_sq₀ (norm_nonneg _)
-        (mul_nonneg hB (rademacherSecondMoment_nonneg _))).mpr (hκ (fun j ↦ y (i, j)))
-  have houter (δ : (ι × κ) → ℤˣ) :
-      ∑ i, ‖∑ j, δ (i, j) • y (i, j)‖ ^ 2 ≤
-        A ^ 2 * rademacherSecondMoment (fun i ↦ ∑ j, δ (i, j) • y (i, j)) ^ 2 := by
-    simpa only [mul_pow, PiLp.norm_sq_eq_of_L2, WithLp.ofLp_toLp] using
-      (sq_le_sq₀ (norm_nonneg _)
-        (mul_nonneg hA (rademacherSecondMoment_nonneg _))).mpr (hι _)
   calc
     ‖WithLp.toLp 2 y‖ ^ 2 = ∑ i, ∑ j, ‖y (i, j)‖ ^ 2 := by
       rw [PiLp.norm_sq_eq_of_L2, WithLp.ofLp_toLp, Fintype.sum_prod_type]
     _ ≤ B ^ 2 * ∑ i, rademacherSecondMoment (fun j ↦ y (i, j)) ^ 2 := by
-      simpa only [mul_sum] using sum_le_sum (fun i _ ↦ hrow i)
+      rw [mul_sum]
+      gcongr with i
+      exact sum_norm_sq_le_of_norm_toLp_le hB _ (hκ _)
     _ = B ^ 2 * (𝔼 δ : (ι × κ) → ℤˣ, ∑ i, ‖∑ j, δ (i, j) • y (i, j)‖ ^ 2) := by
       rw [expect_sum_comm]
       simp_rw [expect_norm_sum_units_smul_row_sq]
     _ ≤ B ^ 2 * (𝔼 δ : (ι × κ) → ℤˣ,
         A ^ 2 * rademacherSecondMoment (fun i ↦ ∑ j, δ (i, j) • y (i, j)) ^ 2) := by
       gcongr
-      exact houter δ
+      exact sum_norm_sq_le_of_norm_toLp_le hA _ (hι _)
     _ = (A * B * rademacherSecondMoment y) ^ 2 := by
       rw [← mul_expect, ← rademacherSecondMoment_prod_sq]
       ring
@@ -86,7 +84,9 @@ theorem norm_toLp_two_le_pow_mul_rademacherSecondMoment {n : ℕ} {C : ℝ} (hC 
     intro x
     let : Unique (Fin (n ^ 0)) := (finCongr (pow_zero n)).unique
     rw [pow_zero C, one_mul, ← rademacherMoment_two, rademacherMoment_unique two_ne_zero]
-    exact (PiLp.norm_apply_eq_norm two_ne_zero (WithLp.toLp 2 x) default).symm.le
+    rw [← PiLp.norm_apply_eq_norm two_ne_zero (WithLp.toLp 2 x) default,
+      WithLp.ofLp_toLp]
+    exact le_rfl
   | succ k ih =>
     intro x
     let e : Fin (n ^ k) × Fin n ≃ Fin (n ^ (k + 1)) :=
