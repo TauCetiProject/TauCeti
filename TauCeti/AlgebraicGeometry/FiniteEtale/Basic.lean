@@ -351,8 +351,9 @@ noncomputable def fullyFaithfulSections (K : Type u) [Field K] [IsSepClosed K] :
       coyoneda.obj (op (𝟙_ (Over (Spec (.of K)))))).FullyFaithful := by
   have h : 𝟙_ (Over (Spec (.of K))) = Over.mk (𝟙 _) :=
     congrArg Over.mk Over.tensorUnit_hom
-  rw [h]
-  exact (Functor.FullyFaithful.ofFullyFaithful _).ofIso (equivOfIsSepClosedFunctorCompInclIso K)
+  exact (Functor.FullyFaithful.ofFullyFaithful _).ofIso
+    (equivOfIsSepClosedFunctorCompInclIso K ≪≫
+      Functor.isoWhiskerLeft _ (coyoneda.mapIso (eqToIso h).op))
 
 /-- Morphisms between finite étale schemes over a separably closed field correspond
 bijectively to functions on their rational points. -/
