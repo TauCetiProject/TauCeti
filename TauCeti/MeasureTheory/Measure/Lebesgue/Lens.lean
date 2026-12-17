@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
+import TauCeti.Analysis.InnerProductSpace.HalfSpace
+import TauCeti.MeasureTheory.Measure.Haar.HalfSpace
 import TauCeti.Analysis.SpecialFunctions.Integrals.Sqrt.Semicircle
 import TauCeti.MeasureTheory.Measure.Lebesgue.OrthogonalSlices
 import TauCeti.MeasureTheory.Measure.Lebesgue.VolumeOfBalls
@@ -72,8 +74,9 @@ theorem volume_sep_inner_sub_mem_ball_of_finrank_eq_two (hV : finrank ℝ V = 2)
   have hsec : {y : (ℝ ∙ e)ᗮ | (y : V) + s • e ∈ ball (0 : V) R} =
       ball 0 √(R ^ 2 - s ^ 2) := by
     ext y
-    rw [mem_ofPred, mem_ball_zero_iff, mem_ball_zero_iff, lt_sqrt (norm_nonneg y),
-      lt_sub_iff_add_lt, ← norm_add_smul_sq e he, sq_lt_sq₀ (norm_nonneg _) hR]
+    rw [mem_ofPred, mem_ball_zero_iff, mem_ball_zero_iff, lt_sqrt (norm_nonneg y)]
+    rw [← sq_lt_sq₀ (norm_nonneg _) hR, norm_add_smul_sq e he]
+    exact lt_sub_iff_add_lt.symm
   rw [hsec, ← ofReal_measureReal measure_ball_lt_top.ne,
     volume_real_ball_of_finrank_eq_one hrank 0 (sqrt_nonneg _)]
 
@@ -85,54 +88,40 @@ theorem volume_ball_inter_setOf_lt_inner_of_finrank_eq_two (hV : finrank ℝ V =
     (hR : 0 ≤ R) {e : V} (he : ‖e‖ = 1) (t : ℝ) :
     volume (ball x R ∩ {z | t < ⟪e, z - x⟫}) =
       ENNReal.ofReal (R ^ 2 * arccos (t / R) - t * √(R ^ 2 - t ^ 2)) := by
-  exact (volume_sep_inner_sub_mem_ball_of_finrank_eq_two hV x hR he
-    (measurableSet_Ioi (a := t))).trans (setLIntegral_Ioi_two_mul_sqrt hR t)
-
-/-- The area of a circular segment including the chord at signed height `t`. -/
-theorem volume_ball_inter_setOf_le_inner_of_finrank_eq_two (hV : finrank ℝ V = 2) (x : V) {R : ℝ}
-    (hR : 0 ≤ R) {e : V} (he : ‖e‖ = 1) (t : ℝ) :
-    volume (ball x R ∩ {z | t ≤ ⟪e, z - x⟫}) =
-      ENNReal.ofReal (R ^ 2 * arccos (t / R) - t * √(R ^ 2 - t ^ 2)) := by
-  rw [← setLIntegral_Ioi_two_mul_sqrt hR t, setLIntegral_congr Ioi_ae_eq_Ici]
-  exact volume_sep_inner_sub_mem_ball_of_finrank_eq_two hV x hR he measurableSet_Ici
+  rw [← setLIntegral_Ioi_two_mul_sqrt hR t]
+  convert volume_sep_inner_sub_mem_ball_of_finrank_eq_two hV x hR he
+    (measurableSet_Ioi (a := t)) using 2
+  ext z
+  simp only [mem_inter_iff, mem_ofPred_eq, mem_Ioi]
 
 omit [FiniteDimensional ℝ V] [MeasurableSpace V] [BorelSpace V] in
 /-- The lens of two balls of radius `R` with centres `x` and `y` is the disjoint union of two
 segments, cut off by the perpendicular bisector of the centres. -/
-private theorem ball_inter_ball_eq_union_and_disjoint {x y e : V} {r : ℝ} (hr : 0 ≤ r)
+private theorem ball_inter_ball_eq_union_and_disjoint {x y e : V} {r : ℝ} (hr : 0 < r)
     (he : ‖e‖ = 1) (hxy : y - x = r • e) (R : ℝ) :
     ball x R ∩ ball y R =
         ball x R ∩ {z | r / 2 < ⟪e, z - x⟫} ∪ ball y R ∩ {z | r / 2 ≤ ⟪-e, z - y⟫} ∧
       Disjoint (ball x R ∩ {z | r / 2 < ⟪e, z - x⟫})
         (ball y R ∩ {z | r / 2 ≤ ⟪-e, z - y⟫}) := by
-  have hz (z : V) : z - y = (z - x) - r • e := by rw [← hxy]; abel
-  have hheight (z : V) : ⟪-e, z - y⟫ = r - ⟪e, z - x⟫ := by
-    rw [hz, inner_neg_left, inner_sub_right, real_inner_smul_right,
-      real_inner_self_eq_norm_sq, he]
-    ring
-  have hnorm (z : V) : ‖z - y‖ ^ 2 = ‖z - x‖ ^ 2 - 2 * r * (⟪e, z - x⟫ - r / 2) := by
-    rw [hz, norm_sub_sq_real, real_inner_smul_right, real_inner_comm, norm_smul, he,
-      norm_of_nonneg hr]
-    ring
-  refine ⟨?_, disjoint_left.2 fun z h₁ h₂ ↦ ?_⟩
-  swap
-  · have h₁' : r / 2 < ⟪e, z - x⟫ := h₁.2
-    have h₂' : r / 2 ≤ ⟪-e, z - y⟫ := h₂.2
-    rw [hheight] at h₂'
-    linarith
-  ext z
-  simp only [mem_inter_iff, mem_union, mem_ball, mem_ofPred_eq, dist_eq_norm, hheight]
-  refine ⟨fun ⟨h₁, h₂⟩ ↦ ?_, ?_⟩
-  · rcases lt_or_ge (r / 2) ⟪e, z - x⟫ with h | h
-    · exact Or.inl ⟨h₁, h⟩
-    · exact Or.inr ⟨h₂, by linarith⟩
-  · rintro (⟨h₁, h⟩ | ⟨h₂, h⟩)
-    · refine ⟨h₁, (pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 ?_
-        |>.trans_lt h₁⟩
-      nlinarith [hnorm z]
-    · refine ⟨(pow_le_pow_iff_left₀ (norm_nonneg _) (norm_nonneg _) two_ne_zero).1 ?_
-        |>.trans_lt h₂, h₂⟩
-      nlinarith [hnorm z]
+  have hcut (z : V) : r / 2 < ⟪e, z - x⟫ ↔ ‖z - y‖ < ‖z - x‖ := by
+    rw [norm_sub_lt_norm_sub_iff_inner_sub_lt (c := x), ← neg_sub y x, hxy]
+    simp only [sub_self, norm_zero, inner_neg_right, real_inner_smul_right,
+      real_inner_comm (z - x) e, norm_smul, norm_of_nonneg hr.le, he, mul_one]
+    rw [← mul_lt_mul_iff_right₀ hr]
+    constructor <;> intro h <;> linarith
+  have hweak (z : V) : r / 2 ≤ ⟪-e, z - y⟫ ↔ ‖z - x‖ ≤ ‖z - y‖ := by
+    rw [← not_lt (a := ‖z - y‖), ← hcut, sub_sub_sub_cancel_right z y x |>.symm, hxy]
+    simp only [inner_neg_left, inner_sub_right, real_inner_smul_right,
+      real_inner_self_eq_norm_sq, he, one_pow, mul_one, not_lt]
+    constructor <;> intro h <;> linarith
+  constructor
+  · ext z
+    simp only [mem_inter_iff, mem_union, mem_ball, mem_ofPred_eq, dist_eq_norm, hcut, hweak]
+    grind
+  · apply disjoint_left.2
+    intro z h₁ h₂
+    simp only [mem_inter_iff, mem_ofPred_eq, hcut, hweak] at h₁ h₂
+    exact h₁.2.not_ge h₂.2
 
 /-- **The area of the lens of two equal discs.** In a two-dimensional real inner product space,
 two discs of radius `R ≥ 0` whose centres have distance `r = ‖x - y‖` meet in a set of area
@@ -153,17 +142,31 @@ theorem volume_ball_inter_ball_of_finrank_eq_two (hV : finrank ℝ V = 2) (x y :
   have he : ‖r⁻¹ • (y - x)‖ = 1 := norm_smul_inv_norm (sub_ne_zero.2 hxy.symm)
   set e := r⁻¹ • (y - x) with he_def
   have hyx : y - x = r • e := by rw [he_def, smul_inv_smul₀ hr.ne']
-  obtain ⟨hunion, hdisj⟩ := ball_inter_ball_eq_union_and_disjoint hr.le he hyx R
+  obtain ⟨hunion, hdisj⟩ := ball_inter_ball_eq_union_and_disjoint hr he hyx R
   have hm : MeasurableSet (ball y R ∩ {z | r / 2 ≤ ⟪-e, z - y⟫}) :=
     measurableSet_ball.inter (measurableSet_le measurable_const (by fun_prop))
+  have hae : {z | r / 2 ≤ ⟪-e, z - y⟫} =ᵐ[volume] {z | r / 2 < ⟪-e, z - y⟫} := by
+    have hne : e ≠ 0 := norm_ne_zero_iff.mp (by rw [he]; norm_num)
+    filter_upwards [setOf_inner_le_ae_eq_setOf_inner_lt (μ := volume) hne
+      (⟪y, e⟫ - r / 2)] with z hz
+    simp only [inner_neg_left, inner_sub_right, real_inner_comm e] at hz ⊢
+    grind
   have hsqrt : √(4 * R ^ 2 - r ^ 2) = 2 * √(R ^ 2 - (r / 2) ^ 2) := by
-    rw [show 4 * R ^ 2 - r ^ 2 = 2 ^ 2 * (R ^ 2 - (r / 2) ^ 2) by ring,
-      sqrt_mul (sq_nonneg 2), sqrt_sq zero_le_two]
-  rw [hunion, measure_union hdisj hm,
-    volume_ball_inter_setOf_le_inner_of_finrank_eq_two hV y hR (by rwa [norm_neg] : ‖-e‖ = 1),
-    volume_ball_inter_setOf_lt_inner_of_finrank_eq_two hV x hR he, ← two_mul,
-    ← ENNReal.ofReal_ofNat 2, ← ENNReal.ofReal_mul zero_le_two, hsqrt, div_div]
-  ring_nf
+    have hfactor : 4 * R ^ 2 - r ^ 2 = 2 ^ 2 * (R ^ 2 - (r / 2) ^ 2) := by ring
+    rw [hfactor, sqrt_mul (sq_nonneg 2), sqrt_sq zero_le_two]
+  let A := R ^ 2 * arccos (r / 2 / R) - r / 2 * √(R ^ 2 - (r / 2) ^ 2)
+  calc
+    _ = ENNReal.ofReal A + ENNReal.ofReal A := by
+      rw [hunion, measure_union hdisj hm,
+        measure_congr (Filter.EventuallyEqSet.inter (s := ball y R) .rfl hae),
+        volume_ball_inter_setOf_lt_inner_of_finrank_eq_two hV x hR he,
+        volume_ball_inter_setOf_lt_inner_of_finrank_eq_two hV y hR (by rwa [norm_neg] : ‖-e‖ = 1)]
+    _ = ENNReal.ofReal (2 * A) := by rw [← two_mul, ENNReal.ofReal_mul zero_le_two]; simp
+    _ = _ := by
+      unfold A
+      rw [hsqrt, div_div]
+      congr 1
+      ring
 
 /-- **The planar lens.** For points `x` and `y` of the Euclidean plane at distance `r = ‖x - y‖`
 and every real `R`, the open discs of radius `R` about `x` and `y` are disjoint if `2 R ≤ r`, in

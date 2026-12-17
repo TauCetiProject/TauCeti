@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Inverse
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 import Mathlib.Analysis.SpecialFunctions.Sqrt
@@ -35,44 +36,55 @@ namespace TauCeti
 
 variable {R : ℝ}
 
-/-- **The integral of `√(R² - t²)`** between any two real numbers, for `0 ≤ R`. -/
-theorem integral_sqrt_const_sq_sub_sq (hR : 0 ≤ R) (a b : ℝ) :
+/-- Away from the endpoints, the normalized semicircle primitive has derivative
+`√(1 - x²)`, including outside the unit interval where the derivative vanishes. -/
+theorem hasDerivAt_semicirclePrimitive {x : ℝ} (hm : x ≠ -1) (hp : x ≠ 1) :
+    HasDerivAt (fun t ↦ (t * √(1 - t ^ 2) + arcsin t) / 2) (√(1 - x ^ 2)) x := by
+  have hne : 1 - x ^ 2 ≠ 0 := by
+    rw [← one_pow 2, sq_sub_sq]
+    exact mul_ne_zero (fun h ↦ hm (by linarith)) (sub_ne_zero.2 hp.symm)
+  have hs : HasDerivAt (fun t ↦ √(1 - t ^ 2)) (-(2 * x) / (2 * √(1 - x ^ 2))) x := by
+    simpa using ((hasDerivAt_pow 2 x).const_sub 1).sqrt hne
+  refine ((((hasDerivAt_id x).mul hs).add (hasDerivAt_arcsin hm hp)).div_const 2).congr_deriv ?_
+  simp only [id_eq]
+  linear_combination (1 / 2 : ℝ) * div_sqrt (x := 1 - x ^ 2)
+
+/-- **The integral of `√(R² - t²)`** for arbitrary real endpoints and radius parameter. -/
+theorem integral_sqrt_const_sq_sub_sq (R a b : ℝ) :
     ∫ t in a..b, √(R ^ 2 - t ^ 2) =
-      (b * √(R ^ 2 - b ^ 2) + R ^ 2 * arcsin (b / R)) / 2 -
-        (a * √(R ^ 2 - a ^ 2) + R ^ 2 * arcsin (a / R)) / 2 := by
-  rcases hR.eq_or_lt with rfl | hR
-  · simp [sqrt_eq_zero_of_nonpos, sq_nonneg]
+      (b * √(R ^ 2 - b ^ 2) + R ^ 2 * arcsin (b / |R|)) / 2 -
+        (a * √(R ^ 2 - a ^ 2) + R ^ 2 * arcsin (a / |R|)) / 2 := by
+  by_cases h : R = 0
+  · simp [h, sqrt_eq_zero_of_nonpos, sq_nonneg]
+  have hr := abs_pos.mpr h
+  have hs (t : ℝ) : √(1 - (t / |R|) ^ 2) = √(R ^ 2 - t ^ 2) / |R| := by
+    have hq : 1 - (t / |R|) ^ 2 = (R ^ 2 - t ^ 2) / |R| ^ 2 := by
+      rw [div_pow, sq_abs]
+      field_simp
+    rw [hq, sqrt_div' _ (sq_nonneg _), sqrt_sq hr.le]
   have hi : Continuous fun t : ℝ ↦ √(R ^ 2 - t ^ 2) := by fun_prop
   refine integral_eq_of_hasDerivAt_off_countable
-    (fun t ↦ (t * √(R ^ 2 - t ^ 2) + R ^ 2 * arcsin (t / R)) / 2) _
-    ((countable_singleton (-R)).insert R) (by fun_prop) (fun t ht ↦ ?_) (hi.intervalIntegrable _ _)
+    (fun t ↦ (t * √(R ^ 2 - t ^ 2) + R ^ 2 * arcsin (t / |R|)) / 2) _
+    ((countable_singleton (-|R|)).insert |R|) (by fun_prop) (fun t ht ↦ ?_)
+    (hi.intervalIntegrable _ _)
   simp only [mem_sdiff, mem_insert_iff, mem_singleton_iff, not_or] at ht
-  -- The antiderivative is differentiated away from `t = ± R`, where the square root is not
-  -- differentiable.
-  have hne : R ^ 2 - t ^ 2 ≠ 0 := by
-    rw [sq_sub_sq]
-    exact mul_ne_zero (fun h ↦ ht.2.2 (by linarith)) (sub_ne_zero.2 (Ne.symm ht.2.1))
-  have hs : HasDerivAt (fun t ↦ √(R ^ 2 - t ^ 2)) (-(2 * t) / (2 * √(R ^ 2 - t ^ 2))) t := by
-    simpa using ((hasDerivAt_pow 2 t).const_sub (R ^ 2)).sqrt hne
-  have ha : HasDerivAt (fun t ↦ arcsin (t / R)) (1 / √(R ^ 2 - t ^ 2)) t := by
-    have h := (hasDerivAt_arcsin (x := t / R)
-      (by rw [Ne, div_eq_iff hR.ne', neg_one_mul]; exact ht.2.2)
-      (by rw [Ne, div_eq_one_iff_eq hR.ne']; exact ht.2.1)).comp t ((hasDerivAt_id t).div_const R)
-    have hq : 1 - (t / R) ^ 2 = (R ^ 2 - t ^ 2) / R ^ 2 := by field_simp
-    refine h.congr_deriv ?_
-    rw [hq, sqrt_div' _ (sq_nonneg R), sqrt_sq hR.le]
+  have hd := hasDerivAt_semicirclePrimitive (x := t / |R|)
+    (by rw [Ne, div_eq_iff hr.ne', neg_one_mul]; exact ht.2.2)
+    (by rw [Ne, div_eq_one_iff_eq hr.ne']; exact ht.2.1)
+  convert (hd.comp t ((hasDerivAt_id t).div_const |R|)).const_mul (R ^ 2) using 1
+  · ext u
+    simp only [Function.comp_apply, id_eq, hs]
+    rw [← sq_abs R]
     field_simp
-  refine ((((hasDerivAt_id t).mul hs).add (ha.const_mul (R ^ 2))).div_const 2).congr_deriv ?_
-  -- With `s = √(R² - t²)` the sum is `(s + (R² - t²) / s) / 2`, and `(R² - t²) / s = s`.
-  simp only [id_eq]
-  linear_combination (1 / 2 : ℝ) * div_sqrt (x := R ^ 2 - t ^ 2)
+  · rw [hs, ← sq_abs R]
+    field_simp
 
 /-- **The integral of `√(R² - t²)` up to the radius.** For `0 ≤ R` and every real `a`,
 `∫ₐᴿ √(R² - t²) dt = (R² arccos (a / R) - a √(R² - a²)) / 2`. For `a ≥ R` both sides are `0`. -/
 theorem integral_sqrt_const_sq_sub_sq_right (hR : 0 ≤ R) (a : ℝ) :
     ∫ t in a..R, √(R ^ 2 - t ^ 2) =
       (R ^ 2 * arccos (a / R) - a * √(R ^ 2 - a ^ 2)) / 2 := by
-  rw [integral_sqrt_const_sq_sub_sq hR]
+  rw [integral_sqrt_const_sq_sub_sq, abs_of_nonneg hR]
   rcases hR.eq_or_lt with rfl | hR
   · simp [sqrt_eq_zero_of_nonpos, sq_nonneg]
   rw [div_self hR.ne', arcsin_one, sub_self, sqrt_zero, arccos_eq_pi_div_two_sub_arcsin]
@@ -86,11 +98,12 @@ theorem setLIntegral_Ioi_two_mul_sqrt (hR : 0 ≤ R) (t : ℝ) :
     sqrt_eq_zero_of_nonpos (sub_nonpos.2 (pow_le_pow_left₀ hR hs 2))
   have hint : ∫⁻ s in Ioi t, ENNReal.ofReal (2 * √(R ^ 2 - s ^ 2)) =
       ∫⁻ s in Ioc t R, ENNReal.ofReal (2 * √(R ^ 2 - s ^ 2)) := by
-    rw [← lintegral_indicator measurableSet_Ioi, ← lintegral_indicator measurableSet_Ioc]
-    congr 1 with s
-    by_cases hs : s ≤ R
-    · simp [indicator_apply, hs]
-    · simp [indicator_apply, hs, hzero (not_le.1 hs).le]
+    have hsupp : Function.support (fun s : ℝ ↦ ENNReal.ofReal (2 * √(R ^ 2 - s ^ 2))) ⊆
+        Iic R := by
+      intro s hs
+      exact le_of_not_gt fun h ↦ hs (by simp [hzero h.le])
+    rw [← setLIntegral_eq_of_support_subset (μ := volume.restrict (Ioi t)) hsupp,
+      Measure.restrict_restrict' measurableSet_Ioi, inter_comm, Ioi_inter_Iic]
   have hval := integral_sqrt_const_sq_sub_sq_right hR t
   rw [hint]
   rcases le_total t R with ht | ht
