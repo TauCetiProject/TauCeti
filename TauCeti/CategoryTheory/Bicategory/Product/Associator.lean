@@ -108,7 +108,6 @@ private theorem inverseReassoc_associator_components {a b c d : B × (C × D)}
 
 /-- Reassociate a triple product of bicategories to the right, preserving
 identity, composition and coherence by a strict 2-functor. -/
-@[expose]
 def associator : StrictPseudofunctor ((B × C) × D) (B × (C × D)) :=
   StrictPseudofunctor.mk'
     { toPrelaxFunctor := PrelaxFunctor.mkOfHomFunctors (Equiv.prodAssoc B C D)
@@ -133,7 +132,6 @@ def associator : StrictPseudofunctor ((B × C) × D) (B × (C × D)) :=
 
 /-- Reassociate a triple product of bicategories to the left, preserving
 identity, composition and coherence by a strict 2-functor. -/
-@[expose]
 def inverseAssociator : StrictPseudofunctor (B × (C × D)) ((B × C) × D) :=
   StrictPseudofunctor.mk'
     { toPrelaxFunctor := PrelaxFunctor.mkOfHomFunctors (Equiv.prodAssoc B C D).symm
@@ -163,18 +161,48 @@ theorem associator_obj (a : (B × C) × D) :
   unfold associator
   rfl
 
-/-- Right rebracketing reassociates the three component 1-morphisms. -/
+/-- Right rebracketing reassociates the three component 1-morphisms, transported along
+`associator_obj` to the hom-type of the opaque strict 2-functor. -/
 @[simp]
 theorem associator_map {a b : (B × C) × D} (f : a ⟶ b) :
-    (associator B C D).map f = (f.1.1, (f.1.2, f.2)) := by
+    (associator B C D).map f = (by
+      rw [associator_obj, associator_obj]
+      exact (f.1.1, (f.1.2, f.2))) := by
   unfold associator
   rfl
 
-/-- Right rebracketing reassociates the three component 2-morphisms. -/
-@[simp]
-theorem associator_map₂ {a b : (B × C) × D} {f g : a ⟶ b} (η : f ⟶ g) :
-    (associator B C D).map₂ η = (η.1.1, (η.1.2, η.2)) := by
+/-- The mapped arrow, transported into the explicit product hom-category, has the
+component formula needed to transport dependent 2-cell endpoints. -/
+theorem associator_map_normalized {a b : (B × C) × D} (f : a ⟶ b) :
+    (show (a.1.1, (a.1.2, a.2)) ⟶ (b.1.1, (b.1.2, b.2)) from by
+      simpa only [associator_obj] using (associator B C D).map f) =
+        (f.1.1, (f.1.2, f.2)) := by
   unfold associator
+  rfl
+
+/-- Transport the entire image hom-category along the object equations. This keeps
+its arrows and 2-cells in one coherent dependent family. -/
+def associatorHomTransport (a b : (B × C) × D) :
+    ((associator B C D).obj a ⟶ (associator B C D).obj b) ⥤
+      ((a.1.1, (a.1.2, a.2)) ⟶ (b.1.1, (b.1.2, b.2))) := by
+  rw [associator_obj B C D a, associator_obj B C D b]
+  exact 𝟭 _
+
+/-- The coherent hom transport sends a mapped arrow to its three components. -/
+theorem associatorHomTransport_obj_map {a b : (B × C) × D} (f : a ⟶ b) :
+    (associatorHomTransport B C D a b).obj ((associator B C D).map f) =
+      (f.1.1, (f.1.2, f.2)) := by
+  unfold associatorHomTransport associator
+  rfl
+
+/-- Right rebracketing reassociates the three component 2-morphisms, using the public
+object and arrow equations to transport their source and target. -/
+theorem associator_map₂ {a b : (B × C) × D} {f g : a ⟶ b} (η : f ⟶ g) :
+    (show (f.1.1, (f.1.2, f.2)) ⟶ (g.1.1, (g.1.2, g.2)) from by
+      simpa only [associatorHomTransport_obj_map] using
+        (associatorHomTransport B C D a b).map ((associator B C D).map₂ η)) =
+        (η.1.1, (η.1.2, η.2)) := by
+  unfold associatorHomTransport associator
   rfl
 
 /-- Left rebracketing acts on objects by the inverse cartesian product associator. -/
@@ -184,18 +212,48 @@ theorem inverseAssociator_obj (a : B × (C × D)) :
   unfold inverseAssociator
   rfl
 
-/-- Left rebracketing reassociates the three component 1-morphisms. -/
+/-- Left rebracketing reassociates the three component 1-morphisms, transported along
+`inverseAssociator_obj` to the hom-type of the opaque strict 2-functor. -/
 @[simp]
 theorem inverseAssociator_map {a b : B × (C × D)} (f : a ⟶ b) :
-    (inverseAssociator B C D).map f = ((f.1, f.2.1), f.2.2) := by
+    (inverseAssociator B C D).map f = (by
+      rw [inverseAssociator_obj, inverseAssociator_obj]
+      exact ((f.1, f.2.1), f.2.2)) := by
   unfold inverseAssociator
   rfl
 
-/-- Left rebracketing reassociates the three component 2-morphisms. -/
-@[simp]
-theorem inverseAssociator_map₂ {a b : B × (C × D)} {f g : a ⟶ b} (η : f ⟶ g) :
-    (inverseAssociator B C D).map₂ η = ((η.1, η.2.1), η.2.2) := by
+/-- The mapped arrow, transported into the explicit product hom-category, has the
+component formula needed to transport dependent 2-cell endpoints. -/
+theorem inverseAssociator_map_normalized {a b : B × (C × D)} (f : a ⟶ b) :
+    (show ((a.1, a.2.1), a.2.2) ⟶ ((b.1, b.2.1), b.2.2) from by
+      simpa only [inverseAssociator_obj] using (inverseAssociator B C D).map f) =
+        ((f.1, f.2.1), f.2.2) := by
   unfold inverseAssociator
+  rfl
+
+/-- Transport the inverse image hom-category as a whole, retaining its dependent
+arrow and 2-cell data. -/
+def inverseAssociatorHomTransport (a b : B × (C × D)) :
+    ((inverseAssociator B C D).obj a ⟶ (inverseAssociator B C D).obj b) ⥤
+      (((a.1, a.2.1), a.2.2) ⟶ ((b.1, b.2.1), b.2.2)) := by
+  rw [inverseAssociator_obj B C D a, inverseAssociator_obj B C D b]
+  exact 𝟭 _
+
+/-- The inverse coherent hom transport sends a mapped arrow to its components. -/
+theorem inverseAssociatorHomTransport_obj_map {a b : B × (C × D)} (f : a ⟶ b) :
+    (inverseAssociatorHomTransport B C D a b).obj ((inverseAssociator B C D).map f) =
+      ((f.1, f.2.1), f.2.2) := by
+  unfold inverseAssociatorHomTransport inverseAssociator
+  rfl
+
+/-- Left rebracketing reassociates the three component 2-morphisms, using the public
+object and arrow equations to transport their source and target. -/
+theorem inverseAssociator_map₂ {a b : B × (C × D)} {f g : a ⟶ b} (η : f ⟶ g) :
+    (show ((f.1, f.2.1), f.2.2) ⟶ ((g.1, g.2.1), g.2.2) from by
+      simpa only [inverseAssociatorHomTransport_obj_map] using
+        (inverseAssociatorHomTransport B C D a b).map
+          ((inverseAssociator B C D).map₂ η)) = ((η.1, η.2.1), η.2.2) := by
+  unfold inverseAssociatorHomTransport inverseAssociator
   rfl
 
 /-- Componentwise extensionality used by the product-reassociation equations below.
