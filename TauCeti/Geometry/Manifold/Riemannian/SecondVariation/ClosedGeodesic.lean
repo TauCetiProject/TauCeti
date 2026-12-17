@@ -16,29 +16,23 @@ public import TauCeti.Topology.Homotopy.Homotopic.With
 import TauCeti.Topology.Path.Basic
 
 /-!
-# Second-variation contradiction for a minimizing closed geodesic
+# Second-variation contradiction from a parallel normal field
 
 This file combines the negative index-form direction of
 `TauCeti.Geometry.Manifold.Riemannian.IndexForm.Negative` with the second variation of length
-of a smoothly closed geodesic from TauCeti.  The resulting conditional
-contradiction is the closed-geodesic second-variation step: a nonconstant closed geodesic which is
-a local length minimizer in its free homotopy class cannot carry a nonzero periodic parallel
-normal field when the sectional curvature is positive.
+of a smoothly closed geodesic from TauCeti. The resulting conditional contradiction is the
+closed-geodesic second-variation step: a nonconstant geodesic with a nonzero parallel normal field
+cannot have its exponential variation locally minimal in length when the sectional curvature is
+positive. The homotopy and shortest-loop results add closedness and endpoint periodicity.
 
 ## Main results
 
-* `TauCeti.Manifold.exponentialVariation_apply_eq_of_endpoint` (in
-  `Geodesic/Exponential/Variation.lean`): a field periodic at the endpoints
-  (`hVend : hγ1 ▸ V 1 = V 0` along `hγ1 : γ 1 = γ 0`) has an exponential variation whose curves
-  are all closed loops.
-* `TauCeti.loopOfClosedCurve` (in `Topology/Circle/Loop.lean`): a closed curve on `[0, 1]` as a
-  free loop `C(Circle, M)`.
 * `TauCeti.Manifold.eventually_joined_exponentialVariation`: for small `s`, the closed loop
   of the exponential variation `F s` is joined to the loop of `γ` in `C(Circle, M)`, i.e. the
   exponential variation is a free homotopy through closed loops.  This is what turns local length
   minimality in the free homotopy class into the length inequality required by the second variation.
 * `TauCeti.Manifold.false_of_isLocalMin_of_parallel_periodic_normal`: the contradiction for a
-  closed geodesic with a periodic parallel normal field, assuming the exponential variation has a
+  nonconstant geodesic with a parallel normal field, assuming the exponential variation has a
   local minimum of length at `s = 0`.
 * `TauCeti.Manifold.false_of_freeLoop_length_min`: the contradiction from the shortest-loop
   minimizer hypothesis itself: `γ` is no longer than every free loop in its free homotopy class,
@@ -46,14 +40,16 @@ normal field when the sectional curvature is positive.
 
 ## Conventions on hypotheses
 
-* `hγ : IsGeodesicCurve I γ` is an all-time geodesic, `hγ1 : γ 1 = γ 0` is closedness where the
-  loop and homotopy results need it, and `hvelne : ∀ t, curveVelocity I γ t ≠ 0` is nonconstancy.
+* `hγ : IsGeodesicCurve I γ` is an all-time geodesic and `hvelne : ∀ t, curveVelocity I γ t ≠ 0`
+  is nonconstancy. Closedness `hγ1 : γ 1 = γ 0` and endpoint periodicity `hVend` are used only by
+  the homotopy and free-loop results, not by `false_of_isLocalMin_of_parallel_periodic_normal`.
 * `V : ∀ t, TangentSpace I (γ t)` is a global field along `γ`, smooth to order `3` (order `3` is
   all that the second variation needs; `C^∞` suffices), parallel (`alongCurve ... = 0`), normal to
-  the velocity, nowhere zero, and periodic at the endpoints in the dependent tangent-space sense
-  `hVend : hγ1 ▸ V 1 = V 0`.  Here `hγ1 ▸ V 1` transports `V 1 ∈ TangentSpace I (γ 1)` along
-  `hγ1 : γ 1 = γ 0` to `TangentSpace I (γ 0)`; equivalently, `V` is periodic in the total space of
-  the tangent bundle: `TotalSpace.mk' E (γ 0) (V 0) = TotalSpace.mk' E (γ 1) (V 1)`.
+  the velocity, and nowhere zero. For the homotopy and free-loop results it is additionally
+  endpoint-periodic in the dependent tangent-space sense `hVend : hγ1 ▸ V 1 = V 0`, where
+  `hγ1 ▸ V 1` transports `V 1 ∈ TangentSpace I (γ 1)` along `hγ1 : γ 1 = γ 0` to
+  `TangentSpace I (γ 0)`; equivalently, `V` is periodic in the total space of the tangent bundle:
+  `TotalSpace.mk' E (γ 0) (V 0) = TotalSpace.mk' E (γ 1) (V 1)`.
 * `hK` is positivity of the sectional curvature on every linearly independent pair of tangent
   vectors, in the curvature convention of `TauCeti.Manifold.indexForm`.
 
@@ -245,23 +241,15 @@ private lemma sub_starProjection_eq_of_inner_eq_zero
     zero_div, zero_smul, sub_zero]
 
 open TauCeti.Manifold in
-/-- **The second-variation contradiction for a minimizing closed geodesic.**
+/-- **The second-variation contradiction for a nonconstant geodesic with a parallel normal field.**
 
 Let `γ : ℝ → M` be a nonconstant all-time geodesic (`hγ`) with nowhere-zero velocity (`hvelne`).
 Let `V` be a parallel normal field along `γ`, smooth to order `3` (in fact `C³` is all the second
 variation needs; `C^∞` or any higher order suffices), and nowhere zero.  If the sectional
 curvature is positive on every linearly independent pair of tangent vectors (`hK`), and the
 exponential variation `F s t = exp_{γ t}(s • V t)` has a local minimum of length at `s = 0`
-(`hmin`), then `False`.
-
-The proof applies
-`indexForm_sub_starProjection_nonneg_of_isLocalMin_pathELength_exponentialVariation` to the
-exponential variation to obtain `0 ≤ indexForm I γ V V 0 1` (the field is normal, so its normal
-part is itself), and contradicts `TauCeti.Manifold.indexForm_neg_of_parallel_normal`.
-
-Closedness, matching velocity lifts and endpoint periodicity of `V` are not used by this theorem;
-they enter only through the homotopy results below.  The smoothness hypothesis `hVsmooth` is
-global `C³`; the parallel, normal and nonzero hypotheses are global as well. -/
+(`hmin`), then `False`. The smoothness hypothesis `hVsmooth` is global `C³`; the parallel, normal
+and nonzero hypotheses are global as well. -/
 theorem false_of_isLocalMin_of_parallel_periodic_normal
     {γ : ℝ → M} {V : ∀ t, TangentSpace I (γ t)}
     (hγ : TauCeti.Manifold.IsGeodesicCurve I γ)
@@ -276,6 +264,9 @@ theorem false_of_isLocalMin_of_parallel_periodic_normal
     (hmin : IsLocalMin (fun s ↦ Manifold.pathELength I
       (TauCeti.Manifold.exponentialVariation I γ V s) 0 1) 0) :
     False := by
+  -- The exponential variation gives `0 ≤ indexForm I γ V V 0 1`, since `V` is normal and
+  -- `hmin` is a local minimality assumption; `indexForm_neg_of_parallel_normal` gives the
+  -- opposite inequality.
   -- Since `V` is normal, its normal part is `V` itself.
   have hproj := sub_starProjection_eq_of_inner_eq_zero (γ := γ) (V := V) hVnormal
   have hγIoo : TauCeti.Manifold.IsGeodesicCurveOn I γ (Ioo (0 : ℝ) 1) :=
@@ -417,12 +408,8 @@ says that `γ` is no longer than every free loop in its free homotopy class: eve
 `eVariationOn (fun t : unitInterval => ℓ (unitToCircle t)) univ`.  This is the form produced by a
 shortest-loop minimizer in a free homotopy class.
 
-The exponential variation `F s` is a closed loop for all `s` and is freely homotopic to `γ` for
-small `s` by `eventually_joined_exponentialVariation`; since it is `C³` on `[0, 1]`, its total
-variation equals its Riemannian path length (`TauCeti.Manifold.eVariationOn_eq_pathELength`), so
-`hmin` gives `pathELength I γ 0 1 ≤ pathELength I (F s) 0 1` near `0`, and the result follows from
-`false_of_length_le_of_parallel_periodic_normal`.  The `hγcont` hypothesis is `ContinuousOn γ
-(Icc 0 1)`; for a geodesic it is `hγ.contMDiff.continuous.continuousOn`. -/
+This is the length-minimality form of the contradiction; the hypothesis `hγcont` is
+`ContinuousOn γ (Icc 0 1)`. -/
 theorem false_of_freeLoop_length_min
     {γ : ℝ → M} {V : ∀ t, TangentSpace I (γ t)}
     (hγ : TauCeti.Manifold.IsGeodesicCurve I γ)
@@ -442,6 +429,8 @@ theorem false_of_freeLoop_length_min
       Manifold.pathELength I γ 0 1 ≤
         eVariationOn (fun t : unitInterval => ℓ (TauCeti.unitToCircle t)) univ) :
     False := by
+  -- For small `s`, `F s` is a closed loop freely homotopic to `γ`, and its total variation
+  -- equals its Riemannian path length; `hmin` then gives the path-length inequality.
   refine false_of_length_le_of_parallel_periodic_normal hγ hvelne hVsmooth
     hVpar hVnormal hVne hK ?_
   filter_upwards [eventually_pathELength_le_eVariationOn_exponentialVariation hγcont hγ1

@@ -29,7 +29,7 @@ multiples use `Continuous.smul_totalSpace`), and a function with
 closed support inside an open set multiplies a section continuous on that set into a globally
 continuous section (`ContinuousOn.smul_section_of_tsupport`). For global continuity of
 fibrewise sums and differences along a varying base map from another space, use
-`Continuous.add_totalSpace` and `Continuous.sub_totalSpace`.
+`Continuous.add_totalSpace`, `Continuous.sub_totalSpace` and `Continuous.sum_totalSpace`.
 The continuous sections form `TauCeti.VectorBundle.continuousSectionsSubmodule`.
 
 A linear trivialization reconstructs a section from arbitrary model coordinates by

@@ -62,6 +62,14 @@ only the interval values of the section; any endpoint where the section vanishes
   exponential map.
 * `TauCeti.Manifold.contMDiffAt_exponentialVariation_zero`: its joint regularity along the
   central curve.
+* `TauCeti.Manifold.exponentialVariation_apply_eq_of_endpoint`: an endpoint-periodic field has
+  an exponential variation whose curves are closed loops.
+* `TauCeti.Manifold.eventually_forall_smul_mem_expDomain` and
+  `TauCeti.Manifold.eventually_forall_unitInterval_smul_mem_expDomain`: scaled field values stay
+  in the exponential domain for all small parameters, uniformly on an interval (and on a unit
+  interval in the factor).
+* `TauCeti.Manifold.contMDiffOn_exponentialVariation_of_mem_expDomain`: a fixed slice of the
+  exponential variation is `C³` on `[0, 1]` when its scaled values stay in the exponential domain.
 * `TauCeti.Manifold.isGeodesicCurveOnFrom_exponentialVariation`: its transverse curves are the
   geodesics leaving the curve with the velocities given by the field.
 * `TauCeti.Manifold.acceleration_exponentialVariation_zero`: its transverse curves have zero

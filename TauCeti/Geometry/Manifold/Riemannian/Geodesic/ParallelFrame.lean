@@ -46,6 +46,10 @@ inside the geodesic's parameter domain. Restarting at `τ` locally identifies th
   `TauCeti.Manifold.IsGeodesicCurve.exists_parallel_inner_eq` and
   `TauCeti.Manifold.IsGeodesicCurve.exists_parallel_orthonormalBasis`: the corresponding
   results on the whole real line for an all-time geodesic.
+* `TauCeti.Manifold.IsGeodesicCurve.inner_eq_of_parallel`: the inner product of two smooth
+  parallel fields along an all-time geodesic is constant.
+* `TauCeti.Manifold.IsGeodesicCurve.curveVelocity_smooth_parallel`: the velocity field of a
+  geodesic is smooth and parallel.
 
 ## References
 

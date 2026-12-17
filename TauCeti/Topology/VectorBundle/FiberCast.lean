@@ -6,8 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Data.Bundle
-public import Mathlib.Analysis.InnerProductSpace.Basic
-public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Topology.Algebra.Module.Equiv.Basic
 
 /-!
@@ -29,8 +27,6 @@ with the same values. It is the identity for `rfl` and is compatible with invers
 * `TauCeti.mk_fiberCast`: `TauCeti.fiberCast` does not move points of the total space.
 * `TauCeti.fiberCast_apply_eq`: `TauCeti.fiberCast` acts on a vector by transport along the
   equality.
-* `TauCeti.inner_cast` and `TauCeti.cast_orthonormalBasis_apply`: transporting inner products
-  and orthonormal bases along an equality of base points.
 -/
 
 public section
@@ -82,26 +78,5 @@ theorem fiberCast_trans {a b c : X} (h : a = b) (h' : b = c) :
     (fiberCast (R := R) (E := E) h).trans (fiberCast h') = fiberCast (h.trans h') := by
   subst h h'
   rfl
-
-section InnerProduct
-
-variable {X : Type*} {E : X → Type*} [∀ x, NormedAddCommGroup (E x)]
-  [∀ x, InnerProductSpace ℝ (E x)]
-
-/-- Transporting two vectors along an equality of base points preserves their inner product. -/
-theorem inner_cast {x y : X} (h : x = y) (u v : E x) :
-    inner ℝ (h ▸ u : E y) (h ▸ v : E y) = inner ℝ u v := by
-  cases h
-  rfl
-
-/-- Transporting an orthonormal basis along an equality of base points commutes with applying it
-to a basis vector. -/
-theorem cast_orthonormalBasis_apply {m : ℕ} {x y : X} (h : x = y)
-    (b : OrthonormalBasis (Fin m) ℝ (E x)) (i : Fin m) :
-    (h ▸ b : OrthonormalBasis (Fin m) ℝ (E y)) i = (h ▸ b i : E y) := by
-  cases h
-  rfl
-
-end InnerProduct
 
 end TauCeti

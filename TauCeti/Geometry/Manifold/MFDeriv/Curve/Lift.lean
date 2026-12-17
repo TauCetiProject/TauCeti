@@ -44,6 +44,8 @@ characterizes the next order of differentiability of the original curve.
   through the source of an extended chart lies in the source of the tangent-bundle chart over it.
 * `TauCeti.Manifold.curveVelocityLift_eq_of_mdifferentiableAt_if_le`: two real curves meeting at
   `c`, whose concatenation at `c` is differentiable there, have the same velocity at `c`.
+* `TauCeti.Manifold.curveVelocity_cast_eq_of_curveVelocityLift_eq`: equality of the velocity
+  lifts at `0` and `1` gives endpoint matching of the velocities.
 -/
 
 public section

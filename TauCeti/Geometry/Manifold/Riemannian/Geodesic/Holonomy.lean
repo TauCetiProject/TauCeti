@@ -13,6 +13,7 @@ import TauCeti.Topology.VectorBundle.Frame.Periodic
 import TauCeti.Topology.VectorBundle.Smul
 import TauCeti.Topology.VectorBundle.Section
 import TauCeti.Topology.VectorBundle.FiberCast
+import TauCeti.Analysis.InnerProductSpace.Cast
 
 /-!
 # Holonomy of a closed geodesic
@@ -29,8 +30,10 @@ determinant is the orientation character of the tangent bundle along the loop
 (`IsGeodesicCurve.holonomy_det_neg_iff_orientationCharacter_eq_neg_one`), computed from the
 monodromy of the parallel frame.
 
-A geodesic velocity is parallel, so the holonomy fixes the velocity whenever the endpoint velocity
-lifts agree (`IsGeodesicCurve.holonomy_curveVelocity_of_endpoint`).
+A geodesic velocity is parallel, so the holonomy fixes the velocity when the transported endpoint
+velocity equals the initial velocity (`IsGeodesicCurve.holonomy_curveVelocity_of_endpoint`). The
+parallel-transport universal property is also packaged in the form
+`IsGeodesicCurve.exists_parallel_holonomy_apply_eq`.
 
 ## References
 
@@ -168,8 +171,25 @@ theorem IsGeodesicCurve.holonomy_apply_eq_parallel (hγ : IsGeodesicCurve I γ) 
       (TauCeti.inner_cast hper (P 1) (hγ.parallelFrameAt 1 i)).symm
     _ = inner ℝ (hper ▸ P 1) (b i) := by rw [hb i]
 
-/-- **The holonomy fixes the velocity in endpoint form.** Only the matching of the velocity lifts
-at the endpoints is needed, not global periodicity of the velocity. -/
+/-- The parallel-transport universal property of `hγ.holonomy hper`, packaged in the exact form
+consumed by `exists_parallel_normal_field_of_holonomy`: every initial tangent vector extends to a
+smooth parallel field `P` with `hγ.holonomy hper w = hper ▸ P 1`. -/
+theorem IsGeodesicCurve.exists_parallel_holonomy_apply_eq (hγ : IsGeodesicCurve I γ)
+    (hper : γ 1 = γ 0) :
+    ∀ w : TangentSpace I (γ 0), ∃ P : ∀ t, TangentSpace I (γ t),
+      P 0 = w ∧
+      (∀ t, ContMDiffAt 𝓘(ℝ) I.tangent ∞ (fun t ↦ TotalSpace.mk' E (γ t) (P t)) t ∧
+        alongCurve (leviCivitaConnection I M) γ P t = 0) ∧
+      hγ.holonomy hper w = hper ▸ P 1 := by
+  intro w
+  obtain ⟨P, hP0, hP⟩ := hγ.exists_parallel 0 w
+  refine ⟨P, hP0, hP, ?_⟩
+  rw [← hP0]
+  exact hγ.holonomy_apply_eq_parallel hper hP
+
+/-- **The holonomy fixes the velocity in endpoint form.** It suffices that the endpoint velocity
+`γ'(1)`, transported along `hper`, equals the initial velocity `γ'(0)`. For the velocity-lift form
+of the hypothesis, see `curveVelocity_cast_eq_of_curveVelocityLift_eq`. -/
 theorem IsGeodesicCurve.holonomy_curveVelocity_of_endpoint (hγ : IsGeodesicCurve I γ)
     (hper : γ 1 = γ 0)
     (hvel : hper ▸ curveVelocity I γ 1 = curveVelocity I γ 0) :

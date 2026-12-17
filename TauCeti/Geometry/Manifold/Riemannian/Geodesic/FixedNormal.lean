@@ -30,19 +30,10 @@ nonzero parallel normal field with matching endpoint values.
   `TauCeti.Manifold.exists_parallel_normal_field_of_holonomy_odd`: the even-dimensional
   orientation-preserving case (`det H > 0`) and the odd-dimensional orientation-reversing case
   (`det H < 0`), stated using only the sign of the determinant.
-* `TauCeti.Manifold.curveVelocity_cast_eq_of_curveVelocityLift_eq` (in
-  `MFDeriv/Curve/Lift.lean`): equality of the velocity lifts at the endpoints gives endpoint
-  matching of the velocities.
-* `TauCeti.Manifold.IsGeodesicCurve.exists_parallel_holonomy_apply_eq`: the parallel-transport
-  universal property of the holonomy isometry.
 * `TauCeti.Manifold.exists_parallel_normal_field_of_orientable_of_even` and
   `TauCeti.Manifold.exists_parallel_normal_field_of_odd_of_orientationCharacter_eq_neg_one`:
   the concrete closed-geodesic fixed-normal fields in the even-dimensional orientable and
   odd-dimensional orientation-reversing cases, with endpoint velocity matching.
-
-The determinant-sign arguments use `Unitary.det_eq_one_or_eq_neg_one` and
-`Unitary.det_coe_symm_linearIsometryEquiv` from
-`TauCeti.Analysis.InnerProductSpace.SpecialOrthogonal`.
 
 ## References
 
@@ -72,26 +63,13 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   [IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x)]
   {γ : ℝ → M}
 
-private theorem linearIsometryEquiv_det_eq_one_or_neg_one {F : Type*} [NormedAddCommGroup F]
-    [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] (H : F ≃ₗᵢ[ℝ] F) :
-    H.toLinearMap.det = 1 ∨ H.toLinearMap.det = -1 := by
-  have : CompleteSpace F := FiniteDimensional.completeSpace ℝ F
-  have h := Unitary.det_eq_one_or_eq_neg_one (Unitary.linearIsometryEquiv.symm H)
-  rw [Unitary.det_coe_symm_linearIsometryEquiv] at h
-  rw [LinearEquiv.coe_det] at h
-  exact h
-
 omit [I.Boundaryless] [T2Space M] in
 /-- **A fixed normal parallel field from holonomy.** Let `γ : ℝ → M` be an all-time geodesic with
 `γ 1 = γ 0` and nonzero velocity. Let `H` be a linear isometry of `TangentSpace I (γ 0)` which
 fixes the velocity `γ'(0)`, has determinant `(-1) ^ dim`, and is the parallel transport from `0`
 to `1` (in the sense that every initial vector extends to a smooth parallel field `P` with
 `H w = hγ1 ▸ P 1`). Then there is a smooth parallel normal field `V` along `γ` with `V t ≠ 0` for
-every `t` and `hγ1 ▸ V 1 = V 0`.
-
-The field `V` is the parallel extension of the fixed normal vector `v` at `t = 0`; it is parallel,
-so its norm and its inner product with the velocity are constant, and the endpoint condition
-follows from `H v = v`. -/
+every `t` and `hγ1 ▸ V 1 = V 0`. -/
 theorem exists_parallel_normal_field_of_holonomy
     (hγ : IsGeodesicCurve I γ) (hγ1 : γ 1 = γ 0)
     (H : TangentSpace I (γ 0) ≃ₗᵢ[ℝ] TangentSpace I (γ 0))
@@ -113,6 +91,8 @@ theorem exists_parallel_normal_field_of_holonomy
   obtain ⟨v, hv0, hvorth, hHv⟩ :=
     LinearIsometryEquiv.exists_ne_zero_inner_eq_zero_apply_eq_self hvelne hHvel hHdet
   obtain ⟨V, hV0, hVpar, hHV⟩ := hHpar v
+  -- `V` is the parallel extension of `v`; its norm and its inner product with the velocity are
+  -- constant, and `H v = v` gives the endpoint condition.
   -- The squared norm of `V` is constant and positive, so `V` never vanishes.
   have hself : ∀ t, inner ℝ (V t) (V t) = inner ℝ v v := by
     intro t
@@ -137,9 +117,10 @@ theorem exists_parallel_normal_field_of_holonomy
     by rw [hHV.symm, hHv, hV0]⟩
 
 omit [I.Boundaryless] [T2Space M] in
-/-- **Fixed normal parallel field: even-dimensional orientation-preserving case.** If the
-dimension is even and the holonomy isometry `H` has positive determinant, then the hypotheses of
-`exists_parallel_normal_field_of_holonomy` hold. -/
+/-- **Fixed normal parallel field: even-dimensional orientation-preserving case.** If `γ` is a
+geodesic with `γ 1 = γ 0` and nonzero initial velocity, `H` is a parallel-transport isometry fixing
+the velocity with positive determinant, and the dimension is even, then there is a smooth
+nowhere-zero parallel normal field `V` with `hγ1 ▸ V 1 = V 0`. -/
 theorem exists_parallel_normal_field_of_holonomy_even
     (hγ : IsGeodesicCurve I γ) (hγ1 : γ 1 = γ 0)
     (H : TangentSpace I (γ 0) ≃ₗᵢ[ℝ] TangentSpace I (γ 0))
@@ -163,15 +144,16 @@ theorem exists_parallel_normal_field_of_holonomy_even
     rwa [TauCeti.finrank_tangentSpace]
   refine exists_parallel_normal_field_of_holonomy hγ hγ1 H hHvel hvelne ?_ hHpar
   have hdet : H.toLinearMap.det = 1 := by
-    rcases linearIsometryEquiv_det_eq_one_or_neg_one H with h | h
+    rcases LinearIsometryEquiv.det_eq_one_or_neg_one H with h | h
     · exact h
     · linarith
   rw [hdet, heven'.neg_one_pow]
 
 omit [I.Boundaryless] [T2Space M] in
-/-- **Fixed normal parallel field: odd-dimensional orientation-reversing case.** If the dimension
-is odd and the holonomy isometry `H` has negative determinant, then the hypotheses of
-`exists_parallel_normal_field_of_holonomy` hold. -/
+/-- **Fixed normal parallel field: odd-dimensional orientation-reversing case.** If `γ` is a
+geodesic with `γ 1 = γ 0` and nonzero initial velocity, `H` is a parallel-transport isometry fixing
+the velocity with negative determinant, and the dimension is odd, then there is a smooth
+nowhere-zero parallel normal field `V` with `hγ1 ▸ V 1 = V 0`. -/
 theorem exists_parallel_normal_field_of_holonomy_odd
     (hγ : IsGeodesicCurve I γ) (hγ1 : γ 1 = γ 0)
     (H : TangentSpace I (γ 0) ≃ₗᵢ[ℝ] TangentSpace I (γ 0))
@@ -195,7 +177,7 @@ theorem exists_parallel_normal_field_of_holonomy_odd
     rwa [TauCeti.finrank_tangentSpace]
   refine exists_parallel_normal_field_of_holonomy hγ hγ1 H hHvel hvelne ?_ hHpar
   have hdet : H.toLinearMap.det = -1 := by
-    rcases linearIsometryEquiv_det_eq_one_or_neg_one H with h | h
+    rcases LinearIsometryEquiv.det_eq_one_or_neg_one H with h | h
     · linarith
     · exact h
   rw [hdet, hodd'.neg_one_pow]
@@ -212,22 +194,6 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
   {γ : ℝ → M}
 
 /-! ### Compatibility with the closed second-variation theorem -/
-
-/-- The parallel-transport universal property of `hγ.holonomy hper`, packaged in the exact form
-consumed by `exists_parallel_normal_field_of_holonomy`: every initial tangent vector extends to a
-smooth parallel field `P` with `hγ.holonomy hper w = hper ▸ P 1`. -/
-theorem IsGeodesicCurve.exists_parallel_holonomy_apply_eq (hγ : IsGeodesicCurve I γ)
-    (hper : γ 1 = γ 0) :
-    ∀ w : TangentSpace I (γ 0), ∃ P : ∀ t, TangentSpace I (γ t),
-      P 0 = w ∧
-      (∀ t, ContMDiffAt 𝓘(ℝ) I.tangent ∞ (fun t ↦ TotalSpace.mk' E (γ t) (P t)) t ∧
-        alongCurve (leviCivitaConnection I M) γ P t = 0) ∧
-      hγ.holonomy hper w = hper ▸ P 1 := by
-  intro w
-  obtain ⟨P, hP0, hP⟩ := hγ.exists_parallel 0 w
-  refine ⟨P, hP0, hP, ?_⟩
-  rw [← hP0]
-  exact hγ.holonomy_apply_eq_parallel hper hP
 
 /-- **Fixed normal parallel field: even-dimensional orientable case.** If `M` is orientable, `γ`
 is closed, the velocity lifts at the endpoints agree and the initial velocity is nonzero, and the

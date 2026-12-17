@@ -29,6 +29,7 @@ on the torus `S¹ × S¹` winding `p` times around the first circle and `q` time
 
 * `TauCeti.unitToCircle`: the standard quotient `C(I, Circle)`, `t ↦ Circle.exp (2 * π * t)`.
 * `Path.toCircle`: a loop, read as a map from the unit circle.
+* `TauCeti.loopOfClosedCurve`: the free loop of a closed curve on `[0, 1]`.
 * `ContinuousMap.toBasedLoop`: the loop `t ↦ f(e^{2πit})` at `f 1` of a circle map `f`, a right
   inverse of `Path.toCircle` (`ContinuousMap.toBasedLoop_toCircle`).
 * `TauCeti.circleRotationGenLoop`: the loop of rotations `t ↦ (z ↦ z * exp (2πit))` of the circle,
@@ -48,6 +49,10 @@ on the torus `S¹ × S¹` winding `p` times around the first circle and `q` time
   `unitToCircle` are equal.
 * `Path.toCircle_unitToCircle`, `Path.toCircle_exp`: `unitToCircle t = exp (2πit)` goes to `γ t`.
 * `Path.toCircle_one`: the point `1` goes to the base point.
+* `TauCeti.loopOfClosedCurve_unitToCircle`: `loopOfClosedCurve` evaluates to the curve on
+  `unitToCircle t`.
+* `TauCeti.eq_loopOfClosedCurve_of_eqOn_unitToCircle`: a free loop agreeing with a closed curve
+  on `unitToCircle` is its `loopOfClosedCurve`.
 -/
 
 public section
