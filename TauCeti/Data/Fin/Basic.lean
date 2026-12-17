@@ -50,6 +50,8 @@ with insertion `Fin.insertNth` are treated in `TauCeti.Data.Fin.PartialProd`,
 * `Fin.castLE_last`: the last index of an initial segment embeds as the specified endpoint.
 * `Fin.castAdd_ne_natAdd`, `Fin.natAdd_ne_castAdd`: the first `m` and the last `n` indices of
   `Fin (m + n)` are distinct.
+* `Fin.addNat_induction`: induction principle splitting `Fin (n + k)` into the indices below `k`
+  and the shifts `i.addNat k`.
 * `Fin.natAdd_comp_finProdFinEquiv_injective`: listing `Fin n × Fin k` as `Fin (n * k)` after
   the first `m` indices is injective.
 * `Fin.castSucc_add_one_of_ne_last`, `Fin.castSucc_sub_one_of_ne_zero`: how `Fin.castSucc`
@@ -205,6 +207,15 @@ theorem castAdd_ne_natAdd {m n : ℕ} (i : Fin m) (j : Fin n) : castAdd n i ≠ 
 @[simp]
 theorem natAdd_ne_castAdd {m n : ℕ} (i : Fin m) (j : Fin n) : natAdd m j ≠ castAdd n i :=
   (castAdd_ne_natAdd i j).symm
+
+/-- Induction principle for `Fin (n + k)`: a property of its elements holds for all of them once
+it holds for those below `k` and for the shifts `i.addNat k` of the elements `i` of `Fin n`. -/
+theorem addNat_induction {n k : ℕ} {motive : Fin (n + k) → Prop}
+    (hlt : ∀ j : Fin (n + k), (j : ℕ) < k → motive j)
+    (haddNat : ∀ i : Fin n, motive (i.addNat k)) (j : Fin (n + k)) : motive j := by
+  by_cases hj : (j : ℕ) < k
+  · exact hlt j hj
+  · simpa only [addNat_subNat] using haddNat (j.subNat k (not_lt.mp hj))
 
 /-- Listing the pairs of `Fin n × Fin k` as `Fin (n * k)` after the first `m` indices of
 `Fin (m + n * k)` is injective. -/

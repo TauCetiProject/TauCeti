@@ -25,6 +25,9 @@ of the 2-cartesian square identifying `G × X` with `X ×_{[X/G]} X` (Stacks, Le
 `pt ×_{BG} pt` has fibre the discrete category on the sections of `G`
 (`ModObj.actionQuotient.twoFiberProductFiberEquivalenceOfUnique`).
 
+The morphisms between the images of two points under the projection are described in the same way,
+compatibly with composition (`ModObj.actionQuotient.πHomEquiv`).
+
 ## References
 
 * [Stacks Project, Lemma 78.22.2 (04M9)](https://stacks.math.columbia.edu/tag/04M9)
@@ -113,6 +116,35 @@ theorem πIsoEquiv_symm_apply_hom (x y : T ⟶ X) (g : {g : T ⟶ G // g • x =
     ((πIsoEquiv J x y).symm g).hom =
       (πAppIso J x).hom ≫ (homEquiv J x y).symm g ≫ (πAppIso J y).inv :=
   (rfl)
+
+/-- The image of a point `x : T ⟶ X` in `[X/G]`. -/
+abbrev πObj (x : T ⟶ X) : (actionQuotient G X J).obj (.mk (op T)) :=
+  ((π J (G := G)).app (.mk (op T))).toFunctor.obj ((discreteObjEquiv T).symm x)
+
+/-- The morphisms between the images of two points `x y : T ⟶ X` in `[X/G]` are the points `g` of
+`G` with `g • x = y`. -/
+def πHomEquiv (x y : T ⟶ X) :
+    (πObj J (G := G) x ⟶ πObj J y) ≃ {g : T ⟶ G // g • x = y} :=
+  ((πAppIso J x).homCongr (πAppIso J y)).trans (homEquiv J x y)
+
+/-- On isomorphisms, `πHomEquiv` is `πIsoEquiv`. -/
+lemma πHomEquiv_hom (x y : T ⟶ X) (e : πObj J (G := G) x ≅ πObj J y) :
+    πHomEquiv J x y e.hom = πIsoEquiv J x y e :=
+  (πIsoEquiv_apply J x y e).symm
+
+/-- Composition corresponds to multiplication in the opposite order. -/
+@[simp]
+lemma πHomEquiv_comp {x y z : T ⟶ X} (φ : πObj J (G := G) x ⟶ πObj J y)
+    (ψ : πObj J (G := G) y ⟶ πObj J z) :
+    (πHomEquiv J x z (φ ≫ ψ)).val = (πHomEquiv J y z ψ).val * (πHomEquiv J x y φ).val := by
+  simp only [πHomEquiv, Equiv.trans_apply, Iso.homCongr_apply, ← homEquiv_comp,
+    Category.assoc, Iso.hom_inv_id_assoc]
+
+/-- Identities correspond to the unit. -/
+@[simp]
+lemma πHomEquiv_id (x : T ⟶ X) : (πHomEquiv J x x (𝟙 (πObj J (G := G) x))).val = 1 := by
+  simp only [πHomEquiv, Equiv.trans_apply, Iso.homCongr_apply, Category.id_comp, Iso.inv_hom_id,
+    homEquiv_id]
 
 /-- The section of `G` labelling an object `(x, y, e)` of the fibre of `X ×_{[X/G]} X`: the
 section `g` with `g • x = y` corresponding to `e`. -/
