@@ -50,6 +50,8 @@ theorems take the degree and continuation equations as hypotheses, and the bundl
 * `TauCeti.continuationMap_kronecker`, `TauCeti.continuationMap_matMul`: the Kronecker matrix
   induces the identity and the matrix product induces the composite.
 * `TauCeti.continuationMap_diagonal`: a diagonal matrix `v` induces `α ⊗ x ↦ (α · v x) ⊗ x`.
+* `TauCeti.continuationMap_self_eq_vecMul`: on functions to `A` itself, the continuation map is
+  the product of row vectors with the matrix.
 * `TauCeti.continuation_kronecker`, `TauCeti.continuation_matMul`: the Kronecker matrix and the
   matrix product satisfy the continuation equation.
 * `TauCeti.continuation_iff_map`: the continuation equation in matrix form,
@@ -198,6 +200,20 @@ theorem continuationMap_matMul (F : Matrix P Q A) (G : Matrix Q S A) :
   exact Finset.sum_comm
 
 end MapMatrix
+
+section Self
+
+variable {R : Type uR} {A : Type uA} [CommSemiring R] [Semiring A] [Module R A]
+  [SMulCommClass R Aᵐᵒᵖ A] {P : Type uP} {Q : Type uQ} [Fintype P]
+
+/-- On functions to the coefficient ring itself, the continuation map of a matrix is the product
+of row vectors with the matrix. -/
+theorem continuationMap_self_eq_vecMul (G : Matrix P Q A) (φ : P → A) :
+    continuationMap R A G φ = Matrix.vecMul φ G :=
+  funext fun q => (continuationMap_apply G φ q).trans <| by
+    simp only [op_smul_eq_mul, Matrix.vecMul, dotProduct]
+
+end Self
 
 section Properties
 

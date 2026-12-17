@@ -118,11 +118,11 @@ instance contractibleSpace_sphere (E : Type*) [NormedAddCommGroup E] [NormedSpac
       induction n with
       | zero =>
         have h0 := congrArg (· 0) hf
-        simp only [rightShift_apply_zero, coeFn_smul, Pi.smul_apply] at h0
+        simp only [rightShift_apply_zero, FunLike.coe_smul, Pi.smul_apply] at h0
         simpa [hc.ne] using h0.symm
       | succ n ih =>
         have hn := congrArg (· (n + 1)) hf
-        simp only [rightShift_apply_succ, coeFn_smul, Pi.smul_apply, ih, coeFn_zero,
+        simp only [rightShift_apply_succ, FunLike.coe_smul, Pi.smul_apply, ih, FunLike.coe_zero,
           Pi.zero_apply] at hn
         simpa [hc.ne] using hn.symm
     · exact rightShift_injective ℝ E p (by rw [hf, zero_smul, map_zero])

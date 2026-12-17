@@ -217,6 +217,17 @@ theorem mem_vertices_of_append_mem {t : PlaneTree α} {u v : List ℕ}
   rw [mem_vertices_iff_isSome_fringe?, fringe?_append] at h
   exact mem_vertices_iff_isSome_fringe?.2 (Option.isSome_of_isSome_bind h)
 
+/-- A prefix of a vertex is a vertex. -/
+theorem take_mem_vertices {t : PlaneTree α} {u : List ℕ} (hu : u ∈ t.vertices) (k : ℕ) :
+    u.take k ∈ t.vertices :=
+  mem_vertices_of_append_mem (v := u.drop k) (by rwa [List.take_append_drop])
+
+/-- The parent of a vertex is a vertex. -/
+theorem dropLast_mem_vertices {t : PlaneTree α} {u : List ℕ} (hu : u ∈ t.vertices) :
+    u.dropLast ∈ t.vertices := by
+  rw [List.dropLast_eq_take]
+  exact take_mem_vertices hu _
+
 /-- A fringe subtree has at most as many vertices as the whole tree. -/
 theorem size_le_size_of_fringe?_eq_some {t s : PlaneTree α} {u : List ℕ}
     (h : t.fringe? u = some s) : s.size ≤ t.size := by

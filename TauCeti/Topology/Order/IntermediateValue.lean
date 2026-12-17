@@ -38,6 +38,9 @@ uniform order statements:
 * `ContinuousOn.nonneg_or_nonpos_of_monotoneOn_abs` and its antitone counterpart: a continuous
   function whose absolute value is monotone on a preconnected subset of a linearly ordered space
   has constant weak sign.
+* `ContinuousOn.forall_eq_mul_or_forall_eq_neg_mul_of_abs_eq_mul`: a continuous function with
+  `|g x| = k * x` on a preconnected set is `x ↦ k * x` on the whole set or `x ↦ -k * x` on the
+  whole set.
 * `IsPreconnected.subsingleton_of_interior_eq_empty`: a preconnected subset of a linearly ordered
   space with empty interior has at most one point.
 * `IsPreconnected.subsingleton_image_of_interior_eq_empty`: a continuous function on `s` with values
@@ -270,6 +273,23 @@ theorem ContinuousOn.nonneg_or_nonpos_of_antitoneOn_abs
     (hm : AntitoneOn (fun x ↦ |g x|) s) :
     (∀ x ∈ s, 0 ≤ g x) ∨ (∀ x ∈ s, g x ≤ 0) :=
   ContinuousOn.nonneg_or_nonpos_of_monotoneOn_abs (X := Xᵒᵈ) hg hs hm.dual_left
+
+/-- A continuous function `g` on a preconnected set `s` with `|g x| = k * x` for `x ∈ s` is the
+linear function `x ↦ k * x` on all of `s` or `x ↦ -k * x` on all of `s`. -/
+theorem ContinuousOn.forall_eq_mul_or_forall_eq_neg_mul_of_abs_eq_mul
+    {R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R] [TopologicalSpace R]
+    [OrderClosedTopology R] {s : Set R} {g : R → R} {k : R} (hg : ContinuousOn g s)
+    (hs : IsPreconnected s) (h : ∀ x ∈ s, |g x| = k * x) :
+    (∀ x ∈ s, g x = k * x) ∨ ∀ x ∈ s, g x = -k * x := by
+  have hsign : (∀ x ∈ s, 0 ≤ g x) ∨ ∀ x ∈ s, g x ≤ 0 := by
+    rcases le_total 0 k with hk | hk
+    · refine hg.nonneg_or_nonpos_of_monotoneOn_abs hs fun x hx y hy hxy ↦ ?_
+      simpa only [h x hx, h y hy] using mul_le_mul_of_nonneg_left hxy hk
+    · refine hg.nonneg_or_nonpos_of_antitoneOn_abs hs fun x hx y hy hxy ↦ ?_
+      simpa only [h x hx, h y hy] using mul_le_mul_of_nonpos_left hxy hk
+  refine hsign.imp (fun hg0 x hx ↦ ?_) fun hg0 x hx ↦ ?_
+  · rw [← h x hx, abs_of_nonneg (hg0 x hx)]
+  · rw [neg_mul, ← h x hx, abs_of_nonpos (hg0 x hx), neg_neg]
 
 /-- A preconnected subset with empty interior of a linearly ordered space has at most one
 point. -/

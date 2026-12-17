@@ -32,8 +32,11 @@ products of the frame with its image under `γ`.
   split form and the Bessel basis.
 * `TauCeti.splitGram`, `TauCeti.middleGram`: the split Gram matrix attached to a middle block `T`,
   and the standard middle Gram matrix `diag(1_κ, -N)`.
-* `TauCeti.splitLevel`, `TauCeti.besselFloor`, `TauCeti.besselFrame`: the level, floor, and frame
-  functions on `BesselIndex ϱ κ`.
+* `TauCeti.splitLevel`, `TauCeti.besselFloor`, `TauCeti.splitFloor`, `TauCeti.oppositeSplitIndex`,
+  `TauCeti.besselFrame`: the level, floor, floor-preserving involution, and frame functions on
+  `SplitIndex ϱ μ` and `BesselIndex ϱ κ`.
+* `TauCeti.extend_floor_apply_e`, `TauCeti.extend_floor_apply_eStar`: zero-extension of a vector
+  supported on floors strictly above `a` vanishes at `e_a` and `e*_a`.
 * `TauCeti.besselSubframe`: the indices of the subframe `e₀, …, e_{i-1}, z` in the frame.
 * `Matrix.frameGram`: the frame Gram matrix of a matrix `γ` for the split form of `T`.
 * `TauCeti.besselU`, `TauCeti.frameFixingSubgroup`, `TauCeti.besselU0`,
@@ -91,7 +94,9 @@ products of the frame with its image under `γ`.
   `TauCeti.apply_inl_row_of_mem_floorFixingSubgroup`,
   `TauCeti.apply_eStar_of_mem_floorFixingSubgroup`: the rows at `e_a` and `e*_a` of an element of
   `H_l` are those of `1` for `a < l`; `TauCeti.apply_row_of_mem_floorFixingSubgroup`: for
-  `l ≤ ϱ`, so are all its rows of floor below `l`.
+  `l ≤ ϱ`, so are all its rows of floor below `l`;
+  `TauCeti.apply_eq_zero_of_mem_floorFixingSubgroup_of_not_le`: the `(i, j)` entry vanishes when
+  `splitFloor i < l ≤ splitFloor j`.
 * `TauCeti.mul_apply_z_eStar_eq_zero_of_mem_frameFixingSubgroup`,
   `TauCeti.apply_z_eStar_eq_zero_of_mem_frameFixingSubgroup`: for `T = diag(1_κ, -N)`, the entry
   at `(z, e*_b)` of a frame-fixing isometry is killed by `N`, and is `0` when `N` is not a zero
@@ -311,6 +316,52 @@ theorem le_splitFloor_iff_le_besselFloor {n : ℕ} (hn : n ≤ ϱ) (i : BesselIn
 theorem splitFloor_lt_iff_besselFloor_lt {n : ℕ} (hn : n ≤ ϱ) (i : BesselIndex ϱ κ) :
     splitFloor i < n ↔ besselFloor i < n := by
   rw [← not_le, ← not_le, le_splitFloor_iff_le_besselFloor hn]
+
+/-- The floor-preserving involution on `SplitIndex ϱ μ` swapping each hyperbolic pair `e_b` and
+`e*_b` and fixing the middle block `μ`. -/
+def oppositeSplitIndex : SplitIndex ϱ μ → SplitIndex ϱ μ
+  | .inl b => .inr (.inr b)
+  | .inr (.inl j) => .inr (.inl j)
+  | .inr (.inr b) => .inl b
+
+@[simp] lemma oppositeSplitIndex_inl (b : Fin ϱ) :
+    oppositeSplitIndex (μ := μ) (.inl b) = .inr (.inr b) := (rfl)
+@[simp] lemma oppositeSplitIndex_middle (j : μ) :
+    oppositeSplitIndex (ϱ := ϱ) (.inr (.inl j)) = .inr (.inl j) := (rfl)
+@[simp] lemma oppositeSplitIndex_eStar (b : Fin ϱ) :
+    oppositeSplitIndex (μ := μ) (.inr (.inr b)) = .inl b := (rfl)
+
+/-- `TauCeti.oppositeSplitIndex` is an involution. -/
+theorem oppositeSplitIndex_involutive : Function.Involutive (oppositeSplitIndex (ϱ := ϱ) (μ := μ))
+  | .inl _ => rfl
+  | .inr (.inl _) => rfl
+  | .inr (.inr _) => rfl
+
+/-- Applying `TauCeti.oppositeSplitIndex` twice returns the original index. -/
+@[simp]
+theorem oppositeSplitIndex_oppositeSplitIndex (i : SplitIndex ϱ μ) :
+    oppositeSplitIndex (oppositeSplitIndex i) = i :=
+  oppositeSplitIndex_involutive i
+
+/-- `TauCeti.oppositeSplitIndex` preserves `TauCeti.splitFloor`. -/
+@[simp]
+theorem splitFloor_oppositeSplitIndex (i : SplitIndex ϱ μ) :
+    splitFloor (oppositeSplitIndex i) = splitFloor i := by
+  rcases i with _ | _ | _ <;> simp
+
+/-- Zero-extension of a vector supported on floors strictly above `a` vanishes at `e*_a`. -/
+theorem extend_floor_apply_eStar {R : Type*} [Zero R] (a : Fin ϱ)
+    (v : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → R) :
+    Function.extend Subtype.val v 0 (.inr (.inr a)) = 0 := by
+  rw [Function.extend_val_apply' (p := fun i : SplitIndex ϱ μ ↦ a + 1 ≤ splitFloor i) (by simp),
+    Pi.zero_apply]
+
+/-- Zero-extension of a vector supported on floors strictly above `a` vanishes at `e_a`. -/
+theorem extend_floor_apply_e {R : Type*} [Zero R] (a : Fin ϱ)
+    (v : {i : SplitIndex ϱ μ // a + 1 ≤ splitFloor i} → R) :
+    Function.extend Subtype.val v 0 (.inl a) = 0 := by
+  rw [Function.extend_val_apply' (p := fun i : SplitIndex ϱ μ ↦ a + 1 ≤ splitFloor i) (by simp),
+    Pi.zero_apply]
 
 /-- The indices of the frame `(e₀, …, e_{ϱ-1}, z)`. -/
 def besselFrame : Fin (ϱ + 1) → BesselIndex ϱ κ := Fin.snoc Sum.inl (BesselIndex.z ϱ κ)
@@ -980,6 +1031,21 @@ theorem apply_row_of_mem_floorFixingSubgroup {l : ℕ} (hl : l ≤ ϱ)
   · simp only [besselFloor_x] at hk; omega
   · simp only [besselFloor_z] at hk; omega
   · exact apply_eStar_of_mem_floorFixingSubgroup hs (by simpa using hk) j
+
+/-- For an element of `H_l`, the `(i, j)` entry vanishes whenever `¬ l ≤ splitFloor i` and
+`l ≤ splitFloor j`. -/
+theorem apply_eq_zero_of_mem_floorFixingSubgroup_of_not_le {l : ℕ}
+    {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ floorFixingSubgroup ϱ T l)
+    {i j : BesselIndex ϱ κ} (hi : ¬ l ≤ splitFloor i) (hj : l ≤ splitFloor j) :
+    ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i j = 0 := by
+  have hl : l ≤ ϱ := hj.trans <| by
+    rcases j with a | _ | a
+    · exact a.isLt.le
+    · exact le_rfl
+    · exact a.isLt.le
+  have hbf : besselFloor i < l := (splitFloor_lt_iff_besselFloor_lt hl i).1 (not_le.1 hi)
+  have hne : i ≠ j := fun h ↦ hi (h ▸ hj)
+  rw [apply_row_of_mem_floorFixingSubgroup hl hs hbf j, Matrix.one_apply_ne hne]
 
 end Entries
 

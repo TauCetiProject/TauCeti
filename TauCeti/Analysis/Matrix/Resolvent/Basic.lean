@@ -32,10 +32,15 @@ of the resolvent lie in the upper half-plane when `z` does. These deterministic 
 resolvent method for global spectral laws of random matrices: the bound keeps the resolvent and
 its entries under control in the upper half-plane, and the Ward identity converts sums of squared
 entries back into diagonal entries. The resolvent identities specialize Mathlib's
-`Matrix.inv_sub_inv`.
+`Matrix.inv_sub_inv`; for a scalar shift `Y - X = δ • 1` the identity reads
+`X⁻¹ - Y⁻¹ = δ • (Y⁻¹ * X⁻¹)`, and its trace form is
+`tr (X⁻¹ K) - tr (Y⁻¹ K) = δ tr (Y⁻¹ X⁻¹ K)`.
 
 ## Main results
 
+* `Matrix.inv_sub_inv_of_sub_eq_smul_one` and
+  `Matrix.trace_inv_mul_sub_trace_inv_mul_of_sub_eq_smul_one` — the first resolvent identity for a
+  scalar shift, and its trace form;
 * `Matrix.IsHermitian.inv_sub_smul_one_eq_conjStarAlgAut_diagonal` — the resolvent of a Hermitian
   matrix is conjugate, by the eigenvector unitary, to `diagonal fun j ↦ (λ j - z)⁻¹`;
 * `Matrix.IsHermitian.inv_sub_smul_one_apply` — the entrywise spectral expansion of the
@@ -103,6 +108,25 @@ theorem inv_sub_smul_one_sub_inv_sub_smul_one_eq
       (z - w) • ((A - z • 1)⁻¹ * (A - w • 1)⁻¹) := by
   simpa [Matrix.mul_smul, Matrix.smul_mul] using
     (inv_sub_smul_one_sub_inv_sub_smul_one (A := A) (B := A) (z := z) (w := w) h)
+
+/-- The first resolvent identity for a scalar shift: if `X` and `Y` are invertible and
+`Y - X = δ • 1`, then `X⁻¹ - Y⁻¹ = δ • (Y⁻¹ * X⁻¹)`. -/
+theorem inv_sub_inv_of_sub_eq_smul_one {X Y : Matrix n n α} {δ : α} (hX : IsUnit X)
+    (hY : IsUnit Y) (h : Y - X = δ • 1) : X⁻¹ - Y⁻¹ = δ • (Y⁻¹ * X⁻¹) := by
+  have h' : Y⁻¹ - X⁻¹ = Y⁻¹ * (X - Y) * X⁻¹ := by
+    simpa using inv_sub_smul_one_sub_inv_sub_smul_one (A := Y) (B := X) (z := 0) (w := 0)
+      (iff_of_true (by simpa using hY) (by simpa using hX))
+  rw [← neg_sub, h', ← neg_sub Y X, h]
+  simp
+
+/-- The trace form of the first resolvent identity for a scalar shift: if `X` and `Y` are
+invertible and `Y - X = δ • 1`, then `tr (X⁻¹ K) - tr (Y⁻¹ K) = δ tr (Y⁻¹ X⁻¹ K)` for every
+square matrix `K`. -/
+theorem trace_inv_mul_sub_trace_inv_mul_of_sub_eq_smul_one {X Y : Matrix n n α} {δ : α}
+    (hX : IsUnit X) (hY : IsUnit Y) (h : Y - X = δ • 1) (K : Matrix n n α) :
+    (X⁻¹ * K).trace - (Y⁻¹ * K).trace = δ * (Y⁻¹ * X⁻¹ * K).trace := by
+  rw [← trace_sub, ← Matrix.sub_mul, inv_sub_inv_of_sub_eq_smul_one hX hY h, Matrix.smul_mul,
+    trace_smul, smul_eq_mul]
 
 /-- Matrices with equal characteristic polynomials have equal shifted inverse traces.
 At a singular shift, both nonsingular inverses are zero. -/

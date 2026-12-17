@@ -72,6 +72,8 @@ with no condition on the lower parameters.
   `𝐅(ν + 1; x) 𝐅(−ν; x) − x 𝐅(ν + 2; x) 𝐅(1 − ν; x) = −sin(πν)/π` for the regularized `₀F₁`.
 * `Complex.hasDerivAt_regularizedHGFun_zero_singleton_mul_sq` — the derivative of
   `z ↦ ₀F₁(; b; A z²)` is `2 A z ₀F₁(; b + 1; A z²)`.
+* `Complex.regularizedHGFun_zero_singleton_inv_mul_sq_ode` — the equation
+  `x f'' + (2c − 1) f' − x f = 0` for `f(x) = 𝐅(c, x²/4)`, the regularized `₀F₁`.
 * `Complex.analyticAt_uncurry_regularizedHGFun_zero_singleton`,
   `AnalyticAt.regularizedHGFun_zero_singleton`,
   `DifferentiableWithinAt.regularizedHGFun_zero_singleton`,
@@ -84,6 +86,8 @@ with no condition on the lower parameters.
   equals `(b.map Gamma).prod⁻¹`.
 * `Complex.regularizedHGFunCoeff_cons_cons` — adding an upper parameter `a₀` and a lower
   parameter `b₀` multiplies the `n`-th coefficient by `(a₀)ₙ / Γ(b₀ + n)`.
+* `Complex.regularizedHGFunCoeff_eq_mul_inv_prod_Gamma_add` — for `k ≤ n`, the `k`-th coefficient
+  with the lower `Γ`-factors taken at `x + n`, `(𝐀)ₖ (𝐁 + k)ₙ₋ₖ/(k! Γ(𝐁 + n))`, for all parameters.
 * `Complex.hasSum_regularizedHGFun_of_card_eq_add_one`,
   `Complex.summable_norm_regularizedHGFun_of_card_eq_add_one` — unit-disk `HasSum` and absolute
   convergence when `a.card = b.card + 1`; `Complex.hasSum_regularizedHGFun_of_card_le_add_one`
@@ -270,6 +274,23 @@ theorem regularizedHGFunCoeff_cons_cons (a₀ b₀ : ℂ) (a b : Multiset ℂ) (
     regularizedHGFunCoeff (a₀ ::ₘ a) (b₀ ::ₘ b) n =
       regularizedHGFunCoeff a b n * (ascPochhammer ℂ n).eval a₀ / Gamma (b₀ + n) := by
   simp only [regularizedHGFunCoeff, Multiset.map_cons, Multiset.prod_cons]
+  ring
+
+/-- For `k ≤ n`, the `k`-th coefficient of the regularized hypergeometric series with the lower
+`Γ`-factors taken at `x + n`: `(𝐀)ₖ (𝐁 + k)ₙ₋ₖ/(k! Γ(𝐁 + n))`, by
+`1/Γ(x + k) = (x + k)ₙ₋ₖ/Γ(x + n)`, which holds for all `x` with Mathlib's junk value `Γ = 0` at
+the poles. -/
+theorem regularizedHGFunCoeff_eq_mul_inv_prod_Gamma_add (A B : Multiset ℂ) {k n : ℕ}
+    (hkn : k ≤ n) :
+    regularizedHGFunCoeff A B k = (A.map (ascPochhammer ℂ k).eval).prod *
+      (B.map fun x : ℂ => (ascPochhammer ℂ (n - k)).eval (x + k)).prod * (k ! : ℂ)⁻¹ *
+        ((B.map fun x : ℂ => Gamma (x + n)).prod)⁻¹ := by
+  have h (x : ℂ) : (Gamma (x + k))⁻¹ =
+      (ascPochhammer ℂ (n - k)).eval (x + k) * (Gamma (x + n))⁻¹ := by
+    rw [inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add (x + k) (n - k), Nat.cast_sub hkn,
+      add_add_sub_cancel]
+  rw [regularizedHGFunCoeff, div_eq_mul_inv, mul_inv, ← Multiset.prod_map_inv]
+  simp only [h, Multiset.prod_map_mul, Multiset.prod_map_inv]
   ring
 
 /-- The coefficient relation for an upper parameter `a₀` of the regularized hypergeometric series:
@@ -636,6 +657,27 @@ theorem hasDerivAt_regularizedHGFun_zero_singleton_mul_sq (b A z : ℂ) :
       (2 * A * z * regularizedHGFun 0 {b + 1} (A * z ^ 2)) z :=
   ((hasDerivAt_regularizedHGFun_zero_singleton b (A * z ^ 2)).comp z
     (((hasDerivAt_id z).pow 2).const_mul A)).congr_deriv (by simp only [id]; ring)
+
+/-- The equation of `₀F₁` in the variable `x²/4`: `f(x) = 𝐅(c, x²/4)` satisfies
+`x f'' + (2c − 1) f' − x f = 0`. -/
+theorem regularizedHGFun_zero_singleton_inv_mul_sq_ode (c x : ℂ) :
+    x * deriv^[2] (fun x => regularizedHGFun 0 {c} (4⁻¹ * x ^ 2)) x +
+      (2 * c - 1) * deriv (fun x => regularizedHGFun 0 {c} (4⁻¹ * x ^ 2)) x -
+      x * regularizedHGFun 0 {c} (4⁻¹ * x ^ 2) = 0 := by
+  have hd : deriv (fun x => regularizedHGFun 0 {c} (4⁻¹ * x ^ 2)) =
+      fun x => 2⁻¹ * x * regularizedHGFun 0 {c + 1} (4⁻¹ * x ^ 2) :=
+    funext fun x => (hasDerivAt_regularizedHGFun_zero_singleton_mul_sq c 4⁻¹ x).deriv.trans
+      (by ring)
+  have h1 : HasDerivAt (fun x => 2⁻¹ * x * regularizedHGFun 0 {c + 1} (4⁻¹ * x ^ 2))
+      (2⁻¹ * regularizedHGFun 0 {c + 1} (4⁻¹ * x ^ 2) +
+        2⁻¹ * x * (2 * 4⁻¹ * x * regularizedHGFun 0 {c + 1 + 1} (4⁻¹ * x ^ 2))) x :=
+    (((hasDerivAt_id x).const_mul 2⁻¹).mul
+      (hasDerivAt_regularizedHGFun_zero_singleton_mul_sq (c + 1) 4⁻¹ x)).congr_deriv
+        (by simp only [id]; ring)
+  rw [Function.iterate_succ_apply', Function.iterate_one, hd, h1.deriv]
+  have h := regularizedHGFun_zero_singleton_eq_mul_add_mul c (4⁻¹ * x ^ 2)
+  rw [← (one_add_one_eq_two : (1 : ℂ) + 1 = 2), ← add_assoc] at h
+  linear_combination (-x) * h
 
 /-- The coefficients of the Kummer function `𝐌(1, b, z) = ₁F₁(1; b; z) / Γ(b)` are
 `1 / Γ(b + n)`. -/

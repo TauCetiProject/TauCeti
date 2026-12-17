@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.SesquilinearForm.Basic
 public import Mathlib.RingTheory.SimpleModule.InjectiveProjective
 public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.Dual.Basic
+public import TauCeti.LinearAlgebra.TensorAlgebra.RelativeQuadratic.Relations
 import TauCeti.LinearAlgebra.Dual.Opposite.Injective
 import TauCeti.LinearAlgebra.Exact
 
@@ -43,7 +44,6 @@ variable (k : Type v) (S : Type uS) (V : Type uV) [CommRing k] [Ring S] [Algebra
   [AddCommGroup V] [Module k V] [Module S V] [Module Sᵐᵒᵖ V]
   [IsScalarTower k S V] [IsScalarTower k Sᵐᵒᵖ V] [SMulCommClass S Sᵐᵒᵖ V]
 
-local notation "E" => S ⊗[k] Sᵐᵒᵖ
 local notation "D" => BimoduleRightDual S
 local notation "T" => BalancedTensorProduct k S V V
 local notation "U" => BalancedTensorProduct k S (D V) (D V)
@@ -55,19 +55,6 @@ attribute [local instance 100] BalancedTensorProduct.leftModule BalancedTensorPr
 
 variable {k S V} (R : Relations k S V)
 
-/-- The relation space with scalars restricted to the right copy of the base ring. -/
-def rightRelations : Submodule Sᵐᵒᵖ T := by
-  letI : SMul Sᵐᵒᵖ E :=
-    (Algebra.TensorProduct.moduleRight (k := k) (A := S) (B := Sᵐᵒᵖ) E).toDistribMulAction.toSMul
-  letI : IsScalarTower Sᵐᵒᵖ E T := ⟨fun b a x ↦ by
-    rw [Algebra.TensorProduct.smul_moduleRight (k := k) (A := S) E b a,
-      smul_eq_mul, mul_smul, TensorProduct.Algebra.smul_def, one_smul]⟩
-  exact R.restrictScalars Sᵐᵒᵖ
-
-/-- Restricting the scalar action preserves the elements of the relations. -/
-@[simp]
-theorem mem_rightRelations_iff (x : T) : x ∈ rightRelations R ↔ x ∈ R := Iff.rfl
-
 /-- A dual tensor is a right relation exactly when its ordered functional factors through
 the quotient by the original relations. -/
 theorem mem_orthogonal_iff_exists_quotient (z : U) : z ∈ orthogonal R ↔
@@ -77,15 +64,8 @@ theorem mem_orthogonal_iff_exists_quotient (z : U) : z ∈ orthogonal R ↔
     (LinearMap.exact_subtype_mkQ p) p.mkQ_surjective (pair z)
   simp only [LinearMap.lcomp_apply', Set.mem_range] at hex
   refine Iff.trans ?_ hex
-  rw [mem_orthogonal_iff]
-  constructor
-  · intro h
-    exact LinearMap.ext fun x ↦ by
-      simpa only [LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.zero_apply] using
-        h x ((mem_rightRelations_iff R x).1 x.property)
-  · intro h x hx
-    simpa only [LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.zero_apply] using
-      LinearMap.congr_fun h (⟨x, (mem_rightRelations_iff R x).2 hx⟩ : p)
+  rw [mem_orthogonal_iff, ← LinearMap.le_ker_iff_comp_subtype_eq_zero, le_iff_mem_imp_mem]
+  simp only [p, mem_rightRelations_iff, LinearMap.mem_ker]
 
 variable (k S V)
 

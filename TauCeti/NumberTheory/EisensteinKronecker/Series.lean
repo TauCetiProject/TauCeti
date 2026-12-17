@@ -102,6 +102,13 @@ theorem im_hermitianPairing_swap (z w : ι → ℂ) :
     (hermitianPairing h w z).im = -(hermitianPairing h z w).im := by
   rw [← conj_hermitianPairing, conj_im]
 
+/-- The phases `e(Im H(w, z))` and `e(Im H(z, w))` are inverse to each other. -/
+theorem exp_mul_exp_im_hermitianPairing (z w : ι → ℂ) :
+    exp (2 * Real.pi * I * (hermitianPairing h w z).im) *
+      exp (2 * Real.pi * I * (hermitianPairing h z w).im) = 1 := by
+  rw [← exp_add, im_hermitianPairing_swap, ofReal_neg]
+  simp
+
 /-- On the diagonal, the Hermitian form is the real number `∑ᵢ hᵢ ‖zᵢ‖²`. -/
 theorem hermitianPairing_self (z : ι → ℂ) :
     hermitianPairing h z z = ((∑ i, h i * ‖z i‖ ^ 2 : ℝ) : ℂ) := by

@@ -36,6 +36,10 @@ classes (`integral_floerEnergyDensity_eq_action_add_action_sub_action` in the na
   `c_q`, `d(f ∘ φ_q)(s, t) → 0` as `s → ∞`.
 * `TauCeti.Floer.tendsto_comp_endChart_of_continuousAt`: for a map `u` continuous at `c_q`, the
   loops of `u` along the end converge to the constant loop at `u(c_q)`.
+* `TauCeti.Floer.continuousOn_thricePuncturedSphereReal_of_ne_endCenter`,
+  `TauCeti.Floer.continuousAt_endCenter_of_ne`: a map continuous on the cylinder `ℂ ∖ {c_r}` is
+  continuous on the pair of pants and at the center `c_q` of the other input `q`, so its loops
+  along the end `q` converge to a constant loop.
 * `TauCeti.Floer.eventually_forall_mem_of_continuousAt_endCenter` and
   `TauCeti.Floer.eventually_forall_norm_sub_add_norm_fderiv_comp_endChart_le`: for a map `u` into a
   manifold, `C¹` at `c_q`, and a chart `Φ` at `u(c_q)`, eventually the circles of the end are
@@ -120,6 +124,33 @@ theorem tendsto_fderiv_comp_endChart_of_contDiffAt {V : Type*} [NormedAddCommGro
   filter_upwards [hdiff] with z hz
   rw [hz]
   exact ContinuousLinearMap.opNorm_comp_le _ _
+
+section ContinuousOn
+
+open Puncture
+
+variable {X : Type*} [TopologicalSpace X] {q r : Puncture} {u : ℝ × ℝ → X}
+
+/-- A map continuous on the cylinder `ℂ ∖ {c_r}` is continuous on the pair of pants
+`S = ℂ ∖ {0, 1}`. -/
+theorem continuousOn_thricePuncturedSphereReal_of_ne_endCenter
+    (hu : ContinuousOn u {z | Complex.equivRealProdCLM.symm z ≠ r.endCenter}) :
+    ContinuousOn u thricePuncturedSphereReal :=
+  hu.mono fun _ hz ↦ Puncture.ne_endCenter (mem_thricePuncturedSphereReal_iff.1 hz) r
+
+/-- A map continuous on the cylinder `ℂ ∖ {c_r}`, for an input `r`, is continuous at the center
+`c_q` of the other input `q`. -/
+theorem continuousAt_endCenter_of_ne (hq : q ≠ inf) (hr : r ≠ inf) (hrq : r ≠ q)
+    (hu : ContinuousOn u {z | Complex.equivRealProdCLM.symm z ≠ r.endCenter}) :
+    ContinuousAt u (Complex.equivRealProdCLM q.endCenter) := by
+  refine hu.continuousAt (IsOpen.mem_nhds
+    (isOpen_ne_fun Complex.equivRealProdCLM.symm.continuous continuous_const) fun h ↦ ?_)
+  have h₁ := norm_endCenter_sub_endCenter hq hr hrq
+  rw [ContinuousLinearEquiv.symm_apply_apply] at h
+  rw [h, sub_self, norm_zero] at h₁
+  exact zero_ne_one h₁
+
+end ContinuousOn
 
 variable {E G V : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace G]
   {I : ModelWithCorners ℝ E G} {M : Type*} [TopologicalSpace M] [ChartedSpace G M]

@@ -38,6 +38,8 @@ whole lattice.
   of the Laurent ring, `scale t (X i) = t i • X i`.
 * `TauCeti.LaurentRing.torusScale`: the integer coordinate scaling by a unit `q` and an integer
   vector `a`.
+* `TauCeti.LaurentRing.qShift q i`: the `q`-shift `x_i ↦ q x_i` of the `i`-th coordinate, the
+  scaling `torusScale q (Pi.single i 1)` as a ring automorphism of the Laurent ring.
 
 ## Main results
 
@@ -232,6 +234,83 @@ theorem torusScale_exists_unique (q : Rˣ) (a : K → ℤ) :
 theorem torusScale_eq_one_iff {q : Rˣ} {a : K → ℤ} :
     torusScale q a = 1 ↔ ∀ i, q ^ a i = 1 := by
   simp only [torusScale_def, scale_eq_one_iff, funext_iff, Pi.one_apply]
+
+/-! ### Coordinate `q`-shifts -/
+
+section QShift
+
+variable [DecidableEq K]
+
+/-- The **`q`-shift of the `i`-th coordinate**, `σ_i : x_i ↦ q x_i`, fixing the other
+coordinates and the coefficients, as a ring automorphism of the Laurent ring. It is the integer
+coordinate scaling `TauCeti.LaurentRing.torusScale q` by the `i`-th standard basis vector,
+regarded as a ring automorphism so that it can twist the scalars of a semilinear map. -/
+noncomputable def qShift (q : Rˣ) (i : K) : LaurentRing R K ≃+* LaurentRing R K :=
+  (torusScale q (Pi.single i 1)).toRingEquiv
+
+instance (q : Rˣ) (i : K) :
+    RingHomInvPair (qShift q i : LaurentRing R K →+* LaurentRing R K) (qShift q i).symm :=
+  RingHomInvPair.of_ringEquiv _
+
+instance (q : Rˣ) (i : K) :
+    RingHomInvPair ((qShift q i).symm : LaurentRing R K →+* LaurentRing R K) (qShift q i) :=
+  RingHomInvPair.of_ringEquiv_symm _
+
+/-- The `q`-shift of the `i`-th coordinate is the integer coordinate scaling by the `i`-th
+standard basis vector. -/
+theorem qShift_apply (q : Rˣ) (i : K) (f : LaurentRing R K) :
+    qShift q i f = torusScale q (Pi.single i 1) f :=
+  (rfl)
+
+/-- The `q`-shift of the `i`-th coordinate multiplies the monomial with exponent `m` by
+`q ^ m i`. -/
+@[simp]
+theorem qShift_single (q : Rˣ) (i : K) (m : K →₀ ℤ) (r : R) :
+    qShift q i (single m r) = single m (((q ^ m i : Rˣ) : R) * r) := by
+  rw [qShift_apply, torusScale_single]
+  congr 4
+  simp +contextual [Pi.single_apply]
+
+/-- The `q`-shift of the `i`-th coordinate fixes the coefficients. -/
+theorem qShift_algebraMap (q : Rˣ) (i : K) (b : R) :
+    qShift q i (algebraMap R (LaurentRing R K) b) = algebraMap R (LaurentRing R K) b :=
+  (torusScale q (Pi.single i 1)).commutes b
+
+/-- The `q`-shift of the `i`-th coordinate sends `x_i` to `q x_i`. -/
+@[simp]
+theorem qShift_X_self (q : Rˣ) (i : K) : qShift q i (X i : LaurentRing R K) = (q : R) • X i := by
+  simp [qShift_apply]
+
+/-- The `q`-shift of the `i`-th coordinate fixes the other variables. -/
+@[simp]
+theorem qShift_X_of_ne (q : Rˣ) {i j : K} (h : j ≠ i) :
+    qShift q i (X j : LaurentRing R K) = X j := by
+  simp [qShift_apply, h]
+
+/-- The `q`-shift of the `i`-th coordinate fixes the inverse of every other variable. -/
+theorem qShift_inv_unitX_of_ne (q : Rˣ) {i j : K} (h : j ≠ i) :
+    qShift q i ((unitX j)⁻¹ : (LaurentRing R K)ˣ) = ((unitX j)⁻¹ : (LaurentRing R K)ˣ) := by
+  simp [h]
+
+/-- The `q`-shifts of two coordinates commute. -/
+theorem qShift_qShift_comm (q : Rˣ) (i j : K) (f : LaurentRing R K) :
+    qShift q i (qShift q j f) = qShift q j (qShift q i f) := by
+  simp only [qShift_apply, torusScale_torusScale, add_comm]
+
+/-- The inverse of the `q`-shift by `q` is the `q`-shift by `q⁻¹`. -/
+@[simp]
+theorem qShift_symm (q : Rˣ) (i : K) :
+    (qShift q i).symm = (qShift q⁻¹ i : LaurentRing R K ≃+* LaurentRing R K) := by
+  ext f
+  simp [qShift, torusScale_inv_left]
+
+/-- At the parameter `q = 1` the coordinate shifts are the identity. -/
+@[simp]
+theorem qShift_one (i : K) : qShift (1 : Rˣ) i = RingEquiv.refl (LaurentRing R K) := by
+  ext f
+  simp [qShift_apply]
+
+end QShift
 
 /-! ### Checks -/
 
