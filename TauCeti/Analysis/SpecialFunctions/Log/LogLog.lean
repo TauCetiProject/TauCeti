@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Real.Sqrt
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
 import TauCeti.Analysis.SpecialFunctions.Log.Asymptotics
+import TauCeti.Analysis.SpecialFunctions.Log.Basic
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 
 /-!
@@ -116,12 +117,8 @@ theorem monotoneOn_div_log_log :
   have hly0 : 0 < log y := hlx0.trans_le (log_le_log hx0 hxy)
   have hLy : 1 ≤ log (log y) := hLx.trans (log_le_log hlx0 (log_le_log hx0 hxy))
   -- `log (log y) - log (log x) ≤ (y - x) / (x * log x)`, by `log t ≤ t - 1` twice.
-  have h1 : log (log y) - log (log x) ≤ (log y - log x) / log x := by
-    rw [← log_div hly0.ne' hlx0.ne', sub_div, div_self hlx0.ne']
-    exact log_le_sub_one_of_pos (div_pos hly0 hlx0)
-  have h2 : log y - log x ≤ (y - x) / x := by
-    rw [← log_div (hx0.trans_le hxy).ne' hx0.ne', sub_div, div_self hx0.ne']
-    exact log_le_sub_one_of_pos (div_pos (hx0.trans_le hxy) hx0)
+  have h1 := log_sub_log_le_sub_div hlx0 hly0
+  have h2 := log_sub_log_le_sub_div hx0 (hx0.trans_le hxy)
   have h3 : x * (log (log y) - log (log x)) ≤ (y - x) * log (log x) := by
     calc x * (log (log y) - log (log x)) ≤ x * ((y - x) / x / log x) :=
           mul_le_mul_of_nonneg_left (h1.trans (div_le_div_of_nonneg_right h2 hlx0.le)) hx0.le
