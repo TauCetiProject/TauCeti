@@ -13,7 +13,9 @@ public import Mathlib.Data.Int.Cast.Basic
 
 For a measure on natural counts bounded almost surely by `n`, casting and then applying
 `x ↦ n - x` agrees with taking the natural complement before casting. This transports native
-count-complement identities to additive groups with measurable subtraction.
+count-complement identities to additive groups with measurable subtraction. A measure on `ℕ`
+without mass at `0` is recovered by shifting it down by one and back up
+(`MeasureTheory.Measure.map_add_one_map_sub_one`).
 -/
 
 public section
@@ -31,5 +33,17 @@ theorem map_sub_map_cast_of_ae_le {R : Type*} [AddGroupWithOne R] [MeasurableSpa
   apply map_congr
   filter_upwards [h] with k hk
   exact (Nat.cast_sub hk).symm
+
+/-- A measure on `ℕ` that gives no mass to `0` is recovered by shifting it down by one and back
+up. -/
+theorem map_add_one_map_sub_one {μ : Measure ℕ} (h : μ {0} = 0) :
+    (μ.map (· - 1)).map (· + 1) = μ := by
+  rw [map_map (measurable_of_countable _) (measurable_of_countable _)]
+  conv_rhs => rw [← map_id (μ := μ)]
+  refine map_congr ?_
+  filter_upwards [measure_eq_zero_iff_ae_notMem.1 h] with k hk
+  simp only [Set.mem_singleton_iff] at hk
+  simp only [Function.comp_apply, id]
+  omega
 
 end MeasureTheory.Measure

@@ -15,12 +15,15 @@ import TauCeti.Probability.Distributions.Gaussian.PolynomialMemLp
 
 For a real Gaussian law the function `x (x - k)⁺` is integrable, and for the standard Gaussian law
 `∫ x (x - k)⁺ dΦ(x) = P(X > k)`, from `x (x - k) φ(x) = (-(x - k) φ(x))' + φ(x)` on `(k, ∞)`.
+The stop-loss transform of the standard Gaussian law is `∫ (x - k)⁺ dΦ(x) = φ(k) - k P(X > k)`,
+from `x φ(x) = (-φ(x))'`.
 
 ## Main results
 
 * `TauCeti.Probability.integrable_mul_max_sub_gaussianReal`: `x (x - k)⁺` is integrable.
 * `TauCeti.Probability.integral_mul_max_sub_gaussianReal`: `∫ x (x - k)⁺ dΦ(x) = P(X > k)` for
   the standard Gaussian law `Φ`.
+* `TauCeti.Probability.integral_max_sub_gaussianReal`: `∫ (x - k)⁺ dΦ(x) = φ(k) - k P(X > k)`.
 
 Adapted from the project `lean-CKSD` (`https://github.com/bjbraams/lean-CKSD`), file
 `CKSD/Asymptotics/Robustness.lean`.
@@ -98,5 +101,38 @@ theorem integral_mul_max_sub_gaussianReal (k : ℝ) :
           rw [integral_add hF'int.integrableOn h0.integrableOn, hI, zero_add]
   · intro x hx
     rw [max_eq_right (sub_nonpos.2 (not_lt.1 hx)), mul_zero, smul_zero]
+
+/-- **The stop-loss transform of the standard Gaussian law.** For a standard normal `X` with
+density `φ`, `E (X - k)⁺ = φ(k) - k P(X > k)`. -/
+theorem integral_max_sub_gaussianReal (k : ℝ) :
+    ∫ x, max (x - k) 0 ∂gaussianReal 0 1 =
+      gaussianPDFReal 0 1 k - k * (gaussianReal 0 1).real (Ioi k) := by
+  set p := gaussianPDFReal 0 1
+  have hint (n : ℕ) : Integrable (fun x : ℝ ↦ p x * x ^ n) := by
+    simpa [smul_eq_mul] using (integrable_gaussianReal_iff_integrable_gaussianPDFReal_smul
+      (μ := 0) (v := 1) one_ne_zero).1 (TauCeti.integrable_pow_gaussianReal 0 1 n)
+  have h0 : Integrable p := by simpa using hint 0
+  have h1 : Integrable fun x ↦ x * p x := by simpa [mul_comm] using hint 1
+  -- `-φ` is an antiderivative of `x φ(x)`, and it tends to `0` at `∞`
+  have hderiv (x : ℝ) : HasDerivAt (fun x ↦ -p x) (x * p x) x := by
+    convert (hasDerivAt_gaussianPDFReal 0 1 x).neg using 1
+    simp [p]
+  have hI : ∫ x in Ioi k, x * p x = p k := by
+    rw [integral_Ioi_of_hasDerivAt_of_tendsto (hderiv k).continuousAt.continuousWithinAt
+      (fun x _ ↦ hderiv x) h1.integrableOn
+      (tendsto_zero_of_hasDerivAt_of_integrableOn_Ioi (a := k) (fun x _ ↦ hderiv x)
+        h1.integrableOn h0.neg.integrableOn)]
+    ring
+  rw [measureReal_gaussianReal_eq_setIntegral 0 one_ne_zero (Ioi k),
+    integral_gaussianReal_eq_integral_smul one_ne_zero,
+    ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := Ioi k)]
+  · calc ∫ x in Ioi k, p x • max (x - k) 0 = ∫ x in Ioi k, (x * p x - k * p x) := by
+          refine setIntegral_congr_fun measurableSet_Ioi fun x hx ↦ ?_
+          rw [max_eq_left (sub_nonneg.2 (le_of_lt hx)), smul_eq_mul]
+          ring
+      _ = p k - k * ∫ x in Ioi k, p x := by
+          rw [integral_sub h1.integrableOn (h0.const_mul k).integrableOn, hI, integral_const_mul]
+  · intro x hx
+    rw [max_eq_right (sub_nonpos.2 (not_lt.1 hx)), smul_zero]
 
 end TauCeti.Probability

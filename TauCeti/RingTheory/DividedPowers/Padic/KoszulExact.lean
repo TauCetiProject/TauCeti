@@ -34,7 +34,7 @@ The argument has three parts:
 1. **Taylor expansion for divided powers** (`IsSMulRegular.exists_dividedPower_taylor`): since `p`
    and `t - v` lie in `TauCeti.factorialDvdPowIdeal`, the polynomial `((t - v) + p X) ^ (n + 1)` is
    divisible by `(n + 1)!` in `E[X]`. Evaluating the quotient polynomial at `0` and at `-q v / p`
-   via `Polynomial.binomExpansion` yields `γ (y (n + 1)) = y (n + 1) - q v (y n + p w)`.
+   via `Polynomial.binom_expansion` yields `γ (y (n + 1)) = y (n + 1) - q v (y n + p w)`.
 2. **Shift and homotopy operators** (`IsSMulRegular.exists_dividedPowerLine_operators`): extending
    linear maps from the free `B`-module `T` along the completion bijection `j : T →ₗ[B] E`
    constructs a retraction `κ : E →ₗ[B] B` and endomorphisms `S, W, G : Module.End B E` satisfying

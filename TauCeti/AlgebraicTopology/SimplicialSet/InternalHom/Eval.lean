@@ -77,10 +77,9 @@ lemma isIso_evalAt_of_isTerminal (p : E ⟶ S) (f : K ⟶ S) (x : K _⦋0⦌)
   let g : (fiber p s : SSet) ⟶ ihomOver p f :=
     homEquiv.symm ⟨snd _ _ ≫ (fiber p s).ι, by simp [hf]⟩
   refine ⟨g, homEquiv.injective (Subtype.ext ?_), (cancel_mono (fiber p s).ι).1 ?_⟩
-  · simp only [homEquiv_comp_coe, g, Equiv.apply_symm_apply, whiskerLeft_snd_assoc,
-      evalAt_ι_eq_lift_const,
-      comp_lift_assoc, comp_const, Category.comp_id,
-      hK.hom_ext (const x) (fst K (ihomOver p f : SSet)), lift_fst_snd, Category.id_comp]
+  · simp only [homEquiv_comp_coe, g, Equiv.apply_symm_apply, whiskerLeft_snd_assoc]
+    rw [evalAt_ι_eq_lift_const, comp_lift_assoc]
+    simp [hK.hom_ext (const x) (fst K (ihomOver p f : SSet))]
   · rw [Category.assoc, comp_evalAt_ι]
     simp [g]
 
@@ -104,9 +103,7 @@ lemma evalAt_app_obj₀Equiv_symm (x : K _⦋0⦌) (hx : f.app _ x = s)
     dsimp% ((evalAt p f x hx).app _ (obj₀Equiv.symm a)).val = a.val.app _ x := by
   have he := congrArg (fun g ↦ g.app _ (obj₀Equiv.symm a)) (evalAt_ι x hx (p := p))
   refine he.trans ?_
-  rw [NatTrans.comp_app_apply]
-  -- The inclusion of the subcomplex acts by Subtype.val on each simplex.
-  change (SSet.evalAt x E).app _ (obj₀Equiv.symm a).val = _
+  rw [NatTrans.comp_app_apply, Subfunctor.ι_app, TypeCat.ofHom_apply]
   rw [obj₀Equiv_symm_apply_coe, SSet.evalAt_app_ihomObj₀Equiv_symm]
 
 end ihomOver

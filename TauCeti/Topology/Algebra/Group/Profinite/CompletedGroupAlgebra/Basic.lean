@@ -366,7 +366,7 @@ instance [NoZeroDivisors R] : NoZeroSMulDivisors R (completedGroupAlgebra R Γ) 
       (Finsupp.ext fun g ↦ ?_)
     have hg := congrArg (fun z ↦ (proj R Γ U z).coeff g) h
     simp only [map_smul, MonoidAlgebra.coeff_smul_apply, smul_eq_mul, map_zero,
-      MonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply] at hg
+      MonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply] at hg
     simpa using (mul_eq_zero.mp hg).resolve_left hr
 
 /-- The completed group algebra of a commutative group is commutative. -/
@@ -422,7 +422,7 @@ noncomputable def coeffFamily :
   toFun x U := ⇑(proj R Γ U x).coeff
   map_zero' := funext fun U ↦ by simp
   map_add' x y := funext fun U ↦ by
-    simp only [Pi.add_apply, map_add, MonoidAlgebra.coeff_add, Finsupp.coe_add]
+    simp only [Pi.add_apply, map_add, MonoidAlgebra.coeff_add, FunLike.coe_add]
 
 /-- The coefficients of an element at a quotient are those of its projection. -/
 @[simp]
@@ -601,7 +601,7 @@ theorem isClosedEmbedding_coeffFamily [T2Space R] [ContinuousAdd R] :
   refine isClosed_eq (continuous_pi fun b ↦ ?_) (continuous_apply V)
   -- Each coefficient of the image is the finite sum of the coefficients over the fibre.
   simp only [Finsupp.equivFunOnFinite_symm_eq_sum, Finsupp.mapDomain_finsetSum,
-    Finsupp.mapDomain_single, Finsupp.finsetSum_apply, Finsupp.single_apply]
+    Finsupp.mapDomain_single, sum_apply, Finsupp.single_apply]
   exact continuous_finsetSum _ fun a _ ↦ by
     split_ifs
     · exact (continuous_apply a).comp (continuous_apply U)

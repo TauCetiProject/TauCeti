@@ -16,7 +16,7 @@ import Mathlib.RingTheory.PowerSeries.Ideal
 import TauCeti.Data.ZMod.MonoidHomEquiv
 import TauCeti.RingTheory.PowerSeries.Adic.Complete
 import TauCeti.RingTheory.PowerSeries.OneAddXPow
-import TauCeti.RingTheory.PowerSeries.Weierstrass.AlgHom
+import TauCeti.RingTheory.PowerSeries.Weierstrass.AlgHom.Basic
 
 /-!
 # The level coordinates of the Iwasawa algebra `O⟦T⟧`

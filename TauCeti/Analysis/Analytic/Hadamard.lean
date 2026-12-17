@@ -340,7 +340,7 @@ theorem exists_analyticOnNhd_sub_eq_sum {ι E : Type*} [Fintype ι]
       ∀ z ∈ s, f z - f a = ∑ j, (b.coord j z - b.coord j a) * g j z := by
   obtain ⟨g, hg, hga, hsub⟩ := b.exists_analyticOnNhd_sub_eq_sum_smul hs hf
   refine ⟨g, hg, hga, fun z hz ↦ ?_⟩
-  simpa only [Basis.coord_apply, map_sub, Finsupp.coe_sub, Pi.sub_apply, smul_eq_mul] using
+  simpa only [Basis.coord_apply, map_sub, FunLike.coe_sub, Pi.sub_apply, smul_eq_mul] using
     hsub z hz
 
 /-- **Global holomorphic Hadamard division for entire functions along a basis.** On a complex normed

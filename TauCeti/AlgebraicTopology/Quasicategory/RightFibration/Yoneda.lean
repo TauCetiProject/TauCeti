@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.SliceModel
+public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.Slice.Model
 public import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.Eval
 import TauCeti.AlgebraicTopology.SimplicialSet.InternalHom.OneSided
 
