@@ -946,7 +946,8 @@ section IcoSplit
 variable (R V : Type*) [Semiring R] [AddCommMonoid V] [Module R V]
 variable {α : Type*} [LinearOrder α] [LocallyFiniteOrder α] {a b c : α}
 
-/-- Partition a coefficient window at an intermediate exponent. -/
+/-- For `a ≤ b ≤ c` in a locally finite linear order, the linear equivalence splitting a function
+on `Finset.Ico a c` into its restrictions to `Finset.Ico a b` and `Finset.Ico b c`. -/
 def piIcoSplit (hab : a ≤ b) (hbc : b ≤ c) :
     (Finset.Ico a c → V) ≃ₗ[R] (Finset.Ico a b → V) × (Finset.Ico b c → V) :=
   (LinearEquiv.funCongrLeft R V
@@ -971,7 +972,8 @@ theorem piIcoSplit_apply_snd (hab : a ≤ b) (hbc : b ≤ c)
       f ⟨k, Finset.mem_Ico.mpr
         ⟨hab.trans (Finset.mem_Ico.mp k.property).1, (Finset.mem_Ico.mp k.property).2⟩⟩ := (rfl)
 
-/-- The inverse coefficient splitting concatenates the two vectors. -/
+/-- The inverse of `piIcoSplit` glues two functions: it uses the first on points `< b` and the
+second on the others. -/
 @[simp]
 theorem piIcoSplit_symm_apply (hab : a ≤ b) (hbc : b ≤ c)
     (f : (Finset.Ico a b → V) × (Finset.Ico b c → V)) (k : Finset.Ico a c) :
