@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.QuantumGroups.HalfAlgebra.Braiding
 public import TauCeti.QuantumGroups.HalfAlgebra.Hopf
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Grading
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Hopf
-import TauCeti.QuantumGroups.HalfAlgebra.Relations
 
 /-!
 # The positive Borel coproduct from the braided coproduct of `f`
@@ -50,39 +50,6 @@ local notation "hχ" => cartanBraiding_symm D q
 local notation "ℋ" => halfGradedPiece χ hχ
 local notation "U" => QuantizedEnvelopingAlgebra D q
 local notation "castDegree" => Finsupp.mapRange.addMonoidHom (Nat.castAddMonoidHom ℤ)
-
-omit [DecidableEq ι] in
-/-- On simple multiples, `q^⟨l αⱼ, κ(k αᵢ)⟩ = χ(i, j)^(k l)`. -/
-private theorem zpow_pairing_single_single (i j : ι) (k l : ℕ) :
-    q ^ D.pairing (Finsupp.linearCombination ℤ D.root (castDegree (Finsupp.single j l)))
-      (D.degreeTorus (Finsupp.single i k)) = cartanBraiding D q i j ^ (k * l) := by
-  rw [cartanBraiding_symm]
-  simp [cartanBraiding_apply, D.pairing_root_simpleTorus, ← zpow_natCast, ← zpow_mul]
-  ring_nf
-
-omit [DecidableEq ι] in
-/-- **The Cartan bicharacter as a conjugation scalar.** For `q ≠ 0`, a bicharacter on positive
-degrees with the Cartan braiding on simple degrees has value `q^⟨μ, κ(ν)⟩` at `(ν, μ)`. -/
-theorem bicharacter_eq_zpow_pairing (hq : q ≠ 0)
-    (ψ : AddChar (ι →₀ ℕ) (AddChar (ι →₀ ℕ) K))
-    (hψ : ∀ i j, ψ (Finsupp.single i 1) (Finsupp.single j 1) = cartanBraiding D q i j)
-    (ν μ : ι →₀ ℕ) :
-    ψ ν μ =
-      q ^ D.pairing (Finsupp.linearCombination ℤ D.root (castDegree μ)) (D.degreeTorus ν) := by
-  induction ν using Finsupp.induction_linear with
-  | zero => simp [AddChar.map_zero_eq_one]
-  | add ν ν' hν hν' =>
-    rw [AddChar.map_add_eq_mul, mul_apply, hν, hν', CartanDatum.degreeTorus_add, map_add,
-      zpow_add₀ hq]
-  | single i k =>
-    induction μ using Finsupp.induction_linear with
-    | zero => simp [AddChar.map_zero_eq_one]
-    | add μ μ' hμ hμ' =>
-      rw [AddChar.map_add_eq_mul, hμ, hμ']
-      simp only [map_add, LinearMap.add_apply, zpow_add₀ hq]
-    | single j l =>
-      rw [zpow_pairing_single_single, ← Finsupp.smul_single_one i k, ← Finsupp.smul_single_one j l]
-      simp only [AddChar.map_nsmul_eq_pow, pow_apply, hψ, ← pow_mul, mul_comm l k]
 
 /-- The algebra map `f → U ⊗ U`, `θᵢ ↦ Kᵢ ⊗ Eᵢ`. On degree `ν` it is `b ↦ K_(κ(ν)) ⊗ E(b)`. -/
 def positiveTwist : Half χ hχ →ₐ[K] U ⊗[K] U :=

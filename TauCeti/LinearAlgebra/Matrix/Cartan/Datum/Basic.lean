@@ -275,6 +275,9 @@ lemma pairing_root_simpleTorus_self (i : ι) :
 noncomputable def degreeTorus (ν : ι →₀ ℕ) : Y :=
   Finsupp.linearCombination ℕ D.simpleTorus ν
 
+lemma degreeTorus_def (ν : ι →₀ ℕ) :
+    D.degreeTorus ν = Finsupp.linearCombination ℕ D.simpleTorus ν := (rfl)
+
 @[simp]
 lemma degreeTorus_zero : D.degreeTorus 0 = 0 :=
   map_zero _
