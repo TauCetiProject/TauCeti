@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Foliation.GoodCover
 public import TauCeti.Geometry.Manifold.Foliation.Sliding
-import Mathlib.Topology.LocallyConstant.Basic
 
 /-!
 # Plaque chains in a good cover
@@ -112,39 +111,6 @@ theorem exists_transitionChain_of_isSliding (hm : m ≠ 0) (hs : F.IsSliding ι�
   filter_upwards [hl, hs.isOpen.mem_nhds hs.mem] with z hz hu
   rwa [Set.Icc.coe_zero, hs.apply_zero z hu] at hz
 
--- Use horizontal segments to slide between continuously varying points in the same plaque.
-include h in
-private theorem exists_isSliding_in_chart (hm : 1 ≤ m)
-    (h₀ : ∀ᶠ z in 𝓝 z₀, ContinuousAt ι₀ z) (h₁ : ∀ᶠ z in 𝓝 z₀, ContinuousAt (ι₁ ∘ f) z)
-    (he : ∀ᶠ z in 𝓝 z₀, ι₀ z ∈ (φ i).source ∧ ι₁ (f z) ∈ (φ i).source ∧
-      (φ i (ι₀ z)).2 = (φ i (ι₁ (f z))).2) :
-    ∃ γ U Γ, F.IsSliding ι₀ ι₁ γ z₀ U Γ f := by
-  obtain ⟨U, hU, ho, hz₀⟩ := eventually_nhds_iff.mp (he.and (h₀.and h₁))
-  let a := φ i ∘ ι₀
-  let b := φ i ∘ (ι₁ ∘ f)
-  have ha : ContinuousOn a U := (φ i).contMDiffOn.continuousOn.comp
-    (fun z hz ↦ (hU z hz).2.1.continuousWithinAt) (fun z hz ↦ (hU z hz).1.1)
-  have hb : ContinuousOn b U := (φ i).contMDiffOn.continuousOn.comp
-    (fun z hz ↦ (hU z hz).2.2.continuousWithinAt) (fun z hz ↦ (hU z hz).1.2.1)
-  obtain ⟨c, r, _, ht⟩ := h.target_eq_ball i
-  have hconv : Convex ℝ (φ i).target := ht ▸ convex_ball c r
-  have hseg (z) (hz : z ∈ U) : segment ℝ (a z) (b z) ⊆ (φ i).target :=
-    hconv.segment_subset ((φ i).map_source (hU z hz).1.1) ((φ i).map_source (hU z hz).1.2.1)
-  let Δ (z : N₀) := (φ i).symm ∘ AffineMap.lineMap (a z) (b z) (k := ℝ)
-  refine ⟨Δ z₀, U, Δ, ho, hz₀, ?_, fun z hz ↦
-    (h.isFoliationChart i).isLeafwisePath_symm_comp_lineMap hm (hU z hz).1.2.2 (hseg z hz),
-    ?_, ?_, eqOn_refl _ _⟩
-  · have hc : ContinuousOn (fun p : N₀ × ℝ ↦ (a p.1, b p.1, p.2)) (U ×ˢ Icc 0 1) :=
-      (ha.comp continuousOn_fst mapsTo_fst_prod).prodMk
-        ((hb.comp continuousOn_fst mapsTo_fst_prod).prodMk continuousOn_snd)
-    have hline := (AffineMap.lineMap_continuous_uncurry (P := P × Q) (R := ℝ)).comp_continuousOn hc
-    exact (φ i).symm.contMDiffOn.continuousOn.comp hline
-      (fun p hp ↦ hseg p.1 hp.1 (lineMap_mem_segment ℝ _ _ hp.2))
-  · intro z hz
-    simp [Δ, a, (hU z hz).1.1]
-  · intro z hz
-    simp [Δ, b, (hU z hz).1.2.1]
-
 -- To pass to the next chart, lift the initial transverse coordinates continuously into the
 -- overlap through a chosen intersection point, then slide to that lift in the initial chart.
 private theorem exists_isSliding_to_overlap (hm : 1 ≤ m)
@@ -176,7 +142,8 @@ private theorem exists_isSliding_to_overlap (hm : 1 ≤ m)
     refine ⟨(φ i).map_target hz, ?_⟩
     simpa only [σ, Function.comp_apply, PartialDiffeomorph.symm_toPartialEquiv, s] using
       congrArg Prod.snd ((φ i).right_inv hz)
-  refine ⟨σ, h.exists_isSliding_in_chart (i := i) hm h₀ hσ ?_, hσ, hj, ?_⟩
+  refine ⟨σ, (h.isFoliationChart i).exists_isSliding_of_snd_eq hm h₀ hσ ?_,
+    hσ, hj, ?_⟩
   · filter_upwards [hi', heq] with z hz hez
     exact ⟨hz, hez.1, hez.2.symm⟩
   · filter_upwards [heq, hσ.self_of_nhds ((φ j).open_source.mem_nhds hj)] with z hz hz'
@@ -197,10 +164,11 @@ theorem exists_isSliding_of_transitionChain (hm : 1 ≤ m)
     rw [h.transitionChain_nil] at hv hl
     obtain ⟨σ, ⟨_, _, _, hs⟩, hc, hσ, he⟩ :=
       h.exists_isSliding_to_overlap hm h₀ hi hv
-    obtain ⟨_, _, _, ht⟩ := h.exists_isSliding_in_chart (i := j) hm hc h₁ (by
-      filter_upwards [hc.self_of_nhds ((φ j).open_source.mem_nhds hσ),
-        h₁.self_of_nhds ((φ j).open_source.mem_nhds hj), he, hl] with z hz hz' hze hzl
-      exact ⟨hz, hz', hze.trans hzl⟩)
+    obtain ⟨_, _, _, ht⟩ :=
+      (h.isFoliationChart j).exists_isSliding_of_snd_eq hm hc h₁ (by
+        filter_upwards [hc.self_of_nhds ((φ j).open_source.mem_nhds hσ),
+          h₁.self_of_nhds ((φ j).open_source.mem_nhds hj), he, hl] with z hz hz' hze hzl
+        exact ⟨hz, hz', hze.trans hzl⟩)
     exact ⟨_, _, _, hs.trans ht continuousOn_id⟩
   | cons a l ih =>
     rw [h.transitionChain_cons, PartialDiffeomorph.trans_source] at hv

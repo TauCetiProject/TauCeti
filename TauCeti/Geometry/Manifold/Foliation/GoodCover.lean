@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Foliation.Chart
-public import Mathlib.Topology.Compactness.Paracompact
 
 /-!
 # Good covers of foliations

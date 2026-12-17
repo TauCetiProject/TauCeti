@@ -149,18 +149,23 @@ theorem isLeafwisePath_symm_comp_lineMap (hφ : F.IsFoliationChart φ) (hm : 1 �
     hd.hasDerivWithinAt.derivWithin hud]
   exact hφ.mfderiv_symm_apply_mem hm0 (hmaps ht) (sub_eq_zero.mpr hsnd.symm)
 
+/-- A horizontal segment between points of a foliation chart's target stays in the target. -/
+theorem segment_subset_target_of_snd_eq (hφ : F.IsFoliationChart φ) {a b : P × Q}
+    (ha : a ∈ φ.target) (hb : b ∈ φ.target) (h : a.2 = b.2) :
+    segment ℝ a b ⊆ φ.target := by
+  obtain ⟨A, B, hA, htarget⟩ := hφ.exists_target_eq_prod
+  rw [htarget] at ha hb ⊢
+  have hseg : segment ℝ a b ⊆ A ×ˢ {a.2} :=
+    (hA.prod (convex_singleton _)).segment_subset
+      ⟨ha.1, rfl⟩ ⟨hb.1, mem_singleton_iff.2 h.symm⟩
+  exact hseg.trans (prod_mono subset_rfl (singleton_subset_iff.2 ha.2))
+
 /-- **Plaques lie in leaves.** Two points of the domain of a foliation chart with the same
 transverse coordinate lie on the same leaf. -/
 theorem sameLeaf_of_snd_eq (hφ : F.IsFoliationChart φ) (hm : 1 ≤ m) {y z : M}
     (hy : y ∈ φ.source) (hz : z ∈ φ.source) (h : (φ y).2 = (φ z).2) : F.SameLeaf y z := by
-  obtain ⟨A, B, hA, htarget⟩ := hφ.exists_target_eq_prod
-  have hyt : φ y ∈ A ×ˢ B := htarget ▸ φ.map_source hy
-  have hzt : φ z ∈ A ×ˢ B := htarget ▸ φ.map_source hz
-  have hseg : segment ℝ (φ y) (φ z) ⊆ A ×ˢ {(φ y).2} :=
-    (hA.prod (convex_singleton _)).segment_subset
-      ⟨hyt.1, rfl⟩ ⟨hzt.1, mem_singleton_iff.2 h.symm⟩
   have hpath := hφ.isLeafwisePath_symm_comp_lineMap hm h
-    (hseg.trans (htarget ▸ prod_mono subset_rfl (singleton_subset_iff.2 hyt.2)))
+    (hφ.segment_subset_target_of_snd_eq (φ.map_source hy) (φ.map_source hz) h)
   have heq := hpath.sameLeaf (s := 0) (t := 1) (left_mem_Icc.2 zero_le_one)
     (right_mem_Icc.2 zero_le_one)
   simpa [hy, hz] using heq
