@@ -391,6 +391,17 @@ theorem vmoModulus_const_smul {𝕜 : Type*} [NormedDivisionRing 𝕜] [Module �
   simp only [vmoModulus, Pi.smul_apply, setLAverage_enorm_const_smul_sub_setAverage,
     ENNReal.mul_iSup]
 
+/-- Dividing `f` by `λ > 0` divides its VMO modulus by `λ`: a bound `η_f(r) ≤ λ e` gives
+`η_{λ⁻¹ • f}(r) ≤ e`. -/
+theorem vmoModulus_inv_smul_le {lam : ℝ} (hlam : 0 < lam) {e : ℝ≥0∞}
+    (h : vmoModulus f μ r ≤ ENNReal.ofReal lam * e) : vmoModulus (lam⁻¹ • f) μ r ≤ e := by
+  rw [vmoModulus_const_smul, Real.eNorm_of_nonneg (inv_pos.2 hlam).le]
+  calc ENNReal.ofReal lam⁻¹ * vmoModulus f μ r
+      ≤ ENNReal.ofReal lam⁻¹ * (ENNReal.ofReal lam * e) := by gcongr
+    _ = e := by
+      rw [← mul_assoc, ← ENNReal.ofReal_mul (inv_pos.2 hlam).le, inv_mul_cancel₀ hlam.ne',
+        ENNReal.ofReal_one, one_mul]
+
 /-- The VMO modulus of `-f` is that of `f`. -/
 @[simp]
 theorem vmoModulus_neg (r : ℝ) : vmoModulus (-f) μ r = vmoModulus f μ r := by
