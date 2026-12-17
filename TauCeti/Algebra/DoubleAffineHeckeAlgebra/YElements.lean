@@ -8,7 +8,6 @@ module
 public import Mathlib.Data.List.FinRange
 public import TauCeti.Algebra.DoubleAffineHeckeAlgebra.Basic
 public import TauCeti.GroupTheory.SpecificGroups.Braid.ExtendedAffine
-import TauCeti.Algebra.BigOperators.Group.List
 
 /-!
 # The commuting `Y`-elements of the type-A double affine Hecke algebra
@@ -112,8 +111,8 @@ theorem Y_eq_prod (i : Fin (n + 1)) :
       (↑(((List.finRange n).filter fun j => j.val < i.val).map fun j => (d.T j)⁻¹).prod : A) := by
   have hfold (l : List (Fin n)) (f : Fin n → Aˣ) :
       l.foldl (fun a j => a * (f j : A)) 1 = ((l.map f).prod : Aˣ) := by
-    rw [List.foldl_mul_eq_mul_prod_map, one_mul, ← Units.coeHom_apply, map_list_prod,
-      List.map_map]
+    rw [← List.foldl_map (g := (· * ·)) (f := fun j => (f j : A)), ← List.prod_eq_foldl,
+      ← Units.coeHom_apply, map_list_prod, List.map_map]
     simp only [Function.comp_def, Units.coeHom_apply]
   rw [Y, hfold, hfold]
 
@@ -194,9 +193,8 @@ theorem lift_Y (i : Fin (n + 1)) : lift d ((generators q t n).Y i) = d.Y i := by
   have key (l : List (Fin n)) {f : Fin n → (DoubleAffineHeckeAlgebra k q t n)ˣ}
       {g : Fin n → Aˣ} (h : ∀ j, lift d (f j : DoubleAffineHeckeAlgebra k q t n) = g j) :
       lift d (↑(l.map f).prod) = ↑(l.map g).prod := by
-    induction l with
-    | nil => simp
-    | cons j l ih => simp [map_mul, h, ih]
+    simp only [← Units.coeHom_apply, map_list_prod, List.map_map, Function.comp_def]
+    exact congrArg List.prod (List.map_congr_left fun j _ => h j)
   rw [CyclicData.Y_eq_prod, CyclicData.Y_eq_prod, map_mul, map_mul, map_mul, AlgHom.commutes,
     key _ (lift_T d), lift_inv_π, key _ (lift_inv_T d)]
 
