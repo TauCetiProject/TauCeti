@@ -61,7 +61,7 @@ fundamental vector fields of the action `A • [y] = [A y]` of the Lie group `U(
   (`TauCeti.ComplexProjectiveSpace.unitaryTorusRestriction_unitaryMomentMap_mk`).
 
 The factor `-2π` fixes the sign and the normalization of `σ`, as for the diagonal torus acting on
-the Riemann sphere model of `CP¹` (`OnePoint.isMomentMap_fubiniStudyMoment`).
+the Riemann sphere model of `CP¹` (`OnePoint.isMomentMap_fubiniStudyMomentumMap`).
 
 ## Main definitions
 
