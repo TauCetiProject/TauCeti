@@ -507,7 +507,7 @@ private theorem morseDiagonal_single_apply_eq_iff
       Even ((morseRootBrokenDiagonalSet f₁ f₂ S hX₀ p q r).ncard +
         (morseFirstLeafBrokenDiagonalSet f₀ f₂ S hX₁ p q r).ncard +
         (morseSecondLeafBrokenDiagonalSet f₀ f₁ S hX₂ p q r).ncard)) := by
-  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.add_apply, map_add, Finsupp.add_apply,
+  rw [LinearMap.comp_apply, LinearMap.comp_apply, LinearMap.add_apply, map_add, add_apply,
     finsuppTensorFinsupp'_morseDiagonalMap_morseBoundary_single_apply h₀ hf₀ hf₁ hf₂ p q r
       (finite_morseRootBrokenDiagonalSet h₀ hf₀ p q r (hS · q r)),
     finsuppTensorFinsupp'_rTensor_morseBoundary_morseDiagonalMap_single_apply h₁ hf₁ hf₂ p q r

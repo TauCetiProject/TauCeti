@@ -11,6 +11,20 @@ public import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence.Tr
 
 /-!
 # Homotopy equivalences over a base and their restrictions to fibres
+
+An `SSet.IsHomotopyEquivalenceOver` has an inverse over the same base with both
+inverse laws witnessed by homotopies constant over the base. Restricting them by
+`SSet.Homotopy.fiberMap` gives equivalences on fibres without fibrancy assumptions.
+
+The section criterion `SSet.isHomotopyEquivalenceOver_of_section`, transfer of fibrewise
+weak equivalences along a section, and the pullback-hom criterion
+`SSet.isHomotopyEquivalenceOver_of_rlp_pullbackObjObjπ` feed the fibrewise Whitehead
+theorems for left and right fibrations in `RightFibration/Whitehead.lean`.
+
+## References
+
+* J. Lurie, *Higher Topos Theory*, Proposition 2.2.3.6.
+* J. Lurie, *Kerodon*, 4.2.5.4.
 -/
 
 public section
@@ -93,7 +107,7 @@ theorem isHomotopyEquivalenceOver_of_section {T : SSet.{u}} (i : X ⟶ T) (a : T
 
 /-- For a common replacement whose first leg is trivial, weak equivalence on
 the fibres of `f` passes to the other leg. -/
-theorem isWeakHomotopyEquivalence_fiber_map_of_section {T : SSet.{u}} (i : X ⟶ T)
+theorem isWeakHomotopyEquivalence_fiber_map_of_retract_section {T : SSet.{u}} (i : X ⟶ T)
     (a : T ⟶ X) (b : T ⟶ Y) (hia : i ≫ a = 𝟙 X) (hib : i ≫ b = f)
     (w : b ≫ q = a ≫ p) (ha : (monomorphisms SSet.{u}).rlp a)
     (hf : f ≫ q = p) (s : S _⦋0⦌) (h : IsWeakHomotopyEquivalence (fiber.map f hf s)) :

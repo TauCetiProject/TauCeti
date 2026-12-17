@@ -293,7 +293,7 @@ theorem unblockedDifferential_crossingChangeHomotopy_add_eq_iff_ne (hst : C.turn
       ← G.sum_unblockedCoefficient_mul_crossingChangeHexagonCoefficient,
       ← unblockedDifferential_crossingChangeHomotopy_single_apply,
       ← crossingChangeHomotopy_unblockedDifferential_single_apply,
-      ← commutationMap_withTurnRow_commutationMap_single_apply, ← Finsupp.add_apply]
+      ← commutationMap_withTurnRow_commutationMap_single_apply, ← add_apply]
     simp only [↓reduceIte]
     exact G.unblockedDifferential_crossingChangeHomotopy_add_single_apply_self R C t hst hX x
   · simpa only [hxz, ↓reduceIte, zero_add] using h x z hxz

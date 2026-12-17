@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicTopology.Quasicategory.RightFibration.Fiberwise
 public import TauCeti.AlgebraicTopology.SimplicialSet.AnodyneExtensions.LeftRight.PushoutProduct
-public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy
+public import TauCeti.AlgebraicTopology.SimplicialSet.Homotopy.Basic
 public import TauCeti.AlgebraicTopology.SimplicialSet.TrivialFibration
 public import TauCeti.AlgebraicTopology.SimplicialSet.Fiber.HomotopyEquivalence
 
@@ -105,7 +105,7 @@ private theorem HasGraphFactorization.trivial {W F : MorphismProperty SSet.{u}}
     HasGraphFactorization W (monomorphisms SSet.{u}).rlp p q f := by
   obtain ⟨T, i, a, b, hia, hib, w, ha, hi, hb⟩ := graph
   exact ⟨T, i, a, b, hia, hib, w, ha, hi, detect b hb w fun s ↦
-    isWeakHomotopyEquivalence_fiber_map_of_section i a b hia hib w ha hf s (h s)⟩
+    isWeakHomotopyEquivalence_fiber_map_of_retract_section i a b hia hib w ha hf s (h s)⟩
 
 private theorem fiber_map_iff_of_graph (W : MorphismProperty SSet.{u}) (hf : f ≫ q = p)
     (graph : (∀ s : S _⦋0⦌, IsWeakHomotopyEquivalence (fiber.map f hf s)) →

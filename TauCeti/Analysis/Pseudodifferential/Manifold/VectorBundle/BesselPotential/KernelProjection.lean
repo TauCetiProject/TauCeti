@@ -232,12 +232,11 @@ private theorem eq_zero_of_mem_ker_of_mem_iInf {u : A.besselPotentialSpace s p}
     ((IsSectionClassicalElliptic.isCompl_range_ker_of_isFormalAdjoint hμ hE hF hP hPe
       hPQ).sup_eq_top ▸
       Submodule.mem_top (x := f))
-  have hPg : BundleTest.ofCompactSpace _ W F (P g) =
-      BundleTest.sectionPseudodifferentialCLM P hP (BundleTest.ofCompactSpace _ V E g) :=
-    BundleTest.ext fun x ↦ by simp
   have hw' : A.besselPotentialPairing s p w u = 0 := (Submodule.mem_iInf _).1 hv ⟨w, hw⟩
   rw [SquareChartPartition.besselPotentialPairing_apply] at hw'
-  rw [hf, ← hgw, map_add, map_add, hPg, ← BundleTest.sectionPseudodifferentialDualCLM_apply, hT]
+  rw [hf, ← hgw, map_add, map_add,
+    ← BundleTest.sectionPseudodifferentialCLM_ofCompactSpace hP g,
+    ← BundleTest.sectionPseudodifferentialDualCLM_apply, hT]
   simp [hw']
 
 include hμ hE hF in
