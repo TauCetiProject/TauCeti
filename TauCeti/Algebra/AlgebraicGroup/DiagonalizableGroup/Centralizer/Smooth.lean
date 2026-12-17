@@ -89,14 +89,8 @@ theorem comp_conjugationCoactAlgHom {B : Type x} [CommRing B] [Algebra R B]
           (mapDomain π (toConv (ψ.comp Algebra.TensorProduct.includeRight)))⁻¹).ofConv := by
   have hmap (g : WithConv (MonoidAlgebra R X →ₐ[R] B)) :
       mapDomain (inverseActingMap π) g = (mapDomain π g)⁻¹ := by
-    have hInv :
-        mapDomain (TauCeti.HopfAlgebra.antipodeBialgHom
-          (R := R) (A := MonoidAlgebra R X)) g = g⁻¹ := by
-      rw [BialgHom.mapDomain_apply, WithConv.algHom_inv_def]
-      apply congrArg toConv
-      ext a
-      simp [TauCeti.HopfAlgebra.antipodeBialgHom_apply, AlgHom.antipodeComp_apply]
-    rw [inverseActingMap, BialgHom.mapDomain_comp, MonoidHom.comp_apply, hInv, map_inv]
+    rw [inverseActingMap, BialgHom.mapDomain_comp, MonoidHom.comp_apply,
+      BialgHom.mapDomain_antipodeBialgHom_apply, map_inv]
   apply toConv_injective
   simpa only [conjugationCoactAlgHom, hmap, inv_inv, toConv_ofConv] using
     toConv_comp_twoSidedTranslationCoactAlgHom (inverseActingMap π) (inverseActingMap π) ψ
@@ -118,10 +112,12 @@ noncomputable def conjugationComoduleAlgebra : ComoduleAlgebra R (MonoidAlgebra 
   twoSidedTranslationComoduleAlgebra (inverseActingMap π) (inverseActingMap π)
 
 /-- The coaction of the conjugation comodule algebra is the conjugation action. -/
+@[simp]
 theorem conjugationComoduleAlgebra_coact_apply (a : H) :
     letI := conjugationComoduleAlgebra π
     Comodule.coact (R := R) (C := MonoidAlgebra R X) a = conjugationCoactAlgHom π a := by
-  rfl
+  simpa only [conjugationComoduleAlgebra, conjugationCoactAlgHom] using
+    twoSidedTranslationComoduleAlgebra_coact_apply (inverseActingMap π) (inverseActingMap π) a
 
 /-! ## The centralizer as a fixed-point subscheme -/
 
@@ -142,7 +138,7 @@ private theorem centralizerHopfIdeal_le_ker_iff_fixedPointIdeal_le_ker {B : Type
     (Algebra.TensorProduct.map q (AlgHom.id R (MonoidAlgebra R X)))
   rw [Algebra.TensorProduct.map_comp_includeLeft, Algebra.TensorProduct.map_comp_includeRight,
     AlgHom.comp_id, AlgHom.ext_iff] at key
-  simpa [conjugationComoduleAlgebra_coact_apply] using key.symm
+  simpa using key.symm
 
 /-- **The centralizer of a diagonalizable subgroup is the fixed-point subscheme of its conjugation
 action.** -/
