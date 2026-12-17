@@ -54,7 +54,9 @@ it splits as `1_{s ∪ t} f = 1_s f + 1_{t \ s} f`
 (`indicatorMultiplication_add_indicatorMultiplication_diff`), it restricts constant indicator
 classes (`indicatorMultiplication_indicatorConstLp`), it is a contraction
 (`norm_indicatorMultiplication_le`), so restricting an operator to a smaller set does not increase
-its norm (`norm_comp_indicatorMultiplication_mono_ae`), the `Lʳ` seminorm of `1_s f` is that
+its norm (`norm_comp_indicatorMultiplication_mono_ae`), two distinct such operators are at
+operator-norm distance exactly `1` (`TauCeti.norm_indicatorMultiplication_sub_eq_one`), the `Lʳ`
+seminorm of `1_s f` is that
 of `f` on `s` (`eLpNorm_indicatorMultiplication`), the `p`-th powers of the `Lᵖ` norms add over
 almost disjoint sets for `p < ∞` (`norm_indicatorMultiplication_add_rpow_of_aedisjoint`), cutoffs
 along shrinking sets with empty intersection tend to zero (`tendsto_norm_indicatorMultiplication`)
@@ -423,6 +425,36 @@ theorem norm_indicatorMultiplication_le (hs : MeasurableSet s) :
     ‖(indicatorMultiplication 𝕜 p hs : Lp E p μ →L[𝕜] Lp E p μ)‖ ≤ 1 :=
   opNorm_le_bound _ zero_le_one fun f ↦ by
     simpa only [one_mul] using norm_indicatorMultiplication_apply_le hs f
+
+/-- Two distinct indicator multiplication operators are at operator-norm distance exactly `1`.
+Their difference multiplies by `1_s - 1_t`, which takes values in `{-1, 0, 1}`. -/
+theorem _root_.TauCeti.norm_indicatorMultiplication_sub_eq_one {t : Set α}
+    (hs : MeasurableSet s) (ht : MeasurableSet t)
+    (h : indicatorMultiplication (E := E) (μ := μ) 𝕜 p hs ≠ indicatorMultiplication 𝕜 p ht) :
+    ‖(indicatorMultiplication 𝕜 p hs - indicatorMultiplication 𝕜 p ht :
+      Lp E p μ →L[𝕜] Lp E p μ)‖ = 1 := by
+  set Q : Lp E p μ →L[𝕜] Lp E p μ :=
+    indicatorMultiplication 𝕜 p hs - indicatorMultiplication 𝕜 p ht
+  have hQ (f : Lp E p μ) : Q f =ᵐ[μ] fun x ↦ s.indicator f x - t.indicator f x := by
+    filter_upwards [Lp.coeFn_sub (indicatorMultiplication 𝕜 p hs f)
+      (indicatorMultiplication 𝕜 p ht f), indicatorMultiplication_ae (𝕜 := 𝕜) hs f,
+      indicatorMultiplication_ae (𝕜 := 𝕜) ht f] with x hx hxs hxt
+    rw [sub_apply, hx, Pi.sub_apply, hxs, hxt]
+  refine le_antisymm (opNorm_le_bound _ zero_le_one fun f ↦ ?_) ?_
+  · rw [one_mul]
+    refine Lp.norm_le_norm_of_ae_le ?_
+    filter_upwards [hQ f] with x hx
+    rw [hx]
+    by_cases hxs : x ∈ s <;> by_cases hxt : x ∈ t <;> simp [hxs, hxt]
+  · obtain ⟨f, hf⟩ := DFunLike.ne_iff.mp h
+    -- `Q` preserves the norm of `g = Q f ≠ 0`, because `(1_s - 1_t) ^ 2 = |1_s - 1_t|`.
+    have hg : 0 < ‖Q f‖ := norm_pos_iff.mpr (sub_ne_zero.mpr hf)
+    have hQg : ‖Q (Q f)‖ = ‖Q f‖ := by
+      refine le_antisymm (Lp.norm_le_norm_of_ae_le ?_) (Lp.norm_le_norm_of_ae_le ?_) <;>
+      · filter_upwards [hQ f, hQ (Q f)] with x h₁ h₂
+        by_cases hxs : x ∈ s <;> by_cases hxt : x ∈ t <;> simp [hxs, hxt, h₁, h₂]
+    refine le_of_mul_le_mul_right ?_ hg
+    simpa only [one_mul, hQg] using le_opNorm Q (Q f)
 
 /-- Restricting an operator on `Lᵖ` to the functions supported in a smaller set does not increase
 its norm: `‖T ∘ 1_s‖ ≤ ‖T ∘ 1_t‖` if `s ⊆ t` up to a null set. -/
