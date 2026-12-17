@@ -86,8 +86,8 @@ square-integrability.
 
 * `TauCeti.Vortex.exists_norm_iteratedFDeriv_uncurry_gaugeVelocity_le_mul_exp`: uniform
   exponential decay of all joint derivatives of the gauge velocity of the normalized vortices
-  over bounded windows; `TauCeti.Vortex.isBigO_iteratedFDeriv_gaugeVelocity_prod` is its big-`O`
-  form, with `TauCeti.Vortex.contDiff_gaugeVelocity_prod` the smoothness of
+  over bounded windows; `TauCeti.Vortex.isBigO_iteratedFDeriv_uncurry_gaugeVelocity` is its big-`O`
+  form, with `TauCeti.Vortex.contDiff_uncurry_gaugeVelocity` the smoothness of
   `((c, v), z) ↦ u_c(v)(z)`.
 * `TauCeti.Vortex.exists_norm_iteratedFDeriv_uncurry_fderiv_normalizedVortex_le_mul_exp`: the
   same for the velocity `∂_v y_c` of the normalized vortices.
@@ -191,7 +191,7 @@ private def gaugeVelocityField (hm : 0 < m) (w : ((Fin m → ℂ) × (Fin m → 
 
 /-- The gauge velocity `((c, v), z) ↦ u_c(v)(z)` is smooth
 (`TauCeti.Vortex.contDiff_gaugeVelocity_uncurry`, regrouped). -/
-theorem contDiff_gaugeVelocity_prod (hm : 0 < m) :
+theorem contDiff_uncurry_gaugeVelocity (hm : 0 < m) :
     ContDiff ℝ ∞ fun w : ((Fin m → ℂ) × (Fin m → ℂ)) × ℂ ↦ gaugeVelocity hm w.1.1 w.1.2 w.2 :=
   (contDiff_gaugeVelocity_uncurry (hm := hm)).comp
     ((contDiff_fst.comp contDiff_fst).prodMk ((contDiff_snd.comp contDiff_fst).prodMk contDiff_snd))
@@ -488,15 +488,15 @@ private theorem exists_norm_gaugeVelocityField_le_mul_exp (hm : 0 < m) {s a κ R
   have hcpt : IsCompact (closedBall (0 : (Fin m → ℂ) × (Fin m → ℂ)) s ×ˢ sphere (0 : ℂ) R) :=
     (isCompact_closedBall _ _).prod (isCompact_sphere _ _)
   obtain ⟨M, hM⟩ := hcpt.exists_bound_of_continuousOn
-    (contDiff_gaugeVelocity_prod hm).continuous.continuousOn
+    (contDiff_uncurry_gaugeVelocity hm).continuous.continuousOn
   have hB₀ : 0 ≤ max B 0 := le_max_right _ _
   refine ⟨max M 0 * Real.exp (κ * R) + max B 0 / (a ^ 2 - κ ^ 2), fun w hw₁ hw₂ ↦ ?_⟩
   obtain ⟨p, z⟩ := w
   have h := norm_le_mul_exp_add_div_mul_exp_of_norm_laplacian_sub_smul_le
     (D := fun y ↦ gaugeVelocityField hm (p, y)) (V := fun y ↦ potentialField m (p, y))
     (M := max M 0) (B := max B 0) hR hκ hκa (le_max_right _ _) hB₀
-    (fun y _ ↦ ((contDiff_gaugeVelocity_prod hm).comp (contDiff_prodMk_right p)).contDiffAt.of_le
-      (by simp))
+    (fun y _ ↦ ((contDiff_uncurry_gaugeVelocity hm).comp
+      (contDiff_prodMk_right p)).contDiffAt.of_le (by simp))
     (fun y hy ↦ hVa (p, y) hw₁ hy)
     (fun y _ ↦ by
       rw [laplacian_gaugeVelocityField hm (p, y), add_sub_cancel_left]
@@ -563,7 +563,7 @@ theorem exists_norm_iteratedFDeriv_uncurry_gaugeVelocity_le_mul_exp (hm : 0 < m)
   obtain ⟨C, R', hCR⟩ := exists_forall_norm_iteratedFDeriv_le_mul_exp_of_laplacian_eq_smul_add
     (g := gaugeVelocityField hm) (V := potentialField m) (Φ := forcingField m) (r := r)
     (r₁ := r + 1) (R₀ := R₀) hκ'₀ hκa (by linarith)
-    (fun w _ _ ↦ (contDiff_gaugeVelocity_prod hm).contDiffAt)
+    (fun w _ _ ↦ (contDiff_uncurry_gaugeVelocity hm).contDiffAt)
     (fun w _ _ ↦ contDiff_potentialField.contDiffAt)
     (fun w _ _ ↦ contDiff_forcingField.contDiffAt)
     (fun w _ _ ↦ laplacian_gaugeVelocityField hm w)
@@ -578,7 +578,7 @@ theorem exists_norm_iteratedFDeriv_uncurry_gaugeVelocity_le_mul_exp (hm : 0 < m)
     ⟨Kg, fun w hw₁ hw₂ ↦ hKg w hw₁.le hw₂.le⟩ n
   -- The compact part of the window, and the rate `κ ≤ κ'`.
   obtain ⟨K, hK⟩ := exists_forall_norm_iteratedFDeriv_le_mul_exp_of_le_norm
-    ((contDiff_gaugeVelocity_prod hm).of_le (mod_cast le_top)) hκ'₀.le
+    ((contDiff_uncurry_gaugeVelocity hm).of_le (mod_cast le_top)) hκ'₀.le
     fun w hw₁ hw₂ ↦ hCR w hw₁ hw₂ n le_rfl
   refine ⟨max K 0, fun p hp z ↦ (hK (p, z) hp).trans ?_⟩
   gcongr <;> exact le_max_left _ _
@@ -588,8 +588,8 @@ theorem exists_norm_iteratedFDeriv_uncurry_gaugeVelocity_le_mul_exp (hm : 0 < m)
 /-- The gauge velocity `((c, v), z) ↦ u_c(v)(z)` decays with its derivatives, over every window
 `‖(c, v)‖ ≤ s`: the big-`O` form of
 `TauCeti.Vortex.exists_norm_iteratedFDeriv_uncurry_gaugeVelocity_le_mul_exp`. -/
-theorem isBigO_iteratedFDeriv_gaugeVelocity_prod (hm : 0 < m) (s : ℝ) {κ : ℝ} (hκ : κ < 1 / 2)
-    (i : ℕ) :
+theorem isBigO_iteratedFDeriv_uncurry_gaugeVelocity (hm : 0 < m) (s : ℝ) {κ : ℝ}
+    (hκ : κ < 1 / 2) (i : ℕ) :
     iteratedFDeriv ℝ i (fun w : ((Fin m → ℂ) × (Fin m → ℂ)) × ℂ ↦
       gaugeVelocity hm w.1.1 w.1.2 w.2) =O[𝓟 {w | ‖w.1‖ ≤ s}]
         fun w ↦ Real.exp (-(κ * ‖w.2‖)) :=
@@ -599,19 +599,19 @@ theorem isBigO_iteratedFDeriv_gaugeVelocity_prod (hm : 0 < m) (s : ℝ) {κ : �
 private theorem contDiff_fderiv_gaugeVelocityField_apply (hm : 0 < m)
     (e : ((Fin m → ℂ) × (Fin m → ℂ)) × ℂ) :
     ContDiff ℝ ∞ (fun w ↦ fderiv ℝ (gaugeVelocityField hm) w e) :=
-  ((contDiff_gaugeVelocity_prod hm).fderiv_right (m := ∞) le_rfl).clm_apply contDiff_const
+  ((contDiff_uncurry_gaugeVelocity hm).fderiv_right (m := ∞) le_rfl).clm_apply contDiff_const
 
 /-- A derivative of the gauge velocity in a fixed direction decays with its derivatives. -/
 private theorem isBigO_iteratedFDeriv_fderiv_gaugeVelocityField_apply (hm : 0 < m) (s : ℝ)
     {κ : ℝ} (hκ : κ < 1 / 2) (e : ((Fin m → ℂ) × (Fin m → ℂ)) × ℂ) (i : ℕ) :
     iteratedFDeriv ℝ i (fun w ↦ fderiv ℝ (gaugeVelocityField hm) w e) =O[𝓟 {w | ‖w.1‖ ≤ s}]
       fun w ↦ Real.exp (-(κ * ‖w.2‖)) := by
-  have hU : ContDiff ℝ ∞ (gaugeVelocityField hm) := contDiff_gaugeVelocity_prod hm
+  have hU : ContDiff ℝ ∞ (gaugeVelocityField hm) := contDiff_uncurry_gaugeVelocity hm
   simpa only [ContinuousLinearMap.apply_apply] using
     (ContinuousLinearMap.apply ℝ ℝ e).isBigO_iteratedFDeriv_comp_left
       (hU.fderiv_right (m := ∞) le_rfl) (mod_cast le_top)
       ((isBigO_of_le _ fun w ↦ norm_iteratedFDeriv_fderiv.le).trans
-        (isBigO_iteratedFDeriv_gaugeVelocity_prod hm s hκ (i + 1)))
+        (isBigO_iteratedFDeriv_uncurry_gaugeVelocity hm s hκ (i + 1)))
 
 /-- The four coordinates of `-d₀ u_c(v)` at `z`, as a function of `((c, v), z)`: the partial
 derivatives of the gauge velocity in `z`, read on its joint derivative in the directions `(0, 1)`
@@ -626,9 +626,9 @@ private def gaugePartField (hm : 0 < m) (w : ((Fin m → ℂ) × (Fin m → ℂ)
 private theorem contDiff_gaugePartField (hm : 0 < m) : ContDiff ℝ ∞ (gaugePartField hm) :=
   ((((contDiff_fderiv_gaugeVelocityField_apply hm (pointDir₁ m)).smul contDiff_const).add
     ((contDiff_fderiv_gaugeVelocityField_apply hm (pointDirI m)).smul contDiff_const)).add
-      (((contDiff_gaugeVelocity_prod hm).mul (contDiff_normalizedVortex_coord 3)).smul
+      (((contDiff_uncurry_gaugeVelocity hm).mul (contDiff_normalizedVortex_coord 3)).smul
         contDiff_const)).sub
-    (((contDiff_gaugeVelocity_prod hm).mul (contDiff_normalizedVortex_coord 2)).smul
+    (((contDiff_uncurry_gaugeVelocity hm).mul (contDiff_normalizedVortex_coord 2)).smul
       contDiff_const)
 
 /-- **The gauge part decays.** Over `‖(c, v)‖ ≤ s`, every joint derivative of the coordinates of
@@ -641,15 +641,15 @@ private theorem isBigO_iteratedFDeriv_gaugePartField (hm : 0 < m) (s : ℝ) {κ 
   set ρ : ((Fin m → ℂ) × (Fin m → ℂ)) × ℂ → ℝ := fun w ↦ Real.exp (-(κ * ‖w.2‖))
   have hprod (k : Fin 4) : iteratedFDeriv ℝ i
       (fun w ↦ gaugeVelocityField hm w * normalizedVortex w.1.1 w.2 k) =O[l] ρ :=
-    ((contDiff_gaugeVelocity_prod hm).isBigO_iteratedFDeriv_mul
+    ((contDiff_uncurry_gaugeVelocity hm).isBigO_iteratedFDeriv_mul
       (contDiff_normalizedVortex_coord k) (n := i) (mod_cast le_top)
-      (fun j _ ↦ isBigO_iteratedFDeriv_gaugeVelocity_prod hm s hκ j)
+      (fun j _ ↦ isBigO_iteratedFDeriv_uncurry_gaugeVelocity hm s hκ j)
       (fun j _ ↦ isBigO_iteratedFDeriv_normalizedVortex_coord hm s k j)).trans
         (isBigO_of_le _ fun w ↦ by rw [mul_one])
   have hg₁ := contDiff_fderiv_gaugeVelocityField_apply hm (pointDir₁ m)
   have hg₂ := contDiff_fderiv_gaugeVelocityField_apply hm (pointDirI m)
-  have hg₃ := (contDiff_gaugeVelocity_prod hm).mul (contDiff_normalizedVortex_coord 3)
-  have hg₄ := (contDiff_gaugeVelocity_prod hm).mul (contDiff_normalizedVortex_coord 2)
+  have hg₃ := (contDiff_uncurry_gaugeVelocity hm).mul (contDiff_normalizedVortex_coord 3)
+  have hg₄ := (contDiff_uncurry_gaugeVelocity hm).mul (contDiff_normalizedVortex_coord 2)
   have hc {g : ((Fin m → ℂ) × (Fin m → ℂ)) × ℂ → ℝ} (hg : ContDiff ℝ ∞ g) (k : Fin 4) :
       ContDiff ℝ ∞ fun w ↦ g w • EuclideanSpace.single k (1 : ℝ) :=
     hg.smul contDiff_const
@@ -672,7 +672,7 @@ private theorem normalizedVortexKernelEquiv_symm_apply_eq (hm : 0 < m)
       velocityField m w + gaugePartField hm w := by
   obtain ⟨⟨c, v⟩, z⟩ := w
   have hd : DifferentiableAt ℝ (gaugeVelocityField hm) ((c, v), z) :=
-    (contDiff_gaugeVelocity_prod hm).differentiable (by simp) _
+    (contDiff_uncurry_gaugeVelocity hm).differentiable (by simp) _
   have hslice (e : ℂ) : fderiv ℝ (gaugeVelocity hm c v) z e =
       fderiv ℝ (gaugeVelocityField hm) ((c, v), z) (0, e) :=
     congrArg (fun L : ℂ →L[ℝ] ℝ ↦ L e) hd.hasFDerivAt_slice_snd.fderiv

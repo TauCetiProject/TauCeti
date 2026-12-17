@@ -418,13 +418,14 @@ private theorem isBigO_iteratedFDeriv_gaugeVelocity_comp {X : Type*} [NormedAddC
       =O[Filter.principal {x | ‖x.1‖ ≤ r}] fun x ↦ Real.exp (-(1 / 4 * ‖x.2‖)) := by
   set u := fun w : ((Fin m → ℂ) × (Fin m → ℂ)) × ℂ ↦ Vortex.gaugeVelocity hm w.1.1 w.1.2 w.2
   -- `π` maps the window `‖x.1‖ ≤ r` into the window `‖w.1‖ ≤ r` and keeps the point.
-  have hO := (Vortex.isBigO_iteratedFDeriv_gaugeVelocity_prod hm r (κ := 1 / 4) (by norm_num)
+  have hO := (Vortex.isBigO_iteratedFDeriv_uncurry_gaugeVelocity hm r (κ := 1 / 4) (by norm_num)
     i).comp_tendsto (Filter.tendsto_principal_principal (s := {x : X × ℂ | ‖x.1‖ ≤ r}).2
       fun x hx ↦ (h₁ x).trans hx)
   have hπ : iteratedFDeriv ℝ i (fun x ↦ u (π x)) =O[Filter.principal {x | ‖x.1‖ ≤ r}]
       (iteratedFDeriv ℝ i u ∘ π) :=
     Asymptotics.isBigO_of_le' _ fun x ↦ (π.norm_iteratedFDeriv_comp_right_le
-      (Vortex.contDiff_gaugeVelocity_prod hm) x (by exact_mod_cast le_top)).trans_eq (mul_comm _ _)
+      (Vortex.contDiff_uncurry_gaugeVelocity hm) x (by exact_mod_cast le_top)).trans_eq
+        (mul_comm _ _)
   exact hπ.trans (hO.congr_right fun x ↦ by simp [h₂])
 
 /-- The gauge-velocity correction as a function of `((c, v₁, v₂), z)`: the field
@@ -458,7 +459,7 @@ private theorem correctionProj₂_apply (x : ((Fin m → ℂ) × (Fin m → ℂ)
   rfl
 
 private theorem contDiff_correctionProfile (hm : 0 < m) : ContDiff ℝ ∞ (correctionProfile hm) := by
-  have hU := Vortex.contDiff_gaugeVelocity_prod hm
+  have hU := Vortex.contDiff_uncurry_gaugeVelocity hm
   exact ((hU.comp (correctionProj₁ m).contDiff).neg.smul contDiff_const).add
     ((hU.comp (correctionProj₂ m).contDiff).smul contDiff_const)
 
@@ -481,7 +482,7 @@ private theorem exists_norm_iteratedFDeriv_correctionProfile_le_mul_exp (hm : 0 
     Filter.principal {x | ‖x.1‖ ≤ r}
   set ρ : ((Fin m → ℂ) × (Fin m → ℂ) × (Fin m → ℂ)) × ℂ → ℝ := fun x ↦
     Real.exp (-(1 / 4 * ‖x.2‖))
-  have hU := Vortex.contDiff_gaugeVelocity_prod hm
+  have hU := Vortex.contDiff_uncurry_gaugeVelocity hm
   have hU₁ := hU.comp (correctionProj₁ m).contDiff
   have hU₂ := hU.comp (correctionProj₂ m).contDiff
   have h₁ : iteratedFDeriv ℝ i (fun x ↦ -Vortex.gaugeVelocity hm x.1.1 x.1.2.1 x.2) =O[l] ρ := by
