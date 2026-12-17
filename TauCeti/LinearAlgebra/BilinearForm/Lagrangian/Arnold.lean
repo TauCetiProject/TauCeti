@@ -32,7 +32,7 @@ images in the quotient are independent.
 
 * V. I. Arnold, *Mathematical Methods of Classical Mechanics*, 2nd ed., Chapter 8,
   theorem following Figure 175, for transversality to a coordinate Lagrangian over the reals.
-  The proof over fields is the project's own argument (Mordell–Lawrence–Venkatesh roadmap §3.5).
+  The proof over fields is original.
 -/
 
 public section

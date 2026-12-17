@@ -33,11 +33,7 @@ of them meet when the base ring is nontrivial.
 
 * V. I. Arnold, *Mathematical Methods of Classical Mechanics*, 2nd ed., Chapter 8,
   theorem following Figure 175, for transversality to a coordinate Lagrangian over the reals.
-  The proof over fields is the project's own argument (Mordell–Lawrence–Venkatesh roadmap §3.5).
-* Mordell–Lawrence–Venkatesh roadmap §3.7, for the common section spanned by the sums
-  of paired basis vectors.
-* B. Lawrence and A. Venkatesh, *Diophantine problems and p-adic period mappings*,
-  §6, proof of Lemma 6.2, for the application of the Lagrangian Grassmannian dimension formula.
+  The cover follows by applying the field result to residue fields.
 -/
 
 public section
