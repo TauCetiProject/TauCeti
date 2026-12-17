@@ -189,7 +189,7 @@ theorem exists_singularCupPairing_eq_ite_and_isOfFinAddOrder_sub_sum {p : ℕ} (
     (R := 𝟙_ (ModuleCat.{0} ℤ)) (𝟙_ (ModuleCat.{0} ℤ))).surjective (ModuleCat.ofHom (f i))
   replace hc (i) (y) : ((TopCat.of M).singularKronecker ℤ 1 (c i)).hom y = f i y := by
     rw [← TopCat.singularKroneckerEquivOne_apply, hc i]
-    rfl
+    exact LinearMap.congr_fun (ModuleCat.hom_ofHom (f i)) y
   refine ⟨m, fun i ↦ PD.symm (e i), c, fun i j ↦ ?_, fun x ↦ ⟨fun i ↦ f i (PD x), ?_⟩, fun y ↦ ?_⟩
   · rw [TopCat.singularCupPairing_eq_singularKronecker_singularCapLinearMap, hc,
       ← poincareDualEquiv_apply, ← hPD, LinearEquiv.apply_symm_apply, hef]
@@ -209,9 +209,7 @@ theorem exists_singularCupPairing_eq_ite_and_isOfFinAddOrder_sub_sum {p : ℕ} (
   simp only [map_sum, map_zsmul, map_sub] at hz ⊢
   rw [sub_eq_zero] at hz
   refine hz.trans ?_
-  simp [ModuleCat.hom_sum, hc, hk, mul_comm]
-  -- The coefficients `k i ∈ ℤ` reappear cast into the unit object `𝟙_ (ModuleCat ℤ)`, whose
-  -- carrier is `ℤ`; the cast is the identity.
-  rfl
+  -- `zsmul_eq_mul` would cast the coefficients `k i` into the carrier of `𝟙_ (ModuleCat ℤ)`.
+  simp [ModuleCat.hom_sum, hc, hk, mul_comm, -zsmul_eq_mul]
 
 end TauCeti.HomologicalOrientation

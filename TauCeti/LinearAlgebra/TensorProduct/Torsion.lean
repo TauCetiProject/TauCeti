@@ -41,12 +41,13 @@ ring of characteristic zero, kills its elements of finite additive order
 (`TauCeti.tmul_eq_zero_of_isOfFinAddOrder`), so `A ⊗[ℤ] G` sees `G` only modulo torsion; for
 instance `ℝ ⊗[ℤ] H²(X; ℤ)` forgets torsion classes. In particular, when `A` is moreover a ring, a
 set generating `G` modulo torsion spans `A ⊗[ℤ] G` over `A`
-(`TauCeti.span_one_tmul_eq_top_of_isOfFinAddOrder`), so a finite such set makes `A ⊗[ℤ] G` a
-finite `A`-module (`TauCeti.finite_tensorProduct_of_isOfFinAddOrder`). When `A` is a division
-ring of characteristic zero, which is flat over `ℤ`, the elements of finite additive order are the
-only elements `m` with `1 ⊗ m = 0` (`TauCeti.one_tmul_eq_zero_iff_isOfFinAddOrder`). Every vector
-of `A ⊗[ℤ] G` is a combination of the vectors `1 ⊗ e k` for finitely many `ℤ`-linearly independent
-elements `e k` of `G` (`TauCeti.exists_linearIndependent_eq_sum_tmul`).
+(`TauCeti.span_one_tmul_eq_top_of_isOfFinAddOrder`), and two families generating `G` modulo
+torsion give two spans with sum `A ⊗[ℤ] G`
+(`TauCeti.span_range_one_tmul_sup_span_range_one_tmul_eq_top_of_isOfFinAddOrder`). When `A` is
+a division ring of characteristic zero, which is flat over `ℤ`, the elements of finite additive
+order are the only elements `m` with `1 ⊗ m = 0` (`TauCeti.one_tmul_eq_zero_iff_isOfFinAddOrder`).
+Every vector of `A ⊗[ℤ] G` is a combination of the vectors `1 ⊗ e k` for finitely many
+`ℤ`-linearly independent elements `e k` of `G` (`TauCeti.exists_linearIndependent_eq_sum_tmul`).
 
 Over a commutative ring without zero divisors, the tensor product of a nontrivial flat module with
 a nontrivial torsion-free module is nontrivial
@@ -277,18 +278,27 @@ theorem span_one_tmul_eq_top_of_isOfFinAddOrder {A G : Type*} [Ring A] [Module �
       zero_add]
     exact Submodule.tmul_mem_baseChange_of_mem r hy
 
-/-- If a finite set `s` generates an abelian group `G` modulo torsion, then the scalar extension
-`A ⊗[ℤ] G` to a ring `A` that is a `ℚ`-vector space, for instance a field of characteristic zero,
-is a finite `A`-module: it is spanned by the tensors `1 ⊗ x`, `x ∈ s`. -/
-theorem finite_tensorProduct_of_isOfFinAddOrder {A G : Type*} [Ring A] [Module ℚ A]
-    [AddCommGroup G] [Module ℤ G] {s : Set G} (hs : s.Finite)
-    (h : ∀ x : G, ∃ y ∈ AddSubgroup.closure s, IsOfFinAddOrder (x - y)) :
-    Module.Finite A (A ⊗[ℤ] G) := by
+/-- If every element of an abelian group `G` differs from a combination of the `v i` and the
+`t k` by an element of finite additive order, then the scalar extension `A ⊗[ℤ] G` to a ring `A`
+that is a `ℚ`-vector space, for instance a field of characteristic zero, is the sum of the spans
+of the tensors `1 ⊗ v i` and of the tensors `1 ⊗ t k`. -/
+theorem span_range_one_tmul_sup_span_range_one_tmul_eq_top_of_isOfFinAddOrder {A G : Type*}
+    [Ring A] [Module ℚ A] [AddCommGroup G] [Module ℤ G] {ι κ : Type*} [Fintype ι] [Fintype κ]
+    {v : ι → G} {t : κ → G}
+    (h : ∀ x : G, ∃ (a : ι → ℤ) (c : κ → ℤ),
+      IsOfFinAddOrder (x - (∑ i, a i • v i + ∑ k, c k • t k))) :
+    Submodule.span A (Set.range fun i ↦ (1 : A) ⊗ₜ[ℤ] v i) ⊔
+      Submodule.span A (Set.range fun k ↦ (1 : A) ⊗ₜ[ℤ] t k) = ⊤ := by
   -- `G` has only one `ℤ`-module structure, the one `span_one_tmul_eq_top_of_isOfFinAddOrder` uses.
   obtain rfl : ‹Module ℤ G› = AddCommGroup.toIntModule G := Subsingleton.elim _ _
-  exact ⟨(hs.image _).toFinset, by
-    rw [Set.Finite.coe_toFinset]
-    exact span_one_tmul_eq_top_of_isOfFinAddOrder h⟩
+  have hs := span_one_tmul_eq_top_of_isOfFinAddOrder (A := A) (s := Set.range v ∪ Set.range t)
+    fun x ↦ by
+      obtain ⟨a, c, hx⟩ := h x
+      refine ⟨_, add_mem
+        (AddSubgroup.sum_mem _ fun i _ ↦ zsmul_mem (AddSubgroup.subset_closure (Or.inl ⟨i, rfl⟩)) _)
+        (AddSubgroup.sum_mem _ fun k _ ↦
+          zsmul_mem (AddSubgroup.subset_closure (Or.inr ⟨k, rfl⟩)) _), hx⟩
+  rwa [Set.image_union, Submodule.span_union, ← Set.range_comp, ← Set.range_comp] at hs
 
 /-- Every vector of the scalar extension `A ⊗[ℤ] G` of an abelian group to a ring that is a
 `ℚ`-vector space is a combination `∑ k, d k ⊗ e k` of the vectors `1 ⊗ e k`, for finitely many

@@ -600,22 +600,22 @@ theorem isOfFinAddOrder_iff_exists_singularCohomologyMap_snd_addCircle {n : ℕ}
 
 /-- **Generating families modulo torsion of `(ℝ / pℤ) × Y`**: if every class of `Hⁿ⁺¹(Y; M)`
 differs from a combination of the `v i` by an element of finite order, and every class of
-`Hⁿ(Y; M)` from a combination of the `a i`, then every class of `Hⁿ⁺¹((ℝ / pℤ) × Y; M)` differs
-from a combination of the `pr₂^* v i` and the `pr₁^* θ_p ⌣ pr₂^* a i` by an element of finite
+`Hⁿ(Y; M)` from a combination of the `a k`, then every class of `Hⁿ⁺¹((ℝ / pℤ) × Y; M)` differs
+from a combination of the `pr₂^* v i` and the `pr₁^* θ_p ⌣ pr₂^* a k` by an element of finite
 order, for the angular class `θ_p`. -/
-theorem exists_isOfFinAddOrder_sub_sum_addCircle {n : ℕ} {ι : Type*} [Fintype ι]
+theorem exists_isOfFinAddOrder_sub_sum_addCircle {n : ℕ} {ι κ : Type*} [Fintype ι] [Fintype κ]
     {v : ι → Y.singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ M (n + 1)}
-    {a : ι → Y.singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ M n}
+    {a : κ → Y.singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ M n}
     (hv : ∀ b, ∃ m : ι → ℤ, IsOfFinAddOrder (b - ∑ i, m i • v i))
-    (ha : ∀ c, ∃ m : ι → ℤ, IsOfFinAddOrder (c - ∑ i, m i • a i))
+    (ha : ∀ c, ∃ m : κ → ℤ, IsOfFinAddOrder (c - ∑ k, m k • a k))
     (φ : (TopCat.of (AddCircle p) ⊗ Y).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ M (n + 1)) :
-    ∃ m c : ι → ℤ, IsOfFinAddOrder (φ - ∑ i,
-      (m i • TopCat.singularCohomologyMap (CartesianMonoidalCategory.snd _ Y) (n + 1) (v i) +
-        c i • (TopCat.of (AddCircle p) ⊗ Y).singularCup ℤ (λ_ (𝟙_ (ModuleCat.{0} ℤ))).inv
+    ∃ (m : ι → ℤ) (c : κ → ℤ), IsOfFinAddOrder (φ -
+      (∑ i, m i • TopCat.singularCohomologyMap (CartesianMonoidalCategory.snd _ Y) (n + 1) (v i) +
+        ∑ k, c k • (TopCat.of (AddCircle p) ⊗ Y).singularCup ℤ (λ_ (𝟙_ (ModuleCat.{0} ℤ))).inv
           (λ_ M).hom 1 n (n + 1) (add_comm 1 n)
           (TopCat.singularCohomologyMap (CartesianMonoidalCategory.fst _ Y) 1
             (AddCircle.angularClass p))
-          (TopCat.singularCohomologyMap (CartesianMonoidalCategory.snd _ Y) n (a i)))) := by
+          (TopCat.singularCohomologyMap (CartesianMonoidalCategory.snd _ Y) n (a k)))) := by
   obtain ⟨m, hm⟩ := hv (singularSlant ℤ M _ Y (λ_ (𝟙_ (ModuleCat.{0} ℤ))).hom 0 (n + 1) (n + 1)
     (zero_add _) (TauCeti.singularHomology₀Section (𝟙_ (ModuleCat.{0} ℤ)) (0 : AddCircle p) (1 : ℤ))
     φ)
@@ -628,7 +628,7 @@ theorem exists_isOfFinAddOrder_sub_sum_addCircle {n : ℕ} {ι : Type*} [Fintype
     _ _).2 ⟨hm, hc⟩
   rw [← singularCohomologyMap_snd_add_singularCup_addCircle M Y (0 : AddCircle p) φ]
   convert h using 1
-  simp only [map_sub, map_sum, map_zsmul, Finset.sum_add_distrib]
+  simp only [map_sub, map_sum, map_zsmul]
   abel
 
 /-- **Generators modulo torsion of `(ℝ / pℤ) × Y`**: if every class of `Hⁿ⁺¹(Y; M)` differs from a
@@ -648,7 +648,7 @@ theorem exists_isOfFinAddOrder_sub_smul_add_smul_addCircle {n : ℕ}
           (TopCat.singularCohomologyMap (CartesianMonoidalCategory.fst _ Y) 1
             (AddCircle.angularClass p))
           (TopCat.singularCohomologyMap (CartesianMonoidalCategory.snd _ Y) n a))) := by
-  obtain ⟨m, c, h⟩ := exists_isOfFinAddOrder_sub_sum_addCircle (ι := Unit) M Y
+  obtain ⟨m, c, h⟩ := exists_isOfFinAddOrder_sub_sum_addCircle (ι := Unit) (κ := Unit) M Y
     (v := fun _ ↦ v) (a := fun _ ↦ a)
     (fun b ↦ let ⟨m, hm⟩ := hv b; ⟨fun _ ↦ m, by simpa using hm⟩)
     (fun c ↦ let ⟨m, hm⟩ := ha c; ⟨fun _ ↦ m, by simpa using hm⟩) φ

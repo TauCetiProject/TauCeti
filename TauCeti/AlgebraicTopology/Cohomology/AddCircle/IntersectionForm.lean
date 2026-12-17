@@ -352,19 +352,10 @@ theorem finite_tensorProduct_singularCohomology_addCircle (𝕜 : Type*) [Field 
       (𝟙_ (ModuleCat.{0} ℤ)) ℤ (𝟙_ (ModuleCat.{0} ℤ)) 2) := by
   obtain ⟨n, b, c, -, hb, hc⟩ :=
     oN.exists_singularCupPairing_eq_ite_and_isOfFinAddOrder_sub_sum hN rfl
-  refine TauCeti.finite_tensorProduct_of_isOfFinAddOrder
-    (s := Set.range (fun i ↦ TopCat.singularCohomologyMap (CartesianMonoidalCategory.snd _ _) 2
-        (b i)) ∪
-      Set.range fun i ↦ (TopCat.of (AddCircle T) ⊗ TopCat.of N).singularCup ℤ
-        (λ_ (𝟙_ (ModuleCat.{0} ℤ))).inv (λ_ (𝟙_ (ModuleCat.{0} ℤ))).hom 1 1 2 rfl
-        (TopCat.singularCohomologyMap (CartesianMonoidalCategory.fst _ _) 1
-          (AddCircle.angularClass T))
-        (TopCat.singularCohomologyMap (CartesianMonoidalCategory.snd _ _) 1 (c i)))
-    ((Set.finite_range _).union (Set.finite_range _)) fun x ↦ ?_
-  obtain ⟨m, k, h⟩ := TopCat.exists_isOfFinAddOrder_sub_sum_addCircle (p := T) _ _ (n := 1) hb hc x
-  exact ⟨_, AddSubgroup.sum_mem _ fun i _ ↦ add_mem
-    (AddSubgroup.zsmul_mem _ (AddSubgroup.subset_closure (Or.inl ⟨i, rfl⟩)) _)
-    (AddSubgroup.zsmul_mem _ (AddSubgroup.subset_closure (Or.inr ⟨i, rfl⟩)) _), h⟩
+  -- `𝕜 ⊗[ℤ] H²` is the sum of the spans of the `1 ⊗ pr₂^* bᵢ` and of the `1 ⊗ (θ_T ⌣ pr₂^* cᵢ)`.
+  have h := TauCeti.span_range_one_tmul_sup_span_range_one_tmul_eq_top_of_isOfFinAddOrder (A := 𝕜)
+    (TopCat.exists_isOfFinAddOrder_sub_sum_addCircle (p := T) _ _ (n := 1) hb hc)
+  exact ⟨h ▸ (Submodule.fg_span (Set.finite_range _)).sup (Submodule.fg_span (Set.finite_range _))⟩
 
 end Nondegenerate
 
