@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Compactification.CartierBoundary
 import TauCeti.AlgebraicGeometry.Blowup.Product
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.FinitePresentation
 import TauCeti.AlgebraicGeometry.IdealSheaf.Power
+import TauCeti.AlgebraicGeometry.IdealSheaf.Product
 
 /-!
 # Dynamical compactifications
@@ -474,16 +475,6 @@ end Hom
 
 section Refine₂
 
-/-- If the open complements of the supports of `I₁ * J₁` and of `I₂ * J₂` are both `U`, so is that
-of `I₁ * I₂ * (J₁ * J₂)`. -/
-private theorem compl_support_mul_mul_mul_of_eq {Y : Scheme} {I₁ J₁ I₂ J₂ : Y.IdealSheafData}
-    {U : Y.Opens} (h₁ : (I₁ * J₁).support.compl = U) (h₂ : (I₂ * J₂).support.compl = U) :
-    (I₁ * I₂ * (J₁ * J₂)).support.compl = U := by
-  rw [mul_mul_mul_comm, support_mul]
-  calc _ = (I₁ * J₁).support.compl ⊓ (I₂ * J₂).support.compl :=
-        (TopologicalSpace.Closeds.complOrderIso _).map_sup _ _
-    _ = U := by rw [h₁, h₂, inf_idem]
-
 variable (A₁ A₂ : DynamicalCompactification p₁ p₂ hp) {B : CorrespondenceCompactification p₁ p₂ hp}
   (g₁ : B ⟶ A₁.toCorrespondenceCompactification) (g₂ : B ⟶ A₂.toCorrespondenceCompactification)
   (hg₁ : Compactification.strict f g₁.space) (hg₂ : Compactification.strict f g₂.space)
@@ -498,11 +489,9 @@ noncomputable def refine₂ : DynamicalCompactification p₁ p₂ hp where
   positive := A₁.positive.comap g₁.space.hom.h * A₂.positive.comap g₂.space.hom.h
   negative := A₁.negative.comap g₁.space.hom.h * A₂.negative.comap g₂.space.hom.h
   boundary := by
-    have h₁ := (A₁.refine g₁ hg₁).boundary
-    have h₂ := (A₂.refine g₂ hg₂).boundary
-    simp only [refine_positive, refine_negative] at h₁ h₂
-    -- Both refinements have space `B.space` (`refine_toCorrespondenceCompactification`).
-    exact compl_support_mul_mul_mul_of_eq h₁ h₂
+    rw [mul_mul_mul_comm, compl_support_mul, ← comap_mul, ← comap_mul, compl_support_comap,
+      compl_support_comap, A₁.boundary, A₂.boundary, (Compactification.strict_iff _).mp hg₁,
+      (Compactification.strict_iff _).mp hg₂, inf_idem]
   expanded := by
     rw [comap_mul, comap_mul, support_mul, support_mul]
     exact sup_le_sup (A₁.refine g₁ hg₁).expanded (A₂.refine g₂ hg₂).expanded
