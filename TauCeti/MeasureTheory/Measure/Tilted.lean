@@ -9,6 +9,7 @@ public import Mathlib.MeasureTheory.Measure.Tilted
 public import Mathlib.Probability.Kernel.WithDensity
 
 import Mathlib.Probability.Kernel.MeasurableIntegral
+import TauCeti.Analysis.SpecialFunctions.Sigmoid
 import TauCeti.MeasureTheory.Measure.PiWithDensity
 import TauCeti.MeasureTheory.Measure.WithDensity
 
@@ -33,6 +34,9 @@ members of concrete families of distributions.
   normalized weight, so a tilted law with a density again has an explicit density.
 * `TauCeti.tilted_apply_eq_div`: the mass of a set under a tilted measure is the exponential
   moment restricted to the set over the full exponential moment.
+* `TauCeti.abs_toReal_setLIntegral_exp_div_sub_le_tanh`: if `l ≤ f - g ≤ u` almost everywhere,
+  the normalized exponential weights of `f` and `g` give every measurable set masses within
+  `tanh ((u - l) / 4)`; for integrable weights these are the masses under the tilts.
 * `TauCeti.tilted_singleton`: the mass of a singleton under a tilted measure, which identifies
   tilted laws on countable spaces; `TauCeti.tilted_dirac` records that point masses are fixed.
 * `TauCeti.measurable_tilted` and `MeasureTheory.Measure.measurable_tilted`: a jointly measurable
@@ -82,6 +86,36 @@ theorem tilted_apply_eq_div {μ : Measure α} [SFinite μ] {f : α → ℝ}
     (ae_of_all _ fun x ↦ (exp_pos _).le)]
   simp only [ENNReal.ofReal_div_of_pos hZ, ENNReal.div_eq_inv_mul]
   exact lintegral_const_mul' _ _ (ENNReal.inv_ne_top.2 (ENNReal.ofReal_pos.2 hZ).ne')
+
+/-- **Exponential tilts under a bounded change of the potential.** If `l ≤ f - g ≤ u` almost
+everywhere, the normalized exponential weights of `f` and `g` give every null-measurable set masses
+that differ by at most `tanh ((u - l) / 4)`. The masses are written as ratios of lower integrals,
+which for an integrable `exp f` are the masses under `μ.tilted f`
+(`TauCeti.tilted_apply_eq_div`); no measurability or integrability is needed, since a degenerate
+total weight of `f` (zero or infinite) forces the same for `g`, and both ratios vanish. -/
+theorem abs_toReal_setLIntegral_exp_div_sub_le_tanh {μ : Measure α} {f g : α → ℝ} {l u : ℝ}
+    (hlu : l ≤ u) (h : ∀ᵐ x ∂μ, l ≤ f x - g x ∧ f x - g x ≤ u) {s : Set α}
+    (hs : NullMeasurableSet s μ) :
+    |((∫⁻ x in s, ENNReal.ofReal (exp (f x)) ∂μ) /
+          ∫⁻ x, ENNReal.ofReal (exp (f x)) ∂μ).toReal -
+        ((∫⁻ x in s, ENNReal.ofReal (exp (g x)) ∂μ) /
+          ∫⁻ x, ENNReal.ofReal (exp (g x)) ∂μ).toReal| ≤ tanh ((u - l) / 4) := by
+  -- Under any measure on which `l ≤ f - g ≤ u` a.e., the weight of `f` is between `exp l` and
+  -- `exp u` times the weight of `g`.
+  have hcmp (ν : Measure α) (hν : ∀ᵐ x ∂ν, l ≤ f x - g x ∧ f x - g x ≤ u) :
+      ENNReal.ofReal (exp l) * ∫⁻ x, ENNReal.ofReal (exp (g x)) ∂ν ≤
+          ∫⁻ x, ENNReal.ofReal (exp (f x)) ∂ν ∧
+        ∫⁻ x, ENNReal.ofReal (exp (f x)) ∂ν ≤
+          ENNReal.ofReal (exp u) * ∫⁻ x, ENNReal.ofReal (exp (g x)) ∂ν := by
+    simp only [← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
+    constructor <;> refine lintegral_mono_ae (hν.mono fun x hx ↦ ?_) <;>
+      rw [← ENNReal.ofReal_mul (exp_pos _).le, ← exp_add] <;>
+      exact ENNReal.ofReal_le_ofReal (exp_le_exp.2 (by linarith [hx.1, hx.2]))
+  -- Split the total weights over `s` and its complement.
+  rw [← lintegral_add_compl₀ (μ := μ) (fun x ↦ ENNReal.ofReal (exp (f x))) hs,
+    ← lintegral_add_compl₀ (μ := μ) (fun x ↦ ENNReal.ofReal (exp (g x))) hs]
+  exact abs_toReal_div_add_sub_div_add_le_tanh hlu (hcmp _ (ae_restrict_of_ae h))
+    (hcmp _ (ae_restrict_of_ae h))
 
 /-- A point mass is unchanged by every tilt. -/
 @[simp]
