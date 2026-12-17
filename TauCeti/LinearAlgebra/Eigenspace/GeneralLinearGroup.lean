@@ -96,9 +96,8 @@ theorem genEigenspace_inv (g : GeneralLinearGroup K V) (μ : K) (k : ℕ∞) :
   have hcomm : Commute ((-(μ⁻¹)) • f') (f - μ • 1) := by
     rw [commute_iff_eq, smul_mul_assoc, mul_smul_comm, h1, h2]
   have hfac : f' - μ⁻¹ • (1 : End K V) = ((-(μ⁻¹)) • f') * (f - μ • 1) := by
-    rw [smul_mul_assoc, h1]
-    simp [smul_sub, smul_smul, hμ₀]
-    abel
+    rw [smul_mul_assoc, h1, smul_sub, smul_smul, neg_mul, inv_mul_cancel₀ hμ₀]
+    module
   rw [LinearMap.mem_ker] at hv ⊢
   rw [hfac, hcomm.mul_pow, mul_apply_eq_comp, hv, map_zero]
 

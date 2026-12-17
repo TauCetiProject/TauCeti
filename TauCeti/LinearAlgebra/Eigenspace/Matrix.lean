@@ -33,7 +33,8 @@ it defines (`Matrix.spectrum_mulVecLin`), and the spectrum of an endomorphism of
 finite-dimensional vector space with its eigenvalues
 (`Module.End.hasEigenvalue_iff_mem_spectrum`). This file records
 the composite in matrix language: a scalar lies in the spectrum of a matrix over a field exactly
-when the matrix has a nonzero eigenvector for it, and over any nontrivial commutative ring a
+when the matrix has a nonzero eigenvector for it, and exactly when it is a root of the minimal
+polynomial of the matrix. Over any nontrivial commutative ring a
 diagonal entry whose column vanishes off the diagonal lies in the spectrum. Over a domain, the
 roots of the characteristic polynomial are exactly the scalars with a nonzero eigenvector, and
 exactly those with a nonzero left eigenvector. A left and a right eigenvector of a simple
@@ -58,6 +59,8 @@ the inverse of an invertible matrix.
 
 * `Matrix.mem_spectrum_iff_exists_mulVec_eq_smul`: `μ ∈ spectrum K A` if and only if
   `A *ᵥ v = μ • v` for some nonzero vector `v`.
+* `Matrix.mem_roots_minpoly_iff_hasEigenvalue`: the roots of the minimal polynomial of `A` are
+  exactly the eigenvalues of `A.mulVecLin`.
 * `Matrix.exists_common_eigenvector`: a nonzero eigenspace invariant under a second matrix
   contains a common eigenvector over an algebraically closed field.
 * `Matrix.diag_mem_spectrum_of_forall_ne_eq_zero`: a diagonal entry whose column vanishes off the
@@ -122,6 +125,13 @@ theorem mem_spectrum_iff_exists_mulVec_eq_smul {A : Matrix n n K} {μ : K} :
   rw [← spectrum_mulVecLin, ← Module.End.hasEigenvalue_iff_mem_spectrum,
     Module.End.hasEigenvalue_iff, Submodule.ne_bot_iff]
   simp only [Module.End.mem_eigenspace_iff, mulVecLin_apply, and_comm]
+
+/-- A scalar `μ` is a root of the minimal polynomial of a square matrix `A` over a field exactly
+when it is an eigenvalue of `A.mulVecLin`. -/
+theorem mem_roots_minpoly_iff_hasEigenvalue {A : Matrix n n K} {μ : K} :
+    μ ∈ (minpoly K A).roots ↔ Module.End.HasEigenvalue A.mulVecLin μ := by
+  rw [mem_roots (minpoly.ne_zero (Matrix.isIntegral A)), ← minpoly_mulVecLin,
+    Module.End.hasEigenvalue_iff_isRoot]
 
 /-- Over an algebraically closed field, if `P` preserves the eigenspace of `D` at an eigenvalue
 `μ`, then that eigenspace contains an eigenvector of `P`. -/
@@ -355,7 +365,9 @@ theorem iSup_maxGenEigenspace_fromBlocks_eq_top
   let e := LinearEquiv.sumArrowLequivProdArrow m n K K
   have he (x : m ⊕ n → K) :
       e ((fromBlocks A 0 0 B).mulVecLin x) = (A.mulVecLin.prodMap B.mulVecLin) (e x) := by
-    apply Prod.ext <;> ext <;> simp [e, fromBlocks_mulVec, mulVec, dotProduct]
+    have hfst : (e x).1 = x ∘ Sum.inl := funext (LinearEquiv.sumArrowLequivProdArrow_apply_fst x)
+    have hsnd : (e x).2 = x ∘ Sum.inr := funext (LinearEquiv.sumArrowLequivProdArrow_apply_snd x)
+    ext i <;> simp [hfst, hsnd, e, fromBlocks_mulVec]
   have hgen (μ : K) :
       maxGenEigenspace (fromBlocks A 0 0 B).mulVecLin μ =
         (maxGenEigenspace (A.mulVecLin.prodMap B.mulVecLin) μ).map e.symm.toLinearMap := by
