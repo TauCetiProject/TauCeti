@@ -8,21 +8,17 @@ module
 public import TauCeti.MeasureTheory.Function.LpSection.Dense
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.Prod
-import TauCeti.Topology.VectorBundle.IsometricAction.Continuity
+import TauCeti.MeasureTheory.Function.LpSection.StrongContinuity
 
 /-!
-# Integrals of continuous families of `Lᵖ` sections
+# Integrals of continuous families of `L²` sections
 
-Let `E → B` be a vector bundle with continuous fibre norm over a compact base, `μ` a finite measure
-on `B`, and `(g, x) ↦ f g x` a family of sections indexed by a topological space `G`, jointly
-continuous as a map into the total space. Then the classes `u g` of the sections `f g` in
-`Lᵖ(E, μ)` depend continuously on `g`, for every `p` (`TauCeti.LpSection.continuous_of_ae_eq`):
-on the compact base, `f g` tends to `f g₀` uniformly in the fibre norm as `g → g₀`
-(`Continuous.eventually_forall_norm_sub_lt`).
-
-For `p = 2`, a compact `G` with a finite measure `ν`, and a smooth bundle with Hermitian fibres over
-a compact manifold, the Bochner integral `∫ u g dν` of these classes in `L²(E, μ)` is the class of
-the pointwise average of the `f g`
+Let `E → B` be a smooth bundle with Hermitian fibres and continuous fibre norm over a compact
+manifold, `μ` a finite measure on `B`, and `(g, x) ↦ f g x` a family of sections indexed by a
+compact space `G` with a finite measure `ν`, jointly continuous as a map into the total space. The
+classes `u g` of the sections `f g` in `L²(E, μ)` depend continuously on `g`
+(`TauCeti.LpSection.continuous_of_ae_eq`), so they are Bochner integrable. Their Bochner integral
+`∫ u g dν` in `L²(E, μ)` is the class of the pointwise average of the `f g`
 (`TauCeti.LpSection.eq_integral_of_forall_apply_eq_integral`). The fibres carry no measure-theoretic
 structure, so the pointwise average is given weakly: a section `q` with
 `φ (q x) = ∫ φ (f g x) dν(g)` for every continuous linear functional `φ` on `E x`. This is the form
@@ -37,8 +33,6 @@ over `x`, the claim becomes the exchange of the integrals over `B` and `G` of
 
 ## Main results
 
-* `TauCeti.LpSection.continuous_of_ae_eq`: the classes of a jointly continuous family of sections
-  form a continuous family in `Lᵖ(E, μ)`.
 * `TauCeti.LpSection.eq_integral_of_forall_apply_eq_integral`: the Bochner integral of these
   classes in `L²(E, μ)` is the class of the weak pointwise average.
 -/
@@ -51,36 +45,6 @@ open Bundle MeasureTheory Filter Topology
 open scoped ENNReal InnerProductSpace Manifold ContDiff
 
 namespace TauCeti.LpSection
-
-section Continuity
-
-variable {𝕜 B F : Type*} [RCLike 𝕜] [TopologicalSpace B] [CompactSpace B] [MeasurableSpace B]
-  [OpensMeasurableSpace B] [SecondCountableTopology B] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
-  {E : B → Type*} [TopologicalSpace (TotalSpace F E)] [∀ x, NormedAddCommGroup (E x)]
-  [∀ x, NormedSpace 𝕜 (E x)] [FiberBundle F E] [VectorBundle 𝕜 F E] [ContinuousFiberNorm F E]
-  {p : ℝ≥0∞} [Fact (1 ≤ p)] {μ : Measure B} [IsFiniteMeasure μ] {G : Type*} [TopologicalSpace G]
-
-/-- **The classes of a jointly continuous family of sections are continuous in `Lᵖ`.** Over a
-compact base with a finite measure, if `(g, x) ↦ f g x` is jointly continuous as a map into the
-total space and `u g` is the class of `f g` in `Lᵖ(E, μ)`, then `g ↦ u g` is continuous. -/
-theorem continuous_of_ae_eq {f : G → ∀ x, E x}
-    (hf : Continuous fun q : G × B ↦ TotalSpace.mk' F q.2 (f q.1 q.2))
-    {u : G → LpSection 𝕜 F E p μ} (hu : ∀ g, ∀ᵐ x ∂μ, u g x = f g x) : Continuous u := by
-  refine continuous_iff_continuousAt.2 fun g₀ ↦ Metric.tendsto_nhds.2 fun ε hε ↦ ?_
-  set C : ℝ := ((measureUnivNNReal μ ^ p.toReal⁻¹ : NNReal) : ℝ)
-  have hε' : 0 < ε / (C + 1) := div_pos hε (by positivity)
-  filter_upwards [hf.eventually_forall_norm_sub_lt 𝕜 g₀ hε'] with g hg
-  rw [dist_eq_norm]
-  calc ‖u g - u g₀‖ ≤ C * (ε / (C + 1)) := by
-        refine norm_le_of_ae_bound _ hε'.le ?_
-        filter_upwards [coeFn_sub (u g) (u g₀), hu g, hu g₀] with x h₁ h₂ h₃
-        rw [h₁, h₂, h₃]
-        exact (hg x).le
-    _ < ε := by
-        rw [← mul_div_assoc, div_lt_iff₀ (by positivity)]
-        nlinarith
-
-end Continuity
 
 section Integral
 
