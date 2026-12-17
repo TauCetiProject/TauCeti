@@ -402,13 +402,9 @@ comparison span are colimit cocones, `p` has a colimit exactly when the span of 
 pushout. -/
 theorem exists_isColimit_iff :
     (∃ c, coslice.IsColimit p c) ↔ ∃ c, coslice.IsColimit F.pointSpan c := by
-  constructor
-  · rintro ⟨c, hc⟩
-    obtain ⟨w, rfl⟩ := exists_app_eq_of_rlp (F.rlp_toCoslice hL hR hA) c
-    exact ⟨_, (F.isColimit_toCoslice_iff hL hR hA w).1 hc⟩
-  · rintro ⟨c, hc⟩
-    obtain ⟨w, rfl⟩ := exists_app_eq_of_rlp F.rlp_toCoslicePointSpan c
-    exact ⟨_, (F.isColimit_toCoslice_iff hL hR hA w).2 hc⟩
+  simpa only [isColimit_iff] using
+    (exists_isInitialVertex_iff_of_rlp (F.rlp_toCoslice hL hR hA)).symm.trans
+      (exists_isInitialVertex_iff_of_rlp F.rlp_toCoslicePointSpan)
 
 end Colimit
 

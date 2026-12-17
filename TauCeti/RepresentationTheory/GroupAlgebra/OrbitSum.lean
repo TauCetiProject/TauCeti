@@ -125,7 +125,7 @@ theorem conjOrbitSum_eq_sum (O : Quotient (conjOrbitRel H)) :
     conjOrbitSum R O = ∑ g ∈ (finite_setOf_mk_conjOrbitRel_eq H O).toFinset, single g 1 := by
   classical
   ext g
-  simp [coeff_sum, Finsupp.finsetSum_apply, coeff_single, Finsupp.single_apply, eq_comm]
+  simp [coeff_sum, sum_apply, coeff_single, Finsupp.single_apply, eq_comm]
 
 /-- Orbit sums are fixed by conjugation by `H`. -/
 theorem conjOrbitSum_mem_conjInvariants (O : Quotient (conjOrbitRel H)) :
@@ -139,7 +139,7 @@ theorem coeff_sum_smul_conjOrbitSum (c : Quotient (conjOrbitRel H) →₀ R) (g 
     (c.sum fun O r ↦ r • conjOrbitSum R O).coeff g = c (Quotient.mk _ g) := by
   classical
   rw [coeff_finsuppSum, Finsupp.sum]
-  simp only [Finset.sum_apply', coeff_smul_apply, coeff_conjOrbitSum, smul_eq_mul, mul_ite,
+  simp only [sum_apply, coeff_smul_apply, coeff_conjOrbitSum, smul_eq_mul, mul_ite,
     mul_one, mul_zero, Finset.sum_ite_eq]
   split_ifs with h
   · rfl
@@ -268,7 +268,7 @@ theorem mem_smul_top_of_conjInvariantsMap_eq_zero {H : Subgroup G} [Finite H]
   rw [← (conjInvariantsBasis R H).linearCombination_repr x, Finsupp.linearCombination_apply]
   refine Submodule.sum_mem _ fun O _ => Submodule.smul_mem_smul ?_ Submodule.mem_top
   rw [RingHom.mem_ker, ← conjInvariantsBasis_repr_conjInvariantsMap, hx, map_zero,
-    Finsupp.zero_apply]
+    zero_apply]
 
 /-- **Reduction maps `R[G]^H` onto `S[G]^H`** when `π` is surjective. -/
 theorem conjInvariantsMap_surjective (hπ : Function.Surjective π) (H : Subgroup G) :

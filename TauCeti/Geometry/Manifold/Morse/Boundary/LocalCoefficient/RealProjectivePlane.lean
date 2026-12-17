@@ -770,12 +770,13 @@ theorem nonempty_linearEquiv_homology_neg_two_twistedMorseComplex_sphereProjecti
   refine ⟨(h.twistedMorseComplex hf 𝔬 L).homologyEquivOfIncomingDEqZero (by simp) (by simp)
       (h.twistedMorseComplexXEquivFiber hf 𝔬 L hp' hpu) hd
       (h.map_ker_d_twistedMorseComplexXEquivFiber (by norm_num) hp' hpu hq' hqu) ≪≫ₗ
-    LinearEquiv.ofBijective (Finsupp.lapply e ∘ₗ (T _).toLinearMap ∘ₗ (LinearMap.ker _).subtype)
+    LinearEquiv.ofBijective (FunLike.evalLinearMap R (_ →₀ R) e ∘ₗ (T _).toLinearMap ∘ₗ
+        (LinearMap.ker _).subtype)
       ⟨?_, fun r ↦ ?_⟩⟩
   · refine (injective_iff_map_eq_zero _).2 fun ⟨v, hv⟩ hv₀ ↦
       Subtype.ext ((T _).map_eq_zero_iff.1 ?_)
     simp only [LinearMap.comp_apply, Submodule.subtype_apply, LinearEquiv.coe_toLinearMap,
-      Finsupp.lapply_apply] at hv₀
+      FunLike.evalLinearMap_apply] at hv₀
     have hv' := (hA e v).symm.trans ((T _).map_eq_zero_iff.2 (LinearMap.mem_ker.1 hv))
     rw [(Int.isUnit_iff.2 hs).smul_eq_zero, hv₀, zero_add,
       single_add_single_fiberNeg_eq_zero_iff] at hv'

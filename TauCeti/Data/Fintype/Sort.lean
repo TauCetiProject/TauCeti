@@ -5,6 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Finset.Sort
+public import Mathlib.Data.Fintype.BigOperators
+public import Mathlib.Data.Fintype.Perm
+public import Mathlib.Data.Fintype.Pi
+public import Mathlib.Data.Fintype.Powerset
 public import Mathlib.Data.Fintype.Sort
 import Mathlib.Data.Fin.Tuple.Sort
 import Mathlib.Data.Fintype.Fin
@@ -23,7 +28,19 @@ Under any order isomorphism `e : n ≃o Fin N`, the image of a down-closed finse
 the initial segment `{j : Fin N | j.val < #T}` (`Finset.image_orderIso_eq_filter_lt`).
 
 Every function on a finite type to a linear order is antitone along some listing of the type
-(`Fintype.exists_equiv_fin_antitone_comp_symm`), by Mathlib's `Tuple.sortDesc`.
+(`Fintype.exists_equiv_fin_antitone_comp_symm`), by Mathlib's `Tuple.sortDesc`, and likewise
+monotone along another one (`Fintype.exists_equiv_fin_monotone_comp_symm`). On a finite partial
+order, a monotone function is monotone along some linear extension, a monotone listing of the
+poset (`Monotone.exists_monotone_equiv_fin_monotone_comp_symm`): ties between values are broken
+by the number of strictly smaller elements. For a constant function this says that every finite
+partial order has a linear extension.
+
+An injective word `w : Fin k → α` in a finite linear order is the increasing enumeration of its
+image followed by a unique permutation of `Fin k`. So a sum over all words of a function that
+vanishes on the non-injective ones is a double sum over the `k`-element subsets `s` of `α` and the
+permutations `σ` of `Fin k`, at the words `s.orderEmbOfFin _ ∘ σ`
+(`Fintype.sum_eq_sum_orderEmbOfFin_comp_perm`). This is how alternating sums over words collect
+into sums over subsets, as in the expansion of a product of linear forms in an exterior algebra.
 -/
 
 public section
@@ -81,4 +98,74 @@ theorem exists_equiv_fin_antitone_comp_symm {α β : Type*} [Fintype α] [Linear
   rw [Equiv.symm_symm, Equiv.coe_trans, ← Function.comp_assoc]
   exact Tuple.antitone_sortDesc _
 
+/-- Every function `w` on a finite type to a linear order is monotone along some listing of the
+type: there is `σ : α ≃ Fin (card α)` such that `w ∘ σ.symm` is monotone. -/
+theorem exists_equiv_fin_monotone_comp_symm {α β : Type*} [Fintype α] [LinearOrder β]
+    (w : α → β) : ∃ σ : α ≃ Fin (card α), Monotone (w ∘ σ.symm) :=
+  (exists_equiv_fin_antitone_comp_symm (OrderDual.toDual ∘ w)).imp fun _ h ↦
+    antitone_toDual_comp_iff.1 (by rwa [Function.comp_assoc] at h)
+
+/-- **Products over injective words.** If `F` is `1` at every non-injective word
+`w : Fin k → α` in a finite linear order `α`, then its product over all words is the product, over
+the `k`-element subsets `s` of `α` and the permutations `σ` of `Fin k`, of `F` at the word
+`s.orderEmbOfFin _ ∘ σ` listing `s` in the order given by `σ`. -/
+@[to_additive /-- **Sums over injective words.** If `F` vanishes at every non-injective word
+`w : Fin k → α` in a finite linear order `α`, then its sum over all words is the sum, over the
+`k`-element subsets `s` of `α` and the permutations `σ` of `Fin k`, of `F` at the word
+`s.orderEmbOfFin _ ∘ σ` listing `s` in the order given by `σ`. -/]
+theorem prod_eq_prod_orderEmbOfFin_comp_perm {α M : Type*} [Fintype α] [LinearOrder α]
+    [CommMonoid M] {k : ℕ} (F : (Fin k → α) → M)
+    (hF : ∀ w, ¬ Function.Injective w → F w = 1) :
+    ∏ w, F w =
+      ∏ s : {s : Finset α // s.card = k}, ∏ σ : Equiv.Perm (Fin k),
+        F (s.val.orderEmbOfFin s.prop ∘ σ) := by
+  classical
+  rw [← prod_prod_type']
+  refine (prod_of_injective (fun p : {s : Finset α // s.card = k} × Equiv.Perm (Fin k) =>
+    p.fst.val.orderEmbOfFin p.fst.prop ∘ p.snd) ?_ _ _ ?_ fun _ => rfl).symm
+  · -- The word `s.orderEmbOfFin _ ∘ σ` has image `s`, and determines `σ`.
+    rintro ⟨⟨s, hs⟩, σ⟩ ⟨⟨t, ht⟩, τ⟩ h
+    obtain rfl : s = t := by
+      simpa [← Finset.image_image] using congrArg (Finset.univ.image ·) h
+    simp only [Prod.mk.injEq, true_and]
+    exact Equiv.ext fun i => (s.orderEmbOfFin hs).injective (congrFun h i)
+  · -- An injective word, sorted by a permutation `p`, is the enumeration of its image.
+    intro w hw
+    refine hF w fun hinj => hw ?_
+    have hs : (Finset.univ.image w).card = k := by
+      rw [Finset.card_image_of_injective _ hinj, Finset.card_univ, card_fin]
+    obtain ⟨p, hp, -⟩ := Equiv.Perm.existsUnique_strictMono_comp hinj
+    have hwp := Finset.orderEmbOfFin_unique hs
+      (fun i => Finset.mem_image_of_mem w (Finset.mem_univ (p i))) hp
+    refine ⟨(⟨_, hs⟩, p⁻¹), funext fun i => ?_⟩
+    simp [← hwp]
+
 end Fintype
+
+namespace Monotone
+
+open Finset in
+/-- A monotone function `f` from a finite partial order to a linear order is monotone along some
+linear extension of `P`: there is a monotone bijection `e : P ≃ Fin (card P)` such that
+`f ∘ e.symm` is monotone. -/
+theorem exists_monotone_equiv_fin_monotone_comp_symm {P β : Type*} [PartialOrder P] [Fintype P]
+    [LinearOrder β] {f : P → β} (hf : Monotone f) :
+    ∃ e : P ≃ Fin (Fintype.card P), Monotone e ∧ Monotone (f ∘ e.symm) := by
+  classical
+  -- Ties between the values of `f` are broken by the number of strictly smaller elements, which
+  -- makes the sorting key strictly monotone on `P`.
+  let k : P → β ×ₗ ℕ := fun x ↦ toLex (f x, #{y | y < x})
+  have hk : StrictMono k := by
+    intro x y hxy
+    refine Prod.Lex.toLex_lt_toLex.2 ((hf hxy.le).lt_or_eq.imp_right fun h ↦ ⟨h, ?_⟩)
+    refine card_lt_card ((ssubset_iff_of_subset fun z hz ↦ ?_).2 ⟨x, by simpa using hxy, by simp⟩)
+    simp only [mem_filter, mem_univ, true_and] at hz ⊢
+    exact hz.trans hxy
+  obtain ⟨e, he⟩ := Fintype.exists_equiv_fin_monotone_comp_symm k
+  refine ⟨e, fun x y hxy ↦ ?_, fun i j hij ↦ by
+    simpa [k] using Prod.Lex.monotone_fst _ _ (he hij)⟩
+  rcases hxy.lt_or_eq with hxy | rfl
+  · exact le_of_not_gt fun h ↦ (hk hxy).not_ge (by simpa using he h.le)
+  · exact le_rfl
+
+end Monotone

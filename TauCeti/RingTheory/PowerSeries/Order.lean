@@ -40,6 +40,8 @@ least `n`, the coefficient of `X ^ (n * k)` in `f ^ k` is the `k`-th power of th
 
 ## Main results
 
+* `PowerSeries.X_pow_sub_natDegree_dvd_of_X_pow_dvd_mul`: if `X^k ∣ c g` for a nonzero polynomial
+  `c`, then `X^{k - deg c} ∣ g`.
 * `PowerSeries.right_eq_mul_iff_eq_zero`: if `constantCoeff g = 0`, then `f = g * f ↔ f = 0`.
 * `PowerSeries.left_eq_mul_iff_eq_zero`: the same for `f = f * g`.
 * `PowerSeries.order_map_of_injective`: injective coefficient maps preserve orders.
@@ -136,6 +138,20 @@ theorem order_X_pow_mul (k : ℕ) (f : R⟦X⟧) : (X ^ k * f).order = k + f.ord
   calc (X ^ k * f).order ≤ ((f.order.toNat + k : ℕ) : ℕ∞) :=
         order_le _ (by rw [coeff_X_pow_mul]; exact coeff_order hf)
     _ = k + f.order := by rw [Nat.cast_add, coe_toNat_order hf, add_comm]
+
+/-- A nonzero polynomial factor `c` takes away at most `deg c` powers of `X`: if `X^k` divides
+`c g` in the power series ring, then `X^{k - deg c}` divides `g`. -/
+theorem X_pow_sub_natDegree_dvd_of_X_pow_dvd_mul [NoZeroDivisors R]
+    {c : Polynomial R} (hc : c ≠ 0) {g : PowerSeries R}
+    {k : ℕ} (h : X ^ k ∣ (c : PowerSeries R) * g) : X ^ (k - c.natDegree) ∣ g := by
+  rw [X_pow_dvd_iff, ← nat_le_order_iff, order_mul] at h
+  rw [X_pow_dvd_iff, ← nat_le_order_iff]
+  -- The order of `c` is at most its degree, the index of its leading coefficient.
+  have hc' : order (c : PowerSeries R) ≤ c.natDegree :=
+    order_le _ (by rwa [Polynomial.coeff_coe, Polynomial.coeff_natDegree,
+      Ne, Polynomial.leadingCoeff_eq_zero])
+  rw [ENat.natCast_sub, tsub_le_iff_left]
+  exact h.trans (add_le_add hc' le_rfl)
 
 /-- **Endomorphisms preserving `ker φ` on constants do not lower the mapped order.** Let
 `φ : R →+* S` be a semiring homomorphism, and let `σ` be a ring endomorphism of `R⟦X⟧` that sends
