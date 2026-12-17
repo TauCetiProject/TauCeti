@@ -16,8 +16,8 @@ real part of its complex sum (`HasSum.re_mul_pow_ofReal`, `HasSum.ofReal_re_eq_o
 
 For nonnegative coefficients `aₙ`, at least two of them nonzero, the ratio
 `(∑ n aₙ rⁿ) / (∑ aₙ rⁿ)` of the first moment to the zeroth is strictly increasing in `r`, for
-positive real `r` at which the first moment converges. `TauCeti.tsum_mul_tsum_lt` states this
-after cross multiplication.
+positive real `r` at which the first moment converges.
+`TauCeti.tsum_natCast_mul_mul_pow_mul_tsum_lt` states this after cross multiplication.
 
 For nonnegative coefficients each `aₙ` is at most `(∑ aⱼ rʲ) / rⁿ`, at every `r > 0` at which the
 series converges (`TauCeti.le_div_pow_of_hasSum`); in the saddle-point method this is the
@@ -79,8 +79,8 @@ theorem sub_mul_sub_pow_pos {r s : ℝ} (hr : 0 < r) (hrs : r < s) {m n : ℕ} (
 /-- **The Boltzmann mean increases.** For `aₙ ≥ 0` with two nonzero coefficients and
 `0 < r < s` such that `∑ n aₙ sⁿ` converges,
 `(∑ n aₙ rⁿ)(∑ aₙ sⁿ) < (∑ n aₙ sⁿ)(∑ aₙ rⁿ)`. -/
-theorem tsum_mul_tsum_lt (ha : ∀ n, 0 ≤ a n) {r s : ℝ} (hr : 0 < r) (hrs : r < s)
-    (h1 : Summable fun n : ℕ ↦ (n : ℝ) * a n * s ^ n)
+theorem tsum_natCast_mul_mul_pow_mul_tsum_lt (ha : ∀ n, 0 ≤ a n) {r s : ℝ} (hr : 0 < r)
+    (hrs : r < s) (h1 : Summable fun n : ℕ ↦ (n : ℝ) * a n * s ^ n)
     {m₀ n₀ : ℕ} (hmn : m₀ ≠ n₀) (hm : a m₀ ≠ 0) (hn : a n₀ ≠ 0) :
     (∑' n : ℕ, (n : ℝ) * a n * r ^ n) * ∑' n : ℕ, a n * s ^ n <
       (∑' n : ℕ, (n : ℝ) * a n * s ^ n) * ∑' n : ℕ, a n * r ^ n := by

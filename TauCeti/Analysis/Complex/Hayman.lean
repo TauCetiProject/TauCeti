@@ -28,9 +28,9 @@ If `aₙ ≥ 0` and two coefficients are nonzero,
 `a` is strictly increasing on `(0, ρ)` (`TauCeti.haymanA_strictMonoOn`): for `r < s`, the
 difference `(∑ n aₙ sⁿ)(∑ aₘ rᵐ) - (∑ n aₙ rⁿ)(∑ aₘ sᵐ)` is a double series whose symmetrization
 `½ ∑ aₙ aₘ (n - m)(sⁿ rᵐ - rⁿ sᵐ)` has nonnegative terms, positive at the two nonzero
-coefficients (`TauCeti.tsum_mul_tsum_lt`). For `aₙ ≥ 0`, the saddle-point bound is
-`aₙ ≤ G(r)/rⁿ` at every `r > 0` where the series converges (`TauCeti.le_div_pow_of_hasSum` in
-`TauCeti.Analysis.Complex.PowerSeries.Moments`).
+coefficients (`TauCeti.tsum_natCast_mul_mul_pow_mul_tsum_lt`). For `aₙ ≥ 0`, the saddle-point
+bound is `aₙ ≤ G(r)/rⁿ` at every `r > 0` where the series converges
+(`TauCeti.le_div_pow_of_hasSum` in `TauCeti.Analysis.Complex.PowerSeries.Moments`).
 
 ## Main definitions
 
@@ -123,10 +123,10 @@ theorem haymanB_def (G : ℂ → ℂ) (r : ℝ) : haymanB G r = r * deriv (hayma
   simp [leftNhdsRadius]
 
 /-- Approaching a nonzero radius from below gives a nontrivial filter. -/
-theorem neBot_leftNhdsRadius {ρ : ℝ≥0∞} (hρ : ρ ≠ 0) : (leftNhdsRadius ρ).NeBot := by
+instance leftNhdsRadius_neBot {ρ : ℝ≥0∞} [NeZero ρ] : (leftNhdsRadius ρ).NeBot := by
   by_cases ht : ρ = ⊤
   · rw [ht, leftNhdsRadius_top]; infer_instance
-  rw [← ENNReal.ofReal_toReal ht, leftNhdsRadius_ofReal (ENNReal.toReal_pos hρ ht)]
+  rw [← ENNReal.ofReal_toReal ht, leftNhdsRadius_ofReal (ENNReal.toReal_pos NeZero.out ht)]
   infer_instance
 
 /-- For `ρ ≠ 0`, the sets `{r | R < r < ρ}` with `0 ≤ R < ρ` form a basis of `r → ρ⁻`. -/
@@ -151,7 +151,7 @@ theorem mem_leftNhdsRadius_iff {ρ : ℝ≥0∞} (hρ : ρ ≠ 0) {t : Set ℝ} 
 
 /-- Eventually, as `r → ρ⁻`, the real argument is positive and inside the disc of radius `ρ`. At
 `ρ = 0` the filter is trivial and the statement is vacuous. -/
-theorem eventually_leftNhdsRadius (ρ : ℝ≥0∞) :
+theorem eventually_pos_and_ofReal_lt_leftNhdsRadius (ρ : ℝ≥0∞) :
     ∀ᶠ r in leftNhdsRadius ρ, 0 < r ∧ ENNReal.ofReal r < ρ := by
   rcases eq_or_ne ρ 0 with rfl | hρ
   · simp
@@ -193,7 +193,7 @@ theorem haymanA_strictMonoOn {a : ℕ → ℝ} (ha : ∀ n, 0 ≤ a n)
   have hsρ := mem_eball_zero_iff.mp (hmem hs)
   have hrad := hsρ.trans_le
     (hasFPowerSeriesOnBall_of_hasSum_mul_pow (zero_le.trans_lt hsρ) hG).r_le
-  exact tsum_mul_tsum_lt ha hr.1 hrs
+  exact tsum_natCast_mul_mul_pow_mul_tsum_lt ha hr.1 hrs
     (by simpa only [pow_one, Complex.norm_real, Real.norm_of_nonneg hs.1.le,
       Real.norm_of_nonneg (ha _)] using
       FormalMultilinearSeries.summable_pow_mul_norm_mul_pow_of_lt_radius _ 1 hrad) hmn hm hn
