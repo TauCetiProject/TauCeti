@@ -454,6 +454,12 @@ theorem baseChange_toLinearMap (g : Hom W W₂) :
       ((ModuleCat.extendScalars (f : S →+* S')).map (ModuleCat.ofHom g.toLinearMap)).hom :=
   (rfl)
 
+/-- The base change of a homomorphism is `(S' ⊗ g) (s ⊗ x) = s ⊗ g x`. -/
+@[simp]
+theorem baseChange_tmul (g : Hom W W₂) (s : S') (x : P) :
+    g.baseChange f (s ⊗ₜ[S, (f : S →+* S')] x) = s ⊗ₜ[S, (f : S →+* S')] g x :=
+  ModuleCat.ExtendScalars.map_tmul (f : S →+* S') (ModuleCat.ofHom g.toLinearMap) s x
+
 @[simp]
 theorem baseChange_oneTmul (g : Hom W W₂) (x : P) :
     g.baseChange f (ModuleCat.ExtendScalars.oneTmul (f : S →+* S') (ModuleCat.of S P) x) =
