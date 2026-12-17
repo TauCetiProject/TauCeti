@@ -17,6 +17,8 @@ import Mathlib.LinearAlgebra.Finsupp.LinearCombination
 import Mathlib.LinearAlgebra.FiniteDimensional.Lemmas
 import Mathlib.LinearAlgebra.LinearIndependent.Lemmas
 import TauCeti.Algebra.MvPolynomial.AffineMap
+import TauCeti.FieldTheory.Finite.PowCardSubOne
+import TauCeti.LinearAlgebra.Quotient.SpanRange
 
 /-!
 # Warning's second theorem
@@ -89,31 +91,7 @@ private theorem mkQ_add_add_sum_sub {m : ℕ} (a u : σ → K) (v : Fin m → σ
   rw [Submodule.mkQ_apply, Submodule.mkQ_apply, Submodule.Quotient.eq, hsub]
   exact (Submodule.mem_span_range_iff_exists_fun K).mpr ⟨y, rfl⟩
 
-/-- The span of `m` vectors in `Kⁿ` has codimension at least `n - m`. -/
-private theorem card_sub_le_finrank_quotient [Fintype σ] {m : ℕ} (v : Fin m → σ → K) :
-    Fintype.card σ - m ≤ Module.finrank K ((σ → K) ⧸ Submodule.span K (Set.range v)) := by
-  have h := Submodule.finrank_quotient_add_finrank (Submodule.span K (Set.range v))
-  have hr : Module.finrank K (Submodule.span K (Set.range v)) ≤ m :=
-    (finrank_range_le_card v).trans_eq (Fintype.card_fin m)
-  rw [Module.finrank_fintype_fun_eq_card] at h
-  omega
-
-variable [Fintype K]
-
-variable (K) in
-/-- A finite field has at least two elements, so the truncated subtraction in `q - 2` is exact. -/
-private theorem card_sub_one_eq_add_one : Fintype.card K - 1 = Fintype.card K - 2 + 1 := by
-  have := Fintype.one_lt_card (α := K)
-  omega
-
-variable [DecidableEq K]
-
-/-- The values of `x ^ (q - 1)` on `𝔽_q`. -/
-private theorem pow_card_sub_one_eq_ite (x : K) :
-    x ^ (Fintype.card K - 1) = if x = 0 then 0 else 1 := by
-  split_ifs with hx
-  · rw [hx, card_sub_one_eq_add_one, zero_pow (Nat.succ_ne_zero _)]
-  · exact FiniteField.pow_card_sub_one_eq_one x hx
+variable [Fintype K] [DecidableEq K]
 
 /-- The number of `y ∈ K^m` at which all `fᵢ`, `i ∈ s`, vanish at `a + ∑ⱼ yⱼ vⱼ`. -/
 private noncomputable def affineZeroCount (s : Finset ι) (f : ι → MvPolynomial σ K) {m : ℕ}
@@ -134,8 +112,8 @@ private theorem cast_affineZeroCount (s : Finset ι) (f : ι → MvPolynomial σ
     (affineZeroCount s f a v : K) = ∑ y : Fin m → K,
       ∏ i ∈ s, (1 - eval (affineParam a v y) (f i) ^ (Fintype.card K - 1)) := by
   have h1 (x : K) : 1 - x ^ (Fintype.card K - 1) = if x = 0 then 1 else 0 := by
-    rw [pow_card_sub_one_eq_ite]
-    split_ifs <;> simp
+    rw [FiniteField.pow_card_sub_one]
+    split_ifs <;> simp_all
   rw [affineZeroCount, natCast_card_filter]
   refine sum_congr rfl fun y _ ↦ ?_
   simp_rw [h1]
@@ -163,10 +141,11 @@ omit [DecidableEq K] in
 private theorem totalDegree_sliceIndicator_le (m : ℕ) :
     (sliceIndicator K m).totalDegree ≤ Fintype.card K - 2 := by
   set k := Fintype.card K - 2
-  have hk : Fintype.card K - 1 = k + 1 := card_sub_one_eq_add_one K
+  have hk : Fintype.card K - 1 = k + 1 := Fintype.card_sub_one_eq_card_sub_two_add_one K
   have h := add_pow (X 0 : MvPolynomial (Fin (m + 1)) K) (-1) (k + 1)
-  rw [sum_range_succ, Nat.sub_self, pow_zero, mul_one, Nat.choose_self, Nat.cast_one,
-    mul_one, ← sub_eq_add_neg] at h
+  -- split off the top term `X 0 ^ (k + 1)` of the binomial expansion
+  rw [sum_range_succ] at h
+  simp only [Nat.sub_self, pow_zero, mul_one, Nat.choose_self, Nat.cast_one, ← sub_eq_add_neg] at h
   have h' : sliceIndicator K m =
       -∑ j ∈ range (k + 1), X 0 ^ j * C ((-1) ^ (k + 1 - j) * ((k + 1).choose j : K)) := by
     rw [sliceIndicator, hk, h]
@@ -183,8 +162,8 @@ private theorem eval_sliceIndicator {m : ℕ} (c : K) (y : Fin m → K) :
     eval (Fin.cons c y : Fin (m + 1) → K) (sliceIndicator K m) =
       (if c = 1 then 1 else 0) - (if c = 0 then 1 else 0) := by
   simp only [sliceIndicator, map_sub, map_pow, eval_X, map_one, Fin.cons_zero,
-    pow_card_sub_one_eq_ite, sub_eq_zero]
-  split_ifs <;> simp
+    FiniteField.pow_card_sub_one, sub_ne_zero]
+  split_ifs <;> simp_all
 
 /-- **Parallel slices**: if `∑ deg fᵢ ≤ m`, the zero counts of the `fᵢ` on the parallel affine
 subspaces `a + span(v)` and `a + u + span(v)` agree in `K`. -/
@@ -206,7 +185,7 @@ private theorem cast_affineZeroCount_add {s : Finset ι} {f : ι → MvPolynomia
     refine (totalDegree_mul _ _).trans_lt ?_
     have hH : H.totalDegree ≤ q - 2 := totalDegree_sliceIndicator_le m
     rw [Fintype.card_fin, mul_add, mul_one]
-    have : q - 1 = q - 2 + 1 := card_sub_one_eq_add_one K
+    have : q - 1 = q - 2 + 1 := Fintype.card_sub_one_eq_card_sub_two_add_one K
     omega
   have hsum := sum_eval_eq_zero (P * H) hdeg
   have key (c : K) : ∑ y : Fin m → K, eval (Fin.cons c y : Fin (m + 1) → K) P =
@@ -238,7 +217,8 @@ private theorem pow_le_card_of_forall_affineZeroCount_ne_zero [Fintype σ]
     obtain ⟨u, rfl⟩ := W.mkQ_surjective x
     obtain ⟨y, hy⟩ := exists_eval_eq_zero_of_affineZeroCount_ne_zero (h u)
     exact ⟨⟨a + u + ∑ j, y j • v j, hy⟩, mkQ_add_add_sum_sub a u v y⟩
-  refine (Nat.pow_le_pow_right Fintype.card_pos (card_sub_le_finrank_quotient v)).trans ?_
+  refine (Nat.pow_le_pow_right Fintype.card_pos
+    (Submodule.card_sub_le_finrank_quotient_span_range v)).trans ?_
   rw [← Nat.card_eq_fintype_card (α := K), ← Module.natCard_eq_pow_finrank]
   exact Nat.card_le_card_of_surjective F hF
 
@@ -265,7 +245,7 @@ private theorem pow_le_card_of_forall_cast_affineZeroCount_cons_eq_zero [Fintype
   obtain ⟨k, hk, hW⟩ : ∃ k, Fintype.card σ - (m + 1) ≤ k ∧
       Module.finrank K ((σ → K) ⧸ W) = k + 1 := by
     have hW : Fintype.card σ - m ≤ Module.finrank K ((σ → K) ⧸ W) :=
-      card_sub_le_finrank_quotient v
+      Submodule.card_sub_le_finrank_quotient_span_range v
     exact ⟨Module.finrank K ((σ → K) ⧸ W) - 1, by omega, by omega⟩
   let F : {z : Z // W.mkQ (z.val - a) ≠ 0} → Projectivization K ((σ → K) ⧸ W) :=
     fun z ↦ Projectivization.mk K _ z.property

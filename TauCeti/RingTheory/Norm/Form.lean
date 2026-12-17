@@ -7,8 +7,9 @@ module
 
 public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import Mathlib.RingTheory.Norm.Basic
+public import TauCeti.Algebra.Module.LinearMap.Polynomial
 import Mathlib.Algebra.Ring.Hom.InjSurj
-import TauCeti.LinearAlgebra.Matrix.MvPolynomial.Homogeneous.Basic
+import Mathlib.LinearAlgebra.Charpoly.BaseChange
 
 /-!
 # The norm form of a finite free algebra
@@ -19,12 +20,17 @@ generic element `∑ Xᵢ bᵢ`, a polynomial in `n` variables over `K`. It is h
 and evaluates at `x` to the norm of `∑ xᵢ bᵢ`. If `L` has no zero divisors, the norm of a nonzero
 element is nonzero, so the only zero of the norm form is `0`.
 
+The norm form is Tau Ceti's determinant polynomial `LinearMap.detPoly` of left multiplication
+(`MvPolynomial.normForm_eq_detPoly`), and its evaluation and homogeneity are derived from that API.
+
 ## Main definitions
 
 * `MvPolynomial.normForm b`: the norm form of a basis `b` of `L/K`.
 
 ## Main results
 
+* `MvPolynomial.normForm_eq_detPoly`: the norm form is the determinant polynomial of left
+  multiplication `Algebra.lmul K L`.
 * `MvPolynomial.eval_normForm`: the norm form evaluates to the norm of `∑ xᵢ bᵢ`.
 * `MvPolynomial.isHomogeneous_normForm`: the norm form is homogeneous of degree `n`.
 * `MvPolynomial.eval_normForm_eq_zero_iff`: if `L` is a domain, the only zero of the norm form
@@ -54,26 +60,38 @@ theorem normForm_def (b : Module.Basis (Fin n) K L) :
     normForm b = (Matrix.of fun j k ↦ ∑ i, C (Algebra.leftMulMatrix b (b i) j k) * X i).det :=
   (rfl)
 
+/-- The norm form is the determinant polynomial `LinearMap.detPoly` of left multiplication. -/
+theorem normForm_eq_detPoly [Module.Free K L] [Module.Finite K L]
+    (b : Module.Basis (Fin n) K L) :
+    normForm b = LinearMap.detPoly (Algebra.lmul K L).toLinearMap b := by
+  rw [LinearMap.detPoly_eq_det_sum_X_smul,
+    ← LinearMap.det_toMatrix (Algebra.TensorProduct.basis (MvPolynomial (Fin n) K) b), normForm_def]
+  congr 1
+  ext j k
+  simp only [Matrix.of_apply, map_sum, LinearEquiv.map_smul, LinearMap.toMatrix_baseChange,
+    Matrix.sum_apply, Matrix.smul_apply, Matrix.map_apply, smul_eq_mul, algebraMap_eq,
+    Algebra.leftMulMatrix_apply, AlgHom.toLinearMap_apply, mul_comm]
+
 /-- The norm form evaluates to the norm of `∑ xᵢ bᵢ`. -/
 @[simp]
 theorem eval_normForm (b : Module.Basis (Fin n) K L) (x : Fin n → K) :
     eval x (normForm b) = Algebra.norm K (∑ i, x i • b i) := by
-  rw [normForm_def, RingHom.map_det, Algebra.norm_apply, ← LinearMap.det_toMatrix b]
-  congr 1
-  ext j k
-  simp only [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.of_apply, map_sum, map_mul,
-    eval_C, eval_X, Algebra.leftMulMatrix_apply]
-  simp only [map_smul, Matrix.sum_apply, Matrix.smul_apply, smul_eq_mul, mul_comm]
+  have := Module.Free.of_basis b
+  have := Module.Finite.of_basis b
+  rw [normForm_eq_detPoly, LinearMap.eval_detPoly_eq_det, Module.Basis.equivFun_symm_apply,
+    Algebra.norm_apply]
+  rfl
 
 /-- The norm form is homogeneous of degree `n`. -/
 theorem isHomogeneous_normForm (b : Module.Basis (Fin n) K L) :
     (normForm b).IsHomogeneous n := by
-  rw [normForm_def]
-  have h := Matrix.isHomogeneous_det (k := 1)
-    (Matrix.of fun j k ↦ ∑ i, C (Algebra.leftMulMatrix b (b i) j k) * X i) fun j k ↦ by
-      rw [Matrix.of_apply]
-      exact IsHomogeneous.sum _ _ _ fun i _ ↦ isHomogeneous_C_mul_X _ _
-  rwa [Fintype.card_fin, mul_one] at h
+  rcases subsingleton_or_nontrivial K with hK | hK
+  · rw [Subsingleton.elim (normForm b) 0]
+    exact isHomogeneous_zero _ _ _
+  have := Module.Free.of_basis b
+  have := Module.Finite.of_basis b
+  have h := LinearMap.isHomogeneous_detPoly (Algebra.lmul K L).toLinearMap b
+  rwa [← normForm_eq_detPoly, Module.finrank_eq_card_basis b, Fintype.card_fin] at h
 
 /-- The only zero of the norm form of a domain `L` is `0`: the norm of a nonzero element is
 nonzero, and `∑ xᵢ bᵢ = 0` only for `x = 0`. It is a `simp↓` lemma, to apply before
