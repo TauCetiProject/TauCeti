@@ -8,7 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Angle
 public import TauCeti.Analysis.Normed.Module.ModulusOfContinuity
 public import TauCeti.Topology.ContinuousMap.PositiveLinearMap
-import TauCeti.Topology.Order.CompactDomination
+import TauCeti.Topology.ContinuousOn.CompactDomination
 
 /-!
 # Korovkin's theorems

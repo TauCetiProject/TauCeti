@@ -9,6 +9,8 @@ public import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Positive
 public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.ContinuousMap.Lattice
 public import Mathlib.Analysis.Normed.Operator.Basic
+public import TauCeti.Algebra.Order.Module.PositiveLinearMap
+import TauCeti.Analysis.Normed.Order.OrderUnit
 
 /-!
 # Positive linear maps between spaces of continuous functions
@@ -19,7 +21,6 @@ automatically continuous, and its operator norm is `‖L 1‖`.
 
 ## Main results
 
-* `PositiveLinearMap.abs_apply_le_apply_abs`: `|L f| ≤ L |f|`.
 * `PositiveLinearMap.norm_apply_le`: `‖L f‖ ≤ ‖L 1‖ * ‖f‖` on `C(X, ℝ)`, for `X` compact.
 * `PositiveLinearMap.continuous_of_compactSpace`: such a map is continuous.
 * `PositiveContinuousLinearMap.opNorm_eq_norm_apply_one`: its operator norm is `‖L 1‖`.
@@ -32,15 +33,12 @@ automatically continuous, and its operator norm is `‖L 1‖`.
 
 public section
 
-namespace PositiveLinearMap
+private theorem le_norm_smul_one {X : Type*} [TopologicalSpace X] [CompactSpace X]
+    (f : C(X, ℝ)) : f ≤ ‖f‖ • (1 : C(X, ℝ)) :=
+  ContinuousMap.le_def.mpr fun x ↦ by
+    simpa using (le_abs_self (f x)).trans (f.norm_coe_le_norm x)
 
-/-- A positive linear map of vector lattices satisfies `|L f| ≤ L |f|`. -/
-theorem abs_apply_le_apply_abs {R E F : Type*} [Semiring R] [AddCommGroup E] [Lattice E]
-    [Module R E] [AddCommGroup F] [Lattice F] [Module R F]
-    (L : E →ₚ[R] F) (f : E) : |L f| ≤ L |f| :=
-  abs_le'.mpr ⟨OrderHomClass.mono L (le_abs_self f), by
-    rw [← map_neg]
-    exact OrderHomClass.mono L (neg_le_abs f)⟩
+namespace PositiveLinearMap
 
 variable {X Y : Type*} [TopologicalSpace X] [CompactSpace X] [TopologicalSpace Y]
 
@@ -58,9 +56,11 @@ theorem abs_apply_apply_le (L : C(X, ℝ) →ₚ[ℝ] C(Y, ℝ)) (f : C(X, ℝ))
 satisfies `‖L f‖ ≤ ‖L 1‖ * ‖f‖`. -/
 theorem norm_apply_le [CompactSpace Y] (L : C(X, ℝ) →ₚ[ℝ] C(Y, ℝ)) (f : C(X, ℝ)) :
     ‖L f‖ ≤ ‖L 1‖ * ‖f‖ := by
-  refine (ContinuousMap.norm_le _ (by positivity)).mpr fun y ↦ ?_
-  rw [mul_comm, Real.norm_eq_abs]
-  grw [L.abs_apply_apply_le f y, (le_abs_self _).trans ((L 1).norm_coe_le_norm y)]
+  cases isEmpty_or_nonempty Y with
+  | inl h => simp [Subsingleton.elim (L f) 0, Subsingleton.elim (L 1) 0]
+  | inr h =>
+    exact (TauCeti.isOrderUnitNorm_continuousMap_one (K := Y)).norm_map_le
+      le_norm_smul_one L (OrderHomClass.mono L) f
 
 /-- A positive linear map from the real-valued continuous functions on a compact space to the
 real-valued continuous functions on a topological space, with the compact-open topology, is
@@ -84,7 +84,11 @@ functions on compact spaces is `‖L 1‖`. -/
 theorem PositiveContinuousLinearMap.opNorm_eq_norm_apply_one {X Y : Type*} [TopologicalSpace X]
     [CompactSpace X] [TopologicalSpace Y] [CompactSpace Y] (L : C(X, ℝ) →P[ℝ] C(Y, ℝ)) :
     ‖L.toContinuousLinearMap‖ = ‖L 1‖ := by
-  refine le_antisymm (ContinuousLinearMap.opNorm_le_bound _ (norm_nonneg _)
-    L.toPositiveLinearMap.norm_apply_le) ?_
-  have h1 : ‖(1 : C(X, ℝ))‖ ≤ 1 := (ContinuousMap.norm_le _ zero_le_one).mpr fun x ↦ by simp
-  exact L.toContinuousLinearMap.unit_le_opNorm 1 h1
+  cases isEmpty_or_nonempty Y with
+  | inl h =>
+    rw [Subsingleton.elim L.toContinuousLinearMap 0, ContinuousLinearMap.opNorm_zero,
+      Subsingleton.elim (L 1) 0, norm_zero]
+  | inr h =>
+    have h1 : ‖(1 : C(X, ℝ))‖ ≤ 1 := (ContinuousMap.norm_le _ zero_le_one).mpr fun x ↦ by simp
+    exact (TauCeti.isOrderUnitNorm_continuousMap_one (K := Y)).opNorm_eq_norm_apply
+      le_norm_smul_one h1 L.toContinuousLinearMap (OrderHomClass.mono L)

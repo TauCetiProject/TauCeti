@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Algebra.Equiv
+public import Mathlib.Algebra.Order.Group.Unbundled.Abs
 public import Mathlib.Algebra.Order.Module.PositiveLinearMap
 public import Mathlib.Algebra.Order.Star.Basic
 
@@ -40,6 +41,14 @@ A faithful positive linear map on a proper star-ordered ring vanishes on `star a
 public section
 
 namespace PositiveLinearMap
+
+/-- A positive linear map of vector lattices satisfies `|L f| ≤ L |f|`. -/
+theorem abs_apply_le_apply_abs {R E F : Type*} [Semiring R] [AddCommGroup E] [Lattice E]
+    [Module R E] [AddCommGroup F] [Lattice F] [Module R F]
+    (L : E →ₚ[R] F) (f : E) : |L f| ≤ L |f| :=
+  abs_le'.mpr ⟨OrderHomClass.mono L (le_abs_self f), by
+    rw [← map_neg]
+    exact OrderHomClass.mono L (neg_le_abs f)⟩
 
 section OfClass
 
