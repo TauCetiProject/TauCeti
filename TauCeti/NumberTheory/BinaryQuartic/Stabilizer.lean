@@ -30,19 +30,6 @@ open scoped MatrixGroups
 
 namespace TauCeti.BinaryQuartic
 
-/-- Over the integers every invertible matrix has determinant of square one, so its
-projective class acts by ordinary substitution. -/
-theorem mk_smul_eq_smul (g : GL (Fin 2) ℤ) (f : BinaryQuartic ℤ) :
-    ProjGenLinGroup.mk g • f = g • f := by
-  rw [mk_smul, twistedSMul_eq_smul]
-  rw [← Units.val_pow_eq_pow_val, Int.units_sq, Units.val_one]
-
-/-- The projective orbits on integral forms coincide with the ordinary matrix orbits. -/
-theorem orbit_projGenLinGroup_eq (f : BinaryQuartic ℤ) :
-    orbit (PGL(2, ℤ)) f = orbit (GL (Fin 2) ℤ) f := by
-  ext
-  simp only [mem_orbit_iff, ProjGenLinGroup.mk_surjective.exists, mk_smul_eq_smul]
-
 /-- The integral matrix stabilizer has twice the order of the projective stabilizer.
 For infinite stabilizers both natural cardinalities are zero. -/
 theorem natCard_stabilizer_eq_two_mul (f : BinaryQuartic ℤ) :
@@ -51,9 +38,11 @@ theorem natCard_stabilizer_eq_two_mul (f : BinaryQuartic ℤ) :
     ProjGenLinGroup.mk_surjective f (fun g ↦ mk_smul_eq_smul g f), ProjGenLinGroup.card_ker_mk_int]
 
 /-- The projective weight of an integral quartic is twice its matrix weight. -/
-theorem two_mul_stabilizerWeight (f : BinaryQuartic ℤ) :
-    2 * stabilizerWeight (⟦f⟧ : orbitRel.Quotient (GL (Fin 2) ℤ) (BinaryQuartic ℤ)) =
-      stabilizerWeight (⟦f⟧ : orbitRel.Quotient (PGL(2, ℤ)) (BinaryQuartic ℤ)) := by
+theorem _root_.MulAction.orbitRel.Quotient.two_mul_stabilizerWeight
+    (q : orbitRel.Quotient (GL (Fin 2) ℤ) (BinaryQuartic ℤ)) :
+    2 * q.stabilizerWeight = (projectiveOrbitEquiv q).stabilizerWeight := by
+  obtain ⟨f, rfl⟩ := Quotient.exists_rep q
+  rw [projectiveOrbitEquiv_mk]
   have := Nat.finite_of_card_ne_zero
     ((ProjGenLinGroup.card_ker_mk_int (n := Fin 2)).trans_ne two_ne_zero)
   simpa only [ProjGenLinGroup.card_ker_mk_int, Nat.cast_ofNat] using
