@@ -178,7 +178,7 @@ theorem range_curvature :
   let ψ : ((smoothSingularSubcomplex I M : SSet).chainComplex (ModuleCat.of ℤ ℤ)).X (k + 1) →+
       UnitAddCircle :=
     (QuotientAddGroup.mk' _).comp (integrationCochain φ.val).hom.toAddMonoidHom
-  obtain ⟨χ, hχ⟩ := (T.exists_comp_eq_iff_ker_le_ker_of_divisibleBy ψ).2 fun c hc ↦ by
+  obtain ⟨χ, hχ⟩ := (T.exists_comp_eq_iff_ker_le_ker_of_isDivisibleBy ψ).2 fun c hc ↦ by
     have hd : ((smoothSingularSubcomplex I M : SSet).chainComplex (ModuleCat.of ℤ ℤ)).d (k + 1) k
         c = 0 := by
       rw [← moduleCat_iCycles_toCycles_apply]

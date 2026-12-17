@@ -54,7 +54,6 @@ absolute row sum, the maximum norm of `|A| *ᵥ 1`.
 * `Matrix.linftyOpCompleteSpace`: completeness for the operator uniformity, scoped with the norm.
 * `Matrix.ofContinuousLinearEquiv`: `Matrix.of` as a continuous linear equivalence from entry
   functions to matrices with the topology of the `L∞` operator norm.
-* `Matrix.properSpace`: properness for the entrywise sup norm, scoped with the norm.
 * `Matrix.norm_mul_apply_le_of_le`: entrywise bounds on a matrix product.
 * `Matrix.norm_mul_le_card_mul_norm`, `Matrix.norm_mul_le_two_mul_norm`: entrywise norm bounds on
   products, with a factor given by the inner dimension.
@@ -175,7 +174,7 @@ entrywise absolute value of a real matrix. -/
 theorem linfty_opNorm_map_eq {α β m n : Type*} [Fintype m] [Fintype n]
     [SeminormedAddCommGroup α] [SeminormedAddCommGroup β] (A : Matrix m n α) (f : α → β)
     (hf : ∀ a, ‖f a‖ = ‖a‖) : ‖A.map f‖ = ‖A‖ :=
-  congr($(linfty_opNNNorm_map_eq A f fun a ↦ Subtype.ext <| hf a))
+  congr($(linfty_opNNNorm_map_eq A f fun a ↦ NNReal.eq <| hf a))
 
 /-- The `L∞` operator norm of a real matrix is the maximum norm of the vector of absolute row
 sums, `‖A‖ = ‖|A| *ᵥ 1‖`. -/
@@ -256,17 +255,6 @@ protected theorem linftyOpCompleteSpace {R p q : Type*} [NormedAddCommGroup R]
 namespace Norms.Operator
 attribute [scoped instance] Matrix.linftyOpCompleteSpace
 end Norms.Operator
-
-/-- Finite matrices over a proper space are a proper space for the entrywise sup norm. -/
-protected theorem properSpace {R p q : Type*} [SeminormedAddCommGroup R] [ProperSpace R]
-    [Fintype p] [Fintype q] :
-    @ProperSpace (Matrix p q R)
-      (Matrix.seminormedAddCommGroup (m := p) (n := q) (α := R)).toPseudoMetricSpace :=
-  inferInstanceAs (ProperSpace (p → q → R))
-
-namespace Norms.Elementwise
-attribute [scoped instance] Matrix.properSpace
-end Norms.Elementwise
 
 section
 

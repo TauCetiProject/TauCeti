@@ -82,7 +82,7 @@ private theorem pow_mul_ne_pow_mul [Nontrivial R] (k m n : ℕ) (p q : MvPolynom
     have h1 := hle 1
     simp [e] at h0 h1
     omega
-  rw [l, r, AddMonoidAlgebra.coeff_add, Finsupp.add_apply, hzero _ _ _ (.inr (by omega)),
+  rw [l, r, AddMonoidAlgebra.coeff_add, add_apply, hzero _ _ _ (.inr (by omega)),
     hzero _ _ _ (.inl (by omega)), hmon] at h
   simp [e] at h
 
