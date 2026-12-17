@@ -53,9 +53,7 @@ typical instance.
 The file also records two consequences of nonzero variance `Var[X; μ] ≠ 0` on a finite measure
 space: strict positivity of the integral (expectation on a probability space) of an almost
 everywhere strongly measurable, almost everywhere nonnegative real function, and nondegeneracy
-`μ {ω | X ω = 0} < μ univ` of a real-valued function. Conversely, a square-integrable real
-function on a nonzero finite measure space whose level sets are all null, such as the identity
-under an atomless law on `ℝ`, has positive variance. For a family of square-integrable real
+`μ {ω | X ω = 0} < μ univ` of a real-valued function. For a family of square-integrable real
 functions on finite measure spaces, the deviation of each from its own integral (its mean when the
 measure is a probability measure) tends to zero in measure when the variances tend to zero
 (Chebyshev), and almost everywhere on a fixed finite measure space when the variances are summable
@@ -99,8 +97,6 @@ deviation `√Var[X]`.
   nonzero variance.
 * `MeasureTheory.Measure.variance_bool`: under a probability measure `π` on `Bool`, the variance
   of `f` is `π {false} π {true} (f false - f true)²`.
-* `TauCeti.variance_pos_of_forall_measure_preimage_singleton_eq_zero`: on a nonzero finite measure
-  space, a square-integrable real function whose level sets are all null has positive variance.
 * `TauCeti.integral_eq_zero_of_evariance_ne_top` and `TauCeti.lintegral_enorm_sq_le_evariance`:
   under a measure of infinite mass, a function of finite extended variance has integral `0`, and
   the lower integral of `‖X‖ₑ ^ 2` is at most the extended variance of `X`.
@@ -538,17 +534,6 @@ theorem measure_setOf_eq_zero_lt_measure_univ_of_variance_ne_zero [IsFiniteMeasu
       simp only [Set.mem_ofPred_eq] at h0 ⊢
       simp [h0, hint]
     simp [variance, hev]
-
-/-- On a nonzero finite measure space, a square-integrable real function all of whose level sets
-are null has positive variance: zero variance would make it almost everywhere equal to its
-integral, a single level set of full measure. In particular a law on `ℝ` without atoms and with a
-finite second moment has positive variance. -/
-theorem variance_pos_of_forall_measure_preimage_singleton_eq_zero [IsFiniteMeasure μ] [NeZero μ]
-    {X : Ω → ℝ} (hX : MemLp X 2 μ) (h : ∀ x, μ (X ⁻¹' {x}) = 0) : 0 < Var[X; μ] := by
-  refine (variance_nonneg X μ).lt_of_ne fun hvar ↦ NeZero.ne μ ?_
-  have hae := ae_eq_integral_of_variance_eq_zero hX hvar.symm
-  refine Measure.measure_univ_eq_zero.1 <| measure_mono_null (fun ω _ ↦ em (X ω = μ[X]))
-    (measure_union_null (h μ[X]) (ae_iff.1 hae))
 
 /-- The standardized variable `(X - E[X]) / √Var[X]` of an integrable real random variable has
 mean `0`. When the variance vanishes the quotient is `0` by Lean's conventions, so no

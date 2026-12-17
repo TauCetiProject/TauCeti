@@ -83,6 +83,8 @@ and adjoining a root of a nonzero polynomial preserves integrality over a base r
   and `AdjoinRoot.basisXPowSubC_repr_root_pow_self` give the coordinates of `c root ^ k` and of
   `root ^ n = a` in this basis, `AdjoinRoot.basisXPowSubC_repr_one` those of `1`, and
   `AdjoinRoot.basisXPowSubC_repr_mul_apply` those of a product of two basis vectors.
+* `AdjoinRoot.apply_eq_apply_repr_zero_of_apply_root_eq_zero`: a ring map killing the root
+  evaluates an expansion at its constant coordinate.
 * `AdjoinRoot.faithfulSMul_X_pow_sub_C`: for `n ≠ 0`, `R → R[X]/(X ^ n - C a)` is injective,
   over every commutative ring, the zero ring included.
 * `AdjoinRoot.isUnit_mk_iff_isCoprime`: the class of `g` is a unit of `AdjoinRoot f` exactly when
@@ -506,6 +508,17 @@ theorem basisXPowSubC_repr_mul_apply [Nontrivial R] (n : ℕ) [NeZero n] (a : R)
       basisXPowSubC_repr_algebraMap_mul_root_pow, Finsupp.single_apply]
     simp only [hk, Fin.ext_iff, Fin.le_def]
     split_ifs <;> first | (exfalso; omega) | simp
+
+/-- A ring map sending the adjoined root to zero sends each element to the image of its
+constant coordinate in the power basis. -/
+theorem apply_eq_apply_repr_zero_of_apply_root_eq_zero [Nontrivial R] {S : Type*} [Semiring S]
+    {n : ℕ} [NeZero n] {a : R} (x : AdjoinRoot (X ^ n - C a)) {F : Type*}
+    [FunLike F (AdjoinRoot (X ^ n - C a)) S] [RingHomClass F (AdjoinRoot (X ^ n - C a)) S]
+    (ψ : F) (hψ : ψ (root _) = 0) :
+    ψ x = ψ (of _ ((basisXPowSubC n a).repr x 0)) := by
+  conv_lhs => rw [← (basisXPowSubC n a).sum_repr x]
+  simp [Algebra.smul_def, algebraMap_eq, basisXPowSubC_apply, hψ, zero_pow_eq,
+    Fin.val_eq_zero_iff, mul_ite]
 
 /-- `R[X]/(X ^ n - C a)` is nontrivial over a nontrivial commutative ring when `n ≠ 0`, since
 `X ^ n - C a` is monic of positive degree. -/
