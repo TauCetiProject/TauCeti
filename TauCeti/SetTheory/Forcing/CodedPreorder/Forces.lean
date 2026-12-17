@@ -104,33 +104,6 @@ private noncomputable def groundNamesOf {w : β → M} (hw : ∀ i, P.IsNameCode
     β → P.groundNames :=
   fun i ↦ ⟨P.decodeName (w i), decodeName_mem_groundNames (w i).prop (hw i)⟩
 
-/-- A universal quantifier over the ground names is a universal quantifier over the name codes in
-`M`. -/
-private theorem forall_groundNames_iff {Φ : P.groundNames → Prop} :
-    (∀ τ, Φ τ) ↔ ∀ x : M, ∀ hx : P.IsNameCode x,
-      Φ ⟨P.decodeName x, decodeName_mem_groundNames x.prop hx⟩ := by
-  refine ⟨fun h x hx ↦ h _, fun h ⟨τ, hτ⟩ ↦ ?_⟩
-  obtain ⟨x, hxM, hx, rfl⟩ := mem_groundNames_iff.1 hτ
-  exact h ⟨x, hxM⟩ hx
-
-/-- An existential quantifier over the ground names is an existential quantifier over the name
-codes in `M`. -/
-private theorem exists_groundNames_iff {Φ : P.groundNames → Prop} :
-    (∃ τ, Φ τ) ↔ ∃ x : M, ∃ hx : P.IsNameCode x,
-      Φ ⟨P.decodeName x, decodeName_mem_groundNames x.prop hx⟩ := by
-  refine ⟨fun ⟨⟨τ, hτ⟩, h⟩ ↦ ?_, fun ⟨x, hx, h⟩ ↦ ⟨_, h⟩⟩
-  obtain ⟨x, hxM, hx, rfl⟩ := mem_groundNames_iff.1 hτ
-  exact ⟨⟨x, hxM⟩, hx, h⟩
-
-/-- Every family of ground names has a family of codes in `M`. -/
-private theorem exists_isNameCode_decodeName_eq (τ : β → P.groundNames) :
-    ∃ c : β → M, ∀ i, P.IsNameCode (c i) ∧ P.decodeName (c i) = τ i := by
-  have h (i : β) : ∃ x : M, P.IsNameCode x ∧ P.decodeName x = τ i := by
-    obtain ⟨x, hxM, hx, he⟩ := mem_groundNames_iff.1 (τ i).prop
-    exact ⟨⟨x, hxM⟩, hx, he⟩
-  choose c hc using h
-  exact ⟨c, hc⟩
-
 /-- The reindexing appending a variable: the entries of a tuple indexed by `Option (α ⊕ Fin n)`,
 followed by one more entry, become a tuple indexed by `Option (α ⊕ Fin (n + 1))`, the extra entry
 being the last bound variable. -/
@@ -170,13 +143,6 @@ private theorem mem_forcesSet_snocIndex_iff {φ : Language.set.BoundedFormula α
         simp
       · rw [hcast]
         simpa using hτ (Sum.inr j)
-
-/-- Splitting the last entry off a tuple and putting it back gives the tuple: the form of
-`Sum.elim_comp_inl_inr` produced by `Set.Definable.ofPred_forall` and
-`Set.Definable.ofPred_exists`. -/
-private theorem sum_elim_comp_inl_const_inr (u : β ⊕ Unit → M) :
-    Sum.elim (u ∘ Sum.inl) (fun _ ↦ u (Sum.inr ())) = u :=
-  Sum.elim_comp_inl_inr u
 
 section Ground
 
@@ -232,7 +198,9 @@ private theorem definable_forcesSet_imp [Finite α] {φ ψ : Language.set.Bounde
             Sum.elim w (fun _ ↦ q) ∘ f ∈ forcesSet P ψ} := by
     refine (definable_forall_isNameCode hM).inter <| (P.definable_mem_carrier none).inter <|
       Set.Definable.ofPred_forall (L := Language.set) ?_
-    simp only [sum_elim_comp_inl_const_inr]
+    -- Splitting off the last entry of a tuple and putting it back gives the tuple.
+    simp only [show ∀ u : _ ⊕ Unit → M, Sum.elim (u ∘ Sum.inl) (fun _ ↦ u (Sum.inr ())) = u from
+      Sum.elim_comp_inl_inr]
     exact (P.definable_pair_mem_rel hM (Sum.inr ()) (Sum.inl none)).ofPred_imp
       ((hφ.preimage_comp f).ofPred_imp (hψ.preimage_comp f))
   convert h using 1
@@ -270,7 +238,9 @@ private theorem definable_forcesSet_all [Finite α] {φ : Language.set.BoundedFo
         ∀ x : M, P.IsNameCode x → Sum.elim w (fun _ ↦ x) ∘ snocIndex ∈ forcesSet P φ} := by
     refine (definable_forall_isNameCode hM).inter <| (P.definable_mem_carrier none).inter <|
       Set.Definable.ofPred_forall (L := Language.set) ?_
-    simp only [sum_elim_comp_inl_const_inr]
+    -- Splitting off the last entry of a tuple and putting it back gives the tuple.
+    simp only [show ∀ u : _ ⊕ Unit → M, Sum.elim (u ∘ Sum.inl) (fun _ ↦ u (Sum.inr ())) = u from
+      Sum.elim_comp_inl_inr]
     exact (definable_isNameCode_apply hM (Sum.inr ())).ofPred_imp (hφ.preimage_comp snocIndex)
   convert h using 1
   ext w
@@ -342,7 +312,7 @@ theorem isCoded_setOf_forces [Finite α] (φ : Language.set.BoundedFormula α n)
   ext u
   rw [Set.mem_preimage, mem_forcesSet_iff (w := F u) (τ := Sum.elim v xs) (fun i ↦ (hc i).1)
     fun i ↦ (hc i).2]
-  rfl
+  simp [F, Sum.elim_comp_inl, Sum.elim_comp_inr]
 
 /-- **Witnessed forcing over the ground names is coded in the ground.** Let `P` be a preorder coded
 in a transitive model `M` of ZF, and `φ` a bounded formula of set theory, with `n + 1` bound
@@ -365,7 +335,9 @@ theorem isCoded_setOf_exists_forces [Finite α] (φ : Language.set.BoundedFormul
   have h : (Set.univ : Set M).Definable Language.set {u : Fin 1 → M | ∃ x : M,
       P.IsNameCode x ∧ F (Sum.elim u fun _ ↦ x) ∘ snocIndex ∈ forcesSet P φ} := by
     refine Set.Definable.ofPred_exists (L := Language.set) ?_
-    simp only [sum_elim_comp_inl_const_inr]
+    -- Splitting off the last entry of a tuple and putting it back gives the tuple.
+    simp only [show ∀ u : _ ⊕ Unit → M, Sum.elim (u ∘ Sum.inl) (fun _ ↦ u (Sum.inr ())) = u from
+      Sum.elim_comp_inl_inr]
     exact (definable_isNameCode_apply hM (Sum.inr ())).inter
       (((definable_forcesSet (P := P) hM φ).preimage_comp snocIndex).preimage_map hF)
   refine isCoded_of_definable hM ?_

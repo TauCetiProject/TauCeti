@@ -164,13 +164,14 @@ private theorem definable_forall_le_not_forcesMem {y : ZFSet.{u}} (hy : y ∈ M)
   convert h using 1
   ext v
   simp only [Set.mem_ofPred_eq]
-  refine ⟨fun ⟨hc, h⟩ ↦ ⟨hc, ?_⟩, fun ⟨hc, h⟩ ↦ ⟨hc, ?_⟩⟩
-  · exact (forall_le_iff_forall_pair_mem_rel hM (Ψ := fun q ↦
-      ¬∃ hc : q ∈ (P.carrier : ZFSet.{u}), (P.decodeName (v 1)).ForcesMem (P.decodeName y) ⟨q, hc⟩)
-      fun r ↦ ⟨fun h ⟨_, hr⟩ ↦ h hr, fun h hr ↦ h ⟨r.mem_carrier, hr⟩⟩).1 h
-  · exact (forall_le_iff_forall_pair_mem_rel hM (Ψ := fun q ↦
-      ¬∃ hc : q ∈ (P.carrier : ZFSet.{u}), (P.decodeName (v 1)).ForcesMem (P.decodeName y) ⟨q, hc⟩)
-      fun r ↦ ⟨fun h ⟨_, hr⟩ ↦ h hr, fun h hr ↦ h ⟨r.mem_carrier, hr⟩⟩).2 h
+  -- Strengthenings of the condition are the elements `q` of `M` below it in the order.
+  have key (hc : (v 0 : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u})) :=
+    forall_le_iff_forall_pair_mem_rel hM (p := ⟨v 0, hc⟩)
+      (Φ := fun r ↦ ¬(P.decodeName (v 1)).ForcesMem (P.decodeName y) r)
+      (Ψ := fun q ↦ ¬∃ hc : q ∈ (P.carrier : ZFSet.{u}),
+        (P.decodeName (v 1)).ForcesMem (P.decodeName y) ⟨q, hc⟩)
+      fun r ↦ ⟨fun h ⟨_, hr⟩ ↦ h hr, fun h hr ↦ h ⟨r.mem_carrier, hr⟩⟩
+  exact ⟨fun ⟨hc, h⟩ ↦ ⟨hc, (key hc).1 h⟩, fun ⟨hc, h⟩ ↦ ⟨hc, (key hc).2 h⟩⟩
 
 /-- **The membership tests of the ground names are coded in the ground.** Over a transitive model
 of ZF, for ground names `σ` and `τ`, the conditions deciding through a child of `τ` whether `σ`

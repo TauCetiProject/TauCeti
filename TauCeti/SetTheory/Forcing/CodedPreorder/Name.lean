@@ -78,8 +78,9 @@ Over a transitive model `M` of ZF, being a name code is definable over `M`
 (`TauCeti.Forcing.CodedPreorder.definable_isNameCode`): whether an element of `M` is a name code is
 decided by the name codes of smaller rank, so the internal recursion on rank
 `ZFSet.IsTransitive.definable_of_rank_recursion` applies. Quantifiers over the ground names are
-therefore quantifiers over a definable set of elements of `M`, as the definability of forcing over
-the ground requires.
+quantifiers over the name codes in `M` (`TauCeti.Forcing.CodedPreorder.forall_groundNames_iff`,
+`TauCeti.Forcing.CodedPreorder.exists_groundNames_iff`), and therefore quantifiers over a definable
+set of elements of `M`, as the definability of forcing over the ground requires.
 
 ## Main declarations
 
@@ -352,6 +353,33 @@ theorem mem_groundNames_iff {τ : PName.{u + 1, u} P.Cond} :
 theorem decodeName_mem_groundNames (hxM : x ∈ M) (hx : P.IsNameCode x) :
     P.decodeName x ∈ P.groundNames :=
   ⟨x, ⟨hxM, hx⟩, rfl⟩
+
+/-- A universal quantifier over the ground names is a universal quantifier over the name codes in
+`M`. -/
+theorem forall_groundNames_iff {Φ : P.groundNames → Prop} :
+    (∀ τ, Φ τ) ↔ ∀ x : M, ∀ hx : P.IsNameCode x,
+      Φ ⟨P.decodeName x, decodeName_mem_groundNames x.prop hx⟩ := by
+  refine ⟨fun h x hx ↦ h _, fun h ⟨τ, hτ⟩ ↦ ?_⟩
+  obtain ⟨x, hxM, hx, rfl⟩ := mem_groundNames_iff.1 hτ
+  exact h ⟨x, hxM⟩ hx
+
+/-- An existential quantifier over the ground names is an existential quantifier over the name
+codes in `M`. -/
+theorem exists_groundNames_iff {Φ : P.groundNames → Prop} :
+    (∃ τ, Φ τ) ↔ ∃ x : M, ∃ hx : P.IsNameCode x,
+      Φ ⟨P.decodeName x, decodeName_mem_groundNames x.prop hx⟩ := by
+  refine ⟨fun ⟨⟨τ, hτ⟩, h⟩ ↦ ?_, fun ⟨x, hx, h⟩ ↦ ⟨_, h⟩⟩
+  obtain ⟨x, hxM, hx, rfl⟩ := mem_groundNames_iff.1 hτ
+  exact ⟨⟨x, hxM⟩, hx, h⟩
+
+/-- Every family of ground names has a family of codes in `M`. -/
+theorem exists_isNameCode_decodeName_eq {β : Type*} (τ : β → P.groundNames) :
+    ∃ c : β → M, ∀ i, P.IsNameCode (c i) ∧ P.decodeName (c i) = τ i := by
+  have h (i : β) : ∃ x : M, P.IsNameCode x ∧ P.decodeName x = τ i := by
+    obtain ⟨x, hxM, hx, he⟩ := mem_groundNames_iff.1 (τ i).prop
+    exact ⟨⟨x, hxM⟩, hx, he⟩
+  choose c hc using h
+  exact ⟨c, hc⟩
 
 /-- **The ground names are closed under subnames.** Over a transitive set, every child of a ground
 name is a ground name. -/
