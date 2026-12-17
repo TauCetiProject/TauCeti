@@ -95,11 +95,7 @@ theorem exists_half_interval_scale (d : ℕ) (hρ : 0 < ρ) :
     exists_polynomial_sublevel_bound d (ε := 1 / 4) (by norm_num) hρ
   refine ⟨r, hr, ?_⟩
   intro ι _ a b c e hab hsub hlen f hf hbig
-  by_contra! hsmall
-  have hsmall' : Icc c e ⊆ {t ∈ Icc a b | ‖f t‖ < r} :=
-    fun t ht ↦ ⟨hsub ht, hsmall t ht⟩
-  have hv := (measure_mono hsmall').trans (h f hf hbig)
-  rw [Real.volume_Icc, ENNReal.ofReal_le_ofReal_iff (by linarith)] at hv
-  linarith
+  exact TauCeti.exists_le_of_half_le (f := fun t ↦ ‖f t‖) hab
+    (by norm_num : (1 : ℝ) / 4 < 1 / 2) (h f hf hbig) hsub hlen
 
 end TauCeti.Polynomial

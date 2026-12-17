@@ -127,4 +127,49 @@ theorem volume_inter_Icc_le_of_bisection (K : Set ℝ) (P : ℝ → ℝ → Prop
     apply ((measure_union_le _ _).trans (add_le_add h₁ h₂)).trans
     exact (ofReal_mul_sub_add hac.le hcb.le).le
 
+/-- Bisection with a local lower bound on the length of admissible intervals
+through each point of `K`. No measurability assumption is needed on `K`. -/
+theorem volume_inter_Icc_le_of_local_bisection (K : Set ℝ) (P : ℝ → ℝ → Prop)
+    (hlocal : ∀ t ∈ K, ∃ η : ℝ, 0 < η ∧
+      ∀ c d, c < d → P c d → t ∈ Icc c d → η ≤ d - c)
+    (hstep : ∀ c d, c < d → P c d →
+      ENNReal.ofReal (ε * (d - c)) < volume (K ∩ Icc c d) →
+      P c ((c + d) / 2) ∧ P ((c + d) / 2) d)
+    (hp : P a b) :
+    volume (K ∩ Icc a b) ≤ ENNReal.ofReal (ε * (b - a)) := by
+  let E (n : ℕ) := {t ∈ K | ∀ c d, c < d → P c d → t ∈ Icc c d → 1 / (n + 1 : ℝ) ≤ d - c}
+  have hm : Monotone (fun n ↦ E n ∩ Icc a b) := by
+    intro m n h t ht
+    refine ⟨⟨ht.1.1, fun c d hcd hP ht' ↦ ?_⟩, ht.2⟩
+    exact (one_div_le_one_div_of_le (by positivity)
+      (add_le_add_left (Nat.cast_le.mpr h) 1)).trans (ht.1.2 c d hcd hP ht')
+  have he : K ∩ Icc a b ⊆ ⋃ n, E n ∩ Icc a b := by
+    intro t ht
+    obtain ⟨η, hη, h⟩ := hlocal t ht.1
+    obtain ⟨n, hn⟩ := exists_nat_one_div_lt hη
+    exact mem_iUnion.mpr ⟨n, ⟨ht.1, fun c d hcd hP ht' ↦
+      hn.le.trans (h c d hcd hP ht')⟩, ht.2⟩
+  apply (measure_mono he).trans
+  rw [hm.measure_iUnion]
+  refine iSup_le fun n ↦ TauCeti.volume_inter_Icc_le_of_bisection (E n) P
+    (show 0 < 1 / (n + 1 : ℝ) by positivity) ?_ ?_ hp
+  · intro c d hcd hP hlen
+    exact eq_empty_of_forall_notMem fun t ht ↦ hlen.not_ge (ht.1.2 c d hcd hP ht.2)
+  intro c d hcd hP hv
+  exact hstep c d hcd hP (hv.trans_le (measure_mono fun _ ht ↦ ⟨ht.1.1, ht.2⟩))
+
+/-- If a function is below a threshold for less than half the length of
+an interval, it reaches the threshold on every subinterval of at least half that length. -/
+theorem exists_le_of_half_le {f : ℝ → ℝ} {c d : ℝ} (hab : a < b) (hε : ε < 1 / 2)
+    (hv : volume {t ∈ Icc a b | f t < r} ≤ ENNReal.ofReal (ε * (b - a)))
+    (hsub : Icc c d ⊆ Icc a b) (hlen : (b - a) / 2 ≤ d - c) :
+    ∃ t ∈ Icc c d, r ≤ f t := by
+  by_contra! hsmall
+  have hlt : ε * (b - a) < (b - a) / 2 := by
+    linarith [mul_lt_mul_of_pos_right hε (sub_pos.mpr hab)]
+  have hm := (measure_mono (show Icc c d ⊆ {t ∈ Icc a b | f t < r} from
+    fun t ht ↦ ⟨hsub ht, hsmall t ht⟩)).trans hv
+  rw [Real.volume_Icc] at hm
+  exact ((ENNReal.ofReal_lt_ofReal_iff (by linarith : 0 < d - c)).2 (hlt.trans_le hlen)).not_ge hm
+
 end TauCeti

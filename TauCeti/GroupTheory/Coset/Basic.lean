@@ -6,6 +6,7 @@ Authors: Claude
 module
 
 public import Mathlib.Algebra.BigOperators.Finprod
+public import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 public import Mathlib.Algebra.BigOperators.Group.Finset.Basic
 public import Mathlib.Algebra.Group.Pointwise.Set.Basic
 public import Mathlib.GroupTheory.Coset.Basic
@@ -89,6 +90,8 @@ laws after the coordinate maps themselves have been evaluated on quotients. Fina
 `Subgroup.sum_out_smul_eq_relIndex_nsmul` sums an orbit map along a tower: for `K ≤ H` and an
 element `m` of an additive commutative monoid on which `G` acts, fixed by `H`, the sum of
 `q.out • m` over the cosets of `K` is `[H : K]` times the sum over the cosets of `H`.
+`Subgroup.smul_sum_out_smul` shows that, for a distributive action, the sum of `q.out • m` over
+the cosets of `H` is fixed by `G`.
 `Subgroup.finite_image_mk_of_inv_mul_mem` passes finiteness of the image of a set in `G ⧸ K` to
 `G ⧸ L` when congruence modulo `K` on the set implies congruence modulo `L`.
 `Subgroup.quotientMapOfLE_surjective` says that `G / H → G / K` is onto;
@@ -964,5 +967,18 @@ theorem map_eq_self_of_inv_mem_doubleCoset {G : Type*} [Group G] {K : Subgroup G
     exact (K.map_mem_iff_of_inv_mem_doubleCoset hτg x).2 hx
   · obtain ⟨x, rfl⟩ := hτ g
     exact ⟨x, (K.map_mem_iff_of_inv_mem_doubleCoset hτg x).1 hg, rfl⟩
+
+/-- **The sum over cosets of an orbit map is invariant.** For a subgroup `H` of `G` with finitely
+many cosets and an element `m`, fixed by `H`, of an additive commutative monoid with a distributive
+`G`-action, the relative trace `∑ q : G ⧸ H, q.out • m` is fixed by `G`: translation by `g`
+permutes the cosets, and `q.out • m` depends only on the coset `q`. -/
+theorem smul_sum_out_smul {G : Type*} [Group G] {H : Subgroup G} [Fintype (G ⧸ H)] {M : Type*}
+    [AddCommMonoid M] [DistribMulAction G M] {m : M} (hm : ∀ h ∈ H, h • m = m) (g : G) :
+    g • ∑ q : G ⧸ H, q.out • m = ∑ q : G ⧸ H, q.out • m := by
+  rw [Finset.smul_sum]
+  refine Fintype.sum_equiv (MulAction.toPerm g) _ _ fun q ↦ ?_
+  rw [smul_smul, MulAction.toPerm_apply]
+  exact (QuotientGroup.apply_out_smul (f := fun x : G ↦ x • m)
+    (fun x h hh ↦ by rw [mul_smul, hm h hh]) g q).symm
 
 end Subgroup
