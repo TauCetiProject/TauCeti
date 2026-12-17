@@ -67,6 +67,15 @@ theorem isRotated_arrows_eulerianCircuitHeadEquiv (e : Q s t) (f : Q x y)
     List.IsRotated c.val.arrows (eulerianCircuitHeadEquiv e f c).val.arrows :=
   (c.property.1.existsUnique_isRotated_head f).exists.choose_spec
 
+/-- A circuit starting with `f` is the image of `c` exactly when their arrow lists
+agree up to cyclic rotation. -/
+theorem eulerianCircuitHeadEquiv_apply_eq_iff (e : Q s t) (f : Q x y)
+    (c : {c : ArrowWalk Q s s // c.IsEulerianCircuit ∧ c.arrows.head? = some ⟨s, t, e⟩})
+    (d : {d : ArrowWalk Q x x // d.IsEulerianCircuit ∧ d.arrows.head? = some ⟨x, y, f⟩}) :
+    eulerianCircuitHeadEquiv e f c = d ↔ List.IsRotated c.val.arrows d.val.arrows := by
+  have h := isRotated_arrows_eulerianCircuitHeadEquiv e f c
+  exact ⟨fun hcd ↦ hcd ▸ h, (c.property.1.existsUnique_isRotated_head f).unique h⟩
+
 /-- The inverse rotation exchanges the prescribed arrows. -/
 @[simp]
 theorem eulerianCircuitHeadEquiv_symm (e : Q s t) (f : Q x y) :
