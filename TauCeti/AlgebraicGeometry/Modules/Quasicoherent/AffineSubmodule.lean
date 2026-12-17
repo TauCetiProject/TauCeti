@@ -437,11 +437,13 @@ variable (U : M.AffineSubmoduleData)
 /-- On any open the kernel of the projection consists of the sections of the submodule. -/
 @[simp] theorem π_app_eq_zero_iff (W : X.Opens) (s : Γ(M, W)) :
     U.π.app W s = 0 ↔ s ∈ U.sections W := by
-  have hex := (ShortComplex.exact_cokernel U.ι).map_of_mono_of_preservesKernel (sectionsFunctor W)
+  have hex := (ShortComplex.mk U.ι U.π U.ι_π).exact_of_g_is_cokernel U.isColimit
+  have hw := hex.map_of_mono_of_preservesKernel (sectionsFunctor W)
     (inferInstanceAs (Mono U.ι)) inferInstance
-  have h := (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp hex
-  -- Both arrows of the mapped complex act by evaluation at W (sectionsFunctor_map_hom_apply).
-  rw [← SetLike.mem_coe, ← U.range_ι_app, π]
+  have h : Function.Exact ((sectionsFunctor W).map U.ι).hom ((sectionsFunctor W).map U.π).hom :=
+    (ShortComplex.ShortExact.moduleCat_exact_iff_function_exact _).mp hw
+  rw [← SetLike.mem_coe, ← U.range_ι_app]
+  simp only [Set.mem_range, ← Scheme.Modules.sectionsFunctor_map_hom_apply]
   exact h s
 
 /-- A morphism lands in the kernel of the projection exactly when it lands in
