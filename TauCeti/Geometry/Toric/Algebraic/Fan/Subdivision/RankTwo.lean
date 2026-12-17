@@ -60,27 +60,6 @@ section RankTwoCones
 
 variable {N V : Type*} [AddCommGroup N] [AddCommGroup V] [Module ℝ V] {i : N →+ V}
 
-private theorem exists_basis_of_isRegularCone_finrank_two (hi : IsIntegralLattice i)
-    (hrank : Module.finrank ℤ N = 2) {τ : PointedCone ℝ V} (hτ : IsRegularCone i τ)
-    (hdim : Module.finrank ℝ (Submodule.span ℝ (τ : Set V)) = 2) :
-    ∃ b : Module.Basis (Fin 2) ℤ N, τ = PointedCone.hull ℝ {i (b 0), i (b 1)} := by
-  have _ := hi.finiteDimensional
-  obtain ⟨b', r, hb'⟩ := hτ.exists_basis_finrank
-  let b : Module.Basis (Fin 2) ℤ N := b'.reindex (finCongr hrank)
-  let r' : ToricRay τ ↪ Fin 2 := r.trans (finCongr hrank).toEmbedding
-  have hb : IsExtendingBasis i b r' := ⟨fun ρ ↦ by
-    simpa [b, r'] using hb'.isPrimitiveGenerator_apply ρ⟩
-  have hspan : Submodule.span ℝ (τ : Set V) = ⊤ :=
-    Submodule.eq_top_of_finrank_eq (by rw [hdim, ← hi.finrank_eq, hrank])
-  let e : ToricRay τ ≃ Fin 2 := Equiv.ofBijective r'
-    ⟨r'.injective, hb.surjective_of_span_eq_top hi hτ.toIsToricCone hspan⟩
-  have hgen : (fun ρ ↦ i (primitiveGenerator hi hτ.toIsToricCone ρ)) = (fun j ↦ i (b j)) ∘ e :=
-    funext fun ρ ↦ congrArg i ((hb.isPrimitiveGenerator_apply ρ).eq_primitiveGenerator hi
-      hτ.toIsToricCone).symm
-  refine ⟨b, ?_⟩
-  rw [← hτ.toIsToricCone.hull_primitiveGenerator hi, ← Set.range_comp', hgen,
-    e.surjective.range_comp, Fin.range_fin_two]
-
 private theorem finrank_span_eq_zero_or_one_or_two (hi : IsIntegralLattice i)
     (hrank : Module.finrank ℤ N = 2) (σ : PointedCone ℝ V) :
     Module.finrank ℝ (Submodule.span ℝ (σ : Set V)) = 0 ∨
@@ -321,8 +300,8 @@ theorem Fan.exists_reflTransGen_isStarSubdivisionStep_ray_mem (hrank : Module.fi
     refine ⟨Φ, Relation.ReflTransGen.refl, ?_⟩
     rw [← hpg, ← ρ.toCone_eq_hull_primitiveGenerator]
     exact ρ.toCone.property
-  · obtain ⟨b, hτ_eq⟩ := exists_basis_of_isRegularCone_finrank_two Φ.lattice hrank
-      (Fan.isRegular_iff.1 hΦ τ hτ) h2
+  · obtain ⟨b, hτ_eq⟩ := (Fan.isRegular_iff.1 hΦ τ hτ).exists_basis_eq_hull_pair_of_finrank_eq_two
+      Φ.lattice hrank h2
     exact exists_reflTransGen_ray_mem_of_mem_finrank_two hw _ Φ hΦ b hτ hτ_eq hwτ rfl
 
 end StarStep
@@ -418,8 +397,9 @@ private theorem exists_cone_finrank_two_of_support_eq
   have hrank : Module.finrank ℤ N = 2 := by simpa using Module.finrank_eq_card_basis c
   have hdimτ : Module.finrank ℝ (Submodule.span ℝ ((f m).val : Set V)) = 2 := by
     rw [htop, finrank_top, ← Φ₂.lattice.finrank_eq, hrank]
-  obtain ⟨b, hτ_eq⟩ := exists_basis_of_isRegularCone_finrank_two Φ₂.lattice hrank
-    (Fan.isRegular_iff.1 hΦ₂ _ (f m).property) hdimτ
+  obtain ⟨b, hτ_eq⟩ :=
+    (Fan.isRegular_iff.1 hΦ₂ _ (f m).property).exists_basis_eq_hull_pair_of_finrank_eq_two
+      Φ₂.lattice hrank hdimτ
   exact ⟨(f m).val, (f m).property, b, hτ_eq, i (v m) + i (v n),
     Submodule.add_mem _ (hv_mem m) (hv_mem n),
     pos_add_mem_of_basis_pair Φ₂.lattice c b hτ_eq hne hvm hvn 0,
@@ -520,8 +500,8 @@ theorem Fan.isSubdivision_of_support_eq_of_ray_subset (hrank : Module.finrank �
     rw [← hρ, ρ.toCone_eq_hull_primitiveGenerator,
       Submodule.span_singleton_le_iff_mem]
     exact hpgτ
-  · obtain ⟨c, hσ_eq⟩ :=
-      exists_basis_of_isRegularCone_finrank_two Φ.lattice hrank (Fan.isRegular_iff.1 hΦ σ hσ) h2
+  · obtain ⟨c, hσ_eq⟩ := (Fan.isRegular_iff.1 hΦ σ hσ).exists_basis_eq_hull_pair_of_finrank_eq_two
+      Φ.lattice hrank h2
     obtain ⟨τ, hτ, b, hτ_eq, x, hxσ, hx0, hx1⟩ :=
       exists_cone_finrank_two_of_support_eq hΨ hsupp hσ c hσ_eq
     have hrays_b : ∀ j : Fin 2, PointedCone.hull ℝ {i (b j)} ∈ Φ.cones := fun j ↦ by
