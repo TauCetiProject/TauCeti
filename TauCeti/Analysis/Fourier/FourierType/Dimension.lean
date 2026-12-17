@@ -10,6 +10,7 @@ import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.Fourier.Prod
 import TauCeti.Analysis.Normed.Lp.WithLp
 import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
+import TauCeti.Analysis.SpecialFunctions.Pow.Real
 import TauCeti.Data.ENNReal.Holder
 import TauCeti.MeasureTheory.Function.Lp.Iterated
 import TauCeti.MeasureTheory.Function.Lp.LIntegralRpow
@@ -45,7 +46,7 @@ spaces of different dimensions.
   `exp (-π ‖w‖²)` is its own Fourier transform, and it gives the factor
   `(q ^ (1 / q) / p ^ (1 / p)) ^ (dim W / 2)` (`TauCeti.FourierBound.of_withLp_prod`). Its bases
   `r ^ (1 / r)` are positive for every exponent `r ≠ 0`, including `r = ∞`
-  (`ENNReal.toReal_rpow_inv_toReal_pos` in `TauCeti.Data.ENNReal.Holder`).
+  (`ENNReal.toReal_rpow_inv_toReal_pos` in `TauCeti.Analysis.SpecialFunctions.Pow.Real`).
 
 Iterating these transfers admissible bounds between positive dimensions
 (`TauCeti.FourierBound.pow_finrank`, `TauCeti.FourierBound.of_finrank_le`, and

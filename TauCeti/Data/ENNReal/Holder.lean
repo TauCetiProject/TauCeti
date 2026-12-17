@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Basic.ENNReal.Holder
 public import Mathlib.Basic.Real.ConjExponents
-public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Data.ENNReal.Inv
 
@@ -31,8 +30,6 @@ and `2 / θ`.
 
 ## Main declarations
 
-* `ENNReal.toReal_rpow_inv_toReal_pos`: positivity of `r ^ (1 / r)` for a nonzero exponent,
-  including the convention `∞ ^ (1 / ∞) = 1`.
 * `ENNReal.HolderTriple.of_le`: for `q ≤ p`, the triple `(p, (q⁻¹ - p⁻¹)⁻¹, q)`.
 * `ENNReal.HolderTriple.exists_le_of_inv_add_inv_le`: for `1/p + 1/q ≤ 1/r`, a triple
   `(p, q', r)` with `q' ≤ q`.
@@ -87,17 +84,9 @@ and `2 / θ`.
 
 public section
 
-open scoped ENNReal NNReal Real
+open scoped ENNReal NNReal
 
 namespace ENNReal
-
-/-- The base `r ^ (1 / r)` of the Gaussian constants is positive for every exponent `r ≠ 0`; for
-`r = ∞`, `ENNReal.toReal` reads it as `0 ^ 0 = 1`. -/
-theorem toReal_rpow_inv_toReal_pos {r : ℝ≥0∞} (hr : r ≠ 0) :
-    0 < r.toReal ^ (r⁻¹).toReal := by
-  rcases eq_or_ne r ∞ with rfl | hr'
-  · simp
-  · exact Real.rpow_pos_of_pos (ENNReal.toReal_pos hr hr') _
 
 /-- The exponent `q = (i p⁻¹ / k)⁻¹`, `k ≠ 0`, satisfies `k q⁻¹ = i p⁻¹`. -/
 theorem natCast_mul_inv_inv_div {p : ℝ≥0∞} {k : ℕ} (hk : k ≠ 0) (i : ℕ) :

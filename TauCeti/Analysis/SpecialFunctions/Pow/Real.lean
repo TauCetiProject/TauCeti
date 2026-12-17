@@ -141,6 +141,9 @@ with the corresponding integral of `q`-th powers.
 
 ## Main results
 
+* `ENNReal.toReal_rpow_inv_toReal_pos`: positivity of `r ^ (1 / r)` for a nonzero exponent,
+  including the convention `∞ ^ (1 / ∞) = 1`.
+
 * `Real.sum_mul_rpow_nonneg` and `Real.sum_mul_rpow_pos`: nonnegativity and positivity of
   finite weighted real-power sums on positive-weight support.
 * `Real.prod_rpow_le_rpow_sum`: for `0 ≤ p` and exponents of either sign,
@@ -268,6 +271,15 @@ with the corresponding integral of `q`-th powers.
 public section
 
 open Filter Topology Asymptotics
+
+open scoped ENNReal Real in
+/-- The base `r ^ (1 / r)` of the Gaussian constants is positive for every exponent `r ≠ 0`; for
+`r = ∞`, `ENNReal.toReal` reads it as `0 ^ 0 = 1`. -/
+theorem ENNReal.toReal_rpow_inv_toReal_pos {r : ℝ≥0∞} (hr : r ≠ 0) :
+    0 < r.toReal ^ (r⁻¹).toReal := by
+  rcases eq_or_ne r ∞ with rfl | hr'
+  · simp
+  · exact Real.rpow_pos_of_pos (ENNReal.toReal_pos hr hr') _
 
 namespace Real
 
