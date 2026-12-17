@@ -123,6 +123,8 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
   `σ₀ c₀ + σ₁ c₁` of `q₀` in the boundary of the fundamental chain vanishes.
 * `signedMorseBoundary_single_circleCosTwoMaxCrit`: the integral Morse boundary of a maximum is
   the combination of the two minima with its boundary coefficients.
+* `signedMorseBoundaryAt_single_circleCosTwoMaxEquiv`: the graded integral Morse boundary of
+  `p_j` is `-ε_j η_j q_j + ε_j η_{j + 1} q_{j + 1}`.
 * `signedMorseBoundaryAt_zero_circleCosTwo_eq_zero_iff`: the cycles of degree one.
 * `mem_range_signedMorseBoundaryAt_zero_circleCosTwo_iff`: the boundaries of degree zero.
 * `nonempty_linearEquiv_homology_zero_signedMorseComplex_circleCosTwo`,
@@ -139,6 +141,7 @@ In the namespace `TauCeti`:
 
 * `circleCosTwoMaxEquiv`, `circleCosTwoMinEquiv`: the maxima and the minima enumerate the critical
   points of index `1` and `0`.
+* `coe_add_mul_pi_eq_circleCosTwoMaxEquiv`: the real number `r + j π` lifts the maximum `p_j`.
 
 ## References
 
@@ -903,7 +906,37 @@ theorem circleCosTwoMinEquiv_apply (hδ : 0 < δ) (i : Fin 2) :
       ⟨circleCosTwoMinCrit δ r i, manifoldMorseIndex_circleCosTwoMinCrit hδ r i⟩ :=
   (rfl)
 
+/-- The real number `r + j π` lifts the maximum `p_j`. -/
+theorem coe_add_mul_pi_eq_circleCosTwoMaxEquiv (hδ : 0 < δ) (j : Fin 2) :
+    ((r + (j : ℕ) * π : ℝ) : AddCircle (2 * π)) = (circleCosTwoMaxEquiv hδ r j).val.val := by
+  rw [circleCosTwoMaxEquiv_apply, coe_circleCosTwoMaxCrit, circleCosTwoMax_def]
+
 namespace IsAdaptedPseudoGradient
+
+/-- **The graded boundary of a maximum of the circle.** For `δ > 0`, every adapted pseudo-gradient
+and all orientation data, the graded integral Morse boundary of the maximum `p_j`, with
+coefficients in any ring, is `-ε_j η_j q_j + ε_j η_{j + 1} q_{j + 1}`, where `ε_j` is the
+fundamental sign of `p_j` for the positive orientation of the circle and `η_i` is the augmentation
+sign of `q_i`. -/
+theorem signedMorseBoundaryAt_single_circleCosTwoMaxEquiv (hδ : 0 < δ)
+    (hX : IsAdaptedPseudoGradient (circleCosTwo δ r) X)
+    (𝔬 : MorseOrientation (circleCosTwo δ r) X) (hf : IsMorse 𝓘(ℝ) (circleCosTwo δ r))
+    (R : Type*) [Ring R] (j : Fin 2) :
+    hX.signedMorseBoundaryAt 𝔬 hf R 0 (Finsupp.single (circleCosTwoMaxEquiv hδ r j) 1) =
+      Finsupp.single (circleCosTwoMinEquiv hδ r j) (-(hX.fundamentalSign 𝔬
+          ((AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm))
+          (circleCosTwoMaxCrit δ r j) * 𝔬.augmentationSign (circleCosTwoMinCrit δ r j) : ℤ) : R) +
+        Finsupp.single (circleCosTwoMinEquiv hδ r (j + 1)) ((hX.fundamentalSign 𝔬
+          ((AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm))
+          (circleCosTwoMaxCrit δ r j) *
+            𝔬.augmentationSign (circleCosTwoMinCrit δ r (j + 1)) : ℤ) : R) := by
+  ext q
+  obtain ⟨i, rfl⟩ := (circleCosTwoMinEquiv hδ r).surjective q
+  rw [signedMorseBoundaryAt_single_apply, add_apply, Finsupp.single_apply, Finsupp.single_apply]
+  simp only [(circleCosTwoMinEquiv hδ r).injective.eq_iff]
+  rw [circleCosTwoMaxEquiv_apply, circleCosTwoMinEquiv_apply,
+    signedMorseBoundaryCoeff_circleCosTwo hδ hX 𝔬]
+  fin_cases i <;> fin_cases j <;> simp
 
 /-- A chain of index `1` is the sum of its terms at the two maxima. -/
 private theorem eq_single_add_single_circleCosTwoMaxEquiv {R : Type*} [Ring R] (hδ : 0 < δ)

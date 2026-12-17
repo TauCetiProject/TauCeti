@@ -111,21 +111,6 @@ private abbrev circleOrientation :
     Manifold.Orientation 𝓘(ℝ) (AddCircle (2 * π)) (Fin (finrank ℝ ℝ)) :=
   (AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm)
 
-/-- The line integral of `1`-forms along the quotient map `ℝ → ℝ ⧸ 2πℤ` over `a..b`, as a linear
-map. -/
-private def arcIntegralₗ (a b : ℝ) : SmoothForm 𝓘(ℝ) (AddCircle (2 * π)) ℝ 1 →ₗ[ℝ] ℝ where
-  toFun φ := pathIntegral φ.val ((↑) : ℝ → AddCircle (2 * π)) a b
-  map_add' φ ψ := pathIntegral_add
-    (φ.isSmoothForm.of_le zero_le |>.intervalIntegrable_apply_curveVelocity
-      (AddCircle.contMDiff_coe (2 * π) 1) a b)
-    (ψ.isSmoothForm.of_le zero_le |>.intervalIntegrable_apply_curveVelocity
-      (AddCircle.contMDiff_coe (2 * π) 1) a b)
-  map_smul' c φ := pathIntegral_smul c φ.val _ a b
-
-private theorem arcIntegralₗ_apply (a b : ℝ) (φ : SmoothForm 𝓘(ℝ) (AddCircle (2 * π)) ℝ 1) :
-    arcIntegralₗ a b φ = pathIntegral φ.val ((↑) : ℝ → AddCircle (2 * π)) a b :=
-  (rfl)
-
 namespace IsAdaptedPseudoGradient
 
 variable (hX : IsAdaptedPseudoGradient (circleCosTwo δ r) X)
@@ -146,7 +131,8 @@ def circleCosTwoWittenIntegralOne (t : ℝ) :
   (Finsupp.llift ℝ ℤ ℝ _).toLinearMap ∘ₗ LinearMap.pi fun p ↦
     (hX.fundamentalSign 𝔬
       ((AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm)) p.val : ℝ) •
-      arcIntegralₗ ((AddCircle.equivIco (2 * π) 0 p.val.val : ℝ) - π / 2)
+      pathIntegralₗ (AddCircle.contMDiff_coe (2 * π) 1)
+        ((AddCircle.equivIco (2 * π) 0 p.val.val : ℝ) - π / 2)
         ((AddCircle.equivIco (2 * π) 0 p.val.val : ℝ) + π / 2) ∘ₗ
         (expSMulEquiv 1 (circleCosTwoSmooth δ r) t).toLinearMap
 
@@ -164,7 +150,7 @@ theorem circleCosTwoWittenIntegralOne_single (t : ℝ)
           ((↑) : ℝ → AddCircle (2 * π)) (y - π / 2) (y + π / 2)) := by
   simp only [circleCosTwoWittenIntegralOne, LinearMap.coe_comp, LinearEquiv.coe_toLinearMap,
     Function.comp_apply, Finsupp.llift_apply, Finsupp.lift_apply, LinearMap.pi_apply,
-    LinearMap.smul_apply, arcIntegralₗ_apply, smul_eq_mul, zsmul_eq_mul]
+    LinearMap.smul_apply, pathIntegralₗ_apply, smul_eq_mul, zsmul_eq_mul]
   rw [Finsupp.sum_single_index (by simp), sub_eq_add_neg, sub_eq_add_neg,
     AddCircle.pathIntegral_coe_add_eq_of_coe_eq (2 * π) _ (-(π / 2)) (π / 2)
       (AddCircle.coe_equivIco.trans hy.symm)]
@@ -172,29 +158,6 @@ theorem circleCosTwoWittenIntegralOne_single (t : ℝ)
 end IsAdaptedPseudoGradient
 
 /-! ### The cochain identity -/
-
-/-- The real number `r + j π` lifts the maximum `p_j`. -/
-private theorem coe_add_mul_pi_eq_circleCosTwoMaxEquiv (hδ : 0 < δ) (j : Fin 2) :
-    ((r + (j : ℕ) * π : ℝ) : AddCircle (2 * π)) = (circleCosTwoMaxEquiv hδ r j).val.val := by
-  rw [circleCosTwoMaxEquiv_apply, coe_circleCosTwoMaxCrit, circleCosTwoMax_def]
-
-/-- The left end of the unstable arc `(r + j π - π / 2, r + j π + π / 2)` of the maximum `p_j` is
-the minimum `q_{j + 1}`. -/
-private theorem coe_sub_pi_div_two_eq_circleCosTwoMin (r : ℝ) (j : Fin 2) :
-    ((r + j * π - π / 2 : ℝ) : AddCircle (2 * π)) = circleCosTwoMin r (j + 1) := by
-  rw [circleCosTwoMin_def, eq_comm, ← sub_eq_zero, ← AddCircle.coe_sub,
-    AddCircle.coe_eq_zero_iff]
-  fin_cases j
-  · exact ⟨1, by simp; ring⟩
-  · exact ⟨0, by simp; ring⟩
-
-/-- The right end of the unstable arc `(r + j π - π / 2, r + j π + π / 2)` of the maximum `p_j` is
-the minimum `q_j`. -/
-private theorem coe_add_pi_div_two_eq_circleCosTwoMin (r : ℝ) (j : Fin 2) :
-    ((r + j * π + π / 2 : ℝ) : AddCircle (2 * π)) = circleCosTwoMin r j := by
-  rw [circleCosTwoMin_def]
-  congr 1
-  ring
 
 namespace IsAdaptedPseudoGradient
 
@@ -212,23 +175,6 @@ private theorem circleCosTwoWittenIntegralOne_single_circleCosTwoMaxEquiv (hδ :
   rw [circleCosTwoWittenIntegralOne_single _ _ _ _ _ _
     (coe_add_mul_pi_eq_circleCosTwoMaxEquiv hδ j), Int.cast_one, one_mul,
     circleCosTwoMaxEquiv_apply]
-
-/-- The graded integral Morse boundary of the maximum `p_j` is `-ε_j η_j q_j + ε_j η_{j+1} q_{j+1}`,
-where `ε_j` is the fundamental sign of `p_j` and `η_i` the augmentation sign of `q_i`. -/
-private theorem signedMorseBoundaryAt_single_circleCosTwoMaxEquiv (hδ : 0 < δ)
-    (hf : IsMorse 𝓘(ℝ) (circleCosTwo δ r)) (j : Fin 2) :
-    hX.signedMorseBoundaryAt 𝔬 hf ℤ 0 (Finsupp.single (circleCosTwoMaxEquiv hδ r j) 1) =
-      Finsupp.single (circleCosTwoMinEquiv hδ r j) (-(hX.fundamentalSign 𝔬 circleOrientation
-          (circleCosTwoMaxCrit δ r j) * 𝔬.augmentationSign (circleCosTwoMinCrit δ r j))) +
-        Finsupp.single (circleCosTwoMinEquiv hδ r (j + 1)) (hX.fundamentalSign 𝔬 circleOrientation
-          (circleCosTwoMaxCrit δ r j) * 𝔬.augmentationSign (circleCosTwoMinCrit δ r (j + 1))) := by
-  ext q
-  obtain ⟨i, rfl⟩ := (circleCosTwoMinEquiv hδ r).surjective q
-  rw [signedMorseBoundaryAt_single_apply, add_apply, Finsupp.single_apply, Finsupp.single_apply]
-  simp only [(circleCosTwoMinEquiv hδ r).injective.eq_iff]
-  rw [circleCosTwoMaxEquiv_apply, circleCosTwoMinEquiv_apply,
-    signedMorseBoundaryCoeff_circleCosTwo hδ hX 𝔬]
-  fin_cases i <;> fin_cases j <;> simp
 
 /-- **The cochain identity of the Witten integration map on the circle.** For `δ > 0`, every
 adapted pseudo-gradient of `f = δ cos (2 (θ - r))` and all orientation data, the Witten integration
@@ -249,7 +195,7 @@ theorem circleCosTwoWittenIntegralOne_wittenExtDerivₗ (hδ : 0 < δ)
       (by simp)) (AddCircle.contMDiff_coe (2 * π) 1),
     coe_add_pi_div_two_eq_circleCosTwoMin, coe_sub_pi_div_two_eq_circleCosTwoMin,
     LinearMap.neg_apply, LinearMap.comp_apply,
-    signedMorseBoundaryAt_single_circleCosTwoMaxEquiv hδ hf, map_add]
+    signedMorseBoundaryAt_single_circleCosTwoMaxEquiv hδ hX 𝔬 hf ℤ, map_add]
   have hη (i : Fin 2) := 𝔬.augmentationSign_mul_self (R := ℝ)
     (manifoldMorseIndex_circleCosTwoMinCrit hδ r i)
   simp only [MorseOrientation.wittenIntegralZero_single, circleCosTwoMinEquiv_apply,
@@ -289,36 +235,6 @@ private theorem sum_fundamentalSign_mul_circleCosTwoWittenIntegralOne (hδ : 0 <
     pathIntegral φ.val ((↑) : ℝ → AddCircle (2 * π)) (r - π / 2) (r + π / 2) * hε 0 +
     pathIntegral φ.val ((↑) : ℝ → AddCircle (2 * π)) (r + π / 2) (r - π / 2 + 2 * π) * hε 1
 
-/-- **Coboundaries of degree one on the circle.** A cochain `b` of degree one is a Morse coboundary
-`a ∘ ∂` exactly when `ε₀ b(p₀) + ε₁ b(p₁) = 0`, its value on the fundamental cycle. -/
-private theorem exists_eq_comp_iff_sum_eq_zero (hδ : 0 < δ) (hf : IsMorse 𝓘(ℝ) (circleCosTwo δ r))
-    (b : ({p : criticalPoints 𝓘(ℝ) (circleCosTwo δ r) //
-      manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) p = 1} →₀ ℤ) →ₗ[ℤ] ℝ) :
-    (∃ a, b = a ∘ₗ hX.signedMorseBoundaryAt 𝔬 hf ℤ 0) ↔
-      ∑ j : Fin 2, (hX.fundamentalSign 𝔬 circleOrientation (circleCosTwoMaxCrit δ r j) : ℝ) *
-        b (Finsupp.single (circleCosTwoMaxEquiv hδ r j) 1) = 0 := by
-  -- The sum is the value of the extension of `b` on the fundamental chain `[S¹]`.
-  have hS : signedMorseCochainExtension _ ℝ 1 b
-      (hX.signedMorseFundamentalChain 𝔬 circleOrientation hf ℝ) =
-      ∑ j : Fin 2, (hX.fundamentalSign 𝔬 circleOrientation (circleCosTwoMaxCrit δ r j) : ℝ) *
-        b (Finsupp.single (circleCosTwoMaxEquiv hδ r j) 1) := by
-    rw [signedMorseFundamentalChain_circleCosTwo hδ hX 𝔬 _ hf ℝ, map_add,
-      signedMorseCochainExtension_single_of_eq _ _ (manifoldMorseIndex_circleCosTwoMaxCrit hδ r 0),
-      signedMorseCochainExtension_single_of_eq _ _ (manifoldMorseIndex_circleCosTwoMaxCrit hδ r 1),
-      Fin.sum_univ_two, circleCosTwoMaxEquiv_apply, circleCosTwoMaxEquiv_apply]
-  rw [← hS]
-  constructor
-  · rintro ⟨a, rfl⟩
-    rw [signedMorseCochainExtension_comp_signedMorseBoundaryAt, LinearMap.comp_apply,
-      (isMorseSmale_circleCosTwo hδ.ne' hX).signedMorseBoundary_signedMorseFundamentalChain,
-      map_zero]
-  · intro hb
-    obtain ⟨η, -, hη⟩ := exists_eq_comp_signedMorseBoundary_circleCosTwo hδ hX 𝔬 _ hf
-      (fun p hp ↦ signedMorseCochainExtension_single_of_ne _ _ hp _) hb
-    refine ⟨signedMorseCochainRestriction _ ℝ 0 η, ?_⟩
-    rw [signedMorseCochainRestriction_comp_signedMorseBoundaryAt, ← hη,
-      signedMorseCochainRestriction_signedMorseCochainExtension]
-
 /-- **Comparison in degree one: exactness.** For `δ > 0`, every adapted pseudo-gradient of
 `f = δ cos (2 (θ - r))` and all orientation data, a `1`-form `α` on the circle is exact for the
 Witten differential, `α = d_t g`, exactly when its Witten integral `I_t α` is a Morse coboundary
@@ -330,7 +246,8 @@ theorem exists_wittenExtDerivₗ_eq_iff_exists_circleCosTwoWittenIntegralOne_eq_
       ∃ a, hX.circleCosTwoWittenIntegralOne 𝔬 t α = a ∘ₗ hX.signedMorseBoundaryAt 𝔬 hf ℤ 0 := by
   rw [exists_wittenExtDerivₗ_eq_iff_mem_exactForms,
     mem_exactForms_iff_integralTopForm_eq_zero (AddCircle.orientation (2 * π)),
-    exists_eq_comp_iff_sum_eq_zero hδ hf, sum_fundamentalSign_mul_circleCosTwoWittenIntegralOne hδ]
+    exists_eq_comp_signedMorseBoundaryAt_iff_sum_eq_zero_circleCosTwo hδ hX 𝔬 _ hf,
+    sum_fundamentalSign_mul_circleCosTwoWittenIntegralOne hδ]
 
 /-- **Comparison in degree one: surjectivity.** For `δ > 0`, every adapted pseudo-gradient of
 `f = δ cos (2 (θ - r))` and all orientation data, every Morse cochain `b` of degree one differs from
@@ -347,7 +264,7 @@ theorem exists_eq_circleCosTwoWittenIntegralOne_add_comp (hδ : 0 < δ)
   have hα : expSMulEquiv 1 (circleCosTwoSmooth δ r) t α =
       (c / (2 * π)) • AddCircle.timeForm (2 * π) := by
     rw [map_smul, ← expSMulEquiv_symm, LinearEquiv.apply_symm_apply]
-  obtain ⟨a, ha⟩ := (exists_eq_comp_iff_sum_eq_zero (hX := hX) (𝔬 := 𝔬) hδ hf
+  obtain ⟨a, ha⟩ := (exists_eq_comp_signedMorseBoundaryAt_iff_sum_eq_zero_circleCosTwo hδ hX 𝔬 _ hf
     (b - hX.circleCosTwoWittenIntegralOne 𝔬 t α)).2 (by
       simp only [LinearMap.sub_apply, mul_sub, Finset.sum_sub_distrib]
       rw [sum_fundamentalSign_mul_circleCosTwoWittenIntegralOne hδ t α, hα, Submodule.coe_smul,

@@ -85,6 +85,7 @@ def wittenIntegralZero (t : ℝ) :
 
 /-- The Witten integration map in degree zero at a critical point `q` of index `0`: the value of
 `e^{t f} g` at `q`, weighted by the augmentation sign of `q`. -/
+@[simp]
 theorem wittenIntegralZero_single (t : ℝ) (g : SmoothForm 𝓘(ℝ, E) M ℝ 0)
     (q : {q : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f q = 0}) (n : ℤ) :
     𝔬.wittenIntegralZero t g (Finsupp.single q n) =
