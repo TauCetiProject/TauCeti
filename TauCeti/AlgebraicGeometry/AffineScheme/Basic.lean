@@ -786,6 +786,28 @@ theorem Scheme.Hom.isLocalization_app_of_inf_opensRange_eq {X Y : Scheme.{u}} (j
 
 end AlgebraicGeometry
 
+open AlgebraicGeometry
+
+namespace CommRingCat
+
+/-- A natural number is a unit in the global sections of an affine spectrum exactly when it is
+a unit in the defining ring. -/
+@[simp]
+theorem isUnit_natCast_ΓSpec_iff (R : CommRingCat.{u}) (n : ℕ) :
+    IsUnit (n : Γ(Spec R, ⊤)) ↔ IsUnit (n : R) := by
+  simpa only [map_natCast] using
+    (MulEquiv.isUnit_map (Scheme.ΓSpecIso R).commRingCatIsoToRingEquiv.symm (x := (n : R)))
+
+/-- An integer is a unit in the global sections of an affine spectrum exactly when it is a unit
+in the defining ring. -/
+@[simp]
+theorem isUnit_intCast_ΓSpec_iff (R : CommRingCat.{u}) (m : ℤ) :
+    IsUnit (m : Γ(Spec R, ⊤)) ↔ IsUnit (m : R) := by
+  simpa only [map_intCast] using
+    (MulEquiv.isUnit_map (Scheme.ΓSpecIso R).commRingCatIsoToRingEquiv.symm (x := (m : R)))
+
+end CommRingCat
+
 namespace TauCeti.AlgebraicGeometry
 
 open _root_.AlgebraicGeometry
