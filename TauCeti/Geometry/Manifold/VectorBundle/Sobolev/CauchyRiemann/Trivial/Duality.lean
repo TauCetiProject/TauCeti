@@ -86,9 +86,6 @@ private theorem finrank_quotient_range_sobolevL_dbarFunction_eq_trivialModel
         ((ofComplexManifold ℂ X).contMDiffCovariantDerivativeOn_dbarFunction le_rfl)
           volume p).range) =
       finrank ℝ S := by
-  let := A.compactSpace
-  let : MeasurableSpace X := borel X
-  let : BorelSpace X := ⟨rfl⟩
   let j := ofComplexManifold ℂ X
   let : RiemannianBundle (fun x : X ↦ TangentSpace 𝓘(ℝ, ℂ) x) := ⟨g.toRiemannianMetric⟩
   let := Bundle.instIsContMDiffRiemannianBundle g
