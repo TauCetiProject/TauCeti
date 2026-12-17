@@ -7,9 +7,10 @@ module
 
 public import TauCeti.Geometry.Manifold.Flow.SpanningFamily
 public import TauCeti.Geometry.Manifold.Morse.Stable.Continuation.Generic
-import Mathlib.Analysis.SpecialFunctions.Trigonometric.ArctanDeriv
+import TauCeti.Analysis.SpecialFunctions.Trigonometric.Arctan
 import TauCeti.Geometry.Manifold.Flow.Complete
 import TauCeti.Geometry.Manifold.Measure.Differentiable
+import TauCeti.Geometry.Manifold.MFDeriv.Basic
 
 /-!
 # Morse–Smale pairs from ordered flows near the identity
@@ -39,7 +40,9 @@ The proof applies the transversality theorem for submersive families of diffeomo
 derivative in the parameter to be onto at every parameter. The ordered flows only move every point
 in all directions for small times, so the times are reparametrized by the coordinatewise rescaled
 arctangent `s ↦ (2 ε / π) arctan (s i)`, a smooth map of `ℝᵏ` onto the ball `‖t‖ < ε` of the sup
-norm with invertible derivative. The null set of bad parameters `s` then maps onto the bad times
+norm with invertible derivative (`TauCeti.exists_contDiff_range_eq_ball_surjective_fderiv`); the
+reparametrized family is onto in the parameter by the chain rule
+(`TauCeti.surjective_mfderiv_comp`). The null set of bad parameters `s` then maps onto the bad times
 in the ball, and smooth maps between spaces of the same dimension send null sets to null sets
 (`TauCeti.IsNullSet.image_of_mdifferentiableOn`).
 
@@ -71,65 +74,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {f₀ f₁ : M → ℝ} {X₀ X₁ : (x : M) → TangentSpace 𝓘(ℝ, E) x}
   {k : ℕ} {V : Fin k → (x : M) → TangentSpace 𝓘(ℝ, E) x}
 
-/-- The coordinatewise rescaled arctangent `s ↦ (2 ε / π) arctan (s i)` is a smooth map of `ℝᵏ`
-onto the ball `‖t‖ < ε` of the sup norm whose derivative is onto at every point. -/
-private theorem exists_contDiff_range_eq_ball_surjective_fderiv {ε : ℝ} (hε0 : 0 < ε) :
-    ∃ σ : (Fin k → ℝ) → Fin k → ℝ, ContDiff ℝ ∞ σ ∧ range σ = ball 0 ε ∧
-      ∀ s, Surjective (fderiv ℝ σ s) := by
-  set c : ℝ := 2 * ε / π with hc_def
-  have hcpos : 0 < c := by positivity
-  have hcε : c * (π / 2) = ε := by
-    have := Real.pi_ne_zero
-    rw [hc_def]
-    field_simp
-  -- `σ s = (c arctan (s i))ᵢ` and its diagonal derivative `L s`, with entries `c / (1 + s i ^ 2)`.
-  let σ : (Fin k → ℝ) → Fin k → ℝ := fun s i ↦ c * Real.arctan (s i)
-  let L : (Fin k → ℝ) → (Fin k → ℝ) →L[ℝ] Fin k → ℝ := fun s ↦
-    ContinuousLinearMap.pi fun i ↦ (c * (1 + s i ^ 2)⁻¹) • ContinuousLinearMap.proj i
-  have hσL (s : Fin k → ℝ) : HasFDerivAt σ (L s) s := hasFDerivAt_pi.2 fun i ↦ by
-    -- Elaborated without the expected type, which would split `c * arctan (s i)` at the product.
-    have h :=
-      ((Real.hasDerivAt_arctan' (s i)).const_mul c).comp_hasFDerivAt s
-        (hasFDerivAt_apply (𝕜 := ℝ) (F' := fun _ : Fin k ↦ ℝ) i s)
-    exact h
-  -- `σ` takes values in the ball, and every time in the ball is `σ` of its rescaled tangent.
-  have hσball (s : Fin k → ℝ) : σ s ∈ ball 0 ε := by
-    rw [mem_ball_zero_iff, pi_norm_lt_iff hε0]
-    intro i
-    rw [Real.norm_eq_abs, abs_lt]
-    have h₁ := Real.neg_pi_div_two_lt_arctan (s i)
-    have h₂ := Real.arctan_lt_pi_div_two (s i)
-    constructor <;> nlinarith
-  refine ⟨σ, contDiff_pi.2 fun i ↦ contDiff_const.mul
-    (Real.contDiff_arctan.comp (contDiff_apply ℝ (fun _ ↦ ℝ) i)),
-    (range_subset_iff.2 hσball).antisymm fun t ht ↦ ?_, fun s w ↦ ?_⟩
-  · refine ⟨fun i ↦ Real.tan (t i / c), funext fun i ↦ ?_⟩
-    have hti := (pi_norm_lt_iff hε0).1 (mem_ball_zero_iff.1 ht) i
-    rw [Real.norm_eq_abs, abs_lt] at hti
-    simp only [σ]
-    rw [Real.arctan_tan (by rw [lt_div_iff₀ hcpos]; nlinarith)
-      (by rw [div_lt_iff₀ hcpos]; nlinarith)]
-    field_simp
-  · rw [(hσL s).fderiv]
-    exact ⟨fun i ↦ (c * (1 + s i ^ 2)⁻¹)⁻¹ * w i, funext fun i ↦ by
-      have : c * (1 + s i ^ 2)⁻¹ ≠ 0 := by positivity
-      exact mul_inv_cancel_left₀ this (w i)⟩
-
-omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
-/-- The chain rule for onto derivatives: if `σ` has onto derivative at `s` and the family `g` has
-onto derivative at `σ s`, then the reparametrized family `g ∘ σ` has onto derivative at `s`. -/
-private theorem surjective_mfderiv_comp_of_surjective_fderiv {g : (Fin k → ℝ) → M}
-    {σ : (Fin k → ℝ) → Fin k → ℝ} {s : Fin k → ℝ}
-    (hg : MDifferentiableAt 𝓘(ℝ, Fin k → ℝ) 𝓘(ℝ, E) g (σ s))
-    (hgs : Surjective (mfderiv 𝓘(ℝ, Fin k → ℝ) 𝓘(ℝ, E) g (σ s)))
-    (hσ : DifferentiableAt ℝ σ s) (hσs : Surjective (fderiv ℝ σ s)) :
-    Surjective (mfderiv 𝓘(ℝ, Fin k → ℝ) 𝓘(ℝ, E) (fun s ↦ g (σ s)) s) := by
-  have h : HasMFDerivAt 𝓘(ℝ, Fin k → ℝ) 𝓘(ℝ, E) (fun s ↦ g (σ s)) s
-      ((mfderiv 𝓘(ℝ, Fin k → ℝ) 𝓘(ℝ, E) g (σ s)).comp (fderiv ℝ σ s)) :=
-    hg.hasMFDerivAt.comp s hσ.hasFDerivAt.hasMFDerivAt
-  rw [h.mfderiv]
-  exact hgs.comp hσs
-
 namespace IsAdaptedPseudoGradient
 
 /-- **Almost every ordered flow near the identity gives a Morse–Smale pair.** Let `f₀` and `f₁`
@@ -150,7 +94,9 @@ theorem measure_setOf_not_isMorseSmalePair_mpullback_inter_ball_eq_zero
       ball 0 ε) = 0 := by
   rcases le_or_gt ε 0 with hε0 | hε0
   · simp [ball_eq_empty.2 hε0]
-  obtain ⟨σ, hσ, hσrange, hσs⟩ := exists_contDiff_range_eq_ball_surjective_fderiv (k := k) hε0
+  obtain ⟨σ, hσ, hσrange, hσs⟩ :=
+    exists_contDiff_range_eq_ball_surjective_fderiv (ι := Fin k) hε0
+  replace hσ : ContDiff ℝ ∞ σ := hσ.of_le le_top
   -- The family `s ↦ ψ_(σ s)` is smooth and moves every point in all directions, so its bad
   -- parameters form a null set; `σ` maps them onto the bad times in the ball.
   have hΨ : ContMDiff (𝓘(ℝ, E).prod 𝓘(ℝ, Fin k → ℝ)) 𝓘(ℝ, E) ∞
@@ -165,8 +111,9 @@ theorem measure_setOf_not_isMorseSmalePair_mpullback_inter_ball_eq_zero
       rw [show (fun s ↦ orderedFlowDiffeomorph le_top hV hc (σ s) x) =
         fun s ↦ orderedFlowOf V (σ s) x from funext fun s ↦ orderedFlowDiffeomorph_apply ..]
       -- The flow is onto at `σ s` in the ball, and `σ` has onto derivative at `s`.
-      refine surjective_mfderiv_comp_of_surjective_fderiv ?_
-        (hε _ (hσrange.le (mem_range_self s)) x) ((hσ.differentiable (by simp)) s) (hσs s)
+      refine surjective_mfderiv_comp (g := fun t ↦ orderedFlowOf V t x) ?_
+        ((hσ.differentiable (by simp)) s).mdifferentiableAt
+        (hε _ (hσrange.le (mem_range_self s)) x) (by rw [mfderiv_eq_fderiv]; exact hσs s)
       exact ((contMDiff_orderedFlowOf_uncurry le_top hV hc).comp
         (contMDiff_id.prodMk contMDiff_const)).mdifferentiableAt (by simp)
   have himage := hnull.image_of_mdifferentiableOn le_rfl

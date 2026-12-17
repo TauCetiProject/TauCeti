@@ -44,6 +44,8 @@ manifold-derivative API and the derivatives of extended charts.
 * `TauCeti.injective_mfderiv_of_injective_mfderiv_comp`: if `d(g ∘ f)_x` is injective and `f`, `g`
   are differentiable at `x`, `f x`, then `df_x` is injective.
 * `TauCeti.injective_mfderiv_comp`: if `df_x` and `dg_(f x)` are injective, so is `d(g ∘ f)_x`.
+* `TauCeti.surjective_mfderiv_comp`: if `f` and `g` are differentiable at `x` and `f x` with
+  surjective differentials, then `d(g ∘ f)_x` is surjective.
 * `TauCeti.range_mfderiv_comp`: the range of `d(g ∘ f)_x` is the image under `dg_(f x)` of the
   range of `df_x`.
 * `TauCeti.mfderiv_comp_eq_zero_iff_of_injective`: if `dg_(f x)` is injective, `d(g ∘ f)_x`
@@ -269,6 +271,17 @@ theorem injective_mfderiv_comp {f : M → N} {g : N → P}
   rw [mfderiv_comp x (mdifferentiableAt_of_mfderiv_injective hg)
     (mdifferentiableAt_of_mfderiv_injective hf), ContinuousLinearMap.coe_comp]
   exact hg.comp hf
+
+/-- If `f` is differentiable at `x` with surjective differential and `g` is differentiable at `f x`
+with surjective differential, then `g ∘ f` has surjective differential at `x`: by the chain rule
+`d(g ∘ f)_x = dg_(f x) ∘ df_x`. -/
+theorem surjective_mfderiv_comp {f : M → N} {g : N → P}
+    (hg : MDifferentiableAt J K g (f x)) (hf : MDifferentiableAt I J f x)
+    (hgs : Function.Surjective (mfderiv J K g (f x)))
+    (hfs : Function.Surjective (mfderiv I J f x)) :
+    Function.Surjective (mfderiv I K (g ∘ f) x) := by
+  rw [mfderiv_comp x hg hf, ContinuousLinearMap.coe_comp]
+  exact hgs.comp hfs
 
 /-- The range of the differential of `g ∘ f` at `x`, where `f` is differentiable at `x` and `g`
 at `f x`, is the image under `dg_(f x)` of the range of `df_x`. -/
