@@ -17,18 +17,20 @@ of `f` below it, then the upper bounds of `{y | f y ≤ x}` are exactly the `y` 
 dually. These are the two polar identities that make `{y | f y ≤ x}` and `{y | x ≤ f y}` the two
 sides of a Dedekind cut of `β`.
 
-In a complete linear order, the hypothesis holds at every `x` as soon as the values of `f` are
-order-dense: every interval `(a, x]` with `a < x` contains some `f y`, and dually.
+In a complete linear order, the hypothesis holds at every `x` as soon as every half-open interval
+`(a, b]` with `a < b` contains some `f y`, and dually with `[a, b)`. In particular it holds when the
+values of `f` are order-dense, every open interval `(a, b)` with `a < b` containing some `f y`.
 
 ## Main results
 
 * `OrderEmbedding.upperBounds_setOfPred_apply_le`: `upperBounds {y | f y ≤ x} = {y | x ≤ f y}`.
 * `OrderEmbedding.lowerBounds_setOfPred_le_apply`: `lowerBounds {y | x ≤ f y} = {y | f y ≤ x}`.
-* `OrderEmbedding.sSup_image_setOfPred_apply_le`: `sSup (f '' {y | f y ≤ x}) = x` for order-dense
-  values in a complete linear order, and the dual `OrderEmbedding.sInf_image_setOfPred_le_apply`;
+* `OrderEmbedding.sSup_image_setOfPred_apply_le`: `sSup (f '' {y | f y ≤ x}) = x` in a complete
+  linear order when every interval `(a, b]` with `a < b` contains a value of `f`, and the dual
+  `OrderEmbedding.sInf_image_setOfPred_le_apply` for intervals `[a, b)`;
   `OrderEmbedding.sSup_image_setOfPred_apply_le_of_forall_lt` and
-  `OrderEmbedding.sInf_image_setOfPred_le_apply_of_forall_lt` are the forms for values that are
-  order-dense in open intervals.
+  `OrderEmbedding.sInf_image_setOfPred_le_apply_of_forall_lt` are the forms for values of `f` that
+  are order-dense, meeting every open interval `(a, b)` with `a < b`.
 
 ## References
 
