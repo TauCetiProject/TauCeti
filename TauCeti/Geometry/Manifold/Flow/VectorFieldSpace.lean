@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Flow.Persistence
 public import TauCeti.Geometry.Manifold.VectorBundle.Section.Evaluation
 public import TauCeti.Topology.VectorBundle.ZeroSection
 import TauCeti.Geometry.Manifold.Flow.Complete
-import TauCeti.Geometry.Manifold.Flow.RestPoint
 import TauCeti.Geometry.Manifold.VectorBundle.Section.CompletelyMetrizable
 import TauCeti.Geometry.Manifold.VectorBundle.Tangent.ZeroSectionCompl
 import TauCeti.Topology.FiberBundle.Separation
@@ -54,7 +53,7 @@ and has no transverse section, so it is never nondegenerate.
   have zeros anywhere. A zero of `X` is a closed orbit of every return time with no transverse
   section, so for `A > 0` a field of this set has no zero velocity in `L`, and near a point of
   nonzero velocity short positive return times do not occur
-  (`TauCeti.eventually_forall_velocity_mem_not_hasEigenvalue_returnDerivative`).
+  (`TauCeti.eventually_forall_mapsTo_velocity_mem_not_hasEigenvalue_returnDerivative`).
 * **The `Gδ` set of closed-return nondegenerate fields.** The `C^k` vector fields all of whose
   nonstationary closed orbits are nondegenerate at every positive return time, multiple covers
   included, form a `Gδ` set
@@ -161,23 +160,11 @@ private theorem eventually_forall_velocity_mem_not_hasEigenvalue_returnDerivativ
   let := finiteAtlasNormedAddCommGroup (𝕜 := ℝ) k e U hU hK
   let := finiteAtlasNormedSpace (𝕜 := ℝ) k e U hU hK
   have := completeSpace_finiteAtlas (𝕜 := ℝ) k e U hU hK
-  rcases le_or_gt A 0 with hA | hA
-  · -- No return time lies in `(0, A]`.
-    exact Filter.Eventually.of_forall fun X x t ht ↦ absurd (ht.1.trans_le ht.2) hA.not_gt
-  have hX₀s : ContMDiff I I.tangent 1 fun x ↦ (⟨x, X₀ x⟩ : TangentBundle I M) :=
-    X₀.contMDiff.of_le (by exact_mod_cast hk)
-  -- Apply persistence to the window `[0, A] × M`. A zero of `X₀` is a closed orbit of return
-  -- time `A` with no transverse section, so its zero velocity does not lie in `L`.
-  filter_upwards [eventually_forall_velocity_mem_not_hasEigenvalue_returnDerivative
-    (v := fun (X : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯) x ↦ X x)
+  filter_upwards [eventually_forall_mapsTo_velocity_mem_not_hasEigenvalue_returnDerivative
+    (v := fun (X : Cₛ^k⟮I; E, TangentSpace (M := M) I⟯) x ↦ X x) (a₀ := X₀) (A := A)
     ((contMDiff_totalSpace_eval_finiteAtlas k e U hU hK).of_le (by exact_mod_cast hk))
-    (S := Icc 0 A ×ˢ univ) (isCompact_Icc.prod isCompact_univ)
-    (fun z _ ↦ (isCompleteVectorField_of_compactSpace hX₀s).mem_flowDomain z.1 z.2) hL
-    (fun z _ _ hzL h0 ↦ by
-      obtain ⟨g, -, hgv, -⟩ := hX₀ z.2 A ⟨hA, le_rfl⟩ (flowOf_eq_self_of_eq_zero hX₀s h0 A) hzL
-      exact hgv (by rw [h0, map_zero]))
-    (fun z hz hpos hper hzL ↦ hX₀ z.2 z.1 ⟨hpos, hz.1.2⟩ hper hzL)] with X hX x t ht hper hxL
-  exact hX (t, x) ⟨⟨ht.1.le, ht.2⟩, mem_univ x⟩ ht.1 hper hxL
+    isCompact_univ hL (fun x t ht _ hp _ ↦ hX₀ x t ht hp)] with X hX x t ht hper
+  exact hX x t ht hper (mapsTo_univ _ _)
 
 end FiniteAtlas
 
