@@ -49,6 +49,25 @@ theorem lawNorm_def (ν : Measure 𝕜) (s : ℝ≥0∞) (x : ι → E) :
 theorem lawNorm_zero : lawNorm ν s (0 : ι → E) = 0 := by
   simp [lawNorm_def]
 
+/-- Scaling a tuple scales its random norm by the norm of the scalar. -/
+@[simp]
+theorem lawNorm_smul (c : 𝕜) (x : ι → E) :
+    lawNorm ν s (c • x) = ‖c‖ₑ * lawNorm ν s x := by
+  simp_rw [lawNorm_def, Pi.smul_apply, smul_comm _ c, ← Finset.smul_sum]
+  exact eLpNorm_const_smul c _ s _
+
+/-- Negating a tuple preserves its random norm. -/
+@[simp]
+theorem lawNorm_neg (x : ι → E) : lawNorm ν s (-x) = lawNorm ν s x := by
+  simp_rw [lawNorm_def, Pi.neg_apply, smul_neg, Finset.sum_neg_distrib]
+  exact eLpNorm_neg _ s _
+
+/-- The random norm satisfies the triangle inequality at moments at least one. -/
+theorem lawNorm_add_le (hs : 1 ≤ s) (x y : ι → E) :
+    lawNorm ν s (x + y) ≤ lawNorm ν s x + lawNorm ν s y := by
+  simp_rw [lawNorm_def, Pi.add_apply, smul_add, Finset.sum_add_distrib]
+  exact eLpNorm_add_le hs
+
 /-- An empty sum has random norm zero. -/
 @[simp]
 theorem lawNorm_of_isEmpty [IsEmpty ι] (x : ι → E) : lawNorm ν s x = 0 := by

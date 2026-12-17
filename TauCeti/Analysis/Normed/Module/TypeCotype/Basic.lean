@@ -213,13 +213,19 @@ section Single
 
 variable [BorelSpace 𝕜] [SecondCountableTopology 𝕜] [IsProbabilityMeasure ν]
 
+private theorem iSup_length_one [Fact (1 ≤ p)] (f : ℝ≥0∞ → ℝ≥0∞ → ℝ≥0∞) :
+    (⨆ x : Fin 1 → E, f (lawNorm ν s x) (ENNReal.ofReal ‖WithLp.toLp p x‖)) =
+      ⨆ y : E, f (eLpNorm id s ν * ‖y‖ₑ) ‖y‖ₑ := by
+  rw [← (Equiv.funUnique (Fin 1) E).symm.iSup_comp]
+  simp_rw [Equiv.funUnique_symm_apply, lawNorm_of_subsingleton (0 : Fin 1),
+    ← PiLp.norm_apply_eq_norm (p := p) (zero_lt_one.trans_le Fact.out).ne'
+      _ (0 : Fin 1), ofReal_norm]
+  rfl
+
 /-- At length one, the type constant is exactly the scalar moment on a nonzero space. -/
 @[simp]
 theorem typeAt_one [Nontrivial E] [Fact (1 ≤ p)] : typeAt E ν p s 1 = eLpNorm id s ν := by
-  rw [typeAt_def, ← (Equiv.funUnique (Fin 1) E).symm.iSup_comp]
-  simp_rw [Equiv.funUnique_symm_apply, lawNorm_of_subsingleton (0 : Fin 1),
-    ← PiLp.norm_apply_eq_norm (p := p) (ne_of_gt (lt_of_lt_of_le zero_lt_one Fact.out))
-      _ (0 : Fin 1), ofReal_norm]
+  rw [typeAt_def, iSup_length_one]
   apply le_antisymm
   · apply iSup_le
     intro x
@@ -239,22 +245,23 @@ This includes zero and infinite scalar moments. -/
 @[simp]
 theorem cotypeAt_one [Nontrivial E] [Fact (1 ≤ q)] :
     cotypeAt E ν q s 1 = (eLpNorm id s ν)⁻¹ := by
-  rw [cotypeAt_def, ← (Equiv.funUnique (Fin 1) E).symm.iSup_comp]
-  simp_rw [Equiv.funUnique_symm_apply, lawNorm_of_subsingleton (0 : Fin 1),
-    ← PiLp.norm_apply_eq_norm (p := q) (ne_of_gt (lt_of_lt_of_le zero_lt_one Fact.out))
-      _ (0 : Fin 1), ofReal_norm]
+  rw [cotypeAt_def, iSup_length_one (f := fun a b ↦ b / a)]
+  have key (y : E) (hy : ‖y‖ₑ ≠ 0) :
+      ‖y‖ₑ / (eLpNorm id s ν * ‖y‖ₑ) = (eLpNorm id s ν)⁻¹ := by
+    calc
+      _ = (1 * ‖y‖ₑ) / (eLpNorm id s ν * ‖y‖ₑ) := by rw [one_mul]
+      _ = 1 / eLpNorm id s ν := ENNReal.mul_div_mul_right 1 _ hy eNorm_ne_top
+      _ = _ := one_div _
   apply le_antisymm
   · apply iSup_le
     intro x
     by_cases hb : ‖x‖ₑ = 0
     · simp [hb]
-    · exact le_of_eq (by simpa using
-        ENNReal.mul_div_mul_right 1 (eLpNorm id s ν) hb eNorm_ne_top)
+    · exact le_of_eq (key x hb)
   · obtain ⟨x, hx⟩ := exists_ne (0 : E)
     have hb : ‖x‖ₑ ≠ 0 := by simpa using hx
-    have heq : ‖x‖ₑ / (eLpNorm id s ν * ‖x‖ₑ) = (eLpNorm id s ν)⁻¹ := by
-      simpa using ENNReal.mul_div_mul_right 1 (eLpNorm id s ν) hb eNorm_ne_top
-    simpa [heq] using le_iSup (fun y : E ↦ ‖y‖ₑ / (eLpNorm id s ν * ‖y‖ₑ)) x
+    exact (key x hb).symm.le.trans
+      (le_iSup (fun y : E ↦ ‖y‖ₑ / (eLpNorm id s ν * ‖y‖ₑ)) x)
 
 /-- A single nonzero vector bounds the uniform type constant from below. -/
 theorem eLpNorm_le_tau [Nontrivial E] [Fact (1 ≤ p)] : eLpNorm id s ν ≤ tau E ν p s := by
