@@ -117,27 +117,40 @@ private theorem braidHomInv_apply (i : ι) (x : U) :
       (unop (reverseOpEquiv D q x)))) := by
   simp [braidHomInv]
 
+omit [DecidableEq ι] in
+/-- `aᵢⱼ + n - 1 = -1` for `n = -aᵢⱼ` and `i ≠ j`: the exponent in the reversed strings. -/
+private theorem cartan_add_toNat_neg_cartan_sub_one {i j : ι} (hij : i ≠ j) :
+    D.cartan i j + ((-D.cartan i j).toNat : ℤ) - 1 = -1 := by
+  rw [D.natCast_toNat_neg_cartan hij]; ring
+
+/-- `σTᵢσ(Eⱼ)`, for `j ≠ i`, is the raising string read backwards. -/
+private theorem braidHomInv_e_eq_unop {i j : ι} (hij : i ≠ j) :
+    braidHomInv hgen i (e D q j) = unop (qCommString (q ^ D.symmetrizer i) (D.cartan i j)
+      (op (e D q i)) (op (e D q j)) (-D.cartan i j).toNat) := by
+  simp [braidHomInv_apply, braidHom_e, braidImage_e_of_ne D q hij, adStringE_def]
+
+/-- `σTᵢσ(Fⱼ)`, for `j ≠ i`, is `(-qᵢ)ⁿ` times the lowering string read backwards. -/
+private theorem braidHomInv_f_eq_unop {i j : ι} (hij : i ≠ j) :
+    braidHomInv hgen i (f D q j) = (-q ^ D.symmetrizer i) ^ (-D.cartan i j).toNat •
+      unop (qCommString (q ^ D.symmetrizer i) (D.cartan i j) (op (f D q i)) (op (f D q j))
+        (-D.cartan i j).toNat) := by
+  simp [braidHomInv_apply, braidHom_f, braidImage_f_of_ne D q hij, adStringF_def]
+
 private theorem braidHomInv_e_of_ne {i j : ι} (hij : i ≠ j) :
     braidHomInv hgen i (e D q j) =
       ((-1 : K) ^ (-D.cartan i j).toNat * (q ^ D.symmetrizer i) ^ (-((-D.cartan i j).toNat : ℤ)))
         • qCommString (q ^ D.symmetrizer i)⁻¹ (D.cartan i j) (e D q i) (e D q j)
           (-D.cartan i j).toNat := by
-  rw [braidHomInv_apply, reverseOpEquiv_e, unop_op, braidHom_e, braidImage_e_of_ne D q hij,
-    adStringE_def, map_qCommString, reverseOpEquiv_e, reverseOpEquiv_e,
-    unop_qCommString_op_eq_smul (hgen i).ne_zero]
-  congr 3
-  rw [D.natCast_toNat_neg_cartan hij]; ring
+  rw [braidHomInv_e_eq_unop hgen hij, unop_qCommString_op_eq_smul (hgen i).ne_zero,
+    cartan_add_toNat_neg_cartan_sub_one hij, mul_neg_one]
 
 private theorem braidHomInv_f_of_ne {i j : ι} (hij : i ≠ j) :
     braidHomInv hgen i (f D q j) =
       qCommString (q ^ D.symmetrizer i)⁻¹ (D.cartan i j) (f D q i) (f D q j)
         (-D.cartan i j).toNat := by
-  rw [braidHomInv_apply, reverseOpEquiv_f, unop_op, braidHom_f, braidImage_f_of_ne D q hij,
-    adStringF_def, map_smul, map_qCommString, reverseOpEquiv_f, reverseOpEquiv_f, unop_smul,
-    unop_qCommString_op_eq_smul (hgen i).ne_zero, smul_smul,
-    show ((-D.cartan i j).toNat : ℤ) * (D.cartan i j + (-D.cartan i j).toNat - 1) =
-      -((-D.cartan i j).toNat : ℤ) by rw [D.natCast_toNat_neg_cartan hij]; ring,
-    mul_comm, neg_one_pow_mul_zpow_neg_mul_neg_pow (hgen i).ne_zero, one_smul]
+  have hc := neg_one_pow_mul_zpow_neg_mul_neg_pow (hgen i).ne_zero (-D.cartan i j).toNat
+  rw [braidHomInv_f_eq_unop hgen hij, unop_qCommString_op_eq_smul (hgen i).ne_zero,
+    cartan_add_toNat_neg_cartan_sub_one hij, mul_neg_one, smul_smul, mul_comm, hc, one_smul]
 
 private theorem braidHom_braidHomInv_generator (i : ι) (g : Generator ι Y) :
     braidHom hgen i (braidHomInv hgen i (generator D q g)) = generator D q g := by
@@ -251,11 +264,9 @@ theorem braidOperator_symm_e_of_ne {i j : ι} (hij : i ≠ j) :
       ((-1 : K) ^ r * (q ^ D.symmetrizer i) ^ (-(r : ℤ))) •
         (quantumDividedPower (q ^ D.symmetrizer i) (e D q i) r * e D q j *
           quantumDividedPower (q ^ D.symmetrizer i) (e D q i) ((-D.cartan i j).toNat - r)) := by
-  rw [braidOperator_symm_apply, reverseOpEquiv_e, unop_op, braidOperator_e,
-    braidImage_e_of_ne D q hij, adStringE_def, map_qCommString, reverseOpEquiv_e,
-    reverseOpEquiv_e, unop_qCommString_op]
-  refine sum_congr rfl fun r _ => ?_
-  rw [D.natCast_toNat_neg_cartan hij]; congr 3; ring
+  rw [braidOperator_symm_eq, braidHomInv_e_eq_unop hgen hij, unop_qCommString_op,
+    cartan_add_toNat_neg_cartan_sub_one hij]
+  simp only [mul_neg_one]
 
 /-- `Tᵢ⁻¹(Fⱼ) = ∑_(r ≤ n) (-1)^r qᵢ^r Fᵢ^(n-r) Fⱼ Fᵢ^(r)` for `j ≠ i`, `n = -aᵢⱼ`. -/
 theorem braidOperator_symm_f_of_ne {i j : ι} (hij : i ≠ j) :
@@ -265,8 +276,8 @@ theorem braidOperator_symm_f_of_ne {i j : ι} (hij : i ≠ j) :
           f D q j * quantumDividedPower (q ^ D.symmetrizer i) (f D q i) r) := by
   rw [braidOperator_symm_eq, braidHomInv_f_of_ne hgen hij, qCommString_def]
   refine sum_congr rfl fun r _ => ?_
-  rw [quantumDividedPower_inv, quantumDividedPower_inv, D.natCast_toNat_neg_cartan hij, inv_zpow',
-    show -((r : ℤ) * (D.cartan i j + -D.cartan i j - 1)) = r by ring, zpow_natCast]
+  rw [quantumDividedPower_inv, quantumDividedPower_inv, inv_zpow',
+    cartan_add_toNat_neg_cartan_sub_one hij, mul_neg_one, neg_neg, zpow_natCast]
 
 /-- `Tᵢ` maps the weight space `U_β` into `U_(sᵢβ)`. -/
 theorem braidOperator_mem_gradedPiece (i : ι) {c : ι →₀ ℤ} {x : U}

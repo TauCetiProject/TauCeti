@@ -110,13 +110,15 @@ theorem qCommString_normalizedF_adStringE {i j : ι} (hij : i ≠ j)
     mul_one] at h
   have hc : ((q ^ D.symmetrizer i) ^ (-2 : ℤ)) ^ (-D.cartan i j).toNat ≠ 0 := by
     simp [hq]
-  rw [← inv_smul_smul₀ hc (qCommString _ _ _ _ _), h, smul_smul]
-  congr 1
-  set qi := q ^ D.symmetrizer i
-  set n := (-D.cartan i j).toNat
-  rw [← zpow_natCast (qi ^ (-2 : ℤ)), ← zpow_mul, ← zpow_neg, ← zpow_natCast qi n,
-    ← zpow_add₀ hq]
-  congr 1; ring
+  -- the scalar: `((qᵢ⁻²)ⁿ)⁻¹ qᵢ^(n(n - n - 1)) = qᵢ^(2n - n) = qᵢⁿ`
+  have hs : (((q ^ D.symmetrizer i) ^ (-2 : ℤ)) ^ (-D.cartan i j).toNat)⁻¹ *
+      (q ^ D.symmetrizer i) ^ (((-D.cartan i j).toNat : ℤ) *
+        ((-D.cartan i j).toNat - (-D.cartan i j).toNat - 1)) =
+      (q ^ D.symmetrizer i) ^ (-D.cartan i j).toNat := by
+    rw [← zpow_natCast ((q ^ D.symmetrizer i) ^ (-2 : ℤ)), ← zpow_mul, ← zpow_neg,
+      ← zpow_natCast (q ^ D.symmetrizer i) (-D.cartan i j).toNat, ← zpow_add₀ hq]
+    congr 1; ring
+  rw [← inv_smul_smul₀ hc (qCommString _ _ _ _ _), h, smul_smul, hs]
 
 /-- `Tᵢ` sends the string of `Fᵢ` with `Fⱼ` defining `Tᵢ⁻¹(Fⱼ)` back to `Fⱼ`:
 `∑_(r ≤ n) (-1)^r qᵢ^r Tᵢ(Fᵢ)^(n-r) Tᵢ(Fⱼ) Tᵢ(Fᵢ)^(r) = Fⱼ` with `n = -aᵢⱼ`. -/
