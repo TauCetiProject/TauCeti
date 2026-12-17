@@ -71,19 +71,11 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   {f₀ f₁ : M → ℝ} {X₀ X₁ : (x : M) → TangentSpace 𝓘(ℝ, E) x}
   {k : ℕ} {V : Fin k → (x : M) → TangentSpace 𝓘(ℝ, E) x}
 
-omit [CompactSpace M] in
-/-- If the ordered flows `t ↦ orderedFlowOf V t x` have onto derivatives for all times in the ball
-`‖t‖ < ε`, then reparametrizing the times by a smooth map of `ℝᵏ` onto that ball, the coordinatewise
-rescaled arctangent, gives a family with onto derivative at every parameter. -/
-private theorem exists_contDiff_ball_subset_range_surjective_mfderiv_orderedFlowOf_comp
-    (hV : ∀ i, ContMDiff 𝓘(ℝ, E) 𝓘(ℝ, E).tangent ∞
-      fun x ↦ (⟨x, V i x⟩ : TangentBundle 𝓘(ℝ, E) M))
-    (hc : ∀ i, IsCompleteVectorField (V i)) {ε : ℝ} (hε0 : 0 < ε)
-    (hε : ∀ t ∈ ball (0 : Fin k → ℝ) ε, ∀ x,
-      Surjective (mfderiv 𝓘(ℝ, Fin k → ℝ) 𝓘(ℝ, E) (fun t ↦ orderedFlowOf V t x) t)) :
-    ∃ σ : (Fin k → ℝ) → Fin k → ℝ, ContDiff ℝ ∞ σ ∧ ball 0 ε ⊆ range σ ∧
-      ∀ x s, Surjective
-        (mfderiv 𝓘(ℝ, Fin k → ℝ) 𝓘(ℝ, E) (fun s ↦ orderedFlowOf V (σ s) x) s) := by
+/-- The coordinatewise rescaled arctangent `s ↦ (2 ε / π) arctan (s i)` is a smooth map of `ℝᵏ`
+onto the ball `‖t‖ < ε` of the sup norm whose derivative is onto at every point. -/
+private theorem exists_contDiff_range_eq_ball_surjective_fderiv {ε : ℝ} (hε0 : 0 < ε) :
+    ∃ σ : (Fin k → ℝ) → Fin k → ℝ, ContDiff ℝ ∞ σ ∧ range σ = ball 0 ε ∧
+      ∀ s, Surjective (fderiv ℝ σ s) := by
   set c : ℝ := 2 * ε / π with hc_def
   have hcpos : 0 < c := by positivity
   have hcε : c * (π / 2) = ε := by
@@ -100,10 +92,6 @@ private theorem exists_contDiff_ball_subset_range_surjective_mfderiv_orderedFlow
       ((Real.hasDerivAt_arctan' (s i)).const_mul c).comp_hasFDerivAt s
         (hasFDerivAt_apply (𝕜 := ℝ) (F' := fun _ : Fin k ↦ ℝ) i s)
     exact h
-  have hL (s : Fin k → ℝ) : Surjective (L s) := fun w ↦
-    ⟨fun i ↦ (c * (1 + s i ^ 2)⁻¹)⁻¹ * w i, funext fun i ↦ by
-      have : c * (1 + s i ^ 2)⁻¹ ≠ 0 := by positivity
-      exact mul_inv_cancel_left₀ this (w i)⟩
   -- `σ` takes values in the ball, and every time in the ball is `σ` of its rescaled tangent.
   have hσball (s : Fin k → ℝ) : σ s ∈ ball 0 ε := by
     rw [mem_ball_zero_iff, pi_norm_lt_iff hε0]
@@ -113,7 +101,8 @@ private theorem exists_contDiff_ball_subset_range_surjective_mfderiv_orderedFlow
     have h₂ := Real.arctan_lt_pi_div_two (s i)
     constructor <;> nlinarith
   refine ⟨σ, contDiff_pi.2 fun i ↦ contDiff_const.mul
-    (Real.contDiff_arctan.comp (contDiff_apply ℝ (fun _ ↦ ℝ) i)), fun t ht ↦ ?_, fun x s ↦ ?_⟩
+    (Real.contDiff_arctan.comp (contDiff_apply ℝ (fun _ ↦ ℝ) i)),
+    (range_subset_iff.2 hσball).antisymm fun t ht ↦ ?_, fun s w ↦ ?_⟩
   · refine ⟨fun i ↦ Real.tan (t i / c), funext fun i ↦ ?_⟩
     have hti := (pi_norm_lt_iff hε0).1 (mem_ball_zero_iff.1 ht) i
     rw [Real.norm_eq_abs, abs_lt] at hti
@@ -121,16 +110,25 @@ private theorem exists_contDiff_ball_subset_range_surjective_mfderiv_orderedFlow
     rw [Real.arctan_tan (by rw [lt_div_iff₀ hcpos]; nlinarith)
       (by rw [div_lt_iff₀ hcpos]; nlinarith)]
     field_simp
-  · -- The chain rule: the derivative of the composite is that of the flow, which is onto at
-    -- `σ s` in the ball, after the onto derivative `L s` of `σ`.
-    have hg : MDifferentiableAt 𝓘(ℝ, Fin k → ℝ) 𝓘(ℝ, E) (fun t ↦ orderedFlowOf V t x) (σ s) :=
-      ((contMDiff_orderedFlowOf_uncurry le_top hV hc).comp
-        (contMDiff_id.prodMk contMDiff_const)).mdifferentiableAt (by simp)
-    have h : HasMFDerivAt 𝓘(ℝ, Fin k → ℝ) 𝓘(ℝ, E) (fun s ↦ orderedFlowOf V (σ s) x) s
-        ((mfderiv 𝓘(ℝ, Fin k → ℝ) 𝓘(ℝ, E) (fun t ↦ orderedFlowOf V t x) (σ s)).comp (L s)) :=
-      hg.hasMFDerivAt.comp s (hσL s).hasMFDerivAt
-    rw [h.mfderiv]
-    exact (hε _ (hσball s) x).comp (hL s)
+  · rw [(hσL s).fderiv]
+    exact ⟨fun i ↦ (c * (1 + s i ^ 2)⁻¹)⁻¹ * w i, funext fun i ↦ by
+      have : c * (1 + s i ^ 2)⁻¹ ≠ 0 := by positivity
+      exact mul_inv_cancel_left₀ this (w i)⟩
+
+omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
+/-- The chain rule for onto derivatives: if `σ` has onto derivative at `s` and the family `g` has
+onto derivative at `σ s`, then the reparametrized family `g ∘ σ` has onto derivative at `s`. -/
+private theorem surjective_mfderiv_comp_of_surjective_fderiv {g : (Fin k → ℝ) → M}
+    {σ : (Fin k → ℝ) → Fin k → ℝ} {s : Fin k → ℝ}
+    (hg : MDifferentiableAt 𝓘(ℝ, Fin k → ℝ) 𝓘(ℝ, E) g (σ s))
+    (hgs : Surjective (mfderiv 𝓘(ℝ, Fin k → ℝ) 𝓘(ℝ, E) g (σ s)))
+    (hσ : DifferentiableAt ℝ σ s) (hσs : Surjective (fderiv ℝ σ s)) :
+    Surjective (mfderiv 𝓘(ℝ, Fin k → ℝ) 𝓘(ℝ, E) (fun s ↦ g (σ s)) s) := by
+  have h : HasMFDerivAt 𝓘(ℝ, Fin k → ℝ) 𝓘(ℝ, E) (fun s ↦ g (σ s)) s
+      ((mfderiv 𝓘(ℝ, Fin k → ℝ) 𝓘(ℝ, E) g (σ s)).comp (fderiv ℝ σ s)) :=
+    hg.hasMFDerivAt.comp s hσ.hasFDerivAt.hasMFDerivAt
+  rw [h.mfderiv]
+  exact hgs.comp hσs
 
 namespace IsAdaptedPseudoGradient
 
@@ -152,8 +150,7 @@ theorem measure_setOf_not_isMorseSmalePair_mpullback_inter_ball_eq_zero
       ball 0 ε) = 0 := by
   rcases le_or_gt ε 0 with hε0 | hε0
   · simp [ball_eq_empty.2 hε0]
-  obtain ⟨σ, hσ, hσrange, hsurj⟩ :=
-    exists_contDiff_ball_subset_range_surjective_mfderiv_orderedFlowOf_comp hV hc hε0 hε
+  obtain ⟨σ, hσ, hσrange, hσs⟩ := exists_contDiff_range_eq_ball_surjective_fderiv (k := k) hε0
   -- The family `s ↦ ψ_(σ s)` is smooth and moves every point in all directions, so its bad
   -- parameters form a null set; `σ` maps them onto the bad times in the ball.
   have hΨ : ContMDiff (𝓘(ℝ, E).prod 𝓘(ℝ, Fin k → ℝ)) 𝓘(ℝ, E) ∞
@@ -167,13 +164,17 @@ theorem measure_setOf_not_isMorseSmalePair_mpullback_inter_ball_eq_zero
       -- `simp` cannot rewrite the function inside `mfderiv`, whose type depends on it.
       rw [show (fun s ↦ orderedFlowDiffeomorph le_top hV hc (σ s) x) =
         fun s ↦ orderedFlowOf V (σ s) x from funext fun s ↦ orderedFlowDiffeomorph_apply ..]
-      exact hsurj x s
+      -- The flow is onto at `σ s` in the ball, and `σ` has onto derivative at `s`.
+      refine surjective_mfderiv_comp_of_surjective_fderiv ?_
+        (hε _ (hσrange.le (mem_range_self s)) x) ((hσ.differentiable (by simp)) s) (hσs s)
+      exact ((contMDiff_orderedFlowOf_uncurry le_top hV hc).comp
+        (contMDiff_id.prodMk contMDiff_const)).mdifferentiableAt (by simp)
   have himage := hnull.image_of_mdifferentiableOn le_rfl
     (hσ.contMDiff.mdifferentiable (by simp)).mdifferentiableOn
   rw [isNullSet_modelWithCornersSelf_iff volume] at himage
   refine measure_mono_null ?_ himage
   rintro t ⟨ht, htball⟩
-  obtain ⟨s, rfl⟩ := hσrange htball
+  obtain ⟨s, rfl⟩ := hσrange.ge htball
   exact ⟨s, ht, rfl⟩
 
 /-- **Morse–Smale pairs from ordered flows arbitrarily close to the identity.** Let `f₀` and `f₁`
