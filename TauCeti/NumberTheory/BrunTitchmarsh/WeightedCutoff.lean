@@ -85,8 +85,9 @@ private theorem cutoff_correction_lower {x q : ℝ} (hx : 20000 ≤ x)
   rw [sub_div, one_div] at h
   linarith [one_sub_inv_le_log_of_pos hd]
 
-/-- At the rounded square-root cutoff the normalized diagonal exceeds
-half the logarithm by at least `0.07`, including the rounding loss. -/
+/-- Let `N ≥ 20000` and `Q = ⌊√(2N/3)⌋`. If the unweighted diagonal satisfies
+`log u + 1.07 ≤ ∑_{1 ≤ n ≤ u} μ(n)²/φ(n)` for every real `u ∈ [6, Q]`, then
+`log N / 2 + 0.07 ≤ N · weightedSieveDiagonal 1 Q N`. -/
 theorem log_add_le_mul_weightedSieveDiagonal {Q N : ℕ} (hN : 20000 ≤ N)
     (hQ : Q = ⌊√(2 * (N : ℝ) / 3)⌋₊)
     (hS : ∀ t ∈ Set.Icc (6 : ℝ) Q, log t + 1.07 ≤
@@ -148,8 +149,9 @@ private theorem cutoff_cost_le {x p : ℝ} (hx : 20000 ≤ x) (hp : p ≤ 0.3 * 
   field_simp
   linarith
 
-/-- For at least 20000 terms, the integer square-root cutoff pays for the
-small primes while retaining the Brun–Titchmarsh constant two. -/
+/-- Let `N ≥ 20000` and `Q = ⌊√(2N/3)⌋`. If the unweighted diagonal satisfies
+`log u + 1.07 ≤ ∑_{1 ≤ n ≤ u} μ(n)²/φ(n)` for every real `u ∈ [6, Q]`, then
+`(weightedSieveDiagonal 1 Q N)⁻¹ + π(Q) ≤ 2(N − 1)/log N`. -/
 theorem inv_weightedSieveDiagonal_add_primeCounting_le {Q N : ℕ} (hN : 20000 ≤ N)
     (hQ : Q = ⌊√(2 * (N : ℝ) / 3)⌋₊)
     (hS : ∀ t ∈ Set.Icc (6 : ℝ) Q, log t + 1.07 ≤
@@ -167,8 +169,9 @@ theorem inv_weightedSieveDiagonal_add_primeCounting_le {Q N : ℕ} (hN : 20000 �
   field_simp
   linarith
 
-/-- The finite weighted sieve input for Montgomery–Vaughan's Brun–Titchmarsh
-inequality. Only integer relative lengths need to be tested. -/
+/-- The finite-range hypothesis for Brun–Titchmarsh asserts that for every integer
+`25 ≤ n ≤ 20000` there is an integer `Q ≥ 2` with
+`(weightedSieveDiagonal 1 Q (n + 1))⁻¹ + π(Q) ≤ 2n/log n`. -/
 def BrunTitchmarshFiniteRange : Prop :=
   ∀ n : ℕ, 25 ≤ n → n ≤ 20000 → ∃ Q : ℕ, 2 ≤ Q ∧
     (weightedSieveDiagonal 1 Q (n + 1))⁻¹ + Nat.primeCounting Q ≤ 2 * (n : ℝ) / log n
@@ -181,8 +184,11 @@ theorem brunTitchmarshFiniteRange_iff :
         (weightedSieveDiagonal 1 Q (n + 1))⁻¹ + Nat.primeCounting Q ≤ 2 * (n : ℝ) / log n :=
   Iff.rfl
 
-/-- The cutoff condition for every real relative length at least `25`.
-The unweighted diagonal estimate is required only up to the square-root cutoff. -/
+/-- For a real relative length `t ≥ 25`, let `N = ⌊t⌋ + 1`. Assume
+`BrunTitchmarshFiniteRange` and the unweighted diagonal bound
+`log u + 1.07 ≤ ∑_{1 ≤ n ≤ u} μ(n)²/φ(n)` for every real `u ∈ [6, √(2N/3)]`.
+Then some integer `Q ≥ 2` satisfies
+`(weightedSieveDiagonal 1 Q N)⁻¹ + π(Q) ≤ 2t/log t`. -/
 theorem exists_weightedSieveDiagonal_cutoff (hE : BrunTitchmarshFiniteRange)
     {t : ℝ} (ht : 25 ≤ t)
     (hS : ∀ u ∈ Set.Icc (6 : ℝ) (√(2 * ((⌊t⌋₊ : ℝ) + 1) / 3)), log u + 1.07 ≤
