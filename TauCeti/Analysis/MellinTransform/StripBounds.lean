@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.MellinTransform
+import Mathlib.MeasureTheory.Integral.Prod
+import TauCeti.Analysis.MellinTransform.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
@@ -60,3 +62,15 @@ theorem MellinConvergent.exists_norm_mellin_le_on_strip {E : Type*} [NormedAddCo
     (integral_mono_ae (ha.of_re_mem_Icc hb hs).norm (ha.norm.add hb.norm) ?_)
   filter_upwards [ae_restrict_mem (μ := volume) measurableSet_Ioi] with u hu
   exact norm_mellinIntegrand_le_on_strip (f u) hu hs
+
+/-- A scalar kernel integrable along `Re z = c` remains integrable there after multiplication
+by a Mellin transform that converges absolutely on that line. -/
+theorem Complex.VerticalIntegrable.smul_mellin {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℂ E] {K : ℂ → ℂ} {f : ℝ → E} {c : ℝ} {μ : Measure ℝ}
+    (hK : VerticalIntegrable K c μ) (hf : MellinConvergent f c) :
+    VerticalIntegrable (fun z ↦ K z • mellin f z) c μ := by
+  obtain ⟨C, hC⟩ := hf.exists_norm_mellin_le_on_strip hf
+  have hp : Measurable fun p : ℝ × ℝ ↦ (p.2 : ℂ) ^ ((c : ℂ) + p.1 * I - 1) := by fun_prop
+  have hm := (hp.aestronglyMeasurable.smul
+    (hf.locallyIntegrableOn.aestronglyMeasurable.comp_snd (μ := μ))).integral_prod_right'
+  exact hK.smul_bdd C hm (Eventually.of_forall fun t ↦ hC (c + t * I) (by simp))

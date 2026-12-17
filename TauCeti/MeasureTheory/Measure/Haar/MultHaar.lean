@@ -386,7 +386,7 @@ theorem map_multHaar_inv : multHaar.map Inv.inv = multHaar := by
 theorem measurePreserving_div_left_multHaar {c : ℝ} (hc : 0 < c) :
     MeasurePreserving (c / ·) multHaar multHaar := by
   simpa only [Function.comp_def, div_eq_mul_inv] using
-    MeasurePreserving.comp ⟨measurable_const_mul c, map_multHaar_mul_left hc⟩
+    MeasurePreserving.comp (measurePreserving_mul_left_multHaar hc)
       ⟨measurable_inv, map_multHaar_inv⟩
 
 /-- Reciprocal reflection about a positive cutoff carries `dt / t` on the upper ray to
@@ -966,8 +966,7 @@ theorem lintegral_multHaar_rpow_mul_rpow_mul_min_inv_rpow_right {θ₀ θ₁ s :
     (hθ₁ : 0 < θ₁) (hs : 0 < s) :
     ∫⁻ r, ENNReal.ofReal (s ^ θ₀ * r ^ θ₁ * min s⁻¹ r⁻¹ ^ (θ₀ + θ₁)) ∂multHaar =
       ENNReal.ofReal (θ₀⁻¹ + θ₁⁻¹) := by
-  have hmp : MeasurePreserving (s * ·) multHaar multHaar :=
-    ⟨measurable_const_mul s, map_multHaar_mul_left hs⟩
+  have hmp := measurePreserving_mul_left_multHaar hs
   rw [← hmp.lintegral_comp (by fun_prop), add_comm θ₀⁻¹,
     ← lintegral_multHaar_rpow_mul_min_inv_rpow hθ₁ hθ₀]
   refine lintegral_congr_ae ?_

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.MellinTransform.StripBounds
 public import TauCeti.Analysis.SpecialFunctions.Gamma.MellinBarnes.AffineKernel
 public import TauCeti.RepresentationTheory.AxB.Basic
 import TauCeti.Analysis.MellinTransform.Basic
@@ -17,7 +18,8 @@ Suppose the Mellin transform of `f` converges absolutely on `Re z = c`, `c < Re 
 `Re(-λb) > 0`. Then `TauCeti.AxB.mellin_affineAction_eq_integral` expresses the Mellin
 transform of `R_λ(a,b) f` at `w` as an integral against `TauCeti.affineGammaKernel`.
 The kernel includes the factor `1/(2πi)`, so parametrizing the contour by `z = c + is`
-leaves a factor `i` in front of the integral.
+leaves a factor `i` in front of the integral. For absolute convergence of the contour integral,
+apply `Complex.VerticalIntegrable.smul_mellin` to `TauCeti.verticalIntegrable_affineGammaKernel`.
 
 The power integral `TauCeti.integral_affineGammaKernel_mul_cpow` supplies Cahen–Mellin
 inversion of the exponential multiplier. Dilation invariance of `dx/x` then recovers the
@@ -75,37 +77,39 @@ private theorem integral_kernel_multHaar (lam w z : ℂ) (g : AxB) (f : ℝ → 
   rw [integral_smul, hd.integral_comp (measurableEmbedding_mulLeft₀ g.a_ne_zero)
     (fun y ↦ (y : ℂ) ^ z • f y), integral_multHaar_cpow_smul]
 
-/-- For `Re(-λb) > 0`, the kernel acting on the input Mellin transform converges absolutely
-on `Re z = c` if the input transform converges absolutely there and the line avoids the poles
-of `Γ(w - z)`. In particular, every `c < Re w` avoids the poles. -/
-theorem verticalIntegrable_affineGammaKernel_smul_mellin (hlam : 0 < (-lam * g.b).re)
-    (hc : ∀ n : ℕ, w.re - c ≠ -n) (hf : MellinConvergent f c) :
-    VerticalIntegrable (fun z ↦ affineGammaKernel lam g.a g.b w z • mellin f z) c := by
-  have hK := verticalIntegrable_affineGammaKernel g.a_pos hlam hc
-  simpa only [VerticalIntegrable, Function.uncurry_apply_pair, integral_kernel_multHaar] using
-    (integrable_kernel_prod hK hf).integral_prod_left
-
 /-- The Mellin transform of `R_λ(g) f` converges at `w` and equals the Gamma-kernel integral
 on `Re z = c` if the input transform converges absolutely there, `c < Re w` and `Re(-λb) > 0`
-(Vilenkin–Klimyk, Vol. 1, §3.4.2 (10)). Project `.2` for the equality.
+(Vilenkin–Klimyk, Vol. 1, §3.4.2 (10)). Project `.2` for the equality. In an incomplete
+space the convergence assertion still holds and both Bochner integrals are zero by definition.
 
 For `hf : LocallyIntegrableOn f (Ioi 0)` and `hfs : IsCompact (tsupport f ∩ Ioi 0)`, use
 `hf.mellinConvergent_of_isCompact_tsupport_inter_Ioi hfs c` for input convergence. -/
-theorem mellin_affineAction_eq_integral [CompleteSpace E] (hlam : 0 < (-lam * g.b).re)
+theorem mellin_affineAction_eq_integral (hlam : 0 < (-lam * g.b).re)
     (hc : c < w.re) (hf : MellinConvergent f c) :
     HasMellin (affineAction lam g f) w
       (I • ∫ s : ℝ, affineGammaKernel lam g.a g.b w (c + s * I) • mellin f (c + s * I)) := by
   have hK := verticalIntegrable_affineGammaKernel g.a_pos hlam (w := w) (c := c)
     fun n ↦ ((neg_nonpos.mpr n.cast_nonneg).trans_lt (sub_pos.mpr hc)).ne'
   have hi := integrable_kernel_prod hK hf
+  refine ⟨integrable_multHaar_cpow_smul_iff.mp ?_, ?_⟩
+  · -- Scalar inversion bounds the norm even when the target space is incomplete.
+    have hfm := ((MellinConvergent.comp_mul_left g.a_pos).mpr hf).locallyIntegrableOn
+    have hm := aestronglyMeasurable_volume_Ioi_iff_multHaar.mp hfm.aestronglyMeasurable
+    have hw : Measurable fun x : ℝ ↦ (x : ℂ) ^ w * exp (lam * g.b * x) := by fun_prop
+    simp only [affineAction_apply, smul_smul]
+    refine hi.integral_norm_prod_right.mono' (hw.aestronglyMeasurable.smul hm) ?_
+    filter_upwards [ae_pos_multHaar] with x hx
+    simp only [Function.uncurry_apply_pair, smul_smul, norm_smul, integral_mul_const,
+      ← integral_affineGammaKernel_mul_cpow g.a_pos hlam hc hx, norm_mul I, norm_I, one_mul]
+    exact mul_le_mul_of_nonneg_right (norm_integral_le_integral_norm _) (norm_nonneg _)
+  by_cases hE : CompleteSpace E
+  case neg => simp only [mellin, integral_of_not_completeSpace hE, smul_zero]
   have he : (fun x : ℝ ↦ (x : ℂ) ^ w • affineAction lam g f x) =ᵐ[multHaar]
       fun x ↦ I • ∫ s : ℝ, affineGammaKernel lam g.a g.b w (c + s * I) •
         (((g.a * x : ℝ) : ℂ) ^ ((c : ℂ) + s * I) • f (g.a * x)) := by
     filter_upwards [ae_pos_multHaar] with x hx
     simp only [affineAction_apply, smul_smul, integral_smul_const,
-      (integral_affineGammaKernel_mul_cpow g.a_pos hlam hc hx).2]
-  refine ⟨integrable_multHaar_cpow_smul_iff.mp
-    ((hi.integral_prod_right.smul I).congr he.symm), ?_⟩
+      integral_affineGammaKernel_mul_cpow g.a_pos hlam hc hx]
   rw [← integral_multHaar_cpow_smul, integral_congr_ae he, integral_smul,
     ← integral_integral_swap hi]
   simp only [integral_kernel_multHaar]

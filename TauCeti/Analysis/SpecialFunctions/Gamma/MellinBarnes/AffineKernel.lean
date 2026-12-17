@@ -17,8 +17,9 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 # The Gamma kernel of the affine group and its composition law
 
 The affine group of the line acts on functions on the half-line `(0, ∞)` by
-`(R_λ(a, b) f)(x) = e^{λ b x} f(a x)`. Under the Mellin transform this action becomes an integral
-operator along a vertical line, whose kernel is the **Gamma kernel**
+`(R_λ(a, b) f)(x) = e^{λ b x} f(a x)`. Suppose `a > 0`, `Re(-λb) > 0`, `c < Re w` and the
+Mellin transform of `f` converges absolutely on `Re z = c`. Then the Mellin transform of
+`R_λ(a, b) f` at `w` is an integral along that line against the **Gamma kernel**
 
 `K_λ(a, b; w, z) = Γ(w - z) a^{-w} (-λb/a)^{z-w} / (2πi)`
 
@@ -67,8 +68,9 @@ open scoped Real
 namespace TauCeti
 
 /-- The **Gamma kernel** of the affine group (Vilenkin–Klimyk, Vol. 1, §3.4.2 (10)):
-`Γ(w - z) a^{-w} (-λb/a)^{z-w} / (2πi)`, with the principal power. It is the kernel along a
-vertical line of the Mellin transform of the action `f(x) ↦ e^{λ b x} f(a x)`. -/
+`Γ(w - z) a^{-w} (-λb/a)^{z-w} / (2πi)`, with the principal power. Under the hypotheses of
+`TauCeti.AxB.mellin_affineAction_eq_integral` this kernel represents the action
+`f(x) ↦ e^{λ b x} f(a x)` in Mellin coordinates. -/
 def affineGammaKernel (lam : ℂ) (a b : ℝ) (w z : ℂ) : ℂ :=
   Gamma (w - z) * (a : ℂ) ^ (-w) * (-lam * b / a) ^ (z - w) / (2 * π * I)
 
@@ -98,11 +100,20 @@ private theorem affineGammaKernel_mul_cpow (lam w : ℂ) (b c s : ℝ) (ha : 0 <
   have hane := ofReal_ne_zero.mpr ha.ne'
   have hcancel (z : ℂ) : (a : ℂ) ^ (-w) * (a : ℂ) ^ z = (a : ℂ) ^ (z - w) := by
     rw [← cpow_add _ _ hane, add_comm, sub_eq_add_neg]
-  have hx' := ofReal_ne_zero.mpr hx.ne'
-  have hxw : (x : ℂ) ^ w ≠ 0 := cpow_ne_zero_iff.mpr (.inl hx')
-  rw [← hline, affineGammaKernel_def, ofReal_mul, ofReal_mul_cpow ha.le,
-    div_ofReal_cpow ha.le, ofReal_mul_cpow hx.le, neg_sub, cpow_sub _ _ hx', ← hcancel]
-  field_simp [cpow_ne_zero_iff.mpr (.inl hane)]
+  have hdiv (u t : ℂ) : (u / (a : ℂ)) ^ t * (a : ℂ) ^ t = u ^ t := by
+    rw [div_ofReal_cpow ha.le, div_mul_cancel₀ _ (cpow_ne_zero_iff.mpr (.inl hane))]
+  rw [← hline, affineGammaKernel_def, neg_sub]
+  set z := (c : ℂ) + s * I
+  have hxpow : (x : ℂ) ^ w * (x : ℂ) ^ (z - w) = (x : ℂ) ^ z := by
+    rw [← cpow_add _ _ (ofReal_ne_zero.mpr hx.ne'), add_sub_cancel]
+  calc
+    _ = (x : ℂ) ^ z / (2 * π * I) * (Gamma (w - z) *
+        ((-lam * b / a) ^ (z - w) * ((a : ℂ) ^ (-w) * (a : ℂ) ^ z))) := by
+      rw [ofReal_mul, ofReal_mul_cpow ha.le x z]
+      ring
+    _ = _ := by
+      rw [hcancel, hdiv, ofReal_mul_cpow hx.le (-lam * b) (z - w), ← hxpow]
+      ring
 
 /-- For `a > 0` and `Re(-λb) > 0`, the kernel converges absolutely on every line
 `Re z = c` avoiding the poles of `Γ(w - z)`, in particular whenever `c < Re w`. -/
@@ -118,21 +129,17 @@ theorem verticalIntegrable_affineGammaKernel (ha : 0 < a) (hlam : 0 < (-lam * b)
   simp only [VerticalIntegrable, he]
   exact (h.comp_sub_left w.im).const_mul _
 
-/-- For `a, x > 0`, `Re(-λb) > 0` and `c < Re w`, the kernel applied to `(ax)^z` is
-absolutely integrable on `Re z = c`. Multiplying the integral over the height by `i`
-recovers `x^w exp(λ b x)`. -/
+/-- For `a, x > 0`, `Re(-λb) > 0` and `c < Re w`, integrating the kernel against `(ax)^z`
+over the height of `Re z = c` and multiplying by `i` recovers `x^w exp(λ b x)`. -/
 theorem integral_affineGammaKernel_mul_cpow (ha : 0 < a) (hlam : 0 < (-lam * b).re)
     (hc : c < w.re) {x : ℝ} (hx : 0 < x) :
-    Integrable (fun s : ℝ ↦ affineGammaKernel lam a b w (c + s * I) *
-      ((a * x : ℝ) : ℂ) ^ ((c : ℂ) + s * I)) ∧
     I * (∫ s : ℝ, affineGammaKernel lam a b w (c + s * I) *
       ((a * x : ℝ) : ℂ) ^ ((c : ℂ) + s * I)) = (x : ℂ) ^ w * exp (lam * b * x) := by
   have hrate : 0 < ((x : ℂ) * (-lam * b)).re := by
     rw [re_ofReal_mul]
     exact mul_pos hx hlam
-  obtain ⟨hi, he⟩ := Asymptotics.integral_Gamma_mul_cpow_neg (sub_pos.mpr hc) hrate
+  have he := (Asymptotics.integral_Gamma_mul_cpow_neg (sub_pos.mpr hc) hrate).2
   simp only [affineGammaKernel_mul_cpow lam w b c _ ha hx]
-  refine ⟨(hi.comp_sub_left w.im).const_mul _, ?_⟩
   rw [← integral_sub_left_eq_self _ volume w.im] at he
   rw [integral_const_mul, he]
   have harg : -((x : ℂ) * (-lam * b)) = lam * b * x := by ring
