@@ -225,7 +225,7 @@ theorem isNeighbor_iff_isNeighborBasisChange [NeZero p] (b c : Basis ι ℚ V)
       rw [h.relIndex_inf_right, Submodule.mem_toAddSubgroup, Submodule.mem_inf, hL,
         b.mem_span_iff_repr_mem (R := ℤ)] at hmem
       obtain ⟨z, hz⟩ := hmem.1 i
-      rw [map_nsmul, Finsupp.smul_apply, nsmul_eq_mul, ← Basis.toMatrix_apply,
+      rw [map_nsmul, smul_apply, nsmul_eq_mul, ← Basis.toMatrix_apply,
         algebraMap_int_eq, eq_intCast] at hz
       rw [← hz, Rat.den_intCast]
     refine ⟨hden, ?_, (hcard hden).symm.trans h.relIndex_inf_right⟩
