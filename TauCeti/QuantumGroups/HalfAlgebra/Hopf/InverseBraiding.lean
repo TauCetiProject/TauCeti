@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.AddChar.Basic
 public import TauCeti.QuantumGroups.HalfAlgebra.Hopf
 public import TauCeti.QuantumGroups.HalfAlgebra.InverseBraiding
 
@@ -36,35 +37,6 @@ namespace TauCeti
 
 open BraidedTensorProduct
 
-section Bicharacter
-
-variable {I R : Type*} [CommMonoid R]
-
-/-- Two bicharacters on multidegrees whose values on simple degrees are mutually inverse, after
-transposition, are mutually inverse on all multidegrees. -/
-theorem AddChar.mul_flip_eq_one_of_single {ψ ψ' : AddChar (I →₀ ℕ) (AddChar (I →₀ ℕ) R)}
-    (h : ∀ i j, ψ' (Finsupp.single j 1) (Finsupp.single i 1) *
-      ψ (Finsupp.single i 1) (Finsupp.single j 1) = 1) (m n : I →₀ ℕ) :
-    ψ' n m * ψ m n = 1 := by
-  have hs (i : I) (k : ℕ) : Finsupp.single i k = k • Finsupp.single i 1 := by simp
-  induction m using Finsupp.induction_linear with
-  | zero => simp [AddChar.map_zero_eq_one]
-  | add m m' hm hm' =>
-    rw [AddChar.map_add_eq_mul, AddChar.map_add_eq_mul, mul_apply,
-      mul_mul_mul_comm, hm, hm', one_mul]
-  | single i k =>
-    induction n using Finsupp.induction_linear with
-    | zero => simp [AddChar.map_zero_eq_one]
-    | add n n' hn hn' =>
-      rw [AddChar.map_add_eq_mul, mul_apply, AddChar.map_add_eq_mul,
-        mul_mul_mul_comm, hn, hn', one_mul]
-    | single j l =>
-      rw [hs i k, hs j l]
-      simp only [AddChar.map_nsmul_eq_pow, pow_apply, ← pow_mul, mul_comm l k,
-        ← mul_pow, h i j, one_pow]
-
-end Bicharacter
-
 variable {R I : Type*} [CommRing R] [DecidableEq I] {χ χ' : I → I → R}
 variable (hχ : ∀ i j, χ i j = χ j i) (hχ' : ∀ i j, χ' i j = χ' j i)
 variable (hinv : ∀ i j, χ' i j * χ i j = 1)
@@ -73,23 +45,11 @@ local notation "ℋ" => halfGradedPiece χ hχ
 local notation "ℋ'" => halfGradedPiece χ' hχ'
 local notation "e" => halfEquivInv hχ hχ' hinv
 
-/-- The comparison of the halves for `χ` and its inverse preserves the multidegree. -/
-theorem halfEquivInv_mem_halfGradedPiece {ν : I →₀ ℕ} {x : Half χ hχ} (hx : x ∈ ℋ ν) :
-    e x ∈ ℋ' ν := by
-  obtain ⟨a, ha, rfl⟩ := (mem_halfGradedPiece_iff _ _).mp hx
-  exact (mem_halfGradedPiece_iff _ _).mpr ⟨a, ha, (halfEquivInv_halfMk hχ hχ' hinv a).symm⟩
-
 variable (ψ ψ' : AddChar (I →₀ ℕ) (AddChar (I →₀ ℕ) R))
 variable (hψ : ∀ i j, ψ (Finsupp.single i 1) (Finsupp.single j 1) = χ i j)
 variable (hψ' : ∀ i j, ψ' (Finsupp.single i 1) (Finsupp.single j 1) = χ' i j)
 
-omit [DecidableEq I] in
 include hχ' hinv hψ hψ' in
-/-- The bicharacters for `χ` and its inverse are mutually inverse after transposition. -/
-theorem flip_mul_eq_one_of_mul_eq_one (m n : I →₀ ℕ) : ψ' n m * ψ m n = 1 :=
-  AddChar.mul_flip_eq_one_of_single (fun i j => by rw [hψ, hψ', hχ' j i, hinv]) m n
-
-include hψ hψ' in
 private theorem flip_commute ⦃m n : I →₀ ℕ⦄ {a : Half χ hχ} (ha : a ∈ ℋ m)
     {b : Half χ hχ} (hb : b ∈ ℋ n) :
     tmul ℋ' ℋ' ψ' (e b) 1 * tmul ℋ' ℋ' ψ' 1 (e a) =
@@ -97,7 +57,8 @@ private theorem flip_commute ⦃m n : I →₀ ℕ⦄ {a : Half χ hχ} (ha : a 
   rw [tmul_one_mul_one_tmul, one_tmul_mul_tmul_one_of_mem _ _ _
     (halfEquivInv_mem_halfGradedPiece hχ hχ' hinv hb)
     (halfEquivInv_mem_halfGradedPiece hχ hχ' hinv ha),
-    smul_smul, mul_comm, flip_mul_eq_one_of_mul_eq_one hχ' hinv ψ ψ' hψ hψ' n m, one_smul]
+    smul_smul, mul_comm, AddChar.apply_swap_mul_apply_eq_one_of_single
+      (fun i j => by rw [hψ, hψ', hχ' j i, hinv]) n m, one_smul]
 
 /-- **The braiding between the inverse braided squares.** The algebra map
 `a ⊗ b ↦ ψ(|a|, |b|)⁻¹ b ⊗ a` from the square braided by `ψ` to the square braided by `ψ'`,

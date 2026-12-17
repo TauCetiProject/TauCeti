@@ -87,6 +87,14 @@ theorem halfNilpotentPairing_one_left (y : Half χ' hχ') :
     p 1 y = halfAugmentation χ' hχ' y := by
   rw [halfNilpotentPairing_apply, map_one, halfPairingWithNorms_one_left]
 
+/-- The rank-one value `p(θᵢ², θᵢ²) = (1 + χ'(i, i)) cᵢ²`. -/
+theorem halfNilpotentPairing_generator_sq (i : I) :
+    p (halfGenerator χ hχ i ^ 2) (halfGenerator χ' hχ' i ^ 2) = (1 + χ' i i) * c i ^ 2 := by
+  rw [halfNilpotentPairing_apply, map_pow (halfEquivInv hχ hχ' hinv), halfEquivInv_generator, sq,
+    halfPairingWithNorms_mul_generator_left, halfRemoveRight_mul, halfRemoveRight_generator]
+  simp [halfScale_generator]
+  ring
+
 /-- The pairing vanishes on distinct multidegrees. -/
 theorem halfNilpotentPairing_eq_zero_of_ne {μ ν : I →₀ ℕ} (h : μ ≠ ν) {x : Half χ hχ}
     (hx : x ∈ ℋ μ) {y : Half χ' hχ'} (hy : y ∈ ℋ' ν) : p x y = 0 :=
@@ -145,6 +153,31 @@ theorem halfNilpotentPairing_mul_left (x x' : Half χ hχ) (y : Half χ' hχ') :
   | tmul a b => simp [halfNilpotentPairing_apply, mul_comm]
   | add a b ha hb => simp only [map_add, ha, hb]
 
+omit [Module.Projective R (Half χ hχ)] [Module.Projective R (Half χ' hχ')] in
+include hψ' in
+/-- The homogeneous case of `halfNilpotentPairing_mul_right`: on `a ⊗ b` with `a, b` of degrees
+`μ, ν`, both sides vanish unless `(μ, ν) = (n, m)`, where the braiding scalars cancel. -/
+private theorem mul_right_tmul_of_mem {m n μ ν : I →₀ ℕ} {y y' : Half χ' hχ'}
+    (hy : y ∈ ℋ' m) (hy' : y' ∈ ℋ' n) {a b : Half χ hχ} (ha : a ∈ ℋ μ) (hb : b ∈ ℋ ν) :
+    ψ m n * LinearMap.BilinForm.tmul B' B' (y ⊗ₜ[R] y')
+        (halfBraidedFlip hχ hχ' hinv ψ ψ' hψ hψ' (tmul ℋ ℋ ψ a b)).toTensorProduct =
+      LinearMap.mul' R R (TensorProduct.map ((halfNilpotentPairing hχ hχ' hinv c).flip y')
+        ((halfNilpotentPairing hχ hχ' hinv c).flip y) (tmul ℋ ℋ ψ a b).toTensorProduct) := by
+  have hsymm := (isSymm_halfPairingWithNorms χ' hχ' c).eq
+  simp only [halfBraidedFlip_tmul_of_mem hχ hχ' hinv ψ ψ' hψ hψ' ha hb, toTensorProduct_smul,
+    toTensorProduct_tmul, map_smul, LinearMap.BilinForm.tensorDistrib_tmul, smul_eq_mul,
+    TensorProduct.map_tmul, LinearMap.mul'_apply, LinearMap.flip_apply,
+    halfNilpotentPairing_apply, hsymm y, hsymm y']
+  by_cases h : μ = n ∧ ν = m
+  · obtain ⟨rfl, rfl⟩ := h
+    rw [← mul_assoc, mul_comm (ψ ν μ), AddChar.apply_swap_mul_apply_eq_one_of_single
+      (fun i j => by rw [hψ, hψ', hχ' j i, hinv]) ν μ, one_mul, mul_comm]
+  · have ha' := halfEquivInv_mem_halfGradedPiece hχ hχ' hinv ha
+    have hb' := halfEquivInv_mem_halfGradedPiece hχ hχ' hinv hb
+    rcases not_and_or.mp h with h | h
+    · simp [halfPairingWithNorms_eq_zero_of_mem_halfGradedPiece_of_ne χ' hχ' c h ha' hy']
+    · simp [halfPairingWithNorms_eq_zero_of_mem_halfGradedPiece_of_ne χ' hχ' c h hb' hy]
+
 include hψ' in
 /-- **The pairing is adjoint to the coproduct of the positive half.** For homogeneous `y, y′` of
 degrees `m, n`, `χ(m, n) p(x, y y′) = Σ p(x₁, y′) p(x₂, y)`, where `r₊(x) = Σ x₁ ⊗ x₂`. -/
@@ -167,28 +200,6 @@ theorem halfNilpotentPairing_mul_right (x : Half χ hχ) {m n : I →₀ ℕ} {y
       | zero => simp
       | add b b' hb hb' => simp only [tmul_add, map_add, toTensorProduct_add, mul_add, hb, hb']
       | @homogeneous ν b =>
-        rw [halfBraidedFlip_tmul_of_mem hχ hχ' hinv ψ ψ' hψ hψ' a.property b.property,
-          toTensorProduct_smul, toTensorProduct_tmul, toTensorProduct_tmul, map_smul, smul_eq_mul,
-          TensorProduct.map_tmul,
-          LinearMap.mul'_apply, LinearMap.flip_apply, LinearMap.flip_apply,
-          halfNilpotentPairing_apply, halfNilpotentPairing_apply,
-          LinearMap.BilinForm.tensorDistrib_tmul, smul_eq_mul]
-        have ha := halfEquivInv_mem_halfGradedPiece hχ hχ' hinv a.property
-        have hb := halfEquivInv_mem_halfGradedPiece hχ hχ' hinv b.property
-        by_cases hμ : μ = n
-        · by_cases hν : ν = m
-          · subst hμ hν
-            rw [← mul_assoc, mul_comm (ψ ν μ),
-              flip_mul_eq_one_of_mul_eq_one hχ' hinv ψ ψ' hψ hψ' ν μ, one_mul,
-              (isSymm_halfPairingWithNorms χ' hχ' c).eq y,
-              (isSymm_halfPairingWithNorms χ' hχ' c).eq y']
-          · rw [halfPairingWithNorms_eq_zero_of_mem_halfGradedPiece_of_ne χ' hχ' c
-                (Ne.symm hν) hy hb,
-              halfPairingWithNorms_eq_zero_of_mem_halfGradedPiece_of_ne χ' hχ' c hν hb hy]
-            simp
-        · rw [halfPairingWithNorms_eq_zero_of_mem_halfGradedPiece_of_ne χ' hχ' c hμ ha hy',
-            halfPairingWithNorms_eq_zero_of_mem_halfGradedPiece_of_ne χ' hχ' c
-              (Ne.symm hμ) hy' ha]
-          simp
+        exact mul_right_tmul_of_mem hχ hχ' hinv c ψ ψ' hψ hψ' hy hy' a.property b.property
 
 end TauCeti

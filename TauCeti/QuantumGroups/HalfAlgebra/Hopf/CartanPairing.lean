@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.HalfAlgebra.Braiding
 public import TauCeti.QuantumGroups.HalfAlgebra.Hopf.NilpotentPairing
 
 /-!
@@ -37,25 +36,20 @@ namespace CartanDatum
 variable {K I X Y : Type*} [Field K] [DecidableEq I] [AddCommGroup X] [AddCommGroup Y]
   (D : CartanDatum I X Y) {q : K}
 
-omit [DecidableEq I] in
-/-- The braiding at `q⁻¹` is the pointwise inverse of the braiding at `q`. -/
-theorem cartanBraiding_inv_mul (hq : q ≠ 0) (i j : I) :
-    cartanBraiding D q⁻¹ i j * cartanBraiding D q i j = 1 := by
-  rw [cartanBraiding_apply, cartanBraiding_apply, inv_pow, inv_zpow]
-  exact inv_mul_cancel₀ (zpow_ne_zero _ (pow_ne_zero _ hq))
-
 /-- **Lusztig's pairing of the positive and negative halves.** The pairing of the half at `q`
 with the half at `q⁻¹` given by the form of the latter with norms `cᵢ = (qᵢ − qᵢ⁻¹)⁻¹`. -/
 def nilpotentPairing (hq : q ≠ 0) :
     Half (cartanBraiding D q) (cartanBraiding_symm D q) →ₗ[K]
       Half (cartanBraiding D q⁻¹) (cartanBraiding_symm D q⁻¹) →ₗ[K] K :=
   halfNilpotentPairing (cartanBraiding_symm D q) (cartanBraiding_symm D q⁻¹)
-    (D.cartanBraiding_inv_mul hq) fun i => (q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹)⁻¹
+    (cartanBraiding_inv_mul_cancel D hq)
+    fun i => (q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹)⁻¹
 
 /-- The pairing is the nilpotent pairing of the halves with norms `(qᵢ − qᵢ⁻¹)⁻¹`. -/
 theorem nilpotentPairing_def (hq : q ≠ 0) : D.nilpotentPairing hq =
     halfNilpotentPairing (cartanBraiding_symm D q) (cartanBraiding_symm D q⁻¹)
-      (D.cartanBraiding_inv_mul hq) fun i => (q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹)⁻¹ :=
+      (cartanBraiding_inv_mul_cancel D hq)
+      fun i => (q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹)⁻¹ :=
   (rfl)
 
 /-- `p(Eᵢ, Fⱼ) = δᵢⱼ (qᵢ − qᵢ⁻¹)⁻¹`. -/
@@ -72,15 +66,8 @@ theorem nilpotentPairing_generator_sq (hq : q ≠ 0) (i : I) :
       (halfGenerator (cartanBraiding D q⁻¹) (cartanBraiding_symm D q⁻¹) i ^ 2) =
       (1 + ((q ^ D.symmetrizer i) ^ 2)⁻¹) *
         ((q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹)⁻¹) ^ 2 := by
-  rw [nilpotentPairing_def, halfNilpotentPairing_apply,
-    map_pow (halfEquivInv _ _ _), halfEquivInv_generator, sq (halfGenerator _ _ i),
-    halfPairingWithNorms_mul_generator_left, halfRemoveRight_mul,
-    halfRemoveRight_generator]
-  simp only [halfScale_generator, cartanBraiding_apply, D.cartan_apply_self, ite_true, mul_one,
-    one_mul, map_add, map_smul, halfPairingWithNorms_generator_generator, smul_eq_mul, zpow_ofNat]
-  generalize (q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹)⁻¹ = c
-  rw [inv_pow]
-  ring
+  rw [nilpotentPairing_def, halfNilpotentPairing_generator_sq, cartanBraiding_self, inv_pow,
+    inv_pow]
 
 /-- The pairing is nondegenerate when no `qᵢ²` is one. -/
 theorem nilpotentPairing_nondegenerate (hq : q ≠ 0) (hq2 : ∀ i, (q ^ D.symmetrizer i) ^ 2 ≠ 1) :
@@ -89,10 +76,9 @@ theorem nilpotentPairing_nondegenerate (hq : q ≠ 0) (hq2 : ∀ i, (q ^ D.symme
   have hqi : q ^ D.symmetrizer i ≠ 0 := pow_ne_zero _ hq
   rw [sub_ne_zero]
   intro h
-  apply hq2 i
-  rw [sq]
-  nth_rw 2 [h]
-  exact mul_inv_cancel₀ hqi
+  have h1 := mul_inv_cancel₀ hqi
+  rw [← h, ← sq] at h1
+  exact hq2 i h1
 
 end CartanDatum
 

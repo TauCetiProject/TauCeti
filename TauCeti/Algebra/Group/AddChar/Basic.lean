@@ -31,6 +31,9 @@ import TauCeti.RingTheory.RootsOfUnity.Endomorphism
   additive left inverse of `x`, even over a monoid.
 * `AddChar.map_neg_apply`: evaluating a character-valued character `χ : AddChar I (AddChar G M)` at
   `-i` and `x` yields `(χ i x)⁻¹`.
+* `AddChar.apply_swap_mul_apply_eq_one_of_single`: two bicharacters on `I →₀ ℕ` whose values on
+  simple degrees are mutually inverse after transposition are mutually inverse after transposition
+  on all degrees.
 * `AddChar.exists_ne_of_separates`: a family of characters on an additive group whose common kernel
   is trivial separates distinct points.
 * `AddChar.pow_char_eq_one`: every additive character on a ring of characteristic `p`, such as
@@ -194,3 +197,27 @@ theorem MonoidHom.orderOf_compAddChar {A M N : Type*} [AddMonoid A] [CommMonoid 
   simp only [AddChar.ext_iff, _root_.pow_apply, _root_.one_apply, MonoidHom.coe_compAddChar,
     Function.comp_apply, ← map_pow]
   exact forall_congr' fun x ↦ map_eq_one_iff f hf
+
+/-- Two bicharacters on multidegrees whose values on simple degrees are mutually inverse, after
+transposition, are mutually inverse on all multidegrees: `ψ' n m * ψ m n = 1`. -/
+theorem AddChar.apply_swap_mul_apply_eq_one_of_single {I R : Type*} [CommMonoid R]
+    {ψ ψ' : AddChar (I →₀ ℕ) (AddChar (I →₀ ℕ) R)}
+    (h : ∀ i j, ψ' (Finsupp.single j 1) (Finsupp.single i 1) *
+      ψ (Finsupp.single i 1) (Finsupp.single j 1) = 1) (m n : I →₀ ℕ) :
+    ψ' n m * ψ m n = 1 := by
+  have hs (i : I) (k : ℕ) : Finsupp.single i k = k • Finsupp.single i 1 := by simp
+  induction m using Finsupp.induction_linear with
+  | zero => simp [AddChar.map_zero_eq_one]
+  | add m m' hm hm' =>
+    rw [AddChar.map_add_eq_mul, AddChar.map_add_eq_mul, _root_.mul_apply, mul_mul_mul_comm, hm,
+      hm', one_mul]
+  | single i k =>
+    induction n using Finsupp.induction_linear with
+    | zero => simp [AddChar.map_zero_eq_one]
+    | add n n' hn hn' =>
+      rw [AddChar.map_add_eq_mul, _root_.mul_apply, AddChar.map_add_eq_mul, mul_mul_mul_comm, hn,
+        hn', one_mul]
+    | single j l =>
+      rw [hs i k, hs j l]
+      simp only [AddChar.map_nsmul_eq_pow, _root_.pow_apply, ← pow_mul, mul_comm l k, ← mul_pow,
+        h i j, one_pow]

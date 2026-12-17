@@ -14,8 +14,8 @@ public import TauCeti.QuantumGroups.HalfAlgebra.Normalization
 
 For any choice of simple-generator norms `cᵢ`, the form `B` on Lusztig's half `f` with
 `B(θᵢ, θⱼ) = δᵢⱼ cᵢ` is adjoint to the braided coproduct `r`:
-`B(x x′, z) = Σ B(x, z₁) B(x′, z₂)` where `r(z) = Σ z₁ ⊗ z₂`. It pairs distinct multidegrees to
-zero. This is the half-algebra form of Lusztig's characterization of the form in §1.2.
+`B(x x′, z) = Σ B(x, z₁) B(x′, z₂)` where `r(z) = Σ z₁ ⊗ z₂`. This is the half-algebra form of
+Lusztig's characterization of the form in §1.2.
 
 ## References
 
@@ -37,21 +37,6 @@ variable {R I : Type*} [CommRing R] [DecidableEq I]
 variable (χ : I → I → R) (hχ : ∀ i j, χ i j = χ j i) (c : I → R)
 
 local notation "B" => halfPairingWithNorms χ hχ c
-
-/-- The form with generator norms pairs distinct multidegree components to zero. -/
-theorem halfPairingWithNorms_eq_zero_of_mem_halfGradedPiece_of_ne {μ ν : I →₀ ℕ} (h : μ ≠ ν)
-    {x y : Half χ hχ} (hx : x ∈ halfGradedPiece χ hχ μ) (hy : y ∈ halfGradedPiece χ hχ ν) :
-    B x y = 0 := by
-  obtain ⟨a, ha, rfl⟩ := (mem_halfGradedPiece_iff χ hχ).mp hx
-  rw [halfPairingWithNorms_apply, halfScale_halfMk]
-  refine halfPairing_eq_zero_of_mem_halfGradedPiece_of_ne χ hχ h ?_ hy
-  refine (mem_halfGradedPiece_iff χ hχ).mpr ⟨_, ?_, rfl⟩
-  rw [GradedAlgebra.wordSpan_single_eq_span_range] at ha ⊢
-  refine Submodule.mem_comap.mp
-    ((Submodule.span_le (p := Submodule.comap (diagScale c).toLinearMap _)).mpr ?_ ha)
-  rintro _ ⟨w, rfl⟩
-  rw [SetLike.mem_coe, Submodule.mem_comap, AlgHom.toLinearMap_apply, diagScale_list_prod]
-  exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨w, rfl⟩)
 
 variable (ψ : AddChar (I →₀ ℕ) (AddChar (I →₀ ℕ) R))
 variable (hψ : ∀ i j, ψ (Finsupp.single i 1) (Finsupp.single j 1) = χ i j)

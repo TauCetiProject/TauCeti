@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.HalfAlgebra.Basic
+public import TauCeti.QuantumGroups.HalfAlgebra.Grading
 
 import TauCeti.Algebra.Star.BigOperators
 import TauCeti.Algebra.Star.Free
@@ -160,5 +160,11 @@ theorem halfEquivInv_symm_halfMk (x : FreeAlgebra K I) :
 theorem halfEquivInv_symm_generator (i : I) :
     (halfEquivInv hχ hχ' hinv).symm (halfGenerator χ' hχ' i) = halfGenerator χ hχ i := by
   simpa only [halfMk_ι] using halfEquivInv_symm_halfMk hχ hχ' hinv (ι K i)
+
+/-- The comparison of the halves for `χ` and its inverse preserves the multidegree. -/
+theorem halfEquivInv_mem_halfGradedPiece {ν : I →₀ ℕ} {x : Half χ hχ}
+    (hx : x ∈ halfGradedPiece χ hχ ν) : halfEquivInv hχ hχ' hinv x ∈ halfGradedPiece χ' hχ' ν := by
+  obtain ⟨a, ha, rfl⟩ := (mem_halfGradedPiece_iff _ _).mp hx
+  exact (mem_halfGradedPiece_iff _ _).mpr ⟨a, ha, (halfEquivInv_halfMk hχ hχ' hinv a).symm⟩
 
 end TauCeti

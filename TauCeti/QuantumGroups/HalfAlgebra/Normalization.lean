@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.HalfAlgebra.Basic
+public import TauCeti.QuantumGroups.HalfAlgebra.Grading
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.Generator
 
 import TauCeti.Algebra.FreeAlgebra
@@ -191,6 +191,23 @@ theorem halfPairingWithNorms_mul_generator_left (i : I) (x y : Half χ hχ) :
     halfPairingWithNorms χ hχ c (x * halfGenerator χ hχ i) y =
       c i * halfPairingWithNorms χ hχ c x (halfRemoveRight χ hχ i y) := by
   simp [halfPairingWithNorms_apply, halfPairing_mul_generator_left]
+
+/-- The descended diagonal scaling preserves the multidegree. -/
+theorem halfScale_mem_halfGradedPiece {ν : I →₀ ℕ} {x : Half χ hχ}
+    (hx : x ∈ halfGradedPiece χ hχ ν) : halfScale χ hχ c x ∈ halfGradedPiece χ hχ ν := by
+  rw [halfGradedPiece_eq_wordSpan] at hx ⊢
+  exact GradedAlgebra.map_mem_of_mem_wordSpan (halfScale χ hχ c) (AddMonoidHom.id _)
+    (fun i => by
+      rw [halfScale_generator, ← halfGradedPiece_eq_wordSpan]
+      exact Submodule.smul_mem _ _ (halfGenerator_mem_halfGradedPiece χ hχ i)) hx
+
+/-- The form with generator norms pairs distinct multidegree components to zero. -/
+theorem halfPairingWithNorms_eq_zero_of_mem_halfGradedPiece_of_ne {μ ν : I →₀ ℕ} (h : μ ≠ ν)
+    {x y : Half χ hχ} (hx : x ∈ halfGradedPiece χ hχ μ) (hy : y ∈ halfGradedPiece χ hχ ν) :
+    halfPairingWithNorms χ hχ c x y = 0 := by
+  rw [halfPairingWithNorms_apply]
+  exact halfPairing_eq_zero_of_mem_halfGradedPiece_of_ne χ hχ h
+    (halfScale_mem_halfGradedPiece χ hχ c hx) hy
 
 /-- The form on the half algebra is nondegenerate when every generator norm is a unit. -/
 theorem halfPairingWithNorms_nondegenerate (hc : ∀ i, IsUnit (c i)) :
