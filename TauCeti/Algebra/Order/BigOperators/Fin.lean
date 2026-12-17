@@ -110,16 +110,9 @@ theorem sub_one_mul_sum_Iio_le_sub_of_mul_le {R : Type*} [NonAssocRing R] [Preor
   let f (i : ℕ) := if h : i < n + 1 then k ⟨i, h⟩ else 0
   have hf (i : Fin (n + 1)) : f i.val = k i := by simp only [f, dite_eq_left i.isLt]
   have hs : ∑ i ∈ Finset.Iio j, k i = ∑ i ∈ Finset.Ico 0 j.val, f i := by
-    refine Finset.sum_bij (fun i _ ↦ i.val) ?_ ?_ ?_ ?_
-    · intro i hi
-      simpa using Finset.mem_Iio.mp hi
-    · intro i _ i' _ h
-      exact Fin.ext h
-    · intro i hi
-      have hij : i < j.val := (Finset.mem_Ico.mp hi).2
-      exact ⟨⟨i, hij.trans j.isLt⟩, by simpa only [Finset.mem_Iio, Fin.lt_def] using hij, rfl⟩
-    · intro i _
-      exact (hf i).symm
+    rw [← Finset.range_eq_Ico, ← Nat.Iio_eq_range, ← Fin.map_valEmbedding_Iio,
+      Finset.sum_map]
+    simp only [Fin.valEmbedding_apply, hf]
   have h := TauCeti.sub_one_mul_sum_Ico_add_le_of_mul_le (f := f) (c := B)
     (Nat.zero_le j.val) (fun i hi ↦ by
       have hij : i < j.val := (Finset.mem_Ico.mp hi).2
