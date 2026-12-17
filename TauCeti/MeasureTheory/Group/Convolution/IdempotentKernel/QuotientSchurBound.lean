@@ -15,6 +15,7 @@ import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 import TauCeti.MeasureTheory.Function.Lp.Norm
 import TauCeti.MeasureTheory.Group.Measure
 import TauCeti.MeasureTheory.Group.Convolution.IdempotentKernel.SchurBound
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Schur's bound on a quotient
@@ -223,30 +224,17 @@ theorem lintegral_eNorm_sq_integral_cutoffMeasure_inner_mul_right (hψ : IsIdemp
   have hF2 : MemLp F 2 ν :=
     (memLp_one_iff_integrable.2 hFν).of_le_of_le
       (memLp_top_of_bound hFν.1 C (ae_of_all _ hFb)) one_ne_zero one_le_two le_top
-  have hψ1 : 0 < ‖ψ 1‖ := norm_pos_iff.2 hψ.apply_one_ne_zero
-  have hcoeff (g : G) : ∫ y, ⟪F y, F (y * g)⟫_ℂ ∂ν =
-      ψ g * ((ψ 1)⁻¹ * ((∫ y, ‖F y‖ ^ 2 ∂ν : ℝ) : ℂ)) := by
-    simpa only [mul_one, inv_one, one_mul, div_eq_mul_inv, mul_assoc] using
-      integral_cutoffMeasure_inner_mul_right_eq hc hF hFν hFc hψ hFb hFψ 1 g
   set q : ℝ := ∫ y, ‖F y‖ ^ 2 ∂ν
   have hq_nonneg : 0 ≤ q := integral_nonneg fun _ => sq_nonneg _
-  have hreal : ‖ψ 1‖ * (‖ψ 1‖⁻¹ * q) ^ 2 = ‖ψ 1‖⁻¹ * q ^ 2 := by
-    field_simp [hψ1.ne']
-  calc ∫⁻ g, ‖∫ y, ⟪F y, F (y * g)⟫_ℂ ∂ν‖ₑ ^ 2 ∂μ
-      = ∫⁻ g, ‖ψ g‖ₑ ^ 2 * (‖(ψ 1)⁻¹‖ₑ * ‖(q : ℂ)‖ₑ) ^ 2 ∂μ := by
-        simp_rw [hcoeff, eNorm_mul, mul_pow]
-    _ = (∫⁻ g, ‖ψ g‖ₑ ^ 2 ∂μ) * (‖(ψ 1)⁻¹‖ₑ * ‖(q : ℂ)‖ₑ) ^ 2 :=
-        lintegral_mul_const' _ _ (ENNReal.pow_ne_top (ENNReal.mul_ne_top eNorm_ne_top eNorm_ne_top))
-    _ = ENNReal.ofReal ‖ψ 1‖ * ENNReal.ofReal ((‖ψ 1‖⁻¹ * q) ^ 2) := by
-        rw [← hψ.memLp_two.ofReal_integral_norm_sq_eq_lintegral_enorm,
-          ← hψ.norm_apply_one_eq_integral_norm_sq, ← ofReal_norm, ← ofReal_norm,
-          norm_inv, Complex.norm_of_nonneg hq_nonneg,
-          ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_pow (by positivity)]
-    _ = ENNReal.ofReal (‖ψ 1‖⁻¹ * q ^ 2) := by
-        rw [← ENNReal.ofReal_mul hψ1.le, hreal]
-    _ = ENNReal.ofReal ‖ψ 1‖⁻¹ * (∫⁻ y, ‖F y‖ₑ ^ 2 ∂ν) ^ 2 := by
-        rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow hq_nonneg,
-          hF2.ofReal_integral_norm_sq_eq_lintegral_enorm]
+  have hcoeff : (fun g => ∫ y, ⟪F y, F (y * g)⟫_ℂ ∂ν) =ᵐ[μ] fun g => ψ g / ψ 1 * (q : ℂ) :=
+    .of_forall fun g => by
+      simpa only [mul_one, inv_one, one_mul] using
+        integral_cutoffMeasure_inner_mul_right_eq hc hF hFν hFc hψ hFb hFψ 1 g
+  rw [lintegral_eNorm_sq_of_ae_eq_div_mul hψ.apply_one_ne_zero hcoeff
+    hψ.memLp_two.norm.integrable_sq hψ.norm_apply_one_eq_integral_norm_sq.symm,
+    Complex.norm_of_nonneg hq_nonneg, div_eq_inv_mul,
+    ENNReal.ofReal_mul (inv_nonneg.2 (norm_nonneg _)), ENNReal.ofReal_pow hq_nonneg,
+    hF2.ofReal_integral_norm_sq_eq_lintegral_enorm]
 
 omit [IsLocallyFiniteMeasure μ] [μ.InnerRegularCompactLTTop] in
 /-- For `w a` in `L²(ν)` representing `F (· * a)` with `⟪w a, w b⟫ = ψ (a⁻¹ * b) / ψ 1 * q`, the

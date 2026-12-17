@@ -8,11 +8,11 @@ module
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
-import Mathlib.MeasureTheory.Function.LpSpace.DomAct.Continuous
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Prod
 import TauCeti.MeasureTheory.Function.Lp.Integral.Basic
+import TauCeti.MeasureTheory.Function.Lp.LeftTranslation
 import TauCeti.MeasureTheory.Group.Integral
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
@@ -115,11 +115,16 @@ private theorem continuous_integral_mul_apply_mul [FirstCountableTopology G]
     (Eventually.of_forall fun g =>
       continuous_const.mul (F.continuous.comp (continuous_mul_const g)))
 
+omit [SeparatelyContinuousMul G] [OpensMeasurableSpace G] in
+private theorem norm_integral_mul_apply_mul_le (he : Integrable e μ) (F : G →ᵇ ℂ) (x : G) :
+    ‖∫ g, e g * F (x * g) ∂μ‖ ≤ (∫ g, ‖e g‖ ∂μ) * ‖F‖ :=
+  norm_integral_smul_le he (Eventually.of_forall fun g => F.norm_coe_le_norm (x * g))
+
 /-- The bounded continuous function `x ↦ ∫ g, e g * F (x * g) ∂μ`, for integrable `e`. -/
 private def rightRegularIntegralAux [FirstCountableTopology G] (he : Integrable e μ)
     (F : G →ᵇ ℂ) : G →ᵇ ℂ :=
   .ofNormedAddCommGroup _ (continuous_integral_mul_apply_mul he F) _
-    (fun x => norm_integral_smul_le he (Eventually.of_forall fun g => F.norm_coe_le_norm (x * g)))
+    (norm_integral_mul_apply_mul_le he F)
 
 variable [FirstCountableTopology G]
 
@@ -138,7 +143,7 @@ private theorem norm_rightRegularIntegralₗ_apply_le (he : Integrable e μ) (F 
     ‖rightRegularIntegralₗ he F‖ ≤ (∫ g, ‖e g‖ ∂μ) * ‖F‖ :=
   BoundedContinuousFunction.norm_ofNormedAddCommGroup_le _
     (mul_nonneg (integral_nonneg fun _ => norm_nonneg _) (norm_nonneg _))
-    (fun x => norm_integral_smul_le he (Eventually.of_forall fun g => F.norm_coe_le_norm (x * g)))
+    (norm_integral_mul_apply_mul_le he F)
 
 open scoped Classical in
 variable (e μ) in
@@ -171,10 +176,8 @@ theorem rightRegularIntegral_apply (he : Integrable e μ) (F : G →ᵇ ℂ) (x 
 theorem norm_rightRegularIntegral_le : ‖rightRegularIntegral e μ‖ ≤ ∫ g, ‖e g‖ ∂μ := by
   have h0 : 0 ≤ ∫ g, ‖e g‖ ∂μ := integral_nonneg fun _ => norm_nonneg _
   by_cases he : Integrable e μ
-  · refine ContinuousLinearMap.opNorm_le_bound _ h0 fun F =>
-      (BoundedContinuousFunction.norm_le (mul_nonneg h0 (norm_nonneg _))).2 fun x => ?_
-    rw [rightRegularIntegral_apply he]
-    exact norm_integral_smul_le he (Eventually.of_forall fun g => F.norm_coe_le_norm (x * g))
+  · simp only [rightRegularIntegral, he, ↓reduceDIte]
+    exact LinearMap.mkContinuous_norm_le _ h0 (norm_rightRegularIntegralₗ_apply_le he)
   · simpa [rightRegularIntegral_of_not_integrable he] using h0
 
 /-- `ρ(e)` only depends on the class of `e` modulo `μ`-null sets. -/
@@ -296,18 +299,17 @@ theorem continuous_integral_smul_apply_mul [IsLocallyFiniteMeasure μ]
     [NormedSpace ℝ E] [Module 𝕜 E] [IsBoundedSMul 𝕜 E] {e : G → 𝕜} {F : G → E}
     (he : Integrable e μ) (hF : MemLp F ∞ μ) :
     Continuous fun g => ∫ t, e t • F (g * t) ∂μ := by
-  have : Fact ((1 : ℝ≥0∞) ≠ ∞) := ⟨ENNReal.one_ne_top⟩
   have hF_eq : (fun g => ∫ t, e t • F (g * t) ∂μ) =
-      fun g => ∫ u, (DomMulAct.mk g⁻¹ • he.toL1 e) u • F u ∂μ := by
+      fun g => ∫ u, (Lp.leftTranslation μ 1 𝕜 g (he.toL1 e)) u • F u ∂μ := by
     ext g
     rw [← integral_mul_left_eq_self (fun t => e t • F (g * t)) g⁻¹]
     refine integral_congr_ae ?_
-    filter_upwards [DomMulAct.smul_Lp_ae_eq (DomMulAct.mk g⁻¹) (he.toL1 e),
+    filter_upwards [Lp.coeFn_leftTranslation (𝕜 := 𝕜) g (he.toL1 e),
       (measurePreserving_mul_left μ g⁻¹).quasiMeasurePreserving.ae he.coeFn_toL1] with u hu₁ hu₂
-    rw [mul_inv_cancel_left, hu₁, Equiv.symm_apply_apply, smul_eq_mul, hu₂]
+    rw [mul_inv_cancel_left, hu₁, hu₂]
   rw [hF_eq]
-  exact hF.lipschitzWith_integral_L1_smul.continuous.comp (continuous_smul.comp
-    ((DomMulAct.continuous_mk.comp continuous_inv).prodMk (continuous_const (y := he.toL1 e))))
+  exact hF.lipschitzWith_integral_L1_smul.continuous.comp
+    (Lp.continuous_leftTranslation_apply (𝕜 := 𝕜) ENNReal.one_ne_top (he.toL1 e))
 
 variable [MeasurableMul₂ G] [SFinite μ]
 
