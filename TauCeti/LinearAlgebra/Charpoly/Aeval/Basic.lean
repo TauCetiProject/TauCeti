@@ -35,7 +35,7 @@ those of `F`.
 * `LinearMap.map_charpoly_aeval_eq_prod_aroots`: over `S`, the characteristic polynomial of `p(f)`
   is `∏ (X - p(α))` over the characteristic roots `α` of `f` in `S`.
 * `LinearMap.aroots_charpoly_aeval`: the characteristic roots of `p(f)` in `S` are the `p(α)`.
-* `LinearMap.aroots_charpoly_pow`: the characteristic roots of `f ^ r` in `S` are the `α^r`.
+* `LinearMap.aroots_charpoly_pow`: the characteristic roots of `f ^ r` in `S` are the `α ^ r`.
 * `LinearMap.aeval_pow_finrank_eq_zero_of_splits`: if the characteristic polynomial splits over
   the base domain and `p` vanishes on each eigenvalue, then `p(f)` raised to the rank is zero.
 

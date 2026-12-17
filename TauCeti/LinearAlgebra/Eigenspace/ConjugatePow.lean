@@ -24,7 +24,7 @@ import Mathlib.LinearAlgebra.Charpoly.BaseChange
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.LinearAlgebra.Eigenspace.Zero
 import TauCeti.LinearAlgebra.Charpoly.Aeval.Basic
-import Mathlib.RingTheory.Flat.Basic
+import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 import TauCeti.Data.Nat.GCD
 
 /-!
@@ -173,21 +173,27 @@ private theorem exists_pow_pow_eq_self_of_mul_eq_mul_pow_of_isAlgClosed [IsAlgCl
     (hmaps.minimalPeriod_le_ncard hfin hμσ).trans (ncard_spectrum_le_finrank T)⟩,
     congrFun (pow_iterate q _) μ ▸ iterate_minimalPeriod⟩
 
+/-- Scalar extension to a field `L` keeps the relation `T * F = F * T ^ q` and the injectivity of
+`F`. Over the field `K`, the module `L` is free and nontrivial, so it is faithfully flat. -/
+private theorem baseChange_mul_eq_mul_pow (L : Type*) [Field L] [Algebra K L]
+    (hTF : T * F = F * T ^ q) (hF : Injective F) :
+    T.baseChange L * F.baseChange L = F.baseChange L * T.baseChange L ^ q ∧
+      Injective (F.baseChange L) :=
+  ⟨by rw [← LinearMap.baseChange_mul, hTF, LinearMap.baseChange_mul, LinearMap.baseChange_pow],
+    (LinearMap.baseChange_injective_iff K V).mpr hF⟩
+
 /-- Over any field, each eigenvalue returns to itself under the `q`-power map within `dim V`
 steps if `T * F = F * T ^ q` and `F` is injective. -/
 theorem HasEigenvalue.exists_pow_pow_eq_self_of_mul_eq_mul_pow
     [FiniteDimensional K V] (hTF : T * F = F * T ^ q) (hF : Injective F) {μ : K}
     (hμ : T.HasEigenvalue μ) : ∃ i ∈ Finset.Icc 1 (finrank K V), μ ^ q ^ i = μ := by
   let L := AlgebraicClosure K
-  let b := baseChangeHom K L V
+  obtain ⟨hTF', hF'⟩ := baseChange_mul_eq_mul_pow L hTF hF
   have hμ' : HasEigenvalue (T.baseChange L) (algebraMap K L μ) := by
     rw [hasEigenvalue_iff_isRoot_charpoly, LinearMap.charpoly_baseChange]
     exact Polynomial.IsRoot.map (algebraMap K L)
       ((hasEigenvalue_iff_isRoot_charpoly T μ).mp hμ)
-  have hTF' : b T * b F = b F * b T ^ q := by
-    simpa only [map_pow] using (SemiconjBy.map hTF.symm b).eq.symm
-  obtain ⟨i, hi, hpow⟩ := exists_pow_pow_eq_self_of_mul_eq_mul_pow_of_isAlgClosed
-    hTF' (Module.Flat.lTensor_preserves_injective_linearMap (M := L) F hF) hμ'
+  obtain ⟨i, hi, hpow⟩ := exists_pow_pow_eq_self_of_mul_eq_mul_pow_of_isAlgClosed hTF' hF' hμ'
   refine ⟨i, ?_, (algebraMap K L).injective ?_⟩
   · simpa only [Module.finrank_baseChange] using hi
   · simpa only [map_pow] using hpow
@@ -225,29 +231,26 @@ theorem pow_prod_pow_sub_one_sub_one_pow_finrank_eq_zero_of_mul_eq_mul_pow
     (hTF : T * F = F * T ^ q) (hF : Injective F) (hT : Injective T) :
     (T ^ (∏ i ∈ Finset.Icc 1 (finrank K V), (q ^ i - 1)) - 1) ^ finrank K V = 0 := by
   let L := AlgebraicClosure K
-  let b := baseChangeHom K L V
-  have hTF' : b T * b F = b F * b T ^ q := by
-    simpa only [map_pow] using (SemiconjBy.map hTF.symm b).eq.symm
-  have hF' : Injective (b F) := Module.Flat.lTensor_preserves_injective_linearMap (M := L) F hF
-  have hT' : Injective (b T) := Module.Flat.lTensor_preserves_injective_linearMap (M := L) T hT
+  obtain ⟨hTF', hF'⟩ := baseChange_mul_eq_mul_pow L hTF hF
+  have hT' : Injective (T.baseChange L) := (LinearMap.baseChange_injective_iff K V).mpr hT
   let m := ∏ i ∈ Finset.Icc 1 (finrank K V), (q ^ i - 1)
-  have hp : ∀ μ, (b T).HasEigenvalue μ →
+  have hp : ∀ μ, HasEigenvalue (T.baseChange L) μ →
       (Polynomial.X ^ m - 1 : Polynomial L).IsRoot μ := by
     intro μ hμ
     have hμ₀ : μ ≠ 0 := by
       rintro rfl
-      have h0 : ¬ (b T).HasEigenvalue 0 :=
-        ((LinearMap.not_hasEigenvalue_zero_tfae (b T)).out 1 5).mpr
+      have h0 : ¬ HasEigenvalue (T.baseChange L) 0 :=
+        ((LinearMap.not_hasEigenvalue_zero_tfae (T.baseChange L)).out 1 5).mpr
           (LinearMap.ker_eq_bot.mpr hT')
       exact h0 hμ
     have he := hμ.pow_prod_pow_sub_one_eq_one_of_mul_eq_mul_pow hTF' hF' hμ₀
     have hm : μ ^ m = 1 := by simpa only [m, Module.finrank_baseChange] using he
     simp [Polynomial.IsRoot, hm]
-  have hzero := LinearMap.aeval_pow_finrank_eq_zero_of_splits (b T)
+  have hzero := LinearMap.aeval_pow_finrank_eq_zero_of_splits (T.baseChange L)
     (Polynomial.X ^ m - 1) (IsAlgClosed.splits _) hp
-  have hb : Injective b := LinearMap.baseChangeHom_injective K V L
-  apply hb
-  simpa only [m, map_pow, map_sub, map_one, map_zero, Polynomial.aeval_X,
+  apply (LinearMap.baseChange_inj K V L).mp
+  simpa only [m, LinearMap.baseChange_pow, LinearMap.baseChange_sub, LinearMap.baseChange_one,
+    LinearMap.baseChange_zero, map_pow, map_sub, map_one, Polynomial.aeval_X,
     Module.finrank_baseChange] using hzero
 
 /-- If `1 < q` and `T * F = F * T ^ q` with `F` and `T` injective, then `T ^ m - 1`
