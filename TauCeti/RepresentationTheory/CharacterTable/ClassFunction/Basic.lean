@@ -15,9 +15,10 @@ public import TauCeti.RepresentationTheory.Character.Basic
 This file defines functions on a group that are constant on conjugacy classes. It identifies
 their module with the module of functions on `ConjClasses G`, computes its finite rank when there
 are finitely many conjugacy classes, pulls class functions back along a group homomorphism,
-twists them by a power map, inverts the group element, changes their coefficients along a ring
-homomorphism, shows that characters of representations are class functions, and evaluates a sum
-over a finite group one conjugacy class at a time. The `simp` lemma
+twists them by a power map, inverts the group element, multiplies them pointwise, changes their
+coefficients along a ring homomorphism, shows that characters of representations are class
+functions, the character of a tensor product being the product of the characters, and evaluates a
+sum over a finite group one conjugacy class at a time. The `simp` lemma
 `TauCeti.ClassFunction.apply_conj` evaluates a class function at a conjugate `g * x * g⁻¹`. The
 restriction of a class function to a normal subgroup is invariant under ambient conjugation
 (`TauCeti.ClassFunction.comap_subtype_apply_conjNormal`). On a normal subgroup that is maximal among
@@ -239,6 +240,25 @@ theorem invMap_invMap (f : ClassFunction k G) : invMap (invMap f) = f := by
   ext
   simp
 
+/-- The pointwise product of two class functions is a class function. On characters of
+finite-dimensional representations it is the character of their tensor product
+(`TauCeti.ClassFunction.ofCharacter_tprod`). -/
+instance instMul : Mul (ClassFunction k G) where
+  mul f g := ⟨f.val * g.val, mem_iff.2 fun x h => by
+    rw [Pi.mul_apply, Pi.mul_apply, f.property x h, g.property x h]⟩
+
+/-- The product of two class functions is evaluated pointwise. -/
+@[simp]
+theorem mul_apply (f g : ClassFunction k G) (x : G) : (f * g).val x = f.val x * g.val x :=
+  (rfl)
+
+/-- On a conjugacy class, the product of two class functions takes the product of their values. -/
+@[simp]
+theorem toConjClasses_mul (f g : ClassFunction k G) (C : ConjClasses G) :
+    toConjClasses (f * g) C = toConjClasses f C * toConjClasses g C := by
+  obtain ⟨x, rfl⟩ := ConjClasses.mk_surjective C
+  simp
+
 /-- Change of coefficients along a ring homomorphism `σ : k →+* k'`: the class function
 `g ↦ σ (f g)`. Along `algebraMap K L` it carries the character of a representation over `K` to the
 character of its scalar extension to `L` (`TauCeti.ClassFunction.ofFDRep_baseChange`). -/
@@ -371,6 +391,22 @@ theorem ofFDRep_apply (V : FDRep k G) (g : G) : (ofFDRep V).val g = V.character 
 underlying representation: `FDRep.character` is `Representation.character` of `V.ρ`. -/
 theorem ofFDRep_eq_ofCharacter (V : FDRep k G) : ofFDRep V = ofCharacter V.ρ :=
   (rfl)
+
+/-- **The character of a tensor product is the product of the characters**, for
+finite-dimensional representations. -/
+@[simp]
+theorem ofCharacter_tprod {V W : Type*} [AddCommGroup V] [Module k V] [FiniteDimensional k V]
+    [AddCommGroup W] [Module k W] [FiniteDimensional k W] (ρ : Representation k G V)
+    (σ : Representation k G W) : ofCharacter (ρ.tprod σ) = ofCharacter ρ * ofCharacter σ := by
+  ext g
+  simp
+
+open CategoryTheory MonoidalCategory in
+/-- **The character of a tensor product in `FDRep` is the product of the characters.** -/
+@[simp]
+theorem ofFDRep_tensor (V W : FDRep k G) : ofFDRep (V ⊗ W) = ofFDRep V * ofFDRep W := by
+  ext g
+  simp
 
 end ClassFunction
 
