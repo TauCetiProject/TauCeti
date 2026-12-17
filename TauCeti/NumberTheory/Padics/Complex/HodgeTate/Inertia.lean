@@ -60,8 +60,8 @@ private theorem scalar_embedding_inv_apply
     let ν := (Units.map (algebraMap K (PadicAlgCl p)).toMonoidHom).comp η.toMonoidHom
     γ (η⁻¹ g : K) = algebraMap (PadicAlgCl p) ℂ_[p] (ν g⁻¹ : PadicAlgCl p) := by
   dsimp only
-  rw [inv_apply, map_inv, MonoidHom.comp_apply, Units.coe_map_inv, RingHom.comp_apply]
-  rfl
+  rw [inv_apply, map_inv, MonoidHom.comp_apply, Units.coe_map_inv, RingHom.comp_apply,
+    RingHom.coe_toMonoidHom, ContinuousMonoidHom.coe_toMonoidHom, MonoidHom.coe_ofClass]
 
 private theorem map_unit_mul_inv {R S : Type*} [CommRing R] [CommRing S]
     (γ : R →+* S) (u : Rˣ) : γ (u : R) * γ ((u⁻¹ : Rˣ) : R) = 1 := by
