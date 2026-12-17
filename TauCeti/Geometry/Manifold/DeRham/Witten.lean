@@ -62,8 +62,8 @@ state of the harmonic oscillator obtained from the Witten Laplacian at a nondege
 * `TauCeti.wittenComplexIso`: multiplication by `e^{t f}` identifies the Witten complex with the
   de Rham complex.
 * `TauCeti.wittenCohomologyIso`: the cohomology of `d_t` is de Rham cohomology.
-* `TauCeti.exists_wittenExtDerivₗ_eq_iff_mem_exactForms`: `α` is `d_t`-exact exactly when
-  `e^{t f} α` is exact.
+* `TauCeti.exists_wittenExtDerivₗ_eq_iff_expSMulEquiv_mem_exactForms`: `α` is `d_t`-exact
+  exactly when `e^{t f} α` is exact.
 * `TauCeti.wittenExtDerivₗ_apply_eq_zero_iff_exists_eq_smul`: on a preconnected manifold,
   `d_t g = 0` exactly when `g` is a constant multiple of `e^{-t f}`.
 * `TauCeti.tsupport_expSMulEquiv`, `TauCeti.tsupport_wittenExtDerivₗ_subset`: multiplication by
@@ -189,7 +189,7 @@ theorem expSMulEquiv_wittenExtDerivₗ (f : C^∞⟮I, M; ℝ⟯) (t : ℝ) (φ 
 
 /-- **Witten-exact forms are the `e^{-t f}`-multiples of exact forms**: a `(k + 1)`-form `α` is
 `d_t g` for some `k`-form `g` exactly when `e^{t f} α` is exact. -/
-theorem exists_wittenExtDerivₗ_eq_iff_mem_exactForms (f : C^∞⟮I, M; ℝ⟯) (t : ℝ)
+theorem exists_wittenExtDerivₗ_eq_iff_expSMulEquiv_mem_exactForms (f : C^∞⟮I, M; ℝ⟯) (t : ℝ)
     (α : SmoothForm I M ℝ (k + 1)) :
     (∃ g, wittenExtDerivₗ f t k g = α) ↔ expSMulEquiv (k + 1) f t α ∈ exactForms I M (k + 1) := by
   rw [exactForms_succ]

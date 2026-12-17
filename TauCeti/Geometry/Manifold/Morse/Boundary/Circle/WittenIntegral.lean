@@ -58,8 +58,9 @@ with values in the integral Morse cochains `Hom_ℤ(CM_k(f; ℤ), ℝ)` of index
   when its value `ε₀ b(p₀) + ε₁ b(p₁)` on the fundamental cycle vanishes, and for `b = I_t α` this
   value is the integral of `e^{t f} α` over the circle, as the two unstable arcs tile it
   (`AddCircle.pathIntegral_coe_add_period_eq_integralTopForm`). The form `α` is `d_t`-exact
-  exactly when `e^{t f} α` is exact (`TauCeti.exists_wittenExtDerivₗ_eq_iff_mem_exactForms`), and
-  a top form on the circle is exact exactly when its integral vanishes
+  exactly when `e^{t f} α` is exact
+  (`TauCeti.exists_wittenExtDerivₗ_eq_iff_expSMulEquiv_mem_exactForms`), and a top form on the
+  circle is exact exactly when its integral vanishes
   (`TauCeti.mem_exactForms_iff_integralTopForm_eq_zero`).
 * **Degree zero.** The integral of a function `g` with `d_t g = 0` is a cocycle
   (`wittenIntegralZero_comp_signedMorseBoundaryAt_eq_zero_circleCosTwo`); it vanishes only for
@@ -244,7 +245,7 @@ theorem exists_wittenExtDerivₗ_eq_iff_exists_circleCosTwoWittenIntegralOne_eq_
     (α : SmoothForm 𝓘(ℝ) (AddCircle (2 * π)) ℝ 1) :
     (∃ g, wittenExtDerivₗ (circleCosTwoSmooth δ r) t 0 g = α) ↔
       ∃ a, hX.circleCosTwoWittenIntegralOne 𝔬 t α = a ∘ₗ hX.signedMorseBoundaryAt 𝔬 hf ℤ 0 := by
-  rw [exists_wittenExtDerivₗ_eq_iff_mem_exactForms,
+  rw [exists_wittenExtDerivₗ_eq_iff_expSMulEquiv_mem_exactForms,
     mem_exactForms_iff_integralTopForm_eq_zero (AddCircle.orientation (2 * π)),
     exists_eq_comp_signedMorseBoundaryAt_iff_sum_eq_zero_circleCosTwo hδ hX 𝔬 _ hf,
     sum_fundamentalSign_mul_circleCosTwoWittenIntegralOne hδ]
