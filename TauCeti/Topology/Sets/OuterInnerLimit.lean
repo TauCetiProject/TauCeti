@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.ClusterPt
 public import Mathlib.Topology.Separation.Regular
 public import TauCeti.Topology.Sets.KuratowskiLimit
+import TauCeti.Logic.Function.Extend
 import TauCeti.Order.Filter.Cofinite.Basic
 
 /-!
@@ -273,23 +274,10 @@ theorem mem_of_mem_outerLimit_inter_preimage [(𝓝 x).IsCountablyGenerated]
   obtain ⟨φ, hφ, u, hu, hux⟩ := mem_outerLimit_iff_exists_seq.1 h
   -- Fill the gaps between the selected indices with an approximating sequence from the domains.
   obtain ⟨v, hv, hvx⟩ := exists_seq_of_mem_innerLimit hne hx
-  have hw (n : ℕ) : Function.extend φ u v n ∈ A n := by
-    by_cases hn : ∃ k, φ k = n
-    · obtain ⟨k, rfl⟩ := hn
-      rw [hφ.injective.extend_apply]
-      exact (hu k).1
-    · rw [Function.extend_apply' _ _ _ hn]
-      exact hv n
+  have hw := Function.extend_mem φ (fun k ↦ (hu k).1) hv
   have hwx : Tendsto (Function.extend φ u v) atTop (𝓝 x) := by
-    have he : Tendsto (Function.extend φ u fun _ ↦ x) atTop (𝓝 x) := by
-      rw [← Nat.cofinite_eq_atTop] at hux ⊢
-      exact hux.extend_cofinite φ (pure_le_nhds _)
-    refine tendsto_def.2 fun U hU ↦ ?_
-    filter_upwards [tendsto_def.1 he U hU, tendsto_def.1 hvx U hU] with n hu' hv'
-    by_cases hn : ∃ k, φ k = n
-    · obtain ⟨k, rfl⟩ := hn
-      simpa only [mem_preimage, hφ.injective.extend_apply] using hu'
-    · rwa [mem_preimage, Function.extend_apply' _ _ _ hn]
+    rw [← Nat.cofinite_eq_atTop] at hux hvx ⊢
+    exact hux.extend_cofinite_of_tendsto φ hvx
   refine hB.mem_of_tendsto ((hg _ hw hwx).comp hφ.tendsto_atTop) (.of_forall fun k ↦ ?_)
   rw [Function.comp_apply, hφ.injective.extend_apply]
   exact (hu k).2

@@ -70,7 +70,7 @@ theorem tendstoInOuterDistribution_functional_delta_method (hr : Tendsto r atTop
       (hsub hx) (fun n ↦ hu (n + k))
     simpa only [g, Function.comp_apply, inv_inv, sub_self] using
       hd.sub ((φ'.continuous.tendsto x).comp hv)
-  have hzero := (h.aemeasurable_and_comp_of_tendsto hA hS hL (g := g) (f := fun _ ↦ 0) hg).2
+  have hzero := h.comp_of_tendsto hA hS hL (g := g) (f := fun _ ↦ 0) hg
   rw [Measure.map_const, measure_univ, one_smul, tendstoInOuterDistribution_dirac_iff] at hzero
   have heq (n : ℕ) (ω : Ω n) : g n (r n • (T n ω - θ)) =
       r n • (φ (T n ω) - φ θ) - φ' (r n • (T n ω - θ)) := by

@@ -60,6 +60,8 @@ probability does not change the weak limit.
   sets with outer probabilities, by open sets with inner probabilities, and by bounded Lipschitz
   functions.
 * `TauCeti.TendstoInOuterDistribution.of_tendstoInProbability_dist`: Slutsky's lemma.
+* `TauCeti.tendstoInOuterDistribution_dirac_iff` characterizes convergence to a point mass by
+  convergence in outer probability.
 * `TauCeti.TendstoInOuterDistribution.isAsymptoticallyTight`: a sequence converging weakly to a
   tight limit is asymptotically tight.
 
@@ -436,6 +438,25 @@ theorem TendstoInOuterDistribution.of_tendstoInProbability_dist [PseudoMetricSpa
         abs_outerIntegral_sub_outerIntegral_le_of_lipschitzWith f hK (X i) (Y i) hη.le
     _ < ε / 2 + ε / 2 := add_lt_add hKη hi
     _ = ε := add_halves ε
+
+/-- Outer weak convergence to a point mass is convergence in outer probability to that point. -/
+theorem tendstoInOuterDistribution_dirac_iff [PseudoMetricSpace E] [OpensMeasurableSpace E]
+    [∀ i, IsProbabilityMeasure (μ i)] {c : E} :
+    TendstoInOuterDistribution X l (Measure.dirac c) μ ↔ TendstoInProbability μ X l c := by
+  constructor
+  · intro h
+    refine tendstoInProbability_iff_dist.2 fun ε hε ↦ ?_
+    have hc : IsClosed {x : E | ε ≤ dist x c} :=
+      isClosed_le continuous_const (continuous_id.dist continuous_const)
+    refine tendsto_of_le_liminf_of_limsup_le zero_le ((h.limsup_measure_preimage_le hc).trans ?_)
+    simp [Measure.dirac_apply' _ hc.measurableSet, hε.not_ge]
+  · intro h
+    have hconst : TendstoInOuterDistribution (fun i (_ : Ω i) ↦ c) l (Measure.dirac c) μ := by
+      refine tendstoInOuterDistribution_iff.2 fun f ↦ ?_
+      rw [integral_dirac' f c f.continuous.stronglyMeasurable]
+      simp [outerIntegral_const, tendsto_const_nhds]
+    apply hconst.of_tendstoInProbability_dist
+    simpa [tendstoInProbability_iff_dist] using h
 
 end PseudoEMetric
 
