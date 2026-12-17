@@ -231,17 +231,22 @@ theorem exp_lt_norm_symm_realChart_cylindricalEndLift_iff (p : PSSPlane) {R : �
   rw [norm_symm_realChart_cylindricalEndLift, Real.exp_lt_exp]
   exact mul_lt_mul_iff_right₀ Real.two_pi_pos
 
-/-- Far out along the end of the positive plane, the points `ℓ(s, 0)` avoid any finite set: their
-norms `exp (2π s)` tend to infinity. -/
-theorem eventually_realChart_positive_cylindricalEndLift_notMem (Z : Finset (ℝ × ℝ)) :
-    ∀ᶠ s in atTop, realChart positive.cylindricalEndLift (s, 0) ∉ Z := by
-  have hexp : Tendsto (fun s : ℝ ↦ Real.exp (2 * π * s)) atTop atTop :=
-    Real.tendsto_exp_atTop.comp (tendsto_id.const_mul_atTop Real.two_pi_pos)
-  filter_upwards [(eventually_all_finset Z).2 fun z _ ↦
-    hexp.eventually_gt_atTop ‖Complex.equivRealProdCLM.symm z‖] with s hs hZ
-  have h := hs _ hZ
-  rw [positive.norm_symm_realChart_cylindricalEndLift, endSign_positive, one_mul] at h
-  exact lt_irrefl _ h
+/-- **The end lift leaves every compact set.** Since `|ℓ(s, t)| = exp (2π s)` for the end lift `ℓ`
+of the positive plane in real coordinates, for every compact subset `K` of the plane there is a
+height beyond which `ℓ` misses `K`. -/
+theorem exists_forall_le_fst_realChart_positive_cylindricalEndLift_notMem (K : Set (ℝ × ℝ))
+    (hK : IsCompact K) :
+    ∃ N, ∀ ζ : ℝ × ℝ, N ≤ ζ.1 → realChart positive.cylindricalEndLift ζ ∉ K := by
+  obtain ⟨M, hM⟩ := (hK.image Complex.equivRealProdCLM.symm.continuous).isBounded.exists_norm_le
+  refine ⟨|M| + 1, fun ζ hζ hmem ↦ ?_⟩
+  have hlt : Real.exp (2 * π * |M|) <
+      ‖Complex.equivRealProdCLM.symm (realChart positive.cylindricalEndLift ζ)‖ := by
+    rw [norm_symm_realChart_cylindricalEndLift, endSign_positive, one_mul, Real.exp_lt_exp]
+    nlinarith [Real.pi_pos]
+  have hle := hM _ (mem_image_of_mem _ hmem)
+  have hexp : |M| < Real.exp (2 * π * |M|) := by
+    nlinarith [Real.add_one_le_exp (2 * π * |M|), abs_nonneg M, Real.two_le_pi]
+  linarith [le_abs_self M]
 
 /-- The point at angle `t` on the circle `s` of the end of the positive plane is the point at angle
 `ε t` on the circle `ε s` of the end of `p`. -/

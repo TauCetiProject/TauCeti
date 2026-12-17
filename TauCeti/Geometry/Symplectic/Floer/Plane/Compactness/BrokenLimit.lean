@@ -251,8 +251,10 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_comp_realChart_po
   -- The chain starts at that orbit, since far out along the end the solutions converge to `v`.
   have hγ0 : γ 0 = fun t ↦ x (p.endSign * t) := by
     refine hstart hψ (v := v) ?_ (p.mem_periodicSolutions_comp_endSign_mul hx) (hvu.tendsto_at 0)
-    filter_upwards [eventually_realChart_positive_cylindricalEndLift_notMem Z] with s hs
-    exact (he.continuous.tendsto _).comp (hpt _ hs)
+    obtain ⟨N, hN⟩ := exists_forall_le_fst_realChart_positive_cylindricalEndLift_notMem (↑Z)
+      Z.finite_toSet.isCompact
+    filter_upwards [eventually_ge_atTop N] with s hs
+    exact (he.continuous.tendsto _).comp (hpt _ (hN (s, 0) hs))
   refine ⟨φ ∘ ψ, hφ.comp hψ, Z, v, μ, hconc, hv, hconv, hpt, hdconv, hvfl, hint, hδμ, hμ, hμE, m,
     fun i n ↦ σ i (ψ n), fun i j hij ↦ (hσ i j hij).comp hψ.tendsto_atTop,
     fun i ↦ (htop i).comp hψ.tendsto_atTop, fun i n ↦ hb i (ψ n), fun i n ↦ hheavy i (ψ n),
