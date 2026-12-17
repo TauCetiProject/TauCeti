@@ -69,8 +69,8 @@ measure of `U(A)` and assemble them column by column.
 * `Matrix.unitaryGroupOf.isLeFiberMeasure_gram_one_submatrix_mconv`: appending one standard basis
   vector to a tuple of standard basis vectors.
 
-* `Matrix.unitaryGroupOf.mconv_le_smul_cayleyMeasure`: completing a tuple by a definite
-  complement gives a convolution bound by Cayley measure.
+* `Matrix.unitaryGroupOf.mconv_le_inv_two_pow_smul_cayleyMeasure`: completing a tuple by a
+  definite complement gives a convolution bound by Cayley measure.
 
 ## Provenance
 
@@ -554,11 +554,11 @@ theorem isLeFiberMeasure_prod_gram_mul_cayleyMeasure [Fintype m] [DecidableEq m]
   simpa only [det_one, eNorm_one, one_pow, mul_one] using
     hlin.trans hgram hJ.continuous_gram
 
-/-- Complete a tuple of coordinate vectors by the remaining columns, on which `J` acts
-as the identity. Convolution with the Cayley measure of the complement costs a factor
-of `2⁻¹` per original column. Normalizing both Cayley measures by the compact volumes
-gives the additional factor `vol U(r) / vol U(b)`. -/
-theorem mconv_le_smul_cayleyMeasure {a b r : ℕ} {J : Matrix (Fin r) (Fin r) ℂ}
+/-- Split the coordinate basis into tuples `E` and `R` with `J R = R`. Suppose the law of
+`g E` under `μ` lies below the Gram fiber at `E`, and `η`-almost every `g` fixes `E`.
+If the law of `g R` under `η` is the image of Cayley measure on `U(b)` under `u ↦ R u`,
+then `μ ∗ₘ η` is bounded by `2⁻ᵃ` times Cayley measure on `U(J)`. -/
+theorem mconv_le_inv_two_pow_smul_cayleyMeasure {a b r : ℕ} {J : Matrix (Fin r) (Fin r) ℂ}
     (hJ : J.IsHermitian) (hJJ : J * J = 1) (e : Fin a ⊕ Fin b ≃ Fin r)
     [MeasurableSpace (unitaryGroupOf J)] [BorelSpace (unitaryGroupOf J)]
     [MeasurableSpace (unitaryGroupOf (1 : Matrix (Fin b) (Fin b) ℂ))]
@@ -577,20 +577,14 @@ theorem mconv_le_smul_cayleyMeasure {a b r : ℕ} {J : Matrix (Fin r) (Fin r) �
       ((2 : ℝ≥0∞) ^ a)⁻¹ • cayleyMeasure J (skewHermitianLebesgue r) := by
   intro E R hJR hfix hact hμ
   have hc : a + b = r := by simpa using Fintype.card_congr e
-  have hcols {k : ℕ} {f : Fin k → Fin r} (hf : Function.Injective f) :
-      let M := (1 : Matrix (Fin r) (Fin r) ℂ).submatrix id f
-      Mᴴ * M = 1 := by
-    intro M
-    rw [conjTranspose_submatrix, conjTranspose_one]
-    exact submatrix_one_mul_submatrix_one ⟨f, hf⟩
-  have hER : Eᴴ * R = 0 := by
-    rw [conjTranspose_submatrix, conjTranspose_one,
-      ← submatrix_mul _ _ _ _ _ Function.bijective_id,
-      Matrix.one_mul]
-    ext i j
-    simp
   have hj : (1 : Matrix (Fin r) (Fin r) ℂ).submatrix id e = fromCols E R :=
     (fromCols_toCols ((1 : Matrix (Fin r) (Fin r) ℂ).submatrix id e)).symm
+  have hsplit : (fromCols E R)ᴴ * fromCols E R = 1 := by
+    rw [← hj, conjTranspose_submatrix, conjTranspose_one]
+    exact submatrix_one_mul_submatrix_one e.toEmbedding
+  rw [conjTranspose_fromCols_eq_fromRows_conjTranspose, fromRows_mul_fromCols,
+    ← fromBlocks_one, fromBlocks_inj] at hsplit
+  obtain ⟨hE, hER, _, hR⟩ := hsplit
   let ν := cayleyMeasure (1 : Matrix (Fin b) (Fin b) ℂ) (skewHermitianLebesgue b)
   have : IsFiniteMeasure ν := ⟨by simp [ν, cayleyMeasure_one_univ]⟩
   have hm : Measurable fun g : unitaryGroupOf J ↦ (g.val : Matrix (Fin r) (Fin r) ℂ) * R :=
@@ -602,20 +596,16 @@ theorem mconv_le_smul_cayleyMeasure {a b r : ℕ} {J : Matrix (Fin r) (Fin r) �
     (η := ((2 : ℝ≥0∞) ^ b)⁻¹ • η) hμ (by
       rw [Measure.map_smul _ hm.aemeasurable, hact,
         ← Measure.map_smul _ (continuous_const.matrix_mul continuous_val).measurable.aemeasurable]
-      exact isLeFiberMeasure_prod_gram_mul_cayleyMeasure hJ hJJ
-        (hcols (e.injective.comp Sum.inl_injective)) (hcols (e.injective.comp Sum.inr_injective))
-        hER hJR (by simpa using hc)) (Measure.ae_smul_measure hfix _)
+      exact isLeFiberMeasure_prod_gram_mul_cayleyMeasure hJ hJJ hE hR hER hJR
+        (by simpa using hc)) (Measure.ae_smul_measure hfix _)
   simp only [Matrix.mul_one] at hb
   have h := le_inv_two_pow_smul_cayleyMeasure_of_isLeFiberMeasure hJ hJJ hb
   rw [Measure.mconv_smul_right] at h
-  have hs := smul_le_smul_left ((2 : ℝ≥0∞) ^ b) h
-  rw [smul_smul, ENNReal.mul_inv_cancel (by positivity) (by finiteness), one_smul,
-    smul_smul] at hs
-  have hpow := ENNReal.pow_sub_mul_inv_pow (a := 2) (by simp) (by simp) (j := a) (K := r) (by omega)
-  have hsub : r - a = b := by omega
-  rw [← ENNReal.inv_pow, ← ENNReal.inv_pow, hsub] at hpow
-  rw [hpow] at hs
-  exact hs
+  have hpow : (2 : ℝ≥0∞) ^ b * (2 ^ r)⁻¹ = (2 ^ a)⁻¹ := by
+    simpa only [← hc, Nat.add_sub_cancel_left, ← ENNReal.inv_pow] using
+      ENNReal.pow_sub_mul_inv_pow two_ne_zero ENNReal.ofNat_ne_top (j := a) (K := r) (by omega)
+  simpa only [smul_smul, ENNReal.mul_inv_cancel (by positivity : (2 : ℝ≥0∞) ^ b ≠ 0)
+    (by finiteness), one_smul, hpow] using smul_le_smul_left ((2 : ℝ≥0∞) ^ b) h
 
 end unitaryGroupOf
 
