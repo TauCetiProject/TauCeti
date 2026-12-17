@@ -16,6 +16,7 @@ public import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.Block
 import TauCeti.Data.Fin.Rev
 import TauCeti.Data.Matrix.ColumnRowPartitioned
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.Logic.Equiv.Sum
 
 /-!
 # The unipotent group of the grades, the Bessel group and its projection to `U(X)`
@@ -638,12 +639,14 @@ theorem _root_.Matrix.UnitaryGroup.splitGramGrading_unitaryGroupEquiv_splitInclu
     (Equiv.sumComm (Fin ϱ) ((X ⊕ Unit) ⊕ Fin ϱ)).trans
       (((Equiv.sumAssoc X Unit (Fin ϱ)).sumCongr (Equiv.refl (Fin ϱ))).trans
         (Equiv.sumAssoc X (Unit ⊕ Fin ϱ) (Fin ϱ)))
+  have he₁_symm : (e₁.symm : _ → _) =
+      (Sum.swap ∘ Sum.map (Equiv.sumAssoc X Unit (Fin ϱ)).symm id) ∘
+        (Equiv.sumAssoc X (Unit ⊕ Fin ϱ) (Fin ϱ)).symm := by
+    ext (x | (u | a) | a) <;> simp [e₁]
   have hM : (fromBlocks (1 : Matrix (Fin ϱ) (Fin ϱ) R) 0 0
       (fromBlocks (fromBlocks H 0 0 (1 : Matrix Unit Unit R)) 0 0 1)).submatrix e₁.symm e₁.symm =
       fromBlocks H 0 0 1 := by
-    rw [show (e₁.symm : _ → _) = (Sum.swap ∘ Sum.map (Equiv.sumAssoc X Unit (Fin ϱ)).symm id) ∘
-        (Equiv.sumAssoc X (Unit ⊕ Fin ϱ) (Fin ϱ)).symm from rfl,
-      ← Matrix.submatrix_submatrix, ← Matrix.submatrix_submatrix,
+    rw [he₁_symm, ← Matrix.submatrix_submatrix, ← Matrix.submatrix_submatrix,
       Matrix.fromBlocks_submatrix_sum_swap_sum_swap, Matrix.fromBlocks_submatrix_sumMap,
       Matrix.submatrix_id_id]
     have hinner := Matrix.fromBlocks_fromBlocks_submatrix_sumAssoc_symm H 0 0
@@ -655,25 +658,14 @@ theorem _root_.Matrix.UnitaryGroup.splitGramGrading_unitaryGroupEquiv_splitInclu
         (1 : Matrix (Unit ⊕ Fin ϱ) (Unit ⊕ Fin ϱ) R) 0 0 0 0 (1 : Matrix (Fin ϱ) (Fin ϱ) R)
   let e₂ : X ⊕ Fin (2 * ϱ + 1) ≃ X ⊕ ((Unit ⊕ Fin ϱ) ⊕ Fin ϱ) := (gradedSplitEquiv X ϱ).trans e₁
   have he₂_inl (x : X) : e₂ (.inl x) = .inl x := by simp [e₂, e₁, gradedSplitEquiv_inl]
-  have he₂_symm_inl (x : X) : e₂.symm (.inl x) = .inl x :=
-    e₂.injective (by rw [Equiv.apply_symm_apply, he₂_inl])
-  let f : Fin (2 * ϱ + 1) ≃ (Unit ⊕ Fin ϱ) ⊕ Fin ϱ :=
-    { toFun a := (e₂ (.inr a)).getRight <| by cases h' : e₂ (.inr a) with
-        | inl x => exact absurd (e₂.injective (h'.trans (he₂_inl x).symm)) Sum.inr_ne_inl
-        | inr _ => rfl
-      invFun b := (e₂.symm (.inr b)).getRight <| by cases h' : e₂.symm (.inr b) with
-        | inl x => exact absurd (e₂.symm.injective (h'.trans (he₂_symm_inl x).symm)) Sum.inr_ne_inl
-        | inr _ => rfl
-      left_inv a := Sum.inr.inj (by rw [Sum.inr_getRight, Sum.inr_getRight, Equiv.symm_apply_apply])
-      right_inv b :=
-        Sum.inr.inj (by rw [Sum.inr_getRight, Sum.inr_getRight, Equiv.apply_symm_apply]) }
-  have he₂_eq : e₁ ∘ gradedSplitEquiv X ϱ = Sum.map id f :=
-    funext fun i ↦ i.casesOn he₂_inl fun _ ↦ (Sum.inr_getRight _ _).symm
   rw [show fromBlocks (1 : Matrix (Fin ϱ) (Fin ϱ) R) 0 0
       (fromBlocks (fromBlocks H 0 0 (1 : Matrix Unit Unit R)) 0 0 1) =
       (fromBlocks H 0 0 1).submatrix e₁ e₁ by
     rw [← hM, Matrix.submatrix_submatrix, Equiv.symm_comp_self, Matrix.submatrix_id_id],
-    Matrix.submatrix_submatrix, he₂_eq, Matrix.fromBlocks_submatrix_sumMap]
+    Matrix.submatrix_submatrix,
+    show e₁ ∘ gradedSplitEquiv X ϱ = Sum.map id (e₂.sumRestrictRight he₂_inl) from
+      e₂.coe_eq_sumMap_sumRestrictRight he₂_inl,
+    Matrix.fromBlocks_submatrix_sumMap]
   simp [H, Matrix.submatrix_one_equiv]
 
 /-- The embedding of `U(X)` as the `X`-block is injective. -/
