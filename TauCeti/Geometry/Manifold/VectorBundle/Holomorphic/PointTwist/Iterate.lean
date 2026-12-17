@@ -21,15 +21,19 @@ twist is applied to `E` itself, and every further one to the core already built,
 stage is again a coordinate core carrying all the bundle instances.
 
 A vector of `E((n + 1) x)` is read as a vector of `E` by `TauCeti.iteratedPointTwistDiv`, the
-composite of the `n + 1` maps `TauCeti.pointTwistDiv`. Off `x` this reading is injective and
-preserves smoothness of sections, and in the charts at `x` it divides coordinates by the
-`(n + 1)`-th power of the centred chart coordinate. So a holomorphic section of `E((n + 1) x)`
-reads as a section of `E` with a pole of order at most `n + 1` at `x`.
+composite of the `n + 1` maps `TauCeti.pointTwistDiv`. Off `x` this reading is bijective on fibres
+and both preserves and reflects regularity of sections. In the charts centred at `x`, it divides
+coordinates by the `(n + 1)`-th power of the centred coordinate away from the centre. Thus a
+holomorphic section of `E((n + 1) x)` reads as a section of `E` with a pole of order at most
+`n + 1` at `x`. Conversely, `TauCeti.iteratedPointTwistOfPole` lifts every such section to
+`E((n + 1) x)` using the extension of its rescaled germ at `x`.
 
 ## Main definitions
 
 * `TauCeti.iteratedPointTwistCore`: the coordinate core of `E((n + 1) x)`.
 * `TauCeti.iteratedPointTwistDiv`: reading a vector of `E((n + 1) x)` as a vector of `E`.
+* `TauCeti.iteratedPointTwistOfPole`: the lift of a section with a pole of order at most
+  `m + 1` at `x` to a section of `E((m + 1) x)`.
 
 ## Main results
 
