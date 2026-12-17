@@ -27,7 +27,11 @@ most `M - 1` and `‖z‖ ≤ r`, the estimates `|(α)ₙ| ≤ (M)ₙ` and, from
 `|1/Γ(β + M + k)| ≤ C/k!` dominate the term of index `M + k` by a constant times the term of
 index `k` of the series with `p` upper parameters `2M` and `q` lower parameters `1` at the point
 `r`. That series converges absolutely for every `r` when `p ≤ q`, and for `r < 1` when
-`p = q + 1`.
+`p = q + 1`. This generalises to all `p` and `q` the in-tree majorant argument for `₀F₁`
+(`Complex.analyticAt_uncurry_regularizedHGFun_zero_singleton`) and the former bespoke proofs for
+`₁F₂(1; b₁, b₂; x)` and Gauss's `₂F₁`, whose joint analyticity
+(`Complex.analyticAt_uncurry_regularizedHGFun_one_pair`,
+`Complex.analyticAt_uncurry_regularizedGaussHGFun`) is now derived from the theorem here.
 
 ## Main results
 
