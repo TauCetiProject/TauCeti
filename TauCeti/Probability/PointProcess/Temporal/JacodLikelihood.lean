@@ -28,8 +28,8 @@ as `0` if it is infinite). If `Q` is s-finite, this mass is `T Q(E)`. The defini
 measure `Q`, but Mathlib's product measure is `0` by convention when `Q` is not s-finite, and then
 `Λ_T = V_T = 0`. Where `Λ_T = ∞` the likelihood is `0`. Suppose now that `Λ_T < ∞`.
 
-* If the events of the path in `(0, T] × E` are finitely many distinct points
-  `(T₁, Z₁), …, (Tₙ, Zₙ)`, each of mass `1`, the singletons of `E` are measurable, and `λ` is
+* If the events of the path in `(0, T] × E` form a finite multiset
+  `(T₁, Z₁), …, (Tₙ, Zₙ)`, with multiplicity, the singletons of `E` are measurable, and `λ` is
   *positive* at each of these events, then `L(T)` is the product of the intensities at the events
   times `exp (-(Λ_T - V_T))` (`TauCeti.jacodLikelihood_eq_prod_mul`). Positivity cannot be dropped:
   in Lean `log 0 = 0`, so an event at which `λ` vanishes contributes the factor `1` to `L(T)`, not
@@ -89,7 +89,7 @@ distribution `Q`, in `ℝ≥0∞`: `exp (∫ log λ dω) · exp (-∫⁻ λ ds Q
 factors are `1`.
 
 The likelihood is `0` on paths where `∫⁻ λ ds Q(dz) = ∞`. Where that integral is finite, the events
-in `(0, T] × E` are finitely many distinct points of mass `1`, and `λ` is positive at each of them,
+in `(0, T] × E` form a finite multiset, and `λ` is positive at each of them,
 it is the product of `λ` over these events times `exp (-((∫⁻ λ ds Q(dz)).toReal - V))` if the
 singletons of `E` are measurable, see `TauCeti.jacodLikelihood_eq_prod_mul`. The positivity is
 needed: since `Real.log 0 = 0`, an event at which `λ` vanishes contributes the factor `1`. -/
@@ -118,17 +118,23 @@ def stoppedIntensity (lam : ℝ≥0 × TemporalPointMeasure E × E → ℝ≥0) 
   if q.1 ≤ T then lam q else 1
 
 /-- Up to time `T` the stopped intensity is `λ`. -/
-theorem stoppedIntensity_of_le {lam : ℝ≥0 × TemporalPointMeasure E × E → ℝ≥0} {T : ℝ≥0}
+@[simp] theorem stoppedIntensity_of_le {lam : ℝ≥0 × TemporalPointMeasure E × E → ℝ≥0} {T : ℝ≥0}
     {q : ℝ≥0 × TemporalPointMeasure E × E} (h : q.1 ≤ T) : stoppedIntensity lam T q = lam q := by
   simp [stoppedIntensity, h]
 
 /-- After time `T` the stopped intensity is `1`. -/
-theorem stoppedIntensity_of_lt {lam : ℝ≥0 × TemporalPointMeasure E × E → ℝ≥0} {T : ℝ≥0}
+@[simp] theorem stoppedIntensity_of_lt {lam : ℝ≥0 × TemporalPointMeasure E × E → ℝ≥0} {T : ℝ≥0}
     {q : ℝ≥0 × TemporalPointMeasure E × E} (h : T < q.1) : stoppedIntensity lam T q = 1 := by
   simp [stoppedIntensity, h.not_ge]
 
 variable {Q : Measure E} {lam : ℝ≥0 × TemporalPointMeasure E × E → ℝ≥0} {T : ℝ≥0}
   {ω : TemporalPointMeasure E}
+
+/-- Jacod's likelihood is finite even when the integrated intensity is infinite. -/
+@[simp] theorem jacodLikelihood_ne_top : jacodLikelihood Q lam T ω ≠ ∞ := by
+  rw [jacodLikelihood_def]
+  exact ENNReal.mul_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top ENNReal.coe_ne_top)
+    ENNReal.ofReal_ne_top
 
 /-- Where the integral of the intensity over `(0, T] × E` is infinite, the likelihood is `0`. -/
 theorem jacodLikelihood_eq_zero_of_lintegral_eq_top
@@ -159,26 +165,31 @@ theorem jacodLikelihood_eq_ofReal_exp
   ring
 
 /-- **The product form of Jacod's likelihood.** If the events of `ω` in `(0, T] × E` are the
-points of a finite set `s`, the intensity is positive at them and its integral over
+elements of a multiset `s`, the intensity is positive at them and its integral over
 `(0, T] × E` is finite, then the likelihood is the product of the intensities at the events
 times `exp (-((∫⁻ λ ds Q(dz)).toReal - V))`, where `V` is the mass of `(0, T] × E` under
 `ds Q(dz)` as a real number (`0` if the mass is infinite). If that mass is finite and `λ` is a.e.
 measurable for `ds Q(dz)` on `(0, T] × E`, the second factor is `exp (-∫∫ (λ - 1) ds Q(dz))`. -/
-theorem jacodLikelihood_eq_prod_mul [MeasurableSingletonClass E] {s : Finset (ℝ≥0 × E)}
-    (hω : (ω : Measure (ℝ≥0 × E)).restrict (Set.Ioc 0 T ×ˢ Set.univ) = ∑ x ∈ s, Measure.dirac x)
+theorem jacodLikelihood_eq_prod_mul [MeasurableSingletonClass E] {s : Multiset (ℝ≥0 × E)}
+    (hω : (ω : Measure (ℝ≥0 × E)).restrict (Set.Ioc 0 T ×ˢ Set.univ) =
+      (s.map Measure.dirac).sum)
     (hpos : ∀ x ∈ s, 0 < lam (x.1, ω, x.2))
     (h : ∫⁻ q in Set.Ioc 0 T ×ˢ Set.univ, lam (q.1, ω, q.2) ∂(nnvolume.prod Q) ≠ ∞) :
-    jacodLikelihood Q lam T ω = (∏ x ∈ s, (lam (x.1, ω, x.2) : ℝ≥0∞)) *
+    jacodLikelihood Q lam T ω = (s.map fun x ↦ (lam (x.1, ω, x.2) : ℝ≥0∞)).prod *
       ENNReal.ofReal (Real.exp
         (-((∫⁻ q in Set.Ioc 0 T ×ˢ Set.univ, lam (q.1, ω, q.2) ∂(nnvolume.prod Q)).toReal -
           ((nnvolume.prod Q) (Set.Ioc 0 T ×ˢ Set.univ)).toReal))) := by
-  rw [jacodLikelihood_eq_ofReal_exp h, hω, Finset.sum_eq_multiset_sum,
-    Multiset.integral_sum_map_dirac s.val _, Finset.sum_map_val, sub_eq_add_neg, Real.exp_add,
-    ENNReal.ofReal_mul (Real.exp_nonneg _), Real.exp_sum,
-    ENNReal.ofReal_prod_of_nonneg fun _ _ ↦ Real.exp_nonneg _]
+  have hprod : Real.exp (s.map fun x ↦ Real.log (lam (x.1, ω, x.2))).sum =
+      ((s.map fun x ↦ lam (x.1, ω, x.2)).prod : ℝ≥0) := by
+    rw [Real.exp_multiset_sum, NNReal.coe_multiset_prod, Multiset.map_map, Multiset.map_map]
+    exact congrArg Multiset.prod (Multiset.map_congr rfl fun x hx ↦
+      Real.exp_log (NNReal.coe_pos.2 (hpos x hx)))
+  rw [jacodLikelihood_eq_ofReal_exp h, hω, Multiset.integral_sum_map_dirac]
+  rw [sub_eq_add_neg, Real.exp_add, ENNReal.ofReal_mul (Real.exp_nonneg _), hprod,
+    ENNReal.ofReal_coe_nnreal]
   congr 1
-  refine Finset.prod_congr rfl fun x hx ↦ ?_
-  rw [Real.exp_log (NNReal.coe_pos.2 (hpos x hx)), ENNReal.ofReal_coe_nnreal]
+  simpa only [Multiset.map_map] using!
+    map_multiset_prod ENNReal.ofNNRealHom (s.map fun x ↦ lam (x.1, ω, x.2))
 
 /-- **The likelihood of a constant intensity.** For a constant intensity `c > 0` and a finite
 mark measure `Q`, the likelihood on `(0, T]` of a path with `n` events there is
@@ -196,13 +207,13 @@ theorem jacodLikelihood_const [IsFiniteMeasure Q] {c : ℝ≥0} (hc : 0 < c) {n 
     ENNReal.mul_ne_top ENNReal.coe_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top
       (measure_ne_top Q univ))
   rw [jacodLikelihood_eq_ofReal_exp (hI ▸ hfin), hI, hV, setIntegral_const, measureReal_def, hn]
-  rw [show (n : ℝ≥0∞).toReal • Real.log c - ((c * (T * Q univ)).toReal - (T * Q univ).toReal) =
-      n * Real.log c + -(((c : ℝ) - 1) * T * Q.real univ) by
-    simp only [ENNReal.toReal_mul, ENNReal.coe_toReal, ENNReal.toReal_natCast, smul_eq_mul,
-      measureReal_def]
-    ring]
-  rw [Real.exp_add, Real.exp_natCast_mul, Real.exp_log (NNReal.coe_pos.2 hc),
-    ENNReal.ofReal_mul (pow_nonneg c.coe_nonneg _), ENNReal.ofReal_pow c.coe_nonneg,
-    ENNReal.ofReal_coe_nnreal]
+  have hpow : (c : ℝ≥0∞) ^ n = ENNReal.ofReal (Real.exp (n * Real.log c)) := by
+    rw [Real.exp_natCast_mul, Real.exp_log (NNReal.coe_pos.2 hc),
+      ENNReal.ofReal_pow c.coe_nonneg, ENNReal.ofReal_coe_nnreal]
+  rw [hpow, ← ENNReal.ofReal_mul (Real.exp_nonneg _), ← Real.exp_add]
+  congr 2
+  simp only [ENNReal.toReal_mul, ENNReal.coe_toReal, ENNReal.toReal_natCast, smul_eq_mul,
+    measureReal_def]
+  ring
 
 end TauCeti
