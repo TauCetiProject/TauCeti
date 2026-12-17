@@ -10,6 +10,7 @@ public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.SpectralSequence.Cla
 public import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.SpectralSequence.Continuation
 import TauCeti.Algebra.Homology.DG.Twisted.RowFinite.ZeroAction
 import TauCeti.Algebra.Homology.HomologySequenceLemmas
+import TauCeti.CategoryTheory.CommSq
 
 /-!
 # The row-finite index spectral sequence is functorial in the DG coefficients
@@ -65,9 +66,12 @@ family it is a morphism between the classical complexes on cohomology
 (`TauCeti.RowFiniteTwistingCocycle.indexCohomologyComplexMap`), and under the identifications
 `TauCeti.RowFiniteTwistingCocycle.indexSpectralSequenceSecondPageXIsoCohomology` the morphism of
 index spectral sequences on the second page is the map it induces on homology
-(`TauCeti.RowFiniteTwistingCocycle.indexSpectralSequenceCoefficientMap_hom_three_f_comp`). For
+(`indexSpectralSequenceCoefficientMap_hom_three_f_comp_secondPageXIsoCohomology_hom`). For
 Brown's model this is the algebraic half of the naturality, in the DG local system `𝓕`, of the
 identification of the second page with the homology of the base with coefficients in `H_*(𝓕)`.
+These proofs follow the continuation-map version for finitely many generators,
+`TauCeti.ContinuationCocycle.indexSpectralSequenceMap_hom_three_f_comp_secondPageXIso_hom`, with
+its first-page and short-complex steps.
 
 ## Main definitions
 
@@ -93,8 +97,8 @@ identification of the second page with the homology of the base with coefficient
 * `TauCeti.RowFiniteTwistingCocycle.indexSpectralSequenceCoefficientMap_hom_two_f_comp`: on the
   first page, the morphism of index spectral sequences is the direct sum of the maps induced on
   the cohomology of the shifted module complexes.
-* `TauCeti.RowFiniteTwistingCocycle.indexSpectralSequenceCoefficientMap_hom_three_f_comp`: on the
-  second page, it is the map induced on homology by `indexCohomologyComplexMap`.
+* `indexSpectralSequenceCoefficientMap_hom_three_f_comp_secondPageXIsoCohomology_hom`:
+  on the second page, it is the map induced on homology by `indexCohomologyComplexMap`.
 
 ## References
 
@@ -514,9 +518,10 @@ private theorem indexCohomologyD_mapRange (f : DGRightModuleHom hM hN) (q : ℤ)
 /-- **The morphism of classical complexes on cohomology of a morphism of DG coefficients**: a
 morphism `f : ℳ → 𝒩` of DG right modules, applied through the induced map
 `f.cohomologyGradingMap k : H^k(ℳ) → H^k(𝒩)` to every value of a finitely supported family, is a
-morphism from `indexCohomologyComplex hM hm k` to `indexCohomologyComplex hN hm k`. On the second
-page it is the morphism of index spectral sequences of `f`
-(`TauCeti.RowFiniteTwistingCocycle.indexSpectralSequenceCoefficientMap_hom_three_f_comp`). -/
+morphism from `indexCohomologyComplex hM hm k` to `indexCohomologyComplex hN hm k`. Under the
+identifications `indexSpectralSequenceSecondPageXIsoCohomology`, the map it induces on homology is
+the morphism of index spectral sequences of `f` on the second page
+(`indexSpectralSequenceCoefficientMap_hom_three_f_comp_secondPageXIsoCohomology_hom`). -/
 noncomputable def indexCohomologyComplexMap (f : DGRightModuleHom hM hN) :
     indexCohomologyComplex hM hm k ⟶ indexCohomologyComplex hN hm k :=
   ChainComplex.ofHom
@@ -626,33 +631,23 @@ private theorem indexSecondPageShortComplexIso_hom_naturality (f : DGRightModule
   -- Each component reduces, through the identifications of the terms of the classical complexes
   -- with direct sums, to the first-page statement
   -- `indexSpectralSequenceCoefficientMap_hom_two_f_comp`.
-  have key : ∀ (q : ℤ) {XM XN : ModuleCat.{max uM uP} R} (φ : XM ⟶ XN)
-      (eM : XM ⟶ (indexClassicalComplex hM hm (a + 2 * b + 1)).X q)
-      (eN : XN ⟶ (indexClassicalComplex hN hm (a + 2 * b + 1)).X q)
-      (FM : XM ⟶ ∐ fun _ : {x : P // ind x = q} ↦
-        (shiftedModuleComplex.{uR, uA, uM, uP} hM q).homology (a + 2 * b + 1 - q))
-      (FN : XN ⟶ ∐ fun _ : {x : P // ind x = q} ↦
-        (shiftedModuleComplex.{uR, uA, uM, uP} hN q).homology (a + 2 * b + 1 - q)),
-      eM ≫ (indexClassicalComplexXIso hM hm (a + 2 * b + 1) q).hom = FM →
-      eN ≫ (indexClassicalComplexXIso hN hm (a + 2 * b + 1) q).hom = FN →
-      φ ≫ FN = FM ≫ (Limits.Sigma.map fun _ ↦ HomologicalComplex.homologyMap
-        (shiftedModuleComplexMap.{uR, uA, uM, uP} hM hN f q) (a + 2 * b + 1 - q)) →
-      φ ≫ eN = eM ≫ (m.indexClassicalComplexMap hM hN hm (a + 2 * b + 1) f).f q := by
-    intro q XM XN φ eM eN FM FN hFM hFN hφ
-    rw [← cancel_mono (indexClassicalComplexXIso hN hm (a + 2 * b + 1) q).hom, Category.assoc,
-      hFN, hφ, ← hFM, Category.assoc, Category.assoc,
-      ← indexClassicalComplexXIso_inv_comp_indexClassicalComplexMap_f, Iso.hom_inv_id_assoc]
   refine ShortComplex.hom_ext _ _ ?_ ?_ ?_
-  · exact key _ _ _ _ _ _ (indexSecondPageShortComplexIso_hom_τ₁ hM hm a b)
+  · exact CommSq.w_of_vert_comp_w_of_iso _ _
+      (m.indexClassicalComplexXIso_inv_comp_indexClassicalComplexMap_f hM hN hm _ f _)
       (indexSecondPageShortComplexIso_hom_τ₁ hN hm a b)
+      (indexSecondPageShortComplexIso_hom_τ₁ hM hm a b)
       (m.indexSpectralSequenceCoefficientMap_hom_two_f_comp hM hN hm f (a - 2, b + 1) (b + 1)
         (b + 1 + 1) rfl rfl _ (by dsimp only; ring))
-  · exact key _ _ _ _ _ _ (indexSecondPageShortComplexIso_hom_τ₂ hM hm a b)
+  · exact CommSq.w_of_vert_comp_w_of_iso _ _
+      (m.indexClassicalComplexXIso_inv_comp_indexClassicalComplexMap_f hM hN hm _ f _)
       (indexSecondPageShortComplexIso_hom_τ₂ hN hm a b)
+      (indexSecondPageShortComplexIso_hom_τ₂ hM hm a b)
       (m.indexSpectralSequenceCoefficientMap_hom_two_f_comp hM hN hm f (a, b) b (b + 1) rfl rfl _
         (by dsimp only; ring))
-  · exact key _ _ _ _ _ _ (indexSecondPageShortComplexIso_hom_τ₃ hM hm a b)
+  · exact CommSq.w_of_vert_comp_w_of_iso _ _
+      (m.indexClassicalComplexXIso_inv_comp_indexClassicalComplexMap_f hM hN hm _ f _)
       (indexSecondPageShortComplexIso_hom_τ₃ hN hm a b)
+      (indexSecondPageShortComplexIso_hom_τ₃ hM hm a b)
       (m.indexSpectralSequenceCoefficientMap_hom_two_f_comp hM hN hm f (a + 2, b - 1) (b - 1) b rfl
         (by dsimp only; ring) _ (by dsimp only; ring))
 
@@ -691,8 +686,8 @@ second pages with the homology of the classical complexes on cohomology, the mor
 spectral sequences of a morphism `f : ℳ → 𝒩` of DG right modules is, at `(a, b)`, the map induced
 on homology in degree `b + 1` by `indexCohomologyComplexMap`, which applies the map
 `H^{a + 2b + 1}(ℳ) → H^{a + 2b + 1}(𝒩)` induced by `f` to every value of a family. -/
-theorem indexSpectralSequenceCoefficientMap_hom_three_f_comp (f : DGRightModuleHom hM hN)
-    (a b : ℤ) :
+theorem indexSpectralSequenceCoefficientMap_hom_three_f_comp_secondPageXIsoCohomology_hom
+    (f : DGRightModuleHom hM hN) (a b : ℤ) :
     ((m.indexSpectralSequenceCoefficientMap hM hN hm f).hom 3).f (a, b) ≫
         (indexSpectralSequenceSecondPageXIsoCohomology hN hm a b).hom =
       (indexSpectralSequenceSecondPageXIsoCohomology hM hm a b).hom ≫
