@@ -258,7 +258,8 @@ theorem _root_.MeasureTheory.Martingale.martingaleOnCover [SigmaFiniteFiltration
 conditions agree. -/
 theorem martingaleOnCover_iff [SigmaFiniteFiltration μ ℱ] (hf : ∀ i, Integrable (f i) μ) :
     MartingaleOnCover f ℱ μ ↔ Martingale f ℱ μ :=
-  ⟨fun h ↦ ⟨h.stronglyAdapted, fun _ j hij ↦ ((h.isRelativeCondExp hij).ae_eq_condExp (hf j)).symm⟩,
+  ⟨fun h ↦ ⟨h.stronglyAdapted, fun {_ j} hij ↦
+      ((h.isRelativeCondExp hij).ae_eq_condExp (hf j)).symm⟩,
     Martingale.martingaleOnCover⟩
 
 /-- On a σ-finite filtration, a martingale on a cover all of whose levels lie below an integrable
@@ -278,7 +279,7 @@ theorem MartingaleOnCover.martingale_indicator [SigmaFiniteFiltration μ ℱ]
     (hf : MartingaleOnCover f ℱ μ) {s : Set Ω} (hs : ∀ i, MeasurableSet[ℱ i] s)
     (hint : ∀ i, IntegrableOn (f i) s μ) :
     Martingale (fun i ↦ s.indicator (f i)) ℱ μ :=
-  ⟨fun i ↦ (hf.stronglyAdapted i).indicator (hs i), fun i _ hij ↦
+  ⟨fun i ↦ (hf.stronglyAdapted i).indicator (hs i), fun {i _} hij ↦
     ((hf.isRelativeCondExp hij).indicator_ae_eq_condExp (hs i) (hint _)).symm⟩
 
 namespace MartingaleOnCover

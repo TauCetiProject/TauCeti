@@ -45,6 +45,9 @@ colimit cocones are invariant under isomorphisms of diagrams
 (`SSet.slice.isLimit_map_iff_of_isIso`, `SSet.coslice.isColimit_map_iff_of_isIso`). In a
 terminal simplicial set, such as `Δ[0]`, every cone is a limit cone and every cocone a colimit
 cocone (`SSet.slice.isLimit_of_isTerminal`, `SSet.coslice.isColimit_of_isTerminal`).
+Restricting cocones along the base `K ⟶ K ⋆ Δ[0]` of a colimit cocone is a trivial fibration
+(`SSet.coslice.IsColimit.rlp_map_inl`), and in a quasicategory so is restricting cocones along
+the apex `Δ[0] ⟶ K ⋆ Δ[0]` (`SSet.coslice.rlp_map_inr_stdSimplex_zero`).
 
 ## References
 
@@ -284,6 +287,43 @@ lemma isColimit_map_iff_isLimit_op {L D : SSet.{u}} {q : L ⟶ D} (i : L ⟶ K) 
     (opSliceIso_inv_comp_map i g h hi hg)
   simp only [NatTrans.comp_app, ConcreteCategory.comp_apply, Iso.hom_inv_id_app_apply] at e
   rw [e, Iso.inv_hom_id_app_apply, opFunctor_map, Equiv.apply_symm_apply]
+
+section RLP
+
+open MorphismProperty
+
+variable {X Y : SSet.{u}}
+
+/-- The lifting property of a coslice map is invariant under equality of its two diagrams. -/
+lemma rlp_map_iff_of_eq {Z D : SSet.{u}} {p p' : Y ⟶ X} {q q' : Z ⟶ D} (i : Z ⟶ Y)
+    (g : X ⟶ D) (hp : p = p') (h : i ≫ p ≫ g = q) (h' : i ≫ p' ≫ g = q') :
+    (monomorphisms SSet.{u}).rlp (map i g h) ↔ (monomorphisms SSet.{u}).rlp (map i g h') := by
+  subst p' q q'
+  rfl
+
+/-- Restricting cocones along the base of a colimit cocone is a trivial fibration. -/
+lemma IsColimit.rlp_map_inl {p : Y ⟶ X} {c : (coslice p) _⦋0⦌} (hc : IsColimit p c) :
+    (monomorphisms SSet.{u}).rlp
+      (map (p := (objEquiv c).val) (q := p) (join.inl Y Δ[0]) (𝟙 X)
+        (by rw [Category.comp_id, (objEquiv c).property])) := by
+  have h := (isInitialVertex_iff_rlp_monomorphisms_π c).1 ((isColimit_iff c).1 hc)
+  rw [← iteratedIso_hom_map_inl, cancel_left_of_respectsIso (monomorphisms SSet.{u}).rlp] at h
+  exact (rlp_map_iff_of_eq _ _ (congrArg Subtype.val (objEquiv_apply c).symm) _ _).1 h
+
+/-- In a quasicategory, restricting cocones along the apex of a cone shape is a trivial
+fibration. -/
+lemma rlp_map_inr_stdSimplex_zero [Quasicategory X] (q : Y.join Δ[0] ⟶ X) :
+    (monomorphisms SSet.{u}).rlp
+      (map (p := q) (q := join.inr Y Δ[0] ≫ q) (join.inr Y Δ[0]) (𝟙 X)
+        (by rw [Category.comp_id])) := by
+  let p := join.inl Y Δ[0] ≫ q
+  let c : Δ[0] ⟶ coslice p := homEquiv.symm ⟨q, rfl⟩
+  have he : (homEquiv c).val = q := by simp only [c, Equiv.apply_symm_apply]
+  have h := rlp_map_of_leftFibration (π p) c (y := c ≫ π p) (Category.id_comp _)
+  rw [← iteratedIso_hom_map_inr, cancel_left_of_respectsIso (monomorphisms SSet.{u}).rlp] at h
+  exact (rlp_map_iff_of_eq _ _ he _ _).1 h
+
+end RLP
 
 end coslice
 

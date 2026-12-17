@@ -119,7 +119,7 @@ private theorem taylorSeriesAt_comp_C : (taylorSeriesAt z).comp C = MvPowerSerie
   rw [RingHom.comp_apply, coeff_taylorSeriesAt, MvPowerSeries.coeff_C]
   simp only [eval_C]
   rw [mvTaylorCoeff_const]
-  simp only [Finsupp.coe_eq_zero]
+  simp only [FunLike.coe_zero_iff]
 
 private theorem taylorSeriesAt_X_sub_C (i : Fin n) :
     taylorSeriesAt z (X i - C (z.val i)) = MvPowerSeries.X i := by

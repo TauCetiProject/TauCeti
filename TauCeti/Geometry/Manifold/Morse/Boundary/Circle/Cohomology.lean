@@ -68,7 +68,7 @@ variable {δ r : ℝ} {X : (x : AddCircle (2 * π)) → TangentSpace 𝓘(ℝ) x
 theorem lapply_circleCosTwoMaxCrit_single_eq_zero (hδ : 0 < δ) {R : Type*} [CommRing R]
     (i : Fin 2) {p : criticalPoints 𝓘(ℝ) (circleCosTwo δ r)}
     (hp : manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) p ≠ 1) :
-    Finsupp.lapply (R := R) (M := R) (circleCosTwoMaxCrit δ r i) (Finsupp.single p 1) = 0 := by
+    FunLike.evalLinearMap R (_ →₀ R) (circleCosTwoMaxCrit δ r i) (Finsupp.single p 1) = 0 := by
   have hne : circleCosTwoMaxCrit δ r i ≠ p := by
     rintro rfl
     exact hp (manifoldMorseIndex_circleCosTwoMaxCrit hδ r i)
@@ -112,14 +112,15 @@ theorem exists_eq_comp_signedMorseBoundary_circleCosTwo (hδ : 0 < δ)
     rwa [Finsupp.smul_single_one, smul_eq_mul] at h
   have hα₀' : σ 0 * a 0 + σ 1 * a 1 = 0 := by
     rwa [hS, map_add, hlin _ (σ 0), hlin _ (σ 1)] at hα₀
-  refine ⟨(a 1 * c 1) • Finsupp.lapply q₀, fun p hp ↦ ?_, Finsupp.lhom_ext fun x b ↦ ?_⟩
+  refine ⟨(a 1 * c 1) • FunLike.evalLinearMap R (_ →₀ R) q₀, fun p hp ↦ ?_,
+    Finsupp.lhom_ext fun x b ↦ ?_⟩
   · have hpq : p ≠ q₀ := by
       rintro rfl
       exact hp (manifoldMorseIndex_circleCosTwoMinCrit hδ r 0)
     simp [hpq]
   obtain ⟨j, rfl | rfl⟩ := exists_eq_circleCosTwoMaxCrit_or_eq_circleCosTwoMinCrit hδ.ne' r x
   · rw [hlin]
-    simp only [LinearMap.comp_apply, LinearMap.smul_apply, Finsupp.lapply_apply,
+    simp only [LinearMap.comp_apply, LinearMap.smul_apply, FunLike.evalLinearMap_apply,
       signedMorseBoundary_single_apply, smul_eq_mul]
     -- The values at `p₀` and `p₁`, with `σ₀ a₀ + σ₁ a₁ = 0` and `σ₀ c₀ + σ₁ c₁ = 0`; `change`
     -- folds the values into the local abbreviations `a` and `c`.
@@ -205,7 +206,7 @@ theorem exists_apply_signedMorseFundamentalChain_eq_one_circleCosTwo (hδ : 0 < 
         manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) p ≠ 1 → u (Finsupp.single p 1) = 0) ∧
       u (hX.signedMorseFundamentalChain 𝔬 oS hf R) = 1 := by
   refine ⟨(hX.fundamentalSign 𝔬 oS (circleCosTwoMaxCrit δ r 0) : R) •
-    Finsupp.lapply (circleCosTwoMaxCrit δ r 0), fun p hp ↦ ?_, ?_⟩
+    FunLike.evalLinearMap R (_ →₀ R) (circleCosTwoMaxCrit δ r 0), fun p hp ↦ ?_, ?_⟩
   · rw [LinearMap.smul_apply, lapply_circleCosTwoMaxCrit_single_eq_zero hδ 0 hp, smul_zero]
   · simp [fundamentalSign_mul_self (manifoldMorseIndex_circleCosTwoMaxCrit_eq_finrank hδ r 0)]
 
