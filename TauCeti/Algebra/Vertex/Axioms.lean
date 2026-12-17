@@ -44,10 +44,8 @@ uses divided powers of `T` instead, so the definition is meant for `ℚ`-algebra
 * `TauCeti.FormalVertexAxioms.factorial_smul_ncoeff_field_apply_vacuum`:
   `k! • a₍₋ₖ₋₁₎|0⟩ = Tᵏ a`, and `TauCeti.FormalVertexAxioms.ncoeff_field_apply_vacuum_neg` its
   form `a₍₋ₖ₋₁₎|0⟩ = Tᵏ a / k!` over `ℚ`, the creation identity `Y(a,z)|0⟩ = e^{zT} a`.
-* `TauCeti.FormalVertexAxioms.eq_of_ncoeff_apply_vacuum_eq`: Goddard's uniqueness theorem, a field
-  local to every `Y(a,z)` is determined by its values on the vacuum.
-* `TauCeti.FormalVertexAxioms.eq_field_of_ncoeff_apply_vacuum_eq`: such a field `B` with
-  `B(z)|0⟩ = Y(b,z)|0⟩` is `Y(b,z)`.
+* `TauCeti.FormalVertexAxioms.eq_field_of_ncoeff_apply_vacuum_eq`: a field `B` local with
+  every `Y(a,z)` and satisfying `B(z)|0⟩ = Y(b,z)|0⟩` is `Y(b,z)`.
 * `TauCeti.FormalVertexAxioms.eq_field_of_lie_translation`: if `V` has unique divisibility, a
   translation covariant field `B` local with every `Y(a,z)` is `Y(B₍₋₁₎|0⟩, z)`.
 
@@ -208,26 +206,13 @@ theorem ncoeff_add_apply_eq_sum {B : VertexOperator R V} {a : V} {N : ℕ}
   · have hj : ij.2 ≠ 0 := fun hj ↦ hne (Prod.ext (by simpa [hj] using mem_antidiagonal.1 hij) hj)
     rw [A.ncoeff_field_apply_vacuum_of_nonneg a _ (by omega), map_zero, smul_zero, smul_zero]
 
-/-- **Goddard's uniqueness theorem.** Two fields that are local to every field `Y(a,z)` of a
-formal vertex algebra and agree on the vacuum are equal. -/
-theorem eq_of_ncoeff_apply_vacuum_eq {B C : VertexOperator R V}
-    (hB : ∀ a, ∃ N, B.IsLocalOfOrder (A.field a) N)
-    (hC : ∀ a, ∃ N, C.IsLocalOfOrder (A.field a) N)
-    (h : ∀ n, (B[[n]]) A.vacuum = (C[[n]]) A.vacuum) : B = C := by
-  refine ext_ncoeff fun n ↦ LinearMap.ext fun a ↦ ?_
-  obtain ⟨N₁, h₁⟩ := hB a
-  obtain ⟨N₂, h₂⟩ := hC a
-  have e : n = n - (max N₁ N₂ : ℕ) + (max N₁ N₂ : ℕ) := by ring
-  rw [e, A.ncoeff_add_apply_eq_sum (h₁.mono (le_max_left N₁ N₂)),
-    A.ncoeff_add_apply_eq_sum (h₂.mono (le_max_right N₁ N₂))]
-  simp only [h]
-
 /-- **Goddard's uniqueness theorem**, field form: a field `B` local to every `Y(a,z)` with
 `B(z)|0⟩ = Y(b,z)|0⟩` is `Y(b,z)`. -/
 theorem eq_field_of_ncoeff_apply_vacuum_eq {B : VertexOperator R V} {b : V}
     (hB : ∀ a, ∃ N, B.IsLocalOfOrder (A.field a) N)
     (h : ∀ n, (B[[n]]) A.vacuum = ((A.field b)[[n]]) A.vacuum) : B = A.field b :=
-  A.eq_of_ncoeff_apply_vacuum_eq hB (A.exists_isLocalOfOrder b) h
+  VertexOperator.eq_of_ncoeff_apply_vacuum_eq A.field A.vacuum
+    A.ncoeff_neg_one_field_apply_vacuum _ _ hB (A.exists_isLocalOfOrder b) h
 
 /-- When `V` has unique divisibility (in particular over any `ℚ`-module), a translation covariant
 field `B` that is local with every field `Y(a,z)` is the field of the state `B₍₋₁₎|0⟩`. -/

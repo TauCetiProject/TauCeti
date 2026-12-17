@@ -251,14 +251,14 @@ theorem norm_eq_of_toDistr_eq_compCLMOfContinuousLinearEquiv {e : E ≃L[ℝ] E}
   rw [← norm_weightedBlocks, ← norm_weightedBlocks]
   refine le_antisymm ?_ ?_
   · -- `v` reads `c u` along `j ↦ j - m` on `{j | m ≤ j}` and vanishes elsewhere.
-    rw [← Real.norm_of_nonneg hc.le, ← norm_smul, ← lp.norm_normSeq,
-      ← lp.norm_normSeq (c • u.weightedBlocks)]
+    rw [← Real.norm_of_nonneg hc.le, ← norm_smul, ← lp.norm_toNorm,
+      ← lp.norm_toNorm (x := c • u.weightedBlocks)]
     refine lp.norm_le_of_forall_eq_indicator_comp (s := {j | m ≤ j}) (g := fun j ↦ j - m)
       (fun j₁ hj₁ j₂ hj₂ h ↦ by simp only [Set.mem_ofPred] at hj₁ hj₂ h; omega) fun j ↦ ?_
     by_cases hj : m ≤ j
     · obtain ⟨k, rfl⟩ : ∃ k, j = k + m := ⟨j - m, by omega⟩
-      simp [lp.normSeq_apply, hblock k, norm_smul, Real.norm_of_nonneg hc.le]
-    · simp [lp.normSeq_apply, Set.indicator_of_notMem (show j ∉ {j | m ≤ j} from hj),
+      simp [hblock k, norm_smul, Real.norm_of_nonneg hc.le]
+    · simp [Set.indicator_of_notMem (show j ∉ {j | m ≤ j} from hj),
         hlow j (by omega)]
   · -- `c u` reads `v` along `k ↦ k + m`.
     rw [← Real.norm_of_nonneg hc.le, ← norm_smul]
