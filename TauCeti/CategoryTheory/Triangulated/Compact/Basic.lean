@@ -9,6 +9,7 @@ public import Mathlib.CategoryTheory.Triangulated.Subcategory
 public import TauCeti.CategoryTheory.Preadditive.Compact
 
 import Mathlib.CategoryTheory.ObjectProperty.FunctorCategory.PreservesLimits
+import TauCeti.CategoryTheory.Limits.Preserves.Shapes.Products
 import TauCeti.CategoryTheory.Triangulated.HomExact
 
 /-!
@@ -58,18 +59,6 @@ open CategoryTheory Limits Opposite Pretriangulated ZeroObject
 universe v v' u u'
 
 namespace TauCeti
-
-/-- A functor preserves all coproducts of shape `Discrete J` once it preserves those that exist:
-a missing coproduct has no colimit cocone to preserve. -/
-private lemma preservesColimitsOfShape_discrete_of_hasCoproduct {S : Type u'} [Category.{v'} S]
-    {D : Type u} [Category.{v} D] {J : Type v} (F : S ⥤ D)
-    (h : ∀ X : J → S, HasCoproduct X → PreservesColimit (Discrete.functor X) F) :
-    PreservesColimitsOfShape (Discrete J) F := by
-  have (X : J → S) : PreservesColimit (Discrete.functor X) F := by
-    by_cases hX : HasCoproduct X
-    · exact h X hX
-    · exact ⟨fun hc ↦ (hX ⟨⟨_, hc⟩⟩).elim⟩
-  exact preservesColimitsOfShape_of_discrete F
 
 section Preadditive
 
