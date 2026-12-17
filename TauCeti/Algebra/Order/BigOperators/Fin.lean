@@ -11,6 +11,7 @@ public import Mathlib.Logic.Equiv.Fin.Basic
 public import Mathlib.Algebra.Order.Monoid.Defs
 public import Mathlib.Algebra.Order.Ring.Defs
 public import TauCeti.Algebra.Order.BigOperators.Ring.Finset
+import TauCeti.Order.Preorder.Finite
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Abel
 public import Mathlib.Algebra.Order.ZeroLEOne
@@ -52,7 +53,8 @@ its last nonzero term and the sum of the preceding weights.
   `∑ₖ r_k ≤ 2^(M−1−i)` (the column bound for inverses of unit lower triangular matrices).
 * `Fin.sum_le_two_mul_of_two_mul_succ_le`: if `0 ≤ rᵢ` and `2 rᵢ₊₁ ≤ rᵢ`, then
   `∑ᵢ rᵢ ≤ 2 r₀`.
-* `Fin.sub_one_mul_sum_Iio_le_sub`: the initial-sum bound from successive ratio inequalities.
+* `Fin.sub_one_mul_sum_Iio_le_sub_of_mul_le`: the initial-sum bound from successive
+  ratio inequalities.
 * `Fin.two_mul_sum_Iio_lt_of_three_le`: ratio at least three implies strict separation.
 * `Fin.eq_of_sum_mul_eq_of_two_mul_sum_Iio_lt`: uniqueness of separated signed sums.
 * `Fin.abs_sum_mul_bounds_of_forall_gt_eq_zero`: bounds around the last nonzero signed term.
@@ -101,7 +103,7 @@ theorem sum_le_two_mul_of_two_mul_succ_le {R : Type*} [NonAssocSemiring R] [Preo
 
 /-- Telescoping the inequalities `B * kᵢ ≤ kᵢ₊₁` bounds an initial sum, retaining the
 initial term. Neither `B` nor the sequence needs to be positive. -/
-theorem sub_one_mul_sum_Iio_le_sub {R : Type*} [NonAssocRing R] [Preorder R]
+theorem sub_one_mul_sum_Iio_le_sub_of_mul_le {R : Type*} [NonAssocRing R] [Preorder R]
     [IsOrderedAddMonoid R] {n : ℕ} (k : Fin (n + 1) → R) {B : R}
     (hB : ∀ i : Fin n, B * k i.castSucc ≤ k i.succ) (j : Fin (n + 1)) :
     (B - 1) * ∑ i ∈ Finset.Iio j, k i ≤ k j - k 0 := by
@@ -143,7 +145,7 @@ theorem two_mul_sum_Iio_lt_of_three_le {R : Type*} [Ring R] [LinearOrder R]
     | succ i ih =>
       exact (mul_pos ((by norm_num : (0 : R) < 3).trans_le hB) ih).trans_le (hlac i)
   intro j
-  have hs := sub_one_mul_sum_Iio_le_sub k hlac j
+  have hs := sub_one_mul_sum_Iio_le_sub_of_mul_le k hlac j
   have hS : 0 ≤ ∑ i ∈ Finset.Iio j, k i :=
     Finset.sum_nonneg fun i _ ↦ (hk i).le
   have h2 : (2 : R) ≤ B - 1 := le_sub_iff_add_le.mpr (by convert hB using 1; norm_num)
@@ -174,23 +176,19 @@ theorem eq_of_sum_mul_eq_of_two_mul_sum_Iio_lt {n : ℕ} {k : Fin n → ℤ}
         Finset.sum_nonneg fun j hj ↦ (ih j (Finset.mem_Iio.mp hj)).le
       linarith [hgap i]
   by_contra hne
-  let s := Finset.univ.filter fun i ↦ ε i ≠ ε' i
-  have hs : s.Nonempty := by
-    obtain ⟨i, hi⟩ := not_forall.mp (fun h ↦ hne (funext h))
-    exact ⟨i, by simp [s, hi]⟩
-  obtain ⟨j, hj, hmax⟩ := s.exists_max_image id hs
-  have hjne : ε j ≠ ε' j := (Finset.mem_filter.mp hj).2
   let c := fun i ↦ ε i - ε' i
+  have hc0 : c ≠ 0 := by
+    intro h
+    apply hne
+    funext i
+    exact sub_eq_zero.mp (congrFun h i)
+  obtain ⟨j, hjne, hz⟩ := TauCeti.exists_ne_zero_forall_gt_eq_zero c hc0
   have hc (i) : |c i| ≤ 2 := (abs_sub _ _).trans (by linarith [hε i, hε' i])
   have hcj : 1 ≤ |c j| := by
-    have : 0 < |c j| := abs_pos.mpr (sub_ne_zero.mpr hjne)
+    have : 0 < |c j| := abs_pos.mpr hjne
     omega
   have hsum := j.sum_eq_add_sum_Iio_of_forall_gt_eq_zero (fun i ↦ c i * k i)
-    (fun i hi ↦ by
-      have he : ε i = ε' i := by
-        by_contra h
-        exact (not_le_of_gt hi) (hmax i (by simp [s, h]))
-      simp [c, he])
+    (fun i hi ↦ by rw [hz i hi, zero_mul])
   have hsum0 : ∑ i, c i * k i = 0 := by
     simpa [c, sub_mul, Finset.sum_sub_distrib] using sub_eq_zero.mpr heq
   have hb : |∑ i ∈ Finset.Iio j, c i * k i| ≤ 2 * ∑ i ∈ Finset.Iio j, k i := by
