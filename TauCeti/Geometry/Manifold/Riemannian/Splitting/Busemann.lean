@@ -59,4 +59,12 @@ theorem norm_mgradient_busemann_eq_one [ProperSpace M]
     have hp : ∀ᶠ r : ℝ in 𝓝[>] 0, r ∈ Ioi 0 := self_mem_nhdsWithin
     exact (hp.mono fun r hr ↦ exists_dist_eq_and_busemann_eq_add hγ x hr).frequently
 
+/-- The gradient of a Busemann function on a proper Riemannian manifold has self inner
+product one at each point where the function is differentiable. -/
+theorem inner_mgradient_busemann_self_eq_one [ProperSpace M]
+    {γ : Ici (0 : ℝ) → M} (hγ : Isometry γ) {x : M}
+    (hf : MDifferentiableAt I 𝓘(ℝ) (busemann γ) x) :
+    inner ℝ (mgradient I (busemann γ) x) (mgradient I (busemann γ) x) = 1 := by
+  rw [real_inner_self_eq_norm_sq, norm_mgradient_busemann_eq_one hγ hf, one_pow]
+
 end TauCeti.Manifold
