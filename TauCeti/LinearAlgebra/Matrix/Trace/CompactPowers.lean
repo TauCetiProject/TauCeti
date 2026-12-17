@@ -20,8 +20,8 @@ import TauCeti.LinearAlgebra.Matrix.OfReal
 
 Suppose that arbitrarily large powers of a real square matrix lie in a fixed compact set.
 Every eigenvalue then has modulus at most one. Hence the absolute trace is at most the
-dimension. Equality of the trace with the dimension forces all eigenvalues to be one.
-A nontrivial unipotent matrix would have a vector whose images grow linearly.
+dimension. If the trace equals the dimension, the matrix is the identity.
+For every matrix `B` with `(M - 1) ^ 2 * B = 0`, we also obtain `(M - 1) * B = 0`.
 -/
 
 public section
@@ -33,6 +33,11 @@ namespace Matrix
 variable {ι : Type*} [Fintype ι] [DecidableEq ι] {M : Matrix ι ι ℝ}
   (h : ∃ K : Set (Matrix ι ι ℝ), IsCompact K ∧ ∃ᶠ n : ℕ in atTop, M ^ n ∈ K)
 
+private theorem mapMatrix_ofRealHom_eq_map (A : Matrix ι ι ℝ) :
+    Complex.ofRealHom.mapMatrix A = A.map ((↑) : ℝ → ℂ) := by
+  ext i j
+  simp [RingHom.mapMatrix_apply]
+
 include h in
 /-- Arbitrarily late returns to a compact set put every complex root of the
 characteristic polynomial in the closed unit disc. -/
@@ -41,7 +46,7 @@ theorem norm_le_one_of_frequently_pow_mem_isCompact_of_mem_roots_charpoly {z : �
   obtain ⟨K, hk, hx⟩ := h
   obtain ⟨v, hv, he⟩ := Matrix.isRoot_charpoly_iff_exists_mulVec_eq_smul.mp
     ((Polynomial.mem_roots (Matrix.charpoly_monic _).ne_zero).mp hz)
-  have hc : Continuous (fun a : Matrix ι ι ℝ ↦ Complex.ofRealHom.mapMatrix a) :=
+  have hc : Continuous (fun a : Matrix ι ι ℝ ↦ a.map ((↑) : ℝ → ℂ)) :=
     continuous_id.matrix_map Complex.continuous_ofReal
   obtain ⟨C, hb⟩ := hk.exists_bound_of_continuousOn
     (hc.matrix_mulVec (continuous_const (y := v))).continuousOn
@@ -49,8 +54,8 @@ theorem norm_le_one_of_frequently_pow_mem_isCompact_of_mem_roots_charpoly {z : �
   obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt (C / ‖v‖) h
   obtain ⟨m, hm, hmn⟩ := (hx.and_eventually (eventually_ge_atTop n)).exists
   have ht := hb _ hm
-  have heq : Complex.ofRealHom.mapMatrix (M ^ m) *ᵥ v = z ^ m • v := by
-    rw [map_pow, RingHom.mapMatrix_apply]
+  have heq : (M ^ m).map ((↑) : ℝ → ℂ) *ᵥ v = z ^ m • v := by
+    rw [← mapMatrix_ofRealHom_eq_map, map_pow, mapMatrix_ofRealHom_eq_map]
     exact Matrix.pow_mulVec_eq_pow_smul he m
   rw [heq, norm_smul, norm_pow] at ht
   exact ((div_lt_iff₀ (norm_pos_iff.mpr hv)).mp
@@ -83,12 +88,13 @@ private theorem unipotent_of_trace (ht : M.trace = (Fintype.card ι : ℝ)) :
     conv_lhs => rw [(IsAlgClosed.splits _).eq_prod_roots_of_monic (Matrix.charpoly_monic _), he]
     simp
   have hinj : Function.Injective (Complex.ofRealHom.mapMatrix (m := ι)) :=
-    Matrix.map_injective Complex.ofReal_injective
+    fun _ _ h ↦ Matrix.map_injective Complex.ofReal_injective
+      (by simpa only [mapMatrix_ofRealHom_eq_map] using h)
   refine ⟨Fintype.card ι, hinj ?_⟩
-  rw [map_pow, map_sub, map_one, map_zero, RingHom.mapMatrix_apply]
+  rw [map_pow, map_sub, map_one, map_zero, mapMatrix_ofRealHom_eq_map]
   have h := Matrix.aeval_self_charpoly A
   rw [hp, map_pow, map_sub, aeval_X, map_one] at h
-  exact h
+  simpa only [A] using h
 
 /-- Compact returns rule out generalized eigenvectors of rank two at one. -/
 theorem sub_one_mul_eq_zero_of_frequently_pow_mem_isCompact_of_sq_mul_eq_zero
@@ -98,11 +104,11 @@ theorem sub_one_mul_eq_zero_of_frequently_pow_mem_isCompact_of_sq_mul_eq_zero
   let D := (M - 1) * B
   have hd : M * D = D := by
     rwa [sq, Matrix.mul_assoc, sub_mul, one_mul, sub_eq_zero] at hb
+  have hB : M * B = D + B := by simp [D, sub_mul]
   have he (n : ℕ) : M ^ n * B = n • D + B := by
     induction n with
     | zero => simp
     | succ n ih =>
-      have hB : M * B = D + B := by simp [D, sub_mul]
       simp only [pow_succ', Matrix.mul_assoc, ih, mul_add, mul_smul_comm, hd, hB, succ_nsmul,
         add_assoc]
   suffices D = 0 by simpa only [D] using this

@@ -47,6 +47,12 @@ theorem divisorConstant_def (T : FrobeniusCycle W R N) (k a r : ℕ) :
     T.divisorConstant k a r =
       N * a * (1 / (T.P : ℝ) ^ (2 * r) + (r : ℝ) ^ 2 / (k * (T.P : ℝ))) := (rfl)
 
+/-- The divisor constant depends only on the cycle power, so postcomposing the letter maps with
+a ring homomorphism leaves it unchanged. -/
+@[simp] theorem map_divisorConstant (T : FrobeniusCycle W R N) {S : Type*} [CommRing S]
+    (f : R →+* S) (k a r : ℕ) : (T.map f).divisorConstant k a r = T.divisorConstant k a r := by
+  simp only [divisorConstant_def, map_P]
+
 /-- The divisor constant vanishes in degree zero. -/
 @[simp] theorem divisorConstant_degree_zero (T : FrobeniusCycle W R N) (k r : ℕ) :
     T.divisorConstant k 0 r = 0 := by simp [divisorConstant_def]

@@ -60,6 +60,8 @@ over `E` into linear factors.
   most `Fintype.card n` distinct characteristic roots.
 * `Matrix.roots_charpoly_map_eq_aroots`: the roots of the characteristic polynomial of the image
   of `A` in a domain `K` are the characteristic roots `A.charpoly.aroots K`.
+* `Matrix.card_roots_charpoly_of_isAlgClosed` — over an algebraically closed field the
+  characteristic polynomial has `Fintype.card n` roots counted with multiplicity.
 * `Matrix.nonempty_roots_charpoly` — a square matrix of positive size over an algebraically closed
   field has a characteristic root.
 * `Matrix.charpoly_roots_filter_ne_zero_mul_eq` — the nonzero characteristic roots of rectangular

@@ -33,6 +33,8 @@ In rank one, the connection on `A` acts along `D` as `D + ω(D)` with `ω(D) = �
 
 * `TauCeti.ModuleConnection.pCurvature_eq_toLin'`: the matrix formula
   `ψ(D) = Γ_p(D) - Γ(D^[p])`.
+* `TauCeti.ModuleConnection.pCurvature_eq_zero_iff_iteratedConnectionMatrix_eq`: `ψ(D) = 0` if
+  and only if `Γ_p(D) = Γ(D^[p])`.
 * `TauCeti.ModuleConnection.pCurvature_eq_mulLeft`: the `p`-curvature of a connection on `A`
   is multiplication by `ω(D) ^ p + D^[p - 1] (ω(D)) - ω(D^[p])`.
 
@@ -104,6 +106,14 @@ theorem pCurvature_eq_toLin' (p : ℕ) [ExpChar A p] (D : Derivation R A A) :
       (D.iteratedConnectionMatrix (c.connectionMatrix D) p - c.connectionMatrix (D.pPow p)) := by
   ext j i
   simp [evalDerivation_pow_apply_single_one]
+
+/-- On the free module `ι → A`, the `p`-curvature along `D` vanishes exactly when
+`Γ_p(D) = Γ(D^[p])`. -/
+theorem pCurvature_eq_zero_iff_iteratedConnectionMatrix_eq (p : ℕ) [ExpChar A p]
+    (D : Derivation R A A) :
+    c.pCurvature p D = 0 ↔
+      D.iteratedConnectionMatrix (c.connectionMatrix D) p = c.connectionMatrix (D.pPow p) := by
+  rw [pCurvature_eq_toLin', LinearEquiv.map_eq_zero_iff, sub_eq_zero]
 
 end Matrix
 

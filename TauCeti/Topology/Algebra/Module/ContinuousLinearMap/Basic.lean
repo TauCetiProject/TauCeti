@@ -40,6 +40,8 @@ then Mathlib's algebraic flip `LinearMap.flip` applies to it.
   for a continuous semilinear equivalence `e`.
 * `ContinuousLinearMap.cancel_right`: precomposition with a surjective continuous semilinear map
   is injective.
+* `Function.Surjective.clm_comp_ne_zero`: precomposition with a surjective continuous semilinear
+  map preserves nonvanishing.
 * `ContinuousLinearMap.range_toLinearMap_eq_bot`: for a surjective scalar ring homomorphism, a
   continuous semilinear map is zero exactly when the submodule range of its underlying semilinear
   map is `⊥`.
@@ -104,6 +106,12 @@ exactly when `f = f'`. This is `LinearMap.cancel_right` for continuous semilinea
 theorem cancel_right {g : M₁ →SL[σ₁₂] M₂} {f f' : M₂ →SL[σ₂₄] M₄}
     (hg : Function.Surjective g) : f.comp g = f'.comp g ↔ f = f' :=
   ⟨fun h ↦ ext <| hg.forall.2 fun x ↦ congr($h x), fun h ↦ h ▸ rfl⟩
+
+/-- A nonzero continuous semilinear map remains nonzero after precomposition with a
+surjective continuous semilinear map. -/
+theorem _root_.Function.Surjective.clm_comp_ne_zero {g : M₁ →SL[σ₁₂] M₂}
+    (hg : Function.Surjective g) {f : M₂ →SL[σ₂₄] M₄} (hf : f ≠ 0) : f.comp g ≠ 0 := by
+  simpa only [zero_comp] using mt (cancel_right (f := f) (f' := 0) hg).mp hf
 
 /-- A continuous semilinear map `f`, along a surjective scalar ring homomorphism `σ₁₂`, is the
 zero map exactly when the submodule range of its underlying semilinear map is `⊥`. Surjectivity of

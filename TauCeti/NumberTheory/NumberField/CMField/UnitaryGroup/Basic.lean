@@ -16,6 +16,7 @@ import TauCeti.Algebra.Star.Unitary.Basic
 import TauCeti.LinearAlgebra.Matrix.Diagonal
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
+import TauCeti.Topology.Instances.Matrix
 
 /-!
 # The adelic unitary groups of a CM field and their levels
@@ -48,10 +49,11 @@ Mathlib's unitary subgroup `unitarySubgroup (GL ι 𝔸ᶠ[E])`, which is `Matri
   of `E⁺` below `w` splits in `E`, these are components at two different places.
 
 For a sign vector `s ∈ {±1}^ι`, used at every infinite place, the **archimedean adelic unitary
-group** is `G_∞(s) = U(diag s)(E_∞)`, which only needs `E` to be an algebraic CM field, and the
-**adelic unitary group** is `G(s) = G_∞(s) × G_f ⊆ GL_n(E_∞) × GL_n(𝔸_f)` (Mathlib's
-`Matrix.GeneralLinearGroup.prodEquiv` identifies `GL_n(E_∞) × GL_n(𝔸_f)` with `GL_n(𝔸)`). Its
-elements are the pairs of matrices preserving the forms `diag(s)` and `1_n`.
+group** is `G_∞(s) = U(diag s)(E_∞)`, which only needs `E` to be an algebraic CM field and is
+locally compact for a number field `E`, and the **adelic unitary group** is
+`G(s) = G_∞(s) × G_f ⊆ GL_n(E_∞) × GL_n(𝔸_f)` (Mathlib's `Matrix.GeneralLinearGroup.prodEquiv`
+identifies `GL_n(E_∞) × GL_n(𝔸_f)` with `GL_n(𝔸)`). Its elements are the pairs of matrices
+preserving the forms `diag(s)` and `1_n`.
 
 The levels index the spaces of automorphic forms on unitary groups over `E` and their Hecke
 operators; `G(s)` acts on the hermitian spaces with an adelic frame
@@ -730,6 +732,12 @@ inside `GL_n(E_∞) × GL_n(𝔸_f) ≅ GL_n(𝔸)`: the adelic matrices preserv
 identifies it with the product of `G_∞(s)` and `G_f`. -/
 abbrev adelicUnitaryGroup (s : ι → ℤˣ) : Subgroup (GL ι (InfiniteAdeleRing E) × GL ι 𝔸ᶠ[E]) :=
   (infiniteAdelicUnitaryGroup E s).prod (finiteAdelicUnitaryGroup E ι)
+
+variable {E} in
+/-- The archimedean adelic unitary group is locally compact, as a closed subset of the matrices over
+`E_∞`. -/
+instance {s : ι → ℤˣ} : LocallyCompactSpace (infiniteAdelicUnitaryGroup E s) :=
+  (unitaryGroupOf.isClosedEmbedding_val (isUnit_diagonal_intCast_units s)).locallyCompactSpace
 
 /-- The finite component `G(s) → G_f`, `(g_∞, g_f) ↦ g_f`. -/
 def adelicUnitaryGroup.finitePart (s : ι → ℤˣ) :

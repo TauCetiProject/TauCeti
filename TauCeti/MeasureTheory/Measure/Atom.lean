@@ -62,6 +62,8 @@ atom while vanishing on every singleton.
   `MeasureTheory.Measure.not_isAtom_of_nullSingletonClass` — a measure on a countably separated
   space with zero mass on every singleton has no finite-mass atoms, and in particular no atoms on
   which the measure is σ-finite;
+* `MeasureTheory.Measure.noAtoms_of_nullSingletonClass` — such a measure has no atoms at all when
+  it is σ-finite;
 * `TauCeti.exists_countable_subset_biUnion_of_le_generateFrom` — if pairwise disjoint
   sets of positive measure, such as atoms, cover the space and generate its σ-algebra, then every
   set of finite measure lies in the union of countably many of them.
@@ -262,6 +264,15 @@ atoms on which the measure is σ-finite. -/
 theorem not_isAtom_of_nullSingletonClass [CountablySeparated X] [NullSingletonClass μ] (s : Set X)
     [SigmaFinite (μ.restrict s)] : ¬ μ.IsAtom s := fun hs ↦
   not_isAtom_of_nullSingletonClass_of_measure_ne_top hs.measure_ne_top hs
+
+/-- A σ-finite measure on a countably separated measurable space with zero mass on every singleton
+has no atoms. For instance, the Lebesgue measure on the unit interval has no atoms.
+
+This is not an instance, for the reason recorded at the converse
+`MeasureTheory.NoAtoms.nullSingletonClass`. -/
+theorem noAtoms_of_nullSingletonClass [CountablySeparated X] [NullSingletonClass μ]
+    [SigmaFinite μ] : NoAtoms μ :=
+  ⟨fun s ↦ not_isAtom_of_nullSingletonClass s⟩
 
 end MeasureTheory.Measure
 
