@@ -99,6 +99,7 @@ variable [Ring H] [Bialgebra R H]
   [AddCommGroup N] [Module R N] [Comodule R H N]
 
 /-- The tensor permutation is natural in the coefficient comodule. -/
+@[simp]
 theorem hochschildCoefficientLastEquiv_cochainsMap (f : Hom R H M N) (n : ℕ)
     (x : hochschildCochains R H M n) :
     hochschildCoefficientLastEquiv.{u, v, v} R H N n (Cohomology.cochainsMap f n x) =
