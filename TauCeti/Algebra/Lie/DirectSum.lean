@@ -83,6 +83,13 @@ theorem lieModuleOf_apply [DecidableEq ι] (i : ι) (x : P i) :
     lieModuleOf R ι L P i x = of P i x :=
   (rfl)
 
+/-- The underlying linear map of a Lie module inclusion is the linear direct-sum inclusion. -/
+@[simp]
+theorem lieModuleOf_toLinearMap [DecidableEq ι] (i : ι) :
+    (lieModuleOf R ι L P i : P i →ₗ[R] ⨁ i, P i) = lof R ι P i := by
+  ext x
+  rw [LieModuleHom.coe_toLinearMap, lieModuleOf_apply, lof_eq_of]
+
 /-- **The inclusion of a summand commutes with the Lie action**: `DirectSum.lof` is the underlying
 linear map of the Lie module morphism `DirectSum.lieModuleOf`. -/
 @[simp]

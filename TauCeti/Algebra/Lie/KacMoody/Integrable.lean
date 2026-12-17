@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Lie.KacMoody.Irreducible
 public import TauCeti.Algebra.Lie.Submodule.LocallyFinite
+public import TauCeti.Algebra.Lie.DirectSum
 import TauCeti.Algebra.Lie.Sl2.WeightString
 
 /-!
@@ -37,6 +38,7 @@ nilpotence of the Chevalley adjoint actions rather than nilpotence on a finite-d
 public section
 
 open LieAlgebra LieModule
+open scoped DirectSum
 
 namespace TauCeti.KacMoody
 
@@ -60,6 +62,87 @@ theorem isIntegrable_iff : IsIntegrable R M ↔
       (∀ i m, ∃ n : ℕ, (toEnd K (PresentedLieAlgebra R) M (positiveGenerator R i) ^ n) m = 0) ∧
       (∀ i m, ∃ n : ℕ, (toEnd K (PresentedLieAlgebra R) M (negativeGenerator R i) ^ n) m = 0) :=
   Iff.rfl
+
+namespace IsIntegrable
+
+/-- Integrability passes to Lie submodules. -/
+theorem lieSubmodule (hM : IsIntegrable R M) (P : LieSubmodule K (PresentedLieAlgebra R) M) :
+    IsIntegrable R P := by
+  refine ⟨P.iSup_kacMoodyWeightSpace_eq_top hM.1, ?_, ?_⟩
+  · intro i m
+    obtain ⟨n, hn⟩ := hM.2.1 i (m : M)
+    exact ⟨n, P.injective_incl (by
+      simpa only [← toEnd_pow_apply_map P.incl, LieSubmodule.incl_apply,
+        Submodule.coe_zero] using hn)⟩
+  · intro i m
+    obtain ⟨n, hn⟩ := hM.2.2 i (m : M)
+    exact ⟨n, P.injective_incl (by
+      simpa only [← toEnd_pow_apply_map P.incl, LieSubmodule.incl_apply,
+        Submodule.coe_zero] using hn)⟩
+
+/-- A module spanned by images of integrable modules is integrable. -/
+theorem of_iSup_range_eq_top {ι : Type*} {V : ι → Type*}
+    [∀ i, AddCommGroup (V i)] [∀ i, Module K (V i)]
+    [∀ i, LieRingModule (PresentedLieAlgebra R) (V i)]
+    [∀ i, LieModule K (PresentedLieAlgebra R) (V i)]
+    (h : ∀ i, IsIntegrable R (V i)) (f : ∀ i, V i →ₗ⁅K,PresentedLieAlgebra R⁆ M)
+    (hf : (⨆ i, LinearMap.range (f i : V i →ₗ[K] M)) = ⊤) : IsIntegrable R M := by
+  have hnil (x : PresentedLieAlgebra R)
+      (hx : ∀ y, ∃ n : ℕ, (ad K (PresentedLieAlgebra R) x ^ n) y = 0)
+      (hv : ∀ i m, ∃ n : ℕ, (toEnd K (PresentedLieAlgebra R) (V i) x ^ n) m = 0)
+      (m : M) : ∃ n : ℕ, (toEnd K (PresentedLieAlgebra R) M x ^ n) m = 0 := by
+    have htop : (locallyNilpotentSubmodule K M x hx).toSubmodule = ⊤ := by
+      apply top_unique
+      rw [← hf]
+      refine iSup_le fun i => ?_
+      rintro _ ⟨v, rfl⟩
+      obtain ⟨n, hn⟩ := hv i v
+      exact mem_locallyNilpotentSubmodule.mpr
+        ⟨n, by simp only [LieModuleHom.coe_toLinearMap, toEnd_pow_apply_map (f i),
+          hn, map_zero]⟩
+    have hm : m ∈ (locallyNilpotentSubmodule K M x hx).toSubmodule := by
+      rw [htop]
+      exact Submodule.mem_top
+    exact mem_locallyNilpotentSubmodule.mp hm
+  refine ⟨?_, fun i => hnil _ (locallyNilpotent_positiveGenerator R i)
+    (fun j => (h j).2.1 i), fun i => hnil _ (locallyNilpotent_negativeGenerator R i)
+    (fun j => (h j).2.2 i)⟩
+  simp only [← iSup_map_weightSpace_eq_of_iSup_range_eq_top f (fun i => (h i).1) hf]
+  exact iSup_iSup_map_weightSpace_eq_top (fun i => (f i : V i →ₗ[K] M))
+    (fun i => (h i).1) hf
+
+/-- A surjective image of an integrable module is integrable. -/
+theorem of_surjective {N : Type*} [AddCommGroup N] [Module K N]
+    [LieRingModule (PresentedLieAlgebra R) N] [LieModule K (PresentedLieAlgebra R) N]
+    (hM : IsIntegrable R M) (f : M →ₗ⁅K,PresentedLieAlgebra R⁆ N)
+    (hf : Function.Surjective f) : IsIntegrable R N :=
+  of_iSup_range_eq_top (ι := Unit) (fun _ => hM) (fun _ => f)
+    (by simpa using LinearMap.range_eq_top.mpr hf)
+
+/-- Integrability passes to quotients by Lie submodules. -/
+theorem quotient (hM : IsIntegrable R M) (P : LieSubmodule K (PresentedLieAlgebra R) M) :
+    IsIntegrable R (M ⧸ P) :=
+  hM.of_surjective (LieSubmodule.Quotient.mk' P) (LieSubmodule.Quotient.surjective_mk' P)
+
+/-- Integrability is invariant under Lie module isomorphisms. -/
+theorem of_equiv {N : Type*} [AddCommGroup N] [Module K N]
+    [LieRingModule (PresentedLieAlgebra R) N] [LieModule K (PresentedLieAlgebra R) N]
+    (hM : IsIntegrable R M) (e : M ≃ₗ⁅K,PresentedLieAlgebra R⁆ N) : IsIntegrable R N :=
+  hM.of_surjective e.toLieModuleHom e.surjective
+
+/-- A direct sum of integrable modules is integrable. -/
+theorem directSum {ι : Type*} {V : ι → Type*}
+    [∀ i, AddCommGroup (V i)] [∀ i, Module K (V i)]
+    [∀ i, LieRingModule (PresentedLieAlgebra R) (V i)]
+    [∀ i, LieModule K (PresentedLieAlgebra R) (V i)] (h : ∀ i, IsIntegrable R (V i)) :
+    IsIntegrable R (⨁ i, V i) := by
+  classical
+  refine of_iSup_range_eq_top h (DirectSum.lieModuleOf K ι (PresentedLieAlgebra R) V) ?_
+  -- Rewrite the Lie inclusion to `lof`, then explicitly unfold `lof` to `DFinsupp.lsingle`.
+  simp only [DirectSum.lieModuleOf_toLinearMap, DirectSum.lof]
+  exact DFinsupp.iSup_range_lsingle
+
+end IsIntegrable
 
 variable {lam : Module.Dual K H} {v : M}
 

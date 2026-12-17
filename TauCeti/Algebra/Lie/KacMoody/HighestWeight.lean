@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.KacMoody.RootSpace
 public import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 
+import TauCeti.Algebra.DirectSum.Internal
 import TauCeti.LinearAlgebra.LinearIndependent.NonnegCombination
 import TauCeti.Algebra.Lie.Weights.Eigenvector
 
@@ -261,6 +262,19 @@ theorem _root_.LieSubmodule.kacMoodyWeightSpace_eq_comap
     weightSpace R P μ = (weightSpace R M μ).comap P.toSubmodule.subtype := by
   ext m
   exact P.coe_mem_kacMoodyWeightSpace_iff.symm
+
+/-- A Lie submodule of a weight module is a weight module. -/
+theorem _root_.LieSubmodule.iSup_kacMoodyWeightSpace_eq_top
+    (P : LieSubmodule K (PresentedLieAlgebra R) M)
+    (hM : (⨆ μ, weightSpace R M μ) = ⊤) : (⨆ μ, weightSpace R P μ) = ⊤ := by
+  classical
+  have hsup : (⨆ μ, P.toSubmodule ⊓ weightSpace R M μ) = P.toSubmodule := by
+    rw [← P.inf_iSup_kacMoodyWeightSpace, hM, inf_top_eq]
+  have hind := (iSupIndep_weightSpace R M).mono fun μ =>
+    (inf_le_right : P.toSubmodule ⊓ weightSpace R M μ ≤ weightSpace R M μ)
+  have h := (DirectSum.isInternal_submodule_comap_subtype hind hsup).submodule_iSup_eq_top
+  simpa only [Submodule.comap_inf, Submodule.comap_subtype_self, top_inf_eq,
+    ← P.kacMoodyWeightSpace_eq_comap] using h
 
 omit [LieRingModule (PresentedLieAlgebra R) M] [LieModule K (PresentedLieAlgebra R) M] in
 /-- If images of weight modules span a module, all their weight-space images together span it. -/

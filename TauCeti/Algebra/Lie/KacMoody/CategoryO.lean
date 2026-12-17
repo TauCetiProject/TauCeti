@@ -5,9 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Lie.DirectSum
+public import TauCeti.Algebra.Lie.DirectSum
 public import TauCeti.Algebra.Lie.KacMoody.Integrable
-import TauCeti.Algebra.DirectSum.Internal
 
 /-!
 # Category O for Kac–Moody algebras
@@ -17,8 +16,9 @@ weights lie in finitely many downward cones for the positive root lattice. The u
 are arbitrary functionals on the full Cartan realization. In particular, affine degree and
 central coordinates are retained, and modules need not be finitely generated.
 
-We prove closure under submodules, quotients and finite direct sums. Every highest-weight module,
-including the Verma module and its simple quotient, belongs to `O`. The integrable part is
+We prove closure under submodules, quotients and finite direct sums over any field. In
+characteristic zero, every highest-weight module, including the Verma module and its simple
+quotient, belongs to `O`. The integrable part is
 specified by combining these conditions with local nilpotence of the simple generators.
 
 This definition differs from the finitely generated BGG category in
@@ -58,7 +58,8 @@ structure IsCategoryO (R : CartanRealization (A.map (Int.cast : ℤ → K)) H) (
 
 namespace IsCategoryO
 
-/-- A highest-weight module belongs to `O`, with its highest weight as a single upper bound. -/
+/-- In characteristic zero, a highest-weight module belongs to `O`, with its highest weight
+as a single upper bound. -/
 theorem of_highestWeight [CharZero K] {lam : Module.Dual K H} {v : M}
     (hv : v ∈ weightSpace R M lam) (hpos : ∀ i, ⁅positiveGenerator R i, v⁆ = 0)
     (hgen : LieSubmodule.lieSpan K (PresentedLieAlgebra R) {v} = ⊤) : IsCategoryO R M where
@@ -72,15 +73,7 @@ theorem of_highestWeight [CharZero K] {lam : Module.Dual K H} {v : M}
 /-- Category `O` is closed under Lie submodules. -/
 theorem lieSubmodule (hM : IsCategoryO R M) (P : LieSubmodule K (PresentedLieAlgebra R) M) :
     IsCategoryO R P where
-  iSup_weightSpace_eq_top := by
-    classical
-    have hsup : (⨆ μ, P.toSubmodule ⊓ weightSpace R M μ) = P.toSubmodule := by
-      rw [← P.inf_iSup_kacMoodyWeightSpace, hM.iSup_weightSpace_eq_top, inf_top_eq]
-    have hind := (iSupIndep_weightSpace R M).mono fun μ =>
-      (inf_le_right : P.toSubmodule ⊓ weightSpace R M μ ≤ weightSpace R M μ)
-    have h := (DirectSum.isInternal_submodule_comap_subtype hind hsup).submodule_iSup_eq_top
-    simpa only [Submodule.comap_inf, Submodule.comap_subtype_self, top_inf_eq,
-      ← P.kacMoodyWeightSpace_eq_comap] using h
+  iSup_weightSpace_eq_top := P.iSup_kacMoodyWeightSpace_eq_top hM.iSup_weightSpace_eq_top
   finiteDimensional_weightSpace := fun μ => by
     let := hM.finiteDimensional_weightSpace μ
     rw [P.kacMoodyWeightSpace_eq_comap]
@@ -133,6 +126,8 @@ theorem directSum {ι : Type*} [Finite ι] {V : ι → Type*}
     IsCategoryO R (⨁ i, V i) := by
   classical
   refine of_iSup_range_eq_top h (DirectSum.lieModuleOf K ι (PresentedLieAlgebra R) V) ?_
+  -- Rewrite the Lie inclusion to `lof`, then explicitly unfold `lof` to `DFinsupp.lsingle`.
+  simp only [DirectSum.lieModuleOf_toLinearMap, DirectSum.lof]
   exact DFinsupp.iSup_range_lsingle
 
 /-- A surjective homomorphism from a module in `O` has target in `O`. -/
@@ -153,14 +148,14 @@ theorem of_equiv (hM : IsCategoryO R M) (e : M ≃ₗ⁅K,PresentedLieAlgebra R�
 
 end IsCategoryO
 
-/-- Every Verma module is an object of Kac's category `O`. -/
+/-- In characteristic zero, every Verma module is an object of Kac's category `O`. -/
 theorem isCategoryO_vermaModule [CharZero K] (lam : Module.Dual K H) :
     IsCategoryO R (VermaModule R lam) :=
   IsCategoryO.of_highestWeight (vermaGenerator_mem_weightSpace R lam)
     (lie_positiveGenerator_vermaGenerator R lam)
     (UniversalEnvelopingAlgebra.lieSpan_cyclicGenerator_eq_top _)
 
-/-- The canonical highest-weight quotient `L(λ)` belongs to category `O`. -/
+/-- In characteristic zero, the canonical highest-weight quotient `L(λ)` belongs to category `O`. -/
 theorem isCategoryO_irreducibleModule [CharZero K] (lam : Module.Dual K H) :
     IsCategoryO R (IrreducibleModule R lam) :=
   IsCategoryO.of_highestWeight (irreducibleGenerator_mem_weightSpace R lam)
@@ -174,8 +169,41 @@ structure IsIntegrableO (R : CartanRealization (A.map (Int.cast : ℤ → K)) H)
   /-- The simple raising and lowering generators act locally nilpotently. -/
   isIntegrable : IsIntegrable R M
 
-/-- The simple highest-weight module belongs to integrable `O` exactly when its highest weight
-is dominant integral. -/
+namespace IsIntegrableO
+
+/-- Integrable category `O` is closed under Lie submodules. -/
+theorem lieSubmodule (hM : IsIntegrableO R M) (P : LieSubmodule K (PresentedLieAlgebra R) M) :
+    IsIntegrableO R P :=
+  ⟨hM.toIsCategoryO.lieSubmodule P, hM.isIntegrable.lieSubmodule P⟩
+
+/-- A surjective image of an integrable object of `O` is an integrable object of `O`. -/
+theorem of_surjective (hM : IsIntegrableO R M) (f : M →ₗ⁅K,PresentedLieAlgebra R⁆ N)
+    (hf : Function.Surjective f) : IsIntegrableO R N :=
+  ⟨hM.toIsCategoryO.of_surjective f hf, hM.isIntegrable.of_surjective f hf⟩
+
+/-- Integrable category `O` is closed under quotients by Lie submodules. -/
+theorem quotient (hM : IsIntegrableO R M) (P : LieSubmodule K (PresentedLieAlgebra R) M) :
+    IsIntegrableO R (M ⧸ P) :=
+  hM.of_surjective (LieSubmodule.Quotient.mk' P) (LieSubmodule.Quotient.surjective_mk' P)
+
+/-- Membership in integrable category `O` is invariant under Lie module isomorphisms. -/
+theorem of_equiv (hM : IsIntegrableO R M) (e : M ≃ₗ⁅K,PresentedLieAlgebra R⁆ N) :
+    IsIntegrableO R N :=
+  hM.of_surjective e.toLieModuleHom e.surjective
+
+/-- Integrable category `O` is closed under finite direct sums. -/
+theorem directSum {ι : Type*} [Finite ι] {V : ι → Type*}
+    [∀ i, AddCommGroup (V i)] [∀ i, Module K (V i)]
+    [∀ i, LieRingModule (PresentedLieAlgebra R) (V i)]
+    [∀ i, LieModule K (PresentedLieAlgebra R) (V i)] (h : ∀ i, IsIntegrableO R (V i)) :
+    IsIntegrableO R (⨁ i, V i) :=
+  ⟨IsCategoryO.directSum (fun i => (h i).toIsCategoryO),
+    IsIntegrable.directSum (fun i => (h i).isIntegrable)⟩
+
+end IsIntegrableO
+
+/-- For a generalized Cartan matrix in characteristic zero, the simple highest-weight module
+belongs to integrable `O` exactly when its highest weight is dominant integral. -/
 theorem isIntegrableO_irreducibleModule_iff [CharZero K] (lam : Module.Dual K H)
     (hdiag : ∀ i, A i i = 2) (hneg : ∀ i j, i ≠ j → A i j ≤ 0)
     (hzero : ∀ i j, A i j = 0 → A j i = 0) :
