@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.AlternatingForm.Complex
+public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Complex.AlternatingForm
 public import TauCeti.Geometry.Manifold.DifferentialForm.Complexification
 public import TauCeti.Geometry.Manifold.Riemannian.AlmostComplex
 
@@ -276,40 +276,12 @@ theorem complexHodgeStar_typeProjection (o : Manifold.Orientation I M (Fin m)) (
     (hJ : ∀ (x : M) (u w : TangentSpace I x), ⟪J x u, J x w⟫ = ⟪u, w⟫) {p q p' q' : ℕ}
     (hpq : p + q = k) (hpq' : p' + q' = l) (h : p + q' = p' + q) (α : SmoothForm I M ℂ k) :
     complexHodgeStar o hkl (J.typeProjection p q α) =
-      J.typeProjection p' q' (complexHodgeStar o hkl α) := by
-  -- Expand `α` into its type components: only the type-`(p,q)` component contributes.
-  conv_rhs => rw [← J.sum_typeProjection α]
-  rw [map_sum, map_sum, Finset.sum_eq_single (p, q)]
-  · exact (((isOfType_complexHodgeStar_iff o hkl hJ hpq hpq' h).2
-      (J.isOfType_typeProjection hpq α)).typeProjection_self).symm
-  · rintro ⟨r, s⟩ hrs hne
-    have hrs' : r + s = k := Finset.mem_antidiagonal.1 hrs
-    -- The star `β` of the type-`(r,s)` component is an eigenvector of the derivation of `J` for
-    -- the eigenvalue `(r - s) i`, while that derivation acts on the type-`(p',q')` component of
-    -- `β` by the different eigenvalue `(p' - q') i`; so that component vanishes.
-    have hβ : J.toEndomorphism.alternatingDerivation
-        (complexHodgeStar o hkl (J.typeProjection r s α)) =
-          (((r : ℂ) - s) * Complex.I) • complexHodgeStar o hkl (J.typeProjection r s α) := by
-      rw [alternatingDerivation_complexHodgeStar o hkl _ (J.inner_apply_left hJ),
-        (isOfType_iff.1 (J.isOfType_typeProjection hrs' α)).2, map_smul]
-    have hne' : ((p' : ℂ) - q') * Complex.I - ((r : ℂ) - s) * Complex.I ≠ 0 := by
-      rw [← sub_mul]
-      refine mul_ne_zero (fun heq ↦ hne ?_) Complex.I_ne_zero
-      have hint : ((p' : ℤ) - q') - (r - s) = 0 := by exact_mod_cast heq
-      ext <;> simp only <;> omega
-    refine Subtype.ext <| funext fun x ↦ ?_
-    have hx := congrArg (fun φ : SmoothForm I M ℂ l ↦
-      (J.toEndomorphism x).typeProjection p' q' (φ.val x)) hβ
-    simp only [ContMDiffSection.coe_alternatingDerivation, smul_toRoughForm, Pi.smul_apply,
-      map_smul,
-      ContinuousLinearMap.typeProjection_alternatingDerivation (fun v ↦ J.apply_apply x v)] at hx
-    have h0 : (((p' : ℂ) - q') * Complex.I - ((r : ℂ) - s) * Complex.I) •
-        (J.toEndomorphism x).typeProjection p' q'
-          ((complexHodgeStar o hkl (J.typeProjection r s α)).val x) = 0 := by
-      rw [sub_smul, hx, sub_self]
-    simpa [SmoothAlmostComplexStructure.coe_typeProjection] using
-      (smul_eq_zero.1 h0).resolve_left hne'
-  · exact fun hn ↦ absurd (Finset.mem_antidiagonal.2 hpq) hn
+      J.typeProjection p' q' (complexHodgeStar o hkl α) :=
+  Subtype.ext <| funext fun x ↦ by
+    let := o.fact_finrank_tangentSpace x
+    simp only [coe_complexHodgeStar_apply, SmoothAlmostComplexStructure.coe_typeProjection]
+    exact (o.orientationAt x).complexFormHodgeStar_typeProjection _ (J.apply_apply x)
+      (J.inner_apply_left hJ x) hpq hpq' h _
 
 /-- **The conjugate Hodge star intertwines the type projections.** For an almost complex structure
 `J` orthogonal for the metric, `barStar` sends the type-`(p,q)` component of a complex-valued
