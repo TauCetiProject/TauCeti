@@ -71,6 +71,10 @@ is `cosh (c ⟪x₀, y⟫ / s²)⁻² • (x₀ ⊗ x₀)`.
 * `TauCeti.Probability.denoiser_multivariateGaussian` and
   `TauCeti.Probability.posteriorCov_multivariateGaussian`: the posterior mean and covariance of a
   Gaussian data law.
+* `TauCeti.Probability.denoiser_zero_signal` and `TauCeti.Probability.posteriorCov_zero_signal`:
+  at signal level `0` the posterior mean and covariance are those of the normalized data measure.
+* `TauCeti.Probability.smoothedDensity_smul_dirac_add_dirac_neg`: the smoothed density of a
+  symmetric two-point law.
 * `TauCeti.Probability.denoiser_smul_dirac_add_dirac_neg`,
   `TauCeti.Probability.posteriorCov_smul_dirac_add_dirac_neg` and
   `TauCeti.Probability.noisyScore_smul_dirac_add_dirac_neg`: the posterior mean, the posterior
@@ -701,6 +705,22 @@ theorem denoiser_zero_signal (μ₀ : Measure (EuclideanSpace ℝ ι)) (hs : s �
   congr 1
   field_simp
 
+/-- At signal level `0` and noise level `s ≠ 0` the posterior covariance is the second moment
+`μ₀(univ)⁻¹ ∫ (x - m) ⊗ (x - m) dμ₀` of the normalized data measure about the denoiser `m`, which
+by `denoiser_zero_signal` is its mean. With totalized conventions both sides vanish when `μ₀` is
+zero or of infinite mass. -/
+theorem posteriorCov_zero_signal (μ₀ : Measure (EuclideanSpace ℝ ι)) (hs : s ≠ 0)
+    (y : EuclideanSpace ℝ ι) :
+    posteriorCov μ₀ 0 s y = (μ₀.real Set.univ)⁻¹ •
+      ∫ x, rankOne ℝ (x - denoiser μ₀ 0 s y) (x - denoiser μ₀ 0 s y) ∂μ₀ := by
+  have hφ : multivariateGaussianPDFReal 0 (s ^ 2 • 1) y ≠ 0 := (multivariateGaussianPDFReal_pos
+    (Matrix.PosDef.one.smul (by positivity : 0 < s ^ 2)).det_pos _ _).ne'
+  simp only [posteriorCov_def, smoothedDensity_apply, zero_smul, sub_zero, integral_const,
+    smul_eq_mul]
+  rw [integral_smul, smul_smul]
+  congr 1
+  field_simp
+
 /-- At noise level `0` the totalized denoiser does not depend on the observation: the Gaussian
 weight at zero covariance is constant. -/
 theorem denoiser_zero_noise (μ₀ : Measure (EuclideanSpace ℝ ι)) (c : ℝ) (y : EuclideanSpace ℝ ι) :
@@ -788,14 +808,8 @@ theorem posteriorCov_multivariateGaussian (m : EuclideanSpace ℝ ι) {S : Matri
     rwa [Matrix.add_mul, Matrix.smul_mul, Matrix.smul_mul, Matrix.one_mul] at h
   rcases eq_or_ne c 0 with rfl | hc
   · -- At signal level `0` the posterior is the prior, whose covariance is `S`.
-    have hp : smoothedDensity (multivariateGaussian m S) 0 s y =
-        multivariateGaussianPDFReal 0 (s ^ 2 • 1) y := by
-      simp [smoothedDensity_apply]
-    have hφ : multivariateGaussianPDFReal 0 (s ^ 2 • 1) y ≠ 0 := (multivariateGaussianPDFReal_pos
-      (Matrix.PosDef.one.smul (by positivity : 0 < s ^ 2)).det_pos _ _).ne'
-    rw [posteriorCov_def, hp, denoiser_multivariateGaussian m hS hs, zero_smul, add_zero]
-    simp only [zero_smul, sub_zero]
-    rw [integral_smul, inv_smul_smul₀ hφ, integral_rankOne_sub_multivariateGaussian m hS,
+    rw [posteriorCov_zero_signal _ hs, denoiser_multivariateGaussian m hS hs, zero_smul, add_zero,
+      probReal_univ, inv_one, one_smul, integral_rankOne_sub_multivariateGaussian m hS,
       ← map_smul, ← Matrix.mul_smul]
     have hinv : ((0 : ℝ) ^ 2 • S + s ^ 2 • 1)⁻¹ = (s ^ 2)⁻¹ • 1 :=
       Matrix.inv_eq_left_inv (by simp [smul_smul, hs2])
@@ -828,6 +842,39 @@ theorem posteriorCov_multivariateGaussian (m : EuclideanSpace ℝ ι) {S : Matri
 
 /-! ### A symmetric two-point law -/
 
+/-- Against the symmetric two-point measure `a • (δ_{x₀} + δ_{-x₀})`, an integral weighted by the
+Gaussian kernel `φ_{s²}(y - c • x)` is `a φ_{s²}(y + c • x₀)` times the combination
+`exp (c ⟪x₀, y⟫ / s²)² • f x₀ + f (-x₀)` of the values at the two atoms. -/
+theorem integral_multivariateGaussianPDFReal_smul_smul_dirac_add_dirac_neg {E : Type*}
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] (a : ℝ≥0∞)
+    (x₀ : EuclideanSpace ℝ ι) (hs : s ≠ 0) (y : EuclideanSpace ℝ ι) (f : EuclideanSpace ℝ ι → E) :
+    ∫ x, multivariateGaussianPDFReal 0 (s ^ 2 • 1) (y - c • x) • f x
+        ∂(a • (Measure.dirac x₀ + Measure.dirac (-x₀))) =
+      (a.toReal * multivariateGaussianPDFReal 0 (s ^ 2 • 1) (y + c • x₀)) •
+        (Real.exp (c * ⟪x₀, y⟫ / s ^ 2) ^ 2 • f x₀ + f (-x₀)) := by
+  have hE := multivariateGaussianPDFReal_zero_smul_one_sub_eq_exp_mul_add
+    (by positivity : 0 < s ^ 2) y (c • x₀)
+  have he : Real.exp (2 * ⟪y, c • x₀⟫ / s ^ 2) = Real.exp (c * ⟪x₀, y⟫ / s ^ 2) ^ 2 := by
+    rw [← Real.exp_natCast_mul, real_inner_smul_right, real_inner_comm]
+    congr 1
+    push_cast
+    ring
+  simp only [integral_smul_measure, integrable_dirac, eNorm_lt_top, integral_add_measure,
+    integral_dirac]
+  rw [smul_neg, sub_neg_eq_add, hE, he]
+  module
+
+/-- The smoothed density of the symmetric two-point measure `a • (δ_{x₀} + δ_{-x₀})` is
+`a φ_{s²}(y + c • x₀) (exp (c ⟪x₀, y⟫ / s²)² + 1)`. -/
+theorem smoothedDensity_smul_dirac_add_dirac_neg (a : ℝ≥0∞) (x₀ : EuclideanSpace ℝ ι)
+    (hs : s ≠ 0) (y : EuclideanSpace ℝ ι) :
+    smoothedDensity (a • (Measure.dirac x₀ + Measure.dirac (-x₀))) c s y =
+      a.toReal * multivariateGaussianPDFReal 0 (s ^ 2 • 1) (y + c • x₀) *
+        (Real.exp (c * ⟪x₀, y⟫ / s ^ 2) ^ 2 + 1) := by
+  simpa only [smoothedDensity_apply, smul_eq_mul, mul_one] using
+    integral_multivariateGaussianPDFReal_smul_smul_dirac_add_dirac_neg (c := c) a x₀ hs y
+      fun _ ↦ (1 : ℝ)
+
 /-- **The denoiser of a symmetric two-point law.** For `μ₀ = a • (δ_{x₀} + δ_{-x₀})` with
 `0 < a < ∞` (the two-point law is `a = 1/2`) and `s ≠ 0`, the posterior mean of `X` given
 `c • X + s • Z = y` is `tanh (c ⟪x₀, y⟫ / s²) • x₀`. -/
@@ -835,23 +882,16 @@ theorem denoiser_smul_dirac_add_dirac_neg {a : ℝ≥0∞} (ha₀ : a ≠ 0) (ha
     (x₀ : EuclideanSpace ℝ ι) (hs : s ≠ 0) (y : EuclideanSpace ℝ ι) :
     denoiser (a • (Measure.dirac x₀ + Measure.dirac (-x₀))) c s y =
       Real.tanh (c * ⟪x₀, y⟫ / s ^ 2) • x₀ := by
-  have hE := multivariateGaussianPDFReal_zero_smul_one_sub_eq_exp_mul_add
-    (by positivity : 0 < s ^ 2) y (c • x₀)
   have hF : 0 < multivariateGaussianPDFReal 0 (s ^ 2 • 1) (y + c • x₀) :=
     multivariateGaussianPDFReal_pos (Matrix.PosDef.one.smul (by positivity : 0 < s ^ 2)).det_pos _ _
   have ha' : a.toReal ≠ 0 := ENNReal.toReal_ne_zero.2 ⟨ha₀, ha⟩
-  rw [denoiser_def, smoothedDensity_apply]
-  simp only [integral_smul_measure, integrable_dirac, eNorm_lt_top, integral_add_measure,
-    integral_dirac]
-  rw [smul_neg, sub_neg_eq_add, hE, smul_neg, ← sub_eq_add_neg,
-    ← sub_smul, smul_smul, smul_smul, smul_eq_mul, real_inner_smul_right, real_inner_comm,
+  rw [denoiser_def, smoothedDensity_smul_dirac_add_dirac_neg a x₀ hs,
+    integral_multivariateGaussianPDFReal_smul_smul_dirac_add_dirac_neg a x₀ hs y (fun x ↦ x),
     Real.tanh_eq, Real.exp_neg]
-  congr 1
-  have he : Real.exp (2 * (c * ⟪x₀, y⟫) / s ^ 2) = Real.exp (c * ⟪x₀, y⟫ / s ^ 2) ^ 2 := by
-    rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
-  rw [he]
   have he₀ := Real.exp_pos (c * ⟪x₀, y⟫ / s ^ 2)
   generalize Real.exp (c * ⟪x₀, y⟫ / s ^ 2) = e at he₀ ⊢
+  rw [show e ^ 2 • x₀ + -x₀ = (e ^ 2 - 1) • x₀ by module, smul_smul, smul_smul]
+  congr 1
   field_simp
 
 /-- **The posterior covariance of a symmetric two-point law.** For `μ₀ = a • (δ_{x₀} + δ_{-x₀})`
@@ -861,8 +901,6 @@ theorem posteriorCov_smul_dirac_add_dirac_neg {a : ℝ≥0∞} (ha₀ : a ≠ 0)
     (x₀ : EuclideanSpace ℝ ι) (hs : s ≠ 0) (y : EuclideanSpace ℝ ι) :
     posteriorCov (a • (Measure.dirac x₀ + Measure.dirac (-x₀))) c s y =
       (Real.cosh (c * ⟪x₀, y⟫ / s ^ 2) ^ 2)⁻¹ • rankOne ℝ x₀ x₀ := by
-  have hE := multivariateGaussianPDFReal_zero_smul_one_sub_eq_exp_mul_add
-    (by positivity : 0 < s ^ 2) y (c • x₀)
   have hF : 0 < multivariateGaussianPDFReal 0 (s ^ 2 • 1) (y + c • x₀) :=
     multivariateGaussianPDFReal_pos (Matrix.PosDef.one.smul (by positivity : 0 < s ^ 2)).det_pos _ _
   have ha' : a.toReal ≠ 0 := ENNReal.toReal_ne_zero.2 ⟨ha₀, ha⟩
@@ -871,16 +909,13 @@ theorem posteriorCov_smul_dirac_add_dirac_neg {a : ℝ≥0∞} (ha₀ : a ≠ 0)
   obtain ⟨t, ht⟩ : ∃ t, Real.tanh (c * ⟪x₀, y⟫ / s ^ 2) = t := ⟨_, rfl⟩
   have h₁ : x₀ - t • x₀ = (1 - t) • x₀ := by module
   have h₂ : -x₀ - t • x₀ = (-1 - t) • x₀ := by module
-  rw [posteriorCov_def, denoiser_smul_dirac_add_dirac_neg ha₀ ha x₀ hs, smoothedDensity_apply]
-  simp only [integral_smul_measure, integrable_dirac, eNorm_lt_top, integral_add_measure,
-    integral_dirac]
-  rw [smul_neg, sub_neg_eq_add, hE, ht, h₁, h₂, hR, hR]
+  rw [posteriorCov_def, denoiser_smul_dirac_add_dirac_neg ha₀ ha x₀ hs, ht,
+    smoothedDensity_smul_dirac_add_dirac_neg a x₀ hs,
+    integral_multivariateGaussianPDFReal_smul_smul_dirac_add_dirac_neg a x₀ hs y
+      fun x ↦ rankOne ℝ (x - t • x₀) (x - t • x₀), h₁, h₂, hR, hR]
   simp only [smul_smul, ← add_smul]
   congr 1
-  rw [← ht, real_inner_smul_right, real_inner_comm, Real.tanh_eq, Real.cosh_eq, Real.exp_neg]
-  have he : Real.exp (2 * (c * ⟪x₀, y⟫) / s ^ 2) = Real.exp (c * ⟪x₀, y⟫ / s ^ 2) ^ 2 := by
-    rw [← Real.exp_natCast_mul]; congr 1; push_cast; ring
-  rw [he, smul_eq_mul]
+  rw [← ht, Real.tanh_eq, Real.cosh_eq, Real.exp_neg]
   have he₀ := Real.exp_pos (c * ⟪x₀, y⟫ / s ^ 2)
   generalize Real.exp (c * ⟪x₀, y⟫ / s ^ 2) = e at he₀ ⊢
   field_simp
