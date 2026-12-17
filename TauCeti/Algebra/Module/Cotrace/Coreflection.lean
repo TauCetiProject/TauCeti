@@ -221,6 +221,20 @@ theorem cotraceHomEquiv_symm_apply (hN : ∀ j (f : N ⟶ E j), f = 0) (g : N �
         ((range_le_cotraceFamily_iff_comp_eq_zero E M N g).2 fun j f ↦ hN j (g ≫ f)) := by
   rfl
 
+/-- The cotrace Hom equivalence is natural in the source orthogonal to the family. -/
+theorem cotraceHomEquiv_naturality_left {N' : ModuleCat.{v} R}
+    (hN : ∀ j (f : N ⟶ E j), f = 0) (hN' : ∀ j (f : N' ⟶ E j), f = 0)
+    (g : N' ⟶ N) (f : N ⟶ cotraceSubmodule E M) :
+    cotraceHomEquiv E M N' hN' (g ≫ f) = g ≫ cotraceHomEquiv E M N hN f := by
+  simp
+
+/-- The cotrace Hom equivalence is natural in the ambient module. -/
+theorem cotraceHomEquiv_naturality_right {M' : ModuleCat.{v} R}
+    (hN : ∀ j (f : N ⟶ E j), f = 0) (f : N ⟶ cotraceSubmodule E M) (g : M ⟶ M') :
+    cotraceHomEquiv E M' N hN (f ≫ cotraceSubmoduleMap E g) =
+      cotraceHomEquiv E M N hN f ≫ g := by
+  simp
+
 /-- The cotrace is the whole module exactly when every map to the family vanishes. -/
 theorem cotraceFamily_eq_top_iff_hom_eq_zero :
     cotraceFamily R (fun j ↦ ↥(E j)) M = ⊤ ↔ ∀ j (f : M ⟶ E j), f = 0 := by
