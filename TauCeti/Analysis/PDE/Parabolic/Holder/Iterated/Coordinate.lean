@@ -272,7 +272,7 @@ private theorem le_two_mul_sum_coordinateTerm
       2 * ∑ w : Fin m → Fin n, coordinateTerm r w f := by
   -- The Hölder constants of the coordinate fields, as nonnegative reals.
   let c : (Fin m → Fin n) → ℝ≥0 := fun w ↦
-    ⟨coordinateHolderConst r w f, coordinateHolderConst_nonneg r w f⟩
+    NNReal.mk (coordinateHolderConst r w f) (coordinateHolderConst_nonneg r w f)
   have hs : 2 * r + m + 1 = k → ∀ x : EuclideanSpace ℝ (Fin n),
       HolderWith (∑ w, c w) ((1 + α) / 2) fun t : Icc a b ↦ mixedDerivL r m f (slabMk x t) := by
     intro h₁ x
@@ -285,7 +285,7 @@ private theorem le_two_mul_sum_coordinateTerm
         (f.timeEHolderNorm_mixedDerivL_lt_top h₁)
     refine (memHolder_timeSlice_of_timeEHolderNorm_lt_top hlt x).holderWith.mono ?_
     rw [← NNReal.coe_le_coe]
-    change _ ≤ coordinateHolderConst r w f
+    simp only [c, NNReal.coe_mk]
     rw [coordinateHolderConst, ite_eq_left h₁, ite_eq_right (by omega), add_zero]
     exact ENNReal.toReal_mono hlt.ne (eHolderNorm_le_timeEHolderNorm _ _ x)
   have hh : 2 * r + m = k → HolderWith (∑ w, c w) α
@@ -300,7 +300,7 @@ private theorem le_two_mul_sum_coordinateTerm
         (eHolderNorm_lt_top.2 (f.memHolder_mixedDerivL h₂)))
     refine hm.holderWith.mono ?_
     rw [← NNReal.coe_le_coe]
-    change _ ≤ coordinateHolderConst r w f
+    simp only [c, NNReal.coe_mk]
     rw [coordinateHolderConst, ite_eq_right (by omega), ite_eq_left h₂, zero_add]
   refine (norm_add_norm_timeSliceL_add_norm_mixedDerivHolderL_le f
     (norm_mixedDerivL_le_sum_norm_coordinateDerivL r m f) hs hh).trans ?_
