@@ -61,6 +61,8 @@ reindexing the three-variable ambient ring as well, along
   the coefficient topology.
 * `MvPowerSeries.subst_rename`: substituting into `rename e p` reindexes the family, i.e. it is
   substituting `g ∘ e` into `p`.
+* `PowerSeries.toMvPowerSeries_subst`: viewing a substitution of one-variable series in a single
+  variable `i` substitutes the series viewed in `i`.
 * `MvPowerSeries.coeff_single_rename`: the coefficient of `rename e p` at the single-variable
   monomial `single (e i) n` is the coefficient of `p` at `single i n`, for any exponent `n`.
 * `PowerSeries.coeff_rename`: renaming the variables of `p` along `e : σ ≃ Unit` gives a
@@ -212,7 +214,7 @@ theorem killCompl_rename_of_disjoint (hdisj : ∀ i j, e₁ i ≠ e₂ j) :
   · obtain ⟨j, hj⟩ := Finsupp.ne_iff.mp hd
     apply coeff_rename_eq_zero_of_apply_ne_zero e₁ a (j := e₂ j)
     · exact fun ⟨k, hk⟩ ↦ hdisj k j hk
-    · simpa only [embDomain_apply_self, Finsupp.zero_apply] using hj
+    · simpa only [embDomain_apply_self, zero_apply] using hj
 
 /-- **Renamings along embeddings with disjoint images agree only on constants**: if
 `rename e₁ a = rename e₂ b` and no `e₁ i` is an `e₂ j`, then `a` is the constant series at its own
@@ -421,6 +423,15 @@ theorem rename_subst (e : τ → υ) [TendstoCofinite e] (p : MvPowerSeries σ R
     rename e (p.subst g) = p.subst (fun i ↦ rename e (g i)) := by
   simpa only [rename_eq_subst, Function.comp_def] using
     (subst_comp_subst_apply hg (HasSubst.X_comp e) p)
+
+/-- Viewing a substitution of one-variable series in the single variable `i` is substituting the
+one-variable series viewed in that variable: `toMvPowerSeries` is a renaming, so this is
+`MvPowerSeries.rename_subst`. -/
+theorem _root_.PowerSeries.toMvPowerSeries_subst (i : τ) (p : MvPowerSeries σ R)
+    {a : σ → PowerSeries R} (ha : HasSubst a) :
+    PowerSeries.toMvPowerSeries i (p.subst a : PowerSeries R) =
+      p.subst fun j ↦ PowerSeries.toMvPowerSeries i (a j) :=
+  rename_subst _ p ha
 
 /-- Reindexing an associative two-variable series from `Unit ⊕ Unit` to `Fin 2` preserves
 associativity in Mathlib's three-variable convention.

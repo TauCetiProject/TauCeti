@@ -41,6 +41,11 @@ theorem coe_expNeg (x : ℝ≥0∞) : (expNeg x : ℝ≥0∞) = EReal.exp (-x.to
 @[simp] theorem expNeg_coe (x : ℝ≥0) : expNeg (x : ℝ≥0∞) = Real.toNNReal (Real.exp (-x)) := by
   simp [expNeg, EReal.coe_nnreal_eq_coe_real, ← EReal.coe_neg, ENNReal.ofReal]
 
+/-- At a nonnegative real argument, the negative exponential agrees with the real formula. -/
+theorem coe_expNeg_ofReal {x : ℝ} (hx : 0 ≤ x) :
+    (expNeg (ENNReal.ofReal x) : ℝ≥0∞) = ENNReal.ofReal (Real.exp (-x)) := by
+  rw [ENNReal.ofReal, expNeg_coe, Real.coe_toNNReal _ hx, ofNNReal_toNNReal]
+
 /-- The negative exponential at zero is one. -/
 @[simp] theorem expNeg_zero : expNeg 0 = 1 := by simp [expNeg]
 

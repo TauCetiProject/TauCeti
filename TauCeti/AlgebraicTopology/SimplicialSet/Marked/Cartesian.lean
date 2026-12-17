@@ -207,15 +207,6 @@ theorem mem_marked_iff_isCartesian_and_map (hp : markedAnodyneExtensions.rlp p)
   obtain ⟨x', f, hf, heq⟩ := (hasLiftingProperty_lastEdgeHornι_zero_iff p).1
     (hp _ (markedAnodyneGenerators_le _ (.lastEdgeHorn 0))) (e.map p.hom) hm
   let q := opFunctor.map p.hom
-  have sq : IsPullback (opFunctorCompOpFunctorIso.hom.app X.toSSet)
-      (opFunctor.map q) p.hom (opFunctorCompOpFunctorIso.hom.app Y.toSSet) :=
-    IsPullback.of_horiz_isIso ⟨(opFunctorCompOpFunctorIso.hom.naturality p.hom).symm⟩
-  have hrev {z : X.toSSet _⦋0⦌} (u : Edge z y) (hu : u.IsCartesian p.hom) :
-      (Edge.opEquiv u).IsCoCartesian q := by
-    rw [Edge.isCoCartesian_iff_isCartesian_opEquiv]
-    exact .of_isPullback sq (hu.of_edge_eq (by
-      rw [Edge.map_edge, Edge.opEquiv_edge, Edge.opEquiv_edge]
-      simp))
   have heq' : q.app _ (Edge.opEquiv e).edge = q.app _ (Edge.opEquiv f).edge := by
     rw [Edge.opEquiv_edge, Edge.opEquiv_edge]
     exact congrArg Y.toSSet.opObjEquiv.symm heq.symm
@@ -226,9 +217,10 @@ theorem mem_marked_iff_isCartesian_and_map (hp : markedAnodyneExtensions.rlp p)
   let F := fiber q (q.app _ y₀)
   have hy₀ : y₀ ∈ F.obj _ := by simp [F]
   have hy₁ : y₁ ∈ F.obj _ := by simpa [F] using hx
-  have h₁ := hrev f (isCartesian_of_mem_marked hp f hf)
+  have h₁ := (Edge.isCartesian_iff_isCoCartesian_opEquiv f p.hom).mp
+    (isCartesian_of_mem_marked hp f hf)
   obtain ⟨g, hg, c, _⟩ := h₁.exists_isEquivalence (y := ⟨y₀, hy₀⟩)
-    (y' := ⟨y₁, hy₁⟩) (hrev e he) heq'
+    (y' := ⟨y₁, hy₁⟩) ((Edge.isCartesian_iff_isCoCartesian_opEquiv e p.hom).mp he) heq'
   let u : Edge y₀ y₁ := g.map F.ι
   let g' : Edge x x' := Edge.opEquiv.symm u
   have hc : (Edge.opEquiv f).CompStruct (Edge.opEquiv g') (Edge.opEquiv e) := by

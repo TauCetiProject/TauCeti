@@ -5,10 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.RingTheory.Polynomial.Basic
-public import TauCeti.Algebra.Polynomial.BigOperators
-public import Mathlib.RingTheory.MvPolynomial.Homogeneous
 public import TauCeti.Algebra.MvPolynomial.PDeriv
+public import TauCeti.RingTheory.MvPolynomial.Evaluation.Curve
 import Mathlib.Algebra.MvPolynomial.Funext
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
 
@@ -111,13 +109,10 @@ theorem natDegree_eval₂_C_add_C_mul_X_le (p : MvPolynomial σ R) (f : R →+* 
     (eval₂Hom (Polynomial.C.comp f)
       (fun i ↦ Polynomial.C (a i) + Polynomial.C (v i) * Polynomial.X) p).natDegree ≤
         p.totalDegree := by
-  simpa only [aeval_def, Polynomial.algebraMap_eq, eval₂_map, coe_eval₂Hom, mul_one] using
-    aeval_natDegree_le (map f p)
-      (by classical exact Finset.sup_mono (support_map_subset f p))
-      (fun i ↦ Polynomial.C (a i) + Polynomial.C (v i) * Polynomial.X)
-      (n := 1) (fun i ↦ by
-        simpa only [add_comm] using
-          (Polynomial.natDegree_linear_le (a := v i) (b := a i)))
+  simpa only [mul_one] using p.natDegree_eval₂Hom_C_comp_le f
+    (fun i ↦ Polynomial.C (a i) + Polynomial.C (v i) * Polynomial.X)
+    (d := 1) (fun i ↦ by simpa only [add_comm] using
+      (Polynomial.natDegree_linear_le (a := v i) (b := a i)))
 
 /-- At any degree bounding the total degree, an affine line restriction has coefficient equal
 to the homogeneous component evaluated at its direction. The starting point does not enter. -/
@@ -126,31 +121,14 @@ theorem coeff_eval₂_C_add_C_mul_X_of_totalDegree_le (p : MvPolynomial σ R)
     (eval₂Hom (Polynomial.C.comp f)
       (fun i ↦ Polynomial.C (a i) + Polynomial.C (v i) * Polynomial.X) p).coeff n =
         eval₂ f v (homogeneousComponent n p) := by
-  classical
-  conv_lhs => rw [p.as_sum, map_sum, Polynomial.finsetSum_coeff]
-  conv_rhs => rw [p.as_sum, map_sum, eval₂_sum]
-  refine Finset.sum_congr rfl fun d hd ↦ ?_
-  have hdn : d.degree ≤ n := (le_totalDegree hd).trans hn
-  by_cases heq : d.degree = n
-  · rw [homogeneousComponent_of_mem (isHomogeneous_monomial _ rfl), ite_eq_left heq.symm,
-      eval₂Hom_monomial, RingHom.comp_apply, Polynomial.coeff_C_mul, eval₂_monomial, ← heq]
-    congr 1
-    rw [Finsupp.degree_apply, Finsupp.prod,
-      Polynomial.coeff_prod_sum_eq_of_natDegree_le]
-    · apply Finset.prod_congr rfl
-      intro i _
-      simpa [add_comm] using (Polynomial.coeff_pow_of_natDegree_le (m := d i)
-        (Polynomial.natDegree_linear_le (a := v i) (b := a i)))
-    · intro i _
-      exact Polynomial.natDegree_pow_le.trans (by
-        simpa only [add_comm, mul_one] using
-          Nat.mul_le_mul_left (d i)
-            (Polynomial.natDegree_linear_le (a := v i) (b := a i)))
-  · rw [homogeneousComponent_of_mem (isHomogeneous_monomial _ rfl), ite_eq_right (Ne.symm heq),
-      eval₂_zero]
-    exact Polynomial.coeff_eq_zero_of_natDegree_lt
-      ((natDegree_eval₂_C_add_C_mul_X_le (monomial d (p.coeff d)) f a v).trans_lt
-        ((totalDegree_monomial_le _ _).trans_lt (lt_of_le_of_ne hdn heq)))
+  have h := p.coeff_eval₂Hom_C_comp_of_totalDegree_le f
+    (fun i ↦ Polynomial.C (a i) + Polynomial.C (v i) * Polynomial.X)
+    (d := 1) (fun i ↦ by simpa only [add_comm] using
+      (Polynomial.natDegree_linear_le (a := v i) (b := a i))) Nat.one_pos hn
+  rw [mul_one] at h
+  refine h.trans (congrArg (fun w ↦ eval₂ f w (homogeneousComponent n p)) ?_)
+  funext i
+  simp
 
 /-- The restriction of a polynomial homogeneous of degree `m` to an affine line has degree at
 most `m`. -/

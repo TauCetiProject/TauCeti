@@ -7,12 +7,16 @@ module
 
 public import TauCeti.FieldTheory.RealClosure.IVT
 public import TauCeti.Algebra.Polynomial.Eval.OneSided
+import TauCeti.Algebra.Polynomial.Eval.Infinity
 public import Mathlib.Basic.Sign.Basic
 import TauCeti.Data.Finset.Jumps
 
 /-! # Polynomial signs between roots in a real closed field
 
-Signs are constant on root-free intervals. Up to the next root on either side of a point,
+Signs are constant on root-free intervals, so a polynomial without roots has the sign of its
+leading coefficient everywhere. A polynomial without roots in `Set.Ici b` has at `b` the sign
+of its leading coefficient, and one without roots in `Set.Iic b` has at `b` the sign of
+`leadingCoeff * (-1) ^ natDegree`. Up to the next root on either side of a point,
 a polynomial has the algebraic one-sided signs `derivSignLeft` and `derivSignRight` of that point.
 Consequently a polynomial changes sign across an isolated root exactly when the root has odd
 multiplicity, and at a simple root the signs on either side are determined by the sign of the
@@ -68,6 +72,31 @@ theorem sign_eval_eq_derivSignLeft (p : R[X]) {a r : R} (har : a < r)
   rw [← hL x ⟨(le_max_left _ _).trans_lt hx, hxr⟩]
   exact p.sign_eval_const ((le_max_right _ _).trans_lt hx).le
     fun y hy => hz y ⟨hy.1, hy.2.trans_lt hxr⟩
+
+/-- A polynomial without roots in `Set.Ici b` has at `b` the sign of its leading coefficient. -/
+theorem sign_eval_eq_sign_leadingCoeff_of_forall_mem_Ici (p : R[X]) {b : R}
+    (hp : ∀ x ∈ Set.Ici b, p.eval x ≠ 0) :
+    SignType.sign (p.eval b) = SignType.sign p.leadingCoeff := by
+  obtain ⟨B, hB⟩ := p.exists_sign_atTop
+  rw [p.sign_eval_const ((le_max_left b B).trans (lt_add_one _).le)
+      fun x hx => hp x (Set.mem_Ici.mpr hx.1),
+    hB _ ((le_max_right b B).trans_lt (lt_add_one _))]
+
+/-- A polynomial without roots has the sign of its leading coefficient everywhere. -/
+theorem sign_eval_eq_sign_leadingCoeff_of_forall_eval_ne_zero (p : R[X])
+    (hp : ∀ x, p.eval x ≠ 0) (x : R) :
+    SignType.sign (p.eval x) = SignType.sign p.leadingCoeff :=
+  p.sign_eval_eq_sign_leadingCoeff_of_forall_mem_Ici fun y _ => hp y
+
+/-- A polynomial without roots in `Set.Iic b` has at `b` the sign of
+`p.leadingCoeff * (-1) ^ p.natDegree`. -/
+theorem sign_eval_eq_sign_leadingCoeff_mul_of_forall_mem_Iic (p : R[X]) {b : R}
+    (hp : ∀ x ∈ Set.Iic b, p.eval x ≠ 0) :
+    SignType.sign (p.eval b) = SignType.sign (p.leadingCoeff * (-1) ^ p.natDegree) := by
+  obtain ⟨B, hB⟩ := p.exists_sign_atBot
+  rw [← p.sign_eval_const ((sub_one_lt _).le.trans (min_le_left b B))
+      fun x hx => hp x (Set.mem_Iic.mpr hx.2),
+    hB _ ((sub_one_lt _).trans_le (min_le_right b B))]
 
 /-- If a polynomial has no zeros in `[a, b]` except possibly at an interior point `r`, its
 endpoint signs are its one-sided signs at `r`. Multiple roots and nonroots are allowed. -/

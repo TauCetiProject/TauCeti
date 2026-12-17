@@ -31,7 +31,10 @@ either composite of the two is the full transform `𝓕 f`
 on `α` and the volume of `D`, the partial transform of an almost everywhere strongly measurable
 function is almost everywhere strongly measurable
 (`MeasureTheory.AEStronglyMeasurable.fourier_prod_right`), and likewise on `D × α` for the
-transform in the first variable (`MeasureTheory.AEStronglyMeasurable.fourier_prod_left`). On
+transform in the first variable (`MeasureTheory.AEStronglyMeasurable.fourier_prod_left`). The
+inverse transform in the first variable, taken at a fixed point, is almost everywhere strongly
+measurable in the remaining variable for any s-finite measure
+(`MeasureTheory.AEStronglyMeasurable.fourierInv_prod_left_apply`). On
 `WithLp 2 (E × D)` itself both named partial transforms of an almost everywhere strongly
 measurable function are almost everywhere strongly measurable
 (`MeasureTheory.AEStronglyMeasurable.partialFourierSnd`,
@@ -89,6 +92,24 @@ the product of the Fourier transforms of `f` and `g`. -/
 theorem fourier_prod_mul (f : E → ℂ) (g : D → ℂ) (ζ : WithLp 2 (E × D)) :
     𝓕 (fun p : WithLp 2 (E × D) ↦ f p.fst * g p.snd) ζ = 𝓕 f ζ.fst * 𝓕 g ζ.snd :=
   fourier_prod_smul f g ζ
+
+/-- The Fourier transform of a tensor with its scalar factor in the second variable is
+the tensor of the Fourier transforms. -/
+theorem fourier_prod_smul_right (f : E → F) (g : D → ℂ) (ζ : WithLp 2 (E × D)) :
+    𝓕 (fun z : WithLp 2 (E × D) ↦ g z.snd • f z.fst) ζ =
+      𝓕 g ζ.snd • 𝓕 f ζ.fst := by
+  simpa only [Function.comp_def, LinearIsometryEquiv.withLpProdComm_apply, toLp_fst, toLp_snd] using
+    (fourier_comp_linearIsometry (LinearIsometryEquiv.withLpProdComm 2 ℝ E D)
+      (fun z : WithLp 2 (D × E) ↦ g z.fst • f z.snd) ζ).trans
+        (fourier_prod_smul g f _)
+
+/-- The inverse Fourier transform of a tensor with scalar factor in the second variable. -/
+theorem fourierInv_prod_smul_right (f : E → F) (g : D → ℂ) (ζ : WithLp 2 (E × D)) :
+    𝓕⁻ (fun z : WithLp 2 (E × D) ↦ g z.snd • f z.fst) ζ =
+      𝓕⁻ g ζ.snd • 𝓕⁻ f ζ.fst := by
+  simpa only [fourierInv_eq_fourier_neg, ← ofLp_fst, ← ofLp_snd, ofLp_neg, Prod.fst_neg,
+    Prod.snd_neg] using
+    fourier_prod_smul_right f g (-ζ)
 
 section Partial
 
@@ -283,6 +304,34 @@ theorem fourier_comp_addEquiv_symm_apply_snd {C : E × D → F} (hC : Integrable
       𝓕 (fun x ↦ 𝓕 (fun y ↦ C (x, y)) η) ξ :=
   (fourier_comp_addEquiv_symm_apply_both hC ξ η).2
 
+/-- For an integrable function and its image under a continuous linear map depending only on
+the first frequency, inverse Fourier transformation can be performed in the second variable
+before applying the map and transforming in the first variable. -/
+theorem fourierInv_prod_fst_apply {X Y : Type*}
+    [NormedAddCommGroup X] [NormedSpace ℂ X] [CompleteSpace X]
+    [NormedAddCommGroup Y] [NormedSpace ℂ Y] [CompleteSpace Y]
+    {m : E → X →L[ℂ] Y} {a : WithLp 2 (E × D) → X}
+    (ha : Integrable a) (hb : Integrable (fun ξ ↦ m ξ.fst (a ξ))) (x : E) (y : D) :
+    𝓕⁻ (fun ξ : WithLp 2 (E × D) ↦ m ξ.fst (a ξ)) (toLp 2 (x, y)) =
+      𝓕⁻ (fun ξ ↦ m ξ (𝓕⁻ (fun η ↦ a (toLp 2 (ξ, η))) y)) x := by
+  let A : E × D → X := fun z ↦ a (toLp 2 z)
+  let B : E × D → Y := fun z ↦ m z.1 (A z)
+  have hA : Integrable A := by
+    simpa only [A, Measure.volume_eq_prod] using ha.comp_toLp_prod
+  have hB : Integrable B := by
+    simpa only [B, A, toLp_fst, Measure.volume_eq_prod] using hb.comp_toLp_prod
+  -- Fubini gives integrable sections almost everywhere; on these sections the symbol
+  -- commutes with the integral.
+  have h := Real.fourier_comp_addEquiv_symm_apply_snd hB (-x) (-y)
+  have heq : (fun ξ ↦ 𝓕 (fun η ↦ B (ξ, η)) (-y)) =ᵐ[volume]
+      fun ξ ↦ m ξ (𝓕 (fun η ↦ A (ξ, η)) (-y)) := by
+    filter_upwards [hA.prod_right_ae] with ξ hξ
+    exact (m ξ).fourier_comp hξ (-y)
+  rw [Real.fourier_congr_ae heq] at h
+  simpa only [Real.fourierInv_eq_fourier_neg, B, A, Function.comp_def,
+    WithLp.addEquiv_apply, WithLp.addEquiv_symm_apply, toLp_ofLp,
+    ← toLp_neg, Prod.neg_mk, ofLp_fst] using h
+
 /-- The partial Fourier transform `(x, η) ↦ 𝓕 (f (x, ·)) η` in the second variable of an almost
 everywhere strongly measurable function `f` on `α × D` is almost everywhere strongly measurable for
 the product of any measure `μ` on `α` with the volume of `D`. -/
@@ -311,6 +360,21 @@ theorem _root_.MeasureTheory.AEStronglyMeasurable.fourier_prod_left {α : Type*}
   -- Swap the factors, apply the second-variable statement, and swap back.
   ((hf.comp_measurePreserving Measure.measurePreserving_swap).fourier_prod_right
     ).comp_measurePreserving Measure.measurePreserving_swap
+
+/-- At a fixed point `η`, the inverse Fourier transform `y ↦ 𝓕⁻ (f (·, y)) η` in the first variable
+of an almost everywhere strongly measurable function `f` on `D × α` is almost everywhere strongly
+measurable for any s-finite measure `μ` on `α`. -/
+theorem _root_.MeasureTheory.AEStronglyMeasurable.fourierInv_prod_left_apply {α : Type*}
+    [MeasurableSpace α] {μ : Measure α} [SFinite μ] {f : D × α → F}
+    (hf : AEStronglyMeasurable f (volume.prod μ)) (η : D) :
+    AEStronglyMeasurable (fun y ↦ 𝓕⁻ (fun x ↦ f (x, y)) η) μ := by
+  -- The integrand `(x, y) ↦ 𝐞 ⟪x, η⟫ • f (x, y)` is a.e. strongly measurable, and integrating it
+  -- in `x` keeps it so.
+  have h : AEStronglyMeasurable (fun z : D × α ↦ (𝐞 ⟪z.1, η⟫ : ℂ) • f z) (volume.prod μ) :=
+    (continuous_subtypeVal.comp (continuous_fourierChar.comp
+      (by fun_prop : Continuous fun x : D ↦ ⟪x, η⟫))).aestronglyMeasurable.comp_fst.smul hf
+  simpa only [fourierInv_eq, Circle.smul_def, Prod.swap_prod_mk] using
+    h.prod_swap.integral_prod_right'
 
 /-- The partial Fourier transform `Real.partialFourierSnd f` in the second variable of an almost
 everywhere strongly measurable function `f` on `WithLp 2 (E × D)` is almost everywhere strongly

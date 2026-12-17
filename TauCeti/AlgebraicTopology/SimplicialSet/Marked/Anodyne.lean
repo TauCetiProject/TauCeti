@@ -106,6 +106,7 @@ lemma lastEdgeHorn_ι_app_eq_iff (n : ℕ) (z : (lastEdgeHorn.{u} (n + 1)).toSSe
     Λ[n + 2, Fin.last (n + 2)].ι.app _ z =
       SSet.stdSimplex.edge (n + 2) (Fin.last (n + 1)).castSucc (Fin.last (n + 2))
         (Fin.le_last _) ↔ z = lastEdgeHornEdge n :=
+  -- The inclusion takes the subtype value, which for horn.edge is the defining simplex edge.
   ⟨fun h ↦ Subtype.ext h, by rintro rfl; rfl⟩
 
 lemma lastEdgeHornEdge_mem_marked (n : ℕ) :

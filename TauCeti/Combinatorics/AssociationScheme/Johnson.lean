@@ -9,8 +9,10 @@ public import TauCeti.Combinatorics.AssociationScheme.Basic
 public import Mathlib.Data.Set.PowersetCard
 public import TauCeti.Combinatorics.SetFamily.InclusionMatrix
 import Mathlib.Data.Nat.Choose.Sum
+import Mathlib.LinearAlgebra.Matrix.DotProduct
 import Mathlib.LinearAlgebra.Matrix.ToLin
 import TauCeti.Combinatorics.SetFamily.ConstantWeight
+import TauCeti.Data.Finset.Card
 import TauCeti.Data.Finset.Equiv
 import TauCeti.Data.Set.PowersetCard
 
@@ -35,6 +37,15 @@ class `i` from `B`, and by symmetry this count depends only on `#(T ∩ B)`. Exp
 itself and acts on `U_(j + 1) / U_j` as multiplication by a scalar that depends only on `i` and
 `j`.
 
+That scalar is the Eberlein value
+`eberlein n k i j = ∑_(h ≤ i) (-1)^h C(j, h) C(k - j, i - h) C(n - k - j, i - h)` on
+`U_j / U_(j - 1)`, for `1 ≤ j ≤ k` and `j + k ≤ n`. To compute it, take `j` pairs
+`{a_r, b_r}` of distinct points and the function `w(B) = ∏_r ([a_r ∈ B] - [b_r ∈ B])`, which lies
+in `U_j` and is orthogonal to `U_(j - 1)`. As `A_i` is symmetric and preserves `U_(j - 1)`, `w`
+is an eigenvector of `A_i`; evaluating `A_i w` at a `k`-set that contains every `a_r` and no
+`b_r` counts, with signs, the `k`-sets in class `i` from it by how many points `b_r` they
+contain.
+
 ## Main results
 
 * `TauCeti.isAssocScheme_johnsonRel_iff`: the Johnson relations on the `k`-sets form a scheme
@@ -43,6 +54,10 @@ itself and acts on `U_(j + 1) / U_j` as multiplication by a scalar that depends 
 * `TauCeti.adjMat_johnsonRel_mulVec_mem_span_containsVec`: each `A_i` maps `U_j` into itself.
 * `TauCeti.exists_adjMat_johnsonRel_mulVec_sub_smul_mem_span_containsVec`: each `A_i` acts on
   `U_(j + 1) / U_j` as a scalar.
+* `TauCeti.eberlein`: the Eberlein values, with their values for the classes `0`, `1` and `k`
+  and for `j = 0`.
+* `TauCeti.adjMat_johnsonRel_mulVec_sub_eberlein_smul_mem_span_containsVec`: that scalar on
+  `U_(j + 1) / U_j` is `eberlein n k i (j + 1)`.
 
 ## References
 
@@ -125,6 +140,14 @@ theorem exists_perm_map_eq_of_johnsonRel_eq
     (A.property.trans A'.property.symm) (B.property.trans B'.property.symm) hinter
   exact ⟨σ, Subtype.ext hA, Subtype.ext hB⟩
 
+/-- The adjacency matrices of the Johnson relations are symmetric, with no bound on the ground
+type; `IsAssocScheme.transpose_adjMat` gives this only when the relations form a scheme. -/
+@[simp]
+theorem transpose_adjMat_johnsonRel (i : Fin (k + 1)) :
+    (adjMat (johnsonRel (α := α) (k := k)) i)ᵀ = adjMat johnsonRel i := by
+  ext A B
+  rw [transpose_apply, adjMat_apply, adjMat_apply, johnsonRel_comm]
+
 section Finite
 
 variable [Fintype α]
@@ -134,22 +157,11 @@ theorem card_filter_johnsonRel (A : Set.powersetCard α k) (i : Fin (k + 1)) :
     #{B : Set.powersetCard α k | johnsonRel A B = i} =
       k.choose i.val * (Fintype.card α - k).choose i.val := by
   have hcount : #{B : Set.powersetCard α k | johnsonRel A B = i} =
-      #((univ.powersetCard k).filter fun B ↦ #(B \ A.val) = i.val) := by
-    refine card_bij (fun B _ ↦ B.val) ?_ ?_ ?_
-    · intro B hB
-      rw [mem_filter, mem_powersetCard_univ]
-      refine ⟨B.property, ?_⟩
-      have h := congrArg Fin.val (mem_filter.mp hB).2
-      rwa [johnsonRel_comm, johnsonRel_val_eq_card_sdiff] at h
-    · intro B _ C _ h
-      exact Subtype.ext h
-    · intro B hB
-      obtain ⟨hBk, hBi⟩ := mem_filter.mp hB
-      let C : Set.powersetCard α k := ⟨B, mem_powersetCard_univ.mp hBk⟩
-      refine ⟨C, mem_filter.mpr ⟨mem_univ _, ?_⟩, rfl⟩
-      rw [johnsonRel_comm, Fin.ext_iff, johnsonRel_val_eq_card_sdiff]
-      exact hBi
-  rw [hcount, card_filter_powersetCard_card_sdiff_eq_choose_mul_choose
+      #{B : Set.powersetCard α k | #(B.val \ A.val) = i.val} := by
+    refine congrArg card (filter_congr fun B _ => ?_)
+    rw [johnsonRel_comm, Fin.ext_iff, johnsonRel_val_eq_card_sdiff]
+  rw [hcount, Set.powersetCard.card_filter_val k (fun B => #(B \ A.val) = i.val),
+    card_filter_powersetCard_card_sdiff_eq_choose_mul_choose
     (subset_univ _) A.property, card_univ]
 
 /-- If there is room for two disjoint `k`-sets, every class occurs in every row. -/
@@ -306,5 +318,423 @@ theorem exists_adjMat_johnsonRel_mulVec_sub_smul_mem_span_containsVec (i : Fin (
   exact ⟨c, fun v hv => by simpa using key hv⟩
 
 end Finite
+
+/-! ### The Eberlein values -/
+
+/-- The **Eberlein value** `∑_(h ≤ i) (-1)^h C(j, h) C(k - j, i - h) C(n - k - j, i - h)`. For
+`1 ≤ j ≤ k` and `j + k ≤ n` it is the scalar by which the adjacency matrix of class `i` of the
+Johnson relations on the `k`-subsets of an `n`-set acts on `U_j / U_(j - 1)`, where `U_j` is
+spanned by the indicators `T.containsVec k` of the `j`-sets `T`
+(`TauCeti.adjMat_johnsonRel_mulVec_sub_eberlein_smul_mem_span_containsVec`); for `j = 0` it is
+the valency `C(k, i) C(n - k, i)` of class `i` (`TauCeti.eberlein_zero_right`). The subtractions
+are natural-number subtractions, the true differences for `j ≤ k` and `j + k ≤ n`. -/
+def eberlein (n k i j : ℕ) : ℤ :=
+  ∑ h ∈ range (i + 1),
+    (-1) ^ h * (j.choose h * (k - j).choose (i - h) * (n - k - j).choose (i - h) : ℕ)
+
+/-- The defining sum of the Eberlein value. -/
+theorem eberlein_def (n k i j : ℕ) :
+    eberlein n k i j = ∑ h ∈ range (i + 1),
+      (-1 : ℤ) ^ h * (j.choose h * (k - j).choose (i - h) * (n - k - j).choose (i - h) : ℕ) :=
+  (rfl)
+
+/-- Class `0`, the identity matrix, has Eberlein value `1`. -/
+@[simp]
+theorem eberlein_zero_left (n k j : ℕ) : eberlein n k 0 j = 1 := by
+  simp [eberlein_def]
+
+/-- For `j = 0` the Eberlein value is the valency `C(k, i) C(n - k, i)` of class `i`. -/
+@[simp]
+theorem eberlein_zero_right (n k i : ℕ) :
+    eberlein n k i 0 = (k.choose i * (n - k).choose i : ℕ) := by
+  rw [eberlein_def, sum_eq_single 0 (fun h _ hh => by simp [Nat.choose_eq_zero_of_lt
+    (Nat.pos_of_ne_zero hh)]) (fun h => absurd (mem_range.mpr i.succ_pos) h)]
+  simp
+
+/-- The Eberlein values of class `1`, the Johnson graph: `(k - j)(n - k - j) - j`. -/
+theorem eberlein_one_left (n k j : ℕ) :
+    eberlein n k 1 j = (k - j : ℕ) * (n - k - j : ℕ) - j := by
+  rw [eberlein_def, sum_range_succ, sum_range_one]
+  simp only [Nat.choose_zero_right, Nat.choose_one_right, Nat.sub_zero, Nat.sub_self]
+  push_cast
+  ring
+
+/-- The Eberlein values of class `k`, the Kneser graph: `(-1)^j C(n - k - j, k - j)`. -/
+theorem eberlein_self {n k j : ℕ} (hj : j ≤ k) :
+    eberlein n k k j = (-1) ^ j * ((n - k - j).choose (k - j) : ℕ) := by
+  rw [eberlein_def, sum_eq_single j (fun h _ hh => ?_) (fun h => absurd (mem_range.mpr
+    (Nat.lt_succ_of_le hj)) h)]
+  · simp
+  · rcases lt_or_gt_of_ne hh with hh | hh
+    · rw [Nat.choose_eq_zero_of_lt (n := k - j) (by omega)]
+      simp
+    · rw [Nat.choose_eq_zero_of_lt hh]
+      simp
+
+/-! ### The Johnson matrices act on the layers by the Eberlein values
+
+Fix `j` pairs `{a_r, b_r}` of distinct points, given as an embedding `p : ι ⊕ ι ↪ α` with
+`a_r = p (inl r)` and `b_r = p (inr r)`, and let `w(B) = ∏_r ([a_r ∈ B] - [b_r ∈ B])` on the
+`k`-sets. Expanding the product shows `w ∈ U_j`; exchanging `a_r` and `b_r` for a pair avoided by
+a set `T` with fewer than `j` points shows `w ⊥ U_(j - 1)`. As `A_i` is symmetric and preserves
+`U_(j - 1)`, the scalar `c` of `exists_adjMat_johnsonRel_mulVec_sub_smul_mem_span_containsVec`
+satisfies `A_i w = c • w`. At a `k`-set `B₀` containing every `a_r` and no `b_r`, `w(B₀) = 1`,
+while `(A_i w)(B₀)` counts with sign `(-1)^h` the `k`-sets in class `i` from `B₀` that meet the
+pairs in `h` points `b_r` and `j - h` points `a_r`; there are
+`C(j, h) C(k - j, i - h) C(n - k - j, i - h)` of them. -/
+
+section PairVec
+
+variable {ι : Type*} [Fintype ι]
+
+/-- The function `w(B) = ∏_r ([a_r ∈ B] - [b_r ∈ B])` on the `k`-sets, for the pairs
+`a_r = p (inl r)`, `b_r = p (inr r)`. -/
+private def pairVec (p : ι ⊕ ι ↪ α) (k : ℕ) : Set.powersetCard α k → ℝ :=
+  fun C => ∏ r, ((if p (.inl r) ∈ C.val then 1 else 0) - (if p (.inr r) ∈ C.val then 1 else 0))
+
+/-- The transversal of the pairs of `p` that takes `b_r` for `r ∈ t` and `a_r` otherwise. -/
+private def transversal [DecidableEq ι] (p : ι ⊕ ι ↪ α) (t : Finset ι) : Finset α :=
+  ((univ \ t).disjSum t).map p
+
+omit [DecidableEq α] in
+private theorem card_transversal [DecidableEq ι] (p : ι ⊕ ι ↪ α) (t : Finset ι) :
+    #(transversal p t) = Fintype.card ι := by
+  rw [transversal, card_map, card_disjSum, card_sdiff_add_card_eq_card (subset_univ t), card_univ]
+
+omit [DecidableEq α] in
+private theorem transversal_subset_map [DecidableEq ι] (p : ι ⊕ ι ↪ α) (t : Finset ι) :
+    transversal p t ⊆ univ.map p :=
+  map_subset_map.mpr (subset_univ _)
+
+/-- Removing the pairs from a set avoiding them, together with a transversal, recovers it. -/
+private theorem union_transversal_sdiff_map [DecidableEq ι] (p : ι ⊕ ι ↪ α) (t : Finset ι)
+    {C : Finset α} (hC : Disjoint C (univ.map p)) : (C ∪ transversal p t) \ univ.map p = C := by
+  rw [union_sdiff_distrib, sdiff_eq_empty_iff_subset.mpr (transversal_subset_map p t),
+    union_empty, sdiff_eq_self_of_disjoint hC]
+
+/-- `w` is a signed sum of the indicators of the `k`-sets containing a transversal. -/
+private theorem pairVec_eq_sum [DecidableEq ι] (p : ι ⊕ ι ↪ α) (k : ℕ) :
+    pairVec p k = ∑ t ∈ univ.powerset, (-1 : ℝ) ^ #t • (transversal p t).containsVec k := by
+  ext C
+  simp only [pairVec, prod_sub, prod_boole, Finset.sum_apply, Pi.smul_apply, smul_eq_mul,
+    containsVec_apply, transversal]
+  refine sum_congr rfl fun t _ => ?_
+  rw [mul_assoc, ite_zero_mul_ite_zero, mul_one]
+  congr 2
+  simp [subset_iff, or_imp, forall_and]
+
+private theorem pairVec_mem_span (p : ι ⊕ ι ↪ α) {m : ℕ} (hm : Fintype.card ι = m) :
+    pairVec p k ∈
+      Submodule.span ℝ (Set.range fun T : Set.powersetCard α m => T.val.containsVec k) := by
+  classical
+  rw [pairVec_eq_sum]
+  exact Submodule.sum_mem _ fun t _ => Submodule.smul_mem _ _ (Submodule.subset_span
+    ⟨Set.powersetCard.ofCard ((card_transversal p t).trans hm), rfl⟩)
+
+/-- Exchanging the two points of a pair changes the sign of `w`. -/
+private theorem pairVec_map_swap (p : ι ⊕ ι ↪ α) (r : ι) (C : Set.powersetCard α k) :
+    pairVec p k (Set.powersetCard.map k (Equiv.swap (p (.inl r)) (p (.inr r))).toEmbedding C) =
+      -pairVec p k C := by
+  classical
+  simp only [pairVec, Set.powersetCard.val_map, mem_map_equiv, Equiv.symm_swap]
+  rw [Fintype.prod_eq_mul_prod_compl r, Fintype.prod_eq_mul_prod_compl r,
+    Equiv.swap_apply_left, Equiv.swap_apply_right, neg_mul_eq_neg_mul, neg_sub]
+  congr 1
+  refine prod_congr rfl fun s hs => ?_
+  have hsr : s ≠ r := by simpa using hs
+  rw [Equiv.swap_apply_of_ne_of_ne (p.injective.ne (by simpa using hsr))
+      (p.injective.ne (by simp)),
+    Equiv.swap_apply_of_ne_of_ne (p.injective.ne (by simp))
+      (p.injective.ne (by simpa using hsr))]
+
+/-- `w` is orthogonal to the indicator of the `k`-sets containing a set with fewer points than
+there are pairs. -/
+private theorem pairVec_dotProduct_containsVec (p : ι ⊕ ι ↪ α) [Fintype α] {T : Finset α}
+    (hT : #T < Fintype.card ι) : pairVec p k ⬝ᵥ T.containsVec k = 0 := by
+  obtain ⟨r, ha, hb⟩ := exists_inl_notMem_and_inr_notMem_of_card_lt p hT
+  have hT' (C : Set.powersetCard α k) : T.containsVec k
+      (Set.powersetCard.map k (Equiv.swap (p (.inl r)) (p (.inr r))).toEmbedding C) =
+        T.containsVec k C := by
+    have : T ⊆ (Set.powersetCard.map k
+        (Equiv.swap (p (.inl r)) (p (.inr r))).toEmbedding C).val ↔ T ⊆ C.val := by
+      simp only [Set.powersetCard.val_map, subset_iff, mem_map_equiv, Equiv.symm_swap]
+      exact forall₂_congr fun x hx => by
+        rw [Equiv.swap_apply_of_ne_of_ne (ne_of_mem_of_not_mem hx ha)
+          (ne_of_mem_of_not_mem hx hb)]
+    simp only [containsVec_apply, this]
+  have h : ∑ C, pairVec p k C * T.containsVec k C =
+      ∑ C, -(pairVec p k C * T.containsVec k C) :=
+    Fintype.sum_bijective _ (Set.powersetCard.map_injective k
+      (Equiv.swap (p (.inl r)) (p (.inr r))).toEmbedding).bijective_of_finite _ _ fun C => by
+        rw [pairVec_map_swap, hT', neg_mul, neg_neg]
+  rw [sum_neg_distrib] at h
+  rw [dotProduct]
+  linarith
+
+private theorem pairVec_dotProduct_eq_zero_of_mem_span (p : ι ⊕ ι ↪ α) [Fintype α] {j : ℕ}
+    (hj : j < Fintype.card ι) {u : Set.powersetCard α k → ℝ}
+    (hu : u ∈ Submodule.span ℝ (Set.range fun T : Set.powersetCard α j => T.val.containsVec k)) :
+    pairVec p k ⬝ᵥ u = 0 := by
+  induction hu using Submodule.span_induction with
+  | mem x hx =>
+    obtain ⟨T, rfl⟩ := hx
+    exact pairVec_dotProduct_containsVec p (by rwa [Set.powersetCard.card_eq T])
+  | zero => simp
+  | add x y _ _ hx hy => simp [dotProduct_add, hx, hy]
+  | smul a x _ hx => simp [dotProduct_smul, hx]
+
+/-- A set meets the pairs in the transversal of `t` exactly when it contains `a_r` and not `b_r`
+for `r ∉ t`, and `b_r` and not `a_r` for `r ∈ t`. -/
+private theorem inter_map_eq_transversal_iff [DecidableEq ι] (p : ι ⊕ ι ↪ α) (t : Finset ι)
+    (E : Finset α) :
+    E ∩ univ.map p = transversal p t ↔
+      (∀ r, p (.inl r) ∈ E ↔ r ∉ t) ∧ ∀ r, p (.inr r) ∈ E ↔ r ∈ t := by
+  have key : E ∩ univ.map p = (univ.filter fun z => p z ∈ E).map p := by
+    ext x
+    simp only [mem_inter, mem_map, mem_univ, true_and, mem_filter]
+    constructor
+    · rintro ⟨hx, z, rfl⟩
+      exact ⟨z, hx, rfl⟩
+    · rintro ⟨z, hz, rfl⟩
+      exact ⟨hz, z, rfl⟩
+  rw [key, transversal, map_inj, Finset.ext_iff, Sum.forall]
+  simp
+
+/-- `w(C)` is `(-1)^#t` if `C` meets the pairs in the transversal of `t`, and `0` if `C` meets
+some pair in both or in neither of its points. -/
+private theorem pairVec_eq_sum_inter [DecidableEq ι] (p : ι ⊕ ι ↪ α) (k : ℕ)
+    (C : Set.powersetCard α k) :
+    pairVec p k C = ∑ t ∈ univ.powerset,
+      (-1 : ℝ) ^ #t * if C.val ∩ univ.map p = transversal p t then 1 else 0 := by
+  have hfac (r : ι) : ((if p (.inl r) ∈ C.val then 1 else 0) -
+      (if p (.inr r) ∈ C.val then 1 else 0) : ℝ) =
+      (if p (.inl r) ∈ C.val ∧ p (.inr r) ∉ C.val then 1 else 0) -
+        (if p (.inr r) ∈ C.val ∧ p (.inl r) ∉ C.val then 1 else 0) := by
+    split_ifs <;> simp_all
+  simp only [pairVec, hfac, prod_sub, prod_boole]
+  refine sum_congr rfl fun t _ => ?_
+  rw [mul_assoc, ite_zero_mul_ite_zero, mul_one]
+  congr 2
+  rw [eq_iff_iff, inter_map_eq_transversal_iff]
+  simp only [mem_sdiff, mem_univ, true_and]
+  constructor
+  · rintro ⟨h₁, h₂⟩
+    refine ⟨fun r => ?_, fun r => ?_⟩ <;> by_cases hr : r ∈ t <;> simp_all
+  · rintro ⟨h₁, h₂⟩
+    refine ⟨fun r hr => ?_, fun r hr => ?_⟩ <;> simp_all
+
+private theorem pairVec_apply_eq_one (p : ι ⊕ ι ↪ α) {B : Set.powersetCard α k}
+    (ha : ∀ r, p (.inl r) ∈ B.val) (hb : ∀ r, p (.inr r) ∉ B.val) : pairVec p k B = 1 :=
+  prod_eq_one fun r _ => by simp [ha r, hb r]
+
+/-- If `B` contains every `a_r` and no `b_r`, a set `E` meeting the pairs in the transversal
+of `t` has `#t` points outside `B` among the pairs. -/
+private theorem card_sdiff_of_inter_map_eq_transversal [DecidableEq ι] (p : ι ⊕ ι ↪ α)
+    {B : Finset α} (ha : ∀ r, p (.inl r) ∈ B) (hb : ∀ r, p (.inr r) ∉ B) {t : Finset ι}
+    {E : Finset α} (hE : E ∩ univ.map p = transversal p t) :
+    #(E \ B) = #t + #((E \ univ.map p) \ (B \ univ.map p)) := by
+  have hXP := transversal_subset_map p t
+  have hXB : transversal p t \ B = ((∅ : Finset ι).disjSum t).map p := by
+    ext x
+    constructor
+    · intro hx
+      obtain ⟨hxX, hxB⟩ := mem_sdiff.mp hx
+      obtain ⟨z, hz, rfl⟩ := mem_map.mp hxX
+      rcases z with r | r
+      · exact absurd (ha r) hxB
+      · exact mem_map_of_mem p (by simpa [transversal] using hz)
+    · intro hx
+      obtain ⟨z, hz, rfl⟩ := mem_map.mp hx
+      rcases z with r | r
+      · simp at hz
+      · exact mem_sdiff.mpr ⟨mem_map_of_mem p (by simpa using hz), hb r⟩
+  have hdisj : Disjoint (transversal p t \ B) ((E \ univ.map p) \ (B \ univ.map p)) :=
+    disjoint_left.mpr fun x hx hx' =>
+      (mem_sdiff.mp (mem_sdiff.mp hx').1).2 (hXP (mem_sdiff.mp hx).1)
+  have hcard : #(transversal p t \ B) = #t := by
+    rw [hXB, card_map, card_disjSum, card_empty, zero_add]
+  rw [← hcard, ← card_union_of_disjoint hdisj]
+  congr 1
+  ext x
+  by_cases hxP : x ∈ univ.map p
+  · have : x ∈ E ↔ x ∈ transversal p t := by rw [← hE]; simp [hxP]
+    simp [hxP, this]
+  · have : x ∉ transversal p t := fun h => hxP (hXP h)
+    simp [hxP, this]
+
+/-- The `k`-sets meeting the pairs in the transversal of `t` correspond, by removing the pairs,
+to the `(k - j)`-sets avoiding the pairs. -/
+private theorem card_filter_inter_map_eq_transversal [Fintype α] [DecidableEq ι] (p : ι ⊕ ι ↪ α)
+    (t : Finset ι) (hk : Fintype.card ι ≤ k) (q : Finset α → Prop) [DecidablePred q] :
+    #{C : Set.powersetCard α k | C.val ∩ univ.map p = transversal p t ∧
+        q (C.val \ univ.map p)} =
+      #(((univ.map p)ᶜ.powersetCard (k - Fintype.card ι)).filter q) := by
+  have hXP := transversal_subset_map p t
+  rw [Set.powersetCard.card_filter_val k fun E =>
+    E ∩ univ.map p = transversal p t ∧ q (E \ univ.map p)]
+  refine card_nbij' (· \ univ.map p) (· ∪ transversal p t) ?_ ?_ ?_ ?_
+  · intro C hC
+    simp only [coe_filter, mem_powersetCard, subset_univ, true_and, Set.mem_ofPred_eq] at hC ⊢
+    obtain ⟨hCk, hCP, hCq⟩ := hC
+    refine ⟨⟨fun x hx => mem_compl.mpr (mem_sdiff.mp hx).2, ?_⟩, hCq⟩
+    have := card_sdiff_add_card_inter C (univ.map p)
+    rw [hCP, hCk, card_transversal] at this
+    omega
+  · intro C' hC'
+    simp only [coe_filter, mem_powersetCard, subset_univ, true_and, Set.mem_ofPred_eq] at hC' ⊢
+    obtain ⟨⟨hC'P, hC'k⟩, hC'q⟩ := hC'
+    have hC'P' : Disjoint C' (univ.map p) := disjoint_left.mpr fun x hx => mem_compl.mp (hC'P hx)
+    refine ⟨?_, ?_, by rwa [union_transversal_sdiff_map p t hC'P']⟩
+    · rw [card_union_of_disjoint (hC'P'.mono_right hXP), hC'k, card_transversal]
+      omega
+    · rw [union_inter_distrib_right, inter_eq_left.mpr hXP,
+        disjoint_iff_inter_eq_empty.mp hC'P', empty_union]
+  · intro C hC
+    simp only [coe_filter, Set.mem_ofPred_eq] at hC
+    dsimp only
+    rw [← hC.2.1, sdiff_union_inter]
+  · intro C' hC'
+    simp only [coe_filter, mem_powersetCard, Set.mem_ofPred_eq] at hC'
+    dsimp only
+    exact union_transversal_sdiff_map p t
+      (disjoint_left.mpr fun x hx => mem_compl.mp (hC'.1.1 hx))
+
+/-- The number of `k`-sets in class `i` from `B` meeting the pairs in the transversal of `t`. -/
+private theorem card_filter_johnsonRel_and_inter_eq_transversal [Fintype α] [DecidableEq ι]
+    (p : ι ⊕ ι ↪ α) {B : Set.powersetCard α k} (ha : ∀ r, p (.inl r) ∈ B.val)
+    (hb : ∀ r, p (.inr r) ∉ B.val) (i : Fin (k + 1)) (t : Finset ι) :
+    #{C : Set.powersetCard α k | johnsonRel B C = i ∧ C.val ∩ univ.map p = transversal p t} =
+      if #t ≤ i.val then (k - Fintype.card ι).choose (i - #t) *
+        (Fintype.card α - k - Fintype.card ι).choose (i - #t) else 0 := by
+  set P := univ.map p
+  set D := B.val \ P
+  have hJ : #(B.val ∩ P) = Fintype.card ι := by
+    rw [(inter_map_eq_transversal_iff p ∅ B.val).mpr ⟨by simp [ha], by simp [hb]⟩,
+      card_transversal]
+  have hDP : D ⊆ Pᶜ := fun x hx => mem_compl.mpr (mem_sdiff.mp hx).2
+  have hD : #D = k - Fintype.card ι := by
+    have : #D + #(B.val ∩ P) = #B.val := card_sdiff_add_card_inter B.val P
+    rw [Set.powersetCard.card_eq B, hJ] at this
+    omega
+  have hPc : #Pᶜ = Fintype.card α - 2 * Fintype.card ι := by
+    rw [card_compl, card_map, card_univ, Fintype.card_sum, two_mul]
+  have hJk : Fintype.card ι ≤ k := by
+    have := card_le_card (inter_subset_left (s₁ := B.val) (s₂ := P))
+    rwa [hJ, Set.powersetCard.card_eq B] at this
+  have hDle := card_le_card hDP
+  have hfilter : #{C : Set.powersetCard α k | johnsonRel B C = i ∧ C.val ∩ P = transversal p t} =
+      #{C : Set.powersetCard α k | C.val ∩ P = transversal p t ∧
+        #t + #((C.val \ P) \ D) = i.val} := by
+    refine congrArg card (filter_congr fun C _ => ?_)
+    rw [johnsonRel_comm, Fin.ext_iff, johnsonRel_val_eq_card_sdiff]
+    exact ⟨fun h => ⟨h.2, by rw [← card_sdiff_of_inter_map_eq_transversal p ha hb h.2, h.1]⟩,
+      fun h => ⟨by rw [card_sdiff_of_inter_map_eq_transversal p ha hb h.1, h.2], h.1⟩⟩
+  rw [hfilter, card_filter_inter_map_eq_transversal p t hJk (fun C' => #t + #(C' \ D) = i.val)]
+  split_ifs with hti
+  · rw [filter_congr (q := fun C' => #(C' \ D) = i.val - #t) fun C' _ => by omega,
+      card_filter_powersetCard_card_sdiff_eq_choose_mul_choose hDP hD, hPc]
+    congr 2
+    omega
+  · rw [card_eq_zero, filter_eq_empty_iff]
+    intro C' _
+    omega
+
+/-- **The value of `A_i w` at `B`.** If `B` contains every `a_r` and no `b_r`, then
+`(A_i w)(B)` is the Eberlein value `eberlein n k i j`, where `j` is the number of pairs. -/
+private theorem adjMat_johnsonRel_mulVec_pairVec_apply [Fintype α] (p : ι ⊕ ι ↪ α)
+    {B : Set.powersetCard α k} (ha : ∀ r, p (.inl r) ∈ B.val) (hb : ∀ r, p (.inr r) ∉ B.val)
+    (i : Fin (k + 1)) :
+    (adjMat johnsonRel i *ᵥ pairVec p k) B = eberlein (Fintype.card α) k i (Fintype.card ι) := by
+  classical
+  -- The contribution of the `k`-sets in class `i` from `B` meeting the pairs in a transversal
+  -- with `h` points `b_r`.
+  obtain ⟨f, hf⟩ : ∃ f : ℕ → ℝ, ∀ h, f h = (-1) ^ h * ((if h ≤ i.val then
+      (k - Fintype.card ι).choose (i - h) * (Fintype.card α - k - Fintype.card ι).choose (i - h)
+      else 0 : ℕ) : ℝ) :=
+    ⟨_, fun _ => rfl⟩
+  have h (t : Finset ι) : ∑ C : Set.powersetCard α k, (if johnsonRel B C = i then 1 else 0) *
+      ((-1 : ℝ) ^ #t * if C.val ∩ univ.map p = transversal p t then 1 else 0) = f #t := by
+    rw [hf, ← card_filter_johnsonRel_and_inter_eq_transversal p ha hb, natCast_card_filter,
+      mul_sum]
+    refine sum_congr rfl fun C _ => ?_
+    split_ifs <;> simp_all
+  simp only [mulVec, dotProduct, adjMat_apply, pairVec_eq_sum_inter, mul_sum]
+  rw [sum_comm]
+  simp only [h]
+  rw [sum_powerset_apply_card f, card_univ]
+  simp only [hf, apply_ite (Nat.cast (R := ℝ)), mul_ite, Nat.cast_zero, mul_zero, smul_ite,
+    smul_zero, nsmul_eq_mul]
+  rw [← sum_filter, eberlein_def]
+  push_cast
+  -- The terms with `h > i` vanish on the left, and those with `h > j` on the right.
+  refine sum_subset (fun h hh => ?_) (fun h hh hh' => ?_) |>.trans (sum_congr rfl fun h _ => ?_)
+  · simp only [mem_filter, mem_range] at hh ⊢
+    omega
+  · -- A term on the right only, with `h ≤ i`, has `j < h`, so `C(j, h) = 0`.
+    simp only [mem_filter, mem_range, not_and', not_lt] at hh hh'
+    have hjh : Fintype.card ι < h := hh' (by omega)
+    rw [Nat.choose_eq_zero_of_lt hjh]
+    simp
+  · ring
+
+/-- **The pair vector is an eigenvector.** If `A_i` acts on `U_(j + 1) / U_j` as the scalar
+`c`, then `A_i w = c • w` for every family of `j + 1` pairs. -/
+private theorem adjMat_johnsonRel_mulVec_pairVec [Fintype α] (i : Fin (k + 1)) {j : ℕ} {c : ℝ}
+    (hc : ∀ v ∈ Submodule.span ℝ
+        (Set.range fun T : Set.powersetCard α (j + 1) => T.val.containsVec k),
+      adjMat johnsonRel i *ᵥ v - c • v ∈
+        Submodule.span ℝ (Set.range fun T : Set.powersetCard α j => T.val.containsVec k))
+    (p : ι ⊕ ι ↪ α) (hι : Fintype.card ι = j + 1) :
+    adjMat johnsonRel i *ᵥ pairVec p k = c • pairVec p k := by
+  classical
+  have hworth {u : Set.powersetCard α k → ℝ} (hu : u ∈ Submodule.span ℝ
+      (Set.range fun T : Set.powersetCard α j => T.val.containsVec k)) :
+      pairVec p k ⬝ᵥ u = 0 :=
+    pairVec_dotProduct_eq_zero_of_mem_span p (by omega) hu
+  -- `x = A_i w - c • w` lies in `U_j` and is orthogonal to `U_j`, so it vanishes.
+  set x := adjMat johnsonRel i *ᵥ pairVec p k - c • pairVec p k
+  have hxU : x ∈ _ := hc _ (pairVec_mem_span p hι)
+  rw [← sub_eq_zero, ← dotProduct_self_eq_zero]
+  calc x ⬝ᵥ x = x ⬝ᵥ (adjMat johnsonRel i *ᵥ pairVec p k) - c • (x ⬝ᵥ pairVec p k) := by
+        rw [← dotProduct_smul, ← dotProduct_sub]
+    _ = pairVec p k ⬝ᵥ (adjMat johnsonRel i *ᵥ x) - c • (pairVec p k ⬝ᵥ x) := by
+        rw [IsSymm.dotProduct_mulVec_comm (transpose_adjMat_johnsonRel i), dotProduct_comm x]
+    _ = 0 := by
+        rw [hworth (adjMat_johnsonRel_mulVec_mem_span_containsVec i hxU), hworth hxU, smul_zero,
+          sub_zero]
+
+end PairVec
+
+/-- **The Johnson matrices act on the layers of the filtration by the Eberlein values.** The
+adjacency matrix `A_i` of the Johnson relations on the `k`-subsets of an `n`-set satisfies
+`A_i v - eberlein n k i (j + 1) • v ∈ U_j` for every `v ∈ U_(j + 1)`, where `U_j` is the span of
+the indicators `T.containsVec k` of the `j`-sets `T`. The content is the case
+`j + 1 ≤ k` and `j + 1 + k ≤ n`: otherwise `U_(j + 1) = 0` or `U_j` is everything. -/
+theorem adjMat_johnsonRel_mulVec_sub_eberlein_smul_mem_span_containsVec [Fintype α]
+    (i : Fin (k + 1)) {j : ℕ} {v : Set.powersetCard α k → ℝ}
+    (hv : v ∈ Submodule.span ℝ
+      (Set.range fun T : Set.powersetCard α (j + 1) => T.val.containsVec k)) :
+    adjMat johnsonRel i *ᵥ v - (eberlein (Fintype.card α) k i (j + 1) : ℝ) • v ∈
+      Submodule.span ℝ (Set.range fun T : Set.powersetCard α j => T.val.containsVec k) := by
+  obtain ⟨c, hc⟩ := exists_adjMat_johnsonRel_mulVec_sub_smul_mem_span_containsVec (α := α) i j
+  rcases lt_or_ge k (j + 1) with hjk | hjk
+  · -- No `j + 1`-set lies in a `k`-set, so `U_(j + 1) = 0`.
+    have : Submodule.span ℝ
+        (Set.range fun T : Set.powersetCard α (j + 1) => T.val.containsVec k) = ⊥ := by
+      rw [Submodule.span_eq_bot]
+      rintro _ ⟨T, rfl⟩
+      exact containsVec_eq_zero_of_lt_card (by rwa [Set.powersetCard.card_eq T])
+    rw [this, Submodule.mem_bot] at hv
+    simp [hv]
+  rcases lt_or_ge (Fintype.card α) (j + 1 + k) with hn | hn
+  · -- `U_j` is everything once `n ≤ j + k`.
+    rw [span_range_containsVec_eq_top (by omega) (by omega)]
+    exact Submodule.mem_top
+  obtain ⟨p, B, ha, hb⟩ := Set.powersetCard.exists_embedding_sum_inl_mem_inr_notMem
+    (ι := Fin (j + 1)) (by simpa using hjk) (by simpa using hn)
+  have hB := congrFun (adjMat_johnsonRel_mulVec_pairVec i hc p (Fintype.card_fin _)) B
+  rw [adjMat_johnsonRel_mulVec_pairVec_apply p ha hb, Pi.smul_apply,
+    pairVec_apply_eq_one p ha hb, smul_eq_mul, mul_one, Fintype.card_fin] at hB
+  exact hB ▸ hc v hv
 
 end TauCeti

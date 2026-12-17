@@ -134,10 +134,10 @@ def bcfPairing : lp (fun _ : α ↦ 𝕜) 1 →L[𝕜] (α →ᵇ E) →L[𝕜] 
   LinearMap.mkContinuous₂
     (LinearMap.mk₂ 𝕜 (fun u f ↦ ∑' x, u x • f x)
       (fun u₁ u₂ f ↦ by
-        simp_rw [lp.coeFn_add, Pi.add_apply, add_smul]
+        simp_rw [FunLike.coe_add, Pi.add_apply, add_smul]
         exact (summable_smul_bcf u₁ f).tsum_add (summable_smul_bcf u₂ f))
       (fun c u f ↦ by
-        simp_rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, mul_smul]
+        simp_rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, mul_smul]
         exact tsum_const_smul'' c)
       (fun u f₁ f₂ ↦ by
         simp_rw [FunLike.coe_add, Pi.add_apply, smul_add]

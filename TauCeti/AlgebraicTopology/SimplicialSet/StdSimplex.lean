@@ -6,12 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.AlgebraicTopology.Quasicategory.Nerve
-public import Mathlib.AlgebraicTopology.SimplicialSet.Boundary
 public import Mathlib.AlgebraicTopology.SimplicialSet.Homotopy
 public import Mathlib.AlgebraicTopology.SimplicialSet.Nonempty
 public import Mathlib.AlgebraicTopology.SimplicialSet.PiZero
 public import Mathlib.AlgebraicTopology.SimplicialSet.StdSimplexOne
 public import Mathlib.Data.Finset.Sort
+public import TauCeti.AlgebraicTopology.SimplicialSet.BoundaryColimits
 public import TauCeti.AlgebraicTopology.SimplexCategory.Basic
 import Mathlib.CategoryTheory.Functor.KanExtension.DenseAtYoneda
 import TauCeti.Order.Fin.Basic
@@ -39,6 +39,8 @@ faces of the increasing enumeration of a set `J` enumerate the sets `J` with one
 * `SSet.stdSimplex.eq_const_of_yonedaEquiv_zero_eq_last` recognizes the constant map at the last
   vertex from the image of the first vertex alone.
 * `SSet.stdSimplex.map_const`: simplicial operators fix the constant simplices of `Δ[n]`.
+* `SSet.stdSimplex.map_const_zero`: the constant operator `⦋0⦌ ⟶ ⦋n⦌` at `x` induces the vertex
+  `x` of `Δ[n]`.
 * `SSet.stdSimplex.asOrderHom_monotone_functor_eq_const`: a simplex of `Δ[n]` all of whose
   vertices are `b` is, as a functor of finite linear orders, the constant functor at `b`.
 * `SSet.stdSimplex.δ_objMk_orderEmbOfFin`: the faces of the increasing enumeration of a set of
@@ -74,11 +76,13 @@ faces of the increasing enumeration of a set `J` enumerate the sets `J` with one
 * `SSet.horn_one_ι_eq_const`: each horn `Λ[1, i]` of `Δ[1]` is the vertex `i`.
 * `SSet.Edge.yonedaEquiv_symm_edge_app_zero`, `SSet.Edge.yonedaEquiv_symm_edge_app_one`: the map
   `Δ[1] ⟶ X` given by an edge sends the vertices `0` and `1` to its source and target.
+* `SSet.eq_const_yonedaEquiv`: a map from `Δ[0]` is the constant map at its vertex.
 * `SSet.fstStdSimplexZeroIso`: the projection `K ⊗ Δ[0] ⟶ K` is an isomorphism.
 
 * `SSet.boundary.isConnected`: the boundary `∂Δ[n + 2]` is connected.
 * `SSet.boundary.edgeZero`: the degenerate edge at vertex `0` of `∂Δ[n + 1]`, whose underlying
-  simplex is constant (`SSet.boundary.edgeZero_val`).
+  simplex is constant (`SSet.boundary.edgeZero_val`). In the boundary this edge corresponds
+  to the constant map at vertex zero (`SSet.boundary.edgeZero_eq_yonedaEquiv_const`).
 -/
 
 public section
@@ -89,9 +93,42 @@ universe u
 
 namespace SSet
 
+/-- A map from `Δ[0]` is the constant map at its vertex. -/
+lemma eq_const_yonedaEquiv {X : SSet.{u}} (f : Δ[0] ⟶ X) : f = const (yonedaEquiv f) :=
+  yonedaEquiv.injective (yonedaEquiv_const _).symm
+
 /-- The boundary `∂Δ[0]` of the standard `0`-simplex is empty. -/
 lemma not_nonempty_boundary_zero : ¬ (∂Δ[0] : SSet.{u}).Nonempty :=
   (notNonempty_iff_hasDimensionLT_zero _).2 inferInstance
+
+/-- A map of standard simplices lands in the boundary iff it is not surjective. -/
+lemma boundary.range_map_le_iff {a k : ℕ} (u : ⦋a⦌ ⟶ ⦋k⦌) :
+    Subcomplex.range (stdSimplex.{u}.map u) ≤ ∂Δ[k] ↔ ¬ Function.Surjective u := by
+  rw [Subcomplex.range_eq_ofSimplex, Subcomplex.ofSimplex_le_iff, mem_boundary_iff_notMem_range]
+  simp only [Function.Surjective, not_forall, Set.mem_range, yonedaEquiv_map]
+  -- The vertices of the simplex `objEquiv.symm u` are the values of `u`, and the coercion of `u` to
+  -- a function is `u.toOrderHom`: both hold by definition, and no lemma states the second.
+  exact Iff.rfl
+
+/-- An operator factors through the boundary iff it is not surjective. -/
+lemma boundary.exists_comp_ι_eq_iff {a k : ℕ} (u : ⦋a⦌ ⟶ ⦋k⦌) :
+    (∃ w, w ≫ ∂Δ[k].ι = stdSimplex.{u}.map u) ↔ ¬ Function.Surjective u := by
+  rw [← boundary.range_map_le_iff]
+  exact ⟨fun ⟨w, hw⟩ ↦ hw ▸ (Subfunctor.range_comp_le _ _).trans (by simp),
+    fun h ↦ ⟨Subcomplex.lift _ h, Subcomplex.lift_ι _ _⟩⟩
+
+/-- The last boundary vertex maps to the last vertex of the simplex. -/
+@[reassoc]
+lemma boundary.lastVertex_ι (n : ℕ) :
+    (stdSimplex.map (SimplexCategory.const ⦋0⦌ ⦋n⦌ (Fin.last n)) ≫ boundary.ι 0) ≫
+      ∂Δ[n + 1].ι =
+    stdSimplex.map (SimplexCategory.const ⦋0⦌ ⦋n + 1⦌ (Fin.last _)) := by
+  rw [Category.assoc, boundary.ι_ι]
+  refine (stdSimplex.map_comp _ _).symm.trans (congrArg stdSimplex.map ?_)
+  have hv : (SimplexCategory.δ (0 : Fin (n + 2))).toOrderHom (Fin.last n) =
+      Fin.last (n + 1) := by simp [SimplexCategory.δ, Fin.succAbove_of_le_castSucc]
+  simpa only [SimplexCategory.const_comp] using
+    congrArg (SimplexCategory.const ⦋0⦌ ⦋n + 1⦌) hv
 
 end SSet
 
@@ -283,6 +320,13 @@ lemma yonedaEquiv_map_apply {d a : ℕ} (g : ⦋d⦌ ⟶ ⦋a⦌) (j : Fin (d + 
     yonedaEquiv.{u} (stdSimplex.map g) j = g.toOrderHom j := by
   rw [yonedaEquiv_map, objEquiv_symm_apply]
 
+/-- The constant operator `⦋0⦌ ⟶ ⦋n⦌` at `x` induces the vertex `x` of `Δ[n]`. -/
+lemma map_const_zero (n : ℕ) (x : Fin (n + 1)) :
+    stdSimplex.{u}.map (SimplexCategory.const ⦋0⦌ ⦋n⦌ x) = SSet.const (obj₀Equiv.symm x) := by
+  refine yonedaEquiv.injective (stdSimplex.ext _ _ fun j ↦ ?_)
+  rw [yonedaEquiv_map_apply, yonedaEquiv_const]
+  simp
+
 /-- The faces of a face: `δ j ≫ δ 0 = δ 0 ≫ δ j.succ`. -/
 @[reassoc]
 lemma δ_comp_δ_zero {n : ℕ} (j : Fin (n + 2)) :
@@ -325,6 +369,13 @@ lemma const_comp_δ {X : SSet.{u}} {n : ℕ} (k : Fin (n + 2)) (e : Fin (n + 1))
       SSet.const (stdSimplex.const (n + 1) (k.succAbove e) _) := by
   rw [SSet.const_comp]
   exact congrArg SSet.const (stdSimplex.ext _ _ fun _ ↦ rfl)
+
+/-- The vertex `a` of `Δ[1]` is the face opposite to the other vertex `a.rev`. This combines
+`SSet.stdSimplex.δ_one_eq_const` and `SSet.stdSimplex.δ_zero_eq_const`. -/
+lemma const_const_eq_δ_rev (a : Fin 2) :
+    (SSet.const (stdSimplex.const 1 a _) : (Δ[0] : SSet.{u}) ⟶ Δ[1]) = stdSimplex.δ a.rev := by
+  refine yonedaEquiv.injective (stdSimplex.ext _ _ fun t ↦ ?_)
+  fin_cases a <;> fin_cases t <;> rfl
 
 /-- Maps to `Δ[n + 1]` are equal when their composites with two different degeneracies
 `Δ[n + 1] ⟶ Δ[n]` are: no two vertices are identified by both. -/
@@ -538,5 +589,18 @@ noncomputable def boundary.edgeZero (n : ℕ) : (∂Δ[n + 1] : SSet.{u}) _⦋1�
 lemma boundary.edgeZero_val (n : ℕ) :
     (boundary.edgeZero.{u} n).val = stdSimplex.const (n + 1) 0 _ :=
   stdSimplex.ext _ _ fun _ ↦ rfl
+
+/-- The edge over the first vertex of the simplex boundary is degenerate. -/
+lemma boundary.edgeZero_eq_yonedaEquiv_const (n : ℕ) :
+    boundary.edgeZero.{u} n = yonedaEquiv (const (boundary.vertex n 0)) := by
+  apply Subtype.ext
+  rw [boundary.edgeZero_val]
+  -- The inclusion of the boundary acts by projection from the subtype.
+  change _ = ∂Δ[n + 1].ι.app _ (yonedaEquiv (const (boundary.vertex n 0)))
+  rw [← yonedaEquiv_comp, const_comp]
+  -- Projecting the chosen vertex lets us use its value in the standard simplex.
+  change _ = yonedaEquiv (const (boundary.vertex n 0).val)
+  rw [boundary.vertex_val]
+  exact stdSimplex.ext _ _ fun _ ↦ rfl
 
 end SSet

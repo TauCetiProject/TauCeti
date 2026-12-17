@@ -92,6 +92,15 @@ theorem functionAlgEquiv_apply (f : coordinateRing R G) (g : G) :
     functionAlgEquiv R G f g = f.ofConv (MonoidAlgebra.single g 1) := by
   simp [functionAlgEquiv, functionLinearEquiv_apply]
 
+/-- The coordinate ring of the constant group of a finite group `G` has rank the order of `G`
+over `R`. -/
+@[simp]
+theorem finrank_coordinateRing [Nontrivial R] :
+    Module.finrank R (coordinateRing R G) = Nat.card G := by
+  have := Fintype.ofFinite G
+  rw [(functionLinearEquiv R G).finrank_eq, Module.finrank_fintype_fun_eq_card,
+    Nat.card_eq_fintype_card]
+
 /-- The coordinate ring of a finite constant group is finite étale over the base ring. -/
 noncomputable instance instEtale : Algebra.Etale R (coordinateRing R G) :=
   Algebra.Etale.of_equiv (functionAlgEquiv R G).symm
@@ -116,7 +125,7 @@ indicator function of `g`. -/
 theorem functionAlgEquiv_delta [DecidableEq G] (g : G) :
     functionAlgEquiv R G (delta R G g) = Pi.single g 1 := by
   ext h
-  simp [delta, ← MonoidAlgebra.basis_apply, Finsupp.single_apply, Pi.single_apply]
+  simp [delta, ← MonoidAlgebra.basis_apply, Finsupp.single_apply, Pi.single_apply, eq_comm]
 
 omit [Finite G] in
 /-- The indicator function of `g` takes the value `1` at `g` and `0` elsewhere. This is the
@@ -124,7 +133,7 @@ simp-normal form of its values. -/
 @[simp]
 theorem ofConv_delta_single [DecidableEq G] (g h : G) :
     (delta R G g).ofConv (MonoidAlgebra.single h 1) = if h = g then 1 else 0 := by
-  simp [delta, ← MonoidAlgebra.basis_apply, Finsupp.single_apply]
+  simp [delta, ← MonoidAlgebra.basis_apply, Finsupp.single_apply, eq_comm]
 
 section Monoid
 

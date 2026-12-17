@@ -168,8 +168,7 @@ theorem map_rotationMeasure_eq_uniformSphere {d : ℕ} {e : EuclideanSpace ℝ (
   have hg₀e : rot g₀ e₀ = e :=
     (coe_orthogonalGroupLastColumn n g₀).symm.trans (congrArg Subtype.val hg₀)
   have hrot : Measurable (fun g ↦ rot g e₀) :=
-    (Matrix.UnitaryGroup.continuous_toLinearIsometryEquiv (ι := Fin (n + 1)) (𝕜 := ℝ)
-      |>.clm_apply (continuous_const (y := e₀))).measurable
+    (Matrix.UnitaryGroup.continuous_toLinearIsometryEquiv_apply e₀).measurable
   calc (rotationMeasure (n + 1)).map (fun g ↦ rot g e)
       = ((rotationMeasure (n + 1)).map (· * g₀)).map (fun g ↦ rot g e₀) := by
         rw [Measure.map_map hrot (measurable_mul_const g₀), ← hg₀e]

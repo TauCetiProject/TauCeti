@@ -17,9 +17,9 @@ its spectral data.
 
 * **Resolvent.** `z • I - b.diagonalPMap c` has a bounded inverse exactly when `z` stays at a
   positive distance from all the coefficients, `δ ≤ ‖z - c i‖` for some `δ > 0` and every `i`
-  (`HilbertBasis.mem_resolventSet_diagonalPMap_iff`). The inverse is then the bounded diagonal
-  operator with entries `(z - c i)⁻¹` (`HilbertBasis.inner_resolvent_diagonalPMap`). Conversely,
-  the resolvent sends `b i` to `(z - c i)⁻¹ • b i`, so its norm bounds `‖z - c i‖⁻¹`.
+  (`HilbertBasis.mem_continuousResolventSet_diagonalPMap_iff`). The inverse is then the bounded
+  diagonal operator with entries `(z - c i)⁻¹` (`HilbertBasis.inner_resolvent_diagonalPMap`).
+  Conversely, the resolvent sends `b i` to `(z - c i)⁻¹ • b i`, so its norm bounds `‖z - c i‖⁻¹`.
 * **Spectrum.** Hence the spectrum is the closure of the set of coefficients
   (`HilbertBasis.spectrum_diagonalPMap`). For instance the coefficients `1 / (n + 1)` give the
   spectrum `{0} ∪ {1 / (n + 1)}`, which contains `0` although `0` is not an eigenvalue.
@@ -41,7 +41,8 @@ compactness of the resolvent of a tensor sum to counting pairs of eigenvalues
 
 ## Main results
 
-* `HilbertBasis.mem_resolventSet_diagonalPMap_iff`: the resolvent set of a diagonal operator.
+* `HilbertBasis.mem_continuousResolventSet_diagonalPMap_iff`: the resolvent set of a diagonal
+  operator.
 * `HilbertBasis.inner_resolvent_diagonalPMap`: the coordinates of the resolvent.
 * `HilbertBasis.spectrum_diagonalPMap`: the spectrum is the closure of the coefficients.
 * `HilbertBasis.hasCompactResolvent_diagonalPMap_iff`: the compact resolvent criterion.
@@ -107,10 +108,10 @@ private theorem isResolventAt_diagonal_resolventEntries {δ : ℝ} (hδ : 0 < δ
 
 /-- **The resolvent set of a diagonal operator.** `z • I - b.diagonalPMap c` has a bounded inverse
 if and only if `z` lies at a positive distance from all the coefficients `c i`. -/
-theorem mem_resolventSet_diagonalPMap_iff :
-    z ∈ (b.diagonalPMap c).resolventSet ↔ ∃ δ > 0, ∀ i, δ ≤ ‖z - c i‖ := by
+theorem mem_continuousResolventSet_diagonalPMap_iff :
+    z ∈ (b.diagonalPMap c).continuousResolventSet ↔ ∃ δ > 0, ∀ i, δ ≤ ‖z - c i‖ := by
   refine ⟨fun h ↦ ?_, fun ⟨δ, hδ, hz⟩ ↦
-    (b.isResolventAt_diagonal_resolventEntries c hδ hz).mem_resolventSet⟩
+    (b.isResolventAt_diagonal_resolventEntries c hδ hz).mem_continuousResolventSet⟩
   set R := (b.diagonalPMap c).resolvent z
   refine ⟨(‖R‖ + 1)⁻¹, by positivity, fun i ↦ ?_⟩
   have hbi := b.diagonalPMap_apply_self c i
@@ -127,17 +128,17 @@ theorem mem_resolventSet_diagonalPMap_iff :
 /-- **The resolvent of a diagonal operator.** On the resolvent set, the resolvent of
 `b.diagonalPMap c` at `z` is diagonal, with entries `(z - c i)⁻¹`. -/
 @[simp]
-theorem inner_resolvent_diagonalPMap (hz : z ∈ (b.diagonalPMap c).resolventSet) (x : E)
+theorem inner_resolvent_diagonalPMap (hz : z ∈ (b.diagonalPMap c).continuousResolventSet) (x : E)
     (i : ι) :
     ⟪b i, (b.diagonalPMap c).resolvent z x⟫_𝕜 = (z - c i)⁻¹ * ⟪b i, x⟫_𝕜 := by
-  obtain ⟨δ, hδ, hzδ⟩ := (b.mem_resolventSet_diagonalPMap_iff c).1 hz
+  obtain ⟨δ, hδ, hzδ⟩ := (b.mem_continuousResolventSet_diagonalPMap_iff c).1 hz
   rw [resolvent_eq_of_isResolventAt (b.isResolventAt_diagonal_resolventEntries c hδ hzδ),
     inner_diagonal_resolventEntries]
 
 /-- **The spectrum of a diagonal operator** is the closure of the set of its coefficients. -/
 theorem spectrum_diagonalPMap : (b.diagonalPMap c).spectrum = closure (Set.range c) := by
   ext z
-  rw [mem_spectrum_iff, mem_resolventSet_diagonalPMap_iff, Metric.mem_closure_range_iff]
+  rw [mem_spectrum_iff, mem_continuousResolventSet_diagonalPMap_iff, Metric.mem_closure_range_iff]
   simp only [dist_eq_norm, not_exists, not_and, not_forall, not_le, gt_iff_lt]
 
 /-! ### Compact resolvent -/
@@ -171,7 +172,7 @@ theorem hasCompactResolvent_diagonalPMap_iff :
     ⟨b.self_mem_diagonalPMap_domain c i, b.diagonalPMap_apply_self c i⟩, fun hN ↦ ?_⟩
   obtain ⟨t, -, ht⟩ := exists_ofReal_notMem_closure_range c
   rw [← spectrum_diagonalPMap b, mem_spectrum_iff, not_not] at ht
-  obtain ⟨δ, hδ, hzδ⟩ := (b.mem_resolventSet_diagonalPMap_iff c).1 ht
+  obtain ⟨δ, hδ, hzδ⟩ := (b.mem_continuousResolventSet_diagonalPMap_iff c).1 ht
   refine HasCompactResolvent.of_isCompactOperator_resolvent ht ?_
   -- The coefficient norms tend to infinity, hence so do the distances `‖z - c i‖`.
   have hc : Tendsto (fun i ↦ ‖c i‖) cofinite atTop := (northcott_iff_tendsto _).1 hN
