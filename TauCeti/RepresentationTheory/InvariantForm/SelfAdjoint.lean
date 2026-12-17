@@ -80,7 +80,7 @@ not have this carrier.
 
 ## References
 
-* G. Höhn and M. Seysen, *The Monster group and Majorana involutions*, arXiv:2508.01037,
+* G. Höhn and M. Seysen, *The order of the Monster finite simple group*, arXiv:2508.01037,
   Lemma 2.1.
 -/
 
