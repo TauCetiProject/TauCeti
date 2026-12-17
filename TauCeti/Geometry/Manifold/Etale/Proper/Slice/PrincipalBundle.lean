@@ -120,6 +120,16 @@ theorem contMDiff_sliceBundleProj {E H F K : Type*} [NormedAddCommGroup E] [Norm
     ContMDiff (J.prod I) J n (sliceBundleProj G σ) :=
   contMDiff_fst
 
+/-- The projection `(x, t) ↦ x` of the principal bundle onto the objects is a submersion. -/
+theorem isSubmersion_sliceBundleProj {E H F K : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
+    [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [NormedAddCommGroup F] [NormedSpace ℝ F]
+    [TopologicalSpace K] {J : ModelWithCorners ℝ F K} {n : ℕ∞ω} [TopologicalSpace G]
+    [ChartedSpace H G] [IsManifold I n G] [TopologicalSpace X] [ChartedSpace K X]
+    [IsManifold J n X] (σ : X → M) :
+    Manifold.IsSubmersion (J.prod I) J n (sliceBundleProj G σ) := by
+  rw [show sliceBundleProj G σ = Prod.fst from funext (sliceBundleProj_apply σ)]
+  exact Manifold.isSubmersion_fst
+
 namespace GroupoidAction
 
 /-- **The arrows of a slice presentation act on its principal bundle.** The pullback of the action

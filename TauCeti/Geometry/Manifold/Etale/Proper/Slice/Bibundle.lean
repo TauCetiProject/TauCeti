@@ -158,7 +158,7 @@ theorem isBibundle_inducedActionCategoryProd_actionCategoryProd :
     IsBibundle (sliceBundleProj G σ)
       fun q : X × G ↦ ActionCategory.objEquiv G M (sliceBundleMap σ q) where
   apply_act_left a q h := congrArg (ActionCategory.objEquiv G M) (sliceBundleMap_act a q h)
-  apply_act_right _ _ _ := rfl
+  apply_act_right _ _ _ := by simp
   act_act _ _ _ _ _ := Prod.ext rfl (mul_assoc _ _ _).symm
 
 /-- **The arrows of a slice presentation act principally over the map to `M`.** Two points
@@ -192,7 +192,7 @@ private theorem act_totalEquiv_symm_eq {q q' : X × G}
       ((ActionCategory.totalEquiv G M).symm (q'.2⁻¹ * q.2, sliceBundleMap σ q)) q
       (ActionCategory.totalEquiv_symm_apply_left _) = q' := by
   rw [act_actionCategoryProd, ActionCategory.totalEquiv_symm_apply_hom_hom]
-  exact Prod.ext hq (by group)
+  exact Prod.ext (by simpa [sliceBundleProj_apply] using hq) (by group)
 
 /-- **`G ⋉ M` acts principally over the projection to the objects.** Two points `(x, t)` and
 `(x, t')` of `X × G` over the same object are related by exactly one arrow of `G ⋉ M`, the arrow
@@ -200,7 +200,7 @@ labelled `t'⁻¹ t` with source `t⁻¹ • σ x`. -/
 theorem isPrincipal_actionCategoryProd :
     IsPrincipal (fun q : X × G ↦ ActionCategory.objEquiv G M (sliceBundleMap σ q))
       (sliceBundleProj G σ) where
-  apply_act _ _ _ := rfl
+  apply_act _ _ _ := by simp
   existsUnique_act_eq {q q'} hq := by
     refine ⟨(ActionCategory.totalEquiv G M).symm (q'.2⁻¹ * q.2, sliceBundleMap σ q),
       ⟨ActionCategory.totalEquiv_symm_apply_left _, act_totalEquiv_symm_eq hq⟩,
@@ -273,22 +273,19 @@ objects of the pullback of `G ⋉ M` along `σ`, a surjective submersion. The ar
 to `(x, t')` is labelled `t'⁻¹ t` and has source `t⁻¹ • σ x`. -/
 theorem isPrincipalLieGroupoidAction_actionCategoryProd (hσ : ContMDiff J I' ∞ σ) :
     IsPrincipalLieGroupoidAction (I.prod I') (J.prod I) J
-      (fun q : X × G ↦ ActionCategory.objEquiv G M (sliceBundleMap σ q)) (sliceBundleProj G σ)
-    where
-  isPrincipal := GroupoidAction.isPrincipal_actionCategoryProd
-  surjective x := ⟨(x, 1), rfl⟩
-  isSubmersion := Manifold.isSubmersion_fst
-  contMDiff_div := by
-    have hs : Manifold.IsSubmersion (J.prod I) J ∞ (sliceBundleProj G σ) :=
-      Manifold.isSubmersion_fst
-    let := hs.fiberPairsChartedSpace (by simp)
-    have hemb := (hs.isSmoothEmbedding_coe_fiberPairs (by simp)).contMDiff
-    -- The arrow is the one with product coordinates `(t'⁻¹ t, t⁻¹ • σ x)`.
-    simp only [GroupoidAction.isPrincipal_actionCategoryProd_div,
-      ← arrowDiffeomorph_symm_apply I I' ∞]
-    exact (arrowDiffeomorph I I' ∞ G M).symm.contMDiff.comp
-      ((((contMDiff_snd.comp hemb.snd).inv).mul (contMDiff_snd.comp hemb.fst)).prodMk
-        ((contMDiff_sliceBundleMap hσ).comp hemb.fst))
+      (fun q : X × G ↦ ActionCategory.objEquiv G M (sliceBundleMap σ q))
+      (sliceBundleProj G σ) := by
+  have hs := isSubmersion_sliceBundleProj (I := I) (J := J) (n := ∞) (G := G) σ
+  refine ⟨GroupoidAction.isPrincipal_actionCategoryProd,
+    fun x ↦ ⟨(x, 1), sliceBundleProj_apply σ (x, 1)⟩, hs, ?_⟩
+  let := hs.fiberPairsChartedSpace (by simp)
+  have hemb := (hs.isSmoothEmbedding_coe_fiberPairs (by simp)).contMDiff
+  -- The arrow is the one with product coordinates `(t'⁻¹ t, t⁻¹ • σ x)`.
+  simp only [GroupoidAction.isPrincipal_actionCategoryProd_div,
+    ← arrowDiffeomorph_symm_apply I I' ∞]
+  exact (arrowDiffeomorph I I' ∞ G M).symm.contMDiff.comp
+    ((((contMDiff_snd.comp hemb.snd).inv).mul (contMDiff_snd.comp hemb.fst)).prodMk
+      ((contMDiff_sliceBundleMap hσ).comp hemb.fst))
 
 omit [ContMDiffSMul I I' ∞ G M] in
 /-- **The arrows of a slice presentation act principally over the map to `M`.** Let a Lie group
@@ -330,8 +327,8 @@ theorem isPrincipalLieGroupoidAction_inducedActionCategoryProd
       rw [InducedCategory.coe_totalHomeomorphPullbackSMul_apply,
         GroupoidAction.isPrincipal_inducedActionCategoryProd_div_hom,
         GroupoidAction.isPrincipal_inducedActionCategoryProd.div_right,
-        GroupoidAction.isPrincipal_inducedActionCategoryProd.div_left]
-      rfl
+        GroupoidAction.isPrincipal_inducedActionCategoryProd.div_left, sliceBundleProj_apply,
+        sliceBundleProj_apply]
     simp only [Function.comp_def, h]
     fun_prop
   · -- The source of the arrow carrying `(x, t)` to `(x', t')` is `x`.
@@ -339,7 +336,8 @@ theorem isPrincipalLieGroupoidAction_inducedActionCategoryProd
         sliceBundleMap σ z.1 = sliceBundleMap σ z.2} ↦
           GroupoidAction.isPrincipal_inducedActionCategoryProd.div z.property) =
         fun z ↦ z.val.1.1 :=
-      funext fun z ↦ GroupoidAction.isPrincipal_inducedActionCategoryProd.div_left z.property
+      funext fun z ↦ (GroupoidAction.isPrincipal_inducedActionCategoryProd.div_left
+        z.property).trans (sliceBundleProj_apply σ _)
     rw [h]
     exact contMDiff_fst.comp hemb.fst
 
