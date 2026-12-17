@@ -598,6 +598,8 @@ private theorem typeABoxMap_typeABoxMap_add_typeABoxMap_mul [CharP R 2]
           typeABoxCompHomotopy N N' N'' Mm F G (N.typeABoxDifferential Mm φ) z) := by abel
     _ = _ := by rw [add_self_eq_zero_of_charTwo R, zero_add]
 
+section UnitIdem
+
 omit [DecidableEq X] [DecidableEq X']
 
 -- Row maps, their homotopies and the morphism differential depend only on the coefficient
@@ -610,14 +612,37 @@ private def withUnitIdem (N : TypeDStructure d ι X) : TypeDStructure d (fun _ :
   coeff_mul_idem _ _ := mul_one _
   map_coeff_add_coeff_mul_coeff := N.map_coeff_add_coeff_mul_coeff
 
+private theorem withUnitIdem_coeff (N : TypeDStructure d ι X) :
+    N.withUnitIdem.coeff = N.coeff :=
+  (rfl)
+
 private theorem mem_morphisms_withUnitIdem (N : TypeDStructure d ι X) (N' : TypeDStructure d ι X')
     (F : Matrix X X' A) : F ∈ morphisms N.withUnitIdem N'.withUnitIdem :=
   mem_morphisms_iff.mpr fun _ _ => ⟨one_mul _, mul_one _⟩
 
-private theorem cycle_withUnitIdem {F : Matrix X X' A}
-    (hF : morphismDifferential N N' F = 0) :
-    morphismDifferential N.withUnitIdem N'.withUnitIdem F = 0 := by
-  simpa only [morphismDifferential_apply, withUnitIdem] using hF
+private theorem morphismDifferential_withUnitIdem (N : TypeDStructure d ι X)
+    (N' : TypeDStructure d ι X') :
+    morphismDifferential N.withUnitIdem N'.withUnitIdem = morphismDifferential N N' := by
+  refine LinearMap.ext fun F => ?_
+  rw [morphismDifferential_apply, morphismDifferential_apply, withUnitIdem_coeff,
+    withUnitIdem_coeff]
+
+end UnitIdem
+
+variable (N N' N'' Mm)
+
+private theorem typeABoxDifferential_withUnitIdem :
+    N.withUnitIdem.typeABoxDifferential Mm = N.typeABoxDifferential Mm := by
+  rw [typeABoxDifferential_def, typeABoxDifferential_def, withUnitIdem_coeff]
+
+private theorem typeABoxMap_withUnitIdem (F : Matrix X X' A) :
+    typeABoxMap N.withUnitIdem N'.withUnitIdem Mm F = typeABoxMap N N' Mm F :=
+  (rfl)
+
+private theorem typeABoxCompHomotopy_withUnitIdem (F : Matrix X X' A) (G : Matrix X' X'' A) :
+    typeABoxCompHomotopy N.withUnitIdem N'.withUnitIdem N''.withUnitIdem Mm F G =
+      typeABoxCompHomotopy N N' N'' Mm F G :=
+  (rfl)
 
 end Core
 
@@ -636,11 +661,13 @@ theorem typeABoxMap_typeABoxMap_add_typeABoxMap_mul_of_act_eq_zero [CharP R 2]
     typeABoxMap N' N'' Mm G (typeABoxMap N N' Mm F φ) + typeABoxMap N N'' Mm (F * G) φ =
       N''.typeABoxDifferential Mm (typeABoxCompHomotopy N N' N'' Mm F G φ) +
         typeABoxCompHomotopy N N' N'' Mm F G (N.typeABoxDifferential Mm φ) := by
-  simpa only [typeABoxDifferential_def, typeABoxMap, typeABoxCompHomotopy, withUnitIdem] using
+  rw [← morphismDifferential_withUnitIdem] at hF hG
+  simpa only [typeABoxDifferential_withUnitIdem, typeABoxMap_withUnitIdem,
+    typeABoxCompHomotopy_withUnitIdem] using
     typeABoxMap_typeABoxMap_add_typeABoxMap_mul
-      (hG := mem_morphisms_withUnitIdem N' N'' G) (hG' := cycle_withUnitIdem hG)
+      (hG := mem_morphisms_withUnitIdem N' N'' G) (hG' := hG)
       (bound_of_act_eq_zero hK) (bound_of_act_eq_zero hK) (bound_of_act_eq_zero hK)
-      (bound_of_act_eq_zero hK) (cycle_withUnitIdem hF) φ
+      (bound_of_act_eq_zero hK) hF φ
 
 /-- **Composites of homomorphisms of bounded type `D` structures induce composites of chain maps
 up to homotopy.** Over a ring of characteristic two, let heights on the generators of `N`, `N'` and
@@ -657,21 +684,23 @@ theorem typeABoxMap_typeABoxMap_add_typeABoxMap_mul_of_lt [CharP R 2] (N : TypeD
     typeABoxMap N' N'' Mm G (typeABoxMap N N' Mm F φ) + typeABoxMap N N'' Mm (F * G) φ =
       N''.typeABoxDifferential Mm (typeABoxCompHomotopy N N' N'' Mm F G φ) +
         typeABoxCompHomotopy N N' N'' Mm F G (N.typeABoxDifferential Mm φ) := by
+  rw [← morphismDifferential_withUnitIdem] at hF hG
+  rw [← withUnitIdem_coeff] at hh hh' hh''
   -- The mapping cone of `G` is bounded by the height of `X''` shifted above that of `X'`.
-  have hB₃ := bound_of_lt (N := N'.withUnitIdem) (N' := N''.withUnitIdem) Mm h' hh' h'' hh''
-  have hB := bound_of_lt (N := N.withUnitIdem)
-    (N' := cone _ _ G (mem_morphisms_withUnitIdem N' N'' G) (cycle_withUnitIdem hG))
+  have hB₃ := bound_of_lt Mm h' hh' h'' hh''
+  have hB := bound_of_lt (N' := cone _ _ G (mem_morphisms_withUnitIdem N' N'' G) hG)
     Mm h hh (sumHeight h' h'')
     (fun a b hab => hB₃.fromBlocks_mem G a b (by rwa [cone_coeff] at hab))
-  have hB₁ := bound_of_lt (N := N.withUnitIdem) (N' := N'.withUnitIdem) Mm h hh h' hh'
-  have hB₂ := bound_of_lt (N := N.withUnitIdem) (N' := N''.withUnitIdem) Mm h hh h'' hh''
+  have hB₁ := bound_of_lt Mm h hh h' hh'
+  have hB₂ := bound_of_lt Mm h hh h'' hh''
   -- Bring the four bounds to a common arity.
   set K := (univ.sup h + univ.sup (sumHeight h' h'') + 2) + (univ.sup h + univ.sup h' + 2) +
     (univ.sup h + univ.sup h'' + 2) + (univ.sup h' + univ.sup h'' + 2)
-  simpa only [typeABoxDifferential_def, typeABoxMap, typeABoxCompHomotopy, withUnitIdem] using
+  simpa only [typeABoxDifferential_withUnitIdem, typeABoxMap_withUnitIdem,
+    typeABoxCompHomotopy_withUnitIdem] using
     typeABoxMap_typeABoxMap_add_typeABoxMap_mul (hB.mono (K' := K) (by omega))
       (hB₁.mono (K' := K) (by omega)) (hB₂.mono (K' := K) (by omega))
-      (hB₃.mono (K' := K) (by omega)) (cycle_withUnitIdem hF) φ
+      (hB₃.mono (K' := K) (by omega)) hF φ
 
 end Composition
 
