@@ -38,8 +38,6 @@ generalized residue theorem be discharged at simple poles by flatness of order o
   analytic part plus polar part near `s`.
 * `Contour.meromorphicPolarPartAt_eq_sum` — the polar part as its explicit Laurent sum.
 * `Contour.meromorphicPolarCoeffAt_zero_eq_residue` — the leading coefficient is the residue.
-* `Contour.exists_laurent_data_of_neg_le_meromorphicOrderAt` — at order at least `-N`, a finite
-  Laurent expansion with `N` polar coefficients.
 * `Contour.meromorphicPolarOrderAt_eq_one` — the canonical order at a simple pole is `1`.
 * `Contour.meromorphicPolarOrderAt_le_iff` — `meromorphicPolarOrderAt f s ≤ k` iff
   `meromorphicOrderAt f s ≥ -k`.
@@ -437,7 +435,7 @@ private theorem laurent_coeff_eq_zero_of_eventuallyEq {s : ℂ} {g : ℂ → ℂ
 
 /-- A `Fin`-indexed principal-part sum as a `Finset.range` sum of its zero-padding, extended
 to any length `L ≥ N`. -/
-private theorem sum_fin_div_pow_eq_sum_range {s : ℂ} {N L : ℕ} (hNL : N ≤ L)
+theorem sum_fin_div_pow_eq_sum_range {s : ℂ} {N L : ℕ} (hNL : N ≤ L)
     (a : Fin N → ℂ) (z : ℂ) :
     ∑ k : Fin N, a k / (z - s) ^ (k.val + 1)
       = ∑ k ∈ Finset.range L,
@@ -495,19 +493,6 @@ theorem laurent_coeff_eq_meromorphicPolarCoeffAt {f : ℂ → ℂ} {s : ℂ}
   filter_upwards [h_eq, eventuallyEq_meromorphicAnalyticPartAt_add_meromorphicPolarPartAt
     hMero] with z hz hz'
   rw [← hz, hz', meromorphicPolarPartAt_eq_sum]
-
-/-- **Laurent data of length `N` from a pole bound**: if `f` is meromorphic at `s` with order at
-least `-N` there, then near `s`, `f = g + ∑ k < N, c k / (z - s) ^ (k + 1)` with `g` analytic at
-`s`. The coefficients are the canonical polar coefficients padded with zeros to length `N`. -/
-theorem exists_laurent_data_of_neg_le_meromorphicOrderAt {f : ℂ → ℂ} {s : ℂ}
-    (hMero : MeromorphicAt f s) {N : ℕ}
-    (hN : ((-N : ℤ) : WithTop ℤ) ≤ meromorphicOrderAt f s) :
-    ∃ (c : ℕ → ℂ) (g : ℂ → ℂ), AnalyticAt ℂ g s ∧
-      ∀ᶠ z in 𝓝[≠] s, f z = g z + ∑ k ∈ Finset.range N, c k / (z - s) ^ (k + 1) := by
-  obtain ⟨a, g, hg, heq⟩ := exists_laurent_data_of_meromorphicAt hMero
-  refine ⟨fun k ↦ if hk : k < meromorphicPolarOrderAt f s then a ⟨k, hk⟩ else 0, g, hg, ?_⟩
-  filter_upwards [heq] with z hz
-  rw [hz, sum_fin_div_pow_eq_sum_range (meromorphicPolarOrderAt_le_iff.2 hN) a z]
 
 end TauCeti.Contour
 
