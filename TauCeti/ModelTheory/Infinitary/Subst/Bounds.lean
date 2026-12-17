@@ -215,10 +215,8 @@ theorem substBounds_substBounds : ∀ {m k l : ℕ} (σ : Fin m → L.Term (α �
     induction i using Fin.lastCases with
     | last => simp
     | cast i =>
-      simp only [liftSubst_castSucc, subst_relabel, relabel_subst]
-      congr 1
-      funext a
-      cases a <;> simp
+      simpa only [liftSubst_castSucc, ← Term.liftAt_one_self] using
+        Term.subst_liftAt_one_self_liftSubst τ (σ i)
   intro m k l σ τ φ
   induction φ generalizing k l with
   | falsum => rfl
@@ -258,10 +256,8 @@ theorem _root_.TauCeti.BoundedFormulaInf.subst_substBounds {β : Type*} :
     induction i using Fin.lastCases with
     | last => simp
     | cast i =>
-      simp only [liftSubst_castSucc, Term.subst_relabel, Term.relabel_subst]
-      congr 1
-      funext x
-      rcases x with a | j <;> simp [Term.relabel_relabel, Function.comp_def]
+      simpa only [liftSubst_castSucc] using
+        (Term.relabel_sumMap_subst f Fin.castSucc (σ i)).symm
   intro m k σ φ f
   induction φ generalizing k with
   | falsum => simp
