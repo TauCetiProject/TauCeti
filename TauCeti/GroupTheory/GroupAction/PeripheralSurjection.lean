@@ -155,6 +155,7 @@ theorem toConjAct_smul (γ : Γ) (φ : PeripheralSurjection c G) :
   simp
 
 /-- The source acts trivially on the set of marking orbits. -/
+@[simp]
 theorem orbit_mk_smul (a : ConjAct Γ) (φ : PeripheralSurjection c G) :
     ⟦a • φ⟧ = (⟦φ⟧ : MulAction.orbitRel.Quotient Gᵐᵒᵖ (PeripheralSurjection c G)) := by
   obtain ⟨γ, rfl⟩ := toConjAct.surjective a
