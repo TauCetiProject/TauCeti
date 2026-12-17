@@ -9,6 +9,7 @@ public import TauCeti.AlgebraicGeometry.Cohomology.Fiber.BaseChange
 public import Mathlib.Topology.LocallyConstant.Basic
 public import Mathlib.Topology.Semicontinuity.Basic
 public import Mathlib.Topology.Maps.Basic
+import TauCeti.AlgebraicGeometry.Cover.Open
 
 /-!
 # Descent of fibre cohomology loci
@@ -132,9 +133,6 @@ theorem upperSemicontinuous_fiberCohomologyFinrank_iff_openCover (𝒰 : S.OpenC
           (IsPullback.of_hasPullback f (𝒰.f i)) M n s
       have hr := (h i).isOpen_preimage r
       rwa [heq, Set.preimage_comp] at hr
-    rw [isOpen_iff_of_cover (fun i ↦ (𝒰.f i).isOpenEmbedding.isOpen_range) 𝒰.iUnion_range]
-    intro i
-    rw [Set.inter_comm, ← Set.image_preimage_eq_inter_range]
-    exact (𝒰.f i).isOpenEmbedding.isOpenMap _ (hi i)
+    exact 𝒰.isOpen_iff_preimage.mpr hi
 
 end AlgebraicGeometry.Scheme.Hom

@@ -136,6 +136,16 @@ lemma baseRingToStalk_apply (x : X) (c : k) :
       X.presheaf.germ ⊤ x trivial (Scheme.Modules.baseRingToGlobalSections k X c) :=
   by simp only [Scheme.baseRingToStalk, RingHom.comp_apply]
 
+/-- The base ring maps to a stalk through the germ at the image point and the stalk map. -/
+theorem baseRingToStalk_eq_stalkMap_comp_germ (x : X) :
+    X.baseRingToStalk k x = ((X ↘ Spec (.of k)).stalkMap x).hom.comp
+      (((Scheme.ΓSpecIso (.of k)).inv ≫
+        (Spec (.of k)).presheaf.germ ⊤ ((X ↘ Spec (.of k)) x) trivial).hom) := by
+  ext r
+  rw [RingHom.comp_apply, CommRingCat.hom_comp, RingHom.comp_apply, baseRingToStalk_apply,
+    Modules.baseRingToGlobalSections_apply]
+  exact ((X ↘ Spec (.of k)).germ_stalkMap_apply ⊤ x trivial _).symm
+
 /-- Every stalk of a scheme over `Spec k` is canonically a `k`-algebra. -/
 instance (priority := 900) stalkBaseAlgebra (x : X) :
     Algebra k (X.presheaf.stalk x) :=
