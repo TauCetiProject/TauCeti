@@ -162,6 +162,6 @@ theorem exists_differentiableAt_and_holderOnWith_gradient_of_mongeAmpereMeasure_
       mem_convexSection_iff.2 ⟨hxΩ, by linarith only [hh]⟩
     have hi := heng Ω u z (innerₗ E q) h lam Lam hΩ hu hq' hloc.1 hloc.2 hlam
       hlo hhi x hxS (innerₗ E p) (add_innerₗ_sub_le hp)
-    simpa [θ] using hi
+    simpa only [θ, NNReal.coe_add, NNReal.coe_one, NNReal.coe_div, NNReal.coe_mul] using hi
 
 end MeasureTheory.Measure

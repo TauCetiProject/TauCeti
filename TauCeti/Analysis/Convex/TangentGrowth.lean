@@ -113,7 +113,9 @@ theorem hasGradientAt_of_tangent_growth [CompleteSpace E] {u : E → ℝ} {x p :
     linarith only [hgrowth z hz]
   have hzero := hasFDerivAt_zero_of_isBigO_rpow (𝕜 := ℝ) hR0 hR
     (lt_add_of_pos_right _ (NNReal.coe_pos.2 hα))
-  exact hasGradientAt_iff_isLittleO.2 (by simpa [R, real_inner_comm p] using hzero.isLittleO)
+  have hsmall : R =o[𝓝 x] fun z => z - x := by
+    simpa only [hR0, sub_zero, zero_apply] using hzero.isLittleO
+  exact hasGradientAt_iff_isLittleO.2 (by simpa only [R, real_inner_comm p] using hsmall)
 
 /-- **Hölder gradients from tangent growth.** Suppose `0 < α` and `0 < r`. At each `x ∈ K`, suppose
 there is a slope of norm at most `L` supporting `u` on the closed `r`-ball about `x`, such that `u`
@@ -228,7 +230,8 @@ private lemma le_add_inner_add_mul_rpow_of_soft {u : E → ℝ} {x p : E} {r L �
   have hray := sub_inner_le_rpow_mul_of_soft hκ hseg hp (fun s hs ↦ by
     obtain ⟨q, hq, -, hcmp⟩ := hsoft _ (hseg s (Ioc_subset_Icc_self hs))
     exact ⟨q, hq, hcmp⟩) ht
-  rw [hzw, ← real_inner_smul_left, ← add_sub_cancel_left x ((‖z - x‖ / r) • w), hzw] at hray
+  have hzw' : (‖z - x‖ / r) • w = z - x := eq_sub_of_add_eq' hzw
+  rw [hzw, ← real_inner_smul_left, hzw'] at hray
   have hend : u (x + w) - u x - ⟪w, p⟫ ≤ 2 * L * r := by
     have hxw : x + w ∈ closedBall x r := by simpa using hseg 1 ⟨zero_le_one, le_rfl⟩
     obtain ⟨q, hq, hqL, -⟩ := hsoft _ hxw
