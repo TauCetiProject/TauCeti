@@ -68,9 +68,7 @@ series of a profinite group.
 * `Subgroup.isClosed_center`: the center of a Hausdorff group with separately continuous
   multiplication is closed.
 * `Subgroup.isClosed_subgroupOf`: a closed subgroup read inside another subgroup is closed there.
-* `Subgroup.dense_iff_topologicalClosure_eq_top`: a subgroup is dense exactly when its topological
-  closure is everything; `IsClosed.subgroup_topologicalClosure_eq`: a closed subgroup is its own
-  topological closure.
+* `IsClosed.subgroup_topologicalClosure_eq`: a closed subgroup is its own topological closure.
 * `Subgroup.dense_preimage_val_iff_le_topologicalClosure`: a subgroup `H ≤ K` is dense in `K`
   exactly when `K` lies in the topological closure of `H`.
 * `TauCeti.instNormal_topologicalClosure_normalClosure`: the closure of a normal closure is
@@ -308,13 +306,6 @@ theorem continuous_inclusion {H K : Subgroup G} (h : H ≤ K) : Continuous (incl
 instance instIsClosedTopologicalClosure (s : Subgroup G) :
     IsClosed (s.topologicalClosure : Set G) :=
   s.isClosed_topologicalClosure
-
-/-- A subgroup is dense exactly when its topological closure is the whole group. -/
-@[to_additive /-- An additive subgroup is dense exactly when its topological closure is the whole
-group. -/]
-theorem dense_iff_topologicalClosure_eq_top {s : Subgroup G} :
-    Dense (s : Set G) ↔ s.topologicalClosure = ⊤ := by
-  rw [SetLike.ext'_iff, topologicalClosure_coe, coe_top, dense_iff_closure_eq]
 
 /-- A closed subgroup is its own topological closure. -/
 @[to_additive /-- A closed additive subgroup is its own topological closure. -/]
