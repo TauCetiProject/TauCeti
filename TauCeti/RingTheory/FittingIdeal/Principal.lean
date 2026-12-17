@@ -21,6 +21,7 @@ import TauCeti.LinearAlgebra.Submodule.Quotient
 import TauCeti.RingTheory.FittingIdeal.Determinant
 import TauCeti.RingTheory.Ideal.RegularPrincipal
 import TauCeti.RingTheory.LocalRing.Module
+import TauCeti.RingTheory.Localization.Module
 
 /-!
 # Modules modulo the annihilator of a principal Fitting ideal
@@ -405,24 +406,7 @@ theorem _root_.Ideal.FG.exists_span_eq_top_localizedModule_away_quotient_torsion
     ∃ f ∉ p, ∃ x : Fin r → LocalizedModule.Away f (M ⧸ torsionBySet R M (fittingIdeal R M r)),
       span (Localization.Away f) (Set.range x) = ⊤ := by
   obtain ⟨x, hx⟩ := hfg.exists_span_eq_top_localizedModule_quotient_torsionBySet_fittingIdeal p h
-  have (i : Fin r) : ∃ m t, x i = LocalizedModule.mk m t := by
-    cases x i with | h m t => exact ⟨m, t, rfl⟩
-  choose y s hy using this
-  -- The numerators `y i` of the generators give a map `Rʳ → M ⧸ Ann_M(Fitt_r(M))` that is onto at
-  -- `p`, hence after inverting some `f ∉ p`.
-  let φ := Finsupp.linearCombination R y
-  have hφ : Surjective (LocalizedModule.map p.primeCompl φ) := by
-    rw [← range_eq_top, eq_top_iff, ← hx, span_le]
-    rintro _ ⟨i, rfl⟩
-    exact ⟨LocalizedModule.mk (Finsupp.single i 1) (s i), by simp [LocalizedModule.map_mk, φ, hy]⟩
-  obtain ⟨f, hf, hsurj⟩ :=
-    Module.exists_localizedMap_away_surjective_of_localizedMap_atPrime_surjective p φ hφ
-  -- The images of the basis vectors generate the localization of `Rʳ`.
-  have hspan := span_eq_top_of_isLocalizedModule (Localization.Away f) (.powers f)
-    (LocalizedModule.mkLinearMap (.powers f) (Fin r →₀ R)) Finsupp.basisSingleOne.span_eq
-  refine ⟨f, hf, fun i ↦ LocalizedModule.mk (y i) 1, ?_⟩
-  simpa [← Set.range_comp, Function.comp_def, LocalizedModule.map_mk, φ] using
-    span_image_eq_top_of_surjective hspan hsurj
+  exact Module.Finite.exists_span_eq_top_localizedModule_away p (LocalizedModule.mkLinearMap _ _) hx
 
 /-- **Raynaud–Gruson, Lemme 5.4.3.** Let `M` be a finite module whose `r`-th Fitting ideal is
 finitely generated, for instance a finitely presented module (`TauCeti.fittingIdeal_fg`). Assume
