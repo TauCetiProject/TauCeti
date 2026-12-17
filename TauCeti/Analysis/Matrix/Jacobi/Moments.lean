@@ -32,8 +32,12 @@ Jacobi matrices with strictly positive subdiagonal entries:
 * `TauCeti.jacobiMomentMap` sends interleaved tridiagonal coordinates `(a 0, b 0, …, a n)` to
   the moment vector `r ↦ (J ^ (r + 1)) 0 0`. Its `(r, j)` partial derivatives vanish for `r < j`
   and equal `(∏ m < k, b m) ^ 2` at `r = 2 * k` and `2 * (∏ m < k, b m) ^ 2 * b k` at
-  `r = 2 * k + 1`, yielding injectivity on `b > 0` (`TauCeti.injOn_jacobiMomentMap`) and the
-  lower-triangular Jacobian `TauCeti.det_fderiv_jacobiMomentMap`.
+  `r = 2 * k + 1`. The matrix-level triangularity and diagonal formulas are exposed by
+  `TauCeti.jacobiMomentMap_fderiv_isLowerTriangular`,
+  `TauCeti.jacobiMomentMap_fderiv_apply_even`, and
+  `TauCeti.jacobiMomentMap_fderiv_apply_odd`; they yield injectivity on `b > 0`
+  (`TauCeti.injOn_jacobiMomentMap`) and the determinant
+  `TauCeti.det_fderiv_jacobiMomentMap`.
 * Combining injectivity of the Jacobi moment map with the spectral reconstruction theorem from
   `TauCeti.Analysis.Matrix.Jacobi.Reconstruction` shows that `TauCeti.jacobiSpectralChart` maps
   `TauCeti.jacobiDomain n` bijectively onto `TauCeti.spectralDomain n`, and that
