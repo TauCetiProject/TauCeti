@@ -45,24 +45,25 @@ of `L^q'(μ)` on a σ-finite measure space.
 For functions with values in an inner product space, paired by `∫ ⟪h, g⟫`, the file proves the
 duality bound for `q < ∞` against integrable simple test functions, as needed for the complex
 interpolation spaces of the Lebesgue couple, where the pairings can only be computed on those:
-first for `h ∈ L^q`, then, on a σ-finite measure space, for an arbitrary `h`, by applying the
-first version to the truncations of `h` to the sets where it is bounded inside a spanning set.
-As a corollary, for every `1 ≤ q ≤ ∞` the same bound holds against bounded test functions that
-vanish off a set of finite measure, again without assuming `h ∈ L^q` in advance; the case `q = ∞`
-tests `‖h‖` through `g • (h / ‖h‖)`. This is the form needed to prove that an operator defined on
-`L²` maps `L² ∩ Lᵖ` into `L^q` by duality.
+first for `h ∈ L^q`, then, on a σ-finite measure space, for every almost everywhere strongly
+measurable `h`, by applying the first version to the truncations of `h` to the sets where it is
+bounded inside a spanning set. As a corollary, on a σ-finite measure space and for every
+`1 ≤ q ≤ ∞`, the same bound holds for almost everywhere strongly measurable `h` against bounded
+test functions that vanish off a set of finite measure, again without assuming `h ∈ L^q` in
+advance; the case `q = ∞` tests `‖h‖` through `g • (h / ‖h‖)`. This is the form needed to prove
+that an operator defined on `L²` maps `L² ∩ Lᵖ` into `L^q` by duality.
 
 For functions `h` with values in a normed space `X`, paired with `X⋆`-valued test functions by
 `∫ g x (h x)`, the same duality bound holds against simple test functions with values in any
-linear subspace `Y ⊆ X⋆` that norms `X`: for `q < ∞` on any measure space, and for every
-`1 ≤ q ≤ ∞` on a σ-finite one. For `q < ∞`, a simple approximation `φ` of `h` is tested against
-functionals of `Y` that almost norm its finitely many values, which reduces the bound to the
-scalar case; for `q = ∞` the case `q = 1` is applied on the sets where `h` is bounded. On an
-arbitrary measure space the bound holds for every `q` when `h` is almost everywhere finitely
-strongly measurable, by restricting to a set off which `h` vanishes and on which the measure is
-σ-finite. With `Y = X⋆` this says that the integral pairing of `L^{q'}(μ; X⋆)` with `L^q(μ; X)` is
-norming. The arbitrary-measure statement follows MatyMal (Tau Ceti PR
-[#55120](https://github.com/TauCetiProject/TauCeti/pull/55120)).
+linear subspace `Y ⊆ X⋆` that norms `X`: for `h ∈ L^q` with `q < ∞` on any measure space, and for
+almost everywhere strongly measurable `h` and every `1 ≤ q ≤ ∞` on a σ-finite one. For `q < ∞`,
+a simple approximation `φ` of `h` is tested against functionals of `Y` that almost norm its
+finitely many values, which reduces the bound to the scalar case; for `q = ∞` the case `q = 1` is
+applied on the sets where `h` is bounded. On an arbitrary measure space the bound holds for every
+`q` when `h` is almost everywhere finitely strongly measurable, by restricting to a set off which
+`h` vanishes and on which the measure is σ-finite. With `Y = X⋆` this says that the integral
+pairing of `L^{q'}(μ; X⋆)` with `L^q(μ; X)` is norming. The arbitrary-measure statement follows
+MatyMal (Tau Ceti PR [#55120](https://github.com/TauCetiProject/TauCeti/pull/55120)).
 
 ## Main declarations
 
@@ -84,9 +85,9 @@ norming. The arbitrary-measure statement follows MatyMal (Tau Ceti PR
   bound for `q = ∞` and for every `1 ≤ q ≤ ∞`, on a σ-finite measure space, for inner product
   space valued functions, against bounded test functions of finite-measure support, without
   assuming `h ∈ L^q`.
-* `AEMeasurable.eLpNorm_le_of_forall_lintegral_mul_le`: on a σ-finite measure space, an
-  `ℝ≥0∞`-valued `U` with `∫⁻ U f ≤ K ‖f‖_p` for every `f` of finite `L^p` norm has
-  `‖U‖_{p'} ≤ K`.
+* `AEMeasurable.eLpNorm_le_of_forall_lintegral_mul_le`: on a σ-finite measure space, an almost
+  everywhere measurable `ℝ≥0∞`-valued `U` with `∫⁻ U f ≤ K ‖f‖_p` for every `f` of finite `L^p`
+  norm has `‖U‖_{p'} ≤ K`.
 * `MeasureTheory.MemLp.eLpNorm_le_of_forall_enorm_integral_inner_le_of_ne_top`,
   `MeasureTheory.AEStronglyMeasurable.eLpNorm_le_of_forall_enorm_integral_inner_simpleFunc_le`:
   the duality bound for `q < ∞` for inner product space valued functions, against integrable
@@ -502,10 +503,11 @@ section NormingSubspace
 
 Let `Y` be a linear subspace of `X⋆` that norms `X`, that is, `‖x‖` is the supremum of `‖y x‖`
 over the `y ∈ Y` with `‖y‖ ≤ 1`. Then the simple functions with values in `Y`, paired with
-`h : α → X` by `∫ g x (h x) dμ`, already norm `h` in `L^q`: for `q < ∞` on any measure space,
-for every `q` on a σ-finite one, and for every `q` on any measure space when `h` is almost
-everywhere finitely strongly measurable. The case `Y = X⋆` says that the integral pairing of
-`L^{q'}(μ; X⋆)` with `L^q(μ; X)` is norming. -/
+`h : α → X` by `∫ g x (h x) dμ`, already norm `h` in `L^q`: for `h ∈ L^q` with `q < ∞` on any
+measure space, for every `q` and almost everywhere strongly measurable `h` on a σ-finite one, and
+for every `q` on any measure space when `h` is almost everywhere finitely strongly measurable.
+The case `Y = X⋆` says that the integral pairing of `L^{q'}(μ; X⋆)` with `L^q(μ; X)` is
+norming. -/
 
 variable {X : Type*} [NormedAddCommGroup X] [NormedSpace 𝕜 X] {Y : Submodule 𝕜 (StrongDual 𝕜 X)}
 
