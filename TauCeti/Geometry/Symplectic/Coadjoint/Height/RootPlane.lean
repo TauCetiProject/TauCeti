@@ -169,9 +169,9 @@ theorem criticalPoints_eq_preimage_dualAnnihilator
         (fun y ↦ (coadjointRepresentation ℝ I G).orbitMap ν y X) =
       (coadjointRepresentation ℝ I G).orbitMap ν ⁻¹' (⨆ i, F i).dualAnnihilator := by
   ext x
-  rw [ν.mem_criticalPoints_orbitMap_coadjointRepresentation_apply_iff,
+  rw [Set.mem_preimage, SetLike.mem_coe,
+    ν.mem_criticalPoints_orbitMap_coadjointRepresentation_apply_iff,
     hD.lie_eq_zero_iff_mem_dualAnnihilator_iSup hX]
-  rfl
 
 /-- **The critical points of a regular height.** Let `B` be invariant, possibly degenerate, and
 let `α_i(X) ≠ 0` for every nonzero plane. If `μ x = B q`, then `x` is a critical point of the

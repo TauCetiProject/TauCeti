@@ -388,6 +388,18 @@ theorem isCompl_iSup [NoZeroDivisors R] [Finite ι] (hD : IsRootPlaneDecompositi
   rwa [map_sum, LinearMap.sum_apply, Finset.sum_eq_single j
     (fun i _ hij ↦ hD.apply_eq_zero hij (v i).property (v j).property) (by simp)] at hj
 
+/-- Pairing a finite sum of root-plane components with a vector `b ∈ E_j` under the
+height Hessian picks out the `j`-th component, with factor `-α_j(p) α_j(X)`. -/
+theorem heightHessian_add_sum_apply (hD : IsRootPlaneDecomposition B t α E J) (p X : t)
+    {H : L} (hH : H ∈ t) {s : Finset ι} (a : ∀ i, E i) {j : ι} (hj : j ∈ s) (b : E j) :
+    B.heightHessian p X (H + ∑ i ∈ s, (a i : L)) b = -(α j p * α j X * B (a j) b) := by
+  classical
+  rw [LinearMap.BilinForm.heightHessian_apply, add_lie, hD.lie_eq_zero hH p.property,
+    zero_add, neg_inj, sum_lie, map_sum, LinearMap.sum_apply, Finset.sum_eq_single_of_mem j hj]
+  · exact (hD.isRootPlane j).apply_lie_lie p X (a j) b
+  · intro i _ hij
+    rw [hD.apply_lie_lie_of_mem p X (a i).property b.property, ite_eq_right hij]
+
 /-- **The Hessian of a height in a root-plane decomposition is diagonal.** For `p, X ∈ t`,
 vectors `H, H'` of `t` and `a, b` with one vector in each plane `E i`, `i ∈ s`,
 `h_(p,X)(H + Σ a_i, H' + Σ b_i) = -Σ α_i(p) α_i(X) B(a_i, b_i)`. -/
@@ -395,13 +407,11 @@ theorem heightHessian_add_sum_add_sum (hD : IsRootPlaneDecomposition B t α E J)
     {H H' : L} (hH : H ∈ t) (hH' : H' ∈ t) (s : Finset ι) (a b : ∀ i, E i) :
     B.heightHessian p X (H + ∑ i ∈ s, (a i : L)) (H' + ∑ i ∈ s, (b i : L)) =
       -∑ i ∈ s, α i p * α i X * B (a i) (b i) := by
-  classical
-  have hHp : ⁅H, (p : L)⁆ = 0 := hD.lie_eq_zero hH p.property
-  have hH'X : ⁅H', (X : L)⁆ = 0 := hD.lie_eq_zero hH' X.property
-  rw [LinearMap.BilinForm.heightHessian_apply, add_lie, hHp, zero_add, add_lie, hH'X, zero_add,
-    sum_lie, sum_lie, neg_inj]
-  -- Only the pairs of vectors in the same plane contribute.
-  simp [hD.apply_lie_lie_of_mem p X (a _).property (b _).property]
+  have hzero : B.heightHessian p X (H + ∑ i ∈ s, (a i : L)) H' = 0 := by
+    rw [LinearMap.BilinForm.heightHessian_apply, hD.lie_eq_zero hH' X.property, map_zero,
+      neg_zero]
+  rw [map_add, hzero, zero_add, map_sum, ← Finset.sum_neg_distrib]
+  exact Finset.sum_congr rfl fun j hj ↦ hD.heightHessian_add_sum_apply p X hH a hj (b j)
 
 /-- The value of the Hessian quadratic form of a height on `H + Σ a_i` in a root-plane
 decomposition: `h_(p,X)(H + Σ a_i, H + Σ a_i) = -Σ α_i(p) α_i(X) B(a_i, a_i)`. -/
@@ -455,11 +465,11 @@ theorem ker_heightHessian_eq_ker_ad_iff [NoZeroDivisors R]
     have hne : (a i : L) ≠ 0 := fun h ↦ ha (Subtype.ext h)
     have hE : E i ≠ ⊥ := fun h ↦ hne ((Submodule.mem_bot R).mp (h.le (a i).property))
     have hval := LinearMap.congr_fun (LinearMap.mem_ker.mp hx) (a i : L)
-    simp [hD.lie_eq_zero hH p.property, hD.apply_lie_lie_of_mem p X (a _).property (a i).property,
-      hi, hp, hX i hE hp, (hD.pos i (a i).property hne).ne'] at hval
+    rw [hD.heightHessian_add_sum_apply p X hH a hi, LinearMap.zero_apply, neg_eq_zero] at hval
+    exact (mul_ne_zero (mul_ne_zero hp (hX i hE hp)) (hD.pos i (a i).property hne).ne' hval).elim
 
 /-- In a root-plane decomposition, `B` detects brackets with an element of `t` even when
-the form is degenerate. The Hessian at `p` of its own height has kernel the centralizer of `p`. -/
+the form is degenerate. -/
 theorem apply_lie_eq_zero_iff [NoZeroDivisors R] (hD : IsRootPlaneDecomposition B t α E J)
     (p : t) (ξ : L) : B ⁅ξ, (p : L)⁆ = 0 ↔ ⁅ξ, (p : L)⁆ = 0 := by
   refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, map_zero]⟩
@@ -467,6 +477,14 @@ theorem apply_lie_eq_zero_iff [NoZeroDivisors R] (hD : IsRootPlaneDecomposition 
     ← (hD.ker_heightHessian_eq_ker_ad_iff p p).mpr (fun _ _ ↦ id), LinearMap.mem_ker]
   ext y
   simp [h]
+
+/-- A covector vanishing on `t` and on the sum of the root planes is zero. -/
+theorem eq_zero_of_mem_dualAnnihilator (hD : IsRootPlaneDecomposition B t α E J)
+    {ν : Dual R L} (ht : ν ∈ t.dualAnnihilator) (hE : ν ∈ (⨆ i, E i).dualAnnihilator) :
+    ν = 0 := by
+  have hmem : ν ∈ t.dualAnnihilator ⊓ (⨆ i, E i).dualAnnihilator := ⟨ht, hE⟩
+  rwa [← Submodule.dualAnnihilator_sup_eq, hD.sup_eq_top, Submodule.dualAnnihilator_top,
+    Submodule.mem_bot] at hmem
 
 /-- **The covectors of `t` vanish on the planes of nonzero roots.** In a root-plane decomposition,
 for an invariant form `B` and a set `s` of indices whose roots are nonzero, the covector `B p` of
@@ -583,12 +601,11 @@ theorem lie_eq_zero_iff_mem_dualAnnihilator_iSup (hD : IsRootPlaneDecomposition 
     refine le_antisymm (iSup₂_le fun i _ ↦ le_iSup E i) (iSup_le fun i ↦ ?_)
     by_cases hi : E i = ⊥
     · exact hi.le.trans bot_le
-    exact le_biSup E (show i ∈ {i | α i p ≠ 0} from hp i hi)
+    exact le_biSup E (hp i hi)
   rw [heq]
 
-/-- At a covector fixed by a regular element `p`, the only infinitesimal orbit direction
-fixed by `p` is zero. A fixed direction vanishes on all planes, and every orbit direction
-vanishes on `t` because all of `t` fixes the covector. -/
+/-- If `p` fixes a covector `ν` and `α_i(p) ≠ 0` on every nonzero plane, then the only
+infinitesimal orbit direction `⁅ξ, ν⁆` fixed by `p` is zero. -/
 theorem lie_lie_dual_eq_zero_iff (hD : IsRootPlaneDecomposition B t α E J)
     {p : t} (hp : ∀ i, E i ≠ ⊥ → α i p ≠ 0) {ν : Dual K L} (hν : ⁅(p : L), ν⁆ = 0)
     (ξ : L) : ⁅(p : L), ⁅ξ, ν⁆⁆ = 0 ↔ ⁅ξ, ν⁆ = 0 := by
@@ -601,9 +618,7 @@ theorem lie_lie_dual_eq_zero_iff (hD : IsRootPlaneDecomposition B t α E J)
         (Submodule.dualAnnihilator_anti (iSup₂_le fun i _ ↦ le_iSup E i) hν)
     rw [Module.Dual.lie_apply, ← lie_skew, map_neg, ← Module.Dual.lie_apply, hfix]
     simp
-  have hmem : ⁅ξ, ν⁆ ∈ t.dualAnnihilator ⊓ (⨆ i, E i).dualAnnihilator := ⟨ht, h⟩
-  rwa [← Submodule.dualAnnihilator_sup_eq, hD.sup_eq_top, Submodule.dualAnnihilator_top,
-    Submodule.mem_bot] at hmem
+  exact hD.eq_zero_of_mem_dualAnnihilator ht h
 
 end IsRootPlaneDecomposition
 

@@ -105,7 +105,7 @@ private theorem exists_finite_setOf_injOn_eq [Finite ι]
   have : Finite K := hK.to_subtype
   let ℓ (p : K × K) : t →L[ℝ] ℝ :=
     LinearMap.toContinuousLinearMap ((μ p.1 - μ p.2).domRestrict t)
-  have hℓ (p : K × K) (X : t) : ℓ p X = μ p.1 X - μ p.2 X := rfl
+  have hℓ (p : K × K) (X : t) : ℓ p X = μ p.1 X - μ p.2 X := by simp [ℓ]
   -- On `K`, the height of `X` is injective exactly when `ℓ p X ≠ 0` for every pair `p` of
   -- distinct points.
   have hinjOn (X : t) : InjOn (fun y ↦ μ y X) K ↔
@@ -122,12 +122,10 @@ private theorem exists_finite_setOf_injOn_eq [Finite ι]
       intro h0
       have ht : μ p.1 - μ p.2 ∈ t.dualAnnihilator := by
         refine (Submodule.mem_dualAnnihilator _).mpr fun H hH ↦ ?_
-        exact DFunLike.congr_fun h0 (⟨H, hH⟩ : t)
-      have hmem : μ p.1 - μ p.2 ∈ t.dualAnnihilator ⊓ (⨆ i, F i).dualAnnihilator :=
-        ⟨ht, sub_mem p.1.property p.2.property⟩
-      rw [← Submodule.dualAnnihilator_sup_eq, hD.sup_eq_top, Submodule.dualAnnihilator_top,
-        Submodule.mem_bot, sub_eq_zero] at hmem
-      exact hp (Subtype.ext ((coadjointRepresentation ℝ I G).orbitMap_injective ν hmem))
+        simpa [hℓ] using DFunLike.congr_fun h0 (⟨H, hH⟩ : t)
+      have heq := sub_eq_zero.mp
+        (hD.eq_zero_of_mem_dualAnnihilator ht (sub_mem p.1.property p.2.property))
+      exact hp (Subtype.ext ((coadjointRepresentation ℝ I G).orbitMap_injective ν heq))
   · ext X
     simp only [mem_ofPred_eq, forall_mem_union, forall_mem_range, forall_mem_image]
     refine ⟨fun ⟨hX, hX'⟩ ↦ ⟨fun i ↦ by simpa using hX i, (hinjOn X).1 ?_⟩, fun ⟨hX, hX'⟩ ↦ ?_⟩
