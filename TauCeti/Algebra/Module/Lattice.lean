@@ -267,8 +267,7 @@ theorem _root_.Submodule.natCard_quotient_submoduleOf {R M : Type*} [Ring R] [Ad
 instance _root_.Submodule.finite_quotient_submoduleOf {R V : Type*} [Ring R] [AddCommGroup V]
     [Module R V] (L N : Submodule R V) [L.toAddSubgroup.IsFiniteRelIndex N.toAddSubgroup] :
     Finite (N ⧸ (L.submoduleOf N).toAddSubgroup) :=
-  Nat.finite_of_card_ne_zero ((L.natCard_quotient_submoduleOf N).trans_ne
-    AddSubgroup.relIndex_ne_zero)
+  inferInstanceAs (Finite (N.toAddSubgroup ⧸ L.toAddSubgroup.addSubgroupOf N.toAddSubgroup))
 
 /-- **The index of a submodule in its preimage.** If `g` is a linear map with `g L ⊆ L`,
 `ker g ⊆ L` and `L ⊆ range g`, then `Nat.card` of `g⁻¹ L / (L ∩ g⁻¹ L) = g⁻¹ L / L` is the index
