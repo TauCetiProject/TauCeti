@@ -51,7 +51,7 @@ open scoped Real
 namespace TauCeti.SU11
 
 /-- The period `2π` of the Fourier basis is positive. -/
-local instance : Fact (0 < 2 * π) := ⟨Real.two_pi_pos⟩
+local instance oneParameterTwoPiPos : Fact (0 < 2 * π) := ⟨Real.two_pi_pos⟩
 
 /-- **The boosts along the second axis.** In the Fourier basis of the principal series,
 `D_{m'm}(boostY t) = i^{m' - m} 𝔓^τ_{m'm}(cosh t)` with `m' = n' - e/2` and `m = n - e/2`, so that
