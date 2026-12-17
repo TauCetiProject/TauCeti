@@ -1351,6 +1351,14 @@ theorem reachableAvoiding_def :
     ReachableAvoiding Q X s t ↔ ∃ p : ArrowWalk Q s t, ∀ v ∈ p.vertices, v ∉ X :=
   Iff.rfl
 
+/-- With no direct arrow between distinct terminals, deleting all nonterminals separates them. -/
+theorem not_reachableAvoiding_nonterminals (hst : s ≠ t) (hadj : IsEmpty (Q s t)) :
+    ¬ReachableAvoiding Q {v | v ≠ s ∧ v ≠ t} s t := by
+  intro h
+  obtain ⟨p, hp⟩ := reachableAvoiding_def.1 h
+  obtain ⟨v, hv, hvs, hvt⟩ := p.exists_mem_vertices_ne_ne hst hadj
+  exact hp v hv ⟨hvs, hvt⟩
+
 theorem ReachableAvoiding.source_notMem (h : ReachableAvoiding Q X s t) : s ∉ X :=
   let ⟨p, hp⟩ := h
   hp s (@Quiver.Path.start_mem_vertices V ⟨Q⟩ _ _ p)
