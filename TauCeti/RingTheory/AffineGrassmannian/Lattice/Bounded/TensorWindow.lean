@@ -54,16 +54,16 @@ variable {R : Type*} [CommRing R] {A : Type*} [CommRing A] [Algebra R A]
 
 variable (R A ι a b) in
 /-- The scalar extension of the native coefficient window of `ι → R` in degrees `[a,b)` is the
-Laurent window `X ^ a A⟦X⟧^ι / X ^ b A⟦X⟧^ι`: both are identified with the coefficients in
+Laurent window `X ^ a A⟦X⟧^ι / X ^ b A⟦X⟧^ι`: after extending the coefficients of the window
+(`TauCeti.HahnModule.latticeQuotientBaseChange`), both are identified with the coefficients in
 `[a,b)` of the coordinates. -/
 def piLatticeQuotientTensorEquiv :
     A ⊗[R] HahnModule.latticeQuotient R (ι → R) a b ≃ₗ[A]
       (piLattice A ι a ⧸ (piLattice A ι b).comap (piLattice A ι a).subtype) :=
-  (TensorProduct.AlgebraTensorModule.congr (LinearEquiv.refl A A)
-      (HahnModule.latticeQuotientEquiv R (ι → R) a b)).trans <|
-    have := Fintype.ofFinite ι
-    open scoped Classical in
-    (TensorProduct.piRight R A A fun _ : Finset.Ico a b ↦ ι → R).trans <|
+  (HahnModule.latticeQuotientBaseChange R (ι → R) A a b).trans <|
+    (HahnModule.latticeQuotientEquiv A (A ⊗[R] (ι → R)) a b).trans <|
+      have := Fintype.ofFinite ι
+      open scoped Classical in
       (LinearEquiv.piCongrRight fun _ ↦ TensorProduct.piScalarRight R A A ι).trans <|
         ({ Equiv.piComm fun (_ : Finset.Ico a b) (_ : ι) ↦ A with
             map_add' := fun _ _ ↦ rfl
@@ -71,14 +71,24 @@ def piLatticeQuotientTensorEquiv :
           (Finset.Ico a b → ι → A) ≃ₗ[A] (ι → Finset.Ico a b → A)).trans
           (piLatticeQuotientEquiv A ι a b).symm
 
+/-- In coordinates the comparison reads off the coordinates of the coefficients of the
+scalar-extended window. -/
+private theorem piLatticeQuotientEquiv_piLatticeQuotientTensorEquiv
+    (y : A ⊗[R] HahnModule.latticeQuotient R (ι → R) a b) (i : ι) (k : Finset.Ico a b) :
+    piLatticeQuotientEquiv A ι a b (piLatticeQuotientTensorEquiv R A ι a b y) i k =
+      TensorProduct.piScalarRightHom R A A ι
+        (HahnModule.latticeQuotientEquiv A (A ⊗[R] (ι → R)) a b
+          (HahnModule.latticeQuotientBaseChange R (ι → R) A a b y) k) i := by
+  simp [piLatticeQuotientTensorEquiv, Function.swap, LinearEquiv.piCongrRight_apply]
+
 /-- The coordinates of a pure tensor are the scaled coordinates of the jet. -/
 @[simp]
-theorem piLatticeQuotientEquiv_tensorEquiv_tmul (x : A)
+theorem piLatticeQuotientEquiv_piLatticeQuotientTensorEquiv_tmul (x : A)
     (q : HahnModule.latticeQuotient R (ι → R) a b) (i : ι) (k : Finset.Ico a b) :
     piLatticeQuotientEquiv A ι a b (piLatticeQuotientTensorEquiv R A ι a b (x ⊗ₜ q)) i k =
       HahnModule.latticeQuotientEquiv R (ι → R) a b q k i • x := by
-  simp [piLatticeQuotientTensorEquiv, Function.swap, LinearEquiv.piCongrRight_apply,
-    TensorProduct.piScalarRight_apply]
+  rw [piLatticeQuotientEquiv_piLatticeQuotientTensorEquiv,
+    HahnModule.latticeQuotientEquiv_baseChange_tmul, TensorProduct.piScalarRightHom_tmul]
 
 /-- The comparison carries the scalar extension of the truncated shift to multiplication
 by `X`. -/
@@ -89,18 +99,15 @@ theorem piLatticeQuotientTensorEquiv_shift
       (PowerSeries.X : A⟦X⟧) • piLatticeQuotientTensorEquiv R A ι a b y := by
   apply (piLatticeQuotientEquiv A ι a b).injective
   funext i k
-  rw [piLatticeQuotientEquiv_X_smul]
-  induction y using TensorProduct.inductionOn with
-  | tmul x q =>
-    simp only [LinearMap.baseChange_tmul, piLatticeQuotientEquiv_tensorEquiv_tmul,
-      HahnModule.latticeQuotientEquiv_shift]
-    split_ifs <;> simp
-  | add y z hy hz =>
-    simp only [map_add, Pi.add_apply, hy, hz]
-    split_ifs <;> simp
+  rw [piLatticeQuotientEquiv_X_smul, piLatticeQuotientEquiv_piLatticeQuotientTensorEquiv,
+    HahnModule.latticeQuotientBaseChange_shift, HahnModule.latticeQuotientEquiv_shift]
+  split_ifs
+  · rw [piLatticeQuotientEquiv_piLatticeQuotientTensorEquiv]
+  · simp
 
 /-- In coordinates the comparison carries the lower inclusion of windows to extension by zero. -/
-theorem piLatticeQuotientEquiv_tensorEquiv_inclusion {a' : ℤ} (h : a' ≤ a)
+@[simp]
+theorem piLatticeQuotientEquiv_piLatticeQuotientTensorEquiv_inclusion {a' : ℤ} (h : a' ≤ a)
     (y : A ⊗[R] HahnModule.latticeQuotient R (ι → R) a b) (i : ι) (k : Finset.Ico a' b) :
     piLatticeQuotientEquiv A ι a' b (piLatticeQuotientTensorEquiv R A ι a' b
         ((HahnModule.latticeQuotientInclusion R (ι → R) h b).baseChange A y)) i k =
@@ -108,26 +115,24 @@ theorem piLatticeQuotientEquiv_tensorEquiv_inclusion {a' : ℤ} (h : a' ≤ a)
         piLatticeQuotientEquiv A ι a b (piLatticeQuotientTensorEquiv R A ι a b y) i
           ⟨k, Finset.mem_Ico.mpr ⟨hk, (Finset.mem_Ico.mp k.property).2⟩⟩
       else 0 := by
-  induction y using TensorProduct.inductionOn with
-  | tmul x q =>
-    simp only [LinearMap.baseChange_tmul, piLatticeQuotientEquiv_tensorEquiv_tmul,
-      HahnModule.latticeQuotientEquiv_inclusion]
-    split_ifs <;> simp
-  | add y z hy hz =>
-    simp only [map_add, Pi.add_apply, hy, hz]
-    split_ifs <;> simp
+  rw [piLatticeQuotientEquiv_piLatticeQuotientTensorEquiv,
+    HahnModule.latticeQuotientBaseChange_inclusion, HahnModule.latticeQuotientEquiv_inclusion]
+  split_ifs
+  · rw [piLatticeQuotientEquiv_piLatticeQuotientTensorEquiv]
+  · simp
 
 /-- In coordinates the comparison carries the upper projection of windows to restriction. -/
-theorem piLatticeQuotientEquiv_tensorEquiv_projection {b' : ℤ} (h : b ≤ b')
+@[simp]
+theorem piLatticeQuotientEquiv_piLatticeQuotientTensorEquiv_projection {b' : ℤ} (h : b ≤ b')
     (y : A ⊗[R] HahnModule.latticeQuotient R (ι → R) a b') (i : ι) (k : Finset.Ico a b) :
     piLatticeQuotientEquiv A ι a b (piLatticeQuotientTensorEquiv R A ι a b
         ((HahnModule.latticeQuotientProjection R (ι → R) a h).baseChange A y)) i k =
       piLatticeQuotientEquiv A ι a b' (piLatticeQuotientTensorEquiv R A ι a b' y) i
         ⟨k, Finset.mem_Ico.mpr ⟨(Finset.mem_Ico.mp k.property).1,
           lt_of_lt_of_le (Finset.mem_Ico.mp k.property).2 h⟩⟩ := by
-  induction y using TensorProduct.inductionOn with
-  | tmul x q => simp
-  | add y z hy hz => simp only [map_add, Pi.add_apply, hy, hz]
+  rw [piLatticeQuotientEquiv_piLatticeQuotientTensorEquiv,
+    HahnModule.latticeQuotientBaseChange_projection, HahnModule.latticeQuotientEquiv_projection,
+    piLatticeQuotientEquiv_piLatticeQuotientTensorEquiv]
 
 /-- The comparison carries the lower inclusion of windows to the inclusion of Laurent jets. -/
 theorem piLatticeQuotientTensorEquiv_inclusion_symm_mk {a' : ℤ} (h : a' ≤ a)
@@ -138,7 +143,7 @@ theorem piLatticeQuotientTensorEquiv_inclusion_symm_mk {a' : ℤ} (h : a' ≤ a)
       Submodule.Quotient.mk ⟨v, piLattice_antitone h v.property⟩ := by
   apply (piLatticeQuotientEquiv A ι a' b).injective
   funext i k
-  rw [piLatticeQuotientEquiv_tensorEquiv_inclusion, LinearEquiv.apply_symm_apply]
+  rw [piLatticeQuotientEquiv_piLatticeQuotientTensorEquiv_inclusion, LinearEquiv.apply_symm_apply]
   simp only [piLatticeQuotientEquiv_mk]
   split_ifs with hk
   · rfl
@@ -153,7 +158,7 @@ theorem piLatticeQuotientTensorEquiv_projection_symm_mk {b' : ℤ} (h : b ≤ b'
       Submodule.Quotient.mk v := by
   apply (piLatticeQuotientEquiv A ι a b).injective
   funext i k
-  rw [piLatticeQuotientEquiv_tensorEquiv_projection, LinearEquiv.apply_symm_apply,
+  rw [piLatticeQuotientEquiv_piLatticeQuotientTensorEquiv_projection, LinearEquiv.apply_symm_apply,
     piLatticeQuotientEquiv_mk, piLatticeQuotientEquiv_mk]
 
 variable {B : Type*} [CommRing B] [Algebra R B] [Algebra A B] [IsScalarTower R A B]
@@ -357,7 +362,7 @@ theorem boundedTensorEquiv_baseChange
         piLatticeQuotientMap A B ι (-(N : ℤ)) N ∘ eA from
       funext fun y ↦ piLatticeQuotientTensorEquiv_rTensor y, Set.image_comp]
     congr 1
-    change eA '' (eA ⁻¹' _) = _
+    rw [coe_boundedTensorEquiv_apply, Submodule.comap_coe, LinearEquiv.coe_toLinearMap]
     exact Set.image_preimage_eq _ eA.surjective
   rw [himage]
 

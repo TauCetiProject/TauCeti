@@ -220,6 +220,7 @@ theorem X_pow_smul_piLatticeQuotient_eq_zero (a b : ℤ) (m : ℕ) (h : b ≤ a 
     exact piLattice_antitone h (X_pow_smul_mem_piLattice a m v.property)
 
 /-- Multiplication by `X` shifts the coordinates of a Laurent jet up by one degree. -/
+@[simp]
 theorem piLatticeQuotientEquiv_X_smul {a b : ℤ}
     (q : piLattice R ι a ⧸ (piLattice R ι b).comap (piLattice R ι a).subtype)
     (i : ι) (k : Finset.Ico a b) :

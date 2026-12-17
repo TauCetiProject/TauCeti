@@ -80,8 +80,8 @@ theorem rankAtStalk_latticeQuotient (p : PrimeSpectrum R) :
 theorem over_latticeChart : latticeChart R n N ↘ Spec (.of R) = latticeChartToSpec R n N := by
   rw [over_sigma]
   exact Sigma.hom_ext _ _ fun r ↦ by
-    rw [Sigma.ι_comp_desc, ι_schemeStableLocusCoproductToSpec]
-    rfl
+    rw [Sigma.ι_comp_desc, ι_schemeStableLocusCoproductToSpec,
+      Scheme.IdealSheafData.over_eq_subschemeι_comp, over_scheme]
 
 /-- The chart of pole order `N` is projective over `Spec R`, with structure morphism
 `latticeChartToSpec` (`TauCeti.AffineGrassmannian.over_latticeChart`). -/
