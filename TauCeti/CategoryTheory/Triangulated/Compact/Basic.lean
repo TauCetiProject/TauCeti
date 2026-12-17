@@ -90,7 +90,9 @@ private lemma preservesColimitsOfShape_of_isZero {L : T} (hL : IsZero L) (J : Ty
   classical
   refine preservesColimitsOfShape_discrete_of_hasCoproduct _ fun X _ ↦ ?_
   rw [AddCommGrpCat.preservesColimit_discreteFunctor_iff_bijective]
-  exact ⟨fun a b _ ↦ DFinsupp.ext fun j ↦ hL.eq_of_src (a j) (b j),
+  -- The summand `(ι ⋙ preadditiveCoyoneda.obj (op L)).obj (X j)` is by definition the Hom group
+  -- `L ⟶ ι.obj (X j)`, so `a j` is a morphism out of the zero object `L`.
+  exact ⟨fun a b _ ↦ DirectSum.ext fun j ↦ hL.eq_of_src (a j) (b j),
     fun y ↦ ⟨0, hL.eq_of_src _ y⟩⟩
 
 variable [HasShift T ℤ]
@@ -125,9 +127,13 @@ lemma shift {L : T} (hL : compactAlong ι L) (a : ℤ) : compactAlong ι (L⟦a�
 /-- `TauCeti.compactAlong ι` is closed under direct summands. -/
 lemma of_retract {L L' : T} (h : Retract L L') (hL' : compactAlong ι L') :
     compactAlong ι L := fun n J ↦
+  -- Composing `preadditiveCoyoneda` with whiskering along `ι` sends `op L` to
+  -- `ι ⋙ preadditiveCoyoneda.obj (op L)` by unfolding `Functor.comp` and `whiskeringLeft`, so
+  -- the retract of Hom functors is one in the functor category on which `hL' n J` is stated.
   ObjectProperty.prop_of_retract (P := ObjectProperty.preservesColimitsOfShape (Discrete J))
     ((h.map (shiftFunctor T n)).op.map
-      (preadditiveCoyoneda ⋙ (Functor.whiskeringLeft S T AddCommGrpCat.{v}).obj ι)) (hL' n J)
+      (preadditiveCoyoneda ⋙ (Functor.whiskeringLeft S T AddCommGrpCat.{v}).obj ι))
+    ((compactAlong_iff ι L').1 hL' n J)
 
 /-- Zero objects lie in `TauCeti.compactAlong ι`. -/
 lemma of_isZero [∀ n : ℤ, (shiftFunctor T n).PreservesZeroMorphisms] {L : T} (hL : IsZero L) :

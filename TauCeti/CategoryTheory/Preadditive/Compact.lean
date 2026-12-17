@@ -192,9 +192,13 @@ theorem IsCompactForCoproducts.sigmaComparisonAddEquiv_symm_apply {G : C}
 
 /-- A retract of a compact object is compact. -/
 theorem IsCompactForCoproducts.of_retract {G G' : C} (h : Retract G G')
-    (hG' : IsCompactForCoproducts G') : IsCompactForCoproducts G := fun J ↦
-  ObjectProperty.prop_of_retract (P := ObjectProperty.preservesColimitsOfShape (Discrete J))
-    (h.op.map preadditiveCoyoneda) (hG' J)
+    (hG' : IsCompactForCoproducts G') : IsCompactForCoproducts G :=
+  (isCompactForCoproducts_iff_preservesColimitsOfShape G).2 fun J ↦
+    -- `ObjectProperty.preservesColimitsOfShape` holds of a functor exactly when it is
+    -- `PreservesColimitsOfShape`, and `h.op.map preadditiveCoyoneda` is a retract of Hom functors.
+    ObjectProperty.prop_of_retract (P := ObjectProperty.preservesColimitsOfShape (Discrete J))
+      (h.op.map preadditiveCoyoneda)
+      ((isCompactForCoproducts_iff_preservesColimitsOfShape G').1 hG' J)
 
 /-- A zero object is compact for coproducts. -/
 theorem isCompactForCoproducts_of_isZero {G : C} (hG : IsZero G) : IsCompactForCoproducts G := by
