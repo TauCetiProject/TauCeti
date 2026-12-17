@@ -218,7 +218,8 @@ def matrix : StarOrder (Matrix n n ℚ) where
     rw [Matrix.matrix_eq_sum_single x]
     refine Submodule.sum_mem _ fun i _ => Submodule.sum_mem _ fun j _ => ?_
     rw [← mul_one (x i j), ← smul_eq_mul, ← Matrix.smul_single]
-    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨Matrix.single i j 1, by simp⟩)
+    exact Submodule.smul_mem _ _
+      (Submodule.subset_span ⟨Matrix.single i j 1, by ext; simp [Matrix.single_apply]⟩)
 
 variable {n}
 
@@ -233,7 +234,7 @@ theorem mem_matrix {x : Matrix n n ℚ} : x ∈ matrix n ↔ ∀ i j, ∃ m : �
 
 /-- The star-order `M_n(ℤ)` contains the standard matrix units. -/
 theorem single_mem_matrix (i j : n) : Matrix.single i j (1 : ℚ) ∈ matrix n :=
-  ⟨Matrix.single i j 1, by simp⟩
+  ⟨Matrix.single i j 1, by ext; simp [Matrix.single_apply]⟩
 
 end Matrix
 

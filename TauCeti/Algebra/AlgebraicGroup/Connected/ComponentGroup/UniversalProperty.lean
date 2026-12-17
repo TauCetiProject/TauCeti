@@ -231,11 +231,9 @@ theorem algebraEtale_coinvariants_iff_le_identityComponentHopfIdeal (hI : I.IsNo
     Algebra.Etale k I.coinvariants ↔
       I ≤ HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H) := by
   refine ⟨fun _ ↦ ?_, algebraEtale_coinvariants_of_le_identityComponentHopfIdeal H I⟩
-  have : IsNoetherianRing H := Algebra.FiniteType.isNoetherianRing k H
   -- The kernel of the inclusion of the `N`-invariants is `N`, and it contains `G°` because the
   -- invariant algebra is étale.
-  rw [← CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq_of_fg hI
-    (IsNoetherian.noetherian I.toIdeal)]
+  rw [← CommHopfAlgCat.kernelHopfIdeal_coinvariantsι hI]
   exact kernelHopfIdeal_le_identityComponentHopfIdeal_of_etale H
     (CommHopfAlgCat.coinvariants hI) (CommHopfAlgCat.coinvariantsι hI)
 

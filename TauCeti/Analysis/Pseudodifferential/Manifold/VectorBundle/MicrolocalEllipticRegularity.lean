@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.CharacteristicSet
 public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Microlocality
 import TauCeti.Analysis.InnerProductSpace.Dual
-import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.SymbolQuantization
+import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.Quantization
 import TauCeti.Analysis.Pseudodifferential.ProperSupport.Adjoint
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.MFDeriv
 import TauCeti.Geometry.Manifold.MFDeriv.ModelChart
@@ -1100,21 +1100,21 @@ private theorem exists_testOperator [SigmaCompactSpace M]
     (ClassicalSymbol.toSymbol_properAdjoint _ ha').symm ▸ ha'.properAdjoint (lt_add_one R)
   have htest := quantizeTestFunctionCLM_map_eq_smulLeftCLM eW hc hcF hφ₁F hψ₁F hΨ ha hΘφ₁ hχψ₁
     hΦ ha' hcE'
-  have hS : Symbol.quantizeDistribution hb U = Distribution.smulLeftCLM ψ₁.contDiff
-      (Symbol.quantizeDistribution hcE (Distribution.smulLeftCLM φ₁.contDiff U)) := by
+  have hS : Symbol.quantizeDistribution hb U = Distribution.smulLeftCLM _ _ _ ⇑ψ₁
+      (Symbol.quantizeDistribution hcE (Distribution.smulLeftCLM _ _ _ ⇑φ₁ U)) := by
     simp only [ClassicalSymbol.toSymbol_properAdjoint] at htest ⊢
     exact Symbol.quantizeDistribution_properAdjoint_eq_smulLeftCLM ha' (lt_add_one R) hcE
       (half_lt_self hr) φ₁.contDiff ψ₁.contDiff htest U
   refine ⟨Q, hQ, hξη ▸ hQη η₀ (Submodule.mem_span_singleton_self η₀), hQξ',
     Symbol.quantizeDistribution hb U, fun p hp ↦ ?_, fun s p hp ↦ ?_, fun P hP hSP y ζ hζ ↦ ?_⟩
   · rw [hS] at hp
-    have hp' := (Distribution.vectorWaveFrontSet_smulLeftCLM_subset _ _ hp).1
-    exact ⟨hcET _ hp', (Distribution.vectorWaveFrontSet_smulLeftCLM_subset _ _
+    have hp' := (Distribution.vectorWaveFrontSet_smulLeftCLM_subset _ ψ₁.contDiff hp).1
+    exact ⟨hcET _ hp', (Distribution.vectorWaveFrontSet_smulLeftCLM_subset _ φ₁.contDiff
       (Symbol.vectorWaveFrontSet_quantizeDistribution_subset hcE _ hp')).1⟩
   · rw [hS] at hp
-    have hp' := (Distribution.vectorSobolevWaveFrontSet_smulLeftCLM_subset s _ _ hp).1
+    have hp' := (Distribution.vectorSobolevWaveFrontSet_smulLeftCLM_subset s _ ψ₁.contDiff hp).1
     rw [← sub_zero s] at hp'
-    exact (Distribution.vectorSobolevWaveFrontSet_smulLeftCLM_subset s _ _
+    exact (Distribution.vectorSobolevWaveFrontSet_smulLeftCLM_subset s _ φ₁.contDiff
       (Symbol.vectorSobolevWaveFrontSet_quantizeDistribution_subset hcE s _ hp')).1
   -- Step 8. `T ∘ Q = (ρ T) ∘ Q` lives over `c⁻¹(supp ψ₁)`, where it is read through `S`.
   by_cases hy : y ∈ dsupport (sectionPseudodifferentialDualCLM Q hQ T)
