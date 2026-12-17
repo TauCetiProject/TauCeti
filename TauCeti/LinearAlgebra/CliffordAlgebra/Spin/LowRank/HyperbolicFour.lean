@@ -25,7 +25,7 @@ Spin group with `SL₂(K) × SL₂(K)`. In particular this supplies the split ra
 specializing `K` to `ℚ`.
 
 The centre of the even Clifford algebra, the discriminant quadratic algebra of the space, is the
-split algebra `K × K`, over every commutative ring and for every rank
+split algebra `K × K`, over every commutative ring and in every positive even rank
 (`TauCeti.splitEvenProdEquivCenterEven`). Here the two factors cut out by the split centre are
 matrix algebras. A split centre alone does not force this: the even Clifford
 algebra of the sum of four squares over `ℝ` also has split centre, but its factors are

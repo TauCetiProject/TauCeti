@@ -43,9 +43,9 @@ on `⋀ Rⁿ`, `TauCeti.spinAction` for `TauCeti.splitEvenPolarization`). So tha
 coefficients are unique because `z` kills the vacuum `1 ∈ ⋀ Rⁿ` while `1 - z` fixes it.
 
 An isometry of `q` that swaps one pair `eⱼ ↔ fⱼ` and fixes the others sends `z` to `1 - z`, so it
-acts on the centre by its nontrivial automorphism; for `n = 1`, where `q = xy`, this is the swap of
-the two coordinates, which over `𝔽₂` has determinant `1`. Along every algebra `R → S` the base
-change map of even Clifford algebras sends `z` to `z`.
+exchanges the two factors `R (1 - z)` and `R z` of the centre; for `n = 1`, where `q = xy`, this is
+the swap of the two coordinates, which over `𝔽₂` has determinant `1`. Along every algebra `R → S`
+the base change map of even Clifford algebras sends `z` to `z`.
 
 ## Main definitions
 
@@ -199,10 +199,9 @@ private theorem commute_ι_vecE_cEF {i j : Fin n} (hij : i ≠ j) :
     (isOrtho_polarBilin.mp (h.polar_right_left_of_ne hij))).symm
 
 private theorem commute_ι_vecE_cFE {i j : Fin n} (hij : i ≠ j) :
-    Commute (ι q (vecE R n j)) (cFE R i) :=
-  have h := isHyperbolicFamily_splitEvenForm R n
-  (commute_ι_mul_ι_ι_of_isOrtho (isOrtho_polarBilin.mp (h.polar_right_left_of_ne hij))
-    (isOrtho_polarBilin.mp (h.polar_left_left hij))).symm
+    Commute (ι q (vecE R n j)) (cFE R i) := by
+  rw [← one_sub_cEF]
+  exact (Commute.one_right _).sub_right (commute_ι_vecE_cEF hij)
 
 /-- `fⱼ` commutes with the idempotents of every other pair. -/
 private theorem commute_ι_vecF_cEF {i j : Fin n} (hij : i ≠ j) :
@@ -212,10 +211,9 @@ private theorem commute_ι_vecF_cEF {i j : Fin n} (hij : i ≠ j) :
     (isOrtho_polarBilin.mp (h.polar_right_right hij))).symm
 
 private theorem commute_ι_vecF_cFE {i j : Fin n} (hij : i ≠ j) :
-    Commute (ι q (vecF R n j)) (cFE R i) :=
-  have h := isHyperbolicFamily_splitEvenForm R n
-  (commute_ι_mul_ι_ι_of_isOrtho (isOrtho_polarBilin.mp (h.polar_right_right hij))
-    (isOrtho_polarBilin.mp (h.polar_left_right_of_ne hij))).symm
+    Commute (ι q (vecF R n j)) (cFE R i) := by
+  rw [← one_sub_cEF]
+  exact (Commute.one_right _).sub_right (commute_ι_vecF_cEF hij)
 
 /-- `eⱼ (eⱼ fⱼ) = 0 = (fⱼ eⱼ) eⱼ`. -/
 private theorem semiconjBy_ι_vecE_cEF (j : Fin n) :
@@ -400,10 +398,6 @@ private local instance finite_splitEvenPolarization_W :
     Module.Finite R (splitEvenPolarization R n).W :=
   .of_basis (splitEvenBasis R n)
 
-private theorem vecE_mem_W (i : Fin n) : vecE R n i ∈ (splitEvenPolarization R n).W := by
-  rw [splitEvenPolarization_W]
-  simp [Submodule.mem_prod]
-
 private theorem vecF_mem_W' (i : Fin n) : vecF R n i ∈ (splitEvenPolarization R n).W' := by
   rw [splitEvenPolarization_W']
   simp [Submodule.mem_prod]
@@ -415,16 +409,12 @@ private theorem spinAction_cEF_one (i : Fin n) :
       ((⟨vecF R n i, vecF_mem_W' i⟩ : (splitEvenPolarization R n).W') : SplitEvenSpace R n) := rfl
   rw [cEF, map_mul, mul_apply_eq_comp, hf, spinAction_ι_contract, contractLeft_one, map_zero]
 
-/-- `fᵢ eᵢ` fixes the vacuum `1 ∈ ⋀W`: it is wedged with `eᵢ` and then contracted by `fᵢ`. -/
+/-- `fᵢ eᵢ = 1 - eᵢ fᵢ` fixes the vacuum `1 ∈ ⋀W`. -/
 private theorem spinAction_cFE_one (i : Fin n) :
     spinAction q (splitEvenPolarization R n) (cFE R i) 1 = 1 := by
-  have he : vecE R n i =
-      ((⟨vecE R n i, vecE_mem_W i⟩ : (splitEvenPolarization R n).W) : SplitEvenSpace R n) := rfl
-  have hf : vecF R n i =
-      ((⟨vecF R n i, vecF_mem_W' i⟩ : (splitEvenPolarization R n).W') : SplitEvenSpace R n) := rfl
-  rw [cFE, map_mul, mul_apply_eq_comp, he, spinAction_ι_wedge, mul_one, hf,
-    spinAction_ι_contract, contractLeft_ι, SpinPolarizationData.pairingEquiv_apply, ← he, ← hf,
-    (isHyperbolicFamily_splitEvenForm R n).polar_left_right, map_one]
+  rw [← one_sub_cEF, map_sub, LinearMap.sub_apply,
+    map_one (spinAction q (splitEvenPolarization R n)), one_apply_eq_self, spinAction_cEF_one,
+    sub_zero]
 
 /-- The parity element kills the vacuum. -/
 private theorem spinAction_parity_one (l : List (Fin n)) :
@@ -437,6 +427,7 @@ private theorem spinAction_parity_one (l : List (Fin n)) :
       spinAction_cEF_one, ih, map_zero, add_zero]
 
 /-- **`z` kills the vacuum** `1 ∈ ⋀ Rⁿ` of the Fock module of the split polarization. -/
+@[simp]
 theorem spinAction_splitEvenCentralIdempotent_one :
     spinAction q (splitEvenPolarization R n)
       (splitEvenCentralIdempotent R n : CliffordAlgebra q) 1 = 0 :=
@@ -446,8 +437,7 @@ theorem spinAction_splitEvenCentralIdempotent_one :
 theorem spinAction_one_sub_splitEvenCentralIdempotent_one :
     spinAction q (splitEvenPolarization R n)
       (1 - (splitEvenCentralIdempotent R n : CliffordAlgebra q)) 1 = 1 := by
-  rw [map_sub, LinearMap.sub_apply, map_one (spinAction q (splitEvenPolarization R n)),
-    one_apply_eq_self, spinAction_splitEvenCentralIdempotent_one, sub_zero]
+  simp
 
 /-- An element of `C(q)` commuting with every vector is a scalar. -/
 private theorem exists_eq_algebraMap_of_forall_commute {X : CliffordAlgebra q}
@@ -658,8 +648,8 @@ central idempotents.** Write `eᵢ = (0, δᵢ)` and `fᵢ = (δᵢ*, 0)`. If an
 
 This applies to `CliffordAlgebra.map f` for an isometry `f` of `q` that swaps `eⱼ` and `fⱼ` and
 fixes `eᵢ` and `fᵢ` for `i ≠ j`. For `n = 1`, where `q = xy`, such an `f` is the swap of the two
-coordinates, so the swap acts on the centre of `C₀(q)` by its nontrivial automorphism over every
-ring, including over `𝔽₂`, where it has determinant `1`. -/
+coordinates, so over every ring the swap exchanges the two idempotents `z` and `1 - z` of the centre
+of `C₀(q)`, and with them its two factors, also over `𝔽₂`, where it has determinant `1`. -/
 theorem map_splitEvenCentralIdempotent_of_swap (φ : CliffordAlgebra q →ₐ[R] CliffordAlgebra q)
     {j : Fin n}
     (hj : φ (ι q (0, Pi.single j 1) * ι q (LinearMap.proj j, 0)) =
