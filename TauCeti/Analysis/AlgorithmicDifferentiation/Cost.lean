@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Fin
 public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Order.Ring.Defs
+import Mathlib.Algebra.Order.BigOperators.Group.List
 import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.LinearCombination
@@ -47,10 +48,15 @@ not derived from a model of the sweeps.
 
 ## Main results
 
+* `runtime_work`: the runtime of the work on a trace is the sum over its elementals.
 * `runtime_work_le_of_forall`: a bound on the runtime ratio for every kind of elemental holds for
   every trace.
 * `runtime_workTangent_le`, `runtime_workTangentVec_le`, `runtime_workGradient_le`,
-  `runtime_workGradientVec_le`: the four bounds above.
+  `runtime_workGradientVec_le`: the four bounds above. The vector bounds hold over every linearly
+  ordered commutative ring in the form without division
+  (`two_mul_runtime_workTangentVec_le`, `two_mul_runtime_workGradientVec_le`), and the bounds for
+  one tangent and one gradient are their cases `p = 1` and `q = 1`
+  (`workTangentVec_one`, `workGradientVec_one`).
 * `runtime_mul_attains`: the four bounds are attained.
 
 ## References
@@ -212,6 +218,7 @@ theorem runtime_zero (w : Fin 4 → R) : runtime w 0 = 0 := by
   simp [runtime_def]
 
 /-- The runtime is additive in the work. -/
+@[simp]
 theorem runtime_add (w : Fin 4 → R) (u v : Fin 4 → ℕ) :
     runtime w (u + v) = runtime w u + runtime w v := by
   simp only [runtime_def, Pi.add_apply, Nat.cast_add, mul_add, sum_add_distrib]
@@ -220,6 +227,13 @@ theorem runtime_add (w : Fin 4 → R) (u v : Fin 4 → ℕ) :
 theorem runtime_vec (w : Fin 4 → R) (a b c d : ℕ) :
     runtime w ![a, b, c, d] = w 0 * a + w 1 * b + w 2 * c + w 3 * d := by
   simp [runtime_def, Fin.sum_univ_four]
+
+/-- The runtime of the work on a trace is the sum of the runtimes of its elementals. -/
+theorem runtime_work (w : Fin 4 → R) (W : ElementalKind → Fin 4 → ℕ) (P : List ElementalKind) :
+    runtime w (work W P) = (P.map fun e ↦ runtime w (W e)).sum := by
+  induction P with
+  | nil => simp
+  | cons e P ih => rw [work_cons, runtime_add, ih, List.map_cons, List.sum_cons]
 
 /-- **Boundedness of additive tasks.** A bound on the runtime ratio of two procedures for every
 kind of elemental holds for every trace (Griewank–Walther, Proposition 4.3, p. 78). -/
@@ -250,40 +264,79 @@ end Runtime
 
 /-! ### Bounds for tangents and gradients -/
 
+/-- The table of one tangent is that of `p = 1` tangents. -/
+theorem workTangentVec_one : workTangentVec 1 = workTangent := by
+  funext e
+  cases e <;> rfl
+
+/-- The table of one gradient is that of `q = 1` adjoints. -/
+theorem workGradientVec_one : workGradientVec 1 = workGradient := by
+  funext e
+  cases e <;> rfl
+
 section Bounds
 
-variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] {w : Fin 4 → K}
+variable {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R] {w : Fin 4 → R}
 
-/-- **Tangents.** For admissible weights, evaluating a trace together with one tangent costs at
-most `5/2` evaluations (Griewank–Walther, (4.17), p. 82). -/
-theorem runtime_workTangent_le (hw : IsRuntimeWeight w) (P : List ElementalKind) :
-    runtime w (work workTangent P) ≤ 5 / 2 * runtime w (work workEval P) := by
+/-- For admissible weights and `p ≥ 1`, twice the cost of evaluating a trace together with `p`
+tangents is at most `2 + 3p` evaluations; this is the bound `1 + 3p/2` without division. -/
+theorem two_mul_runtime_workTangentVec_le (hw : IsRuntimeWeight w) {p : ℕ} (hp : 1 ≤ p)
+    (P : List ElementalKind) :
+    2 * runtime w (work (workTangentVec p) P) ≤ (2 + 3 * p) * runtime w (work workEval P) := by
   obtain ⟨h1, h20, h2, h3⟩ := hw
-  refine runtime_work_le_of_forall (fun e ↦ ?_) P
-  cases e <;> simp only [workTangent_def, workEval_def, runtime_vec, h1] <;> push_cast <;> linarith
+  have hp' : (1 : R) ≤ p := by exact_mod_cast hp
+  have hμ : 0 ≤ p * (w 0 - w 2) := mul_nonneg (by linarith) (by linarith)
+  have hπ : 0 ≤ p * (w 2 - 1) := mul_nonneg (by linarith) (by linarith)
+  have hν : 0 ≤ (p - 1) * w 3 := mul_nonneg (by linarith) (by linarith)
+  rw [runtime_work, runtime_work, ← List.sum_map_mul_left, ← List.sum_map_mul_left]
+  refine List.sum_le_sum fun e _ ↦ ?_
+  cases e <;> simp only [workTangentVec_def, workEval_def, runtime_vec, h1] <;> push_cast <;>
+    linarith
+
+/-- For admissible weights and `q ≥ 1`, twice the cost of evaluating a trace together with `q`
+adjoints is at most `3 + 5q` evaluations; this is the bound `3/2 + 5q/2` without division. -/
+theorem two_mul_runtime_workGradientVec_le (hw : IsRuntimeWeight w) {q : ℕ} (hq : 1 ≤ q)
+    (P : List ElementalKind) :
+    2 * runtime w (work (workGradientVec q) P) ≤ (3 + 5 * q) * runtime w (work workEval P) := by
+  obtain ⟨h1, h20, h2, h3⟩ := hw
+  have hq' : (1 : R) ≤ q := by exact_mod_cast hq
+  have hμ : 0 ≤ (q - 1) * (w 0 - w 2) := mul_nonneg (by linarith) (by linarith)
+  have hπ : 0 ≤ (q - 1) * (w 2 - 1) := mul_nonneg (by linarith) (by linarith)
+  have hν : 0 ≤ (q - 1) * (w 3 - 2 * w 2) := mul_nonneg (by linarith) (by linarith)
+  rw [runtime_work, runtime_work, ← List.sum_map_mul_left, ← List.sum_map_mul_left]
+  refine List.sum_le_sum fun e _ ↦ ?_
+  cases e <;> simp only [workGradientVec_def, workEval_def, runtime_vec, h1] <;> push_cast <;>
+    linarith
+
+/-- **The cheap gradient principle.** For admissible weights, evaluating a trace together with its
+gradient costs at most `4` evaluations (Griewank–Walther, (4.21), p. 85, and Rule 8, p. 88). -/
+theorem runtime_workGradient_le (hw : IsRuntimeWeight w) (P : List ElementalKind) :
+    runtime w (work workGradient P) ≤ 4 * runtime w (work workEval P) := by
+  have h := two_mul_runtime_workGradientVec_le hw le_rfl P
+  rw [workGradientVec_one, Nat.cast_one] at h
+  linarith
+
+end Bounds
+
+section FieldBounds
+
+variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] {w : Fin 4 → K}
 
 /-- For admissible weights and `p ≥ 1`, evaluating a trace together with `p` tangents costs at most
 `1 + 3p/2` evaluations (Griewank–Walther, (4.18), p. 82). -/
 theorem runtime_workTangentVec_le (hw : IsRuntimeWeight w) {p : ℕ} (hp : 1 ≤ p)
     (P : List ElementalKind) :
     runtime w (work (workTangentVec p) P) ≤ (1 + 3 * p / 2) * runtime w (work workEval P) := by
-  obtain ⟨h1, h20, h2, h3⟩ := hw
-  have hp' : (1 : K) ≤ p := by exact_mod_cast hp
-  have hμ : 0 ≤ p * (w 0 - w 2) := mul_nonneg (by linarith) (by linarith)
-  have hπ : 0 ≤ p * (w 2 - 1) := mul_nonneg (by linarith) (by linarith)
-  have hν : 0 ≤ (p - 1) * w 3 := mul_nonneg (by linarith) (by linarith)
-  refine runtime_work_le_of_forall (fun e ↦ ?_) P
-  cases e <;> simp only [workTangentVec_def, workEval_def, runtime_vec, h1] <;> push_cast <;>
-    linarith
+  have h := two_mul_runtime_workTangentVec_le hw hp P
+  linarith
 
-/-- **The cheap gradient principle.** For admissible weights, evaluating a trace together with its
-gradient costs at most `4` evaluations (Griewank–Walther, (4.21), p. 85, and Rule 8, p. 88). -/
-theorem runtime_workGradient_le {R : Type*} [CommRing R] [LinearOrder R] [IsStrictOrderedRing R]
-    {w : Fin 4 → R} (hw : IsRuntimeWeight w) (P : List ElementalKind) :
-    runtime w (work workGradient P) ≤ 4 * runtime w (work workEval P) := by
-  obtain ⟨h1, h20, h2, h3⟩ := hw
-  refine runtime_work_le_of_forall (fun e ↦ ?_) P
-  cases e <;> simp only [workGradient_def, workEval_def, runtime_vec, h1] <;> push_cast <;> linarith
+/-- **Tangents.** For admissible weights, evaluating a trace together with one tangent costs at
+most `5/2` evaluations (Griewank–Walther, (4.17), p. 82). -/
+theorem runtime_workTangent_le (hw : IsRuntimeWeight w) (P : List ElementalKind) :
+    runtime w (work workTangent P) ≤ 5 / 2 * runtime w (work workEval P) := by
+  have h := runtime_workTangentVec_le hw le_rfl P
+  rw [workTangentVec_one, Nat.cast_one] at h
+  linarith
 
 /-- For admissible weights and `q ≥ 1`, evaluating a trace together with `q` adjoints costs at most
 `3/2 + 5q/2` evaluations (Griewank–Walther, (4.23), p. 85). -/
@@ -291,16 +344,10 @@ theorem runtime_workGradientVec_le (hw : IsRuntimeWeight w) {q : ℕ} (hq : 1 �
     (P : List ElementalKind) :
     runtime w (work (workGradientVec q) P) ≤
       (3 / 2 + 5 * q / 2) * runtime w (work workEval P) := by
-  obtain ⟨h1, h20, h2, h3⟩ := hw
-  have hq' : (1 : K) ≤ q := by exact_mod_cast hq
-  have hμ : 0 ≤ (q - 1) * (w 0 - w 2) := mul_nonneg (by linarith) (by linarith)
-  have hπ : 0 ≤ (q - 1) * (w 2 - 1) := mul_nonneg (by linarith) (by linarith)
-  have hν : 0 ≤ (q - 1) * (w 3 - 2 * w 2) := mul_nonneg (by linarith) (by linarith)
-  refine runtime_work_le_of_forall (fun e ↦ ?_) P
-  cases e <;> simp only [workGradientVec_def, workEval_def, runtime_vec, h1] <;> push_cast <;>
-    linarith
+  have h := two_mul_runtime_workGradientVec_le hw hq P
+  linarith
 
-end Bounds
+end FieldBounds
 
 /-- **Sharpness.** A single multiplication attains the four bounds at the admissible weights
 `w = (1, 1, 1, 2)`. -/
