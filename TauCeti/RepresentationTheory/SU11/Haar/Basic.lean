@@ -248,12 +248,12 @@ private theorem lintegral_ambientShellMeasure_eq_polar (f : SU11 → ℝ≥0∞)
     ∫⁻ g, f g ∂ambientShellMeasure =
       ∫⁻ p in Complex.polarCoord.target ×ˢ Complex.polarCoord.target, polarIntegrand f p := by
   let e := MeasurableEquiv.finTwoArrow (α := ℝ × ℝ)
+  have he_apply (p : Fin 2 → ℝ × ℝ) : e p = (p 0, p 1) := by
+    simp [e, MeasurableEquiv.finTwoArrow_apply]
   have hset : e ⁻¹' (Complex.polarCoord.target ×ˢ Complex.polarCoord.target) =
       univ.pi fun _ : Fin 2 ↦ Complex.polarCoord.target := by
     ext p
-    simp only [mem_preimage, mem_prod, mem_univ_pi, Fin.forall_fin_two]
-    -- `e p` is the pair `(p 0, p 1)` by definition.
-    exact Iff.rfl
+    simp [he_apply, Fin.forall_fin_two]
   have he := (volume_preserving_finTwoArrow (ℝ × ℝ)).setLIntegral_comp_preimage_emb
     e.measurableEmbedding (polarIntegrand f)
   rw [ambientShellMeasure_def, lintegral_map hf measurable_ambientProject,
@@ -262,11 +262,8 @@ private theorem lintegral_ambientShellMeasure_eq_polar (f : SU11 → ℝ≥0∞)
   refine lintegral_congr fun p ↦ ?_
   have hp : (fun i ↦ Complex.polarCoord.symm (p i)) = polarColumn (e p) := by
     funext i
-    -- Both sides are the polar point of `p i`, by definition of `polarColumn` and `e`.
-    fin_cases i <;> rfl
-  rw [Fin.prod_univ_two, hp, polarIntegrand]
-  -- `e p` is the pair `(p 0, p 1)` by definition.
-  rfl
+    fin_cases i <;> simp [polarColumn, he_apply]
+  rw [Fin.prod_univ_two, hp, polarIntegrand, he_apply]
 
 /-- For fixed radii, the angular integral of the polar integrand is the phase integral. -/
 private theorem lintegral_polarIntegrand_angles {f : SU11 → ℝ≥0∞} (hf : Measurable f) (x y : ℝ) :
