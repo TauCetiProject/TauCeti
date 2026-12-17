@@ -7,11 +7,17 @@ module
 
 public import Mathlib.LinearAlgebra.Lagrange
 public import TauCeti.MeasureTheory.Integral.Kernel.Volterra
-import TauCeti.Analysis.Polynomial.LebesgueConstant
+public import TauCeti.Algebra.BigOperators.Finset.PartialSum
+import TauCeti.Algebra.BigOperators.Fin
+import TauCeti.Analysis.ODE.Gronwall.Discrete
+import TauCeti.Analysis.Polynomial.InterpolationError
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Basic
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Partition
+import TauCeti.Order.Fin.Basic
 
 /-!
-# Unique solvability of piecewise polynomial collocation for Volterra equations
+# Piecewise polynomial collocation for Volterra equations
 
 Let `0 = t₀ < t₁ < ⋯ < t_N = T` be a mesh of `[0, T]` and `c₁, …, cₘ` distinct collocation
 parameters in `[0, 1]`. The collocation solution of the Volterra equation
@@ -20,14 +26,21 @@ less than `m` such that the equation holds at the `m` collocation points `tᵢ +
 of the cell, earlier cells entering through their full integrals. The collocation solution need
 not be continuous at the mesh points.
 
-For the weakly singular kernel `W(t, s) = (t - s)^(-α) K(t, s)` with `α < 1` and `K` continuous on
+For `m > 0` and the kernel `W(t, s) = (t - s)^(-α) K(t, s)` with `α < 1` and `K` continuous on
 the triangle `0 ≤ s ≤ t ≤ T`, the collocation equations have exactly one solution, for every `g`,
 on every mesh fine enough. On each cell the equations are an `m × m` linear system
 `I − h^(1 − α) Bᵢ`, with `Bᵢ` bounded uniformly in the mesh: in the Lagrange coordinates of the
 cell, a polynomial of degree less than `m` is bounded on the cell by the Lebesgue constant of `c`
-on `[0, 1]` times the sum of its values at the collocation points
+on `[0, 1]` times the sum of its absolute values at the collocation points
 (`TauCeti.abs_eval_le_lebesgueConstant_mul_sum_abs_eval`). So the homogeneous equations have
 only the trivial solution, cell by cell, and the whole square linear system is invertible.
+
+For `W = K` of class `Cᵐ` on the triangle and `g` of class `Cᵐ` on `[0, T]`, we compare each
+polynomial with the continuous solution `y`. The maximum error on each closed cell is bounded
+by the interpolation remainder plus a multiple of the maximum nodal error. That error
+depends on all cells up to and including the current one. For small enough mesh width, the
+current-cell term can be absorbed on the left, and the discrete Grönwall inequality
+`TauCeti.le_mul_exp_of_le_add_mul_sum` bounds the remaining propagation independently of the mesh.
 
 ## Main definitions
 
@@ -41,16 +54,21 @@ only the trivial solution, cell by cell, and the whole square linear system is i
   the width bound can be enlarged.
 * `TauCeti.existsUnique_volterraCollocation`: unique solvability of the collocation equations on
   fine meshes.
+* `TauCeti.IsVolterraMesh.le_of_volterra_error_recurrence`: a discrete Grönwall bound for an
+  implicit recurrence with sufficiently small weighted widths through the cell of interest.
+* `TauCeti.IsVolterraCollocation.sub_eval_eq` and `TauCeti.IsVolterraCollocation.abs_sub_eval_le`:
+  the error at a collocation point as integrals of the cell errors, and a bound for it.
+* `TauCeti.exists_volterraCollocation_error_le`: global order `m` for `Cᵐ` data.
 
 The definitions follow `IsVolterraCollocation` in `NASC/IntegralEquations/Volterra.lean` of
 B. Braams, `lean-NASC` (<https://github.com/bjbraams/lean-NASC>), where the solvability theorem
-is stated; the proofs here are new, written with AI assistance (Claude).
+is stated. The solvability proof was written with AI assistance (Claude).
 
 ## References
 
 * H. Brunner, *Collocation Methods for Volterra Integral and Related Functional Differential
   Equations*, Cambridge University Press, 2004, Definition 2.2.1 and (2.2.6), pp. 84–85,
-  Theorem 2.2.1, p. 87, and Theorem 6.2.1, p. 364.
+  Theorem 2.2.1, p. 87, Theorem 2.2.3, p. 92, and Theorem 6.2.1, p. 364.
 -/
 
 public section
@@ -326,5 +344,187 @@ theorem existsUnique_volterraCollocation {m : ℕ} (hm : 0 < m) {T α : ℝ} (h�
   have := hinj (a₁ := fun i ↦ ⟨q i, mem_degreeLT.2 ((hnd _).1 (hqd i))⟩) (a₂ := e v)
     (by rw [hΦ, hΦ]; exact hqr.trans hv.symm)
   exact funext fun i ↦ congrArg Subtype.val (congrFun this i)
+
+/-! ### Global error on a nonuniform mesh -/
+
+variable {N m : ℕ} {T h : ℝ} {t : Fin (N + 1) → ℝ} {c : Fin m → ℝ}
+  {K : ℝ → ℝ → ℝ} {g y : ℝ → ℝ} {p : Fin N → ℝ[X]}
+
+/-- Let the knots be nondecreasing starting at zero. At a collocation point `τ ≥ tᵢ` where
+`y` satisfies the integral equation, its error equals the sum of the integrated errors on
+the earlier cells and on `[tᵢ, τ]`. Only the kernel row at `τ` and its product with `y` need to
+be integrable on `[0, τ]`. -/
+theorem IsVolterraCollocation.sub_eval_eq (hp : IsVolterraCollocation t c K g p)
+    (ht : Monotone t) (h0 : t 0 = 0) {i : Fin N} {j : Fin m} {τ : ℝ}
+    (hτ : t i.castSucc + c j * (t i.succ - t i.castSucc) = τ) (ha : t i.castSucc ≤ τ)
+    (hK : IntervalIntegrable (K τ) volume 0 τ)
+    (hy : IntervalIntegrable (fun s ↦ K τ s * y s) volume 0 τ)
+    (heq : y τ = g τ + ∫ s in (0 : ℝ)..τ, K τ s * y s) :
+    y τ - (p i).eval τ =
+      (∑ k ∈ univ.filter (· < i), ∫ s in t k.castSucc..t k.succ, K τ s * (y s - (p k).eval s)) +
+        ∫ s in t i.castSucc..τ, K τ s * (y s - (p i).eval s) := by
+  have hnode := (isVolterraCollocation_iff.mp hp).2 i j
+  rw [hτ] at hnode
+  have hsub (k : Fin N) (b : ℝ) (hb : Set.uIcc (t k.castSucc) b ⊆ Set.uIcc 0 τ) :
+      (∫ s in t k.castSucc..b, K τ s * y s) - (∫ s in t k.castSucc..b, K τ s * (p k).eval s) =
+        ∫ s in t k.castSucc..b, K τ s * (y s - (p k).eval s) := by
+    simp only [mul_sub]
+    exact (intervalIntegral.integral_sub (hy.mono_set hb)
+      ((hK.mono_set hb).mul_continuousOn (p k).continuous.continuousOn)).symm
+  have hsplit := ht.integral_eq_sum_add ha (f := fun s ↦ K τ s * y s)
+    (μ := volume) (by rwa [h0])
+  rw [h0] at hsplit
+  rw [heq, hsplit, hnode, add_assoc, add_sub_add_left_eq_sub,
+    add_sub_add_comm, ← sum_sub_distrib]
+  have hmem {l : Fin (N + 1)} (hl : t l ≤ τ) : t l ∈ Set.uIcc 0 τ := by
+    rw [← h0]
+    exact Set.mem_uIcc_of_le (ht (Fin.zero_le l)) hl
+  refine congrArg₂ (· + ·) (sum_congr rfl fun k hk ↦ ?_)
+    (hsub i τ (Set.uIcc_subset_uIcc_right (hmem ha)))
+  obtain ⟨hk₁, hk₂⟩ := ht.succ_mem_Icc_of_lt (mem_filter.mp hk).2 ha
+  exact hsub k _ (Set.uIcc_subset_uIcc (hmem (hk₁.trans hk₂)) (hmem hk₂))
+
+/-- Let the knots be nondecreasing starting at zero. Suppose `y` solves the equation
+at a collocation point `τ` in cell `i` and the kernel row and its product with `y` are
+integrable up to `τ`. If the row is bounded by `B` in absolute value there, the nodal error
+is at most `B` times the sum of the cell error bounds weighted by the full cell widths through
+cell `i`. On cell `i` the error bound need only hold up to `τ`. -/
+theorem IsVolterraCollocation.abs_sub_eval_le (hp : IsVolterraCollocation t c K g p)
+    (ht : Monotone t) (h0 : t 0 = 0) {i : Fin N} {j : Fin m} {τ B : ℝ}
+    (hτ : t i.castSucc + c j * (t i.succ - t i.castSucc) = τ)
+    (hi : τ ∈ Icc (t i.castSucc) (t i.succ)) (hK : IntervalIntegrable (K τ) volume 0 τ)
+    (hy : IntervalIntegrable (fun s ↦ K τ s * y s) volume 0 τ)
+    (heq : y τ = g τ + ∫ s in (0 : ℝ)..τ, K τ s * y s)
+    (hB : ∀ s ∈ Icc 0 τ, |K τ s| ≤ B) {e : Fin N → ℝ}
+    (he : ∀ k ≤ i, ∀ s ∈ Icc (t k.castSucc) (t k.succ), s ≤ τ →
+      |y s - (p k).eval s| ≤ e k) :
+    |y τ - (p i).eval τ| ≤
+      B * prefixSum (i.val + 1) (fun k ↦ (t k.succ - t k.castSucc) * e k) := by
+  have hn (k : Fin (N + 1)) := h0.ge.trans (ht (Fin.zero_le k))
+  have hB₀ := (abs_nonneg _).trans (hB τ ⟨(hn _).trans hi.1, le_rfl⟩)
+  have hcell (k : Fin N) (hk : k ≤ i) {b : ℝ} (ha : t k.castSucc ≤ b) (hb : b ≤ t k.succ)
+      (hbτ : b ≤ τ) : |∫ s in t k.castSucc..b, K τ s * (y s - (p k).eval s)| ≤
+        B * ((t k.succ - t k.castSucc) * e k) := by
+    have he₀ := (abs_nonneg _).trans (he k hk b ⟨ha, hb⟩ hbτ)
+    calc _ ≤ B * e k * |b - t k.castSucc| := by
+            refine intervalIntegral.abs_integral_le_of_abs_le_const fun s hs ↦ ?_
+            rw [uIoc_of_le ha] at hs
+            rw [abs_mul]
+            have hsτ := hs.2.trans hbτ
+            exact mul_le_mul (hB s ⟨(hn _).trans hs.1.le, hsτ⟩)
+              (he k hk s ⟨hs.1.le, hs.2.trans hb⟩ hsτ) (abs_nonneg _) hB₀
+      _ ≤ _ := by rw [abs_of_nonneg (sub_nonneg.mpr ha), mul_assoc, mul_comm (e k)]; gcongr
+  rw [hp.sub_eval_eq ht h0 hτ hi.1 hK hy heq, prefixSum_succ i.isLt, mul_add]
+  refine (abs_add_le _ _).trans (add_le_add ?_ (hcell i le_rfl hi.1 hi.2 le_rfl))
+  rw [prefixSum_def, mul_sum]
+  simp only [Fin.lt_def]
+  refine (abs_sum_le_sum_abs _ _).trans (sum_le_sum fun k hk ↦ ?_)
+  have hki : k < i := (mem_filter.mp hk).2
+  obtain ⟨hk₁, hk₂⟩ := ht.succ_mem_Icc_of_lt hki hi.1
+  exact hcell k hki.le hk₁ le_rfl hk₂
+
+/-- Discrete Grönwall estimate on a Volterra mesh. Through cell `i`, suppose the nonnegative
+errors satisfy the implicit recurrence with coefficient `A ≥ 0` and constant term `D`.
+If each width through `i` times `A` is at most `1/2`, then `e i ≤ 2 D exp (2 A T)`. -/
+theorem IsVolterraMesh.le_of_volterra_error_recurrence (ht : IsVolterraMesh T h t)
+    {A D : ℝ} (hA : 0 ≤ A) {e : Fin N → ℝ} (i : Fin N)
+    (hh : ∀ k ≤ i, A * (t k.succ - t k.castSucc) ≤ 1 / 2)
+    (he : ∀ k ≤ i, 0 ≤ e k)
+    (hrec : ∀ k ≤ i, e k ≤ D + A * prefixSum (k.val + 1)
+      (fun j ↦ (t j.succ - t j.castSucc) * e j)) :
+    e i ≤ 2 * D * Real.exp (2 * A * T) := by
+  let d (k : Fin N) := t k.succ - t k.castSucc
+  have hstep (k : Fin N) (hki : k ≤ i) :
+      e k ≤ 2 * D + 2 * A * prefixSum k.val (fun j ↦ d j * e j) := by
+    have hk := hrec k hki
+    rw [prefixSum_succ k.isLt] at hk
+    dsimp only [d]
+    linarith only [hk, mul_le_mul_of_nonneg_right (hh k hki) (he k hki)]
+  have hD : 0 ≤ D := by
+    let first : Fin N := ⟨0, i.pos⟩
+    have hf : first ≤ i := Fin.le_def.mpr (Nat.zero_le _)
+    have hfirst := (he first hf).trans (hstep first hf)
+    simp [first] at hfirst
+    linarith
+  -- Extend the finite sequences by zero for the sum form of discrete Grönwall.
+  let δ (j : ℕ) := if hj : j < N then d ⟨j, hj⟩ else 0
+  let η (j : ℕ) := if hj : j < N then e ⟨j, hj⟩ else 0
+  have hbound : η i ≤ 2 * D * Real.exp (2 * A * ∑ j ∈ range i.val, δ j) := by
+    refine le_mul_exp_of_le_add_mul_sum (η := η) (h := δ) (by positivity) (by positivity)
+      (fun j hj ↦ ?_) fun k hk ↦ ?_
+    · simpa only [δ, dite_eq_left (hj.trans i.isLt)] using (ht.sub_pos ⟨j, hj.trans i.isLt⟩).le
+    have hkN := hk.trans_lt i.isLt
+    simpa +contextual only [δ, η, dite_eq_left, hkN, Fin.val_mk, prefixSum_eq_sum_range_dite,
+      dite_mul, zero_mul] using hstep ⟨k, hkN⟩ (Fin.le_def.mpr hk)
+  have hwidth : ∑ j ∈ range i.val, δ j ≤ T := by
+    calc _ = prefixSum i.val d := (prefixSum_eq_sum_range_dite _ _).symm
+      _ ≤ prefixSum N d := monotone_prefixSum (x := d) (fun k ↦ (ht.sub_pos k).le) i.isLt.le
+      _ = T := by rw [prefixSum_of_le le_rfl, Fin.sum_univ_succ_sub_castSucc t,
+        ht.apply_last, ht.apply_zero, sub_zero]
+  simp only [η, dite_eq_left i.isLt] at hbound
+  exact hbound.trans (by gcongr)
+
+/-- **Global order of Volterra collocation** (Brunner, Theorem 2.2.3).
+For `m` distinct parameters in `[0, 1]`, a `Cᵐ` kernel on the triangle and `Cᵐ` data on `[0, T]`,
+the error relative to a continuous solution is at most `C hᵐ` on every closed cell of every
+sufficiently fine mesh. Both traces at a shared endpoint satisfy the same bound. -/
+theorem exists_volterraCollocation_error_le
+    (hc : Function.Injective c) (hc01 : ∀ j, c j ∈ Icc (0 : ℝ) 1)
+    (hK : ContDiffOn ℝ m (Function.uncurry K) (volterraTriangle T))
+    (hg : ContDiffOn ℝ m g (Icc 0 T)) (hy : ContinuousOn y (Icc 0 T))
+    (heq : ∀ t ∈ Icc (0 : ℝ) T, y t = g t + ∫ s in (0 : ℝ)..t, K t s * y s) :
+    ∃ hbar > 0, ∃ C : ℝ, ∀ (N : ℕ) (t : Fin (N + 1) → ℝ) (h : ℝ), IsVolterraMesh T h t →
+      h < hbar → ∀ p : Fin N → ℝ[X], IsVolterraCollocation t c K g p →
+        ∀ i : Fin N, ∀ s ∈ Icc (t i.castSucc) (t i.succ), |y s - (p i).eval s| ≤ C * h ^ m := by
+  by_cases hT : 0 < T
+  case neg =>
+    refine ⟨1, one_pos, 0, fun N t h ht _ p _ i ↦ ?_⟩
+    linarith [ht.nonneg i.castSucc, ht.sub_pos i, ht.le i.succ]
+  have hdiff := hK.of_volterra_eq hg hy heq
+  obtain ⟨M, hM⟩ := isCompact_Icc.exists_bound_of_continuousOn
+    (hdiff.continuousOn_iteratedDerivWithin (m := m) le_rfl (uniqueDiffOn_Icc hT))
+  obtain ⟨B, hB⟩ := (isCompact_volterraTriangle T).exists_bound_of_continuousOn hK.continuousOn
+  have hM₀ := (norm_nonneg _).trans (hM 0 (left_mem_Icc.mpr hT.le))
+  have hB₀ := (norm_nonneg _).trans (hB (0, 0) (mem_volterraTriangle.mpr ⟨le_rfl, le_rfl, hT.le⟩))
+  let A := m * lebesgueConstant 0 1 univ c * B
+  have hA : 0 ≤ A := mul_nonneg (mul_nonneg (by positivity) lebesgueConstant_nonneg) hB₀
+  let R := M / (m.factorial : ℝ)
+  refine ⟨(1 / 2) / (A + 1), by positivity, 2 * R * Real.exp (2 * A * T),
+    fun N t h ht hh p hp i s hs ↦ ?_⟩
+  have hh₀ := (ht.sub_pos i).trans_le (ht.sub_le i)
+  have hsmall : A * h ≤ 1 / 2 := by linarith [(lt_div_iff₀ (by positivity)).mp hh]
+  have hsub (k : Fin N) := Icc_subset_Icc (ht.nonneg k.castSucc) (ht.le k.succ)
+  -- Maximize separately on closed cells to retain both traces at a mesh point.
+  choose x hx hmax using fun k : Fin N ↦ isCompact_Icc.exists_isMaxOn
+    (nonempty_Icc.mpr (sub_pos.mp (ht.sub_pos k)).le)
+    ((hy.mono (hsub k)).sub (p k).continuous.continuousOn).abs
+  let e (k : Fin N) := |y (x k) - (p k).eval (x k)|
+  have he (k : Fin N) (z : ℝ) (hz : z ∈ Icc (t k.castSucc) (t k.succ)) :
+      |y z - (p k).eval z| ≤ e k := by simpa only [mem_ofPred_eq, Pi.sub_apply, e] using hmax k hz
+  refine (he i s hs).trans ((ht.le_of_volterra_error_recurrence (e := e) (D := R * h ^ m) hA i
+    (fun k _ ↦ (mul_le_mul_of_nonneg_left (ht.sub_le k) hA).trans hsmall)
+    (fun k _ ↦ abs_nonneg _) ?_).trans_eq (by ring))
+  intro k _
+  have hdeg : (p k).degree < (univ : Finset (Fin m)).card :=
+    degree_le_natDegree.trans_lt (by simpa using (isVolterraCollocation_iff.mp hp).1 k)
+  have herr := ContDiffOn.abs_sub_eval_le_of_nodal_error_le (f := y) (M := M)
+    (ε := B * prefixSum (k.val + 1) (fun l ↦ (t l.succ - t l.castSucc) * e l))
+    (by simpa using hdiff) (fun z hz ↦ by simpa using hM z (hsub k hz))
+    hc.injOn (fun j _ ↦ hc01 j) (hsub k) hdeg (fun j _ ↦ by
+      let τ := t k.castSucc + c j * (t k.succ - t k.castSucc)
+      have hj := collocationPoint_mem ht.strictMono hc01 k j
+      rw [collocationPoint] at hj
+      have hτ : τ ∈ Icc 0 T := hsub k hj
+      have hint {f : ℝ → ℝ} := intervalIntegrable_sub_rpow_mul_volterra_mul zero_lt_one
+        hK.continuousOn le_rfl hτ.1 le_rfl hτ.2 (f := f)
+      refine hp.abs_sub_eval_le ht.strictMono.monotone ht.apply_zero (j := j) (i := k) rfl hj
+        (by simpa using hint (f := fun _ ↦ 1) continuousOn_const)
+        (by simpa using hint (hy.mono (Icc_subset_Icc_right hτ.2)))
+        (heq τ hτ) (fun s hs ↦ ?_) (fun l _ z hz _ ↦ he l z hz)
+      simpa only [Real.norm_eq_abs, Function.uncurry_def] using
+        hB (τ, s) (mem_volterraTriangle.mpr ⟨hs.1, hs.2, hτ.2⟩)) (hx k)
+  rw [card_univ, Fintype.card_fin, ← mul_assoc _ B] at herr
+  exact herr.trans (add_le_add_left (mul_le_mul_of_nonneg_left
+    (pow_le_pow_left₀ (ht.sub_pos k).le (ht.sub_le k) m) (div_nonneg hM₀ (by positivity))) _)
 
 end TauCeti
