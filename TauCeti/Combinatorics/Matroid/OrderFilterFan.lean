@@ -157,10 +157,15 @@ private theorem indicatorClass_mem_flagCone_of_mem_union (M : Matroid α)
 theorem flagCone_empty_empty (M : Matroid α) : M.flagCone ∅ ∅ = ⊥ := by
   simp [flagCone_def, PointedCone.hull]
 
-private theorem IsOrderFilterPair.exists_basis [M.Finite] (h : M.IsOrderFilterPair P I C)
+/-- The singleton and flat indicators of a compatible pair extend to an integral basis
+modulo constants. The embedding indexes those generators in the basis, and their real
+images generate the flag cone. -/
+theorem IsOrderFilterPair.exists_basis [M.Finite] (h : M.IsOrderFilterPair P I C)
     (hP : M.IsFlatOrderFilter P) :
     ∃ (n : ℕ) (b : Module.Basis (Fin n) ℤ ((M.E → ℤ) ⧸ ℤ ∙ (1 : M.E → ℤ)))
       (r : (↥I ⊕ ↥C) ↪ Fin n),
+      (∀ i : I, intCastModConstants M.E (b (r (.inl i))) = M.indicatorClass {i.val}) ∧
+      (∀ F : C, intCastModConstants M.E (b (r (.inr F))) = M.indicatorClass F.val) ∧
       M.flagCone I C = PointedCone.hull ℝ (intCastModConstants M.E '' (b '' range r)) := by
   have hIE : I ⊂ M.E := ⟨h.subset_ground, h.not_subset hP (mem_insert ..)⟩
   have hsub : ∀ F ∈ C, I ⊂ F ∧ F ⊂ M.E := by
@@ -184,16 +189,21 @@ private theorem IsOrderFilterPair.exists_basis [M.Finite] (h : M.IsOrderFilterPa
     simp only [mem_image, mem_union, mem_range, Function.comp_apply, Sum.exists, Subtype.exists,
       he, he']
     grind
-  exact ⟨n, b, r, by rw [flagCone_def, hg]⟩
+  exact ⟨n, b, r, he, he', by rw [flagCone_def, hg]⟩
 
 /-- Every order-filter cone is regular for the coordinate lattice modulo constants. -/
 theorem IsOrderFilterPair.isRegularCone [M.Finite] (h : M.IsOrderFilterPair P I C)
     (hP : M.IsFlatOrderFilter P) :
     IsRegularCone (intCastModConstants M.E) (M.flagCone I C) := by
-  obtain ⟨_, b, r, he⟩ := h.exists_basis hP
+  obtain ⟨_, b, r, -, -, he⟩ := h.exists_basis hP
   rw [he]
   exact isRegularCone_hull_image_basis
     (@isIntegralLattice_intCastModConstants M.E M.ground_finite) b _
+
+/-- On a finite ground set, the flag of any compatible pair is finite. -/
+theorem IsOrderFilterPair.finite_flag [M.Finite] (h : M.IsOrderFilterPair P I C)
+    (hP : M.IsFlatOrderFilter P) : C.Finite :=
+  M.ground_finite.powerset.subset (h.subset_ground_of_mem hP)
 
 /-- A compatible cone has one dimension per element and one per flag flat. -/
 theorem IsOrderFilterPair.finrank_span_flagCone [M.Finite] (h : M.IsOrderFilterPair P I C)
@@ -202,9 +212,8 @@ theorem IsOrderFilterPair.finrank_span_flagCone [M.Finite] (h : M.IsOrderFilterP
       I.ncard + C.ncard := by
   classical
   let := (M.ground_finite.subset h.subset_ground).fintype
-  have hC : C ⊆ 𝒫 M.E := h.subset_ground_of_mem hP
-  let := (M.ground_finite.powerset.subset hC).fintype
-  obtain ⟨_, b, r, he⟩ := h.exists_basis hP
+  let := (h.finite_flag hP).fintype
+  obtain ⟨_, b, r, -, -, he⟩ := h.exists_basis hP
   have hi := @isIntegralLattice_intCastModConstants M.E M.ground_finite
   have hl : LinearIndependent ℝ (intCastModConstants M.E ∘ b ∘ r) :=
     (hi.linearIndependent_basis b).comp r r.injective
@@ -213,15 +222,13 @@ theorem IsOrderFilterPair.finrank_span_flagCone [M.Finite] (h : M.IsOrderFilterP
 
 /-! ### Separating two cones -/
 
-variable [M.Finite]
-
 /-- Locate a cut in the flag with endpoints `I` and `M.E`. We use both the cut
 at the first set containing a generator and the cut at a given rank. -/
 private theorem IsOrderFilterPair.exists_cut (h : M.IsOrderFilterPair P I C)
-    (hP : M.IsFlatOrderFilter P) (p : Set α → Prop) (hi : ¬ p I) (he : p M.E) :
+    (hP : M.IsFlatOrderFilter P) (hfin : C.Finite) (p : Set α → Prop)
+    (hi : ¬ p I) (he : p M.E) :
     ∃ L U, IsGreatest {G ∈ insert I C | ¬ p G} L ∧ IsLeast {G ∈ insert M.E C | p G} U := by
   have hC : C ⊆ 𝒫 M.E := h.subset_ground_of_mem hP
-  have hfin := M.ground_finite.powerset.subset hC
   have ha : IsChain (· ⊆ ·) {G ∈ insert I C | ¬ p G} :=
     (h.chain.insert fun G hG _ ↦ Or.inl (h.below (mem_insert_of_mem _ hG))).mono
       fun _ h ↦ h.1
@@ -234,11 +241,12 @@ private theorem IsOrderFilterPair.exists_cut (h : M.IsOrderFilterPair P I C)
 /-- Find an element of `S` as late as possible in the second flag, and a point
 outside `T` no later than that element. The endpoints of the flag are `J` and `M.E`. -/
 private theorem IsOrderFilterPair.exists_gap (k : M.IsOrderFilterPair P J D)
-    (hP : M.IsFlatOrderFilter P) {S T : Set α} (hS : S ⊆ M.E) (hn : ¬ S ⊆ J)
+    (hP : M.IsFlatOrderFilter P) (hD : D.Finite) {S T : Set α}
+    (hS : S ⊆ M.E) (hn : ¬ S ⊆ J)
     (ht : ∀ G ∈ insert M.E D, S ⊆ G → ¬ G ⊆ T) :
     ∃ i j : M.E, i.val ∈ S ∧ i.val ∉ J ∧ j.val ∉ T ∧
       ∀ G ∈ D, i.val ∈ G → j.val ∈ G := by
-  obtain ⟨L, U, ⟨hL, hmax⟩, hU, hmin⟩ := k.exists_cut hP (S ⊆ ·) hn hS
+  obtain ⟨L, U, ⟨hL, hmax⟩, hU, hmin⟩ := k.exists_cut hP hD (S ⊆ ·) hn hS
   obtain ⟨i, hi, hiL⟩ := Set.not_subset.mp hL.2
   obtain ⟨j, hj, hjT⟩ := Set.not_subset.mp (ht U hU.1 hU.2)
   refine ⟨⟨i, hS hi⟩,
@@ -253,7 +261,7 @@ private theorem IsOrderFilterPair.exists_gap (k : M.IsOrderFilterPair P J D)
 /-- At a missing generator, the two coordinates are ordered oppositely on
 the two generating families, strictly on that generator. -/
 private theorem IsOrderFilterPair.exists_separating_coords (h : M.IsOrderFilterPair P I C)
-    (k : M.IsOrderFilterPair P J D) (hP : M.IsFlatOrderFilter P)
+    (k : M.IsOrderFilterPair P J D) (hP : M.IsFlatOrderFilter P) (hD : D.Finite)
     (hF : F ∈ (fun i ↦ {i}) '' I ∪ C) (hn : F ∉ (fun i ↦ {i}) '' J ∪ D) :
     ∃ i j : M.E, i.val ∈ F ∧ j.val ∉ F ∧
       (∀ G ∈ (fun i ↦ {i}) '' I ∪ C, j.val ∈ G → i.val ∈ G) ∧
@@ -274,7 +282,7 @@ private theorem IsOrderFilterPair.exists_separating_coords (h : M.IsOrderFilterP
     intro hGF
     rw [Subset.antisymm hGF hFG] at hG
     exact (mem_insert_iff.mp hG).elim (hP.ne_ground (h.subset hf)) (fun hd ↦ hn (.inr hd))
-  obtain ⟨i, j, hi, hiJ, hj, hd⟩ := k.exists_gap hP hFE hFJ ht
+  obtain ⟨i, j, hi, hiJ, hj, hd⟩ := k.exists_gap hP hD hFE hFJ ht
   refine ⟨i, j, hi, fun hjF ↦ hj (.inr hjF), ?_, ?_⟩
   · rintro G (⟨a, ha, rfl⟩ | hG) hjG
     · exact (hj (.inl (mem_singleton_iff.mp hjG ▸ ha))).elim
@@ -288,12 +296,12 @@ private theorem IsOrderFilterPair.exists_separating_coords (h : M.IsOrderFilterP
 /-- A generator missing on the right can be excluded by a face on the left
 which still contains the intersection. -/
 private theorem IsOrderFilterPair.exists_separating_face (h : M.IsOrderFilterPair P I C)
-    (k : M.IsOrderFilterPair P J D) (hP : M.IsFlatOrderFilter P)
+    (k : M.IsOrderFilterPair P J D) (hP : M.IsFlatOrderFilter P) (hD : D.Finite)
     (hF : F ∈ (fun i ↦ {i}) '' I ∪ C) (hn : F ∉ (fun i ↦ {i}) '' J ∪ D) :
     ∃ σ, PointedCone.IsFaceOf σ (M.flagCone I C) ∧
       M.flagCone I C ⊓ M.flagCone J D ≤ σ ∧ M.indicatorClass F ∉ σ := by
   classical
-  obtain ⟨i, j, hi, hj, hc, hd⟩ := h.exists_separating_coords k hP hF hn
+  obtain ⟨i, j, hi, hj, hc, hd⟩ := h.exists_separating_coords k hP hD hF hn
   let p := LinearMap.proj (R := ℝ) (φ := fun _ : M.E ↦ ℝ)
   let δ := p i - p j
   have hδ : δ 1 = 0 := by simp [δ, p]
@@ -325,7 +333,7 @@ private theorem IsOrderFilterPair.exists_separating_face (h : M.IsOrderFilterPai
 
 /-- Two compatible cones for one filter meet along a face of the first. -/
 theorem IsOrderFilterPair.inf_isFaceOf_left (h : M.IsOrderFilterPair P I C)
-    (k : M.IsOrderFilterPair P J D) (hP : M.IsFlatOrderFilter P) :
+    (k : M.IsOrderFilterPair P J D) (hP : M.IsFlatOrderFilter P) (hD : D.Finite) :
     (M.flagCone I C ⊓ M.flagCone J D).IsFaceOf (M.flagCone I C) := by
   let S := {σ | PointedCone.IsFaceOf σ (M.flagCone I C) ∧
     M.flagCone I C ⊓ M.flagCone J D ≤ σ}
@@ -339,12 +347,11 @@ theorem IsOrderFilterPair.inf_isFaceOf_left (h : M.IsOrderFilterPair P I C)
   rintro _ ⟨⟨F, hF, rfl⟩, hx⟩
   by_cases hm : F ∈ (fun i ↦ {i}) '' J ∪ D
   · exact M.indicatorClass_mem_flagCone_of_mem_union hm
-  obtain ⟨σ, hσ, hle, hn⟩ := h.exists_separating_face k hP hF hm
+  obtain ⟨σ, hσ, hle, hn⟩ := h.exists_separating_face k hP hD hF hm
   exact (hn (sInf_le (s := S) (a := σ) ⟨hσ, hle⟩ hx.2)).elim
 
 /-! ### Faces and the order on pairs -/
 
-omit [M.Finite] in
 /-- Enlarging either generating family enlarges the cone. -/
 @[gcongr]
 theorem flagCone_mono (M : Matroid α) (hIJ : I ⊆ J) (hCD : C ⊆ D) :
@@ -354,13 +361,13 @@ theorem flagCone_mono (M : Matroid α) (hIJ : I ⊆ J) (hCD : C ⊆ D) :
 
 /-- Cone inclusion is precisely componentwise inclusion of the two pairs. -/
 theorem IsOrderFilterPair.flagCone_le_iff (h : M.IsOrderFilterPair P I C)
-    (k : M.IsOrderFilterPair P J D) (hP : M.IsFlatOrderFilter P) :
+    (k : M.IsOrderFilterPair P J D) (hP : M.IsFlatOrderFilter P) (hD : D.Finite) :
     M.flagCone I C ≤ M.flagCone J D ↔ I ⊆ J ∧ C ⊆ D := by
   refine ⟨fun hle ↦ ?_, fun ⟨hi, hc⟩ ↦ M.flagCone_mono hi hc⟩
   have hs : (fun i ↦ {i}) '' I ∪ C ⊆ (fun i ↦ {i}) '' J ∪ D := by
     intro F hF
     by_contra hn
-    obtain ⟨σ, -, hσ, hx⟩ := h.exists_separating_face k hP hF hn
+    obtain ⟨σ, -, hσ, hx⟩ := h.exists_separating_face k hP hD hF hn
     rw [inf_eq_left.mpr hle] at hσ
     exact hx (hσ (M.indicatorClass_mem_flagCone_of_mem_union hF))
   constructor
@@ -376,7 +383,7 @@ theorem IsOrderFilterPair.flagCone_le_iff (h : M.IsOrderFilterPair P I C)
 
 /-- Faces correspond exactly to deleting elements and flag flats. -/
 theorem IsOrderFilterPair.isFaceOf_flagCone_iff (h : M.IsOrderFilterPair P I C)
-    (hP : M.IsFlatOrderFilter P) {σ} :
+    (hP : M.IsFlatOrderFilter P) (hfin : C.Finite) {σ} :
     PointedCone.IsFaceOf σ (M.flagCone I C) ↔
       ∃ J ⊆ I, ∃ D ⊆ C, σ = M.flagCone J D := by
   constructor
@@ -391,21 +398,24 @@ theorem IsOrderFilterPair.isFaceOf_flagCone_iff (h : M.IsOrderFilterPair P I C)
     grind
   · rintro ⟨J, hJ, D, hD, rfl⟩
     simpa only [inf_eq_right.mpr (M.flagCone_mono hJ hD)] using
-      h.inf_isFaceOf_left (h.mono hP hJ hD) hP
+      h.inf_isFaceOf_left (h.mono hP hJ hD) hP (hfin.subset hD)
 
 /-- The common face keeps the common elements and the common flag flats. -/
 theorem IsOrderFilterPair.flagCone_inf (h : M.IsOrderFilterPair P I C)
-    (k : M.IsOrderFilterPair P J D) (hP : M.IsFlatOrderFilter P) :
+    (k : M.IsOrderFilterPair P J D) (hP : M.IsFlatOrderFilter P)
+    (hC : C.Finite) (hD : D.Finite) :
     M.flagCone I C ⊓ M.flagCone J D = M.flagCone (I ∩ J) (C ∩ D) := by
   obtain ⟨A, hA, B, hB, he⟩ :=
-    (h.isFaceOf_flagCone_iff hP).mp (h.inf_isFaceOf_left k hP)
+    (h.isFaceOf_flagCone_iff hP hC).mp (h.inf_isFaceOf_left k hP hD)
   have hle : M.flagCone A B ≤ M.flagCone J D := he ▸ inf_le_right
-  obtain ⟨ha, hb⟩ := ((h.mono hP hA hB).flagCone_le_iff k hP).mp hle
+  obtain ⟨ha, hb⟩ := ((h.mono hP hA hB).flagCone_le_iff k hP hD).mp hle
   refine le_antisymm (he.le.trans (M.flagCone_mono (subset_inter hA ha) (subset_inter hB hb))) ?_
   exact le_inf (M.flagCone_mono inter_subset_left inter_subset_left)
     (M.flagCone_mono inter_subset_right inter_subset_right)
 
 /-! ### The fan and its reduced subfan -/
+
+variable [M.Finite]
 
 /-- The order-filter fan of `M`. Its cones are indexed by compatible pairs of
 element sets and flags, including those with dependent element sets. -/
@@ -423,11 +433,11 @@ noncomputable def orderFilterFan (M : Matroid α) [M.Finite] (hP : M.IsFlatOrder
     exact (h.isRegularCone hP).toIsToricCone
   mem_of_isFaceOf := by
     rintro _ σ ⟨I, C, h, rfl⟩ hf
-    obtain ⟨J, hJ, D, hD, rfl⟩ := (h.isFaceOf_flagCone_iff hP).mp hf
+    obtain ⟨J, hJ, D, hD, rfl⟩ := (h.isFaceOf_flagCone_iff hP (h.finite_flag hP)).mp hf
     exact ⟨J, D, h.mono hP hJ hD, rfl⟩
   inf_isFaceOf_left := by
     rintro _ _ ⟨I, C, h, rfl⟩ ⟨J, D, k, rfl⟩
-    exact h.inf_isFaceOf_left k hP
+    exact h.inf_isFaceOf_left k hP (k.finite_flag hP)
 
 /-- The cones of the order-filter fan are exactly the compatible flag cones. -/
 @[simp]
@@ -451,11 +461,11 @@ structure IsReducedOrderFilterPair (M : Matroid α) (P : Set (Set α)) (I : Set 
   encard_lt : ∀ ⦃F⦄, F ∈ insert M.E C → I.encard < M.eRk F
 
 omit [M.Finite] in
-/-- The reduced rank bound in natural numbers for a matroid of finite rank. -/
-theorem IsReducedOrderFilterPair.ncard_lt_toNat_eRk [M.RankFinite]
-    (h : M.IsReducedOrderFilterPair P I C) (hF : F ∈ insert M.E C) :
+/-- The reduced rank bound in natural numbers for a flag flat or ground set of finite rank. -/
+theorem IsReducedOrderFilterPair.ncard_lt_toNat_eRk
+    (h : M.IsReducedOrderFilterPair P I C) (hF : F ∈ insert M.E C) (hfin : M.IsRkFinite F) :
     I.ncard < (M.eRk F).toNat := by
-  rw [← ENat.lift_eq_toNat_of_lt_top (M.isRkFinite_set F).eRk_lt_top, ENat.lt_lift_iff]
+  rw [← ENat.lift_eq_toNat_of_lt_top hfin.eRk_lt_top, ENat.lt_lift_iff]
   exact I.ncard_le_encard.trans_lt (h.encard_lt hF)
 
 omit [M.Finite] in
@@ -491,7 +501,7 @@ noncomputable def reducedOrderFilterFan (M : Matroid α) [M.Finite] (hP : M.IsFl
       exact (mem_orderFilterFan_cones hP).mpr ⟨I, C, h.toIsOrderFilterPair, rfl⟩)
     (by
       rintro _ σ ⟨I, C, h, rfl⟩ hf
-      obtain ⟨J, hJ, D, hD, rfl⟩ := (h.isFaceOf_flagCone_iff hP).mp hf
+      obtain ⟨J, hJ, D, hD, rfl⟩ := (h.isFaceOf_flagCone_iff hP (h.finite_flag hP)).mp hf
       exact ⟨J, D, h.mono hP hJ hD, rfl⟩)
 
 /-- The cones of the reduced fan are exactly those of reduced pairs. -/
@@ -524,10 +534,12 @@ theorem isRegular_reducedOrderFilterFan (hP : M.IsFlatOrderFilter P) :
 
 /-! ### Purity of the reduced fan -/
 
+omit [M.Finite] in
 /-- Interpolate a flat of prescribed rank between the last member of the flag
 of at most that rank and the first one of greater rank. -/
 private theorem IsOrderFilterPair.exists_comparable_flat (h : M.IsOrderFilterPair P I C)
-    (hP : M.IsFlatOrderFilter P) {n : ℕ∞} (hi : I.encard ≤ n) (hn : n < M.eRank) :
+    (hP : M.IsFlatOrderFilter P) (hfin : C.Finite) {n : ℕ∞}
+    (hi : I.encard ≤ n) (hn : n < M.eRank) :
     ∃ F, M.IsFlat F ∧ I ⊆ F ∧ M.eRk F = n ∧
       ∀ G ∈ insert M.E C, G ⊆ F ∨ F ⊆ G ∧ n < M.eRk G := by
   have hC : C ⊆ 𝒫 M.E := h.subset_ground_of_mem hP
@@ -535,7 +547,7 @@ private theorem IsOrderFilterPair.exists_comparable_flat (h : M.IsOrderFilterPai
   have ha := (M.eRk_le_encard I).trans hi
   have hb := hn.trans_eq M.eRank_def
   obtain ⟨L, U, ⟨hL, hmax⟩, hU, hmin⟩ :=
-    h.exists_cut hP (fun G ↦ n < M.eRk G) ha.not_gt hb
+    h.exists_cut hP hfin (fun G ↦ n < M.eRk G) ha.not_gt hb
   have hLU : L ⊆ U := by
     rcases mem_insert_iff.mp hL.1 with rfl | hl
     · exact h.below hU.1
@@ -557,7 +569,8 @@ theorem IsReducedOrderFilterPair.exists_mem_eRk_eq_of_maximal
     (h : M.IsReducedOrderFilterPair P I C) (hP : M.IsFlatOrderFilter P)
     (hm : Maximal (· ∈ (M.reducedOrderFilterFan hP).cones) (M.flagCone I C))
     {n : ℕ∞} (hi : I.encard < n) (hn : n < M.eRank) : ∃ F ∈ C, M.eRk F = n := by
-  obtain ⟨F, hf, hIF, he, hc⟩ := h.exists_comparable_flat hP hi.le hn
+  have hfin := h.finite_flag hP
+  obtain ⟨F, hf, hIF, he, hc⟩ := h.exists_comparable_flat hP hfin hi.le hn
   by_cases hFP : F ∈ P
   · -- Insert the interpolated flat in the flag.
     have k : M.IsReducedOrderFilterPair P I (insert F C) := by
@@ -571,7 +584,7 @@ theorem IsReducedOrderFilterPair.exists_mem_eRk_eq_of_maximal
         (h.encard_lt ·)
     have hle := hm.le_of_ge ((mem_reducedOrderFilterFan_cones hP).mpr ⟨_, _, k, rfl⟩)
       (M.flagCone_mono Subset.rfl (subset_insert F C))
-    exact ⟨F, ((k.flagCone_le_iff h.toIsOrderFilterPair hP).mp hle).2 (mem_insert ..), he⟩
+    exact ⟨F, ((k.flagCone_le_iff h.toIsOrderFilterPair hP hfin).mp hle).2 (mem_insert ..), he⟩
   -- Below the filter, enlarge the element set inside the interpolated flat instead.
   have hnF : F ∉ insert M.E P := by
     rw [mem_insert_iff]
@@ -589,7 +602,7 @@ theorem IsReducedOrderFilterPair.exists_mem_eRk_eq_of_maximal
       fun G hG ↦ hj.trans_lt (hb G hG).2⟩
   have hle := hm.le_of_ge ((mem_reducedOrderFilterFan_cones hP).mpr ⟨_, _, k, rfl⟩)
     (M.flagCone_mono hIJ Subset.rfl)
-  have hJI := ((k.flagCone_le_iff h.toIsOrderFilterPair hP).mp hle).1
+  have hJI := ((k.flagCone_le_iff h.toIsOrderFilterPair hP hfin).mp hle).1
   exact (hi.not_ge (hj.symm.trans_le (encard_mono hJI))).elim
 
 /-- The ranks give a bijection from the flag of a maximal reduced pair to the
@@ -603,7 +616,7 @@ theorem IsReducedOrderFilterPair.bijOn_toNat_eRk_of_maximal
   · intro F hF
     have hf := hP.isFlat (h.subset hF)
     have hs := hf.subset_ground.ssubset_of_ne (hP.ne_ground (h.subset hF))
-    refine ⟨h.ncard_lt_toNat_eRk (mem_insert_of_mem _ hF), ?_⟩
+    refine ⟨h.ncard_lt_toNat_eRk (mem_insert_of_mem _ hF) (M.isRkFinite_set F), ?_⟩
     rw [eRank_def, ← Nat.cast_lt (α := ℕ∞), hr, hr]
     exact hf.eRk_lt_of_ssubset (M.isRkFinite_set _) hs
   · intro F hF G hG hFG
@@ -627,7 +640,7 @@ theorem finrank_span_eq_of_maximal_reducedOrderFilterFan (hP : M.IsFlatOrderFilt
   obtain ⟨I, C, h, rfl⟩ := (mem_reducedOrderFilterFan_cones hP).mp hm.prop
   have hi : I.ncard < M.eRank.toNat := by
     rw [eRank_def]
-    exact h.ncard_lt_toNat_eRk (mem_insert ..)
+    exact h.ncard_lt_toNat_eRk (mem_insert ..) M.isRkFinite_ground
   rw [h.finrank_span_flagCone hP, (h.bijOn_toNat_eRk_of_maximal hP hm).ncard_eq, ncard_Ioo_nat]
   omega
 
