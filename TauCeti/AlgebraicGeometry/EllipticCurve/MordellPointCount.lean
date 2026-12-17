@@ -74,10 +74,11 @@ theorem three_ne_zero_of_card_mod_three_eq_two (hq : Nat.card F % 3 = 2) :
   have hcard : Fintype.card F = 3 * (Fintype.card F / 3) + 2 := by omega
   intro h
   have hc := Nat.cast_card_eq_zero F
-  rw [hcard] at hc
-  simp only [Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat, h, zero_mul, zero_add] at hc
+  rw [hcard, Nat.cast_add, Nat.cast_mul] at hc
+  have htwo : (2 : F) = 0 := by
+    simpa only [Nat.cast_ofNat, h, zero_mul, zero_add] using hc
   have h32 : (3 : F) = 2 + 1 := by norm_num
-  rw [h, hc, zero_add] at h32
+  rw [h, htwo, zero_add] at h32
   exact zero_ne_one h32
 
 end FiniteField
