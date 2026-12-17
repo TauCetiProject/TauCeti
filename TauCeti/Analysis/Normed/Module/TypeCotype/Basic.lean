@@ -220,7 +220,7 @@ private theorem iSup_length_one [Fact (1 ≤ p)] (f : ℝ≥0∞ → ℝ≥0∞ 
   simp_rw [Equiv.funUnique_symm_apply, lawNorm_of_subsingleton (0 : Fin 1),
     ← PiLp.norm_apply_eq_norm (p := p) (zero_lt_one.trans_le Fact.out).ne'
       _ (0 : Fin 1), ofReal_norm]
-  rfl
+  simp only [uniqueElim_const]
 
 /-- At length one, the type constant is exactly the scalar moment on a nonzero space. -/
 @[simp]
