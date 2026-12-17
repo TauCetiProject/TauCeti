@@ -6,11 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Polynomial.Derivative
+public import Mathlib.Algebra.Polynomial.Eval.SMul
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Defs
 public import TauCeti.Analysis.Spline.BSpline.Basic
 import Mathlib.Algebra.BigOperators.Field
-import Mathlib.Algebra.Polynomial.Eval.SMul
 import Mathlib.Algebra.Polynomial.Taylor
 import Mathlib.Analysis.Calculus.ContDiff.Polynomial
 import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
@@ -36,11 +36,14 @@ independence of the B-splines and to the coefficients of a spline in the B-splin
 ## Main definitions
 
 * `TauCeti.deBoorFix t k i ξ f`: the de Boor–Fix functional `λᵢ f` at `ξ`.
+* `TauCeti.deBoorFixPoly t k i ξ`: the same functional on polynomials, as a linear map
+  `ℝ[X] →ₗ[ℝ] ℝ`; it agrees with `deBoorFix` on polynomial functions (`TauCeti.deBoorFix_eval`).
 
 ## Main results
 
 * `Filter.EventuallyEq.deBoorFix_eq`, `TauCeti.deBoorFix_sum_mul`: the functional is local, and
   linear on functions that are `C^k` at `ξ`.
+* `TauCeti.deBoorFix_shift_knots`: shifting the knot sequence shifts the index of the functional.
 * `TauCeti.deBoorFix_sub_pow`: the functional maps the power `x ↦ (y - x) ^ k` to `ψ_{i,k}(y)`.
 * `TauCeti.deBoorFix_bSpline`: the duality `λᵢ N_{j,k} = δᵢⱼ`.
 * `TauCeti.deBoorFix_sum_mul_bSpline`: `λᵢ` extracts the coefficient of `N_{i,k}` from a
@@ -111,6 +114,24 @@ private theorem deBoorFix_eq_pairing {t : ℕ → ℝ} {k i : ℕ} {ξ : ℝ} {f
 theorem _root_.Filter.EventuallyEq.deBoorFix_eq {f g : ℝ → ℝ} {ξ : ℝ} (hfg : f =ᶠ[𝓝 ξ] g)
     (t : ℕ → ℝ) (k i : ℕ) : deBoorFix t k i ξ f = deBoorFix t k i ξ g :=
   Finset.sum_congr rfl fun ν _ => by rw [hfg.iteratedDeriv_eq ν]
+
+/-- Shifting the knot sequence by `s` shifts the index of the de Boor–Fix functional by `s`. -/
+theorem deBoorFix_shift_knots (t : ℕ → ℝ) (s k i : ℕ) (ξ : ℝ) (f : ℝ → ℝ) :
+    deBoorFix (fun m => t (m + s)) k i ξ f = deBoorFix t k (i + s) ξ f := by
+  simp only [deBoorFix_def, Nat.add_right_comm i _ s]
+
+/-- The de Boor–Fix functional on polynomial functions, as a linear map. -/
+def deBoorFixPoly (t : ℕ → ℝ) (k i : ℕ) (ξ : ℝ) : ℝ[X] →ₗ[ℝ] ℝ :=
+  ∑ ν ∈ Finset.range (k + 1),
+    ((-1) ^ ν * (derivative^[k - ν] (∏ j ∈ Finset.Icc 1 k, (X - C (t (i + j))))).eval ξ /
+      k.factorial) • (leval ξ ∘ₗ derivative ^ ν)
+
+/-- On a polynomial function the de Boor–Fix functional is the linear map `deBoorFixPoly`. -/
+theorem deBoorFix_eval (t : ℕ → ℝ) (k i : ℕ) (ξ : ℝ) (p : ℝ[X]) :
+    deBoorFix t k i ξ (fun x => p.eval x) = deBoorFixPoly t k i ξ p := by
+  simp only [deBoorFix_def, deBoorFixPoly, Polynomial.iteratedDeriv, LinearMap.sum_apply,
+    LinearMap.smul_apply, LinearMap.comp_apply, pow_apply_eq_iterate, leval_apply, smul_eq_mul]
+  exact Finset.sum_congr rfl fun ν _ => by ring
 
 /-- The de Boor–Fix functional is linear on functions that are `C^k` at `ξ`. -/
 theorem deBoorFix_sum_mul {ι : Type*} (t : ℕ → ℝ) (k i : ℕ) {ξ : ℝ} (s : Finset ι) (c : ι → ℝ)
@@ -248,9 +269,8 @@ theorem deBoorFix_bSpline {t : ℕ → ℝ} (ht : Monotone t) (k i j : ℕ) {ξ 
   have hshift : (fun m => t' (m + k)) = t := funext fun m => by simp only [t', Nat.add_sub_cancel]
   have hN : bSpline t k j = bSpline t' k (j + k) :=
     funext fun x => by rw [← bSpline_comp_add_right, hshift]
-  have hfun : deBoorFix t' k (i + k) ξ = deBoorFix t k i ξ := by
-    funext f
-    simp only [deBoorFix, t', show ∀ m, i + k + m - k = i + m from fun m => by omega]
+  have hfun : deBoorFix t' k (i + k) ξ = deBoorFix t k i ξ :=
+    funext fun f => by rw [← deBoorFix_shift_knots, hshift]
   have hξ' : ξ ∈ Ioo (t' (l + k)) (t' (l + k + 1)) := by
     simp only [t', Nat.add_sub_cancel, show l + k + 1 - k = l + 1 by omega]
     exact ⟨hl0, hl1⟩
