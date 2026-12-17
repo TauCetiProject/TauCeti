@@ -40,8 +40,10 @@ inequality with covariance term on `D(AB) ∩ D(BA)`, both for all real shifts.
   `P, Q` is an eigenvector of `P` or `Q`.
 - `LinearPMap.expectation`, `LinearPMap.centeredApply`, `LinearPMap.stddev` : expectation,
   centered image and standard deviation of a partial linear operator on unit vectors, with
-  evaluation lemmas `expectation_def`, `centeredApply_def`, `stddev_def` and `stddev_nonneg`,
-  reality `inner_apply_eq_ofReal_expectation`, and `stddev_eq_zero_iff`.
+  evaluation lemmas `expectation_def`, `centeredApply_def`, `stddev_def` and `stddev_nonneg`, and
+  `stddev_eq_zero_iff`.
+- `LinearPMap.IsFormalAdjoint.inner_self_apply_eq_ofReal_expectation` : for formally self-adjoint
+  `A`, the diagonal inner product `⟪ψ, A ψ⟫_ℂ` is the real expectation.
 - `LinearPMap.IsFormalAdjoint.robertson_schrodinger_le` :
   for formally self-adjoint `A, B : E →ₗ.[ℂ] E`, `ψ` in `D(AB) ∩ D(BA)` and real shifts
   `a, b`, the squared commutator and covariance terms are bounded by
@@ -200,16 +202,6 @@ public theorem stddev_nonneg (A : E →ₗ.[ℂ] E) (ψ : E) (hψA : ψ ∈ A.do
     0 ≤ stddev A ψ hψA hψ :=
   norm_nonneg _
 
-/-- For a formally self-adjoint `A`, the diagonal inner product is the real expectation. -/
-public theorem inner_apply_eq_ofReal_expectation {A : E →ₗ.[ℂ] E}
-    (hA : A.IsFormalAdjoint A) (ψ : E) (hψA : ψ ∈ A.domain) (hψ : ‖ψ‖ = 1) :
-    (⟪ψ, A ⟨ψ, hψA⟩⟫_ℂ) = ((expectation A ψ hψA hψ : ℝ) : ℂ) := by
-  have him : (⟪ψ, A ⟨ψ, hψA⟩⟫_ℂ).im = 0 := hA.im_inner_self_apply ⟨ψ, hψA⟩
-  rw [expectation_def]
-  apply Complex.ext
-  · simp
-  · rw [him, Complex.ofReal_im]
-
 /-- The standard deviation vanishes exactly when `ψ` is an eigenvector for the expectation. -/
 public theorem stddev_eq_zero_iff (A : E →ₗ.[ℂ] E) (ψ : E) (hψA : ψ ∈ A.domain)
     (hψ : ‖ψ‖ = 1) :
@@ -217,6 +209,16 @@ public theorem stddev_eq_zero_iff (A : E →ₗ.[ℂ] E) (ψ : E) (hψA : ψ ∈
   rw [stddev_def, norm_eq_zero, centeredApply_def, sub_eq_zero]
 
 namespace IsFormalAdjoint
+
+/-- For a formally self-adjoint `A`, the diagonal inner product is the real expectation. -/
+public theorem inner_self_apply_eq_ofReal_expectation {A : E →ₗ.[ℂ] E}
+    (hA : A.IsFormalAdjoint A) (ψ : E) (hψA : ψ ∈ A.domain) (hψ : ‖ψ‖ = 1) :
+    (⟪ψ, A ⟨ψ, hψA⟩⟫_ℂ) = ((expectation A ψ hψA hψ : ℝ) : ℂ) := by
+  have him : (⟪ψ, A ⟨ψ, hψA⟩⟫_ℂ).im = 0 := hA.im_inner_self_apply ⟨ψ, hψA⟩
+  rw [expectation_def]
+  apply Complex.ext
+  · simp
+  · rw [him, Complex.ofReal_im]
 
 /-- **Robertson–Schrödinger uncertainty inequality** on exact operator domains: for formally
 self-adjoint `A, B : E →ₗ.[ℂ] E`, `ψ` in `D(AB) ∩ D(BA)` and real shifts `a, b`,
