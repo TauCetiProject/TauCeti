@@ -81,6 +81,7 @@ lemma range_curry_le_core_iff [Quasicategory Y] (D : K ⊗ P ⟶ Y) :
     Edge.isEquivalence_iff_forall_isEquivalence_map_evalAt]
   rw [forall_comm]
   exact forall_congr' fun i ↦ forall_congr' fun x ↦
-    Edge.isEquivalence_iff_of_edge_eq rfl
+    -- Edge.mk' stores its input simplex unchanged and composition evaluates pointwise.
+    Edge.isEquivalence_iff_of_edge_eq (by rw [Edge.map_edge, NatTrans.comp_app_apply]; rfl)
 
 end SSet

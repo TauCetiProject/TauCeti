@@ -195,6 +195,11 @@ class IsWeaklyContractible : Prop where
 
 variable {K}
 
+private lemma uncurry_pre_const (k : K _⦋0⦌) (Y : SSet.{u}) :
+    uncurry ((pre (const k : Δ[0] ⟶ K)).app Y) =
+      (const k : Δ[0] ⟶ K) ▷ (ihom K).obj Y ≫ (ihom.ev K).app Y := by
+  rw [← Category.id_comp ((pre (const k : Δ[0] ⟶ K)).app Y), uncurry_pre_app, uncurry_id_eq_ev]
+
 /-- Evaluation at a vertex is restriction along a point, followed by the identification
 of the point functor category with the target. -/
 lemma evalAt_eq_pre (k : K _⦋0⦌) (Y : SSet.{u}) :
@@ -205,8 +210,7 @@ lemma evalAt_eq_pre (k : K _⦋0⦌) (Y : SSet.{u}) :
   change evalAt k Y ≫ curry (snd (Δ[0] : SSet.{u}) Y) = (pre (const k : Δ[0] ⟶ K)).app Y
   rw [← curry_natural_left, whiskerLeft_snd]
   apply uncurry_injective
-  rw [uncurry_curry, ← Category.id_comp ((pre (const k : Δ[0] ⟶ K)).app Y),
-    uncurry_pre_app, uncurry_id_eq_ev, evalAt_eq, ← Category.assoc, comp_lift]
+  rw [uncurry_curry, uncurry_pre_const, evalAt_eq, ← Category.assoc, comp_lift]
   apply congrArg (· ≫ (ihom.ev K).app Y)
   apply CartesianMonoidalCategory.hom_ext <;> simp
 
