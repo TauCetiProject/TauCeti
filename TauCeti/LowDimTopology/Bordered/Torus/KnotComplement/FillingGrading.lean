@@ -298,8 +298,7 @@ theorem lambda_zpow_smul_mk_typeDGrading_inl_eq_iff {n : ℤ} {s₀ : S} {t : T}
 `τ - j - 1` below the framing `2τ`, `τ + j` from it on, for the generator `μ_j` of the unstable
 chain. The degree of the generator is `chainGrading` of its label, up to powers of `λ` and of
 `λ gr(ρ₂) gr(ρ₁)` (`TauCeti.SimplifiedKnotComplex.Grading.mk_typeDGrading_inr`). -/
-def chainLabel (n : ℤ) :
-    (Σ v, Fin (C.vertLength v)) ⊕ (Σ h, Fin (C.horizLength h)) ⊕ Fin (n - 2 * C.tau).natAbs → ℤ
+def chainLabel (n : ℤ) : C.ChainGen n → ℤ
   | .inl ⟨v, k⟩ => 𝔤.alexander (C.vertSource v) - k - 1
   | .inr (.inl ⟨h, k⟩) => 𝔤.horizAlexander (C.horizSource h) + k
   | .inr (.inr j) => if n < 2 * C.tau then C.tau - j - 1 else C.tau + j
@@ -328,8 +327,7 @@ exponent of `λ` relating its degree to `chainGrading` of its label
 of a vertical arrow out of `ξ s`, `M(η s) + 2k + 1` for the generator `λ_k` of the chain of a
 horizontal arrow out of `η s`, and `-1` below the framing `2τ`, `0` from it on, for the unstable
 chain. -/
-def chainMaslov (n : ℤ) :
-    (Σ v, Fin (C.vertLength v)) ⊕ (Σ h, Fin (C.horizLength h)) ⊕ Fin (n - 2 * C.tau).natAbs → ℤ
+def chainMaslov (n : ℤ) : C.ChainGen n → ℤ
   | .inl ⟨v, _⟩ => 𝔤.maslov (C.vertSource v) - 1
   | .inr (.inl ⟨h, k⟩) => 𝔤.horizMaslov (C.horizSource h) + 2 * k + 1
   | .inr (.inr _) => if n < 2 * C.tau then -1 else 0
@@ -360,8 +358,9 @@ private theorem horizChain_grading_eq (M A : ℤ) (k : ℕ) :
       (lambda * (single (1 : Fin 4) 2 (by decide)).grading *
         (single (0 : Fin 4) 1 (by decide)).grading) *
           (lambda ^ (M + 2 * k + 1) * chainGrading (A + k)) := by
-  rw [lambda_mul_grading_one_three_pow_eq_generatorGrading, grading_single (by decide),
-    grading_single (by decide), grading_single (by decide), lambda_zpow_mul]
+  rw [← zpow_natCast, lambda_mul_grading_one_three_zpow_eq_generatorGrading,
+    grading_single (by decide), grading_single (by decide), grading_single (by decide),
+    lambda_zpow_mul]
   ext i
   · simp [linking_fin_four]
     ring
@@ -374,8 +373,8 @@ private theorem vertChain_grading_eq (M A : ℤ) (k : ℕ) :
     ((lambda : StrandGradingGroup (Fin 4)) * (single (1 : Fin 4) 3 (by decide)).grading) ^ k *
         (lambda * (single (0 : Fin 4) 1 (by decide)).grading)⁻¹ * generatorGrading M A =
       lambda ^ (M - 1) * chainGrading (A - k - 1) := by
-  rw [lambda_mul_grading_one_three_pow_eq_generatorGrading, grading_single (by decide),
-    lambda_zpow_mul]
+  rw [← zpow_natCast, lambda_mul_grading_one_three_zpow_eq_generatorGrading,
+    grading_single (by decide), lambda_zpow_mul]
   ext i
   · simp [linking_fin_four]
     ring
@@ -387,7 +386,8 @@ private theorem unstableChain_grading_eq (A : ℤ) (k : ℕ) :
     (((lambda : StrandGradingGroup (Fin 4)) * (single (1 : Fin 4) 3 (by decide)).grading) ^ k)⁻¹ *
         (lambda * (single (0 : Fin 4) 3 (by decide)).grading)⁻¹ * generatorGrading 0 A =
       chainGrading (A + k) := by
-  rw [lambda_mul_grading_one_three_pow_eq_generatorGrading, grading_single (by decide)]
+  rw [← zpow_natCast, lambda_mul_grading_one_three_zpow_eq_generatorGrading,
+    grading_single (by decide)]
   ext i
   · simp [linking_fin_four]
     ring
@@ -399,8 +399,7 @@ private theorem unstableChain_grading_eq (A : ℤ) (k : ℕ) :
 theorem mk_typeDGrading_inr {s₀ : S}
     (hcs₀ : (lambda * (single (1 : Fin 4) 2 (by decide)).grading *
       (single (0 : Fin 4) 1 (by decide)).grading) • s₀ = s₀) (n : ℤ) (t : T)
-    (x : (Σ v, Fin (C.vertLength v)) ⊕ (Σ h, Fin (C.horizLength h)) ⊕
-      Fin (n - 2 * C.tau).natAbs) :
+    (x : C.ChainGen n) :
     BalancedProduct.mk (StrandGradingGroup (Fin 4)) s₀ (𝔤.typeDGrading n t (.inr x)) =
       (⟨lambda, lambda_mem_center⟩ : Subgroup.center (StrandGradingGroup (Fin 4))) ^
           𝔤.chainMaslov n x •
@@ -438,8 +437,7 @@ theorem lambda_zpow_smul_mk_typeDGrading_inr_eq_iff {n : ℤ} {s₀ : S} {t : T}
     (ht : MulAction.stabilizer (StrandGradingGroup (Fin 4)) t ≤
       Subgroup.zpowers (framingGrading n))
     (hPt : framingGrading n • t = t)
-    (x y : (Σ v, Fin (C.vertLength v)) ⊕ (Σ h, Fin (C.horizLength h)) ⊕
-      Fin (n - 2 * C.tau).natAbs) (k : ℤ) :
+    (x y : C.ChainGen n) (k : ℤ) :
     (⟨lambda, lambda_mem_center⟩ : Subgroup.center (StrandGradingGroup (Fin 4))) ^ k •
         BalancedProduct.mk (StrandGradingGroup (Fin 4)) s₀ (𝔤.typeDGrading n t (.inr x)) =
       BalancedProduct.mk (StrandGradingGroup (Fin 4)) s₀ (𝔤.typeDGrading n t (.inr y)) ↔
@@ -464,8 +462,7 @@ theorem exists_lambda_zpow_smul_mk_typeDGrading_inr_eq_iff {n : ℤ} {s₀ : S} 
     (ht : MulAction.stabilizer (StrandGradingGroup (Fin 4)) t ≤
       Subgroup.zpowers (framingGrading n))
     (hPt : framingGrading n • t = t)
-    (x y : (Σ v, Fin (C.vertLength v)) ⊕ (Σ h, Fin (C.horizLength h)) ⊕
-      Fin (n - 2 * C.tau).natAbs) :
+    (x y : C.ChainGen n) :
     (∃ k : ℤ, (⟨lambda, lambda_mem_center⟩ : Subgroup.center (StrandGradingGroup (Fin 4))) ^ k •
         BalancedProduct.mk (StrandGradingGroup (Fin 4)) s₀ (𝔤.typeDGrading n t (.inr x)) =
       BalancedProduct.mk (StrandGradingGroup (Fin 4)) s₀ (𝔤.typeDGrading n t (.inr y))) ↔
@@ -488,8 +485,7 @@ theorem lambda_zpow_smul_mk_typeDGrading_inr_eq_iff_of_chainLabel_eq {n : ℤ} {
     (ht : MulAction.stabilizer (StrandGradingGroup (Fin 4)) t ≤
       Subgroup.zpowers (framingGrading n))
     (hPt : framingGrading n • t = t)
-    (x y : (Σ v, Fin (C.vertLength v)) ⊕ (Σ h, Fin (C.horizLength h)) ⊕
-      Fin (n - 2 * C.tau).natAbs) (hn : n ≠ 0)
+    (x y : C.ChainGen n) (hn : n ≠ 0)
     (hxy : 𝔤.chainLabel n x = 𝔤.chainLabel n y) (k : ℤ) :
     (⟨lambda, lambda_mem_center⟩ : Subgroup.center (StrandGradingGroup (Fin 4))) ^ k •
         BalancedProduct.mk (StrandGradingGroup (Fin 4)) s₀ (𝔤.typeDGrading n t (.inr x)) =

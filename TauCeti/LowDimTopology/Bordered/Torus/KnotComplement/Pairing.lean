@@ -227,10 +227,6 @@ theorem surgeryMatrix_inr_inr (u u' : Unit) :
 
 /-! ### Chain ends and starts away from the framing `2τ` -/
 
-/-- The generators of the chains: those of the type `D` structure at the idempotent `ι₁`. -/
-private abbrev ChainGen : Type _ :=
-  (Σ v, Fin (C.vertLength v)) ⊕ (Σ h, Fin (C.horizLength h)) ⊕ Fin (n - 2 * C.tau).natAbs
-
 private theorem natAbs_sub_pos (hn : n ≠ 2 * C.tau) : 0 < (n - 2 * C.tau).natAbs :=
   Int.natAbs_pos.2 (sub_ne_zero.2 hn)
 
@@ -492,8 +488,7 @@ theorem typeABoxDifferential_torusRho₃Rho₂TypeA_typeD_apply_inl (φ : C.Gen 
 /-- The box tensor differential of `M_∞ ⊠ N` vanishes at the generators of the chains. -/
 @[simp]
 theorem typeABoxDifferential_torusRho₃Rho₂TypeA_typeD_apply_inr (φ : C.Gen n → R)
-    (x : (Σ v, Fin (C.vertLength v)) ⊕ (Σ h, Fin (C.horizLength h)) ⊕
-      Fin (n - 2 * C.tau).natAbs) :
+    (x : C.ChainGen n) :
     (C.typeD n).typeABoxDifferential (torusRho₃Rho₂TypeA R) φ (.inr x) = 0 := by
   rw [typeABoxDifferential_torusRho₃Rho₂TypeA_typeD, Finset.sum_apply]
   simp [horizRow_vecMul_coeff_map_rho2_inr]
