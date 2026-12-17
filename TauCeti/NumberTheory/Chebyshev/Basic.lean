@@ -29,6 +29,7 @@ integers, respectively the primes, of the interval `(y, x]`.
   differences `ψ(x) - ψ(y)` and `θ(x) - θ(y)` as sums over the integers and primes of `(y, x]`.
 * `Chebyshev.theta_eq_sum_Ioc_ite`: `θ(x)` as a sum over all positive integers `n ≤ x` of the
   prime indicator times `log n`.
+* `Chebyshev.theta_ten`: `θ(10) = log 210`.
 * `Chebyshev.psi_le_mul_log_four`: the unconditional bound `ψ x ≤ x log 4` for `x ≥ 0`. It
   follows Mathlib's `Chebyshev.theta_le_log4_mul_x`, with `Nat.lcmUpto_le_four_pow` in place of
   `primorial_le_four_pow`.
@@ -99,6 +100,12 @@ theorem theta_sub_theta_eq_sum_Ioc {y x : ℝ} (hyx : y ≤ x) :
     θ x - θ y = ∑ p ∈ (Ioc ⌊y⌋₊ ⌊x⌋₊).filter Nat.Prime, log p := by
   rw [theta, theta, sum_filter, sum_filter, sum_filter,
     ← sum_Ioc_consecutive _ (Nat.zero_le _) (Nat.floor_mono hyx), add_sub_cancel_left]
+
+/-- `θ(10) = log 210`, the logarithm of the primorial `2 · 3 · 5 · 7`. -/
+theorem theta_ten : θ 10 = log 210 := by
+  rw [theta_eq_log_primorial, show ⌊(10 : ℝ)⌋₊ = 10 by norm_num,
+    show primorial 10 = 210 by decide]
+  norm_num
 
 /-- Chebyshev's bound for the second Chebyshev function: `ψ x ≤ x log 4` for every real
 cutoff `x ≥ 0`. -/
