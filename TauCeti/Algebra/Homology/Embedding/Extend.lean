@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.Embedding.Extend
 public import Mathlib.Algebra.Homology.Embedding.Restriction
+public import Mathlib.Algebra.Homology.Linear
 public import Mathlib.CategoryTheory.ConcreteCategory.Elementwise
 
 /-!
@@ -35,6 +36,8 @@ degrees `N - 1 - •`.
   differentials of `K.extend e` and of `K`.
 * `HomologicalComplex.extendMap_f_comp_extendXIso_hom`: the identifications intertwine
   `extendMap φ e` and `φ`.
+* `HomologicalComplex.extendMap_smul`: extension by zero commutes with scalar multiplication
+  of chain maps.
 * `ComplexShape.Embedding.extendFunctorCompRestrictionFunctorIso`: restriction along `e` is a left
   inverse of extension along `e`.
 * `ComplexShape.Embedding.extendFunctorCompExtendFunctorIso`: extending along two embeddings in
@@ -46,6 +49,26 @@ public section
 open CategoryTheory Limits
 
 namespace HomologicalComplex
+
+section Linear
+
+variable {ι ι' : Type*} {c : ComplexShape ι} {c' : ComplexShape ι'}
+  {C R : Type*} [Category* C] [Preadditive C] [HasZeroObject C]
+  [Semiring R] [Linear R C] {K L : HomologicalComplex C c}
+
+/-- Extension by zero commutes with scalar multiplication of chain maps. -/
+@[simp]
+theorem extendMap_smul (a : R) (φ : K ⟶ L) (e : c.Embedding c') :
+    extendMap (a • φ) e = a • extendMap φ e := by
+  apply Hom.ext
+  funext i'
+  by_cases hi : ∃ i, e.f i = i'
+  · obtain ⟨i, rfl⟩ := hi
+    rw [smul_f_apply, extendMap_f _ _ rfl, extendMap_f _ _ rfl, smul_f_apply]
+    simp [Linear.comp_smul, Linear.smul_comp]
+  · simp [extendMap_f_eq_zero _ _ _ (not_exists.mp hi)]
+
+end Linear
 
 variable {ι ι' : Type*} {c : ComplexShape ι} {c' : ComplexShape ι'}
   {C : Type*} [Category* C] [HasZeroObject C] [HasZeroMorphisms C] (e : c.Embedding c')
