@@ -12,6 +12,8 @@ public import Mathlib.Logic.Pairwise
 public import Mathlib.Order.Bounds.Basic
 public import Mathlib.Order.Interval.Set.Basic
 public import Mathlib.Order.Monotone.Defs
+import Mathlib.Order.SuccPred.IntervalSucc
+import Mathlib.Order.SuccPred.Nat
 
 /-!
 # Monotonicity on sets: point updates, grids and two-sided minima
@@ -34,13 +36,19 @@ above `f a` (`StrictMonoOn.image_Ioi_inter`).
 The consecutive intervals `[f i, f (i + 1)]`, `i < n`, of a grid `f` monotone through its last
 point `f n` follow one another: of two distinct ones, one ends before the other starts
 (`MonotoneOn.pairwise_succ_le_or_succ_le`). For a monotone `ℤ`-indexed sequence, a point strictly
-inside one of these intervals lies in no other (`Monotone.mem_Icc_iff_eq_of_mem_Ioo`).
+inside one of these intervals lies in no other (`Monotone.mem_Icc_iff_eq_of_mem_Ioo`). For a
+monotone `ℕ`-indexed sequence, a point between two of its values that is not itself a value lies
+strictly inside one of these intervals (`Monotone.exists_mem_Ioo_of_mem_Ioo`).
 
 A decreasing surjection of a closed interval `[a, b]` onto itself exchanges its endpoints
 (`Antitone.coe_apply_eq_left_of_surjective`, `Antitone.coe_apply_eq_right_of_surjective`).
 
 A strictly increasing family indexed by an order without a maximum lies strictly below exactly
 its upper bounds (`StrictMono.forall_lt_iff_mem_upperBounds_range`).
+
+An injective function is weakly increasing on every level set of a map `f` exactly when it is
+strictly increasing on every level set of `f`
+(`Function.Injective.forall_le_imp_le_iff_forall_lt_imp_lt`).
 
 A monotone map applied coordinatewise is monotone on functions (`Monotone.comp_left`), so
 Mathlib's `Monotone.mapsTo_Icc`, `Monotone.map_isLeast` and `Monotone.map_isGreatest` apply to it:
@@ -75,6 +83,8 @@ A function on a linearly ordered domain that takes one value on `(-∞, a]` and 
   overlap at most at an endpoint.
 * `Monotone.mem_Icc_iff_eq_of_mem_Ioo`: a point strictly inside the interval `(a k, a (k + 1))`
   of a monotone `ℤ`-indexed sequence lies in `[a q, a (q + 1)]` exactly when `q = k`.
+* `Monotone.exists_mem_Ioo_of_mem_Ioo`: a point of `(f i, f j)` that is not a value of a
+  monotone sequence `f : ℕ → α` lies in a gap `(f l, f (l + 1))` with `i ≤ l < j`.
 * `Antitone.coe_apply_eq_left_of_surjective`, `Antitone.coe_apply_eq_right_of_surjective`: an
   antitone surjection of `[a, b]` onto itself sends `b` to `a` and `a` to `b`.
 * `StrictMono.forall_lt_iff_mem_upperBounds_range`: for `f` strictly monotone on an index order
@@ -96,6 +106,14 @@ A function on a linearly ordered domain that takes one value on `(-∞, a]` and 
 public section
 
 open Function Set
+
+/-- An injective function `u` is weakly increasing on every level set of `f` exactly when it is
+strictly increasing on every level set of `f`. -/
+theorem Function.Injective.forall_le_imp_le_iff_forall_lt_imp_lt {ι α β : Type*} [PartialOrder ι]
+    [PartialOrder β] {u : ι → β} (hu : Function.Injective u) {f : ι → α} :
+    (∀ ⦃a b⦄, a ≤ b → f a = f b → u a ≤ u b) ↔ ∀ ⦃a b⦄, a < b → f a = f b → u a < u b :=
+  ⟨fun h _ _ hab heq ↦ (h hab.le heq).lt_of_ne (hu.ne hab.ne), fun h _ _ hab heq ↦
+    hab.eq_or_lt.elim (fun e ↦ e ▸ le_rfl) fun hlt ↦ (h hlt heq).le⟩
 
 /-- An antitone predicate on a preorder holds everywhere if it holds on a cofinal set. -/
 theorem IsCofinal.forall_of_antitone {α : Type*} [Preorder α] {s : Set α} {p : α → Prop}
@@ -192,6 +210,18 @@ theorem Monotone.mem_Icc_iff_eq_of_mem_Ioo {α : Type*} [Preorder α] {a : ℤ �
   rcases lt_or_gt_of_ne hne with hlt | hlt
   · exact (h.2.trans_lt ((ha (by omega)).trans_lt hx.1)).false
   · exact ((hx.2.trans_le (ha (by omega))).trans_le h.1).false
+
+/-- A point of `(f i, f j)` that is not a value of the monotone sequence `f : ℕ → α` lies strictly
+inside one of the intervals `(f l, f (l + 1))` with `i ≤ l < j`. -/
+theorem Monotone.exists_mem_Ioo_of_mem_Ioo {α : Type*} [LinearOrder α] {f : ℕ → α}
+    (hf : Monotone f) {i j : ℕ} {x : α} (hx : x ∈ Ioo (f i) (f j)) (hxf : ∀ m, f m ≠ x) :
+    ∃ l, i ≤ l ∧ l < j ∧ x ∈ Ioo (f l) (f (l + 1)) := by
+  have hx' : x ∈ ⋃ l ∈ Ico i j, Ioc (f l) (f (Order.succ l)) := by
+    rw [hf.biUnion_Ico_Ioc_map_succ i j]
+    exact Ioo_subset_Ioc_self hx
+  obtain ⟨l, hl, hxl⟩ := mem_iUnion₂.1 hx'
+  rw [Order.succ_eq_add_one] at hxl
+  exact ⟨l, hl.1, hl.2, hxl.1, hxl.2.lt_of_ne (hxf _).symm⟩
 
 /-- An antitone surjection of `[a, b]` onto itself sends `b` to `a`. -/
 theorem Antitone.coe_apply_eq_left_of_surjective {α : Type*} [PartialOrder α] {a b : α}
