@@ -335,14 +335,6 @@ theorem mapPointsFunctor_diagonalTorusCoordinateMap_app
     exact h
   rw [← hfp, ← hnat, hp, mapValue_diagonalTorusPoints]
 
-/-- **Precomposition by the diagonal-torus coordinate morphism** sends a point `t` of the split
-torus to the point of `GLₙ` given by the diagonal matrix of the coordinates of `t`. -/
-theorem mapDomain_diagonalTorusCoordinateMap {A : Type w} [CommRing A] [Algebra R A]
-    (t : WithConv (MonoidAlgebra R (Multiplicative (ULift.{u} (Fin N) →₀ ℤ)) →ₐ[R] A)) :
-    BialgHom.mapDomain (diagonalTorusCoordinateMap (R := R) (N := N)).hom t =
-      diagonalTorusPoints t :=
-  mapPointsFunctor_diagonalTorusCoordinateMap_app (CommAlgCat.of R A) t
-
 /-- The diagonal-torus coordinate morphism sends a generic matrix entry to the corresponding
 coordinate character on the diagonal, and to zero off the diagonal. -/
 @[simp]

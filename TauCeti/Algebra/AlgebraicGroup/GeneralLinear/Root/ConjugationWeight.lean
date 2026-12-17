@@ -84,7 +84,9 @@ theorem hasConjugationWeight_rootSubgroupCoordinateMap {i j : Fin N} (hij : i ‚â
     (rootSubgroupCoordinateMap (R := R) (N := N) hij).hom.HasConjugationWeight
       (diagonalTorusCoordinateMap (R := R) (N := N)).hom (matrixUnitWeight i j) := by
   rw [BialgHom.hasConjugationWeight_iff, mapDomain_rootSubgroupCoordinateMap,
-    mapDomain_rootSubgroupCoordinateMap, mapDomain_diagonalTorusCoordinateMap,
+    mapDomain_rootSubgroupCoordinateMap, BialgHom.mapDomain_apply,
+    ‚Üê CommHopfAlgCat.Hom.mapPointsFunctor_app_apply _ (CommAlgCat.of R _),
+    mapPointsFunctor_diagonalTorusCoordinateMap_app,
     diagonalTorusPoints_mul_rootSubgroupPoints,
     AdditiveGroup.toAdd_gaPointsMulEquiv, ofConv_toConv, ofConv_toConv,
     Algebra.TensorProduct.includeLeft_apply, Algebra.TensorProduct.includeRight_apply,
