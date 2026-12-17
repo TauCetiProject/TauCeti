@@ -332,9 +332,11 @@ theorem piTensorProduct_repr_symplecticCupCapAt_piTensorProduct {i j : Fin d} (h
       rcases eq_or_ne t i with rfl | hti
       · rw [Function.update_of_ne htj, Function.update_self, hx]
       · rw [Function.update_of_ne htj, Function.update_of_ne hti, h t hti htj]
+  have key' (x y : Fin n ⊕ Fin n) : w = Function.update (Function.update u i x) j y ↔
+      x = w i ∧ y = w j ∧ ∀ t, t ≠ i → t ≠ j → w t = u t := eq_comm.trans (key x y)
   rw [hb, symplecticCupCapAt_tprod_single hij]
-  simp only [← hb, map_neg, map_smul, map_sum, Finsupp.neg_apply, Finsupp.smul_apply,
-    Finsupp.finsetSum_apply, Module.Basis.repr_self, Finsupp.single_apply, key, smul_eq_mul,
+  simp only [← hb, map_neg, map_smul, map_sum, neg_apply, smul_apply,
+    sum_apply, Module.Basis.repr_self, Finsupp.single_apply, key', smul_eq_mul,
     mul_ite, mul_one, mul_zero, ite_and]
   split_ifs <;> simp
 
@@ -369,13 +371,13 @@ theorem piTensorProduct_repr_symplecticCupCapAt_self_piTensorProduct (i : Fin d)
       Finset.sum_eq_single (u i) (fun a _ ha => by simp [ha]) (by simp)]
     simp only [Pi.single_eq_same, one_mul]
     exact Matrix.sum_J_apply (Fin n) k _
-  have key (x : Fin n ⊕ Fin n) : Function.update u i x = w ↔
+  have key (x : Fin n ⊕ Fin n) : w = Function.update u i x ↔
       x = w i ∧ ∀ t, t ≠ i → w t = u t :=
-    Function.update_eq_iff.trans (and_congr_right' ⟨fun h t ht ↦ (h t ht).symm,
+    eq_comm.trans <| Function.update_eq_iff.trans (and_congr_right' ⟨fun h t ht ↦ (h t ht).symm,
       fun h t ht ↦ (h t ht).symm⟩)
   rw [hb u, symplecticCupCapAt_self_tprod]
   simp only [hplug, hform, ← Finset.sum_smul, Matrix.sum_J_apply, map_smul, map_neg, map_sum,
-    Finsupp.smul_apply, Finsupp.neg_apply, Finsupp.finsetSum_apply, Module.Basis.repr_self,
+    smul_apply, neg_apply, sum_apply, Module.Basis.repr_self,
     Finsupp.single_apply, key, smul_eq_mul, mul_ite, mul_one, mul_zero, ite_and]
   simp only [Finset.sum_ite_eq', Finset.mem_univ, ite_true]
   split_ifs <;> simp

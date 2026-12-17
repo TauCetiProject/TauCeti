@@ -102,4 +102,11 @@ theorem Equiv.withLpProd_symm_apply {E' F' : Type*} [SeminormedAddCommGroup E'] 
     (e₁.withLpProd p e₂).symm x = WithLp.toLp p (e₁.symm x.fst, e₂.symm x.snd) :=
   (rfl)
 
+variable (π ρ) in
+/-- The grading `1 ⊕ -1` of `E ⊕ F` commutes with the direct sum `π ⊕ ρ`. -/
+theorem commute_withLpProdMap_id_neg_withLpProd (g : G) :
+    Commute ((ContinuousLinearMap.id R E).withLpProdMap p (-ContinuousLinearMap.id R F))
+      (π.withLpProd p ρ g) :=
+  ContinuousLinearMap.ext fun x ↦ by simp [ContinuousLinearMap.mul_def, withLpProd_apply]
+
 end ContRepresentation

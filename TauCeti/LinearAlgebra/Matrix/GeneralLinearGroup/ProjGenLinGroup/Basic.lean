@@ -11,8 +11,8 @@ public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Projective
 # Classes of matrices in `PGL(n, R)`
 
 Two invertible matrices have the same class in `PGL(n, R)` exactly when they differ by a scalar
-unit, `Matrix.ProjGenLinGroup.mk_eq_mk_iff`. This file records two consequences phrased with
-scalar multiples of matrices rather than products with scalar matrices.
+unit, `Matrix.ProjGenLinGroup.mk_eq_mk_iff`. This file records consequences phrased with
+scalar multiples of matrices and with scalar matrices.
 
 ## Main statements
 
@@ -20,6 +20,8 @@ scalar multiples of matrices rather than products with scalar matrices.
   commute, commute up to a scalar.
 * `Matrix.ProjGenLinGroup.mk_eq_mk_of_val_eq_smul`: an invertible matrix that is a scalar
   multiple of another has the same class.
+* `Matrix.ProjGenLinGroup.map_mk_eq_one_of_map_eq_scalar`: an invertible matrix that becomes a
+  scalar matrix under a ring homomorphism `f` is trivial in `PGL` after `f`.
 -/
 
 public section
@@ -57,5 +59,14 @@ theorem mk_eq_mk_of_val_eq_smul {R : Type*} [CommRing R] {X Y : GL n R} {c : R}
   refine mk_eq_mk_iff.2 ⟨hc.unit⁻¹, Units.ext ?_⟩
   rw [Units.val_mul, GeneralLinearGroup.coe_scalar, h]
   simp [Matrix.scalar_apply, ← Matrix.smul_eq_mul_diagonal, smul_smul]
+
+/-- An invertible matrix whose image under a ring homomorphism `f` is a scalar matrix has trivial
+class in `PGL(n, S)` after `f`. For instance, an integral matrix that is scalar modulo `p` is
+trivial in `PGL(n, ℤ/p)`. -/
+theorem map_mk_eq_one_of_map_eq_scalar {R S : Type*} [CommRing R] [CommRing S] (f : R →+* S)
+    {g : GL n R} {c : S} (hg : (g : Matrix n n R).map f = Matrix.scalar n c) :
+    map f (mk g) = 1 := by
+  rw [map_mk, mk_eq_one, GeneralLinearGroup.mem_center_iff_val_mem_range_scalar]
+  exact ⟨c, hg.symm⟩
 
 end Matrix.ProjGenLinGroup

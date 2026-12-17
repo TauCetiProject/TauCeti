@@ -75,7 +75,7 @@ theorem _root_.Convex.mem_hull_heightOne_iff {P : Set V}
     | smul c z hz iz =>
       rcases iz with rfl | ⟨t, ht, p, hp, rfl⟩
       · exact Or.inl (smul_zero _)
-      rcases eq_or_lt_of_le c.property with hc | hc
+      rcases eq_or_lt_of_le c.val_nonneg with hc | hc
       · left
         simp only [← Nonneg.coe_smul, Prod.smul_mk, smul_eq_mul]
         simp [← hc]
