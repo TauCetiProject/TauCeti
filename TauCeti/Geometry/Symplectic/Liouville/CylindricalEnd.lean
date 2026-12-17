@@ -84,7 +84,7 @@ theorem contMDiffAt_log_liouvilleRadialCoordinate (h : IsLiouvilleCompletion ω 
   have hdom : (-τ₀, x) ∈ flowDomain Z := (h.isCompleteVectorField hZ).mem_flowDomain _ _
   set T := flowHittingTime Z f (-τ₀) x
   have hT : ContMDiffAt I 𝓘(ℝ) (⊤ : ℕ∞) T x :=
-    contMDiffAt_flowHittingTime le_top hZs hdom (hfc _ hy₀).1 (hfc _ hy₀).2.ne'
+    contMDiffAt_flowHittingTime le_top hZs (hfc _ hy₀).1
   have hTneg : ∀ᶠ x' in 𝓝 x, T x' < 0 :=
     hT.continuousAt.eventually
       (gt_mem_nhds (by simpa only [T, flowHittingTime_self] using neg_neg_of_pos hτ₀))

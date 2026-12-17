@@ -5,17 +5,19 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.DividedPowerAlgebra.BaseChange
 public import TauCeti.RingTheory.DividedPowerAlgebra.SymmetricTensor
 public import TauCeti.RingTheory.PolynomialLaw.TensorProduct
+import Mathlib.LinearAlgebra.TensorProduct.Lift
 
 /-!
 # The homogeneous divided-power coproduct
 
 The degree-`(a,b)` part of the diagonal coproduct is represented by the polynomial law
 `x ↦ γ_a(x) ⊗ γ_b(x)`. This characterizes the map over every scalar algebra, including
-when the degree-`(a+b)` divided powers of individual vectors fail to span. For a free module,
-Roby's comparison transports the coproduct to symmetric tensors. Inside the ordinary tensor
-powers the transported map cuts a tensor after the first `a` slots.
+when the degree-`(a+b)` divided powers of individual vectors fail to span. For a projective
+module, Roby's comparison transports the coproduct to symmetric tensors. Inside the ordinary
+tensor powers the transported map cuts a tensor after the first `a` slots.
 
 The construction uses Roby's representability theorem for homogeneous polynomial laws
 (*Lois polynômes et lois formelles en théorie des modules*, Chapter IV) and Mathlib's
@@ -105,8 +107,36 @@ theorem homogeneousCoproduct_prod_dp (a b : ℕ) {ι : Type*} [Fintype ι] [Deci
     sum_tmul, tmul_sum, map_sum,
     distribBaseChange_symm_tmul, hX, monomial_mul_monomial, mul_one, LinearMap.rTensor_tmul,
     TensorProduct.lid_tmul, lcoeff_apply, coeff_monomial, ite_smul, one_smul, zero_smul,
-    Finset.sum_filter, Finset.sum_product]
+    Finset.sum_filter, Finset.sum_product, @eq_comm _ k]
   exact Finset.sum_comm
+
+section BaseChange
+
+variable (S : Type*) [CommSemiring S] [Algebra R S]
+
+/-- The homogeneous coproduct commutes with extension of scalars, with the usual distribution
+of scalar extension over the two tensor factors. -/
+theorem homogeneousCoproduct_comp_baseChangeHomogeneousEquiv (a b : ℕ) :
+    homogeneousCoproduct S (S ⊗[R] M) a b ∘ₗ
+        (baseChangeHomogeneousEquiv R M S (a + b)).toLinearMap =
+      TensorProduct.map (baseChangeHomogeneousEquiv R M S a).toLinearMap
+        (baseChangeHomogeneousEquiv R M S b).toLinearMap ∘ₗ
+        (distribBaseChange R S (Γₙ a) (Γₙ b)).toLinearMap ∘ₗ
+        (homogeneousCoproduct R M a b).baseChange S := by
+  apply (LinearMap.liftBaseChangeEquiv S).symm.injective
+  apply homogeneousSubmodule_ext_prod_dp
+  intro n m k hk
+  classical
+  obtain ⟨l, rfl⟩ := Finsupp.equivFunOnFinite.surjective k
+  simp only [Finsupp.equivFunOnFinite_apply] at hk ⊢
+  simp only [LinearMap.liftBaseChangeEquiv_symm_apply, LinearMap.comp_apply,
+    LinearEquiv.coe_toLinearMap, LinearMap.baseChange_tmul,
+    baseChangeHomogeneousEquiv_one_tmul_prod_dp R M S (a + b) m l hk]
+  rw [homogeneousCoproduct_prod_dp _ _ _ _ hk, homogeneousCoproduct_prod_dp _ _ _ _ hk]
+  simp only [tmul_sum, map_sum, distribBaseChange_tmul, TensorProduct.map_tmul,
+    LinearEquiv.coe_toLinearMap, baseChangeHomogeneousEquiv_one_tmul_decompose_prod_dp]
+
+end BaseChange
 
 /-- The homogeneous coproduct commutes with linear maps on the coefficient modules. -/
 theorem homogeneousCoproduct_comp_mapHomogeneousSubmodule (a b : ℕ) (f : M →ₗ[R] N) :
@@ -143,11 +173,11 @@ namespace TauCeti.TensorPower
 open _root_.DividedPowerAlgebra _root_.TensorPower TauCeti.DividedPowerAlgebra
 
 variable {R : Type u} [CommSemiring R] {M N : Type*}
-  [AddCommMonoid M] [Module R M] [Module.Free R M]
-  [AddCommMonoid N] [Module R N] [Module.Free R N]
+  [AddCommMonoid M] [Module R M] [Module.Projective R M]
+  [AddCommMonoid N] [Module R N] [Module.Projective R N]
 
 variable (R M) in
-/-- The bidegree-`(a,b)` coproduct on invariant tensors of a free module. -/
+/-- The bidegree-`(a,b)` coproduct on invariant tensors of a projective module. -/
 def symmetricTensorsCoproduct (a b : ℕ) :
     symmetricTensors R M (a + b) →ₗ[R] symmetricTensors R M a ⊗[R] symmetricTensors R M b :=
   (symmetricTensorEquiv R M (a + b)).arrowCongr
@@ -165,6 +195,13 @@ theorem symmetricTensorsCoproduct_symmetricTensorMap (a b : ℕ)
     LinearEquiv.symm_apply_apply]
   rw [← LinearEquiv.coe_toLinearMap, TensorProduct.toLinearMap_congr,
     toLinearMap_symmetricTensorEquiv, toLinearMap_symmetricTensorEquiv]
+
+/-- Roby's comparison intertwines the coproducts as linear maps. -/
+theorem symmetricTensorsCoproduct_comp_symmetricTensorMap (a b : ℕ) :
+    symmetricTensorsCoproduct R M a b ∘ₗ symmetricTensorMap R M (a + b) =
+      TensorProduct.map (symmetricTensorMap R M a) (symmetricTensorMap R M b) ∘ₗ
+        homogeneousCoproduct R M a b :=
+  LinearMap.ext (symmetricTensorsCoproduct_symmetricTensorMap a b)
 
 /-- Including both output factors into ordinary tensor powers gives the consecutive-block
 splitting of the input tensor. -/
@@ -191,7 +228,7 @@ theorem symmetricTensorsCoproduct_tprod_const (a b : ℕ) (x : M) :
     symmetricTensorsCoproduct_symmetricTensorMap, homogeneousCoproduct_dp, TensorProduct.map_tmul]
   simp only [symmetricTensorMap_dp]
 
-/-- The symmetric-tensor coproduct commutes with linear maps between free coefficient modules. -/
+/-- The symmetric-tensor coproduct commutes with linear maps between projective modules. -/
 theorem symmetricTensorsCoproduct_comp_mapSymmetricTensors (a b : ℕ) (f : M →ₗ[R] N) :
     symmetricTensorsCoproduct R N a b ∘ₗ mapSymmetricTensors f (a + b) =
       TensorProduct.map (mapSymmetricTensors f a) (mapSymmetricTensors f b) ∘ₗ

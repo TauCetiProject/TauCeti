@@ -8,8 +8,8 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Exponential.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.PolynomialCurve
 public import TauCeti.RingTheory.Derivation.Flow
+import TauCeti.Algebra.Polynomial.Bivariate.Basic
 import TauCeti.Data.Nat.Choose.Cast
-import Mathlib.Algebra.Polynomial.Bivariate
 
 /-!
 # One-parameter subgroups from locally nilpotent invariant vector fields
@@ -215,14 +215,8 @@ private theorem coeff_expPointAddPolynomial (h : H) (i j : ℕ) :
     ((expPointAddPolynomial d hd h).coeff j).coeff i =
       ((i + j).choose j : R) * Coalgebra.counit (R := R)
         (((i + j).factorial : ℚ)⁻¹ • (leftInvariantDerivation d)^[i + j] h) := by
-  have he (p : R[X]) : aeval (C X + X : R[X][X]) p =
-      (p.map C).comp (X + C X) := by
-    simp only [comp_eq_aeval, aeval_def, eval₂_map,
-      IsScalarTower.algebraMap_eq R R[X] R[X][X], algebraMap_eq,
-      add_comm X (C X)]
-  simp only [expPointAddPolynomial, AlgHom.comp_apply]
-  rw [he, ← taylor_apply, taylor_coeff, hasseDeriv_map, eval_map]
-  simp only [eval₂_C_X, hasseDeriv_coeff, coeff_expPointPolynomial]
+  simp only [expPointAddPolynomial, AlgHom.comp_apply, coeff_coeff_aeval_C_X_add_Y,
+    coeff_expPointPolynomial]
 
 private theorem expPointAddPolynomial_eq_expPointMulPolynomial (h : H) :
     expPointAddPolynomial d hd h = expPointMulPolynomial d hd h := by

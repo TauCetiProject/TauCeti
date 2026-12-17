@@ -148,14 +148,14 @@ private theorem exchangeMonomial_mul (M : BasedChart u Λ B) (k : I) (hΛ' : Λ'
         simp only [mul_smul_comm, smul_mul_assoc, mul_assoc]
       _ = _ := by
         rw [← Units.val_mul, ← zpow_add, val_monomial_mul, mul_smul_comm, Finsupp.erase_add,
-          Finsupp.add_apply]
+          add_apply]
   -- The exponents of `u` on the two sides agree after expanding `Λ' a b` along `e_k`.
   have hexp : -(a k * Λ' (Finsupp.single k 1) (a.erase k)) +
         -(b k * Λ' (Finsupp.single k 1) (b.erase k)) +
         (-(b k * (2 * Λ' (Finsupp.single k 1) (a.erase k))) + Λ (a.erase k) (b.erase k)) =
       Λ' a b + -((a + b) k * Λ' (Finsupp.single k 1) ((a + b).erase k)) := by
     rw [hΛ'.apply_eq_erase k a b, hΛΛ' _ _ Finsupp.erase_same Finsupp.erase_same,
-      Finsupp.erase_add, Finsupp.add_apply, map_add]
+      Finsupp.erase_add, add_apply, map_add]
     ring
   rw [Units.val_mul, Units.val_mul, val_exchangeMonomial, val_exchangeMonomial,
     val_exchangeMonomial, smul_mul_smul_comm, hprod, Units.coe_map, MonoidHom.coe_ofClass,
@@ -168,9 +168,9 @@ private theorem linearIndependent_exchangeMonomial (M : BasedChart u Λ B) (k : 
     (hy : ∀ a : I →₀ ℤ, a k = 0 → y * M.monomial a =
       Units.map (algebraMap R B) (u ^ (2 * Λ' (Finsupp.single k 1) a)) * (M.monomial a * y))
     (hyx : ((y * M.monomial (Finsupp.single k 1) : Bˣ) : B) ∈
-      M.subalgebra (Finsupp.applyAddHom k).ker) :
+      M.subalgebra (FunLike.evalAddMonoidHom _ k).ker) :
     LinearIndependent R fun a ↦ (exchangeMonomial M k Λ' y a : B) := by
-  set N : AddSubgroup (I →₀ ℤ) := (Finsupp.applyAddHom k).ker with hN_def
+  set N : AddSubgroup (I →₀ ℤ) := (FunLike.evalAddMonoidHom _ k).ker with hN_def
   have hN {a : I →₀ ℤ} : a ∈ N ↔ a k = 0 := by simp [hN_def]
   -- Powers of the old coordinate, then of `y`, have unique left coefficients in `C`.
   have hx := M.linearIndependent_zpow_monomial (N := N)
@@ -213,7 +213,7 @@ noncomputable def exchange (M : BasedChart u Λ B) (k : I) (hΛ' : Λ'.IsAlt)
     (hy : ∀ a : I →₀ ℤ, a k = 0 → y * M.monomial a =
       Units.map (algebraMap R B) (u ^ (2 * Λ' (Finsupp.single k 1) a)) * (M.monomial a * y))
     (hyx : ((y * M.monomial (Finsupp.single k 1) : Bˣ) : B) ∈
-      M.subalgebra (Finsupp.applyAddHom k).ker) :
+      M.subalgebra (FunLike.evalAddMonoidHom _ k).ker) :
     BasedChart u Λ' B where
   monomial := exchangeMonomial M k Λ' y
   monomial_zero := by simp [exchangeMonomial]
@@ -227,17 +227,17 @@ at `k` and a unit `y` with `y * M(a) = u ^ (2 * l(a)) * M(a) * y` for these expo
 alternating because `Λ` vanishes on the diagonal of the exponents vanishing at `k`. -/
 noncomputable def exchangeOfDual (M : BasedChart u Λ B) (k : I)
     (hΛ : ∀ a : I →₀ ℤ, a k = 0 → Λ a a = 0)
-    (l : Module.Dual ℤ (Finsupp.lapply (R := ℤ) (M := ℤ) k).ker) (y : Bˣ)
-    (hy : ∀ a : (Finsupp.lapply (R := ℤ) (M := ℤ) k).ker, y * M.monomial a =
+    (l : Module.Dual ℤ (FunLike.evalLinearMap ℤ (_ →₀ ℤ) k).ker) (y : Bˣ)
+    (hy : ∀ a : (FunLike.evalLinearMap ℤ (_ →₀ ℤ) k).ker, y * M.monomial a =
       Units.map (algebraMap R B) (u ^ (2 * l a)) * (M.monomial a * y))
     (hyx : ((y * M.monomial (Finsupp.single k 1) : Bˣ) : B) ∈
-      M.subalgebra (Finsupp.applyAddHom k).ker) :
+      M.subalgebra (FunLike.evalAddMonoidHom _ k).ker) :
     BasedChart u (Λ.exchange k l) B :=
   M.exchange k (LinearMap.BilinForm.isAlt_exchange k hΛ l)
     (fun _ _ ha hb ↦ Λ.exchange_apply_of_apply_eq_zero l ha hb) y
     (fun a ha ↦ by
-      have ha' : (⟨a.erase k, AddMonoidHom.mem_ker.mpr Finsupp.erase_same⟩ :
-          (Finsupp.lapply (R := ℤ) (M := ℤ) k).ker) = ⟨a, AddMonoidHom.mem_ker.mpr ha⟩ :=
+      have ha' : (⟨a.erase k, LinearMap.mem_ker.mpr Finsupp.erase_same⟩ :
+          (FunLike.evalLinearMap ℤ (_ →₀ ℤ) k).ker) = ⟨a, LinearMap.mem_ker.mpr ha⟩ :=
         Subtype.ext (Finsupp.erase_of_notMem_support (Finsupp.notMem_support_iff.mpr ha))
       rw [LinearMap.BilinForm.exchange_single_self_apply, ha']
       exact hy ⟨a, _⟩)
@@ -247,11 +247,11 @@ noncomputable def exchangeOfDual (M : BasedChart u Λ B) (k : I)
 so the general `exchange` API applies to it. -/
 theorem exchangeOfDual_eq_exchange (M : BasedChart u Λ B) (k : I)
     (hΛ : ∀ a : I →₀ ℤ, a k = 0 → Λ a a = 0)
-    (l : Module.Dual ℤ (Finsupp.lapply (R := ℤ) (M := ℤ) k).ker) (y : Bˣ)
-    (hy : ∀ a : (Finsupp.lapply (R := ℤ) (M := ℤ) k).ker, y * M.monomial a =
+    (l : Module.Dual ℤ (FunLike.evalLinearMap ℤ (_ →₀ ℤ) k).ker) (y : Bˣ)
+    (hy : ∀ a : (FunLike.evalLinearMap ℤ (_ →₀ ℤ) k).ker, y * M.monomial a =
       Units.map (algebraMap R B) (u ^ (2 * l a)) * (M.monomial a * y))
     (hyx : ((y * M.monomial (Finsupp.single k 1) : Bˣ) : B) ∈
-      M.subalgebra (Finsupp.applyAddHom k).ker)
+      M.subalgebra (FunLike.evalAddMonoidHom _ k).ker)
     (hΛ' : (Λ.exchange k l).IsAlt)
     (hΛΛ' : ∀ a b : I →₀ ℤ, a k = 0 → b k = 0 → Λ.exchange k l a b = Λ a b)
     (hy' : ∀ a : I →₀ ℤ, a k = 0 → y * M.monomial a =
@@ -265,14 +265,14 @@ theorem exchangeOfDual_eq_exchange (M : BasedChart u Λ B) (k : I)
 @[simp low]
 theorem exchangeOfDual_monomial (M : BasedChart u Λ B) (k : I)
     (hΛ : ∀ a : I →₀ ℤ, a k = 0 → Λ a a = 0)
-    (l : Module.Dual ℤ (Finsupp.lapply (R := ℤ) (M := ℤ) k).ker) (y : Bˣ)
-    (hy : ∀ a : (Finsupp.lapply (R := ℤ) (M := ℤ) k).ker, y * M.monomial a =
+    (l : Module.Dual ℤ (FunLike.evalLinearMap ℤ (_ →₀ ℤ) k).ker) (y : Bˣ)
+    (hy : ∀ a : (FunLike.evalLinearMap ℤ (_ →₀ ℤ) k).ker, y * M.monomial a =
       Units.map (algebraMap R B) (u ^ (2 * l a)) * (M.monomial a * y))
     (hyx : ((y * M.monomial (Finsupp.single k 1) : Bˣ) : B) ∈
-      M.subalgebra (Finsupp.applyAddHom k).ker) (a : I →₀ ℤ) :
+      M.subalgebra (FunLike.evalAddMonoidHom _ k).ker) (a : I →₀ ℤ) :
     (M.exchangeOfDual k hΛ l y hy hyx).monomial a =
       Units.map (algebraMap R B)
-          (u ^ (-(a k * l ⟨a.erase k, AddMonoidHom.mem_ker.mpr Finsupp.erase_same⟩))) *
+          (u ^ (-(a k * l ⟨a.erase k, LinearMap.mem_ker.mpr Finsupp.erase_same⟩))) *
         y ^ a k * M.monomial (a.erase k) := by
   simp [exchangeOfDual, exchange, exchangeMonomial]
 
@@ -281,7 +281,7 @@ variable (M : BasedChart u Λ B) (k : I) (hΛ' : Λ'.IsAlt)
   (hy : ∀ a : I →₀ ℤ, a k = 0 → y * M.monomial a =
     Units.map (algebraMap R B) (u ^ (2 * Λ' (Finsupp.single k 1) a)) * (M.monomial a * y))
   (hyx : ((y * M.monomial (Finsupp.single k 1) : Bˣ) : B) ∈
-    M.subalgebra (Finsupp.applyAddHom k).ker)
+    M.subalgebra (FunLike.evalAddMonoidHom _ k).ker)
 
 /-- The monomials of the exchanged chart: `u ^ (-(a_k * Λ'(e_k, a°))) * y ^ a_k * M(a°)`. -/
 @[simp low]
@@ -321,8 +321,8 @@ theorem subalgebra_exchange {S : Type*} [SetLike S (I →₀ ℤ)] {N : S} (hN :
 /-- The exchanged chart built from `l` has the same subalgebra as `M` on every set of exponents
 vanishing at `k`. -/
 theorem subalgebra_exchangeOfDual (hΛ : ∀ a : I →₀ ℤ, a k = 0 → Λ a a = 0)
-    (l : Module.Dual ℤ (Finsupp.lapply (R := ℤ) (M := ℤ) k).ker)
-    (hl : ∀ a : (Finsupp.lapply (R := ℤ) (M := ℤ) k).ker, y * M.monomial a =
+    (l : Module.Dual ℤ (FunLike.evalLinearMap ℤ (_ →₀ ℤ) k).ker)
+    (hl : ∀ a : (FunLike.evalLinearMap ℤ (_ →₀ ℤ) k).ker, y * M.monomial a =
       Units.map (algebraMap R B) (u ^ (2 * l a)) * (M.monomial a * y))
     {S : Type*} [SetLike S (I →₀ ℤ)] {N : S} (hN : ∀ a ∈ N, a k = 0) :
     (M.exchangeOfDual k hΛ l y hl hyx).subalgebra N = M.subalgebra N :=
@@ -331,8 +331,8 @@ theorem subalgebra_exchangeOfDual (hΛ : ∀ a : I →₀ ℤ, a k = 0 → Λ a 
 /-- The exchanged chart built from `l` keeps every monomial whose exponent vanishes at `k`. -/
 @[simp]
 theorem exchangeOfDual_monomial_of_apply_eq_zero (hΛ : ∀ a : I →₀ ℤ, a k = 0 → Λ a a = 0)
-    (l : Module.Dual ℤ (Finsupp.lapply (R := ℤ) (M := ℤ) k).ker)
-    (hl : ∀ a : (Finsupp.lapply (R := ℤ) (M := ℤ) k).ker, y * M.monomial a =
+    (l : Module.Dual ℤ (FunLike.evalLinearMap ℤ (_ →₀ ℤ) k).ker)
+    (hl : ∀ a : (FunLike.evalLinearMap ℤ (_ →₀ ℤ) k).ker, y * M.monomial a =
       Units.map (algebraMap R B) (u ^ (2 * l a)) * (M.monomial a * y))
     {a : I →₀ ℤ} (ha : a k = 0) :
     (M.exchangeOfDual k hΛ l y hl hyx).monomial a = M.monomial a :=
@@ -341,16 +341,16 @@ theorem exchangeOfDual_monomial_of_apply_eq_zero (hΛ : ∀ a : I →₀ ℤ, a 
 /-- The `k`th coordinate of the exchanged chart built from `l` is `y`. -/
 @[simp]
 theorem exchangeOfDual_monomial_single_self (hΛ : ∀ a : I →₀ ℤ, a k = 0 → Λ a a = 0)
-    (l : Module.Dual ℤ (Finsupp.lapply (R := ℤ) (M := ℤ) k).ker)
-    (hl : ∀ a : (Finsupp.lapply (R := ℤ) (M := ℤ) k).ker, y * M.monomial a =
+    (l : Module.Dual ℤ (FunLike.evalLinearMap ℤ (_ →₀ ℤ) k).ker)
+    (hl : ∀ a : (FunLike.evalLinearMap ℤ (_ →₀ ℤ) k).ker, y * M.monomial a =
       Units.map (algebraMap R B) (u ^ (2 * l a)) * (M.monomial a * y)) :
     (M.exchangeOfDual k hΛ l y hl hyx).monomial (Finsupp.single k 1) = y :=
   M.exchange_monomial_single_self k _ _ y _ hyx
 
 /-- The coordinates of the exchanged chart built from `l` away from `k` are those of `M`. -/
 theorem exchangeOfDual_monomial_single_of_ne (hΛ : ∀ a : I →₀ ℤ, a k = 0 → Λ a a = 0)
-    (l : Module.Dual ℤ (Finsupp.lapply (R := ℤ) (M := ℤ) k).ker)
-    (hl : ∀ a : (Finsupp.lapply (R := ℤ) (M := ℤ) k).ker, y * M.monomial a =
+    (l : Module.Dual ℤ (FunLike.evalLinearMap ℤ (_ →₀ ℤ) k).ker)
+    (hl : ∀ a : (FunLike.evalLinearMap ℤ (_ →₀ ℤ) k).ker, y * M.monomial a =
       Units.map (algebraMap R B) (u ^ (2 * l a)) * (M.monomial a * y))
     {i : I} (hi : i ≠ k) :
     (M.exchangeOfDual k hΛ l y hl hyx).monomial (Finsupp.single i 1) =
@@ -371,8 +371,8 @@ theorem eq_exchange {M' : BasedChart u Λ' B} (hk : M'.monomial (Finsupp.single 
 /-- The exchanged chart built from `l` is the only chart for `Λ.exchange k l` whose `k`th
 coordinate is `y` and whose other coordinates are those of `M`. -/
 theorem eq_exchangeOfDual (hΛ : ∀ a : I →₀ ℤ, a k = 0 → Λ a a = 0)
-    (l : Module.Dual ℤ (Finsupp.lapply (R := ℤ) (M := ℤ) k).ker)
-    (hl : ∀ a : (Finsupp.lapply (R := ℤ) (M := ℤ) k).ker, y * M.monomial a =
+    (l : Module.Dual ℤ (FunLike.evalLinearMap ℤ (_ →₀ ℤ) k).ker)
+    (hl : ∀ a : (FunLike.evalLinearMap ℤ (_ →₀ ℤ) k).ker, y * M.monomial a =
       Units.map (algebraMap R B) (u ^ (2 * l a)) * (M.monomial a * y))
     {M' : BasedChart u (Λ.exchange k l) B} (hk : M'.monomial (Finsupp.single k 1) = y)
     (hi : ∀ i, i ≠ k → M'.monomial (Finsupp.single i 1) = M.monomial (Finsupp.single i 1)) :

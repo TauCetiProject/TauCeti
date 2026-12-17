@@ -126,16 +126,15 @@ noncomputable def euclideanChartedSpaceOfExistsTrivialization :
 
 /-- The chart at `z` of `TauCeti.euclideanChartedSpaceOfExistsTrivialization` is the chart at `z`
 of `TauCeti.chartedSpaceOfExistsTrivialization`, followed by the product of the chart of `B` at
-`proj z` and the chart of `F` at the fibre coordinate of `z`, followed by the identification of
-`𝕜ⁿ × 𝕜ᵐ` with `𝕜ⁿ⁺ᵐ`. -/
+`proj z` and the chart of `F` at the fibre coordinate of `z`, as a chart on `𝕜ⁿ⁺ᵐ`
+(`OpenPartialHomeomorph.prodEuclidean`). -/
 theorem euclideanChartedSpaceOfExistsTrivialization_chartAt (z : Z) :
     (letI := euclideanChartedSpaceOfExistsTrivialization (𝕜 := 𝕜) (n := n) (m := m) h;
       chartAt (EuclideanSpace 𝕜 (Fin (n + m))) z) =
       (letI := chartedSpaceOfExistsTrivialization h;
         (chartAt (B × F) z).trans
-          (((chartAt (EuclideanSpace 𝕜 (Fin n)) (proj z)).prod
-            (chartAt (EuclideanSpace 𝕜 (Fin m)) (chartAt (B × F) z z).2)).trans
-            EuclideanSpace.finAddEquivProd.symm.toHomeomorph.toOpenPartialHomeomorph)) := by
+          ((chartAt (EuclideanSpace 𝕜 (Fin n)) (proj z)).prodEuclidean
+            (chartAt (EuclideanSpace 𝕜 (Fin m)) (chartAt (B × F) z z).2))) := by
   let := chartedSpaceOfExistsTrivialization h
   let := prodEuclideanChartedSpace (𝕜 := 𝕜) (n := n) (m := m) (M := B) (N := F)
   -- Up to the base point `proj z` of the chart of `B`, which is the base coordinate of `z` in its

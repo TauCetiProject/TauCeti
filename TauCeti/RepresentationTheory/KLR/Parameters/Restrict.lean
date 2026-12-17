@@ -119,6 +119,10 @@ theorem IsHomogeneous.restrict {P : Parameters A k} (hP : P.IsHomogeneous) (f : 
   simpa only [SymmetrizableDatum.restrict_symmetrizer, Function.comp_apply,
     Fin.val_cast, edgeDegree_restrict] using hw
 
+/-- Restricting homogeneous parameters preserves their homogeneity instance. -/
+instance [Fact P.IsHomogeneous] (f : J ↪ I) : Fact (P.restrict f).IsHomogeneous :=
+  ⟨(Fact.out : P.IsHomogeneous).restrict f⟩
+
 /-- Taking the homogeneous part commutes with restricting colours. -/
 @[simp]
 theorem homogeneousPart_restrict (f : J ↪ I) :
