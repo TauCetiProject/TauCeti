@@ -123,7 +123,7 @@ theorem tendsto_rEVariationOn_sub_of_tendstoUniformlyOn {p q : ℝ≥0} (hp : 1 
       (fun x hx ↦ hlim.tendsto_at hx) hbound
   apply tendsto_rEVariationOn_sub_of_bounded hp0 hpq (C := C + C) (by finiteness) _ hlim
   filter_upwards [hbound] with i hi
-  exact (rEVariationOn.sub_le hp (f i) g s).trans (add_le_add hi hg)
+  simpa only [Pi.sub_def] using (rEVariationOn.sub_le hp (f i) g s).trans (add_le_add hi hg)
 
 end Convergence
 

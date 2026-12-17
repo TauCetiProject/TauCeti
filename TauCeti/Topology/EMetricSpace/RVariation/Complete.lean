@@ -53,9 +53,9 @@ converges uniformly on `s` to a path `Y` with `‖Xₙ a - Y a‖ + V_r(Xₙ - Y
 theorem exists_tendstoUniformlyOn_and_tendsto_rEVariationOn_sub [CompleteSpace E] {r : ℝ≥0∞}
     (hr : r ≠ 0) (ha : a ∈ s) {X : ℕ → α → E}
     (hX : ∀ ε > 0, ∃ N, ∀ m ≥ N, ∀ n ≥ N,
-      edist (X m a) (X n a) + rEVariationOn r (fun x ↦ X m x - X n x) s < ε) :
+      edist (X m a) (X n a) + rEVariationOn r (X m - X n) s < ε) :
     ∃ Y : α → E, TendstoUniformlyOn X Y atTop s ∧
-      Tendsto (fun n ↦ edist (X n a) (Y a) + rEVariationOn r (fun x ↦ X n x - Y x) s) atTop
+      Tendsto (fun n ↦ edist (X n a) (Y a) + rEVariationOn r (X n - Y) s) atTop
         (𝓝 0) := by
   have hcauchy : UniformCauchySeqOn X atTop s := by
     refine Metric.uniformCauchySeqOn_iff.2 fun ε hε ↦ ?_
@@ -75,17 +75,17 @@ theorem exists_tendstoUniformlyOn_and_tendsto_rEVariationOn_sub [CompleteSpace E
       (eventually_atTop.2 ⟨N, fun m hm ↦ ?_⟩)
     exact (le_self_add.trans_lt (hN n hn m hm)).le
   · exact rEVariationOn_le_of_tendsto hr
-      (fun x hx ↦ tendsto_const_nhds.sub (hlim x hx))
+      (fun x hx ↦ by simpa only [Pi.sub_apply] using tendsto_const_nhds.sub (hlim x hx))
       (eventually_atTop.2 ⟨N, fun m hm ↦ (le_add_self.trans_lt (hN n hn m hm)).le⟩)
 
 /-- A limit in `p`-variation of paths of finite `p`-variation has finite `p`-variation: if
 `V_p(Xₙ - Y; s) → 0` and every `Xₙ` has finite `p`-variation on `s`, so has `Y`. -/
 theorem rEVariationOn_ne_top_of_tendsto (hp : 1 ≤ p) {X : ℕ → α → E} {Y : α → E}
     (hX : ∀ n, rEVariationOn p (X n) s ≠ ⊤)
-    (hY : Tendsto (fun n ↦ rEVariationOn p (fun x ↦ X n x - Y x) s) atTop (𝓝 0)) :
+    (hY : Tendsto (fun n ↦ rEVariationOn p (X n - Y) s) atTop (𝓝 0)) :
     rEVariationOn p Y s ≠ ⊤ := by
   obtain ⟨n, hn⟩ := (hY.eventually (gt_mem_nhds zero_lt_one)).exists
-  have h := rEVariationOn.sub_le hp (X n) (fun x ↦ X n x - Y x) s
+  have h := rEVariationOn.sub_le hp (X n) (X n - Y) s
   simp only [sub_sub_cancel] at h
   exact (h.trans_lt (ENNReal.add_lt_top.2 ⟨(hX n).lt_top, hn.trans ENNReal.one_lt_top⟩)).ne
 

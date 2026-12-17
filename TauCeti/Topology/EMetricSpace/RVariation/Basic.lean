@@ -52,7 +52,8 @@ The definition, its name and the antitonicity in `r` follow Mathlib PR #38055
 * `TauCeti.rEVariationOn.mono`: the `r`-variation is monotone in the set.
 * `TauCeti.rEVariationOn_domRestrict`: the `r`-variation of `f` on `s` is the `r`-variation of the
   restriction of `f` to the subtype `s`.
-* `TauCeti.rEVariationOn_const`: the `r`-variation of a constant function vanishes.
+* `TauCeti.rEVariationOn_const`, `TauCeti.rEVariationOn_zero_fun`: the `r`-variation of a
+  constant function, in particular of the zero function, vanishes.
 * `TauCeti.rEVariationOn_one`: for `[TopologicalSpace E] [WeakPseudoEMetricSpace E]`, the
   `1`-variation is `eVariationOn`.
 * `TauCeti.rEVariationOn_anti`: the `r`-variation is antitone in `r ∈ (0, ∞)`; this
@@ -229,6 +230,13 @@ theorem rEVariationOn_const {α E : Type*} [LinearOrder α] [PseudoEMetricSpace 
   · simp [rEVariationOn_top]
   · simp [rEVariationOn_of_ne_zero_of_ne_top hr hr', ENNReal.toReal_pos hr hr']
 
+/-- The `r`-variation of the zero function vanishes. -/
+@[simp]
+theorem rEVariationOn_zero_fun {α E : Type*} [LinearOrder α] [PseudoEMetricSpace E] [Zero E]
+    (r : ℝ≥0∞) (s : Set α) : rEVariationOn r (0 : α → E) s = 0 := by
+  rw [Pi.zero_def]
+  exact rEVariationOn_const r 0 s
+
 /-- For `r ≠ 0`, the distance between two values of `f` on `s` is at most the `r`-variation of `f`
 on `s`. -/
 theorem rEVariationOn.edist_le {α E : Type*} [LinearOrder α] [PseudoEMetricSpace E] {r : ℝ≥0∞}
@@ -270,14 +278,14 @@ theorem rEVariationOn_le_of_tendsto {α E ι : Type*} [LinearOrder α] [PseudoEM
 for every finite exponent at least one. -/
 theorem rEVariationOn.sub_le {α E : Type*} [LinearOrder α] [SeminormedAddCommGroup E]
     {p : ℝ≥0} (hp : 1 ≤ p) (f g : α → E) (s : Set α) :
-    rEVariationOn (p : ℝ≥0∞) (fun x ↦ f x - g x) s ≤
+    rEVariationOn (p : ℝ≥0∞) (f - g) s ≤
       rEVariationOn (p : ℝ≥0∞) f s + rEVariationOn (p : ℝ≥0∞) g s := by
   have hp' : (1 : ℝ) ≤ p := hp
   have hp0 : (0 : ℝ) < p := lt_of_lt_of_le zero_lt_one hp'
   have hr : (p : ℝ≥0∞) ≠ 0 := by exact_mod_cast hp0.ne'
   rw [rEVariationOn_le_iff hr ENNReal.coe_ne_top]
   intro n u hu hus
-  simp only [ENNReal.coe_toReal]
+  simp only [ENNReal.coe_toReal, Pi.sub_apply]
   calc (∑ i ∈ Finset.range n, edist (f (u (i + 1)) - g (u (i + 1)))
           (f (u i) - g (u i)) ^ (p : ℝ)) ^ (p : ℝ)⁻¹
       ≤ (∑ i ∈ Finset.range n, (edist (f (u (i + 1))) (f (u i)) +
@@ -295,24 +303,27 @@ theorem rEVariationOn.sub_le {α E : Type*} [LinearOrder α] [SeminormedAddCommG
 /-- The `r`-variation is invariant under negation. -/
 @[simp]
 theorem rEVariationOn_neg {α E : Type*} [LinearOrder α] [SeminormedAddCommGroup E] (r : ℝ≥0∞)
-    (f : α → E) (s : Set α) : rEVariationOn r (fun x ↦ -f x) s = rEVariationOn r f s := by
-  simp only [rEVariationOn, edist_neg_neg]
+    (f : α → E) (s : Set α) : rEVariationOn r (-f) s = rEVariationOn r f s := by
+  simp only [rEVariationOn, Pi.neg_apply, edist_neg_neg]
 
 /-- For finite `p ≥ 1`, the `p`-variation of a sum is bounded by the sum of the variations. -/
 theorem rEVariationOn.add_le {α E : Type*} [LinearOrder α] [SeminormedAddCommGroup E]
     {p : ℝ≥0} (hp : 1 ≤ p) (f g : α → E) (s : Set α) :
-    rEVariationOn p (fun x ↦ f x + g x) s ≤ rEVariationOn p f s + rEVariationOn p g s := by
-  simpa using rEVariationOn.sub_le hp f (fun x ↦ -g x) s
+    rEVariationOn p (f + g) s ≤ rEVariationOn p f s + rEVariationOn p g s := by
+  simpa using rEVariationOn.sub_le hp f (-g) s
 
 /-- For `r ≠ 0` the `r`-variation is absolutely homogeneous: `V_r(c f; s) = ‖c‖ V_r(f; s)`. -/
+@[simp]
 theorem rEVariationOn_const_smul {α E 𝕜 : Type*} [LinearOrder α] [SeminormedAddCommGroup E]
     [SeminormedRing 𝕜] [Module 𝕜 E] [NormSMulClass 𝕜 E] {r : ℝ≥0∞} (hr : r ≠ 0) (c : 𝕜)
     (f : α → E) (s : Set α) :
-    rEVariationOn r (fun x ↦ c • f x) s = ‖c‖₊ * rEVariationOn r f s := by
+    rEVariationOn r (c • f) s = ‖c‖₊ * rEVariationOn r f s := by
   rcases eq_or_ne r ⊤ with rfl | hr'
-  · simp only [rEVariationOn_top, edist_smul₀, ENNReal.smul_def, smul_eq_mul, ENNReal.mul_iSup]
+  · simp only [rEVariationOn_top, Pi.smul_apply, edist_smul₀, ENNReal.smul_def, smul_eq_mul,
+      ENNReal.mul_iSup]
   have hr0 : 0 < r.toReal := ENNReal.toReal_pos hr hr'
-  simp only [rEVariationOn_of_ne_zero_of_ne_top hr hr', edist_smul₀, ENNReal.smul_def,
+  simp only [rEVariationOn_of_ne_zero_of_ne_top hr hr', Pi.smul_apply, edist_smul₀,
+    ENNReal.smul_def,
     smul_eq_mul, ENNReal.mul_iSup]
   refine iSup_congr fun p ↦ ?_
   simp_rw [ENNReal.mul_rpow_of_nonneg _ _ hr0.le, ← Finset.mul_sum]
@@ -323,12 +334,11 @@ base point `a ∈ s` plus the `r`-variation of their difference on `s`. Hence pa
 `edist (f a) (g a) + rEVariationOn r (f - g) s` are uniformly close on `s`. -/
 theorem rEVariationOn.edist_le_edist_add {α E : Type*} [LinearOrder α] [SeminormedAddCommGroup E]
     {r : ℝ≥0∞} (hr : r ≠ 0) (f g : α → E) {s : Set α} {a x : α} (ha : a ∈ s) (hx : x ∈ s) :
-    edist (f x) (g x) ≤ edist (f a) (g a) + rEVariationOn r (fun y ↦ f y - g y) s := by
-  calc edist (f x) (g x) = edist (f x - g x) 0 := by simp [eDist_eq_eNorm_sub]
-    _ ≤ edist (f x - g x) (f a - g a) + edist (f a - g a) 0 := edist_triangle _ _ _
-    _ ≤ rEVariationOn r (fun y ↦ f y - g y) s + edist (f a) (g a) :=
-      add_le_add (rEVariationOn.edist_le hr (fun y ↦ f y - g y) hx ha)
-        (by simp [eDist_eq_eNorm_sub])
-    _ = edist (f a) (g a) + rEVariationOn r (fun y ↦ f y - g y) s := add_comm _ _
+    edist (f x) (g x) ≤ edist (f a) (g a) + rEVariationOn r (f - g) s := by
+  calc edist (f x) (g x) = edist ((f - g) x) 0 := by simp [eDist_eq_eNorm_sub]
+    _ ≤ edist ((f - g) x) ((f - g) a) + edist ((f - g) a) 0 := edist_triangle _ _ _
+    _ ≤ rEVariationOn r (f - g) s + edist (f a) (g a) :=
+      add_le_add (rEVariationOn.edist_le hr (f - g) hx ha) (by simp [eDist_eq_eNorm_sub])
+    _ = edist (f a) (g a) + rEVariationOn r (f - g) s := add_comm _ _
 
 end TauCeti

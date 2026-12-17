@@ -96,7 +96,7 @@ theorem rEVariationOn_ne_top (X : PVariationSpace p a E) : rEVariationOn p X uni
   X.rEVariationOn_ne_top'
 
 instance instZero : Zero (PVariationSpace p a E) :=
-  ⟨⟨0, (rEVariationOn_const p (0 : E) (univ : Set T)).trans_ne ENNReal.zero_ne_top⟩⟩
+  ⟨⟨0, (rEVariationOn_zero_fun p (univ : Set T)).trans_ne ENNReal.zero_ne_top⟩⟩
 
 instance instNeg : Neg (PVariationSpace p a E) :=
   ⟨fun X ↦ ⟨-X.toContinuousMap, (rEVariationOn_neg p X univ).trans_ne X.rEVariationOn_ne_top⟩⟩
@@ -184,19 +184,20 @@ end Module
 instance instSeminormedAddCommGroup : SeminormedAddCommGroup (PVariationSpace p a E) :=
   AddGroupSeminorm.toSeminormedAddCommGroup
     { toFun := norm
-      map_zero' := by simp [norm_def, Pi.zero_def]
+      map_zero' := by simp [norm_def]
       add_le' X Y := by
         have h := ENNReal.toReal_mono
           (ENNReal.add_ne_top.2 ⟨X.rEVariationOn_ne_top, Y.rEVariationOn_ne_top⟩)
           (rEVariationOn.add_le Fact.out X Y univ)
         rw [ENNReal.toReal_add X.rEVariationOn_ne_top Y.rEVariationOn_ne_top] at h
         calc ‖X + Y‖
-            = ‖X a + Y a‖ + (rEVariationOn p (fun t ↦ X t + Y t) univ).toReal := norm_def _
+            = ‖X a + Y a‖ + (rEVariationOn p (⇑X + ⇑Y) univ).toReal := by
+              rw [norm_def, coe_add, Pi.add_apply]
           _ ≤ ‖X a‖ + ‖Y a‖ +
               ((rEVariationOn p X univ).toReal + (rEVariationOn p Y univ).toReal) :=
             add_le_add (norm_add_le _ _) h
           _ = ‖X‖ + ‖Y‖ := add_add_add_comm _ _ _ _
-      neg' X := by simp [norm_def, Pi.neg_def] }
+      neg' X := by simp [norm_def] }
 
 /-- The norm in `ℝ≥0∞`: `‖X‖ₑ = ‖X a‖ₑ + V_p(X)`. -/
 theorem enorm_def (X : PVariationSpace p a E) :
@@ -207,9 +208,8 @@ theorem enorm_def (X : PVariationSpace p a E) :
 /-- The distance of two paths is the distance of their values at the base point plus the
 `p`-variation of their difference. -/
 theorem edist_def (X Y : PVariationSpace p a E) :
-    edist X Y = edist (X a) (Y a) + rEVariationOn p (fun t ↦ X t - Y t) univ := by
-  rw [eDist_eq_eNorm_sub, enorm_def, eDist_eq_eNorm_sub, coe_sub]
-  rfl
+    edist X Y = edist (X a) (Y a) + rEVariationOn p (⇑X - ⇑Y) univ := by
+  rw [eDist_eq_eNorm_sub, enorm_def, eDist_eq_eNorm_sub, coe_sub, Pi.sub_apply]
 
 /-- Two paths are at every time at most as far apart as in the space of paths of finite
 `p`-variation. -/
@@ -224,9 +224,8 @@ theorem norm_apply_le_norm (X : PVariationSpace p a E) (t : T) : ‖X t‖ ≤ �
 
 private theorem norm_smul_eq {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 E] (c : 𝕜)
     (X : PVariationSpace p a E) : ‖c • X‖ = ‖c‖ * ‖X‖ := by
-  have h : rEVariationOn p (c • ⇑X) univ = ‖c‖₊ * rEVariationOn p X univ :=
-    rEVariationOn_const_smul coe_ne_zero c X univ
-  rw [norm_def, coe_smul, h, Pi.smul_apply, norm_smul, norm_def]
+  rw [norm_def, coe_smul, rEVariationOn_const_smul coe_ne_zero, Pi.smul_apply, norm_smul,
+    norm_def]
   simp [mul_add]
 
 /-- The continuous paths of finite `p`-variation form a normed space. -/
