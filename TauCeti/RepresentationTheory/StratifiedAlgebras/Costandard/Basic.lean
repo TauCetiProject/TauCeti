@@ -47,6 +47,7 @@ def costandardι : costandard E i ⟶ E i :=
   Module.cotraceι (fun j : {j // ¬j ≤ i} ↦ E j) (E i)
 
 /-- The cotrace inclusion for the excluded labels is the costandard inclusion. -/
+@[simp]
 theorem cotraceι_eq_costandardι :
     Module.cotraceι (fun j : {j // ¬j ≤ i} ↦ E j) (E i) = costandardι E i :=
   (rfl)
@@ -83,6 +84,13 @@ def costandardHomEquiv (hM : ∀ j, ¬j ≤ i → ∀ f : M ⟶ E j, f = 0) :
     (M ⟶ costandard E i) ≃+ (M ⟶ E i) :=
   Module.cotraceHomEquiv (fun j : {j // ¬j ≤ i} ↦ E j) (E i) M (fun j ↦ hM j j.property)
 
+/-- The cotrace Hom equivalence for the excluded labels is the costandard equivalence. -/
+@[simp]
+theorem cotraceHomEquiv_eq_costandardHomEquiv
+    (h : ∀ j : {j // ¬j ≤ i}, ∀ f : M ⟶ E j, f = 0) :
+    Module.cotraceHomEquiv (fun j : {j // ¬j ≤ i} ↦ E j) (E i) M h =
+      costandardHomEquiv E i M (fun j hj ↦ h ⟨j, hj⟩) := (rfl)
+
 /-- The forward map is postcomposition with the costandard inclusion. -/
 @[simp]
 theorem costandardHomEquiv_apply (f : M ⟶ costandard E i) :
@@ -94,6 +102,16 @@ def costandardLift {M : ModuleCat.{v} R} (g : M ⟶ E i)
     (hg : ∀ j, ¬j ≤ i → ∀ f : E i ⟶ E j, g ≫ f = 0) : M ⟶ costandard E i :=
   Module.cotraceLift (fun j : {j // ¬j ≤ i} ↦ E j) (E i) M g
     ((Module.range_le_cotraceFamily_iff_comp_eq_zero _ _ _ g).2 fun j ↦ hg j j.property)
+
+/-- The cotrace lift for the excluded labels is the costandard lift. -/
+@[simp]
+theorem cotraceLift_eq_costandardLift {M : ModuleCat.{v} R} (g : M ⟶ E i)
+    (h : LinearMap.range g.hom ≤
+      Module.cotraceFamily R (fun j : {j // ¬j ≤ i} ↦ ↥(E j)) (E i)) :
+    Module.cotraceLift (fun j : {j // ¬j ≤ i} ↦ E j) (E i) M g h =
+      costandardLift E i g (fun j hj ↦
+        (Module.range_le_cotraceFamily_iff_comp_eq_zero (fun k : {k // ¬k ≤ i} ↦ E k)
+          (E i) M g).1 h ⟨j, hj⟩) := (rfl)
 
 /-- The underlying linear map of the lift is the codomain restriction to the costandard. -/
 @[simp]
@@ -137,13 +155,13 @@ variable {E} {E' : I → ModuleCat.{v} R}
 
 /-- Transport costandards along pointwise isomorphisms of the ambient modules. -/
 def costandardIso (e : ∀ j, E j ≅ E' j) (i : I) : costandard E i ≅ costandard E' i :=
-  Module.cotraceSubmoduleIso (fun j : {j // ¬j ≤ i} ↦ e j) (e i)
+  Module.cotraceSubmoduleCongr (fun j : {j // ¬j ≤ i} ↦ e j) (e i)
 
 /-- Transport is compatible with the costandard inclusions. -/
 @[reassoc (attr := simp)]
 theorem costandardIso_hom_ι (e : ∀ j, E j ≅ E' j) (i : I) :
     (costandardIso e i).hom ≫ costandardι E' i = costandardι E i ≫ (e i).hom := by
   rw [costandardIso, ← cotraceι_eq_costandardι, ← cotraceι_eq_costandardι,
-    Module.cotraceSubmoduleIso_hom_ι]
+    Module.cotraceSubmoduleCongr_hom_ι]
 
 end TauCeti.StratifiedAlgebras

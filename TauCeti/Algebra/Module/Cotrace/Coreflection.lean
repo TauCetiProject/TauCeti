@@ -20,7 +20,8 @@ import TauCeti.LinearAlgebra.LinearEquiv.Basic
 
 Maps from a module left orthogonal to a family factor uniquely through the cotrace inclusion.
 If the family consists of injectives, the cotrace itself belongs to the left orthogonal.
-It therefore gives a right adjoint to the inclusion of that full subcategory.
+The inclusion is an isomorphism for modules already in the orthogonal.
+The cotrace therefore gives a right adjoint to the inclusion of that full subcategory.
 
 The categorical construction follows the projective-side API of
 `TauCeti.Module.traceQuotient` and `TauCeti.Module.traceQuotientHomEquiv`.
@@ -67,8 +68,9 @@ theorem cotraceSubmoduleMap_hom (f : M ⟶ N) :
       f.hom.restrict (fun _ hx ↦ cotraceFamily_le_comap R (fun j ↦ ↥(E j)) f.hom hx) := by
   rfl
 
+-- Simplify composites before the inclusion can specialize to a costandard inclusion.
 /-- The map on cotraces commutes with their inclusions. -/
-@[reassoc (attr := simp)]
+@[reassoc (attr := simp↓)]
 theorem cotraceSubmoduleMap_ι (f : M ⟶ N) :
     cotraceSubmoduleMap E f ≫ cotraceι E N = cotraceι E M ≫ f := by
   apply ModuleCat.hom_ext
@@ -133,18 +135,18 @@ variable {E} {E' : J → ModuleCat.{v} R} {M' : ModuleCat.{v} R}
 
 /-- Pointwise isomorphisms of target families and an isomorphism of source modules induce an
 isomorphism of cotraces. -/
-def cotraceSubmoduleIso (e : ∀ j, E j ≅ E' j) (a : M ≅ M') :
+def cotraceSubmoduleCongr (e : ∀ j, E j ≅ E' j) (a : M ≅ M') :
     cotraceSubmodule E M ≅ cotraceSubmodule E' M' :=
   (cotraceSubmoduleFunctor E).mapIso a ≪≫
     (LinearEquiv.ofEq _ _ (cotraceFamily_congr R _ M' (fun j ↦ (e j).toLinearEquiv))).toModuleIso
 
 /-- The isomorphism of cotraces commutes with their inclusions. -/
-@[reassoc (attr := simp)]
-theorem cotraceSubmoduleIso_hom_ι (e : ∀ j, E j ≅ E' j) (a : M ≅ M') :
-    (cotraceSubmoduleIso e a).hom ≫ cotraceι E' M' = cotraceι E M ≫ a.hom := by
+@[reassoc (attr := simp↓)]
+theorem cotraceSubmoduleCongr_hom_ι (e : ∀ j, E j ≅ E' j) (a : M ≅ M') :
+    (cotraceSubmoduleCongr e a).hom ≫ cotraceι E' M' = cotraceι E M ≫ a.hom := by
   rw [← cotraceSubmoduleMap_ι]
   apply ModuleCat.hom_ext
-  simp only [cotraceSubmoduleIso, Iso.trans_hom, Functor.mapIso_hom,
+  simp only [cotraceSubmoduleCongr, Iso.trans_hom, Functor.mapIso_hom,
     cotraceSubmoduleFunctor_map, ModuleCat.hom_comp, cotraceι_hom,
     LinearEquiv.toModuleIso_hom, ModuleCat.hom_ofHom]
   rw [← LinearMap.comp_assoc, Submodule.subtype_comp_ofEq]
@@ -176,7 +178,7 @@ theorem cotraceLift_hom (g : N ⟶ M)
   rfl
 
 /-- Postcomposition with the inclusion recovers the morphism lifted to the cotrace. -/
-@[reassoc (attr := simp)]
+@[reassoc (attr := simp↓)]
 theorem cotraceLift_ι (g : N ⟶ M)
     (h : LinearMap.range g.hom ≤ cotraceFamily R (fun j ↦ ↥(E j)) M) :
     cotraceLift E M N g h ≫ cotraceι E M = g :=
@@ -219,6 +221,31 @@ theorem cotraceHomEquiv_symm_apply (hN : ∀ j (f : N ⟶ E j), f = 0) (g : N �
         ((range_le_cotraceFamily_iff_comp_eq_zero E M N g).2 fun j f ↦ hN j (g ≫ f)) := by
   rfl
 
+/-- The cotrace is the whole module exactly when every map to the family vanishes. -/
+theorem cotraceFamily_eq_top_iff_hom_eq_zero :
+    cotraceFamily R (fun j ↦ ↥(E j)) M = ⊤ ↔ ∀ j (f : M ⟶ E j), f = 0 := by
+  simpa only [ModuleCat.hom_id, LinearMap.range_id, top_le_iff, Category.id_comp] using
+    range_le_cotraceFamily_iff_comp_eq_zero E M M (𝟙 M)
+
+/-- A module in the left orthogonal is canonically isomorphic to its cotrace. -/
+def cotraceSubmoduleIso (hM : ∀ j (f : M ⟶ E j), f = 0) : cotraceSubmodule E M ≅ M where
+  hom := cotraceι E M
+  inv := cotraceLift E M M (𝟙 M) (by rw [(cotraceFamily_eq_top_iff_hom_eq_zero E M).2 hM]
+                                     exact le_top)
+  hom_inv_id := (cancel_mono (cotraceι E M)).1 (by simp)
+  inv_hom_id := cotraceLift_ι E M M (𝟙 M) _
+
+/-- The comparison with a left orthogonal module is the cotrace inclusion. -/
+@[simp]
+theorem cotraceSubmoduleIso_hom (hM : ∀ j (f : M ⟶ E j), f = 0) :
+    (cotraceSubmoduleIso E M hM).hom = cotraceι E M := (rfl)
+
+/-- The inverse comparison cancels the cotrace inclusion. -/
+@[reassoc (attr := simp↓)]
+theorem cotraceSubmoduleIso_inv_ι (hM : ∀ j (f : M ⟶ E j), f = 0) :
+    (cotraceSubmoduleIso E M hM).inv ≫ cotraceι E M = 𝟙 M := by
+  rw [← cotraceSubmoduleIso_hom E M hM, Iso.inv_hom_id]
+
 /-- An injective member of the family receives only zero maps from the cotrace. -/
 theorem cotraceSubmodule_hom_eq_zero (j : J) [Injective (E j)]
     (f : cotraceSubmodule E M ⟶ E j) : f = 0 := by
@@ -229,6 +256,7 @@ theorem cotraceSubmodule_hom_eq_zero (j : J) [Injective (E j)]
 variable [∀ j, Injective (E j)]
 
 /-- The cotrace of an injective family belongs to its left orthogonal. -/
+@[simp]
 theorem leftOrthogonal_cotraceSubmodule :
     (ObjectProperty.ofObj E).leftOrthogonal (cotraceSubmodule E M) :=
   (leftOrthogonal_ofObj_iff E _).2 (fun j ↦ cotraceSubmodule_hom_eq_zero E M j)
@@ -269,6 +297,15 @@ def cotraceAdjunction :
         apply ObjectProperty.hom_ext
         apply (cancel_mono (cotraceι E Y')).1
         simp [Functor.FullyFaithful.homEquiv] }
+
+/-- The adjunction sends a morphism to its lift through the cotrace inclusion. -/
+@[simp↓]
+theorem cotraceAdjunction_homEquiv_apply
+    (X : (ObjectProperty.ofObj E).leftOrthogonal.FullSubcategory) (f : X.obj ⟶ M) :
+    ((cotraceAdjunction E).homEquiv X M f).hom =
+      (cotraceHomEquiv E M X.obj ((leftOrthogonal_ofObj_iff E _).1 X.property)).symm f := by
+  rw [cotraceAdjunction, Adjunction.mkOfHomEquiv_homEquiv]
+  rfl
 
 /-- The counit of the cotrace adjunction is the inclusion of the cotrace. -/
 @[simp]
