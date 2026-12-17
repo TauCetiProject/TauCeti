@@ -100,10 +100,8 @@ the product over the primes `p` of `n` of `1 - f(p) = (1 - 1 / p)⁻¹`, which i
   `ArithmeticFunction.sum_divisors_filter_sq_dvd_moebius_prime_pow`: both sides of
   `μ(n)² = ∑_{d² ∣ n} μ(d)` at prime powers.
 * `ArithmeticFunction.sum_divisors_filter_sq_dvd_moebius`: `∑_{d² ∣ n} μ(d) = μ(n)²`.
-* `ArithmeticFunction.sum_divisors_filter_sq_dvd_moebius_eq_ite` expresses the squarefree
-  indicator of `n` as the sum of `μ(d)` over divisors `d` of `n` with `d² ∣ n`.
-* `ArithmeticFunction.sum_range_filter_sq_dvd_moebius_eq_ite` gives the same indicator
-  using a fixed cutoff `L` that bounds every `d` with `d² ∣ n`.
+* `ArithmeticFunction.sum_range_filter_sq_dvd_moebius_eq_ite` expresses the squarefree indicator
+  of `n` as the sum of `μ(d)` over `d² ∣ n` up to a cutoff that bounds every such `d`.
 * `ArithmeticFunction.coe_zeta_mul_dilateSq_moebius_apply`: the convolution form
   `(ζ * μ_□)(n) = μ(n)²`, with `μ_□` the dilation `ArithmeticFunction.dilateSq` of `μ` by squares.
 * `Nat.div_totient_eq_sum_divisors_moebius_sq_div_totient`:
@@ -452,13 +450,6 @@ theorem sum_divisors_filter_sq_dvd_moebius [Ring R] (n : ℕ) :
     rw [hf, hm, hn, isMultiplicative_moebius.map_mul_of_coprime hmn, Int.cast_mul,
       (Int.cast_commute _ _).mul_pow]
 
-/-- The sum of the Möbius function over divisors whose square divides `n` is the squarefree
-indicator of `n`. -/
-theorem sum_divisors_filter_sq_dvd_moebius_eq_ite [Ring R] (n : ℕ) :
-    ∑ d ∈ n.divisors with d ^ 2 ∣ n, (μ d : R) = if Squarefree n then 1 else 0 := by
-  rw [sum_divisors_filter_sq_dvd_moebius, ← Int.cast_pow, moebius_sq]
-  split_ifs <;> simp
-
 /-- If `L` bounds every `d` with `d ^ 2 ∣ n`, then summing `μ(d)` over `d ≤ L` with
 `d ^ 2 ∣ n` gives the squarefree indicator of `n`. The cutoff condition implies `n ≠ 0`. -/
 theorem sum_range_filter_sq_dvd_moebius_eq_ite [Ring R] {n L : ℕ}
@@ -472,7 +463,8 @@ theorem sum_range_filter_sq_dvd_moebius_eq_ite [Ring R] {n L : ℕ}
     simp only [mem_filter, mem_range, Nat.mem_divisors]
     exact ⟨fun hd ↦ ⟨⟨(dvd_pow_self d two_ne_zero).trans hd.2, hn⟩, hd.2⟩,
       fun hd ↦ ⟨Nat.lt_succ_of_le (hL d hd.2), hd.2⟩⟩
-  rw [hfilter, sum_divisors_filter_sq_dvd_moebius_eq_ite]
+  rw [hfilter, sum_divisors_filter_sq_dvd_moebius, ← Int.cast_pow, moebius_sq]
+  split_ifs <;> simp
 
 /-- **`μ² = ζ * μ_□`**: the convolution of `ζ` with the dilation of `μ` by squares is `μ²`,
 `(ζ * μ_□)(n) = ∑_{d² ∣ n} μ(d) = μ(n)²`, in any ring. -/

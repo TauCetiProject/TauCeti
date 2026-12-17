@@ -60,6 +60,8 @@ primes and short character sums*, Proposition 12.3.
 * `Int.progressionDvdIndices`: the indices `i < k` at which `r` divides the term.
 * `Int.progressionDvdIndices_eq_empty`: in a primitive progression there are none when
   `gcd(d, r) ≠ 1`.
+* `Int.exists_card_progressionDvdIndices_eq`: for `d` coprime to `r > 0`, the exact count is
+  `k / r` plus one if the index residue is less than `k % r`.
 * `Int.card_progressionDvdIndices_le`: in a primitive progression there are at most `k / r + 1`.
 * `Int.div_le_card_progressionDvdIndices`, `Int.abs_card_progressionDvdIndices_sub_div_lt`: for
   `d` coprime to `r` there are at least `k / r`, and for `r > 0` their number differs from
@@ -235,7 +237,7 @@ theorem progressionDvdIndices_eq_empty (h : n.gcd d = 1) (hd : d.gcd r ≠ 1) :
 
 /-- For a difference coprime to `r > 0`, the count is `k / r`, plus one when the residue class
 of the indices is among the first `k % r` residues. -/
-private theorem exists_card_progressionDvdIndices_eq (hr : 0 < r) (hd : d.gcd r = 1) :
+theorem exists_card_progressionDvdIndices_eq (hr : 0 < r) (hd : d.gcd r = 1) :
     ∃ v < r, #(n.progressionDvdIndices d k r) = k / r + if v < k % r then 1 else 0 := by
   obtain ⟨v, hv, hiff⟩ := exists_dvd_progressionTerm_iff_modEq n hr hd
   have hI : n.progressionDvdIndices d k r = {i ∈ range k | i ≡ v [MOD r]} :=

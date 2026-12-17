@@ -173,22 +173,24 @@ theorem abs_card_range_filter_mul_add_one_modEq_sub_div_le_one {K : Type*}
     rw [Nat.cast_zero, div_zero, sub_zero, abs_of_nonneg (Nat.cast_nonneg _)]
     exact_mod_cast hcard
   have hgcd : (u : ℤ).gcd q = 1 := by simpa using hu
-  obtain ⟨b, _, hb⟩ := Int.exists_dvd_progressionTerm_iff_modEq ((u : ℤ) - a) hq hgcd
-  have hcong (k : ℕ) : u * (k + 1) ≡ a [MOD q] ↔ k ≡ b [MOD q] := by
-    rw [← hb k, ← Int.natCast_modEq_iff, Int.modEq_comm, Int.modEq_iff_dvd]
+  have hfilter : {k ∈ range ⌊Y⌋₊ | u * (k + 1) ≡ a [MOD q]} =
+      ((u : ℤ) - a).progressionDvdIndices u ⌊Y⌋₊ q := by
+    ext k
+    simp only [mem_filter, mem_range, Int.mem_progressionDvdIndices]
+    refine and_congr_right fun _ ↦ ?_
+    rw [← Int.natCast_modEq_iff, Int.modEq_comm, Int.modEq_iff_dvd]
     have he : ((u : ℤ) - a).progressionTerm u k = (u : ℤ) * (k + 1) - a := by
       rw [Int.progressionTerm_def]
       ring
     push_cast
     rw [he]
-  have hcount : #{k ∈ range ⌊Y⌋₊ | k ≡ b [MOD q]} =
-      ⌊Y⌋₊ / q + if b % q < ⌊Y⌋₊ % q then 1 else 0 := by
-    rw [← Nat.count_eq_card_filter_range, Nat.count_modEq_card _ hq]
+  obtain ⟨b, -, hcount⟩ :=
+    Int.exists_card_progressionDvdIndices_eq (n := (u : ℤ) - a) (k := ⌊Y⌋₊) hq hgcd
   have hquot := (Nat.floor_div_natCast Y q).symm
   -- The count and the expected value both lie between consecutive integers.
   have hlo := Nat.floor_le (div_nonneg hY (Nat.cast_nonneg q))
   have hhi := Nat.lt_floor_add_one (Y / (q : K))
-  simp only [hcong, hcount, hquot, abs_sub_le_iff]
+  simp only [hfilter, hcount, hquot, abs_sub_le_iff]
   split_ifs <;> push_cast <;> constructor <;> linarith
 
 /-- The number of multiples of `u` in `(0, X]` satisfying `p` equals the number of indices
