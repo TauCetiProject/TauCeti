@@ -282,8 +282,10 @@ def immersionEquiv (h : A.linear.ker = ⊥) : (E × A.cokernel) ≃L[𝕜] F :=
 
 @[simp]
 theorem immersionEquiv_apply (h : A.linear.ker = ⊥) (p : E × A.cokernel) :
-    A.immersionEquiv h p = A.linear p.1 + p.2 :=
-  (rfl)
+    A.immersionEquiv h p = A.linear p.1 + p.2 := by
+  rw [immersionEquiv, ContinuousLinearMap.coprodSubtypeLEquivOfIsCompl,
+    ContinuousLinearEquiv.coeFn_ofBijective, ContinuousLinearMap.coprod_apply,
+    Submodule.subtypeL_apply]
 
 /-- An abstract normal form with injective linear part is `x ↦ (x, 0)` followed by its immersion
 equivalence, on its source. -/
@@ -304,8 +306,8 @@ def submersionEquiv (h : A.cokernel = ⊥) : E ≃L[𝕜] F × A.linear.ker :=
 @[simp]
 theorem submersionEquiv_apply (h : A.cokernel = ⊥) (u : E) :
     A.submersionEquiv h u =
-      (A.linear u, A.linear.ker.projectionOntoL A.coimage A.isTopCompl_ker_coimage u) :=
-  (rfl)
+      (A.linear u, A.linear.ker.projectionOntoL A.coimage A.isTopCompl_ker_coimage u) := by
+  rw [submersionEquiv, ContinuousLinearMap.equivProdOfSurjectiveOfIsCompl_apply]
 
 /-- An abstract normal form with trivial cokernel is its submersion equivalence followed by the
 first projection, on its source. -/
