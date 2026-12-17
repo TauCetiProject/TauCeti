@@ -17,6 +17,10 @@ inner product `⟨v,w⟩ = ⟪v,w⟫_ℝ + i ⟪J v,w⟫_ℝ` on `J.complexModul
 The construction preserves the original norm and real scalar action. It is a named choice of
 structure rather than a global instance, since it depends on `J`.
 
+When the map in `TauCeti.AlmostComplexStructure.ofLinearMap` is a linear isometry, the resulting
+almost complex structure is orthogonal even on a seminormed space
+(`TauCeti.AlmostComplexStructure.real_inner_ofLinearMap_ofLinearMap`).
+
 `TauCeti.AlmostComplexStructure.norm_apply` supplies norm preservation from preservation of the
 real inner product, and `TauCeti.AlmostComplexStructure.inner_apply_apply_of_norm_apply` the
 converse; `TauCeti.AlmostComplexStructure.inner_apply_left_eq_neg_swap` the antisymmetry
@@ -56,7 +60,9 @@ namespace TauCeti.AlmostComplexStructure
 
 open scoped RealInnerProductSpace
 
-variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
+section Orthogonality
+
+variable {V : Type*} [SeminormedAddCommGroup V] [InnerProductSpace ℝ V]
 
 /-- An orthogonal almost complex structure preserves norms. -/
 @[simp]
@@ -69,6 +75,17 @@ converse of `TauCeti.AlmostComplexStructure.norm_apply`. -/
 theorem inner_apply_apply_of_norm_apply {J : AlmostComplexStructure V}
     (hJ : ∀ v, ‖J v‖ = ‖v‖) (v w : V) : ⟪J v, J w⟫ = ⟪v, w⟫ :=
   (LinearMap.norm_map_iff_inner_map_map J.toLinearMap).mp hJ v w
+
+/-- The almost complex structure induced by a linear isometry is orthogonal. -/
+theorem real_inner_ofLinearMap_ofLinearMap {F : Type*} [FunLike F V V]
+    [LinearIsometryClass F ℝ V V] (T : F) (hT : ∀ v, T (T v) = -v) (v w : V) :
+    ⟪ofLinearMap T hT v, ofLinearMap T hT w⟫ = ⟪v, w⟫ :=
+  inner_apply_apply_of_norm_apply (fun u ↦ by
+    rw [ofLinearMap_apply, SemilinearIsometryClass.norm_map]) v w
+
+end Orthogonality
+
+variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
 
 /-- A map `C` commuting with an almost complex structure `J` and preserving the form `⟪J ·, ·⟫`
 is an isometry. -/

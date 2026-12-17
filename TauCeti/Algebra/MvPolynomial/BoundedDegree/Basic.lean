@@ -127,6 +127,6 @@ theorem det_mem_polynomialsDegLEVia {K : Type*} [CommRing K] {c : G → I → K}
   rw [RingHom.map_det]
   congr 1
   ext i j
-  exact he i j g
+  rw [RingHom.mapMatrix_apply, Matrix.map_apply, Matrix.of_apply, he]
 
 end TauCeti
