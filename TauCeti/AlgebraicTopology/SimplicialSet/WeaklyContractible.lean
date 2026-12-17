@@ -56,7 +56,8 @@ Kan–Quillen model structure and is not proved here.
   map, `SSet.ihomEdgeEquiv_symm_map_evalAt_edge` evaluates the edge defined by
   a homotopy, and `SSet.ihomObj₀Equiv_constMaps_app` identifies the vertices of the constant maps.
 * `SSet.preCylinder h Z`: precomposition `Fun(Y, Z) ⊗ Δ[1] ⟶ Fun(X, Z)` with a map
-  `h : X ⊗ Δ[1] ⟶ Y` out of a cylinder.
+  `h : X ⊗ Δ[1] ⟶ Y` out of a cylinder. Both it and postcomposition with `h` preserve constant
+  functors (`SSet.constMaps_whiskerRight_preCylinder`, `SSet.constMaps_whiskerRight_curry`).
 * `SSet.IsWeaklyContractible`: weakly contractible simplicial sets.
 * `SSet.IsWeaklyContractible.of_homotopy`: contractible simplicial sets are weakly contractible;
   in particular every standard simplex `Δ[n]` is.
@@ -268,6 +269,21 @@ lemma constMaps_whiskerRight_preCylinder :
   apply uncurry_injective
   rw [preCylinder, uncurry_natural_left, uncurry_natural_left, uncurry_constMaps, uncurry_curry,
     whiskerLeft_snd, reassoc_of% h', ← uncurry_eq, uncurry_constMaps, lift_snd]
+
+variable (K) in
+/-- The postcomposition map `Fun(K, X) ⊗ Δ[1] ⟶ Fun(K, Y)` with a map `h : X ⊗ Δ[1] ⟶ Y` out of a
+cylinder sends constant functors to constant functors: on them it is `h` followed by the constant
+maps. -/
+lemma constMaps_whiskerRight_curry :
+    constMaps K X ▷ Δ[1] ≫ curry ((α_ _ _ _).inv ≫ (ihom.ev K).app X ▷ Δ[1] ≫ h) =
+      h ≫ constMaps K Y := by
+  apply uncurry_injective
+  rw [uncurry_natural_left, uncurry_curry, associator_inv_naturality_middle_assoc,
+    ← comp_whiskerRight_assoc, ← uncurry_eq, uncurry_constMaps, uncurry_natural_left,
+    uncurry_constMaps, whiskerLeft_snd, ← Category.assoc]
+  -- Both sides precompose `h` with the projection `K ⊗ (X ⊗ Δ[1]) ⟶ X ⊗ Δ[1]`.
+  have hα : (α_ K X Δ[1]).inv ≫ snd K X ▷ Δ[1] = snd K (X ⊗ Δ[1]) := by ext : 1 <;> simp
+  rw [hα]
 
 end
 

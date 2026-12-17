@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.Basic
 public import TauCeti.AlgebraicTopology.Quasicategory.ConstantFamily
 import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.HomotopyCategory
 import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.Pointwise
+import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory.Fiber
 import TauCeti.CategoryTheory.FiberedCategory.Cocartesian
 
 /-!

@@ -69,19 +69,29 @@ lemma component_postcomp_edge (H : SSet.Homotopy f g) (e : Y ⟶ Z) (x : X _⦋0
     ((H.postcomp e).component x).edge = ((H.component x).map e).edge := by
   rw [component_edge, postcomp_h, NatTrans.comp_app_apply, Edge.map_edge, component_edge]
 
+/-- At a vertex `x`, Mathlib's combinatorial homotopy `H.toSimplicialObjectHomotopy` is the value of
+`H` at the edge of the cylinder over the degenerate edge at `x` and the edge `0 ⟶ 1` of `Δ[1]`. -/
+private lemma toSimplicialObjectHomotopy_h_zero_apply (H : SSet.Homotopy f g) (x : X _⦋0⦌) :
+    H.toSimplicialObjectHomotopy.h 0 x =
+      H.h.app _ ((yonedaEquiv.symm x).app _ (stdSimplex.objEquiv.symm (SimplexCategory.σ 0)),
+        stdSimplex.objMk₁ 1) :=
+  -- This unfolds Mathlib's definition, which has no lemma for its values: it evaluates `H` on the
+  -- first nondegenerate edge `prodStdSimplex₁.nonDegenerateEquiv 0` of `Δ[0] ⊗ Δ[1]`.
+  rfl
+
 /-- The component of a homotopy `H` at `x` is the edge of `Y` that Mathlib attaches to the
 combinatorial homotopy `H.toSimplicialObjectHomotopy` at `x`. -/
 lemma component_eq_ofSimplicialObjectHomotopy (H : SSet.Homotopy f g) (x : X _⦋0⦌) :
     H.component x = Edge.ofSimplicialObjectHomotopy H.toSimplicialObjectHomotopy x := by
   ext
-  rw [component_edge, Edge.ofSimplicialObjectHomotopy_edge]
-  change _ = (yonedaEquiv.symm x ▷ Δ[1] ≫ H.h).app _ _
-  rw [NatTrans.comp_app_apply]
+  rw [component_edge, Edge.ofSimplicialObjectHomotopy_edge,
+    toSimplicialObjectHomotopy_h_zero_apply]
   refine congrArg (H.h.app _) (Prod.ext ?_ ?_)
   · rw [verticalEdge_fst, yonedaEquiv_symm_zero]
     -- Both sides are images of `x` under operators `⦋1⦌ ⟶ ⦋0⦌`, which agree as `⦋0⦌` is terminal.
     exact congrArg (fun k : ⦋1⦌ ⟶ ⦋0⦌ ↦ X.map k.op x) (Subsingleton.elim _ _)
   · rw [verticalEdge_snd]
+    -- Both sides are the edge `0 ⟶ 1` of `Δ[1]`; compare them at its two vertices.
     exact stdSimplex.ext _ _ fun i ↦ by fin_cases i <;> rfl
 
 open HomotopyCategory in
@@ -125,18 +135,6 @@ noncomputable def ihomMap (K : SSet.{u}) (H : SSet.Homotopy f g) :
 lemma ihomMap_h (K : SSet.{u}) (H : SSet.Homotopy f g) :
     (H.ihomMap K).h = MonoidalClosed.curry ((α_ _ _ _).inv ≫ (ihom.ev K).app X ▷ Δ[1] ≫ H.h) := by
   rw [ihomMap, mk'_h, curry_h, precomp_h]
-
-private lemma constMaps_whiskerRight_curry (K : SSet.{u}) (h : X ⊗ Δ[1] ⟶ Y) :
-    constMaps K X ▷ Δ[1] ≫
-      MonoidalClosed.curry ((α_ _ _ _).inv ≫ (ihom.ev K).app X ▷ Δ[1] ≫ h) =
-      h ≫ constMaps K Y := by
-  apply uncurry_injective
-  rw [uncurry_natural_left, uncurry_curry, associator_inv_naturality_middle_assoc,
-    ← comp_whiskerRight_assoc, ← uncurry_eq, uncurry_constMaps, uncurry_natural_left,
-    uncurry_constMaps, whiskerLeft_snd, ← Category.assoc]
-  -- Both sides precompose `h` with the projection `K ⊗ (X ⊗ Δ[1]) ⟶ X ⊗ Δ[1]`.
-  have hα : (α_ K X Δ[1]).inv ≫ snd K X ▷ Δ[1] = snd K (X ⊗ Δ[1]) := by ext : 1 <;> simp
-  rw [hα]
 
 /-- The component of the homotopy `H.ihomMap K` at the constant functor at `x` is the constant edge
 at the component of `H` at `x`. -/

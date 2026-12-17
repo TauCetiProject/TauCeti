@@ -9,7 +9,7 @@ public import TauCeti.AlgebraicTopology.Quasicategory.ConstantFamily
 public import TauCeti.AlgebraicTopology.Quasicategory.MappingSpace.OverPostcomposition
 public import TauCeti.AlgebraicTopology.SimplicialSet.WeakHomotopyEquivalence
 import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.ConstantFamily
-import TauCeti.AlgebraicTopology.Quasicategory.CoCartesian.HomotopyCategory
+import TauCeti.AlgebraicTopology.Quasicategory.HomotopyCategory.Fiber
 import TauCeti.AlgebraicTopology.Quasicategory.MappingSpace.Family.Right
 import TauCeti.AlgebraicTopology.SimplicialSet.Nerve.EssImage
 
