@@ -112,6 +112,8 @@ composition of `∑ᵢ single (φ i) (cᵢ)` is `c` for every strictly increasin
 These are the monomials whose coefficients make up a quasisymmetric polynomial.
 In particular, `c` is recovered from such an exponent vector `t` as the values of `t` on its
 support, read in increasing order (`Composition.blocks_eq_map_sort_support`).
+An ordered product of values `g a` over the parts `a` of the composition of `t` may be taken over
+all the letters when `g 0 = 1` (`Composition.prod_map_blocks_ofFinsupp`).
 
 ## Quasi-shuffles
 
@@ -1076,6 +1078,29 @@ theorem blocks_eq_map_sort_support (α : Composition n) {φ : Fin α.length → 
     α.blocks = t.support.sort.map t := by
   subst ht
   exact (congrArg blocks (α.ofFinsupp_sum_single hφ)).symm.trans (ofFinsupp_blocks _ _)
+
+/-- **Ordered products over the parts of an exponent vector.** If `g 0 = 1`, then the ordered
+product of the `g a` over the parts `a` of the composition of an exponent vector `t` on `Fin d` is
+the ordered product of all the `g (t i)`: the letters with exponent `0` contribute the factor
+`1`. -/
+theorem prod_map_blocks_ofFinsupp {M : Type*} [Monoid M] (g : ℕ → M) (hg : g 0 = 1) {d : ℕ}
+    (t : Fin d →₀ ℕ) (h : t.degree = n) :
+    ((ofFinsupp t h).blocks.map g).prod = (List.ofFn fun i => g (t i)).prod := by
+  classical
+  -- The letters of `t` in increasing order are those of `Fin d` with a nonzero exponent.
+  have hsort : t.support.sort (· ≤ ·) = (List.finRange d).filter (t · ≠ 0) := by
+    rw [← (List.toFinset_sort (· ≤ ·) ((List.nodup_finRange d).filter _)).mpr
+      ((List.sortedLT_finRange d).sortedLE.pairwise.filter _)]
+    congr 1
+    ext i
+    simp
+  rw [ofFinsupp_blocks, List.map_map, hsort, List.ofFn_eq_map, ← List.prod_filter_bne_one,
+    ← List.prod_filter_bne_one ((List.finRange d).map _), List.filter_map, List.filter_map,
+    List.filter_filter]
+  congr 2
+  refine List.filter_congr fun i _ => ?_
+  have hi : g (t i) ≠ 1 → t i ≠ 0 := fun hi h0 => hi (by rw [h0, hg])
+  simpa using hi
 
 end ofFinsupp
 
