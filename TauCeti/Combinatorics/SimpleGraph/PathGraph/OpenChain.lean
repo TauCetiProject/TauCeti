@@ -6,7 +6,6 @@ Authors: Eduardo Nava-Hernández, The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Module.Normalize
-public import TauCeti.Analysis.Matrix.EuclideanLin.QuadraticForm
 public import TauCeti.Combinatorics.SimpleGraph.PathGraph.AdjSpectrum
 
 /-!
