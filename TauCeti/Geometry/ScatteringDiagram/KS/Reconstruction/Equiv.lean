@@ -209,10 +209,7 @@ theorem finiteReconstructionEquiv_levelClass
     d.finiteReconstructionEquiv s ℒ k (CompletedDiagram.levelClass k D) =
       projection k (d.reconstructionEquiv s ℒ D) := by
   induction D using Quotient.inductionOn with
-  | h D =>
-    rw [CompletedDiagram.levelClass_mk, finiteReconstructionEquiv_mk, reconstructionEquiv_mk,
-      CompletedDiagram.IsConsistent.projection_transport_eq_transport,
-      CompletedDiagram.degreePoint_project, CompletedDiagram.negDegreePoint_project]
+  | h D => simp [CompletedDiagram.IsConsistent.projection_transport_eq_transport]
 
 end PositiveDegrees
 

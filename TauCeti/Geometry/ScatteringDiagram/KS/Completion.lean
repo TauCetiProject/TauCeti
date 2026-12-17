@@ -95,13 +95,15 @@ theorem negDegreePoint_project (k : ℕ) :
 
 /-- The projected positive degree point evaluates positively on each retained nonzero degree. -/
 theorem evaluation_degreePoint_project_pos (k : ℕ) (n : N) (hn : n ∈ d.cutoff k \ {0}) :
-    0 < s.evaluation (D.degreePoint.project k).val n :=
-  s.evaluation_degreePoint_pos d k n hn
+    0 < s.evaluation (D.degreePoint.project k).val n := by
+  rw [degreePoint_project, KSComplex.degreePoint_val]
+  exact s.evaluation_degreePoint_pos d k n hn
 
 /-- The projected negative degree point evaluates negatively on each retained nonzero degree. -/
 theorem evaluation_negDegreePoint_project_neg (k : ℕ) (n : N) (hn : n ∈ d.cutoff k \ {0}) :
-    s.evaluation (D.negDegreePoint.project k).val n < 0 :=
-  s.evaluation_neg_degreePoint_neg d k n hn
+    s.evaluation (D.negDegreePoint.project k).val n < 0 := by
+  rw [negDegreePoint_project, KSComplex.negDegreePoint_val]
+  exact s.evaluation_neg_degreePoint_neg d k n hn
 
 /-- Any two allowed points are joined by a two-segment path admissible at every cutoff. -/
 theorem exists_path_length_eq_two (x y : D.Point) :
