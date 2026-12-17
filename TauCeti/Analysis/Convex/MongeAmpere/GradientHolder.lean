@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Convex.MongeAmpere.Engulfing
 public import TauCeti.Analysis.Convex.TangentGrowth
+import Mathlib.Topology.MetricSpace.Thickening
 
 /-!
 # Hölder gradients from contained sections and Monge–Ampère bounds
@@ -80,7 +81,14 @@ private lemma add_innerₗ_sub_le {Ω : Set E} {u : E → ℝ} {x p : E}
     rw [← map_sub, innerₗ_apply_apply, real_inner_comm]
     exact hp y hy
 
-variable [MeasurableSpace E] [BorelSpace E]
+end TauCeti
+
+namespace MeasureTheory.Measure
+
+open TauCeti
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+  [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
 /-- **Hölder gradients from contained sections and Monge–Ampère bounds.** For an additive Haar
 measure `μ` there is a constant `C`, depending only on `E` and `μ`, with the following property.
@@ -91,7 +99,7 @@ centre in `U`, some slope supporting `u` relative to `Ω` gives a section of hei
 bounded with closure in `Ω`. Then `u` is differentiable at every point of each compact `K ⊆ U`,
 and its gradient is `α`-Hölder on `K` for `α = (1 + C Λ / λ)⁻¹ ∈ (0, 1]`, which depends only on
 `E`, `μ` and `Λ / λ`. -/
-theorem _root_.MeasureTheory.Measure.exists_holderOnWith_gradient_of_mongeAmpereMeasure_bounds
+theorem exists_differentiableAt_and_holderOnWith_gradient_of_mongeAmpereMeasure_bounds
     (μ : Measure E) [μ.IsAddHaarMeasure] :
     ∃ C : ℝ≥0, ∀ (lam Lam : ℝ≥0), 0 < lam →
       ∀ (Ω U K : Set E) [DecidablePred (· ∈ Ω)] (u : E → ℝ) (H : ℝ),
@@ -116,7 +124,9 @@ theorem _root_.MeasureTheory.Measure.exists_holderOnWith_gradient_of_mongeAmpere
     by_contra hf
     rw [mongeAmpereMeasure_eq_zero_of_not_convex μ hf] at hlo
     simpa [hlam.ne', (hΩ.measure_pos μ hne).ne'] using Measure.le_iff'.1 hlo Ω
-  obtain ⟨ρ, hρ, hρU, L, hL⟩ := exists_cthickening_subset_and_norm_le hΩ hU hUΩ hK hKU hu
+  obtain ⟨ρ, hρ, hρU⟩ := hK.exists_cthickening_subset_open hU hKU
+  obtain ⟨L, hL⟩ := hu.exists_norm_le_of_forall_add_inner_le hK.cthickening
+    (by simpa only [hΩ.interior_eq] using hρU.trans hUΩ)
   -- The radius `r` keeps the tangent errors below `H / 2` and the balls inside `U`.
   set r := min ρ (H / (8 * (|L| + 1)))
   have hr : 0 < r := lt_min hρ (by positivity)
@@ -126,8 +136,8 @@ theorem _root_.MeasureTheory.Measure.exists_holderOnWith_gradient_of_mongeAmpere
   have hrH : 8 * (|L| + 1) * r ≤ H := by
     rw [mul_comm, ← le_div_iff₀ (by positivity)]
     exact min_le_right _ _
-  refine exists_holderOnWith_gradient_of_soft_comparison (L := L) hr (zero_lt_one.trans_le hθ)
-    fun x hx => ?_
+  refine differentiableAt_and_exists_holderOnWith_gradient_of_soft_comparison
+    (L := L) hr (zero_lt_one.trans_le hθ) fun x hx => ?_
   have hxΩ := hUΩ (hKU hx)
   obtain ⟨p, hp, -, -⟩ := hsections x (hKU hx)
   have hpL := hL x (hrK x hx (mem_closedBall_self hr.le)) p hp
@@ -137,22 +147,21 @@ theorem _root_.MeasureTheory.Measure.exists_holderOnWith_gradient_of_mongeAmpere
   have hqL := hL z (hrK x hx hz) q hq
   refine ⟨q, fun y hy => hq y (hUΩ (hrU x hx hy)), hqL, ?_⟩
   -- Engulfing at the centre z, with its chosen slope q, compares the two tangent errors.
-  have hzx : ‖z - x‖ ≤ r := mem_closedBall_iff_norm.1 hz
   have hgap : u x - u z - innerₗ E q (x - z) ≤ 2 * |L| * ‖z - x‖ := by
     simpa only [innerₗ_apply_apply, real_inner_comm q (x - z), norm_sub_rev x z] using
       sub_sub_inner_le_two_mul_norm_of_support (hqL.trans (le_abs_self L))
         (hpL.trans (le_abs_self L)) (hp z (hUΩ hzU))
+  have hq' := add_innerₗ_sub_le hq
   have hreverse := reverse_gap_le_of_convexSection (Ω := Ω) (u := u) (x := z) (y := x)
     (ℓ := innerₗ E q) (m := innerₗ E p) (θ := θ) (H := H) (hUΩ hzU) (by exact_mod_cast hθ)
-    (by have := hq x hxΩ; rw [innerₗ_apply_apply, real_inner_comm]; linarith)
-    (by nlinarith [abs_nonneg L]) (fun h hh hH' => ?_)
-  · rwa [innerₗ_apply_apply, innerₗ_apply_apply, ← real_inner_comm p, ← real_inner_comm q]
-      at hreverse
+    (by rw [map_sub]; linarith only [hq' x hxΩ])
+    (by nlinarith [abs_nonneg L, mem_closedBall_iff_norm.1 hz]) (fun h hh hH' => ?_)
+  · simpa only [innerₗ_apply_apply, real_inner_comm] using hreverse
   · have hloc := isBounded_convexSection_and_closure_subset_of_le hH' ⟨hqb, hqc⟩
     have hxS : x ∈ convexSection Ω u z (innerₗ E q) h :=
       mem_convexSection_iff.2 ⟨hxΩ, by linarith only [hh]⟩
-    have hi := heng Ω u z (innerₗ E q) h lam Lam hΩ hu (add_innerₗ_sub_le hq) hloc.1 hloc.2 hlam
+    have hi := heng Ω u z (innerₗ E q) h lam Lam hΩ hu hq' hloc.1 hloc.2 hlam
       hlo hhi x hxS (innerₗ E p) (add_innerₗ_sub_le hp)
     simpa [θ] using hi
 
-end TauCeti
+end MeasureTheory.Measure

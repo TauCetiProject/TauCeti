@@ -37,12 +37,12 @@ outside the source domain.
   slope to the supporting slopes at nearby points;
 * `TauCeti.hasGradientAt_of_tangent_growth` — tangent growth of order `1 + α`, `α > 0`, above a
   supporting plane makes its slope the gradient;
-* `TauCeti.exists_holderOnWith_gradient_of_tangent_growth` — uniform tangent growth and bounded
-  supporting slopes give a differentiable function with Hölder gradient;
+* `TauCeti.differentiableAt_and_exists_holderOnWith_gradient_of_tangent_growth` — uniform
+  tangent growth and bounded supporting slopes give a differentiable function with Hölder gradient;
 * `TauCeti.sub_sub_inner_le_two_mul_norm_of_support` — a tangent error is bounded by the distance
   times twice the common bound on the supporting slopes;
-* `TauCeti.exists_holderOnWith_gradient_of_soft_comparison` — a uniform comparison of tangent
-  errors gives the same conclusion, with exponent `κ⁻¹`.
+* `TauCeti.differentiableAt_and_exists_holderOnWith_gradient_of_soft_comparison` — a uniform
+  comparison of tangent errors gives the same conclusion, with exponent `κ⁻¹`.
 
 ## References
 
@@ -119,8 +119,8 @@ theorem hasGradientAt_of_tangent_growth [CompleteSpace E] {u : E → ℝ} {x p :
 there is a slope of norm at most `L` supporting `u` on the closed `r`-ball about `x`, such that `u`
 grows above that plane by at most `C ‖· - x‖ ^ (1 + α)` on the ball. Then `u` is differentiable at
 every point of `K` and its gradient is `α`-Hölder on `K`. -/
-theorem exists_holderOnWith_gradient_of_tangent_growth [CompleteSpace E] {u : E → ℝ}
-    {K : Set E} {C α : ℝ≥0} (hα : 0 < α) {r L : ℝ} (hr : 0 < r)
+theorem differentiableAt_and_exists_holderOnWith_gradient_of_tangent_growth
+    [CompleteSpace E] {u : E → ℝ} {K : Set E} {C α : ℝ≥0} (hα : 0 < α) {r L : ℝ} (hr : 0 < r)
     (hloc : ∀ x ∈ K, ∃ p, (∀ y ∈ closedBall x r, u x + ⟪y - x, p⟫ ≤ u y) ∧ ‖p‖ ≤ L ∧
       ∀ z ∈ closedBall x r, u z ≤ u x + ⟪z - x, p⟫ + C * ‖z - x‖ ^ (1 + (α : ℝ))) :
     (∀ x ∈ K, DifferentiableAt ℝ u x) ∧ ∃ C' : ℝ≥0, HolderOnWith C' α (gradient u) K := by
@@ -131,22 +131,26 @@ theorem exists_holderOnWith_gradient_of_tangent_growth [CompleteSpace E] {u : E 
     HolderOnWith.of_dist_lt_of_dist_le (K := (2 ^ (1 + (α : ℝ)) * (C : ℝ)).toNNReal)
       (D := (2 * L).toNNReal) (δ := (r / 4).toNNReal) (Real.toNNReal_pos.2 (by positivity))
       (fun x hx y hy hxy ↦ ?_) fun x hx y hy ↦ ?_⟩
-  · rw [Real.coe_toNNReal _ (by positivity), dist_eq_norm, norm_sub_rev] at hxy
-    rw [Real.coe_toNNReal _ (by positivity), dist_eq_norm, dist_eq_norm, norm_sub_rev x,
-      (hgrad x hx).gradient, (hgrad y hy).gradient, norm_sub_rev (p x hx)]
+  · rw [(hgrad x hx).gradient, (hgrad y hy).gradient]
     rcases eq_or_ne y x with rfl | hyx
-    · simp only [sub_self, norm_zero]
+    · simp only [dist_self]
       positivity
+    have hxy' : dist x y < r / 4 := by
+      simpa only [Real.coe_toNNReal _ (show 0 ≤ r / 4 by positivity)] using hxy
+    have hynorm : ‖y - x‖ < r / 4 := by
+      simpa only [dist_eq_norm, norm_sub_rev x y] using hxy'
     -- The smaller test ball lies inside the supporting balls at both points.
     have hxball : closedBall x (r / 2) ⊆ closedBall x r :=
       closedBall_subset_closedBall (by linarith)
     have hyball : closedBall x (r / 2) ⊆ closedBall y r := by
       intro z hz
       rw [mem_closedBall] at hz ⊢
-      have hxy' : dist x y < r / 4 := by simpa [dist_eq_norm, norm_sub_rev] using hxy
       exact (dist_triangle z x y).trans (by linarith)
-    exact norm_sub_le_of_tangent_growth hyx (hp x hx y (mem_closedBall_iff_norm.2 (by linarith)))
-      (fun z hz ↦ hp y hy z (hyball hz)) (fun z hz ↦ hgrowth x hx z (hxball hz)) (by linarith)
+    have hC : 0 ≤ 2 ^ (1 + (α : ℝ)) * (C : ℝ) := by positivity
+    simpa only [Real.coe_toNNReal _ hC, dist_eq_norm, norm_sub_rev x y,
+      norm_sub_rev (p x hx) (p y hy)] using
+      norm_sub_le_of_tangent_growth hyx (hp x hx y (mem_closedBall_iff_norm.2 (by linarith)))
+        (fun z hz ↦ hp y hy z (hyball hz)) (fun z hz ↦ hgrowth x hx z (hxball hz)) (by linarith)
   · rw [(hgrad x hx).gradient, (hgrad y hy).gradient]
     refine (dist_le_norm_add_norm _ _).trans ((Real.le_coe_toNNReal _).trans' ?_)
     linarith [hL x hx, hL y hy]
@@ -194,8 +198,9 @@ private lemma sub_inner_le_rpow_mul_of_soft {u : E → ℝ} {Ω : Set E} {x p w 
       nlinarith
 
 /-- **Tangent growth from a soft comparison.** Under the hypotheses of
-`TauCeti.exists_holderOnWith_gradient_of_soft_comparison` at a point `x` with supporting slope `p`,
-`u` grows at most like `2 L r / r ^ (1 + κ⁻¹) ‖· - x‖ ^ (1 + κ⁻¹)` above the plane of slope `p` on
+`TauCeti.differentiableAt_and_exists_holderOnWith_gradient_of_soft_comparison` at a point `x` with
+supporting slope `p`, `u` grows at most like `2 L r / r ^ (1 + κ⁻¹) ‖· - x‖ ^ (1 + κ⁻¹)` above the
+plane of slope `p` on
 the closed `r`-ball about `x`. -/
 private lemma le_add_inner_add_mul_rpow_of_soft {u : E → ℝ} {x p : E} {r L κ : ℝ}
     (hr : 0 < r) (hκ : 0 < κ) (hp : ∀ y ∈ closedBall x r, u x + ⟪y - x, p⟫ ≤ u y)
@@ -241,15 +246,15 @@ suppose there is a slope `p` of norm at most `L` supporting `u` on the closed `r
 If each `z` in that ball has a slope `q` of norm at most `L` supporting `u` on the same ball and
 `u z - u x - ⟪z - x, p⟫ ≤ κ (u x - u z - ⟪x - z, q⟫)`, then `u` is differentiable at every point
 of `K` and its gradient is `κ⁻¹`-Hölder on `K`. -/
-theorem exists_holderOnWith_gradient_of_soft_comparison [CompleteSpace E] {u : E → ℝ}
-    {K : Set E} {r L : ℝ} (hr : 0 < r) {κ : ℝ≥0} (hκ : 0 < κ)
+theorem differentiableAt_and_exists_holderOnWith_gradient_of_soft_comparison
+    [CompleteSpace E] {u : E → ℝ} {K : Set E} {r L : ℝ} (hr : 0 < r) {κ : ℝ≥0} (hκ : 0 < κ)
     (hsoft : ∀ x ∈ K, ∃ p, (∀ y ∈ closedBall x r, u x + ⟪y - x, p⟫ ≤ u y) ∧ ‖p‖ ≤ L ∧
       ∀ z ∈ closedBall x r, ∃ q, (∀ y ∈ closedBall x r, u z + ⟪y - z, q⟫ ≤ u y) ∧ ‖q‖ ≤ L ∧
         u z - u x - ⟪z - x, p⟫ ≤ (κ : ℝ) * (u x - u z - ⟪x - z, q⟫)) :
     (∀ x ∈ K, DifferentiableAt ℝ u x) ∧ ∃ C : ℝ≥0, HolderOnWith C κ⁻¹ (gradient u) K := by
   set A : ℝ := 2 * L * r / r ^ (1 + (κ : ℝ)⁻¹)
-  refine exists_holderOnWith_gradient_of_tangent_growth (C := A.toNNReal) (inv_pos.2 hκ) (L := L) hr
-    fun x hx ↦ ?_
+  refine differentiableAt_and_exists_holderOnWith_gradient_of_tangent_growth
+    (C := A.toNNReal) (inv_pos.2 hκ) (L := L) hr fun x hx ↦ ?_
   obtain ⟨p, hp, hpL, hcmp⟩ := hsoft x hx
   refine ⟨p, hp, hpL, fun z hz ↦ ?_⟩
   have h := le_add_inner_add_mul_rpow_of_soft hr (NNReal.coe_pos.2 hκ) hp hpL hcmp hz

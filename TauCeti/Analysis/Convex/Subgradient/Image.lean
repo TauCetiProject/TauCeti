@@ -10,9 +10,9 @@ public import TauCeti.Analysis.Convex.Subdifferential.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import Mathlib.Analysis.InnerProductSpace.Basic
 public import Mathlib.Analysis.Normed.Module.FiniteDimension
-public import Mathlib.Topology.MetricSpace.Thickening
 public import TauCeti.Topology.UniformSpace.LocallyUniformConvergence
 import TauCeti.Analysis.Convex.Differentiability
+import Mathlib.Topology.MetricSpace.Thickening
 import Mathlib.Analysis.Convex.Continuous
 import TauCeti.Analysis.Convex.Subdifferential.Intrinsic
 
@@ -56,8 +56,8 @@ neighbourhood of the subgradient image of `K` under `u` eventually contains that
   bounded in terms of a bound for `|u|` on a ball about `x` inside `Ω`;
 * `TauCeti.exists_norm_le_of_mem_subdifferential` — the subgradients of `f` are bounded over
   compact subsets of `D`;
-* `TauCeti.exists_cthickening_subset_and_norm_le` — the supporting slopes of a real convex
-  function are uniformly bounded on a compact thickening inside a prescribed open set;
+* `ConvexOn.exists_norm_le_of_forall_add_inner_le` — the supporting slopes of a real convex
+  function are uniformly bounded on compact subsets of the interior of its domain;
 * `TauCeti.isClosed_setOf_mem_subdifferential` — the graph of the subdifferential over a closed
   set on which the function is finite and its real representative is continuous is closed;
 * `TauCeti.isCompact_setOf_mem_subdifferential` and `TauCeti.isCompact_subgradientImage` — the
@@ -285,20 +285,17 @@ section OpenDomain
 
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
 
-/-- The slopes supporting a function convex on an open set `Ω` are bounded on a closed
-thickening of a compact set `K ⊆ U`, where `U ⊆ Ω` is open, and that thickening lies in `U`. -/
-theorem exists_cthickening_subset_and_norm_le {Ω U K : Set E} {u : E → ℝ} (hΩ : IsOpen Ω)
-    (hU : IsOpen U) (hUΩ : U ⊆ Ω) (hK : IsCompact K) (hKU : K ⊆ U) (hu : ConvexOn ℝ Ω u) :
-    ∃ ρ > 0, cthickening ρ K ⊆ U ∧ ∃ L : ℝ, ∀ z ∈ cthickening ρ K, ∀ q : E,
-      (∀ y ∈ Ω, u z + inner ℝ (y - z) q ≤ u y) → ‖q‖ ≤ L := by
+/-- The slopes supporting a convex function on `Ω` are uniformly bounded on every compact
+subset of the interior of `Ω`. -/
+theorem _root_.ConvexOn.exists_norm_le_of_forall_add_inner_le {Ω K : Set E} {u : E → ℝ}
+    (hu : ConvexOn ℝ Ω u) (hK : IsCompact K) (hKΩ : K ⊆ interior Ω) :
+    ∃ L : ℝ, ∀ z ∈ K, ∀ q : E, (∀ y ∈ Ω, u z + inner ℝ (y - z) q ≤ u y) → ‖q‖ ≤ L := by
   classical
-  obtain ⟨ρ, hρ, hρU⟩ := hK.exists_cthickening_subset_open hU hKU
-  have hρΩ : cthickening ρ K ⊆ Ω := hρU.trans hUΩ
   obtain ⟨L, hL⟩ := exists_norm_le_of_mem_subdifferential
-    (convexOn_iff_convex_epigraph_ite.1 hu) ite_ne_bot hK.cthickening
-    (by simpa only [setOf_ite_ne_top, hΩ.interior_eq] using hρΩ)
-  refine ⟨ρ, hρ, hρU, L, fun z hz q hq => hL z hz q ?_⟩
-  apply (mem_subdifferential_ite_iff (innerₗ E) (hρΩ hz)).2
+    (convexOn_iff_convex_epigraph_ite.1 hu) ite_ne_bot hK
+    (by simpa only [setOf_ite_ne_top] using hKΩ)
+  refine ⟨L, fun z hz q hq => hL z hz q ?_⟩
+  apply (mem_subdifferential_ite_iff (innerₗ E) (interior_subset (hKΩ hz))).2
   simpa only [innerₗ_apply_apply] using hq
 
 /-- **Supporting hyperplanes of convex functions.** A real function convex on an open subset `Ω`
