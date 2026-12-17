@@ -306,6 +306,13 @@ theorem pgf_poissonMeasure {N : Ω → ℕ} (hN : HasLaw N (poissonMeasure r) P)
 
 grind_pattern pgf_poissonMeasure => HasLaw N (poissonMeasure r) P, pgf N P
 
+/-- The parity moment of a Poisson random variable: `E[(-1)^N] = e^(-2r)`, the value of the
+probability-generating function at `-1`. -/
+theorem integral_neg_one_pow_poissonMeasure {N : Ω → ℕ} (hN : HasLaw N (poissonMeasure r) P) :
+    ∫ ω, (-1 : ℝ) ^ N ω ∂P = Real.exp (-(2 * r)) := by
+  rw [← pgf_def, hN.pgf_poissonMeasure]
+  exact congrArg Real.exp (by ring)
+
 /-- Every real exponential moment of a Poisson random variable is integrable. -/
 theorem integrable_exp_mul_map_cast_poissonMeasure
     (hX : HasLaw X Po(ℝ, r) P) (t : ℝ) :
