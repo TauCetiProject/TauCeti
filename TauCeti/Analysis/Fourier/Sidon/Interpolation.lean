@@ -5,11 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Fourier.AddCircle
-public import Mathlib.LinearAlgebra.Finsupp.LinearCombination
+public import TauCeti.Analysis.Fourier.Sidon.Basic
 public import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.Dual
 
-import Mathlib.Data.Finsupp.Indicator
 import TauCeti.Analysis.Normed.Operator.Extend
 
 /-!
@@ -44,61 +42,6 @@ namespace TauCeti
 
 variable {K ι : Type*} [TopologicalSpace K] [CompactSpace K]
 
-/-- A Sidon bound for a continuous family on the index set `Λ`: the coefficient `ℓ¹` norm
-of every finite linear combination is at most `C` times its uniform norm. -/
-def FamilySidonBound (φ : ι → C(K, ℂ)) (Λ : Set ι) (C : ℝ≥0) : Prop :=
-  ∀ a : Λ →₀ ℂ, a.sum (fun _ z ↦ ‖z‖) ≤
-    (C : ℝ) * ‖Finsupp.linearCombination ℂ (fun i : Λ ↦ φ i) a‖
-
-/-- A Sidon bound controls the coefficient norm of every finitely supported sum. -/
-theorem familySidonBound_iff (φ : ι → C(K, ℂ)) (Λ : Set ι) (C : ℝ≥0) :
-    FamilySidonBound φ Λ C ↔ ∀ a : Λ →₀ ℂ, a.sum (fun _ z ↦ ‖z‖) ≤
-      (C : ℝ) * ‖Finsupp.linearCombination ℂ (fun i : Λ ↦ φ i) a‖ := Iff.rfl
-
-/-- Equivalently, a Sidon bound can be tested on arbitrary finite subsets of the selected
-indices, without specifying the support of the coefficients. -/
-theorem familySidonBound_iff_forall_finset (φ : ι → C(K, ℂ)) (Λ : Set ι) (C : ℝ≥0) :
-    FamilySidonBound φ Λ C ↔ ∀ (s : Finset Λ) (a : Λ → ℂ),
-      ∑ i ∈ s, ‖a i‖ ≤ (C : ℝ) * ‖∑ i ∈ s, a i • φ i‖ := by
-  classical
-  constructor
-  · intro h s a
-    let b := Finsupp.indicator s (fun i _ ↦ a i)
-    simpa only [b, Finsupp.linearCombination_apply,
-      Finsupp.sum_indicator_index (h := fun _ z ↦ ‖z‖) a (by simp),
-      Finsupp.sum_indicator_index (h := fun i z ↦ z • φ i) a (by simp)] using h b
-  · intro h a
-    simpa [Finsupp.linearCombination_apply, Finsupp.sum] using h a.support a
-
-/-- Restricting the index set preserves any Sidon bound. -/
-theorem FamilySidonBound.mono {φ : ι → C(K, ℂ)} {Λ Γ : Set ι} {C : ℝ≥0}
-    (h : FamilySidonBound φ Γ C) (hΛ : Λ ⊆ Γ) : FamilySidonBound φ Λ C := by
-  classical
-  intro a
-  simpa only [Finsupp.linearCombination_apply, Finsupp.sum_embDomain,
-    Set.embeddingOfSubset_apply_coe] using h (a.embDomain (Set.embeddingOfSubset Λ Γ hΛ))
-
-/-- Increasing the constant preserves a Sidon bound. -/
-theorem FamilySidonBound.mono_const {φ : ι → C(K, ℂ)} {Λ : Set ι} {C D : ℝ≥0}
-    (h : FamilySidonBound φ Λ C) (hCD : C ≤ D) : FamilySidonBound φ Λ D := by
-  intro a
-  exact (h a).trans (mul_le_mul_of_nonneg_right (NNReal.coe_le_coe.2 hCD) (norm_nonneg _))
-
-/-- A Sidon bound controls every finite tuple of distinct selected indices. -/
-theorem FamilySidonBound.sum_norm_le {φ : ι → C(K, ℂ)} {Λ : Set ι} {C : ℝ≥0}
-    (h : FamilySidonBound φ Λ C) {κ : Type*} [Fintype κ] (k : κ → ι)
-    (hk : Function.Injective k) (hΛ : ∀ i, k i ∈ Λ) (a : κ → ℂ) :
-    ∑ i, ‖a i‖ ≤ (C : ℝ) * ‖∑ i, a i • φ (k i)‖ := by
-  classical
-  let e : κ ↪ Λ := ⟨fun i ↦ ⟨k i, hΛ i⟩, fun i j hij ↦ hk (congrArg Subtype.val hij)⟩
-  have he (i : κ) : ((e i : Λ) : ι) = k i := rfl
-  simpa [Finsupp.linearCombination_apply, Finsupp.sum_embDomain, Finsupp.sum_fintype, he]
-    using h ((Finsupp.equivFunOnFinite.symm a).embDomain e)
-
-/-- The harmonic Sidon bound for the integer characters of the period-one circle. -/
-abbrev SidonBound (Λ : Set ℤ) (C : ℝ≥0) : Prop :=
-  FamilySidonBound (AddCircle.fourier (T := 1)) Λ C
-
 variable [T2Space K] [MeasurableSpace K] [BorelSpace K]
 
 /-- A Sidon family interpolates every closed-unit-disk-valued family by a regular complex
@@ -117,7 +60,7 @@ theorem FamilySidonBound.exists_interpolating_measure {φ : ι → C(K, ℂ)} {�
         exact (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦ by
           rw [norm_mul]
           exact mul_le_of_le_one_right (norm_nonneg _) (hu i))
-      _ ≤ (C : ℝ) * ‖L a‖ := h a
+      _ ≤ (C : ℝ) * ‖L a‖ := (familySidonBound_iff φ Λ C).1 h a
   obtain ⟨f, hf, hfC⟩ := l.exists_comp_eq_of_norm_le L C.coe_nonneg hl
   let μ := (VectorMeasure.regularSubmodule.dualEquiv K ℂ).symm f
   refine ⟨μ, (VectorMeasure.mem_regularSubmodule.1 μ.property), ?_, fun i ↦ ?_⟩
@@ -138,7 +81,8 @@ theorem familySidon_iff_interpolates (φ : ι → C(K, ℂ)) (Λ : Set ι) (C : 
       ∃ μ : VectorMeasure K ℂ, μ.variation.Regular ∧ μ.variation Set.univ ≤ C ∧
         ∀ i : Λ, (∫ᵛ t, φ i t ∂[ContinuousLinearMap.mul ℝ ℂ; μ]) = u i := by
   classical
-  refine ⟨fun h ↦ h.exists_interpolating_measure, fun h a ↦ ?_⟩
+  refine ⟨fun h ↦ h.exists_interpolating_measure,
+    fun h ↦ (familySidonBound_iff φ Λ C).2 (fun a ↦ ?_)⟩
   choose u hu hau using fun i : Λ ↦ Complex.exists_norm_eq_mul_self (a i)
   obtain ⟨μ, -, hμ, hi⟩ := h u (fun i ↦ (hu i).le)
   have hsum : μ.integralContinuousMap (Finsupp.linearCombination ℂ (fun i : Λ ↦ φ i) a) =
