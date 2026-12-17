@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Function.BoundedMeanOscillation
 public import TauCeti.Analysis.PDE.Ellipticity.Basic
 public import TauCeti.Analysis.Sobolev.Wkp.Basic
 public import TauCeti.Analysis.InnerProductSpace.PiL2
+public import TauCeti.Analysis.Sobolev.W1p.Zero
 import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.SeparatedVariables
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.Analysis.Sobolev.Wkp.Classical
@@ -23,14 +24,24 @@ import TauCeti.Analysis.Calculus.Deriv.Second
 import TauCeti.MeasureTheory.Function.Lp.Dilation
 import TauCeti.MeasureTheory.Measure.Restrict
 import Mathlib.Analysis.Calculus.BumpFunction.InnerProduct
+import TauCeti.Analysis.PDE.Regularity.Hessian.ZeroOrderShift.Density
+import TauCeti.Analysis.PDE.Regularity.Hessian.VanishingMeanOscillation.Basic
+import TauCeti.Analysis.PDE.Regularity.Hessian.HalfSpace.VanishingMeanOscillation
+import TauCeti.Analysis.Sobolev.W1p.HyperplaneReflection
+import TauCeti.Analysis.InnerProductSpace.Euclidean.HyperplaneReflection
 
 /-!
 # Agmon's extra variable for the zero-order shift
 
-This file proves the zero-order part of the `W^{2,p}` estimate with a zero-order shift for smooth
-functions with compact support, by Agmon's device of an extra variable. The estimate itself, on
-the whole space and on a half-space, is in
-`TauCeti.Analysis.PDE.Regularity.Hessian.ZeroOrderShift`.
+This file proves the zero-order part of the `W^{2,p}` estimate with a zero-order shift, by
+Agmon's device of an extra variable: for `1 < p < ∞` there are `C`, `K > 0` and `δ > 0`, depending
+on `n`, `p`, `λ` and `Λ`, such that for every uniformly elliptic coefficient field `a` on
+`ℝ^{n+1}` whose VMO modulus satisfies `η_a(16 r₀) ≤ δ` at a radius `r₀ > 0`, every
+`u ∈ W^{2,p}(ℝ^{n+1})` satisfies `μ ‖u‖ ≤ 4 C ‖∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u‖` for every `μ ≥ K r₀⁻²`
+(`TauCeti.PDE.exists_mul_norm_value_le_of_vmoModulus_le`). The same holds on every half-space
+`H = {x | c₀ < ⟪x, ν⟫}` for `u ∈ W^{2,p}(H)` vanishing on `∂H`
+(`TauCeti.PDE.exists_mul_norm_value_le_of_vmoModulus_le_of_inner_lt`). The full estimate, which
+adds the gradient and the Hessian, is in `TauCeti.Analysis.PDE.Regularity.Hessian.ZeroOrderShift`.
 
 ## The argument
 
@@ -50,6 +61,14 @@ the whole space and on a half-space, is in
   norm of `ζ`; summing the two inequalities, the terms with `‖φ‖` on the right are absorbed for
   `μ ≥ λ₀`, and `μ ‖φ‖ ≤ 4 C ‖g‖`. Rescaling the extra variable by `r₀` makes `λ₀ = K r₀⁻²`
   with `K` independent of `r₀`.
+* **A half-space.** On a half-space `H`, `v` is restricted to the half-space
+  `{y | x ∈ H}` of `ℝ^{n+2}`, whose normal is `(0, ν)`. When `φ` is odd with respect to the
+  reflection `ρ` in `∂H`, `v` is odd with respect to the reflection in the new boundary, so it
+  vanishes there (`TauCeti.W1p.restrictL_mem_w1p0Submodule_of_odd`) and the half-space estimate
+  applies to it.
+* **Density.** The bound for `C²` functions with compact support, odd ones on a half-space,
+  extends to `W^{2,p}` by `TauCeti.PDE.mul_norm_value_le_of_forall_contDiff` and
+  `TauCeti.PDE.mul_norm_value_le_of_forall_contDiff_of_inner_lt`.
 
 ## References
 
@@ -169,13 +188,11 @@ private theorem consOneCLM_mem_ellipticCLMSet {lam Lam : ℝ}
           rw [mul_assoc]; gcongr
 
 /-- The coefficient field `diag(1, a(x))` on `ℝ^{m+1} = ℝ × ℝ^m`, constant in the new variable. -/
-def extCoeff (a : EuclideanSpace ℝ (Fin m) → Matrix (Fin m) (Fin m) ℝ)
+private def extCoeff (a : EuclideanSpace ℝ (Fin m) → Matrix (Fin m) (Fin m) ℝ)
     (y : EuclideanSpace ℝ (Fin (m + 1))) : Matrix (Fin (m + 1)) (Fin (m + 1)) ℝ :=
   consOneMatrix (a ((consEquivL ℝ m).symm y).2)
 
-/-- The coefficient `diag(1, a)` is uniformly elliptic with constants `min λ 1` and `max Λ 1` when
-`a` is uniformly elliptic with constants `λ` and `Λ`. -/
-theorem uniformlyEllipticOn_extCoeff
+private theorem uniformlyEllipticOn_extCoeff
     {a : EuclideanSpace ℝ (Fin m) → Matrix (Fin m) (Fin m) ℝ} {lam Lam : ℝ}
     (hell : UniformlyEllipticOn univ a lam Lam) :
     UniformlyEllipticOn univ (extCoeff a) (min lam 1) (max Lam 1) := by
@@ -216,7 +233,7 @@ private theorem vmoModulus_extCoeff_le {a : EuclideanSpace ℝ (Fin m) → Matri
 
 /-- If the VMO modulus of `a` at a radius `r` is at most `δ / 2^{m+3}`, then that of
 `diag(1, a)` is at most `δ`. -/
-theorem vmoModulus_extCoeff_le_ofReal
+private theorem vmoModulus_extCoeff_le_ofReal
     {a : EuclideanSpace ℝ (Fin m) → Matrix (Fin m) (Fin m) ℝ}
     (ha : LocallyIntegrable (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume) {r δ : ℝ}
     (hη : vmoModulus (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume r ≤
@@ -228,7 +245,7 @@ theorem vmoModulus_extCoeff_le_ofReal
 
 /-- The operators of `diag(1, a(x))` are locally integrable when `a` is uniformly elliptic and
 its operators are locally integrable. -/
-theorem locallyIntegrable_toEuclideanCLM_extCoeff
+private theorem locallyIntegrable_toEuclideanCLM_extCoeff
     {a : EuclideanSpace ℝ (Fin m) → Matrix (Fin m) (Fin m) ℝ} {lam Lam : ℝ}
     (hell : UniformlyEllipticOn univ a lam Lam)
     (ha : LocallyIntegrable (fun x => toEuclideanCLM (𝕜 := ℝ) (a x)) volume) :
@@ -305,7 +322,7 @@ private theorem sum_extCoeff_mul_fderiv_fderiv_tensor
 
 /-- The tensor product `y ↦ φ(x) η(t)`, `y = (t, x)`, of two `C²` functions with compact support
 is a `W^{2,p}` function on `ℝ^{m+1}` whose weak Hessian is its classical one. -/
-theorem exists_wkp_tensor {φ : EuclideanSpace ℝ (Fin m) → ℝ} {η : ℝ → ℝ}
+private theorem exists_wkp_tensor {φ : EuclideanSpace ℝ (Fin m) → ℝ} {η : ℝ → ℝ}
     (hφ : ContDiff ℝ 2 φ) (hφc : HasCompactSupport φ) (hη : ContDiff ℝ 2 η)
     (hηc : HasCompactSupport η) :
     ∃ V : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (m + 1)))) ⊤ p 2,
@@ -334,7 +351,7 @@ theorem exists_wkp_tensor {φ : EuclideanSpace ℝ (Fin m) → ℝ} {η : ℝ �
 
 /-- The Calderón–Zygmund estimate `‖D²V‖ ≤ C (‖∑ᵢⱼ ãᵢⱼ ∂ᵢ∂ⱼV‖ + r₀⁻² ‖V‖)` on
 `W^{2,p}(ℝ^{m+1})` for the coefficient `ã = diag(1, a)`, the hypothesis of Agmon's argument. -/
-@[expose] def ExtCoeffEstimate (p : ℝ≥0∞) [Fact (1 ≤ p)]
+private def ExtCoeffEstimate (p : ℝ≥0∞) [Fact (1 ≤ p)]
     (a : EuclideanSpace ℝ (Fin m) → Matrix (Fin m) (Fin m) ℝ) (C r₀ : ℝ) : Prop :=
   ∀ (V : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (m + 1)))) ⊤ p 2)
     (F : Lp ℝ p ((volume : Measure (EuclideanSpace ℝ (Fin (m + 1)))).restrict
@@ -418,7 +435,7 @@ Calderón–Zygmund estimate `‖D²V‖ ≤ C (‖∑ᵢⱼ ãᵢⱼ ∂ᵢ∂�
 coefficient `ã = diag(1, a)`, then
 `‖η''‖ ‖φ‖ ≤ C (‖η‖ ‖g‖ + ‖η'' + μ η‖ ‖φ‖ + r₀⁻² ‖η‖ ‖φ‖)`, the norms of `φ` and `g` being taken
 on `S`. -/
-theorem lpNorm_iteratedDeriv_two_mul_lpNorm_le {C r₀ μ : ℝ} (hC : 0 ≤ C)
+private theorem lpNorm_iteratedDeriv_two_mul_lpNorm_le {C r₀ μ : ℝ} (hC : 0 ≤ C)
     {a : EuclideanSpace ℝ (Fin m) → Matrix (Fin m) (Fin m) ℝ}
     {S : Set (EuclideanSpace ℝ (Fin m))} (hS : MeasurableSet S)
     {S' : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin (m + 1)))}
@@ -502,9 +519,7 @@ private theorem lpNorm_iteratedDeriv_two_mul_cos_add_le {ζ : ℝ → ℝ} (hζ 
         lpNorm_sub_le hc Fact.out
     _ ≤ _ := by
         gcongr
-        · rw [show (fun t => 2 * k * (deriv ζ t * Real.sin (k * t + θ))) =
-            (2 * k) • fun t => deriv ζ t * Real.sin (k * t + θ) by
-              ext t; simp only [Pi.smul_apply, smul_eq_mul], lpNorm_const_smul]
+        · simp only [← smul_eq_mul (2 * k), ← Pi.smul_def, lpNorm_const_smul]
           simp only [nnNorm_mul, Real.nnNorm_ofNat, NNReal.coe_mul, NNReal.coe_ofNat, coe_nnNorm,
             Real.norm_eq_abs]
           gcongr
@@ -536,7 +551,7 @@ private theorem lpNorm_le_lpNorm_mul_cos_add_lpNorm_mul_cos {ζ : ℝ → ℝ} (
 `‖η''‖ A ≤ C (‖η‖ G + ‖η'' + μ η‖ A + r₀⁻² ‖η‖ A)` for every `C²` function `η` with compact
 support on `ℝ`. The Calderón–Zygmund estimate for `diag(1, a)` gives it, applied to
 `y ↦ φ(x) η(t)` (`lpNorm_iteratedDeriv_two_mul_lpNorm_le`). -/
-@[expose] def AgmonBound (p : ℝ≥0∞) (C r₀ μ A G : ℝ) : Prop :=
+private def AgmonBound (p : ℝ≥0∞) (C r₀ μ A G : ℝ) : Prop :=
   ∀ ⦃η : ℝ → ℝ⦄, ContDiff ℝ 2 η → HasCompactSupport η →
     lpNorm (iteratedDeriv 2 η) p volume * A ≤
       C * (lpNorm η p volume * G + lpNorm (fun t => iteratedDeriv 2 η t + μ * η t) p volume * A +
@@ -668,7 +683,7 @@ private theorem agmonBound_one_of_agmonBound {C r₀ μ A G : ℝ} (hr₀ : 0 < 
 /-- **Agmon's argument, at every scale.** There is `K > 0`, depending only on `p` and `C`, such
 that for every `r₀ > 0`, Agmon's hypothesis `AgmonBound p C r₀ μ A G` with `A, G ≥ 0` and
 `μ ≥ K r₀⁻²` forces `μ A ≤ 4 C G`. -/
-theorem exists_mul_le_of_agmonBound_of_mul_inv_sq_le {C : ℝ} (hC : 0 ≤ C) :
+private theorem exists_mul_le_of_agmonBound_of_mul_inv_sq_le {C : ℝ} (hC : 0 ≤ C) :
     ∃ K : ℝ, 0 < K ∧ ∀ {r₀ : ℝ}, 0 < r₀ → ∀ μ, K * (r₀ ^ 2)⁻¹ ≤ μ →
       ∀ {A G : ℝ}, 0 ≤ A → 0 ≤ G → AgmonBound p C r₀ μ A G → μ * A ≤ 4 * C * G := by
   obtain ⟨K, hK, h⟩ := exists_mul_le_of_agmonBound (p := p) hC 1
@@ -685,7 +700,7 @@ theorem exists_mul_le_of_agmonBound_of_mul_inv_sq_le {C : ℝ} (hC : 0 ≤ C) :
 `C`, such that if `r₀ > 0` and the Calderón–Zygmund estimate holds for `diag(1, a)` on
 `W^{2,p}(ℝ^{m+1})` with constants `C` and `r₀`, then every `C²` function `φ` with compact support
 on `ℝ^m` satisfies `μ ‖φ‖ ≤ 4 C ‖g‖` for `g = ∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼφ - μ φ` and every `μ ≥ K r₀⁻²`. -/
-theorem exists_mul_lpNorm_le_of_contDiff {C : ℝ} (hC : 0 ≤ C) :
+private theorem exists_mul_lpNorm_le_of_contDiff {C : ℝ} (hC : 0 ≤ C) :
     ∃ K : ℝ, 0 < K ∧ ∀ {a : EuclideanSpace ℝ (Fin m) → Matrix (Fin m) (Fin m) ℝ} {r₀ : ℝ},
       0 < r₀ → ExtCoeffEstimate p a C r₀ → ∀ μ, K * (r₀ ^ 2)⁻¹ ≤ μ →
       ∀ {φ : EuclideanSpace ℝ (Fin m) → ℝ}, ContDiff ℝ 2 φ → HasCompactSupport φ →
@@ -703,6 +718,158 @@ theorem exists_mul_lpNorm_le_of_contDiff {C : ℝ} (hC : 0 ≤ C) :
     (fun F hF => hest V F (by rwa [Measure.ae_restrict_coe_opens_top] at hF))
   simpa only [Measure.restrict_univ] using h
 end Tensor
+
+/-! ### The zero-order term on the whole space and on a half-space -/
+
+variable {n : ℕ}
+
+/-- **The zero-order term of the shifted estimate.** For `1 < p < ∞` there are `C`, `K > 0` and
+`δ > 0`, depending on `n`, `p`, `λ`, `Λ`, such that for every uniformly elliptic coefficient field
+`a` whose VMO modulus satisfies `η_a(16 r₀) ≤ δ` at a radius `r₀ > 0`, every
+`u ∈ W^{2,p}(ℝ^{n+1})` satisfies `μ ‖u‖ ≤ 4 C ‖∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u‖` for every `μ ≥ K r₀⁻²`. -/
+theorem exists_mul_norm_value_le_of_vmoModulus_le (hp : 1 < p) (hp_top : p ≠ ⊤)
+    (lam Lam : ℝ) :
+    ∃ C : ℝ≥0, ∃ K δ : ℝ, 0 < K ∧ 0 < δ ∧
+      ∀ {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {r₀ : ℝ},
+        LocallyIntegrable (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume →
+        UniformlyEllipticOn univ a lam Lam → 0 < r₀ →
+        vmoModulus (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume (16 * r₀) ≤
+          ENNReal.ofReal δ →
+      ∀ μ : ℝ, K * (r₀ ^ 2)⁻¹ ≤ μ →
+      ∀ (u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) ⊤ p 2)
+        (f : Lp ℝ p ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict
+          (⊤ : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin (n + 1)))))),
+        (∀ᵐ x, ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
+          EuclideanSpace.single j 1⟫_ℝ - μ * Wkp.value 2 u x = f x) →
+        μ * ‖Wkp.value 2 u‖ ≤ 4 * C * ‖f‖ := by
+  obtain ⟨C, δ, hδ, hC⟩ := exists_norm_iteratedGradient_le_of_sum_mul_inner_eq_of_vmoModulus_le
+    (n := n + 1) hp hp_top (min lam 1) (max Lam 1)
+  obtain ⟨K, hK, hsmooth⟩ := exists_mul_lpNorm_le_of_contDiff (p := p) (m := n + 1) C.coe_nonneg
+  refine ⟨C, K, δ / 2 ^ (n + 1 + 3), hK, by positivity,
+    fun {a r₀} hloc hell hr₀ hη μ hμ u f heq => ?_⟩
+  have hest : ExtCoeffEstimate p a C r₀ := hC (locallyIntegrable_toEuclideanCLM_extCoeff hell hloc)
+    (uniformlyEllipticOn_extCoeff hell) hr₀ (vmoModulus_extCoeff_le_ofReal hloc hη)
+  have ha : AEStronglyMeasurable a volume :=
+    aestronglyMeasurable_toEuclideanCLM_iff.1 hloc.aestronglyMeasurable
+  have h := mul_norm_value_le_of_forall_contDiff hp_top ha hell.upper_nonneg
+    (fun x i j => hell.abs_apply_le (mem_univ x) i j) (hsmooth hr₀ hest μ hμ) u
+  have hf : (fun x => Matrix.contraction (a x) (Wkp.iteratedGradient 1 u x) -
+      μ * Wkp.value 2 u x) =ᵐ[volume] f := by
+    filter_upwards [heq] with x hx
+    rw [Matrix.contraction_apply, hx]
+  rwa [lpNorm_congr_ae hf, ← Lp.norm_eq_lpNorm_of_restrict_coe_opens_top] at h
+
+section HalfSpace
+
+variable {m : ℕ}
+
+/-- **Agmon's inequality on a half-space.** Suppose the Calderón–Zygmund estimate
+`‖D²V‖ ≤ C (‖∑ᵢⱼ ãᵢⱼ ∂ᵢ∂ⱼV‖ + r₀⁻² ‖V‖)` holds for the coefficient `ã = diag(1, a)` on every
+half-space of `ℝ^{m+1}`, for every `V` vanishing on the boundary hyperplane. Let
+`H = {x | c₀ < ⟪x, ν⟫}`, let `φ` be `C²` with compact support and odd with respect to the
+reflection `ρ` in `∂H`, and let `g = ∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼφ - μ φ` on `H`. Then Agmon's hypothesis holds
+for `A = ‖φ‖_{Lᵖ(H)}` and `G = ‖g‖_{Lᵖ(H)}`: the tensor `y ↦ φ(x) η(t)` restricted to the
+half-space `{y | c₀ < ⟪y, (0, ν)⟫}` of `ℝ^{m+1}` is odd with respect to the reflection in its
+boundary, so it vanishes there. -/
+private theorem agmonBound_of_inner_lt {C r₀ μ : ℝ} (hC : 0 ≤ C) (hp_top : p ≠ ⊤)
+    {a : EuclideanSpace ℝ (Fin m) → Matrix (Fin m) (Fin m) ℝ}
+    (hest : ∀ {H' : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin (m + 1)))}
+      {ν' : EuclideanSpace ℝ (Fin (m + 1))} {c' : ℝ}, ν' ≠ 0 →
+      (∀ y, y ∈ H' ↔ c' < ⟪y, ν'⟫_ℝ) →
+      ∀ V : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (m + 1)))) H' p 2,
+        Wkp.firstOrder 1 V ∈ w1p0Submodule volume H' p →
+      ∀ F : Lp ℝ p ((volume : Measure (EuclideanSpace ℝ (Fin (m + 1)))).restrict H'),
+        (∀ᵐ y ∂volume.restrict (H' : Set (EuclideanSpace ℝ (Fin (m + 1)))),
+          ∑ i, ∑ j, extCoeff a y i j * ⟪Wkp.iteratedGradient 1 V y (EuclideanSpace.single i 1),
+            EuclideanSpace.single j 1⟫_ℝ = F y) →
+        ‖Wkp.iteratedGradient 1 V‖ ≤ C * (‖F‖ + (r₀ ^ 2)⁻¹ * ‖Wkp.value 2 V‖))
+    {H : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin m))} {ν : EuclideanSpace ℝ (Fin m)}
+    {c₀ : ℝ} (hν : ν ≠ 0) (hH : ∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ)
+    {φ : EuclideanSpace ℝ (Fin m) → ℝ} (hφ : ContDiff ℝ 2 φ) (hφc : HasCompactSupport φ)
+    (hodd : ∀ x, φ (hyperplaneReflection ν c₀ x) = -φ x)
+    {g : EuclideanSpace ℝ (Fin m) → ℝ} (hg : MemLp g p (volume.restrict H))
+    (hgeq : ∀ x ∈ H, g x = ∑ i, ∑ j, a x i j * fderiv ℝ (fderiv ℝ φ) x
+      (EuclideanSpace.single j 1) (EuclideanSpace.single i 1) - μ * φ x) :
+    AgmonBound p C r₀ μ (lpNorm φ p (volume.restrict H)) (lpNorm g p (volume.restrict H)) := by
+  intro η hη hηc
+  set ν' := consEquivL ℝ m (0, ν)
+  have hν' : ν' ≠ 0 := fun h => hν (by
+    simpa using congrArg Prod.snd ((consEquivL ℝ m).injective (h.trans (map_zero _).symm)))
+  let H' : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin (m + 1))) :=
+    ⟨{y | c₀ < ⟪y, ν'⟫_ℝ}, isOpen_lt continuous_const (continuous_id.inner continuous_const)⟩
+  have hH' : ∀ y, y ∈ H' ↔ c₀ < ⟪y, ν'⟫_ℝ := fun y => Iff.rfl
+  have hS' : (H' : Set (EuclideanSpace ℝ (Fin (m + 1)))) =
+      (fun y => ((consEquivL ℝ m).symm y).2) ⁻¹' H := Set.ext fun y => by
+    rw [SetLike.mem_coe, hH', inner_consEquivL_zero, mem_preimage, SetLike.mem_coe, hH]
+  obtain ⟨V₀, hV₀, -⟩ := exists_wkp_tensor (p := p) hφ hφc hη hηc
+  set V := Wkp.restrictL (le_top : H' ≤ ⊤) 2 V₀
+  have hV : (Wkp.value 2 V : EuclideanSpace ℝ (Fin (m + 1)) → ℝ) =ᵐ[volume.restrict H']
+      fun y => φ ((consEquivL ℝ m).symm y).2 * η ((consEquivL ℝ m).symm y).1 :=
+    (Wkp.value_restrictL_ae le_top 2 V₀).trans (ae_restrict_of_ae hV₀)
+  -- The tensor is odd with respect to the reflection in `∂H'`, so it vanishes on `∂H'`.
+  have hodd' : ∀ᵐ y, W1p.value (Wkp.lowerOrder 1 V₀) (hyperplaneReflection ν' c₀ y) =
+      -W1p.value (Wkp.lowerOrder 1 V₀) y := by
+    rw [Wkp.value_lowerOrder_one]
+    filter_upwards [hV₀, (measurePreserving_hyperplaneReflection volume ν' c₀
+      ).quasiMeasurePreserving.ae_eq_comp hV₀] with y h1 h2
+    simp only [Function.comp_apply] at h2
+    rw [h1, h2]
+    obtain ⟨z, rfl⟩ := (consEquivL ℝ m).surjective y
+    rw [hyperplaneReflection_consEquivL]
+    simp [hodd]
+  have hV0 : Wkp.firstOrder 1 V ∈ w1p0Submodule volume H' p := by
+    rw [Wkp.firstOrder_one, Wkp.lowerOrder_restrictL, Wkp.restrictL_one]
+    exact W1p.restrictL_mem_w1p0Submodule_of_odd hp_top hH' _ hodd'
+  exact lpNorm_iteratedDeriv_two_mul_lpNorm_le hC H.isOpen.measurableSet hS' hφ hφc hη hηc hg
+    hgeq V hV (hest hν' hH' V hV0)
+
+end HalfSpace
+
+/-- **The zero-order term of the shifted estimate on a half-space.** For `1 < p < ∞` there are
+`C`, `K > 0` and `δ > 0`, depending on `n`, `p`, `λ`, `Λ`, such that for every uniformly elliptic
+coefficient field `a` whose VMO modulus satisfies `η_a(16 r₀) ≤ δ` at a radius `r₀ > 0`, every
+half-space `H = {x | c₀ < ⟪x, ν⟫}` and every `u ∈ W^{2,p}(H)` vanishing on `∂H`,
+`μ ‖u‖ ≤ 4 C ‖∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu - μ u‖` for every `μ ≥ K r₀⁻²`. -/
+theorem exists_mul_norm_value_le_of_vmoModulus_le_of_inner_lt (hp : 1 < p)
+    (hp_top : p ≠ ⊤) (lam Lam : ℝ) :
+    ∃ C : ℝ≥0, ∃ K δ : ℝ, 0 < K ∧ 0 < δ ∧
+      ∀ {a : EuclideanSpace ℝ (Fin (n + 1)) → Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ} {r₀ : ℝ},
+        LocallyIntegrable (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume →
+        UniformlyEllipticOn univ a lam Lam → 0 < r₀ →
+        vmoModulus (fun x => Matrix.toEuclideanCLM (𝕜 := ℝ) (a x)) volume (16 * r₀) ≤
+          ENNReal.ofReal δ →
+      ∀ μ : ℝ, K * (r₀ ^ 2)⁻¹ ≤ μ →
+      ∀ {H : TopologicalSpace.Opens (EuclideanSpace ℝ (Fin (n + 1)))}
+        {ν : EuclideanSpace ℝ (Fin (n + 1))} {c₀ : ℝ}, ν ≠ 0 →
+      (∀ x, x ∈ H ↔ c₀ < ⟪x, ν⟫_ℝ) →
+      ∀ u : Wkp (volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))) H p 2,
+        Wkp.firstOrder 1 u ∈ w1p0Submodule volume H p →
+      ∀ f : Lp ℝ p ((volume : Measure (EuclideanSpace ℝ (Fin (n + 1)))).restrict H),
+        (∀ᵐ x ∂volume.restrict (H : Set (EuclideanSpace ℝ (Fin (n + 1)))),
+          ∑ i, ∑ j, a x i j * ⟪Wkp.iteratedGradient 1 u x (EuclideanSpace.single i 1),
+            EuclideanSpace.single j 1⟫_ℝ - μ * Wkp.value 2 u x = f x) →
+        μ * ‖Wkp.value 2 u‖ ≤ 4 * C * ‖f‖ := by
+  obtain ⟨C, δ, hδ, hC⟩ := exists_norm_iteratedGradient_le_of_vmoModulus_le_of_inner_lt
+    (n := n + 1) hp hp_top (min lam 1) (max Lam 1)
+  obtain ⟨K, hK, hshift⟩ := exists_mul_le_of_agmonBound_of_mul_inv_sq_le (p := p) C.coe_nonneg
+  refine ⟨C, K, δ / 2 ^ (n + 1 + 3), hK, by positivity,
+    fun {a r₀} hloc hell hr₀ hη μ hμ H ν c₀ hν hH u hu f heq => ?_⟩
+  have hli := locallyIntegrable_toEuclideanCLM_extCoeff hell hloc
+  have hηext := vmoModulus_extCoeff_le_ofReal hloc hη
+  have ha : AEStronglyMeasurable a volume :=
+    aestronglyMeasurable_toEuclideanCLM_iff.1 hloc.aestronglyMeasurable
+  have h := mul_norm_value_le_of_forall_contDiff_of_inner_lt hp_top ha hell.upper_nonneg
+    (fun x i j => hell.abs_apply_le (mem_univ x) i j) hν hH
+    (fun hφ hφc hodd g hg hgeq => hshift hr₀ μ hμ lpNorm_nonneg lpNorm_nonneg
+      (agmonBound_of_inner_lt C.coe_nonneg hp_top
+        (fun hν' hH' V hV F hF => hC hli (uniformlyEllipticOn_extCoeff hell) hr₀ hηext hν' hH' V hV
+          F hF)
+        hν hH hφ hφc hodd hg hgeq)) u hu
+  have hf : (fun x => Matrix.contraction (a x) (Wkp.iteratedGradient 1 u x) -
+      μ * Wkp.value 2 u x) =ᵐ[volume.restrict H] f := by
+    filter_upwards [heq] with x hx
+    rw [Matrix.contraction_apply, hx]
+  rwa [lpNorm_congr_ae hf, ← Lp.norm_eq_lpNorm_of_ae_eq .rfl] at h
 
 end PDE
 
