@@ -433,11 +433,14 @@ theorem infinityType_adelicChar :
   rw [adelicChar, HeckeCharacter.infinityType_mul, W.isSplitting.infinityType_eq,
     HeckeCharacter.infinityType_normPow]
   ext w
-  all_goals
-    try exact (InfinitePlace.not_isReal_iff_isComplex.mpr
-      (IsTotallyComplex.isComplex w.val) w.property).elim
-  all_goals
-    have hc := Φ.star_mem_iff w.val.embedding
+  · exact absurd w.property
+      (InfinitePlace.not_isReal_iff_isComplex.mpr (IsTotallyComplex.isComplex w.val))
+  · exact absurd w.property
+      (InfinitePlace.not_isReal_iff_isComplex.mpr (IsTotallyComplex.isComplex w.val))
+  · have hc := Φ.star_mem_iff w.val.embedding
+    by_cases hw : w.val.embedding ∈ Φ <;>
+      simp [ComplexEmbedding.conjugate, hw, hc]
+  · have hc := Φ.star_mem_iff w.val.embedding
     by_cases hw : w.val.embedding ∈ Φ <;>
       simp [ComplexEmbedding.conjugate, hw, hc]
 
