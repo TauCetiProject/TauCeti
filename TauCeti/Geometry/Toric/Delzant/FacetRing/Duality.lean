@@ -27,10 +27,11 @@ defines the **Poincaré pairing**
 (`TauCeti.Toric.IsDelzant.facetRingPairing`). This file proves that it is a perfect pairing over
 every commutative ring `k`, for instance `ℤ`
 (`TauCeti.Toric.IsDelzant.isPerfPair_facetRingPairing`): the facet ring of a Delzant polytope is a
-Poincaré duality algebra. This is the algebraic form of Poincaré duality for the compact oriented
-`2n`-manifold `M_Δ`, whose integral cohomology is free and concentrated in even degrees. In
-particular a class of degree `m ≤ n` whose products with all classes of degree `n - m` vanish is
-zero (`TauCeti.Toric.IsDelzant.eq_zero_of_forall_mul_eq_zero`).
+Poincaré duality algebra. In particular a class of degree `m` whose products with all classes of
+degree `n - m` vanish is zero (`TauCeti.Toric.IsDelzant.eq_zero_of_forall_mul_eq_zero`). Since the
+facet ring is the expected presentation of `H^*(M_Δ; ℤ)`, this is the algebraic counterpart of
+Poincaré duality for the compact oriented `2n`-manifold `M_Δ`; the identification of the facet ring
+with that cohomology is not proved here.
 
 **Dual bases from opposite directions.** Choose a direction `x ∈ V` on which no edge vector of `Δ`
 vanishes. The classes of the descending monomials `τ_v = ∏_{j ∈ D_x(v)} D j` of the vertices `v`
@@ -41,7 +42,7 @@ descending facets of `v` are the remaining facets through `v`
 `-x` of the vertices with `m` descending edges for `x` form a basis of the degree-`n - m` part, and
 
 * `τ_v τ'_v` is the monomial of all the facets through `v`, whose class is `pt`
-  (`TauCeti.Toric.IsDelzant.mk_descendingMonomial_mul_descendingMonomial_neg_self`);
+  (`TauCeti.Toric.IsDelzant.mk_descendingMonomial_mul_descendingMonomial_neg_eq_pointClass`);
 * if `w ≠ v` is no higher than `v`, that is `⟨w, x⟩ ≤ ⟨v, x⟩`, then the facets of `τ_v` and `τ'_w`
   form a nonface (`TauCeti.Toric.IsDelzant.isNonface_descendingFacets_union_descendingFacets_neg`),
   so `τ_v τ'_w = 0` in the facet ring
@@ -64,14 +65,14 @@ perfect (`Module.Basis.isPerfPair_of_isUnit_det`).
 ## Main results
 
 * `TauCeti.Toric.IsDelzant.facetRingPairing_eq_iff`: `⟨a, b⟩ = r` exactly when `a b = r • pt`.
-* `TauCeti.Toric.IsDelzant.card_descendingFacets_neg_add`: a vertex has `n` edges, each descending
-  for exactly one of `x` and `-x`.
-* `TauCeti.Toric.IsDelzant.mk_descendingMonomial_mul_descendingMonomial_neg_self`,
+* `TauCeti.Toric.IsDelzant.card_descendingFacets_neg_add_card_descendingFacets_eq_finrank`: a
+  vertex has `n` edges, each descending for exactly one of `x` and `-x`.
+* `TauCeti.Toric.IsDelzant.mk_descendingMonomial_mul_descendingMonomial_neg_eq_pointClass`,
   `TauCeti.Toric.IsDelzant.mk_descendingMonomial_mul_descendingMonomial_neg_eq_zero`: the products
   of the descending monomials for `x` and for `-x`.
 * `TauCeti.Toric.IsDelzant.isPerfPair_facetRingPairing`: the Poincaré pairing is perfect.
-* `TauCeti.Toric.IsDelzant.eq_zero_of_forall_mul_eq_zero`: a class of degree `m ≤ n` killed by
-  all classes of degree `n - m` vanishes.
+* `TauCeti.Toric.IsDelzant.eq_zero_of_forall_mul_eq_zero`: a class of degree `m` killed by all
+  classes of degree `n - m` vanishes.
 
 ## References
 
@@ -119,7 +120,7 @@ theorem disjoint_descendingFacets_neg
   Finset.disjoint_left.2 fun _ hj ↦ ((hΔ.mem_descendingFacets_neg_iff hi hx).1 hj).2
 
 /-- Together, the descending facets of `v` for `-x` and for `x` are the facets through `v`. -/
-theorem coe_descendingFacets_neg_union [DecidableEq ι]
+theorem coe_descendingFacets_neg_union_descendingFacets_eq_activeSet [DecidableEq ι]
     (hx : ∀ j, (hΔ.isSmoothVertex v v.property).edgeBasis hi j x ≠ 0) :
     ((hΔ.descendingFacets hi (-x) v ∪ hΔ.descendingFacets hi x v : Finset ι) : Set ι) =
       activeSet (facetPairing i u) c v := by
@@ -133,25 +134,25 @@ theorem coe_descendingFacets_neg_union [DecidableEq ι]
 /-- **Each edge descends for exactly one of `x` and `-x`.** For a direction `x` on which no edge
 vector at `v` vanishes, the numbers of descending edges of `v` for `-x` and for `x` add up to the
 rank. -/
-theorem card_descendingFacets_neg_add
+theorem card_descendingFacets_neg_add_card_descendingFacets_eq_finrank
     (hx : ∀ j, (hΔ.isSmoothVertex v v.property).edgeBasis hi j x ≠ 0) :
     (hΔ.descendingFacets hi (-x) v).card + (hΔ.descendingFacets hi x v).card =
       Module.finrank ℤ N := by
   classical
   rw [← Finset.card_union_of_disjoint (hΔ.disjoint_descendingFacets_neg hi hx),
     ← (hΔ.isSmoothVertex v v.property).ncard_activeSet,
-    ← hΔ.coe_descendingFacets_neg_union hi hx, Set.ncard_coe_finset]
+    ← hΔ.coe_descendingFacets_neg_union_descendingFacets_eq_activeSet hi hx, Set.ncard_coe_finset]
 
 /-- **The product of the descending monomials of a vertex for `x` and for `-x` is the point
 class.** It is the monomial of all the facets through the vertex. -/
-theorem mk_descendingMonomial_mul_descendingMonomial_neg_self
+theorem mk_descendingMonomial_mul_descendingMonomial_neg_eq_pointClass
     (hx : ∀ j, (hΔ.isSmoothVertex v v.property).edgeBasis hi j x ≠ 0) :
     Ideal.Quotient.mk (facetIdeal i u c k)
         (hΔ.descendingMonomial k hi x v * hΔ.descendingMonomial k hi (-x) v) =
       hΔ.pointClass k hi := by
   classical
   rw [← hΔ.mk_activeMonomial_eq_pointClass hi v,
-    activeMonomial_eq_prod (hΔ.coe_descendingFacets_neg_union hi hx),
+    activeMonomial_eq_prod (hΔ.coe_descendingFacets_neg_union_descendingFacets_eq_activeSet hi hx),
     Finset.prod_union (hΔ.disjoint_descendingFacets_neg hi hx), descendingMonomial_def,
     descendingMonomial_def, mul_comm]
 
@@ -262,6 +263,7 @@ theorem facetRingPairing_eq_iff {m m' : ℕ} (h : m + m' = Module.finrank ℤ N)
 
 /-- The product of a class of degree `m` and a class of degree `m'` is their Poincaré pairing
 times the point class. -/
+@[simp]
 theorem facetRingPairing_smul_pointClass {m m' : ℕ} (h : m + m' = Module.finrank ℤ N)
     (a : facetRingHomogeneousSubmodule i u c k m) (b : facetRingHomogeneousSubmodule i u c k m') :
     hΔ.facetRingPairing k hi h a b • hΔ.pointClass k hi = (a : FacetRing i u c k) * b :=
@@ -272,9 +274,7 @@ theorem facetRingPairing_smul_pointClass {m m' : ℕ} (h : m + m' = Module.finra
 variable (k) in
 /-- **Poincaré duality for the facet ring.** For a Delzant polytope and `m + m' = rank N`, the
 Poincaré pairing of the degree-`m` and the degree-`m'` parts of the facet ring is perfect, over
-every commutative ring `k`. In the basis of descending monomials for a generic direction `x` and
-the basis of descending monomials for `-x`, its Gram matrix is block triangular with identity
-diagonal blocks when the vertices are ordered by their height. -/
+every commutative ring `k`. -/
 instance isPerfPair_facetRingPairing {m m' : ℕ} (h : m + m' = Module.finrank ℤ N) :
     (hΔ.facetRingPairing k hi h).IsPerfPair := by
   classical
@@ -291,7 +291,7 @@ instance isPerfPair_facetRingPairing {m m' : ℕ} (h : m + m' = Module.finrank �
       {v : (facetPolyhedron i u c).extremePoints ℝ //
         (hΔ.descendingFacets hi (-x) v).card = m'} :=
     Equiv.subtypeEquivRight fun v ↦ by
-      have := hΔ.card_descendingFacets_neg_add hi (hx v v.property)
+      have := hΔ.card_descendingFacets_neg_add_card_descendingFacets_eq_finrank hi (hx v v.property)
       omega
   let b := hΔ.facetRingHomogeneousBasis k hi hx m
   let b' := (hΔ.facetRingHomogeneousBasis k hi hx' m').reindex e.symm
@@ -305,7 +305,8 @@ instance isPerfPair_facetRingPairing {m m' : ℕ} (h : m + m' = Module.finrank �
       Equiv.symm_symm, Function.comp_apply, Equiv.subtypeEquivRight_apply_coe]
   have hdiag (v) : G v v = 1 := by
     rw [← sub_eq_zero, ← hΔ.smul_pointClass_eq_zero_iff (k := k) hi, sub_smul, hG, one_smul,
-      hΔ.mk_descendingMonomial_mul_descendingMonomial_neg_self hi (hx _ v.val.property), sub_self]
+      hΔ.mk_descendingMonomial_mul_descendingMonomial_neg_eq_pointClass hi (hx _ v.val.property),
+      sub_self]
   have hzero {v w : {v : (facetPolyhedron i u c).extremePoints ℝ //
       (hΔ.descendingFacets hi x v).card = m}} (hne : w ≠ v)
       (hle : (w.val : StrongDual ℝ V) x ≤ (v.val : StrongDual ℝ V) x) : G v w = 0 := by
@@ -329,13 +330,17 @@ instance isPerfPair_facetRingPairing {m m' : ℕ} (h : m + m' = Module.finrank �
 
 include hΔ hi in
 /-- **A class killed by all complementary classes vanishes.** In the facet ring of a Delzant
-polytope, a class of degree `m ≤ rank N` whose products with all classes of degree `rank N - m`
-vanish is zero. -/
-theorem eq_zero_of_forall_mul_eq_zero {m : ℕ} (hm : m ≤ Module.finrank ℤ N)
-    {a : FacetRing i u c k}
+polytope, a class of degree `m` whose products with all classes of degree `rank N - m` vanish is
+zero. -/
+theorem eq_zero_of_forall_mul_eq_zero {m : ℕ} {a : FacetRing i u c k}
     (ha : a ∈ facetRingHomogeneousSubmodule i u c k m)
     (h : ∀ b ∈ facetRingHomogeneousSubmodule i u c k (Module.finrank ℤ N - m), a * b = 0) :
     a = 0 := by
+  -- Above the top degree, `rank N - m = 0` and `a = a * 1` is already a complementary product.
+  by_cases hm : m ≤ Module.finrank ℤ N
+  swap
+  · rw [Nat.sub_eq_zero_of_le (Nat.le_of_not_le hm)] at h
+    simpa using h 1 SetLike.GradedOne.one_mem
   have hmm : m + (Module.finrank ℤ N - m) = Module.finrank ℤ N := Nat.add_sub_cancel' hm
   have hsep := (inferInstance : (hΔ.facetRingPairing k hi hmm).IsPerfPair).separatingLeft
   refine congrArg Subtype.val (hsep ⟨a, ha⟩ fun b ↦ ?_)
