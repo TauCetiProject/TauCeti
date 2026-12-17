@@ -7,8 +7,9 @@ module
 
 public import TauCeti.Topology.Algebra.GroupAction.Transitive
 public import Mathlib.Topology.Maps.Proper.Basic
-public import Mathlib.Topology.Algebra.ProperAction.Basic
-import Mathlib.Topology.Baire.LocallyCompactRegular
+import Mathlib.Topology.Algebra.ProperAction.Basic
+import TauCeti.Algebra.GroupAction.DiagonalOrbits
+import TauCeti.Topology.Algebra.GroupAction.LocallyClosedOrbit
 import TauCeti.Topology.DiscreteSubset
 
 /-!
@@ -37,36 +38,6 @@ namespace TauCeti
 
 variable {G X Y : Type*} [Group G] [MulAction G X] [MulAction G Y]
 
-/-- Above a translate of `x`, translate the second coordinate back to the fiber at `x`. -/
-theorem mem_orbit_prod_iff (x : X) (y z : Y) (g : G) :
-    (g • x, z) ∈ orbit G (x, y) ↔ g⁻¹ • z ∈ orbit (stabilizer G x) y := by
-  constructor
-  · rintro ⟨b, hb⟩
-    change (b • x, b • y) = (g • x, z) at hb
-    obtain ⟨hx, hy⟩ := Prod.mk.inj hb
-    have hm : g⁻¹ * b ∈ stabilizer G x := by
-      rw [mem_stabilizer_iff, mul_smul, hx, inv_smul_smul]
-    refine ⟨⟨g⁻¹ * b, hm⟩, ?_⟩
-    change (g⁻¹ * b) • y = g⁻¹ • z
-    rw [mul_smul, hy]
-  · rintro ⟨b, hb⟩
-    change b • y = g⁻¹ • z at hb
-    rw [Subgroup.smul_def] at hb
-    refine ⟨g * b.val, Prod.ext ?_ ?_⟩
-    · change (g * b.val) • x = g • x
-      rw [mul_smul, mem_stabilizer_iff.mp b.property]
-    · change (g * b.val) • y = z
-      rw [mul_smul, hb, smul_inv_smul]
-
-/-- At the identity coset the common stabilizer is the subgroup of
-elements of `Γ` that fix `y`. -/
-theorem stabilizer_mk_one_prod (Γ : Subgroup G) (y : Y) :
-    stabilizer G (((1 : G) : G ⧸ Γ), y) = Γ ⊓ stabilizer G y := by
-  ext g
-  change (g • ((1 : G) : G ⧸ Γ), g • y) = (((1 : G) : G ⧸ Γ), y) ↔
-    g ∈ Γ ∧ g ∈ stabilizer G y
-  rw [Prod.mk.injEq, ← mem_stabilizer_iff, stabilizer_quotient, mem_stabilizer_iff]
-
 variable [TopologicalSpace G] [IsTopologicalGroup G] [TopologicalSpace X]
   [TopologicalSpace Y] [ContinuousSMul G Y]
 
@@ -79,14 +50,15 @@ theorem isClosed_orbit_prod_iff (x : X) (y : Y)
   · intro h
     have he : orbit (stabilizer G x) y = (fun z ↦ (x, z)) ⁻¹' orbit G (x, y) := by
       ext z
-      simpa only [mem_preimage, one_smul, inv_one] using (mem_orbit_prod_iff x y z (1 : G)).symm
+      simpa only [mem_preimage, one_smul, inv_one] using
+        (TauCeti.MulAction.mem_orbit_prod_iff x y z (1 : G)).symm
     rw [he]
     exact h.preimage (continuous_const.prodMk continuous_id)
   · intro h
     have he : Prod.map (fun g : G ↦ g • x) (id : Y → Y) ⁻¹' orbit G (x, y) =
         (fun p : G × Y ↦ p.1⁻¹ • p.2) ⁻¹' orbit (stabilizer G x) y := by
       ext ⟨g, z⟩
-      exact mem_orbit_prod_iff x y z g
+      exact TauCeti.MulAction.mem_orbit_prod_iff x y z g
     apply (hq.prodMap (IsOpenQuotientMap.id (X := Y))).isQuotientMap.isClosed_preimage.mp
     rw [he]
     exact h.preimage (continuous_fst.inv.smul continuous_snd)
@@ -103,10 +75,9 @@ theorem isClosed_smul_setOf_smul_mem_of_isCompact (x : X) (y : Y)
     ext z
     constructor
     · rintro ⟨g, hg, rfl⟩
-      exact ⟨(⟨g • x, hg⟩, g • y), ⟨g, rfl⟩, rfl⟩
+      exact ⟨(⟨g • x, hg⟩, g • y), ⟨g, Prod.smul_mk g x y⟩, rfl⟩
     · rintro ⟨⟨b, w⟩, ⟨g, hg⟩, rfl⟩
-      change (g • x, g • y) = (b.val, w) at hg
-      obtain ⟨hx, hy⟩ := Prod.mk.inj hg
+      obtain ⟨hx, hy⟩ := Prod.mk.inj ((Prod.smul_mk g x y).symm.trans hg)
       exact ⟨g, hx.symm ▸ b.property, hy⟩
   rw [he]
   exact isClosedMap_snd_of_compactSpace _
@@ -115,22 +86,6 @@ theorem isClosed_smul_setOf_smul_mem_of_isCompact (x : X) (y : Y)
 
 variable [SigmaCompactSpace G] [T2Space X] [LocallyCompactSpace X] [ContinuousSMul G X]
 
-/-- For a closed orbit the map from its stabilizer quotient is a closed embedding.
-The action on the ambient space need not be proper. -/
-theorem isClosedEmbedding_ofQuotientStabilizer_of_isClosed_orbit (x : X)
-    (h : IsClosed (orbit G x)) : IsClosedEmbedding (ofQuotientStabilizer G x) := by
-  have : LocallyCompactSpace (orbit G x) := h.locallyCompactSpace
-  have : ContinuousSMul G (orbit G x) :=
-    IsInducing.subtypeVal.continuousSMul (M := G) continuous_id fun {_ _} ↦ orbit.coe_smul
-  let b : orbit G x := ⟨x, mem_orbit_self x⟩
-  let e := (orbitEquivQuotientStabilizer G x).symm
-  have hc : Continuous e := continuous_induced_rng.mpr
-    (continuous_ofQuotientStabilizer G x (continuous_id.smul continuous_const))
-  have ho : IsOpenMap e := by
-    apply QuotientGroup.isOpenQuotientMap_mk.isOpenMap_iff.mpr
-    exact isOpenMap_smul_of_sigmaCompact (G := G) b
-  exact h.isClosedEmbedding_subtypeVal.comp (e.toHomeomorphOfContinuousOpen hc ho).isClosedEmbedding
-
 variable [IsPretransitive G X] [LocallyCompactSpace Y] [T2Space Y]
 
 /-- The quotient by the common stabilizer maps properly to the product
@@ -138,14 +93,13 @@ exactly when the stabilizer of the first point has closed orbit at the second. -
 theorem isProperMap_ofQuotientStabilizer_prod_iff (x : X) (y : Y) :
     IsProperMap (ofQuotientStabilizer G (x, y)) ↔ IsClosed (orbit (stabilizer G x) y) := by
   rw [← isClosed_orbit_prod_iff x y (isOpenQuotientMap_smul_of_sigmaCompact G x)]
-  constructor
-  · intro h
-    have he : range (ofQuotientStabilizer G (x, y)) = orbit G (x, y) := by
-      refine Subset.antisymm (range_subset_iff.mpr (ofQuotientStabilizer_mem_orbit G _)) ?_
-      rintro _ ⟨g, rfl⟩
-      exact ⟨QuotientGroup.mk g, ofQuotientStabilizer_mk _ _ g⟩
-    exact he ▸ h.isClosed_range
-  · exact fun h ↦ (isClosedEmbedding_ofQuotientStabilizer_of_isClosed_orbit _ h).isProperMap
+  have he : range (ofQuotientStabilizer G (x, y)) = orbit G (x, y) := by
+    rw [range_eq_orbit (ofQuotientStabilizer_smul G (x, y)), ofQuotientStabilizer_mk, one_smul]
+  rw [← he]
+  refine ⟨fun h ↦ h.isClosed_range, fun h ↦ ?_⟩
+  have emb := isEmbedding_of_isLocallyClosed_range (injective_ofQuotientStabilizer G (x, y))
+    (ofQuotientStabilizer_smul G (x, y)) h.isLocallyClosed
+  exact IsClosedEmbedding.isProperMap ⟨emb, h⟩
 
 /-- Finiteness in each compact set gives a closed discrete stabilizer orbit
 and a proper map from the common stabilizer quotient. -/
@@ -160,7 +114,8 @@ theorem isDiscrete_and_isProperMap_of_finite_inter_orbit_stabilizer (x : X) (y :
 
 /-- For a closed subgroup `Γ`, local finiteness of `Γ • y` gives
 properness of the map induced by `g ↦ (gΓ, g • y)`. -/
-theorem isProperMap_ofQuotientStabilizer_mk_one_prod [LocallyCompactSpace G]
+theorem isClosed_and_isDiscrete_and_isProperMap_ofQuotientStabilizer_mk_one_prod
+    [LocallyCompactSpace G]
     (Γ : Subgroup G) [IsClosed (Γ : Set G)] (y : Y)
     (hf : ∀ K : Set Y, IsCompact K → (orbit Γ y ∩ K).Finite) :
     IsClosed (orbit Γ y) ∧ IsDiscrete (orbit Γ y) ∧
