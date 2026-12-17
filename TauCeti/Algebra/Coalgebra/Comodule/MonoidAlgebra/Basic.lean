@@ -247,7 +247,7 @@ theorem weightProj_apply (g : G) (v : V) :
         (coact (R := R) (C := MonoidAlgebra R G) v) :=
   by rw [weightProj, coactComponent_apply]
 
-/-- The weight components of a comodule over `R[G]`, read off its coaction as a finitely supported
+/-- The coaction of a comodule over `R[G]`, read off its coaction as a finitely supported
 family. -/
 noncomputable def weightDecomposition : V →ₗ[R] (G →₀ V) :=
   (tensorCoeffEquiv R G V).toLinearMap ∘ₗ coact (R := R) (C := MonoidAlgebra R G) (M := V)
@@ -299,7 +299,8 @@ private theorem totalSum_comp_tensorCoeffEquiv :
 
 variable [Comodule R (MonoidAlgebra R G) V]
 
-/-- **The weight components of a vector sum to it.** This is the counit axiom of the coaction. -/
+/-- **Adding up the weight components of a vector gives the vector back.** This is the counit
+axiom of the coaction. -/
 theorem weightDecomposition_sum (v : V) :
     (weightDecomposition R G V v).sum (fun _ w => w) = v := by
   classical
@@ -322,11 +323,9 @@ theorem eq_of_forall_rTensor_weightProj_eq {N : Type*} [AddCommMonoid N] [Module
   -- The components of the decomposition of a tensor are its images under the projections.
   have hcomp (g : G) : Finsupp.lapply g ∘ₗ weightDecomposition R G V = weightProj R G V g :=
     LinearMap.ext fun v ↦ weightDecomposition_apply v g
-  refine hinj ((TensorProduct.rid R V).injective ?_) <;> first
-    | exact (TensorProduct.finsuppLeft R R V N G).injective (Finsupp.ext fun g ↦ by
-        rw [TensorProduct.finsuppLeft_apply, TensorProduct.finsuppLeft_apply,
-          ← LinearMap.rTensor_comp_apply, ← LinearMap.rTensor_comp_apply, hcomp, h])
-    | skip
+  refine hinj ((TensorProduct.finsuppLeft R R V N G).injective (Finsupp.ext fun g ↦ ?_))
+  rw [TensorProduct.finsuppLeft_apply, TensorProduct.finsuppLeft_apply,
+    ← LinearMap.rTensor_comp_apply, ← LinearMap.rTensor_comp_apply, hcomp, h]
 
 end Counit
 
@@ -339,7 +338,7 @@ variable {R G V}
 /-- Composed with the comultiplication of `R[G]`, the pair of coefficient maps at equal indices is
 a single coefficient map: the elements `single g 1` are group-like. -/
 private theorem coeff_comp_tensorComponent_comp_comul_self (g : G) :
-    monoidCoeff R G g ∘ₗ _root_.LinearMap.tensorComponent (R := R) (M := V) (monoidCoeff R G g) ∘ₗ
+    monoidCoeff R G g ∘ₗ _root_.LinearMap.tensorComponent (monoidCoeff R G g) ∘ₗ
         Coalgebra.comul (R := R) (A := MonoidAlgebra R G) = monoidCoeff R G g := by
   classical
   exact LinearMap.ext fun a ↦ by simp
@@ -347,7 +346,7 @@ private theorem coeff_comp_tensorComponent_comp_comul_self (g : G) :
 /-- Composed with the comultiplication of `R[G]`, the pair of coefficient maps at distinct indices
 vanishes. -/
 private theorem coeff_comp_tensorComponent_comp_comul_of_ne {h g : G} (hne : h ≠ g) :
-    monoidCoeff R G h ∘ₗ _root_.LinearMap.tensorComponent (R := R) (M := V) (monoidCoeff R G g) ∘ₗ
+    monoidCoeff R G h ∘ₗ _root_.LinearMap.tensorComponent (monoidCoeff R G g) ∘ₗ
         Coalgebra.comul (R := R) (A := MonoidAlgebra R G) = 0 := by
   classical
   exact LinearMap.ext fun a ↦ by simp [hne]
@@ -370,10 +369,11 @@ variable [Comodule R (MonoidAlgebra R G) V]
 @[simp]
 theorem weightProj_weightProj_self (g : G) (v : V) :
     weightProj R G V g (weightProj R G V g v) = weightProj R G V g v := by
-  simp only [weightProj, coactComponent_coactComponent,
+  simp only [weightProj, weightProj_apply, coactComponent_coactComponent,
     coeff_comp_tensorComponent_comp_comul_self]
 
 /-- **The weight projections at distinct indices are orthogonal.** -/
+@[simp]
 theorem weightProj_weightProj_of_ne {h g : G} (hne : h ≠ g) (v : V) :
     weightProj R G V h (weightProj R G V g v) = 0 := by
   rw [weightProj, weightProj, coactComponent_coactComponent,
@@ -428,10 +428,10 @@ theorem weightProj_mem_weightSpace (g : G) (v : V) :
       Finsupp.single g (weightProj R G V g v) := by
     refine Finsupp.ext fun h => ?_
     rw [weightDecomposition_apply]
-    by_cases hh : h = g
+    by_cases hh : g = h
     · subst hh
       simp
-    · simp [hh, weightProj_weightProj_of_ne (Ne.symm hh)]
+    · simp [hh, weightProj_weightProj_of_ne (Ne.symm hh) hw]
   rw [mem_weightSpace, coact_eq_symm_weightDecomposition, hsingle,
     tensorCoeffEquiv_symm_single]
 
@@ -567,9 +567,9 @@ theorem map_weightProj (f : Hom R (MonoidAlgebra R G) V W) (g : G) (v : V) :
     f (weightProj R G V g v) = weightProj R G W g (f v) := by
   rw [weightProj_apply, weightProj_apply]
   calc
-    f (_root_.LinearMap.tensorComponent (R := R) (M := V) (monoidCoeff R G g)
+    f (_root_.LinearMap.tensorComponent (monoidCoeff R G g)
         (coact (R := R) (C := MonoidAlgebra R G) v)) =
-      _root_.LinearMap.tensorComponent (R := R) (M := W) (monoidCoeff R G g)
+      _root_.LinearMap.tensorComponent (monoidCoeff R G g)
         (TensorProduct.map f.toLinearMap LinearMap.id
           (coact (R := R) (C := MonoidAlgebra R G) v)) := by
             rw [← Hom.coe_toLinearMap f]
@@ -615,8 +615,11 @@ that of its target.** The morphism commutes with the weight projections, so a we
 target is the image of the weight component of any of its preimages. -/
 theorem weightSpace_eq_map_of_surjective (f : Hom R (MonoidAlgebra R G) V W)
     (hf : Function.Surjective f) (g : G) :
-    weightSpace R G V g = (weightSpace R G V g) :=
-  rfl
+    weightSpace R G W g = (weightSpace R G V g).map f.toLinearMap := by
+  refine le_antisymm (fun w hw ↦ ?_) (f.map_weightSpace_le g)
+  obtain ⟨v, rfl⟩ := hf w
+  refine ⟨weightProj R G V g v, weightProj_mem_weightSpace g v, ?_⟩
+  rw [Hom.coe_toLinearMap, f.map_weightProj, weightProj_of_mem hw]
 
 end Hom
 
@@ -632,7 +635,7 @@ theorem weightProj_mem_subcomodule (N : Subcomodule R (MonoidAlgebra R G) V)
   rw [← hmap']
   exact (weightProj R G N g (⟨v, hv⟩ : N)).property
 
-/-- The weight submodule of a subcomodule, with its inherited coaction, is the trace on it of
+/-- The `g`-weight submodule of a subcomodule, with its inherited coaction, is the trace on it of
 the `g`-weight submodule of the ambient comodule. -/
 @[simp]
 theorem weightSpace_subcomodule (N : Subcomodule R (MonoidAlgebra R G) V) (g : G) :
@@ -655,7 +658,7 @@ theorem _root_.Submodule.coact_mem_range_iff_eq_iSup_inf_weightSpace (N : Submod
     let _ : Comodule R (MonoidAlgebra R G) N' := Subcomodule.instComodule N'
     have h := congrArg (Submodule.map (SMulMemClass.subtype N')) (iSup_weightSpace_eq_top R G N')
     simp only [weightSpace_subcomodule, Submodule.map_iSup, Submodule.map_comap_eq,
-      Submodule.map_top, ← Subcomodule.subtype_toLinearMap, Submodule.range_subtype_toLinearMap,
+      Submodule.map_top, ← Subcomodule.subtype_toLinearMap, Subcomodule.range_subtype_toLinearMap,
       Subcomodule.toSubmodule_carrier, Subcomodule.ofSubmodule_carrier, N'] at h
     exact h.symm
   · intro hN v hv
@@ -736,41 +739,43 @@ theorem tmul_mem_weightSpace_tensor {g h : G} {v : V} {w : W}
 
 variable (R G V W)
 
-/-- The tensor weight space of weight `g` is the sum over pairs of weights with product `g`. -/
+/-- The `g`-weight space of a tensor product is the sum of the submodules spanned by
+pure tensors of weights `h` and `k` with `h * k = g`. -/
 theorem weightSpace_tensor_eq_iSup_mul (g : G) :
     weightSpace R G (V ⊗[R] W) g =
       ⨆ (h k : G) (_ : h * k = g),
-        Submodule.map₂ (TensorProduct.mk R V W) (weightSpace R G V h) (weightSpace R G W k) := by
+        Submodule.map₂ (TensorProduct.mk R V W)
+          (weightSpace R G V h) (weightSpace R G W k) := by
   classical
-  let F := fun j : G ↦ ⨆ (p : G × G) (_ : p.fst * p.snd = j),
-    Submodule.map₂ (TensorProduct.mk R V W)
-      (weightSpace R G V p.fst) (weightSpace R G W p.snd)
-  have hF : DirectSum.IsInternal F :=
+  let P : G → Submodule R (V ⊗[R] W) := fun j ↦
+    ⨆ p : G × G, ⨆ _ : p.fst * p.snd = j,
+      Submodule.map₂ (TensorProduct.mk R V W)
+        (weightSpace R G V p.fst) (weightSpace R G W p.snd)
+  have hP : DirectSum.IsInternal P :=
     (DirectSum.IsInternal.tensorProduct (weightSpace R G V) (weightSpace R G W)
       (isInternal_weightSpace R G V) (isInternal_weightSpace R G W)).iSup_fiber
         (fun p ↦ p.fst * p.snd)
-  letI := hF.chooseDecomposition
+  letI := hP.chooseDecomposition
   letI := (isInternal_weightSpace R G (V ⊗[R] W)).chooseDecomposition
-  have hle (j : G) : F j ≤ weightSpace R G (V ⊗[R] W) j := by
+  have hle (j : G) : P j ≤ weightSpace R G (V ⊗[R] W) j := by
     refine iSup_le fun p ↦ iSup_le fun hp ↦ ?_
     rw [← hp]
     exact Submodule.map₂_le.mpr fun _ hv _ hw ↦ tmul_mem_weightSpace_tensor hv hw
-  have heq := DirectSum.Decomposition.eq_of_subset F (weightSpace R G (V ⊗[R] W))
+  have heq := DirectSum.Decomposition.eq_of_subset P (weightSpace R G (V ⊗[R] W))
     (fun j _ hx ↦ hle j hx)
-  rw [← heq]
-  dsimp only [F]
-  rw [iSup_prod]
+  simpa only [P, iSup_prod] using (congrFun heq g).symm
 
 end Tensor
 
-section GroupTensor
+section TensorGroup
 
 variable [Group G] [Comodule R (MonoidAlgebra R G) V]
 variable (W : Type*) [AddCommMonoid W] [Module R W] [Comodule R (MonoidAlgebra R G) W]
 
 attribute [local instance] Comodule.tensor
 
-/-- For a group, the first weight `h` determines the second weight `h⁻¹ * g`. -/
+/-- For a group, the `g`-weight space of a tensor product is the sum over weights `h`
+of the submodules spanned by pure tensors of weights `h` and `h⁻¹ * g`. -/
 theorem weightSpace_tensor_eq_iSup (g : G) :
     weightSpace R G (V ⊗[R] W) g =
       ⨆ h : G, Submodule.map₂ (TensorProduct.mk R V W)
@@ -778,7 +783,7 @@ theorem weightSpace_tensor_eq_iSup (g : G) :
   rw [weightSpace_tensor_eq_iSup_mul]
   simp only [← eq_inv_mul_iff_mul_eq, iSup_iSup_eq_left]
 
-end GroupTensor
+end TensorGroup
 
 section MatrixCoefficient
 
@@ -789,7 +794,7 @@ variable {R G V}
 /-- The matrix coefficients of a vector of weight `g` are multiples of `g`. -/
 theorem matrixCoefficient_of_mem_weightSpace {g : G} {v : V} (hv : v ∈ weightSpace R G V g)
     (φ : Module.Dual R V) :
-    matrixCoefficient (C := MonoidAlgebra R G) φ v = MonoidAlgebra.single g (1 : R) := by
+    matrixCoefficient (C := MonoidAlgebra R G) φ v = MonoidAlgebra.single g (φ v) := by
   rw [matrixCoefficient_def, mem_weightSpace.mp hv]
   simp
 
@@ -824,7 +829,7 @@ theorem _root_.Module.Basis.comoduleWeightSpace_eq_span (g : G) :
   · rw [← weightProj_of_mem hv, ← b.linearCombination_repr v, Finsupp.linearCombination_apply,
       Finsupp.sum, map_sum]
     refine Submodule.sum_mem _ fun i _ ↦ ?_
-    rw [map_smul]
+    rw [weightDecomposition_apply]
     refine Submodule.smul_mem _ _ ?_
     by_cases hi : wt i = g
     · rw [← hi, weightProj_of_mem (hb i)]
@@ -852,7 +857,7 @@ theorem exists_basis_mem_weightSpace [FiniteDimensional k V] :
     (isInternal_weightSpace k G V).collectedBasis_mem _⟩
 
 /-- **Weight multiplicities count weight basis vectors.** In a basis of weight vectors, the
-dimension of the `g`-weight space is the number of basis vectors of that weight. -/
+dimension of the `g`-weight space is the number of basis vectors of weight `g`. -/
 theorem _root_.Module.Basis.finrank_comoduleWeightSpace_eq_card {ι : Type*}
     (b : Basis ι k V) (wt : ι → G) (hb : ∀ i, b i ∈ weightSpace k G V (wt i)) (g : G) :
     finrank k (weightSpace k G V g) = Nat.card {i // wt i = g} := by
