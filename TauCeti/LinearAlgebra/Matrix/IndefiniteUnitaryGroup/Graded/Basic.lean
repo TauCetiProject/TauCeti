@@ -459,7 +459,7 @@ theorem gradedGram_mul_apply_inr [Fintype X] [NonAssocRing R] (N : R) {m : Type*
   simp [Matrix.mul_apply, Fintype.sum_sum_type]
 
 /-- Multiplying a vector on the right by `gradedGram X s N` scales and reverses its string. -/
-theorem vecMul_gradedGram_apply_sumMap_rev [Fintype X] [NonAssocRing R] (N : R)
+theorem vecMul_gradedGram_apply [Fintype X] [NonAssocRing R] (N : R)
     (a : X ⊕ Fin s → R) (l : X ⊕ Fin s) :
     (a ᵥ* gradedGram X s N) l =
       a (Sum.map id Fin.rev l) * gradedGram X s N (Sum.map id Fin.rev l) l := by
@@ -469,14 +469,14 @@ theorem vecMul_gradedGram_apply_sumMap_rev [Fintype X] [NonAssocRing R] (N : R)
 
 /-- Multiplying a matrix on the right by `gradedGram X s N` scales and reverses its string
 columns. -/
-theorem mul_gradedGram_apply_sumMap_rev [Fintype X] [NonAssocRing R] (N : R) {m : Type*}
+theorem mul_gradedGram_apply [Fintype X] [NonAssocRing R] (N : R) {m : Type*}
     (M : Matrix m (X ⊕ Fin s) R) (i : m) (k : X ⊕ Fin s) :
     (M * gradedGram X s N) i k =
       M i (Sum.map id Fin.rev k) * gradedGram X s N (Sum.map id Fin.rev k) k := by
-  rw [Matrix.mul_apply, ← vecMul_apply_eq_sum, vecMul_gradedGram_apply_sumMap_rev]
+  rw [Matrix.mul_apply, ← vecMul_apply_eq_sum, vecMul_gradedGram_apply]
 
 /-- Applying `gradedGram X s N` to a vector scales and reverses its string. -/
-theorem gradedGram_mulVec_apply_sumMap_rev [Fintype X] [NonAssocRing R] (N : R)
+theorem gradedGram_mulVec_apply [Fintype X] [NonAssocRing R] (N : R)
     (a : X ⊕ Fin s → R) (k : X ⊕ Fin s) :
     (gradedGram X s N *ᵥ a) k =
       gradedGram X s N k (Sum.map id Fin.rev k) * a (Sum.map id Fin.rev k) := by
@@ -552,7 +552,7 @@ theorem isUnit_gradedGram_apply_sumMap_rev [CommRing R] {N : R}
   have h2 : ((gradedGram X s N)⁻¹ * gradedGram X s N) k k =
       (gradedGram X s N)⁻¹ k (Sum.map id Fin.rev k) *
         gradedGram X s N (Sum.map id Fin.rev k) k :=
-    mul_gradedGram_apply_sumMap_rev N (gradedGram X s N)⁻¹ k k
+    mul_gradedGram_apply N (gradedGram X s N)⁻¹ k k
   exact isUnit_of_mul_isUnit_right ((h2.symm.trans h1) ▸ isUnit_one)
 
 /-- The inverse graded Gram matrix has zero entries between grades that are not opposite. -/

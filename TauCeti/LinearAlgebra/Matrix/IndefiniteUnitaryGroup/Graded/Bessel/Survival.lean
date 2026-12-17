@@ -127,7 +127,7 @@ private theorem mul_siegelTransvection_sub_one_apply_eq_zero
     by_cases hl : (star v ᵥ* gradedGram X (s + 1) N) l = 0
     · rw [hl, mul_zero]
     · have hvl : v (Sum.map id Fin.rev l) ≠ 0 := fun h ↦ by
-        rw [vecMul_gradedGram_apply_sumMap_rev] at hl; exact hl (by simp [h])
+        rw [vecMul_gradedGram_apply] at hl; exact hl (by simp [h])
       have hge := not_lt.1 (mt (hv _) hvl)
       rw [gradedGrade_sumMap_rev] at hge
       have hwcol : w p (Sum.map id Fin.rev k) = 0 :=
@@ -137,7 +137,7 @@ private theorem mul_siegelTransvection_sub_one_apply_eq_zero
   have h2 : (w *ᵥ v) p * (star x ᵥ* gradedGram X (s + 1) N) l = 0 := by
     by_cases hl : (star x ᵥ* gradedGram X (s + 1) N) l = 0
     · rw [hl, mul_zero]
-    · rw [vecMul_gradedGram_apply_sumMap_rev] at hl
+    · rw [vecMul_gradedGram_apply] at hl
       have hxl : x (Sum.map id Fin.rev l) ≠ 0 := fun h ↦ hl (by simp [h])
       have hlk : l = k := (Function.Involutive.sumMap (fun _ ↦ rfl) Fin.rev_involutive).injective
         (by_contra fun h ↦ hxl (Pi.single_eq_of_ne h _))
@@ -159,7 +159,7 @@ private theorem mul_star_single_dotProduct_conjTranspose_mul_mul_mulVec
         (formAdjoint (gradedGram X (s + 1) N) (gradedGram X' s N) y * y) := by
     rw [← Matrix.mul_assoc, ← mul_formAdjoint hJu]
   rw [hmul]
-  simp [← mulVec_mulVec, gradedGram_mulVec_apply_sumMap_rev, Fin.rev_involutive.comp_self]
+  simp [← mulVec_mulVec, gradedGram_mulVec_apply, Fin.rev_involutive.comp_self]
   ring
 
 /-- **Action of `w† * w` on vectors supported in high grades.** If `w` survives the unipotent twists
@@ -205,8 +205,8 @@ theorem SurvivesUnipotentTwists.formAdjoint_mul_self_mulVec_apply_eq
         (by omega) (by omega) hv hx_grade
       have hphase := hsurv u hu_filt fun p l hpl ↦
         hu_val ▸ mul_siegelTransvection_sub_one_apply_eq_zero hv hwv hw_col hpl
-      rw [hu_val, map_half_mul_trace_formAdjoint_siegelTransvection hJ hJu hJ' hjs hψ_star,
-        map_half_mul_trace_formAdjoint_siegelTransvection hJ hJu hJ' hjs hψ_star] at hphase
+      rw [hu_val, map_invOf_two_mul_trace_formAdjoint_mul_siegelTransvection hJ hJu hJ' hjs hψ_star,
+        map_invOf_two_mul_trace_formAdjoint_mul_siegelTransvection hJ hJu hJ' hjs hψ_star] at hphase
       rw [mul_star_single_dotProduct_conjTranspose_mul_mul_mulVec hJu,
         mul_star_single_dotProduct_conjTranspose_mul_mul_mulVec hJu] at hphase
       rw [mul_sub, mul_sub, sub_eq_add_neg, AddChar.map_add_eq_mul, hphase]
