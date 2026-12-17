@@ -50,8 +50,6 @@ and Siegel functions on the upper half-plane, the exact zero-set characterizatio
   seminormed ring.
 * `TauCeti.norm_one_add_pow_sub_one_le_mul_exp`: `‖(1 + z)ⁿ - 1‖ ≤ n ‖z‖ exp (n ‖z‖)`, in any
   seminormed ring.
-* `TauCeti.norm_one_sub_sq_pow_sub_one_le`: a uniform bound for `(1 - s²)^m - 1` when
-  `m ≤ n` and `n s` is bounded.
 * `HasProd.norm_le_exp_of_sum_le`: exponential norm bound for a supplied infinite product from
   factor bounds `‖f i‖ ≤ exp (b i)` and finite-sum bounds `∑ i ∈ s, b i ≤ B`.
 * `TauCeti.norm_tprod_one_add_sub_one_le_tprod_one_add_norm_sub_one`: sharp infinite-product
@@ -180,29 +178,6 @@ theorem norm_one_add_pow_sub_one_le_mul_exp {R : Type*} [SeminormedRing R] (z : 
         simpa only [add_sub_cancel_left] using norm_pow_sub_one_le (1 + z) n
     _ ≤ Real.exp (n * ‖z‖) - 1 := sub_le_sub_right hpow 1
     _ ≤ n * ‖z‖ * Real.exp (n * ‖z‖) := hexp
-
-/-- If `‖n s‖ ≤ S`, then `(1 - s²)^m` is within `S² exp(S²) / n` of `1` for every `m ≤ n`. -/
-theorem norm_one_sub_sq_pow_sub_one_le {𝕜 : Type*} [RCLike 𝕜] {n m : ℕ} (hm : m ≤ n)
-    {s : 𝕜} {S : ℝ} (hS : ‖(n : 𝕜) * s‖ ≤ S) :
-    ‖(1 - s ^ 2) ^ m - 1‖ ≤ S ^ 2 / n * Real.exp (S ^ 2) := by
-  rcases Nat.eq_zero_or_pos n with rfl | hn
-  · simp [Nat.le_zero.1 hm]
-  have hn' : (0 : ℝ) < n := by exact_mod_cast hn
-  have hs : ‖s‖ ≤ S / n := by
-    rw [norm_mul, RCLike.norm_natCast] at hS
-    rw [le_div_iff₀ hn', mul_comm]
-    exact hS
-  have hms : (m : ℝ) * ‖-s ^ 2‖ ≤ S ^ 2 / n := by
-    have hm' : (m : ℝ) ≤ n := by exact_mod_cast hm
-    rw [norm_neg, norm_pow]
-    calc (m : ℝ) * ‖s‖ ^ 2 ≤ n * (S / n) ^ 2 := by gcongr
-      _ = S ^ 2 / n := by field_simp
-  have hSn : S ^ 2 / n ≤ S ^ 2 := div_le_self (by positivity) (by exact_mod_cast hn')
-  calc ‖(1 - s ^ 2) ^ m - 1‖ = ‖(1 + -s ^ 2) ^ m - 1‖ := by rw [← sub_eq_add_neg]
-    _ ≤ m * ‖-s ^ 2‖ * Real.exp (m * ‖-s ^ 2‖) := norm_one_add_pow_sub_one_le_mul_exp _ _
-    _ ≤ S ^ 2 / n * Real.exp (S ^ 2) := by
-      gcongr
-      exact hms.trans hSn
 
 section SeminormedCommRing
 

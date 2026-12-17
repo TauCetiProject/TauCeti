@@ -67,9 +67,9 @@ theorem add_mul_mehlerHeineCoeff_succ (α : ℝ) {n i : ℕ} (hi : i < n) :
   have hk' : n - (i + 1) = k := by omega
   have hn : (n : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
   simp only [mehlerHeineCoeff, hk, hk', ascPochhammer_succ_left, eval_mul, eval_X, eval_comp,
-    eval_add, eval_one, Nat.factorial_succ, Nat.cast_mul, Nat.cast_add, Nat.cast_one, pow_succ]
+    eval_add, eval_one, Nat.factorial_succ, Nat.cast_mul, Nat.cast_add, Nat.cast_one, pow_succ,
+    ← add_assoc]
   field_simp
-  ring_nf
 
 /-- The Mehler–Heine coefficient is bounded uniformly in `i ≤ n`, for all large `n`. -/
 theorem exists_eventually_norm_mehlerHeineCoeff_le (α : ℝ) :

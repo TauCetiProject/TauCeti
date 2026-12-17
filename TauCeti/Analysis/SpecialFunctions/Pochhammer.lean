@@ -50,8 +50,6 @@ factorial `(x + n)ₖ` is asymptotic to `nᵏ` as `n → ∞`.
   mapping to a normed real algebra with `‖1‖ = 1`.
 * `TauCeti.tendsto_ascPochhammer_eval_add_natCast_div_pow`: over `ℝ`, `ℂ` or any topological
   field of characteristic zero with continuous `ℚ≥0`-action, `(x + n)ₖ / nᵏ → 1` as `n → ∞`.
-* `TauCeti.norm_ascPochhammer_eval_div_pow_le`: a bound for `(β + n - i + 1)ᵢ / nⁱ` when `i ≤ n`.
-* `TauCeti.tendsto_ascPochhammer_eval_natCast_sub_div_pow`: the ratio tends to `1` for fixed `i`.
 
 The two norm lower bounds and their real-valued prerequisite are adapted from the Pochhammer
 bounds in the lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>), file
@@ -249,41 +247,5 @@ theorem tendsto_ascPochhammer_eval_add_natCast_div_pow {𝕜 : Type*} [Field �
     rw [ascPochhammer_succ_eval, pow_succ]
     field_simp
     ring
-
-/-- The normalized shifted rising factorial `(β + n - i + 1)ᵢ / nⁱ` has norm at most
-`(‖β‖ + 1)ⁱ` for `i ≤ n`. -/
-theorem norm_ascPochhammer_eval_div_pow_le {𝕜 : Type*} [RCLike 𝕜] (β : 𝕜) {n i : ℕ}
-    (hi : i ≤ n) :
-    ‖(ascPochhammer 𝕜 i).eval (β + (n - i : ℕ) + 1) / (n : 𝕜) ^ i‖ ≤ (‖β‖ + 1) ^ i := by
-  rcases eq_or_ne n 0 with rfl | hn
-  · simp [Nat.le_zero.1 hi]
-  have h := norm_ascPochhammer_eval_le_pow (x := β + (n - i : ℕ) + 1)
-    (M := (‖β‖ + 1) * n) (k := i) fun j hj => by
-      have hj' : ((n - i : ℕ) : ℝ) + 1 + j ≤ n := by
-        rw [Nat.cast_sub hi]; have : (j : ℝ) + 1 ≤ i := by exact_mod_cast hj
-        linarith
-      calc ‖β + (n - i : ℕ) + 1 + j‖ ≤ ‖β‖ + (((n - i : ℕ) : ℝ) + 1 + j) := by
-            have : β + (n - i : ℕ) + 1 + j = β + (((n - i : ℕ) + 1 + j : ℝ) : 𝕜) := by
-              push_cast; ring
-            rw [this]
-            refine (norm_add_le _ _).trans_eq ?_
-            rw [RCLike.norm_of_nonneg (r := ((n - i : ℕ) : ℝ) + 1 + j) (by positivity)]
-        _ ≤ (‖β‖ + 1) * n := by
-            have : (1 : ℝ) ≤ n := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hn
-            nlinarith [norm_nonneg β]
-  rw [norm_div, norm_pow, RCLike.norm_natCast, div_le_iff₀ (by positivity), ← mul_pow]
-  exact h
-
-open Filter Topology in
-/-- For fixed `β` and `i`, the normalized shifted rising factorial `(β + n - i + 1)ᵢ / nⁱ`
-tends to `1` as `n → ∞`. -/
-theorem tendsto_ascPochhammer_eval_natCast_sub_div_pow {𝕜 : Type*} [Field 𝕜] [CharZero 𝕜]
-    [TopologicalSpace 𝕜] [IsTopologicalSemiring 𝕜] [ContinuousSMul ℚ≥0 𝕜] (β : 𝕜) (i : ℕ) :
-    Tendsto (fun n : ℕ => (ascPochhammer 𝕜 i).eval (β + (n - i : ℕ) + 1) / (n : 𝕜) ^ i)
-      atTop (𝓝 1) := by
-  refine (tendsto_ascPochhammer_eval_add_natCast_div_pow (β - i + 1) i).congr' ?_
-  filter_upwards [eventually_ge_atTop i] with n hi
-  have hx : β - i + 1 + n = β + (n - i : ℕ) + 1 := by rw [Nat.cast_sub hi]; ring
-  rw [hx]
 
 end TauCeti

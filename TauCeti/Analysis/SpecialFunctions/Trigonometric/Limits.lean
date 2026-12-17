@@ -25,7 +25,6 @@ On `ℂ`, `n sin (z / n) → z₀` as `n → ∞` and `z → z₀` jointly, sinc
 
 * `Real.tendsto_cos_div_pow_of_le_mul`: `cos (x / l) ^ m l → 1` when `m l = O(l)`.
 * `Complex.tendsto_natCast_mul_sin_div_natCast`: `n sin (z / n) → z₀` as `n → ∞`, `z → z₀`.
-* `Complex.eventually_norm_natCast_mul_sin_le`: a joint bound for `n sin (z / (2n))`.
 -/
 
 public section
@@ -80,12 +79,5 @@ theorem tendsto_natCast_mul_sin_div_natCast (z₀ : ℂ) :
   rw [sub_zero, sin_zero, sub_zero, smul_eq_mul] at hs
   rw [← hs]
   field_simp
-
-/-- `n sin (z / 2n)` is eventually bounded by `‖z₀‖ / 2 + 1` as `n → ∞` and `z → z₀`. -/
-theorem eventually_norm_natCast_mul_sin_le (z₀ : ℂ) :
-    ∀ᶠ p : ℕ × ℂ in atTop ×ˢ 𝓝 z₀, ‖(p.1 : ℂ) * Complex.sin (p.2 / 2 / p.1)‖ ≤ ‖z₀‖ / 2 + 1 :=
-  ((Complex.tendsto_natCast_mul_sin_div_natCast (z₀ / 2)).comp
-    (tendsto_fst.prodMk (tendsto_snd.div_const 2))).norm.eventually
-    (eventually_le_nhds (by rw [norm_div, Complex.norm_ofNat]; exact lt_add_one _))
 
 end Complex
