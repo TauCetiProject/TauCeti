@@ -73,23 +73,28 @@ def groupTableSetoid (B : ℕ) : Setoid (GroupTable B) where
   iseqv := ⟨groupTable_isomorphic_refl, groupTable_isomorphic_symm,
     groupTable_isomorphic_trans⟩
 
-/-- Isomorphism classes of group multiplication tables of order at most `B`. -/
-@[expose] def FiniteGroupClass (B : ℕ) := Quotient (groupTableSetoid B)
+/-- Isomorphism classes of group multiplication tables of order at most `B`.
 
-noncomputable instance (B : ℕ) : Finite (FiniteGroupClass B) :=
+The name distinguishes these bounded isomorphism classes from `TauCeti.FiniteGroupClass`,
+the structure encoding a class of finite groups closed under the standard operations. -/
+@[expose] def BoundedGroupIsoClass (B : ℕ) := Quotient (groupTableSetoid B)
+
+noncomputable instance (B : ℕ) : Finite (BoundedGroupIsoClass B) :=
   Finite.of_surjective (fun T : GroupTable B ↦ Quotient.mk _ T) Quotient.mk_surjective
 
 /-- The chosen standard carrier of a bounded finite-group isomorphism class. -/
-@[expose] def FiniteGroupClass.Carrier {B : ℕ} (C : FiniteGroupClass B) : Type := C.out.Carrier
+@[expose] def BoundedGroupIsoClass.Carrier {B : ℕ} (C : BoundedGroupIsoClass B) : Type :=
+  C.out.Carrier
 
-noncomputable instance {B : ℕ} (C : FiniteGroupClass B) : Group C.Carrier :=
+noncomputable instance {B : ℕ} (C : BoundedGroupIsoClass B) : Group C.Carrier :=
   inferInstanceAs (Group C.out.Carrier)
 
-noncomputable instance {B : ℕ} (C : FiniteGroupClass B) : Fintype C.Carrier :=
+noncomputable instance {B : ℕ} (C : BoundedGroupIsoClass B) : Fintype C.Carrier :=
   inferInstanceAs (Fintype C.out.Carrier)
 
 /-- Distinct indices in the bounded family represent nonisomorphic groups. -/
-theorem FiniteGroupClass.not_nonempty_mulEquiv_of_ne {B : ℕ} {C D : FiniteGroupClass B}
+theorem BoundedGroupIsoClass.not_nonempty_mulEquiv_of_ne {B : ℕ}
+    {C D : BoundedGroupIsoClass B}
     (hCD : C ≠ D) : ¬ Nonempty (C.Carrier ≃* D.Carrier) := by
   intro h
   apply hCD
@@ -100,14 +105,14 @@ theorem FiniteGroupClass.not_nonempty_mulEquiv_of_ne {B : ℕ} {C D : FiniteGrou
 family. -/
 theorem existsUnique_finiteGroupClass_mulEquiv (B : ℕ) (G : Type*) [Group G] [Finite G]
     (hG : Nat.card G ≤ B) :
-    ∃! C : FiniteGroupClass B, Nonempty (G ≃* C.Carrier) := by
+    ∃! C : BoundedGroupIsoClass B, Nonempty (G ≃* C.Carrier) := by
   let e : G ≃ Fin (Nat.card G) := Finite.equivFin G
   let eu : G ≃ ULift (Fin (Nat.card G)) := e.trans Equiv.ulift.symm
   let transported : Group (ULift (Fin (Nat.card G))) := eu.symm.group
   let T : GroupTable B :=
     { card := ⟨Nat.card G, Nat.lt_succ_of_le hG⟩
       group := transported }
-  let C : FiniteGroupClass B := Quotient.mk _ T
+  let C : BoundedGroupIsoClass B := Quotient.mk _ T
   have hout : C.out.Isomorphic T := Quotient.exact (C.out_eq.trans rfl)
   have hGT : Nonempty (G ≃* T.Carrier) := by
     exact ⟨MulEquiv.symm eu.symm.mulEquiv⟩
@@ -115,7 +120,7 @@ theorem existsUnique_finiteGroupClass_mulEquiv (B : ℕ) (G : Type*) [Group G] [
   · exact Nonempty.map2 (fun f g ↦ f.trans g.symm) hGT hout
   · intro D hD
     by_contra hne
-    apply (FiniteGroupClass.not_nonempty_mulEquiv_of_ne (C := C) (D := D) (Ne.symm hne))
+    apply (BoundedGroupIsoClass.not_nonempty_mulEquiv_of_ne (C := C) (D := D) (Ne.symm hne))
     exact Nonempty.map2 (fun f g ↦ f.symm.trans g)
       (Nonempty.map2 (fun f g ↦ f.trans g.symm) hGT hout) hD
 
