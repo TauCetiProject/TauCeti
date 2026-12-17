@@ -535,6 +535,12 @@ theorem toPointedCone_rayConeRay {i : N →+ V} {v : N} (hiv : i v ≠ 0) :
     (rayConeRay hiv).toPointedCone = rayCone i v :=
   ToricRay.toPointedCone_hullSingleton hiv
 
+/-- Membership in `rayConeRay hiv` is membership in the underlying cone `rayCone i v`. -/
+@[simp]
+theorem mem_rayConeRay {i : N →+ V} {v : N} (hiv : i v ≠ 0) {x : V} :
+    x ∈ rayConeRay hiv ↔ x ∈ rayCone i v :=
+  ToricRay.mem_hullSingleton hiv
+
 /-- The pointed cone `rayCone i v` is salient. -/
 theorem salient_rayCone (i : N →+ V) (v : N) :
     ((rayCone i v : PointedCone ℝ V) : ConvexCone ℝ V).Salient :=

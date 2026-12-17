@@ -302,16 +302,8 @@ theorem rayChartIdeal_rayConeRay_eq_span_singleton {v : N} (hv : IsPrimitive v) 
     (e : N →+ ℤ) (he : e v = 1) :
     rayChartIdeal hi (isRegularCone_rayCone hi hv).toIsToricCone R (rayConeRay hiv) =
       Ideal.span {rayMonomial R hi e he} := by
-  have hmem : i v ∈ (rayConeRay hiv).toPointedCone := by
-    rw [toPointedCone_rayConeRay hiv]
-    exact mem_rayCone_self i v
-  have hpg' : IsPrimitiveGenerator i (rayConeRay hiv) v :=
-    isPrimitiveGenerator_iff.mpr ⟨hmem, hv⟩
-  have hpg : primitiveGenerator hi (isRegularCone_rayCone hi hv).toIsToricCone
-      (rayConeRay hiv) = v :=
-    (hpg'.eq_primitiveGenerator hi (isRegularCone_rayCone hi hv).toIsToricCone).symm
   exact rayChartIdeal_eq_span_singleton hi (isRegularCone_rayCone hi hv).toIsToricCone R
-    (toPointedCone_rayConeRay hiv) (rayCharacter hi e he) (by simp [hpg, he])
+    (toPointedCone_rayConeRay hiv) (rayCharacter hi e he) (by simp [hv, he])
 
 end RayCone
 

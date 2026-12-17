@@ -84,6 +84,15 @@ theorem affineChartι_finiteFanSchemeOppositeRaysNegIso_inv (σ : (oppositeRays 
     rintro Φ₁ _ rfl τ; simp
   exact this (oppositeRays_neg hi hv) σ
 
+/-- A chart of the fan for `-v` maps to the chart of the fan for `v` indexed by the same cone. -/
+@[simp]
+theorem affineChartι_finiteFanSchemeOppositeRaysNegIso_hom (σ : (oppositeRays hi hv.neg).cones) :
+    (oppositeRays hi hv.neg).affineChartι R σ ≫ (finiteFanSchemeOppositeRaysNegIso R hi hv).hom =
+      (oppositeRays hi hv).affineChartι R ⟨σ.val, oppositeRays_neg hi hv ▸ σ.property⟩ := by
+  apply (cancel_mono (finiteFanSchemeOppositeRaysNegIso R hi hv).inv).mp
+  simp only [Category.assoc, Iso.hom_inv_id, Category.comp_id,
+    affineChartι_finiteFanSchemeOppositeRaysNegIso_inv]
+
 /-! ### Ideal sheaves on `P = X_{Φ,R}` -/
 
 section Ideals
@@ -402,6 +411,15 @@ theorem blowupNegIsoPosNeg_hom_blowupToBase (m : N →+ ℤ) (hmv : m v = 0) (c 
       (centerIdealNeg R hi hv m hmv c).blowupToBase ≫
         (finiteFanSchemeOppositeRaysNegIso R hi hv).inv :=
   Scheme.IdealSheafData.blowupIso_hom_blowupToBase (finiteFanSchemeOppositeRaysNegIso R hi hv).symm
+    (comap_centerIdealPos_finiteFanSchemeOppositeRaysNegIso_inv R hi hv m hmv c).symm
+
+/-- The inverse blowup isomorphism lies over `finiteFanSchemeOppositeRaysNegIso.hom`. -/
+@[reassoc (attr := simp)]
+theorem blowupNegIsoPosNeg_inv_blowupToBase (m : N →+ ℤ) (hmv : m v = 0) (c : Rˣ) :
+    (blowupNegIsoPosNeg R hi hv m hmv c).inv ≫ (centerIdealNeg R hi hv m hmv c).blowupToBase =
+      (centerIdealPos R hi hv.neg m (by simp [hmv]) c).blowupToBase ≫
+        (finiteFanSchemeOppositeRaysNegIso R hi hv).hom :=
+  Scheme.IdealSheafData.blowupIso_inv_blowupToBase (finiteFanSchemeOppositeRaysNegIso R hi hv).symm
     (comap_centerIdealPos_finiteFanSchemeOppositeRaysNegIso_inv R hi hv m hmv c).symm
 
 end Ideals

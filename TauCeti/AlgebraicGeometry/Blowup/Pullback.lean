@@ -371,6 +371,17 @@ theorem blowupChartSpec_blowupToBase {J : Ideal R} (hJ : I.comap f = ofIdealSpec
     ← Category.assoc, blowupChartSpecIso_hom_toSpecCoeff, Category.assoc,
     f.specChartRingHom_fromSpec]
 
+/-- The projective spectrum of the Rees algebra of `J` is the pullback of the blowup along
+the affine open immersion `f`. -/
+theorem isPullback_blowupChartSpec {J : Ideal R} (hJ : I.comap f = ofIdealSpec J) :
+    IsPullback (Proj.toSpecCoeff (reesAlgebra.grade J)) (I.blowupChartSpec f hJ)
+      f I.blowupToBase := by
+  refine (I.isPullback_blowupChart_fromSpec (isAffineOpen_opensRange f)).of_iso'
+    (blowupChartSpecIso I f hJ) (asIso (Spec.map f.specChartRingHom)) (Iso.refl _) (Iso.refl _)
+    (blowupChartSpecIso_hom_toSpecCoeff I f hJ) ?_ ?_ (by simp)
+  · simp [blowupChartSpec]
+  · simpa only [asIso_hom, Iso.refl_hom, Category.comp_id] using f.specChartRingHom_fromSpec
+
 /-- The image of the chart over `f` is the preimage of the image of `f`. -/
 theorem opensRange_blowupChartSpec {J : Ideal R} (hJ : I.comap f = ofIdealSpec J) :
     (I.blowupChartSpec f hJ).opensRange = I.blowupToBase ⁻¹ᵁ f.opensRange := by
