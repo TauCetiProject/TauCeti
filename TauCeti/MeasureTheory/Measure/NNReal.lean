@@ -113,4 +113,10 @@ theorem nnvolume_Ico (s t : ℝ≥0) : nnvolume (Ico s t) = ((t - s : ℝ≥0) :
   rw [nnvolume_apply, NNReal.image_coe_Ico, Real.volume_Ico]
   simp [ENNReal.ofReal_sub]
 
+/-- The product of half-line Lebesgue measure with an s-finite measure `Q` gives the rectangle
+`(s, t] × univ` the mass `(t - s) Q(univ)`. -/
+theorem nnvolume_prod_Ioc_univ {E : Type*} [MeasurableSpace E] (Q : Measure E) [SFinite Q]
+    (s t : ℝ≥0) : (nnvolume.prod Q) (Ioc s t ×ˢ univ) = ((t - s : ℝ≥0) : ℝ≥0∞) * Q univ := by
+  rw [Measure.prod_prod, nnvolume_Ioc]
+
 end TauCeti

@@ -82,11 +82,6 @@ namespace TauCeti
 
 variable {E : Type*} [MeasurableSpace E]
 
-/-- The reference measure of the observation window for an s-finite mark measure. -/
-theorem nnvolume_prod_Ioc_univ {Q : Measure E} [SFinite Q] (T : ℝ≥0) :
-    (nnvolume.prod Q) (Set.Ioc 0 T ×ˢ Set.univ) = T * Q univ := by
-  rw [Measure.prod_prod, nnvolume_Ioc, tsub_zero]
-
 /-- **Jacod's likelihood** on `(0, T]` against the unit-rate marked Poisson law with mark
 distribution `Q`, in `ℝ≥0∞`: `exp (∫ log λ dω) · exp (-∫⁻ λ ds Q(dz)) · exp (V)`, the integrals over
 `(0, T] × E`, where `ds Q(dz)` is the product measure `nnvolume.prod Q` and `V` is the mass of
@@ -208,11 +203,12 @@ theorem jacodLikelihood_const [IsFiniteMeasure Q] {c : ℝ≥0} (hc : 0 < c) {n 
     jacodLikelihood Q (fun _ ↦ c) T ω =
       (c : ℝ≥0∞) ^ n * ENNReal.ofReal (Real.exp (-(((c : ℝ) - 1) * T * Q.real univ))) := by
   have hfin : ∫⁻ _ in Set.Ioc 0 T ×ˢ Set.univ, (c : ℝ≥0∞) ∂(nnvolume.prod Q) ≠ ∞ := by
-    rw [setLIntegral_const, nnvolume_prod_Ioc_univ]
+    rw [setLIntegral_const, nnvolume_prod_Ioc_univ, tsub_zero]
     exact ENNReal.mul_ne_top ENNReal.coe_ne_top (ENNReal.mul_ne_top ENNReal.coe_ne_top
       (measure_ne_top Q univ))
   rw [jacodLikelihood_eq_ofReal_exp (lam := fun _ ↦ c) (ω := ω) hfin]
-  simp only [setLIntegral_const, nnvolume_prod_Ioc_univ, setIntegral_const, measureReal_def, hn]
+  simp only [setLIntegral_const, nnvolume_prod_Ioc_univ, tsub_zero, setIntegral_const,
+    measureReal_def, hn]
   have hpow : (c : ℝ≥0∞) ^ n = ENNReal.ofReal (Real.exp (n * Real.log c)) := by
     rw [Real.exp_natCast_mul, Real.exp_log (NNReal.coe_pos.2 hc),
       ENNReal.ofReal_pow c.coe_nonneg, ENNReal.ofReal_coe_nnreal]
