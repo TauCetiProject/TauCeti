@@ -76,9 +76,8 @@ private theorem halfOddSum_succ (σ : ℂ) {z : ℂ} (hz : z ≠ 0) (n : ℕ) :
         (σ ^ m * ((2 * m)! / (2 ^ (2 * m) * m ! * (n - m)!)) * (z / 2) ^ ((n : ℤ) - 2 * m)) := by
   rw [halfOddSum, sum_range_succ', add_comm, mul_sum]
   refine congrArg₂ (· + ·) ?_ (sum_congr rfl fun m _ => ?_)
-  · simp only [pow_zero, mul_zero, Nat.factorial_zero, Nat.cast_one, one_mul, Nat.sub_zero,
-      Nat.cast_zero, sub_zero, zpow_natCast]
-    ring
+  · simp only [Nat.cast_zero, mul_zero, sub_zero, zpow_natCast]
+    simp [div_eq_mul_inv, mul_comm]
   · rw [halfOddCoeff_succ,
       show ((n + 1 : ℕ) : ℤ) - 2 * ((m + 1 : ℕ) : ℤ) = (n - 2 * m : ℤ) - 1 by push_cast; ring,
       zpow_sub_one₀ (div_ne_zero hz two_ne_zero), inv_div]
@@ -123,10 +122,7 @@ private theorem eq_mul_halfOddSum_of_recurrence {σ A z : ℂ} (hz : z ≠ 0) {u
   | zero => simp [h1, halfOddSum]
   | one =>
     rw [hu 0, h0, h1, halfOddSum_succ σ hz]
-    simp only [CharP.cast_eq_zero, mul_zero, zero_add, one_div, sub_zero, pow_one,
-      Nat.factorial_one, Nat.cast_one, div_one, range_one, zero_tsub, Nat.factorial_zero, mul_one,
-      zero_sub, zpow_neg, sum_singleton, pow_zero, ne_eq, one_ne_zero, not_false_eq_true, div_self,
-      zpow_ofNat, inv_one]
+    norm_num [sum_range_one]
     ring
   | more n ih₀ ih₁ =>
     rw [hu (n + 1), ih₀, ih₁, halfOddSum_recurrence σ hz]
