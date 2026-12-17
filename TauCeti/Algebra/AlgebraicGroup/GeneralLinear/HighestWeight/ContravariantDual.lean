@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.ContravariantDual
 public import TauCeti.Algebra.AlgebraicGroup.GeneralLinear.HighestWeight.Simple
-import TauCeti.Algebra.Coalgebra.Subcomodule.Dual
 
 /-!
 # Simple representations of `GLₙ` are contravariantly self-dual
@@ -35,8 +34,6 @@ contravariant dual.
 
 ## Main results
 
-* `TauCeti.GeneralLinear.isSimpleOrder_contravariantDual_iff`: the contravariant dual of a
-  finite-dimensional representation of `GLₙ` is simple if and only if the representation is.
 * `TauCeti.GeneralLinear.highestWeight_contravariantDual`: the contravariant dual of a simple
   representation has the same highest weight.
 * `TauCeti.GeneralLinear.exists_bijective_hom_contravariantDual`: **a simple representation of
@@ -64,25 +61,6 @@ namespace TauCeti.GeneralLinear
 universe u
 
 variable (k : Type u) [Field k] (n : ℕ)
-
-section Simplicity
-
-variable (M : Type*) [AddCommGroup M] [Module k M] [Comodule k (coordinateHopfAlgebra k n) M]
-  [FiniteDimensional k M]
-
-/-- **Contravariant duality of representations of `GLₙ` preserves simplicity.** The contravariant
-dual of a finite-dimensional representation `M` of `GLₙ` over a field is simple if and only if
-`M` is simple. -/
-theorem isSimpleOrder_contravariantDual_iff :
-    (letI : Comodule k (coordinateHopfAlgebra k n) (Module.Dual k M) := contravariantDual M
-     IsSimpleOrder (Subcomodule k (coordinateHopfAlgebra k n) (Module.Dual k M))) ↔
-      IsSimpleOrder (Subcomodule k (coordinateHopfAlgebra k n) M) := by
-  rw [contravariantDual_def]
-  exact Subcomodule.isSimpleOrder_contravariantDual_iff
-    (Function.Involutive.injective fun a ↦ HopfAlgebra.antipode_antipode a)
-    (Function.Involutive.injective inverseTransposeCoordinateIso_hom_hom_apply_apply)
-
-end Simplicity
 
 variable (L : Type*) [AddCommGroup L] [Module k L] [Comodule k (coordinateHopfAlgebra k n) L]
   [FiniteDimensional k L] [IsSimpleOrder (Subcomodule k (coordinateHopfAlgebra k n) L)]
