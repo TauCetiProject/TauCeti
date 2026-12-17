@@ -55,6 +55,8 @@ on points with values in every `R`-algebra.
   function of the nontrivial element of `ℤ/2ℤ` pulls back to the Dickson invariant of `g`.
 * `TauCeti.QuadraticOrthogonal.mapDomain_splitDicksonMap_surjective`: `D_q` is surjective on points
   with values in every `R`-algebra.
+* `TauCeti.QuadraticOrthogonal.mapDomain_splitDicksonMap_eq_one_iff`: a point lies in the kernel of
+  `D_q` exactly when its Dickson invariant is `0`.
 * `TauCeti.QuadraticOrthogonal.det_eq_one_sub_two_mul_splitDicksonMap_delta`: `det = (-1)^{D_q}`,
   that is `det g = 1 - 2 D_q(g)`.
 * `TauCeti.QuadraticOrthogonal.splitDicksonMap_delta_eq_invOf_two_mul`: when `2` is invertible,
@@ -306,6 +308,20 @@ theorem splitDicksonMap_delta_eq_invOf_two_mul [Invertible (2 : A)]
         Matrix (Fin (2 * n)) (Fin (2 * n)) A)).det) := by
   rw [det_eq_one_sub_two_mul_splitDicksonMap_delta]
   simp
+
+/-- **The kernel of `D_q` on points**: a point `g` of `O(q_{2n})` with values in an `R`-algebra is
+sent by `D_q` to the identity of `ℤ/2ℤ` exactly when the Dickson invariant of its orthogonal
+automorphism of the split even space is `0`. -/
+theorem mapDomain_splitDicksonMap_eq_one_iff
+    (p : HopfAlgebra.points (R := R) (H := coordinateHopfAlgebra R (2 * n) (splitForm R (2 * n)))
+      (CommAlgCat.of R A)) :
+    BialgHom.mapDomain (A := A) (splitDicksonMap R n).hom p = 1 ↔
+      splitEvenDickson (splitPointsMulEquiv R n A p) = 0 := by
+  -- A point of `ℤ/2ℤ` is determined by its idempotent, which is `0` for the identity point, and
+  -- the idempotent of the image of `p` is its Dickson invariant.
+  rw [← (ConstantGroup.zmodTwoPointsEquiv R).injective.eq_iff, ← Subtype.coe_inj,
+    ConstantGroup.coe_zmodTwoPointsEquiv_one, ConstantGroup.coe_zmodTwoPointsEquiv_apply,
+    BialgHom.mapDomain_apply_apply, splitDicksonMap_delta]
 
 end Dickson
 
