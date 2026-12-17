@@ -296,10 +296,14 @@ theorem isComplement_kernelHopfIdeal_of_bijective {R : Type u} [CommRing R]
     (hf : Function.Bijective ((Ideal.Quotient.mkₐ R J.toIdeal).comp f.hom.toAlgHom)) :
     (kernelHopfIdeal f).IsComplement J := by
   -- The inverse of the bijection, after restriction to `L`, is a retraction of `f` with kernel `J`.
-  let e : H ≃+* K ⧸ J.toIdeal := RingEquiv.ofBijective
-    ((Ideal.Quotient.mkₐ R J.toIdeal).comp f.hom.toAlgHom : H →+* K ⧸ J.toIdeal) hf
+  obtain ⟨e, he⟩ : ∃ e : H ≃+* K ⧸ J.toIdeal,
+      ∀ x, e x = Ideal.Quotient.mk J.toIdeal (f.hom x) :=
+    ⟨RingEquiv.ofBijective ((Ideal.Quotient.mkₐ R J.toIdeal).comp f.hom.toAlgHom) hf, fun x ↦ by
+      rw [RingEquiv.ofBijective_apply, AlgHom.comp_apply, Ideal.Quotient.mkₐ_eq_mk,
+        BialgHom.coe_toAlgHom]⟩
   let s : K →+* H := e.symm.toRingHom.comp (Ideal.Quotient.mk J.toIdeal)
-  have hs : Function.LeftInverse s f.hom := fun x ↦ e.symm_apply_apply x
+  have hs : Function.LeftInverse s f.hom := fun x ↦ by
+    rw [RingHom.comp_apply, ← he, RingEquiv.coe_toRingHom, RingEquiv.symm_apply_apply]
   have hker : RingHom.ker s = J.toIdeal := by
     ext x
     rw [RingHom.mem_ker, RingHom.comp_apply]
