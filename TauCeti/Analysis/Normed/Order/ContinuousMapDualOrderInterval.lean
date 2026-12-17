@@ -90,7 +90,7 @@ theorem isCompact_closure_toWeakSpace_image_setOf_abs_le
   let S : StrongDual ℝ H →L[ℝ] StrongDual ℝ C(K, ℝ) :=
     ContinuousLinearMap.precomp ℝ T
   have hS := hT.precomp
-  have hK := ContinuousLinearMap.isWeaklyCompact_def.1 (hS.smul c)
+  have hK := hS.isCompact_closure_image (isBounded_closedBall (x := 0) (r := c))
   apply hK.of_isClosed_subset isClosed_closure
   apply closure_mono
   rintro _ ⟨ν, hν, rfl⟩
@@ -100,12 +100,6 @@ theorem isCompact_closure_toWeakSpace_image_setOf_abs_le
     simpa only [S, ContinuousLinearMap.precomp_apply, ContinuousLinearMap.comp_apply,
       LinearMap.comp_apply, ContinuousLinearMap.coe_coe] using
       LinearMap.congr_fun hpair f
-  by_cases hc0 : c = 0
-  · have hg0 : g = 0 := norm_le_zero_iff.1 (hg.trans hc0.le)
-    exact ⟨ν, ⟨0, mem_closedBall_self zero_le_one, by simp [hc0, ← hgν, hg0]⟩, rfl⟩
-  · refine ⟨ν, ⟨c⁻¹ • g, ?_, ?_⟩, rfl⟩
-    · rw [mem_closedBall_zero_iff, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hc)]
-      exact (mul_le_mul_of_nonneg_left hg (inv_nonneg.2 hc)).trans_eq (inv_mul_cancel₀ hc0)
-    · rw [smul_apply, map_smul, smul_smul, mul_inv_cancel₀ hc0, one_smul, hgν]
+  exact ⟨ν, ⟨g, mem_closedBall_zero_iff.2 hg, hgν⟩, rfl⟩
 
 end PositiveContinuousLinearMap
