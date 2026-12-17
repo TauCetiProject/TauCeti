@@ -215,7 +215,7 @@ theorem isLeftTNilpotent_of_isSuperfluous_smul_top_finsupp {J : Ideal A}
     | zero => simpa [hD, bassShift_apply_zero] using congrArg (· 0) hf
     | succ n ih =>
       have hn := congrArg (· (n + 1)) hf
-      simp only [hD, LinearMap.sub_apply, LinearMap.id_apply, Finsupp.sub_apply,
+      simp only [hD, LinearMap.sub_apply, LinearMap.id_apply, sub_apply,
         bassShift_apply_succ, Finsupp.single_apply] at hn
       rw [List.prod_range_succ, ← ih]
       simpa [sub_eq_zero] using hn

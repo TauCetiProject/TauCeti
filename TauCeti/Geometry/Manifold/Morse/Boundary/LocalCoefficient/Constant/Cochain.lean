@@ -39,7 +39,7 @@ constant-coefficient results, such as the Morse cup product, are built.
   group is determined by its values on the basis, and these can be arbitrary.
 * **The coboundary.** With constant coefficients the coboundary with values in `R` is
   `a ↦ a ∘ ∂` for the integral boundary
-  (`IsMorseSmale.twistedMorseCoboundary_constant`), so the families of values intertwine the
+  (`twistedMorseCoboundary_constant`), so the families of values intertwine the
   two coboundaries.
 * **The complexes.** The Morse cochain complex with values in the constant system `R` is the
   integral Morse cochain complex extended along `ℕ → ℤ`
@@ -158,10 +158,9 @@ private theorem finsum_signedMorseBoundaryCoeff_smul_cochainValues (n : ℕ)
     · rw [signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one (by omega), zero_smul]
     · rw [cochainValues_apply_of_ne a hq, smul_zero]
 
-include h in
 /-- **The coboundary of the values of an integral cochain.** With constant coefficients, the
-coboundary of the family of values of an integral cochain `a` of index `n` is the family of values
-of its integral coboundary `a ∘ ∂`. -/
+coboundary of the values of an integral cochain `a` of index `n` is the family of values of `a`
+precomposed with `signedMorseBoundaryAt`. For Morse–Smale data this is the coboundary `a ∘ ∂`. -/
 private theorem twistedMorseCoboundary_cochainValues (n : ℕ)
     (a : ({p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n} →₀ ℤ) →ₗ[ℤ] R) :
     hX.twistedMorseCoboundary 𝔬
@@ -170,8 +169,9 @@ private theorem twistedMorseCoboundary_cochainValues (n : ℕ)
       cochainValues (n + 1) (a ∘ₗ hX.signedMorseBoundaryAt 𝔬 hf ℤ n) :=
   -- The fibres of the constant system are `R` only up to unfolding `constantFunctor`, so the
   -- `R`-valued identity on the families of values is applied by `Eq.trans`.
-  funext fun p ↦ (h.twistedMorseCoboundary_constant hf (ModuleCat.of R R) _ p).trans
-    (finsum_signedMorseBoundaryCoeff_smul_cochainValues n a p)
+  funext fun p ↦
+    (twistedMorseCoboundary_constant (hX := hX) (𝔬 := 𝔬) hf (ModuleCat.of R R) _ p).trans
+      (finsum_signedMorseBoundaryCoeff_smul_cochainValues n a p)
 
 omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ∞ M] [CompactSpace M] [T2Space M] in
 /-- The integral cochain of index `n` with given values: the additive map on the integral chains of
@@ -302,7 +302,7 @@ private noncomputable def restrictionIso :
             (((h.signedMorseCochainComplex 𝔬 hf R).d n (n + 1)).hom a)) := by
       rw [twistedMorseCochainComplexXEquiv_d_of_add_one_eq hf _ (by push_cast; ring),
         h.twistedMorseCochainComplexXEquiv_constantXEquiv n a,
-        h.twistedMorseCoboundary_cochainValues n a, signedMorseCochainComplex_d_apply]
+        twistedMorseCoboundary_cochainValues n a, signedMorseCochainComplex_d_apply]
       exact (h.twistedMorseCochainComplexXEquiv_constantXEquiv (n + 1) _).symm
     -- The goal is `key a` by definition: the components of `isoOfComponents` are the
     -- `LinearEquiv.toModuleIso` of `twistedMorseCochainComplexConstantXEquiv`, and the

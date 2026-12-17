@@ -8,6 +8,8 @@ module
 public import Mathlib.Algebra.Algebra.Basic
 public import Mathlib.Data.Nat.ModEq
 import Mathlib.Tactic.FieldSimp
+import Mathlib.Tactic.LinearCombination
+import Mathlib.Tactic.Module
 
 /-!
 # Power commutation for scalar-commuting elements of an algebra
@@ -30,6 +32,8 @@ of `R`.
   unit, then powers of `x` with congruent exponents modulo `m` differ by a scalar unit.
 * `TauCeti.Algebra.smul_eq_of_mem_algebraMapSubmonoid`: such an action fixes the elements of
   `Algebra.algebraMapSubmonoid A M`.
+* `TauCeti.inv_smul_mul_self_of_mul_self`: if `x * x = (s ^ 2 - 1) • x + s ^ 2 • 1` for a scalar
+  unit `s`, then `s⁻¹ • x` satisfies the Hecke quadratic relation `T * T = (s - s⁻¹) • T + 1`.
 * `TauCeti.inv_algebraMap_eq_smul_inv_algebraMap_mul`: in a field `K` that is an `S`-algebra,
   `1/d = d' • 1/(d d')` when the image of `d'` is nonzero (refining a denominator).
 -/
@@ -73,6 +77,18 @@ theorem exists_pow_eq_algebraMap_mul_pow_of_modEq {x : A} {t : Rˣ} {m i j : ℕ
   have hrem : i % m = j % m := hij
   refine ⟨t ^ (i / m) / t ^ (j / m), ?_⟩
   rw [hpow i, hpow j, hrem, ← mul_assoc, ← map_mul, ← Units.val_mul, div_mul_cancel]
+
+/-- **The Hecke normalization.** If `x * x = (s ^ 2 - 1) • x + s ^ 2 • 1` for a unit `s` of a
+commutative ring `R`, then `T = s⁻¹ • x` satisfies the Hecke quadratic relation
+`T * T = (s - s⁻¹) • T + 1`. -/
+theorem inv_smul_mul_self_of_mul_self {R : Type*} [CommRing R] [Algebra R A] (s : Rˣ) {x : A}
+    (hx : x * x = ((s : R) ^ 2 - 1) • x + (s : R) ^ 2 • (1 : A)) :
+    ((↑s⁻¹ : R) • x) * ((↑s⁻¹ : R) • x) = ((s : R) - ↑s⁻¹) • ((↑s⁻¹ : R) • x) + 1 := by
+  have hs : (↑s⁻¹ : R) * s = 1 := s.inv_mul
+  rw [smul_mul_smul_comm, hx]
+  match_scalars
+  · linear_combination ((↑s⁻¹ : R) * s) * hs
+  · linear_combination ((↑s⁻¹ : R) * s + 1) * hs
 
 /-- **Refining a denominator**: in a field `K` that is an `S`-algebra, `1/d = d' • 1/(d d')` when
 the image of `d'` in `K` is nonzero. -/

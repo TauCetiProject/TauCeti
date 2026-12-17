@@ -27,7 +27,10 @@ we use the tail-measurable representative from
 
 A martingale on a cover that is almost everywhere constant up to a time `a` has a version whose
 value at `a` is tail-measurable (`TauCeti.MartingaleOnCover.exists_ae_eq_stronglyMeasurable_iInf`):
-replace it up to time `a` by this backward limit.
+replace it up to time `a` by this backward limit. Holding this version constant before `a` and
+stopping it at a time `b ≥ a` gives a martingale on a cover that is constant up to time `a` and
+from time `b` on and agrees with the original one almost everywhere on `[a, b]`
+(`TauCeti.MartingaleOnCover.exists_ae_eq_window`).
 
 ## References
 
@@ -143,5 +146,33 @@ theorem stop_start (hf : MartingaleOnCover f ℱ μ) (hτ : IsTwoSidedStoppingTi
     (eLpNorm_congr_ae (et' i)).trans_le (hf.eLpNorm_sub_stoppedPath_le hσ hσu hij hp),
     (eLpNorm_congr_ae (er' i)).trans_le (hf.eLpNorm_stoppedPath_sub_stoppedPath_le hτ (hτ.min hσ)
       (hu.mono fun _ h h' ↦ h (h'.elim .inl min_eq_bot.mp)) hij hp)⟩
+
+
+/-- **Finite tests from a window.** A martingale on a cover that is almost everywhere constant
+up to time `a` agrees almost everywhere on the window `[a, b]` with a martingale on a cover that
+is constant up to time `a` and from time `b` on. No integrability is required. -/
+theorem exists_ae_eq_window (hf : MartingaleOnCover f ℱ μ) {a b : ι} (hab : a ≤ b)
+    (hfa : ∀ j ≤ a, f j =ᵐ[μ] f a) :
+    ∃ G : ι → Ω → E, MartingaleOnCover G ℱ μ ∧ (∀ j ≤ a, G j = G a) ∧
+      (∀ j, b ≤ j → G j = G b) ∧ ∀ j, a ≤ j → j ≤ b → f j =ᵐ[μ] G j := by
+  -- Take a version `g` whose value at `a` is tail-measurable and use
+  -- `j ↦ g (min j b) - g (min j a) + g a`.
+  obtain ⟨g, hg, hfg, hga⟩ := exists_ae_eq_stronglyMeasurable_iInf hf hfa
+  have hstop (c : ι) : MartingaleOnCover (fun j ↦ g (min j c)) ℱ μ := by
+    have hsp : MeasureTheory.stoppedProcess g (fun _ ↦ (c : WithTop ι)) =
+        fun j ↦ g (min j c) := by
+      funext j ω
+      simp [MeasureTheory.stoppedProcess, ← WithTop.coe_inf]
+    exact hsp ▸ hg.stoppedProcess (isStoppingTime_const ℱ c)
+  have hconst : MartingaleOnCover (fun _ ↦ g a) ℱ μ := by
+    have hsp : stoppedPath (fun _ ↦ ⊥) (g a) g = fun _ ↦ g a := by
+      funext j ω
+      exact stoppedPath_of_eq_bot rfl
+    exact hsp ▸ hg.stoppedPath (isTwoSidedStoppingTime_const ℱ ⊥) hga
+  refine ⟨fun j ↦ g (min j b) - g (min j a) + g a, ((hstop b).sub (hstop a)).add hconst,
+    fun j hj ↦ ?_, fun j hj ↦ ?_, fun j haj hjb ↦ ?_⟩
+  · simp only [min_eq_left (hj.trans hab), min_eq_left hj, min_eq_left hab, min_self, sub_self]
+  · simp only [min_eq_right hj, min_eq_right (hab.trans hj), min_eq_right hab, min_self]
+  · simpa only [min_eq_left hjb, min_eq_right haj, sub_add_cancel] using hfg j
 
 end TauCeti.MartingaleOnCover

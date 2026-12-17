@@ -284,7 +284,7 @@ theorem contractStrongDual_injective [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   let b := Module.finBasis 𝕜 E₀
   suffices u₀ = 0 by simp [this]
   refine (_root_.TensorProduct.equivFinsuppOfBasisLeft b).injective (Finsupp.ext fun i ↦ ?_)
-  rw [_root_.TensorProduct.equivFinsuppOfBasisLeft_apply, map_zero, Finsupp.coe_zero,
+  rw [_root_.TensorProduct.equivFinsuppOfBasisLeft_apply, map_zero, FunLike.coe_zero,
     Pi.zero_apply]
   -- Extend the `i`-th coordinate functional of `E₀` to `E` by the Hahn–Banach theorem.
   obtain ⟨f, hf, -⟩ := exists_extension_norm_eq E₀ (LinearMap.toContinuousLinearMap (b.coord i))
