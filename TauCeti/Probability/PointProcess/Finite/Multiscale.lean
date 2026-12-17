@@ -5,11 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.PointProcess.Finite.Stability
 public import TauCeti.Probability.PointProcess.Finite.Strauss.Basic
-public import Mathlib.Topology.MetricSpace.Defs
-public import Mathlib.Topology.UniformSpace.Cauchy
-import Mathlib.Data.Finset.Powerset
 import Mathlib.Topology.MetricSpace.CoveringNumbers
 
 /-!
@@ -29,8 +25,8 @@ Adding a point to a configuration does not decrease any pair count and increases
 the number of points, so the multiscale function is locally stable with bound `β` when every
 `γᵢ ≤ 1`, and with bound `β ∏_{i ≠ 0} max(1, γᵢ) ^ (n₀ - 1)` when `γ₀ ≤ 1` and the
 configurations where it is nonzero have at most `n₀` points. In a metric space with a hard core,
-these configurations have their points more than `R₁` apart, so a window of compact closure
-gives such a bound `n₀`.
+these configurations have their points more than `R₁` apart. When `R₁ > 0`, a window with compact
+closure therefore gives such a bound `n₀`.
 
 ## Main definitions
 
