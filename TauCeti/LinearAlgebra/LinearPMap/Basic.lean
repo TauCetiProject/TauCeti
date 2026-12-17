@@ -33,6 +33,8 @@ General lemmas on `LinearPMap` that Mathlib does not provide.
   outside its range keeps it injective.
 * `LinearPMap.mem_ker_iff_mem_graph`: the kernel consists of the vectors `x` with `(x, 0)` in the
   graph.
+* `LinearPMap.inverse_apply_of_ker_ne_bot`: for a noninjective map, the graph inverse is the
+  zero map on its domain.
 * `LinearPMap.exists_apply_eq_iff_mem_graph`: `x` lies in the domain with value `y` exactly when
   `(x, y)` lies in the graph.
 * `LinearPMap.exists_apply_eq_of_sub_mem_ker`: a vector differing from a vector of the domain by an
@@ -176,6 +178,19 @@ end supSpanSingleton
 theorem mem_ker_iff_mem_graph {M : Type*} [AddCommGroup M] [Module R M] (f : E →ₗ.[R] M) {x : E} :
     x ∈ f.ker ↔ (x, 0) ∈ f.graph := by
   simp [mem_ker_iff, eq_comm]
+
+/-- When `f` has nontrivial kernel, swapping its graph does not give a function.
+In this case `LinearPMap.inverse` is zero on its domain, the range of `f`. -/
+theorem inverse_apply_of_ker_ne_bot {M : Type*} [AddCommGroup M] [Module R M]
+    {f : E →ₗ.[R] M} (hf : f.ker ≠ ⊥) (y : f.inverse.domain) : f.inverse y = 0 := by
+  obtain ⟨x, hx, hx0⟩ := Submodule.exists_mem_ne_zero_of_ne_bot hf
+  have hbad : ¬ ∀ z ∈ f.graph.map (LinearEquiv.prodComm R E M : E × M →ₗ[R] M × E),
+      z.1 = 0 → z.2 = 0 := by
+    intro h
+    exact hx0 (h (0, x) ⟨(x, 0), (f.mem_ker_iff_mem_graph).mp hx, rfl⟩ rfl)
+  change f.inverse.toFun y = 0
+  simp only [inverse, Submodule.toLinearPMap, dite_eq_right hbad]
+  rfl
 
 /-- A vector `x` lies in the domain of a partial linear map with value `y` exactly when `(x, y)`
 lies in its graph. -/
