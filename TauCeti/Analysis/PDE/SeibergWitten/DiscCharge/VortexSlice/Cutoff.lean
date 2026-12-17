@@ -398,8 +398,8 @@ theorem inv_mul_setIntegral_abs_vortexCutoffSliceDensity_le (hx : ContDiff ℝ 2
   -- Undo the dilation: `|ρ_ε(W)| = ε⁻² Θ_{ε⁻¹ W}(1, i)`.
   have hv (W : ℂ) : |vortexCutoffSliceDensity χ x ε W| = (ε ^ Module.finrank ℝ ℂ)⁻¹ •
       cutoffCurrent χ (connectionForm x) (sectionValue x) (ε⁻¹ • W) ![1, I] := by
-    rw [vortexCutoffSliceDensity_apply, abs_div, abs_of_nonneg (hΘ₀ _),
-      abs_of_pos (pow_pos hε 2), Complex.finrank_real_complex, smul_eq_mul, inv_mul_eq_div]
+    rw [vortexCutoffSliceDensity_apply, abs_of_nonneg (div_nonneg (hΘ₀ _) (by positivity))]
+    simp [div_eq_inv_mul]
   rw [integral_congr_ae (.of_forall hv), setIntegral_inv_pow_finrank_smul_comp_inv_smul hε
     (fun w ↦ cutoffCurrent χ (connectionForm x) (sectionValue x) w ![1, I]) S,
     inv_mul_le_iff₀ (by positivity)]

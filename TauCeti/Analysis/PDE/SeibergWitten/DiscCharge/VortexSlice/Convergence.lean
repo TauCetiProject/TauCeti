@@ -56,8 +56,9 @@ lemma (`TauCeti.SeibergWitten.exists_forall_abs_setIntegral_mul_sub_sum_roots_le
 In the confined regime, the blown-up fields of solutions converge to a gauge transform of a
 pulled-back vortex (`exists_strictMono_vortex_tendstoLocallyUniformly_radialGauge_rescale`, in the
 namespace `TauCeti.SeibergWitten`), and the cutoff current is gauge invariant
-(`TauCeti.SeibergWitten.cutoffCurrent_sub_phaseForm_mul`); these are the fields the results here
-apply to.
+(`TauCeti.SeibergWitten.cutoffCurrent_sub_phaseForm_mul`). These limits are the intended
+application, once the hypotheses `hvortex` (the slice of the gauge-transformed limit is the vortex
+slice) and `hK` (the slices agree with the limit off a fixed disc) are established for them.
 
 ## Main results
 
@@ -196,8 +197,8 @@ theorem tendsto_setIntegral_abs_sliceDensity_comp_inv_smul_sub_vortexCutoffSlice
     refine integral_congr_ae (.of_forall fun W ↦ ?_)
     dsimp only
     rw [sliceDensity_comp_inv_smul (σ := fun w ↦ c + L w) _ _ _ _ (hσ _),
-      vortexCutoffSliceDensity_apply, ← hvortex, Complex.finrank_real_complex, smul_eq_mul,
-      Real.norm_eq_abs, ← sub_div, abs_div, abs_of_pos (pow_pos (hε i) 2), inv_mul_eq_div]
+      vortexCutoffSliceDensity_apply, ← hvortex, ← sub_div]
+    simp [div_eq_inv_mul, f]
   simp only [heq]
   have hu := (tendstoLocallyUniformlyOn_iff_tendstoUniformlyOn_of_compact
     (isCompact_closedBall (0 : ℂ) K)).1 (tendstoLocallyUniformly_sliceDensity_const_add hα hb hα₀
