@@ -14,13 +14,14 @@ import TauCeti.Probability.Process.StoppedValue
 import TauCeti.Probability.Process.StoppingApproximation
 import TauCeti.Topology.Order.Cadlag
 import TauCeti.Topology.Order.IsLUB
+import TauCeti.Topology.Order.SigmaCompact
 
 /-!
 # Measurable functionals of càdlàg paths
 
 These measurability results let users evaluate a random càdlàg path at a measurable random time,
 including taking its left limit at that time. For an ordered state space, the supremum result also
-makes the running maximum of a random path measurable at each fixed time.
+makes the running supremum of a random path measurable at each fixed time.
 
 Fixed-time evaluation, joint evaluation in path and time, and the left-limit functional are Borel
 measurable on half-line càdlàg paths with their J1 topology. For ordered paths, `sSup (x '' J)` is
@@ -39,16 +40,18 @@ completeness of the state space.
 ## Implementation notes
 
 Fixed-time evaluation is recovered from Ethier–Kurtz's right-hand time averages (7.2),
-`ε⁻¹ ∫_t^{t+ε} f(x(s)) ds` for bounded continuous real test functions, adapting Mathlib's
+`ε⁻¹ ∫_t^{t+ε} f(x(s)) ds` for bounded continuous real test functions, applying Mathlib's
 limit-of-measurable argument `measurable_of_tendsto_metrizable'`. Their limit comes from Tau
 Ceti's `intervalIntegral.tendsto_sub_inv_smul_integral_nhdsGT`, with right continuity transported
 through nonnegative-time truncation by `IsRightContinuous.comp_monotone`.
-Joint evaluation samples stopped values at Tau Ceti's dyadic ceilings `dyadicCeilTime` and uses
-`tendsto_stoppedValue_dyadicCeilTime`; left limits use evaluations at `t - 1 / (n + 1)`. Suprema use
-Mathlib's `exists_countable_subset_mem_closure_inter_Ici`, as in
+Joint evaluation applies `IsStoppingTime.aemeasurable_stoppedValue` to the constant filtration and
+counting measure; `Measure.ae_count_iff` makes equality with its measurable representative
+pointwise. Left limits use evaluations at `t - 1 / (n + 1)`. Suprema use Mathlib's
+`exists_countable_subset_mem_closure_inter_Ici`, as in
 `IsRightContinuousOn.separableSpace_image`, to choose a countable subset whose rightward closure
 contains every time in `J`, and Tau Ceti's `csSup_eq_of_subset_of_subset_closure` to compare the two
-suprema.
+suprema. Second countability is derived locally from the ordered pseudo-emetric space's
+σ-compactness, proved in `TauCeti.Topology.Order.SigmaCompact`.
 
 ## References
 
@@ -83,17 +86,8 @@ private theorem continuous_intervalIntegral_comp [PseudoEMetricSpace E] (f : E �
   · exact Eventually.of_forall fun y ↦ (measurable_time_comp f y).aestronglyMeasurable
   · exact Eventually.of_forall fun _ ↦ Eventually.of_forall fun _ _ ↦ f.norm_coe_le_norm _
   · exact intervalIntegrable_const
-  · have hbad : (((↑) : ℝ≥0 → ℝ) '' {u | ¬ContinuousAt x u}).Countable :=
-      x.countable_setOf_not_continuousAt.image _
-    filter_upwards [hbad.ae_notMem volume] with u hu
+  · filter_upwards [x.ae_continuousAt_toNNReal] with u huc
     intro _hu
-    have huc : ContinuousAt x u.toNNReal := by
-      by_cases hu0 : 0 ≤ u
-      · by_contra hn
-        apply hu
-        exact ⟨u.toNNReal, hn, Real.coe_toNNReal u hu0⟩
-      · rw [Real.toNNReal_of_nonpos (not_le.mp hu0).le]
-        exact continuousAt_eval_iff.mp continuous_eval_zero.continuousAt
     exact f.continuous.continuousAt.comp (continuousAt_eval_iff.2 huc)
 
 /-- Right-continuity makes right averages of a bounded continuous function tend to its value. -/
@@ -140,21 +134,23 @@ theorem measurable_eval₂ [PseudoEMetricSpace E] [MeasurableSpace E] [BorelSpac
   let X : ℝ≥0 → (Cadlag E × ℝ≥0) → E := fun s p ↦ p.1 s
   let τ : (Cadlag E × ℝ≥0) → WithTop ℝ≥0 := fun p ↦ p.2
   have hX (s : ℝ≥0) : Measurable (X s) := (measurable_eval s).comp measurable_fst
-  have hτ : Measurable τ := measurable_snd.withTop_coe
-  apply measurable_of_tendsto_metrizable
-    (f := fun n ↦ stoppedValue X (fun p ↦ dyadicCeilTime n (τ p)))
-  · intro n
-    exact measurable_stoppedValue_of_countable_range hX
-      ((monotone_dyadicCeilTime n).measurable.comp hτ)
-      (countable_range_dyadicCeilTime τ n)
-  · rw [tendsto_pi_nhds]
-    rintro ⟨x, t⟩
-    have hrc : ContinuousWithinAt (fun s ↦ X s (x, t))
-        (Ici (τ (x, t)).untopA) (τ (x, t)).untopA :=
-      isRightContinuous_iff_continuousWithinAt_Ici.mp x.isCadlag.isRightContinuous (τ (x, t)).untopA
-    have hval : stoppedValue X τ (x, t) = x t := stoppedValue_of_eq (by rfl)
-    simpa only [hval] using
-      tendsto_stoppedValue_dyadicCeilTime X τ (x, t) WithTop.coe_ne_top hrc
+  have hτmeas : Measurable τ := measurable_snd.withTop_coe
+  have hτ : IsStoppingTime (Filtration.const ℝ≥0 _ le_rfl) τ := fun i ↦ by
+    rw [Filtration.const_apply]
+    exact measurableSet_le hτmeas measurable_const
+  have hrc : ∀ᵐ p ∂Measure.count, τ p ≠ ⊤ →
+      ContinuousWithinAt (fun u ↦ X u p) (Ici (τ p).untopA) (τ p).untopA :=
+    ae_of_all _ fun p _ ↦
+      isRightContinuous_iff_continuousWithinAt_Ici.mp p.1.isCadlag.isRightContinuous (τ p).untopA
+  have hstopped : AEMeasurable (stoppedValue X τ) Measure.count :=
+    hτ.aemeasurable_stoppedValue hX hrc
+  have heq (p : Cadlag E × ℝ≥0) : hstopped.mk (stoppedValue X τ) p = p.1 p.2 := by
+    rw [← Measure.ae_count_iff.1 hstopped.ae_eq_mk p]
+    -- The local stopping time is definitionally the coercion of the second component.
+    exact stoppedValue_of_eq (by rfl)
+  have heqfun : hstopped.mk (stoppedValue X τ) = fun p ↦ p.1 p.2 := funext heq
+  rw [← heqfun]
+  exact hstopped.measurable_mk
 
 /-- Taking the left limit jointly in a càdlàg path and a time is Borel measurable for the J1
 topology. -/
@@ -189,8 +185,10 @@ It is the supremum of `x` over `J` when `J` is nonempty and `x` is bounded above
 conditional completeness uses `sSup ∅` for an empty image or one unbounded above
 (so `0` for `ℝ`). -/
 theorem measurable_sSup_image [PseudoEMetricSpace E] [ConditionallyCompleteLinearOrder E]
-    [OrderTopology E] [SecondCountableTopology E] [MeasurableSpace E] [BorelSpace E]
+    [OrderTopology E] [MeasurableSpace E] [BorelSpace E]
     (J : Set ℝ≥0) : Measurable fun x : Cadlag E ↦ sSup (x '' J) := by
+  have : SigmaCompactSpace E := TauCeti.sigmaCompactSpace_of_compactIccSpace E
+  have : SecondCountableTopology E := EMetric.secondCountable_of_sigmaCompact E
   obtain ⟨D, hDJ, hDc, hJD⟩ := exists_countable_subset_mem_closure_inter_Ici J
   have hclosure (x : Cadlag E) : x '' J ⊆ closure (x '' D) := by
     rintro _ ⟨s, hsJ, rfl⟩

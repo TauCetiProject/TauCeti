@@ -90,14 +90,7 @@ private theorem ae_tendsto_stoppedEDist [PseudoEMetricSpace E]
       (fun i ↦ ⨆ t ∈ Iic T, edist (x i (clocks i t)) (y t)) l (𝓝 0)) :
     ∀ᵐ u : ℝ ∂volume.restrict (Ioi 0), Tendsto (fun i ↦
       ENNReal.ofReal (Real.exp (-u)) * stoppedEDist y (x i) (clocks i) u.toNNReal) l (𝓝 0) := by
-  have hbad : {u : ℝ≥0 | ¬ContinuousAt y u}.Countable :=
-    y.countable_setOf_not_continuousAt
-  rw [ae_restrict_iff' measurableSet_Ioi]
-  filter_upwards [(hbad.image (fun u : ℝ≥0 ↦ (u : ℝ))).ae_notMem volume] with u hu
-  intro hu0
-  have huc : ContinuousAt y u.toNNReal := by
-    by_contra hnot
-    exact hu ⟨u.toNNReal, hnot, Real.coe_toNNReal u hu0.le⟩
+  filter_upwards [ae_restrict_of_ae y.ae_continuousAt_toNNReal] with u huc
   simpa using ENNReal.Tendsto.const_mul
     (tendsto_stoppedEDist_of_continuousAt hlog hstate huc)
     (Or.inr ENNReal.ofReal_ne_top)
