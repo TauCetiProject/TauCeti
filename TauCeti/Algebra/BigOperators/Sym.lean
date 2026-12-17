@@ -21,6 +21,12 @@ one element for each increasing pair `a < b` of `s` with `s(a, b) ∈ F`. Summin
 `Finset.sum_sym2_filter_not_isDiag` restricted to `F`, written as a double sum so that it can be
 compared term by term with other double sums over `a < b`. Over a finite type the cardinality form
 is `Finset.card_eq_sum_sum_ite_lt_of_forall_mk_notMem`.
+
+Without an order, every unordered pair `s(a, b)` with `a ≠ b` comes from exactly the two ordered
+pairs `(a, b)` and `(b, a)`, so a double sum over ordered pairs of distinct points is twice the sum
+over the non-diagonal unordered pairs (`Finset.sum_sum_ite_eq_two_nsmul_sum_sym2`). Pair
+interactions written over unordered pairs, such as the Hamiltonian of a lattice spin system, are
+compared with their ordered-pair form through it.
 -/
 
 public section
@@ -63,5 +69,40 @@ theorem card_eq_sum_sum_ite_lt_of_forall_mk_notMem [Fintype α] (F : Finset (Sym
   rw [card_eq_sum_ones]
   exact sum_eq_sum_sum_ite_lt_of_subset_sym2 (fun e _ => by simp)
     (fun a _ => hF a) _
+
+end Finset
+
+namespace Finset
+
+variable {α : Type*} [DecidableEq α]
+
+/-- A double sum over ordered pairs `(a, b)` of distinct points of `s` is twice the sum over the
+unordered pairs of `s` that are not on the diagonal: `s(a, b)` with `a ≠ b` comes from exactly the
+ordered pairs `(a, b)` and `(b, a)`. -/
+theorem sum_sum_ite_eq_two_nsmul_sum_sym2 {M : Type*} [AddCommMonoid M] (s : Finset α)
+    (f : Sym2 α → M) :
+    ∑ a ∈ s, ∑ b ∈ s, (if a = b then 0 else f s(a, b)) =
+      2 • ∑ e ∈ s.sym2 with ¬ e.IsDiag, f e := by
+  rw [sum_filter, ← sum_nsmul, ← sum_product' (f := fun a b ↦ if a = b then 0 else f s(a, b)),
+    ← sum_fiberwise_of_maps_to (g := fun p : α × α ↦ s(p.1, p.2)) (t := s.sym2)
+      (fun p hp ↦ mk_mem_sym2_iff.mpr (mem_product.mp hp))]
+  refine sum_congr rfl fun e he ↦ ?_
+  induction e using Sym2.ind with
+  | _ a b =>
+    obtain ⟨ha, hb⟩ := mk_mem_sym2_iff.mp he
+    by_cases hab : a = b
+    · subst hab
+      refine (sum_eq_zero fun p hp ↦ ?_).trans (by simp)
+      obtain ⟨-, hp⟩ := mem_filter.mp hp
+      rw [Sym2.eq_iff] at hp
+      simp only [ite_eq_left_iff]
+      grind
+    · have hfib : {p ∈ s ×ˢ s | s(p.1, p.2) = s(a, b)} = {(a, b), (b, a)} := by
+        ext ⟨x, y⟩
+        simp only [mem_filter, mem_product, Sym2.eq_iff, mem_insert, mem_singleton,
+          Prod.mk.injEq]
+        grind
+      rw [hfib, sum_pair (by simpa [eq_comm] using hab)]
+      simp [hab, Ne.symm hab, Sym2.eq_swap (a := b), two_nsmul]
 
 end Finset

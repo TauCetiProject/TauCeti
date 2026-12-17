@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.CrossProduct
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 public import Mathlib.LinearAlgebra.QuadraticForm.Basic
 public import Mathlib.RingTheory.Finiteness.Prod
+public import TauCeti.Algebra.Ring.Alternative.Basic
 import Mathlib.Tactic.LinearCombination
 
 /-!
@@ -78,8 +79,9 @@ nothing more.
   `TauCeti.Octonion.polar_normQuadraticForm_conj_left` and
   `TauCeti.Octonion.polar_normQuadraticForm_conj_right`; when `2` is invertible the
   associated form is half of it, `TauCeti.Octonion.associated_normQuadraticForm_apply`.
-* `TauCeti.Octonion.left_alternative`, `TauCeti.Octonion.right_alternative` and
-  `TauCeti.Octonion.flexible`: `𝕆` is **alternative** and **flexible**.
+* `TauCeti.Octonion.left_alternative`, `TauCeti.Octonion.right_alternative`,
+  `TauCeti.Octonion.alternativeLaws` and `TauCeti.Octonion.flexible`: `𝕆` is **alternative** and
+  **flexible**.
 * `TauCeti.Octonion.conj_mul_mul` and `TauCeti.Octonion.mul_mul_conj`: multiplication by
   an octonion and its conjugate cancels to its norm, on either side, and so does multiplication
   by the conjugate of a product with it (`TauCeti.Octonion.mul_conj_mul_self` and
@@ -886,6 +888,10 @@ theorem moufang_middle (x y z : Octonion R) : z * x * (y * z) = z * (x * y) * z 
 
 end Coordinates
 
+/-- `Octonion R` satisfies the left and right alternative laws. -/
+theorem alternativeLaws : AlternativeLaws (Octonion R) :=
+  alternativeLaws_iff.2 fun x y => ⟨left_alternative x y, right_alternative y x⟩
+
 /-! ### Worked examples: `Octonion ℤ` is neither commutative nor associative
 
 Alternativity is as much associativity as `𝕆` has, and the two vector entries are what break the
@@ -944,7 +950,7 @@ section Splitting
 variable [Invertible (2 : R)]
 
 /-- The imaginary part `x - ½ trace x • 1` of an octonion has vanishing trace. -/
-private theorem sub_smul_one_mem_imaginary (x : Octonion R) :
+theorem sub_smul_one_mem_imaginary (x : Octonion R) :
     x - (⅟2 * trace x) • (1 : Octonion R) ∈ imaginary R := by
   rw [mem_imaginary, _root_.map_sub, _root_.map_smul, trace_one, smul_eq_mul, mul_comm (⅟2 : R),
     invOf_mul_cancel_right, sub_self]
