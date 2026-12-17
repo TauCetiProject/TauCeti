@@ -27,7 +27,8 @@ A strictly convex function of one variable takes each value at most twice
 The increments of a convex function of one variable over a fixed width `c ≥ 0` increase
 (`ConvexOn.sub_le_sub_of_le`). A convex function of one variable below a value `m` at `x` and
 above it at `x ± ε` stays above `m` at distance at least `ε` from `x`
-(`ConvexOn.lt_of_le_abs_sub`).
+(`ConvexOn.lt_of_le_abs_sub`). If a step of size `τ` in a direction does not increase a convex
+function, neither does any shorter step in that direction (`ConvexOn.map_add_smul_le_of_le`).
 
 A convex function lies below its chords at the midpoint (`ConvexOn.map_midpoint_le`), and its
 values at two complementary points `lineMap p q t` and `lineMap q p t` of a segment add up to at
@@ -131,6 +132,21 @@ theorem ConvexOn.lt_of_le_abs_sub {𝕜 : Type*} [Field 𝕜] [LinearOrder 𝕜]
         exact ⟨by linarith, h'⟩
       exact hu.trans (hφ.lt_right_of_left_lt hx ha hz (hφx.trans hu))
     · exact hu
+
+/-- If a step of size `τ` in the direction `y` from `x` does not increase a convex function `f`,
+then neither does a step of any size `0 ≤ σ ≤ τ`: the point `x + σ • y` lies on the segment from `x`
+to `x + τ • y`, so it lies in the sublevel set `{z ∈ s | f z ≤ f x}`. -/
+theorem ConvexOn.map_add_smul_le_of_le {𝕜 E β : Type*} [Field 𝕜] [LinearOrder 𝕜]
+    [IsStrictOrderedRing 𝕜] [AddCommGroup E] [Module 𝕜 E] [AddCommMonoid β] [PartialOrder β]
+    [IsOrderedAddMonoid β] [Module 𝕜 β] [PosSMulMono 𝕜 β] {s : Set E} {f : E → β}
+    (hf : ConvexOn 𝕜 s f) {x y : E} {σ τ : 𝕜} (hx : x ∈ s) (hτ : x + τ • y ∈ s)
+    (hfτ : f (x + τ • y) ≤ f x) (hσ : 0 ≤ σ) (hστ : σ ≤ τ) : f (x + σ • y) ≤ f x := by
+  rcases hσ.eq_or_lt with rfl | hσ
+  · simp
+  have hτ0 : 0 < τ := hσ.trans_le hστ
+  have h := (hf.convex_le (f x)).add_smul_mem ⟨hx, le_rfl⟩ ⟨hτ, hfτ⟩
+    ⟨div_nonneg hσ.le hτ0.le, div_le_one_of_le₀ hστ hτ0.le⟩
+  simpa [smul_smul, div_mul_cancel₀ σ hτ0.ne'] using h.2
 
 /-- A convex function at the midpoint of two points of its domain is at most the midpoint of its
 values there. -/
