@@ -373,6 +373,20 @@ theorem isDividedPowerFamily_dividedPower (x : C →ₗc[R] SymmetricAlgebra R R
   rw [funext (dividedPower_eq_coactComponent V x)]
   exact isDividedPowerFamily_coactComponent R V
 
+/-- The zeroth divided-power operator of `x` is the identity. -/
+@[simp]
+theorem dividedPower_zero (x : C →ₗc[R] SymmetricAlgebra R R) : dividedPower V x 0 = 1 :=
+  (isDividedPowerFamily_dividedPower V x).zero
+
+variable {V} in
+/-- **The divided-power operators of `x` compose by the binomial rule**
+`E⁽ⁱ⁾ E⁽ʲ⁾ = (i + j choose i) E⁽ⁱ⁺ʲ⁾`. -/
+@[simp]
+theorem dividedPower_dividedPower (x : C →ₗc[R] SymmetricAlgebra R R) (i j : ℕ) (v : V) :
+    dividedPower V x i (dividedPower V x j v) =
+      ((i + j).choose i) • dividedPower V x (i + j) v :=
+  (isDividedPowerFamily_dividedPower V x).apply_apply i j v
+
 /-- The divided-power operators of the identity of `𝔾ₐ` are the divided-power components of the
 coaction. -/
 @[simp]
