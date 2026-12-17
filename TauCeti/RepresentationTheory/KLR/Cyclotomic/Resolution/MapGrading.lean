@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LinearAlgebra.Matrix.Cartan.RootForm
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Resolution.Grading
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Resolution.Differential
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Resolution.ReverseMap
@@ -140,11 +141,22 @@ def resolutionDifferentialDegree (β : I →₀ ℕ) (c : I) : ℤ :=
   Λ c • (2 * (A.symmetrizer c : ℤ)) + Finsupp.weight (fun j => A.crossingDegree j c) β
 
 omit [Fintype I] [DecidableEq I] in
-/-- The differential degree is the cyclotomic dot degree plus the crossing degree of `β`. -/
+/-- The differential degree expressed through the simple-coroot pairing on `Λ - β`. -/
 theorem resolutionDifferentialDegree_def (β : I →₀ ℕ) (c : I) :
     resolutionDifferentialDegree (A := A) Λ β c =
-      Λ c • (2 * (A.symmetrizer c : ℤ)) + β.sum (fun j m => m • A.crossingDegree j c) := by
-  rw [resolutionDifferentialDegree, Finsupp.weight_apply]
+      (A.symmetrizer c : ℤ) * (Λ c + A.corootPairing Λ β c) := by
+  rw [resolutionDifferentialDegree, A.corootPairing_def, Finsupp.weight_apply]
+  have h : β.sum (fun j m => m • A.crossingDegree j c) =
+      -(A.symmetrizer c : ℤ) * β.sum (fun j m => A.cartan c j * m) := by
+    simp only [Finsupp.sum, Finset.mul_sum]
+    apply Finset.sum_congr rfl
+    intro j _
+    rw [A.crossingDegree_comm j c, A.crossingDegree_eq_neg_symmetrizer_mul_cartan]
+    simp only [nsmul_eq_mul]
+    ring
+  rw [h]
+  simp only [nsmul_eq_mul]
+  ring
 
 private theorem selected_differential_mem (β : I →₀ ℕ) (c : I) :
     blockMap P 0 1 (β.degree + 1) (by omega) (contentIdempotent (Finsupp.single c 1)) *
