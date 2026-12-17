@@ -314,6 +314,16 @@ theorem coeff_map_coloredEulerSeries_mul_finiteEulerDenominator
     _ = (if n = 0 then (1 : ℤ) else 0) := by
       simp [PowerSeries.coeff_one]
 
+end
+
+end TauCeti.PowerSeries
+
+namespace PowerSeries
+
+noncomputable section
+
+open TauCeti.PowerSeries
+
 /-- If an integer series is inverse to every finite colored Euler denominator through every
 coefficient visible in that prefix, then all its coefficients are natural and its constant
 coefficient is one. -/
@@ -353,12 +363,28 @@ theorem natural_coefficients_of_colored_euler_product
     have hnzero := PowerSeries.coeff_of_lt_order n hnlt
     exact sub_eq_zero.mp hnzero
 
+end
+
+end PowerSeries
+
+namespace TauCeti.PowerSeries
+
+noncomputable section
+
 /-- The integer image of the native colored-partition series has constant coefficient one. -/
 @[simp]
 theorem constantCoeff_map_coloredEulerSeries (b : ℕ → ℕ) :
     PowerSeries.constantCoeff ((coloredEulerSeries b).map (Nat.castRingHom ℤ)) = 1 := by
   rw [← PowerSeries.coeff_zero_eq_constantCoeff_apply, PowerSeries.coeff_map]
   simp [coloredEulerSeries]
+
+end
+
+end TauCeti.PowerSeries
+
+namespace PowerSeries
+
+noncomputable section
 
 /-- A natural numerator over `1-B`, where `B` has zero constant term, has natural coefficients
 at every degree. -/
@@ -404,4 +430,4 @@ theorem natural_coefficients_of_positive_geometric_denominator
 
 end
 
-end TauCeti.PowerSeries
+end PowerSeries
