@@ -8,7 +8,6 @@ module
 public import Mathlib.Algebra.Category.FGModuleCat.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
-public import Mathlib.CategoryTheory.Functor.ReflectsIso.Balanced
 public import TauCeti.Algebra.Category.FGModuleCat.Basic
 public import TauCeti.Algebra.Category.FGModuleCat.Zero
 public import TauCeti.CategoryTheory.Exact.ExtensionClosed
@@ -57,17 +56,6 @@ theorem isExtensionClosed_finiteModules :
 
 instance : (ModuleCat.isFG.{v} R).IsClosedUnderExtensions :=
   (ExactStructure.isExtensionClosed_abelian_iff _).1 (isExtensionClosed_finiteModules R)
-
-/-- **Finitely generated modules form a balanced category**: a morphism of finitely
-generated modules that is both a monomorphism and an epimorphism is an isomorphism,
-over any ring. -/
-instance : Balanced (FGModuleCat.{v} R) :=
-  -- Definitional crossing: `(ModuleCat.isFG R).ι` agrees definitionally with
-  -- `forget₂ (FGModuleCat R) (ModuleCat R)`, so the mono-preservation instance
-  -- for `ι` supplies mono-preservation for `forget₂`.
-  letI : (forget₂ (FGModuleCat R) (ModuleCat R)).PreservesMonomorphisms :=
-    FGModuleCat.preservesMonomorphisms_ι (R := R)
-  (forget₂ (FGModuleCat R) (ModuleCat R)).balanced_of_preserves
 
 /-- A complex of finitely generated modules whose image in all modules is short
 exact is short exact. -/
