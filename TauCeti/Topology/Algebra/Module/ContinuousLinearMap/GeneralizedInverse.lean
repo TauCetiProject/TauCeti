@@ -111,7 +111,8 @@ theorem IsIdempotentElem.hasGeneralizedInverse {P : E →L[R] E} (hP : IsIdempot
 
 /-- Composing with a continuous linear equivalence on the left does not change whether a map has a
 generalized inverse. -/
-theorem hasGeneralizedInverse_equiv_comp_iff (e : F ≃L[R] G) :
+@[simp]
+theorem hasGeneralizedInverse_equiv_comp_iff {e : F ≃L[R] G} :
     ((e : F →L[R] G) ∘L T).HasGeneralizedInverse ↔ T.HasGeneralizedInverse := by
   refine ⟨fun ⟨S, hS⟩ ↦ ⟨S ∘L e, ext fun x ↦ ?_⟩, fun ⟨S, hS⟩ ↦ ⟨S ∘L e.symm, ext fun x ↦ ?_⟩⟩
   · simpa using congr($hS x)
@@ -119,7 +120,8 @@ theorem hasGeneralizedInverse_equiv_comp_iff (e : F ≃L[R] G) :
 
 /-- Composing with a continuous linear equivalence on the right does not change whether a map has
 a generalized inverse. -/
-theorem hasGeneralizedInverse_comp_equiv_iff (e : G ≃L[R] E) :
+@[simp]
+theorem hasGeneralizedInverse_comp_equiv_iff {e : G ≃L[R] E} :
     (T ∘L (e : G →L[R] E)).HasGeneralizedInverse ↔ T.HasGeneralizedInverse := by
   refine ⟨fun ⟨S, hS⟩ ↦ ⟨e ∘L S, ext fun x ↦ ?_⟩, fun ⟨S, hS⟩ ↦ ⟨e.symm ∘L S, ext fun x ↦ ?_⟩⟩
   · simpa using congr($hS (e.symm x))

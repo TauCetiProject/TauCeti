@@ -9,7 +9,7 @@ public import Mathlib.Analysis.InnerProductSpace.Adjoint
 public import Mathlib.Analysis.InnerProductSpace.l2Space
 public import TauCeti.Analysis.Normed.Lp.Basic
 public import TauCeti.Analysis.Normed.Lp.Dual
-public import TauCeti.Topology.Algebra.Module.GeneralizedInverse
+public import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.GeneralizedInverse
 import TauCeti.Analysis.Normed.Lp.Reindex
 import TauCeti.Analysis.Normed.Module.Dual.Spectrum
 
