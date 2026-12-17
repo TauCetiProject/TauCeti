@@ -142,7 +142,8 @@ theorem abs_inner_mul_one_add_norm_sq_rpow_neg_half_sub_mul_sign_le (v x : ℝ) 
       exact mul_le_of_le_one_left (by positivity) hle
   calc |v * x * s⁻¹ - v * Real.sign x| = |v| * |x * s⁻¹ - Real.sign x| := by
         rw [← abs_mul]
-        ring_nf
+        congr 1
+        ring
     _ ≤ |v| * (1 + x ^ 2)⁻¹ := mul_le_mul_of_nonneg_left key (abs_nonneg v)
 
 /-- On `ℝ`, the difference between the symbol `⟪x, v⟫ (1 + ‖x‖ ^ 2) ^ (-1 / 2)` and its

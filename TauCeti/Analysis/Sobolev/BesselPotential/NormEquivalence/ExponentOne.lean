@@ -11,9 +11,10 @@ import TauCeti.Analysis.Distribution.Sobolev
 import TauCeti.Analysis.Distribution.TemperedDistribution.Conjugation
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Fourier.L2Multiplier.IntegrableSymbol
-import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Basic
+import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.BesselDerivSymbol
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Inner
 import TauCeti.Analysis.SpecialFunctions.Log.DivSub
+import TauCeti.Analysis.SpecialFunctions.Ramp
 import TauCeti.Analysis.Sobolev.BesselPotential.Distribution
 import TauCeti.Analysis.Sobolev.BesselPotential.Inclusion
 import TauCeti.Analysis.Sobolev.W1p.Lipschitz.Basic
@@ -73,8 +74,8 @@ forces `T g ∈ L¹`.
   `‖T g‖₁ ≤ C ‖u‖_{W^{1,1}}`.
 * The symbol of `T` differs from `sign ξ` by an integrable function
   (`TauCeti.integrable_inner_mul_one_add_norm_sq_rpow_neg_half_sub_mul_sign`), so
-  `T g = i H g + S g` with `‖S g‖_∞ ≤ C' ‖g‖₁`
-  (`MeasureTheory.Lp.eLpNorm_fourierMultiplierCLM_top_le_of_memLp_one`).
+  `T g = i H g + S g` (`TauCeti.fourierMultiplierCLM_besselDerivSymbol_eq`) with
+  `‖S g‖_∞ ≤ C' ‖g‖₁` (`MeasureTheory.Lp.eLpNorm_fourierMultiplierCLM_top_le_of_memLp_one`).
 * Test this on the trapezoids `u_ε` that rise with slope `ε⁻¹` on `[-ε, 0]`, equal `1` on `[0, 1]`
   and fall with slope `-1` on `[1, 2]`. Their `W^{1,1}` norms and the `L¹` norms of their
   derivatives `g_ε = ε⁻¹ 1_{[-ε, 0]} - 1_{[1, 2]}` stay bounded, but on `(0, 1)` the Hilbert
@@ -101,9 +102,9 @@ namespace TauCeti
 
 /-! ### `W^{1,1}` regularity of `H^{1,1}` would make `T` bounded on `L¹` -/
 
-/-- The symbol `ξ (1 + ξ²)^{-1/2}` of `T`, read as a complex function on the line. -/
-private abbrev besselDerivSymbol : ℝ → ℂ :=
-  fun ξ ↦ ((inner ℝ ξ (1 : ℝ) * (1 + ‖ξ‖ ^ 2) ^ (-1 / 2 : ℝ) : ℝ) : ℂ)
+private theorem volume_restrict_top :
+    (volume : Measure ℝ).restrict ((⊤ : TopologicalSpace.Opens ℝ) : Set ℝ) = volume := by
+  simp
 
 /-- The hypothesis that every real function of `H^{1,1}(ℝ)` is the value of an element of
 `W^{1,1}(ℝ)`, under which this file derives a contradiction. -/
@@ -140,12 +141,10 @@ private theorem exists_fourierMultiplierCLM_ofReal_eq (h : HOneOneSubsetWOneOne)
   -- A weak derivative `d ∈ L¹` of `u` is its distributional derivative.
   obtain ⟨w, hw⟩ := h u ⟨G, by rw [hu]; simp⟩
   obtain ⟨d, hd⟩ := Wkp.exists_hasWeakLineDerivOn_value 0 w (1 : ℝ)
-  have hvol : (volume : Measure ℝ).restrict ((⊤ : TopologicalSpace.Opens ℝ) : Set ℝ) = volume := by
-    simp
-  set d' : Lp ℝ 1 (volume : Measure ℝ) := castLpₗᵢ (𝕜 := ℝ) hvol (Wkp.value 0 d)
+  set d' : Lp ℝ 1 (volume : Measure ℝ) := castLpₗᵢ (𝕜 := ℝ) volume_restrict_top (Wkp.value 0 d)
   have hd' : HasWeakLineDerivOn volume ⊤ u d' 1 :=
     (hd.congr_ae (ae_restrict_of_ae hw)).congr_ae_deriv
-      (.of_forall fun x ↦ (coeFn_castLpₗᵢ hvol _ x).symm)
+      (.of_forall fun x ↦ (coeFn_castLpₗᵢ volume_restrict_top _ x).symm)
   have hD := (hasWeakLineDerivOn_iff_lineDerivOp_toTemperedDistribution_ofReal_eq u d' 1).1 hd'
   rw [hu, lineDerivOp_besselPotential, besselPotential_neg_one_lineDerivOp_eq] at hD
   -- So `T G = (2πi)⁻¹ d'`.
@@ -173,10 +172,10 @@ private theorem exists_fourierMultiplierCLM_eq (h : HOneOneSubsetWOneOne)
 /-- If every real `H^{1,1}` function is `W^{1,1}`, the `L²` multiplier with symbol
 `ξ (1 + ξ²)^{-1/2}` is bounded in the `L¹` norm: by the closed graph theorem, `T` is bounded on
 `H^{0,1} = L¹`, and on `L¹ ∩ L²` it agrees with the `L²` multiplier. -/
-private theorem exists_eLpNorm_one_fourierMultiplierCLM_le (h : HOneOneSubsetWOneOne)
-    (hσ : MemLp besselDerivSymbol ∞ volume) :
+private theorem exists_eLpNorm_one_fourierMultiplierCLM_le (h : HOneOneSubsetWOneOne) :
     ∃ C : ℝ≥0, ∀ f : Lp ℂ 2 (volume : Measure ℝ),
-      eLpNorm (Lp.fourierMultiplierCLM ℂ (hσ.toLp _) f) 1 volume ≤ C * eLpNorm f 1 volume := by
+      eLpNorm (Lp.fourierMultiplierCLM ℂ (memLp_top_besselDerivSymbol.toLp _) f) 1 volume ≤
+        C * eLpNorm f 1 volume := by
   have hA : ∀ u : H^{0, 1}(ℝ, ℂ),
       MemSobolev 0 1 (fourierMultiplierCLM ℂ besselDerivSymbol u.toDistr) := by
     intro u
@@ -193,14 +192,16 @@ private theorem exists_eLpNorm_one_fourierMultiplierCLM_le (h : HOneOneSubsetWOn
   set g := hf.toLp f
   set ug : H^{0, 1}(ℝ, ℂ) := BesselPotentialSpace.ofLp 0 g
   -- The `L²` multiplier of `f` is the `L¹` function `(A ug).toLp`.
-  have hTf : ⇑(Lp.fourierMultiplierCLM ℂ (hσ.toLp _) f) =ᵐ[volume] (A ug).toLp := by
+  have hTf : ⇑(Lp.fourierMultiplierCLM ℂ (memLp_top_besselDerivSymbol.toLp _) f) =ᵐ[volume]
+      (A ug).toLp := by
     refine Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.1 ?_
     rw [← Lp.fourierMultiplierCLM_toTemperedDistribution_eq (F := ℂ) (hg := by fun_prop)
-        (hg' := hσ) (f := f),
+        (hg' := memLp_top_besselDerivSymbol) (f := f),
       BesselPotentialSpace.toTemperedDistribution_toLp_zero]
     simp [A, ug, g, Lp.toTemperedDistribution_eq_toTemperedDistribution_iff.2 hf.coeFn_toLp]
   -- The `L¹` norms of `A ug` and `ug` are those of `T f` and `f`.
-  have hTnorm : eLpNorm (Lp.fourierMultiplierCLM ℂ (hσ.toLp _) f) 1 volume = ‖A ug‖ₑ := by
+  have hTnorm : eLpNorm (Lp.fourierMultiplierCLM ℂ (memLp_top_besselDerivSymbol.toLp _) f) 1
+      volume = ‖A ug‖ₑ := by
     rw [eLpNorm_congr_ae hTf, ← Lp.eNorm_def, BesselPotentialSpace.enorm_toLp_eq]
   have hnorm : ‖ug‖ₑ = eLpNorm f 1 volume := by
     rw [← BesselPotentialSpace.enorm_toLp_eq, BesselPotentialSpace.toLp_ofLp, Lp.eNorm_def,
@@ -223,11 +224,9 @@ theorem exists_memSobolev_one_one_and_not_exists_wkp_value_eq :
       MemSobolev 1 1 (Lp.toTemperedDistribution (Complex.ofRealCLM.compLp u)) ∧
         ¬ ∃ w : Wkp volume ⊤ 1 1, (Wkp.value 1 w : ℝ → ℝ) =ᵐ[volume] u := by
   by_contra! h
-  have hσ : MemLp besselDerivSymbol ∞ volume :=
-    (memLp_top_inner_mul_one_add_norm_sq_rpow_neg_half (1 : ℝ) volume).ofReal
   refine not_exists_eLpNorm_one_fourierMultiplierCLM_le_of_tendsto_sign (F := ℂ)
-    hσ.coeFn_toLp (c := fun n ↦ (n : ℝ) + 1) (fun n ↦ by positivity) (ae_of_all _ fun ξ ↦ ?_)
-    (exists_eLpNorm_one_fourierMultiplierCLM_le h hσ)
+    memLp_top_besselDerivSymbol.coeFn_toLp (c := fun n ↦ (n : ℝ) + 1) (fun n ↦ by positivity)
+    (ae_of_all _ fun ξ ↦ ?_) (exists_eLpNorm_one_fourierMultiplierCLM_le h)
   -- The dilated symbols `c ξ (1 + c² ξ²)^{-1/2}` tend to `sign ξ` as `c → ∞`.
   simpa only [besselDerivSymbol, one_mul, Function.comp_def] using
     (Complex.continuous_ofReal.tendsto _).comp
@@ -235,51 +234,6 @@ theorem exists_memSobolev_one_one_and_not_exists_wkp_value_eq :
       (tendsto_atTop_add_const_right _ 1 tendsto_natCast_atTop_atTop) 1 ξ)
 
 /-! ### `W^{1,1}(ℝ)` is not contained in `H^{1,1}(ℝ)` -/
-
-private theorem volume_restrict_top :
-    (volume : Measure ℝ).restrict ((⊤ : TopologicalSpace.Opens ℝ) : Set ℝ) = volume := by
-  simp
-
-/-- The symbol `ξ (1 + ξ²)^{-1/2}` of `T` is essentially bounded. -/
-private theorem memLp_top_besselDerivSymbol : MemLp besselDerivSymbol ∞ volume :=
-  (memLp_top_inner_mul_one_add_norm_sq_rpow_neg_half (1 : ℝ) volume).ofReal
-
-/-- The difference `ξ (1 + ξ²)^{-1/2} - sign ξ` between the symbol of `T` and the symbol `sign ξ`
-of `i H`. -/
-private abbrev besselDerivSymbolSubSign : ℝ → ℂ :=
-  fun ξ ↦ ((inner ℝ ξ (1 : ℝ) * (1 + ‖ξ‖ ^ 2) ^ (-1 / 2 : ℝ) - 1 * Real.sign ξ : ℝ) : ℂ)
-
-private theorem memLp_one_besselDerivSymbolSubSign : MemLp besselDerivSymbolSubSign 1 volume :=
-  memLp_one_iff_integrable.2
-    (integrable_inner_mul_one_add_norm_sq_rpow_neg_half_sub_mul_sign 1).ofReal
-
-private theorem memLp_top_besselDerivSymbolSubSign : MemLp besselDerivSymbolSubSign ∞ volume :=
-  memLp_top_of_bound memLp_one_besselDerivSymbolSubSign.aestronglyMeasurable 1
-    (ae_of_all _ fun ξ ↦ by
-      rw [Complex.norm_real, Real.norm_eq_abs]
-      refine (abs_inner_mul_one_add_norm_sq_rpow_neg_half_sub_mul_sign_le 1 ξ).trans ?_
-      rw [abs_one, one_mul]
-      exact inv_le_one_of_one_le₀ (by nlinarith [sq_nonneg ξ]))
-
-/-- On `L²`, `T` is `i H` plus the multiplier with the integrable symbol
-`besselDerivSymbolSubSign`. -/
-private theorem fourierMultiplierCLM_besselDerivSymbol_eq (f : Lp ℂ 2 (volume : Measure ℝ)) :
-    Lp.fourierMultiplierCLM ℂ (memLp_top_besselDerivSymbol.toLp _) f =
-      Complex.I • rieszTransform ℂ (1 : ℝ) f +
-        Lp.fourierMultiplierCLM ℂ (memLp_top_besselDerivSymbolSubSign.toLp _) f := by
-  have hσ : memLp_top_besselDerivSymbol.toLp _ =
-      Complex.I • rieszSymbolLp (1 : ℝ) + memLp_top_besselDerivSymbolSubSign.toLp _ := by
-    refine Lp.ext ?_
-    filter_upwards [memLp_top_besselDerivSymbol.coeFn_toLp,
-      Lp.coeFn_add (Complex.I • rieszSymbolLp 1) (memLp_top_besselDerivSymbolSubSign.toLp _),
-      Lp.coeFn_smul Complex.I (rieszSymbolLp (1 : ℝ)), coeFn_rieszSymbolLp (1 : ℝ),
-      memLp_top_besselDerivSymbolSubSign.coeFn_toLp] with ξ h₁ h₂ h₃ h₄ h₅
-    rw [h₁, h₂, Pi.add_apply, h₃, Pi.smul_apply, h₄, h₅]
-    simp only [besselDerivSymbol, besselDerivSymbolSubSign, rieszSymbol_real, smul_eq_mul]
-    push_cast
-    linear_combination (Real.sign ξ : ℂ) * Complex.I_sq
-  rw [hσ, Lp.fourierMultiplierCLM_add, Lp.fourierMultiplierCLM_smul, rieszTransform_def,
-    add_apply, smul_apply]
 
 /-- The hypothesis that every real function of `W^{1,1}(ℝ)` lies in `H^{1,1}(ℝ)`, under which this
 section derives a contradiction. -/
@@ -408,99 +362,40 @@ private theorem exists_eLpNorm_one_fourierMultiplierCLM_le_of_hasWeakLineDerivOn
 /-! ### The test functions: trapezoids with a steep ramp -/
 
 /-- The trapezoid that rises with slope `ε⁻¹` on `[-ε, 0]`, equals `1` on `[0, 1]`, falls with
-slope `-1` on `[1, 2]` and vanishes outside `[-ε, 2]`. -/
-private def rampTrapezoid (ε x : ℝ) : ℝ := max 0 (min ((x + ε) / ε) 1) - max 0 (min (x - 1) 1)
+slope `-1` on `[1, 2]` and vanishes outside `[-ε, 2]`: the difference of the ramps of widths `ε`
+and `1` starting at `-ε` and at `1`. -/
+private def rampTrapezoid (ε x : ℝ) : ℝ := ramp (-ε) ε x - ramp 1 1 x
 
-/-- The derivative `ε⁻¹ 1_{[-ε, 0]} - 1_{[1, 2]}` of `rampTrapezoid ε`. -/
+/-- The derivative `ε⁻¹ 1_{(-ε, 0)} - 1_{(1, 2)}` of `rampTrapezoid ε`, away from its corners. -/
 private def rampTrapezoidDeriv (ε x : ℝ) : ℝ :=
-  (Icc (-ε) 0).indicator (fun _ ↦ ε⁻¹) x - (Icc (1 : ℝ) 2).indicator (fun _ ↦ 1) x
+  (Ioo (-ε) 0).indicator (fun _ ↦ ε⁻¹) x - (Ioo (1 : ℝ) 2).indicator (fun _ ↦ 1) x
 
-private theorem lipschitzWith_rampTrapezoid {ε : ℝ} (hε : 0 < ε) :
-    LipschitzWith (Real.toNNReal ε⁻¹ + 1) (rampTrapezoid ε) := by
-  have hA : LipschitzWith (Real.toNNReal ε⁻¹) fun x : ℝ ↦ (x + ε) / ε :=
-    LipschitzWith.of_dist_le_mul fun x y ↦ by
-      rw [Real.dist_eq, Real.dist_eq, Real.coe_toNNReal _ (inv_nonneg.2 hε.le), ← sub_div,
-        add_sub_add_right_eq_sub, abs_div, abs_of_pos hε, div_eq_inv_mul]
-  convert (hA.min_const 1 |>.const_max 0).sub
-    ((LipschitzWith.id.sub (LipschitzWith.const 1)).min_const 1 |>.const_max 0) using 1
-  · norm_num
-  · rfl
+private theorem lipschitzWith_rampTrapezoid (ε : ℝ) :
+    LipschitzWith (‖ε‖₊⁻¹ + ‖(1 : ℝ)‖₊⁻¹) (rampTrapezoid ε) :=
+  (lipschitzWith_ramp (-ε) ε).sub (lipschitzWith_ramp 1 1)
 
-/-- For `ε ≤ 1`, `rampTrapezoid ε` takes values in `[0, 1]` and vanishes outside `[-1, 2]`. -/
+/-- For `0 < ε ≤ 1`, `rampTrapezoid ε` takes values in `[-1, 1]` and vanishes outside `[-1, 2]`. -/
 private theorem abs_rampTrapezoid_le {ε : ℝ} (hε : 0 < ε) (hε₁ : ε ≤ 1) (x : ℝ) :
     |rampTrapezoid ε x| ≤ (Icc (-1 : ℝ) 2).indicator (fun _ ↦ 1) x := by
   unfold rampTrapezoid
   by_cases hx : x ∈ Icc (-1 : ℝ) 2
   · rw [indicator_of_mem hx, abs_le]
-    constructor <;>
-    linarith [le_max_left 0 (min ((x + ε) / ε) 1), le_max_left 0 (min (x - 1) 1),
-      max_le (zero_le_one' ℝ) (min_le_right ((x + ε) / ε) 1),
-      max_le (zero_le_one' ℝ) (min_le_right (x - 1) 1),
-      max_le_max_left 0 (min_le_min_right 1 (by linarith [hx.2] : x - 1 ≤ 1))]
+    constructor <;> linarith [ramp_nonneg (-ε) ε x, ramp_le_one (-ε) ε x, ramp_nonneg 1 1 x,
+      ramp_le_one 1 1 x]
   · rw [indicator_of_notMem hx]
     rcases not_and_or.1 hx with h | h
-    · have h' : (x + ε) / ε < 0 := div_neg_of_neg_of_pos (by linarith) hε
-      rw [max_eq_left (by linarith [min_le_left ((x + ε) / ε) 1]),
-        max_eq_left (by linarith [min_le_left (x - 1) 1])]
+    · rw [ramp_eq_zero hε.le (by linarith), ramp_eq_zero zero_le_one (by linarith)]
       simp
-    · rw [min_eq_right ((one_le_div hε).2 (by linarith)), min_eq_right (by linarith)]
+    · rw [ramp_eq_one hε (by linarith), ramp_eq_one one_pos (by linarith)]
       simp
-
-/-- Away from its corners `rampTrapezoid ε` is differentiable, with derivative
-`rampTrapezoidDeriv ε`: it is affine near every other point. -/
-private theorem hasDerivAt_rampTrapezoid {ε : ℝ} (hε : 0 < ε) {x : ℝ}
-    (hx : x ∉ ({-ε, 0, 1, 2} : Set ℝ)) :
-    HasDerivAt (rampTrapezoid ε) (rampTrapezoidDeriv ε x) x := by
-  simp only [mem_insert_iff, mem_singleton_iff, not_or] at hx
-  obtain ⟨h0, h1, h2, h3⟩ := hx
-  -- On each of the five open intervals cut out by the corners, the trapezoid is affine.
-  have key : ∀ {a b c d : ℝ}, a < x → x < b → (∀ y ∈ Ioo a b, rampTrapezoid ε y = c * y + d) →
-      rampTrapezoidDeriv ε x = c → HasDerivAt (rampTrapezoid ε) (rampTrapezoidDeriv ε x) x :=
-    fun {a b c d} hax hxb hy hc ↦ by
-      have h := ((hasDerivAt_id x).const_mul c).add_const d
-      rw [mul_one] at h
-      rw [hc]
-      exact h.congr_of_eventuallyEq
-        (Filter.eventually_of_mem (Ioo_mem_nhds hax hxb) fun y hy' ↦ by simp only [hy y hy', id])
-  -- The ramp `(y + ε) / ε` is negative left of `-ε`, in `(0, 1)` on `(-ε, 0)` and above `1`
-  -- right of `0`; the remaining `min`, `max` and indicators split into linear cases.
-  have hneg {y : ℝ} (hy : y < -ε) : (y + ε) / ε < 0 := div_neg_of_neg_of_pos (by linarith) hε
-  have hpos {y : ℝ} (hy : -ε < y) : 0 < (y + ε) / ε := div_pos (by linarith) hε
-  have hlt {y : ℝ} (hy : y < 0) : (y + ε) / ε < 1 := (div_lt_one hε).2 (by linarith)
-  have hgt {y : ℝ} (hy : 0 < y) : 1 < (y + ε) / ε := (one_lt_div hε).2 (by linarith)
-  rcases lt_or_gt_of_ne h0 with hx0 | hx0
-  · refine key (a := x - 1) (b := -ε) (c := 0) (d := 0) (by linarith) hx0 (fun y hy ↦ ?_) ?_
-    · have := hneg hy.2
-      grind [rampTrapezoid]
-    · grind [rampTrapezoidDeriv, indicator_apply]
-  rcases lt_or_gt_of_ne h1 with hx1 | hx1
-  · refine key (a := -ε) (b := 0) (c := ε⁻¹) (d := 1) hx0 hx1 (fun y hy ↦ ?_) ?_
-    · have h₁ := hpos hy.1
-      have h₂ := hlt hy.2
-      rw [rampTrapezoid, min_eq_left h₂.le, max_eq_right h₁.le,
-        min_eq_left (by linarith [hy.2]), max_eq_left (by linarith [hy.2])]
-      field_simp
-      ring
-    · grind [rampTrapezoidDeriv, indicator_apply]
-  rcases lt_or_gt_of_ne h2 with hx2 | hx2
-  · refine key (a := 0) (b := 1) (c := 0) (d := 1) hx1 hx2 (fun y hy ↦ ?_) ?_
-    · have := hgt hy.1
-      grind [rampTrapezoid]
-    · grind [rampTrapezoidDeriv, indicator_apply]
-  rcases lt_or_gt_of_ne h3 with hx3 | hx3
-  · refine key (a := 1) (b := 2) (c := -1) (d := 2) hx2 hx3 (fun y hy ↦ ?_) ?_
-    · have := hgt (zero_lt_one.trans hy.1)
-      grind [rampTrapezoid]
-    · grind [rampTrapezoidDeriv, indicator_apply]
-  · refine key (a := 2) (b := x + 1) (c := 0) (d := 0) hx3 (by linarith) (fun y hy ↦ ?_) ?_
-    · have := hgt (by linarith [hy.1] : (0 : ℝ) < y)
-      grind [rampTrapezoid]
-    · grind [rampTrapezoidDeriv, indicator_apply]
 
 private theorem ae_hasDerivAt_rampTrapezoid {ε : ℝ} (hε : 0 < ε) :
-    ∀ᵐ x ∂(volume : Measure ℝ), HasDerivAt (rampTrapezoid ε) (rampTrapezoidDeriv ε x) x :=
-  (measure_eq_zero_iff_ae_notMem.1 ((Set.toFinite _).measure_zero volume)).mono
-    fun _ hx ↦ hasDerivAt_rampTrapezoid hε hx
+    ∀ᵐ x ∂(volume : Measure ℝ), HasDerivAt (rampTrapezoid ε) (rampTrapezoidDeriv ε x) x := by
+  filter_upwards [ae_hasDerivAt_ramp (s := -ε) hε, ae_hasDerivAt_ramp (s := 1) one_pos]
+    with x h₁ h₂
+  convert h₁.sub h₂ using 1
+  · rfl
+  · norm_num [rampTrapezoidDeriv]
 
 /-- The derivative of `rampTrapezoid ε` as an element of `L²(ℝ)`. -/
 private abbrev rampTrapezoidDeriv₂ (ε : ℝ) : Lp ℝ 2 (volume : Measure ℝ) :=
@@ -509,7 +404,9 @@ private abbrev rampTrapezoidDeriv₂ (ε : ℝ) : Lp ℝ 2 (volume : Measure ℝ
 
 private theorem rampTrapezoidDeriv₂_ae_eq (ε : ℝ) :
     ⇑(rampTrapezoidDeriv₂ ε) =ᵐ[volume] rampTrapezoidDeriv ε :=
-  (Lp.coeFn_sub _ _).trans (indicatorConstLp_coeFn.sub indicatorConstLp_coeFn)
+  (Lp.coeFn_sub _ _).trans
+    ((indicatorConstLp_coeFn.trans (indicator_ae_eq_of_ae_eq_set Ioo_ae_eq_Icc.symm)).sub
+      (indicatorConstLp_coeFn.trans (indicator_ae_eq_of_ae_eq_set Ioo_ae_eq_Icc.symm)))
 
 /-- `ε⁻¹` times the indicator of `[-ε, 0]` as an element of `L²(ℝ, ℂ)`. -/
 private abbrev rampIndicator (ε : ℝ) : Lp ℂ 2 (volume : Measure ℝ) :=
@@ -529,9 +426,9 @@ private theorem ofRealCLM_compLp_rampTrapezoidDeriv₂ (ε : ℝ) :
 private theorem eLpNorm_one_rampTrapezoidDeriv_le {ε : ℝ} (hε : 0 < ε) :
     eLpNorm (rampTrapezoidDeriv ε) 1 volume ≤ 2 := by
   refine (eLpNorm_sub_le le_rfl).trans ?_
-  rw [eLpNorm_indicator_const measurableSet_Icc.nullMeasurableSet one_ne_zero ENNReal.one_ne_top,
-    eLpNorm_indicator_const measurableSet_Icc.nullMeasurableSet one_ne_zero ENNReal.one_ne_top]
-  simp only [ENNReal.toReal_one, div_one, ENNReal.rpow_one, Real.volume_Icc, eNorm_one, one_mul,
+  rw [eLpNorm_indicator_const measurableSet_Ioo.nullMeasurableSet one_ne_zero ENNReal.one_ne_top,
+    eLpNorm_indicator_const measurableSet_Ioo.nullMeasurableSet one_ne_zero ENNReal.one_ne_top]
+  simp only [ENNReal.toReal_one, div_one, ENNReal.rpow_one, Real.volume_Ioo, eNorm_one, one_mul,
     sub_neg_eq_add, zero_add]
   rw [← ofReal_norm, Real.norm_of_nonneg (inv_nonneg.2 hε.le),
     ← ENNReal.ofReal_mul (inv_nonneg.2 hε.le), inv_mul_cancel₀ hε.ne']
@@ -552,9 +449,9 @@ private theorem exists_w1p_hasWeakLineDerivOn_rampTrapezoid {ε : ℝ} (hε : 0 
     ∃ w : W1p volume (⊤ : TopologicalSpace.Opens ℝ) 1,
       HasWeakLineDerivOn volume ⊤ (valueLp w) (rampTrapezoidDeriv₂ ε) 1 ∧ ‖w‖ ≤ 5 := by
   have hLip : LocallyLipschitzOn ((⊤ : TopologicalSpace.Opens ℝ) : Set ℝ) (rampTrapezoid ε) :=
-    (lipschitzWith_rampTrapezoid hε).locallyLipschitz.locallyLipschitzOn
+    (lipschitzWith_rampTrapezoid ε).locallyLipschitz.locallyLipschitzOn
   have hu₁ : eLpNorm (rampTrapezoid ε) 1 volume ≤ 3 := by
-    refine (eLpNorm_mono (lipschitzWith_rampTrapezoid hε).continuous.aestronglyMeasurable
+    refine (eLpNorm_mono (lipschitzWith_rampTrapezoid ε).continuous.aestronglyMeasurable
       fun x ↦ ?_).trans_eq (b := eLpNorm ((Icc (-1 : ℝ) 2).indicator
       fun _ ↦ (1 : ℝ)) 1 volume) ?_
     · rw [Real.norm_eq_abs, Real.norm_eq_abs,
@@ -625,15 +522,17 @@ private theorem ae_inv_le_norm_rieszTransform_rampTrapezoidDeriv₂ {ε : ℝ} (
           mul_nonpos_of_nonneg_of_nonpos (by positivity) hL₂
         linarith
 
+private theorem continuousOn_inv_add_Icc {ε : ℝ} (hε : 0 < ε) :
+    ContinuousOn (fun x : ℝ ↦ (x + ε)⁻¹) (Icc 0 1) :=
+  (by fun_prop : Continuous fun x : ℝ ↦ x + ε).continuousOn.inv₀
+    fun x hx ↦ (by linarith [hx.1] : 0 < x + ε).ne'
+
 /-- `∫₀¹ (π⁻¹ (x + ε)⁻¹ - A) dx = π⁻¹ log ((1 + ε) / ε) - A`. -/
 private theorem setIntegral_Ioo_inv_add_sub {ε : ℝ} (hε : 0 < ε) (A : ℝ) :
     ∫ x in Ioo (0 : ℝ) 1, (π⁻¹ * (x + ε)⁻¹ - A) = π⁻¹ * Real.log ((1 + ε) / ε) - A := by
-  have hcont : ContinuousOn (fun x : ℝ ↦ (x + ε)⁻¹) (uIcc 0 1) :=
-    (by fun_prop : Continuous fun x : ℝ ↦ x + ε).continuousOn.inv₀ fun x hx ↦ by
-      rw [uIcc_of_le zero_le_one] at hx
-      exact (by linarith [hx.1] : 0 < x + ε).ne'
   rw [← integral_Ioc_eq_integral_Ioo, ← intervalIntegral.integral_of_le zero_le_one,
-    intervalIntegral.integral_sub ((hcont.intervalIntegrable).const_mul _)
+    intervalIntegral.integral_sub
+      (((continuousOn_inv_add_Icc hε).intervalIntegrable_of_Icc zero_le_one).const_mul _)
       intervalIntegrable_const, intervalIntegral.integral_const_mul,
     intervalIntegral.integral_comp_add_right (fun x ↦ x⁻¹), zero_add,
     integral_inv_of_pos hε (by linarith), intervalIntegral.integral_const]
@@ -694,14 +593,11 @@ private theorem inv_mul_log_sub_le_of_eLpNorm_le {ε : ℝ} (hε : 0 < ε) {K : 
     (Complex.ofRealCLM.compLp (rampTrapezoidDeriv₂ ε))
   have hTi : Integrable T volume := memLp_one_iff_integrable.1
     ((memLp_iff_eLpNorm_of_ne_zero one_ne_zero).2 (hT.trans_lt ENNReal.ofReal_lt_top))
-  have hc : ContinuousOn (fun x : ℝ ↦ (x + ε)⁻¹) (Icc 0 1) :=
-    (by fun_prop : Continuous fun x : ℝ ↦ x + ε).continuousOn.inv₀
-      fun x hx ↦ (by linarith [hx.1] : 0 < x + ε).ne'
   rw [← setIntegral_Ioo_inv_add_sub hε subSignBound]
   calc ∫ x in Ioo (0 : ℝ) 1, (π⁻¹ * (x + ε)⁻¹ - subSignBound)
       ≤ ∫ x in Ioo (0 : ℝ) 1, ‖T x‖ :=
-        integral_mono_ae ((continuousOn_const.mul hc).sub continuousOn_const
-          |>.integrableOn_compact isCompact_Icc |>.mono_set Ioo_subset_Icc_self)
+        integral_mono_ae ((continuousOn_const.mul (continuousOn_inv_add_Icc hε)).sub
+          continuousOn_const |>.integrableOn_compact isCompact_Icc |>.mono_set Ioo_subset_Icc_self)
           hTi.norm.integrableOn (ae_inv_sub_le_norm_fourierMultiplierCLM_rampTrapezoidDeriv₂ hε)
     _ ≤ ∫ x, ‖T x‖ := setIntegral_le_integral hTi.norm (ae_of_all _ fun _ ↦ norm_nonneg _)
     _ ≤ K := by
