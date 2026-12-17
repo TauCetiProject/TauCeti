@@ -28,9 +28,9 @@ and for `0 < c < 1` and `Re (a + b) > 0` its case `w = c`, `z = 1 − c` (DLMF 5
 ```
 
 All powers are principal, with bases of positive real part, and both integrals converge
-absolutely. DLMF prints the right sides with `1 / B(a, b)`. With the reciprocals `Γ(a)⁻¹`, `Γ(b)⁻¹`
-the formulas hold for all complex `a`, `b` in the stated ranges, including the poles of `Γ(a)` and
-`Γ(b)`, where the integrals vanish.
+absolutely. DLMF prints the right sides with `1 / B(a, b)`. In the stated ranges,
+5.12.8 uses `Γ(a)⁻¹` and `Γ(b)⁻¹` and vanishes at poles of `Γ(a)` or `Γ(b)`. Formula 5.12.9 uses
+`Γ(a)⁻¹` and `Γ(1 + b)⁻¹` and vanishes at poles of `Γ(a)` or `Γ(1 + b)`.
 
 For `Re a > 0` and `Re b > 1` the first formula is the multiplication formula
 `∫ 𝓕f · g = ∫ f · 𝓕g` for the kernel `f(x) = x^{a−1} e^{−wx}` on `(0, ∞)` and an inverse power `g`,
@@ -114,26 +114,13 @@ private theorem exists_norm_vertical_beta_le (hw : 0 < w.re) (hz : 0 < z.re) (a 
   refine (mul_le_mul h₁ h₂ (norm_nonneg _) ((norm_nonneg _).trans h₁)).trans_eq ?_
   ring
 
-/-- For `Re s > 1` and `Re z ≠ 0`, `t ↦ (z − it)^{−s}` is integrable on `ℝ`. -/
-private theorem integrable_sub_I_mul_cpow_neg {s : ℂ} (hs : 1 < s.re) (hz : z.re ≠ 0) :
-    Integrable fun t : ℝ => (z - I * t) ^ (-s) := by
-  have h := (TauCeti.integrable_add_two_pi_I_mul_cpow_neg hs hz).comp_mul_left'
-    (R := -(2 * π)⁻¹) (by simp [Real.pi_ne_zero])
-  refine h.congr (.of_forall fun t => ?_)
-  have hπ : (π : ℂ) ≠ 0 := ofReal_ne_zero.2 Real.pi_ne_zero
-  dsimp only
-  congr 1
-  push_cast
-  field_simp
-  ring
-
 /-- The integrand `(w + it)^{−a} (z − it)^{−b}` of Cauchy's Beta integral is integrable on `ℝ` for
 `Re w > 0`, `Re z > 0` and `Re (a + b) > 1`. -/
 theorem integrable_vertical_beta (hw : 0 < w.re) (hz : 0 < z.re) (hab : 1 < (a + b).re) :
     Integrable fun t : ℝ => (w + I * t) ^ (-a) * (z - I * t) ^ (-b) := by
   obtain ⟨C, hC⟩ := exists_norm_vertical_beta_le hw hz a b
-  have h := (integrable_sub_I_mul_cpow_neg (s := ((a + b).re : ℝ)) (by simpa using hab)
-    hz.ne').norm.const_mul C
+  have h := (TauCeti.integrable_sub_I_mul_cpow_neg (s := ((a + b).re : ℝ))
+    (by simpa using hab) hz.ne').norm.const_mul C
   refine h.mono' (Measurable.aestronglyMeasurable (by fun_prop)) (.of_forall fun t => ?_)
   refine (hC t).trans_eq ?_
   rw [← ofReal_neg, norm_cpow_real]
@@ -249,10 +236,12 @@ private theorem integral_vertical_beta_of_re_pos (hw : 0 < w.re) (hz : 0 < z.re)
     have h := ih (b := b + 1) (by simp only [add_re, one_re] at hab ⊢; linarith)
       (by push_cast at hn; simp only [add_re, one_re]; linarith)
     have hΓ := one_div_Gamma_eq_self_mul_one_div_Gamma_add_one b
-    rw [← mul_right_inj' hab', mul_left_comm, sub_one_mul_integral_vertical_beta hw hz hab,
-      mul_left_comm, h, show a + (b + 1) - 1 = a + b - 1 + 1 by ring, Gamma_add_one _ hab', hΓ,
-      show 1 - a - (b + 1) = 1 - a - b - 1 by ring, cpow_sub _ _ hwz, cpow_one]
-    field_simp
+    have hrel := sub_one_mul_integral_vertical_beta hw hz hab
+    rw [show a + (b + 1) - 1 = a + b - 1 + 1 by ring, Gamma_add_one _ hab',
+      show 1 - a - (b + 1) = 1 - a - b - 1 by ring, cpow_sub _ _ hwz, cpow_one] at h
+    apply mul_left_cancel₀ hab'
+    rw [hΓ]
+    linear_combination (norm := (field_simp; ring)) (1 / (2 * π)) * hrel + b * (w + z) * h
 
 /-- **Cauchy's Beta integral along a vertical line** (DLMF 5.12.8): for `Re w > 0`, `Re z > 0` and
 `Re (a + b) > 1`, the function `(w + it)^{−a} (z − it)^{−b}` is integrable on `ℝ` and
@@ -270,8 +259,12 @@ theorem integral_vertical_beta (hw : 0 < w.re) (hz : 0 < z.re) (hab : 1 < (a + b
     (by rw [add_re] at hab; linarith) (by rwa [add_comm])
   rw [← integral_neg_eq_self] at h
   simp only [ofReal_neg, mul_neg, sub_neg_eq_add, ← sub_eq_add_neg] at h
-  rw [add_comm a b, add_comm w z, sub_right_comm, mul_right_comm, ← h]
-  simp only [mul_comm]
+  convert h using 1
+  · congr 2
+    ext t
+    exact mul_comm _ _
+  · rw [add_comm a b, add_comm w z, show 1 - a - b = 1 - b - a by ring]
+    ring
 
 /-- **The vertical-line Beta integral** (DLMF 5.12.9): for `0 < c < 1` and `Re (a + b) > 0`, the
 function `(c + iy)^{−a} (1 − c − iy)^{−1−b}` is integrable on `ℝ` and
@@ -283,6 +276,8 @@ theorem integral_vertical_beta_one_sub {c : ℝ} (hc₀ : 0 < c) (hc₁ : c < 1)
       Gamma (a + b) * (Gamma a)⁻¹ * (Gamma (1 + b))⁻¹ := by
   have h := integral_vertical_beta (w := c) (z := 1 - c) (a := a) (b := 1 + b) (by simpa using hc₀)
     (by simpa using hc₁) (by simp only [add_re, one_re] at hab ⊢; linarith)
-  rwa [add_sub_cancel, one_cpow, mul_one, show a + (1 + b) - 1 = a + b by ring, neg_add'] at h
+  have hexp : -(1 + b) = -1 - b := by ring
+  have hsum : a + (1 + b) - 1 = a + b := by ring
+  simpa only [hexp, hsum, show (c : ℂ) + (1 - c) = 1 by ring, one_cpow, mul_one] using h
 
 end Complex

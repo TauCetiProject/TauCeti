@@ -148,6 +148,19 @@ theorem integrable_add_two_pi_I_mul_cpow_neg {s a : ℂ} (hs : 1 < s.re) (ha : a
     (hdom_base.comp_add_right (a.im / |a.re|)).comp_mul_left' hscale |>.const_mul _
   exact hdom.mono' hmeas (Filter.Eventually.of_forall (norm_add_two_pi_I_mul_cpow_neg_le ha))
 
+/-- For `Re s > 1` and `Re z ≠ 0`, `t ↦ (z − it)^{−s}` is integrable on `ℝ`. -/
+theorem integrable_sub_I_mul_cpow_neg {s z : ℂ} (hs : 1 < s.re) (hz : z.re ≠ 0) :
+    Integrable fun t : ℝ => (z - I * t) ^ (-s) := by
+  have h := (integrable_add_two_pi_I_mul_cpow_neg hs hz).comp_mul_left'
+    (R := -(2 * π)⁻¹) (by simp [Real.pi_ne_zero])
+  refine h.congr (.of_forall fun t => ?_)
+  have hπ : (π : ℂ) ≠ 0 := Complex.ofReal_ne_zero.2 Real.pi_ne_zero
+  dsimp only
+  congr 1
+  push_cast
+  field_simp
+  ring
+
 /-- **Laplace's `1 / Γ` Fourier inversion integral**: for `1 < s.re` and `0 < a.re`, the inverse
 Fourier transform of `ω ↦ (a + 2πiω) ^ (-s)` recovers the one-sided Gamma density
 `1_{(0, ∞)}(α) * α ^ (s - 1) * exp (-(a * α)) / Γ(s)` at every `α : ℝ`. -/
