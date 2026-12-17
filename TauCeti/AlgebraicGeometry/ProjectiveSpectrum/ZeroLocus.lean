@@ -79,6 +79,24 @@ theorem isIntegral_subscheme_projectiveVanishingIdeal
 
 end AlgebraicGeometry
 
+namespace AlgebraicGeometry.Proj
+
+variable {A B σ τ : Type u} [CommRing A] [SetLike σ A] [AddSubgroupClass σ A]
+  [CommRing B] [SetLike τ B] [AddSubgroupClass τ B]
+  {𝒜 : ℕ → σ} {ℬ : ℕ → τ} [GradedRing 𝒜] [GradedRing ℬ]
+
+/-- Inverse image of a projective zero locus, expressed as an equality of closed sets. -/
+theorem preimage_map_projectiveZeroLocus (f : 𝒜 →+*ᵍ ℬ)
+    (hf : irrelevant ℬ ≤ (irrelevant 𝒜).map f) (I : Ideal A) :
+    TopologicalSpace.Closeds.preimage (α := Proj ℬ) (β := Proj 𝒜)
+      (projectiveZeroLocus 𝒜 I) (Scheme.Hom.continuous (Proj.map f hf)) =
+      projectiveZeroLocus ℬ (I.map f.toRingHom) := by
+  apply TopologicalSpace.Closeds.ext
+  rw [TopologicalSpace.Closeds.coe_preimage, coe_projectiveZeroLocus, coe_projectiveZeroLocus]
+  exact Proj.preimage_map_zeroLocus f hf I
+
+end AlgebraicGeometry.Proj
+
 namespace HomogeneousIdeal
 
 variable {R A : Type u} [CommRing R] [CommRing A] [Algebra R A]
