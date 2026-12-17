@@ -90,13 +90,13 @@ theorem rationalSupportEquiv_symm_mem_leviSupport_iff (k : Fin n) :
 
 /-- The weight `-e_n`, whose stabilizer is the Weyl group of `M`. -/
 private noncomputable def lastWeight : ℚ ⊗[ℤ] (ULift.{u} (Fin (n + 1)) →₀ ℤ) :=
-  integralWeight fun a ↦ if a = Fin.last n then -1 else 0
+  integralWeight (Pi.single (Fin.last n) (-1))
 
 private theorem lastWeight_mem_dominantChamber :
     lastWeight.{u} n ∈ dominantChamber (rationalRootPairing.{u} n) (rationalRootBase n) := by
   rw [lastWeight, integralWeight_mem_dominantChamber_iff, Fin.antitone_iff_succ_le]
   intro k
-  rw [ite_eq_right (Fin.castSucc_ne_last k)]
+  rw [Pi.single_apply, Pi.single_apply, ite_eq_right (Fin.castSucc_ne_last k)]
   split_ifs <;> decide
 
 private theorem wallIndices_lastWeight :
@@ -105,7 +105,8 @@ private theorem wallIndices_lastWeight :
   ext j
   obtain ⟨k, rfl⟩ := (rationalSupportEquiv.{u} n).symm.surjective j
   rw [mem_wallIndices, lastWeight, coroot'_rationalSupportEquiv_symm_integralWeight,
-    rationalSupportEquiv_symm_mem_leviSupport_iff, ite_eq_right (Fin.castSucc_ne_last k)]
+    rationalSupportEquiv_symm_mem_leviSupport_iff, Pi.single_apply, Pi.single_apply,
+    ite_eq_right (Fin.castSucc_ne_last k)]
   split_ifs with h <;> simp [h]
 
 /-- **The Weyl group of `M` is the stabilizer of the last coordinate.** -/
@@ -115,14 +116,8 @@ theorem mem_parabolic_leviSupport_iff (w : (rationalRootPairing.{u} n).weylGroup
   rw [← wallIndices_lastWeight,
     parabolic_wallIndices_eq_stabilizer _ _ (lastWeight_mem_dominantChamber n),
     MulAction.mem_stabilizer_iff, lastWeight, smul_integralWeight,
-    integralWeight_injective.eq_iff, funext_iff]
-  refine ⟨fun h ↦ ?_, fun h a ↦ ?_⟩
-  · have ha := h (rationalWeylGroupEquiv n w (Fin.last n))
-    rw [Equiv.symm_apply_apply, ite_eq_left rfl] at ha
-    by_contra hne
-    rw [ite_eq_right hne] at ha
-    exact absurd ha (by decide)
-  · simp only [Equiv.symm_apply_eq, h]
+    integralWeight_injective.eq_iff, ← Function.comp_def, Pi.single_comp_equiv, Equiv.symm_symm,
+    Pi.single_left_inj (by decide)]
 
 /-! ### The longest element of the Weyl group of `M` -/
 
