@@ -15,6 +15,7 @@ import TauCeti.Analysis.Distribution.TemperedDistribution.Convolution
 import TauCeti.Analysis.Distribution.TemperedDistribution.Lp
 import TauCeti.Analysis.Sobolev.BesselPotential.Besov
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
+import TauCeti.MeasureTheory.Function.Lp.DominatedConvergence
 
 /-!
 # The inclusion `H^{s,p} ⊆ H^{r,p}` of Bessel-potential spaces
@@ -125,7 +126,8 @@ common compact support, are statements about this map.
   `BesselPotentialSpace.toDistr_eq_of_fourier_toLp_ae_eq`: elements of `H^s` and `H^t` whose
   weighted Fourier transforms differ by the weight `⟨ξ⟩ ^ (t - s)` are the same distribution;
   `BesselPotentialSpace.ext_of_fourier_toLp_ae_eq` and
-  `BesselPotentialSpace.norm_le_of_fourier_toLp` compare elements of `H^s` on the Fourier side.
+  `BesselPotentialSpace.norm_le_of_fourier_toLp` compare elements of `H^s` on the Fourier side,
+  and `BesselPotentialSpace.tendsto_norm_of_coeFn_fourier_toLp` is dominated convergence there.
 * `BesselPotentialSpace.norm_le_of_toDistr_eq_fourierMultiplierCLM`: for `p = 2`, the norm bound
   `‖v‖ ≤ C ‖u‖` when `v ∈ H^r` is the image of `u ∈ H^s` under a Fourier multiplier with symbol
   bounded by `C ⟨ξ⟩ ^ (s - r)`.
@@ -675,6 +677,33 @@ theorem norm_le_of_fourier_toLp {F' : Type*} [NormedAddCommGroup F'] [InnerProdu
     ‖v‖ ≤ C * ‖u‖ := by
   rw [← norm_toLp_eq, ← norm_toLp_eq u, ← Lp.norm_fourier_eq, ← Lp.norm_fourier_eq u.toLp]
   exact Lp.norm_le_mul_norm_of_ae_le_mul h
+
+open Filter Topology in
+/-- **Dominated convergence on the Fourier side.** If the weighted Fourier transforms of
+`v i ∈ Hʳ` are eventually `n i ξ` times that of `u ∈ Hˢ`, where the symbols `n i` are eventually
+bounded by a constant and tend to `0` at almost every frequency, then `‖v i‖ → 0`. -/
+theorem tendsto_norm_of_coeFn_fourier_toLp {ι : Type*} {l : Filter ι} [l.IsCountablyGenerated]
+    {n : ι → E → ℂ} {B : ℝ} (hB : ∀ᶠ i in l, ∀ᵐ ξ, ‖n i ξ‖ ≤ B)
+    (hlim : ∀ᵐ ξ, Tendsto (fun i ↦ n i ξ) l (𝓝 0))
+    {u : H^{s}(E, F)} {v : ι → H^{r}(E, F)}
+    (hv : ∀ᶠ i in l, ⇑(𝓕 (v i).toLp : Lp F 2 (volume : Measure E)) =ᵐ[volume]
+      fun ξ ↦ n i ξ • (𝓕 u.toLp : Lp F 2 (volume : Measure E)) ξ) :
+    Tendsto (fun i ↦ ‖v i‖) l (𝓝 0) := by
+  set G : Lp F 2 (volume : Measure E) := 𝓕 u.toLp
+  have h := TauCeti.tendsto_eLpNorm_sub_of_ae_tendsto (g := 0) ENNReal.ofNat_ne_top
+    (f := fun i ξ ↦ n i ξ • G ξ)
+    (hv.mono fun i hi ↦ (Lp.aestronglyMeasurable _).congr hi) (Lp.memLp G) (C := B.toNNReal)
+    (hB.mono fun i hi ↦ hi.mono fun ξ hξ ↦ by
+      rw [Pi.zero_apply, sub_zero, eNorm_smul]
+      gcongr
+      exact (ofReal_norm _).symm.trans_le (ENNReal.ofReal_le_ofReal hξ))
+    (hlim.mono fun ξ hξ ↦ by simpa using hξ.smul_const (G ξ))
+  have h' := (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp h
+  rw [ENNReal.toReal_zero] at h'
+  refine h'.congr' ?_
+  filter_upwards [hv] with i hi
+  rw [Function.comp_apply, sub_zero, ← eLpNorm_congr_ae hi, ← Lp.norm_def, Lp.norm_fourier_eq,
+    norm_toLp_eq]
 
 /-- **Equal distributions from the Fourier side.** If the weighted Fourier transforms of `u ∈ Hˢ`
 and `v ∈ Hᵗ` are related by the weight `⟨ξ⟩ ^ (t - s)`, then `u` and `v` are the same tempered
