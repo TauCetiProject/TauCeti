@@ -164,6 +164,26 @@ theorem exists_mem_gradedUnipotent_val_eq_siegelTransvection [Invertible (2 : R)
   exact ⟨_, siegelTransvection_mem_gradedUnipotent hJ hxx hxw hc hd hx hy',
     unitaryGroupOf.val_siegelTransvection hJ hxx hxw hc⟩
 
+/-- **Eichler maps in the unipotent filtration of the grades.** Let `2` be invertible and
+`gradedGram X s N` be Hermitian. For integers `r`, `a`, `b` with `max r 1 ≤ 2 * a` and
+`max r 1 ≤ a + b`, a vector `x` supported in grades `≥ a`, and a vector `y` supported in grades
+`≥ b`, the Eichler map `S(x, -y, -h(y, y) / 2)` is the matrix of an element of the `r`-th
+filtration subgroup `gradedUnipotentFiltration X s N r`. -/
+theorem exists_mem_gradedUnipotentFiltration_val_eq_siegelTransvection [Invertible (2 : R)]
+    {y : X ⊕ Fin s → R} {r a b : ℤ} (hJ : (gradedGram X s N).IsHermitian)
+    (hra : max r 1 ≤ 2 * a) (hrab : max r 1 ≤ a + b)
+    (hx : ∀ p, gradedGrade X s p < a → x p = 0) (hy : ∀ q, gradedGrade X s q < b → y q = 0) :
+    ∃ u ∈ gradedUnipotentFiltration X s N r,
+      ((u : GL (X ⊕ Fin s) R) : Matrix (X ⊕ Fin s) (X ⊕ Fin s) R) =
+        (gradedGram X s N).siegelTransvection (starRingEnd R) 1 x (-y)
+          (-(⅟2 * (star y ⬝ᵥ gradedGram X s N *ᵥ y))) := by
+  obtain ⟨u, hu_mem, hu_val⟩ := exists_mem_gradedUnipotent_val_eq_siegelTransvection hJ
+    (le_max_left 0 (-b)) (fun p hp ↦ hx p (by omega)) (fun q hq ↦ hy q (by omega))
+  refine ⟨u, mem_gradedUnipotentFiltration_iff.2 ⟨hu_mem, ?_⟩, hu_val⟩
+  rw [hu_val]
+  exact raisesDegree_siegelTransvection_sub_one_of_le (N := N) (starRingEnd R) 1 _ (a := a)
+    (b := b) (by omega) (by omega) hx (fun q hq ↦ by rw [Pi.neg_apply, hy q hq, neg_zero])
+
 end CommRing
 
 end TauCeti

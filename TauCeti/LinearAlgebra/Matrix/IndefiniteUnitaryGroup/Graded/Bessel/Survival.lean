@@ -5,14 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Group.AddChar
+public import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.Bessel.Group
-import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
-import TauCeti.Algebra.Group.AddChar.Star
 import TauCeti.Algebra.Star.Pi
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Graded.SiegelTransvection
-import TauCeti.LinearAlgebra.Matrix.Trace.Hermitian
 
 /-!
 # Maps that survive unipotent twists of a graded space
@@ -27,7 +24,7 @@ a skew-adjoint left-regular `j : R`, and target weights `D : X' ⊕ Fin s → �
 filtration subgroup `TauCeti.gradedUnipotentFiltration X (s + 1) N 2` such that `w * (u - 1)`
 raises the grade (from `gradedGrade X (s + 1)` to `D`) by at least `1`.
 
-When `ψ` is `star`-invariant and nondegenerate, testing with the Eichler (Siegel) transvections of
+When `ψ` is `star`-invariant and primitive, testing with the Eichler (Siegel) transvections of
 `Graded/SiegelTransvection.lean` shows that `((T† * T) *ᵥ v) k = ((w† * w) *ᵥ v) k` for every
 vector `v` and index `k` meeting the grade support conditions
 (`TauCeti.SurvivesUnipotentTwists.formAdjoint_mul_self_mulVec_apply_eq`).
@@ -49,7 +46,7 @@ Adapted from `New.Grading.Survives` and
 `grh/src/Lib/Weil/Periods/BesselIntegral.lean` of lsernau/grh-lean (commit
 `72fead102f663d5c7a407964a13dc0cf9d977207`, Apache 2.0, Copyright 2026 Anthropic, PBC), generalized
 from adelic matrices over a CM field with `stdAddChar` to any commutative star-ring with invertible
-`2` and any `star`-invariant nondegenerate additive character.
+`2` and any `star`-invariant primitive additive character.
 -/
 
 public section
@@ -60,7 +57,7 @@ namespace TauCeti
 
 section CommRing
 
-variable {R M : Type*} [CommRing R] [StarRing R] [Invertible (2 : R)] [Monoid M]
+variable {R M : Type*} [CommRing R] [StarRing R] [Invertible (2 : R)] [CommMonoid M]
   {X X' : Type*} [Fintype X] [DecidableEq X] [Fintype X'] [DecidableEq X']
   {s : ℕ} {N c j : R} {ψ : AddChar R M} {D : X' ⊕ Fin s → ℤ}
 
@@ -103,36 +100,6 @@ theorem survivesUnipotentTwists_stringMap :
     SurvivesUnipotentTwists X X' s N c j ψ D (stringMap X X' s N c) :=
   fun _ _ _ ↦ rfl
 
-/-- For Hermitian `J` (invertible) and `J'`, skew-adjoint `j`, and the Eichler map
-`u = S(v, -x, -⅟2 * ⟨x, J x⟩)`, the `star`-invariant character `ψ` evaluates
-`⅟2 * j * tr (y† * (y * u))` to `ψ (j * ⟨x, yᴴ J' y v⟩)`. -/
-private theorem map_half_mul_trace_formAdjoint_siegelTransvection
-    {n m : Type*} [Fintype n] [DecidableEq n] [Fintype m]
-    {J : Matrix n n R} {J' : Matrix m m R} (hJ : J.IsHermitian) (hJu : IsUnit J.det)
-    (hJ' : J'.IsHermitian) (hjs : star j = -j) (hψ_star : ∀ z, ψ (star z) = ψ z)
-    (y : Matrix m n R) (v x : n → R) :
-    ψ (⅟2 * j * (formAdjoint J J' y *
-        (y * J.siegelTransvection (starRingEnd R) 1 v (-x)
-          (-(⅟2 * (star x ⬝ᵥ J *ᵥ x))))).trace) =
-      ψ (j * (star x ⬝ᵥ (yᴴ * J' * y) *ᵥ v)) := by
-  refine AddChar.map_eq_of_add_star_eq R ψ hψ_star ?_
-  set H : Matrix n n R := yᴴ * J' * y with hH_def
-  have hH : H.IsHermitian := Matrix.isHermitian_conjTranspose_mul_mul y hJ'
-  have hstar2 : star (⅟2 : R) = ⅟2 := by simpa using star_invOf (2 : R)
-  have h_star_tr : star (J⁻¹ * H).trace = (J⁻¹ * H).trace := by
-    rw [hH.star_trace_mul J⁻¹, hJ.inv.eq]
-  have hfa : formAdjoint J J' y * (y * J.siegelTransvection (starRingEnd R) 1 v (-x)
-      (-(⅟2 * (star x ⬝ᵥ J *ᵥ x)))) =
-      J⁻¹ * H * J.siegelTransvection (starRingEnd R) 1 v (-x) (-(⅟2 * (star x ⬝ᵥ J *ᵥ x))) := by
-    simp only [formAdjoint_def, hH_def, Matrix.mul_assoc]
-  rw [hfa, trace_inv_mul_mul_siegelTransvection hJu]
-  simp only [starRingEnd_comp_eq_star, star_neg, neg_dotProduct, mulVec_add, mulVec_neg,
-    mulVec_smul, dotProduct_add, dotProduct_neg, dotProduct_smul, smul_eq_mul, one_mul,
-    star_mul', star_add, star_sub, star_neg, hstar2, hjs, h_star_tr,
-    hH.star_dotProduct_mulVec_comm, hJ.star_dotProduct_mulVec_comm]
-  linear_combination (star x ⬝ᵥ H *ᵥ v - star v ⬝ᵥ H *ᵥ x) * j *
-    invOf_two_add_invOf_two (R := R)
-
 omit [Invertible (2 : R)] [Fintype X'] [DecidableEq X'] in
 /-- Under `hv`, `hwv`, and `hw_col`, `w * (S(v, -x, -ς) - 1)` raises the grade to `D` by `1`. -/
 private theorem mul_siegelTransvection_sub_one_apply_eq_zero
@@ -171,20 +138,38 @@ private theorem mul_siegelTransvection_sub_one_apply_eq_zero
     · rw [hl, mul_zero]
     · rw [vecMul_gradedGram_apply_sumMap_rev] at hl
       have hxl : x (Sum.map id Fin.rev l) ≠ 0 := fun h ↦ hl (by simp [h])
-      have hlk : l = k := (Function.injective_id.sumMap Fin.rev_injective)
+      have hlk : l = k := sumMap_id_rev_involutive.injective
         (by_contra fun h ↦ hxl (Pi.single_eq_of_ne h _))
       subst hlk; rw [hwv p (by omega), zero_mul]
   rw [h1, h2, add_zero]
 
+omit [Invertible (2 : R)] in
+/-- Evaluating `j * ⟨e_{rev k} * star t, (yᴴ * J' * y) v⟩` via `J * (y† * y)` extracts coordinate
+`k` of `(y† * y) *ᵥ v` scaled by `t * j * J (rev k) k`. -/
+private theorem mul_star_single_dotProduct_conjTranspose_mul_mul_mulVec
+    (hJu : IsUnit (gradedGram X (s + 1) N).det) (y : Matrix (X' ⊕ Fin s) (X ⊕ Fin (s + 1)) R)
+    (v : X ⊕ Fin (s + 1) → R) (k : X ⊕ Fin (s + 1)) (t : R) :
+    j * (star (Pi.single (Sum.map id Fin.rev k) (star t)) ⬝ᵥ
+        (yᴴ * gradedGram X' s N * y) *ᵥ v) =
+      t * (j * gradedGram X (s + 1) N (Sum.map id Fin.rev k) k *
+        ((formAdjoint (gradedGram X (s + 1) N) (gradedGram X' s N) y * y) *ᵥ v) k) := by
+  have hmul : yᴴ * gradedGram X' s N * y =
+      gradedGram X (s + 1) N *
+        (formAdjoint (gradedGram X (s + 1) N) (gradedGram X' s N) y * y) := by
+    rw [← Matrix.mul_assoc, ← mul_formAdjoint hJu]
+  rw [hmul, ← mulVec_mulVec, ← Pi.single_star, star_star, single_dotProduct,
+    gradedGram_mulVec_apply_sumMap_rev, sumMap_id_rev_involutive k]
+  ring
+
 /-- **Action of `w† * w` on vectors supported in high grades.** If `w` survives the unipotent twists
-for target weights `D`, a `star`-invariant nondegenerate additive character `ψ`, a self-adjoint `N`,
+for target weights `D`, a `star`-invariant primitive additive character `ψ`, a self-adjoint `N`,
 and a skew-adjoint left-regular `j`, then `((T† * T) *ᵥ v) k = ((w† * w) *ᵥ v) k` for every `v` and
 `k` satisfying the three grade-support conditions `hv`, `hwv`, and `hw_col`. -/
 theorem SurvivesUnipotentTwists.formAdjoint_mul_self_mulVec_apply_eq
     {w : Matrix (X' ⊕ Fin s) (X ⊕ Fin (s + 1)) R}
     (hsurv : SurvivesUnipotentTwists X X' s N c j ψ D w)
     (hNs : star N = N) (hj : IsLeftRegular j) (hjs : star j = -j)
-    (hψ_star : ∀ z, ψ (star z) = ψ z) (hψ_nd : ∀ z, (∀ t, ψ (t * z) = 1) → z = 0)
+    (hψ_star : ∀ z, ψ (star z) = ψ z) (hψ : ψ.IsPrimitive)
     (v : X ⊕ Fin (s + 1) → R) (k : X ⊕ Fin (s + 1))
     (hv : ∀ p, gradedGrade X (s + 1) p < max 1 (2 + gradedGrade X (s + 1) k) → v p = 0)
     (hwv : ∀ p, D p ≤ max (gradedGrade X (s + 1) k) (-1) → (w *ᵥ v) p = 0)
@@ -195,48 +180,40 @@ theorem SurvivesUnipotentTwists.formAdjoint_mul_self_mulVec_apply_eq
       ((formAdjoint (gradedGram X (s + 1) N) (gradedGram X' s N) w * w) *ᵥ v) k := by
   set J := gradedGram X (s + 1) N
   set J' := gradedGram X' s N
+  -- Split on whether `J` is invertible; when `J` is singular, `J⁻¹ = 0` so both sides vanish.
   by_cases hJu : IsUnit J.det
   · have hJ : J.IsHermitian := isHermitian_gradedGram hNs
     have hJ' : J'.IsHermitian := isHermitian_gradedGram hNs
     have hJ_unit : IsUnit (J (Sum.map id Fin.rev k) k) := by
       have h1 : (J⁻¹ * J) k k = 1 := by rw [Matrix.nonsing_inv_mul J hJu, Matrix.one_apply_eq]
       have h2 : (J⁻¹ * J) k k = J⁻¹ k (Sum.map id Fin.rev k) * J (Sum.map id Fin.rev k) k :=
-        vecMul_gradedGram_apply_sumMap_rev N (J⁻¹ k) k
+        mul_gradedGram_apply_sumMap_rev N J⁻¹ k k
       exact isUnit_of_mul_isUnit_right ((h2.symm.trans h1) ▸ isUnit_one)
+    -- By primitivity of `ψ`, it suffices to show `ψ (t * Δ) = 1` for every `t : R`.
     have hmul_eq : j * J (Sum.map id Fin.rev k) k *
         (((formAdjoint J J' (stringMap X X' s N c) * stringMap X X' s N c) *ᵥ v) k -
           ((formAdjoint J J' w * w) *ᵥ v) k) = 0 := by
-      refine hψ_nd _ fun t ↦ ?_
+      by_contra hne
+      refine hψ hne (DFunLike.ext _ _ fun t ↦ ?_)
+      rw [AddChar.mulShift_apply, one_apply, mul_comm]
       let x : X ⊕ Fin (s + 1) → R := Pi.single (Sum.map id Fin.rev k) (star t)
       have hx_grade : ∀ q, gradedGrade X (s + 1) q < -gradedGrade X (s + 1) k → x q = 0 := by
         intro q hq
         refine Pi.single_eq_of_ne (fun hqk ↦ ?_) _
         have := gradedGrade_sumMap_rev k; rw [← hqk] at this; omega
-      obtain ⟨u, hu_mem, hu_val⟩ := exists_mem_gradedUnipotent_val_eq_siegelTransvection hJ
-        (le_max_left 0 (gradedGrade X (s + 1) k)) (fun p hp ↦ hv p (by omega))
-        (fun q hq ↦ hx_grade q (by omega))
-      have hu_deg2 := raisesDegree_siegelTransvection_sub_one_of_le (N := N) (w := -x)
-        (starRingEnd R) 1 (-(⅟2 * (star x ⬝ᵥ J *ᵥ x))) (r := 2)
-        (a := max 1 (2 + gradedGrade X (s + 1) k)) (b := -gradedGrade X (s + 1) k)
-        (by omega) (by omega) hv (fun q hq ↦ by rw [Pi.neg_apply, hx_grade q hq, neg_zero])
-      have hu_filt : u ∈ gradedUnipotentFiltration X (s + 1) N 2 :=
-        mem_gradedUnipotentFiltration_iff.2 ⟨hu_mem, hu_val ▸ hu_deg2⟩
+      -- Build the Eichler twist in `U^{≥2}` and evaluate both sides of `hsurv` on it.
+      obtain ⟨u, hu_filt, hu_val⟩ := exists_mem_gradedUnipotentFiltration_val_eq_siegelTransvection
+        hJ (r := 2) (a := max 1 (2 + gradedGrade X (s + 1) k)) (b := -gradedGrade X (s + 1) k)
+        (by omega) (by omega) hv hx_grade
       have hphase := hsurv u hu_filt fun p l hpl ↦
         hu_val ▸ mul_siegelTransvection_sub_one_apply_eq_zero hv hwv hw_col hpl
       rw [hu_val, map_half_mul_trace_formAdjoint_siegelTransvection hJ hJu hJ' hjs hψ_star,
         map_half_mul_trace_formAdjoint_siegelTransvection hJ hJu hJ' hjs hψ_star] at hphase
-      have heval (y : Matrix (X' ⊕ Fin s) (X ⊕ Fin (s + 1)) R) :
-          j * (star x ⬝ᵥ (yᴴ * J' * y) *ᵥ v) =
-            t * (j * J (Sum.map id Fin.rev k) k * ((formAdjoint J J' y * y) *ᵥ v) k) := by
-        have hmul : yᴴ * J' * y = J * (formAdjoint J J' y * y) := by
-          rw [← Matrix.mul_assoc, ← mul_formAdjoint hJu]
-        have hrev : Sum.map id Fin.rev (Sum.map id Fin.rev k) = k := by rcases k with x | a <;> simp
-        rw [hmul, ← mulVec_mulVec, ← Pi.single_star, star_star, single_dotProduct,
-          gradedGram_mulVec_apply_sumMap_rev, hrev]
-        ring
-      rw [heval, heval] at hphase
-      rw [mul_sub, mul_sub, sub_eq_add_neg, AddChar.map_add_eq_mul, hphase,
-        ← AddChar.map_add_eq_mul, add_neg_cancel, AddChar.map_zero_eq_one]
+      rw [mul_star_single_dotProduct_conjTranspose_mul_mul_mulVec hJu,
+        mul_star_single_dotProduct_conjTranspose_mul_mul_mulVec hJu] at hphase
+      rw [mul_sub, mul_sub, sub_eq_add_neg, AddChar.map_add_eq_mul, hphase]
+      rw [← AddChar.map_add_eq_mul, add_neg_cancel, AddChar.map_zero_eq_one]
+    -- Cancel the left-regular factor `j` and the unit entry `J (rev k) k`.
     exact sub_eq_zero.mp (hJ_unit.mul_right_eq_zero.mp (hj.mul_left_eq_zero_iff.mp
       (by rwa [mul_assoc] at hmul_eq)))
   · simp [formAdjoint_def, nonsing_inv_apply_not_isUnit J hJu]

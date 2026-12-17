@@ -252,6 +252,14 @@ theorem gradedGrade_inr_rev (a : Fin s) :
   simp only [gradedGrade_inr, Fin.val_rev]
   omega
 
+/-- Reversing the string while fixing `X` is an involution on `X ⊕ Fin s`. -/
+theorem sumMap_id_rev_involutive :
+    Function.Involutive (Sum.map (id : X → X) (Fin.rev (n := s))) := by
+  intro k
+  cases k with
+  | inl x => rfl
+  | inr a => simp [Fin.rev_rev]
+
 /-- Reversing the string while fixing `X` negates the grade on `X ⊕ Fin s`. -/
 theorem gradedGrade_sumMap_rev (k : X ⊕ Fin s) :
     gradedGrade X s (Sum.map id Fin.rev k) = -gradedGrade X s k := by
@@ -466,6 +474,14 @@ theorem vecMul_gradedGram_apply_sumMap_rev [Fintype X] [NonAssocRing R] (N : R)
   cases l with
   | inl x => simp [vecMul_apply_eq_sum, Fintype.sum_sum_type, Matrix.one_apply]
   | inr b => simp [vecMul_apply_eq_sum, Fintype.sum_sum_type, Fin.rev_eq_iff]
+
+/-- Multiplying a matrix on the right by `gradedGram X s N` scales and reverses its string
+columns. -/
+theorem mul_gradedGram_apply_sumMap_rev [Fintype X] [NonAssocRing R] (N : R) {m : Type*}
+    (M : Matrix m (X ⊕ Fin s) R) (i : m) (k : X ⊕ Fin s) :
+    (M * gradedGram X s N) i k =
+      M i (Sum.map id Fin.rev k) * gradedGram X s N (Sum.map id Fin.rev k) k := by
+  rw [Matrix.mul_apply, ← vecMul_apply_eq_sum, vecMul_gradedGram_apply_sumMap_rev]
 
 /-- Applying `gradedGram X s N` to a vector scales and reverses its string. -/
 theorem gradedGram_mulVec_apply_sumMap_rev [Fintype X] [NonAssocRing R] (N : R)
