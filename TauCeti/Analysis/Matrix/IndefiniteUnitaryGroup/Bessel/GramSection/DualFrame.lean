@@ -16,7 +16,7 @@ import Mathlib.Analysis.Matrix.Hermitian
 The cross Gram against the standard frame fixes the dual isotropic rows and the negative
 row. The remaining rows realize a prescribed Hermitian matrix `T` whenever its last diagonal
 entry is at least `-1`. This gives continuous coordinates for integrating over frames.
-The positive coefficient is free so the normalized frame in the Bessel Gram section can
+The coefficient at the positive coordinate is arbitrary, so the normalized frame can
 use the same construction.
 
 ## Provenance
@@ -37,14 +37,24 @@ variable {r : ℕ} {κ : Type*} [DecidableEq κ]
 
 variable (k : κ) (T : Matrix (Fin (r + 1)) (Fin (r + 1)) ℂ) (t : ℂ)
 
-/-- The frame dual to the standard Bessel frame, with positive coefficient `t` at `k`.
+/-- The frame dual to the standard Bessel frame, with arbitrary complex coefficient `t`
+at the positive coordinate `k`.
 The isotropic rows split the upper left block equally between the two Gram factors. -/
-noncomputable def besselDualFrameOfGram : Matrix (BesselIndex r κ) (Fin (r + 1)) ℂ :=
+@[no_expose] noncomputable def besselDualFrameOfGram : Matrix (BesselIndex r κ) (Fin (r + 1)) ℂ :=
   of fun i ↦ match i with
   | .inl j => lastCases (T j.castSucc (last r)) (fun l ↦ T j.castSucc l.castSucc / 2)
   | .inr (.inl (.inl j)) => Pi.single (last r) (if j = k then t else 0)
   | .inr (.inl (.inr _)) => Pi.single (last r) (-1)
   | .inr (.inr j) => Pi.single j.castSucc 1
+
+/-- Rows of the dual frame, for computing products with a matrix on the right. -/
+theorem besselDualFrameOfGram_apply (i : BesselIndex r κ) :
+    besselDualFrameOfGram k T t i = match i with
+      | .inl j => lastCases (T j.castSucc (last r)) (fun l ↦ T j.castSucc l.castSucc / 2)
+      | .inr (.inl (.inl j)) => Pi.single (last r) (if j = k then t else 0)
+      | .inr (.inl (.inr _)) => Pi.single (last r) (-1)
+      | .inr (.inr j) => Pi.single j.castSucc 1 := by
+  rcases i with i | ((i | i) | i) <;> rfl
 
 /-- The isotropic rows halve the entries outside the last column. -/
 theorem besselDualFrameOfGram_apply_inl (i : Fin r) (j : Fin (r + 1)) :
