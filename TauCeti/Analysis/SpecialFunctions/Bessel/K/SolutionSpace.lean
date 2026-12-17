@@ -82,7 +82,7 @@ For the growth of `I_ν`, write `G(u) = K_ν(u) I_ν(u) − log u`. By the Wrons
 * `Complex.existsUnique_eqOn_mul_positiveAxisBesselK_add_mul_besselI_of_modified_bessel_ode`: every
   solution on `(0, ∞)` is a unique combination `α K_ν + β I_ν`.
 * `Complex.not_isBigO_besselI_exp`: `I_ν(u)` is not `O(e^{a u})` as `u → ∞`, for `a < 1`.
-* `Complex.exists_eqOn_mul_positiveAxisBesselK_of_modified_bessel_ode`: a solution that is
+* `Complex.exists_eqOn_mul_positiveAxisBesselK_of_modified_bessel_ode_of_isBigO`: a solution that is
   `O(e^{a u})` as `u → ∞`, for some `a < 1`, is a constant multiple of `K_ν` on `(0, ∞)`.
 
 ## References
@@ -362,7 +362,7 @@ theorem not_isBigO_besselI_exp (ν : ℂ) {a : ℝ} (ha : a < 1) :
 `u² w′′ + u w′ − (u² + ν²) w = 0` on `(0, ∞)` that is `O(e^{a u})` as `u → ∞` for some `a < 1`,
 for instance one bounded by `C e^{−u/2}` for large `u`, is a constant multiple of `K_ν` on
 `(0, ∞)`. -/
-theorem exists_eqOn_mul_positiveAxisBesselK_of_modified_bessel_ode
+theorem exists_eqOn_mul_positiveAxisBesselK_of_modified_bessel_ode_of_isBigO
     (hw : DifferentiableOn ℝ w (Ioi 0)) (hw' : DifferentiableOn ℝ (deriv w) (Ioi 0))
     (hode : ∀ u : ℝ, 0 < u →
       (u : ℂ) ^ 2 * deriv (deriv w) u + u * deriv w u - ((u : ℂ) ^ 2 + ν ^ 2) * w u = 0)
