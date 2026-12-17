@@ -12,6 +12,7 @@ public import Mathlib.Topology.Algebra.Group.ContinuousDiv
 public import TauCeti.Topology.Algebra.IsUniformGroup.SeparatedLimits
 import Mathlib.Order.Filter.AtTopBot.Basic
 import TauCeti.Algebra.BigOperators.Intervals
+import TauCeti.Topology.Algebra.InfiniteSum.Basic
 
 /-!
 # Two-ended limits of telescoping sums over integer intervals
@@ -52,12 +53,7 @@ theorem tendsto_sum_Ioc_of_tendsto_atBot {G : Type*} [AddCommGroup G] [Topologic
     refine (ht.sub_const _).congr' ?_
     filter_upwards [eventually_ge_atTop (0 : ℤ)] with j hj
     simp only [heq j hj, add_sub_cancel_left]
-  have h := ((hg 0).comp tendsto_fst).add (hr.comp tendsto_snd)
-  simp only [Function.comp_apply, ← add_sub_assoc, add_sub_cancel_left] at h
-  refine h.congr' ?_
-  filter_upwards [tendsto_fst.eventually (eventually_le_atBot (0 : ℤ)),
-    tendsto_snd.eventually (eventually_ge_atTop (0 : ℤ))] with p ha hb
-  exact sum_Ioc_add_sum_Ioc d ha hb
+  simpa only [add_sub_cancel] using (hg 0).sum_Ioc_prod_atBot_atTop hr
 
 /-- **Two-ended limit of a telescoping sum.** If `x j → l` as `j → -∞` and `x j → u` as
 `j → +∞`, then the sums of the backward differences `x j - x (j - 1)` over `a < j ≤ b` converge
