@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Bounds
-public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.Complex.Exponential
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
@@ -15,9 +14,9 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 /-!
 # Composites with a map decaying in one coordinate, over a compact range of another
 
-Let `b, n : E → ℂ` be continuous linear coordinates on a real normed space `E`, for instance the
-base and normal coordinates of a product `ℂ × ℂ` or of a four-dimensional space split into two
-complex planes. For a `C^s` map `P : ℂ → X` and a smooth map `g : X × ℂ → F`, consider the
+Let `b : E → B` and `n : E → Z` be continuous linear coordinates on a real normed space `E`, for
+instance the base and normal coordinates of a product `ℂ × ℂ` or of a four-dimensional space split
+into two complex planes. For a `C^s` map `P : B → X` and a smooth map `g : X × Z → F`, consider the
 composite `y ↦ g (P (b y), n y)`: the first coordinate is read through `P`, the second is fed to
 `g` directly. This file bounds its derivatives over the points `y` whose first coordinate `b y`
 lies in a compact set `T`.
@@ -25,16 +24,12 @@ lies in a compact set `T`.
 * The derivatives of positive order at most `s` of `y ↦ (P (b y), n y)` are bounded over `T`,
   uniformly in `n y` (`ContDiff.exists_forall_norm_iteratedFDeriv_prodMk_le`): the second
   coordinate enters linearly, and the derivatives of `P` are bounded on the compact `T`.
-* If every derivative of `g` is `O(exp (-κ |z|))` uniformly over every bounded window of `X`,
+* If every derivative of `g` is `O(exp (-κ ‖z‖))` uniformly over every bounded window of `X`,
   then so is every derivative of order at most `s` of the composite, in the coordinate `z = n y`,
   over the points with `b y ∈ T` (`ContDiff.exists_forall_norm_iteratedFDeriv_comp_le_mul_exp`):
   `P` keeps the window bounded over `T`, and the Faà di Bruno bound
   (`norm_iteratedFDeriv_comp_le_factorial_mul_pow`) combines the decay of `g` with the bounded
   derivatives of the inner map.
-
-Outside that range the derivatives of a map vanish as soon as the map does: if `f y = 0` whenever
-`b y` lies outside a closed set, then so does every derivative of `f`
-(`Continuous.iteratedFDeriv_eq_zero_of_forall_notMem`), since `f` vanishes near such `y`.
 
 This is the shape of the profiles of moving plane vortices near a curve: a profile decaying in the
 normal plane, whose parameters move with the base point, over a compact part of the base.
@@ -44,29 +39,28 @@ normal plane, whose parameters move with the base point, over a compact part of 
 * `ContDiff.exists_forall_norm_iteratedFDeriv_prodMk_le`: bounded derivatives of the inner map.
 * `ContDiff.exists_forall_norm_iteratedFDeriv_comp_le_mul_exp`: decay of the derivatives of the
   composite.
-* `Continuous.iteratedFDeriv_eq_zero_of_forall_notMem`: vanishing of the derivatives outside the
-  range.
 -/
 
 public section
 
 open scoped ContDiff Topology
 
-variable {E X F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup X]
+variable {E B Z X F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [NormedAddCommGroup B]
+  [NormedSpace ℝ B] [NormedAddCommGroup Z] [NormedSpace ℝ Z] [NormedAddCommGroup X]
   [NormedSpace ℝ X] [NormedAddCommGroup F] [NormedSpace ℝ F]
 
 /-- **Bounded derivatives of the inner map over a compact range of the first coordinate.** For
-`P : ℂ → X` of class `C^s`, continuous linear `b, n : E → ℂ` and a compact set `T`, the
+`P : B → X` of class `C^s`, continuous linear `b : E → B`, `n : E → Z` and a compact set `T`, the
 derivatives of positive order at most `s` of `y ↦ (P (b y), n y)` are bounded at the points with
 `b y ∈ T`, uniformly in `n y`: the second coordinate enters linearly, and the derivatives of `P` are
 bounded on `T`. The bound is normalized to be at least `1`. -/
-theorem ContDiff.exists_forall_norm_iteratedFDeriv_prodMk_le {P : ℂ → X} {s : ℕ}
-    (hP : ContDiff ℝ s P) (b n : E →L[ℝ] ℂ) {T : Set ℂ} (hT : IsCompact T) :
+theorem ContDiff.exists_forall_norm_iteratedFDeriv_prodMk_le {P : B → X} {s : ℕ}
+    (hP : ContDiff ℝ s P) (b : E →L[ℝ] B) (n : E →L[ℝ] Z) {T : Set B} (hT : IsCompact T) :
     ∃ D, 1 ≤ D ∧ ∀ y, b y ∈ T → ∀ k, 1 ≤ k → k ≤ s →
       ‖iteratedFDeriv ℝ k (fun y ↦ (P (b y), n y)) y‖ ≤ D := by
   -- The point `(P (b y), n y)`, split as a linear part and a part through `b`.
-  set ι := ContinuousLinearMap.inl ℝ X ℂ
-  set ℓ : E →L[ℝ] X × ℂ := (ContinuousLinearMap.inr ℝ X ℂ).comp n
+  set ι := ContinuousLinearMap.inl ℝ X Z
+  set ℓ : E →L[ℝ] X × Z := (ContinuousLinearMap.inr ℝ X Z).comp n
   have hq : (fun y ↦ (P (b y), n y)) = fun y ↦ ℓ y + ι (P (b y)) := by
     funext y
     simp [ℓ, ι]
@@ -97,17 +91,18 @@ theorem ContDiff.exists_forall_norm_iteratedFDeriv_prodMk_le {P : ℂ → X} {s 
         add_le_add (ℓ.norm_iteratedFDeriv_le_norm (by omega) y) hι
     _ ≤ _ := by linarith
 
-/-- **Decay of composites over a compact range of the first coordinate.** Let `g : X × ℂ → F` be
-smooth with all its derivatives `O(exp (-κ |z|))` uniformly over every bounded window of `X`, let
-`P : ℂ → X` be `C^s`, and let `b, n : E → ℂ` be continuous linear. Then the derivatives of order at
-most `s` of `y ↦ g (P (b y), n y)` are at most `K exp (-κ |n y|)` at every `y` with `b y` in a
-compact set `T`: `P` keeps the window bounded over `T`, and the Faà di Bruno bound combines the
-decay of `g` with the bounded derivatives of `y ↦ (P (b y), n y)`. -/
-theorem ContDiff.exists_forall_norm_iteratedFDeriv_comp_le_mul_exp {g : X × ℂ → F}
+/-- **Decay of composites over a compact range of the first coordinate.** Let `g : X × Z → F` be
+smooth with all its derivatives `O(exp (-κ ‖z‖))` uniformly over every bounded window of `X`, let
+`P : B → X` be `C^s`, and let `b : E → B`, `n : E → Z` be continuous linear. Then the derivatives
+of order at most `s` of `y ↦ g (P (b y), n y)` are at most `K exp (-κ ‖n y‖)` at every `y` with
+`b y` in a compact set `T`: `P` keeps the window bounded over `T`, and the Faà di Bruno bound
+combines the decay of `g` with the bounded derivatives of `y ↦ (P (b y), n y)`. -/
+theorem ContDiff.exists_forall_norm_iteratedFDeriv_comp_le_mul_exp {g : X × Z → F}
     (hg : ContDiff ℝ ∞ g) {κ : ℝ}
-    (hdec : ∀ (r : ℝ) (i : ℕ), ∃ K, ∀ p : X, ‖p‖ ≤ r → ∀ z : ℂ,
+    (hdec : ∀ (r : ℝ) (i : ℕ), ∃ K, ∀ p : X, ‖p‖ ≤ r → ∀ z : Z,
       ‖iteratedFDeriv ℝ i g (p, z)‖ ≤ K * Real.exp (-(κ * ‖z‖)))
-    {P : ℂ → X} {s : ℕ} (hP : ContDiff ℝ s P) (b n : E →L[ℝ] ℂ) {T : Set ℂ} (hT : IsCompact T) :
+    {P : B → X} {s : ℕ} (hP : ContDiff ℝ s P) (b : E →L[ℝ] B) (n : E →L[ℝ] Z) {T : Set B}
+    (hT : IsCompact T) :
     ∃ K, ∀ j ≤ s, ∀ y, b y ∈ T →
       ‖iteratedFDeriv ℝ j (fun y ↦ g (P (b y), n y)) y‖ ≤ K * Real.exp (-(κ * ‖n y‖)) := by
   have hqc : ContDiff ℝ s fun y ↦ (P (b y), n y) := (hP.comp b.contDiff).prodMk n.contDiff
@@ -115,7 +110,7 @@ theorem ContDiff.exists_forall_norm_iteratedFDeriv_comp_le_mul_exp {g : X × ℂ
   obtain ⟨r, hr⟩ := hT.exists_bound_of_continuousOn hP.continuous.continuousOn
   choose Kd hKd using hdec r
   set A := ∑ i ∈ Finset.range (s + 1), |Kd i|
-  have hA (i : ℕ) (hi : i ≤ s) (p : X) (hp : ‖p‖ ≤ r) (z : ℂ) :
+  have hA (i : ℕ) (hi : i ≤ s) (p : X) (hp : ‖p‖ ≤ r) (z : Z) :
       ‖iteratedFDeriv ℝ i g (p, z)‖ ≤ A * Real.exp (-(κ * ‖z‖)) :=
     (hKd i p hp z).trans (mul_le_mul_of_nonneg_right ((le_abs_self _).trans
       (Finset.single_le_sum (fun i _ ↦ abs_nonneg (Kd i)) (Finset.mem_range_succ_iff.2 hi)))
@@ -126,13 +121,3 @@ theorem ContDiff.exists_forall_norm_iteratedFDeriv_comp_le_mul_exp {g : X × ℂ
   exact (TauCeti.norm_iteratedFDeriv_comp_le_factorial_mul_pow (g := g)
     (hg.of_le (by exact_mod_cast le_top)) hqc hj y (A := A * Real.exp (-(κ * ‖n y‖))) hD
     (fun i hi ↦ hA i hi _ (hr _ hy) _) (hqD y hy)).trans_eq (by ring)
-
-/-- **Derivatives vanish outside a closed range of a coordinate.** If `f y = 0` whenever `b y` lies
-outside a closed set `T`, for a continuous `b`, then every derivative of `f` vanishes at such `y`:
-`f` vanishes on the open neighbourhood `b⁻¹ Tᶜ` of `y`. -/
-theorem Continuous.iteratedFDeriv_eq_zero_of_forall_notMem {Y : Type*} [TopologicalSpace Y]
-    {b : E → Y} (hb : Continuous b) {T : Set Y} (hT : IsClosed T) {f : E → F}
-    (hf : ∀ y, b y ∉ T → f y = 0) (j : ℕ) {y : E} (hy : b y ∉ T) : iteratedFDeriv ℝ j f y = 0 := by
-  have h : f =ᶠ[𝓝 y] 0 :=
-    Filter.mem_of_superset ((hT.isOpen_compl.preimage hb).mem_nhds hy) fun y' hy' ↦ hf y' hy'
-  rw [(h.iteratedFDeriv ℝ j).eq_of_nhds, iteratedFDeriv_zero, Pi.zero_apply]

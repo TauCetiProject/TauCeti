@@ -639,9 +639,10 @@ private theorem isBigO_iteratedFDeriv_gaugePartField (hm : 0 < m) (s : ℝ) {κ 
   -- A decaying scalar times a fixed basis vector decays.
   have hsmul {g : ((Fin m → ℂ) × (Fin m → ℂ)) × ℂ → ℝ} (hg : ContDiff ℝ ∞ g)
       (h : iteratedFDeriv ℝ i g =O[l] ρ) (k : Fin 4) :
-      iteratedFDeriv ℝ i (fun w ↦ g w • EuclideanSpace.single k (1 : ℝ)) =O[l] ρ :=
-    (isBigO_of_le' _ fun w ↦ ((hg.contDiffAt.of_le (mod_cast le_top)).norm_iteratedFDeriv_smul_const
-      _).le.trans_eq (mul_comm _ _)).trans h
+      iteratedFDeriv ℝ i (fun w ↦ g w • EuclideanSpace.single k (1 : ℝ)) =O[l] ρ := by
+    simpa only [ContinuousLinearMap.toSpanSingleton_apply] using
+      (ContinuousLinearMap.toSpanSingleton ℝ
+        (EuclideanSpace.single k (1 : ℝ))).isBigO_iteratedFDeriv_comp_left hg (mod_cast le_top) h
   have hprod (k : Fin 4) : iteratedFDeriv ℝ i
       (fun w ↦ gaugeVelocityField hm w * normalizedVortex w.1.1 w.2 k) =O[l] ρ :=
     ((contDiff_gaugeVelocityField hm).isBigO_iteratedFDeriv_mul

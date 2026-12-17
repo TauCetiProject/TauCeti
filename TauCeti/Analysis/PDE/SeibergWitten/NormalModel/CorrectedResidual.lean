@@ -10,6 +10,7 @@ public import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.Residual
 import TauCeti.Analysis.Calculus.ContDiff.Bounds
 import TauCeti.Analysis.Calculus.ContDiff.CoordinateDecay
 import TauCeti.Analysis.Calculus.FDeriv.Prod
+import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.Calculus.IteratedFDeriv.CompLinear
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Postcomposition
 import TauCeti.Analysis.PDE.SeibergWitten.NormalModel.VolumeFactor
@@ -348,6 +349,10 @@ private def baseSliceCoupling :
     ((ContinuousLinearMap.compL ℝ ℂ (ℂ × ℂ) (EuclideanSpace ℝ (Fin 4))).flip
       (ContinuousLinearMap.inl ℝ ℂ ℂ))
 
+private theorem baseSliceCoupling_apply (D : ℂ × ℂ →L[ℝ] EuclideanSpace ℝ (Fin 4)) :
+    baseSliceCoupling D = normalBaseCoupling (D.comp (ContinuousLinearMap.inl ℝ ℂ ℂ)) :=
+  rfl
+
 /-- The normal base coupling of the base derivative of a differentiable paired family `Η`, read at
 the coordinates of `y`, is the base-slice coupling of the joint derivative of `Η` there. -/
 private theorem normalBaseCoupling_fderiv_slice_eq {Η : ℂ × ℂ → EuclideanSpace ℝ (Fin 4)}
@@ -355,8 +360,8 @@ private theorem normalBaseCoupling_fderiv_slice_eq {Η : ℂ × ℂ → Euclidea
     (fun y ↦ normalBaseCoupling (fderiv ℝ (fun w ↦ Η (w, normalCoord e y)) (baseCoord e y))) =
       fun y ↦ baseSliceCoupling (fderiv ℝ Η ((baseCoord e).prod (normalCoord e) y)) := by
   funext y
-  rw [(hΗ (baseCoord e y, normalCoord e y)).hasFDerivAt_slice_fst.fderiv]
-  rfl
+  rw [(hΗ (baseCoord e y, normalCoord e y)).hasFDerivAt_slice_fst.fderiv, baseSliceCoupling_apply,
+    ContinuousLinearMap.prod_apply]
 
 variable {m : ℕ} {σ : ℂ → Fin m → ℂ} [Fact (finrank ℝ V = 4)] [MeasurableSpace V] [BorelSpace V]
 
@@ -403,6 +408,14 @@ theorem memLp_iteratedFDeriv_normalizedVortexKernelEquiv_symm_of_hasCompactSuppo
     (by norm_num) (fun y ↦ (baseCoord e).continuous.iteratedFDeriv_eq_zero_of_forall_notMem
       (isClosed_tsupport δ) hzero j) (hK j hj)
 
+/-- The gauge velocity `((c, v), z) ↦ u_c(v)(z)` is smooth
+(`TauCeti.Vortex.contDiff_gaugeVelocity_uncurry`, regrouped). -/
+private theorem contDiff_gaugeVelocity_prod (hm : 0 < m) :
+    ContDiff ℝ ∞ fun w : ((Fin m → ℂ) × (Fin m → ℂ)) × ℂ ↦
+      Vortex.gaugeVelocity hm w.1.1 w.1.2 w.2 :=
+  (Vortex.contDiff_gaugeVelocity_uncurry (hm := hm)).comp
+    (contDiff_fst.fst.prodMk (contDiff_fst.snd.prodMk contDiff_snd))
+
 /-- Precomposing the gauge velocity `((c, v), z) ↦ u_c(v)(z)` with a continuous linear map `π`
 that does not increase the norm of the parameters and keeps the point keeps its decay: over
 `‖x.1‖ ≤ r`, the derivatives of order `i` of `x ↦ u (π x)` are `O(exp (-|x.2| / 4))`. -/
@@ -411,10 +424,7 @@ private theorem isBigO_iteratedFDeriv_gaugeVelocity_comp {X : Type*} [NormedAddC
     (h₁ : ∀ x, ‖(π x).1‖ ≤ ‖x.1‖) (h₂ : ∀ x, (π x).2 = x.2) (r : ℝ) (i : ℕ) :
     iteratedFDeriv ℝ i (fun x ↦ Vortex.gaugeVelocity hm (π x).1.1 (π x).1.2 (π x).2)
       =O[Filter.principal {x | ‖x.1‖ ≤ r}] fun x ↦ Real.exp (-(1 / 4 * ‖x.2‖)) := by
-  have hU : ContDiff ℝ ∞ fun w : ((Fin m → ℂ) × (Fin m → ℂ)) × ℂ ↦
-      Vortex.gaugeVelocity hm w.1.1 w.1.2 w.2 :=
-    (Vortex.contDiff_gaugeVelocity_uncurry (hm := hm)).comp
-      (contDiff_fst.fst.prodMk (contDiff_fst.snd.prodMk contDiff_snd))
+  have hU := contDiff_gaugeVelocity_prod hm
   obtain ⟨K, hK⟩ := Vortex.exists_norm_iteratedFDeriv_uncurry_gaugeVelocity_le_mul_exp hm r i
     (κ := 1 / 4) (by norm_num)
   refine Asymptotics.IsBigO.of_bound (K * ‖π‖ ^ i) (Filter.eventually_principal.2
@@ -450,11 +460,16 @@ private def correctionProj₂ (m : ℕ) :
     (((ContinuousLinearMap.snd ℝ _ _).comp (ContinuousLinearMap.snd ℝ _ _)).comp
       (ContinuousLinearMap.fst ℝ _ _))).prod (ContinuousLinearMap.snd ℝ _ _)
 
+private theorem correctionProj₁_apply (x : ((Fin m → ℂ) × (Fin m → ℂ) × (Fin m → ℂ)) × ℂ) :
+    correctionProj₁ m x = ((x.1.1, x.1.2.1), x.2) :=
+  rfl
+
+private theorem correctionProj₂_apply (x : ((Fin m → ℂ) × (Fin m → ℂ) × (Fin m → ℂ)) × ℂ) :
+    correctionProj₂ m x = ((x.1.1, x.1.2.2), x.2) :=
+  rfl
+
 private theorem contDiff_correctionProfile (hm : 0 < m) : ContDiff ℝ ∞ (correctionProfile hm) := by
-  have hU : ContDiff ℝ ∞ fun w : ((Fin m → ℂ) × (Fin m → ℂ)) × ℂ ↦
-      Vortex.gaugeVelocity hm w.1.1 w.1.2 w.2 :=
-    (Vortex.contDiff_gaugeVelocity_uncurry (hm := hm)).comp
-      (contDiff_fst.fst.prodMk (contDiff_fst.snd.prodMk contDiff_snd))
+  have hU := contDiff_gaugeVelocity_prod hm
   exact ((hU.comp (correctionProj₁ m).contDiff).neg.smul contDiff_const).add
     ((hU.comp (correctionProj₂ m).contDiff).smul contDiff_const)
 
@@ -477,32 +492,31 @@ private theorem exists_norm_iteratedFDeriv_correctionProfile_le_mul_exp (hm : 0 
     Filter.principal {x | ‖x.1‖ ≤ r}
   set ρ : ((Fin m → ℂ) × (Fin m → ℂ) × (Fin m → ℂ)) × ℂ → ℝ := fun x ↦
     Real.exp (-(1 / 4 * ‖x.2‖))
-  have hU : ContDiff ℝ ∞ fun w : ((Fin m → ℂ) × (Fin m → ℂ)) × ℂ ↦
-      Vortex.gaugeVelocity hm w.1.1 w.1.2 w.2 :=
-    (Vortex.contDiff_gaugeVelocity_uncurry (hm := hm)).comp
-      (contDiff_fst.fst.prodMk (contDiff_fst.snd.prodMk contDiff_snd))
+  have hU := contDiff_gaugeVelocity_prod hm
   have hU₁ := hU.comp (correctionProj₁ m).contDiff
   have hU₂ := hU.comp (correctionProj₂ m).contDiff
   -- A decaying scalar times a fixed basis vector decays.
   have hsmul {c : ((Fin m → ℂ) × (Fin m → ℂ) × (Fin m → ℂ)) × ℂ → ℝ} (hc : ContDiff ℝ ∞ c)
       (h : iteratedFDeriv ℝ i c =O[l] ρ) (k : Fin 4) :
-      iteratedFDeriv ℝ i (fun x ↦ c x • EuclideanSpace.single k (1 : ℝ)) =O[l] ρ :=
-    (Asymptotics.isBigO_of_le' _ fun x ↦ ((hc.contDiffAt.of_le
-      (by exact_mod_cast le_top)).norm_iteratedFDeriv_smul_const _).le.trans_eq
-        (mul_comm _ _)).trans h
+      iteratedFDeriv ℝ i (fun x ↦ c x • EuclideanSpace.single k (1 : ℝ)) =O[l] ρ := by
+    simpa only [ContinuousLinearMap.toSpanSingleton_apply] using
+      (ContinuousLinearMap.toSpanSingleton ℝ
+        (EuclideanSpace.single k (1 : ℝ))).isBigO_iteratedFDeriv_comp_left hc (mod_cast le_top) h
   have h₁ : iteratedFDeriv ℝ i (fun x ↦ -Vortex.gaugeVelocity hm x.1.1 x.1.2.1 x.2) =O[l] ρ := by
     have hneg : (fun x : ((Fin m → ℂ) × (Fin m → ℂ) × (Fin m → ℂ)) × ℂ ↦
         -Vortex.gaugeVelocity hm x.1.1 x.1.2.1 x.2) =
         -fun x ↦ Vortex.gaugeVelocity hm (correctionProj₁ m x).1.1 (correctionProj₁ m x).1.2
-          (correctionProj₁ m x).2 := rfl
+          (correctionProj₁ m x).2 := by
+      funext x
+      simp [correctionProj₁_apply]
     refine (Asymptotics.isBigO_of_le _ fun x ↦ le_of_eq ?_).trans
       (isBigO_iteratedFDeriv_gaugeVelocity_comp hm (correctionProj₁ m)
         (fun x ↦ max_le (norm_fst_le x.1) ((norm_fst_le x.1.2).trans (norm_snd_le x.1)))
-        (fun x ↦ rfl) r i)
+        (fun x ↦ by rw [correctionProj₁_apply]) r i)
     rw [hneg, iteratedFDeriv_neg_apply, norm_neg]
   have h₂ := isBigO_iteratedFDeriv_gaugeVelocity_comp hm (correctionProj₂ m)
     (fun x ↦ max_le (norm_fst_le x.1) ((norm_snd_le x.1.2).trans (norm_snd_le x.1)))
-    (fun x ↦ rfl) r i
+    (fun x ↦ by rw [correctionProj₂_apply]) r i
   obtain ⟨K, hK⟩ := ((hU₁.neg.smul contDiff_const).isBigO_iteratedFDeriv_add
     (hU₂.smul contDiff_const) (mod_cast le_top) (hsmul hU₁.neg h₁ 0) (hsmul hU₂ h₂ 1)).bound
   refine ⟨K, fun p hp z ↦ ?_⟩
@@ -551,7 +565,7 @@ theorem memLp_iteratedFDeriv_normalBaseCoupling_gaugeVelocityCorrection_of_hasCo
     fin_cases i <;> simp [Η, image_eq_zero_of_notMem_tsupport hp]
   have hN0 (y : V) (hy : baseCoord e y ∉ tsupport (fderiv ℝ σ)) : Lin (fderiv ℝ Η (Lc y)) = 0 := by
     have h := continuous_fst.iteratedFDeriv_eq_zero_of_forall_notMem (isClosed_tsupport _) hΗ0 1
-      (y := Lc y) hy
+      (𝕜 := ℝ) (y := Lc y) hy
     rw [← norm_eq_zero, norm_iteratedFDeriv_one, norm_eq_zero] at h
     rw [h, map_zero]
   refine memLp_two_of_norm_le_mul_exp_normalCoord (K := ‖Lin‖ * (K * max 1 ‖Lc‖ ^ s))
