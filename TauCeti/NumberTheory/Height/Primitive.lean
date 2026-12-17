@@ -198,7 +198,7 @@ example [Nonempty ι] :
     mulHeight (fun _ : ι ↦ (2 : K)) ≠
       (∏ v : InfinitePlace K, (⨆ _ : ι, v (2 : K)) ^ v.mult) *
         ∏ v ∈ (∅ : Finset (HeightOneSpectrum (𝓞 K))), ⨆ _ : ι, FinitePlace.mk v (2 : K) := by
-  have h2 : ∀ w : InfinitePlace K, w (2 : K) = 2 := fun w ↦ by simpa using w.map_natCast 2
+  have h2 : ∀ w : InfinitePlace K, w (2 : K) = 2 := fun w ↦ w.map_ofNat 2
   have hlhs : mulHeight (fun _ : ι ↦ (2 : K)) = 1 := by
     have h2one : (fun _ : ι ↦ (2 : K)) = (2 : K) • (1 : ι → K) := by
       funext

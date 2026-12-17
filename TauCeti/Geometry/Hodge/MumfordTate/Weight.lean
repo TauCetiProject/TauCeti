@@ -64,7 +64,7 @@ theorem laurentEval_weightCocharacter (r : ℂˣ) (x : coordinateHopfAlgebra ℚ
     rw [← genericMatrix_apply ℝ d i j, hs.realCoordinateBialgHom_genericMatrix,
       LinearMap.toMatrix_apply, hs.complexDeligneAction_weight]
     simp only [weightCocharacter_apply_X, map_smul, Module.Basis.repr_self,
-      Finsupp.smul_apply, Finsupp.single_apply, smul_eq_mul, Units.val_zpow_eq_zpow_val]
+      smul_apply, Finsupp.single_apply, smul_eq_mul, Units.val_zpow_eq_zpow_val]
     split_ifs <;> simp_all
   exact AlgHom.congr_fun hf x
 

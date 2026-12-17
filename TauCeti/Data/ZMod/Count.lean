@@ -19,6 +19,7 @@ import Mathlib.Data.Nat.Squarefree
 import Mathlib.NumberTheory.Harmonic.Bounds
 import TauCeti.Data.ZMod.FinEquiv
 import TauCeti.Data.ZMod.LocalRing
+import TauCeti.Data.ZMod.MulCastHom
 import TauCeti.GroupTheory.Coset.Fiber
 
 /-!
@@ -72,6 +73,11 @@ number `H_{n-1}`; the residue `0` contributes `0⁻¹ = 0`.
 * `ZMod.card_filter_dvd_val_and_ne_zero`: the nonzero residues whose representative `k` divides.
 * `ZMod.card_filter_not_isUnit_prime_pow`: modulo a positive prime power `p ^ k`, exactly
   `p ^ (k - 1)` residues are not units, namely those reducing to zero modulo `p`.
+* `ZMod.card_filter_castHom_eq`: for `m ∣ n`, each fibre of the reduction `ZMod n → ZMod m` has
+  `n / m` elements.
+* `ZMod.card_filter_mul_eq_of_isUnit`: a unit modulo `n` has as many factorisations `a c` as there
+  are units modulo `n`.
+* `ZMod.card_filter_mul_eq_zero_prime_sq`: zero has `3p² - 2p` factorisations `a c` modulo `p ^ 2`.
 * `ZMod.card_filter_range_natCast_add_one_eq`: the number of `k < n` with `k + 1 ≡ a (mod d)`.
 * `ZMod.card_filter_val_sub_one_lt`, `ZMod.card_filter_not_val_sub_one_lt`: for `r ≤ d`, exactly
   `r` residues `a` modulo `d` have `(a - 1).val < r`, and `d - r` do not.
@@ -251,6 +257,80 @@ theorem card_filter_not_isUnit_prime_pow (p k : ℕ) [Fact p.Prime] (hk : k ≠ 
   rw [hfilter]
   refine Nat.eq_of_mul_eq_mul_left hp ?_
   rw [h, ← pow_succ', Nat.sub_add_cancel (Nat.one_le_iff_ne_zero.mpr hk)]
+
+/-- **The fibres of the reduction modulo a divisor.** For `m ∣ n`, each fibre of the reduction
+`ZMod n → ZMod m` has `n / m` elements. -/
+theorem card_filter_castHom_eq [NeZero m] [NeZero n] (hmn : m ∣ n) (y : ZMod m) :
+    #{x : ZMod n | castHom hmn (ZMod m) x = y} = n / m := by
+  have h := mul_card_filter_natCast_val hmn (· = y)
+  simp only [filter_eq', mem_univ, ↓reduceIte, card_singleton, mul_one] at h
+  simp only [castHom_apply, cast_eq_val]
+  exact Nat.eq_div_of_mul_eq_right (NeZero.ne m) h
+
+/-- **Factorisations of a unit.** A unit `u` modulo `n` is a product `a c` in as many ways as there
+are units modulo `n`: the factor `a` is any unit, and it determines `c = a⁻¹ u`. -/
+theorem card_filter_mul_eq_of_isUnit [NeZero n] {u : ZMod n} (hu : IsUnit u) :
+    #{x : ZMod n × ZMod n | x.1 * x.2 = u} = #{x : ZMod n | IsUnit x} := by
+  refine card_bij' (fun x _ ↦ x.1) (fun a _ ↦ (a, a⁻¹ * u)) (fun x hx ↦ ?_) (fun a ha ↦ ?_)
+    (fun x hx ↦ ?_) (fun _ _ ↦ rfl)
+  · simp only [mem_filter, mem_univ, true_and] at hx ⊢
+    exact isUnit_of_mul_isUnit_left (hx ▸ hu)
+  · simp only [mem_filter, mem_univ, true_and] at ha ⊢
+    rw [← mul_assoc, mul_inv_of_unit a ha, one_mul]
+  · simp only [mem_filter, mem_univ, true_and] at hx
+    refine Prod.ext_iff.2 ⟨rfl, ?_⟩
+    rw [← hx, ← mul_assoc, inv_mul_of_unit _ (isUnit_of_mul_isUnit_left (hx ▸ hu)), one_mul]
+
+/-- **Factorisations of zero modulo `p ^ 2`.** Zero is a product `a c` modulo `p ^ 2` in `3p² - 2p`
+ways: both factors reduce to zero modulo `p`, or one of them is zero and the other a unit. -/
+theorem card_filter_mul_eq_zero_prime_sq (p : ℕ) [Fact p.Prime] :
+    #{x : ZMod (p ^ 2) × ZMod (p ^ 2) | x.1 * x.2 = 0} + 2 * p = 3 * p ^ 2 := by
+  have hunit := isUnit_prime_pow_iff_castHom_ne_zero p 2 two_ne_zero
+  let red := castHom (dvd_pow_self p two_ne_zero) (ZMod p)
+  have hiff (x : ZMod (p ^ 2) × ZMod (p ^ 2)) : x.1 * x.2 = 0 ↔
+      (red x.1 = 0 ∧ red x.2 = 0) ∨ (IsUnit x.1 ∧ x.2 = 0) ∨ (x.1 = 0 ∧ IsUnit x.2) := by
+    refine ⟨fun h ↦ ?_, ?_⟩
+    · by_cases h1 : red x.1 = 0
+      · by_cases h2 : red x.2 = 0
+        · exact Or.inl ⟨h1, h2⟩
+        · exact Or.inr (Or.inr ⟨((hunit _).2 h2).mul_left_eq_zero.1 h, (hunit _).2 h2⟩)
+      · exact Or.inr (Or.inl ⟨(hunit _).2 h1, ((hunit _).2 h1).mul_right_eq_zero.1 h⟩)
+    · rintro (⟨h1, h2⟩ | ⟨-, h⟩ | ⟨h, -⟩)
+      · exact mul_eq_zero_of_castHom_eq_zero p (sq p).symm dvd_rfl h1 h2
+      · simp [h]
+      · simp [h]
+  -- the multiples of `p`, the units and zero
+  let M : Finset (ZMod (p ^ 2)) := {a | red a = 0}
+  let U : Finset (ZMod (p ^ 2)) := {a | IsUnit a}
+  let Z : Finset (ZMod (p ^ 2)) := {0}
+  have hS : ({x | x.1 * x.2 = 0} : Finset (ZMod (p ^ 2) × ZMod (p ^ 2))) =
+      M ×ˢ M ∪ (U ×ˢ Z ∪ Z ×ˢ U) := by
+    ext x
+    simp only [M, U, Z, mem_filter, mem_univ, true_and, mem_union, mem_product, mem_singleton,
+      hiff]
+  have hd₁ : Disjoint (M ×ˢ M) (U ×ˢ Z ∪ Z ×ˢ U) := by
+    rw [disjoint_left]
+    rintro x h h'
+    simp only [M, U, Z, mem_filter, mem_univ, true_and, mem_union, mem_product,
+      mem_singleton] at h h'
+    rcases h' with ⟨h', -⟩ | ⟨-, h'⟩
+    exacts [(hunit _).1 h' h.1, (hunit _).1 h' h.2]
+  have hd₂ : Disjoint (U ×ˢ Z) (Z ×ˢ U) := by
+    rw [disjoint_left]
+    rintro x h h'
+    simp only [U, Z, mem_filter, mem_univ, true_and, mem_product, mem_singleton] at h h'
+    exact not_isUnit_zero (h'.1 ▸ h.1)
+  -- there are `p` multiples of `p` and `φ(p²) = p (p - 1)` units
+  have hM : #M = p := by
+    rw [card_filter_castHom_eq, sq, Nat.mul_div_cancel _ (Fact.out : p.Prime).pos]
+  have hU : #U = p * (p - 1) := by
+    rw [card_filter_isUnit, Nat.totient_prime_pow Fact.out two_pos]
+    norm_num
+  have hp := (Fact.out : p.Prime).one_le
+  rw [hS, card_union_of_disjoint hd₁, card_union_of_disjoint hd₂, card_product, card_product,
+    card_product, card_singleton, hM, hU]
+  zify [hp]
+  ring
 
 /-- The Chinese remainder equivalence sends the residue of `n` modulo `∏ i, a i` to the tuple of its
 residues modulo the `a i`. -/
