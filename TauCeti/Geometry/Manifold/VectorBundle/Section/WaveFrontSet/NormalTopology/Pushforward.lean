@@ -110,8 +110,8 @@ theorem covectorPushforward_chartCone_subset_chartCone_covectorPushforward
   obtain ⟨hzW, hzK⟩ := hA z hzA
   obtain ⟨hzc, hfz⟩ := f.mem_chartPreimage.1 hzW
   -- Write `z = c_β x`, and `ζ` as the reading of a covector `η` at `f x`.
+  simp only [Function.comp_apply] at hzw
   set x := (scalarDensityChart I β).symm z
-  change scalarDensityChart J α (f x) = w at hzw
   have hx : x ∈ (scalarDensityChart I β).source := (scalarDensityChart I β).map_target hzc
   have hcx : scalarDensityChart I β x = z := (scalarDensityChart I β).right_inv hzc
   obtain ⟨η, hη⟩ := readCovector_surjective hfz ζ
