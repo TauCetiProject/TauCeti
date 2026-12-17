@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Lie.Exponential.Basic
 public import TauCeti.Geometry.Lie.RightInvariantVectorField
 public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Complete
+public import TauCeti.Geometry.Manifold.Flow.TimeDependent.Parametric
 import TauCeti.Geometry.Lie.FundamentalVectorField
 import TauCeti.Geometry.Manifold.Flow.TimeDependent.Related
 
@@ -47,7 +48,8 @@ evolution satisfies the cocycle law
 (`TauCeti.rightEvolution_mul_rightEvolution`), so `rightEvolution I G a t s` is the inverse of
 `rightEvolution I G a s t` (`TauCeti.rightEvolution_symm`), and it is jointly `C^n` in both times
 when `a` is `C^n` and multiplication is `C^(n + 1)`, for `1 ≤ n` finite or `∞`
-(`TauCeti.contMDiff_rightEvolution`).
+(`TauCeti.contMDiff_rightEvolution`), and also in a parameter on which `a` depends jointly `C^n`
+(`TauCeti.contMDiff_rightEvolution_param`), by the smooth dependence of flows on parameters.
 
 For a constant coefficient `v` the right evolution is the exponential, `exp ((t - s) v)`
 (`TauCeti.rightEvolution_const`), because the one-parameter subgroup `t ↦ exp (t v)` is an integral
@@ -75,6 +77,7 @@ is only continuous, and that case, like the horizontal lifts themselves, is not 
   right evolution solves the group equation, and every solution is a right translate of it.
 * `TauCeti.rightEvolution_mul_rightEvolution`, `TauCeti.rightEvolution_symm`: the cocycle law.
 * `TauCeti.contMDiff_rightEvolution`: smooth dependence on both times.
+* `TauCeti.contMDiff_rightEvolution_param`: smooth dependence on a parameter and both times.
 * `TauCeti.rightEvolution_const`: the right evolution of a constant curve is the exponential.
 
 ## References
@@ -262,6 +265,36 @@ theorem contMDiff_rightEvolution [CompleteSpace E] [T2Space G] [BoundarylessMani
     (isCompleteVectorField_timeDependentSuspensionField_mulRightInvariantVectorField
       (I := I) (G := G) (ha.of_le (by exact_mod_cast hn))) hn hX
   exact hflow.comp (contMDiff_id.prodMk contMDiff_const)
+
+/-- **Smooth dependence of the right evolution on a parameter.** Let `a c` be a family of curves
+in the Lie algebra, indexed by the points `c` of a complete normed space `F` and jointly `C^n` in
+`c` and the time, `1 ≤ n`, on a Lie group modelled on a complete space without boundary whose
+multiplication is `C^(n + 1)`. Then `(c, s, t) ↦ rightEvolution I G (a c) s t` is jointly `C^n`. -/
+theorem contMDiff_rightEvolution_param [CompleteSpace E] [T2Space G] [BoundarylessManifold I G]
+    {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [CompleteSpace F]
+    {n : ℕ∞} (hn : 1 ≤ n) [ContMDiffMul I (n + 1) G] {a : F → ℝ → E}
+    (ha : ContDiff ℝ n fun p : F × ℝ ↦ a p.1 p.2) :
+    ContMDiff (𝓘(ℝ, F).prod (𝓘(ℝ, ℝ).prod 𝓘(ℝ, ℝ))) I n
+      fun p : F × ℝ × ℝ ↦ rightEvolution I G (a p.1) p.2.1 p.2.2 := by
+  have hn₁ : ((1 : ℕ∞) : ℕ∞ω) + 1 ≤ (n : ℕ∞ω) + 1 := by gcongr
+  have : ContMDiffMul I 2 G := ContMDiffMul.of_le hn₁
+  have : IsManifold I n G := IsManifold.of_le (n := n + 1) le_self_add
+  -- The family of time-dependent fields `(c, t, g) ↦ (a c t)^R g` is jointly `C^n`.
+  have hX : ContMDiff (𝓘(ℝ, F).prod (𝓘(ℝ, ℝ).prod I)) I.tangent n
+      (fun z : F × ℝ × G ↦
+        (⟨z.2.2, mulRightInvariantVectorField (I := I) (G := G) (a z.1 z.2.1) z.2.2⟩ :
+          TangentBundle I G)) :=
+    (contMDiff_mulRightInvariantVectorField_modelSpace (I := I) (G := G) le_rfl).comp
+      ((ha.contMDiff.comp (contMDiff_fst.prodMk_space (contMDiff_fst.comp contMDiff_snd))).prodMk
+        (contMDiff_snd.comp contMDiff_snd))
+  intro p
+  -- Each field of the family is `C¹` in the time, so its flow from `1` is defined at all times.
+  have hac : ContDiff ℝ 1 (a p.1) :=
+    (ha.comp (contDiff_const.prodMk contDiff_id)).of_le (by exact_mod_cast hn)
+  have hflow := contMDiffAt_timeDependentFlowOf_param
+    (X := fun c u x ↦ mulRightInvariantVectorField (I := I) (G := G) (a c u) x) (a₀ := p.1) hn hX
+    (mem_timeDependentFlowDomain_mulRightInvariantVectorField hac p.2.1 p.2.2 (1 : G))
+  exact hflow.comp p (contMDiffAt_fst.prodMk (contMDiffAt_snd.prodMk contMDiffAt_const))
 
 section Constant
 

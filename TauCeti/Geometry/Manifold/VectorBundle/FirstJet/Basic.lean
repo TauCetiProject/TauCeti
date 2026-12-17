@@ -12,6 +12,7 @@ public import TauCeti.Geometry.Manifold.ExtChartAt
 public import TauCeti.Geometry.Manifold.FiberBundle.Basic
 public import TauCeti.Topology.VectorBundle.Trivialization
 import TauCeti.Analysis.Calculus.FDeriv.Add
+import TauCeti.Geometry.Manifold.ExtChartAt.PartialHomeomorph
 import TauCeti.Geometry.Manifold.FiberBundle.CoordChange
 import TauCeti.Geometry.Manifold.ExtChartAt.WrittenInModelSpace
 import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
@@ -51,7 +52,8 @@ change of charts.
   transformation law and the smoothness of local representatives of smooth sections
   (`TauCeti.FirstJetBundle.localRep_eventuallyEq_coordChange_nhds`,
   `TauCeti.FirstJetBundle.contDiffAt_localRep`) hold for any fibre bundle with a normed model
-  fibre, not only for vector bundles.
+  fibre, not only for vector bundles. A section built from local coordinates and a cutoff
+  recovers the coordinates where the cutoff is one (`PartialEquiv.localRep_smul_symm_eq`).
 * `TauCeti.FirstJetBundle.jet`: the first jet `j¹s(x)` of a section. For a section differentiable
   at the point, in every chart it is the value and the chart derivative of the local
   representative (`TauCeti.FirstJetBundle.trivializationAt_jet`), and it is a `C^n` section of
@@ -636,6 +638,20 @@ theorem localRep_eventuallyEq_coordChange_nhds (s : ∀ x, V x) {i j y : M}
   rw [Function.comp_apply, localRep_extChartAt I F s hzi.2, localRep_apply]
   exact (Trivialization.coordChange_apply_snd _ _
     (p := (⟨_, s ((extChartAt I j).symm z)⟩ : TotalSpace F V)) hzi.1).symm
+
+variable {I F} in
+/-- In a restriction `c` of the preferred chart, the local representative of a section built
+from coordinates `k` and a cutoff `ρ` recovers `k` wherever the cutoff equals one. -/
+theorem _root_.PartialEquiv.localRep_smul_symm_eq {R : Type*} [Monoid R] [∀ y, Nonempty (V y)]
+    [∀ y, MulAction R (V y)] {x : M} {ρ : M → R} {k : E → F} {z : E} (c : PartialEquiv M E)
+    (hs : c.source ⊆ (chartAt H x).source ∩ (trivializationAt F V x).baseSet)
+    (hc : ∀ y ∈ c.source, c y = extChartAt I x y) (hz : z ∈ c.target) (hρ : ρ (c.symm z) = 1) :
+    localRep I F (fun y ↦ ρ y • (trivializationAt F V x).symm y (k (c y))) x z = k z := by
+  have he := c.symm_eq_extChartAt_symm (by
+    rw [extChartAt_source]
+    exact hs.trans inter_subset_left) hc hz
+  rw [localRep_apply, ← he, hρ, one_smul,
+    (trivializationAt F V x).apply_mk_symm (hs (c.map_target hz)).2, c.right_inv hz]
 
 variable {F} in
 /-- The readings of a continuous section in the preferred charts are continuous where they are

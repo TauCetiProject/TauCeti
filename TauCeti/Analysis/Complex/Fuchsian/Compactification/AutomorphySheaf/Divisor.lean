@@ -549,8 +549,8 @@ theorem meromorphicLift_smul {g : SL(2, ℝ)} (hg : g ∈ Γ') (τ : ℍ) :
         meromorphicLift ω hω n φ τ := by
   have hgΓ : ((g : PSL(2, ℝ))) ∈ Γ := hΓ ▸ _root_.Subgroup.mem_map_of_mem _ hg
   have htr : Tendsto (fun σ : ℍ ↦ g • σ) (𝓝[≠] τ) (𝓝[≠] (g • τ)) := (punctured_nhds_smul g τ).ge
-  refine apply_smul_of_eventually_nhdsNE
-    (mdifferentiable_meromorphicLift ω hω hω₀ hφ).continuous ?_
+  have hc := (mdifferentiable_meromorphicLift ω hω hω₀ hφ).continuous
+  refine apply_smul_of_eventually_nhdsNE hc.continuousAt hc.continuousAt ?_
   filter_upwards [(compactifiedQuotientUpperHalfPlaneComap Γ φ).eventually_ne_infty τ,
     eventually_pullbackCoeff_ne_zero_and_continuousAt ω hω hω₀ τ,
     htr.eventually (eventually_pullbackCoeff_ne_zero_and_continuousAt ω hω hω₀ (g • τ))]

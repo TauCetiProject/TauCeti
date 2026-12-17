@@ -115,7 +115,7 @@ variable {R H} (B : LinearMap.BilinForm R H)
 scalar `(j+1) B(h, v j)`. -/
 def annihilation (j : ℕ) :
     H →ₗ[R] Derivation R (HeisenbergFockSpace R H) (HeisenbergFockSpace R H) :=
-  pderiv ∘ₗ (((j : R) + 1) • LinearMap.lcomp R R (Finsupp.lapply j) ∘ₗ B)
+  pderiv ∘ₗ (((j : R) + 1) • LinearMap.lcomp R R (FunLike.evalLinearMap _ _ j) ∘ₗ B)
 
 /-- The positive mode `h(j+1)` sends the generator `ι v` to the scalar `(j+1) B(h, v j)`. -/
 @[simp]

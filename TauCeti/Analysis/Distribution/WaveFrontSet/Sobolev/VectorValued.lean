@@ -250,7 +250,7 @@ variable {g : E → ℝ}
 /-- The `H^s` wave front set of a smooth multiple `g T` lies in that of `T` over `tsupport g`. -/
 theorem vectorSobolevWaveFrontSet_smulLeftCLM_subset (s : ℝ) (T : 𝓓'(Ω, F))
     (hg : ContDiff ℝ ∞ g) :
-    (smulLeftCLM hg T).vectorSobolevWaveFrontSet s ⊆
+    (smulLeftCLM Ω F ⊤ g T).vectorSobolevWaveFrontSet s ⊆
       T.vectorSobolevWaveFrontSet s ∩ tsupport g ×ˢ univ :=
   iUnion_subset fun ℓ ↦ by
     rw [mapCLM_smulLeftCLM]
@@ -261,7 +261,7 @@ theorem vectorSobolevWaveFrontSet_smulLeftCLM_subset (s : ℝ) (T : 𝓓'(Ω, F)
 `T`. -/
 theorem mem_vectorSobolevWaveFrontSet_smulLeftCLM_iff {s : ℝ} {T : 𝓓'(Ω, F)} {x ξ : E}
     (hg : ContDiff ℝ ∞ g) (hx : g x ≠ 0) :
-    (x, ξ) ∈ (smulLeftCLM hg T).vectorSobolevWaveFrontSet s ↔
+    (x, ξ) ∈ (smulLeftCLM Ω F ⊤ g T).vectorSobolevWaveFrontSet s ↔
       (x, ξ) ∈ T.vectorSobolevWaveFrontSet s := by
   simp only [mem_vectorSobolevWaveFrontSet_iff, mapCLM_smulLeftCLM,
     mem_sobolevWaveFrontSet_smulLeftCLM_iff hg hx]
@@ -270,7 +270,7 @@ theorem mem_vectorSobolevWaveFrontSet_smulLeftCLM_iff {s : ℝ} {T : 𝓓'(Ω, F
 front set. -/
 theorem vectorSobolevWaveFrontSet_smulLeftCLM_of_ne_zero (s : ℝ) (T : 𝓓'(Ω, F))
     (hg : ContDiff ℝ ∞ g) (hg0 : ∀ x ∈ Ω, g x ≠ 0) :
-    (smulLeftCLM hg T).vectorSobolevWaveFrontSet s = T.vectorSobolevWaveFrontSet s := by
+    (smulLeftCLM Ω F ⊤ g T).vectorSobolevWaveFrontSet s = T.vectorSobolevWaveFrontSet s := by
   simp only [vectorSobolevWaveFrontSet, mapCLM_smulLeftCLM,
     sobolevWaveFrontSet_smulLeftCLM_of_ne_zero s _ hg hg0]
 
@@ -280,8 +280,9 @@ theorem vectorSobolevWaveFrontSet_smulLeftCLM_of_ne_zero (s : ℝ) (T : 𝓓'(Ω
 theorem vectorSobolevWaveFrontSet_sum_mapCLM_smulLeftCLM_subset (s : ℝ) {ι : Type*}
     (t : Finset ι) (A : ι → F →L[ℂ] F') {g : ι → E → ℝ} (hg : ∀ i, ContDiff ℝ ∞ (g i))
     (T : 𝓓'(Ω, F)) :
-    (∑ i ∈ t, mapCLM ((A i).restrictScalars ℝ) (smulLeftCLM (hg i) T)).vectorSobolevWaveFrontSet
-      s ⊆ T.vectorSobolevWaveFrontSet s :=
+    vectorSobolevWaveFrontSet s
+      (∑ i ∈ t, mapCLM ((A i).restrictScalars ℝ) (smulLeftCLM Ω F ⊤ (g i) T)) ⊆
+      T.vectorSobolevWaveFrontSet s :=
   (vectorSobolevWaveFrontSet_sum_subset s _ _).trans <| iUnion₂_subset fun i _ ↦
     (vectorSobolevWaveFrontSet_mapCLM_subset s _ _).trans <|
       (vectorSobolevWaveFrontSet_smulLeftCLM_subset s T (hg i)).trans inter_subset_left
@@ -483,7 +484,7 @@ theorem vectorSobolevSingularSupport_sub_subset (s : ℝ) (S T : 𝓓'(Ω, F)) :
 `g`. -/
 theorem vectorSobolevSingularSupport_smulLeftCLM_subset (s : ℝ) (T : 𝓓'(Ω, F)) {g : E → ℝ}
     (hg : ContDiff ℝ ∞ g) :
-    (smulLeftCLM hg T).vectorSobolevSingularSupport s ⊆
+    (smulLeftCLM Ω F ⊤ g T).vectorSobolevSingularSupport s ⊆
       T.vectorSobolevSingularSupport s ∩ tsupport g := by
   rw [← fst_image_vectorSobolevWaveFrontSet, ← fst_image_vectorSobolevWaveFrontSet,
     ← image_inter_preimage, ← prod_univ]
@@ -493,7 +494,7 @@ theorem vectorSobolevSingularSupport_smulLeftCLM_subset (s : ℝ) (T : 𝓓'(Ω,
 `T`. -/
 theorem mem_vectorSobolevSingularSupport_smulLeftCLM_iff {s : ℝ} {T : 𝓓'(Ω, F)} {g : E → ℝ}
     {x : E} (hg : ContDiff ℝ ∞ g) (hx : g x ≠ 0) :
-    x ∈ (smulLeftCLM hg T).vectorSobolevSingularSupport s ↔
+    x ∈ (smulLeftCLM Ω F ⊤ g T).vectorSobolevSingularSupport s ↔
       x ∈ T.vectorSobolevSingularSupport s := by
   simp only [mem_vectorSobolevSingularSupport_iff, mapCLM_smulLeftCLM,
     mem_sobolevSingularSupport_smulLeftCLM_iff hg hx]
@@ -502,7 +503,7 @@ theorem mem_vectorSobolevSingularSupport_smulLeftCLM_iff {s : ℝ} {T : 𝓓'(Ω
 singular support. -/
 theorem vectorSobolevSingularSupport_smulLeftCLM_of_ne_zero (s : ℝ) (T : 𝓓'(Ω, F)) {g : E → ℝ}
     (hg : ContDiff ℝ ∞ g) (hg0 : ∀ x ∈ Ω, g x ≠ 0) :
-    (smulLeftCLM hg T).vectorSobolevSingularSupport s = T.vectorSobolevSingularSupport s := by
+    (smulLeftCLM Ω F ⊤ g T).vectorSobolevSingularSupport s = T.vectorSobolevSingularSupport s := by
   simp only [← fst_image_vectorSobolevWaveFrontSet,
     vectorSobolevWaveFrontSet_smulLeftCLM_of_ne_zero s T hg hg0]
 
@@ -512,8 +513,9 @@ of `T`. -/
 theorem vectorSobolevSingularSupport_sum_mapCLM_smulLeftCLM_subset (s : ℝ) {ι : Type*}
     (t : Finset ι) (A : ι → F →L[ℂ] F') {g : ι → E → ℝ} (hg : ∀ i, ContDiff ℝ ∞ (g i))
     (T : 𝓓'(Ω, F)) :
-    (∑ i ∈ t, mapCLM ((A i).restrictScalars ℝ) (smulLeftCLM (hg i) T)).vectorSobolevSingularSupport
-      s ⊆ T.vectorSobolevSingularSupport s := by
+    vectorSobolevSingularSupport s
+      (∑ i ∈ t, mapCLM ((A i).restrictScalars ℝ) (smulLeftCLM Ω F ⊤ (g i) T)) ⊆
+      T.vectorSobolevSingularSupport s := by
   simp only [← fst_image_vectorSobolevWaveFrontSet]
   exact image_mono (vectorSobolevWaveFrontSet_sum_mapCLM_smulLeftCLM_subset s t A hg T)
 
