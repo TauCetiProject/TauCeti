@@ -276,7 +276,8 @@ theorem normalizedDerivOfComplex_add_at {F G : ℍ → ℂ} {z : ℍ}
     deriv_add hFz hGz]
   ring
 
-/-- The normalized derivative commutes with constant scalar multiplication for arbitrary functions. -/
+/-- The normalized derivative commutes with constant scalar multiplication
+for arbitrary functions. -/
 theorem normalizedDerivOfComplex_smul_at (c : ℂ) {F : ℍ → ℂ} {z : ℍ} :
     Derivative.normalizedDerivOfComplex (c • F) z =
       c * Derivative.normalizedDerivOfComplex F z := by
