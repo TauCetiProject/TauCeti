@@ -34,4 +34,21 @@ noncomputable def extendScalarsForgetIso (R S : Type u) [CommRing R] [CommRing S
   rw [← toAlgebra_algebraMap (R := R) (S := S)]
   exact Iso.refl _
 
+open scoped TensorProduct ChangeOfRings
+
+variable (R S : Type u) [CommRing R] [CommRing S] [Algebra R S]
+
+-- Simplify tensors before Functor.comp_obj rewrites the types of the component maps.
+/-- The comparison preserves pure tensors on passing to underlying modules. -/
+@[simp↓] theorem extendScalarsForgetIso_hom_app_tmul (B : CommAlgCat.{u} R) (s : S) (b : B) :
+    (extendScalarsForgetIso R S).hom.app B (s ⊗ₜ[R] b) = s ⊗ₜ[R,algebraMap R S] b := by
+  rw [← toAlgebra_algebraMap (R := R) (S := S)]
+  rfl
+
+/-- The inverse comparison sends pure tensors to the same tensors in the algebra. -/
+@[simp↓] theorem extendScalarsForgetIso_inv_app_tmul (B : CommAlgCat.{u} R) (s : S) (b : B) :
+    (extendScalarsForgetIso R S).inv.app B (s ⊗ₜ[R,algebraMap R S] b) = s ⊗ₜ[R] b := by
+  rw [← toAlgebra_algebraMap (R := R) (S := S)]
+  rfl
+
 end CommAlgCat

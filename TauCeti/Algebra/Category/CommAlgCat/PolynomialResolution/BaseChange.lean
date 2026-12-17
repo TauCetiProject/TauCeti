@@ -64,6 +64,18 @@ def polynomialBaseChangeComplexIso (B : CommAlgCat.{u} A) :
     (Functor.isoWhiskerLeft ((polynomialAugmentedResolution A).obj B).left
       (extendScalarsForgetIso A S).symm)
 
+/-- At each level the comparison identifies the resolution term and then applies
+the inverse of the underlying-module comparison. -/
+@[simp] theorem polynomialBaseChangeComplexIso_hom_f (B : CommAlgCat.{u} A) (n : ℕ) :
+    (polynomialBaseChangeComplexIso S B).hom.f n =
+      (F).map ((eqToHom (polynomialModuleResolution_complex B)).f n) ≫
+        (extendScalarsForgetIso A S).inv.app
+          (((polynomialAugmentedResolution A).obj B).left.obj (op (SimplexCategory.mk n))) := by
+  simp only [polynomialBaseChangeComplexIso, Iso.trans_hom, comp_f]
+  -- The alternating face comparison is the identity in each degree.
+  exact congrArg ((F).map ((eqToHom (polynomialModuleResolution_complex B)).f n) ≫ ·)
+    (Category.id_comp _)
+
 /-- After restriction of scalars the homology of the base-changed resolution is
 `Tor_n^A(S, B)`. -/
 def polynomialBaseChangeHomologyIsoTor (B : CommAlgCat.{u} A) (n : ℕ) :
@@ -80,7 +92,9 @@ def polynomialBaseChangeHomologyIsoTor (B : CommAlgCat.{u} A) (n : ℕ) :
       (((G).mapHomologicalComplex _).mapIso (polynomialBaseChangeComplexIso S B).symm ≪≫ e') ≪≫
     (P.isoLeftDerivedObj _ n).symm
 
-private theorem polynomialBaseChangeComplexIso_hom_comp_augmentation_f_zero
+/-- In degree zero the comparison intertwines the augmentation with the scalar
+extension of the projective resolution map. -/
+theorem polynomialBaseChangeComplexIso_hom_comp_augmentation_f_zero
     (B : CommAlgCat.{u} A) :
     ((polynomialBaseChangeComplexIso S B).hom ≫ polynomialBaseChangeAugmentation S B ≫
       (ChainComplex.single₀ _).map ((extendScalarsForgetIso A S).app B).hom).f 0 =
@@ -89,7 +103,7 @@ private theorem polynomialBaseChangeComplexIso_hom_comp_augmentation_f_zero
   -- square is naturality of the module comparison at the polynomial counit.
   simp only [polynomialModuleResolution_π, polynomialBaseChangeAugmentation, comp_f,
     AlternatingFaceMapComplex.ε_app_f_zero]
-  simp only [polynomialBaseChangeComplexIso, Iso.trans_hom, comp_f, Category.assoc]
+  erw [polynomialBaseChangeComplexIso_hom_f, Category.assoc]
   -- The target of the augmentation is the underlying module of B by definition.
   -- Factor out the transport from the projective resolution on both sides.
   erw [Functor.map_comp]

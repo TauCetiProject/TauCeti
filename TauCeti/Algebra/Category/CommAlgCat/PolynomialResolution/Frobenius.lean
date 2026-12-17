@@ -115,6 +115,27 @@ def derivedFrobeniusTwistComplexIso (B : CommAlgCat.{u} A) :
   letI : Algebra A A := (frobenius A p).toAlgebra
   polynomialBaseChangeComplexIso A B
 
+/-- At each level the twist comparison uses the inverse underlying-module comparison
+for Frobenius base change. -/
+@[simp] theorem derivedFrobeniusTwistComplexIso_hom_f (B : CommAlgCat.{u} A) (n : ℕ) :
+    letI : Algebra A A := (frobenius A p).toAlgebra
+    (derivedFrobeniusTwistComplexIso p B).hom.f n =
+      (F).map ((eqToHom (polynomialModuleResolution_complex B)).f n) ≫
+        (extendScalarsForgetIso A A).inv.app
+          (((polynomialAugmentedResolution A).obj B).left.obj (op (SimplexCategory.mk n))) :=
+  letI : Algebra A A := (frobenius A p).toAlgebra
+  polynomialBaseChangeComplexIso_hom_f A B n
+
+/-- In degree zero the twist comparison intertwines the augmentation with Frobenius
+base change of the projective resolution map. -/
+theorem derivedFrobeniusTwistComplexIso_hom_comp_augmentation_f_zero (B : CommAlgCat.{u} A) :
+    letI : Algebra A A := (frobenius A p).toAlgebra
+    ((derivedFrobeniusTwistComplexIso p B).hom ≫ derivedFrobeniusTwistAugmentation p B ≫
+      (ChainComplex.single₀ _).map ((extendScalarsForgetIso A A).app B).hom).f 0 =
+        (F).map (B.polynomialModuleResolution.π.f 0) :=
+  letI : Algebra A A := (frobenius A p).toAlgebra
+  polynomialBaseChangeComplexIso_hom_comp_augmentation_f_zero A B
+
 /-- After restriction of scalars along Frobenius, the homology of the derived twist is
 `Tor_n^A(Frob_*A, B)`. -/
 def derivedFrobeniusTwistHomologyIsoTor (B : CommAlgCat.{u} A) (n : ℕ) :
