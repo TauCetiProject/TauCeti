@@ -8,6 +8,7 @@ module
 public import Mathlib.Order.Bounds.OrderIso
 public import Mathlib.Order.Completion
 public import Mathlib.Order.Interval.Set.OrderIso
+public import TauCeti.Order.Bounds.OrderEmbedding
 
 /-!
 # Complete linear orders as Dedekind completions of order-dense subsets
@@ -111,23 +112,6 @@ section CompleteLinearOrder
 
 variable [CompleteLinearOrder α] [PartialOrder β]
 
-/-- If the values of `f` are order-dense, the upper bounds of `{y | f y ≤ x}` are exactly the `y`
-with `x ≤ f y`. -/
-private theorem upperBounds_setOf_le (f : β ↪o α) (hf : ∀ a b, a < b → ∃ y, a < f y ∧ f y < b)
-    (x : α) : upperBounds {y | f y ≤ x} = {y | x ≤ f y} := by
-  ext y
-  simp only [mem_upperBounds, mem_ofPred_eq]
-  refine ⟨fun h ↦ le_of_not_gt fun hyx ↦ ?_, fun h z hz ↦ f.le_iff_le.1 (hz.trans h)⟩
-  obtain ⟨z, hyz, hzx⟩ := hf _ _ hyx
-  exact (f.le_iff_le.2 (h z hzx.le)).not_gt hyz
-
-/-- The dual of `upperBounds_setOf_le`: if the values of `f` are order-dense, the lower bounds of
-`{y | x ≤ f y}` are exactly the `y` with `f y ≤ x`. -/
-private theorem lowerBounds_setOf_le (f : β ↪o α) (hf : ∀ a b, a < b → ∃ y, a < f y ∧ f y < b)
-    (x : α) : lowerBounds {y | x ≤ f y} = {y | f y ≤ x} :=
-  upperBounds_setOf_le (α := αᵒᵈ) (β := βᵒᵈ) f.dual
-    (fun a b hab ↦ let ⟨y, hby, hya⟩ := hf b a hab; ⟨y, hya, hby⟩) x
-
 /-- If the values of an order embedding `f : β ↪o α` into a complete linear order are order-dense,
 every interval `(a, b)` with `a < b` containing some `f y`, then `DedekindCut.factorEmbedding f`
 is an order isomorphism `DedekindCut β ≃o α`. The cut corresponding to `x : α` has on its left
@@ -138,11 +122,11 @@ noncomputable def factorIso (f : β ↪o α) (hf : ∀ a b, a < b → ∃ y, a <
   invFun x :=
     { extent := {y | f y ≤ x}
       intent := {y | x ≤ f y}
-      upperPolar_extent := upperBounds_setOf_le f hf x
-      lowerPolar_intent := lowerBounds_setOf_le f hf x }
+      upperPolar_extent := upperPolar_le.trans (f.upperBounds_setOfPred_apply_le hf x)
+      lowerPolar_intent := lowerPolar_le.trans (f.lowerBounds_setOfPred_le_apply hf x) }
   left_inv A := by
     ext y
-    change f y ≤ factorEmbedding f A ↔ y ∈ A.left
+    simp only [left_mk, mem_ofPred_eq]
     rw [← factorEmbedding_principal f y, (factorEmbedding f).le_iff_le, principal_le_iff]
   right_inv x := by
     rw [factorEmbedding_apply]
@@ -155,10 +139,10 @@ noncomputable def factorIso (f : β ↪o α) (hf : ∀ a b, a < b → ∃ y, a <
 
 variable (f : β ↪o α) {hf : ∀ a b, a < b → ∃ y, a < f y ∧ f y < b}
 
+@[simp]
 theorem factorIso_apply (A : DedekindCut β) : factorIso f hf A = factorEmbedding f A :=
   (rfl)
 
-@[simp]
 theorem factorIso_principal (y : β) : factorIso f hf (principal y) = f y :=
   factorEmbedding_principal f y
 
