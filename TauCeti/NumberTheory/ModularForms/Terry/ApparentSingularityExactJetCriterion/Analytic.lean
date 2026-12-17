@@ -72,23 +72,19 @@ private theorem isPreconnected_right_upper_left (c : ℂ) {r : ℝ} (hr : 0 < r)
   have hpRU_R : pRU ∈ rightHalfDisc c r := by
     refine ⟨hpRU_ball, ?_⟩
     dsimp [pRU]
-    simp
-    exact hq
+    simpa [Complex.mul_re, Complex.mul_im] using hq
   have hpRU_U : pRU ∈ upperHalfDisc c r := by
     refine ⟨hpRU_ball, ?_⟩
     dsimp [pRU]
-    simp
-    exact hq
+    simpa [Complex.mul_re, Complex.mul_im] using hq
   have hpUL_U : pUL ∈ upperHalfDisc c r := by
     refine ⟨hpUL_ball, ?_⟩
     dsimp [pUL]
-    simp
-    exact hq
+    simpa [Complex.mul_re, Complex.mul_im] using hq
   have hpUL_L : pUL ∈ leftHalfDisc c r := by
     refine ⟨hpUL_ball, ?_⟩
     dsimp [pUL]
-    simp
-    exact hq
+    simpa [Complex.mul_re, Complex.mul_im] using hq
   have hRU : IsPreconnected (rightHalfDisc c r ∪ upperHalfDisc c r) :=
     IsPreconnected.union pRU hpRU_R hpRU_U hR hU
   exact IsPreconnected.union pUL (Or.inr hpUL_U) hpUL_L hRU hL
@@ -111,13 +107,11 @@ private theorem isPreconnected_four_halfDiscs (c : ℂ) {r : ℝ} (hr : 0 < r) :
   have hpRD_R : pRD ∈ rightHalfDisc c r := by
     refine ⟨hpRD_ball, ?_⟩
     dsimp [pRD]
-    simp
-    exact hq
+    simpa [Complex.mul_re, Complex.mul_im] using hq
   have hpRD_D : pRD ∈ lowerHalfDisc c r := by
     refine ⟨hpRD_ball, ?_⟩
     dsimp [pRD]
-    simp
-    exact hq
+    simpa [Complex.mul_re, Complex.mul_im] using hq
   exact IsPreconnected.union pRD (Or.inl (Or.inl hpRD_R)) hpRD_D hRUL hD
 
 private theorem four_halfDiscs_eq_ball_diff_singleton (c : ℂ) (r : ℝ) :
@@ -220,7 +214,7 @@ theorem basisCombination_analyticOn_disc {s : ℕ} (B : AdaptedBasis s) (c : Fin
   intro z hz
   have hsum : AnalyticAt ℂ (∑ i : Fin s, fun w ↦ c i * B.basis i w) z := by
     apply Finset.analyticAt_sum
-    intro i hi
+    intro i _
     exact analyticAt_const.mul (B.analyticOn_disc i z hz)
   apply hsum.congr
   exact Filter.Eventually.of_forall fun w ↦ by simp [basisCombination, Finset.sum_apply]
@@ -275,7 +269,7 @@ theorem scalarCompanionSystem_analyticAt {s : ℕ} {a : Fin s → ℂ → ℂ} {
     · have hsum : AnalyticAt ℂ (∑ j : Fin s, fun w ↦
           (-a j w) • (ContinuousLinearMap.proj j : (Fin s → ℂ) →L[ℂ] ℂ)) z := by
         apply Finset.analyticAt_sum
-        intro j hj
+        intro j _
         exact (ha j).neg.smul analyticAt_const
       have heq : (fun w ↦ ∑ j,
           (-a j w) • (ContinuousLinearMap.proj j : (Fin s → ℂ) →L[ℂ] ℂ)) =
@@ -333,23 +327,23 @@ theorem basisCombination_satisfies_monicEquation {s : ℕ} (B : AdaptedBasis s)
           ∑ j, a j z * ∑ i, c i * iteratedDeriv (j : ℕ) (B.basis i) z =
               ∑ j, ∑ i, a j z * (c i * iteratedDeriv (j : ℕ) (B.basis i) z) := by
                 apply Finset.sum_congr rfl
-                intro j hj
+                intro j _
                 rw [Finset.mul_sum]
           _ = ∑ i, ∑ j, a j z * (c i * iteratedDeriv (j : ℕ) (B.basis i) z) :=
             Finset.sum_comm
           _ = ∑ i, c i * ∑ j, a j z * iteratedDeriv (j : ℕ) (B.basis i) z := by
                 apply Finset.sum_congr rfl
-                intro i hi
+                intro i _
                 rw [Finset.mul_sum]
                 apply Finset.sum_congr rfl
-                intro j hj
+                intro j _
                 ring
     _ =
       ∑ i, c i * (iteratedDeriv s (B.basis i) z +
         ∑ j, a j z * iteratedDeriv (j : ℕ) (B.basis i) z) := by
         rw [← Finset.sum_add_distrib]
         apply Finset.sum_congr rfl
-        intro i hi
+        intro i _
         rw [mul_add]
     _ = 0 := by simp [heq]
 

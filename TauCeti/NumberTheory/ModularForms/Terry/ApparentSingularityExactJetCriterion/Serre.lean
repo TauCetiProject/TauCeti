@@ -69,7 +69,7 @@ theorem ordinaryEquation_div_scale_eq_normalizedEquation {s : ℕ}
   rw [add_div, Finset.sum_div]
   congr 1
   apply Finset.sum_congr rfl
-  intro j hj
+  intro j _hj
   rw [ordinaryToNormalizedMonicCoefficient, normalizedJet]
   field_simp [normalizedDerivativeScale_ne_zero]
 
@@ -295,7 +295,7 @@ theorem serreJetExpansion_mdifferentiable (k : ℂ) {F : UpperHalfPlane → ℂ}
     (hF : MDiff F) (n : ℕ) : MDiff (serreJetExpansion k F n) := by
   rw [serreJetExpansion]
   apply MDifferentiable.sum
-  intro j hj
+  intro j _hj
   exact (serreToNormalizedCoefficient_mdifferentiable k n j).mul
     (changingWeightSerreIterate_mdifferentiable k hF j)
 
@@ -337,7 +337,7 @@ theorem sum_range_add_shift (A C S : ℕ → ℂ) (n : ℕ) (hA : A (n + 1) = 0)
     _ = _ := by
       rw [← Finset.sum_add_distrib]
       apply Finset.sum_congr rfl
-      intro j hj
+      intro j _hj
       ring
 
 /-- One normalized derivative advances the full finite Serre expansion by one row of the
@@ -372,12 +372,12 @@ theorem normalizedDeriv_serreJetExpansion (k : ℂ) {F : UpperHalfPlane → ℂ}
             ∑ j ∈ Finset.range (n + 1), C j * S (j + 1) := by
       rw [← Finset.sum_add_distrib]
       apply Finset.sum_congr rfl
-      intro j hj
+      intro j _hj
       dsimp only [A, C, S]
       ring
     rw [hleft, sum_range_add_shift A C S n]
     · apply Finset.sum_congr rfl
-      intro j hj
+      intro j _hj
       have hrec := congrFun (serreToNormalizedCoefficient_succ k n j) z
       dsimp only [A, C, S]
       rw [hrec]
@@ -385,7 +385,7 @@ theorem normalizedDeriv_serreJetExpansion (k : ℂ) {F : UpperHalfPlane → ℂ}
     · dsimp only [A, C]
       rw [serreToNormalizedCoefficient_eq_zero_of_lt k (Nat.lt_succ_self n)]
       simp
-  · intro j hj
+  · intro j _hj
     exact (serreToNormalizedCoefficient_mdifferentiable k n j).mul
       (changingWeightSerreIterate_mdifferentiable k hF j)
 
@@ -416,7 +416,7 @@ theorem normalizedToSerreEquationCoefficient_mdifferentiable {s : ℕ} (k : ℂ)
     MDiff (normalizedToSerreEquationCoefficient k a j) := by
   apply (serreToNormalizedCoefficient_mdifferentiable k s j).add
   apply MDifferentiable.sum
-  intro n hn
+  intro n _hn
   exact (ha n).mul (serreToNormalizedCoefficient_mdifferentiable k (n : ℕ) j)
 
 /-- The transformed coefficient of the highest Serre jet is exactly one. -/
@@ -427,7 +427,7 @@ theorem normalizedToSerreEquationCoefficient_top {s : ℕ} (k : ℂ)
   have hzero : (∑ n : Fin s,
       a n * serreToNormalizedCoefficient k (n : ℕ) s) = 0 := by
     apply Finset.sum_eq_zero
-    intro n hn
+    intro n _hn
     rw [serreToNormalizedCoefficient_eq_zero_of_lt k n.isLt]
     simp
   rw [hzero, add_zero]
@@ -482,10 +482,10 @@ theorem normalizedMonicExpression_eq_serreExpression {s : ℕ} (k : ℂ)
   simp_rw [Finset.mul_sum]
   rw [Finset.sum_comm]
   apply Finset.sum_congr rfl
-  intro j hj
+  intro j _hj
   rw [Finset.sum_mul]
   apply Finset.sum_congr rfl
-  intro n hn
+  intro n _hn
   ring
 
 /-- Adding an analytic lower-order triangular correction neither creates nor removes a pole. -/
