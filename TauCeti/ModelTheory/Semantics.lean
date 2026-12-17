@@ -14,19 +14,21 @@ public import TauCeti.ModelTheory.Term.Substitution
 `FirstOrder.Language.Term.realize_congr_varFinsetLeft` says that a term over `α ⊕ β` has the same
 realization under two valuations of `α` that agree on the variables `Term.varFinsetLeft` it
 mentions. It is derived from Mathlib's `Term.realize_restrictVarLeft'`, since Mathlib has no
-direct congruence lemma of this form. `FirstOrder.Language.Term.realize_liftAt_self` and
-`FirstOrder.Language.Term.realize_liftAt_one_snoc` simplify the realization of a term lifted past
-trailing bound variables under `Sum.elim` and `Fin.snoc`.
-`FirstOrder.Language.Term.realize_sumElim_relabel_inl`,
-`FirstOrder.Language.Term.realize_sumElim_var_inl`, and
-`FirstOrder.Language.Term.realize_liftSubst` express the valuation of substituted and
-lifted-substitution terms under `Sum.elim`. In the same way,
+direct congruence lemma of this form. In the same way,
 `FirstOrder.Language.BoundedFormula.realize_congr_freeVarFinset` says that a bounded formula has
 the same realization under two valuations that agree on its free variables
 `BoundedFormula.freeVarFinset`; it is derived from Mathlib's
 `BoundedFormula.realize_restrictFreeVar'`. In particular, changing a valuation at a variable that
 is not free does not change the realization
 (`FirstOrder.Language.BoundedFormula.realize_update_of_notMem_freeVarFinset`).
+
+`FirstOrder.Language.Term.realize_liftAt_self` and
+`FirstOrder.Language.Term.realize_liftAt_one_snoc` simplify the realization of a term lifted past
+trailing bound variables under `Sum.elim` and `Fin.snoc`.
+`FirstOrder.Language.Term.realize_sumElim_relabel_inl`,
+`FirstOrder.Language.Term.realize_sumElim_var_inl`, and
+`FirstOrder.Language.Term.realize_liftSubst` express the valuation of substituted and
+lifted-substitution terms under `Sum.elim`.
 
 `FirstOrder.Language.Formula.realize_all` characterizes realization of a formula `∀'φ`, with `φ`
 in one bound variable, as realization of `φ` at every value of the bound variable.

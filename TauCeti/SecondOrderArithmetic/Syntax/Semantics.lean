@@ -539,7 +539,7 @@ def IsSatisfiable (T : Theory L) : Prop :=
 
 /-- Semantic entailment `T.Entails φ` (mathematically written `T ⊨ φ`) over extensional
 second-order models in minimal universe `max u v`
-(matching `FirstOrder.Language.Theory.IsSatisfiable`). -/
+(matching `FirstOrder.Language.Theory.ModelsBoundedFormula`). -/
 def Entails (T : Theory L) (φ : Sentence L) : Prop :=
   ∀ (N : Type (max u v)) [L.Structure N] (M : SecondOrder.Model N), M ⊨ T → M ⊨ φ
 
