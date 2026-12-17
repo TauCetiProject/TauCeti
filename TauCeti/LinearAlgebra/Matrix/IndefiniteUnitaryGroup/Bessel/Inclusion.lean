@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.GroupTheory.SemidirectProduct.Graph
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Basic
 import TauCeti.Algebra.Star.SelfAdjoint
-import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Basic
 import TauCeti.LinearAlgebra.Matrix.UnitaryGroup.SiegelTransvection
 
 /-!
@@ -37,10 +36,11 @@ the split basis.
   inclusion of `X₀`.
 * When `N` is not a zero divisor, the group `H = H_{ϱ+1}` of elements fixing `e_a`, `e*_a` and
   `z` is exactly `ι(U(κ))` (`TauCeti.range_splitInclusion`).
-* `ι(U(κ))` normalises the unipotent Bessel group `U`
-  (`TauCeti.splitInclusion_mem_normalizer_besselU`), so `U(κ)` acts on `U` by conjugation through
-  `ι` (`Subgroup.semidirectGraphAction`), and left multiplication by `ι(h)` intertwines the action
-  of `U` on `G` with this conjugation (`TauCeti.splitInclusion_mul_smul`).
+* `ι(U(κ))` lies in the Bessel subgroup `S` (`TauCeti.splitInclusion_mem_besselS`). Hence it
+  normalises the unipotent Bessel group `U` (`TauCeti.splitInclusion_mem_normalizer_besselU`), so
+  `U(κ)` acts on `U` by conjugation through `ι` (`Subgroup.semidirectGraphAction`), and left
+  multiplication by `ι(h)` intertwines the action of `U` on `G` with this conjugation
+  (`TauCeti.splitInclusion_mul_smul`).
 * The unipotent Bessel group `U` meets `ι(U(κ))` only in `1`
   (`TauCeti.splitInclusion_mem_besselU_iff`, `TauCeti.disjoint_besselU_range_splitInclusion`),
   hence so does `U⁰ ⊆ U` (`TauCeti.disjoint_besselU0_range_splitInclusion`).
@@ -132,6 +132,11 @@ theorem splitInclusion_mem_floorFixingSubgroup (N : R) (h : unitaryGroup κ R) :
   · rcases i with a | (k | ⟨⟩) | a <;> simp [Matrix.one_apply]
   · simp at hj
   all_goals rcases i with a | (k | ⟨⟩) | a <;> simp [Matrix.one_apply]
+
+/-- The embedding `ι` of `U(κ)` takes values in the Bessel subgroup `S`. -/
+theorem splitInclusion_mem_besselS (N : R) (h : unitaryGroup κ R) :
+    splitInclusion ϱ N h ∈ besselS ϱ (middleGram (κ := κ) N) :=
+  besselH_le_besselS (splitInclusion_mem_floorFixingSubgroup N h)
 
 /-- `ι` is injective. -/
 theorem splitInclusion_injective (N : R) :
@@ -289,7 +294,7 @@ theorem splitInclusion_mem_normalizer_besselU (h : unitaryGroup κ R) :
     splitInclusion ϱ N h ∈
       Subgroup.normalizer (besselU ϱ (middleGram (κ := κ) N) :
         Set (unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) N)))) :=
-  besselS_le_normalizer_besselU (besselH_le_besselS (splitInclusion_mem_floorFixingSubgroup N h))
+  besselS_le_normalizer_besselU (splitInclusion_mem_besselS N h)
 
 /-- Left multiplication by `ι(h)` intertwines the action of `U` on `G` with its conjugate by
 `ι(h)`: `ι(h) (n y) = (ι(h) n ι(h)⁻¹) (ι(h) y)`. -/

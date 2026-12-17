@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Star.Unitary
-public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.Basic
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Inclusion
 import Mathlib.Topology.Instances.Matrix
 
@@ -25,7 +24,8 @@ This is the projection `TauCeti.gradedBesselProj` of the graded model of `G`, in
 ## Main definitions and results
 
 * `TauCeti.besselSProj`: the homomorphism `S →* U(κ)`.
-* `TauCeti.besselSProj_splitInclusion`: it is a left inverse of `ι`.
+* `TauCeti.besselSProj_splitInclusion`, `TauCeti.besselSProj_comp_splitInclusion`,
+  `TauCeti.besselSProj_surjective`: it is a left inverse of `ι`, hence surjective.
 * `TauCeti.besselSProj_eq_one_of_mem_besselU`, `TauCeti.ker_besselSProj`: it is trivial on `U`, and
   its kernel is `U` when `N` is not a zero divisor.
 * `TauCeti.continuous_besselSProj`: it is continuous.
@@ -38,13 +38,7 @@ open Matrix
 namespace TauCeti
 
 variable {R : Type*} [CommRing R] [StarRing R] {ϱ : ℕ} {κ : Type*} [Fintype κ] [DecidableEq κ]
-
-/-- The embedding `ι` of `U(κ)` takes values in the Bessel subgroup `S`. -/
-theorem splitInclusion_mem_besselS (N : R) (h : unitaryGroup κ R) :
-    splitInclusion ϱ N h ∈ besselS ϱ (middleGram (κ := κ) N) :=
-  besselH_le_besselS (splitInclusion_mem_floorFixingSubgroup N h)
-
-variable {N : R}
+  {N : R}
 
 section Block
 
@@ -125,6 +119,17 @@ theorem besselSProj_splitInclusion (h : unitaryGroup κ R) :
     besselSProj ϱ κ N ⟨splitInclusion ϱ N h, splitInclusion_mem_besselS N h⟩ = h := by
   ext
   simp
+
+/-- The projection of the Bessel subgroup onto `U(κ)` retracts `ι`. -/
+@[simp]
+theorem besselSProj_comp_splitInclusion :
+    (besselSProj ϱ κ N).comp ((splitInclusion ϱ N).codRestrict _ (splitInclusion_mem_besselS N)) =
+      MonoidHom.id _ :=
+  MonoidHom.ext besselSProj_splitInclusion
+
+/-- The projection of the Bessel subgroup onto `U(κ)` is surjective. -/
+theorem besselSProj_surjective : Function.Surjective (besselSProj ϱ κ N) :=
+  fun h ↦ ⟨_, besselSProj_splitInclusion h⟩
 
 /-- The projection of the Bessel subgroup onto `U(κ)` is trivial on the unipotent Bessel group. -/
 theorem besselSProj_eq_one_of_mem_besselU {s : besselS ϱ (middleGram (κ := κ) N)}
