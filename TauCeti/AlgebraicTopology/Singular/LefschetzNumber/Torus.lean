@@ -151,18 +151,10 @@ private def smulVecHomMul (A : Matrix ι ι ℤ) :
 private theorem det_id_sub_singularHomologyMap_smulVecHom_int (A : Matrix ι ι ℤ) (hp : p ≠ 0) :
     (LinearMap.id - singularHomologyMap ℤ 1
         (A.smulVecHom (AddCircle p)).toContinuousMap).det = (1 - A).det := by
-  let e := torusFirstHomologyEquiv (fun _ : ι ↦ p) fun _ ↦ hp
-  have h : (e : _ →ₗ[ℤ] ι → ℤ) ∘ₗ (LinearMap.id - singularHomologyMap ℤ 1
-      (A.smulVecHom (AddCircle p)).toContinuousMap) ∘ₗ
-      (e.symm : (ι → ℤ) →ₗ[ℤ] _) = toLin' (1 - A) := by
-    refine LinearMap.ext fun v ↦ ?_
-    have hv := torusFirstHomologyEquiv_homologyMap_smulVecHom A hp (e.symm v)
-    rw [LinearEquiv.apply_symm_apply] at hv
-    simp only [LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.id_apply,
-      LinearEquiv.coe_toLinearMap, map_sub, LinearEquiv.apply_symm_apply, toLin'_apply',
-      mulVecLin_apply, one_mulVec]
-    exact congrArg (v - ·) hv
-  rw [← LinearMap.det_conj _ e, h, Matrix.toLin'_apply', Matrix.det_mulVecLin]
+  rw [← LinearMap.det_conj _ (torusFirstHomologyEquiv (fun _ : ι ↦ p) fun _ ↦ hp),
+    ← LinearMap.comp_assoc, ← LinearEquiv.conj_apply, map_sub, LinearEquiv.conj_id,
+    torusFirstHomologyEquiv_conj_singularHomologyMap_smulVecHom, ← mulVecLin_one,
+    ← toLin'_apply' 1, ← map_sub, toLin'_apply', det_mulVecLin]
 
 /-- **The Lefschetz number of a linear endomorphism of a torus.** For `p ≠ 0`, an integer matrix
 `A` and a field `k` of characteristic zero, the map `x ↦ A • x` of the torus `ι → AddCircle p` has

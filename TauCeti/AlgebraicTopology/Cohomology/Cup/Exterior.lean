@@ -55,9 +55,9 @@ the cup product, by induction on `p` from the case of a single vector
 * `TopCat.range_singularCupExteriorPower`: its range is the span of the iterated cup products.
 * `TopCat.singularCupExteriorPower_ι_mul`, `TopCat.singularCupExteriorPower_wedge`: the exterior
   power maps send the wedge product to the cup product.
-* `TopCat.singularCohomologyMap_eq_det_smul_of_surjective`: when `H¹(X)` is free of rank `n` and the
-  iterated cup products of `n` classes of degree one span `Hⁿ(X)`, a self-map of `X` acts on
-  `Hⁿ(X)` by its determinant on `H¹(X)`.
+* `TopCat.singularCohomologyMap_eq_det_smul_of_surjective`: when cup squares of classes of degree
+  one vanish, `H¹(X)` is free of rank `n` and the iterated cup products of `n` classes of degree
+  one span `Hⁿ(X)`, a self-map of `X` acts on `Hⁿ(X)` by its determinant on `H¹(X)`.
 * `TopCat.integralCohomologyEquiv_integralCupProd`: for integral cohomology in the convention of
   `TopCat.integralCohomology`, the iterated cup product `TopCat.integralCupProd` is this one, read
   in unit coefficients through `TopCat.integralCohomologyEquiv`.

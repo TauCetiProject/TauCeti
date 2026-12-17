@@ -24,9 +24,9 @@ Let `Tⁿ = Fin n → ℝ / pℤ` be the torus of `n` additive circles, `p > 0`.
 `Tⁿ` (`ContinuousMap.singularHomologyMap_eq_det_smul_of_homeomorph`). The map `g` is arbitrary:
 it need not be a homomorphism, nor a homeomorphism. For a homeomorphism, `g_*` is invertible on
 `H₁`, so its determinant, the degree, is a unit of `ℤ`, that is `±1`. For an integer matrix `A`,
-the map `x ↦ A • x` acts on `H₁(Tⁿ; ℤ) = ℤⁿ` by `A`, so it has degree `det A`
-(`Matrix.singularHomologyMap_smulVecHom_eq_det_smul`): the swap of the two circles of `T²` has
-degree `-1`.
+the map `x ↦ A • x` acts on `H₁(Tⁿ; ℤ) = ℤⁿ` by `A` (`Matrix.det_singularHomologyMap_smulVecHom`),
+so it has degree `det A` (`Matrix.singularHomologyMap_smulVecHom_eq_det_smul`): the swap of the
+two circles of `T²` has degree `-1`.
 
 For continuous homomorphisms of tori the naturality of the Pontryagin isomorphism
 `⋀ⁿ H₁(Tⁿ) ≅ Hₙ(Tⁿ)` (`TopCat.pontryaginExteriorPower_naturality`) already computes the action on
@@ -48,15 +48,12 @@ multiplies the class of `H₂` by the determinant of its action on `H₁`.
 
 ## Main results
 
-* `AddCircle.singularCohomologyMap_pi_eq_det_smul`: a self-map of `Tⁿ` acts on `Hⁿ(Tⁿ; ℤ)` by the
-  determinant of its action on `H¹(Tⁿ; ℤ)`.
 * `AddCircle.singularHomologyMap_pi_eq_det_smul`: a self-map of `Tⁿ` acts on `Hₙ(Tⁿ; ℤ)` by the
   determinant of its action on `H₁(Tⁿ; ℤ)`.
 * `ContinuousMap.singularHomologyMap_eq_det_smul_of_homeomorph`: the same for a self-map of any
   space homeomorphic to `Tⁿ`.
-* `Matrix.det_singularHomologyMap_smulVecHom`, `Matrix.singularHomologyMap_smulVecHom_eq_det_smul`:
-  the map `x ↦ A • x` of an integer matrix has determinant `det A` on `H₁(Tⁿ; ℤ)`, and acts on
-  `Hₙ(Tⁿ; ℤ)` by `det A`.
+* `Matrix.singularHomologyMap_smulVecHom_eq_det_smul`: the map `x ↦ A • x` of an integer matrix
+  acts on `Hₙ(Tⁿ; ℤ)` by `det A`.
 
 ## References
 
@@ -71,33 +68,9 @@ noncomputable section
 
 open CategoryTheory MonoidalCategory AlgebraicTopology TauCeti
 
-universe w
-
 namespace AddCircle
 
--- The cohomology of the torus is developed with the linear structure `ModuleCat.instLinear` of
--- `ModuleCat ℤ`; instance search would otherwise find the `ℤ`-linear structure
--- `Linear.preadditiveIntLinear` of a preadditive category instead.
-attribute [local instance 1100] ModuleCat.instLinear
-
 variable (p : ℝ) [Fact (0 < p)]
-
-/-- **A self-map of a torus acts on top cohomology by its determinant on `H¹`.** For every
-continuous map `g` of the torus `Tⁿ = Fin n → ℝ / pℤ` to itself, the pullback `g^*` is
-multiplication on `Hⁿ(Tⁿ; ℤ)` by the determinant of `g^*` on `H¹(Tⁿ; ℤ)`. -/
-theorem singularCohomologyMap_pi_eq_det_smul {n : ℕ}
-    (g : TopCat.of (Fin n → AddCircle p) ⟶ TopCat.of (Fin n → AddCircle p))
-    (x : (TopCat.of (Fin n → AddCircle p)).singularCohomology (𝟙_ (ModuleCat.{0} ℤ)) ℤ
-      (𝟙_ (ModuleCat.{0} ℤ)) n) :
-    TopCat.singularCohomologyMap g n x =
-      LinearMap.det (TopCat.singularCohomologyMap (R := 𝟙_ (ModuleCat.{0} ℤ)) (k := ℤ)
-        (M := 𝟙_ (ModuleCat.{0} ℤ)) g 1).hom • x :=
-  -- The general statement is for the `Module ℤ` action of the cohomology object, which agrees
-  -- with the `AddCommGroup` `zsmul` of the statement by `int_smul_eq_zsmul`.
-  (TopCat.singularCohomologyMap_eq_det_smul_of_surjective (singularCup_self_pi p n)
-    ((nonempty_basis_singularCohomology_pi p n 1).some.reindex
-      (finCongr (Nat.choose_one_right n)))
-    (surjective_singularCupExteriorPower_pi p n n) g x).trans (int_smul_eq_zsmul _ _ _)
 
 /-- **The degree of a self-map of a torus is its determinant on first homology.** For every
 continuous map `g` of the torus `Tⁿ = Fin n → ℝ / pℤ` to itself, `g_*` is multiplication on
@@ -147,13 +120,14 @@ theorem singularHomologyMap_eq_det_smul_of_homeomorph {X : Type} [TopologicalSpa
   have hH : (((singularHomologyFunctor (ModuleCat.{0} ℤ) 1).obj (𝟙_ _)).map (TopCat.ofHom g)).hom =
       H.toLinearMap ∘ₗ (((singularHomologyFunctor (ModuleCat.{0} ℤ) 1).obj (𝟙_ _)).map g').hom ∘ₗ
         H.symm.toLinearMap := by
-    rw [hg, Functor.map_comp, Functor.map_comp]
-    -- `H` and `H.symm` are the maps of `E.hom` and `E.inv`.
-    rfl
-  rw [hH, LinearMap.det_conj, hg, Functor.map_comp, Functor.map_comp, ModuleCat.comp_apply,
-    ModuleCat.comp_apply, AddCircle.singularHomologyMap_pi_eq_det_smul, map_zsmul,
-    ← ModuleCat.comp_apply, ← Functor.map_comp, Iso.inv_hom_id, CategoryTheory.Functor.map_id,
-    ModuleCat.id_apply]
+    ext x
+    simp [H, hg]
+  rw [hH, LinearMap.det_conj, hg]
+  simp only [Functor.map_comp, ModuleCat.comp_apply, AddCircle.singularHomologyMap_pi_eq_det_smul,
+    map_zsmul]
+  -- `E.inv` followed by `E.hom` is the identity.
+  rw [← ModuleCat.comp_apply, ← Functor.map_comp]
+  simp
 
 end ContinuousMap
 
@@ -161,22 +135,7 @@ namespace Matrix
 
 open ContinuousMap (singularHomologyMap)
 
-variable {ι : Type} [Fintype ι] [DecidableEq ι] {p : ℝ}
-
-/-- An integer matrix `A` acts on `H₁(Tⁱ; ℤ) ≅ ℤⁱ` by `A` through the map `x ↦ A • x` of the torus
-`Tⁱ = ι → ℝ / pℤ`, so the determinant of this action is `det A`. -/
-theorem det_singularHomologyMap_smulVecHom (A : Matrix ι ι ℤ) (hp : p ≠ 0) :
-    LinearMap.det (singularHomologyMap ℤ 1 (A.smulVecHom (AddCircle p)).toContinuousMap) =
-      A.det := by
-  let e := torusFirstHomologyEquiv (fun _ : ι ↦ p) fun _ ↦ hp
-  have h : e.toLinearMap ∘ₗ singularHomologyMap ℤ 1 (A.smulVecHom (AddCircle p)).toContinuousMap
-      ∘ₗ e.symm.toLinearMap = toLin' A := by
-    refine LinearMap.ext fun v ↦ ?_
-    have hv := torusFirstHomologyEquiv_homologyMap_smulVecHom A hp (e.symm v)
-    rw [LinearEquiv.apply_symm_apply] at hv
-    simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, toLin'_apply', mulVecLin_apply]
-    exact hv
-  rw [← LinearMap.det_conj _ e, h, Matrix.toLin'_apply', Matrix.det_mulVecLin]
+variable {p : ℝ}
 
 /-- **An integer matrix acts on the top homology of a torus by its determinant.** For `p > 0` and
 an integer matrix `A` of size `n`, the map `x ↦ A • x` of the torus `Tⁿ = Fin n → ℝ / pℤ` is
