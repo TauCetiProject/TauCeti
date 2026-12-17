@@ -61,6 +61,11 @@ self-adjoint part of a unital C⋆-algebra is treated in `TauCeti.Analysis.CStar
 
 ## Main results
 
+* `TauCeti.norm_le_iff_of_closedBall_eq_Icc`: a symmetric order interval description of the
+  closed unit ball determines the closed balls of all nonnegative radii.
+* `TauCeti.IsOrderUnitNorm.of_closedBall_eq_Icc`: if the closed unit ball is `Icc (-e) e`
+  with `e ≠ 0`, the norm is the order-unit norm of `e`.
+
 * `TauCeti.IsArchimedeanOrderUnit.orderUnitSeminorm_le_iff`: the interval formula.
 * `TauCeti.IsArchimedeanOrderUnit.orderUnitSeminorm_eq_zero_iff`: definiteness.
 * `TauCeti.IsOrderUnit.orderUnitSeminorm_self`: `‖e‖ = 1` for `e ≠ 0`.
@@ -562,7 +567,7 @@ theorem norm_le_iff_of_closedBall_eq_Icc
 /-- If the closed unit ball is the symmetric interval of a nonzero vector, the norm is the
 order-unit norm of that vector. -/
 theorem IsOrderUnitNorm.of_closedBall_eq_Icc
-    [IsOrderedAddMonoid E] [HasSolidNorm E]
+    [IsOrderedAddMonoid E]
     (he : closedBall (0 : E) 1 = Icc (-e) e) (he₀ : e ≠ 0) : IsOrderUnitNorm e := by
   have hnorm {x : E} {r : ℝ} (hr : 0 ≤ r) :
       ‖x‖ ≤ r ↔ -(r • e) ≤ x ∧ x ≤ r • e := norm_le_iff_of_closedBall_eq_Icc he hr
@@ -571,12 +576,15 @@ theorem IsOrderUnitNorm.of_closedBall_eq_Icc
     rw [one_smul]
     exact ⟨(neg_nonpos.2 hnegnonpos).trans hnegnonpos, le_rfl⟩)
   have hscaled : e ≤ ‖e‖ • e := ((hnorm (norm_nonneg e)).1 le_rfl).2
-  have hm : ‖e‖ ≤ ‖‖e‖ • e‖ := norm_le_norm_of_abs_le_abs (by
-    rwa [abs_of_nonneg hnegnonpos, abs_of_nonneg (_root_.smul_nonneg (norm_nonneg e) hnegnonpos)])
-  rw [norm_smul, Real.norm_of_nonneg (norm_nonneg e)] at hm
   have heOne : ‖e‖ = 1 := le_antisymm heLe (by
     by_contra! h
-    nlinarith [mul_pos (sub_pos.mpr h) (norm_pos_iff.mpr he₀)])
+    have hc : 0 < 1 - ‖e‖ := sub_pos.2 h
+    have hnonpos : (1 - ‖e‖) • e ≤ 0 := by
+      rw [sub_smul, one_smul, sub_nonpos]
+      exact hscaled
+    have h := smul_le_smul_of_nonneg_left hnonpos (inv_nonneg.2 hc.le)
+    rw [smul_zero, inv_smul_smul₀ hc.ne'] at h
+    exact he₀ (le_antisymm h hnegnonpos))
   exact ⟨heOne, hnorm⟩
 
 
