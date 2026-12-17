@@ -10,8 +10,9 @@ public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.Combinatorics.Enumerative.Partition.Basic
 public import Mathlib.Combinatorics.Enumerative.Pentagonal.EulerFunction
 import Mathlib.Analysis.Complex.TaylorSeries
-import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 import Mathlib.NumberTheory.ZetaValues
+import TauCeti.Analysis.Normed.Ring.Basic
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.LambertSeries
 import TauCeti.Combinatorics.Enumerative.Partition.WeightedGenFun
 import TauCeti.Combinatorics.Enumerative.Pentagonal.EulerFunction
 import TauCeti.Combinatorics.Enumerative.Pentagonal.PowerSeries
@@ -178,75 +179,6 @@ theorem norm_partitionGenFun_le (q : ℂ) :
 
 /-! ### The logarithm as a Lambert series -/
 
-/-- On the open unit disc every positive power of `q` has norm less than `1`. -/
-private theorem norm_pow_succ_lt_one {q : ℂ} (hq : ‖q‖ < 1) (n : ℕ) : ‖q ^ (n + 1)‖ < 1 := by
-  rw [norm_pow]
-  exact pow_lt_one₀ (norm_nonneg q) hq n.succ_ne_zero
-
-/-- For `‖q‖ < 1` the terms of the Lambert series `∑_{k ≥ 1} qᵏ / (k (1 - qᵏ))` are bounded by the
-corresponding terms at `‖q‖`. -/
-private theorem norm_pow_div_mul_one_sub_pow_le {q : ℂ} (hq : ‖q‖ < 1) (k : ℕ) :
-    ‖q ^ (k + 1) / ((k + 1) * (1 - q ^ (k + 1)))‖ ≤
-      ‖q‖ ^ (k + 1) / ((k + 1) * (1 - ‖q‖ ^ (k + 1))) := by
-  have hlt : ‖q‖ ^ (k + 1) < 1 := norm_pow q (k + 1) ▸ norm_pow_succ_lt_one hq k
-  have hden : 1 - ‖q‖ ^ (k + 1) ≤ ‖1 - q ^ (k + 1)‖ := by
-    simpa using norm_sub_norm_le (1 : ℂ) (q ^ (k + 1))
-  have hk : ‖(k + 1 : ℂ)‖ = k + 1 := mod_cast Complex.norm_natCast (k + 1)
-  rw [norm_div, norm_mul, norm_pow, hk]
-  have := sub_pos.2 hlt
-  gcongr
-
-/-- For `‖q‖ < 1` the terms of the Lambert series `∑_{k ≥ 1} qᵏ / (k (1 - qᵏ))` are bounded by those
-of the geometric series with sum `‖q‖ / (1 - ‖q‖)²`. -/
-private theorem norm_lambert_le_geometric {q : ℂ} (hq : ‖q‖ < 1) (k : ℕ) :
-    ‖q ^ (k + 1) / ((k + 1) * (1 - q ^ (k + 1)))‖ ≤ ‖q‖ / (1 - ‖q‖) * ‖q‖ ^ k := by
-  have := sub_pos.2 hq
-  have hden : 1 - ‖q‖ ≤ (k + 1) * (1 - ‖q‖ ^ (k + 1)) := by
-    have hpow : ‖q‖ ^ (k + 1) ≤ ‖q‖ := pow_le_of_le_one (norm_nonneg q) hq.le k.succ_ne_zero
-    nlinarith [(k.cast_nonneg : (0 : ℝ) ≤ k)]
-  calc _ ≤ ‖q‖ ^ (k + 1) / ((k + 1) * (1 - ‖q‖ ^ (k + 1))) := norm_pow_div_mul_one_sub_pow_le hq k
-    _ ≤ ‖q‖ ^ (k + 1) / (1 - ‖q‖) := by gcongr
-    _ = ‖q‖ / (1 - ‖q‖) * ‖q‖ ^ k := by ring
-
-/-- The geometric majorant of the Lambert series has sum `‖q‖ / (1 - ‖q‖)²`. -/
-private theorem hasSum_geometric_majorant {q : ℂ} (hq : ‖q‖ < 1) :
-    HasSum (fun k : ℕ ↦ ‖q‖ / (1 - ‖q‖) * ‖q‖ ^ k) (‖q‖ / (1 - ‖q‖) ^ 2) := by
-  convert (hasSum_geometric_of_lt_one (norm_nonneg q) hq).mul_left (‖q‖ / (1 - ‖q‖)) using 1
-  rw [sq, ← div_div, div_eq_mul_inv]
-
-/-- On the open unit disc the Lambert series `∑_{k ≥ 1} qᵏ / (k (1 - qᵏ))` converges absolutely. -/
-theorem summable_norm_pow_div_mul_one_sub_pow {q : ℂ} (hq : ‖q‖ < 1) :
-    Summable fun k : ℕ ↦ ‖q ^ (k + 1) / ((k + 1) * (1 - q ^ (k + 1)))‖ :=
-  (hasSum_geometric_majorant hq).summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _)
-    (norm_lambert_le_geometric hq)
-
-/-- Summation of the expansions of `-log (1 - qⁿ)` by the other index. -/
-private theorem hasSum_neg_log_one_sub_pow {q : ℂ} (hq : ‖q‖ < 1) :
-    HasSum (fun n : ℕ ↦ -Complex.log (1 - q ^ (n + 1)))
-      (∑' k : ℕ, q ^ (k + 1) / ((k + 1) * (1 - q ^ (k + 1)))) := by
-  have hgeom := summable_geometric_of_lt_one (norm_nonneg q) hq
-  have hsum : Summable fun x : ℕ × ℕ ↦ (q ^ (x.1 + 1)) ^ (x.2 + 1) / (x.2 + 1 : ℂ) := by
-    have hmul := hgeom.mul_of_nonneg hgeom (fun _ ↦ by positivity) fun _ ↦ by positivity
-    refine hmul.of_norm_bounded fun x ↦ ?_
-    have hk : ‖(x.2 + 1 : ℂ)‖ = x.2 + 1 := mod_cast Complex.norm_natCast (x.2 + 1)
-    rw [norm_div, hk, ← pow_mul, norm_pow, ← pow_add]
-    calc _ ≤ ‖q‖ ^ ((x.1 + 1) * (x.2 + 1)) :=
-          div_le_self (by positivity) (by simp)
-      _ ≤ _ := pow_le_pow_of_le_one (norm_nonneg q) hq.le (by lia)
-  have hrow (k : ℕ) : HasSum (fun n : ℕ ↦ (q ^ (n + 1)) ^ (k + 1) / (k + 1 : ℂ))
-      (q ^ (k + 1) / ((k + 1) * (1 - q ^ (k + 1)))) := by
-    convert (hasSum_geometric_of_norm_lt_one (norm_pow_succ_lt_one hq k)).mul_left
-      (q ^ (k + 1) / (k + 1 : ℂ)) using 1
-    · ext n
-      ring
-    · rw [← div_div, div_eq_mul_inv]
-  have hswap : HasSum (fun x : ℕ × ℕ ↦ (q ^ (x.2 + 1)) ^ (x.1 + 1) / (x.1 + 1 : ℂ))
-      (∑' x : ℕ × ℕ, (q ^ (x.1 + 1)) ^ (x.2 + 1) / (x.2 + 1 : ℂ)) :=
-    (Equiv.prodComm ℕ ℕ).hasSum_iff.2 hsum.hasSum
-  rw [(hswap.prod_fiberwise hrow).tsum_eq]
-  exact hsum.hasSum.prod_fiberwise fun n ↦
-    Complex.hasSum_taylorSeries_neg_log' (norm_pow_succ_lt_one hq n)
-
 /-- On the open unit disc the partition generating function is the exponential of a Lambert series:
 `P(q) = exp (∑_{k ≥ 1} qᵏ / (k (1 - qᵏ)))`. -/
 theorem partitionGenFun_eq_exp_tsum {q : ℂ} (hq : ‖q‖ < 1) :
@@ -254,7 +186,7 @@ theorem partitionGenFun_eq_exp_tsum {q : ℂ} (hq : ‖q‖ < 1) :
   refine (hasProd_partitionGenFun hq).unique ?_
   convert (hasSum_neg_log_one_sub_pow hq).cexp using 2 with n
   have hne : 1 - q ^ (n + 1) ≠ 0 := fun h ↦ by
-    have hone := norm_pow_succ_lt_one hq n
+    have hone := norm_pow_lt_one hq (Nat.add_one_ne_zero n)
     simp [← sub_eq_zero.1 h] at hone
   rw [Function.comp_apply, Complex.exp_neg, Complex.exp_log hne]
 
@@ -264,9 +196,8 @@ theorem partitionGenFun_eq_exp_tsum {q : ℂ} (hq : ‖q‖ < 1) :
 `‖P(q) - 1‖ ≤ exp (‖q‖ / (1 - ‖q‖)²) - 1`. -/
 theorem norm_partitionGenFun_sub_one_le {q : ℂ} (hq : ‖q‖ < 1) :
     ‖partitionGenFun q - 1‖ ≤ exp (‖q‖ / (1 - ‖q‖) ^ 2) - 1 := by
-  have hS := tsum_of_norm_bounded (hasSum_geometric_majorant hq) (norm_lambert_le_geometric hq)
   rw [partitionGenFun_eq_exp_tsum hq]
-  refine le_trans ?_ (sub_le_sub_right (exp_le_exp.2 hS) 1)
+  refine le_trans ?_ (sub_le_sub_right (exp_le_exp.2 (norm_tsum_pow_div_mul_one_sub_pow_le hq)) 1)
   simpa using Complex.norm_exp_sub_sum_le_exp_norm_sub_sum _ 1
 
 /-- **The elementary bound on the real axis**: `‖P(e^{-t})‖ ≤ exp (π² / (6t))`. For `t ≤ 0` the left

@@ -8,8 +8,8 @@ module
 public import Mathlib.Combinatorics.Enumerative.Pentagonal.EulerFunction
 public import Mathlib.RingTheory.PowerSeries.Expand
 public import TauCeti.Analysis.Analytic.TaylorSeries
-import Mathlib.Analysis.SpecialFunctions.Log.Summable
 import TauCeti.Analysis.Analytic.PowerSubstitution
+import TauCeti.Analysis.SpecialFunctions.QPochhammer
 import TauCeti.Combinatorics.Enumerative.Pentagonal.PowerSeries
 import TauCeti.RingTheory.PowerSeries.Radius
 
@@ -49,17 +49,8 @@ theorem eulerFunction_zero {R : Type*} [NormedCommRing R] : eulerFunction (0 : R
 the convergent product `∏_{n ≥ 0} (1 - x^{n+1})` vanishes. -/
 theorem eulerFunction_ne_zero {K : Type*} [NormedField K] [CompleteSpace K] {x : K}
     (hx : ‖x‖ < 1) : eulerFunction x ≠ 0 := by
-  have hlt (n : ℕ) : ‖x ^ (n + 1)‖ < 1 := by
-    rw [norm_pow]
-    exact pow_lt_one₀ (norm_nonneg x) hx n.succ_ne_zero
-  have hsum : Summable fun n : ℕ ↦ ‖-x ^ (n + 1)‖ := by
-    simpa only [norm_neg, norm_pow] using
-      (summable_nat_add_iff 1).2 (summable_geometric_of_lt_one (norm_nonneg x) hx)
-  have hfac (n : ℕ) : 1 + -x ^ (n + 1) ≠ 0 := fun h ↦ by
-    have hone : x ^ (n + 1) = 1 := (add_neg_eq_zero.1 h).symm
-    simpa [hone] using hlt n
   rw [eulerFunction_eq_tprod hx]
-  simpa only [sub_eq_add_neg] using tprod_one_add_ne_zero_of_summable hfac hsum
+  exact tprod_one_sub_pow_ne_zero hx
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
 
