@@ -280,7 +280,7 @@ theorem transvectionPolar_eq_smulRight_flip_sub (B : BilinForm R V) (v w : V) :
   abel
 
 /-- Bracketing a mixed rank-one operator with a skew-adjoint operator differentiates each vector. -/
-theorem lie_smulRight_mixed (B : BilinForm R V) (X : Module.End R V)
+theorem lie_smulRight_flip_of_mem_skewAdjointSubmodule (B : BilinForm R V) (X : Module.End R V)
     (hX : X ∈ B.skewAdjointSubmodule)
     (v w : V) :
     ⁅X, (B.flip v).smulRight w⁆ =
@@ -296,7 +296,7 @@ theorem lie_smulRight_mixed (B : BilinForm R V) (X : Module.End R V)
 theorem lie_smulRight_flip_eq_transvectionPolar (B : BilinForm R V) (X : Module.End R V)
     (hX : X ∈ B.skewAdjointSubmodule) (v : V) :
     ⁅X, (B.flip v).smulRight v⁆ = transvectionPolar B v (X v) :=
-  B.lie_smulRight_mixed X hX v v
+  B.lie_smulRight_flip_of_mem_skewAdjointSubmodule X hX v v
 
 /-- The double bracket acts by terms of total degree two in the skew-adjoint map `X`. -/
 theorem lie_lie_smulRight_flip_apply (B : BilinForm R V) (X : Module.End R V)
@@ -304,7 +304,8 @@ theorem lie_lie_smulRight_flip_apply (B : BilinForm R V) (X : Module.End R V)
     (v z : V) :
     ⁅X, ⁅X, (B.flip v).smulRight v⁆⁆ z =
       B z (X (X v)) • v + B z (X v) • X v + (B z (X v) • X v + B z v • X (X v)) := by
-  simp only [B.lie_smulRight_mixed X hX, lie_add, LinearMap.add_apply, smulRight_apply, flip_apply]
+  simp only [B.lie_smulRight_flip_of_mem_skewAdjointSubmodule X hX, lie_add, LinearMap.add_apply,
+    smulRight_apply, flip_apply]
 
 /-- When `X²` annihilates `v`, the double bracket is twice the generator at `X v`. -/
 theorem lie_lie_smulRight_flip_of_apply_apply_eq_zero (B : BilinForm R V) (X : Module.End R V)
