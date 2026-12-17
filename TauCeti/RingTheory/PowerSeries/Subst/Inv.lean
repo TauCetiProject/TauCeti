@@ -172,8 +172,14 @@ theorem map_substInvOfIsUnit {S : Type*} [CommRing S] (f : R →+* S) {P : R⟦X
 series: adding a constant `c` to `P` does not change it. -/
 @[simp]
 theorem substInvOfIsUnit_add_C (P : R⟦X⟧) (c : R) (h : IsUnit (coeff 1 (P + C c))) :
-    (P + C c).substInvOfIsUnit h = P.substInvOfIsUnit (by simpa [coeff_C] using h) :=
-  (map_substInvOfIsUnit_add_C (RingHom.id R) c (by simpa [coeff_C] using h)).symm
+    (P + C c).substInvOfIsUnit h = P.substInvOfIsUnit (by simpa [coeff_C] using h) := by
+  have hP : IsUnit (coeff 1 P) := by simpa [coeff_C] using h
+  -- `map_substInvOfIsUnit_add_C` at the identity ring homomorphism, using `map_id` on both sides.
+  calc (P + C c).substInvOfIsUnit h
+      = (P.map (RingHom.id R) + C c).substInvOfIsUnit (by simpa [coeff_C] using hP) :=
+        substInvOfIsUnit_congr (by rw [map_id, id_eq]) _ _
+    _ = (P.substInvOfIsUnit hP).map (RingHom.id R) := (map_substInvOfIsUnit_add_C _ c hP).symm
+    _ = P.substInvOfIsUnit hP := by rw [map_id, id_eq]
 
 /-- Over a nontrivial commutative ring, the compositional inverse of a power series with unit
 linear coefficient is nonzero, its linear coefficient being a unit. -/
