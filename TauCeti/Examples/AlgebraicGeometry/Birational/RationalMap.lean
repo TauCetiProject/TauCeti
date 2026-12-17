@@ -10,9 +10,6 @@ public import Mathlib.AlgebraicGeometry.Birational.RationalMap
 public import Mathlib.RingTheory.PrincipalIdealDomain
 public import TauCeti.RingTheory.Spectrum.Prime.Topology
 import Mathlib.RingTheory.KrullDimension.PID
-import TauCeti.AlgebraicGeometry.Birational.RationalMap.ValuationRing
-import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
-import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
 
 /-!
 # A rational map with codimension-one indeterminacy
@@ -51,31 +48,18 @@ theorem coheight_eq_one_and_notMem_domain_affineLine_to_gm (k : Type u) [Field k
   refine ⟨by rw [← idealHeight_eq_coheight A origin, IsPrincipalIdealRing.height_eq_one_of_isMaximal
     origin.asIdeal (Polynomial.not_isField k)], fun hmem ↦ ?_⟩
   obtain ⟨g, horg, hgf⟩ := RationalMap.mem_domain.mp hmem
+  -- `P` lies over `𝔸¹` via the inclusion `ιB : 𝔾ₘ ⟶ 𝔸¹`, hence so does its representative `g`.
   let ιB : Spec B ⟶ Spec A := Spec.map (CommRingCat.ofHom (algebraMap A B))
-  have hgf_ff : g.fromFunctionField ≫ ιB = (Spec A).fromSpecStalk (genericPoint (Spec A)) := by
-    have hP : P.toRationalMap.fromFunctionField ≫ ιB =
-        (Spec A).fromSpecStalk (genericPoint (Spec A)) := by
-      rw [RationalMap.fromFunctionField_toRationalMap, PartialMap.fromFunctionField,
-        PartialMap.fromSpecStalkOfMem, Category.assoc,
-        basicOpenIsoSpecAway_hom_SpecMap (R := A) Polynomial.X, Opens.fromSpecStalkOfMem_ι]
-    rwa [← hgf, RationalMap.fromFunctionField_toRationalMap] at hP
-  have hg_loc : g.fromSpecStalkOfMem horg ≫ ιB = (Spec A).fromSpecStalk origin := by
-    obtain ⟨φ₁, hφ₁⟩ := Spec.map_surjective (g.fromSpecStalkOfMem horg ≫ ιB)
-    obtain ⟨φ₂, hφ₂⟩ := Spec.map_surjective ((Spec A).fromSpecStalk origin)
-    have hspec : φ₁ ≫ (Spec A).presheaf.stalkSpecializes (genericPoint_specializes origin) =
-        φ₂ ≫ (Spec A).presheaf.stalkSpecializes (genericPoint_specializes origin) := by
-      rw [← Spec.map_inj, Spec.map_comp, Spec.map_comp, hφ₁, hφ₂,
-        PartialMap.SpecMap_stalkSpecializes_fromSpecStalkOfMem_assoc, hgf_ff,
-        SpecMap_stalkSpecializes_fromSpecStalk]
-    have hring : φ₁ = φ₂ := CommRingCat.hom_ext (RingHom.ext fun r ↦
-      TauCeti.AlgebraicGeometry.Scheme.stalkSpecializes_injective (genericPoint_specializes origin)
-        (congrArg (fun h : A ⟶ _ ↦ h r) hspec))
-    rw [← hφ₁, ← hφ₂, hring]
-  let x0 : Spec ((Spec A).presheaf.stalk origin) := IsLocalRing.closedPoint _
+  have : P.IsOver (𝟙 (Spec A)) ιB :=
+    ⟨(basicOpenIsoSpecAway_hom_SpecMap (R := A) Polynomial.X).trans (Category.comp_id _).symm⟩
+  have : g.toRationalMap.IsOver (𝟙 (Spec A)) ιB := hgf ▸ inferInstance
+  have hg : (g.hom ≫ ιB) ⟨origin, horg⟩ = origin := by
+    rw [(PartialMap.isOver_toRationalMap_iff_of_isSeparated.mp this).over, Category.comp_id,
+      Opens.ι_apply]
+  -- So `ιB` hits the origin, which is not in its range `D(X)`. `hg` is this membership up to
+  -- `Scheme.Hom.comp_apply` and `Spec.map_apply`, which hold by `rfl`.
   have hrange : origin ∈ Set.range (PrimeSpectrum.comap (algebraMap A B)) :=
-    ⟨g.fromSpecStalkOfMem horg x0,
-      (Spec.map_apply (CommRingCat.ofHom (algebraMap A B)) _).symm.trans
-        (by rw [← Scheme.Hom.comp_apply, hg_loc, fromSpecStalk_closedPoint])⟩
+    ⟨g.hom ⟨origin, horg⟩, hg⟩
   rw [PrimeSpectrum.localization_away_comap_range
     (Localization.Away (Polynomial.X : Polynomial k)) Polynomial.X] at hrange
   exact hrange (Ideal.subset_span rfl)

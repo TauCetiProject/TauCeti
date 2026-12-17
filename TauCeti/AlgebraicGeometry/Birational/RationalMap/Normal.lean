@@ -217,11 +217,11 @@ theorem exists_extension_of_iso_of_nonempty_opens [IsIntegral X'] [IsLocallyNoet
   have hext : X'.homOfLE hUV ≫ P.hom = e.hom ≫ U.ι :=
     g.homOfLE_comp_toPartialMapOver_hom sX' sX rfl hUV
   have hψ : e.inv ≫ U'.ι ≫ sX' = U.ι ≫ sX := by rw [← he, e.inv_hom_id_assoc]
+  have hdom := Opens.isDominant_homOfLE g.dense_domain hUV
   refine ⟨P.domain, hUV, P.hom, fun x hx ↦ ?_, P.over sX' sX, hext,
-    preimage_eq_of_comp_eq_id sX' sX g.dense_domain hUV hψ e.hom_inv_id (P.over sX' sX) hext,
-    preimage_compl_eq_of_comp_eq_id sX' sX g.dense_domain hUV hψ e.hom_inv_id (P.over sX' sX)
-      hext,
-    isIso_morphismRestrict_of_extends_isIso sX' sX g.dense_domain hUV (P.over sX' sX) hext⟩
+    preimage_eq_of_comp_eq_id sX' sX hUV hdom hψ e.hom_inv_id (P.over sX' sX) hext,
+    preimage_compl_eq_of_comp_eq_id sX' sX hUV hdom hψ e.hom_inv_id (P.over sX' sX) hext,
+    isIso_morphismRestrict_of_extends_isIso sX' sX hUV hdom (P.over sX' sX) hext⟩
   exact g.toRationalMap.two_le_coheight_of_notMem_domainOver
     ((g.toRationalMap.toPartialMapOver_domain sX' sX) ▸ hx)
 

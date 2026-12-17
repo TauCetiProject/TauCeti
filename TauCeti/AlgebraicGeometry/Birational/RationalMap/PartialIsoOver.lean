@@ -68,8 +68,9 @@ theorem PartialIso.preimage_target_toPartialMapOver [IsReduced X'] [IsSeparated 
     (φ.toRationalMap.toPartialMapOver sX' sX).hom ⁻¹ᵁ φ.target =
       (φ.toRationalMap.toPartialMapOver sX' sX).domain.ι ⁻¹ᵁ φ.source := by
   have := hφ.toRationalMap
-  exact preimage_eq_of_comp_eq_id sX' sX φ.dense_source
-    (φ.source_le_toPartialMapOver_domain sX' sX hφ) hφ.symm φ.iso.hom_inv_id
+  exact preimage_eq_of_comp_eq_id sX' sX
+    (φ.source_le_toPartialMapOver_domain sX' sX hφ)
+    (Opens.isDominant_homOfLE φ.dense_source _) hφ.symm φ.iso.hom_inv_id
     ((φ.toRationalMap.toPartialMapOver sX' sX).over sX' sX)
     (φ.homOfLE_comp_toPartialMapOver_hom sX' sX hφ)
 
@@ -81,8 +82,9 @@ theorem PartialIso.preimage_compl_target_toPartialMapOver [IsReduced X'] [IsSepa
     (φ.toRationalMap.toPartialMapOver sX' sX).hom.base ⁻¹' (φ.target : Set X)ᶜ =
       (φ.toRationalMap.toPartialMapOver sX' sX).domain.ι.base ⁻¹' (φ.source : Set X')ᶜ := by
   have := hφ.toRationalMap
-  exact preimage_compl_eq_of_comp_eq_id sX' sX φ.dense_source
-    (φ.source_le_toPartialMapOver_domain sX' sX hφ) hφ.symm φ.iso.hom_inv_id
+  exact preimage_compl_eq_of_comp_eq_id sX' sX
+    (φ.source_le_toPartialMapOver_domain sX' sX hφ)
+    (Opens.isDominant_homOfLE φ.dense_source _) hφ.symm φ.iso.hom_inv_id
     ((φ.toRationalMap.toPartialMapOver sX' sX).over sX' sX)
     (φ.homOfLE_comp_toPartialMapOver_hom sX' sX hφ)
 
@@ -93,8 +95,9 @@ theorem PartialIso.isIso_morphismRestrict_toPartialMapOver [IsReduced X'] [IsSep
     haveI := hφ.toRationalMap
     IsIso ((φ.toRationalMap.toPartialMapOver sX' sX).hom ∣_ φ.target) := by
   have := hφ.toRationalMap
-  exact isIso_morphismRestrict_of_extends_isIso sX' sX φ.dense_source
+  exact isIso_morphismRestrict_of_extends_isIso sX' sX
     (φ.source_le_toPartialMapOver_domain sX' sX hφ)
+    (Opens.isDominant_homOfLE φ.dense_source _)
     ((φ.toRationalMap.toPartialMapOver sX' sX).over sX' sX)
     (φ.homOfLE_comp_toPartialMapOver_hom sX' sX hφ)
 
@@ -143,8 +146,8 @@ private theorem restriction_comp_eq_of_partialIso (φ : X'.PartialIso X) (hφ : 
       (φ.iso.hom ≫ X.homOfLE hQdom) ≫ Q.domain.ι := by
     rw [Category.assoc, Scheme.homOfLE_ι]
     exact φ.homOfLE_comp_toPartialMapOver_hom sX' sX hφ
-  refine morphismRestrict_comp_eq_ι sX' sX φ.dense_source hPdom (Q.over sX sX') ?_
-    (P.over sX' sX) hext
+  refine morphismRestrict_comp_eq_ι sX' sX hPdom (Opens.isDominant_homOfLE φ.dense_source hPdom)
+    (Q.over sX sX') ?_ (P.over sX' sX) hext
   have hQ : X.homOfLE hQdom ≫ Q.hom = φ.iso.inv ≫ φ.source.ι :=
     φ.symm.homOfLE_comp_toPartialMapOver_hom sX sX' hφ.symm
   rw [Category.assoc, hQ, Iso.hom_inv_id_assoc]
