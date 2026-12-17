@@ -10,8 +10,9 @@ public import Mathlib.Probability.Moments.Variance
 /-!
 # Variance bounds for bounded random variables
 
-For an almost everywhere measurable random variable with values in `[0, b]` almost surely,
-`TauCeti.variance_le_mul_integral_of_ae_mem_Icc` bounds its variance by `b` times its mean.
+For an almost everywhere measurable random variable with values in `[0, b]` almost surely under a
+probability measure, `TauCeti.variance_le_mul_integral_of_ae_mem_Icc` bounds its variance by `b`
+times its mean.
 -/
 
 public section

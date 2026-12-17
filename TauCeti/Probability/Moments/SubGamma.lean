@@ -46,9 +46,9 @@ definition does not centre `X`: statements about fluctuations apply it to `X - E
 * `ProbabilityTheory.HasSubgaussianMGF.hasSubgammaMGF` and
   `MeasureTheory.MemLp.hasSubgammaMGF_of_ae_le`: sub-Gaussian variables, and centred square
   integrable variables bounded above by `b`, are sub-gamma (the latter with scale `b / 3`);
-* `MeasureTheory.Measure.hasSubgammaMGF_sub_integral`: for a.e. measurable `g` with
-  `0 ≤ g ≤ b` a.e. and `∫ g dμ ≤ m`, the centred variables `± (g - ∫ g dμ)` are sub-gamma
-  with variance factor `b m` and scale `b / 3`;
+* `MeasureTheory.Measure.hasSubgammaMGF_sub_integral`: for a probability measure `μ` and a.e.
+  measurable `g` with `0 ≤ g ≤ b` a.e. and `∫ g dμ ≤ m`, the centred variables
+  `± (g - ∫ g dμ)` are sub-gamma with variance factor `b m` and scale `b / 3`;
 * `TauCeti.HasSubgammaMGF.const_mul`: scaling by `r ≥ 0` multiplies the variance factor by `r²`
   and the scale by `r`;
 * `TauCeti.hasSubgaussianMGF_iff_hasSubgammaMGF`: a variable is sub-Gaussian exactly when it and

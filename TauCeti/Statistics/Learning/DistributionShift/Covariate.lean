@@ -26,11 +26,11 @@ measurability of the classifiers is needed.
 Suppose the laws share a conditional kernel for labels given features and the target feature
 marginal is absolutely continuous with respect to the source feature marginal. The density ratio
 `w(x)` then reweights the source law to the target law
-(`MeasureTheory.Measure.integral_compProd_eq_integral_rnDeriv_mul`). For `0 ≤ w ≤ B` with
-`E_S w = 1` and an a.e. strongly measurable loss with values in `[0, 1]`, the weighted mean
-`n⁻¹ ∑ w(Xᵢ) L(Xᵢ, Yᵢ)` of `n ≥ 1` independent source pairs is unbiased for `R_T = E_S[w L]`, has
-mean squared error at most `B / n`, and by Bernstein's inequality deviates from `R_T` by more than
-`√(2 B log(2/δ) / n) + 2 B log(2/δ) / (3 n)` with probability at most `δ`
+(`MeasureTheory.Measure.integral_compProd_eq_integral_rnDeriv_mul`). For a source probability
+law, `0 ≤ w ≤ B` with `E_S w = 1` and an a.e. strongly measurable loss with values in `[0, 1]`,
+the weighted mean `n⁻¹ ∑ w(Xᵢ) L(Xᵢ, Yᵢ)` of `n ≥ 1` independent source pairs is unbiased for
+`R_T = E_S[w L]`, has mean squared error at most `B / n`, and by Bernstein's inequality deviates
+from `R_T` by more than `√(2 B log(2/δ) / n) + 2 B log(2/δ) / (3 n)` with probability at most `δ`
 (`MeasureTheory.Measure.measureReal_lt_abs_empiricalMean_sub_le`).
 
 ## Main definitions
