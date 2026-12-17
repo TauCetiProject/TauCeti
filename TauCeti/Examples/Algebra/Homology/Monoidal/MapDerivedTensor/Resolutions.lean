@@ -87,7 +87,7 @@ example (K L : CochainComplex C ℤ) :
     ((𝟭 C).mapDerivedTensorIso idCochainTensorIso).app
         (DerivedCategory.Q.obj K, DerivedCategory.Q.obj L) =
       ((uncurry.obj (mapDerivedTensor (𝟭 C))).mapIso a).symm ≪≫
-        (𝟭 C).mapDerivedTensorKFlatIso idCochainTensorIso (P.obj K) L ≪≫
+        (𝟭 C).mapDerivedTensorKFlatLeftIso idCochainTensorIso (P.obj K) L ≪≫
           (uncurry.obj (derivedTensorOfMap (𝟭 C))).mapIso a :=
   (𝟭 C).mapDerivedTensorIso_app_Q idCochainTensorIso (ε.app K) L
 
@@ -96,7 +96,7 @@ include ε in
 example (e : uncurry.obj (mapDerivedTensor (𝟭 C)) ≅ uncurry.obj (derivedTensorOfMap (𝟭 C)))
     (he : ∀ K L : CochainComplex C ℤ,
       e.app (DerivedCategory.Q.obj (P.obj K), DerivedCategory.Q.obj L) =
-        (𝟭 C).mapDerivedTensorKFlatIso idCochainTensorIso (P.obj K) L) :
+        (𝟭 C).mapDerivedTensorKFlatLeftIso idCochainTensorIso (P.obj K) L) :
     e = (𝟭 C).mapDerivedTensorIso idCochainTensorIso :=
   (𝟭 C).mapDerivedTensorIso_unique idCochainTensorIso e fun K ↦
     ⟨P.obj K, ε.app K, inferInstance, inferInstance, inferInstance, he K⟩

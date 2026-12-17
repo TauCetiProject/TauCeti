@@ -107,7 +107,7 @@ instance : IsIso (F.cochainTensorComparison χ) := by
 derived tensor product to the derived tensor product of the images: the inverse of the component
 of the canonical comparison of `cochainTensorComparison`. No resolution of the second input is
 needed. -/
-def mapDerivedTensorKFlatIso (K L : CochainComplex C ℤ) [K.IsKFlat]
+def mapDerivedTensorKFlatLeftIso (K L : CochainComplex C ℤ) [K.IsKFlat]
     [CochainComplex.IsKFlat ((F.mapHomologicalComplex (.up ℤ)).obj K)] :
     (uncurry.obj (mapDerivedTensor F)).obj (DerivedCategory.Q.obj K, DerivedCategory.Q.obj L) ≅
       (uncurry.obj (derivedTensorOfMap F)).obj
@@ -115,20 +115,20 @@ def mapDerivedTensorKFlatIso (K L : CochainComplex C ℤ) [K.IsKFlat]
   (asIso (((F.mapDerivedTensorComparison (F.cochainTensorComparison χ)).app
     (DerivedCategory.Q.obj K)).app (DerivedCategory.Q.obj L))).symm
 
-/-- The inverse of `mapDerivedTensorKFlatIso` is the component of the canonical comparison. -/
+/-- The inverse of `mapDerivedTensorKFlatLeftIso` is the component of the canonical comparison. -/
 @[simp]
-lemma mapDerivedTensorKFlatIso_inv (K L : CochainComplex C ℤ) [K.IsKFlat]
+lemma mapDerivedTensorKFlatLeftIso_inv (K L : CochainComplex C ℤ) [K.IsKFlat]
     [CochainComplex.IsKFlat ((F.mapHomologicalComplex (.up ℤ)).obj K)] :
-    (F.mapDerivedTensorKFlatIso χ K L).inv =
+    (F.mapDerivedTensorKFlatLeftIso χ K L).inv =
       ((F.mapDerivedTensorComparison (F.cochainTensorComparison χ)).app
         (DerivedCategory.Q.obj K)).app (DerivedCategory.Q.obj L) := (rfl)
 
-/-- The forward map of `mapDerivedTensorKFlatIso`, expressed using the two tensor counits and
+/-- The forward map of `mapDerivedTensorKFlatLeftIso`, expressed using the two tensor counits and
 the exact-functor and cochain comparison isomorphisms. -/
 @[simp]
-lemma mapDerivedTensorKFlatIso_hom (K L : CochainComplex C ℤ) [K.IsKFlat]
+lemma mapDerivedTensorKFlatLeftIso_hom (K L : CochainComplex C ℤ) [K.IsKFlat]
     [CochainComplex.IsKFlat ((F.mapHomologicalComplex (.up ℤ)).obj K)] :
-    (F.mapDerivedTensorKFlatIso χ K L).hom =
+    (F.mapDerivedTensorKFlatLeftIso χ K L).hom =
       F.mapDerivedCategory.map (CochainComplex.derivedTensorKFlatLeftIso K L).hom ≫
         F.mapDerivedCategoryFactors.hom.app (K ⊗ L) ≫ DerivedCategory.Q.map (χ.hom.app (K, L)) ≫
         (CochainComplex.derivedTensorKFlatLeftIso
@@ -136,7 +136,7 @@ lemma mapDerivedTensorKFlatIso_hom (K L : CochainComplex C ℤ) [K.IsKFlat]
           ((F.mapHomologicalComplex (.up ℤ)).obj L)).inv ≫
         ((TauCeti.derivedTensor D).map (F.mapDerivedCategoryFactors.inv.app K)).app _ ≫
         ((TauCeti.derivedTensor D).obj _).map (F.mapDerivedCategoryFactors.inv.app L) := by
-  refine Iso.inv_ext (f := (F.mapDerivedTensorKFlatIso χ K L).symm) ?_
+  refine Iso.inv_ext (f := (F.mapDerivedTensorKFlatLeftIso χ K L).symm) ?_
   simp [mapDerivedTensorComparison_app_app_of_isKFlat_left_of_isKFlat_map]
 
 variable [IsIso (F.mapDerivedTensorComparison (F.cochainTensorComparison χ))]
@@ -166,7 +166,7 @@ source and target K-flat tensor isomorphisms and the supplied cochain comparison
 lemma mapDerivedTensorIso_app_of_isKFlat (K L : CochainComplex C ℤ) [K.IsKFlat]
     [CochainComplex.IsKFlat ((F.mapHomologicalComplex (.up ℤ)).obj K)] :
     (F.mapDerivedTensorIso χ).app (DerivedCategory.Q.obj K, DerivedCategory.Q.obj L) =
-      F.mapDerivedTensorKFlatIso χ K L :=
+      F.mapDerivedTensorKFlatLeftIso χ K L :=
   Iso.ext_inv (rfl)
 
 /-- On cochain representatives the comparison is computed by any replacement of the first input
@@ -178,7 +178,7 @@ lemma mapDerivedTensorIso_app_Q {P K : CochainComplex C ℤ} (f : P ⟶ K) [Quas
         (DerivedCategory.Q.obj K, DerivedCategory.Q.obj L) :=
       (asIso (DerivedCategory.Q.map f)).prod (Iso.refl _)
     (F.mapDerivedTensorIso χ).app (DerivedCategory.Q.obj K, DerivedCategory.Q.obj L) =
-      ((uncurry.obj (mapDerivedTensor F)).mapIso a).symm ≪≫ F.mapDerivedTensorKFlatIso χ P L ≪≫
+      ((uncurry.obj (mapDerivedTensor F)).mapIso a).symm ≪≫ F.mapDerivedTensorKFlatLeftIso χ P L ≪≫
         (uncurry.obj (derivedTensorOfMap F)).mapIso a := by
   intro a
   rw [← mapDerivedTensorIso_app_of_isKFlat]
@@ -194,7 +194,7 @@ lemma mapDerivedTensorIso_unique
       (_ : P.IsKFlat) (_ : CochainComplex.IsKFlat ((F.mapHomologicalComplex (.up ℤ)).obj P)),
       ∀ L : CochainComplex C ℤ,
         e.app (DerivedCategory.Q.obj P, DerivedCategory.Q.obj L) =
-          F.mapDerivedTensorKFlatIso χ P L) :
+          F.mapDerivedTensorKFlatLeftIso χ P L) :
     e = F.mapDerivedTensorIso χ := by
   apply Iso.ext
   apply Localization.natTrans_ext (DerivedCategory.Q.prod DerivedCategory.Q)
