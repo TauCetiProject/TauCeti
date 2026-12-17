@@ -16,6 +16,8 @@ import Mathlib.FieldTheory.Finiteness
 import Mathlib.LinearAlgebra.LinearIndependent.BaseChange
 import TauCeti.Data.Matrix.DotProduct
 import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
+import TauCeti.LinearAlgebra.Matrix.Determinant.Rectangular
+import TauCeti.LinearAlgebra.Matrix.Determinant.SeparatingRows
 import TauCeti.LinearAlgebra.Matrix.Rank.Block
 
 /-!
@@ -31,6 +33,8 @@ self-adjoint for the Hermitian form making the basis orthonormal.
 
 ## Main results
 
+* `LinearIndependent.exists_det_submatrix_ne_zero` selects a nonzero maximal minor from
+  finitely many independent rows over a nontrivial commutative ring, with arbitrary columns.
 * `Matrix.linearIndependent_row_iff_exists_det_submatrix_ne_zero`: over an integral domain, the
   rows are linearly independent exactly when some maximal minor is nonzero.
 * `Matrix.exists_det_submatrix_ne_zero_of_linearIndepOn`: over a field, for a matrix with
@@ -259,17 +263,22 @@ theorem exists_det_submatrix_ne_zero_of_linearIndepOn {K : Type*} [Field K] {A :
   exact ((isUnit_iff_isUnit_det _).1
     (linearIndependent_col_iff_isUnit.1 (hBli.comp e e.injective))).ne_zero
 
-/-- The field case of `Matrix.linearIndependent_row_iff_exists_det_submatrix_ne_zero`: a family
-of independent columns of the size of the row rank exists. -/
-private theorem linearIndependent_row_iff_exists_det_submatrix_ne_zero_of_field {K : Type*}
-    [Field K] {A : Matrix m n K} :
-    LinearIndependent K A.row ↔ ∃ e : m ↪ n, (A.submatrix id e).det ≠ 0 := by
-  refine ⟨fun h ↦ ?_, fun ⟨e, he⟩ ↦ ?_⟩
-  · obtain ⟨e, -, he⟩ := exists_det_submatrix_ne_zero_of_linearIndepOn h (linearIndepOn_empty K _)
-    exact ⟨e, he⟩
-  · -- The rows of the square submatrix are the rows of `A` restricted to the columns `e`.
-    exact LinearIndependent.of_comp (LinearMap.funLeft K K e)
-      (linearIndependent_rows_of_det_ne_zero he)
+/-- Over a nontrivial commutative ring, a finite family of independent rows has a nonzero
+maximal minor, even if the set of columns is infinite. -/
+theorem _root_.LinearIndependent.exists_det_submatrix_ne_zero {m n R : Type*} [Fintype m]
+    [DecidableEq m] [CommRing R] [Nontrivial R] {A : Matrix m n R}
+    (h : LinearIndependent R A.row) : ∃ e : m ↪ n, (A.submatrix id e).det ≠ 0 := by
+  obtain ⟨N, hN, hcol⟩ := exists_det_ne_zero_cols_of_forall_dotProduct_eq_zero
+    (Set.range A.col) fun t ht ↦ by
+      apply vecMul_injective_iff.mpr h
+      simp only [zero_vecMul]
+      exact funext fun j ↦ ht _ ⟨j, rfl⟩
+  choose g hg using hcol
+  have he : A.submatrix id g = N := by
+    ext i j
+    exact congrFun (hg j) i
+  rw [← he] at hN
+  exact ⟨⟨g, injective_col_indices_of_det_submatrix_ne_zero hN⟩, hN⟩
 
 omit [Fintype m] [DecidableEq m] in
 /-- The rows of a matrix over `R` are linearly independent over a domain `S` containing `R`
@@ -285,10 +294,19 @@ maximal minor is nonzero. -/
 theorem linearIndependent_row_iff_exists_det_submatrix_ne_zero [CommRing R] [IsDomain R]
     {A : Matrix m n R} :
     LinearIndependent R A.row ↔ ∃ e : m ↪ n, (A.submatrix id e).det ≠ 0 := by
+  refine ⟨fun h ↦ h.exists_det_submatrix_ne_zero, fun ⟨e, he⟩ ↦ ?_⟩
+  -- Over the fraction field, the selected columns restrict the rows to an invertible matrix.
   let K := FractionRing R
-  rw [← linearIndependent_map_algebraMap_row_iff (S := K),
-    linearIndependent_row_iff_exists_det_submatrix_ne_zero_of_field]
-  simp only [det_submatrix_map_ne_zero_iff (IsFractionRing.injective R K)]
+  let B := A.map (algebraMap R K)
+  have hdet : (B.submatrix id e).det ≠ 0 :=
+    (det_submatrix_map_ne_zero_iff (IsFractionRing.injective R K)).mpr he
+  have hrow : LinearMap.funLeft K K e ∘ B.row = (B.submatrix id e).row := by
+    ext i j
+    simp
+  apply (linearIndependent_map_algebraMap_row_iff (S := K)).mp
+  apply LinearIndependent.of_comp (LinearMap.funLeft K K e)
+  rw [hrow]
+  exact linearIndependent_rows_of_det_ne_zero hdet
 
 omit [Fintype m] [DecidableEq m] in
 /-- **Row independence lifts along a ring homomorphism of domains.** If the rows of `A.map f` are
