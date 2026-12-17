@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.LinearAlgebra.Basis.Basic
 public import TauCeti.Algebra.Module.Torsion.TateModule
 public import TauCeti.RingTheory.Perfectoid.Cyclotomic.RootSystem
 import TauCeti.RingTheory.RootsOfUnity.PadicTateTwist
@@ -217,6 +218,18 @@ theorem padicIntEquivTateModule_apply [IsDomain A] (c : ℤ_[p]) :
 theorem padicIntEquivTateModule_one [IsDomain A] :
     padicIntEquivTateModule hε 1 = tateModuleEquiv A p hε.toTateSubgroup := by
   rw [padicIntEquivTateModule_apply, one_smul]
+
+/-- The rank-one basis of the Tate module given by the primitive root system `ε`. -/
+def _root_.PreTilt.IsPrimitiveRootSystem.tateBasis [IsDomain A] :
+    Module.Basis Unit ℤ_[p] (TateModule p (Additive Aˣ)) :=
+  (Module.Basis.singleton Unit ℤ_[p]).map (padicIntEquivTateModule hε)
+
+/-- The unique basis vector is the Tate module element represented by `ε`. -/
+@[simp]
+theorem _root_.PreTilt.IsPrimitiveRootSystem.tateBasis_apply [IsDomain A] (i : Unit) :
+    hε.tateBasis i = tateModuleEquiv A p hε.toTateSubgroup := by
+  rw [IsPrimitiveRootSystem.tateBasis, Module.Basis.map_apply, Module.Basis.singleton_apply,
+    padicIntEquivTateModule_one]
 
 /-- The `n`-th level of the image of `c` under `padicIntEquivTateModule` is the `n`-th level of
 `ε` raised to the residue of `c` modulo `p ^ n`. -/

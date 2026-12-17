@@ -79,45 +79,39 @@ theorem range_rationalTateLogarithm :
     LinearMap.range (rationalTateLogarithm p hξ) =
       Submodule.span ℚ_[p] {(algebraMap (ACris p ξ) (BCrisPlus p ξ)
         (tateLogarithm p hξ (tateModuleEquiv O p hε.toTateSubgroup)))} := by
-  let b := (Module.Basis.singleton Unit ℤ_[p]).map (padicIntEquivTateModule hε)
-  rw [← Submodule.map_top, ← (b.baseChange ℚ_[p]).span_eq, Submodule.map_span,
+  rw [← Submodule.map_top, ← (hε.tateBasis.baseChange ℚ_[p]).span_eq, Submodule.map_span,
     ← Set.range_comp, Set.range_unique, Function.comp_apply, Module.Basis.baseChange_apply]
-  simp [b]
+  simp
 
 include hker in
-/-- A primitive root system has nonzero logarithm even after inverting p, in every
-presentation of the completed envelope. -/
+/-- Over a domain, if `xi p ε` of a primitive root system `ε` generates ker θ, the logarithm
+of `ε` stays nonzero in `BCrisPlus p ξ` for every generator `ξ` of ker θ. -/
 theorem algebraMap_tateLogarithm_ne_zero :
     algebraMap (ACris p ξ) (BCrisPlus p ξ)
       (tateLogarithm p hξ (tateModuleEquiv O p hε.toTateSubgroup)) ≠ 0 := by
   intro h
   have hm := congrArg (BCrisPlus.map p hξ hker (RingHom.id O)) h
-  rw [BCrisPlus.map_algebraMap, ACris.map_id_tateLogarithm,
-    tateLogarithm_tateModuleEquiv, map_zero] at hm
-  have heq : logTeichmuller p hker _ (mem_tateSubgroup.mp hε.toTateSubgroup.toMul.property) =
-      cyclotomicLogarithm p ε := by
-    rw [← logTeichmuller_eq_cyclotomicLogarithm p hε.untilt_eq_one hker]
-    congr 1
-    exact hε.coe_toTateSubgroup
-  rw [heq] at hm
-  have hreg := isSMulRegular_xi p ε (mem_nonZeroDivisors_of_ne_zero
-    (sub_ne_zero.mpr fun he ↦ hε.untilt_frobeniusEquiv_symm_ne_one (by rw [he, map_one])))
+  rw [BCrisPlus.map_algebraMap, ACris.map_id_tateLogarithm, map_zero,
+    show hε.toTateSubgroup = .ofMul (ε.toTateSubgroup hε.untilt_eq_one) from
+      Additive.toMul.injective (Subtype.ext (Units.ext (by
+        rw [hε.coe_toTateSubgroup, toMul_ofMul, _root_.PreTilt.coe_toTateSubgroup]))),
+    tateLogarithm_eq_cyclotomicLogarithm p hε.untilt_eq_one hker] at hm
+  have hreg := ε.isSMulRegular_xi_of_untilt_ne_one hε.untilt_frobeniusEquiv_symm_ne_one
   exact toBMaxPlus_cyclotomicLogarithm_ne_zero p ε hreg
     (ε.fontaineTheta_xi_eq_zero hε.isPrimitiveRoot_untilt_frobeniusEquiv_symm)
     hε.untilt_frobeniusEquiv_symm_ne_one (by rw [hm, map_zero])
 
 include hε hker in
-/-- The rational Tate logarithm embeds the rational Tate twist. -/
+/-- Over a domain where `xi p ε` generates ker θ for some primitive root system `ε`,
+the rational Tate logarithm embeds the rational Tate twist for any generator `ξ` of ker θ. -/
 theorem rationalTateLogarithm_injective : Function.Injective (rationalTateLogarithm p hξ) := by
-  let b := (Module.Basis.singleton Unit ℤ_[p]).map (padicIntEquivTateModule hε)
-  rw [rationalTateLogarithm, LinearMap.liftBaseChange_injective_iff _ b,
-    linearIndependent_unique_iff]
-  simpa only [b, Function.comp_apply, Module.Basis.map_apply, Module.Basis.singleton_apply,
-    padicIntEquivTateModule_one, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
-    IsScalarTower.toAlgHom_apply] using algebraMap_tateLogarithm_ne_zero p hξ hε hker
+  rw [rationalTateLogarithm, LinearMap.liftBaseChange_injective_iff _ hε.tateBasis,
+    linearIndependent_unique_iff, Function.comp_apply, hε.tateBasis_apply]
+  exact algebraMap_tateLogarithm_ne_zero p hξ hε hker
 
 include hε hker in
-/-- The integral Tate logarithm is injective for any generator of the Fontaine kernel. -/
+/-- Over a domain where `xi p ε` generates ker θ for some primitive root system `ε`,
+the integral Tate logarithm is injective for any generator `ξ` of ker θ. -/
 theorem tateLogarithm_injective : Function.Injective (tateLogarithm p hξ) := by
   intro x y h
   obtain ⟨a, rfl⟩ := (padicIntEquivTateModule hε).surjective x
