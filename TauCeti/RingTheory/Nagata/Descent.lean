@@ -10,7 +10,6 @@ public import TauCeti.RingTheory.Nagata
 public import TauCeti.RingTheory.Flat.Noetherian
 
 import Mathlib.RingTheory.Finiteness.Descent
-import Mathlib.RingTheory.LocalRing.ResidueField.Ideal
 import Mathlib.RingTheory.Smooth.IntegralClosure
 import TauCeti.RingTheory.IntegralClosure.Transfer
 import TauCeti.RingTheory.TensorProduct.Reduced

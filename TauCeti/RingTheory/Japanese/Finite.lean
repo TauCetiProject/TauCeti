@@ -7,7 +7,6 @@ module
 
 public import TauCeti.RingTheory.Japanese
 
-import Mathlib.RingTheory.DedekindDomain.IntegralClosure
 import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.RingTheory.IntegralClosure.Transfer
 
