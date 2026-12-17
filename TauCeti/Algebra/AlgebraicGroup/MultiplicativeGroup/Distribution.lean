@@ -8,7 +8,9 @@ module
 public import Mathlib.RingTheory.Binomial
 public import TauCeti.Algebra.AlgebraicGroup.Distribution.Basic
 public import TauCeti.Algebra.AlgebraicGroup.MultiplicativeGroup.Basic
+import TauCeti.LinearAlgebra.Basis.Basic
 import TauCeti.RingTheory.Binomial
+import TauCeti.RingTheory.Nilpotent.BinomialPow
 
 /-!
 # The algebra of distributions of the multiplicative group
@@ -179,9 +181,9 @@ theorem ofConv_binomial_succ_T_one_sub_one_mul (k : ℕ) (a : R[T;T⁻¹]) :
   have key : toConv ((binomial R (k + 1)).ofConv ∘ₗ LinearMap.mulLeft R (T 1 - 1 : R[T;T⁻¹])) =
       binomial R k :=
     convolutionDual_ext fun m ↦ by
-      rw [ofConv_toConv, LinearMap.comp_apply, LinearMap.mulLeft_apply, sub_mul, one_mul,
-        ← T_add, map_sub, ofConv_binomial_T, ofConv_binomial_T, ofConv_binomial_T,
-        add_comm 1 m, Ring.choose_succ_succ, Int.cast_add, add_sub_cancel_right]
+      have hT : (T 1 - 1 : R[T;T⁻¹]) * T m = T (m + 1) - T m := by
+        rw [sub_mul, one_mul, ← T_add, add_comm]
+      simp [hT, Ring.choose_succ_succ]
   exact congr(($key).ofConv a)
 
 /-- The binomial distribution `binom(H, j + k)` takes `(T - 1) ^ j * a` to the value of
@@ -228,51 +230,6 @@ theorem linearIndependent_binomial : LinearIndependent R (binomial R) := by
 
 /-! ### Expansion in the powers of `T - 1` -/
 
-/-- The remainders of the expansions of `T (m + 1)` and of `T m` in the powers of `T - 1`, up to
-order `n`, differ by the factor `T` and a multiple of `(T - 1) ^ (n + 1)`. -/
-private theorem T_add_one_sub_sum (n : ℕ) (m : ℤ) :
-    T (m + 1) - ∑ k ∈ Finset.range (n + 1),
-        (binomial R k).ofConv (T (m + 1)) • (T 1 - 1 : R[T;T⁻¹]) ^ k =
-      T 1 * (T m - ∑ k ∈ Finset.range (n + 1),
-          (binomial R k).ofConv (T m) • (T 1 - 1 : R[T;T⁻¹]) ^ k) +
-        (binomial R n).ofConv (T m) • (T 1 - 1 : R[T;T⁻¹]) ^ (n + 1) := by
-  induction n with
-  | zero =>
-    simp only [zero_add, Finset.sum_range_one, binomial_zero, LinearMap.ofConv_one_eq_counit,
-      counit_T, pow_zero, one_smul, pow_one]
-    rw [T_add]
-    ring
-  | succ n ih =>
-    rw [Finset.sum_range_succ, ← sub_sub, ih,
-      Finset.sum_range_succ (fun k ↦ (binomial R k).ofConv (T m) • (T 1 - 1 : R[T;T⁻¹]) ^ k)
-        (n + 1)]
-    simp only [ofConv_binomial_T, Ring.choose_succ_succ, Int.cast_add, Algebra.smul_def,
-      map_add]
-    ring
-
-/-- The remainder of the expansion of the monomial `T m` in the powers of `T - 1`, up to order
-`n`, is a multiple of `(T - 1) ^ (n + 1)`. -/
-private theorem T_sub_sum_mem_span (n : ℕ) (m : ℤ) :
-    T m - ∑ k ∈ Finset.range (n + 1), (binomial R k).ofConv (T m) • (T 1 - 1 : R[T;T⁻¹]) ^ k ∈
-      Ideal.span {(T 1 - 1 : R[T;T⁻¹]) ^ (n + 1)} := by
-  have hx (r : R) : r • (T 1 - 1 : R[T;T⁻¹]) ^ (n + 1) ∈
-      Ideal.span {(T 1 - 1 : R[T;T⁻¹]) ^ (n + 1)} :=
-    Submodule.smul_of_tower_mem _ r (Ideal.mem_span_singleton_self _)
-  induction m using Int.induction_on with
-  | zero => simp [Finset.sum_ite_eq']
-  | succ i ih =>
-    rw [T_add_one_sub_sum]
-    exact add_mem (Ideal.mul_mem_left _ _ ih) (hx _)
-  | pred i ih =>
-    -- `T` times the remainder at `-i - 1` is the remainder at `-i`, up to a multiple of
-    -- `(T - 1) ^ (n + 1)`, and `T` is invertible
-    have h := T_add_one_sub_sum R n (-i - 1)
-    rw [sub_add_cancel] at h
-    rw [h] at ih
-    have h1 := Ideal.mul_mem_left _ (T (-1))
-      (sub_mem ih (hx ((binomial R n).ofConv (T (-(i : ℤ) - 1)))))
-    rwa [add_sub_cancel_right, ← mul_assoc, ← T_add, neg_add_cancel, T_zero, one_mul] at h1
-
 /-- **The expansion of a function on `𝔾ₘ` at the identity**: modulo `(T - 1) ^ (n + 1)`, an
 element `a` of the coordinate algebra is the combination of the powers `(T - 1) ^ k` with
 `k ≤ n` whose coefficients are the values at `a` of the binomial distributions. -/
@@ -286,7 +243,20 @@ theorem sub_sum_ofConv_binomial_smul_mem_span (n : ℕ) (a : R[T;T⁻¹]) :
   | C_mul_T m r =>
     rw [← smul_eq_C_mul]
     simp only [map_smul, smul_assoc, ← Finset.smul_sum, ← smul_sub]
-    exact Submodule.smul_of_tower_mem _ r (T_sub_sum_mem_span R n m)
+    refine Submodule.smul_of_tower_mem _ r ?_
+    -- modulo `(T - 1) ^ (n + 1)` the class of `T` is a unipotent unit, and its integer powers
+    -- are its binomial powers
+    set I : Ideal R[T;T⁻¹] := Ideal.span {(T 1 - 1 : R[T;T⁻¹]) ^ (n + 1)}
+    let u : (R[T;T⁻¹] ⧸ I)ˣ := laurentEvalEquiv.symm (Ideal.Quotient.mkₐ R I)
+    have hu : ((u : R[T;T⁻¹] ⧸ I) - 1) ^ (n + 1) = 0 := by
+      rw [laurentEvalEquiv_symm_apply, ← map_one (Ideal.Quotient.mkₐ R I), ← map_sub, ← map_pow]
+      exact Ideal.Quotient.eq_zero_iff_mem.2 (Ideal.mem_span_singleton_self _)
+    have hT : Ideal.Quotient.mkₐ R I (T m) = ((u ^ m : (R[T;T⁻¹] ⧸ I)ˣ) : R[T;T⁻¹] ⧸ I) :=
+      AlgHom.apply_laurentPolynomial_T_of_apply_T_one (laurentEvalEquiv_symm_apply _).symm m
+    have h := binomialPow_intCast (R := ℤ) ⟨n + 1, hu⟩ m
+    rw [binomialPow_eq_sum hu, Int.cast_id, ← hT] at h
+    rw [← Ideal.Quotient.eq, ← Ideal.Quotient.mkₐ_eq_mk R, ← h]
+    simp [u, Algebra.smul_def]
 
 /-! ### The subalgebra generated by `H` -/
 
@@ -299,8 +269,8 @@ private theorem mul_binomial_one_mem_span {μ : ConvolutionDual R R[T;T⁻¹]}
     obtain ⟨k, rfl⟩ := hμ
     have h : k ! • binomial R k * binomial R 1 =
         k • k ! • binomial R k + (k + 1)! • binomial R (k + 1) := by
-      rw [smul_mul_assoc, binomial_mul_binomial_one, smul_add, smul_smul, smul_smul,
-        smul_smul, Nat.factorial_succ, mul_comm (k !) k, mul_comm (k !) (k + 1)]
+      simp only [smul_mul_assoc, binomial_mul_binomial_one, smul_add, smul_smul,
+        Nat.factorial_succ, mul_comm]
     rw [h]
     exact add_mem (Submodule.smul_of_tower_mem _ k (Submodule.subset_span ⟨k, rfl⟩))
       (Submodule.subset_span ⟨k + 1, rfl⟩)
@@ -384,31 +354,6 @@ theorem binomial_mem_distributions_iff [Nontrivial R] {k n : ℕ} :
   rw [← pow_add, add_right_comm, ofConv_binomial_T_one_sub_one_pow, ite_eq_left rfl] at h0
   exact one_ne_zero h0
 
-variable {R} in
-/-- A distribution on `𝔾ₘ` of order at most `n` is the combination of the binomial distributions
-of index at most `n` whose coefficients are its values on the powers of `T - 1`. -/
-theorem eq_sum_smul_binomial_of_mem_distributions {n : ℕ} {μ : ConvolutionDual R R[T;T⁻¹]}
-    (hμ : μ ∈ Bialgebra.distributions R R[T;T⁻¹] n) :
-    μ = ∑ k ∈ Finset.range (n + 1),
-      μ.ofConv ((T 1 - 1 : R[T;T⁻¹]) ^ k) • binomial R k := by
-  refine WithConv.ext <| LinearMap.ext fun a ↦ ?_
-  -- `μ` vanishes on the remainder of the expansion of `a` in the powers of `T - 1`
-  obtain ⟨b, hb⟩ := Ideal.mem_span_singleton.1 (sub_sum_ofConv_binomial_smul_mem_span R n a)
-  have h := mem_distributions_iff_forall_ofConv_eq_zero.1 hμ b
-  rw [← hb, map_sub, sub_eq_zero] at h
-  simp [h, mul_comm]
-
-/-- The distributions on `𝔾ₘ` of order at most `n` are spanned by the binomial distributions of
-index at most `n`. -/
-theorem distributions_eq_span (n : ℕ) :
-    Bialgebra.distributions R R[T;T⁻¹] n = Submodule.span R (binomial R '' Set.Iic n) := by
-  refine le_antisymm (fun μ hμ ↦ ?_) (Submodule.span_le.2 ?_)
-  · rw [eq_sum_smul_binomial_of_mem_distributions hμ]
-    exact Submodule.sum_mem _ fun k hk ↦ Submodule.smul_mem _ _ <|
-      Submodule.subset_span ⟨k, Nat.lt_succ_iff.1 (Finset.mem_range.1 hk), rfl⟩
-  · rintro _ ⟨k, hk, rfl⟩
-    exact binomial_mem_distributions R hk
-
 /-! ### Jets at the identity -/
 
 /-- **The powers `1, T - 1, …, (T - 1) ^ n` form a basis of the jets of order `n` of `𝔾ₘ` at the
@@ -482,6 +427,26 @@ theorem distributionsBasis_repr_apply (n : ℕ) (μ : Bialgebra.distributions R 
   rw [distributionsBasis, Basis.map_repr, LinearEquiv.trans_apply, LinearEquiv.symm_symm,
     Basis.dualBasis_repr, jetBasis_apply, Bialgebra.distributionsEquivDual_apply_mk]
 
+variable {R} in
+/-- A distribution on `𝔾ₘ` of order at most `n` is the combination of the binomial distributions
+of index at most `n` whose coefficients are its values on the powers of `T - 1`. -/
+theorem eq_sum_smul_binomial_of_mem_distributions {n : ℕ} {μ : ConvolutionDual R R[T;T⁻¹]}
+    (hμ : μ ∈ Bialgebra.distributions R R[T;T⁻¹] n) :
+    μ = ∑ k ∈ Finset.range (n + 1),
+      μ.ofConv ((T 1 - 1 : R[T;T⁻¹]) ^ k) • binomial R k := by
+  rw [← Fin.sum_univ_eq_sum_range fun k ↦ μ.ofConv ((T 1 - 1 : R[T;T⁻¹]) ^ k) • binomial R k]
+  simpa only [distributionsBasis_repr_apply, coe_distributionsBasis] using
+    (distributionsBasis R n).eq_sum_repr_smul_of_mem hμ
+
+/-- The distributions on `𝔾ₘ` of order at most `n` are spanned by the binomial distributions of
+index at most `n`. -/
+theorem distributions_eq_span (n : ℕ) :
+    Bialgebra.distributions R R[T;T⁻¹] n = Submodule.span R (binomial R '' Set.Iic n) := by
+  have h : (Set.range fun k : Fin (n + 1) ↦ binomial R k) = binomial R '' Set.Iic n := by
+    ext
+    simp [Fin.exists_iff]
+  simpa only [coe_distributionsBasis, h] using (distributionsBasis R n).span_range_coe.symm
+
 /-- The coordinates of the jet of order `n` of `a` in the basis `1, T - 1, …, (T - 1) ^ n` are
 the values at `a` of the binomial distributions `binom(H, 0), …, binom(H, n)`. -/
 @[simp]
@@ -498,6 +463,8 @@ theorem finrank_distributions [Nontrivial R] (n : ℕ) :
 /-! ### The basis of binomial distributions -/
 
 /-- The binomial distributions are distributions on `𝔾ₘ`. -/
+-- Close the membership before `Bialgebra.mem_distributionAlgebra_iff` unfolds it to an order bound.
+@[simp high]
 theorem binomial_mem_distributionAlgebra (k : ℕ) :
     binomial R k ∈ Bialgebra.distributionAlgebra R R[T;T⁻¹] :=
   Bialgebra.mem_distributionAlgebra_iff.2 ⟨k, binomial_mem_distributions R le_rfl⟩
@@ -514,18 +481,13 @@ theorem toSubmodule_distributionAlgebra_eq_span :
 vector `binom(H, k)` takes the monomial `T m` to `binom(m, k)`, so that it is the basis dual to
 the powers of `T - 1`. -/
 noncomputable def binomialBasis : Basis ℕ R (Bialgebra.distributionAlgebra R R[T;T⁻¹]) :=
-  Basis.mk (v := fun k ↦ ⟨binomial R k, binomial_mem_distributionAlgebra R k⟩)
-    (LinearIndependent.of_comp (Subalgebra.val _).toLinearMap (linearIndependent_binomial R))
-    fun μ _ ↦ by
-      rw [← Submodule.apply_mem_span_image_iff_mem_span
-        (f := (Subalgebra.val _).toLinearMap) Subtype.val_injective, ← Set.range_comp]
-      exact (toSubmodule_distributionAlgebra_eq_span R).le μ.property
+  Basis.ofSpanEq (linearIndependent_binomial R) (toSubmodule_distributionAlgebra_eq_span R).symm
 
 /-- The `k`-th vector of the basis of binomial distributions is `binom(H, k)`. -/
 @[simp]
 theorem coe_binomialBasis (k : ℕ) :
-    (binomialBasis R k : ConvolutionDual R R[T;T⁻¹]) = binomial R k := by
-  rw [binomialBasis, Basis.mk_apply]
+    (binomialBasis R k : ConvolutionDual R R[T;T⁻¹]) = binomial R k :=
+  Basis.coe_ofSpanEq _ _ k
 
 /-- The coordinates of a distribution on `𝔾ₘ` in the basis of binomial distributions are its
 values on the powers of `T - 1`. -/
