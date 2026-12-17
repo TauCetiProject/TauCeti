@@ -231,8 +231,10 @@ theorem toLex_le_of_not_infinite_subAt [LinearOrder A] {f g : ℕ → A} (hg : I
       ¬ (Tree.subAt T (initialSegment f n ++ [a]) : Set (List A)).Infinite) :
     toLex f ≤ toLex g := by
   refine le_of_not_gt fun hlt => ?_
-  obtain ⟨n, hagree, hn⟩ := (hlt : Pi.Lex (· < ·) (· < ·) g f)
-  simp only [Pi.toLex_apply] at hagree hn
+  have hne : ∃ n, g n ≠ f n := Function.ne_iff.1 fun h => hlt.ne (congrArg toLex h)
+  let n := Nat.find hne
+  have hagree : ∀ j < n, g j = f j := fun j hj => not_not.1 (Nat.find_min hne hj)
+  have hn : g n < f n := lt_of_le_of_ne (Pi.apply_le_of_toLex hlt.le hagree) (Nat.find_spec hne)
   have hseg : initialSegment g (n + 1) = initialSegment f n ++ [g n] := by
     rw [initialSegment_succ, initialSegment_eq_initialSegment_iff.2 hagree]
   exact hmin n (g n) hn (hseg ▸ hg.infinite_subAt_initialSegment (n + 1))
