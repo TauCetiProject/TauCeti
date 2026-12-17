@@ -17,14 +17,12 @@ Let `M` be a transitive set satisfying ZF, with the inherited membership. This f
 * **Finite subsets.** Every finite set of elements of `M` belongs to `M`
   (`ZFSet.IsTransitive.mem_of_subset_of_finite`): it is obtained from the empty set by adding its
   elements one at a time, and `M` is closed under `insert`.
-* **The natural numbers.** The von Neumann ordinal `ω` belongs to `M`
-  (`ZFSet.IsTransitive.toZFSet_omega0_mem`): by Infinity, `M` contains a set containing `∅` and
-  closed under `y ↦ y ∪ {y}`, which contains every natural number, so its rank is at least `ω`.
 * **Finiteness is definable.** A set is finite exactly when it injects into a natural number
   (`ZFSet.finite_coe_iff_exists_isInjFunc`). For an element `s` of `M`, the graph of such an
   injection is a finite set of elements of `M`, so it belongs to `M`; hence `s` is finite exactly
   when `M` contains an injection of `s` into an element of `ω`, and finiteness is definable over
-  `M` with `ω` as a parameter (`ZFSet.IsTransitive.definable_finite`).
+  `M` with `ω`, which belongs to `M` (`ZFSet.IsTransitive.toZFSet_omega0_mem`), as a parameter
+  (`ZFSet.IsTransitive.definable_finite`).
 * **The set of finite subsets.** For `x ∈ M`, the finite subsets of `x` form an element of `M`
   (`ZFSet.IsTransitive.sep_finite_mem`): they all belong to `M`, so they are separated, by the
   definable predicate of finiteness, from the subsets of `x` lying in `M`.
@@ -34,12 +32,10 @@ conditions, such as the finite partial functions of Cohen forcing.
 
 ## Main declarations
 
-* `ZFSet.finite_coe_prod`: the product of two finite sets is finite.
 * `ZFSet.finite_coe_iff_exists_isInjFunc`: a set is finite exactly when it injects into a natural
   number.
 * `ZFSet.IsTransitive.mem_of_subset_of_finite`: a transitive model of ZF contains its finite
   subsets.
-* `ZFSet.IsTransitive.toZFSet_omega0_mem`: a transitive model of ZF contains `ω`.
 * `ZFSet.IsTransitive.finite_coe_iff_exists_mem_isInjFunc`: an element of a transitive model of
   ZF is finite exactly when the model contains an injection of it into a natural number.
 * `ZFSet.IsTransitive.definable_finite`: finiteness is definable over a transitive model of ZF.
@@ -62,14 +58,7 @@ open scoped Ordinal
 
 namespace ZFSet
 
-variable {M x y : ZFSet.{u}}
-
-/-- The set of ordered pairs of elements of two finite sets is finite. -/
-theorem finite_coe_prod (hx : (x : Set ZFSet.{u}).Finite) (hy : (y : Set ZFSet.{u}).Finite) :
-    (prod x y : Set ZFSet.{u}).Finite :=
-  ((hx.prod hy).image fun p ↦ pair p.1 p.2).subset fun z hz ↦ by
-    obtain ⟨a, ha, b, hb, rfl⟩ := mem_prod.1 hz
-    exact ⟨(a, b), ⟨ha, hb⟩, rfl⟩
+variable {M x : ZFSet.{u}}
 
 /-- A set is finite exactly when it injects into a natural number, written as a von Neumann
 ordinal. -/
@@ -114,30 +103,6 @@ theorem IsTransitive.mem_of_subset_of_finite {s : ZFSet.{u}} (hsM : s ⊆ M)
     by_cases hz : z = a
     · simp [hz, has]
     · simp [hz]
-
-/-- **`ω` belongs to a transitive model of ZF.** The set given by Infinity contains every natural
-number, so its rank, and hence the rank of the model, is larger than every natural number. -/
-theorem IsTransitive.toZFSet_omega0_mem : (ω : Ordinal.{u}).toZFSet ∈ M := by
-  obtain ⟨x, ⟨e, he, he0⟩, hx⟩ :=
-    set.realize_infinity.1 (Theory.realize_sentence_of_mem (M := M) Theory.zf (by simp))
-  simp only [relMap_mem_coe, Matrix.cons_val_zero, Matrix.cons_val_one, Matrix.cons_val_fin_one]
-    at he he0 hx
-  have he' : (e : ZFSet.{u}) = ∅ :=
-    (eq_empty _).2 fun z hz ↦ he0 ⟨z, hM.mem_trans hz e.prop⟩ hz
-  have hnat (n : ℕ) : (n : Ordinal.{u}).toZFSet ∈ (x : ZFSet.{u}) := by
-    induction n with
-    | zero => simpa [he'] using he
-    | succ n ih =>
-      obtain ⟨s, hs, hsy⟩ := hx ⟨_, hM.mem_trans ih x.prop⟩ ih
-      have hins : insert (n : Ordinal.{u}).toZFSet (n : Ordinal.{u}).toZFSet ⊆ M := fun z hz ↦ by
-        rcases mem_insert_iff.1 hz with rfl | hz
-        exacts [hM.mem_trans ih x.prop, hM.mem_trans hz (hM.mem_trans ih x.prop)]
-      rw [Nat.cast_succ, Ordinal.toZFSet_add_one,
-        ← (hM.coe_eq_iff_forall_mem s hins).2 fun t ↦ (by simp [hsy, Subtype.ext_iff, or_comm])]
-      exact hs
-  refine (hM.toZFSet_mem_iff _).2 (lt_of_le_of_lt (Ordinal.omega0_le.2 fun n ↦ ?_)
-    (rank_lt_of_mem x.prop))
-  simpa only [Ordinal.rank_toZFSet] using (rank_lt_of_mem (hnat n)).le
 
 /-- **Finiteness is absolute.** An element `s` of a transitive model `M` of ZF is finite exactly
 when `M` contains the graph of an injection of `s` into a natural number. -/
