@@ -57,6 +57,11 @@ are not assumed separately: their regularity, tameness and periodicity follow fr
 family along one circle of each end. The bubble trees at the bubbling points and the energy carried
 by the necks between the limit and its levels are not treated here.
 
+The statement and the proof plan follow those of the pair-of-pants broken limit for positive end
+charts, `exists_pos_forall_exists_strictMono_levels_and_tendsto_positiveEndChart_of_cylindrical`
+in `TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.BrokenLimit`, adapted to the output
+end recentred at the parameter.
+
 ## References
 
 * M. Schwarz, *Cohomology operations from S¹-cobordisms in Floer homology*, PhD thesis,
@@ -83,30 +88,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [ChartedSpace G M] [IsManifold I ⊤ M] [CompactSpace M] [NormedAddCommGroup F]
   [NormedSpace ℝ F] [FiniteDimensional ℝ F] {ω : SmoothTwoForm I M} {H : Puncture → ℝ → M → ℝ}
   {e : M → F}
-
-omit [I.Boundaryless] [CompactSpace M] [FiniteDimensional ℝ F] in
-/-- The end structures `J_q(t)` of structures `J₁` on `S` which beyond `T₀` are `J_q(t)` on the end
-`q` translated by `o` are those of `J₁` along one circle of that end. So they are `C³` in the
-charts of `M`, both as a family over the line and read as a family over the strip, when `J₁` is
-`C³` on `S`, they are tamed by `ω` when `J₁` is, and they have period one. -/
-private theorem contDiffOn_and_tames_and_periodic_of_endChart_add (hω : ω.IsNondegenerate)
-    {J₁ : ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hJ₁ : ∀ α, ContDiffOn ℝ 3 (almostComplexInChartAt I α J₁)
-      (thricePuncturedSphereReal ×ˢ (extChartAt I α).target))
-    (hJ₁t : ∀ z ∈ thricePuncturedSphereReal, ∀ x, (hω.symplecticFormAt x).Tames (J₁ z x))
-    (q : Puncture) (o : ℝ × ℝ) {T₀ s₀ : ℝ} (hs₀ : T₀ ≤ s₀)
-    (hS : ∀ t, endChart q (q.endSign * s₀, t) + o ∈ thricePuncturedSphereReal)
-    {Jq : ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    (hJe : ∀ s t x, T₀ ≤ s → J₁ (endChart q (q.endSign * s, t) + o) x = Jq t x) :
-    (∀ α, ContDiffOn ℝ 3 (almostComplexInChartAt I α fun z : ℝ × ℝ ↦ Jq z.2)
-      (univ ×ˢ (extChartAt I α).target)) ∧
-      (∀ α, ContDiffOn ℝ 3 (almostComplexInChartAt I α Jq) (univ ×ˢ (extChartAt I α).target)) ∧
-      (∀ t x, (hω.symplecticFormAt x).Tames (Jq t x)) ∧ Periodic Jq 1 := by
-  have hJs (α : M) :=
-    contDiffOn_almostComplexInChartAt_of_endChart_add hJ₁ q o hs₀ hS hJe α
-  refine ⟨hJs, contDiffOn_almostComplexInChartAt_of_snd (J := fun z ↦ Jq z.2) (a := 0) hJs,
-    fun t x ↦ hJe s₀ t x hs₀ ▸ hJ₁t _ (hS t) x, fun t ↦ funext fun x ↦ ?_⟩
-  rw [← hJe s₀ (t + 1) x hs₀, ← hJe s₀ t x hs₀, endChart_add_one]
 
 omit [I.Boundaryless] [CompactSpace M] [FiniteDimensional ℝ F] in
 /-- The end structures `J_q(t)` of a family `J_c` of structures over a window `C` of parameters of
@@ -142,8 +123,7 @@ private theorem contDiffOn_and_tames_and_periodic_exchange (hω : ω.IsNondegene
     refine contDiffOn_and_tames_and_periodic_of_endChart_add hω hJ₁ (hJt c₁ hc₁) inf (c₁, 0)
       (le_max_left T₀ (T₁ + 1)) (fun t ↦ ?_) fun s t x hs ↦ ?_
     · have h := (hT₁ (max T₀ (T₁ + 1), -t) (by simp)).1
-      rw [endSign_inf, neg_one_mul]
-      rwa [positiveEndChart_mk, endSign_inf, neg_one_mul, neg_one_mul, neg_neg] at h
+      simpa [positiveEndChart_mk] using h
     · rw [endSign_inf, neg_one_mul]
       exact hJe' c₁ hc₁ s t x hs
   · -- The circle `t ↦ φ_q(s₀, t)` of an input end lies in `S`.
@@ -201,8 +181,8 @@ private theorem tendsto_cylindricalEndLift_and_lintegral_le_exchange
   have hxinf' (t : ℝ) : Tendsto (fun R : ℝ ↦ u (equivRealProdCLM
       (↑c + inf.cylindricalEndLift (↑(-R) + ↑t * Complex.I)))) atTop (𝓝 (x inf t)) := by
     refine (hxinf t).congr fun R ↦ congrArg u ?_
-    rw [endChart_mk, map_add, add_comm]
-    congr 1
+    rw [endChart_mk, map_add, add_comm (equivRealProdCLM _), equivRealProdCLM_apply (c : ℂ),
+      Complex.ofReal_re, Complex.ofReal_im]
   -- The energy density is integrable, and the energy identity bounds the energy.
   have hint := hω.integrableOn_floerEnergyDensity_exchangePerturbation_of_tendsto_endLoop hH hHs
     hB hc₀ hc₁ hu hx' hxinf' harea (J := fun z ↦ J z (u z)) (fun z hz ↦ hJt z hz _) hfl
