@@ -15,6 +15,7 @@ import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Transvection
 import TauCeti.LinearAlgebra.Matrix.SpecialLinearGroup.Basic
 import TauCeti.NumberTheory.Modular.Relations
 import TauCeti.NumberTheory.Modular.SpecialLinearPresentation
+import TauCeti.NumberTheory.Modular.TranslationWitness
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.Basic
 
 /-!
@@ -35,13 +36,13 @@ so `ρ` kills the kernel `Γ(L)` of the reduction. Conversely, reduction modulo 
 so every `ρ` killing `Γ(L)` factors through it (`MonoidHom.Gamma_le_ker_iff_exists_map_S_T`).
 
 The forward implications hold. For `L ≠ 0`, a homomorphism killing `Γ(L)` factors through the
-finite group `SL(2, ℤ/L)` (`TauCeti.ModularGroup.exists_comp_map_eq_of_Gamma_le_ker`), so it has
-finite image (`TauCeti.ModularGroup.finite_range_of_Gamma_le_ker`), and a homomorphism with
-finite image takes values of finite order (`MonoidHom.isOfFinOrder_apply_of_finite_range`). More
-precisely, `T ^ L ∈ Γ(L)`, so `B ^ L = 1` (`TauCeti.ModularGroup.pow_T_eq_one_of_Gamma_le_ker`).
-For a complex representation this makes `B` semisimple (`Module.End.isSemisimple_of_pow_eq_one`),
-and diagonal in some basis with eigenvalues `exp (2πi a_j / L)`, `0 ≤ a_j < L`
-(`Module.End.exists_basis_apply_eq_cexp_smul_of_pow_eq_one`).
+finite group `SL(2, ℤ/L)` (`TauCeti.ModularGroup.exists_comp_map_eq_of_Gamma_le_ker`); it has
+finite image (`MonoidHom.finite_range_of_Gamma_le_ker`), and a homomorphism with finite image
+takes values of finite order (`MonoidHom.isOfFinOrder_of_finite_range`). More precisely,
+`T ^ L ∈ Γ(L)`, so `B ^ L = 1` (`TauCeti.ModularGroup.pow_T_eq_one_of_Gamma_le_ker`). For a
+complex representation this makes `B` semisimple (`Module.End.isSemisimple_of_pow_eq_one`), and
+diagonal in some basis with eigenvalues `exp (2πi a_j / L)`, `0 ≤ a_j < L`
+(`Module.End.exists_basis_apply_eq_exp_smul`).
 
 The converse fails: finite order of `B` does not give finite image. With `ω` a primitive cube
 root of unity, `A = diag(-1, 1)` and `R = [[ω, 1], [0, 1]]` satisfy `A⁴ = 1 = A² = R³`, so they
@@ -57,8 +58,6 @@ with `L ≠ 0` lies in the kernel.
 * `TauCeti.ModularGroup.exists_comp_map_eq_of_Gamma_le_ker`: if `Γ(L) ≤ ker ρ`, then `ρ` factors
   through reduction modulo `L`.
 * `TauCeti.ModularGroup.pow_T_eq_one_of_Gamma_le_ker`: if `Γ(L) ≤ ker ρ`, then `ρ T ^ L = 1`.
-* `TauCeti.ModularGroup.finite_range_of_Gamma_le_ker`: if `Γ(L) ≤ ker ρ` with `L ≠ 0`, then `ρ`
-  has finite range.
 * `TauCeti.ModularGroup.exists_pow_T_eq_one_and_infinite_range`,
   `TauCeti.ModularGroup.exists_pow_T_eq_one_and_not_Gamma_le_ker`: a representation of
   `SL(2, ℤ)` on `ℂ²` with `ρ T ^ 6 = 1` and infinite image, which kills no `Γ(L)`, `L ≠ 0`.
@@ -114,13 +113,6 @@ theorem exists_comp_map_eq_of_Gamma_le_ker (h : Gamma L ≤ ρ.ker) :
   rw [← ker_map_intCast_zmod] at h
   exact ((MonoidHom.existsUnique_comp_eq_iff_ker_le ρ _
     SpecialLinearGroup.map_intCast_zmod_surjective).2 h).exists
-
-/-- **A congruence kernel gives finite image.** For `L ≠ 0`, a homomorphism out of `SL(2, ℤ)`
-killing `Γ(L)` factors through the finite group `SL(2, ℤ/L)`, so it has finitely many values. -/
-theorem finite_range_of_Gamma_le_ker [NeZero L] (h : Gamma L ≤ ρ.ker) : (Set.range ρ).Finite := by
-  obtain ⟨φ, rfl⟩ := exists_comp_map_eq_of_Gamma_le_ker h
-  rw [MonoidHom.coe_comp, Set.range_comp]
-  exact (Set.finite_range φ).subset (Set.image_subset_range _ _)
 
 /-! ### Finite translation order does not give a congruence kernel -/
 
@@ -195,7 +187,7 @@ theorem exists_pow_T_eq_one_and_not_Gamma_le_ker :
   obtain ⟨ρ, hT, hρ⟩ := exists_pow_T_eq_one_and_infinite_range
   refine ⟨ρ, hT, fun L hL h ↦ ?_⟩
   have : NeZero L := ⟨hL⟩
-  exact hρ (finite_range_of_Gamma_le_ker h)
+  exact hρ (ρ.finite_range_of_Gamma_le_ker h)
 
 end NonCongruence
 

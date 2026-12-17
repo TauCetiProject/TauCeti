@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Group.PowerClassGroup.Basic
 import Mathlib.GroupTheory.Sylow
 
 /-!
-# The order of the `p`-power classes of a finite commutative group
+# Cardinalities of power class groups
 
 Let `G` be a finite commutative group and `p` a prime. Once `p ^ m` contains the full power of `p`
 dividing `#G`, the `p ^ m`-th power map kills exactly the Sylow `p`-subgroup of `G`, so the power
@@ -26,6 +26,12 @@ class group `G ⧸ G^(p^m)` has the order of that Sylow subgroup. It is the maxi
 public section
 
 namespace TauCeti
+
+/-- Every element is a first power, so there is exactly one first power class. -/
+theorem natCard_powerClassQuotient_one (G : Type*) [CommGroup G] :
+    Nat.card (powerClassQuotient G 1) = 1 := by
+  refine Nat.card_eq_one_iff_exists.mpr ⟨1, fun x ↦ ?_⟩
+  simpa only [pow_one] using powerClassQuotient_pow_eq_one 1 x
 
 /-- **The `p`-power classes of a finite commutative group.** If `p ^ m` contains the full power
 of `p` dividing `#G`, then `G ⧸ G^(p^m)` has order that power of `p`, the order of a Sylow

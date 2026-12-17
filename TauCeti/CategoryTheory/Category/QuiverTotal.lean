@@ -12,7 +12,9 @@ public import Mathlib.Combinatorics.Quiver.Covering
 public import Mathlib.CategoryTheory.NatIso
 public import Mathlib.CategoryTheory.Whiskering
 public import Mathlib.Combinatorics.Quiver.Subquiver
+public import Mathlib.SetTheory.Cardinal.Finite
 public import TauCeti.Combinatorics.Quiver.Prefunctor
+import TauCeti.Algebra.BigOperators.Finprod
 
 /-!
 # Composition and sums of total arrows, and total components of natural transformations
@@ -27,9 +29,12 @@ A total arrow with identified endpoints is read as a morphism between those endp
 of morphisms into composition of total arrows (`Quiver.Total.mk_homOfEq_comp_homOfEq`).
 
 A sum over the total arrows with source `x` is a sum over the arrows `x ⟶ y` for all `y`
-(`Quiver.Total.finsum_mem_preimage_left_singleton`). In a category, an isomorphism `x ≅ y` matches
-the arrows out of `x` with those out of `y` with the same targets, so the sum of a function of the
-target over the arrows with source `x` depends only on the isomorphism class of `x`
+(`Quiver.Total.finsum_mem_preimage_left_singleton`), and a sum of a function of the target counts
+each object `y` as many times as there are arrows `x ⟶ y`
+(`Quiver.Total.finsum_mem_preimage_left_singleton_eq_finsum_natCard_smul`). In a category, an
+isomorphism `x ≅ y` matches the arrows out of `x` with those out of `y` with the same targets, so
+the sum of a function of the target over the arrows with source `x` depends only on the
+isomorphism class of `x`
 (`Quiver.Total.finsum_mem_preimage_left_singleton_eq_of_iso`). Such sums define the cutoff
 functions of étale groupoids. In a groupoid, inverting arrows turns it into the sum of the same
 function of the source over the arrows `Quiver.Costar x` with target `x`
@@ -51,8 +56,8 @@ components at its endpoints (`CategoryTheory.NatTrans.mapTotal_eq_comp_comp`).
   `Quiver.Total.comp_assoc`).
 * `Quiver.Total.comp_inv_self`, `Quiver.Total.inv_comp_self`, `Quiver.Total.comp_inv_comp`,
   `Quiver.Total.inv_comp_comp`, `Quiver.Total.comp_comp_inv`, `Quiver.Total.comp_inv_comp_right`,
-  `Quiver.Total.inv_comp`: in a groupoid, unit-inverse, cancellation, and anti-homomorphism laws
-  for total arrows.
+  `Quiver.Total.inv_comp_inv_comp`, `Quiver.Total.comp_inv_inv_comp`, `Quiver.Total.inv_comp`:
+  in a groupoid, unit-inverse, cancellation, and anti-homomorphism laws for total arrows.
 * `CategoryTheory.NatTrans.totalApp`: the components of a natural transformation as total arrows,
   with their behaviour under identities, vertical and horizontal composition, whiskering and
   inversion. Naturality says that a functor into a groupoid is recovered from a naturally
@@ -93,14 +98,31 @@ theorem preimage_left_singleton (x : V) :
   · rintro ⟨p, h⟩
     exact congrArg Quiver.Total.left h.symm
 
+/-- An arrow `x ⟶ y`, for some object `y`, is determined by its total arrow. -/
+theorem mk_sigma_injective (x : V) :
+    Function.Injective fun p : Σ y, (x ⟶ y) ↦ (⟨x, p.1, p.2⟩ : Quiver.Total V) := by
+  rintro ⟨y, f⟩ ⟨y', f'⟩ h
+  obtain ⟨-, rfl, hf⟩ := Quiver.Total.mk.inj h
+  exact Sigma.ext rfl hf
+
 /-- A sum over the total arrows with source `x` is a sum over the arrows `x ⟶ y`. -/
 theorem finsum_mem_preimage_left_singleton {M : Type*} [AddCommMonoid M]
     (g : Quiver.Total V → M) (x : V) :
     ∑ᶠ a ∈ Quiver.Total.left ⁻¹' {x}, g a = ∑ᶠ p : Σ y, (x ⟶ y), g ⟨x, p.1, p.2⟩ := by
-  rw [preimage_left_singleton, finsum_mem_range]
-  rintro ⟨y, f⟩ ⟨y', f'⟩ h
-  obtain ⟨-, rfl, hf⟩ := Quiver.Total.mk.inj h
-  exact Sigma.ext rfl hf
+  rw [preimage_left_singleton, finsum_mem_range (mk_sigma_injective x)]
+
+/-- A sum of a function of the target over the total arrows with source `x` counts each object
+`y` as many times as there are arrows `x ⟶ y`, provided only finitely many of these arrows have a
+target outside the zero set of the function. -/
+theorem finsum_mem_preimage_left_singleton_eq_finsum_natCard_smul {M : Type*} [AddCommMonoid M]
+    (g : V → M) (x : V)
+    (hg : (Quiver.Total.left ⁻¹' {x} ∩ Quiver.Total.right ⁻¹' Function.support g).Finite) :
+    ∑ᶠ a ∈ Quiver.Total.left ⁻¹' {x}, g a.right = ∑ᶠ y, Nat.card (x ⟶ y) • g y := by
+  have hfin : (Function.support fun p : Σ y, (x ⟶ y) ↦ g p.1).Finite :=
+    (hg.preimage (mk_sigma_injective x).injOn).subset fun _ hp ↦ ⟨rfl, hp⟩
+  -- Group the arrows out of `x` by their targets.
+  rw [finsum_mem_preimage_left_singleton (fun a ↦ g a.right), TauCeti.finsum_sigma _ hfin]
+  exact finsum_congr fun y ↦ TauCeti.finsum_const (g y)
 
 end Quiver
 
@@ -272,6 +294,33 @@ theorem inv_comp (a b : Quiver.Total C) (h : a.right = b.left) :
   obtain ⟨y', z, g⟩ := b
   dsimp only at h
   subst h
+  rw [mk_comp_mk]
+  simp [comp_def]
+
+/-- Following the inverse of the composite of `a` with the inverse of `b` by `a` gives back `b`. -/
+theorem inv_comp_inv_comp (a b : Quiver.Total C) (h : a.right = b.right)
+    (h' : (a.comp ⟨b.right, b.left, inv b.hom⟩ h).left = a.left) :
+    (⟨(a.comp ⟨b.right, b.left, inv b.hom⟩ h).right, (a.comp ⟨b.right, b.left, inv b.hom⟩ h).left,
+        inv (a.comp ⟨b.right, b.left, inv b.hom⟩ h).hom⟩ : Quiver.Total C).comp a h' = b := by
+  obtain ⟨x, z, f⟩ := a
+  obtain ⟨y, z', g⟩ := b
+  dsimp only at h
+  subst h
+  revert h'
+  rw [mk_comp_mk]
+  simp [comp_def]
+
+/-- Following `a` by the inverse of the composite of the inverse of `k` with `a` gives back `k`. -/
+theorem comp_inv_inv_comp (k a : Quiver.Total C) (h : k.left = a.left)
+    (h' : a.right = ((⟨k.right, k.left, inv k.hom⟩ : Quiver.Total C).comp a h).right) :
+    a.comp ⟨((⟨k.right, k.left, inv k.hom⟩ : Quiver.Total C).comp a h).right,
+      ((⟨k.right, k.left, inv k.hom⟩ : Quiver.Total C).comp a h).left,
+      inv ((⟨k.right, k.left, inv k.hom⟩ : Quiver.Total C).comp a h).hom⟩ h' = k := by
+  obtain ⟨x, y, f⟩ := k
+  obtain ⟨x', z, g⟩ := a
+  dsimp only at h
+  subst h
+  revert h'
   rw [mk_comp_mk]
   simp [comp_def]
 

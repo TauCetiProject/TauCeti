@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.TateModule.Basic
 public import TauCeti.FieldTheory.KrullTopology
 import TauCeti.AlgebraicGeometry.EllipticCurve.DivisionPolynomial.Torsion.Integral
 import TauCeti.AlgebraicGeometry.EllipticCurve.Integrality
-import TauCeti.GroupTheory.OrderOfElement.FiniteRange
+import TauCeti.GroupTheory.OrderOfElement.Basic
 
 /-!
 # The `ℓ`-adic Galois representation of an elliptic curve
@@ -147,7 +147,7 @@ theorem tateModuleGaloisRepresentation_eq_one_of_finite_image {H : Subgroup (K �
       Affine.Point.map σ.toAlgHom P = P) {σ : K ≃ₐ[F] K} (hσ : σ ∈ H) :
     W.tateModuleGaloisRepresentation ℓ σ = 1 := by
   refine W.tateModuleGaloisRepresentation_eq_one_of_isOfFinOrder ?_ hk (hfix σ hσ)
-  exact ((W.tateModuleGaloisRepresentation ℓ).comp H.subtype).isOfFinOrder_apply_of_finite_range
+  exact ((W.tateModuleGaloisRepresentation ℓ).comp H.subtype).isOfFinOrder_of_finite_range
     (by rwa [MonoidHom.coe_comp, Set.range_comp, Subgroup.coe_subtype, Subtype.range_coe])
     ⟨σ, hσ⟩
 

@@ -204,7 +204,8 @@ private theorem repRing_of_pi_ladderModule (hq : IsGenericQuantumParameter q) {n
 class of `L_n^δ` to `1` if `(n, δ) = (m, ε)` and to `0` otherwise. -/
 private def multiplicityHom (hq : IsGenericQuantumParameter q) (m : ℕ) (ε : ℤˣ) :
     repRing q →+ ℤ :=
-  ((Finsupp.applyAddHom ((ε : ℂ) * q ^ m) - Finsupp.applyAddHom ((ε : ℂ) * q ^ (m + 2)) :
+  ((FunLike.evalAddMonoidHom (ℂ →₀ ℤ) ((ε : ℂ) * q ^ m) -
+      FunLike.evalAddMonoidHom (ℂ →₀ ℤ) ((ε : ℂ) * q ^ (m + 2)) :
     (ℂ →₀ ℤ) →+ ℤ).comp MonoidAlgebra.coeffAddEquiv.toAddMonoidHom).comp
       (repRingCharacter hq).toAddMonoidHom
 
@@ -214,7 +215,7 @@ private theorem multiplicityHom_of_ladderModule (hq : IsGenericQuantumParameter 
     multiplicityHom hq m ε (SplitK0.of (.of (LadderModule q n δ))) =
       if m = n ∧ ε = δ then 1 else 0 := by
   simp only [multiplicityHom, AddMonoidHom.comp_apply, AddMonoidHom.sub_apply,
-    Finsupp.applyAddHom_apply, RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass,
+    FunLike.evalAddMonoidHom_apply, RingHom.toAddMonoidHom_eq_coe, AddMonoidHom.coe_ofClass,
     AddEquiv.toAddMonoidHom_eq_coe, MonoidAlgebra.coeffAddEquiv_apply, repRingCharacter_of_of]
   exact formalCharacter_ladderModule_coeff_sub hq n m δ ε
 
@@ -268,10 +269,10 @@ theorem repRingBasis_repr_apply (hq : IsGenericQuantumParameter q) (x : repRing 
         (repRingCharacter hq x).coeff (ε * q ^ (m + 2)) := by
   -- Both sides are additive in `x` and agree on the basis vectors.
   have h := (repRingBasis hq).ext
-    (f₁ := Finsupp.lapply (m, ε) ∘ₗ (repRingBasis hq).repr.toLinearMap)
+    (f₁ := FunLike.evalLinearMap _ _ (m, ε) ∘ₗ (repRingBasis hq).repr.toLinearMap)
     (f₂ := (multiplicityHom hq m ε).toIntLinearMap) fun p => by
       simp only [LinearMap.coe_comp, LinearEquiv.coe_toLinearMap, Function.comp_apply,
-        Module.Basis.repr_self, Finsupp.lapply_apply, AddMonoidHom.coe_toIntLinearMap]
+        Module.Basis.repr_self, FunLike.evalLinearMap_apply, AddMonoidHom.coe_toIntLinearMap]
       rw [repRingBasis_apply, multiplicityHom_of_ladderModule, Finsupp.single_apply]
       simp [Prod.ext_iff, eq_comm]
   simpa [multiplicityHom] using LinearMap.congr_fun h x
@@ -355,11 +356,11 @@ private theorem mem_span_formalCharacter_ladderModule (hq : IsGenericQuantumPara
         f.coeff (ε * q ^ (N : ℤ)) • formalCharacter q (LadderModule q N ε) := ⟨_, rfl⟩
     have hginv (μ : ℂ) : g.coeff μ⁻¹ = g.coeff μ := by
       simp only [hg, MonoidAlgebra.coeff_sub, MonoidAlgebra.coeff_sum, MonoidAlgebra.coeff_smul,
-        Finsupp.sub_apply, Finsupp.finsetSum_apply, Finsupp.smul_apply, hinv,
+        sub_apply, sum_apply, smul_apply, hinv,
         formalCharacter_ladderModule_coeff_inv]
     have hgtop (δ : ℤˣ) : g.coeff (δ * q ^ (N : ℤ)) = 0 := by
       simp only [hg, MonoidAlgebra.coeff_sub, MonoidAlgebra.coeff_sum, MonoidAlgebra.coeff_smul,
-        Finsupp.sub_apply, Finsupp.finsetSum_apply, Finsupp.smul_apply,
+        sub_apply, sum_apply, smul_apply,
         formalCharacter_ladderModule_coeff_units_mul_zpow_self hq, smul_eq_mul, mul_ite, mul_one,
         mul_zero, Finset.sum_ite_eq', Finset.mem_univ, ite_true, sub_self]
     have hgs : g ∈ MonoidAlgebra.supported ℤ ℤ
@@ -406,7 +407,7 @@ theorem mem_range_repRingCharacter_iff (hq : IsGenericQuantumParameter q)
     | add x y _ _ hx hy => exact ⟨add_mem hx.1 hy.1, fun μ => by simp [hx.2, hy.2]⟩
     | smul a x _ hx =>
       exact ⟨Submodule.smul_mem _ a hx.1, fun μ => by
-        simp only [MonoidAlgebra.coeff_smul, Finsupp.smul_apply, hx.2]⟩
+        simp only [MonoidAlgebra.coeff_smul, smul_apply, hx.2]⟩
   · rintro ⟨hs, hinv⟩
     -- Bound the exponents of the finitely many weights in the support of `f`.
     have hsupp (μ : ℂ) (hμ : μ ∈ f.coeff.support) : ∃ (k : ℤ) (δ : ℤˣ), μ = δ * q ^ k := by

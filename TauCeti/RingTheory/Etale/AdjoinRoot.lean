@@ -10,6 +10,8 @@ public import Mathlib.RingTheory.Etale.StandardEtale
 public import TauCeti.RingTheory.AdjoinRoot.Separable
 public import TauCeti.RingTheory.Unramified.AdjoinRoot
 
+import TauCeti.Algebra.Polynomial.Monic
+
 /-!
 # Adjoining a root of a separable monic polynomial is étale
 
@@ -21,7 +23,8 @@ Mathlib's `StandardEtalePair` with `g = 1`: the derivative of `f` is already inv
 condition.
 
 Typical examples are `X ^ n - 1`, and its factors such as the cyclotomic polynomial `Φ_n`, over a
-ring in which `n` is invertible.
+ring in which `n` is invertible, and the Artin–Schreier polynomial `X ^ p - X - a` over a ring in
+which `p` vanishes (`Polynomial.isStandardEtale_adjoinRoot_X_pow_sub_X_sub_C`).
 
 ## References
 
@@ -59,5 +62,14 @@ theorem Monic.etale_adjoinRoot_iff (hf : f.Monic) :
   ⟨fun _ ↦ separable_iff_isUnit_mk_derivative.mpr
       f.isUnit_mk_derivative_of_formallyUnramified_adjoinRoot,
     fun hs ↦ have := hf.isStandardEtale_adjoinRoot hs; inferInstance⟩
+
+/-- **Artin–Schreier algebras are standard étale.** If `1 < p` and `p = 0` in `R`, then
+`X ^ p - X - a` is monic with derivative `-1`, so `R[X] / (X ^ p - X - a)` is standard étale over
+`R`. -/
+theorem isStandardEtale_adjoinRoot_X_pow_sub_X_sub_C {p : ℕ} (hp : 1 < p) (hchar : (p : R) = 0)
+    (a : R) : Algebra.IsStandardEtale R (AdjoinRoot (X ^ p - X - C a : R[X])) :=
+  (monic_X_pow_sub_X_sub_C a hp).isStandardEtale_adjoinRoot <| by
+    simpa [sub_eq_add_neg] using
+      separable_C_mul_X_pow_add_C_mul_X_add_C (1 : R) (-1) (-a) hchar isUnit_one.neg
 
 end Polynomial

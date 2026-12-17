@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Basic
 public import TauCeti.Algebra.AlgebraicGroup.Connected.IdentityComponent
 public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Basic
+public import TauCeti.Algebra.HopfAlgebra.HopfIdeal.Map
 import TauCeti.AlgebraicGeometry.AugmentationPoint.ConnectedComponent
 import TauCeti.RingTheory.Idempotents.Connected.Geometric
 import TauCeti.RingTheory.Idempotents.Connected.Spectrum
@@ -32,10 +33,14 @@ identifies the kernel of `H ⊗ H → (H ⧸ I) ⊗ (H ⧸ I)` with `I ⊗ H + H
 
 ## Main declarations
 
+* `TauCeti.Bialgebra.connectedSpace_tensorProduct_quotient_connectedComponentIdeal`: the product
+  of the connected components of the augmentation points of two bialgebras is connected.
 * `TauCeti.HopfAlgebra.comul_mem_connectedComponentIdeal_augmentationPoint`: the component ideal
   is stable under comultiplication.
 * `TauCeti.HopfAlgebra.identityComponentHopfIdeal`: the Hopf ideal cutting out the identity
   component.
+* `TauCeti.HopfAlgebra.map_identityComponentHopfIdeal_le`: a homomorphism of affine groups maps
+  the identity component into the identity component.
 
 ## References
 
@@ -47,6 +52,32 @@ public section
 
 open AlgebraicGeometry
 open scoped TensorProduct
+
+namespace TauCeti.Bialgebra
+
+universe u v w
+
+variable (k : Type u) [Field k]
+variable (H : Type v) [CommRing H] [_root_.Bialgebra k H] [LocallyConnectedSpace (PrimeSpectrum H)]
+variable (K : Type w) [CommRing K] [_root_.Bialgebra k K] [LocallyConnectedSpace (PrimeSpectrum K)]
+
+/-- **The product of the connected components of the augmentation points is connected.** For
+commutative bialgebras `H` and `K` over a field `k` with locally connected spectra, the tensor
+product of the quotients cutting out the connected components of the two augmentation points has
+connected spectrum: the component of `K` is connected and the counit is a rational point of it,
+so it is geometrically connected. For Hopf algebras, the product of the identity components of two
+affine groups is connected. -/
+theorem connectedSpace_tensorProduct_quotient_connectedComponentIdeal :
+    ConnectedSpace (PrimeSpectrum
+      ((H ⧸ PrimeSpectrum.connectedComponentIdeal (augmentationPoint k H)) ⊗[k]
+        (K ⧸ PrimeSpectrum.connectedComponentIdeal (augmentationPoint k K)))) :=
+  have := PrimeSpectrum.connectedSpace_quotient_connectedComponentIdeal (augmentationPoint k H)
+  have := PrimeSpectrum.connectedSpace_quotient_connectedComponentIdeal (augmentationPoint k K)
+  connectedSpace_primeSpectrum_tensorProduct_of_forall_field fun L _ _ ↦
+    connectedSpace_primeSpectrum_tensorProduct_of_algHom
+      (AlgHom.kernelPointConnectedComponentAlgHom (_root_.Bialgebra.counitAlgHom k K)) L
+
+end TauCeti.Bialgebra
 
 namespace TauCeti.HopfAlgebra
 
@@ -96,11 +127,8 @@ private theorem map_tensorSquare_quotient_comul_connectedComponentIdempotent_eq_
   -- connected, so that its tensor square is connected.
   let ε : B →ₐ[k] k :=
     AlgHom.kernelPointConnectedComponentAlgHom (_root_.Bialgebra.counitAlgHom k H)
-  have : ConnectedSpace (PrimeSpectrum B) :=
-    PrimeSpectrum.connectedSpace_quotient_connectedComponentIdeal _
   have hconn : ConnectedSpace (PrimeSpectrum (B ⊗[k] B)) :=
-    connectedSpace_primeSpectrum_tensorProduct_of_forall_field fun K _ _ ↦
-      connectedSpace_primeSpectrum_tensorProduct_of_algHom ε K
+    Bialgebra.connectedSpace_tensorProduct_quotient_connectedComponentIdeal k H H
   have ha_idem : IsIdempotentElem (F (Coalgebra.comul (R := k) e)) :=
     ((PrimeSpectrum.isIdempotentElem_connectedComponentIdempotent
       (Bialgebra.augmentationPoint k H)).map
@@ -265,6 +293,29 @@ theorem identityComponentHopfIdeal_eq_bot_iff_connectedSpace :
       exists_const]
     exact ⟨Eq.symm, Eq.symm⟩
 
+/-- **The identity component is functorial.** A morphism `f : H → K` of commutative Hopf algebras
+of finite type over a field maps the Hopf ideal of the identity component of `H` into that of
+`K`. Contravariantly, a homomorphism of affine groups maps the identity component of its source
+into the identity component of its target. -/
+theorem apply_mem_identityComponentHopfIdeal {K : Type*} [CommRing K] [_root_.HopfAlgebra k K]
+    [Algebra.FiniteType k K] (f : H →ₐc[k] K) {x : H}
+    (hx : x ∈ identityComponentHopfIdeal (k := k) (H := H)) :
+    f x ∈ identityComponentHopfIdeal (k := k) (H := K) := by
+  let _ : IsNoetherianRing H := Algebra.FiniteType.isNoetherianRing k H
+  let _ : IsNoetherianRing K := Algebra.FiniteType.isNoetherianRing k K
+  rw [mem_identityComponentHopfIdeal] at hx ⊢
+  rw [← f.comap_augmentationPoint] at hx
+  exact PrimeSpectrum.connectedComponentIdeal_comap_le_comap _ _ hx
+
+/-- The image of the Hopf ideal of the identity component under a morphism of commutative Hopf
+algebras of finite type over a field lies in the Hopf ideal of the identity component of the
+target. -/
+theorem map_identityComponentHopfIdeal_le {K : Type*} [CommRing K] [_root_.HopfAlgebra k K]
+    [Algebra.FiniteType k K] (f : H →ₐc[k] K) :
+    (identityComponentHopfIdeal (k := k) (H := H)).map f ≤
+      identityComponentHopfIdeal (k := k) (H := K) :=
+  HopfIdeal.map_le_iff.mpr fun _ hx ↦ apply_mem_identityComponentHopfIdeal f hx
+
 end TauCeti.HopfAlgebra
 
 namespace TauCeti.CommHopfAlgCat
@@ -283,12 +334,7 @@ theorem identityComponentHopfIdeal_toIdeal_le_ker_of_connected
     (HopfAlgebra.identityComponentHopfIdeal (k := k) (H := H)).toIdeal ≤
       RingHom.ker f.hom.toAlgHom.toRingHom := by
   let _ : IsNoetherianRing H := Algebra.FiniteType.isNoetherianRing k H
-  -- `f` pulls the augmentation point of `K` back to that of `H`, since it preserves counits.
-  have hz : PrimeSpectrum.comap f.hom.toAlgHom.toRingHom (Bialgebra.augmentationPoint k K) =
-      Bialgebra.augmentationPoint k H :=
-    (AlgHom.comap_kernelPoint (Bialgebra.counitAlgHom k K) f.hom.toAlgHom).trans
-      (congrArg AlgHom.kernelPoint (BialgHom.counitAlgHom_comp f.hom))
-  rw [HopfAlgebra.identityComponentHopfIdeal_toIdeal, ← hz]
+  rw [HopfAlgebra.identityComponentHopfIdeal_toIdeal, ← f.hom.comap_augmentationPoint]
   exact PrimeSpectrum.connectedComponentIdeal_comap_le_ker _ _
 
 end TauCeti.CommHopfAlgCat

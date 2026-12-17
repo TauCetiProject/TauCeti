@@ -390,12 +390,9 @@ theorem associativityPerturbation_add_mul_comp_mul_eq_smul_endAngularForm (hL : 
           associativityScale (Real.exp (-(2 * π * L)) / 4) τ i * w) y).comp
         (ContinuousLinearMap.mul ℝ ℂ (associativityScale (Real.exp (-(2 * π * L)) / 4) τ i)) =
       H i (zero.endCoord w).im y • zero.endAngularForm w :=
-  comp_mul_eq_smul_endAngularForm
-    (fun z x v hz ↦ associativityPerturbation_cylindricalEndLift_of_two_le hL τ hH
-      (by simpa using hz) x v)
-    (fun hw0 ↦ by
-      rw [hw0, re_endCoord_endCenter, mul_zero] at hw
-      linarith) hw y
+  comp_mul_eq_smul_endAngularForm_of_cylindricalEndLift_zero
+    (fun _ x v hz ↦ associativityPerturbation_cylindricalEndLift_of_two_le hL τ hH hz x v)
+    two_pos le_rfl hw y
 
 /-- **The associativity family on the output end, in angular form.** For `L > 2` and every `τ`,
 at a point `w` beyond the height `2` of the end `∞`, the datum `K_τ(0 + 1 w) ∘ (1 ·)`, read through
@@ -407,14 +404,10 @@ theorem associativityPerturbation_zero_add_one_mul_comp_mul_eq_smul_endAngularFo
     (associativityPerturbation H Hout G G' L τ (0 + 1 * w) y).comp
         (ContinuousLinearMap.mul ℝ ℂ 1) =
       Hout (inf.endCoord w).im y • inf.endAngularForm w :=
-  comp_mul_eq_smul_endAngularForm
-    (fun z x v hz ↦ by
-      rw [endSign_inf, neg_one_mul] at hz
-      simpa using associativityPerturbation_cylindricalEndLift_inf_of_le_neg_two hL τ hHout
-        (by linarith) x v)
-    (fun hw0 ↦ by
-      rw [hw0, re_endCoord_endCenter, mul_zero] at hw
-      linarith) hw y
+  comp_mul_eq_smul_endAngularForm_of_cylindricalEndLift_inf
+    (fun _ x v hz ↦
+      associativityPerturbation_cylindricalEndLift_inf_of_le_neg_two hL τ hHout hz x v)
+    two_pos le_rfl hw y
 
 /-- **On the input ends the family is the datum of the moving input ends.** For `L > 2` and every
 `τ`, on the part `s > 0` of the input end `i` of the configuration at `τ`, the family is the datum
