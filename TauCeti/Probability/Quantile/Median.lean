@@ -33,6 +33,7 @@ greatest. None of these statements assumes the law to be atomless.
 * `MeasureTheory.Measure.setOf_isMedian_eq_Icc` — the medians form the closed interval between the
   lower and upper quantile at level `1 / 2`;
 * `MeasureTheory.Measure.isMedian_quantile_half` — the quantile at level `1 / 2` is a median;
+* `MeasureTheory.Measure.isMedian_zero` — a law invariant under negation has median `0`;
 * `MeasureTheory.Measure.isLeast_setOf_isMedian` and
   `MeasureTheory.Measure.isGreatest_setOf_isMedian` — the lower and upper quantile at level
   `1 / 2` are the least and the greatest median.
@@ -67,6 +68,17 @@ theorem IsMedian.measureReal_Iio_le [IsProbabilityMeasure μ] (h : μ.IsMedian m
     μ.real (Iio m) ≤ 2⁻¹ := by
   rw [← compl_Ici, probReal_compl_eq_one_sub measurableSet_Ici]
   linarith [(isMedian_iff.1 h).2]
+
+/-- **A law invariant under negation has median `0`**: each of the closed rays `Iic 0` and
+`Ici 0` carries at least half of the mass of a probability measure `μ` on `ℝ` with `μ.neg = μ`. -/
+theorem isMedian_zero [IsProbabilityMeasure μ] [μ.IsNegInvariant] : μ.IsMedian 0 := by
+  have hneg : μ.real (Iic 0) = μ.real (Ici 0) := by
+    have h : Iic (0 : ℝ) = Neg.neg ⁻¹' Ici 0 := by ext; simp
+    rw [h, measureReal_def, measure_preimage_neg, ← measureReal_def]
+  have hle : 1 ≤ μ.real (Iic 0) + μ.real (Ici 0) := by
+    rw [← probReal_univ (μ := μ), ← Iic_union_Ici]
+    exact measureReal_union_le _ _
+  exact isMedian_iff.2 ⟨by linarith, by linarith⟩
 
 /-- The medians of a probability measure on `ℝ` are exactly the points between its lower and
 upper quantile at level `1 / 2`. -/
