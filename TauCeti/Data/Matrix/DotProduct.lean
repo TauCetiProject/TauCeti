@@ -13,6 +13,7 @@ import Mathlib.Algebra.Polynomial.Roots
 import Mathlib.LinearAlgebra.Matrix.DotProduct
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.BigOperators.Finprod
 import TauCeti.Algebra.BigOperators.Finset.OffDiagonal
 import TauCeti.Algebra.BigOperators.Finset.WeightedVariance
 import TauCeti.Algebra.BigOperators.Ring.Finset
@@ -614,10 +615,8 @@ namespace Multiset
 over `s`. -/
 theorem natCast_count_dotProduct {ι R : Type*} [Fintype ι] [DecidableEq ι] [NonAssocSemiring R]
     (s : Multiset ι) (v : ι → R) : (fun a ↦ (s.count a : R)) ⬝ᵥ v = (s.map v).sum := by
-  rw [Finset.sum_multiset_map_count, dotProduct]
-  simp only [← nsmul_eq_mul]
-  refine (Finset.sum_subset (Finset.subset_univ s.toFinset) fun a _ ha ↦ ?_).symm
-  rw [Multiset.count_eq_zero.2 fun h ↦ ha (Multiset.mem_toFinset.2 h), zero_nsmul]
+  simpa only [dotProduct, nsmul_eq_mul, finsum_eq_sum_of_fintype] using
+    s.finsum_count_nsmul_eq_sum_map v
 
 /-- Over a division semiring, the vector `a ↦ count a s / k` pairs with `v` to the sum of `v` over
 the multiset `s`, divided by `k`. -/
