@@ -18,7 +18,10 @@ import TauCeti.MeasureTheory.Integral.IntervalIntegral.RiemannSums
 Let `v a m` be lattice functions with values in a real normed space `E` (complete for the
 integral identity), with meshes `h a → 0` and time steps `k a`, let
 `U_a = timeInterp (h a) (k a) (M a) (v a)` be their space-time interpolants and `W_{a,i}` those of
-the forward difference quotients `D₊ᵢ (v a m)`. If `U_a → u` and `W_{a,i} → wᵢ` uniformly on
+the forward difference quotients `D₊ᵢ (v a m)`.
+
+At the grid points `x_j = h j` the interpolants take the lattice values (`interp_gridPoint`,
+`timeInterp_natCast_mul_gridPoint` at the time nodes). If `U_a → u` and `W_{a,i} → wᵢ` uniformly on
 `[0, T] × ℝⁿ`, then:
 
 * if the meshes are eventually nonzero, the time steps eventually positive with `k a → 0` and the
@@ -89,6 +92,29 @@ theorem tendsto_gridPoint_interpIndex_sub_single (hh : ∀ᶠ c in l, h c ≠ 0)
     simpa [norm_gridPoint_single] using hh0.abs
   simpa [gridPoint_sub] using (tendsto_gridPoint_interpIndex hh hh0 x).sub h0
 
+/-! ### Values at grid points -/
+
+section GridPoint
+
+variable {E : Type*} [AddCommGroup E] [Module ℝ E]
+
+/-- For a nonzero mesh `h`, the interpolant of `v` takes the value `v j` at the grid point
+`x_j = h j`. -/
+@[simp] theorem interp_gridPoint {h : ℝ} (hh : h ≠ 0) (v : (Fin n → ℤ) → E) (j : Fin n → ℤ) :
+    interp h v (gridPoint h j) = v j := by
+  have hj : gridPoint h j = WithLp.toLp 2 fun i ↦ h * j i :=
+    PiLp.ext fun i ↦ by rw [gridPoint_apply, PiLp.toLp_apply]
+  rw [hj, interp_toLp_mul hh]
+
+/-- For a nonzero mesh `h` and a positive time step `k`, the space-time interpolant of
+`v 0, …, v M` takes the value `v m j` at the lattice point `(m k, x_j)`, `m ≤ M`. -/
+theorem timeInterp_natCast_mul_gridPoint {h k : ℝ} (hh : h ≠ 0) (hk : 0 < k) {M m : ℕ}
+    (hm : m ≤ M) (v : ℕ → (Fin n → ℤ) → E) (j : Fin n → ℤ) :
+    timeInterp h k M v (m * k) (gridPoint h j) = v m j := by
+  rw [timeInterp_natCast_mul h hk hm, interp_gridPoint hh]
+
+end GridPoint
+
 /-! ### Limits -/
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {h k : ι → ℝ} {M : ι → ℕ}
@@ -124,11 +150,7 @@ theorem tendsto_apply_floor_of_tendstoUniformlyOn_timeInterp
   refine (hU.tendsto_comp (hu _ ⟨ht, Set.mem_univ _⟩) hp).congr' ?_
   filter_upwards [hh, hk, hM] with a ha hka hMa
   have hm : ⌊t / k a⌋₊ ≤ M a := Nat.floor_le_of_le ((div_le_iff₀ hka).2 (ht.2.trans hMa))
-  have hg : gridPoint (h a) (interpIndex (h a) x) =
-      WithLp.toLp 2 fun i ↦ h a * (interpIndex (h a) x i : ℝ) := by
-    ext
-    simp
-  rw [hg, timeInterp_natCast_mul _ hka hm, interp_toLp_mul ha]
+  rw [timeInterp_natCast_mul_gridPoint ha hka hm]
 
 section Complete
 
@@ -302,11 +324,8 @@ theorem eventually_norm_apply_sub_lt (hh : ∀ᶠ c in l, h c ≠ 0)
     have : (m : ℝ) * k c ≤ M c * k c := hm.2.trans hMc
     exact_mod_cast le_of_mul_le_mul_right this hkc
   have hnode :
-      v c m (J c) = timeInterp (h c) (k c) (M c) (v c) (m * k c) (gridPoint (h c) (J c)) := by
-    have hg : gridPoint (h c) (J c) = WithLp.toLp 2 fun i ↦ h c * (J c i : ℝ) := by
-      ext
-      simp
-    rw [hg, timeInterp_natCast_mul _ hkc hmM, interp_toLp_mul hhc]
+      v c m (J c) = timeInterp (h c) (k c) (M c) (v c) (m * k c) (gridPoint (h c) (J c)) :=
+    (timeInterp_natCast_mul_gridPoint hhc hkc hmM _ _).symm
   have h2 := hUc (m * k c, gridPoint (h c) (J c)) ⟨hm, Set.mem_univ _⟩
   rw [dist_comm, dist_eq_norm] at h2
   rw [hnode]

@@ -31,10 +31,6 @@ example {h : ℝ} (hh : h ≠ 0) (v : (Fin n → ℤ) → Fin N → ℝ) (i : Fi
       simp
       ring
     · simp [hk]
-  have h0 : gridPoint h j = WithLp.toLp 2 fun k ↦ h * (j k : ℝ) := by
-    ext k
-    simp
   have := interp_add_natCast_mul_smul_single_sub h v i q (gridPoint h j)
-  simp only [hpt, interp_toLp_mul hh] at this
-  rw [h0, interp_toLp_mul hh] at this
+  simp only [hpt, interp_toLp_mul hh, interp_gridPoint hh] at this
   exact this
