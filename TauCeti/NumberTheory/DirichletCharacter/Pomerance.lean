@@ -102,24 +102,26 @@ private theorem norm_potential_sub_sum_wave_lt (χ : DirichletCharacter ℂ q)
       rw [hzero]
       exact add_lt_add_right (sum_abs_sub_sum_Icc_sin_mul_div_lt (NeZero.pos q) n) _
 
+private theorem stdAddChar_mul_eq_exp_angle (j : ℕ) (u : ZMod q) :
+    ZMod.stdAddChar ((j : ZMod q) * u) = Complex.exp (↑(j * angle u) * Complex.I) := by
+  have hu : (j : ZMod q) * u = (↑(j * u.val : ℕ) : ZMod q) := by simp
+  rw [hu, ZMod.stdAddChar_apply, ZMod.toCircle_natCast]
+  unfold angle
+  push_cast
+  congr 1
+  ring
+
 private theorem wave_eq (χ : DirichletCharacter ℂ q) (t : ZMod q) (j : ℕ) :
     wave χ t j =
       (sin (j * angle t) : ℂ) * (∑ a : ZMod q, χ a * (ZMod.stdAddChar ((j : ZMod q) * a)).re) -
       (cos (j * angle t) : ℂ) * (∑ a : ZMod q, χ a * (ZMod.stdAddChar ((j : ZMod q) * a)).im) := by
-  have he (u : ZMod q) : ZMod.stdAddChar ((j : ZMod q) * u) =
-      Complex.exp (↑(j * angle u) * Complex.I) := by
-    have hu : (j : ZMod q) * u = (↑(j * u.val : ℕ) : ZMod q) := by simp
-    rw [hu, ZMod.stdAddChar_apply, ZMod.toCircle_natCast]
-    unfold angle
-    push_cast
-    congr 1
-    ring
   unfold wave
   rw [mul_sum, mul_sum, ← sum_sub_distrib]
   refine sum_congr rfl fun a _ ↦ ?_
-  rw [← Complex.exp_ofReal_mul_I_im, ← he, mul_sub, sub_eq_add_neg, AddChar.map_add_eq_mul,
-    AddChar.map_neg_eq_conj, he t, Complex.mul_im, Complex.conj_im, Complex.conj_re,
-    Complex.exp_ofReal_mul_I_im, Complex.exp_ofReal_mul_I_re]
+  rw [← Complex.exp_ofReal_mul_I_im, ← stdAddChar_mul_eq_exp_angle, mul_sub, sub_eq_add_neg]
+  simp only [AddChar.map_add_eq_mul, AddChar.map_neg_eq_conj, stdAddChar_mul_eq_exp_angle j t,
+    Complex.mul_im, Complex.conj_im, Complex.conj_re, Complex.exp_ofReal_mul_I_im,
+    Complex.exp_ofReal_mul_I_re]
   push_cast
   ring
 
@@ -140,8 +142,7 @@ private theorem odd_wave (ho : χ.Odd) (t : ZMod q) (j : ℕ) :
   have hzero := χ.gaussSum_eq_sum_mul_re_add_I_mul_sum_mul_im e
   rw [← h, right_eq_add] at hzero
   simp only [e, AddChar.mulShift_apply] at h hzero
-  rw [wave_eq, h, hzero, mul_zero, zero_sub, ← mul_assoc Complex.I,
-    Complex.I_mul_I, neg_one_mul, mul_neg]
+  simp [wave_eq, h, hzero, ← mul_assoc Complex.I]
 
 private theorem pi_mul_norm_intervalSum_lt (hχ : χ ≠ 1) (M : ℤ) (N n : ℕ) :
     π * ‖χ.intervalSum M N‖ <
@@ -169,8 +170,8 @@ private theorem pi_mul_norm_intervalSum_lt (hχ : χ ≠ 1) (M : ℤ) (N n : ℕ
   dsimp only [R, b, F] at *
   linear_combination hmain + hb + ha
 
-/-- Finite-cutoff Pólya–Vinogradov bound for odd primitive characters. The cosine difference
-estimate controls both endpoints together. -/
+/-- For every interval sum `S` of an odd primitive character modulo `q` and every cutoff `n`,
+`π ‖S‖ < √q (log n + γ + log 2 + 1/n) + π + (4q/π) log(4q/π) / (2n+1)`. -/
 theorem Odd.pi_mul_norm_intervalSum_lt (ho : χ.Odd) (hp : χ.IsPrimitive)
     (M : ℤ) (N n : ℕ) :
     π * ‖χ.intervalSum M N‖ <
@@ -178,20 +179,21 @@ theorem Odd.pi_mul_norm_intervalSum_lt (ho : χ.Odd) (hp : χ.IsPrimitive)
         π + 4 * q / π * log (4 * q / π) / (2 * n + 1) := by
   let x := angle ((M : ZMod q) + (N : ZMod q))
   let y := angle (M : ZMod q)
-  have hχ : χ ≠ 1 := by rintro rfl; exact ho.not_even _ even_one
-  refine (DirichletCharacter.pi_mul_norm_intervalSum_lt hχ M N n).trans_le ?_
+  refine (DirichletCharacter.pi_mul_norm_intervalSum_lt ho.ne_one M N n).trans_le ?_
   gcongr
   refine le_trans ?_ (mul_le_mul_of_nonneg_left
     (sum_Icc_abs_cos_sub_cos_div_lt x y n).le (sqrt_nonneg q))
   rw [mul_sum]
   refine sum_le_sum fun j _ ↦ ?_
-  rw [odd_wave ho, odd_wave ho, ← sub_mul, ← Complex.ofReal_sub, norm_mul, norm_mul,
-    Complex.norm_I, one_mul, Complex.norm_real, Real.norm_eq_abs, ← mul_div_assoc, mul_comm]
+  simp only [odd_wave ho, ← sub_mul, ← Complex.ofReal_sub, norm_mul, Complex.norm_I, one_mul,
+    Complex.norm_real, Real.norm_eq_abs]
+  rw [← mul_div_assoc, mul_comm]
   gcongr
   exact hp.norm_gaussSum_le _
 
-/-- Finite-cutoff Pólya–Vinogradov bound for even primitive nonprincipal characters.
-The two sine sums each contribute a factor `2 / π` to the main term. -/
+/-- For every interval sum `S` of an even primitive nonprincipal character modulo `q` and
+every cutoff `n`,
+`π ‖S‖ < √q (4/π) (log n + γ + log 2 + 1/n) + π + (4q/π) log(4q/π) / (2n+1)`. -/
 theorem Even.pi_mul_norm_intervalSum_lt (he : χ.Even) (hp : χ.IsPrimitive) (hχ : χ ≠ 1)
     (M : ℤ) (N n : ℕ) :
     π * ‖χ.intervalSum M N‖ <
@@ -205,8 +207,9 @@ theorem Even.pi_mul_norm_intervalSum_lt (he : χ.Even) (hp : χ.IsPrimitive) (h�
     _ ≤ √q * ∑ j ∈ Icc 1 n, (|sin (j * x)| / j + |sin (j * y)| / j) := by
       rw [mul_sum]
       refine sum_le_sum fun j _ ↦ ?_
-      rw [even_wave he, even_wave he, ← sub_mul, ← Complex.ofReal_sub, norm_mul,
-        Complex.norm_real, Real.norm_eq_abs, ← add_div, ← mul_div_assoc, mul_comm]
+      simp only [even_wave he, ← sub_mul, ← Complex.ofReal_sub, norm_mul, Complex.norm_real,
+        Real.norm_eq_abs]
+      rw [← add_div, ← mul_div_assoc, mul_comm]
       exact div_le_div_of_nonneg_right
         (mul_le_mul (hp.norm_gaussSum_le _) (abs_sub _ _) (abs_nonneg _) (sqrt_nonneg _))
         j.cast_nonneg
@@ -321,9 +324,8 @@ an odd primitive character has leading constant `1 / (2π)`, with no restriction
 theorem Odd.norm_intervalSum_lt_pomerance (ho : χ.Odd) (hp : χ.IsPrimitive) (M : ℤ) (N : ℕ) :
     ‖χ.intervalSum M N‖ <
       1 / (2 * π) * √q * log q + 1 / π * √q * log (log q) + √q := by
-  have hχ : χ ≠ 1 := by rintro rfl; exact ho.not_even _ even_one
   rw [← mul_lt_mul_iff_right₀ pi_pos]
-  refine (norm_intervalSum_lt_of_cutoff hp hχ M N le_rfl ?_).trans_eq ?_
+  refine (norm_intervalSum_lt_of_cutoff hp ho.ne_one M N le_rfl ?_).trans_eq ?_
   · simpa only [mul_one] using ho.pi_mul_norm_intervalSum_lt hp M N
   · field_simp
 

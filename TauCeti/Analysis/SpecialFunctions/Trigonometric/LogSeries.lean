@@ -184,8 +184,9 @@ theorem sum_Icc_abs_sin_mul_div_lt (x : ℝ) (n : ℕ) :
   simp only [div_eq_mul_inv, mul_inv, one_mul] at hlt hharmonic
   linear_combination hlt + hharmonic / 2
 
-/-- The harmonic sum of absolute cosine differences at two angles. This controls general
-intervals in the odd case of Pomerance's Pólya–Vinogradov inequality. -/
+/-- For all real angles `x, y` and natural `n`,
+`∑_{j=1}^n |cos (j x) - cos (j y)| / j < log n + γ + log 2 + 1 / n`.
+This controls general intervals in the odd case of Pomerance's Pólya–Vinogradov inequality. -/
 theorem sum_Icc_abs_cos_sub_cos_div_lt (x y : ℝ) (n : ℕ) :
     ∑ j ∈ Icc 1 n, |cos (j * x) - cos (j * y)| / j <
       log n + eulerMascheroniConstant + log 2 + 1 / n := by

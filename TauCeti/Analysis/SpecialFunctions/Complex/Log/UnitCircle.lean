@@ -7,13 +7,13 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.LogBounds
 import Mathlib.Analysis.Complex.AbelLimit
-import Mathlib.Analysis.SpecialFunctions.Complex.LogDeriv
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.EqOne
 import TauCeti.Analysis.SpecialFunctions.Complex.Exp.UnitCircle
 import TauCeti.Analysis.SpecialFunctions.Complex.Log.Basic
+import TauCeti.Analysis.SpecialFunctions.Complex.Log.Taylor
 import TauCeti.Analysis.SpecificLimits.Normed
 
 /-!
@@ -134,24 +134,6 @@ theorem norm_sum_range_pow_div_natCast_add_le (z : ℂ) (hz : ‖z‖ ≤ 1) (hz
   rw [← hrhs]
   simpa only [real_smul, ofReal_inv, ofReal_natCast, div_eq_inv_mul] using hweighted
 
-/-- The derivative of the remainder in the logarithmic series along a real curve. -/
-theorem _root_.HasDerivAt.neg_clog_one_sub_sub_sum_range {f : ℝ → ℂ} {x : ℝ} {d : ℂ}
-    (hf : HasDerivAt f d x) (hx : 1 - f x ∈ slitPlane) (N : ℕ) :
-    HasDerivAt (fun t ↦ -log (1 - f t) - ∑ i ∈ range (N + 1), f t ^ i / i)
-      (d * f x ^ N / (1 - f x)) x := by
-  induction N with
-  | zero =>
-    simpa [neg_div] using ((hf.const_sub 1).clog_real hx).fun_neg
-  | succ N ih =>
-    have hd : HasDerivAt (fun t ↦ f t ^ (N + 1) / ((N + 1 : ℕ) : ℂ)) (d * f x ^ N) x := by
-      convert (hf.pow (N + 1)).div_const ((N + 1 : ℕ) : ℂ) using 1
-      simp only [Nat.add_sub_cancel]
-      field_simp
-    simp_rw [sum_range_succ _ (N + 1), ← sub_sub]
-    convert ih.sub hd using 1
-    field_simp [slitPlane_ne_zero hx]
-    ring
-
 /-- For `z` in the closed unit disc and `0 ≤ t ≤ 1`, the distance from `t² z` to `1` is
 at least `t` times the distance from `z` to `1`. -/
 theorem mul_norm_sub_one_le_norm_one_sub_sq_mul {z : ℂ} (hz : ‖z‖ ≤ 1)
@@ -178,8 +160,12 @@ theorem norm_neg_log_one_sub_sub_sum_range_le (z : ℂ) (hz : ‖z‖ ≤ 1) (hz
       ⟨sq_nonneg t, pow_le_one₀ ht.1 ht.2⟩
   have hf (t : ℝ) : HasDerivAt f (↑(2 * t) * z) t := by
     simpa [f] using (hasDerivAt_pow 2 t).ofReal_comp.mul_const z
-  have hd (t : ℝ) (ht : t ∈ Set.Icc 0 1) :=
-    (hf t).neg_clog_one_sub_sub_sum_range (hs t ht) N
+  have hd (t : ℝ) (ht : t ∈ Set.Icc 0 1) :
+      HasDerivAt (fun u ↦ -(log (1 - f u) - logTaylor (N + 1) (-f u)))
+        (↑(2 * t) * z * f t ^ N / (1 - f t)) t := by
+    have h := hasDerivAt_log_sub_logTaylor N (z := -f t) (by simpa [sub_eq_add_neg] using hs t ht)
+    simpa only [Function.comp_def, neg_neg, mul_neg, sub_eq_add_neg, div_eq_mul_inv,
+      mul_assoc, mul_comm, mul_left_comm] using (h.comp t (hf t).fun_neg).fun_neg
   let c := 2 * ‖z‖ ^ (N + 1) / ‖z - 1‖
   have hb (t : ℝ) : HasDerivAt (fun u : ℝ ↦ c * u ^ (2 * N + 1) / (2 * N + 1))
       (c * t ^ (2 * N)) t := by
@@ -189,7 +175,7 @@ theorem norm_neg_log_one_sub_sub_sum_range_le (z : ℂ) (hz : ‖z‖ ≤ 1) (hz
   have h := image_norm_le_of_norm_deriv_right_le_deriv_boundary
     (fun t ht ↦ (hd t ht).continuousAt.continuousWithinAt)
     (fun t ht ↦ (hd t (Set.Ico_subset_Icc_self ht)).hasDerivWithinAt)
-    (by simp [f, sum_range_succ']) hb
+    (by simp [f, logTaylor_at_zero]) hb
   have hbound : ∀ t ∈ Set.Ico (0 : ℝ) 1,
       ‖(↑(2 * t) * z) * f t ^ N / (1 - f t)‖ ≤ c * t ^ (2 * N) := by
     intro t ht
@@ -206,7 +192,10 @@ theorem norm_neg_log_one_sub_sub_sum_range_le (z : ℂ) (hz : ‖z‖ ≤ 1) (hz
       _ ≤ _ := mul_le_mul_of_nonneg_left
         (mul_norm_sub_one_le_norm_one_sub_sq_mul hz (Set.Ico_subset_Icc_self ht)) (by
           dsimp [c]; positivity)
-  simpa [f, c, div_div] using h hbound (Set.right_mem_Icc.mpr zero_le_one)
+  rw [sum_range_succ']
+  simp only [Nat.cast_add, Nat.cast_one, Nat.cast_zero, div_zero, add_zero,
+    ← neg_logTaylor_succ_neg_eq_sum, neg_sub_neg]
+  simpa [f, c, div_div, neg_sub] using h hbound (Set.right_mem_Icc.mpr zero_le_one)
 
 end Complex
 
