@@ -8,8 +8,8 @@ module
 public import TauCeti.Probability.FreeProbability.Cumulant.Series
 public import TauCeti.Probability.FreeProbability.Law.AdditiveConvolution
 public import TauCeti.Probability.FreeProbability.Semicircular.Law
-import TauCeti.MeasureTheory.Function.PolynomialMemLp
 import TauCeti.MeasureTheory.Measure.Dirac
+import TauCeti.Probability.Moments.Basic
 import TauCeti.Probability.Moments.CompactDeterminacy
 
 /-!

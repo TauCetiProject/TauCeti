@@ -40,8 +40,6 @@ integrable:
   gives the all-moments hypothesis.
 * `integrable_pow_of_forall_integral_pow_eq` — on `ℝ`, a measure with the moments of a measure
   with finite moments that is not concentrated at `0` has finite moments itself.
-* `MeasureTheory.Measure.integral_pow_map_const_mul` — the moments of a dilation of a measure on
-  `ℝ`: `∫ xⁿ d(μ ∘ (c ·)⁻¹) = cⁿ ∫ xⁿ dμ`.
 
 These results assume nothing about the measure beyond the moment hypotheses, so they apply
 verbatim to the Gaussian measure (all moments finite by Fernique) and to the compactly supported
@@ -187,13 +185,6 @@ theorem integrable_pow_of_forall_integral_pow_eq {μ ν : Measure ℝ}
     exact (pow_eq_zero_iff' (M₀ := ℝ)).1 hx |>.1
   have : IsFiniteMeasure μ := by simpa [integrable_const_iff] using hEven 0
   exact integrable_pow_of_integrable_pow_two_mul (k := n) (by omega) (hEven n)
-
-/-- **Moments of a dilation.** The `n`-th moment of the image of a measure `μ` on `ℝ` under
-`x ↦ c x` is `cⁿ` times the `n`-th moment of `μ`. -/
-theorem _root_.MeasureTheory.Measure.integral_pow_map_const_mul (μ : Measure ℝ) (c : ℝ) (n : ℕ) :
-    ∫ x, x ^ n ∂(μ.map (c * ·)) = c ^ n * ∫ x, x ^ n ∂μ := by
-  rw [integral_map (measurable_const_mul c).aemeasurable (by fun_prop)]
-  simp [mul_pow, integral_const_mul]
 
 section Real
 

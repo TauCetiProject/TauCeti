@@ -36,6 +36,8 @@ This file supplements Mathlib's basic API for moments and moment-generating func
   random variable.
 * `TauCeti.centralMoment_eq_integral_sub_pow`: the central moment of a variable with known mean
   `m` is the integral of `(X - m) ^ n`.
+* `MeasureTheory.Measure.integral_pow_map_const_mul`: the moments of a dilation of a measure on
+  `ℝ`: `∫ xⁿ d(μ ∘ (c ·)⁻¹) = cⁿ ∫ xⁿ dμ`.
 * `TauCeti.mgf_lt_measureReal_univ_of_nonneg_of_neg`: under a finite measure, the
   moment-generating function of a nonnegative random variable that is not almost surely zero is
   strictly less than its value `μ.real Set.univ` at zero at every negative argument.
@@ -115,6 +117,13 @@ theorem zero_mem_integrableExpSet_iff : (0 : ℝ) ∈ integrableExpSet X μ ↔ 
 theorem centralMoment_eq_integral_sub_pow {m : ℝ} (hmean : ∫ ω, X ω ∂μ = m) (n : ℕ) :
     centralMoment X n μ = ∫ ω, (X ω - m) ^ n ∂μ := by
   simp only [centralMoment, Pi.sub_apply, Pi.pow_apply, hmean]
+
+/-- **Moments of a dilation.** The `n`-th moment of the image of a measure `μ` on `ℝ` under
+`x ↦ c x` is `cⁿ` times the `n`-th moment of `μ`. -/
+theorem _root_.MeasureTheory.Measure.integral_pow_map_const_mul (μ : Measure ℝ) (c : ℝ) (n : ℕ) :
+    ∫ x, x ^ n ∂(μ.map (c * ·)) = c ^ n * ∫ x, x ^ n ∂μ := by
+  rw [integral_map (measurable_const_mul c).aemeasurable (by fun_prop)]
+  simp [mul_pow, integral_const_mul]
 
 /-- Under a finite measure, the moment-generating function of an almost surely nonnegative random
 variable that is positive on a set of positive measure is, at every negative argument, strictly
