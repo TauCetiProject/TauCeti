@@ -150,12 +150,9 @@ theorem isMultipleItoIntegral_unique (hW : ∀ j, j.succ ∈ α → IsFilteredPr
     simp only [h t, h' t, hKK']
   | noise α j K H J _ hH hJ ih =>
     obtain ⟨K', H', hK', hH', hJ'⟩ := isMultipleItoIntegral_concat_succ_iff.1 hJ'
-    have hWj := hW j (by simp)
-    have : IsProbabilityMeasure P := (hWj.hasLaw_eval 0).isProbabilityMeasure
-    refine IsItoIntegral.indist_of_ae_eq hWj (fun T ↦ ?_) hJ hJ'
-    filter_upwards [hH T, hH' T, (Measure.quasiMeasurePreserving_snd (μ := timeMeasure T)).ae
-      (ih (fun j hj ↦ hW j (by simp [hj])) hK')] with p hp hp' hKK'
-    exact hp.symm.trans ((hKK' p.1).trans hp')
+    have hKK' := ih (fun j hj ↦ hW j (by simp [hj])) hK'
+    exact IsItoIntegral.indist_of_ae_eq (hW j (by simp))
+      (fun T ↦ (hH T).symm.trans ((hKK'.uncurry_ae_eq_prod _).trans (hH' T))) hJ hJ'
 
 /-- The multiple Itô integrals of `g` for `α` are the processes indistinguishable from any one of
 them. -/
@@ -200,7 +197,7 @@ theorem isMultipleItoIntegral_repeated (hW : IsFilteredPreBrownianReal ℱ (W j)
   -- `H` is a predictable version of `W j`, the integral for `[j.succ]`
   obtain ⟨H, hH, -, -, hHW⟩ := hW.exists_isStronglyPredictable_isBrownianReal_indist hcont
   have hHW' (T : ℝ≥0) : Function.uncurry H =ᵐ[(timeMeasure T).prod P] Function.uncurry (W j) :=
-    ((Measure.quasiMeasurePreserving_snd (μ := timeMeasure T)).ae hHW).mono fun p hp ↦ hp p.1
+    hHW.uncurry_ae_eq_prod _
   have hI : IsMultipleItoIntegral ℱ P W (fun _ _ ↦ 1) [j.succ, j.succ]
       fun t ω ↦ (W j t ω ^ 2 - t) / 2 :=
     .noise [j.succ] j (W j) H _ ((isMultipleItoIntegral_one_succ_iff hW hcont).2 .rfl)

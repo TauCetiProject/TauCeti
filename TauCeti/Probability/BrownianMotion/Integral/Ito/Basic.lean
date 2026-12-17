@@ -60,11 +60,13 @@ is its Itô integral against every process with almost surely continuous paths
 (`TauCeti.Probability.isItoIntegral_simpleGains`, and bundled as
 `TauCeti.ElementaryIntegrand.isItoIntegral`). This file also establishes linearity,
 bounded initial and post-`u` multipliers, `(dt × P)`-a.e. integrand congruence for an `SFinite`
-measure `P` (`TauCeti.Probability.IsItoIntegral.congr_integrand`), and gains convergence in measure
-for arbitrary approximating sequences against a filtered pre-Brownian motion. Against a filtered
-pre-Brownian integrator with almost surely continuous paths, existence of the integral is proved in
-`TauCeti.Probability.BrownianMotion.Integral.Ito.Isometry` for square-integrable integrands and in
-`TauCeti.Probability.BrownianMotion.Integral.Ito.Local` for localized integrands.
+measure `P` (`TauCeti.Probability.IsItoIntegral.congr_integrand`; indistinguishable processes
+agree `(dt × P)`-a.e. by `ProbabilityTheory.Indistinguishable.uncurry_ae_eq_prod`), and gains
+convergence in measure for arbitrary approximating sequences against a filtered pre-Brownian
+motion. Against a filtered pre-Brownian integrator with almost surely continuous paths, existence
+of the integral is proved in `TauCeti.Probability.BrownianMotion.Integral.Ito.Isometry` for
+square-integrable integrands and in `TauCeti.Probability.BrownianMotion.Integral.Ito.Local` for
+localized integrands.
 
 The predicate transfers to an absolutely continuous finite measure with the same driver
 and approximants; this does not assert that the driver is still Brownian.
@@ -366,6 +368,13 @@ theorem isItoIntegral_iff_exists_elementaryIntegrand_approx [IsFiniteMeasure P] 
     fun k ↦ (K k).monotone_dates.monotoneOn _, fun k ↦ (K k).measurable_positions,
     by simpa only [ElementaryIntegrand.toProcess_eq_simpleHolding] using hE,
     by simpa only [ElementaryIntegrand.integral_eq_simpleGains] using hG⟩
+
+/-- Indistinguishable processes agree almost everywhere as functions of time and outcome, for any
+measure on the time axis. -/
+theorem _root_.ProbabilityTheory.Indistinguishable.uncurry_ae_eq_prod {ι E : Type*}
+    [MeasurableSpace ι] {X Y : ι → Ω → E} (h : X ≡ᵐ[P] Y) (μ : Measure ι) :
+    Function.uncurry X =ᵐ[μ.prod P] Function.uncurry Y :=
+  (Measure.quasiMeasurePreserving_snd.ae h).mono fun p hp ↦ hp p.1
 
 namespace IsItoIntegral
 

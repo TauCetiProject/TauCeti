@@ -64,10 +64,8 @@ theorem isItoIntegral_iff_indist_sq_sub (hW : IsFilteredPreBrownianReal ℱ W P)
     (by simpa only [hf', id_eq] using hVp)
   simp only [hf', id_eq] at hI₀
   have hI₀H : IsItoIntegral ℱ P W H I₀ := by
-    refine (hI₀.congr_integrator hVW.ae_eq_eval).congr_integrand hH fun T ↦ ?_
-    filter_upwards [hHW T, (Measure.quasiMeasurePreserving_snd (μ := timeMeasure T)).ae hVW]
-      with p hp hVp
-    exact (hVp p.1).trans hp.symm
+    exact (hI₀.congr_integrator hVW.ae_eq_eval).congr_integrand hH
+      fun T ↦ (hVW.uncurry_ae_eq_prod _).trans (hHW T).symm
   have hval : I₀ ≡ᵐ[P] fun t ω ↦ (W t ω ^ 2 - t) / 2 := by
     filter_upwards [hform, hVW] with ω hω hVω t
     have h := hω t
