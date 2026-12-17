@@ -24,6 +24,8 @@ Kostant's representatives of the Siegel parabolic it determines `w`.
 
 ## Main results
 
+* `TauCeti.Symplectic.siegelKostantSequence_eq_card_filter`: each term as the number of the
+  `j < i` that `w` sends into the upper half.
 * `TauCeti.Symplectic.siegelKostantSequence_zero` and
   `TauCeti.Symplectic.siegelKostantSequence_succ`: the first term and the steps.
 * `TauCeti.Symplectic.siegelKostantSequence_injOn`: Kostant's sequence determines Kostant's
@@ -53,6 +55,24 @@ noncomputable section
 def siegelKostantSequence (m : ℕ) (w : (diagonalRootDatum.{u} m).weylGroup) (i : Fin (m + 1)) :
     ℕ :=
   Nat.count (fun j ↦ ∃ h : j < m, m ≤ (siegelWeylPerm.{u} m w (Fin.addNat ⟨j, h⟩ m) : ℕ)) i
+
+open scoped Finset in
+/-- **The terms of Kostant's sequence**: the term at `i` is the number of `j < i` such that `w`
+sends `m + j` into the upper half `m, …, 2m - 1`. -/
+theorem siegelKostantSequence_eq_card_filter (w : (diagonalRootDatum.{u} m).weylGroup)
+    (i : Fin (m + 1)) :
+    siegelKostantSequence.{u} m w i =
+      #{j : Fin m | (j : ℕ) < i ∧ m ≤ (siegelWeylPerm.{u} m w (j.addNat m) : ℕ)} := by
+  rw [siegelKostantSequence, Nat.count_eq_card_filter_range, ← Finset.card_map Fin.valEmbedding]
+  congr 1
+  ext j
+  simp only [Finset.mem_filter, Finset.mem_range, Finset.mem_map, Finset.mem_univ, true_and,
+    Fin.valEmbedding_apply]
+  constructor
+  · rintro ⟨hj, h, hw⟩
+    exact ⟨⟨j, h⟩, ⟨hj, hw⟩, rfl⟩
+  · rintro ⟨j, ⟨hj, hw⟩, rfl⟩
+    exact ⟨hj, j.isLt, hw⟩
 
 /-- Kostant's sequence starts at `0`. -/
 @[simp]
