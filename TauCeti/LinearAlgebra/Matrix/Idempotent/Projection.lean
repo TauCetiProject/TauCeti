@@ -24,6 +24,24 @@ namespace Matrix
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
+/-- If `A = a * s` commutes with `s` and `s` acts by a scalar on the columns of `P`,
+then each power of `A` acts on these columns by the corresponding power of `a`
+times the scalar power. -/
+theorem pow_mul_eq_smul_pow_mul_of_commute {R : Type*} [CommSemiring R]
+    {P A a s : Matrix ι ι R} {r : R}
+    (ha : A = a * s) (hc : Commute s A) (hs : s * P = r • P) (n : ℕ) :
+    A ^ n * P = (r ^ n) • (a ^ n * P) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    calc
+      _ = a * (A ^ n * (s * P)) := by
+        rw [pow_succ' A, ← mul_assoc (A ^ n), ← (hc.pow_right n).eq, ← mul_assoc,
+          ← mul_assoc, ← ha]
+      _ = _ := by
+        rw [hs, Matrix.mul_smul, ih, Matrix.mul_smul, Matrix.mul_smul, ← mul_assoc,
+          ← pow_succ', smul_smul, ← pow_succ']
+
 /-- Extend an operator on the range of an idempotent by the identity
 on the kernel. Taking powers commutes with this extension. -/
 theorem pow_mul_add_one_sub_of_isIdempotentElem {R : Type*} [Ring R]

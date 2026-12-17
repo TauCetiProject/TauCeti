@@ -26,20 +26,6 @@ namespace TauCeti.ExponentialPolynomial
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-private theorem pow_weight {P A a s : Matrix ι ι ℝ} {r : ℝ}
-    (ha : A = a * s) (hc : Commute s A) (hs : s * P = r • P) (n : ℕ) :
-    A ^ n * P = (r ^ n) • (a ^ n * P) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    calc
-      _ = a * (A ^ n * (s * P)) := by
-        rw [pow_succ' A, ← mul_assoc (A ^ n), ← (hc.pow_right n).eq, ← mul_assoc,
-          ← mul_assoc, ← ha]
-      _ = _ := by
-        rw [hs, Matrix.mul_smul, ih, Matrix.mul_smul, Matrix.mul_smul, ← mul_assoc,
-          ← pow_succ', smul_smul, ← pow_succ']
-
 private theorem ge_one_of_det {P A s : Matrix ι ι ℝ} {r : ℝ}
     (hp : IsIdempotentElem P) (hne : P ≠ 0) (hA : P * A * P = A * P)
     (a : GeneralLinearGroup ι ℝ) (ha : A = a.val * s) (hc : Commute s A)
@@ -57,7 +43,7 @@ private theorem ge_one_of_det {P A s : Matrix ι ι ℝ} {r : ℝ}
     have hz := (tendsto_pow_atTop_nhds_zero_of_lt_one hr.le h).comp hφ.tendsto_atTop
     have hmul := (hz.smul (hx.mul_const P)).add_const (1 - P)
     simpa only [pow_mul_add_one_sub_of_isIdempotentElem hp hA,
-      pow_weight ha hc hs, Function.comp_def, zero_smul,
+      pow_mul_eq_smul_pow_mul_of_commute ha hc hs, Function.comp_def, zero_smul,
       zero_add] using hmul
   have hdet : Continuous (fun B : Matrix ι ι ℝ ↦ |B.det|) :=
     continuous_id.matrix_det.abs

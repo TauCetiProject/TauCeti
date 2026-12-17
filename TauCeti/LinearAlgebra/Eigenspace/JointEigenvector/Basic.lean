@@ -108,6 +108,16 @@ theorem _root_.Submodule.inf_iInf_eigenspace_of_forall_mapsTo {ι : Type*}
   · simp_rw [Module.End.eigenspace, inf_iInf, p.inf_genEigenspace _ (hp _),
       Submodule.map_iInf _ p.injective_subtype]
 
+/-- An operator commuting with a family preserves each common eigenspace. -/
+theorem _root_.Module.End.mapsTo_iInf_eigenspace_of_comm {τ : Type*}
+    {f : τ → Module.End K V} {g : Module.End K V}
+    (hc : ∀ i, Commute (f i) g) (χ : τ → K) :
+    Set.MapsTo g (⨅ i, (f i).eigenspace (χ i) : Submodule K V)
+      (⨅ i, (f i).eigenspace (χ i) : Submodule K V) := by
+  intro v hv
+  exact (Submodule.mem_iInf _).mpr fun i ↦
+    Module.End.mapsTo_genEigenspace_of_comm (hc i) (χ i) 1 ((Submodule.mem_iInf _).mp hv i)
+
 end BridgeScalars
 
 /-! ### Eigenvalues of a joint eigenvector
@@ -276,6 +286,24 @@ theorem iInf_eigenspace_eq_bot_of_iSup_eq_top {ι κ : Type*} (f : ι → Module
   have hle : ⊤ ≤ ⨆ (c) (_ : c ≠ χ), ⨅ i, (f i).eigenspace (c i) :=
     htop ▸ iSup_le fun j ↦ (hW j).trans (le_iSup₂_of_le (g j) (fun h ↦ hχ ⟨j, h⟩) le_rfl)
   exact disjoint_top.mp ((iSupIndep_iInf_eigenspace f χ).mono_right hle)
+
+/-- For a spanning family of subspaces in eigenspaces, every eigenvalue
+occurs on at least one nonzero member of the family. -/
+theorem _root_.Module.End.exists_ne_bot_and_eq_of_iSup_eq_top {τ : Type*}
+    {W : τ → Submodule K V} {f : Module.End K V} {d : τ → K}
+    (hs : (⨆ i, W i) = ⊤) (hd : ∀ i, W i ≤ f.eigenspace (d i))
+    {v : V} {r : K} (hv : v ≠ 0) (he : f v = r • v) :
+    ∃ i, W i ≠ ⊥ ∧ d i = r := by
+  by_contra! h
+  have hle : ⊤ ≤ ⨆ j, ⨆ _ : j ≠ r, f.eigenspace j := by
+    rw [← hs]
+    refine iSup_le fun i ↦ ?_
+    by_cases hi : W i = ⊥
+    · rw [hi]
+      exact bot_le
+    exact (hd i).trans (le_iSup₂_of_le (d i) (h i hi) le_rfl)
+  exact hv (Submodule.disjoint_def.mp (f.eigenspaces_iSupIndep r) v
+    (Module.End.mem_eigenspace_iff.mpr he) (hle Submodule.mem_top))
 
 variable [MulOne G] {ρ : G →* Module.End K V}
 
