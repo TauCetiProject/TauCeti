@@ -126,4 +126,38 @@ theorem Theory.CompleteType.exists_forall_mem_typeOf.{u, v, w₁, w₂}
   obtain ⟨x, hx⟩ := hMθ
   exact ⟨x, fun σ hσ => Theory.CompleteType.mem_typeOf.2 (hx ⟨σ, hσ⟩)⟩
 
+/-- A finite structure is `κ`-saturated for every `κ`. If a complete one-type `p` were realized by
+no element, each element `m` would fail some sentence `σ m` of `p`; finitely many sentences of `p`
+are realized together, and the element realizing all the `σ m` gives a contradiction. -/
+theorem isSaturated_of_finite {L : Language} {κ : Cardinal.{w}} {M : Type*} [L.Structure M]
+    [Finite M] : L.IsSaturated κ M := by
+  classical
+  refine ⟨fun {ι} a _ p => ?_⟩
+  let : (constantsOn ι).Structure M := constantsOn.structure a
+  let T := L[[ι]].completeTheory M
+  -- `M` is nonempty: a model of `T` realizing `p` is nonempty, and `T` would otherwise say that
+  -- there is no element.
+  have hM : Nonempty M := by
+    by_contra hM
+    obtain ⟨N, -⟩ := Theory.exists_modelType_is_realized_in T p
+    have hσ : (∼(∃' ⊤ : L[[ι]].Sentence)) ∈ T := by
+      simpa [T, completeTheory, Sentence.Realize, Formula.Realize] using hM
+    exact (Theory.realize_sentence_of_mem (M := N) T hσ)
+      (by simp)
+  refine ⟨hM, ?_⟩
+  let := hM
+  by_contra hp
+  have hσ (m : M) : ∃ σ ∈ p, σ ∉ T.typeOf fun _ : Unit => m := by
+    have hne : T.typeOf (fun _ : Unit => m) ≠ p := fun h => hp ⟨_, h⟩
+    by_contra! h
+    refine hne (SetLike.ext fun σ => ⟨fun hσ => ?_, h σ⟩)
+    by_contra hσp
+    exact (T.typeOf _).not_mem_iff σ |>.mp (h _ ((p.not_mem_iff σ).mpr hσp)) hσ
+  choose σ hσp hσm using hσ
+  let := Fintype.ofFinite M
+  obtain ⟨x, hx⟩ := Theory.CompleteType.exists_forall_mem_typeOf p (Finset.univ.image σ)
+    (by simpa [Set.subset_def] using hσp)
+  have hx' : x = fun _ => x () := funext fun i => congrArg x (Subsingleton.elim i ())
+  exact hσm (x ()) (hx' ▸ hx _ (Finset.mem_image_of_mem σ (Finset.mem_univ _)))
+
 end FirstOrder.Language
