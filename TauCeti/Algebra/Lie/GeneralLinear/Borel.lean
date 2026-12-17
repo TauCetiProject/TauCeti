@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Lie.GeneralLinear.RootSpace
-public import TauCeti.LinearAlgebra.Matrix.Triangular
 public import Mathlib.Algebra.Lie.Nilpotent
 public import Mathlib.Algebra.Lie.Solvable
 -- Private: `fin_cases` is used only inside proofs.
@@ -184,9 +183,10 @@ theorem lie_apply_eq_zero_of_mem_upperTriangular {A B : Matrix n n R}
   · -- on the diagonal the two products agree, by commutativity of `R`
     have hA' := mem_upperTriangular_iff_blockTriangular.mp hA
     have hB' := mem_upperTriangular_iff_blockTriangular.mp hB
-    rw [← Matrix.diag_apply (A * B), ← Matrix.diag_apply (B * A),
-      Matrix.IsUpperTriangular.diag_mul hA' hB', Matrix.IsUpperTriangular.diag_mul hB' hA',
-      mul_comm, sub_self]
+    have hAB := congrFun (Matrix.IsUpperTriangular.diag_mul hA' hB') j
+    have hBA := congrFun (Matrix.IsUpperTriangular.diag_mul hB' hA') j
+    simp only [Pi.mul_apply, Matrix.diag_apply] at hAB hBA
+    rw [hAB, hBA, mul_comm, sub_self]
 
 variable (R n)
 
@@ -234,10 +234,11 @@ theorem mul_mem_strictUpperTriangular {A B : Matrix n n R}
   intro i j hij
   rcases hij.lt_or_eq with h | rfl
   · exact mem_upperTriangular_iff.mp (mul_mem_upperTriangular hA' hB') _ _ h
-  · rw [← Matrix.diag_apply (A * B), Matrix.IsUpperTriangular.diag_mul
-        (mem_upperTriangular_iff_blockTriangular.mp hA')
-        (mem_upperTriangular_iff_blockTriangular.mp hB'),
-      Pi.mul_apply, Matrix.diag_apply, apply_diag_eq_zero_of_mem_strictUpperTriangular hA, zero_mul]
+  · have h := congrFun (Matrix.IsUpperTriangular.diag_mul
+      (mem_upperTriangular_iff_blockTriangular.mp hA')
+      (mem_upperTriangular_iff_blockTriangular.mp hB')) j
+    simp only [Pi.mul_apply, Matrix.diag_apply] at h
+    rw [h, apply_diag_eq_zero_of_mem_strictUpperTriangular hA, zero_mul]
 
 /-- **The bracket of two upper triangular matrices is strictly upper triangular.** So the derived
 subalgebra of the Borel subalgebra lies in `𝔫⁺`; in particular `𝔫⁺` is a Lie ideal of the Borel

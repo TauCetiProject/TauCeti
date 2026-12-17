@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import Mathlib.LinearAlgebra.Matrix.Block
-import TauCeti.LinearAlgebra.Matrix.Triangular
 
 /-!
 # Unitary triangular matrices over `ℝ` and `ℂ`
