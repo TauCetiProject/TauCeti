@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Eigenvalues
 public import TauCeti.Combinatorics.SimpleGraph.Isoperimetric
+public import TauCeti.Combinatorics.SimpleGraph.Isoperimetric.ExpanderFamily
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.FiedlerValue
 public import TauCeti.Combinatorics.WeightedGraph.Cheeger
 import TauCeti.Combinatorics.SimpleGraph.Spectrum
@@ -26,6 +27,10 @@ for the weight matrix `W = A + diag(d - deg)`, where `A` is the adjacency matrix
 weight, so the spectral gap of `W` is `a(G) / d`
 (`SimpleGraph.fiedlerValue_eq_algebraicConnectivity_div`) and its Cheeger constant is `h(G) / d`.
 
+For a `k`-regular graph `a(G) = k - θ₂`, so a family of connected `k`-regular graphs whose orders
+tend to infinity is an expander family exactly when its spectral gaps `k - θ₂` are bounded away
+from `0`.
+
 ## Main results
 
 * `SimpleGraph.cutWeight_adjMatrix`: the cut weight of `S` for the adjacency matrix is the size
@@ -39,12 +44,15 @@ weight, so the spectral gap of `W` is `a(G) / d`
 * `SimpleGraph.isoperimetricConstant_bounds_of_isRegularOfDegree`: for a `k`-regular graph on a
   nonempty vertex type, `(k - θ₂) / 2 ≤ h(G) ≤ √(2 k (k - θ₂))`, where `θ₂` is the second largest
   adjacency eigenvalue.
+* `SimpleGraph.isExpanderFamily_iff_spectralGap`: a family of connected `k`-regular graphs whose
+  orders tend to infinity is an expander family if and only if its spectral gaps `k - θ₂` are
+  bounded below by one positive constant.
 
 ## References
 
 * G. Davidoff, P. Sarnak and A. Valette, *Elementary Number Theory, Group Theory, and Ramanujan
   Graphs*, London Mathematical Society Student Texts 55, Cambridge University Press, 2003,
-  Definition 1.2.1, p. 12, and Theorem 1.2.3, p. 13.
+  Definition 1.2.1, p. 12, Theorem 1.2.3, p. 13, and Corollary 1.2.4, p. 18.
 * B. Nica, *A Brief Introduction to Spectral Graph Theory*, EMS Textbooks in Mathematics,
   European Mathematical Society, 2018, Theorem 11.7, p. 116, and Theorem 11.15, p. 118.
 
@@ -53,7 +61,7 @@ The proofs were written with AI assistance (Claude).
 
 public section
 
-open Finset Matrix TauCeti.WeightedGraph
+open Finset Matrix Filter TauCeti.WeightedGraph
 
 namespace SimpleGraph
 
@@ -175,5 +183,31 @@ theorem isoperimetricConstant_bounds_of_isRegularOfDegree [Nonempty V] {k : ℕ}
       G.isoperimetricConstant ≤ √(2 * k * (k - G.secondAdjEigenvalue)) := by
   rw [← hG.algebraicConnectivity_eq, ← hG.maxDegree_eq]
   exact G.isoperimetricConstant_bounds
+
+/-- **Expander families are spectral.** A family of connected `k`-regular graphs whose orders tend
+to infinity is an expander family if and only if its spectral gaps `k - θ₂` are bounded below by
+one positive constant on the members with at least two vertices. -/
+theorem isExpanderFamily_iff_spectralGap {k : ℕ} {V : ℕ → Type*} [∀ m, Fintype (V m)]
+    [∀ m, DecidableEq (V m)] {X : ∀ m, SimpleGraph (V m)} [∀ m, DecidableRel (X m).Adj]
+    (hc : ∀ m, (X m).Connected) (hr : ∀ m, (X m).IsRegularOfDegree k)
+    (hn : Tendsto (fun m ↦ Fintype.card (V m)) atTop atTop) :
+    IsExpanderFamily k X ↔
+      ∃ ε > 0, ∀ m, 2 ≤ Fintype.card (V m) → ε ≤ k - (X m).secondAdjEigenvalue := by
+  constructor
+  · -- `ε ≤ h ≤ √(2 k (k - θ₂))` gives `ε² / (2 k) ≤ k - θ₂`.
+    intro hX
+    obtain ⟨ε, hε, h⟩ := hX.exists_pos_le
+    have hk : (0 : ℝ) < k := Nat.cast_pos.2 hX.pos
+    refine ⟨ε ^ 2 / (2 * k), by positivity, fun m hm ↦ ?_⟩
+    have : Nonempty (V m) := (hc m).nonempty
+    have hε2 := (Real.le_sqrt' hε).1
+      ((h m hm).trans (isoperimetricConstant_bounds_of_isRegularOfDegree (hr m)).2)
+    rw [div_le_iff₀ (by positivity)]
+    linarith
+  · -- `ε ≤ k - θ₂ ≤ 2 h` gives `ε / 2 ≤ h`.
+    rintro ⟨ε, hε, h⟩
+    refine ⟨hc, hr, hn, ε / 2, by positivity, fun m hm ↦ ?_⟩
+    have : Nonempty (V m) := (hc m).nonempty
+    linarith [h m hm, (isoperimetricConstant_bounds_of_isRegularOfDegree (hr m)).1]
 
 end SimpleGraph
