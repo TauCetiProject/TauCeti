@@ -11,7 +11,7 @@ public import TauCeti.LinearAlgebra.Complex.IntVec
 import Mathlib.Topology.Algebra.InfiniteSum.TsumUniformlyOn
 import TauCeti.Analysis.Complex.CauchyIntegralPolydisc
 import TauCeti.Analysis.Normed.Ring.InfiniteSum
-import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Bounds
+import TauCeti.Analysis.SpecialFunctions.Gaussian.LatticeSum
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.Periodicity
 import TauCeti.LinearAlgebra.Matrix.PosDef.CoordinateBound
 
@@ -178,7 +178,7 @@ private theorem summable_majorant {c : ℝ} (hc : 0 < c) (S : ℝ) (a : ι → �
     Summable (majorant c S a) :=
   (summable_norm_prod_of_summable_norm (R := ℝ) (β := ℤ) (f := fun i k ↦
     Real.exp (-π * (c * ((k : ℝ) + a i) ^ 2 - 2 * S * |(k : ℝ) + a i|)))
-    fun i ↦ (summable_exp_neg_mul_sq_sub_mul_abs hc S (a i)).abs).of_norm
+    fun i ↦ (Real.summable_exp_neg_mul_sq_sub_mul_abs hc S (a i)).abs).of_norm
 
 /-- For fixed `a`, one summable majorant bounds the theta terms uniformly in `b`, `z` and `Ω`
 when `|Im zᵢ| ≤ S` and the quadratic form of `Im Ω` dominates `c` times the squared Euclidean
