@@ -31,8 +31,8 @@ For finite-rank cores `A` and `D` over the orbit space, a bundle map between the
 the orbit projection whose fibre maps are invariant descends to a bundle map `A ⟶ D` through
 `TauCeti.FiniteRankBundleCore.descendMap`, which is `C^m` exactly when the map upstairs is
 (`TauCeti.contMDiff_totalSpaceMap_descendMap_quotientMk_iff`). On these cores, descent commutes
-with pullback, duals, tensor products, exterior powers and determinants
-(`TauCeti.Topology.VectorBundle.FiniteRank.Descent`).
+with pullback, duals, tensor products and exterior powers, hence, for cores of equal rank, with
+the induced maps on determinant lines (`TauCeti.Topology.VectorBundle.FiniteRank.Descent`).
 
 The proofs combine the section descent in `TauCeti.Geometry.Manifold.Quotient.Section` with
 `TauCeti.contMDiff_hom_bundle_iff` and `TauCeti.exists_bundleDiffeomorph_iff`, and, for cores,

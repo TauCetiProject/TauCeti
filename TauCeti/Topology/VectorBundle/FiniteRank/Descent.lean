@@ -37,9 +37,10 @@ strictly with pullback:
 * transposition of bundle maps between the duals (`FiniteRankBundleCore.descendMap_dualMap`);
 * tensor products of bundle maps (`FiniteRankBundleCore.descendMap_tensorHom`);
 * every continuous coordinate functor (`FiniteRankBundleCore.descendMap_mapHom`), in particular
-  exterior powers (`FiniteRankBundleCore.descendMap_exteriorPower_map`) and hence determinants:
-  the determinant line `A.det` is the exterior power of `A` in degree `A.rank`
-  (`FiniteRankBundleCore.det_def`), on which a bundle map acts through that exterior power.
+  exterior powers (`FiniteRankBundleCore.descendMap_exteriorPower_map`). Since the determinant
+  line `A.det` is the exterior power of `A` in degree `A.rank` (`FiniteRankBundleCore.det_def`),
+  for bundle maps between cores of equal rank, such as endomorphisms, this degree gives descent
+  of the induced maps on determinant lines.
 
 For the orbit projection of a group action, the fibre maps factor through it exactly when they
 are invariant (`TauCeti.MulAction.factorsThrough_quotientMk_iff`), so these are the descents of
@@ -60,25 +61,6 @@ namespace TauCeti.FiniteRankBundleCore
 
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
   {X Y : Type*} [TopologicalSpace X] [TopologicalSpace Y]
-
-section Injective
-
-/-- Pulling back along a surjective map is injective on bundle maps: a bundle map is determined
-by its fibre maps, and every fibre of the base is a fibre of the pullback. -/
-theorem pullbackMap_injective {p : C(X, Y)} (hp : Surjective p) {A D : FiniteRankBundleCore 𝕜 Y} :
-    Injective fun a : A ⟶ D ↦ pullbackMap a p := by
-  intro a b hab
-  ext1 y
-  obtain ⟨x, rfl⟩ := hp y
-  rw [← fiberMap_pullbackMap a p x, ← fiberMap_pullbackMap b p x]
-  exact congrArg (fun c : A.pullback p ⟶ D.pullback p ↦ c.fiberMap x) hab
-
-/-- The fibre maps of a pulled-back bundle map factor through the base map. -/
-theorem factorsThrough_fiberMap_pullbackMap {A D : FiniteRankBundleCore 𝕜 Y} (b : A ⟶ D)
-    (p : C(X, Y)) : FactorsThrough (pullbackMap b p).fiberMap p := fun x x' h ↦ by
-  rw [fiberMap_pullbackMap, fiberMap_pullbackMap, h]
-
-end Injective
 
 variable {p : C(X, Y)} (hp : IsQuotientMap p) {A D C : FiniteRankBundleCore 𝕜 Y}
 
@@ -259,12 +241,16 @@ theorem descendMap_mapHom :
 
 end CoordinateFunctor
 
-/-- Descent commutes with exterior powers of bundle maps. In degree `A.rank` this is descent of the
-action of `a` on the determinant line `A.det` (`FiniteRankBundleCore.det_def`). -/
+/-- Descent commutes with exterior powers of bundle maps. In degree `A.rank` the source is the
+determinant line `A.det` (`FiniteRankBundleCore.det_def`), so when `D.rank = A.rank`, for instance
+for endomorphisms, this is descent of the induced map between determinant lines. -/
 theorem descendMap_exteriorPower_map (j : ℕ) :
     descendMap (A := (exteriorPower 𝕜 Y j).obj A) (D := (exteriorPower 𝕜 Y j).obj D) hp
-        ((exteriorPower 𝕜 X j).map a) (factorsThrough_fiberMap_mapHom _ ha) =
-      (exteriorPower 𝕜 Y j).map (descendMap hp a ha) :=
-  descendMap_mapHom hp a ha _
+        ((exteriorPower 𝕜 X j).map a) (fun x x' h ↦ (fiberMap_exteriorPower_map j a x).trans <|
+          (congrArg (·.exteriorPowerCoords j) (ha h)).trans
+            (fiberMap_exteriorPower_map j a x').symm) =
+      (exteriorPower 𝕜 Y j).map (descendMap hp a ha) := by
+  refine ((eq_descendMap_iff hp _ _).2 ?_).symm
+  rw [pullbackMap_exteriorPower_map, pullbackMap_descendMap]
 
 end TauCeti.FiniteRankBundleCore

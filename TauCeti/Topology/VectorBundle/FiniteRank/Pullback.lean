@@ -19,7 +19,8 @@ construction does not retain the old base as a chart index type. This matters wh
 presenting bundles in the universe of their base.
 
 `FiniteRankBundleCore.pullbackFunctor` pulls back both bundles and continuous linear
-bundle maps, and preserves addition. Identity and composition of base maps give
+bundle maps, and preserves addition. Pulling back along a surjection is injective on bundle maps
+(`pullbackMap_injective`). Identity and composition of base maps give
 strict equalities of functors, not just equality of bundle classes, and `pullbackRankClass`
 gives the induced contravariant action on isomorphism classes of fixed rank. Pullback is also
 strictly compatible with trivial cores, constant maps, constant intertwining morphisms and
@@ -195,6 +196,21 @@ theorem bijective_fiberMap_pullbackMap {A D : FiniteRankBundleCore 𝕜 Y} (a : 
     (hbij : ∀ y, Function.Bijective (a.fiberMap y)) (f : C(X, Y)) (x : X) :
     Function.Bijective ((pullbackMap a f).fiberMap x) := by
   simpa only [fiberMap_pullbackMap] using hbij (f x)
+
+/-- Pulling back along a surjective map is injective on bundle maps: a bundle map is determined
+by its fibre maps, and every fibre of the base is a fibre of the pullback. -/
+theorem pullbackMap_injective {f : C(X, Y)} (hf : Function.Surjective f)
+    {A D : FiniteRankBundleCore 𝕜 Y} : Function.Injective fun a : A ⟶ D ↦ pullbackMap a f := by
+  intro a b hab
+  ext1 y
+  obtain ⟨x, rfl⟩ := hf y
+  rw [← fiberMap_pullbackMap a f x, ← fiberMap_pullbackMap b f x]
+  exact congrArg (fun c : A.pullback f ⟶ D.pullback f ↦ c.fiberMap x) hab
+
+/-- The fibre maps of a pulled-back bundle map factor through the base map. -/
+theorem factorsThrough_fiberMap_pullbackMap {A D : FiniteRankBundleCore 𝕜 Y} (a : A ⟶ D)
+    (f : C(X, Y)) : Function.FactorsThrough (pullbackMap a f).fiberMap f := fun x x' h ↦ by
+  rw [fiberMap_pullbackMap, fiberMap_pullbackMap, h]
 
 /-- Expressing a fibre operator in pulled-back charts `i` and `j` at `x` evaluates the expression
 in the original charts `f i` and `f j` at `f x`. -/
