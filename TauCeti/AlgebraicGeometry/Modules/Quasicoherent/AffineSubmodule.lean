@@ -288,8 +288,15 @@ instance : Mono D.ι :=
   SheafOfModules.Submodule.instMonoι D.submoduleSheaf
 
 /-- The inclusion of the submodule sends its sections over `W` into `D.sections W`. -/
+@[simp]
 theorem ι_app_mem (W : X.Opens) (s : Γ(D.sheaf, W)) : D.ι.app W s ∈ D.sections W :=
   D.submoduleSheaf.toSubmodule.ι_app_mem (op W) s
+
+/-- On an affine open the inclusion sends sections into the given submodule. -/
+@[simp]
+theorem ι_app_mem_submodule (U : X.affineOpens) (s : Γ(D.sheaf, U)) :
+    D.ι.app U s ∈ D.submodule U :=
+  (D.sections_eq U).le (D.ι_app_mem U s)
 
 /-- A section of `M` lying in `D.sections W`, as a section of the submodule over `W`. -/
 def sectionMk {W : X.Opens} (s : Γ(M, W)) (hs : s ∈ D.sections W) : Γ(D.sheaf, W) :=
@@ -335,6 +342,12 @@ theorem coe_sectionsEquiv_apply (U : X.affineOpens) (s : Γ(D.sheaf, U)) :
     (D.sectionsEquiv U s : Γ(M, U)) = D.ι.app U s :=
   (rfl)
 
+/-- Including the section corresponding to an element of `D.submodule U` recovers that element. -/
+@[simp]
+theorem ι_app_sectionsEquiv_symm_apply (U : X.affineOpens) (s : D.submodule U) :
+    D.ι.app U ((D.sectionsEquiv U).symm s) = (s : Γ(M, U)) := by
+  rw [← D.coe_sectionsEquiv_apply, LinearEquiv.apply_symm_apply]
+
 /-- **The submodule determined by `D` is quasi-coherent**: over a basic open `D(f)` of an affine
 open `U`, its sections are the localization at `f` of its sections over `U`, because the given
 submodule over `D(f)` is spanned by the restrictions of the given submodule over `U` and
@@ -346,8 +359,7 @@ instance isQuasicoherent_sheaf : D.sheaf.IsQuasicoherent := by
   refine .mk_of_addCommGroup (D.sheaf.isUnit_algebraMap_end_basicOpen f) (fun y ↦ ?_)
     fun x hx ↦ ?_
   · -- a section of the submodule over `D(f)` is a fraction `m / f ^ n` with `m` over `U`
-    have hy : D.ι.app _ y ∈ D.submodule ⟨X.basicOpen f, U.property.basicOpen f⟩ :=
-      (D.sections_eq ⟨X.basicOpen f, hU.basicOpen f⟩).le (D.ι_app_mem _ y)
+    have hy := D.ι_app_mem_submodule ⟨X.basicOpen f, U.property.basicOpen f⟩ y
     obtain ⟨m, hm, n, hmn⟩ := (D.mem_submodule_basicOpen_iff U f).1 hy
     refine ⟨n, D.sectionMk m ((D.sections_eq U).ge hm), D.ι_app_injective _ ?_⟩
     simp only [Scheme.Modules.basicOpenRestrict_apply, D.sheaf.basicOpen_smul_def,
@@ -464,7 +476,7 @@ theorem isZero_sheaf_of_bot (h₀ : ∀ W, U.submodule W = ⊥) : IsZero U.sheaf
   refine hom_ext_of_isAffineOpen fun W hW ↦ ?_
   ext s
   rw [Hom.zero_app, AddCommGrpCat.zero_apply]
-  have hs := (U.sections_eq ⟨W, hW⟩).le (U.ι_app_mem W s)
+  have hs := U.ι_app_mem_submodule ⟨W, hW⟩ s
   rwa [h₀, Submodule.mem_bot] at hs
 
 end Quotient
@@ -554,8 +566,7 @@ def sectionsSubquotientEquiv (W : X.affineOpens) :
       rw [Submodule.map_equiv_eq_comap_symm]
       ext s
       simp only [submodule_submoduleOf, Submodule.mem_comap, LinearEquiv.coe_toLinearMap,
-        Hom.appₗ_apply, ← V.coe_sectionsEquiv_apply, LinearEquiv.apply_symm_apply,
-        Submodule.mem_submoduleOf])
+        Hom.appₗ_apply, ι_app_sectionsEquiv_symm_apply, Submodule.mem_submoduleOf])
 
 /-- In the subquotient coordinates the projection takes a section to its class. -/
 @[simp] theorem sectionsSubquotientEquiv_π_app (W : X.affineOpens) (s : Γ(V.sheaf, W)) :
