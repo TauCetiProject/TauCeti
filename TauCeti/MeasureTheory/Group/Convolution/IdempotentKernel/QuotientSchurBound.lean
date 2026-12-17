@@ -36,6 +36,9 @@ products `ψ (a⁻¹ * b) / ψ 1 * ∫ ‖F‖² ∂ν` in `L²(ν)`, and Schur'
 
 * `TauCeti.IsIdempotentKernel.integral_cutoffMeasure_inner_mul_right_eq`: the inner products of the
   right translates of `F` in `L²(ν)`.
+* `TauCeti.IsIdempotentKernel.lintegral_eNorm_sq_integral_cutoffMeasure_inner_mul_right`: the
+  `L²(G)` norm squared of the matrix coefficient `g ↦ ∫ ⟪F y, F (y * g)⟫ ∂ν` is
+  `‖ψ 1‖⁻¹ * (∫⁻ ‖F‖ₑ² ∂ν)²`.
 * `TauCeti.IsIdempotentKernel.lintegral_cutoffMeasure_eNorm_sq_le`: Schur's bound in `L²(H \ G)`.
 
 ## References
@@ -49,8 +52,12 @@ products `ψ (a⁻¹ * b) / ψ 1 * ∫ ‖F‖² ∂ν` in `L²(ν)`, and Schur'
   `New.IsBoundedMeasurable.integral_inner_convolve`; `integral_cutoffMeasure_inner_mul_right_eq`
   adapts `New.IsBoundedMeasurable.integral_inner_translate` (its minimality step is
   `TauCeti.IsIdempotentKernel.eq_div_mul_of_integral_mul_eq` here, and the continuity of the
-  autocorrelation is `TauCeti.continuous_of_eq_integral_mul`); the main theorem follows the pairing
-  argument of `New.IsBoundedMeasurable.lintegral_sq_convolve_convolve_le`.
+  autocorrelation is `TauCeti.continuous_integral_smul_apply_mul`); the main theorem follows the
+  pairing argument of `New.IsBoundedMeasurable.lintegral_sq_convolve_convolve_le`.
+  `TauCeti.IsIdempotentKernel.lintegral_eNorm_sq_integral_cutoffMeasure_inner_mul_right` adapts
+  `New.IsBesselFunction.lintegral_enorm_sq_integral_inner_translate` in
+  `grh/src/New/Spanning/Bessel/SchurBound.lean` (revision `72fead1`), generalized from the
+  discrete-series kernel to any idempotent kernel `ψ`.
 -/
 
 public section
@@ -186,10 +193,12 @@ theorem integral_cutoffMeasure_inner_mul_right_eq (hψ : IsIdempotentKernel ψ �
     rw [← integral_inv_eq_self, ← Complex.conj_conj (k g), ← hkinv, hR, ← integral_conj]
     refine integral_congr_ae (Eventually.of_forall fun t => ?_)
     simp only [e, map_mul, ← hkinv, mul_inv_rev, inv_inv, hψ.apply_inv]
-  have hkc : Continuous k := continuous_of_eq_integral_mul he.integrable
-    (StronglyMeasurable.integral_prod_right' (f := fun p : G × G => ⟪F p.2, F (p.2 * p.1)⟫_ℂ)
+  have hkc : Continuous k := (continuous_integral_smul_apply_mul he.integrable
+    (memLp_top_of_bound (StronglyMeasurable.integral_prod_right'
+      (f := fun p : G × G => ⟪F p.2, F (p.2 * p.1)⟫_ℂ)
       ((hF.comp_measurable measurable_snd).inner
-        (hF.comp_measurable (measurable_snd.mul measurable_fst)))) hkb hR
+        (hF.comp_measurable (measurable_snd.mul measurable_fst)))).aestronglyMeasurable
+      _ (ae_of_all _ hkb))).congr fun g => (hR g).symm
   have he1 : e 1 = ψ 1 := by
     simpa only [e, inv_one] using (hψ.apply_inv 1).symm
   have hk1 : k 1 = ((∫ y, ‖F y‖ ^ 2 ∂ρ.cutoffMeasure μ : ℝ) : ℂ) := by
@@ -197,6 +206,39 @@ theorem integral_cutoffMeasure_inner_mul_right_eq (hψ : IsIdempotentKernel ψ �
     simp [hk, inner_self_eq_norm_sq_to_K]
   rw [shift, he.eq_div_mul_of_integral_mul_eq hkc hkb hL hR, he1, hk1]
   simp only [e, hψ.apply_inv, Complex.conj_conj]
+
+omit [SFinite μ] [CompleteSpace E] in
+/-- **The squared `L²(G)` norm of the matrix coefficient of `F` in `L²(H \ G)`.** Under the
+hypotheses of `TauCeti.IsIdempotentKernel.integral_cutoffMeasure_inner_mul_right_eq`,
+`∫⁻ g, ‖∫ y, ⟪F y, F (y * g)⟫ ∂ν‖ₑ² ∂μ = ‖ψ 1‖⁻¹ * (∫⁻ y, ‖F y‖ₑ² ∂ν)²`. -/
+theorem lintegral_eNorm_sq_integral_cutoffMeasure_inner_mul_right (hψ : IsIdempotentKernel ψ μ)
+    {C : ℝ} (hFb : ∀ y, ‖F y‖ ≤ C) (hFψ : ∀ y, ∫ a, ψ a⁻¹ • F (y * a) ∂μ = F y) :
+    ∫⁻ g, ‖∫ y, ⟪F y, F (y * g)⟫_ℂ ∂ρ.cutoffMeasure μ‖ₑ ^ 2 ∂μ =
+      ENNReal.ofReal ‖ψ 1‖⁻¹ * (∫⁻ y, ‖F y‖ₑ ^ 2 ∂ρ.cutoffMeasure μ) ^ 2 := by
+  by_cases hE : CompleteSpace E
+  swap
+  · have hF0 : ∀ y, F y = 0 := fun y => by rw [← hFψ y, integral_of_not_completeSpace hE]
+    simp [hF0]
+  set ν := ρ.cutoffMeasure μ
+  have hF2 : MemLp F 2 ν :=
+    (memLp_one_iff_integrable.2 hFν).of_le_of_le
+      (memLp_top_of_bound hFν.1 C (ae_of_all _ hFb)) one_ne_zero one_le_two le_top
+  have hψ1 : 0 < ‖ψ 1‖ := norm_pos_iff.2 hψ.apply_one_ne_zero
+  have hcoeff (g : G) : ∫ y, ⟪F y, F (y * g)⟫_ℂ ∂ν =
+      ψ g * ((ψ 1)⁻¹ * ((∫ y, ‖F y‖ ^ 2 ∂ν : ℝ) : ℂ)) := by
+    simpa only [mul_one, inv_one, one_mul, div_eq_mul_inv, mul_assoc] using
+      integral_cutoffMeasure_inner_mul_right_eq hc hF hFν hFc hψ hFb hFψ 1 g
+  simp_rw [hcoeff, eNorm_mul, mul_pow]
+  rw [lintegral_mul_const' _ _
+      (ENNReal.mul_ne_top (ENNReal.pow_ne_top eNorm_ne_top) (ENNReal.pow_ne_top eNorm_ne_top)),
+    ← hψ.memLp_two.ofReal_integral_norm_sq_eq_lintegral_enorm,
+    ← hψ.norm_apply_one_eq_integral_norm_sq,
+    ← hF2.ofReal_integral_norm_sq_eq_lintegral_enorm, ← mul_assoc,
+    ← ofReal_norm, ← ofReal_norm, norm_inv,
+    Complex.norm_of_nonneg (integral_nonneg fun _ => sq_nonneg _),
+    ← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_mul (by positivity)]
+  congr 2
+  field_simp [hψ1.ne']
 
 omit [IsLocallyFiniteMeasure μ] [μ.InnerRegularCompactLTTop] in
 /-- For `w a` in `L²(ν)` representing `F (· * a)` with `⟪w a, w b⟫ = ψ (a⁻¹ * b) / ψ 1 * q`, the
