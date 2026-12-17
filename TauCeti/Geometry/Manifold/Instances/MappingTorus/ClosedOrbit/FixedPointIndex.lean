@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Singular.LocalHomology.FixedPointIndex.Zeta
+public import TauCeti.AlgebraicTopology.Singular.LefschetzNumber.Hopf
 public import TauCeti.Geometry.Manifold.Instances.MappingTorus.ClosedOrbit.Lefschetz
 public import TauCeti.Geometry.Manifold.Instances.MappingTorus.ClosedOrbit.Perturbation
 import TauCeti.Dynamics.PeriodicPts.Finite
@@ -69,16 +69,22 @@ kernel, the image of the fibre `H₁(M; ℤ) / (1 - φ_*)`: torsion classes, and
 
 The fixed-point index zeta function `ContinuousMap.fixedPointIndexZeta` is defined for every
 continuous map and needs no product over primitive periodic orbits, so it is the extension of the
-dynamical zeta function to degenerate maps. No Lefschetz fixed-point theorem is used: that theorem
-would identify `i(fⁿ)` with the Lefschetz number `L(fⁿ)`, and so the fixed-point index zeta
-function with the Lefschetz zeta function `ContinuousMap.lefschetzZeta`
-(`TauCeti.SmoothMappingTorus.mapRingHom_orbitZeta_eq_ofPowerSeries_lefschetzZeta_iff`).
+dynamical zeta function to degenerate maps. The Lefschetz–Hopf theorem identifies `i(fⁿ)` with
+the Lefschetz number `L(fⁿ)`, and so the fixed-point index zeta function with the Lefschetz zeta
+function `ContinuousMap.lefschetzZeta`
+(`ContinuousMap.fixedPointIndexZeta_eq_lefschetzZeta`). So the specialized orbit zeta function of
+a perturbation with nondegenerate periodic points is the Lefschetz zeta function of the
+unperturbed map
+(`TauCeti.SmoothMappingTorus.mapRingHom_orbitZeta_eq_ofPowerSeries_lefschetzZeta`), even when
+that map is degenerate.
 
 ## Main results
 
 * `TauCeti.SmoothMappingTorus.mapRingHom_orbitZeta_eq_ofPowerSeries_fixedPointIndexZeta`: the
   specialized orbit zeta function of a perturbation with nondegenerate periodic points is the
   fixed-point index zeta function of the unperturbed map.
+* `TauCeti.SmoothMappingTorus.mapRingHom_orbitZeta_eq_ofPowerSeries_lefschetzZeta`: it is the
+  Lefschetz zeta function of the unperturbed map.
 * `TauCeti.SmoothMappingTorus.`
   `mapRingHom_orbitZeta_sub_ofPowerSeries_fixedPointIndexZeta_mem_periodFiltration`: the same
   below a period cutoff, for a perturbation that is nondegenerate up to the cutoff.
@@ -162,6 +168,29 @@ theorem mapRingHom_orbitZeta_eq_ofPowerSeries_fixedPointIndexZeta
     (hnd n).isNondegenerateFixedPt hn le_rfl hy]
   -- The iterate `⇑⟨ψ, _⟩^[n]` of the bundled map is `(⇑ψ)^[n]`.
   simp only [ContinuousMap.coe_mk]
+
+include hxd hd hmin hrep in
+/-- **The orbit zeta function of a nondegenerate perturbation is the Lefschetz zeta function.** Let
+`ψ` be a diffeomorphism of a compact boundaryless manifold all of whose iterates have only
+nondegenerate fixed points, homotopic to a continuous map `f`, and let `x i` be points of least
+periods `d i > 0` such that every periodic point of `ψ` lies on the orbit of exactly one `x i`. Over
+a field `k` of characteristic zero, the pushforward along the integral time period of the orbit
+zeta function of the periodic orbits of `ψ` is the image at `t = e^1` of the Lefschetz zeta
+function `exp (∑_{n ≥ 1} L(fⁿ) tⁿ / n)` of `f`, the homological zeta function. For a surface
+diffeomorphism `f` of degree one acting by `P` on `H₁`, the Lefschetz zeta function is
+`det (1 - t P) / (1 - t) ^ 2`
+(`TauCeti.HomologicalOrientation.lefschetzZeta_eq_reverse_charpoly_mul_inv_of_degree_eq_one`). -/
+theorem mapRingHom_orbitZeta_eq_ofPowerSeries_lefschetzZeta
+    (hnd : ∀ N, IsNondegenerateUpToPeriod I ψ N)
+    {f : C(M, M)} (hf : (⟨ψ, ψ.continuous⟩ : C(M, M)).Homotopic f) :
+    mapRingHom (RingHom.id k) (intTimePeriodHom ψ) (exists_period_rescale_intTimePeriodHom ψ)
+        (orbitZeta k (timePeriodHom ψ) (fun i ↦ closedOrbitHomologyClass (hxd i))
+          (fun i n ↦ SignType.sign (LinearMap.det (LinearMap.id -
+            fixedPointDerivative I (⇑ψ)^[d i * n] ⟨x i, ((hxd i).mul_const n).eq⟩)))) =
+      ofPowerSeries (1 : ℤ) (by simp) (f.lefschetzZeta k) := by
+  have := IsEuclideanNeighborhoodRetract.of_isManifold (M := M) I
+  rw [mapRingHom_orbitZeta_eq_ofPowerSeries_fixedPointIndexZeta hxd hd hmin hrep k hnd hf,
+    f.fixedPointIndexZeta_eq_lefschetzZeta]
 
 include hxd hd hmin hrep in
 /-- **The orbit zeta function of a perturbation that is nondegenerate up to a cutoff.** Let `ψ` be
