@@ -118,7 +118,8 @@ private noncomputable def signExp (cs : CoxeterSystem M W) (u w : W) : ℕ :=
 termination_by cs.length w
 decreasing_by
   · omega
-  · exact isLeftDescent_leftDescent hw
+  · have := cs.isLeftDescent_iff.mp (isLeftDescent_leftDescent hw)
+    omega
 
 private theorem signExp_simple_mul_leftDescent (hw : w ≠ 1) :
     signExp cs (s (leftDescent cs hw) * w) w = 0 := by
@@ -131,7 +132,7 @@ private theorem signExp_of_ne (hw : w ≠ 1) (hlen : ℓ u + 1 = ℓ w)
   rw [signExp, dite_eq_right hw, dite_eq_left ⟨hlen, hne⟩]
 
 /-- The exponents `σ` have an odd sum over every square with top `w`. -/
-private def IsOddAt (cs : CoxeterSystem M W) (σ : W → W → ℕ) (w : W) : Prop :=
+private abbrev IsOddAt (cs : CoxeterSystem M W) (σ : W → W → ℕ) (w : W) : Prop :=
   ∀ ⦃u v₁ v₂ : W⦄, cs.MinimalCosetRepCovBy ∅ u v₁ → cs.MinimalCosetRepCovBy ∅ v₁ w →
     cs.MinimalCosetRepCovBy ∅ u v₂ → cs.MinimalCosetRepCovBy ∅ v₂ w → v₁ ≠ v₂ →
     (σ u v₁ + σ v₁ w + (σ u v₂ + σ v₂ w)) % 2 = 1
