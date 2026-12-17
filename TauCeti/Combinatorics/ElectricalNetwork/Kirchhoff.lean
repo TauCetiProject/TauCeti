@@ -58,7 +58,7 @@ variable {V : Type*} [Fintype V] [DecidableEq V] (N : ElectricalNetwork V)
 @[simp]
 theorem moorePenroseInverse_laplacian_mulVec_one :
     N.laplacian.moorePenroseInverse *ᵥ 1 = 0 :=
-  moorePenroseInverse_mulVec_eq_zero <| by
+  moorePenroseInverse_mulVec_eq_zero_iff.mpr <| by
     rw [conjTranspose_eq_transpose_of_trivial, N.isSymm_laplacian.eq, laplacian_mulVec_one]
 
 /-- **Effective resistance through the Laplacian pseudoinverse**: on a preconnected network the

@@ -37,7 +37,7 @@ inverse-Wishart matrix.
 * `Matrix.mul_moorePenroseInverse_mul_self`, `Matrix.moorePenroseInverse_mul_self_mul`,
   `Matrix.isHermitian_mul_moorePenroseInverse`, `Matrix.isHermitian_moorePenroseInverse_mul`:
   the four Penrose equations.
-* `Matrix.moorePenroseInverse_mulVec_eq_zero`: `A⁺ v = 0` whenever `Aᴴ v = 0`.
+* `Matrix.moorePenroseInverse_mulVec_eq_zero_iff`: `A⁺ v = 0` iff `Aᴴ v = 0`.
 * `Matrix.eq_moorePenroseInverse_of_penrose`: the Penrose equations characterize it.
 * `Matrix.moorePenroseInverse_moorePenroseInverse`, `Matrix.moorePenroseInverse_conjTranspose`
   and `Matrix.moorePenroseInverse_eq_inv`: it is involutive, commutes with the conjugate
@@ -113,14 +113,13 @@ theorem isHermitian_moorePenroseInverse_mul (A : Matrix m n 𝕜) :
   rw [← isSymmetric_toEuclideanLin_iff, toLpLin_mul_same]
   exact (isMoorePenroseInverse_toEuclideanLin_moorePenroseInverse A).isSymmetric_comp'
 
-/-- The Moore–Penrose inverse kills the kernel of the conjugate transpose: if `Aᴴ v = 0` then
-`A⁺ v = 0`. -/
-theorem moorePenroseInverse_mulVec_eq_zero {A : Matrix m n 𝕜} {v : m → 𝕜} (h : Aᴴ *ᵥ v = 0) :
-    A.moorePenroseInverse *ᵥ v = 0 := by
-  -- `A⁺ = A⁺ (A A⁺) = A⁺ (A A⁺)ᴴ = A⁺ A⁺ᴴ Aᴴ`, and `Aᴴ v = 0`.
-  rw [← moorePenroseInverse_mul_self_mul, Matrix.mul_assoc,
-    ← (isHermitian_mul_moorePenroseInverse A).eq, conjTranspose_mul, ← mulVec_mulVec,
-    ← mulVec_mulVec, h, mulVec_zero, mulVec_zero]
+/-- The kernel of `A⁺` is the kernel of the conjugate transpose: `A⁺ v = 0` iff `Aᴴ v = 0`.
+This is `LinearMap.moorePenroseInverse_apply_eq_zero_iff` read through `Matrix.toEuclideanLin`. -/
+theorem moorePenroseInverse_mulVec_eq_zero_iff {A : Matrix m n 𝕜} {v : m → 𝕜} :
+    A.moorePenroseInverse *ᵥ v = 0 ↔ Aᴴ *ᵥ v = 0 := by
+  have h := (toEuclideanLin A).moorePenroseInverse_apply_eq_zero_iff (y := WithLp.toLp 2 v)
+  simpa only [← toEuclideanLin_moorePenroseInverse, ← toEuclideanLin_conjTranspose_eq_adjoint,
+    toLpLin_apply, WithLp.ofLp_toLp, WithLp.toLp_eq_zero] using h
 
 /-- **The Penrose equations characterize the Moore–Penrose inverse**: a matrix `D` with
 `A D A = A`, `D A D = D` and `A D`, `D A` Hermitian is `A⁺`. -/
