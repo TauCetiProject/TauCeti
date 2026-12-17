@@ -97,8 +97,7 @@ private theorem twoSidedTranslation_left :
   let d := TensorProduct.map (LinearMap.id : P →ₗ[R] P) (φ₁ : P →ₐ[R] B).toLinearMap
   have ha (p : P) : a.ofConv p = 1 ⊗ₜ[R] φ₁ (antipode R p) := by
     simp only [a, WithConv.algHom_inv_def, ofConv_toConv, AlgHom.antipodeComp_apply,
-      mapDomain_apply, AlgHom.comp_apply, includeRight_apply]
-    rfl
+      mapDomain_apply, AlgHom.comp_apply, coe_toAlgHom, includeRight_apply]
   have h :
       ((Algebra.TensorProduct.lmul' R).comp
         (Algebra.TensorProduct.map a.ofConv t.ofConv)).toLinearMap =
@@ -111,8 +110,8 @@ private theorem twoSidedTranslation_left :
   rw [← Comodule.toLinearMap_leftRegularCoactAlgHom]
   refine LinearMap.ext fun p ↦ ?_
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    Comodule.toLinearMap_leftRegularCoactAlgHom, Comodule.leftRegularCoact_apply]
-  rfl
+    Comodule.toLinearMap_leftRegularCoactAlgHom, Comodule.leftRegularCoact_apply, d,
+    LinearMap.map_lTensor]
 
 /-- Multiplication of the outer tensor factors implements the coalgebra map
 `p ⊗ q ↦ φ₁ p * φ₂ q` on the two acting factors. -/
@@ -137,15 +136,7 @@ private theorem twoSidedTranslation_tensor :
       LinearMap.mul' R (P ⊗[R] B) ∘ₗ TensorProduct.map d b.ofConv.toLinearMap =
         TensorProduct.map LinearMap.id m.toLinearMap ∘ₗ
           (TensorProduct.assoc R P P P).toLinearMap := by
-    refine TensorProduct.ext' fun z q ↦ ?_
-    suffices hq :
-        (LinearMap.mul' R (P ⊗[R] B) ∘ₗ TensorProduct.map d b.ofConv.toLinearMap) ∘ₗ
-            (TensorProduct.mk R (P ⊗[R] P) P).flip q =
-          (TensorProduct.map LinearMap.id m.toLinearMap ∘ₗ
-            (TensorProduct.assoc R P P P).toLinearMap) ∘ₗ
-              (TensorProduct.mk R (P ⊗[R] P) P).flip q from
-      LinearMap.congr_fun hq z
-    refine TensorProduct.ext' fun p r ↦ ?_
+    refine TensorProduct.ext_threefold fun p r q ↦ ?_
     simp [d, hb, hm, Algebra.TensorProduct.tmul_mul_tmul]
   rw [twoSidedTranslation_left φ₁]
   refine TensorProduct.ext' fun p q ↦ ?_
@@ -204,7 +195,7 @@ theorem twoSidedTranslationComoduleAlgebra_coactAlgHom :
     twoSidedTranslationComoduleAlgebra_coact_apply]
 
 /-- A function fixed by the translation coaction has equal values at translated points. -/
-theorem twoSidedTranslation_apply_eq_of_coact_eq {f : P}
+theorem twoSidedTranslation_apply_eq_of_coact_eq_tmul_one {f : P}
     (hf : twoSidedTranslationCoactAlgHom φ₁ φ₂ f = f ⊗ₜ[R] 1)
     {A : Type x} [CommSemiring A] [Algebra R A]
     (t : WithConv (P →ₐ[R] A)) (g : WithConv (B →ₐ[R] A)) :
@@ -220,7 +211,7 @@ theorem twoSidedTranslationCoactAlgHom_eq_tmul_one_iff {f : P} :
       ∀ (A : Type (max v w)) [CommSemiring A] [Algebra R A]
         (t : WithConv (P →ₐ[R] A)) (g : WithConv (B →ₐ[R] A)),
         ((mapDomain φ₁ g)⁻¹ * t * mapDomain φ₂ g).ofConv f = t.ofConv f := by
-  refine ⟨fun hf _ _ _ t g ↦ twoSidedTranslation_apply_eq_of_coact_eq φ₁ φ₂ hf t g, ?_⟩
+  refine ⟨fun hf _ _ _ t g ↦ twoSidedTranslation_apply_eq_of_coact_eq_tmul_one φ₁ φ₂ hf t g, ?_⟩
   intro h
   have hp := h (P ⊗[R] B) (toConv includeLeft) (toConv includeRight)
   rw [← ofConv_toConv (twoSidedTranslationCoactAlgHom φ₁ φ₂),

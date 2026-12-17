@@ -165,7 +165,7 @@ theorem conjugationInvariants_apply_conj {f : H} (hf : f ∈ conjugationInvarian
     {A : Type w} [CommSemiring A] [Algebra R A] (g x : WithConv (H →ₐ[R] A)) :
     (g * x * g⁻¹).ofConv f = x.ofConv f := by
   simpa only [BialgHom.mapDomain_id, MonoidHom.id_apply, inv_inv] using
-    BialgHom.twoSidedTranslation_apply_eq_of_coact_eq
+    BialgHom.twoSidedTranslation_apply_eq_of_coact_eq_tmul_one
       (BialgHom.id R H) (BialgHom.id R H) (mem_conjugationInvariants.mp hf) x g⁻¹
 
 /-- **The quotient map is conjugation invariant on points.** Restricting an `A`-point of `G` to
