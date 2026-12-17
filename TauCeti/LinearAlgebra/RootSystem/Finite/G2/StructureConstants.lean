@@ -5,18 +5,20 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Lie.Chevalley.Basic
+public import Mathlib.LinearAlgebra.RootSystem.Chain
 import TauCeti.LinearAlgebra.RootSystem.Finite.DoubleChain
 import TauCeti.LinearAlgebra.RootSystem.Finite.G2.RootString
 
 /-!
-# Chevalley structure constants in local G₂ configurations
+# Integer structure constants in local G₂ configurations
 
 This file studies integer structure constants in local G₂ configurations of roots `α` and `β`.
 The results apply to any integer table `N` with `|N i j| = p i j + 1` whenever
 `αᵢ + αⱼ` is a root, where `p i j` is `RootPairing.chainBotCoeff`, over a finite crystallographic
 root pairing over a domain of characteristic zero. Every table `c : P.ChevalleyConstants`
-satisfies this hypothesis by `RootPairing.ChevalleyConstants.natAbs_structConst`.
+satisfies this hypothesis by `RootPairing.ChevalleyConstants.natAbs_structConst`, and the pinned
+constants `t.structureConstant ht` of a valid Dynkin type satisfy it by
+`TauCeti.DynkinType.natAbs_structureConstant`.
 
 * `RootPairing.natAbs_of_triple_chain` assumes that `α + β`, `2α + β` and `3α + β` are roots.
   It derives that `3α + 2β` is a root from

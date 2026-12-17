@@ -8,9 +8,9 @@ module
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.RootCollection.Basic
 public import TauCeti.RingTheory.DividedPowers.RootString.G2.Signed
 public import TauCeti.RingTheory.DividedPowers.RootString.G2.ShortPair
-import TauCeti.Algebra.Lie.Chevalley.G2
 import TauCeti.Algebra.Ring.Opposite
 import TauCeti.LinearAlgebra.RootSystem.Finite.G2.RootString
+import TauCeti.LinearAlgebra.RootSystem.Finite.G2.StructureConstants
 
 /-!
 # Collection of Chevalley root divided powers in G₂ configurations

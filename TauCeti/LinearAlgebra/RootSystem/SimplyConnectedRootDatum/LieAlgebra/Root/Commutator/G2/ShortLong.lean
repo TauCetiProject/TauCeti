@@ -20,7 +20,7 @@ The divisions by two and three are exact in ℤ, before passing to the value rin
 The formulas on Kostant-stable lattices therefore include characteristics two and three.
 All four integer coefficients are units by `RootPairing.g2_short_long_coefficients_isUnit`,
 whose hypothesis on the table holds for `t.structureConstant ht` by
-`structureConstant_eq_natCast_or_eq_neg_natCast`.
+`TauCeti.DynkinType.natAbs_structureConstant`.
 
 The short–long element commutator has factors in increasing root height at α + β, 2α + β,
 3α + β and 3α + 2β. Moving the long-root factor in the collection identity to the right
