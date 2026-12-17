@@ -45,7 +45,7 @@ Conley–Zehnder difference
 
 * **Locally admissible shifts.** By compactness there is `δ > 0` such that near every parameter
   `p` some shift `c ∈ (0, 1)` keeps `A_μ - c ι` invertible for all `μ` within `δ` of `p`
-  (`ContinuousLinearMap.exists_pos_forall_exists_mem_Ioo_isInvertible_ofReal_smul_sub`).
+  (`ContinuousLinearMap.exists_pos_exists_forall_mem_Ioo_isInvertible_sub_smul`).
 * **Short intervals.** Over `[p, q]` of length less than `δ`, the spectral flow around the
   rectangle `(ε, μ) ↦ A_μ - ε ι`, `ε ∈ [0, c]`, vanishes, and its top side `A_μ - c ι` is
   invertible. So the spectral flow of `A` over `[p, q]` is the difference of the spectral flows
@@ -268,14 +268,10 @@ private theorem domainSpectralFlow_eq_shiftConleyZehnderIndex_sub (hSc : Continu
   have h₀ (μ : ℝ) :=
     CircleSobolev.exists_isInvertible_smul_inclusion_sub_I_smul_loopOperator 1 (hS μ)
   -- Shifts in `(0, 1)` admissible within a uniform radius `δ` of every parameter.
-  obtain ⟨δ, hδ, hloc⟩ :=
-    ContinuousLinearMap.exists_pos_forall_exists_mem_Ioo_isInvertible_ofReal_smul_sub hι
-      isCompact_Icc hAc.continuousOn (fun μ _ ↦ h₀ μ) (p := 0) (q := 1) zero_lt_one
-  choose! c hc hinv using hloc
-  have hadm {p : ℝ} (hp : p ∈ Icc a b) {μ : ℝ} (hμ : μ ∈ Icc a b) (hμp : dist μ p < δ) :
-      (I • CircleSobolev.loopOperator 1 (S μ) - c p • ι).IsInvertible :=
-    ContinuousLinearMap.isInvertible_sub_comm.1 (by simpa using hinv p hp μ hμ hμp)
-  have hself {μ : ℝ} (hμ : μ ∈ Icc a b) := hadm hμ hμ (by simpa using hδ)
+  obtain ⟨δ, hδ, c, hc, hadm⟩ :=
+    ContinuousLinearMap.exists_pos_exists_forall_mem_Ioo_isInvertible_sub_smul hι isCompact_Icc
+      hAc.continuousOn (fun μ (_ : μ ∈ Icc a b) ↦ h₀ μ) zero_lt_one
+  have hself {μ : ℝ} (hμ : μ ∈ Icc a b) := hadm μ hμ μ hμ (by simpa using hδ)
   -- `Φ μ` is the spectral flow of `A` up to `μ`, followed by the weight shifts at `μ` up to the
   -- admissible shift `c μ`, minus the index of the shifted propagator at `μ`. It does not change
   -- over short intervals.
@@ -288,13 +284,13 @@ private theorem domainSpectralFlow_eq_shiftConleyZehnderIndex_sub (hSc : Continu
     have hq : q ∈ Icc a b := ⟨hap.trans hpq, hqb⟩
     -- The shift `c p` is admissible along `[p, q]`.
     have hpq' : ∀ μ ∈ Icc p q, (I • CircleSobolev.loopOperator 1 (S μ) - c p • ι).IsInvertible :=
-      fun μ hμ ↦ hadm hp (Icc_subset_Icc hap hqb hμ) (by
+      fun μ hμ ↦ hadm p hp μ (Icc_subset_Icc hap hqb hμ) (by
         rw [Real.dist_eq, abs_of_nonneg (by linarith [hμ.1])]
         linarith [hμ.2])
     have hcat := congrArg ((↑) : ℤ → ℝ) (domainSpectralFlow_add_adjacent_intervals hι hap hpq
       hAc.continuousOn (fun μ _ ↦ hsymm μ) fun μ _ ↦ h₀ μ)
     have hshort := congrArg ((↑) : ℤ → ℝ) (domainSpectralFlow_eq_sub_of_forall_isInvertible_sub_smul
-      hι hpq (hc p hp).1.le hAc.continuousOn (fun μ _ ↦ hsymm μ) (fun μ _ ↦ h₀ μ) hpq')
+      hι hpq (hc p hp).1.le hAc.continuousOn (fun μ _ ↦ hsymm μ) hpq')
     have hvq := domainSpectralFlow_sub_domainSpectralFlow_eq_shiftConleyZehnderIndex_sub (hS q)
       (hc p hp).1.le (hc q hq).1.le (hpq' q ⟨hpq, le_rfl⟩) (hself hq)
     have hcz := shiftConleyZehnderIndex_eq_of_forall_isInvertible hSc hS hpq hpq'

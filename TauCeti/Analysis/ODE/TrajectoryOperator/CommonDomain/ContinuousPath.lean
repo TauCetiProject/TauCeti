@@ -64,7 +64,8 @@ times and shifts. These indices are
 On the other side, over `[p, q]` with such a shift `c ≥ 0`, the spectral flow around the rectangle
 `(ε, μ) ↦ A μ - ε ι`, `ε ∈ [0, c]`, vanishes and its top side is invertible
 (`TauCeti.domainSpectralFlow_eq_sub_of_forall_isInvertible_sub_smul`).
-Admissible shifts exist near every time, within a uniform radius `δ`, so
+Admissible shifts exist near every time, within a uniform radius `δ`
+(`ContinuousLinearMap.exists_pos_exists_forall_mem_Ioo_isInvertible_sub_smul`), so
 `[a, 0; μ, c μ] - SF(A; a, μ) - SF(A μ - · ι; 0, c μ)` is unchanged over intervals of length less
 than `δ`, hence over `[a, b]` (`TauCeti.apply_eq_of_forall_sub_lt`). Its values at `a` and `b`
 give the formula. This adapts the telescoping argument of
@@ -255,22 +256,19 @@ private theorem segmentIndex_eq_sub (hι : IsCompactOperator ι) (hA : Continuou
   have hφb : smoothSegmentPath c₁ c₂ b = c₂ := smoothSegmentPath_of_one_le c₁ c₂ hb
   have hab' : a ≤ b := by linarith
   unfold segmentIndex
-  rw [hab]
+  rw [hab, ← Function.comp_def (fun ε ↦ A μ - ε • ι) (smoothSegmentPath c₁ c₂)]
   -- Undo the reparametrization, and split the spectral flow of the shifts from `0` at the smaller
   -- of `c₁` and `c₂`.
+  have hφ := (continuous_smoothSegmentPath c₁ c₂).continuousOn (s := Icc a b)
+  have hsplit {x y : ℝ} (hx : 0 ≤ x) (hxy : x ≤ y) :=
+    domainSpectralFlow_add_adjacent_intervals hι hx hxy hcont.continuousOn (hsymm _) (h₀ _)
   rcases le_total c₁ c₂ with h | h
-  · have key := domainSpectralFlow_comp_of_mapsTo hι hab'
-      (continuous_smoothSegmentPath c₁ c₂).continuousOn hmaps (by rw [hφa, hφb]; exact h)
-      hcont.continuousOn (hsymm _) (h₀ _)
-    rw [hφa, hφb] at key
-    rw [domainSpectralFlow_add_adjacent_intervals hι hc₁ h hcont.continuousOn (hsymm _) (h₀ _)]
-    exact key.trans (by ring)
-  · have key := domainSpectralFlow_comp_of_mapsTo_of_ge hι hab'
-      (continuous_smoothSegmentPath c₁ c₂).continuousOn hmaps (by rw [hφa, hφb]; exact h)
-      hcont.continuousOn (hsymm _) (h₀ _)
-    rw [hφa, hφb] at key
-    rw [domainSpectralFlow_add_adjacent_intervals hι hc₂ h hcont.continuousOn (hsymm _) (h₀ _)]
-    exact key.trans (by ring)
+  · rw [domainSpectralFlow_comp_of_mapsTo hι hab' hφ hmaps (by rwa [hφa, hφb]) hcont.continuousOn
+      (hsymm _) (h₀ _), hφa, hφb, hsplit hc₁ h]
+    ring
+  · rw [domainSpectralFlow_comp_of_mapsTo_of_ge hι hab' hφ hmaps (by rwa [hφa, hφb])
+      hcont.continuousOn (hsymm _) (h₀ _), hφa, hφb, hsplit hc₂ h]
+    ring
 
 /-! ### Short intervals -/
 
@@ -299,7 +297,7 @@ private theorem segmentIndex_sub_sub_eq (hι : IsCompactOperator ι) (hA : Conti
   have hcat := domainSpectralFlow_add_adjacent_intervals hι hap hpq hA.continuousOn
     (fun μ _ ↦ hSymm μ) fun μ _ ↦ h₀ μ
   have hshort := domainSpectralFlow_eq_sub_of_forall_isInvertible_sub_smul hι hpq hc
-    hA.continuousOn (fun μ _ ↦ hSymm μ) (fun μ _ ↦ h₀ μ) hinv
+    hA.continuousOn (fun μ _ ↦ hSymm μ) hinv
   omega
 
 /-! ### The index formula -/
@@ -313,14 +311,10 @@ private theorem segmentIndex_eq_domainSpectralFlow (hι : IsCompactOperator ι) 
     (ha : (A a).IsInvertible) (hb' : (A b).IsInvertible) :
     segmentIndex ι hA a 0 b 0 = domainSpectralFlow ι A a b := by
   -- Shifts in `(0, 1)` admissible within a uniform radius `δ` of every time of `[a, b]`.
-  obtain ⟨δ, hδ, hloc⟩ :=
-    ContinuousLinearMap.exists_pos_forall_exists_mem_Ioo_isInvertible_ofReal_smul_sub hι
-      isCompact_Icc hA.continuousOn (fun μ (_ : μ ∈ Icc a b) ↦ h₀ μ) (p := 0) (q := 1) zero_lt_one
-  choose! c hc hinv using hloc
-  have hadm {p : ℝ} (hp : p ∈ Icc a b) {μ : ℝ} (hμ : μ ∈ Icc a b) (hμp : dist μ p < δ) :
-      (A μ - c p • ι).IsInvertible :=
-    ContinuousLinearMap.isInvertible_sub_comm.1 (by simpa using hinv p hp μ hμ hμp)
-  have hself {μ : ℝ} (hμ : μ ∈ Icc a b) := hadm hμ hμ (by simpa using hδ)
+  obtain ⟨δ, hδ, c, hc, hadm⟩ :=
+    ContinuousLinearMap.exists_pos_exists_forall_mem_Ioo_isInvertible_sub_smul hι isCompact_Icc
+      hA.continuousOn (fun μ (_ : μ ∈ Icc a b) ↦ h₀ μ) zero_lt_one
+  have hself {μ : ℝ} (hμ : μ ∈ Icc a b) := hadm μ hμ μ hμ (by simpa using hδ)
   have ha₀ : (A a - (0 : ℝ) • ι).IsInvertible := by simpa using ha
   have hb₀ : (A b - (0 : ℝ) • ι).IsInvertible := by simpa using hb'
   have hA' : a ∈ Icc a b := ⟨le_rfl, hab⟩
@@ -333,7 +327,7 @@ private theorem segmentIndex_eq_domainSpectralFlow (hι : IsCompactOperator ι) 
       have hq : q ∈ Icc a b := ⟨hap.trans hpq, hqb⟩
       -- The shift `c p` is admissible along `[p, q]`.
       refine (segmentIndex_sub_sub_eq hι hA hSymm h₀ hb hap hpq ha (hc p hp).1.le (hc q hq).1.le
-        (fun μ hμ ↦ hadm hp (Icc_subset_Icc hap hqb hμ) ?_) (hself hq)).symm
+        (fun μ hμ ↦ hadm p hp μ (Icc_subset_Icc hap hqb hμ) ?_) (hself hq)).symm
       rw [Real.dist_eq, abs_of_nonneg (by linarith [hμ.1])]
       linarith [hμ.2]
   -- At the invertible ends the shifts start at an invertible shift.
@@ -376,7 +370,7 @@ theorem index_familyDomainTrajectoryOperator_eq_domainSpectralFlow (hι : IsComp
   -- Localize the index to `[a, b]`, then pass to the segment family with the same limits.
   rw [index_familyDomainTrajectoryOperator_eq_of_ae_eq_IccExtend hι hA hSymm hab hInv hBbot hBtop
       hAL hbot htop hc (AL' := hEm.toLp _) (hEm.coeFn_toLp.trans (.of_eq (funext fun s ↦ by
-        rw [IccExtend_apply, domRestrict_apply]))),
+        rw [IccExtend_apply, domRestrict_apply, Subtype.coe_mk]))),
     index_familyDomainTrajectoryOperator_eq hι (by simpa using hSymm a) ha (by simpa using hSymm b)
       hb' hEm.coeFn_toLp hEbot hEtop hEc (memLp_segmentFamily hA a 0 b 0).coeFn_toLp
       (by simpa using tendsto_segmentFamily_atBot (ι := ι) (A := A) a 0 b 0)

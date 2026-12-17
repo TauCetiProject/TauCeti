@@ -196,15 +196,13 @@ theorem domainSpectralFlow_sub_smul_comp_eq_finsum_sub_finsum (hι : IsCompactOp
       finsum_mem_empty, sub_zero, neg_neg]
 
 /-- **The spectral flow over an interval of invertible shifts.** Let `ι` be compact and `A` a path
-of operators continuous on `[p, q]`, each symmetric through `ι` and with some invertible shift
-`c₀ ι - A μ`. If `A μ - c ι` is invertible for every `μ ∈ [p, q]`, with `c ≥ 0`, the spectral flow
-of `A` from `p` to `q` is the spectral flow of the shifts `ε ↦ A p - ε ι` from `0` to `c` minus
-that of `ε ↦ A q - ε ι`: the spectral flow around the rectangle `(ε, μ) ↦ A μ - ε ι` vanishes,
-and its side at `ε = c` has none. -/
+of operators continuous on `[p, q]`, each symmetric through `ι`. If `A μ - c ι` is invertible for
+every `μ ∈ [p, q]`, with `c ≥ 0`, the spectral flow of `A` from `p` to `q` is the spectral flow of
+the shifts `ε ↦ A p - ε ι` from `0` to `c` minus that of `ε ↦ A q - ε ι`: the spectral flow around
+the rectangle `(ε, μ) ↦ A μ - ε ι` vanishes, and its side at `ε = c` has none. -/
 theorem domainSpectralFlow_eq_sub_of_forall_isInvertible_sub_smul (hι : IsCompactOperator ι)
     {A : ℝ → D →L[ℝ] H} {p q c : ℝ} (hpq : p ≤ q) (hc : 0 ≤ c) (hA : ContinuousOn A (Icc p q))
     (hSymm : ∀ μ ∈ Icc p q, ∀ x y, ⟪A μ x, ι y⟫_ℝ = ⟪ι x, A μ y⟫_ℝ)
-    (h₀ : ∀ μ ∈ Icc p q, ∃ c₀ : ℝ, (c₀ • ι - A μ).IsInvertible)
     (hinv : ∀ μ ∈ Icc p q, (A μ - c • ι).IsInvertible) :
     domainSpectralFlow ι A p q =
       domainSpectralFlow ι (fun ε ↦ A p - ε • ι) 0 c -
@@ -214,8 +212,7 @@ theorem domainSpectralFlow_eq_sub_of_forall_isInvertible_sub_smul (hι : IsCompa
     ((hA.comp continuousOn_snd fun _ (hz : _ ∈ Icc 0 c ×ˢ Icc p q) ↦ hz.2).sub
       (continuousOn_fst.smul continuousOn_const))
     (fun ε _ μ hμ ↦ inner_sub_smul_apply_comm (hSymm μ hμ) ε)
-    (fun ε _ μ hμ ↦ let ⟨_, hc₀⟩ := h₀ μ hμ
-      exists_isInvertible_smul_sub_sub_smul (isInvertible_sub_comm.1 hc₀) ε)
+    (fun ε _ μ hμ ↦ exists_isInvertible_smul_sub_sub_smul (hinv μ hμ) ε)
   have h0 : domainSpectralFlow ι (fun μ ↦ A μ - (0 : ℝ) • ι) p q = domainSpectralFlow ι A p q :=
     domainSpectralFlow_congr fun μ _ ↦ by simp
   beta_reduce at hrect
