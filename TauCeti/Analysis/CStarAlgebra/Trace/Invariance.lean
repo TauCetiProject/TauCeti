@@ -56,9 +56,11 @@ variable {B : Type*} [NonUnitalCStarAlgebra B]
 
 namespace TauCeti
 
-variable [PartialOrder B] [StarOrderedRing B] {τ : B → ℝ≥0∞}
+variable [PartialOrder B] [StarOrderedRing B]
 
 namespace IsTrace
+
+variable {τ : B → ℝ≥0∞}
 
 /-- **Isometric invariance of traces**: `τ(uxu⋆) = τ(x)` for `x ∈ B₊` and every isometry
 `u⋆u = 1` of the forced unitization `B^†`. -/
@@ -85,6 +87,8 @@ theorem map_conjStar_of_mem_unitary (hτ : IsTrace τ) {u : Unitization ℂ B}
   hτ.map_conjStar (Unitary.star_mul_self_of_mem hu) hx
 
 end IsTrace
+
+variable {α : Type*} {τ : B → α}
 
 omit [PartialOrder B] [StarOrderedRing B] in
 /-- **Adjoint invariance of traces**: `τ(f(x⋆x)) = τ(f(xx⋆))` for every real function `f`
