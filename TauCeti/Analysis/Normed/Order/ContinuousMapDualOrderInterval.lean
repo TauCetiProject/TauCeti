@@ -69,9 +69,7 @@ theorem exists_innerProductSpace_factorization
     congr 1
     ext x
     simp [abs_mul_abs_self]
-  let c := ‖T 1‖
-  have hc : 0 ≤ c := norm_nonneg _
-  have hCS (f : C(K, ℝ)) : μ |f| ≤ c * ‖T f‖ := by
+  have hCS (f : C(K, ℝ)) : μ |f| ≤ ‖T 1‖ * ‖T f‖ := by
     have h := real_inner_le_norm (T 1) (T |f|)
     rwa [hinner, one_mul, habs] at h
   exact ⟨Lp ℝ 2 m, inferInstance, inferInstance, inferInstance, T, hinner, hCS⟩
