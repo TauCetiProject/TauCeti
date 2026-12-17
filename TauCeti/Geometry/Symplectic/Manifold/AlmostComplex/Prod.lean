@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Symplectic.Manifold.Prod
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ContMDiff
 public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.ComplexTangentBundle
+public import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.Pullback
 public import TauCeti.Geometry.Symplectic.Manifold.JHolomorphic
 public import TauCeti.Geometry.Symplectic.Standard.Compatible
 import TauCeti.Geometry.Manifold.VectorBundle.Hom.Basic
@@ -683,5 +684,14 @@ theorem isPseudoholomorphic_prod_iff :
     IsPseudoholomorphic j (prod J L) u ↔
       IsPseudoholomorphic j J (Prod.fst ∘ u) ∧ IsPseudoholomorphic j L (Prod.snd ∘ u) := by
   simp only [isPseudoholomorphic_iff, isPseudoholomorphicAt_prod_iff, forall_and]
+
+/-- **The factor swap exchanges the factors of a product structure.** Pulling `L × J` back along
+the swap `P × M → M × P` gives `J × L`. -/
+@[simp]
+theorem pullback_prodComm_prod :
+    (prod L J).pullback (Diffeomorph.prodComm I I' P M ∞) = prod J L := by
+  refine ((eq_pullback_iff_isPseudoholomorphic _ _).2 ?_).symm
+  rw [isPseudoholomorphic_prod_iff, Diffeomorph.coe_prodComm]
+  exact ⟨isPseudoholomorphic_snd_prod, isPseudoholomorphic_fst_prod⟩
 
 end TauCeti.SmoothAlmostComplexStructure

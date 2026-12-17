@@ -38,7 +38,10 @@ identifies the differential operators `Γ(V) → Γ(W)` of order at most `r` wit
 of `Hom(JᵣV, W)` (`TauCeti.differentialOperatorsEquivJetHom`). Smoothness is local: near a point
 `x₀`, the jets of finitely many smooth sections `sₖ` whose jets at `x₀` form a basis of `(JᵣV)_x₀`
 form a local frame of `JᵣV` (`IsLocalFrameOn.exists_of_linearIndependent`), and a smooth section of
-`JᵣV` with coefficients `cₖ` in this frame is sent by `A` to the smooth section `∑ₖ cₖ P sₖ`.
+`JᵣV` with coefficients `cₖ` in this frame is sent by `A` to the smooth section `∑ₖ cₖ P sₖ`. This
+only uses the identity `A_x (jʳs(x)) = (P s)(x)` and the smoothness of the `P s` on an open set, so
+every fibrewise factor through jets of an operator with values smooth on an open set is smooth
+there (`TauCeti.JetBundle.contMDiffOn_hom_of_forall_apply_jet_eq`).
 
 The proof combines two identifications of the same filtration. An operator of order at most `r`
 sends `I_x ^ (r + 1) Γ(V)` into `I_x Γ(W)`, where `I_x` is the ideal of smooth functions vanishing
@@ -66,6 +69,8 @@ at `x`, and the sections of `W` in `I_x Γ(W)` vanish at `x`
 * `TauCeti.mem_differentialOperators_section_iff_exists_linearMap`: for `W` of finite rank, the
   differential operators of order at most `r` are exactly the linear maps that factor at each point
   through a linear map on the fibre of `JᵣV`.
+* `TauCeti.JetBundle.contMDiffOn_hom_of_forall_apply_jet_eq`: a fibrewise factor through jets of
+  an operator whose values are smooth on an open set is a smooth bundle map there.
 * `LinearMap.jetFactorSection`: the jet factors of a differential operator of order at most `r`,
   as a smooth section of `Hom(JᵣV, W)`; it is unique (`LinearMap.eq_jetFactorSection`).
 * `TauCeti.differentialOperatorsEquivJetHom`: for `W` of finite rank, the differential operators
@@ -219,6 +224,40 @@ section Smooth
 variable [∀ x, IsTopologicalAddGroup (W x)] [∀ x, ContinuousSMul ℝ (W x)]
   [ContMDiffVectorBundle ∞ F' W I]
 
+/-- **A fibrewise factor through jets is smooth.** Let `P` assign to every smooth section `s` of
+`V` a section `P s` of `W` which is smooth on an open set `U`, and let `A_x : (JᵣV)_x → W_x` be
+continuous linear maps with `A_x (jʳs(x)) = (P s)(x)` for every `x ∈ U` and every smooth section
+`s`. Then `x ↦ A_x` is a smooth section of the bundle `Hom(JᵣV, W)` over `U`. -/
+theorem JetBundle.contMDiffOn_hom_of_forall_apply_jet_eq {U : Set M} (hU : IsOpen U)
+    {P : Cₛ^∞⟮I; F, V⟯ → Π x, W x}
+    (hP : ∀ s, ContMDiffOn I (I.prod 𝓘(ℝ, F')) ∞ (fun x ↦ TotalSpace.mk' F' x (P s x)) U)
+    {A : Π x, JetBundle I F V r x →L[ℝ] W x}
+    (hA : ∀ x ∈ U, ∀ s : Cₛ^∞⟮I; F, V⟯, A x (jet I F r s x) = P s x) :
+    ContMDiffOn I (I.prod 𝓘(ℝ, SymmetricJet ℝ E F r →L[ℝ] F')) ∞
+      (fun x ↦ TotalSpace.mk' (SymmetricJet ℝ E F r →L[ℝ] F') x (A x)) U := by
+  refine Manifold.contMDiffOn_hom_of_forall_contMDiff le_rfl le_rfl fun j hj x₀ hx₀ ↦ ?_
+  refine ContMDiffAt.contMDiffWithinAt ?_
+  -- The jets at `x₀` of finitely many smooth sections `s k` form a basis of the fibre.
+  let c := (Module.finBasis ℝ (SymmetricJet ℝ E F r)).map
+    ((trivializationAt (SymmetricJet ℝ E F r) (JetBundle I F V r) x₀).linearEquivAt ℝ x₀
+      (FiberBundle.mem_baseSet_trivializationAt' x₀)).symm
+  choose s hs using fun k ↦ jetLinearMap_surjective (I := I) (V := V) (r := r) x₀ (c k)
+  have hc : (fun k ↦ jet I F r (s k) x₀) = ⇑c :=
+    funext fun k ↦ (jetLinearMap_apply x₀ (s k)).symm.trans (hs k)
+  -- Their jets form a local frame of `JᵣV` near `x₀`, in which `j` has smooth coefficients.
+  obtain ⟨U', -, hU', hx₀', hfr⟩ := IsLocalFrameOn.exists_of_linearIndependent isOpen_univ
+    (fun k ↦ (contMDiff_infty_jet (s k).contMDiff).contMDiffOn) (Set.mem_univ x₀)
+    (hc ▸ c.linearIndependent) (hc ▸ c.span_eq.ge)
+  have hsum : ContMDiffAt I (I.prod 𝓘(ℝ, F')) ∞ (fun x ↦ TotalSpace.mk' F' x
+      (∑ k, hfr.coeff k x (j x) • P (s k) x)) x₀ :=
+    ContMDiffAt.sum_section fun k _ ↦
+      ((hfr.contMDiffOn_coeff hU' le_rfl hj.contMDiffOn k).contMDiffAt (hU'.mem_nhds hx₀'))
+        |>.smul_section ((hP (s k)).contMDiffAt (hU.mem_nhds hx₀))
+  refine hsum.congr_of_eventuallyEq ?_
+  filter_upwards [hU'.mem_nhds hx₀', hU.mem_nhds hx₀] with x hx hxU
+  conv_lhs => rw [hfr.coeff_sum_eq j hx]
+  simp [hA x hxU]
+
 /-- **Differential operators factor through jets by a smooth bundle map.** The jet factors
 `A_x : (JᵣV)_x → W_x` of a differential operator `P : Γ(V) → Γ(W)` of order at most `r`
 (`LinearMap.jetFactorOfMemDifferentialOperators`) form a smooth section of the bundle
@@ -233,28 +272,9 @@ def _root_.LinearMap.jetFactorSection (P : Cₛ^∞⟮I; F, V⟯ →ₗ[ℝ] C�
     haveI := FiberBundle.t2Space (SymmetricJet ℝ E F r) (JetBundle I F V r) x
     haveI := VectorBundle.finiteDimensional ℝ (SymmetricJet ℝ E F r) (JetBundle I F V r) x
     (P.jetFactorOfMemDifferentialOperators hP x).toContinuousLinearMap
-  contMDiff_toFun := by
-    refine (Manifold.contMDiff_hom_iff _).2 fun j hj x₀ ↦ ?_
-    -- The jets at `x₀` of finitely many smooth sections `s k` form a basis of the fibre.
-    let c := (Module.finBasis ℝ (SymmetricJet ℝ E F r)).map
-      ((trivializationAt (SymmetricJet ℝ E F r) (JetBundle I F V r) x₀).linearEquivAt ℝ x₀
-        (FiberBundle.mem_baseSet_trivializationAt' x₀)).symm
-    choose s hs using fun k ↦ jetLinearMap_surjective (I := I) (V := V) (r := r) x₀ (c k)
-    have hc : (fun k ↦ jet I F r (s k) x₀) = ⇑c :=
-      funext fun k ↦ (jetLinearMap_apply x₀ (s k)).symm.trans (hs k)
-    -- Their jets form a local frame of `JᵣV` near `x₀`, in which `j` has smooth coefficients.
-    obtain ⟨U, -, hU, hx₀, hfr⟩ := IsLocalFrameOn.exists_of_linearIndependent isOpen_univ
-      (fun k ↦ (contMDiff_infty_jet (s k).contMDiff).contMDiffOn) (Set.mem_univ x₀)
-      (hc ▸ c.linearIndependent) (hc ▸ c.span_eq.ge)
-    have hsum : ContMDiffAt I (I.prod 𝓘(ℝ, F')) ∞ (fun x ↦ TotalSpace.mk' F' x
-        (∑ k, hfr.coeff k x (j x) • P (s k) x)) x₀ :=
-      ContMDiffAt.sum_section fun k _ ↦
-        ((hfr.contMDiffOn_coeff hU le_rfl hj.contMDiffOn k).contMDiffAt (hU.mem_nhds hx₀))
-          |>.smul_section ((P (s k)).contMDiff x₀)
-    refine hsum.congr_of_eventuallyEq ?_
-    filter_upwards [hU.mem_nhds hx₀] with x hx
-    conv_lhs => rw [hfr.coeff_sum_eq j hx]
-    simp
+  contMDiff_toFun := contMDiffOn_univ.1 <|
+    JetBundle.contMDiffOn_hom_of_forall_apply_jet_eq isOpen_univ
+      (fun s ↦ (P s).contMDiff.contMDiffOn) fun x _ s ↦ by simp
 
 /-- The smooth bundle map through which a differential operator `P` of order at most `r` factors
 sends the `r`-jet at `x` of a smooth section `s` to `(P s)(x)`. -/

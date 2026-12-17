@@ -51,8 +51,8 @@ components at its endpoints (`CategoryTheory.NatTrans.mapTotal_eq_comp_comp`).
   `Quiver.Total.comp_assoc`).
 * `Quiver.Total.comp_inv_self`, `Quiver.Total.inv_comp_self`, `Quiver.Total.comp_inv_comp`,
   `Quiver.Total.inv_comp_comp`, `Quiver.Total.comp_comp_inv`, `Quiver.Total.comp_inv_comp_right`,
-  `Quiver.Total.inv_comp`: in a groupoid, unit-inverse, cancellation, and anti-homomorphism laws
-  for total arrows.
+  `Quiver.Total.inv_comp_inv_comp`, `Quiver.Total.comp_inv_inv_comp`, `Quiver.Total.inv_comp`:
+  in a groupoid, unit-inverse, cancellation, and anti-homomorphism laws for total arrows.
 * `CategoryTheory.NatTrans.totalApp`: the components of a natural transformation as total arrows,
   with their behaviour under identities, vertical and horizontal composition, whiskering and
   inversion. Naturality says that a functor into a groupoid is recovered from a naturally
@@ -272,6 +272,33 @@ theorem inv_comp (a b : Quiver.Total C) (h : a.right = b.left) :
   obtain ⟨y', z, g⟩ := b
   dsimp only at h
   subst h
+  rw [mk_comp_mk]
+  simp [comp_def]
+
+/-- Following the inverse of the composite of `a` with the inverse of `b` by `a` gives back `b`. -/
+theorem inv_comp_inv_comp (a b : Quiver.Total C) (h : a.right = b.right)
+    (h' : (a.comp ⟨b.right, b.left, inv b.hom⟩ h).left = a.left) :
+    (⟨(a.comp ⟨b.right, b.left, inv b.hom⟩ h).right, (a.comp ⟨b.right, b.left, inv b.hom⟩ h).left,
+        inv (a.comp ⟨b.right, b.left, inv b.hom⟩ h).hom⟩ : Quiver.Total C).comp a h' = b := by
+  obtain ⟨x, z, f⟩ := a
+  obtain ⟨y, z', g⟩ := b
+  dsimp only at h
+  subst h
+  revert h'
+  rw [mk_comp_mk]
+  simp [comp_def]
+
+/-- Following `a` by the inverse of the composite of the inverse of `k` with `a` gives back `k`. -/
+theorem comp_inv_inv_comp (k a : Quiver.Total C) (h : k.left = a.left)
+    (h' : a.right = ((⟨k.right, k.left, inv k.hom⟩ : Quiver.Total C).comp a h).right) :
+    a.comp ⟨((⟨k.right, k.left, inv k.hom⟩ : Quiver.Total C).comp a h).right,
+      ((⟨k.right, k.left, inv k.hom⟩ : Quiver.Total C).comp a h).left,
+      inv ((⟨k.right, k.left, inv k.hom⟩ : Quiver.Total C).comp a h).hom⟩ h' = k := by
+  obtain ⟨x, y, f⟩ := k
+  obtain ⟨x', z, g⟩ := a
+  dsimp only at h
+  subst h
+  revert h'
   rw [mk_comp_mk]
   simp [comp_def]
 

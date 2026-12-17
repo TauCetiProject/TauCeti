@@ -44,8 +44,9 @@ shows that the noise-prediction objective `E ‖g(Y) - Z‖²` is minimized exac
 
 * `TauCeti.Probability.integral_norm_noisyScore_sq_le`: `E ‖∇ log p(Y)‖² ≤ d / s²`.
 * `TauCeti.Probability.dsm_eq_esm_add`: `J_DSM f = J_ESM f + (d / s² - E ‖∇ log p(Y)‖²)`.
-* `TauCeti.Probability.lintegral_dsm_eq_esm_add`: the same identity for lower integrals, for
-  every measurable `f`; both objectives are `∞` when `f(Y)` is not square integrable.
+* `ProbabilityTheory.HasLaw.lintegral_dsm_eq_lintegral_esm_add`: the same identity with extended
+  integrals, for every measurable `f`; for `s ≠ 0` both sides are `∞` when `f(Y)` is not square
+  integrable.
 * `TauCeti.Probability.dsm_minimizer`: `f` minimizes `J_DSM` if and only if `f = ∇ log p` almost
   everywhere for the law of `Y`.
 * `TauCeti.Probability.noisePrediction_minimizer`: `g` minimizes `E ‖g(Y) - Z‖²` if and only if
@@ -163,14 +164,13 @@ theorem dsm_eq_esm_add (hX : HasLaw X μ₀ P)
   abel
 
 /-- **Denoising score matching with extended integrals.** Let `X` have law `μ₀`, let `Z` be a
-standard Gaussian vector independent of `X`, both measurable, and let `Y = c • X + s • Z`, with
-density `p`. For every measurable `f`, with no integrability assumed, the denoising objective
-`∫⁻ ‖f(Y) + s⁻¹ Z‖ₑ²` is the explicit objective `∫⁻ ‖f(Y) - ∇ log p(Y)‖ₑ²` plus the constant
-`d / s² - E ‖∇ log p(Y)‖²`, which is nonnegative by
-`TauCeti.Probability.integral_norm_noisyScore_sq_le`. When `f(Y)` is not square integrable both
-objectives are `∞`. For `s = 0` the identity holds with the junk values `0⁻¹ = 0` and
-`noisyScore μ₀ c 0 = 0`, both objectives being `∫⁻ ‖f(c • X)‖ₑ²` and the constant `0`. -/
-theorem lintegral_dsm_eq_esm_add (hX : HasLaw X μ₀ P)
+standard Gaussian vector independent of `X`, both measurable, and let `Y = c • X + s • Z`. For
+every measurable `f`, with no integrability assumption,
+`∫⁻ ‖f(Y) + s⁻¹ Z‖ₑ² = ∫⁻ ‖f(Y) - ∇ log p(Y)‖ₑ² + (d / s² - E ‖∇ log p(Y)‖²)`. For `s ≠ 0`:
+when `f(Y)` is square integrable this is `TauCeti.Probability.dsm_eq_esm_add`, and when `f(Y)` is
+not square integrable both sides are `∞`. At `s = 0` it holds by the conventions `s⁻¹ = 0` and
+`noisyScore μ₀ c 0 = 0`, both sides being `∫⁻ ‖f(c • X)‖ₑ²`, finite or not. -/
+theorem _root_.ProbabilityTheory.HasLaw.lintegral_dsm_eq_lintegral_esm_add (hX : HasLaw X μ₀ P)
     (hZ : HasLaw Z (stdGaussian (EuclideanSpace ℝ ι)) P) (hXZ : X ⟂ᵢ[P] Z) (hXm : Measurable X)
     (hZm : Measurable Z) {f : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} (hf : Measurable f) :
     ∫⁻ ω, ‖f (c • X ω + s • Z ω) + s⁻¹ • Z ω‖ₑ ^ 2 ∂P =
@@ -180,29 +180,26 @@ theorem lintegral_dsm_eq_esm_add (hX : HasLaw X μ₀ P)
   rcases eq_or_ne s 0 with rfl | hs
   · simp
   have := hZ.isProbabilityMeasure
-  have hZ₂ : MemLp (fun ω ↦ s⁻¹ • Z ω) 2 P :=
-    (hZ.memLp IsGaussian.memLp_two_id).const_smul s⁻¹
-  have hS₂ := memLp_noisyScore (c := c) hX hZ hXZ hXm hZm hs
+  have hS := memLp_noisyScore (c := c) hX hZ hXZ hXm hZm hs
+  have hN : MemLp (fun ω ↦ s⁻¹ • Z ω) 2 P := (hZ.memLp IsGaussian.memLp_two_id).const_smul s⁻¹
   by_cases hfY : MemLp (fun ω ↦ f (c • X ω + s • Z ω)) 2 P
-  · -- If `f(Y)` is square integrable, this is `dsm_eq_esm_add` seen through `ENNReal.ofReal`.
-    have hK : 0 ≤ Fintype.card ι / s ^ 2 - ∫ ω, ‖noisyScore μ₀ c s (c • X ω + s • Z ω)‖ ^ 2 ∂P :=
-      sub_nonneg.2 (integral_norm_noisyScore_sq_le hX hZ hXZ hXm hZm hs)
-    have hdsm : MemLp (fun ω ↦ f (c • X ω + s • Z ω) + s⁻¹ • Z ω) 2 P := hfY.add hZ₂
-    have hesm : MemLp (fun ω ↦ f (c • X ω + s • Z ω) - noisyScore μ₀ c s (c • X ω + s • Z ω)) 2 P :=
-      hfY.sub hS₂
-    rw [← hdsm.ofReal_integral_norm_sq_eq_lintegral_enorm,
-      dsm_eq_esm_add hX hZ hXZ hXm hZm hs hf hfY,
-      ENNReal.ofReal_add (integral_nonneg fun _ ↦ by positivity) hK,
-      ← hesm.ofReal_integral_norm_sq_eq_lintegral_enorm]
-  · -- Otherwise both objectives are infinite: adding a square integrable function to `f(Y)`
-    -- cannot make it square integrable.
-    have hfm : AEStronglyMeasurable (fun ω ↦ f (c • X ω + s • Z ω)) P :=
-      (hf.comp (by fun_prop)).aestronglyMeasurable
-    have hesm : ∫⁻ ω, ‖f (c • X ω + s • Z ω) - noisyScore μ₀ c s (c • X ω + s • Z ω)‖ₑ ^ 2 ∂P =
-        ∞ := by
-      simpa only [sub_eq_add_neg] using lintegral_enorm_add_sq_eq_top_of_not_memLp hfm hfY
-        (g := fun ω ↦ -noisyScore μ₀ c s (c • X ω + s • Z ω)) hS₂.neg
-    rw [lintegral_enorm_add_sq_eq_top_of_not_memLp hfm hfY hZ₂, hesm, top_add]
+  · rw [← MemLp.ofReal_integral_norm_sq_eq_lintegral_enorm
+        (f := fun ω ↦ f (c • X ω + s • Z ω) + s⁻¹ • Z ω) (hfY.add hN),
+      ← MemLp.ofReal_integral_norm_sq_eq_lintegral_enorm
+        (f := fun ω ↦ f (c • X ω + s • Z ω) - noisyScore μ₀ c s (c • X ω + s • Z ω))
+        (hfY.sub hS),
+      ← ENNReal.ofReal_add (integral_nonneg fun _ ↦ by positivity)
+        (sub_nonneg.2 (integral_norm_noisyScore_sq_le hX hZ hXZ hXm hZm hs)),
+      dsm_eq_esm_add hX hZ hXZ hXm hZm hs hf hfY]
+  -- Otherwise both objectives are infinite: adding a square integrable function to `f(Y)`
+  -- cannot make it square integrable.
+  have hfm : AEStronglyMeasurable (fun ω ↦ f (c • X ω + s • Z ω)) P :=
+    (hf.comp (by fun_prop)).aestronglyMeasurable
+  have hesm : ∫⁻ ω, ‖f (c • X ω + s • Z ω) - noisyScore μ₀ c s (c • X ω + s • Z ω)‖ₑ ^ 2 ∂P =
+      ∞ := by
+    simpa only [sub_eq_add_neg] using lintegral_enorm_add_sq_eq_top_of_not_memLp hfm hfY
+      (g := fun ω ↦ -noisyScore μ₀ c s (c • X ω + s • Z ω)) hS.neg
+  rw [lintegral_enorm_add_sq_eq_top_of_not_memLp hfm hfY hN, hesm, top_add]
 
 /-- **The score minimizes the denoising objective, and only the score does.** Under the
 hypotheses of `TauCeti.Probability.dsm_eq_esm_add`, a measurable `f` with `f(Y)` square integrable

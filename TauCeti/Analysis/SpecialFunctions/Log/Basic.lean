@@ -27,6 +27,8 @@ public import Mathlib.Analysis.SpecialFunctions.Log.Basic
   positive `x` and `y` are separated by at least `d > 0`.
 * `Real.inv_natCast_add_one_le_abs_log_sub_log`: a lower bound on spacing between logarithms
   of distinct positive integers.
+* `Real.log_sub_log_le_sub_div` and `Real.log_sub_log_lt_sub_div`: the tangent-line bound
+  `log y - log x ≤ (y - x) / x` for positive `x`, `y`, strict for `y ≠ x`.
 * `Real.mul_log_sub_log_nonneg`: if `0 < a`, `0 < b`, and `0 ≤ c * (b - a)`, then
   `0 ≤ c * (log b - log a)`.
 
@@ -93,6 +95,20 @@ theorem mul_log_sub_log_nonneg {a b c : ℝ} (ha : 0 < a) (hb : 0 < b) (hc : 0 �
   rcases hc with ⟨h1, h2⟩ | ⟨h1, h2⟩
   · exact Or.inl ⟨h1, sub_nonneg.mpr ((log_le_log_iff ha hb).mpr (sub_nonneg.mp h2))⟩
   · exact Or.inr ⟨h1, sub_nonpos.mpr ((log_le_log_iff hb ha).mpr (sub_nonpos.mp h2))⟩
+
+/-- The tangent-line bound for `log` at a positive `x`: `log y - log x ≤ (y - x) / x` for
+positive `y`. -/
+theorem log_sub_log_le_sub_div {x y : ℝ} (hx : 0 < x) (hy : 0 < y) :
+    log y - log x ≤ (y - x) / x := by
+  rw [← log_div hy.ne' hx.ne', sub_div, div_self hx.ne']
+  exact log_le_sub_one_of_pos (div_pos hy hx)
+
+/-- The strict tangent-line bound for `log` at a positive `x`: `log y - log x < (y - x) / x` for
+positive `y ≠ x`. -/
+theorem log_sub_log_lt_sub_div {x y : ℝ} (hx : 0 < x) (hy : 0 < y) (hxy : y ≠ x) :
+    log y - log x < (y - x) / x := by
+  rw [← log_div hy.ne' hx.ne', sub_div, div_self hx.ne']
+  exact log_lt_sub_one_of_pos (div_pos hy hx) (by rwa [Ne, div_eq_one_iff_eq hx.ne'])
 
 end Real
 
