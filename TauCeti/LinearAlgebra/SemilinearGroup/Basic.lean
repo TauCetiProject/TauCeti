@@ -55,6 +55,40 @@ end
 
 namespace semilinearGroup
 
+section
+
+variable {K : Type*} [Semiring K] {V : Type*} [AddCommGroup V] [Module K V] {ι : Type*}
+
+/-- Apply an automorphism of the scalars to the coordinates in the basis `b`. -/
+noncomputable def _root_.Module.Basis.semilinearSection (b : Module.Basis ι K V) :
+    RingAut K →* semilinearGroup K V :=
+  MonoidHom.mk' (fun σ ↦ ⟨((b.repr.toAddEquiv.trans (Finsupp.mapRange.addEquiv σ.toAddEquiv)).trans
+    b.repr.symm.toAddEquiv).toIntLinearEquiv, σ, by
+      intro c v
+      apply b.repr.injective
+      ext i
+      simp⟩) (by
+    intro σ τ
+    apply Subtype.ext
+    ext v
+    apply b.repr.injective
+    ext i
+    simp)
+
+/-- Coordinates of a vector transformed by the section associated to `b`. -/
+@[simp] theorem _root_.Module.Basis.repr_semilinearSection
+    (b : Module.Basis ι K V) (σ : RingAut K) (v : V) (i : ι) :
+    b.repr ((b.semilinearSection σ).val v) i = σ (b.repr v i) := by
+  simp [Module.Basis.semilinearSection]
+
+end
+
+/-- In the standard basis the section acts by postcomposition. -/
+@[simp] theorem semilinearSection_basisFun_apply {K : Type*} [Ring K] {ι : Type*} [Finite ι]
+    (σ : RingAut K) (v : ι → K) (i : ι) :
+    ((Pi.basisFun K ι).semilinearSection σ).val v i = σ (v i) := by
+  simpa only [Pi.basisFun_repr] using (Pi.basisFun K ι).repr_semilinearSection σ v i
+
 variable {K : Type*} [DivisionRing K] {V : Type*} [AddCommGroup V] [Module K V] [Nontrivial V]
 
 /-- A semilinear automorphism of a nonzero space determines its companion uniquely. -/
@@ -109,37 +143,6 @@ instance normal_range_linearToInt_subgroupOf :
     infer_instance
 
 variable {K V} {ι : Type*}
-
-omit [Nontrivial V] in
-/-- Apply an automorphism of the scalars to the coordinates in the basis `b`. -/
-noncomputable def _root_.Module.Basis.semilinearSection (b : Module.Basis ι K V) :
-    RingAut K →* semilinearGroup K V :=
-  MonoidHom.mk' (fun σ ↦ ⟨((b.repr.toAddEquiv.trans (Finsupp.mapRange.addEquiv σ.toAddEquiv)).trans
-    b.repr.symm.toAddEquiv).toIntLinearEquiv, σ, by
-      intro c v
-      apply b.repr.injective
-      ext i
-      simp⟩) (by
-    intro σ τ
-    apply Subtype.ext
-    ext v
-    apply b.repr.injective
-    ext i
-    simp)
-
-omit [Nontrivial V] in
-/-- Coordinates of a vector transformed by the section associated to `b`. -/
-@[simp] theorem _root_.Module.Basis.repr_semilinearSection
-    (b : Module.Basis ι K V) (σ : RingAut K) (v : V) (i : ι) :
-    b.repr ((b.semilinearSection σ).val v) i = σ (b.repr v i) := by
-  simp [Module.Basis.semilinearSection]
-
-omit [Nontrivial V] in
-/-- In the standard basis the section acts by postcomposition. -/
-@[simp] theorem semilinearSection_basisFun_apply [Finite ι]
-    (σ : RingAut K) (v : ι → K) (i : ι) :
-    ((Pi.basisFun K ι).semilinearSection σ).val v i = σ (v i) := by
-  simpa only [Pi.basisFun_repr] using (Pi.basisFun K ι).repr_semilinearSection σ v i
 
 /-- Every basis gives a section of the companion homomorphism. -/
 @[simp] theorem _root_.Module.Basis.companion_semilinearSection
