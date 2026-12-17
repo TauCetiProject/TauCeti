@@ -162,7 +162,7 @@ theorem _root_.Module.Basis.norm_baseChange_equivFun_symm [DecidableEq ι]
   ext i j
   simp only [Algebra.leftMulMatrix_eq_repr_mul, Module.Basis.equivFun_symm_apply,
     Module.Basis.baseChange_apply, Finset.sum_mul, smul_mul_assoc, map_sum, map_smul,
-    Finsupp.finsetSum_apply, Finsupp.smul_apply, Algebra.TensorProduct.tmul_mul_tmul, one_mul,
+    sum_apply, smul_apply, Algebra.TensorProduct.tmul_mul_tmul, one_mul,
     Module.Basis.baseChange_repr_tmul, Matrix.of_apply]
   simp only [Algebra.smul_def, Algebra.algebraMap_self_apply, mul_one]
 

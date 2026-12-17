@@ -421,8 +421,8 @@ private theorem principalDegree_aeval_principalHatVar
     · exact hp hm'
     · exact hq hm'
   | monomial d a =>
-    obtain ⟨rfl, -⟩ : (∑ l : K, d l • Finsupp.equivFunOnFinite.symm
-        (B.principalExtension.matrix.col l)) = m ∧ a ≠ 0 := by
+    obtain ⟨rfl, -⟩ : m = (∑ l : K, d l • Finsupp.equivFunOnFinite.symm
+        (B.principalExtension.matrix.col l)) ∧ a ≠ 0 := by
       simpa [MvPolynomial.aeval_monomial, Finsupp.prod_fintype, B.val_prod_principalHatVar_pow,
         AddMonoidAlgebra.intCast_def, AddMonoidAlgebra.single_mul_single,
         Finsupp.single_apply] using hm
