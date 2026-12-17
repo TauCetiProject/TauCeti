@@ -99,7 +99,11 @@ theorem isNilpotent_toEnd_of_mem_lie_solvable {x : L}
   rw [toEnd_baseChange] at h
   have hinj : Function.Injective (Module.End.baseChangeHom k K V) :=
     LinearMap.baseChangeHom_injective k V K
-  -- The algebra map on endomorphisms extends the underlying linear map by scalars.
+  -- The algebra homomorphism uses the linear base change map as its underlying function.
+  -- Its simps lemma evaluates on tensors and cannot rewrite the endomorphism itself.
+  have hbase (f : Module.End k V) :
+      Module.End.baseChangeHom k K V f = LinearMap.baseChange K f := rfl
+  rw [← hbase] at h
   exact (IsNilpotent.map_iff hinj).mp h
 
 end LieIdeal
