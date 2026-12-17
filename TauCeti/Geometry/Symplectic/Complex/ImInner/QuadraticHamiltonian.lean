@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Matrix.SymplecticGroup.ConleyZehnder
 public import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basis
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
+import TauCeti.Algebra.Order.Floor.Ring
 import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 import TauCeti.Geometry.Symplectic.Complex.Module.Exp
 import TauCeti.Geometry.Symplectic.Hamiltonian.NormSq.Basic
@@ -159,12 +160,6 @@ theorem lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (a : ℝ) :
   ext
   simp
 
-omit [FiniteDimensional ℂ G] in
-/-- The quadratic Hamiltonian `a ‖z‖²`, constant in time, is jointly smooth. -/
-theorem contDiff_uncurry_mul_norm_sq (a : ℝ) :
-    ContDiff ℝ 2 (uncurry fun (_ : ℝ) (y : G) ↦ a * ‖y‖ ^ 2) :=
-  contDiff_const.mul ((contDiff_norm_sq ℝ).comp contDiff_snd)
-
 /-- **The evolution of `a ‖z‖²` is a rotation.** For the symplectic form `Im ⟪·, ·⟫_ℂ`, the
 Hamiltonian evolution of `a ‖z‖²` from time `s` to time `t` is multiplication by the unit complex
 number `e^{-2 i a (t - s)}`. -/
@@ -276,7 +271,7 @@ private theorem isFixedPt_mfderiv_timeDependentHamiltonianFlow_mul_norm_sq_iff (
         0 v = v ↔
       v = 0 ∨ ∃ k : ℤ, a * (t - s) = k * Real.pi := by
   have hD := ((imInnerSymplecticForm G).differentiable_timeDependentHamiltonianFlow hX
-    (contDiff_const.mul ((contDiff_norm_sq ℝ).comp contDiff_snd)) s t 0).hasFDerivAt
+    (contDiff_uncurry_mul_norm_sq ℂ a) s t 0).hasFDerivAt
   have hfix := isFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_iff a hX s t (z := v)
   rw [timeDependentHamiltonianFlow_mul_norm_sq_eq_lsmul] at hfix
   rw [hD.hasMFDerivAt.mfderiv, fderiv_timeDependentHamiltonianFlow_mul_norm_sq]
@@ -296,7 +291,7 @@ theorem isNondegenerateFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_zero (a 
   isNondegenerateFixedPt_iff.2
   ⟨(isFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_iff a hX s t).2 (.inl rfl),
     ((imInnerSymplecticForm G).differentiable_timeDependentHamiltonianFlow hX
-      (contDiff_const.mul ((contDiff_norm_sq ℝ).comp contDiff_snd)) s t
+      (contDiff_uncurry_mul_norm_sq ℂ a) s t
         0).hasFDerivAt.hasMFDerivAt.mdifferentiableAt,
     fun v hv ↦ ((isFixedPt_mfderiv_timeDependentHamiltonianFlow_mul_norm_sq_iff a hX s t v).1
       hv).resolve_right fun ⟨k, hk⟩ ↦ h k hk⟩
@@ -397,12 +392,8 @@ theorem orbitConleyZehnderIndex_mul_norm_sq_of_periodic {a : ℝ}
       -(finrank ℂ G : ℝ) * (2 * ⌊a / Real.pi⌋ + 1 : ℤ) := by
   obtain rfl := SymplecticForm.eq_zero_of_hasDerivAt_hamiltonianVectorField_mul_norm_sq_of_periodic
     imInnerSymplecticForm_apply_ofComplexModule_eq_inner ha hγ hper
-  -- The slope is not a multiple of `π`, so `a / π` is not an integer and `⌈a / π⌉ = ⌊a / π⌋ + 1`.
-  have hceil : ⌈a / Real.pi⌉ = ⌊a / Real.pi⌋ + 1 := by
-    refine (Int.ceil_eq_floor_add_one_iff_notMem _).2 fun ⟨k, hk⟩ ↦ ha k ?_
-    rw [hk, div_mul_cancel₀ _ Real.pi_ne_zero]
   refine (orbitConleyZehnderIndex_mul_norm_sq a hH).trans ?_
-  rw [hceil]
+  rw [ceil_div_eq_floor_div_add_one Real.pi_ne_zero fun k hk ↦ ha k (hk.trans (mul_comm _ _))]
   congr 2
   ring
 

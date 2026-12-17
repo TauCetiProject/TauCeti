@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Homology.DG.Twisted.DirectLimit.Vanishing
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.QuadraticHamiltonian
+public import TauCeti.Geometry.Symplectic.Hamiltonian.NormSq.Basic
 
 /-!
 # Continuation systems on the generators of the ball, and their vanishing direct limits
@@ -16,9 +17,11 @@ Let `G` be a nonzero complex inner product space of complex dimension `n`, with 
 ball `D²ⁿ`. The symplectic homology of the ball is the direct limit, over slopes `a → ∞`, of the
 Floer homology of the Hamiltonians `a ‖z‖²`, which are linear at infinity with slope `a`
 (`TauCeti.isLinearAtInfinity_mul_norm_sq`), connected by continuation maps. This file shows that
-such a direct limit vanishes, with coefficients in every differential graded right module, for
-every system of twisted complexes and continuation cocycles carried by the Floer generators of
-these Hamiltonians.
+such a direct limit vanishes, for every system of twisted complexes and continuation cocycles
+carried by the Floer generators of these Hamiltonians, under three hypotheses: the space is
+nonzero, the slopes lie outside `π ℤ` and keep crossing multiples of `π`, and the differential
+graded algebra of coefficients is concentrated in cohomological degrees `≤ 0`. The coefficients
+may then be any differential graded right module over it.
 
 The generators of the Floer complex of `a ‖z‖²` are its one-periodic orbits, graded by the Floer
 degree `-CZ`, minus the Conley–Zehnder index (`TauCeti.SymplecticForm.orbitConleyZehnderIndex`).
@@ -44,16 +47,19 @@ every choice of them, so in particular for the Floer counts.
   generators have larger index than those at `i`
   (`TauCeti.ContinuationSystem.IsGradedByMulNormSq.exists_le_forall_ind_lt`). Continuation
   cocycles never raise the index, so the continuation maps across a multiple of `π` vanish.
-* **The direct limit vanishes.** Hence every colimit of the cohomology of the system vanishes in
-  every degree, for every coefficient module
+* **The direct limit vanishes.** Hence, over a differential graded algebra concentrated in
+  cohomological degrees `≤ 0`, every colimit of the cohomology of the system vanishes in every
+  degree, for every coefficient module
   (`TauCeti.ContinuationSystem.IsGradedByMulNormSq.isZero_of_isColimit_homologyFunctor`), and the
   escape feeds the classical and spectral-sequence forms of the vanishing theorem
   (`TauCeti.ContinuationSystem.isZero_of_isColimit_indexClassicalHomologyFunctor`,
   `TauCeti.ContinuationSystem.isZero_colimit_indexSpectralSequenceFunctor_page_X`) as well.
 
-Once the Floer complexes of the Hamiltonians `a ‖z‖²` and their continuation cocycles, with
-coefficients in a differential graded local system `𝓕`, are assembled into a continuation system,
-that system is graded in this sense, and its direct limit is `SH_*(D²ⁿ; 𝓕)`; so
+This file does not build the Floer continuation system of the ball. If the Floer complexes of the
+Hamiltonians `a ‖z‖²`, for non-resonant slopes that keep crossing multiples of `π`, and their
+continuation cocycles, with coefficients in a differential graded local system `𝓕` over an
+algebra concentrated in degrees `≤ 0`, are assembled into a continuation system, that system is
+graded in this sense and its direct limit is `SH_*(D²ⁿ; 𝓕)`; the theorem then gives
 `SH_*(D²ⁿ; 𝓕) = 0`, with no boundedness hypothesis on the homology of `𝓕`.
 
 The hypotheses on the slopes and on the dimension matter. The constant system with one generator
@@ -120,7 +126,7 @@ def IsGradedByMulNormSq (S : ContinuationSystem.{w, uR, uA, uP} 𝒜 d h ι) (a 
       ((imInnerSymplecticForm G).hamiltonianVectorField (fun y ↦ a i * ‖y‖ ^ 2) (γ t)) t),
     Periodic γ 1 ∧
       (S.ind i p : ℝ) = -(imInnerSymplecticForm G).orbitConleyZehnderIndex
-        (contDiff_uncurry_mul_norm_sq (a i))
+        (contDiff_uncurry_mul_norm_sq ℂ (a i))
         (continuous_iff_continuousAt.2 fun t ↦ (hγ t).continuousAt)
 
 /-- The defining property of a continuation system graded by the Hamiltonians `a i ‖z‖²`. -/
@@ -130,7 +136,7 @@ theorem isGradedByMulNormSq_iff (S : ContinuationSystem.{w, uR, uA, uP} 𝒜 d h
           ((imInnerSymplecticForm G).hamiltonianVectorField (fun y ↦ a i * ‖y‖ ^ 2) (γ t)) t),
         Periodic γ 1 ∧
           (S.ind i p : ℝ) = -(imInnerSymplecticForm G).orbitConleyZehnderIndex
-            (contDiff_uncurry_mul_norm_sq (a i))
+            (contDiff_uncurry_mul_norm_sq ℂ (a i))
             (continuous_iff_continuousAt.2 fun t ↦ (hγ t).continuousAt) :=
   Iff.rfl
 

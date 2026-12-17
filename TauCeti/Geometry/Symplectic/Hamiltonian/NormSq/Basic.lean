@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Symplectic.AlmostComplex.Rotation
 public import TauCeti.Geometry.Symplectic.Hamiltonian.Hessian
+import Mathlib.Analysis.InnerProductSpace.Calculus
 import TauCeti.Geometry.Symplectic.CompatibleMetric
 
 /-!
@@ -41,6 +42,8 @@ orbit at the origin. They match the Reeb periods `k π` of the unit sphere
 
 ## Main results
 
+* `TauCeti.contDiff_uncurry_mul_norm_sq`: the time-constant Hamiltonian `a ‖x‖²` is jointly
+  smooth.
 * `TauCeti.SymplecticForm.eq_of_hasDerivAt_hamiltonianVectorField_mul_norm_sq`: the integral
   curves of `X_{a ‖x‖²} = -2 a J x` are the rotations `cos (2 a t) x - sin (2 a t) J x`.
 * `TauCeti.SymplecticForm.periodic_iff_of_hasDerivAt_hamiltonianVectorField_mul_norm_sq`: an
@@ -62,6 +65,17 @@ noncomputable section
 
 open Function Real
 open scoped RealInnerProductSpace
+
+namespace TauCeti
+
+/-- The quadratic Hamiltonian `a ‖x‖²` on an inner product space over `𝕜 = ℝ` or `ℂ`, constant in
+time, is jointly smooth of every order. -/
+theorem contDiff_uncurry_mul_norm_sq (𝕜 : Type*) {V : Type*} [RCLike 𝕜] [NormedAddCommGroup V]
+    [InnerProductSpace 𝕜 V] [NormedSpace ℝ V] {n : WithTop ℕ∞} (a : ℝ) :
+    ContDiff ℝ n (uncurry fun (_ : ℝ) (y : V) ↦ a * ‖y‖ ^ 2) :=
+  contDiff_const.mul ((contDiff_norm_sq 𝕜).comp contDiff_snd)
+
+end TauCeti
 
 namespace TauCeti.SymplecticForm
 
