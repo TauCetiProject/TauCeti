@@ -22,6 +22,11 @@ the empty family of summands.
 
 On the complex projective line this identifies the actual tensor bundle
 `(𝒪(-3) ⊕ 𝒪) ⊗ 𝒪(m)` with `𝒪(m - 3) ⊕ 𝒪(m)`.
+
+## References
+
+* Griffiths and Harris, *Principles of Algebraic Geometry*, Ch. 0 §5 (tensor transitions).
+* Huybrechts, *Complex Geometry*, §2.2.
 -/
 
 public noncomputable section
@@ -67,12 +72,13 @@ def twistSumTensorEquiv (x : ℙ 𝕜 (Fin (n + 1) → 𝕜)) :
 
 /-- On an affine chart the fibre equivalence multiplies every coordinate by the line coordinate. -/
 theorem trivializationAt_twistSumTensorEquiv_tmul {x₀ x : ℙ 𝕜 (Fin (n + 1) → 𝕜)}
-    (hx : x ∈ affineOpen ((exists_mem_affineOpen x₀).choose))
+    (hx : x ∈ (trivializationAt (ι → 𝕜) (twistSumCore (fun i ↦ k i + m)).Fiber x₀).baseSet)
     (v : ι → 𝕜) (a : 𝕜) :
     (trivializationAt (ι → 𝕜) (twistSumCore (fun i ↦ k i + m)).Fiber x₀
       ⟨x, twistSumTensorEquiv k m x (v ⊗ₜ a)⟩).2 =
       (trivializationAt 𝕜 (twistCore m).Fiber x₀ ⟨x, a⟩).2 •
       (trivializationAt (ι → 𝕜) (twistSumCore k).Fiber x₀ ⟨x, v⟩).2 := by
+  rw [twistSumCore_trivializationAt_baseSet, twistSumCore_indexAt] at hx
   ext i
   simp only [twistSumTensorEquiv_tmul, twistSumCore_trivializationAt_apply_snd,
     twistCore_trivializationAt_apply_snd, twistSumCore_indexAt, twistCore_indexAt,
@@ -84,35 +90,46 @@ variable [CompleteSpace 𝕜]
 /-- In the standard projective frames the tensor identification is the constant scalar-unit
 isometry. -/
 theorem inCoordinates_twistSumTensorEquiv {x₀ x : ℙ 𝕜 (Fin (n + 1) → 𝕜)}
-    (hx : x ∈ affineOpen ((exists_mem_affineOpen x₀).choose)) :
+    (hx : x ∈ (trivializationAt (ι → 𝕜) (twistSumCore (fun i ↦ k i + m)).Fiber x₀).baseSet) :
     ContinuousLinearMap.inCoordinates (ProjectiveTensor 𝕜 (ι → 𝕜) 𝕜)
         (fun y ↦ (twistSumCore k).Fiber y ⊗[𝕜] (twistCore m).Fiber y)
         (ι → 𝕜) (twistSumCore (fun i ↦ k i + m)).Fiber
         x₀ x x₀ x (twistSumTensorEquiv k m x).toContinuousLinearMap =
       (ProjectiveTensor.rid 𝕜 (ι → 𝕜)).toContinuousLinearEquiv.toContinuousLinearMap := by
-  have hmem (d : ι → ℤ) : x ∈ (trivializationAt (ι → 𝕜) (twistSumCore d).Fiber x₀).baseSet := by
-    change x ∈ ((twistSumCore d).localTriv ((twistSumCore d).indexAt x₀)).baseSet
-    simpa only [twistSumCore_localTriv_baseSet, twistSumCore_indexAt] using hx
-  have hS := hmem k
+  have hS : x ∈ (trivializationAt (ι → 𝕜) (twistSumCore k).Fiber x₀).baseSet := by
+    simpa only [twistSumCore_trivializationAt_baseSet, twistSumCore_indexAt] using hx
   have hL : x ∈ (trivializationAt 𝕜 (twistCore m).Fiber x₀).baseSet := by
-    simpa only [twistCore_trivializationAt_baseSet, twistCore_indexAt] using hx
+    simpa only [twistCore_trivializationAt_baseSet, twistCore_indexAt,
+      twistSumCore_trivializationAt_baseSet, twistSumCore_indexAt] using hx
   have hT : x ∈ (trivializationAt (ProjectiveTensor 𝕜 (ι → 𝕜) 𝕜)
       (fun y ↦ (twistSumCore k).Fiber y ⊗[𝕜] (twistCore m).Fiber y) x₀).baseSet := by
     rw [tensorProduct_trivializationAt_baseSet]
     exact ⟨hS, hL⟩
-  have hE := hmem (fun i ↦ k i + m)
   ext u v i
-  rw [ContinuousLinearMap.inCoordinates_eq hT hE]
+  rw [ContinuousLinearMap.inCoordinates_eq hT hx]
   simp only [ContinuousLinearMap.coe_comp, ContinuousLinearEquiv.coe_coe, Function.comp_apply,
     Trivialization.symm_continuousLinearEquivAt_eq, Trivialization.coe_continuousLinearEquivAt_eq,
     Trivialization.symmL_apply _ hT]
   rw [tensorProduct_trivializationAt_symm_apply_tmul hS hL,
-    Trivialization.continuousLinearMapAt_apply_of_mem (R := 𝕜) (e := _) hE]
+    Trivialization.continuousLinearMapAt_apply_of_mem (R := 𝕜) (e := _) hx]
   refine (congrFun (trivializationAt_twistSumTensorEquiv_tmul k m hx
     ((trivializationAt (ι → 𝕜) (twistSumCore k).Fiber x₀).symm x u)
     ((trivializationAt 𝕜 (twistCore m).Fiber x₀).symm x v)) i).trans ?_
   rw [Trivialization.apply_mk_symm _ hS, Trivialization.apply_mk_symm _ hL]
   exact congrFun (ProjectiveTensor.rid_tmul u v).symm i
+
+/-- The fibre equivalences form an analytic section of the Hom bundle. -/
+theorem contMDiff_twistSumTensorEquiv :
+    ContMDiff 𝓘(𝕜, Fin n → 𝕜)
+      (𝓘(𝕜, Fin n → 𝕜).prod 𝓘(𝕜, ProjectiveTensor 𝕜 (ι → 𝕜) 𝕜 →L[𝕜] (ι → 𝕜))) ω
+      (fun x : ℙ 𝕜 (Fin (n + 1) → 𝕜) ↦
+        TotalSpace.mk' (ProjectiveTensor 𝕜 (ι → 𝕜) 𝕜 →L[𝕜] (ι → 𝕜))
+          (E := fun y ↦ ((twistSumCore k).Fiber y ⊗[𝕜] (twistCore m).Fiber y) →L[𝕜]
+            (twistSumCore (fun i ↦ k i + m)).Fiber y)
+          x (twistSumTensorEquiv k m x).toContinuousLinearMap) :=
+  contMDiff_hom_bundle_of_inCoordinates_eq_const
+    (c := fun _ ↦ (ProjectiveTensor.rid 𝕜 (ι → 𝕜)).toContinuousLinearEquiv.toContinuousLinearMap)
+    fun _ _ _ hx ↦ inCoordinates_twistSumTensorEquiv k m hx
 
 /-- Tensoring a split bundle on projective space by the line of degree `m` adds `m` to each
 summand degree, by an analytic diffeomorphism covering the identity. -/
@@ -123,11 +140,7 @@ def twistSumTensorDiffeomorph :
         𝓘(𝕜, Fin n → 𝕜).prod 𝓘(𝕜, ι → 𝕜)⟯
       TotalSpace (ι → 𝕜) (twistSumCore (𝕜 := 𝕜) (n := n) (fun i ↦ k i + m)).Fiber :=
   bundleDiffeomorphOfHom (twistSumTensorEquiv k m)
-    (contMDiff_hom_bundle_of_inCoordinates_eq_const
-      (c := fun _ ↦ (ProjectiveTensor.rid 𝕜 (ι → 𝕜)).toContinuousLinearEquiv.toContinuousLinearMap)
-      fun x₀ x _ hx ↦ inCoordinates_twistSumTensorEquiv k m (by
-        change x ∈ ((twistSumCore _).localTriv ((twistSumCore _).indexAt x₀)).baseSet at hx
-        simpa only [twistSumCore_localTriv_baseSet, twistSumCore_indexAt] using hx))
+    (contMDiff_twistSumTensorEquiv k m)
 
 @[simp] theorem twistSumTensorDiffeomorph_apply
     (p : TotalSpace (ProjectiveTensor 𝕜 (ι → 𝕜) 𝕜)

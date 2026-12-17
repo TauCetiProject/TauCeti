@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Manifold.Projectivization.LineBundle.Tensor.Sum
 public import TauCeti.Geometry.Manifold.Projectivization.LineBundle.Cohomology.Dimension
-import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 
 /-!
 # Cohomology of a tensor twist of a split projective bundle
@@ -15,6 +14,10 @@ import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 Tensoring a finite split bundle by `𝒪(m)` shifts all summand degrees by `m`.
 On the projective line this gives the dimension of the first cohomology group and
 its precise vanishing threshold, including for the empty family of summands.
+
+## References
+
+* Forster, *Lectures on Riemann Surfaces*, GTM 81, §§16–17.
 -/
 
 public noncomputable section
@@ -26,6 +29,39 @@ namespace Projectivization
 
 variable {ι : Type} [Fintype ι] (k : ι → ℤ) (m : ℤ)
 
+/-- The sheaf identification induced by shifting all the degrees. -/
+def twistSumTensorSectionIso (n : ℕ) :
+    holomorphicSectionSheaf 𝓘(ℂ, Fin n → ℂ) (ProjectiveTensor ℂ (ι → ℂ) ℂ)
+        (fun x : ℙ ℂ (Fin (n + 1) → ℂ) ↦ (twistSumCore k).Fiber x ⊗[ℂ] (twistCore m).Fiber x) ≅
+      holomorphicSectionSheaf 𝓘(ℂ, Fin n → ℂ) (ι → ℂ)
+        (twistSumCore (𝕜 := ℂ) (n := n) (fun i ↦ k i + m)).Fiber :=
+  holomorphicSectionSheaf.isoOfLinearEquiv (fun x ↦ (twistSumTensorEquiv k m x).toLinearEquiv)
+      ((twistSumTensorDiffeomorph (𝕜 := ℂ) (n := n) k m).contMDiff.congr fun p ↦
+        (twistSumTensorDiffeomorph_apply k m p).symm)
+      ((twistSumTensorDiffeomorph (𝕜 := ℂ) (n := n) k m).symm.contMDiff.congr fun p ↦
+        (twistSumTensorDiffeomorph_symm_apply k m p).symm)
+
+@[simp]
+theorem twistSumTensorSectionIso_hom_app_apply {n : ℕ}
+    {U : (TopologicalSpace.Opens (TopCat.of (ℙ ℂ (Fin (n + 1) → ℂ))))ᵒᵖ}
+    (s : (holomorphicSectionSheaf 𝓘(ℂ, Fin n → ℂ) (ProjectiveTensor ℂ (ι → ℂ) ℂ)
+    (fun x : ℙ ℂ (Fin (n + 1) → ℂ) ↦ (twistSumCore k).Fiber x ⊗[ℂ] (twistCore m).Fiber x)).obj.obj
+        U)
+    (x : ↥(Opposite.unop U)) :
+    (twistSumTensorSectionIso k m n).hom.hom.app U s x =
+      (twistSumTensorEquiv k m x.val) (s x) :=
+  holomorphicSectionSheaf.isoOfLinearEquiv_hom_app_apply _ _ _ s x
+
+@[simp]
+theorem twistSumTensorSectionIso_inv_app_apply {n : ℕ}
+    {U : (TopologicalSpace.Opens (TopCat.of (ℙ ℂ (Fin (n + 1) → ℂ))))ᵒᵖ}
+    (s : (holomorphicSectionSheaf 𝓘(ℂ, Fin n → ℂ) (ι → ℂ)
+        (twistSumCore (𝕜 := ℂ) (n := n) (fun i ↦ k i + m)).Fiber).obj.obj U)
+    (x : ↥(Opposite.unop U)) :
+    (twistSumTensorSectionIso k m n).inv.hom.app U s x =
+      (twistSumTensorEquiv k m x.val).symm (s x) :=
+  holomorphicSectionSheaf.isoOfLinearEquiv_inv_app_apply _ _ _ s x
+
 /-- The analytic isomorphism shifting the degrees of a split bundle by `m` induces an
 isomorphism from the cohomology of the actual tensor bundle in every degree. -/
 def twistSumTensorCechIso (n q : ℕ) :
@@ -34,11 +70,19 @@ def twistSumTensorCechIso (n q : ℕ) :
       holomorphicSectionCechCohomology 𝓘(ℂ, Fin n → ℂ) (ι → ℂ)
         (twistSumCore (𝕜 := ℂ) (n := n) (fun i ↦ k i + m)).Fiber q :=
   (sheafToPresheaf _ _ ⋙ Topology.cechCohomology _ (ModuleCat.{0} ℂ) q).mapIso
-    (holomorphicSectionSheaf.isoOfLinearEquiv (fun x ↦ (twistSumTensorEquiv k m x).toLinearEquiv)
-      ((twistSumTensorDiffeomorph (𝕜 := ℂ) (n := n) k m).contMDiff.congr fun p ↦
-        (twistSumTensorDiffeomorph_apply k m p).symm)
-      ((twistSumTensorDiffeomorph (𝕜 := ℂ) (n := n) k m).symm.contMDiff.congr fun p ↦
-        (twistSumTensorDiffeomorph_symm_apply k m p).symm))
+    (twistSumTensorSectionIso k m n)
+
+@[simp]
+theorem twistSumTensorCechIso_hom (n q : ℕ) :
+    (twistSumTensorCechIso k m n q).hom =
+      (Topology.cechCohomology _ (ModuleCat.{0} ℂ) q).map
+        (twistSumTensorSectionIso k m n).hom.hom := (rfl)
+
+@[simp]
+theorem twistSumTensorCechIso_inv (n q : ℕ) :
+    (twistSumTensorCechIso k m n q).inv =
+      (Topology.cechCohomology _ (ModuleCat.{0} ℂ) q).map
+        (twistSumTensorSectionIso k m n).inv.hom := (rfl)
 
 /-- Projection onto the summands of shifted degree at most `-2` identifies their biproduct
 in first cohomology with the entire first cohomology of the tensor bundle. -/
@@ -47,11 +91,8 @@ def twistSumTensorCechOneIso :
         (fun x : ℙ ℂ (Fin 2 → ℂ) ↦ (twistSumCore k).Fiber x ⊗[ℂ] (twistCore m).Fiber x) 1 ≅
       ⨁ Subtype.restrict (fun i ↦ k i + m < -1) (fun i ↦
         holomorphicSectionCechCohomology 𝓘(ℂ, Fin 1 → ℂ) ℂ
-          (twistCore (𝕜 := ℂ) (n := 1) (k i + m)).Fiber 1) := by
-  classical
-  refine twistSumTensorCechIso k m 1 1 ≪≫ twistSumCechIso 1 (fun i ↦ k i + m) 1 ≪≫ ?_
-  exact (biproductSubtypeIsoOfIsZero _ (fun i ↦ k i + m < -1) fun i hi ↦
-    isZero_holomorphicSectionCechCohomology_one_twistCore_of_neg_one_le _ (le_of_not_gt hi)).symm
+          (twistCore (𝕜 := ℂ) (n := 1) (k i + m)).Fiber 1) :=
+  twistSumTensorCechIso k m 1 1 ≪≫ twistSumCechOneIso (fun i ↦ k i + m)
 
 /-- The component in a surviving summand is the cohomology map induced by projection
 after identifying the tensor bundle with its shifted split model. -/
@@ -92,12 +133,8 @@ vanishes exactly when the twist raises every summand degree to at least `-1`. -/
 theorem isZero_holomorphicSectionCechCohomology_one_twistSumTensor_iff :
     IsZero (holomorphicSectionCechCohomology 𝓘(ℂ, Fin 1 → ℂ) (ProjectiveTensor ℂ (ι → ℂ) ℂ)
       (fun x : ℙ ℂ (Fin 2 → ℂ) ↦ (twistSumCore k).Fiber x ⊗[ℂ] (twistCore m).Fiber x) 1) ↔
-      ∀ i, -1 ≤ k i + m := by
-  rw [(twistSumTensorCechIso k m 1 1).isZero_iff,
-    isZero_holomorphicSectionCechCohomology_twistSumCore_iff]
-  refine forall_congr' fun i ↦ ?_
-  rw [ModuleCat.isZero_iff_subsingleton, ← Module.finrank_zero_iff (R := ℂ),
-    finrank_holomorphicSectionCechCohomology_one_twistCore]
-  omega
+      ∀ i, -1 ≤ k i + m :=
+  (twistSumTensorCechIso k m 1 1).isZero_iff.trans
+    (isZero_holomorphicSectionCechCohomology_one_twistSumCore_iff (fun i ↦ k i + m))
 
 end Projectivization
