@@ -30,7 +30,9 @@ namespace TauCeti
 
 namespace SU11
 
-/-- `SU(1,1)` is second countable, as a subspace of the second-countable group `SL(2, ℂ)`. -/
+/-- `SU(1,1)` is second countable, as a subspace of the second-countable group `SL(2, ℂ)`.
+Mathlib's instance `TopologicalSpace.Subtype.secondCountableTopology` is stated for the subtype of
+a set, and instance search does not apply it to the subtype of the subgroup `su11`. -/
 instance : SecondCountableTopology SU11 :=
   Topology.IsInducing.subtypeVal.secondCountableTopology
 

@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Analysis.SpecialFunctions.Arsinh
 import Mathlib.Analysis.SpecialFunctions.Integrals.Basic
 import Mathlib.MeasureTheory.Function.Jacobian
+import TauCeti.MeasureTheory.Integral.Dilation
 
 /-!
 # The radial part of the shell measure of `SU(1,1)`
@@ -74,39 +75,40 @@ theorem lintegral_shell_second_radius {s : ℝ} (hs : 0 < s) (f : ℝ → ℝ≥
     (∫⁻ y in Ioi (0 : ℝ), ENNReal.ofReal (y / 2) * f (y / Real.sqrt s)) =
       ENNReal.ofReal (s / 2) * ∫⁻ q in Ioi (0 : ℝ), ENNReal.ofReal q * f q := by
   have hr : 0 < Real.sqrt s := Real.sqrt_pos.2 hs
-  have himage : (Real.sqrt s * ·) '' Ioi (0 : ℝ) = Ioi 0 := by
-    ext y
-    refine ⟨fun ⟨q, hq, hy⟩ ↦ hy ▸ mul_pos hr hq, fun hy ↦ ⟨y / Real.sqrt s, div_pos hy hr, ?_⟩⟩
-    field_simp
-  conv_lhs => rw [← himage]
-  rw [lintegral_image_eq_lintegral_deriv_mul_of_monotoneOn measurableSet_Ioi
-    (f' := fun _ ↦ Real.sqrt s) _ (fun _ _ _ _ h ↦ mul_le_mul_of_nonneg_left h hr.le),
-    ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
-  · refine setLIntegral_congr_fun measurableSet_Ioi fun q _ ↦ ?_
-    have hcancel : Real.sqrt s * q / Real.sqrt s = q := by field_simp
-    have hprod : ENNReal.ofReal (Real.sqrt s) * ENNReal.ofReal (Real.sqrt s * q / 2) =
-        ENNReal.ofReal (s / 2) * ENNReal.ofReal q := by
-      rw [← ENNReal.ofReal_mul hr.le, ← ENNReal.ofReal_mul (by positivity : 0 ≤ s / 2)]
-      congr 1
-      linear_combination q / 2 * Real.mul_self_sqrt hs.le
-    simp only [hcancel, ← mul_assoc, hprod]
-  · intro q _
-    simpa only [mul_one, id_eq] using ((hasDerivAt_id q).const_mul (Real.sqrt s)).hasDerivWithinAt
+  have h := Measure.setLIntegral_comp_add_smul (volume : Measure ℝ)
+    (fun q ↦ ENNReal.ofReal (Real.sqrt s * q / 2) * f q) 0 (inv_ne_zero hr.ne') (Ioi 0)
+  have hpre : (fun y : ℝ ↦ 0 + (Real.sqrt s)⁻¹ • y) ⁻¹' Ioi 0 = Ioi 0 := by
+    simp only [zero_add, smul_eq_mul]
+    rw [preimage_const_mul_Ioi₀ _ (inv_pos.2 hr), zero_div]
+  have hcancel (y : ℝ) : Real.sqrt s * (0 + (Real.sqrt s)⁻¹ • y) = y := by
+    rw [zero_add, smul_eq_mul, mul_inv_cancel_left₀ hr.ne']
+  simp only [hpre, hcancel, Module.finrank_self, pow_one, inv_inv, abs_of_pos hr] at h
+  have hq (q : ℝ) : ENNReal.ofReal (Real.sqrt s * q / 2) =
+      ENNReal.ofReal (Real.sqrt s / 2) * ENNReal.ofReal q := by
+    rw [← ENNReal.ofReal_mul (by positivity), mul_div_right_comm]
+  have hconst : ENNReal.ofReal (Real.sqrt s) * ENNReal.ofReal (Real.sqrt s / 2) =
+      ENNReal.ofReal (s / 2) := by
+    rw [← ENNReal.ofReal_mul hr.le, ← mul_div_assoc, Real.mul_self_sqrt hs.le]
+  simp only [zero_add, smul_eq_mul, ← div_eq_inv_mul] at h
+  simp only [hq, mul_assoc, lintegral_const_mul' _ _ ENNReal.ofReal_ne_top] at h
+  rw [h, ← mul_assoc, hconst]
 
 /-- The substitution `q = sinh (t / 2)` from the normalized radius to the boost parameter. -/
 theorem lintegral_radius_eq_lintegral_boost (f : ℝ → ℝ≥0∞) :
     (∫⁻ q in Ioi (0 : ℝ), ENNReal.ofReal q * f q) =
       ENNReal.ofReal 4⁻¹ *
         ∫⁻ t in Ioi (0 : ℝ), ENNReal.ofReal (Real.sinh t) * f (Real.sinh (t / 2)) := by
+  -- `t ↦ sinh (t / 2)` is the order isomorphism `t ↦ t * 2⁻¹` followed by `sinh`.
+  let e : ℝ ≃o ℝ := (OrderIso.mulRight₀ (2⁻¹ : ℝ) (by norm_num)).trans Real.sinhOrderIso
+  have he : ⇑e = fun t ↦ Real.sinh (t / 2) := by
+    funext t
+    simp [e, div_eq_mul_inv]
   have himage : (fun t ↦ Real.sinh (t / 2)) '' Ioi 0 = Ioi 0 := by
-    ext q
-    refine ⟨fun ⟨t, ht, hq⟩ ↦ hq ▸ Real.sinh_pos_iff.mpr (half_pos ht), fun hq ↦
-      ⟨2 * Real.arsinh q, mul_pos two_pos (Real.arsinh_pos_iff.mpr hq), ?_⟩⟩
-    simp only [mul_div_cancel_left₀ _ (two_ne_zero : (2 : ℝ) ≠ 0), Real.sinh_arsinh]
+    rw [← he, e.image_Ioi]
+    simp [e]
   conv_lhs => rw [← himage]
   rw [lintegral_image_eq_lintegral_deriv_mul_of_monotoneOn measurableSet_Ioi
-    (f' := fun t ↦ Real.cosh (t / 2) / 2) _
-    (fun _ _ _ _ h ↦ Real.sinh_le_sinh.mpr (div_le_div_of_nonneg_right h two_pos.le)),
+    (f' := fun t ↦ Real.cosh (t / 2) / 2) _ (he ▸ e.monotone.monotoneOn _),
     ← lintegral_const_mul' _ _ ENNReal.ofReal_ne_top]
   · refine setLIntegral_congr_fun measurableSet_Ioi fun t _ ↦ ?_
     have hs : Real.sinh t = 2 * Real.sinh (t / 2) * Real.cosh (t / 2) := by

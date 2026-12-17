@@ -270,27 +270,21 @@ private theorem inv_two_smul_groupColumn_mem_ambientShell (g : SU11) :
   norm_num
 
 /-- If a map `e` of columns preserves Lebesgue measure and the shell, and the normalization turns
-it into `φ` on the shell, then `φ` preserves the shell measure. -/
+it into a measurable `φ` on the shell, then `φ` preserves the shell measure. -/
 private theorem map_ambientShellMeasure_of_measurePreserving {e : (Fin 2 → ℂ) → (Fin 2 → ℂ)}
     (he : MeasurePreserving e volume volume) (hs : e ⁻¹' ambientShell = ambientShell)
-    {φ : SU11 → SU11}
+    {φ : SU11 → SU11} (hφ : Measurable φ)
     (hcomm : ∀ z ∈ ambientShell, ambientProject (e z) = φ (ambientProject z)) :
     ambientShellMeasure.map φ = ambientShellMeasure := by
-  -- `φ` is determined by `e` on the half first columns, so it is measurable.
-  have hφe : φ = fun g ↦ ambientProject (e ((2⁻¹ : ℝ) • groupColumn g)) := funext fun g ↦ by
-    rw [hcomm _ (inv_two_smul_groupColumn_mem_ambientShell g),
-      ambientProject_smul_groupColumn g (by norm_num)]
-  have hφ : Measurable φ := hφe ▸ measurable_ambientProject.comp
-    (he.measurable.comp (continuous_groupColumn.const_smul (2⁻¹ : ℝ)).measurable)
-  rw [ambientShellMeasure_def, Measure.map_map hφ measurable_ambientProject]
-  have hrestr := Measure.restrict_map he.measurable isOpen_ambientShell.measurableSet
-    (μ := (volume : Measure (Fin 2 → ℂ)))
-  rw [he.map_eq, hs] at hrestr
-  nth_rw 2 [hrestr]
-  rw [Measure.map_map measurable_ambientProject he.measurable]
-  refine Measure.map_congr ?_
-  filter_upwards [ae_restrict_mem isOpen_ambientShell.measurableSet] with z hz
-  exact (hcomm z hz).symm
+  have hshell := he.restrict_preimage isOpen_ambientShell.measurableSet
+  rw [hs] at hshell
+  have hproj : MeasurePreserving ambientProject (volume.restrict ambientShell)
+      ambientShellMeasure := ⟨measurable_ambientProject, ambientShellMeasure_def.symm⟩
+  have h := (hproj.comp hshell).congr (hφ.comp measurable_ambientProject) <| by
+    filter_upwards [ae_restrict_mem isOpen_ambientShell.measurableSet] with z hz
+    exact hcomm z hz
+  have hmap := (h.map_of_comp hφ measurable_ambientProject).map_eq
+  rwa [← ambientShellMeasure_def] at hmap
 
 /-- The shell over a compact set `K` lies in the compact set of multiples `r • groupColumn g`
 with `r ∈ [0, 1]` and `g ∈ K`. -/
@@ -327,7 +321,7 @@ instance isHaarMeasure_ambientShellMeasure : ambientShellMeasure.IsHaarMeasure w
   lt_top_of_isCompact _ hK := ambientShellMeasure_lt_top_of_isCompact hK
   map_mul_left_eq_self g := map_ambientShellMeasure_of_measurePreserving
     (measurePreserving_ambientLeftMul g) (preimage_ambientShell_ambientLeftMul g)
-    fun _ hz ↦ ambientProject_ambientLeftMul g (mem_ambientShell.mp hz).1
+    (measurable_const_mul g) fun _ hz ↦ ambientProject_ambientLeftMul g (mem_ambientShell.mp hz).1
   open_pos _ := ambientShellMeasure_ne_zero_of_isOpen
 
 /-- The map of columns inducing inversion: it conjugates the first entry and negates the
@@ -369,7 +363,8 @@ private theorem ambientProject_ambientInversion (z : Fin 2 → ℂ) :
 /-- **The shell measure is inversion invariant.** -/
 instance isInvInvariant_ambientShellMeasure : ambientShellMeasure.IsInvInvariant where
   inv_eq_self := map_ambientShellMeasure_of_measurePreserving measurePreserving_ambientInversion
-    preimage_ambientShell_ambientInversion fun z _ ↦ ambientProject_ambientInversion z
+    preimage_ambientShell_ambientInversion measurable_inv
+    fun z _ ↦ ambientProject_ambientInversion z
 
 /-- **The shell measure is right invariant**, by left invariance and inversion invariance. -/
 instance isMulRightInvariant_ambientShellMeasure : ambientShellMeasure.IsMulRightInvariant := by

@@ -10,8 +10,8 @@ public import Mathlib.MeasureTheory.Integral.CircleAverage
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.MeasureTheory.Function.L1Space.HasFiniteIntegral
 import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import Mathlib.MeasureTheory.Measure.Haar.Unique
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Periodic
+public import TauCeti.MeasureTheory.Group.InvariantProbabilityMeasure
 
 /-!
 # Measures on the circle
@@ -35,8 +35,8 @@ on `AddCircle (2π)` under `AddCircle.homeomorphCircle'`, of total mass `2π`.
 * `TauCeti.measurePreserving_circleExp_restrict_Ioc`: the angular parametrization sends
   Lebesgue measure on any full period to arclength, using `AddCircle.measurePreserving_mk`.
 * `TauCeti.circleArcLength_univ`: the arclength measure has total mass `2π`, so it is finite.
-* `TauCeti.isMulLeftInvariant_circleArcLength`, `TauCeti.isInvInvariant_circleArcLength`: the
-  arclength measure is invariant under rotations and under inversion.
+* `TauCeti.isMulLeftInvariant_circleArcLength`: the arclength measure is invariant under
+  rotations.
 * `TauCeti.lintegral_Ioo_sin_mul_circleExp_mul`: integrating `H(exp(iδ) u) sin δ` over
   `δ ∈ (0, π)` is integrating `H` against arclength with the weight `(u × e)⁺`.
 * `TauCeti.measurePreserving_circleExp_restrict_Ico`,
@@ -52,7 +52,7 @@ on `AddCircle (2π)` under `AddCircle.homeomorphCircle'`, of total mass `2π`.
 * `MeasureTheory.Measure.integrable_coe_pow`: the moments `z ↦ zⁿ` are integrable for every
   finite measure on `Circle`.
 
-The inversion invariance and the half-angle phase computations are adapted from B. Braams,
+The half-angle phase computations are adapted from B. Braams,
 `lean-SFVK`, `SFVKMathlib/Analysis/Complex/EulerPhases.lean`
 <https://github.com/bjbraams/lean-SFVK>.
 -/
@@ -232,24 +232,6 @@ integer power `(z - c) ^ n` over a circle centred at `c` is `1` for `n = 0` and 
   have hz : z - c ≠ 0 := sub_ne_zero.mpr (ne_of_mem_sphere hz (abs_ne_zero.mpr hR))
   simp [zpow_sub_one₀ hz, mul_comm]
 
-/-- Arclength on `Circle` is invariant under inversion. -/
-instance isInvInvariant_circleArcLength : circleArcLength.IsInvInvariant := by
-  refine ⟨?_⟩
-  have hexp := measurePreserving_circleExp_restrict_Ioc (-π)
-  have hπ : -π + 2 * π = π := by ring
-  rw [hπ, ← restrict_Ioo_eq_restrict_Ioc] at hexp
-  have hpre : Neg.neg ⁻¹' Ioo (-π) π = Ioo (-π) π := by
-    ext θ
-    simp only [mem_preimage, mem_Ioo]
-    constructor <;> rintro ⟨h₁, h₂⟩ <;> constructor <;> linarith
-  have hneg : (volume.restrict (Ioo (-π) π)).map Neg.neg = volume.restrict (Ioo (-π) π) := by
-    conv_lhs => rw [← hpre]
-    rw [← Measure.restrict_map measurable_neg measurableSet_Ioo, Measure.map_neg_eq_self]
-  have h : (·⁻¹) ∘ Circle.exp = Circle.exp ∘ Neg.neg := funext fun θ ↦ (Circle.exp_neg θ).symm
-  conv_lhs => rw [Measure.inv_def, ← hexp.map_eq]
-  rw [Measure.map_map measurable_inv hexp.measurable, h,
-    ← Measure.map_map hexp.measurable measurable_neg, hneg, hexp.map_eq]
-
 /-- The angular parametrization sends Lebesgue measure on any half-open interval
 `[a, a + 2 * π)` to arclength on the circle. -/
 theorem measurePreserving_circleExp_restrict_Ico (a : ℝ) :
@@ -281,22 +263,15 @@ theorem measurePreserving_circleExp_prod_inv_restrict_Ioo :
 theorem measurePreserving_circleExp_half_restrict_Ico (a : ℝ) :
     MeasurePreserving (fun γ : ℝ ↦ Circle.exp (γ / 2))
       (volume.restrict (Ico (2 * a) (2 * a + 4 * π))) ((2 : ℝ≥0∞) • circleArcLength) := by
-  have hhalf : Measurable fun γ : ℝ ↦ γ / 2 := measurable_id.div_const 2
-  have hpre : (fun γ : ℝ ↦ γ / 2) ⁻¹' Ico a (a + 2 * π) = Ico (2 * a) (2 * a + 4 * π) := by
-    ext γ
-    simp only [mem_preimage, mem_Ico]
-    constructor <;> rintro ⟨h₁, h₂⟩ <;> constructor <;> linarith
-  have hmap : (volume.restrict (Ico (2 * a) (2 * a + 4 * π))).map (fun γ : ℝ ↦ γ / 2) =
-      (2 : ℝ≥0∞) • volume.restrict (Ico a (a + 2 * π)) := by
-    have hvol : (volume : Measure ℝ).map (fun γ ↦ γ / 2) = (2 : ℝ≥0∞) • volume := by
-      simp only [div_eq_mul_inv]
-      rw [Real.map_volume_mul_right (by norm_num)]
-      norm_num
-    rw [← hpre, ← Measure.restrict_map hhalf measurableSet_Ico, hvol, Measure.restrict_smul]
-  refine ⟨Circle.exp.continuous.measurable.comp hhalf, ?_⟩
-  rw [← Function.comp_def, ← Measure.map_map Circle.exp.continuous.measurable hhalf, hmap,
-    Measure.map_smul, (measurePreserving_circleExp_restrict_Ico a).map_eq]
-  exact Circle.exp.continuous.measurable.aemeasurable
+  have hvol : MeasurePreserving (fun γ : ℝ ↦ γ * 2⁻¹) volume ((2 : ℝ≥0∞) • volume) :=
+    ⟨measurable_mul_const _, by rw [Real.map_volume_mul_right (by norm_num)]; norm_num⟩
+  have hpre : (fun γ : ℝ ↦ γ * 2⁻¹) ⁻¹' Ico a (a + 2 * π) = Ico (2 * a) (2 * a + 4 * π) := by
+    rw [preimage_mul_const_Ico₀ _ _ (by norm_num)]
+    congr 1 <;> ring
+  have h := hvol.restrict_preimage (measurableSet_Ico (a := a) (b := a + 2 * π))
+  rw [hpre, Measure.restrict_smul] at h
+  simpa only [Function.comp_def, div_eq_mul_inv] using
+    ((measurePreserving_circleExp_restrict_Ico a).smul_measure (2 : ℝ≥0∞)).comp h
 
 /-- **Half-sum and half-difference phases.** The map
 `(α, γ) ↦ (exp (i (α + γ) / 2), exp (i (α - γ) / 2))` sends Lebesgue measure on

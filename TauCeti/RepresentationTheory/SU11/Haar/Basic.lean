@@ -12,6 +12,7 @@ import Mathlib.Analysis.SpecialFunctions.PolarCoord
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import TauCeti.MeasureTheory.Group.Circle
+import TauCeti.MeasureTheory.Measure.ChangeOfVariables
 import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.RepresentationTheory.SU11.Haar.Radial
 
@@ -94,11 +95,9 @@ private theorem eulerHaar_eq_map_domRestrict : eulerHaar =
       ((volume.withDensity fun p : ℝ × ℝ × ℝ ↦ ENNReal.ofReal (Real.sinh p.2.1)).comap
         ((↑) : eulerDomain → ℝ × ℝ × ℝ)).map
           (eulerDomain.domRestrict fun p ↦ euler p.1 p.2.1 p.2.2) := by
-  rw [eulerHaar_def, Measure.map_smul,
-    ← restrict_withDensity measurableSet_eulerDomain,
-    ← map_comap_subtypeVal measurableSet_eulerDomain,
-    Measure.map_map continuous_euler.measurable measurable_subtypeVal, domRestrict_eq]
-  exact continuous_euler.measurable.aemeasurable
+  rw [eulerHaar_def, Measure.map_smul _ continuous_euler.measurable.aemeasurable,
+    Measure.map_domRestrict_comap_withDensity _ measurableSet_eulerDomain
+      measurableEmbedding_euler.measurable]
 
 /-- **Integration against `eulerHaar` in Euler angles**, for extended nonnegative functions. No
 measurability of `f` is required, since the Euler map is a measurable embedding on
