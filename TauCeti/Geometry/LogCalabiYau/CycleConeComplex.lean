@@ -14,7 +14,6 @@ public import Mathlib.Topology.Order.OrderClosed
 
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.Linarith
-import Mathlib.Tactic.Ring
 import Mathlib.Topology.Order
 import TauCeti.Data.ZMod.Basic
 
@@ -704,8 +703,9 @@ nonnegative, and in `cone i` otherwise. -/
       coneMk (i - 1) (max (v.val 0) 0) (max (v.val 1) 0) (le_max_right _ _) (le_max_right _ _)
     else
       coneMk i (max (v.val 1 - (d i : R) * v.val 0) 0) (max (-v.val 0) 0)
-        (le_max_right _ _) (le_max_right _ _) :=
-  chartInv_eq_ite d i v
+        (le_max_right _ _) (le_max_right _ _) := by
+  simp only [chartHomeomorph, Homeomorph.homeomorph_mk_coe_symm, Equiv.coe_fn_symm_mk]
+  simpa only [coneMkPair_apply] using chartInv_eq_ite d i v
 
 end Topology
 
