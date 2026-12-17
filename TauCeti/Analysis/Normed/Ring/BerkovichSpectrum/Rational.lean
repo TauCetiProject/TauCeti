@@ -326,9 +326,15 @@ theorem isRationalSubset_iff_of_denseRange (f : A →+* B) (hf : f.IsBounded)
     have hiff := mem_rationalSubset_image_and_le_iff_of_dist_lt (s := s) (g := g)
       (p := f ∘ p) (isNonarchimedean_of_denseRange k f hf hd x) (fun a _ ↦ hp a)
     rw [preimage_comap_rationalSubset, image_insert_eq, image_image]
-    rw [and_iff_left_of_imp (fun h ↦ hcε.le.trans (hmin x h))] at hiff
-    simp only [mem_rationalSubset_iff, forall_mem_insert, hu'] at hiff ⊢
-    exact hiff.symm.trans (by tauto)
+    -- On the original locus ‖c‖ < ε ≤ x g. After perturbation, the numerator u
+    -- imposes exactly the transported lower bound ‖c‖ ≤ x (f (p g)).
+    calc
+      x ∈ rationalSubset s g ↔ x ∈ rationalSubset s g ∧ ‖c‖ ≤ x g :=
+        (and_iff_left_of_imp fun h ↦ hcε.le.trans (hmin x h)).symm
+      _ ↔ x ∈ rationalSubset ((f ∘ p) '' s) (f (p g)) ∧ ‖c‖ ≤ x (f (p g)) := hiff.symm
+      _ ↔ x ∈ rationalSubset (insert (f u) ((f ∘ p) '' s)) (f (p g)) := by
+        rw [mem_rationalSubset_iff, mem_rationalSubset_iff, forall_mem_insert, hu']
+        exact and_comm.trans and_assoc.symm
   · rintro ⟨U, hU, rfl⟩
     exact hU.preimage_comap f hf
 

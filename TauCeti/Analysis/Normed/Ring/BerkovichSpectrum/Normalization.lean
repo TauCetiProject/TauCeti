@@ -42,9 +42,7 @@ variable {k : Type*} [NormedField k] [Algebra k A] [IsBoundedSMul k A]
 /-- Every point restricts to the given absolute value on scalars. -/
 @[simp]
 theorem apply_algebraMap (x : Spectrum A) (c : k) : x (algebraMap k A c) = ‖c‖ := by
-  have hb : (algebraMap k A).IsBounded :=
-    ⟨‖(1 : A)‖, one_pos.trans_le x.one_le_norm_one, fun r ↦ norm_algebraMap_le_norm_one_mul r⟩
-  simpa using DFunLike.congr_fun (comap _ hb x).eq_normPoint c
+  simpa using DFunLike.congr_fun (comap (algebraMap k A) isBounded_algebraMap x).eq_normPoint c
 
 /-- Continuity and normalization at a single topologically nilpotent nonzero scalar
 characterize the multiplicative seminorms in the Berkovich spectrum. -/
