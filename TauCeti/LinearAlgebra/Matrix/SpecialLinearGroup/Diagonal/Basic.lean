@@ -40,6 +40,7 @@ endomorphism of `SL₂`.
   matrix times a diagonal matrix.
 * `Matrix.GeneralLinearGroup.slFactor`: in rank two, the explicit determinant-one factor `g` of
   `γ = g diag(1, det γ)` (`Matrix.GeneralLinearGroup.toGL_slFactor_mul_diagGL`).
+* `Matrix.SpecialLinearGroup.diag2nUnit_mul`: multiplicativity in the defining unit.
 * `Matrix.SpecialLinearGroup.map_diag2nUnit`: naturality under a ring homomorphism.
 * `TauCeti.diagInvGL`: the homomorphism `μ ↦ diag(μ, μ⁻¹)` from `Rˣ` to `GL₂(R)`, the image of
   `Matrix.SpecialLinearGroup.diag2nUnit` (`Matrix.SpecialLinearGroup.toGL_diag2nUnit_zero_one`).
@@ -113,6 +114,19 @@ theorem _root_.Matrix.SpecialLinearGroup.diag2nUnit_inv {R : Type u} [CommRing R
     Matrix.diagonal_mul_diagonal, Matrix.SpecialLinearGroup.coe_one, Matrix.diagonal_eq_one]
   funext r
   split_ifs <;> simp_all
+
+/-- The two-coordinate unit diagonal matrix is multiplicative in its defining unit. -/
+@[simp]
+theorem _root_.Matrix.SpecialLinearGroup.diag2nUnit_mul {R : Type u} [CommRing R]
+    {m : Type v} [Fintype m] [DecidableEq m] {i j : m} (hij : i ≠ j) (a b : Rˣ) :
+    Matrix.SpecialLinearGroup.diag2nUnit hij (a * b) =
+      Matrix.SpecialLinearGroup.diag2nUnit hij a * Matrix.SpecialLinearGroup.diag2nUnit hij b := by
+  apply Subtype.ext
+  simp only [Matrix.SpecialLinearGroup.coe_mul, Matrix.SpecialLinearGroup.diag2nUnit_coe,
+    Matrix.diagonal_mul_diagonal]
+  congr 1
+  funext r
+  split_ifs <;> simp [mul_comm]
 
 /-- Mapping the coefficients of a unit diagonal matrix maps its defining unit. -/
 @[simp]
