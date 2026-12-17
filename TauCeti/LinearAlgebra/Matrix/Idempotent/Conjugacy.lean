@@ -7,9 +7,10 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Rank
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
-public import Mathlib.RingTheory.LocalRing.Basic
-import Mathlib.Tactic.LinearCombination
+public import Mathlib.RingTheory.PicardGroup
+import Mathlib.LinearAlgebra.Matrix.Basis
 import TauCeti.LinearAlgebra.End.Idempotent
+import TauCeti.LinearAlgebra.Trace.Idempotent
 import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
@@ -20,11 +21,11 @@ matrix (`Matrix.exists_semiconjBy_of_isIdempotentElem`). This is the matrix form
 `Module.End.exists_linearEquiv_semiconjBy_of_isIdempotentElem`, transported along the action of
 matrices on column vectors.
 
-Over a commutative local ring, an idempotent `2 × 2` matrix `p` of trace one is conjugate to
-`diag(1, 0)` (`Matrix.exists_semiconjBy_of_isIdempotentElem_of_trace_eq_one`). Writing
-`p = !![a, b; c, 1 - a]`, idempotence says `b c = a (1 - a)`; one of `a` and `1 - a` is a unit,
-and the columns `p v` and `(1 - p) w` for a suitable basis vector pair `v, w` form a basis of
-eigenvectors, with determinant `a` or `-(1 - a)`.
+Over a commutative ring with trivial Picard group, such as a local ring, an idempotent `2 × 2`
+matrix `p` of trace one is conjugate to `diag(1, 0)`
+(`Matrix.exists_semiconjBy_of_isIdempotentElem_of_trace_eq_one`). This is the matrix form of
+`LinearMap.isIdempotentElem_and_trace_eq_one_iff_exists_basis_toMatrix_eq`, obtained by changing
+basis from the standard basis of column vectors.
 -/
 
 public section
@@ -56,46 +57,29 @@ end Matrix
 
 namespace Matrix
 
-variable {R : Type*} [CommRing R] [IsLocalRing R]
+variable {R : Type*} [CommRing R] [Subsingleton (CommRing.Pic R)]
 
-/-- Over a commutative local ring, an idempotent `2 × 2` matrix `p` of trace one is conjugate to
-`diag(1, 0)`: `g * p = diag(1, 0) * g` for some invertible `g`. -/
+/-- Over a commutative ring with trivial Picard group (for instance a local ring), an idempotent
+`2 × 2` matrix `p` of trace one is conjugate to `diag(1, 0)`: `g * p = diag(1, 0) * g` for some
+invertible `g`. This is the matrix form of
+`LinearMap.isIdempotentElem_and_trace_eq_one_iff_exists_basis_toMatrix_eq`. -/
 theorem exists_semiconjBy_of_isIdempotentElem_of_trace_eq_one {p : Matrix (Fin 2) (Fin 2) R}
     (hp : IsIdempotentElem p) (h : p.trace = 1) :
     ∃ g : GL (Fin 2) R, SemiconjBy (g : Matrix (Fin 2) (Fin 2) R) p !![1, 0; 0, 0] := by
-  obtain ⟨a, b, c, d, rfl⟩ : ∃ a b c d : R, p = !![a, b; c, d] := ⟨_, _, _, _, p.eta_fin_two⟩
-  rw [trace_fin_two_of] at h
-  have hp' := hp.eq
-  rw [mul_fin_two] at hp'
-  have h₀₀ : a * a + b * c = a := by simpa using congrFun (congrFun hp' 0) 0
-  have h₀₁ : a * b + b * d = b := by simpa using congrFun (congrFun hp' 0) 1
-  have h₁₀ : c * a + d * c = c := by simpa using congrFun (congrFun hp' 1) 0
-  have h₁₁ : c * b + d * d = d := by simpa using congrFun (congrFun hp' 1) 1
-  -- It suffices to find an invertible `G` with `G * diag(1, 0) = p * G`, and take `g = G⁻¹`.
-  suffices ∃ G : GL (Fin 2) R,
-      SemiconjBy (G : Matrix (Fin 2) (Fin 2) R) !![1, 0; 0, 0] !![a, b; c, d] by
-    obtain ⟨G, hG⟩ := this
-    exact ⟨G⁻¹, hG.units_inv_symm_left⟩
-  rcases IsLocalRing.isUnit_or_isUnit_one_sub_self a with ha | ha
-  · -- The columns `p e₀ = (a, c)` and `(1 - p) e₁ = (-b, a)`.
-    have hdet : IsUnit (!![a, -b; c, a] : Matrix (Fin 2) (Fin 2) R).det := by
-      rw [det_fin_two_of]
-      convert ha using 1
-      linear_combination h₀₀
-    refine ⟨GeneralLinearGroup.mk'' _ hdet, ?_⟩
-    rw [SemiconjBy, GeneralLinearGroup.val_mk'', mul_fin_two, mul_fin_two]
-    simp only [EmbeddingLike.apply_eq_iff_eq, vecCons_inj, and_true]
-    exact ⟨⟨by linear_combination -h₀₀, by ring⟩, by linear_combination -h₁₀,
-      by linear_combination h₀₀ - a * h⟩
-  · -- The columns `p e₁ = (b, d)` and `(1 - p) e₀ = (d, -c)`, where `d = 1 - a`.
-    have hdet : IsUnit (!![b, d; d, -c] : Matrix (Fin 2) (Fin 2) R).det := by
-      rw [det_fin_two_of]
-      convert ha.neg using 1
-      linear_combination -h₁₁ - h
-    refine ⟨GeneralLinearGroup.mk'' _ hdet, ?_⟩
-    rw [SemiconjBy, GeneralLinearGroup.val_mk'', mul_fin_two, mul_fin_two]
-    simp only [EmbeddingLike.apply_eq_iff_eq, vecCons_inj, and_true]
-    exact ⟨⟨by linear_combination -h₀₁, by linear_combination h₀₀ - a * h⟩,
-      by linear_combination -h₁₁, by ring⟩
+  -- Over the zero ring all matrices are equal; otherwise column vectors have rank two.
+  rcases subsingleton_or_nontrivial R with _ | _
+  · exact ⟨1, Subsingleton.elim _ _⟩
+  set e := Pi.basisFun R (Fin 2)
+  obtain ⟨b, hb⟩ := (LinearMap.isIdempotentElem_and_trace_eq_one_iff_exists_basis_toMatrix_eq
+    (Module.finrank_fin_fun R) (P := toLin e e p)).mp ⟨by
+      rw [IsIdempotentElem, Module.End.mul_eq_comp, ← toLin_mul, hp.eq], by rw [trace_toLin_eq, h]⟩
+  -- The change of basis from `e` to `b` conjugates `p` into its matrix in `b`.
+  have hconj := basis_toMatrix_mul_linearMap_toMatrix_mul_basis_toMatrix e b e b
+    (toLin e e p)
+  rw [hb, LinearMap.toMatrix_toLin] at hconj
+  refine ⟨⟨b.toMatrix e, e.toMatrix b, b.toMatrix_mul_toMatrix_flip e,
+    e.toMatrix_mul_toMatrix_flip b⟩, ?_⟩
+  rw [SemiconjBy, ← hconj, ← Matrix.mul_assoc, ← Matrix.mul_assoc,
+    b.toMatrix_mul_toMatrix_flip e, Matrix.one_mul]
 
 end Matrix
