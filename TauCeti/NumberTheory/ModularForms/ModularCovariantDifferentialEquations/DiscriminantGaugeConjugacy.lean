@@ -439,36 +439,6 @@ theorem cuspGauge_mul_laurentFactor (m n : ℤ) (q v : ℂ) (hq : q ≠ 0) :
   rw [mul_zpow, zpow_add₀ hq]
   ring
 
-/-- A convergent punctured Laurent germ with a specified nonzero leading coefficient. -/
-def HasLaurentLeadingGerm (F : ℂ → ℂ) (n : ℤ) (c : ℂ) : Prop :=
-  ∃ unit : ℂ → ℂ, AnalyticAt ℂ unit 0 ∧ unit 0 = c ∧ c ≠ 0 ∧
-    ∀ᶠ q in 𝓝[≠] (0 : ℂ), F q = q ^ n * unit q
-
-theorem hasLaurentLeadingGerm_iff (F : ℂ → ℂ) (n : ℤ) (c : ℂ) :
-    HasLaurentLeadingGerm F n c ↔ ∃ unit : ℂ → ℂ,
-      AnalyticAt ℂ unit 0 ∧ unit 0 = c ∧ c ≠ 0 ∧
-        ∀ᶠ q in 𝓝[≠] (0 : ℂ), F q = q ^ n * unit q := by rfl
-
-/-- The actual cusp action by `Δ^m` in the native `q·unit` coordinate. -/
-def cuspGaugeAction (m : ℤ) (F : ℂ → ℂ) (q : ℂ) : ℂ :=
-  (q * discriminantCuspUnit q) ^ m * F q
-
-@[simp] theorem cuspGaugeAction_apply (m : ℤ) (F : ℂ → ℂ) (q : ℂ) :
-    cuspGaugeAction m F q = (q * discriminantCuspUnit q) ^ m * F q := by rfl
-
-/-- A shifted convergent cusp germ acquires leading integer `n+m` with the same coefficient. -/
-theorem HasLaurentLeadingGerm.cuspGaugeAction {F : ℂ → ℂ} {n : ℤ} {c : ℂ}
-    (hF : HasLaurentLeadingGerm F n c) (m : ℤ) :
-    HasLaurentLeadingGerm (cuspGaugeAction m F) (n + m) c := by
-  rcases hF with ⟨v, hv, hv0, hc, hF⟩
-  refine ⟨fun q => discriminantCuspUnit q ^ m * v q,
-    (discriminantCuspUnit_analyticAt_zero.zpow (by simp)).mul hv, ?_, hc, ?_⟩
-  · simp [hv0]
-  · filter_upwards [hF, self_mem_nhdsWithin] with q hqF hq
-    have hq0 : q ≠ 0 := by simpa using hq
-    rw [cuspGaugeAction_apply]
-    rw [hqF, cuspGauge_mul_laurentFactor m n q (v q) hq0]
-
 /-- Actual upper-half-plane functions represented by shifted convergent width-one cusp germs. -/
 def HasActualShiftedConvergentCuspJet (n : ℤ) (r : ℂ) (J : ℕ → ℍ → ℂ)
     (v : ℕ → ℂ → ℂ) : Prop :=
@@ -542,39 +512,12 @@ private theorem deriv_rawCuspPullback_eq_prefactor_mul
   apply Filter.EventuallyEq.deriv_eq
   filter_upwards [hball, hne, hnear] with z hzmem hz0 hzrep
   have hz : ‖z‖ < 1 := by simpa using hzmem
-  have him := Function.Periodic.im_invQParam_pos_of_norm_lt_one Real.zero_lt_one hz hz0
-  have hpoint : UpperHalfPlane.ofComplex (Function.Periodic.invQParam 1 z) =
-      TauCeti.UpperHalfPlane.invQParamUpperHalfPlaneOfNormLtOne 1 zero_lt_one z hz hz0 := by
-    apply UpperHalfPlane.ext
-    rw [UpperHalfPlane.ofComplex_apply_of_im_pos him]
-    exact (TauCeti.UpperHalfPlane.coe_invQParamUpperHalfPlaneOfNormLtOne
-      1 zero_lt_one z hz hz0).symm
+  have hpoint :=
+    TauCeti.UpperHalfPlane.ofComplex_invQParam_eq_invQParamUpperHalfPlaneOfNormLtOne
+      1 zero_lt_one z hz hz0
   rw [TauCeti.UpperHalfPlane.rawCuspPullback_apply, hpoint, hzrep hz hz0]
   simp only [TauCeti.UpperHalfPlane.coe_invQParamUpperHalfPlaneOfNormLtOne,
     cuspPrefactor]
-
-/-- The native weight-two Eisenstein series represented by an analytic width-one cusp germ. -/
-def HasActualE2CuspGerm (e : ℂ → ℂ) : Prop :=
-  AnalyticAt ℂ e 0 ∧
-    (∀ᶠ q in 𝓝[≠] (0 : ℂ), ∀ (hq : ‖q‖ < 1) (hq0 : q ≠ 0),
-      EisensteinSeries.E2
-        (TauCeti.UpperHalfPlane.invQParamUpperHalfPlaneOfNormLtOne
-          1 zero_lt_one q hq hq0) = e q) ∧ e 0 = 1
-
-theorem hasActualE2CuspGerm_iff (e : ℂ → ℂ) :
-    HasActualE2CuspGerm e ↔ AnalyticAt ℂ e 0 ∧
-      (∀ᶠ q in 𝓝[≠] (0 : ℂ), ∀ (hq : ‖q‖ < 1) (hq0 : q ≠ 0),
-        EisensteinSeries.E2
-          (TauCeti.UpperHalfPlane.invQParamUpperHalfPlaneOfNormLtOne
-            1 zero_lt_one q hq hq0) = e q) ∧ e 0 = 1 := by rfl
-
-/-- A disc-wide Eisenstein representative supplies the local germ interface. -/
-theorem HasActualE2CuspGerm.of_disc {e : ℂ → ℂ} (he : AnalyticAt ℂ e 0)
-    (hrep : ∀ q (hq : ‖q‖ < 1) (hq0 : q ≠ 0),
-      EisensteinSeries.E2
-        (TauCeti.UpperHalfPlane.invQParamUpperHalfPlaneOfNormLtOne
-          1 zero_lt_one q hq hq0) = e q) (he0 : e 0 = 1) :
-    HasActualE2CuspGerm e := ⟨he, Filter.Eventually.of_forall hrep, he0⟩
 
 /-- The native analytic width-one cusp germ of Mathlib's weight-two Eisenstein series. -/
 def e2CuspGerm : ℂ → ℂ :=
@@ -599,20 +542,15 @@ theorem E2_invQParamUpperHalfPlaneOfNormLtOne_eq_e2CuspGerm
     EisensteinSeries.E2
       (TauCeti.UpperHalfPlane.invQParamUpperHalfPlaneOfNormLtOne
         1 zero_lt_one q hq hq0) = e2CuspGerm q := by
-  have him : 0 < (Function.Periodic.invQParam 1 q).im :=
-    Function.Periodic.im_invQParam_pos_of_norm_lt_one zero_lt_one hq hq0
-  have hpoint : _root_.UpperHalfPlane.ofComplex (Function.Periodic.invQParam 1 q) =
-      TauCeti.UpperHalfPlane.invQParamUpperHalfPlaneOfNormLtOne
-        1 zero_lt_one q hq hq0 := by
-    apply _root_.UpperHalfPlane.ext
-    rw [_root_.UpperHalfPlane.ofComplex_apply_of_im_pos him]
-    exact (TauCeti.UpperHalfPlane.coe_invQParamUpperHalfPlaneOfNormLtOne
-      1 zero_lt_one q hq hq0).symm
+  have hpoint :=
+    TauCeti.UpperHalfPlane.ofComplex_invQParam_eq_invQParamUpperHalfPlaneOfNormLtOne
+      1 zero_lt_one q hq hq0
   rw [e2CuspGerm, _root_.UpperHalfPlane.cuspFunction,
     Function.Periodic.cuspFunction_eq_of_ne_zero 1 _ hq0,
     Function.comp_apply, hpoint]
 
-/-- The native germ has the A7 Fourier expansion `1 - 24 ∑ₙ₌₁ σ₁(n) qⁿ`. -/
+/-- On the punctured unit disc, the width-one cusp germ of `E₂` equals
+`1 - 24 ∑ₙ₌₁ σ₁(n) qⁿ`. -/
 theorem e2CuspGerm_eq_tsum (q : ℂ) (hq : ‖q‖ < 1) (hq0 : q ≠ 0) :
     e2CuspGerm q = 1 - 24 * ∑' n : ℕ+, ArithmeticFunction.sigma 1 n * q ^ (n : ℕ) := by
   rw [← E2_invQParamUpperHalfPlaneOfNormLtOne_eq_e2CuspGerm q hq hq0,
@@ -626,12 +564,6 @@ theorem e2CuspGerm_eq_tsum (q : ℂ) (hq : ‖q‖ < 1) (hq0 : q ≠ 0) :
       1 zero_lt_one q hq hq0
   simpa [Function.Periodic.qParam] using
     congrArg (fun z : ℂ => z ^ (n : ℕ)) hqParam
-
-/-- The native `E₂` cusp expansion is a proved conclusion, not caller-supplied germ data. -/
-theorem hasActualE2CuspGerm_e2CuspGerm : HasActualE2CuspGerm e2CuspGerm := by
-  refine ⟨e2CuspGerm_analyticAt_zero, Filter.Eventually.of_forall ?_, e2CuspGerm_zero⟩
-  intro q hq hq0
-  exact E2_invQParamUpperHalfPlaneOfNormLtOne_eq_e2CuspGerm q hq hq0
 
 /-- The analytic cusp germs forced by an initial germ and the changing-weight Serre recurrence. -/
 def shiftedSerreCuspGerm (k n : ℤ) (r : ℂ) (v₀ : ℂ → ℂ) : ℕ → ℂ → ℂ
@@ -658,10 +590,7 @@ theorem shiftedSerreCuspGerm_analyticAt_zero {k n : ℤ} {r : ℂ} {v₀ : ℂ �
   induction j with
   | zero => simpa using hv₀
   | succ j ih =>
-      change AnalyticAt ℂ (fun q =>
-        q * deriv (shiftedSerreCuspGerm k n r v₀ j) q +
-          (((n : ℂ) + r) - ((k + 2 * (j : ℤ) : ℤ) : ℂ) / 12 * e2CuspGerm q) *
-            shiftedSerreCuspGerm k n r v₀ j q) 0
+      rw [funext (shiftedSerreCuspGerm_succ k n r v₀ j)]
       exact (analyticAt_id.mul ih.deriv).add
         ((analyticAt_const.sub
           (analyticAt_const.mul e2CuspGerm_analyticAt_zero)).mul ih)
@@ -794,102 +723,6 @@ theorem HasActualShiftedInitialSerreCuspGerm.eventually_eq_shiftedSerreCuspGerm_
       simpa only [shiftedSerreCuspGerm_succ] using
         shifted_serre_next_on_slit hJ.1 hJ.2.1 j hqslit hq₁ hrep hqan.differentiableAt
 
-private theorem shifted_serre_recurrence_on_slit
-    {k n : ℤ} {r : ℂ} {J : ℕ → ℍ → ℂ} {e : ℂ → ℂ} {v : ℕ → ℂ → ℂ}
-    (hJ0 : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (J 0)) (hserre : IsSerreJet k J)
-    (j : ℕ) {q : ℂ} (hq : q ∈ Complex.slitPlane) (hq1 : ‖q‖ < 1)
-    (hnear : ∀ᶠ z in 𝓝 q, ∀ (hz : ‖z‖ < 1) (hz0 : z ≠ 0),
-      J j (TauCeti.UpperHalfPlane.invQParamUpperHalfPlaneOfNormLtOne 1 zero_lt_one z hz hz0) =
-        Complex.exp (2 * Real.pi * Complex.I * r *
-          (TauCeti.UpperHalfPlane.invQParamUpperHalfPlaneOfNormLtOne
-            1 zero_lt_one z hz hz0 : ℂ)) * z ^ n * v j z)
-    (hnext : ∀ (hq : ‖q‖ < 1) (hq0 : q ≠ 0),
-      J (j + 1) (TauCeti.UpperHalfPlane.invQParamUpperHalfPlaneOfNormLtOne 1 zero_lt_one q hq hq0) =
-        Complex.exp (2 * Real.pi * Complex.I * r *
-          (TauCeti.UpperHalfPlane.invQParamUpperHalfPlaneOfNormLtOne
-            1 zero_lt_one q hq hq0 : ℂ)) * q ^ n * v (j + 1) q)
-    (heq : ∀ (hq : ‖q‖ < 1) (hq0 : q ≠ 0),
-      EisensteinSeries.E2
-        (TauCeti.UpperHalfPlane.invQParamUpperHalfPlaneOfNormLtOne
-          1 zero_lt_one q hq hq0) = e q)
-    (hvq : DifferentiableAt ℂ (v j) q) :
-    v (j + 1) q = q * deriv (v j) q +
-      (((n : ℂ) + r) - ((k + 2 * (j : ℤ) : ℤ) : ℂ) / 12 * e q) * v j q := by
-  have hq0 : q ≠ 0 := Complex.slitPlane_ne_zero hq
-  have hmd := hserre.mdifferentiable hJ0 j
-  have hraw := TauCeti.UpperHalfPlane.euler_rawCuspPullback hmd hq hq1
-  rw [deriv_rawCuspPullback_eq_prefactor_mul j hq hq1 hnear] at hraw
-  have hpderiv : deriv (fun z ↦ cuspPrefactor n r z * v j z) q =
-      (((n : ℂ) + r) * cuspPrefactor n r q * q⁻¹) * v j q +
-        cuspPrefactor n r q * deriv (v j) q := by
-    exact ((hasDerivAt_cuspPrefactor n r hq).mul hvq.hasDerivAt).deriv
-  rw [hpderiv] at hraw
-  have hstep := congrFun (hserre j)
-    (TauCeti.UpperHalfPlane.invQParamUpperHalfPlaneOfNormLtOne
-      1 zero_lt_one q hq1 hq0)
-  rw [hnext hq1 hq0, serreDerivative_apply,
-    Filter.Eventually.self_of_nhds hnear hq1 hq0, heq hq1 hq0] at hstep
-  have hstep' : cuspPrefactor n r q * v (j + 1) q =
-      normalizedDerivOfComplex (J j)
-          (TauCeti.UpperHalfPlane.invQParamUpperHalfPlaneOfNormLtOne
-            1 zero_lt_one q hq1 hq0) -
-        ((k + 2 * (j : ℤ) : ℤ) : ℂ) / 12 * e q *
-          (cuspPrefactor n r q * v j q) := by
-    simpa only [cuspPrefactor,
-      TauCeti.UpperHalfPlane.coe_invQParamUpperHalfPlaneOfNormLtOne, div_eq_mul_inv] using hstep
-  have hpref : cuspPrefactor n r q ≠ 0 :=
-    mul_ne_zero (Complex.exp_ne_zero _) (zpow_ne_zero n hq0)
-  apply (mul_left_cancel₀ hpref)
-  rw [mul_add, hstep', ← hraw]
-  dsimp only [cuspPrefactor]
-  field_simp [hq0]
-  ring
-
-private theorem shifted_serre_recurrence_at_zero
-    {k n : ℤ} {r : ℂ} {J : ℕ → ℍ → ℂ} {e : ℂ → ℂ} {v : ℕ → ℂ → ℂ}
-    (hJ0 : MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (J 0)) (hserre : IsSerreJet k J)
-    (hgerm : HasActualShiftedConvergentCuspJet n r J v) (he : HasActualE2CuspGerm e)
-    (j : ℕ) :
-    v (j + 1) 0 =
-      (((n : ℂ) + r) - ((k + 2 * (j : ℤ) : ℤ) : ℂ) / 12) * v j 0 := by
-  let R : ℂ → ℂ := fun q ↦ q * deriv (v j) q +
-    (((n : ℂ) + r) - ((k + 2 * (j : ℤ) : ℤ) : ℂ) / 12 * e q) * v j q
-  have hq : Filter.Tendsto (fun x : ℝ ↦ (x : ℂ))
-      (nhdsWithin 0 (Set.Ioi 0)) (nhds 0) :=
-    Complex.continuous_ofReal.continuousAt.tendsto.mono_left inf_le_left
-  have hqNE : Filter.Tendsto (fun x : ℝ ↦ (x : ℂ))
-      (nhdsWithin 0 (Set.Ioi 0)) (𝓝[≠] (0 : ℂ)) := by
-    apply tendsto_nhdsWithin_iff.mpr
-    refine ⟨hq, ?_⟩
-    filter_upwards [self_mem_nhdsWithin] with x hx
-    simpa using (ne_of_gt hx : x ≠ 0)
-  have hR : ContinuousAt R 0 := by
-    dsimp only [R]
-    exact (continuousAt_id.mul (hgerm.1 j).deriv.continuousAt).add
-      ((continuousAt_const.sub (continuousAt_const.mul he.1.continuousAt)).mul
-        (hgerm.1 j).continuousAt)
-  have heq : (fun x : ℝ ↦ v (j + 1) (x : ℂ)) =ᶠ[nhdsWithin 0 (Set.Ioi 0)]
-      fun x : ℝ ↦ R (x : ℂ) := by
-    have hpos : ∀ᶠ x : ℝ in nhdsWithin 0 (Set.Ioi 0), 0 < x := self_mem_nhdsWithin
-    have hball : ∀ᶠ x : ℝ in nhdsWithin 0 (Set.Ioi 0), ‖(x : ℂ)‖ < 1 := by
-      simpa [dist_eq_norm] using
-        hq.eventually (Metric.ball_mem_nhds (0 : ℂ) Real.zero_lt_one)
-    have han : ∀ᶠ x : ℝ in nhdsWithin 0 (Set.Ioi 0), AnalyticAt ℂ (v j) (x : ℂ) :=
-      hq.eventually (hgerm.1 j).eventually_analyticAt
-    have hnear := hqNE.eventually (eventually_nhdsNE_eventually_nhds_iff.mpr (hgerm.2 j))
-    have hnext := hqNE.eventually (hgerm.2 (j + 1))
-    have heq := hqNE.eventually he.2.1
-    filter_upwards [hpos, hball, han, hnear, hnext, heq] with x hx hx1 hxan hxnear hxnext hxeq
-    have hslit : (x : ℂ) ∈ Complex.slitPlane := by
-      rw [Complex.mem_slitPlane_iff]
-      exact Or.inl (by simpa using hx)
-    exact shifted_serre_recurrence_on_slit hJ0 hserre j hslit hx1 hxnear hxnext hxeq
-      hxan.differentiableAt
-  have hleft := (hgerm.1 (j + 1)).continuousAt.tendsto.comp hq
-  have hright := hR.tendsto.comp hq
-  have hzero := tendsto_nhds_unique (hleft.congr' heq) hright
-  simpa [R, he.2.2] using hzero
-
 /-- Actual shifted convergent cusp germs acquire the integral leading shift under `Δ^m`. -/
 theorem HasActualShiftedConvergentCuspJet.discriminantGauge
     {n : ℤ} {r : ℂ} {J : ℕ → ℍ → ℂ} {v : ℕ → ℂ → ℂ}
@@ -918,34 +751,11 @@ theorem HasActualShiftedConvergentCuspJet.discriminantGauge
     rw [cuspGauge_mul_laurentFactor m n q (v j q) hq0]
     ring
 
-/-- Actual Serre jets represented by analytic cusp germs; the `E₂` germ is supplied natively. -/
-def HasActualShiftedSerreCuspJet (k n : ℤ) (r : ℂ) (J : ℕ → ℍ → ℂ)
-    (v : ℕ → ℂ → ℂ) : Prop :=
-  MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (J 0) ∧ IsSerreJet k J ∧
-    HasActualShiftedConvergentCuspJet n r J v
-
-theorem hasActualShiftedSerreCuspJet_iff (k n : ℤ) (r : ℂ)
-    (J : ℕ → ℍ → ℂ) (v : ℕ → ℂ → ℂ) :
-    HasActualShiftedSerreCuspJet k n r J v ↔
-      MDifferentiable 𝓘(ℂ) 𝓘(ℂ, ℂ) (J 0) ∧ IsSerreJet k J ∧
-        HasActualShiftedConvergentCuspJet n r J v := by rfl
-
 /-- At gauge zero the linear equivalence is the identity on jet sequences. -/
 @[simp] theorem discriminantGaugeJetLinearEquiv_zero_apply (J : ℕ → ℍ → ℂ) :
     discriminantGaugeJetLinearEquiv 0 J = J := by
   funext n τ
   simp [discriminantGaugeJetLinearEquiv]
-
-/-- Multiplying the discriminant by its inverse gives the constant one. -/
-theorem discriminantGauge_neg_one_mul_discriminant :
-    discriminantGauge (-1) * ModularForm.discriminant = 1 := by
-  ext τ
-  simp [discriminantGauge, ModularForm.discriminant_ne_zero τ]
-
-/-- The Serre derivative at weight zero annihilates the constant function `Δ⁻¹·Δ = 1`. -/
-theorem serreDerivative_zero_discriminantGauge_neg_one_mul_discriminant :
-    serreDerivative 0 (discriminantGauge (-1) * ModularForm.discriminant) = 0 := by
-  rw [discriminantGauge_neg_one_mul_discriminant, serreDerivative_one]
 
 /-- The polynomial contributed by the first `j` changing-weight Serre steps. -/
 def serreIndicialFactor (k : ℤ) (j : ℕ) (X : ℂ) : ℂ :=
@@ -984,20 +794,6 @@ theorem shiftedSerreCuspGerm_apply_zero (k n : ℤ) (r : ℂ) (v₀ : ℂ → �
   | zero => simp [serreIndicialFactor]
   | succ j ih =>
       rw [shiftedSerreCuspGerm_succ_apply_zero, ih, serreIndicialFactor_succ]
-      ring
-
-/-- The actual Serre jet and its analytic cusp germs determine every leading coefficient. -/
-theorem HasActualShiftedSerreCuspJet.value_zero
-    {k n : ℤ} {r c : ℂ} {J : ℕ → ℍ → ℂ} {v : ℕ → ℂ → ℂ}
-    (hJ : HasActualShiftedSerreCuspJet k n r J v)
-    (hv0 : v 0 0 = c) (j : ℕ) :
-    v j 0 = serreIndicialFactor k j ((n : ℂ) + r) * c := by
-  induction j with
-  | zero => simpa [serreIndicialFactor] using hv0
-  | succ j ih =>
-      rw [shifted_serre_recurrence_at_zero hJ.1 hJ.2.1 hJ.2.2
-        hasActualE2CuspGerm_e2CuspGerm j,
-        ih, serreIndicialFactor_succ]
       ring
 
 /-- The indicial polynomial translates by the same integer as the actual gauge conjugacy. -/
@@ -1088,6 +884,24 @@ private theorem actual_cusp_monic_eq_zero {n : ℤ} {r : ℂ} {s : ℕ}
       ring
     _ = 0 := heqτ
 
+private theorem tendsto_ofReal_nhdsGT_nhds :
+    Filter.Tendsto (fun x : ℝ ↦ (x : ℂ))
+      (nhdsWithin 0 (Set.Ioi 0)) (nhds 0) :=
+  Complex.continuous_ofReal.continuousAt.tendsto.mono_left inf_le_left
+
+private theorem tendsto_ofReal_nhdsGT_nhdsNE :
+    Filter.Tendsto (fun x : ℝ ↦ (x : ℂ))
+      (nhdsWithin 0 (Set.Ioi 0)) (𝓝[≠] (0 : ℂ)) := by
+  apply tendsto_nhdsWithin_iff.mpr
+  refine ⟨tendsto_ofReal_nhdsGT_nhds, ?_⟩
+  filter_upwards [self_mem_nhdsWithin] with x hx
+  simpa using (ne_of_gt hx : x ≠ 0)
+
+private theorem ofReal_mem_slitPlane_of_pos {x : ℝ} (hx : 0 < x) :
+    (x : ℂ) ∈ Complex.slitPlane := by
+  rw [Complex.mem_slitPlane_iff]
+  exact Or.inl (by simpa using hx)
+
 private theorem actual_cusp_monic_eventually_zero_on_pos
     {k n : ℤ} {r : ℂ} {s : ℕ} {b : Fin s → ℍ → ℂ} {b₀ : Fin s → ℂ}
     {β : Fin s → ℂ → ℂ} {J : ℕ → ℍ → ℂ} {v₀ : ℂ → ℂ}
@@ -1097,15 +911,8 @@ private theorem actual_cusp_monic_eventually_zero_on_pos
     (fun x : ℝ => shiftedSerreCuspGerm k n r v₀ s x +
       ∑ j : Fin s, β j x * shiftedSerreCuspGerm k n r v₀ j.val x) =ᶠ[
       nhdsWithin 0 (Set.Ioi 0)] 0 := by
-  have hq : Filter.Tendsto (fun x : ℝ ↦ (x : ℂ))
-      (nhdsWithin 0 (Set.Ioi 0)) (nhds 0) :=
-    Complex.continuous_ofReal.continuousAt.tendsto.mono_left inf_le_left
-  have hqNE : Filter.Tendsto (fun x : ℝ ↦ (x : ℂ))
-      (nhdsWithin 0 (Set.Ioi 0)) (𝓝[≠] (0 : ℂ)) := by
-    apply tendsto_nhdsWithin_iff.mpr
-    refine ⟨hq, ?_⟩
-    filter_upwards [self_mem_nhdsWithin] with x hx
-    simpa using (ne_of_gt hx : x ≠ 0)
+  have hq := tendsto_ofReal_nhdsGT_nhds
+  have hqNE := tendsto_ofReal_nhdsGT_nhdsNE
   have hpos : ∀ᶠ x : ℝ in nhdsWithin 0 (Set.Ioi 0), 0 < x := self_mem_nhdsWithin
   have hball : ∀ᶠ x : ℝ in nhdsWithin 0 (Set.Ioi 0), ‖(x : ℂ)‖ < 1 := by
     simpa [dist_eq_norm] using
@@ -1137,9 +944,7 @@ private theorem actual_cusp_monic_eventually_zero_on_pos
     Filter.eventually_all.mpr (fun j => hqNE.eventually (hb.2.2 j))
   filter_upwards [hpos, hball, hs, hjs, hbs] with x hx hx₁ hs hjs hbs
   have hx₀ : (x : ℂ) ≠ 0 := by simpa using (ne_of_gt hx : x ≠ 0)
-  have hslit : (x : ℂ) ∈ Complex.slitPlane := by
-    rw [Complex.mem_slitPlane_iff]
-    exact Or.inl (by simpa using hx)
+  have hslit := ofReal_mem_slitPlane_of_pos hx
   exact actual_cusp_monic_eq_zero heq hx₁ hx₀ (hs hx₁ hx₀ hslit)
     (fun j => hjs j hx₁ hx₀ hslit) (fun j => hbs j hx₁ hx₀)
 
@@ -1159,9 +964,7 @@ private theorem actual_cusp_monic_eq_zero_at_cusp
     have hbcont (j : Fin s) : ContinuousAt (β j) 0 := (hb.1 j).continuousAt
     dsimp only [E]
     fun_prop
-  have hq : Filter.Tendsto (fun x : ℝ ↦ (x : ℂ))
-      (nhdsWithin 0 (Set.Ioi 0)) (nhds 0) :=
-    Complex.continuous_ofReal.continuousAt.tendsto.mono_left inf_le_left
+  have hq := tendsto_ofReal_nhdsGT_nhds
   have hEpos : (fun x : ℝ => E x) =ᶠ[nhdsWithin 0 (Set.Ioi 0)] 0 := by
     simpa only [E] using actual_cusp_monic_eventually_zero_on_pos hJ hb heq
   have hleft := hEcont.tendsto.comp hq
@@ -1173,24 +976,23 @@ private theorem actual_cusp_monic_eq_zero_at_cusp
 the later germs are generated by the Serre recurrence. -/
 theorem indicial_eq_zero_of_actual_cusp_solution (k n : ℤ) (r : ℂ) (s : ℕ)
     (b : Fin s → ℍ → ℂ) (b0 : Fin s → ℂ) (β : Fin s → ℂ → ℂ)
-    (J : ℕ → ℍ → ℂ) (v₀ : ℂ → ℂ) (c : ℂ)
+    (J : ℕ → ℍ → ℂ) (v₀ : ℂ → ℂ)
     (hJ : HasActualShiftedInitialSerreCuspGerm k n r J v₀)
-    (hv₀ : v₀ 0 = c) (hc : c ≠ 0)
+    (hv₀ : v₀ 0 ≠ 0)
     (hb : HasActualCuspCoefficientGerms b b0 β)
     (heq : monicSerreOperator s b J = 0) :
     serreIndicialPolynomial k s b0 ((n : ℂ) + r) = 0 := by
   have hE0 := actual_cusp_monic_eq_zero_at_cusp hJ hb heq
   have hfactor (j : ℕ) := shiftedSerreCuspGerm_apply_zero k n r v₀ j
   simp only [hb.2.1, hfactor] at hE0
-  have hmul : serreIndicialPolynomial k s b0 ((n : ℂ) + r) * c = 0 := by
+  have hmul : serreIndicialPolynomial k s b0 ((n : ℂ) + r) * v₀ 0 = 0 := by
     rw [serreIndicialPolynomial, add_mul, Finset.sum_mul]
-    rw [← hv₀]
     convert hE0 using 1
     apply congrArg
     apply Finset.sum_congr rfl
     intro j _
     ring
-  exact (mul_eq_zero.mp hmul).resolve_right hc
+  exact (mul_eq_zero.mp hmul).resolve_right hv₀
 
 end TauCeti.DiscriminantGaugeConjugacy
 

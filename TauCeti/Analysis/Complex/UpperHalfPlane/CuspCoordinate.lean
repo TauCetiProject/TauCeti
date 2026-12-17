@@ -278,16 +278,32 @@ theorem qParam_invQParamUpperHalfPlaneOfNormLtOne (w : ℝ) (hw : 0 < w)
   simpa only [coe_qParamPuncturedUnitDisc, Complex.UnitDisc.coe_mk,
     invQParamUpperHalfPlaneOfNormLtOne] using congrArg (fun z : {q : 𝔻 // q ≠ 0} ↦ (z : ℂ)) h
 
-/-- The common logarithmic derivative of the width-one cusp coordinate. -/
+/-- The logarithmic cusp lift agrees with the upper-half-plane coercion. -/
+theorem ofComplex_invQParam_eq_invQParamUpperHalfPlaneOfNormLtOne
+    (w : ℝ) (hw : 0 < w) (q : ℂ) (hq : ‖q‖ < 1) (hq0 : q ≠ 0) :
+    _root_.UpperHalfPlane.ofComplex (Function.Periodic.invQParam w q) =
+      invQParamUpperHalfPlaneOfNormLtOne w hw q hq hq0 := by
+  apply _root_.UpperHalfPlane.ext
+  rw [_root_.UpperHalfPlane.ofComplex_apply_of_im_pos
+    (Function.Periodic.im_invQParam_pos_of_norm_lt_one hw hq hq0)]
+  exact (coe_invQParamUpperHalfPlaneOfNormLtOne w hw q hq hq0).symm
+
+/-- The logarithmic derivative of the cusp coordinate at any real width. -/
+theorem hasDerivAt_invQParam (w : ℝ) {q : ℂ} (hq : q ∈ Complex.slitPlane) :
+    HasDerivAt (Function.Periodic.invQParam w)
+      ((w : ℂ) / (2 * Real.pi * Complex.I) * q⁻¹) q := by
+  have hfun : Function.Periodic.invQParam w =
+      fun z ↦ ((w : ℂ) / (2 * Real.pi * Complex.I)) * Complex.log z := by
+    funext z
+    simp [Function.Periodic.invQParam, div_eq_mul_inv, mul_comm, mul_left_comm]
+  rw [hfun]
+  exact (Complex.hasDerivAt_log hq).const_mul ((w : ℂ) / (2 * Real.pi * Complex.I))
+
+/-- The width-one specialization of the logarithmic cusp derivative. -/
 theorem hasDerivAt_invQParam_one {q : ℂ} (hq : q ∈ Complex.slitPlane) :
     HasDerivAt (Function.Periodic.invQParam 1)
       ((2 * Real.pi * Complex.I)⁻¹ * q⁻¹) q := by
-  have hfun : Function.Periodic.invQParam 1 =
-    fun z ↦ (2 * Real.pi * Complex.I)⁻¹ * Complex.log z := by
-    funext z
-    simp [Function.Periodic.invQParam, div_eq_mul_inv]
-  rw [hfun]
-  exact (Complex.hasDerivAt_log hq).const_mul ((2 * Real.pi * Complex.I)⁻¹)
+  simpa only [Complex.ofReal_one, one_div] using hasDerivAt_invQParam 1 hq
 
 /-- An upper-half-plane function pulled back along the logarithmic cusp coordinate. -/
 def rawCuspPullback (F : ℍ → ℂ) (q : ℂ) : ℂ :=
@@ -305,14 +321,13 @@ theorem hasDerivAt_rawCuspPullback {F : ℍ → ℂ}
       (deriv (F ∘ _root_.UpperHalfPlane.ofComplex) (Function.Periodic.invQParam 1 q) *
         ((2 * Real.pi * Complex.I)⁻¹ * q⁻¹)) q := by
   have hq0 : q ≠ 0 := Complex.slitPlane_ne_zero hq
-  have him : 0 < (Function.Periodic.invQParam 1 q).im :=
-    Function.Periodic.im_invQParam_pos_of_norm_lt_one Real.zero_lt_one hq1 hq0
   have hdiff : DifferentiableAt ℂ (F ∘ _root_.UpperHalfPlane.ofComplex)
       (Function.Periodic.invQParam 1 q) := by
     have hdiff' := _root_.UpperHalfPlane.mdifferentiableAt_iff.mp
       (hF (_root_.UpperHalfPlane.ofComplex (Function.Periodic.invQParam 1 q)))
-    rw [_root_.UpperHalfPlane.ofComplex_apply_of_im_pos him] at hdiff'
-    exact hdiff'
+    rw [ofComplex_invQParam_eq_invQParamUpperHalfPlaneOfNormLtOne
+      1 zero_lt_one q hq1 hq0] at hdiff'
+    simpa only [coe_invQParamUpperHalfPlaneOfNormLtOne] using hdiff'
   have hinv := hasDerivAt_invQParam_one hq
   exact hdiff.hasDerivAt.comp q hinv
 
