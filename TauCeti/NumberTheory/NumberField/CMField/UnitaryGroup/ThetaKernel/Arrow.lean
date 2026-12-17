@@ -117,6 +117,26 @@ theorem coe_formLift (hφ : Θ.IsArrow ν μs μt e e' φ) (y : (S.formsOfType �
     ((hφ.formLift y).val : adelicUnitaryGroup E t → ℂ) = Θ.lift ν φ y.val :=
   (hφ y).right.choose_spec
 
+/-- On a subspace consisting of arrows, the lift is bilinear in the datum and the form. -/
+def formLiftLinear {M : Submodule ℂ X} (hM : ∀ φ : M, Θ.IsArrow ν μs μt e e' φ.val) :
+    M →ₗ[ℂ] (S.formsOfType μs e).toSubmodule →ₗ[ℂ] (T.formsOfType μt e').toSubmodule where
+  toFun φ := (hM φ).formLift
+  map_add' φ ψ := by
+    refine LinearMap.ext fun y ↦ Subtype.ext <| BoundedAutomorphicFunction.ext fun h ↦ ?_
+    simp only [LinearMap.add_apply, Submodule.coe_add, FunLike.coe_add, Pi.add_apply, coe_formLift]
+    have hy := (hM φ y).left
+    exact Θ.lift_add_datum ν
+      (Θ.integrable_theta_omega_mul ν hy y.val.continuous.aestronglyMeasurable φ.val h)
+      (Θ.integrable_theta_omega_mul ν hy y.val.continuous.aestronglyMeasurable ψ.val h)
+  map_smul' c φ := by
+    refine LinearMap.ext fun y ↦ Subtype.ext <| BoundedAutomorphicFunction.ext fun h ↦ ?_
+    simp only [RingHom.id_apply, LinearMap.smul_apply, Submodule.coe_smul, FunLike.coe_smul,
+      Pi.smul_apply, smul_eq_mul, coe_formLift, lift_smul_datum]
+
+@[simp]
+theorem formLiftLinear_apply {M : Submodule ℂ X} (hM : ∀ φ : M, Θ.IsArrow ν μs μt e e' φ.val)
+    (φ : M) : formLiftLinear hM φ = (hM φ).formLift := by rfl
+
 end IsArrow
 
 /-! ### Equivariance -/
@@ -180,6 +200,20 @@ theorem toRepresentation_formLift [IsFiniteMeasure (S.rationalPoints.cutoffMeasu
   rw [Subrepresentation.coe_toRepresentation_apply, boundedAutomorphicRepresentation_apply,
     coe_formLift, coe_formLift, Subrepresentation.coe_toRepresentation_apply,
     lift_omega_ofFinite]
+
+/-- If the finite pair acts on the datum by a scalar, translation of the lifted form
+intertwines the two finite actions up to that scalar. -/
+theorem toRepresentation_formLift_of_eq_smul [IsFiniteMeasure (S.rationalPoints.cutoffMeasure μ)]
+    (hφ : Θ.IsArrow (S.rationalPoints.cutoffMeasure μ) μs μt e e' φ)
+    (k : finiteAdelicUnitaryGroup E ι) (k' : finiteAdelicUnitaryGroup E κ)
+    (c : ℂ) (hω : Θ.ω (adelicUnitaryGroup.ofFinite E s k, adelicUnitaryGroup.ofFinite E t k') φ =
+      c • φ) (y : (S.formsOfType μs e).toSubmodule) :
+    (T.formsOfType μt e').toRepresentation k' (hφ.formLift y) =
+      c • hφ.formLift ((S.formsOfType μs e).toRepresentation k y) := by
+  rw [hφ.toRepresentation_formLift k k' y]
+  refine Subtype.ext <| BoundedAutomorphicFunction.ext fun h ↦ ?_
+  simp only [Submodule.coe_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, coe_formLift]
+  rw [hω, lift_smul_datum]
 
 end IsArrow
 
