@@ -17,9 +17,9 @@ filtration by `𝒪(nD)` gives successive quotients `𝒪(Aᵢ + nD)`. The vanis
 needs these exact sequences of sheaves. They need neither split nor be exact on global sections.
 
 * `TauCeti.RiemannSurface.HasTwistedDivisorFiltration` records the successive extensions.
-* `TauCeti.RiemannSurface.HasTwistedDivisorFiltration.eventually_isZero_one` gives vanishing
-  of first Čech cohomology for large twists by a divisor of positive degree.
-* `TauCeti.RiemannSurface.eventually_isZero_one_sigma_of_filtration` allows different
+* `TauCeti.RiemannSurface.HasTwistedDivisorFiltration.eventually_isZero_cechCohomology_one`
+  gives vanishing of first Čech cohomology for large twists by a divisor of positive degree.
+* `TauCeti.RiemannSurface.eventually_isZero_cechCohomology_one_sigma` allows different
   filtration lengths and twisting divisors on the components of a finite disjoint union.
 -/
 
@@ -51,7 +51,7 @@ inductive HasTwistedDivisorFiltration (D : WeilDivisor X) :
 
 /-- High twists of a filtered sheaf on a compact connected Hausdorff Riemann surface have
 vanishing first cohomology when the twisting divisor has positive degree. -/
-theorem HasTwistedDivisorFiltration.eventually_isZero_one
+theorem HasTwistedDivisorFiltration.eventually_isZero_cechCohomology_one
     [IsManifold 𝓘(ℂ) 1 X] [CompactSpace X] [T2Space X] [ConnectedSpace X]
     {D : WeilDivisor X} {F : ℕ → TopCat.Sheaf (ModuleCat.{0} ℂ) (TopCat.of X)}
     (h : HasTwistedDivisorFiltration D F) (hD : 0 < WeilDivisor.degree D) :
@@ -68,7 +68,7 @@ theorem HasTwistedDivisorFiltration.eventually_isZero_one
       apply ModuleCat.isZero_iff_subsingleton.mpr
       apply subsingleton_divisorCechCohomology_one_of_degree_gt
       have hle : (n : ℤ) ≤ n * WeilDivisor.degree D :=
-        le_mul_of_one_le_right (Int.natCast_nonneg _) hD
+        le_mul_of_one_le_right (Int.natCast_nonneg _) (Int.add_one_le_of_lt hD)
       rw [map_add, map_nsmul, nsmul_eq_mul]
       omega
     exact ((exactSeq n).cechCohomology_exact₂ 1).isZero_X₂ (hn.eq_of_src _ _) (hz.eq_of_tgt _ _)
@@ -76,7 +76,7 @@ theorem HasTwistedDivisorFiltration.eventually_isZero_one
 /-- On a finite union of compact connected Hausdorff Riemann surfaces, a single threshold
 works for all components, including those with zero sheaf. The restrictions may have
 different filtration lengths. -/
-theorem eventually_isZero_one_sigma_of_filtration {ι : Type} [Finite ι] {Y : ι → Type}
+theorem eventually_isZero_cechCohomology_one_sigma {ι : Type} [Finite ι] {Y : ι → Type}
     [∀ i, TopologicalSpace (Y i)] [∀ i, ChartedSpace ℂ (Y i)]
     [∀ i, IsManifold 𝓘(ℂ) 1 (Y i)]
     [∀ i, CompactSpace (Y i)] [∀ i, T2Space (Y i)] [∀ i, ConnectedSpace (Y i)]
@@ -89,7 +89,8 @@ theorem eventually_isZero_one_sigma_of_filtration {ι : Type} [Finite ι] {Y : �
     (hD : ∀ i, 0 < WeilDivisor.degree (D i)) :
     ∀ᶠ n in atTop, IsZero
       ((cechCohomology (TopCat.of (Σ i, Y i)) (ModuleCat.{0} ℂ) 1).obj (F n).obj) := by
-  filter_upwards [eventually_all.mpr fun i ↦ (h i).eventually_isZero_one (hD i)] with n hn
+  filter_upwards [eventually_all.mpr fun i ↦
+    (h i).eventually_isZero_cechCohomology_one (hD i)] with n hn
   exact isZero_cechCohomology_one_sigma (F n) fun i ↦ (hn i).of_iso
     ((cechCohomology (TopCat.of (Y i)) (ModuleCat.{0} ℂ) 1).mapIso (e i n))
 
