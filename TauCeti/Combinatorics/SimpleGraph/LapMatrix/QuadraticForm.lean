@@ -34,6 +34,9 @@ in the proofs of the discrete nodal domain theorems of Davies, Leydold and Stadl
 
 * `SimpleGraph.dotProduct_mulVec_adjMatrix_self`: the quadratic form of `A`.
 * `SimpleGraph.dotProduct_mulVec_degMatrix_self`: the quadratic form of `D`.
+* `SimpleGraph.posSemidef_degMatrix`, `SimpleGraph.dotProduct_degMatrix_mulVec_nonneg`: `D` is
+  positive semidefinite over a linearly ordered ring with trivial star, so `0 ≤ xᵀ D x` for every
+  real vector `x`.
 * `SimpleGraph.dotProduct_mulVec_lapMatrix`: the bilinear form of `L`.
 * `SimpleGraph.dotProduct_mulVec_lapMatrix_self`: the quadratic form of `L`.
 * `SimpleGraph.mul_dotProduct_mulVec_lapMatrix_mul`: the quadratic form of `L` at a product.
@@ -74,6 +77,21 @@ theorem dotProduct_mulVec_degMatrix_self {R : Type*} [Semiring R] (u : V → R) 
   rw [degMatrix_mulVec_apply, G.degree_eq_sum_if_adj (R := R), sum_mul, mul_sum]
   refine sum_congr rfl fun j _ ↦ ?_
   split_ifs <;> simp [sq]
+
+/-- The degree matrix is positive semidefinite. -/
+theorem posSemidef_degMatrix (R : Type*) [Ring R] [LinearOrder R] [IsOrderedRing R]
+    [StarRing R] [TrivialStar R] : (G.degMatrix R).PosSemidef := by
+  refine .of_dotProduct_mulVec_nonneg (G.isHermitian_degMatrix R) fun u ↦ ?_
+  rw [star_trivial, dotProduct_mulVec_degMatrix_self]
+  refine sum_nonneg fun e _ ↦ ?_
+  induction e using Sym2.ind with
+  | _ x y => rw [Sym2.lift_mk]; exact add_nonneg (sq_nonneg _) (sq_nonneg _)
+
+/-- The quadratic form of the degree matrix is nonnegative: `0 ≤ xᵀ D x` for every real
+vector `x`. -/
+theorem dotProduct_degMatrix_mulVec_nonneg (x : V → ℝ) :
+    0 ≤ x ⬝ᵥ (G.degMatrix ℝ *ᵥ x) := by
+  simpa using (G.posSemidef_degMatrix ℝ).dotProduct_mulVec_nonneg x
 
 /-- The bilinear form of the Laplacian: `uᵀ L w = ∑_{xy ∈ E} (u_x - u_y) (w_x - w_y)`. -/
 theorem dotProduct_mulVec_lapMatrix {R : Type*} [Ring R] (u w : V → R) :

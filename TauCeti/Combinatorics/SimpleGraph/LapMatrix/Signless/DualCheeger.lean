@@ -53,7 +53,10 @@ The *dual Cheeger inequality* of Trevisan bounds each quantity by the other:
 The lower bound holds since a vector with entries in `{-1, 0, 1}` is admissible for `σ(G)`. For
 the upper bound, Trevisan rounds a vector `x` at a random threshold. We replace the random
 threshold by a discrete co-area argument: peeling off the smallest nonzero value of `|z|` shows
-`2 β(G) ∑ᵥ d(v) |z v| ≤ ∑_{u ~ v} |z u + z v|` for every real vector `z`. Applied to
+`2 β(G) ∑ᵥ d(v) |z v| ≤ ∑_{u ~ v} |z u + z v|` for every real vector `z`. This peeling induction
+follows the co-area proof of the weighted Cheeger inequality,
+`TauCeti.WeightedGraph.two_mul_cheegerConstant_mul_sum_le_sum_sum_mul_abs_sub`, adapted from the
+positive values of a vector to `|z|` and sign vectors. Applied to
 `z v = x v |x v|`, together with `|z u + z v| ≤ |x u + x v| (|x u| + |x v|)` and the
 Cauchy–Schwarz inequality, it gives `β(G)² xᵀ D x ≤ 2 xᵀ (D + A) x`.
 
@@ -95,14 +98,6 @@ theorem signlessBottom_def : G.signlessBottom =
 private theorem dotProduct_signlessLapMatrix_mulVec_nonneg (x : V → ℝ) :
     0 ≤ x ⬝ᵥ (G.signlessLapMatrix ℝ *ᵥ x) := by
   simpa using (G.posSemidef_signlessLapMatrix ℝ).dotProduct_mulVec_nonneg x
-
-/-- The degree quadratic form is nonnegative. -/
-private theorem dotProduct_degMatrix_mulVec_nonneg (x : V → ℝ) :
-    0 ≤ x ⬝ᵥ (G.degMatrix ℝ *ᵥ x) := by
-  rw [dotProduct_mulVec_degMatrix]
-  exact sum_nonneg fun i _ ↦ by
-    rw [mul_assoc]
-    exact mul_nonneg (Nat.cast_nonneg _) (mul_self_nonneg _)
 
 /-- The signless bottom is nonnegative. -/
 theorem signlessBottom_nonneg : 0 ≤ G.signlessBottom :=
@@ -243,43 +238,24 @@ private theorem abs_add_eq_abs_add_sub_sign {a b m : ℝ} (ha : a ≠ 0 → m �
     (hb : b ≠ 0 → m ≤ |b|) :
     |a + b| = |a - m * Real.sign a + (b - m * Real.sign b)| +
       m * |Real.sign a + Real.sign b| := by
-  rcases lt_trichotomy a 0 with ha' | rfl | ha'
-  · have hma := ha ha'.ne
-    rw [abs_of_neg ha'] at hma
-    rcases lt_trichotomy b 0 with hb' | rfl | hb'
-    · have hmb := hb hb'.ne
-      rw [abs_of_neg hb'] at hmb
-      norm_num [Real.sign_of_neg ha', Real.sign_of_neg hb']
-      rw [abs_of_neg (by linarith), abs_of_nonpos (by linarith)]
-      ring
-    · norm_num [Real.sign_of_neg ha']
-      rw [abs_of_neg ha', abs_of_nonpos (by linarith)]
-      ring
-    · norm_num [Real.sign_of_neg ha', Real.sign_of_pos hb']
-  · rcases lt_trichotomy b 0 with hb' | rfl | hb'
-    · have hmb := hb hb'.ne
-      rw [abs_of_neg hb'] at hmb
-      norm_num [Real.sign_of_neg hb']
-      rw [abs_of_neg hb', abs_of_nonpos (by linarith)]
-      ring
-    · simp
-    · have hmb := hb hb'.ne'
-      rw [abs_of_pos hb'] at hmb
-      norm_num [Real.sign_of_pos hb']
-      rw [abs_of_pos hb', abs_of_nonneg (by linarith)]
-      ring
-  · have hma := ha ha'.ne'
-    rw [abs_of_pos ha'] at hma
-    rcases lt_trichotomy b 0 with hb' | rfl | hb'
-    · norm_num [Real.sign_of_pos ha', Real.sign_of_neg hb']
-    · norm_num [Real.sign_of_pos ha']
-      rw [abs_of_pos ha', abs_of_nonneg (by linarith)]
-      ring
-    · have hmb := hb hb'.ne'
-      rw [abs_of_pos hb'] at hmb
-      norm_num [Real.sign_of_pos ha', Real.sign_of_pos hb']
-      rw [abs_of_pos (by linarith), abs_of_nonneg (by linarith)]
-      ring
+  have key {c : ℝ} (hc : c ≠ 0 → m ≤ |c|) : (Real.sign c = -1 ∧ c < 0 ∧ m ≤ -c) ∨
+      (Real.sign c = 0 ∧ c = 0) ∨ (Real.sign c = 1 ∧ 0 < c ∧ m ≤ c) := by
+    rcases lt_trichotomy c 0 with h | rfl | h
+    · exact .inl ⟨Real.sign_of_neg h, h, abs_of_neg h ▸ hc h.ne⟩
+    · exact .inr (.inl ⟨Real.sign_zero, rfl⟩)
+    · exact .inr (.inr ⟨Real.sign_of_pos h, h, abs_of_pos h ▸ hc h.ne'⟩)
+  have hsa := key ha
+  have hsb := key hb
+  -- Resolve the three absolute values, then substitute the signs: every case is linear.
+  rcases abs_cases (a + b) with ⟨h₁, h₁'⟩ | ⟨h₁, h₁'⟩ <;>
+  rcases abs_cases (a - m * Real.sign a + (b - m * Real.sign b)) with ⟨h₂, h₂'⟩ | ⟨h₂, h₂'⟩ <;>
+  rcases abs_cases (Real.sign a + Real.sign b) with ⟨h₃, h₃'⟩ | ⟨h₃, h₃'⟩ <;>
+  rw [h₁, h₂, h₃] <;>
+  generalize Real.sign a = s at * <;>
+  generalize Real.sign b = t at * <;>
+  rcases hsa with ⟨rfl, ha₁, ha₂⟩ | ⟨rfl, ha₁⟩ | ⟨rfl, ha₁, ha₂⟩ <;>
+  rcases hsb with ⟨rfl, hb₁, hb₂⟩ | ⟨rfl, hb₁⟩ | ⟨rfl, hb₁, hb₂⟩ <;>
+  linarith
 
 omit [DecidableEq V] in
 /-- **The co-area bound for the bipartiteness ratio.** Every real vector `z` satisfies
