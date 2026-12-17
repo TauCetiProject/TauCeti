@@ -114,7 +114,7 @@ private theorem tendsto_choose_mul_one_sub_div_pow {x : ℝ} {N : ℕ → ℕ}
   have h₁ := ProbabilityTheory.tendsto_choose_mul_pow_atTop k (tendsto_natCast_mul_exp_neg_div hN)
   -- The correction factor `((1 - k/n) e^(k/n))^N` tends to `1`, since `N (k/n)² → 0`.
   have h₂ : Tendsto (fun n : ℕ ↦ ((1 - k / n) * exp (k / n)) ^ N n) atTop (𝓝 1) := by
-    refine tendsto_one_sub_mul_exp_pow ?_
+    refine Tendsto.one_sub_mul_exp_pow ?_
     have h := (tendsto_div_sq hN).mul_const ((k : ℝ) ^ 2)
     rw [zero_mul] at h
     exact h.congr fun n ↦ by rw [div_pow, div_mul_eq_mul_div, mul_div_assoc]

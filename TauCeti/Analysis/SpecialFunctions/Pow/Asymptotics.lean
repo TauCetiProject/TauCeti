@@ -146,8 +146,8 @@ proof of the Gelfond–Schneider theorem.
 
 For all reals `a` and `b`, `(1 + a / x) ^ (b * x)` converges to `Real.exp (a * b)` as the real
 number `x` tends to infinity (`Real.tendsto_one_add_div_rpow_mul_exp`). If `N * t ^ 2 → 0` for
-natural numbers `N`, then `((1 - t) * exp t) ^ N → 1` (`Real.tendsto_one_sub_mul_exp_pow`): the
-powers `(1 - t) ^ N` and `exp (-(N * t))` have ratio tending to one.
+natural numbers `N`, then `((1 - t) * exp t) ^ N → 1` (`Filter.Tendsto.one_sub_mul_exp_pow`):
+the powers `(1 - t) ^ N` and `exp (-(N * t))` have ratio tending to one.
 
 ## A power saving against two logarithms
 
@@ -961,8 +961,8 @@ theorem tendsto_one_add_div_rpow_mul_exp (a b : ℝ) :
 
 /-- If `N * t ^ 2 → 0` for natural numbers `N`, then `((1 - t) * exp t) ^ N → 1`: the power lies
 between `1 - N * t ^ 2` and `1` as soon as `N * t ^ 2 < 1`. -/
-theorem tendsto_one_sub_mul_exp_pow {ι : Type*} {l : Filter ι} {t : ι → ℝ} {N : ι → ℕ}
-    (h : Tendsto (fun i ↦ N i * t i ^ 2) l (𝓝 0)) :
+theorem _root_.Filter.Tendsto.one_sub_mul_exp_pow {ι : Type*} {l : Filter ι} {t : ι → ℝ}
+    {N : ι → ℕ} (h : Tendsto (fun i ↦ N i * t i ^ 2) l (𝓝 0)) :
     Tendsto (fun i ↦ ((1 - t i) * exp (t i)) ^ N i) l (𝓝 1) := by
   have hbd : ∀ᶠ i in l, 1 - N i * t i ^ 2 ≤ ((1 - t i) * exp (t i)) ^ N i ∧
       ((1 - t i) * exp (t i)) ^ N i ≤ 1 := by
