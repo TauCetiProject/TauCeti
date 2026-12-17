@@ -41,7 +41,7 @@ variable [MeasurableSpace G] [BorelSpace G] (m : Measure G) [m.IsHaarMeasure]
   [m.IsInvInvariant]
 
 include μ m in
-/-- In a transitive space of finite volume, points whose stabilizers avoid
+/-- In a transitive space of finite nonzero volume, points whose stabilizers avoid
 an open neighborhood of the identity apart from the identity form a compact set. -/
 theorem isCompact_compl_thinPart {U : Set G} (ho : IsOpen U) (h1 : 1 ∈ U) :
     IsCompact (thinPart X U)ᶜ := by
