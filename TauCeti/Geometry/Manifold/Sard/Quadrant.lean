@@ -76,18 +76,9 @@ theorem isNullSet_image_of_not_isRegularPoint_quadrant
   -- The critical values of `f` on each stratum are critical values of its restriction.
   have hstratum (j : ℕ) : IsNullSet J ((f ∘ Subtype.val) ''
       {x : (𝓡c d).depthStratum M j | (x : M) ∈ s}) := by
-    have hinc :=
+    exact isNullSet_image_comp_of_not_isRegularPoint
       (isSmoothEmbedding_subtypeVal_depthStratum (n := d) (M := M) (k := j) (r := k)).contMDiff
-    apply isNullSet_image_of_not_isRegularPoint_of_contMDiffAt
-      (I := 𝓘(ℝ, EuclideanSpace ℝ (Fin (d - j))))
-      (f := f ∘ (Subtype.val : (𝓡c d).depthStratum M j → M))
-      (le_trans (by simp only [finrank_euclideanSpace, Fintype.card_fin]; gcongr; omega) hk)
-      (fun x hx ↦ (hf x hx).comp x (hinc x))
-    intro x hx hreg
-    apply hs x hx
-    rw [isRegularPoint_iff, mfderiv_comp x ((hf x hx).mdifferentiableAt hk0)
-      ((hinc x).mdifferentiableAt hk0)] at hreg
-    exact isRegularPoint_iff.2 (Surjective.of_comp hreg)
+      (le_trans (by simp only [finrank_euclideanSpace, Fintype.card_fin]; gcongr; omega) hk) hf hs
   refine (IsNullSet.iUnion hstratum).mono ?_
   rintro _ ⟨x, hx, rfl⟩
   exact mem_iUnion.2 ⟨(𝓡c d).depth x, ⟨x, ModelWithCorners.mem_depthStratum.2 rfl⟩, hx, rfl⟩
