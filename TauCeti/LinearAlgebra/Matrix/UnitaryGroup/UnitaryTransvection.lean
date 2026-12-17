@@ -109,6 +109,14 @@ variable {R : Type*} [CommSemiring R] [StarRing R] {A : Matrix n n R} {v : n →
 
 namespace unitaryGroupOf
 
+omit [DecidableEq n] in
+/-- For an isotropic vector `v` and a parameter `a` with `a + star a = 0`, the parameter `a` is
+admissible for a unitary transvection along `v`. -/
+theorem add_star_add_mul_eq_zero_of_isotropic (ha : a + star a = 0)
+    (hv : star v ⬝ᵥ A *ᵥ v = 0) :
+    a + star a + a * star a * (star v ⬝ᵥ A *ᵥ v) = 0 := by
+  rw [ha, hv, mul_zero, add_zero]
+
 /-- **The admissible transvection `τ_{v,a}` as an element of the unitary group** of a Hermitian
 matrix `A`, for a parameter `a` with `a + star a + a * star a * ⟨v, v⟩ = 0`. It acts by
 `x ↦ x + a ⟨v, x⟩ v` (`unitaryTransvection_mulVec`), and its inverse is `τ_{v,star a}`
@@ -199,6 +207,14 @@ section CommRing
 variable {R : Type*} [CommRing R] [StarRing R] {A : Matrix n n R}
 
 namespace unitaryGroupOf
+
+omit [DecidableEq n] in
+/-- For an isotropic vector `v` and a skew-adjoint parameter `a` (`star a = -a`), the parameter
+`-a` is admissible for a unitary transvection along `v`. -/
+theorem neg_add_star_neg_add_mul_eq_zero_of_star_eq_neg {v : n → R} {a : R}
+    (ha : star a = -a) (hv : star v ⬝ᵥ A *ᵥ v = 0) :
+    -a + star (-a) + -a * star (-a) * (star v ⬝ᵥ A *ᵥ v) = 0 :=
+  add_star_add_mul_eq_zero_of_isotropic (by rw [star_neg, ha, neg_neg, neg_add_cancel]) hv
 
 omit [DecidableEq n] in
 /-- For a unit `s` with `s + star s = ⟨v, v⟩`, the parameter `-s⁻¹` is admissible for a unitary
