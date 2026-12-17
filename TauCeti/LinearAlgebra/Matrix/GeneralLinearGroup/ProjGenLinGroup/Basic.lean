@@ -22,6 +22,8 @@ scalar multiples of matrices and with scalar matrices.
   multiple of another has the same class.
 * `Matrix.ProjGenLinGroup.map_mk_eq_one_of_map_eq_scalar`: an invertible matrix that becomes a
   scalar matrix under a ring homomorphism `f` is trivial in `PGL` after `f`.
+* `Matrix.ProjGenLinGroup.exists_mulVec_eq_smul_of_mk_eq_mk`: matrices with the same class have
+  the same eigenvectors.
 -/
 
 public section
@@ -68,5 +70,15 @@ theorem map_mk_eq_one_of_map_eq_scalar {R S : Type*} [CommRing R] [CommRing S] (
     map f (mk g) = 1 := by
   rw [map_mk, mk_eq_one, GeneralLinearGroup.mem_center_iff_val_mem_range_scalar]
   exact ⟨c, hg.symm⟩
+
+/-- Two invertible matrices with the same class in `PGL(n, R)` have the same eigenvectors: an
+eigenvector of the first is an eigenvector of the second. -/
+theorem exists_mulVec_eq_smul_of_mk_eq_mk {R : Type*} [CommRing R] {A B : GL n R}
+    (h : mk A = mk B) {c : R} {w : n → R} (hw : (A : Matrix n n R) *ᵥ w = c • w) :
+    ∃ d : R, (B : Matrix n n R) *ᵥ w = d • w := by
+  obtain ⟨u, rfl⟩ := mk_eq_mk_iff.1 h
+  refine ⟨u * c, ?_⟩
+  rw [Units.val_mul, GeneralLinearGroup.coe_scalar, ← mulVec_mulVec, Matrix.scalar_apply,
+    diagonal_const_mulVec, mulVec_smul, hw, smul_smul]
 
 end Matrix.ProjGenLinGroup
