@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.SimpleGraph.Spectrum
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
 import TauCeti.LinearAlgebra.Matrix.Rank
 import TauCeti.LinearAlgebra.Matrix.SchurComplement.Rank
+import TauCeti.LinearAlgebra.Matrix.SecularEquation
 import TauCeti.LinearAlgebra.Matrix.Symmetric.PrincipalRank
 
 /-!
@@ -102,12 +103,6 @@ section Blocks
 
 variable {G}
 
-/-- A real number is not an eigenvalue of a square matrix exactly when `θ I - C` has unit
-determinant. -/
-private theorem notMem_spectrum_iff {ι : Type*} [Fintype ι] [DecidableEq ι] {C : Matrix ι ι ℝ}
-    {θ : ℝ} : θ ∉ spectrum ℝ C ↔ IsUnit (θ • (1 : Matrix ι ι ℝ) - C).det := by
-  rw [spectrum.mem_iff, not_not, Algebra.algebraMap_eq_smul_one, isUnit_iff_isUnit_det]
-
 /-- The vertex type split into the complement of `X` and `X`. -/
 private noncomputable def blockEquiv (X : Finset V) : (↥Xᶜ ⊕ ↥X) ≃ V :=
   (Equiv.sumCongr (Equiv.refl _) (Equiv.subtypeEquivRight fun _ ↦ by simp)).trans
@@ -171,15 +166,6 @@ private theorem mulVec_eq_smul_iff_blocks {θ : ℝ} {X : Finset V} (v : V → �
 
 end Blocks
 
-/-- The multiplicity of `θ` in the adjacency spectrum is the nullity of `θ I - A`. -/
-private theorem count_adjSpectrum_eq_card_sub_rank (θ : ℝ) :
-    G.adjSpectrum.count θ = Fintype.card V - (θ • (1 : Matrix V V ℝ) - G.adjMatrix ℝ).rank := by
-  have h : Module.End.eigenspace (toLin' (G.adjMatrix ℝ)) θ =
-      LinearMap.ker (θ • (1 : Matrix V V ℝ) - G.adjMatrix ℝ).mulVecLin := by
-    ext v
-    simp [sub_eq_zero, eq_comm]
-  rw [count_adjSpectrum, h, finrank_ker_mulVecLin]
-
 /-- **The star-complement identity.** With `A_X`, `B = adjBlock X Xᶜ` and `C = adjBlock Xᶜ Xᶜ` the
 blocks of the adjacency matrix, `X` is a star set for `θ` if and only if `θ` is not an eigenvalue
 of `C` and `θ I - A_X = B (θ I - C)⁻¹ Bᵀ`. -/
@@ -195,8 +181,8 @@ theorem isStarSet_iff (θ : ℝ) (X : Finset V) :
     G.adjBlock X Xᶜ * (θ • (1 : Matrix ↥Xᶜ ↥Xᶜ ℝ) - G.adjBlock Xᶜ Xᶜ)⁻¹ *
       G.adjBlock Xᶜ X).rank_le_card_width
   rw [Fintype.card_coe] at hS
-  rw [rank_smul_one_sub_adjMatrix (notMem_spectrum_iff.1 hC), ← card_add_card_compl X,
-    ← sub_eq_zero (a := θ • 1 - G.adjBlock X X), ← Matrix.rank_eq_zero_iff]
+  rw [rank_smul_one_sub_adjMatrix (notMem_spectrum_iff_isUnit_det.1 hC),
+    ← card_add_card_compl X, ← sub_eq_zero (a := θ • 1 - G.adjBlock X X), ← Matrix.rank_eq_zero_iff]
   omega
 
 variable {G}
@@ -211,7 +197,7 @@ theorem IsStarSet.mulVec_eq_smul_iff {θ : ℝ} {X : Finset V} (hX : G.IsStarSet
         (θ • (1 : Matrix ↥Xᶜ ↥Xᶜ ℝ) - G.adjBlock Xᶜ Xᶜ)⁻¹ *ᵥ
           (G.adjBlock Xᶜ X *ᵥ fun x : X ↦ v x) := by
   obtain ⟨hC, hid⟩ := (isStarSet_iff G θ X).1 hX
-  have hQ := notMem_spectrum_iff.1 hC
+  have hQ := notMem_spectrum_iff_isUnit_det.1 hC
   rw [mulVec_eq_smul_iff_blocks (X := X)]
   constructor
   · rintro ⟨h, -⟩
@@ -258,7 +244,7 @@ theorem exists_isStarSet (θ : ℝ) : ∃ X, G.IsStarSet θ X := by
   obtain ⟨Y, hY, hdet⟩ := hM.exists_card_eq_rank_isUnit_det_submatrix
   refine ⟨Yᶜ, ?_, ?_⟩
   · rw [count_adjSpectrum_eq_card_sub_rank, ← hY, card_compl]
-  · rw [compl_compl, mem_adjSpectrum_induce_iff, notMem_spectrum_iff]
+  · rw [compl_compl, mem_adjSpectrum_induce_iff, notMem_spectrum_iff_isUnit_det]
     convert hdet using 2
     ext x y
     simp [Matrix.one_apply]

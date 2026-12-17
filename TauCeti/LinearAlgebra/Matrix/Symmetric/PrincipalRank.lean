@@ -45,7 +45,10 @@ theorem IsSymm.exists_card_eq_rank_isUnit_det_submatrix {M : Matrix n n K} (hM :
   obtain ⟨b, -, -, hspan, hli⟩ :=
     exists_linearIndepOn_extension (linearIndepOn_empty K M) (Set.empty_subset Set.univ)
   obtain ⟨Y, rfl⟩ := b.toFinite.exists_finset_coe
-  have hli' : LinearIndependent K (fun y : Y ↦ M y) := hli
+  -- reindex the independent family from the subtype of `(Y : Set n)` to the subtype of `Y`
+  have hli' : LinearIndependent K (fun y : Y ↦ M y) :=
+    hli.linearIndependent.comp (fun y : Y ↦ ⟨y, Finset.mem_coe.2 y.property⟩) fun _ _ h ↦
+      Subtype.ext (congrArg Subtype.val h)
   have hspan' : Submodule.span K (Set.range M) ≤ Submodule.span K (M '' Y) := by
     rw [Submodule.span_le]
     rintro _ ⟨i, rfl⟩
