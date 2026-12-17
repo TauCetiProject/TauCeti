@@ -1,7 +1,7 @@
 /-
-Copyright (c) 2026 Jin-Cheng Guu. All rights reserved.
+Copyright (c) 2026 Fedor K. Popov and Jin-Cheng Guu. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: Jin-Cheng Guu
+Authors: Fedor K. Popov, Jin-Cheng Guu
 -/
 module
 
@@ -11,16 +11,23 @@ public import TauCeti.Algebra.Vertex.FormalDistribution
 public import TauCeti.RingTheory.Binomial.PascalSum
 
 /-!
-# Substitution in lower-truncated formal distributions
+# Substitution `z ↦ z + w` in formal distributions
 
 The coefficient convention is that `c p q` multiplies `z^(-p-1) w^(-q-1)`.
-Substitution of `z = x + w`, expanded in nonnegative powers of `w`, therefore has
-coefficient `∑ᶠ k, (-1)^k * choose p k • c (p-k) (q+k)`.
+The coefficient of `z^(-p-1) w^(-q-1)` in `c(z+w, w)`, expanded in
+nonnegative powers of `w`, is `∑ᶠ k, (-1)^k * choose p k • c (p-k) (q+k)`.
 The definition is total, but its additive and shift laws retain finite-support
-hypotheses. No additive map on unrestricted coefficient families is asserted.
+hypotheses along the relevant antidiagonal. No additive map on unrestricted
+coefficient families is asserted. These laws turn multiplication by `(z-w)^N`
+into coefficient shifts, for change-of-variables arguments in formal locality.
 
-We deeply thank Fedor K. Popov and Leonardo Rastelli for their foundational work.
-This contribution was aided by Muse Spark and Codex.
+The substitution coefficient formula (`VOA.subst`) and all-power multiplicativity
+(`VOA.subst_mulBySubPow`) follow Fedor
+K. Popov’s formalization in [Lean_VOA Substitution]
+(https://github.com/jcguu95/Lean_VOA/blob/72b113f91d3cf4a9e9ea24ea5ab9a711db2a36a1/VOA/Maintained/Foundations/Foundations/Substitution.lean),
+with its IteratedLaurent, Locality, FormalCalculus and FormalSeries dependencies.
+We deeply thank Fedor K. Popov for this formalization and Leonardo Rastelli for
+the underlying mathematics.
 -/
 
 public section
@@ -61,8 +68,8 @@ section ZeroSupport
 
 variable [Zero M]
 
-/-- A vanishing tail on the relevant diagonal gives finite support. -/
-theorem hasFiniteSupport_diagonal_of_tail (c : FormalDistribution M) (p q B : ℤ)
+/-- A vanishing tail on the relevant antidiagonal gives finite support. -/
+theorem hasFiniteSupport_antidiagonal_of_tail (c : FormalDistribution M) (p q B : ℤ)
     (hc : ∀ n : ℤ, B ≤ n → c (p + q - n) n = 0) :
     Function.HasFiniteSupport (fun k : ℕ ↦ c (p - k) (q + k)) := by
   apply TauCeti.hasFiniteSupport_of_forall_eq_zero (B - q).toNat
@@ -104,7 +111,7 @@ theorem substitute_mulSub (c : FormalDistribution M) (p q : ℤ)
   exact sub_eq_iff_eq_add.mpr (by simpa only [add_comm] using hpascal)
 
 /-- Every power of the variable difference becomes the corresponding shift. Only the
-final diagonal's coefficient family is required to have finite support. -/
+final antidiagonal's coefficient family is required to have finite support. -/
 theorem substitute_mulSub_pow (N : ℕ) (c : FormalDistribution M) (p q : ℤ)
     (hc : Function.HasFiniteSupport (fun k : ℕ ↦ c (p + N - k) (q + k))) :
     substitute ((mulSub ^ N) c) p q = substitute c (p + N) q := by
