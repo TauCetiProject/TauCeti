@@ -44,7 +44,7 @@ namespace `TauCeti.SymplecticForm`).
 
 **The end of the plane.** Beyond the height `T`, the map `u ∘ φ` is the stationary cylinder over
 the orbit `y`, which solves the Floer equation of the cylinder and has zero energy. So `u` solves
-the Floer equation of the plane on the part `‖w‖ > exp (2π (T + 1))` of the end, for every almost
+the Floer equation of the plane on the part `‖z‖ > exp (2π (T + 1))` of the end, for every almost
 complex structure, and has zero energy there (in the namespace `TauCeti.SymplecticForm`,
 `isComplexLinearMap_perturbedFDeriv_of_comp_realChart_cylindricalEndLift_eq` and
 `setLIntegral_floerEnergyDensity_eq_zero_of_comp_realChart_cylindricalEndLift_eq`). These are the
@@ -168,7 +168,7 @@ private theorem isFredholm_and_index_loopInterpolation_zero {H : ℝ → F → �
   have hHs₂ : ContDiff ℝ 2 (uncurry H) := hHs.of_le (by norm_num)
   have hGs₂ : ContDiff ℝ 2 (uncurry fun (_ : ℝ) (y : F) ↦ π / 2 * ‖y‖ ^ 2) :=
     contDiff_uncurry_pi_div_two_mul_norm_sq
-  have hnd₀ := isNondegenerateFixedPt_timeDependentHamiltonianFlow_div_two_mul_norm_sq_zero (F := F)
+  have hnd₀ := isNondegenerateFixedPt_timeDependentHamiltonianFlow_div_two_mul_norm_sq_zero (G := F)
     (lipschitzWith_timeDependentHamiltonianSuspension_mul_norm_sq (π / 2)) pi_ne_two_pi_mul_intCast
   have hx₀ (t : ℝ) : HasDerivAt (fun _ : ℝ ↦ (0 : F))
       ((imInnerSymplecticForm F).hamiltonianVectorField (fun y : F ↦ π / 2 * ‖y‖ ^ 2) 0) t :=

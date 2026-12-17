@@ -507,10 +507,10 @@ theorem isFredholm_floerConformalSobolevOperator_and_index_eq_of_pssPlane_pertur
 /-- **The index of a PSS plane depends only on its data on the end.** Let `H`, `K` and `J_q(t)`
 be as in `index_floerConformalSobolevOperator_eq_of_pssPlane_almostComplex`. Let `u` be a `C³` map
 of the plane that solves the Floer equation of the positive PSS plane for `H` on the end
-`‖w‖ > r`, with finite energy there and values in `K`, for a reference family of structures `J₀`
+`‖z‖ > r`, with finite energy there and values in `K`, for a reference family of structures `J₀`
 equal on the end to `J_q(t)`. Let `w` be a `C³` map equal to `u` on the end, let `J₀` tame `ω` and
 be `C³` at the points of the segments between `u` and `w`, and compatible with `ω` at these
-points over the disc `‖w‖ ≤ r`. Let `(J, K_s, K_t)` be data of the plane equal on the end to
+points over the disc `‖z‖ ≤ r`. Let `(J, K_s, K_t)` be data of the plane equal on the end to
 `J_q(t)` and the perturbation of the positive PSS plane for `H`, with `J` taming `ω`, `C³` along
 `u` and compatible with `ω` along `u` over the disc, and `(K_s, K_t)` `C²` along `u`. Then the
 realization `D_u : W^{1,2}(ℂ, V) → L²(ℂ, V)` of the linearized Floer operator of `(J, K_s, K_t)`
