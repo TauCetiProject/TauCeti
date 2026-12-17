@@ -39,7 +39,7 @@ open TauCeti TauCeti.TitsSystem
 
 section GL3
 
-variable (k : Type*) [Field k] [Nontrivial kˣ]
+variable (k : Type*) [Field k]
 
 /-- **The two maximal standard parabolics of `GL₃(k)` are not conjugate**: no conjugate of the
 block `(2, 1)` parabolic `P_{{s₀}}` is the block `(1, 2)` parabolic `P_{{s₁}}`. -/

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.RingTheory.Flat.EquationalCriterion
 public import TauCeti.Algebra.Module.ProjectiveLattice
-public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Filtration
+public import TauCeti.RingTheory.AffineGrassmannian.Lattice.Cartan
 public import TauCeti.RingTheory.LaurentSeries.Basic
 public import TauCeti.RingTheory.LaurentSeries.Lattice
 public import TauCeti.RingTheory.PowerSeries.TorsionQuotient
@@ -522,18 +522,26 @@ theorem mem_boundedEquiv_symm_apply_iff
   rw [← mem_toSubmodule, toSubmodule_boundedEquiv_symm_apply, mem_jetPreimage_iff]
   simp only [PowerSeries.mem_submoduleOfXSMulMem]
 
+/-- The standard lattice is `X ^ 0 R⟦X⟧^ι`, the lattice `TauCeti.ProjectiveLattice.diagonal` of the
+zero cocharacter. -/
+private theorem toSubmodule_standard_eq_piLattice_zero :
+    (standard R⟦X⟧ R⸨X⸩ ι).toSubmodule = piLattice R ι 0 := by
+  classical
+  have := Fintype.ofFinite ι
+  rw [← diagonal_zero (IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : R⟦X⟧)),
+    toSubmodule_diagonal, Pi.zero_def]
+
 /-- The lattices bounded by `0` are the standard lattice only. -/
 theorem isBounded_zero_iff {Λ : ProjectiveLattice R⟦X⟧ R⸨X⸩ (ι → R⸨X⸩)} :
     Λ.IsBounded 0 ↔ Λ = standard R⟦X⟧ R⸨X⸩ ι := by
-  rw [isBounded_iff, ← toSubmodule_inj, toSubmodule_standard_eq_diagonalLattice_zero ι
-    (IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : R⟦X⟧)), Nat.cast_zero, neg_zero,
-    le_antisymm_iff, and_comm]
+  rw [isBounded_iff, ← toSubmodule_inj, toSubmodule_standard_eq_piLattice_zero, Nat.cast_zero,
+    neg_zero, le_antisymm_iff, and_comm]
 
 /-- **Every lattice has bounded pole order.** A finite projective lattice in `R⸨X⸩^ι` is bounded by
 some `N`: it is commensurable with the standard lattice. -/
 theorem exists_isBounded (Λ : ProjectiveLattice R⟦X⟧ R⸨X⸩ (ι → R⸨X⸩)) : ∃ N, Λ.IsBounded N := by
   have hX := IsLocalization.Away.algebraMap_isUnit (PowerSeries.X : R⟦X⟧) (S := R⸨X⸩)
-  have hstd := toSubmodule_standard_eq_diagonalLattice_zero ι hX
+  have hstd := toSubmodule_standard_eq_piLattice_zero (R := R) (ι := ι)
   obtain ⟨_, ⟨a, rfl⟩, ha⟩ :=
     Λ.exists_smul_mem (Submonoid.powers PowerSeries.X) (standard R⟦X⟧ R⸨X⸩ ι)
   obtain ⟨_, ⟨b, rfl⟩, hb⟩ :=
