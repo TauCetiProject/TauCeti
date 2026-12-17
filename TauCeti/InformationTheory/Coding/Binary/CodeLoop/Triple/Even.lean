@@ -149,7 +149,7 @@ theorem tripleFourX_apply (hw : IsMulCentral w) (hw₂ : w * w = 1) (a b c : Cod
     tripleFourX w (a, b, c) = (-a, -(w * b), w * c) := by
   have hc (x : CodeLoop θ) : x * w = w * x := (hw.comm x).eq.symm
   simp [tripleFourX, CodeLoop.mul_eq_one_iff_inv_eq.mp hw₂, hc,
-    mul_mul_cancel_left_of_mul_self hw₂]
+    mul_mul_cancel_left_of_mul_self_eq_one hw₂]
 
 /-- **The action of Conway's element `𝒦₂`** on the triples of a code loop, for a central element
 `w` of the loop with `w * w = 1`: it changes the sign of the last two components and multiplies
@@ -174,7 +174,7 @@ theorem tripleFourZ_apply (hw : IsMulCentral w) (hw₂ : w * w = 1) (a b c : Cod
 theorem tripleFourX_mul_self (hw : IsMulCentral w) (hw₂ : w * w = 1) :
     tripleFourX w * tripleFourX w = 1 := by
   ext ⟨a, b, c⟩ : 1
-  simp [tripleFourX_apply hw hw₂, mul_mul_cancel_left_of_mul_self hw₂]
+  simp [tripleFourX_apply hw hw₂, mul_mul_cancel_left_of_mul_self_eq_one hw₂]
 
 /-- Conway's element `𝒦₂` is an involution, for a central element `w` of the code loop with
 `w * w = 1`. -/
@@ -196,7 +196,7 @@ theorem tripleFourX_mul_tripleFourY (hw : IsMulCentral w) (hw₂ : w * w = 1) :
     tripleFourX w * tripleFourY w = tripleFourZ w := by
   ext ⟨a, b, c⟩ : 1
   simp [tripleFourX_apply hw hw₂, tripleFourY_apply hw hw₂, tripleFourZ_apply hw hw₂,
-    mul_mul_cancel_left_of_mul_self hw₂]
+    mul_mul_cancel_left_of_mul_self_eq_one hw₂]
 
 /-- The relation `𝒦₂ * 𝒦₃ = 𝒦₁` between Conway's elements, for a central element `w` of the code
 loop with `w * w = 1`. -/
@@ -291,7 +291,7 @@ theorem mem_tripleFour_iff (hw : IsMulCentral w) (hw₂ : w * w = 1)
     {g : Equiv.Perm (CodeLoop θ × CodeLoop θ × CodeLoop θ)} :
     g ∈ tripleFour w ↔
       g = 1 ∨ g = tripleFourX w ∨ g = tripleFourY w ∨ g = tripleFourZ w := by
-  rw [tripleFour_eq_closure_pair hw hw₂, Subgroup.mem_closure_pair_iff_of_commute_of_mul_self
+  rw [tripleFour_eq_closure_pair hw hw₂, Subgroup.mem_closure_pair_iff_of_commute_of_mul_self_eq_one
     (commute_tripleFourX_tripleFourY hw hw₂)
     (tripleFourX_mul_self hw hw₂) (tripleFourY_mul_self hw hw₂),
     tripleFourX_mul_tripleFourY hw hw₂]
@@ -306,7 +306,7 @@ theorem natCard_tripleFour (hw : IsMulCentral w) (hw₂ : w * w = 1) :
   have h₂ : tripleFourY w (1, 1, 1) = (w, -1, -w) := by
     rw [tripleFourY_apply hw hw₂, mul_one]
   rw [tripleFour_eq_closure_pair hw hw₂]
-  refine Subgroup.natCard_closure_pair_of_commute_of_mul_self
+  refine Subgroup.natCard_closure_pair_of_commute_of_mul_self_eq_one
     (commute_tripleFourX_tripleFourY hw hw₂)
     (tripleFourX_mul_self hw hw₂) (tripleFourY_mul_self hw hw₂) (fun h ↦ ?_) (fun h ↦ ?_)
     (fun h ↦ ?_)
@@ -337,15 +337,11 @@ theorem mem_normalizer_tripleFour_of_commute
     {g : Equiv.Perm (CodeLoop θ × CodeLoop θ × CodeLoop θ)} (h₁ : Commute g (tripleFourX w))
     (h₂ : Commute g (tripleFourY w)) (h₃ : Commute g (tripleFourZ w)) :
     g ∈ Subgroup.normalizer
-      (tripleFour w : Set (Equiv.Perm (CodeLoop θ × CodeLoop θ × CodeLoop θ))) := by
-  refine Subgroup.normalizer_le_normalizer_closure _ (Subgroup.mem_normalizer_fintype ?_)
-  rintro _ (rfl | rfl | rfl)
-  · rw [h₁.mul_inv_cancel]
-    exact .inl rfl
-  · rw [h₂.mul_inv_cancel]
-    exact .inr (.inl rfl)
-  · rw [h₃.mul_inv_cancel]
-    exact .inr (.inr rfl)
+      (tripleFour w : Set (Equiv.Perm (CodeLoop θ × CodeLoop θ × CodeLoop θ))) :=
+  Subgroup.normalizer_le_normalizer_closure _ (Subgroup.centralizer_le_normalizer _
+    (Subgroup.mem_centralizer_iff.mpr <| by
+      rintro _ (rfl | rfl | rfl)
+      exacts [h₁.eq.symm, h₂.eq.symm, h₃.eq.symm]))
 
 /-- **The maps `x_d` normalize the group `K₀`**, for a central element `w` of the code loop with
 `w * w = 1`: they commute with Conway's elements `𝒦₁`, `𝒦₂` and `𝒦₃`. -/
@@ -605,15 +601,16 @@ theorem relIndex_tripleEvenGroup_tripleGroup (hw : IsMulCentral w) (hw₂ : w * 
   -- The parity criterion for the two values of the exponent of `x_τ`.
   have key {n : ℕ} (hn : n < 2) := tripleGroup_normalForm_mem_tripleEvenGroup_iff hw hw₂ hw₀
     d e hf (hsign f hf) (hwA f hf) m hn
-  have h₀ := key (n := 0) (by norm_num)
-  have h₁ := key (n := 1) (by norm_num)
-  rw [Nat.cast_zero, ofSign_zero, one_mul] at h₀
-  rw [Nat.cast_one, ofSign_one, neg_one_mul] at h₁
+  have h₀ : tripleX d * tripleY e * tripleAut f * triality ^ m ∈ tripleEvenGroup A w ↔
+      f w = w := by
+    simpa using key (n := 0) (by norm_num)
+  have h₁ : tripleX d * tripleY e * tripleAut f * triality ^ m * tripleSwap ∈
+      tripleEvenGroup A w ↔ f w = -w := by
+    simpa [ofSign_one] using key (n := 1) (by norm_num)
   interval_cases n
-  · rw [h₀, pow_zero, mul_one, ← pow_one tripleSwap, h₁]
+  · rw [pow_zero, mul_one, h₀, h₁]
     obtain h | h := hwA f hf <;> simp [Xor, h]
-  · rw [h₁, pow_one, mul_assoc _ tripleSwap tripleSwap, tripleSwap_mul_tripleSwap,
-      ← pow_zero tripleSwap, h₀]
+  · rw [pow_one, mul_assoc _ tripleSwap tripleSwap, tripleSwap_mul_tripleSwap, mul_one, h₁, h₀]
     obtain h | h := hwA f hf <;> simp [Xor, h]
 
 /-- **The order of the group of the even triple maps of a code loop** `P` is

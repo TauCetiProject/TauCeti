@@ -51,7 +51,7 @@ all-ones word are central. For the extended binary Golay code this is the Parker
   `TauCeti.BinaryCode.CodeLoop.mul_mul_eq_ofSign_mul`: squares, commutators and associators.
 * `TauCeti.BinaryCode.CodeLoop.isMulCentral_iff_forall_commute`,
   `TauCeti.BinaryCode.CodeLoop.isMulCentral_of_coe_word_eq_one`,
-  `TauCeti.BinaryCode.CodeLoop.mul_self_of_coe_word_eq_one`: an element commuting with every
+  `TauCeti.BinaryCode.CodeLoop.mul_self_eq_one_of_coe_word_eq_one`: an element commuting with every
   element is central, the elements above the all-ones word are central, and they are involutions
   when the length of the code is divisible by eight.
 * `TauCeti.BinaryCode.CodeLoop.moufang_left`, `TauCeti.BinaryCode.CodeLoop.moufang_right`,
@@ -412,7 +412,7 @@ theorem word_ne_zero_of_coe_word_eq_one [Nonempty ι] {w : CodeLoop θ}
 
 /-- The elements of a code loop above the all-ones word are involutions when the length of the
 code is divisible by eight. -/
-theorem mul_self_of_coe_word_eq_one {w : CodeLoop θ} (hw : (w.word : ι → ZMod 2) = 1)
+theorem mul_self_eq_one_of_coe_word_eq_one {w : CodeLoop θ} (hw : (w.word : ι → ZMod 2) = 1)
     (hι : 8 ∣ Fintype.card ι) : w * w = 1 := by
   obtain ⟨k, hk⟩ := hι
   have hcard : hammingNorm (w.word : ι → ZMod 2) = 8 * k := by
@@ -434,7 +434,7 @@ theorem left_alternative : x * x * y = x * (x * y) := by
 
 /-- An element of a code loop whose square is the identity cancels from the left of a product:
 `x * (x * y) = y`. -/
-theorem mul_mul_cancel_left_of_mul_self {x : CodeLoop θ} (hx : x * x = 1) (y : CodeLoop θ) :
+theorem mul_mul_cancel_left_of_mul_self_eq_one {x : CodeLoop θ} (hx : x * x = 1) (y : CodeLoop θ) :
     x * (x * y) = y := by
   rw [← left_alternative, hx, one_mul]
 

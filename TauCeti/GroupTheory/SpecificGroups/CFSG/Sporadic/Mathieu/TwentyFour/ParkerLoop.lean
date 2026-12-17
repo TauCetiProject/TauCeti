@@ -143,7 +143,7 @@ theorem relIndex_tripleEvenGroup_tripleGroup_codeLoop (θ : LoopFactorSet code) 
     (CodeLoop.tripleEvenGroup (CodeLoop.standardAutToMulAut θ).range w).relIndex
       (CodeLoop.tripleGroup (CodeLoop.standardAutToMulAut θ).range) = 2 :=
   CodeLoop.relIndex_tripleEvenGroup_tripleGroup (CodeLoop.isMulCentral_of_coe_word_eq_one hw)
-    (CodeLoop.mul_self_of_coe_word_eq_one hw (by decide))
+    (CodeLoop.mul_self_eq_one_of_coe_word_eq_one hw (by decide))
     (CodeLoop.word_ne_zero_of_coe_word_eq_one hw)
     CodeLoop.range_diagonalAut_le_range_standardAutToMulAut
     (fun _ hf ↦ CodeLoop.apply_neg_one_of_mem_range_standardAutToMulAut hf)
@@ -157,14 +157,12 @@ theorem natCard_tripleEvenGroup_codeLoop (θ : LoopFactorSet code) {w : CodeLoop
     (hw : (w.word : Fin 24 → ZMod 2) = 1) :
     Nat.card (CodeLoop.tripleEvenGroup (CodeLoop.standardAutToMulAut θ).range w) =
       201889334420601569280 := by
-  rw [CodeLoop.natCard_tripleEvenGroup (CodeLoop.isMulCentral_of_coe_word_eq_one hw)
-    (CodeLoop.mul_self_of_coe_word_eq_one hw (by decide))
-    (CodeLoop.word_ne_zero_of_coe_word_eq_one hw)
-    CodeLoop.range_diagonalAut_le_range_standardAutToMulAut
-    (fun _ hf ↦ CodeLoop.apply_neg_one_of_mem_range_standardAutToMulAut hf)
-    (fun _ hf ↦ CodeLoop.apply_eq_or_eq_neg_of_mem_range_standardAutToMulAut hf hw),
-    CodeLoop.natCard, natCard_code, natCard_range_standardAutToMulAut_codeLoop]
-  norm_num
+  have h := Subgroup.relIndex_mul_card
+    (CodeLoop.tripleEvenGroup (CodeLoop.standardAutToMulAut θ).range w)
+    (CodeLoop.tripleGroup (CodeLoop.standardAutToMulAut θ).range)
+  rw [inf_of_le_left (CodeLoop.tripleEvenGroup_le_tripleGroup _ w),
+    relIndex_tripleEvenGroup_tripleGroup_codeLoop θ hw, natCard_tripleGroup_codeLoop] at h
+  omega
 
 /-- **Conway's group `N₀ = N / K₀` has order `2 ^ 36 * 3 * |M₂₄|`**: for a code loop of the
 extended binary Golay code and an element `w` of the loop above the all-ones word, the four-group
@@ -177,13 +175,12 @@ theorem relIndex_tripleFour_tripleEvenGroup_codeLoop (θ : LoopFactorSet code) {
     (CodeLoop.tripleFour w).relIndex
       (CodeLoop.tripleEvenGroup (CodeLoop.standardAutToMulAut θ).range w) =
       50472333605150392320 := by
-  rw [CodeLoop.relIndex_tripleFour_tripleEvenGroup (CodeLoop.isMulCentral_of_coe_word_eq_one hw)
-    (CodeLoop.mul_self_of_coe_word_eq_one hw (by decide))
-    (CodeLoop.word_ne_zero_of_coe_word_eq_one hw)
-    CodeLoop.range_diagonalAut_le_range_standardAutToMulAut
-    (fun _ hf ↦ CodeLoop.apply_neg_one_of_mem_range_standardAutToMulAut hf)
-    (fun _ hf ↦ CodeLoop.apply_eq_or_eq_neg_of_mem_range_standardAutToMulAut hf hw),
-    natCard_code, natCard_range_standardAutToMulAut_codeLoop]
-  norm_num
+  have h := Subgroup.relIndex_mul_card (CodeLoop.tripleFour w)
+    (CodeLoop.tripleEvenGroup (CodeLoop.standardAutToMulAut θ).range w)
+  rw [inf_of_le_left (CodeLoop.tripleFour_le_tripleEvenGroup _ w),
+    CodeLoop.natCard_tripleFour (CodeLoop.isMulCentral_of_coe_word_eq_one hw)
+      (CodeLoop.mul_self_eq_one_of_coe_word_eq_one hw (by decide)),
+    natCard_tripleEvenGroup_codeLoop θ hw] at h
+  omega
 
 end TauCeti.BinaryGolay
