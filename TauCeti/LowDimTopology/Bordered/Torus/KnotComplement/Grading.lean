@@ -117,7 +117,7 @@ namespace TauCeti
 open PointedMatchedCircle StrandsAlgebra StrandDiagram StrandGradingGroup
 
 /-- The form `L` on the boundaries of the points `0, 1, 2, 3`, written out. -/
-private theorem linking_fin_four (δ δ' : Fin 4 → ℤ) :
+theorem StrandGradingGroup.linking_fin_four (δ δ' : Fin 4 → ℤ) :
     linking δ δ' = -((δ 0 : ℚ) * δ' 0 / 2) - δ 1 * (δ' 0 + δ' 1 / 2) -
       δ 2 * (δ' 0 + δ' 1 + δ' 2 / 2) - δ 3 * (δ' 0 + δ' 1 + δ' 2 + δ' 3 / 2) := by
   simp [linking_apply, pointMultiplicity_apply, Fin.sum_univ_four, Finset.sum_filter]
@@ -185,6 +185,61 @@ theorem lambda_zpow_mul_generatorGrading (k M A : ℤ) :
   rw [lambda_zpow_mul]
   ext <;> simp [generatorGrading]
   ring
+
+/-- The generators of gradings `(0, 0)` have trivial grading element. -/
+@[simp]
+theorem generatorGrading_zero_zero : generatorGrading 0 0 = 1 := by
+  ext <;> simp
+
+/-- The grading elements multiply by adding the gradings. -/
+@[simp]
+theorem generatorGrading_mul (M A M' A' : ℤ) :
+    generatorGrading M A * generatorGrading M' A' = generatorGrading (M + M') (A + A') := by
+  ext i
+  · simp [linking_fin_four]
+    ring
+  · simp
+    ring
+
+/-- The inverse of a grading element negates the gradings. -/
+@[simp]
+theorem generatorGrading_inv (M A : ℤ) :
+    (generatorGrading M A)⁻¹ = generatorGrading (-M) (-A) :=
+  inv_eq_of_mul_eq_one_right (by
+    rw [generatorGrading_mul, add_neg_cancel, add_neg_cancel, generatorGrading_zero_zero])
+
+/-- The powers of a grading element multiply the gradings. -/
+@[simp]
+theorem generatorGrading_zpow (M A z : ℤ) :
+    generatorGrading M A ^ z = generatorGrading (z * M) (z * A) := by
+  induction z using Int.induction_on with
+  | zero => simp
+  | succ z ih =>
+    rw [zpow_add_one, ih, generatorGrading_mul]
+    congr 1 <;> ring
+  | pred z ih =>
+    rw [zpow_sub_one, ih, generatorGrading_inv, generatorGrading_mul]
+    congr 1 <;> ring
+
+/-- The powers of the framing element: `P_nʲ` has Maslov component `-j (n + 1) / 2` and boundary
+`j` times that of `P_n`. -/
+theorem framingGrading_zpow (n j : ℤ) :
+    framingGrading n ^ j = StrandGradingGroup.mk (-(j * (n + 1)) / 2)
+      (j • (Pi.single 0 1 + n • Pi.single 1 1 - Pi.single 2 1 - n • Pi.single 3 1)) := by
+  induction j using Int.induction_on with
+  | zero => ext <;> simp
+  | succ j ih =>
+    rw [zpow_add_one, ih]
+    ext i
+    · simp [linking_fin_four]
+      ring
+    · fin_cases i <;> simp <;> ring
+  | pred j ih =>
+    rw [zpow_sub_one, ih]
+    ext i
+    · simp [linking_fin_four]
+      ring
+    · fin_cases i <;> simp <;> ring
 
 /-- The powers of `λ gr(ρ₂₃)`, whose boundaries are multiples of `[3] - [1]`. -/
 private theorem lambda_mul_grading_one_three_pow (k : ℕ) :
