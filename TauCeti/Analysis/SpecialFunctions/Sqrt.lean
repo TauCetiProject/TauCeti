@@ -52,6 +52,7 @@ limits that need no `rpow`, `π`, or calculus are in `TauCeti.Analysis.Real.Sqrt
 * `Real.hasDerivAt_sqrt_div`: the derivative of `y ↦ √(a / y)` wherever `y ≠ 0`.
 * `Real.sqrt_mul_rpow`: `√(c b ^ y) = √c b ^ (y / 2)` for `0 ≤ b`.
 * `Real.rpow_neg_one_half_eq_inv_sqrt`: `x ^ (-1/2) = (√x)⁻¹` for every real `x`.
+* `Real.image_sqrt_sq_add_sq_Ioi`: `s ↦ √(s² + x²)` maps `(0, ∞)` onto `(|x|, ∞)`.
 * `TauCeti.sqrt_four_div_pi`: `√(4/π) = 2/√π`.
 
 ## References
@@ -268,6 +269,19 @@ theorem rpow_neg_one_half_eq_inv_sqrt (x : ℝ) : x ^ (-(1 / 2 : ℝ)) = (√x)�
   · have hcos : cos (-(1 / 2 : ℝ) * π) = 0 := by
       rw [show -(1 / 2 : ℝ) * π = -(π / 2) by ring, cos_neg, cos_pi_div_two]
     rw [rpow_def_of_neg hx, hcos, mul_zero, sqrt_eq_zero_of_nonpos hx.le, inv_zero]
+
+/-- `s ↦ √(s² + x²)` maps `(0, ∞)` onto `(|x|, ∞)`. -/
+theorem image_sqrt_sq_add_sq_Ioi (x : ℝ) :
+    (fun s : ℝ ↦ √(s ^ 2 + x ^ 2)) '' Set.Ioi 0 = Set.Ioi |x| := by
+  ext r
+  constructor
+  · rintro ⟨s, hs, rfl⟩
+    exact lt_sqrt_of_sq_lt (by rw [sq_abs]; exact lt_add_of_pos_left _ (pow_pos hs 2))
+  · intro hr
+    have hx : 0 < r ^ 2 - x ^ 2 := sub_pos.2 (sq_lt_sq.2 (lt_abs.2 (.inl hr)))
+    refine ⟨√(r ^ 2 - x ^ 2), sqrt_pos.2 hx, ?_⟩
+    dsimp only
+    rw [sq_sqrt hx.le, sub_add_cancel, sqrt_sq ((abs_nonneg x).trans (le_of_lt hr))]
 
 end Real
 

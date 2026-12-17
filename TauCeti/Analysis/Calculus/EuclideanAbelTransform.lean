@@ -77,19 +77,6 @@ theorem euclideanAbelTransform_def (f : ℝ → F) (x : ℝ) :
       (2 : ℝ) • ∫ r in Ioi x, (r * (r ^ 2 - x ^ 2) ^ (-(1 / 2 : ℝ))) • f r :=
   (rfl)
 
-/-- `s ↦ √(s² + x²)` maps `(0, ∞)` onto `(|x|, ∞)`. -/
-private theorem image_sqrt_sq_add_sq_Ioi (x : ℝ) :
-    (fun s : ℝ ↦ √(s ^ 2 + x ^ 2)) '' Ioi 0 = Ioi |x| := by
-  ext r
-  constructor
-  · rintro ⟨s, hs, rfl⟩
-    exact Real.lt_sqrt_of_sq_lt (by rw [sq_abs]; exact lt_add_of_pos_left _ (pow_pos hs 2))
-  · intro hr
-    have hx : 0 < r ^ 2 - x ^ 2 := sub_pos.2 (sq_lt_sq.2 (lt_abs.2 (.inl hr)))
-    refine ⟨√(r ^ 2 - x ^ 2), Real.sqrt_pos.2 hx, ?_⟩
-    dsimp only
-    rw [Real.sq_sqrt hx.le, sub_add_cancel, Real.sqrt_sq ((abs_nonneg x).trans (le_of_lt hr))]
-
 /-- The Abel transform at `x` is the integral of `f(|·|)` along a line at distance `|x|` from the
 origin of the plane: `𝒜f(x) = 2 ∫_0^∞ f(√(s² + x²)) ds`, for every real `x`. -/
 theorem euclideanAbelTransform_eq_integral_sqrt (f : ℝ → F) (x : ℝ) :
@@ -107,7 +94,7 @@ theorem euclideanAbelTransform_eq_integral_sqrt (f : ℝ → F) (x : ℝ) :
     have h := (Real.sqrt_inj (hpos hs).le (hpos ht).le).1 hst
     exact (sq_eq_sq₀ (le_of_lt hs) (le_of_lt ht)).1 (add_right_cancel h)
   rw [euclideanAbelTransform_def, setIntegral_eq_of_subset_of_forall_sdiff_eq_zero measurableSet_Ioi
-    (Ioi_subset_Ioi (le_abs_self x)) hzero, ← image_sqrt_sq_add_sq_Ioi,
+    (Ioi_subset_Ioi (le_abs_self x)) hzero, ← Real.image_sqrt_sq_add_sq_Ioi,
     integral_image_eq_integral_abs_deriv_smul measurableSet_Ioi (fun s hs ↦
       (Real.hasDerivAt_sqrt_sq_add s (hpos hs).ne').hasDerivWithinAt) hinj]
   congr 1
@@ -128,7 +115,7 @@ theorem euclideanAbelTransform_congr {f g : ℝ → F} {x : ℝ} (h : EqOn f g (
   rw [euclideanAbelTransform_eq_integral_sqrt, euclideanAbelTransform_eq_integral_sqrt]
   congr 1
   exact setIntegral_congr_fun measurableSet_Ioi fun s hs ↦
-    h (image_sqrt_sq_add_sq_Ioi x ▸ mem_image_of_mem _ hs)
+    h (Real.image_sqrt_sq_add_sq_Ioi x ▸ mem_image_of_mem _ hs)
 
 /-- The Abel transform is an even function. -/
 @[simp]
