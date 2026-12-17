@@ -102,10 +102,8 @@ theorem gradedArrowExtClass_ne_zero [Nontrivial k] {i j : Q}
     [Finite ((l : Q) × (i ⟶ l))] (a : i ⟶ j) :
     gradedArrowExtClass k a ≠ 0 := by
   intro h
-  have hconc (p : ℤ) (hp : p ≠ 0) : (gradedVertexSimple k Q j).grading.piece p = ⊥ := by
-    rw [gradedVertexSimple_def]
-    exact gradedPositiveMulQuotient_piece_eq_bot (fun _ h => integerGrade_eq_bot_of_neg k Q h)
-      (vertexIdempotent_mul_self j) (vertexIdempotent_mem_integerGrade_zero k Q j) hp
+  have hconc (p : ℤ) (hp : p ≠ 0) : (gradedVertexSimple k Q j).grading.piece p = ⊥ :=
+    gradedVertexSimple_piece_eq_bot k Q j hp
   let l := isLinear_gradedVertexSimpleProjectiveResolution k Q i
   let f := eqToHom (gradedVertexSimpleProjectiveResolution_termObj_one k Q i)
   have hf : l.extLinearEquivShiftObj hconc 0 (f ≫ arrowSummandProjection k a) =

@@ -56,7 +56,7 @@ theorem sum_sq_eq_one_iff {ι : Type*} [Fintype ι] [DecidableEq ι] {z : ι →
     ∑ i, z i ^ 2 = 1 ↔ ∃ i, z = Pi.single i 1 ∨ z = -Pi.single i 1 := by
   have h := finsuppSum_sq_eq_one_iff (z := Finsupp.equivFunOnFinite.symm z)
   rw [Finsupp.sum_fintype _ _ fun _ ↦ zero_pow two_ne_zero] at h
-  simpa only [← DFunLike.coe_fn_eq, Finsupp.coe_equivFunOnFinite_symm, Finsupp.coe_neg,
+  simpa only [← DFunLike.coe_fn_eq, Finsupp.coe_equivFunOnFinite_symm, FunLike.coe_neg,
     Finsupp.coe_single] using h
 
 /-- If the squares of four integers `A, B, C, D` sum to a multiple of `4`, then `B`, `C` and `D`

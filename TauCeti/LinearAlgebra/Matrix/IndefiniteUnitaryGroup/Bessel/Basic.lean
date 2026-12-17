@@ -46,6 +46,7 @@ products of the frame with its image under `γ`.
 
 ## Main results
 
+* `TauCeti.card_subtype_le_splitFloor`: the number of basis vectors of floor at least `l`.
 * `TauCeti.isHermitian_splitGram`: the split form of a hermitian `T` is hermitian.
 * `TauCeti.star_dotProduct_splitGram_mulVec`: the value `h(v, v)` of the split form for `ϱ = 1`.
 * `TauCeti.isHermitian_middleGram`: `middleGram N` is hermitian when `star N = N`.
@@ -94,7 +95,9 @@ products of the frame with its image under `γ`.
   `TauCeti.apply_inl_row_of_mem_floorFixingSubgroup`,
   `TauCeti.apply_eStar_of_mem_floorFixingSubgroup`: the rows at `e_a` and `e*_a` of an element of
   `H_l` are those of `1` for `a < l`; `TauCeti.apply_row_of_mem_floorFixingSubgroup`: for
-  `l ≤ ϱ`, so are all its rows of floor below `l`.
+  `l ≤ ϱ`, so are all its rows of floor below `l`;
+  `TauCeti.apply_eq_zero_of_mem_floorFixingSubgroup_of_not_le`: the `(i, j)` entry vanishes when
+  `splitFloor i < l ≤ splitFloor j`.
 * `TauCeti.mul_apply_z_eStar_eq_zero_of_mem_frameFixingSubgroup`,
   `TauCeti.apply_z_eStar_eq_zero_of_mem_frameFixingSubgroup`: for `T = diag(1_κ, -N)`, the entry
   at `(z, e*_b)` of a frame-fixing isometry is killed by `N`, and is `0` when `N` is not a zero
@@ -314,6 +317,19 @@ theorem le_splitFloor_iff_le_besselFloor {n : ℕ} (hn : n ≤ ϱ) (i : BesselIn
 theorem splitFloor_lt_iff_besselFloor_lt {n : ℕ} (hn : n ≤ ϱ) (i : BesselIndex ϱ κ) :
     splitFloor i < n ↔ besselFloor i < n := by
   rw [← not_le, ← not_le, le_splitFloor_iff_le_besselFloor hn]
+
+/-- For `l ≤ ϱ` there are `#μ + 2 (ϱ - l)` basis vectors of floor at least `l`: the vectors of the
+middle block and the pairs `e_a`, `e*_a` with `l ≤ a`. -/
+theorem card_subtype_le_splitFloor [Fintype μ] {l : ℕ} (hl : l ≤ ϱ) :
+    Fintype.card {i : SplitIndex ϱ μ // l ≤ splitFloor i} = Fintype.card μ + 2 * (ϱ - l) := by
+  have h_pairs : ∑ a : Fin ϱ, (if l ≤ (a : ℕ) then 1 else 0) = ϱ - l := by
+    rw [Fin.sum_univ_eq_sum_range (fun a ↦ if l ≤ a then 1 else 0), ← Finset.card_filter,
+      show (Finset.range ϱ).filter (l ≤ ·) = Finset.Ico l ϱ by ext; simp [and_comm],
+      Nat.card_Ico]
+  rw [Fintype.card_subtype, Finset.card_filter]
+  simp only [Fintype.sum_sum_type, splitFloor_inl, splitFloor_middle, splitFloor_eStar, h_pairs, hl,
+    ↓reduceIte, Finset.sum_const, Finset.card_univ, smul_eq_mul, mul_one]
+  omega
 
 /-- The floor-preserving involution on `SplitIndex ϱ μ` swapping each hyperbolic pair `e_b` and
 `e*_b` and fixing the middle block `μ`. -/
@@ -1029,6 +1045,21 @@ theorem apply_row_of_mem_floorFixingSubgroup {l : ℕ} (hl : l ≤ ϱ)
   · simp only [besselFloor_x] at hk; omega
   · simp only [besselFloor_z] at hk; omega
   · exact apply_eStar_of_mem_floorFixingSubgroup hs (by simpa using hk) j
+
+/-- For an element of `H_l`, the `(i, j)` entry vanishes whenever `¬ l ≤ splitFloor i` and
+`l ≤ splitFloor j`. -/
+theorem apply_eq_zero_of_mem_floorFixingSubgroup_of_not_le {l : ℕ}
+    {s : unitaryGroupOf (splitGram ϱ T)} (hs : s ∈ floorFixingSubgroup ϱ T l)
+    {i j : BesselIndex ϱ κ} (hi : ¬ l ≤ splitFloor i) (hj : l ≤ splitFloor j) :
+    ((s : GL (BesselIndex ϱ κ) R) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) R) i j = 0 := by
+  have hl : l ≤ ϱ := hj.trans <| by
+    rcases j with a | _ | a
+    · exact a.isLt.le
+    · exact le_rfl
+    · exact a.isLt.le
+  have hbf : besselFloor i < l := (splitFloor_lt_iff_besselFloor_lt hl i).1 (not_le.1 hi)
+  have hne : i ≠ j := fun h ↦ hi (h ▸ hj)
+  rw [apply_row_of_mem_floorFixingSubgroup hl hs hbf j, Matrix.one_apply_ne hne]
 
 end Entries
 

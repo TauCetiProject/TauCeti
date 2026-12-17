@@ -142,9 +142,7 @@ theorem exists_isUnit_mul_map_iterateFrobenius_eq (hf : f ≠ 0) {A : Matrix n n
   have hB0 : B.map constantCoeff = B₀ := by
     rw [← coeff_zero_eq_constantCoeff, hB 0, langCoeff]
   refine ⟨B, ?_, matrix_ext fun m ↦ ?_⟩
-  · rw [Matrix.isUnit_iff_isUnit_det, isUnit_iff_constantCoeff, RingHom.map_det,
-      RingHom.mapMatrix_apply, hB0]
-    exact hdet
+  · exact isUnit_matrix_iff_isUnit_map_constantCoeff.2 (hB0 ▸ hB₀)
   have hσB (j : ℕ) : (B.map (map σ)).map (coeff j) = (langCoeff p f A B₀ j).map σ := by
     rw [← hB]
     ext

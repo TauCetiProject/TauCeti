@@ -95,7 +95,7 @@ theorem exists_dvd_and_eq_mul_pow_of_mul_eq_pow {n : ℕ} {S : Finset ℕ} {P Q 
     have hPQ := congrArg (fun k : ℕ ↦ k.factorization p) (congrArg Int.natAbs h)
     simp only [Int.natAbs_mul, Int.natAbs_pow] at hPQ
     rw [Nat.factorization_mul (Int.natAbs_ne_zero.mpr hP0) (Int.natAbs_ne_zero.mpr hQ0),
-      Nat.factorization_pow, Finsupp.add_apply, hQ, add_zero, Finsupp.smul_apply,
+      Nat.factorization_pow, add_apply, hQ, add_zero, smul_apply,
       smul_eq_mul] at hPQ
     exact hdvd (hPQ ▸ dvd_mul_right n _)
   obtain ⟨a, u, ha, hau⟩ := Nat.exists_dvd_and_eq_mul_pow_of_dvd_factorization hn hfac
