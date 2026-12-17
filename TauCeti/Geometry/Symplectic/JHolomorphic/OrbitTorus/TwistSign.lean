@@ -143,6 +143,8 @@ from a complex-linear loop, where that sign is `+`, it would have to vanish.
   the return map.
 * `TauCeti.torusTwistSign_eq_of_forall_orbitTorusTwistSign_ne_zero`: the twisted signs are constant
   along a segment of loops whose prescribed signs never vanish.
+* `TauCeti.continuous_toMatrix_dysonSeriesLeft_pow`: the matrix of the return map `P_x ^ n` of a
+  family of loops depending continuously on `(x, t)` depends continuously on `x`.
 * `TauCeti.torusTwistSign_eq_orbitTorusTwistSign_of_forall_ne_zero`: the identification of the
   twisted signs with the prescribed signs propagates along such a segment.
 * `TauCeti.torusTwistSign_eq_of_isPreconnected_of_continuous`,
@@ -556,6 +558,21 @@ theorem torusTwistSign_eq_of_forall_orbitTorusTwistSign_ne_zero {S' : ℝ → �
   · simp only [add_apply, smul_apply, sub_apply, hνμ, hνμ', Complex.real_smul]
     ring
 
+/-- The matrix in the basis `(1, i)` of the return map `P_x ^ n` of a family of loops `x ↦ G x`
+depends continuously on the parameter `x` when the loops depend continuously on `(x, t)`. -/
+theorem continuous_toMatrix_dysonSeriesLeft_pow {Y : Type*} [TopologicalSpace Y]
+    {G : Y → ℝ → ℂ →L[ℝ] ℂ} (hG : Continuous (Function.uncurry G)) (d : ℝ) (n : ℕ) :
+    Continuous fun y ↦ LinearMap.toMatrix basisOneI basisOneI
+      ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L G y t) d : ℂ →L[ℝ] ℂ) :
+        ℂ →ₗ[ℝ] ℂ) ^ n := by
+  have hmat : Continuous fun f : ℂ →L[ℝ] ℂ ↦
+      LinearMap.toMatrix basisOneI basisOneI (f : ℂ →ₗ[ℝ] ℂ) :=
+    ((LinearMap.toMatrix basisOneI basisOneI).toLinearMap ∘ₗ
+      ContinuousLinearMap.coeLM ℝ).continuous_of_finiteDimensional
+  exact (hmat.comp ((continuous_parametric_dysonSeriesLeft
+    (p := fun y t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L G y t) (continuous_const.clm_comp hG)).comp
+      (continuous_id.prodMk (continuous_const (y := d))))).pow n
+
 /-- **The identification of the twisted signs with the return map propagates along nondegenerate
 segments.** Under the hypotheses of
 `TauCeti.torusTwistSign_eq_of_forall_orbitTorusTwistSign_ne_zero`, if the twisted determinant sign
@@ -587,22 +604,15 @@ theorem torusTwistSign_eq_orbitTorusTwistSign_of_forall_ne_zero {S' : ℝ → �
   rw [← torusTwistSign_eq_of_forall_orbitTorusTwistSign_ne_zero A hν hμ hν' hμ' hp hp_top hℓ hd hS
     hS1 hper hνμ hS' hS1' hper' hνμ' hk hn a e he₁ he₂ χ h, h₀]
   -- The return map of the segment depends continuously on the parameter.
-  have hgen : Continuous (Function.uncurry fun (t s : ℝ) ↦
-      (I • ContinuousLinearMap.id ℝ ℂ) ∘L (S s + t • (S' s - S s))) :=
-    continuous_const.clm_comp ((hS1.continuous.comp continuous_snd).add
-      (continuous_fst.smul ((hS1'.continuous.comp continuous_snd).sub
-        (hS1.continuous.comp continuous_snd))))
-  have hmat : Continuous fun f : ℂ →L[ℝ] ℂ ↦
-      LinearMap.toMatrix basisOneI basisOneI (f : ℂ →ₗ[ℝ] ℂ) :=
-    ((LinearMap.toMatrix basisOneI basisOneI).toLinearMap ∘ₗ
-      ContinuousLinearMap.coeLM ℝ).continuous_of_finiteDimensional
   have hM := orbitTorusTwistSign_eq_of_forall_ne_zero isPreconnected_Icc
-    ((hmat.comp ((continuous_parametric_dysonSeriesLeft hgen).comp
-      (continuous_id.prodMk continuous_const))).pow n).continuousOn h
+    (continuous_toMatrix_dysonSeriesLeft_pow (G := fun (t s : ℝ) ↦ S s + t • (S' s - S s))
+      ((hS1.continuous.comp continuous_snd).add (continuous_fst.smul
+        ((hS1'.continuous.comp continuous_snd).sub (hS1.continuous.comp continuous_snd)))) d
+      n).continuousOn h
     (Set.left_mem_Icc.2 zero_le_one) (Set.right_mem_Icc.2 zero_le_one)
   have h₀S (s : ℝ) : S s + (0 : ℝ) • (S' s - S s) = S s := by
     rw [zero_smul ℝ (S' s - S s), add_zero]
-  simp only [Pi.pow_apply, Function.comp_apply, id, h₀S, one_smul, add_sub_cancel] at hM
+  simp only [h₀S, one_smul, add_sub_cancel] at hM
   exact hM
 
 /-- **The twisted signs of a complex-linear orbit torus are those of its return map.** Under the
@@ -912,21 +922,6 @@ theorem torusTwistSign_eq_orbitTorusTwistSign_of_isPreconnected {S : E → ℝ �
     hseg y' y fun τ hτ ↦ hball (hconv.add_smul_sub_mem hy' (Metric.mem_ball_self hr) hτ)⟩
 
 variable {X : Type*} [TopologicalSpace X]
-
-/-- The matrix in the basis `(1, i)` of the return map `P_x ^ n` of a family of loops `x ↦ G x`
-depends continuously on the parameter `x` when the loops depend continuously on `(x, t)`. -/
-private theorem continuous_toMatrix_dysonSeriesLeft_pow {Y : Type*} [TopologicalSpace Y]
-    {G : Y → ℝ → ℂ →L[ℝ] ℂ} (hG : Continuous (Function.uncurry G)) (d : ℝ) (n : ℕ) :
-    Continuous fun y ↦ LinearMap.toMatrix basisOneI basisOneI
-      ((dysonSeriesLeft (fun t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L G y t) d : ℂ →L[ℝ] ℂ) :
-        ℂ →ₗ[ℝ] ℂ) ^ n := by
-  have hmat : Continuous fun f : ℂ →L[ℝ] ℂ ↦
-      LinearMap.toMatrix basisOneI basisOneI (f : ℂ →ₗ[ℝ] ℂ) :=
-    ((LinearMap.toMatrix basisOneI basisOneI).toLinearMap ∘ₗ
-      ContinuousLinearMap.coeLM ℝ).continuous_of_finiteDimensional
-  exact (hmat.comp ((continuous_parametric_dysonSeriesLeft
-    (p := fun y t ↦ (I • ContinuousLinearMap.id ℝ ℂ) ∘L G y t) (continuous_const.clm_comp hG)).comp
-      (continuous_id.prodMk (continuous_const (y := d))))).pow n
 
 open scoped Topology in
 /-- Near a loop `S y` of a continuous family whose return map prescribes a nonzero sign for `χ`,
