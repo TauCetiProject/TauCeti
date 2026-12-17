@@ -58,6 +58,11 @@ noncomputable def besselNormalizedFrame (k : κ) (a : Fin (r + 1) → ℂ) (t : 
     Matrix (BesselIndex r κ) (Fin (r + 1)) ℂ :=
   besselDualFrameOfGram k (-vecMulVec (star a) a) t
 
+/-- The normalized frame specializes the dual frame to the negative outer product of `a`. -/
+theorem besselNormalizedFrame_def (k : κ) (a : Fin (r + 1) → ℂ) (t : ℂ) :
+    besselNormalizedFrame k a t = besselDualFrameOfGram k (-vecMulVec (star a) a) t :=
+  (rfl)
+
 local notation "J" => splitGram r (middleGram (κ := κ) (1 : ℂ))
 
 /-- The normalized frame has cross Gram the identity with the standard Bessel frame, for all

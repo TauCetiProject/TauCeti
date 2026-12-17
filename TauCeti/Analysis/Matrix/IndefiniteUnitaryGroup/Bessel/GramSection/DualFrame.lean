@@ -38,8 +38,9 @@ variable {r : ℕ} {κ : Type*} [DecidableEq κ]
 variable (k : κ) (T : Matrix (Fin (r + 1)) (Fin (r + 1)) ℂ) (t : ℂ)
 
 /-- The frame dual to the standard Bessel frame, with arbitrary complex coefficient `t`
-at the positive coordinate `k`.
-The isotropic rows split the upper left block equally between the two Gram factors. -/
+at the positive coordinate `k`. The isotropic rows come from `T`, with entries outside the
+last column halved. For Hermitian `T` and `|t|² = 1 + T_{rr}`, the self-Gram is `T`
+(`besselDualFrameOfGram_gram`). -/
 @[no_expose] noncomputable def besselDualFrameOfGram : Matrix (BesselIndex r κ) (Fin (r + 1)) ℂ :=
   of fun i ↦ match i with
   | .inl j => lastCases (T j.castSucc (last r)) (fun l ↦ T j.castSucc l.castSucc / 2)
@@ -57,7 +58,7 @@ theorem besselDualFrameOfGram_apply (i : BesselIndex r κ) :
   rcases i with i | ((i | i) | i) <;> rfl
 
 /-- The isotropic rows halve the entries outside the last column. -/
-theorem besselDualFrameOfGram_apply_inl (i : Fin r) (j : Fin (r + 1)) :
+@[simp] theorem besselDualFrameOfGram_apply_inl (i : Fin r) (j : Fin (r + 1)) :
     besselDualFrameOfGram k T t (.inl i) j =
       if j = last r then T i.castSucc j else T i.castSucc j / 2 := by
   induction j using Fin.lastCases <;> simp [besselDualFrameOfGram]
@@ -78,6 +79,7 @@ theorem besselDualFrameOfGram_apply_inl (i : Fin r) (j : Fin (r + 1)) :
     besselDualFrameOfGram k T t (.inr (.inr i)) j = if j = i.castSucc then 1 else 0 := by
   simp [besselDualFrameOfGram, Pi.single_apply]
 
+/-- The dual frame depends jointly continuously on the matrix `T` and coefficient `t`. -/
 @[fun_prop]
 theorem continuous_besselDualFrameOfGram :
     Continuous (fun p : Matrix (Fin (r + 1)) (Fin (r + 1)) ℂ × ℂ ↦
@@ -102,7 +104,7 @@ theorem besselDualFrameOfGram_cross :
 
 variable {T t}
 
-/-- The last column contributes `|t|² - 1` to the last diagonal entry. -/
+/-- For Hermitian `T` and `|t|² = 1 + T_{rr}`, the dual frame has self-Gram `T`. -/
 theorem besselDualFrameOfGram_gram (hT : T.IsHermitian)
     (ht : star t * t = 1 + T (last r) (last r)) :
     (besselDualFrameOfGram k T t)ᴴ * J * besselDualFrameOfGram k T t = T := by
@@ -120,8 +122,8 @@ theorem besselDualFrameOfGram_gram (hT : T.IsHermitian)
 /-- The nonnegative square root realizes any Hermitian matrix with last entry at least `-1`. -/
 theorem besselDualFrameOfGram_gram_sqrt (hT : T.IsHermitian)
     (ht : 0 ≤ 1 + (T (last r) (last r)).re) :
-    let Y := besselDualFrameOfGram k T (Real.sqrt (1 + (T (last r) (last r)).re))
-    Yᴴ * J * Y = T := by
+    (besselDualFrameOfGram k T (Real.sqrt (1 + (T (last r) (last r)).re)))ᴴ * J *
+      besselDualFrameOfGram k T (Real.sqrt (1 + (T (last r) (last r)).re)) = T := by
   refine besselDualFrameOfGram_gram k hT ?_
   have hreal : ((T (last r) (last r)).re : ℂ) = T (last r) (last r) :=
     hT.coe_re_apply_self _
