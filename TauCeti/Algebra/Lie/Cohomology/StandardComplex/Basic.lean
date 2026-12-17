@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
 public import Mathlib.LinearAlgebra.ExteriorPower.Basic
 public import TauCeti.Algebra.Lie.Cohomology.ChevalleyEilenberg
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Bialgebra
@@ -23,7 +24,9 @@ When `L` is free over `R`, the complex augmented by the counit `U ⊗ ⋀⁰ L =
 resolution of the trivial module `R`, the standard (Chevalley–Eilenberg, or Koszul) resolution.
 This file constructs the complex and its augmentation and proves exactness in degree zero, which
 holds for every `L`: the image of `U ⊗ L → U` is the augmentation ideal. Exactness in positive
-degrees, which rests on the Poincaré–Birkhoff–Witt theorem, is not proved here.
+degrees rests on the Poincaré–Birkhoff–Witt theorem; it is proved in
+`TauCeti.Algebra.Lie.Cohomology.StandardComplex.Exact`, through the reformulation
+`TauCeti.LieAlgebra.standardComplex_exactAt_succ_iff` in terms of the differentials.
 
 A `U`-linear map out of `U ⊗ ⋀ᵏ L` is determined by its values on the generators
 `1 ⊗ x₁ ∧ ⋯ ∧ xₖ` (`TauCeti.LieAlgebra.standardComplex.hom_ext`), which form an alternating map:
@@ -55,6 +58,8 @@ complex into the Chevalley–Eilenberg complex of `M`, and `d ∘ d = 0` follows
   `TauCeti.LieAlgebra.standardComplex.d_succ_tmul_ιMulti`: the formula for the differential, and
   `TauCeti.LieAlgebra.standardComplex.d_one_tmul_ιMulti`: `d(u ⊗ x ∧ y) = u x ⊗ y - u y ⊗ x -
   u ⊗ ⁅x, y⁆`.
+* `TauCeti.LieAlgebra.standardComplex_exactAt_succ_iff`: the complex is exact in degree `k + 1`
+  exactly when the differentials into and out of that degree are exact.
 * `TauCeti.LieAlgebra.standardComplex.exact_d_zero_ε`,
   `TauCeti.LieAlgebra.standardComplex.ε_surjective`: the augmented complex is exact in degree
   zero, that is, the image of `U ⊗ L → U` is the augmentation ideal.
@@ -250,6 +255,17 @@ open CategoryTheory in
 theorem standardComplex_d (k : ℕ) :
     eqToHom (standardComplex_X R L (k + 1)).symm ≫ (standardComplex R L).d (k + 1) k ≫
       eqToHom (standardComplex_X R L k) = ModuleCat.ofHom (standardComplex.d R L k) := by
+  unfold standardComplex
+  simp
+
+open CategoryTheory in
+/-- The standard complex is exact in degree `k + 1` exactly when the differentials
+`U(L) ⊗ ⋀ᵏ⁺² L → U(L) ⊗ ⋀ᵏ⁺¹ L → U(L) ⊗ ⋀ᵏ L` are exact. -/
+theorem standardComplex_exactAt_succ_iff (k : ℕ) :
+    (standardComplex R L).ExactAt (k + 1) ↔
+      Function.Exact (standardComplex.d R L (k + 1)) (standardComplex.d R L k) := by
+  rw [HomologicalComplex.exactAt_iff' _ (k + 1 + 1) (k + 1) k (by simp) (by simp),
+    ShortComplex.ShortExact.moduleCat_exact_iff_function_exact]
   unfold standardComplex
   simp
 
