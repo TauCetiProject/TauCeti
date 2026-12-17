@@ -14,11 +14,9 @@ public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Stable.Fundamental
 Let `u` and `v` be words of lengths `m` and `n` in a linear order such that the letters of `u` and
 of `v` together are distinct. In the ring `QSym_R` of quasisymmetric functions over a commutative
 semiring `R`, the product of the fundamental quasisymmetric functions of the descent compositions of
-`u` and `v` is the sum of those of the descent compositions of the shuffles of `u` and `v`
-(`TauCeti.QuasisymmetricFunction.of_stableFundamentalQuasisymmetric_mul`). In particular, for
-permutations `u` of `Fin m` and `v` of `Fin n` the sum is over the shuffles of `u` with `v` shifted
-by `m` (`TauCeti.QuasisymmetricFunction.of_stableFundamentalQuasisymmetric_mul_of_perm`). Every
-composition is the descent composition of a permutation
+`u` and `v` is the sum of those of the descent compositions of the shuffles of `u` and `v`. In
+particular, for permutations `u` of `Fin m` and `v` of `Fin n` the sum is over the shuffles of `u`
+with `v` shifted by `m`. Every composition is the descent composition of a permutation
 (`Composition.exists_perm_ofDescentSet_descentSet_eq`), so this computes every product `F_α F_β`.
 
 A shuffle is given by a bijection `w : Fin (m + n) ≃ Fin m ⊕ Fin n` whose inverse is strictly
@@ -28,10 +26,12 @@ of `Fin 1` with itself are the words `0 1` and `1 0`, so `F_(1) F_(1) = F_(2) + 
 
 ## Main results
 
-* `TauCeti.QuasisymmetricFunction.of_stableFundamentalQuasisymmetric_mul`: the product rule for
-  words with distinct letters.
-* `TauCeti.QuasisymmetricFunction.of_stableFundamentalQuasisymmetric_mul_of_perm`: the product rule
-  for permutations.
+In the namespace `TauCeti.QuasisymmetricFunction`:
+
+* `of_stableFundamentalQuasisymmetric_mul_of_stableFundamentalQuasisymmetric`: the
+  product rule for words with distinct letters.
+* `of_stableFundamentalQuasisymmetric_mul_of_stableFundamentalQuasisymmetric_perm`: the
+  product rule for permutations.
 
 ## References
 
@@ -56,8 +56,8 @@ letters are all distinct, the product of the fundamental quasisymmetric function
 compositions is the sum of those of the descent compositions of the shuffles of `u` and `v`. A
 shuffle is given by a bijection `w : Fin (m + n) ≃ Fin m ⊕ Fin n` that lists the positions of `u`,
 and those of `v`, in increasing order; its word is `Sum.elim u v ∘ w`. -/
-theorem of_stableFundamentalQuasisymmetric_mul {L : Type*} [LinearOrder L] {u : Fin m → L}
-    {v : Fin n → L} (h : Injective (Sum.elim u v)) :
+theorem of_stableFundamentalQuasisymmetric_mul_of_stableFundamentalQuasisymmetric
+    {L : Type*} [LinearOrder L] {u : Fin m → L} {v : Fin n → L} (h : Injective (Sum.elim u v)) :
     (DirectSum.of _ m
           (stableFundamentalQuasisymmetric R (Composition.ofDescentSet m (descentSet u))) *
         DirectSum.of _ n
@@ -75,8 +75,8 @@ permutations `u` of `Fin m` and `v` of `Fin n` with descent compositions `α` an
 shuffles of the word of `u` with the word of `v` shifted by `m`. The shuffle given by `w` is the
 word `finSumFinEquiv ∘ Sum.map u v ∘ w`, since `finSumFinEquiv` is the inclusion of the first `m`
 letters on `Fin m` and the shift by `m` on `Fin n`. -/
-theorem of_stableFundamentalQuasisymmetric_mul_of_perm (u : Equiv.Perm (Fin m))
-    (v : Equiv.Perm (Fin n)) :
+theorem of_stableFundamentalQuasisymmetric_mul_of_stableFundamentalQuasisymmetric_perm
+    (u : Equiv.Perm (Fin m)) (v : Equiv.Perm (Fin n)) :
     (DirectSum.of _ m
           (stableFundamentalQuasisymmetric R (Composition.ofDescentSet m (descentSet u))) *
         DirectSum.of _ n
@@ -92,7 +92,7 @@ theorem of_stableFundamentalQuasisymmetric_mul_of_perm (u : Equiv.Perm (Fin m))
     hword ▸ finSumFinEquiv.injective.comp (Sum.map_injective.mpr ⟨u.injective, v.injective⟩)
   simpa only [(Fin.strictMono_castAdd n).descentSet_comp,
     (Fin.strictMono_natAdd m).descentSet_comp, hword, comp_assoc] using
-    of_stableFundamentalQuasisymmetric_mul (R := R) hinj
+    of_stableFundamentalQuasisymmetric_mul_of_stableFundamentalQuasisymmetric (R := R) hinj
 
 end QuasisymmetricFunction
 
