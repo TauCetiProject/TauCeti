@@ -52,7 +52,7 @@ public section
 
 open MeasureTheory ProbabilityTheory Filter Topology
 open scoped ENNReal NNReal
-open TauCeti.Probability (partialSum partialSum_shift)
+open TauCeti.Probability (partialSum partialSum_apply)
 
 variable {Ω E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
   [SeminormedAddCommGroup E] [MeasurableSpace E] [OpensMeasurableSpace E] [MeasurableAdd₂ E]
@@ -74,8 +74,9 @@ private theorem measure_exists_two_mul_lt_norm_partialSum_sub_le (hind : iIndepF
   -- `Y` is the shifted family `X m, X (m + 1), …`, whose partial sums are increments of `S`.
   let Y : ℕ → Ω → E := fun i ↦ X (m + i)
   have hindY : iIndepFun Y μ := hind.precomp (add_right_injective m)
-  have hYS (k : ℕ) (ω : Ω) : partialSum Y k ω = partialSum X (m + k) ω - partialSum X m ω :=
-    partialSum_shift X m k ω
+  have hYS (k : ℕ) (ω : Ω) : partialSum Y k ω = partialSum X (m + k) ω - partialSum X m ω := by
+    simp only [partialSum_apply]
+    exact (Finset.sum_range_add_sub_sum_range (X · ω) m k).symm
   -- `A n`: the event of the Lévy–Ottaviani inequality for `Y` with horizon `n`.
   let A (n : ℕ) : Set Ω := {ω | ∃ k ∈ Finset.Icc 1 n, 2 * ε < ‖partialSum Y k ω‖}
   have hA : Monotone A := fun n n' hnn' ω ⟨k, hk, hω⟩ ↦
@@ -98,16 +99,10 @@ private theorem measure_exists_two_mul_lt_norm_partialSum_sub_le (hind : iIndepF
     (fun i _ ↦ hX (m + i)) (a := ε) (c := 1 - δ) fun k hk ↦ by
       have hkn := (Finset.mem_Icc.1 hk).2
       -- The good event `‖S (m + n) - S (m + k)‖ ≤ ε` and its complement cover the space.
-      have hcover : (1 : ℝ) ≤
-          μ.real {ω | ‖partialSum X (m + n) ω - partialSum X (m + k) ω‖ ≤ ε} +
-            μ.real {ω | ε < ‖partialSum X (m + n) ω - partialSum X (m + k) ω‖} :=
-        calc (1 : ℝ) = μ.real Set.univ := probReal_univ.symm
-          _ ≤ μ.real ({ω | ‖partialSum X (m + n) ω - partialSum X (m + k) ω‖ ≤ ε} ∪
-              {ω | ε < ‖partialSum X (m + n) ω - partialSum X (m + k) ω‖}) :=
-            measureReal_mono fun ω _ ↦ by
-              simp only [Set.mem_union, Set.mem_ofPred_eq]
-              exact le_or_gt _ _
-          _ ≤ _ := measureReal_union_le _ _
+      have hcover := ENNReal.toReal_mono (by simp) (measure_univ_le_add_compl (μ := μ)
+        {ω | ‖partialSum X (m + n) ω - partialSum X (m + k) ω‖ ≤ ε})
+      rw [ENNReal.toReal_add (measure_ne_top _ _) (measure_ne_top _ _), Set.compl_ofPred] at hcover
+      simp only [not_le, ← measureReal_def, probReal_univ] at hcover
       simp only [hYS, sub_sub_sub_cancel_right]
       linarith [h (m + k) (Nat.le_add_right m k) (m + n) (by omega)]
   have hlast : μ.real {ω | ε < ‖partialSum Y n ω‖} ≤ δ := by
@@ -115,54 +110,42 @@ private theorem measure_exists_two_mul_lt_norm_partialSum_sub_le (hind : iIndepF
   nlinarith [mul_nonneg (sub_nonneg.2 hδ) (measureReal_nonneg (μ := μ) (s := A n))]
 
 /-- If the partial sums are Cauchy in probability, then for every `ε > 0` almost every path of
-partial sums eventually oscillates by at most `4 * ε`. -/
+partial sums eventually stays within `2 * ε` of `S m`, for some time `m`. -/
 private theorem ae_exists_forall_norm_partialSum_sub_le (hind : iIndepFun X μ)
     (hX : ∀ i, AEMeasurable (X i) μ)
     (hC : ∀ ε, 0 < ε → Tendsto (fun p : ℕ × ℕ ↦
       μ {ω | ε ≤ dist (partialSum X p.1 ω) (partialSum X p.2 ω)}) atTop (𝓝 0))
     {ε : ℝ} (hε : 0 < ε) :
-    ∀ᵐ ω ∂μ, ∃ m, ∀ k, m ≤ k → ∀ l, m ≤ l →
-      ‖partialSum X k ω - partialSum X l ω‖ ≤ 4 * ε := by
+    ∀ᵐ ω ∂μ, ∃ m, ∀ k, m ≤ k → ‖partialSum X k ω - partialSum X m ω‖ ≤ 2 * ε := by
   have := hind.isProbabilityMeasure
-  -- `O m`: the oscillation of the partial sums beyond time `m` exceeds `4 * ε`.
-  let O (m : ℕ) : Set Ω :=
-    {ω | ∃ k, m ≤ k ∧ ∃ l, m ≤ l ∧ 4 * ε < ‖partialSum X k ω - partialSum X l ω‖}
-  have hO (m : ℕ) :
-      O m ⊆ {ω | ∃ k, m ≤ k ∧ 2 * ε < ‖partialSum X k ω - partialSum X m ω‖} := by
-    rintro ω ⟨k, hk, l, hl, hω⟩
-    simp only [Set.mem_ofPred_eq]
-    by_contra! hc
-    linarith [hc k hk, hc l hl, norm_sub_rev (partialSum X m ω) (partialSum X l ω),
-      norm_sub_le_norm_sub_add_norm_sub (partialSum X k ω) (partialSum X m ω) (partialSum X l ω)]
+  -- `O m`: some partial sum beyond time `m` is more than `2 * ε` away from `S m`.
+  let O (m : ℕ) : Set Ω := {ω | ∃ k, m ≤ k ∧ 2 * ε < ‖partialSum X k ω - partialSum X m ω‖}
   have hnull : μ (⋂ m, O m) = 0 := by
     refine le_antisymm (ENNReal.le_of_forall_pos_le_add fun η hη _ ↦ ?_) bot_le
     rw [zero_add]
     set δ : ℝ := min ((η : ℝ) / 2) (1 / 2)
     have hδ : 0 < δ := lt_min (by positivity) one_half_pos
     -- Beyond some time `N`, every increment exceeds `ε` with probability at most `δ`.
-    obtain ⟨N, hN⟩ : ∃ N, ∀ k, N ≤ k → ∀ l, k ≤ l →
+    obtain ⟨N, hN⟩ := eventually_atTop_prod_self.1 <|
+      ENNReal.tendsto_nhds_zero.1 (hC ε hε) (ENNReal.ofReal δ) (ENNReal.ofReal_pos.2 hδ)
+    have hN' (k : ℕ) (hk : N ≤ k) (l : ℕ) (hkl : k ≤ l) :
         μ.real {ω | ε < ‖partialSum X l ω - partialSum X k ω‖} ≤ δ := by
-      obtain ⟨⟨N₁, N₂⟩, hN⟩ := eventually_atTop.1 <|
-        ENNReal.tendsto_nhds_zero.1 (hC ε hε) (ENNReal.ofReal δ) (ENNReal.ofReal_pos.2 hδ)
-      refine ⟨max N₁ N₂, fun k hk l hkl ↦ ?_⟩
-      have hlk := hN (l, k) ⟨le_of_max_le_left (hk.trans hkl), le_of_max_le_right hk⟩
       refine (measureReal_mono fun ω hω ↦ ?_).trans
-        ((ENNReal.toReal_le_toReal (measure_ne_top _ _) ENNReal.ofReal_ne_top).2 hlk |>.trans
-          (ENNReal.toReal_ofReal hδ.le).le)
+        (ENNReal.toReal_le_of_le_ofReal hδ.le (hN l k (hk.trans hkl) hk))
       rw [Set.mem_ofPred_eq, dist_eq_norm] at *
       exact hω.le
     calc μ (⋂ m, O m) ≤ μ (O N) := measure_mono (Set.iInter_subset _ N)
-      _ ≤ ENNReal.ofReal (2 * δ) := (measure_mono (hO N)).trans <|
-          measure_exists_two_mul_lt_norm_partialSum_sub_le hind hX hε (min_le_right _ _) hN
+      _ ≤ ENNReal.ofReal (2 * δ) :=
+          measure_exists_two_mul_lt_norm_partialSum_sub_le hind hX hε (min_le_right _ _) hN'
       _ ≤ η := by
           rw [← ENNReal.ofReal_coe_nnreal]
           exact ENNReal.ofReal_le_ofReal (by linarith [min_le_left ((η : ℝ) / 2) (1 / 2)])
   filter_upwards [measure_eq_zero_iff_ae_notMem.1 hnull] with ω hω
   simp only [Set.mem_iInter, not_forall] at hω
   obtain ⟨m, hm⟩ := hω
-  refine ⟨m, fun k hk l hl ↦ ?_⟩
-  by_contra! hkl
-  exact hm ⟨k, hk, l, hl, hkl⟩
+  refine ⟨m, fun k hk ↦ ?_⟩
+  by_contra! hk'
+  exact hm ⟨k, hk, hk'⟩
 
 /-- **Partial sums that are Cauchy in probability are almost surely Cauchy.** Let `X` be an
 independent family of almost everywhere measurable random variables in a seminormed group, with
@@ -177,12 +160,12 @@ theorem ae_cauchySeq_partialSum_of_tendsto_measure (hind : iIndepFun X μ)
   have h := ae_all_iff.2 fun j : ℕ ↦
     ae_exists_forall_norm_partialSum_sub_le hind hX hC (Nat.one_div_pos_of_nat (n := j))
   filter_upwards [h] with ω hω
-  refine Metric.cauchySeq_iff.2 fun r hr ↦ ?_
-  obtain ⟨j, hj⟩ := exists_nat_one_div_lt (div_pos hr four_pos)
+  refine Metric.cauchySeq_iff'.2 fun r hr ↦ ?_
+  obtain ⟨j, hj⟩ := exists_nat_one_div_lt (half_pos hr)
   obtain ⟨m, hm⟩ := hω j
-  refine ⟨m, fun k hk l hl ↦ ?_⟩
+  refine ⟨m, fun k hk ↦ ?_⟩
   rw [dist_eq_norm]
-  linarith [hm k hk l hl]
+  linarith [hm k hk]
 
 /-- Partial sums of independent summands in a complete seminormed group that are Cauchy in
 probability converge almost surely: for almost every `ω` the series `∑ X i ω` converges. -/
