@@ -162,21 +162,13 @@ lemma toDescentData_obj_hom {M : F.obj (.mk (op S))} ⦃Y : C⦄ (q : Y ⟶ S) �
   dsimp [toDescentData, DescentData.ofObj]
   rw [compIso_inv, compIso_hom]
 
-/-- Restricting any lift of a morphism of canonical descent data recovers its chart component. -/
-lemma toDescentData_map_hom_of_eq {M N : F.obj (.mk (op S))} (m : M ⟶ N)
-    {φ : (F.toDescentData f).obj M ⟶ (F.toDescentData f).obj N}
-    (hm : (F.toDescentData f).map m = φ) (i : ι) :
-    (F.map (f i).op.toLoc).toFunctor.map m = φ.hom i :=
-  congrArg (fun ψ ↦ ψ.hom i) hm
-
-/-- Restricting a fully faithful descent preimage to a chart recovers the given component.
-This specializes `toDescentData_map_hom_of_eq` to give `simp` a canonical preimage rule. -/
+/-- Restricting a fully faithful descent preimage to a chart recovers the given component. -/
 @[simp]
 lemma toDescentData_preimage_hom (hF : (F.toDescentData f).FullyFaithful)
     {M N : F.obj (.mk (op S))}
     (φ : (F.toDescentData f).obj M ⟶ (F.toDescentData f).obj N) (i : ι) :
     (F.map (f i).op.toLoc).toFunctor.map (hF.preimage φ) = φ.hom i :=
-  toDescentData_map_hom_of_eq _ (hF.map_preimage φ) i
+  congrArg (fun ψ ↦ ψ.hom i) (hF.map_preimage φ)
 
 /-- The component of the descent comparison is the inverse pseudofunctor isomorphism
 associated to the corresponding commutative square. -/
