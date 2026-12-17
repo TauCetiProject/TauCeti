@@ -88,7 +88,8 @@ kernel**: every element of the image is a product of commutators, each of which 
 commutator. -/
 theorem commutator_sup_ker_eq_top {G H : Type*} [Group G] [Group H] [IsPerfect H] {f : G →* H}
     (hf : Function.Surjective f) : commutator G ⊔ f.ker = ⊤ := by
-  rw [← Subgroup.comap_map_eq, commutator_def, Subgroup.map_commutator,
-    Subgroup.map_top_of_surjective f hf, ← commutator_def, commutator_eq_top, Subgroup.comap_top]
+  -- The commutator subgroup of `G` maps onto that of `H`, which is `H`; pull back along `f`.
+  have h : (commutator G).map f = ⊤ := by simp [map_commutator_of_surjective hf]
+  simp [← Subgroup.comap_map_eq, h]
 
 end Group.IsPerfect

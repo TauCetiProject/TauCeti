@@ -259,11 +259,14 @@ automorphisms. -/
 theorem conwayAut_le_commutator_sup_range_conj :
     conwayAut θ ≤
       ⁅conwayAut θ, conwayAut θ⁆ ⊔ (MulAut.conj : DiagonalExtension θ →* _).range := by
-  have h := congrArg (Subgroup.map (conwayAut θ).subtype)
-    (Group.IsPerfect.commutator_sup_ker_eq_top (conwayAutHom_surjective θ))
-  rw [ker_conwayAutHom, Subgroup.map_sup, Subgroup.map_subtype_commutator,
-    Subgroup.subgroupOf_map_subtype, ← MonoidHom.range_eq_map, Subgroup.range_subtype] at h
-  exact h.ge.trans (sup_le_sup_left inf_le_left _)
+  -- Among the subgroups of `conwayAut θ`, the commutator subgroup and the kernel of the map onto
+  -- the perfect group `Co₁` generate everything, and both lie in the subgroup on the right.
+  have h := Group.IsPerfect.commutator_sup_ker_eq_top (conwayAutHom_surjective θ)
+  refine Subgroup.subgroupOf_eq_top.mp (top_le_iff.mp (h.ge.trans (sup_le ?_ ?_)))
+  · simp [← Subgroup.map_subtype_le_map_subtype, Subgroup.map_subtype_commutator,
+      Subgroup.commutator_le_self]
+  · rw [ker_conwayAutHom]
+    exact Subgroup.subgroupOf_mono _ le_sup_right
 
 /-! ### Standard automorphisms -/
 

@@ -101,13 +101,9 @@ theorem exists_ne_zero_forall_equiv_dotProduct_eq_mul [Fintype C]
     {φ : DiagonalExtension θ →* DiagonalExtension θ}
     (e : (representation k θ).Equiv ((representation k θ).comp φ)) :
     ∃ a : k, a ≠ 0 ∧ ∀ f₁ f₂ : C → k, e f₁ ⬝ᵥ e f₂ = a * (f₁ ⬝ᵥ f₂) := by
-  -- The standard bilinear form is invariant (`representation_dotProduct_representation`) and,
-  -- being a perfect pairing, not zero.
-  have hB : Representation.IsInvariantForm (representation k θ) (dotProductBilin k k) :=
-    Representation.isInvariantForm_iff.mpr (representation_dotProduct_representation k θ)
-  have h0 : (dotProductBilin k k : LinearMap.BilinForm k (C → k)) ≠ 0 :=
-    LinearMap.BilinForm.Nondegenerate.ne_zero (dotProductBilin_isPerfPair k C).nondegenerate
-  exact hB.exists_ne_zero_forall_apply_equiv_eq_mul h0
-    (isAbsolutelyIrreducible_representation k θ) (hB.comp φ) h0 e
+  -- The standard bilinear form is invariant and, being a perfect pairing, not zero.
+  have hB := isInvariantForm_representation_dotProductBilin k θ
+  exact hB.exists_ne_zero_forall_apply_equiv_eq_mul dotProductBilin_ne_zero
+    (isAbsolutelyIrreducible_representation k θ) (hB.comp φ) dotProductBilin_ne_zero e
 
 end TauCeti.BinaryCode.CodeLoop.DiagonalExtension

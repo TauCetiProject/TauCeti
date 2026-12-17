@@ -354,7 +354,7 @@ theorem isometryNormalizerHom_eq_iff {T : ρ.isometryNormalizer hρ B A} {α : A
       ∀ g, ρ ((α : MulAut G) g) * ((T : (V →ₗ[k] V)ˣ) : V →ₗ[k] V) =
         ((T : (V →ₗ[k] V)ˣ) : V →ₗ[k] V) * ρ g := by
   rw [Subtype.ext_iff, coe_isometryNormalizerHom, normalizerHom_eq_iff]
-  rfl
+  simp only [Subgroup.coe_inclusion]
 
 /-- The automorphism `α` induced by an isometry `T` normalizing the image satisfies
 `ρ (α g) T = T ρ(g)`. -/

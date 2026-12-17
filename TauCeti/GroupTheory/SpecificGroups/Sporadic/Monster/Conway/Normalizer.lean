@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Monster.ConwayAut
+public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Monster.Conway.Aut
 public import TauCeti.InformationTheory.Coding.Binary.CodeLoop.DiagonalExtension.StandardAut
 public import TauCeti.RepresentationTheory.InvariantForm.Normalizer
 import TauCeti.InformationTheory.Coding.Binary.CodeLoop.DiagonalExtension.Twist
@@ -118,7 +118,7 @@ theorem mem_conwayNormalizer_iff {T : ((code → k) →ₗ[k] (code → k))ˣ} :
         (T : (code → k) →ₗ[k] (code → k)) =
           (T : (code → k) →ₗ[k] (code → k)) * representation k θ g := by
   rw [conwayNormalizer_def, Representation.mem_isometryNormalizer_iff, BilinForm.isIsometry_iff]
-  rfl
+  simp only [dotProductBilin_apply_apply]
 
 /-! ### The automorphism of `Q_x` induced by an operator -/
 
@@ -163,9 +163,8 @@ bilinear form; the similitude can be taken to be an isometry because `Co₁` is 
 theorem conwayNormalizerAutHom_surjective :
     Function.Surjective (conwayNormalizerAutHom k θ) :=
   letI := Fintype.ofFinite code
-  (Representation.isInvariantForm_iff.mpr <|
-    representation_dotProduct_representation k θ).isometryNormalizerHom_surjective
-      (dotProductBilin_isPerfPair k code).nondegenerate.1.ne_zero
+  (isInvariantForm_representation_dotProductBilin k θ).isometryNormalizerHom_surjective
+      dotProductBilin_ne_zero
       (isAbsolutelyIrreducible_representation k θ)
       (fun α _ ↦ normalizerHom_representation_surjective k θ α)
       (conwayAut_le_commutator_sup_range_conj θ)
@@ -179,9 +178,8 @@ theorem ker_conwayNormalizerAutHom :
       (Subgroup.zpowers (-1 : ((code → k) →ₗ[k] (code → k))ˣ)).subgroupOf
         (conwayNormalizer k θ) :=
   letI := Fintype.ofFinite code
-  (Representation.isInvariantForm_iff.mpr <|
-    representation_dotProduct_representation k θ).ker_isometryNormalizerHom
-      (dotProductBilin_isPerfPair k code).nondegenerate.1.ne_zero
+  (isInvariantForm_representation_dotProductBilin k θ).ker_isometryNormalizerHom
+      dotProductBilin_ne_zero
       (isAbsolutelyIrreducible_representation k θ)
 
 variable (k θ) in
@@ -191,9 +189,8 @@ above `Co₁`, of order `2 ^ 24 * |Co₁|`. -/
 theorem natCard_conwayNormalizer :
     Nat.card (conwayNormalizer k θ) = 139511839126336328171520000 :=
   letI := Fintype.ofFinite code
-  ((Representation.isInvariantForm_iff.mpr <|
-    representation_dotProduct_representation k θ).natCard_isometryNormalizer
-      (dotProductBilin_isPerfPair k code).nondegenerate.1.ne_zero
+  ((isInvariantForm_representation_dotProductBilin k θ).natCard_isometryNormalizer
+      dotProductBilin_ne_zero
       (isAbsolutelyIrreducible_representation k θ)
       (fun α _ ↦ normalizerHom_representation_surjective k θ α)
       (conwayAut_le_commutator_sup_range_conj θ)).trans (by rw [natCard_conwayAut])
@@ -205,8 +202,7 @@ variable (k) in
 theorem asGroupHom_representation_mem_conwayNormalizer (g : DiagonalExtension θ) :
     (representation k θ).asGroupHom g ∈ conwayNormalizer k θ :=
   letI := Fintype.ofFinite code
-  (Representation.isInvariantForm_iff.mpr <|
-    representation_dotProduct_representation k θ).asGroupHom_mem_isometryNormalizer
+  (isInvariantForm_representation_dotProductBilin k θ).asGroupHom_mem_isometryNormalizer
       (conj_mem_conwayAut θ g)
 
 variable (k) in
@@ -216,8 +212,7 @@ theorem conwayNormalizerAutHom_asGroupHom_representation (g : DiagonalExtension 
     conwayNormalizerAutHom k θ ⟨_, asGroupHom_representation_mem_conwayNormalizer k g⟩ =
       ⟨MulAut.conj g, conj_mem_conwayAut θ g⟩ :=
   letI := Fintype.ofFinite code
-  (Representation.isInvariantForm_iff.mpr <|
-    representation_dotProduct_representation k θ).isometryNormalizerHom_asGroupHom
+  (isInvariantForm_representation_dotProductBilin k θ).isometryNormalizerHom_asGroupHom
       (conj_mem_conwayAut θ g)
 
 /-! ### The homomorphism onto `Co₁` -/
@@ -253,9 +248,8 @@ theorem ker_conwayNormalizerHom :
     LinearMap.ext fun f ↦ representation_ofLoop_neg_one k θ f
   ext T
   exact conwayAutHom_eq_one_iff.trans
-    ((Representation.isInvariantForm_iff.mpr <|
-    representation_dotProduct_representation k θ).isometryNormalizerHom_mem_range_conj_iff
-        (dotProductBilin_isPerfPair k code).nondegenerate.1.ne_zero
+    ((isInvariantForm_representation_dotProductBilin k θ).isometryNormalizerHom_mem_range_conj_iff
+        dotProductBilin_ne_zero
         (isAbsolutelyIrreducible_representation k θ) hz)
 
 /-! ### The operators of the standard automorphisms -/
