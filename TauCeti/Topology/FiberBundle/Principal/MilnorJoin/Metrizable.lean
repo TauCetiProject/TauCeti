@@ -45,16 +45,16 @@ end MilnorTotalSpace
 
 open MilnorClassifyingSpace
 
-variable (G : Type*) [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [MetrizableSpace G]
-
-/-- The Milnor classifying space of a metrizable topological group is metrizable. -/
-instance instMetrizableSpaceMilnorClassifyingSpace :
-    MetrizableSpace (MilnorClassifyingSpace G) := by
-  choose s hs he using fun i ↦ (localSection G i).continuous.exists_continuousOn_eq
-  refine metrizableSpace_of_weightedCoordinates (fun i ↦ baseWeight G i) s
-    baseWeight_nonneg (fun i ↦ (baseWeight G i).continuous)
-    (fun i ↦ (hs i).mono fun _ ↦ mem_baseCoordSet_iff.mpr) ?_
-  intro Z _ f hw hl
+/-- A map into the Milnor classifying space is continuous if its base weights are continuous
+and its lifts through extensions of the local sections are continuous wherever the corresponding
+weight is positive. -/
+theorem MilnorClassifyingSpace.continuous_of_baseWeight_localSection
+    {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+    {Z : Type*} [TopologicalSpace Z] {s : ℕ → MilnorClassifyingSpace G → MilnorTotalSpace G}
+    (he : ∀ i (b : baseCoordSet G i), s i b.val = localSection G i b)
+    (f : Z → MilnorClassifyingSpace G) (hw : ∀ i, Continuous fun z ↦ baseWeight G i (f z))
+    (hl : ∀ i, ContinuousOn (fun z ↦ s i (f z)) {z | 0 < baseWeight G i (f z)}) :
+    Continuous f := by
   refine continuous_iff_continuousAt.mpr fun z ↦ ?_
   obtain ⟨i, hi⟩ := exists_mem_baseCoordSet (f z)
   have ho : IsOpen {y | 0 < baseWeight G i (f y)} := isOpen_lt continuous_const (hw i)
@@ -62,6 +62,17 @@ instance instMetrizableSpaceMilnorClassifyingSpace :
   refine ((continuous_milnorClassifyingSpaceProj G).comp_continuousOn (hl i)).congr fun y hy ↦ ?_
   let b : baseCoordSet G i := ⟨f y, mem_baseCoordSet_iff.mpr hy⟩
   exact ((congrArg (milnorClassifyingSpaceProj G) (he i b)).trans (proj_localSection i b)).symm
+
+variable (G : Type*) [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [MetrizableSpace G]
+
+/-- The Milnor classifying space of a metrizable topological group is metrizable. -/
+instance instMetrizableSpaceMilnorClassifyingSpace :
+    MetrizableSpace (MilnorClassifyingSpace G) := by
+  choose s hs he using fun i ↦ (localSection G i).continuous.exists_continuousOn_eq
+  exact metrizableSpace_of_weightedCoordinates (fun i ↦ baseWeight G i) s
+    baseWeight_nonneg (fun i ↦ (baseWeight G i).continuous)
+    (fun i ↦ (hs i).mono fun _ ↦ mem_baseCoordSet_iff.mpr)
+    (continuous_of_baseWeight_localSection he)
 
 /-- The universal Milnor bundle has paracompact base for every metrizable topological group. -/
 instance instParacompactSpaceMilnorClassifyingSpace : ParacompactSpace (MilnorClassifyingSpace G) :=

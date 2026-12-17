@@ -50,10 +50,9 @@ theorem metrizableSpace_of_weightedCoordinates {X : Type u} {Y : Type v}
       refine continuous_pi fun i ↦ (hw i).prodMk (continuous_iff_continuousAt.mpr fun x ↦ ?_)
       rcases (hn i x).eq_or_lt with hx | hx
       · rw [ContinuousAt, ← hx, zero_smul]
-        refine squeeze_zero_norm (a := w i) (fun y ↦ ?_) ((hw i).tendsto' x 0 hx.symm)
-        have hb : ‖e (l i y)‖ < 1 := mem_ball_zero_iff.mp (Homeomorph.unitBall _).property
-        rw [norm_smul, Real.norm_of_nonneg (hn i y)]
-        exact mul_le_of_le_one_right (hn i y) hb.le
+        exact ((hw i).tendsto' x 0 hx.symm).zero_smul_isBoundedUnder_le
+          (Filter.isBoundedUnder_of ⟨1, fun y ↦
+            (mem_ball_zero_iff.mp (Homeomorph.unitBall _).property).le⟩)
       · exact (hw i).continuousAt.smul (he.continuous.continuousAt.comp
           ((hl i).continuousAt ((isOpen_lt continuous_const (hw i)).mem_nhds hx)))
     have recover {Z : Type u} [TopologicalSpace Z] (f : Z → X) (hf : Continuous (F ∘ f)) :
