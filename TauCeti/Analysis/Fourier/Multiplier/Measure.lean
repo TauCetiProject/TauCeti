@@ -11,7 +11,7 @@ public import TauCeti.Analysis.Fourier.Multiplier.ScalarL1
 import TauCeti.Analysis.Fourier.Multiplier.Duality
 import TauCeti.Analysis.Distribution.SchwartzSpace.Lp
 import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.ZeroAtInfty
-import TauCeti.MeasureTheory.Measure.OpenPos
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 public import TauCeti.MeasureTheory.Function.Lp.Translation
 import TauCeti.MeasureTheory.Integral.MinkowskiIntegral
 
@@ -177,13 +177,8 @@ private theorem norm_integral_schwartz_le (μ : ComplexMeasure V) {C : ℝ≥0}
     apply eLpNormEssSup_le_of_ae_bound
     exact .of_forall fun x ↦ by simpa only [hg, SchwartzMap.toZeroAtInfty_apply]
       using f.toZeroAtInfty.norm_coe_le_norm (-x)
-  have hae : ∀ᵐ x ∂volume, ‖u x‖ₑ ≤ C * ENNReal.ofReal ‖f.toZeroAtInfty‖ := by
-    filter_upwards [eNorm_ae_le_eLpNormEssSup u volume] with x hx
-    exact hx.trans (by
-      rw [← eLpNorm_exponent_top hu.aestronglyMeasurable]
-      exact hb.trans (by gcongr))
-  have hzero := ContinuousOn.le_of_ae_le isOpen_univ hu.eNorm.continuousOn
-    continuousOn_const (by rw [Measure.restrict_univ]; exact hae) 0 (Set.mem_univ _)
+  have hzero : ‖u 0‖ₑ ≤ C * ENNReal.ofReal ‖f.toZeroAtInfty‖ :=
+    (hu.continuousAt.eNorm_le_eLpNorm_top (μ := volume)).trans (hb.trans (by gcongr))
   have heq : u 0 = ∫ᵛ y, f y ∂[mul ℝ ℂ; μ] := by
     have hinv : 𝓕⁻ (𝓕 (g : V → ℂ)) = (g : V → ℂ) := by
       rw [← SchwartzMap.fourier_coe, ← SchwartzMap.fourierInv_coe,
