@@ -54,7 +54,7 @@ an s-finite measure invariant under left multiplication by the subgroup.
 The factor is the modular character of the subgroup. -/
 theorem Measure.map_right_mul_eq_modularCharacter_smul_of_normal [LocallyCompactSpace N]
     (μ : Measure G) [SFinite μ] [SMulInvariantMeasure N G μ] (b : N) :
-    μ.map (· * b.val) = (Measure.modularCharacter b : ℝ≥0∞) • μ := by
+    μ.map (· * b.val) = Measure.modularCharacter b • μ := by
   let ν : Measure N := Measure.haar
   have := N.isClosed_of_weaklyLocallyCompactSpace
   have := Subgroup.hasOrbitCutoff_of_isClosed ν.inv
@@ -68,7 +68,8 @@ theorem Measure.map_right_mul_eq_modularCharacter_smul_of_normal [LocallyCompact
   have hfb : Measurable (fun x : G ↦ f (x * b.val)) := hf.comp (measurable_mul_const _)
   have htranslate := hp.lintegral_comp hfb
   have horiginal := hp.lintegral_comp hf
-  rw [lintegral_map hf (measurable_mul_const _), lintegral_smul_measure, smul_eq_mul]
+  rw [lintegral_map hf (measurable_mul_const _), ENNReal.smul_def,
+    lintegral_smul_measure, smul_eq_mul]
   rw [← htranslate, ← horiginal]
   rw [lintegral_prod (fun p : G × N ↦ f (p.2 • p.1 * b.val))
       (hfb.comp hp.measurable).aemeasurable,

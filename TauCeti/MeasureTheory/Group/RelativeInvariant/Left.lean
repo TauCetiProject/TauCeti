@@ -33,7 +33,7 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 The factor is the ratio of that character to the modular character. -/
 theorem Measure.map_left_mul_eq_modularCharacter_inv_mul_smul [IsLocallyFiniteMeasure μ]
     {c : G →* ℝ≥0} (hc : Continuous c) (h : ∀ g, μ.map (· * g) = c g • μ) (a : G) :
-    μ.map (a * ·) = ((Measure.modularCharacter a⁻¹ * c a : ℝ≥0) : ℝ≥0∞) • μ := by
+    μ.map (a * ·) = (Measure.modularCharacter a⁻¹ * c a) • μ := by
   let η := μ.withDensity fun x ↦ (c x : ℝ≥0∞)
   have hm : Measurable (fun x ↦ (c x : ℝ≥0∞)) :=
     measurable_coe_nnreal_ennreal.comp hc.measurable
@@ -59,7 +59,7 @@ theorem Measure.map_left_mul_eq_modularCharacter_inv_mul_smul [IsLocallyFiniteMe
   have hscale := Measure.map_left_mul_eq_modularCharacter_inv_smul (μ := η) a
   rw [← hη, hmap, hscale, hf]
   rw [ENNReal.smul_def, withDensity_smul_measure, withDensity_smul _ hi]
-  rw [← mul_smul, ENNReal.coe_mul]
+  rw [← mul_smul, ENNReal.smul_def, ENNReal.coe_mul]
 
 /-- Right translations that scale a measure on a dense set suffice to
 show that every left translation scales the measure. -/
@@ -67,6 +67,7 @@ theorem exists_map_mul_left_eq_smul_of_dense [IsLocallyFiniteMeasure μ]
     {S : Set G} (hS : Dense S) (h : ∀ g ∈ S, ∃ c : ℝ≥0, μ.map (· * g) = c • μ)
     (a : G) : ∃ r : ℝ≥0∞, μ.map (a * ·) = r • μ := by
   obtain ⟨c, hc, he⟩ := exists_continuous_character_of_dense_right_scales hS h
-  exact ⟨_, Measure.map_left_mul_eq_modularCharacter_inv_mul_smul hc he a⟩
+  refine ⟨↑(Measure.modularCharacter a⁻¹ * c a), ?_⟩
+  rw [Measure.map_left_mul_eq_modularCharacter_inv_mul_smul hc he, ENNReal.smul_def]
 
 end MeasureTheory

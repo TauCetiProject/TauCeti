@@ -54,12 +54,15 @@ theorem exists_continuous_character_of_dense_right_scales
   have hc : Continuous c :=
     continuous_real_toNNReal.comp ((TauCeti.continuous_integral_apply_mul (μ := μ)
       f.continuous f.hasCompactSupport).div_const _)
-  have hfc : Continuous (f : G → ℝ) := f.continuous
+  have hscale (g : G) (r : ℝ≥0) (hr : μ.map (· * g) = r • μ)
+      (φ : CompactlySupportedContinuousMap G ℝ) :
+      ∫ x, φ (x * g) ∂μ = (r : ℝ) * ∫ x, φ x ∂μ := by
+    rw [← integral_map (measurable_mul_const g).aemeasurable
+        (show Continuous (φ : G → ℝ) from φ.continuous).aestronglyMeasurable,
+      hr, integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul]
   have hc_eq (g : G) (r : ℝ≥0) (hr : μ.map (· * g) = r • μ) : c g = r := by
     unfold c
-    rw [← integral_map (measurable_mul_const g).aemeasurable hfc.aestronglyMeasurable,
-      hr, integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul,
-      mul_div_cancel_right₀ _ hf, Real.toNNReal_coe]
+    rw [hscale g r hr f, mul_div_cancel_right₀ _ hf, Real.toNNReal_coe]
   have he (g : G) : μ.map (· * g) = c g • μ := by
     have : IsFiniteMeasureOnCompacts (μ.map (· * g)) :=
       Measure.IsFiniteMeasureOnCompacts.map μ (Homeomorph.mulRight g)
@@ -71,9 +74,7 @@ theorem exists_continuous_character_of_dense_right_scales
       intro k hk
       obtain ⟨r, hr⟩ := h k hk
       dsimp only
-      rw [hc_eq _ _ hr,
-        ← integral_map (measurable_mul_const k).aemeasurable hφc.aestronglyMeasurable,
-        hr, integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul]
+      rw [hc_eq _ _ hr, hscale k r hr φ]
     rw [integral_map (measurable_mul_const g).aemeasurable hφc.aestronglyMeasurable,
       integral_smul_nnreal_measure, NNReal.smul_def, smul_eq_mul]
     exact heq.closure (TauCeti.continuous_integral_apply_mul (μ := μ) hφc φ.hasCompactSupport)

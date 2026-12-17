@@ -11,7 +11,10 @@ public import Mathlib.MeasureTheory.Measure.Regular
 import TauCeti.Topology.Algebra.GroupAction.Covering
 
 /-!
-# Injective orbit charts and local finiteness of the lift
+# An orbit lift from a measurable section and its local finiteness
+
+The constructor `OrbitLift.ofSection` uses a measurable section of the orbit map.
+Sigma compactness of the group gives measurability of the orbit.
 
 For a countable discrete stabilizer and a finite measure on the orbit,
 the lifted measure is locally finite. This permits the use of continuous

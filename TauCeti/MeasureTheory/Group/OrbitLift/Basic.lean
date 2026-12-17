@@ -5,18 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.MeasureTheory.Group.OrbitSection
 public import Mathlib.MeasureTheory.Group.Action
 public import Mathlib.MeasureTheory.Measure.Typeclasses.Probability
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Map
 public import Mathlib.MeasureTheory.Integral.Lebesgue.Add
-import Mathlib.MeasureTheory.Constructions.Polish.Basic
+import Mathlib.MeasureTheory.Constructions.Polish.Basic -- Measurable.tsum
 
 /-!
 # Lifting an orbit measure through a discrete stabilizer
 
 Count all the lifts of each point in the orbit. Integration of these
-counts gives a locally finite measure on the acting group. It is invariant
+counts gives a measure on the acting group. It is invariant
 under right multiplication by the stabilizer. Left invariance passes in
 both directions through this construction.
 
@@ -84,6 +83,10 @@ noncomputable def measure : Measure G :=
 /-- Sum a nonnegative function over all representatives of an orbit point. -/
 noncomputable def periodize (f : G → ℝ≥0∞) (x : X) : ℝ≥0∞ :=
   ∑' s : stabilizer G y, f (a.repr x * s.val)
+
+/-- Periodization sums over the stabilizer using the chosen representative. -/
+theorem periodize_def (f : G → ℝ≥0∞) (x : X) :
+    a.periodize f x = ∑' s : stabilizer G y, f (a.repr x * s.val) := by rfl
 
 /-- The periodization can use any representative of the point. -/
 theorem periodize_smul (f : G → ℝ≥0∞) (g : G) :

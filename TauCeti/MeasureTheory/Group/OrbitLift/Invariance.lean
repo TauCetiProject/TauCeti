@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Group.OrbitLift.Finite
 import TauCeti.MeasureTheory.Group.ModularCharacter.Normal
 import TauCeti.MeasureTheory.Group.Measure
+import TauCeti.MeasureTheory.Group.OrbitSection
 import TauCeti.MeasureTheory.Group.RelativeInvariant.Left
 import TauCeti.Topology.MetricSpace.Polish.LocallyCompact
 
@@ -76,7 +77,7 @@ theorem smulInvariantMeasure_of_dense_sup_stabilizer
       _ = _ := by
         rw [Measure.map_right_mul_eq_modularCharacter_smul_of_normal a.measure b,
           Measure.map_smul _ (measurable_mul_const s).aemeasurable,
-          a.map_mul_right_eq_self ⟨s, hs⟩, ENNReal.smul_def]
+          a.map_mul_right_eq_self ⟨s, hs⟩]
   constructor
   intro g s hs
   obtain ⟨r, he⟩ := exists_map_mul_left_eq_smul_of_dense hd hr g
