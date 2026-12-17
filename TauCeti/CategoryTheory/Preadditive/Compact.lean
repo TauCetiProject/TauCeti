@@ -19,7 +19,7 @@ types in the morphism universe. The canonical map from the direct sum of the Hom
 Hom group into the coproduct is then an additive equivalence. Compactness is invariant under
 isomorphism and additive equivalences in the same morphism universe, and more generally an
 additive left adjoint whose right adjoint preserves coproducts carries compact objects to compact
-objects. It is closed under finite coproducts and additive shifts.
+objects. It is closed under finite coproducts, retracts and additive shifts.
 
 A small coproduct with infinitely many nonzero summands cannot be compact, since its identity
 has infinitely many nonzero projections.
@@ -210,6 +210,16 @@ theorem IsCompactForCoproducts.sigmaComparisonAddEquiv_symm_apply {G : C}
   have h : sigmaComparisonAddHom G X ((hG.sigmaComparisonAddEquiv X).symm g) = g :=
     (hG.sigmaComparisonAddEquiv X).apply_symm_apply g
   exact (sigmaComparisonAddHom_comp_π G X _ j).symm.trans (congrArg (· ≫ Sigma.π X j) h)
+
+/-- A retract of a compact object is compact. -/
+theorem IsCompactForCoproducts.of_retract {G G' : C} (h : Retract G G')
+    (hG' : IsCompactForCoproducts G') : IsCompactForCoproducts G := by
+  classical
+  rw [isCompactForCoproducts_iff_surjective] at hG' ⊢
+  intro J X _ g
+  obtain ⟨a, ha⟩ := hG' J X (h.r ≫ g)
+  refine ⟨DirectSum.map (fun j ↦ Preadditive.leftComp (X j) h.i) a, ?_⟩
+  rw [sigmaComparisonAddHom_precomp, ha, h.retract_assoc]
 
 /-- A zero object is compact for coproducts. -/
 theorem isCompactForCoproducts_of_isZero {G : C} (hG : IsZero G) : IsCompactForCoproducts G := by
