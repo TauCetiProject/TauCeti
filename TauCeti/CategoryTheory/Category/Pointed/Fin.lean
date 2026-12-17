@@ -160,6 +160,20 @@ lemma Hom.disjoint_fiber (f : m ⟶ n) {j j' : Fin n.len} (h : j ≠ j') :
     (f.fiber j).Disjoint (f.fiber j') := fun _ hi hi' ↦
   h (Fin.succ_injective _ ((mem_fiber.1 hi).symm.trans (mem_fiber.1 hi')))
 
+/-- A list without repetitions that enumerates the elements sent by `f` to `j.succ` is a
+singleton when `j.succ` has exactly one preimage. It applies to the fiber `Hom.fiber f j` and to
+any other enumeration of it. -/
+lemma Hom.exists_eq_singleton_of_existsUnique {f : m ⟶ n} {j : Fin n.len}
+    {l : List (Fin m.len)} (hl : l.Nodup) (hmem : ∀ i, i ∈ l ↔ f.toFun i.succ = j.succ)
+    (hf : ∃! i, f.toFun i = j.succ) : ∃ i, l = [i] := by
+  obtain ⟨i', hi', huniq⟩ := hf
+  obtain ⟨i, rfl⟩ :=
+    exists_eq_succ_of_toFun_ne_zero fun h ↦ Fin.succ_ne_zero j (hi'.symm.trans h)
+  refine ⟨i, List.perm_singleton.1 ((List.perm_ext_iff_of_nodup hl
+    (List.nodup_singleton i)).2 fun k ↦ ?_)⟩
+  rw [hmem, List.mem_singleton]
+  exact ⟨fun h ↦ Fin.succ_injective _ (huniq _ h), fun h ↦ h ▸ hi'⟩
+
 /-- The fibers of the identity are the singletons. -/
 @[simp]
 lemma fiber_id (j : Fin n.len) : Hom.fiber (𝟙 n) j = [j] :=
@@ -211,6 +225,12 @@ the elements of the source other than the basepoint are indexed by `Fin.succ`. -
 lemma Hom.IsInert.eq_of_toFun_succ_eq {f : m ⟶ n} (hf : f.IsInert) {i i' : Fin m.len}
     {j : Fin n.len} (hi : f.toFun i.succ = j.succ) (hi' : f.toFun i'.succ = j.succ) : i = i' :=
   Fin.succ_injective _ ((hf.existsUnique (Fin.succ_ne_zero j)).unique hi hi')
+
+/-- Every fibre of an inert map over an element other than the basepoint is a singleton. -/
+lemma Hom.IsInert.exists_fiber_eq_singleton {f : m ⟶ n} (hf : f.IsInert) (j : Fin n.len) :
+    ∃ i, f.fiber j = [i] :=
+  Hom.exists_eq_singleton_of_existsUnique (Hom.nodup_fiber f j) (fun _ ↦ Hom.mem_fiber)
+    (hf.existsUnique (Fin.succ_ne_zero j))
 
 /-- The inert maps of `FinPointed`. -/
 def inert : MorphismProperty FinPointed.{u} := fun _ _ f ↦ f.IsInert
@@ -280,6 +300,13 @@ lemma isActive_fold (n : FinPointed.{u}) : (fold n).IsActive := by
   intro j hj
   by_contra h
   simp [fold_toFun, h] at hj
+
+/-- The fibre of the fold map `⟨n⟩ ⟶ ⟨1⟩` over `1` is the list of all elements other than the
+basepoint, in increasing order. -/
+@[simp]
+lemma fiber_fold (n : FinPointed.{u}) (j : Fin 1) : (fold n).fiber j = List.finRange n.len := by
+  refine List.filter_eq_self.2 fun i _ ↦ ?_
+  simp [Subsingleton.elim j 0, fold_toFun]
 
 /-- The fold map is the only active map `⟨n⟩ ⟶ ⟨1⟩`. -/
 lemma eq_fold_of_isActive (f : n ⟶ mk 1) (hf : f.IsActive) : f = fold n := by

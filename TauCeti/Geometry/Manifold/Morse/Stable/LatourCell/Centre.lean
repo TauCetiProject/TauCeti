@@ -52,7 +52,7 @@ the face of depth `0`.
 Since `Ū(x)` is compact, an injective continuous reading whose image fills the half-ball near `0`
 is a half-ball chart (`TauCeti.exists_homeomorph_Ico_prod_ball_of_injOn`), and pushing the face
 of depth `0` into the half-ball is the collar
-(`TauCeti.exists_isCollar_of_homeomorph_Ico_prod_ball`).
+(`IsOpen.exists_isCollar_of_homeomorph_Ico_prod_ball`).
 
 ## Main results
 
@@ -430,25 +430,27 @@ theorem IsMorseSmale.exists_isCollar_morseLatourCellComp_morseLatourCellBase [Co
       (hg.continuousOn.continuousWithinAt (Metric.mem_closedBall_self hδ.le)) hgpts hy₁φ hg₀
   have hΛ := hX.tendsto_morseUnstableRecords_morseLatourCellComp_base hc a hp₁ hap heu hez heT
   set Λ : ℝ × ({i // ¬φ.weight i = 1} → ℝ) → hX.morseLatourCell c x := fun s ↦
-    ⟨(e s, fun i ↦ hX.upperLevelPoint (c i) (e s)),
-      mem_morseLatourCell.2 (hX.morseUnstableRecords_subset_morseBrokenUnstableRecords
-        (fun i ↦ i.property) (hX.mem_morseUnstableRecords.2 ⟨heu s, fun _ ↦ rfl⟩))⟩ with hΛdef
+    hX.morseLatourCellOfMemUnstableSet c (heu s) with hΛdef
   have hΞΛ : ∀ᶠ s in 𝓝[{s | 0 < s.1}] 0, Ξ (Λ s) = s := by
     filter_upwards [hes, self_mem_nhdsWithin] with s hs hσ
     obtain ⟨-, hΦ, hg⟩ := hs
-    simp only [hΞdef, hΛdef, hΦ]
+    simp only [hΞdef, hΛdef, coe_morseLatourCellOfMemUnstableSet, hΦ]
     refine Prod.ext ?_ rfl
     simp only [WithLp.fst, norm_smul, Real.norm_of_nonneg (le_of_lt hσ), hg]
     field_simp
-  obtain ⟨O, δ', χ, hO, hwO, hOO₁, hδ', hχ⟩ := exists_homeomorph_Ico_prod_ball_of_injOn hO₁ hwO₁
-    hcont hinj (fun _ _ ↦ div_nonneg (norm_nonneg _) hε.le) hw0 (tendsto_subtype_rng.2 hΛ) hΞΛ
+  -- A closed, hence compact, neighbourhood of `w` inside `O₁`.
+  obtain ⟨N, hNw, hNcl, hNO⟩ := exists_mem_nhds_isClosed_subset (hO₁.mem_nhds hwO₁)
+  obtain ⟨O, δ', χ, hO, hwO, hON, -, hχ⟩ := exists_homeomorph_Ico_prod_ball_of_injOn hNw
+    hNcl.isCompact (hcont.mono hNO) (hinj.mono hNO) (fun _ _ ↦ div_nonneg (norm_nonneg _) hε.le)
+    hw0 (tendsto_subtype_rng.2 (by simpa only [hΛdef, coe_morseLatourCellOfMemUnstableSet])) hΞΛ
+  have hOO₁ : O ⊆ O₁ := hON.trans hNO
   -- The boundary is the face of depth `0`, so it has a collar.
   have hB : ∀ ρ : O, (ρ : hX.morseLatourCell c x) ∈ hX.morseLatourCellBoundary c x ↔
       (χ ρ : ℝ × ({i // ¬φ.weight i = 1} → ℝ)).1 = 0 := fun ρ ↦ by
     rw [hχ, hΞdef, div_eq_zero_iff, norm_eq_zero, or_iff_left hε.ne']
     exact ⟨fun hb ↦ (hbd _ (hOO₁ ρ.property) hb).1,
       fun h0 ↦ by_contra fun hb ↦ (hint _ (hOO₁ ρ.property) hb).1 h0⟩
-  obtain ⟨col, hcol, hcol0⟩ := exists_isCollar_of_homeomorph_Ico_prod_ball hO hδ' χ hB
+  obtain ⟨col, hcol, hcol0⟩ := hO.exists_isCollar_of_homeomorph_Ico_prod_ball χ hB
   exact ⟨Subtype.val ⁻¹' O, hO.preimage continuous_subtypeVal, hwO, col, hcol, hcol0⟩
 
 end Cells

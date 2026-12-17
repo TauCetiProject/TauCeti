@@ -197,6 +197,18 @@ theorem interp_def (h : ℝ) (v : (Fin n → ℤ) → E) (x : EuclideanSpace ℝ
       ∑ s, interpWeight (interpFrac h x) s • v (interpIndex h x + latticeIndicator s) := by
   rw [interp]
 
+/-- In one dimension the interpolant is `(1 − θ) v(j) + θ v(j + 1)`. -/
+theorem interp_fin_one (h : ℝ)
+    (v : (Fin 1 → ℤ) → E) (x : EuclideanSpace ℝ (Fin 1)) :
+    interp h v x = (1 - interpFrac h x 0) • v (interpIndex h x) +
+      interpFrac h x 0 • v (interpIndex h x + 1) := by
+  have huniv : (Finset.univ : Finset (Finset (Fin 1))) = {∅, {0}} := by decide
+  have hc : ({0} : Finset (Fin 1))ᶜ = ∅ := by decide
+  have hone : latticeIndicator ({0} : Finset (Fin 1)) = 1 := by
+    funext i
+    simp [Subsingleton.elim i 0]
+  simp [interp_def, huniv, interpWeight_def, hc, hone]
+
 /-- At a point in the lower corner of its cell, the interpolant is the value of `v` at that
 corner. -/
 theorem interp_eq_of_interpFrac_eq_zero {h : ℝ} (v : (Fin n → ℤ) → E)

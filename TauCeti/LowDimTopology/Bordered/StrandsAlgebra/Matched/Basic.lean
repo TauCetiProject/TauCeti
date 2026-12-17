@@ -196,16 +196,16 @@ def matchedSubalgebra (M : α → β) : NonUnitalSubalgebra R (StrandsAlgebra R 
     ∀ φ a b, M a = M b → (basis R α).repr x (φ.swapHorizontal a b) = (basis R α).repr x φ}
   add_mem' {x y} hx hy := by
     refine ⟨fun φ h ↦ ?_, fun φ a b hab ↦ ?_⟩
-    · rw [map_add, Finsupp.add_apply] at h
+    · rw [map_add, add_apply] at h
       by_cases hxφ : (basis R α).repr x φ = 0
       · exact hy.1 φ (by simpa [hxφ] using h)
       · exact hx.1 φ hxφ
-    · simp only [map_add, Finsupp.add_apply, hx.2 φ a b hab, hy.2 φ a b hab]
+    · simp only [map_add, add_apply, hx.2 φ a b hab, hy.2 φ a b hab]
   zero_mem' := ⟨fun φ h ↦ absurd (by simp) h, fun φ a b _ ↦ by simp⟩
   smul_mem' r x hx := by
     refine ⟨fun φ h ↦ hx.1 φ fun hxφ ↦ h ?_, fun φ a b hab ↦ ?_⟩
     · simp [hxφ]
-    · simp only [map_smul, Finsupp.smul_apply, hx.2 φ a b hab]
+    · simp only [map_smul, smul_apply, hx.2 φ a b hab]
   mul_mem' {x y} hx hy := by
     have := Fintype.ofFinite (StrandDiagram α)
     refine ⟨fun χ hχ ↦ ?_, fun χ a b hab ↦ ?_⟩
@@ -319,14 +319,14 @@ bijectively onto `s` by `M`, and `0` otherwise. -/
 theorem repr_matchedIdem_apply (M : α → β) (s : Finset β) (φ : StrandDiagram α) :
     (basis R α).repr (matchedIdem R M s) φ =
       if φ = idOn φ.source ∧ φ.source.image M = s ∧ #φ.source = #s then 1 else 0 := by
-  have key (S : Finset α) : idOn S = φ ↔ S = φ.source ∧ φ = idOn φ.source := by
+  have key (S : Finset α) : φ = idOn S ↔ S = φ.source ∧ idOn φ.source = φ := by
     constructor
     · rintro rfl
       simp
     · rintro ⟨rfl, h⟩
       exact h.symm
   simp only [matchedIdem, idem_def, map_sum, ← basis_apply, Module.Basis.repr_self,
-    Finset.sum_apply', Finsupp.single_apply, key, ite_and, sum_ite_eq', mem_filter, mem_univ,
+    sum_apply, Finsupp.single_apply, key, ite_and, sum_ite_eq', mem_filter, mem_univ,
     true_and]
   split_ifs <;> tauto
 

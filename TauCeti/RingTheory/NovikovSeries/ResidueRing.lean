@@ -165,7 +165,7 @@ private theorem zeroPeriodPart_ofMker (x : AddMonoidAlgebra R (mker N)) :
 private theorem zeroPeriodPart_eq_zero_of_mem_posIdeal {a : nonnegSubring R N}
     (ha : a ∈ posIdeal R N) : zeroPeriodPart (a : NovikovSeries R H N) = 0 := by
   ext k
-  rw [coeff_zeroPeriodPart, AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
+  rw [coeff_zeroPeriodPart, AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply]
   exact mem_posIdeal.1 ha k (mem_mker.1 k.property).le
 
 private theorem sub_ofMker_zeroPeriodPart_mem_posIdeal (a : nonnegSubring R N) :
@@ -233,7 +233,7 @@ theorem residue_eq_zero_iff {a : nonnegSubring R N} : residue R N a = 0 ↔ a �
   rcases hh.lt_or_eq with hh | hh
   · exact mem_nonnegSubring.1 a.property h hh
   · lift h to mker N using mem_mker.2 hh
-    rw [← coeff_residue, ha, AddMonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
+    rw [← coeff_residue, ha, AddMonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply]
 
 variable (R N) in
 /-- The kernel of the residue is the positive ideal. -/

@@ -59,7 +59,7 @@ lemma continuous_uncurry_convexCombPair {M : Type*} (y : StdSimplex ℝ M) :
   rw [(isEmbedding_toFun_comp_weights ℝ M).continuous_iff]
   refine continuous_pi fun i ↦ ?_
   simp only [Function.comp_apply, Function.uncurry, weights_convexCombPair, coe_symm_eq,
-    Finsupp.coe_add, Finsupp.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+    FunLike.coe_add, FunLike.coe_smul, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
   fun_prop
 
 /-- The standard simplex on a nonempty type is contractible: the straight-line homotopy towards a

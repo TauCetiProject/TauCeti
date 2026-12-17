@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.Matrix.Hermitian
 import TauCeti.Analysis.InnerProductSpace.Spectral.Eigenbasis
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Analysis.Matrix.Stochastic
+import TauCeti.LinearAlgebra.Matrix.DetailedBalance
 import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 import TauCeti.LinearAlgebra.Matrix.PerronFrobenius.Positive
 
@@ -147,11 +148,8 @@ product `⟨f, g⟩_π = Σ_x f x · g x · π {x}`: `⟨P f, g⟩_π = ⟨f, P 
 theorem IsReversible.sum_transitionMatrix_mulVec_mul {κ : Kernel S S} {π : Measure S}
     (h : κ.IsReversible π) (f g : S → ℝ) :
     ∑ x, (κ.transitionMatrix *ᵥ f) x * g x * π.real {x} =
-      ∑ x, f x * (κ.transitionMatrix *ᵥ g) x * π.real {x} := by
-  simp only [Matrix.mulVec, dotProduct, Finset.sum_mul, Finset.mul_sum]
-  conv_rhs => rw [Finset.sum_comm]
-  refine Finset.sum_congr rfl fun x _ => Finset.sum_congr rfl fun y _ => ?_
-  linear_combination (f y * g x) * h.measureReal_mul_transitionMatrix x y
+      ∑ x, f x * (κ.transitionMatrix *ᵥ g) x * π.real {x} :=
+  (Matrix.hasDetailedBalance_iff.mpr h.measureReal_mul_transitionMatrix).sum_mulVec_mul_mul f g
 
 /-- The symmetrized transition matrix of a kernel reversible for `π` intertwines the
 transition matrix with multiplication by `√π`: `A (√π · v) = √π · (P v)`. Where `π {y} = 0`,

@@ -21,6 +21,8 @@ Only closure of the amplitude families under deterministic signs is needed: the 
 realization can be arbitrary, and no martingale or independence hypotheses are used in
 these comparisons. On independent fair bits they give the two one-sided dyadic UMD tests.
 They do not identify either one-sided dyadic test with its general-filtration counterpart.
+Independent randomization also equals replacement of the current signs by independent
+copies while keeping their predictable amplitudes.
 
 ## References
 
@@ -39,6 +41,29 @@ namespace TauCeti
 
 variable {Ω E : Type*} [MeasurableSpace Ω] [SeminormedAddCommGroup E]
   (r : ℕ → Ω → Bool) (n : ℕ) (p : ℝ≥0∞) (μ : Measure Ω)
+
+/-- Independently randomizing Paley–Walsh increments has the same seminorm as replacing
+their current signs by independent fair signs and keeping their predictable amplitudes.
+The original bits need not be independent or fair. -/
+theorem rademacherELpNorm_paleyWalshIncrement_eq_eLpNorm_decoupled [SFinite μ]
+    (hr : ∀ k, Measurable (r k)) (v : (k : ℕ) → (Fin k → Bool) → E) :
+    rademacherELpNorm (fun i : Fin n ↦ paleyWalshIncrement r v i) p μ =
+      eLpNorm (fun z : (Fin n → ℤˣ) × Ω ↦
+        ∑ i : Fin n, z.1 i • v i (bitPrefix r i z.2)) p
+          ((ProbabilityTheory.uniformOn Set.univ).prod μ) := by
+  have hv (i : Fin n) : AEStronglyMeasurable (fun ω ↦ v i (bitPrefix r i ω)) μ :=
+    StronglyMeasurable.of_discrete.comp_measurable (measurable_bitPrefix (fun j ↦ hr j))
+      |>.aestronglyMeasurable
+  have hd (i : Fin n) : AEStronglyMeasurable (paleyWalshIncrement r v i) μ := by
+    rw [paleyWalshIncrement_eq_comp_bitPrefix]
+    exact (StronglyMeasurable.of_discrete.comp_measurable
+      (measurable_bitPrefix (fun j ↦ hr j))).aestronglyMeasurable
+  rw [rademacherELpNorm_eq_of_ae_eq_or_eq_neg
+    (fun (i : Fin n) ω ↦ v i (bitPrefix r i ω)) p μ hv hd
+    (Filter.Eventually.of_forall fun ω i ↦ by
+      simp only [paleyWalshIncrement_apply]
+      split <;> simp)]
+  exact rademacherELpNorm_eq_eLpNorm_prod _ _ _ hv
 
 /-- An admissible upper randomized constant, uniform over every depth and amplitude family
 for the bit realization `r` and measure `μ`. On independent fair bits this is the dyadic

@@ -136,8 +136,8 @@ private noncomputable def altClass (p n : ℕ) [Fact p.Prime] (c : ZMod p) :
 private theorem altClass_repr_inl (c : ZMod p) (k : Fin n) :
     (degreeOneBasis p (Fin n)).repr (altClass p n c) (Sum.inl k) =
       if (k : ℕ) = 0 then c else 0 := by
-  simp only [altClass, map_add, map_smul, map_sum, Finsupp.add_apply, Finsupp.smul_apply,
-    Finsupp.finsetSum_apply, degreeOneBasis_repr_gradedBracket_inl, Finset.sum_const_zero,
+  simp only [altClass, map_add, map_smul, map_sum, add_apply, smul_apply,
+    sum_apply, degreeOneBasis_repr_gradedBracket_inl, Finset.sum_const_zero,
     add_zero, degreeOneBasis_repr_gradedPow_gradedMkZero_inl, toMul_dualBasis_freeProPGen,
     smul_eq_mul, mul_ite, mul_one, mul_zero]
 
@@ -171,9 +171,9 @@ private theorem altClass_repr_inr (c : ZMod p) {i j : Fin n} (hij : i < j) :
     rw [Finset.mem_range] at ha
     rw [gradedBracket_gradedMkZero_freeProPGen_eq_degreeOneBasis (Nat.lt_succ_self _) (by omega),
       Module.Basis.repr_self, Finsupp.single_apply]
-    simp [Fin.ext_iff]
-  simp only [altClass, map_add, map_smul, map_sum, Finsupp.add_apply, Finsupp.smul_apply,
-    Finsupp.finsetSum_apply, h0, smul_zero, zero_add, Finset.sum_congr rfl hsum]
+    simp [Fin.ext_iff, eq_comm]
+  simp only [altClass, map_add, map_smul, map_sum, add_apply, smul_apply,
+    sum_apply, h0, smul_zero, zero_add, Finset.sum_congr rfl hsum]
   split_ifs with h
   · rw [Finset.sum_eq_single ((i : ℕ) / 2)]
     · rw [ite_eq_left (by omega)]
@@ -303,7 +303,7 @@ private theorem exists_apply_eq_gradedMap_eq_altClass_of_basis
       rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, interleaveEquiv_dualBasis,
         Module.Basis.coord_apply, dualBasis_repr, ← hx₀, hb0, Module.Basis.coord_apply,
         Module.Basis.repr_self, Finsupp.single_apply]
-      simp only [interleave_eq_inr_zero_iff, Fin.ext_iff]
+      simp only [interleave_eq_inr_zero_iff, Fin.ext_iff, @eq_comm _ 0]
     have h := LinearMap.congr_fun hcoord χ
     rw [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Module.Basis.coord_apply, dualBasis_repr,
       Module.Basis.coord_apply, dualBasis_repr] at h
@@ -354,10 +354,10 @@ theorem degreeOneBasis_repr_gradedMk_demushkinWordNeTwo_inl {q : ℕ} (hq : p �
       gradedBracket p (freeProP p (Fin n)) 0 0
         (gradedMkZero p (freeProP p (Fin n)) (freeProPGen p n (2 * i)))
         (gradedMkZero p (freeProP p (Fin n)) (freeProPGen p n (2 * i + 1)))) (Sum.inl k) = 0 := by
-    rw [map_sum, Finsupp.finsetSum_apply]
+    rw [map_sum, sum_apply]
     exact Finset.sum_eq_zero fun i _ ↦ degreeOneBasis_repr_gradedBracket_inl _ _ _
-  rw [gradedMk_demushkinWordNeTwo hq, map_add, Finsupp.add_apply, hbr, add_zero, h0, map_nsmul,
-    Finsupp.smul_apply, Module.Basis.repr_self_apply]
+  rw [gradedMk_demushkinWordNeTwo hq, map_add, add_apply, hbr, add_zero, h0, map_nsmul,
+    smul_apply, Module.Basis.repr_self_apply]
   by_cases hk : (k : ℕ) = 0
   · obtain rfl : (⟨0, hn⟩ : Fin n) = k := Fin.ext hk.symm
     simp
@@ -577,7 +577,7 @@ private theorem nondegenerate_of_toAdd_freeProPGen_eq_zero
   refine hB.nondegenerate_iff_separatingLeft.2 fun χ hχ ↦ ?_
   rw [(dualBasis p (Fin n)).ext_elem_iff]
   intro i
-  rw [map_zero, Finsupp.zero_apply, dualBasis_repr, ← freeProPGen_val]
+  rw [map_zero, zero_apply, dualBasis_repr, ← freeProPGen_val]
   exact h χ (fun j hj ↦ hχ _) i i.isLt
 
 /-- The value of the degree-one form of the class of `x₁^q (x₁, x₂) ⋯ (x_{n-1}, x_n)` on a
@@ -702,8 +702,8 @@ theorem degreeOneBasis_repr_gradedMk_demushkinWordTwoOdd_inl {f : ℕ} (hf : 0 <
       (Sum.inl k) =
       (if (k : ℕ) = 0 then 1 else 0) + 2 ^ (f - 1) • if (k : ℕ) = 1 then 1 else 0 := by
   rw [gradedMk_demushkinWordTwoOdd hf]
-  simp only [map_add, map_sum, map_nsmul, Finsupp.add_apply, Finsupp.finsetSum_apply,
-    Finsupp.smul_apply, degreeOneBasis_repr_gradedBracket_inl, Finset.sum_const_zero, add_zero,
+  simp only [map_add, map_sum, map_nsmul, add_apply, sum_apply,
+    smul_apply, degreeOneBasis_repr_gradedBracket_inl, Finset.sum_const_zero, add_zero,
     degreeOneBasis_repr_gradedPow_gradedMkZero_inl, toMul_dualBasis_freeProPGen]
 
 /-- **The vanishing `2`-power coordinates of the odd dyadic normal-form word**, for `f ≥ 2`:
@@ -820,8 +820,8 @@ theorem degreeOneBasis_repr_gradedMk_demushkinWordTwoEven_inl {a f : ℕ} (ha : 
       (1 + a / 2) • (if (k : ℕ) = 0 then 1 else 0) +
         2 ^ (f - 1) • if (k : ℕ) = 2 then 1 else 0 := by
   rw [gradedMk_demushkinWordTwoEven ha hf]
-  simp only [map_add, map_sum, map_nsmul, Finsupp.add_apply, Finsupp.finsetSum_apply,
-    Finsupp.smul_apply, degreeOneBasis_repr_gradedBracket_inl, Finset.sum_const_zero, add_zero,
+  simp only [map_add, map_sum, map_nsmul, add_apply, sum_apply,
+    smul_apply, degreeOneBasis_repr_gradedBracket_inl, Finset.sum_const_zero, add_zero,
     degreeOneBasis_repr_gradedPow_gradedMkZero_inl, toMul_dualBasis_freeProPGen]
 
 /-- **The degree-one form of `x₁^{2+a} (x₁, x₂) x₃^{2^f} (x₃, x₄) ⋯ (x_{n-1}, x_n)` is not

@@ -38,6 +38,9 @@ applied to the flow of an adapted pseudo-gradient on a compact manifold.
   in a box contained in the chart, the flow of `X` is the split hyperbolic flow. In particular
   (`TauCeti.IsAdaptedPseudoGradient.flow_toChart_symm_splitCoord_symm_of_abs_le`) it is so for
   times `|s| ≤ log 2` from a point of the box of half the radius.
+* `TauCeti.IsAdaptedPseudoGradient.flow_toChart_symm_splitCoord_symm_of_nonneg`,
+  `TauCeti.IsAdaptedPseudoGradient.flow_toChart_symm_splitCoord_symm_of_nonpos`: the same forward
+  and backward in time, from norm bounds at the two ends of the model orbit.
 * `TauCeti.IsAdaptedPseudoGradient.flow_neg_log_toChart_symm_splitCoord_symm`: the flow for the
   time `-log σ` carries the point `(x₀, σ v)` of the box to `(σ x₀, v)`.
 * `TauCeti.IsAdaptedPseudoGradient.flow_splitExitTime`: the flow carries a point of the entrance
@@ -148,6 +151,44 @@ theorem flow_toChart_symm_splitCoord_symm (hX : IsAdaptedPseudoGradient f X)
   refine hX.flow_toChart_symm_of_forall_mem_uIcc φ hφ fun s hs ↦ hε _ ?_
   rw [hlin, ← φ.max_norm_fst_norm_snd_splitCoord, LinearEquiv.apply_symm_apply, max_le_iff]
   exact hw s hs
+
+/-- **In a Morse box the flow is the split hyperbolic flow, forward in time.** Let `X` be linear in
+the Morse chart `φ`, whose coordinate cube of radius `ε` lies in the chart. If the split
+coordinates `z` have contracting part of norm at most `ε`, and the split hyperbolic orbit of `z`
+has expanding part of norm at most `ε` at a time `t ≥ 0`, then at time `t` the flow of `X` from the
+point with split coordinates `z` is the point with split coordinates `splitQuadraticFlow t z`. -/
+theorem flow_toChart_symm_splitCoord_symm_of_nonneg (hX : IsAdaptedPseudoGradient f X)
+    (φ : MorseChart E f x)
+    (hφ : ∀ y ∈ φ.toChart.source, φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =
+      fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i))
+    {ε : ℝ} (hε : ∀ z, ‖z‖ ≤ ε → φ.coord.symm z ∈ φ.toChart.target)
+    {z : WithLp 2 (({i // φ.weight i = 1} → ℝ) × ({i // ¬φ.weight i = 1} → ℝ))} {t : ℝ}
+    (ht : 0 ≤ t) (hz : ‖z.fst‖ ≤ ε) (hzt : ‖(splitQuadraticFlow t z).snd‖ ≤ ε) :
+    hX.flow t (φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm z))) =
+      φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm (splitQuadraticFlow t z))) :=
+  hX.flow_toChart_symm_splitCoord_symm φ hφ hε fun s hs ↦
+    norm_fst_le_and_norm_snd_le_splitQuadraticFlow hz hzt (by rwa [uIcc_of_le ht] at hs)
+
+/-- **In a Morse box the flow is the split hyperbolic flow, backward in time.** Let `X` be linear
+in the Morse chart `φ`, whose coordinate cube of radius `ε` lies in the chart. If the split
+coordinates `z` have expanding part of norm at most `ε`, and the split hyperbolic orbit of `z` has
+contracting part of norm at most `ε` at a time `t ≤ 0`, then at time `t` the flow of `X` from the
+point with split coordinates `z` is the point with split coordinates `splitQuadraticFlow t z`. -/
+theorem flow_toChart_symm_splitCoord_symm_of_nonpos (hX : IsAdaptedPseudoGradient f X)
+    (φ : MorseChart E f x)
+    (hφ : ∀ y ∈ φ.toChart.source, φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =
+      fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i))
+    {ε : ℝ} (hε : ∀ z, ‖z‖ ≤ ε → φ.coord.symm z ∈ φ.toChart.target)
+    {z : WithLp 2 (({i // φ.weight i = 1} → ℝ) × ({i // ¬φ.weight i = 1} → ℝ))} {t : ℝ}
+    (ht : t ≤ 0) (hz : ‖z.snd‖ ≤ ε) (hzt : ‖(splitQuadraticFlow t z).fst‖ ≤ ε) :
+    hX.flow t (φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm z))) =
+      φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm (splitQuadraticFlow t z))) := by
+  refine hX.flow_toChart_symm_splitCoord_symm φ hφ hε fun s hs ↦ ?_
+  rw [uIcc_of_ge ht] at hs
+  rw [norm_fst_splitQuadraticFlow] at hzt ⊢
+  rw [norm_snd_splitQuadraticFlow]
+  exact ⟨(mul_le_mul_of_nonneg_right (Real.exp_le_exp.2 (neg_le_neg hs.1)) (norm_nonneg _)).trans
+    hzt, (mul_le_of_le_one_left (norm_nonneg _) (Real.exp_le_one_iff.2 hs.2)).trans hz⟩
 
 /-- **Near a Morse box the flow is the model flow for short times.** If `X` is linear in the Morse
 chart `φ`, whose cube of radius `2 ε` lies in the chart, then from a point of the box of radius `ε`

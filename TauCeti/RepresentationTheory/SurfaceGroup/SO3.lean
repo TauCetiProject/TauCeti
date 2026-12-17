@@ -57,7 +57,10 @@ deformation complex of a tuple of `SU(2)` (`TauCeti.commutatorProductCoboundary_
 infinitesimal stabilizer (`TauCeti.ker_commutatorProductCoboundary_eq_bot` with
 `TauCeti.eq_zero_of_commute_relationSet_of_trace_eq_zero`), and its first cohomology has
 dimension `6g - 6`
-(`TauCeti.finrank_ker_quotient_range_commutatorProductCoboundary_of_isPrimitiveRoot`).
+(`TauCeti.finrank_ker_quotient_range_commutatorProductCoboundary_of_isPrimitiveRoot`). The group
+cohomology of the surface group with coefficients in the adjoint representation `so(3)_(Ad ρ)` of
+the tuple of `SO(3)` itself, with the same dimension `6g - 6` in the class `w₂ ≠ 0`, is in
+`TauCeti.RepresentationTheory.SurfaceGroup.SO3.GroupCohomology`.
 
 The stabilizer need not be trivial. For the quaternion pair `A = diag(i, -i)`,
 `B = !![0, 1; -1, 0]` (`TauCeti.SU2.binaryDihedralRotation 2` and `TauCeti.SU2.weylElement⁻¹`),

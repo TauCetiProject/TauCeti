@@ -220,7 +220,7 @@ theorem subdivision_apply_eq_mul (hb : Function.Injective b) {n : ℕ}
   | add z₁ z₂ h₁ h₂ => simp [h₁, h₂, add_mul]
   | single e' a =>
     rw [← Finsupp.smul_single_one]
-    simp only [map_smul, Finsupp.smul_apply, smul_eq_mul]
+    simp only [map_smul, smul_apply, smul_eq_mul]
     by_cases he : e' = e
     · simp [he]
     · rw [Finsupp.single_eq_of_ne (Ne.symm he), Finsupp.notMem_support_iff.mp fun hmem ↦ he ?_]
@@ -339,7 +339,7 @@ theorem map_comp_subdivision
       rw [h₁, h₂, h₃]
     have hcoef := congrArg (fun y ↦ y (c.face 0)) hbd
     rw [hx, ← smul_single_one, map_smul, boundary_single_one] at hcoef
-    simp only [Finsupp.smul_apply, boundaryCell_apply_face, Fin.val_zero, pow_zero, smul_eq_mul,
+    simp only [smul_apply, boundaryCell_apply_face, Fin.val_zero, pow_zero, smul_eq_mul,
       mul_one] at hcoef
     rw [hx, hcoef]
 
