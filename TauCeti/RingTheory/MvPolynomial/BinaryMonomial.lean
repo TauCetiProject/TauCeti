@@ -21,6 +21,8 @@ standard vectors `TauCeti.polynomialAction` scales `x ^ (d - i) * y ^ i` by
 
 * `TauCeti.polynomialMonomial`: the binary monomial `x ^ (d - i) * y ^ i`, zero for `i > d`.
 * `TauCeti.binaryFormMonomialBasis R w`: the monomial basis `Xʲ Yʷ⁻ʲ`, `0 ≤ j ≤ w`.
+* `TauCeti.binaryFormCoeffEquiv R w`: the coordinates of a binary form at the binary monomials
+  `x ^ (w - i) * y ^ i`, as an isomorphism with `Fin (w + 1) → R`.
 
 ## Main results
 
@@ -169,6 +171,42 @@ theorem binaryFormMonomialBasis_repr_apply {R : Type*} [CommSemiring R] {w : ℕ
     (binaryFormMonomialBasis R w).repr P j =
       (P : MvPolynomial (Fin 2) R).coeff (Finsupp.single 0 (j : ℕ) + Finsupp.single 1 (w - j)) := by
   simp [binaryFormMonomialBasis]
+
+/-- The coordinates of a binary form of degree `w` at the binary monomials
+`e_i^w = x ^ (w - i) * y ^ i`, `0 ≤ i ≤ w`: the monomial basis `binaryFormMonomialBasis` in
+reverse order, as an isomorphism with `Fin (w + 1) → R`. -/
+noncomputable def binaryFormCoeffEquiv (R : Type*) [CommSemiring R] (w : ℕ) :
+    homogeneousSubmodule (Fin 2) R w ≃ₗ[R] (Fin (w + 1) → R) :=
+  ((binaryFormMonomialBasis R w).reindex Fin.revPerm).equivFun
+
+/-- The coordinate `i` of a binary form of degree `w` is its coefficient of
+`x ^ (w - i) * y ^ i`. -/
+@[simp]
+theorem binaryFormCoeffEquiv_apply {R : Type*} [CommSemiring R] {w : ℕ}
+    (P : homogeneousSubmodule (Fin 2) R w) (i : Fin (w + 1)) :
+    binaryFormCoeffEquiv R w P i =
+      (P : MvPolynomial (Fin 2) R).coeff
+        (Finsupp.single 0 (w - i : ℕ) + Finsupp.single 1 (i : ℕ)) := by
+  simp [binaryFormCoeffEquiv, binaryFormMonomialBasis_repr_apply, Fin.val_rev,
+    Nat.sub_sub_self i.is_le]
+
+/-- The binary form with coordinates `v` is `∑ᵢ vᵢ e_i^w`. -/
+theorem coe_binaryFormCoeffEquiv_symm_apply {R : Type*} [CommSemiring R] {w : ℕ}
+    (v : Fin (w + 1) → R) :
+    ((binaryFormCoeffEquiv R w).symm v : MvPolynomial (Fin 2) R) =
+      ∑ i : Fin (w + 1), v i • polynomialMonomial R w i := by
+  rw [binaryFormCoeffEquiv, Module.Basis.equivFun_symm_apply, Submodule.coe_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  simp [polynomialMonomial_of_le i.is_le, Fin.val_rev, Nat.sub_sub_self i.is_le]
+
+/-- The standard basis vector `i` has the binary monomial `e_i^w` as its binary form. -/
+@[simp]
+theorem coe_binaryFormCoeffEquiv_symm_single {R : Type*} [CommSemiring R] {w : ℕ}
+    (i : Fin (w + 1)) :
+    ((binaryFormCoeffEquiv R w).symm (Pi.single i 1) : MvPolynomial (Fin 2) R) =
+      polynomialMonomial R w i := by
+  rw [coe_binaryFormCoeffEquiv_symm_apply, Finset.sum_eq_single i (fun l _ hl ↦ by simp [hl])
+    (by simp), Pi.single_eq_same, one_smul]
 
 end Monomial
 

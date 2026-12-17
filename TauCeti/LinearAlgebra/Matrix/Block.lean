@@ -43,6 +43,8 @@ triangular matrix with unit determinant has unit determinant, and the block diag
 with prescribed diagonal blocks on the fibres of `b` is block triangular with those blocks.
 Mathlib's nonsingular inverse `M⁻¹` preserves zero entries from columns in a subset `s` to rows
 outside `s`.
+More generally, if the rows of an invertible matrix `P` are labelled by `f` and its columns by
+`g`, and `P i j = 0` whenever `f i ≠ g j`, then `P⁻¹ i j = 0` whenever `g i ≠ f j`.
 
 On a set of indices that is down-closed for a ranking `b`, the square block of a product with a
 block lower triangular left factor, or a block upper triangular right factor, is the product of
@@ -103,6 +105,9 @@ identity matrices.
   diagonal blocks `M a`.
 * `Matrix.inv_apply_eq_zero_of_notMem_of_mem`: Mathlib's nonsingular inverse preserves a zero block
   from columns in a subset `s` to rows outside `s`.
+* `Matrix.units_inv_apply_eq_zero_of_apply_eq_zero`: the inverse of an invertible matrix whose
+  entries vanish between rows and columns of different labels vanishes between columns and rows of
+  different labels.
 * `Matrix.toBlocks₂₁_inv_eq_zero` and `Matrix.toBlocks₁₂_inv_eq_zero`: Mathlib's nonsingular
   inverse of a two-block matrix keeps a zero lower-left, resp. upper-right, block.
 * `Matrix.BlockTriangular.toSquareBlockProp_mul_of_toDual` and
@@ -438,6 +443,32 @@ public theorem inv_apply_eq_zero_of_notMem_of_mem [Fintype m] [DecidableEq m] [C
       exact hM k l hlk.2 hlk.1
     exact blockTriangular_inv_of_blockTriangular hb (by simp [b, Bool.lt_iff, hi, hj])
   · rw [nonsing_inv_apply_not_isUnit M h, Matrix.zero_apply]
+
+/-- **An invertible matrix respecting labellings has an inverse respecting them.** Label the rows
+of `P` by `f` and its columns by `g`. If `P` has vanishing `(i, j)` entry whenever the label `f i`
+of the row differs from the label `g j` of the column, then `P⁻¹` has vanishing `(i, j)` entry
+whenever `g i ≠ f j`. For an index type `X` of degrees, this says that the inverse of a change of
+basis between two homogeneous bases of a graded module is again homogeneous of degree zero.
+Unlike `Matrix.inv_apply_eq_zero_of_notMem_of_mem`, rows and columns carry different labellings,
+the labels need not be ordered and the entries need not commute. -/
+public theorem units_inv_apply_eq_zero_of_apply_eq_zero {X : Type*} [Fintype m] [DecidableEq m]
+    [Semiring R] {P : (Matrix m m R)ˣ} {f g : m → X}
+    (hP : ∀ i j, f i ≠ g j → (P : Matrix m m R) i j = 0) {i j : m} (hij : g i ≠ f j) :
+    (↑P⁻¹ : Matrix m m R) i j = 0 := by
+  classical
+  -- The diagonal indicator matrices `Ef` and `Eg` of the label `f j` for the two labellings:
+  -- the hypothesis says `Ef * P = P * Eg`, so `P⁻¹ * Ef = Eg * P⁻¹`.
+  set Ef : Matrix m m R := diagonal fun k ↦ if f k = f j then 1 else 0
+  set Eg : Matrix m m R := diagonal fun k ↦ if g k = f j then 1 else 0
+  have hfg : Ef * (P : Matrix m m R) = P * Eg := by
+    ext a b
+    rw [diagonal_mul, mul_diagonal]
+    by_cases hab : f a = g b
+    · rw [hab]
+      split_ifs <;> simp
+    · rw [hP a b hab, mul_zero, zero_mul]
+  have h := congr_fun₂ (SemiconjBy.units_inv_symm_left (a := P) hfg.symm).eq i j
+  rwa [mul_diagonal, diagonal_mul, ite_eq_left rfl, ite_eq_right hij, mul_one, zero_mul] at h
 
 /-- Mathlib's nonsingular inverse of a two-block square matrix with zero lower-left block has zero
 lower-left block. No invertibility is assumed: a singular `M` has `M⁻¹ = 0`. -/

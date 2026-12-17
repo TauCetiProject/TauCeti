@@ -49,9 +49,11 @@ as `Δ[0]`, is initial (`SSet.isInitialVertex_of_isTerminal`). A simplicial set 
 vertex or a terminal vertex is weakly contractible (`SSet.IsInitialVertex.isWeaklyContractible`,
 `SSet.IsTerminalVertex.isWeaklyContractible`). Trivial fibrations preserve and reflect initial
 vertices and terminal vertices (`SSet.isInitialVertex_app_iff_of_rlp_monomorphisms`,
-`SSet.isTerminalVertex_app_iff_of_rlp_monomorphisms`). Cocones under a span `Λ[2, 0] ⟶ Y` whose
-source is an initial vertex are, up to a trivial fibration, pairs of cocones under its two targets
-with a common cone point (`SSet.coslice.rlp_lift_map_horn₂₀`).
+`SSet.isTerminalVertex_app_iff_of_rlp_monomorphisms`), so a simplicial set has an initial vertex
+exactly when the target of a trivial fibration out of it does
+(`SSet.exists_isInitialVertex_iff_of_rlp`). Cocones under a span `Λ[2, 0] ⟶ Y` whose source is an
+initial vertex are, up to a trivial fibration, pairs of cocones under its two targets with a common
+cone point (`SSet.coslice.rlp_lift_map_horn₂₀`).
 
 ## References
 
@@ -228,6 +230,18 @@ lemma isTerminalVertex_app_iff_of_rlp_monomorphisms {q : X ⟶ Y}
     ← isInitialVertex_app_iff_of_rlp_monomorphisms ((rlp_monomorphisms_opFunctor_map_iff q).2 hq)]
   simp [opFunctor_map]
 
+open MorphismProperty in
+/-- A simplicial set has an initial vertex exactly when the target of a trivial fibration out of it
+has one. -/
+theorem exists_isInitialVertex_iff_of_rlp {f : X ⟶ Y} (hf : (monomorphisms SSet.{u}).rlp f) :
+    (∃ x, X.IsInitialVertex x) ↔ ∃ y, Y.IsInitialVertex y := by
+  constructor
+  · rintro ⟨x, hx⟩
+    exact ⟨_, (isInitialVertex_app_iff_of_rlp_monomorphisms hf x).2 hx⟩
+  · rintro ⟨y, hy⟩
+    obtain ⟨x, rfl⟩ := exists_app_eq_of_rlp hf y
+    exact ⟨x, (isInitialVertex_app_iff_of_rlp_monomorphisms hf x).1 hy⟩
+
 /-- Initiality is invariant under equivalence. Both evaluations from the quasicategory of
 equivalences are trivial fibrations, so they detect initiality of the vertex given by the edge. -/
 theorem Edge.IsEquivalence.isInitialVertex_iff [Quasicategory X]
@@ -309,6 +323,20 @@ theorem rlp_lift_map_horn₂₀ {s : (Λ[2, 0] : SSet.{u}) ⟶ Y}
     (by rw [pullback.lift_snd, pullback.lift_snd, f₂])
 
 end coslice
+
+namespace HomotopyCategory
+
+/-- Parallel edges out of an initial vertex have the same class. -/
+lemma edgeClass_eq_of_isInitialVertex {Q T : SSet.{u}} (q : Q ⟶ T) {a b b' : Q _⦋0⦌}
+    (ha : IsInitialVertex a) (η : Q.Edge a b) (η' : Q.Edge a b') (hb : b = b') {z z' : T _⦋0⦌}
+    (h h' h'') :
+    (edgeClass q η h h' : mk z ⟶ mk z') = edgeClass q η' h h'' := by
+  subst hb h h'
+  obtain ⟨s⟩ := ha.nonempty_compStruct (.id a) η η'
+  rw [← edgeClass_comp q s rfl rfl rfl, edgeClass_eq_id q _ _ (by
+    rw [Edge.id_edge, σ_naturality_apply]), Category.id_comp]
+
+end HomotopyCategory
 
 end SSet
 

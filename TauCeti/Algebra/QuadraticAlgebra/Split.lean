@@ -18,9 +18,9 @@ The construction reuses Mathlib's change of generator and the elementary splitti
 
 When `2` is invertible and `a` is the square of a unit `u`, the roots of
 `QuadraticAlgebra R a 0` are `u` and `-u`. Its inverse splitting uses the half-sum and
-rescaled half-difference. None of these maps requires a field hypothesis on `R`. Under this
-splitting the norm and trace become the product and sum of the two coordinates, and the
-quadratic involution exchanges them.
+rescaled half-difference. None of these maps requires a field hypothesis on `R`. Under these
+splittings the norm becomes the product of the two coordinates; under the unit-square splitting
+the trace becomes their sum, and the quadratic involution exchanges them.
 -/
 
 public section
@@ -82,6 +82,13 @@ theorem algEquivProdOfRoots_symm_apply {a b : R} (r s : R)
   · linear_combination -z.1 * h.mul_val_inv
   · linear_combination -z.2 * h.mul_val_inv
 
+/-- In the splitting by two roots, the norm is the product of the two coordinates. -/
+theorem norm_eq_fst_mul_snd_algEquivProdOfRoots {a b : R} (r s : R)
+    (h : IsUnit (r - s)) (ha : a = -(r * s)) (hb : b = r + s) (z : QuadraticAlgebra R a b) :
+    norm z = (algEquivProdOfRoots r s h ha hb z).1 * (algEquivProdOfRoots r s h ha hb z).2 := by
+  rw [algEquivProdOfRoots_apply, norm_def]
+  linear_combination (-z.im * z.im) * ha + (z.re * z.im) * hb
+
 /-- With `2` invertible, `QuadraticAlgebra R a 0` with `a = u²` for a unit `u` splits by
 sending its square-root generator to `(u, -u)`. -/
 noncomputable def algEquivProdOfSq [Invertible (2 : R)] {a : R}
@@ -111,9 +118,8 @@ theorem algEquivProdOfSq_symm_apply [Invertible (2 : R)] {a : R} (u : Rˣ)
 /-- In the unit-square splitting, the norm is the product of the two coordinates. -/
 theorem norm_eq_fst_mul_snd_algEquivProdOfSq [Invertible (2 : R)] {a : R} (u : Rˣ)
     (ha : a = (u : R) ^ 2) (z : QuadraticAlgebra R a 0) :
-    norm z = (algEquivProdOfSq u ha z).1 * (algEquivProdOfSq u ha z).2 := by
-  rw [algEquivProdOfSq_apply, norm_def]
-  linear_combination (-z.im * z.im) * ha
+    norm z = (algEquivProdOfSq u ha z).1 * (algEquivProdOfSq u ha z).2 :=
+  norm_eq_fst_mul_snd_algEquivProdOfRoots ..
 
 /-- In the unit-square splitting, the trace is the sum of the two coordinates. -/
 theorem trace_eq_fst_add_snd_algEquivProdOfSq [Invertible (2 : R)] {a : R} (u : Rˣ)

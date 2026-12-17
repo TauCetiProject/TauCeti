@@ -78,15 +78,19 @@ homotopies of the members form continuous families of free homotopies of loops
 `TauCeti.Floer.continuous_pairOfPantsOutputHomotopy_family`), whose loops at height `0` move with
 `μ`. Lifting fixed caps of the input loops along the input ends gives caps represented by a
 continuous family of paths of loops
-(`TauCeti.Floer.RawCap.exists_continuous_transportAlong_fromPath_mk`), and so does gluing them side
+(`TauCeti.Floer.RawCap.exists_continuous_transportAlong_fromPath_mk`), and so do gluing them side
 by side at `u μ (1/2)`
-(`TauCeti.Floer.RawCap.exists_continuous_pantsGlue_inv_collaredTransHom`).
-Transport of such a family along the continuous family of output homotopies, which end at the
-fixed loop `γ`, is constant (`TauCeti.Floer.RawCap.transportAlong_fromPath_mk_eq_of_continuous`).
-These steps hold as well when the input loops and their caps move continuously with `μ`
-(`TauCeti.Floer.RawCap.exists_continuous_pantsGlue_transportAlong`,
-`TauCeti.Floer.RawCap.transportAlong_pantsGlue_eq_of_continuous`), as for the receiving halves of
-the capping families, whose input loop at the capped end is the moving neck loop.
+(`TauCeti.Floer.RawCap.exists_continuous_pantsGlue_inv_collaredTransHom`), also when the input
+loops and their caps move continuously with `μ`
+(`TauCeti.Floer.RawCap.exists_continuous_pantsGlue_transportAlong`), and lifting the result
+along the continuous family of core and output ends; together these steps give
+`TauCeti.Floer.RawCap.exists_continuous_transportAlong_pantsGlue`. This holds whether or not the
+loops at the ends and their caps move with `μ`, as for the receiving halves of the capping and
+associativity families, whose input loop at the plumbed end is the moving neck loop, and for the
+inserted halves of the associativity family, whose output loop is the neck loop. When the output
+loop is a fixed loop `γ`, the glued caps are thus the classes of a continuous family of paths of
+loops with fixed ends, and so do not change with `μ`
+(`TauCeti.Floer.RawCap.transportAlong_pantsGlue_eq_of_continuous`).
 This is the pair-of-pants counterpart of the constancy of the cap of a plane along a continuous
 family of planes (`TauCeti.Floer.PSSPlane.rawCap_eq_of_continuous`).
 
@@ -119,6 +123,8 @@ The convergence hypotheses follow from uniform convergence of the end loops to c
 * `TauCeti.Floer.RawCap.exists_continuous_pantsGlue_transportAlong`: lifting continuous families
   of caps of moving input loops along the input ends of a continuous family of maps and gluing
   them at `u μ (1/2)` gives a continuous family of paths of loops.
+* `TauCeti.Floer.RawCap.exists_continuous_transportAlong_pantsGlue`: gluing continuous families of
+  caps along a continuous family of maps gives a continuous family of caps of the output loops.
 * `TauCeti.Floer.RawCap.transportAlong_pantsGlue_eq_of_continuous`: gluing continuous families of
   caps of moving input loops along a continuous family of maps gives a constant cap of the output.
 * `TauCeti.Floer.SphericalCapClass.pantsGlue_pairOfPantsHom_eq_of_continuous`,
@@ -493,7 +499,8 @@ theorem continuous_pairOfPantsInputHomotopy_family
 along the output end converge to loops `γ μ`, a continuous family, locally uniformly in the member,
 trace a continuous family of free homotopies of loops. The output loops may move with the member,
 as for the receiving halves of a family of maps of the pair of pants capped by a plane at its
-output, whose output loop is the moving neck loop. -/
+output and the inserted halves of a family of plumbed maps, whose output loop is the moving neck
+loop. -/
 theorem continuous_pairOfPantsOutputHomotopy_family
     (hU : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2) (univ ×ˢ thricePuncturedSphereReal))
     (hu : ∀ μ, ContinuousOn (u μ) thricePuncturedSphereReal) {y : Λ → X}
@@ -570,6 +577,54 @@ theorem RawCap.exists_continuous_pantsGlue_transportAlong
     (continuous_pairOfPantsInputLoop_family hU hu h₁) e₀ he₀ e₁ he₁
   exact ⟨f, hf, fun μ ↦ (congrArg₂ (pantsGlue _) (hE₀ μ) (hE₁ μ)).trans (hF μ)⟩
 
+/-- **Gluing continuous families of caps along a continuous family of maps of the pair of pants,
+as paths of loops.** Let `u μ`, for `μ` in a topological space `Λ`, be maps of the pair of pants,
+continuous jointly in `μ` and the point, whose loops along the input ends and the output end
+converge to loops `γ₀ μ`, `γ₁ μ` and `γ μ`, continuous families which may move with `μ`, locally
+uniformly in `μ`. Let `d₀ μ` and `d₁ μ` be raw caps of `γ₀ μ` and `γ₁ μ` represented by paths of
+loops continuous jointly in `μ` and their two variables. Then lifting them along the input ends of
+`u μ`, gluing them side by side at `u μ (1/2)` and lifting the result along the core and output end
+of `u μ` gives the classes of paths of loops from `γ μ` to the constant loops which, read as loops
+in `X`, depend continuously on `μ` and on their two variables. -/
+theorem RawCap.exists_continuous_transportAlong_pantsGlue
+    (hU : ContinuousOn (fun z : Λ × ℝ × ℝ ↦ u z.1 z.2) (univ ×ˢ thricePuncturedSphereReal))
+    (hu : ∀ μ, ContinuousOn (u μ) thricePuncturedSphereReal)
+    {y₀ y₁ y : Λ → X} {γ₀ : ∀ μ, Path (y₀ μ) (y₀ μ)} {γ₁ : ∀ μ, Path (y₁ μ) (y₁ μ)}
+    {γ : ∀ μ, Path (y μ) (y μ)} (hγ₀c : Continuous fun w : Λ × I ↦ γ₀ w.1 w.2)
+    (hγ₁c : Continuous fun w : Λ × I ↦ γ₁ w.1 w.2) (hγc : Continuous fun w : Λ × I ↦ γ w.1 w.2)
+    (hγ₀ : ∀ μ (t : I), Tendsto (u μ ∘ endChart .zero) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₀ μ t)))
+    (Hγ₀ : ∀ μ (t : I), Tendsto (fun z : Λ × ℝ × ℝ ↦ u z.1 (endChart .zero z.2))
+      (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ))) (𝓝 (γ₀ μ t)))
+    (hγ₁ : ∀ μ (t : I), Tendsto (u μ ∘ endChart .one) (atTop ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ₁ μ t)))
+    (Hγ₁ : ∀ μ (t : I), Tendsto (fun z : Λ × ℝ × ℝ ↦ u z.1 (endChart .one z.2))
+      (𝓝 μ ×ˢ (atTop ×ˢ 𝓝 (t : ℝ))) (𝓝 (γ₁ μ t)))
+    (hγ : ∀ μ (t : I), Tendsto (u μ ∘ endChart .inf) (atBot ×ˢ 𝓝 (t : ℝ)) (𝓝 (γ μ t)))
+    (Hγ : ∀ μ (t : I), Tendsto (fun z : Λ × ℝ × ℝ ↦ u z.1 (endChart .inf z.2))
+      (𝓝 μ ×ˢ (atBot ×ˢ 𝓝 (t : ℝ))) (𝓝 (γ μ t)))
+    (d₀ : ∀ μ, Path (γ₀ μ) (Path.refl (y₀ μ)))
+    (hd₀ : Continuous fun q : Λ × I × I ↦ d₀ q.1 q.2.1 q.2.2)
+    (d₁ : ∀ μ, Path (γ₁ μ) (Path.refl (y₁ μ)))
+    (hd₁ : Continuous fun q : Λ × I × I ↦ d₁ q.1 q.2.1 q.2.2) :
+    ∃ e : ∀ μ, Path (γ μ) (Path.refl (y μ)),
+      Continuous (↿fun v : Λ × I ↦ e v.1 v.2) ∧
+      ∀ μ, transportAlong (pairOfPantsOutputHomotopy (hu μ) (hγ μ))
+          (pantsGlue (Groupoid.inv (Path.collaredTransHom _ _))
+            (transportAlong (pairOfPantsInputHomotopy (hu μ) (q := .zero) (by decide) (hγ₀ μ))
+              (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (d₀ μ))))
+            (transportAlong (pairOfPantsInputHomotopy (hu μ) (q := .one) (by decide) (hγ₁ μ))
+              (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (d₁ μ))))) =
+        FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (e μ)) := by
+  -- The caps lifted along the input ends and glued at height `0` are the classes of a continuous
+  -- family of paths of loops.
+  obtain ⟨f, hfc, hf⟩ := exists_continuous_pantsGlue_transportAlong hU hu hγ₀c hγ₁c hγ₀ Hγ₀ hγ₁
+    Hγ₁ d₀ hd₀ d₁ hd₁
+  -- And so is its lift along the continuous family of core and output ends.
+  obtain ⟨e, he, hE⟩ := exists_continuous_transportAlong_fromPath_mk f hfc
+    (fun μ ↦ pairOfPantsOutputHomotopy (hu μ) (hγ μ))
+    (continuous_pairOfPantsOutputHomotopy_family hU hu hγc hγ Hγ)
+  refine ⟨e, he, fun μ ↦ ?_⟩
+  rw [hf, hE]
+
 /-- **Gluing continuous families of caps along a continuous family of maps of the pair of
 pants.** Let `u μ`, for `μ ∈ [0, 1]`, be maps of the pair of pants, continuous jointly in `μ` and
 the point, whose loops along the input ends converge to loops `γ₀ μ` and `γ₁ μ`, continuous families
@@ -611,17 +666,13 @@ theorem RawCap.transportAlong_pantsGlue_eq_of_continuous {u : I → ℝ × ℝ �
             (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (d₀ 1))))
           (transportAlong (pairOfPantsInputHomotopy (hu 1) (q := .one) (by decide) (hγ₁ 1))
             (FundamentalGroupoid.fromPath (Path.Homotopic.Quotient.mk (d₁ 1))))) := by
-  -- The input caps lifted along the input ends and glued at height `0` are the classes of a
-  -- continuous family of paths of loops.
-  obtain ⟨f, hfc, hf⟩ := exists_continuous_pantsGlue_transportAlong hU hu hγ₀c hγ₁c hγ₀ Hγ₀ hγ₁
-    Hγ₁ d₀ hd₀ d₁ hd₁
-  -- Transport along the continuous family of core and output ends does not change it.
-  have h := transportAlong_fromPath_mk_eq_of_continuous f hfc
-    (fun μ ↦ pairOfPantsOutputHomotopy (hu μ) (hγ μ))
-    (continuous_pairOfPantsOutputHomotopy_family hU hu (γ := fun _ ↦ γ)
-      (γ.continuous.comp continuous_snd) hγ Hγ)
-  exact (congrArg (transportAlong (pairOfPantsOutputHomotopy (hu 0) (hγ 0))) (hf 0)).trans
-    (h.trans (congrArg (transportAlong (pairOfPantsOutputHomotopy (hu 1) (hγ 1))) (hf 1)).symm)
+  -- The glued caps are the classes of a continuous family of paths of loops with fixed ends.
+  obtain ⟨e, he, hE⟩ := exists_continuous_transportAlong_pantsGlue hU hu hγ₀c hγ₁c
+    (γ := fun _ ↦ γ) (γ.continuous.comp continuous_snd) hγ₀ Hγ₀ hγ₁ Hγ₁ hγ Hγ d₀ hd₀ d₁ hd₁
+  rw [hE 0, hE 1]
+  exact congrArg _ (Path.Homotopic.Quotient.eq.2 (Path.homotopic_of_continuous_square _
+    (Path.continuous_uncurry_iff.1 he) (fun _ ↦ rfl) (fun _ ↦ rfl) (fun _ ↦ Path.source _)
+    (fun _ ↦ Path.target _)))
 
 end Family
 
