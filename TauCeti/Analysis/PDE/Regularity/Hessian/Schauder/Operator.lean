@@ -38,11 +38,11 @@ second derivatives to be Hölder on `Ω`; on a bounded Lipschitz domain the firs
 values are then Hölder too (`TauCeti.CkHolderSpaceOn.inclusionSuccLOfIsLipschitzDomain`), so that
 `∂ᵢu` and `u` are multiplied by Hölder coefficients within `C^{0,α}(Ω)`. Across a slit this fails.
 
-The construction and its API (an `_apply` lemma through `EuclideanSpace.single`, affinity and
-homogeneity in the coefficients, the norm bound in their norms, the maximum-principle bound and
-uniqueness) follow the parabolic operator
-`TauCeti.ParabolicC2HolderSpace.euclideanParabolicOperatorL` in
-`TauCeti/Analysis/PDE/Parabolic/Holder/Operator.lean`.
+The construction and its API (an `_apply` lemma through `EuclideanSpace.single`, affinity in the
+coefficients, the norm bound in their norms, the maximum-principle bound and uniqueness) follow the
+parabolic operator `TauCeti.ParabolicC2HolderSpace.euclideanParabolicOperatorL` in
+`TauCeti/Analysis/PDE/Parabolic/Holder/Operator.lean`. Homogeneity in the coefficients is specific
+to the elliptic operator: the `∂ₜu` term of the parabolic one does not scale with them.
 
 ## Main declarations
 
