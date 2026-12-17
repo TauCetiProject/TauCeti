@@ -203,6 +203,8 @@ theorem posSemidef_laplacian : N.laplacian.PosSemidef := by
 /-- The grounded Laplacian at any vertex is positive semidefinite, as a principal submatrix of the
 positive semidefinite Laplacian. -/
 theorem posSemidef_groundedLaplacian (z : V) : (N.groundedLaplacian z).PosSemidef := by
+  -- `groundedLaplacian` is not exposed outside its defining module, so neither `rw` nor defeq can
+  -- unfold it here; its entry lemma `groundedLaplacian_apply` identifies it with the submatrix.
   rw [show N.groundedLaplacian z = N.laplacian.submatrix Subtype.val Subtype.val from
     Matrix.ext (N.groundedLaplacian_apply z)]
   exact N.posSemidef_laplacian.submatrix _
@@ -217,8 +219,7 @@ theorem posDef_groundedLaplacian_iff (z : V) :
 /-- On a preconnected network the grounded Laplacian at any vertex is positive definite. -/
 theorem posDef_groundedLaplacian (hN : N.graph.Preconnected) (z : V) :
     (N.groundedLaplacian z).PosDef :=
-  (N.posSemidef_groundedLaplacian z).posDef_iff_isUnit.2
-    ((isUnit_iff_isUnit_det _).2 (N.isUnit_det_groundedLaplacian hN z))
+  (N.posDef_groundedLaplacian_iff z).2 { preconnected := hN, nonempty := ⟨z⟩ }
 
 /-- The energy of a sum of two potentials: the cross term is twice their Laplacian pairing. -/
 theorem dirichletEnergy_add (f g : V → ℝ) :

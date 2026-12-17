@@ -201,11 +201,8 @@ theorem isSymm_groundedLaplacian (z : V) : (N.groundedLaplacian z).IsSymm :=
 /-- The grounded Laplacian acts on a function on the vertices other than `z` as the Laplacian acts
 on its extension by `0` at `z`. -/
 private theorem groundedLaplacian_mulVec_apply (z : V) (g : {x // x ≠ z} → ℝ) (x : {x // x ≠ z}) :
-    (N.groundedLaplacian z *ᵥ g) x = (N.laplacian *ᵥ Function.extend Subtype.val g 0) x := by
-  simp only [mulVec, dotProduct, groundedLaplacian_apply]
-  rw [Fintype.sum_eq_add_sum_subtype_ne _ z, Function.extend_val_apply' (p := (· ≠ z)) (b := z)
-    (fun h => h rfl), Pi.zero_apply, mul_zero, zero_add]
-  simp
+    (N.groundedLaplacian z *ᵥ g) x = (N.laplacian *ᵥ Function.extend Subtype.val g 0) x :=
+  (dotProduct_extend_zero Subtype.val_injective (fun y => N.laplacian x y) g).symm
 
 /-- On a preconnected network the grounded Laplacian at any vertex is invertible: a potential
 vanishing at the grounded vertex and harmonic elsewhere vanishes by the maximum principle. -/
@@ -237,8 +234,7 @@ theorem det_groundedLaplacian_eq_zero_of_not_connected (hN : ¬N.graph.Connected
       Function.extend Subtype.val g 0 = fun x => if N.graph.Reachable u x then 1 else 0 := by
     funext x
     by_cases hx : x = z
-    · rw [hx, Function.extend_val_apply' (p := (· ≠ z)) (b := z) (fun h => h rfl)]
-      simp [hu]
+    · simp [hx, hu]
     · exact Function.extend_val_apply (p := (· ≠ z)) hx
   rw [← exists_mulVec_eq_zero_iff]
   refine ⟨g, fun h => by simpa [g] using congrFun h ⟨u, huz⟩, funext fun x => ?_⟩
@@ -522,17 +518,8 @@ theorem dotProduct_inv_groundedLaplacian_mulVec (z x y : V) :
   have hLW : N.laplacian *ᵥ W = d :=
     N.laplacian_mulVec_extend_inv_groundedLaplacian_mulVec hN.preconnected z
       (by simp [hd, sum_sub_distrib])
-  rw [← N.sub_eq_effResistance_of_laplacian_mulVec_eq hN.preconnected hLW]
-  -- Since `W z = 0`, the pairing over the vertices other than `z` is the pairing `d ⬝ᵥ W`.
-  have hWz : W z = 0 := by
-    rw [hW, Function.extend_val_apply' (p := (· ≠ z)) (b := z) (fun h => h rfl), Pi.zero_apply]
-  calc (d ∘ Subtype.val) ⬝ᵥ (N.groundedLaplacian z)⁻¹ *ᵥ (d ∘ Subtype.val)
-      = d ⬝ᵥ W := by
-        rw [dotProduct, dotProduct, Fintype.sum_eq_add_sum_subtype_ne _ z, hWz, mul_zero,
-          zero_add]
-        refine Finset.sum_congr rfl fun t _ => ?_
-        rw [hW, Function.extend_val_apply (p := (· ≠ z)) t.property, Function.comp_apply]
-    _ = W x - W y := by
-        rw [hd, sub_dotProduct, single_one_dotProduct, single_one_dotProduct]
+  rw [← N.sub_eq_effResistance_of_laplacian_mulVec_eq hN.preconnected hLW,
+    ← dotProduct_extend_zero Subtype.val_injective, ← hW, hd, sub_dotProduct,
+    single_one_dotProduct, single_one_dotProduct]
 
 end TauCeti.ElectricalNetwork
