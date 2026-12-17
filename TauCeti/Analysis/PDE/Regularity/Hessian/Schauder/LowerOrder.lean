@@ -408,13 +408,13 @@ theorem exists_holderWith_iteratedFDeriv_two_and_norm_le_of_add_fderiv_add_mul_o
     {u N K} hu hN hmem hK => ?_⟩
   have hlam := hEll.pos
   have hnorm : ‖lam⁻¹‖ = lam⁻¹ := Real.norm_of_nonneg (inv_nonneg.2 hlam.le)
-  have hLM' : L * ‖lam⁻¹‖₊ ≤ M := by
-    rw [← NNReal.coe_le_coe]
-    simpa using coe_mul_nnnorm_inv_mul_le_of_le_mul (s := 1) hlam (by simpa using hLM)
+  have hLM' := mul_nnnorm_inv_le_of_le_mul hlam hLM
   have hB : lam⁻¹ * B ≤ M := (inv_mul_le_iff₀ hlam).2 (by linarith)
   have hK' := hK.smul lam⁻¹
   rw [← sum_smul_fderiv_fderiv_add_fderiv_add_mul_smul_coefficients] at hK'
-  obtain ⟨h2, h1, h2'⟩ := hC (hEll.inv_smul_of_le_mul hratio)
+  rw [← coe_mul_nnnorm_inv_eq_div hlam.le K, ← NNReal.coe_add, ← NNReal.coe_mul,
+    Real.toNNReal_coe]
+  exact hC (hEll.inv_smul_of_le_mul hratio)
     (fun i j => ((hLa i j).smul lam⁻¹).mono hLM') ((hLb.smul lam⁻¹).mono hLM')
     (fun x => by
       rw [Pi.smul_apply, norm_smul, hnorm]
@@ -424,9 +424,5 @@ theorem exists_holderWith_iteratedFDeriv_two_and_norm_le_of_add_fderiv_add_mul_o
       rw [Pi.smul_apply, smul_eq_mul, abs_mul, abs_of_pos (inv_pos.2 hlam)]
       exact (mul_le_mul_of_nonneg_left (hBc x) (inv_nonneg.2 hlam.le)).trans hB)
     hu hN hmem hK'
-  have hc : ((C * (K * ‖lam⁻¹‖₊ + N) : ℝ≥0) : ℝ) = C * (K / lam + N) := by
-    simp [abs_of_pos hlam, div_eq_mul_inv]
-  refine ⟨h2.mono ?_, fun x => (h1 x).trans_eq hc, fun x => (h2' x).trans_eq hc⟩
-  rw [← NNReal.coe_le_coe, Real.coe_toNNReal _ (hc ▸ NNReal.coe_nonneg _), hc]
 
 end TauCeti.PDE

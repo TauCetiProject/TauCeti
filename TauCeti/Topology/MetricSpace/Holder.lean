@@ -583,6 +583,19 @@ theorem TauCeti.coe_mul_nnnorm_inv_mul_le_of_le_mul {X : ℝ≥0} {s M lam : ℝ
     (h : X * s ≤ M * lam) : ((X * ‖lam⁻¹‖₊ : ℝ≥0) : ℝ) * s ≤ M := by
   simpa [abs_of_pos hlam, mul_right_comm _ lam⁻¹, mul_inv_le_iff₀ hlam] using h
 
+/-- The `ℝ≥0` form of `TauCeti.coe_mul_nnnorm_inv_mul_le_of_le_mul`: dividing by `λ > 0` turns a
+bound `X ≤ M λ` on a Hölder constant into the bound `M` for the new constant `X ‖λ⁻¹‖₊`. -/
+theorem TauCeti.mul_nnnorm_inv_le_of_le_mul {X M : ℝ≥0} {lam : ℝ} (hlam : 0 < lam)
+    (h : (X : ℝ) ≤ M * lam) : X * ‖lam⁻¹‖₊ ≤ M := by
+  rw [← NNReal.coe_le_coe]
+  simpa using coe_mul_nnnorm_inv_mul_le_of_le_mul (s := 1) hlam (by simpa using h)
+
+/-- For `λ ≥ 0`, the constant `X ‖λ⁻¹‖₊` produced by dividing by `λ` (`HolderOnWith.smul`) is
+`X / λ` as a real number. -/
+theorem TauCeti.coe_mul_nnnorm_inv_eq_div {lam : ℝ} (hlam : 0 ≤ lam) (X : ℝ≥0) :
+    ((X * ‖lam⁻¹‖₊ : ℝ≥0) : ℝ) = X / lam := by
+  simp [abs_of_nonneg hlam, div_eq_mul_inv]
+
 /-- The product `fun x ↦ f x • v` of a scalar function that is Hölder on `s` with a fixed vector `v`
 is Hölder on `s`, with the constant multiplied by `‖v‖₊`. -/
 theorem HolderOnWith.smul_const {X 𝕜 Y : Type*} [PseudoMetricSpace X] [SeminormedRing 𝕜]

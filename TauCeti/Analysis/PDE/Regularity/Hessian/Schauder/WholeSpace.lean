@@ -344,10 +344,7 @@ private theorem holderWith_inv_smul_coefficients {α L M K : ℝ≥0} {lam : ℝ
     (∀ i j, HolderWith M α (fun x => (lam⁻¹ • a) x i j)) ∧
       HolderWith (K * ‖lam⁻¹‖₊) α (fun x => ∑ i, ∑ j, (lam⁻¹ • a) x i j •
         fderiv ℝ (fderiv ℝ u) x (EuclideanSpace.single i 1) (EuclideanSpace.single j 1)) := by
-  have hLM' : L * ‖lam⁻¹‖₊ ≤ M := by
-    rw [← NNReal.coe_le_coe]
-    simpa using coe_mul_nnnorm_inv_mul_le_of_le_mul (s := 1) hlam (by simpa using hLM)
-  refine ⟨fun i j => ((hL i j).smul lam⁻¹).mono hLM', ?_⟩
+  refine ⟨fun i j => ((hL i j).smul lam⁻¹).mono (mul_nnnorm_inv_le_of_le_mul hlam hLM), ?_⟩
   convert hK.smul lam⁻¹ using 1
   ext x
   simp only [Pi.smul_apply, Matrix.smul_apply, smul_eq_mul, Finset.mul_sum, mul_assoc]
@@ -383,11 +380,9 @@ theorem exists_holderWith_iteratedFDeriv_two_and_norm_le_of_sum_smul_fderiv_fder
   refine ⟨C, C.coe_nonneg, fun {a lam Lam L} hA hratio hL hLM {u N K} hu hN hmem hK => ?_⟩
   have hlam := hA.pos
   obtain ⟨hL', hK'⟩ := holderWith_inv_smul_coefficients hlam hL hLM hK
-  obtain ⟨h2, h1, h2'⟩ := hC (hA.inv_smul_of_le_mul hratio) hL' hu hN hmem hK'
-  have hc : ((C * (K * ‖lam⁻¹‖₊ + N) : ℝ≥0) : ℝ) = C * (K / lam + N) := by
-    simp [abs_of_pos hlam, div_eq_mul_inv]
-  refine ⟨h2.mono ?_, fun x => (h1 x).trans_eq hc, fun x => (h2' x).trans_eq hc⟩
-  rw [← NNReal.coe_le_coe, Real.coe_toNNReal _ (hc ▸ NNReal.coe_nonneg _), hc]
+  rw [← coe_mul_nnnorm_inv_eq_div hlam.le K, ← NNReal.coe_add, ← NNReal.coe_mul,
+    Real.toNNReal_coe]
+  exact hC (hA.inv_smul_of_le_mul hratio) hL' hu hN hmem hK'
 
 /-- **The global Schauder estimate in the `C_b^{2,α}` norm, normalized by the ellipticity
 constant.** Let `0 < α < 1`. For every bound `ratio` of the ellipticity ratio `Λ / λ` and every
