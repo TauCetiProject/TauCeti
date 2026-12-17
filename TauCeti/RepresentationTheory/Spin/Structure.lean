@@ -45,6 +45,14 @@ field of characteristic different from two, this specializes to the field-level 
 The direction of the argument is worth recording: the spin module is built first and the structure
 theorem is derived *from* it.
 
+Faithfulness does not need a field. Over any commutative ring, if the polarization has no
+remainder and `W` is finite free, then `V ≅ W × W*` is finite free of rank `2 * rank W`, so both
+sides of the count are again free of rank `2 ^ (2 * rank W)`, and a surjection between finite free
+modules of the same rank over a commutative ring is injective
+(`OrzechProperty.bijective_of_surjective_of_finrank_le`). This is
+`TauCeti.spinAction_injective_of_line_eq_bot`; it applies, for instance, to the standard split form
+over `ℤ`.
+
 The same action identifies the even Clifford subalgebra with the product of the endomorphism
 algebras of the exterior-parity summands `S⁺` and `S⁻`. Surjectivity onto that product is the
 substance: an endomorphism preserving both summands comes from a unique Clifford element, and its
@@ -78,6 +86,8 @@ algebras.
 
 * `TauCeti.spinAction_bijective`: the Fock action is faithful, hence
   bijective, in even dimension.
+* `TauCeti.spinAction_injective_of_line_eq_bot`: over a commutative ring, the Fock action is
+  faithful when the polarization has no remainder and its first isotropic summand is finite free.
 * `TauCeti.evenSpinActionProd_surjective`: the even Clifford action exhausts the paired
   endomorphism algebras of the half-spin summands.
 * `CliffordAlgebra.nonempty_algEquiv_matrix_of_finrank_eq_two_mul`: the matrix-algebra equivalence
@@ -161,6 +171,40 @@ theorem spinAction_bijective (h : Even (finrank K V)) :
   ⟨spinAction_injective P h, spinAction_surjective P⟩
 
 end Structure
+
+section CommRing
+
+variable {K : Type u} [CommRing K] {V : Type v} [AddCommGroup V] [Module K V]
+  {Q : QuadraticForm K V} (P : SpinPolarizationData Q)
+
+/-- **The Fock action is faithful over a commutative ring** when the polarization has no remainder
+and its first isotropic summand `W` is finite free. Then `V ≅ W × W*` is finite free of rank
+`2 * rank W`, the Clifford algebra and `Module.End K (⋀·W)` are both finite free of rank
+`2 ^ (2 * rank W)`, and the surjection `spinAction_surjective` between them is injective because
+a surjection between finite free modules of the same rank over a commutative ring is. Over a field,
+`TauCeti.spinAction_injective` gives the same conclusion from `Even (finrank K V)`. -/
+theorem spinAction_injective_of_line_eq_bot [Module.Free K P.W] [Module.Finite K P.W]
+    (hline : P.line = ⊥) : Function.Injective (spinAction Q P) := by
+  classical
+  rcases subsingleton_or_nontrivial K with hK | hK
+  · have : Subsingleton (CliffordAlgebra Q) := Module.subsingleton K _
+    exact Function.injective_of_subsingleton _
+  have : Subsingleton P.line := Submodule.subsingleton_iff_eq_bot.2 hline
+  -- A basis of `V` indexed by two copies of that of `W`, through the polarization.
+  let b := Module.Free.chooseBasis K P.W
+  let bV : Basis ((Free.ChooseBasisIndex K P.W ⊕ Free.ChooseBasisIndex K P.W) ⊕ Empty) K V :=
+    ((b.prod (P.dualBasis b)).prod (Basis.empty P.line)).map P.decompositionEquiv
+  have : Module.Free K V := .of_basis bV
+  have : Module.Finite K V := .of_basis bV
+  have hV : finrank K V = finrank K P.W + finrank K P.W := by
+    rw [finrank_eq_card_basis bV, finrank_eq_card_basis b]
+    simp
+  refine (OrzechProperty.bijective_of_surjective_of_finrank_le (spinAction Q P).toLinearMap
+    (spinAction_surjective P) (le_of_eq ?_)).1
+  rw [CliffordAlgebra.finrank_eq_two_pow, Module.finrank_linearMap,
+    TauCeti.ExteriorAlgebra.finrank_eq_two_pow, hV, pow_add]
+
+end CommRing
 
 namespace SpinPolarizationData
 
