@@ -34,8 +34,10 @@ Square matrices act jointly continuously on column vectors by `Matrix.mulVec`, t
 (`Units.continuousSMul`).
 
 A matrix-valued function is continuous on a set when each of its entries is
-(`TauCeti.continuousOn_matrix`). The Vandermonde matrix varies continuously with its nodes
-(`Continuous.matrix_vandermonde`).
+(`TauCeti.continuousOn_matrix`). Left and right multiplication by a constant matrix preserve
+continuity under continuous addition and separately continuous multiplication
+(`Continuous.matrix_const_mul`, `Continuous.matrix_mul_const`). The Vandermonde matrix varies
+continuously with its nodes (`Continuous.matrix_vandermonde`).
 
 The same product topology gives entrywise control of a matrix-valued map into any pseudo-metric
 space near a point of continuity, again without a matrix norm
@@ -397,6 +399,26 @@ instance instIsOpenUnits : IsOpenUnits (Matrix n n R) where
       exact IsOpenUnits.isOpenEmbedding_unitsVal.isOpen_range.preimage continuous_id.matrix_det
 
 end Matrix
+
+/-- Left multiplication by a constant matrix is continuous under continuous addition and separately
+continuous multiplication. -/
+@[continuity, fun_prop]
+theorem Continuous.matrix_const_mul {X l m n R : Type*} [TopologicalSpace X] [TopologicalSpace R]
+    [Fintype m] [Mul R] [AddCommMonoid R] [ContinuousAdd R] [SeparatelyContinuousMul R]
+    {A : X → Matrix m n R} (hA : Continuous A) (L : Matrix l m R) :
+    Continuous fun x ↦ L * A x :=
+  continuous_matrix fun i j ↦
+    continuous_finsetSum _ fun k _ ↦ (hA.matrix_elem k j).const_mul (L i k)
+
+/-- Right multiplication by a constant matrix is continuous under continuous addition and separately
+continuous multiplication. -/
+@[continuity, fun_prop]
+theorem Continuous.matrix_mul_const {X l m n R : Type*} [TopologicalSpace X] [TopologicalSpace R]
+    [Fintype m] [Mul R] [AddCommMonoid R] [ContinuousAdd R] [SeparatelyContinuousMul R]
+    {A : X → Matrix l m R} (hA : Continuous A) (M : Matrix m n R) :
+    Continuous fun x ↦ A x * M :=
+  continuous_matrix fun i j ↦
+    continuous_finsetSum _ fun k _ ↦ (hA.matrix_elem i k).mul_const (M k j)
 
 /-- The Vandermonde matrix of a continuous family of nodes is continuous. -/
 @[continuity, fun_prop]

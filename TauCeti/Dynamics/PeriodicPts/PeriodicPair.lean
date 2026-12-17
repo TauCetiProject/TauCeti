@@ -20,7 +20,8 @@ Let `f : α → α` and let `x i` be points of least periods `d i > 0`, one on e
 (`Function.periodicPairEquiv`). Indeed the least period of a point `y` on the orbit of `x i` is
 `d i`, which divides every period of `y`, and the points `f^[j] (x i)`, `j < d i`, are distinct.
 Such a choice of representatives always exists, indexed by the periodic orbits of `f`
-(`Function.exists_forall_mem_periodicPts_existsUnique_iterate_eq`), and is automatically injective
+(`Function.exists_forall_mem_periodicPts_existsUnique_iterate_eq`), and its points lie on pairwise
+distinct orbits (`Function.eq_of_iterate_eq_of_existsUnique_iterate`), so it is injective
 (`Function.injective_of_existsUnique_iterate`).
 
 This is the reindexing by which a sum over the fixed points of the iterates of `f`, such as the
@@ -42,10 +43,17 @@ namespace Function
 variable {α ι : Type*} {f : α → α} {x : ι → α} {d : ι → ℕ}
 
 /-- If the `x i` are periodic points of `f` and every periodic point lies on the orbit of exactly
+one `x i`, then distinct `x i` lie on distinct orbits: `f^[j] (x i) = x k` forces `i = k`. -/
+theorem eq_of_iterate_eq_of_existsUnique_iterate (hper : ∀ i, x i ∈ periodicPts f)
+    (hrep : ∀ y ∈ periodicPts f, ∃! i, ∃ j, f^[j] (x i) = y) {i k : ι} {j : ℕ}
+    (h : f^[j] (x i) = x k) : i = k :=
+  (hrep _ (hper k)).unique ⟨j, h⟩ ⟨0, rfl⟩
+
+/-- If the `x i` are periodic points of `f` and every periodic point lies on the orbit of exactly
 one `x i`, then the `x i` are pairwise distinct. -/
 theorem injective_of_existsUnique_iterate (hper : ∀ i, x i ∈ periodicPts f)
     (hrep : ∀ y ∈ periodicPts f, ∃! i, ∃ j, f^[j] (x i) = y) : Injective x :=
-  fun i _ h ↦ (hrep _ (hper i)).unique ⟨0, rfl⟩ ⟨0, h.symm⟩
+  fun _ _ h ↦ eq_of_iterate_eq_of_existsUnique_iterate (j := 0) hper hrep h
 
 /-- **The fixed points of the iterates, sorted by orbit.** If `x i` has least period `d i > 0` and
 every periodic point of `f` lies on the orbit of exactly one `x i`, then
