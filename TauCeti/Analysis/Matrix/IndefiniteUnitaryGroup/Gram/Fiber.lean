@@ -577,8 +577,10 @@ theorem mconv_le_inv_two_pow_smul_cayleyMeasure {a b r : ℕ} {J : Matrix (Fin r
       ((2 : ℝ≥0∞) ^ a)⁻¹ • cayleyMeasure J (skewHermitianLebesgue r) := by
   intro E R hJR hfix hact hμ
   have hc : a + b = r := by simpa using Fintype.card_congr e
-  have hj : (1 : Matrix (Fin r) (Fin r) ℂ).submatrix id e = fromCols E R :=
-    (fromCols_toCols ((1 : Matrix (Fin r) (Fin r) ℂ).submatrix id e)).symm
+  have hj : (1 : Matrix (Fin r) (Fin r) ℂ).submatrix id e = fromCols E R := by
+    -- Both entries now agree by the definition of function composition.
+    ext i (j | j) <;>
+      simp only [E, R, fromCols_apply_inl, fromCols_apply_inr, submatrix_apply] <;> rfl
   have hsplit : (fromCols E R)ᴴ * fromCols E R = 1 := by
     rw [← hj, conjTranspose_submatrix, conjTranspose_one]
     exact submatrix_one_mul_submatrix_one e.toEmbedding
