@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Polynomial.Opposites
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Resolution.Evaluation
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Resolution.Polynomial
 
@@ -44,9 +45,11 @@ algebra. This is a linear map; multiplication of coefficients reverses order. -/
 def resolutionPolynomialScalar :
     Polynomial (QuiverHeckeAlgebra P n) →ₗ[k]
       Polynomial (CyclotomicQuiverHeckeAlgebra P n Λ)ᵐᵒᵖ :=
-  Polynomial.lsum fun d => ((monomial d).restrictScalars k).comp
-    ((opLinearEquiv k).toLinearMap.comp
-      (CyclotomicQuiverHeckeAlgebra.mkAlgHom (P := P) (n := n) (Λ := Λ)).toLinearMap)
+  { toFun := fun p => Polynomial.opRingEquiv _
+      (op (Polynomial.mapAlgHom
+        (CyclotomicQuiverHeckeAlgebra.mkAlgHom (P := P) (n := n) (Λ := Λ)) p))
+    map_add' := by intros; simp
+    map_smul' := by intros; ext; simp }
 
 /-- A monomial scalar has the same exponent and its coefficient is the opposite cyclotomic
 class of the original coefficient. -/
@@ -54,37 +57,44 @@ class of the original coefficient. -/
 theorem resolutionPolynomialScalar_monomial (d : ℕ) (z : QuiverHeckeAlgebra P n) :
     resolutionPolynomialScalar P Λ n (monomial d z) =
       monomial d (op (CyclotomicQuiverHeckeAlgebra.mkAlgHom z)) := by
-  simp [resolutionPolynomialScalar, Polynomial.lsum, sum_monomial_index]
+  simp [resolutionPolynomialScalar]
 
 /-- The coefficients characterize the polynomial scalar without unfolding its construction. -/
 @[simp]
 theorem coeff_resolutionPolynomialScalar (p : Polynomial (QuiverHeckeAlgebra P n)) (d : ℕ) :
     (resolutionPolynomialScalar P Λ n p).coeff d =
       op (CyclotomicQuiverHeckeAlgebra.mkAlgHom (p.coeff d)) := by
-  induction p using Polynomial.induction_on' with
-  | add p q hp hq => simp [hp, hq]
-  | monomial m z =>
-    rw [resolutionPolynomialScalar_monomial]
-    simp only [coeff_monomial, Finsupp.single_apply]
-    split_ifs <;> simp
+  simp [resolutionPolynomialScalar]
+
+/-- A constant scalar is the opposite cyclotomic class of its coefficient. -/
+@[simp]
+theorem resolutionPolynomialScalar_C (z : QuiverHeckeAlgebra P n) :
+    resolutionPolynomialScalar P Λ n (C z) =
+      C (op (CyclotomicQuiverHeckeAlgebra.mkAlgHom z)) := by
+  simp [resolutionPolynomialScalar]
+
+/-- The polynomial variable is preserved by coefficient transport. -/
+@[simp]
+theorem resolutionPolynomialScalar_X : resolutionPolynomialScalar P Λ n X = X := by
+  simp [resolutionPolynomialScalar]
+
+/-- Powers of the polynomial variable are preserved by coefficient transport. -/
+@[simp]
+theorem resolutionPolynomialScalar_X_pow (d : ℕ) :
+    resolutionPolynomialScalar P Λ n (X ^ d) = X ^ d := by
+  simp [resolutionPolynomialScalar, op_pow]
 
 /-- Products of resolution polynomials become products of scalars in reverse order. -/
 @[simp]
 theorem resolutionPolynomialScalar_mul (p q : Polynomial (QuiverHeckeAlgebra P n)) :
     resolutionPolynomialScalar P Λ n (p * q) =
       resolutionPolynomialScalar P Λ n q * resolutionPolynomialScalar P Λ n p := by
-  ext d
-  simp only [coeff_resolutionPolynomialScalar, coeff_mul, map_sum, map_mul,
-    Finset.op_sum, MulOpposite.op_mul]
-  exact Finset.Nat.sum_antidiagonal_swap (f := fun x =>
-    op (CyclotomicQuiverHeckeAlgebra.mkAlgHom (q.coeff x.1)) *
-      op (CyclotomicQuiverHeckeAlgebra.mkAlgHom (p.coeff x.2)))
+  simp [resolutionPolynomialScalar, op_mul]
 
 /-- The unit polynomial gives the unit scalar. -/
 @[simp]
 theorem resolutionPolynomialScalar_one : resolutionPolynomialScalar P Λ n 1 = 1 := by
-  simpa only [map_one, MulOpposite.op_one, monomial_zero_one] using
-    resolutionPolynomialScalar_monomial P Λ n 0 1
+  simp [resolutionPolynomialScalar]
 
 /-- A central resolution polynomial gives a central scalar after imposing the cyclotomic
 relations and passing to the opposite coefficient algebra. -/
@@ -94,13 +104,10 @@ theorem resolutionPolynomialScalar_mem_center (p : Polynomial (QuiverHeckeAlgebr
       Subalgebra.center k (Polynomial (CyclotomicQuiverHeckeAlgebra P n Λ)ᵐᵒᵖ) := by
   apply (Polynomial.mem_center_iff _).mpr
   intro d
-  rw [coeff_resolutionPolynomialScalar, Subalgebra.mem_center_iff]
-  intro z
-  obtain ⟨w, hw⟩ := CyclotomicQuiverHeckeAlgebra.mkAlgHom_surjective z.unop
-  have h := congrArg (CyclotomicQuiverHeckeAlgebra.mkAlgHom (Λ := Λ))
-    (Subalgebra.mem_center_iff.mp ((Polynomial.mem_center_iff _).mp hp d) w)
-  apply MulOpposite.unop_injective
-  simpa only [MulOpposite.unop_mul, MulOpposite.unop_op, map_mul, hw] using h.symm
+  rw [coeff_resolutionPolynomialScalar]
+  exact MulOpposite.op_mem_center_iff.mpr
+    (Subalgebra.map_center_le_center CyclotomicQuiverHeckeAlgebra.mkAlgHom_surjective
+      (Subalgebra.mem_map.mpr ⟨p.coeff d, (Polynomial.mem_center_iff _).mp hp d, rfl⟩))
 
 /-- The actual polynomial scalar action on `K₁` agrees with right multiplication by the
 resolution polynomial evaluated at the first dot. -/
