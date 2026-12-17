@@ -16,8 +16,8 @@ not realized.
 
 * `(ℕ, ≤)` is not `ℵ₀`-saturated: the type over `∅` saying that `x` has at least `n` strict
   predecessors, for every `n`, is finitely satisfiable and not realized.
-* A linear order without a greatest element is not `κ`-saturated, for `κ ≥ ℵ₀`, when it has a
-  cofinal subset `S` with fewer than `κ` elements: the type `{s < x : s ∈ S}` over `S` is finitely
+* A linear order without a greatest element is not `κ`-saturated when it has a cofinal subset
+  `S` with fewer than `κ` elements: the type `{s < x : s ∈ S}` over `S` is finitely
   satisfiable and not realized. With `κ = ℵ₁` this applies to `ℚ` and `ℝ` with `S = ℕ`.
 -/
 
@@ -82,14 +82,22 @@ private theorem realize_formula_subst {L : Language} {M α β : Type*} [L.Struct
     Formula.Realize (φ.subst tf) v ↔ Formula.Realize φ fun a => (tf a).realize v :=
   BoundedFormula.realize_subst
 
-/-- A linear order with no greatest element is not `κ`-saturated, for `κ ≥ ℵ₀`, when it has a
-cofinal subset with fewer than `κ` elements. -/
+/-- A linear order with no greatest element is not `κ`-saturated when it has a cofinal subset
+with fewer than `κ` elements. -/
 theorem not_isSaturated_of_isCofinal_of_mk_lt {M : Type w} [LinearOrder M] [NoMaxOrder M]
-    [Nonempty M] {κ : Cardinal.{w}} (hκ : ℵ₀ ≤ κ) {S : Set M} (hcof : IsCofinal S)
-    (hS : #S < κ) :
+    [Nonempty M] {κ : Cardinal.{w}} {S : Set M} (hcof : IsCofinal S) (hS : #S < κ) :
     letI := orderStructure M
     ¬ Language.order.IsSaturated κ M := by
   let := orderStructure M
+  obtain hκ | hκ := le_or_gt ℵ₀ κ
+  swap
+  · -- A finite cofinal set would bound `M`, which has no greatest element.
+    have : Finite S := mk_lt_aleph0_iff.mp (hS.trans hκ)
+    let := Fintype.ofFinite S
+    obtain ⟨b, hb⟩ := (Finset.univ.image ((↑) : S → M)).exists_le
+    obtain ⟨x, hx⟩ := exists_gt b
+    obtain ⟨s, hs, hxs⟩ := hcof x
+    exact (hx.not_ge (hxs.trans (hb s (by simpa using hs)))).elim
   intro h
   let : (constantsOn S).Structure M := constantsOn.structure ((↑) : S → M)
   -- `F s` says `s < x`, with `s` named by its constant; the type `{F s : s ∈ S}` is finitely
@@ -121,7 +129,7 @@ theorem not_isSaturated_aleph_one_of_isCofinal_of_countable {M : Type w} [Linear
     [NoMaxOrder M] [Nonempty M] {S : Set M} (hcof : IsCofinal S) (hS : S.Countable) :
     letI := orderStructure M
     ¬ Language.order.IsSaturated (aleph 1 : Cardinal.{w}) M :=
-  not_isSaturated_of_isCofinal_of_mk_lt aleph0_lt_aleph_one.le hcof
+  not_isSaturated_of_isCofinal_of_mk_lt hcof
     ((mk_le_aleph0_iff.mpr hS.to_subtype).trans_lt aleph0_lt_aleph_one)
 
 end FirstOrder.Language
