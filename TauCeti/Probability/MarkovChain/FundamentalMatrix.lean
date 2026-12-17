@@ -34,8 +34,9 @@ is `0` and `Z = -Π` (`fundamentalMatrix_of_not_isUnit`).
 Under the same hypotheses, the equation `g - P g = h` is solvable exactly when `E_π h = 0`, and the
 solutions of the Poisson equation `g - P g = f - E_π f` are exactly the functions `Z f + c` with
 `c` constant: `Z f` is a solution because `(1 - P) Z = 1 - Π`, and the difference of two
-solutions is fixed by `P`, hence constant because `Z (1 - P) = 1 - Π`. The lazy chain, with
-transition matrix `(1 + P) / 2`, has fundamental matrix `2 Z`.
+solutions is fixed by `P`, hence constant because `Z (1 - P) = 1 - Π`. For a chain reversible
+with respect to `π`, the detailed balance `π {x} · P x y = π {y} · P y x` passes to `Z`. The lazy
+chain, with transition matrix `(1 + P) / 2`, has fundamental matrix `2 Z`.
 
 ## Main declarations
 
@@ -53,6 +54,8 @@ transition matrix `(1 + P) / 2`, has fundamental matrix `2 Z`.
   `(1 - P) Z = Z (1 - P) = 1 - Π`.
 * `ProbabilityTheory.Kernel.fundamentalMatrix_mulVec_const` and
   `ProbabilityTheory.Kernel.vecMul_fundamentalMatrix`: `Z` has row sums `0` and `π Z = 0`.
+* `ProbabilityTheory.Kernel.IsReversible.measureReal_mul_fundamentalMatrix`: for a chain
+  reversible with respect to `π`, `π {x} · Z x y = π {y} · Z y x`.
 * `ProbabilityTheory.Kernel.sub_transitionMatrix_mulVec_eq_iff`: the solutions of the Poisson
   equation `g - P g = f - E_π f` are the functions `Z f + c`. Its solvability criterion,
   `ProbabilityTheory.Kernel.exists_sub_transitionMatrix_mulVec_eq_iff`, is in
@@ -277,6 +280,41 @@ theorem fundamentalMatrix_mul_one_sub_transitionMatrix [IsMarkovKernel κ] (hπ 
   abel
 
 end Identities
+
+/-! ### Reversible chains -/
+
+/-- **Detailed balance for the fundamental matrix.** If `κ` is reversible with respect to `π`, then
+`π {x} · Z x y = π {y} · Z y x` for all states: with `D` the diagonal matrix of the masses of `π`,
+the matrix `D Z` is symmetric. Where `1 - P + Π` is singular, `Z = -Π` and both sides are
+`-π {x} π {y}`. -/
+theorem IsReversible.measureReal_mul_fundamentalMatrix {κ : Kernel S S} {π : Measure S}
+    (hrev : κ.IsReversible π) (x y : S) :
+    π.real {x} * κ.fundamentalMatrix π x y = π.real {y} * κ.fundamentalMatrix π y x := by
+  set D : Matrix S S ℝ := Matrix.diagonal fun z => π.real {z}
+  set A := 1 - κ.transitionMatrix + π.stationaryMatrix
+  -- Detailed balance for `P`, and trivially for `1` and `Π`, makes `D A` symmetric.
+  have hAD : Aᵀ * D = D * A := by
+    ext i j
+    simp only [A, D, Matrix.mul_diagonal, Matrix.diagonal_mul, Matrix.transpose_apply,
+      Matrix.add_apply, Matrix.sub_apply, Measure.stationaryMatrix_apply]
+    rcases eq_or_ne i j with rfl | h
+    · ring
+    · rw [Matrix.one_apply_ne h, Matrix.one_apply_ne h.symm]
+      linear_combination hrev.measureReal_mul_transitionMatrix i j
+  -- Hence `D A⁻¹ = (A⁻¹)ᵀ D`, which is the transpose of `D A⁻¹`.
+  have hDinv : D * A⁻¹ = A⁻¹ᵀ * D := by
+    by_cases hA : IsUnit A.det
+    · have hAt : IsUnit Aᵀ.det := by rwa [Matrix.det_transpose]
+      calc D * A⁻¹ = Aᵀ⁻¹ * (Aᵀ * D) * A⁻¹ := by
+            rw [← Matrix.mul_assoc, Matrix.nonsing_inv_mul _ hAt, Matrix.one_mul]
+        _ = A⁻¹ᵀ * D := by
+            rw [hAD, Matrix.mul_assoc, Matrix.mul_assoc, Matrix.mul_nonsing_inv _ hA,
+              Matrix.mul_one, Matrix.transpose_nonsing_inv]
+    · simp [Matrix.nonsing_inv_apply_not_isUnit _ hA]
+  have hxy := congrFun (congrFun hDinv x) y
+  simp only [D, Matrix.diagonal_mul, Matrix.mul_diagonal, Matrix.transpose_apply] at hxy
+  simp only [fundamentalMatrix_def, Matrix.sub_apply, Measure.stationaryMatrix_apply]
+  linear_combination hxy
 
 /-! ### The Poisson equation -/
 
