@@ -6,10 +6,13 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Probability.Martingale.PaleyWalsh.Basic
+public import TauCeti.Probability.Martingale.OnCover
 public import TauCeti.MeasureTheory.Measure.DyadicLevel
 public import TauCeti.Probability.Process.Filtration.Comp
 public import TauCeti.Probability.Martingale.Transform.Basic
 public import TauCeti.Probability.Martingale.Difference.Finite
+import TauCeti.MeasureTheory.Function.ConditionalExpectation
+import TauCeti.MeasureTheory.Function.ConditionalExpectation.DyadicLevel
 import TauCeti.MeasureTheory.MeasurableSpace.EventuallyMeasurable
 import TauCeti.Probability.Distributions.Uniform.Finite.Basic
 import TauCeti.Probability.HasLaw
@@ -30,7 +33,10 @@ levels agreeing with the bit-prefix sigma-algebras up to null sets. Equivalently
 (`TauCeti.binaryFiltrationThrough_iff`), at most `b.toNat` bits have uniform joint law and,
 up to null sets, generate each level `j` from the bits with index less than `j`. Paley–Walsh
 filtrations and stopped binary filtrations are examples, and the notion passes to earlier
-horizons.
+horizons. Each level through the horizon is a dyadic level
+(`TauCeti.BinaryFiltrationThrough.dyadicLevel`), so adapted processes lie in every `Lᵖ` there,
+and a martingale on a cover does not move up to time zero
+(`TauCeti.BinaryFiltrationThrough.ae_eq_of_nonpos`).
 
 ## References
 
@@ -268,6 +274,41 @@ also when there are no splits. -/
 theorem isProbabilityMeasure (hF : BinaryFiltrationThrough μ F b) : IsProbabilityMeasure μ := by
   obtain ⟨_, _, _, _, hind, _, _⟩ := hF
   exact hind.isProbabilityMeasure
+
+/-- Every level of a finite binary filtration through its horizon is a dyadic level, also after
+the last split. -/
+theorem dyadicLevel (hF : BinaryFiltrationThrough μ F b) {j : ℤ} (hj : j ≤ b) :
+    DyadicLevel μ (F j) := by
+  obtain ⟨N, r, -, -, hind, hfair, hlevel⟩ := hF.exists_independent_bits
+  exact dyadicLevel_of_exists_ae_eq_bitPrefix hind hfair (min_le_right _ _) (hlevel j hj).1
+    (hlevel j hj).2
+
+/-- A process adapted to a finite binary filtration lies in every `Lᵖ`, including `L∞`, at every
+time through the horizon, since those levels are dyadic levels. -/
+theorem memLp_of_stronglyAdapted {E : Type*} [NormedAddCommGroup E]
+    (hF : BinaryFiltrationThrough μ F b) {g : ℤ → Ω → E} (hg : StronglyAdapted F g) {j : ℤ}
+    (hj : j ≤ b) (p : ℝ≥0∞) : MemLp (g j) p μ :=
+  (hF.dyadicLevel hj).memLp (F.le j) (hg j).aestronglyMeasurable p
+
+/-- A martingale on a cover for a finite binary filtration through a nonnegative horizon is
+almost everywhere constant up to time zero, since the levels up to time zero are trivial up to
+null sets. -/
+theorem ae_eq_of_nonpos {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E]
+    (hF : BinaryFiltrationThrough μ F b) (hb : 0 ≤ b) {f : ℤ → Ω → E}
+    (hf : MartingaleOnCover f F μ) {j : ℤ} (hj : j ≤ 0) : f j =ᵐ[μ] f 0 := by
+  have := hF.isProbabilityMeasure
+  obtain ⟨N, r, -, hr, -, -, hlevel⟩ := hF.exists_independent_bits
+  have h0 := (hf.sigmaIntegrable le_rfl).integrable_of_dyadicLevel (hF.dyadicLevel hb)
+  -- Conditioning on a level up to time zero is conditioning on the trivial σ-algebra of no bits.
+  have hcomap {k : ℤ} (hk : k ≤ 0) :
+      μ[f 0 | F k] =ᵐ[μ] μ[f 0 | MeasurableSpace.comap (bitPrefix r 0) inferInstance] := by
+    have h := MeasureTheory.condExp_ae_eq_condExp_of_forall_exists_ae_eq (F.le k)
+      (measurable_bitPrefix fun i ↦ hr i).comap_le (hlevel k (hk.trans hb)).1
+      (hlevel k (hk.trans hb)).2 (f := f 0)
+    rwa [show min k.toNat N = 0 by omega] at h
+  exact ((hf.isRelativeCondExp hj).ae_eq_condExp h0).trans <|
+    ((hcomap hj).trans (hcomap le_rfl).symm).trans <| .of_eq <|
+      condExp_of_stronglyMeasurable (F.le 0) (hf.stronglyAdapted 0) h0
 
 end BinaryFiltrationThrough
 
