@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.Spectrum.Prime.TensorProduct
 
 import Mathlib.RingTheory.Finiteness.FinitePresentationLocal
 import Mathlib.RingTheory.Flat.Localization
+import Mathlib.Tactic.Algebraize
 import Mathlib.RingTheory.Localization.Ideal
 import Mathlib.RingTheory.RingHom.Flat
 import TauCeti.RingTheory.Flat.Pi
@@ -56,6 +57,9 @@ faithful flatness of its finite-type stages.
 * `RingHom.FaithfullyFlat.of_forall_finite_exists_restrict`: faithful flatness is detected on
   subrings containing any prescribed finite sets, by `RingHom.Flat.of_forall_finite_exists_restrict`
   and a finite equation `1 = ∑ cᵢ f(mᵢ)` for a maximal ideal `m`.
+* `RingHom.FaithfullyFlat.of_basis_mul`: an algebra homomorphism `φ : A →ₐ[R] B` is faithfully
+  flat if the products `v k * φ (b i)` of a nonempty family `v` in `B` with a basis `b` of `A`
+  form a basis of `B` over `R`.
 -/
 
 public section
@@ -215,6 +219,28 @@ theorem of_forall_finite_exists_restrict {A B σA σB : Type*} [CommRing A] [Com
     Subtype.ext (by simpa [RingHom.algebraMap_toAlgebra] using hcg.symm)
   exact Q.isPrime.ne_top <| (Ideal.eq_top_iff_one _).mpr <|
     h1 ▸ Ideal.sum_mem _ fun i _ ↦ Ideal.mul_mem_left _ _ (hmem i)
+
+/-- Let `φ : A →ₐ[R] B` be a homomorphism of `R`-algebras, `b` a basis of `A` over `R` and `v` a
+nonempty family in `B`. If the products `v k * φ (b i)` form a basis of `B` over `R`, then `φ` is
+faithfully flat: `v` is a basis of `B` over `A` through `φ`. -/
+theorem of_basis_mul {R A B ι κ : Type*} [CommRing R] [CommRing A] [CommRing B] [Algebra R A]
+    [Algebra R B] [Nonempty κ] (φ : A →ₐ[R] B) (b : Module.Basis ι R A) (v : κ → B)
+    (β : Module.Basis (ι × κ) R B) (hβ : ∀ i k, β (i, k) = v k * φ (b i)) :
+    φ.toRingHom.FaithfullyFlat := by
+  algebraize [φ.toRingHom]
+  have : IsScalarTower R A B := .of_algebraMap_eq fun r ↦ (φ.commutes r).symm
+  -- As an `R`-linear map, `Finsupp.linearCombination A v` sends the basis of `κ →₀ A` built from
+  -- `b` to the basis `β`, so it is an isomorphism.
+  let P : Module.Basis (Σ _ : κ, ι) R (κ →₀ A) := Finsupp.basis fun _ ↦ b
+  have hΨ : (Finsupp.linearCombination A v).restrictScalars R =
+      (P.equiv β ((Equiv.sigmaEquivProd κ ι).trans (Equiv.prodComm κ ι))).toLinearMap :=
+    P.ext fun ⟨k, i⟩ ↦ by
+      rw [LinearEquiv.coe_toLinearMap, Module.Basis.equiv_apply]
+      simp [P, hβ, Algebra.smul_def, RingHom.algebraMap_toAlgebra, mul_comm]
+  have hbij : Function.Bijective (Finsupp.linearCombination A v) := by
+    rw [← LinearMap.coe_restrictScalars R, hΨ]
+    exact LinearEquiv.bijective _
+  exact .of_linearEquiv _ _ (LinearEquiv.ofBijective _ hbij).symm
 
 end RingHom.FaithfullyFlat
 

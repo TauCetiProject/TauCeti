@@ -850,4 +850,26 @@ theorem exists_iso_directSumObj_gradedDividedPowerRestriction :
     ring
   · exact gradedDividedPowerRestrictionInclusion_restrictionAddEquivPi_apply P Λ M hg ht htg hgt x a
 
+section IdempotentComparison
+
+/-- For the divided-power idempotent `e(i^(m))`, `ι(e(β) ⊗ e(i^(m)))` is the divided-power
+block projection `e(β, i^(m))` of divided-power induction. -/
+theorem blockConcat_dividedPowerIdempotent (i : I) (m : ℕ) :
+    blockConcat P Λ β (Finsupp.single i m)
+        (dividedPowerIdempotent P (Finsupp.single i m).degree i) =
+      contentDividedPowerConcatIdempotent P Λ β i m := by
+  rw [blockConcat_apply, ← compressAlgHom_dividedPowerConcatIdempotent,
+    dividedPowerConcatIdempotent_eq_concat]
+
+/-- For `E = e(i^(m))` the action is that of cyclotomic divided-power induction. -/
+theorem val_idempotentInductionMap_dividedPowerIdempotent (i : I) (m : ℕ)
+    (x : (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := β.degree) (Λ := Λ) β).Corner) :
+    (idempotentInductionMap P Λ β (Finsupp.single i m)
+        (isIdempotentElem_dividedPowerIdempotent P (Finsupp.single i m).degree i) x).val =
+      (contentDividedPowerInductionMap P Λ β i m x).val := by
+  rw [val_idempotentInductionMap_apply, val_contentDividedPowerInductionMap_apply,
+    val_dividedPowerInitialBlockMap_apply]
+
+end IdempotentComparison
+
 end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra

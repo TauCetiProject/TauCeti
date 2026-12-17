@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.MonoidAlgebra.Basic
 public import TauCeti.RepresentationTheory.FunLeft
-public import TauCeti.RepresentationTheory.HeckeOperator
+public import TauCeti.RepresentationTheory.HeckeOperator.Basic
 import TauCeti.Algebra.MonoidAlgebra.LeftCoset
 import TauCeti.GroupTheory.Coset.Basic
 

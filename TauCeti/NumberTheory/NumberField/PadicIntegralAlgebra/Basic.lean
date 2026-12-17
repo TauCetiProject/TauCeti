@@ -13,6 +13,8 @@ public import Mathlib.Topology.Algebra.Group.Units
 public import Mathlib.Topology.Algebra.Module.ModuleTopology
 public import TauCeti.RingTheory.Ideal.PrincipalUnitGroup
 public import TauCeti.RingTheory.Norm.Units
+public import TauCeti.Topology.Algebra.Nonarchimedean.Basic
+public import Mathlib.Topology.Algebra.Nonarchimedean.TotallyDisconnected
 import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.NumberTheory.Padics.ProperSpace
 import Mathlib.NumberTheory.Padics.RingHoms
@@ -65,7 +67,8 @@ For `r : ℕ` the **principal unit group** `H_r ≤ O_pˣ` consists of the units
 `u ≡ 1 (mod p ^ r O_p)`; it is the kernel of reduction of units modulo `p ^ r`. The groups `H_r`
 decrease with `r`, start at `H_0 = O_pˣ`, are open of finite index, and meet in the identity.
 Being compact, they form a basis of neighbourhoods of `1`; in particular `u ^ p ^ n → 1` for every
-`u ∈ H_1`.
+`u ∈ H_1`. So `O_pˣ` is a nonarchimedean group, and each `H_r` is a compact, totally disconnected
+group.
 
 ## Main definitions
 
@@ -93,7 +96,8 @@ Being compact, they form a basis of neighbourhoods of `1`; in particular `u ^ p 
   instance: each `H_r` is an open subgroup of finite index.
 * `TauCeti.NumberField.PadicIntegralAlgebra.iInf_principalUnits`: the `H_r` meet in `1`.
 * `TauCeti.NumberField.PadicIntegralAlgebra.hasBasis_nhds_one_principalUnits`: the `H_r` form a
-  basis of neighbourhoods of `1` in `O_pˣ`.
+  basis of neighbourhoods of `1` in `O_pˣ`; the instances record that `O_pˣ` is a nonarchimedean
+  group and that each `H_r` is compact.
 * `TauCeti.NumberField.PadicIntegralAlgebra.tendsto_pow_prime_pow_of_mem_principalUnits`:
   `u ^ p ^ n → 1` for `u ∈ H_1`.
 
@@ -393,6 +397,18 @@ theorem hasBasis_nhds_one_principalUnits :
   obtain ⟨r, hr⟩ := exists_subset_nhds_of_isCompact hdir (isCompact_principalUnits K p)
     (by rwa [hinter, nhdsSet_singleton])
   exact ⟨r, trivial, hr⟩
+
+/-- The unit group `O_pˣ` is a nonarchimedean group: the open subgroups `H_r` form a basis of
+neighbourhoods of `1`. Each `H_r` is then totally disconnected, by
+`NonarchimedeanGroup.instTotallySeparated`. -/
+instance : NonarchimedeanGroup (PadicIntegralAlgebra K p)ˣ where
+  is_nonarchimedean U hU := by
+    obtain ⟨r, -, hr⟩ := (hasBasis_nhds_one_principalUnits K p).mem_iff.mp hU
+    exact ⟨⟨principalUnits K p r, isOpen_principalUnits K p r⟩, hr⟩
+
+/-- Each principal unit group `H_r` is a compact group. -/
+instance (r : ℕ) : CompactSpace (principalUnits K p r) :=
+  isCompact_iff_compactSpace.mp (isCompact_principalUnits K p r)
 
 variable {K p} in
 /-- The `p`-power powers of a principal unit `u ∈ H_1` tend to `1`: `u ^ p ^ n ∈ H_(n + 1)`. -/

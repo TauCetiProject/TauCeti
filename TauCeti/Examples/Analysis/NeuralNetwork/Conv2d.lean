@@ -33,6 +33,11 @@ Small single-channel layers test `TauCeti.conv2d`, `TauCeti.convTranspose2d`,
   `TauCeti.norm_conv2d_le_and_attained` may be strict: with stride `1` and no padding on a `1 × 1`
   image, the second tap of the `2 × 1` kernel `(1, 1)` reads outside the image, so the layer is
   `x ↦ x`, of norm `1`, while the largest absolute row sum of the kernel is `2`.
+* A `3 × 3` kernel with padding `1` is its own same-padded case, and a `4 × 4` kernel with
+  padding `1` is not.
+* The `2 × 2` layer with stride `2` and no padding on a `2h × 2w` image: the windows tile the
+  image, and the transposed convolution places `W o c a b * y o i j` at `(2i + a, 2j + b)`
+  (`TauCeti.convTranspose2d_apply_of_le_stride`).
 -/
 
 public section
@@ -183,5 +188,57 @@ example : (⨆ o : Fin 1, ∑ c : Fin 1, ∑ a : Fin 2, ∑ b : Fin 1,
   linarith
 
 end TapOutside
+
+/-! ### Same padding with a `3 × 3` and a `4 × 4` kernel -/
+
+section SamePadding
+
+variable {O C h w : ℕ}
+
+/-- A `3 × 3` kernel with stride `1` and padding `1` is a same-padded layer: its adjoint is the
+convolution with the same padding of the flipped, channel-transposed kernel. -/
+example (W : Fin O → Fin C → Fin 3 → Fin 3 → ℝ) (x : Fin C → Fin h → Fin w → ℝ)
+    (y : Fin O → Fin h → Fin w → ℝ) :
+    ∑ o, ∑ i, ∑ j, conv2d 1 1 W x o i j * y o i j =
+      ∑ c, ∑ u, ∑ v, x c u v * conv2d 1 1 (flipTranspose W) y c u v :=
+  conv2d_same_adjoint_of_odd (k := 3) ⟨1, rfl⟩ W x y
+
+/-- A `4 × 4` kernel with stride `1` and padding `1 = ⌊(4 - 1) / 2⌋` is not: on nonempty images
+with at least one channel on each side, some layer is not adjoint to the convolution with the same
+padding of its flipped kernel. -/
+example (hO : 0 < O) (hC : 0 < C) (hh : 0 < h) (hw : 0 < w) :
+    ¬∀ (W : Fin O → Fin C → Fin 4 → Fin 4 → ℝ) (x : Fin C → Fin h → Fin w → ℝ)
+        (y : Fin O → Fin h → Fin w → ℝ),
+        ∑ o, ∑ i, ∑ j, conv2d 1 1 W x o i j * y o i j =
+          ∑ c, ∑ u, ∑ v, x c u v * conv2d 1 1 (flipTranspose W) y c u v := fun hadj =>
+  Nat.not_odd_iff_even.2 (by decide)
+    ((conv2d_same_adjoint_iff_odd (k := 4) (by norm_num) hh hw hh hw hO hC).1 hadj)
+
+end SamePadding
+
+/-! ### A `2 × 2` kernel with stride `2`: windows that tile the image -/
+
+section NonOverlapping
+
+variable {O C h w : ℕ} (W : Fin O → Fin C → Fin 2 → Fin 2 → ℝ) (y : Fin O → Fin h → Fin w → ℝ)
+
+/-- For the `2 × 2` layer with stride `2` and no padding on a `2h × 2w` image with output size
+`h × w`, the windows do not overlap and cover the image: the transposed convolution places
+`W o c a b * y o i j` at `(2i + a, 2j + b)`, so every input entry receives exactly one term from
+each output channel. -/
+theorem convTranspose2d_two_two (c : Fin C) (u : Fin (2 * h)) (v : Fin (2 * w)) :
+    convTranspose2d 2 0 W y c u v =
+      ∑ o, W o c ⟨u % 2, by omega⟩ ⟨v % 2, by omega⟩ * y o ⟨u / 2, by omega⟩ ⟨v / 2, by omega⟩ :=
+  convTranspose2d_apply_of_le_stride 2 0 W le_rfl le_rfl y c (by push_cast; omega)
+    (by push_cast; omega)
+
+/-- The entry at `(2i + a, 2j + b)` is `∑ o, W o c a b * y o i j`. -/
+example (c : Fin C) (i : Fin h) (j : Fin w) (a b : Fin 2) :
+    (convTranspose2d 2 0 W y : Fin C → Fin (2 * h) → Fin (2 * w) → ℝ) c ⟨2 * i + a, by omega⟩
+        ⟨2 * j + b, by omega⟩ =
+      ∑ o, W o c a b * y o i j :=
+  convTranspose2d_apply_of_le_stride 2 0 W le_rfl le_rfl y c (by simp) (by simp)
+
+end NonOverlapping
 
 end TauCeti.Conv2dExamples

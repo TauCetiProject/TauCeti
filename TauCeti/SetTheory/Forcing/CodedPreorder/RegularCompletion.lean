@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.BooleanSubalgebra
+public import TauCeti.ModelTheory.SetTheory.Definable
 public import TauCeti.SetTheory.Forcing.CodedPreorder
 public import TauCeti.SetTheory.Forcing.RegularCompletion
 import TauCeti.Data.Fin.VecNotation
@@ -54,7 +55,9 @@ Only Power Set and the instances of the Separation schema are used from the theo
 
 * `TauCeti.Forcing.CodedPreorder.IsCoded`: the sets of conditions coded in the ground, with
   `TauCeti.Forcing.CodedPreorder.isCoded_of_forall_mem_iff_realize` for the sets defined by a
-  formula in the ground.
+  formula in the ground and `TauCeti.Forcing.CodedPreorder.isCoded_of_definable` and
+  `TauCeti.Forcing.CodedPreorder.isCoded_setOf_of_definable` for the sets definable over the
+  ground.
 * `TauCeti.Forcing.CodedPreorder.decodeFamily`: the elements of `RO(P)` decoded from the members
   of a set.
 * `TauCeti.Forcing.CodedPreorder.internalCompletion`: the ground-internal regular completion, as
@@ -191,6 +194,35 @@ theorem isCoded_of_forall_mem_iff_realize {S : Set P.Cond} {n : ℕ}
     (h : ∀ p, p ∈ S ↔ φ.Realize (Fin.snoc v ⟨p.val, p.val_mem hM⟩)) : P.IsCoded S := by
   obtain ⟨X, -, hX⟩ := P.exists_subset_decode_eq_setOf_realize hM φ v
   exact ⟨X, hX.trans (Set.ext h).symm⟩
+
+/-- In a transitive model of ZF, a set of conditions is coded in the ground as soon as the
+conditions in it, as elements of the ground, form a set definable over the ground. -/
+theorem isCoded_of_definable {S : Set P.Cond}
+    (h : (Set.univ : Set M).Definable Language.set {v : Fin 1 → M |
+      ∃ hc : (v 0 : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u}), (⟨v 0, hc⟩ : P.Cond) ∈ S}) :
+    P.IsCoded S := by
+  refine ⟨⟨_, hM.sep_mem_of_definable
+    (p := fun c ↦ ∃ hc : c ∈ (P.carrier : ZFSet.{u}), (⟨c, hc⟩ : P.Cond) ∈ S) h
+    P.carrier.prop⟩, Set.ext fun p ↦ ?_⟩
+  simp only [mem_decode, mem_sep]
+  exact ⟨fun ⟨_, _, h⟩ ↦ h, fun h ↦ ⟨p.mem_carrier, p.mem_carrier, h⟩⟩
+
+/-- In a transitive model of ZF, a set of conditions given by a relation between a condition and
+two parameters `x` and `y` in the ground is coded in the ground, as soon as the relation, between
+elements of the ground, is definable over the ground. -/
+theorem isCoded_setOf_of_definable {x y : ZFSet.{u}} {R : ZFSet.{u} → ZFSet.{u} → P.Cond → Prop}
+    (h : (Set.univ : Set M).Definable Language.set {v : Fin 3 → M |
+      ∃ hc : (v 0 : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u}), R (v 1) (v 2) ⟨v 0, hc⟩})
+    (hx : x ∈ M) (hy : y ∈ M) : P.IsCoded {p | R x y p} := by
+  -- Fix the two parameters.
+  have h₁ := Set.Definable.ofPred_const (L := Language.set)
+    (p := fun (w : Fin 1 ⊕ Unit → M) (Y : M) ↦
+      ∃ hc : (w (Sum.inl 0) : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u}), R (w (Sum.inr ())) Y ⟨_, hc⟩)
+    (by simpa using h.preimage_comp ![Sum.inl (Sum.inl 0), Sum.inl (Sum.inr ()), Sum.inr ()])
+    (Set.mem_univ ⟨y, hy⟩)
+  exact isCoded_of_definable hM (Set.Definable.ofPred_const (L := Language.set)
+    (p := fun (v : Fin 1 → M) (X : M) ↦
+      ∃ hc : (v 0 : ZFSet.{u}) ∈ (P.carrier : ZFSet.{u}), R X y ⟨_, hc⟩) h₁ (Set.mem_univ ⟨x, hx⟩))
 
 /-- In a transitive model of ZF, a set of conditions coded in the ground is coded by a subset of
 the set of conditions. -/
