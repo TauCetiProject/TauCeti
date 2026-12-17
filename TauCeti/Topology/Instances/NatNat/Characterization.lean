@@ -137,6 +137,12 @@ private theorem IsSplitting.isClopen_node (hp : IsSplitting p) [Nonempty X] (m :
   | zero => exact ⟨isClopen_univ, univ_nonempty⟩
   | succ n ih => exact ⟨hp.isClopen ih.1 ih.2 n (m n), hp.nonempty ih.1 ih.2 n (m n)⟩
 
+/-- The nodes containing a point are clopen and nonempty. -/
+private theorem IsSplitting.isClopen_pointNode (hp : IsSplitting p) (x : X) (n : ℕ) :
+    IsClopen (pointNode p x n) ∧ (pointNode p x n).Nonempty :=
+  have : Nonempty X := ⟨x⟩
+  node_code p x ▸ hp.isClopen_node (code p x) n
+
 private theorem IsSplitting.node_antitone (hp : IsSplitting p) [Nonempty X] (m : ℕ → ℕ) :
     Antitone (node p m) :=
   antitone_nat_of_succ_le fun n => by
@@ -151,11 +157,10 @@ private theorem IsSplitting.dist_lt_of_mem_node (hp : IsSplitting p) [Nonempty X
 
 private theorem IsSplitting.mem_pointNode (hp : IsSplitting p) (x : X) (n : ℕ) :
     x ∈ pointNode p x n := by
-  have : Nonempty X := ⟨x⟩
   induction n with
   | zero => exact mem_univ x
   | succ n ih =>
-    obtain ⟨hcl, hne⟩ := node_code p x ▸ hp.isClopen_node (code p x) n
+    obtain ⟨hcl, hne⟩ := hp.isClopen_pointNode x n
     rw [← hp.iUnion_eq hcl hne n] at ih
     obtain ⟨i, hi⟩ := mem_iUnion.1 ih
     rw [pointNode_succ, hp.pieceIndex_eq hcl hne hi]
@@ -168,26 +173,22 @@ private theorem IsSplitting.mem_node_code (hp : IsSplitting p) (x : X) (n : ℕ)
 /-- A point lying in the node of `x` at depth `n` has the same node at depth `n`. -/
 private theorem IsSplitting.pointNode_eq_of_mem (hp : IsSplitting p) {x y : X} {n : ℕ}
     (h : y ∈ pointNode p x n) : pointNode p y n = pointNode p x n := by
-  have : Nonempty X := ⟨x⟩
   induction n with
   | zero => rfl
   | succ n ih =>
-    obtain ⟨hcl, hne⟩ := node_code p x ▸ hp.isClopen_node (code p x) n
+    obtain ⟨hcl, hne⟩ := hp.isClopen_pointNode x n
     rw [pointNode_succ] at h
     rw [pointNode_succ, pointNode_succ, ih (hp.subset hcl hne n _ h), hp.pieceIndex_eq hcl hne h]
 
 private theorem IsSplitting.code_eq_of_mem (hp : IsSplitting p) {x y : X} {n : ℕ}
     (h : y ∈ pointNode p x (n + 1)) : code p y n = code p x n := by
-  have : Nonempty X := ⟨x⟩
-  obtain ⟨hcl, hne⟩ := node_code p x ▸ hp.isClopen_node (code p x) n
+  obtain ⟨hcl, hne⟩ := hp.isClopen_pointNode x n
   rw [pointNode_succ] at h
   rw [code, code, hp.pointNode_eq_of_mem (hp.subset hcl hne n _ h), hp.pieceIndex_eq hcl hne h]
 
 private theorem IsSplitting.continuous_code (hp : IsSplitting p) : Continuous (code p) := by
   refine continuous_pi fun n => continuous_iff_continuousAt.2 fun x => ?_
-  have : Nonempty X := ⟨x⟩
-  have hopen : IsOpen (pointNode p x (n + 1)) :=
-    (node_code p x ▸ hp.isClopen_node (code p x) (n + 1)).1.isOpen
+  have hopen : IsOpen (pointNode p x (n + 1)) := (hp.isClopen_pointNode x (n + 1)).1.isOpen
   refine tendsto_nhds_of_eventually_eq ?_
   filter_upwards [hopen.mem_nhds (hp.mem_pointNode x _)] with y hy using hp.code_eq_of_mem hy
 
