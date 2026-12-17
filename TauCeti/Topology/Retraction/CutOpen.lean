@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Complex.Tietze
+public import Mathlib.Topology.TietzeExtension
 
 /-!
 # Retractions from a cut-open presentation
