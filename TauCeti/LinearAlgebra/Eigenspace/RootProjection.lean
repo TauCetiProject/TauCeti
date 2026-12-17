@@ -137,8 +137,7 @@ theorem finrank_eigenspace_eq_one_of_charpoly_eq_X_sub_C_mul (hf : f.charpoly = 
     (hq : q.eval a ≠ 0) : finrank K (f.eigenspace a) = 1 := by
   have h := LinearMap.finrank_ker_aeval_of_charpoly_eq_mul hf
     ((isCoprime_X_sub_C_iff_isUnit_eval q).2 hq.isUnit)
-  rwa [natDegree_X_sub_C, map_sub, aeval_X, aeval_C, Algebra.algebraMap_eq_smul_one,
-    ← eigenspace_def] at h
+  rwa [natDegree_X_sub_C, ← pow_one (X - C a), ← genEigenspace_nat_eq_ker_aeval, Nat.cast_one] at h
 
 /-- **Projecting a subspace to the eigenspace of an isolated root.** Let the characteristic
 polynomial of `f` be `(X - a) * q` with `q(a) ≠ 0`, and let `l` be a linear map with
