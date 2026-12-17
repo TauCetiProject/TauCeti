@@ -117,41 +117,26 @@ theorem Y_eq_prod (i : Fin (n + 1)) :
     simp only [Function.comp_def, Units.coeHom_apply]
   rw [Y, hfold, hfold]
 
-/-- The image of `σ a ⋯ σ (n - 1)` is the product of the `T j` with `a ≤ j`. -/
-private theorem braidHom_prodSigmaIco (a : ℕ) :
-    d.toCyclicBraidData.braidHom (BraidGroup.prodSigmaIco a n) =
-      (((List.finRange n).filter fun j => a ≤ j.val).map d.T).prod := by
-  rw [BraidGroup.prodSigmaIco_eq_prod_filter_finRange, map_list_prod, List.map_map]
-  simp [Function.comp_def]
-
-/-- The image of `σ 0 ⋯ σ (b - 1)` under `σ j ↦ (T j)⁻¹` is the product of the `(T j)⁻¹` with
-`j < b`. -/
-private theorem invBraidHom_prodSigmaIco (b : ℕ) :
-    d.toCyclicBraidData.invBraidHom (BraidGroup.prodSigmaIco 0 b) =
-      (((List.finRange n).filter fun j => j.val < b).map fun j => (d.T j)⁻¹).prod := by
-  rw [BraidGroup.prodSigmaIco_eq_prod_filter_finRange, map_list_prod, List.map_map]
-  simp [Function.comp_def]
-
 /-- **The normalized `Y`-elements and the extended affine braid group.** `Y i` is `t ^ (i - n)`
 times the element `TauCeti.CyclicBraidData.Y` of the units `T` and `π`. -/
 theorem Y_eq_algebraMap_mul (i : Fin (n + 1)) :
     d.Y i = algebraMap k A (↑(t ^ ((i.val : ℤ) - n)) : k) * (d.toCyclicBraidData.Y i : A) := by
-  rw [Y_eq_prod, CyclicBraidData.Y_def, braidHom_prodSigmaIco, invBraidHom_prodSigmaIco,
-    toCyclicBraidData_π]
+  rw [Y_eq_prod, CyclicBraidData.Y_def, CyclicBraidData.braidHom_prodSigmaIco,
+    CyclicBraidData.invBraidHom_prodSigmaIco, toCyclicBraidData_T, toCyclicBraidData_π]
   simp only [Units.val_mul, mul_assoc]
 
 /-- The first element `Y 0 = t ^ (-n) T 0 ⋯ T (n - 1) π⁻¹`. -/
 theorem Y_zero :
     d.Y 0 = algebraMap k A (↑(t ^ (-(n : ℤ))) : k) * (↑((List.finRange n).map d.T).prod : A) *
       ((d.π⁻¹ : Aˣ) : A) := by
-  rw [Y_eq_algebraMap_mul, CyclicBraidData.Y_zero, braidHom_prodSigmaIco]
+  rw [Y_eq_algebraMap_mul, CyclicBraidData.Y_zero, CyclicBraidData.braidHom_prodSigmaIco]
   simp [mul_assoc]
 
 /-- The last element `Y n = π⁻¹ (T 0)⁻¹ ⋯ (T (n - 1))⁻¹`. -/
 theorem Y_last :
     d.Y (Fin.last n) =
       ((d.π⁻¹ : Aˣ) : A) * (↑((List.finRange n).map fun j => (d.T j)⁻¹).prod : A) := by
-  rw [Y_eq_algebraMap_mul, CyclicBraidData.Y_last, invBraidHom_prodSigmaIco]
+  rw [Y_eq_algebraMap_mul, CyclicBraidData.Y_last, CyclicBraidData.invBraidHom_prodSigmaIco]
   simp
 
 /-- Every normalized `Y`-element is invertible. -/

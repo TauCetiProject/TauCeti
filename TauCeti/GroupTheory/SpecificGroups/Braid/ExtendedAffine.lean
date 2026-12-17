@@ -120,6 +120,21 @@ def invBraidHom : BraidGroup (n + 1) →* G :=
 theorem invBraidHom_sigma (i : Fin n) : d.invBraidHom (sigma i) = (d.T i)⁻¹ :=
   BraidGroup.lift_sigma (n := n + 1) _ _ _ i
 
+/-- The image of `σ a ⋯ σ (n - 1)` is the product of the `T j` with `a ≤ j`. -/
+theorem braidHom_prodSigmaIco (a : ℕ) :
+    d.braidHom (prodSigmaIco a n) =
+      (((List.finRange n).filter fun j => a ≤ j.val).map d.T).prod := by
+  rw [prodSigmaIco_eq_prod_filter_finRange, map_list_prod, List.map_map]
+  simp [Function.comp_def]
+
+/-- The image of `σ 0 ⋯ σ (b - 1)` under `σ j ↦ (T j)⁻¹` is the product of the `(T j)⁻¹` with
+`j < b`. -/
+theorem invBraidHom_prodSigmaIco (b : ℕ) :
+    d.invBraidHom (prodSigmaIco 0 b) =
+      (((List.finRange n).filter fun j => j.val < b).map fun j => (d.T j)⁻¹).prod := by
+  rw [prodSigmaIco_eq_prod_filter_finRange, map_list_prod, List.map_map]
+  simp [Function.comp_def]
+
 /-- Cherednik's element `Y i = T i ⋯ T (n - 1) * π⁻¹ * (T 0)⁻¹ ⋯ (T (i - 1))⁻¹`, written in prose
 `Y_(i+1) = T_(i+1) ⋯ T_(N-1) ω T_1⁻¹ ⋯ T_i⁻¹` with `ω = π⁻¹`. -/
 def Y (i : Fin (n + 1)) : G :=
