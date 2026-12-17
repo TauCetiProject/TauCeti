@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Measure.DyadicLevel
 public import Mathlib.Probability.Independence.Basic
 public import Mathlib.MeasureTheory.Measure.Typeclasses.NoAtoms
 import Mathlib.Probability.Independence.ZeroOne
+import TauCeti.Data.Set.Prod
 import TauCeti.MeasureTheory.Measure.Partition
 import TauCeti.Order.Disjoint
 import TauCeti.Probability.Independence.Completion
@@ -40,20 +41,6 @@ open scoped ENNReal
 namespace TauCeti
 
 variable {Ω : Type*} {a b m : MeasurableSpace Ω} {μ : Measure Ω}
-
-/-- Over a cover `Q`, the pieces `D i ∩ Q j` with `i ∈ I` make up `⋃ i ∈ I, D i`. -/
-private theorem biUnion_preimage_fst_inter {ι κ : Type*} (D : ι → Set Ω) {Q : κ → Set Ω}
-    (hQ : ⋃ j, Q j = univ) (I : Set ι) :
-    ⋃ p ∈ Prod.fst ⁻¹' I, D p.1 ∩ Q p.2 = ⋃ i ∈ I, D i := by
-  have hQ' (ω) : ∃ j, ω ∈ Q j := mem_iUnion.mp (hQ.symm ▸ mem_univ ω)
-  simp [Set.ext_iff, hQ', and_comm]
-
-/-- Over a cover `D`, the pieces `D i ∩ Q j` with `j ∈ I` make up `⋃ j ∈ I, Q j`. -/
-private theorem biUnion_preimage_snd_inter {ι κ : Type*} {D : ι → Set Ω} (Q : κ → Set Ω)
-    (hD : ⋃ i, D i = univ) (I : Set κ) :
-    ⋃ p ∈ Prod.snd ⁻¹' I, D p.1 ∩ Q p.2 = ⋃ j ∈ I, Q j := by
-  rw [← biUnion_preimage_fst_inter Q hD I]
-  simp [Set.ext_iff, and_comm]
 
 /-- The join of independent dyadic algebras is dyadic. -/
 theorem DyadicLevel.sup (ha : DyadicLevel μ a) (hb : DyadicLevel μ b)
