@@ -119,25 +119,6 @@ the lacing number is `1`. -/
 
 variable {b} {i : ι}
 
-omit [IsDomain R] [P.IsCrystallographic] in
-/-- **In rank one the highest root is the simple root**: a positive root is a natural multiple of
-the simple root `α`, hence `α` itself since the root system is reduced. -/
-theorem highestRoot_eq_of_support_eq_singleton (h : b.support = {i}) : b.highestRoot = i := by
-  have hi : i ∈ posRoots P b :=
-    (mem_posRoots P b i).mpr (b.isPos_of_mem_support (h ▸ Finset.mem_singleton_self i))
-  obtain ⟨f, -, hf⟩ :=
-    exists_root_eq_sum_nat_of_mem_posRoots P b ((mem_posRoots P b _).mpr b.isPos_highestRoot)
-  rw [h, Finset.sum_singleton] at hf
-  by_contra hne
-  -- `θ ≠ -α`, since `θ` is positive and `-α` negative.
-  have hneg : P.root b.highestRoot ≠ -P.root i := fun heq ↦ by
-    have hθ : b.highestRoot = P.reflectionPerm i i := P.root.injective (by simp [heq])
-    exact reflectionPerm_self_notMem_posRoots P b hi
-      (hθ ▸ (mem_posRoots P b _).mpr b.isPos_highestRoot)
-  obtain ⟨h1, -⟩ := LinearIndependent.pair_iff.mp (IsReduced.linearIndependent P hne hneg) 1
-    (-(f i : R)) (by rw [hf, one_smul, neg_smul, Nat.cast_smul_eq_nsmul, add_neg_cancel])
-  exact one_ne_zero h1
-
 omit [P.IsCrystallographic] in
 /-- **In rank one the highest short root is the simple root.** -/
 theorem highestShortRoot_eq_of_support_eq_singleton (h : b.support = {i}) :

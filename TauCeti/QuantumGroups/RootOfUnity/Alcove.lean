@@ -92,6 +92,7 @@ def levelAlcove (ℓ : ℕ) : Set M :=
 variable {b}
 
 /-- Membership in the level-`ℓ` alcove, unfolded. -/
+@[simp]
 theorem mem_levelAlcove_iff {ℓ : ℕ} {x : M} :
     x ∈ b.levelAlcove ℓ ↔ (∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i x = n) ∧
       if b.lacingNumber ∣ (ℓ : ℤ) then
@@ -114,6 +115,30 @@ theorem mem_levelAlcove_iff_of_not_dvd {ℓ : ℕ} (h : ¬b.lacingNumber ∣ (�
   rw [mem_levelAlcove_iff, ite_eq_right h]
 
 end Definition
+
+section Opposition
+
+variable [Preorder R] [IsDomain R] [P.IsReduced] [P.IsIrreducible]
+
+/-- **The alcove is stable under `-w₀`**, for the longest element `w₀` of the Weyl group: `-w₀`
+permutes the simple coroots and fixes the coroots of `θ` and of `θ_s`. On the simple objects of
+the semisimplified category of tilting modules, `λ ↦ -w₀ λ` is taking duals. -/
+theorem neg_longestElement_smul_mem_levelAlcove {ℓ : ℕ} {x : M} (hx : x ∈ b.levelAlcove ℓ) :
+    -(longestElement P b • x) ∈ b.levelAlcove ℓ := by
+  -- `⟨-w₀ x, α^∨⟩ = ⟨x, (-w₀ α)^∨⟩`, so a coroot fixed by the opposition involution takes the
+  -- same value on `x` and on `-w₀ x`.
+  have hfix : ∀ j, opposition P b j = j →
+      P.coroot' j (-(longestElement P b • x) + weylVector P b) =
+        P.coroot' j (x + weylVector P b) := fun j hj ↦ by
+    rw [map_add, map_add, map_neg, ← coroot'_opposition, hj]
+  rw [mem_levelAlcove_iff] at hx ⊢
+  refine ⟨fun i hi ↦ ?_, ?_⟩
+  · obtain ⟨n, hn⟩ := hx.1 _ (opposition_mem_support P b hi)
+    exact ⟨n, by rw [map_neg, ← coroot'_opposition, hn]⟩
+  · rw [hfix _ (opposition_highestRoot P b), hfix _ (opposition_highestShortRoot P b)]
+    exact hx.2
+
+end Opposition
 
 variable [LinearOrder R] [IsStrictOrderedRing R] [P.IsReduced] [P.IsIrreducible]
 
@@ -191,23 +216,5 @@ theorem levelAlcove_eq_of_support_eq_singleton {i : ι} (h : b.support = {i}) (�
     exact ⟨n, hn, by rw [hn] at hlt; exact_mod_cast hlt⟩
   · rintro ⟨n, hn, hle⟩
     exact ⟨⟨n, hn⟩, by rw [hn]; exact_mod_cast hle⟩
-
-/-- **The alcove is stable under `-w₀`**, for the longest element `w₀` of the Weyl group: `-w₀`
-permutes the simple coroots and fixes the coroots of `θ` and of `θ_s`. On the simple objects of
-the semisimplified category of tilting modules, `λ ↦ -w₀ λ` is taking duals. -/
-theorem neg_longestElement_smul_mem_levelAlcove {ℓ : ℕ} {x : M} (hx : x ∈ b.levelAlcove ℓ) :
-    -(longestElement P b • x) ∈ b.levelAlcove ℓ := by
-  -- `⟨-w₀ x, α^∨⟩ = ⟨x, (-w₀ α)^∨⟩`, so a coroot fixed by the opposition involution takes the
-  -- same value on `x` and on `-w₀ x`.
-  have hfix : ∀ j, opposition P b j = j →
-      P.coroot' j (-(longestElement P b • x) + weylVector P b) =
-        P.coroot' j (x + weylVector P b) := fun j hj ↦ by
-    rw [map_add, map_add, map_neg, ← coroot'_opposition, hj]
-  rw [mem_levelAlcove_iff] at hx ⊢
-  refine ⟨fun i hi ↦ ?_, ?_⟩
-  · obtain ⟨n, hn⟩ := hx.1 _ (opposition_mem_support P b hi)
-    exact ⟨n, by rw [map_neg, ← coroot'_opposition, hn]⟩
-  · rw [hfix _ (opposition_highestRoot P b), hfix _ (opposition_highestShortRoot P b)]
-    exact hx.2
 
 end RootPairing.Base
