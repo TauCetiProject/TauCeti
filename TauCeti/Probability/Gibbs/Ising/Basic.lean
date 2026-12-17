@@ -192,8 +192,7 @@ theorem translate_eq_smul (a : Site d) :
     translate a = (Multiplicative.ofAdd (-a) • · : IsingConfig d → IsingConfig d) := by
   funext ω
   refine Subtype.ext (funext fun i ↦ ?_)
-  rw [translate_apply, Subshift.smul_apply, ← toAdd_vadd, vadd_eq_add, toAdd_inv, toAdd_ofAdd,
-    neg_neg, add_comm]
+  simp [Subshift.smul_apply, ← toAdd_vadd, add_comm]
 
 theorem measurable_translate (a : Site d) : Measurable (translate a) := by
   rw [translate_eq_smul]
@@ -443,6 +442,13 @@ theorem isIsingGibbs_def {μ : Measure (IsingConfig d)} :
       (Potential.gibbsSpecification (Multiplicative (Site d))
         (isAbsSummable_isingPotential d β h)).IsGibbs μ :=
   (Iff.rfl)
+
+/-- The Gibbs measures of the Ising model are the Gibbs measures of the specification of the
+Ising potential. -/
+theorem isIsingGibbs_iff_mem_gibbsMeasures {μ : Measure (IsingConfig d)} :
+    IsIsingGibbs d β h μ ↔ μ ∈ (Potential.gibbsSpecification (Multiplicative (Site d))
+      (isAbsSummable_isingPotential d β h)).gibbsMeasures :=
+  Specification.mem_gibbsMeasures_iff.symm
 
 /-- The Gibbs measures of the Ising model are the probability measures satisfying the integrated
 DLR equations for the Ising kernels. -/

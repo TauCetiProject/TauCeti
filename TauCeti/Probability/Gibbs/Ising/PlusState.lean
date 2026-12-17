@@ -128,9 +128,18 @@ theorem IsMinusState.isProbabilityMeasure {μ : Measure (IsingConfig d)}
     (hμ : IsMinusState d β h μ) : IsProbabilityMeasure μ :=
   hμ.1
 
+-- A limit of the kernels has total mass `1`, the limit of the masses of the whole space.
+private theorem IsingKernelLimit.isProbabilityMeasure {ω : IsingConfig d}
+    {μ : Measure (IsingConfig d)} (hμ : IsingKernelLimit β h ω μ) : IsProbabilityMeasure μ := by
+  obtain ⟨Λ, hΛ⟩ := exists_seq_tendsto (atTop : Filter (Finset (Site d)))
+  have hlim := hμ Λ hΛ univ (univ_mem_measurableCylinders _)
+  simp only [preimage_univ, measure_univ] at hlim
+  exact ⟨(tendsto_nhds_unique tendsto_const_nhds hlim).symm⟩
+
 private theorem isingKernel_limit_unique (ω : IsingConfig d)
-    {μ ν : Measure (IsingConfig d)} [IsFiniteMeasure μ]
+    {μ ν : Measure (IsingConfig d)}
     (hμ : IsingKernelLimit β h ω μ) (hν : IsingKernelLimit β h ω ν) : μ = ν := by
+  have := hμ.isProbabilityMeasure
   obtain ⟨Λ, hΛ⟩ := exists_seq_tendsto (atTop : Filter (Finset (Site d)))
   refine measure_ext_of_plusOn fun A ↦ ?_
   rw [plusOn_eq_preimage_cylinder]
@@ -140,9 +149,8 @@ private theorem isingKernel_limit_unique (ω : IsingConfig d)
 
 /-- A plus state is unique. -/
 theorem IsPlusState.unique {μ ν : Measure (IsingConfig d)} (hμ : IsPlusState d β h μ)
-    (hν : IsPlusState d β h ν) : μ = ν := by
-  have := hμ.isProbabilityMeasure
-  exact isingKernel_limit_unique (β := β) (h := h) (plusConfig d) hμ.2 hν.2
+    (hν : IsPlusState d β h ν) : μ = ν :=
+  isingKernel_limit_unique (β := β) (h := h) (plusConfig d) hμ.2 hν.2
 
 /-- **The plus kernels converge.** For `β ≥ 0` the Ising kernels with the plus boundary
 condition converge weakly, along the finite volumes, to a probability measure. -/
@@ -196,7 +204,8 @@ private theorem IsingKernelLimit.tendsto {ω : IsingConfig d}
 
 -- A limit of the kernels is a Gibbs measure, because the specification is quasilocal.
 private theorem IsingKernelLimit.isIsingGibbs {ω : IsingConfig d} {μ : Measure (IsingConfig d)}
-    [hprob : IsProbabilityMeasure μ] (hμ : IsingKernelLimit β h ω μ) : IsIsingGibbs d β h μ := by
+    (hμ : IsingKernelLimit β h ω μ) : IsIsingGibbs d β h μ := by
+  have hprob := hμ.isProbabilityMeasure
   obtain ⟨Λ, hΛ⟩ := exists_seq_tendsto (atTop : Filter (Finset (Site d)))
   have hlim := IsingKernelLimit.tendsto (μ := ⟨μ, hprob⟩) hμ hΛ
   simp only [isingKernel_eq_gibbsSpecification_kernel] at hlim
@@ -206,8 +215,9 @@ private theorem IsingKernelLimit.isIsingGibbs {ω : IsingConfig d} {μ : Measure
 -- For an invariant boundary condition, the translates of the kernels are the kernels in the
 -- translated volumes, which have the same limit.
 private theorem IsingKernelLimit.map_translate {ω : IsingConfig d} {μ : Measure (IsingConfig d)}
-    [hprob : IsProbabilityMeasure μ] (hμ : IsingKernelLimit β h ω μ)
-    (hω : ∀ g : Multiplicative (Site d), g • ω = ω) (a : Site d) : μ.map (translate a) = μ := by
+    (hμ : IsingKernelLimit β h ω μ) (hω : ∀ g : Multiplicative (Site d), g • ω = ω)
+    (a : Site d) : μ.map (translate a) = μ := by
+  have hprob := hμ.isProbabilityMeasure
   rw [translate_eq_smul]
   set g := Multiplicative.ofAdd (-a)
   obtain ⟨Λ, hΛ⟩ := exists_seq_tendsto (atTop : Filter (Finset (Site d)))
@@ -242,27 +252,23 @@ theorem IsMinusState.tendsto {μ : ProbabilityMeasure (IsingConfig d)} (hμ : Is
 
 /-- The plus state is an Ising Gibbs measure. -/
 theorem IsPlusState.isIsingGibbs {μ : Measure (IsingConfig d)} (hμ : IsPlusState d β h μ) :
-    IsIsingGibbs d β h μ := by
-  have := hμ.isProbabilityMeasure
-  exact hμ.2.isIsingGibbs
+    IsIsingGibbs d β h μ :=
+  hμ.2.isIsingGibbs
 
 /-- The plus state is invariant under every translation. -/
 theorem IsPlusState.map_translate {μ : Measure (IsingConfig d)} (hμ : IsPlusState d β h μ)
-    (a : Site d) : μ.map (translate a) = μ := by
-  have := hμ.isProbabilityMeasure
-  exact hμ.2.map_translate smul_plusConfig a
+    (a : Site d) : μ.map (translate a) = μ :=
+  hμ.2.map_translate smul_plusConfig a
 
 /-- The minus state is an Ising Gibbs measure. -/
 theorem IsMinusState.isIsingGibbs {μ : Measure (IsingConfig d)} (hμ : IsMinusState d β h μ) :
-    IsIsingGibbs d β h μ := by
-  have := hμ.isProbabilityMeasure
-  exact hμ.2.isIsingGibbs
+    IsIsingGibbs d β h μ :=
+  hμ.2.isIsingGibbs
 
 /-- The minus state is invariant under every translation. -/
 theorem IsMinusState.map_translate {μ : Measure (IsingConfig d)} (hμ : IsMinusState d β h μ)
-    (a : Site d) : μ.map (translate a) = μ := by
-  have := hμ.isProbabilityMeasure
-  exact hμ.2.map_translate smul_minusConfig a
+    (a : Site d) : μ.map (translate a) = μ :=
+  hμ.2.map_translate smul_minusConfig a
 
 /-- **Existence of the plus state.** For `β ≥ 0` the plus state exists; it is an Ising Gibbs
 measure and invariant under every translation. -/
@@ -279,9 +285,8 @@ theorem exists_isPlusState (hβ : 0 ≤ β) (h : ℝ) :
 
 /-- A minus state is unique. -/
 theorem IsMinusState.unique {μ ν : Measure (IsingConfig d)} (hμ : IsMinusState d β h μ)
-    (hν : IsMinusState d β h ν) : μ = ν := by
-  have := hμ.isProbabilityMeasure
-  exact isingKernel_limit_unique (β := β) (h := h) (minusConfig d) hμ.2 hν.2
+    (hν : IsMinusState d β h ν) : μ = ν :=
+  isingKernel_limit_unique (β := β) (h := h) (minusConfig d) hμ.2 hν.2
 
 private theorem IsingKernelLimit.map_spinFlip {ω : IsingConfig d} {μ : Measure (IsingConfig d)}
     (hμ : IsingKernelLimit β h ω μ) :
@@ -316,10 +321,11 @@ theorem exists_isMinusState (hβ : 0 ≤ β) (h : ℝ) : ∃ μ, IsMinusState d 
 
 -- Apply this upper bound to the negated function for the lower bound.
 private theorem integral_le_of_isingKernelLimit {μ ν : Measure (IsingConfig d)}
-    [IsFiniteMeasure μ] {ξ : IsingConfig d} (hμ : IsingKernelLimit β h ξ μ)
+    {ξ : IsingConfig d} (hμ : IsingKernelLimit β h ξ μ)
     (hν : IsIsingGibbs d β h ν) {f : IsingConfig d → ℝ} (hloc : IsLocal f)
     (hle : ∀ Λ ω, ∫ x, f x ∂isingKernel d β h Λ ω ≤ ∫ x, f x ∂isingKernel d β h Λ ξ) :
     ∫ x, f x ∂ν ≤ ∫ x, f x ∂μ := by
+  have := hμ.isProbabilityMeasure
   obtain ⟨_, hνG⟩ := isIsingGibbs_def.1 hν
   obtain ⟨Λ, hΛ⟩ := exists_seq_tendsto (atTop : Filter (Finset (Site d)))
   refine ge_of_tendsto' (hloc.tendsto_integral (hμ Λ hΛ)) fun n ↦ ?_
@@ -334,16 +340,14 @@ private theorem integral_le_of_isingKernelLimit {μ ν : Measure (IsingConfig d)
 local function nondecreasing in the spins at most its expectation in the plus state. -/
 theorem IsIsingGibbs.integral_le_of_isPlusState (hβ : 0 ≤ β) {μ ν : Measure (IsingConfig d)}
     (hμ : IsPlusState d β h μ) (hν : IsIsingGibbs d β h ν) {f : IsingConfig d → ℝ}
-    (hf : Antitone f) (hloc : IsLocal f) : ∫ x, f x ∂ν ≤ ∫ x, f x ∂μ := by
-  have := hμ.isProbabilityMeasure
-  exact integral_le_of_isingKernelLimit (ξ := plusConfig d) hμ.2 hν hloc fun Λ ω ↦
+    (hf : Antitone f) (hloc : IsLocal f) : ∫ x, f x ∂ν ≤ ∫ x, f x ∂μ :=
+  integral_le_of_isingKernelLimit (ξ := plusConfig d) hμ.2 hν hloc fun Λ ω ↦
     isingKernel_mono_boundary hβ h Λ (plusConfig_le ω) hf
 
 /-- **The minus state bounds the Gibbs measures from below.** -/
 theorem IsIsingGibbs.le_integral_of_isMinusState (hβ : 0 ≤ β) {μ ν : Measure (IsingConfig d)}
     (hμ : IsMinusState d β h μ) (hν : IsIsingGibbs d β h ν) {f : IsingConfig d → ℝ}
     (hf : Antitone f) (hloc : IsLocal f) : ∫ x, f x ∂μ ≤ ∫ x, f x ∂ν := by
-  have := hμ.isProbabilityMeasure
   rw [← neg_le_neg_iff, ← integral_neg', ← integral_neg']
   refine integral_le_of_isingKernelLimit (ξ := minusConfig d) hμ.2 hν hloc.neg fun Λ ω ↦ ?_
   rw [integral_neg', integral_neg', neg_le_neg_iff]
@@ -382,13 +386,12 @@ theorem IsPlusState.mem_extremePoints_gibbsMeasures (hβ : 0 ≤ β) (h : ℝ)
       DFunLike.coe_injective (by rw [hγ, isingKernel_eq_gibbsSpecification_kernel])
   have := hμ.isProbabilityMeasure
   refine mem_extremePoints_iff_left.2
-    ⟨Specification.mem_gibbsMeasures_iff.2 (isIsingGibbs_def.1 (hμ.isIsingGibbs)),
-    fun ν₁ hν₁ ν₂ hν₂ hseg ↦ ?_⟩
+    ⟨isIsingGibbs_iff_mem_gibbsMeasures.1 hμ.isIsingGibbs, fun ν₁ hν₁ ν₂ hν₂ hseg ↦ ?_⟩
   obtain ⟨a, b, ha, -, hab, rfl⟩ := hseg
-  have := (Specification.mem_gibbsMeasures_iff.1 hν₁).1
-  have := (Specification.mem_gibbsMeasures_iff.1 hν₂).1
-  have hν₁ := isIsingGibbs_def.2 (Specification.mem_gibbsMeasures_iff.1 hν₁)
-  have hν₂ := isIsingGibbs_def.2 (Specification.mem_gibbsMeasures_iff.1 hν₂)
+  have hν₁ := isIsingGibbs_iff_mem_gibbsMeasures.2 hν₁
+  have hν₂ := isIsingGibbs_iff_mem_gibbsMeasures.2 hν₂
+  have := (isIsingGibbs_def.1 hν₁).1
+  have := (isIsingGibbs_def.1 hν₂).1
   -- Both measures give each event `plusOn A` at most, hence `ν₁` gives it exactly, its mass in the
   -- plus state.
   exact measure_ext_of_plusOn fun A ↦
@@ -416,7 +419,7 @@ theorem IsPlusState.measure_eq_zero_or_one [NeZero d] (hβ : 0 ≤ β) (h : ℝ)
     hA.nullMeasurableSet fun g ↦ by rw [hsmul, hinv]
   rw [← measure_congr hTA]
   exact (Specification.mem_extremePoints_gibbsMeasures_iff_measure_eq_zero_or_one
-    (Specification.mem_gibbsMeasures_iff.2 (isIsingGibbs_def.1 (hμ.isIsingGibbs)))).1
+    (isIsingGibbs_iff_mem_gibbsMeasures.1 hμ.isIsingGibbs)).1
     (hμ.mem_extremePoints_gibbsMeasures hβ h _ fun Λ ↦ by
       rw [isingKernel_eq_gibbsSpecification_kernel]) T hT
 
