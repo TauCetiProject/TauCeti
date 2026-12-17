@@ -60,6 +60,14 @@ theorem map_baseChange (f : A →ₐ[R] B) (P : G(k, M; R)) :
   congr 1
   exact Set.image_congr fun x _ ↦ by simp
 
+/-- Extending scalars from `R` to itself and identifying `R ⊗[R] M` with `M` recovers
+the original quotient Grassmannian point. -/
+@[simp]
+theorem grassmannianCongr_lid_baseChange (P : G(k, M; R)) :
+    (TensorProduct.lid R M).grassmannianCongr (P.baseChange R) = P := by
+  ext : 1
+  simp [Submodule.baseChange_eq_span, ← TensorProduct.toLinearMap_symm_lid, ← Submodule.map_comp]
+
 section Kernel
 
 variable {C : Type w} [CommRing C] [Algebra A B] [IsScalarTower R A B]
