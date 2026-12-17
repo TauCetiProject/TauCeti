@@ -42,8 +42,8 @@ of the set oracles.
   one-one equivalent.
 * `Set.oneOneReducible_jump`, `Set.turingReducible_jump`: `Z` reduces to its jump.
 * `Set.not_jump_turingReducible`: the jump of `Z` is not computable relative to `Z`.
-* `Set.infinite_jump`: the jump of every set is infinite.
 * `Set.not_computablePred_mem_jump`: in particular, no jump is computable.
+* `Set.infinite_jump`: consequently, the jump of every set is infinite.
 * `Set.rePred_mem_jump_of_computablePred`, `Set.rePred_mem_jump_empty`: the jump of a computable
   set, and in particular the halting set `(∅ : Set ℕ).jump`, is c.e.
 * `Set.oneOneReducible_jump_jump`, `Set.turingReducible_jump_jump`: if `A` is Turing reducible to

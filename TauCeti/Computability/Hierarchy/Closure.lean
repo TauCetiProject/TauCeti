@@ -285,12 +285,10 @@ private theorem isSigma_zero_exists_lt {r : α × ℕ → Prop} (hr : IsSigma Z 
     {b : α → ℕ} (hb : ComputableIn {Z.oracle} b) :
     IsSigma Z 0 (fun x => ∃ y < b x, r (x, y)) := by
   obtain ⟨d, hd, hdeq⟩ := isSigma_zero_iff.1 hr
-  have hlist : ComputableIn {Z.oracle} (fun x => (List.range (b x)).map fun y => d (x, y)) :=
-    (ComputableIn₂.list_range_map (f := fun x y => d (x, y)) hd).comp
-      (ComputableIn.id.pair hb)
-  have hany : Primrec (fun l : List Bool => decide (∃ v ∈ l, v = true)) :=
-    (Primrec.eq.comp Primrec.id (Primrec.const true)).exists_mem_list.decide
-  exact isSigma_zero_iff.2 ⟨_, hany.computableIn.comp hlist, fun x => by simp [← hdeq]⟩
+  exact isSigma_zero_iff.2
+    ⟨_, ComputableIn₂.decide_exists_lt (P := fun x y => d (x, y) = true)
+        (by simpa [ComputableIn₂, Function.uncurry] using hd) hb,
+      fun x => by simp [← hdeq]⟩
 
 -- Bounded existential and universal closure must be established together: universal bounded
 -- quantification at `n + 1` collects a uniform upper bound on the existential witnesses and

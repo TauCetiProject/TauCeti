@@ -71,9 +71,10 @@ with modulus `1 / p + 2 / 2 ^ m`.
   to `speckerLimit f`.
 * `Summable.exists_computableIn_bool_mem_range_of_approx`,
   `ComputableIn.exists_computableIn_bool_mem_range_of_forall_exists_abs_speckerSum_sub_le`: if `f`
-  is `O`-computable (and summable in the approximation criterion, in particular injective), any
-  `O`-computable effective rational approximation to `speckerLimit f` (or rational sequence
-  approximating `speckerSum f` with modulus `1 / p + 2 / 2 ^ m`) decides `Set.range f` in `O`.
+  is `O`-computable (with summable Specker series in the approximation criterion, e.g. when `f`
+  is injective), any `O`-computable effective rational approximation to `speckerLimit f` (or
+  rational sequence approximating `speckerSum f` with modulus `1 / p + 2 / 2 ^ m`) decides
+  `Set.range f` in `O`.
 * `Set.exists_specker_computableIn_no_computableIn_limit`,
   `TauCeti.exists_specker_computable_no_computable_limit`: relativized and unrelativized Specker
   counterexamples for injective enumerations of `Z.jump`.
@@ -115,7 +116,6 @@ theorem speckerSum_succ (f : ℕ → ℕ) (n : ℕ) :
 
 /-- Casting `speckerSum f n` to a characteristic-zero division ring preserves its defining finite
 sum. -/
-@[simp]
 theorem ratCast_speckerSum {K : Type*} [DivisionRing K] [CharZero K] (f : ℕ → ℕ) (n : ℕ) :
     (speckerSum f n : K) = ∑ i ∈ Finset.range (n + 1), (1 / 2 : K) ^ (f i + 1) := by
   simp [speckerSum_def]
@@ -238,6 +238,15 @@ theorem speckerNum_div_two_pow_eq_speckerSum (f : ℕ → ℕ) (n : ℕ) :
     rw [pow_sub₀ (2 : ℚ) two_ne_zero (monotone_speckerExp f (Nat.le_succ n)),
       pow_sub₀ (2 : ℚ) two_ne_zero (add_one_le_speckerExp f le_rfl), one_div_pow]
     field_simp
+
+/-- Casting `speckerSum f n` to a characteristic-zero division ring yields
+`speckerNum f n / 2 ^ speckerExp f n`. -/
+theorem ratCast_speckerSum_eq_speckerNum_div {K : Type*} [DivisionRing K] [CharZero K]
+    (f : ℕ → ℕ) (n : ℕ) :
+    (speckerSum f n : K) = (speckerNum f n : K) / (2 : K) ^ speckerExp f n := by
+  rw [← speckerNum_div_two_pow_eq_speckerSum]
+  push_cast
+  rfl
 
 end TauCeti
 
@@ -369,9 +378,7 @@ theorem Summable.lt_of_speckerLimit_sub_speckerSum_lt {f : ℕ → ℕ}
     (h : speckerLimit f - (speckerSum f n : ℝ) < (1 / 2 : ℝ) ^ (m + 1)) (hni : n < i) :
     m < f i := by
   have hterm : (1 / 2 : ℝ) ^ (f i + 1) ≤ (speckerSum f i : ℝ) - (speckerSum f n : ℝ) := by
-    have hq := Rat.cast_le (K := ℝ).2 (pow_le_speckerSum_sub (f := f) hni)
-    push_cast at hq
-    exact hq
+    simpa using Rat.cast_le (K := ℝ).2 (pow_le_speckerSum_sub (f := f) hni)
   have hlt : (1 / 2 : ℝ) ^ (f i + 1) < (1 / 2 : ℝ) ^ (m + 1) := by
     linarith [hf.speckerSum_lt_speckerLimit i]
   by_contra hle
@@ -575,9 +582,7 @@ theorem Function.Injective.exists_forall_abs_speckerSum_sub_dyadicApprox_le {f :
         rw [one_div_pow]
         gcongr
         norm_num
-  refine Rat.cast_le (K := ℝ).1 ?_
-  push_cast
-  exact hreal
+  exact Rat.cast_le (K := ℝ).1 (by simpa using hreal)
 
 /-! ### Effective rational approximations decide `Set.range f` -/
 
@@ -591,10 +596,6 @@ private theorem searchPred_iff_lt (f pos neg den : ℕ → ℕ) (m N : ℕ) (hde
     searchPred f pos neg den m N ↔
       (((pos (m + 3) : ℝ) - (neg (m + 3) : ℝ)) / (den (m + 3) : ℝ)) -
         (1 / 2 : ℝ) ^ (m + 2) < (speckerSum f N : ℝ) := by
-  have hsum : (speckerSum f N : ℝ) = (speckerNum f N : ℝ) / (2 : ℝ) ^ speckerExp f N := by
-    have h := congrArg (Rat.cast : ℚ → ℝ) (speckerNum_div_two_pow_eq_speckerSum f N).symm
-    push_cast at h
-    exact h
   have hscale : (0 : ℝ) < (den (m + 3) : ℝ) * (2 : ℝ) ^ (m + 2 + speckerExp f N) := by
     positivity
   have hdiff :
@@ -606,7 +607,7 @@ private theorem searchPred_iff_lt (f pos neg den : ℕ → ℕ) (m N : ℕ) (hde
           (neg (m + 3) : ℝ) * (2 : ℝ) ^ (m + 2 + speckerExp f N) +
           (den (m + 3) : ℝ) * (2 : ℝ) ^ speckerExp f N) -
         (pos (m + 3) : ℝ) * (2 : ℝ) ^ (m + 2 + speckerExp f N) := by
-    rw [hsum, pow_add, one_div_pow]
+    rw [ratCast_speckerSum_eq_speckerNum_div, pow_add, one_div_pow]
     field_simp
     ring
   conv_rhs => rw [← sub_pos, ← mul_pos_iff_of_pos_right hscale, hdiff, sub_pos]
@@ -763,9 +764,7 @@ theorem abs_speckerLimit_sub_le_two_div_pow_of_forall_exists_abs_speckerSum_sub_
         (q m : ℝ)).abs
   have hbound : ∀ i, |(speckerSum f (N + i) : ℝ) - (q m : ℝ)| ≤
       1 / ((p : ℝ) + 1) + 2 / (2 : ℝ) ^ m := fun i => by
-    have h := Rat.cast_le (K := ℝ).2 (hN i m)
-    push_cast at h
-    exact h
+    simpa using Rat.cast_le (K := ℝ).2 (hN i m)
   have hle : |speckerLimit f - (q m : ℝ)| ≤ 1 / ((p : ℝ) + 1) + 2 / (2 : ℝ) ^ m :=
     le_of_tendsto ht (Filter.Eventually.of_forall hbound)
   linarith
