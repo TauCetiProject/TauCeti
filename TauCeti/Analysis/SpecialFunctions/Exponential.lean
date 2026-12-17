@@ -411,8 +411,7 @@ theorem hasDerivAt_fderiv_exp_smul_mul_exp_neg (x y : A) (t : ℝ) :
       (exp (t • x) * y * exp (-(t • x))) t := by
   simp_rw [fderiv_exp_smul_mul_exp_neg_eq_integral]
   have hc : Continuous (fun s : ℝ ↦ exp (s • x) * y * exp (-(s • x))) := by fun_prop
-  exact intervalIntegral.integral_hasDerivAt_right (hc.intervalIntegrable _ _)
-    hc.aestronglyMeasurable.stronglyMeasurableAtFilter hc.continuousAt
+  exact (hc.integral_hasStrictDerivAt 0 t).hasDerivAt
 
 end IntegralFormula
 
