@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Arctan
+import Mathlib.Analysis.Convex.SpecificFunctions.Deriv
 import Mathlib.Analysis.Complex.Angle
 import Mathlib.Analysis.InnerProductSpace.Calculus
 import Mathlib.Analysis.Normed.Module.Normalize
@@ -651,6 +652,32 @@ between `-π / 2` and `π / 2`. -/
 theorem abs_arg_div_two_lt_pi_div_two {z : ℂ} (hz : arg z ≠ π) : |arg z / 2| < π / 2 := by
   rw [abs_div, abs_two, div_lt_div_iff_of_pos_right two_pos]
   exact abs_lt.2 ⟨neg_pi_lt_arg z, (arg_le_pi z).lt_of_ne hz⟩
+
+/- The next two lemmas are adapted from the ray Laplace development of B. Braams,
+`lean-DLMF`, <https://github.com/bjbraams/lean-DLMF>, file
+`DLMFMathlib/Analysis/Integral/RayLaplace.lean`. -/
+
+/-- The real part of `e^{ζ + iu}` is `e^{Re ζ} cos (Im ζ + u)`. -/
+theorem re_exp_add_mul_I (ζ : ℂ) (u : ℝ) :
+    (exp (ζ + u * I)).re = Real.exp ζ.re * Real.cos (ζ.im + u) := by
+  simp [exp_re]
+
+/-- If `|Im ζ + θ| < π/2` and `|Im ζ + θ'| < π/2`, the real part of `e^{ζ + iu}` for `u`
+between `θ` and `θ'` is at least the smaller endpoint value, by concavity of the cosine. -/
+theorem min_re_exp_add_mul_I_le {ζ : ℂ} {θ θ' u : ℝ} (hθ : |ζ.im + θ| < π / 2)
+    (hθ' : |ζ.im + θ'| < π / 2) (hu : u ∈ Set.uIcc θ θ') :
+    min (exp (ζ + θ * I)).re (exp (ζ + θ' * I)).re ≤ (exp (ζ + u * I)).re := by
+  have hmem (v : ℝ) (hv : |ζ.im + v| < π / 2) : ζ.im + v ∈ Set.Icc (-(π / 2)) (π / 2) :=
+    ⟨(abs_lt.mp hv).1.le, (abs_lt.mp hv).2.le⟩
+  have hseg : ζ.im + u ∈ segment ℝ (ζ.im + θ) (ζ.im + θ') := by
+    rw [segment_eq_uIcc, Set.mem_uIcc]
+    rcases Set.mem_uIcc.mp hu with h | h
+    · exact Or.inl ⟨by linarith [h.1], by linarith [h.2]⟩
+    · exact Or.inr ⟨by linarith [h.1], by linarith [h.2]⟩
+  have h := strictConcaveOn_cos_Icc.concaveOn.min_le_of_mem_segment (hmem θ hθ) (hmem θ' hθ') hseg
+  simp only [re_exp_add_mul_I]
+  rw [← mul_min_of_nonneg _ _ (Real.exp_pos _).le]
+  exact mul_le_mul_of_nonneg_left h (Real.exp_pos _).le
 
 /-- In polar coordinates, the real part of `z * exp (y * I)` is `‖z‖ * cos (arg z + y)`. -/
 theorem re_mul_exp_ofReal_mul_I_eq_norm_mul_cos (z : ℂ) (y : ℝ) :

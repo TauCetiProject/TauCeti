@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import TauCeti.Analysis.Asymptotics.Expansion.Basic
+import TauCeti.Analysis.Complex.Sector.Bounds
 import TauCeti.Analysis.Contour.Cauchy.RayRotation
 import TauCeti.Analysis.LaplaceTransform.Basic
 import TauCeti.Analysis.LaplaceTransform.Watson.Basic
+import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 import TauCeti.Analysis.SpecialFunctions.Complex.Ray
 import TauCeti.Analysis.SpecialFunctions.Exp.Shift
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
@@ -46,7 +48,7 @@ at different points of the `ζ`-plane.
   `J_θ = J_θ'` on `S_θ ∩ S_θ'` (DLMF §2.4(i)). Only the leading bound `q(t) = O(|t|^{ρ-1})`,
   `ρ > 0`, is needed at `0`.
 * `Asymptotics.exists_differentiableOn_rayLaplace`: the `J_θ` glue to one holomorphic function on
-  `⋃_θ S_θ`, and `Asymptotics.exists_re_le_mem_iUnion_rayLaplaceDomain`: this union contains the
+  `⋃_θ S_θ`, and `Asymptotics.exists_re_ge_mem_iUnion_rayLaplaceDomain`: this union contains the
   part with large real part of every closed substrip of `-α₂ - π/2 < Im ζ < -α₁ + π/2`.
 * `Asymptotics.hasAsymptoticExpansion_rayLaplace`: Watson's lemma along the ray, in logarithmic
   coordinates: `J_θ(ζ) ∼ ∑ Γ(α_s) c_s e^{-α_s ζ}` as `Re ζ → ∞` with `|Im ζ + θ| ≤ π/2 - δ`, for
@@ -360,7 +362,7 @@ theorem exists_differentiableOn_rayLaplace {q : ℂ → ℂ} {α₁ α₂ σ ρ 
 
 /-- The union of the strips `rayLaplaceDomain σ θ`, `θ ∈ (a, b)`, contains the part with large real
 part of every closed substrip `L ≤ Im ζ ≤ U` of `-b - π/2 < Im ζ < -a + π/2`. -/
-theorem exists_re_le_mem_iUnion_rayLaplaceDomain {σ a b L U : ℝ} (hab : a < b)
+theorem exists_re_ge_mem_iUnion_rayLaplaceDomain {σ a b L U : ℝ} (hab : a < b)
     (hL : -b - π / 2 < L) (hU : U < -a + π / 2) :
     ∃ R : ℝ, ∀ ζ : ℂ, R ≤ ζ.re → ζ.im ∈ Icc L U →
       ζ ∈ ⋃ θ ∈ Ioo a b, rayLaplaceDomain σ θ := by

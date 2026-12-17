@@ -393,6 +393,28 @@ theorem arg_mem_Ioo_of_mem_ball {θ₁ θ₂ : ℝ} {c z : ℂ} {r δ : ℝ}
     (by linarith) (by linarith) hr hz
   exact ⟨by linarith, by linarith⟩
 
+/- The sector neighbourhood and exponential strip lemmas are adapted from the ray Laplace
+development of B. Braams,
+`lean-DLMF`, <https://github.com/bjbraams/lean-DLMF>, file
+`DLMFMathlib/Analysis/Integral/RayLaplace.lean`. -/
+
+open Set Filter Topology in
+/-- A point `r e^{iy}` with `r > 0` and `y ∈ (α₁, α₂)` lies in the sector `α₁ < arg t < α₂`, which
+is a neighbourhood of it when `-π ≤ α₁` and `α₂ ≤ π`. -/
+theorem sector_mem_nhds {α₁ α₂ r y : ℝ} (hα₁ : -π ≤ α₁) (hα₂ : α₂ ≤ π) (hr : 0 < r)
+    (hy : y ∈ Ioo α₁ α₂) :
+    {t : ℂ | t ≠ 0 ∧ α₁ < arg t ∧ arg t < α₂} ∈ 𝓝 ((r : ℂ) * exp (y * I)) := by
+  have harg : arg ((r : ℂ) * exp (y * I)) = y := by
+    rw [arg_ofReal_mul hr, arg_exp_mul_I, toIocMod_eq_self]
+    exact ⟨by linarith [hy.1], by linarith [hy.2]⟩
+  have hne : (r : ℂ) * exp (y * I) ≠ 0 := mul_ne_zero (ofReal_ne_zero.mpr hr.ne') (exp_ne_zero _)
+  have hc := continuousAt_arg (mem_slitPlane_iff_arg.mpr ⟨by linarith [hy.2], hne⟩)
+  have hI : Ioo α₁ α₂ ∈ 𝓝 (arg ((r : ℂ) * exp (y * I))) := by
+    rw [harg]
+    exact Ioo_mem_nhds hy.1 hy.2
+  filter_upwards [isOpen_ne.mem_nhds hne, hc.eventually hI] with t ht ht'
+  exact ⟨ht, ht'⟩
+
 end Complex
 
 namespace TauCeti
@@ -502,6 +524,32 @@ theorem tendsto_ofReal_atTop_cobounded_sector {δ : ℝ} (hδ : δ ≤ π) :
   · filter_upwards [eventually_ge_atTop (0 : ℝ)] with x hx
     simp only [arg_ofReal_of_nonneg hx, abs_zero]
     linarith
+
+/-- On the closed strip `|Im ζ + θ| ≤ π/2 - δ` with `δ > -π/2`, `Im (ζ + iθ) ∈ (-π, π]`. -/
+theorem eventually_im_add_mul_I_mem_Ioc {θ δ : ℝ} (hδ : -(π / 2) < δ) :
+    ∀ᶠ ζ in comap Complex.re atTop ⊓ 𝓟 {ζ : ℂ | |ζ.im + θ| ≤ π / 2 - δ},
+      -π < (ζ + θ * I).im ∧ (ζ + θ * I).im ≤ π := by
+  filter_upwards [mem_inf_of_right (mem_principal_self _)] with ζ hζ
+  have := abs_le.mp (by simpa only [Set.mem_ofPred_eq] using hζ)
+  simp only [add_im, ofReal_im, mul_im, ofReal_re, I_re, I_im, mul_zero, mul_one]
+  constructor <;> linarith [Real.pi_pos]
+
+/-- The map `ζ ↦ e^{ζ + iθ}` sends `Re ζ → ∞` in the strip `|Im ζ + θ| ≤ π/2 - δ` to `w → ∞` in
+the sector `|arg w| ≤ π/2 - δ`. -/
+theorem tendsto_exp_add_mul_I (θ δ : ℝ) :
+    Tendsto (fun ζ => exp (ζ + θ * I))
+      (comap Complex.re atTop ⊓ 𝓟 {ζ : ℂ | |ζ.im + θ| ≤ π / 2 - δ})
+      (Bornology.cobounded ℂ ⊓ 𝓟 {w | |arg w| ≤ π / 2 - δ}) := by
+  refine tendsto_inf.2 ⟨tendsto_norm_atTop_iff_cobounded.1 ?_, tendsto_principal.2 ?_⟩
+  · simpa [norm_exp] using tendsto_comap.mono_left inf_le_left
+  rcases le_or_gt δ (-(π / 2)) with hδ | hδ
+  · refine Eventually.of_forall fun ζ => ?_
+    simp only [Set.mem_ofPred_eq]
+    exact (abs_arg_le_pi (exp (ζ + θ * I))).trans (by linarith)
+  filter_upwards [eventually_im_add_mul_I_mem_Ioc hδ,
+    mem_inf_of_right (mem_principal_self _)] with ζ hζ hζ'
+  rw [← log_im, log_exp hζ.1 hζ.2]
+  simpa using hζ'
 
 /-- The filter at infinity in the closed sector `|arg z| ≤ π - δ` is nontrivial exactly
 when `δ ≤ π`, including the positive real ray at `δ = π`. -/
