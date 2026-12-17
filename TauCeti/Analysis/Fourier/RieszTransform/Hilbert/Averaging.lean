@@ -22,7 +22,7 @@ The estimate supplies the integration step in localized multiplier estimates: th
 can be derivatives of scalar cutoffs, and the intervals can depend on the integration
 parameter and the frequency band. Independent uniform phases give contraction with constant
 one, while Minkowski's inequality passes the estimate to the averaged symbols. Independently
-translated and dilated copies of a scalar cutoff with bounded derivative satisfy a uniform
+translated and dilated copies of a scalar cutoff with integrable derivative satisfy a uniform
 randomized estimate, including for negative dilations and overlapping frequency bands.
 
 ## References
@@ -146,10 +146,75 @@ private theorem fourierInv_localized_affine_eq (hφ : ContinuousOn φ (Icc a b))
     Real.fourierInv_const_smul]
 
 /-- Independently translated and nontrivially dilated copies of one scalar cutoff have a
-common randomized bound. On a reference interval the cost is the endpoint bound plus the
-interval length times the derivative bound, multiplied by the Hilbert multiplier constant.
+common randomized bound. On a reference interval the cost is the right endpoint norm plus the
+integral of the derivative norm, multiplied by the Hilbert multiplier constant.
 The intervals may overlap and the dilations may have either sign. The estimate holds on the
 full inverse Fourier core for every `1 ≤ p ≤ ∞`. -/
+theorem FourierMultiplierBound.randomized_localized_affine
+    (h : FourierMultiplierBound p
+      (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C)
+    (hp : 1 ≤ p) (hφ : ContinuousOn φ (Icc a b))
+    (hd : ∀ t ∈ Ioo a b, DifferentiableAt ℝ φ t)
+    (hi : IntegrableOn (deriv φ) (Icc a b))
+    (u r : ι → ℝ) (hr : ∀ i, r i ≠ 0)
+    (g : ι → ℝ → X) (hg : ∀ i, Integrable (g i))
+    (hgp : ∀ i, MemLp (𝓕⁻ (g i)) p volume) :
+    eLpNorm (fun z : ℝ × (ι → Circle) ↦ ∑ i, (z.2 i : ℂ) •
+      𝓕⁻ (fun ξ ↦ ((Ioo a b).indicator (fun t ↦ φ t • ContinuousLinearMap.id ℂ X)
+        ((ξ - u i) / r i)) (g i ξ)) z.1) p
+      (volume.prod (Measure.pi fun _ : ι ↦ ν)) ≤
+      ((‖φ b‖₊ + ⟨∫ t in Icc a b, ‖deriv φ t‖,
+        integral_nonneg fun _ ↦ norm_nonneg _⟩) * C : ℝ≥0) *
+        eLpNorm (fun z : ℝ × (ι → Circle) ↦ ∑ i, (z.2 i : ℂ) • 𝓕⁻ (g i) z.1) p
+          (volume.prod (Measure.pi fun _ : ι ↦ ν)) := by
+  classical
+  by_cases hab : a ≤ b
+  swap
+  · simp [Ioo_eq_empty_of_le (le_of_not_ge hab), Real.fourierInv_eq]
+  set D : ℝ≥0 := ⟨∫ t in Icc a b, ‖deriv φ t‖, integral_nonneg fun _ ↦ norm_nonneg _⟩
+    with hD_def
+  have hD_coe : (D : ℝ) = ∫ t in Icc a b, ‖deriv φ t‖ :=
+    congrArg (fun r : ℝ≥0 ↦ (r : ℝ)) hD_def
+  let A (i : ι) (t : ℝ) := if 0 < r i then u i + r i * a else u i + r i * t
+  let B (i : ι) (t : ℝ) := if 0 < r i then u i + r i * t else u i + r i * a
+  let F (z : ℝ × (ι → Circle)) :=
+    ∑ i, (z.2 i : ℂ) • 𝓕⁻ (fun ξ ↦ intervalProjectionSymbol X (A i b) (B i b) ξ (g i ξ)) z.1
+  let G (z : ℝ × (ι → Circle)) := ∑ i, (z.2 i : ℂ) • 𝓕⁻ (fun ξ ↦
+    (∫ t in Icc a b, deriv φ t • intervalProjectionSymbol X (A i t) (B i t) ξ) (g i ξ)) z.1
+  have heq : (fun z : ℝ × (ι → Circle) ↦ ∑ i, (z.2 i : ℂ) •
+      𝓕⁻ (fun ξ ↦ ((Ioo a b).indicator (fun t ↦ φ t • ContinuousLinearMap.id ℂ X)
+        ((ξ - u i) / r i)) (g i ξ)) z.1) = φ b • F - G := by
+    ext z
+    simp only [fourierInv_localized_affine_eq hφ hd hab hi _ _ (hr _) (hg _),
+      intervalProjectionSymbol_comp_sub_div _ _ _ _ _ (hr _), Pi.sub_apply, Pi.smul_apply,
+      smul_sub, Finset.sum_sub_distrib, Finset.smul_sum, smul_comm _ (φ b), F, G, A, B]
+  have hF := h.randomized_intervalProjection_le (ν := ν) hp (fun i ↦ A i b)
+    (fun i ↦ B i b) g hg hgp
+  have hG := h.randomized_integral_intervalProjection_le (μ := volume.restrict (Icc a b))
+    (ν := ν) hp A B (fun i ↦ by dsimp [A]; split_ifs <;> fun_prop)
+    (fun i ↦ by dsimp [B]; split_ifs <;> fun_prop) (fun _ ↦ deriv φ)
+    (fun _ ↦ measurable_deriv φ) (fun t ↦ ‖deriv φ t‖₊) hi.norm
+    (Filter.Eventually.of_forall fun _ _ ↦ le_rfl) g hg hgp
+  rw [heq]
+  refine (eLpNorm_sub_le hp).trans ?_
+  rw [eLpNorm_const_smul]
+  have hmass : (∫⁻ t in Icc a b, (‖deriv φ t‖₊ : ℝ≥0∞)) = (D : ℝ≥0∞) := by
+    simp only [← eNorm_eq_nnNorm]
+    rw [← ofReal_integral_norm_eq_lintegral_eNorm hi, ← hD_coe, ENNReal.ofReal_coe_nnreal]
+  rw [hmass] at hG
+  calc
+    _ ≤ ‖φ b‖ₑ * (C * eLpNorm
+          (fun z : ℝ × (ι → Circle) ↦ ∑ i, (z.2 i : ℂ) • 𝓕⁻ (g i) z.1) p
+          (volume.prod (Measure.pi fun _ : ι ↦ ν))) +
+        (C : ℝ≥0∞) * D * eLpNorm
+          (fun z : ℝ × (ι → Circle) ↦ ∑ i, (z.2 i : ℂ) • 𝓕⁻ (g i) z.1) p
+          (volume.prod (Measure.pi fun _ : ι ↦ ν)) := by
+      exact add_le_add (mul_le_mul' le_rfl hF) hG
+    _ = _ := by simp only [eNorm_eq_nnNorm, ENNReal.coe_mul, ENNReal.coe_add]; ring
+
+/-- A uniform derivative bound gives the interval length times that bound in the randomized
+estimate for independently translated and dilated scalar cutoffs. The intervals may overlap
+and the nonzero dilations may have either sign. -/
 theorem FourierMultiplierBound.randomized_localized_affine_le
     (h : FourierMultiplierBound p
       (fun ξ ↦ rieszSymbol (1 : ℝ) ξ • ContinuousLinearMap.id ℂ X) C)
@@ -166,49 +231,19 @@ theorem FourierMultiplierBound.randomized_localized_affine_le
       ((M + Real.toNNReal (b - a) * K) * C : ℝ≥0) *
         eLpNorm (fun z : ℝ × (ι → Circle) ↦ ∑ i, (z.2 i : ℂ) • 𝓕⁻ (g i) z.1) p
           (volume.prod (Measure.pi fun _ : ι ↦ ν)) := by
-  classical
-  let L : ℝ≥0 := Real.toNNReal (b - a)
-  let A (i : ι) (t : ℝ) := if 0 < r i then u i + r i * a else u i + r i * t
-  let B (i : ι) (t : ℝ) := if 0 < r i then u i + r i * t else u i + r i * a
-  let F (z : ℝ × (ι → Circle)) :=
-    ∑ i, (z.2 i : ℂ) • 𝓕⁻ (fun ξ ↦ intervalProjectionSymbol X (A i b) (B i b) ξ (g i ξ)) z.1
-  let G (z : ℝ × (ι → Circle)) := ∑ i, (z.2 i : ℂ) • 𝓕⁻ (fun ξ ↦
-    (∫ t in Icc a b, deriv φ t • intervalProjectionSymbol X (A i t) (B i t) ξ) (g i ξ)) z.1
   have hi : IntegrableOn (deriv φ) (Icc a b) :=
     Integrable.of_bound (aestronglyMeasurable_deriv φ _) K
       (ae_restrict_of_forall_mem measurableSet_Icc hK)
-  have heq : (fun z : ℝ × (ι → Circle) ↦ ∑ i, (z.2 i : ℂ) •
-      𝓕⁻ (fun ξ ↦ ((Ioo a b).indicator (fun t ↦ φ t • ContinuousLinearMap.id ℂ X)
-        ((ξ - u i) / r i)) (g i ξ)) z.1) = φ b • F - G := by
-    ext z
-    simp only [fourierInv_localized_affine_eq hφ hd hab hi _ _ (hr _) (hg _),
-      intervalProjectionSymbol_comp_sub_div _ _ _ _ _ (hr _), Pi.sub_apply, Pi.smul_apply,
-      smul_sub, Finset.sum_sub_distrib, Finset.smul_sum, smul_comm _ (φ b), F, G, A, B]
-  have hF := h.randomized_intervalProjection_le (ν := ν) hp (fun i ↦ A i b)
-    (fun i ↦ B i b) g hg hgp
-  have hG := h.randomized_integral_intervalProjection_le (μ := volume.restrict (Icc a b))
-    (ν := ν) hp A B (fun i ↦ by dsimp [A]; split_ifs <;> fun_prop)
-    (fun i ↦ by dsimp [B]; split_ifs <;> fun_prop) (fun _ ↦ deriv φ)
-    (fun _ ↦ measurable_deriv φ) (fun _ ↦ K) (integrable_const _)
-    (ae_restrict_of_forall_mem measurableSet_Icc fun t ht _ ↦ hK t ht) g hg hgp
-  have hnorm : ‖φ b‖ₑ ≤ (M : ℝ≥0∞) := by exact_mod_cast hM
-  rw [heq]
-  refine (eLpNorm_sub_le hp).trans ?_
-  rw [eLpNorm_const_smul]
-  have hmass : (∫⁻ _ in Icc a b, (K : ℝ≥0∞)) =
-      (L : ℝ≥0∞) * (K : ℝ≥0∞) := by
-    have hlen : ENNReal.ofReal (b - a) = (L : ℝ≥0∞) := by
-      simp only [L, ENNReal.ofNNReal_toNNReal]
-    simp [Real.volume_Icc, hlen, mul_comm]
-  rw [hmass] at hG
-  calc
-    _ ≤ (M : ℝ≥0∞) * (C * eLpNorm
-          (fun z : ℝ × (ι → Circle) ↦ ∑ i, (z.2 i : ℂ) • 𝓕⁻ (g i) z.1) p
-          (volume.prod (Measure.pi fun _ : ι ↦ ν))) +
-        (C : ℝ≥0∞) * ((L : ℝ≥0∞) * K) * eLpNorm
-          (fun z : ℝ × (ι → Circle) ↦ ∑ i, (z.2 i : ℂ) • 𝓕⁻ (g i) z.1) p
-          (volume.prod (Measure.pi fun _ : ι ↦ ν)) := by
-      exact add_le_add (mul_le_mul' hnorm hF) hG
-    _ = _ := by simp only [L, ENNReal.coe_mul, ENNReal.coe_add]; ring
+  refine (h.randomized_localized_affine hp hφ hd hi u r hr g hg hgp).trans ?_
+  gcongr
+  apply add_le_add
+  · exact_mod_cast hM
+  · have hb := norm_setIntegral_le_of_norm_le_const (f := fun t ↦ ‖deriv φ t‖)
+        (measure_Icc_lt_top (μ := volume)) (fun t ht ↦ by simpa using hK t ht)
+    have hn : 0 ≤ ∫ t in Icc a b, ‖deriv φ t‖ := integral_nonneg fun _ ↦ norm_nonneg _
+    have hbound : (∫ t in Icc a b, ‖deriv φ t‖) ≤ Real.toNNReal (b - a) * K := by
+      simpa only [Real.norm_eq_abs, abs_of_nonneg hn, Real.volume_real_Icc,
+        Real.coe_toNNReal', max_eq_left (sub_nonneg.mpr hab), mul_comm] using hb
+    exact_mod_cast hbound
 
 end TauCeti
