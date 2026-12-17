@@ -32,7 +32,7 @@ variable {E : Type*} [MetricSpace E] [MeasurableSpace E] [OpensMeasurableSpace E
 
 /-- At a minimum above `⊥`, the super-mean-value inequality for a single radius forces
 constancy throughout the open ball. -/
-theorem eqOn_const_of_ballMean_le {r : ℝ} (hs : LowerSemicontinuousOn s (closedBall a r))
+theorem eqOn_const_of_ballMean_le {r : ℝ} (hs : LowerSemicontinuousOn s (ball a r))
     (hbot : s a ≠ ⊥) (hmin : IsMinOn s (closedBall a r) a)
     (hmean : ballMean s a r μ ≤ s a) : EqOn s (Function.const E (s a)) (ball a r) := by
   intro y hy
@@ -50,8 +50,8 @@ private theorem isOpen_minimum_set (hΩ : IsOpen Ω) (hs : LowerSemicontinuousOn
   obtain ⟨r, hr, hpos, hsub⟩ := ((hmean x hx.1).and_eventually
     (eventually_mem_nhdsWithin.and (nhdsWithin_le_nhds (eventually_closedBall_subset
       (hΩ.mem_nhds hx.1))))).exists
-  have hconst := eqOn_const_of_ballMean_le (hs.mono hsub) (heq ▸ hbot)
-    (fun y hy ↦ heq.le.trans (hmin (hsub hy))) hr
+  have hconst := eqOn_const_of_ballMean_le (hs.mono (ball_subset_closedBall.trans hsub))
+    (heq ▸ hbot) (fun y hy ↦ heq.le.trans (hmin (hsub hy))) hr
   exact mem_of_superset (ball_mem_nhds x hpos) fun y hy ↦
     ⟨hsub (ball_subset_closedBall hy), (hconst hy).le.trans heq.le⟩
 

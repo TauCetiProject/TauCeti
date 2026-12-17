@@ -113,17 +113,17 @@ theorem _root_.ContinuousOn.ballMean_sub_coe {f : E → ℝ} (hf : ContinuousOn 
     rw [Pi.sub_apply, EReal.coe_sub]
     exact EReal.sub_le_sub (hφ y hy) le_rfl
 
-/-- A lower semicontinuous function bounded below by a real constant on the closed ball
-has strictly larger mean if it exceeds the constant anywhere in the open ball. -/
+/-- If a function is lower semicontinuous on the open ball and bounded below by a real
+constant on the closed ball, its mean strictly exceeds the constant whenever the function
+does so anywhere in the open ball. -/
 theorem lt_ballMean_of_exists_lt [μ.IsOpenPosMeasure] {c : ℝ}
-    (hs : LowerSemicontinuousOn s (closedBall x r))
+    (hs : LowerSemicontinuousOn s (ball x r))
     (hle : ∀ y ∈ closedBall x r, (c : EReal) ≤ s y)
     (hlt : ∃ y ∈ ball x r, (c : EReal) < s y) : (c : EReal) < ballMean s x r μ := by
   obtain ⟨y, hy, hyc⟩ := hlt
   obtain ⟨b, hcb, hb⟩ := EReal.exists_between_coe_real hyc
-  have hev := hs y (ball_subset_closedBall hy) b hb
-  rw [nhdsWithin_eq_nhds.2 (mem_of_superset (isOpen_ball.mem_nhds hy) ball_subset_closedBall)]
-    at hev
+  have hev := hs y hy b hb
+  rw [nhdsWithin_eq_nhds.2 (isOpen_ball.mem_nhds hy)] at hev
   obtain ⟨ε, hε, hsub⟩ := Metric.mem_nhds_iff.1 hev
   -- Raise the constant by a tent supported where the function exceeds b.
   let g : E → ℝ := fun z ↦ max 0 (min (b - c) (ε - dist z y))
