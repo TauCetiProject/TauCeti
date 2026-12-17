@@ -225,11 +225,9 @@ private theorem chord_right (a : Fin (2 * n + 1)) (h : n < a.val) :
 
 private theorem tailSum_sub_succ (k : Fin (2 * n)) :
     tailSum e k.castSucc - tailSum e k.succ = P.root (e k) := by
-  rw [tailSum, tailSum, ← Finset.sum_sub_distrib]
-  refine (Finset.sum_eq_single_of_mem k (Finset.mem_univ k) ?_).trans (by simp)
-  intro l _ hne
-  simp only [Fin.val_castSucc, Fin.val_succ]
-  split_ifs <;> first | omega | simp
+  rw [tailSum_sub_eq_sum k.castSucc_lt_succ]
+  simp only [Fin.val_castSucc, Fin.val_succ, Nat.lt_succ_iff, ← le_antisymm_iff,
+    ← Fin.ext_iff, Fintype.sum_ite_eq]
 
 variable [Finite ι]
 
