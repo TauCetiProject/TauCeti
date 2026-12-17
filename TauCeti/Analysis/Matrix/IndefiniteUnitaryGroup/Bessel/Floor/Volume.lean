@@ -8,8 +8,6 @@ module
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.HyperbolicBasis
 public import TauCeti.MeasureTheory.Measure.HermitianPlace.Basic
 import Mathlib.Topology.Instances.Matrix
--- `map_floorBasis_volume` factors the matrix `floorBasis` through its definition
-import all TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Floor.HyperbolicBasis
 import TauCeti.Data.Matrix.Mul
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.MeasureTheory.Constructions.Pi
@@ -106,18 +104,20 @@ theorem map_extend_zero_eq_floorVolume {n : Type*} [Fintype n] {l : ℕ}
   rw [h_eq, floorVolume, ← Measure.map_map (TauCeti.MeasureTheory.measurable_extend _ _)
     h_comp.measurable, h_comp.map_eq]
 
-/-- All basis vectors have floor at least `0`. -/
+/-- The volume of `V_0` is the volume of the whole space, since every basis vector has floor at
+least `0`. -/
 @[simp]
 theorem floorVolume_zero : floorVolume A ϱ μ 0 = volume := by
   rw [← map_extend_zero_eq_floorVolume id injective_id (by simp)]
   simp [← Function.id_def]
 
-/-- No basis vector has floor above `ϱ`. -/
+/-- For `ϱ < l` the volume of `V_l` is the unit mass at `0`, since no basis vector has floor
+above `ϱ`. -/
 theorem floorVolume_of_lt {l : ℕ} (h : ϱ < l) : floorVolume A ϱ μ l = .dirac 0 := by
   have hl (i : SplitIndex ϱ μ) : ¬ l ≤ splitFloor i := by
     rcases i with a | i | a <;> simp <;> omega
   rw [← map_extend_zero_eq_floorVolume (n := Empty) Empty.elim (fun x ↦ x.elim) (by simpa using hl),
-    show (volume : Measure (Empty → A)) = .dirac Empty.elim from Measure.pi_of_empty _ _,
+    volume_pi, Measure.pi_of_empty _ Empty.elim,
     Measure.map_dirac' (TauCeti.MeasureTheory.measurable_extend _ _)]
   congr 1
   ext i
@@ -187,10 +187,8 @@ theorem map_floorBasis_volume (P : HermitianPlace A) (hb : b ≤ ϱ) (hu : T.det
   have := P.sigmaFinite_volume
   let I := (1 : Matrix (SplitIndex ϱ μ) _ A).submatrix id (floorIncl μ ϱ b)
   have h_incl : volume.map (I *ᵥ ·) = floorVolume A ϱ μ b := by
-    have h_inj : Injective (floorIncl μ ϱ b) := by
-      rintro (i | a | a) (j | c | c) <;> simp [Subtype.ext_iff]
-    simp only [I, ← mulVec_extend_zero h_inj, one_mulVec]
-    refine map_extend_zero_eq_floorVolume _ h_inj ?_
+    simp only [I, ← mulVec_extend_zero (floorIncl_injective b), one_mulVec]
+    refine map_extend_zero_eq_floorVolume _ (floorIncl_injective b) ?_
     rintro (a | i | a) <;> simp [Subtype.exists, hb]
   -- the block matrix `B` applies `F` to the coordinates of the middle block and fixes the others
   let B := fromBlocks F.basisMatrix 0 0
@@ -207,8 +205,8 @@ theorem map_floorBasis_volume (P : HermitianPlace A) (hb : b ≤ ϱ) (hu : T.det
   have h_eq : (F.floorBasis ϱ b *ᵥ ·) =
       (I *ᵥ ·) ∘ (B *ᵥ ·) ∘ fun x ↦ x ∘ (floorOrder ι m ϱ b).symm := by
     ext x i
-    simp only [floorBasis, submatrix_mulVec_equiv, ← mulVec_mulVec]
-    rfl
+    rw [floorBasis_def, submatrix_mulVec_equiv, ← mulVec_mulVec, Function.comp_id,
+      Function.comp_apply, Function.comp_apply]
   rw [h_eq, ← h_incl]
   exact (MeasurePreserving.comp ⟨(continuous_const.matrix_mulVec continuous_id).measurable, rfl⟩
     (h_block.comp (measurePreserving_pi_comp_equiv (fun _ ↦ volume) _))).map_eq
