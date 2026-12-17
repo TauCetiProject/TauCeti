@@ -77,11 +77,15 @@ private theorem differentiable_normalizedU (s : ℂ) : Differentiable ℂ (norma
 private theorem normalizedU_eq_integral (s : ℂ) (hs : 0 < s.re) (z : ℂ) :
     normalizedU s z = (Gamma s)⁻¹ *
       ∫ u in Ioi (0 : ℝ), (u : ℂ) ^ (s - 1) * cexp (-(u : ℂ) ^ 2 / 2 - z * u) := by
+  have hs' : -1 / 2 < (s - 1 / 2).re := by
+    simp only [sub_re, div_ofNat_re, one_re]
+    linarith
   have he : cexp (z ^ 2 / 4) * cexp (-z ^ 2 / 4) = 1 := by
     rw [← Complex.exp_add, neg_div, add_neg_cancel, Complex.exp_zero]
-  rw [normalizedU, parabolicCylinderU_eq_integral (by simp; linarith),
-    show s - 1 / 2 - 1 / 2 = s - 1 by ring, add_sub_cancel, ← mul_assoc, mul_div_assoc', he,
-    one_div]
+  rw [normalizedU, parabolicCylinderU_eq_integral hs', show s - 1 / 2 - 1 / 2 = s - 1 by ring,
+    add_sub_cancel]
+  linear_combination (Gamma s)⁻¹ *
+    (∫ u in Ioi (0 : ℝ), (u : ℂ) ^ (s - 1) * cexp (-(u : ℂ) ^ 2 / 2 - z * u)) * he
 
 /-! ### Change of variables from the ratio to the angle -/
 
@@ -133,8 +137,11 @@ private theorem rotationFactor_mul_value (a x : ℂ) (y : ℝ) {t : ℝ} (ht : 0
   have he : cexp (-(x * Real.cos t + y * Real.sin t) ^ 2 / 4) *
       cexp ((x * Real.cos t + y * Real.sin t) ^ 2 / 4) = 1 := by
     rw [← Complex.exp_add, neg_div, neg_add_cancel, Complex.exp_zero]
-  rw [hsqrt, harg, rotationFactor, normalizedU, add_sub_cancel_right, mul_mul_mul_comm, hpow,
-    one_mul, ← mul_assoc, he, one_mul]
+  rw [hsqrt, harg, rotationFactor, normalizedU, add_sub_cancel_right]
+  linear_combination parabolicCylinderU a (x * Real.cos t + y * Real.sin t) *
+    (cexp (-(x * Real.cos t + y * Real.sin t) ^ 2 / 4) *
+      cexp ((x * Real.cos t + y * Real.sin t) ^ 2 / 4)) * hpow +
+    parabolicCylinderU a (x * Real.cos t + y * Real.sin t) * he
 
 /-! ### The addition theorem -/
 
@@ -158,13 +165,14 @@ theorem hasSum_parabolicCylinderU_rotational_addition_of_abs_le (a x : ℂ) (y :
     Real.cos_pos_of_mem_Ioo (abs_lt.1 (ht.trans_lt (by linarith [Real.pi_pos])))
   have hle : |-Real.tan t| ≤ 1 := by rw [abs_neg]; exact Real.abs_tan_le_one ht
   have hlt (h : |t| < π / 4) : |-Real.tan t| < 1 := by rw [abs_neg]; exact Real.abs_tan_lt_one h
+  have hre (h : a.re < -1 / 2) : (a + 1 / 2).re < 0 := by
+    simp only [add_re, div_ofNat_re, one_re]
+    linarith
   have h := (hasSum_ascPochhammer_mul_hermite_of_abs_le_one (a + 1 / 2) x y
     differentiable_normalizedU_left (differentiable_normalizedU _).continuous.continuousAt
-    normalizedU_eq_integral hle (hconv.imp hlt (Or.imp (Or.imp_right (And.imp_right fun h => ?_))
+    normalizedU_eq_integral hle (hconv.imp hlt (Or.imp (Or.imp_right (And.imp_right hre))
       fun ⟨n, hn⟩ => ⟨n, by rw [hn, sub_add_cancel]⟩))).mul_left (rotationFactor a x y t)
-  · simpa only [rotationFactor_mul_term, rotationFactor_mul_value a x y hcos] using h
-  · simp
-    linarith
+  simpa only [rotationFactor_mul_term, rotationFactor_mul_value a x y hcos] using h
 
 /-- **The rotational addition theorem** (DLMF 12.13.5, with the factor `(cos t)^{−a−½}`): for
 complex `a` and `x`, real `y` and `|t| < π/4`,
