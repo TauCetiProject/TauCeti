@@ -11,11 +11,15 @@ public import Mathlib.MeasureTheory.Group.Convolution
 public import Mathlib.Probability.Distributions.Gaussian.Multivariate
 public import TauCeti.Probability.Moments.Covariance.Basic
 public import TauCeti.Probability.Moments.CrossCovariance
+public import Mathlib.Analysis.CStarAlgebra.Matrix
+public import Mathlib.Analysis.InnerProductSpace.LinearMap
 
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Independence
 import Mathlib.Probability.Distributions.Gaussian.Fernique
 import Mathlib.Probability.Kernel.MeasurableLIntegral
 import TauCeti.MeasureTheory.Group.Convolution.Integrable
+import TauCeti.MeasureTheory.Function.RankOne
+import Mathlib.Analysis.InnerProductSpace.Adjoint
 
 /-!
 # The covariance matrix of a multivariate Gaussian
@@ -41,6 +45,8 @@ Kolmogorov extension.
 * `TauCeti.Probability.integral_norm_sub_sq_multivariateGaussian` and
   `TauCeti.Probability.lintegral_ofReal_norm_sub_sq_multivariateGaussian`: `E‖X - m‖² = tr S` for
   a positive-semidefinite covariance parameter `S`, as a Bochner and as a lower Lebesgue integral.
+* `TauCeti.Probability.integral_rankOne_sub_multivariateGaussian`: the integral of
+  `(x - m) ⊗ (x - m)` against `N(m, S)` is the operator of `S`.
 * `TauCeti.Probability.integral_norm_sq_conv_multivariateGaussian_smul_one`: along the heat flow
   `μ ∗ N(0, t • 1)` the second moment is `∫ ‖x‖² dμ + t d`.
 * `TauCeti.Probability.integrable_sub_mul_apply_of_memLp`: under a Gaussian law, a shifted
@@ -184,6 +190,32 @@ theorem integral_norm_sub_sq_multivariateGaussian [Fintype ι] [DecidableEq ι] 
   rw [TauCeti.integral_norm_sub_sq_eq_norm_integral_sub_sq_add_trace_covMatrix _
     IsGaussian.memLp_two_id m, integral_id_multivariateGaussian,
     covMatrix_multivariateGaussian m hS, sub_self, norm_zero, zero_pow two_ne_zero, zero_add]
+
+/-- The covariance operator of a multivariate Gaussian: the integral of the rank-one operator
+`(x - m) ⊗ (x - m)`, that is `w ↦ ⟪x - m, w⟫ • (x - m)`, against `N(m, S)` with `S` positive
+semidefinite is the operator of `S` on Euclidean space. -/
+theorem integral_rankOne_sub_multivariateGaussian [Fintype ι] [DecidableEq ι]
+    (m : EuclideanSpace ℝ ι) {S : Matrix ι ι ℝ} (hS : S.PosSemidef) :
+    ∫ x, InnerProductSpace.rankOne ℝ (x - m) (x - m) ∂multivariateGaussian m S =
+      Matrix.toEuclideanCLM (𝕜 := ℝ) S := by
+  open InnerProductSpace ContinuousLinearMap in
+  have hL2 : MemLp id 2 (multivariateGaussian m S) := IsGaussian.memLp_id _ 2 (by simp)
+  have hint : Integrable (fun x ↦ rankOne ℝ (x - m) (x - m)) (multivariateGaussian m S) :=
+    (aestronglyMeasurable_id.sub aestronglyMeasurable_const).integrable_rankOne_self_iff.2
+      ((hL2.sub (memLp_const m)).integrable_norm_pow two_ne_zero)
+  ext1 w
+  refine ext_inner_right ℝ fun v ↦ ?_
+  have hcov := covarianceBilin_apply hL2 w v
+  rw [covarianceBilin_multivariateGaussian hS, integral_id_multivariateGaussian'] at hcov
+  have hintw : Integrable (fun x ↦ rankOne ℝ (x - m) (x - m) w) (multivariateGaussian m S) :=
+    (ContinuousLinearMap.apply ℝ _ w).integrable_comp hint
+  rw [ContinuousLinearMap.integral_apply hint, real_inner_comm, ← integral_inner hintw]
+  simp only [rankOne_apply, inner_smul_right]
+  rw [← coe_coe, Matrix.coe_toEuclideanCLM_eq_toEuclideanLin]
+  simp_rw [real_inner_comm w]
+  rw [← hcov, ← hS.1.eq, Matrix.toEuclideanLin_conjTranspose_eq_adjoint,
+    LinearMap.adjoint_inner_left, hS.1.eq]
+  simp [EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
 
 /-- Along the heat flow the second moment grows linearly: for a probability measure `μ` with a
 finite second moment and `t ≥ 0`, the second moment of `μ ∗ N(0, t • 1)`, the law of `X + √t Z`

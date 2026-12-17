@@ -13,7 +13,6 @@ import TauCeti.Probability.Moments.Covariance.Basic
 import TauCeti.Analysis.InnerProductSpace.Positive.Integral
 import TauCeti.MeasureTheory.Function.RankOne
 import TauCeti.MeasureTheory.Function.EssSup.Basic
-import Mathlib.Probability.Distributions.Gaussian.Fernique
 import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.LinearAlgebra.Matrix.PosSemidef
 
@@ -746,28 +745,6 @@ theorem hasFDerivAt_denoiser [IsFiniteMeasure μ₀] (c s : ℝ) (y : EuclideanS
   field_simp
 
 /-! ### A Gaussian data law -/
-
-/-- The integral of `(x - m) ⊗ (x - m)` against `N(m, S)` is the operator of `S`. -/
-private theorem integral_rankOne_sub_multivariateGaussian (m : EuclideanSpace ℝ ι)
-    {S : Matrix ι ι ℝ} (hS : S.PosSemidef) :
-    ∫ x, rankOne ℝ (x - m) (x - m) ∂multivariateGaussian m S =
-      Matrix.toEuclideanCLM (𝕜 := ℝ) S := by
-  have hL2 : MemLp id 2 (multivariateGaussian m S) := IsGaussian.memLp_id _ 2 (by simp)
-  have hint : Integrable (fun x ↦ rankOne ℝ (x - m) (x - m)) (multivariateGaussian m S) :=
-    (aestronglyMeasurable_id.sub aestronglyMeasurable_const).integrable_rankOne_self_iff.2
-      ((hL2.sub (memLp_const m)).integrable_norm_pow two_ne_zero)
-  ext1 w
-  refine ext_inner_right ℝ fun v ↦ ?_
-  have hcov := covarianceBilin_apply hL2 w v
-  rw [covarianceBilin_multivariateGaussian hS, integral_id_multivariateGaussian'] at hcov
-  have hintw : Integrable (fun x ↦ rankOne ℝ (x - m) (x - m) w) (multivariateGaussian m S) :=
-    (ContinuousLinearMap.apply ℝ _ w).integrable_comp hint
-  rw [ContinuousLinearMap.integral_apply hint, real_inner_comm, ← integral_inner hintw]
-  simp only [rankOne_apply, inner_smul_right, Matrix.toEuclideanCLM_apply]
-  simp_rw [real_inner_comm w]
-  rw [← hcov, ← hS.1.eq, Matrix.toEuclideanLin_conjTranspose_eq_adjoint,
-    LinearMap.adjoint_inner_left, hS.1.eq]
-  simp [EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
 
 /-- **The denoiser of a Gaussian data law.** For `X ∼ N(m, S)` with `S` positive semidefinite and
 `s ≠ 0`, the posterior mean of `X` given `c • X + s • Z = y` is
