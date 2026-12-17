@@ -228,17 +228,25 @@ theorem lintegral_eNorm_sq_integral_cutoffMeasure_inner_mul_right (hψ : IsIdemp
       ψ g * ((ψ 1)⁻¹ * ((∫ y, ‖F y‖ ^ 2 ∂ν : ℝ) : ℂ)) := by
     simpa only [mul_one, inv_one, one_mul, div_eq_mul_inv, mul_assoc] using
       integral_cutoffMeasure_inner_mul_right_eq hc hF hFν hFc hψ hFb hFψ 1 g
-  simp_rw [hcoeff, eNorm_mul, mul_pow]
-  rw [lintegral_mul_const' _ _
-      (ENNReal.mul_ne_top (ENNReal.pow_ne_top eNorm_ne_top) (ENNReal.pow_ne_top eNorm_ne_top)),
-    ← hψ.memLp_two.ofReal_integral_norm_sq_eq_lintegral_enorm,
-    ← hψ.norm_apply_one_eq_integral_norm_sq,
-    ← hF2.ofReal_integral_norm_sq_eq_lintegral_enorm, ← mul_assoc,
-    ← ofReal_norm, ← ofReal_norm, norm_inv,
-    Complex.norm_of_nonneg (integral_nonneg fun _ => sq_nonneg _),
-    ← ENNReal.ofReal_pow (by positivity), ← ENNReal.ofReal_mul (by positivity)]
-  congr 2
-  field_simp [hψ1.ne']
+  set q : ℝ := ∫ y, ‖F y‖ ^ 2 ∂ν
+  have hq_nonneg : 0 ≤ q := integral_nonneg fun _ => sq_nonneg _
+  have hreal : ‖ψ 1‖ * (‖ψ 1‖⁻¹ * q) ^ 2 = ‖ψ 1‖⁻¹ * q ^ 2 := by
+    field_simp [hψ1.ne']
+  calc ∫⁻ g, ‖∫ y, ⟪F y, F (y * g)⟫_ℂ ∂ν‖ₑ ^ 2 ∂μ
+      = ∫⁻ g, ‖ψ g‖ₑ ^ 2 * (‖(ψ 1)⁻¹‖ₑ * ‖(q : ℂ)‖ₑ) ^ 2 ∂μ := by
+        simp_rw [hcoeff, eNorm_mul, mul_pow]
+    _ = (∫⁻ g, ‖ψ g‖ₑ ^ 2 ∂μ) * (‖(ψ 1)⁻¹‖ₑ * ‖(q : ℂ)‖ₑ) ^ 2 :=
+        lintegral_mul_const' _ _ (ENNReal.pow_ne_top (ENNReal.mul_ne_top eNorm_ne_top eNorm_ne_top))
+    _ = ENNReal.ofReal ‖ψ 1‖ * ENNReal.ofReal ((‖ψ 1‖⁻¹ * q) ^ 2) := by
+        rw [← hψ.memLp_two.ofReal_integral_norm_sq_eq_lintegral_enorm,
+          ← hψ.norm_apply_one_eq_integral_norm_sq, ← ofReal_norm, ← ofReal_norm,
+          norm_inv, Complex.norm_of_nonneg hq_nonneg,
+          ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_pow (by positivity)]
+    _ = ENNReal.ofReal (‖ψ 1‖⁻¹ * q ^ 2) := by
+        rw [← ENNReal.ofReal_mul hψ1.le, hreal]
+    _ = ENNReal.ofReal ‖ψ 1‖⁻¹ * (∫⁻ y, ‖F y‖ₑ ^ 2 ∂ν) ^ 2 := by
+        rw [ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_pow hq_nonneg,
+          hF2.ofReal_integral_norm_sq_eq_lintegral_enorm]
 
 omit [IsLocallyFiniteMeasure μ] [μ.InnerRegularCompactLTTop] in
 /-- For `w a` in `L²(ν)` representing `F (· * a)` with `⟪w a, w b⟫ = ψ (a⁻¹ * b) / ψ 1 * q`, the

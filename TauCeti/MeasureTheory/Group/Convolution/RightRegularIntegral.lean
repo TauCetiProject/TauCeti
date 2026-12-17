@@ -8,13 +8,11 @@ module
 public import Mathlib.MeasureTheory.Group.Measure
 public import Mathlib.MeasureTheory.Integral.Bochner.Basic
 public import Mathlib.Topology.ContinuousMap.Bounded.Normed
-import Mathlib.MeasureTheory.Function.Holder
 import Mathlib.MeasureTheory.Function.LpSpace.DomAct.Continuous
 import Mathlib.MeasureTheory.Function.StronglyMeasurable.Lp
 import Mathlib.MeasureTheory.Group.Integral
 import Mathlib.MeasureTheory.Integral.Prod
-import TauCeti.MeasureTheory.Function.Holder
-import TauCeti.MeasureTheory.Function.Lp.Norm
+import TauCeti.MeasureTheory.Function.Lp.Integral.Basic
 import TauCeti.MeasureTheory.Group.Integral
 import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
@@ -299,32 +297,16 @@ theorem continuous_integral_smul_apply_mul [IsLocallyFiniteMeasure μ]
     (he : Integrable e μ) (hF : MemLp F ∞ μ) :
     Continuous fun g => ∫ t, e t • F (g * t) ∂μ := by
   have : Fact ((1 : ℝ≥0∞) ≠ ∞) := ⟨ENNReal.one_ne_top⟩
-  have hfbdd : ∀ᵐ u ∂μ, ‖F u‖ ≤ lpNorm F ∞ μ := ae_le_lpNorm_exponent_top hF
-  have hk_int (k : Lp 𝕜 1 μ) : Integrable (fun u => k u • F u) μ :=
-    (L1.integrable_coeFn k).smul_of_top_left hF
-  let L : Lp 𝕜 1 μ → E := fun k => ∫ u, k u • F u ∂μ
-  have hL_lip : LipschitzWith (Real.toNNReal (lpNorm F ∞ μ)) L := by
-    refine LipschitzWith.of_dist_le' fun k₁ k₂ => ?_
-    dsimp only [L]
-    rw [dist_eq_norm, dist_eq_norm, ← integral_sub (hk_int k₁) (hk_int k₂)]
-    have hnorm : ‖∫ u, (k₁ u • F u - k₂ u • F u) ∂μ‖ ≤
-        (∫ u, ‖(k₁ - k₂) u‖ ∂μ) * lpNorm F ∞ μ := by
-      have hsub : ∀ᵐ u ∂μ, k₁ u • F u - k₂ u • F u = (k₁ - k₂) u • F u :=
-        (Lp.coeFn_sub k₁ k₂).mono fun u hu => by rw [hu, Pi.sub_apply, sub_smul]
-      rw [integral_congr_ae hsub]
-      exact norm_integral_smul_le (L1.integrable_coeFn (k₁ - k₂)) hfbdd
-    exact hnorm.trans_eq <| by rw [← L1.norm_eq_integral_norm, mul_comm]
   have hF_eq : (fun g => ∫ t, e t • F (g * t) ∂μ) =
-      fun g => L (DomMulAct.mk g⁻¹ • he.toL1 e) := by
+      fun g => ∫ u, (DomMulAct.mk g⁻¹ • he.toL1 e) u • F u ∂μ := by
     ext g
-    dsimp only [L]
     rw [← integral_mul_left_eq_self (fun t => e t • F (g * t)) g⁻¹]
     refine integral_congr_ae ?_
     filter_upwards [DomMulAct.smul_Lp_ae_eq (DomMulAct.mk g⁻¹) (he.toL1 e),
       (measurePreserving_mul_left μ g⁻¹).quasiMeasurePreserving.ae he.coeFn_toL1] with u hu₁ hu₂
     rw [mul_inv_cancel_left, hu₁, Equiv.symm_apply_apply, smul_eq_mul, hu₂]
   rw [hF_eq]
-  exact hL_lip.continuous.comp (continuous_smul.comp
+  exact hF.lipschitzWith_integral_L1_smul.continuous.comp (continuous_smul.comp
     ((DomMulAct.continuous_mk.comp continuous_inv).prodMk (continuous_const (y := he.toL1 e))))
 
 variable [MeasurableMul₂ G] [SFinite μ]

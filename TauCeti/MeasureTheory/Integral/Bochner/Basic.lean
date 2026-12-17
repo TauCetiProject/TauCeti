@@ -249,12 +249,16 @@ theorem MeasureTheory.norm_integral_smul_le_of_support_subset {α 𝕜 E : Type*
 /-- The integral of `e • f`, for an integrable scalar function `e` and an almost-everywhere bounded
 vector function `f`, has norm at most `(∫ ‖e‖) * C`. -/
 theorem MeasureTheory.norm_integral_smul_le {α 𝕜 E : Type*}
-    [NormedAddCommGroup 𝕜] [NormedAddCommGroup E] [SMulZeroClass 𝕜 E] [IsBoundedSMul 𝕜 E]
+    [SeminormedAddGroup 𝕜] [NormedAddCommGroup E] [SMulZeroClass 𝕜 E] [IsBoundedSMul 𝕜 E]
     [NormedSpace ℝ E] [MeasurableSpace α] {μ : Measure α} {e : α → 𝕜} {f : α → E} {C : ℝ}
     (he : Integrable e μ) (hf : ∀ᵐ x ∂μ, ‖f x‖ ≤ C) :
     ‖∫ x, e x • f x ∂μ‖ ≤ (∫ x, ‖e x‖ ∂μ) * C := by
+  have he_norm : Integrable (fun x => ‖e x‖) μ :=
+    ⟨continuous_norm.comp_aestronglyMeasurable he.aestronglyMeasurable,
+      by simpa only [HasFiniteIntegral, Real.eNorm_eq_ofReal (norm_nonneg _),
+        ofReal_norm] using he.2⟩
   rw [← integral_mul_const]
-  exact norm_integral_le_of_norm_le (he.norm.mul_const _)
+  exact norm_integral_le_of_norm_le (he_norm.mul_const _)
     (hf.mono fun x hx => (norm_smul_le _ _).trans (mul_le_mul_of_nonneg_left hx (norm_nonneg _)))
 
 namespace MeasureTheory
