@@ -9,7 +9,6 @@ public import TauCeti.Combinatorics.Matroid.Rank.ENat
 public import TauCeti.Geometry.Toric.Algebraic.Lattice.ModConstants
 public import TauCeti.Geometry.Toric.Algebraic.Regular
 import Mathlib.Order.Interval.Set.Nat
-import TauCeti.Geometry.Convex.Cone.Basic
 import TauCeti.Geometry.Convex.Cone.Face.Exposed
 import TauCeti.Geometry.Toric.Algebraic.Ray.Face
 import TauCeti.LinearAlgebra.Basis.ChainIndicator
@@ -209,22 +208,6 @@ theorem IsOrderFilterPair.isRegularCone [M.Finite] (h : M.IsOrderFilterPair P I 
   exact isRegularCone_hull_image_basis
     (@isIntegralLattice_intCastModConstants M.E M.ground_finite) b _
 
-/-- In finite rank, distinct flats of a compatible flag have distinct natural ranks. -/
-theorem IsOrderFilterPair.injOn_toNat_eRk [M.RankFinite] (h : M.IsOrderFilterPair P I C)
-    (hP : M.IsFlatOrderFilter P) : InjOn (fun F ↦ (M.eRk F).toNat) C := by
-  refine h.chain.injOn_of_strictMonoOn ?_
-  intro F hF G hG hFG
-  have hr (X) := ENat.natCast_toNat (M.isRkFinite_set X).eRk_lt_top.ne
-  rw [← Nat.cast_lt (α := ℕ∞), hr, hr]
-  exact (hP.isFlat (h.subset hF)).eRk_lt_of_ssubset (M.isRkFinite_set _) hFG
-    (h.subset_ground_of_mem hP hG)
-
-/-- In a matroid of finite rank, the flag of any compatible pair is finite. -/
-theorem IsOrderFilterPair.finite_flag [M.RankFinite] (h : M.IsOrderFilterPair P I C)
-    (hP : M.IsFlatOrderFilter P) : C.Finite :=
-  Set.Finite.of_injOn (fun F _ ↦ M.toNat_eRk_le_toNat_eRank F) (h.injOn_toNat_eRk hP)
-    (finite_Iic M.eRank.toNat)
-
 /-- A compatible cone has one dimension per element and one per flag flat. -/
 theorem IsOrderFilterPair.finrank_span_flagCone [M.Finite] (h : M.IsOrderFilterPair P I C)
     (hP : M.IsFlatOrderFilter P) :
@@ -232,7 +215,7 @@ theorem IsOrderFilterPair.finrank_span_flagCone [M.Finite] (h : M.IsOrderFilterP
       I.ncard + C.ncard := by
   classical
   let := (M.ground_finite.subset h.subset_ground).fintype
-  let := (h.finite_flag hP).fintype
+  let := (h.chain.finite_of_isFlat fun _ hF ↦ hP.isFlat (h.subset hF)).fintype
   obtain ⟨_, b, r, -, -, he⟩ := h.exists_basis hP
   have hi := @isIntegralLattice_intCastModConstants M.E M.ground_finite
   have hl : LinearIndependent ℝ (intCastModConstants M.E ∘ b ∘ r) :=
@@ -460,7 +443,8 @@ noncomputable def orderFilterFan (M : Matroid α) [M.Finite] (hP : M.IsFlatOrder
     exact ⟨J, D, h.mono hP hJ hD, rfl⟩
   inf_isFaceOf_left := by
     rintro _ _ ⟨I, C, h, rfl⟩ ⟨J, D, k, rfl⟩
-    exact h.inf_isFaceOf_left k hP (k.finite_flag hP)
+    exact h.inf_isFaceOf_left k hP
+      (k.chain.finite_of_isFlat fun _ hF ↦ hP.isFlat (k.subset hF))
 
 /-- The cones of the order-filter fan are exactly the compatible flag cones. -/
 @[simp]
@@ -504,15 +488,13 @@ omit [M.Finite] in
 loopless matroid, including in rank one. -/
 theorem IsFlatOrderFilter.isReducedOrderFilterPair_empty [M.Nonempty] [M.Loopless]
     (hP : M.IsFlatOrderFilter P) : M.IsReducedOrderFilterPair P ∅ ∅ := by
-  obtain ⟨i, hi⟩ := M.ground_nonempty
   refine ⟨⟨by simp, empty_subset _, fun _ _ ↦ empty_subset _, ?_⟩, ?_⟩
   · rw [closure_empty, loops_eq_empty, mem_insert_iff]
     exact not_or.mpr ⟨M.ground_nonempty.ne_empty.symm, fun h ↦ (hP.nonempty h).ne_empty rfl⟩
   · intro F hF
     obtain rfl : F = M.E := by simpa using hF
-    rw [encard_empty]
-    exact lt_of_lt_of_le (by simp [M.eRk_singleton_eq hi])
-      (M.eRk_mono (singleton_subset_iff.mpr hi))
+    rw [encard_empty, eRk_ground]
+    exact zero_lt_one.trans_le M.one_le_eRank
 
 /-- The reduced order-filter fan, as a subfan of the order-filter fan. -/
 noncomputable def reducedOrderFilterFan (M : Matroid α) [M.Finite] (hP : M.IsFlatOrderFilter P) :
@@ -597,7 +579,7 @@ theorem IsReducedOrderFilterPair.exists_mem_eRk_eq_of_maximal
     (h : M.IsReducedOrderFilterPair P I C) (hP : M.IsFlatOrderFilter P)
     (hm : Maximal (· ∈ (M.reducedOrderFilterFan hP).cones) (M.flagCone I C))
     {n : ℕ∞} (hi : I.encard < n) (hn : n < M.eRank) : ∃ F ∈ C, M.eRk F = n := by
-  have hfin := h.finite_flag hP
+  have hfin := h.chain.finite_of_isFlat fun _ hF ↦ hP.isFlat (h.subset hF)
   obtain ⟨F, hf, hIF, he, hc⟩ := h.exists_comparable_flat hP hfin hi.le hn
   by_cases hFP : F ∈ P
   · -- Insert the interpolated flat in the flag.
@@ -640,7 +622,7 @@ theorem IsReducedOrderFilterPair.bijOn_toNat_eRk_of_maximal
     (hm : Maximal (· ∈ (M.reducedOrderFilterFan hP).cones) (M.flagCone I C)) :
     BijOn (fun F ↦ (M.eRk F).toNat) C (Ioo I.ncard M.eRank.toNat) := by
   have hr (F) := ENat.natCast_toNat (M.isRkFinite_set F).eRk_lt_top.ne
-  refine ⟨?_, h.injOn_toNat_eRk hP, ?_⟩
+  refine ⟨?_, h.chain.injOn_toNat_eRk (fun _ hF ↦ hP.isFlat (h.subset hF)), ?_⟩
   · intro F hF
     have hf := hP.isFlat (h.subset hF)
     have hs := hf.subset_ground.ssubset_of_ne (hP.ne_ground (h.subset hF))

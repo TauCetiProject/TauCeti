@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Combinatorics.Matroid.Rank.ENat
+public import TauCeti.Order.Chain
 
 /-!
 # Ranks of flats and natural-number truncations of the rank function
@@ -15,7 +16,8 @@ rank-generating invariants of finite matroids such as the Tutte polynomial, and 
 independent and the spanning sets through it.
 
 It also gives rank interpolation inside a flat and strict increase of rank above a
-finite-rank flat, used to count the members of saturated flags.
+finite-rank flat. In a matroid of finite rank, the natural-number rank is injective
+on each chain of flats, so every such chain is finite.
 
 ## Main declarations
 
@@ -108,3 +110,20 @@ theorem IsFlat.eRk_lt_of_ssubset (hF : M.IsFlat F) (hfin : M.IsRkFinite F)
   exact hFX.not_subset ((M.subset_closure X hX).trans_eq (he.symm.trans hF.closure))
 
 end Matroid
+
+variable {α : Type*} {M : Matroid α} [M.RankFinite] {C : Set (Set α)}
+
+/-- In finite rank, distinct flats in a chain have distinct natural-number ranks. -/
+theorem IsChain.injOn_toNat_eRk (hC : IsChain (· ⊆ ·) C) (hflat : ∀ F ∈ C, M.IsFlat F) :
+    Set.InjOn (fun F ↦ (M.eRk F).toNat) C := by
+  refine hC.injOn_of_strictMonoOn ?_
+  intro F hF G hG hFG
+  have hr (X) := ENat.natCast_toNat (M.isRkFinite_set X).eRk_lt_top.ne
+  rw [← Nat.cast_lt (α := ℕ∞), hr, hr]
+  exact (hflat F hF).eRk_lt_of_ssubset (M.isRkFinite_set _) hFG (hflat G hG).subset_ground
+
+/-- Every chain of flats of a finite-rank matroid is finite. -/
+theorem IsChain.finite_of_isFlat (hC : IsChain (· ⊆ ·) C) (hflat : ∀ F ∈ C, M.IsFlat F) :
+    C.Finite :=
+  Set.Finite.of_injOn (fun F _ ↦ M.toNat_eRk_le_toNat_eRank F) (hC.injOn_toNat_eRk hflat)
+    (Set.finite_Iic_nat M.eRank.toNat)
