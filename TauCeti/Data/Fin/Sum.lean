@@ -327,8 +327,8 @@ theorem _root_.Fin.finSumFinEquiv_inr_ne_inl {m n : ℕ} (i : Fin n) (j : Fin m)
     finSumFinEquiv (Sum.inr i) ≠ finSumFinEquiv (Sum.inl j) :=
   finSumFinEquiv.injective.ne Sum.inr_ne_inl
 
-/-- Exchanging two equal blocks twice returns each index to its original position. -/
-@[simp] theorem finAddFlip_finAddFlip {m : ℕ} (i : Fin (m + m)) :
+/-- Exchanging two blocks twice returns each index to its original position. -/
+@[simp] theorem finAddFlip_finAddFlip {m n : ℕ} (i : Fin (m + n)) :
     finAddFlip (finAddFlip i) = i := by
   refine Fin.addCases ?_ ?_ i <;> intro j <;>
     simp only [finAddFlip_apply_castAdd, finAddFlip_apply_natAdd]
