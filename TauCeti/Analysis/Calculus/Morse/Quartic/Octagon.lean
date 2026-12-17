@@ -94,6 +94,7 @@ the lines `|a₀| + |a₁| = 3 / 2`. It is an octagon, with the four original si
 four truncation edges. -/
 def truncatedSquare : Set (Fin 2 → ℝ) := {a | |a 0| ≤ 1 ∧ |a 1| ≤ 1 ∧ |a 0| + |a 1| ≤ 3 / 2}
 
+@[simp]
 theorem mem_truncatedSquare_iff {a : Fin 2 → ℝ} :
     a ∈ truncatedSquare ↔ |a 0| ≤ 1 ∧ |a 1| ≤ 1 ∧ |a 0| + |a 1| ≤ 3 / 2 :=
   Iff.rfl
@@ -113,10 +114,7 @@ private theorem share_bot (c : ℝ) : share ⊥ c = 1 := by
 
 private theorem share_coe (t : ℝ) {c : ℝ} (hc : 0 ≤ c) :
     share t c = (1 + Real.exp t ^ 2 * c)⁻¹ := by
-  rw [share, EReal.exp_coe, ← ENNReal.ofReal_pow (Real.exp_pos t).le,
-    ← ENNReal.ofReal_mul (by positivity), ← ENNReal.ofReal_one,
-    ← ENNReal.ofReal_add zero_le_one (by positivity), ← ENNReal.ofReal_inv_of_pos (by positivity),
-    ENNReal.toReal_ofReal (by positivity)]
+  simp [share, ENNReal.toReal_add, ENNReal.mul_eq_top, ENNReal.toReal_ofReal hc, Real.exp_nonneg]
 
 private theorem share_mem_Icc (d : EReal) (c : ℝ) : share d c ∈ Icc 0 1 :=
   ⟨ENNReal.toReal_nonneg, (ENNReal.toReal_mono ENNReal.one_ne_top
@@ -237,18 +235,30 @@ theorem quarticCellWeight_one_eq_zero_iff {x : (Fin 2 → ℝ) × (Fin 2 → Fin
   rw [quarticCellWeight_one, sub_eq_zero, eq_comm, quarticCellWeight_zero_eq_share,
     share_eq_one_iff (weightFactor_pos x.1)]
 
-/-- The coordinates of a point of the compactified cell lie in `[-1, 1]`. -/
-private theorem abs_le_one_of_mem {x : (Fin 2 → ℝ) × (Fin 2 → Fin 2 → EReal)}
-    (hx : x ∈ quarticCompactifiedCell (Fin 2)) (k : Fin 2) : |x.1 k| ≤ 1 :=
-  have hy := mem_Icc_of_mem_quarticCompactifiedCell (y := x.1) (D := x.2) hx
-  abs_le.2 ⟨hy.1 k, hy.2 k⟩
+/-- Where `|y₀| = 1` and `|y₁| ≠ 1`, the entry `D 0 1` of a point of the compactified cell is
+`⊤`. -/
+private theorem apply_zero_one_eq_top_of_mem {x : (Fin 2 → ℝ) × (Fin 2 → Fin 2 → EReal)}
+    (hx : x ∈ quarticCompactifiedCell (Fin 2)) (h₀ : |x.1 0| = 1) (h₁ : |x.1 1| ≠ 1) :
+    x.2 0 1 = ⊤ := by
+  rw [apply_eq_quarticCellTimeEReal_sub_of_mem_quarticCompactifiedCell hx (.inr h₁),
+    quarticCellTimeEReal_of_abs_eq_one h₀, quarticCellTimeEReal_of_abs_ne_one h₁,
+    EReal.top_sub_coe]
 
-/-- In the open interval, `e^{2 ψ(x)} = 1 / (1 - x²)` for the arrival time `ψ`. -/
-private theorem exp_quarticCellTime_sq {x : ℝ} (hx : |x| < 1) :
-    Real.exp (quarticCellTime x) ^ 2 = (1 - x ^ 2)⁻¹ := by
-  have h : 0 < 1 - x ^ 2 := by nlinarith [abs_nonneg x, sq_abs x]
-  rw [← Real.exp_natCast_mul, quarticCellTime_apply, Nat.cast_ofNat, mul_div_cancel₀ _ two_ne_zero,
-    Real.exp_neg, Real.exp_log h]
+/-- Where `|y₀| ≠ 1` and `|y₁| = 1`, the entry `D 0 1` of a point of the compactified cell is
+`⊥`. -/
+private theorem apply_zero_one_eq_bot_of_mem {x : (Fin 2 → ℝ) × (Fin 2 → Fin 2 → EReal)}
+    (hx : x ∈ quarticCompactifiedCell (Fin 2)) (h₀ : |x.1 0| ≠ 1) (h₁ : |x.1 1| = 1) :
+    x.2 0 1 = ⊥ := by
+  rw [apply_eq_quarticCellTimeEReal_sub_of_mem_quarticCompactifiedCell hx (.inl h₀),
+    quarticCellTimeEReal_of_abs_eq_one h₁, EReal.sub_top]
+
+/-- Where `|y₀| ≠ 1` and `|y₁| ≠ 1`, the entry `D 0 1` of a point of the compactified cell is the
+difference `ψ(y₀) - ψ(y₁)` of the arrival times. -/
+private theorem apply_zero_one_eq_coe_of_mem {x : (Fin 2 → ℝ) × (Fin 2 → Fin 2 → EReal)}
+    (hx : x ∈ quarticCompactifiedCell (Fin 2)) (h₀ : |x.1 0| ≠ 1) (h₁ : |x.1 1| ≠ 1) :
+    x.2 0 1 = ((quarticCellTime (x.1 0) - quarticCellTime (x.1 1) : ℝ) : EReal) := by
+  rw [apply_eq_quarticCellTimeEReal_sub_of_mem_quarticCompactifiedCell hx (.inl h₀),
+    quarticCellTimeEReal_of_abs_ne_one h₀, quarticCellTimeEReal_of_abs_ne_one h₁, EReal.coe_sub]
 
 /-- The first vertex weight of a point of the open cell. -/
 private theorem one_sub_abs_eq_quarticCellWeight_zero_mul_of_lt
@@ -257,10 +267,8 @@ private theorem one_sub_abs_eq_quarticCellWeight_zero_mul_of_lt
     1 - |x.1 0| = quarticCellWeight x 0 * (2 - (|x.1 0| + |x.1 1|)) := by
   obtain ⟨y, D⟩ := x
   dsimp only at h₀ h₁ ⊢
-  have hD : D 0 1 = ((quarticCellTime (y 0) - quarticCellTime (y 1) : ℝ) : EReal) := by
-    rw [apply_eq_quarticCellTimeEReal_sub_of_mem_quarticCompactifiedCell hx (.inl h₀.ne),
-      quarticCellTimeEReal_of_abs_ne_one h₀.ne, quarticCellTimeEReal_of_abs_ne_one h₁.ne,
-      EReal.coe_sub]
+  have hD : D 0 1 = ((quarticCellTime (y 0) - quarticCellTime (y 1) : ℝ) : EReal) :=
+    apply_zero_one_eq_coe_of_mem hx h₀.ne h₁.ne
   rw [quarticCellWeight_zero_eq_share]
   dsimp only
   rw [hD, share_coe _ (weightFactor_pos y).le, Real.exp_sub,
@@ -281,8 +289,8 @@ compactified cell, `1 - |yᵢ| = wᵢ (2 - |y₀| - |y₁|)`. -/
 theorem one_sub_abs_eq_quarticCellWeight_mul {x : (Fin 2 → ℝ) × (Fin 2 → Fin 2 → EReal)}
     (hx : x ∈ quarticCompactifiedCell (Fin 2)) (k : Fin 2) :
     1 - |x.1 k| = quarticCellWeight x k * (2 - (|x.1 0| + |x.1 1|)) := by
-  have h₀ := abs_le_one_of_mem hx 0
-  have h₁ := abs_le_one_of_mem hx 1
+  have h₀ := abs_le_one_of_mem_quarticCompactifiedCell hx 0
+  have h₁ := abs_le_one_of_mem_quarticCompactifiedCell hx 1
   suffices h : 1 - |x.1 0| = quarticCellWeight x 0 * (2 - (|x.1 0| + |x.1 1|)) by
     fin_cases k
     · exact h
@@ -290,16 +298,10 @@ theorem one_sub_abs_eq_quarticCellWeight_mul {x : (Fin 2 → ℝ) × (Fin 2 → 
       linarith
   rcases h₀.lt_or_eq with h₀ | h₀ <;> rcases h₁.lt_or_eq with h₁ | h₁
   · exact one_sub_abs_eq_quarticCellWeight_zero_mul_of_lt hx h₀ h₁
-  · have hD : x.2 0 1 = ⊥ := by
-      rw [apply_eq_quarticCellTimeEReal_sub_of_mem_quarticCompactifiedCell hx (.inl h₀.ne),
-        quarticCellTimeEReal_of_abs_eq_one h₁, EReal.sub_top]
-    rw [quarticCellWeight_zero_eq_share, hD, share_bot, h₁]
+  · rw [quarticCellWeight_zero_eq_share, apply_zero_one_eq_bot_of_mem hx h₀.ne h₁, share_bot, h₁]
     ring
-  · have hD : x.2 0 1 = ⊤ := by
-      rw [apply_eq_quarticCellTimeEReal_sub_of_mem_quarticCompactifiedCell hx (.inr h₁.ne),
-        quarticCellTimeEReal_of_abs_eq_one h₀, quarticCellTimeEReal_of_abs_ne_one h₁.ne,
-        EReal.top_sub_coe]
-    rw [quarticCellWeight_zero_eq_share, hD, share_top (weightFactor_pos _), h₀]
+  · rw [quarticCellWeight_zero_eq_share, apply_zero_one_eq_top_of_mem hx h₀ h₁.ne,
+      share_top (weightFactor_pos _), h₀]
     ring
   · rw [h₀, h₁]
     ring
@@ -368,8 +370,8 @@ private theorem abs_and_sign_sub_mul_clamp {t w m : ℝ} (hw₁ : w ≤ 1)
 private theorem max_eq_zero_or_lt_abs {x : (Fin 2 → ℝ) × (Fin 2 → Fin 2 → EReal)}
     (hx : x ∈ quarticCompactifiedCell (Fin 2)) (k : Fin 2) :
     max 0 ((|x.1 0| + |x.1 1| - 1) / 2) = 0 ∨ max 0 ((|x.1 0| + |x.1 1| - 1) / 2) < |x.1 k| := by
-  have h₀ := abs_le_one_of_mem hx 0
-  have h₁ := abs_le_one_of_mem hx 1
+  have h₀ := abs_le_one_of_mem_quarticCompactifiedCell hx 0
+  have h₁ := abs_le_one_of_mem_quarticCompactifiedCell hx 1
   rcases le_or_gt ((|x.1 0| + |x.1 1| - 1) / 2) 0 with h | h
   · exact .inl (max_eq_left h)
   · right
@@ -415,19 +417,32 @@ theorem abs_add_abs_quarticOctagonMap {x : (Fin 2 → ℝ) × (Fin 2 → Fin 2 �
   · rw [max_eq_right h, min_eq_right (by linarith)]
     ring
 
+/-- The positive distance `2 - s + max 0 ((s - 1) / 2) ≥ 1 / 2` of the octagon map, where
+`s = |y₀| + |y₁| ≤ 2`. -/
+private theorem one_half_le_two_sub_add_max {x : (Fin 2 → ℝ) × (Fin 2 → Fin 2 → EReal)}
+    (hx : x ∈ quarticCompactifiedCell (Fin 2)) :
+    1 / 2 ≤ 2 - (|x.1 0| + |x.1 1|) + max 0 ((|x.1 0| + |x.1 1| - 1) / 2) := by
+  have h₀ := abs_le_one_of_mem_quarticCompactifiedCell hx 0
+  have h₁ := abs_le_one_of_mem_quarticCompactifiedCell hx 1
+  rcases le_total ((|x.1 0| + |x.1 1| - 1) / 2) 0 with h | h
+  · rw [max_eq_left h]
+    linarith
+  · rw [max_eq_right h]
+    linarith
+
 /-- The octagon map sends the compactified cell into the truncated square. -/
 theorem quarticOctagonMap_mem_truncatedSquare {x : (Fin 2 → ℝ) × (Fin 2 → Fin 2 → EReal)}
     (hx : x ∈ quarticCompactifiedCell (Fin 2)) : quarticOctagonMap x ∈ truncatedSquare := by
   have hρ : 0 ≤ 2 - (|x.1 0| + |x.1 1|) + max 0 ((|x.1 0| + |x.1 1| - 1) / 2) := by
-    linarith [abs_le_one_of_mem hx 0, abs_le_one_of_mem hx 1, le_max_left 0
-      ((|x.1 0| + |x.1 1| - 1) / 2)]
+    linarith [one_half_le_two_sub_add_max hx]
   refine ⟨?_, ?_, ?_⟩
   · rw [abs_quarticOctagonMap hx 0]
     linarith [mul_nonneg (quarticCellWeight_mem_Icc x 0).1 hρ]
   · rw [abs_quarticOctagonMap hx 1]
     linarith [mul_nonneg (quarticCellWeight_mem_Icc x 1).1 hρ]
   · rw [abs_add_abs_quarticOctagonMap hx]
-    exact (min_le_right _ _).trans (by linarith [abs_le_one_of_mem hx 0, abs_le_one_of_mem hx 1])
+    exact (min_le_right _ _).trans (by linarith [abs_le_one_of_mem_quarticCompactifiedCell hx 0,
+      abs_le_one_of_mem_quarticCompactifiedCell hx 1])
 
 /-! ### Injectivity -/
 
@@ -454,6 +469,19 @@ private theorem subsingleton_of_not_and {y : Fin 2 → ℝ} (h : ¬(|y 0| = 1 �
   · exact (h ⟨hj, hi⟩).elim
   · rfl
 
+/-- Over a vertex of the square, exactly the two coordinates are at `±1`. -/
+private theorem abs_eq_one_iff_of_vertex {y : Fin 2 → ℝ} (hv : |y 0| = 1 ∧ |y 1| = 1)
+    (k : Fin 2) : |y k| = 1 ↔ k = 0 ∨ k = 1 := by
+  fin_cases k <;> simp [hv.1, hv.2]
+
+/-- Over a vertex of the square, the first vertex weight reads the entry `D 0 1` of the fibre. -/
+private theorem quarticCellWeight_zero_eq_share_one_of_vertex {y : Fin 2 → ℝ}
+    (hv : |y 0| = 1 ∧ |y 1| = 1) (D : Fin 2 → Fin 2 → EReal) :
+    quarticCellWeight (y, D) 0 = share (D 0 1) 1 := by
+  rw [quarticCellWeight_zero_eq_share]
+  dsimp only
+  rw [weightFactor, hv.1, hv.2, div_self (by norm_num)]
+
 /-- Points of the compactified cell with the same octagon image have the same coordinates. -/
 private theorem fst_eq_of_quarticOctagonMap_eq {x x' : (Fin 2 → ℝ) × (Fin 2 → Fin 2 → EReal)}
     (hx : x ∈ quarticCompactifiedCell (Fin 2)) (hx' : x' ∈ quarticCompactifiedCell (Fin 2))
@@ -463,11 +491,7 @@ private theorem fst_eq_of_quarticOctagonMap_eq {x x' : (Fin 2 → ℝ) × (Fin 2
     eq_of_min_eq ((abs_add_abs_quarticOctagonMap hx).symm.trans
       (h ▸ abs_add_abs_quarticOctagonMap hx'))
   have hρ : 0 < 2 - (|x.1 0| + |x.1 1|) + max 0 ((|x.1 0| + |x.1 1| - 1) / 2) := by
-    rcases le_total ((|x.1 0| + |x.1 1| - 1) / 2) 0 with hm | hm
-    · rw [max_eq_left hm]
-      linarith
-    · rw [max_eq_right hm]
-      linarith [abs_le_one_of_mem hx 0, abs_le_one_of_mem hx 1]
+    linarith [one_half_le_two_sub_add_max hx]
   have hw : quarticCellWeight x 0 = quarticCellWeight x' 0 := by
     have h₀ := (abs_quarticOctagonMap hx 0).symm.trans (h ▸ abs_quarticOctagonMap hx' 0)
     rw [← hs] at h₀
@@ -499,15 +523,13 @@ theorem injOn_quarticOctagonMap : InjOn quarticOctagonMap (quarticCompactifiedCe
   dsimp only
   by_cases hv : |y 0| = 1 ∧ |y 1| = 1
   · -- Over a vertex the vertex weight reads the entry `D 0 1` of the fibre.
-    have hA (k : Fin 2) : |y k| = 1 ↔ k = 0 ∨ k = 1 := by
-      fin_cases k <;> simp [hv.1, hv.2]
-    have hc : weightFactor y = 1 := by
-      rw [weightFactor, hv.1, hv.2, div_self (by norm_num)]
     have hD : D 0 1 = D' 0 1 := by
-      rw [quarticCellWeight_zero_eq_share, quarticCellWeight_zero_eq_share] at hw
-      exact share_one_injective (by simpa only [hc] using hw)
+      rw [quarticCellWeight_zero_eq_share_one_of_vertex hv,
+        quarticCellWeight_zero_eq_share_one_of_vertex hv] at hw
+      exact share_one_injective hw
     have := (quarticCompactifiedCellFiberHomeomorphEReal hy (i := 0) (j := 1) (by decide)
-      hA).injective (a₁ := ⟨D, hx⟩) (a₂ := ⟨D', hx'⟩) (by simpa using hD)
+      (abs_eq_one_iff_of_vertex hv)).injective (a₁ := ⟨D, hx⟩) (a₂ := ⟨D', hx'⟩)
+      (by simpa using hD)
     exact congrArg Subtype.val this
   · have := subsingleton_of_not_and hv
     exact (existsUnique_mem_quarticCompactifiedCell hy this).unique hx hx'
@@ -522,8 +544,7 @@ private theorem exists_mem_quarticCompactifiedCell_quarticCellWeight_eq {y : Fin
     ∃ D, (y, D) ∈ quarticCompactifiedCell (Fin 2) ∧ quarticCellWeight (y, D) 0 = w := by
   by_cases hv : |y 0| = 1 ∧ |y 1| = 1
   · -- Over a vertex, choose the entry `D 0 1` by the intermediate value theorem.
-    have hA (k : Fin 2) : |y k| = 1 ↔ k = 0 ∨ k = 1 := by
-      fin_cases k <;> simp [hv.1, hv.2]
+    have hA := abs_eq_one_iff_of_vertex hv
     have hcont : Continuous fun d : EReal ↦ share d 1 :=
       continuous_iff_continuousAt.2 fun d ↦
         (continuousAt_share (p := (d, 1)) one_pos).comp (f := fun d : EReal ↦ (d, (1 : ℝ)))
@@ -532,19 +553,16 @@ private theorem exists_mem_quarticCompactifiedCell_quarticCellWeight_eq {y : Fin
       (by rwa [share_top one_pos, share_bot])
     set e := quarticCompactifiedCellFiberHomeomorphEReal hy (i := 0) (j := 1) (by decide) hA
     refine ⟨(e.symm d).val, (e.symm d).property, ?_⟩
-    have hc : weightFactor y = 1 := by
-      rw [weightFactor, hv.1, hv.2, div_self (by norm_num)]
     have hD : (e.symm d).val 0 1 = d := by
       rw [← quarticCompactifiedCellFiberHomeomorphEReal_apply hy (by decide) hA, e.apply_symm_apply]
-    rw [quarticCellWeight_zero_eq_share]
-    simpa only [hD, hc] using hd
+    rw [quarticCellWeight_zero_eq_share_one_of_vertex hv, hD]
+    exact hd
   · obtain ⟨D, hD, -⟩ := @existsUnique_mem_quarticCompactifiedCell (Fin 2) y hy
       (subsingleton_of_not_and hv)
     refine ⟨D, hD, ?_⟩
     have hr : 0 < 2 - (|y 0| + |y 1|) := by
-      have h₀ := abs_le_one_of_mem hD 0
-      have h₁ := abs_le_one_of_mem hD 1
-      dsimp only at h₀ h₁
+      have h₀ := abs_le_one_of_mem_quarticCompactifiedCell hD 0
+      have h₁ := abs_le_one_of_mem_quarticCompactifiedCell hD 1
       by_contra hr
       exact hv ⟨by linarith, by linarith⟩
     exact mul_right_cancel₀ hr.ne' ((one_sub_abs_eq_quarticCellWeight_mul hD 0).symm.trans h)
@@ -667,19 +685,6 @@ theorem coe_quarticCompactifiedCellHomeomorphTruncatedSquare_apply
 
 /-! ### The faces -/
 
-/-- The positive distance `2 - s + max 0 ((s - 1) / 2) ≥ 1 / 2` of the octagon map, where
-`s = |y₀| + |y₁| ≤ 2`. -/
-private theorem one_half_le_two_sub_add_max {x : (Fin 2 → ℝ) × (Fin 2 → Fin 2 → EReal)}
-    (hx : x ∈ quarticCompactifiedCell (Fin 2)) :
-    1 / 2 ≤ 2 - (|x.1 0| + |x.1 1|) + max 0 ((|x.1 0| + |x.1 1| - 1) / 2) := by
-  have h₀ := abs_le_one_of_mem hx 0
-  have h₁ := abs_le_one_of_mem hx 1
-  rcases le_total ((|x.1 0| + |x.1 1| - 1) / 2) 0 with h | h
-  · rw [max_eq_left h]
-    linarith
-  · rw [max_eq_right h]
-    linarith
-
 /-- **The original sides `a₀ = ±1`** of the octagon are the points of the compactified cell with
 `D 0 1 = ⊤`: the first coordinate has arrived at `±1`, infinitely earlier than the second. -/
 theorem abs_quarticOctagonMap_zero_eq_one_iff {x : (Fin 2 → ℝ) × (Fin 2 → Fin 2 → EReal)}
@@ -699,8 +704,8 @@ compactified cell over the four vertices of the square. -/
 theorem abs_add_abs_quarticOctagonMap_eq_iff {x : (Fin 2 → ℝ) × (Fin 2 → Fin 2 → EReal)}
     (hx : x ∈ quarticCompactifiedCell (Fin 2)) :
     |quarticOctagonMap x 0| + |quarticOctagonMap x 1| = 3 / 2 ↔ |x.1 0| = 1 ∧ |x.1 1| = 1 := by
-  have h₀ := abs_le_one_of_mem hx 0
-  have h₁ := abs_le_one_of_mem hx 1
+  have h₀ := abs_le_one_of_mem_quarticCompactifiedCell hx 0
+  have h₁ := abs_le_one_of_mem_quarticCompactifiedCell hx 1
   rw [abs_add_abs_quarticOctagonMap hx]
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · have := min_le_right (|x.1 0| + |x.1 1|) ((|x.1 0| + |x.1 1| + 1) / 2)
@@ -716,27 +721,20 @@ theorem abs_quarticOctagonMap_lt_one_and_abs_add_abs_lt_iff
     (|quarticOctagonMap x 0| < 1 ∧ |quarticOctagonMap x 1| < 1 ∧
       |quarticOctagonMap x 0| + |quarticOctagonMap x 1| < 3 / 2) ↔ |x.1 0| < 1 ∧ |x.1 1| < 1 := by
   obtain ⟨hle₀, hle₁, hle⟩ := quarticOctagonMap_mem_truncatedSquare hx
-  have h₀ := abs_le_one_of_mem hx 0
-  have h₁ := abs_le_one_of_mem hx 1
+  have h₀ := abs_le_one_of_mem_quarticCompactifiedCell hx 0
+  have h₁ := abs_le_one_of_mem_quarticCompactifiedCell hx 1
   simp only [lt_iff_le_and_ne, hle₀, hle₁, hle, h₀, h₁, true_and, ne_eq,
     abs_quarticOctagonMap_zero_eq_one_iff hx, abs_quarticOctagonMap_one_eq_one_iff hx,
     abs_add_abs_quarticOctagonMap_eq_iff hx]
   -- Off the vertices, the entry `D 0 1` is infinite exactly when one coordinate is at `±1`.
   refine ⟨fun ⟨hD₀, hD₁, hv⟩ ↦ ⟨fun hy₀ ↦ ?_, fun hy₁ ↦ ?_⟩, fun ⟨hy₀, hy₁⟩ ↦ ⟨?_, ?_, ?_⟩⟩
   · have hy₁ : |x.1 1| ≠ 1 := fun hy₁ ↦ hv ⟨hy₀, hy₁⟩
-    exact hD₀ (by rw [apply_eq_quarticCellTimeEReal_sub_of_mem_quarticCompactifiedCell hx
-      (.inr hy₁), quarticCellTimeEReal_of_abs_eq_one hy₀, quarticCellTimeEReal_of_abs_ne_one hy₁,
-      EReal.top_sub_coe])
+    exact hD₀ (apply_zero_one_eq_top_of_mem hx hy₀ hy₁)
   · have hy₀ : |x.1 0| ≠ 1 := fun hy₀ ↦ hv ⟨hy₀, hy₁⟩
-    exact hD₁ (by rw [apply_eq_quarticCellTimeEReal_sub_of_mem_quarticCompactifiedCell hx
-      (.inl hy₀), quarticCellTimeEReal_of_abs_eq_one hy₁, EReal.sub_top])
-  · rw [apply_eq_quarticCellTimeEReal_sub_of_mem_quarticCompactifiedCell hx (.inl hy₀),
-      quarticCellTimeEReal_of_abs_ne_one hy₀, quarticCellTimeEReal_of_abs_ne_one hy₁,
-      ← EReal.coe_sub]
+    exact hD₁ (apply_zero_one_eq_bot_of_mem hx hy₀ hy₁)
+  · rw [apply_zero_one_eq_coe_of_mem hx hy₀ hy₁]
     exact EReal.coe_ne_top _
-  · rw [apply_eq_quarticCellTimeEReal_sub_of_mem_quarticCompactifiedCell hx (.inl hy₀),
-      quarticCellTimeEReal_of_abs_ne_one hy₀, quarticCellTimeEReal_of_abs_ne_one hy₁,
-      ← EReal.coe_sub]
+  · rw [apply_zero_one_eq_coe_of_mem hx hy₀ hy₁]
     exact EReal.coe_ne_bot _
   · exact fun h ↦ hy₀ h.1
 
