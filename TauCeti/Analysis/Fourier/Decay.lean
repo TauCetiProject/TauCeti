@@ -518,9 +518,10 @@ theorem hasSum_integral_cexp_mul_mul_cexp_of_contDiff {φ : ℝ → ℂ} (hφ : 
       one_mul]
   rw [hφx]
   convert h.mul_left (cexp (2 * π * I * ν * x / T)) using 2 with n
-  rw [AddCircle.fourier_coe_apply, sub_zero, hmode, smul_eq_mul, mul_left_comm, ← mul_assoc,
-    ← Complex.exp_add, mul_comm]
-  congr 2
+  rw [AddCircle.fourier_coe_apply, sub_zero, hmode, smul_eq_mul]
+  -- split the twisted mode `e((ν + n)x/T)` into the multiplier part and the `n`-th mode
+  rw [show 2 * π * I * (ν + n) * x / T = 2 * π * I * ν * x / T + 2 * π * I * n * x / T by ring,
+    Complex.exp_add]
   ring
 
 omit hT in
