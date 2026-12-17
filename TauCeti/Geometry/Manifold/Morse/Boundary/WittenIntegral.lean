@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Geometry.Manifold.DeRham.Witten
 public import TauCeti.Geometry.Manifold.DifferentialForm.Smooth
 public import TauCeti.Geometry.Manifold.Morse.Boundary.SignedAugmentation
 public import Mathlib.Analysis.SpecialFunctions.Exp
@@ -30,6 +31,11 @@ function `f`, every vector field `X` and all orientation data on any manifold.
 
 * `TauCeti.MorseOrientation.wittenIntegralZero_single`: its value at a critical point `q` of
   index `0` is `η_q e^{t f(q)} g(q)`.
+* `TauCeti.MorseOrientation.wittenIntegralZero_expSMulEquiv_neg_ofFunction_one_single`: it sends
+  `e^{-t f}`, which spans the kernel of Witten's differential `d_t` on functions on a connected
+  manifold, to the cochain `q ↦ η_q`.
+* `TauCeti.MorseOrientation.eq_zero_of_wittenExtDerivₗ_eq_zero_of_wittenIntegralZero_eq_zero`: on a
+  connected manifold with a critical point of index `0`, it is injective on the kernel of `d_t`.
 
 ## References
 
@@ -44,7 +50,7 @@ public section
 
 noncomputable section
 
-open scoped Manifold
+open scoped Manifold ContDiff
 
 namespace TauCeti
 
@@ -84,6 +90,42 @@ theorem wittenIntegralZero_single (t : ℝ) (g : SmoothForm 𝓘(ℝ, E) M ℝ 0
     𝔬.wittenIntegralZero t g (Finsupp.single q n) =
       n * (𝔬.augmentationSign q.val * (Real.exp (t * f q.val.val) * g.val q.val.val 0)) := by
   simp [wittenIntegralZero, Finsupp.llift_apply, zsmul_eq_mul]
+
+section Witten
+
+variable {f : C^∞⟮𝓘(ℝ, E), M; ℝ⟯} (𝔬 : MorseOrientation (⇑f) X)
+
+/-- The Witten integration map in degree zero sends `e^{-t f}` to the cochain `q ↦ η_q` of
+augmentation signs at the critical points of index `0`. -/
+theorem wittenIntegralZero_expSMulEquiv_neg_ofFunction_one_single (t : ℝ)
+    (q : {q : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f q = 0}) (n : ℤ) :
+    𝔬.wittenIntegralZero t (expSMulEquiv 0 f (-t) (SmoothForm.ofFunction (ContMDiffMap.const 1)))
+      (Finsupp.single q n) = n * 𝔬.augmentationSign q.val := by
+  rw [wittenIntegralZero_single]
+  simp only [coe_expSMulEquiv, _root_.smul_apply, SmoothForm.coe_ofFunction,
+    RoughForm.ofFunction_apply, ContMDiffMap.const_apply, smul_eq_mul, mul_one, ← Real.exp_add,
+    neg_mul, add_neg_cancel, Real.exp_zero]
+
+/-- **The Witten integration map in degree zero is injective on the kernel of `d_t`.** On a
+connected manifold with a critical point `q` of index `0`, a function `g` with `d_t g = 0` whose
+Witten integral vanishes is zero: `g` is a multiple `c e^{-t f}`, and its integral at `q` is
+`c η_q`. -/
+theorem eq_zero_of_wittenExtDerivₗ_eq_zero_of_wittenIntegralZero_eq_zero [IsManifold 𝓘(ℝ, E) 2 M]
+    [PreconnectedSpace M]
+    (q : {q : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f q = 0}) {t : ℝ}
+    {g : SmoothForm 𝓘(ℝ, E) M ℝ 0} (hg : wittenExtDerivₗ f t 0 g = 0)
+    (hI : 𝔬.wittenIntegralZero t g = 0) : g = 0 := by
+  obtain ⟨c, rfl⟩ := (wittenExtDerivₗ_apply_eq_zero_iff_exists_eq_smul g).1 hg
+  have h := LinearMap.congr_fun hI (Finsupp.single q 1)
+  rw [map_smul, LinearMap.smul_apply, wittenIntegralZero_expSMulEquiv_neg_ofFunction_one_single,
+    LinearMap.zero_apply, Int.cast_one, one_mul, smul_eq_mul, mul_eq_zero] at h
+  have hη := 𝔬.augmentationSign_mul_self (R := ℝ) q.property
+  rcases h with rfl | h
+  · rw [zero_smul]
+  · rw [h, zero_mul] at hη
+    exact absurd hη zero_ne_one
+
+end Witten
 
 end MorseOrientation
 

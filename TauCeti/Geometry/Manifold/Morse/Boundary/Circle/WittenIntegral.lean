@@ -68,7 +68,10 @@ with values in the integral Morse cochains `Hom_ℤ(CM_k(f; ℤ), ℝ)` of index
   (`exists_wittenExtDerivₗ_eq_zero_and_wittenIntegralZero_eq_circleCosTwo`). The kernel of `d_t`
   on functions is spanned by `e^{-t f}`
   (`TauCeti.wittenExtDerivₗ_apply_eq_zero_iff_exists_eq_smul`), which `I_t` sends to the cochain
-  `q ↦ η_q`.
+  `q ↦ η_q`
+  (`TauCeti.MorseOrientation.wittenIntegralZero_expSMulEquiv_neg_ofFunction_one_single`), so the
+  injectivity is the general
+  `TauCeti.MorseOrientation.eq_zero_of_wittenExtDerivₗ_eq_zero_of_wittenIntegralZero_eq_zero`.
 
 So in both degrees, and for every `t`, `I_t` induces a bijection from the cohomology of the Witten
 complex, which is de Rham cohomology (`TauCeti.wittenCohomologyIso`), onto real Morse cohomology.
@@ -108,12 +111,6 @@ private abbrev circleOrientation :
     Manifold.Orientation 𝓘(ℝ) (AddCircle (2 * π)) (Fin (finrank ℝ ℝ)) :=
   (AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm)
 
-/-- A real lift of a point of the circle. -/
-private def circleLift (x : AddCircle (2 * π)) : ℝ := AddCircle.equivIco (2 * π) 0 x
-
-private theorem coe_circleLift (x : AddCircle (2 * π)) : (circleLift x : AddCircle (2 * π)) = x :=
-  (AddCircle.equivIco (2 * π) 0).symm_apply_apply x
-
 /-- The line integral of `1`-forms along the quotient map `ℝ → ℝ ⧸ 2πℤ` over `a..b`, as a linear
 map. -/
 private def arcIntegralₗ (a b : ℝ) : SmoothForm 𝓘(ℝ) (AddCircle (2 * π)) ℝ 1 →ₗ[ℝ] ℝ where
@@ -149,7 +146,8 @@ def circleCosTwoWittenIntegralOne (t : ℝ) :
   (Finsupp.llift ℝ ℤ ℝ _).toLinearMap ∘ₗ LinearMap.pi fun p ↦
     (hX.fundamentalSign 𝔬
       ((AddCircle.orientation (2 * π)).reindex (finCongr (finrank_self ℝ).symm)) p.val : ℝ) •
-      arcIntegralₗ (circleLift p.val.val - π / 2) (circleLift p.val.val + π / 2) ∘ₗ
+      arcIntegralₗ ((AddCircle.equivIco (2 * π) 0 p.val.val : ℝ) - π / 2)
+        ((AddCircle.equivIco (2 * π) 0 p.val.val : ℝ) + π / 2) ∘ₗ
         (expSMulEquiv 1 (circleCosTwoSmooth δ r) t).toLinearMap
 
 /-- The Witten integration map in degree one at a maximum `p`, computed on the arc
@@ -169,7 +167,7 @@ theorem circleCosTwoWittenIntegralOne_single (t : ℝ)
     LinearMap.smul_apply, arcIntegralₗ_apply, smul_eq_mul, zsmul_eq_mul]
   rw [Finsupp.sum_single_index (by simp), sub_eq_add_neg, sub_eq_add_neg,
     AddCircle.pathIntegral_coe_add_eq_of_coe_eq (2 * π) _ (-(π / 2)) (π / 2)
-      ((coe_circleLift p.val.val).trans hy.symm)]
+      (AddCircle.coe_equivIco.trans hy.symm)]
 
 end IsAdaptedPseudoGradient
 
@@ -373,20 +371,6 @@ end IsAdaptedPseudoGradient
 
 namespace MorseOrientation
 
-/-- The Witten integration map in degree zero sends the generator `e^{-t f}` of the kernel of `d_t`
-to the cochain `q ↦ η_q`, the augmentation signs at the minima. -/
-private theorem wittenIntegralZero_expSMulEquiv_neg_circleCosTwo
-    (𝔬 : MorseOrientation (circleCosTwo δ r) X) (t : ℝ)
-    (q : {q : criticalPoints 𝓘(ℝ) (circleCosTwo δ r) //
-      manifoldMorseIndex 𝓘(ℝ) (circleCosTwo δ r) q = 0}) (n : ℤ) :
-    𝔬.wittenIntegralZero t (expSMulEquiv 0 (circleCosTwoSmooth δ r) (-t)
-      (SmoothForm.ofFunction (ContMDiffMap.const 1))) (Finsupp.single q n) =
-      n * 𝔬.augmentationSign q.val := by
-  rw [wittenIntegralZero_single]
-  simp only [coe_expSMulEquiv, _root_.smul_apply, SmoothForm.coe_ofFunction,
-    RoughForm.ofFunction_apply, ContMDiffMap.const_apply, smul_eq_mul, mul_one,
-    coe_circleCosTwoSmooth, ← Real.exp_add, neg_mul, add_neg_cancel, Real.exp_zero]
-
 /-- **Comparison in degree zero: injectivity.** A function `g` with `d_t g = 0` whose Witten
 integral vanishes is zero. -/
 theorem eq_zero_of_wittenExtDerivₗ_eq_zero_of_wittenIntegralZero_eq_zero_circleCosTwo
@@ -394,16 +378,10 @@ theorem eq_zero_of_wittenExtDerivₗ_eq_zero_of_wittenIntegralZero_eq_zero_circl
     {g : SmoothForm 𝓘(ℝ) (AddCircle (2 * π)) ℝ 0}
     (hg : wittenExtDerivₗ (circleCosTwoSmooth δ r) t 0 g = 0)
     (hI : 𝔬.wittenIntegralZero t g = 0) : g = 0 := by
-  obtain ⟨c, rfl⟩ := (wittenExtDerivₗ_apply_eq_zero_iff_exists_eq_smul g).1 hg
-  have h := LinearMap.congr_fun hI (Finsupp.single (circleCosTwoMinEquiv hδ r 0) 1)
-  rw [map_smul, LinearMap.smul_apply, wittenIntegralZero_expSMulEquiv_neg_circleCosTwo,
-    LinearMap.zero_apply, Int.cast_one, one_mul, smul_eq_mul, mul_eq_zero] at h
-  have hη := 𝔬.augmentationSign_mul_self (R := ℝ) (manifoldMorseIndex_circleCosTwoMinCrit hδ r 0)
-  rcases h with rfl | h
-  · rw [zero_smul]
-  · rw [circleCosTwoMinEquiv_apply] at h
-    rw [h, zero_mul] at hη
-    exact absurd hη zero_ne_one
+  have h := eq_zero_of_wittenExtDerivₗ_eq_zero_of_wittenIntegralZero_eq_zero
+    (f := circleCosTwoSmooth δ r) (X := X)
+  rw [coe_circleCosTwoSmooth] at h
+  exact h 𝔬 (circleCosTwoMinEquiv hδ r 0) hg hI
 
 end MorseOrientation
 
@@ -427,14 +405,16 @@ theorem exists_wittenExtDerivₗ_eq_zero_and_wittenIntegralZero_eq_circleCosTwo 
       ((signedMorseCochainExtension_comp_signedMorseBoundary_eq_zero_iff a).2 ha)⟩
   have hη := congrArg (signedMorseCochainRestriction _ ℝ 0) hc
   rw [signedMorseCochainRestriction_signedMorseCochainExtension] at hη
+  have hI := MorseOrientation.wittenIntegralZero_expSMulEquiv_neg_ofFunction_one_single
+    (f := circleCosTwoSmooth δ r) (X := X)
+  rw [coe_circleCosTwoSmooth] at hI
   refine ⟨c • expSMulEquiv 0 (circleCosTwoSmooth δ r) (-t)
       (SmoothForm.ofFunction (ContMDiffMap.const 1)), by
       rw [map_smul, wittenExtDerivₗ_expSMulEquiv_neg_ofFunction_one, smul_zero],
     Finsupp.lhom_ext fun q n ↦ ?_⟩
-  rw [map_smul, LinearMap.smul_apply,
-    MorseOrientation.wittenIntegralZero_expSMulEquiv_neg_circleCosTwo, hη,
-    signedMorseCochainRestriction_single, LinearMap.smul_apply,
-    MorseOrientation.signedMorseAugmentation_single, smul_eq_mul, smul_eq_mul, zsmul_eq_mul]
+  rw [map_smul, LinearMap.smul_apply, hI, hη, signedMorseCochainRestriction_single,
+    LinearMap.smul_apply, MorseOrientation.signedMorseAugmentation_single, smul_eq_mul,
+    smul_eq_mul, zsmul_eq_mul]
   ring
 
 end IsAdaptedPseudoGradient
