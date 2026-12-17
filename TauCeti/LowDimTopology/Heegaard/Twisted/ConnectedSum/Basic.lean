@@ -411,7 +411,7 @@ theorem twistedHatDifferential_sumCircleTimesSphere_single (hr₀ : r₀ ∈ Set
   refine Finsupp.ext fun g => ?_
   obtain ⟨⟨y, j⟩, rfl⟩ := (H.addBasepointGeneratorEquiv r₀).surjective g
   simp only [addBasepointGeneratorEquiv_apply, twistedHatDifferential_single_apply,
-    Finsupp.add_apply, Finsupp.smul_apply, smul_eq_mul]
+    add_apply]
   fin_cases i <;> fin_cases j
   · -- From `(x, p)` to `(y, p)`: the coefficient of the original diagram.
     simp [Finsupp.mapDomain_apply_of_injective (hinj 0),

@@ -281,7 +281,7 @@ theorem topologicalClosure_adjoin_insert_completedDegreeElement_range_completedT
 
 private def stageDegreeCoeffMap (j n : ℕ) :
     (UK' ⧸ extendedOrderLeftIdeal Φ hΦ hΦs a n) →ₗ[R] (UK ⧸ orderLeftIdeal Φ hΦ hΦs a n) :=
-  (Finsupp.lapply j).comp (extendedOrderQuotientFinsuppEquiv Φ hΦ hΦs a n).toLinearMap
+  (FunLike.evalLinearMap _ _ j).comp (extendedOrderQuotientFinsuppEquiv Φ hΦ hΦs a n).toLinearMap
 private def stageDegreeCoeff (j n : ℕ) (q : (eTower).obj (Opposite.op n)) :
     (oTower).obj (Opposite.op n) :=
   (ModuleTower.quotientsObjEquiv _ oAnti n).symm
@@ -294,7 +294,7 @@ private theorem transition_stageDegreeCoeff (j n : ℕ) (q : (eTower).obj (Oppos
     (oTower).transition n (stageDegreeCoeff Φ hΦ hΦs a j (n + 1) q) =
       stageDegreeCoeff Φ hΦ hΦs a j n ((eTower).transition n q) := by
   simp only [stageDegreeCoeff, stageDegreeCoeffMap, LinearMap.comp_apply,
-    LinearEquiv.coe_toLinearMap, Finsupp.lapply_apply,
+    LinearEquiv.coe_toLinearMap, FunLike.evalLinearMap_apply,
     ModuleTower.transition_quotientsObjEquiv_symm, ModuleTower.quotientsObjEquiv_transition]
   exact congrArg (ModuleTower.quotientsObjEquiv _ oAnti n).symm
     (extendedOrderQuotientFinsuppEquiv_factor_apply Φ hΦ hΦs a
@@ -343,8 +343,9 @@ theorem mem_completedExtendedOrderLeftIdeal_iff_forall_completedDegreeCoeff {n :
     ← (ModuleTower.quotientsObjEquiv _ eAnti n).map_eq_zero_iff,
     ← (extendedOrderQuotientFinsuppEquiv Φ hΦ hΦs a n).map_eq_zero_iff, Finsupp.ext_iff]
   simp only [mem_completedOrderLeftIdeal, limπ_completedDegreeCoeff, stageDegreeCoeff,
-    stageDegreeCoeffMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Finsupp.lapply_apply,
-    LinearEquiv.map_eq_zero_iff, Finsupp.zero_apply]
+    stageDegreeCoeffMap, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
+        FunLike.evalLinearMap_apply,
+    LinearEquiv.map_eq_zero_iff, zero_apply]
 
 theorem ext_completedDegreeCoeff {w₁ w₂ : Û'} (h : ∀ j, coeff̂ j w₁ = coeff̂ j w₂) : w₁ = w₂ := by
   rw [← sub_eq_zero]; refine ModuleTower.lim_ext _ fun n ↦ ?_

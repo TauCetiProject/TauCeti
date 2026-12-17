@@ -454,7 +454,7 @@ theorem stableCharacteristicExponent_add_location_eq_s1_one (β : ℝ) (s : ℝ�
   have hs0 : (s : ℝ) ≠ 0 := NNReal.coe_ne_zero.mpr hs
   by_cases ht : t = 0
   · simp [ht]
-  have hsnonneg : 0 ≤ (s : ℝ) := s.property
+  have hsnonneg : 0 ≤ (s : ℝ) := s.val_nonneg
   have hlog : log |(s : ℝ) * t| = log s + log |t| := by
     rw [abs_mul, abs_of_nonneg hsnonneg, Real.log_mul hs0 (abs_ne_zero.mpr ht)]
   rw [stableCharacteristicExponent_one β (s * t), stableS1Location_one β m]

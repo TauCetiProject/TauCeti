@@ -916,7 +916,7 @@ theorem waveFrontSet_smulLeftCLMOfContDiffOn_subset (T : 𝓓'(Ω, ℂ)) (hg : C
 smooth there. -/
 theorem IsMicrolocallySmoothAt.smulLeftCLM {T : 𝓓'(Ω, ℂ)} {x ξ : E}
     (h : T.IsMicrolocallySmoothAt x ξ) (hg : ContDiff ℝ ∞ g) :
-    (smulLeftCLM hg T).IsMicrolocallySmoothAt x ξ :=
+    (smulLeftCLM Ω ℂ ⊤ g T).IsMicrolocallySmoothAt x ξ :=
   smulLeftCLMOfContDiffOn_eq_smulLeftCLM (Ω := Ω) (F := ℂ) hg ▸
     h.smulLeftCLMOfContDiffOn hg.contDiffOn
 
@@ -924,39 +924,39 @@ theorem IsMicrolocallySmoothAt.smulLeftCLM {T : 𝓓'(Ω, ℂ)} {x ξ : E}
 is. -/
 theorem isMicrolocallySmoothAt_smulLeftCLM_iff {T : 𝓓'(Ω, ℂ)} {x ξ : E} (hg : ContDiff ℝ ∞ g)
     (hx : g x ≠ 0) :
-    (smulLeftCLM hg T).IsMicrolocallySmoothAt x ξ ↔ T.IsMicrolocallySmoothAt x ξ := by
+    (smulLeftCLM Ω ℂ ⊤ g T).IsMicrolocallySmoothAt x ξ ↔ T.IsMicrolocallySmoothAt x ξ := by
   refine ⟨fun h ↦ ?_, fun h ↦ h.smulLeftCLM hg⟩
   -- A cutoff `φ` for `g T` gives the cutoff `g φ` for `T`, which does not vanish at `x`.
   obtain ⟨φ, hφx, Γ, hΓ, hξ, hcone, hdecay⟩ := isMicrolocallySmoothAt_iff.1 h
   refine isMicrolocallySmoothAt_iff.2
     ⟨TestFunction.smulLeftCLM _ _ _ g φ, by simp [hg, hx, hφx], Γ, hΓ, hξ, hcone, ?_⟩
-  simpa using hdecay
+  simpa [localFourier_smulLeftCLM T hg] using hdecay
 
 /-- **Smooth multiplication** (Hörmander I, §8.1). The wave front set of a smooth multiple
 `g T` lies in the wave front set of `T`, over the support of `g`. -/
 theorem waveFrontSet_smulLeftCLM_subset (T : 𝓓'(Ω, ℂ)) (hg : ContDiff ℝ ∞ g) :
-    (smulLeftCLM hg T).waveFrontSet ⊆ T.waveFrontSet ∩ tsupport g ×ˢ univ :=
+    (smulLeftCLM Ω ℂ ⊤ g T).waveFrontSet ⊆ T.waveFrontSet ∩ tsupport g ×ˢ univ :=
   smulLeftCLMOfContDiffOn_eq_smulLeftCLM (Ω := Ω) (F := ℂ) hg ▸
     waveFrontSet_smulLeftCLMOfContDiffOn_subset T hg.contDiffOn
 
 /-- Over the points where `g` does not vanish, a smooth multiple `g T` has the same wave front set
 as `T`. -/
 theorem mem_waveFrontSet_smulLeftCLM_iff {T : 𝓓'(Ω, ℂ)} {x ξ : E} (hg : ContDiff ℝ ∞ g)
-    (hx : g x ≠ 0) : (x, ξ) ∈ (smulLeftCLM hg T).waveFrontSet ↔ (x, ξ) ∈ T.waveFrontSet := by
+    (hx : g x ≠ 0) : (x, ξ) ∈ (smulLeftCLM Ω ℂ ⊤ g T).waveFrontSet ↔ (x, ξ) ∈ T.waveFrontSet := by
   simp [isMicrolocallySmoothAt_smulLeftCLM_iff hg hx]
 
 /-- Multiplying by a smooth function that vanishes nowhere over the wave front set does not change
 the wave front set. -/
 theorem waveFrontSet_smulLeftCLM_of_forall_mem_ne_zero (T : 𝓓'(Ω, ℂ)) (hg : ContDiff ℝ ∞ g)
     (hg0 : ∀ p ∈ T.waveFrontSet, g p.1 ≠ 0) :
-    (smulLeftCLM hg T).waveFrontSet = T.waveFrontSet :=
+    (smulLeftCLM Ω ℂ ⊤ g T).waveFrontSet = T.waveFrontSet :=
   Subset.antisymm (fun _ hp ↦ (waveFrontSet_smulLeftCLM_subset T hg hp).1)
     fun p hp ↦ (mem_waveFrontSet_smulLeftCLM_iff hg (hg0 p hp)).2 hp
 
 /-- Multiplying by a smooth function that vanishes nowhere on `Ω` does not change the wave front
 set. -/
 theorem waveFrontSet_smulLeftCLM_of_ne_zero (T : 𝓓'(Ω, ℂ)) (hg : ContDiff ℝ ∞ g)
-    (hg0 : ∀ x ∈ Ω, g x ≠ 0) : (smulLeftCLM hg T).waveFrontSet = T.waveFrontSet :=
+    (hg0 : ∀ x ∈ Ω, g x ≠ 0) : (smulLeftCLM Ω ℂ ⊤ g T).waveFrontSet = T.waveFrontSet :=
   waveFrontSet_smulLeftCLM_of_forall_mem_ne_zero T hg fun p hp ↦
     hg0 p.1 (mem_waveFrontSet_iff.1 hp).1
 
