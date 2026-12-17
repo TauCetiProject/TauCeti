@@ -377,7 +377,7 @@ theorem gradedResolutionMap_augmentation (f : TopRep.res (φ : H →* G) X ⟶ Y
     gradedResolutionAugmentation_apply]
   apply congrArg (DirectSum.lof R ℕ (fun n ↦ (resolutionX Y (n + 1)).V) 0)
   have h := (TauCeti.ContinuousCohomology.resolutionMap_d_apply φ f 0 x).symm
-  erw [_root_.ContinuousCohomology.resolutionMap_zero] at h
+  rw [TauCeti.ContinuousCohomology.resolutionResMap_zero] at h
   exact h
 
 /-- The map of a compatible pair preserves the homogeneous degrees of the total resolutions. -/
@@ -420,6 +420,44 @@ theorem gradedResolutionMap_invariant (f : TopRep.res (φ : H →* G) X ⟶ Y)
   (gradedResolutionMap_equivariant φ f h x).symm.trans
     (congrArg (gradedResolutionMap φ f) (hx (φ h)))
 
+/-- In each successor degree, the map of a compatible pair on the coinduced resolutions is the
+coinduction along `φ` of the map one degree down. -/
+private theorem resolutionResMap_succ_eq {H : Type v} [Group H] [TopologicalSpace H]
+    [IsTopologicalGroup H] (φ : H →ₜ* G) {Y : TopRep.{max v w} R H}
+    (f : TopRep.res (φ : H →* G) X ⟶ Y) (n : ℕ) :
+    TauCeti.ContinuousCohomology.resolutionResMap φ f (n + 1) =
+      ofHom (ContRepresentation.coind₁ResMap φ
+        (TauCeti.ContinuousCohomology.resolutionResMap φ f n).hom) :=
+  rfl
+
+/-- At the identity of `G` and of the coefficients, the map of a compatible pair on the coinduced
+resolutions is the identity. -/
+private theorem resolutionResMap_id (n : ℕ) :
+    TauCeti.ContinuousCohomology.resolutionResMap (ContinuousMonoidHom.id G) (𝟙 X) n =
+      𝟙 (resolutionX X n) := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    refine (resolutionResMap_succ_eq (ContinuousMonoidHom.id G) (𝟙 X) n).trans ?_
+    rw [ih]
+    ext
+    rfl
+
+/-- The maps of compatible pairs on the coinduced resolutions compose. -/
+private theorem resolutionResMap_comp (ψ : K →ₜ* H) {Z : TopRep.{max v w} R K}
+    (f : TopRep.res (φ : H →* G) X ⟶ Y) (g : TopRep.res (ψ : K →* H) Y ⟶ Z) (n : ℕ) :
+    TauCeti.ContinuousCohomology.resolutionResMap (φ.comp ψ)
+        ((TopRep.resFunctor (ψ : K →* H)).map f ≫ g) n =
+      (TopRep.resFunctor (ψ : K →* H)).map
+          (TauCeti.ContinuousCohomology.resolutionResMap φ f n) ≫
+        TauCeti.ContinuousCohomology.resolutionResMap ψ g n := by
+  induction n with
+  | zero => rfl
+  | succ n ih =>
+    rw [resolutionResMap_succ_eq, resolutionResMap_succ_eq, resolutionResMap_succ_eq, ih]
+    ext
+    rfl
+
 /-- Identity coefficients induce the identity on the total resolution. -/
 @[simp]
 theorem gradedResolutionMap_id :
@@ -433,7 +471,7 @@ theorem gradedResolutionMap_id :
   -- rule is applied by unification rather than by rewriting.
   exact (gradedResolutionMap_lof (ContinuousMonoidHom.id G) (𝟙 X) n x).trans
     (congrArg (DirectSum.lof R ℕ (fun n ↦ (resolutionX X (n + 1)).V) n)
-      (congrArg (fun g ↦ g.hom x) (_root_.ContinuousCohomology.resolutionMap_id X (n + 1))))
+      (congrArg (fun g ↦ g.hom x) (resolutionResMap_id (n + 1))))
 
 /-- The maps of compatible pairs compose on the total resolutions. -/
 theorem gradedResolutionMap_comp (ψ : K →ₜ* H) {Z : TopRep.{max v w} R K}
@@ -447,7 +485,7 @@ theorem gradedResolutionMap_comp (ψ : K →ₜ* H) {Z : TopRep.{max v w} R K}
   simp only [LinearMap.comp_apply]
   rw [gradedResolutionMap_lof, gradedResolutionMap_lof, gradedResolutionMap_lof]
   have h := congrArg (fun h ↦ h.hom x)
-    (_root_.ContinuousCohomology.resolutionMap_comp φ ψ f g (n + 1))
+    (resolutionResMap_comp φ ψ f g (n + 1))
   exact congrArg (DirectSum.lof R ℕ (fun n ↦ (resolutionX Z (n + 1)).V) n) h
 
 end Maps
@@ -612,9 +650,8 @@ theorem gradedResolutionProjection_map (f : TopRep.res (φ : H →* G) X ⟶ Y)
     cases n with
     | zero =>
       rw [gradedResolutionProjection_lof_zero, gradedResolutionProjection_lof_zero,
-        _root_.ContinuousCohomology.resolutionMap_succ, hom_ofHom,
-        ContRepresentation.coind₁ResMap_apply, map_one,
-        _root_.ContinuousCohomology.resolutionMap_zero]
+        TauCeti.ContinuousCohomology.resolutionMap_succ_apply, map_one,
+        TauCeti.ContinuousCohomology.resolutionResMap_zero]
     | succ n =>
       rw [gradedResolutionProjection_lof_succ, gradedResolutionProjection_lof_succ, map_zero]
   | add x y hx hy => simp only [map_add, hx, hy]
@@ -634,8 +671,7 @@ theorem gradedResolutionHomotopy_map (f : TopRep.res (φ : H →* G) X ⟶ Y)
     | zero => rw [gradedResolutionHomotopy_lof_zero, gradedResolutionHomotopy_lof_zero, map_zero]
     | succ n =>
       rw [gradedResolutionHomotopy_lof_succ, gradedResolutionHomotopy_lof_succ,
-        gradedResolutionMap_lof, _root_.ContinuousCohomology.resolutionMap_succ φ f (n + 1),
-        hom_ofHom, ContRepresentation.coind₁ResMap_apply, map_one]
+        gradedResolutionMap_lof, TauCeti.ContinuousCohomology.resolutionMap_succ_apply, map_one]
   | add x y hx hy => simp only [map_add, hx, hy]
 
 end Contraction

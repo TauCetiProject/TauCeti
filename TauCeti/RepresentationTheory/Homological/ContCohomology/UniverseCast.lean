@@ -29,8 +29,8 @@ However, the recursive definitions `TopRep.resolutionX` and `TopRep.d` record `w
 equation-compiler auxiliaries, so the two complexes and cohomology objects are not definitionally
 equal unless `max v w` and `w` coincide, and Mathlib's `ContinuousCohomology.resMap` requires a
 single shared parameter `w` on both source and target. In particular, for `X : TopRep.{v} R G`
-(such as a discrete `G`-module in `Type v`), the cohomology objects formed at `w = v` and at `w = 0` cannot be
-identified by `rfl`.
+(such as a discrete `G`-module in `Type v`), the cohomology objects formed at `w = v` and at
+`w = 0` cannot be identified by `rfl`.
 
 This file proves the propositional equalities at the level of resolution terms, differentials,
 cochain complexes, cocycles, and continuous cohomology, both in general (`max v w` against `w`) and
@@ -591,6 +591,16 @@ theorem resolutionMap_universe_heq (φ : H →ₜ* G)
     resolutionResMap.{u, v, v} φ f n ≍ resolutionResMap.{u, v, 0} φ f n :=
   resolutionMap_max_universe_heq.{0} φ f n
 
+/-- Each component of the compatible-pair chain map is the map on invariants of the map
+`TauCeti.ContinuousCohomology.resolutionResMap` on the coinduced resolutions. -/
+private theorem cochainsResMap_f_eq (φ : H →ₜ* G)
+    {X : TopRep.{max v w} R G} {Y : TopRep.{max v w} R H}
+    (f : TopRep.res (φ : H →* G) X ⟶ Y) (n : ℕ) :
+    (_root_.ContinuousCohomology.cochainsResMap φ f).f n =
+      invariantsResMap (φ : H →* G) (resolutionResMap φ f (n + 1)) := by
+  rw [_root_.ContinuousCohomology.cochainsResMap_f, homogeneousCochainsXRes,
+    resolutionResMap, invariantsResMap_comp]
+
 /-- The compatible-pair chain map `ContinuousCohomology.cochainsResMap` is heterogeneously
 independent of the extra universe parameter `w`. -/
 theorem cochainsMap_max_universe_heq (φ : H →ₜ* G)
@@ -601,8 +611,7 @@ theorem cochainsMap_max_universe_heq (φ : H →ₜ* G)
   rw [← conj_eqToHom_iff_heq _ _ (X.homogeneousCochains_max_universe_eq.{w})
     (Y.homogeneousCochains_max_universe_eq.{w})]
   refine HomologicalComplex.hom_ext _ _ fun n ↦ ?_
-  simp only [HomologicalComplex.comp_f, HomologicalComplex.eqToHom_f,
-    _root_.ContinuousCohomology.cochainsResMap_f]
+  simp only [HomologicalComplex.comp_f, HomologicalComplex.eqToHom_f, cochainsResMap_f_eq]
   exact (conj_eqToHom_iff_heq' _ _ _ _).2 <| by
     grind [X.resolutionX_max_universe_eq.{w} (n + 1),
       Y.resolutionX_max_universe_eq.{w} (n + 1),
