@@ -17,6 +17,13 @@ import TauCeti.Algebra.Group.Semiconj
 -- Non-public: finiteness of the spectrum and of the periods of eigenvalues, used in proofs.
 import TauCeti.Dynamics.PeriodicPts.Finite
 import TauCeti.LinearAlgebra.Eigenspace.Finite
+import Mathlib.Data.Nat.GCD.BigOperators
+import Mathlib.FieldTheory.AlgebraicClosure
+import Mathlib.LinearAlgebra.Charpoly.BaseChange
+import Mathlib.LinearAlgebra.Dimension.Constructions
+import Mathlib.LinearAlgebra.Eigenspace.Zero
+import Mathlib.RingTheory.Flat.Basic
+import TauCeti.LinearAlgebra.Charpoly.Aeval.Basic
 
 /-!
 # Endomorphisms conjugate to a power of themselves
@@ -36,6 +43,16 @@ over a field, the injective `F` is invertible and `F⁻¹ * T * F = T ^ q`; over
 closed field, spectral mapping then shows that `y ↦ y ^ q` permutes the eigenvalues of `T`, and
 every eigenvalue returns to itself after at most `dim V` steps.
 
+Over any field, let `m = ∏ (q ^ i - 1)` for `1 ≤ i ≤ dim V`. Every nonzero eigenvalue `μ`
+satisfies `μ ^ m = 1`. If `T` is injective, then `(T ^ m - 1) ^ dim V = 0`. If `1 < q`,
+the exponent `m` is positive and coprime to `q`.
+
+For the quasi-unipotence application to `ℓ`-adic monodromy, let `τ` be a tame inertia
+generator and `φ` an arithmetic Frobenius lift in the tame quotient of the local Galois
+group. With `q` the residue field size, `φ τ φ⁻¹ = τ ^ q`. For a representation `ρ` of
+that quotient, take `T = ρ τ` and `F = ρ φ⁻¹`. Here quasi-unipotence means that a positive
+power of `T` differs from the identity by a nilpotent endomorphism.
+
 This is the linear algebra behind a classical criterion for irreducibility of Galois
 representations: a tame inertia generator `τ` and a Frobenius element `φ` satisfy
 `φ τ φ⁻¹ = τ ^ q`, so `T = ρ τ` and `F = ρ φ⁻¹` satisfy `T * F = F * T ^ q`; if `ρ τ` has an
@@ -51,6 +68,12 @@ in `TauCeti.RepresentationTheory.Irreducible.ConjugatePow`.
   closed field, every eigenvalue `μ` of `T` satisfies `μ ^ q ^ i = μ` for some `1 ≤ i ≤ dim V`.
 * `Module.End.HasEigenvalue.exists_pow_pow_sub_one_eq_one_of_mul_eq_mul_pow`: if moreover
   `μ ≠ 0`, then `μ ^ (q ^ i - 1) = 1` for some `1 ≤ i ≤ dim V`.
+* `Module.End.HasEigenvalue.pow_prod_pow_sub_one_eq_one_of_mul_eq_mul_pow` gives a uniform
+  exponent for all nonzero eigenvalues.
+* `Module.End.pow_prod_pow_sub_one_sub_one_pow_finrank_eq_zero_of_mul_eq_mul_pow` gives
+  the nilpotence identity for injective `T`.
+* `Module.End.exists_pos_isNilpotent_pow_sub_one_of_mul_eq_mul_pow` gives a positive
+  exponent coprime to `q` when `1 < q`.
 * `Module.End.linearIndependent_pow_mul_pow_of_mul_eq_mul_pow`: the `F ^ a * T ^ b`,
   `a, b < d`, are linearly independent.
 * `Module.End.span_range_pow_mul_pow_eq_top_of_mul_eq_mul_pow`: for `d = dim V` they span
@@ -96,7 +119,7 @@ pairwise distinct. Then the `d²` endomorphisms `F ^ a * T ^ b`, `a, b < d`, are
 independent.
 
 Evaluated at the eigenvector `F ^ l v`, a relation `∑ c_{a,b} F ^ a T ^ b = 0` becomes
-`F ^ l (∑_a (∑_b c_{a,b} (μ ^ q ^ l) ^ b) F ^ a v) = 0`; the eigenvectors `F ^ a v` are
+`F ^ l (∑_b c_{a,b} (μ ^ q ^ l) ^ b) F ^ a v` summed over `a`; the eigenvectors `F ^ a v` are
 independent, so each polynomial `∑_b c_{a,b} X ^ b` of degree `< d` vanishes at the `d` distinct
 points `μ ^ q ^ l`, hence is zero. -/
 theorem linearIndependent_pow_mul_pow_of_mul_eq_mul_pow [IsDomain R] [IsTorsionFree R M]
@@ -111,7 +134,7 @@ theorem linearIndependent_pow_mul_pow_of_mul_eq_mul_pow [IsDomain R] [IsTorsionF
   intro c hc ⟨a, b⟩
   -- Evaluate the relation at `F ^ l v` and cancel the injective `F ^ l`.
   have hrel (l : Fin d) :
-      ∑ a : Fin d, (∑ b : Fin d, c (a, b) * (μ ^ q ^ (l : ℕ)) ^ (b : ℕ)) • (F ^ (a : ℕ)) v = 0 := by
+      ∑ a : Fin d, (∑ b : Fin d, c (a, b) * (μ ^ q ^ (l : ℕ)) ^ (b : ℕ)) • (F ^ a v) = 0 := by
     refine iterate_injective hF l ?_
     have := LinearMap.congr_fun hc ((F ^ (l : ℕ)) v)
     simp only [LinearMap.sum_apply, LinearMap.smul_apply, mul_apply_eq_comp,
@@ -168,6 +191,88 @@ theorem HasEigenvalue.exists_pow_pow_sub_one_eq_one_of_mul_eq_mul_pow [IsAlgClos
   rw [← Nat.sub_add_cancel h, pow_succ] at hμi
   exact (mul_eq_right₀ hμ₀).mp hμi
 
+/-- Every nonzero eigenvalue raised to the product of `q ^ i - 1` for `1 ≤ i ≤ dim V`
+equals one if `T * F = F * T ^ q` and `F` is injective. -/
+theorem HasEigenvalue.pow_prod_pow_sub_one_eq_one_of_mul_eq_mul_pow
+    [FiniteDimensional K V] (hTF : T * F = F * T ^ q) (hF : Injective F) {μ : K}
+    (hμ : T.HasEigenvalue μ) (hμ₀ : μ ≠ 0) :
+    μ ^ (∏ i ∈ Finset.Icc 1 (finrank K V), (q ^ i - 1)) = 1 := by
+  let L := AlgebraicClosure K
+  let b := Module.End.baseChangeHom K L V
+  have hTF' : b T * b F = b F * b T ^ q := by
+    simpa only [map_mul, map_pow] using congrArg b hTF
+  have hF' : Injective (b F) :=
+    ((isUnit_iff _).mp (((isUnit_iff F).mpr
+      ⟨hF, LinearMap.injective_iff_surjective.mp hF⟩).map b)).injective
+  have hμ' : (b T).HasEigenvalue (algebraMap K L μ) := by
+    apply (hasEigenvalue_iff_isRoot_charpoly _ _).mpr
+    -- The algebra homomorphism acts on each endomorphism by scalar extension.
+    change (T.baseChange L).charpoly.IsRoot (algebraMap K L μ)
+    rw [LinearMap.charpoly_baseChange]
+    exact Polynomial.IsRoot.map (algebraMap K L)
+      ((hasEigenvalue_iff_isRoot_charpoly T μ).mp hμ)
+  have hinj := (algebraMap K L).injective
+  have hμ₀' : algebraMap K L μ ≠ 0 := by
+    intro h
+    exact hμ₀ (hinj (h.trans (map_zero (algebraMap K L)).symm))
+  obtain ⟨i, hi, h⟩ := hμ'.exists_pow_pow_sub_one_eq_one_of_mul_eq_mul_pow hTF' hF' hμ₀'
+  have hi' : i ∈ Finset.Icc 1 (finrank K V) := by
+    simpa only [Module.finrank_baseChange] using hi
+  have hpow : μ ^ (q ^ i - 1) = 1 := hinj (by simpa only [map_pow, map_one] using h)
+  obtain ⟨c, hc⟩ := Finset.dvd_prod_of_mem (fun j ↦ q ^ j - 1) hi'
+  rw [hc, pow_mul, hpow, one_pow]
+
+/-- For injective `T` and `F` with `T * F = F * T ^ q`, let `m` be the product of `q ^ i - 1`
+for `1 ≤ i ≤ dim V`. Then `(T ^ m - 1) ^ dim V = 0`. The exponent `m` is positive if `1 < q`. -/
+theorem pow_prod_pow_sub_one_sub_one_pow_finrank_eq_zero_of_mul_eq_mul_pow
+    [FiniteDimensional K V] (T : End K V)
+    (hTF : T * F = F * T ^ q) (hF : Injective F) (hT : Injective T) :
+    (T ^ (∏ i ∈ Finset.Icc 1 (finrank K V), (q ^ i - 1)) - 1) ^ finrank K V = 0 := by
+  let L := AlgebraicClosure K
+  let b := Module.End.baseChangeHom K L V
+  have hTF' : b T * b F = b F * b T ^ q := by
+    simpa only [map_mul, map_pow] using congrArg b hTF
+  have hinj (g : End K V) (hg : Injective g) : Injective (b g) :=
+    ((isUnit_iff _).mp (((isUnit_iff g).mpr
+      ⟨hg, LinearMap.injective_iff_surjective.mp hg⟩).map b)).injective
+  let m := ∏ i ∈ Finset.Icc 1 (finrank K V), (q ^ i - 1)
+  have hp : ∀ μ, (b T).HasEigenvalue μ →
+      (Polynomial.X ^ m - 1 : Polynomial L).IsRoot μ := by
+    intro μ hμ
+    have hμ₀ : μ ≠ 0 := by
+      rintro rfl
+      exact ((LinearMap.not_hasEigenvalue_zero_tfae (b T)).out 1 5).mpr
+        (LinearMap.ker_eq_bot.mpr (hinj T hT)) hμ
+    have he := hμ.pow_prod_pow_sub_one_eq_one_of_mul_eq_mul_pow hTF' (hinj F hF) hμ₀
+    have hm : μ ^ m = 1 := by simpa only [m, Module.finrank_baseChange] using he
+    simp [Polynomial.IsRoot, hm]
+  have hzero := LinearMap.aeval_pow_finrank_eq_zero_of_splits (b T)
+    (Polynomial.X ^ m - 1) (IsAlgClosed.splits _) hp
+  have hb : Injective b :=
+    LinearMap.baseChangeHom_injective (R := K) (S := L) (M := V) (N := V)
+  apply hb
+  simpa only [m, map_pow, map_sub, map_one, map_zero, Polynomial.aeval_X,
+    Module.finrank_baseChange] using hzero
+
+/-- If `1 < q` and `T * F = F * T ^ q` with `F` and `T` injective, then `T ^ m - 1`
+is nilpotent for some positive `m` coprime to `q`. -/
+theorem exists_pos_isNilpotent_pow_sub_one_of_mul_eq_mul_pow
+    [FiniteDimensional K V] (T : End K V) (hq : 1 < q)
+    (hTF : T * F = F * T ^ q) (hF : Injective F) (hT : Injective T) :
+    ∃ m, 0 < m ∧ q.Coprime m ∧ IsNilpotent (T ^ m - 1) := by
+  let m := ∏ i ∈ Finset.Icc 1 (finrank K V), (q ^ i - 1)
+  have hpos : 0 < m := Finset.prod_pos fun i hi ↦ by
+    have hi₀ : 0 < i := (Finset.mem_Icc.mp hi).left
+    exact Nat.sub_pos_of_lt (Nat.one_lt_pow (Nat.ne_of_gt hi₀) hq)
+  have hcop : q.Coprime m := Nat.coprime_prod_right_iff.mpr fun i hi ↦ by
+    have hi₀ : 0 < i := (Finset.mem_Icc.mp hi).left
+    have hqi := Nat.one_lt_pow (Nat.ne_of_gt hi₀) hq
+    have hc : (q ^ i).Coprime (q ^ i - 1) :=
+      (Nat.coprime_self_sub_right (Nat.le_of_lt hqi)).mpr (by simp)
+    exact (Nat.coprime_pow_left_iff hi₀ _ _).mp hc
+  exact ⟨m, hpos, hcop, finrank K V,
+    T.pow_prod_pow_sub_one_sub_one_pow_finrank_eq_zero_of_mul_eq_mul_pow hTF hF hT⟩
+
 /-- **The monomials `F ^ a * T ^ b` span the endomorphisms.** If `T * F = F * T ^ q` with `F`
 injective on a finite-dimensional space `V`, and `T` has an eigenvalue `μ` whose powers
 `μ ^ q ^ i`, `i < dim V`, are pairwise distinct, then the `F ^ a * T ^ b`, `a, b < dim V`, span
@@ -186,7 +291,7 @@ namespace Matrix
 
 variable {K n : Type*} [Field K] [Fintype n] [DecidableEq n] {A B : Matrix n n K} {q : ℕ}
 
-/-- **The monomials `B ^ a * A ^ b` are linearly independent**, for square matrices over a field
+/-- **The monomials `B ^ a * T ^ b` are linearly independent**, for square matrices over a field
 with `A * B = B * A ^ q`, `B` invertible, and a root `μ` of the characteristic polynomial of `A`
 whose powers `μ ^ q ^ i`, `i < d`, are pairwise distinct. This is
 `Module.End.linearIndependent_pow_mul_pow_of_mul_eq_mul_pow` read through `Matrix.toLin'`. -/
@@ -195,13 +300,13 @@ theorem linearIndependent_pow_mul_pow_of_mul_eq_mul_pow (hAB : A * B = B * A ^ q
     (hdist : Injective fun i : Fin d ↦ μ ^ q ^ (i : ℕ)) :
     LinearIndependent K fun p : Fin d × Fin d ↦ B ^ (p.1 : ℕ) * A ^ (p.2 : ℕ) := by
   let e := toLinAlgEquiv' (R := K) (n := n)
-  have hTF : e A * e B = e B * e A ^ q := by rw [← map_mul, ← map_pow, ← map_mul, hAB]
+  have hAB' : e A * e B = e B * e A ^ q := by rw [← map_mul, ← map_pow, ← map_mul, hAB]
   have hF : Injective (e B) := (End.isUnit_iff _).mp (hB.map e) |>.injective
   have hμ' : End.HasEigenvalue (e A) μ := by
     have heA : e A = A.mulVecLin := LinearMap.ext fun v ↦ by simp [e]
     rwa [End.hasEigenvalue_iff_isRoot_charpoly, heA, charpoly_mulVecLin]
   refine LinearIndependent.of_comp e.toLinearMap ?_
-  convert End.linearIndependent_pow_mul_pow_of_mul_eq_mul_pow hTF hF hμ' hdist using 1
+  convert End.linearIndependent_pow_mul_pow_of_mul_eq_mul_pow hAB' hF hμ' hdist using 1
   ext1 p
   simp
 
