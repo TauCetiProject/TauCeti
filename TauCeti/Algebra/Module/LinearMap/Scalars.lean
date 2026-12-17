@@ -32,7 +32,7 @@ theorem map_smul_eq_ofId_mul (s : k) (x : V) :
 /-- The opposite scalar action maps to right multiplication by a scalar. -/
 theorem map_op_smul_eq_mul_ofId [MulAction kᵐᵒᵖ V] [IsScalarTower k kᵐᵒᵖ V] (s : k) (x : V) :
     g (op s • x) = g x * Algebra.ofId k A s := by
-  rw [IsScalarTower.op_smul_eq_smul, map_smul_eq_ofId_mul, Algebra.ofId_apply,
+  rw [TauCeti.IsScalarTower.op_smul_eq_smul, map_smul_eq_ofId_mul, Algebra.ofId_apply,
     Algebra.commutes]
 
 end LinearMap

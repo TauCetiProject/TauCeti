@@ -20,7 +20,7 @@ public section
 open MulOpposite
 
 /-- Under the scalar tower law, an element and its opposite act identically. -/
-theorem IsScalarTower.op_smul_eq_smul {M X : Type*} [Monoid M] [SMul M X]
+theorem TauCeti.IsScalarTower.op_smul_eq_smul {M X : Type*} [Monoid M] [SMul M X]
     [MulAction Mᵐᵒᵖ X] [IsScalarTower M Mᵐᵒᵖ X] (m : M) (x : X) :
     op m • x = m • x := by
   rw [← smul_one_smul Mᵐᵒᵖ m x, ← op_one, ← op_smul, smul_eq_mul, mul_one]

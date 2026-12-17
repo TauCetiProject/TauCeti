@@ -117,7 +117,7 @@ theorem orthogonal_scalarCommutatorRelations : orthogonal C = Sq := by
   let c (i : Fin n) := (BimoduleRightDual.scalarDualEquiv k V).symm (φ i)
   have hb' (x : V) : ∑ i, op (c i x) • b i = x := by
     simpa only [c, BimoduleRightDual.scalarDualEquiv_symm_apply,
-      LinearMap.extendScalarsOfSurjective_apply, IsScalarTower.op_smul_eq_smul] using hb x
+      LinearMap.extendScalarsOfSurjective_apply, TauCeti.IsScalarTower.op_smul_eq_smul] using hb x
   have hc := BimoduleRightDual.sum_apply_smul_eq_of_sum_op_smul_eq b c hb'
   rw [← BimoduleRightDual.sum_tmul_of_dual_family k V V b c hc b c hc z]
   exact sum_tmul_mem_scalarSquareRelations k D c (fun i j ↦ P z (tm (b i) (b j))) fun i j ↦
