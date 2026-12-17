@@ -43,6 +43,8 @@ form of Mathlib's unique factorization of a nonzero fractional ideal.
 * `NumberFieldArithmetic.idealsAway_hom_ext`, `NumberFieldArithmetic.integralIdealsAway_hom_ext`:
   a monoid homomorphism out of `idealsAway K S` or `integralIdealsAway S` is determined by its
   values on the primes outside `S`.
+* `FractionalIdeal.units_hom_ext`: a monoid homomorphism out of the invertible fractional ideals
+  is determined by its values on the nonzero integral ideals.
 * `NumberFieldArithmetic.exists_integralIdealsAway_div`: every fractional ideal away from `S`
   has an integral numerator and denominator away from `S`.
 * `NumberFieldArithmetic.integralIdealsAwayLocalizationMap`: the fractional ideal group is the
@@ -325,3 +327,28 @@ theorem integralIdealsAwayLocalizationMap_apply (S : Finset (HeightOneSpectrum R
   (rfl)
 
 end TauCeti.NumberFieldArithmetic
+
+namespace FractionalIdeal
+
+open TauCeti.NumberFieldArithmetic
+
+variable {R : Type*} [CommRing R] [IsDedekindDomain R]
+variable {K : Type*} [Field K] [Algebra R K] [IsFractionRing R K]
+
+/-- **Homomorphisms out of the invertible fractional ideals are determined on integral ideals.**
+Two monoid homomorphisms from `(FractionalIdeal R⁰ K)ˣ` agree as soon as they agree on the
+nonzero integral ideals. This is `idealsAway_hom_ext` for the empty set of primes. -/
+theorem units_hom_ext {M : Type*} [Monoid M] {f g : (FractionalIdeal R⁰ K)ˣ →* M}
+    (h : ∀ I : (Ideal R)⁰, f (mk0 K I) = g (mk0 K I)) : f = g := by
+  have h' := idealsAway_hom_ext (R := R) (K := K) (S := ∅)
+    (f := f.comp (idealsAwayEmptyEquiv K).toMonoidHom)
+    (g := g.comp (idealsAwayEmptyEquiv K).toMonoidHom)
+    fun J v _ hJ ↦ by
+      have hJv : idealsAwayEmptyEquiv K J =
+          mk0 K ⟨v.asIdeal, mem_nonZeroDivisors_of_ne_zero v.ne_bot⟩ :=
+        Units.ext <| by rw [idealsAwayEmptyEquiv_apply, hJ, coe_mk0]
+      simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, hJv, h]
+  ext I
+  simpa using DFunLike.congr_fun h' ((idealsAwayEmptyEquiv K).symm I)
+
+end FractionalIdeal

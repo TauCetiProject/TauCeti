@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.FractionalIdeal.Norm
 public import TauCeti.RingTheory.ClassGroup.RelNorm
 public import TauCeti.RingTheory.DedekindDomain.Ideal.Away
 import TauCeti.RingTheory.Localization.FiniteDimensional
@@ -54,6 +55,8 @@ is the Artin symbol of the norm of `𝔞` in `H / K`. That identity is not prove
   in the separable case.
 * `FractionalIdeal.exists_relNorm_unitOfPrime_eq_pow`: the norm of a prime `v` is a power of
   `v ∩ A`, without separability.
+* `FractionalIdeal.relNorm_relNorm`: transitivity of the norm in a tower `C / B / A`.
+* `FractionalIdeal.absNorm_relNorm`: the norm preserves the absolute norm.
 * `ClassGroup.relNorm_mk`: the class of the norm is the class-group norm of the class.
 * `TauCeti.NumberFieldArithmetic.idealsAway_le_comap_relNorm`: fractional ideals away from the
   primes over `S` have norms away from `S`.
@@ -195,6 +198,37 @@ theorem relNorm_unitOfPrime_eq_pow [Algebra.IsSeparable (FractionRing A) (Fracti
     (Ideal.relNorm_eq_pow_of_isMaximal v.asIdeal (v.asIdeal.under A))
 
 end Separable
+
+/-- **Transitivity of the relative norm** of invertible fractional ideals in a tower of Dedekind
+domains `C / B / A`. -/
+theorem relNorm_relNorm {C M : Type*} [CommRing C] [IsDedekindDomain C] [Field M] [Algebra C M]
+    [IsFractionRing C M] [Algebra B C] [Algebra A C] [IsScalarTower A B C] [Module.Finite B C]
+    [Module.Finite A C] [Module.IsTorsionFree B C] [Module.IsTorsionFree A C]
+    (I : (FractionalIdeal C⁰ M)ˣ) :
+    relNorm A K (relNorm B L I) = relNorm A K I := by
+  -- both sides are homomorphisms of `I`, and on integral ideals this is `Ideal.relNorm_relNorm`
+  have h := units_hom_ext (R := C) (K := M) (f := (relNorm A K).comp (relNorm B L))
+    (g := relNorm A K) fun J ↦ by
+      rw [MonoidHom.comp_apply, relNorm_mk0, relNorm_mk0, relNorm_mk0]
+      exact congrArg _ (Subtype.ext (by simp only [Ideal.coe_relNorm0, Ideal.relNorm_relNorm]))
+  exact DFunLike.congr_fun h I
+
+/-- **The relative norm preserves the absolute norm** of an invertible fractional ideal. -/
+theorem absNorm_relNorm [Module.Free ℤ A] [Module.Finite ℤ A] [Module.Free ℤ B]
+    [Module.Finite ℤ B] (I : (FractionalIdeal B⁰ L)ˣ) :
+    absNorm (relNorm A K I : FractionalIdeal A⁰ K) = absNorm (I : FractionalIdeal B⁰ L) := by
+  have : Ring.HasFiniteQuotients B := .of_module_finite ℤ B
+  -- both sides are homomorphisms of `I`, and on integral ideals this is `Ideal.absNorm_relNorm`
+  have h := units_hom_ext (K := L)
+    (f := ((absNorm : FractionalIdeal A⁰ K →*₀ ℚ) : FractionalIdeal A⁰ K →* ℚ).comp
+      ((Units.coeHom _).comp (relNorm A K)))
+    (g := ((absNorm : FractionalIdeal B⁰ L →*₀ ℚ) : FractionalIdeal B⁰ L →* ℚ).comp
+      (Units.coeHom _))
+    fun J ↦ by
+      simp only [MonoidHom.comp_apply, MonoidHom.coe_ofClass, Units.coeHom_apply, relNorm_mk0,
+        coe_mk0, Ideal.coe_relNorm0]
+      rw [coeIdeal_absNorm, coeIdeal_absNorm, Ideal.absNorm_relNorm]
+  exact DFunLike.congr_fun h I
 
 end FractionalIdeal
 
