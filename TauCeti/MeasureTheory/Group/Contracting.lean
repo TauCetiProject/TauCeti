@@ -56,7 +56,17 @@ theorem modularCharacter_eq_one_of_tendsto_iterate {g : V}
     (hg : Tendsto (fun n : ℕ ↦ D^[n] g) atTop (𝓝 1)) : modularCharacter g = 1 := by
   have h : (modularCharacter : V → ℝ≥0) ∘ D = modularCharacter := by
     funext x
-    simp
+    change modularCharacter (D x) = modularCharacter x
+    borelize V
+    let ν : Measure V := haar
+    rw [TauCeti.modularCharacter_apply, TauCeti.modularCharacter_apply,
+      modularCharacterFun_eq_haarScalarFactor (ν.map D),
+      modularCharacterFun_eq_haarScalarFactor ν,
+      ← haarScalarFactor_map (ν.map (fun y ↦ y * x)) ν D]
+    congr 1
+    rw [Measure.map_map (by fun_prop) (by fun_prop),
+      Measure.map_map (by fun_prop) (by fun_prop)]
+    simp [Function.comp_def]
   have he (n : ℕ) : modularCharacter (D^[n] g) = modularCharacter g :=
     congrFun (Function.iterate_invariant h n) g
   have ht := (TauCeti.continuous_modularCharacter.tendsto _).comp hg
