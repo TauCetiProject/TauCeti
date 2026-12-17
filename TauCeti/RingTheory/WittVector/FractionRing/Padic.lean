@@ -6,7 +6,7 @@ module
 
 public import TauCeti.RingTheory.WittVector.FractionRing
 public import TauCeti.RingTheory.WittVector.PadicConstants
-import Mathlib.Algebra.CharP.Algebra
+import TauCeti.RingTheory.Perfect.Localization
 
 /-!
 # The Frobenius-fixed subfield of `K(p, k)` is `ℚ_[p]`
@@ -75,8 +75,8 @@ section Field
 
 variable {p : ℕ} [Fact p.Prime] {k : Type*} [Field k] [CharP k p] [PerfectRing k p]
 
-/-- Over a perfect field, the uniformizer factorization reduces a fixed fraction to a
-Frobenius-fixed integral unit. -/
+/-- Over a perfect field, every Frobenius-fixed element of `K(p, k)` lies in the image of
+`padicMap`. -/
 private theorem exists_padicMap_eq_of_frobenius_eq_self_field {x : K(p, k)}
     (h : φ(p, k) x = x) : ∃ q : ℚ_[p], padicMap p k q = x := by
   by_cases hx : x = 0
@@ -108,14 +108,7 @@ theorem frobenius_eq_self_iff_mem_range_padicMap {x : K(p, k)} :
   refine ⟨fun h => ?_, fun ⟨q, hq⟩ => hq ▸ frobenius_padicMap q⟩
   let L := FractionRing k
   have : CharP L p := IsFractionRing.charP_of_isFractionRing k p
-  have : PerfectRing L p := PerfectRing.ofSurjective L p (by
-    intro y
-    obtain ⟨a, b, -, rfl⟩ := IsFractionRing.div_surjective (A := k) y
-    obtain ⟨a', ha⟩ := surjective_frobenius k p a
-    obtain ⟨b', hb⟩ := surjective_frobenius k p b
-    refine ⟨algebraMap k L a' / algebraMap k L b', ?_⟩
-    rw [_root_.frobenius_def] at ha hb
-    simp only [_root_.frobenius_def, div_pow, ← map_pow, ha, hb])
+  have : PerfectRing L p := IsLocalization.perfectRing p (nonZeroDivisors k) L
   let i : k →+* L := algebraMap k L
   let f : K(p, k) →+* K(p, L) :=
     IsFractionRing.map (j := WittVector.map i)
