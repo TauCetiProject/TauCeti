@@ -40,6 +40,11 @@ and of cyclotomic induction `Fᵢ` satisfy the commutation relation of the quant
   content block.
 * `TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.gradedRestriction`: graded restriction.
 * `TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.gradedColorRestriction`: the graded functor `Eᵢ`.
+* `TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.gradedRestrictionShiftIso`: graded restriction
+  commutes with grading shifts.
+* `TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.contentCastFunctor` and
+  `TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.contentCastEquivalence`: transport of graded modules
+  between fixed-content quotients whose strand counts and contents agree propositionally.
 * `TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.gradedRestrictionCompToModuleCatIso` and
   `TauCeti.KLR.CyclotomicQuiverHeckeAlgebra.gradedColorRestrictionCompToModuleCatIso`:
   forgetting the grading recovers ungraded restriction.
@@ -622,6 +627,63 @@ instance : Limits.PreservesFiniteColimits (gradedRestriction.{v} P Λ β ν) :=
   (preservesFiniteLimitsAndColimits_of_compToModuleCatIso
     (gradedRestrictionCompToModuleCatIso P Λ β ν)).2
 
+section Shift
+
+variable (s : ℤ)
+
+/-- The comparison of the graded restrictions of `X⟨s⟩` and `X` through ungraded restriction does
+not change underlying vectors. -/
+private theorem gradedRestrictionInclusion_shiftLinearEquiv_apply
+    (X : GradedModuleCat.{v} (contentGradedPiece P Λ (n := β.degree + ν.degree) (β + ν)))
+    (x : (gradedRestriction P Λ β ν).obj (X.shiftObj s)) :
+    gradedRestrictionInclusion P Λ β ν X
+        (((gradedRestrictionObjLinearEquiv P Λ β ν (X.shiftObj s)).trans
+          (gradedRestrictionObjLinearEquiv P Λ β ν X).symm) x) =
+      gradedRestrictionInclusion P Λ β ν (X.shiftObj s) x :=
+  -- `rw` cannot rewrite here: `X` and `X.shiftObj s` agree only after unfolding the shift.
+  (congrArg _ (LinearEquiv.trans_apply x)).trans
+    ((gradedRestrictionInclusion_gradedRestrictionObjLinearEquiv_symm P Λ β ν X _).trans
+      (restrictionInclusion_gradedRestrictionObjLinearEquiv P Λ β ν (X.shiftObj s) x))
+
+/-- Graded restriction commutes with grading shifts. The components are the comparisons with
+ungraded restriction, which does not see the grading. -/
+def gradedRestrictionShiftIso :
+    shiftFunctor s ⋙ gradedRestriction.{v} P Λ β ν ≅
+      gradedRestriction.{v} P Λ β ν ⋙ shiftFunctor s :=
+  NatIso.ofComponents (fun X ↦ isoMk ((gradedRestrictionObjLinearEquiv P Λ β ν (X.shiftObj s)).trans
+      (gradedRestrictionObjLinearEquiv P Λ β ν X).symm) fun _ _ ↦ by
+        simp [gradedRestrictionInclusion_shiftLinearEquiv_apply]) fun _ ↦ by
+    ext
+    apply gradedRestriction_ext
+    simp [gradedRestrictionInclusion_shiftLinearEquiv_apply]
+
+/-- The components of `gradedRestrictionShiftIso` do not change underlying vectors. Not `@[simp]`:
+the types in its left-hand side mention composite functors, which `simp` unfolds. -/
+theorem gradedRestrictionInclusion_gradedRestrictionShiftIso_hom_app
+    (X : GradedModuleCat.{v} (contentGradedPiece P Λ (n := β.degree + ν.degree) (β + ν)))
+    (x : (gradedRestriction P Λ β ν).obj (X.shiftObj s)) :
+    gradedRestrictionInclusion P Λ β ν X (((gradedRestrictionShiftIso P Λ β ν s).hom.app X).hom x) =
+      gradedRestrictionInclusion P Λ β ν (X.shiftObj s) x := by
+  simp only [gradedRestrictionShiftIso, NatIso.ofComponents_hom_app, isoMk_hom_hom]
+  exact gradedRestrictionInclusion_shiftLinearEquiv_apply P Λ β ν s X x
+
+/-- The inverse components of `gradedRestrictionShiftIso` do not change underlying vectors. Not
+`@[simp]`, for the same reason. -/
+theorem gradedRestrictionInclusion_gradedRestrictionShiftIso_inv_app
+    (X : GradedModuleCat.{v} (contentGradedPiece P Λ (n := β.degree + ν.degree) (β + ν)))
+    (y : (gradedRestriction P Λ β ν).obj X) :
+    gradedRestrictionInclusion P Λ β ν (X.shiftObj s)
+        (((gradedRestrictionShiftIso P Λ β ν s).inv.app X).hom y) =
+      gradedRestrictionInclusion P Λ β ν X y := by
+  simp only [gradedRestrictionShiftIso, NatIso.ofComponents_inv_app, isoMk_inv_hom]
+  -- `rw` cannot rewrite here: `X` and `X.shiftObj s` agree only after unfolding the shift.
+  exact (congrArg _ ((LinearEquiv.symm_trans_apply y).trans
+      (congrArg _ (DFunLike.congr_fun (LinearEquiv.symm_symm _) y)))).trans
+    ((gradedRestrictionInclusion_gradedRestrictionObjLinearEquiv_symm P Λ β ν
+      (X.shiftObj s) _).trans (restrictionInclusion_gradedRestrictionObjLinearEquiv P Λ β ν X y))
+
+end Shift
+
 /-! ### The graded functor `Eᵢ` -/
 
 variable (i : I)
@@ -732,5 +794,202 @@ instance : Limits.PreservesFiniteColimits (gradedColorRestriction.{v} P Λ β i)
     (gradedColorRestrictionCompToModuleCatIso P Λ β i)).2
 
 end Graded
+
+section ContentCast
+
+open GradedModuleCat
+
+variable {n m : ℕ} (h : n = m) {γ γ' : I →₀ ℕ} (hγ : γ = γ')
+
+/-- Transport of graded modules between fixed-content cyclotomic quotients with equal strand
+counts and equal contents: restriction of scalars along `contentCastAlgEquiv`. -/
+def contentCastFunctor :
+    GradedModuleCat.{v} (contentGradedPiece P Λ (n := n) γ) ⥤
+      GradedModuleCat.{v} (contentGradedPiece P Λ (n := m) γ') :=
+  restrictScalars (contentCastAlgEquiv P Λ h.symm hγ.symm).toAlgHom
+    (map_mem_of_algEquiv fun _ x ↦
+      contentCastAlgEquiv_mem_contentGradedPiece_iff P Λ h.symm hγ.symm x)
+
+/-- `contentCastFunctor` is restriction of scalars along `contentCastAlgEquiv`. -/
+theorem contentCastFunctor_def :
+    contentCastFunctor.{v} P Λ h hγ =
+      restrictScalars (contentCastAlgEquiv P Λ h.symm hγ.symm).toAlgHom
+        (map_mem_of_algEquiv fun _ x ↦
+          contentCastAlgEquiv_mem_contentGradedPiece_iff P Λ h.symm hγ.symm x) :=
+  (rfl)
+
+/-- The transport of graded modules is an equivalence, with inverse the transport back. -/
+def contentCastEquivalence :
+    GradedModuleCat.{v} (contentGradedPiece P Λ (n := n) γ) ≌
+      GradedModuleCat.{v} (contentGradedPiece P Λ (n := m) γ') :=
+  restrictScalarsEquivalenceOfAlgEquiv (contentCastAlgEquiv P Λ h.symm hγ.symm)
+    fun _ x ↦ contentCastAlgEquiv_mem_contentGradedPiece_iff P Λ h.symm hγ.symm x
+
+/-- The functor of `contentCastEquivalence` is `contentCastFunctor`. -/
+@[simp]
+theorem contentCastEquivalence_functor :
+    (contentCastEquivalence.{v} P Λ h hγ).functor = contentCastFunctor P Λ h hγ :=
+  restrictScalarsEquivalenceOfAlgEquiv_functor _ _
+
+/-- The inverse of `contentCastEquivalence` is the transport back. -/
+@[simp]
+theorem contentCastEquivalence_inverse :
+    (contentCastEquivalence.{v} P Λ h hγ).inverse = contentCastFunctor P Λ h.symm hγ.symm := by
+  rw [contentCastEquivalence, restrictScalarsEquivalenceOfAlgEquiv_inverse, contentCastFunctor_def]
+  congr 1
+  rw [contentCastAlgEquiv_symm]
+
+instance : (contentCastFunctor.{v} P Λ h hγ).IsEquivalence := by
+  rw [← contentCastEquivalence_functor]
+  infer_instance
+
+instance : (contentCastFunctor.{v} P Λ h hγ).Additive := by
+  rw [contentCastFunctor_def]
+  infer_instance
+
+variable (M : GradedModuleCat.{v} (contentGradedPiece P Λ (n := n) γ))
+
+/-- The transported module has the same underlying vectors. -/
+def contentCastObjAddEquiv : (contentCastFunctor P Λ h hγ).obj M ≃+ M :=
+  -- Restriction of scalars does not change the underlying additive group.
+  AddEquiv.refl _
+
+/-- In the transported module, `a` acts as its transport `contentCastAlgEquiv a`. -/
+@[simp]
+theorem contentCastObjAddEquiv_smul
+    (a : (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := m) (Λ := Λ) γ').Corner)
+    (x : (contentCastFunctor P Λ h hγ).obj M) :
+    contentCastObjAddEquiv P Λ h hγ M (a • x) =
+      contentCastAlgEquiv P Λ h.symm hγ.symm a • contentCastObjAddEquiv P Λ h hγ M x :=
+  -- Restriction of scalars acts through the algebra map.
+  (rfl)
+
+/-- The transported module has the same grading. -/
+@[simp]
+theorem mem_contentCastFunctor_obj_piece_iff {p : ℤ} (x : (contentCastFunctor P Λ h hγ).obj M) :
+    x ∈ ((contentCastFunctor P Λ h hγ).obj M).grading.piece p ↔
+      contentCastObjAddEquiv P Λ h hγ M x ∈ M.grading.piece p :=
+  -- Restriction of scalars keeps the grading.
+  Iff.rfl
+
+/-- The transport of a morphism is the same map on underlying vectors. -/
+@[simp]
+theorem contentCastObjAddEquiv_map {N : GradedModuleCat.{v} (contentGradedPiece P Λ (n := n) γ)}
+    (f : M ⟶ N) (x : (contentCastFunctor P Λ h hγ).obj M) :
+    contentCastObjAddEquiv P Λ h hγ N (((contentCastFunctor P Λ h hγ).map f).hom x) =
+      f.hom (contentCastObjAddEquiv P Λ h hγ M x) :=
+  -- Restriction of scalars does not change underlying maps.
+  (rfl)
+
+variable {h hγ M} in
+/-- Transport along reflexivity is naturally isomorphic to the identity, keeping vectors. -/
+def contentCastFunctorReflIso :
+    contentCastFunctor.{v} P Λ (rfl : n = n) (rfl : γ = γ) ≅ 𝟭 _ :=
+  NatIso.ofComponents (fun M ↦ isoMk
+    { toFun := contentCastObjAddEquiv P Λ rfl rfl M
+      invFun := (contentCastObjAddEquiv P Λ rfl rfl M).symm
+      map_add' := (contentCastObjAddEquiv P Λ rfl rfl M).map_add
+      map_smul' := fun a x ↦ by
+        rw [contentCastObjAddEquiv_smul, contentCastAlgEquiv_refl]
+        rfl
+      left_inv := (contentCastObjAddEquiv P Λ rfl rfl M).left_inv
+      right_inv := (contentCastObjAddEquiv P Λ rfl rfl M).right_inv }
+    fun _ _ ↦ Iff.rfl) fun _ ↦ rfl
+
+/-- The identity comparison keeps the underlying vectors through `contentCastObjAddEquiv`.
+Not `@[simp]`: simplification unfolds the identity functor in the component type. -/
+theorem contentCastFunctorReflIso_hom_app
+    (M : GradedModuleCat.{v} (contentGradedPiece P Λ (n := n) γ))
+    (x : (contentCastFunctor P Λ rfl rfl).obj M) :
+    ((contentCastFunctorReflIso P Λ).hom.app M).hom x =
+      contentCastObjAddEquiv P Λ rfl rfl M x :=
+  (rfl)
+
+/-- The inverse identity comparison also keeps the underlying vectors. Not `@[simp]`:
+simplification unfolds the identity functor in the component type. -/
+theorem contentCastObjAddEquiv_contentCastFunctorReflIso_inv_app
+    (M : GradedModuleCat.{v} (contentGradedPiece P Λ (n := n) γ)) (x : M) :
+    contentCastObjAddEquiv P Λ rfl rfl M
+      (((contentCastFunctorReflIso P Λ).inv.app M).hom x) = x :=
+  (rfl)
+
+variable {M} in
+/-- Successive transports are naturally isomorphic to transport along the composite equalities,
+keeping the underlying vectors. -/
+def contentCastFunctorCompIso {l : ℕ} (h' : m = l) {γ'' : I →₀ ℕ} (hγ' : γ' = γ'') :
+    contentCastFunctor.{v} P Λ h hγ ⋙ contentCastFunctor P Λ h' hγ' ≅
+      contentCastFunctor P Λ (h.trans h') (hγ.trans hγ') :=
+  NatIso.ofComponents (fun M ↦ isoMk
+    { toFun x := (contentCastObjAddEquiv P Λ (h.trans h') (hγ.trans hγ') M).symm
+        (contentCastObjAddEquiv P Λ h hγ M
+          (contentCastObjAddEquiv P Λ h' hγ' ((contentCastFunctor P Λ h hγ).obj M) x))
+      invFun x := (contentCastObjAddEquiv P Λ h' hγ'
+          ((contentCastFunctor P Λ h hγ).obj M)).symm
+        ((contentCastObjAddEquiv P Λ h hγ M).symm
+          (contentCastObjAddEquiv P Λ (h.trans h') (hγ.trans hγ') M x))
+      map_add' := fun _ _ ↦ by simp only [map_add]
+      map_smul' := fun a x ↦ by
+        apply (contentCastObjAddEquiv P Λ (h.trans h') (hγ.trans hγ') M).injective
+        rw [AddEquiv.apply_symm_apply, contentCastObjAddEquiv_smul,
+          contentCastObjAddEquiv_smul, contentCastObjAddEquiv_smul,
+          AddEquiv.apply_symm_apply, ← AlgEquiv.trans_apply, contentCastAlgEquiv_trans]
+        rfl
+      left_inv := fun _ ↦ by simp only [AddEquiv.apply_symm_apply, AddEquiv.symm_apply_apply]
+      right_inv := fun _ ↦ by simp only [AddEquiv.apply_symm_apply, AddEquiv.symm_apply_apply] }
+    fun _ _ ↦ Iff.rfl) fun _ ↦ rfl
+
+/-- The composition comparison keeps vectors through the underlying additive equivalences. -/
+theorem contentCastObjAddEquiv_contentCastFunctorCompIso_hom_app {l : ℕ} (h' : m = l)
+    {γ'' : I →₀ ℕ} (hγ' : γ' = γ'')
+    (x : (contentCastFunctor P Λ h' hγ').obj ((contentCastFunctor P Λ h hγ).obj M)) :
+    contentCastObjAddEquiv P Λ (h.trans h') (hγ.trans hγ') M
+        (((contentCastFunctorCompIso P Λ h hγ h' hγ').hom.app M).hom x) =
+      contentCastObjAddEquiv P Λ h hγ M
+        (contentCastObjAddEquiv P Λ h' hγ' ((contentCastFunctor P Λ h hγ).obj M) x) :=
+  (rfl)
+
+/-- The inverse composition comparison keeps vectors through the additive equivalences. -/
+theorem contentCastObjAddEquiv_contentCastFunctorCompIso_inv_app {l : ℕ} (h' : m = l)
+    {γ'' : I →₀ ℕ} (hγ' : γ' = γ'')
+    (x : (contentCastFunctor P Λ (h.trans h') (hγ.trans hγ')).obj M) :
+    contentCastObjAddEquiv P Λ h hγ M
+        (contentCastObjAddEquiv P Λ h' hγ' ((contentCastFunctor P Λ h hγ).obj M)
+          (((contentCastFunctorCompIso P Λ h hγ h' hγ').inv.app M).hom x)) =
+      contentCastObjAddEquiv P Λ (h.trans h') (hγ.trans hγ') M x :=
+  (rfl)
+
+/-- The transport commutes with grading shifts: `restrictScalarsShiftIso` for
+`contentCastFunctor`. -/
+def contentCastShiftIso (s : ℤ) :
+    shiftFunctor s ⋙ contentCastFunctor.{v} P Λ h hγ ≅
+      contentCastFunctor.{v} P Λ h hγ ⋙ shiftFunctor s :=
+  restrictScalarsShiftIso _ _ s
+
+/-- The components of `contentCastShiftIso` do not change underlying vectors. Not `@[simp]`: the
+types in its left-hand side mention composite functors, which `simp` unfolds. -/
+theorem contentCastObjAddEquiv_contentCastShiftIso_hom_app (s : ℤ)
+    (x : (contentCastFunctor P Λ h hγ).obj (M.shiftObj s)) :
+    contentCastObjAddEquiv P Λ h hγ M (((contentCastShiftIso P Λ h hγ s).hom.app M).hom x) =
+      contentCastObjAddEquiv P Λ h hγ (M.shiftObj s) x := by
+  rw [contentCastShiftIso, restrictScalarsShiftIso_hom_app_hom]
+  -- The component is `LinearMap.id` and `contentCastObjAddEquiv` is `AddEquiv.refl`, but on the
+  -- vectors of `M` and of `M.shiftObj s`, which agree only after unfolding the shift; so neither
+  -- `LinearMap.id_apply` nor a refl lemma rewrites here; `rfl` checks the definitional equality.
+  rfl
+
+/-- The inverse components of `contentCastShiftIso` do not change underlying vectors. Not
+`@[simp]`, for the same reason. -/
+theorem contentCastObjAddEquiv_contentCastShiftIso_inv_app (s : ℤ)
+    (x : (contentCastFunctor P Λ h hγ).obj M) :
+    contentCastObjAddEquiv P Λ h hγ (M.shiftObj s)
+        (((contentCastShiftIso P Λ h hγ s).inv.app M).hom x) =
+      contentCastObjAddEquiv P Λ h hγ M x := by
+  rw [contentCastShiftIso, restrictScalarsShiftIso_inv_app_hom]
+  -- The component is `LinearMap.id` and `contentCastObjAddEquiv` is `AddEquiv.refl`, but on the
+  -- vectors of `M` and of `M.shiftObj s`, which agree only after unfolding the shift; so neither
+  -- `LinearMap.id_apply` nor a refl lemma rewrites here; `rfl` checks the definitional equality.
+  rfl
+
+end ContentCast
 
 end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra

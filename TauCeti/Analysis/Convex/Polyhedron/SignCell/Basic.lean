@@ -277,8 +277,8 @@ def weakSignCellCone (g : ι → (V →L[ℝ] ℝ)) (σ : ι → SignType) : Poi
     have hxj := hx j
     cases h : σ j <;> simp only [h, ContinuousLinearMap.coe_toContinuousAffineMap,
       ← Nonneg.coe_smul, map_smul, smul_eq_mul] at hxj ⊢
-    exacts [by simp [hxj], mul_nonpos_of_nonneg_of_nonpos c.property hxj,
-      mul_nonneg c.property hxj]
+    exacts [by simp [hxj], mul_nonpos_of_nonneg_of_nonpos c.val_nonneg hxj,
+      mul_nonneg c.val_nonneg hxj]
 
 /-- The carrier of the cone of linear rows is the weak sign cell. -/
 @[simp]
