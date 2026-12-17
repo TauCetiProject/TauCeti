@@ -12,8 +12,8 @@ import TauCeti.Topology.Order.BoundaryBlowUp
 # Minimum principles for extended ball means
 
 For a lower semicontinuous function, a minimum strictly above `⊥` propagates across every
-ball on which the mean does not exceed the value at the centre. It suffices to have such
-balls at arbitrarily small scales. This allows comparison with functions satisfying a local
+ball of finite measure on which the mean does not exceed the value at the centre. Such balls
+at arbitrarily small scales suffice. This allows comparison with functions satisfying a local
 sub-mean-value inequality, even when the latter is only known along a sequence of radii.
 
 The weak principle uses lower limits along the domain at the frontier and at infinity.
@@ -27,38 +27,44 @@ namespace TauCeti
 open MeasureTheory Metric Set Filter Topology
 
 variable {E : Type*} [MetricSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
-  [ProperSpace E] {μ : Measure E} [μ.IsOpenPosMeasure] [IsFiniteMeasureOnCompacts μ]
+  {μ : Measure E} [μ.IsOpenPosMeasure]
   {Ω : Set E} {s : E → EReal} {a : E}
 
 /-- At a minimum above `⊥`, the super-mean-value inequality for a single radius forces
-constancy throughout the open ball. -/
-theorem eqOn_const_of_ballMean_le {r : ℝ} (hs : LowerSemicontinuousOn s (ball a r))
+constancy throughout the open ball if it has finite measure. -/
+theorem eqOn_const_of_ballMean_le {r : ℝ} (hfin : μ (ball a r) ≠ ⊤)
+    (hs : LowerSemicontinuousOn s (ball a r))
     (hbot : s a ≠ ⊥) (hmin : IsMinOn s (closedBall a r) a)
     (hmean : ballMean s a r μ ≤ s a) : EqOn s (Function.const E (s a)) (ball a r) := by
   intro y hy
   refine le_antisymm (le_of_not_gt fun h ↦ ?_) (hmin (ball_subset_closedBall hy))
   have heq := EReal.coe_toReal (ne_top_of_lt h) hbot
-  have hlt := lt_ballMean_of_exists_lt (μ := μ) (c := (s a).toReal) hs
+  have hlt := lt_ballMean_of_exists_lt (c := (s a).toReal) hfin hs
     (fun z hz ↦ heq.le.trans (hmin hz)) ⟨y, hy, heq.trans_lt h⟩
   exact hlt.not_ge (hmean.trans heq.ge)
 
-private theorem isOpen_minimum_set (hΩ : IsOpen Ω) (hs : LowerSemicontinuousOn s Ω)
+private theorem isOpen_minimum_set [IsLocallyFiniteMeasure μ]
+    (hΩ : IsOpen Ω) (hs : LowerSemicontinuousOn s Ω)
     (hmean : ∀ x ∈ Ω, ∃ᶠ r in 𝓝[>] 0, ballMean s x r μ ≤ s x)
     (hbot : s a ≠ ⊥) (hmin : IsMinOn s Ω a) : IsOpen (Ω ∩ s ⁻¹' Iic (s a)) := by
   refine isOpen_iff_mem_nhds.2 fun x hx ↦ ?_
   have heq : s x = s a := le_antisymm hx.2 (hmin hx.1)
-  obtain ⟨r, hr, hpos, hsub⟩ := ((hmean x hx.1).and_eventually
+  obtain ⟨U, hU, hfin⟩ := μ.finiteAt_nhds x
+  obtain ⟨r, hr, hpos, hball⟩ := ((hmean x hx.1).and_eventually
     (eventually_mem_nhdsWithin.and (nhdsWithin_le_nhds (eventually_closedBall_subset
-      (hΩ.mem_nhds hx.1))))).exists
-  have hconst := eqOn_const_of_ballMean_le (hs.mono (ball_subset_closedBall.trans hsub))
+      (inter_mem (hΩ.mem_nhds hx.1) hU))))).exists
+  have hsub := hball.trans inter_subset_left
+  have hμ : μ (ball x r) < ⊤ :=
+    (measure_mono (ball_subset_closedBall.trans (hball.trans inter_subset_right))).trans_lt hfin
+  have hconst := eqOn_const_of_ballMean_le hμ.ne (hs.mono (ball_subset_closedBall.trans hsub))
     (heq ▸ hbot) (fun y hy ↦ heq.le.trans (hmin (hsub hy))) hr
   exact mem_of_superset (ball_mem_nhds x hpos) fun y hy ↦
     ⟨hsub (ball_subset_closedBall hy), (hconst hy).le.trans heq.le⟩
 
 /-- **Strong minimum principle** for the super-mean-value inequality along arbitrarily
 small positive radii on a preconnected open set. -/
-theorem eqOn_const_of_ballMean_le_of_isMinOn (hΩ : IsOpen Ω) (hconn : IsPreconnected Ω)
-    (hs : LowerSemicontinuousOn s Ω)
+theorem eqOn_const_of_ballMean_le_of_isMinOn [IsLocallyFiniteMeasure μ]
+    (hΩ : IsOpen Ω) (hconn : IsPreconnected Ω) (hs : LowerSemicontinuousOn s Ω)
     (hmean : ∀ x ∈ Ω, ∃ᶠ r in 𝓝[>] 0, ballMean s x r μ ≤ s x)
     (ha : a ∈ Ω) (hbot : s a ≠ ⊥) (hmin : IsMinOn s Ω a) :
     EqOn s (Function.const E (s a)) Ω := by
@@ -69,6 +75,8 @@ theorem eqOn_const_of_ballMean_le_of_isMinOn (hΩ : IsOpen Ω) (hconn : IsPrecon
     rw [heq]
     exact fun _ hy ↦ ⟨hy.2, closure_minimal inter_subset_right hv hy.1⟩
   exact fun y hy ↦ le_antisymm (hsub hy).2 (hmin hy)
+
+variable [ProperSpace E] [IsFiniteMeasureOnCompacts μ]
 
 /-- **Weak minimum principle** for extended ball means. A common lower bound on the
 boundary lower limits, including at infinity, holds throughout the open set. -/

@@ -113,11 +113,12 @@ theorem _root_.ContinuousOn.ballMean_sub_coe {f : E → ℝ} (hf : ContinuousOn 
     rw [Pi.sub_apply, EReal.coe_sub]
     exact EReal.sub_le_sub (hφ y hy) le_rfl
 
-/-- If a function is lower semicontinuous on the open ball and bounded below by a real
-constant on the closed ball, its mean strictly exceeds the constant whenever the function
-does so anywhere in the open ball. -/
+omit [ProperSpace E] [IsFiniteMeasureOnCompacts μ] in
+/-- If a function is lower semicontinuous on an open ball of finite measure and bounded below
+by a real constant on the closed ball, its mean strictly exceeds the constant whenever the
+function does so anywhere in the open ball. -/
 theorem lt_ballMean_of_exists_lt [μ.IsOpenPosMeasure] {c : ℝ}
-    (hs : LowerSemicontinuousOn s (ball x r))
+    (hfin : μ (ball x r) ≠ ⊤) (hs : LowerSemicontinuousOn s (ball x r))
     (hle : ∀ y ∈ closedBall x r, (c : EReal) ≤ s y)
     (hlt : ∃ y ∈ ball x r, (c : EReal) < s y) : (c : EReal) < ballMean s x r μ := by
   obtain ⟨y, hy, hyc⟩ := hlt
@@ -130,24 +131,26 @@ theorem lt_ballMean_of_exists_lt [μ.IsOpenPosMeasure] {c : ℝ}
   have hg : Continuous g := by unfold g; fun_prop
   have hpos : 0 < g y := by
     simp [g, sub_pos.2 (EReal.coe_lt_coe_iff.1 hcb), hε]
-  have hi : IntegrableOn g (ball x r) μ := hg.continuousOn.integrableOn_ball
+  have hbound (z : E) : g z ≤ b - c :=
+    max_le (sub_nonneg.2 (EReal.coe_lt_coe_iff.1 hcb).le) (min_le_left _ _)
+  have hi : IntegrableOn g (ball x r) μ := by
+    refine IntegrableOn.of_bound hfin.lt_top hg.aestronglyMeasurable (b - c) ?_
+    exact ae_of_all _ fun z ↦ (Real.norm_of_nonneg (le_max_left _ _)).trans_le (hbound z)
   have hint : 0 < ∫ z in ball x r, g z ∂μ :=
     (setIntegral_pos_iff_support_of_nonneg_ae (ae_of_all _ fun z ↦ le_max_left _ _) hi).2
       ((hg.isOpen_support.inter isOpen_ball).measure_pos μ ⟨y, hpos.ne', hy⟩)
   have hμ := (measure_ball_pos μ x (pos_of_mem_ball hy)).ne'
   have havg : 0 < ⨍ z in ball x r, g z ∂μ := by
     rw [setAverage_eq, smul_eq_mul]
-    exact mul_pos (inv_pos.2 (ENNReal.toReal_pos hμ measure_ball_lt_top.ne)) hint
+    exact mul_pos (inv_pos.2 (ENNReal.toReal_pos hμ hfin)) hint
   let φ : C(E, ℝ) := ⟨fun z ↦ c + g z, continuous_const.add hg⟩
   refine lt_of_lt_of_le ?_ (φ.setAverage_le_ballMean fun z hz ↦ ?_)
   · rw [EReal.coe_lt_coe_iff, ContinuousMap.coe_mk,
-      setAverage_fun_add (integrableOn_const measure_ball_lt_top.ne) hi,
-      setAverage_const hμ measure_ball_lt_top.ne]
+      setAverage_fun_add (integrableOn_const hfin) hi, setAverage_const hμ hfin]
     exact lt_add_of_pos_right _ havg
   · by_cases h : z ∈ ball y ε
     · refine le_trans (EReal.coe_le_coe_iff.2 ?_) (le_of_lt (hsub h))
-      exact add_le_of_le_sub_left (max_le (sub_nonneg.2 (EReal.coe_lt_coe_iff.1 hcb).le)
-        (min_le_left _ _))
+      exact add_le_of_le_sub_left (hbound z)
     · have hz' : ε - dist z y ≤ 0 := sub_nonpos.2 (not_lt.1 h)
       simpa only [φ, ContinuousMap.coe_mk, g, max_eq_left ((min_le_right _ _).trans hz'),
         add_zero] using hle z hz

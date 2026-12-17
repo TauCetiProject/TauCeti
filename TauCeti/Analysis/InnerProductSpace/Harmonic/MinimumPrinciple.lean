@@ -34,16 +34,18 @@ section Metric
 variable {E : Type*} [MetricSpace E] [MeasurableSpace E] {μ : Measure E}
   {Ω : Set E} {s : E → EReal} {a : E}
 
-variable [OpensMeasurableSpace E] [ProperSpace E] [μ.IsOpenPosMeasure]
-  [IsFiniteMeasureOnCompacts μ]
+variable [OpensMeasurableSpace E] [μ.IsOpenPosMeasure]
 
 /-- **Strong minimum principle.** A superharmonic function attaining its minimum on a
 preconnected open set is constant there. -/
-theorem IsSuperharmonicOn.eqOn_const_of_isMinOn (hs : IsSuperharmonicOn s Ω μ)
+theorem IsSuperharmonicOn.eqOn_const_of_isMinOn [IsLocallyFiniteMeasure μ]
+    (hs : IsSuperharmonicOn s Ω μ)
     (hΩ : IsOpen Ω) (hconn : IsPreconnected Ω) (ha : a ∈ Ω) (hmin : IsMinOn s Ω a) :
     EqOn s (Function.const E (s a)) Ω :=
   eqOn_const_of_ballMean_le_of_isMinOn hΩ hconn hs.lowerSemicontinuousOn
     (fun _ hx ↦ (hs.eventually_ballMean_le (hΩ.mem_nhds hx)).frequently) ha (hs.ne_bot a ha) hmin
+
+variable [ProperSpace E] [IsFiniteMeasureOnCompacts μ]
 
 /-- **Minimum principle.** A superharmonic function on an open set is bounded below by
 any common lower bound for its lower limits along the domain at the frontier and, for an
