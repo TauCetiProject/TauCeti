@@ -8,7 +8,10 @@ module
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.FramePerp
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Inclusion
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Position.Witt
+import TauCeti.LinearAlgebra.Matrix.DotProduct
+import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Existence
 import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Position.Group
+import TauCeti.LinearAlgebra.Matrix.RowCol
 import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
 
 /-!
@@ -32,8 +35,10 @@ the unipotent Bessel group and `h ∈ U(κ)`, `u ι(h) - 1` lowers the standard 
 ## Main results
 
 * `TauCeti.isUnitaryPosition_besselFrameMatrix`,
-  `TauCeti.IsUnitaryPosition.exists_mul_eq_besselFrameMatrix`: the standard position, and Witt's
-  theorem carrying every position of norm `-1` to it.
+  `TauCeti.IsUnitaryPosition.exists_mul_eq_besselFrameMatrix`,
+  `TauCeti.IsUnitaryPosition.exists_mul_eq_besselFrameMatrix_of_invertible_two`: the standard
+  position, and carrying every position of norm `-1` to it (via Witt's theorem when `star ≠ id`,
+  or by direct hyperbolic frame completion whenever `2` is invertible).
 * `TauCeti.splitInclusion_mul_besselFrameMatrix`: `ι(h)` fixes the frame.
 * `TauCeti.lowersFlag_besselFrameMatrix_of_mem_besselU`,
   `TauCeti.sub_one_mul_besselInclusionMatrix_of_mem_besselU`: for `u` in `U`, `u - 1` maps the
@@ -98,6 +103,70 @@ theorem IsUnitaryPosition.exists_mul_eq_besselFrameMatrix (hσ : ∃ z : K, star
     ((isUnit_iff_isUnit_det _).mp (isUnit_splitGram ϱ (isUnit_middleGram isUnit_one)))
     (mulVec_injective_iff_isUnit.mpr isUnit_one) (isUnitaryPosition_besselFrameMatrix K ϱ κ)
     (by rw [h, besselFrameMatrix_selfGram]; simp)
+
+/-- **Carrying a position to the standard frame when `2` is invertible.** Over any field with `2`
+invertible (including `ℝ`), every position `(v, i₀)` of `U(κ)` in `U(splitGram ϱ (middleGram 1))`
+whose last vector has norm `-1` is carried by some `x` of that group to the standard frame and
+inclusion, constructed by completing the first `ϱ` columns of `v` to a hyperbolic frame with core
+`[i₀, v_last]` (`TauCeti.IsotropicSplitting.exists_dual_isotropic`). -/
+theorem IsUnitaryPosition.exists_mul_eq_besselFrameMatrix_of_invertible_two [Invertible (2 : K)]
+    {v : Matrix (BesselIndex ϱ κ) (Fin (ϱ + 1)) K} {i₀ : Matrix (BesselIndex ϱ κ) κ K}
+    (hP : IsUnitaryPosition (splitGram ϱ (middleGram (κ := κ) (1 : K))) 1 ϱ v i₀)
+    (h : (vᴴ * splitGram ϱ (middleGram (κ := κ) (1 : K)) * v) (Fin.last ϱ) (Fin.last ϱ) = -1) :
+    ∃ x : unitaryGroupOf (splitGram ϱ (middleGram (κ := κ) (1 : K))),
+      ((x : GL (BesselIndex ϱ κ) K) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) * i₀ =
+          besselInclusionMatrix ∧
+        ((x : GL (BesselIndex ϱ κ) K) : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) * v =
+          besselFrameMatrix := by
+  let T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) K := middleGram (κ := κ) (1 : K)
+  let J₁ : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K := splitGram ϱ T
+  have hJ₁ : J₁.IsHermitian := isHermitian_splitGram (isHermitian_middleGram (by simp))
+  let k : Matrix (BesselIndex ϱ κ) (Fin ϱ) K := v.submatrix id Fin.castSucc
+  let u := replicateCol Unit (v.col (Fin.last ϱ))
+  let ι := fromCols i₀ u
+  have hkk : kᴴ * J₁ * k = 0 :=
+    conjTranspose_submatrix_mul_mul_eq_zero hP.conjTranspose_mul_mul_submatrix_eq_zero
+  have hιι : ιᴴ * J₁ * ι = T := by
+    rw [hJ₁.conjTranspose_fromCols_mul_mul_fromCols, hP.isometry]
+    have h0 : i₀ᴴ * J₁ * u = 0 := Matrix.ext fun i _ ↦ congrFun₂ hP.orthogonal i (Fin.last ϱ)
+    have h1 : uᴴ * J₁ * u = -1 := by
+      ext _ _
+      rw [Matrix.conjTranspose_replicateCol_mul_mul_replicateCol]
+      rw [Matrix.conjTranspose_mul_mul_apply] at h
+      simpa using h
+    rw [h0, h1, conjTranspose_zero]; ext (i | _) (j | _) <;> simp [T]
+  have hkι : kᴴ * J₁ * ι = 0 := by
+    rw [Matrix.mul_fromCols]
+    have h1 : kᴴ * J₁ * i₀ = 0 :=
+      conjTranspose_submatrix_mul_mul_eq_zero (hP.conjTranspose_mul_mul_eq_zero hJ₁)
+    have h2 : kᴴ * J₁ * u = 0 :=
+      Matrix.ext fun a _ ↦ congrFun₂ hP.submatrix_conjTranspose_mul_mul_eq_zero a (Fin.last ϱ)
+    rw [h1, h2, Matrix.fromCols_zero]
+  have hk_left : ∃ L : Matrix (Fin ϱ) (BesselIndex ϱ κ) K, L * k = 1 := by
+    obtain ⟨L, -, hL⟩ := hP.exists_mul_eq_zero_and_mul_submatrix_eq_one (by simp)
+    exact ⟨L, hL⟩
+  have huJ₁ : IsUnit J₁ := isUnit_splitGram ϱ (isUnit_middleGram isUnit_one)
+  obtain ⟨l, hll, hlk, hιl⟩ := IsotropicSplitting.exists_dual_isotropic hJ₁ huJ₁
+    (isUnit_middleGram isUnit_one) hk_left hkk hιι hkι
+  let gM : Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K := fromCols k (fromCols ι l)
+  have hgM : gMᴴ * J₁ * gM = J₁ := by
+    dsimp only [gM]
+    rw [hJ₁.conjTranspose_fromCols_mul_mul_fromCols, Matrix.mul_fromCols,
+      hJ₁.conjTranspose_fromCols_mul_mul_fromCols, hkk, hkι,
+      hJ₁.conjTranspose_mul_mul_eq_one_of_eq_one hlk, hιι, hιl, hll]
+    simp only [J₁, splitGram_eq_fromBlocks, Matrix.conjTranspose_fromCols_eq_fromRows_conjTranspose,
+      conjTranspose_zero, conjTranspose_one]
+  let g : unitaryGroupOf J₁ := unitaryGroupOf.ofMatrix huJ₁ gM hgM
+  have hinv : (((g⁻¹ : unitaryGroupOf J₁) : GL (BesselIndex ϱ κ) K) :
+      Matrix (BesselIndex ϱ κ) (BesselIndex ϱ κ) K) * gM = 1 := by
+    rw [Subgroup.coe_inv, ← unitaryGroupOf.val_ofMatrix huJ₁ gM hgM]
+    exact Units.inv_mul (g : GL (BesselIndex ϱ κ) K)
+  have hgi : gM * besselInclusionMatrix = i₀ := by ext r j; simp [gM, Matrix.mul_apply, ι]
+  have hgv : gM * besselFrameMatrix = v := by
+    ext r a; induction a using Fin.lastCases <;> simp [gM, Matrix.mul_apply, k, ι, u]
+  refine ⟨g⁻¹, ?_, ?_⟩
+  · rw [← hgi, ← Matrix.mul_assoc, hinv, Matrix.one_mul]
+  · rw [← hgv, ← Matrix.mul_assoc, hinv, Matrix.one_mul]
 
 section CommRing
 

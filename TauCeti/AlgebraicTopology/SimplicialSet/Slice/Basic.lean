@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.CategoryTheory.MorphismProperty.LiftingProperty
-public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Basic
+public import TauCeti.AlgebraicTopology.SimplicialSet.Join.StdSimplex
 
 /-!
 # Slices of simplicial sets
@@ -33,6 +33,8 @@ to standard simplices.
   `g : C ⟶ D` with `i ≫ p ≫ g = q`, restricting cones along `i` and pushing them forward along `g`.
 * `SSet.slice.restrictionMap i p σ`: for `p : X ⟶ S` and `σ : K ⟶ X`, the map
   `X_{/σ} ⟶ X_{/i ≫ σ} ×_{S_{/i ≫ σ ≫ p}} S_{/σ ≫ p}`, through which Cartesian edges are defined.
+* `SSet.slice.edge c k`: for a cone `c` over `p` and a vertex `k` of `K`, the edge from the cone
+  point of `c` to `p k`.
 
 ## Main results
 
@@ -354,6 +356,14 @@ lemma objEquiv_app_coe {n : SimplexCategory} (F : X ⟶ slice p) (x : X.obj (op 
   conv_lhs => rw [← homEquiv.symm_apply_apply F]
   exact homEquiv_symm_app_coe _ x
 
+/-- The simplex of `C_{/p}` given by `σ` corresponds to the map `Δ[n] ⟶ C_{/p}` given by `σ`. -/
+lemma objEquiv_apply {n : SimplexCategory} (σ : (slice p).obj (op n)) :
+    objEquiv σ = homEquiv (yonedaEquiv.symm σ) := by
+  refine Subtype.ext ?_
+  have h := objEquiv_app_coe (yonedaEquiv.symm σ) (yonedaEquiv (𝟙 _))
+  rwa [← yonedaEquiv_comp, Category.id_comp, Equiv.apply_symm_apply, Equiv.symm_apply_apply,
+    join.map_id, Category.id_comp] at h
+
 /-- Maps to the slice are equal when the corresponding maps `X ⋆ K ⟶ C` are equal. -/
 lemma hom_ext {F G : X ⟶ slice p} (h : (homEquiv F).val = (homEquiv G).val) : F = G :=
   homEquiv.injective (Subtype.ext h)
@@ -421,12 +431,7 @@ lemma homEquiv_map_coe (i : L ⟶ K) (g : C ⟶ D) (h : i ≫ p ≫ g = q) :
 lemma objEquiv_map_app_coe {n : SimplexCategory} (i : L ⟶ K) (g : C ⟶ D) (h : i ≫ p ≫ g = q)
     (σ : (slice p).obj (op n)) :
     (objEquiv ((map i g h).app _ σ)).val = join.map (𝟙 _) i ≫ (objEquiv σ).val ≫ g := by
-  have hσ : (homEquiv (yonedaEquiv.symm σ)).val = (objEquiv σ).val := by
-    have := objEquiv_app_coe (yonedaEquiv.symm σ) (yonedaEquiv (𝟙 _))
-    rw [← yonedaEquiv_comp, Category.id_comp, Equiv.apply_symm_apply, Equiv.symm_apply_apply,
-      join.map_id, Category.id_comp] at this
-    exact this.symm
-  rw [objEquiv_app_coe, ← homEquiv_comp_coe, homEquiv_comp_map_coe, hσ]
+  rw [objEquiv_apply, ← yonedaEquiv_symm_comp, homEquiv_comp_map_coe, ← objEquiv_apply]
 
 /-- The map of slices is compatible with the projections to `C` and `D`. -/
 @[reassoc]
@@ -789,5 +794,38 @@ end comp
 end restrictionMap
 
 end slice
+
+section edge
+
+variable {K L C : SSet.{u}} {p : K ⟶ C}
+
+namespace slice
+
+/-- The edge from the cone point of a cone `c` over a diagram `p : K ⟶ C` to `p k`, for a vertex
+`k` of `K`. -/
+noncomputable def edge (c : (slice p) _⦋0⦌) (k : K _⦋0⦌) :
+    C.Edge ((π p).app _ c) (p.app _ k) :=
+  join.coneEdgeEquiv _ _ ⟨join.map (𝟙 _) (const k) ≫ (objEquiv c).val, by
+    rw [join.inl_map_assoc, Category.id_comp, π_app]
+    exact (yonedaEquiv.symm_apply_apply _).symm.trans (yonedaEquiv_symm_zero _), by
+    rw [join.inr_map_assoc, (objEquiv c).property, const_comp]⟩
+
+@[simp]
+lemma edge_edge (c : (slice p) _⦋0⦌) (k : K _⦋0⦌) :
+    (edge c k).edge = yonedaEquiv ((join.stdSimplexIso 0 0).inv ≫
+      join.map (𝟙 _) (const k) ≫ (objEquiv c).val) := by
+  rw [edge, join.coneEdgeEquiv_apply_edge]
+
+/-- The edges of a restricted cone are edges of the cone: restricting a cone `c` along
+`i : L ⟶ K` and pushing it forward along `g` sends the edge at `i l` to the edge at `l`. -/
+lemma edge_map_app {D : SSet.{u}} {q : L ⟶ D} (i : L ⟶ K) (g : C ⟶ D) (h : i ≫ p ≫ g = q)
+    (c : (slice p) _⦋0⦌) (l : L _⦋0⦌) :
+    (edge ((map i g h).app _ c) l).edge = g.app _ (edge c (i.app _ l)).edge := by
+  rw [edge_edge, edge_edge, objEquiv_map_app_coe, ← yonedaEquiv_comp, ← join.map_comp_assoc,
+    const_comp, Category.id_comp, Category.assoc, Category.assoc]
+
+end slice
+
+end edge
 
 end SSet

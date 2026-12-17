@@ -59,6 +59,8 @@ coefficients, as for option prices of linear growth in the spot `exp x`.
 * `Real.hasDerivAt_log_one_add_exp`, `Real.iteratedDeriv_succ_log_one_add_exp` — the derivatives
   of `x ↦ log (1 + exp x)` of positive order are those of the sigmoid.
 * `unitInterval.coe_sigmoid` — the sigmoid into the unit interval is the real sigmoid.
+* `unitInterval.sigmoid_log_div_one_sub` — the sigmoid into the unit interval takes the value `r`
+  at the logit `log (r / (1 - r))` of a point `r` of the open unit interval.
 * `unitInterval.eq_zero_or_eq_one_or_exists_sigmoid_eq` — every point of the unit interval is an
   end of it or a value of the sigmoid.
 * `unitInterval.eq_zero_or_eq_one_or_exists_eq_symm_sigmoid` — every point of the unit interval
@@ -273,6 +275,12 @@ namespace unitInterval
 @[simp]
 theorem coe_sigmoid (x : ℝ) : (sigmoid x : ℝ) = Real.sigmoid x :=
   rfl
+
+/-- The logit `log (r / (1 - r))` of a point `r` of the open unit interval is the height at which
+the sigmoid into the unit interval takes the value `r`. -/
+theorem sigmoid_log_div_one_sub {r : unitInterval} (h0 : 0 < (r : ℝ)) (h1 : (r : ℝ) < 1) :
+    sigmoid (Real.log (r / (1 - r))) = r :=
+  Subtype.ext <| by rw [coe_sigmoid, Real.sigmoid_log_div_one_sub h0 h1]
 
 /-- Every point of the unit interval is one of its two ends or a value of the sigmoid. -/
 theorem eq_zero_or_eq_one_or_exists_sigmoid_eq (s : unitInterval) :

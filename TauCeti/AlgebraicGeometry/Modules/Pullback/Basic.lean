@@ -625,9 +625,7 @@ lemma pullbackPushforwardAdjunction_homEquiv_symm_comp_pushforwardCongr_hom_app 
     ((pullbackPushforwardAdjunction f').homEquiv _ _).symm (x ≫ (pushforwardCongr e).hom.app N) =
       (pullbackCongr e).inv.app M ≫ ((pullbackPushforwardAdjunction f).homEquiv _ _).symm x := by
   subst e
-  have : (pushforwardCongr (rfl : f = f)).hom.app N = 𝟙 _ :=
-    Scheme.Modules.hom_ext _ _ fun U ↦ by simp
-  simp [this, pullbackCongr]
+  simp [pullbackCongr]
 
 variable {W : Scheme.{u}} in
 /-- **Transposing across a commutative square.** Let `t ≫ r = l ≫ b`. A morphism

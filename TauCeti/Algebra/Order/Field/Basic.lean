@@ -12,6 +12,7 @@ import Mathlib.Tactic.Field
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
 import Mathlib.Tactic.Ring
+import TauCeti.Algebra.Order.Ring.Basic
 
 /-!
 # Inequalities in ordered fields
@@ -61,6 +62,10 @@ multiplied by a constant `C₀` times a ratio `Lam / lam` of ellipticity bounds.
 It records that a quotient `p / q` with `0 < q` is bounded by `c` in absolute value once
 `|p| ≤ c q` (`TauCeti.abs_div_le_of_abs_le`).
 
+It also gives, for `s < r`, a step `0 < δ ≤ 1` with `s + δ < r`
+(`TauCeti.exists_pos_le_one_add_lt`): inductions that shrink a window by a step at each order, with
+constants that need the step to be at most one, take their steps this way.
+
 It further records the power inequality `L * r ^ (n - 1) ≤ 2 ^ (n + 1) * ((m + 1) * (r / 2) ^ n)`
 from `L / (2 r) < m + 1`, which bounds the volume of a convex set containing a ball and a point.
 
@@ -82,6 +87,10 @@ estimate.
 
 It also records the quadratic absorption bound `S ≤ ((M + B) / q + 1) * P` from
 `q * S ^ 2 ≤ B * P ^ 2 + M * S * P` for positive `q` and nonnegative `B`, `M`, `P`.
+
+For `0 < ε` and a natural number `n` there is a radius `0 < r ≤ ε` with `n r² < ε²`, namely
+`r = ε / (n + 1)`; with `n` the dimension, this picks a cube of side `2 r` inside a ball of
+radius `ε`.
 
 ## Main results
 
@@ -126,6 +135,7 @@ It also records the quadratic absorption bound `S ≤ ((M + B) / q + 1) * P` fro
 * `TauCeti.add_le_mul_add_mul_of_le_of_le`: `U + Y ≤ (2 + (2 M² + 1) (2 / c) (a + b)) (Z + W)` from
   `U ≤ 2 Z + 2 M² Y` and `c / 2 * Y ≤ a Z + b W`.
 * `TauCeti.le_two_mul_of_le_add_mul`: `J ≤ 2 * Y` from `J ≤ Y + X * J`, `X ≤ 1 / 2` and `0 ≤ J`.
+* `TauCeti.le_div_of_le_add_mul`: `x ≤ R / (1 - c)` from `x ≤ R + c * x` and `c < 1`.
 * `TauCeti.exists_pos_le_mul_and_mul_lt_mul_inv`: choosing a uniform cutoff constant `c > 0`
   yielding both `δ ≤ cutoff` and `M * L < weight * δ⁻¹` from `δ ≤ c / L`.
 * `TauCeti.ciSup_le_two_mul_of_le_add_mul`: the same absorption for the supremum of a bounded
@@ -153,6 +163,8 @@ It also records the quadratic absorption bound `S ≤ ((M + B) / q + 1) * P` fro
 * `TauCeti.le_div_of_mul_sq_le`: `N ≤ Q * D / c` from `c G² ≤ D N` and `N² ≤ Q G²` for `0 < c` and
   `0 ≤ Q, D, N`, the arithmetic of a Lipschitz estimate.
 * `TauCeti.strictMonoOn_add_inv`: the sum of an element and its inverse increases on `Set.Ici 1`.
+* `TauCeti.exists_pos_le_mul_sq_lt`: a radius `0 < r ≤ ε` with `n r² < ε²`, for `0 < ε` and a
+  natural number `n`.
 -/
 
 public section
@@ -477,6 +489,13 @@ theorem le_two_mul_of_le_add_mul {α : Type*} [Field α] [LinearOrder α] [IsStr
     {J X Y : α} (hJ : 0 ≤ J) (hX : X ≤ 1 / 2) (h : J ≤ Y + X * J) : J ≤ 2 * Y := by
   nlinarith [mul_le_mul_of_nonneg_right hX hJ]
 
+/-- Absorbing the term `c * x` with `c < 1` into the left side: `x ≤ R + c * x` gives
+`x ≤ R / (1 - c)`. -/
+theorem le_div_of_le_add_mul {α : Type*} [Field α] [LinearOrder α] [IsStrictOrderedRing α]
+    {x R c : α} (hc : c < 1) (h : x ≤ R + c * x) : x ≤ R / (1 - c) := by
+  rw [le_div_iff₀ (sub_pos.2 hc)]
+  linarith
+
 /-- **Absorption of a supremum.** If `Φ ≥ 0` is bounded above and every value of `Φ` is at most
 `X` plus `c ≤ 1 / 2` times another value, then the supremum of `Φ` is at most `2 X`. -/
 theorem ciSup_le_two_mul_of_le_add_mul {α : Type*} [Field α] [ConditionallyCompleteLinearOrder α]
@@ -727,6 +746,20 @@ theorem abs_div_le_of_abs_le {α : Type*} [Field α] [LinearOrder α] [IsStrictO
     {p q c : α} (hq : 0 < q) (h : |p| ≤ c * q) : |p / q| ≤ c := by
   rw [abs_div, abs_of_pos hq, div_le_iff₀ hq]
   exact h
+
+/-- For `0 < ε` and a natural number `n` there is a radius `0 < r ≤ ε` with `n r² < ε²`, namely
+`r = ε / (n + 1)`. -/
+theorem exists_pos_le_mul_sq_lt {α : Type*} [Field α] [LinearOrder α] [IsStrictOrderedRing α]
+    {ε : α} (hε : 0 < ε) (n : ℕ) : ∃ r > 0, r ≤ ε ∧ (n : α) * r ^ 2 < ε ^ 2 :=
+  ⟨ε / (n + 1), by positivity, div_le_self hε.le (le_add_of_nonneg_left (Nat.cast_nonneg n)),
+    mul_sq_lt_sq_of_mul_add_one_le (Nat.cast_nonneg n) (by positivity) hε
+      (div_mul_cancel₀ ε (by positivity)).le⟩
+
+/-- A step `0 < δ ≤ 1` with `s + δ < r`, for `s < r`. -/
+theorem exists_pos_le_one_add_lt {α : Type*} [Field α] [LinearOrder α] [IsStrictOrderedRing α]
+    {s r : α} (hs : s < r) : ∃ δ, 0 < δ ∧ δ ≤ 1 ∧ s + δ < r :=
+  ⟨min 1 ((r - s) / 2), lt_min one_pos (by linarith), min_le_left _ _,
+    by linarith [min_le_right 1 ((r - s) / 2)]⟩
 
 end TauCeti
 

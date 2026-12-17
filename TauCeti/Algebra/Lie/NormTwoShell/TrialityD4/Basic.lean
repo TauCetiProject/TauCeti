@@ -102,12 +102,13 @@ private theorem basis_repr_orbitSum (negative negative' : Bool) (o : Fin 6) (i :
         (.inr (root negative' i)) =
       if negative = negative' ∧ orbit i = o then orbitCoeff i else 0 := by
   classical
-  have hinj (j : Fin 12) : root negative j = root negative' i ↔ negative = negative' ∧ j = i := by
+  have hinj (j : Fin 12) : root negative' i = root negative j ↔ negative = negative' ∧ j = i := by
+    rw [eq_comm]
     simpa only [rootEquiv_apply, Prod.mk.injEq] using
       (rootEquiv.injective.eq_iff (a := (negative, j)) (b := (negative', i)))
   simp only [map_sum, map_smul,
     ← ShellLieAlgebra.basis_inr, Module.Basis.repr_self]
-  simp only [Finsupp.smul_single, smul_eq_mul, mul_one, Finsupp.coe_finsetSum, Finset.sum_apply,
+  simp only [Finsupp.smul_single, smul_eq_mul, mul_one, FunLike.coe_sum, Finset.sum_apply,
     Finsupp.single_apply, Sum.inr.injEq, hinj]
   by_cases h : negative = negative' <;> simp [h]
 
@@ -117,7 +118,7 @@ theorem basis_repr_invariantRoot (negative negative' : Bool) (o : Fin 6) (i : Fi
     (ShellLieAlgebra.basis (CartanMatrix.D 4)).repr (invariantRoot negative o)
         (.inr (root negative' i)) =
       if negative = negative' ∧ orbit i = o then orbitSign o * orbitCoeff i else 0 := by
-  rw [invariantRoot, map_zsmul, Finsupp.smul_apply, basis_repr_orbitSum, smul_eq_mul]
+  rw [invariantRoot, map_zsmul, smul_apply, basis_repr_orbitSum, smul_eq_mul]
   split_ifs <;> simp
 
 /-- The invariant root vectors have no Cartan component. -/
@@ -130,7 +131,7 @@ theorem basis_repr_invariantRoot_inl (negative : Bool) (o : Fin 6) (i : Fin 4) :
 theorem linearIndependent_invariantRoot :
     LinearIndependent ℤ (Function.uncurry invariantRoot) := by
   refine LinearIndependent.of_pairwise_dual_eq_zero_one _
-    (fun p ↦ orbitSign p.2 • (Finsupp.lapply (.inr (root p.1 (representative p.2)))).comp
+    (fun p ↦ orbitSign p.2 • (FunLike.evalLinearMap _ _ (.inr (root p.1 (representative p.2)))).comp
       (ShellLieAlgebra.basis (CartanMatrix.D 4)).repr.toLinearMap) ?_ ?_
   · intro p q hpq
     have h : ¬ (q.1 = p.1 ∧ p.2 = q.2) :=

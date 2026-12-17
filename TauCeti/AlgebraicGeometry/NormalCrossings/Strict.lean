@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Stalk
 public import TauCeti.AlgebraicGeometry.Scheme.Regular.Scheme
 import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Stalk
 import TauCeti.AlgebraicGeometry.IdealSheaf.Extension
+import TauCeti.AlgebraicGeometry.IdealSheaf.Noetherian
 import TauCeti.AlgebraicGeometry.IdealSheaf.SubschemeMap
 import TauCeti.AlgebraicGeometry.Limits.Coproduct.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.Smooth.Basic
@@ -231,7 +232,6 @@ theorem isTransverse_iff_stalkIdeal [IsLocallyNoetherian X] :
     ⟨hC.isRegularLocalRing_quotient hJ hx, hC.ringKrullDim_stalk hJ hx⟩, fun h J hJ ↦ ?_⟩
   have hx (y : (C.stratum J).subscheme) := h J hJ ((C.stratum J).subschemeι y)
     (by rw [← SetLike.mem_coe, ← IdealSheafData.range_subschemeι]; exact ⟨y, rfl⟩)
-  have := LocallyOfFiniteType.isLocallyNoetherian (C.stratum J).subschemeι
   refine ⟨⟨fun y ↦ ?_⟩, fun y ↦ ?_⟩
   · have := (hx y).1
     exact .of_ringEquiv ((C.stratum J).stalkQuotientStalkIdealEquiv y)
