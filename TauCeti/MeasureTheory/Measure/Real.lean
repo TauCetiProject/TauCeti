@@ -32,6 +32,8 @@ determines the measure outright.
   nonzero constant passes to real-valued measures when each summand is finite;
 * `MeasureTheory.Measure.measureReal_iUnion_fintype_le_card_mul` — a uniform bound on the real
   measures of a finite family gives a bound on the real measure of its union;
+* `MeasureTheory.Measure.sum_measureReal_sub_le_measureReal_iInter` — the first Bonferroni
+  lower bound for the real measure of a finite intersection;
 * `MeasureTheory.Measure.measureReal_eq_sum_indicator_one_mul` — on a finite space, the real
   mass of a set is the sum of the masses of its points;
 * `MeasureTheory.sum_measureReal_preimage_singleton_inter` — the measurable fibres of a map into
@@ -83,6 +85,20 @@ theorem measureReal_iUnion_fintype_le_card_mul {Ω ι : Type*} [MeasurableSpace 
     μ.real (⋃ i, E i) ≤ Fintype.card ι * c := by
   refine (measureReal_iUnion_fintype_le E).trans ?_
   simpa using (Finset.sum_le_sum (fun i (_ : i ∈ Finset.univ) ↦ h i))
+
+/-- **The first Bonferroni lower bound.** For a finite measure `μ` and finitely many null
+measurable sets `s i`,
+`μ.real (⋂ i, s i) ≥ ∑ i, μ.real (s i) - (d - 1) * μ.real univ` with `d = Fintype.card ι`. -/
+theorem sum_measureReal_sub_le_measureReal_iInter {Ω ι : Type*} [MeasurableSpace Ω] [Fintype ι]
+    (μ : Measure Ω) [IsFiniteMeasure μ]
+    {s : ι → Set Ω} (hs : ∀ i, NullMeasurableSet (s i) μ) :
+    ∑ i, μ.real (s i) - ((Fintype.card ι : ℝ) - 1) * μ.real univ ≤ μ.real (⋂ i, s i) := by
+  have hunion := measureReal_iUnion_fintype_le (μ := μ) fun i ↦ (s i)ᶜ
+  rw [← compl_iInter, measureReal_compl₀ (NullMeasurableSet.iInter hs)] at hunion
+  have hsum : ∑ i, μ.real (s i)ᶜ = Fintype.card ι * μ.real univ - ∑ i, μ.real (s i) := by
+    rw [Fintype.sum_congr _ _ fun i ↦ measureReal_compl₀ (hs i)]
+    simp [Finset.sum_sub_distrib]
+  linarith
 
 /-- A bound by a finite sum of measures divided by a nonzero constant passes to real-valued
 measures when each summand is finite. -/

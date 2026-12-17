@@ -67,11 +67,11 @@ private theorem sumExponentEquiv_apply (α : ιA →₀ ℕ) (β : ιB →₀ �
     sumExponentEquiv (α, β) = α.mapDomain Sum.inlₗ + β.mapDomain Sum.inrₗ := by
   ext x
   obtain ⟨i | j, rfl⟩ := toLex.surjective x
-  · simp only [sumExponentEquiv, Equiv.trans_apply, Finsupp.coe_add, Pi.add_apply]
+  · simp only [sumExponentEquiv, Equiv.trans_apply, FunLike.coe_add, Pi.add_apply]
     simp [Finsupp.mapDomain_of_notMem_range,
       Finsupp.mapDomain_apply_of_injective (f := Sum.inlₗ (β := ιB))
         (toLex.injective.comp Sum.inl_injective) α i]
-  · simp only [sumExponentEquiv, Equiv.trans_apply, Finsupp.coe_add, Pi.add_apply]
+  · simp only [sumExponentEquiv, Equiv.trans_apply, FunLike.coe_add, Pi.add_apply]
     simp [Finsupp.mapDomain_of_notMem_range,
       Finsupp.mapDomain_apply_of_injective (f := Sum.inrₗ (α := ιA))
         (toLex.injective.comp Sum.inr_injective) β j]

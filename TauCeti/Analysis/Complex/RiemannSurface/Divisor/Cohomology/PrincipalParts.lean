@@ -286,7 +286,7 @@ theorem principalPartsMap_isLocallySurjective :
       by_contra hlt
       have hmem : z.val ∈ S := by
         simp only [S, Finset.coe_erase, Set.mem_sdiff, Finset.mem_coe, Finsupp.mem_support_iff,
-          Finsupp.coe_sub, Pi.sub_apply, Set.mem_singleton_iff]
+          FunLike.coe_sub, Pi.sub_apply, Set.mem_singleton_iff]
         exact ⟨sub_ne_zero.2 (ne_of_not_le hlt), hzy⟩
       exact z.property.2 hmem
     have hb := boundedBy_eq_bot (D := D) hED

@@ -469,7 +469,8 @@ omit [CompleteSpace 𝕜] in
 /-- The coefficient `i` of the frame vector `s j x` is `1` if `j = i` and `0` otherwise. -/
 theorem coeff_apply_self [DecidableEq ι] (hs : IsLocalFrameOn IB F n s U) {x : B} (hx : x ∈ U)
     (i j : ι) : hs.coeff i x (s j x) = if j = i then 1 else 0 := by
-  rw [hs.coeff_apply_of_mem hx (s j), ← hs.toBasisAt_coe hx, Basis.repr_self, Finsupp.single_apply]
+  rw [hs.coeff_apply_of_mem hx (s j), ← hs.toBasisAt_coe hx, Basis.repr_self, Finsupp.single_apply,
+    if_congr eq_comm rfl rfl]
 
 omit [CompleteSpace 𝕜] in
 /-- The coefficients of a combination `∑ j, c j • s j x` of frame vectors are `c`. -/

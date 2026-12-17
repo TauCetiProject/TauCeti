@@ -553,7 +553,7 @@ private theorem lieMap_lieMap_add_hodgeStar
     simp only [e.inner_eq_sum_repr, conj_trivial, Fin.sum_univ_four, Basis.toMatrix_apply,
       OrthonormalBasis.coe_toBasis_repr_apply, Matrix.cons_val_zero, Matrix.cons_val_one,
       Matrix.cons_val_two, Matrix.cons_val_three, Matrix.head_cons, Matrix.tail_cons, map_neg,
-      Finsupp.neg_apply, PiLp.neg_apply, repr_apply h₀ h₂]
+      _root_.neg_apply, PiLp.neg_apply, repr_apply h₀ h₂]
     ring
   simpa only [LinearMap.comp_apply, LinearMap.sub_apply, LinearMap.smul_apply,
     LinearMap.add_apply, LinearMap.id_apply, LinearEquiv.coe_toLinearMap, LinearMap.smulRight_apply,
