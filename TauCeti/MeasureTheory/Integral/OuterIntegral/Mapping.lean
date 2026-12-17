@@ -45,9 +45,12 @@ variable {ι E : Type*} {Ω : ι → Type*} [∀ i, MeasurableSpace (Ω i)]
 outer limit is closed and the probabilities on the left are outer probabilities. -/
 theorem TendstoInOuterDistribution.limsup_measure_preimage_le_outerLimit
     [TopologicalSpace E] [HasOuterApproxClosed E] [OpensMeasurableSpace E]
-    [∀ i, IsFiniteMeasure (μ i)] [IsFiniteMeasure L] [l.IsCountablyGenerated]
+    [∀ i, IsFiniteMeasure (μ i)] [l.IsCountablyGenerated]
     (h : TendstoInOuterDistribution X l L μ) (A : ι → Set E) :
     limsup (fun i ↦ μ i (X i ⁻¹' A i)) l ≤ L (outerLimit l A) := by
+  by_cases! hL : ¬ IsFiniteMeasure L
+  · exact (h.limsup_measure_eq_zero_of_not_isFiniteMeasure hL
+      (fun i ↦ X i ⁻¹' A i)).trans_le zero_le
   obtain ⟨s, hs⟩ := l.exists_antitone_basis
   let C n := closure (⋃ i ∈ s n, A i)
   have hC : Antitone C := fun _ _ hmn ↦ closure_mono (biUnion_subset_biUnion_left
