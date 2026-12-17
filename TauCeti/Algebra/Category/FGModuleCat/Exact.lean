@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Category.FGModuleCat.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Abelian
 public import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
+public import Mathlib.CategoryTheory.Functor.ReflectsIso.Balanced
 public import TauCeti.Algebra.Category.FGModuleCat.Basic
 public import TauCeti.Algebra.Category.FGModuleCat.Zero
 public import TauCeti.CategoryTheory.Exact.ExtensionClosed
@@ -57,6 +58,17 @@ theorem isExtensionClosed_finiteModules :
 instance : (ModuleCat.isFG.{v} R).IsClosedUnderExtensions :=
   (ExactStructure.isExtensionClosed_abelian_iff _).1 (isExtensionClosed_finiteModules R)
 
+/-- **Finitely generated modules form a balanced category**: a morphism of finitely
+generated modules that is both a monomorphism and an epimorphism is an isomorphism,
+over any ring. -/
+instance : Balanced (FGModuleCat.{v} R) :=
+  -- Definitional crossing: `(ModuleCat.isFG R).ι` agrees definitionally with
+  -- `forget₂ (FGModuleCat R) (ModuleCat R)`, so the mono-preservation instance
+  -- for `ι` supplies mono-preservation for `forget₂`.
+  letI : (forget₂ (FGModuleCat R) (ModuleCat R)).PreservesMonomorphisms :=
+    FGModuleCat.preservesMonomorphisms_ι (R := R)
+  (forget₂ (FGModuleCat R) (ModuleCat R)).balanced_of_preserves
+
 /-- A complex of finitely generated modules whose image in all modules is short
 exact is short exact. -/
 private lemma shortExact_of_map_shortExact
@@ -99,6 +111,10 @@ private lemma shortExact_of_map_shortExact
     { left := leftData
       right := rightData
       iso := Iso.refl _ }
+  -- Definitional crossing: `h.moduleCat_injective_f` and
+  -- `h.moduleCat_surjective_g` are facts about `(C.map (ModuleCat.isFG R).ι).f`
+  -- and `(C.map (ModuleCat.isFG R).ι).g`, which agree definitionally with `C.f`
+  -- and `C.g`, so they supply injectivity of `C.f` and surjectivity of `C.g`.
   exact {
     exact := ⟨⟨homData, hz⟩⟩
     mono_f := ConcreteCategory.mono_of_injective C.f h.moduleCat_injective_f
@@ -115,27 +131,16 @@ theorem shortExact_map_isFG_ι_iff {C : ShortComplex (FGModuleCat.{v} R)} :
   · intro hC
     have : Mono C.f := hC.mono_f
     have : Epi C.g := hC.epi_g
-    have : Balanced (FGModuleCat.{v} R) := by
-      refine ⟨fun {X Y} f _ _ => ?_⟩
-      have : Mono ((forget₂ (FGModuleCat R) (ModuleCat R)).map f) :=
-        ConcreteCategory.mono_of_injective _ (FGModuleCat.injective_of_mono f)
-      have : Epi ((forget₂ (FGModuleCat R) (ModuleCat R)).map f) :=
-        ConcreteCategory.epi_of_surjective _
-          ((ModuleCat.epi_iff_surjective _).1
-            ((forget₂ (FGModuleCat R) (ModuleCat R)).map_epi f))
-      have : IsIso ((forget₂ (FGModuleCat R) (ModuleCat R)).map f) :=
-        isIso_of_mono_of_epi _
-      exact isIso_of_reflects_iso f (forget₂ (FGModuleCat R) (ModuleCat R))
     -- Definitional crossings: `(ModuleCat.isFG R).ι` agrees definitionally with
     -- `forget₂ (FGModuleCat R) (ModuleCat R)`, so cokernel preservation for
     -- `forget₂` applies to the mapped complex `C.map (ModuleCat.isFG R).ι`; and
-    -- `FGModuleCat.injective_of_mono C.f` and `(forget₂ _ _).map_epi C.g` are
-    -- used where facts about the mapped complex's `f` and `g` are expected.
+    -- `(forget₂ _ _).map_epi C.g` is used where a fact about the mapped
+    -- complex's `g` is expected.
     exact ShortComplex.ShortExact.mk'
       (ShortComplex.exact_of_g_is_cokernel _
         (CokernelCofork.mapIsColimit _ hC.gIsCokernel
           (forget₂ (FGModuleCat R) (ModuleCat R))))
-      (ConcreteCategory.mono_of_injective _ (FGModuleCat.injective_of_mono C.f))
+      ((ModuleCat.isFG R).ι.map_mono C.f)
       ((forget₂ (FGModuleCat R) (ModuleCat R)).map_epi C.g)
 
 end TauCeti
