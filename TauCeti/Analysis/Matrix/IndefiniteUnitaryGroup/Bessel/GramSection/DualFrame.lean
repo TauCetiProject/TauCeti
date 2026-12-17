@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Bessel.GramSection.Basic
+public import Mathlib.Analysis.Complex.Basic
+public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.Bessel.Basic
+public import TauCeti.Topology.Instances.Matrix
 import Mathlib.Analysis.Matrix.Hermitian
 
 /-!
@@ -14,8 +16,8 @@ import Mathlib.Analysis.Matrix.Hermitian
 The cross Gram against the standard frame fixes the dual isotropic rows and the negative
 row. The remaining rows realize a prescribed Hermitian matrix `T` whenever its last diagonal
 entry is at least `-1`. This gives continuous coordinates for integrating over frames.
-For the negative outer product of the last row of an inverse matrix, the construction
-recovers the normalized frame used in the Bessel Gram section.
+The positive coefficient is free so the normalized frame in the Bessel Gram section can
+use the same construction.
 
 ## Provenance
 
@@ -33,27 +35,43 @@ namespace TauCeti
 
 variable {r : ℕ} {κ : Type*} [DecidableEq κ]
 
-/-- A dual frame with positive component supported at `k` in the last column.
+variable (k : κ) (T : Matrix (Fin (r + 1)) (Fin (r + 1)) ℂ) (t : ℂ)
+
+/-- The frame dual to the standard Bessel frame, with positive coefficient `t` at `k`.
 The isotropic rows split the upper left block equally between the two Gram factors. -/
-noncomputable def besselDualFrameOfGram (k : κ) (T : Matrix (Fin (r + 1)) (Fin (r + 1)) ℂ) :
-    Matrix (BesselIndex r κ) (Fin (r + 1)) ℂ :=
+noncomputable def besselDualFrameOfGram : Matrix (BesselIndex r κ) (Fin (r + 1)) ℂ :=
   of fun i ↦ match i with
   | .inl j => lastCases (T j.castSucc (last r)) (fun l ↦ T j.castSucc l.castSucc / 2)
-  | .inr (.inl (.inl j)) =>
-    Pi.single (last r) (if j = k then (Real.sqrt (1 + (T (last r) (last r)).re) : ℂ) else 0)
+  | .inr (.inl (.inl j)) => Pi.single (last r) (if j = k then t else 0)
   | .inr (.inl (.inr _)) => Pi.single (last r) (-1)
   | .inr (.inr j) => Pi.single j.castSucc 1
 
 /-- The isotropic rows halve the entries outside the last column. -/
-theorem besselDualFrameOfGram_apply (k : κ) (T : Matrix (Fin (r + 1)) (Fin (r + 1)) ℂ)
-    (i : Fin r) (j : Fin (r + 1)) :
-    besselDualFrameOfGram k T (.inl i) j =
+theorem besselDualFrameOfGram_apply_inl (i : Fin r) (j : Fin (r + 1)) :
+    besselDualFrameOfGram k T t (.inl i) j =
       if j = last r then T i.castSucc j else T i.castSucc j / 2 := by
   induction j using Fin.lastCases <;> simp [besselDualFrameOfGram]
 
+/-- The positive component is supported at `k` in the last column. -/
+@[simp] theorem besselDualFrameOfGram_apply_x (i : κ) (j : Fin (r + 1)) :
+    besselDualFrameOfGram k T t (.inr (.inl (.inl i))) j =
+      if j = last r ∧ i = k then t else 0 := by
+  simp [besselDualFrameOfGram, Pi.single_apply, ite_and]
+
+/-- The negative row pairs to one with the last frame vector. -/
+@[simp] theorem besselDualFrameOfGram_apply_z (j : Fin (r + 1)) :
+    besselDualFrameOfGram k T t (BesselIndex.z r κ) j = if j = last r then -1 else 0 := by
+  simp [besselDualFrameOfGram, BesselIndex.z, Pi.single_apply]
+
+/-- Each dual isotropic row selects the corresponding column. -/
+@[simp] theorem besselDualFrameOfGram_apply_eStar (i : Fin r) (j : Fin (r + 1)) :
+    besselDualFrameOfGram k T t (.inr (.inr i)) j = if j = i.castSucc then 1 else 0 := by
+  simp [besselDualFrameOfGram, Pi.single_apply]
+
 @[fun_prop]
-theorem continuous_besselDualFrameOfGram (k : κ) :
-    Continuous (besselDualFrameOfGram (r := r) k) := by
+theorem continuous_besselDualFrameOfGram :
+    Continuous (fun p : Matrix (Fin (r + 1)) (Fin (r + 1)) ℂ × ℂ ↦
+      besselDualFrameOfGram k p.1 p.2) := by
   refine continuous_matrix fun i j ↦ ?_
   induction j using Fin.lastCases <;> rcases i with i | ((i | i) | i) <;>
     simp only [besselDualFrameOfGram, of_apply, lastCases_last, lastCases_castSucc,
@@ -62,41 +80,41 @@ theorem continuous_besselDualFrameOfGram (k : κ) :
 
 local notation "J" => splitGram r (middleGram (κ := κ) (1 : ℂ))
 
-/-- The cross Gram is the identity even outside the range of realizable Gram matrices. -/
-theorem besselDualFrameOfGram_cross [Fintype κ] (k : κ)
-    (T : Matrix (Fin (r + 1)) (Fin (r + 1)) ℂ) :
-    (J * besselDualFrameOfGram k T).submatrix besselFrame id = 1 := by
+variable [Fintype κ]
+
+/-- The cross Gram is the identity for every choice of parameters. -/
+theorem besselDualFrameOfGram_cross :
+    (J * besselDualFrameOfGram k T t).submatrix besselFrame id = 1 := by
   ext i j
   induction i using Fin.lastCases <;> induction j using Fin.lastCases <;>
-    simp [Matrix.mul_apply, Fintype.sum_sum_type, besselDualFrameOfGram, Matrix.one_apply,
-      Pi.single_apply, Fin.castSucc_ne_last, Fin.castSucc_inj, eq_comm]
+    simp [splitGram_mul_apply_inl, splitGram_mul_apply_middle, Fintype.sum_sum_type,
+      besselDualFrameOfGram, Matrix.one_apply, Pi.single_apply, eq_comm]
 
-/-- The dual frame realizes every Hermitian matrix with last diagonal entry at least `-1`. -/
-theorem besselDualFrameOfGram_gram [Fintype κ] (k : κ)
-    {T : Matrix (Fin (r + 1)) (Fin (r + 1)) ℂ} (hT : T.IsHermitian)
-    (ht : 0 ≤ 1 + (T (last r) (last r)).re) :
-    (besselDualFrameOfGram k T)ᴴ * J * besselDualFrameOfGram k T = T := by
-  have hreal : ((T (last r) (last r)).re : ℂ) = T (last r) (last r) :=
-    hT.coe_re_apply_self _
+variable {T t}
+
+/-- The last column contributes `|t|² - 1` to the last diagonal entry. -/
+theorem besselDualFrameOfGram_gram (hT : T.IsHermitian)
+    (ht : star t * t = 1 + T (last r) (last r)) :
+    (besselDualFrameOfGram k T t)ᴴ * J * besselDualFrameOfGram k T t = T := by
   have hc (i j) : starRingEnd ℂ (T i j) = T j i := hT.apply _ _
+  rw [Complex.star_def] at ht
   rw [Matrix.mul_assoc]
   ext i j
+  rw [Matrix.mul_apply]
+  simp only [Fintype.sum_sum_type, splitGram_mul_apply_inl,
+    splitGram_mul_apply_eStar, splitGram_mul_apply_middle]
   induction i using Fin.lastCases <;> induction j using Fin.lastCases <;>
-    simp [Matrix.mul_apply, Fintype.sum_sum_type, besselDualFrameOfGram, Pi.single_apply,
-      Matrix.one_apply, castSucc_ne_last, (castSucc_lt_last _).ne', ← Complex.ofReal_mul,
-      Real.mul_self_sqrt ht, hreal, hc, map_ofNat]
+    simp [besselDualFrameOfGram, Pi.single_apply, Matrix.one_apply, castSucc_ne_last,
+      (castSucc_lt_last _).ne', ht, hc]
 
-/-- Negative outer products give precisely the normalized frames used in the Gram section. -/
-theorem besselDualFrameOfGram_neg_vecMulVec (k : κ) (a : Fin (r + 1) → ℂ) :
-    besselDualFrameOfGram k (-vecMulVec (star a) a) =
-      besselNormalizedFrame k a (Real.sqrt (1 - ‖a (last r)‖ ^ 2)) := by
-  rw [besselNormalizedFrame_eq]
-  ext i j
-  rcases i with i | ((i | ⟨⟩) | i) <;> induction j using lastCases <;>
-    simp [besselDualFrameOfGram, Matrix.mul_apply, vecMulVec_apply, Matrix.one_apply,
-      diagonal_apply, Fin.sum_univ_castSucc, single_apply, Pi.single_apply,
-      (Fin.castSucc_ne_last _).symm, eq_comm, Complex.conj_mul', ← Complex.ofReal_pow,
-      sub_eq_add_neg]
-  ring
+/-- The nonnegative square root realizes any Hermitian matrix with last entry at least `-1`. -/
+theorem besselDualFrameOfGram_gram_sqrt (hT : T.IsHermitian)
+    (ht : 0 ≤ 1 + (T (last r) (last r)).re) :
+    let Y := besselDualFrameOfGram k T (Real.sqrt (1 + (T (last r) (last r)).re))
+    Yᴴ * J * Y = T := by
+  refine besselDualFrameOfGram_gram k hT ?_
+  have hreal : ((T (last r) (last r)).re : ℂ) = T (last r) (last r) :=
+    hT.coe_re_apply_self _
+  simp [← Complex.ofReal_mul, Real.mul_self_sqrt ht, hreal]
 
 end TauCeti
