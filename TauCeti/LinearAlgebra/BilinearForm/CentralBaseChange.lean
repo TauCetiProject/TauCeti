@@ -110,12 +110,12 @@ theorem Nondegenerate.centralBaseChange [Module.Free R A] {B : LinearMap.BilinFo
   · intro x hx
     apply u.injective
     ext i
-    rw [map_zero, Finsupp.zero_apply]
+    rw [map_zero]
     exact hB.1 _ (fun y ↦ by simpa [C, hx] using (coord x i y).1)
   · intro x hx
     apply u.injective
     ext i
-    rw [map_zero, Finsupp.zero_apply]
+    rw [map_zero]
     exact hB.2 _ (fun y ↦ by simpa [C, hx] using (coord x i y).2)
 
 end LinearMap.BilinForm

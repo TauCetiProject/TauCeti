@@ -375,24 +375,18 @@ namespace BilinForm
 variable {R E M : Type*} [CommRing R] [CommRing E] [Algebra R E]
   [AddCommMonoid M] [Module R M] [Module E M] [IsScalarTower R E M]
 
--- The two clauses of `isFrobeniusFunctional_iff` for the trace are precisely the
--- separating conditions for `traceForm`, by `Algebra.traceForm_apply`.
-private theorem trace_isFrobeniusFunctional (h : (Algebra.traceForm R E).Nondegenerate) :
-    (Algebra.trace R E).IsFrobeniusFunctional :=
-  isFrobeniusFunctional_iff.mpr h
-
 /-- Trace transfer preserves orthogonals of submodules over the larger algebra. -/
 theorem orthogonal_trace_compBilinForm (h : (Algebra.traceForm R E).Nondegenerate)
     (B : LinearMap.BilinForm E M) (W : Submodule E M) :
     ((Algebra.trace R E).compBilinForm B).orthogonal (W.restrictScalars R) =
       (B.orthogonal W).restrictScalars R :=
-  (trace_isFrobeniusFunctional h).orthogonal_compBilinForm B W
+  (Algebra.isFrobeniusFunctional_trace_iff.mpr h).orthogonal_compBilinForm B W
 
 /-- Nondegeneracy is unchanged by trace transfer when the trace form is nondegenerate. -/
 theorem nondegenerate_trace_compBilinForm_iff_of_traceForm
     (h : (Algebra.traceForm R E).Nondegenerate) (B : LinearMap.BilinForm E M) :
     ((Algebra.trace R E).compBilinForm B).Nondegenerate ↔ B.Nondegenerate :=
-  (trace_isFrobeniusFunctional h).nondegenerate_compBilinForm_iff
+  (Algebra.isFrobeniusFunctional_trace_iff.mpr h).nondegenerate_compBilinForm_iff
 
 end BilinForm
 

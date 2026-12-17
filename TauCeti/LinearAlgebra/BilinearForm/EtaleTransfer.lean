@@ -72,15 +72,8 @@ theorem orthogonal_baseChange_projectiveTrace_compBilinForm [Algebra.Etale R E]
         (W.restrictScalars A) =
       ((B.centralBaseChange R A).orthogonal W).restrictScalars A := by
   rw [← projectiveTrace_compBilinForm_centralBaseChange]
-  have h := (Algebra.etale_iff_projectiveTraceForm_bijective
-    (R := A) (S := A ⊗[R] E)).mp inferInstance
-  have hnd : (Algebra.projectiveTraceForm A (A ⊗[R] E)).Nondegenerate :=
-    (isSymm_iff.mp Algebra.projectiveTraceForm_isSymm).isRefl.nondegenerate_iff_separatingLeft.mpr
-      (separatingLeft_iff_ker_eq_bot.mpr (ker_eq_bot.mpr h.injective))
-  have hf : (Algebra.projectiveTrace A (A ⊗[R] E)).IsFrobeniusFunctional := by
-    simpa only [isFrobeniusFunctional_iff, BilinForm.Nondegenerate, LinearMap.Nondegenerate,
-      SeparatingLeft, SeparatingRight, Algebra.projectiveTraceForm_apply] using hnd
-  exact hf.orthogonal_compBilinForm _ W
+  exact (Algebra.projectiveTrace_isFrobeniusFunctional
+    (R := A) (S := A ⊗[R] E)).orthogonal_compBilinForm _ W
 
 end Transfer
 
