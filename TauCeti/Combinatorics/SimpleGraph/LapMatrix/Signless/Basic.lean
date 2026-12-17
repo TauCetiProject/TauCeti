@@ -77,7 +77,7 @@ Mathlib's `incMatrix` at the edges), `Q = U Uᵀ` over each non-associative semi
   over an additive commutative monoid with one is the sum of its edge contributions.
 * `Sym2.posSemidef_edgeSignlessLapMatrix`: the signless edge contribution is positive
   semidefinite over a star-ordered ring.
-* `SimpleGraph.signDiagonal_mul_lapMatrix_mul_signDiagonal`: `S L S = Q` for the sign matrix `S`
+* `SimpleGraph.coloringSign_mul_lapMatrix_mul_coloringSign`: `S L S = Q` for the sign matrix `S`
   (`SimpleGraph.coloringSign`) of a proper `2`-colouring.
 * `SimpleGraph.signlessLapEigenvalues_nonneg`: the signless Laplacian eigenvalues are nonnegative.
 
@@ -396,7 +396,7 @@ theorem signlessLapMatrix_eq_sum_edgeSignlessLapMatrix (R : Type*) [AddCommMonoi
 /-- **Sign conjugation.** For a proper `2`-colouring `c` with sign matrix
 `S = diag(if c x then -1 else 1)`, the conjugate `S L S` of the Laplacian is the signless
 Laplacian. -/
-theorem signDiagonal_mul_lapMatrix_mul_signDiagonal (R : Type*) [NonAssocRing R]
+theorem coloringSign_mul_lapMatrix_mul_coloringSign (R : Type*) [NonAssocRing R]
     (c : G.Coloring Bool) :
     coloringSign R c * G.lapMatrix R * coloringSign R c = G.signlessLapMatrix R := by
   ext i j

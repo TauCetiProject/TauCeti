@@ -55,6 +55,8 @@ def pathParityColoring (n : ℕ) : (pathGraph n).Coloring Bool :=
 @[simp]
 theorem pathParityColoring_apply (n : ℕ) (x : Fin n) :
     pathParityColoring n x = decide (Odd (x : ℕ)) := by
+  -- `recolorOfEquiv` and `pathGraph.bicoloring` unfold definitionally to `!decide (x % 2 = 0)`;
+  -- there is no Mathlib lemma for their application, so `change` exposes that value.
   change (!decide ((x : ℕ) % 2 = 0)) = _
   rcases Nat.mod_two_eq_zero_or_one (x : ℕ) with h | h <;> simp [Nat.odd_iff, h]
 
