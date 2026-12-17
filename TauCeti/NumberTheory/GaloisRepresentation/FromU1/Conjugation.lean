@@ -25,7 +25,7 @@ every `g ∈ G_E` represents `Art_E(x)` for some finite idele `x`
 * `TauCeti.GaloisRep.IsFromU1.apply_algAutCongr`: `χ(g^c) = (χ(g))⁻¹` for every `g ∈ G_E` (for
   any commutative group `C`);
 * `TauCeti.GaloisRep.IsFromU1.apply_algAutCongr_inv`: `χ((g^c)⁻¹) = χ(g)` for every `g ∈ G_E`,
-  showing that `χ` is invariant under the conjugate-inverse involution `g ↦ (g^c)⁻¹`.
+  showing that `χ` is invariant under the map `g ↦ (g^c)⁻¹`.
 
 ## Provenance
 

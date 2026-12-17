@@ -15,10 +15,8 @@ import TauCeti.NumberTheory.ClassFieldTheory.Global.IdeleClass.FiniteLocal
 import TauCeti.NumberTheory.ClassFieldTheory.Global.LocalArtin.Frobenius
 import TauCeti.NumberTheory.NumberField.AlgEquiv
 import TauCeti.NumberTheory.NumberField.Frobenius
-import TauCeti.NumberTheory.NumberField.Global.Approximation.Weak
+import TauCeti.NumberTheory.NumberField.Global.Ideles.FiniteOpenSubgroup
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.ValuativeRel
-import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.Topology
-import TauCeti.Topology.Algebra.IsOpenUnits
 
 /-!
 # Conjugation equivariance of the global Artin map on finite ideles
@@ -44,32 +42,18 @@ represents `Art_E(a)`, then `g^c` represents `Art_E(star a)` (`finiteIdeleArtinM
 
 ## Proof
 
-1. **Generation of finite ideles** (`eq_top_of_isOpen_of_totallyPositiveUnits_le_of_uniformizer`):
-   an open subgroup `H ≤ 𝔸_{K,f}^×` that contains the principal finite ideles of all totally
-   positive elements of `Kˣ` and every uniformizer concentrated at a place outside a finite set
-   `S` equals `⊤`. Indeed, every local unit at `v ∉ S` lies in `H`
-   (`unitsOfAdicCompletion_mem_of_forall_valued_eq_exp_neg_one`); given `a ∈ 𝔸_{K,f}^×`, weak
-   approximation (`denseRange_algebraMap_embedding_of_isReal`) supplies a totally positive
-   `γ ∈ Kˣ` so close to `a` on `S` and on the finite support `I` of a basic open neighbourhood of
-   `1` in `𝒪̂_K^×` that `b = γ⁻¹ · a` is a local integral unit on `S ∪ I` and lies in the
-   neighbourhood on `I`. Splitting off the finitely many places `R` outside `S ∪ I` where `b` is
-   not a local integral unit writes `a` as a product of `γ ∈ K_+^×`, single-place ideles outside
-   `S`, and an element of the basic open neighbourhood inside `H`.
-2. **Layerwise equivariance**: by `eq_of_forall_decompositionRestrict_eq` it suffices to check that
-   both sides have the same restriction to every finite abelian Galois extension `L/K`. Pulling
-   `L` back along `ρ⁻¹` gives a finite abelian Galois extension `L₀/K` with a compatible
-   isomorphism `eL : L₀ ≃+* L`. Both sides yield continuous homomorphisms
-   `𝔸_{K,f}^× →* Gal(L/K)^ab` killing `K_+^×` (since `σ` preserves total positivity) and agreeing
-   on every uniformizer at every finite place `v` unramified in `L₀` whose `σ`-image is unramified
-   in `L`: on such uniformizers `Art_K` restricts to the inverse of arithmetic Frobenius, and
-   `RingEquiv.isArithFrobAt_algAutCongr` transports Frobenius along `(σ, eL)`. Applying (1) to the
-   kernel of their quotient closes the layer.
+By `eq_of_forall_decompositionRestrict_eq` it suffices to check that both sides have the same
+restriction to every finite abelian Galois extension `L/K`. Pulling `L` back along `ρ⁻¹` gives a
+finite abelian Galois extension `L₀/K` with a compatible isomorphism `eL : L₀ ≃+* L`. Both sides
+yield continuous homomorphisms `𝔸_{K,f}^× →* Gal(L/K)^ab` killing `K_+^×` (since `σ` preserves
+total positivity) and agreeing on every uniformizer at every finite place `v` unramified in `L₀`
+whose `σ`-image is unramified in `L`: on such uniformizers `Art_K` restricts to the inverse of
+arithmetic Frobenius, and `RingEquiv.isArithFrobAt_algAutCongr` transports Frobenius along
+`(σ, eL)`. Applying `NumberField.eq_top_of_isOpen_of_totallyPositiveUnits_le_of_uniformizer` to
+the kernel of their quotient closes the layer.
 
 ## Main results
 
-* `TauCeti.ClassFieldTheory.eq_top_of_isOpen_of_totallyPositiveUnits_le_of_uniformizer`:
-  generation of `𝔸_{K,f}^×` modulo an open subgroup and `K_+^×` by uniformizers outside any finite
-  set of places.
 * `TauCeti.ClassFieldTheory.finiteIdeleArtinMap_unitsMap_finiteAdeleEquiv`: equivariance of
   `finiteIdeleArtinMap K` under any ring automorphism of `K`.
 * `TauCeti.ClassFieldTheory.finiteIdeleArtinMap_unitsMap_finiteAdeleEquiv_of_mk_eq`: representative
@@ -84,8 +68,7 @@ The CM specialization `finiteIdeleArtinMap_star` and `finiteIdeleArtinMap_star_o
 `New.artinMap_star` in `grh/src/Lib/ClassField/Global/CMSplittingCharacters.lean` of `grh-lean`
 (<https://github.com/lsernau/grh-lean>, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
 Apache 2.0, Copyright 2026 Anthropic, PBC). The general-`σ` equivariance theorem
-(`finiteIdeleArtinMap_unitsMap_finiteAdeleEquiv`) and the generation theorem
-(`eq_top_of_isOpen_of_totallyPositiveUnits_le_of_uniformizer`) go further than that source.
+(`finiteIdeleArtinMap_unitsMap_finiteAdeleEquiv`) goes further than that source.
 
 ## References
 
@@ -100,142 +83,6 @@ open IsDedekindDomain IsDedekindDomain.FiniteAdeleRing IsDedekindDomain.HeightOn
 open NumberField NumberField.InfinitePlace NumberField.IsCMField TauCeti.GlobalNumberFields
 
 namespace TauCeti.ClassFieldTheory
-
-/-! ### Generation of finite ideles by uniformizers outside a finite set -/
-
-section Generation
-
-variable {K : Type*} [Field K] [NumberField K]
-
-/-- Every open subgroup of `𝔸_{K,f}^×` contains a basic open neighbourhood of `1` in `𝒪̂_K^×`
-cut out by open neighbourhoods of `1` at a finite set `I` of finite places. -/
-private theorem exists_basicOpen_nhds_one_subset {H : Subgroup (FiniteAdeleRing (𝓞 K) K)ˣ}
-    (hH : IsOpen (H : Set (FiniteAdeleRing (𝓞 K) K)ˣ)) :
-    ∃ (I : Finset (HeightOneSpectrum (𝓞 K)))
-      (t : ∀ v : HeightOneSpectrum (𝓞 K), Set (v.adicCompletion K)ˣ),
-      (∀ v ∈ I, IsOpen (t v) ∧ (1 : (v.adicCompletion K)ˣ) ∈ t v) ∧
-      ∀ b₀ ∈ sIntegralUnits (𝓞 K) K ∅, (∀ v ∈ I, unitsProj K v b₀ ∈ t v) → b₀ ∈ H := by
-  let f (x : sIntegralUnits (𝓞 K) K ∅) : ∀ v : HeightOneSpectrum (𝓞 K), (v.adicCompletion K)ˣ :=
-    unitsContinuousMulEquiv (𝓞 K) K x
-  obtain ⟨O, hO, hOH⟩ := (isEmbedding_coe_sIntegralUnits (R := 𝓞 K) (K := K)
-    Set.finite_empty).isOpen_iff.mp (hH.preimage continuous_subtypeVal)
-  have hf (x : sIntegralUnits (𝓞 K) K ∅) :
-      f x ∈ O ↔ (x : (FiniteAdeleRing (𝓞 K) K)ˣ) ∈ H :=
-    Set.ext_iff.mp hOH x
-  obtain ⟨I, t, ht, hIO⟩ := isOpen_pi_iff.mp hO _ ((hf 1).mpr H.one_mem)
-  refine ⟨I, t, fun v hv ↦ ⟨(ht v hv).1, by simpa [f] using (ht v hv).2⟩, fun b₀ hb₀ hb₀t ↦ ?_⟩
-  refine (hf ⟨b₀, hb₀⟩).mp (hIO fun v hv ↦ ?_)
-  have hfv : f ⟨b₀, hb₀⟩ v = unitsProj K v b₀ :=
-    Units.ext ((coe_unitsContinuousMulEquiv_apply b₀ v).trans (coe_unitsProj_apply v b₀).symm)
-  rw [hfv]
-  exact hb₀t v hv
-
-/-- **Totally positive weak approximation for finite ideles.** Given a finite set `T` of finite
-places, open neighbourhoods `U v` of `1` in `K_vˣ`, and any `a ∈ 𝔸_{K,f}^×`, there is a totally
-positive `γ ∈ Kˣ` such that `(γ⁻¹ * a)_v ∈ U v` for every `v ∈ T`. -/
-private theorem exists_isTotallyPositive_unitsProj_mem
-    (T : Finset (HeightOneSpectrum (𝓞 K)))
-    (U : ∀ v : HeightOneSpectrum (𝓞 K), Set (v.adicCompletion K)ˣ)
-    (hU_open : ∀ v, IsOpen (U v)) (hU_one : ∀ v, (1 : (v.adicCompletion K)ˣ) ∈ U v)
-    (a : (FiniteAdeleRing (𝓞 K) K)ˣ) :
-    ∃ γ : Kˣ, IsTotallyPositive (γ : K) ∧
-      ∀ v ∈ T, unitsProj K v ((unitEmbedding (𝓞 K) K γ)⁻¹ * a) ∈ U v := by
-  classical
-  by_cases hT : T.Nonempty
-  · let W : ∀ v : T, Set (v.val.adicCompletion K) := fun v ↦
-      Units.val '' ((fun u : (v.val.adicCompletion K)ˣ ↦ unitsProj K v.val a * u⁻¹) '' U v.val)
-    have hW_open (v : T) : IsOpen (W v) := by
-      have hhomeo : IsOpenMap (fun u : (v.val.adicCompletion K)ˣ ↦ unitsProj K v.val a * u⁻¹) :=
-        (Homeomorph.mulLeft (unitsProj K v.val a)).isOpenMap.comp (Homeomorph.inv _).isOpenMap
-      exact IsOpenUnits.isOpenEmbedding_unitsVal.isOpenMap _ (hhomeo _ (hU_open v.val))
-    have hW_mem (v : T) : (unitsProj K v.val a : v.val.adicCompletion K) ∈ W v :=
-      ⟨unitsProj K v.val a, ⟨1, hU_one v.val, by simp⟩, rfl⟩
-    let Sreal : Finset {w : InfinitePlace K // w.IsReal} := Finset.univ
-    let Vopen : Set ((∀ v : T, v.val.adicCompletion K) × (∀ _ : Sreal, ℝ)) :=
-      (Set.univ.pi W) ×ˢ (Set.univ.pi fun _ ↦ Set.Ioi (0 : ℝ))
-    have hV_open : IsOpen Vopen :=
-      (isOpen_set_pi Set.finite_univ fun v _ ↦ hW_open v).prod
-        (isOpen_set_pi Set.finite_univ fun _ _ ↦ isOpen_Ioi)
-    have hV_ne : Vopen.Nonempty :=
-      ⟨⟨fun v ↦ (unitsProj K v.val a : v.val.adicCompletion K), fun _ ↦ 1⟩,
-        fun v _ ↦ hW_mem v, fun _ _ ↦ zero_lt_one⟩
-    obtain ⟨x, hxW, hxR⟩ :=
-      (denseRange_algebraMap_embedding_of_isReal T Sreal).exists_mem_open hV_open hV_ne
-    obtain ⟨v₀, hv₀⟩ := hT
-    obtain ⟨u₀, -, hu₀⟩ := hxW ⟨v₀, hv₀⟩ trivial
-    have hx0 : x ≠ 0 := by
-      rintro rfl
-      simp only [map_zero] at hu₀
-      exact u₀.ne_zero hu₀
-    refine ⟨Units.mk0 x hx0, isTotallyPositive_iff.mpr fun w hw ↦ ?_, fun v hv ↦ ?_⟩
-    · exact hxR ⟨⟨w, hw⟩, Finset.mem_univ _⟩ trivial
-    · obtain ⟨u, ⟨w, hwU, rfl⟩, hu⟩ := hxW ⟨v, hv⟩ trivial
-      have hproj : unitsProj K v (unitEmbedding (𝓞 K) K (Units.mk0 x hx0)) =
-          unitsProj K v a * w⁻¹ := by
-        apply Units.ext
-        rw [unitsProj_unitEmbedding, Units.coe_map, Units.val_mk0]
-        exact hu.symm
-      rw [map_mul, map_inv, hproj]
-      simpa [mul_inv_rev, mul_assoc] using hwU
-  · exact ⟨1, isTotallyPositive_one, fun v hv ↦ (hT ⟨v, hv⟩).elim⟩
-
-/-- **Generation of finite ideles modulo an open subgroup and totally positive principal ideles.**
-Let `H` be an open subgroup of `𝔸_{K,f}^×` containing the principal finite ideles of all totally
-positive elements of `Kˣ`, and let `S` be a finite set of finite places of `K`. If `H` contains
-`unitsOfAdicCompletion K v π` for every `v ∉ S` and every uniformizer `π` of `K_v`, then `H = ⊤`. -/
-theorem eq_top_of_isOpen_of_totallyPositiveUnits_le_of_uniformizer
-    {H : Subgroup (FiniteAdeleRing (𝓞 K) K)ˣ}
-    (hH : IsOpen (H : Set (FiniteAdeleRing (𝓞 K) K)ˣ))
-    (hpos : totallyPositiveUnits ≤ H.comap (unitEmbedding (𝓞 K) K))
-    (S : Finset (HeightOneSpectrum (𝓞 K)))
-    (hπ : ∀ v ∉ S, ∀ π : (v.adicCompletion K)ˣ, IsUniformizer (v.adicCompletion K) π →
-      unitsOfAdicCompletion K v π ∈ H) :
-    H = ⊤ := by
-  classical
-  obtain ⟨I, t, ht, hIH⟩ := exists_basicOpen_nhds_one_subset hH
-  let T : Finset (HeightOneSpectrum (𝓞 K)) := S ∪ I
-  let U : ∀ v : HeightOneSpectrum (𝓞 K), Set (v.adicCompletion K)ˣ := fun v ↦
-    {u | Valued.v (u : v.adicCompletion K) = 1} ∩ (if v ∈ I then t v else Set.univ)
-  have hU_open (v : HeightOneSpectrum (𝓞 K)) : IsOpen (U v) := by
-    have hval : IsOpen {x : v.adicCompletion K | Valued.v x = 1} := by
-      simpa only [Valuation.restrict_eq_one_iff] using
-        Valued.isOpen_sphere (v.adicCompletion K) (r := 1) one_ne_zero
-    refine (hval.preimage Units.continuous_val).inter ?_
-    split_ifs with hv <;> [exact (ht v hv).1; exact isOpen_univ]
-  have hU_one (v : HeightOneSpectrum (𝓞 K)) : (1 : (v.adicCompletion K)ˣ) ∈ U v := by
-    refine ⟨by simp, ?_⟩
-    split_ifs with hv <;> [exact (ht v hv).2; trivial]
-  refine eq_top_iff.mpr fun a _ ↦ ?_
-  obtain ⟨γ, hγ_pos, hγ_U⟩ := exists_isTotallyPositive_unitsProj_mem T U hU_open hU_one a
-  set b : (FiniteAdeleRing (𝓞 K) K)ˣ := (unitEmbedding (𝓞 K) K γ)⁻¹ * a
-  have hfinR := Filter.eventually_cofinite.mp (eventually_valued_coe_units_apply_eq_one b)
-  let R : Finset (HeightOneSpectrum (𝓞 K)) := hfinR.toFinset
-  have hR_disj : ∀ v ∈ R, v ∉ T := fun v hv hvT ↦
-    (hfinR.mem_toFinset.mp hv) ((coe_unitsProj_apply v b).symm ▸ Set.mem_ofPred.mp (hγ_U v hvT).1)
-  let p : (FiniteAdeleRing (𝓞 K) K)ˣ := ∏ v ∈ R, unitsOfAdicCompletion K v (unitsProj K v b)
-  set b₀ : (FiniteAdeleRing (𝓞 K) K)ˣ := p⁻¹ * b
-  have hb₀_int : b₀ ∈ sIntegralUnits (𝓞 K) K ∅ := by
-    rw [sIntegralUnits_empty, mem_integralUnits_iff]
-    intro w
-    rw [← coe_unitsProj_apply, map_mul, map_inv, unitsProj_prod_unitsOfAdicCompletion]
-    split_ifs with hw
-    · rw [inv_mul_cancel, Units.val_one, map_one]
-    · rw [inv_one, one_mul, coe_unitsProj_apply]
-      exact not_not.mp fun hne ↦ hw (hfinR.mem_toFinset.mpr hne)
-  have hb₀_H : b₀ ∈ H := hIH b₀ hb₀_int fun v hv ↦ by
-    have hvR : v ∉ R := fun h ↦ hR_disj v h (Finset.mem_union_right S hv)
-    rw [map_mul, map_inv, unitsProj_prod_unitsOfAdicCompletion,
-      ite_eq_right_iff.mpr fun h ↦ (hvR h).elim, inv_one, one_mul]
-    simpa only [hv, ite_true] using (hγ_U v (Finset.mem_union_right S hv)).2
-  have hp_H : p ∈ H := Subgroup.prod_mem H fun v hv ↦ by
-    let _ : Finite (𝓞 K ⧸ v.asIdeal) := Ring.HasFiniteQuotients.finiteQuotient v.ne_bot
-    exact unitsOfAdicCompletion_mem_of_forall_valued_eq_exp_neg_one
-      (fun π hπv ↦ hπ v (fun hvS ↦ hR_disj v hv (Finset.mem_union_left I hvS)) π
-        ((isUniformizer_iff_valued_eq_exp_neg_one v).mpr hπv)) (unitsProj K v b)
-  have ha_eq : a = unitEmbedding (𝓞 K) K γ * (p * b₀) := by simp [b₀, b]
-  exact ha_eq ▸ H.mul_mem (hpos (mem_totallyPositiveUnits.mpr hγ_pos)) (H.mul_mem hp_H hb₀_H)
-
-end Generation
 
 /-! ### Equivariance of `finiteIdeleArtinMap` under field automorphisms -/
 
@@ -260,14 +107,6 @@ private theorem decompositionRestrict_topologicalAbelianizationCongr_algAutCongr
         ((RingEquiv.algAutCongrContinuous σ ρ hρ).topologicalAbelianizationCongr z) =
       (RingEquiv.algAutCongr σ eL heL).abelianizationCongr (decompositionRestrict K K L₀ z) := by
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective z
-  have hmk : (RingEquiv.algAutCongrContinuous σ ρ hρ).topologicalAbelianizationCongr
-      (g : Field.absoluteGaloisGroupAbelianization K) =
-      (QuotientGroup.mk (RingEquiv.algAutCongr σ ρ hρ g) :
-        Field.absoluteGaloisGroupAbelianization K) :=
-    (ContinuousMulEquiv.topologicalAbelianizationCongr_mk
-      (RingEquiv.algAutCongrContinuous σ ρ hρ) g).trans
-      (congrArg QuotientGroup.mk (RingEquiv.algAutCongrContinuous_apply σ ρ hρ g))
-  rw [hmk]
   let g' : Gal(AlgebraicClosure K/K) := g
   let τ₀ : Gal(L₀/K) := j₀.restrictNormalHom g'
   have hτ₀ : ∀ y : L₀, j₀ (τ₀ y) = g'.toRingEquiv (j₀ y) := fun y ↦
@@ -282,10 +121,10 @@ private theorem decompositionRestrict_topologicalAbelianizationCongr_algAutCongr
     refine decompositionRestrict_mk j (RingEquiv.algAutCongr σ ρ hρ g')
       (RingEquiv.algAutCongr σ eL heL τ₀) fun y ↦ ?_
     obtain ⟨x, rfl⟩ := eL.surjective y
-    rw [RingEquiv.algAutCongr_apply, RingEquiv.symm_apply_apply, hj, hτ₀,
-      AlgEquiv.coe_toRingEquiv, AlgEquiv.coe_toRingEquiv, hj, RingEquiv.algAutCongr_apply,
-      RingEquiv.symm_apply_apply]
-  rw [hL, hL₀, Group.abelianizationCongr_of]
+    simp [RingEquiv.algAutCongr_apply, hj, hτ₀]
+  exact ((congrArg (decompositionRestrict K K L)
+    (RingEquiv.algAutCongrContinuous_topologicalAbelianizationCongr_mk σ ρ hρ g)).trans hL).trans
+    (by rw [hL₀, Group.abelianizationCongr_of])
 
 /-- Pulling a finite abelian Galois extension `L/K` back along `ρ⁻¹` yields a finite abelian Galois
 subextension `L₀ ⊆ AlgebraicClosure K` together with a ring isomorphism `eL : L₀ ≃+* L` compatible
@@ -384,8 +223,8 @@ private theorem decompositionRestrict_finiteIdeleArtinMap_unitsOfAdicCompletion_
     decompositionRestrict_finiteIdeleArtinMap_unitsOfAdicCompletion,
     decompositionRestrict_finiteIdeleArtinMap_unitsOfAdicCompletion,
     localArtinAt_eq_of_isArithFrobAt w wL hτ, localArtinAt_eq_of_isArithFrobAt v w₀ hτ₀,
-    (isUniformizer_def _).mp hπw, (isUniformizer_def π).mp hπ,
-    toAdd_ofAdd, zpow_one, zpow_one, map_inv, Group.abelianizationCongr_of]
+    (isUniformizer_def _).mp hπw, (isUniformizer_def π).mp hπ]
+  simp [Group.abelianizationCongr_of]
 
 /-- **Conjugation equivariance of `finiteIdeleArtinMap`.** Let `K` be a number field, `σ : K ≃+* K`
 a ring automorphism, and `ρ : AlgebraicClosure K ≃+* AlgebraicClosure K` extending `σ`. Then
@@ -458,15 +297,9 @@ theorem finiteIdeleArtinMap_unitsMap_finiteAdeleEquiv_of_mk_eq
     (hg : (g : Field.absoluteGaloisGroupAbelianization K) = finiteIdeleArtinMap K a) :
     (QuotientGroup.mk (RingEquiv.algAutCongr σ ρ hρ g) :
         Field.absoluteGaloisGroupAbelianization K) =
-      finiteIdeleArtinMap K (Units.map (finiteAdeleEquiv K K σ).toMonoidHom a) := by
-  have hmk : (RingEquiv.algAutCongrContinuous σ ρ hρ).topologicalAbelianizationCongr
-      (g : Field.absoluteGaloisGroupAbelianization K) =
-      (QuotientGroup.mk (RingEquiv.algAutCongr σ ρ hρ g) :
-        Field.absoluteGaloisGroupAbelianization K) :=
-    (ContinuousMulEquiv.topologicalAbelianizationCongr_mk
-      (RingEquiv.algAutCongrContinuous σ ρ hρ) g).trans
-      (congrArg QuotientGroup.mk (RingEquiv.algAutCongrContinuous_apply σ ρ hρ g))
-  rw [finiteIdeleArtinMap_unitsMap_finiteAdeleEquiv σ ρ hρ a, ← hg, hmk]
+      finiteIdeleArtinMap K (Units.map (finiteAdeleEquiv K K σ).toMonoidHom a) :=
+  ((RingEquiv.algAutCongrContinuous_topologicalAbelianizationCongr_mk σ ρ hρ g).symm.trans
+    (congrArg _ hg)).trans (finiteIdeleArtinMap_unitsMap_finiteAdeleEquiv σ ρ hρ a).symm
 
 end Equivariance
 
