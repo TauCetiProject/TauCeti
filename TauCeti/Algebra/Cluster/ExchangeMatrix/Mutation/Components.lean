@@ -65,12 +65,13 @@ theorem matrixMutation_apply_eq_zero_of_not_reachable (h : B.IsSkewSymmetrizer s
     exact hnot (hik.reachable.trans hkj.reachable)
   rcases hmul_zero with h0 | h0
   · obtain rfl | hik := eq_or_ne i k
-    · exact (matrixMutation_apply_row (row := Function.Embedding.refl K) (B := B) j).trans
-        (neg_eq_zero.mpr hBij)
-    · rw [matrixMutation_apply_of_apply_col_eq_zero hik h0, hBij]
+    · rw [matrixMutation_refl_apply_row, hBij, neg_zero]
+    · rw [matrixMutation_apply_of_apply_col_eq_zero (row := Function.Embedding.refl K)
+        (by rwa [Function.Embedding.refl_apply]) h0, hBij]
   · obtain rfl | hjk := eq_or_ne j k
     · rw [matrixMutation_apply_col, hBij, neg_zero]
-    · rw [matrixMutation_apply_of_apply_row_eq_zero hjk h0, hBij]
+    · rw [matrixMutation_apply_of_apply_row_eq_zero (row := Function.Embedding.refl K) hjk
+        (by rwa [Function.Embedding.refl_apply]), hBij]
 
 private theorem reachable_of_matrixMutation_reachable (h : B.IsSkewSymmetrizer s)
     (k : K) {i j : K}
