@@ -353,6 +353,16 @@ def morseDirectCocycle :
     (hX₀.morseContinuationCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθφ hθ (θ.comp φ)
       (fun _ ↦ rfl) T)
 
+/-- The continuation cocycle of the direct map is the composite of the continuation cocycle of the
+homotopy of collapse maps with the continuation cocycle along `φ`. -/
+theorem morseDirectCocycle_def :
+    hX₀.morseDirectCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ hθ g hg H Tm T =
+      (hX₀.barraudCorneaCollapseCocycle hf₀ hdense₀ (comp_apply_criticalPoints_eq hθ₀ g hg) hθφ hc₀
+          H Tm).comp (loopChain_isDGAlgebra Y y₀ R)
+        (hX₀.morseContinuationCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθφ hθ (θ.comp φ)
+          (fun _ ↦ rfl) T) :=
+  (rfl)
+
 /-- The entries of the continuation cocycle of the direct map are the matrix products of the
 entries of the continuation cocycle of the homotopy of collapse maps and of the continuation
 cocycle along `φ`. -/
