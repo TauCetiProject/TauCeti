@@ -604,8 +604,8 @@ theorem cartanMatrix_A_apply_finEquiv {m : ℕ} (hm : 1 ≤ m) (i j : Fin (m + 1
     have hprev : i - j = 1 ↔ e j = e i - 1 := by
       rw [← e.injective.eq_iff, map_sub, map_one, sub_eq_iff_eq_add, eq_sub_iff_add_eq,
         add_comm 1 (e j), eq_comm]
-    have hcycle : (A (m + 2)).graph.Adj i j ↔ (SimpleGraph.cycleGraph (m + 3)).Adj i j :=
-      Iff.rfl
+    have hcycle : (A (m + 2)).graph.Adj i j ↔ (SimpleGraph.cycleGraph (m + 3)).Adj i j := by
+      rw [graph_A]
     have hadj : (A (m + 2)).graph.Adj i j ↔ e j = e i + 1 ∨ e j = e i - 1 := by
       rw [hcycle, SimpleGraph.cycleGraph_adj, hnext, hprev, or_comm]
     by_cases hij : i = j

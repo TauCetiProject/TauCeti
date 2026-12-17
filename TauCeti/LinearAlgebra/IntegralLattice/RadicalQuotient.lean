@@ -38,6 +38,8 @@ lattice, while its null index vanishes.
 * `TauCeti.IntegralLattice.radicalQuotientMap_eq_zero_iff`: the map discards exactly the radical.
 * `TauCeti.IntegralLattice.radicalQuotientIsometryEquiv`: an isometry of rational forms
   descends to an isometry of radical quotients.
+* `TauCeti.IntegralLattice.Isometry.radicalQuotient`: an integral-lattice isometry descends to
+  an integral-lattice isometry of radical quotients, with `Isometry.radicalQuotient_mk`.
 * `TauCeti.IntegralLattice.form_radicalQuotientMap`: preservation of the rational form.
 * `TauCeti.IntegralLattice.integralForm_radicalQuotientMap`: preservation of the integral form.
 * `TauCeti.IntegralLattice.radicalQuotient_norm_mk`: preservation of the rational norm.
@@ -188,6 +190,30 @@ theorem radicalQuotientIsometryEquiv_mk (L : IntegralLattice V) {M : IntegralLat
     (e : L.form.IsometryEquiv M.form) (x : V) :
     L.radicalQuotientIsometryEquiv e (Submodule.Quotient.mk x) = Submodule.Quotient.mk (e x) :=
   (rfl)
+
+/-- An integral-lattice isometry descends to an integral-lattice isometry of radical quotients. -/
+noncomputable def Isometry.radicalQuotient {L : IntegralLattice V} {M : IntegralLattice W}
+    (e : Isometry L M) : Isometry L.radicalQuotient M.radicalQuotient where
+  toIsometryEquiv := L.radicalQuotientIsometryEquiv e.toIsometryEquiv
+  map_carrier := by
+    ext z
+    simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply,
+      radicalQuotient_carrier, mem_radicalQuotientCarrier_iff]
+    constructor
+    · rintro ⟨_, ⟨x, hx, rfl⟩, rfl⟩
+      exact ⟨e x, (e.apply_mem_carrier_iff x).2 hx,
+        (radicalQuotientIsometryEquiv_mk _ _ _).symm⟩
+    · rintro ⟨y, hy, rfl⟩
+      obtain ⟨x, rfl⟩ := e.toLinearEquiv.surjective y
+      exact ⟨_, ⟨x, (e.apply_mem_carrier_iff x).1 hy, rfl⟩,
+        radicalQuotientIsometryEquiv_mk _ _ _⟩
+
+/-- The descended isometry sends a class to the class of the image of its representative. -/
+@[simp]
+theorem Isometry.radicalQuotient_mk {L : IntegralLattice V} {M : IntegralLattice W}
+    (e : Isometry L M) (x : V) :
+    e.radicalQuotient (Submodule.Quotient.mk x) = Submodule.Quotient.mk (e x) :=
+  radicalQuotientIsometryEquiv_mk _ _ _
 
 end Isometry
 

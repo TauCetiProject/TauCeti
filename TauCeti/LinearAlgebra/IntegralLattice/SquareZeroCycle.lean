@@ -506,31 +506,6 @@ private noncomputable def cycleQuotientIsometryNegZeroSumOne (C : SquareZeroCycl
   exact Isometry.ofGramMatrixEq (Basis.empty (ι := Fin 0) _) (zeroSumSimpleRootBasis 0)
     (Subsingleton.elim _ _)
 
-private noncomputable def cycleQuotientIsometryNegAffineQuotient {m : ℕ}
-    (C : SquareZeroCycle L (m + 1)) (hm : 1 ≤ m) :
-    Isometry C.cycleQuotientLattice (-(AffineDynkinType.A m).rootLattice).radicalQuotient where
-  toIsometryEquiv := (L.restrict C.spanSubmodule).radicalQuotientIsometryEquiv
-    (C.affineIsometry hm).toIsometryEquiv
-  map_carrier := by
-    let e := C.affineIsometry hm
-    ext z
-    simp only [Submodule.mem_map, LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply,
-      radicalQuotient_carrier, mem_radicalQuotientCarrier_iff]
-    constructor
-    · rintro ⟨_, ⟨x, hx, rfl⟩, rfl⟩
-      exact ⟨e x, (e.apply_mem_carrier_iff x).2 hx,
-        (radicalQuotientIsometryEquiv_mk _ _ _).symm⟩
-    · rintro ⟨y, hy, rfl⟩
-      obtain ⟨x, rfl⟩ := e.toLinearEquiv.surjective y
-      exact ⟨_, ⟨x, (e.apply_mem_carrier_iff x).1 hy, rfl⟩,
-        radicalQuotientIsometryEquiv_mk _ _ _⟩
-
-private theorem cycleQuotientIsometryNegAffineQuotient_mk {m : ℕ}
-    (C : SquareZeroCycle L (m + 1)) (hm : 1 ≤ m) (x : ℚ ⊗[ℤ] C.spanSubmodule) :
-    C.cycleQuotientIsometryNegAffineQuotient hm (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk (C.affineIsometry hm x) :=
-  radicalQuotientIsometryEquiv_mk _ _ _
-
 /-- **The radical quotient `Mbar` is isometric to the negated `A_{n-1}` root lattice.** -/
 noncomputable def cycleQuotientIsometryNegZeroSum :
     Isometry C.cycleQuotientLattice (-zeroSumLattice (n - 1)) := by
@@ -540,7 +515,7 @@ noncomputable def cycleQuotientIsometryNegZeroSum :
     cases m with
     | zero => exact C.cycleQuotientIsometryNegZeroSumOne
     | succ k =>
-      exact (C.cycleQuotientIsometryNegAffineQuotient (by omega)).trans
+      exact (C.affineIsometry (by omega)).radicalQuotient.trans
         (((AffineDynkinType.A (k + 1)).negRadicalQuotientIsometry
           (AffineDynkinType.valid_A.mpr (by omega))).trans
           ((AffineDynkinType.finiteTypeAIsometryZeroSum (k + 1)).smul (-1)))
@@ -564,7 +539,7 @@ theorem cycleQuotientIsometryNegZeroSum_apply_comp (i : Fin (n - 1)) :
           add_sub_cancel_right]
       rw [cycleQuotientIsometryNegZeroSum, Isometry.trans_apply]
       simp only [coe_restrictRadicalQuotientMap_apply, ← coe_restrictCarrierEquiv_apply, ← hi,
-        cycleQuotientIsometryNegAffineQuotient_mk, affineIsometry_apply_basis]
+        Isometry.radicalQuotient_mk, affineIsometry_apply_basis]
       exact AffineDynkinType.negRadicalQuotientIsometry_trans_finiteTypeAIsometryZeroSum_mk_single
         (AffineDynkinType.valid_A.mpr (by omega)) i
 
