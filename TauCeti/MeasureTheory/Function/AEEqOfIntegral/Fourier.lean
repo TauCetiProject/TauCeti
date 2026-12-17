@@ -110,8 +110,8 @@ theorem ae_eq_zero_of_forall_integral_mul_exp_inner_mul_I {F : Measure E}
       ∫ ω, (u ω : ℂ) * exp ((⟪ω, t⟫ : ℂ) * I) ∂F = 0 := by
     simp only [hu, add_mul, mul_assoc]
     rw [integral_add ((mul_exp_inner_mul_I hg t).const_mul a)
-      ((mul_exp_inner_mul_I hgc t).const_mul b), integral_const_mul, integral_const_mul, h t,
-      hconj t, mul_zero, mul_zero, add_zero]
+      ((mul_exp_inner_mul_I hgc t).const_mul b)]
+    simp [integral_const_mul, h t, hconj t]
   have hre := hcomb (u := fun ω ↦ (g ω).re) (a := 2⁻¹) (b := 2⁻¹) fun ω ↦ by
     rw [re_eq_add_conj]
     ring

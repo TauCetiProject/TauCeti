@@ -121,9 +121,7 @@ frequency `b` is the plane wave with frequency `a - b`. -/
 theorem exp_mul_conj_exp_inner {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
     (x a b : E) :
     exp ((⟪x, a⟫ : ℂ) * I) * conj (exp ((⟪x, b⟫ : ℂ) * I)) = exp ((⟪x, a - b⟫ : ℂ) * I) := by
-  rw [conj_exp_inner_mul_I, ← exp_add, ← add_mul, inner_sub_right, inner_neg_right]
-  push_cast
-  ring_nf
+  simp [conj_exp_inner_mul_I, ← exp_add, sub_eq_add_neg, inner_add_right, add_mul]
 
 variable {E : Type*} [SeminormedAddCommGroup E] [InnerProductSpace ℝ E]
   [MeasurableSpace E] [OpensMeasurableSpace E] {μ : Measure E}

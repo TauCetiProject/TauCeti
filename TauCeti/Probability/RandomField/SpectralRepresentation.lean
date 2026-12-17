@@ -65,12 +65,11 @@ theorem exists_spectralRepresentation {P : Measure Ω} [IsFiniteMeasure P]
   set w : E → Lp ℂ 2 P := fun t ↦ (hw t).toLp _
   -- For a centred field the `L²(P)` inner products of the values are the covariances.
   have hGram (s t : E) : ⟪expLp F s, expLp F t⟫_ℂ = ⟪w s, w t⟫_ℂ := by
-    rw [inner_expLp_expLp, ← hF, ← hZ.covariance_eq, covariance_comm, covariance, hcent, hcent,
-      ← integral_complex_ofReal, L2.inner_def]
+    rw [inner_expLp_expLp, ← hF, ← hZ.covariance_eq]
+    simp only [covariance, hcent, sub_zero, ← integral_complex_ofReal, L2.inner_def]
     refine integral_congr_ae ?_
     filter_upwards [(hw s).coeFn_toLp, (hw t).coeFn_toLp] with ω hs ht
-    rw [RCLike.inner_apply, hs, ht, conj_ofReal, sub_zero, sub_zero, ofReal_mul,
-      mul_comm]
+    simp [w, RCLike.inner_apply, hs, ht, mul_comm]
   have hdense := span_expLp_closure_eq_top F
   set I := linearIsometryOfInnerEq hdense hGram
   have hI (t : E) : I (expLp F t) = w t := linearIsometryOfInnerEq_apply hdense hGram t
@@ -88,9 +87,9 @@ theorem exists_spectralRepresentation {P : Measure Ω} [IsFiniteMeasure P]
         innerSL_apply_apply]
     have hker : Submodule.span ℂ (Set.range (expLp F)) ≤ LinearMap.ker (L : Lp ℂ 2 F →ₗ[ℂ] ℂ) :=
       Submodule.span_le.2 <| Set.range_subset_iff.2 fun t ↦ by
-        rw [SetLike.mem_coe, LinearMap.mem_ker, ContinuousLinearMap.coe_coe, ← hL,
-          integral_congr_ae (hrep t), integral_complex_ofReal, hcent t,
-          ofReal_zero]
+        simp only [SetLike.mem_coe, LinearMap.mem_ker, ContinuousLinearMap.coe_coe]
+        rw [← hL, integral_congr_ae (hrep t)]
+        simp [integral_complex_ofReal, hcent t]
     have hclosed := Submodule.topologicalClosure_minimal _ hker L.isClosed_ker
     rw [hdense] at hclosed
     rw [hL]
