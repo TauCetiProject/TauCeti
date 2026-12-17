@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Order.Setoid.Basic
+public import Mathlib.Data.Set.Card
+public import Mathlib.Order.Setoid.Partition
 
 /-!
 # Equivalence relations below a fixed one
@@ -14,7 +15,8 @@ An equivalence relation `s ≤ π` on `α` is the same as a family of equivalenc
 each class of `π`: restrict `s` to each class, and conversely relate two elements of one class
 `c` of `π` when the relation on `c` relates them. This identifies the lower set `Set.Iic π` of
 the lattice `Setoid α` with the product of the lattices of equivalence relations on the classes
-of `π`.
+of `π`. Counting classes, the restriction of `σ ≤ π` to a class `c` of `π` has as many classes as
+there are classes of `σ` contained in `c`.
 
 ## Main declarations
 
@@ -25,6 +27,8 @@ of `π`.
   classes of `π`.
 * `Setoid.iicEquivPi_symm_top`: assembling the top relations on the classes of `π` gives `π`.
 * `Setoid.iicEquivPi_symm_comap`: assembling the restrictions of `σ ≤ π` gives back `σ`.
+* `Setoid.card_quotient_comap_of_le`: the restriction of `σ ≤ π` to a class `c` of `π` has as
+  many classes as there are classes of `σ` contained in `c`.
 -/
 
 public section
@@ -84,11 +88,33 @@ theorem iicEquivPi_symm_top (π : Setoid α) : (iicEquivPi π).symm ⊤ = ⟨π,
   refine Subtype.ext <| ext fun x y => ?_
   rw [iicEquivPi_symm_apply_rel]
   exact ⟨fun ⟨_, hx, hy, _⟩ => Quotient.exact (hx.trans hy.symm),
-    fun h => ⟨_, rfl, (Quotient.sound h).symm, trivial⟩⟩
+    fun h => ⟨_, rfl, (Quotient.sound h).symm, by simp⟩⟩
 
 /-- Assembling the restrictions of `σ ≤ π` to the classes of `π` gives back `σ`. -/
 theorem iicEquivPi_symm_comap {σ π : Setoid α} (h : σ ≤ π) :
     (iicEquivPi π).symm (fun _ => σ.comap Subtype.val) = ⟨σ, h⟩ :=
   (iicEquivPi π).symm_apply_eq.2 (funext fun c => (iicEquivPi_apply π ⟨σ, h⟩ c).symm)
+
+/-- For `σ ≤ π`, the classes of the restriction of `σ` to the class `c` of `π` correspond to the
+classes of `σ` contained in `c`. -/
+theorem card_quotient_comap_of_le {σ π : Setoid α} (h : σ ≤ π) (c : Quotient π) :
+    Nat.card (Quotient (σ.comap (Subtype.val : {x // Quotient.mk π x = c} → α))) =
+      {C ∈ σ.classes | C ⊆ {x | Quotient.mk π x = c}}.ncard := by
+  let f : {x // Quotient.mk π x = c} → Set α := fun x => {y | σ y x}
+  have hker : σ.comap Subtype.val = ker f := by
+    ext x y
+    simp only [comap_rel, ker_def, f]
+    refine ⟨fun hxy => Set.ext fun z => ⟨fun hz => σ.trans' hz hxy,
+      fun hz => σ.trans' hz (σ.symm' hxy)⟩, fun hxy => ?_⟩
+    simpa using (Set.ext_iff.1 hxy x).1 (σ.refl' x)
+  have hrange : Set.range f = {C ∈ σ.classes | C ⊆ {x | Quotient.mk π x = c}} := by
+    ext C
+    constructor
+    · rintro ⟨x, rfl⟩
+      refine ⟨σ.mem_classes x, fun z hz => ?_⟩
+      exact (Quotient.sound (h hz)).trans x.property
+    · rintro ⟨⟨x, rfl⟩, hC⟩
+      exact ⟨⟨x, hC (σ.refl' x)⟩, rfl⟩
+  rw [hker, Nat.card_congr (quotientKerEquivRange f), hrange, Nat.card_coe_set_eq]
 
 end Setoid

@@ -93,69 +93,6 @@ theorem mu_top_eq_mu_bot_top : mu 𝕜 r ⊤ = mu 𝕜 (⊥ : Setoid (Quotient r
 
 end Correspondence
 
-/-- The equivalence relations `y` that meet the relation with the two classes `{b}ᶜ` and `{b}`
-in `⊥` are `⊥` and the relations whose only nontrivial class is `{b, c}` for some `c ≠ b`. -/
-private theorem inf_ker_eq_bot_iff [DecidableEq α] (b : α) (y : Setoid α) :
-    y ⊓ ker (· = b) = ⊥ ↔ y = ⊥ ∨ ∃ c ≠ b, y = ker fun x => if x = b then c else x := by
-  have hiff : y ⊓ ker (· = b) = ⊥ ↔ ∀ x z, y x z → (x = b ↔ z = b) → x = z := by
-    simp only [← le_bot_iff, le_def, inf_iff_and, ker_def, eq_iff_iff, and_imp]
-  rw [hiff]
-  constructor
-  · intro h
-    by_cases hy : y = ⊥
-    · exact Or.inl hy
-    right
-    -- A pair of distinct related elements contains `b`; call the other one `c`.
-    obtain ⟨x, z, hxz, hne⟩ : ∃ x z, y x z ∧ x ≠ z := by
-      by_contra! H
-      exact hy (le_bot_iff.1 fun {u v} huv => by simpa using H u v huv)
-    obtain ⟨c, hcb, hbc⟩ : ∃ c ≠ b, y b c := by
-      by_cases hx : x = b
-      · subst hx
-        exact ⟨z, fun hz => hne hz.symm, hxz⟩
-      · have hz : z = b := by_contra fun hz => hne (h x z hxz (iff_of_false hx hz))
-        subst hz
-        exact ⟨x, hx, y.symm' hxz⟩
-    refine ⟨c, hcb, ext fun u v => ?_⟩
-    simp only [ker_def]
-    constructor
-    · intro huv
-      split_ifs with hu hv hv
-      · rfl
-      · subst hu
-        exact h c v (y.trans' (y.symm' hbc) huv) (iff_of_false hcb hv)
-      · subst hv
-        exact h u c (y.trans' huv hbc) (iff_of_false hu hcb)
-      · exact h u v huv (iff_of_false hu hv)
-    · intro huv
-      split_ifs at huv with hu hv hv
-      · rw [hu, hv]
-      · rw [hu, ← huv]
-        exact hbc
-      · rw [hv, huv]
-        exact y.symm' hbc
-      · rw [huv]
-  · rintro (rfl | ⟨c, -, rfl⟩) x z hxz hb
-    · exact hxz
-    · simp only [ker_def] at hxz
-      split_ifs at hxz with hx hz hz
-      · rw [hx, hz]
-      · exact absurd (hb.1 hx) hz
-      · exact absurd (hb.2 hz) hx
-      · exact hxz
-
-/-- Identifying `b` with some `c ≠ b` leaves `Nat.card α - 1` classes. -/
-private theorem card_quotient_ker_ite [DecidableEq α] {b c : α} (hcb : c ≠ b) :
-    Nat.card (Quotient (ker fun x => if x = b then c else x)) = Nat.card α - 1 := by
-  have hrange : Set.range (fun x => if x = b then c else x) = {b}ᶜ := by
-    ext x
-    simp only [Set.mem_range, Set.mem_compl_iff, Set.mem_singleton_iff]
-    refine ⟨?_, fun hx => ⟨x, by simp [hx]⟩⟩
-    rintro ⟨z, rfl⟩
-    split_ifs <;> assumption
-  rw [Nat.card_congr (quotientKerEquivRange _), hrange, Nat.card_coe_set_eq,
-    Set.ncard_compl _ (Set.finite_singleton b), Set.ncard_singleton]
-
 /-- *Weisner's theorem* in the order dual of the lattice of equivalence relations, for the coatom
 with the classes `{b}ᶜ` and `{b}`: `μ(⊥, ⊤) + ∑_{c ≠ b} μ(y_c, ⊤) = 0`, where `y_c` identifies `b`
 and `c` only. -/
@@ -166,7 +103,7 @@ private theorem mu_bot_top_add_sum_eq_zero [Fintype α] [DecidableEq α] [Nontri
   have he : ¬(⊤ : Setoid α) ≤ ker (· = b) := by
     obtain ⟨c, hc⟩ := exists_ne b
     intro h
-    exact hc (by simpa using h (show (⊤ : Setoid α) c b from trivial))
+    exact hc (by simpa using h (x := c) (y := b) (by simp))
   have hW := sum_filter_sup_eq_mu_eq_zero (𝕜 := ℤ) (a := toDual (ker (· = b)))
     (c := toDual (⊤ : Setoid α)) (d := toDual ⊥) he
   rw [Icc_toDual, filter_map, sum_map] at hW
@@ -185,7 +122,7 @@ private theorem mu_bot_top_add_sum_eq_zero [Fintype α] [DecidableEq α] [Nontri
     simp only [mem_image, mem_erase, mem_univ, and_true, not_exists, not_and]
     intro c hcb h
     simp only [y] at h
-    have := ker_ite_rel_self b c
+    have := ker_ite_rel b c
     rw [h] at this
     exact hcb (by simpa using this : b = c).symm
   have hinj : Set.InjOn y (univ.erase b : Finset α) := (ker_ite_injective b).injOn
@@ -217,8 +154,9 @@ private theorem mu_bot_top_int {β : Type*} [LocallyFiniteOrder (Setoid β)]
       LocallyFiniteOrder.ofFiniteIcc fun _ _ => Set.toFinite _
     rw [mu_top_eq_mu_bot_top, ih (n - 1) (by omega) ((card_quotient_ker_ite
       (mem_erase.1 hc).1).trans (by rw [hn])), Nat.sub_sub]
-  rw [sum_congr rfl hterm, sum_const, card_erase_of_mem (mem_univ b), card_univ,
-    ← Nat.card_eq_fintype_card, hn, nsmul_eq_mul] at hW
+  rw [sum_congr rfl hterm] at hW
+  simp only [sum_const, card_erase_of_mem, mem_univ, card_univ, ← Nat.card_eq_fintype_card, hn,
+    nsmul_eq_mul] at hW
   obtain ⟨m, rfl⟩ : ∃ m, n = m + 2 := ⟨n - 2, by omega⟩
   rw [eq_neg_of_add_eq_zero_left hW]
   simp only [Nat.add_sub_cancel, show m + 2 - 1 = m + 1 by omega, Nat.factorial_succ]
@@ -262,28 +200,6 @@ private theorem mu_eq_prod_mu_comap {σ π : Setoid α}
   rw [this, mu_pi_apply]
   simp only [Pi.top_apply]
 
-/-- The classes of the restriction of `σ ≤ π` to the class `c` of `π` correspond to the classes of
-`σ` contained in `c`. -/
-private theorem card_quotient_comap {σ π : Setoid α} (h : σ ≤ π) (c : Quotient π) :
-    Nat.card (Quotient (σ.comap (Subtype.val : {x // Quotient.mk π x = c} → α))) =
-      {C ∈ σ.classes | C ⊆ {x | Quotient.mk π x = c}}.ncard := by
-  let f : {x // Quotient.mk π x = c} → Set α := fun x => {y | σ y x}
-  have hker : σ.comap Subtype.val = ker f := by
-    ext x y
-    simp only [comap_rel, ker_def, f]
-    refine ⟨fun hxy => Set.ext fun z => ⟨fun hz => σ.trans' hz hxy,
-      fun hz => σ.trans' hz (σ.symm' hxy)⟩, fun hxy => ?_⟩
-    simpa using (Set.ext_iff.1 hxy x).1 (σ.refl' x)
-  have hrange : Set.range f = {C ∈ σ.classes | C ⊆ {x | Quotient.mk π x = c}} := by
-    ext C
-    constructor
-    · rintro ⟨x, rfl⟩
-      refine ⟨σ.mem_classes x, fun z hz => ?_⟩
-      exact (Quotient.sound (h hz)).trans x.property
-    · rintro ⟨⟨x, rfl⟩, hC⟩
-      exact ⟨⟨x, hC (σ.refl' x)⟩, rfl⟩
-  rw [hker, Nat.card_congr (quotientKerEquivRange f), hrange, Nat.card_coe_set_eq]
-
 end Setoid
 
 namespace TauCeti
@@ -320,6 +236,6 @@ theorem mu_setoid {α : Type*} [Finite α] [LocallyFiniteOrder (Setoid α)]
   let _ : LocallyFiniteOrder
       (Setoid (Quotient (σ.comap (Subtype.val : {x // Quotient.mk π x = c} → α)))) :=
     LocallyFiniteOrder.ofFiniteIcc fun _ _ => Set.toFinite _
-  rw [mu_top_eq_mu_bot_top, mu_bot_top, card_quotient_comap h c]
+  rw [mu_top_eq_mu_bot_top, mu_bot_top, card_quotient_comap_of_le h c]
 
 end TauCeti
