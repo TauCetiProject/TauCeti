@@ -237,6 +237,7 @@ theorem ofReal_leadingMinor (X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin 
 @[simp]
 theorem leadingMinor_zero (X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
     leadingMinor X 0 = 1 := by
+  -- `((0 : Fin (m + 1)) : ℕ)` is `0` by definition, so this leading block is the empty matrix
   have h : ((X : Matrix (Fin m) (Fin m) 𝕜).leadingBlock 0 m.zero_le).det = 1 := det_fin_zero
   rw [leadingMinor_def]
   exact (congrArg RCLike.re h).trans RCLike.one_re
@@ -245,8 +246,7 @@ theorem leadingMinor_zero (X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m)
 @[simp]
 theorem leadingMinor_last (X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜)) :
     leadingMinor X (Fin.last m) = RCLike.re (X : Matrix (Fin m) (Fin m) 𝕜).det := by
-  rw [leadingMinor_def]
-  exact congrArg (fun M ↦ RCLike.re (det M)) (leadingBlock_self _)
+  simp only [leadingMinor_def, Fin.val_last, leadingBlock_self]
 
 /-- The leading principal minors of the identity matrix are `1`. -/
 @[simp]
@@ -261,8 +261,9 @@ theorem leadingMinor_pos {X : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 
   rw [← RCLike.ofReal_pos (K := 𝕜), ofReal_leadingMinor, leadingBlock_eq_submatrix]
   exact (hX.submatrix (Fin.castLE_injective k.is_le)).det_pos
 
-/-- **Leading principal minors under lower triangular congruence**: the leading block of
-`T * Y * Tᴴ` is the congruence of that of `Y` by that of `T`. -/
+/-- **Leading principal minors under lower triangular congruence.** For lower triangular `T`, the
+leading principal minor of order `k` of `T * Y * Tᴴ` is `‖det Tₖ‖ ^ 2` times that of `Y`, where
+`Tₖ` is the leading `k × k` block of `T`. -/
 theorem leadingMinor_selfAdjointConjugate {T : Matrix (Fin m) (Fin m) 𝕜}
     (hT : T.IsLowerTriangular) (Y : selfAdjoint.submodule ℝ (Matrix (Fin m) (Fin m) 𝕜))
     (k : Fin (m + 1)) :
@@ -347,7 +348,8 @@ theorem vectorPower_selfAdjointConjugate {T : Matrix (Fin m) (Fin m) 𝕜}
       Real.log ‖(T.leadingBlock j.castSucc j.castSucc.is_le).det‖ + Real.log ‖T j j‖ := by
     rw [← Real.log_mul (norm_ne_zero_iff.2 (hdet0 _ _)) (norm_ne_zero_iff.2 (hd j)), ← norm_mul,
       hdet, hdet]
-    exact congrArg (fun z ↦ Real.log ‖z‖) (Fin.prod_univ_castSucc (n := j) _)
+    have hlast : Fin.castLE (Nat.succ_le_of_lt j.isLt) (Fin.last j) = j := Fin.ext (Fin.val_last _)
+    simp only [Fin.val_succ, Fin.val_castSucc, Fin.prod_univ_castSucc, Fin.castLE_castSucc, hlast]
   rw [vectorPower_def, vectorPower_def, ← Complex.exp_sum, ← Complex.exp_add,
     ← Finset.sum_add_distrib]
   refine congrArg Complex.exp (Finset.sum_congr rfl fun j _ ↦ ?_)
