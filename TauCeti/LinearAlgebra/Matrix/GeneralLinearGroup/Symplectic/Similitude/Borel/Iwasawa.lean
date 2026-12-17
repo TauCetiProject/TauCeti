@@ -37,10 +37,10 @@ The two factors are determined up to the intersection of `B(K)` with `G(𝒪)`, 
 
 Let `X` be the left half of `g⁻¹`. It has a left inverse, so there is an invertible upper triangular
 `c` for which `Y = X c` is a matrix over `R` with a left inverse over `R`
-(`Subring.IsValuationPair.exists_blockTriangular_mul_eq_map`). Also `Xᵀ J X = 0`, hence
-`Yᵀ J Y = 0`, and `Y` is the left half of a symplectic matrix `k` over `R`
-(`Matrix.SymplecticGroup.exists_fromCols_mem_iff`). The left half of `g k` is `g X c`, that is `c`
-above `0`, so `g k` lies in the Borel subgroup.
+(`Subring.IsValuationPair.exists_blockTriangular_mul_eq_map`). Also `Xᵀ J X = 0`
+(`Matrix.transpose_mul_J_mul_eq_zero_of_fromCols`), hence `Yᵀ J Y = 0`, and `Y` is the left half of
+a symplectic matrix `k` over `R` (`SymplecticGroup.exists_fromCols_mem_iff`). The left half of `g k`
+is `g X c`, that is `c` above `0`, so `g k` lies in the Borel subgroup.
 
 ## References
 
@@ -81,9 +81,8 @@ theorem exists_mem_borel_eq_mul_map {A : Type*} [CommRing A] {R : Subring A}
     exact (fromRows_inj hGX).1
   have hXJ : Xᵀ * J l A * X = 0 := by
     obtain ⟨c, hc⟩ := mem_iff'.1 (g⁻¹ : GSp l A).property
-    rw [← hG', hX, transpose_fromCols, fromRows_mul, fromRows_mul_fromCols] at hc
-    have h : ((c : A) • J l A).toBlocks₁₁ = 0 := by simp [J, fromBlocks_smul]
-    simpa [h] using congrArg toBlocks₁₁ hc
+    rw [← hG', hX] at hc
+    exact transpose_mul_J_mul_eq_zero_of_fromCols hc
   -- A triangular change of basis `c` turns `X` into a Lagrangian frame `Y` over `R`.
   obtain ⟨c, hc, Y, M, hMY, hXY⟩ := hR.exists_blockTriangular_mul_eq_map (id : l → l) hL
   rw [← R.coe_subtype] at hXY

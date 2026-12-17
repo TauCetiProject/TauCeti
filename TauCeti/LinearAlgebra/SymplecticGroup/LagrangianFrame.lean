@@ -16,9 +16,10 @@ import TauCeti.LinearAlgebra.SymplecticGroup
 # Completing a Lagrangian frame to a symplectic matrix
 
 Let `R` be a commutative ring and `J` the standard alternating matrix (`Matrix.J`). The left half
-of a symplectic matrix is a `2m × m` matrix `X` with `Xᵀ J X = 0` and a left inverse. This file
-proves the converse: every such `X` is the left half of a symplectic matrix
-(`Matrix.SymplecticGroup.exists_fromCols_mem_iff`).
+of a symplectic matrix is a `2m × m` matrix `X` with `Xᵀ J X = 0` and a left inverse. The first
+condition holds for the left half of every symplectic similitude
+(`Matrix.transpose_mul_J_mul_eq_zero_of_fromCols`). This file proves the converse: every such `X`
+is the left half of a symplectic matrix (`SymplecticGroup.exists_fromCols_mem_iff`).
 
 Over a field, a left inverse says that the columns of `X` are linearly independent, so they form a
 basis of a Lagrangian subspace. For abstract symplectic spaces over a field, the extension of such a
@@ -26,7 +27,9 @@ basis is in `TauCeti.LinearAlgebra.BilinearForm.Lagrangian.Basis`.
 
 ## Main results
 
-* `Matrix.SymplecticGroup.exists_fromCols_mem_iff`: the left halves of symplectic matrices.
+* `Matrix.transpose_mul_J_mul_eq_zero_of_fromCols`: the left half of a symplectic similitude is
+  isotropic.
+* `SymplecticGroup.exists_fromCols_mem_iff`: the left halves of symplectic matrices.
 
 ## References
 
@@ -35,7 +38,29 @@ basis is in `TauCeti.LinearAlgebra.BilinearForm.Lagrangian.Basis`.
 
 public section
 
-namespace Matrix.SymplecticGroup
+namespace Matrix
+
+/-- The matrix `Aᵀ N A` for `A = fromCols X Y`, in blocks. -/
+theorem transpose_fromCols_mul_mul_fromCols {m n₁ n₂ R : Type*} [Fintype m] [Semiring R]
+    (X : Matrix m n₁ R) (Y : Matrix m n₂ R) (N : Matrix m m R) :
+    (fromCols X Y)ᵀ * N * fromCols X Y =
+      fromBlocks (Xᵀ * N * X) (Xᵀ * N * Y) (Yᵀ * N * X) (Yᵀ * N * Y) := by
+  rw [transpose_fromCols, fromRows_mul, fromRows_mul_fromCols]
+
+variable {l R : Type*} [DecidableEq l] [Fintype l] [CommRing R]
+
+/-- **The left half of a symplectic similitude is isotropic.** If `M = fromCols X Y` satisfies
+`Mᵀ J M = c • J`, as a symplectic matrix or a symplectic similitude does, then `Xᵀ J X = 0`. -/
+theorem transpose_mul_J_mul_eq_zero_of_fromCols {X Y : Matrix (l ⊕ l) l R} {c : R}
+    (h : (fromCols X Y)ᵀ * J l R * fromCols X Y = c • J l R) : Xᵀ * J l R * X = 0 := by
+  rw [transpose_fromCols_mul_mul_fromCols, J, fromBlocks_smul, smul_zero] at h
+  exact (fromBlocks_inj.1 h).1
+
+end Matrix
+
+namespace SymplecticGroup
+
+open Matrix
 
 variable {l R : Type*} [DecidableEq l] [Fintype l] [CommRing R]
 
@@ -45,7 +70,7 @@ theorem exists_fromCols_mem_iff {X : Matrix (l ⊕ l) l R} :
     (∃ Y : Matrix (l ⊕ l) l R, fromCols X Y ∈ symplecticGroup l R) ↔
       (∃ L : Matrix l (l ⊕ l) R, L * X = 1) ∧ Xᵀ * J l R * X = 0 := by
   refine ⟨fun ⟨Y, hY⟩ ↦ ?_, fun ⟨⟨L, hL⟩, hX⟩ ↦ ?_⟩
-  · rw [SymplecticGroup.mem_iff', transpose_fromCols, fromRows_mul, fromRows_mul_fromCols, J] at hY
+  · rw [SymplecticGroup.mem_iff', transpose_fromCols_mul_mul_fromCols, J] at hY
     obtain ⟨hX, -, hYX, -⟩ := fromBlocks_inj.1 hY
     exact ⟨⟨_, hYX⟩, hX⟩
   have hXX (i j : l) : toBilin' (J l R) (Xᵀ i) (Xᵀ j) = 0 := by
@@ -69,4 +94,4 @@ theorem exists_fromCols_mem_iff {X : Matrix (l ⊕ l) l R} :
   · rw [hinl, hinr, hfX, J, fromBlocks_apply₂₁, Matrix.one_apply]
   · rw [hinr, hinr, hff, J, fromBlocks_apply₂₂, Matrix.zero_apply]
 
-end Matrix.SymplecticGroup
+end SymplecticGroup
