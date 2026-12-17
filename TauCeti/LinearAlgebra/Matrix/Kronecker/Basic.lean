@@ -60,6 +60,13 @@ open scoped Kronecker
 
 namespace Matrix
 
+/-- Orthogonality in the first factor implies orthogonality for the tensor product form. -/
+theorem kronecker_gram_eq_zero {R n i j m : Type*} [CommSemiring R] [StarMul R]
+    [Fintype n] [Fintype m] {A : Matrix n n R} {U : Matrix n i R} {V : Matrix n j R}
+    {a b : Type*} {B : Matrix m m R} {X : Matrix m a R} {Y : Matrix m b R} (h : Uᴴ * A * V = 0) :
+    (U ⊗ₖ X)ᴴ * (A ⊗ₖ B) * (V ⊗ₖ Y) = 0 := by
+  rw [conjTranspose_kronecker, ← mul_kronecker_mul, ← mul_kronecker_mul, h, zero_kronecker]
+
 /-- Left distributivity of `⊗ₖₜ[R]` over `+` when the two factors have different entry types.
 Mathlib's `Matrix.add_kroneckerTMul` asks for both factors to have the same entry type. -/
 theorem add_kroneckerTMul' {R α β l m n p : Type*} [CommSemiring R] [AddCommMonoid α]
@@ -204,6 +211,19 @@ theorem commute_kronecker_one_one_kronecker {V W R : Type*} [DecidableEq V] [Dec
     [Fintype V] [Fintype W] [CommSemiring R] (A : Matrix V V R) (B : Matrix W W R) :
     Commute (A ⊗ₖ (1 : Matrix W W R)) ((1 : Matrix V V R) ⊗ₖ B) := by
   simp only [Commute, SemiconjBy, ← mul_kronecker_mul, mul_one, one_mul]
+
+section
+
+variable {R S a b c d e g : Type*} [CommSemiring R] [CommSemiring S]
+  [Fintype a] [Fintype c] (f : R →+* S)
+
+/-- Multiply a mapped Kronecker product with a transposed right factor on the left. -/
+theorem kronecker_transpose_mul_map_kronecker (P : Matrix d a S) (X : Matrix a b R)
+    (Q : Matrix c e S) (Y : Matrix c g R) :
+    (P ⊗ₖ Qᵀ) * (X ⊗ₖ Y).map f = (P * X.map f) ⊗ₖ (Yᵀ.map f * Q)ᵀ := by
+  rw [map_kronecker, ← mul_kronecker_mul, transpose_map, transpose_mul, transpose_transpose]
+
+end
 
 end Matrix
 
