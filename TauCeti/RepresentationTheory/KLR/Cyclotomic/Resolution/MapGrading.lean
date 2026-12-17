@@ -142,11 +142,18 @@ def resolutionDifferentialDegree (β : I →₀ ℕ) (c : I) : ℤ :=
   Λ c • (2 * (A.symmetrizer c : ℤ)) + Finsupp.weight (fun j => A.crossingDegree j c) β
 
 omit [Fintype I] [DecidableEq I] in
+/-- The differential degree is the sum of the cyclotomic dot degree and the crossing degree. -/
+theorem resolutionDifferentialDegree_def (β : I →₀ ℕ) (c : I) :
+    resolutionDifferentialDegree A Λ β c =
+      Λ c • (2 * (A.symmetrizer c : ℤ)) +
+        Finsupp.weight (fun j => A.crossingDegree j c) β := (rfl)
+
+omit [Fintype I] [DecidableEq I] in
 /-- The differential degree expressed through the simple-coroot pairing on `Λ - β`. -/
 theorem resolutionDifferentialDegree_eq_symmetrizer_mul (β : I →₀ ℕ) (c : I) :
     resolutionDifferentialDegree A Λ β c =
       (A.symmetrizer c : ℤ) * (Λ c + A.corootPairing Λ β c) := by
-  rw [resolutionDifferentialDegree, A.corootPairing_def, Finsupp.weight_apply]
+  rw [resolutionDifferentialDegree_def, A.corootPairing_def, Finsupp.weight_apply]
   have h : β.sum (fun j m => m • A.crossingDegree j c) =
       -(A.symmetrizer c : ℤ) * β.sum (fun j m => A.cartan c j * m) := by
     simp only [Finsupp.sum, Finset.mul_sum]
@@ -196,7 +203,7 @@ private theorem selected_differential_mem (β : I →₀ ℕ) (c : I) :
       (Fin.append i j ∘ Fin.cast (Nat.add_comm β.degree 1)) r.succ = j r := by
     simp only [Fin.append_left_eq_cons, Function.comp_apply, Fin.cast_cast, Fin.cast_refl, id_eq,
       Fin.cons_succ]
-  simpa only [resolutionDifferentialDegree, hzero, hsucc, hs] using
+  simpa only [resolutionDifferentialDegree_def, hzero, hsucc, hs] using
     e_mul_cyclotomicFactor_mul_resolutionCrossingWord_mem_gradedPiece P Λ
       (Fin.append i j ∘ Fin.cast (Nat.add_comm β.degree 1))
 
