@@ -19,10 +19,12 @@ public import Mathlib.Tactic.Ring
 # The de Sitter horizon and Friedmann equations from horizon entropy
 
 Defines the flat/curved FLRW Friedmann equations (`FirstOrderFriedmann`, `SecondOrderFriedmann`),
-the Hubble parameter `hubbleConstant`, the de Sitter scale factor `deSitterScaleFactor`, and the
-Gibbons–Hawking horizon radius, area, and entropy. Reading the entropy-area relation backwards
-fixes the cosmological constant `Λ = 3 π / (ℓ² S)`, which solves both Friedmann equations for
-every `S > 0` and `ℓ ≠ 0`, with `H² = π c² / (ℓ² S)` strictly decreasing in `S`.
+the de Sitter scale factor `deSitterScaleFactor`, and the Gibbons–Hawking horizon radius, area, and
+entropy. The Hubble parameter is Mathlib's `logDeriv a t = a'(t) / a(t)`. Reading the
+entropy-area relation backwards fixes the cosmological constant `Λ = 3 π / (ℓ² S)`; the de Sitter
+solution with this `Λ` has `H² = π c² / (ℓ² S)`, and `Λ` is strictly decreasing in `S`. It solves
+both Friedmann equations by `deSitterScaleFactor_firstOrderFriedmann` and
+`deSitterScaleFactor_secondOrderFriedmann`, applied to `Λ > 0`.
 
 ## Main results
 
@@ -34,7 +36,7 @@ every `S > 0` and `ℓ ≠ 0`, with `H² = π c² / (ℓ² S)` strictly decreasi
   de Sitter solves the 1st Friedmann equation.
 * `Cosmology.FLRW.deSitterScaleFactor_secondOrderFriedmann`:
   de Sitter solves the 2nd Friedmann equation.
-* `Cosmology.FLRW.sq_hubbleConstant_entropyCosmologicalConstant`: `H² = π c² / (ℓ² S)`.
+* `Cosmology.FLRW.sq_logDeriv_entropyCosmologicalConstant`: `H² = π c² / (ℓ² S)`.
 * `Cosmology.FLRW.entropyCosmologicalConstant_strictAntiOn`:
   `Λ(·, ℓ)` is strictly decreasing on `(0, ∞)`.
 
@@ -63,10 +65,6 @@ def FirstOrderFriedmann (a ρ : ℝ → ℝ) (k Λ G c t : ℝ) : Prop :=
 def SecondOrderFriedmann (a ρ p : ℝ → ℝ) (Λ G c t : ℝ) : Prop :=
   deriv (deriv a) t / a t =
     -(4 * Real.pi * G / 3) * (ρ t + 3 * p t / c ^ 2) + Λ * c ^ 2 / 3
-
-/-- Hubble parameter `H(t) = a'(t) / a(t)` (Mathlib's `logDeriv`). -/
-noncomputable abbrev hubbleConstant (a : ℝ → ℝ) (t : ℝ) : ℝ :=
-  logDeriv a t
 
 /-- De Sitter scale factor `a(t) = a₀ exp(σ √(Λ/3) c t)` for `σ = ±1`. -/
 noncomputable def deSitterScaleFactor (a₀ σ Λ c : ℝ) : ℝ → ℝ :=
@@ -135,10 +133,11 @@ lemma deSitterScaleFactor_secondOrderFriedmann {a₀ σ Λ G c : ℝ} (hΛ : 0 <
     sq_deSitterRate hΛ.le hσ]
   ring
 
-/-- Hubble parameter of the de Sitter solution equals `σ √(Λ/3) c`. -/
-lemma hubbleConstant_deSitterScaleFactor {a₀ σ Λ c : ℝ} (ha₀ : a₀ ≠ 0) (t : ℝ) :
-    hubbleConstant (deSitterScaleFactor a₀ σ Λ c) t = σ * √(Λ / 3) * c := by
-  rw [hubbleConstant, logDeriv_apply, deriv_deSitterScaleFactor]
+/-- Hubble parameter `a'(t) / a(t) = logDeriv a t` of the de Sitter solution equals
+`σ √(Λ/3) c`. -/
+lemma logDeriv_deSitterScaleFactor {a₀ σ Λ c : ℝ} (ha₀ : a₀ ≠ 0) (t : ℝ) :
+    logDeriv (deSitterScaleFactor a₀ σ Λ c) t = σ * √(Λ / 3) * c := by
+  rw [logDeriv_apply, deriv_deSitterScaleFactor]
   simp only [deSitterScaleFactor]
   have he := Real.exp_ne_zero (σ * √(Λ / 3) * c * t)
   field_simp
@@ -156,12 +155,12 @@ lemma deSitterHorizonArea_eq {Λ : ℝ} (hΛ : 0 < Λ) : deSitterHorizonArea Λ 
   ring
 
 /-- Horizon radius equals the Hubble radius `c / |H|` for the de Sitter solution. -/
-lemma deSitterHorizonRadius_eq_div_abs_hubbleConstant {a₀ σ Λ c : ℝ} (hΛ : 0 < Λ) (hc : 0 < c)
+lemma deSitterHorizonRadius_eq_div_abs_logDeriv {a₀ σ Λ c : ℝ} (hΛ : 0 < Λ) (hc : 0 < c)
     (ha₀ : a₀ ≠ 0) (hσ : σ = 1 ∨ σ = -1) (t : ℝ) :
-    deSitterHorizonRadius Λ = c / |hubbleConstant (deSitterScaleFactor a₀ σ Λ c) t| := by
+    deSitterHorizonRadius Λ = c / |logDeriv (deSitterScaleFactor a₀ σ Λ c) t| := by
   have habs : |σ| = 1 := by rcases hσ with rfl | rfl <;> norm_num
   have hs : 0 < √(Λ / 3) := Real.sqrt_pos.mpr (by positivity)
-  rw [hubbleConstant_deSitterScaleFactor ha₀, abs_mul, abs_mul, habs, abs_of_pos hs,
+  rw [logDeriv_deSitterScaleFactor ha₀, abs_mul, abs_mul, habs, abs_of_pos hs,
     abs_of_pos hc, deSitterHorizonRadius, one_mul, div_mul_cancel_right₀ hc.ne',
     Real.sqrt_div' _ (by norm_num : (0 : ℝ) ≤ 3), Real.sqrt_div' _ hΛ.le, inv_div]
 
@@ -189,12 +188,13 @@ lemma deSitterEntropy_entropyCosmologicalConstant {S ℓ : ℝ} (hS : 0 < S) (h�
   rw [deSitterEntropy_eq (entropyCosmologicalConstant_pos hS hℓ), entropyCosmologicalConstant]
   field_simp
 
-/-- Hubble parameter of the entropy-fixed de Sitter horizon obeys `H² = π c² / (ℓ² S)`. -/
-lemma sq_hubbleConstant_entropyCosmologicalConstant {a₀ σ S ℓ c : ℝ} (hS : 0 < S)
+/-- The Hubble parameter `logDeriv a t` of the entropy-fixed de Sitter horizon obeys
+`H² = π c² / (ℓ² S)`. -/
+lemma sq_logDeriv_entropyCosmologicalConstant {a₀ σ S ℓ c : ℝ} (hS : 0 < S)
     (hℓ : ℓ ≠ 0) (ha₀ : a₀ ≠ 0) (hσ : σ = 1 ∨ σ = -1) (t : ℝ) :
-    hubbleConstant (deSitterScaleFactor a₀ σ (entropyCosmologicalConstant S ℓ) c) t ^ 2 =
+    logDeriv (deSitterScaleFactor a₀ σ (entropyCosmologicalConstant S ℓ) c) t ^ 2 =
       Real.pi * c ^ 2 / (ℓ ^ 2 * S) := by
-  rw [hubbleConstant_deSitterScaleFactor ha₀,
+  rw [logDeriv_deSitterScaleFactor ha₀,
     sq_deSitterRate (entropyCosmologicalConstant_pos hS hℓ).le hσ, entropyCosmologicalConstant]
   field_simp
 
