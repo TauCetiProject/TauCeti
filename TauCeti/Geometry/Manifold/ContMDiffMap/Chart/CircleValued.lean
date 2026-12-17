@@ -15,12 +15,10 @@ public import TauCeti.Geometry.Manifold.Instances.AddCircle.Lift
 import Mathlib.Analysis.Convex.Contractible
 import TauCeti.Geometry.Manifold.ContMDiffMap.Basic
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Comp
-import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Evaluation
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Opens
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Prod
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.WithSeminorms
 import TauCeti.Geometry.Manifold.Instances.Icc.Boundary
-import TauCeti.Geometry.Manifold.Topology
 
 /-!
 # Circle-valued maps vanishing near a connected set form a contractible space

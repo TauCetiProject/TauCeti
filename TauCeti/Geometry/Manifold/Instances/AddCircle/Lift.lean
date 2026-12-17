@@ -270,11 +270,8 @@ theorem addCircleLift_eventually_eq_zero (hK : IsPreconnected K) (hx₀ : x₀ �
     ((isOpen_lt (continuous_abs.comp hθ) continuous_const).mem_nhdsSet).2 fun x hx ↦ by
       simp [hK₀ hx, (Fact.out : 0 < T)]
   filter_upwards [hg, hsmall] with x hx hxT
-  obtain ⟨m, hm⟩ := (AddCircle.coe_eq_zero_iff T).1 (by simp [hg₀, hx] :
-    (g.addCircleLift x₀ x : AddCircle T) = 0)
-  rw [← hm, zsmul_eq_mul, abs_mul, abs_of_pos (Fact.out : 0 < T),
-    mul_lt_iff_lt_one_left (Fact.out : 0 < T)] at hxT
-  have hm₀ : m = 0 := Int.abs_lt_one_iff.1 (by exact_mod_cast hxT)
-  rw [← hm, hm₀, zero_smul]
+  -- A real number closer to `0` than `T` and representing `0` in `AddCircle T` is `0`.
+  exact AddCircle.eq_of_coe_eq_of_abs_sub_lt (p := T) (b := 0) (by simp [hg₀, hx])
+    (by simpa using hxT)
 
 end ContMDiffMap
