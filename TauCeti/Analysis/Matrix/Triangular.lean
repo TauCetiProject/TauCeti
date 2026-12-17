@@ -5,22 +5,27 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.CStarAlgebra.Basic
 public import Mathlib.Analysis.RCLike.Basic
 public import Mathlib.LinearAlgebra.UnitaryGroup
 public import Mathlib.LinearAlgebra.Matrix.Block
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UpperTriangular.Unitary.Basic
 
 /-!
-# Unitary triangular matrices over `ℝ` and `ℂ`
+# Unitary triangular matrices
 
 The algebraic API for triangular matrices lives in `TauCeti.LinearAlgebra.Matrix.Triangular`. This
-file adds the fact about them that needs the order on an `RCLike` field: a unitary upper
-triangular matrix with positive diagonal is the identity. In Lie-theoretic language the unitary
+file shows that a unitary upper triangular matrix over a nontrivial commutative normed ring with
+a `C⋆` star structure is diagonal with diagonal entries of norm `1`. Over `ℝ` or `ℂ`, such a matrix
+with positive diagonal is the identity. In Lie-theoretic language the unitary
 group meets the upper triangular matrices with positive diagonal only in `1`, the identity
 `K ∩ A N = 1` behind the uniqueness of the Iwasawa decomposition, the `QR` factorization and the
 Cholesky factorization.
 
 ## Main results
 
+* `TauCeti.diagonal_diag_eq_and_norm_eq_one_of_mem_unitary_of_isUpperTriangular`: a unitary upper
+  triangular matrix is diagonal with diagonal entries of norm `1`.
 * `Matrix.IsUpperTriangular.eq_one_of_mem_unitaryGroup`: a unitary upper triangular matrix with
   positive diagonal is the identity.
 -/
@@ -60,3 +65,25 @@ theorem IsUpperTriangular.eq_one_of_mem_unitaryGroup {M : Matrix ι ι 𝕜}
   · rw [one_apply_ne hij.ne', hM hij]
 
 end Matrix
+
+open Matrix
+
+namespace TauCeti
+
+/-- A unitary upper triangular matrix over a nontrivial commutative normed ring with a `C⋆` star
+structure (such as `ℝ` or `ℂ`) is a phase matrix: it is the diagonal matrix of its diagonal
+entries, and these have norm `1`. -/
+theorem diagonal_diag_eq_and_norm_eq_one_of_mem_unitary_of_isUpperTriangular {𝕜 : Type*}
+    [NormedCommRing 𝕜] [StarRing 𝕜] [CStarRing 𝕜] [Nontrivial 𝕜] {n : Type*} [Fintype n]
+    [LinearOrder n] {W : Matrix n n 𝕜} (hWu : W ∈ unitary (Matrix n n 𝕜))
+    (hWt : W.IsUpperTriangular) :
+    diagonal W.diag = W ∧ ∀ i, ‖W.diag i‖ = 1 := by
+  have hWd : diagonal W.diag = W := by
+    refine ((mem_comap_toUnits_upperTriangularGroup_iff (U := ⟨W, hWu⟩)).1 ?_).diagonal_diag
+    rw [Subgroup.mem_comap, UpperTriangularGroup.mem_iff, Unitary.val_toUnits_apply]
+    exact hWt
+  refine ⟨hWd, fun i ↦ ?_⟩
+  rw [← hWd, diagonal_mem_unitary, Pi.mem_unitary_iff] at hWu
+  exact CStarRing.norm_of_mem_unitary (hWu i)
+
+end TauCeti
