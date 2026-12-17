@@ -161,10 +161,14 @@ theorem integralTopForm_mapCoeff_reCLM_wedgeWith_mul_barHodgeStar_self_pos [NeZe
           RoughForm I M ℝ m) := by
   subst m
   -- The real and imaginary parts `a`, `b` of `α` are compactly supported real forms.
-  have hcs (L : ℂ →L[ℝ] ℝ) : mapCoeff L α ∈ compactlySupportedForms I M k :=
-    (mem_compactlySupportedForms I).2 <| hα.of_isClosed_subset (_root_.isClosed_tsupport _) <|
-      closure_mono fun x hx hαx ↦ hx
-        (by ext v; simp [show α.val x = 0 from hαx] : (mapCoeff L α).val x = 0)
+  -- `mapCoeff L α` is `α` followed by postcomposition with `L`, which sends `0` to `0`, so its
+  -- topological support lies in that of `α` (`tsupport_comp_subset`).
+  have hcs (L : ℂ →L[ℝ] ℝ) : mapCoeff L α ∈ compactlySupportedForms I M k := by
+    have hL : (mapCoeff L α).val = fun x ↦ L.compContinuousAlternatingMap (α.val x) := by
+      funext x; ext v; simp
+    have h0 : L.compContinuousAlternatingMap (0 : E [⋀^Fin k]→L[ℝ] ℂ) = 0 := by ext; simp
+    rw [mem_compactlySupportedForms, hL]
+    exact hα.of_isClosed_subset (_root_.isClosed_tsupport _) (tsupport_comp_subset h0 α.val)
   set a := mapCoeff Complex.reCLM α
   set b := mapCoeff Complex.imCLM α
   have hab : a ≠ 0 ∨ b ≠ 0 := by
