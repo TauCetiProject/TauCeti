@@ -94,6 +94,14 @@ theorem crossCov_def (P : Measure Ω) (Z : T → Ω → ℝ) (x : ι → T) (x�
     crossCov P Z x x₀ = fun i ↦ cov[Z (x i), Z x₀; P] :=
   (rfl)
 
+/-- If the covariance of `Z` is invariant under the translation by `h`, the cross-covariance
+vector at the sites `xᵢ + h` and `x₀ + h` is the one at the sites `xᵢ` and `x₀`. -/
+theorem crossCov_add_const {G : Type*} [Add G] {P : Measure Ω} {Z : G → Ω → ℝ} {h : G}
+    (hcov : ∀ s t, cov[Z (s + h), Z (t + h); P] = cov[Z s, Z t; P]) (x : ι → G) (x₀ : G) :
+    crossCov P Z (fun i ↦ x i + h) (x₀ + h) = crossCov P Z x x₀ := by
+  ext i
+  simp only [crossCov_apply, hcov]
+
 end Covariances
 
 variable [Fintype ι]

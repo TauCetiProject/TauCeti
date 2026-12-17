@@ -58,6 +58,14 @@ theorem obsCov_comp_id (P : Measure Ω) (Z : T → Ω → ℝ) (x : ι → T) :
     obsCov P (fun i ↦ Z (x i)) id = obsCov P Z x :=
   (rfl)
 
+/-- If the covariance of `Z` is invariant under the translation by `h`, the observation
+covariance matrix at the sites `xᵢ + h` is the one at the sites `xᵢ`. -/
+theorem obsCov_add_const {G : Type*} [Add G] {P : Measure Ω} {Z : G → Ω → ℝ} {h : G}
+    (hcov : ∀ s t, cov[Z (s + h), Z (t + h); P] = cov[Z s, Z t; P]) (x : ι → G) :
+    obsCov P Z (fun i ↦ x i + h) = obsCov P Z x := by
+  ext i j
+  simp only [obsCov_apply, hcov]
+
 /-- The covariance matrix of the observations is symmetric, with no integrability hypothesis. -/
 @[simp]
 theorem obsCov_transpose (P : Measure Ω) (Z : T → Ω → ℝ) (x : ι → T) :

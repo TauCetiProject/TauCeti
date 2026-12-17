@@ -88,7 +88,7 @@ private theorem fejerPolyCoeff_eq_sub_sum (m n : ℕ) :
       (∑ j ∈ Icc 1 m, if m - j = n then (j : ℝ)⁻¹ else 0) -
         ∑ j ∈ Icc 1 m, if m + j = n then (j : ℝ)⁻¹ else 0 := by
   simp only [fejerPolyCoeff, fejerRealPoly, Polynomial.finsetSum_coeff, Polynomial.coeff_sub,
-    Polynomial.coeff_monomial, Finsupp.single_apply, sum_sub_distrib]
+    Polynomial.coeff_monomial, Finsupp.single_apply, sum_sub_distrib, @eq_comm _ n]
 
 private theorem sum_Icc_ite_inv_eq {p : ℕ → Prop} [DecidablePred p] (m k : ℕ)
     (hk : k ∈ Icc 1 m) (hp : ∀ j ∈ Icc 1 m, p j ↔ j = k) :
