@@ -16,7 +16,7 @@ the original linear map is continuous. They provide the maps between finite ambi
 without choosing bases of the planes. On frames the construction simply applies the linear
 map to every vector.
 
-Reindexing the coordinates along a bijection `e : Fin M ≃ Fin N`, `v ↦ v ∘ e`, is a
+Reindexing the coordinates along a bijection `e : Fin M ≃ Fin N`, `v ↦ v ∘ e.symm`, is a
 homeomorphism of finite Grassmannians (`TauCeti.finiteGrassmannian.reindex`). It moves any `r`
 chosen coordinates to the first `r` places, which is how the coordinate graph chart of the first
 coordinate plane is moved to the other coordinate planes.
@@ -117,24 +117,25 @@ theorem map_symm_map (f : (Fin N → 𝕜) ≃ₗ[𝕜] (Fin M → 𝕜)) (V : f
   ext v
   simp
 
-/-- Reindexing the coordinates along `e : Fin M ≃ Fin N`, `v ↦ v ∘ e`, as a homeomorphism of
-finite Grassmannians; its inverse reindexes along `e.symm`. -/
+/-- Reindexing the coordinates along `e : Fin M ≃ Fin N`, `v ↦ v ∘ e.symm`, as a homeomorphism
+of finite Grassmannians, in the direction of `Matrix.reindex`; its inverse reindexes along
+`e.symm`. -/
 noncomputable def reindex [TopologicalSpace 𝕜] (e : Fin M ≃ Fin N) :
-    finiteGrassmannian 𝕜 r N ≃ₜ finiteGrassmannian 𝕜 r M where
-  toFun := map (LinearEquiv.funCongrLeft 𝕜 𝕜 e).toLinearMap (LinearEquiv.injective _)
-  invFun := map (LinearEquiv.funCongrLeft 𝕜 𝕜 e.symm).toLinearMap (LinearEquiv.injective _)
+    finiteGrassmannian 𝕜 r M ≃ₜ finiteGrassmannian 𝕜 r N where
+  toFun := map (LinearEquiv.funCongrLeft 𝕜 𝕜 e.symm).toLinearMap (LinearEquiv.injective _)
+  invFun := map (LinearEquiv.funCongrLeft 𝕜 𝕜 e).toLinearMap (LinearEquiv.injective _)
   left_inv V := by
-    simpa only [LinearEquiv.funCongrLeft_symm] using
-      map_symm_map (LinearEquiv.funCongrLeft 𝕜 𝕜 e) V
-  right_inv V := by
     simpa only [LinearEquiv.funCongrLeft_symm, Equiv.symm_symm] using
       map_symm_map (LinearEquiv.funCongrLeft 𝕜 𝕜 e.symm) V
-  continuous_toFun := continuous_map _ _ (continuous_pi fun i ↦ continuous_apply (e i))
-  continuous_invFun := continuous_map _ _ (continuous_pi fun i ↦ continuous_apply (e.symm i))
+  right_inv V := by
+    simpa only [LinearEquiv.funCongrLeft_symm] using
+      map_symm_map (LinearEquiv.funCongrLeft 𝕜 𝕜 e) V
+  continuous_toFun := continuous_map _ _ (continuous_pi fun i ↦ continuous_apply (e.symm i))
+  continuous_invFun := continuous_map _ _ (continuous_pi fun i ↦ continuous_apply (e i))
 
 @[simp]
-theorem coe_reindex [TopologicalSpace 𝕜] (e : Fin M ≃ Fin N) (V : finiteGrassmannian 𝕜 r N) :
-    (reindex e V).val = V.val.map (LinearEquiv.funCongrLeft 𝕜 𝕜 e).toLinearMap := (rfl)
+theorem coe_reindex [TopologicalSpace 𝕜] (e : Fin M ≃ Fin N) (V : finiteGrassmannian 𝕜 r M) :
+    (reindex e V).val = V.val.map (LinearEquiv.funCongrLeft 𝕜 𝕜 e.symm).toLinearMap := (rfl)
 
 @[simp]
 theorem reindex_symm [TopologicalSpace 𝕜] (e : Fin M ≃ Fin N) :
@@ -143,9 +144,9 @@ theorem reindex_symm [TopologicalSpace 𝕜] (e : Fin M ≃ Fin N) :
 /-- Reindexing the span of a frame spans the frame whose vectors are reindexed. -/
 @[simp]
 theorem reindex_frameSpan [TopologicalSpace 𝕜] (e : Fin M ≃ Fin N)
-    (f : finiteFullRankFrame 𝕜 r N) :
+    (f : finiteFullRankFrame 𝕜 r M) :
     reindex e (frameSpan f) = frameSpan (finiteFullRankFrame.map
-      (LinearEquiv.funCongrLeft 𝕜 𝕜 e).toLinearMap (LinearEquiv.injective _) f) :=
+      (LinearEquiv.funCongrLeft 𝕜 𝕜 e.symm).toLinearMap (LinearEquiv.injective _) f) :=
   (frameSpan_map _ _ f).symm
 
 end finiteGrassmannian
