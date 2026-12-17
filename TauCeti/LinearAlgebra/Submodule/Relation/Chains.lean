@@ -137,7 +137,7 @@ theorem relInfiniteChain_eq_gfp : C.relInfiniteChain = C.relImageHom.gfp := by
     obtain ⟨f, h0, hf⟩ := not_acc_iff_exists_descending_chain.mp (hacc ⟨x, hx⟩)
     exact C.mem_relInfiniteChain.mpr ⟨fun i ↦ (f i).val, congrArg Subtype.val h0, hf⟩
 
-/-- A submodule in which every element has a predecessor is contained in C′′. -/
+/-- If every element of `U` has a predecessor in `U` under `C`, then `U` is contained in C′′. -/
 theorem le_relInfiniteChain {U : Submodule R M} (h : U ≤ C.relImage U) : U ≤ C.relInfiniteChain :=
   (C.relImageHom.le_gfp (a := U) (by rwa [relImageHom_apply])).trans C.relInfiniteChain_eq_gfp.ge
 
