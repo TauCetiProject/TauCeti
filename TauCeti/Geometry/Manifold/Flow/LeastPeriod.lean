@@ -17,7 +17,8 @@ time and periodic (`TauCeti.mem_flowDomain_of_flowOf_eq_of_ne_zero`,
 treat the orbit as a whole rather than one of its points.
 
 * **Least periods.** A point of nonzero velocity returning to itself at a time `T > 0` has a least
-  period `T₀ ∈ (0, T]` (`TauCeti.exists_mem_Ioc_forall_mem_Ioo_flowOf_ne`): the return times are
+  period `T₀ ∈ (0, T]` (`TauCeti.exists_mem_Ioc_flowOf_eq_and_forall_mem_Ioo_flowOf_ne`).
+  The return times are
   bounded away from `0` near a point of nonzero velocity
   (`TauCeti.exists_pos_period_le_nhds_flowOf`), and they form a closed set. Its returns are then
   the multiples of `T₀` (`TauCeti.exists_natCast_mul_eq_of_flowOf_eq`). A zero of `v` returns at
@@ -34,7 +35,6 @@ treat the orbit as a whole rather than one of its points.
 
 ## Main results
 
-* `TauCeti.exists_mem_Ioc_forall_mem_Ioo_flowOf_ne`: existence of a least period.
 * `TauCeti.flowOf_eq_self_of_flowOf_flowOf_eq`: the returns of a point of the orbit are returns of
   `p`.
 * `TauCeti.flowOf_flowOf_eq_flowOf_add_of_flowOf_eq`: the flow along a closed orbit is additive.
@@ -99,23 +99,5 @@ theorem range_flowOf_eq_of_flowOf_eq (hP : (T, x) ∈ flowDomain v) (hx : flowOf
     exact ⟨s + r, (h r).symm⟩
   · rintro ⟨r, rfl⟩
     exact ⟨r - s, by beta_reduce; rw [h, add_sub_cancel]⟩
-
-/-- **Existence of a least period.** A point of nonzero velocity of a `C¹` field returning to
-itself at a time `T > 0` has a least period `T₀ ∈ (0, T]`: it returns to itself at time `T₀` and
-at no time in `(0, T₀)`. -/
-theorem exists_mem_Ioc_forall_mem_Ioo_flowOf_ne [CompleteSpace E] (hT : 0 < T)
-    (hP : (T, x) ∈ flowDomain v) (hx : flowOf v T x = x) (hvx : v x ≠ 0) :
-    ∃ T₀ ∈ Ioc 0 T, flowOf v T₀ x = x ∧ ∀ t ∈ Ioo 0 T₀, flowOf v t x ≠ x := by
-  have hdom := mem_flowDomain_of_flowOf_eq_of_ne_zero hv hP hx hT.ne'
-  obtain ⟨ε, hε, U, hU, hbound⟩ := exists_pos_period_le_nhds_flowOf hv hvx
-  have hcont := continuous_flowOf_of_flowOf_eq hv hP hx hT.ne'
-  -- The least period is the least element of the compact set of returns in `[ε, T]`.
-  have hR : IsCompact (Icc ε T ∩ {t | flowOf v t x = x}) :=
-    isCompact_Icc.inter_right (isClosed_eq hcont continuous_const)
-  obtain ⟨T₀, ⟨⟨hεT₀, hT₀T⟩, hT₀x⟩, hmin⟩ :=
-    hR.exists_isLeast ⟨T, ⟨hbound x (mem_of_mem_nhds hU) T hT hP hx, le_rfl⟩, hx⟩
-  refine ⟨T₀, ⟨hε.trans_le hεT₀, hT₀T⟩, hT₀x, fun t ht htx ↦ ?_⟩
-  have hεt := hbound x (mem_of_mem_nhds hU) t ht.1 (hdom t) htx
-  exact (hmin ⟨⟨hεt, ht.2.le.trans hT₀T⟩, htx⟩).not_gt ht.2
 
 end TauCeti

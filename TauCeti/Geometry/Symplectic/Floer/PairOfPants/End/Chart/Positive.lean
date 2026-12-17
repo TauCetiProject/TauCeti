@@ -119,6 +119,10 @@ theorem positiveEndChart_mk (q : Puncture) (s t : ℝ) :
     positiveEndChart q (s, t) = endChart q (q.endSign * s, q.endSign * t) := by
   simp [positiveEndChart_apply]
 
+/-- On the output end, the positive end chart is `(s, t) ↦ φ_∞(-s, -t)`. -/
+theorem positiveEndChart_inf (s t : ℝ) : positiveEndChart .inf (s, t) = endChart .inf (-s, -t) := by
+  rw [positiveEndChart_mk, endSign_inf, neg_one_mul, neg_one_mul]
+
 /-- On an input end, the positive end chart is the end chart `φ_q`. -/
 theorem positiveEndChart_of_endSign_eq_one {q : Puncture} (h : q.endSign = 1) :
     positiveEndChart q = endChart q :=
@@ -700,6 +704,13 @@ theorem contDiff_uncurry_positiveEndHamiltonian {E : Type*} [NormedAddCommGroup 
     [NormedSpace ℝ E] {H : Puncture → ℝ → E → ℝ} {q : Puncture} {n : WithTop ℕ∞}
     (hH : ContDiff ℝ n (uncurry (H q))) : ContDiff ℝ n (uncurry (positiveEndHamiltonian H q)) :=
   contDiff_const.mul (hH.comp ((contDiff_const.mul contDiff_fst).prodMk contDiff_snd))
+
+/-- The Hamiltonian `(s, t) ↦ H'_q(t)` of the end datum, constant in `s`, is `Cⁿ` when `H_q` is. -/
+theorem contDiff_uncurry_positiveEndHamiltonian_snd {E : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] {H : Puncture → ℝ → E → ℝ} {q : Puncture} {n : WithTop ℕ∞}
+    (hH : ContDiff ℝ n (uncurry (H q))) :
+    ContDiff ℝ n (uncurry fun p : ℝ × ℝ ↦ positiveEndHamiltonian H q p.2) :=
+  (contDiff_uncurry_positiveEndHamiltonian hH).comp (contDiff_fst.snd.prodMk contDiff_snd)
 
 /-- The positive end Hamiltonian of a `Cⁿ` end Hamiltonian on a manifold is `Cⁿ`. -/
 theorem contMDiff_uncurry_positiveEndHamiltonian {E G M : Type*} [NormedAddCommGroup E]
