@@ -8,7 +8,6 @@ module
 public import Mathlib.Analysis.Real.Sqrt
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Signless.Basic
 import Mathlib.Basic.Real.Sign
-import TauCeti.Combinatorics.SimpleGraph.Dart.Basic
 
 /-!
 # The dual Cheeger inequality
