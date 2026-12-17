@@ -38,8 +38,8 @@ Lemma 31.36.3). That lemma needs the open to be scheme-theoretically dense and t
 constant rank on it, and their proof arranges neither: compactifications need not be dense, and the
 rank of a bundle need not be constant. Splitting along the rank is an additional step that
 completes their proof: the bundle has constant rank on the dense interior of each piece of the new
-ambient scheme. Applying Stacks, Lemma 31.36.3 still needs an extension of the bundle to a finitely
-presented module.
+ambient scheme. The extension of the bundle to a finitely presented module, the blowup and the
+cofinality are in `TauCeti.AlgebraicGeometry.Compactification.VectorBundle`.
 
 ## Main definitions
 
