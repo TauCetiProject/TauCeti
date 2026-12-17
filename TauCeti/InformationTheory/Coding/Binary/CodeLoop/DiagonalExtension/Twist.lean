@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.InformationTheory.Coding.Binary.CodeLoop.DiagonalExtension.Representation
+public import TauCeti.RepresentationTheory.Normalizer
 import TauCeti.RepresentationTheory.InvariantForm
 import TauCeti.RepresentationTheory.Irreducible.Absolute.Independence
 
@@ -24,7 +25,9 @@ that is, an equivalence of `ρ` with its twist `ρ ∘ α`. The reason is that `
 irreducible and its character is supported on the centre `{1, x_{-1}}` of `Q`, which every
 automorphism fixes elementwise (`trace_representation_map`); an absolutely irreducible
 representation is determined by its character, in any characteristic. No hypothesis on the code
-is needed.
+is needed. The representation is faithful, so the invertible operators normalizing its image
+act on `Q` by automorphisms (`Representation.normalizerHom`), and the statement says that this
+action is onto the automorphism group of `Q`.
 
 Every such operator `T` is a similitude of the standard bilinear form `∑ c, f₁ c * f₂ c`, which
 `ρ` preserves: it multiplies the form by a nonzero scalar. The same holds for an equivalence of
@@ -46,6 +49,8 @@ The following are in the namespace `TauCeti.BinaryCode.CodeLoop.DiagonalExtensio
 
 * `nonempty_equiv_representation_comp`: over a field of characteristic not two, the monomial
   representation is equivalent to its twist by every automorphism.
+* `normalizerHom_representation_surjective`: every automorphism of the group is induced by an
+  invertible operator normalizing the image of the monomial representation.
 * `exists_ne_zero_forall_equiv_dotProduct_eq_mul`: an equivalence of the monomial representation
   with its twist by an endomorphism of the group multiplies the standard bilinear form by a
   nonzero scalar.
@@ -77,6 +82,15 @@ theorem nonempty_equiv_representation_comp (α : DiagonalExtension θ ≃* Diago
   (isAbsolutelyIrreducible_representation k θ).nonempty_equiv_comp
     (α : DiagonalExtension θ →* DiagonalExtension θ) α.surjective fun g ↦ by
     simp only [Representation.character, MonoidHom.coe_ofClass, trace_representation_map]
+
+/-- **Every automorphism of the diagonal extension of a code loop is induced by an operator
+normalizing the monomial representation.** Over a field of characteristic not two, the action
+`Representation.normalizerHom` of the normalizer of the image of the monomial representation on
+the group is onto its automorphism group. -/
+theorem normalizerHom_representation_surjective (θ : LoopFactorSet C) :
+    Function.Surjective ((representation k θ).normalizerHom (representation_injective k θ)) :=
+  fun α ↦ (Representation.mem_range_normalizerHom_iff _).mpr
+    (nonempty_equiv_representation_comp k α)
 
 /-- **Operators implementing an endomorphism of the diagonal extension of a code loop are
 similitudes.** Over a field of characteristic not two, an equivalence `e` of the monomial
