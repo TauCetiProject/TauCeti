@@ -74,6 +74,8 @@ Morse index see `TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count`.
   open submanifold `U` are those of `f` in `U`.
 * `TauCeti.criticalPoints_sumElim`: on a disjoint union `M ⊕ M'` the critical points are those of
   the two summands together.
+* `TauCeti.mfderiv_eq_zero_of_nonneg_of_eq_zero`: the differential of a nonnegative function
+  vanishes at its interior zeros.
 * `IsLocalExtr.mem_criticalPoints`, `TauCeti.criticalPoints_nonempty` and
   `TauCeti.exists_mem_criticalPoints_of_isCompact_sublevel`: Fermat's theorem on a manifold and the
   existence of critical points on compact manifolds and in compact sublevels.
@@ -114,6 +116,8 @@ Morse index see `TauCeti.Geometry.Manifold.Morse.CriticalPoints.Count`.
   values below (respectively above) it.
 * `TauCeti.forall_manifoldMorseIndex_ne_add_one_of_even`: if every critical point has even index,
   no two critical points have indices differing by one.
+* `TauCeti.IsMorse.natCast_manifoldMorseIndex_neg_eq_neg_add_finrank`: the Morse index of `-f` is
+  the dimension minus the Morse index of `f`.
 * `TauCeti.IsMorse.criticalPointsIndexNegEquiv`: the critical points of `-f` of index `j` are those
   of `f` of index `dim M - j`.
 
@@ -386,6 +390,13 @@ theorem _root_.IsLocalMin.mem_criticalPoints (h : IsLocalMin f x) (hx : I.IsInte
 /-- An interior local maximum is a critical point. -/
 theorem _root_.IsLocalMax.mem_criticalPoints (h : IsLocalMax f x) (hx : I.IsInteriorPoint x) :
     x ∈ criticalPoints I f := IsLocalExtr.mem_criticalPoints (IsMaxFilter.isExtrFilter h) hx
+
+/-- At an interior zero of a nonnegative function, the differential vanishes: the zero is a
+minimum. -/
+theorem mfderiv_eq_zero_of_nonneg_of_eq_zero (hf : ∀ y, 0 ≤ f y) (hfx : f x = 0)
+    (hx : I.IsInteriorPoint x) : mfderiv I 𝓘(ℝ) f x = 0 :=
+  mem_criticalPoints_iff_mfderiv_eq_zero.1 <|
+    IsLocalMin.mem_criticalPoints (Filter.Eventually.of_forall fun y ↦ hfx ▸ hf y) hx
 
 /-- A nondegenerate critical point is a critical point. -/
 theorem IsManifoldNondegenerateCriticalPoint.mem_criticalPoints
@@ -862,6 +873,19 @@ theorem IsMorse.manifoldMorseIndex_neg_eq_iff (hf : IsMorse I f) (hx : x ∈ cri
     manifoldMorseIndex I (-f) x = j ↔ manifoldMorseIndex I f x = k := by
   have := (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
     hx).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
+  omega
+
+/-- **The Morse index of `-f` is the dimension minus the Morse index of `f`**, at every critical
+point of the Morse function `f`, read on the critical points of `f` through the identification
+`Set.equivOfEq criticalPoints_neg`. -/
+theorem IsMorse.natCast_manifoldMorseIndex_neg_eq_neg_add_finrank (hf : IsMorse I f)
+    (p : criticalPoints I (-f)) :
+    (manifoldMorseIndex I (-f) p : ℤ) =
+      -(manifoldMorseIndex I f (Set.equivOfEq criticalPoints_neg p) : ℤ) +
+        Module.finrank ℝ E := by
+  simp only [Set.equivOfEq_apply]
+  have := (hf.isManifoldNondegenerateCriticalPoint_of_mem_criticalPoints
+    (by simpa using p.property)).manifoldMorseIndex_neg_add_manifoldMorseIndex_eq_finrank
   omega
 
 /-- **Critical points of complementary index.** For a Morse function `f`, the critical points of

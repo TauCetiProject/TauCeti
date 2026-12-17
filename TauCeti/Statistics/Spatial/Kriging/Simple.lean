@@ -100,6 +100,22 @@ theorem crossCov_apply (P : Measure Ω) (Z : T → Ω → ℝ) (x : ι → T) (x
     crossCov P Z x x₀ i = cov[Z (x i), Z x₀; P] :=
   (rfl)
 
+/-- If the covariance of `Z` is invariant under the translation by `h`, the observation
+covariance matrix at the sites `xᵢ + h` is the one at the sites `xᵢ`. -/
+theorem obsCov_add_const {G : Type*} [Add G] {P : Measure Ω} {Z : G → Ω → ℝ} {h : G}
+    (hcov : ∀ s t, cov[Z (s + h), Z (t + h); P] = cov[Z s, Z t; P]) (x : ι → G) :
+    obsCov P Z (fun i ↦ x i + h) = obsCov P Z x := by
+  ext i j
+  simp only [obsCov_apply, hcov]
+
+/-- If the covariance of `Z` is invariant under the translation by `h`, the cross-covariance
+vector at the sites `xᵢ + h` and `x₀ + h` is the one at the sites `xᵢ` and `x₀`. -/
+theorem crossCov_add_const {G : Type*} [Add G] {P : Measure Ω} {Z : G → Ω → ℝ} {h : G}
+    (hcov : ∀ s t, cov[Z (s + h), Z (t + h); P] = cov[Z s, Z t; P]) (x : ι → G) (x₀ : G) :
+    crossCov P Z (fun i ↦ x i + h) (x₀ + h) = crossCov P Z x x₀ := by
+  ext i
+  simp only [crossCov_apply, hcov]
+
 /-- The covariance matrix of the observations is symmetric, with no integrability hypothesis. -/
 @[simp]
 theorem obsCov_transpose (P : Measure Ω) (Z : T → Ω → ℝ) (x : ι → T) :

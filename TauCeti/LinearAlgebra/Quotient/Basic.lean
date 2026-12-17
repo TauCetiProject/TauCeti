@@ -29,6 +29,7 @@ form a basis of the quotient by any submodule.
 
 ## Main results
 
+* `Submodule.Quotient.mk_span_singleton_self`: the class of a vector modulo its own span is zero.
 * `Submodule.mapQ_surjective`: induced maps on quotients preserve surjectivity.
 * `Submodule.mapQ_injective_iff`: the map `M ⧸ p → M₂ ⧸ q` induced by `f` is injective exactly
   when `f⁻¹(q) ≤ p`.
@@ -68,6 +69,10 @@ namespace Submodule
 
 variable {R M R₂ M₂ : Type*} [Ring R] [AddCommGroup M] [Module R M] [Ring R₂] [AddCommGroup M₂]
   [Module R₂ M₂] {τ₁₂ : R →+* R₂} (p : Submodule R M) (q : Submodule R₂ M₂)
+
+/-- The generating vector has zero class modulo its span. -/
+@[simp] theorem Quotient.mk_span_singleton_self {b : M} : (Quotient.mk b : M ⧸ R ∙ b) = 0 :=
+  (Quotient.mk_eq_zero _).mpr (mem_span_singleton_self b)
 
 /-- Surjectivity of a linear map implies surjectivity of the map it induces on quotients. -/
 theorem mapQ_surjective (f : M →ₛₗ[τ₁₂] M₂) (h : p ≤ comap f q) (hf : Function.Surjective f) :
