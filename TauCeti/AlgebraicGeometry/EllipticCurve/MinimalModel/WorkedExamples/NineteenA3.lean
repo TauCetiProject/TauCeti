@@ -276,9 +276,6 @@ theorem localPolynomial_curve19a3_three :
 has good reduction, and the Frobenius trace `-2` of its reduction is prime to `3`. -/
 theorem hasGoodOrdinaryReduction_minimal_curve19a3_three :
     (((curve19a3 ℚ).baseChange ℚ_[3]).minimal ℤ_[3]).HasGoodOrdinaryReduction ℤ_[3] 3 := by
-  have : CharP (IsLocalRing.ResidueField ℤ_[3]) 3 :=
-    charP_of_injective_ringHom (f := PadicInt.residueField.symm.toRingHom)
-      PadicInt.residueField.symm.injective 3
   have := hasGoodReduction_minimal_curve19a3_three
   rw [hasGoodOrdinaryReduction_iff_not_dvd_frobeniusTrace,
     frobeniusTrace_reduction_minimal_curve19a3_three]
