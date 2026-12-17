@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Analysis.Fredholm.DeterminantLine.AlmostComplex
 public import TauCeti.Analysis.Fredholm.DeterminantLine.Comp.Family
 public import TauCeti.LinearAlgebra.Determinant.Complex.Augmentation
 import TauCeti.Analysis.Normed.Operator.Banach
@@ -50,6 +51,21 @@ Cauchy–Riemann operator of a curve along a path of almost complex structures a
 evaluation at the point constraints, once those operators are realized as a continuous Fredholm
 path; the complex sign is then the sign of the curve through the points.
 
+* **Direct sums.** For Fredholm operators `A` and `A'` intertwining almost complex structures and
+  compact perturbations `B` of `A` and `B'` of `A'`, augmented by conditions `g` and `g'` with
+  values in complex spaces, the complex sign of the canonical orientation of `B ⊕ B'` relative to
+  `g ⊕ g'` is the product of the complex signs of the canonical orientations of `B` and `B'`
+  relative to `g` and `g'`
+  (`TauCeti.IsComplexLinearMap.complexAugmentationSign_canonicalDetLineOrientation_prodMap`). The
+  canonical orientation of the direct sum is the direct sum of the canonical orientations up to the
+  sign `(-1) ^ (dim coker B * dim coker B')`
+  (`TauCeti.IsComplexLinearMap.map_detLineCongrOfEq_canonicalDetLineOrientation_prodMap`), which is
+  `1` where the augmented operators are bijective since `B` is then onto, and complex signs multiply
+  over direct sums (`Module.Ray.complexAugmentationSign_rayOfNeZero_detLineProdMapEquiv_symm_tmul`).
+  For a configuration of two disjoint curves through points, whose normal operator is the direct
+  sum of those of its components, each augmented by the evaluation at the points it carries, this
+  says that the sign of the configuration is the product of the signs of its components.
+
 ## Main results
 
 * `TauCeti.detLineOrientationTransport_rayOfNeZero_detLineEquivOfBijectiveProd_symm`: transport
@@ -57,6 +73,8 @@ path; the complex sign is then the sign of the curve through the points.
   `det (T t) ≃ det V`.
 * `TauCeti.complexAugmentationSign_detLineOrientationTransport`: transport along such a path keeps
   the complex sign of an orientation relative to the conditions.
+* `TauCeti.IsComplexLinearMap.complexAugmentationSign_canonicalDetLineOrientation_prodMap`: the
+  complex signs of canonical orientations multiply over direct sums.
 
 ## References
 
@@ -227,5 +245,80 @@ theorem complexAugmentationSign_detLineOrientationTransport [Module ℂ V] {g : 
   rw [LinearEquiv.apply_symm_apply] at ha hb'
   exact Module.Ray.complexAugmentationSign_eq_of_eq_one_iff (hb a left_mem_uIcc)
     (hb b right_mem_uIcc) (hb'.trans ha.symm)
+
+/-! ### Direct sums -/
+
+section DirectSum
+
+variable {E' F' : Type*} [NormedAddCommGroup E'] [NormedSpace ℝ E'] [CompleteSpace E']
+  [NormedAddCommGroup F'] [NormedSpace ℝ F'] [CompleteSpace F']
+  {J : AlmostComplexStructure E} {J' : AlmostComplexStructure F}
+  {J₁ : AlmostComplexStructure E'} {J₁' : AlmostComplexStructure F'}
+  {A B : E →L[ℝ] F} {A' B' : E' →L[ℝ] F'}
+  {W W' : Type*} [AddCommGroup W] [Module ℝ W] [Module ℂ W] [IsScalarTower ℝ ℂ W]
+  [FiniteDimensional ℝ W] [AddCommGroup W'] [Module ℝ W'] [Module ℂ W'] [IsScalarTower ℝ ℂ W']
+  [FiniteDimensional ℝ W']
+
+/-- **Complex signs of canonical orientations multiply over direct sums.** Let `A` and `A'` be
+Fredholm operators intertwining almost complex structures, `B` and `B'` operators with `B - A`
+and `B' - A'` compact, and `g`, `g'` finitely many conditions on their sources with values in
+complex spaces. The complex sign (`Module.Ray.complexAugmentationSign`) of the canonical
+orientation of `B ⊕ B'`, built from `A ⊕ A'` with the product almost complex structures, relative
+to the conditions `g ⊕ g'`, is the product of the complex signs of the canonical orientations of
+`B` and `B'` relative to `g` and `g'`. -/
+theorem IsComplexLinearMap.complexAugmentationSign_canonicalDetLineOrientation_prodMap
+    (hA : IsComplexLinearMap J J' (A : E →ₗ[ℝ] F)) (hAF : A.IsFredholm)
+    (hK : IsCompactOperator ⇑(B - A)) (hA' : IsComplexLinearMap J₁ J₁' (A' : E' →ₗ[ℝ] F'))
+    (hA'F : A'.IsFredholm) (hK' : IsCompactOperator ⇑(B' - A')) (g : E →ₗ[ℝ] W)
+    (g' : E' →ₗ[ℝ] W') :
+    ((hA.prodMap hA').canonicalDetLineOrientation (hAF.prodMap hA'F)
+        (hK.prodMap_sub_prodMap hK')).complexAugmentationSign (g.prodMap g') =
+      (hA.canonicalDetLineOrientation hAF hK).complexAugmentationSign g *
+        (hA'.canonicalDetLineOrientation hA'F hK').complexAugmentationSign g' := by
+  have hBF : B.IsFredholm := by simpa using hAF.add_of_isCompactOperator hK
+  have hB'F : B'.IsFredholm := by simpa using hA'F.add_of_isCompactOperator hK'
+  have := hBF.finite_ker
+  have := hBF.finite_coker
+  have := hB'F.finite_ker
+  have := hB'F.finite_coker
+  set o := hA.canonicalDetLineOrientation hAF hK
+  set o' := hA'.canonicalDetLineOrientation hA'F hK'
+  by_cases hb : Function.Bijective ((B : E →ₗ[ℝ] F).prod g) ∧
+      Function.Bijective ((B' : E' →ₗ[ℝ] F').prod g')
+  · -- Read the canonical orientation of `B ⊕ B'` on the determinant line of `↑B ⊕ ↑B'`, where it
+    -- is the normalized direct sum of vectors of `o` and `o'`. Its normalizing sign is `1`, since
+    -- `B` is onto.
+    have hc : finrank ℝ (F ⧸ LinearMap.range (B : E →ₗ[ℝ] F)) = 0 :=
+      LinearMap.finrank_quotient_range_eq_zero_of_surjective (Prod.fst_surjective.comp hb.1.2)
+    have hread (o₀ : Module.Ray ℝ (((B.prodMap B' : E × E' →L[ℝ] F × F') :
+        E × E' →ₗ[ℝ] F × F')).detLine) :
+        (Module.Ray.map (LinearMap.detLineCongrOfEq (ContinuousLinearMap.coe_prodMap B B'))
+          o₀).complexAugmentationSign (g.prodMap g') =
+          o₀.complexAugmentationSign (g.prodMap g') := by
+      rw [LinearMap.detLineCongrOfEq_eq_detLineCongr]
+      exact Module.Ray.complexAugmentationSign_map_detLineCongr _ _ _ (fun _ ↦ rfl) o₀
+    have hsign : rayOfNeZero ℝ ((-1 : ℝ) ^ (finrank ℝ (F ⧸ LinearMap.range (B : E →ₗ[ℝ] F)) *
+          finrank ℝ (F' ⧸ LinearMap.range (B' : E' →ₗ[ℝ] F'))) •
+          (LinearMap.detLineProdMapEquiv (B : E →ₗ[ℝ] F) (B' : E' →ₗ[ℝ] F')).symm
+            (o.someVector ⊗ₜ o'.someVector))
+          (LinearMap.neg_one_pow_smul_detLineProdMapEquiv_symm_tmul_ne_zero _ _ _
+            o.someVector_ne_zero o'.someVector_ne_zero) =
+        rayOfNeZero ℝ _ (LinearMap.detLineProdMapEquiv_symm_tmul_ne_zero _ _
+          o.someVector_ne_zero o'.someVector_ne_zero) := by
+      congr 1
+      simp only [hc, zero_mul, pow_zero, one_smul]
+    rw [← hread, hA.map_detLineCongrOfEq_canonicalDetLineOrientation_prodMap hAF hK hA' hA'F hK'
+        o.someVector_ne_zero o'.someVector_ne_zero o.someVector_ray o'.someVector_ray, hsign,
+      Module.Ray.complexAugmentationSign_rayOfNeZero_detLineProdMapEquiv_symm_tmul
+        o.someVector_ne_zero o'.someVector_ne_zero, o.someVector_ray, o'.someVector_ray]
+  · -- Some augmented operator is not bijective, so neither is the direct sum, and both sides
+    -- vanish.
+    rw [Module.Ray.complexAugmentationSign_of_not_bijective
+      (mt (LinearMap.bijective_prod_prodMap_iff _ _ g g').1 hb)]
+    rcases not_and_or.1 hb with h | h
+    · rw [Module.Ray.complexAugmentationSign_of_not_bijective h, zero_mul]
+    · rw [Module.Ray.complexAugmentationSign_of_not_bijective h, mul_zero]
+
+end DirectSum
 
 end TauCeti

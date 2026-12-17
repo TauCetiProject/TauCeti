@@ -110,6 +110,14 @@ theory of operators extended by finitely many constraints
   Once the normal operators of a curve along a path of almost complex structures are realized as
   such a continuous family on a fixed bundle, the sign of the curve through the points can only
   change where its incidence operator degenerates.
+* **Configurations of two components.** For operators `D` on `V → M` and `D₂` on `V₂ → M₂` with
+  points `x` and `x₂`, the direct sum of the realizations, augmented by the evaluation at all the
+  points, has as complex sign of its canonical orientation the product of the incidence signs of
+  `D` at `x` and of `D₂` at `x₂`
+  (`TauCeti.IsRealCauchyRiemannOperator.`
+  `complexAugmentationSign_canonicalDetLineOrientation_prodMap`).
+  So the sign of a configuration of two disjoint curves through points, cut out by the direct sum
+  of the normal operators of its components, is the product of the signs of the components.
 
 ## Main definitions
 
@@ -130,6 +138,8 @@ theory of operators extended by finitely many constraints
   bijective.
 * `TauCeti.IsRealCauchyRiemannOperator.incidenceSign_comp_equiv`: the incidence sign does not
   depend on the labelling of the points.
+* `TauCeti.IsRealCauchyRiemannOperator.complexAugmentationSign_canonicalDetLineOrientation_prodMap`:
+  incidence signs multiply over configurations of two components.
 * `TauCeti.IsRealCauchyRiemannOperator.incidenceSign_eq_of_exponent`,
   `TauCeti.IsRealCauchyRiemannOperator.incidenceSign_eq_of_atlas`: the incidence sign depends
   neither on the exponent nor on the bundle atlas.
@@ -749,6 +759,63 @@ theorem incidenceSign_of_isComplexLinearOperator_of_forall_bijective
     (hb a left_mem_uIcc)
 
 end Family
+
+/-! ### Configurations of two components -/
+
+section DirectSum
+
+variable {M₂ : Type*} [TopologicalSpace M₂] [ChartedSpace ℂ M₂] [IsManifold 𝓘(ℂ) ∞ M₂]
+  [T2Space M₂] {F₂ : Type*} [NormedAddCommGroup F₂] [NormedSpace ℝ F₂] [NormedSpace ℂ F₂]
+  [IsScalarTower ℝ ℂ F₂] [FiniteDimensional ℝ F₂]
+  {V₂ : M₂ → Type*} [TopologicalSpace (TotalSpace F₂ V₂)] [∀ x, AddCommGroup (V₂ x)]
+  [∀ x, Module ℝ (V₂ x)] [∀ x, Module ℂ (V₂ x)] [∀ x, IsScalarTower ℝ ℂ (V₂ x)]
+  [∀ x, TopologicalSpace (V₂ x)] [∀ x, IsTopologicalAddGroup (V₂ x)]
+  [∀ x, ContinuousSMul ℝ (V₂ x)] [∀ x, ContinuousSMul ℂ (V₂ x)] [FiberBundle F₂ V₂]
+  [VectorBundle ℂ F₂ V₂]
+
+local instance instVectorBundleRealCauchyRiemannIncidenceSignSnd : VectorBundle ℝ F₂ V₂ :=
+  VectorBundle.restrictScalars ℝ ℂ F₂ V₂
+
+variable [ContMDiffVectorBundle ∞ F₂ V₂ 𝓘(ℝ, ℂ)] (A₂ : FiniteBundleAtlas ℂ M₂ F₂ V₂)
+  {D₂ : (Π x : M₂, V₂ x) → Π x : M₂, TangentSpace 𝓘(ℝ, ℂ) x →L[ℝ] V₂ x}
+  (hD₂ : IsRealCauchyRiemannOperator F₂ (ofComplexManifold ℂ M₂) D₂)
+  (hD₂s : ContMDiffCovariantDerivativeOn F₂ ∞ D₂ univ)
+
+/-- **Incidence signs multiply over configurations of two components.** Let `D` and `D₂` be smooth
+real Cauchy–Riemann operators on complex vector bundles over closed Riemann surfaces `M` and
+`M₂`, with points `x` on `M` and `x₂` on `M₂`, `1 < p < ∞`. The direct sum of their realizations
+`D_p ⊕ D₂_p : W^{1,p}(M, V) × W^{1,p}(M₂, V₂) → Lᵖ × Lᵖ` is the operator of the disjoint union of
+the two pieces of data, and the direct sum of the evaluations at `x` and at `x₂` its evaluation
+at all the points. The complex sign of its canonical orientation, built from the direct sum of the
+realizations of the complex-linear parts, relative to that evaluation, is the product of the
+incidence signs of `D` at `x` and of `D₂` at `x₂`. With `D` and `D₂` the normal operators of two
+disjoint embedded pseudoholomorphic curves through points, this splits the sign of the
+configuration they form, cut out by the direct sum of their normal operators, as the product of
+the signs of the two curves. -/
+theorem complexAugmentationSign_canonicalDetLineOrientation_prodMap (hp : 1 < p)
+    (hp_top : p ≠ ⊤) (hc : SobolevSection.HasContinuousRepresentatives A volume p 1)
+    (hc₂ : SobolevSection.HasContinuousRepresentatives A₂ volume p 1) {ι ι₂ : Type*} [Finite ι]
+    [Finite ι₂] (x : ι → M) (x₂ : ι₂ → M₂) [FiniteDimensional ℝ (Π i, V (x i))]
+    [FiniteDimensional ℝ (Π i, V₂ (x₂ i))] :
+    Module.Ray.complexAugmentationSign
+        (((hD.isComplexLinearMap_complexLinearPartSobolevL A hDs p).prodMap
+          (hD₂.isComplexLinearMap_complexLinearPartSobolevL A₂ hD₂s p)).canonicalDetLineOrientation
+          ((hD.isFredholm_complexLinearPartSobolevL A hDs hp hp_top).prodMap
+            (hD₂.isFredholm_complexLinearPartSobolevL A₂ hD₂s hp hp_top))
+          (IsCompactOperator.prodMap_sub_prodMap
+            (hD.isCompactOperator_sobolevL_sub_complexLinearPartSobolevL A hDs hp_top)
+            (hD₂.isCompactOperator_sobolevL_sub_complexLinearPartSobolevL A₂ hD₂s hp_top)))
+        ((ContinuousLinearMap.pi fun i ↦ SobolevSection.evalL hc (x i) :
+            SobolevSection A volume p 1 →ₗ[ℝ] Π i, V (x i)).prodMap
+          (ContinuousLinearMap.pi fun i ↦ SobolevSection.evalL hc₂ (x₂ i) :
+            SobolevSection A₂ volume p 1 →ₗ[ℝ] Π i, V₂ (x₂ i))) =
+      hD.incidenceSign A hDs hp hp_top hc x * hD₂.incidenceSign A₂ hD₂s hp hp_top hc₂ x₂ := by
+  rw [incidenceSign_def, incidenceSign_def, canonicalDetLineOrientation_def,
+    canonicalDetLineOrientation_def]
+  exact IsComplexLinearMap.complexAugmentationSign_canonicalDetLineOrientation_prodMap _ _ _ _ _ _
+    _ _
+
+end DirectSum
 
 end Sign
 
