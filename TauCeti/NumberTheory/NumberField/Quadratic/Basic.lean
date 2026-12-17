@@ -25,11 +25,11 @@ computation (`Quadratic/Norm.lean`).
 
 ## Main results
 
+* `NumberField.gen_sq` gives the identity `θ² = d` in any ring when `minpoly ℤ θ = X² - C d`.
 * `NumberField.minpoly_rat_quadratic`: the minimal polynomial of `θ` over `ℚ` is `X² - d`.
 * `NumberField.finrank_rat_eq_two`: `K` has degree `2` over `ℚ`.
 * `NumberField.finrank_rat_eq_two_of_minpoly_eq_X_sq_sub_X_add`: the same for a field generated
   by a root of a monic quadratic `X² - X + c`, the half-integer presentation.
-* `NumberField.gen_sq`: the integral generator squares to the radicand in `𝓞 K`.
 * `TauCeti.NumberField.smul_gen_eq_or_eq_neg`: every `ℚ`-automorphism sends `θ` to `±θ`.
 * `NumberField.coe_gen_sq`: the generator squares to the radicand, `θ² = d` in `K`.
 * `NumberField.coe_gen_sq_ratCast`: the same over `ℚ`, `θ² = (d : ℚ)` in `K`.
@@ -57,7 +57,29 @@ open scoped Matrix
 
 namespace NumberField
 
+/-- In any ring, an element with minimal polynomial `X² - d` over `ℤ` squares to `d`. -/
+theorem gen_sq {R : Type*} [Ring R] {θ : R} {d : ℤ} (hmin : minpoly ℤ θ = X ^ 2 - C d) :
+    θ ^ 2 = algebraMap ℤ R d := by
+  apply sub_eq_zero.mp
+  simpa only [hmin, map_sub, map_pow, aeval_X, aeval_C] using minpoly.aeval ℤ θ
+
 variable {K : Type*} [Field K]
+
+section Generator
+
+variable {θ : 𝓞 K} {d : ℤ}
+
+/-- The generator squares to the radicand in `K`. -/
+theorem coe_gen_sq (hmin : minpoly ℤ θ = X ^ 2 - C d) :
+    (θ : K) ^ 2 = algebraMap ℤ K d :=
+  gen_sq ((RingOfIntegers.minpoly_coe θ).trans hmin)
+
+/-- The generator squares to the image of the rational number `d` in `K`. -/
+theorem coe_gen_sq_ratCast [CharZero K] (hmin : minpoly ℤ θ = X ^ 2 - C d) :
+    (θ : K) ^ 2 = algebraMap ℚ K (d : ℚ) := by
+  rw [map_intCast, coe_gen_sq hmin, eq_intCast]
+
+end Generator
 
 section Degree
 
@@ -88,33 +110,6 @@ theorem finrank_rat_eq_two_of_minpoly_eq_X_sq_sub_X_add {ω : 𝓞 K} {c : ℤ}
   simpa using (isMonicOfDegree_sub_add_two (R := ℤ) 1 c).natDegree_eq
 
 end Degree
-
-section Generator
-
-variable {θ : 𝓞 K} {d : ℤ}
-
-/-- The integral generator squares to the radicand: `θ² = d` in `𝓞 K`. -/
-@[simp] theorem gen_sq (hmin : minpoly ℤ θ = X ^ 2 - C d) :
-    θ ^ 2 = algebraMap ℤ (𝓞 K) d := by
-  have hae := minpoly.aeval ℤ θ
-  rw [hmin] at hae
-  have h2 : θ ^ 2 - algebraMap ℤ (𝓞 K) d = 0 := by
-    simpa [map_sub, map_pow, aeval_X, aeval_C] using hae
-  linear_combination h2
-
-/-- The generator squares to the radicand in `K`: `θ² = d`. -/
-@[simp] theorem coe_gen_sq (hmin : minpoly ℤ θ = X ^ 2 - C d) :
-    (θ : K) ^ 2 = algebraMap ℤ K d := by
-  have := congrArg (algebraMap (𝓞 K) K) (gen_sq hmin)
-  rwa [map_pow, ← IsScalarTower.algebraMap_apply ℤ (𝓞 K) K] at this
-
-/-- The generator squares to the radicand viewed over `ℚ`: `θ² = (d : ℚ)` in `K`. This is
-`coe_gen_sq` transported along `ℤ → ℚ → K`, the form fed to the generic square-root-basis API. -/
-theorem coe_gen_sq_ratCast [CharZero K] (hmin : minpoly ℤ θ = X ^ 2 - C d) :
-    (θ : K) ^ 2 = algebraMap ℚ K ((d : ℤ) : ℚ) := by
-  rw [coe_gen_sq hmin, IsScalarTower.algebraMap_apply ℤ ℚ K]; norm_num
-
-end Generator
 
 variable [NumberField K] {θ : 𝓞 K} {d : ℤ}
 

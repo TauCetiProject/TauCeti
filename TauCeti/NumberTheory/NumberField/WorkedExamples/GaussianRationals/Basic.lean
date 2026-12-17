@@ -42,8 +42,7 @@ theorem minpoly_eq_X_sq_sub_C : minpoly ℤ θ = X ^ 2 - C (-1) := by
 
 /-- An element with minimal polynomial `X² + 1` over `ℤ` squares to `−1`. -/
 theorem sq_eq_neg_one : θ ^ 2 = -1 := by
-  apply eq_neg_of_add_eq_zero_left
-  simpa only [hmin, map_add, map_pow, aeval_X, map_one] using minpoly.aeval ℤ θ
+  simpa only [map_neg, map_one] using gen_sq (minpoly_eq_X_sq_sub_C hmin)
 
 /-- An element with minimal polynomial `X² + 1` over `ℤ` is a unit. -/
 theorem isUnit : IsUnit θ := by
