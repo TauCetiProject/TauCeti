@@ -262,6 +262,19 @@ theorem _root_.LieSubmodule.kacMoodyWeightSpace_eq_comap
   ext m
   exact P.coe_mem_kacMoodyWeightSpace_iff.symm
 
+omit [LieRingModule (PresentedLieAlgebra R) M] [LieModule K (PresentedLieAlgebra R) M] in
+/-- If images of weight modules span a module, all their weight-space images together span it. -/
+theorem iSup_iSup_map_weightSpace_eq_top {ι : Type*} {V : ι → Type*}
+    [∀ i, AddCommGroup (V i)] [∀ i, Module K (V i)]
+    [∀ i, LieRingModule (PresentedLieAlgebra R) (V i)]
+    [∀ i, LieModule K (PresentedLieAlgebra R) (V i)]
+    (f : ∀ i, V i →ₗ[K] M)
+    (hV : ∀ i, (⨆ μ, weightSpace R (V i) μ) = ⊤)
+    (hf : (⨆ i, LinearMap.range (f i)) = ⊤) :
+    (⨆ μ, ⨆ i, (weightSpace R (V i) μ).map (f i)) = ⊤ := by
+  simp only [iSup_comm (ι := Module.Dual K H), ← Submodule.map_iSup, hV, Submodule.map_top]
+  exact hf
+
 /-- If images of weight modules span a module, their weight-space images span each of its
 weight spaces. No finiteness assumption on the family is needed. -/
 theorem iSup_map_weightSpace_eq_of_iSup_range_eq_top {ι : Type*} {V : ι → Type*}
@@ -277,10 +290,8 @@ theorem iSup_map_weightSpace_eq_of_iSup_range_eq_top {ι : Type*} {V : ι → Ty
     refine iSup_le fun i => ?_
     rintro _ ⟨v, hv, rfl⟩
     exact (f i).apply_mem_kacMoodyWeightSpace hv
-  have htop : (⨆ ν, W ν) = ⊤ := by
-    simp only [W, iSup_comm (ι := Module.Dual K H), ← Submodule.map_iSup,
-      hV, Submodule.map_top]
-    exact hf
+  have htop : (⨆ ν, W ν) = ⊤ :=
+    iSup_iSup_map_weightSpace_eq_top (fun i => (f i : V i →ₗ[K] M)) hV hf
   exact congrFun ((iSupIndep_weightSpace R M).le_iff_eq_of_iSup_eq_top htop |>.mp hle) μ
 
 /-! ## Lowering words -/

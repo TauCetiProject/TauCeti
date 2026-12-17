@@ -109,9 +109,9 @@ theorem of_iSup_range_eq_top {ι : Type*} [Finite ι] {V : ι → Type*}
     iSup_map_weightSpace_eq_of_iSup_range_eq_top f
       (fun i => (h i).iSup_weightSpace_eq_top) hf μ
   refine ⟨?_, fun μ => ?_, ?_⟩
-  · simp only [← hweight, W, iSup_comm (ι := Module.Dual K H), ← Submodule.map_iSup,
-      (h _).iSup_weightSpace_eq_top, Submodule.map_top]
-    exact hf
+  · simp only [← hweight, W]
+    exact iSup_iSup_map_weightSpace_eq_top (fun i => (f i : V i →ₗ[K] M))
+      (fun i => (h i).iSup_weightSpace_eq_top) hf
   · let := fun i => (h i).finiteDimensional_weightSpace μ
     rw [← hweight]
     exact Submodule.finiteDimensional_iSup _
@@ -133,10 +133,7 @@ theorem directSum {ι : Type*} [Finite ι] {V : ι → Type*}
     IsCategoryO R (⨁ i, V i) := by
   classical
   refine of_iSup_range_eq_top h (DirectSum.lieModuleOf K ι (PresentedLieAlgebra R) V) ?_
-  apply eq_top_iff.mpr
-  intro v _
-  exact DirectSum.induction_on v (zero_mem _)
-    (fun i v => Submodule.mem_iSup_of_mem i ⟨v, rfl⟩) (fun _ _ => add_mem)
+  exact DFinsupp.iSup_range_lsingle
 
 /-- A surjective homomorphism from a module in `O` has target in `O`. -/
 theorem of_surjective (hM : IsCategoryO R M) (f : M →ₗ⁅K,PresentedLieAlgebra R⁆ N)
