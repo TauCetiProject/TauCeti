@@ -303,6 +303,16 @@ private theorem dual_eval_mul_dual_eval (i j : I) :
       ((A i j * A j i : ℤ) : K) := by
   rw [dual_eval_coroot_root, dual_eval_coroot_root, Int.cast_mul]
 
+/-- For an integral matrix, an integral combination `Σⱼ cⱼ αⱼ` of simple roots takes the value
+`Σⱼ cⱼ aᵢⱼ` on the simple coroot `hᵢ`. -/
+theorem linearCombination_root_apply_coroot (c : I →₀ ℤ) (i : I) :
+    Finsupp.linearCombination ℤ R.root c (R.coroot i) =
+      (Finsupp.linearCombination ℤ (fun j ↦ A i j) c : K) := by
+  induction c using Finsupp.induction_linear with
+  | zero => simp
+  | add c c' hc hc' => simp only [map_add, LinearMap.add_apply, hc, hc', Int.cast_add]
+  | single j n => simp
+
 variable [DecidableEq I]
 
 /-- **The Coxeter relations.** If the entries `A i j` and `A j i` of the integral matrix `A`

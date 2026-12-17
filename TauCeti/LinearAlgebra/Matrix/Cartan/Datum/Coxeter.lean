@@ -175,17 +175,9 @@ private theorem exists_weightCoxeterHom_linearCombination_eq {K H : Type*} [Fiel
     refine ⟨c - Finsupp.linearCombination ℤ (fun j ↦ D.cartan i j) c • Finsupp.single i 1, ?_, ?_⟩
     · rw [CoxeterMatrix.toCoxeterSystem_simple, weightCoxeterHom_simple]
       exact D.reflection_linearCombination_root i c
-    have h : (Finsupp.linearCombination ℤ R.root c) (R.coroot i) =
-        (Finsupp.linearCombination ℤ (fun j ↦ D.cartan i j) c : K) := by
-      rw [← Dual.eval_apply, ← LinearMap.restrictScalars_apply ℤ, Finsupp.apply_linearCombination]
-      refine Eq.trans ?_ (Finsupp.apply_linearCombination ℤ (Int.castAddHom K).toIntLinearMap
-        (fun j ↦ D.cartan i j) c).symm
-      congr 1
-      ext j
-      simp
     simp only [CoxeterMatrix.toCoxeterSystem_simple, CartanRealization.coxeterHom_simple,
-      CartanRealization.simpleReflection_apply, h, map_sub, map_zsmul,
-      Finsupp.linearCombination_single, one_smul]
+      CartanRealization.simpleReflection_apply, R.linearCombination_root_apply_coroot, map_sub,
+      map_zsmul, Finsupp.linearCombination_single, one_smul]
     congr 1
     ext y
     simp
