@@ -25,11 +25,11 @@ import Mathlib.Tactic.Ring
 /-!
 # Disjoint norming functions on a compact Hausdorff space
 
-A sequence of positive functionals on continuous real-valued functions, normalized at the
-constant one function, has uniformly norming disjoint tests if it contains arbitrarily large
-finite families disjoint in the order dual. The splitting condition on each pair means that
-for every nonnegative `w`, the sum of evaluations on `x` and `w - x` can be made arbitrarily
-small with `0 ≤ x ≤ w`.
+On a compact Hausdorff space, suppose a sequence of positive functionals normalized at one
+contains arbitrarily large finite families disjoint in the order dual. For each pair and each
+nonnegative `w`, the sum of evaluations at `x` and `w - x` can be made arbitrarily small
+with `0 ≤ x ≤ w`. There is a subsequence `σ` and pairwise disjoint tests `h m ∈ Icc 0 1`
+with `1 / 8 ≤ ψ (σ m) (h m)`.
 
 ## References
 
@@ -85,7 +85,7 @@ private theorem exists_small_mass_block (ψ : ℕ → C(X, ℝ) →P[ℝ] ℝ)
   have hρg : ρ g < 3 / 16 := by
     rw [hνrep]
     refine lt_of_le_of_lt ((continuousMap_integrable g).integral_le_measureReal_of_le_one
-      hOopen.measurableSet (fun x _ ↦ (hg01 x).2)
+      hOopen.measurableSet (measure_ne_top _ _) (fun x _ ↦ (hg01 x).2)
       fun x hx => le_of_eq (hg0 hx)) hOreal
   -- a block in which the average of `ψ g` is small
   have hev : ∀ᶠ j : ℕ in (hyperfilter ℕ : Filter ℕ),

@@ -119,16 +119,19 @@ integral by the real measure of that set.
 
 public section
 
+open scoped ENNReal
+
 open MeasureTheory Set in
 /-- The integral of an integrable function bounded above by one is at most the measure of
 a measurable set outside which the function is nonpositive. -/
 theorem MeasureTheory.Integrable.integral_le_measureReal_of_le_one
-    {X : Type*} [MeasurableSpace X] {ν : Measure X} [IsFiniteMeasure ν]
+    {X : Type*} [MeasurableSpace X] {ν : Measure X}
     {f : X → ℝ} (hf : Integrable f ν)
-    {s : Set X} (hs : MeasurableSet s) (hf1 : ∀ x ∈ s, f x ≤ 1)
+    {s : Set X} (hs : MeasurableSet s) (hs' : ν s ≠ ∞)
+    (hf1 : ∀ x ∈ s, f x ≤ 1)
     (hf0 : ∀ x ∉ s, f x ≤ 0) : (∫ x, f x ∂ν) ≤ ν.real s := by
   rw [← integral_indicator_one hs]
-  refine integral_mono hf ((integrable_const 1).indicator hs) fun x ↦ ?_
+  refine integral_mono hf ((integrableOn_const hs').integrable_indicator hs) fun x ↦ ?_
   by_cases hx : x ∈ s
   · rw [indicator_of_mem hx]
     exact hf1 x hx
@@ -139,13 +142,17 @@ open MeasureTheory Set in
 /-- The mass of a set is at most the integral of a function that is at least one on the set
 and nonnegative almost everywhere. -/
 theorem MeasureTheory.Integrable.measureReal_le_integral_of_one_le
-    {X : Type*} [MeasurableSpace X] {ν : Measure X} [IsFiniteMeasure ν]
+    {X : Type*} [MeasurableSpace X] {ν : Measure X}
     {f : X → ℝ} (hf : Integrable f ν) (hf0 : 0 ≤ᵐ[ν] f) {s : Set X}
     (hf1 : ∀ x ∈ s, 1 ≤ f x) : ν.real s ≤ ∫ x, f x ∂ν := by
   have h := mul_meas_ge_le_integral_of_nonneg hf0 hf 1
   rw [one_mul] at h
   have hs : s ⊆ {x | 1 ≤ f x} := fun x hx ↦ hf1 x hx
-  exact (measureReal_mono hs).trans h
+  have hfinite : ν {x | 1 ≤ f x} ≠ ∞ :=
+    ((measure_mono (show {x | 1 ≤ f x} ⊆ {x | 1 ≤ ‖f x‖} from
+      fun x hx ↦ hx.trans (Real.le_norm_self _))).trans_lt
+        (hf.measure_norm_ge_lt_top one_pos)).ne
+  exact (measureReal_mono hs hfinite).trans h
 
 open MeasureTheory Function Set
 open scoped ENNReal
