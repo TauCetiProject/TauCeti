@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MonoidAlgebra.Defs
+public import Mathlib.Algebra.MonoidAlgebra.Module
 import TauCeti.Algebra.MonoidAlgebra.Basic
 
 /-!
@@ -16,11 +16,44 @@ for group-algebra multiplication; point masses multiply as in the group algebra
 (`TauCeti.countingConvolution_single_single`). Normalized convolution scales the counting sum by
 the inverse of the cast group order and is zero if that cast vanishes. Both products are
 associative under the corresponding coefficient hypotheses.
+
+The elements of the monoid algebra `S[M]` of a finite type `M` are the functions on `M`, by the
+linear equivalence `MonoidAlgebra.coeffFunLinearEquiv`. For a finite group it carries the product
+of the group algebra to the counting convolution (`MonoidAlgebra.coeffFunLinearEquiv_mul`).
 -/
 
 public section
 
 open scoped BigOperators MonoidAlgebra
+
+namespace MonoidAlgebra
+
+variable (R : Type*) {S M : Type*} [Semiring R] [Semiring S] [Module R S] [Finite M]
+
+/-- The monoid algebra `S[M]` of a finite type `M` as the functions on `M`: an element corresponds
+to the function of its coefficients, and a function `f` to the element with the coefficient
+`f m` at `m`. The equivalence is linear over every semiring `R` acting on `S`, as is
+`MonoidAlgebra.coeffLinearEquiv`. For `R = S` it is the coordinate equivalence
+`(MonoidAlgebra.basis M S).equivFun` of the standard basis. -/
+noncomputable def coeffFunLinearEquiv : S[M] ≃ₗ[R] (M → S) :=
+  coeffLinearEquiv R ≪≫ₗ Finsupp.linearEquivFunOnFinite R S M
+
+variable {R}
+
+/-- The function of an element of the monoid algebra of a finite type takes the coefficient at
+`m` as its value at `m`. -/
+@[simp]
+theorem coeffFunLinearEquiv_apply (x : S[M]) (m : M) : coeffFunLinearEquiv R x m = x.coeff m :=
+  (rfl)
+
+/-- The element of the monoid algebra of a finite type with a given function of coefficients
+has the coefficient `f m` at `m`. -/
+@[simp]
+theorem coeff_coeffFunLinearEquiv_symm_apply (f : M → S) (m : M) :
+    ((coeffFunLinearEquiv R).symm f).coeff m = f m :=
+  (rfl)
+
+end MonoidAlgebra
 
 namespace TauCeti
 
@@ -46,6 +79,15 @@ theorem countingConvolution_apply_left [AddCommMonoid A] [Mul A] (f g : G → A)
 theorem _root_.MonoidAlgebra.coeff_mul_eq_countingConvolution [Semiring A] (a b : A[G]) (x : G) :
     (a * b).coeff x = countingConvolution a.coeff b.coeff x := by
   rw [countingConvolution_apply_left, MonoidAlgebra.coeff_mul_eq_sum]
+
+/-- The function of the coefficients of a product in the group algebra of a finite group is the
+counting convolution of the functions of the coefficients of its factors. -/
+theorem _root_.MonoidAlgebra.coeffFunLinearEquiv_mul {R : Type*} [Semiring R] [Semiring A]
+    [Module R A] (a b : A[G]) :
+    MonoidAlgebra.coeffFunLinearEquiv R (a * b) =
+      countingConvolution (MonoidAlgebra.coeffFunLinearEquiv R a)
+        (MonoidAlgebra.coeffFunLinearEquiv R b) :=
+  funext fun x ↦ MonoidAlgebra.coeff_mul_eq_countingConvolution a b x
 
 /-- The counting convolution of two point masses is the point mass at the product, with the
 product of the values. -/
@@ -101,14 +143,10 @@ theorem countingConvolution_smul_right {R : Type*} [AddCommMonoid A] [Mul A]
 theorem countingConvolution_assoc [Semiring A] (f g h : G → A) :
     countingConvolution (countingConvolution f g) h =
       countingConvolution f (countingConvolution g h) := by
-  let e : A[G] ≃ (G → A) := MonoidAlgebra.coeffEquiv.trans Finsupp.equivFunOnFinite
-  have hmul (a b : A[G]) : countingConvolution (e a) (e b) = e (a * b) := by
-    funext x
-    simp [e, Finsupp.equivFunOnFinite, MonoidAlgebra.coeff_mul_eq_countingConvolution]
-  obtain ⟨a, rfl⟩ := e.surjective f
-  obtain ⟨b, rfl⟩ := e.surjective g
-  obtain ⟨c, rfl⟩ := e.surjective h
-  simp only [hmul, mul_assoc]
+  obtain ⟨a, rfl⟩ := (MonoidAlgebra.coeffFunLinearEquiv A).surjective f
+  obtain ⟨b, rfl⟩ := (MonoidAlgebra.coeffFunLinearEquiv A).surjective g
+  obtain ⟨c, rfl⟩ := (MonoidAlgebra.coeffFunLinearEquiv A).surjective h
+  simp only [← MonoidAlgebra.coeffFunLinearEquiv_mul, mul_assoc]
 
 /-- Counting convolution scaled by the inverse of the cast group order.
 If that cast vanishes, the resulting function is zero. -/

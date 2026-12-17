@@ -7,6 +7,7 @@ module
 
 public import TauCeti.GroupTheory.SpecificGroups.Sporadic.Monster.ShortElements.Operator
 import TauCeti.Algebra.MonoidAlgebra.Basic
+import TauCeti.Algebra.MonoidAlgebra.FiniteConvolution
 
 /-!
 # The even part of the Griess algebra
@@ -102,6 +103,7 @@ noncomputable section
 namespace TauCeti.BinaryGolay
 
 open BinaryCode CodeLoop Sporadic
+open _root_.MonoidAlgebra (coeffFunLinearEquiv)
 
 variable {θ : LoopFactorSet code}
 
@@ -151,24 +153,6 @@ private theorem griessEvenSubtype_apply (a : GriessEven θ) :
   rfl
 
 variable (θ) in
-/-- The functions on `Q_x` as the elements of the group algebra of `Q_x`: a function `f`
-corresponds to the element with the coefficient `f(r)` at `r`. The convolution of two functions
-is the product of the corresponding elements. -/
-private def coeffFunEquiv :
-    MonoidAlgebra ℚ (DiagonalExtension θ) ≃ₗ[ℚ] (DiagonalExtension θ → ℚ) :=
-  MonoidAlgebra.coeffLinearEquiv ℚ ≪≫ₗ Finsupp.linearEquivFunOnFinite ℚ ℚ (DiagonalExtension θ)
-
-@[simp]
-private theorem coeffFunEquiv_apply (x : MonoidAlgebra ℚ (DiagonalExtension θ))
-    (t : DiagonalExtension θ) : coeffFunEquiv θ x t = x.coeff t :=
-  rfl
-
-@[simp]
-private theorem coeff_coeffFunEquiv_symm (f : DiagonalExtension θ → ℚ) (t : DiagonalExtension θ) :
-    ((coeffFunEquiv θ).symm f).coeff t = f t :=
-  rfl
-
-variable (θ) in
 /-- The component in `300_x` of the product of the even part of the Griess algebra, as a bilinear
 map on the pairs of an endomorphism and a function on `Q_x`: the pairs `(A, f)` and `(B, g)` have
 the product `2 (A B + B A) + 1 / 2 ∑ f(s) g(s) (λ_s ⊗ λ_s)`. -/
@@ -206,9 +190,9 @@ private def mulFunction :
           (LinearMap.fst ℚ _ _) (LinearMap.snd ℚ _ _)
   mixed + mixed.flip +
     (1 / 2 : ℚ) • (((LinearMap.mul ℚ (MonoidAlgebra ℚ (DiagonalExtension θ))).compl₁₂
-      (coeffFunEquiv θ).symm.toLinearMap (coeffFunEquiv θ).symm.toLinearMap).compr₂
+      (coeffFunLinearEquiv ℚ).symm.toLinearMap (coeffFunLinearEquiv ℚ).symm.toLinearMap).compr₂
         (LinearMap.mulLeft ℚ ((shortElements θ).indicator 1) ∘ₗ
-          (coeffFunEquiv θ).toLinearMap)).compl₁₂ (LinearMap.snd ℚ _ _) (LinearMap.snd ℚ _ _)
+          (coeffFunLinearEquiv ℚ).toLinearMap)).compl₁₂ (LinearMap.snd ℚ _ _) (LinearMap.snd ℚ _ _)
 
 private theorem mulFunction_apply (A B : Module.End ℚ (Fin 24 → ℚ))
     (f g : DiagonalExtension θ → ℚ) (t : DiagonalExtension θ) :
@@ -216,7 +200,8 @@ private theorem mulFunction_apply (A B : Module.End ℚ (Fin 24 → ℚ))
       LinearMap.trace ℚ (Fin 24 → ℚ) (A * shortOperator θ t) * g t +
         LinearMap.trace ℚ (Fin 24 → ℚ) (B * shortOperator θ t) * f t +
         1 / 2 * (shortElements θ).indicator
-          (fun t ↦ ((coeffFunEquiv θ).symm f * (coeffFunEquiv θ).symm g).coeff t) t := by
+          (fun t ↦ ((coeffFunLinearEquiv ℚ).symm f * (coeffFunLinearEquiv ℚ).symm g).coeff t)
+          t := by
   by_cases ht : t ∈ shortElements θ <;> simp [mulFunction, ht]
 
 /-- The product in the group algebra of `Q_x` of two functions of `98280_x` has the same
@@ -224,16 +209,18 @@ coefficients at the short elements for both orders of the functions. -/
 private theorem indicator_coeff_mul_comm {f g : DiagonalExtension θ → ℚ}
     (hf : f ∈ shortModule ℚ θ) (hg : g ∈ shortModule ℚ θ) :
     (shortElements θ).indicator
-        (fun t ↦ ((coeffFunEquiv θ).symm f * (coeffFunEquiv θ).symm g).coeff t) =
+        (fun t ↦ ((coeffFunLinearEquiv ℚ).symm f * (coeffFunLinearEquiv ℚ).symm g).coeff t) =
       (shortElements θ).indicator
-        (fun t ↦ ((coeffFunEquiv θ).symm g * (coeffFunEquiv θ).symm f).coeff t) := by
+        (fun t ↦ ((coeffFunLinearEquiv ℚ).symm g * (coeffFunLinearEquiv ℚ).symm f).coeff t) := by
   refine Set.indicator_congr fun t ht ↦ ?_
   rw [MonoidAlgebra.coeff_mul_apply_left, MonoidAlgebra.coeff_mul_apply_right]
   refine Finsupp.sum_congr fun r hr ↦ ?_
   have hr' : r ∈ shortElements θ := by
     by_contra h
-    exact Finsupp.mem_support_iff.mp hr (apply_eq_zero_of_mem_oddSupported hf h)
-  simp only [coeff_coeffFunEquiv_symm]
+    exact Finsupp.mem_support_iff.mp hr <|
+      (MonoidAlgebra.coeff_coeffFunLinearEquiv_symm_apply f r).trans
+        (apply_eq_zero_of_mem_oddSupported hf h)
+  simp only [MonoidAlgebra.coeff_coeffFunLinearEquiv_symm_apply]
   rw [mul_comm, apply_mul_comm_of_mem_shortModule_of_mem_shortElements hg
     (inv_mem_shortElements_iff.mpr hr') ht]
 
@@ -243,16 +230,16 @@ the central element `x_{-1}`. -/
 private theorem indicator_coeff_mul_ofLoop_neg_one_mul
     (x : MonoidAlgebra ℚ (DiagonalExtension θ)) {g : DiagonalExtension θ → ℚ}
     (hg : g ∈ shortModule ℚ θ) (t : DiagonalExtension θ) :
-    (shortElements θ).indicator (fun t ↦ (x * (coeffFunEquiv θ).symm g).coeff t)
+    (shortElements θ).indicator (fun t ↦ (x * (coeffFunLinearEquiv ℚ).symm g).coeff t)
         (DiagonalExtension.ofLoop (-1) * t) =
-      -(shortElements θ).indicator (fun t ↦ (x * (coeffFunEquiv θ).symm g).coeff t) t := by
+      -(shortElements θ).indicator (fun t ↦ (x * (coeffFunLinearEquiv ℚ).symm g).coeff t) t := by
   by_cases ht : t ∈ shortElements θ
   · rw [Set.indicator_of_mem (ofLoop_neg_one_mul_mem_shortElements_iff.mpr ht),
       Set.indicator_of_mem ht, MonoidAlgebra.coeff_mul_apply_left,
       MonoidAlgebra.coeff_mul_apply_left, Finsupp.sum, Finsupp.sum, ← Finset.sum_neg_distrib]
     refine Finset.sum_congr rfl fun r _ ↦ ?_
-    simp only [DiagonalExtension.mul_ofLoop_neg_one_mul, coeff_coeffFunEquiv_symm,
-      apply_map_of_mem_oddSupported hg, mul_neg]
+    simp only [DiagonalExtension.mul_ofLoop_neg_one_mul,
+      MonoidAlgebra.coeff_coeffFunLinearEquiv_symm_apply, apply_map_of_mem_oddSupported hg, mul_neg]
   · rw [Set.indicator_of_notMem (ofLoop_neg_one_mul_mem_shortElements_iff.not.mpr ht),
       Set.indicator_of_notMem ht, neg_zero]
 
@@ -264,24 +251,26 @@ private theorem sum_indicator_coeff_mul_mul [Fintype (DiagonalExtension θ)]
     {f h : DiagonalExtension θ → ℚ} (hf : f ∈ shortModule ℚ θ) (hh : h ∈ shortModule ℚ θ)
     (g : DiagonalExtension θ → ℚ) :
     ∑ t, (shortElements θ).indicator
-        (fun t ↦ ((coeffFunEquiv θ).symm f * (coeffFunEquiv θ).symm g).coeff t) t * h t =
+        (fun t ↦ ((coeffFunLinearEquiv ℚ).symm f * (coeffFunLinearEquiv ℚ).symm g).coeff t) t *
+          h t =
       ∑ t, f t * (shortElements θ).indicator
-        (fun t ↦ ((coeffFunEquiv θ).symm g * (coeffFunEquiv θ).symm h).coeff t) t := by
-  have h1 : ((coeffFunEquiv θ).symm f * (coeffFunEquiv θ).symm g *
-      (coeffFunEquiv θ).symm h).coeff 1 = ∑ t, (shortElements θ).indicator
-        (fun t ↦ ((coeffFunEquiv θ).symm f * (coeffFunEquiv θ).symm g).coeff t) t * h t := by
+        (fun t ↦ ((coeffFunLinearEquiv ℚ).symm g * (coeffFunLinearEquiv ℚ).symm h).coeff t) t := by
+  have h1 : ((coeffFunLinearEquiv ℚ).symm f * (coeffFunLinearEquiv ℚ).symm g *
+      (coeffFunLinearEquiv ℚ).symm h).coeff 1 = ∑ t, (shortElements θ).indicator
+        (fun t ↦ ((coeffFunLinearEquiv ℚ).symm f * (coeffFunLinearEquiv ℚ).symm g).coeff t) t *
+          h t := by
     rw [MonoidAlgebra.coeff_mul_apply_right, Finsupp.sum_fintype _ _ fun _ ↦ mul_zero _]
     refine Finset.sum_congr rfl fun t _ ↦ ?_
-    rw [coeff_coeffFunEquiv_symm, one_mul]
+    rw [MonoidAlgebra.coeff_coeffFunLinearEquiv_symm_apply, one_mul]
     by_cases ht : t ∈ shortElements θ
     · rw [inv_eq_self_of_mem_shortElements ht, Set.indicator_of_mem ht]
     · rw [apply_eq_zero_of_mem_oddSupported hh ht, mul_zero, mul_zero]
-  have h2 : ((coeffFunEquiv θ).symm f * ((coeffFunEquiv θ).symm g *
-      (coeffFunEquiv θ).symm h)).coeff 1 = ∑ t, f t * (shortElements θ).indicator
-        (fun t ↦ ((coeffFunEquiv θ).symm g * (coeffFunEquiv θ).symm h).coeff t) t := by
+  have h2 : ((coeffFunLinearEquiv ℚ).symm f * ((coeffFunLinearEquiv ℚ).symm g *
+      (coeffFunLinearEquiv ℚ).symm h)).coeff 1 = ∑ t, f t * (shortElements θ).indicator
+        (fun t ↦ ((coeffFunLinearEquiv ℚ).symm g * (coeffFunLinearEquiv ℚ).symm h).coeff t) t := by
     rw [MonoidAlgebra.coeff_mul_apply_left, Finsupp.sum_fintype _ _ fun _ ↦ zero_mul _]
     refine Finset.sum_congr rfl fun t _ ↦ ?_
-    rw [coeff_coeffFunEquiv_symm, mul_one]
+    rw [MonoidAlgebra.coeff_coeffFunLinearEquiv_symm_apply, mul_one]
     by_cases ht : t ∈ shortElements θ
     · rw [inv_eq_self_of_mem_shortElements ht, Set.indicator_of_mem ht]
     · rw [apply_eq_zero_of_mem_oddSupported hf ht, zero_mul, zero_mul]
@@ -290,14 +279,14 @@ private theorem sum_indicator_coeff_mul_mul [Fintype (DiagonalExtension θ)]
 /-- The product in the group algebra of `Q_x` of the functions with value `1` at `r` and `-1` at
 `x_{-1} r`, and with value `1` at `s` and `-1` at `x_{-1} s`, is twice the function with value
 `1` at `r s` and `-1` at `x_{-1} r s`. -/
-private theorem coeffFunEquiv_symm_oddSingle_mul [DecidableEq (DiagonalExtension θ)]
+private theorem coeffFunLinearEquiv_symm_oddSingle_mul [DecidableEq (DiagonalExtension θ)]
     (r s : DiagonalExtension θ) :
-    (coeffFunEquiv θ).symm (oddSingle (DiagonalExtension.ofLoop (-1) * ·) r (1 : ℚ)) *
-        (coeffFunEquiv θ).symm (oddSingle (DiagonalExtension.ofLoop (-1) * ·) s (1 : ℚ)) =
-      (2 : ℚ) • (coeffFunEquiv θ).symm
+    (coeffFunLinearEquiv ℚ).symm (oddSingle (DiagonalExtension.ofLoop (-1) * ·) r (1 : ℚ)) *
+        (coeffFunLinearEquiv ℚ).symm (oddSingle (DiagonalExtension.ofLoop (-1) * ·) s (1 : ℚ)) =
+      (2 : ℚ) • (coeffFunLinearEquiv ℚ).symm
         (oddSingle (DiagonalExtension.ofLoop (-1) * ·) (r * s) (1 : ℚ)) := by
   have key (x : DiagonalExtension θ) :
-      (coeffFunEquiv θ).symm (oddSingle (DiagonalExtension.ofLoop (-1) * ·) x (1 : ℚ)) =
+      (coeffFunLinearEquiv ℚ).symm (oddSingle (DiagonalExtension.ofLoop (-1) * ·) x (1 : ℚ)) =
         MonoidAlgebra.single x 1 - MonoidAlgebra.single (DiagonalExtension.ofLoop (-1) * x) 1 := by
     ext u
     simp [oddSingle_apply, Pi.single_apply, Finsupp.single_apply, eq_comm]
@@ -387,8 +376,9 @@ private theorem snd_griessEvenMul_apply_coeff (a b : GriessEven θ) (t : Diagona
           (b.2 : DiagonalExtension θ → ℚ) t +
         LinearMap.trace ℚ (Fin 24 → ℚ) (b.1 * shortOperator θ t) *
           (a.2 : DiagonalExtension θ → ℚ) t +
-        1 / 2 * (shortElements θ).indicator (fun t ↦ ((coeffFunEquiv θ).symm a.2 *
-          (coeffFunEquiv θ).symm b.2).coeff t) t :=
+        1 / 2 * (shortElements θ).indicator (fun t ↦
+          ((coeffFunLinearEquiv ℚ).symm (a.2 : DiagonalExtension θ → ℚ) *
+            (coeffFunLinearEquiv ℚ).symm (b.2 : DiagonalExtension θ → ℚ)).coeff t) t :=
   (congr_fun (Prod.mk.inj (griessEvenSubtype_griessEvenMul a b)).2 t).trans
     (mulFunction_apply _ _ _ _ t)
 
@@ -406,7 +396,7 @@ theorem snd_griessEvenMul_apply [Fintype (DiagonalExtension θ)] (a b : GriessEv
         1 / 2 * (shortElements θ).indicator (fun t ↦ ∑ r, (a.2 : DiagonalExtension θ → ℚ) r *
           (b.2 : DiagonalExtension θ → ℚ) (r⁻¹ * t)) t := by
   simp only [snd_griessEvenMul_apply_coeff, MonoidAlgebra.coeff_mul_eq_sum,
-    coeff_coeffFunEquiv_symm]
+    MonoidAlgebra.coeff_coeffFunLinearEquiv_symm_apply]
 
 /-- **The product of the even part of the Griess algebra is commutative.** -/
 theorem griessEvenMul_comm (a b : GriessEven θ) : griessEvenMul θ a b = griessEvenMul θ b a := by
@@ -468,8 +458,9 @@ private theorem sum_snd_griessEvenMul_mul [Fintype (DiagonalExtension θ)] (a b 
           ((b.2 : DiagonalExtension θ → ℚ) t * h t) +
         ∑ t, LinearMap.trace ℚ (Fin 24 → ℚ) (b.1 * shortOperator θ t) *
           ((a.2 : DiagonalExtension θ → ℚ) t * h t) +
-        1 / 2 * ∑ t, (shortElements θ).indicator (fun t ↦ ((coeffFunEquiv θ).symm a.2 *
-          (coeffFunEquiv θ).symm b.2).coeff t) t * h t := by
+        1 / 2 * ∑ t, (shortElements θ).indicator (fun t ↦
+          ((coeffFunLinearEquiv ℚ).symm (a.2 : DiagonalExtension θ → ℚ) *
+            (coeffFunLinearEquiv ℚ).symm (b.2 : DiagonalExtension θ → ℚ)).coeff t) t * h t := by
   rw [Finset.mul_sum, ← Finset.sum_add_distrib, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun t _ ↦ ?_
   rw [snd_griessEvenMul_apply_coeff]
@@ -484,8 +475,9 @@ private theorem sum_mul_snd_griessEvenMul [Fintype (DiagonalExtension θ)]
           (h t * (b.2 : DiagonalExtension θ → ℚ) t) +
         ∑ t, LinearMap.trace ℚ (Fin 24 → ℚ) (b.1 * shortOperator θ t) *
           (h t * (a.2 : DiagonalExtension θ → ℚ) t) +
-        1 / 2 * ∑ t, h t * (shortElements θ).indicator (fun t ↦ ((coeffFunEquiv θ).symm a.2 *
-          (coeffFunEquiv θ).symm b.2).coeff t) t := by
+        1 / 2 * ∑ t, h t * (shortElements θ).indicator (fun t ↦
+          ((coeffFunLinearEquiv ℚ).symm (a.2 : DiagonalExtension θ → ℚ) *
+            (coeffFunLinearEquiv ℚ).symm (b.2 : DiagonalExtension θ → ℚ)).coeff t) t := by
   simpa only [mul_comm (h _)] using sum_snd_griessEvenMul_mul a b h
 
 /-- **The form of the even part of the Griess algebra is invariant**: `(a * b, c) = (a, b * c)`,
@@ -625,7 +617,7 @@ theorem snd_griessEvenMul_shortVector_shortVector_apply [DecidableEq (DiagonalEx
         t := by
   rw [snd_griessEvenMul_apply_coeff, coe_shortVector r, coe_shortVector s]
   by_cases ht : t ∈ shortElements θ
-  · rw [Set.indicator_of_mem ht, Set.indicator_of_mem ht, coeffFunEquiv_symm_oddSingle_mul]
+  · rw [Set.indicator_of_mem ht, Set.indicator_of_mem ht, coeffFunLinearEquiv_symm_oddSingle_mul]
     simp
   · rw [Set.indicator_of_notMem ht, Set.indicator_of_notMem ht]
     simp
