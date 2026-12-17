@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Module.Dual
 import TauCeti.Algebra.Order.Group.Lattice
 public import TauCeti.Analysis.Normed.Order.PositiveDual
 import Mathlib.Algebra.Order.Archimedean.Real.Basic
+import Mathlib.Algebra.Order.Group.Pointwise.Bounds
 import Mathlib.Tactic.Abel
 import Mathlib.Tactic.Linarith
 
@@ -39,6 +40,7 @@ even when the domain is incomplete, and can be used for dual and bidual order es
 public section
 
 open Set
+open scoped Pointwise
 
 namespace TauCeti
 
@@ -279,9 +281,7 @@ theorem inf_apply_of_nonneg (f g : LatticeDual E) {x : E} (hx : 0 ≤ x) :
   have hn := (nonempty_Icc.2 hx).image (⇑(g - f))
   have hb : BddAbove ((⇑(g - f)) '' Icc 0 x) :=
     StrongDual.bddAbove_image_Icc (toStrongDual (g - f)) x
-  have hb' : BddBelow (-((⇑(g - f)) '' Icc 0 x)) :=
-    bddAbove_neg.mp (by simpa only [neg_neg] using hb)
-  have he := (OrderIso.addLeft (g x)).map_csInf' hn.neg hb'
+  have he := (OrderIso.addLeft (g x)).map_csInf' hn.neg hb.neg
   rw [Real.sInf_neg, OrderIso.addLeft_apply] at he
   rw [sub_eq_add_neg, he, ← Set.image_neg_eq_neg, Set.image_image, Set.image_image]
   apply congrArg sInf
