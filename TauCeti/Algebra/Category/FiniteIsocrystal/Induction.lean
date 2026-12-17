@@ -297,7 +297,7 @@ theorem basis_apply (b : Module.Basis ι L V) (i : Fin f) (k : ι) :
   rcases eq_or_ne j i with rfl | hj
   · simp only [↓reduceIte, Module.Basis.repr_self, Finsupp.single_apply, Prod.mk.injEq, true_and]
     split_ifs <;> simp [iterate_map_one, iterate_map_zero]
-  · simp [hj, Ne.symm hj, iterate_map_zero]
+  · simp [hj, iterate_map_zero]
 
 instance [Module.Finite L V] : Module.Finite L (IndSpace σ f V) :=
   .of_basis (basis (σ := σ) (Module.finBasis L V))
