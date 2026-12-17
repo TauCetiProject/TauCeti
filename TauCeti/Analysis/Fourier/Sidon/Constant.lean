@@ -42,6 +42,15 @@ def familySidonConstant (φ : ι → C(K, ℂ)) (Λ : Set ι) : ℝ≥0∞ :=
   ⨆ a : Λ →₀ ℂ, ENNReal.ofReal (a.sum (fun _ z ↦ ‖z‖)) /
     ENNReal.ofReal ‖Finsupp.linearCombination ℂ (fun i : Λ ↦ φ i) a‖
 
+/-- Every finite coefficient-to-polynomial norm ratio is bounded by the Sidon constant. -/
+theorem ofReal_sum_norm_div_le_familySidonConstant {φ : ι → C(K, ℂ)} {Λ : Set ι}
+    (a : Λ →₀ ℂ) :
+    ENNReal.ofReal (a.sum (fun _ z ↦ ‖z‖)) /
+      ENNReal.ofReal ‖Finsupp.linearCombination ℂ (fun i : Λ ↦ φ i) a‖ ≤
+        familySidonConstant φ Λ := by
+  rw [familySidonConstant]
+  exact le_iSup_of_le a le_rfl
+
 /-- A finite constant bounds all coefficient ratios exactly when it is a Sidon bound. -/
 theorem familySidonConstant_le_iff {φ : ι → C(K, ℂ)} {Λ : Set ι} {C : ℝ≥0} :
     familySidonConstant φ Λ ≤ C ↔ FamilySidonBound φ Λ C := by
@@ -88,10 +97,9 @@ theorem familySidonConstant_mono {φ : ι → C(K, ℂ)} {Λ Γ : Set ι} (h : �
   classical
   apply iSup_le
   intro a
-  have hle := le_iSup (fun b : Γ →₀ ℂ ↦ ENNReal.ofReal (b.sum (fun _ z ↦ ‖z‖)) /
-    ENNReal.ofReal ‖Finsupp.linearCombination ℂ (fun i : Γ ↦ φ i) b‖)
+  have hle := ofReal_sum_norm_div_le_familySidonConstant (φ := φ)
     (a.embDomain (Set.embeddingOfSubset Λ Γ h))
-  simpa only [familySidonConstant, Finsupp.linearCombination_apply, Finsupp.sum_embDomain,
+  simpa only [Finsupp.linearCombination_apply, Finsupp.sum_embDomain,
     Set.embeddingOfSubset_apply_coe] using hle
 
 /-- The empty family has Sidon constant zero. -/
@@ -103,10 +111,9 @@ theorem familySidonConstant_empty (φ : ι → C(K, ℂ)) : familySidonConstant 
 theorem inv_norm_le_familySidonConstant (φ : ι → C(K, ℂ)) {Λ : Set ι} {i : ι}
     (hi : i ∈ Λ) : (ENNReal.ofReal ‖φ i‖)⁻¹ ≤ familySidonConstant φ Λ := by
   classical
-  have hle := le_iSup (fun a : Λ →₀ ℂ ↦ ENNReal.ofReal (a.sum (fun _ z ↦ ‖z‖)) /
-    ENNReal.ofReal ‖Finsupp.linearCombination ℂ (fun j : Λ ↦ φ j) a‖)
+  have hle := ofReal_sum_norm_div_le_familySidonConstant (φ := φ)
     (Finsupp.single ⟨i, hi⟩ 1)
-  simpa [familySidonConstant] using hle
+  simpa using hle
 
 /-- The extended harmonic Sidon constant of a set of integer frequencies. -/
 abbrev sidonConstant (Λ : Set ℤ) : ℝ≥0∞ :=
@@ -122,8 +129,7 @@ theorem one_le_sidonConstant {Λ : Set ℤ} (hΛ : Λ.Nonempty) : 1 ≤ sidonCon
 @[simp]
 theorem sidonConstant_singleton (i : ℤ) : sidonConstant {i} = 1 := by
   apply le_antisymm _ (one_le_sidonConstant (Set.singleton_nonempty i))
-  apply (familySidonConstant_le_iff (C := 1)).mpr
-  rw [familySidonBound_iff]
+  rw [← ENNReal.coe_one, familySidonConstant_le_iff, familySidonBound_iff]
   intro a
   simp [Finsupp.linearCombination_unique, Finsupp.sum_unique, norm_smul,
     AddCircle.fourier_norm]
