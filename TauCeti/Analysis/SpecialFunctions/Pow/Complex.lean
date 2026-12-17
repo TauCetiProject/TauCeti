@@ -78,6 +78,8 @@ integrals such as Carlson's elliptic integrals along `(0, ∞)`.
   cancel.
 * `TauCeti.natCast_cpow_ofReal_mul` -- the power `n ^ (c s)` of a positive integer is the
   exponential of `(c log n) s`.
+* `TauCeti.natCast_cpow_ofReal` -- at a real exponent `x`, the power `n ^ x` of a natural number
+  is the real power `(n : ℝ) ^ x`.
 * `TauCeti.cpow_inv_cpow_of_arg_mem_Ioc` -- raising an inverse principal power recovers its
   base on a suitable sector.
 * `TauCeti.exists_analyticAt_pow_eq` -- near a nonzero point, a prescribed `k`-th root
@@ -128,6 +130,8 @@ integrals such as Carlson's elliptic integrals along `(0, ∞)`.
   natural numbers.
 * `Complex.tendsto_natCast_sub_cpow_div_natCast_cpow` -- for fixed `k` and complex `w`,
   `(n - k) ^ w / n ^ w` tends to `1` along the natural numbers.
+* `Complex.tendsto_ofReal_cpow_nhds_zero` -- for `0 < re s`, `x ^ s` tends to `0` as the real
+  number `x` tends to `0`.
 * `Complex.continuousAt_neg_two_cpow_half_mul_inv`,
   `Complex.hasDerivAt_neg_two_cpow_half_mul_inv`,
   `Complex.tendsto_neg_two_cpow_half_mul_inv_atTop` -- continuity at `0`, derivative on `(0, ∞)` and
@@ -312,6 +316,11 @@ theorem natCast_cpow_ofReal_mul {n : ℕ} (hn : n ≠ 0) (c : ℝ) (s : ℂ) :
   rw [cpow_def_of_ne_zero (Nat.cast_ne_zero.mpr hn), ← natCast_log]
   push_cast
   ring_nf
+
+/-- At a real exponent `x`, the complex power `n ^ x` of a natural number is the real power
+`(n : ℝ) ^ x`, regarded as a complex number. -/
+theorem natCast_cpow_ofReal (n : ℕ) (x : ℝ) : (n : ℂ) ^ (x : ℂ) = (((n : ℝ) ^ x : ℝ) : ℂ) := by
+  rw [ofReal_cpow n.cast_nonneg, ofReal_natCast]
 
 /-- The principal power `u ^ (r⁻¹ : ℝ)` raised to the real power `r` is again `u`, for a
 positive `r` and a base whose argument lies in the sector `(-(r * π), r * π]`.  The intermediate
@@ -839,6 +848,12 @@ theorem tendsto_natCast_sub_cpow_div_natCast_cpow (k : ℕ) (w : ℂ) :
     rw [← ofReal_natCast n, ← ofReal_mul, div_mul_cancel₀ _ hn0, ofReal_natCast]
   rw [hcast, ofReal_mul_cpow hpos, mul_div_assoc,
     div_self (cpow_ne_zero_iff.2 (Or.inl (Nat.cast_ne_zero.2 (by omega)))), mul_one]
+
+/-- For `0 < re s`, `x ^ s` tends to `0` as the real number `x` tends to `0`. -/
+theorem tendsto_ofReal_cpow_nhds_zero {s : ℂ} (hs : 0 < s.re) :
+    Tendsto (fun x : ℝ => (x : ℂ) ^ s) (𝓝 0) (𝓝 0) := by
+  simpa [zero_cpow (ne_zero_of_re_pos hs)] using
+    (continuousAt_ofReal_cpow_const 0 s (Or.inl hs)).tendsto
 
 /-- The function `t ↦ -2 (t + x)^(1/2) (t + y)⁻¹` is continuous at `0`, even when
 `x = 0` (as `re (1/2) > 0`). -/
