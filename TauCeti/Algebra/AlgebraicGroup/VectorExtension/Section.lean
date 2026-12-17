@@ -74,20 +74,17 @@ private theorem mapValue_vectorInl {A B : Type u} [CommRing A] [CommRing B]
     MonoidHom.comp_apply, AdditiveGroup.mapValue_pointsMulEquiv_symm_apply]
   simp only [toAdd_ofAdd]
 
-private theorem mapDomain_eq_one_iff (h : IsShortExact p i)
-    {A : Type u} [CommRing A] [Algebra R A] (z : WithConv (E →ₐ[R] A)) :
-    BialgHom.mapDomain p.hom z = 1 ↔
-      ∃ b : P →ₗ[R] A, vectorInl i A (Multiplicative.ofAdd b) = z := by
+private theorem exists_vectorInl_eq (h : IsShortExact p i)
+    {A : Type u} [CommRing A] [Algebra R A] (z : WithConv (E →ₐ[R] A))
+    (hz : BialgHom.mapDomain p.hom z = 1) :
+    ∃ b : P →ₗ[R] A, vectorInl i A (Multiplicative.ofAdd b) = z := by
   have heq : (BialgHom.mapDomain (A := A) p.hom).ker =
       (BialgHom.mapDomain (A := A) i.hom).range :=
     h.ker_mapPointsFunctor_app_eq_range (CommAlgCat.of R A)
-  rw [← MonoidHom.mem_ker, heq, MonoidHom.mem_range]
-  constructor
-  · rintro ⟨n, rfl⟩
-    exact ⟨(AdditiveGroup.pointsMulEquiv n).toAdd, by
-      rw [vectorInl_apply, ofAdd_toAdd, MulEquiv.symm_apply_apply]⟩
-  · rintro ⟨b, rfl⟩
-    exact ⟨_, (vectorInl_apply i A _).symm⟩
+  rw [← MonoidHom.mem_ker, heq] at hz
+  obtain ⟨n, rfl⟩ := hz
+  exact ⟨(AdditiveGroup.pointsMulEquiv n).toAdd, by
+    rw [vectorInl_apply, ofAdd_toAdd, MulEquiv.symm_apply_apply]⟩
 
 section Cover
 
@@ -215,7 +212,7 @@ private theorem exists_section [Module.Projective R P] (h : IsShortExact p i) :
     ext d
     have hd : p.hom d = d • (1 : E) := Algebra.algebraMap_eq_smul_one d
     simp [BialgHom.mapDomain_apply, l, r, hd]
-  obtain ⟨b, hb⟩ := (mapDomain_eq_one_iff h (toConv r * (toConv l)⁻¹)).mp (by
+  obtain ⟨b, hb⟩ := exists_vectorInl_eq h (toConv r * (toConv l)⁻¹) (by
     simp only [map_mul, map_inv, hbase, mul_inv_cancel])
   obtain ⟨a, ha⟩ := exists_localCorrection h b hb
   let t := vectorInl i E (Multiplicative.ofAdd a) * toConv (AlgHom.id R E)
@@ -226,8 +223,9 @@ private theorem exists_section [Module.Projective R P] (h : IsShortExact p i) :
     simpa only [AlgHom.mapValue_apply, s] using
       AlgHom.mapValue_faithfullyFlatDescentMulEquiv_symm_apply D E t'
   refine ⟨s.ofConv, ?_⟩
-  have hinl : BialgHom.mapDomain p.hom (vectorInl i E (Multiplicative.ofAdd a)) = 1 :=
-    (mapDomain_eq_one_iff h _).mpr ⟨a, rfl⟩
+  have hinl : BialgHom.mapDomain p.hom (vectorInl i E (Multiplicative.ofAdd a)) = 1 := by
+    rw [vectorInl_apply]
+    exact h.mapDomain_hom_mapDomain_hom_eq_one _
   apply WithConv.toConv_injective
   apply (AlgHom.mapValue_injective (H := D) (φ := IsScalarTower.toAlgHom R D E)
     (FaithfulSMul.algebraMap_injective D E))
