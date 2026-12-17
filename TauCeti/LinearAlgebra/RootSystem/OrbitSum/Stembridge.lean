@@ -40,9 +40,9 @@ positive root monoid of `b` exactly when it lies in that of `F.base`
 (`RootPairing.OrbitSumRealization.coe_mem_posRootCone_iff`). Stembridge's lemma in the folded root
 pairing gives a positive folded root, and a positive folded root is the orbit sum of a positive
 root of `P` (`RootPairing.OrbitSumRealization.isPos_iff_exists_isPos`). Every orbit-sum
-realization therefore yields the step; for instance the orthogonal fold of a simply laced root
-system whose simple orbits are pairwise orthogonal does, by applying
-`RootPairing.OrbitSumRealization.invariant_step` to `RootPairing.orthogonalOrbitSumRealization`.
+realization therefore yields the step; for instance, apply
+`RootPairing.OrbitSumRealization.invariant_step` to the general fold
+`RootPairing.orbitSumRealization`.
 
 The roots of `P` need not span. Over a linearly ordered field, the weights may have central
 components outside the root span: projecting them to the root span along the common kernel of the
