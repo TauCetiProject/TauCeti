@@ -113,7 +113,8 @@ integrals such as Carlson's elliptic integrals along `(0, ∞)`.
 * `Complex.cpow_neg_mul_div_ofReal_cpow_add` -- cancel a principal power against a shifted
   power scaled by a nonnegative real, including at zero when the shift is nonzero.
 * `Complex.normSq_rpow` -- `normSq z ^ σ = ‖z‖ ^ (2 σ)`.
-* `Complex.mul_cpow_sub_one` -- `x * x ^ (s - 1) = x ^ s` for `x ≠ 0`.
+* `Complex.mul_cpow_sub_one` -- `x * x ^ (s - 1) = x ^ s` for `x ≠ 0`;
+  `Complex.cpow_mul_cpow_mul_cpow_eq_mul_cpow_sub_one` -- the same for a product of three powers.
 * `Complex.exp_log_add_mul` -- split an exponential at a principal logarithm.
 * `Complex.I_cpow`, `Complex.neg_I_cpow` -- the principal powers `i ^ s = e^{s π i / 2}` and
   `(-i) ^ s = e^{-s π i / 2}`.
@@ -750,6 +751,14 @@ theorem normSq_rpow (z : ℂ) (σ : ℝ) : normSq z ^ σ = ‖z‖ ^ (2 * σ) :=
 `x * x ^ (s - 1) = x ^ s`. -/
 theorem mul_cpow_sub_one {x : ℂ} (hx : x ≠ 0) (s : ℂ) : x * x ^ (s - 1) = x ^ s := by
   rw [cpow_sub _ _ hx, cpow_one, mul_div_cancel₀ _ hx]
+
+/-- A product of three principal powers of nonzero bases splits off the product of the bases:
+`x ^ γ y ^ δ z ^ ε = x ^ (γ - 1) y ^ (δ - 1) z ^ (ε - 1) (x y z)`. -/
+theorem cpow_mul_cpow_mul_cpow_eq_mul_cpow_sub_one {x y z : ℂ} (hx : x ≠ 0) (hy : y ≠ 0)
+    (hz : z ≠ 0) (γ δ ε : ℂ) :
+    x ^ γ * y ^ δ * z ^ ε = x ^ (γ - 1) * y ^ (δ - 1) * z ^ (ε - 1) * (x * y * z) := by
+  rw [← mul_cpow_sub_one hx γ, ← mul_cpow_sub_one hy δ, ← mul_cpow_sub_one hz ε]
+  ring
 
 /-- For `t > 0` and every complex `w`, `t (t²)^w = t^{2w+1}`. -/
 theorem ofReal_mul_ofReal_sq_cpow {t : ℝ} (ht : 0 < t) (w : ℂ) :

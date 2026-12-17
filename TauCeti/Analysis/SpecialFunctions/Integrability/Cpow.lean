@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
+import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
@@ -13,7 +14,8 @@ import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 The weight `(1 - t) ^ s` is integrable up to one when `-1 < s.re`. On a positive interval
 `[ρ, 1]`, multiplying by an arbitrary complex power of `t` and a continuous kernel preserves
-integrability.
+integrability. On `[0, 1]` itself, the beta integrand `t ^ (a - 1) (1 - t) ^ (b - 1)` with
+`Re a > 0` and `Re b > 0` times a continuous function is integrable.
 
 A continuous multiplier times a principal power of a continuous nonvanishing base is
 integrable on a compact interval, including when the base crosses the branch cut.
@@ -43,6 +45,13 @@ theorem intervalIntegrable_ofReal_cpow_mul_one_sub_cpow_mul {p s : ℂ} {K : ℝ
         (ofReal_mem_slitPlane.mpr ((lt_min hρ zero_lt_one).trans_le ht.1))
   simpa only [Pi.mul_apply, mul_left_comm, mul_comm, mul_assoc] using
     (intervalIntegrable_one_sub_ofReal_cpow hs ρ).mul_continuousOn (hpow.mul hK)
+
+/-- For `Re a > 0` and `Re b > 0`, the beta integrand `t ^ (a - 1) (1 - t) ^ (b - 1)` times a
+function `g` continuous on `[0, 1]` is integrable on `[0, 1]`. -/
+theorem intervalIntegrable_zero_one_ofReal_cpow_mul_one_sub_cpow_mul {a b : ℂ} (ha : 0 < a.re)
+    (hb : 0 < b.re) {g : ℝ → ℂ} (hg : ContinuousOn g (Icc 0 1)) :
+    IntervalIntegrable (fun t : ℝ ↦ (t : ℂ) ^ (a - 1) * (1 - t) ^ (b - 1) * g t) volume 0 1 :=
+  (betaIntegral_convergent ha hb).mul_continuousOn (by rwa [uIcc_of_le zero_le_one])
 
 /-- On a compact interval, a continuous multiplier times a principal power of a continuous
 nonvanishing base is interval-integrable for any locally finite measure. -/

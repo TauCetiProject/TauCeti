@@ -8,9 +8,7 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Complex
 public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.SpecialFunctions.Heun.LocalSolution
-import Mathlib.Analysis.Analytic.Uniqueness
-import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
-import Mathlib.Topology.Algebra.Module.Cardinality
+import TauCeti.Analysis.SpecialFunctions.Integrability.Cpow
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 import TauCeti.Analysis.SpecialFunctions.Pow.Deriv
 
@@ -39,12 +37,9 @@ analytic at `1`, the Heun functions relative to `{0, 1}`.
 
 ## Main results
 
-* `TauCeti.isHeunSolutionOn_iff_eq_mul`: Heun's equation in the form `D w = q w`.
 * `TauCeti.hasDerivAt_heunWeight_mul_wronskian`: the Lagrange identity.
 * `TauCeti.integral_heunWeight_mul_mul_eq_zero`: solutions analytic on `[0, 1]` with distinct
   accessory parameters are orthogonal.
-* `TauCeti.IsHeunSolutionOn.of_analyticOnNhd`: the analytic continuation of a solution is a
-  solution.
 * `TauCeti.IsHeunEigenvalue01.exists_isHeunSolutionOn`: the continuation of the local solution
   solves Heun's equation.
 * `TauCeti.heun_orthogonal_Icc`: Heun functions relative to `{0, 1}` with distinct eigenvalues are
@@ -78,56 +73,6 @@ variable {a q q' α β γ δ : ℂ}
 
 /-! ### The Lagrange identity -/
 
-/-- Off the points `0`, `1` and `a`, Heun's equation is the eigenvalue equation `D w = q w` of the
-operator
-`D w = z (z - 1) (z - a) w'' + (γ (z - 1) (z - a) + δ z (z - a) + ε z (z - 1)) w' + αβ z w`
-(DLMF 31.10.4). -/
-theorem isHeunSolutionOn_iff_eq_mul {w : ℂ → ℂ} {U : Set ℂ} (hU : U ⊆ {0, 1, a}ᶜ) :
-    IsHeunSolutionOn a q α β γ δ w U ↔ DifferentiableOn ℂ w U ∧ ∀ z ∈ U,
-      z * (z - 1) * (z - a) * deriv (deriv w) z +
-        (γ * (z - 1) * (z - a) + δ * z * (z - a) + heunEps α β γ δ * z * (z - 1)) * deriv w z +
-        α * β * z * w z = q * w z := by
-  rw [isHeunSolutionOn_iff]
-  refine and_congr_right fun _ ↦ forall₂_congr fun z hz ↦ ?_
-  have h := hU hz
-  simp only [mem_compl_iff, mem_insert_iff, mem_singleton_iff, not_or] at h
-  have h1 : z - 1 ≠ 0 := sub_ne_zero.mpr h.2.1
-  have ha : z - a ≠ 0 := sub_ne_zero.mpr h.2.2
-  have h0 := h.1
-  rw [← mul_right_inj' (mul_ne_zero (mul_ne_zero h0 h1) ha), mul_zero, ← sub_eq_zero (a := _ + _)]
-  refine Eq.congr_left ?_
-  field_simp
-  ring
-
-/-- With `p(t) = t ^ γ (1 - t) ^ δ (a - t) ^ ε` and
-`ρ(t) = t ^ (γ - 1) (1 - t) ^ (δ - 1) (a - t) ^ (ε - 1)`, one has `p(t) = ρ(t) t (1 - t) (a - t)`
-for real `t` different from `0`, `1` and `a`. -/
-private theorem heunWeight_eq {t : ℝ} (h0 : t ≠ 0) (h1 : t ≠ 1) (hat : a ≠ t) (ε : ℂ) :
-    (t : ℂ) ^ γ * (1 - t) ^ δ * (a - t) ^ ε =
-      (t : ℂ) ^ (γ - 1) * (1 - t) ^ (δ - 1) * (a - t) ^ (ε - 1) * (t * (1 - t) * (a - t)) := by
-  rw [← mul_cpow_sub_one (ofReal_ne_zero.mpr h0) γ,
-    ← mul_cpow_sub_one (sub_ne_zero.mpr (by exact_mod_cast h1.symm : (1 : ℂ) ≠ t)) δ,
-    ← mul_cpow_sub_one (sub_ne_zero.mpr hat) ε]
-  ring
-
-/-- The derivative of `p(t) = t ^ γ (1 - t) ^ δ (a - t) ^ ε` at a real `t` different from `0`, `1`
-and `a` is `ρ(t) (γ (t - 1) (t - a) + δ t (t - a) + ε t (t - 1))`, where
-`ρ(t) = t ^ (γ - 1) (1 - t) ^ (δ - 1) (a - t) ^ (ε - 1)`. -/
-private theorem hasDerivAt_heunWeight {t : ℝ} (h0 : t ≠ 0) (h1 : t ≠ 1) (hat : a ≠ t) (ε : ℂ) :
-    HasDerivAt (fun x : ℝ ↦ (x : ℂ) ^ γ * (1 - x) ^ δ * (a - x) ^ ε)
-      ((t : ℂ) ^ (γ - 1) * (1 - t) ^ (δ - 1) * (a - t) ^ (ε - 1) *
-        (γ * (t - 1) * (t - a) + δ * t * (t - a) + ε * t * (t - 1))) t := by
-  have h1' : (1 : ℂ) ≠ t := by exact_mod_cast h1.symm
-  have hγ : HasDerivAt (fun x : ℝ ↦ (x : ℂ) ^ γ) (γ * (t : ℂ) ^ (γ - 1)) t := by
-    rcases eq_or_ne γ 0 with rfl | hγ
-    · simpa using hasDerivAt_const t (1 : ℂ)
-    · exact hasDerivAt_ofReal_cpow_const h0 hγ
-  refine ((hγ.fun_mul (hasDerivAt_const_sub_ofReal_cpow_const h1' δ)).fun_mul
-    (hasDerivAt_const_sub_ofReal_cpow_const hat ε)).congr_deriv ?_
-  rw [← mul_cpow_sub_one (ofReal_ne_zero.mpr h0) γ,
-    ← mul_cpow_sub_one (sub_ne_zero.mpr h1') δ, ← mul_cpow_sub_one (sub_ne_zero.mpr hat) ε]
-  ring
-
 /-- **The Lagrange identity** for Heun's equation. Let
 `D w = t (t - 1) (t - a) w'' + (γ (t - 1) (t - a) + δ t (t - a) + ε t (t - 1)) w' + αβ t w`,
 `p(t) = t ^ γ (1 - t) ^ δ (a - t) ^ ε` and
@@ -147,35 +92,14 @@ theorem hasDerivAt_heunWeight_mul_wronskian {f g f' g' : ℝ → ℂ} {f'' g'' :
           f t * (t * (t - 1) * (t - a) * g'' +
             (γ * (t - 1) * (t - a) + δ * t * (t - a) + heunEps α β γ δ * t * (t - 1)) * g' t +
             α * β * t * g t))) t := by
-  refine ((hasDerivAt_heunWeight h0 h1 hat _).fun_mul
+  have h1' : (1 : ℂ) ≠ t := by exact_mod_cast h1.symm
+  refine ((hasDerivAt_ofReal_cpow_mul_const_sub_cpow_mul_const_sub_cpow h0 h1' hat γ δ _).fun_mul
     ((hg.fun_mul hf').fun_sub (hf.fun_mul hg'))).congr_deriv ?_
-  rw [heunWeight_eq (γ := γ) (δ := δ) h0 h1 hat]
+  rw [cpow_mul_cpow_mul_cpow_eq_mul_cpow_sub_one (ofReal_ne_zero.mpr h0) (sub_ne_zero.mpr h1')
+    (sub_ne_zero.mpr hat) γ δ (heunEps α β γ δ)]
   ring
 
 /-! ### Orthogonality -/
-
-/-- The weight `t ^ γ (1 - t) ^ δ (a - t) ^ ε` is continuous on `[0, 1]` for `Re γ > 0`, `Re δ > 0`
-and `a ∉ [0, 1]`. -/
-private theorem continuousOn_heunWeight (hγ : 0 < γ.re) (hδ : 0 < δ.re)
-    (ha : ∀ t ∈ Icc (0 : ℝ) 1, a ≠ t) (ε : ℂ) :
-    ContinuousOn (fun x : ℝ ↦ (x : ℂ) ^ γ * (1 - x) ^ δ * (a - x) ^ ε) (Icc 0 1) := by
-  have h (s : ℂ) (hs : 0 < s.re) : Continuous fun x : ℝ ↦ (x : ℂ) ^ s :=
-    continuous_ofReal_cpow_const hs
-  refine ((h γ hγ).mul ?_).continuousOn.mul fun t ht ↦
-    (hasDerivAt_const_sub_ofReal_cpow_const (ha t ht) ε).continuousAt.continuousWithinAt
-  simpa [Function.comp_def] using (h δ hδ).comp (continuous_sub_left (1 : ℝ))
-
-/-- The integrand `t ^ (γ - 1) (1 - t) ^ (δ - 1) (a - t) ^ (ε - 1) f(t)` is integrable on `[0, 1]`
-for `f` continuous, `Re γ > 0`, `Re δ > 0` and `a ∉ [0, 1]`. -/
-private theorem intervalIntegrable_heunWeight_mul (hγ : 0 < γ.re) (hδ : 0 < δ.re)
-    (ha : ∀ t ∈ Icc (0 : ℝ) 1, a ≠ t) (ε : ℂ) {f : ℝ → ℂ} (hf : ContinuousOn f (Icc 0 1)) :
-    IntervalIntegrable
-      (fun t : ℝ ↦ (t : ℂ) ^ (γ - 1) * (1 - t) ^ (δ - 1) * (a - t) ^ (ε - 1) * f t) volume 0 1 := by
-  have h : ContinuousOn (fun t : ℝ ↦ (a - t) ^ (ε - 1) * f t) (uIcc 0 1) := by
-    rw [uIcc_of_le zero_le_one]
-    exact ContinuousOn.mul (fun t ht ↦ (hasDerivAt_const_sub_ofReal_cpow_const (ha t ht)
-      (ε - 1)).continuousAt.continuousWithinAt) hf
-  simpa only [mul_assoc] using (betaIntegral_convergent hγ hδ).mul_continuousOn h
 
 /-- **Orthogonality of solutions analytic on `[0, 1]`.** Let `Re γ > 0`, `Re δ > 0` and
 `a ∉ [0, 1]`, and let `f` and `g` be analytic on a neighbourhood of `[0, 1]` and solve Heun's
@@ -201,7 +125,8 @@ theorem integral_heunWeight_mul_mul_eq_zero (hγ : 0 < γ.re) (hδ : 0 < δ.re)
   -- `P = p (g f' - f g')` vanishes at `0` and at `1` and has the derivative `(q - q') ρ f g`.
   set P : ℝ → ℂ := fun x ↦ (x : ℂ) ^ γ * (1 - x) ^ δ * (a - x) ^ heunEps α β γ δ *
     (g x * deriv f x - f x * deriv g x)
-  have hP : ContinuousOn P (Icc 0 1) := (continuousOn_heunWeight hγ hδ ha _).mul
+  have hP : ContinuousOn P (Icc 0 1) :=
+    (continuousOn_ofReal_cpow_mul_one_sub_cpow_mul_const_sub_cpow hγ hδ ha _).mul
     (((hcont hga).mul (hcont fun t ht ↦ (hfa t ht).deriv)).sub
       ((hcont hfa).mul (hcont fun t ht ↦ (hga t ht).deriv)))
   have hderiv (t : ℝ) (ht : t ∈ Ioo 0 1) : HasDerivAt P ((q - q') * ((t : ℂ) ^ (γ - 1) *
@@ -214,8 +139,13 @@ theorem integral_heunWeight_mul_mul_eq_zero (hγ : 0 < γ.re) (hδ : 0 < δ.re)
       (hga t ht').deriv.differentiableAt.hasDerivAt.comp_ofReal).congr_deriv ?_
     rw [hf.2 t (mem_image_of_mem _ ht), hg.2 t (mem_image_of_mem _ ht)]
     ring
+  -- The factor `(a - t) ^ (ε - 1)` is continuous on `[0, 1]`, so `ρ f g` is integrable there.
+  have hρ : ContinuousOn (fun t : ℝ ↦ (a - t) ^ (heunEps α β γ δ - 1) * (f t * g t)) (Icc 0 1) :=
+    .mul (fun t ht ↦ (continuousAt_const_sub_ofReal_cpow_const (ha t ht) _).continuousWithinAt)
+      ((hcont hfa).mul (hcont hga))
   have hint := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le zero_le_one hP hderiv
-    ((intervalIntegrable_heunWeight_mul hγ hδ ha _ ((hcont hfa).mul (hcont hga))).const_mul _)
+    (by simpa only [mul_assoc] using
+      (intervalIntegrable_zero_one_ofReal_cpow_mul_one_sub_cpow_mul hγ hδ hρ).const_mul (q - q'))
   have hne0 {s : ℂ} (hs : 0 < s.re) : s ≠ 0 := by
     rintro rfl
     simp at hs
@@ -244,31 +174,6 @@ theorem isHeunEigenvalue01_iff : IsHeunEigenvalue01 a α β γ δ q ↔ ∃ f : 
 theorem isHeunEigenvalue01_of_norm_le_one (ha : ‖a‖ ≤ 1) : IsHeunEigenvalue01 a α β γ δ q :=
   isHeunEigenvalue01_iff.mpr
     ⟨heunLocal a q α β γ δ, min_eq_right ha ▸ analyticOnNhd_heunLocal, fun _ _ ↦ rfl⟩
-
-/-- A function that is analytic on a preconnected open set `U` and solves Heun's equation on a
-nonempty open subset `V ⊆ U` solves it on `U` without the singular points `0`, `1` and `a`. -/
-theorem IsHeunSolutionOn.of_analyticOnNhd {w : ℂ → ℂ} {U V : Set ℂ}
-    (h : IsHeunSolutionOn a q α β γ δ w V) (hU : IsPreconnected U) (hw : AnalyticOnNhd ℂ w U)
-    (hV : IsOpen V) (hVU : V ⊆ U) (hne : V.Nonempty) :
-    IsHeunSolutionOn a q α β γ δ w (U \ {0, 1, a}) := by
-  -- The equation, cleared of denominators, is the vanishing of a function analytic on `U`.
-  set E : ℂ → ℂ := fun z ↦ z * (z - 1) * (z - a) * deriv (deriv w) z +
-    (γ * (z - 1) * (z - a) + δ * z * (z - a) + heunEps α β γ δ * z * (z - 1)) * deriv w z +
-    α * β * z * w z - q * w z
-  have hE : AnalyticOnNhd ℂ E U := fun z hz ↦ by
-    have h0 := hw z hz
-    have h1 := h0.deriv
-    have _ := h1.deriv
-    fun_prop
-  have hfin : ({0, 1, a} : Set ℂ).Finite := toFinite _
-  obtain ⟨z₀, hz₀V, hz₀⟩ := (hfin.countable.dense_compl ℂ).inter_open_nonempty V hV hne
-  have h₀ : E =ᶠ[𝓝 z₀] 0 := by
-    filter_upwards [(hV.sdiff hfin.isClosed).mem_nhds ⟨hz₀V, hz₀⟩] with z hz
-    exact sub_eq_zero.mpr
-      (((isHeunSolutionOn_iff_eq_mul fun _ ↦ And.right).mp (h.mono sdiff_subset)).2 z hz)
-  have hE0 := hE.eqOn_zero_of_preconnected_of_eventuallyEq_zero hU (hVU hz₀V) h₀
-  exact (isHeunSolutionOn_iff_eq_mul fun _ ↦ And.right).mpr
-    ⟨hw.differentiableOn.mono sdiff_subset, fun z hz ↦ sub_eq_zero.mp (hE0 hz.1)⟩
 
 /-- **Heun functions.** For `γ ∉ {0, -1, -2, …}`, if `q` is an eigenvalue relative to `{0, 1}` then
 the local solution at `0` has an analytic continuation `f` to the disc `‖z‖ < ‖a‖`, which solves
