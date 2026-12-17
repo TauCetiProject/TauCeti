@@ -137,6 +137,16 @@ variable [FiniteDimensional ℝ EG] [IG.Boundaryless] [T2Space G]
   {β : EG →L[ℝ] EG →L[ℝ] EG} (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
   {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1}
 
+omit [T2Space G] [PreconnectedSpace B] [IB.Boundaryless] [FiniteDimensional ℝ EB] in
+/-- Evaluating a parallel section of the adjoint bundle at `x₀` as a section of the adjoint bundle
+(`TauCeti.PrincipalBundle.evalAdTensorialForms`) gives its value as a parallel section
+(`TauCeti.PrincipalBundle.evalKerAdCovariantDeriv`). -/
+theorem evalAdTensorialForms_coe_eq_evalKerAdCovariantDeriv (hA : IsConnectionForm A)
+    (x₀ : ManifoldTotalSpace G P) (ξ : LinearMap.ker (adCovariantDeriv hβ hA)) :
+    evalAdTensorialForms IB IG x₀ (ξ : adTensorialForms G P IB IG 0) =
+      evalKerAdCovariantDeriv hβ hA x₀ ξ :=
+  (evalAdTensorialForms_apply x₀ _).trans (evalKerAdCovariantDeriv_apply hβ hA x₀ ξ).symm
+
 /-- **Every holonomy invariant at `x₀` is the value at `x₀` of a parallel section of the adjoint
 bundle**: the horizontal extension of the map `k ↦ Ad(k⁻¹) v`. -/
 private theorem exists_evalKerAdCovariantDeriv_eq (hA : IsConnectionForm A)
@@ -208,8 +218,9 @@ def kerAdCovariantDerivEquivHolonomyInvariants (hA : IsConnectionForm A)
 theorem kerAdCovariantDerivEquivHolonomyInvariants_apply (hA : IsConnectionForm A)
     (x₀ : ManifoldTotalSpace G P) (ξ : LinearMap.ker (adCovariantDeriv hβ hA)) :
     (hA.kerAdCovariantDerivEquivHolonomyInvariants hβ x₀ ξ : GroupLieAlgebra IG G) =
-      evalKerAdCovariantDeriv hβ hA x₀ ξ :=
-  (rfl)
+      evalKerAdCovariantDeriv hβ hA x₀ ξ := by
+  simp only [kerAdCovariantDerivEquivHolonomyInvariants, LinearEquiv.trans_apply,
+    LinearEquiv.coe_ofEq_apply, LinearEquiv.ofInjective_apply]
 
 /-- **`dim H⁰_A(B; ad P) = dim 𝔤^Hol`**: over a connected finite-dimensional base without
 boundary, the parallel sections of the adjoint bundle form a space of the dimension of the
@@ -228,19 +239,17 @@ theorem map_evalAdTensorialForms_ker_adCovariantDeriv (hA : IsConnectionForm A)
     (x₀ : ManifoldTotalSpace G P) :
     (LinearMap.ker (adCovariantDeriv hβ hA)).map (evalAdTensorialForms IB IG x₀) =
       holonomyInvariants A x₀ := by
-  ext v
-  rw [Submodule.mem_map]
-  constructor
-  · rintro ⟨ξ, hξ, rfl⟩
-    -- Evaluating `ξ` as a section and as a parallel section gives the same vector.
-    have heq : evalAdTensorialForms IB IG x₀ ξ = evalKerAdCovariantDeriv hβ hA x₀ ⟨ξ, hξ⟩ :=
-      (evalAdTensorialForms_apply x₀ ξ).trans (evalKerAdCovariantDeriv_apply hβ hA x₀ ⟨ξ, hξ⟩).symm
-    rw [heq, ← hA.range_evalKerAdCovariantDeriv hβ x₀]
-    exact LinearMap.mem_range_self (evalKerAdCovariantDeriv hβ hA x₀) ⟨ξ, hξ⟩
-  · intro hv
-    obtain ⟨ξ, hξv⟩ := exists_evalKerAdCovariantDeriv_eq hβ hA hv
-    exact ⟨ξ, ξ.property, (evalAdTensorialForms_apply x₀ (ξ : adTensorialForms G P IB IG 0)).trans
-      ((evalKerAdCovariantDeriv_apply hβ hA x₀ ξ).symm.trans hξv)⟩
+  -- The image is the range of evaluation of all sections restricted to the parallel ones, which is
+  -- evaluation of the parallel sections.
+  have h : evalAdTensorialForms IB IG x₀ ∘ₗ (LinearMap.ker (adCovariantDeriv hβ hA)).subtype =
+      evalKerAdCovariantDeriv hβ hA x₀ :=
+    LinearMap.ext (hA.evalAdTensorialForms_coe_eq_evalKerAdCovariantDeriv hβ x₀)
+  have hmap : (LinearMap.ker (adCovariantDeriv hβ hA)).map (evalAdTensorialForms IB IG x₀) =
+      LinearMap.range
+        (evalAdTensorialForms IB IG x₀ ∘ₗ (LinearMap.ker (adCovariantDeriv hβ hA)).subtype) := by
+    rw [LinearMap.range_comp, Submodule.range_subtype]
+  -- `𝔤` is the model space `EG`, so the chain is written with `Eq.trans` rather than `calc`.
+  exact hmap.trans ((congrArg LinearMap.range h).trans (hA.range_evalKerAdCovariantDeriv hβ x₀))
 
 end IsConnectionForm
 

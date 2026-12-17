@@ -34,8 +34,9 @@ under parallel transport along every `C²` path
 equivariant for a right action `φ` of `G` on `F`, `c (k h) = φ h (c k)`, then so is `s`:
 `s(y · h) = φ h (s y)` (`TauCeti.PrincipalBundle.IsConnectionForm.horizontalExtension_op_smul`).
 
-Over a finite-dimensional base without boundary, `s` is as smooth as `c`
-(`TauCeti.PrincipalBundle.IsConnectionForm.contMDiff_horizontalExtension`): near any point `y₀`,
+Over a finite-dimensional base without boundary, `s` is `C^n` whenever `c` is, for every `n ≤ ∞`
+(`TauCeti.PrincipalBundle.IsConnectionForm.contMDiff_horizontalExtension`); it need not be analytic
+when `c` is, since the connection need not be. Near any point `y₀`,
 transporting `y₀` along smooth paths gives a local section `σ`, smooth at the base point of `y₀`
 (`TauCeti.PrincipalBundle.IsConnectionForm.exists_contMDiffAt_section_eq_horizontalLift`), and
 writing `y = σ(π y) · h(y)` with `h` smooth gives `s(y) = c(k₀ h(y))` for `y₀ = z₀ · k₀`. Being
@@ -182,6 +183,26 @@ private theorem horizontalExtension_eq_of_rest (hA : IsConnectionForm A)
   rw [hdef, show k' = hol * k by rw [hhol, inv_mul_cancel_right]]
   exact hc hol (mem_holonomySet.2 ⟨δ, 0, 1, hδ, hδ0, hδ1, rfl⟩) k
 
+omit [PreconnectedSpace B] in
+/-- Transport along a `C²` path `γ` from time `s` to time `t` is transport from time `0` to time
+`1` along a `C²` path resting at `γ s` before time `0` and at `γ t` after time `1`: the
+reparametrization of `γ` by a smooth transition from `s` to `t`. -/
+private theorem exists_rest_horizontalLift_eq (hA : IsConnectionForm A) {γ : ℝ → B}
+    (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {y : ManifoldTotalSpace G P} {s : ℝ} (hy : proj G P y = γ s)
+    (t : ℝ) :
+    ∃ γ' : ℝ → B, ContMDiff 𝓘(ℝ, ℝ) IB 2 γ' ∧ (∀ τ ≤ 0, γ' τ = γ s) ∧
+      (∀ τ, 1 ≤ τ → γ' τ = γ t) ∧ horizontalLift A γ' 0 y 1 = horizontalLift A γ s y t := by
+  set φ : ℝ → ℝ := fun τ ↦ s + Real.smoothTransition τ * (t - s)
+  have hφ : ContDiff ℝ 2 φ :=
+    contDiff_const.add (Real.smoothTransition.contDiff.mul contDiff_const)
+  have hφ0 : φ 0 = s := by simp [φ]
+  have hφ1 : φ 1 = t := by simp [φ]
+  have hy' : proj G P y = γ (φ 0) := by rw [hφ0]; exact hy
+  refine ⟨γ ∘ φ, hγ.comp (contMDiff_iff_contDiff.2 hφ),
+    fun τ hτ ↦ by simp [φ, Real.smoothTransition.zero_of_nonpos hτ],
+    fun τ hτ ↦ by simp [φ, Real.smoothTransition.one_of_one_le hτ], ?_⟩
+  rw [hA.horizontalLift_comp hγ hφ hy' (s := 0), comp_apply, hφ0, hφ1]
+
 /-- **The horizontal extension does not depend on the path.** Let `c` be invariant under left
 multiplication by the based holonomies of `A` at `x₀`. If `y = z · k`, where `z` is the transport of
 `x₀` along any `C²` path `γ` from a time `s`, where `γ` is at the base point of `x₀`, to a time `t`,
@@ -193,18 +214,9 @@ theorem horizontalExtension_eq (hA : IsConnectionForm A)
     (hs : γ s = proj G P x₀) (ht : γ t = proj G P y) {k : G}
     (hk : op k • horizontalLift A γ s x₀ t = y) :
     horizontalExtension A x₀ c y = c k := by
-  -- Reparametrize `γ` by a smooth transition from time `s` to time `t`, resting at both ends.
-  set φ : ℝ → ℝ := fun τ ↦ s + Real.smoothTransition τ * (t - s)
-  have hφ : ContDiff ℝ 2 φ :=
-    contDiff_const.add (Real.smoothTransition.contDiff.mul contDiff_const)
-  have hφ0 : φ 0 = s := by simp [φ]
-  have hφ1 : φ 1 = t := by simp [φ]
-  have hx₀ : proj G P x₀ = γ (φ 0) := by rw [hφ0, hs]
-  have hcomp := hA.horizontalLift_comp hγ hφ hx₀ (s := 0)
-  refine horizontalExtension_eq_of_rest hA hc (hγ.comp (contMDiff_iff_contDiff.2 hφ))
-    (fun τ hτ ↦ by simp [φ, Real.smoothTransition.zero_of_nonpos hτ, hs])
-    (fun τ hτ ↦ by simp [φ, Real.smoothTransition.one_of_one_le hτ, ht]) ?_
-  rwa [hcomp, comp_apply, hφ0, hφ1]
+  obtain ⟨γ', hγ', h₀, h₁, hlift⟩ := exists_rest_horizontalLift_eq hA hγ hs.symm t
+  exact horizontalExtension_eq_of_rest hA hc hγ' (fun τ hτ ↦ (h₀ τ hτ).trans hs)
+    (fun τ hτ ↦ (h₁ τ hτ).trans ht) (hlift ▸ hk)
 
 variable (hA : IsConnectionForm A) (hc : ∀ h ∈ holonomySet A x₀, ∀ k, c (h * k) = c k)
 
@@ -284,30 +296,23 @@ between any two times. -/
 theorem horizontalExtension_horizontalLift {y : ManifoldTotalSpace G P} {γ : ℝ → B}
     (hγ : ContMDiff 𝓘(ℝ, ℝ) IB 2 γ) {s : ℝ} (hy : proj G P y = γ s) (t : ℝ) :
     horizontalExtension A x₀ c (horizontalLift A γ s y t) = horizontalExtension A x₀ c y := by
-  -- Reparametrize `γ` by a smooth transition from time `s` to time `t`, resting at both ends.
-  set φ : ℝ → ℝ := fun τ ↦ s + Real.smoothTransition τ * (t - s)
-  have hφ : ContDiff ℝ 2 φ :=
-    contDiff_const.add (Real.smoothTransition.contDiff.mul contDiff_const)
-  have hφ0 : φ 0 = s := by simp [φ]
-  have hφ1 : φ 1 = t := by simp [φ]
-  have hy' : proj G P y = γ (φ 0) := by rw [hφ0]; exact hy
-  have hcomp := hA.horizontalLift_comp hγ hφ hy' (s := 0)
-  have h := horizontalExtension_horizontalLift_of_rest hA hc (y := y)
-    (hγ.comp (contMDiff_iff_contDiff.2 hφ))
-    (fun τ hτ ↦ by simp [φ, Real.smoothTransition.zero_of_nonpos hτ, hy]) (b := γ t)
-    (fun τ hτ ↦ by simp [φ, Real.smoothTransition.one_of_one_le hτ])
-  rwa [hcomp, comp_apply, hφ0, hφ1] at h
+  obtain ⟨γ', hγ', h₀, h₁, hlift⟩ := exists_rest_horizontalLift_eq hA hγ hy t
+  rw [← hlift]
+  exact horizontalExtension_horizontalLift_of_rest hA hc hγ' (fun τ hτ ↦ (h₀ τ hτ).trans hy.symm) h₁
 
 variable [IB.Boundaryless] [FiniteDimensional ℝ EB]
   {EF : Type*} [NormedAddCommGroup EF] [NormedSpace ℝ EF]
   {HF : Type*} [TopologicalSpace HF] {IF : ModelWithCorners ℝ EF HF}
   [TopologicalSpace F] [ChartedSpace HF F]
 
-/-- **The horizontal extension is as smooth as `c`**, up to `C^∞`. Near `y₀`, write
-`y = σ(π y) · h(y)` for a local section `σ` through transport of `y₀` along smooth paths and a
-smooth `h`; then `s(y) = s(y₀ · h(y)) = c(k₀ h(y))` for an element `k₀` with `y₀ = z₀ · k₀`. -/
+/-- **The horizontal extension of a `C^n` map is `C^n`**, for every `n ≤ ∞`: if `c` is `C^n` and
+invariant under left multiplication by the based holonomies of `A` at `x₀`, then its horizontal
+extension is `C^n` on the total space. -/
 theorem contMDiff_horizontalExtension {n : ℕ∞ω} (hn : n ≤ ∞) (hcn : ContMDiff IG IF n c) :
     ContMDiff (IB.prod IG) IF n (horizontalExtension A x₀ c) := by
+  -- Near `y₀`, write `y = σ(π y) · h(y)` for a local section `σ` through transport of `y₀` along
+  -- smooth paths and a smooth `h`; then `s(y) = s(y₀ · h(y)) = c(k₀ h(y))` for an element `k₀`
+  -- with `y₀ = z₀ · k₀`.
   intro y₀
   obtain ⟨σ, hσ, hev⟩ := hA.exists_contMDiffAt_section_eq_horizontalLift y₀
   obtain ⟨k₀, hk₀⟩ := exists_horizontalExtension_op_smul_eq hA hc y₀
