@@ -9,6 +9,7 @@ public import TauCeti.Geometry.Manifold.Diffeomorph.ChartLinear
 public import TauCeti.Geometry.Manifold.RegularValue.Scalar.Sublevel.Basic
 
 import TauCeti.Geometry.Manifold.RegularValue.Level.Components
+import TauCeti.Topology.ConnectedComponents
 
 /-!
 # The boundary of a regular sublevel is the regular level
