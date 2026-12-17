@@ -252,7 +252,7 @@ def supportedCechCohomologyPullback (S : Closeds Y) :
 
 /-- Pullback of Čech cohomology with supports in `S` is the pullback of Čech cohomology along the
 pullback of supported sections `Γ_S P ⟶ f_* Γ_{f⁻¹(S)} Q`. -/
-theorem supportedCechCohomologyPullback_eq (S : Closeds Y) :
+theorem supportedCechCohomologyPullback_def (S : Closeds Y) :
     supportedCechCohomologyPullback f n α S =
       cechCohomologyPullback (P := (supportedSections A S).obj P)
         (Q := (supportedSections A (S.preimage f.hom.continuous)).obj Q) f n
@@ -267,7 +267,7 @@ theorem supportedCechCohomology_map_app_comp_supportedCechCohomologyPullback {S 
       supportedCechCohomologyPullback f n α S ≫
         ((supportedCechCohomology X A n).map (homOfLE fun _ hx ↦ leOfHom h hx :
           S.preimage f.hom.continuous ⟶ S'.preimage f.hom.continuous)).app Q := by
-  rw [supportedCechCohomologyPullback_eq, supportedCechCohomologyPullback_eq]
+  rw [supportedCechCohomologyPullback_def, supportedCechCohomologyPullback_def]
   exact cechCohomologyPullback_naturality f n (supportedSectionsPullback f α S)
     (supportedSectionsPullback f α S') ((supportedSectionsMap A (leOfHom h)).app P)
     ((supportedSectionsMap A (show S.preimage f.hom.continuous ≤ S'.preimage f.hom.continuous
@@ -282,7 +282,7 @@ theorem supportedCechCohomologyPullback_naturality {P' : Y.Presheaf A} {Q' : X.P
     ((supportedCechCohomology Y A n).obj S).map β ≫ supportedCechCohomologyPullback f n α' S =
       supportedCechCohomologyPullback f n α S ≫
         ((supportedCechCohomology X A n).obj (S.preimage f.hom.continuous)).map γ := by
-  rw [supportedCechCohomologyPullback_eq, supportedCechCohomologyPullback_eq]
+  rw [supportedCechCohomologyPullback_def, supportedCechCohomologyPullback_def]
   exact cechCohomologyPullback_naturality f n (supportedSectionsPullback f α S)
     (supportedSectionsPullback f α' S) ((supportedSections A S).map β)
     ((supportedSections A (S.preimage f.hom.continuous)).map γ)
@@ -295,7 +295,7 @@ theorem supportedCechCohomologyPullback_comp_supportedCechCohomologyToCech_app_a
     supportedCechCohomologyPullback f n α S ≫
         ((supportedCechCohomologyToCech X A n).app (S.preimage f.hom.continuous)).app Q =
       ((supportedCechCohomologyToCech Y A n).app S).app P ≫ cechCohomologyPullback f n α := by
-  rw [supportedCechCohomologyPullback_eq]
+  rw [supportedCechCohomologyPullback_def]
   exact (cechCohomologyPullback_naturality f n (supportedSectionsPullback f α S) α
     ((supportedSectionsι A S).app P) ((supportedSectionsι A (S.preimage f.hom.continuous)).app Q)
     (supportedSectionsPullback_comp_pushforward_map_supportedSectionsι_app f α S).symm).symm
@@ -307,7 +307,7 @@ closed `S ⊆ Y` the pullback `Hⁿ_S(Y; P) ⟶ Hⁿ_{f⁻¹(S)}(X; Q)` is an is
 theorem isIso_supportedCechCohomologyPullback_of_isClosedMap_of_finite_fibers [IsIso α]
     (hQ : Q.IsSheaf) [T2Space X] (hf : IsClosedMap f) (hfin : ∀ y, (f ⁻¹' {y}).Finite)
     (S : Closeds Y) : IsIso (supportedCechCohomologyPullback f n α S) := by
-  rw [supportedCechCohomologyPullback_eq]
+  rw [supportedCechCohomologyPullback_def]
   exact isIso_cechCohomologyPullback_of_isClosedMap_of_finite_fibers n _
     (isSheaf_supportedSections_obj hQ _) hf hfin
 
