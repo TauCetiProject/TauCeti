@@ -87,11 +87,12 @@ variable {R M : Type*} [CommRing R] [Invertible (2 : R)] [AddCommGroup M] [Modul
 /-- The stabilizer in `SO(Q)` of the isotropic flag `⟨e₁⟩ ⊂ ⟨e₁, e₂⟩ ⊂ ⋯ ⊂ ⟨e₁, …, e_ℓ⟩` of a
 Bessel datum: the complete-flag parabolic subgroup. -/
 noncomputable def flagStabilizer : Subgroup (specialOrthogonalGroup Q) :=
-  ⨅ j, MulAction.stabilizer (specialOrthogonalGroup Q) (D.flag j)
+  ⨅ j, MulAction.stabilizer (specialOrthogonalGroup Q) (spanFlag R D.e j)
 
 @[simp]
 theorem mem_flagStabilizer_iff {g : specialOrthogonalGroup Q} :
-    g ∈ D.flagStabilizer ↔ ∀ j, (D.flag j).map (g : M ≃ₗ[R] M).toLinearMap = D.flag j := by
+    g ∈ D.flagStabilizer ↔
+      ∀ j, (spanFlag R D.e j).map (g : M ≃ₗ[R] M).toLinearMap = spanFlag R D.e j := by
   -- The pointwise action of `g` on submodules is `Submodule.map` along `g`.
   have hg : DistribSMul.toLinearMap R M (g : M ≃ₗ[R] M) = (g : M ≃ₗ[R] M).toLinearMap :=
     LinearMap.ext fun x ↦ by
@@ -247,12 +248,12 @@ theorem leviSubgroup_le_flagStabilizer : D.leviSubgroup ≤ D.flagStabilizer := 
   | zero => simp
   | succ j ih =>
     by_cases hj : j < ℓ
-    · have hsucc := D.flag_succ ⟨j, hj⟩
+    · have hsucc := spanFlag_succ (R := R) (x := D.e) ⟨j, hj⟩
       rw [Fin.val_mk] at hsucc
       rw [hsucc]
       simp [Submodule.map_sup, ih, Submodule.map_span, D.apply_e_eq_leviUnits_smul ⟨g, hg⟩,
         Submodule.span_singleton_smul_eq (Units.isUnit _)]
-    · rwa [D.flag_of_le (Nat.le_succ_of_le (not_lt.mp hj)), ← D.flag_of_le (not_lt.mp hj)]
+    · rwa [spanFlag_of_le (Nat.le_succ_of_le (not_lt.mp hj)), ← spanFlag_of_le (not_lt.mp hj)]
 
 /-! ### The split torus of the Levi subgroup -/
 
