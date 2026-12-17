@@ -105,8 +105,8 @@ lemma sq_deSitterRate {σ Λ c : ℝ} (hΛ : 0 ≤ Λ) (hσ : σ = 1 ∨ σ = -1
   rcases hσ with rfl | rfl <;> linear_combination c ^ 2 * hs
 
 /-- De Sitter scale factor solves the 1st Friedmann equation
-with `ρ = 0`, `k = 0`, `Λ > 0`. -/
-lemma deSitterScaleFactor_firstOrderFriedmann {a₀ σ Λ G c : ℝ} (hΛ : 0 < Λ)
+with `ρ = 0`, `k = 0`, `Λ ≥ 0`. -/
+lemma deSitterScaleFactor_firstOrderFriedmann {a₀ σ Λ G c : ℝ} (hΛ : 0 ≤ Λ)
     (ha₀ : a₀ ≠ 0) (hσ : σ = 1 ∨ σ = -1) (t : ℝ) :
     FirstOrderFriedmann (deSitterScaleFactor a₀ σ Λ c) (fun _ => 0) 0 Λ G c t := by
   unfold FirstOrderFriedmann
@@ -115,12 +115,12 @@ lemma deSitterScaleFactor_firstOrderFriedmann {a₀ σ Λ G c : ℝ} (hΛ : 0 < 
   have he := Real.exp_ne_zero (σ * √(Λ / 3) * c * t)
   rw [show a₀ * (σ * √(Λ / 3) * c) * Real.exp (σ * √(Λ / 3) * c * t) /
       (a₀ * Real.exp (σ * √(Λ / 3) * c * t)) = σ * √(Λ / 3) * c by field_simp,
-    sq_deSitterRate hΛ.le hσ]
+    sq_deSitterRate hΛ hσ]
   ring
 
 /-- De Sitter scale factor solves the 2nd Friedmann equation
-with `ρ = 0`, `p = 0`, `Λ > 0`. -/
-lemma deSitterScaleFactor_secondOrderFriedmann {a₀ σ Λ G c : ℝ} (hΛ : 0 < Λ)
+with `ρ = 0`, `p = 0`, `Λ ≥ 0`. -/
+lemma deSitterScaleFactor_secondOrderFriedmann {a₀ σ Λ G c : ℝ} (hΛ : 0 ≤ Λ)
     (ha₀ : a₀ ≠ 0) (hσ : σ = 1 ∨ σ = -1) (t : ℝ) :
     SecondOrderFriedmann (deSitterScaleFactor a₀ σ Λ c) (fun _ => 0) (fun _ => 0) Λ G c t := by
   unfold SecondOrderFriedmann
@@ -130,7 +130,7 @@ lemma deSitterScaleFactor_secondOrderFriedmann {a₀ σ Λ G c : ℝ} (hΛ : 0 <
   rw [show a₀ * (σ * √(Λ / 3) * c) * (σ * √(Λ / 3) * c) *
       Real.exp (σ * √(Λ / 3) * c * t) / (a₀ * Real.exp (σ * √(Λ / 3) * c * t))
       = (σ * √(Λ / 3) * c) ^ 2 by field_simp,
-    sq_deSitterRate hΛ.le hσ]
+    sq_deSitterRate hΛ hσ]
   ring
 
 /-- Hubble parameter `a'(t) / a(t) = logDeriv a t` of the de Sitter solution equals
@@ -150,30 +150,37 @@ noncomputable def deSitterHorizonRadius (Λ : ℝ) : ℝ := √(3 / Λ)
 /-- Area `4 π r²` of the de Sitter cosmological horizon. -/
 noncomputable def deSitterHorizonArea (Λ : ℝ) : ℝ := 4 * Real.pi * deSitterHorizonRadius Λ ^ 2
 
-lemma deSitterHorizonArea_eq {Λ : ℝ} (hΛ : 0 < Λ) : deSitterHorizonArea Λ = 12 * Real.pi / Λ := by
-  rw [deSitterHorizonArea, deSitterHorizonRadius, Real.sq_sqrt (by positivity)]
+lemma deSitterHorizonArea_eq {Λ : ℝ} (hΛ : 0 ≤ Λ) : deSitterHorizonArea Λ = 12 * Real.pi / Λ := by
+  rw [deSitterHorizonArea, deSitterHorizonRadius, Real.sq_sqrt (div_nonneg (by norm_num) hΛ)]
   ring
 
 /-- Horizon radius equals the Hubble radius `c / |H|` for the de Sitter solution. -/
-lemma deSitterHorizonRadius_eq_div_abs_logDeriv {a₀ σ Λ c : ℝ} (hΛ : 0 < Λ) (hc : 0 < c)
+lemma deSitterHorizonRadius_eq_div_abs_logDeriv {a₀ σ Λ c : ℝ} (hc : 0 < c)
     (ha₀ : a₀ ≠ 0) (hσ : σ = 1 ∨ σ = -1) (t : ℝ) :
     deSitterHorizonRadius Λ = c / |logDeriv (deSitterScaleFactor a₀ σ Λ c) t| := by
-  have habs : |σ| = 1 := by rcases hσ with rfl | rfl <;> norm_num
-  have hs : 0 < √(Λ / 3) := Real.sqrt_pos.mpr (by positivity)
-  rw [logDeriv_deSitterScaleFactor ha₀, abs_mul, abs_mul, habs, abs_of_pos hs,
-    abs_of_pos hc, deSitterHorizonRadius, one_mul, div_mul_cancel_right₀ hc.ne',
-    Real.sqrt_div' _ (by norm_num : (0 : ℝ) ≤ 3), Real.sqrt_div' _ hΛ.le, inv_div]
+  rcases le_or_gt Λ 0 with hΛ | hΛ
+  · rw [logDeriv_deSitterScaleFactor ha₀, deSitterHorizonRadius,
+      Real.sqrt_eq_zero_of_nonpos (div_nonpos_of_nonneg_of_nonpos (by norm_num) hΛ),
+      Real.sqrt_eq_zero_of_nonpos (by linarith : Λ / 3 ≤ 0)]
+    simp
+  · have habs : |σ| = 1 := by rcases hσ with rfl | rfl <;> norm_num
+    have hs : 0 < √(Λ / 3) := Real.sqrt_pos.mpr (by positivity)
+    rw [logDeriv_deSitterScaleFactor ha₀, abs_mul, abs_mul, habs, abs_of_pos hs,
+      abs_of_pos hc, deSitterHorizonRadius, one_mul, div_mul_cancel_right₀ hc.ne',
+      Real.sqrt_div' _ (by norm_num : (0 : ℝ) ≤ 3), Real.sqrt_div' _ hΛ.le, inv_div]
 
 /-- Horizon entropy `A / (4 ℓ²)` in Boltzmann units for length scale `ℓ`. -/
 noncomputable def deSitterEntropy (Λ ℓ : ℝ) : ℝ := deSitterHorizonArea Λ / (4 * ℓ ^ 2)
 
-lemma deSitterEntropy_eq {Λ ℓ : ℝ} (hΛ : 0 < Λ) :
+lemma deSitterEntropy_eq {Λ ℓ : ℝ} (hΛ : 0 ≤ Λ) :
     deSitterEntropy Λ ℓ = 3 * Real.pi / (ℓ ^ 2 * Λ) := by
   rw [deSitterEntropy, deSitterHorizonArea_eq hΛ]
   rcases eq_or_ne ℓ 0 with rfl | hℓ
   · simp
-  · field_simp
-    ring
+  · rcases hΛ.eq_or_lt with rfl | hΛ'
+    · simp
+    · field_simp
+      ring
 
 /-- Cosmological constant `3 π / (ℓ² S)` fixed by de Sitter horizon entropy `S`. -/
 noncomputable def entropyCosmologicalConstant (S ℓ : ℝ) : ℝ := 3 * Real.pi / (ℓ ^ 2 * S)
@@ -183,20 +190,29 @@ lemma entropyCosmologicalConstant_pos {S ℓ : ℝ} (hS : 0 < S) (hℓ : ℓ ≠
   unfold entropyCosmologicalConstant
   positivity
 
-lemma deSitterEntropy_entropyCosmologicalConstant {S ℓ : ℝ} (hS : 0 < S) (hℓ : ℓ ≠ 0) :
+lemma deSitterEntropy_entropyCosmologicalConstant {S ℓ : ℝ} (hS : 0 ≤ S) (hℓ : ℓ ≠ 0) :
     deSitterEntropy (entropyCosmologicalConstant S ℓ) ℓ = S := by
-  rw [deSitterEntropy_eq (entropyCosmologicalConstant_pos hS hℓ), entropyCosmologicalConstant]
-  field_simp
+  rcases hS.eq_or_lt with rfl | hS'
+  · simp [entropyCosmologicalConstant, deSitterEntropy, deSitterHorizonArea,
+      deSitterHorizonRadius]
+  · rw [deSitterEntropy_eq (entropyCosmologicalConstant_pos hS' hℓ).le,
+      entropyCosmologicalConstant]
+    field_simp
 
 /-- The Hubble parameter `logDeriv a t` of the entropy-fixed de Sitter horizon obeys
 `H² = π c² / (ℓ² S)`. -/
-lemma sq_logDeriv_entropyCosmologicalConstant {a₀ σ S ℓ c : ℝ} (hS : 0 < S)
-    (hℓ : ℓ ≠ 0) (ha₀ : a₀ ≠ 0) (hσ : σ = 1 ∨ σ = -1) (t : ℝ) :
+lemma sq_logDeriv_entropyCosmologicalConstant {a₀ σ S ℓ c : ℝ} (hS : 0 ≤ S)
+    (ha₀ : a₀ ≠ 0) (hσ : σ = 1 ∨ σ = -1) (t : ℝ) :
     logDeriv (deSitterScaleFactor a₀ σ (entropyCosmologicalConstant S ℓ) c) t ^ 2 =
       Real.pi * c ^ 2 / (ℓ ^ 2 * S) := by
-  rw [logDeriv_deSitterScaleFactor ha₀,
-    sq_deSitterRate (entropyCosmologicalConstant_pos hS hℓ).le hσ, entropyCosmologicalConstant]
-  field_simp
+  rw [logDeriv_deSitterScaleFactor ha₀]
+  rcases hS.eq_or_lt with rfl | hS'
+  · simp [entropyCosmologicalConstant]
+  · rcases eq_or_ne ℓ 0 with rfl | hℓ
+    · simp [entropyCosmologicalConstant]
+    · rw [sq_deSitterRate (entropyCosmologicalConstant_pos hS' hℓ).le hσ,
+        entropyCosmologicalConstant]
+      field_simp
 
 /-- The entropy-fixed cosmological constant is strictly decreasing in `S` on `(0, ∞)`. -/
 lemma entropyCosmologicalConstant_strictAntiOn {ℓ : ℝ} (hℓ : ℓ ≠ 0) :
