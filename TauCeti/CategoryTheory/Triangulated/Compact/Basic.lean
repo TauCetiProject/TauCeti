@@ -59,6 +59,18 @@ universe v v' u u'
 
 namespace TauCeti
 
+/-- A functor preserves all coproducts of shape `Discrete J` once it preserves those that exist:
+a missing coproduct has no colimit cocone to preserve. -/
+private lemma preservesColimitsOfShape_discrete_of_hasCoproduct {S : Type u'} [Category.{v'} S]
+    {D : Type u} [Category.{v} D] {J : Type v} (F : S ⥤ D)
+    (h : ∀ X : J → S, HasCoproduct X → PreservesColimit (Discrete.functor X) F) :
+    PreservesColimitsOfShape (Discrete J) F := by
+  have (X : J → S) : PreservesColimit (Discrete.functor X) F := by
+    by_cases hX : HasCoproduct X
+    · exact h X hX
+    · exact ⟨fun hc ↦ (hX ⟨⟨_, hc⟩⟩).elim⟩
+  exact preservesColimitsOfShape_of_discrete F
+
 section Preadditive
 
 variable {S : Type u'} [Category.{v'} S] {T : Type u} [Category.{v} T] [Preadditive T]
@@ -76,14 +88,10 @@ private lemma preservesColimitsOfShape_of_iso {L L' : T} (e : L ≅ L') (J : Typ
 private lemma preservesColimitsOfShape_of_isZero {L : T} (hL : IsZero L) (J : Type v) :
     PreservesColimitsOfShape (Discrete J) (ι ⋙ preadditiveCoyoneda.obj (op L)) := by
   classical
-  have (X : J → S) :
-      PreservesColimit (Discrete.functor X) (ι ⋙ preadditiveCoyoneda.obj (op L)) := by
-    by_cases hX : HasCoproduct X
-    · rw [AddCommGrpCat.preservesColimit_discreteFunctor_iff_bijective]
-      exact ⟨fun a b _ ↦ DFinsupp.ext fun j ↦ hL.eq_of_src (a j) (b j),
-        fun y ↦ ⟨0, hL.eq_of_src _ y⟩⟩
-    · exact ⟨fun hc ↦ (hX ⟨⟨_, hc⟩⟩).elim⟩
-  exact preservesColimitsOfShape_of_discrete _
+  refine preservesColimitsOfShape_discrete_of_hasCoproduct _ fun X _ ↦ ?_
+  rw [AddCommGrpCat.preservesColimit_discreteFunctor_iff_bijective]
+  exact ⟨fun a b _ ↦ DFinsupp.ext fun j ↦ hL.eq_of_src (a j) (b j),
+    fun y ↦ ⟨0, hL.eq_of_src _ y⟩⟩
 
 variable [HasShift T ℤ]
 
@@ -184,13 +192,9 @@ private lemma preservesColimitsOfShape_obj₃ {t : Triangle T} (ht : t ∈ distT
   have hex {s : Triangle T} (hs : s ∈ distTriang T) (Y : S) :
       Function.Exact ((φ s.mor₂).app Y).hom ((φ s.mor₁).app Y).hom :=
     Triangle.exact_leftComp hs (ι.obj Y)
-  have (X : J → S) :
-      PreservesColimit (Discrete.functor X) (ι ⋙ preadditiveCoyoneda.obj (op t.obj₃)) := by
-    by_cases hX : HasCoproduct X
-    · exact AddCommGrpCat.preservesColimit_discreteFunctor_of_exact X
-        (φ (-t.mor₁⟦(1 : ℤ)⟧')) (φ t.mor₃) (φ t.mor₂) (φ t.mor₁) (hex ht₂) (hex ht₁) (hex ht)
-    · exact ⟨fun hc ↦ (hX ⟨⟨_, hc⟩⟩).elim⟩
-  exact preservesColimitsOfShape_of_discrete _
+  exact preservesColimitsOfShape_discrete_of_hasCoproduct _ fun X _ ↦
+    AddCommGrpCat.preservesColimit_discreteFunctor_of_exact X
+      (φ (-t.mor₁⟦(1 : ℤ)⟧')) (φ t.mor₃) (φ t.mor₂) (φ t.mor₁) (hex ht₂) (hex ht₁) (hex ht)
 
 /-- If the first two vertices of a distinguished triangle lie in `compactAlong ι`, so does the
 third. -/

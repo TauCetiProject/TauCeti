@@ -127,7 +127,14 @@ theorem preservesColimit_preadditiveCoyoneda_obj_iff {J : Type v}
       ((preadditiveCoyoneda.obj (op G)).map (Sigma.ι X j)).hom) = sigmaComparisonAddHom G X :=
     DirectSum.addHom_ext fun j g ↦ by
       rw [DirectSum.toAddMonoid_of]
+      -- Mathlib has no simp lemma for the action of `preadditiveCoyoneda.obj (op G)` on maps; by
+      -- definition it sends `g` to `g ≫ Sigma.ι X j`, which is the summand formula. The source
+      -- `⨁ j, (preadditiveCoyoneda.obj (op G)).obj (X j)` of the left side unfolds to the source
+      -- `⨁ j, (G ⟶ X j)` of the comparison, so the two maps have the same type by definition.
       exact (sigmaComparisonAddHom_of G X j g).symm
+  -- Definitional again: the Hom groups `(preadditiveCoyoneda.obj (op G)).obj (X j)` and
+  -- `(preadditiveCoyoneda.obj (op G)).obj (∐ X)` unfold to `G ⟶ X j` and `G ⟶ ∐ X`, so the
+  -- rewrite by `hcomp` applies to the comparison of the general criterion.
   rw [AddCommGrpCat.preservesColimit_discreteFunctor_iff_bijective, hcomp]
   exact ⟨fun h ↦ h.2, fun h ↦ ⟨sigmaComparisonAddHom_injective G X, h⟩⟩
 

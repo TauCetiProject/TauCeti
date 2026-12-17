@@ -8,8 +8,6 @@ module
 public import TauCeti.Algebra.Homology.ModuleCat.Perfect.Basic
 public import TauCeti.Algebra.Homology.ModuleCat.DerivedCategory.Compact
 
-import Mathlib.Algebra.Category.ModuleCat.Biproducts
-import Mathlib.RingTheory.Finiteness.Cardinality
 import TauCeti.Algebra.Homology.HomotopyCategory.Bounded.Generation
 import TauCeti.CategoryTheory.Triangulated.Compact.Basic
 
@@ -17,16 +15,14 @@ import TauCeti.CategoryTheory.Triangulated.Compact.Basic
 # Perfect complexes of modules are compact
 
 Over a ring `A` in `Type u`, every perfect object of the derived category of `A`-modules, with
-morphisms in `Type u`, is compact for coproducts. A finite projective module is a direct summand
-of a finite free module, so placed in any degree it is a direct summand of a finite coproduct of
-shifts of `A`, which is compact. A bounded complex of finite projective modules is then reached
-by splitting off its top term in distinguished triangles of the bounded homotopy category, and
-compact objects satisfy two out of three in distinguished triangles.
+morphisms in `Type u`, is compact for coproducts. A finite projective module placed in any degree
+is compact (`ModuleCat.isCompactForCoproducts_singleFunctor_obj`). A bounded complex of finite
+projective modules is then reached by splitting off its top term in distinguished triangles of
+the bounded homotopy category, and compact objects satisfy two out of three in distinguished
+triangles.
 
 ## Main results
 
-* `ModuleCat.isCompactForCoproducts_singleFunctor_obj`: a finite projective module placed in any
-  degree is compact.
 * `TauCeti.DerivedDeRham.IsPerfect.isCompactForCoproducts`: a perfect object is compact.
 
 ## References
@@ -40,31 +36,6 @@ public section
 open CategoryTheory Limits DerivedCategory ZeroObject TauCeti
 
 universe u
-
-namespace ModuleCat
-
-variable {A : Type u} [Ring A] [HasDerivedCategory.{u} (ModuleCat.{u} A)]
-
-/-- A finitely generated projective module placed in any degree is compact for coproducts in the
-derived category of modules. -/
-theorem isCompactForCoproducts_singleFunctor_obj (M : ModuleCat.{u} A) [Module.Finite A M]
-    [Module.Projective A M] (n : ℤ) :
-    IsCompactForCoproducts ((singleFunctor (ModuleCat A) n).obj M) := by
-  -- `M` is a direct summand of a finite free module.
-  obtain ⟨k, f, hf⟩ := Module.Finite.exists_fin' A M
-  obtain ⟨s, hs⟩ := Module.projective_lifting_property f LinearMap.id hf
-  let r : Retract M (ModuleCat.of A (Fin k → A)) :=
-    ⟨ModuleCat.ofHom s, ModuleCat.ofHom f, by ext x; exact congr($hs x)⟩
-  -- The finite free module is a finite coproduct of copies of `A`.
-  let e : ModuleCat.of A (Fin k → A) ≅ ⨁ fun _ : Fin k ↦ ModuleCat.of A A :=
-    (ModuleCat.biproductIsoPi fun _ : Fin k ↦ ModuleCat.of A A).symm
-  let F := singleFunctor (ModuleCat A) n
-  refine IsCompactForCoproducts.of_retract (r.map F) (IsCompactForCoproducts.of_iso ?_
-    (F.mapIso e ≪≫ F.mapBiproduct _ ≪≫ biproduct.isoCoproduct _).symm)
-  exact isCompactForCoproducts_sigma_of_finite _ fun _ ↦
-    isCompactForCoproducts_singleFunctor_obj_ring A n
-
-end ModuleCat
 
 namespace TauCeti.DerivedDeRham.IsPerfect
 
