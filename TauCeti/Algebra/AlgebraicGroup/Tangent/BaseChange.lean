@@ -57,6 +57,27 @@ namespace Bialgebra
 
 variable (R S A : Type*) [CommRing R] [CommRing S] [Algebra R S] [CommRing A] [Bialgebra R A]
 
+/-- The augmentation ideal after arbitrary scalar extension is the extension of the original
+augmentation ideal. The counit is split, so scalar flatness is unnecessary. -/
+theorem augmentationIdeal_baseChange :
+    AugmentationIdeal S (S ⊗[R] A) =
+      (AugmentationIdeal R A).map
+        (Algebra.TensorProduct.includeRightRingHom : A →+* S ⊗[R] A) := by
+  rw [AugmentationIdeal, AugmentationIdeal, ← Algebra.TensorProduct.lTensor_ker
+    (_root_.Bialgebra.counitAlgHom R A) _root_.Bialgebra.counit_surjective]
+  have h :
+      (Algebra.TensorProduct.map (AlgHom.id S S) (_root_.Bialgebra.counitAlgHom R A)).toRingHom =
+        (Algebra.TensorProduct.map (AlgHom.id R S)
+          (_root_.Bialgebra.counitAlgHom R A)).toRingHom := by
+    apply RingHom.ext
+    intro z
+    induction z using TensorProduct.inductionOn with
+    | tmul s a => simp
+    | add z w hz hw => simp only [map_add, hz, hw]
+  ext x
+  simpa [_root_.Bialgebra.TensorProduct.counitAlgHom_def, RingHom.mem_ker] using
+    congrArg (fun f : S ⊗[R] A →+* S ⊗[R] R => f x = 0) h
+
 /-- The base change of the universal displacement satisfies the Leibniz rule for the action of
 `S ⊗[R] A` on `S ⊗[R] CotangentSpace R A` through the counit. -/
 private lemma baseChange_cotangentMap_mul (x y : S ⊗[R] A) :

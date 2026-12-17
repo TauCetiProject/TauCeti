@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Distribution.Basic
 public import TauCeti.LinearAlgebra.Dual.BaseChange
-import Mathlib.RingTheory.Bialgebra.TensorProduct
+public import TauCeti.Algebra.AlgebraicGroup.Tangent.BaseChange
 import Mathlib.RingTheory.TensorProduct.Quotient
 
 /-!
@@ -37,19 +37,6 @@ namespace TauCeti.Bialgebra
 
 variable (R S A : Type*) [CommRing R] [CommRing S] [CommRing A]
   [Algebra R S] [Bialgebra R A]
-
-/-- The augmentation ideal after arbitrary scalar extension is the extension of the original
-augmentation ideal. The counit is split, so scalar flatness is unnecessary. -/
-theorem augmentationIdeal_baseChange :
-    AugmentationIdeal S (S ⊗[R] A) =
-      (AugmentationIdeal R A).map
-        (Algebra.TensorProduct.includeRightRingHom : A →+* S ⊗[R] A) := by
-  rw [AugmentationIdeal, AugmentationIdeal, ← Algebra.TensorProduct.lTensor_ker
-    (_root_.Bialgebra.counitAlgHom R A) _root_.Bialgebra.counit_surjective]
-  ext x
-  simp [_root_.Bialgebra.TensorProduct.counitAlgHom_def, RingHom.mem_ker]
-  -- The tensor maps differ only in the scalar ring used to bundle the identity of `S`.
-  rfl
 
 /-- Jets at the identity commute with arbitrary base change, as algebras. -/
 noncomputable def jetBaseChangeEquiv (n : ℕ) :
@@ -145,10 +132,9 @@ theorem distributionsBaseChangeEquiv_toLinearMap (n : ℕ)
     [Module.Finite R (A ⧸ AugmentationIdeal R A ^ (n + 1))]
     [Module.Projective R (A ⧸ AugmentationIdeal R A ^ (n + 1))] :
     (distributionsBaseChangeEquiv R S A n).toLinearMap = distributionsBaseChange R S A n := by
-  ext z
-  simp [distributionsBaseChangeEquiv, distributionsBaseChange]
-  -- The linear map underlying the base change of a linear equivalence is its base-changed map.
-  rfl
+  simp only [distributionsBaseChangeEquiv, distributionsBaseChange, LinearEquiv.coe_trans,
+    LinearEquiv.coe_baseChange, Module.Dual.baseChangeEvaluationEquiv_toLinearMap,
+    LinearMap.comp_assoc]
 
 /-- The equivalence acts by the canonical scalar-extension map. -/
 @[simp]
