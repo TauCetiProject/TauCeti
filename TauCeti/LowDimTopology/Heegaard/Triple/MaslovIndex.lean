@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.LowDimTopology.Heegaard.CrossingPairing
 public import TauCeti.LowDimTopology.Heegaard.Triple.Basic
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Tactic.Linarith
@@ -44,8 +45,9 @@ of the sum of the multiplicities of `E` on the two sides of `β`. So the interse
 are defined from the region labels alone, with no separate record of crossing signs
 (`TauCeti.HeegaardTripleRegionSystem.alphaBetaIntersection`,
 `TauCeti.HeegaardTripleRegionSystem.betaGammaIntersection`,
-`TauCeti.HeegaardTripleRegionSystem.gammaAlphaIntersection`). Each can be read along either of its
-two curves, and the two readings agree at every compatible crossing.
+`TauCeti.HeegaardTripleRegionSystem.gammaAlphaIntersection`, instances of
+`TauCeti.HeegaardRegionSystem.crossingPairing`). Each can be read along either of its two curves,
+and the two readings agree at every compatible crossing.
 
 The key identity, Sarkar's Theorem 3.1, compares point measures at the two ends of a boundary
 arc: if the `α`-part of the boundary of `D` runs from `x` to `w`, then for every domain `E`,
@@ -124,34 +126,6 @@ namespace TauCeti
 namespace HeegaardTripleRegionSystem
 
 universe u₁ u₂ u₃ v w
-
-section Crossing
-
-variable {P B R : Type*}
-
-/-- The pairing behind the three intersection numbers below, along a curve family with arcs
-labelled by `B`, successor `next`, side regions `left` and `right`, boundary map `bd`, and
-crossings `ι : P → B` with another family: at each crossing, the sum of the coefficients of `bd E`
-on the two arcs there times the change across the other curve of the sum of the multiplicities of
-`D` on the two sides of the first, summed and divided by four. -/
-private def crossingPairing [Fintype P] (next : Equiv.Perm B) (left right : B → R)
-    (bd : (R → ℤ) →+ B → ℤ) (ι : P → B) : (R → ℤ) →+ (R → ℤ) →+ ℚ :=
-  AddMonoidHom.mk' (fun D => AddMonoidHom.mk' (fun E =>
-    ((∑ p, (bd E (next.symm (ι p)) + bd E (ι p)) *
-      (D (left (ι p)) + D (right (ι p)) -
-        (D (left (next.symm (ι p))) + D (right (next.symm (ι p))))) : ℤ) : ℚ) / 4)
-    (fun E E' => by
-      rw [← add_div, ← Int.cast_add, ← sum_add_distrib]
-      congr 3
-      exact funext fun p => by simp only [map_add, Pi.add_apply]; ring))
-    (fun D D' => by
-      ext E
-      simp only [AddMonoidHom.mk'_apply, AddMonoidHom.add_apply]
-      rw [← add_div, ← Int.cast_add, ← sum_add_distrib]
-      congr 3
-      exact funext fun p => by simp only [Pi.add_apply]; ring)
-
-end Crossing
 
 variable {n : ℕ} {PointAB : Type u₁} {PointBC : Type u₂} {PointAC : Type u₃} {Region : Type v}
   {Basepoint : Type w}
@@ -311,7 +285,7 @@ multiplicities of `D` on the two sides of `β`, divided by four.
 `TauCeti.HeegaardTripleRegionSystem.alphaBetaIntersection_apply_alpha` computes it along the
 `α`-arcs. -/
 def alphaBetaIntersection [Fintype PointAB] : (Region → ℤ) →+ (Region → ℤ) →+ ℚ :=
-  crossingPairing T.betaNext T.betaLeft T.betaRight T.betaBoundary Sum.inl
+  HeegaardRegionSystem.crossingPairing T.betaNext T.betaLeft T.betaRight Sum.inl
 
 /-- The intersection number `∂_β D · ∂_γ E` of the `β`-part of the boundary of `D` with the
 `γ`-part of the boundary of `E`, computed along the `γ`-arcs: at each point of `β ∩ γ`, the sum of
@@ -320,7 +294,7 @@ the multiplicities of `D` on the two sides of `γ`, divided by four.
 `TauCeti.HeegaardTripleRegionSystem.betaGammaIntersection_apply_beta` computes it along the
 `β`-arcs. -/
 def betaGammaIntersection [Fintype PointBC] : (Region → ℤ) →+ (Region → ℤ) →+ ℚ :=
-  crossingPairing T.gammaNext T.gammaLeft T.gammaRight T.gammaBoundary Sum.inl
+  HeegaardRegionSystem.crossingPairing T.gammaNext T.gammaLeft T.gammaRight Sum.inl
 
 /-- The intersection number `∂_γ D · ∂_α E` of the `γ`-part of the boundary of `D` with the
 `α`-part of the boundary of `E`, computed along the `α`-arcs: at each point of `α ∩ γ`, the sum of
@@ -329,15 +303,15 @@ the multiplicities of `D` on the two sides of `α`, divided by four.
 `TauCeti.HeegaardTripleRegionSystem.gammaAlphaIntersection_apply_gamma` computes it along the
 `γ`-arcs. -/
 def gammaAlphaIntersection [Fintype PointAC] : (Region → ℤ) →+ (Region → ℤ) →+ ℚ :=
-  crossingPairing T.alphaNext T.alphaLeft T.alphaRight T.alphaBoundary Sum.inr
+  HeegaardRegionSystem.crossingPairing T.alphaNext T.alphaLeft T.alphaRight Sum.inr
 
 theorem alphaBetaIntersection_apply [Fintype PointAB] (D E : Region → ℤ) :
     T.alphaBetaIntersection D E =
       ((∑ p : PointAB, (T.betaBoundary E (T.betaNext.symm (.inl p)) + T.betaBoundary E (.inl p)) *
         (D (T.betaLeft (.inl p)) + D (T.betaRight (.inl p)) -
           (D (T.betaLeft (T.betaNext.symm (.inl p))) +
-            D (T.betaRight (T.betaNext.symm (.inl p))))) : ℤ) : ℚ) / 4 :=
-  (rfl)
+            D (T.betaRight (T.betaNext.symm (.inl p))))) : ℤ) : ℚ) / 4 := by
+  simp only [alphaBetaIntersection, HeegaardRegionSystem.crossingPairing_apply, betaBoundary_apply]
 
 theorem betaGammaIntersection_apply [Fintype PointBC] (D E : Region → ℤ) :
     T.betaGammaIntersection D E =
@@ -345,8 +319,8 @@ theorem betaGammaIntersection_apply [Fintype PointBC] (D E : Region → ℤ) :
         (T.gammaBoundary E (T.gammaNext.symm (.inl p)) + T.gammaBoundary E (.inl p)) *
           (D (T.gammaLeft (.inl p)) + D (T.gammaRight (.inl p)) -
             (D (T.gammaLeft (T.gammaNext.symm (.inl p))) +
-              D (T.gammaRight (T.gammaNext.symm (.inl p))))) : ℤ) : ℚ) / 4 :=
-  (rfl)
+              D (T.gammaRight (T.gammaNext.symm (.inl p))))) : ℤ) : ℚ) / 4 := by
+  simp only [betaGammaIntersection, HeegaardRegionSystem.crossingPairing_apply, gammaBoundary_apply]
 
 theorem gammaAlphaIntersection_apply [Fintype PointAC] (D E : Region → ℤ) :
     T.gammaAlphaIntersection D E =
@@ -354,8 +328,9 @@ theorem gammaAlphaIntersection_apply [Fintype PointAC] (D E : Region → ℤ) :
         (T.alphaBoundary E (T.alphaNext.symm (.inr p)) + T.alphaBoundary E (.inr p)) *
           (D (T.alphaLeft (.inr p)) + D (T.alphaRight (.inr p)) -
             (D (T.alphaLeft (T.alphaNext.symm (.inr p))) +
-              D (T.alphaRight (T.alphaNext.symm (.inr p))))) : ℤ) : ℚ) / 4 :=
-  (rfl)
+              D (T.alphaRight (T.alphaNext.symm (.inr p))))) : ℤ) : ℚ) / 4 := by
+  simp only [gammaAlphaIntersection, HeegaardRegionSystem.crossingPairing_apply,
+    alphaBoundary_apply]
 
 /-- The intersection number `∂_α D · ∂_β E` computed along the `α`-arcs: it is minus the sum, over
 the points of `α ∩ β`, of the coefficients of `∂_α D` on the two `α`-arcs there times the change
