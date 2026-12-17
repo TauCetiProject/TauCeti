@@ -17,9 +17,10 @@ import TauCeti.MeasureTheory.Function.L2Space
 
 Two random vectors `U` and `V` with values in Euclidean spaces have the cross-covariance matrix
 `S` when `cov[⟪a, U⟫, ⟪b, V⟫] = ⟪a, S b⟫` for all fixed vectors `a` and `b`. This file develops
-the algebra of this predicate. Transposition, matrix transformations and positivity of
-self-covariances hold for arbitrary measures and functions. For square-integrable random
-vectors on a finite measure space, the matrix always exists and is additive in each argument.
+the algebra of this predicate. Transposition, matrix transformations and positive
+semidefiniteness of self-covariances hold for arbitrary measures and functions. For
+square-integrable random vectors on a finite measure space, the matrix always exists and is
+additive in each argument.
 
 ## Main definitions
 
@@ -40,7 +41,7 @@ vectors on a finite measure space, the matrix always exists and is additive in e
   vectors under a finite measure.
 * `TauCeti.HasCrossCov.map_left` and `TauCeti.HasCrossCov.map_right` describe the effect of
   applying a matrix to either random vector.
-* `TauCeti.HasCrossCov.posSemidef` gives positivity of self-covariances.
+* `TauCeti.HasCrossCov.posSemidef` shows that self-covariances are positive semidefinite.
   `TauCeti.HasCrossCov.eq_covMatrix_map` identifies them with covariance matrices of laws
   for almost everywhere measurable random vectors.
 * `TauCeti.HasCrossCov.integral_inner` computes the mean of `⟪U, V⟫` for square-integrable
@@ -74,8 +75,7 @@ theorem memLp_toEuclideanLin {q : ℝ≥0∞} (L : Matrix p n 𝕜) (hV : MemLp 
     MemLp (fun ω ↦ L.toEuclideanLin (V ω)) q P :=
   (LinearMap.toContinuousLinearMap L.toEuclideanLin).comp_memLp' hV
 
-/-- The mean of a matrix applied to an integrable random vector is the matrix applied to its
-mean. -/
+/-- Applying a matrix to an integrable vector-valued function commutes with integration. -/
 theorem integral_toEuclideanLin (L : Matrix p n 𝕜) (hV : Integrable V P) :
     ∫ ω, L.toEuclideanLin (V ω) ∂P = L.toEuclideanLin (∫ ω, V ω ∂P) :=
   (LinearMap.toContinuousLinearMap L.toEuclideanLin).integral_comp_comm hV
@@ -169,8 +169,8 @@ section FiniteMeasure
 
 variable [IsFiniteMeasure P]
 
-/-- Two square-integrable random vectors have a cross-covariance matrix: its entry `(i, j)` is
-the covariance of the coordinates `U i` and `V j`. -/
+/-- Two square-integrable random vectors under a finite measure have a cross-covariance matrix.
+Its entry `(i, j)` is the covariance of `ω ↦ U ω i` and `ω ↦ V ω j`. -/
 theorem exists_hasCrossCov (hU : MemLp U 2 P) (hV : MemLp V 2 P) :
     ∃ S, HasCrossCov P U V S := by
   refine ⟨.of fun i j ↦ cov[fun ω ↦ U ω i, fun ω ↦ V ω j; P], fun a b ↦ ?_⟩
@@ -187,7 +187,8 @@ section AddSub
 
 variable {U' : Ω → EuclideanSpace ℝ m} {V' : Ω → EuclideanSpace ℝ n} {S' : Matrix m n ℝ}
 
-/-- The cross-covariance is additive in the first random vector. -/
+/-- For square-integrable vectors under a finite measure, cross-covariance is additive in
+the first argument. -/
 theorem add_left (hU : MemLp U 2 P) (hU' : MemLp U' 2 P)
     (hV : MemLp V 2 P) (h : HasCrossCov P U V S) (h' : HasCrossCov P U' V S') :
     HasCrossCov P (fun ω ↦ U ω + U' ω) V (S + S') := fun a b ↦ by
@@ -196,8 +197,8 @@ theorem add_left (hU : MemLp U 2 P) (hU' : MemLp U' 2 P)
   simp_rw [inner_add_right]
   rw [hadd, h, h', map_add, LinearMap.add_apply, inner_add_right]
 
-/-- The cross-covariance of a difference of first random vectors is the difference of their
-cross-covariances. -/
+/-- For square-integrable vectors under a finite measure, the cross-covariance of `U - U'`
+with `V` is the cross-covariance of `U` with `V` minus that of `U'` with `V`. -/
 theorem sub_left (hU : MemLp U 2 P) (hU' : MemLp U' 2 P)
     (hV : MemLp V 2 P) (h : HasCrossCov P U V S) (h' : HasCrossCov P U' V S') :
     HasCrossCov P (fun ω ↦ U ω - U' ω) V (S - S') := fun a b ↦ by
@@ -205,15 +206,16 @@ theorem sub_left (hU : MemLp U 2 P) (hU' : MemLp U' 2 P)
   rw [covariance_fun_sub_left (hU.const_inner a) (hU'.const_inner a) (hV.const_inner b), h, h',
     map_sub, LinearMap.sub_apply, inner_sub_right]
 
-/-- The cross-covariance is additive in the second random vector. -/
+/-- For square-integrable vectors under a finite measure, cross-covariance is additive in
+the second argument. -/
 theorem add_right (hU : MemLp U 2 P) (hV : MemLp V 2 P)
     (hV' : MemLp V' 2 P) (h : HasCrossCov P U V S) (h' : HasCrossCov P U V' S') :
     HasCrossCov P U (fun ω ↦ V ω + V' ω) (S + S') := by
   classical
   simpa using (add_left hV hV' hU h.symm h'.symm).symm
 
-/-- The cross-covariance of `U` with a difference of second random vectors is the difference of
-their cross-covariances. -/
+/-- For square-integrable vectors under a finite measure, the cross-covariance of `U` with
+`V - V'` is the difference of its cross-covariances with `V` and `V'`. -/
 theorem sub_right (hU : MemLp U 2 P) (hV : MemLp V 2 P)
     (hV' : MemLp V' 2 P) (h : HasCrossCov P U V S) (h' : HasCrossCov P U V' S') :
     HasCrossCov P U (fun ω ↦ V ω - V' ω) (S - S') := by
@@ -224,14 +226,18 @@ end AddSub
 
 variable [DecidableEq m] [Fintype p]
 
-/-- The cross-covariance of `A U + U'` with `V`. -/
+/-- For square-integrable vectors under a finite measure, the cross-covariance of `A U + W`
+with `V` is `A * S + S'`, where `S` and `S'` give the cross-covariances
+of `U` and `W` with `V`. -/
 theorem map_add_left {W : Ω → EuclideanSpace ℝ p} {S' : Matrix p n ℝ}
     (A : Matrix p m ℝ) (hU : MemLp U 2 P) (hW : MemLp W 2 P) (hV : MemLp V 2 P)
     (h : HasCrossCov P U V S) (h' : HasCrossCov P W V S') :
     HasCrossCov P (fun ω ↦ A.toEuclideanLin (U ω) + W ω) V (A * S + S') :=
   add_left (memLp_toEuclideanLin A hU) hW hV (h.map_left A) h'
 
-/-- The cross-covariance of `G U - K U'` with `V`. -/
+/-- For square-integrable vectors under a finite measure, the cross-covariance of `G U - K U'`
+with `V` is `G * S - K * S'`, where `S` and `S'` give the cross-covariances
+of `U` and `U'` with `V`. -/
 theorem map_sub_map_left {m' : Type*} [Fintype m'] [DecidableEq m']
     {U' : Ω → EuclideanSpace ℝ m'}
     {S' : Matrix m' n ℝ} (G : Matrix p m ℝ) (K : Matrix p m' ℝ) (hU : MemLp U 2 P)
@@ -250,22 +256,24 @@ section ProbabilityMeasure
 
 variable [IsProbabilityMeasure P]
 
-/-- Subtracting a constant from the first random vector does not change the cross-covariance. -/
+/-- On a probability space, subtracting a constant from an integrable `U` preserves its
+cross-covariance with `V`. -/
 theorem HasCrossCov.sub_const_left (hU : Integrable U P)
     (c : EuclideanSpace ℝ m) (h : HasCrossCov P U V S) : HasCrossCov P (fun ω ↦ U ω - c) V S :=
   fun a b ↦ by
     simp_rw [inner_sub_right]
     rw [covariance_sub_const_left (hU.const_inner a), h]
 
-/-- Subtracting a constant from the second random vector does not change the cross-covariance. -/
+/-- On a probability space, subtracting a constant from an integrable `V` preserves the
+cross-covariance of `U` with `V`. -/
 theorem HasCrossCov.sub_const_right (hV : Integrable V P)
     (c : EuclideanSpace ℝ n) (h : HasCrossCov P U V S) : HasCrossCov P U (fun ω ↦ V ω - c) S := by
   classical
   simpa using (h.symm.sub_const_left hV c).symm
 
-/-- A square-integrable random vector `U` that is uncorrelated with each member `Y j` of a finite
-family of square-integrable random vectors is uncorrelated with every affine function of the
-family. -/
+/-- On a probability space, let `U` and the finitely many vectors `ω ↦ Y ω j` be square
+integrable. If `U` is uncorrelated with every `ω ↦ Y ω j`, it is uncorrelated with
+`ω ↦ F (Y ω)` for every affine map `F`. -/
 theorem hasCrossCov_affineMap_pi_zero [Fintype p] [DecidableEq p]
     {σ : Type*} [Finite σ] {Y : Ω → σ → EuclideanSpace ℝ n} (hU : MemLp U 2 P)
     (hY : ∀ j, MemLp (fun ω ↦ Y ω j) 2 P) (h : ∀ j, HasCrossCov P U (fun ω ↦ Y ω j) 0)
@@ -314,9 +322,9 @@ theorem eq_covMatrix_map (h : HasCrossCov P U U S) (hU : AEMeasurable U P) :
   ext i j
   rw [covMatrix_apply, covariance_map_fun (by fun_prop) (by fun_prop) hU, h.covariance_eval]
 
-/-- Under a finite measure of mass `r`, the integral of the inner product is the trace of the
-cross-covariance plus `2 - r` times the inner product of the integrals. In particular, under a
-probability measure the correction is the inner product of the means. -/
+/-- For square-integrable vectors under a finite measure of mass `r`, the integral of the
+inner product is the trace of the cross-covariance plus `2 - r` times the inner product of
+the integrals. -/
 theorem integral_inner_of_isFiniteMeasure [IsFiniteMeasure P] (h : HasCrossCov P U V S)
     (hU : MemLp U 2 P) (hV : MemLp V 2 P) :
     ∫ ω, ⟪U ω, V ω⟫ ∂P =
@@ -334,17 +342,17 @@ theorem integral_inner_of_isFiniteMeasure [IsFiniteMeasure P] (h : HasCrossCov P
   simp only [Pi.mul_apply]
   ring
 
-/-- The mean inner product of square-integrable random vectors is the trace of their
-cross-covariance plus the inner product of their means. -/
+/-- On a probability space, the mean inner product of square-integrable random vectors is the
+trace of their cross-covariance plus the inner product of their means. -/
 theorem integral_inner [IsProbabilityMeasure P] (h : HasCrossCov P U V S)
     (hU : MemLp U 2 P) (hV : MemLp V 2 P) :
     ∫ ω, ⟪U ω, V ω⟫ ∂P = S.trace + ⟪∫ ω, U ω ∂P, ∫ ω, V ω ∂P⟫ := by
   rw [h.integral_inner_of_isFiniteMeasure hU hV, probReal_univ]
   norm_num
 
-/-- **Pythagoras for uncorrelated random vectors.** If the integral of `U` vanishes and `U`
-is uncorrelated with `V`, the integral of the squared norm of `U + V` is the sum of the
-integrals of their squared norms. -/
+/-- **Pythagoras for uncorrelated random vectors.** Let `U` and `V` be square integrable under
+a finite measure. If the integral of `U` vanishes and `U` is uncorrelated with `V`, the integral
+of the squared norm of `U + V` is the sum of the integrals of their squared norms. -/
 theorem integral_norm_add_sq [IsFiniteMeasure P] (h : HasCrossCov P U V 0)
     (hU : MemLp U 2 P) (hV : MemLp V 2 P) (hU0 : ∫ ω, U ω ∂P = 0) :
     ∫ ω, ‖U ω + V ω‖ ^ 2 ∂P = ∫ ω, ‖U ω‖ ^ 2 ∂P + ∫ ω, ‖V ω‖ ^ 2 ∂P := by
