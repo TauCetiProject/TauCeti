@@ -24,10 +24,11 @@ For a finite field `k` of characteristic `p`, the length-`n` classes over `k((X)
 constant coordinate in `ℤ/pⁿ` and finitely many nonzero polar coefficients in `Wₙ(k)`. We index
 the polar terms by negative exponents prime to `p`. A constant of nonzero absolute trace fixes
 the generator for the constant coordinate. The additive map `TauCeti.aswReduced` reassembles
-the class from these data. The theorem `TauCeti.aswReduced_exists_unique_length` gives its
-unique inverse image for every class, and `TauCeti.aswQuotient.truncate_aswReduced` describes
-the transition maps. By `TauCeti.aswReduced_truncate`, any full Witt lifts of the coefficients
-give the same class via `TauCeti.aswLaurentSum`. This is the finite-length statement only.
+the class from these data. The inverse of `TauCeti.aswReducedEquiv` recovers the unique
+coefficients of each class (`TauCeti.aswReduced_exists_unique_length`).
+`TauCeti.aswQuotient.truncate_aswReduced` describes the transition maps. By
+`TauCeti.aswReduced_truncate`, any full Witt lifts of the coefficients give the same class via
+`TauCeti.aswLaurentSum`. This is the finite-length statement only.
 
 The first Witt coordinate of `TauCeti.aswLaurentSum` has constant term given by
 `TauCeti.coeff_zero_coeff_zero_aswLaurentSum` and polar coefficients given by
@@ -86,11 +87,11 @@ variable (p)
 
 /-- The finite-length class of the reduced sum, computed directly in the truncated Witt ring. -/
 def aswReduced (α : k) (n : ℕ) :
-    ZMod (p ^ n) × (aswExponents p →₀ Wₙ p n k) →+ aswQuotient p k⸨X⸩ n := by
+    ZMod (p ^ n) × (aswExponents p →₀ Wₙ p n k) →+ aswQuotient p k⸨X⸩ n :=
   let f := (TruncatedWittVector.map n (C : k →+* k⸨X⸩) (p := p)).toAddMonoidHom
   let g := (TruncatedWittVector.map n (algebraMap (ZMod p) k)).comp
     (TruncatedWittVector.zmodEquivTrunc p n).toRingHom
-  exact (aswQuotient.mkTruncated n).comp (AddMonoidHom.coprod
+  (aswQuotient.mkTruncated n).comp (AddMonoidHom.coprod
     (f.comp ((AddMonoidHom.mulRight (TruncatedWittVector.teichmuller p n α)).comp g.toAddMonoidHom))
     (Finsupp.liftAddHom fun i ↦ (AddMonoidHom.mulRight
       (TruncatedWittVector.teichmuller p n (single i.val 1))).comp f))
@@ -323,6 +324,34 @@ theorem aswReduced_exists_unique_length (hα : Algebra.trace (ZMod p) k α ≠ 0
     | H u =>
       obtain ⟨⟨a, b⟩, hd⟩ := exists_aswLaurentSum hα n u
       exact ⟨_, (aswReduced_truncate α n a b).trans hd⟩
+
+/-- For `α` of nonzero absolute trace, reassembly is an additive equivalence. Its inverse
+returns the constant coordinate and the finitely supported family of polar coefficients. -/
+def aswReducedEquiv (hα : Algebra.trace (ZMod p) k α ≠ 0) (n : ℕ) :
+    ZMod (p ^ n) × (aswExponents p →₀ Wₙ p n k) ≃+ aswQuotient p k⸨X⸩ n :=
+  AddEquiv.ofBijective (aswReduced p α n)
+    ((Function.bijective_iff_existsUnique _).mpr (aswReduced_exists_unique_length hα n))
+
+/-- The forward equivalence reassembles the class from its reduced coefficients. -/
+@[simp↓] -- Match before pow_zero changes the domain at length zero.
+theorem aswReducedEquiv_apply (hα : Algebra.trace (ZMod p) k α ≠ 0) (n : ℕ)
+    (d : ZMod (p ^ n) × (aswExponents p →₀ Wₙ p n k)) :
+    aswReducedEquiv hα n d = aswReduced p α n d := by
+  rw [aswReducedEquiv, AddEquiv.ofBijective_apply]
+
+/-- Reassembling the reduced coefficients of a class recovers that class. -/
+@[simp↓]
+theorem aswReduced_aswReducedEquiv_symm (hα : Algebra.trace (ZMod p) k α ≠ 0) (n : ℕ)
+    (x : aswQuotient p k⸨X⸩ n) :
+    aswReduced p α n ((aswReducedEquiv hα n).symm x) = x := by
+  rw [← aswReducedEquiv_apply hα, AddEquiv.apply_symm_apply]
+
+/-- Extracting coefficients after reassembly recovers the original reduced data. -/
+@[simp↓] -- Cancel before reassembly simplifies at length zero or on full lifts.
+theorem aswReducedEquiv_symm_aswReduced (hα : Algebra.trace (ZMod p) k α ≠ 0) (n : ℕ)
+    (d : ZMod (p ^ n) × (aswExponents p →₀ Wₙ p n k)) :
+    (aswReducedEquiv hα n).symm (aswReduced p α n d) = d := by
+  rw [← aswReducedEquiv_apply hα, AddEquiv.symm_apply_apply]
 
 end Reduction
 
