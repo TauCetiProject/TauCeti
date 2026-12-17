@@ -38,6 +38,8 @@ components.
 
 * `SimpleGraph.Reachable.apply_eq_apply`: a function constant along the edges is constant along
   reachability.
+* `SimpleGraph.Reachable.imp_of_adj`: a predicate preserved along the edges is preserved along
+  reachability.
 * `SimpleGraph.Reachable.of_forall_adj_reachable`: reachability transfers from `G₁` to `G₂` when
   the ends of every edge of `G₁` are joined in `G₂`.
 * `SimpleGraph.Preconnected.exists_adj_of_mem_of_notMem`: in a preconnected graph, a set
@@ -262,6 +264,11 @@ theorem Reachable.apply_eq_apply {V β : Type*} {G : SimpleGraph V} {f : V → �
   induction p with
   | nil => rfl
   | cons hadj _ ih => exact (hf hadj).trans ih
+
+/-- A predicate preserved along the edges of a graph is preserved along reachability. -/
+theorem Reachable.imp_of_adj {V : Type*} {G : SimpleGraph V} {p : V → Prop}
+    (hp : ∀ ⦃a b : V⦄, G.Adj a b → p a → p b) {u v : V} (h : G.Reachable u v) : p u → p v :=
+  Eq.mp (h.apply_eq_apply (f := p) (fun _ _ hab ↦ propext ⟨hp hab, hp hab.symm⟩))
 
 /-- If the ends of every edge of `G₁` are joined in `G₂`, then so are any two vertices joined in
 `G₁`. -/

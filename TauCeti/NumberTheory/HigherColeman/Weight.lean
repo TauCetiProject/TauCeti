@@ -43,7 +43,9 @@ The main results are:
   the positive roots of `M` and permutes the others, so `w₀,M ρ = 2ρ_nc - ρ`
   (`TauCeti.smul_weylVector_eq_twoParabolicWeylVector_sub`). Hence **Serre duality is an
   involution exchanging the two theories**: `(κ^∨)^∨ = κ`
-  (`TauCeti.serreDualWeight_serreDualWeight`), and `C_{κ^∨}⁺ = C_κ⁻`, `C_{κ^∨}⁻ = C_κ⁺`
+  (`TauCeti.serreDualWeight_serreDualWeight`,
+  `TauCeti.serreDualWeight_serreDualWeight_of_forall_length_le`), and `C_{κ^∨}⁺ = C_κ⁻`,
+  `C_{κ^∨}⁻ = C_κ⁺`
   (`TauCeti.plusCompatibleStrata_serreDualWeight`,
   `TauCeti.minusCompatibleStrata_serreDualWeight`).
 * **A regular `κ + ρ` has at most one compatible stratum** for each theory
@@ -166,6 +168,14 @@ variable (hw₀ : w₀ ∈ (weylCoxeterSystem P b).parabolic J)
   (hmax : ∀ v ∈ (weylCoxeterSystem P b).parabolic J,
     (weylCoxeterSystem P b).length v ≤ (weylCoxeterSystem P b).length w₀)
 
+include hw₀ hmax in
+/-- **Serre duality is an involution** when `w₀` is the longest element of the Levi Weyl group
+`W_M`: `(κ^∨)^∨ = κ`. -/
+theorem serreDualWeight_serreDualWeight_of_forall_length_le (κ : M) :
+    serreDualWeight P b J w₀ (serreDualWeight P b J w₀ κ) = κ :=
+  serreDualWeight_serreDualWeight hw₀
+    ((weylCoxeterSystem P b).mul_self_of_forall_length_le hw₀ hmax) κ
+
 variable [Invertible (2 : R)]
 
 include hw₀ hmax in
@@ -181,7 +191,7 @@ theorem stratumTorusWeight_serreDualWeight (w : P.weylGroup) (κ : M) :
     stratumTorusWeight P b w₀ w (serreDualWeight P b J w₀ κ) =
       w⁻¹ • (κ + weylVector P b) - weylVector P b := by
   rw [stratumTorusWeight_def, serreDualWeight_add_weylVector hw₀ hmax, smul_neg, neg_neg,
-    smul_smul, mul_assoc, (weylCoxeterSystem P b).mul_self_of_forall_length_le hw₀ hmax, mul_one]
+    smul_smul, (weylCoxeterSystem P b).mul_mul_cancel_right_of_forall_length_le hw₀ hmax]
 
 end SerreDual
 
