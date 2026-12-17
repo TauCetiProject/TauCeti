@@ -36,27 +36,25 @@ open _root_.SheafOfModules
 
 noncomputable section
 
+attribute [local instance] isRightAdjoint_pushforward_opensMap
+
 variable {X Y : TopCat.{u}}
   {𝒪X : Sheaf (Opens.grothendieckTopology X) CommRingCat.{u}}
   {𝒪Y : Sheaf (Opens.grothendieckTopology Y) CommRingCat.{u}}
   {f : Y ⟶ X}
   (φ : ringCatSheaf 𝒪X ⟶
     ((Opens.map f).sheafPushforwardContinuous RingCat.{u} _ _).obj (ringCatSheaf 𝒪Y))
-  [(pushforward.{u} φ).IsRightAdjoint]
 
 variable {Z : TopCat.{u}} {𝒪Z : Sheaf (Opens.grothendieckTopology Z) CommRingCat.{u}}
   {g : Z ⟶ Y}
   (ψ : ringCatSheaf 𝒪Y ⟶
     ((Opens.map g).sheafPushforwardContinuous RingCat.{u} _ _).obj (ringCatSheaf 𝒪Z))
-  [(pushforward.{u} ψ).IsRightAdjoint]
 
 /-- Pullback along the composite site functor has the braided structure of pullback
 along the composite map of spaces. -/
 instance (priority := 100) _root_.SheafOfModules.pullbackCompBraided :
-    (pullback.{u} (pushforwardCompHom φ ψ)).Braided := by
-  haveI : (pushforward.{u} (F := Opens.map (g ≫ f)) (pushforwardCompHom φ ψ)).IsRightAdjoint :=
-    Functor.isRightAdjoint_of_iso (pushforwardComp.{u} φ ψ)
-  exact pullbackBraided (𝒪X := 𝒪X) (𝒪Y := 𝒪Z) (f := g ≫ f) (pushforwardCompHom φ ψ)
+    (pullback.{u} (pushforwardCompHom φ ψ)).Braided :=
+  pullbackBraided (𝒪X := 𝒪X) (𝒪Y := 𝒪Z) (f := g ≫ f) (pushforwardCompHom φ ψ)
 
 /-- The canonical comparison from iterated pullback to pullback along the composite is
 monoidal. -/

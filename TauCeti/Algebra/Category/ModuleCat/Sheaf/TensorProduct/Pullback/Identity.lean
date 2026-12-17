@@ -178,15 +178,8 @@ instance (priority := 100) _root_.SheafOfModules.pullbackIdBraided
     {A : Type u} [TopologicalSpace A]
     (R : Sheaf (Opens.grothendieckTopology A) CommRingCat.{u}) :
     (pullback.{u} (F := 𝟭 (Opens A)) (S := ringCatSheaf R) (R := ringCatSheaf R)
-      (pushforwardIdHom (ringCatSheaf R))).Braided := by
-  haveI : (Opens.map (𝟙 (TopCat.of A))).IsContinuous
-      (Opens.grothendieckTopology A) (Opens.grothendieckTopology A) :=
-    inferInstanceAs ((𝟭 (Opens A)).IsContinuous _ _)
-  haveI : (pushforward.{u} (F := Opens.map (𝟙 (TopCat.of A)))
-      (S := ringCatSheaf R) (R := ringCatSheaf R)
-      (pushforwardIdHom (ringCatSheaf R))).IsRightAdjoint :=
-    Functor.isRightAdjoint_of_iso (pushforwardId (ringCatSheaf R)).symm
-  exact pullbackBraided (𝒪X := R) (𝒪Y := R) (f := 𝟙 (TopCat.of A))
+      (pushforwardIdHom (ringCatSheaf R))).Braided :=
+  pullbackBraided (𝒪X := R) (𝒪Y := R) (f := 𝟙 (TopCat.of A))
     (pushforwardIdHom (ringCatSheaf R))
 
 /-- The canonical comparison from identity pullback to the identity functor is monoidal. -/

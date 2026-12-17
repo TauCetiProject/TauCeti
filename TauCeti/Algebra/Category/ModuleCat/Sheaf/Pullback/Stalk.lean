@@ -52,6 +52,17 @@ open scoped TensorProduct
 
 universe u
 
+/-- Pushforward of module sheaves along a continuous map with a morphism of sheaves of rings
+has a left adjoint. The rings need not be commutative. -/
+theorem TauCeti.SheafOfModules.isRightAdjoint_pushforward_opensMap
+    {X Y : TopCat.{u}} {R : Sheaf (Opens.grothendieckTopology X) RingCat.{u}}
+    {S : Sheaf (Opens.grothendieckTopology Y) RingCat.{u}} {f : Y ⟶ X}
+    (φ : R ⟶ ((Opens.map f).sheafPushforwardContinuous RingCat.{u} _ _).obj S) :
+    (SheafOfModules.pushforward.{u} φ).IsRightAdjoint := by
+  -- Projection to the underlying presheaves hides the functor on opens from instance search.
+  have := PresheafOfModules.instIsRightAdjointPushforward (F := Opens.map f) φ.hom
+  infer_instance
+
 namespace TauCeti
 
 noncomputable section

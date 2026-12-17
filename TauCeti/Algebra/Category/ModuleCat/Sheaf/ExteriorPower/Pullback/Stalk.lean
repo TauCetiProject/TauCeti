@@ -37,17 +37,13 @@ noncomputable section
 
 namespace SheafOfModules
 
+attribute [local instance] TauCeti.SheafOfModules.isRightAdjoint_pushforward_opensMap
+
 variable {X Y : TopCat.{u}} {R : Sheaf (Opens.grothendieckTopology X) CommRingCat.{u}}
   {S : Sheaf (Opens.grothendieckTopology Y) CommRingCat.{u}} {f : Y ⟶ X}
   (φ : ringCatSheaf R ⟶
     ((Opens.map f).sheafPushforwardContinuous RingCat.{u} _ _).obj (ringCatSheaf S))
   (M : SheafOfModules.{u} (ringCatSheaf R)) (n : ℕ)
-
--- Give the presheaf construction the opens functor explicitly: the sheaf pushforward
--- hides it behind the projection to the underlying presheaf.
-local instance : (pushforward.{u} φ).IsRightAdjoint := by
-  have := PresheafOfModules.instIsRightAdjointPushforward (F := Opens.map f) φ.hom
-  infer_instance
 
 /-- The stalk map of the exterior-power pullback comparison, on a wedge of germs with
 representatives on one open, sends that wedge to the wedge of the pulled-back germs. -/
