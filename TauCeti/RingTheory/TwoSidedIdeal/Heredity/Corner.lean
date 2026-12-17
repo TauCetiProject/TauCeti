@@ -68,7 +68,7 @@ to the opposite ring when the radical quotient is semisimple. -/
 theorem isLeftHeredity_op_span_iff [IsSemisimpleRing (A ⧸ Ring.jacobson A)] :
     (TwoSidedIdeal.span {e}).op.IsLeftHeredity ↔ (TwoSidedIdeal.span {e}).IsLeftHeredity := by
   have := (TauCeti.Ring.isSemisimpleRing_quotient_jacobson_mulOpposite_iff A).mpr inferInstance
-  have hop : IsIdempotentElem (MulOpposite.op e) := congrArg MulOpposite.op he.eq
+  have hop : IsIdempotentElem (MulOpposite.op e) := he.op
   have hJ : (TwoSidedIdeal.span {e}).op = TwoSidedIdeal.span {MulOpposite.op e} :=
     TwoSidedIdeal.unop_injective (by simp [TwoSidedIdeal.unop_span])
   rw [hJ, hop.isLeftHeredity_span_iff, he.isLeftHeredity_span_iff,
@@ -106,7 +106,7 @@ theorem isLeftHeredity_op_iff : J.op.IsLeftHeredity ↔ J.IsLeftHeredity := by
     obtain ⟨x, hx, hJ⟩ :=
       J.op.exists_isIdempotentElem_span_eq_of_mul_eq_bot (Ring.jacobson Aᵐᵒᵖ)
         h.idempotent h.radical
-    have he : IsIdempotentElem (MulOpposite.unop x) := congrArg MulOpposite.unop hx.eq
+    have he : IsIdempotentElem (MulOpposite.unop x) := hx.unop
     have hEq : span {MulOpposite.unop x} = J := by
       simpa [unop_span] using congrArg TwoSidedIdeal.unop hJ
     rw [← hEq] at h ⊢

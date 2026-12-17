@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Algebra.Group.Idempotent
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Opposite.Congr
 public import TauCeti.RingTheory.Morita.Corner.Multiplication.Basic
 public import TauCeti.RingTheory.Idempotents.Corner.Opposite
@@ -130,7 +131,7 @@ theorem coe_idealMul_idealMulOpEquiv_symm
   simp
 
 /-- Injectivity of multiplication onto the ideal of an idempotent is left-right symmetric. -/
-theorem injective_idealMul_op_iff (he' : IsIdempotentElem (op e) := congrArg op he.eq) :
+theorem injective_idealMul_op_iff (he' : IsIdempotentElem (op e) := he.op) :
     Function.Injective he'.idealMul ↔ Function.Injective he.idealMul := by
   rw [← Function.Injective.of_comp_iff' _ (he.idealMulOpEquiv he').bijective]
   constructor
