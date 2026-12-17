@@ -193,7 +193,7 @@ let `D` be a real operator whose complexification is an elliptic classical pseud
 operator of order `m`. The range of the real realization `H^s(M; E) → H^(s - m)(M; E')`, which is
 closed of finite codimension, and the dense subspace of smooth real sections of `E'` together span
 `H^(s - m)(M; E')`. -/
-theorem IsSectionClassicalElliptic.range_sectionChartRealSobolevExtension_sup_range
+theorem IsSectionClassicalElliptic.range_sectionChartRealSobolevExtension_sup_range_eq_top
     (hD : complexifyLinearMap D ∈ sectionClassicalPseudodifferentialOperators m)
     (hDe : IsSectionClassicalElliptic m (complexifyLinearMap D))
     (hψ : ∀ x, ∑ i, (e i).cutoffPullback (he i) (ψ i) 1 x = 1)
@@ -272,7 +272,7 @@ def IsSectionClassicalElliptic.sectionChartRealSobolevCokerEquiv
     (toSectionChartRealSobolevSpace_injective he' φ t' χ hχ b' hb' hφ hχφ (s - m))
     (hDe.exists_toSectionChartRealSobolevSpace_eq_of_apply_eq he ψ t ρ hρ b hb he' φ t' χ hχ b'
       hb' hD hψ hρψ hφ hχφ s)
-    (hDe.range_sectionChartRealSobolevExtension_sup_range he ψ t ρ hρ b hb he' φ t' χ hχ b'
+    (hDe.range_sectionChartRealSobolevExtension_sup_range_eq_top he ψ t ρ hρ b hb he' φ t' χ hχ b'
       hb' hD hψ hρψ hφ hχφ s)
 
 /-- `TauCeti.IsSectionClassicalElliptic.sectionChartRealSobolevCokerEquiv` sends the class of a
@@ -391,7 +391,7 @@ theorem IsSectionClassicalElliptic.index_sectionChartRealSobolevExtension_eq_ind
     (toSectionChartRealSobolevSpace_injective he' φ t' χ hχ b' hb' hφ hχφ (s - m))
     (hDe.exists_toSectionChartRealSobolevSpace_eq_of_apply_eq he ψ t ρ hρ b hb he' φ t' χ hχ b'
       hb' hD hψ hρψ hφ hχφ s)
-    (hDe.range_sectionChartRealSobolevExtension_sup_range he ψ t ρ hρ b hb he' φ t' χ hχ b'
+    (hDe.range_sectionChartRealSobolevExtension_sup_range_eq_top he ψ t ρ hρ b hb he' φ t' χ hχ b'
       hb' hD hψ hρψ hφ hχφ s)).symm
 
 end Realization
