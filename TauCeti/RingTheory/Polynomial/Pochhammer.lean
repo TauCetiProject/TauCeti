@@ -529,9 +529,7 @@ theorem ascPochhammer_eq_prod_range [CommSemiring R] (n : ℕ) :
 `Finset.range n`, the ascending counterpart of `descPochhammer_eval_eq_prod_range`. -/
 theorem ascPochhammer_eval_eq_prod_range [CommSemiring R] (n : ℕ) (x : R) :
     (ascPochhammer R n).eval x = ∏ j ∈ Finset.range n, (x + j) := by
-  induction n with
-  | zero => simp
-  | succ n ih => rw [ascPochhammer_succ_eval, ih, Finset.prod_range_succ]
+  simp [ascPochhammer_eq_prod_range, eval_prod]
 
 /-- The multiplication formula for rising factorials on an equally spaced grid. -/
 theorem prod_ascPochhammer_eval_div {K : Type*} [Semifield K] (x : K) (m n : ℕ) :

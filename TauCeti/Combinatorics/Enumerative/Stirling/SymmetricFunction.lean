@@ -7,14 +7,10 @@ module
 
 public import Mathlib.Combinatorics.Enumerative.Stirling
 public import Mathlib.RingTheory.MvPolynomial.Symmetric.Defs
-public import Mathlib.RingTheory.Polynomial.Pochhammer
-public import Mathlib.RingTheory.PowerSeries.Basic
-import Mathlib.Data.Fintype.BigOperators
 import Mathlib.RingTheory.Polynomial.Vieta
 import TauCeti.Combinatorics.Enumerative.Stirling.Basic
 import TauCeti.Combinatorics.Enumerative.Stirling.GeneratingFunction
 import TauCeti.RingTheory.MvPolynomial.Symmetric.Complete.Basic
-import TauCeti.RingTheory.Polynomial.Pochhammer
 import TauCeti.RingTheory.PowerSeries.Geometric.Basic
 
 /-!
@@ -27,7 +23,7 @@ symmetric polynomials of `1, 2, …, k`.
 ## Main results
 
 * `TauCeti.stirlingFirst_eq_aeval_esymm`: `[n, n - j] = e_j(0, 1, …, n - 1)` for `j ≤ n`.
-* `TauCeti.stirlingSecond_add_eq_aeval_hsymm`: `S(n + k, k) = h_n(1, 2, …, k)`.
+* `Nat.stirlingSecond_add_eq_aeval_hsymm`: `S(n + k, k) = h_n(1, 2, …, k)`.
 
 Both hold in every commutative semiring.
 
@@ -68,21 +64,8 @@ theorem stirlingFirst_eq_aeval_esymm {R : Type*} [CommSemiring R] {n j : ℕ} (h
   rw [MvPolynomial.aeval_esymm_eq_multiset_esymm, ← h, ← coeff_ascPochhammer (R := R),
     hasc, ← Fin.prod_univ_eq_prod_range, prod_eq_multiset_prod]
 
-/-- The product of the geometric series `∑ₙ (j X)ⁿ` over `1 ≤ j ≤ k` is the inverse of
-`∏_{j = 1}^k (1 - j X)`. -/
-private theorem prod_mk_pow_mul_prod_one_sub_mul_X_eq_one (S : Type*) [CommRing S] (k : ℕ) :
-    (∏ i ∈ range k, PowerSeries.mk fun n => ((i : S) + 1) ^ n) *
-      ∏ j ∈ Icc 1 k, (1 - (j : PowerSeries S) * PowerSeries.X) = 1 := by
-  induction k with
-  | zero =>
-    rw [Icc_eq_empty_of_lt (by decide : 0 < (1 : ℕ)), prod_empty, range_zero, prod_empty, mul_one]
-  | succ k ih =>
-    rw [prod_range_succ, prod_Icc_succ_top (Nat.succ_le_succ (Nat.zero_le k)), mul_mul_mul_comm,
-      ih, one_mul]
-    simpa using powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one ((k : S) + 1)
-
 /-- `S(n + k, k) = h_n(1, 2, …, k)` in a commutative ring; see
-`TauCeti.stirlingSecond_add_eq_aeval_hsymm` for commutative semirings. -/
+`Nat.stirlingSecond_add_eq_aeval_hsymm` for commutative semirings. -/
 private theorem stirlingSecond_add_eq_aeval_hsymm_of_commRing {S : Type*} [CommRing S] (n k : ℕ) :
     (Nat.stirlingSecond (n + k) k : S) =
       MvPolynomial.aeval (fun i : Fin k => ((i : ℕ) : S) + 1)
@@ -95,8 +78,16 @@ private theorem stirlingSecond_add_eq_aeval_hsymm_of_commRing {S : Type*} [CommR
       ∏ i ∈ range k, PowerSeries.mk fun m => ((i : S) + 1) ^ m := by
     rw [mk_aeval_hsymm_eq_prod_mk_pow]
     exact Fin.prod_univ_eq_prod_range (fun i : ℕ => PowerSeries.mk fun m => ((i : S) + 1) ^ m) k
-  have h2 := prod_mk_pow_mul_prod_one_sub_mul_X_eq_one S k
-  rw [← hH] at h2
+  -- Reindex `∏_{j = 1}^k (1 - j X)` over `range k`, to match the product of geometric series.
+  have hP : ∏ j ∈ Icc 1 k, (1 - (j : PowerSeries S) * PowerSeries.X) =
+      ∏ i ∈ range k, (1 - PowerSeries.C ((i : S) + 1) * PowerSeries.X) := by
+    rw [← Finset.Ico_add_one_right_eq_Icc, prod_Ico_eq_prod_range]
+    simp [add_comm]
+  have h2 : PowerSeries.mk (fun m => MvPolynomial.aeval (fun i : Fin k => ((i : ℕ) : S) + 1)
+      (MvPolynomial.hsymm (Fin k) S m)) *
+      ∏ j ∈ Icc 1 k, (1 - (j : PowerSeries S) * PowerSeries.X) = 1 := by
+    rw [hH, hP]
+    exact powerSeries_prod_mk_pow_mul_prod_one_sub_C_mul_X_eq_one (range k) fun i => (i : S) + 1
   have hc := congrArg (PowerSeries.coeff (n + k))
     (aux _ _ _ _ (Nat.mk_stirlingSecond_mul_prod (R := S) k) h2)
   rwa [PowerSeries.coeff_mk, PowerSeries.coeff_X_pow_mul, PowerSeries.coeff_mk] at hc
@@ -114,7 +105,7 @@ private theorem natCast_aeval_hsymm (T : Type*) [CommSemiring T] (n k : ℕ) :
 
 /-- `S(n + k, k) = h_n(1, 2, …, k)` (Comtet, Theorem 5.2D, [2e]; Charalambides,
 Theorem 8.11). -/
-theorem stirlingSecond_add_eq_aeval_hsymm {R : Type*} [CommSemiring R] (n k : ℕ) :
+theorem _root_.Nat.stirlingSecond_add_eq_aeval_hsymm {R : Type*} [CommSemiring R] (n k : ℕ) :
     (Nat.stirlingSecond (n + k) k : R) =
       MvPolynomial.aeval (fun i : Fin k => ((i : ℕ) : R) + 1) (MvPolynomial.hsymm (Fin k) R n) := by
   have hN : Nat.stirlingSecond (n + k) k =
