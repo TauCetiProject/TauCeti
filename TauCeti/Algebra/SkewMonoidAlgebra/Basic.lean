@@ -14,9 +14,15 @@ This file records `SkewMonoidAlgebra.liftNCRingHom_single`, the value of the rin
 `SkewMonoidAlgebra.liftNCRingHom f g h : SkewMonoidAlgebra k G →+* R` on `single a b`. It is the
 skew counterpart of Mathlib's `MonoidAlgebra.liftNCRingHom_single`.
 
-It also provides ring-homomorphism extensionality with an arbitrary target semiring and
+It also provides ring-homomorphism extensionality with an arbitrary target semiring,
 coefficient-support filtering (`SkewMonoidAlgebra.filter`,
-`SkewMonoidAlgebra.filter_add_filter_not`).
+`SkewMonoidAlgebra.filter_add_filter_not`), and the instances saying that scalars `R` acting on the
+coefficients commute with, and form a scalar tower over, multiplication in
+`SkewMonoidAlgebra k G` (`SkewMonoidAlgebra.smulCommClass_self` and
+`SkewMonoidAlgebra.isScalarTower_self_of_isScalarTower`), generalizing Mathlib's
+`SkewMonoidAlgebra.isScalarTower_self` from `R = k`. For a `k`-algebra `A` with an action of `G`
+commuting with scalars, they are the hypotheses on the module structure of `A ⋊ G` under which a
+corner of `A ⋊ G` is a `k`-algebra (`IsIdempotentElem.Corner.instAlgebra`).
 -/
 
 public section
@@ -65,5 +71,40 @@ theorem filter_add_filter_not {k G : Type*} [AddCommMonoid k] (p : G → Prop) [
   apply coeffAddEquiv.injective
   rw [map_add, coeffAddEquiv_apply, coeffAddEquiv_apply, coeffAddEquiv_apply]
   exact Finsupp.filter_add_filter_not f.coeff p
+
+section ScalarTower
+
+variable {R : Type*} [DistribSMul R k]
+
+/-- If scalars `R` form a scalar tower over multiplication in the coefficient semiring `k`, they
+form one over multiplication in `SkewMonoidAlgebra k G`: `(r • x) * y = r • (x * y)`. -/
+instance isScalarTower_self_of_isScalarTower [IsScalarTower R k k] :
+    IsScalarTower R (SkewMonoidAlgebra k G) (SkewMonoidAlgebra k G) where
+  smul_assoc r x y := by
+    induction x using induction_on with
+    | zero => simp
+    | single g a =>
+      induction y using induction_on with
+      | zero => simp
+      | single h b => simp [smul_single, single_mul_single, smul_mul_assoc]
+      | add y y' hy hy' => simp only [smul_eq_mul, mul_add, smul_add] at hy hy' ⊢; rw [hy, hy']
+    | add x x' hx hx' => simp only [smul_eq_mul, add_mul, smul_add] at hx hx' ⊢; rw [hx, hx']
+
+/-- If scalars `R` commute with multiplication in the coefficient semiring `k` and with the action
+of `G` on `k`, they commute with multiplication in `SkewMonoidAlgebra k G`:
+`x * (r • y) = r • (x * y)`. -/
+instance smulCommClass_self [SMulCommClass R k k] [SMulCommClass G R k] :
+    SMulCommClass R (SkewMonoidAlgebra k G) (SkewMonoidAlgebra k G) where
+  smul_comm r x y := by
+    induction x using induction_on with
+    | zero => simp
+    | single g a =>
+      induction y using induction_on with
+      | zero => simp
+      | single h b => simp [smul_single, single_mul_single, smul_comm g r b, mul_smul_comm]
+      | add y y' hy hy' => simp only [smul_eq_mul, mul_add, smul_add] at hy hy' ⊢; rw [hy, hy']
+    | add x x' hx hx' => simp only [smul_eq_mul, add_mul, smul_add] at hx hx' ⊢; rw [hx, hx']
+
+end ScalarTower
 
 end SkewMonoidAlgebra
