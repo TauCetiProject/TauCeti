@@ -8,6 +8,7 @@ module
 public import TauCeti.Geometry.Diffeomorphism.FixingSubgroup.Basic
 public import TauCeti.Geometry.Diffeomorphism.Prod
 public import TauCeti.Geometry.Diffeomorphism.Topology
+public import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.AngleLift
 public import Mathlib.Geometry.Manifold.Instances.Icc
 public import Mathlib.Topology.Homotopy.Contractible
 import TauCeti.Analysis.Calculus.Deriv.Inverse
@@ -18,7 +19,9 @@ import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Icc
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.Prod
 import TauCeti.Geometry.Manifold.ContMDiffMap.Chart.WithSeminorms
 import TauCeti.Geometry.Manifold.Instances.Icc
+import TauCeti.Geometry.Manifold.Instances.Icc.Boundary
 import Mathlib.Analysis.Calculus.Deriv.MeanValue
+import Mathlib.Analysis.Convex.Contractible
 import Mathlib.Geometry.Manifold.Instances.Real
 
 /-!
@@ -46,8 +49,11 @@ In Smale's proof that the diffeomorphisms of the square equal to the identity ne
 form a contractible space, these diffeomorphisms are the fibre over the horizontal field `∂_x` of
 the map `f ↦ f_* ∂_x / |f_* ∂_x|` to the unit vector fields equal to `∂_x` near the boundary: a
 diffeomorphism equal to the identity near the vertical sides which maps horizontal lines to
-horizontal lines fixes every height. The contractibility of the base of that map and its homotopy
-lifting property are not treated here.
+horizontal lines fixes every height. Reading unit vectors as angles in `ℝ/2πℤ`, the base of that
+map is the space of `C^n` angle functions on `R` vanishing near the boundary, and it is
+contractible too (`TauCeti.contractibleSpace_rectangle_addCircle_nhdsSet_boundary_eq_zero`): the
+boundary of `R` is preconnected, so `ContMDiffMap.contractibleSpace_addCircle_nhdsSet_eq_zero`
+applies. The homotopy lifting property of the map is not treated here.
 
 The intermediate maps are diffeomorphisms by the following argument. Write `δ (x, y)` for the
 horizontal displacement `f₁ (x, y) - x`, extended to the plane through the nearest point
@@ -77,6 +83,8 @@ the point jointly.
 * `TauCeti.contractibleSpace_horizontalRectangleDiff`: the diffeomorphisms of `[a, b] × [c, d]`
   equal to the identity near the boundary and preserving the second coordinate form a contractible
   space.
+* `TauCeti.contractibleSpace_rectangle_addCircle_nhdsSet_boundary_eq_zero`: the `C^n` maps
+  `[a, b] × [c, d] → ℝ/Tℤ` vanishing near the boundary form a contractible space.
 
 ## References
 
@@ -477,5 +485,23 @@ theorem contractibleSpace_horizontalRectangleDiff (hn : n ≠ 0) :
     ContractibleSpace (horizontalRectangleDiff a b c d n) :=
   (contractible_iff_id_nullhomotopic _).mpr
     ⟨1, ⟨(straighteningHomotopyRectangle a b c d hn).toHomotopy⟩⟩
+
+/-! ### Angle functions vanishing near the boundary -/
+
+variable (a b c d n) in
+/-- **The angle functions of a rectangle vanishing near its boundary form a contractible space.**
+For `a < b`, `c < d` and `T > 0`, the `C^n` maps `[a, b] × [c, d] → ℝ/Tℤ` that vanish on a
+neighbourhood of the boundary form a contractible space in the weak Whitney topology. For `T = 2π`
+these are the angles of the unit vector fields on the rectangle equal to `∂ₓ` near the boundary,
+the base of the map `f ↦ f_* ∂ₓ / ‖f_* ∂ₓ‖` in Smale's proof. -/
+theorem contractibleSpace_rectangle_addCircle_nhdsSet_boundary_eq_zero (T : ℝ) [Fact (0 < T)] :
+    ContractibleSpace {g : C^n⟮(𝓡∂ 1).prod (𝓡∂ 1), Icc a b × Icc c d; 𝓘(ℝ), AddCircle T⟯ //
+      ∀ᶠ x in 𝓝ˢ (((𝓡∂ 1).prod (𝓡∂ 1)).boundary (Icc a b × Icc c d)), g x = 0} := by
+  have := Convex.contractibleSpace (convex_Icc a b) (nonempty_Icc.2 (Fact.out : a < b).le)
+  have := Convex.contractibleSpace (convex_Icc c d) (nonempty_Icc.2 (Fact.out : c < d).le)
+  refine ContMDiffMap.contractibleSpace_addCircle_nhdsSet_eq_zero isPreconnected_boundary_Icc_prod
+    ⟨(⟨a, left_mem_Icc.2 (Fact.out : a < b).le⟩, ⟨c, left_mem_Icc.2 (Fact.out : c < d).le⟩), ?_⟩
+  rw [ModelWithCorners.boundary_prod]
+  exact Or.inr ⟨(Icc_isBoundaryPoint_iff _).2 (Or.inl rfl), mem_univ _⟩
 
 end TauCeti
