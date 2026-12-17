@@ -125,9 +125,8 @@ theorem selfAdjointRepresentation_comp_stabilizerFixedClassEquiv_symm :
           Co1.stabilizerFixedClassEquiv.symm.toMonoidHom) =
       isInvariantForm_leechRepresentation.selfAdjointRepresentation := by
   refine MonoidHom.ext fun h ↦ LinearMap.ext fun A ↦ Subtype.ext ?_
-  rw [MonoidHom.comp_apply, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom,
-    Subgroup.subtype_apply, ← mk_leechIsometryHom,
-    Isometry.coe_selfAdjointRepresentation_mk_apply,
+  simp only [MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, Subgroup.subtype_apply]
+  rw [← mk_leechIsometryHom, Isometry.coe_selfAdjointRepresentation_mk_apply,
     IsInvariantForm.coe_selfAdjointRepresentation_apply, linHom_leechRepresentation_apply]
 
 /-- **The decomposition of the restriction of `300_x` to the model of `Co₂`.** The map
@@ -167,9 +166,8 @@ theorem coe_prodEquivSelfAdjointRepresentation_apply
           ((leechLattice.form (fixedVector : Fin 24 → ℚ)).smulRight (p.2.2.1 : Fin 24 → ℚ) +
             (leechLattice.form (p.2.2.1 : Fin 24 → ℚ)).smulRight (fixedVector : Fin 24 → ℚ)) +
         p.2.2.2 := by
-  rw [prodEquivSelfAdjointRepresentation, ← Representation.Equiv.coe_toIntertwiningMap,
-    ← Representation.Equiv.toLinearEquiv_apply,
-    IsInvariantForm.toLinearEquiv_prodEquivSelfAdjointRepresentation,
+  rw [prodEquivSelfAdjointRepresentation,
+    IsInvariantForm.prodEquivSelfAdjointRepresentation_apply,
     LinearMap.BilinForm.coe_prodEquivSelfAdjointSubmodule_apply]
 
 /-! ### The irreducible constituents -/

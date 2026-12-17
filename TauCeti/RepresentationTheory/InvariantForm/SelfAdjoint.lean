@@ -286,6 +286,17 @@ theorem toLinearEquiv_prodEquivSelfAdjointRepresentation (hB : IsInvariantForm �
       BilinForm.prodEquivSelfAdjointSubmodule hs hvv hn :=
   (rfl)
 
+/-- The decomposition of the representation on the self-adjoint endomorphisms at a fixed vector
+maps an element of the direct sum to its image under
+`LinearMap.BilinForm.prodEquivSelfAdjointSubmodule`. -/
+@[simp]
+theorem prodEquivSelfAdjointRepresentation_apply (hB : IsInvariantForm ρ B)
+    (hv : v ∈ ρ.invariants) (hs : B.IsSymm) (hvv : B v v ≠ 0) (hn : (finrank K V : K) ≠ 1)
+    (p : K × K × B.orthogonal (K ∙ v) × B.tracelessSelfAdjointSubmodule v) :
+    hB.prodEquivSelfAdjointRepresentation hv hs hvv hn p =
+      BilinForm.prodEquivSelfAdjointSubmodule hs hvv hn p :=
+  (rfl)
+
 end Field
 
 end TauCeti.Representation.IsInvariantForm
