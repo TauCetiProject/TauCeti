@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Cotangent
 public import TauCeti.Algebra.TensorProduct.Ideal
-import Mathlib.RingTheory.Filtration
 import TauCeti.Algebra.Algebra.Operations
 import TauCeti.Algebra.Bialgebra.Hom.Basic
 
@@ -32,11 +31,6 @@ This is the estimate behind the order filtration of the algebra of distributions
 convolution of a distribution of order `n` with one of order `m` a distribution of order
 `n + m`.
 
-The powers of `I` are the functions vanishing to higher and higher order at the identity. By
-Krull's intersection theorem their intersection is zero when `A` is a Noetherian domain: on an
-integral group scheme of finite type over a field, a function is determined by its jets at the
-identity.
-
 ## Main results
 
 * `TauCeti.Bialgebra.map_comulAlgHom_augmentationIdeal_le`: the augmentation ideal is a coideal.
@@ -45,8 +39,6 @@ identity.
 * `TauCeti.Bialgebra.map_mkₐ_comul_eq_zero_of_mem_augmentationIdeal_pow`: the same estimate in
   quotient form: the comultiplication of an element of `I ^ (n + m + 1)` vanishes in
   `A ⧸ I ^ (n + 1) ⊗ A ⧸ I ^ (m + 1)`.
-* `TauCeti.Bialgebra.iInf_augmentationIdeal_pow_eq_bot`: the powers of the augmentation ideal of
-  a Noetherian domain have zero intersection.
 
 ## References
 
@@ -108,18 +100,6 @@ theorem map_mkₐ_comul_eq_zero_of_mem_augmentationIdeal_pow {n m : ℕ} {x : A}
   have h := comul_mem_of_mem_augmentationIdeal_pow hx
   rw [← Ideal.ker_tensorProduct_map_quotient_quotient] at h
   exact RingHom.mem_ker.1 h
-
-/-! ### The intersection of the powers -/
-
-variable (R A) in
-/-- **Krull's intersection theorem at the identity of a group.** In a bialgebra that is a
-Noetherian domain, such as the coordinate ring of an integral group scheme of finite type over a
-field, the powers of the augmentation ideal have zero intersection: a function whose jets at the
-identity all vanish is zero. -/
-theorem iInf_augmentationIdeal_pow_eq_bot [IsNoetherianRing A] [IsDomain A] :
-    ⨅ n, AugmentationIdeal R A ^ n = ⊥ :=
-  have : Nontrivial R := (algebraMap R A).domain_nontrivial
-  Ideal.iInf_pow_eq_bot_of_isDomain _ (RingHom.ker_ne_top _)
 
 end Bialgebra
 
