@@ -108,7 +108,7 @@ theorem cycleSum_of_hittingAfter_eq {x : α} {w : ℕ → α} {n : ℕ}
     (hn : Function.hittingAfter w {x} 1 = n) (h : α → M) :
     cycleSum x h w = ∑ k ∈ range n, h (w k) := by
   rw [cycleSum_def, hn]
-  rfl
+  norm_cast
 
 /-- On a path that never returns to `x`, the cycle sum is `0`. -/
 @[simp]
@@ -179,9 +179,8 @@ theorem cycleSum_eq_add_sum_excursion_zero {x : α} {w : ℕ → α} (h0 : w 0 =
         (by rw [← hm]; exact_mod_cast hjm)
     simpa [h0] using visitCount_eq_succ_of_forall_ne w (by omega) hne
   have hv1 : visitTime w x 1 = m := hcount ▸ visitTime_visitCount hmx
-  rw [cycleSum_of_hittingAfter_eq hm.symm, excursion_def, visitTime_zero_of_eq h0, hv1,
-    List.map_map, List.sum_map_Ico, sum_range_eq_add_Ico _ hm1, h0]
-  simp
+  rw [cycleSum_of_hittingAfter_eq hm.symm, sum_range_eq_add_Ico _ hm1]
+  simp [excursion_def, visitTime_zero_of_eq h0, hv1, List.sum_map_Ico, h0]
 
 end Algebraic
 
