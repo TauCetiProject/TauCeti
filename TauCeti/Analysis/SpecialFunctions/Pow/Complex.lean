@@ -128,8 +128,8 @@ integrals such as Carlson's elliptic integrals along `(0, ∞)`.
   `(t + x) ^ (-s)` tends to `0` as the real number `t` tends to `∞`.
 * `Complex.tendsto_natCast_cpow_neg_atTop` -- for `0 < re y`, `N ^ (-y)` tends to `0` along the
   natural numbers.
-* `Complex.tendsto_natCast_sub_cpow_div_natCast_cpow` -- for fixed `k` and complex `w`,
-  `(n - k) ^ w / n ^ w` tends to `1` along the natural numbers.
+* `Complex.tendsto_natCast_sub_div_natCast_cpow` -- for fixed `i` and any complex `s`,
+  `((n - i) / n) ^ s` tends to `1` along the natural numbers.
 * `Complex.tendsto_ofReal_cpow_nhds_zero` -- for `0 < re s`, `x ^ s` tends to `0` as the real
   number `x` tends to `0`.
 * `Complex.continuousAt_neg_two_cpow_half_mul_inv`,
@@ -824,30 +824,19 @@ theorem tendsto_natCast_cpow_neg_atTop {y : ℂ} (hy : 0 < y.re) :
   filter_upwards [eventually_gt_atTop 0] with N hN
   rw [norm_natCast_cpow_of_pos hN, neg_re, Function.comp_apply]
 
-/-- For fixed `k` and complex `w`, `(n - k)^w / n^w → 1` as `n → ∞` along the natural numbers. -/
-theorem tendsto_natCast_sub_cpow_div_natCast_cpow (k : ℕ) (w : ℂ) :
-    Tendsto (fun n : ℕ ↦ ((n - k : ℕ) : ℂ) ^ w / (n : ℂ) ^ w) atTop (𝓝 1) := by
-  -- In terms of the real ratio `r n = (n - k) / n → 1`, the quotient is `(r n)^w`.
-  have hr : Tendsto (fun n : ℕ ↦ (((n - k : ℕ) : ℝ) / n : ℝ)) atTop (𝓝 1) := by
-    have h := (tendsto_const_div_atTop_nhds_zero_nat (k : ℝ)).const_sub 1
+/-- For a fixed shift `i` and any complex `s`, `((n - i) / n) ^ s` tends to `1` along the natural
+numbers `n`. -/
+theorem tendsto_natCast_sub_div_natCast_cpow (s : ℂ) (i : ℕ) :
+    Tendsto (fun n : ℕ => (((n - i : ℕ) : ℂ) / n) ^ s) atTop (𝓝 1) := by
+  have hq : Tendsto (fun n : ℕ => ((n - i : ℕ) : ℝ) / n) atTop (𝓝 1) := by
+    have h := (tendsto_const_div_atTop_nhds_zero_nat (i : ℝ)).const_sub (1 : ℝ)
     rw [sub_zero] at h
     refine h.congr' ?_
-    filter_upwards [eventually_ge_atTop (k + 1)] with n hn
-    have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
-    rw [Nat.cast_sub (by omega), sub_div, div_self hn0]
-  have hc : Tendsto (fun n : ℕ ↦ (((((n - k : ℕ) : ℝ) / n : ℝ) : ℂ)) ^ w) atTop (𝓝 1) := by
-    have h := ((continuousAt_cpow_const (b := w) one_mem_slitPlane).tendsto.comp
-      (continuous_ofReal.tendsto 1)).comp hr
-    rw [one_cpow] at h
-    exact h
-  refine hc.congr' ?_
-  filter_upwards [eventually_ge_atTop (k + 1)] with n hn
-  have hn0 : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 (by omega)
-  have hpos : (0 : ℝ) ≤ ((n - k : ℕ) : ℝ) / n := by positivity
-  have hcast : ((n - k : ℕ) : ℂ) = (((((n - k : ℕ) : ℝ) / n : ℝ)) : ℂ) * (n : ℂ) := by
-    rw [← ofReal_natCast n, ← ofReal_mul, div_mul_cancel₀ _ hn0, ofReal_natCast]
-  rw [hcast, ofReal_mul_cpow hpos, mul_div_assoc,
-    div_self (cpow_ne_zero_iff.2 (Or.inl (Nat.cast_ne_zero.2 (by omega)))), mul_one]
+    filter_upwards [eventually_ge_atTop i, eventually_ne_atTop 0] with n hi hn
+    have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn
+    rw [Nat.cast_sub hi]
+    field_simp
+  simpa using hq.ofReal.cpow (tendsto_const_nhds (x := s)) (by simp)
 
 /-- For `0 < re s`, `x ^ s` tends to `0` as the real number `x` tends to `0`. -/
 theorem tendsto_ofReal_cpow_nhds_zero {s : ℂ} (hs : 0 < s.re) :

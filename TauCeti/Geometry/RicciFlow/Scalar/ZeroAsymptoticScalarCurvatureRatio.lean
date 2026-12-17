@@ -5,7 +5,7 @@ Authors: Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
-public import TauCeti.Geometry.RicciFlow.Noncollapsing.Basic
+public import TauCeti.Geometry.RicciFlow.Scalar.QuadraticScalarCurvatureDecay
 
 /-!
 # Curvature and volume at zero asymptotic scalar curvature ratio
@@ -57,13 +57,9 @@ theorem
   let C := (ε / 2) * b ^ 2
   have hC : 0 < C := mul_pos (half_pos hε) (sq_pos_of_pos hb)
   obtain ⟨R, hR⟩ := hzero C hC
-  have hlim : Tendsto (fun i ↦ Real.sqrt (Q i) * R) L (𝓝 0) := by
-    simpa only [Real.sqrt_zero, zero_mul] using hQzero.sqrt.mul_const R
-  filter_upwards [hlim.eventually_lt_const hb] with i hi s hs x hx
-  have htime : t₀ + s / Q i ≤ t₀ :=
-    add_le_of_nonpos_right (div_nonpos_of_nonpos_of_nonneg hs (hQ i).le)
-  refine (riemannCurvatureNorm_parabolicRescale_le_of_scalarCurvature_mul_sq_le
-    (hQ i) hb hi.le (hR x) (hbound _ htime x) hx).trans_lt ?_
+  filter_upwards [eventually_riemannCurvatureNorm_parabolicRescale_le_of_quadratic_decay
+    hQ hQzero hb hR hbound] with i hi s hs x hx
+  refine (hi s hs x hx).trans_lt ?_
   simpa only [C, mul_div_cancel_right₀ _ (pow_ne_zero _ hb.ne')] using half_lt_self hε
 
 variable [T3Space M] [LindelofSpace M]
@@ -91,47 +87,17 @@ theorem eventually_exterior_curvature_and_volume_bounds_of_zero_asymptotic_scala
           (G s).riemannCurvatureNorm y < ε) ∧
         κ * ENNReal.ofReal r ^ Module.finrank ℝ E ≤
           riemannianVolume I _ (Metric.eball (toWithMetric (G 0) q) (ENNReal.ofReal r)) := by
-  have hmin : 0 < min ε (r⁻¹ ^ 2) := lt_min hε (by positivity)
-  filter_upwards [
-    eventually_riemannCurvatureNorm_parabolicRescale_lt_of_zero_asymptotic_scalar_curvature_ratio
-      hQ hQzero hzero hbound hb hmin] with i hi
+  let δ := min (ε / 2) (r⁻¹ ^ 2)
+  have hδ : 0 < δ := lt_min (half_pos hε) (by positivity)
+  obtain ⟨R, hR⟩ := hzero (δ * b ^ 2) (mul_pos hδ (sq_pos_of_pos hb))
+  filter_upwards [eventually_exterior_curvature_and_volume_bounds_of_quadratic_decay
+    hQ hQzero hR hbound hκ hb (hr.trans_le hrρ)] with i hi
   dsimp only
   intro q hq
-  let G := parabolicRescale g t₀ (hQ i)
-  let D (x y : M) := riemannianEDist I (toWithMetric (G 0) x) (toWithMetric (G 0) y)
-  let : EMetricSpace (WithMetric (G 0)) := .ofRiemannianMetric I _
-  have hρ : 0 < ρ := hr.trans_le hrρ
-  have hmargin : b + ρ ≤ (D p q).toReal := hq
-  have hpq : D p q ≠ ⊤ := by
-    intro hpq
-    rw [hpq, ENNReal.toReal_top] at hmargin
-    linarith
-  have hsep : ENNReal.ofReal b + ENNReal.ofReal ρ ≤ D p q := by
-    rw [← ENNReal.ofReal_add hb.le hρ.le, ← ENNReal.ofReal_toReal hpq]
-    exact ENNReal.ofReal_le_ofReal hmargin
-  have hdisjoint : Disjoint
-      (Metric.eball (toWithMetric (G 0) p) (ENNReal.ofReal b))
-      (Metric.eball (toWithMetric (G 0) q) (ENNReal.ofReal ρ)) :=
-    Metric.eball_disjoint hsep
-  have hball (y : M) (hy : D q y < ENNReal.ofReal ρ) : b ≤ (D p y).toReal := by
-    have hpy : ENNReal.ofReal b ≤ D p y :=
-      le_of_not_gt fun h ↦ Set.disjoint_left.mp hdisjoint
-        (Metric.mem_eball'.2 h) (Metric.mem_eball'.2 hy)
-    have hfinite : D p y ≠ ⊤ := ne_top_of_le_ne_top
-      (ENNReal.add_ne_top.mpr ⟨hpq, ne_top_of_lt hy⟩)
-      (riemannianEDist_triangle (I := I) (x := toWithMetric (G 0) p)
-        (y := toWithMetric (G 0) q) (z := toWithMetric (G 0) y))
-    simpa only [ENNReal.toReal_ofReal hb.le] using ENNReal.toReal_mono hfinite hpy
-  have hcurv (s : ℝ) (hs : s ≤ 0) (y : M) (hy : D q y < ENNReal.ofReal ρ) :=
-    hi s hs y (hball y hy)
-  refine ⟨fun s hs y hy ↦ (hcurv s hs y hy).trans_le (min_le_left _ _), ?_⟩
-  have hκG : IsKappaNoncollapsedOn G (Iic 0) κ ⊤ := hκ.parabolicRescale_top (hQ i)
-  exact (isKappaNoncollapsedOn_iff (Iic 0) κ ⊤).mp hκG 0 q r hr le_top
-    (fun _ hs ↦ hs.2)
-    ((parabolicCurvatureBound_iff (g := G) 0 q r).mpr fun s hs y hy ↦ by
-      have hy' : D q y < ENNReal.ofReal r := by
-        simpa only [D, riemannianEDist_comm (x := toWithMetric (G 0) q)] using hy
-      exact (hcurv s hs.2 y (hy'.trans_le (ENNReal.ofReal_le_ofReal hrρ))).le.trans
-        (min_le_right _ _))
+  have hδeq : δ * b ^ 2 / b ^ 2 = δ := mul_div_cancel_right₀ _ (pow_ne_zero _ hb.ne')
+  obtain ⟨hc, hv⟩ := hi q hq
+  exact ⟨fun s hs y hy ↦ ((hc s hs y hy).trans_eq hδeq).trans_lt
+    ((min_le_left _ _).trans_lt (half_lt_self hε)),
+    hv r hr hrρ (hδeq.trans_le (min_le_right _ _))⟩
 
 end TauCeti.Manifold

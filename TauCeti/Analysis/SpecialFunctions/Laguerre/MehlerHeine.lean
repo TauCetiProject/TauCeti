@@ -39,7 +39,7 @@ Write `n^{-α} Lₙ^{(α)}(z / n) = ∑ₖ aₙ,ₖ zᵏ`. With `s = α + k + 1`
 `aₙ,ₖ = (-1)ᵏ / k! · (s)ₘ / (m^{s-1} m!) · m^{s-1} / n^{s-1}`, whose middle factor tends to
 `1 / Γ(s)` by Euler's limit formula
 (`Complex.tendsto_ascPochhammer_eval_div_natCast_cpow_mul_factorial`) and whose last factor tends
-to `1` (`Complex.tendsto_natCast_sub_cpow_div_natCast_cpow`). The two-term recurrence of the
+to `1` (`Complex.tendsto_natCast_sub_div_natCast_cpow`). The two-term recurrence of the
 coefficients (`Polynomial.mul_coeff_laguerre_succ`) gives
 `(k + 1) ‖aₙ,ₖ₊₁‖ ≤ ‖aₙ,ₖ‖` as soon as `‖α + k + 1‖ ≥ 1`, so `‖aₙ,ₖ‖ ≤ D / k!` uniformly in `n`,
 and Tannery's theorem for power series
@@ -95,7 +95,7 @@ private theorem tendsto_mehlerHeineCoeff (α : ℂ) (k : ℕ) :
   set s := α + k + 1
   have hE := (Complex.tendsto_ascPochhammer_eval_div_natCast_cpow_mul_factorial s).comp
     (tendsto_sub_atTop_nat k)
-  have hR := Complex.tendsto_natCast_sub_cpow_div_natCast_cpow k (s - 1)
+  have hR := Complex.tendsto_natCast_sub_div_natCast_cpow (s - 1) k
   have h := (hE.mul hR).const_mul ((-1) ^ k / (k ! : ℂ))
   rw [mul_one] at h
   convert h.congr' ?_ using 2
@@ -108,7 +108,10 @@ private theorem tendsto_mehlerHeineCoeff (α : ℂ) (k : ℕ) :
   have hnw : (n : ℂ) ^ (s - 1) = (n : ℂ) ^ α * (n : ℂ) ^ k := by
     rw [show s - 1 = α + k by simp only [s]; ring, Complex.cpow_add _ _ hn0,
       Complex.cpow_natCast]
-  rw [Function.comp_apply, mehlerHeineCoeff, coeff_laguerre_of_le_eq_algebraMap_mul_eval α
+  have hdiv := Complex.div_cpow_ofReal_nonneg (Nat.cast_nonneg (n - k)) (Nat.cast_nonneg n)
+    (s - 1)
+  push_cast at hdiv
+  rw [Function.comp_apply, hdiv, mehlerHeineCoeff, coeff_laguerre_of_le_eq_algebraMap_mul_eval α
     (by omega : k ≤ n), Complex.cpow_neg, hnw]
   simp only [map_div₀, map_one, map_mul, map_natCast]
   simp only [s] at hmw ⊢
