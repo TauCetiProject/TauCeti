@@ -14,8 +14,7 @@ Split a degree into the two contributions of the coupled copies and the remainde
 by the other six copies. The error from splitting the factorials is absorbed by the logarithmic
 allowance in the near-pair estimate. This leaves a single interval loss per place.
 
-This is the arithmetic comparison in `New.Data.leastValLE_twelve_localPrimeSumTotal_of_le` and
-`New.Data.sum_padicValNat_factorial_le_add` in
+This is the arithmetic comparison in `New.Data.leastValLE_twelve_localPrimeSumTotal_of_le` in
 [Cases.lean](https://github.com/lsernau/grh-lean/blob/72fead1/grh/src/New/Derivatives/Sharpness/Cases.lean)
 (Apache 2.0, Copyright 2026 Anthropic, PBC).
 -/
@@ -29,7 +28,8 @@ open Finset Real TauCeti.ComplexMultiplication
 /-- At a small prime, the cost of combining the three parts of a jet degree plus its
 linear rate, discounted by the near-pair multiplicities, is at most the local prime sum
 and one loss product per place. Only the total degree must be close to the weights. -/
-theorem Parameters.small_prime_coupling_budget {P : Parameters} {s p b : ℕ} [hp : Fact p.Prime]
+theorem Parameters.sum_multiplicity_factorial_add_gammaPrime_mul_sum_sub_le_sum_localPrimeSum_add
+    {P : Parameters} {s p b : ℕ} [hp : Fact p.Prime]
     {S : Set (ZMod (P.q₁ s))ˣ}
     {κ : (ZMod (P.q₁ s))ˣ → ℝ} {x x₁ k : ℝ} (hx : 2 ≤ x) (hx₁ : x ^ 64 ≤ x₁) (hb : x₁ ≤ b)
     (hk : k ≤ 3 * x ^ 5) (hpk : (p : ℝ) ≤ k) (hs : (s : ℝ) ≤ 32 * log x) (hks : k ≤ 2 ^ s)

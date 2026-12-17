@@ -30,6 +30,11 @@ The interval, budget, and real-log splitting estimate follow `New.Data.lossProdu
 `New.Data.error_le_padicValNat_lossProduct`, and `New.Data.padicValNat_factorial_add_add_le` in
 `grh/src/New/Derivatives/Sharpness/NearPairs.lean`.
 
+The finite sum `sum_multiplicity_factorial_le_add_log` follows
+`New.Data.sum_padicValNat_factorial_le_add` in
+[Cases.lean](https://github.com/lsernau/grh-lean/blob/72fead1/grh/src/New/Derivatives/Sharpness/Cases.lean)
+(Apache 2.0, Copyright 2026 Anthropic, PBC).
+
 The source is [lsernau/grh-lean](https://github.com/lsernau/grh-lean) at revision `72fead1`.
 -/
 
