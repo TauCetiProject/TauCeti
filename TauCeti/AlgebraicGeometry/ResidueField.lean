@@ -194,6 +194,16 @@ theorem Scheme.Hom.residueFieldCongr_inv_residueFieldMap_comp (f : X ⟶ Y) (g :
   subst hf hg
   simp
 
+/-- If `f x = y`, the map `Spec κ(x) ⟶ Spec κ(y)` induced by the transported residue field map
+commutes with the canonical morphisms to `X` and `Y` over `f`. -/
+@[reassoc]
+theorem Scheme.Hom.SpecMap_residueFieldCongr_inv_residueFieldMap_fromSpecResidueField
+    (f : X ⟶ Y) {x : X} {y : Y} (h : f x = y) :
+    Spec.map ((Y.residueFieldCongr h).inv ≫ f.residueFieldMap x) ≫ Y.fromSpecResidueField y =
+      X.fromSpecResidueField x ≫ f := by
+  subst y
+  simp
+
 /-- Equal morphisms have equal residue field maps, with sources identified along `f x = y`. -/
 theorem Scheme.Hom.residueFieldCongr_inv_residueFieldMap_congr {f f' : X ⟶ Y} (e : f = f')
     {x : X} {y : Y} (h : f x = y) (h' : f' x = y) :
