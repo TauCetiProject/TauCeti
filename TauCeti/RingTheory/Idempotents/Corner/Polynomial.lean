@@ -81,13 +81,11 @@ private theorem polynomialVal_polynomialLift (p : (he.map C).Corner) :
     he.polynomialVal (he.polynomialLift p) = p.val := by
   ext n
   rw [coeff_polynomialVal, coeff_polynomialLift]
-  rw [he.val_compress]
-  obtain ⟨hl, hr⟩ := (Subsemigroup.mem_corner_iff he).mp
-    ((he.mem_corner_C_iff p.val).mp p.property n)
-  rw [hl, hr]
+  exact congrArg Subtype.val
+    (he.compress_val ⟨_, (he.mem_corner_C_iff p.val).mp p.property n⟩)
 
 /-- Including the coefficients identifies polynomials over `eAe` with the corner of `A[X]`
-at `C e`. This is an isomorphism of unital rings: the target's unit is `C e`. -/
+at `C e`. This is an isomorphism of unital semirings: the target's unit is `C e`. -/
 def polynomialCornerRingEquiv : he.Corner[X] ≃+* (he.map C).Corner where
   toFun p := (⟨he.polynomialVal p, he.polynomialVal_mem p⟩ : (he.map C).Corner)
   invFun := he.polynomialLift
@@ -117,11 +115,7 @@ theorem coeff_polynomialCornerRingEquiv_symm (p : (he.map C).Corner) (n : ℕ) :
 @[simp]
 theorem val_coeff_polynomialCornerRingEquiv_symm (p : (he.map C).Corner) (n : ℕ) :
     ((he.polynomialCornerRingEquiv.symm p).coeff n).val = p.val.coeff n := by
-  rw [coeff_polynomialCornerRingEquiv_symm]
-  rw [he.val_compress]
-  obtain ⟨hl, hr⟩ := (Subsemigroup.mem_corner_iff he).mp
-    ((he.mem_corner_C_iff p.val).mp p.property n)
-  rw [hl, hr]
+  rw [← coeff_val_polynomialCornerRingEquiv, RingEquiv.apply_symm_apply]
 
 /-- Constant polynomials remain constant under the corner comparison. -/
 @[simp]
