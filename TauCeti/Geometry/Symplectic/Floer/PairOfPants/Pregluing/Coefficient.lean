@@ -505,7 +505,7 @@ theorem memLp_endModelRotation_and_floerJetCoeff_of_contDiff (ω : SymplecticFor
 period one in `t`, converge to the orbit `x` in `C¹` at the exponential rate `κ > 0` on
 `t ∈ [0, 1]`, as `s → ∞` and `s → -∞` respectively, then they and their derivatives converge
 uniformly in `t ∈ ℝ`. -/
-theorem tendstoUniformly_of_exp_bounds (ω : SymplecticForm V)
+theorem tendstoUniformly_positiveEndChart_and_cylinder_of_exp_bounds (ω : SymplecticForm V)
     {H : Puncture → ℝ → V → ℝ} (hH : ∀ q, Periodic (H q) 1) {q : Puncture} {x : ℝ → V}
     (hxp : Periodic x 1) {u v : ℝ × ℝ → V} (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1)
     {C κ : ℝ} (hκ : 0 < κ)
@@ -1044,7 +1044,8 @@ theorem exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_
   have huq (ζ : ℝ × ℝ) (hζ : T₀ ≤ ζ.1) : ContDiffAt ℝ 1 u (positiveEndChart q ζ) :=
     contDiffAt_positiveEndChart_of_contDiffOn hu (by linarith)
   obtain ⟨hUx, hdUx, hvx, hdvx⟩ :=
-    tendstoUniformly_of_exp_bounds ω hH hxp hvp hκ hux' hdux' hvx' hdvx'
+    tendstoUniformly_positiveEndChart_and_cylinder_of_exp_bounds ω hH hxp hvp hκ hux' hdux' hvx'
+      hdvx'
   have hMG := tendstoUniformlyOn_floerConformalJetCoeff_comp_transferCoeff ω hH hHs hJq hJeq hK hx
     huq hF hUx hdUx
   -- For `s ≤ 0` the cylinder datum is the end datum `H'_q(t) dt`.

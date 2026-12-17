@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Sobolev.Transfer
 import TauCeti.Analysis.Complex.RealChart.Mul
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Affine
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 import TauCeti.MeasureTheory.Measure.Lebesgue.Complex.EquivRealProd
 
 /-!
@@ -31,9 +32,10 @@ supplies these transfers, at the output end and at every input end.
   (`Complex.ae_forall_equivRealProdCLM_symm_ne`), so every conformal band chart of the pair of
   pants is one of the sphere with moving input ends (`TauCeti.ConformalBandChart.ofAeMem`). The
   chart of the output end is the positive end chart `φ'_∞` of the output end of the pair of pants
-  (`TauCeti.Floer.movingEndsOutputBandChart`), of conformal scale `2π |φ'_∞(ζ)|`. The chart `ψ_i`
-  of the input end `i` is the input end chart `φ₀` of the pair of pants at `0` moved by
-  `w ↦ c i + a i w` (`TauCeti.ConformalBandChart.affine`,
+  (`TauCeti.Floer.movingEndsOutputBandChart`), of conformal scale `r = 2π |φ'_∞(ζ)|`; for
+  `s ≥ 0`, `r √ρ ≥ 1` (`TauCeti.Floer.one_le_positiveEndBandChart_scale_mul_sqrt_movingEndsWeight`).
+  The chart `ψ_i` of the input end `i` is the input end chart `φ₀` of the pair of pants at `0`
+  moved by `w ↦ c i + a i w` (`TauCeti.ConformalBandChart.affine`,
   `TauCeti.Floer.movingEndsInputBandChart`), of conformal scale `2π |ψ_i(ζ) - c i|`
   (`TauCeti.Floer.movingEndsInputBandChart_scale_eq`).
 * **The cutoffs.** At the output end the cutoff is the end cutoff `endCutoff ∞ T` of the pair of
@@ -189,6 +191,23 @@ theorem norm_mul_sqrt_movingEndsWeight_mul_endCutoff_inf_le (hc : ∀ i, ‖c i�
     (fun y hy hy0 ↦ by
       simpa using movingEndsWeight_mul_norm_sq_le (c := c)
         (two_mul_norm_le_of_mem_tsupport_endCutoff_inf hc hT (subset_tsupport _ hy) hy0)) z
+
+/-- **The conformal scale of the output end against the weight of a sphere with moving input
+ends.** On the part `s ≥ 0` of the output end, the conformal scale `r = 2π |w|` of the positive end
+chart `φ'_∞` at the point `w = φ'_∞(ζ)` and the cylindrical weight `ρ` of a sphere with moving
+input ends satisfy `r √ρ ≥ 1`: there `|w| ≥ 2` and `ρ(w) ≥ (1 + |w|²)⁻¹`. -/
+theorem one_le_positiveEndBandChart_scale_mul_sqrt_movingEndsWeight (c : ι → ℂ) {ζ : ℝ × ℝ}
+    (hζ : 0 ≤ ζ.1) :
+    1 ≤ (positiveEndBandChart inf).scale ζ *
+      √(movingEndsWeight c ((positiveEndBandChart inf).chart ζ)) := by
+  rw [positiveEndBandChart_scale, positiveEndBandChart_chart, positiveEndChartScale_apply,
+    endCenter_inf, sub_zero]
+  have hd := two_le_norm_equivRealProdCLM_symm_positiveEndChart_inf hζ
+  have hρ := Real.sqrt_pos.2 (movingEndsWeight_pos c (positiveEndChart inf ζ))
+  -- `1 ≤ (1 + |w|) √ρ` since `(√ρ)⁻¹ ≤ 1 + |w|`, and `1 + |w| ≤ 2π |w|` since `|w| ≥ 2`.
+  have h := (inv_le_iff_one_le_mul₀ hρ).1 (inv_sqrt_movingEndsWeight_le c (positiveEndChart inf ζ))
+  refine h.trans (mul_le_mul_of_nonneg_right ?_ hρ.le)
+  nlinarith [two_le_pi]
 
 /-! ### Transfer along the output end -/
 

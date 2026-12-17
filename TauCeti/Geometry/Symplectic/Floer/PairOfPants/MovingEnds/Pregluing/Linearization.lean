@@ -8,8 +8,8 @@ module
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Gluing
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Sobolev
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Pregluing.Linearization
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Chart.Output
 import TauCeti.Geometry.Symplectic.Floer.PairOfPants.End.Pregluing.Affine
+import TauCeti.Geometry.Symplectic.Floer.PairOfPants.MovingEnds.Transfer
 import TauCeti.Geometry.Symplectic.Floer.Sobolev.BandChart
 import TauCeti.MeasureTheory.Function.Holder
 
@@ -71,43 +71,6 @@ open Set Function Filter Topology MeasureTheory TauCeti.ThricePuncturedSphere
 open scoped ENNReal NNReal
 
 namespace TauCeti
-
-namespace Floer
-
-/-- **The conformal scale of the output end against the weight of a sphere with moving input
-ends.** On the part `s ≥ 0` of the output end, the conformal scale `r = 2π |w|` of the positive end
-chart `φ'_∞` at the point `w = φ'_∞(ζ)` and the cylindrical weight `ρ` of a sphere with moving
-input ends satisfy `r √ρ ≥ 1`: there `|w| ≥ 2` and `ρ(w) ≥ (1 + |w|²)⁻¹`. -/
-theorem one_le_positiveEndBandChart_scale_mul_sqrt_movingEndsWeight {ι : Type*} [Fintype ι]
-    (c : ι → ℂ) {ζ : ℝ × ℝ} (hζ : 0 ≤ ζ.1) :
-    1 ≤ (positiveEndBandChart inf).scale ζ *
-      √(movingEndsWeight c ((positiveEndBandChart inf).chart ζ)) := by
-  rw [positiveEndBandChart_scale, positiveEndBandChart_chart, positiveEndChartScale_apply,
-    endCenter_inf, sub_zero]
-  set d := ‖Complex.equivRealProdCLM.symm (positiveEndChart inf ζ)‖
-  have hd : 2 ≤ d := by
-    have h := norm_equivRealProdCLM_symm_positiveEndChart_inf ζ.1 ζ.2
-    rw [Prod.mk.eta] at h
-    rw [show d = 2 * Real.exp (2 * Real.pi * ζ.1) from h]
-    nlinarith [Real.one_le_exp (by positivity : 0 ≤ 2 * Real.pi * ζ.1)]
-  -- The weight is at least the term `(1 + |w|²)⁻¹` of the output end.
-  have hρ : (1 + d ^ 2)⁻¹ ≤ movingEndsWeight c (positiveEndChart inf ζ) := by
-    rw [movingEndsWeight_apply]
-    have := Finset.sum_nonneg fun i (_ : i ∈ Finset.univ) ↦
-      inv_nonneg.2 (sq_nonneg ‖Complex.equivRealProdCLM.symm (positiveEndChart inf ζ) - c i‖)
-    linarith
-  have hsq : 1 ≤ (2 * Real.pi * d) ^ 2 * movingEndsWeight c (positiveEndChart inf ζ) := by
-    have hπ : 4 ≤ Real.pi ^ 2 := by nlinarith [Real.two_le_pi]
-    have h1 : 1 + d ^ 2 ≤ (2 * Real.pi * d) ^ 2 := by
-      rw [mul_pow, mul_pow]
-      nlinarith [sq_nonneg d]
-    calc (1 : ℝ) = (1 + d ^ 2) * (1 + d ^ 2)⁻¹ := (mul_inv_cancel₀ (by positivity)).symm
-      _ ≤ (2 * Real.pi * d) ^ 2 * movingEndsWeight c (positiveEndChart inf ζ) :=
-        mul_le_mul h1 hρ (by positivity) (by positivity)
-  rw [← Real.sqrt_sq (by positivity : 0 ≤ 2 * Real.pi * d), ← Real.sqrt_mul (sq_nonneg _)]
-  exact Real.one_le_sqrt.2 hsq
-
-end Floer
 
 namespace SymplecticForm
 
@@ -251,7 +214,8 @@ theorem exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_
   have hρ := floerConformalJetCoeff_movingEndsWeight_comp_transferCoeff ω c
     (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
   obtain ⟨hUx, hdUx, hvx, hdvx⟩ :=
-    tendstoUniformly_of_exp_bounds ω hH hxp hvp hκ hux' hdux' hvx' hdvx'
+    tendstoUniformly_positiveEndChart_and_cylinder_of_exp_bounds ω hH hxp hvp hκ hux' hdux' hvx'
+      hdvx'
   obtain ⟨hRot, -, hFv⟩ := memLp_endModelRotation_and_floerJetCoeff ω hHs hJq hv hvB
   obtain ⟨BM, hMae⟩ : ∃ BM, ∀ᵐ z ∂volume.restrict
       {z : ℝ × ℝ | ∀ i, Complex.equivRealProdCLM.symm z ≠ c i},
