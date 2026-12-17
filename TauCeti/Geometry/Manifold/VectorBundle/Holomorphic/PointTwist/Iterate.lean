@@ -195,6 +195,21 @@ variable (F) in
   rw [iteratedPointTwistOfPole, dite_eq_right h]
   exact ((iteratedPointTwistDiv_bijective (F := F) h m).2 (σ z)).choose_spec
 
+/-- Lifting the reading recovers the twisted section. The inverse frame supplies the
+central value, the only value of the second input used by the lift. -/
+@[simp] theorem iteratedPointTwistOfPole_iteratedPointTwistDiv {x : X} {m : ℕ}
+    (τ : ∀ z, (iteratedPointTwistCore F E x m).Fiber z) :
+    iteratedPointTwistOfPole F x m (fun z ↦ iteratedPointTwistDiv F E x m z (τ z))
+      (fun z ↦ (trivializationAt F E z).symm z (τ z)) = τ := by
+  funext z
+  by_cases h : z = x
+  · subst z
+    rw [iteratedPointTwistOfPole_self]
+    exact congrArg Prod.snd
+      ((trivializationAt F E x).apply_mk_symm (mem_baseSet_trivializationAt F E x) (τ x))
+  · apply (iteratedPointTwistDiv_bijective (F := F) (E := E) h m).1
+    rw [iteratedPointTwistDiv_iteratedPointTwistOfPole h]
+
 variable (F) in
 @[simp] theorem iteratedPointTwistOfPole_zero (x : X) (σ ρ : ∀ z, E z) :
     iteratedPointTwistOfPole F x 0 σ ρ = pointTwistOfPole F x σ ρ := by
