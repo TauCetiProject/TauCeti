@@ -129,6 +129,18 @@ theorem orbitIndices_eq_singleton_iff : P.orbitIndices σ i = {i} ↔ σ.indexEq
     rw [mem_orbitIndices, Finset.mem_singleton]
     exact ⟨fun hj ↦ (hj.eq_of_left h).symm, fun hj ↦ hj ▸ Equiv.Perm.SameCycle.refl _ _⟩
 
+/-- A root returning after two iterations has at most two distinct translates. -/
+theorem orbitIndices_eq_pair [DecidableEq ι] (h : σ.indexEquiv (σ.indexEquiv i) = i) :
+    P.orbitIndices σ i = {i, σ.indexEquiv i} := by
+  ext j
+  rw [mem_orbitIndices, mem_insert, mem_singleton]
+  constructor
+  · rintro ⟨k, rfl⟩
+    exact Equiv.Perm.zpow_apply_eq_of_apply_apply_eq_self h k
+  · rintro (rfl | rfl)
+    · exact Equiv.Perm.SameCycle.rfl
+    · exact Equiv.Perm.SameCycle.rfl.apply_right
+
 variable (P σ i)
 
 theorem self_mem_orbitIndices : i ∈ P.orbitIndices σ i :=
@@ -208,6 +220,12 @@ theorem orbitSum_eq_of_mem (h : j ∈ P.orbitIndices σ i) : P.orbitSum σ j = P
 theorem orbitSum_eq_root_of_indexEquiv_eq (h : σ.indexEquiv i = i) :
     P.orbitSum σ i = P.root i := by
   rw [orbitSum, orbitIndices_eq_singleton_iff.mpr h, sum_singleton]
+
+/-- The distinct orbit sum of a root exchanged with a different root. -/
+theorem orbitSum_eq_add (h : σ.indexEquiv (σ.indexEquiv i) = i) (hne : σ.indexEquiv i ≠ i) :
+    P.orbitSum σ i = P.root i + P.root (σ.indexEquiv i) := by
+  classical
+  rw [orbitSum_def, orbitIndices_eq_pair h, sum_pair hne.symm]
 
 /-- **Full-period sums.** If `σᵐ` fixes `i`, then summing the roots `σᵏ αᵢ` over `k < m`
 counts every root of the orbit `m / d` times, where `d` is the size of the orbit. -/
