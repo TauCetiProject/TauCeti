@@ -11,6 +11,7 @@ public import TauCeti.Analysis.Normed.Interpolation.ComplexMethod.Basic
 public import TauCeti.Analysis.Normed.Interpolation.RealMethod.SecondMean.Basic
 import Mathlib.Analysis.MellinInversion
 import TauCeti.Analysis.MellinTransform.Basic
+import TauCeti.Analysis.MellinTransform.Fourier
 import TauCeti.Analysis.MellinTransform.IntervalSupport
 import TauCeti.Analysis.MellinTransform.StripBounds
 import TauCeti.MeasureTheory.Function.Lp.Dilation
@@ -95,21 +96,12 @@ theorem FourierBound.eLpNorm_mellin_le (h : FourierBound X ℝ p q A) {f : ℝ �
         eLpNorm (fun t ↦ t ^ σ • f t) p multHaar := by
   -- In the variable `u = -log t`, the Mellin transform is the Fourier transform of `G`.
   set G : ℝ → X := fun u ↦ Real.exp (-u) ^ σ • f (Real.exp (-u))
-  have hmellin (s : ℝ) : mellin f (σ + s * I) = 𝓕 G ((2 * π)⁻¹ • s) := by
-    have hG' : (fun u : ℝ ↦ Real.exp (-(σ + s * I).re * u) • f (Real.exp (-u))) = G := by
-      ext u
-      simp [G, ← Real.exp_mul, mul_comm σ u]
-    rw [mellin_eq_fourier, hG', smul_eq_mul, inv_mul_eq_div]
-    simp
-  have hemb : MeasurableEmbedding fun u : ℝ ↦ Real.exp (-u) :=
-    (Real.continuous_exp.measurableEmbedding Real.exp_injective).comp
-      (Homeomorph.neg ℝ).measurableEmbedding
-  have hGp : eLpNorm G p volume = eLpNorm (fun t ↦ t ^ σ • f t) p multHaar := by
-    rw [← map_volume_exp_neg, hemb.eLpNorm_map_measure, Function.comp_def]
-  have hGi : Integrable G volume := by
-    rwa [← map_volume_exp_neg, hemb.integrable_map_iff] at hf
-  have hGm : MemLp G p volume := by
-    rwa [← map_volume_exp_neg, hemb.memLp_map_measure_iff] at hfp
+  have hmellin (s : ℝ) : mellin f (σ + s * I) = 𝓕 G ((2 * π)⁻¹ • s) :=
+    mellin_eq_fourier_exp_neg f σ s
+  have hGp : eLpNorm G p volume = eLpNorm (fun t ↦ t ^ σ • f t) p multHaar :=
+    eLpNorm_comp_measurePreserving hfp.aestronglyMeasurable measurePreserving_exp_neg
+  have hGi : Integrable G volume := measurePreserving_exp_neg.integrable_comp_of_integrable hf
+  have hGm : MemLp G p volume := hfp.comp_measurePreserving measurePreserving_exp_neg
   simp_rw [hmellin]
   rw [Measure.eLpNorm_comp_inv_smul volume (𝓕 G) (by positivity) q, Module.finrank_self,
     Nat.cast_one, abs_of_pos (by positivity), mul_assoc, ← hGp]
