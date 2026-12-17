@@ -196,14 +196,10 @@ theorem Complex.abs_im_sub_lt_abs_im_of_mem_ball {z w : ℂ} {r : ℝ}
 stays inside the disk, including the projection onto the diameter. -/
 theorem Complex.re_add_mul_I_mem_ball {a z : ℂ} {r : ℝ} (hz : z ∈ Metric.ball a r)
     {t : ℝ} (ht : t ∈ Set.uIcc a.im z.im) : (z.re : ℂ) + t * Complex.I ∈ Metric.ball a r := by
-  refine mem_ball_iff_norm.mpr (lt_of_le_of_lt ?_ (mem_ball_iff_norm.mp hz))
-  rw [Complex.norm_def, Complex.norm_def]
-  apply Real.sqrt_le_sqrt
-  simp only [Complex.normSq_apply, Complex.sub_re, Complex.sub_im, Complex.add_re,
-    Complex.add_im, Complex.ofReal_re, Complex.ofReal_im, Complex.mul_I_re, Complex.mul_I_im,
-    neg_zero, add_zero, zero_add]
-  simpa only [sq] using add_le_add_right (sq_le_sq.mpr (Set.abs_sub_left_of_mem_uIcc ht))
-    ((z.re - a.re) * (z.re - a.re))
+  rw [Metric.mem_ball, Complex.dist_eq_re_im] at hz ⊢
+  refine lt_of_le_of_lt (Real.sqrt_le_sqrt ?_) hz
+  simpa using add_le_add_right (sq_le_sq.mpr (Set.abs_sub_left_of_mem_uIcc ht))
+    ((z.re - a.re) ^ 2)
 
 /-- A complex number and its inverse lie in the open right half-plane together. -/
 theorem Complex.inv_re_pos {z : ℂ} : 0 < z⁻¹.re ↔ 0 < z.re := by
