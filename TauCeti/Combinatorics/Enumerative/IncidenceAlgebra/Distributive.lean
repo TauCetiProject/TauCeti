@@ -19,7 +19,7 @@ are the elements `a` with `s ⋖ a ≤ t`. If `t` is the join of these atoms, in
 otherwise `μ(s, t) = 0` (`IncidenceAlgebra.mu_distribLattice`).
 
 The second case is `IncidenceAlgebra.mu_eq_zero_of_forall_covBy_le`. In the first case the
-interval `[s, t]` is boolean: `Finset.foldSupOrderIso` identifies it with the subsets of the set
+interval `[s, t]` is boolean: `Finset.sup'OrderIso` identifies it with the subsets of the set
 of atoms `A`. The value of `μ` on the subsets of a finite set
 (`Finset.mu_eq_neg_one_pow_card_sdiff`) and its invariance under isomorphisms of intervals
 (`OrderIso.mu_eq_mu_of_Icc`) then give `(-1) ^ #A`.
@@ -45,7 +45,7 @@ namespace IncidenceAlgebra
 
 open Classical in
 /-- The boolean case: if `t` is the join of the atoms of `[s, t]`, then `[s, t]` is isomorphic to
-the subsets of the set `A` of atoms (`Finset.foldSupOrderIso`), so `μ(s, t) = (-1) ^ #A`. -/
+the subsets of the set `A` of atoms (`Finset.sup'OrderIso`), so `μ(s, t) = (-1) ^ #A`. -/
 private theorem mu_eq_neg_one_pow_of_forall {L : Type*} [DistribLattice L]
     [LocallyFiniteOrder L] [DecidableEq L] {s t : L} (hst : s ≤ t)
     (h : ∀ u ∈ Icc s t, (∀ a, s ⋖ a → a ≤ t → a ≤ u) → u = t) :
@@ -53,8 +53,8 @@ private theorem mu_eq_neg_one_pow_of_forall {L : Type*} [DistribLattice L]
   have hA (a : L) : a ∈ {a ∈ Icc s t | s ⋖ a} ↔ s ⋖ a ∧ a ≤ t := by
     rw [mem_filter, mem_Icc, and_comm, and_congr_right_iff]
     exact fun hsa => and_iff_right hsa.le
-  rw [← (foldSupOrderIso hA hst fun u hu hall => h u (mem_Icc.2 hu) fun a hsa hat =>
-      hall a ((hA a).2 ⟨hsa, hat⟩)).mu_eq_mu_of_Icc,
+  rw [← (sup'OrderIso (fun a ha => (hA a).1 ha) hst fun u hu hall =>
+      h u (mem_Icc.2 hu) fun a hsa hat => hall a ((hA a).2 ⟨hsa, hat⟩)).mu_eq_mu_of_Icc,
     Finset.mu_eq_neg_one_pow_card_sdiff (empty_subset _), sdiff_empty]
 
 open Classical in
