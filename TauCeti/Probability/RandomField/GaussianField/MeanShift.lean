@@ -35,8 +35,6 @@ variance `‖h‖²`. The set `D` is arbitrary: no topology and no countability 
 
 ## Main results
 
-* `TauCeti.IsGaussianFieldLaw.hasLaw_linearCombination`: the law of a finite linear combination of
-  the coordinates.
 * `TauCeti.IsGaussianFieldLaw.tilted`: the Cameron–Martin formula. Tilting by a variable `ψ` jointly
   Gaussian with the coordinates adds `cov(x t, ψ)` to the mean and keeps the covariance.
 * `TauCeti.IsGaussianFieldLaw.exists_eq_withDensity_exp`: the density when the means differ by a
@@ -77,33 +75,6 @@ variable {D : Type*} {m m₀ m₁ : D → ℝ} {K : D → D → ℝ} {μ μ₀ �
 
 namespace IsGaussianFieldLaw
 
-/-- Finite linear combinations of the coordinates have a Gaussian law under a Gaussian field
-law. -/
-theorem hasGaussianLaw_linearCombination (h : IsGaussianFieldLaw m K μ) (a : D →₀ ℝ) :
-    HasGaussianLaw (fun x ↦ linearCombination ℝ x a) μ := by
-  simpa [Finsupp.linearCombination_apply, Finsupp.sum] using
-    (h.isGaussianProcess.smul a).hasGaussianLaw_fun_sum (I := a.support)
-
-/-- **Laws of finite linear combinations of the coordinates.** Under a Gaussian field law with mean
-`m` and covariance `K`, the linear combination `∑ t, a t * x t` is Gaussian with mean
-`∑ t, a t * m t` and variance `∑ s, ∑ t, a s * a t * K s t`. -/
-theorem hasLaw_linearCombination (h : IsGaussianFieldLaw m K μ) (a : D →₀ ℝ) :
-    HasLaw (fun x ↦ linearCombination ℝ x a) (gaussianReal (linearCombination ℝ m a)
-      (a.sum fun s c ↦ a.sum fun t d ↦ c * d * K s t).toNNReal) μ := by
-  have := h.isProbabilityMeasure
-  have hL (t : D) : MemLp (fun x : D → ℝ ↦ x t) 2 μ :=
-    (h.isGaussianProcess.hasGaussianLaw_eval t).memLp_two
-  have hG := h.hasGaussianLaw_linearCombination a
-  convert hG.hasLaw_gaussianReal using 3
-  · simp only [Finsupp.linearCombination_apply, Finsupp.sum, smul_eq_mul]
-    rw [integral_finsetSum _ fun t _ ↦ ((hL t).integrable one_le_two).const_mul (a t)]
-    simp_rw [integral_const_mul, h.integral_eval]
-  · rw [← covariance_self hG.aemeasurable]
-    simp only [Finsupp.linearCombination_apply, Finsupp.sum, smul_eq_mul]
-    rw [covariance_fun_sum_fun_sum' (fun t _ ↦ (hL t).const_mul (a t))
-      fun t _ ↦ (hL t).const_mul (a t)]
-    simp_rw [covariance_const_mul_left, covariance_const_mul_right, h.covariance_eval, mul_assoc]
-
 /-- If `⟪v s, v t⟫ = K s t`, the variance of `∑ t, a t * x t` is `‖∑ t, a t • v t‖ ^ 2`. -/
 private theorem hasLaw_linearCombination_of_inner {E : Type*} [SeminormedAddCommGroup E]
     [InnerProductSpace ℝ E] (h : IsGaussianFieldLaw m K μ) {v : D → E}
@@ -111,8 +82,7 @@ private theorem hasLaw_linearCombination_of_inner {E : Type*} [SeminormedAddComm
     HasLaw (fun x ↦ linearCombination ℝ x a)
       (gaussianReal (linearCombination ℝ m a) (‖linearCombination ℝ v a‖₊ ^ 2)) μ := by
   convert h.hasLaw_linearCombination a using 2
-  rw [← norm_toNNReal, ← Real.toNNReal_pow (norm_nonneg _), ← real_inner_self_eq_norm_sq,
-    inner_linearCombination_linearCombination]
+  rw [nnNorm_sq_eq_toNNReal_inner, inner_linearCombination_linearCombination]
   simp [hv]
 
 /-- **Cameron–Martin formula for Gaussian field laws.** Let `ψ` be jointly Gaussian with every
@@ -138,11 +108,6 @@ theorem tilted (h : IsGaussianFieldLaw m K μ) {ψ : (D → ℝ) → ℝ}
     Finset.sum_add_distrib]
   rw [covariance_fun_sum_left' (fun t _ ↦ (hL t).const_mul (a t)) (hψ a).snd.memLp_two]
   simp_rw [covariance_const_mul_left]
-
-/-- Linear combinations are additive in the family: `∑ a t * (f t - g t)` splits. -/
-private theorem linearCombination_sub_left (f g : D → ℝ) (a : D →₀ ℝ) :
-    linearCombination ℝ (f - g) a = linearCombination ℝ f a - linearCombination ℝ g a := by
-  simp [Finsupp.linearCombination_apply, Finsupp.sum, mul_sub]
 
 /-- If `∑ t, a t * (m₁ t - m₀ t)` is not bounded by a multiple of the standard deviation
 `‖∑ t, a t • v t‖` of `∑ t, a t * x t`, then the Gaussian field laws with means `m₀` and `m₁` and
@@ -182,7 +147,9 @@ private theorem mutuallySingular_of_forall_exists_lt {E : Type*} [SeminormedAddC
     simp only [(hlaw _).integral_gaussianReal] at hcheb
     refine hcheb.congr fun n ↦ ?_
     simp only [← hc n, Real.norm_eq_abs, sub_sub_sub_cancel_right]
-  have h1 := key h₁ (c := 1) fun n ↦ by rw [← linearCombination_sub_left, hb₁]
+  have h1 := key h₁ (c := 1) fun n ↦ by
+    have heq : Finsupp.bilinearCombination ℝ ℝ (m₁ - m₀) (b n) = 1 := hb₁ n
+    rwa [map_sub, LinearMap.sub_apply] at heq
   have h0 := key h₀ (c := 0) fun n ↦ sub_self _
   exact h1.mutuallySingular h0 (.of_forall fun _ ↦ one_ne_zero)
 
@@ -207,7 +174,9 @@ private theorem coeFn_linearCombination_ae_eq {w : D → Lp ℝ 2 μ}
       fun x ↦ linearCombination ℝ x a - linearCombination ℝ m a := by
   filter_upwards [Lp.coeFn_linearCombination a w,
     (ae_ball_iff a.support.countable_toSet).2 fun t _ ↦ hw t] with x hx hx'
-  rw [hx, ← linearCombination_sub_left]
+  have heq := LinearMap.congr_fun (map_sub (Finsupp.bilinearCombination ℝ ℝ) x m) a
+  simp only [LinearMap.sub_apply, Finsupp.bilinearCombination_apply] at heq
+  rw [hx, ← heq]
   simp only [Finsupp.linearCombination_apply, Finsupp.sum, Finset.sum_apply, Pi.smul_apply]
   exact Finset.sum_congr rfl fun t ht ↦ by rw [hx' t ht, Pi.sub_apply]
 
@@ -281,17 +250,22 @@ private theorem exists_eq_tilted {E : Type*} [SeminormedAddCommGroup E] [InnerPr
       _ ≤ M := hφM
   · convert (hG 0).snd.hasLaw_gaussianReal using 2
     · exact hψ₀.symm
-    · rw [← covariance_self (hG 0).snd.aemeasurable, covariance, hψ₀, ← norm_toNNReal,
-        ← Real.toNNReal_pow (norm_nonneg _), ← real_inner_self_eq_norm_sq, L2.inner_def]
+    · rw [← covariance_self (hG 0).snd.aemeasurable, covariance, hψ₀,
+        nnNorm_sq_eq_toNNReal_inner, L2.inner_def]
       simp [sq]
-  · convert h₁.measure_eq ?_
+  · have hcov (t : D) : cov[fun x : D → ℝ ↦ x t, (ψ : (D → ℝ) → ℝ); μ₀] = (m₁ - m₀) t := by
+      calc
+        _ = ⟪w t, (ψ : Lp ℝ 2 μ₀)⟫ := by
+          rw [covariance, hψ₀, h₀.integral_eval, L2.inner_def]
+          refine integral_congr_ae ?_
+          filter_upwards [hw t] with x hx
+          rw [hx, Real.inner_apply, sub_zero]
+        _ = φ (w t) := hψ _ (le_topologicalClosure _ (subset_span ⟨t, rfl⟩))
+        _ = _ := hφ t
+    convert h₁.measure_eq ?_
     convert h₀.tilted hG using 1
     ext t
-    rw [covariance, hψ₀, h₀.integral_eval, ← sub_eq_iff_eq_add', ← Pi.sub_apply, ← hφ,
-      ← hψ _ (le_topologicalClosure _ (subset_span ⟨t, rfl⟩)), L2.inner_def]
-    refine integral_congr_ae ?_
-    filter_upwards [hw t] with x hx
-    rw [hx, Real.inner_apply, sub_zero]
+    simp [hcov]
   · rw [← hφa, ← hψ _ (hwS a), ← hnorm, mul_comm]
     exact norm_inner_le_norm _ _
 
@@ -302,13 +276,6 @@ section RKHS
 variable {H : Type*} [NormedAddCommGroup H] [InnerProductSpace ℝ H] [CompleteSpace H]
   [RKHS ℝ H D ℝ]
 
-/-- The kernel functions of a real reproducing kernel Hilbert space have the kernel as inner
-products. -/
-private theorem inner_kerFun_kerFun (hH : ∀ s t, RKHS.kernel H s t 1 = K s t) (s t : D) :
-    ⟪RKHS.kerFun H s 1, RKHS.kerFun H t 1⟫ = K s t := by
-  rw [real_inner_comm, ← hH, ← RKHS.kernel_inner]
-  simp
-
 /-- **Cameron–Martin theorem for Gaussian field laws.** Let `H` be a reproducing kernel Hilbert
 space on `D` with kernel `K`, and let `μ₀` and `μ₁` be Gaussian field laws with covariance `K` whose
 means differ by a function `h ∈ H`. Then `μ₁` has the density `exp (ψ - ‖h‖ ^ 2 / 2)` with respect
@@ -318,7 +285,8 @@ theorem IsGaussianFieldLaw.exists_eq_withDensity_exp (hH : ∀ s t, RKHS.kernel 
     (hh : ⇑h = m₁ - m₀) :
     ∃ ψ : (D → ℝ) → ℝ, HasLaw ψ (gaussianReal 0 (‖h‖₊ ^ 2)) μ₀ ∧
       μ₁ = μ₀.withDensity fun x ↦ ENNReal.ofReal (Real.exp (ψ x - ‖h‖ ^ 2 / 2)) := by
-  obtain ⟨ψ, σ, hσ, hψ, heq, hm⟩ := h₀.exists_eq_tilted h₁ (inner_kerFun_kerFun hH)
+  obtain ⟨ψ, σ, hσ, hψ, heq, hm⟩ := h₀.exists_eq_tilted h₁
+    (fun s t ↦ (RKHS.inner_kerFun_one_kerFun_one (H := H) s t).trans (hH s t))
     (norm_nonneg h) (by simpa only [conj_trivial] using
       (RKHS.exists_norm_le_and_coe_eq_iff (m₁ - m₀) (norm_nonneg h)).1 ⟨h, le_rfl, hh⟩)
   obtain ⟨h', hh', hcoe⟩ := (RKHS.exists_norm_le_and_coe_eq_iff (H := H) (m₁ - m₀) σ.coe_nonneg).2
@@ -337,7 +305,8 @@ mutually singular. -/
 theorem IsGaussianFieldLaw.mutuallySingular_of_forall_coe_ne
     (hH : ∀ s t, RKHS.kernel H s t 1 = K s t) (h₀ : IsGaussianFieldLaw m₀ K μ₀)
     (h₁ : IsGaussianFieldLaw m₁ K μ₁) (hm : ∀ h : H, ⇑h ≠ m₁ - m₀) : μ₁ ⟂ₘ μ₀ := by
-  refine h₀.mutuallySingular_of_forall_exists_lt h₁ (inner_kerFun_kerFun hH) fun n ↦ ?_
+  refine h₀.mutuallySingular_of_forall_exists_lt h₁
+    (fun s t ↦ (RKHS.inner_kerFun_one_kerFun_one (H := H) s t).trans (hH s t)) fun n ↦ ?_
   by_contra! hn
   obtain ⟨h, -, hh⟩ := (RKHS.exists_norm_le_and_coe_eq_iff (H := H) (m₁ - m₀) n.cast_nonneg).2
     (by simpa only [conj_trivial] using hn)
@@ -354,7 +323,7 @@ theorem gaussianFieldLaw_absolutelyContinuous_iff_exists_rkhs (m₀ m₁ : D →
   have hK : (Matrix.of K).PosSemidef := by
     convert Matrix.posSemidef_gram ℝ fun t ↦ RKHS.kerFun H t 1 using 1
     ext s t
-    simp only [Matrix.of_apply, Matrix.gram_apply, inner_kerFun_kerFun hH]
+    simp only [Matrix.of_apply, Matrix.gram_apply, RKHS.inner_kerFun_one_kerFun_one, hH]
   have h₀ := isGaussianFieldLaw_gaussianFieldLaw m₀ hK
   have h₁ := isGaussianFieldLaw_gaussianFieldLaw m₁ hK
   refine ⟨fun hac ↦ ?_, fun ⟨h, hh⟩ ↦ ?_⟩

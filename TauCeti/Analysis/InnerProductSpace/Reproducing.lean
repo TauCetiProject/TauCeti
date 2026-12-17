@@ -39,6 +39,11 @@ namespace RKHS
 variable {𝕜 H X : Type*} [RCLike 𝕜] [NormedAddCommGroup H] [InnerProductSpace 𝕜 H]
   [CompleteSpace H] [RKHS 𝕜 H X 𝕜]
 
+/-- The inner product of two kernel vectors is the corresponding scalar kernel value. -/
+theorem inner_kerFun_one_kerFun_one (x y : X) :
+    ⟪kerFun H x 1, kerFun H y 1⟫_𝕜 = kernel H x y 1 := by
+  simp only [kerFun_inner, kerFun_apply, RCLike.inner_apply, map_one, mul_one]
+
 /-- **Conjugate symmetry of a scalar reproducing kernel**: `K(x, y) = conj K(y, x)`. -/
 theorem kernel_one_eq_conj (x y : X) : kernel H x y 1 = conj (kernel H y x 1) := by
   simpa only [kerFun_inner, kerFun_apply, RCLike.inner_apply, map_one, one_mul, mul_one] using
