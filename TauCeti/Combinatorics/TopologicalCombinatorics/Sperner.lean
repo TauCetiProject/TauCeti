@@ -11,7 +11,9 @@ import Mathlib.Algebra.BigOperators.Ring.Nat
 import Mathlib.Algebra.Group.Fin.Tuple
 import Mathlib.Data.ZMod.Basic
 import Mathlib.GroupTheory.Perm.Fin
+import TauCeti.Data.Fin.Basic
 import TauCeti.Data.Finset.Card
+import TauCeti.GroupTheory.Perm.Fin
 
 /-!
 # Sperner's lemma on the staircase subdivision
@@ -51,6 +53,7 @@ a Sperner labelling of the subdivision of dimension `n - 1`.
 public section
 
 open Finset
+open Equiv.Perm (finRotatePowEquiv)
 
 namespace TauCeti.TopologicalCombinatorics
 
@@ -487,32 +490,6 @@ private lemma isSpernerLabelling_lowerLabel {lab : (Fin (n + 2) → ℤ) → Fin
     have := hlab _ (cons_zero_mem_simplexGrid_iff.2 hy)
     rwa [← succ_lowerLabel hlab hy, Fin.cons_succ] at this
 
-/-- The permutation of `Fin (n + 1)` that takes the steps `τ` on the coordinates `1, …, n` and then
-the step `0`. -/
-private def extendPerm (τ : Equiv.Perm (Fin n)) : Equiv.Perm (Fin (n + 1)) :=
-  Equiv.Perm.decomposeFin.symm (0, τ) * finRotate (n + 1)
-
-/-- The inverse of `extendPerm` on the permutations with `σ (Fin.last n) = 0`. -/
-private def restrictPerm (σ : Equiv.Perm (Fin (n + 1))) : Equiv.Perm (Fin n) :=
-  (Equiv.Perm.decomposeFin (σ * (finRotate (n + 1))⁻¹)).2
-
-/-- `restrictPerm` is a left inverse of `extendPerm`. -/
-private lemma restrictPerm_extendPerm (τ : Equiv.Perm (Fin n)) :
-    restrictPerm (extendPerm τ) = τ := by
-  rw [restrictPerm, extendPerm, mul_inv_cancel_right, Equiv.apply_symm_apply]
-
-/-- `restrictPerm` is a right inverse of `extendPerm` on the permutations with
-`σ (Fin.last n) = 0`. -/
-private lemma extendPerm_restrictPerm {σ : Equiv.Perm (Fin (n + 1))}
-    (h : σ (Fin.last n) = 0) : extendPerm (restrictPerm σ) = σ := by
-  have h0 : (Equiv.Perm.decomposeFin (σ * (finRotate (n + 1))⁻¹)).1 = 0 := by
-    have := DFunLike.congr_fun
-      (Equiv.Perm.decomposeFin.symm_apply_apply (σ * (finRotate (n + 1))⁻¹)) 0
-    rw [← Prod.mk.eta (p := Equiv.Perm.decomposeFin _),
-      Equiv.Perm.decomposeFin_symm_apply_zero] at this
-    rw [this, Equiv.Perm.mul_apply, Equiv.Perm.inv_eq_iff_eq.2 finRotate_last.symm, h]
-  rw [extendPerm, restrictPerm, ← h0, Prod.mk.eta, Equiv.symm_apply_apply, inv_mul_cancel_right]
-
 /-- A step of the facet `x₀ = 0`, seen in the simplex. -/
 private lemma step_succ (j : Fin n) :
     step j.succ = (Fin.cons 0 (step j) : Fin (n + 2) → ℤ) := by
@@ -521,32 +498,48 @@ private lemma step_succ (j : Fin n) :
   · simp [step_apply, (Fin.succ_ne_zero _).symm]
   · simp [step_apply]
 
-private lemma extendPerm_castSucc (τ : Equiv.Perm (Fin n)) (k : Fin n) :
-    extendPerm τ k.castSucc = (τ k).succ := by
-  simp [extendPerm]
+/-- The permutation `finRotatePowEquiv n (Fin.last n, τ)` takes the steps `τ` on the coordinates
+`1, …, n` and then the step `0`. -/
+private lemma finRotatePowEquiv_last_apply_castSucc (τ : Equiv.Perm (Fin n)) (k : Fin n) :
+    finRotatePowEquiv n (Fin.last n, τ) k.castSucc = (τ k).succ := by
+  have : (finRotate (n + 1) ^ n) k.succ = k.castSucc := Fin.ext <| by
+    rw [Fin.coe_finRotate_pow, Fin.val_succ, Fin.val_castSucc, add_assoc, add_comm 1 n,
+      Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+  rw [Equiv.Perm.finRotatePowEquiv_apply, Equiv.Perm.mul_apply, Fin.val_last,
+    (Equiv.symm_apply_eq _).2 this.symm]
+  simp
 
-private lemma extendPerm_last (τ : Equiv.Perm (Fin n)) : extendPerm τ (Fin.last n) = 0 := by
-  simp [extendPerm]
+/-- A permutation `σ` with `σ (Fin.last n) = 0` is `finRotatePowEquiv n (Fin.last n, τ)`, for the
+permutation `τ` of its inverse decomposition. -/
+private lemma finRotatePowEquiv_last_symm_snd {σ : Equiv.Perm (Fin (n + 1))}
+    (h : σ (Fin.last n) = 0) :
+    finRotatePowEquiv n (Fin.last n, ((finRotatePowEquiv n).symm σ).2) =
+      σ := by
+  rw [← (Equiv.symm_apply_eq σ).2 h.symm, ← Equiv.Perm.finRotatePowEquiv_symm_fst, Prod.mk.eta,
+    Equiv.apply_symm_apply]
 
-/-- The vertices of `(cons 0 u, extendPerm τ)` but the last are those of `(u, τ)`, on the
-facet `x₀ = 0`. -/
-private lemma kuhnVertex_cons_extendPerm_castSucc (u : Fin (n + 1) → ℤ) (τ : Equiv.Perm (Fin n))
-    (s : Fin (n + 1)) :
-    kuhnVertex (Fin.cons 0 u) (extendPerm τ) s.castSucc = Fin.cons 0 (kuhnVertex u τ s) := by
+/-- The vertices of `(cons 0 u, finRotatePowEquiv n (Fin.last n, τ))` but the last are those of
+`(u, τ)`, on the facet `x₀ = 0`. -/
+private lemma kuhnVertex_cons_finRotatePowEquiv_castSucc (u : Fin (n + 1) → ℤ)
+    (τ : Equiv.Perm (Fin n)) (s : Fin (n + 1)) :
+    kuhnVertex (Fin.cons 0 u) (finRotatePowEquiv n (Fin.last n, τ)) s.castSucc =
+      Fin.cons 0 (kuhnVertex u τ s) := by
   induction s using Fin.induction with
   | zero => simp
   | succ k ih =>
     rw [← Fin.succ_castSucc, kuhnVertex_succ', ih, kuhnVertex_succ',
-      extendPerm_castSucc, step_succ]
+      finRotatePowEquiv_last_apply_castSucc, step_succ]
     ext i
     refine Fin.cases ?_ (fun i => ?_) i <;> simp
 
-/-- The last vertex of `(cons 0 u, extendPerm τ)` leaves the facet `x₀ = 0` by the step `0`. -/
-private lemma kuhnVertex_cons_extendPerm_last (u : Fin (n + 1) → ℤ) (τ : Equiv.Perm (Fin n)) :
-    kuhnVertex (Fin.cons 0 u) (extendPerm τ) (Fin.last _) =
+/-- The last vertex of `(cons 0 u, finRotatePowEquiv n (Fin.last n, τ))` leaves the facet `x₀ = 0`
+by the step `0`. -/
+private lemma kuhnVertex_cons_finRotatePowEquiv_last (u : Fin (n + 1) → ℤ)
+    (τ : Equiv.Perm (Fin n)) :
+    kuhnVertex (Fin.cons 0 u) (finRotatePowEquiv n (Fin.last n, τ)) (Fin.last _) =
       Fin.cons 0 (kuhnVertex u τ (Fin.last _)) + step 0 := by
-  rw [← Fin.succ_last, kuhnVertex_succ', kuhnVertex_cons_extendPerm_castSucc,
-    extendPerm_last]
+  rw [← Fin.succ_last, kuhnVertex_succ', kuhnVertex_cons_finRotatePowEquiv_castSucc,
+    Equiv.Perm.finRotatePowEquiv_apply_self]
 
 /-! ### Sperner's lemma -/
 
@@ -593,10 +586,10 @@ private lemma one_le_kuhnVertex_last_zero
   omega
 
 /-- A fully labelled cell `(u, τ)` of the facet `x₀ = 0` extends by one more vertex, off the
-facet, to the cell `(cons 0 u, extendPerm τ)`. -/
-private lemma cons_extendPerm_mem_kuhnCells
+facet, to the cell `(cons 0 u, finRotatePowEquiv n (Fin.last n, τ))`. -/
+private lemma cons_finRotatePowEquiv_mem_kuhnCells
     (hc : (u, τ) ∈ fullyLabelledCells n N (lowerLabel lab)) :
-    (Fin.cons 0 u, extendPerm τ) ∈ kuhnCells (n + 1) N := by
+    (Fin.cons 0 u, finRotatePowEquiv n (Fin.last n, τ)) ∈ kuhnCells (n + 1) N := by
   have hlast := one_le_kuhnVertex_last_zero hlab hc
   have hy (s : Fin (n + 1)) : kuhnVertex u τ s ∈ simplexGrid n N :=
     mem_kuhnCells_iff_forall_mem.1 (mem_fullyLabelledCells.1 hc).1 s
@@ -606,7 +599,7 @@ private lemma cons_extendPerm_mem_kuhnCells
     simp [Fin.sum_cons, this]
   induction t using Fin.lastCases with
   | last =>
-    rw [kuhnVertex_cons_extendPerm_last]
+    rw [kuhnVertex_cons_finRotatePowEquiv_last]
     refine Fin.cases ?_ (fun i => ?_) i
     · simp [step_apply]
     · have := (mem_simplexGrid.1 (hy (Fin.last _))).1 i
@@ -619,15 +612,16 @@ private lemma cons_extendPerm_mem_kuhnCells
       · rw [ite_eq_right fun h => hi (Fin.succ_injective _ h)]
         omega
   | cast s =>
-    rw [kuhnVertex_cons_extendPerm_castSucc]
+    rw [kuhnVertex_cons_finRotatePowEquiv_castSucc]
     refine Fin.cases ?_ (fun i => ?_) i
     · simp
     · simpa using (mem_simplexGrid.1 (hy s)).1 i
 
-/-- The face of `(cons 0 u, extendPerm τ)` on the facet `x₀ = 0` is a door when `(u, τ)` is fully
-labelled. -/
-private lemma isDoor_cons_extendPerm (hc : (u, τ) ∈ fullyLabelledCells n N (lowerLabel lab)) :
-    IsDoor lab (Fin.cons 0 u, extendPerm τ) (Fin.last _) := by
+/-- The face of `(cons 0 u, finRotatePowEquiv n (Fin.last n, τ))` on the facet `x₀ = 0` is a door
+when `(u, τ)` is fully labelled. -/
+private lemma isDoor_cons_finRotatePowEquiv
+    (hc : (u, τ) ∈ fullyLabelledCells n N (lowerLabel lab)) :
+    IsDoor lab (Fin.cons 0 u, finRotatePowEquiv n (Fin.last n, τ)) (Fin.last _) := by
   obtain ⟨hc, hinj⟩ := mem_fullyLabelledCells.1 hc
   have hy (s : Fin (n + 1)) : kuhnVertex u τ s ∈ simplexGrid n N :=
     mem_kuhnCells_iff_forall_mem.1 hc s
@@ -636,25 +630,26 @@ private lemma isDoor_cons_extendPerm (hc : (u, τ) ∈ fullyLabelledCells n N (l
   constructor
   · rintro ⟨s, hs, rfl⟩
     obtain ⟨s, rfl⟩ := Fin.exists_castSucc_eq.2 hs
-    rw [kuhnVertex_cons_extendPerm_castSucc, ← succ_lowerLabel hlab (hy s)]
+    rw [kuhnVertex_cons_finRotatePowEquiv_castSucc, ← succ_lowerLabel hlab (hy s)]
     exact Fin.succ_ne_zero _
   · intro hz
     obtain ⟨w, rfl⟩ := Fin.exists_succ_eq.2 hz
     obtain ⟨s, rfl⟩ := Finite.injective_iff_surjective.1 hinj w
     refine ⟨s.castSucc, Fin.castSucc_ne_last s, ?_⟩
-    rw [kuhnVertex_cons_extendPerm_castSucc, succ_lowerLabel hlab (hy s)]
+    rw [kuhnVertex_cons_finRotatePowEquiv_castSucc, succ_lowerLabel hlab (hy s)]
 
 /-- Conversely, a door opposite the last vertex of a cell `(v, σ)` with `v 0 = 0` and
 `σ (Fin.last n) = 0` comes from a fully labelled cell of the facet `x₀ = 0`. -/
-private lemma tail_restrictPerm_mem_fullyLabelledCells {v : Fin (n + 2) → ℤ}
+private lemma tail_finRotatePowEquiv_symm_mem_fullyLabelledCells {v : Fin (n + 2) → ℤ}
     {σ : Equiv.Perm (Fin (n + 1))} (hc : (v, σ) ∈ kuhnCells (n + 1) N)
     (hd : IsDoor lab (v, σ) (Fin.last _)) (hσ : σ (Fin.last _) = 0) (hv : v 0 = 0) :
-    (Fin.tail v, restrictPerm σ) ∈ fullyLabelledCells n N (lowerLabel lab) := by
+    (Fin.tail v, ((finRotatePowEquiv n).symm σ).2) ∈
+      fullyLabelledCells n N (lowerLabel lab) := by
   have hx (s : Fin (n + 1)) : kuhnVertex v σ s.castSucc =
-      Fin.cons 0 (kuhnVertex (Fin.tail v) (restrictPerm σ) s) := by
-    conv_lhs => rw [← Fin.cons_self_tail v, hv, ← extendPerm_restrictPerm hσ]
-    exact kuhnVertex_cons_extendPerm_castSucc _ _ _
-  have hy (s) : kuhnVertex (Fin.tail v) (restrictPerm σ) s ∈ simplexGrid n N :=
+      Fin.cons 0 (kuhnVertex (Fin.tail v) (((finRotatePowEquiv n).symm σ).2) s) := by
+    conv_lhs => rw [← Fin.cons_self_tail v, hv, ← finRotatePowEquiv_last_symm_snd hσ]
+    exact kuhnVertex_cons_finRotatePowEquiv_castSucc _ _ _
+  have hy (s) : kuhnVertex (Fin.tail v) (((finRotatePowEquiv n).symm σ).2) s ∈ simplexGrid n N :=
     cons_zero_mem_simplexGrid_iff.1 (hx s ▸ mem_kuhnCells_iff_forall_mem.1 hc s.castSucc)
   refine mem_fullyLabelledCells.2 ⟨mem_kuhnCells_iff_forall_mem.2 hy, fun a b hab => ?_⟩
   -- a door carries `n + 1` labels on its `n + 1` vertices
@@ -677,15 +672,18 @@ private lemma card_filter_isDoor_filter_flip_notMem :
         fun p => (flip p.1 p.2).1 ∉ kuhnCells (n + 1) N) =
       #(fullyLabelledCells n N (lowerLabel lab)) := by
   symm
-  refine card_nbij' (fun c => ((Fin.cons 0 c.1, extendPerm c.2), Fin.last _))
-    (fun p => (Fin.tail p.1.1, restrictPerm p.1.2)) (fun c hc => ?_) (fun p hp => ?_)
-    (fun c _ => by simp [restrictPerm_extendPerm]) (fun p hp => ?_)
+  refine card_nbij'
+    (fun c => ((Fin.cons 0 c.1, finRotatePowEquiv n (Fin.last n, c.2)), Fin.last _))
+    (fun p => (Fin.tail p.1.1, ((finRotatePowEquiv n).symm p.1.2).2)) (fun c hc => ?_)
+    (fun p hp => ?_)
+    (fun c _ => by simp) (fun p hp => ?_)
   · have hc := mem_coe.1 hc
     simp only [mem_coe, mem_filter, mem_product, mem_univ, and_true]
-    refine ⟨⟨cons_extendPerm_mem_kuhnCells hlab hc, isDoor_cons_extendPerm hlab hc⟩, fun hf => ?_⟩
+    refine ⟨⟨cons_finRotatePowEquiv_mem_kuhnCells hlab hc, isDoor_cons_finRotatePowEquiv hlab hc⟩,
+      fun hf => ?_⟩
     -- the flipped cell has the base point `cons 0 c.1 - step 0`, with a coordinate `-1`
     have := (mem_simplexGrid.1 (mem_kuhnCells_iff_forall_mem.1 hf 0)).1 0
-    simp [flip, Fin.last_pos.ne', extendPerm_last, step_apply] at this
+    simp [flip, Fin.last_pos.ne', step_apply] at this
   all_goals
     obtain ⟨⟨v, σ⟩, t⟩ := p
     simp only [mem_coe, mem_filter, mem_product, mem_univ, and_true] at hp
@@ -693,8 +691,8 @@ private lemma card_filter_isDoor_filter_flip_notMem :
     obtain ⟨rfl, hσ, h0⟩ := eq_last_of_isDoor_of_flip_notMem hlab hc hd hf
     have hv := h0 0 Fin.last_pos.ne
     rw [kuhnVertex_zero] at hv
-  · exact mem_coe.2 (tail_restrictPerm_mem_fullyLabelledCells hlab hc hd hσ hv)
-  · simp only [extendPerm_restrictPerm hσ, Prod.mk.injEq, and_true]
+  · exact mem_coe.2 (tail_finRotatePowEquiv_symm_mem_fullyLabelledCells hlab hc hd hσ hv)
+  · simp only [finRotatePowEquiv_last_symm_snd hσ, Prod.mk.injEq, and_true]
     rw [← hv, Fin.cons_self_tail]
 
 end Boundary
