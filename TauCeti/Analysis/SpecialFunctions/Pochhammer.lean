@@ -12,6 +12,7 @@ public import Mathlib.RingTheory.Polynomial.Pochhammer
 import Mathlib.Analysis.SpecificLimits.Basic
 import Mathlib.Data.Nat.Choose.Bounds
 import Mathlib.Tactic.Linarith
+import Mathlib.Tactic.NoncommRing
 import Mathlib.Tactic.NormNum
 import Mathlib.Tactic.Ring
 
@@ -32,6 +33,8 @@ factorial `(x + n)ₖ` is asymptotic to `nᵏ` as `n → ∞`.
   `‖(ascPochhammer R n).eval x‖ ≤ (ascPochhammer ℝ n).eval ‖x‖`.
 * `TauCeti.norm_ascPochhammer_eval_le_ascFactorial`: if `‖x‖ ≤ M` for `M : ℕ`, then
   `‖(ascPochhammer R n).eval x‖ ≤ M.ascFactorial n`.
+* `TauCeti.norm_ascPochhammer_eval_succ_sub_le`: if `‖a‖ ≤ r` and `‖b‖ ≤ r`, then
+  `‖(a)ₙ₊₁ - (b)ₙ₊₁‖ ≤ (n + 1) (r + 1)ₙ ‖a - b‖`.
 * `TauCeti.norm_ascPochhammer_eval_le_factorial_mul_pow`: if `‖x‖ ≤ M` for `M : ℕ`, then
   `‖(ascPochhammer R n).eval x‖ ≤ n! (M + n) ^ M`.
 * `TauCeti.norm_ascPochhammer_eval_le_pow`: if `‖x + j‖ ≤ M` for all `j < k`, then
@@ -90,6 +93,42 @@ theorem norm_ascPochhammer_eval_le_ascFactorial {R : Type*} [SeminormedRing R] [
     ‖(ascPochhammer R n).eval x‖ ≤ M.ascFactorial n :=
   (norm_ascPochhammer_eval_le_of_norm_le n hx).trans_eq
     (ascPochhammer_nat_eq_natCast_ascFactorial ℝ M n)
+
+/-- If `‖a‖ ≤ r` and `‖b‖ ≤ r` in a seminormed ring with `‖1‖ = 1`, then the evaluated ascending
+Pochhammer polynomials satisfy `‖(a)ₙ₊₁ - (b)ₙ₊₁‖ ≤ (n + 1) (r + 1)ₙ ‖a - b‖`: on the closed ball
+of radius `r`, `x ↦ (x)ₙ₊₁` is Lipschitz with constant `(n + 1) (r + 1)ₙ`. -/
+theorem norm_ascPochhammer_eval_succ_sub_le {R : Type*} [SeminormedRing R] [NormOneClass R]
+    (n : ℕ) {a b : R} {r : ℝ} (ha : ‖a‖ ≤ r) (hb : ‖b‖ ≤ r) :
+    ‖(ascPochhammer R (n + 1)).eval a - (ascPochhammer R (n + 1)).eval b‖ ≤
+      (n + 1) * (ascPochhammer ℝ n).eval (r + 1) * ‖a - b‖ := by
+  have hr : 0 ≤ r := (norm_nonneg a).trans ha
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    -- `(a)ₙ₊₂ - (b)ₙ₊₂ = ((a)ₙ₊₁ - (b)ₙ₊₁) (a + n + 1) + (b)ₙ₊₁ (a - b)`, and
+    -- `(b)ₙ₊₁` is bounded by `(r)ₙ₊₁ ≤ (r + 1)ₙ₊₁`.
+    have hb' : ‖(ascPochhammer R (n + 1)).eval b‖ ≤ (ascPochhammer ℝ (n + 1)).eval (r + 1) := by
+      refine (norm_ascPochhammer_eval_le_of_norm_le (n + 1) hb).trans ?_
+      have h := norm_ascPochhammer_eval_le_of_norm_le (R := ℝ) (n + 1) (x := r) (r := r + 1)
+        (by rw [Real.norm_of_nonneg hr]; linarith)
+      exact (Real.le_norm_self _).trans h
+    have hadd : ‖a + ((n + 1 : ℕ) : R)‖ ≤ r + (n + 1) :=
+      (norm_add_le _ _).trans (add_le_add ha (by simpa using Nat.norm_cast_le (α := R) (n + 1)))
+    have hpos : 0 ≤ (ascPochhammer ℝ n).eval (r + 1) := (ascPochhammer_pos n _ (by linarith)).le
+    rw [ascPochhammer_succ_eval (n + 1) a, ascPochhammer_succ_eval (n + 1) b]
+    calc _ = ‖((ascPochhammer R (n + 1)).eval a - (ascPochhammer R (n + 1)).eval b) *
+            (a + ((n + 1 : ℕ) : R)) + (ascPochhammer R (n + 1)).eval b * (a - b)‖ := by
+          congr 1
+          noncomm_ring
+      _ ≤ (n + 1) * (ascPochhammer ℝ n).eval (r + 1) * ‖a - b‖ * (r + (n + 1)) +
+            (ascPochhammer ℝ (n + 1)).eval (r + 1) * ‖a - b‖ :=
+          (norm_add_le _ _).trans (add_le_add
+            ((norm_mul_le _ _).trans (mul_le_mul ih hadd (norm_nonneg _) (by positivity)))
+            ((norm_mul_le _ _).trans (mul_le_mul_of_nonneg_right hb' (norm_nonneg _))))
+      _ = _ := by
+          rw [ascPochhammer_succ_eval n (r + 1)]
+          push_cast
+          ring
 
 /-- If `‖x‖ ≤ M` for a natural number `M` in a seminormed ring with `‖1‖ = 1`, then the evaluated
 ascending Pochhammer polynomial `(x)ₙ` has norm at most `n! (M + n) ^ M`: it grows like `n!` up to

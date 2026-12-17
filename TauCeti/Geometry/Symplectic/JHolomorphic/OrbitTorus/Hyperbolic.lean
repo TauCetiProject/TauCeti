@@ -589,7 +589,7 @@ private theorem eq_zero_of_conjWirtingerDeriv_add_eq_neg_mul_I {a b : ℝ} (hℓ
   -- `∂bar u` integrates to `0` over the period cell.
   have hw (z : ℂ) : wirtingerDeriv (fun _ : ℂ ↦ (1 : ℂ)) z = 0 := by
     rw [(differentiableAt_const (𝕜 := ℂ) (x := z) (1 : ℂ)).wirtingerDeriv_eq_fderiv,
-      fderiv_fun_const, Pi.zero_apply]
+      fderiv_fun_const]
   have h := setIntegral_conjWirtingerDeriv_mul_conj_eq_neg_setIntegral_mul_conj_wirtingerDeriv
     (φ := fun _ ↦ 1) (ω₁ := ℓ) (ω₂ := d * I) (χ₁ := 1) (χ₂ := 1) hu contDiff_const
     (by simp [hℓ.ne', hd.ne']) (by simp) (by simp)

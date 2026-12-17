@@ -393,16 +393,16 @@ noncomputable def finsuppEquiv (κ : Type*) :
   invFun w := ofCoord fun i ↦ w.mapRange (fun t ↦ t.coord i) rfl
   map_add' v w := by
     ext k j
-    simp [Finset.sum_apply', Pi.single_apply, Finset.sum_apply]
+    simp [sum_apply, Pi.single_apply, Finset.sum_apply]
   map_smul' x v := by
     ext k j
-    simp [Finset.sum_apply', Pi.single_apply, Finset.sum_apply]
+    simp [sum_apply, Pi.single_apply, Finset.sum_apply]
   left_inv v := by
     ext i k
-    simp [Finset.sum_apply', Pi.single_apply, Finset.sum_apply]
+    simp [sum_apply, Pi.single_apply, Finset.sum_apply]
   right_inv w := by
     ext k j
-    simp [Finset.sum_apply', Pi.single_apply, Finset.sum_apply]
+    simp [sum_apply, Pi.single_apply, Finset.sum_apply]
 
 @[simp]
 theorem coord_finsuppEquiv_symm_apply {κ : Type*} (w : κ →₀ DiagonalTwist ρ N) (i : ι) :
@@ -412,7 +412,7 @@ theorem coord_finsuppEquiv_symm_apply {κ : Type*} (w : κ →₀ DiagonalTwist 
 @[simp]
 theorem coord_finsuppEquiv_apply {κ : Type*} (v : DiagonalTwist ρ (κ →₀ N)) (k : κ) (i : ι) :
     (finsuppEquiv ρ N κ v k).coord i = v.coord i k := by
-  simp [finsuppEquiv, Finset.sum_apply', Pi.single_apply, Finset.sum_apply]
+  simp [finsuppEquiv, sum_apply, Pi.single_apply, Finset.sum_apply]
 
 section Untwist
 
