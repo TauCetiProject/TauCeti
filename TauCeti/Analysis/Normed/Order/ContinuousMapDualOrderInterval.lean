@@ -39,8 +39,9 @@ namespace PositiveContinuousLinearMap
 
 universe u
 
-/-- The Riesz measure of a positive functional on continuous real functions gives a map into
-a real Hilbert space, with the multiplication inner product and its modulus bound. -/
+/-- For a positive functional `μ` on `C(K, ℝ)`, there is a real Hilbert space `H` and a
+continuous linear map `T : C(K, ℝ) →L[ℝ] H` with `⟪T f, T g⟫ = μ (f * g)` and
+`μ |f| ≤ ‖T 1‖ * ‖T f‖`. -/
 theorem exists_innerProductSpace_factorization
     {K : Type u} [TopologicalSpace K] [CompactSpace K] [T2Space K]
     (μ : C(K, ℝ) →P[ℝ] ℝ) :
