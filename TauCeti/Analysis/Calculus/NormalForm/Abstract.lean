@@ -19,10 +19,11 @@ space `E`, with values in a normed space `F`, where:
 * the *singular part* `s` is `C^n`, takes values in the cokernel `Coker`, vanishes on the coimage
   `Coim` and has derivative `0` at `0`.
 
-The coimage and the cokernel are subspaces of `E` and `F`, not quotients. This is the shape that
-the normal form theorem of Diez and Rudolph gives a `C^n` map in suitable charts, when its
-derivative has a generalized inverse. The component of the map in the range of `T` is linear; all
-of its nonlinearity sits in the cokernel component, which is the singular part.
+By convention `s` is `0` outside the neighbourhood, so it takes values in `Coker` and vanishes
+on `Coim` everywhere. The coimage and the cokernel are subspaces of `E` and `F`, not quotients.
+This is the shape that the normal form theorem of Diez and Rudolph gives a `C^n` map in suitable
+charts, when its derivative has a generalized inverse. The component of the map in the range of
+`T` is linear; all of its nonlinearity sits in the cokernel component, which is the singular part.
 
 ## Main declarations
 
@@ -32,13 +33,13 @@ of its nonlinearity sits in the cokernel component, which is the singular part.
 * `TauCeti.AbstractNormalForm.contDiffOn`: `A` is `C^n` on its source.
 * `TauCeti.AbstractNormalForm.projectionL_range_apply`: the range component of `A x` is
   `A.linear x`.
-* `TauCeti.AbstractNormalForm.apply_eq_zero_iff`: on the source, `A x = 0` exactly when `x` lies
-  in the kernel of `A.linear` and `A.singular x = 0`.
+* `TauCeti.AbstractNormalForm.apply_eq_zero_iff`: `A x = 0` exactly when `x` lies in the kernel
+  of `A.linear` and `A.singular x = 0`.
 * `TauCeti.AbstractNormalForm.singular_eq_zero_of_ker_eq_bot` and
   `TauCeti.AbstractNormalForm.singular_eq_zero_of_cokernel_eq_bot`: the singular part vanishes when
   the linear part is injective, and when the cokernel is trivial.
 * `TauCeti.AbstractNormalForm.kuranishiMap`: the singular part on the kernel, as a map into the
-  cokernel. On the source, the zeros of `A` are the zeros of the Kuranishi map
+  cokernel. The zeros of `A` are the zeros of the Kuranishi map
   (`TauCeti.AbstractNormalForm.apply_eq_zero_iff_exists_kuranishiMap_eq_zero`).
 * `TauCeti.AbstractNormalForm.immersionEquiv` and
   `TauCeti.AbstractNormalForm.eqOn_immersionEquiv`: on Banach spaces, an abstract normal form with
@@ -73,8 +74,9 @@ are topological complements of its kernel and of its range, and the *singular pa
 is `C^n` on `source`, takes values in `cokernel` there, vanishes on `source ∩ coimage` and has
 derivative `0` at `0`.
 
-This is [Diez–Rudolph, Definition 3.1]. As for `PartialEquiv`, the values of `singular` outside
-`source` play no role. -/
+This is [Diez–Rudolph, Definition 3.1]. By convention the singular part is `0` outside `source`,
+so that an abstract normal form is determined by its linear part, its complements, its source and
+its singular part on the source (`TauCeti.AbstractNormalForm.ext`). -/
 structure AbstractNormalForm (𝕜 : Type*) [NontriviallyNormedField 𝕜] (E : Type*)
     [NormedAddCommGroup E] [NormedSpace 𝕜 E] (F : Type*) [NormedAddCommGroup F] [NormedSpace 𝕜 F]
     (n : WithTop ℕ∞) where
@@ -92,8 +94,10 @@ structure AbstractNormalForm (𝕜 : Type*) [NontriviallyNormedField 𝕜] (E : 
   zero_mem_source : 0 ∈ source
   /-- The singular part. -/
   singular : E → F
-  singular_mem_cokernel ⦃x : E⦄ : x ∈ source → singular x ∈ cokernel
-  singular_eq_zero_of_mem_coimage ⦃x : E⦄ : x ∈ source → x ∈ coimage → singular x = 0
+  singular_mem_cokernel_of_mem_source ⦃x : E⦄ : x ∈ source → singular x ∈ cokernel
+  singular_eq_zero_of_mem_source_of_mem_coimage ⦃x : E⦄ :
+    x ∈ source → x ∈ coimage → singular x = 0
+  singular_eq_zero_of_notMem_source ⦃x : E⦄ : x ∉ source → singular x = 0
   contDiffOn_singular : ContDiffOn 𝕜 n singular source
   hasFDerivAt_singular_zero : HasFDerivAt singular (0 : E →L[𝕜] F) 0
 
@@ -114,9 +118,43 @@ theorem coe_def : ⇑A = ⇑A.linear + A.singular := (rfl)
 
 theorem apply_def (x : E) : A x = A.linear x + A.singular x := (rfl)
 
+/-- Two abstract normal forms with the same linear part, complements and source are equal when
+their singular parts agree on the source. -/
+@[ext]
+theorem ext {A B : AbstractNormalForm 𝕜 E F n} (hlinear : A.linear = B.linear)
+    (hcoimage : A.coimage = B.coimage) (hcokernel : A.cokernel = B.cokernel)
+    (hsource : A.source = B.source) (hsingular : ∀ x ∈ A.source, A.singular x = B.singular x) :
+    A = B := by
+  have hs : A.singular = B.singular := funext fun x ↦ by
+    by_cases hx : x ∈ A.source
+    · exact hsingular x hx
+    · rw [A.singular_eq_zero_of_notMem_source hx,
+        B.singular_eq_zero_of_notMem_source (hsource ▸ hx)]
+  cases A
+  cases B
+  cases hlinear
+  cases hcoimage
+  cases hcokernel
+  cases hsource
+  cases hs
+  rfl
+
+/-- The singular part takes values in the cokernel. -/
+theorem singular_mem_cokernel (x : E) : A.singular x ∈ A.cokernel := by
+  by_cases hx : x ∈ A.source
+  · exact A.singular_mem_cokernel_of_mem_source hx
+  · rw [A.singular_eq_zero_of_notMem_source hx]
+    exact zero_mem _
+
+/-- The singular part vanishes on the coimage. -/
+theorem singular_eq_zero_of_mem_coimage (hx : x ∈ A.coimage) : A.singular x = 0 := by
+  by_cases hxs : x ∈ A.source
+  · exact A.singular_eq_zero_of_mem_source_of_mem_coimage hxs hx
+  · exact A.singular_eq_zero_of_notMem_source hxs
+
 @[simp]
 theorem singular_zero : A.singular 0 = 0 :=
-  A.singular_eq_zero_of_mem_coimage A.zero_mem_source A.coimage.zero_mem
+  A.singular_eq_zero_of_mem_coimage A.coimage.zero_mem
 
 @[simp]
 theorem apply_zero : A 0 = 0 := by
@@ -139,59 +177,52 @@ theorem isClosed_cokernel : IsClosed (A.cokernel : Set F) :=
 instance [CompleteSpace F] : CompleteSpace A.cokernel :=
   A.isClosed_cokernel.completeSpace_coe
 
-theorem linear_apply_mem_range (x : E) : A.linear x ∈ A.linear.range :=
-  LinearMap.mem_range_self _ x
-
 /-- The component of `A x` in the range of the linear part, along the cokernel, is
 `A.linear x`. -/
-theorem projectionL_range_apply (hx : x ∈ A.source) :
+theorem projectionL_range_apply (x : E) :
     A.linear.range.projectionL A.cokernel A.isTopCompl_cokernel_range.symm (A x) = A.linear x := by
-  rw [apply_def, map_add, (projectionL_eq_self_iff _ _).2 (A.linear_apply_mem_range x),
-    projectionL_apply_eq_zero_of_mem_right _ (A.singular_mem_cokernel hx), add_zero]
+  have hx : A.linear x ∈ A.linear.range := LinearMap.mem_range_self _ x
+  rw [apply_def, map_add, (projectionL_eq_self_iff _ _).2 hx,
+    projectionL_apply_eq_zero_of_mem_right _ (A.singular_mem_cokernel x), add_zero]
 
 /-- The component of `A x` in the cokernel, along the range of the linear part, is
 `A.singular x`. -/
-theorem projectionL_cokernel_apply (hx : x ∈ A.source) :
+theorem projectionL_cokernel_apply (x : E) :
     A.cokernel.projectionL A.linear.range A.isTopCompl_cokernel_range (A x) = A.singular x := by
-  rw [apply_def, map_add, projectionL_apply_eq_zero_of_mem_right _ (A.linear_apply_mem_range x),
-    (projectionL_eq_self_iff _ _).2 (A.singular_mem_cokernel hx), zero_add]
+  have hx : A.linear x ∈ A.linear.range := LinearMap.mem_range_self _ x
+  rw [apply_def, map_add, projectionL_apply_eq_zero_of_mem_right _ hx,
+    (projectionL_eq_self_iff _ _).2 (A.singular_mem_cokernel x), zero_add]
 
-/-- On the source, `A x` lies in the range of the linear part exactly when the singular part
-vanishes at `x`. -/
-theorem apply_mem_range_iff (hx : x ∈ A.source) :
-    A x ∈ A.linear.range ↔ A.singular x = 0 := by
-  rw [apply_def, Submodule.add_mem_iff_right _ (A.linear_apply_mem_range x)]
+/-- `A x` lies in the range of the linear part exactly when the singular part vanishes at `x`. -/
+theorem apply_mem_range_iff (x : E) : A x ∈ A.linear.range ↔ A.singular x = 0 := by
+  have hx : A.linear x ∈ A.linear.range := LinearMap.mem_range_self _ x
+  rw [apply_def, Submodule.add_mem_iff_right _ hx]
   refine ⟨fun h ↦ ?_, fun h ↦ h ▸ zero_mem _⟩
   exact (Submodule.disjoint_def.1 A.isTopCompl_cokernel_range.isCompl.disjoint) _
-    (A.singular_mem_cokernel hx) h
+    (A.singular_mem_cokernel x) h
 
-/-- On the source, `A x = 0` exactly when `x` lies in the kernel of the linear part and the
-singular part vanishes at `x`. -/
-theorem apply_eq_zero_iff (hx : x ∈ A.source) :
-    A x = 0 ↔ x ∈ A.linear.ker ∧ A.singular x = 0 := by
+/-- `A x = 0` exactly when `x` lies in the kernel of the linear part and the singular part
+vanishes at `x`. -/
+theorem apply_eq_zero_iff (x : E) : A x = 0 ↔ x ∈ A.linear.ker ∧ A.singular x = 0 := by
   refine ⟨fun h ↦ ?_, fun ⟨hker, hs⟩ ↦ by rwa [apply_def, hs, add_zero]⟩
-  have hs : A.singular x = 0 := (A.apply_mem_range_iff hx).1 (h ▸ zero_mem _)
+  have hs : A.singular x = 0 := (A.apply_mem_range_iff x).1 (h ▸ zero_mem _)
   rw [apply_def, hs, add_zero] at h
   exact ⟨h, hs⟩
 
-/-- The singular part vanishes on the source when the cokernel is trivial. -/
-theorem singular_eq_zero_of_cokernel_eq_bot (h : A.cokernel = ⊥) (hx : x ∈ A.source) :
-    A.singular x = 0 := by
-  simpa [h] using A.singular_mem_cokernel hx
+/-- The singular part vanishes when the cokernel is trivial. -/
+theorem singular_eq_zero_of_cokernel_eq_bot (h : A.cokernel = ⊥) : A.singular = 0 :=
+  funext fun x ↦ by simpa [h] using A.singular_mem_cokernel x
 
-/-- The singular part vanishes on the source when the linear part is injective, since the
-coimage is then the whole space. -/
-theorem singular_eq_zero_of_ker_eq_bot (h : A.linear.ker = ⊥) (hx : x ∈ A.source) :
-    A.singular x = 0 := by
+/-- The singular part vanishes when the linear part is injective, since the coimage is then the
+whole space. -/
+theorem singular_eq_zero_of_ker_eq_bot (h : A.linear.ker = ⊥) : A.singular = 0 := by
   have hC : A.coimage = ⊤ := eq_top_of_bot_isCompl (h ▸ A.isTopCompl_ker_coimage.isCompl)
-  exact A.singular_eq_zero_of_mem_coimage hx (hC ▸ Submodule.mem_top)
+  exact funext fun x ↦ A.singular_eq_zero_of_mem_coimage (hC ▸ Submodule.mem_top)
 
 /-! ### The Kuranishi map -/
 
 /-- The *Kuranishi map* of an abstract normal form: the singular part on the kernel of the linear
-part, as a map into the cokernel. It is the projection of the singular part onto the cokernel
-along the range, which is the singular part itself on the source
-(`TauCeti.AbstractNormalForm.coe_kuranishiMap_apply`). -/
+part, as a map into the cokernel (`TauCeti.AbstractNormalForm.coe_kuranishiMap_apply`). -/
 def kuranishiMap (u : A.linear.ker) : A.cokernel :=
   A.cokernel.projectionOntoL A.linear.range A.isTopCompl_cokernel_range (A.singular u)
 
@@ -200,29 +231,28 @@ theorem kuranishiMap_apply (u : A.linear.ker) :
       A.cokernel.projectionOntoL A.linear.range A.isTopCompl_cokernel_range (A.singular u) :=
   (rfl)
 
-/-- On the source, the Kuranishi map is the singular part. -/
-theorem coe_kuranishiMap_apply {u : A.linear.ker} (hu : (u : E) ∈ A.source) :
-    (A.kuranishiMap u : F) = A.singular u := by
+/-- The Kuranishi map is the singular part. -/
+@[simp]
+theorem coe_kuranishiMap_apply (u : A.linear.ker) : (A.kuranishiMap u : F) = A.singular u := by
   rw [kuranishiMap_apply, coe_projectionOntoL_apply,
-    (projectionL_eq_self_iff _ _).2 (A.singular_mem_cokernel hu)]
+    (projectionL_eq_self_iff _ _).2 (A.singular_mem_cokernel u)]
 
 @[simp]
 theorem kuranishiMap_zero : A.kuranishiMap 0 = 0 := by
   rw [kuranishiMap_apply, ZeroMemClass.coe_zero, singular_zero, map_zero]
 
-/-- On the source, a point of the kernel is a zero of the Kuranishi map exactly when it is a zero
-of the abstract normal form. -/
-theorem kuranishiMap_eq_zero_iff {u : A.linear.ker} (hu : (u : E) ∈ A.source) :
-    A.kuranishiMap u = 0 ↔ A u = 0 := by
-  rw [← ZeroMemClass.coe_eq_zero, coe_kuranishiMap_apply A hu, A.apply_eq_zero_iff hu,
+/-- A point of the kernel is a zero of the Kuranishi map exactly when it is a zero of the
+abstract normal form. -/
+theorem kuranishiMap_eq_zero_iff (u : A.linear.ker) : A.kuranishiMap u = 0 ↔ A u = 0 := by
+  rw [← ZeroMemClass.coe_eq_zero, coe_kuranishiMap_apply, A.apply_eq_zero_iff,
     and_iff_right u.property]
 
-/-- On the source, the zeros of an abstract normal form are the zeros of its Kuranishi map. -/
-theorem apply_eq_zero_iff_exists_kuranishiMap_eq_zero (hx : x ∈ A.source) :
+/-- The zeros of an abstract normal form are the zeros of its Kuranishi map. -/
+theorem apply_eq_zero_iff_exists_kuranishiMap_eq_zero (x : E) :
     A x = 0 ↔ ∃ h : x ∈ A.linear.ker, A.kuranishiMap ⟨x, h⟩ = 0 := by
-  refine ⟨fun h0 ↦ ?_, fun ⟨h, h0⟩ ↦ (A.kuranishiMap_eq_zero_iff (u := ⟨x, h⟩) hx).1 h0⟩
-  have h : x ∈ A.linear.ker := ((A.apply_eq_zero_iff hx).1 h0).1
-  exact ⟨h, (A.kuranishiMap_eq_zero_iff (u := ⟨x, h⟩) hx).2 h0⟩
+  refine ⟨fun h0 ↦ ?_, fun ⟨h, h0⟩ ↦ (A.kuranishiMap_eq_zero_iff ⟨x, h⟩).1 h0⟩
+  have h : x ∈ A.linear.ker := ((A.apply_eq_zero_iff x).1 h0).1
+  exact ⟨h, (A.kuranishiMap_eq_zero_iff ⟨x, h⟩).2 h0⟩
 
 /-- The Kuranishi map is `C^n` on the part of the kernel that lies in the source. -/
 theorem contDiffOn_kuranishiMap :
@@ -258,8 +288,8 @@ theorem immersionEquiv_apply (h : A.linear.ker = ⊥) (p : E × A.cokernel) :
 /-- An abstract normal form with injective linear part is `x ↦ (x, 0)` followed by its immersion
 equivalence, on its source. -/
 theorem eqOn_immersionEquiv (h : A.linear.ker = ⊥) :
-    EqOn A (A.immersionEquiv h ∘ (·, 0)) A.source := fun x hx ↦ by
-  simp [apply_def, A.singular_eq_zero_of_ker_eq_bot h hx]
+    EqOn A (A.immersionEquiv h ∘ (·, 0)) A.source := fun x _ ↦ by
+  simp [apply_def, A.singular_eq_zero_of_ker_eq_bot h]
 
 /-- The *submersion equivalence* of an abstract normal form with trivial cokernel: the continuous
 linear equivalence `u ↦ (A.linear u, pr_ker u)` from `E` onto `F × ker A.linear`, where `pr_ker`
@@ -280,8 +310,8 @@ theorem submersionEquiv_apply (h : A.cokernel = ⊥) (u : E) :
 /-- An abstract normal form with trivial cokernel is its submersion equivalence followed by the
 first projection, on its source. -/
 theorem eqOn_submersionEquiv (h : A.cokernel = ⊥) :
-    EqOn A (Prod.fst ∘ A.submersionEquiv h) A.source := fun x hx ↦ by
-  simp [apply_def, A.singular_eq_zero_of_cokernel_eq_bot h hx]
+    EqOn A (Prod.fst ∘ A.submersionEquiv h) A.source := fun x _ ↦ by
+  simp [apply_def, A.singular_eq_zero_of_cokernel_eq_bot h]
 
 end AbstractNormalForm
 

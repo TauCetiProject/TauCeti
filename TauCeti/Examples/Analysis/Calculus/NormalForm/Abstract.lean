@@ -59,22 +59,21 @@ def square : AbstractNormalForm ℝ ℝ ℝ n where
   isOpen_source := isOpen_univ
   zero_mem_source := mem_univ 0
   singular x := x ^ 2
-  singular_mem_cokernel _ _ := mem_top
-  singular_eq_zero_of_mem_coimage x _ hx := by
+  singular_mem_cokernel_of_mem_source _ _ := mem_top
+  singular_eq_zero_of_mem_source_of_mem_coimage x _ hx := by
     rw [(Submodule.mem_bot ℝ).1 hx, zero_pow two_ne_zero]
+  singular_eq_zero_of_notMem_source x hx := absurd (mem_univ x) hx
   contDiffOn_singular := (contDiff_id.pow 2).contDiffOn
   hasFDerivAt_singular_zero := by simpa using (hasDerivAt_pow 2 (0 : ℝ)).hasFDerivAt
 
 /-- The abstract normal form `square` is `x ↦ x²`. -/
 theorem square_apply (x : ℝ) : square n x = x ^ 2 := by
-  rw [AbstractNormalForm.apply_def]
-  exact zero_add _
+  simp [AbstractNormalForm.apply_def, square]
 
 /-- The zero set of the abstract normal form `x ↦ x²` is `{0}`. -/
 theorem setOf_square_eq_zero : {x | square n x = 0} = {0} := by
   ext x
-  change square n x = 0 ↔ x = 0
-  rw [(square n).apply_eq_zero_iff (mem_univ x)]
+  rw [mem_ofPred_eq, mem_singleton_iff, (square n).apply_eq_zero_iff x]
   exact ⟨fun h ↦ pow_eq_zero_iff two_ne_zero |>.1 h.2,
     fun h ↦ ⟨by simp [square], by simp [square, h]⟩⟩
 
@@ -98,8 +97,8 @@ theorem not_exists_eqOn_graph_square :
   obtain ⟨x, hxs, hx0⟩ : ∃ x ∈ A.source, x ≠ 0 :=
     nonempty_of_mem <| inter_mem (nhdsWithin_le_nhds (s := {0}ᶜ) hsource) self_mem_nhdsWithin
   have hx := hA hxs
-  rw [AbstractNormalForm.apply_def, A.singular_eq_zero_of_ker_eq_bot hker hxs, add_zero, hlin]
-    at hx
+  rw [AbstractNormalForm.apply_def, A.singular_eq_zero_of_ker_eq_bot hker, Pi.zero_apply,
+    add_zero, hlin] at hx
   simp [eq_comm, hx0] at hx
 
 /-! ### The immersion equivalence of a line -/
@@ -122,8 +121,9 @@ def line : AbstractNormalForm ℝ ℝ (ℝ × ℝ) n where
   isOpen_source := isOpen_univ
   zero_mem_source := mem_univ 0
   singular := 0
-  singular_mem_cokernel _ _ := zero_mem _
-  singular_eq_zero_of_mem_coimage _ _ _ := rfl
+  singular_mem_cokernel_of_mem_source _ _ := zero_mem _
+  singular_eq_zero_of_mem_source_of_mem_coimage _ _ _ := rfl
+  singular_eq_zero_of_notMem_source _ _ := rfl
   contDiffOn_singular := contDiffOn_const
   hasFDerivAt_singular_zero := hasFDerivAt_const 0 0
 
