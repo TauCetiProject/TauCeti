@@ -48,9 +48,10 @@ universe u
 
 variable {M : Type u} [TopologicalSpace M] [ChartedSpace H M] (C : SmoothGoodCover I (M := M))
 
-/-- Every nonempty intersection of the members of a smooth good cover indexed by a tuple,
-repetitions allowed, is contractible. -/
-theorem contractibleSpace_openCoverTupleIntersection {n : ℕ} (a : Fin (n + 1) → C.Index)
+/-- Every nonempty intersection of the members of a smooth good cover indexed by a finite
+nonempty family of indices, repetitions allowed, is contractible. -/
+theorem contractibleSpace_openCoverTupleIntersection {J : Type} [Finite J] [Nonempty J]
+    (a : J → C.Index)
     (hne : (TopCat.openCoverTupleIntersection (X := _root_.TopCat.of M) C.openSet a).Nonempty) :
     ContractibleSpace (TopCat.openCoverTupleIntersection (X := _root_.TopCat.of M) C.openSet a) :=
   have h := TopCat.coe_piObj_eq_openCoverTupleIntersection (X := _root_.TopCat.of M) C.openSet a
@@ -72,6 +73,14 @@ def cechHomologyLocallyConstantIsoSingularCohomology (R : Type) [Ring R] (n : �
           (_root_.TopCat.of M) n) :=
   TopCat.cechHomologyLocallyConstantIsoSingularCohomology R C.iUnion_openSet
     (fun _ a ↦ C.contractibleSpace_openCoverTupleIntersection a) n
+
+/-- `TauCeti.SmoothGoodCover.cechHomologyLocallyConstantIsoSingularCohomology` is the comparison
+`TauCeti.TopCat.cechHomologyLocallyConstantIsoSingularCohomology` for the cover `C`. -/
+theorem cechHomologyLocallyConstantIsoSingularCohomology_eq (R : Type) [Ring R] (n : ℕ) :
+    C.cechHomologyLocallyConstantIsoSingularCohomology R n =
+      TopCat.cechHomologyLocallyConstantIsoSingularCohomology R C.iUnion_openSet
+        (fun _ a ↦ C.contractibleSpace_openCoverTupleIntersection a) n :=
+  (rfl)
 
 end SmoothGoodCover
 
