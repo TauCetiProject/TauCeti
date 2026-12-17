@@ -10,6 +10,7 @@ public import TauCeti.Analysis.Convex.FiniteMean
 public import TauCeti.Data.Fin.Tuple.OrderStatistic
 public import TauCeti.Probability.Process.EmpiricalMeasure
 public import TauCeti.Probability.Quantile
+import TauCeti.Probability.Cdf
 import TauCeti.Probability.Moments.Sample.Mean
 import TauCeti.Probability.Moments.Variance
 import TauCeti.Probability.Quantile.Finite
@@ -485,10 +486,10 @@ theorem integral_empiricalCdf_pi [Nonempty κ] (P : Measure ℝ) [IsProbabilityM
   have hint : Integrable ((Iic t).indicator (1 : ℝ → ℝ)) P :=
     (integrable_const (1 : ℝ)).indicator measurableSet_Iic
   simp only [empiricalCdf_eq_finiteMean]
-  rw [integral_finiteMean_pi hint, integral_indicator_one measurableSet_Iic, cdf_eq_real]
+  rw [integral_finiteMean_pi hint, integral_indicator_Iic_one_eq_cdf]
 
-/-- The increment of the empirical distribution function of `n` independent observations from a
-probability measure `P` between two points is a binomial proportion: its variance is
+/-- For a nonempty independent sample of size `n` from `P`, the absolute increment of the empirical
+distribution function is a binomial proportion. The signed increment has variance
 `n⁻¹ d (1 - d)`, where `d` is the absolute value of the increment of the distribution function of
 `P`. For `n = 0` both sides are `0`. -/
 theorem variance_empiricalCdf_sub_pi (P : Measure ℝ) [IsProbabilityMeasure P] (s t : ℝ) :
@@ -504,11 +505,8 @@ theorem variance_empiricalCdf_sub_pi (P : Measure ℝ) [IsProbabilityMeasure P] 
     rw [← Set.Iic_sdiff_Iic, empiricalCdf_eq_finiteMean, empiricalCdf_eq_finiteMean,
       Set.indicator_sdiff (Set.Iic_subset_Iic.2 hst)]
     simp only [finiteMean_eq_inv_smul_sum, ← smul_sub, ← Finset.sum_sub_distrib, Pi.sub_apply]
-  have hreal : P.real (Ioc s t) = cdf P t - cdf P s := by
-    rw [← Set.Iic_sdiff_Iic, measureReal_sdiff (Set.Iic_subset_Iic.2 hst) measurableSet_Iic,
-      cdf_eq_real, cdf_eq_real]
   simp only [hsub]
-  rw [variance_finiteMean_pi hmem, variance_indicator_one measurableSet_Ioc, hreal,
-    abs_of_nonneg (sub_nonneg.2 (monotone_cdf P hst))]
+  rw [variance_finiteMean_pi hmem, variance_indicator_one measurableSet_Ioc,
+    P.measureReal_Ioc_eq_cdf_sub hst, abs_of_nonneg (sub_nonneg.2 (monotone_cdf P hst))]
 
 end MeasureTheory.Measure

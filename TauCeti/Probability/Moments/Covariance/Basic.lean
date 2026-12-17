@@ -32,8 +32,6 @@ totalized coordinate by coordinate.
   with their covariance.
 * `TauCeti.covariance_sub_sub_sum_mul_right` expands covariance with a finite affine
   combination.
-* `TauCeti.covariance_indicator_one` computes the covariance of two indicators under a
-  probability measure.
 * `TauCeti.variance_inner_eq_inner_integral_rankOne` expresses the variance of a projection as
   the quadratic form of an integrated centered rank-one operator.
 * `TauCeti.covMatrix` is the matrix of coordinate covariances of a measure.
@@ -146,21 +144,6 @@ theorem covariance_eq_integral_mul_add {Ω : Type*} [MeasurableSpace Ω] {ν : M
   simp_rw [integral_mul_const, integral_const_mul, integral_const, smul_eq_mul]
   simp only [Pi.mul_apply]
   ring
-
-/-- The indicators of two null-measurable sets `s` and `t` have covariance `μ (s ∩ t) - μ s μ t`
-under a probability measure `μ`. For `s = t` this is the variance `μ s (1 - μ s)`. -/
-theorem covariance_indicator_one {Ω : Type*} [MeasurableSpace Ω] {μ : Measure Ω}
-    [IsProbabilityMeasure μ] {s t : Set Ω} (hs : NullMeasurableSet s μ)
-    (ht : NullMeasurableSet t μ) :
-    cov[s.indicator 1, t.indicator 1; μ] = μ.real (s ∩ t) - μ.real s * μ.real t := by
-  have hmem (u : Set Ω) (hu : NullMeasurableSet u μ) : MemLp (u.indicator (1 : Ω → ℝ)) 2 μ :=
-    (memLp_const (1 : ℝ)).indicator hu
-  have hint (u : Set Ω) (hu : NullMeasurableSet u μ) :
-      ∫ ω, u.indicator (1 : Ω → ℝ) ω ∂μ = μ.real u := by
-    rw [integral_indicator₀ hu]
-    simp
-  rw [covariance_eq_sub (hmem s hs) (hmem t ht), ← Set.inter_indicator_one, hint _ (hs.inter ht),
-    hint s hs, hint t ht]
 
 /-- The variance of a scalar projection is the covariance form evaluated twice in that
 direction, provided the vector has a finite second moment. -/

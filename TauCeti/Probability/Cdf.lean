@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Calculus.LocalExtr.Basic
 public import Mathlib.MeasureTheory.Measure.FiniteMeasure
 public import Mathlib.MeasureTheory.Measure.Haar.OfBasis
 public import Mathlib.MeasureTheory.Group.IntegralConvolution
@@ -147,6 +148,16 @@ public section
 
 open Filter Function MeasureTheory ProbabilityTheory Set Topology
 open scoped ENNReal NNReal
+
+/-- Where a distribution function has a positive derivative, its value is strictly between `0` and
+`1`: at a point with value `0` or `1` it has a local extremum. -/
+theorem HasDerivAt.cdf_mem_Ioo {P : Measure ℝ} {ξ f : ℝ} (hderiv : HasDerivAt (cdf P) f ξ)
+    (hf : 0 < f) : cdf P ξ ∈ Ioo 0 1 := by
+  refine ⟨(cdf_nonneg P ξ).lt_of_ne fun h ↦ hf.ne' ?_, (cdf_le_one P ξ).lt_of_ne fun h ↦ hf.ne' ?_⟩
+  · have hmin : IsLocalMin (cdf P) ξ := .of_forall fun x ↦ h.symm.trans_le (cdf_nonneg P x)
+    exact hmin.hasDerivAt_eq_zero hderiv
+  · have hmax : IsLocalMax (cdf P) ξ := .of_forall fun x ↦ (cdf_le_one P x).trans_eq h.symm
+    exact hmax.hasDerivAt_eq_zero hderiv
 
 namespace ProbabilityTheory
 
