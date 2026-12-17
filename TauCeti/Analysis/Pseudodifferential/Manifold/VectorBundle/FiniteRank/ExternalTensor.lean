@@ -58,9 +58,9 @@ in Euclidean charts by `ContMDiffSection.prodEuclideanChartedSpace`; its class i
 `ContMDiffSection.toLp_eq_prodTmul`). A finite sum of rank-one operators `f ↦ ⟪[σ], f⟫ [τ]` built
 from smooth sections is an operator of order `-∞`
 (`TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_projection_finset`),
-provided the measure has a smooth positive density, which holds for `μ ⊗ ν`
-(`TauCeti.HasSmoothPositiveDensity.prod`), and the Hermitian metric of the source bundle is smooth,
-which holds for the tensor product metric of `E ⊠ E₂`
+provided the measure has a smooth density in every chart, which holds for `μ ⊗ ν` since it has a
+smooth positive density (`TauCeti.HasSmoothPositiveDensity.prod`), and the Hermitian metric of the
+source bundle is smooth, which holds for the tensor product metric of `E ⊠ E₂`
 (`IsContMDiffRiemannianBundle.externalTensor_rclikeToReal_prodEuclideanChartedSpace`).
 
 ## Main results
@@ -179,7 +179,7 @@ theorem exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_proj
     ContMDiffVectorBundle.externalTensor_restrictScalars_prodEuclideanChartedSpace
   -- `B (i, j)` and `T B (i, j)` are the classes of the smooth sections `uᵢ ⊠ vⱼ` and `wᵢⱼ ⊠ w'ᵢⱼ`.
   exact exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_projection_finset
-    (hμ.prod hν)
+    (fun _ he ↦ (hμ.prod hν).exists_contDiffOn_integral_eq he)
     (IsContMDiffRiemannianBundle.externalTensor_rclikeToReal_prodEuclideanChartedSpace hE hE₂)
     (b.externalTensor b') s
     (u := fun p ↦ ((u p.1).externalTensorComplex (v p.2)).prodEuclideanChartedSpace)

@@ -245,14 +245,18 @@ theorem exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_starProje
   exact ⟨Q, hQ, fun s ↦ by simp [hQs, B.starProjection_eq_sum_rankOne, hu]⟩
 
 /-- **Finite-rank truncations by smooth sections have order `-∞`.** On a compact manifold, let `μ`
-be a finite measure with a smooth positive density, let the Hermitian metric of `E` be smooth, and
-let `B` be a Hilbert basis of `L²(E, μ)`. For a finite set `s` of indices such that every `B i`,
-`i ∈ s`, is the class of a smooth section `uᵢ`, and a linear map `T : L²(E, μ) → L²(F, μ)` sending
-every such `B i` to the class of a smooth section `wᵢ`, the operator `T ∘ Π_s`, where
-`Π_s = B.projection s`, is given on smooth sections by an operator `Q` of order `-∞`:
-`[Q σ] = T (Π_s [σ])`. -/
+be a finite measure with a smooth density `ρ` in every chart `e` of the maximal atlas, let the
+Hermitian metric of `E` be smooth, and let `B` be a Hilbert basis of `L²(E, μ)`. For a finite set
+`s` of indices such that every `B i`, `i ∈ s`, is the class of a smooth section `uᵢ`, and a linear
+map `T : L²(E, μ) → L²(F, μ)` sending every such `B i` to the class of a smooth section `wᵢ`, the
+operator `T ∘ Π_s`, where `Π_s = B.projection s`, is given on smooth sections by an operator `Q` of
+order `-∞`: `[Q σ] = T (Π_s [σ])`. -/
 theorem exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_projection_finset
-    (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
+    (hμ : ∀ e : OpenPartialHomeomorph M (CoordinateSpace n),
+      e ∈ IsManifold.maximalAtlas 𝓘(ℝ, CoordinateSpace n) ∞ M →
+        ∃ ρ : CoordinateSpace n → ℝ, ContDiffOn ℝ ∞ ρ e.target ∧
+          ∀ f : M → ℂ, Continuous f → HasCompactSupport f → tsupport f ⊆ e.source →
+            ∫ x, f x ∂μ = ∫ y in e.target, (ρ y : ℂ) * f (e.symm y))
     (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
       IsContMDiffRiemannianBundle 𝓘(ℝ, CoordinateSpace n) ∞ V E)
     (B : HilbertBasis ι ℂ (LpSection ℂ V E 2 μ)) (s : Finset ι)
@@ -263,8 +267,7 @@ theorem exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_proj
       Q ∈ sectionSmoothingPseudodifferentialOperators ∧ ∀ σ,
         ContMDiffSection.toLp 2 μ (Q σ) = T (B.projection s (ContMDiffSection.toLp 2 μ σ)) := by
   obtain ⟨Q, hQ, hQσ⟩ :=
-    exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_sum_inner_smul s u w
-      (fun _ he ↦ hμ.exists_contDiffOn_integral_eq he) hE
+    exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_sum_inner_smul s u w hμ hE
   refine ⟨Q, hQ, fun σ ↦ ?_⟩
   rw [hQσ, B.projection_eq_sum, map_sum]
   refine Finset.sum_congr rfl fun i hi ↦ ?_
