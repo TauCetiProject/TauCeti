@@ -43,18 +43,19 @@ is invertible, and its ideal class depends only on the cusp. If `N` is also nonz
   ideals `𝔰` and `𝔐` of a pair of coordinates.
 * `TauCeti.HilbertModular.cuspIdealClass`: over a Dedekind domain and for invertible `b`, the ideal
   class of `𝔰`, as a function on `ℙ¹(K)`.
-* `TauCeti.HilbertModular.cuspLevelDivisor`: the elements of `R` in the level ideal, as a function
-  from `ℙ¹(K)` to the ideals of `R`. For invertible `b` this is the level ideal itself.
+* `TauCeti.HilbertModular.cuspLevelIdealOfPoint`: the elements of `R` in the level ideal, as a
+  function from `ℙ¹(K)` to the ideals of `R`. For invertible `b` this is the level ideal itself.
 
 ## Main results
 
 * `TauCeti.HilbertModular.cuspIdeal_smul`, `TauCeti.HilbertModular.cuspLevelIdeal_smul`:
   invariance under `Γ₀(N, b)`.
 * `TauCeti.HilbertModular.cuspLevelIdeal_le_one`: the level ideal is integral for invertible `b`.
-* `TauCeti.HilbertModular.cuspIdealClass_smul`, `TauCeti.HilbertModular.cuspLevelDivisor_smul`: the
-  ideal class of `𝔰` and the level divisor are constant on the orbits of `Γ₀(N, b)` on `ℙ¹(K)`.
-* `TauCeti.HilbertModular.cuspLevelDivisor_dvd`: over a Dedekind domain, the level divisor
-  divides `N`.
+* `TauCeti.HilbertModular.cuspIdealClass_smul`,
+  `TauCeti.HilbertModular.cuspLevelIdealOfPoint_smul`: the ideal class of `𝔰` and the level ideal
+  of a point are constant on the orbits of `Γ₀(N, b)` on `ℙ¹(K)`.
+* `TauCeti.HilbertModular.cuspLevelIdealOfPoint_dvd`: over a Dedekind domain, the level ideal of a
+  point divides `N`.
 * `TauCeti.HilbertModular.exists_mk_eq_and_isCoprime_cuspIdeal`: over a Dedekind domain and for
   nonzero `N` and `b`, every point of `ℙ¹(K)` has coordinates `a ∈ R`, `c ∈ b` whose cusp ideal is
   integral and coprime to `N`.
@@ -262,11 +263,11 @@ end Gamma0Component
 
 /-! ### The level ideal of a point of the projective line -/
 
-/-- The **level divisor** of a point `(a : c)` of `ℙ¹(K)`: the ideal of `R` formed by the elements
+/-- The **level ideal of a point** `(a : c)` of `ℙ¹(K)`: the ideal of `R` formed by the elements
 of the level ideal `N + (c) (b 𝔰)⁻¹`, which does not depend on the coordinates. For invertible `b`
 the level ideal is integral, and this ideal is equal to it
-(`TauCeti.HilbertModular.coeIdeal_cuspLevelDivisor_mk`). -/
-noncomputable def cuspLevelDivisor (N : Ideal R) (b : FractionalIdeal R⁰ K) :
+(`TauCeti.HilbertModular.coeIdeal_cuspLevelIdealOfPoint_mk`). -/
+noncomputable def cuspLevelIdealOfPoint (N : Ideal R) (b : FractionalIdeal R⁰ K) :
     ℙ K (Fin 2 → K) → Ideal R :=
   Projectivization.lift
     (fun v ↦ (cuspLevelIdeal (v.val 0) (v.val 1) N b : Submodule R K).comap (Algebra.linearMap R K))
@@ -274,47 +275,49 @@ noncomputable def cuspLevelDivisor (N : Ideal R) (b : FractionalIdeal R⁰ K) :
       have ht : t ≠ 0 := left_ne_zero_of_smul (h ▸ v.property)
       simp [h, ht]
 
-/-- Membership in the level divisor is membership in the level ideal. -/
+/-- Membership in the level ideal of the point `(a : c)` is membership in the level ideal of the
+coordinates `(a, c)`. -/
 @[simp]
-theorem mem_cuspLevelDivisor_mk {N : Ideal R} {b : FractionalIdeal R⁰ K} {v : Fin 2 → K}
-    (hv : v ≠ 0) {r : R} : r ∈ cuspLevelDivisor N b (.mk K v hv) ↔
+theorem mem_cuspLevelIdealOfPoint_mk {N : Ideal R} {b : FractionalIdeal R⁰ K} {v : Fin 2 → K}
+    (hv : v ≠ 0) {r : R} : r ∈ cuspLevelIdealOfPoint N b (.mk K v hv) ↔
       algebraMap R K r ∈ cuspLevelIdeal (v 0) (v 1) N b := by
-  rw [cuspLevelDivisor, Projectivization.lift_mk, Submodule.mem_comap, Algebra.linearMap_apply,
+  rw [cuspLevelIdealOfPoint, Projectivization.lift_mk, Submodule.mem_comap, Algebra.linearMap_apply,
     mem_coeToSubmodule]
 
-/-- For invertible `b`, the level divisor of `(a : c)` is the level ideal of `(a, c)`. -/
-theorem coeIdeal_cuspLevelDivisor_mk (N : Ideal R) {b : FractionalIdeal R⁰ K} (hb : IsUnit b)
+/-- For invertible `b`, the level ideal of the point `(a : c)` is the level ideal of the coordinates
+`(a, c)`. -/
+theorem coeIdeal_cuspLevelIdealOfPoint_mk (N : Ideal R) {b : FractionalIdeal R⁰ K} (hb : IsUnit b)
     {v : Fin 2 → K} (hv : v ≠ 0) :
-    (cuspLevelDivisor N b (.mk K v hv) : FractionalIdeal R⁰ K) =
+    (cuspLevelIdealOfPoint N b (.mk K v hv) : FractionalIdeal R⁰ K) =
       cuspLevelIdeal (v 0) (v 1) N b := by
   obtain ⟨I, hI⟩ := le_one_iff_exists_coeIdeal.1 (cuspLevelIdeal_le_one (v 0) (v 1) N hb)
   rw [← hI, coeIdeal_inj]
   ext r
-  rw [mem_cuspLevelDivisor_mk, ← hI, mem_coeIdeal]
+  rw [mem_cuspLevelIdealOfPoint_mk, ← hI, mem_coeIdeal]
   exact ⟨fun ⟨s, hs, h⟩ ↦ IsFractionRing.injective R K h ▸ hs, fun h ↦ ⟨r, h, rfl⟩⟩
 
-/-- The level is contained in the level divisor. -/
-theorem le_cuspLevelDivisor (N : Ideal R) (b : FractionalIdeal R⁰ K) (p : ℙ K (Fin 2 → K)) :
-    N ≤ cuspLevelDivisor N b p := by
+/-- The level is contained in the level ideal of every point. -/
+theorem le_cuspLevelIdealOfPoint (N : Ideal R) (b : FractionalIdeal R⁰ K) (p : ℙ K (Fin 2 → K)) :
+    N ≤ cuspLevelIdealOfPoint N b p := by
   induction p with
   | h v hv =>
-    exact fun r hr ↦ (mem_cuspLevelDivisor_mk hv).2
+    exact fun r hr ↦ (mem_cuspLevelIdealOfPoint_mk hv).2
       (coeIdeal_le_cuspLevelIdeal _ _ _ _ (mem_coeIdeal_of_mem _ hr))
 
-/-- **The level divisor divides the level**, over a Dedekind domain. -/
-theorem cuspLevelDivisor_dvd [IsDedekindDomain R] (N : Ideal R) (b : FractionalIdeal R⁰ K)
-    (p : ℙ K (Fin 2 → K)) : cuspLevelDivisor N b p ∣ N :=
-  Ideal.dvd_iff_le.2 (le_cuspLevelDivisor N b p)
+/-- **The level ideal of a point divides the level**, over a Dedekind domain. -/
+theorem cuspLevelIdealOfPoint_dvd [IsDedekindDomain R] (N : Ideal R) (b : FractionalIdeal R⁰ K)
+    (p : ℙ K (Fin 2 → K)) : cuspLevelIdealOfPoint N b p ∣ N :=
+  Ideal.dvd_iff_le.2 (le_cuspLevelIdealOfPoint N b p)
 
-/-- **The level divisor is constant on the orbits of `Γ₀(N, b)`** on `ℙ¹(K)`, and so on the cusps
-of each subgroup of `Γ₀(N, b)`. -/
-theorem cuspLevelDivisor_smul [IsDomain R] {N : Ideal R} {b : FractionalIdeal R⁰ K}
+/-- **The level ideal of a point is constant on the orbits of `Γ₀(N, b)`** on `ℙ¹(K)`, and so on the
+cusps of each subgroup of `Γ₀(N, b)`. -/
+theorem cuspLevelIdealOfPoint_smul [IsDomain R] {N : Ideal R} {b : FractionalIdeal R⁰ K}
     {γ : GL (Fin 2) K} (hγ : γ ∈ Gamma0Component N b) (p : ℙ K (Fin 2 → K)) :
-    cuspLevelDivisor N b (γ • p) = cuspLevelDivisor N b p := by
+    cuspLevelIdealOfPoint N b (γ • p) = cuspLevelIdealOfPoint N b p := by
   induction p with
   | h v hv =>
     ext r
-    rw [Projectivization.smul_mk, mem_cuspLevelDivisor_mk, mem_cuspLevelDivisor_mk,
+    rw [Projectivization.smul_mk, mem_cuspLevelIdealOfPoint_mk, mem_cuspLevelIdealOfPoint_mk,
       cuspLevelIdeal_smul hγ]
 
 /-! ### The ideal class of a point of the projective line -/
