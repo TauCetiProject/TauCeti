@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Computability.Join
-import Mathlib.Order.Directed
+import Mathlib.Data.Fintype.Order
 import TauCeti.Computability.RE
 
 /-!
@@ -152,15 +152,12 @@ theorem foldr_join_mem (hS : IsTuringIdeal S) {l : List (Set ℕ)} (hl : ∀ X �
 theorem exists_upperBound_finset (hS : IsTuringIdeal S) {ι : Type*} (F : Finset ι)
     {A : ι → Set ℕ} (hA : ∀ i ∈ F, A i ∈ S) :
     ∃ Z ∈ S, ∀ i ∈ F, TuringReducible (A i).oracle Z.oracle := by
-  classical
-  induction F using Finset.induction_on with
-  | empty => exact ⟨∅, hS.empty_mem, fun _ hi => (Finset.notMem_empty _ hi).elim⟩
-  | @insert i F _ ih =>
-    obtain ⟨Z, hZ, hle⟩ := ih fun j hj => hA j (Finset.mem_insert_of_mem hj)
-    refine ⟨(A i).join Z, hS.join_mem (hA i (Finset.mem_insert_self i F)) hZ, fun j hj => ?_⟩
-    rcases Finset.mem_insert.1 hj with rfl | hjF
-    · exact Set.turingReducible_join_left
-    · exact (hle j hjF).trans Set.turingReducible_join_right
+  have : Nonempty S := hS.nonempty.to_subtype
+  have hdir : Directed TuringReducible (fun X : S => X.val.oracle) := fun X Y =>
+    ⟨⟨X.val.join Y.val, hS.join_mem X.property Y.property⟩,
+      Set.turingReducible_join_left, Set.turingReducible_join_right⟩
+  obtain ⟨Z, hZ⟩ := hdir.finite_le fun i : F => ⟨A i, hA i i.property⟩
+  exact ⟨Z.val, Z.property, fun i hi => hZ ⟨i, hi⟩⟩
 
 end IsTuringIdeal
 

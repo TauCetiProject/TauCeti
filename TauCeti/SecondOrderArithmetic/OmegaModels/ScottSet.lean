@@ -5,34 +5,27 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Computability.RecursiveIn
+public import TauCeti.Computability.Tree.Basic
 public import TauCeti.SecondOrderArithmetic.OmegaModels.TuringIdeal
-public import TauCeti.SetTheory.Descriptive.Tree.FiniteBranching
-import TauCeti.Computability.Hierarchy.Basic
+public import TauCeti.SetTheory.Descriptive.WellFoundedTree
+import TauCeti.SetTheory.Descriptive.Tree.FiniteBranching
 
 /-!
-# Tree encodings and Scott sets
+# Scott sets
 
-Building on the generic descriptive-tree and König's lemma API in
-`TauCeti.SetTheory.Descriptive.Tree.FiniteBranching`, we define tree encodings `encodeTree` into
-`ℕ` via `Encodable.encode` and path encodings `pathSet f = {n | f n = true}`, together with the
-Turing-reducibility bridge `computableIn_iff_turingReducible_pathSet`.
-
-A **Scott set** is a Turing ideal `S : Set (Set ℕ)` such that every infinite binary tree whose
-encoding belongs to `S` has an infinite branch whose coded set `pathSet f` belongs to `S`.
+Building on the descriptive-tree encodings in `TauCeti.Computability.Tree.Basic` and König's
+lemma in `TauCeti.SetTheory.Descriptive.Tree.FiniteBranching`, this file defines **Scott sets**:
+Turing ideals `S : Set (Set ℕ)` such that every infinite binary tree whose encoding belongs to `S`
+has an infinite branch whose coded set `TauCeti.Computability.pathSet f` belongs to `S`.
 Equivalently, Scott sets are the second-order parts of `ω`-models of `WKL₀`.
 
 ## Main definitions
 
-* `TauCeti.SecondOrderArithmetic.encodeTree`, `encodeNatTree`, `pathSet`: encodings of descriptive
-  trees and infinite binary branches into `ℕ` and `Set ℕ`.
 * `TauCeti.SecondOrderArithmetic.IsScottSet`: Turing ideals in which every coded infinite binary
   tree has an infinite branch whose coded set belongs to the ideal.
 
 ## Main results
 
-* `TauCeti.SecondOrderArithmetic.computableIn_iff_turingReducible_pathSet`: a binary sequence
-  `f : ℕ → Bool` is `P`-computable if and only if `pathSet f` is Turing reducible to `P`.
 * `TauCeti.SecondOrderArithmetic.isScottSet_univ`: `Set.univ` is a Scott set.
 
 ## References
@@ -47,47 +40,7 @@ public section
 
 namespace TauCeti.SecondOrderArithmetic
 
-/-! ### Tree and branch encodings -/
-
-/-- Encode a descriptive tree `T : Descriptive.tree α` as a subset of `ℕ` via `Encodable.encode`.
--/
-def encodeTree {α : Type*} [Encodable α] (T : Descriptive.tree α) : Set ℕ :=
-  Encodable.encode '' (T : Set (List α))
-
-/-- Encode a tree `T : Descriptive.tree ℕ` as a subset of `ℕ`. -/
-abbrev encodeNatTree : Descriptive.tree ℕ → Set ℕ :=
-  encodeTree
-
-/-- Code an infinite binary branch `f : ℕ → Bool` as `{n | f n = true}`. -/
-def pathSet (f : ℕ → Bool) : Set ℕ :=
-  {n | f n = true}
-
-/-- Membership in `encodeTree T` unfolds to image under `Encodable.encode`. -/
-theorem mem_encodeTree {α : Type*} [Encodable α] {T : Descriptive.tree α} {n : ℕ} :
-    n ∈ encodeTree T ↔ ∃ σ ∈ T, Encodable.encode σ = n :=
-  Iff.rfl
-
-/-- The code of a finite sequence lies in `encodeTree T` if and only if the sequence lies in `T`. -/
-@[simp]
-theorem encode_mem_encodeTree_iff {α : Type*} [Encodable α] {T : Descriptive.tree α}
-    {σ : List α} : Encodable.encode σ ∈ encodeTree T ↔ σ ∈ T :=
-  Encodable.encode_injective.mem_set_image
-
-/-- Membership in `pathSet f` means `f n = true`. -/
-@[simp]
-theorem mem_pathSet {f : ℕ → Bool} {n : ℕ} : n ∈ pathSet f ↔ f n = true :=
-  Iff.rfl
-
-/-- A sequence `f : ℕ → Bool` is computable relative to `P` if and only if its coded set
-`pathSet f` is Turing reducible to `P`. -/
-theorem computableIn_iff_turingReducible_pathSet {P : Set ℕ} {f : ℕ → Bool} :
-    ComputableIn {P.oracle} f ↔ TuringReducible (pathSet f).oracle P.oracle := by
-  rw [← TauCeti.ArithmeticalHierarchy.isSigma_zero_mem_iff_turingReducible,
-    TauCeti.ArithmeticalHierarchy.isSigma_zero_iff]
-  refine ⟨fun hf => ⟨f, hf, fun _ => mem_pathSet.symm⟩, ?_⟩
-  rintro ⟨b, hb, hbf⟩
-  have hbeq : b = f := funext fun n => Bool.eq_iff_iff.2 ((hbf n).trans mem_pathSet)
-  exact hbeq ▸ hb
+open TauCeti.Computability
 
 /-! ### Scott sets -/
 
