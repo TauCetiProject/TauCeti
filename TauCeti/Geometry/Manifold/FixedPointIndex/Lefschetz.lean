@@ -67,7 +67,7 @@ variable {E : Type} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensiona
 
 /-- **The Lefschetz fixed-point formula for isolated fixed points.** Let `f` be a continuous
 self-map with finitely many fixed points of a boundaryless manifold `M` which is a compact
-Euclidean neighbourhood retract, such as a compact smooth manifold
+Euclidean neighbourhood retract, such as a compact Hausdorff smooth manifold
 (`TauCeti.IsEuclideanNeighborhoodRetract.of_isManifold`). Over every field `k`, the sum of the
 local fixed-point indices of `f` at its fixed points is its Lefschetz number:
 
@@ -85,7 +85,8 @@ theorem intCast_finsum_localFixedPointIndex_eq_lefschetzNumber {f : C(M, M)}
 
 /-- **The Lefschetz fixed-point formula.** Let `f` be a continuous self-map, all of whose fixed
 points are nondegenerate, of a boundaryless manifold `M` which is a compact Euclidean neighbourhood
-retract, such as a compact smooth manifold (`TauCeti.IsEuclideanNeighborhoodRetract.of_isManifold`).
+retract, such as a compact Hausdorff smooth manifold
+(`TauCeti.IsEuclideanNeighborhoodRetract.of_isManifold`).
 The fixed points are then finitely many, and over every field `k` their count with the signs
 `sgn det (1 - df_x)` is the Lefschetz number of `f`:
 

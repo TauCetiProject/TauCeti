@@ -20,7 +20,7 @@ import TauCeti.LinearAlgebra.Matrix.Determinant.Basic
 
 Let `k` be a field. The **Lefschetz–Hopf theorem** says that the fixed-point index of a continuous
 self-map `φ` of a compact Euclidean neighbourhood retract `X`, such as a finite polyhedron or a
-compact boundaryless smooth manifold, is its Lefschetz number
+compact Hausdorff boundaryless smooth manifold, is its Lefschetz number
 (`ContinuousMap.`
 `intCast_globalFixedPointIndex_eq_lefschetzNumber_of_isEuclideanNeighborhoodRetract`):
 
@@ -37,12 +37,14 @@ polyhedron
 finite polyhedron, by commutativity of the index
 (`ContinuousMap.globalFixedPointIndex_comp_comm`) and of the Lefschetz number.
 
-The proof is Hopf's. The realization `|f|` preserves the skeleta, so its Hopf modification `ψ`
-(`AbstractSimplicialComplex.hopfModification`) is homotopic to it and has fixed-point index
+The proof is Hopf's. Let `K` be a finite simplicial complex and `g` a continuous self-map of its
+realization `|K|` preserving the skeleta, such as the realization `|f|` of a simplicial map
+`f : K → K`. Then the Hopf modification `ψ` of `g`
+(`AbstractSimplicialComplex.hopfModification`) is homotopic to `g` and has fixed-point index
 `∑_σ i_σ(ψ)`, the sum of its indices on the open simplices of `K`
 (`AbstractSimplicialComplex.globalFixedPointIndex_hopfModification_eq_sum_hopfSimplexIndex`). On
 the open simplex of an ordered `q`-simplex the index `i_σ(ψ)` is `(-1) ^ q` times the local degree
-at the barycentre of `|f|` read in the affine chart of the open simplex
+at the barycentre of `g` read in the affine chart of the open simplex
 (`AbstractSimplicialComplex.hopfSimplexIndex_eq_neg_one_pow_mul_localDegree`). This file computes
 that local degree, the *unit local contribution*.
 
@@ -931,7 +933,7 @@ variable [CompactSpace X] [IsEuclideanNeighborhoodRetract X]
 
 /-- **The Lefschetz–Hopf theorem for compact Euclidean neighbourhood retracts.** The fixed-point
 index of every continuous self-map `φ` of a compact Euclidean neighbourhood retract `X`, such as a
-compact boundaryless smooth manifold, is its Lefschetz number over every field `k`:
+compact Hausdorff boundaryless smooth manifold, is its Lefschetz number over every field `k`:
 
 `i(φ) = L(φ)`.
 
@@ -953,11 +955,11 @@ theorem intCast_globalFixedPointIndex_eq_lefschetzNumber_of_isEuclideanNeighborh
 
 variable {k} in
 /-- **The fixed-point index zeta function is the Lefschetz zeta function** on a compact Euclidean
-neighbourhood retract `X`, such as a compact boundaryless smooth manifold: over a field `k` of
-characteristic zero, `exp (∑ₙ i(φⁿ) tⁿ / n) = exp (∑ₙ L(φⁿ) tⁿ / n)` for every continuous self-map
-`φ` of `X`, since `i(φⁿ) = L(φⁿ)` for every iterate. When all fixed points of every iterate of a
-self-map of a compact manifold are nondegenerate, the left side is the dynamical zeta function
-counting the periodic points with their signs `sgn det (1 - d(φⁿ)_x)`. -/
+neighbourhood retract `X`, such as a compact Hausdorff boundaryless smooth manifold: over a field
+`k` of characteristic zero, `exp (∑ₙ i(φⁿ) tⁿ / n) = exp (∑ₙ L(φⁿ) tⁿ / n)` for every continuous
+self-map `φ` of `X`, since `i(φⁿ) = L(φⁿ)` for every iterate. When all fixed points of every
+iterate of a self-map of a compact manifold are nondegenerate, the left side is the dynamical zeta
+function counting the periodic points with their signs `sgn det (1 - d(φⁿ)_x)`. -/
 theorem fixedPointIndexZeta_eq_lefschetzZeta [Algebra ℚ k] (φ : C(X, X)) :
     φ.fixedPointIndexZeta k = φ.lefschetzZeta k := by
   rw [fixedPointIndexZeta_def, lefschetzZeta_def]
