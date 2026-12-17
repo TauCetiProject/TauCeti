@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import TauCeti.Probability.BrownianMotion.Bridge.Standard
+public import TauCeti.Topology.ContinuousMap.Stopped
 import Mathlib.Probability.Distributions.Gaussian.HasGaussianLaw.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Independence
@@ -36,10 +37,6 @@ by a function of `X a` therefore changes only the law of `X a`, from `N(0, a)` t
 `N(0, a (1 - a))` (`TauCeti.Probability.withDensity_gaussianPDFReal_div_gaussianReal`), which is the
 law of the bridge at time `a`.
 
-## Main definitions
-
-* `TauCeti.stopAt`: the path `f` stopped at time `a`, `t ↦ f (t ∧ a)`.
-
 ## Main results
 
 * `TauCeti.IsBrownianBridge.map_stopAt_eq_withDensity`: before time `a < 1`, the law of the bridge
@@ -57,20 +54,6 @@ open MeasureTheory ProbabilityTheory unitInterval
 open scoped NNReal ENNReal
 
 namespace TauCeti
-
-/-- The path `f` **stopped at time `a`**: `t ↦ f (min t a)`. -/
-noncomputable def stopAt {α : Type*} [TopologicalSpace α] (a : I) (f : C(I, α)) : C(I, α) :=
-  f.comp ⟨fun t ↦ min t a, continuous_id.min continuous_const⟩
-
-@[simp]
-theorem stopAt_apply {α : Type*} [TopologicalSpace α] (a : I) (f : C(I, α)) (t : I) :
-    stopAt a f t = f (min t a) := (rfl)
-
-/-- Stopping at a fixed time is continuous for the compact-open topology. -/
-@[fun_prop]
-theorem continuous_stopAt {α : Type*} [TopologicalSpace α] (a : I) :
-    Continuous (stopAt (α := α) a) :=
-  ContinuousMap.continuous_precomp _
 
 section Residual
 
