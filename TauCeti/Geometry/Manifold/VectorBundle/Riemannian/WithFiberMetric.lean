@@ -45,6 +45,9 @@ instance (g : ContMDiffRiemannianMetric IB n F E) :
     let := VectorBundle.continuousSMul ℝ F E
     IsContMDiffRiemannianBundle IB n F (WithFiberMetric g.toContinuousRiemannianMetric) := by
   intro _ _
+  -- The copy unfolds to `E` with its original fibre operations and topology. Its
+  -- `RiemannianBundle` instance unfolds to `⟨g.toRiemannianMetric⟩`, so Mathlib's instance
+  -- for `E` uses definitionally the same inner products.
   exact Bundle.instIsContMDiffRiemannianBundle g
 
 variable (g : ContinuousRiemannianMetric F E)
