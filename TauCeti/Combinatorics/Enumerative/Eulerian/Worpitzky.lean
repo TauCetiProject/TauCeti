@@ -23,9 +23,9 @@ expansions of `xⁿ` in the binomial basis and of `Xⁿ` in the falling-factoria
   `xⁿ = ∑ₖ A(n, k) C(x + k, n)` for `x : ℕ`.
 * `TauCeti.pow_eq_sum_sum_eulerianNumber_mul_choose_mul_choose` — the expansion of `xⁿ` in the
   binomial basis `C(x, j)` with coefficients `∑ₖ A(n, k) C(k, n - j)`.
-* `TauCeti.X_pow_eq_sum_sum_eulerianNumber_mul_choose_mul_descPochhammer` — the same expansion
-  of `Xⁿ` as a polynomial over a division ring of characteristic zero, in the falling-factorial
-  basis.
+* `TauCeti.X_pow_eq_sum_sum_eulerianNumber_mul_choose_div_factorial_mul_descPochhammer` — the
+  same expansion of `Xⁿ` as a polynomial over a division ring of characteristic zero, in the
+  falling-factorial basis.
 
 ## References
 
@@ -87,7 +87,7 @@ theorem pow_eq_sum_sum_eulerianNumber_mul_choose_mul_choose (n x : ℕ) :
 
 /-- The expansion of `Xⁿ` in the falling-factorial basis over a division ring of characteristic
 zero, with the Eulerian coefficients `(∑ₖ A(n, k) C(k, n - j)) / j!`. -/
-theorem X_pow_eq_sum_sum_eulerianNumber_mul_choose_mul_descPochhammer {K : Type*}
+theorem X_pow_eq_sum_sum_eulerianNumber_mul_choose_div_factorial_mul_descPochhammer {K : Type*}
     [DivisionRing K] [CharZero K] (n : ℕ) :
     (X ^ n : K[X]) = ∑ j ∈ range (n + 1),
       C (((∑ k ∈ range (n + 1), eulerianNumber n k * k.choose (n - j) : ℕ) : K) /

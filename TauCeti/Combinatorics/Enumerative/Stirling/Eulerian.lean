@@ -46,7 +46,7 @@ theorem factorial_mul_stirlingSecond_eq_sum_eulerianNumber {n m : ℕ} (hmn : m 
   have h2 := eq_sum_coeff_mul_stirlingSecond (N := n)
     (c := fun j => ((∑ k ∈ range (n + 1), eulerianNumber n k * k.choose (n - j) : ℕ) : ℚ) /
       (j.factorial : ℚ)) (f := X ^ n)
-    (X_pow_eq_sum_sum_eulerianNumber_mul_choose_mul_descPochhammer n) hmn
+    (X_pow_eq_sum_sum_eulerianNumber_mul_choose_div_factorial_mul_descPochhammer n) hmn
   have h3 := h1.trans h2.symm
   have hf : (m.factorial : ℚ) ≠ 0 := Nat.cast_ne_zero.2 m.factorial_ne_zero
   rw [eq_div_iff hf] at h3
