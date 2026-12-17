@@ -30,9 +30,11 @@ there (compare the values at `x` and `-x`), hence zero. This dimension count giv
   degree at most `2e` with average `0` on the design, hence on the sphere, so `f = 0` on the
   sphere, and restriction to the design is injective;
 * a set of unit vectors whose distinct members have at most `s` inner products has at most
-  `C(n + s - 1, s) + C(n + s - 2, s - 1)` points: for each `y` the function
-  `x ↦ ∏ (⟪y, x⟫ - a)`, over the inner products `a ≠ 1`, has degree at most `s`, is nonzero at
-  `y` and vanishes at the other points, so these functions are linearly independent on the sphere.
+  `multichoose n s + multichoose n (s - 1)` points, with truncated subtraction; this is
+  `C(n + s - 1, s) + C(n + s - 2, s - 1)` for `s ≥ 1` and `2` for `s = 0`. For each `y` the
+  function `x ↦ ∏ (⟪y, x⟫ - a)`, over the inner products `a ≠ 1`, has degree at most `s`, is
+  nonzero at `y` and vanishes at the other points, so these functions are linearly independent on
+  the sphere.
 
 ## Main definitions
 
@@ -42,7 +44,10 @@ there (compare the values at `x` and `-x`), hence zero. This dimension count giv
 
 * `TauCeti.finrank_map_funLeft_polynomialsOfDegreeLE`: the dimension of the polynomial functions
   of degree at most `t ≥ 1` on the unit sphere of a nonzero space.
-* `TauCeti.finrank_map_funLeft_polynomialsOfDegreeLE_le`: the upper bound, valid for every `t`.
+* `TauCeti.finrank_map_funLeft_polynomialsOfDegreeLE_le`: the upper bound
+  `multichoose n t + multichoose n (t - 1)` with truncated subtraction, for every `t`; for `t = 0`
+  it is the bound `2`.
+* `TauCeti.IsSphericalDesign.mono`: a spherical `t`-design is a spherical `s`-design for `s ≤ t`.
 * `TauCeti.multichoose_add_multichoose_le_card`: the Delsarte–Goethals–Seidel lower bound for
   spherical `2e`-designs.
 * `TauCeti.card_le_multichoose_add_multichoose`: the absolute bound for few-distance sets on the
@@ -52,8 +57,8 @@ there (compare the values at `x` and `-x`), hence zero. This dimension count giv
 
 * P. Delsarte, J. M. Goethals and J. J. Seidel, *Spherical codes and designs*, Geom. Dedicata 6
   (1977), 363–388, §4 (absolute bound) and §5 (lower bound for designs).
-* P. Boyvalenkov, P. Dragnev, D. Hardin, E. Saff and M. Stoyanova, *Universal lower bounds for
-  potential energy of spherical codes*, Constr. Approx. 44 (2016), §2.2, (6).
+* P. Boyvalenkov, P. Dragnev, D. Hardin, E. Saff and M. Stoyanova, *Universal upper and lower
+  bounds on energy of spherical designs*, arXiv:1509.07837, §2.2, (6), p. 4.
 -/
 
 public section
@@ -166,16 +171,10 @@ private theorem eq_zero_of_sphereEvalₗ_eq_zero {ι : Type*} [Fintype ι] [None
 
 variable [FiniteDimensional ℝ E]
 
-/-- The polynomial functions of bounded degree on the unit sphere form a finite-dimensional
-space. -/
-instance (t : ℕ) : FiniteDimensional ℝ ((polynomialsOfDegreeLE E t).map
-    (LinearMap.funLeft ℝ ℝ ((↑) : Metric.sphere (0 : E) 1 → E))) := by
-  rw [map_polynomialsOfDegreeLE_eq (stdOrthonormalBasis ℝ E)]
-  infer_instance
-
 /-- The restrictions to the unit sphere of the polynomial functions of degree at most `t` on a
 real inner product space of dimension `n` span a space of dimension at most
-`C(n + t - 1, t) + C(n + t - 2, t - 1)`. -/
+`multichoose n t + multichoose n (t - 1)`, with truncated subtraction. For `t ≥ 1` this is
+`C(n + t - 1, t) + C(n + t - 2, t - 1)`; for `t = 0` it is the bound `2`. -/
 theorem finrank_map_funLeft_polynomialsOfDegreeLE_le (t : ℕ) :
     finrank ℝ ((polynomialsOfDegreeLE E t).map
         (LinearMap.funLeft ℝ ℝ ((↑) : Metric.sphere (0 : E) 1 → E))) ≤
@@ -214,17 +213,16 @@ theorem finrank_map_funLeft_polynomialsOfDegreeLE [Nontrivial E] {t : ℕ} (ht :
   have hinj : Function.Injective ((sphereEvalₗ b).domRestrict (H₁ ⊔ H₂)) :=
     (injective_iff_map_eq_zero _).2 fun p hp ↦ Subtype.ext
       (eq_zero_of_sphereEvalₗ_eq_zero b p.property (by simpa using hp))
-  have hle (d : ℕ) (hd : d ≤ t) :
-      homogeneousSubmodule (Fin (finrank ℝ E)) ℝ d ≤ restrictTotalDegree _ ℝ t :=
-    fun p hp ↦ (mem_restrictTotalDegree _ _ p).2
-      (((mem_homogeneousSubmodule _ _).1 hp).totalDegree_le.trans hd)
   rw [map_polynomialsOfDegreeLE_eq b, ← hH, ← LinearMap.finrank_range_of_inj hinj,
     LinearMap.range_domRestrict]
-  exact Submodule.finrank_mono (Submodule.map_mono (sup_le (hle t le_rfl) (hle _ (by omega))))
+  exact Submodule.finrank_mono (Submodule.map_mono
+    (sup_le (homogeneousSubmodule_le_restrictTotalDegree _ ℝ le_rfl)
+      (homogeneousSubmodule_le_restrictTotalDegree _ ℝ (by omega))))
 
 /-- **The absolute bound for few-distance sets.** A set of unit vectors in a real inner
 product space of dimension `n` whose distinct members have at most `s` inner products has at most
-`C(n + s - 1, s) + C(n + s - 2, s - 1)` points. -/
+`multichoose n s + multichoose n (s - 1)` points, with truncated subtraction. For `s ≥ 1` this is
+`C(n + s - 1, s) + C(n + s - 2, s - 1)`; for `s = 0` it is the bound `2`. -/
 theorem card_le_multichoose_add_multichoose {s : ℕ} {Y : Finset E} (hY : ∀ y ∈ Y, ‖y‖ = 1)
     {A : Finset ℝ} (hA : #A ≤ s) (hYA : ∀ x ∈ Y, ∀ y ∈ Y, x ≠ y → ⟪x, y⟫_ℝ ∈ A) :
     #Y ≤ (finrank ℝ E).multichoose s + (finrank ℝ E).multichoose (s - 1) := by
@@ -299,6 +297,12 @@ theorem isSphericalDesign_iff {t : ℕ} {X : Finset E} {r : ℝ} :
           (∫ y, f (r • Subtype.val y) ∂((volume : Measure E).toSphere)) /
             ((volume : Measure E).toSphere).real Set.univ :=
   Iff.rfl
+
+/-- A spherical `t`-design is a spherical `s`-design for every `s ≤ t`. -/
+theorem IsSphericalDesign.mono {s t : ℕ} {X : Finset E} {r : ℝ} (h : s ≤ t)
+    (hX : IsSphericalDesign t X r) : IsSphericalDesign s X r := by
+  obtain ⟨hne, hnorm, havg⟩ := hX
+  exact ⟨hne, hnorm, fun f hf ↦ havg f (polynomialsOfDegreeLE_mono h hf)⟩
 
 /-- **The Delsarte–Goethals–Seidel lower bound.** For `e ≥ 1`, a spherical `2e`-design on the
 unit sphere of a real inner product space of dimension `n` has at least
