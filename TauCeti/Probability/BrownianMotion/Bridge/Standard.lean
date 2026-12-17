@@ -68,7 +68,8 @@ Brownian bridge.
   measures on `C(unitInterval, ℝ)`.
 * `TauCeti.map_standardBrownianBridgeMeasure_eq_brownianBridgeMeasure`: viewed on the product
   σ-algebra of all paths on `[0, 1]`, the law is `brownianBridgeMeasure 1`.
-* `TauCeti.exists_isBrownianBridge`: a Brownian bridge exists.
+* `TauCeti.exists_isBrownianBridge`, `TauCeti.exists_isBrownianOnUnit`: a Brownian bridge, and
+  Brownian motion on `[0, 1]`, exist.
 * `TauCeti.IsBrownianBridge.aemeasurable`, `TauCeti.IsBrownianOnUnit.aemeasurable`: a Brownian
   bridge, and Brownian motion on `[0, 1]`, is an almost everywhere measurable random path.
 
@@ -287,6 +288,31 @@ theorem exists_isBrownianBridge :
     ∃ P : Measure C(I, ℝ), IsBrownianBridge (fun ω : C(I, ℝ) ↦ ω) P :=
   ⟨standardBrownianBridgeMeasure, isGaussianProcess_eval_standardBrownianBridgeMeasure,
     integral_eval_standardBrownianBridgeMeasure, covariance_eval_standardBrownianBridgeMeasure⟩
+
+/-- **Brownian motion on `[0, 1]` exists**: the coordinate process of the image of Wiener measure
+under the restriction `ω ↦ (t ↦ ω t)` of paths on `ℝ≥0` to `[0, 1]`. -/
+theorem exists_isBrownianOnUnit :
+    ∃ P : Measure C(I, ℝ), IsBrownianOnUnit (fun ω : C(I, ℝ) ↦ ω) P := by
+  set R : C(ℝ≥0, ℝ) → C(I, ℝ) := fun ω ↦ ω.comp ⟨toNNReal, toNNReal_continuous⟩ with hR_def
+  have hR_apply (ω : C(ℝ≥0, ℝ)) (t : I) : R ω t = ω (toNNReal t) := by
+    simp only [hR_def, ContinuousMap.comp_apply, ContinuousMap.coe_mk]
+  have hR : Measurable R := ContinuousMap.measurable_iff_eval.2 fun t ↦ by
+    simp only [hR_apply]
+    exact ContinuousMap.measurable_eval _
+  have hG : IsGaussianProcess (fun t ω ↦ R ω t) wienerMeasure := by
+    simp only [hR_apply]
+    exact isPreBrownianReal_eval_wienerMeasure.isGaussianProcess.comp_right toNNReal
+  refine ⟨wienerMeasure.map R, ⟨fun J ↦ ?_⟩, fun t ↦ ?_, fun s t ↦ ?_⟩
+  · have hJ := (hG.hasGaussianLaw J).isGaussian_map
+    refine ⟨(ContinuousMap.measurable_finsetRestrict J).aemeasurable, ?_⟩
+    rwa [Measure.map_map (ContinuousMap.measurable_finsetRestrict J) hR]
+  · rw [integral_map hR.aemeasurable (ContinuousMap.measurable_eval t).aestronglyMeasurable]
+    simp only [hR_apply]
+    exact integral_eval_wienerMeasure _
+  · rw [covariance_map_fun (ContinuousMap.measurable_eval s).aestronglyMeasurable
+      (ContinuousMap.measurable_eval t).aestronglyMeasurable hR.aemeasurable]
+    simp only [hR_apply]
+    rw [covariance_eval_wienerMeasure, coe_toNNReal, coe_toNNReal]
 
 section RandomPaths
 
