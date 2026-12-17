@@ -71,6 +71,14 @@ namespace Complex
 
 /-! ### Rotation to `K_ν` -/
 
+/-- The base `2/(πz)` of the prefactor of the Hankel functions has argument `-arg z` off the
+negative real axis. -/
+private theorem arg_two_div_pi_mul {z : ℂ} (hz : arg z ≠ π) : arg (2 / (π * z)) = -arg z := by
+  have h : (2 : ℂ) / (π * z) = ((2 / π : ℝ) : ℂ) / z := by
+    push_cast
+    rw [div_div]
+  rw [h, arg_ofReal_div _ (by positivity) hz]
+
 /-- With `v = u⁻¹`, the prefactor `(π/(2uz))^{1/2}` of the expansion of `K_ν` at `uz` is
 `(π/2) v^{1/2}` times the prefactor `(2/(πz))^{1/2}` of the Hankel functions at `z`, provided
 `arg v + arg (2/(πz))` lies in `(-π, π]`. -/
@@ -127,13 +135,16 @@ theorem isBigO_hankelH1_sub_sum (ν : ℂ) {δ : ℝ} (hδ : 0 < δ) (N : ℕ) :
   · filter_upwards [mem_inf_of_left (eventually_ne_cobounded (0 : ℂ)),
       mem_inf_of_right (mem_principal_self _)] with z hz0 ⟨hz, hzπ⟩
     have hroot := pi_div_two_mul_mul_cpow_half (u := -I) (v := I) (z := z) (by simp) (by
-      rw [arg_I, ← div_div, ← ofReal_ofNat, ← ofReal_div, arg_ofReal_div _ (by positivity) hzπ]
+      rw [arg_I, arg_two_div_pi_mul hzπ]
       exact ⟨by linarith [(arg_le_pi z).lt_of_ne hzπ], by linarith⟩)
     have hsum : ∑ k ∈ Finset.range N, hankelCoeff ν k / (-I * z) ^ k =
         ∑ k ∈ Finset.range N, I ^ k * hankelCoeff ν k / z ^ k :=
       Finset.sum_congr rfl fun k _ ↦ by
-        rw [mul_pow, div_mul_eq_div_div, div_eq_mul_inv _ ((-I) ^ k), ← inv_pow, inv_neg, inv_I,
-          neg_neg, mul_comm (I ^ k)]
+        have hI : I ^ k * (-I) ^ k = 1 := by simp [← mul_pow]
+        have hI0 : (-I) ^ k ≠ 0 := right_ne_zero_of_mul_eq_one hI
+        rw [mul_pow]
+        field_simp
+        linear_combination -hankelCoeff ν k * hI
     simp only [Function.comp_apply]
     rw [hankelH1_eq_besselK ν hz0 (by linarith), hroot, hsum, hexp,
       ← two_div_pi_mul_I_mul_cpow_half]
@@ -170,7 +181,7 @@ theorem isBigO_hankelH2_sub_sum (ν : ℂ) {δ : ℝ} (hδ : 0 < δ) (N : ℕ) :
       linarith [neg_pi_lt_arg z]
     have hroot : (2 / (π * conj z)) ^ (1 / 2 : ℂ) = conj ((2 / (π * z)) ^ (1 / 2 : ℂ)) := by
       have h := cpow_conj (2 / (π * conj z)) (1 / 2) (by
-        rw [← div_div, ← ofReal_ofNat, ← ofReal_div, arg_ofReal_div _ (by positivity) hz']
+        rw [arg_two_div_pi_mul hz']
         linarith [neg_pi_lt_arg (conj z)])
       simpa [map_ofNat] using h
     rw [Function.comp_apply, hankelH1_conj ν (hπ hz), hexp, hroot, ← norm_conj (hankelH2 ν z - _)]

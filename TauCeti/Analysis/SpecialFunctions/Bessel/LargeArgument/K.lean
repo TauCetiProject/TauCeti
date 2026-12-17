@@ -98,9 +98,10 @@ private theorem isBigO_besselK_sub_sum_of_neg_half_lt {ν : ℂ} (hν : -(1 / 2)
         mul_pow, inv_pow, inv_pow]
       generalize Gamma (ν + 1 / 2) = G at hΓ
       field_simp
+    have hexp : ν + 1 / 2 - 1 = ν - 1 / 2 := by ring
+    have hw (t : ℝ) : (2 * z)⁻¹ * t = t / (2 * z) := by ring
     rw [besselK_eq_integral_one_add_div hν (mem_slitPlane_of_abs_arg_le hδ hz hz0), hsum]
-    simp only [Function.comp_apply, div_eq_mul_inv, add_sub_assoc,
-      show (1 : ℂ) * 2⁻¹ - 1 = -(1 * 2⁻¹) by norm_num, ← sub_eq_add_neg, mul_comm (2 * z)⁻¹]
+    simp only [Function.comp_apply, hexp, hw]
     ring
   · filter_upwards [mem_inf_of_left (eventually_ne_cobounded (0 : ℂ))] with z hz0
     rw [mul_assoc, ← Real.rpow_add (norm_pos_iff.2 hz0)]
