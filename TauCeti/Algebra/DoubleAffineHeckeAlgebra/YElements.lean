@@ -46,6 +46,8 @@ quadratic relations nor any relation involving the `X`'s. For `n = 0` there is a
 * `TauCeti.DoubleAffineHeckeAlgebra.CyclicData.commute_T_Y`: `T j` commutes with `Y i` unless
   `j = i - 1` or `j = i`.
 * `TauCeti.DoubleAffineHeckeAlgebra.CyclicData.Y_commute`: the `Y`-elements pairwise commute.
+* `TauCeti.DoubleAffineHeckeAlgebra.lift_Y`: the universal property `lift d` maps the
+  `Y`-elements of the generators to those of `d`.
 
 ## References
 
@@ -194,3 +196,23 @@ theorem Y_commute (i j : Fin (n + 1)) : d.Y i * d.Y j = d.Y j * d.Y i := by
   exact ((hc _ _).mul_left ((hc _ _).symm.mul_right h)).eq
 
 end TauCeti.DoubleAffineHeckeAlgebra.CyclicData
+
+namespace TauCeti.DoubleAffineHeckeAlgebra
+
+variable {k A : Type*} [CommRing k] [Semiring A] [Algebra k A] {q t : kˣ} {n : ℕ}
+  (d : CyclicData k A q t n)
+
+/-- The universal property maps the `Y`-elements of the generators to those of `d`. -/
+@[simp]
+theorem lift_Y (i : Fin (n + 1)) : lift d ((generators q t n).Y i) = d.Y i := by
+  -- `lift d` maps an ordered product of generator units to the product of their images.
+  have key (l : List (Fin n)) {f : Fin n → (DoubleAffineHeckeAlgebra k q t n)ˣ}
+      {g : Fin n → Aˣ} (h : ∀ j, lift d (f j : DoubleAffineHeckeAlgebra k q t n) = g j) :
+      lift d (↑(l.map f).prod) = ↑(l.map g).prod := by
+    induction l with
+    | nil => simp
+    | cons j l ih => simp [map_mul, h, ih]
+  rw [CyclicData.Y_eq_prod, CyclicData.Y_eq_prod, map_mul, map_mul, map_mul, AlgHom.commutes,
+    key _ (lift_T d), lift_inv_π, key _ (lift_inv_T d)]
+
+end TauCeti.DoubleAffineHeckeAlgebra
