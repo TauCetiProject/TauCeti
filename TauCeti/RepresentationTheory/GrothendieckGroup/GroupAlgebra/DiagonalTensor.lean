@@ -256,8 +256,9 @@ noncomputable def untwistBilinear :
         MonoidAlgebra.smul_single, smul_eq_mul, h1, MonoidAlgebra.single_mul_single,
         mul_one, mul_comm c])
 
-/-- The untwisting map on the tensor product: `a ⊗ m ↦ ∑ₕ aₕ · [single h (aₕ) ⊗ h⁻¹ • m]`
-in the extension of scalars. -/
+/-- The untwisting map on the tensor product: it sends a pure tensor `a ⊗ₜ m` to the sum
+over `h` of the balanced tensors of `single h (aₕ)` with `h⁻¹ • m`, in the extension of
+scalars. -/
 noncomputable def untwistTensor :
     k[G] ⊗[k] M →ₗ[k] BalancedExtension (algebraMap k k[G]) M :=
   TensorProduct.lift untwistBilinear
@@ -912,25 +913,6 @@ theorem diagMap_id_lTensor (g : X →ₗ[k[G]] Y) :
     ⇑(diagMap (LinearMap.id : P →ₗ[k[G]] P) g) =
       ⇑((LinearMap.restrictScalars k g).lTensor P) := rfl
 
-omit [Finite G] in
-/-- The diagonal tensor product with a fixed module preserves surjectivity. -/
-theorem diagMap_id_surjective (g : X →ₗ[k[G]] Y)
-    (hg : Function.Surjective g) :
-    Function.Surjective (diagMap (LinearMap.id : P →ₗ[k[G]] P) g) := by
-  intro z
-  change ∃ w, TensorProduct.map (LinearMap.restrictScalars k (LinearMap.id : P →ₗ[k[G]] P))
-    (LinearMap.restrictScalars k g) w = z
-  induction z using TensorProduct.inductionOn with
-  | tmul p y =>
-    obtain ⟨x, hx⟩ := hg y
-    refine ⟨p ⊗ₜ[k] x, ?_⟩
-    rw [TensorProduct.map_tmul]
-    simp only [LinearMap.restrictScalars_apply, LinearMap.id_apply, hx]
-  | add z₁ z₂ hz₁ hz₂ =>
-    obtain ⟨w₁, hw₁⟩ := hz₁
-    obtain ⟨w₂, hw₂⟩ := hz₂
-    exact ⟨w₁ + w₂, by rw [map_add, hw₁, hw₂]⟩
-
 /-- Tensoring with a fixed module over a field preserves surjectivity. -/
 theorem lTensor_surjective {X Y : Type u} [AddCommGroup X] [Module k X]
     [AddCommGroup Y] [Module k Y] (f : X →ₗ[k] Y) (hf : Function.Surjective f) :
@@ -944,6 +926,14 @@ theorem lTensor_surjective {X Y : Type u} [AddCommGroup X] [Module k X]
     obtain ⟨w₁, hw₁⟩ := hz₁
     obtain ⟨w₂, hw₂⟩ := hz₂
     exact ⟨w₁ + w₂, by rw [map_add, hw₁, hw₂]⟩
+
+omit [Finite G] in
+/-- The diagonal tensor product with a fixed module preserves surjectivity. -/
+theorem diagMap_id_surjective (g : X →ₗ[k[G]] Y)
+    (hg : Function.Surjective g) :
+    Function.Surjective (diagMap (LinearMap.id : P →ₗ[k[G]] P) g) := by
+  rw [diagMap_id_lTensor]
+  exact lTensor_surjective _ hg
 
 end DiagExact
 
