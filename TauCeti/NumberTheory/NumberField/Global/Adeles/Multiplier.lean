@@ -208,8 +208,9 @@ theorem _root_.Matrix.GeneralLinearGroup.IsSaturating.valued_det_apply_eq_one_of
     {v : IsDedekindDomain.HeightOneSpectrum (𝓞 E)}
     (hg : ∀ i j, ((g : Matrix n n 𝔸ᶠ[E]) i j) v ∈ v.adicCompletionIntegers E) :
     Valued.v ((det u : 𝔸ᶠ[E]) v) = 1 := by
-  -- `subalgebraOfSubring` and `IsSaturating` need an explicit `Algebra ℤ` instance on
-  -- `v.adicCompletion E`, which is not a global instance to avoid diamonds.
+  -- Fix the `Algebra ℤ` instance on `v.adicCompletion E` to `Ring.toIntAlgebra` so
+  -- `subalgebraOfSubring` and `IsSaturating` agree instead of synthesizing
+  -- `HeightOneSpectrum.instAlgebraAdicCompletion`.
   let : Algebra ℤ (v.adicCompletion E) := Ring.toIntAlgebra (v.adicCompletion E)
   let O_v := subalgebraOfSubring (v.adicCompletionIntegers E).toSubring
   let f : 𝔸ᶠ[E] →+* v.adicCompletion E := IsDedekindDomain.FiniteAdeleRing.proj E v
