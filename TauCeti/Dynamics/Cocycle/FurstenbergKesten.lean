@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Dynamics.Cocycle.LyapunovExponent
 public import TauCeti.Dynamics.Cocycle.VolumeGrowth
-public import TauCeti.Probability.Ergodic.SubadditiveProcess
 import TauCeti.Dynamics.BirkhoffSum.Integrable
 import TauCeti.Probability.Ergodic.Kingman
 
@@ -24,19 +23,13 @@ at the rate of the exponent of index `0`, and the conorm `‖A_n⁻¹‖⁻¹` a
 of index `dim E - 1`.
 
 The process `n ↦ log ‖⋀ᵏ A_n‖` is subadditive, and it is bounded in absolute value by the Birkhoff
-sums of `k (log⁺ ‖A‖ + log⁺ ‖A⁻¹‖)`. So its terms are integrable and its rate is finite, and
-Kingman's theorem applies. For `k > dim E` the exterior power vanishes, and all the statements
-hold with the value `0` by the convention `Real.log 0 = 0`.
+sums of `k (log⁺ ‖A‖ + log⁺ ‖A⁻¹‖)`, so its terms are integrable (both are proved in
+`TauCeti.Dynamics.Cocycle.VolumeGrowth`). Then its rate is finite, and Kingman's theorem applies.
+For `k > dim E` the exterior power vanishes, and all the statements hold with the value `0` by the
+convention `Real.log 0 = 0`.
 
 ## Main results
 
-* `TauCeti.posLog_norm_cocycle_le_birkhoffSum`,
-  `TauCeti.posLog_norm_inverse_cocycle_le_birkhoffSum`: `log⁺ ‖A_n‖` and `log⁺ ‖A_n⁻¹‖` are at
-  most the Birkhoff sums of `log⁺ ‖A‖` and `log⁺ ‖A⁻¹‖`, for cocycles in a normed ring.
-* `TauCeti.abs_log_wedgeNorm_cocycle_le_birkhoffSum`: the bound for `|log ‖⋀ᵏ A_n‖|`.
-* `MeasureTheory.QuasiMeasurePreserving.isSubadditiveProcess_log_wedgeNorm`: `log ‖⋀ᵏ A_n‖` is a
-  subadditive process.
-* `MeasureTheory.MeasurePreserving.integrable_log_wedgeNorm_cocycle`: its terms are integrable.
 * `MeasureTheory.MeasurePreserving.tendsto_lyapunovSum`: **the Furstenberg–Kesten theorem** for
   every exterior power.
 * `MeasureTheory.MeasurePreserving.tendsto_log_norm_cocycle`: the two extremal exponents.
@@ -54,70 +47,6 @@ public section
 open Filter MeasureTheory Module Topology ContinuousLinearMap
 open scoped Ring
 
-namespace TauCeti
-
-variable {Ω : Type*} {T : Ω → Ω}
-
-/-! ### Pointwise bounds by Birkhoff sums -/
-
-section NormedRing
-
-variable {R : Type*} [SeminormedRing R] {A : Ω → R}
-
-/-- For a cocycle in a seminormed ring, `log⁺ ‖A_n(x)‖` is at most the `n`-th Birkhoff sum of
-`log⁺ ‖A‖`, for `n > 0`. -/
-theorem posLog_norm_cocycle_le_birkhoffSum (A : Ω → R) (T : Ω → Ω) {n : ℕ} (hn : 0 < n) (x : Ω) :
-    Real.posLog ‖cocycle A T n x‖ ≤ birkhoffSum T (fun y ↦ Real.posLog ‖A y‖) n x := by
-  induction n, hn using Nat.le_induction with
-  | base => simp
-  | succ n _ ih =>
-    rw [cocycle_succ, birkhoffSum_succ, add_comm]
-    calc Real.posLog ‖A (T^[n] x) * cocycle A T n x‖
-        ≤ Real.posLog (‖A (T^[n] x)‖ * ‖cocycle A T n x‖) :=
-          Real.posLog_le_posLog (by linarith [norm_nonneg (A (T^[n] x) * cocycle A T n x)])
-            (norm_mul_le _ _)
-      _ ≤ _ := Real.posLog_mul.trans (add_le_add_right ih _)
-
-/-- For a cocycle in a seminormed ring with invertible factors along the orbit of `x`,
-`log⁺ ‖A_n(x)⁻¹‖` is at most the `n`-th Birkhoff sum of `log⁺ ‖A⁻¹‖`, for `n > 0`. -/
-theorem posLog_norm_inverse_cocycle_le_birkhoffSum {n : ℕ} (hn : 0 < n) {x : Ω}
-    (hx : ∀ j < n, IsUnit (A (T^[j] x))) :
-    Real.posLog ‖(cocycle A T n x)⁻¹ʳ‖ ≤ birkhoffSum T (fun y ↦ Real.posLog ‖(A y)⁻¹ʳ‖) n x := by
-  induction n, hn using Nat.le_induction with
-  | base => simp
-  | succ n _ ih =>
-    rw [cocycle_succ, birkhoffSum_succ, Ring.inverse_mul (.inl (hx n n.lt_succ_self))]
-    calc Real.posLog ‖(cocycle A T n x)⁻¹ʳ * (A (T^[n] x))⁻¹ʳ‖
-        ≤ Real.posLog (‖(cocycle A T n x)⁻¹ʳ‖ * ‖(A (T^[n] x))⁻¹ʳ‖) :=
-          Real.posLog_le_posLog
-            (by linarith [norm_nonneg ((cocycle A T n x)⁻¹ʳ * (A (T^[n] x))⁻¹ʳ)])
-            (norm_mul_le _ _)
-      _ ≤ _ := Real.posLog_mul.trans
-        (add_le_add_left (ih fun j hj ↦ hx j (hj.trans n.lt_succ_self)) _)
-
-end NormedRing
-
-variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
-  {A : Ω → E →L[ℝ] E}
-
-/-- If the factors along the orbit of `x` are invertible, then `|log ‖⋀ᵏ A_n(x)‖|` is at most the
-`n`-th Birkhoff sum of `k (log⁺ ‖A‖ + log⁺ ‖A⁻¹‖)`. -/
-theorem abs_log_wedgeNorm_cocycle_le_birkhoffSum (k : ℕ) {n : ℕ} {x : Ω}
-    (hx : ∀ j < n, IsUnit (A (T^[j] x))) :
-    |Real.log (wedgeNorm k (cocycle A T n x))| ≤
-      birkhoffSum T (fun y ↦ k * (Real.posLog ‖A y‖ + Real.posLog ‖(A y)⁻¹ʳ‖)) n x := by
-  refine (abs_log_wedgeNorm_le k (Ring.inverse_mul_cancel _ (isUnit_cocycle hx))).trans ?_
-  rcases n.eq_zero_or_pos with rfl | hn
-  · have h1 : Real.posLog ‖(1 : E →L[ℝ] E)‖ = 0 :=
-      (Real.posLog_eq_zero_iff _).2 (by rw [abs_norm, one_def]; exact norm_id_le)
-    simp [h1]
-  · simp only [birkhoffSum, ← Finset.mul_sum, Finset.sum_add_distrib]
-    gcongr
-    · exact posLog_norm_cocycle_le_birkhoffSum A T hn x
-    · exact posLog_norm_inverse_cocycle_le_birkhoffSum hn hx
-
-end TauCeti
-
 open TauCeti
 
 namespace MeasureTheory
@@ -125,37 +54,7 @@ namespace MeasureTheory
 variable {Ω E : Type*} [MeasurableSpace Ω] {μ : Measure Ω} {T : Ω → Ω}
   [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] {A : Ω → E →L[ℝ] E}
 
-/-! ### The subadditive process of volume growths -/
-
-/-- The logarithmic `k`-volume growths `log ‖⋀ᵏ A_n‖` of an almost everywhere invertible cocycle
-form a subadditive process. -/
-theorem QuasiMeasurePreserving.isSubadditiveProcess_log_wedgeNorm
-    (hT : QuasiMeasurePreserving T μ μ) (hA : AEStronglyMeasurable A μ)
-    (hinv : ∀ᵐ x ∂μ, IsUnit (A x)) (k : ℕ) :
-    IsSubadditiveProcess μ T fun n x ↦ Real.log (wedgeNorm k (cocycle A T n x)) where
-  aestronglyMeasurable n _ := hA.log_wedgeNorm_cocycle hT k n
-  ae_le m n _ _ := hT.ae_log_wedgeNorm_cocycle_add_le hinv k m n
-
 namespace MeasurePreserving
-
-/-- For an almost everywhere invertible generator, almost every `x` satisfies
-`|log ‖⋀ᵏ A_n(x)‖| ≤ ∑_{j < n} k (log⁺ ‖A(T^j x)‖ + log⁺ ‖A(T^j x)⁻¹‖)`. -/
-private theorem ae_abs_log_wedgeNorm_cocycle_le (hT : MeasurePreserving T μ μ)
-    (hinv : ∀ᵐ x ∂μ, IsUnit (A x)) (k n : ℕ) :
-    ∀ᵐ x ∂μ, |Real.log (wedgeNorm k (cocycle A T n x))| ≤
-      birkhoffSum T (fun y ↦ k * (Real.posLog ‖A y‖ + Real.posLog ‖(A y)⁻¹ʳ‖)) n x := by
-  filter_upwards [ae_all_iff.2 fun j ↦ (hT.iterate j).quasiMeasurePreserving.ae hinv] with x hx
-  exact abs_log_wedgeNorm_cocycle_le_birkhoffSum k fun j _ ↦ hx j
-
-/-- If `log⁺ ‖A‖` and `log⁺ ‖A⁻¹‖` are integrable, so is `log ‖⋀ᵏ A_n‖` for all `k` and `n`. -/
-theorem integrable_log_wedgeNorm_cocycle (hT : MeasurePreserving T μ μ)
-    (hA : AEStronglyMeasurable A μ) (hinv : ∀ᵐ x ∂μ, IsUnit (A x))
-    (hA₁ : Integrable (fun x ↦ Real.posLog ‖A x‖) μ)
-    (hA₂ : Integrable (fun x ↦ Real.posLog ‖(A x)⁻¹ʳ‖) μ) (k n : ℕ) :
-    Integrable (fun x ↦ Real.log (wedgeNorm k (cocycle A T n x))) μ :=
-  (integrable_birkhoffSum hT ((hA₁.add hA₂).const_mul (k : ℝ))).mono'
-    (hA.log_wedgeNorm_cocycle hT.quasiMeasurePreserving k n)
-    (hT.ae_abs_log_wedgeNorm_cocycle_le hinv k n)
 
 /-! ### The Furstenberg–Kesten theorem -/
 
@@ -187,7 +86,8 @@ theorem tendsto_lyapunovSum [IsFiniteMeasure μ] (hT : MeasurePreserving T μ μ
           rw [integral_neg, hT.integral_birkhoffSum hu, nsmul_eq_mul]
           ring
       _ ≤ _ := integral_mono_ae (integrable_birkhoffSum hT hu).neg (hint n)
-        ((hT.ae_abs_log_wedgeNorm_cocycle_le hinv k n).mono fun x hx ↦ (abs_le.1 hx).1)
+        ((hT.quasiMeasurePreserving.ae_abs_log_wedgeNorm_cocycle_le hinv k n).mono fun x hx ↦
+          (abs_le.1 hx).1)
   obtain ⟨g, hg, -, hlim, hL1, hgrate⟩ :=
     hf.exists_tendsto_integral_abs_sub_and_integral_eq_subadditiveRate hT (fun n _ ↦ hint n) hrate
   have hmean := hf.tendsto_integral_div_of_coe_eq_subadditiveRate hT (fun n _ ↦ hint n) hgrate
