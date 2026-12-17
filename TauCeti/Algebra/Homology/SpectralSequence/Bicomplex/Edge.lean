@@ -476,10 +476,16 @@ theorem columnFiltrationEdge_shortExact (r : ℤ) (hr : 3 ≤ r) (pq : ℤ × �
     (h : ∀ pq' : ℤ × ℤ, 2 ≤ pq'.2 → IsZero ((K.columnFiltrationSpectralSequence.page r).X pq')) :
     (ShortComplex.mk _ _
       (K.columnFiltrationEdge_columnFiltrationToColumnOne r hr pq k hpq h)).ShortExact := by
+  -- the sequence of `K.flip`, with its middle term replaced along the isomorphism induced by
+  -- `HomologicalComplex₂.totalFlipIso`; its two maps become the defining equations of the maps
+  -- of the column filtration
   refine ShortComplex.shortExact_of_iso ?_ (K.flip.rowFiltrationEdge_shortExact r hr pq k hpq h)
   refine ShortComplex.isoMk (Iso.refl _)
     (HomologicalComplex.homologyMapIso (K.totalFlipIso (down ℕ)) k) (Iso.refl _) ?_ ?_
-  · simp [columnFiltrationEdge_def]
-  · simp [columnFiltrationToColumnOne_def, ← HomologicalComplex.homologyMap_comp_assoc]
+  · simp only [Iso.refl_hom, Category.id_comp, columnFiltrationEdge_def,
+      HomologicalComplex.homologyMapIso_hom]
+  · simp only [Iso.refl_hom, Category.comp_id, columnFiltrationToColumnOne_def,
+      HomologicalComplex.homologyMapIso_hom, ← HomologicalComplex.homologyMap_comp_assoc,
+      Iso.hom_inv_id, HomologicalComplex.homologyMap_id, Category.id_comp]
 
 end HomologicalComplex₂
