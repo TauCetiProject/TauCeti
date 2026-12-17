@@ -21,7 +21,8 @@ conditions, with values in a finite-dimensional space `V`. Where the augmented o
 determinant line of `V` (`LinearMap.detLineEquivOfBijectiveProd`): `T t` is onto, and `g` maps its
 kernel isomorphically onto `V`. This file shows that these identifications are compatible with
 the transport of orientations along the path (`TauCeti.detLineOrientationTransport`) as long as
-every augmented operator of the path is bijective.
+every augmented operator of the path is bijective, and that they change by the sign `(-1) ^ k`
+across a regular crossing of the augmented operators with a kernel of dimension `k`.
 
 * **Transport.** If `(T t).prod g` is bijective for every `t` between `a` and `b`, then for every
   nonzero `c ∈ det V` the orientation of the element of `det (T a)` corresponding to `c` is
@@ -65,9 +66,9 @@ in a normed model of `V` through a linear isomorphism, along which
 In Taubes's count of pseudoholomorphic curves, this is meant to be applied with `T t` the normal
 Cauchy–Riemann operator of a curve along a path of almost complex structures and `g` the
 evaluation at the point constraints, once those operators are realized as a continuous Fredholm
-path; the complex sign is then the sign of the curve through the points, constant where the
-incidence operators stay bijective and reversed at a regular crossing with a one-dimensional
-kernel.
+path, differentiable at its degenerate parameters; the complex sign is then the sign of the curve
+through the points, constant where the incidence operators stay bijective and reversed at a
+regular crossing with a one-dimensional kernel.
 
 ## Main results
 
@@ -376,9 +377,9 @@ theorem
 `detLineOrientationTransport_rayOfNeZero_detLineEquivOfBijectiveProd_symm_eq_neg_one_pow_smul`,
 with `V` complex, orientation transport from `T a` to `T b` multiplies the complex sign of an
 orientation relative to the conditions (`Module.Ray.complexAugmentationSign`) by `(-1) ^ k`, where
-`k` is the dimension of the kernel of `(T t₀).prod g`. For a Cauchy–Riemann operator augmented by
-the evaluation at points, the sign of a curve through the points changes at a crossing with a
-one-dimensional kernel. -/
+`k` is the dimension of the kernel of `(T t₀).prod g`. Applied to Cauchy–Riemann operators
+augmented by the evaluation at points, this is meant to show that the sign of a curve through the
+points flips at a regular crossing with a one-dimensional kernel. -/
 theorem complexAugmentationSign_detLineOrientationTransport_eq_neg_one_pow_mul [Module ℂ V]
     [IsScalarTower ℝ ℂ V] {g : E →L[ℝ] V} (hat : a < t₀) (htb : t₀ < b)
     (hT : ContinuousOn T (uIcc a b)) (hF : ∀ t ∈ uIcc a b, IsFredholm (T t))
