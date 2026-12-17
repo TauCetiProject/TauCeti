@@ -94,14 +94,8 @@ lemma isCoCartesian_edgeMk_of_isInert {a b : LM.{u}} (φ : a ⟶ b) (hφ : φ.to
 /-- Every edge of `N(LM^⊗)` over an inert map of finite pointed sets is coCartesian. -/
 lemma isCoCartesian_of_inert {x y : (nerve LM.{u}) _⦋0⦌} (e : SSet.Edge x y)
     (he : FinPointed.inert (e.map (nerveMap toFinPointed.{u})).edge.hom) :
-    e.IsCoCartesian (nerveMap toFinPointed.{u}) := by
-  -- The image of `e` in `N(Fin_*)` is the edge of the underlying map of the morphism of `e`.
-  rw [nerve.edge_map_nerveMap, toFinPointed_map, FinPointed.inert_iff] at he
-  obtain ⟨a, rfl⟩ := nerveEquiv.symm.surjective x
-  obtain ⟨b, rfl⟩ := nerveEquiv.symm.surjective y
-  obtain ⟨φ, rfl⟩ := nerve.edgeMk_surjective e
-  rw [nerve.homEquiv_edgeMk] at he
-  exact isCoCartesian_edgeMk_of_isInert φ he
+    e.IsCoCartesian (nerveMap toFinPointed.{u}) :=
+  nerve.isCoCartesian_of_inert toFinPointed isStronglyCocartesian_of_isInert e he
 
 /-- The vertex of `N(LM^⊗)` given by the word of length one of color `c`: the colors of the
 `∞`-operad `LM` are `Color.a.vertex` and `Color.m.vertex`. -/
