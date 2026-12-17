@@ -28,6 +28,8 @@ independent Gaussian processes are jointly Gaussian (on sigma, product, and `Sum
 and independence of jointly Gaussian processes is equivalent to vanishing cross-covariances.
 `IsGaussianProcess.comp_left_of_measurable` also handles fibrewise measurable continuous linear
 maps without requiring the source measurable space to be Borel.
+A Gaussian process indexed by a finite type has a Gaussian law as a random vector
+(`ProbabilityTheory.IsGaussianProcess.hasGaussianLaw_pi`).
 The finite-dimensional laws of a real Gaussian process are the multivariate Gaussian laws with the
 means and covariances of the process
 (`ProbabilityTheory.IsGaussianProcess.map_toLp_eq_multivariateGaussian`). For an almost everywhere
@@ -127,6 +129,17 @@ theorem IndepFun.isGaussianProcess {S : Type*} {X : S → Ω → E} {Y : T → �
 end Independence
 
 namespace IsGaussianProcess
+
+/-- A Gaussian process indexed by a finite type has a Gaussian law as a random vector. -/
+theorem hasGaussianLaw_pi [NormedSpace ℝ E] [Finite T] {X : T → Ω → E}
+    (hX : IsGaussianProcess X P) : HasGaussianLaw (fun ω t ↦ X t ω) P := by
+  have := Fintype.ofFinite T
+  let L : (↥(univ : Finset T) → E) →L[ℝ] (T → E) :=
+    { toFun y t := y ⟨t, mem_univ t⟩
+      map_add' _ _ := rfl
+      map_smul' _ _ := rfl
+      cont := by fun_prop }
+  exact (hX.hasGaussianLaw univ).map L
 
 /-- The finite-dimensional laws of a real Gaussian process: the values at finitely many times
 `s i`, collected into a Euclidean vector, have the multivariate Gaussian law whose mean and
