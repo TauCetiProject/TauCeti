@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Toric.Algebraic.Lattice.Basic
-import TauCeti.LinearAlgebra.Basis.ChainIndicator
+import TauCeti.LinearAlgebra.Quotient.Pi.SpanSingleton
 
 /-!
 # The coordinate lattice modulo constants
@@ -40,7 +40,12 @@ noncomputable def intCastModConstants (ι : Type*) :
 @[simp]
 theorem intCastModConstants_mk {ι : Type*} (x : ι → ℤ) :
     intCastModConstants ι (Submodule.Quotient.mk x) =
-      Submodule.Quotient.mk (fun i ↦ (x i : ℝ)) := (rfl)
+      Submodule.Quotient.mk (fun i ↦ (x i : ℝ)) := by
+  rw [intCastModConstants, LinearMap.toAddMonoidHom_coe]
+  -- The vanishing proof is stated on the quotient representative of the composite.
+  erw [liftQSpanSingleton_apply]
+  have hc : (Int.castAddHom ℝ).compLeft ι x = fun i ↦ (x i : ℝ) := by ext; simp
+  simp [hc]
 
 /-- In particular the map preserves indicator vectors. -/
 theorem intCastModConstants_indicator {ι : Type*} (s : Set ι) :
@@ -52,33 +57,38 @@ theorem intCastModConstants_indicator {ι : Type*} (s : Set ι) :
   by_cases hi : i ∈ s <;> simp [hi]
 
 /-- Modulo the all-ones vector, the integral coordinate lattice on a finite
-ground set is a full lattice in the real quotient. -/
-theorem _root_.Set.Finite.isIntegralLattice_intCastModConstants {α : Type*} {E : Set α}
-    (hE : E.Finite) : IsIntegralLattice (intCastModConstants E) := by
+index type is a full lattice in the real quotient. -/
+theorem isIntegralLattice_intCastModConstants (ι : Type*) [Finite ι] :
+    IsIntegralLattice (intCastModConstants ι) := by
   classical
-  let := hE.fintype
-  rcases isEmpty_or_nonempty E with h | h
+  rcases isEmpty_or_nonempty ι with h | h
   · exact isIntegralLattice_of_basis (ι := Empty) (Basis.empty _) (Basis.empty _) isEmptyElim
   obtain ⟨a⟩ := h
-  -- For the empty chain and all but one element, the prescribed indices exhaust the basis.
-  have hc : IsChain (· ⊆ ·) (∅ : Set (Set α)) := by simp
-  obtain ⟨t, r, ht, -, hb⟩ := hc.exists_basis_quotient_indicator hE
-    (sdiff_singleton_ssubset.mpr a.property) (by simp)
-  have he : t = a := Subtype.ext <| by simpa [t.property] using ht
-  subst t
-  let f : ↥({a}ᶜ : Set E) → ↥(E \ {a.val}) :=
-    fun i ↦ ⟨i.val.val, i.val.property, fun h ↦ i.property (Subtype.ext h)⟩
-  have hf : Function.Injective f := by
-    intro i j h
-    have he := congrArg Subtype.val h
-    exact Subtype.ext (Subtype.ext he)
-  have hs := Finite.surjective_of_injective
-    (r.injective.comp (Sum.inl_injective.comp hf))
-  obtain ⟨b, hb', -⟩ := hb ℤ
-  obtain ⟨c, hc', -⟩ := hb ℝ
-  apply isIntegralLattice_of_basis b c
-  intro j
-  obtain ⟨i, rfl⟩ := hs j
-  simp only [Function.comp_apply, hb', hc', intCastModConstants_indicator]
+  -- Subtracting the coordinate at a identifies the quotient with the remaining coordinates.
+  have basis (R : Type) [CommRing R] :
+      ∃ b : Basis {i // i ≠ a} R ((ι → R) ⧸ R ∙ (1 : ι → R)),
+        ∀ i, b i = Submodule.Quotient.mk (({i.val} : Set ι).indicator 1) := by
+    let e := LinearEquiv.piSplitAt a (1 : ι → R) rfl
+    let f := LinearMap.fst R _ _ ∘ₗ e.toLinearMap
+    have hs : Function.Surjective f :=
+      (LinearMap.fst_surjective (R := R)).comp e.surjective
+    have hk : LinearMap.ker f = R ∙ (1 : ι → R) := by
+      ext x
+      rw [LinearMap.mem_ker, mem_span_singleton]
+      constructor
+      · intro hx
+        refine ⟨(e x).2, e.injective ?_⟩
+        rw [LinearEquiv.piSplitAt_smul]
+        exact Prod.ext hx.symm rfl
+      rintro ⟨c, rfl⟩
+      simp only [f, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, e,
+        LinearEquiv.piSplitAt_smul, LinearMap.fst_apply]
+    let q := (quotEquivOfEq _ _ hk.symm).trans (f.quotKerEquivOfSurjective hs)
+    refine ⟨(Pi.basisFun R _).map q.symm, fun i ↦ ?_⟩
+    rw [Basis.map_apply, LinearEquiv.symm_apply_eq, Pi.basisFun_apply]
+    simp [q, f, e, LinearEquiv.piSplitAt_single_of_ne _ _ _ i.property]
+  obtain ⟨b, hb⟩ := basis ℤ
+  obtain ⟨c, hc⟩ := basis ℝ
+  exact isIntegralLattice_of_basis b c fun j ↦ by rw [hb, hc, intCastModConstants_indicator]
 
 end TauCeti.Toric
