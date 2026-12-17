@@ -69,6 +69,7 @@ axis it agrees with Macdonald's function `K_ν(z)`, which is holomorphic on the 
   `Complex.positiveAxisBesselK_eq_integral_cosh`: the Mellin form, the full-line form
   `½ ∫_ℝ e^{ν t} e^{−c cosh t} dt` and the cosh form (DLMF 10.32.9).
 * `Complex.positiveAxisBesselK_neg`: `K_{−ν}(c) = K_ν(c)` (DLMF 10.27.3).
+* `Complex.positiveAxisBesselK_eq_of_sq_eq`: `K_μ(c) = K_ν(c)` whenever `μ² = ν²`.
 * `Complex.positiveAxisBesselK_ofReal_eq_integral`, `Complex.im_positiveAxisBesselK_ofReal`,
   `Complex.re_positiveAxisBesselK_ofReal_pos`: `K_σ(c)` is real for real `σ`, and positive for
   `c > 0`.
@@ -185,6 +186,14 @@ theorem positiveAxisBesselK_neg (ν : ℂ) (c : ℝ) :
     positiveAxisBesselK (-ν) c = positiveAxisBesselK ν c := by
   rw [positiveAxisBesselK_eq_mellin, positiveAxisBesselK_eq_mellin, ← mellin_comp_inv]
   simp only [inv_inv, add_comm]
+
+/-- Orders with equal squares give the same kernel: `K_μ(c) = K_ν(c)` whenever `μ² = ν²`, since
+then `μ = ±ν` and `K` is even in the order. -/
+theorem positiveAxisBesselK_eq_of_sq_eq {μ ν : ℂ} (h : μ ^ 2 = ν ^ 2) (c : ℝ) :
+    positiveAxisBesselK μ c = positiveAxisBesselK ν c := by
+  obtain rfl | rfl := sq_eq_sq_iff_eq_or_eq_neg.1 h
+  · rfl
+  · exact positiveAxisBesselK_neg ν c
 
 /-! ### The kernels `(log u)^j e^{−(c / 2)(u + u⁻¹)}` -/
 

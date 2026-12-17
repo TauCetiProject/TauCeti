@@ -39,6 +39,9 @@ point and are measured by seminorms, so that the operations below are continuous
 * `TauCeti.symbolSeminorm_fderiv`, `TauCeti.symbolSeminorm_iteratedFDeriv`,
   `TauCeti.IsGlobalSymbol.fderiv`, `TauCeti.IsGlobalSymbol.iteratedFDeriv`: a derivative of
   degree `r` maps `S^m` to `S^(m - r)`, isometrically for the seminorms;
+* `TauCeti.symbolSeminorm_smul_le_of_tsupport_subset`: for `a` supported in the ball of radius
+  `⟨ζ⟩ / 2` about `ζ`, the seminorm of order `0` of `⟨ζ⟩ ^ (-m) a` is at most `2 ^ |m|` times the
+  seminorm of order `m` of `a`;
 * `TauCeti.symbolSeminorm_bilinear_le`, `TauCeti.IsGlobalSymbol.bilinear`: for a continuous
   bilinear map `B`, `(a, b) ↦ B (a ·) (b ·)` maps `S^m × S^n` to `S^(m + n)`, with the Leibniz bound
   on the seminorms; in particular pointwise products add orders (`TauCeti.IsGlobalSymbol.mul`);
@@ -182,6 +185,44 @@ theorem symbolSeminorm_const_smul {𝕜 : Type*} [NormedField 𝕜] [NormedAlgeb
   refine iSup_congr fun ξ ↦ ?_
   rw [iteratedFDeriv_const_smul_apply' ha.contDiffAt, norm_smul, mul_left_comm,
     ENNReal.ofReal_mul (norm_nonneg c), ofReal_norm]
+
+/-- **Order exchange for a localized symbol.** If `a` is supported in the ball of radius
+`⟨ζ⟩ / 2` about `ζ`, where `⟨ξ⟩` and `⟨ζ⟩` are comparable, then the seminorm of order `0` of
+`⟨ζ⟩ ^ (-m) a` is at most `2 ^ |m|` times the seminorm of order `m` of `a`. -/
+theorem symbolSeminorm_smul_le_of_tsupport_subset {ζ : E} (ha : ContDiff ℝ k a)
+    (hsupp : tsupport a ⊆ Metric.closedBall ζ (√(1 + ‖ζ‖ ^ 2) / 2)) (m : ℝ) :
+    symbolSeminorm 0 k (fun ξ ↦ (1 + ‖ζ‖ ^ 2) ^ (-m / 2) • a ξ) ≤
+      ENNReal.ofReal (2 ^ |m|) * symbolSeminorm m k a := by
+  refine symbolSeminorm_le_iff.2 fun ξ ↦ ?_
+  rw [iteratedFDeriv_const_smul_apply' ha.contDiffAt, norm_smul,
+    Real.norm_of_nonneg (by positivity)]
+  by_cases hξ : ξ ∈ tsupport a
+  · -- On the ball, `⟨ζ⟩ ^ (-m) ≤ 2 ^ |m| ⟨ξ⟩ ^ (-m)`.
+    have hball :=
+      one_add_norm_sq_le_four_mul_of_norm_sub_le (mem_closedBall_iff_norm.1 (hsupp hξ))
+    have hw : (1 + ‖ζ‖ ^ 2) ^ (-m / 2) ≤ 2 ^ |m| * (1 + ‖ξ‖ ^ 2) ^ (-m / 2) := by
+      simpa [abs_neg] using one_add_norm_sq_rpow_le_of_le_sq_mul one_le_two (-m)
+        (by linarith [hball.2]) (by linarith [hball.1])
+    calc ENNReal.ofReal ((1 + ‖ξ‖ ^ 2) ^ (((k : ℝ) - 0) / 2) *
+          ((1 + ‖ζ‖ ^ 2) ^ (-m / 2) * ‖iteratedFDeriv ℝ k a ξ‖))
+        ≤ ENNReal.ofReal (2 ^ |m| * ((1 + ‖ξ‖ ^ 2) ^ ((k - m) / 2) *
+            ‖iteratedFDeriv ℝ k a ξ‖)) := by
+          refine ENNReal.ofReal_le_ofReal ?_
+          calc (1 + ‖ξ‖ ^ 2) ^ (((k : ℝ) - 0) / 2) * ((1 + ‖ζ‖ ^ 2) ^ (-m / 2) *
+                ‖iteratedFDeriv ℝ k a ξ‖)
+              ≤ (1 + ‖ξ‖ ^ 2) ^ (((k : ℝ) - 0) / 2) * (2 ^ |m| * (1 + ‖ξ‖ ^ 2) ^ (-m / 2) *
+                ‖iteratedFDeriv ℝ k a ξ‖) := by gcongr
+            _ = 2 ^ |m| * ((1 + ‖ξ‖ ^ 2) ^ (((k : ℝ) - 0) / 2) * (1 + ‖ξ‖ ^ 2) ^ (-m / 2) *
+                ‖iteratedFDeriv ℝ k a ξ‖) := by ring
+            _ = _ := by
+                rw [← Real.rpow_add (by positivity)]
+                ring_nf
+      _ ≤ ENNReal.ofReal (2 ^ |m|) * symbolSeminorm m k a := by
+          rw [ENNReal.ofReal_mul (by positivity)]
+          gcongr
+          exact ofReal_le_symbolSeminorm m k a ξ
+  · rw [Function.notMem_support.1 fun h ↦ hξ (support_iteratedFDeriv_subset k h), norm_zero]
+    simp
 
 /-- The seminorms of a constant: `‖c‖_{0,0} = ‖c‖`, and every seminorm of positive degree
 vanishes. -/
