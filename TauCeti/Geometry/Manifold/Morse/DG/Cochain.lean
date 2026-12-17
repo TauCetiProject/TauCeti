@@ -88,8 +88,9 @@ In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
 In the namespace `TauCeti.IsAdaptedPseudoGradient`:
 
-* `barraudCorneaCochainCocycle_m`, `morseDirectCochainCocycle_ν`: the entries of the two cochain
-  cocycles.
+* `barraudCorneaCochainCocycle_m`, `morseDirectCochainCocycle_ν`,
+  `morseDirectCochainParametrizedCocycle_h`: the entries of the two cochain cocycles and of the
+  parametrized cochain cocycle.
 * `map_loopChainMap_barraudCorneaCochainCocycle`: the cochain cocycle is natural in the target.
 * `twistedCochainComplexXEquiv_dgMorseCochainPullbackHom_f`: the cochain pullback on the underlying
   functions on the critical points.
@@ -184,12 +185,14 @@ theorem map_loopChainMap_barraudCorneaCochainCocycle {Y' : Type*} [TopologicalSp
       hX.barraudCorneaCochainCocycle hf hdense (θ := g.comp θ)
         (comp_apply_criticalPoints_eq hθ g hg) hc S :=
   TwistingCocycle.ext fun y x ↦ by
-    rw [TwistingCocycle.map_m, barraudCorneaCochainCocycle_def, barraudCorneaCochainCocycle_def,
-      TwistingCocycle.map_m, TwistingCocycle.map_m, loopChainMap_loopChainOpReversal,
-      TwistingCocycle.transpose_m, TwistingCocycle.transpose_m, GradedOpposite.unop_neg,
-      GradedOpposite.unop_units_smul, GradedOpposite.unop_op, map_neg, map_zsmul_unit,
-      ← TwistingCocycle.map_m, hX.map_loopChainMap_barraudCorneaCocycle hf hdense hθ g hg hc S]
-    simp
+    -- Both entries are read through `barraudCorneaCochainCocycle_m`; the one for `g ∘ θ` is that
+    -- of the image of the Barraud–Cornea cocycle under `C_*(Ωg)`, and the reversal of loops
+    -- commutes with `C_*(Ωg)`.
+    rw [TwistingCocycle.map_m, barraudCorneaCochainCocycle_m, barraudCorneaCochainCocycle_m,
+      ← hX.map_loopChainMap_barraudCorneaCocycle hf hdense hθ g hg hc S, TwistingCocycle.map_m,
+      loopChainReversal_loopChainMap,
+      GradedOpposite.unop_op (cubicalChainInternalGrading (MooreLoopSpace Y' y₁) R), map_neg,
+      map_zsmul_unit]
 
 end Cocycle
 
@@ -485,6 +488,36 @@ def morseDirectCochainParametrizedCocycle :
       -- rewrite, so the entries of the target cocycle are rewritten by `simp only`.
       simp only [map_loopChainMap_barraudCorneaCochainCocycle]
       exact η'.parametrized z x }
+
+/-- **The entries of the parametrized cochain cocycle**: the entry from `z`, a critical point of
+`f₁`, to `x`, a critical point of `f₀`, is `(-1) ^ ((ind x - ind z) choose 2)` times the reversal
+of the entry from `x` to `z` of the parametrized cocycle of `η` composed on the left with the
+continuation cocycle of the homotopy of collapse maps. -/
+@[simp]
+theorem morseDirectCochainParametrizedCocycle_h (z : criticalPoints 𝓘(ℝ, E') f₁)
+    (x : criticalPoints 𝓘(ℝ, E) f₀) :
+    (hX₀.morseDirectCochainParametrizedCocycle φ hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁ hdense₀ hdense₁ hθ₀ hθφ
+        hθ g hg H Tm η).h z x =
+      (InternalGrading.quadraticExponent ((manifoldMorseIndex 𝓘(ℝ, E) f₀ x : ℤ) -
+          manifoldMorseIndex 𝓘(ℝ, E') f₁ z)).negOnePow •
+        GradedOpposite.unop (cubicalChainInternalGrading (MooreLoopSpace Y y₀) R)
+          (loopChainReversal Y y₀ R
+            (((hX₀.morseParametrizedCocycle (φ.comp ContinuousMap.snd) hX₁ h₀ h₁ hf₀ hf₁ hc₀ hc₁
+              hdense₀ hdense₁ (ψ := θ.comp φ) (fun _ _ ↦ rfl) hθφ hθ η).compLeft
+                (loopChain_isDGAlgebra Y y₀ R)
+                (hX₀.barraudCorneaCollapseCocycle hf₀ hdense₀
+                  (comp_apply_criticalPoints_eq hθ₀ g hg) hθφ hc₀ H Tm)).h x z)) := by
+  simp only [morseDirectCochainParametrizedCocycle, ParametrizedCocycle.map_h,
+    ParametrizedCocycle.transpose_h, map_zsmul_unit, loopChainOpReversal_op]
+  refine congrArg (fun a ↦ _ • GradedOpposite.unop _ (loopChainReversal Y y₀ R a)) ?_
+  -- The two `ofEq` factors contribute zero entries. The endpoints of the composed cocycles agree
+  -- with those of the `ofEq` factors only up to unfolding `ContinuousMap.curry`, so `rw` and `simp`
+  -- cannot rewrite with `ParametrizedCocycle.trans_h`, and it is applied as a term.
+  refine (congrFun₂ (ParametrizedCocycle.trans_h _ _) x z).trans ?_
+  simp only [ParametrizedCocycle.ofEq_h, Pi.add_apply, Pi.zero_apply, zero_add]
+  refine (congrFun₂ (ParametrizedCocycle.trans_h _ _) x z).trans ?_
+  rw [Pi.add_apply, Pi.add_apply]
+  exact (congrArg (_ + ·) (congrFun₂ (ParametrizedCocycle.ofEq_h _) x z)).trans (add_zero _)
 
 /-- **The cochain pullback along `φ` does not depend on the continuation chain system, up to chain
 homotopy.** Two continuation chain systems `T` and `T'` along `φ`, joined by a parametrized chain

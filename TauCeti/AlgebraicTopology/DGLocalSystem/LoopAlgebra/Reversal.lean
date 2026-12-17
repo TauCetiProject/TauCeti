@@ -44,8 +44,7 @@ product only up to a permutation of the coordinates.
 * `TauCeti.loopChainReversal_lof`: the morphism on a chain of dimension `n`.
 * `TauCeti.loopChainReversal_cubicalChainPoint`: it sends `[γ]` to `op [γ.symm]`.
 * `TauCeti.unop_loopChainReversal_unop_loopChainReversal`: it is an involution.
-* `TauCeti.loopChainReversal_loopChainMap`, `TauCeti.loopChainMap_loopChainOpReversal`: the two
-  morphisms are natural in based maps.
+* `TauCeti.loopChainReversal_loopChainMap`: it is natural in based maps.
 * `TauCeti.loopChainOpReversal_loopChainReversal`, `TauCeti.loopChainReversal_loopChainOpReversal`:
   the two morphisms are mutually inverse.
 
@@ -154,20 +153,6 @@ theorem loopChainReversal_loopChainMap {B' : Type*} [TopologicalSpace B'] {b' : 
           (cubicalChainInternalGrading (MooreLoopSpace B b) R) (loopChainReversal B b R a))) := by
   rw [loopChainMap_def, loopChainReversal, loopChainReversal]
   exact cubicalChainReverseDGAlgHom_cubicalChainDGAlgHom (ContinuousMap.ext fun γ ↦ by simp) a
-
-/-- **The reversal of loops out of the graded opposite is natural** in based maps
-`f : (B, b) → (B', b')`: it commutes with `C_*(Ωf)`. -/
-theorem loopChainMap_loopChainOpReversal {B' : Type*} [TopologicalSpace B'] {b' : B'}
-    (f : C(B, B')) (hf : f b = b')
-    (x : GradedOpposite (cubicalChainInternalGrading (MooreLoopSpace B b) R)) :
-    loopChainMap R f hf (loopChainOpReversal B b R x) =
-      loopChainOpReversal B' b' R (GradedOpposite.op _
-        (loopChainMap R f hf (GradedOpposite.unop _ x))) := by
-  obtain ⟨a, rfl⟩ : ∃ a, loopChainReversal B b R a = x :=
-    ⟨loopChainOpReversal B b R x, loopChainReversal_loopChainOpReversal x⟩
-  rw [loopChainOpReversal_loopChainReversal, loopChainOpReversal_op,
-    loopChainReversal_loopChainMap, GradedOpposite.unop_op,
-    unop_loopChainReversal_unop_loopChainReversal]
 
 end TauCeti
 
