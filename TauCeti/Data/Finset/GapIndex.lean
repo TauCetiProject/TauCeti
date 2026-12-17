@@ -66,7 +66,7 @@ def gapSteps (s q : Finset α) (t : Fin (s.card + 1)) : Finset α :=
   simp only [gapSteps, mem_union, mem_filter]
 
 /-- With no retained cuts, the unique gap admits the entire candidate set. -/
-@[simp] theorem empty_gapSteps (q : Finset α) (t : Fin ((∅ : Finset α).card + 1)) :
+@[simp] theorem gapSteps_empty (q : Finset α) (t : Fin ((∅ : Finset α).card + 1)) :
     (∅ : Finset α).gapSteps q t = q := by
   ext x
   -- As in `gapIndex_empty`, the index type is Fin 1.
