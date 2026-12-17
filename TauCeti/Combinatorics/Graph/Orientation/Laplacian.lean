@@ -90,6 +90,7 @@ noncomputable def edgeLaplacian : (G.vertexSet → K) →ₗ[K] (G.vertexSet →
   (edgeDivergence K tail head length).comp (edgeDifferentialLinear K tail head)
 
 /-- The weighted Laplacian of a potential is the weighted divergence of its edge differential. -/
+@[simp]
 theorem edgeLaplacian_apply (f : G.vertexSet → K) :
     edgeLaplacian K tail head length f =
       edgeDivergence K tail head length (edgeDifferential tail head f) := by
