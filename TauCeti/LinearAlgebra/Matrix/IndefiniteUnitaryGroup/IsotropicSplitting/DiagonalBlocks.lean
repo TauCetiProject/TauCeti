@@ -33,31 +33,39 @@ theorem kCoord_mul_mul_k_of_mul_k {G : Matrix n n R} {a : Matrix p p R}
     (hk : G * D.k = D.k * a) : D.kCoord * G * D.k = a := by
   rw [Matrix.mul_assoc, hk, kCoord_mul_k_mul]
 
-/-- The two independent diagonal blocks of the parabolic, on the frame and on its orthogonal
-quotient. The remaining diagonal block is determined by the frame action. -/
-noncomputable def diagonalBlocks : D.parabolic →* GL p R × unitaryGroupOf A₀ :=
-  MonoidHom.mk' (fun g ↦
+private noncomputable def blockPair (g : D.parabolic) : GL p R × unitaryGroupOf A₀ :=
     have hk := (D.mem_parabolic_iff.mp g.property).choose_spec
     (IsUnit.unit (a := D.kCoord * ((g.val : GL n R) : Matrix n n R) * D.k)
       (by rw [D.kCoord_mul_mul_k_of_mul_k hk]; exact Units.isUnit _),
-      unitaryGroupOf.ofMatrix D.isUnit_core _ (D.core_mem_of_mul_k g.val hk))) fun g h ↦ by
+      unitaryGroupOf.ofMatrix D.isUnit_core _ (D.core_mem_of_mul_k g.val hk))
+
+private theorem val_blockPair_fst (g : D.parabolic) :
+    ((D.blockPair g).1 : Matrix p p R) = D.kCoord * ((g.val : GL n R) : Matrix n n R) * D.k :=
+  (rfl)
+
+private theorem val_blockPair_snd (g : D.parabolic) :
+    (((D.blockPair g).2 : GL n₀ R) : Matrix n₀ n₀ R) =
+      D.ιCoord * ((g.val : GL n R) : Matrix n n R) * D.ι :=
+  unitaryGroupOf.val_ofMatrix _ _ _
+
+/-- The two independent diagonal blocks of the parabolic, on the frame and on its orthogonal
+quotient. The remaining diagonal block is determined by the frame action. -/
+noncomputable def diagonalBlocks : D.parabolic →* GL p R × unitaryGroupOf A₀ :=
+  MonoidHom.mk' D.blockPair fun g h ↦ by
     obtain ⟨a, ha⟩ := D.mem_parabolic_iff.mp g.property
     obtain ⟨b, hb⟩ := D.mem_parabolic_iff.mp h.property
     set G := ((g.val : GL n R) : Matrix n n R)
     set H := ((h.val : GL n R) : Matrix n n R)
-    -- Reduce the product projections and the coercion of the subgroup product.
     refine Prod.ext (Units.ext ?_) (unitaryGroupOf.ext ?_)
-    · change D.kCoord * (G * H) * D.k =
-        D.kCoord * G * D.k * (D.kCoord * H * D.k)
+    · simp only [Prod.fst_mul, Units.val_mul, val_blockPair_fst, Subgroup.coe_mul]
       rw [D.kCoord_mul_mul_k_of_mul_k ha, D.kCoord_mul_mul_k_of_mul_k hb]
       apply D.kCoord_mul_mul_k_of_mul_k
       rw [Matrix.mul_assoc, hb, ← Matrix.mul_assoc, ha, Matrix.mul_assoc]
-    · simp only [Prod.snd_mul, Subgroup.coe_mul, Units.val_mul, unitaryGroupOf.val_ofMatrix]
+    · simp only [Prod.snd_mul, Subgroup.coe_mul, Units.val_mul, val_blockPair_snd]
       have hz (X : Matrix p n₀ R) : D.ιCoord * (G * (D.k * X)) = 0 := by
         rw [← Matrix.mul_assoc G, ha, Matrix.mul_assoc D.k, ιCoord_mul_k_mul]
       rw [Matrix.mul_assoc D.ιCoord, Matrix.mul_assoc G H, D.mul_ι_of_mul_k h.val hb]
-      simp only [Matrix.mul_add, hz, zero_add, Matrix.mul_assoc]
-      rfl
+      simp only [Matrix.mul_add, hz, zero_add, Matrix.mul_assoc, G]
 
 @[simp] theorem val_diagonalBlocks_fst (g : D.parabolic) :
     ((D.diagonalBlocks g).1 : Matrix p p R) = D.kCoord * ((g.val : GL n R) : Matrix n n R) * D.k :=
