@@ -12,10 +12,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Kronecker
 public import TauCeti.RingTheory.Nilpotent.Log
-import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
 import Mathlib.RingTheory.Finiteness.Nilpotent
-import TauCeti.LinearAlgebra.Eigenspace.Commute
-import TauCeti.LinearAlgebra.Eigenspace.Unipotent
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 import TauCeti.LinearAlgebra.JordanChevalley.Functoriality
 import TauCeti.LinearAlgebra.JordanChevalley.TensorProduct
@@ -49,11 +46,13 @@ nilpotent.
   `semisimplePart_kroneckerHom`, `semisimplePart_inverseTranspose` and their unipotent
   counterparts: compatibility with conjugation, block-diagonal sums, Kronecker products and
   inverse transposes.
-* `Matrix.GeneralLinearGroup.isSemisimple_inverseTranspose`: the inverse transpose of a semisimple
-  invertible matrix is semisimple.
 
 The block-diagonal and Kronecker compatibilities go through the transport lemmas
 `Matrix.GeneralLinearGroup.toLin_fromBlocksGL` and `Matrix.GeneralLinearGroup.toLin_kroneckerHom`.
+
+## References
+
+* T. A. Springer, *Linear Algebraic Groups*, §2.4.
 -/
 
 public section
@@ -66,18 +65,6 @@ namespace Matrix.GeneralLinearGroup
 
 variable {K : Type*} [Field K] {n m : Type*} [Fintype n] [DecidableEq n]
   [Fintype m] [DecidableEq m]
-
-/-- The inverse transpose of a semisimple invertible matrix is semisimple. -/
-theorem isSemisimple_inverseTranspose {s : GL n K}
-    (hs : Module.End.IsSemisimple (s : Matrix n n K).mulVecLin) :
-    Module.End.IsSemisimple (inverseTranspose s : Matrix n n K).mulVecLin := by
-  have hs_inv : Module.End.IsSemisimple ((s⁻¹ : GL n K) : Matrix n n K).mulVecLin := by
-    rw [← LinearMap.GeneralLinearGroup.isSemisimple_toLin_iff, map_inv]
-    exact ((LinearMap.GeneralLinearGroup.isSemisimple_toLin_iff s).2 hs).inv
-  have hsq := hs_inv.minpoly_squarefree
-  rw [Matrix.minpoly_mulVecLin, ← Matrix.minpoly_transpose, ← Matrix.minpoly_mulVecLin,
-    ← coe_inverseTranspose] at hsq
-  exact Module.End.isSemisimple_of_squarefree_aeval_eq_zero hsq (minpoly.aeval _ _)
 
 variable [PerfectField K]
 
@@ -92,11 +79,13 @@ noncomputable def unipotentPart (C : GL n K) : GL n K :=
   toLin.symm (LinearMap.GeneralLinearGroup.unipotentPart (toLin C))
 
 /-- `toLin` carries the matrix semisimple factor to the semisimple factor of `toLin C`. -/
+@[simp]
 theorem toLin_semisimplePart (C : GL n K) :
     toLin (semisimplePart C) = LinearMap.GeneralLinearGroup.semisimplePart (toLin C) :=
   toLin.apply_symm_apply _
 
 /-- `toLin` carries the matrix unipotent factor to the unipotent factor of `toLin C`. -/
+@[simp]
 theorem toLin_unipotentPart (C : GL n K) :
     toLin (unipotentPart C) = LinearMap.GeneralLinearGroup.unipotentPart (toLin C) :=
   toLin.apply_symm_apply _
@@ -187,6 +176,7 @@ theorem commute_semisimplePart_log_unipotentPart [CharZero K] (C : GL n K) :
 /-! ### Conjugation -/
 
 /-- The semisimple factor is conjugation-equivariant. -/
+@[simp]
 theorem semisimplePart_conj (P C : GL n K) :
     semisimplePart (P * C * P⁻¹) = P * semisimplePart C * P⁻¹ := by
   apply toLin.injective
@@ -196,6 +186,7 @@ theorem semisimplePart_conj (P C : GL n K) :
     LinearMap.GeneralLinearGroup.semisimplePart_congrLinearEquiv]
 
 /-- The unipotent factor is conjugation-equivariant. -/
+@[simp]
 theorem unipotentPart_conj (P C : GL n K) :
     unipotentPart (P * C * P⁻¹) = P * unipotentPart C * P⁻¹ := by
   apply toLin.injective
@@ -211,23 +202,8 @@ eigenspaces. -/
 theorem maxGenEigenspace_semisimplePart (C : GL n K) (μ : K) :
     Module.End.maxGenEigenspace (semisimplePart C : Matrix n n K).mulVecLin μ =
       Module.End.maxGenEigenspace (C : Matrix n n K).mulVecLin μ := by
-  -- Multiplying by a commuting unipotent matrix does not shrink maximal generalized eigenspaces.
-  have key {g u : GL n K} (hc : Commute g u) (hu : IsNilpotent ((u : Matrix n n K) - 1)) :
-      Module.End.maxGenEigenspace (g : Matrix n n K).mulVecLin μ ≤
-        Module.End.maxGenEigenspace ((g * u : GL n K) : Matrix n n K).mulVecLin μ := by
-    rw [← coe_toLin, ← coe_toLin, map_mul, Units.val_mul]
-    exact Module.End.maxGenEigenspace_le_mul_of_commute
-      ((hc.map toLin.toMonoidHom).map (Units.coeHom _))
-      ((LinearMap.GeneralLinearGroup.isUnipotent_toLin_iff _ _ u).2 hu).maxGenEigenspace_one_eq_top
-      μ
-  have hc : Commute C (unipotentPart C)⁻¹ := by
-    simpa only [semisimplePart_mul_unipotentPart] using
-      ((commute_semisimplePart_unipotentPart C).mul_left (Commute.refl _)).inv_right
-  refine le_antisymm ?_ ?_
-  · simpa only [semisimplePart_mul_unipotentPart] using
-      key (commute_semisimplePart_unipotentPart C) (isNilpotent_unipotentPart_sub_one C)
-  · simpa only [mul_inv_eq_of_eq_mul (semisimplePart_mul_unipotentPart C).symm] using
-      key hc (isNilpotent_inv_unipotentPart_sub_one C)
+  rw [← coe_toLin, ← coe_toLin, toLin_semisimplePart]
+  exact LinearMap.GeneralLinearGroup.maxGenEigenspace_semisimplePart _ _
 
 /-! ### Block-diagonal sums -/
 

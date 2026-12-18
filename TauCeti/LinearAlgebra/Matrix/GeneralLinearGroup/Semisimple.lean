@@ -8,11 +8,16 @@ module
 public import TauCeti.LinearAlgebra.JordanChevalley.Multiplicative
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 
+public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.InverseTranspose
+import TauCeti.LinearAlgebra.Matrix.Transpose
+import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
+
 /-!
 # Semisimple matrix automorphisms
 
 The natural action of an invertible matrix is semisimple exactly when its action on column
-vectors is semisimple.
+vectors is semisimple. The theorem `Matrix.GeneralLinearGroup.isSemisimple_inverseTranspose`
+shows that inverse transpose preserves semisimplicity.
 -/
 
 public section
@@ -30,3 +35,21 @@ theorem isSemisimple_toLin_iff {m R : Type*} [Fintype m] [DecidableEq m] [CommRi
   rw [isSemisimple_def, Matrix.GeneralLinearGroup.coe_toLin]
 
 end LinearMap.GeneralLinearGroup
+
+namespace Matrix.GeneralLinearGroup
+
+variable {K n : Type*} [Field K] [Fintype n] [DecidableEq n]
+
+/-- The inverse transpose of a semisimple invertible matrix is semisimple. -/
+theorem isSemisimple_inverseTranspose {s : GL n K}
+    (hs : Module.End.IsSemisimple (s : Matrix n n K).mulVecLin) :
+    Module.End.IsSemisimple (inverseTranspose s : Matrix n n K).mulVecLin := by
+  have hs_inv : Module.End.IsSemisimple ((s⁻¹ : GL n K) : Matrix n n K).mulVecLin := by
+    rw [← LinearMap.GeneralLinearGroup.isSemisimple_toLin_iff, map_inv]
+    exact ((LinearMap.GeneralLinearGroup.isSemisimple_toLin_iff s).2 hs).inv
+  have hsq := hs_inv.minpoly_squarefree
+  rw [Matrix.minpoly_mulVecLin, ← Matrix.minpoly_transpose, ← Matrix.minpoly_mulVecLin,
+    ← coe_inverseTranspose] at hsq
+  exact Module.End.isSemisimple_of_squarefree_aeval_eq_zero hsq (minpoly.aeval _ _)
+
+end Matrix.GeneralLinearGroup
