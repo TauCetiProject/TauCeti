@@ -44,6 +44,8 @@ harmonic forms (`TauCeti.Geometry.Manifold.DeRham.Harmonic.FlatTorus`).
 
 ## Main results
 
+* `TauCeti.FlatTorus.mpullback_mk_apply`, `TauCeti.FlatTorus.mpullback_translate_apply`: pulling a
+  form back along the projection or a translation evaluates it at the image point.
 * `TauCeti.FlatTorus.constForm_apply`: the value of `constForm α` at every point is `α`.
 * `TauCeti.FlatTorus.mem_range_constForm_iff`: the constant forms are the translation-invariant
   forms.
@@ -71,6 +73,27 @@ local notation "ℝ^" n => EuclideanSpace ℝ (Fin n)
 namespace FlatTorus
 
 variable {n k : ℕ} {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
+
+/-! ### Pullbacks along the projection and the translations -/
+
+/-- Since the projection `π : ℝⁿ → ℝⁿ / ℤⁿ` has derivative the identity, the pullback of a form
+`φ` along `π` takes at `x` the value of `φ` at `π x`. -/
+theorem mpullback_mk_apply (φ : SmoothForm 𝓘(ℝ, ℝ^n) (FlatTorus n) F k) (x : ℝ^n)
+    (w : Fin k → TangentSpace 𝓘(ℝ, ℝ^n) x) :
+    (SmoothForm.mpullback mk contMDiff_mk φ).val x w = φ.val (mk x) w := by
+  rw [SmoothForm.mpullback_apply]
+  -- `π` has derivative the identity of `ℝⁿ`, the tangent spaces of both sides being `ℝⁿ`.
+  exact congrArg (φ.val (mk x)) (funext fun i ↦ by rw [mfderiv_mk]; rfl)
+
+/-- Since a translation `τ_v` of the flat torus has derivative the identity, the pullback of a
+form `φ` along `τ_v` takes at `p` the value of `φ` at `τ_v p`. -/
+theorem mpullback_translate_apply (v : ℝ^n) (φ : SmoothForm 𝓘(ℝ, ℝ^n) (FlatTorus n) F k)
+    (p : FlatTorus n) (w : Fin k → TangentSpace 𝓘(ℝ, ℝ^n) p) :
+    (SmoothForm.mpullback (translate v) (contMDiff_translate v) φ).val p w =
+      φ.val (translate v p) w := by
+  rw [SmoothForm.mpullback_apply]
+  -- `τ_v` has derivative the identity of `ℝⁿ`, the tangent spaces of the torus being `ℝⁿ`.
+  exact congrArg (φ.val (translate v p)) (funext fun i ↦ by rw [mfderiv_translate]; rfl)
 
 /-! ### Constant forms -/
 
@@ -119,11 +142,8 @@ theorem mpullback_mk_constForm (α : (ℝ^n) [⋀^Fin k]→L[ℝ] F) :
 theorem constForm_apply (α : (ℝ^n) [⋀^Fin k]→L[ℝ] F) (p : FlatTorus n)
     (w : Fin k → TangentSpace 𝓘(ℝ, ℝ^n) p) : (constForm α).val p w = α w := by
   obtain ⟨x, rfl⟩ := mk_surjective p
-  have h := SmoothForm.mpullback_apply mk contMDiff_mk (constForm α) x w
-  have e : (fun i ↦ mfderiv 𝓘(ℝ, ℝ^n) 𝓘(ℝ, ℝ^n) mk x (w i)) = w :=
-    -- `π` has derivative the identity of `ℝⁿ`, the tangent spaces of both sides being `ℝⁿ`.
-    funext fun i ↦ by rw [mfderiv_mk]; rfl
-  rw [mpullback_mk_constForm, e] at h
+  have h := mpullback_mk_apply (constForm α) x w
+  rw [mpullback_mk_constForm] at h
   exact h.symm.trans (SmoothForm.const_apply α x w)
 
 /-- A constant form determines its value. -/
@@ -142,9 +162,8 @@ theorem constForm_injective : Function.Injective (constForm (n := n) (k := k) (F
 theorem mpullback_translate_constForm (v : ℝ^n) (α : (ℝ^n) [⋀^Fin k]→L[ℝ] F) :
     SmoothForm.mpullback (translate v) (contMDiff_translate v) (constForm α) = constForm α := by
   refine Subtype.ext <| funext fun p ↦ ContinuousAlternatingMap.ext fun w ↦ ?_
-  rw [SmoothForm.mpullback_apply, constForm_apply, constForm_apply]
-  -- `τ_v` has derivative the identity of `ℝⁿ`, the tangent spaces of the torus being `ℝⁿ`.
-  exact congrArg α (funext fun i ↦ by rw [mfderiv_translate]; rfl)
+  rw [mpullback_translate_apply]
+  exact (constForm_apply α (translate v p) w).trans (constForm_apply α p w).symm
 
 /-- **The constant forms are exactly the translation-invariant forms** on the flat torus: a form
 is constant if and only if its pullback along every translation `τ_v` is the form itself. -/
@@ -157,11 +176,8 @@ theorem mem_range_constForm_iff {φ : SmoothForm 𝓘(ℝ, ℝ^n) (FlatTorus n) 
   -- The translation `τ_x` carries the origin to `π x`, so `φ` has the same value at both.
   refine Subtype.ext <| funext fun p ↦ ContinuousAlternatingMap.ext fun w ↦ ?_
   obtain ⟨x, rfl⟩ := mk_surjective p
-  have hx := SmoothForm.mpullback_apply (translate x) (contMDiff_translate x) φ (mk 0) w
-  have e : (fun i ↦ mfderiv 𝓘(ℝ, ℝ^n) 𝓘(ℝ, ℝ^n) (translate x) (mk 0) (w i)) = w :=
-    -- `τ_x` has derivative the identity of `ℝⁿ`, the tangent spaces of the torus being `ℝⁿ`.
-    funext fun i ↦ by rw [mfderiv_translate]; rfl
-  rw [h x, e, translate_mk, add_zero] at hx
+  have hx := mpullback_translate_apply x φ (mk 0) w
+  rw [h x, translate_mk, add_zero] at hx
   exact (constForm_apply _ _ w).trans hx
 
 /-! ### Constant forms are closed and coclosed -/
@@ -197,9 +213,11 @@ theorem codifferential_constForm {l : ℕ} (hkl : k + 1 + l = n)
       rw [ContinuousAlternatingMap.compContinuousLinearMap_apply]
       rfl
   rw [hconst, Orientation.codifferential_eq_neg_sum_curryLeft _ (EuclideanSpace.basisFun (Fin n) ℝ)]
-  simp
-  -- The zero form of `ℝⁿ` is the zero function, its tangent spaces being `ℝⁿ`.
-  rfl
+  -- The constant function `α` has derivative zero, and the zero form vanishes at `x`.
+  refine ContinuousAlternatingMap.ext fun w ↦ ?_
+  simp only [fderiv_fun_const, zero_apply, ContinuousAlternatingMap.curryLeft_zero,
+    Finset.sum_const_zero, neg_zero]
+  exact (SmoothBundleForm.val_zero_apply (V := Bundle.Trivial (ℝ^n) ℝ) x w).symm
 
 end FlatTorus
 

@@ -32,7 +32,7 @@ cohomology of `Tⁿ` in degree `k` therefore has dimension `n.choose k`
   (`TauCeti.FlatTorus.constForm_mem_harmonicForms`).
 * **Dimension count.** Sending `α` to `constForm α` is a linear isomorphism from the alternating
   `k`-forms on `ℝⁿ` onto the harmonic `k`-forms
-  (`TauCeti.FlatTorus.alternatingMapEquivHarmonicForms`), whose dimension is
+  (`TauCeti.FlatTorus.continuousAlternatingMapEquivHarmonicForms`), whose dimension is
   `dim ⋀ᵏ ℝⁿ = n.choose k` (`TauCeti.FlatTorus.finrank_harmonicForms`). The Hodge isomorphism
   `TauCeti.harmonicFormsEquivDeRhamCohomology` carries this to `H^k_dR(Tⁿ)`, and above the top
   degree both sides vanish.
@@ -48,9 +48,9 @@ projection of `TauCeti.Geometry.Manifold.DeRham.Harmonic.TopDegree`.
 
 ## Main definitions
 
-* `TauCeti.FlatTorus.alternatingMapEquivHarmonicForms`: the isomorphism from the alternating
-  `k`-forms on `ℝⁿ` onto the harmonic `k`-forms of the flat torus, sending `α` to the constant form
-  with value `α`.
+* `TauCeti.FlatTorus.continuousAlternatingMapEquivHarmonicForms`: the isomorphism from the
+  alternating `k`-forms on `ℝⁿ` onto the harmonic `k`-forms of the flat torus, sending `α` to the
+  constant form with value `α`.
 
 ## Main results
 
@@ -114,25 +114,38 @@ theorem harmonicForms_eq_range_constForm (hkl : k + l = n) :
 /-- The harmonic `k`-forms of the flat torus `ℝⁿ / ℤⁿ` are a copy of the alternating `k`-forms on
 `ℝⁿ`: sending `α` to the constant form with value `α` is a linear isomorphism onto the harmonic
 forms. -/
-def alternatingMapEquivHarmonicForms (hkl : k + l = n) :
+def continuousAlternatingMapEquivHarmonicForms (hkl : k + l = n) :
     ((ℝ^n) [⋀^Fin k]→L[ℝ] ℝ) ≃ₗ[ℝ] harmonicForms (orientation n) hkl :=
   (LinearEquiv.ofInjective constForm constForm_injective).trans
     (LinearEquiv.ofEq _ _ (harmonicForms_eq_range_constForm hkl).symm)
 
-/-- The isomorphism `alternatingMapEquivHarmonicForms` sends `α` to the constant form with value
-`α`. -/
+/-- The isomorphism `continuousAlternatingMapEquivHarmonicForms` sends `α` to the constant form
+with value `α`. -/
 @[simp]
-theorem coe_alternatingMapEquivHarmonicForms_apply (hkl : k + l = n)
+theorem coe_continuousAlternatingMapEquivHarmonicForms_apply (hkl : k + l = n)
     (α : (ℝ^n) [⋀^Fin k]→L[ℝ] ℝ) :
-    (alternatingMapEquivHarmonicForms hkl α : SmoothForm 𝓘(ℝ, ℝ^n) (FlatTorus n) ℝ k) =
+    (continuousAlternatingMapEquivHarmonicForms hkl α : SmoothForm 𝓘(ℝ, ℝ^n) (FlatTorus n) ℝ k) =
       constForm α :=
   (rfl)
+
+/-- The inverse of `continuousAlternatingMapEquivHarmonicForms` sends a harmonic form to its
+constant value, read at the origin. -/
+@[simp]
+theorem continuousAlternatingMapEquivHarmonicForms_symm_apply (hkl : k + l = n)
+    (φ : harmonicForms (orientation n) hkl) :
+    (continuousAlternatingMapEquivHarmonicForms hkl).symm φ =
+      (φ : SmoothForm 𝓘(ℝ, ℝ^n) (FlatTorus n) ℝ k).val (mk 0) := by
+  obtain ⟨α, hα⟩ : (φ : SmoothForm 𝓘(ℝ, ℝ^n) (FlatTorus n) ℝ k) ∈ LinearMap.range constForm :=
+    harmonicForms_eq_range_constForm hkl ▸ φ.property
+  rw [(LinearEquiv.symm_apply_eq _).2 (Subtype.ext
+    (hα.symm.trans (coe_continuousAlternatingMapEquivHarmonicForms_apply hkl α).symm)), ← hα]
+  exact ContinuousAlternatingMap.ext fun w ↦ (constForm_apply α (mk 0) w).symm
 
 /-- **The harmonic `k`-forms of the flat torus `ℝⁿ / ℤⁿ` have dimension `n.choose k`**, that of
 the alternating `k`-forms on `ℝⁿ`. -/
 theorem finrank_harmonicForms (hkl : k + l = n) :
     Module.finrank ℝ (harmonicForms (orientation n) hkl) = n.choose k := by
-  rw [← (alternatingMapEquivHarmonicForms hkl).finrank_eq,
+  rw [← (continuousAlternatingMapEquivHarmonicForms hkl).finrank_eq,
     ← (alternatingFormEquiv (ℝ^n) k).finrank_eq, exteriorPower.finrank_eq,
     finrank_euclideanSpace_fin]
 
@@ -146,11 +159,8 @@ theorem finrank_deRhamCohomology (k : ℕ) :
     rw [← (harmonicFormsEquivDeRhamCohomology (orientation n) hkl.symm).finrank_eq,
       finrank_harmonicForms]
   · rw [Nat.choose_eq_zero_of_lt hk]
-    have : Subsingleton (SmoothForm 𝓘(ℝ, ℝ^n) (FlatTorus n) ℝ k) :=
-      ⟨fun φ ψ ↦ (SmoothForm.eq_zero_of_finrank_lt (by simpa using hk) φ).trans
-        (SmoothForm.eq_zero_of_finrank_lt (by simpa using hk) ψ).symm⟩
-    have : Subsingleton (deRhamCohomology 𝓘(ℝ, ℝ^n) (FlatTorus n) k) :=
-      (deRhamCohomology.mk_surjective 𝓘(ℝ, ℝ^n) k).subsingleton
+    have := subsingleton_deRhamCohomology_of_finrank_lt 𝓘(ℝ, ℝ^n) (FlatTorus n)
+      (k := k) (by rwa [finrank_euclideanSpace_fin])
     exact Module.finrank_zero_of_subsingleton
 
 end Harmonic
