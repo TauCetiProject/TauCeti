@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Continuous
-import Mathlib.Order.Filter.Finite
+import TauCeti.Topology.Neighborhoods
 
 /-!
 # Gluing a chain of breaks one break at a time
@@ -16,8 +16,9 @@ moduli space `S d`, preceded by a trajectory from `c` to `d` through a point `z`
 by points of `S c` near `y` whose orbits pass near `z`. Iterating this along a chain
 `x 0, …, x k` glues a configuration broken `k` times. The tail, from `x 1`, is glued first,
 through the interiors of the neighbourhoods; a point close enough to the result passes through the
-same neighbourhoods at the same times, since the flows at fixed times are continuous, so the first
-break is glued to it inside that set (`TauCeti.exists_mem_forall_mem_of_chain`).
+same neighbourhoods at the same times, since the flows at fixed times are continuous
+(`TauCeti.inter_iInter_preimage_mem_nhds`), so the first break is glued to it inside that set
+(`TauCeti.exists_mem_forall_mem_of_chain`).
 
 This induction only involves the topology, and serves alike the Morse–Smale pairs of
 `TauCeti.Geometry.Manifold.Morse.Gluing.Pair` and the Morse–Smale maps of
@@ -25,8 +26,6 @@ This induction only involves the topology, and serves alike the Morse–Smale pa
 
 ## Main results
 
-* `TauCeti.inter_iInter_preimage_mem_nhds`: points close enough to `w` lie in a neighbourhood `U`
-  of `w` and are carried by finitely many maps continuous at `w` into neighbourhoods of the images.
 * `TauCeti.exists_mem_forall_mem_of_chain`: gluing one break at a time glues a chain of breaks.
 -/
 
@@ -35,14 +34,6 @@ public section
 open Set Topology
 
 namespace TauCeti
-
-/-- Points close enough to `w` lie in the neighbourhood `U` of `w` and are carried by each of
-finitely many maps `g j`, continuous at `w`, into the neighbourhood `N j` of `g j w`. -/
-theorem inter_iInter_preimage_mem_nhds {α ι : Type*} {β : ι → Type*} [TopologicalSpace α]
-    [∀ j, TopologicalSpace (β j)] [Finite ι] {g : ∀ j, α → β j} {w : α}
-    (hg : ∀ j, ContinuousAt (g j) w) {U : Set α} {N : ∀ j, Set (β j)} (hU : U ∈ 𝓝 w)
-    (hN : ∀ j, N j ∈ 𝓝 (g j w)) : U ∩ ⋂ j, g j ⁻¹' N j ∈ 𝓝 w :=
-  Filter.inter_mem hU <| Filter.iInter_mem.2 fun j ↦ (hg j).preimage_mem_nhds (hN j)
 
 /-- **Gluing a chain of breaks one break at a time.** Let `S c` be sets of points indexed by
 `c : γ`, `R c d z` a relation saying that `z` lies on a trajectory from `c` to `d`, and `g s` maps

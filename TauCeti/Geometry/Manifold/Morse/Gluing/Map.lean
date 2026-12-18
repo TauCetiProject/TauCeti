@@ -16,6 +16,7 @@ import TauCeti.Geometry.Manifold.Morse.Stable.Pair.Prod
 import TauCeti.Geometry.Manifold.TangentCone.Graph
 import TauCeti.Geometry.Manifold.TangentCone.Prod
 import TauCeti.LinearAlgebra.Prod.Graph
+import TauCeti.Topology.Neighborhoods
 
 /-!
 # Gluing the broken configurations of a Morse–Smale map
@@ -55,9 +56,9 @@ Gluing one break at a time (`TauCeti.exists_mem_forall_mem_of_chain`), the same 
 configurations broken any number of times at both ends, with no condition on the Morse indices
 (`IsMorseSmaleMap.exists_mem_unstableSet_inter_preimage_stableSet_forall_flow_mem` and its
 sequential form `IsMorseSmaleMap.exists_seq_tendsto_broken`). These give the density of the
-unbroken configurations in the continuation spaces along `φ`, the hypothesis `hU` of the existence
-theorem for representing continuation chain systems
-(`TauCeti.ContinuationChainSystem.exists_isRepresenting_of_subsingleton_units`).
+unbroken configurations in the continuation spaces along `φ` (`Continuation/Dense.lean`), one
+ingredient of the hypothesis `hU` of
+`TauCeti.ContinuationChainSystem.exists_isRepresenting_of_subsingleton_units`.
 
 ## Main results
 
