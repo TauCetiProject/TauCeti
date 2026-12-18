@@ -338,10 +338,10 @@ theorem IsFilteredPreBrownianReal.eq_withDensity_sq_predictableMeasure_of_Ioc_pr
   rcases (ℱ.mem_elementarySets_iff.mp hu) with ⟨A, hA, rfl⟩ | ⟨s, t, A, hA, rfl⟩
   · have hμ0 : μ ({(⊥ : ℝ≥0)} ×ˢ A) = 0 :=
       measure_mono_null (prod_mono_right (subset_univ A))
-        (by simpa only [NNReal.bot_eq_zero] using hzero)
+        (by simpa only [bot_eq_zero] using hzero)
     have hν0 : ν ({(⊥ : ℝ≥0)} ×ˢ A) = 0 := by
       have h0 : ℱ.predictableMeasure P T ({(⊥ : ℝ≥0)} ×ˢ A) = 0 := by
-        simpa only [NNReal.bot_eq_zero] using ℱ.predictableMeasure_singleton_zero_prod P T hA
+        simpa only [bot_eq_zero] using ℱ.predictableMeasure_singleton_zero_prod P T hA
       exact withDensity_absolutelyContinuous _ _ h0
     exact hν0.trans hμ0.symm
   · rcases le_or_gt s t with hst | hts
