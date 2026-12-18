@@ -469,7 +469,7 @@ private theorem toBlock_gauge_difference (q : 𝕜ˣ) {μ : ι → ℤ} {C : GL 
       (M - N).toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) =
         M.toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) -
           N.toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) :=
-    Matrix.ext fun _ _ ↦ by simp [Matrix.toBlock_apply]
+    Matrix.ext fun _ _ ↦ by simp
   rw [hsub, hsub, toBlock_map_rescale_mul_of_left_support q hA m n hX,
     hB.toBlock_mul_of_right_support m n hX, hG.blockTriangular.toBlock_mul_of_left_support m n hY,
     toSquareBlock_scaleRowsBySlope hC n hA_diag, toSquareBlock_scaleRowsBySlope hC m hB_diag,
