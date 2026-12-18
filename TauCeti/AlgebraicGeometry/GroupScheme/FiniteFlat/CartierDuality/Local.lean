@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.GroupScheme.FiniteFlat.BaseChange
 public import TauCeti.AlgebraicGeometry.GroupScheme.FiniteFlat.Pullback
 import TauCeti.AlgebraicGeometry.AffineGroupScheme.CartierDuality.Rank
+import TauCeti.CategoryTheory.Equivalence.Trans
 
 /-!
 # Local Cartier duals of finite locally free commutative group schemes
@@ -16,8 +17,8 @@ For a scheme `X` and a map `f : Spec R ⟶ X`, the functor `localCartierDualFunc
 takes the Cartier dual of the pullback to `Spec R`. This is contravariant in the group scheme.
 For any ring map `R → S`, `localCartierDualFunctorCompIso` identifies the dual on the composite
 chart `Spec S ⟶ Spec R ⟶ X` with the pullback of the dual on `Spec R`, naturally in the group
-scheme. This gives the comparisons for pairs of charts. Compatibility under composition of
-chart maps and gluing to a dual over `X` are separate questions.
+scheme. Coherence for successive ring maps and gluing to a dual over `X` remain separate
+questions.
 
 The anti-equivalence `specCartierDuality` transports
 `FiniteLocallyFreeCommAffineGroupSchemeCat.cartierDuality` through `affineEquivalence`.
@@ -107,18 +108,26 @@ of the anti-equivalence over the spectrum. -/
 theorem specCartierDualDualNatIso_eq_counitIso_symm :
     specCartierDualDualNatIso R = (specCartierDuality R).counitIso.symm ≪≫
       eqToIso (by rw [specCartierDuality_inverse, specCartierDuality_functor]) := by
-  -- The two functor identifications are definitional inside this module.
-  erw [eqToIso_refl, Iso.trans_refl]
+  have htransport (p : (specCartierDuality R).inverse ⋙ (specCartierDuality R).functor =
+      (specCartierDualFunctor R).rightOp ⋙ specCartierDualFunctor R) :
+      eqToIso p = Iso.refl _ := rfl
+  rw [htransport]
+  refine Eq.trans ?_ (Iso.trans_refl (specCartierDuality R).counitIso.symm).symm
   ext G : 3
-  rw [specCartierDualDualNatIso_hom_app]
-  dsimp [specCartierDuality]
-  simp only [Category.id_comp, Category.comp_id, NatIso.op_hom, NatTrans.op_app,
-    affineEquivalence_unitIso_hom_app, affineEquivalence_counitIso_hom_app]
-  -- Rebundling preserves objects definitionally, so both identity factors cancel.
-  erw [Category.id_comp, op_id_unop, CategoryTheory.Functor.map_id,
-    CategoryTheory.Functor.map_id, Category.comp_id]
-  exact congrArg (fromAffine (CommRingCat.of R)).map
-    (FiniteLocallyFreeCommAffineGroupSchemeCat.cartierDualDualNatIso_hom_app R _)
+  -- The affine unit gives the identity at G and the affine counit gives the identity
+  -- at its dual. Rebundling preserves both identities definitionally.
+  have hcounit : (specCartierDuality R).counitInv.app G =
+      (𝟙 _ ≫ (specCartierDualDualNatIso R).hom.app G) ≫
+        (specCartierDualFunctor R).map (𝟙 ((specCartierDualFunctor R).rightOp.obj G)) := by
+    rw [specCartierDualDualNatIso_hom_app]
+    simp only [specCartierDuality, Equivalence.trans_counitInv_app]
+    dsimp [Equivalence.counitInv]
+    simp only [NatIso.op_hom, NatTrans.op_app, affineEquivalence_unitIso_hom_app,
+      affineEquivalence_counitIso_hom_app,
+      FiniteLocallyFreeCommAffineGroupSchemeCat.cartierDualDualNatIso_hom_app]
+    rfl
+  rw [Iso.symm_hom, hcounit]
+  simp
 
 /-- Duality over a spectrum preserves the entire rank function. -/
 @[simp↓]
@@ -191,9 +200,6 @@ theorem finrank_localCartierDualFunctor_obj
       G.structureMap.finrank (f x) := by
   rw [localCartierDualFunctor_obj, finrank_specCartierDualFunctor_obj]
   exact G.finrank_structureMap_baseChange f x
-
-open Scheme (baseChangeFunctorIdIso)
-open Scheme.Hom (baseChangeFunctorCompIso)
 
 /-- On the identity chart the local dual recovers the duality over the spectrum. -/
 noncomputable def localCartierDualFunctorIdIso :

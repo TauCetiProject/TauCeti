@@ -11,9 +11,9 @@ public import TauCeti.CategoryTheory.Monoidal.Cartesian.Over
 /-!
 # Iterated pullback of finite locally free commutative group schemes
 
-The identity and composition isomorphisms for base change compare restrictions of a group
-scheme to different charts of its base. On group objects they are induced by
-`Over.pullbackId` and `Over.mapGrpPullbackComp`.
+Pullback along an identity is naturally isomorphic to the identity functor, and pullback
+along a composite is naturally isomorphic to successive pullbacks. On group objects these
+comparisons are induced by `Over.pullbackId` and `Over.mapGrpPullbackComp`.
 -/
 
 public section
@@ -22,11 +22,9 @@ open CategoryTheory AlgebraicGeometry
 
 universe u
 
-open TauCeti.AlgebraicGeometry TauCeti.AlgebraicGeometry.FiniteFlatCommGroupScheme
+namespace TauCeti.AlgebraicGeometry.FiniteFlatCommGroupScheme
 
 variable {S T U : Scheme.{u}}
-
-namespace AlgebraicGeometry.Scheme
 
 /-- Pullback along the identity is naturally isomorphic to the identity functor. -/
 noncomputable def baseChangeFunctorIdIso (S : Scheme.{u}) :
@@ -36,31 +34,23 @@ noncomputable def baseChangeFunctorIdIso (S : Scheme.{u}) :
       Functor.isoWhiskerLeft (toGrp S)
         (Functor.mapGrpNatIso Over.pullbackId ≪≫ Functor.mapGrpIdIso)
 
-end AlgebraicGeometry.Scheme
-
-namespace TauCeti.AlgebraicGeometry.FiniteFlatCommGroupScheme
-
 /-- On group objects, the identity comparison is induced by the pullback identity. -/
 @[simp]
 theorem baseChangeFunctorIdIso_hom_app_hom (G : FiniteFlatCommGroupScheme S) :
-    (S.baseChangeFunctorIdIso.hom.app G).hom =
+    ((baseChangeFunctorIdIso S).hom.app G).hom =
       eqToHom (G.grpMk_baseChange (𝟙 S)) ≫
       (Functor.mapGrpNatIso Over.pullbackId).hom.app ((toGrp S).obj G) ≫
       Functor.mapGrpIdIso.hom.app ((toGrp S).obj G) := by
-  simp [Scheme.baseChangeFunctorIdIso]
+  simp [baseChangeFunctorIdIso]
 
 /-- On group objects, the inverse identity comparison is induced by the pullback identity. -/
 @[simp]
 theorem baseChangeFunctorIdIso_inv_app_hom (G : FiniteFlatCommGroupScheme S) :
-    (S.baseChangeFunctorIdIso.inv.app G).hom =
+    ((baseChangeFunctorIdIso S).inv.app G).hom =
       Functor.mapGrpIdIso.inv.app ((toGrp S).obj G) ≫
       (Functor.mapGrpNatIso Over.pullbackId).inv.app ((toGrp S).obj G) ≫
       eqToHom (G.grpMk_baseChange (𝟙 S)).symm := by
-  simp [Scheme.baseChangeFunctorIdIso]
-
-end TauCeti.AlgebraicGeometry.FiniteFlatCommGroupScheme
-
-namespace AlgebraicGeometry.Scheme.Hom
+  simp [baseChangeFunctorIdIso]
 
 /-- Pullback along a composite agrees naturally with successive pullbacks. -/
 noncomputable def baseChangeFunctorCompIso (f : U ⟶ T) (g : T ⟶ S) :
@@ -93,4 +83,4 @@ theorem baseChangeFunctorCompIso_inv_app_hom (f : U ⟶ T) (g : T ⟶ S)
       eqToHom (G.grpMk_baseChange (f ≫ g)).symm := by
   simp [baseChangeFunctorCompIso]
 
-end AlgebraicGeometry.Scheme.Hom
+end TauCeti.AlgebraicGeometry.FiniteFlatCommGroupScheme
