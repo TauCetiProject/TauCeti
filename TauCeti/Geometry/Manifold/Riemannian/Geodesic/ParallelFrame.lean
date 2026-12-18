@@ -355,8 +355,8 @@ theorem inner_eq_of_parallel {γ : ℝ → M} (hγ : ∀ t, MDifferentiableAt �
       (fun t ↦ TotalSpace.mk' E (γ t) (Q t)) t)
     (hPpar : ∀ t, alongCurve (leviCivitaConnection I M) γ P t = 0)
     (hQpar : ∀ t, alongCurve (leviCivitaConnection I M) γ Q t = 0)
-    (t : ℝ) :
-    inner ℝ (P t) (Q t) = inner ℝ (P 0) (Q 0) := by
+    (s t : ℝ) :
+    inner ℝ (P s) (Q s) = inner ℝ (P t) (Q t) := by
   have hPcoord : ∀ s, DifferentiableAt ℝ
       (TauCeti.Manifold.sectionCoord ℝ (F := E) γ P (γ s)) s :=
     fun s ↦ TauCeti.Manifold.differentiableAt_sectionCoord γ P
@@ -370,7 +370,7 @@ theorem inner_eq_of_parallel {γ : ℝ → M} (hγ : ∀ t, MDifferentiableAt �
   exact (isMetricCompatible_leviCivitaConnection I).inner_eq_of_alongCurve_eq_zero
     (s := univ) isPreconnected_univ (fun s _ ↦ hγ s)
     (fun s _ ↦ hPcoord s) (fun s _ ↦ hQcoord s)
-    (fun s _ ↦ hPpar s) (fun s _ ↦ hQpar s) (mem_univ t) (mem_univ 0)
+    (fun s _ ↦ hPpar s) (fun s _ ↦ hQpar s) (mem_univ s) (mem_univ t)
 
 omit [I.Boundaryless] [T2Space M] in
 /-- The inner product of two smooth parallel fields along `γ` is constant, taking the conjunction
@@ -382,12 +382,12 @@ theorem inner_eq_of_parallel_of_contMDiffAt {γ : ℝ → M}
       alongCurve (leviCivitaConnection I M) γ P t = 0)
     (hQ : ∀ t, ContMDiffAt 𝓘(ℝ) I.tangent ∞
         (fun t ↦ TotalSpace.mk' E (γ t) (Q t)) t ∧
-      alongCurve (leviCivitaConnection I M) γ Q t = 0) (t : ℝ) :
-    inner ℝ (P t) (Q t) = inner ℝ (P 0) (Q 0) :=
+      alongCurve (leviCivitaConnection I M) γ Q t = 0) (s t : ℝ) :
+    inner ℝ (P s) (Q s) = inner ℝ (P t) (Q t) :=
   inner_eq_of_parallel hγ (P := P) (Q := Q)
-    (fun s ↦ (hP s).1.mdifferentiableAt (by simp))
-    (fun s ↦ (hQ s).1.mdifferentiableAt (by simp))
-    (fun s ↦ (hP s).2) (fun s ↦ (hQ s).2) t
+    (fun u ↦ (hP u).1.mdifferentiableAt (by simp))
+    (fun u ↦ (hQ u).1.mdifferentiableAt (by simp))
+    (fun u ↦ (hP u).2) (fun u ↦ (hQ u).2) s t
 
 omit [I.Boundaryless] [T2Space M] in
 /-- A geodesic velocity field is smooth and parallel. -/
@@ -417,7 +417,7 @@ theorem IsGeodesicCurve.exists_parallel_inner_eq {γ : ℝ → M} (hγ : IsGeode
   have h := inner_eq_of_parallel_of_contMDiffAt
     (hγ := fun u ↦ hγ.contMDiff_infty.mdifferentiable (by simp) u)
     (P := fun u ↦ P i u) (Q := fun u ↦ P j u) (hP i) (hP j)
-  rw [h t, ← h a, hPa, hPa]
+  rw [h t a, hPa, hPa]
 
 /-- An orthonormal basis at one point of an all-time geodesic extends to smooth parallel fields
 forming an orthonormal basis at every parameter on the whole line. -/

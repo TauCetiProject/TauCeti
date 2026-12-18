@@ -88,7 +88,7 @@ theorem exists_parallel_normal_field_of_holonomy
     simpa [hV0] using
       inner_eq_of_parallel_of_contMDiffAt
         (hγ := fun u ↦ hγ.contMDiff_infty.mdifferentiable (by simp) u)
-        (P := V) (Q := V) hVpar hVpar t
+        (P := V) (Q := V) hVpar hVpar t 0
   have hVne : ∀ t, V t ≠ 0 := by
     intro t ht
     have hpos : 0 < inner ℝ v v := real_inner_self_pos.mpr hv0
@@ -101,7 +101,7 @@ theorem exists_parallel_normal_field_of_holonomy
     rw [inner_eq_of_parallel_of_contMDiffAt
       (hγ := fun u ↦ hγ.contMDiff_infty.mdifferentiable (by simp) u)
       (P := V) (Q := curveVelocity I γ) hVpar
-      hγ.contMDiffAt_curveVelocity_and_alongCurve_eq_zero t, hV0, hvorth]
+      hγ.contMDiffAt_curveVelocity_and_alongCurve_eq_zero t 0, hV0, hvorth]
   exact ⟨V, hVne, fun t ↦ (hVpar t).1, fun t ↦ (hVpar t).2, hnormal,
     by rw [hHV.symm, hHv, hV0]⟩
 
@@ -137,6 +137,32 @@ private theorem exists_parallel_normal_field_of_det
       (curveVelocity_cast_eq_of_curveVelocityLift_eq hper hvel)) hvelne ?_
   rw [hdet, TauCeti.finrank_tangentSpace]
 
+/-- The holonomy determinant of an even-dimensional loop with trivial orientation character is
+`(-1) ^ dim = 1`. -/
+private theorem det_holonomy_eq_pow_of_even (hγ : IsGeodesicCurve I γ) (hper : γ 1 = γ 0)
+    (heven : Even (Module.finrank ℝ E))
+    (hchar : TauCeti.Manifold.OrientationCover.tangentOrientationCharacter I (γ 0)
+        (FundamentalGroup.fromPath (.mk (hγ.loopPath hper))) = 1) :
+    (hγ.holonomy hper).toLinearMap.det = (-1) ^ Module.finrank ℝ E := by
+  have hE : Module.finrank ℝ (TangentSpace I (γ 0)) = Module.finrank ℝ E :=
+    TauCeti.finrank_tangentSpace (γ 0)
+  have heven' : Even (Module.finrank ℝ (TangentSpace I (γ 0))) := by rwa [hE]
+  rw [(hγ.det_holonomy_eq_one_iff_tangentOrientationCharacter_eq_one hper).mpr hchar,
+    ← hE, heven'.neg_one_pow]
+
+/-- The holonomy determinant of an odd-dimensional loop with orientation character `-1` is
+`(-1) ^ dim = -1`. -/
+private theorem det_holonomy_eq_pow_of_odd (hγ : IsGeodesicCurve I γ) (hper : γ 1 = γ 0)
+    (hodd : Odd (Module.finrank ℝ E))
+    (hchar : TauCeti.Manifold.OrientationCover.tangentOrientationCharacter I (γ 0)
+        (FundamentalGroup.fromPath (.mk (hγ.loopPath hper))) = -1) :
+    (hγ.holonomy hper).toLinearMap.det = (-1) ^ Module.finrank ℝ E := by
+  have hE : Module.finrank ℝ (TangentSpace I (γ 0)) = Module.finrank ℝ E :=
+    TauCeti.finrank_tangentSpace (γ 0)
+  have hodd' : Odd (Module.finrank ℝ (TangentSpace I (γ 0))) := by rwa [hE]
+  rw [(hγ.det_holonomy_eq_neg_one_iff_tangentOrientationCharacter_eq_neg_one hper).mpr hchar,
+    ← hE, hodd'.neg_one_pow]
+
 /-- **Fixed normal parallel field: even-dimensional orientation-preserving case.** If `γ` is
 closed, the velocity lifts at the endpoints agree and the initial velocity is nonzero, the
 dimension is even, and the tangent orientation character of the loop is `1`, then there is a smooth
@@ -153,17 +179,9 @@ theorem exists_parallel_normal_field_of_even_of_tangentOrientationCharacter_eq_o
       (∀ t, ContMDiffAt 𝓘(ℝ) I.tangent ∞ (fun t ↦ TotalSpace.mk' E (γ t) (V t)) t) ∧
       (∀ t, alongCurve (leviCivitaConnection I M) γ V t = 0) ∧
       (∀ t, inner ℝ (V t) (curveVelocity I γ t) = 0) ∧
-      (hper ▸ V 1) = V 0 := by
-  have heven' : Even (Module.finrank ℝ (TangentSpace I (γ 0))) := by
-    rwa [TauCeti.finrank_tangentSpace]
-  have hE : Module.finrank ℝ (TangentSpace I (γ 0)) = Module.finrank ℝ E :=
-    TauCeti.finrank_tangentSpace (γ 0)
-  have hdet : (hγ.holonomy hper).toLinearMap.det = 1 := by
-    rcases LinearIsometryEquiv.det_eq_one_or_neg_one (hγ.holonomy hper) with h | h
-    · exact h
-    · linarith [(hγ.det_holonomy_pos_iff_tangentOrientationCharacter_eq_one hper).mpr hchar]
-  refine exists_parallel_normal_field_of_det hγ hper hvel hvelne ?_
-  rw [hdet, ← hE, heven'.neg_one_pow]
+      (hper ▸ V 1) = V 0 :=
+  exists_parallel_normal_field_of_det hγ hper hvel hvelne
+    (det_holonomy_eq_pow_of_even hγ hper heven hchar)
 
 /-- **Fixed normal parallel field: odd-dimensional orientation-reversing case.** If `γ` is closed,
 the velocity lifts at the endpoints agree and the initial velocity is nonzero, the dimension is
@@ -181,16 +199,8 @@ theorem exists_parallel_normal_field_of_odd_of_tangentOrientationCharacter_eq_ne
       (∀ t, ContMDiffAt 𝓘(ℝ) I.tangent ∞ (fun t ↦ TotalSpace.mk' E (γ t) (V t)) t) ∧
       (∀ t, alongCurve (leviCivitaConnection I M) γ V t = 0) ∧
       (∀ t, inner ℝ (V t) (curveVelocity I γ t) = 0) ∧
-      (hper ▸ V 1) = V 0 := by
-  have hodd' : Odd (Module.finrank ℝ (TangentSpace I (γ 0))) := by
-    rwa [TauCeti.finrank_tangentSpace]
-  have hE : Module.finrank ℝ (TangentSpace I (γ 0)) = Module.finrank ℝ E :=
-    TauCeti.finrank_tangentSpace (γ 0)
-  have hdet : (hγ.holonomy hper).toLinearMap.det = -1 := by
-    rcases LinearIsometryEquiv.det_eq_one_or_neg_one (hγ.holonomy hper) with h | h
-    · linarith [(hγ.det_holonomy_neg_iff_tangentOrientationCharacter_eq_neg_one hper).mpr hchar]
-    · exact h
-  refine exists_parallel_normal_field_of_det hγ hper hvel hvelne ?_
-  rw [hdet, ← hE, hodd'.neg_one_pow]
+      (hper ▸ V 1) = V 0 :=
+  exists_parallel_normal_field_of_det hγ hper hvel hvelne
+    (det_holonomy_eq_pow_of_odd hγ hper hodd hchar)
 
 end TauCeti.Manifold

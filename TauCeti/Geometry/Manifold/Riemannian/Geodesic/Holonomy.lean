@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Riemannian.Geodesic.ParallelFrame
 public import TauCeti.Topology.VectorBundle.Orientation.Cover.Character.Basic
+public import TauCeti.Analysis.InnerProductSpace.SpecialOrthogonal
 public import TauCeti.Geometry.Manifold.Orientation.Cover.TangentCharacter
 public import Mathlib.LinearAlgebra.Determinant
 import TauCeti.Topology.VectorBundle.Frame.Periodic
@@ -148,10 +149,10 @@ theorem IsGeodesicCurve.holonomy_apply_eq_parallel (hγ : IsGeodesicCurve I γ) 
     hγ.holonomy hper (P 0) = (hper ▸ P 1 : TangentSpace I (γ 0)) := by
   have hinner (i : Fin (Module.finrank ℝ E)) :
       inner ℝ (P 0) (hγ.parallelFrameAt 0 i) = inner ℝ (P 1) (hγ.parallelFrameAt 1 i) :=
-    (inner_eq_of_parallel_of_contMDiffAt
+    inner_eq_of_parallel_of_contMDiffAt
       (hγ := fun u ↦ hγ.contMDiff_infty.mdifferentiable (by simp) u)
       (P := P) (Q := fun t ↦ hγ.parallelFrameAt t i) hP
-      (fun t ↦ ⟨hγ.parallelFrameAt_smooth i t, hγ.parallelFrameAt_parallel i t⟩) 1).symm
+      (fun t ↦ ⟨hγ.parallelFrameAt_smooth i t, hγ.parallelFrameAt_parallel i t⟩) 0 1
   let b : Module.Basis (Fin (Module.finrank ℝ E)) ℝ (TangentSpace I (γ 0)) :=
     (hper ▸ hγ.parallelFrameAt 1).toBasis
   have hb (i : Fin (Module.finrank ℝ E)) :
@@ -316,6 +317,8 @@ theorem IsGeodesicCurve.det_holonomy_pos_iff_tangentOrientationCharacter_eq_one
       hloop.symm.trans (holonomyLoopMap_zero hγ)⟩ : Path (γ 0) (γ 0)) =
       hγ.loopPath hper := by
     ext t
+    -- The coercion of the anonymous `Path` constructor reduces definitionally to
+    -- `holonomyLoopMap γ hγ t`; `holonomyLoopMap_apply` rewrites it to `γ t`.
     change holonomyLoopMap γ hγ t = hγ.loopPath hper t
     rw [holonomyLoopMap_apply hγ]
     exact (hγ.loopPath_apply hper t).symm
@@ -338,6 +341,23 @@ theorem IsGeodesicCurve.det_holonomy_pos [TauCeti.Orientable I M] (hγ : IsGeode
       (I := I) (M := M) (‹TauCeti.Orientable I M› : TauCeti.Orientable I M) (γ 0)
       (FundamentalGroup.fromPath (.mk (hγ.loopPath hper))))
 
+/-- The holonomy determinant equals `1` exactly when the loop has trivial orientation character. -/
+theorem IsGeodesicCurve.det_holonomy_eq_one_iff_tangentOrientationCharacter_eq_one
+    (hγ : IsGeodesicCurve I γ) (hper : γ 1 = γ 0) :
+    (hγ.holonomy hper).toLinearMap.det = 1 ↔
+      TauCeti.Manifold.OrientationCover.tangentOrientationCharacter I (γ 0)
+        (FundamentalGroup.fromPath (.mk (hγ.loopPath hper))) = 1 := by
+  constructor
+  · intro h
+    exact (hγ.det_holonomy_pos_iff_tangentOrientationCharacter_eq_one hper).mp
+      (by rw [h]; norm_num)
+  · intro h
+    rcases LinearIsometryEquiv.det_eq_one_or_neg_one (hγ.holonomy hper) with hdet | hdet
+    · exact hdet
+    · exfalso
+      have hpos := (hγ.det_holonomy_pos_iff_tangentOrientationCharacter_eq_one hper).mpr h
+      linarith
+
 /-! ### Corollaries for downstream use -/
 
 /-- The holonomy determinant is negative exactly when the loop has orientation character `-1`. -/
@@ -347,20 +367,37 @@ theorem IsGeodesicCurve.det_holonomy_neg_iff_tangentOrientationCharacter_eq_neg_
     (hγ.holonomy hper).toLinearMap.det < 0 ↔
       TauCeti.Manifold.OrientationCover.tangentOrientationCharacter I (γ 0)
         (FundamentalGroup.fromPath (.mk (hγ.loopPath hper))) = -1 := by
-  have hpos := hγ.det_holonomy_pos_iff_tangentOrientationCharacter_eq_one hper
-  have hdet_ne : (hγ.holonomy hper).toLinearMap.det ≠ 0 := by
-    rw [← LinearEquiv.coe_det]
-    exact Units.ne_zero _
-  have hcharne : TauCeti.Manifold.OrientationCover.tangentOrientationCharacter I (γ 0)
-        (FundamentalGroup.fromPath (.mk (hγ.loopPath hper))) = -1 ↔
-      TauCeti.Manifold.OrientationCover.tangentOrientationCharacter I (γ 0)
-        (FundamentalGroup.fromPath (.mk (hγ.loopPath hper))) ≠ 1 :=
-    (Int.units_ne_iff_eq_neg).symm
-  have hne_iff : ¬ 0 < (hγ.holonomy hper).toLinearMap.det ↔
-      TauCeti.Manifold.OrientationCover.tangentOrientationCharacter I (γ 0)
-        (FundamentalGroup.fromPath (.mk (hγ.loopPath hper))) ≠ 1 :=
-    not_congr hpos
-  rw [hcharne, ← hne_iff, not_lt, le_iff_lt_or_eq, or_iff_left hdet_ne]
+  rcases LinearIsometryEquiv.det_eq_one_or_neg_one (hγ.holonomy hper) with hdet | hdet
+  · have hchar :=
+      (hγ.det_holonomy_eq_one_iff_tangentOrientationCharacter_eq_one hper).mp hdet
+    constructor
+    · intro hneg; linarith
+    · intro hneg
+      rw [hchar] at hneg
+      exact absurd hneg (by decide)
+  · have hcharne : TauCeti.Manifold.OrientationCover.tangentOrientationCharacter I (γ 0)
+        (FundamentalGroup.fromPath (.mk (hγ.loopPath hper))) ≠ 1 := by
+      intro h1
+      have hpos := (hγ.det_holonomy_pos_iff_tangentOrientationCharacter_eq_one hper).mpr h1
+      linarith
+    constructor
+    · intro _; exact Int.units_ne_iff_eq_neg.mp hcharne
+    · intro _; rw [hdet]; norm_num
 
+/-- The holonomy determinant equals `-1` exactly when the loop has orientation character `-1`. -/
+theorem IsGeodesicCurve.det_holonomy_eq_neg_one_iff_tangentOrientationCharacter_eq_neg_one
+    (hγ : IsGeodesicCurve I γ) (hper : γ 1 = γ 0) :
+    (hγ.holonomy hper).toLinearMap.det = -1 ↔
+      TauCeti.Manifold.OrientationCover.tangentOrientationCharacter I (γ 0)
+        (FundamentalGroup.fromPath (.mk (hγ.loopPath hper))) = -1 := by
+  constructor
+  · intro h
+    exact (hγ.det_holonomy_neg_iff_tangentOrientationCharacter_eq_neg_one hper).mp
+      (by rw [h]; norm_num)
+  · intro h
+    have hneg := (hγ.det_holonomy_neg_iff_tangentOrientationCharacter_eq_neg_one hper).mpr h
+    rcases LinearIsometryEquiv.det_eq_one_or_neg_one (hγ.holonomy hper) with hdet | hdet
+    · linarith
+    · exact hdet
 
 end TauCeti.Manifold
