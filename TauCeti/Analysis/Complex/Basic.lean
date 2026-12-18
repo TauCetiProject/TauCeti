@@ -109,6 +109,8 @@ number `s ≥ 1`, then `‖s + β‖ ≥ c s` for some `c > 0` and all `s ≥ 1`
 
 The imaginary parts of a point in a ball of radius `r` around `z` have absolute value greater
 than `|z.im| - r` (`Complex.abs_im_sub_lt_abs_im_of_mem_ball`).
+The vertical segment from a point in an open disc to its projection onto the horizontal
+diameter lies in the disc (`Complex.re_add_mul_I_mem_ball`).
 A point `z` no longer than `w` has `|Im (z / w)| ≤ 1`
 (`Complex.abs_im_div_le_one_of_norm_le`).
 
@@ -191,6 +193,15 @@ theorem Complex.abs_im_sub_lt_abs_im_of_mem_ball {z w : ℂ} {r : ℝ}
     simpa [abs_sub_comm] using hdist
   have htri := abs_sub_abs_le_abs_sub z.im w.im
   linarith
+
+/-- The vertical segment from the horizontal diameter to a point of an open disk
+stays inside the disk, including the projection onto the diameter. -/
+theorem Complex.re_add_mul_I_mem_ball {a z : ℂ} {r : ℝ} (hz : z ∈ Metric.ball a r)
+    {t : ℝ} (ht : t ∈ Set.uIcc a.im z.im) : (z.re : ℂ) + t * Complex.I ∈ Metric.ball a r := by
+  rw [Metric.mem_ball, Complex.dist_eq_re_im] at hz ⊢
+  refine lt_of_le_of_lt (Real.sqrt_le_sqrt ?_) hz
+  simpa using add_le_add_right (sq_le_sq.mpr (Set.abs_sub_left_of_mem_uIcc ht))
+    ((z.re - a.re) ^ 2)
 
 /-- A complex number and its inverse lie in the open right half-plane together. -/
 theorem Complex.inv_re_pos {z : ℂ} : 0 < z⁻¹.re ↔ 0 < z.re := by
