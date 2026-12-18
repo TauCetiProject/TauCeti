@@ -27,6 +27,8 @@ adjoint, the pullback, carries a canonical oplax tensor comparison.
 * `PresheafOfModules.restrictScalarsLaxBraided`: compatibility with the symmetric braiding;
 * `PresheafOfModules.pushforwardLaxMonoidal`: Mathlib's
   `PresheafOfModulesOfCommRing.pushforward` is lax monoidal;
+* `TauCeti.PresheafOfModules.isIso_pushforward_μ_of_surjective`: the tensor map is invertible
+  for sectionwise surjective coefficients;
 * `PresheafOfModules.pushforwardLaxBraided`: it is moreover lax symmetric monoidal.
 
 All structure maps and coherence laws are obtained sectionwise from Mathlib's lax monoidal
@@ -160,6 +162,42 @@ lemma pushforward_μ_app_tmul (F : C ⥤ D) {R : Dᵒᵖ ⥤ CommRingCat.{u}}
       m ⊗ₜ[R.obj (Opposite.op (F.obj X.unop))] n :=
   restrictScalarsTensor_app_tmul α ((PresheafOfModulesOfCommRing.pushforward₀ F R).obj M)
     ((PresheafOfModulesOfCommRing.pushforward₀ F R).obj N) X m n
+
+/-- Pushforward of module presheaves preserves tensor products when the coefficient map
+is surjective on every object. -/
+theorem isIso_pushforward_μ_of_surjective (F : C ⥤ D) {R : Dᵒᵖ ⥤ CommRingCat.{u}}
+    {S : Cᵒᵖ ⥤ CommRingCat.{u}} (α : S ⟶ F.op ⋙ R)
+    (hα : ∀ U, Function.Surjective (α.app U)) (M N : PresheafOfModulesOfCommRing.{u} R) :
+    IsIso (Functor.LaxMonoidal.μ (PresheafOfModulesOfCommRing.pushforward α) M N) := by
+  let P := PresheafOfModulesOfCommRing.pushforward.{u} α
+  have hμ (U : Cᵒᵖ) : IsIso ((Functor.LaxMonoidal.μ P M N).app U) := by
+    let f : S.obj U →+* R.obj (F.op.obj U) := (α.app U).hom
+    let := f.toAlgebra
+    let X := M.obj (F.op.obj U)
+    let Y := N.obj (F.op.obj U)
+    -- The actions by S on the two factors are defined by composition with f.
+    let : Module (S.obj U) X := Module.compHom X f
+    let : Module (S.obj U) Y := Module.compHom Y f
+    have : IsScalarTower (S.obj U) (R.obj (F.op.obj U)) X :=
+      IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
+    have : IsScalarTower (S.obj U) (R.obj (F.op.obj U)) Y :=
+      IsScalarTower.of_algebraMap_smul fun _ _ ↦ rfl
+    have : TensorProduct.CompatibleSMul (S.obj U) (R.obj (F.op.obj U)) X Y :=
+      .of_algebraMap_surjective X Y (hα U)
+    let e := TensorProduct.equivOfCompatibleSMul (S.obj U) (R.obj (F.op.obj U))
+      (S.obj U) X Y
+    -- On pure tensors the inverse equivalence and the comparison both keep the two factors.
+    have h : ((Functor.LaxMonoidal.μ P M N).app U).hom = e.symm.toLinearMap := by
+      refine TensorProduct.ext' (h := e.symm.toLinearMap) ?_
+      intro x y
+      exact pushforward_μ_app_tmul F α M N U x y
+    apply (ConcreteCategory.isIso_iff_bijective _).mpr
+    -- Expose the linear map behind the concrete morphism to apply the equality above.
+    change Function.Bijective ((Functor.LaxMonoidal.μ P M N).app U).hom
+    rw [h]
+    exact e.symm.bijective
+  exact (_root_.PresheafOfModules.isoMk (fun U ↦ asIso ((Functor.LaxMonoidal.μ P M N).app U))
+    (fun _ _ f ↦ (Functor.LaxMonoidal.μ P M N).naturality f)).isIso_hom
 
 /-- Precomposition of module presheaves preserves pure tensors on sections. -/
 lemma pushforward₀_μ_app_tmul (F : C ⥤ D) (R : Dᵒᵖ ⥤ CommRingCat.{u})
