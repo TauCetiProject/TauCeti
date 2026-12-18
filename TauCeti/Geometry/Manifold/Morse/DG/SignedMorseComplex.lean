@@ -183,8 +183,9 @@ def augmentedCochainComplexIsoSignedMorseComplex :
     (hX.barraudCorneaCocycle hf hdense hθ hc S).augmentedCochainComplex
         (loopChainAugmentation Y y₀ R) ≅
       (h.signedMorseComplex 𝔬 hf R).extend ComplexShape.embeddingDownNat :=
-  gradedMatrixComplexIsoExtendOfBasis (fun x : criticalPoints 𝓘(ℝ, E) f ↦
-      manifoldMorseIndex 𝓘(ℝ, E) f x) _ _ _ (fun _ ↦ Finsupp.basisSingleOne) fun n x q ↦ by
+  gradedMatrixComplexIsoExtendOfBasis ComplexShape.embeddingDownNat
+      (fun x : criticalPoints 𝓘(ℝ, E) f ↦ manifoldMorseIndex 𝓘(ℝ, E) f x) _ _ _
+      (fun _ ↦ Finsupp.basisSingleOne) fun n x q ↦ by
     rw [h.augmentedMatrix_barraudCorneaCocycle_eq_signedMorseBoundaryCoeff hf hdense hθ hc S 𝔬 hS,
       Matrix.of_apply, ← one_mul (hX.signedMorseBoundaryCoeff 𝔬 x q : R),
       ← signedMorseBoundaryAt_single_apply, ← signedMorseComplex_d_apply]
@@ -206,7 +207,7 @@ theorem extendXIso_hom_augmentedCochainComplexIsoSignedMorseComplex_hom_f_basis 
       Finsupp.single (⟨x, by simpa [← hj] using x.property⟩ :
         {p : criticalPoints 𝓘(ℝ, E) f // manifoldMorseIndex 𝓘(ℝ, E) f p = n}) 1 := by
   rw [augmentedCochainComplexIsoSignedMorseComplex]
-  exact (extendXIso_hom_gradedMatrixComplexIsoExtendOfBasis_hom_f_basis _ _ _ _ _ _ hj x).trans
+  exact (extendXIso_hom_gradedMatrixComplexIsoExtendOfBasis_hom_f_basis _ _ _ _ _ _ _ hj x).trans
     (congrFun Finsupp.coe_basisSingleOne _)
 
 /-- **The cohomology of the augmented Barraud–Cornea complex is integral Morse homology.** If the
