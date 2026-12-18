@@ -18,8 +18,8 @@ For Chevalley root vectors `x`, `y`, `z`, `w`, `s` at the roots `α`, `α + β`,
 [x, y] = 2z,  [x, z] = 3w,  [z, y] = 3s.
 ```
 
-If `x`, `y`, and `z` are nilpotent, then on any additive subgroup stable under all five
-families of divided powers the integral exponentials satisfy
+Assume `x` commutes with `w` and `s`, and `y` commutes with `s`. On any additive subgroup
+stable under all five families of divided powers the integral exponentials satisfy
 
 ```text
 E_x(t) E_y(u) = E_y(u) E_z(2tu) E_w(3t²u) E_s(3tu²) E_x(t).
@@ -47,13 +47,34 @@ variable {A : Type*} [Ring A] [Algebra ℚ A]
 variable {V : Type u} [AddCommGroup V] [Module A V]
 variable {S : Type*} [SetLike S V] [AddSubgroupClass S V]
 
+namespace Associative
+
+/-- In the G₂ short-pair relations the three correction terms commute pairwise.
+The second input also commutes with the first cubic correction. -/
+theorem commute_of_g2_short_pair {B : Type*} [NonUnitalRing B] [IsAddTorsionFree B]
+    {x y z w s : B}
+    (hxy : x * y = y * x + 2 • z)
+    (hxz : x * z = z * x + 3 • w) (hzy : z * y = y * z + 3 • s)
+    (hxw : Commute x w) (hxs : Commute x s) (hys : Commute y s) :
+    Commute y w ∧ Commute z w ∧ Commute z s ∧ Commute w s := by
+  have hyw : Commute y w := by
+    refine Commute.symm (.of_commutator_eq_nsmul_of_commute_lie ?_ ?_ hxz (by decide))
+    · rw [lie_eq_iff_mul_eq_mul_add.mpr hzy]
+      simpa only [succ_nsmul, two_smul] using (hxs.add_right hxs).add_right hxs
+    · rw [lie_eq_iff_mul_eq_mul_add.mpr hxy, two_smul]
+      exact (Commute.refl z).add_right (Commute.refl z)
+  have hzs := hxs.of_commutator_eq_nsmul hys hxy (by decide)
+  exact ⟨hyw, hxw.of_commutator_eq_nsmul hyw hxy (by decide), hzs,
+    hxs.of_commutator_eq_nsmul hzs hxz (by decide)⟩
+
+end Associative
+
 /-- The short-pair straightening rule on a subgroup stable under divided powers, with the
 Chevalley coefficients `2ᵇ 3ᶜ⁺ᵈ` retained as natural-number scalar multiples. -/
 theorem integralDividedPower_mul_integralDividedPower_of_g2_short_pair
     {x y z w s : A} (M : S) (hxy : x * y = y * x + 2 • z)
     (hxz : x * z = z * x + 3 • w) (hzy : z * y = y * z + 3 • s)
     (hxw : Commute x w) (hxs : Commute x s) (hys : Commute y s)
-    (hzw : Commute z w) (hzs : Commute z s) (hws : Commute w s)
     (hMx : ∀ n, ∀ a ∈ M, Associative.dividedPower n x • a ∈ M)
     (hMy : ∀ n, ∀ a ∈ M, Associative.dividedPower n y • a ∈ M)
     (hMz : ∀ n, ∀ a ∈ M, Associative.dividedPower n z • a ∈ M)
@@ -69,6 +90,8 @@ theorem integralDividedPower_mul_integralDividedPower_of_g2_short_pair
             integralDividedPower s M p.2.2 (hMs p.2.2) *
             integralDividedPower x M (m - p.1 - 2 * p.2.1 - p.2.2)
               (hMx (m - p.1 - 2 * p.2.1 - p.2.2))) := by
+  let : HasUniqueDiv A := HasUniqueDiv.of_module_rat A
+  obtain ⟨_, hzw, hzs, hws⟩ := Associative.commute_of_g2_short_pair hxy hxz hzy hxw hxs hys
   ext a
   simp only [mul_apply_eq_comp, LinearMap.sum_apply, LinearMap.smul_apply,
     AddSubmonoidClass.coe_finsetSum, AddSubgroupClass.coe_nsmul, coe_integralDividedPower_apply,
@@ -182,14 +205,12 @@ variable {R : Type v} [CommRing R] [Algebra ℤ R]
 attribute [local instance high] Algebra.toModule
 
 /-- The Chevalley exponential relation for `α`, `α + β` in type `G₂`, over any commutative
-parameter ring. Only `x`, `y`, and `z` need explicit nilpotency hypotheses: the central
-commutator relations force nilpotency of `w` and `s`. -/
+parameter ring. If both inputs are nilpotent, all three correction terms are nilpotent.
+Otherwise both sides vanish. -/
 theorem baseChangeExp_mul_baseChangeExp_of_g2_short_pair
     {x y z w s : A} (M : S) (hxy : x * y = y * x + 2 • z)
     (hxz : x * z = z * x + 3 • w) (hzy : z * y = y * z + 3 • s)
     (hxw : Commute x w) (hxs : Commute x s) (hys : Commute y s)
-    (hzw : Commute z w) (hzs : Commute z s) (hws : Commute w s)
-    (hx : IsNilpotent x) (hy : IsNilpotent y) (hz : IsNilpotent z)
     (hMx : ∀ n, ∀ a ∈ M, Associative.dividedPower n x • a ∈ M)
     (hMy : ∀ n, ∀ a ∈ M, Associative.dividedPower n y • a ∈ M)
     (hMz : ∀ n, ∀ a ∈ M, Associative.dividedPower n z • a ∈ M)
@@ -199,27 +220,35 @@ theorem baseChangeExp_mul_baseChangeExp_of_g2_short_pair
       baseChangeExp y M hMy u * baseChangeExp z M hMz (2 * t * u) *
         baseChangeExp w M hMw (3 * t ^ 2 * u) * baseChangeExp s M hMs (3 * t * u ^ 2) *
         baseChangeExp x M hMx t := by
-  -- The proof uses `Associative.dividedPower_mul_dividedPower_of_g2_short_pair`; its finite-sum
-  -- argument follows the long-pair construction in
-  -- `TauCeti.RingTheory.Nilpotent.RootString.G2.Basic`,
-  -- with five factors and the short-pair weights.
-  classical
+  by_cases hx : IsNilpotent x
+  case neg => rw [baseChangeExp_eq_zero_of_not_isNilpotent hx, zero_mul, mul_zero]
+  by_cases hy : IsNilpotent y
+  case neg => simp only [baseChangeExp_eq_zero_of_not_isNilpotent hy, mul_zero, zero_mul]
+  let : HasUniqueDiv A := HasUniqueDiv.of_module_rat A
+  obtain ⟨_, hzw, hzs, _⟩ := Associative.commute_of_g2_short_pair hxy hxz hzy hxw hxs hys
+  obtain ⟨kw, hkw⟩ := Associative.isNilpotent_of_commutator_eq_nsmul (by decide) hxz hxw hzw hx
+  have hyz : y * z = z * y + 3 • (-s) := by rw [hzy, smul_neg, add_neg_cancel_right]
+  have hs : IsNilpotent s := by
+    simpa only [neg_neg] using (Associative.isNilpotent_of_commutator_eq_nsmul
+      (by decide) hyz hys.neg_right hzs.neg_right hy).neg
+  obtain ⟨ks, hks⟩ := hs
   obtain ⟨kx, hkx⟩ := hx
   obtain ⟨ky, hky⟩ := hy
-  obtain ⟨kz, hkz⟩ := hz
-  obtain ⟨kw, hkw⟩ := Associative.isNilpotent_of_commutator_eq_nsmul (by decide)
-    hxz hxw hzw ⟨kx, hkx⟩
-  obtain ⟨ks, hks⟩ := Associative.isNilpotent_of_commutator_eq_nsmul (by decide)
-    hzy hzs hys ⟨kz, hkz⟩
+  let kz := ks * (kx + 1)
+  have hkz : z ^ kz = 0 := by
+    have h : 2 • z * y = y * (2 • z) + 2 • (3 • s) := by
+      rw [smul_mul_assoc, hzy, smul_add, mul_smul_comm]
+    have hs : (2 • (3 • s)) ^ ks = 0 := by rw [smul_pow, smul_pow, hks, smul_zero, smul_zero]
+    have hz := Associative.pow_eq_zero_of_commutator_eq_of_commutator_eq hxy h
+      ((hxs.smul_right 3).smul_right 2) ((hys.smul_right 3).smul_right 2) hkx hs
+    rw [smul_pow] at hz
+    exact (nsmul_eq_zero_iff_right (pow_ne_zero _ (by decide))).mp hz
   let N := kx + ky + kz + 2 * kw + 2 * ks
-  have hxN : x ^ N = 0 := pow_eq_zero_of_le (by omega) hkx
-  have hyN : y ^ N = 0 := pow_eq_zero_of_le (by omega) hky
-  have hzN : z ^ N = 0 := pow_eq_zero_of_le (by omega) hkz
-  have hwN : w ^ N = 0 := pow_eq_zero_of_le (by omega) hkw
-  have hsN : s ^ N = 0 := pow_eq_zero_of_le (by omega) hks
-  rw [baseChangeExp_of_pow_eq_zero x M hMx hxN, baseChangeExp_of_pow_eq_zero y M hMy hyN,
-    baseChangeExp_of_pow_eq_zero z M hMz hzN, baseChangeExp_of_pow_eq_zero w M hMw hwN,
-    baseChangeExp_of_pow_eq_zero s M hMs hsN]
+  rw [baseChangeExp_of_pow_eq_zero x M hMx (pow_eq_zero_of_le (show kx ≤ N by omega) hkx),
+    baseChangeExp_of_pow_eq_zero y M hMy (pow_eq_zero_of_le (show ky ≤ N by omega) hky),
+    baseChangeExp_of_pow_eq_zero z M hMz (pow_eq_zero_of_le (show kz ≤ N by omega) hkz),
+    baseChangeExp_of_pow_eq_zero w M hMw (pow_eq_zero_of_le (show kw ≤ N by omega) hkw),
+    baseChangeExp_of_pow_eq_zero s M hMs (pow_eq_zero_of_le (show ks ≤ N by omega) hks)]
   refine sum_smul_mul_sum_smul_of_g2ShortPair (R := R)
     (fun n => (integralDividedPower x M n (hMx n)).baseChange R)
     (fun n => (integralDividedPower y M n (hMy n)).baseChange R)
@@ -229,7 +258,7 @@ theorem baseChangeExp_mul_baseChangeExp_of_g2_short_pair
   · intro m n
     have h := congrArg (fun f : Module.End ℤ M => (Module.End.baseChangeHom ℤ R M) f)
       (integralDividedPower_mul_integralDividedPower_of_g2_short_pair
-        M hxy hxz hzy hxw hxs hys hzw hzs hws hMx hMy hMz hMw hMs m n)
+        M hxy hxz hzy hxw hxs hys hMx hMy hMz hMw hMs m n)
     simp only [map_mul, map_sum, map_nsmul] at h
     exact h
   · intro a b c d q h
@@ -243,13 +272,13 @@ theorem baseChangeExp_mul_baseChangeExp_of_g2_short_pair
     · simp [baseChange_integralDividedPower_eq_zero_of_le x M (hMx q) hkx hq]
 
 /-- Conjugating the short-pair root subgroup of `y` by that of `x` produces the three
-additional root factors with parameters `2tu`, `3t²u`, and `3tu²`. -/
+additional root factors with parameters `2tu`, `3t²u`, and `3tu²`. Nilpotence of `x` is required
+only when `y` is nilpotent, since otherwise both sides vanish. -/
 theorem baseChangeExp_conj_of_g2_short_pair
     {x y z w s : A} (M : S) (hxy : x * y = y * x + 2 • z)
     (hxz : x * z = z * x + 3 • w) (hzy : z * y = y * z + 3 • s)
     (hxw : Commute x w) (hxs : Commute x s) (hys : Commute y s)
-    (hzw : Commute z w) (hzs : Commute z s) (hws : Commute w s)
-    (hx : IsNilpotent x) (hy : IsNilpotent y) (hz : IsNilpotent z)
+    (hx : IsNilpotent y → IsNilpotent x)
     (hMx : ∀ n, ∀ a ∈ M, Associative.dividedPower n x • a ∈ M)
     (hMy : ∀ n, ∀ a ∈ M, Associative.dividedPower n y • a ∈ M)
     (hMz : ∀ n, ∀ a ∈ M, Associative.dividedPower n z • a ∈ M)
@@ -258,8 +287,11 @@ theorem baseChangeExp_conj_of_g2_short_pair
     baseChangeExp x M hMx t * baseChangeExp y M hMy u * baseChangeExp x M hMx (-t) =
       baseChangeExp y M hMy u * baseChangeExp z M hMz (2 * t * u) *
         baseChangeExp w M hMw (3 * t ^ 2 * u) * baseChangeExp s M hMs (3 * t * u ^ 2) := by
-  rw [baseChangeExp_mul_baseChangeExp_of_g2_short_pair M hxy hxz hzy hxw hxs hys hzw hzs hws
-    hx hy hz hMx hMy hMz hMw hMs t u, mul_assoc, ← baseChangeExp_add x M hMx hx,
+  by_cases hy : IsNilpotent y
+  case neg => simp only [baseChangeExp_eq_zero_of_not_isNilpotent hy, mul_zero, zero_mul]
+  specialize hx hy
+  rw [baseChangeExp_mul_baseChangeExp_of_g2_short_pair M hxy hxz hzy hxw hxs hys
+    hMx hMy hMz hMw hMs t u, mul_assoc, ← baseChangeExp_add x M hMx hx,
     add_neg_cancel, baseChangeExp_zero x M hMx hx, mul_one]
 
 end Exponential

@@ -65,10 +65,6 @@ theorem baseChangeExp_mul_baseChangeExp_of_g2_short_pair_lie (ρ : F) (M : S)
         baseChangeExp (ρ (ι R w)) M hMw ((d : A) * (3 * u ^ 2 * v)) *
         baseChangeExp (ρ (ι R s)) M hMs ((a : A) * (3 * u * v ^ 2)) *
         baseChangeExp (ρ (ι R x)) M hMx u := by
-  by_cases hx : IsNilpotent (ρ (ι R x))
-  case neg => rw [baseChangeExp_eq_zero_of_not_isNilpotent hx, zero_mul, mul_zero]
-  by_cases hy : IsNilpotent (ρ (ι R y))
-  case neg => simp only [baseChangeExp_eq_zero_of_not_isNilpotent hy, mul_zero, zero_mul]
   let E r := ρ (ι R r)
   have hxy' : E x * E y = E y * E x + 2 • (c • E z) := by
     rw [mul_eq_mul_add_zsmul_of_lie_eq ρ hxy, mul_zsmul, ← natCast_zsmul, Nat.cast_ofNat]
@@ -80,35 +76,12 @@ theorem baseChangeExp_mul_baseChangeExp_of_g2_short_pair_lie (ρ : F) (M : S)
   have hxw' := (commute_of_lie_eq_zero ρ hxw).smul_right d
   have hxs' := (commute_of_lie_eq_zero ρ hxs).smul_right a
   have hys' := (commute_of_lie_eq_zero ρ hys).smul_right a
-  -- Cancel 2 and 3 in the rational target, before base change.
-  let : LieRing B := LieRing.ofAssociativeRing
-  let : HasUniqueDiv B := HasUniqueDiv.of_module_rat B
-  have bracket {p q t : B} (h : p * q = q * p + t) : ⁅p, q⁆ = t := by
-    rw [Ring.lie_def, sub_eq_iff_eq_add', h]
-  -- Jacobi gives [E y, 3d • E w] = 0 since E x commutes with a • E s.
-  have hyw : Commute (E y) (d • E w) := by
-    apply commute_iff_lie_eq.mpr
-    apply (nsmul_eq_zero_iff_right (show 3 ≠ 0 by decide)).mp
-    have h := lie_lie (E y) (E x) (c • E z)
-    rw [← lie_skew (E y) (E x), bracket hxy', neg_lie, nsmul_lie, lie_self,
-      bracket hxz', ← lie_skew (E y) (c • E z), bracket hzy', lie_neg,
-      lie_nsmul, lie_nsmul, commute_iff_lie_eq.mp hxs'] at h
-    simpa only [smul_zero, neg_zero, sub_zero] using h.symm
-  -- Commuting with two elements implies commuting with their commutator.
-  have central {p q r t : B} {n : ℕ} (hn : n ≠ 0) (hpq : p * q = q * p + n • r)
-      (hp : Commute p t) (hq : Commute q t) : Commute r t := by
-    rw [commute_iff_lie_eq, ← nsmul_eq_zero_iff_right hn, ← nsmul_lie,
-      ← bracket hpq, lie_lie, commute_iff_lie_eq.mp hp, commute_iff_lie_eq.mp hq,
-      lie_zero, lie_zero, sub_zero]
-  have hzw := central (by decide) hxy' hxw' hyw
-  have hzs := central (by decide) hxy' hxs' hys'
-  have hws := central (by decide) hxz' hxs' hzs
   have hMcz := fun n => Associative.dividedPower_zsmul_smul_mem c _ M (hMz n)
   have hMdw := fun n => Associative.dividedPower_zsmul_smul_mem d _ M (hMw n)
   have hMas := fun n => Associative.dividedPower_zsmul_smul_mem a _ M (hMs n)
   rw [← baseChangeExp_zsmul c M hMz hMcz hz,
     ← baseChangeExp_zsmul d M hMw hMdw hw, ← baseChangeExp_zsmul a M hMs hMas hs]
   exact baseChangeExp_mul_baseChangeExp_of_g2_short_pair M hxy' hxz' hzy' hxw' hxs' hys'
-    hzw hzs hws hx hy (hz.smul c) hMx hMy hMcz hMdw hMas u v
+    hMx hMy hMcz hMdw hMas u v
 
 end TauCeti.UniversalEnvelopingAlgebra

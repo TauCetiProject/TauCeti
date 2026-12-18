@@ -23,7 +23,7 @@ Integer translation needs only a nonassociative ring; the other results use asso
 
 Over a semiring the hypothesis is written as a relation, `x * y = y * x + z`, since there is no
 subtraction to form a commutator with: the power identities need only that `z` commutes with the
-element being powered, and the nilpotency results additionally need a `ℚ`-algebra structure, to
+element being powered, and the central commutator nilpotency results use a `ℚ`-algebra structure to
 divide by the multiplicity a power releases. Over a ring the same `z` is the commutator
 `x * y - y * x`, which is the form the integer-eigenvector results take.
 
@@ -57,6 +57,10 @@ Lie bracket `⁅A, B⁆ = A * B - B * A` of the ring.
   arguments is nilpotent as soon as one of them is.
 * `TauCeti.Associative.isNilpotent_of_commutator_eq_nsmul`: the same conclusion when the
   commutator is a nonzero natural multiple of the element.
+* `TauCeti.Associative.pow_eq_zero_of_commutator_eq_of_commutator_eq`: a nilpotency bound
+  when the second commutator is central and nilpotent.
+* `Commute.of_commutator_eq_nsmul`: commutation with a nonzero natural divisor of a commutator.
+* `Commute.of_commutator_eq_nsmul_of_commute_lie`: the corresponding Jacobi criterion.
 * `Commute.of_commutator_eq_of_commutator_eq_smul_left`: commutation with the second
   correction term, deduced from commutation with the first.
 * `Commute.of_commutator_eq_of_commutator_eq_smul`: commutation of the two successive
@@ -73,7 +77,42 @@ Lie bracket `⁅A, B⁆ = A * B - B * A` of the ring.
 
 public section
 
+/-- A commutator relation written additively identifies the Lie bracket of the two factors. -/
+theorem TauCeti.lie_eq_iff_mul_eq_mul_add {A : Type*} [NonUnitalNonAssocRing A] {p q r : A} :
+    ⁅p, q⁆ = r ↔ p * q = q * p + r := by
+  rw [Ring.lie_def, sub_eq_iff_eq_add']
+
 namespace Commute
+
+/-- In an additively torsion-free distributive ring, a nonzero natural multiple of an element
+has the same centralizer as that element. -/
+theorem of_nsmul_left {A : Type*} [NonUnitalNonAssocSemiring A] [IsAddTorsionFree A]
+    {r t : A} {n : ℕ} (h : Commute (n • r) t) (hn : n ≠ 0) : Commute r t := by
+  apply ((AddCommute.all _ _).nsmul_right_inj hn).mp
+  exact (map_nsmul (AddMonoidHom.mulRight t) n r).symm.trans
+    (h.eq.trans (map_nsmul (AddMonoidHom.mulLeft t) n r))
+
+/-- An element commuting with both factors of a commutator commutes with any nonzero
+natural divisor of the commutator in an additively torsion-free ring. -/
+theorem of_commutator_eq_nsmul {A : Type*} [NonUnitalSemiring A] [IsCancelAdd A]
+    [IsAddTorsionFree A] {p q r t : A} {n : ℕ} (hp : Commute p t) (hq : Commute q t)
+    (hpq : p * q = q * p + n • r) (hn : n ≠ 0) : Commute r t := by
+  have h := (hp.mul_left hq).eq
+  rw [hpq, add_mul, mul_add, (hq.mul_left hp).eq] at h
+  exact of_nsmul_left (add_left_cancel h) hn
+
+/-- If the two other terms in Jacobi vanish, an element commutes with a commutator,
+even after dividing it by a nonzero natural number in an additively torsion-free ring. -/
+theorem of_commutator_eq_nsmul_of_commute_lie {A : Type*} [NonUnitalRing A]
+    [IsAddTorsionFree A] {p q r t : A} {n : ℕ} (hp : Commute p ⁅q, t⁆) (hq : Commute q ⁅p, t⁆)
+    (hpq : p * q = q * p + n • r) (hn : n ≠ 0) : Commute r t := by
+  have jacobi : ⁅⁅p, q⁆, t⁆ = ⁅p, ⁅q, t⁆⁆ - ⁅q, ⁅p, t⁆⁆ := by
+    simp only [Ring.lie_def, mul_sub, sub_mul, mul_assoc]
+    abel
+  have h : Commute (n • r) t := by
+    rw [commute_iff_lie_eq, ← TauCeti.lie_eq_iff_mul_eq_mul_add.mpr hpq, jacobi]
+    simp only [commute_iff_lie_eq.mp hp, commute_iff_lie_eq.mp hq, sub_zero]
+  exact h.of_nsmul_left hn
 
 /-- If `z` is the commutator of `x` and `y`, `y` commutes with `z`, and the commutator
 of `x` and `z` is a unit scalar multiple of `w`, then `y` commutes with `w`. -/
@@ -83,10 +122,8 @@ theorem of_commutator_eq_of_commutator_eq_smul_left
     (hc : IsUnit c) : Commute y w := by
   let : Ring A := Algebra.semiringToRing R
   let : LieRing A := LieRing.ofAssociativeRing
-  have hxy' : ⁅x, y⁆ = z := by
-    simpa only [Ring.lie_def, add_sub_cancel_left] using congrArg (fun a => a - y * x) hxy
-  have hxz' : ⁅x, z⁆ = c • w := by
-    simpa only [Ring.lie_def, add_sub_cancel_left] using congrArg (fun a => a - z * x) hxz
+  have hxy' : ⁅x, y⁆ = z := TauCeti.lie_eq_iff_mul_eq_mul_add.mpr hxy
+  have hxz' : ⁅x, z⁆ = c • w := TauCeti.lie_eq_iff_mul_eq_mul_add.mpr hxz
   have h : c • ⁅y, w⁆ = 0 := by
     simpa [hxy', hxz', commute_iff_lie_eq.mp hyz] using (lie_lie x y z).symm
   exact commute_iff_lie_eq.mpr (hc.smul_eq_zero.mp h)
@@ -100,8 +137,7 @@ theorem of_commutator_eq_of_commutator_eq_smul
   -- The scalar ring supplies subtraction even when `A` is presented as a semiring.
   let : Ring A := Algebra.semiringToRing R
   let : LieRing A := LieRing.ofAssociativeRing
-  have hxy' : ⁅x, y⁆ = z := by
-    simpa only [Ring.lie_def, add_sub_cancel_left] using congrArg (fun a => a - y * x) hxy
+  have hxy' : ⁅x, y⁆ = z := TauCeti.lie_eq_iff_mul_eq_mul_add.mpr hxy
   have hyw := hyz.of_commutator_eq_of_commutator_eq_smul_left hxy hxz hc
   rw [commute_iff_lie_eq, ← hxy', lie_lie]
   simp [commute_iff_lie_eq.mp hyw, commute_iff_lie_eq.mp hxw]
@@ -270,6 +306,90 @@ theorem isNilpotent_of_commutator_eq_nsmul {n : ℕ} (hn : n ≠ 0)
   simpa only [← Nat.cast_smul_eq_nsmul ℚ, inv_smul_smul₀ hnQ] using hnil
 
 end CentralCommutator
+
+section IteratedCommutator
+
+variable {A : Type*} [Ring A] [IsAddTorsionFree A] {x y z s b : A}
+
+/-- Suppose `[x,y] = z` and `[z,y] = s`, with `s` commuting with `x` and `y`.
+On a factor `b` commuting with `y` and annihilated by `s`, every power of `x` annihilating
+`b` gives the same power of `z` annihilating `b`. -/
+theorem pow_mul_eq_zero_of_commutator_eq_of_commutator_eq
+    (hxy : x * y = y * x + z) (hzy : z * y = y * z + s)
+    (hxs : Commute x s) (hys : Commute y s) (hyb : Commute y b)
+    (hs : s * b = 0) {k : ℕ} (hk : x ^ k * b = 0) :
+    z ^ k * b = 0 := by
+  -- Iterating the right commutator differentiates the product x ^ k * b.
+  let D := AddMonoidHom.mulRight y - AddMonoidHom.mulLeft y
+  have prod (a c : A) : D (a * c) = a * D c + D a * c := by
+    simp only [D, AddMonoidHom.sub_apply, AddMonoidHom.mulRight_apply,
+      AddMonoidHom.coe_mulLeft, mul_sub, sub_mul, mul_assoc]
+    abel
+  have dx : D x = z := sub_eq_iff_eq_add'.mpr hxy
+  have dz : D z = s := sub_eq_iff_eq_add'.mpr hzy
+  have db : D b = 0 := sub_eq_zero.mpr hyb.symm.eq
+  have ds : D s = 0 := sub_eq_zero.mpr hys.symm.eq
+  have kill {a : A} (ha : s * a = 0) (m : ℕ) : s * D^[m] a = 0 := by
+    induction m with
+    | zero => exact ha
+    | succ m ih =>
+      simpa only [Function.iterate_succ_apply', prod, ds, zero_mul, add_zero, map_zero]
+        using congrArg D ih
+  -- Once s kills a, only the first derivative of the left factor contributes.
+  have step {a : A} (ha : s * a = 0) (m : ℕ) :
+      D^[m + 1] (x * a) = x * D^[m + 1] a + (m + 1) • (z * D^[m] a) := by
+    induction m with
+    | zero => simp [prod, dx]
+    | succ m ih =>
+      rw [Function.iterate_succ_apply', ih, Function.iterate_succ_apply' D (m + 1)]
+      simp only [map_add, map_nsmul, prod, dx, dz, kill ha, add_zero]
+      rw [← Function.iterate_succ_apply' D m, succ_nsmul _ (m + 1)]
+      abel
+  have top (n : ℕ) : D^[n] (x ^ n * b) = n.factorial • (z ^ n * b) ∧
+      D^[n + 1] (x ^ n * b) = 0 := by
+    induction n with
+    | zero => simp [db]
+    | succ n ih =>
+      have h : s * (x ^ n * b) = 0 := by rw [(hxs.symm.pow_right _).left_comm, hs, mul_zero]
+      rw [pow_succ', mul_assoc, step h n, step h (n + 1), Function.iterate_succ_apply' D (n + 1)]
+      simp only [ih.1, ih.2, map_zero, mul_zero, zero_add, smul_zero, Nat.factorial_succ,
+        mul_smul, mul_smul_comm, pow_succ', mul_assoc, and_self]
+  apply (nsmul_eq_zero_iff_right (Nat.factorial_ne_zero k)).mp
+  simpa only [hk, iterate_map_zero] using (top k).1.symm
+
+/-- If `[x,y] = z` and `[z,y] = s` with `s` commuting with `x` and `y`, nilpotency bounds
+`k` for `x` and `i` for `s` give the bound `i * (k + 1)` for `z`. -/
+theorem pow_eq_zero_of_commutator_eq_of_commutator_eq
+    (hxy : x * y = y * x + z) (hzy : z * y = y * z + s)
+    (hxs : Commute x s) (hys : Commute y s)
+    {k i : ℕ} (hk : x ^ k = 0) (hi : s ^ i = 0) : z ^ (i * (k + 1)) = 0 := by
+  have hzs : Commute z s :=
+    hxs.of_commutator_eq_nsmul hys (by simpa using hxy : x * y = y * x + 1 • z) one_ne_zero
+  have aux (j : ℕ) {b : A} (hyb : Commute y b) (hs : s ^ j * b = 0) :
+      z ^ (j * (k + 1)) * b = 0 := by
+    induction j generalizing b with
+    | zero => simp [show b = 0 by simpa using hs]
+    | succ j ih =>
+      -- The induction hypothesis makes z ^ (n + 1) * b commute with y and kills
+      -- its product with s. The preceding lemma then removes k more copies of z.
+      let n := j * (k + 1)
+      have hsb : z ^ n * (s * b) = 0 :=
+        ih (hys.mul_right hyb) (by rw [← mul_assoc, ← pow_succ, hs])
+      have hy : Commute y (z ^ (n + 1) * b) := by
+        apply Commute.symm
+        simp only [Commute, SemiconjBy, ← mul_assoc, ← hyb.right_comm,
+          pow_mul_eq_mul_pow_add_nsmul_of_commutator_eq hzy hzs, Nat.add_sub_cancel,
+          add_mul, smul_mul_assoc, mul_assoc (z ^ n) s, hsb, smul_zero, add_zero]
+      have h : s * (z ^ (n + 1) * b) = 0 := by
+        rw [(hzs.symm.pow_right _).left_comm, pow_succ', mul_assoc, hsb, mul_zero]
+      rw [show j.succ * (k + 1) = k + (n + 1) by
+        rw [Nat.succ_mul]
+        omega, pow_add, mul_assoc]
+      exact pow_mul_eq_zero_of_commutator_eq_of_commutator_eq hxy hzy hxs hys hy h
+        (by rw [hk, zero_mul])
+  simpa using aux i (Commute.one_right _) (by rw [hi, zero_mul])
+
+end IteratedCommutator
 
 end Associative
 
