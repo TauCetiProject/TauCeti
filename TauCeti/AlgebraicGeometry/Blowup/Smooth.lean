@@ -100,6 +100,19 @@ end AlgebraicGeometry.Scheme.IdealSheafData
 
 namespace AlgebraicGeometry.Scheme.Hom
 
+/-- Away from the center, `Bl_I X ⟶ S` is smooth of the same relative dimension as `f`. -/
+private theorem smoothOfRelativeDimension_ι_preimage_compl_support_blowupToBase_comp
+    {X S : Scheme.{u}} (f : X ⟶ S) {n : ℕ} [SmoothOfRelativeDimension n f]
+    (I : X.IdealSheafData) :
+    SmoothOfRelativeDimension n
+      (Scheme.Opens.ι (I.blowupToBase ⁻¹ᵁ I.support.compl) ≫ I.blowupToBase ≫ f) := by
+  let U : X.Opens := I.support.compl
+  rw [← morphismRestrict_ι_assoc]
+  have : SmoothOfRelativeDimension n (U.ι ≫ f) :=
+    IsZariskiLocalAtSource.comp ‹SmoothOfRelativeDimension n f› U.ι
+  simpa only [Nat.zero_add] using
+    (inferInstance : SmoothOfRelativeDimension (0 + n) ((I.blowupToBase ∣_ U) ≫ U.ι ≫ f))
+
 /-- **Smoothness of a blowup along a smooth regular center.** Let `f : X ⟶ S` be smooth of
 relative dimension `n` with locally Noetherian base `S`. If `I` is a locally regular ideal sheaf of
 codimension `c` whose closed subscheme is smooth of relative dimension `m` over `S` with
@@ -119,12 +132,8 @@ theorem smoothOfRelativeDimension_blowupToBase_comp
       rw [htop, ← Scheme.topIso_hom]
       infer_instance
     rw [← MorphismProperty.cancel_left_of_respectsIso (P := @SmoothOfRelativeDimension n)
-      (Scheme.Opens.ι (π ⁻¹ᵁ U)), ← morphismRestrict_ι_assoc]
-    have : Smooth f := SmoothOfRelativeDimension.smooth n f
-    have : SmoothOfRelativeDimension n (U.ι ≫ f) :=
-      IsZariskiLocalAtSource.comp ‹SmoothOfRelativeDimension n f› U.ι
-    simpa only [Nat.zero_add] using
-      (inferInstance : SmoothOfRelativeDimension (0 + n) ((π ∣_ U) ≫ U.ι ≫ f))
+      (Scheme.Opens.ι (π ⁻¹ᵁ U))]
+    exact smoothOfRelativeDimension_ι_preimage_compl_support_blowupToBase_comp f I
   | succ c' =>
     subst hc
     let E := I.comap π
@@ -140,12 +149,9 @@ theorem smoothOfRelativeDimension_blowupToBase_comp
     have hU : E.support.compl = π ⁻¹ᵁ U := I.compl_support_comap π
     have : SmoothOfRelativeDimension (c' + m + 1)
         (Scheme.Opens.ι E.support.compl ≫ π ≫ f) := by
-      rw [hU, ← morphismRestrict_ι_assoc]
-      have : SmoothOfRelativeDimension (m + (c' + 1)) (U.ι ≫ f) :=
-        IsZariskiLocalAtSource.comp ‹SmoothOfRelativeDimension (m + (c' + 1)) f› U.ι
-      have hs : SmoothOfRelativeDimension (0 + (m + (c' + 1))) ((π ∣_ U) ≫ U.ι ≫ f) :=
-        inferInstance
-      simpa only [Nat.zero_add, Nat.add_comm c' m, Nat.add_assoc] using hs
+      rw [hU]
+      simpa only [Nat.add_comm c' m, Nat.add_assoc] using
+        smoothOfRelativeDimension_ι_preimage_compl_support_blowupToBase_comp f I
     have : Smooth (E.subschemeι ≫ π ≫ f) := SmoothOfRelativeDimension.smooth (c' + m) _
     have hE : E.IsRelativeEffectiveCartier (π ≫ f) :=
       (IdealSheafData.isRelativeEffectiveCartier_iff E (π ≫ f)).mpr

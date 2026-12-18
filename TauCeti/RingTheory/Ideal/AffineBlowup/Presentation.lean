@@ -113,7 +113,8 @@ theorem coe_mvPolynomialQuotEquivAffineBlowup_mk
     (hag : IsWeaklyRegular R (a :: List.ofFn g)) (f : MvPolynomial (Fin m) R) :
     (mvPolynomialQuotEquivAffineBlowup S hag (Ideal.Quotient.mk _ f) : S) =
       aeval (fun i ↦ (divBy (g i) a : S)) f := by
-  exact toLocalizationMv_mk S f
+  rw [mvPolynomialQuotEquivAffineBlowup, AlgEquiv.trans_apply, Subalgebra.equivOfEq_apply,
+    AlgEquiv.ofInjective_apply, toLocalizationMv_mk]
 
 /-- The chart isomorphism sends the class of `Xᵢ` to the chart element `gᵢ/a`. -/
 @[simp]

@@ -62,16 +62,15 @@ private theorem ker_succQuotMap (a b : R) (m : ℕ) :
       simp only [succQuotMap, RingHom.coe_coe, AlgHom.coe_comp, AlgEquiv.coe_toAlgHom,
         Function.comp_apply, mapAlgHom_apply, AdjoinRoot.mkₐ_toRingHom, RingHom.comp_apply,
         RingEquiv.toRingHom_eq_coe, AlgEquiv.coe_toRingEquiv, e, p₀]
-  rw [hcomp, ← RingHom.comap_ker, MvPolynomial.ker_map, AdjoinRoot.ker_mk, map_span,
-    Set.image_singleton,
-    RingEquiv.toRingHom_eq_coe, ← RingEquiv.symm_symm e.toRingEquiv, comap_symm,
-    map_span, Set.image_singleton]
-  have heq : (e.toRingEquiv.symm : _ →+* _) (C (σ := Fin m) p₀) =
-      C a * X (0 : Fin (m + 1)) - C b := by
-    apply e.toRingEquiv.injective
-    rw [RingHom.coe_coe, RingEquiv.apply_symm_apply, AlgEquiv.coe_toRingEquiv]
-    simp [e, p₀]
-  rw [heq]
+  -- `e` sends `C a * X 0 - C b` to the constant polynomial `C p₀`.
+  have heq : e.toRingEquiv.symm (C (σ := Fin m) p₀) = C a * X (0 : Fin (m + 1)) - C b :=
+    e.toRingEquiv.symm_apply_eq.mpr (by simp [e, p₀])
+  have hker : RingHom.ker (MvPolynomial.map (σ := Fin m) (AdjoinRoot.mk p₀)) = span {C p₀} := by
+    rw [MvPolynomial.ker_map, AdjoinRoot.ker_mk, map_span, Set.image_singleton]
+  -- The kernel of the composite is the preimage of `(C p₀)` under `e`, i.e. its image under
+  -- `e.symm`.
+  rw [hcomp, ← RingHom.comap_ker, hker, RingEquiv.toRingHom_eq_coe, ← map_symm]
+  simp only [map_span, Set.image_singleton, RingHom.coe_coe, heq]
 
 private theorem succQuotMap_apply_C_mul_X_sub_C_zero (a b : R) (m : ℕ) :
     succQuotMap a b m (C a * X 0 - C b) = 0 := by

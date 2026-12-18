@@ -166,7 +166,8 @@ private theorem flat_stalkMap_subschemeι_of_relativeCartier {X S : Scheme.{u}}
   let eR : (A ⧸ Ideal.span {a}) ≃ₐ[R] B := .ofCommutes e fun r ↦ by
     rw [IsScalarTower.algebraMap_apply R A, Ideal.Quotient.algebraMap_eq,
       RingEquiv.trans_apply, Ideal.quotEquivOfEq_mk, I.stalkQuotientStalkIdealEquiv_mk]
-    rfl
+    rw [RingHom.algebraMap_toAlgebra (ψ.comp φ), RingHom.algebraMap_toAlgebra φ,
+      RingHom.comp_apply]
   have : Module.Flat R (A ⧸ Ideal.span {a}) := .of_linearEquiv eR.toLinearEquiv
   have : Module.Flat R (QuotSMulTop a A) :=
     .of_linearEquiv ((QuotSMulTop.equivQuotSpanSingleton a).restrictScalars R)
