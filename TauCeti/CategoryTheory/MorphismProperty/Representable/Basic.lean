@@ -125,7 +125,8 @@ theorem map_diag_snd_comp_eq (hu : G ≫ prod.fst = F.map u ≫ a)
 include hX in
 /-- If the diagonal `X ⟶ X ⨯ X` is relatively representable, so is the relative diagonal
 `X ⟶ X ×_Y X` of every morphism `g : X ⟶ Y`: it is the base change of the diagonal of `X` along
-the monomorphism `X ×_Y X ⟶ X ⨯ X`. -/
+the monomorphism `X ×_Y X ⟶ X ⨯ X`. Adapted from David Roe's
+[Tau Ceti PR #48078](https://github.com/TauCetiProject/TauCeti/pull/48078). -/
 theorem pullback_diagonal {Y : D} (g : X ⟶ Y) [HasPullback g g] :
     F.relativelyRepresentable (pullback.diagonal g) :=
   MorphismProperty.of_isPullback (IsPullback.of_horiz_isIso_mono (fst := 𝟙 X)

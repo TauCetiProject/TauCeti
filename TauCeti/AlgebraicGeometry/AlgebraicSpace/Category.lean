@@ -130,7 +130,8 @@ lemma homFromSchemeEquiv_postcomp (X : Scheme.{u}) {F G : AlgSpace.{u}}
 
 /-- The embedding of schemes into algebraic spaces preserves limits: its composite with the
 fully faithful inclusion into presheaves is the Yoneda embedding. In particular a fibre product
-of schemes is a fibre product of algebraic spaces. -/
+of schemes is a fibre product of algebraic spaces. Adapted from David Roe's
+[Tau Ceti PR #48078](https://github.com/TauCetiProject/TauCeti/pull/48078). -/
 instance : PreservesLimitsOfSize.{w, w'} ofScheme.{u} :=
   have : PreservesLimitsOfSize.{w, w'} (ofScheme.{u} ⋙ toPresheaf) :=
     preservesLimits_of_natIso ofSchemeCompToPresheafIso.symm

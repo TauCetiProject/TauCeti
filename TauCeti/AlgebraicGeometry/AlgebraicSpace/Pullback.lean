@@ -59,6 +59,16 @@ The three conditions of `Spaces.IsAlgebraicSpace` are checked separately.
 
 * [Stacks Project, Lemma 65.7.1](https://stacks.math.columbia.edu/tag/02X0)
 * [Stacks Project, Lemma 65.7.3](https://stacks.math.columbia.edu/tag/02X2)
+
+## Attribution
+
+The proofs of `RepresentableDiagonal.pullback`, `EtaleAtlas.pullback_lift` and
+`isAlgebraicSpace_pullback` are adapted from David Roe's
+[Tau Ceti PR #48078](https://github.com/TauCetiProject/TauCeti/pull/48078) (branch
+`roadmap/isalgebraicspace-pullback-gqm-fix1` of `roed-math/TauCeti`). The finite-limit instances
+are adapted from Moritz Firsching's
+[Tau Ceti PR #42682](https://github.com/TauCetiProject/TauCeti/pull/42682) (branch
+`roadmap/isalgebraicspace-pullback-worker-60` of `mo271/TauCeti`).
 -/
 
 public section
