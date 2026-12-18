@@ -13,15 +13,15 @@ public import Mathlib.RepresentationTheory.Basic
 /-!
 # Coordinates for a chosen bijective principal map
 
-The principal map is a strong, explicit input on the actual function space. Its
-coefficients are those of the meromorphic periodic gauges in the chosen cusp
+The principal map is a strong, explicit input on the chosen function space. Its
+coefficients are those of the meromorphic gauges in the chosen cusp
 basis; no assertion of its existence for an arbitrary representation is made.
 Natural index `n` here denotes the nonpositive Laurent exponent `-n`, including
 the constant term. The cusp exponents may be nonreal.
 
 The coefficient-zero preimages give the normalized sections used in the
 polynomial reconstruction. Equality obtained through the chosen map is equality
-in the original function subspace, not just equality of a finite prefix.
+in the original function subspace.
 
 ## References
 
@@ -170,8 +170,7 @@ private theorem weakFunctionProperties_smul
       exact UpperHalfPlane.meromorphicAt_cuspFunction_mul
         (UpperHalfPlane.meromorphicAt_cuspFunction_const c) (hF.2.2.2 i)
 
-/-- The full actual weak vector-valued function space in a chosen cusp gauge.
-No finite family is substituted for the holomorphic, covariant function space. -/
+/-- The full weak vector-valued function space in a chosen cusp gauge. -/
 def weakFunctionSpace
     (ρ : Representation ℂ SL(2, ℤ) (Fin d → ℂ)) (k : ℤ)
     (B : (Fin d → ℂ) ≃ₗ[ℂ] (Fin d → ℂ)) (exponents : Fin d → ℂ) :
@@ -223,8 +222,9 @@ theorem weakFunctionSpace_j_mul
     exact UpperHalfPlane.meromorphicAt_cuspFunction_mul
       TauCeti.ModularForm.meromorphicAt_cuspFunction_j (hF.2.2.2 i)
 
-/-- Multiplication by the actual modular invariant as a complex-linear map.
-The preservation input is proved above for the full actual weak function space. -/
+/-- Multiplication by the modular invariant `j` as a complex-linear map on `W`.
+The hypothesis `hJ` says that `W` is closed under this multiplication;
+`weakFunctionSpace_j_mul` supplies it for `weakFunctionSpace`. -/
 @[expose]
 def jLinearMap (W : Submodule ℂ (ℍ → Fin d → ℂ))
     (hJ : ∀ F : W, (fun τ ↦ TauCeti.ModularForm.j τ • (F : ℍ → Fin d → ℂ) τ) ∈ W) :
@@ -248,8 +248,7 @@ theorem jLinearMap_apply (W : Submodule ℂ (ℍ → Fin d → ℂ))
       TauCeti.ModularForm.j τ • (F : ℍ → Fin d → ℂ) τ := rfl
 
 /-- A chosen bijective principal map, bound to native Laurent coefficients of
-the actual meromorphic gauged functions. The subspace and its cusp data are
-supplied; bijectivity is not inferred from a finite family's coefficient matrix. -/
+the meromorphic gauged functions. The subspace and its cusp data are supplied. -/
 structure PrincipalCoordinates (W : Submodule ℂ (ℍ → Fin d → ℂ))
     (B : (Fin d → ℂ) ≃ₗ[ℂ] (Fin d → ℂ)) (exponents : Fin d → ℂ) where
   /-- The chosen complex-linear equivalence to finitely supported principal data. -/
@@ -320,8 +319,8 @@ theorem basisSection_coeff_zero (P : PrincipalCoordinates W B exponents) :
   ext i j
   simpa [Matrix.one_apply] using P.basisSection_coeff j i 0
 
-/-- The normalized sections have actual analytic gauged cusp germs: all of their
-negative native Laurent coefficients vanish, not just a finite prefix. -/
+/-- The normalized sections have analytic gauged cusp germs: all of their
+negative native Laurent coefficients vanish. -/
 theorem constantSection_analyticAt (P : PrincipalCoordinates W B exponents)
     (v : Fin d → ℂ) (i : Fin d) :
     AnalyticAt ℂ (_root_.UpperHalfPlane.cuspFunction 1
@@ -336,8 +335,7 @@ theorem constantSection_analyticAt (P : PrincipalCoordinates W B exponents)
   rw [← heq, P.constantSection_coeff]
   simp [hne]
 
-/-- For a periodic actual gauge, the normalized section tends to the prescribed
-value at the cusp. This is a limit of the function, not just a coefficient identity. -/
+/-- For a periodic gauge, the normalized section tends to the prescribed value at the cusp. -/
 theorem constantSection_tendsto (P : PrincipalCoordinates W B exponents)
     (v : Fin d → ℂ) (i : Fin d)
     (hper : Function.Periodic
@@ -601,7 +599,7 @@ theorem polynomialReconstruction_reconstructionData (P : PrincipalCoordinates W 
     rw [reconstructionData, map_add, P.polynomialReconstruction_single,
       ih _ (P.cancellation_bounded hJ N F hF), sub_add_cancel]
 
-/-- The highest nonzero vector coefficient cannot vanish under reconstruction. -/
+/-- Polynomial reconstruction is injective. -/
 theorem polynomialReconstruction_injective (P : PrincipalCoordinates W B exponents)
     (hJ : ∀ F : W, (fun τ ↦ TauCeti.ModularForm.j τ • (F : ℍ → Fin d → ℂ) τ) ∈ W) :
     Function.Injective (P.polynomialReconstruction hJ) := by
@@ -633,7 +631,7 @@ theorem polynomialReconstruction_injective (P : PrincipalCoordinates W B exponen
   have hz : (p - q) N = 0 := by simpa [hvalue] using htop.symm
   exact (Finsupp.mem_support_iff.mp (Finset.max'_mem _ hsupport)) hz
 
-/-- Every actual weak form is reconstructed by the finite cancellation algorithm. -/
+/-- Every element of `W` is reconstructed by the finite cancellation algorithm. -/
 theorem polynomialReconstruction_surjective (P : PrincipalCoordinates W B exponents)
     (hJ : ∀ F : W, (fun τ ↦ TauCeti.ModularForm.j τ • (F : ℍ → Fin d → ℂ) τ) ∈ W) :
     Function.Surjective (P.polynomialReconstruction hJ) := by
@@ -641,8 +639,7 @@ theorem polynomialReconstruction_surjective (P : PrincipalCoordinates W B expone
   obtain ⟨N, hN⟩ := Finsupp.exists_bound (P.equiv F)
   exact ⟨P.reconstructionData hJ N F, P.polynomialReconstruction_reconstructionData hJ N F hN⟩
 
-/-- The finite vector-polynomial reconstruction is a full complex-linear
-equivalence with the original actual weak-function space. -/
+/-- The finite vector-polynomial reconstruction is a complex-linear equivalence with `W`. -/
 @[expose]
 def polynomialReconstructionEquiv (P : PrincipalCoordinates W B exponents)
     (hJ : ∀ F : W, (fun τ ↦ TauCeti.ModularForm.j τ • (F : ℍ → Fin d → ℂ) τ) ∈ W) :
@@ -657,9 +654,8 @@ theorem polynomialReconstructionEquiv_apply (P : PrincipalCoordinates W B expone
     (p : ℕ →₀ (Fin d → ℂ)) :
     P.polynomialReconstructionEquiv hJ p = P.polynomialReconstruction hJ p := rfl
 
-/-- A finite degree cutoff is equivalent to the actual native principal cutoff.
-This is an equivalence for the reconstructed global function, not a test on a
-selected finite family. -/
+/-- A finite degree cutoff is equivalent to the native principal cutoff of the reconstructed
+element of `W`. -/
 theorem polynomialReconstruction_bounded_iff (P : PrincipalCoordinates W B exponents)
     (hJ : ∀ F : W, (fun τ ↦ TauCeti.ModularForm.j τ • (F : ℍ → Fin d → ℂ) τ) ∈ W)
     (p : ℕ →₀ (Fin d → ℂ)) (N : ℕ) :
@@ -675,7 +671,7 @@ theorem polynomialReconstruction_bounded_iff (P : PrincipalCoordinates W B expon
   · intro hp n hn
     exact P.polynomialReconstruction_bounded hJ p N hp n hn
 
-/-- Each actual weak form has one and only one vector polynomial reconstruction. -/
+/-- Every element of `W` has a unique vector-polynomial reconstruction. -/
 theorem existsUnique_polynomialReconstruction (P : PrincipalCoordinates W B exponents)
     (hJ : ∀ F : W, (fun τ ↦ TauCeti.ModularForm.j τ • (F : ℍ → Fin d → ℂ) τ) ∈ W)
     (F : W) : ∃! p : ℕ →₀ (Fin d → ℂ), P.polynomialReconstruction hJ p = F := by
@@ -740,8 +736,7 @@ theorem eq_constantSection_of_principal_bound_zero (P : PrincipalCoordinates W B
   · rw [hF n (Nat.pos_of_ne_zero hn)]
     simp [hn]
 
-/-- The one-pole algorithm explicitly subtracts the constant principal vector
-of the actual `j` section; its correction is computed, not assumed to be zero. -/
+/-- The one-pole algorithm subtracts the constant principal vector of the `j` section. -/
 theorem reconstructionData_one (P : PrincipalCoordinates W B exponents)
     (hJ : ∀ F : W, (fun τ ↦ TauCeti.ModularForm.j τ • (F : ℍ → Fin d → ℂ) τ) ∈ W)
     (F : W) :

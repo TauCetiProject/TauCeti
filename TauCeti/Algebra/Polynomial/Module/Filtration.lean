@@ -38,6 +38,7 @@ def boundedLinearEquiv (N : ℕ) :
     boundedSubmodule R N V ≃ₗ[R] (Fin (N + 1) → V) :=
   boundedCoeffLinearEquiv N ≪≫ₗ Finsupp.boundedLinearEquiv N
 
+/-- Membership in the bounded stage means that every coefficient above `N` vanishes. -/
 theorem mem_boundedSubmodule_iff (N : ℕ) (p : PolynomialModule R V) :
     p ∈ boundedSubmodule R N V ↔ ∀ n, N < n → p.coeff n = 0 := by
   exact Finsupp.mem_boundedSubmodule_iff (R := R) (V := V) N p.coeff
@@ -81,12 +82,14 @@ noncomputable instance boundedSubmoduleFinite (N : ℕ) [Module.Finite R V] :
   Module.Finite.of_surjective (boundedLinearEquiv N).symm.toLinearMap
     (boundedLinearEquiv N).symm.surjective
 
+/-- The bounded stage has rank `finrank V * (N + 1)`. -/
 theorem finrank_boundedSubmodule {K : Type*} [Field K] {V : Type*}
     [AddCommGroup V] [Module K V] [Module.Finite K V] (N : ℕ) :
     Module.finrank K (boundedSubmodule K N V) = Module.finrank K V * (N + 1) := by
   rw [LinearEquiv.finrank_eq (boundedLinearEquiv N), Module.finrank_pi_fintype]
   simp [Nat.mul_comm]
 
+/-- The bounded stage is `⊥` when the coefficient module is subsingleton. -/
 theorem boundedSubmodule_eq_bot_of_subsingleton [Subsingleton V] (N : ℕ) :
     boundedSubmodule R N V = ⊥ := by
   ext p

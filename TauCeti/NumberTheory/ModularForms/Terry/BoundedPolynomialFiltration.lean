@@ -11,9 +11,8 @@ public import Mathlib.Basic.Complex.Basic
 /-!
 # Vector-valued bounded polynomial endpoints
 
-The reusable bounded Finsupp and polynomial-module filtration lives in the
-linear-algebra and polynomial hierarchies. This file records the endpoint
-dimension and zero-coordinate consequences used by modular forms.
+This file computes the dimension `d * (N + 1)` of bounded polynomial modules with
+`d`-component complex coefficients and shows that the zero-coordinate case is `⊥`.
 -/
 
 public noncomputable section
