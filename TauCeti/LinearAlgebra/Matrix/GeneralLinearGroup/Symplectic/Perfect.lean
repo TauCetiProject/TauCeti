@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.Diagonal.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.EuclideanGeneration
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Symplectic.ChevalleyRelations
+import TauCeti.Algebra.Ring.Card
 
 /-!
 # Perfectness of the standard symplectic group
@@ -149,11 +150,8 @@ theorem commutator_eq_top {a : K} (ha : a ≠ 0) (hasq : a ^ 2 ≠ 1) :
 /-- The standard symplectic group over an infinite field is perfect in every rank. -/
 theorem commutator_eq_top_of_infinite [Infinite K] :
     commutator (GLSymplecticFin m K) = ⊤ := by
-  classical
-  obtain ⟨a, ha⟩ := Infinite.exists_notMem_finset ({0, 1, -1} : Finset K)
-  have ha' : a ≠ 0 ∧ a ≠ 1 ∧ a ≠ -1 := by
-    simpa only [Finset.mem_insert, Finset.mem_singleton, not_or] using ha
-  exact commutator_eq_top ha'.1 (sq_ne_one_iff.mpr ha'.2)
+  obtain ⟨a, ha, hasq⟩ := TauCeti.exists_ne_zero_sq_ne_one_of_four_le_enatCard (R := K) (by simp)
+  exact commutator_eq_top ha hasq
 
 section CommRing
 

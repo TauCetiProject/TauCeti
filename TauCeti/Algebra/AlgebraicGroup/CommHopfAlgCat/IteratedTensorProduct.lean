@@ -235,13 +235,6 @@ noncomputable def iteratedTensorProductEmptyAlgEquiv [IsEmpty ι]
     | succ n => exact isEmptyElim (0 : Fin (n + 1))
   exact empty _ (fun j => H (e j))
 
-/-- The empty-product algebra equivalence sends a scalar to itself. -/
-theorem iteratedTensorProductEmptyAlgEquiv_apply_algebraMap [IsEmpty ι]
-    (H : ι → CommHopfAlgCat.{max u w} R) (r : R) :
-    iteratedTensorProductEmptyAlgEquiv R H (algebraMap R (iteratedTensorProduct R H) r) = r := by
-  simpa only [Algebra.algebraMap_self_apply] using
-    (iteratedTensorProductEmptyAlgEquiv R H).commutes r
-
 /-- The inverse empty-product algebra equivalence is the scalar inclusion. -/
 @[simp] theorem iteratedTensorProductEmptyAlgEquiv_symm_apply [IsEmpty ι]
     (H : ι → CommHopfAlgCat.{max u w} R) (r : R) :
