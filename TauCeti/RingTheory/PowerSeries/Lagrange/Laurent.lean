@@ -15,9 +15,9 @@ For a unit power series `u`, let `f = X u(f)`. Both `f` and its compositional in
 are units in the Laurent series ring. Thus we can substitute `f` into a series with poles and
 take arbitrary integer powers of `g`.
 
-* `PowerSeries.zsmul_coeff_substOfIsUnit_lagrangeSolution` gives
+* `Units.zsmul_coeff_substOfIsUnit_lagrangeSolution` gives
   `n [Xⁿ] H(f) = [Xⁿ⁻¹] H' uⁿ`.
-* `PowerSeries.zsmul_coeff_zpow_lagrangeSolution` specializes this to
+* `Units.zsmul_coeff_zpow_lagrangeSolution` specializes this to
   `n [Xⁿ] fᵏ = k [Xⁿ⁻ᵏ] uⁿ`.
 
 All exponents are integers. Keeping the factor `n` allows torsion in the coefficient ring.
@@ -36,9 +36,9 @@ and expands `g⁻ⁿ = X⁻ⁿ uⁿ`.
 public section
 
 open scoped LaurentSeries PowerSeries
-open HahnSeries TauCeti.LaurentSeries
+open HahnSeries PowerSeries TauCeti.LaurentSeries
 
-namespace PowerSeries
+namespace Units
 
 variable {R : Type*} [CommRing R]
 
@@ -79,4 +79,4 @@ theorem zsmul_coeff_zpow_lagrangeSolution (u : R⟦X⟧ˣ) (k n : ℤ) :
     LaurentSeries.hasseDeriv_single, coeff_single_mul] at h
   simpa [zsmul_eq_mul, sub_sub_sub_cancel_right] using h
 
-end PowerSeries
+end Units
