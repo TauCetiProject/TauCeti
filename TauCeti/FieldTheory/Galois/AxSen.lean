@@ -440,7 +440,7 @@ noncomputable def completionFixedSubalgebraEquiv (H : Subgroup Gal(E/F)) :
 /-- The completed fixed-field equivalence has the canonical completion embedding as its
 underlying map. -/
 @[simp]
-theorem coe_completionFixedSubalgebraEquiv (H : Subgroup Gal(E/F))
+theorem coe_completionFixedSubalgebraEquiv_apply (H : Subgroup Gal(E/F))
     (x : Completion (IntermediateField.fixedField H)) :
     ((completionFixedSubalgebraEquiv hp hpE H x : FixedPoints.subalgebra F (Completion E) H) :
       Completion E) = (IntermediateField.fixedField H).completionEmbedding x := by
@@ -454,7 +454,7 @@ theorem completionEmbedding_completionFixedSubalgebraEquiv_symm (H : Subgroup Ga
     (x : FixedPoints.subalgebra F (Completion E) H) :
     (IntermediateField.fixedField H).completionEmbedding
       ((completionFixedSubalgebraEquiv hp hpE H).symm x) = (x : Completion E) := by
-  rw [← coe_completionFixedSubalgebraEquiv hp hpE H, AlgEquiv.apply_symm_apply]
+  rw [← coe_completionFixedSubalgebraEquiv_apply hp hpE H, AlgEquiv.apply_symm_apply]
 
 /-- The completed fixed-field equivalence preserves distances. -/
 theorem isometry_completionFixedSubalgebraEquiv (H : Subgroup Gal(E/F)) :
@@ -467,7 +467,7 @@ theorem isometry_completionFixedSubalgebraEquiv (H : Subgroup Gal(E/F)) :
             FixedPoints.subalgebra F _ H) : Completion E) :=
       (isometry_subtypeVal.edist_eq _ _).symm
     _ = edist x y := by
-      rw [coe_completionFixedSubalgebraEquiv, coe_completionFixedSubalgebraEquiv]
+      rw [coe_completionFixedSubalgebraEquiv_apply, coe_completionFixedSubalgebraEquiv_apply]
       exact (IntermediateField.fixedField H).isometry_completionEmbedding.edist_eq x y
 
 end CompletionEquiv

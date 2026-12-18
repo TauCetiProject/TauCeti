@@ -62,8 +62,8 @@ Mathlib's `NormedAlgebra.norm_eq_spectralNorm`), giving `‖x‖ ^ d = ‖a₀�
   normed field extensions over any complete ultrametric field.
 * `AlgHom.isometry`: a `K`-algebra map from an algebraic normed extension of a complete
   ultrametric field `K` to a normed extension is an isometry.
-* `AlgEquiv.instIsIsometricSMul`: the automorphisms of an algebraic normed extension of a complete
-  ultrametric field act by isometries.
+* `TauCeti.instIsIsometricSMulAlgEquiv`: the automorphisms of an algebraic normed extension
+  of a complete ultrametric field act by isometries.
 * `TauCeti.spectralNorm_pow_natDegree_minpoly_eq_norm_coeff_zero` and
   `NormedAlgebra.norm_pow_natDegree_minpoly_eq_norm_coeff_zero`: `spectralNorm K L x ^ d = ‖a₀‖`
   and `‖x‖ ^ d = ‖a₀‖` for an algebraic element `x` with minimal polynomial of degree `d` and
@@ -484,7 +484,7 @@ end AlgHom
 
 /-- Automorphisms of an algebraic normed extension of a complete ultrametric field act by
 isometries. Use low priority so more specific instances can apply first. -/
-instance (priority := 100) AlgEquiv.instIsIsometricSMul {K L : Type*}
+instance (priority := 100) TauCeti.instIsIsometricSMulAlgEquiv {K L : Type*}
     [NormedField K] [IsUltrametricDist K] [CompleteSpace K] [NormedField L]
     [NormedAlgebra K L] [Algebra.IsAlgebraic K L] : IsIsometricSMul (L ≃ₐ[K] L) L :=
   ⟨fun σ ↦ σ.toAlgHom.isometry⟩
