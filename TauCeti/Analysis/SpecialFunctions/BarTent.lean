@@ -29,7 +29,8 @@ The function `TauCeti.hatFunction` is the tent of `(-1, 1)`, and `TauCeti.tent` 
 * `TauCeti.continuous_barTent`: tent functions are continuous.
 * `TauCeti.barTent_pos_iff`, `TauCeti.barTent_eq_zero_iff`: the tent value at `t` is positive
   exactly when `p.1 < t < p.2`, and zero otherwise.
-* `TauCeti.barTent_le_half_sub`: the tent value is at most half the length of the bar.
+* `TauCeti.barTent_le_half_sub`: the tent value of a bar with ordered endpoints is at most half its
+  length.
 * `TauCeti.barTent_le_sub_fst`, `TauCeti.barTent_eq_sub_fst`: from the birth on, the tent value is
   at most the time elapsed since the birth, with equality up to the midpoint.
 * `TauCeti.barTent_le_barTent_add_abs_sub`, `TauCeti.barTent_le_barTent_add_max`: tent functions
