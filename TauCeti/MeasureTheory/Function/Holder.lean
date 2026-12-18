@@ -56,7 +56,7 @@ integration-by-parts arguments:
   `TauCeti.enorm_integral_clm_apply_le`: `‖∫ x, f x (g x) ∂μ‖ₑ ≤ eLpNorm f p μ * eLpNorm g q μ`
   for a field `f` of continuous linear maps, which bounds the integral pairing of dual-valued with
   vector-valued functions.
-* `TauCeti.one_le_eLpNorm_mul_of_integral_mul_conj_eq_one`: a scalar pairing equal to one
+* `TauCeti.one_le_eLpNorm_mul_eLpNorm_of_integral_mul_conj_eq_one`: a scalar pairing equal to one
   forces the product of the conjugate-exponent seminorms to be at least one.
   `MeasureTheory.Integrable.inv_eLpNorm_one_le_of_integral_mul_conj_eq_one` gives the resulting
   lower bound on the essential supremum of a test against an integrable coordinate.
@@ -499,7 +499,7 @@ theorem enorm_integral_smul_le {α 𝕜 F : Type*} [MeasurableSpace α]
 
 /-- A scalar pairing equal to one forces the product of the conjugate-exponent seminorms
 of its arguments to be at least one, without measurability assumptions. -/
-theorem one_le_eLpNorm_mul_of_integral_mul_conj_eq_one {Ω 𝕜 : Type*}
+theorem one_le_eLpNorm_mul_eLpNorm_of_integral_mul_conj_eq_one {Ω 𝕜 : Type*}
     [MeasurableSpace Ω] [RCLike 𝕜] {μ : Measure Ω} {p q : ℝ≥0∞} [p.HolderConjugate q]
     {a b : Ω → 𝕜} (hab : ∫ ω, a ω * (starRingEnd 𝕜) (b ω) ∂μ = 1) :
     1 ≤ eLpNorm a p μ * eLpNorm b q μ := by
@@ -516,7 +516,7 @@ theorem eLpNorm_ne_zero_of_integral_mul_conj_eq_one {Ω 𝕜 : Type*}
     [MeasurableSpace Ω] [RCLike 𝕜] {μ : Measure Ω} {p q : ℝ≥0∞} [p.HolderConjugate q]
     {a b : Ω → 𝕜} (hab : ∫ ω, a ω * (starRingEnd 𝕜) (b ω) ∂μ = 1) :
     eLpNorm a p μ ≠ 0 := by
-  have hb := one_le_eLpNorm_mul_of_integral_mul_conj_eq_one (p := p) (q := q) hab
+  have hb := one_le_eLpNorm_mul_eLpNorm_of_integral_mul_conj_eq_one (p := p) (q := q) hab
   intro h
   simp [h] at hb
 
@@ -526,7 +526,7 @@ theorem _root_.MeasureTheory.Integrable.inv_eLpNorm_one_le_of_integral_mul_conj_
     {Ω 𝕜 : Type*} [MeasurableSpace Ω] [RCLike 𝕜] {μ : Measure Ω} {a b : Ω → 𝕜}
     (ha : Integrable a μ) (hab : ∫ ω, a ω * (starRingEnd 𝕜) (b ω) ∂μ = 1) :
     (eLpNorm a 1 μ)⁻¹ ≤ eLpNorm b ∞ μ := by
-  have hb := one_le_eLpNorm_mul_of_integral_mul_conj_eq_one (p := (1 : ℝ≥0∞)) (q := ∞) hab
+  have hb := one_le_eLpNorm_mul_eLpNorm_of_integral_mul_conj_eq_one (p := (1 : ℝ≥0∞)) (q := ∞) hab
   have h0 := eLpNorm_ne_zero_of_integral_mul_conj_eq_one (p := (1 : ℝ≥0∞)) (q := ∞) hab
   exact (ENNReal.inv_le_iff_le_mul (fun _ ↦ h0)
     (fun h ↦ ((memLp_one_iff_integrable.mpr ha).eLpNorm_ne_top h).elim)).2 hb

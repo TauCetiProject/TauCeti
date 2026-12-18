@@ -106,7 +106,7 @@ structure BiorthogonalAt (a b : ι → Ω → 𝕜) (p : ℝ≥0∞) (μ : Measu
   /-- Each test annihilates the other coordinates. -/
   integral_mul_conj_of_ne : ∀ ⦃i j⦄, i ≠ j → (∫ ω, a i ω * conj (b j ω) ∂μ) = 0
 
-/-- Biorthogonal tests recover the individual scalar coefficients. -/
+/-- The pairing of coordinate `i` with test `j` is the Kronecker delta. -/
 theorem BiorthogonalAt.integral_mul_conj {a b : ι → Ω → 𝕜} {p : ℝ≥0∞} {μ : Measure Ω}
     (h : BiorthogonalAt a b p μ) [DecidableEq ι] (i j : ι) :
     (∫ ω, a i ω * conj (b j ω) ∂μ) = if i = j then 1 else 0 := by
