@@ -15,6 +15,11 @@ import TauCeti.Algebra.Vertex.Truncation
 The raw bracket vanishes when its first argument belongs to the image of
 the translation-plus-loop derivative.
 
+`TauCeti.Ring.sum_range_choose_smul_single_nat_mul_shift` handles the binomial-weighted
+index shift, including its zero endpoint.
+`TauCeti.Ring.sum_range_succ_mul_choose_succ_smul_single_add` handles successor-weighted
+recombination. Left and right derivative descent use these two Finsupp shift identities.
+
 Popov formalized the source; Leonardo Rastelli supplied its informal mathematics.
 -/
 
