@@ -20,8 +20,9 @@ import TauCeti.Topology.Sheaves.KSheaf.Cech.Stalk
 import TauCeti.Topology.Sheaves.KSheaf.Kernel
 import TauCeti.Topology.Sheaves.KSheaf.ShortExact
 import TauCeti.Topology.Sheaves.KSheaf.Total
+import TauCeti.Algebra.Homology.TotalComplex.AcyclicAssembly
 import TauCeti.Algebra.Homology.TotalComplex.Basic
-import TauCeti.Algebra.Homology.TotalComplex.Colimit
+import TauCeti.Algebra.Homology.TotalComplex.MappingCone
 
 /-!
 # The cohomology of a pure homotopy K-sheaf is Čech cohomology
@@ -195,29 +196,6 @@ private def homologyTruncLEZeroIso :
     exact HomologicalComplex.quasiIsoAt_ιTruncLE _ _ (j := 0) (j' := 0) (by simp)
   asIso (Functor.whiskerRight (ιTruncLEZero F) _)
 
-variable (R) in
-/-- The degree `0` term of `τ^{≤0} τ^{≥0} K` is the cohomology `H^0(K)`, naturally in `K`. -/
-private def truncLEZeroXIsoHomology :
-    (ComplexShape.embeddingUpIntGE 0).truncGEFunctor (ModuleCat.{u} R) ⋙
-        (ComplexShape.embeddingUpIntLE 0).truncLEFunctor (ModuleCat.{u} R) ⋙
-          HomologicalComplex.eval _ _ 0 ≅
-      homologyFunctor (ModuleCat.{u} R) (ComplexShape.up ℤ) 0 :=
-  have (K : CochainComplex (ModuleCat.{u} R) ℤ) :
-      IsIso (homologyMap (K.πTruncGE 0) 0) :=
-    (quasiIsoAt_iff_isIso_homologyMap _ _).1 (CochainComplex.quasiIsoAt_πTruncGE K 0 0 le_rfl)
-  NatIso.ofComponents
-    (fun (K : CochainComplex (ModuleCat.{u} R) ℤ) ↦ (K.truncGE 0).truncLEXIsoHomology 0 ≪≫
-      (asIso (homologyMap (K.πTruncGE 0) 0)).symm)
-    fun {K L : CochainComplex (ModuleCat.{u} R) ℤ} f ↦ by
-      dsimp
-      rw [reassoc_of% CochainComplex.truncLEXIsoHomology_hom_naturality (K.truncGE 0)
-        (L := L.truncGE 0) (truncGEMap f (ComplexShape.embeddingUpIntGE 0)) 0, Category.assoc]
-      refine (cancel_epi ((K.truncGE 0).truncLEXIsoHomology 0).hom).2 ?_
-      rw [IsIso.comp_inv_eq, Category.assoc, IsIso.eq_inv_comp, ← homologyMap_comp,
-        ← homologyMap_comp]
-      congr 1
-      exact (((ComplexShape.embeddingUpIntGE 0).πTruncGENatTrans _).naturality f).symm
-
 /-- The colimit axiom for `τ^{≤0} τ^{≥0} F`: its cohomology vanishes outside degree `0`, and in
 degree `0` it is the cohomology of `τ^{≥0} F`, a homotopy K-sheaf. -/
 private lemma exists_isColimit_quasiIso_desc_truncLEZero (hF : F.IsPure) (K : Compacts X) :
@@ -260,7 +238,7 @@ def homologyIsoCompactCoverCechCohomology (hF : F.IsPure) (n : ℕ) :
     TauCeti.CategoryTheory.cechHypercohomologyIsoOfIsZero _ _ (truncLEZero F) 0
       (fun K _ hq ↦ isZero_truncLEZero_X K hq) n n (zero_add _) ≪≫
     (compactCoverCechCohomology X (ModuleCat.{u} R) n).mapIso
-      (Functor.isoWhiskerLeft F (truncLEZeroXIsoHomology R))
+      (Functor.isoWhiskerLeft F (CochainComplex.truncGETruncLEXIsoHomologyNatIso _ 0))
 
 end TopCat.KPresheaf.IsPure
 
@@ -286,28 +264,6 @@ private abbrev truncLEZeroColumns :
       HomologicalComplex₂ (ModuleCat.{u} R) (up ℤ) (up ℤ) :=
   ((embeddingUpIntGE 0).truncGEFunctor (ModuleCat.{u} R) ⋙
     (embeddingUpIntLE 0).truncLEFunctor (ModuleCat.{u} R)).mapHomologicalComplex (up ℤ)
-
-variable (R) in
-/-- The projection of every column of a double complex onto its truncation `τ^{≥0}`. -/
-private def πTruncGEZeroColumns : 𝟭 _ ⟶ truncGEZeroColumns R where
-  app L :=
-    { f p := (L.X p).πTruncGE (embeddingUpIntGE 0)
-      comm' p q _ := (((embeddingUpIntGE 0).πTruncGENatTrans _).naturality (L.d p q)).symm }
-  naturality _ _ φ := by
-    ext p : 1
-    exact ((embeddingUpIntGE 0).πTruncGENatTrans _).naturality (φ.f p)
-
-variable (R) in
-/-- The inclusion of `τ^{≤0} τ^{≥0}` into `τ^{≥0}`, in every column of a double complex. -/
-private def ιTruncLEZeroColumns : truncLEZeroColumns R ⟶ truncGEZeroColumns R where
-  app L :=
-    { f p := ((L.X p).truncGE (embeddingUpIntGE 0)).ιTruncLE (embeddingUpIntLE 0)
-      comm' p q _ := (((embeddingUpIntLE 0).ιTruncLENatTrans _).naturality
-        (((embeddingUpIntGE 0).truncGEFunctor _).map (L.d p q))).symm }
-  naturality _ _ φ := by
-    ext p : 1
-    exact ((embeddingUpIntLE 0).ιTruncLENatTrans _).naturality
-      (((embeddingUpIntGE 0).truncGEFunctor _).map (φ.f p))
 
 variable (F : KPresheaf (HomologicalComplex₂ (ModuleCat.{u} R) (up ℤ) (up ℤ)) X) (a b : ℤ)
   (hF : ∀ K p, p < a ∨ b < p → IsZero ((F.obj K).X p))
@@ -355,12 +311,13 @@ private def totalComplexTruncLEZeroColumnsIso
   -- the row `0` is the complex of the `H^0(F_p)`
   NatIso.ofComponents
     (fun K ↦ HomologicalComplex.Hom.isoOfComponents
-      (fun p ↦ (truncLEZeroXIsoHomology R).app ((F.obj K).X p))
-      fun p q _ ↦ ((truncLEZeroXIsoHomology R).hom.naturality ((F.obj K).d p q)).symm)
+      (fun p ↦ (CochainComplex.truncGETruncLEXIsoHomologyNatIso _ 0).app ((F.obj K).X p))
+      fun p q _ ↦ ((CochainComplex.truncGETruncLEXIsoHomologyNatIso _ 0).hom.naturality
+        ((F.obj K).d p q)).symm)
     fun f ↦ by
       ext p : 1
       simp only [comp_f, Hom.isoOfComponents_hom_f]
-      exact (truncLEZeroXIsoHomology R).hom.naturality ((F.map f).f p)
+      exact (CochainComplex.truncGETruncLEXIsoHomologyNatIso _ 0).hom.naturality ((F.map f).f p)
 
 /-- The column `p` of `τ^{≤0} τ^{≥0} F` is `τ^{≤0} τ^{≥0} F_p`. -/
 private def truncLEZeroColumnsEvalIso (p : ℤ) :
@@ -375,31 +332,32 @@ include hF in
 private lemma isZero_totalComplex_truncGEZeroColumns_X
     [∀ K, ((F ⋙ truncGEZeroColumns R).obj K).HasTotal (up ℤ)] (K : (Compacts X)ᵒᵖ) (q : ℤ)
     (hq : q < a) : IsZero ((((F ⋙ truncGEZeroColumns R).totalComplex (up ℤ)).obj K).X q) :=
-  (IsZero.iff_id_eq_zero _).2 <| total.hom_ext _ fun p r h ↦ IsZero.eq_of_src (by
-    simp only [ComplexShape.π_def] at h
-    by_cases hp : p < a ∨ b < p
-    · exact (eval _ _ _).map_isZero (isZero_truncGEZeroColumns_X F a b hF K p hp)
-    -- the column `p` of `τ^{≥0} F` is, by definition, `τ^{≥0} F_p`
-    · exact isZero_truncGEZero_X (F := F ⋙ eval _ _ p) K (by omega)) _ _
+  -- the column `p` of `τ^{≥0} F` is, by definition, `τ^{≥0} F_p`
+  isZero_total_X_of_lt _ a 0 (fun p hp ↦ isZero_truncGEZeroColumns_X F a b hF K p (Or.inl hp))
+    (fun p _ hr ↦ isZero_truncGEZero_X (F := F ⋙ eval _ _ p) K hr) q (by omega)
 
 include hF in
 /-- The total complex of `τ^{≤0} τ^{≥0} F` vanishes in degrees below `a`. -/
 private lemma isZero_totalComplex_truncLEZeroColumns_X
     [∀ K, ((F ⋙ truncLEZeroColumns R).obj K).HasTotal (up ℤ)] (K : (Compacts X)ᵒᵖ) (q : ℤ)
     (hq : q < a) : IsZero ((((F ⋙ truncLEZeroColumns R).totalComplex (up ℤ)).obj K).X q) :=
-  (IsZero.iff_id_eq_zero _).2 <| total.hom_ext _ fun p r h ↦ IsZero.eq_of_src (by
-    simp only [ComplexShape.π_def] at h
-    by_cases hp : p < a ∨ b < p
-    · exact (eval _ _ _).map_isZero (isZero_truncLEZeroColumns_X F a b hF K p hp)
-    -- the column `p` of `τ^{≤0} τ^{≥0} F` is, by definition, `τ^{≤0} τ^{≥0} F_p`
-    · exact isZero_truncLEZero_X (F := F ⋙ eval _ _ p) K (by omega)) _ _
+  -- the column `p` of `τ^{≤0} τ^{≥0} F` is, by definition, `τ^{≤0} τ^{≥0} F_p`
+  isZero_total_X_of_lt _ a 0 (fun p hp ↦ isZero_truncLEZeroColumns_X F a b hF K p (Or.inl hp))
+    (fun p _ hr ↦ isZero_truncLEZero_X (F := F ⋙ eval _ _ p) K hr.ne) q (by omega)
+
+/-- The inclusion of `τ^{≤0} τ^{≥0} F` into `τ^{≥0} F`, column by column. -/
+private abbrev ιTruncLEZeroColumnsApp : F ⋙ truncLEZeroColumns R ⟶ F ⋙ truncGEZeroColumns R :=
+  Functor.whiskerLeft F (NatTrans.mapHomologicalComplex
+    (Functor.whiskerLeft ((embeddingUpIntGE 0).truncGEFunctor _)
+      ((embeddingUpIntLE 0).ιTruncLENatTrans _) ≫ (Functor.rightUnitor _).hom) (up ℤ))
 
 variable [CompactSpace X] [T2Space X] [∀ K, (F.obj K).HasTotal (up ℤ)]
   (hcol : ∀ p, a ≤ p → p ≤ b → IsPure (F ⋙ eval _ _ p))
 
 /-- The projection of `F` onto `τ^{≥0} F`, column by column. -/
 private abbrev πTruncGEZeroColumnsApp : F ⟶ F ⋙ truncGEZeroColumns R :=
-  F.rightUnitor.inv ≫ Functor.whiskerLeft F (πTruncGEZeroColumns R)
+  F.rightUnitor.inv ≫ Functor.whiskerLeft F ((Functor.mapHomologicalComplexIdIso _ (up ℤ)).inv ≫
+    NatTrans.mapHomologicalComplex ((embeddingUpIntGE 0).πTruncGENatTrans _) (up ℤ))
 
 include hF hcol in
 /-- Since the columns of `F` have no cohomology in negative degrees, the projection onto
@@ -428,7 +386,7 @@ private lemma quasiIso_totalComplex_ιTruncLEZeroColumns_app
     [∀ K, ((F ⋙ truncLEZeroColumns R).obj K).HasTotal (up ℤ)] (K : (Compacts X)ᵒᵖ)
     (hK : ∀ p, a ≤ p → p ≤ b → ∀ i : ℤ, 0 < i → ((F.obj K).X p).ExactAt i) :
     QuasiIso ((NatTrans.totalComplex (up ℤ)
-      (Functor.whiskerLeft F (ιTruncLEZeroColumns R))).app K) :=
+      (ιTruncLEZeroColumnsApp F)).app K) :=
   quasiIso_total_map_of_finite_antidiagonals _
     (finite_antidiagonals_of_isZero_X _ a b (isZero_truncLEZeroColumns_X F a b hF K))
     (finite_antidiagonals_of_isZero_X _ a b (isZero_truncGEZeroColumns_X F a b hF K))
@@ -468,7 +426,7 @@ def homologyTotalComplexIsoCompactCoverCechHypercohomology (n : ℤ) :
   have := isIso_compactCoverCechHypercohomologyAugmentation _ hG.acyclic_bot
     (fun _ _ _ _ h ↦ hG.quasiIso_mayerVietorisDesc h) n
   have := isIso_compactCoverCechHypercohomology_map_of_forall_quasiIso_app_singleton
-    (NatTrans.totalComplex (up ℤ) (Functor.whiskerLeft F (ιTruncLEZeroColumns R))) a
+    (NatTrans.totalComplex (up ℤ) (ιTruncLEZeroColumnsApp F)) a
     (isZero_totalComplex_truncLEZeroColumns_X F a b hF)
     (isZero_totalComplex_truncGEZeroColumns_X F a b hF)
     (exists_isColimit_quasiIso_desc_totalComplex _ a b (isZero_truncLEZeroColumns_X F a b hF)
@@ -482,7 +440,7 @@ def homologyTotalComplexIsoCompactCoverCechHypercohomology (n : ℤ) :
   asIso (homologyMap ((NatTrans.totalComplex (up ℤ) (πTruncGEZeroColumnsApp F)).app (op ⊤)) n) ≪≫
     asIso (compactCoverCechHypercohomologyAugmentation _ n) ≪≫
     (asIso ((compactCoverCechHypercohomology X (ModuleCat.{u} R) n).map
-      (NatTrans.totalComplex (up ℤ) (Functor.whiskerLeft F (ιTruncLEZeroColumns R))))).symm ≪≫
+      (NatTrans.totalComplex (up ℤ) (ιTruncLEZeroColumnsApp F)))).symm ≪≫
     (compactCoverCechHypercohomology X (ModuleCat.{u} R) n).mapIso
       (totalComplexTruncLEZeroColumnsIso F)
 

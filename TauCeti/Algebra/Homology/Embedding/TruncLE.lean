@@ -43,6 +43,7 @@ the inclusion `K.truncLE e ⟶ K` of the canonical truncation and, when `e.IsTru
 * `HomologicalComplex.liftTruncLE'`: the factorization of a morphism into `K.restriction e`
   whose boundary components are killed by the differential, and
   `HomologicalComplex.liftTruncLE'_truncLE'ToRestriction`, its defining property.
+* `HomologicalComplex.opcyclesMap_add`: taking opcycles is additive on morphisms of complexes.
 * `HomologicalComplex.truncGEMap_add` and `HomologicalComplex.truncLEMap_add`: the canonical
   truncations are additive functors, so they apply termwise to complexes of complexes.
 * `ComplexShape.Embedding.shortComplexTruncLEFunctor`: the cokernel sequences of the truncations
@@ -241,6 +242,13 @@ end HomologicalComplex
 
 namespace HomologicalComplex
 
+/-- Taking opcycles is additive on morphisms of complexes. -/
+@[simp]
+lemma opcyclesMap_add {ι : Type*} {c : ComplexShape ι} {C : Type*} [Category* C] [Preadditive C]
+    {K L : HomologicalComplex C c} (φ φ' : K ⟶ L) (i : ι) [K.HasHomology i] [L.HasHomology i] :
+    opcyclesMap (φ + φ') i = opcyclesMap φ i + opcyclesMap φ' i := by
+  simp [← cancel_epi (K.pOpcycles i)]
+
 variable {ι ι' : Type*} {c : ComplexShape ι} {c' : ComplexShape ι'}
   {C : Type*} [Category* C] [Preadditive C] {K L : HomologicalComplex C c'} (φ φ' : K ⟶ L)
   (e : c.Embedding c') [∀ i', K.HasHomology i'] [∀ i', L.HasHomology i']
@@ -251,16 +259,16 @@ variable [e.IsTruncGE]
 
 /-- The morphism `K.truncGE' e ⟶ L.truncGE' e` induced by a morphism `K ⟶ L` is additive in the
 morphism. -/
+@[simp]
 lemma truncGE'Map_add : truncGE'Map (φ + φ') e = truncGE'Map φ e + truncGE'Map φ' e := by
   ext i
   by_cases hi : e.BoundaryGE i
-  · have : opcyclesMap (φ + φ') (e.f i) = opcyclesMap φ (e.f i) + opcyclesMap φ' (e.f i) := by
-      simp [← cancel_epi (K.pOpcycles (e.f i))]
-    simp [truncGE'Map_f_eq_opcyclesMap _ _ hi rfl, this]
+  · simp [truncGE'Map_f_eq_opcyclesMap _ _ hi rfl]
   · simp [truncGE'Map_f_eq _ _ hi rfl]
 
 /-- The morphism `K.truncGE e ⟶ L.truncGE e` induced by a morphism `K ⟶ L` is additive in the
 morphism. -/
+@[simp]
 lemma truncGEMap_add [HasZeroObject C] :
     truncGEMap (φ + φ') e = truncGEMap φ e + truncGEMap φ' e := by
   simp only [truncGEMap, truncGE'Map_add, Functor.map_add]
@@ -269,6 +277,7 @@ end TruncGE
 
 /-- The morphism `K.truncLE e ⟶ L.truncLE e` induced by a morphism `K ⟶ L` is additive in the
 morphism. -/
+@[simp]
 lemma truncLEMap_add [e.IsTruncLE] [HasZeroObject C] :
     truncLEMap (φ + φ') e = truncLEMap φ e + truncLEMap φ' e := by
   -- `truncLEMap` is the dual of `truncGEMap` for the opposite complexes
