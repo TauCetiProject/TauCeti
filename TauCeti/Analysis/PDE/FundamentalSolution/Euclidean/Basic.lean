@@ -40,6 +40,9 @@ The distributional identity `-Δ Gₙ = δ₀` is proved from the derivative for
 * `TauCeti.hasFDerivAt_newtonianKernel`: its derivative away from the origin.
 * `TauCeti.newtonianKernel_nonneg`, `TauCeti.inv_mul_measureReal_ball_pos`: the signs of the
   kernel and of its normalizing coefficient for `n ≥ 3`.
+* `TauCeti.tendsto_newtonianKernel_nhdsNE_zero_atTop`,
+  `TauCeti.tendsto_newtonianKernel_cocompact`: for `n ≥ 3` the kernel tends to `+∞` at its pole
+  and to `0` at infinity.
 * `TauCeti.newtonianKernel_smul_sub_le`: along a ray, the kernel with a pole of smaller norm
   decreases.
 * `TauCeti.norm_fderiv_newtonianKernel`: the `‖x‖ ^ (1 - n)` operator norm of that derivative.
@@ -276,6 +279,17 @@ theorem tendsto_newtonianKernel_nhdsNE_zero_atTop (n : ℕ) (hn : 3 ≤ n) :
     (tendsto_rpow_neg_nhdsGT_zero (by linarith)).comp tendsto_norm_nhdsNE_zero
   rw [funext (newtonianKernel_def n)]
   exact hpow.const_mul_atTop hC
+
+/-- In dimensions `n ≥ 3` the Newtonian kernel tends to `0` at infinity. -/
+theorem tendsto_newtonianKernel_cocompact (n : ℕ) (hn : 3 ≤ n) :
+    Tendsto (newtonianKernel n) (cocompact (EuclideanSpace ℝ (Fin n))) (𝓝 0) := by
+  have hn3 : (3 : ℝ) ≤ n := by exact_mod_cast hn
+  have hpow : Tendsto (fun y : EuclideanSpace ℝ (Fin n) ↦ ‖y‖ ^ (2 - (n : ℝ)))
+      (cocompact _) (𝓝 0) := by
+    simpa only [neg_sub, Function.comp_def] using
+      (tendsto_rpow_neg_atTop (y := (n : ℝ) - 2) (by linarith)).comp tendsto_norm_cocompact_atTop
+  rw [funext (newtonianKernel_def n)]
+  simpa only [mul_zero] using hpow.const_mul _
 
 /-- Away from dimension two and dimension zero, the Newtonian kernel is not differentiable at its
 pole: it is unbounded there in dimensions `n ≥ 3`, but takes the value `0` at the origin, and it is

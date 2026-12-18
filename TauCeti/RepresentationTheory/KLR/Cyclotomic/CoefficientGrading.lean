@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.GradedAlgebra.RingHom
+public import TauCeti.RepresentationTheory.KLR.Cyclotomic.BaseChange
 public import TauCeti.RepresentationTheory.KLR.CoefficientGrading
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Grading
 import TauCeti.Algebra.Module.GradedModule.HomogeneousGenerators
@@ -169,6 +170,34 @@ theorem mkGradedRingHom_apply (a : QuiverHeckeAlgebra P n) :
 theorem mkGradedRingHom_toRingHom :
     (mkGradedRingHom (P := P) (𝓑 := 𝓑) (n := n) Λ).toRingHom = mkAlgHom.toRingHom :=
   (rfl)
+
+section CoefficientChange
+
+variable {C τ : Type*} [CommRing C] [SetLike τ C] {P' : Parameters A C} {𝒞 : ℤ → τ}
+
+/-- A degree-preserving coefficient change induces a graded ring homomorphism on cyclotomic
+quotients with their total gradings. -/
+def mapTotalGradedRingHom (f : B →+* C) (hP : P.map f = P')
+    (hf : ∀ a, ∀ b ∈ 𝓑 a, f b ∈ 𝒞 a) :
+    totalGradedPiece P 𝓑 n Λ →+*ᵍ totalGradedPiece P' 𝒞 n Λ where
+  __ := map f hP
+  map_mem hx := by
+    obtain ⟨a, ha, rfl⟩ := mem_totalGradedPiece_iff.mp hx
+    rw [map_mkAlgHom]
+    exact mkAlgHom_mem_totalGradedPiece
+      (QuiverHeckeAlgebra.map_mem_totalGradedPiece f hP hf ha)
+
+@[simp]
+theorem mapTotalGradedRingHom_toRingHom (f : B →+* C) (hP : P.map f = P')
+    (hf : ∀ a, ∀ b ∈ 𝓑 a, f b ∈ 𝒞 a) :
+    (mapTotalGradedRingHom (n := n) (Λ := Λ) f hP hf).toRingHom = map f hP := (rfl)
+
+@[simp]
+theorem mapTotalGradedRingHom_apply (f : B →+* C) (hP : P.map f = P')
+    (hf : ∀ a, ∀ b ∈ 𝓑 a, f b ∈ 𝒞 a) (x : CyclotomicQuiverHeckeAlgebra P n Λ) :
+    mapTotalGradedRingHom f hP hf x = map f hP x := (rfl)
+
+end CoefficientChange
 
 section GradedLift
 

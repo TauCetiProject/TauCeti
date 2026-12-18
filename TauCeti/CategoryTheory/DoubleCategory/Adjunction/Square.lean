@@ -7,6 +7,7 @@ module
 
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Boundary
 public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Representation
+public import TauCeti.CategoryTheory.DoubleCategory.Adjunction.Vertical.Pasting
 public import TauCeti.CategoryTheory.DoubleCategory.Implicit.Square
 
 /-!
@@ -38,6 +39,8 @@ open CategoryTheory CategoryTheory.Bicategory Quiver StrictDoubleCategory
 variable {B : Type u} [CategoryTheory.Bicategory.{w, v} B]
 
 -- Fix coercion codomains explicitly: inferred path-evaluation types are not simp normal forms.
+-- Each `rfl` boundary argument passed to a `cellEquiv_change*_heq_*` lemma below is explained at
+-- its call site by the definitional lemmas that reduce both sides to the same arrow.
 
 /-- The represented horizontal identity evaluates to the usual left-adjoint identity square. -/
 @[simp]
@@ -49,12 +52,15 @@ theorem cellEquiv_representation_hId {a b : B} (l : Adj.Hom a b) :
         (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ l))
       ((representation B).hId l) = (λ_ l.l).hom ≫ (ρ_ l.l).inv := by
   rw [ImplicitDoubleCategory.Representation.hId_def]
-  erw [cellEquiv_changeBottom, cellEquiv_changeTop]
-  dsimp only [representation]
-  erw [horizontalRepresentation_unitIso_inv, horizontalRepresentation_unitIso_hom, cellEquiv_hId]
-  -- Give the identity whiskers ambient boundary types; the evaluated types prevent simp matching.
-  change (𝟙 (𝟙 a) ▷ l.l ≫ (λ_ l.l).hom ≫ (ρ_ l.l).inv) ≫ l.l ◁ 𝟙 (𝟙 b) = _
-  simp only [id_whiskerRight, whiskerLeft_id, Category.id_comp, Category.comp_id]
+  apply eq_of_heq
+  -- Both `rfl`s compare the represented unit `((representation B).horizontal.unit x).toPath`
+  -- with the empty path: both sides evaluate to `𝟙 x` by `Path.eval_toPath`,
+  -- `horizontalRepresentation_unit` and `Path.eval_nil`.
+  refine (cellEquiv_changeBottom_heq_of_hom_heq ((representation B).horizontal.unitIso b) rfl
+    (heq_of_eq (horizontalRepresentation_unitIso_hom b)) _).trans ?_
+  refine (cellEquiv_changeTop_heq_of_inv_heq ((representation B).horizontal.unitIso a) rfl
+    (heq_of_eq (horizontalRepresentation_unitIso_inv a)) _).trans ?_
+  exact heq_of_eq (cellEquiv_hId _)
 
 /-- The represented vertical identity evaluates to the usual left-adjoint identity square. -/
 @[simp]
@@ -67,15 +73,22 @@ theorem cellEquiv_representation_vId {a b : B} (p : a ⟶ b) :
         (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ (Adj.Hom.mk (Adjunction.id b))))
       ((representation B).vId p) = (ρ_ p).hom ≫ (λ_ p).inv := by
   rw [ImplicitDoubleCategory.Representation.vId_def]
-  erw [cellEquiv_changeRight, cellEquiv_changeLeft]
-  dsimp only [representation]
-  have hb := congrArg (fun α ↦ α.unop.τl) (verticalRepresentation_unitIso_hom (B := B) b)
-  have ha := congrArg (fun α ↦ α.unop.τl) (verticalRepresentation_unitIso_inv (B := B) a)
-  erw [verticalEvaluation_map_τl, VerticalGlobular.homEquiv_apply] at hb ha
-  erw [hb, ha, cellEquiv_vId]
-  -- Normalize the dependent evaluation and opposite-category types before simplifying.
-  change p ◁ 𝟙 (𝟙 b) ≫ ((ρ_ p).hom ≫ (λ_ p).inv) ≫ 𝟙 (𝟙 a) ▷ p = _
-  simp only [whiskerLeft_id, id_whiskerRight, Category.id_comp, Category.comp_id]
+  apply eq_of_heq
+  -- Both boundary `rfl`s compare the represented unit `((representation B).vertical.unit x).toPath`
+  -- with the empty path: both evaluate to `Adj.Hom.mk (Adjunction.id x)` by
+  -- `Path.evalAdjunction_toPath`, `verticalRepresentation_unit` and `Path.evalAdjunction_nil`.
+  -- The unit comparisons are the recursive comparisons of the empty path
+  -- (`HorizontalRepresentation.repIso_nil`).
+  have hb := verticalCellEquiv_verticalRepresentation_repIso_hom
+    (@Path.nil B (adjunctionQuiver B) b)
+  have ha := verticalCellEquiv_verticalRepresentation_repIso_inv
+    (@Path.nil B (adjunctionQuiver B) a)
+  rw [HorizontalRepresentation.repIso_nil] at hb ha
+  refine (cellEquiv_changeRight_heq_of_hom_eq ((representation B).vertical.unitIso b) rfl
+    hb _).trans ?_
+  refine (cellEquiv_changeLeft_heq_of_inv_eq ((representation B).vertical.unitIso a) rfl
+    ha _).trans ?_
+  exact heq_of_eq (cellEquiv_vId _)
 
 /-- Represented horizontal pasting evaluates to the usual pasting, with no remaining
 path comparison factors. -/
@@ -93,19 +106,24 @@ theorem cellEquiv_representation_hComp {a b c d e f : B} {p : a ⟶ b} {q : b �
         leftAdjointSquare.vcomp (cellEquiv p.toPath r.toPath _ _ α)
           (cellEquiv q.toPath t.toPath _ _ β) := by
   rw [ImplicitDoubleCategory.Representation.hComp_def]
-  erw [cellEquiv_changeBottom, cellEquiv_changeTop, cellEquiv_hComp]
-  dsimp only [representation]
-  erw [horizontalRepresentation_mulIso_inv, horizontalRepresentation_mulIso_hom]
-  erw [Path.evalComp_toPath, Path.evalComp_toPath]
-  -- Singleton paths are snoc constructors; expose them to apply the evaluation formula.
-  erw [Path.evalCons_cons, Path.evalCons_cons]
-  let γ : (p ≫ q) ≫ n.l ⟶ l.l ≫ r ≫ t :=
-    leftAdjointSquare.vcomp (cellEquiv p.toPath r.toPath _ _ α)
-      (cellEquiv q.toPath t.toPath _ _ β)
-  -- Normalize the dependent evaluation types so simp sees ambient identity whiskers.
-  change (𝟙 (p ≫ q) ▷ n.l ≫ 𝟙 (p ≫ q) ▷ n.l ≫ γ ≫ l.l ◁ 𝟙 (r ≫ t)) ≫
-    l.l ◁ 𝟙 (r ≫ t) = γ
-  simp only [id_whiskerRight, whiskerLeft_id, Category.id_comp, Category.comp_id]
+  apply eq_of_heq
+  -- Both `rfl`s compare `((representation B).horizontal.mul f g).toPath` with
+  -- `f.toPath.comp g.toPath`: the first evaluates to `f ≫ g` by `Path.eval_toPath` and
+  -- `horizontalRepresentation_mul`; the second is `(f.toPath.cons g).eval`, which is `f ≫ g` by
+  -- `Path.eval_cons_cons` and `Path.eval_cons_nil`.
+  refine (cellEquiv_changeBottom_heq_of_hom_heq ((representation B).horizontal.mulIso r t) rfl
+    (heq_of_eq (horizontalRepresentation_mulIso_hom r t)) _).trans ?_
+  refine (cellEquiv_changeTop_heq_of_inv_heq ((representation B).horizontal.mulIso p q) rfl
+    (heq_of_eq (horizontalRepresentation_mulIso_inv p q)) _).trans ?_
+  have hc := cellEquiv_hComp α β
+  -- `Path.evalComp_toPath_toPath` is a propositional rewrite: it replaces the comparison
+  -- isomorphisms `Path.evalComp` in `hc` by `Iso.refl`, whose whiskered components the final
+  -- lemma removes. Separately, the boundaries of `hc`, such as `(p.toPath.comp q.toPath).eval`,
+  -- reduce to `p ≫ q` definitionally by `Path.eval_cons_cons` and `Path.eval_toPath`, so
+  -- `exact` matches them with the boundaries of the goal.
+  rw [Path.evalComp_toPath_toPath, Path.evalComp_toPath_toPath] at hc
+  exact (heq_of_eq hc).trans (heq_of_eq
+    (whiskerRight_comp_comp_whiskerLeft_eq _ (Iso.refl_hom _) (Iso.refl_inv _)))
 
 /-- Represented vertical pasting evaluates to the usual pasting with the full specified
 composite adjunctions on its vertical boundaries. -/
@@ -125,22 +143,29 @@ theorem cellEquiv_representation_vComp {a b c d e f : B} {p : a ⟶ b} {q : c �
         leftAdjointSquare.hcomp (cellEquiv p.toPath q.toPath _ _ α)
           (cellEquiv q.toPath r.toPath _ _ β) := by
   rw [ImplicitDoubleCategory.Representation.vComp_def]
-  erw [cellEquiv_changeRight, cellEquiv_changeLeft, cellEquiv_vComp]
-  dsimp only [representation]
-  have hmt := congrArg (fun α ↦ α.unop.τl)
-    (verticalRepresentation_mulIso_hom (B := B) m t)
-  have hln := congrArg (fun α ↦ α.unop.τl)
-    (verticalRepresentation_mulIso_inv (B := B) l n)
-  erw [verticalEvaluation_map_τl, VerticalGlobular.homEquiv_apply] at hmt hln
-  erw [hmt, hln, Path.evalAdjunctionComp_cons_toPath, Path.evalAdjunctionComp_cons_toPath]
-  simp only [Adj.lIso, Iso.refl_hom, Iso.refl_inv]
-  let γ : p ≫ m.l ≫ t.l ⟶ (l.l ≫ n.l) ≫ r :=
-    leftAdjointSquare.hcomp (cellEquiv p.toPath q.toPath _ _ α)
-      (cellEquiv q.toPath r.toPath _ _ β)
-  -- Normalize the dependent evaluation and adjunction-component types before simplifying.
-  change p ◁ 𝟙 (m.l ≫ t.l) ≫ (p ◁ 𝟙 (m.l ≫ t.l) ≫ γ ≫
-    𝟙 (l.l ≫ n.l) ▷ r) ≫ 𝟙 (l.l ≫ n.l) ▷ r = γ
-  simp only [whiskerLeft_id, id_whiskerRight, Category.id_comp, Category.comp_id]
+  apply eq_of_heq
+  -- Both boundary `rfl`s compare `((representation B).vertical.mul f g).toPath` with
+  -- `f.toPath.comp g.toPath`: both evaluate to `Adj.Hom.mk (f.adj.comp g.adj)` by
+  -- `Path.evalAdjunction_toPath`, `verticalRepresentation_mul` and
+  -- `Path.evalAdjunction_toPath_comp_toPath`. The multiplication comparisons are the recursive
+  -- comparisons of the two-generator paths (`HorizontalRepresentation.repIso_cons_cons_nil`).
+  have hmt := verticalCellEquiv_verticalRepresentation_repIso_hom
+    (@Path.cons B (adjunctionQuiver B) _ _ _
+      (@Path.cons B (adjunctionQuiver B) _ _ _ (@Path.nil B (adjunctionQuiver B) b) m) t)
+  have hln := verticalCellEquiv_verticalRepresentation_repIso_inv
+    (@Path.cons B (adjunctionQuiver B) _ _ _
+      (@Path.cons B (adjunctionQuiver B) _ _ _ (@Path.nil B (adjunctionQuiver B) a) l) n)
+  rw [HorizontalRepresentation.repIso_cons_cons_nil] at hmt hln
+  refine (cellEquiv_changeRight_heq_of_hom_eq ((representation B).vertical.mulIso m t) rfl
+    hmt _).trans ?_
+  refine (cellEquiv_changeLeft_heq_of_inv_eq ((representation B).vertical.mulIso l n) rfl
+    hln _).trans ?_
+  have hc := cellEquiv_vComp α β
+  rw [Path.evalAdjunctionComp_toPath_toPath, Path.evalAdjunctionComp_toPath_toPath] at hc
+  -- The left boundary `(l.toPath.comp n.toPath).evalAdjunction.l` is `l.l ≫ n.l` by
+  -- `Path.evalAdjunction_toPath_comp_toPath` (`rfl`), so the final `rfl` closes it.
+  exact (heq_of_eq hc).trans (heq_of_eq
+    (whiskerLeft_comp_comp_whiskerRight_eq _ (by simp [Adj.lIso]) (by simp [Adj.lIso]; rfl)))
 
 end TauCeti.Bicategory.leftAdjointDoubleCategory
 
@@ -150,21 +175,56 @@ open CategoryTheory CategoryTheory.Bicategory Quiver StrictDoubleCategory
 
 variable {B : Type u} [CategoryTheory.Bicategory.{w, v} B]
 
+/-- On a singleton square, the implicit mates functor acts by the strict mates isomorphism. -/
+@[simp]
+theorem matesFunctor_mapSquare_eq {a b c d : B}
+    {p : a ⟶ b} {q : c ⟶ d} {l : Adj.Hom a c} {r : Adj.Hom b d}
+    (α : (leftAdjointDoubleCategory B).Square p q l r) :
+    (matesFunctor B).mapSquare α = (matesDoubleIso B).hom.map α :=
+  (ImplicitDoubleFunctor.mapSquare_def _ _).trans
+    (eq_of_heq (DoubleCategoryStruct.Cell.cast_heq
+      (D := (rightAdjointDoubleCategory B).toDoubleCategoryStruct) _ _ _ _ _))
+
+/-- On a singleton square, the implicit inverse mates functor acts by the inverse of the
+strict mates isomorphism. -/
+@[simp]
+theorem inverseMatesFunctor_mapSquare_eq {a b c d : B}
+    {p : a ⟶ b} {q : c ⟶ d} {l : Adj.Hom a c} {r : Adj.Hom b d}
+    (β : (rightAdjointDoubleCategory B).Square p q l r) :
+    (inverseMatesFunctor B).mapSquare β = (matesDoubleIso B).inv.map β :=
+  (ImplicitDoubleFunctor.mapSquare_def _ _).trans
+    (eq_of_heq (DoubleCategoryStruct.Cell.cast_heq
+      (D := (leftAdjointDoubleCategory B).toDoubleCategoryStruct) _ _ _ _ _))
+
+private theorem mates_map_singleton_eq {a b c d : B}
+    {p : a ⟶ b} {q : c ⟶ d} {l : Adj.Hom a c} {r : Adj.Hom b d}
+    (α : (leftAdjointDoubleCategory B).Square p q l r)
+    {σ : p ≫ r.l ⟶ l.l ≫ q}
+    (hσ : @DFunLike.coe (_ ≃ (p ≫ r.l ⟶ l.l ≫ q))
+      ((leftAdjointDoubleCategory B).Square p q l r) _ _
+      (leftAdjointDoubleCategory.cellEquiv p.toPath q.toPath
+        (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ l)
+        (@Quiver.Hom.toPath B (adjunctionQuiver B) _ _ r)) α = σ) :
+    (matesDoubleIso B).hom.map α = mateEquiv l.adj r.adj σ := by
+  subst hσ
+  -- `mates_map` is stated for the evaluated singleton boundaries, which are `l` and `r` by
+  -- `Path.evalAdjunction_toPath` (`rfl`); `rw` cannot use that lemma because the type of the
+  -- cell depends on these boundaries, so `exact` matches them up to this unfolding.
+  exact mates_map α
+
 /-- The represented right-adjoint horizontal identity has the usual unitor formula. -/
 @[simp]
 theorem representation_hId {a b : B} (l : Adj.Hom a b) :
     (representation B).hId l = (ρ_ l.r).hom ≫ (λ_ l.r).inv := by
   have h := (mates_preservesHorizontalRepresentation B).mapSquare_hId
     (S₁ := leftAdjointDoubleCategory.representation B) (S₂ := representation B) l
-  simp only [ImplicitDoubleFunctor.mapSquare_def, matesFunctor] at h
-  repeat' erw [DoubleCategoryStruct.Cell.cast_rfl] at h
-  calc
-    _ = (matesDoubleIso B).hom.map ((leftAdjointDoubleCategory.representation B).hId l) :=
-      h.symm
-    _ = _ := by
-      rw [mates_map]
-      erw [leftAdjointDoubleCategory.cellEquiv_representation_hId]
-      exact mateEquiv_leftUnitor_hom_rightUnitor_inv l.adj
+  rw [matesFunctor_mapSquare_eq] at h
+  have h' : (matesDoubleIso B).hom.map ((leftAdjointDoubleCategory.representation B).hId l) =
+      (representation B).hId l :=
+    eq_of_heq ((DoubleCategoryStruct.Cell.eq_cast_iff_heq ..).mp h)
+  exact h'.symm.trans ((mates_map_singleton_eq _
+    (leftAdjointDoubleCategory.cellEquiv_representation_hId l)).trans
+    (mateEquiv_leftUnitor_hom_rightUnitor_inv l.adj))
 
 /-- The represented right-adjoint vertical identity uses the specified identity adjunctions. -/
 @[simp]
@@ -173,19 +233,20 @@ theorem representation_vId {a b : B} (p : a ⟶ b) :
   have h := ImplicitDoubleFunctor.PreservesHorizontalRepresentation.mapSquare_vId
     (S₁ := leftAdjointDoubleCategory.representation B) (S₂ := representation B)
     (mates_preservesVerticalRepresentation B) p
-  simp only [ImplicitDoubleFunctor.mapSquare_def, matesFunctor] at h
-  repeat' erw [DoubleCategoryStruct.Cell.cast_rfl] at h
-  calc
-    _ = (matesDoubleIso B).hom.map ((leftAdjointDoubleCategory.representation B).vId p) :=
-      h.symm
-    _ = _ := by
-      rw [mates_map]
-      erw [leftAdjointDoubleCategory.cellEquiv_representation_vId]
-      -- Normalize the dependent coercion of the mate equivalence: the vertical
-      -- singleton boundaries evaluate to the specified identity adjunctions.
-      change mateEquiv (Adjunction.id a) (Adjunction.id b)
-        ((ρ_ p).hom ≫ (λ_ p).inv) = _
-      simpa only [Category.id_comp] using mateEquiv_adjunction_id (𝟙 p)
+  rw [matesFunctor_mapSquare_eq] at h
+  have h' : (matesDoubleIso B).hom.map ((leftAdjointDoubleCategory.representation B).vId p) =
+      (representation B).vId p :=
+    eq_of_heq ((DoubleCategoryStruct.Cell.eq_cast_iff_heq ..).mp h)
+  apply eq_of_heq
+  refine (heq_of_eq h'.symm).trans ?_
+  refine (heq_of_eq (mates_map_singleton_eq _
+    (leftAdjointDoubleCategory.cellEquiv_representation_vId p))).trans ?_
+  have hid : mateEquiv (Adjunction.id a) (Adjunction.id b) ((ρ_ p).hom ≫ (λ_ p).inv) =
+      (λ_ p).hom ≫ (ρ_ p).inv := by
+    simpa only [Category.id_comp] using mateEquiv_adjunction_id (𝟙 p)
+  -- `mateEquiv` above is on `(Adj.Hom.mk (Adjunction.id a)).adj`, which is `Adjunction.id a`
+  -- since `Adj.Hom.adj` projects out of the constructor (`rfl`), so `hid` applies as stated.
+  exact heq_of_eq hid
 
 /-- Taking mates preserves represented horizontal pasting of singleton squares. -/
 theorem mates_map_representation_hComp {a b c d e f : B} {p : a ⟶ b} {q : b ⟶ c}
@@ -196,9 +257,8 @@ theorem mates_map_representation_hComp {a b c d e f : B} {p : a ⟶ b} {q : b �
       (representation B).hComp ((matesDoubleIso B).hom.map α) ((matesDoubleIso B).hom.map β) := by
   have h := (mates_preservesHorizontalRepresentation B).mapSquare_hComp
     (S₁ := leftAdjointDoubleCategory.representation B) (S₂ := representation B) α β
-  simp only [ImplicitDoubleFunctor.mapSquare_def, matesFunctor] at h
-  repeat' erw [DoubleCategoryStruct.Cell.cast_rfl] at h
-  exact h
+  rw [matesFunctor_mapSquare_eq, matesFunctor_mapSquare_eq, matesFunctor_mapSquare_eq] at h
+  exact eq_of_heq ((DoubleCategoryStruct.Cell.eq_cast_iff_heq ..).mp h)
 
 /-- Taking mates preserves represented vertical pasting of singleton squares. -/
 theorem mates_map_representation_vComp {a b c d e f : B} {p : a ⟶ b} {q : c ⟶ d}
@@ -211,9 +271,8 @@ theorem mates_map_representation_vComp {a b c d e f : B} {p : a ⟶ b} {q : c �
   have h := ImplicitDoubleFunctor.PreservesHorizontalRepresentation.mapSquare_vComp
     (S₁ := leftAdjointDoubleCategory.representation B) (S₂ := representation B)
     (mates_preservesVerticalRepresentation B) α β
-  simp only [ImplicitDoubleFunctor.mapSquare_def, matesFunctor] at h
-  repeat' erw [DoubleCategoryStruct.Cell.cast_rfl] at h
-  exact h
+  rw [matesFunctor_mapSquare_eq, matesFunctor_mapSquare_eq, matesFunctor_mapSquare_eq] at h
+  exact eq_of_heq ((DoubleCategoryStruct.Cell.eq_cast_iff_heq ..).mp h)
 
 /-- Represented horizontal pasting of right-adjoint squares is their usual bicategorical
 pasting, with no residual path comparisons. -/
@@ -228,14 +287,11 @@ theorem representation_hComp {a b c d e f : B} {p : a ⟶ b} {q : b ⟶ c}
   have hα : (matesDoubleIso B).hom.map α' = α := mates_map_inv_map α
   have hβ : (matesDoubleIso B).hom.map β' = β := mates_map_inv_map β
   rw [← hα, ← hβ]
-  calc
-    _ = (matesDoubleIso B).hom.map
-        ((leftAdjointDoubleCategory.representation B).hComp α' β') :=
-      (mates_map_representation_hComp α' β').symm
-    _ = _ := by
-      simp only [mates_map]
-      erw [leftAdjointDoubleCategory.cellEquiv_representation_hComp]
-      exact mateEquiv_vcomp l.adj m.adj n.adj _ _
+  refine (mates_map_representation_hComp α' β').symm.trans ?_
+  refine (mates_map_singleton_eq _
+    (leftAdjointDoubleCategory.cellEquiv_representation_hComp α' β')).trans ?_
+  rw [mates_map α', mates_map β']
+  exact mateEquiv_vcomp l.adj m.adj n.adj _ _
 
 /-- Represented vertical pasting of right-adjoint squares uses the usual reversed order
 of right adjoints, retaining the full composite adjunctions. -/
@@ -251,16 +307,12 @@ theorem representation_vComp {a b c d e f : B} {p : a ⟶ b} {q : c ⟶ d}
   have hα : (matesDoubleIso B).hom.map α' = α := mates_map_inv_map α
   have hβ : (matesDoubleIso B).hom.map β' = β := mates_map_inv_map β
   rw [← hα, ← hβ]
-  calc
-    _ = (matesDoubleIso B).hom.map
-        ((leftAdjointDoubleCategory.representation B).vComp α' β') :=
-      (mates_map_representation_vComp α' β').symm
-    _ = _ := by
-      simp only [mates_map]
-      erw [leftAdjointDoubleCategory.cellEquiv_representation_vComp]
-      -- The mate equivalence carries a dependent coercion indexed by the chosen
-      -- vertical generators; identify their singleton evaluations with the full composites.
-      change mateEquiv (l.adj.comp n.adj) (m.adj.comp t.adj) _ = _
-      exact mateEquiv_hcomp l.adj m.adj n.adj t.adj _ _
+  refine (mates_map_representation_vComp α' β').symm.trans ?_
+  refine (mates_map_singleton_eq _
+    (leftAdjointDoubleCategory.cellEquiv_representation_vComp α' β')).trans ?_
+  rw [mates_map α', mates_map β']
+  -- The mate equivalence is indexed by the singleton evaluations of the chosen vertical
+  -- generators, which are the full composites (`Path.evalAdjunction_toPath`, `rfl`).
+  exact mateEquiv_hcomp l.adj m.adj n.adj t.adj _ _
 
 end TauCeti.Bicategory.rightAdjointDoubleCategory

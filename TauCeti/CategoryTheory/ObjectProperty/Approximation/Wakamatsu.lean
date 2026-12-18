@@ -9,8 +9,7 @@ public import TauCeti.CategoryTheory.ObjectProperty.Approximation
 public import TauCeti.CategoryTheory.ObjectProperty.Resolving.ExtOrthogonal
 import Mathlib.Algebra.Homology.ShortComplex.Pushout
 import TauCeti.Algebra.Homology.Ext.Efface
-import TauCeti.Algebra.Homology.Ext.Opposite
-import TauCeti.Algebra.Homology.ShortComplex.ShortExact
+import TauCeti.CategoryTheory.Exact.ExtOrthogonal.Opposite
 
 /-!
 # Wakamatsu's lemma and special approximations
@@ -89,12 +88,7 @@ theorem wakamatsu_left [HasExt.{w} C] [Epi S.g] (hS : S.Exact) (ha : P.IsLeftApp
   have h : P.op.extRightOrthogonal.{max u v} 1 (Opposite.op S.X₃) :=
     P.op.wakamatsu hS.op ((isRightApproximation_op_iff S.f).2 ha)
       ((TauCeti.isRightMinimal_op_iff S.f).2 hm)
-  rw [extLeftOrthogonal_iff]
-  intro Y hY x
-  have hYop : P.op (Opposite.op Y) := hY
-  apply (Ext.opAddEquiv S.X₃ Y 1).injective
-  rw [map_zero]
-  exact extRightOrthogonal_iff.mp h hYop _
+  exact extRightOrthogonal_op_iff.{w, max u v}.1 h
 
 end
 

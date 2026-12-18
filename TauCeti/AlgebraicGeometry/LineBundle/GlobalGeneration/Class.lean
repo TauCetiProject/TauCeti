@@ -24,8 +24,10 @@ On classes the closure properties of global generation become statements about t
 structure: the trivial class is globally generated, globally generated classes are closed under
 products and natural powers, so that they form a submonoid of the Picard group, and they are
 preserved by pullback along every morphism of schemes. On an affine scheme every class is
-globally generated. These are the laws through which semiampleness, the existence of a globally
-generated positive power, is developed on line-bundle classes.
+globally generated. Global generation of the restriction to an open subscheme `U` is generation
+by sections over `U`, and passes to smaller opens. These are the laws through which semiampleness,
+the existence of a globally generated positive power, and its relative form are developed on
+line-bundle classes.
 
 ## Main declarations
 
@@ -36,6 +38,10 @@ generated positive power, is developed on line-bundle classes.
   `LineBundleClass.IsGloballyGenerated.pow`: closure under the group structure, bundled as the
   submonoid `LineBundleClass.globallyGeneratedClasses X`.
 * `LineBundleClass.IsGloballyGenerated.pullback`: preservation under pullback.
+* `LineBundleClass.isGloballyGenerated_pullback_ι_iff`: the restriction of a class to an open `U`
+  is globally generated exactly when every point of `U` lies in the nonvanishing locus of a section
+  over `U`; such restrictions depend only on the open
+  (`LineBundleClass.isGloballyGenerated_pullback_iff_of_isOpenImmersion`).
 
 ## References
 
@@ -118,6 +124,44 @@ theorem isGloballyGenerated_of_isAffine [IsAffine X] (a : LineBundleClass X) :
     a.IsGloballyGenerated := by
   obtain ⟨L, rfl⟩ := mk_surjective a
   exact isGloballyGenerated_mk_iff.mpr (InvertibleSheaf.isGloballyGenerated_of_isAffine L)
+
+/-! ### Global generation over opens -/
+
+/-- Global generation of the restriction of a class to an open, in terms of sections: for any
+line bundle `L` of class `a`, the restriction of `a` to `U` is globally generated exactly when every
+point of `U` lies in the nonvanishing locus of a section of `L` over `U`. -/
+theorem isGloballyGenerated_pullback_ι_iff {a : LineBundleClass X} {L : InvertibleSheaf X}
+    (hL : mk L = a) (U : X.Opens) :
+    (pullback U.ι a).IsGloballyGenerated ↔
+      ∀ x ∈ U, ∃ s : Γ(L.obj, U), x ∈ L.obj.nonvanishingLocus s := by
+  rw [← hL, pullback_mk, isGloballyGenerated_mk_iff,
+    InvertibleSheaf.isGloballyGenerated_pullback_ι_iff]
+
+/-- Global generation of the restriction of a class to an open is inherited by smaller opens. -/
+theorem IsGloballyGenerated.pullback_ι_of_le {a : LineBundleClass X} {U W : X.Opens}
+    (h : (LineBundleClass.pullback U.ι a).IsGloballyGenerated) (hWU : W ≤ U) :
+    (LineBundleClass.pullback W.ι a).IsGloballyGenerated := by
+  simpa only [pullback_comp, Scheme.homOfLE_ι] using h.pullback (X.homOfLE hWU)
+
+/-- **Global generation on an open subscheme depends only on the open.** For an open immersion
+`j : Y ⟶ X`, the pullback of `a` to `Y` is globally generated exactly when the restriction of `a`
+to the open subscheme `j(Y)` of `X` is. -/
+theorem isGloballyGenerated_pullback_iff_of_isOpenImmersion (j : Y ⟶ X) [IsOpenImmersion j]
+    (a : LineBundleClass X) :
+    (pullback j a).IsGloballyGenerated ↔ (pullback j.opensRange.ι a).IsGloballyGenerated := by
+  have e : Set.range j = Set.range j.opensRange.ι := by simp
+  rw [← isGloballyGenerated_pullback_iff_of_isIso (IsOpenImmersion.isoOfRangeEq j _ e).hom
+    (a := pullback j.opensRange.ι a), pullback_comp, IsOpenImmersion.isoOfRangeEq_hom_fac]
+
+/-- Restricting a class to an open `U` and then to an open `V` of `U` gives a globally generated
+class exactly when its restriction to the image of `V` in the ambient scheme is globally
+generated. -/
+theorem isGloballyGenerated_pullback_ι_pullback_ι_iff {a : LineBundleClass X}
+    (U : X.Opens) (V : U.toScheme.Opens) :
+    (pullback V.ι (pullback U.ι a)).IsGloballyGenerated ↔
+      (pullback (U.ι ''ᵁ V).ι a).IsGloballyGenerated := by
+  rw [pullback_comp, isGloballyGenerated_pullback_iff_of_isOpenImmersion,
+    Scheme.Hom.opensRange_comp, Scheme.Opens.opensRange_ι]
 
 variable (X) in
 /-- The **globally generated classes** of `X`, a submonoid of the Picard group. -/

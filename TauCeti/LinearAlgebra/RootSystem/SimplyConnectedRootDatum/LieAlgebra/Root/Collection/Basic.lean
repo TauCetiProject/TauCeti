@@ -103,8 +103,10 @@ theorem exists_prod_of_mem_iSup_punctured_posRoots_chevalleyRootSubgroup
         (Multiplicative.ofAdd (u γ))).prod = g := by
   by_cases htG2 : t = G2
   · subst t
-    exact exists_prod_of_mem_iSup_punctured_posRoots_G2 ρ M hM hnil A i l hl hall g hg
+    exact exists_prod_of_mem_iSup_punctured_posRoots_chevalleyRootSubgroup_G2 ρ M hM hnil A i l
+      hl hall g hg
   · have := isNotG2_rationalRootSystem_of_ne_G2 (ht := ht) htG2
-    exact exists_prod_of_mem_iSup_punctured_posRoots_of_isNotG2 ρ M hM hnil A i l hl hall g hg
+    exact exists_prod_of_mem_iSup_punctured_posRoots_chevalleyRootSubgroup_of_isNotG2 ρ M hM hnil A
+      i l hl hall g hg
 
 end TauCeti.DynkinType
