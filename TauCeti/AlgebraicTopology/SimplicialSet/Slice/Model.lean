@@ -310,7 +310,6 @@ lemma const_sliceModelVertex_sliceModelπ {Z : SSet.{u}} :
 
 variable (y) in
 /-- The distinguished cone vertex lies over `y`. -/
-@[simp]
 lemma sliceModelπ_app_sliceModelVertex : (sliceModelπ X y).app _ (sliceModelVertex y) = y := by
   rw [sliceModelπ_app, sliceModelVertex_val, map_map_const_zero, SimplexCategory.const_eq_id,
     op_id, CategoryTheory.Functor.map_id, types_id_apply]
@@ -359,7 +358,6 @@ lemma sliceModelMap_sliceModelπ :
 
 variable (y) in
 /-- The map of slice cone models sends the identity of `y` to the identity of `f y`. -/
-@[simp]
 lemma sliceModelMap_app_sliceModelVertex :
     (sliceModelMap y f).app _ (sliceModelVertex y) = sliceModelVertex (f.app _ y) :=
   Subtype.ext ((sliceModelMap_app_val f (sliceModelVertex y)).trans
