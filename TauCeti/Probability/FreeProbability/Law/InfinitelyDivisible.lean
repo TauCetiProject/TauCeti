@@ -7,7 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.Matrix.Hankel.RepresentingMeasure
 public import TauCeti.Probability.FreeProbability.Law.Arcsine
-import TauCeti.Probability.FreeProbability.PoissonLimit
+import TauCeti.Combinatorics.NoncrossingPartition.Asymptotic
 
 /-!
 # Free cumulants of freely infinitely divisible laws are conditionally positive
