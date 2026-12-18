@@ -220,6 +220,15 @@ noncomputable abbrev qcohSmul {Y : Scheme.{u}} (M : qcohPseudofunctor.obj (.mk (
     (r : Γ(Y, ⊤)) : M ⟶ M :=
   ObjectProperty.homMk (globalSectionsSmul (M : QuasicoherentSheaf Y).obj r)
 
+/-- Pullback takes multiplication by a global function to multiplication by its pullback. -/
+@[simp]
+lemma map_qcohSmul {Y Z : Scheme.{u}} (f : Y ⟶ Z)
+    (M : qcohPseudofunctor.obj (.mk (op Z))) (r : Γ(Z, ⊤)) :
+    (qcohPseudofunctor.map f.op.toLoc).toFunctor.map (qcohSmul M r) =
+      qcohSmul _ (f.appTop r) :=
+  ObjectProperty.hom_ext _
+    (pullback_map_globalSectionsSmul f (M : QuasicoherentSheaf Z).obj r)
+
 @[reassoc]
 lemma qcohSmul_naturality {Y : Scheme.{u}} {M N : qcohPseudofunctor.obj (.mk (op Y))}
     (φ : M ⟶ N) (r : Γ(Y, ⊤)) : qcohSmul M r ≫ φ = φ ≫ qcohSmul N r :=
