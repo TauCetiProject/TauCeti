@@ -123,20 +123,13 @@ theorem _root_.ContinuousLinearMap.comp_beltramiNormalizedLinearEquiv_symm
     (hL : L.toLinearMap.conjCoeff = a * L.toLinearMap.complexCoeff) :
     L.comp (normalizedLinearEquiv a ha).symm.toContinuousLinearMap =
       L 1 • ContinuousLinearMap.id ℝ ℂ := by
-  have hfactor : L.toLinearMap =
-      LinearMap.mul ℝ ℂ L.toLinearMap.complexCoeff * (linearMap a).toLinearMap := by
-    rw [linearMap_eq_wirtingerPartsCLM, LinearMap.mul_mul_wirtingerPartsCLM_one]
-    conv_lhs => rw [L.toLinearMap.eq_wirtingerPartsCLM]
-    rw [hL, mul_comm a]
-  have hvalue (v : ℂ) : L v = L.toLinearMap.complexCoeff * linearMap a v := by
-    simpa only [mul_apply_eq_comp, LinearMap.mul_apply', ContinuousLinearMap.coe_coe]
-      using congrArg (fun A : ℂ →ₗ[ℝ] ℂ => A v) hfactor
   have hone : L 1 = L.toLinearMap.complexCoeff * (1 + a) := by
-    simpa only [linearMap_apply, map_one, mul_one] using hvalue 1
+    simpa only [linearMap_apply, map_one, mul_one] using
+      L.apply_eq_complexCoeff_mul_beltramiLinearMap hL 1
   have hnormalized (v : ℂ) : L v = L 1 * normalizedLinearEquiv a ha v := by
     rw [hone, normalizedLinearEquiv_apply, ← linearMap_apply, mul_assoc,
       mul_div_cancel₀ _ (one_add_ne_zero ha)]
-    exact hvalue v
+    exact L.apply_eq_complexCoeff_mul_beltramiLinearMap hL v
   ext v
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,
     smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul]
