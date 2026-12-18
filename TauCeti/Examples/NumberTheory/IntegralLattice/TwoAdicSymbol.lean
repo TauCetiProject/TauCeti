@@ -150,12 +150,12 @@ theorem twoAdicSymbol_one_four :
       ∀ i, (h₁.twoAdicSymbol hB₁).oddity i = if i = 0 ∨ i = 2 then 1 else 0 := by
   have hc : (1 : ℤ_[2]) = 2 ^ 0 * 1 := by norm_num
   have hd : (4 : ℤ_[2]) = 2 ^ 2 * 1 := by norm_num
-  refine ⟨twoAdicSymbol_ranks_prod_toBilin' h₁ hB₁,
-    twoAdicSymbol_typeI_prod_toBilin' h₁ hB₁ isUnit_one isUnit_one hc hd,
+  refine ⟨h₁.twoAdicSymbol_ranks_prod_toBilin' hB₁,
+    h₁.twoAdicSymbol_typeI_prod_toBilin' hB₁ isUnit_one isUnit_one hc hd,
     funext fun i ↦ ?_, fun i ↦ ?_⟩
-  · rw [twoAdicSymbol_sign_prod_toBilin' h₁ hB₁ (by decide) isUnit_one isUnit_one hc hd]
+  · rw [h₁.twoAdicSymbol_sign_prod_toBilin' hB₁ (by decide) isUnit_one isUnit_one hc hd]
     simp
-  · rw [twoAdicSymbol_oddity_prod_toBilin' h₁ hB₁ (by decide) isUnit_one isUnit_one hc hd, map_one]
+  · rw [h₁.twoAdicSymbol_oddity_prod_toBilin' hB₁ (by decide) isUnit_one isUnit_one hc hd, map_one]
     split_ifs <;> first | rfl | (exfalso; omega)
 
 /-- **The symbol `1_5^{-1} 4_5^{-1}`.** The diagonal splitting of `⟨5⟩ ⊕ ⟨20⟩` has constituents of
@@ -169,13 +169,13 @@ theorem twoAdicSymbol_five_twenty :
   have hc : (5 : ℤ_[2]) = 2 ^ 0 * 5 := by norm_num
   have hd : (20 : ℤ_[2]) = 2 ^ 2 * 5 := by norm_num
   have h5 : χ₈ (PadicInt.toZModPow 3 (5 : ℤ_[2])) = -1 := by rw [map_ofNat]; decide
-  refine ⟨twoAdicSymbol_ranks_prod_toBilin' h₂ hB₂,
-    twoAdicSymbol_typeI_prod_toBilin' h₂ hB₂ isUnit_five_padicInt isUnit_five_padicInt hc hd,
+  refine ⟨h₂.twoAdicSymbol_ranks_prod_toBilin' hB₂,
+    h₂.twoAdicSymbol_typeI_prod_toBilin' hB₂ isUnit_five_padicInt isUnit_five_padicInt hc hd,
     fun i ↦ ?_, fun i ↦ ?_⟩
-  · rw [twoAdicSymbol_sign_prod_toBilin' h₂ hB₂ (by decide) isUnit_five_padicInt
+  · rw [h₂.twoAdicSymbol_sign_prod_toBilin' hB₂ (by decide) isUnit_five_padicInt
       isUnit_five_padicInt hc hd]
     simp [h5]
-  · rw [twoAdicSymbol_oddity_prod_toBilin' h₂ hB₂ (by decide) isUnit_five_padicInt
+  · rw [h₂.twoAdicSymbol_oddity_prod_toBilin' hB₂ (by decide) isUnit_five_padicInt
       isUnit_five_padicInt hc hd, map_ofNat]
     split_ifs <;> first | rfl | (exfalso; omega)
 
@@ -245,15 +245,15 @@ theorem twoAdicSymbol_seven_two :
       ∀ i, (h₁.twoAdicSymbol hB₁).oddity i = if i = 0 then 7 else if i = 1 then 1 else 0 := by
   have hc : (7 : ℤ_[2]) = 2 ^ 0 * 7 := by norm_num
   have hd : (2 : ℤ_[2]) = 2 ^ 1 * 1 := by norm_num
+  have h7u : IsUnit (7 : ℤ_[2]) := by exact_mod_cast PadicInt.isUnit_natCast_iff.mpr (by decide)
   have h7 : χ₈ (PadicInt.toZModPow 3 (7 : ℤ_[2])) = 1 := by rw [map_ofNat]; decide
-  refine ⟨twoAdicSymbol_ranks_prod_toBilin' h₁ hB₁,
-    twoAdicSymbol_typeI_prod_toBilin' h₁ hB₁ isUnit_seven_padicInt isUnit_one hc hd,
+  refine ⟨h₁.twoAdicSymbol_ranks_prod_toBilin' hB₁,
+    h₁.twoAdicSymbol_typeI_prod_toBilin' hB₁ h7u isUnit_one hc hd,
     funext fun i ↦ ?_, fun i ↦ ?_⟩
-  · rw [twoAdicSymbol_sign_prod_toBilin' h₁ hB₁ (by decide) isUnit_seven_padicInt isUnit_one hc
-      hd]
+  · rw [h₁.twoAdicSymbol_sign_prod_toBilin' hB₁ (by decide) h7u isUnit_one hc hd]
     simp [h7]
-  · rw [twoAdicSymbol_oddity_prod_toBilin' h₁ hB₁ (by decide) isUnit_seven_padicInt isUnit_one hc
-      hd, map_ofNat, map_one]
+  · rw [h₁.twoAdicSymbol_oddity_prod_toBilin' hB₁ (by decide) h7u isUnit_one hc hd,
+      map_ofNat, map_one]
 
 /-- **The symbol `1_1^{+1} 2_7^{+1}`.** The diagonal splitting of `⟨1⟩ ⊕ ⟨14⟩` has constituents of
 rank one and type I at the scales `1` and `2`, both of sign `+1`, with oddities `1` and `7`. -/
@@ -263,15 +263,15 @@ theorem twoAdicSymbol_one_fourteen :
       ∀ i, (h₂.twoAdicSymbol hB₂).oddity i = if i = 0 then 1 else if i = 1 then 7 else 0 := by
   have hc : (1 : ℤ_[2]) = 2 ^ 0 * 1 := by norm_num
   have hd : (14 : ℤ_[2]) = 2 ^ 1 * 7 := by norm_num
+  have h7u : IsUnit (7 : ℤ_[2]) := by exact_mod_cast PadicInt.isUnit_natCast_iff.mpr (by decide)
   have h7 : χ₈ (PadicInt.toZModPow 3 (7 : ℤ_[2])) = 1 := by rw [map_ofNat]; decide
-  refine ⟨twoAdicSymbol_ranks_prod_toBilin' h₂ hB₂,
-    twoAdicSymbol_typeI_prod_toBilin' h₂ hB₂ isUnit_one isUnit_seven_padicInt hc hd,
+  refine ⟨h₂.twoAdicSymbol_ranks_prod_toBilin' hB₂,
+    h₂.twoAdicSymbol_typeI_prod_toBilin' hB₂ isUnit_one h7u hc hd,
     funext fun i ↦ ?_, fun i ↦ ?_⟩
-  · rw [twoAdicSymbol_sign_prod_toBilin' h₂ hB₂ (by decide) isUnit_one isUnit_seven_padicInt hc
-      hd]
+  · rw [h₂.twoAdicSymbol_sign_prod_toBilin' hB₂ (by decide) isUnit_one h7u hc hd]
     simp [h7]
-  · rw [twoAdicSymbol_oddity_prod_toBilin' h₂ hB₂ (by decide) isUnit_one isUnit_seven_padicInt hc
-      hd, map_ofNat, map_one]
+  · rw [h₂.twoAdicSymbol_oddity_prod_toBilin' hB₂ (by decide) isUnit_one h7u hc hd,
+      map_ofNat, map_one]
 
 /-- **Oddity fusion.** The symbols `1_7^{+1} 2_1^{+1}` and `1_1^{+1} 2_7^{+1}` are related by one
 oddity fusion between the adjacent constituents of type I of scales `1` and `2`, which keeps the
@@ -338,9 +338,10 @@ because the symbols of their diagonal Jordan splittings are related by an oddity
 theorem equivalent_seven_two_one_fourteen :
     ((Matrix.toBilin' !![(7 : ℤ_[2])]).prod (Matrix.toBilin' !![2])).Equivalent
       ((Matrix.toBilin' !![(1 : ℤ_[2])]).prod (Matrix.toBilin' !![14])) := by
-  have h₁ := isJordanSplitting_prod_toBilin' (k := 0) (l := 1) isUnit_seven_padicInt isUnit_one
+  have h7u : IsUnit (7 : ℤ_[2]) := by exact_mod_cast PadicInt.isUnit_natCast_iff.mpr (by decide)
+  have h₁ := isJordanSplitting_prod_toBilin' (k := 0) (l := 1) h7u isUnit_one
     (by norm_num : (7 : ℤ_[2]) = 2 ^ 0 * 7) (by norm_num : (2 : ℤ_[2]) = 2 ^ 1 * 1)
-  have h₂ := isJordanSplitting_prod_toBilin' (k := 0) (l := 1) isUnit_one isUnit_seven_padicInt
+  have h₂ := isJordanSplitting_prod_toBilin' (k := 0) (l := 1) isUnit_one h7u
     (by norm_num : (1 : ℤ_[2]) = 2 ^ 0 * 1) (by norm_num : (14 : ℤ_[2]) = 2 ^ 1 * 7)
   exact (h₁.equivalent_iff_eqvGen_move (isSymm_prod_toBilin' _ _) h₂
     (isSymm_prod_toBilin' _ _)).mpr (.rel _ _ (move_twoAdicSymbol_seven_two_one_fourteen ..))

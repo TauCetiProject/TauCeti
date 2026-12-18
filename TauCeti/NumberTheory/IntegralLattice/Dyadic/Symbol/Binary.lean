@@ -22,9 +22,11 @@ nothing elsewhere.
 
 ## Main results
 
-* `TauCeti.twoAdicSymbol_ranks_prod_toBilin'`, `TauCeti.twoAdicSymbol_typeI_prod_toBilin'`,
-  `TauCeti.twoAdicSymbol_sign_prod_toBilin'`, `TauCeti.twoAdicSymbol_oddity_prod_toBilin'`: the
-  ranks, types, signs and oddities of its symbol.
+* `LinearMap.BilinForm.IsJordanSplitting.twoAdicSymbol_ranks_prod_toBilin'`,
+  `LinearMap.BilinForm.IsJordanSplitting.twoAdicSymbol_typeI_prod_toBilin'`,
+  `LinearMap.BilinForm.IsJordanSplitting.twoAdicSymbol_sign_prod_toBilin'`,
+  `LinearMap.BilinForm.IsJordanSplitting.twoAdicSymbol_oddity_prod_toBilin'`: the ranks, types,
+  signs and oddities of its symbol.
 
 ## References
 
@@ -35,7 +37,7 @@ public section
 
 open Module ZMod
 
-namespace TauCeti
+namespace LinearMap.BilinForm.IsJordanSplitting
 
 /-- The rank of the constituent of scale `2 ^ i` of the diagonal splitting. -/
 private theorem finrank_prod_ite (k l i : ℕ) :
@@ -44,7 +46,7 @@ private theorem finrank_prod_ite (k l i : ℕ) :
       (Finsupp.single k 1 + Finsupp.single l 1 : ℕ →₀ ℕ) i := by
   rw [(Submodule.prodEquiv _ _).finrank_eq, Module.finrank_prod]
   simp only [apply_ite (fun S : Submodule ℤ_[2] (Fin 1 → ℤ_[2]) ↦ finrank ℤ_[2] S), finrank_top,
-    finrank_bot, Module.finrank_fin_fun, add_apply, Finsupp.single_apply, eq_comm]
+    finrank_bot, Module.finrank_fin_fun, _root_.add_apply, Finsupp.single_apply, eq_comm]
 
 section Binary
 
@@ -121,4 +123,4 @@ theorem twoAdicSymbol_sign_prod_toBilin' (hkl : k ≠ l) (ha : IsUnit a) (hb : I
 
 end Binary
 
-end TauCeti
+end LinearMap.BilinForm.IsJordanSplitting
