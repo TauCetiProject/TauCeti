@@ -9,7 +9,7 @@ public import Mathlib.GroupTheory.GroupAction.ConjAct
 public import Mathlib.Algebra.Group.Subgroup.Pointwise
 public import Mathlib.Algebra.GroupWithZero.Action.End
 public import Mathlib.Data.ZMod.Defs
-import Mathlib.Algebra.Group.Subgroup.Actions
+public import Mathlib.Algebra.Group.Subgroup.Actions
 import TauCeti.Data.ZMod.MonoidHomEquiv
 import Mathlib.Tactic.Group
 
@@ -630,6 +630,16 @@ theorem subgroupOf_conjAct_smul_mul_left_of_mem_normalizer {G : Type*} [Group G]
   exact iff_of_eq (congrArg (· ∈ Γ₂) (by simp only [mul_inv_rev, mul_assoc]))
 
 end Subgroup
+
+/-- The automorphism induced by an ambient element intertwines the restricted action of a
+normal subgroup with the action transported by conjugation on that subgroup. -/
+theorem TauCeti.toMulAut_trans_conjNormal {B Γ : Type*} [Group B] [Group Γ]
+    [MulDistribMulAction B Γ] {A : Subgroup B} [A.Normal] (b : B) (a : A) :
+    (MulDistribMulAction.toMulAut A Γ a).trans (MulDistribMulAction.toMulAut B Γ b) =
+      (MulDistribMulAction.toMulAut B Γ b).trans
+        (MulDistribMulAction.toMulAut A Γ (MulAut.conjNormal b a)) := by
+  ext g
+  simp [MulAut.conjNormal_apply, Subgroup.smul_def, mul_smul]
 
 namespace TauCeti.MulAction
 

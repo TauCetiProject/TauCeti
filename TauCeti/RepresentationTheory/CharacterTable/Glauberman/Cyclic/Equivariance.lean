@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.CharacterTable.Glauberman.Cyclic.Correspondence
-import Mathlib.GroupTheory.GroupAction.ConjAct
+public import TauCeti.GroupTheory.GroupAction.ConjAct
 public import TauCeti.GroupTheory.GroupAction.FixedPoints
 
 /-!
@@ -125,14 +125,9 @@ theorem cyclicCorrespondent_comp_inv_smul (hcop : (Nat.card Γ).Coprime (Nat.car
     (t : FixedPoints.subgroup A Γ) :
     cyclicCorrespondent A (fun g => χ (b⁻¹ • g)) t =
       cyclicCorrespondent A χ (b⁻¹ • t) := by
-  let β := MulDistribMulAction.toMulAut B Γ b
-  let γ : A ≃* A := MulAut.conjNormal b
-  have hc : ∀ a : A, ((MulDistribMulAction.toMulAut A Γ) a).trans β =
-      β.trans ((MulDistribMulAction.toMulAut A Γ) (γ a)) := by
-    intro a
-    ext g
-    simp [β, γ, MulAut.conjNormal_apply, Subgroup.smul_def, mul_smul]
-  exact congrFun (cyclicCorrespondent_comp_mulEquiv_symm hcop β γ hc
+  exact congrFun (cyclicCorrespondent_comp_mulEquiv_symm hcop
+    (MulDistribMulAction.toMulAut B Γ b) (MulAut.conjNormal b)
+    (toMulAut_trans_conjNormal b)
     (MulDistribMulAction.toMulAut B (FixedPoints.subgroup A Γ) b)
     (fun t => coe_smul_fixedPoints_subgroup b t) hχ) t
 
@@ -169,14 +164,9 @@ theorem cyclicCorrespondentInv_comp_inv_smul (hcop : (Nat.card Γ).Coprime (Nat.
     (hη : η ∈ irreducibleCharacters k (FixedPoints.subgroup A Γ)) (b : B) (g : Γ) :
     cyclicCorrespondentInv A (fun t => η (b⁻¹ • t)) g =
       cyclicCorrespondentInv A η (b⁻¹ • g) := by
-  let β := MulDistribMulAction.toMulAut B Γ b
-  let γ : A ≃* A := MulAut.conjNormal b
-  have hc : ∀ a : A, ((MulDistribMulAction.toMulAut A Γ) a).trans β =
-      β.trans ((MulDistribMulAction.toMulAut A Γ) (γ a)) := by
-    intro a
-    ext x
-    simp [β, γ, MulAut.conjNormal_apply, Subgroup.smul_def, mul_smul]
-  exact congrFun (cyclicCorrespondentInv_comp_mulEquiv_symm hcop β γ hc
+  exact congrFun (cyclicCorrespondentInv_comp_mulEquiv_symm hcop
+    (MulDistribMulAction.toMulAut B Γ b) (MulAut.conjNormal b)
+    (toMulAut_trans_conjNormal b)
     (MulDistribMulAction.toMulAut B (FixedPoints.subgroup A Γ) b)
     (fun t => coe_smul_fixedPoints_subgroup b t) hη) g
 
