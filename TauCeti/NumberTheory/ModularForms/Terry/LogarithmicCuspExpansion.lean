@@ -15,6 +15,14 @@ This file treats one fixed cusp monodromy whose logarithm is supplied as a scala
 nilpotent matrix. After the exponential gauge removes the monodromy, the existing scalar Laurent
 construction is applied coordinate by coordinate. No Jordan classification or new automorphic
 carrier is introduced.
+
+This is the supplied scalar-plus-nilpotent-block specialization of the holomorphic logarithmic
+expansion construction in Knopp–Mason §2.2.
+
+## References
+
+* Marvin Knopp and Geoffrey Mason, *Logarithmic vector-valued modular forms*,
+  [arXiv:0910.3976v1](https://arxiv.org/abs/0910.3976v1), §2.2, pp. 4–6.
 -/
 
 public noncomputable section
