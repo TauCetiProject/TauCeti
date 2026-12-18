@@ -30,6 +30,8 @@ transcendence degree of at least `n` provides `n` algebraically independent elem
   transcendence degree over the prime subfields.
 * `TauCeti.trdeg_eq_of_isAlgebraic_base`: an injective algebraic extension of the base ring
   preserves transcendence degree in any commutative algebra over the larger base.
+* `TauCeti.lift_trdeg_int_eq_lift_trdeg_rat`: a domain of characteristic zero has the same
+  transcendence degree over `ℤ` as its fraction field over `ℚ`.
 * `TauCeti.isAlgebraic_of_trdeg_le`: if the top ring has finite transcendence degree over the
   middle ring, at least its transcendence degree over the bottom ring, then the middle ring is
   algebraic over the bottom ring; `TauCeti.isAlgebraic_of_trdeg_eq_one` is the case of
@@ -122,6 +124,20 @@ theorem isAlgebraic_of_trdeg_eq_one (h : Algebra.trdeg R A = 1) (h' : Algebra.tr
   exact isAlgebraic_of_trdeg_le (h.trans h'.symm).le (h' ▸ Cardinal.one_lt_aleph0)
 
 end TauCeti
+
+/-- A domain `A` of characteristic zero has the same transcendence degree over `ℤ` as its fraction
+field `K` over `ℚ`, since `K` is algebraic over `A` and `ℚ` is algebraic over `ℤ`. -/
+theorem TauCeti.lift_trdeg_int_eq_lift_trdeg_rat (A : Type u) (K : Type v) [CommRing A] [Field K]
+    [Algebra A K] [CharZero K] [IsFractionRing A K] :
+    Cardinal.lift.{v} (Algebra.trdeg ℤ A) = Cardinal.lift.{u} (Algebra.trdeg ℚ K) := by
+  have : IsDomain A := (IsFractionRing.injective A K).isDomain (algebraMap A K)
+  have : CharZero A := (algebraMap A K).charZero
+  have : FaithfulSMul A K := (faithfulSMul_iff_algebraMap_injective A K).2
+    (IsFractionRing.injective A K)
+  have : Algebra.IsAlgebraic A K := IsLocalization.isAlgebraic K (nonZeroDivisors A)
+  have : Algebra.IsAlgebraic ℤ ℚ := IsLocalization.isAlgebraic ℚ (nonZeroDivisors ℤ)
+  simpa [trdeg_eq_zero, ← trdeg_eq_of_isAlgebraic_base (R := ℤ) (S := ℚ) (A := K)] using
+    lift_trdeg_add_eq ℤ A K
 
 /-- A commutative ring over which some element of `A` is transcendental acts faithfully on `A`. -/
 theorem Transcendental.faithfulSMul {R A : Type*} [CommRing R] [Ring A] [Algebra R A] {x : A}

@@ -65,7 +65,7 @@ theorem HasConstantSpeedOnWith.lipschitzOnWith {E : Type*} [PseudoEMetricSpace E
   rw [hf hx hy] at hdist
   have hmul : ENNReal.ofReal ((l : ℝ) * (y - x)) =
       (l : ENNReal) * ENNReal.ofReal (y - x) := by
-    exact (ENNReal.ofReal_mul l.prop).trans (by simp)
+    exact (ENNReal.ofReal_mul l.val_nonneg).trans (by simp)
   simpa only [edist_dist, Real.dist_eq, abs_of_nonpos (sub_nonpos.mpr hxy), neg_sub]
     using hdist.trans_eq hmul
 

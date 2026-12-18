@@ -181,7 +181,7 @@ private lemma mul_chartSectionHom {S : Finset κ} {e : κ → ℤ} (he : e ∈ c
       numeratorExponent (addExponent d e) S (exponentBound e) := by
     ext i
     refine Nat.cast_injective (R := ℤ) ?_
-    rw [Finsupp.coe_add, Pi.add_apply, Nat.cast_add,
+    rw [FunLike.coe_add, Pi.add_apply, Nat.cast_add,
       coe_numeratorExponent he.2 (fun i _ ↦ le_exponentBound e i),
       coe_numeratorExponent (addExponent_mem_chartExponents he rfl).2 hj]
     simp only [addExponent]

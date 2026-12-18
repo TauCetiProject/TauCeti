@@ -201,8 +201,8 @@ theorem indecomposableClassBasis_repr_apply (x : SplitK0.{u} (FGModuleCat.{v} R)
       AddMonoidHom.coe_toIntLinearMap, Finsupp.single_apply]
     split_ifs with hji
     · subst hji
-      exact (indecomposableCoordinate_self (hind j)).symm
-    · exact (indecomposableCoordinate_eq_zero (hind j) (hnoniso hji)).symm
+      exact (indecomposableCoordinate_self (hind i)).symm
+    · exact (indecomposableCoordinate_eq_zero (hind j) (hnoniso (Ne.symm hji))).symm
   exact LinearMap.congr_fun h x
 
 end Family

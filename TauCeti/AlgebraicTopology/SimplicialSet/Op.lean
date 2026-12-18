@@ -29,11 +29,14 @@ fillings, along the opposite.
   the constant map at the reversed vertex.
 * `SSet.stdSimplex.opIso_inv_comp_opFunctor_map_yonedaEquiv_symm`: the map `Δ[n] ⟶ Xᵒᵖ` given by
   an `n`-simplex of `Xᵒᵖ` is the opposite of the map `Δ[n] ⟶ X` given by the same simplex of `X`.
+  Dually, `SSet.stdSimplex.yonedaEquiv_opIso_inv_comp_opFunctor_map` computes the simplex of `Xᵒᵖ`
+  classified by the opposite of a map `Δ[n] ⟶ X`.
 * `SSet.Subcomplex.opIso`: the opposite of `(A : SSet)` is the opposite subcomplex `A.op`.
 * `SSet.boundary.opIso`, `SSet.boundary.exists_extension_iff_op`: boundary reversal and
   invariance of boundary extension under reversal.
 * `SSet.horn.opIso`, `SSet.horn.exists_extension_iff_op`: horn reversal `(Λ[n, i])ᵒᵖ ≅ Λ[n, i.rev]`,
-  compatible with horn inclusions and edges, and invariance of horn extension under reversal.
+  compatible with horn inclusions, edges and simplices of faces (`SSet.horn.map_ι_comp_opIso_inv`),
+  and invariance of horn extension under reversal.
 * `SSet.Edge.opEquiv`: the edges of `Xᵒᵖ` are the edges of `X` with source and target exchanged,
   compatibly with images along maps (`SSet.Edge.opEquiv_map_edge`).
 * `SSet.Edge.CompStruct.opEquiv`: a `2`-simplex of `X` exhibiting `e₀₂` as a composite of `e₀₁`
@@ -50,6 +53,10 @@ open CategoryTheory Limits Opposite Simplicial
 universe u
 
 namespace SSet
+
+/-- Reversing the simplex operators preserves finiteness. -/
+instance instFiniteOp (X : SSet.{u}) [X.Finite] : X.op.Finite :=
+  ⟨Finite.of_equiv X.N N.opEquiv.symm.toEquiv⟩
 
 /-- The involution `SSet.opFunctor` is an equivalence of categories, so that it is full and
 faithful. -/
@@ -147,6 +154,15 @@ lemma opIso_inv_comp_opFunctor_map_yonedaEquiv_symm {X : SSet.{u}} {n : SimplexC
     simp
   rw [opFunctor_map, h]
   simp
+
+/-- The `n`-simplex of `Xᵒᵖ` classified by the opposite of a map `f : Δ[n] ⟶ X`, through the
+isomorphism `Δ[n] ≅ Δ[n]ᵒᵖ` reversing the vertices, is the `n`-simplex of `X` classified by `f`. -/
+lemma yonedaEquiv_opIso_inv_comp_opFunctor_map {X : SSet.{u}} {n : SimplexCategory}
+    (f : stdSimplex.obj n ⟶ X) :
+    yonedaEquiv ((opIso n).inv ≫ opFunctor.map f) = opObjEquiv.symm (yonedaEquiv f) := by
+  obtain ⟨x, rfl⟩ := yonedaEquiv.symm.surjective f
+  rw [opIso_inv_comp_opFunctor_map_yonedaEquiv_symm, Equiv.apply_symm_apply,
+    Equiv.apply_symm_apply]
 
 /-- The opposite of the standard `0`-simplex is a terminal simplicial set. -/
 def isTerminalOpObj₀ : IsTerminal (Δ[0] : SSet.{u}).op :=
@@ -286,6 +302,20 @@ lemma opIso_inv_opFunctor_map_ι (n : ℕ) (i : Fin (n + 1)) :
       Λ[n, i.rev].ι ≫ (stdSimplex.opIso ⦋n⦌).inv :=
   (rfl)
 
+/-- Inverse horn reversal sends the simplex `f'` of the face `j'` of `Λ[n + 1, i.rev]` to the
+reversal of the simplex `f` of the face `j` of `Λ[n + 1, i]`, provided that the two simplices of
+`Δ[n + 1]` that they span are reverses of each other. -/
+@[reassoc]
+lemma map_ι_comp_opIso_inv {m n : ℕ} {i : Fin (n + 2)} (f f' : ⦋m⦌ ⟶ ⦋n⦌)
+    (j : Fin (n + 2)) (hj : j ≠ i) (j' : Fin (n + 2)) (hj' : j' ≠ i.rev)
+    (h : SimplexCategory.rev.map (f' ≫ SimplexCategory.δ j') = f ≫ SimplexCategory.δ j) :
+    stdSimplex.map f' ≫ horn.ι.{u} i.rev j' hj' ≫ (opIso (n + 1) i).inv =
+      (stdSimplex.opIso ⦋m⦌).inv ≫ opFunctor.map (stdSimplex.map f ≫ horn.ι i j hj) := by
+  apply (cancel_mono (opFunctor.map Λ[n + 1, i].ι)).1
+  simp only [Category.assoc, ← Functor.map_comp, horn.ι_ι, opIso_inv_opFunctor_map_ι,
+    horn.ι_ι_assoc, CosimplicialObject.δ]
+  rw [← Category.assoc, ← Functor.map_comp, stdSimplex.map_comp_opIso_inv, h]
+
 /-- Inverse horn reversal sends the edge of `Λ[n, i.rev]` from `b.rev` to `a.rev` to the edge of
 `Λ[n, i]` from `a` to `b`, read in the opposite simplicial set. -/
 lemma opIso_inv_app_edge (n : ℕ) (i a b : Fin (n + 1)) (hab : a ≤ b)
@@ -390,10 +420,18 @@ def opEquiv : X.Edge x₀ x₁ ≃ X.op.Edge (X.opObjEquiv.symm x₁) (X.opObjEq
 lemma opEquiv_edge (e : X.Edge x₀ x₁) : (opEquiv e).edge = X.opObjEquiv.symm e.edge :=
   (rfl)
 
+/-- The simplex of the reversal of an edge with arbitrary endpoints in `Xᵒᵖ`. -/
 @[simp]
-lemma opEquiv_symm_edge (e : X.op.Edge (X.opObjEquiv.symm x₁) (X.opObjEquiv.symm x₀)) :
-    (opEquiv.symm e).edge = X.opObjEquiv e.edge :=
+lemma opEquiv_symm_edge {x y : X.op _⦋0⦌} (e : X.op.Edge x y) :
+    (opEquiv.symm e : X.Edge (X.opObjEquiv y) (X.opObjEquiv x)).edge =
+      X.opObjEquiv e.edge :=
   (rfl)
+
+/-- Reading the reversed simplex back in `Xᵒᵖ` recovers the original edge. -/
+lemma opObjEquiv_symm_opEquiv_symm_edge {x y : X.op _⦋0⦌} (e : X.op.Edge x y) :
+    X.opObjEquiv.symm (opEquiv.symm e : X.Edge (X.opObjEquiv y) (X.opObjEquiv x)).edge =
+      e.edge :=
+  (Equiv.symm_apply_eq _).2 (opEquiv_symm_edge e)
 
 /-- The opposite of an identity edge is an identity edge. -/
 @[simp]

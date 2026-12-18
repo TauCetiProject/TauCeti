@@ -211,6 +211,36 @@ theorem _root_.ContDiffOn.verticalIntegrable_mellin_div {f : ℝ → ℂ}
     Complex.VerticalIntegrable (fun s ↦ mellin f s / s) σ := by
   simpa only [smul_eq_mul, inv_mul_eq_div] using hf.verticalIntegrable_inv_smul_mellin hc hσ
 
+/-- For a `C¹` function with compact positive closed support, the energy on any
+vertical line is integrable with weight `(1 + |v|)^r` for every `r < 1`. This includes
+weights dominating logarithmic growth. -/
+theorem _root_.ContDiffOn.integrable_one_add_abs_rpow_mul_norm_mellin_sq {f : ℝ → E}
+    (hf : ContDiffOn ℝ 1 f (Ioi 0)) (hc : IsCompact (tsupport f ∩ Ioi 0))
+    (σ : ℝ) {r : ℝ} (hr : r < 1) :
+    Integrable fun v : ℝ ↦ (1 + |v|) ^ r * ‖mellin f (σ + v * Complex.I)‖ ^ 2 := by
+  obtain ⟨B, -, hB⟩ := exists_one_add_abs_im_pow_mul_norm_mellin_le hf hc
+    (isCompact_singleton (x := σ))
+  have hi : Integrable (fun v : ℝ ↦ (1 + ‖v‖) ^ (-(2 - r))) :=
+    integrable_one_add_norm (by norm_num; linarith)
+  have hm := hc.differentiable_mellin_of_tsupport_inter_Ioi.continuous
+  have hw : Continuous fun v : ℝ ↦ (1 + |v|) ^ r :=
+    (by fun_prop : Continuous fun v : ℝ ↦ 1 + |v|).rpow_const fun _ ↦ Or.inl (by positivity)
+  have hmc : Continuous fun v : ℝ ↦ mellin f (σ + v * Complex.I) := hm.comp (by fun_prop)
+  refine (hi.const_mul (B ^ 2)).mono' (hw.mul (hmc.norm.pow 2)).aestronglyMeasurable
+    (ae_of_all _ fun v ↦ ?_)
+  have hv : (1 + |v|) * ‖mellin f (σ + v * Complex.I)‖ ≤ B := by
+    simpa using hB (σ + v * Complex.I) (by simp)
+  have hp : 0 < 1 + |v| := by positivity
+  have hpow : (1 + ‖v‖) ^ (-(2 - r)) = (1 + |v|) ^ r / (1 + |v|) ^ 2 := by
+    rw [Real.norm_eq_abs, neg_sub, Real.rpow_sub hp, Real.rpow_two]
+  rw [Real.norm_of_nonneg (by positivity), hpow]
+  calc
+    _ = ((1 + |v|) * ‖mellin f (σ + v * Complex.I)‖) ^ 2 *
+        ((1 + |v|) ^ r / (1 + |v|) ^ 2) := by
+      rw [mul_pow]
+      field_simp
+    _ ≤ B ^ 2 * ((1 + |v|) ^ r / (1 + |v|) ^ 2) := by gcongr
+
 end CompactPositiveSupport
 
 end TauCeti
