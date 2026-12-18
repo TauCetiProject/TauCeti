@@ -17,7 +17,7 @@ import TauCeti.Analysis.BoundedVariation.DeGiorgi
 import TauCeti.Analysis.BoundedVariation.LipschitzDomain.Perimeter
 import TauCeti.Analysis.InnerProductSpace.OfLinearIsometry
 import TauCeti.Analysis.Sobolev.LipschitzDomain.Ball.SphereChart
-import TauCeti.MeasureTheory.Function.AreaFormula.Graph
+import TauCeti.MeasureTheory.Function.AreaFormula.Graph.Basic
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Measure.Haar.HalfSpace
 import TauCeti.MeasureTheory.Measure.Lebesgue.EqHaar
