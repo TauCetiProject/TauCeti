@@ -19,6 +19,8 @@ Given a continuous group homomorphism `φ : J →ₜ* H` and a continuous `J`-re
 * `TopRep.coindFunctor`: coinduction as a functor `TopRep k J ⥤ TopRep k H`.
 * `TopRep.coindEvalOne`: evaluation at `1 : H` as a morphism `res φ (coind φ X) ⟶ X` in
   `TopRep k J`, natural in `X` (`TopRep.res_coindFunctor_map_comp_coindEvalOne`).
+* `TopRep.coindEvalOneNatTrans`: evaluation at `1` as a natural transformation
+  `coindFunctor k φ ⋙ resFunctor φ ⟶ 𝟭 (TopRep k J)`.
 * `TopRep.coindIdIso`: when `φ = id` and the action on `X` is jointly continuous, evaluation at `1`
   is an isomorphism `coind (ContinuousMonoidHom.id J) X ≅ X`.
 
@@ -66,6 +68,16 @@ theorem coindFunctor_map_hom (φ : J →ₜ* H) {X Y : TopRep.{w} k J} (f : X �
     ((coindFunctor k φ).map f).hom = ContRepresentation.coindMap φ f.hom :=
   (rfl)
 
+/-- Coinduction acts additively on coefficient maps. -/
+instance (φ : J →ₜ* H) : (coindFunctor.{u, v', v, w} k φ).Additive where
+  map_add {X Y f g} := by
+    ext x
+    apply Subtype.ext
+    ext h
+    exact (ContRepresentation.coindMap_apply_val_apply φ (f + g).hom x h).trans
+      (congrArg₂ (· + ·) (ContRepresentation.coindMap_apply_val_apply φ f.hom x h)
+        (ContRepresentation.coindMap_apply_val_apply φ g.hom x h)).symm
+
 /-- Evaluation at `1 : H` as a morphism `res φ (coind φ X) ⟶ X` in `TopRep k J`, when `X.V`
 already lies in the universe `max v w` of `C(H, X.V)`. -/
 def coindEvalOne (φ : J →ₜ* H) (X : TopRep.{max v w} k J) :
@@ -94,6 +106,21 @@ theorem res_coindFunctor_map_comp_coindEvalOne (φ : J →ₜ* H) {X Y : TopRep.
     (resFunctor (φ : J →* H)).map ((coindFunctor k φ).map f) ≫ coindEvalOne φ Y =
       coindEvalOne φ X ≫ f :=
   hom_ext (ContRepresentation.comp_coindEvalOne φ f.hom).symm
+
+variable (k) in
+/-- Evaluation at `1 : H` as a natural transformation from coinduction along `φ` followed by
+restriction along `φ` to the identity functor of `TopRep k J`. Its component at `X` is
+`TopRep.coindEvalOne φ X`. -/
+def coindEvalOneNatTrans (φ : J →ₜ* H) :
+    coindFunctor k φ ⋙ resFunctor (φ : J →* H) ⟶ 𝟭 (TopRep.{max v w} k J) where
+  app X := coindEvalOne φ X
+  naturality _ _ f := res_coindFunctor_map_comp_coindEvalOne φ f
+
+/-- The component at `X` of `TopRep.coindEvalOneNatTrans` is `TopRep.coindEvalOne φ X`. -/
+@[simp]
+theorem coindEvalOneNatTrans_app (φ : J →ₜ* H) (X : TopRep.{max v w} k J) :
+    (coindEvalOneNatTrans k φ).app X = coindEvalOne φ X :=
+  (rfl)
 
 /-- For `φ = id` on `J` and a jointly continuous action on `X`, coinduction is isomorphic to `X`
 via evaluation at `1`. -/

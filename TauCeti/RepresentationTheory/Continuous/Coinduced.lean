@@ -87,6 +87,8 @@ the closed Tau Ceti PR #50128 by chrisflav.
 * `ContRepresentation.coindEvalOne_surjective_of_equivariant_map` and
   `ContRepresentation.coindEvalOne_surjective_of_quotientSection`: surjectivity of evaluation at
   `1` from an equivariant map or a quotient section.
+* `ContRepresentation.coindEvalOne_id_bijective`: along the identity, evaluation at `1` is
+  bijective when the action map is jointly continuous.
 
 ## References
 
@@ -282,6 +284,13 @@ theorem coindIdEquiv_toContIntertwiningMap (π : ContRepresentation R J V)
       coindEvalOne (ContinuousMonoidHom.id J) π := by
   ext f
   simp [ContIntertwiningMap.toContinuousLinearMap_apply, Equiv.toContinuousLinearEquiv_apply]
+
+/-- If the action map of `π` is jointly continuous, evaluation at `1` on the coinduction of `π`
+along the identity is bijective. -/
+theorem coindEvalOne_id_bijective (π : ContRepresentation R J V)
+    (hπ : Continuous fun p : J × V ↦ π p.1 p.2) :
+    Function.Bijective (coindEvalOne (ContinuousMonoidHom.id J) π) :=
+  (coindIdEquiv π hπ).toContinuousLinearEquiv.bijective
 
 end SectionAndEquiv
 
