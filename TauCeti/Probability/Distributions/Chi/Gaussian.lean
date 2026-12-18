@@ -152,7 +152,7 @@ theorem sqrt_sub_one_le_integral_norm_stdGaussian (E : Type*) [NormedAddCommGrou
     [InnerProductSpace ℝ E] [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E] :
     √(Module.finrank ℝ E : ℝ) - 1 ≤ ∫ x, ‖x‖ ∂stdGaussian E := by
   rw [integral_norm_stdGaussian]
-  simpa using mul_sqrt_sub_one_le_integral_id_chiMeasure (k := Module.finrank ℝ E) zero_le_one
+  simpa using mul_sqrt_sub_le_integral_id_chiMeasure (k := Module.finrank ℝ E) zero_le_one
 
 /-- The second moment of a standard Gaussian vector is the dimension, as a lower integral. -/
 @[simp]
