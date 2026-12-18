@@ -80,6 +80,7 @@ public section
 open Set Function Filter MeasureTheory ContinuousLinearMap TauCeti.ThricePuncturedSphere
   TauCeti.ThricePuncturedSphere.Puncture
 open scoped ENNReal Real
+open TauCeti.Complex (realChart_ofReal_add_one_mul)
 
 namespace TauCeti
 
@@ -120,13 +121,16 @@ theorem exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueEnd_apply_le_o
       ‖(√(cappedCylindricalWeight z))⁻¹ • fderiv ℝ (preglueEnd one x u v R) z (0, 1)‖ ≤ B' := by
   have h :=
     exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueAffineEnd_apply_le_of_bandChart
-    isOpen_cappedDomain cappedBandChart cappedBandChart_chart_eq_add
+    isOpen_cappedDomain (c := ((0 : ℝ) : ℂ)) one_ne_zero cappedBandChart
+    (by rw [cappedBandChart_chart_eq_add, realChart_ofReal_add_one_mul_comp_positiveEndChart])
     (fun ζ _ ↦ cappedBandChart_chart_mem ζ)
     (Or.inr fun _ hz ↦ by simpa using ne_endCenter_one_of_mem_cappedDomain hz) (by positivity)
     (fun ζ _ ↦ two_pi_le_cappedBandChart_scale_mul_sqrt ζ)
     (fun ζ _ ↦ cappedBandChart_scale_mul_sqrt_le ζ) hx hxp hu hv hvp hκ huB hvB
-    (by simpa only [Prod.mk_zero_zero, add_zero] using hux)
-    (by simpa only [Prod.mk_zero_zero, add_zero, comp_def] using hdux) hvx
+    (by simpa only [realChart_ofReal_add_one_mul, Prod.mk_zero_zero, add_zero] using hux)
+    (by
+      simpa only [realChart_ofReal_add_one_mul, Prod.mk_zero_zero, add_zero, comp_def] using hdux)
+    hvx
   simpa only [Complex.ofReal_zero, preglueAffineEnd_zero_one] using h
 
 /-- **The `t`-derivative of the pre-glued map at the recentred output end of the capped surface is
@@ -157,11 +161,13 @@ exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueAffineEnd_apply_le_of_
       ‖(√(cappedCylindricalWeight z))⁻¹ • fderiv ℝ (preglueAffineEnd c 1 inf x u v R) z (0, 1)‖ ≤
         B' :=
   exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueAffineEnd_apply_le_of_bandChart
-    isOpen_cappedDomain (cappedOutputBandChart c) (cappedOutputBandChart_chart c)
+    isOpen_cappedDomain (c := (c : ℂ)) one_ne_zero (cappedOutputBandChart c)
+    (by rw [cappedOutputBandChart_chart, realChart_ofReal_add_one_mul_comp_positiveEndChart])
     (fun _ hζ ↦ cappedOutputBandChart_chart_mem hc₀ hc₁ hζ) (Or.inl rfl) Real.pi_pos
     (fun _ hζ ↦ pi_le_cappedOutputBandChart_scale_mul_sqrt hc₀ hc₁ hζ)
     (fun _ hζ ↦ cappedOutputBandChart_scale_mul_sqrt_le hc₀ hc₁ hζ) hx hxp hu hv hvp hκ huB hvB
-    hux hdux hvx
+    (by simpa only [realChart_ofReal_add_one_mul] using hux)
+    (by simpa only [Function.comp_def, realChart_ofReal_add_one_mul] using hdux) hvx
 
 end Floer
 
@@ -231,15 +237,19 @@ exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd
           (ConformalSobolev.areaMeasure cappedDomain cappedCylindricalWeight)).toReal ≤
           C' * Real.exp (-(κ * R)) :=
   exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd_le_of_bandChart
-    ω isOpen_cappedDomain measurable_cappedCylindricalWeight.aemeasurable
-    (cappedOutputBandChart c) (cappedOutputBandChart_chart c) (cappedOutputBandChart_scale c)
+    ω isOpen_cappedDomain measurable_cappedCylindricalWeight.aemeasurable (c := (c : ℂ))
+    one_ne_zero (cappedOutputBandChart c)
+    (by rw [cappedOutputBandChart_chart, realChart_ofReal_add_one_mul_comp_positiveEndChart])
+    (by rw [cappedOutputBandChart_scale]; funext ζ; rw [norm_one, one_mul])
     (fun _ hζ ↦ cappedOutputBandChart_chart_mem hc₀ hc₁ hζ) Real.pi_pos
     (fun _ hζ ↦ pi_le_cappedOutputBandChart_scale_mul_sqrt hc₀ hc₁ hζ)
     (fun _ hζ ↦ cappedOutputBandChart_scale_mul_sqrt_le hc₀ hc₁ hζ) (T₀ := max R₁ 2)
     (fun w y hw ↦ cappedExchangePerturbation_add_one_mul_comp_eq_smul_endAngularForm hL hc₀ hc₁ w
       y ((le_max_right R₁ 2).trans hw))
-    hH hHs (fun ζ hζ ↦ hJq ζ ((le_max_left R₁ 2).trans hζ)) hJc hx hxp hu huF hv hvp hvF hκ hux
-    hdux hvx hdvx p
+    hH hHs
+    (fun ζ hζ ↦ by rw [realChart_ofReal_add_one_mul]; exact hJq ζ ((le_max_left R₁ 2).trans hζ))
+    hJc hx hxp hu huF hv hvp hvF hκ (by simpa only [realChart_ofReal_add_one_mul] using hux)
+    (by simpa only [Function.comp_def, realChart_ofReal_add_one_mul] using hdux) hvx hdvx p
 
 end SymplecticForm
 

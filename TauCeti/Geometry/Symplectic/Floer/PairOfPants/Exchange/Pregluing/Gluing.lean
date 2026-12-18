@@ -106,6 +106,7 @@ public section
 open Filter Set Topology Function MeasureTheory ContinuousLinearMap TauCeti.ThricePuncturedSphere
   TauCeti.ThricePuncturedSphere.Puncture TauCeti.ConformalSobolev
 open scoped ENNReal NNReal
+open TauCeti.Complex (realChart_ofReal_add_one_mul)
 
 namespace TauCeti
 
@@ -153,15 +154,19 @@ theorem exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueAffineEnd_appl
       ‖(√(cylindricalWeight z))⁻¹ • fderiv ℝ (preglueAffineEnd c 1 inf x u v R) z (0, 1)‖ ≤
         B' :=
   exists_eventually_forall_norm_inv_sqrt_smul_fderiv_preglueAffineEnd_apply_le_of_bandChart
-    isOpen_thricePuncturedSphereReal ((positiveEndBandChart inf).translate (c, 0))
-    (positiveEndBandChart_translate_chart inf (c, 0))
+    isOpen_thricePuncturedSphereReal (c := (c : ℂ)) one_ne_zero
+    ((positiveEndBandChart inf).translate (c, 0))
+    (by
+      rw [positiveEndBandChart_translate_chart, realChart_ofReal_add_one_mul_comp_positiveEndChart])
     (fun _ hζ ↦ positiveEndBandChart_translate_chart_mem_thricePuncturedSphereReal hc₀ hc₁ hζ)
     (Or.inl rfl) pi_pos
     (fun _ hζ ↦ pi_le_positiveEndBandChart_translate_scale_mul_sqrt_cylindricalWeight
       ((abs_of_nonneg hc₀).trans_le hc₁) hζ)
     (fun _ hζ ↦
       positiveEndBandChart_translate_scale_mul_sqrt_cylindricalWeight_le_thirteen_mul_pi hc₀ hc₁ hζ)
-    hx hxp hu hv hvp hκ huB hvB hux hdux hvx
+    hx hxp hu hv hvp hκ huB hvB (by simpa only [realChart_ofReal_add_one_mul] using hux)
+    (by simpa only [Function.comp_def, realChart_ofReal_add_one_mul] using hdux)
+    hvx
 
 end Floer
 
@@ -232,9 +237,12 @@ exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd
           (areaMeasure thricePuncturedSphereReal cylindricalWeight)).toReal ≤
           C' * exp (-(κ * R)) :=
   exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd_le_of_bandChart
-    ω isOpen_thricePuncturedSphereReal measurable_cylindricalWeight.aemeasurable
-    ((positiveEndBandChart inf).translate (c, 0)) (positiveEndBandChart_translate_chart inf (c, 0))
-    (by rw [ConformalBandChart.translate_scale, positiveEndBandChart_scale])
+    ω isOpen_thricePuncturedSphereReal measurable_cylindricalWeight.aemeasurable (c := (c : ℂ))
+    one_ne_zero ((positiveEndBandChart inf).translate (c, 0))
+    (by
+      rw [positiveEndBandChart_translate_chart, realChart_ofReal_add_one_mul_comp_positiveEndChart])
+    (by rw [ConformalBandChart.translate_scale, positiveEndBandChart_scale]; funext ζ
+        rw [norm_one, one_mul])
     (fun _ hζ ↦ positiveEndBandChart_translate_chart_mem_thricePuncturedSphereReal hc₀ hc₁ hζ)
     pi_pos
     (fun _ hζ ↦ pi_le_positiveEndBandChart_translate_scale_mul_sqrt_cylindricalWeight
@@ -244,8 +252,10 @@ exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd
     (T₀ := max R₁ 2)
     (fun w y hw ↦ exchangePerturbation_add_one_mul_comp_eq_smul_endAngularForm hc₀ hc₁ w y
       ((le_max_right R₁ 2).trans hw))
-    hH hHs (fun ζ hζ ↦ hJeq ζ ((le_max_left R₁ 2).trans hζ)) hJe hx hxp hu huF hv hvp hvF hκ hux
-    hdux hvx hdvx p
+    hH hHs
+    (fun ζ hζ ↦ by rw [realChart_ofReal_add_one_mul]; exact hJeq ζ ((le_max_left R₁ 2).trans hζ))
+    hJe hx hxp hu huF hv hvp hvF hκ (by simpa only [realChart_ofReal_add_one_mul] using hux)
+    (by simpa only [Function.comp_def, realChart_ofReal_add_one_mul] using hdux) hvx hdvx p
 
 /-! ### Gluing -/
 
