@@ -45,7 +45,8 @@ The proof has two steps.
 As a consequence, every open subset other than the whole curve is affine
 (`AlgebraicGeometry.Scheme.isAffineOpen_of_ne_top_of_topologicalKrullDim_le_one`): it is a curve
 which is not proper, since its inclusion would otherwise have closed image. On a proper curve,
-possibly singular, this says that the complement of a nonempty set of closed points is affine.
+possibly singular, this says that the complement of a nonempty finite set of closed points is
+affine.
 
 ## Main results
 
@@ -74,8 +75,9 @@ namespace AlgebraicGeometry.Scheme
 variable (k : Type u) [Field k] (X : Scheme.{u}) [X.Over (Spec (.of k))] [IsIntegral X]
   [IsSeparated (X ↘ Spec (.of k))] [LocallyOfFiniteType (X ↘ Spec (.of k))]
 
-/-- A normal curve which is not proper is affine: it is a proper open subscheme of the two-chart
-model of its function field. This is the normal case of `isAffine_of_not_isProper`. -/
+/-- A normal curve which is not proper is affine: it is an open subscheme of the two-chart model of
+its function field other than the whole model. This is the normal case of
+`isAffine_of_not_isProper`. -/
 private theorem isAffine_of_isNormalScheme_of_not_isProper [IsNormalScheme X]
     (hX : topologicalKrullDim X = 1) (hP : ¬ IsProper (X ↘ Spec (.of k))) : IsAffine X := by
   obtain ⟨x, hxt, φ, _, _⟩ :=
@@ -145,10 +147,10 @@ theorem isAffine_or_isProper (hX : topologicalKrullDim X = 1) :
   · exact .inl ⟨isAffine_of_not_isProper k X hX.le hP, hP⟩
 
 include k in
-/-- **A proper open subset of a curve is affine**: on an integral scheme of dimension at most one,
-separated and locally of finite type over a field `k`, every open subset other than the whole
-scheme is affine. For a proper curve, possibly singular, this says that the complement of a
-nonempty set of closed points is affine. -/
+/-- **An open subset other than the whole curve is affine**: on an integral scheme of dimension at
+most one, separated and locally of finite type over a field `k`, every open subset other than the
+whole scheme is affine. For a proper curve, possibly singular, this says that the complement of a
+nonempty finite set of closed points is affine. -/
 theorem isAffineOpen_of_ne_top_of_topologicalKrullDim_le_one
     (hX : topologicalKrullDim X ≤ 1) {W : X.Opens} (hW : W ≠ ⊤) : IsAffineOpen W := by
   by_cases hW0 : (W : Set X).Nonempty

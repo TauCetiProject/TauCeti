@@ -7,6 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Curves.TwoChartModel.AffineCurve
 public import TauCeti.AlgebraicGeometry.Scheme.Normal
+import TauCeti.AlgebraicGeometry.AffineScheme.Basic
 import TauCeti.AlgebraicGeometry.Birational.RationalMap.IsoOfOpenImmersion
 import TauCeti.AlgebraicGeometry.Morphisms.FiniteType.Basic
 import TauCeti.AlgebraicGeometry.Morphisms.LocalIso
@@ -23,8 +24,8 @@ that `X` is an open subscheme over `k` of the two-chart model `X_F` of `F`, the 
 obtained by normalizing the projective line in `F`
 (`AlgebraicGeometry.Scheme.exists_isOpenImmersion_twoChartModel`). For affine `X` this is
 `TauCeti.AlgebraicGeometry.twoChartModel.exists_isOpenImmersion_finite_compl_range`. It is the
-input of the affine-or-proper dichotomy for curves: a normal curve which is not proper is a proper
-open subscheme of `X_F`, hence affine.
+input of the affine-or-proper dichotomy for curves: a normal curve which is not proper is an open
+subscheme of `X_F` other than the whole model, hence affine.
 
 Every nonempty affine open `U` of `X` is a normal affine curve, hence an open subscheme of a
 two-chart model of `F`. Fix one such `U₀ ⟶ X_F`. The local rings of `X` are valuation rings and
@@ -56,17 +57,6 @@ universe u
 
 namespace AlgebraicGeometry.Scheme
 
-/-- An affine open `U` of a scheme over `Spec R`, identified with `Spec Γ(X, U)`, lies over
-`Spec R` through the ring map `R ≅ Γ(Spec R, ⊤) → Γ(X, U)`. -/
-private theorem isoSpec_hom_SpecMap_ΓSpecIso_inv_appLE {R : CommRingCat.{u}} {X : Scheme.{u}}
-    (s : X ⟶ Spec R) {U : X.Opens} (hU : IsAffineOpen U) :
-    hU.isoSpec.hom ≫
-        Spec.map ((Scheme.ΓSpecIso R).inv ≫ s.appLE ⊤ U (le_top.trans (s.preimage_top).ge)) =
-      U.ι ≫ s := by
-  rw [IsAffineOpen.isoSpec_hom, Spec.map_comp, Scheme.Opens.toSpecΓ_SpecMap_appLE_assoc,
-    Scheme.Opens.toSpecΓ_top, Category.assoc, toSpecΓ_SpecMap_ΓSpecIso_inv, Category.comp_id,
-    Scheme.Hom.resLE_comp_ι]
-
 variable {k : Type u} [Field k] {X : Scheme.{u}} [X.Over (Spec (.of k))] [IsIntegral X]
   [IsNormalScheme X] [LocallyOfFiniteType (X ↘ Spec (.of k))]
 
@@ -92,10 +82,10 @@ private theorem exists_isOpenImmersion_of_isAffineOpen (hF : IsFunctionField k X
     twoChartModel.exists_isOpenImmersion_finite_compl_range (A := Γ(X, U)) hF
   refine ⟨x, hxt, hU.isoSpec.hom ≫ f, inferInstance, ⟨?_⟩⟩
   -- The structure map `k → Γ(X, U)` is `Γ(Spec k, ⊤) → Γ(X, U)` read through `Γ(Spec k, ⊤) ≅ k`.
-  rw [Category.assoc, comp_over (f := f) (S := Spec (.of k)), specOverSpec_over,
-    RingHom.algebraMap_toAlgebra, ← Scheme.Opens.ι_comp_over, CommRingCat.ofHom_comp,
-    CommRingCat.ofHom_hom, CommRingCat.ofHom_hom]
-  exact isoSpec_hom_SpecMap_ΓSpecIso_inv_appLE (X ↘ Spec (.of k)) hU
+  simp only [Category.assoc, comp_over, specOverSpec_over, RingHom.algebraMap_toAlgebra, φ,
+    CommRingCat.ofHom_comp, CommRingCat.ofHom_hom]
+  rw [← IsAffineOpen.fromSpec_comp_eq_SpecMap _ hU, IsAffineOpen.isoSpec_hom_fromSpec_assoc,
+    Scheme.Opens.ι_comp_over]
 
 variable [IsSeparated (X ↘ Spec (.of k))]
 
@@ -139,9 +129,8 @@ theorem exists_isOpenImmersion_twoChartModel (hF : IsFunctionField k X.functionF
       refine ext_of_isDominant_of_isSeparated (twoChartModel hF hxt.ne_zero ↘ Spec (.of k)) ?_
         (X.homOfLE (inf_le_left : U ⊓ U0 ≤ U)) ?_
       · simp only [comp_over]
-      · rw [← Category.assoc (X.homOfLE _) ιU e.hom, he, X.homOfLE_ι_assoc,
-          ← X.homOfLE_ι (inf_le_right : U ⊓ U0 ≤ U0),
-          Category.assoc, hφ]
+      · simp only [Category.assoc] at he
+        simp [he, ← hφ]
     rw [hUφ]
     infer_instance
   -- So `φ` is a local isomorphism out of an integral scheme separated over `k`.
