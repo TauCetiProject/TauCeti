@@ -99,7 +99,7 @@ end PicardLattice
 section ProjectivePlane
 
 variable {k V : Type u} [Field k] [AddCommGroup V] [Module k V]
-    [Module.Finite ℤ (Additive (LineBundleClass (Proj (homogeneousSubmodule k V))))]
+  [Module.Finite k V] [Nontrivial V]
 
 /-- **The Picard lattice of `ℙ²` is `⟨1⟩`.** -/
 noncomputable def picardLatticeProjectivePlaneIsometry (hV : Module.finrank k V = 3) :
@@ -172,10 +172,11 @@ end ProjectivePlane
 
 section BlowupTower
 
+variable {k : Type u} [Field k] {X Y : Scheme.{u}} {n : ℕ}
+  [X.Over (Spec (.of k))] [X.IsProjectiveOver k] [IsIntegral X] [IsRegular X]
+
   {T : BlowupTower X n Y} (hT : BlowupTower.IsRegularPointTower X T)
   [Y.Over (Spec (.of k))] [T.toBase.IsOver (Spec (.of k))]
-    [Y.IsProjectiveOver k] [IsIntegral Y] [IsRegular Y]
-    [Module.Free ℤ (Additive (LineBundleClass Y))] [Module.Finite ℤ (Additive (LineBundleClass Y))]
 
 /-- **Picard lattice of a rational-centre point blow-up tower.** When every blown-up point has
 residue degree one over `k`, the Picard lattice is isometric to `Pic(X) ⊕ -I_n`. -/
