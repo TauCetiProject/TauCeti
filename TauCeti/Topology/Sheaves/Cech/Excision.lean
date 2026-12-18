@@ -187,7 +187,7 @@ private theorem exists_splitting_of_isOpenEmbedding [Nonempty X] {τ : Type u} (
   refine ⟨⟨Y, U.opens, U.isOpenCover, Y, W, hWcov,
     (⟨Function.invFun f, fun y ↦ homOfLE (hWV y)⟩ :
       FormalCoproduct.mk _ W ⟶ V.toFormalCoproduct) ≫ ψ,
-    ⟨id, fun y ↦ homOfLE (hle y)⟩, ?_⟩, ⟨⟨id, fun y ↦ homOfLE (hU₀ y)⟩⟩⟩
+    ⟨id, fun y ↦ homOfLE (hle y)⟩, ?_⟩, ⟨PointOpenCover.homOfOpensLE hU₀⟩⟩
   refine isIso_cechComplexPullback_comp_cechComplexMap hα hP hQ hle (fun y ↦ ?_) fun y hy ↦ ?_
   · by_cases hy : y ∈ Set.range f
     · exact Or.inl ((hUf y hy).trans (Set.image_subset_range _ _))

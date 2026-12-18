@@ -303,7 +303,7 @@ theorem sl2zAbelianizationMulEquiv_of_neg_one :
 the abelianization. -/
 theorem hom_ext_T {G : Type*} [CommGroup G] {f g : SL(2, ℤ) →* G} (h : f T = g T) :
     f = g := by
-  ext γ
+  refine MonoidHom.ext fun γ ↦ ?_
   obtain ⟨n, hn⟩ := Subgroup.mem_zpowers_iff.1 (mem_zpowers_of_T (Group.Abelianization.of γ))
   rw [← Group.Abelianization.lift_apply_of f, ← Group.Abelianization.lift_apply_of g, ← hn,
     map_zpow, map_zpow, Group.Abelianization.lift_apply_of, Group.Abelianization.lift_apply_of, h]
