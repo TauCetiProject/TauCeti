@@ -1020,10 +1020,7 @@ theorem one_notMem_littleBesov [Nontrivial E] (φ : ContDiffBump (0 : E)) (s : �
     (1 : BesovSpace ℂ φ s ∞ ∞) ∉ littleBesov ℂ φ s ∞ := by
   intro h
   have h0 := (mem_littleBesov_iff.1 h).2 0
-  have hone : (1 : Lp ℂ ∞ (volume : Measure E)) =
-      BoundedContinuousFunction.toLpTop volume ℂ (1 : BoundedContinuousFunction E ℂ) :=
-    Lp.ext (Lp.coeFn_one.trans (BoundedContinuousFunction.coeFn_toLpTop volume 1).symm)
-  rw [block_one_zero, hone,
+  rw [block_one_zero, ← BoundedContinuousFunction.toLpTop_one volume (𝕜 := ℂ),
     BoundedContinuousFunction.toLpTop_mem_closure_range_schwartz_toLp_top_iff] at h0
   exact one_ne_zero (tendsto_nhds_unique tendsto_const_nhds h0)
 
