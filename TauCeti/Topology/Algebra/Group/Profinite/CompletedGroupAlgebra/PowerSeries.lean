@@ -14,7 +14,7 @@ public import Mathlib.RingTheory.PowerSeries.Inverse
 public import Mathlib.RingTheory.PowerSeries.Trunc
 public import TauCeti.Algebra.MonoidAlgebra.Cyclic
 public import TauCeti.NumberTheory.Padics.BinomialSeries
-public import TauCeti.NumberTheory.Padics.PowerSeries
+public import TauCeti.NumberTheory.Padics.PowerSeries.Basic
 public import TauCeti.NumberTheory.Padics.MonoidAlgebra
 public import TauCeti.RingTheory.MvPowerSeries.Substitution
 public import TauCeti.RingTheory.PowerSeries.Evaluation
@@ -125,7 +125,7 @@ theorem isTopologicallyNilpotent_of_forall_pow_eq_one {γ : Γ}
     (tendsto_pi_nhds.mpr fun U ↦ tendsto_pi_nhds.mpr fun g ↦ ?_)
   obtain ⟨k, hk⟩ := h U
   simp only [Function.comp_def, coeffFamily_apply, map_pow, map_sub, map_one, proj_of, map_zero,
-    MonoidAlgebra.coeff_zero, Finsupp.coe_zero, Pi.zero_apply]
+    MonoidAlgebra.coeff_zero, FunLike.coe_zero, Pi.zero_apply]
   exact PadicInt.tendsto_coeff_single_sub_one_pow hk g
 
 /-- **`[φ g] - 1` is topologically nilpotent** in the completed group algebra `ℤ_p[[Γ]]` of any

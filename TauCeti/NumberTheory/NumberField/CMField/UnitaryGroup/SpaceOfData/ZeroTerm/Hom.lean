@@ -8,9 +8,12 @@ module
 public import Mathlib.MeasureTheory.Group.FundamentalDomain
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.Hom
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Stages
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Kronecker
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame.Determinant
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.Vacuum
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Fourier
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Integrable
+import TauCeti.NumberTheory.NumberField.Global.Adeles.Haar.Prod
 
 /-!
 # The mixed model of a space of maps with a split source
@@ -30,13 +33,16 @@ slice of the induced splitting at the vector `x_T X`, that is the zero term of `
 
 ## Main results
 
+* `TauCeti.IsotropicSplitting.homSlice_eq_slice_adelicMulVec`: the matrix slice at `X` is the
+  slice of the induced splitting at `t^{-*} X`, where `t = (x_T⁻¹)* ⊗ 1` is the point to which the
+  induced splitting of a base-adapted `D` is adapted.
 * `TauCeti.IsotropicSplitting.hasSum_apply_homSlice`: the theta expansion
   `θ(f) = ∑_{ξ ∈ M_{n′×p}(E)} θ₀(f[x_T⁻¹ ξ])`.
 * `TauCeti.IsotropicSplitting.zeroTerm_homSource_swap`: the zero term of `Hom(V, T)` for the
   splitting of `V` with `k` and `l` exchanged is the zero term of the induced splitting with `k`
   and `l` exchanged.
 * `TauCeti.IsotropicSplitting.measureReal_smul_zeroTerm_homSource_swap`: that zero term is the
-  integral of the matrix slices, `ν(𝓕) · ev(f) = ∫ f[x_T⁻¹ x] dν(x)` for a Haar measure `ν` on
+  integral of the matrix slices, `ν(𝓕) · ev(f) = ∫ f[x] dν(x)` for a Haar measure `ν` on
   `𝔸^{n′ × p}` and a fundamental domain `𝓕` of `E^{n′ × p}`.
 * `TauCeti.IsotropicSplitting.homSlice_dataHeisenbergRep`: the law of the matrix slices under the
   Heisenberg operators, `(ϱ(y) f)[X] = ψ(½ j · tr((yl)* ε′ (2X + yk))) · ϱ(yι) f[X + yk]`, the phase
@@ -47,7 +53,8 @@ slice of the induced splitting at the vector `x_T X`, that is the zero term of `
 Ported from `New.Space.Splitting.homSlice`, `New.Space.Splitting.homSlice_eq_slice`,
 `New.Space.Splitting.hasSum_theta_homSlice`, `New.Space.Splitting.homSlice_rho` and
 `New.Space.Splitting.symm_homSource_zeroTerm_eq_integral` in
-`src/Lib/Weil/DualPair/MixedModel.lean` of the community Riemann Hypothesis repository
+`src/Lib/Weil/DualPair/MixedModel.lean`, and from `New.Exchange.homSlice_eq_adapted_slice` in
+`src/Lib/Weil/MixedModel/AdaptedSplitting.lean`, of the community Riemann Hypothesis repository
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
 descends from https://github.com/lsernau/grh-lean). The source fixes `θ` to be the theta
 functional; here `θ` is any lattice invariant form, and the measures are those of
@@ -96,6 +103,21 @@ theorem homSlice_def (X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p 𝔸�
     D.homSlice T W μ θ θ₀ X = (D.homSource T).slice W μ θ θ₀ (adelicUncurry E n' p
       ((T.frame.1 : Matrix n' n' _) * X.1, (T.frame.2 : Matrix n' n' _) * X.2)) :=
   (rfl)
+
+/-- **The matrix slice is the slice at the scaled vector**: `f[X]` is the slice of the induced
+splitting at `t^{−*} X`, for the scaling `t = (x_T*)⁻¹ ⊗ 1`
+(`TauCeti.FramedHermitianSpace.homScaling`), to which `1` is adapted when the splitting of `V` is
+base-adapted (`TauCeti.IsotropicSplitting.isAdapted_homSource`). -/
+theorem homSlice_eq_slice_adelicMulVec
+    (X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p 𝔸ᶠ[E]) :
+    D.homSlice T W μ θ θ₀ X = (D.homSource T).slice W μ θ θ₀ (Prod.adelicMulVec
+      ((((T.homScaling p).1⁻¹ : GL (n' × p) _) : Matrix (n' × p) (n' × p) _)ᴴ,
+        (((T.homScaling p).2⁻¹ : GL (n' × p) _) : Matrix (n' × p) (n' × p) _)ᴴ)
+      (adelicUncurry E n' p X)) := by
+  rw [homSlice_def, coe_inv_homScaling_fst, coe_inv_homScaling_snd, conjTranspose_kronecker,
+    conjTranspose_kronecker, star_eq_conjTranspose, star_eq_conjTranspose,
+    conjTranspose_conjTranspose, conjTranspose_conjTranspose, conjTranspose_one, conjTranspose_one,
+    ← adelicUncurry_mul]
 
 /-- The matrix slice at `X` is the zero term of `ϱ(X kCoord x) f`. -/
 theorem homSlice_apply (X : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p 𝔸ᶠ[E])
@@ -178,7 +200,7 @@ variable [μ.IsAddHaarMeasure] [IsProbabilityMeasure μ]
 include hθ h₄ h₇ hθ₀ in
 /-- **The exchanged zero term is the integral of the matrix slices**: the zero term `ev` of
 `Hom(V, T)` for the splitting of `V` with `k` and `l` exchanged satisfies
-`ν(𝓕) · ev(f) = ∫ f[x_T⁻¹ x] dν(x)`, the integral running over adelic `n′ × p` matrices `x`, read
+`ν(𝓕) · ev(f) = ∫ f[x] dν(x)`, the integral running over adelic `n′ × p` matrices `x`, read
 as vectors of `𝔸^{n′ × p}`. Here `ν` is a Haar measure on `𝔸^{n′ × p}`, `𝓕` is a fundamental
 domain of the rational vectors `E^{n′ × p}` (one exists by
 `TauCeti.FramedHermitianSpace.exists_isAddFundamentalDomain_range_rationalVectors`), `E`
@@ -191,14 +213,19 @@ theorem measureReal_smul_zeroTerm_homSource_swap
       (FramedHermitianSpace.standard E (n' × p)).rationalVectors.range.op 𝓕 ν)
     (f : W.spaceOfData (pairSigns s' s)) :
     ν.real 𝓕 • (D.swap.homSource T).zeroTerm W μ θ θ₀ f =
-      ∫ x, D.homSlice T W μ θ θ₀
-        (((T.frame.1⁻¹ : GL n' _) : Matrix n' n' _) * ((adelicUncurry E n' p).symm x).1,
-          ((T.frame.2⁻¹ : GL n' _) : Matrix n' n' _) * ((adelicUncurry E n' p).symm x).2) f ∂ν := by
+      ∫ x, D.homSlice T W μ θ θ₀ ((adelicUncurry E n' p).symm x) f ∂ν := by
+  -- The matrix slice at `x` is the slice at `(x_T ⊗ 1) x`, and `|det (x_T ⊗ 1)| = |det x_T|^p = 1`.
+  have h := MeasureTheory.Measure.integral_comp_adelicMulVec ν
+    (GeneralLinearGroup.kroneckerHom (T.frame.1, 1), GeneralLinearGroup.kroneckerHom (T.frame.2, 1))
+    fun x ↦ (D.homSource T).slice W μ θ θ₀ x f
+  simp only [GeneralLinearGroup.coe_kroneckerHom, Units.val_one,
+    GeneralLinearGroup.det_kroneckerHom, map_one, one_pow, mul_one, map_pow, ← mul_pow,
+    T.ideleNorm_det_frame, NNReal.coe_one, inv_one, one_smul] at h
   rw [zeroTerm_homSource_swap D T W μ hθ h₄ h₇ hθ₀,
-    (D.homSource T).measureReal_smul_zeroTerm_swap W h₄ h₇ ν μ hθ hθ₀ h𝓕]
+    (D.homSource T).measureReal_smul_zeroTerm_swap W h₄ h₇ ν μ hθ hθ₀ h𝓕, ← h]
   refine integral_congr_ae (.of_forall fun x ↦ ?_)
-  simp only [homSlice_def, ← Matrix.mul_assoc, Units.mul_inv, Matrix.one_mul, Prod.mk.eta,
-    AddEquiv.apply_symm_apply]
+  dsimp only
+  rw [homSlice_def, adelicUncurry_mul, AddEquiv.apply_symm_apply]
 
 end Integral
 

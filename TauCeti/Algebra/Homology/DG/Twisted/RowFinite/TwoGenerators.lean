@@ -161,7 +161,7 @@ private theorem xZeroEquiv_d {i : ℤ} (hi : i + 1 = 0)
   rw [Finsupp.sum_eq_single q, Finsupp.single_eq_same]
   · exact fun y _ hy ↦ Finsupp.single_eq_of_ne' hy
   · intro
-    rw [MulOpposite.op_zero, zero_smul, Finsupp.single_zero, Finsupp.zero_apply]
+    rw [MulOpposite.op_zero, zero_smul, Finsupp.single_zero, zero_apply]
 
 /-- The image of the differential into degree `0`, read on `M`, is the range of right
 multiplication by `m p q`. -/

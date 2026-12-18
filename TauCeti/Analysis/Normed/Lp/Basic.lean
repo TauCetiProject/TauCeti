@@ -13,6 +13,7 @@ public import Mathlib.LinearAlgebra.Dimension.Finite
 public import Mathlib.Analysis.Normed.Lp.lpHolder
 import Mathlib.Analysis.Real.Cardinality
 import Mathlib.LinearAlgebra.Basis.VectorSpace
+import TauCeti.Analysis.Normed.Lp.Holder
 import TauCeti.Analysis.Normed.Operator.Dense
 import TauCeti.LinearAlgebra.LinearIndependent.Sequence
 
@@ -26,12 +27,12 @@ with `lp.evalCLM` without unfolding its construction as a bounded linear map, an
 the sum of the norms of the coordinates (`lp.hasSum_norm_one`, and `lp.hasSum_enorm_one` for
 extended norms), and the squared ℓ² norm is the sum of their squares (`lp.hasSum_norm_sq`); for
 `1 ≤ p` the ℓ¹ norm bounds the `ℓ^p` norm (`lp.norm_le_tsum_norm`). Sequences whose coordinates
-have the same norms have the same `ℓᵖ` norm (`lp.norm_eq_of_forall_norm_eq`); in particular the
-sequence `i ↦ ‖f i‖` of coordinate norms of `f ∈ ℓᵖ` (`lp.normSeq`) has `ℓᵖ` norm `‖f‖`
-(`lp.norm_normSeq`). For `1 ≤ p < ∞` the `p`-th power of the extended `ℓᵖ` norm is the sum of the
-`p`-th powers of the extended norms of the coordinates (`lp.enorm_rpow_eq_tsum`). Coordinates pass
-to limits: if `fₙ → f` in `ℓᵖ` and each `e (fₙ i)` is `A xₙ` for continuous `e`, `A` and
-`xₙ → x`, then `e (f i) = A x`
+have the same norms have the same `ℓᵖ` norm (`lp.norm_eq_of_forall_norm_eq`); the sequence
+`lp.toNorm f` of coordinate norms of `f ∈ ℓᵖ` has coordinates `‖f i‖` (`lp.coe_toNorm`) and
+`ℓᵖ` norm `‖f‖` (`lp.norm_toNorm`). For `1 ≤ p < ∞` the `p`-th power of the extended `ℓᵖ` norm
+is the sum of the `p`-th powers of the extended norms of the coordinates
+(`lp.enorm_rpow_eq_tsum`). Coordinates pass to limits: if `fₙ → f` in `ℓᵖ` and each `e (fₙ i)`
+is `A xₙ` for continuous `e`, `A` and `xₙ → x`, then `e (f i) = A x`
 (`lp.map_apply_eq_of_tendsto`). For Hölder conjugate exponents `p` and `q`, including `1` and `∞`,
 every finite sum of `‖f i‖ ‖g i‖` is at most `‖f‖ ‖g‖` (`lp.sum_norm_mul_norm_le`). For `0 < p ≤ q`
 the `ℓ^q` norm of a sequence is at most its `ℓᵖ` norm (`lp.norm_le_norm_of_exponent_le`), the norm
@@ -45,7 +46,9 @@ infinite-dimensional normed space therefore contains, for each `p ≠ 0`, a line
 sequence in `ℓᵖ` (`lp.exists_linearIndependent`). Membership in `ℓᵖ` is unchanged by a unit scalar
 factor (`IsUnit.memℓp_smul_iff`), and conversely, for `p ≠ 0` the geometric sequence `rⁱ`, or a
 nonzero multiple `C rⁱ` of it, lies in `ℓᵖ` exactly when `‖r‖ < 1`, or `‖r‖ = 1` and `p = ∞`
-(`TauCeti.memℓp_pow_iff`, `TauCeti.memℓp_const_mul_pow_iff`). The scalar coordinate vectors are
+(`TauCeti.memℓp_pow_iff`, `TauCeti.memℓp_const_mul_pow_iff`); for `r = 2ᵗ` the condition reads
+`t < 0`, or `t = 0` and `p = ∞` (`TauCeti.memℓp_const_mul_two_rpow_pow_iff`).
+The scalar coordinate vectors are
 linearly independent, and vectors in the span of single-coordinate vectors vanish outside the
 corresponding indices. These algebraic facts hold over normed rings at every exponent; over a ring
 with the strong rank condition, for instance a field, `lp` over an infinite index type is therefore
@@ -236,17 +239,9 @@ theorem norm_eq_of_forall_norm_eq {F : ι → Type*} [∀ i, NormedAddCommGroup 
     simp only [norm_eq_card_dsupport, hs]
   · exact (norm_mono hp fun i ↦ (h i).le).antisymm (norm_mono hp fun i ↦ (h i).ge)
 
-/-- The sequence `i ↦ ‖f i‖` of the norms of the coordinates of `f ∈ ℓᵖ`, as an element of the
-scalar `ℓᵖ`. It has the same norm as `f` (`lp.norm_normSeq`). -/
-def normSeq (f : lp E p) : lp (fun _ : ι ↦ ℝ) p :=
-  ⟨fun i ↦ ‖f i‖, (lp.memℓp f).norm⟩
-
-@[simp]
-theorem normSeq_apply (f : lp E p) (i : ι) : normSeq f i = ‖f i‖ := (rfl)
-
-@[simp]
-theorem norm_normSeq (f : lp E p) : ‖normSeq f‖ = ‖f‖ :=
-  norm_eq_of_forall_norm_eq fun i ↦ by simp
+-- Mathlib does not mark `lp.norm_toNorm` as a simp lemma; the sequence of coordinate norms has
+-- the same norm as `f`, so `simp` uses it here.
+attribute [simp] norm_toNorm
 
 /-- **Coordinates of a limit in `ℓᵖ`.** If `fₙ → f` in `ℓᵖ`, `xₙ → x`, and `e (fₙ i) = A xₙ` for
 continuous maps `e` and `A` into a Hausdorff space, then `e (f i) = A x`. -/
@@ -266,7 +261,7 @@ theorem holderL_apply_apply_coe {𝕜 : Type*} [RCLike 𝕜] {F G : ι → Type*
     [p.HolderTriple q r] [Fact (1 ≤ p)] [Fact (1 ≤ q)] [Fact (1 ≤ r)]
     (B : (i : ι) → E i →L[𝕜] F i →L[𝕜] G i) {K : ℝ≥0} (hBK : ∀ i, ‖B i‖ ≤ K) (e : lp E p)
     (f : lp F q) (i : ι) : holderL r B hBK e f i = B i (e i) (f i) := by
-  rw [holderL, LinearMap.mkContinuous₂_apply, holderₗ_apply_apply_coe]
+  rw [holderL, LinearMap.mkContinuous₂_apply, coe_holderₗ_apply_apply]
 
 /-- **Hölder's inequality in `ℓᵖ`, for finite sums.** For Hölder conjugate exponents `p` and `q`,
 every finite sum of `‖f i‖ ‖g i‖` is at most `‖f‖ ‖g‖`. Unlike `lp.tsum_mul_le_mul_norm`, this
@@ -276,19 +271,12 @@ theorem sum_norm_mul_norm_le {F : ι → Type*} [∀ i, NormedAddCommGroup (F i)
     ∑ i ∈ s, ‖f i‖ * ‖g i‖ ≤ ‖f‖ * ‖g‖ := by
   have : Fact (1 ≤ p) := ⟨ENNReal.HolderConjugate.one_le p q⟩
   have : Fact (1 ≤ q) := ⟨ENNReal.HolderConjugate.one_le q p⟩
-  -- Pair the sequences of norms by multiplication, a bilinear map of norm at most `1`.
-  have hB : ∀ _ : ι, ‖ContinuousLinearMap.mul ℝ ℝ‖ ≤ (1 : ℝ≥0) := fun _ ↦ by simp
-  set P := holderL (p := p) (q := q) 1 (fun _ : ι ↦ ContinuousLinearMap.mul ℝ ℝ) hB
-  have h1 := sum_rpow_le_norm_rpow (p := 1) (by simp) (P (normSeq f) (normSeq g)) s
-  simp only [ENNReal.toReal_one, Real.rpow_one] at h1
-  calc ∑ i ∈ s, ‖f i‖ * ‖g i‖ ≤ ∑ i ∈ s, ‖P (normSeq f) (normSeq g) i‖ :=
-        Finset.sum_le_sum fun i _ ↦ by simp [P]
-    _ ≤ ‖P‖ * ‖normSeq f‖ * ‖normSeq g‖ := h1.trans (P.le_opNorm₂ _ _)
-    _ ≤ 1 * ‖f‖ * ‖g‖ := by
-        rw [norm_normSeq, norm_normSeq]
-        gcongr
-        exact norm_holderL_le 1 _ hB
-    _ = ‖f‖ * ‖g‖ := by rw [one_mul]
+  -- Multiply the sequences of norms pointwise into `ℓ¹`; that product has norm at most
+  -- `‖f‖ * ‖g‖`.
+  have h1 := sum_rpow_le_norm_rpow (p := 1) (by simp) (mulL ℝ ℝ 1 (toNorm f) (toNorm g)) s
+  simp only [ENNReal.toReal_one, Real.rpow_one, mulL_apply_apply, coe_toNorm, norm_mul,
+    norm_norm] at h1
+  simpa using h1.trans (norm_mulL_apply_apply_le ℝ ℝ 1 (toNorm f) (toNorm g))
 
 section Single
 
@@ -297,8 +285,8 @@ variable [DecidableEq ι]
 /-- The scalar coordinate vectors in `lp` are linearly independent. -/
 theorem linearIndependent_single_one :
     LinearIndependent 𝕜 (fun i : ι ↦ lp.single p i (1 : 𝕜)) := by
-  apply LinearIndependent.of_comp (lpSubmodule 𝕜 (fun _ : ι ↦ 𝕜) p).subtype
-  have hcoe : (lpSubmodule 𝕜 (fun _ : ι ↦ 𝕜) p).subtype ∘
+  apply LinearIndependent.of_comp (FunLike.coeLinearMap 𝕜 (lp (fun _ : ι ↦ 𝕜) p))
+  have hcoe : FunLike.coeLinearMap 𝕜 (lp (fun _ : ι ↦ 𝕜) p) ∘
       (fun i : ι ↦ lp.single p i (1 : 𝕜)) = fun i ↦ Pi.single i (1 : 𝕜) := by
     funext i
     exact lp.coeFn_single p i 1
@@ -323,7 +311,7 @@ theorem apply_eq_zero_of_mem_span_single {κ : Type*} (f : κ → ι) {v : ∀ j
 theorem sum_single_apply_of_injOn_of_mem {κ : Type*} {s : Finset κ} {g : κ → ι}
     {v : ∀ i, E (g i)} {j : κ} (hg : Set.InjOn g s) (hj : j ∈ s) :
     (∑ i ∈ s, lp.single p (g i) (v i)) (g j) = v j := by
-  rw [lp.coeFn_sum, Finset.sum_apply, Finset.sum_eq_single j
+  rw [FunLike.coe_sum, Finset.sum_apply, Finset.sum_eq_single j
     (fun i hi hne ↦ lp.single_apply_ne p (g i) (v i) fun h ↦ hne (hg hi hj h.symm))
     (fun h ↦ absurd hj h), lp.single_apply_self]
 
@@ -332,7 +320,7 @@ coordinate `k` not equal to `g i` for any `i ∈ s` returns `0`. -/
 theorem sum_single_apply_eq_zero_of_forall_ne {κ : Type*} {s : Finset κ} {g : κ → ι}
     {v : ∀ i, E (g i)} {k : ι} (hk : ∀ i ∈ s, k ≠ g i) :
     (∑ i ∈ s, lp.single p (g i) (v i)) k = 0 := by
-  rw [lp.coeFn_sum, Finset.sum_apply]
+  rw [FunLike.coe_sum, Finset.sum_apply]
   exact Finset.sum_eq_zero fun i hi ↦ lp.single_apply_ne p (g i) (v i) (hk i hi)
 
 /-- The norm of a finite sum of coordinate vectors at distinct indices is the `ℓᵖ` norm of
@@ -457,7 +445,7 @@ theorem enorm_sum_single [DecidableEq ι] (f : ∀ i, E i) (s : Finset ι) :
 outside `s`. -/
 theorem sub_sum_single_apply [DecidableEq ι] (v : lp E p) (s : Finset ι) (j : ι) :
     (v - ∑ i ∈ s, lp.single p i (v i)) j = if j ∈ s then 0 else v j := by
-  simp only [lp.coeFn_sub, lp.coeFn_sum, lp.coeFn_single, Pi.sub_apply, Finset.sum_apply,
+  simp only [FunLike.coe_sub, FunLike.coe_sum, lp.coeFn_single, Pi.sub_apply, Finset.sum_apply,
     Finset.sum_pi_single]
   split_ifs <;> simp
 
@@ -862,6 +850,13 @@ theorem memℓp_pow_iff {R : Type*} [NormedRing R] [NormOneClass R] [NormMulClas
 theorem memℓp_const_mul_pow_iff {𝕜 : Type*} [NormedDivisionRing 𝕜] {C r : 𝕜} (hC : C ≠ 0)
     (hp : p ≠ 0) : Memℓp (fun i : ℕ ↦ C * r ^ i) p ↔ ‖r‖ < 1 ∨ ‖r‖ = 1 ∧ p = ∞ :=
   (hC.isUnit.memℓp_smul_iff (f := fun i : ℕ ↦ r ^ i)).trans (memℓp_pow_iff hp)
+
+/-- **Nonzero multiples of dyadic geometric sequences in `ℓᵖ`.** For real `C ≠ 0` and `p ≠ 0`, the
+sequence `C (2ᵗ)ⁱ` lies in `ℓᵖ` exactly when `t < 0`, or when `t = 0` and `p = ∞`. -/
+theorem memℓp_const_mul_two_rpow_pow_iff {t : ℝ} (hC : C ≠ 0) (hp : p ≠ 0) :
+    Memℓp (fun i : ℕ ↦ C * ((2 : ℝ) ^ t) ^ i) p ↔ t < 0 ∨ t = 0 ∧ p = ∞ := by
+  rw [memℓp_const_mul_pow_iff hC hp, Real.norm_of_nonneg (by positivity), ← Real.rpow_zero 2,
+    Real.rpow_lt_rpow_left_iff one_lt_two, Real.rpow_right_inj two_pos (by norm_num)]
 
 end TauCeti
 

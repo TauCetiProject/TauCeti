@@ -82,6 +82,8 @@ multiplicities come from.
 * `TauCeti.aeval_snoc_zero_monomialQuasisymmetric`: setting the last variable to zero
   preserves `M_α`.
 * `TauCeti.isHomogeneous_monomialQuasisymmetric`: `M_α` is homogeneous of degree `n`.
+* `TauCeti.rename_monomialQuasisymmetric_orderIso`: renaming the letters along an isomorphism of
+  ordered alphabets preserves `M_α`.
 * `TauCeti.rename_monomialQuasisymmetric_of_strictAnti`: reversing the alphabet turns `M_α` into
   `M_(αʳ)`.
 * `TauCeti.monomialQuasisymmetric_eq_sum_prod_X`: `M_β` is the sum of the monomials
@@ -169,9 +171,9 @@ theorem coeff_monomialQuasisymmetric (α : Composition n) (t : σ →₀ ℕ) :
       ite_eq_left rfl]
     intro ψ hψ hne
     exact ite_eq_right fun heq =>
-      hne (strictMono_eq_of_sum_single_eq α (Finset.mem_filter.mp hψ).2 hφ heq)
+      hne (strictMono_eq_of_sum_single_eq α (Finset.mem_filter.mp hψ).2 hφ heq.symm)
   · exact Finset.sum_eq_zero fun ψ hψ =>
-      ite_eq_right fun heq => h ⟨ψ, (Finset.mem_filter.mp hψ).2, heq⟩
+      ite_eq_right fun heq => h ⟨ψ, (Finset.mem_filter.mp hψ).2, heq.symm⟩
 
 /-- **The coefficients of `M_α` at the monomials of compositions**: for a composition `β` of `n`
 and a strictly increasing map `φ`, the coefficient of `M_α` at the exponent vector of
@@ -208,6 +210,13 @@ theorem coeff_sum_single_monomialQuasisymmetric_self (α : Composition n) {φ : 
     (hφ : StrictMono φ) :
     (monomialQuasisymmetric σ R α).coeff (∑ i, single (φ i) (α.blocksFun i)) = 1 := by
   rw [coeff_sum_single_monomialQuasisymmetric α α hφ, ite_eq_left rfl]
+
+/-- The monomial quasisymmetric polynomial of the composition of `0` is `1`. -/
+@[simp]
+theorem monomialQuasisymmetric_zero (α : Composition 0) : monomialQuasisymmetric σ R α = 1 := by
+  classical
+  have : IsEmpty (Fin α.length) := Fin.isEmpty_iff.mpr (by simp)
+  simp [monomialQuasisymmetric_def, Subsingleton.strictMono]
 
 /-- `M_α` vanishes when `α` has more parts than the alphabet has letters: there is then no strictly
 increasing map from `Fin α.length` to the alphabet. -/
@@ -268,6 +277,18 @@ theorem map_monomialQuasisymmetric {S : Type*} [CommSemiring S] (f : R →+* S)
     (α : Composition n) :
     map f (monomialQuasisymmetric σ R α) = monomialQuasisymmetric σ S α := by
   simp only [monomialQuasisymmetric, map_sum, map_monomial, map_one]
+
+/-- **Renaming the letters in order preserves `M_α`**: an isomorphism `e : σ ≃o τ` of finite
+linearly ordered alphabets turns `M_α` over `σ` into `M_α` over `τ`. -/
+@[simp]
+theorem rename_monomialQuasisymmetric_orderIso {τ : Type*} [Fintype τ] [LinearOrder τ]
+    (e : σ ≃o τ) (α : Composition n) :
+    rename e (monomialQuasisymmetric σ R α) = monomialQuasisymmetric τ R α := by
+  have h := killCompl_rename_app e.symm.strictMono.injective
+    (rename e (monomialQuasisymmetric σ R α))
+  have he : ⇑e.symm ∘ ⇑e = id := funext e.symm_apply_apply
+  rw [rename_rename, he, rename_id_apply, killCompl_monomialQuasisymmetric e.symm.strictMono] at h
+  exact h.symm
 
 /-- **Reversing the alphabet reverses `M_α`**: for a strictly antitone surjection `f : σ → τ` of
 finite linearly ordered alphabets, renaming `x_a` to `x_(f a)` turns `M_α` over `σ`, for

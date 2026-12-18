@@ -185,9 +185,7 @@ theorem prime_vandermonde_sq (h2 : (2 : R) ≠ 0) (hn : 2 ≤ n) :
     ⟨⟨0, by omega⟩, ⟨1, by omega⟩, Fin.mk_lt_mk.2 one_pos⟩
   have hπ : Prime (X b - X a : MvPolynomial (Fin n) R) := prime_X_sub_X hab.ne'
   have hπδ : X b - X a ∣ δ ^ 2 :=
-    (dvd_prod_of_mem (fun j ↦ X j - X a) (mem_Ioi.2 hab)).trans
-      ((dvd_prod_of_mem (fun i ↦ ∏ j ∈ Ioi i, (X j - X i)) (mem_univ a)).trans
-        (dvd_pow_self δ two_ne_zero))
+    (X_sub_X_dvd_vandermonde hab.ne').trans (dvd_pow_self δ two_ne_zero)
   -- A symmetric polynomial divisible by `X b - X a` is a multiple of `δ ^ 2` in the subalgebra.
   have hdvd (x : symmetricSubalgebra (Fin n) R) (hx : X b - X a ∣ (x : MvPolynomial (Fin n) R)) :
       (⟨_, isSymmetric_vandermonde_sq⟩ : symmetricSubalgebra (Fin n) R) ∣ x := by

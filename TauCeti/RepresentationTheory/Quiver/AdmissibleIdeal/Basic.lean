@@ -243,7 +243,7 @@ theorem linearIndependent_mk_ofPath_of_length_lt_two (h : IsAdmissibleIdeal I) :
       rwa [LinearMap.mem_ker, AlgHom.toLinearMap_apply, Ideal.Quotient.mkₐ_eq_mk,
         Ideal.Quotient.eq_zero_iff_mem] at hmem
     refine (pathAlgebraBasis k Q).repr.map_eq_zero_iff.1 (Finsupp.ext fun x => ?_)
-    simp only [Finsupp.coe_zero, Pi.zero_apply]
+    simp only [FunLike.coe_zero, Pi.zero_apply]
     by_contra hx
     have hxshort : x.2.2.length < 2 := hlt (Finsupp.mem_support_iff.2 hx)
     have hxlong : 2 ≤ x.2.2.length := hle x hx
