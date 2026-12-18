@@ -94,9 +94,9 @@ irreducible, in the second it is transitive on the nonzero vectors.
   division ring `K`, the number of points is `Nat.card K ^ d` for `d` its dimension; over `ZMod p`
   it is `p ^ d`.
 * `Subgroup.exists_mulEquiv_comap_linearHom_regularAffineHom_zmod`: for a faithful action and a
-  finite regular normal subgroup `N` with `Additive N` a vector space over `ZMod p`, the
-  coordinates and `Subgroup.regularAffineMulEquiv` are a bijection and an isomorphism that are
-  compatible, and the degree is a power of `p`.
+  finite regular normal subgroup `N` with `Additive N` a vector space over `ZMod p`, there are a
+  bijection from `Ω` to `Additive N` and a compatible isomorphism from `G` onto a group of affine
+  automorphisms of `Additive N`, and the degree is a power of `p`.
 * `Subgroup.exists_mulEquiv_comap_linearHom_of_normal_of_isMulCommutative`: a group acting
   faithfully and quasi-primitively with a finite nontrivial commutative normal subgroup `N` is, in
   the coordinates above, the group of all affine maps of a vector space over `ZMod p`, for a prime
@@ -412,8 +412,7 @@ point `a`, let `H` be the group of linear parts of the images of the elements of
 `a` under `regularAffineHom (ZMod p) N a`. Then there are a bijection `f : Ω ≃ Additive N` and an
 isomorphism `e` from `G` onto the group of affine automorphisms of `Additive N` with linear part
 in `H` such that `f` carries the action of `g` to `e g`, and `Ω` has `p ^ d` points for `d` the
-dimension of `Additive N`. They are the coordinates `(MulAction.regularEquiv N a).symm` and
-`regularAffineMulEquiv (ZMod p) N a`. -/
+dimension of `Additive N`. -/
 theorem exists_mulEquiv_comap_linearHom_regularAffineHom_zmod (p : ℕ) [Fact p.Prime]
     [IsMulCommutative N] [Finite N] [Module (ZMod p) (Additive N)] [IsPretransitive N Ω]
     [IsCancelSMul N Ω] (a : Ω) :
