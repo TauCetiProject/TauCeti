@@ -57,10 +57,8 @@ instance instNoZeroDivisors {G R : Type*} [Mul G] [Semiring R] [NoZeroDivisors R
       (Finset.ne_empty_iff_nonempty.mp (mt support_eq_empty.mp h.1))
       (Finset.ne_empty_iff_nonempty.mp (mt support_eq_empty.mp h.2))
     have hcoeff := coeff_mul_mul_of_uniqueMul huniq
-    simp [hPQ] at hcoeff
-    exact mul_ne_zero (mem_support_iff.mp ha)
-      (fun h0 ↦ mem_support_iff.mp hb
-        (IsLeftCancelSMul.left_cancel a _ _ (h0.trans (smul_zero a).symm)))
-      hcoeff.symm
+    simp [hPQ, mem_support_iff.mp ha] at hcoeff
+    exact mem_support_iff.mp hb
+      (IsLeftCancelSMul.left_cancel a _ _ (hcoeff.trans (smul_zero a).symm))
 
 end SkewMonoidAlgebra
