@@ -27,6 +27,9 @@ We also show that a map `x ↦ (f x, g x)` is antilipschitz, and uniformly induc
 and `AntilipschitzWith.dist_le_add_one_mul_of_domRestrict` gives the strictly-positive-constant
 distance bound `dist x y ≤ (L + 1) * dist (f x) (f y)` on `s`.
 
+`TauCeti.antilipschitzWith_domRestrict_of_sub_le_mul_sub` turns signed increment bounds
+on a real subset into an antilipschitz estimate for the restriction.
+
 ## Inverse-Lipschitz bounds at a point
 
 The same local-to-global principle holds with one point held fixed. A map `f` is antilipschitz
@@ -184,6 +187,22 @@ theorem exists_forall_dist_le_mul_dist_of_eventually {X Y : Type*} [PseudoMetric
 end IsCompact
 
 namespace TauCeti
+
+/-- A lower bound on increments of a real function gives an inverse Lipschitz bound on
+an arbitrary subset of the line. -/
+theorem antilipschitzWith_domRestrict_of_sub_le_mul_sub {I : Set ℝ} {v : ℝ → ℝ} {K : ℝ≥0}
+    (h : ∀ s ∈ I, ∀ t ∈ I, s ≤ t → t - s ≤ K * (v t - v s)) :
+    AntilipschitzWith K (I.domRestrict v) := by
+  apply AntilipschitzWith.of_le_mul_dist
+  intro s t
+  simp only [Subtype.dist_eq, domRestrict_apply, Real.dist_eq]
+  rcases le_total (t : ℝ) s with hts | hst
+  · rw [abs_of_nonneg (sub_nonneg.mpr hts)]
+    exact (h t t.property s s.property hts).trans
+      (mul_le_mul_of_nonneg_left (le_abs_self _) K.coe_nonneg)
+  · rw [abs_sub_comm, abs_of_nonneg (sub_nonneg.mpr hst), abs_sub_comm (v s)]
+    exact (h s s.property t t.property hst).trans
+      (mul_le_mul_of_nonneg_left (le_abs_self _) K.coe_nonneg)
 
 variable {α β γ : Type*}
 
