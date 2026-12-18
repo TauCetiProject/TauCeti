@@ -64,7 +64,7 @@ theorem zeroCharge_zero : (zero C).zeroCharge = ⊤ :=
 /-- **`Z = 0`: every nonzero object is semistable, of slope `+∞`.** -/
 theorem isSemistable_zero {X : C} (hX : ¬ IsZero X) :
     (zero C).IsSemistable X ∧ (zero C).slope X = ⊤ := by
-  have h : (zero C).zeroCharge X := by rw [zeroCharge_zero]; trivial
+  have h : (zero C).zeroCharge X := by simp [zeroCharge_zero]
   exact ⟨WeakStabilityFunction.isSemistable_of_zeroCharge hX h,
     (zero C).slope_eq_top_of_zeroCharge h⟩
 
@@ -191,6 +191,8 @@ theorem slope_xSequence :
     (rank k).slope (xSequence k).X₁ = 0 ∧ (rank k).slope (xSequence k).X₂ = 0 ∧
       (rank k).slope (xSequence k).X₃ = ⊤ := by
   have h := finrank_eq_add_of_eq k (AbelianK0.of_shortExact (xSequence_shortExact k))
+  -- `(xSequence k).X₂` is `polynomialModule k` and `(xSequence k).X₃` is `residueModule k`, by
+  -- definition of `xSequence`.
   have h₂ : Module.finrank k[X] (xSequence k).X₂ = 1 := finrank_polynomialModule k
   have h₃ : Module.finrank k[X] (xSequence k).X₃ = 0 := finrank_residueModule k
   refine ⟨slope_rank_of_finrank_ne_zero k ?_, slope_rank_of_finrank_ne_zero k (by omega),
@@ -225,10 +227,14 @@ theorem isStable_polynomial : (rank k).IsStable (polynomialModule k) where
     exact lt_top_iff_ne_top.2 WithTop.zero_ne_top
 
 /-- **…but a proper subobject of a stable object may have the same slope**: the subobject
-`x·k[x]` of `k[x]` has the slope `0` of `k[x]`. -/
+`x·k[x]` of `k[x]` is proper and has the slope `0` of `k[x]`. -/
 theorem slope_X₁_xSequence_eq :
-    Mono (xSequence k).f ∧ (rank k).slope (xSequence k).X₁ = (rank k).slope (xSequence k).X₂ :=
-  ⟨(xSequence_shortExact k).mono_f, (slope_xSequence k).1.trans (slope_xSequence k).2.1.symm⟩
+    Mono (xSequence k).f ∧ ¬ IsIso (xSequence k).f ∧
+      (rank k).slope (xSequence k).X₁ = (rank k).slope (xSequence k).X₂ :=
+  -- `(xSequence k).X₃` is `residueModule k`, by definition of `xSequence`.
+  ⟨(xSequence_shortExact k).mono_f,
+    fun h ↦ not_isZero_residueModule k ((xSequence_shortExact k).isIso_f_iff.1 h),
+    (slope_xSequence k).1.trans (slope_xSequence k).2.1.symm⟩
 
 /-! ### `k[x] ⊕ k` -/
 
@@ -269,9 +275,8 @@ theorem not_isSemistable_sumModule : ¬ (rank k).IsSemistable (sumModule k) := f
 
 /-- **…yet every quotient `(k[x] ⊕ k)/Y` has slope at least `μ(k[x] ⊕ k) = 0`**: for `Z = i·rank`,
 every slope is `0` or `+∞`. So semistability cannot be tested on quotients alone. -/
-theorem slope_sumModule_le_slope_cokernel :
-    ∀ ⦃Y : FGModuleCat.{u} k[X]⦄ (i : Y ⟶ sumModule k),
-      (rank k).slope (sumModule k) ≤ (rank k).slope (cokernel i) := fun _ i ↦ by
+theorem slope_sumModule_le_slope_cokernel {Y : FGModuleCat.{u} k[X]} (i : Y ⟶ sumModule k) :
+    (rank k).slope (sumModule k) ≤ (rank k).slope (cokernel i) := by
   rw [slope_sumModule]
   exact zero_le_slope_rank k (cokernel i)
 

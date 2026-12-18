@@ -224,11 +224,7 @@ upper half-plane is closed under addition. -/
 theorem arg_add_pos {z w : ℂ} (hz : 0 < arg z) (hw : 0 < arg w) : 0 < arg (z + w) := by
   rw [arg_pos_iff] at hz hw ⊢
   rw [add_im, add_re]
-  rcases hz with hz | ⟨hz, hz'⟩ <;> rcases hw with hw | ⟨hw, hw'⟩
-  · exact .inl (by linarith)
-  · exact .inl (by linarith)
-  · exact .inl (by linarith)
-  · exact .inr ⟨by linarith, by linarith⟩
+  grind
 
 /-- Every point in the open upper half-plane is nonzero. -/
 theorem ne_zero_of_im_pos {z : ℂ} (hz : 0 < z.im) : z ≠ 0 := by
