@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Dynamics.Ergodic.Action.Basic
 public import TauCeti.MeasureTheory.Measure.AESubset
+import TauCeti.Dynamics.Ergodic.Action.AEInvariants
 
 /-!
 # Positive intersections under ergodic actions
@@ -14,6 +15,11 @@ public import TauCeti.MeasureTheory.Measure.AESubset
 For an s-finite measure, countably many translates of a null measurable set of
 positive measure cover almost every point if the group action is ergodic.
 The group needs no topology.
+
+## References
+
+* G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent groups
+  over local fields on homogeneous spaces*, Invent. Math. 116 (1994), §3.
 -/
 
 public section
@@ -34,7 +40,8 @@ theorem exists_countable_smul_cover_ae {B : Set X} (hb : μ B ≠ 0)
   let s (g : G) := (g • ·) ⁻¹' B
   have hs (g : G) : NullMeasurableSet (s g) μ :=
     hm.preimage (measurePreserving_smul g μ).quasiMeasurePreserving
-  obtain ⟨t, ht, h⟩ := exists_countable_ae_subset_biUnion s hs
+  obtain ⟨t, ht, h⟩ :=
+    Measure.exists_ae_subset_biUnion_countable_of_nullMeasurableSet s hs
   let S := ⋃ g ∈ t, s g
   have hmS : NullMeasurableSet S μ := NullMeasurableSet.biUnion ht fun g _ ↦ hs g
   have hp (g : G) : ∀ᵐ x ∂μ, g • x ∈ S → x ∈ S := by
@@ -46,17 +53,13 @@ theorem exists_countable_smul_cover_ae {B : Set X} (hb : μ B ≠ 0)
   have hi (g : G) : (g • ·) ⁻¹' S =ᵐ[μ] S := by
     filter_upwards [hp g, (tendsto_smul_ae μ g).eventually (hp g⁻¹)] with x hl hr
     exact ⟨hl, fun hx ↦ hr (by simpa using hx)⟩
-  have hfull := aeconst_of_forall_preimage_smul_ae_eq G hmS hi
+  have h1 : s 1 = B := by ext x; simp [s]
+  have hB : B ≤ᵐ[μ] S := h1 ▸ h 1
+  have hS : μ S ≠ 0 := fun hz ↦ hb (measure_mono_null_ae hB hz)
   refine ⟨t, ht, ?_⟩
-  rcases eventuallyEmptyOrUniv_iff.mp hfull with hS | hS
-  · filter_upwards [hS] with x hx
-    obtain ⟨g, hg, hg'⟩ := mem_iUnion₂.mp hx
-    exact ⟨g, hg, hg'⟩
-  · exfalso
-    apply hb
-    apply measure_eq_zero_iff_ae_notMem.mpr
-    filter_upwards [hS, h 1] with x hx hx' hB
-    exact hx (hx' (by simpa [s] using hB))
+  filter_upwards [ae_mem_of_forall_preimage_smul_ae_eq_of_measure_ne_zero hmS hi hS] with x hx
+  obtain ⟨g, hg, hg'⟩ := mem_iUnion₂.mp hx
+  exact ⟨g, hg, hg'⟩
 
 /-- Some element of an ergodic group moves a positive part of the first set
 into the second. Only the second set needs to be null measurable. -/

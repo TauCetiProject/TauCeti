@@ -19,8 +19,8 @@ contained in `b` exactly when `a ∩ b` has the measure of `a`.
 
 * `TauCeti.ae_subset_iff_measure_inter_eq`: for `a` of finite measure and null measurable `b`,
   `a ≤ᵐ[μ] b ↔ μ (a ∩ b) = μ a`.
-* `MeasureTheory.exists_countable_ae_subset_biUnion`: for an s-finite measure, a countable
-  subfamily of null measurable sets covers each member almost everywhere.
+* `MeasureTheory.Measure.exists_ae_subset_biUnion_countable_of_nullMeasurableSet` gives a countable
+  subfamily that covers each null measurable set in the family almost everywhere.
 -/
 
 public section
@@ -51,7 +51,8 @@ variable {X : Type*} [MeasurableSpace X] {μ : Measure X} [SFinite μ]
 
 /-- For an s-finite measure, a countable subfamily of null measurable sets covers
 each member almost everywhere. The null set can depend on the member. -/
-theorem exists_countable_ae_subset_biUnion {ι : Type*} (s : ι → Set X)
+theorem Measure.exists_ae_subset_biUnion_countable_of_nullMeasurableSet {ι : Type*}
+    (s : ι → Set X)
     (hs : ∀ i, NullMeasurableSet (s i) μ) :
     ∃ t : Set ι, t.Countable ∧ ∀ i, s i ≤ᵐ[μ] ⋃ j ∈ t, s j := by
   let f (i : ι) := toMeasurable μ (s i)

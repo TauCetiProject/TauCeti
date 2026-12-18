@@ -497,3 +497,36 @@ theorem _root_.Subgroup.pathConnectedSpace_map {G G' : Type*} [Group G] [Topolog
     ((hf.comp continuous_subtypeVal).subtype_mk _)
 
 end TauCeti
+
+namespace MulAction
+
+variable {G X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
+  [MulAction G X]
+
+/-- Choose one point from each component of the group. Their component
+orbits cover the original orbit. -/
+theorem exists_orbit_eq_iUnion_orbit_ambientConnectedComponentOfOne (H : Subgroup G) (y : X) :
+    ∃ x : H ⧸ Subgroup.connectedComponentOfOne H → X,
+      (∀ c, x c ∈ orbit H y) ∧
+      orbit H y = ⋃ c, orbit H.ambientConnectedComponentOfOne (x c) := by
+  let N := Subgroup.connectedComponentOfOne H
+  obtain ⟨r, hr⟩ := (QuotientGroup.mk'_surjective N).hasRightInverse
+  refine ⟨fun c ↦ (r c).val • y, fun c ↦ ⟨r c, rfl⟩, ?_⟩
+  ext z
+  constructor
+  · rintro ⟨h, rfl⟩
+    let c := QuotientGroup.mk' N h
+    have hn : h / r c ∈ N := QuotientGroup.eq_iff_div_mem.mp (hr c).symm
+    have ha : (↑(h / r c) : G) ∈ H.ambientConnectedComponentOfOne :=
+      Subgroup.mem_ambientConnectedComponentOfOne.mpr ⟨h / r c, hn, rfl⟩
+    apply mem_iUnion.mpr
+    refine ⟨c, ⟨_, ha⟩, ?_⟩
+    dsimp only
+    rw [Subgroup.mk_smul, Subgroup.smul_def h, Subgroup.coe_div,
+      ← mul_smul, div_mul_cancel]
+  · intro hz
+    obtain ⟨c, l, rfl⟩ := mem_iUnion.mp hz
+    let b : H := ⟨l.val, H.ambientConnectedComponentOfOne_le l.property⟩
+    exact ⟨b * r c, mul_smul b (r c) y⟩
+
+end MulAction

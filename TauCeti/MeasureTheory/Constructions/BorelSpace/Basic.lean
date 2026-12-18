@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.Topology.Algebra.IsOpenUnits
+public import Mathlib.Topology.Algebra.MulAction
 public import Mathlib.Topology.Compactness.SigmaCompact
 public import Mathlib.Topology.IsLocalHomeomorph
 public import Mathlib.Topology.Maps.Proper.Basic
@@ -214,3 +215,19 @@ theorem isFiniteMeasureOnCompacts_map_of_isProperMap {X Y : Type*}
         exact @measure_lt_top _ _ _ isFiniteMeasure_dirac _
 
 end MeasureTheory.Measure
+
+namespace MulAction
+
+variable {G X : Type*} [Group G] [TopologicalSpace G] [MulAction G X] {H : Subgroup G}
+  [TopologicalSpace X] [T2Space X] [MeasurableSpace X] [OpensMeasurableSpace X]
+  [ContinuousSMul G X]
+
+/-- The orbit of a closed subgroup of a sigma-compact group is Borel. -/
+theorem measurableSet_orbit_of_isClosed [SigmaCompactSpace G]
+    (hH : IsClosed (H : Set G)) (y : X) : MeasurableSet (orbit H y) := by
+  have : SigmaCompactSpace H := hH.sigmaCompactSpace
+  have hc : Continuous (fun h : H ↦ h • y) :=
+    continuous_subtypeVal.smul continuous_const
+  exact (isSigmaCompact_range hc).measurableSet
+
+end MulAction
