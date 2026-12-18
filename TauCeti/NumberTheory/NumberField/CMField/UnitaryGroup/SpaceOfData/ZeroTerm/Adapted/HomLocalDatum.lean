@@ -49,8 +49,8 @@ Ported from `New.Exchange.adaptedFrame`, `New.Exchange.ReadsAt.setIntegral_psi_m
 `src/Lib/Weil/MixedModel/Slices.lean` of https://github.com/leanprover-community/riemann-hypothesis
 at commit `bc0e48a9c6` (Apache 2.0, descended from https://github.com/lsernau/grh-lean). The source
 states the result for the slices of the theta functional and the fixed volume on a semilocal
-field; here `T` is any family with the mixed law of the induced splitting, and `μ` any σ-finite
-left invariant measure with `μ O = 1`.
+field; here `T` is any family with the mixed law of the induced splitting, and `μ` any left
+invariant measure with `μ O = 1`.
 -/
 
 public section
@@ -237,8 +237,8 @@ theorem adelicFramesAt_homSource_one_homScaling_snd_map_mulVec (U : FramedHermit
 
 /-! ### The slice of a standard local datum -/
 
-variable {Φ : CMType E} (W : WeilData Φ) [IsTopologicalRing F] [SecondCountableTopology F]
-  [MeasurableSpace F] [BorelSpace F] (μ : Measure F) [μ.IsAddLeftInvariant] [SigmaFinite μ]
+variable {Φ : CMType E} (W : WeilData Φ) [IsTopologicalRing F] [MeasurableSpace F] [BorelSpace F]
+  (μ : Measure F) [μ.IsAddLeftInvariant]
   {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4) (h₇ : IsPrimitiveRoot ζ₇ 7)
   {U : FramedHermitianSpace E s'}
   {T : ((n' × p → InfiniteAdeleRing E) × (n' × p → 𝔸ᶠ[E])) →
@@ -248,8 +248,8 @@ include h₄ h₇ in
 open scoped Classical in
 /-- **The slice of a local datum standard in the adapted frame.** Let `D` be base-adapted, `T`
 have the mixed law of the induced splitting of `Hom(V, U)` over `Hom(V₀, U)`, `T_0 ≠ 0`, and
-`T_0 vac = c vac₀`. Let `π` read `A`, with `A` disjoint from its conjugate, and `μ` be a σ-finite
-left invariant measure on `F` with `μ O = 1`. If `Ψ` agrees with the standard datum of `G` for the
+`T_0 vac = c vac₀`. Let `π` read `A`, with `A` disjoint from its conjugate, and `μ` be a left
+invariant measure on `F` with `μ O = 1`. If `Ψ` agrees with the standard datum of `G` for the
 adapted frame on the matrices `X` with `X K = π z`, and `Ψ₀ y = G(π z | y)` on integral `y` and
 `0` elsewhere, then `T_{(t⁻¹)* κ(a, z)}(v ⊗ (Ψ ∘ π)·vac)` is `c` times the local datum
 `v[a] ⊗ (Ψ₀ ∘ π)·vac₀` if `z` is integral, and `0` otherwise; here `t = (x_U*)⁻¹ ⊗ 1` and `v[a]` is
