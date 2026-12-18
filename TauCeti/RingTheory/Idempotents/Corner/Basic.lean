@@ -414,6 +414,35 @@ theorem compressAlgHom_surjective : Function.Surjective (he.compressAlgHom R hc)
 
 end AlgHom
 
+section CompressionModule
+
+variable (hc : IsMulCentral e)
+
+/-- The ambient action on the corner obtained by restriction along compression. -/
+abbrev cornerCompHomModule : Module A he.Corner :=
+  Module.compHom he.Corner (he.compressAlgHom ℕ hc).toRingHom
+
+/-- Compression scalars act on underlying corner elements by ambient multiplication. -/
+@[simp]
+theorem cornerCompHomModule_val_smul (r : A) (x : he.Corner) :
+    letI := he.cornerCompHomModule hc
+    (r • x).val = r * x.val := by
+  let _ := he.cornerCompHomModule hc
+  let f := (he.compressAlgHom ℕ hc).toRingHom
+  have hfr : (f r).val = e * r := he.val_compressAlgHom ℕ hc r
+  rw [RingHom.toModule_smul f, Corner.val_mul, hfr,
+    (hc.comm r).eq, mul_assoc, he.mul_corner_val]
+
+/-- Over a commutative semiring, the compression action equals the inherited corner action. -/
+theorem cornerCompHomModule_eq {S : Type*} [CommSemiring S] {a : S}
+    (ha : IsIdempotentElem a) (hac : IsMulCentral a) :
+    ha.cornerCompHomModule hac = Corner.instModule := by
+  apply Module.ext'
+  intro r x
+  exact Subtype.ext (ha.cornerCompHomModule_val_smul hac r x)
+
+end CompressionModule
+
 /-- The corner of a left Noetherian semiring at any idempotent is left Noetherian. -/
 theorem isNoetherianRing_corner [IsNoetherianRing A] : IsNoetherianRing he.Corner := by
   -- Extending left ideals to A reflects inclusion: compression recovers the original ideal.
