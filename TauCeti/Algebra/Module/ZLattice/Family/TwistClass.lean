@@ -44,7 +44,7 @@ Over the rotated disc `TauCeti.rootsOfUnityBall m r`, with `g` a primitive `m`-t
 and `y` the centre, the affine action on the total space is free exactly when `t` has exact order
 `m` (`TauCeti.isCancelSMul_torusFamilyAffineMulAction_rootsOfUnityBall_iff_addOrderOf_eq`). So it
 is free exactly when the class of `t` in `H¹(C_m, T_y)` has exact order `m`
-(`TauCeti.isCancelSMul_torusFamilyAffineMulAction_rootsOfUnityBall_iff_addOrderOf_groupCohomology`),
+(`isCancelSMul_torusFamilyAffineMulAction_rootsOfUnityBall_iff_addOrderOf_groupCohomology_eq`),
 and, when multiplication by `m` is injective on `E`, exactly when the class of `l` in `Λ ⧸ mΛ` has
 exact order `m`
 (`TauCeti.isCancelSMul_torusFamilyAffineMulAction_rootsOfUnityBall_iff_addOrderOf_mk_eq`).
@@ -58,7 +58,7 @@ exact order `m`
   orbit-sum lattice vector.
 * `TauCeti.quotSMulTop_mk_eq_neg_of_birkhoffSum_inv_eq_period`: the orbit-sum lattice vectors of
   `g` and `g⁻¹` have opposite classes.
-* `TauCeti.isCancelSMul_torusFamilyAffineMulAction_rootsOfUnityBall_iff_addOrderOf_groupCohomology`:
+* `isCancelSMul_torusFamilyAffineMulAction_rootsOfUnityBall_iff_addOrderOf_groupCohomology_eq`:
   over the rotated disc, freeness is exact order `m` of the class in `H¹(C_m, T_y)`.
 
 ## References
@@ -195,7 +195,7 @@ whose linear part at the centre `u₀` of the disc is the identity, so that `ζ`
 torus `T₀` by the translation by an `m`-torsion point `t`. The affine action of the rotations on
 the total space is free exactly when the class of `t` in `H¹(C_m, T₀)`, for the trivial action of
 the cyclic group `C_m` of order `m`, has exact additive order `m`. -/
-theorem isCancelSMul_torusFamilyAffineMulAction_rootsOfUnityBall_iff_addOrderOf_groupCohomology
+theorem isCancelSMul_torusFamilyAffineMulAction_rootsOfUnityBall_iff_addOrderOf_groupCohomology_eq
     {u₀ : rootsOfUnityBall m r} (hu₀ : (u₀ : ℂ) = 0) {ζ : rootsOfUnity m ℂ}
     (hζ : IsPrimitiveRoot ζ m) (hR : ∀ v, R ζ u₀ v = v)
     (x : Submodule.torsionBy ℤ (AddAction.orbitRel.Quotient (LinearMap.range (P u₀)) E) m)
