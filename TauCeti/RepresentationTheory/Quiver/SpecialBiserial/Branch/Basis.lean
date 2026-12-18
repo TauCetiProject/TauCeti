@@ -58,6 +58,10 @@ theorem vector_val (p : ArrowTail I a) : p.vector.val = Ideal.Quotient.mk I p.fu
 theorem vector_ne_zero (p : ArrowTail I a) : p.vector ≠ 0 :=
   fun h ↦ p.property (Ideal.Quotient.eq_zero_iff_mem.mp (congrArg Subtype.val h))
 
+/-- The underlying class of a surviving path is nonzero in the quotient. -/
+theorem vector_val_ne_zero (p : ArrowTail I a) : p.vector.val ≠ 0 :=
+  fun h ↦ p.vector_ne_zero (Subtype.ext h)
+
 end Ring
 
 section Span
@@ -137,7 +141,7 @@ theorem exists_isLongest (ha : (ofArrow a : pathAlgebra k Q) ∉ I)
 end Length
 
 /-- Left multiplication by a path that would exceed the branch length gives zero. -/
-theorem IsLongest.mul_vector_eq_zero [Ring k] {I : Ideal (pathAlgebra k Q)} [I.IsTwoSided]
+theorem IsLongest.smul_vector_eq_zero [Ring k] {I : Ideal (pathAlgebra k Q)} [I.IsTwoSided]
     {i j : Q} {a : i ⟶ j} {p : ArrowTail I a}
     (hp : p.IsLongest) (x : Quiver.TotalPath Q)
     (q : ArrowTail I a) (h : p.val.2.length < q.val.2.length + x.2.2.length) :
@@ -158,17 +162,17 @@ theorem IsLongest.mul_vector_eq_zero [Ring k] {I : Ideal (pathAlgebra k Q)} [I.I
 section Basis
 
 variable [Field k] {I : Ideal (pathAlgebra k Q)} [I.IsTwoSided]
-  (hs : ∀ {s t : Q} (b : s ⟶ t), Subsingleton {c : Σ l : Q, t ⟶ l |
-    (ofArrow c.2 : pathAlgebra k Q) * ofArrow b ∉ I})
+  (hs : HasUniqueSuccessor I)
   {i j : Q} {a : i ⟶ j} {p : ArrowTail I a}
 
 include hs in
-/-- Completing the shortest term of a nonempty formal sum to the longest path
-isolates its coefficient. Scaling gives the longest path itself. -/
+/-- With unique successors, every nonzero formal `k`-linear combination of branch vectors
+has a left multiple equal to the longest surviving path vector `p.vector`. -/
 theorem IsLongest.exists_smul_linearCombination (hp : p.IsLongest)
     {l : ArrowTail I a →₀ k} (hn : l ≠ 0) :
     ∃ r : pathAlgebra k Q ⧸ I, r • Finsupp.linearCombination k vector l = p.vector := by
   classical
+  -- Complete the shortest term to the longest path to isolate its coefficient.
   obtain ⟨q, hq, hmin⟩ := l.support.exists_min_image (fun q ↦ q.val.2.length)
     (Finsupp.support_nonempty_iff.mpr hn)
   obtain ⟨r, hr⟩ := exists_suffix hs (p := q) (q := p) (hp q)
@@ -189,10 +193,11 @@ theorem IsLongest.exists_smul_linearCombination (hp : p.IsLongest)
     have hl : p.val.2.length < t.val.2.length + x.2.2.length := by
       rw [hr, Path.length_comp]
       exact Nat.add_lt_add_right hlt _
-    rw [smul_comm (Ideal.Quotient.mk I _), hp.mul_vector_eq_zero x t hl, smul_zero]
+    rw [smul_comm (Ideal.Quotient.mk I _), hp.smul_vector_eq_zero x t hl, smul_zero]
 
 include hs in
-/-- Independence on one branch uses no monomiality assumption. -/
+/-- With unique successors and a longest surviving path on the branch of `a`, the surviving
+path classes starting with `a` are linearly independent over `k`, even for nonmonomial `I`. -/
 theorem IsLongest.linearIndependent_vector (hp : p.IsLongest) :
     LinearIndependent k (vector (I := I) (a := a)) := by
   refine linearIndependent_iff.mpr fun l hl ↦ ?_

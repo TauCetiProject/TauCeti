@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.Quiver.PathAlgebra.Basic
+public import TauCeti.RepresentationTheory.Quiver.SpecialBiserial.Basic
 import Mathlib.Combinatorics.Quiver.Path.Vertices
 
 /-!
@@ -58,9 +58,7 @@ theorem exists_length (q : ArrowTail I a) {n : ℕ} (h : n ≤ q.val.2.length) :
   obtain ⟨p, hp, -⟩ := exists_prefix q h
   exact ⟨p, hp⟩
 
-variable [I.IsTwoSided]
-  (hs : ∀ {s t : Q} (b : s ⟶ t), Subsingleton {c : Σ l : Q, t ⟶ l |
-    (ofArrow c.2 : pathAlgebra k Q) * ofArrow b ∉ I})
+variable [I.IsTwoSided] (hs : HasUniqueSuccessor I)
 
 include hs
 
