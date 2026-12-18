@@ -101,8 +101,7 @@ theorem exists_contDiff_hasFDerivAt_of_isClosed_subset_iUnion [FiniteDimensional
     ∃ g : X → F, ContDiff ℝ n g ∧ ∀ i, ∀ x ∈ s, x ∈ V i → HasFDerivAt g (fderiv ℝ (f i) x) x := by
   obtain ⟨ρ, hρ⟩ := SmoothPartitionOfUnity.exists_isSubordinate 𝓘(ℝ, X) hs V hV hsV
   refine ⟨fun y ↦ ∑ᶠ i, ρ i y • f i y,
-    contMDiff_iff_contDiff.1 (ρ.contMDiff_finsum_smul fun i y hy ↦
-      ((hf i).contDiffAt ((hV i).mem_nhds (hρ i hy))).contMDiffAt),
+    contMDiff_iff_contDiff.1 (hρ.contMDiff_finsum_smul hV fun i ↦ (hf i).contMDiffOn),
     fun i x hx hxi ↦ hρ.hasFDerivAt_finsum_smul hx (a := f i x) fun j hxj ↦ ?_⟩
   obtain ⟨h₁, h₂⟩ := hagree j i x hx hxj hxi
   exact ⟨h₂ ▸ (((hf j).differentiableOn (by exact_mod_cast hn) x hxj).differentiableAt
