@@ -10,7 +10,6 @@ public import Mathlib.Combinatorics.SimpleGraph.Diam
 public import Mathlib.Combinatorics.SimpleGraph.Girth
 public import TauCeti.Combinatorics.SimpleGraph.Metric
 public import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
-import Mathlib.Combinatorics.SimpleGraph.Coloring.Constructions
 
 /-!
 # Generalized polygons
@@ -69,10 +68,6 @@ def pointGraph (c : G.Coloring Bool) (b : Bool) : SimpleGraph {v // c v = b} :=
 
 variable {G}
 
-/-- The colouring with the two colours exchanged. -/
-def Coloring.swap (c : G.Coloring Bool) : G.Coloring Bool :=
-  Coloring.mk (fun v ↦ !c v) fun h hc ↦ c.valid h (by simpa using hc)
-
 /-- Two vertices of the point graph are adjacent exactly when they are at distance `2` in `G`. -/
 @[simp]
 theorem pointGraph_adj {c : G.Coloring Bool} {b : Bool} {x y : {v // c v = b}} :
@@ -105,11 +100,11 @@ theorem HasOrder.degree_of_false (h : G.HasOrder c s t) {v : V} (hv : c v = fals
   simpa [hv] using h v
 
 /-- Exchanging the two colours exchanges the order `(s, t)` to `(t, s)`. -/
-theorem HasOrder.swap (h : G.HasOrder c s t) : G.HasOrder c.swap t s :=
+theorem HasOrder.swap (h : G.HasOrder c s t) :
+    G.HasOrder (G.recolorOfEquiv Equiv.boolNot c) t s :=
   hasOrder_iff.2 fun v ↦ by
-    have hsv : c.swap v = !c v := rfl
-    rw [hsv, hasOrder_iff.1 h v]
-    cases c v <;> simp
+    rw [hasOrder_iff.1 h v]
+    cases hcv : c v <;> simp [hcv]
 
 end HasOrder
 

@@ -855,7 +855,7 @@ theorem le_sq (hP : G.IsGeneralizedPolygon 4) (hc : G.HasOrder c s t) (hs : 1 < 
 theorem higman (hP : G.IsGeneralizedPolygon 4) (hc : G.HasOrder c s t) (hs : 1 < s)
     (ht : 1 < t) : t ≤ s ^ 2 ∧ s ≤ t ^ 2 := by
   -- The second inequality is the first one for the dual quadrangle, with the colours exchanged.
-  have hc' : G.HasOrder c.swap t s := hc.swap
+  have hc' : G.HasOrder (G.recolorOfEquiv Equiv.boolNot c) t s := hc.swap
   exact ⟨hP.le_sq hc hs, hP.le_sq hc' ht⟩
 
 end SimpleGraph.IsGeneralizedPolygon
