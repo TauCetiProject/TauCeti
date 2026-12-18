@@ -45,7 +45,9 @@ principal part of the combination at `u` comes from the terms at `u` alone.
   over its poles in a period parallelogram, with its residues as the `ζ`-coefficients.
 * `PeriodPair.eq_zero_of_add_sum_iteratedDeriv_weierstrassZeta_eventuallyEq_zero`: the
   decomposition is unique.
-* `PeriodPair.residue_iteratedDeriv_weierstrassZeta_zero`: the residue of `ζ^{(j)}` at `0` is `1`
+* `PeriodPair.residue_weierstrassZeta_zero`,
+  `PeriodPair.meromorphicTrailingCoeffAt_weierstrassZeta_zero`,
+  `PeriodPair.residue_iteratedDeriv_weierstrassZeta_zero`: the residue of `ζ^{(j)}` at `0` is `1`
   for `j = 0` and `0` for `j ≥ 1`.
 
 ## References
@@ -91,6 +93,31 @@ theorem isEllipticFunction_add_sum_iteratedDeriv_weierstrassZeta (C : ℂ) (s : 
       ring
     simp only [key, Finset.sum_add_distrib, ← Finset.sum_mul, hres, zero_mul, add_zero]
 
+/-- The residue of `ζ` at `0` is `1`, since `ζ(z) - 1 / z` is holomorphic at `0`. As `ζ` has a
+simple pole at `0`, `simp` rewrites this residue to the leading Laurent coefficient
+`meromorphicTrailingCoeffAt L.weierstrassZeta 0`, which
+`PeriodPair.meromorphicTrailingCoeffAt_weierstrassZeta_zero` evaluates. -/
+theorem residue_weierstrassZeta_zero : TauCeti.Contour.residue L.weierstrassZeta 0 = 1 := by
+  have ha := L.analyticAt_weierstrassZeta_sub_inv_zero
+  have h : L.weierstrassZeta = (fun z : ℂ ↦ 1 / (z - 0) ^ (0 + 1)) +
+      fun z ↦ L.weierstrassZeta z - z⁻¹ := by
+    ext z
+    simp
+  have hinv : ∀ᶠ z in 𝓝[≠] (0 : ℂ), DifferentiableAt ℂ (fun z : ℂ ↦ 1 / (z - 0) ^ (0 + 1)) z :=
+    eventually_mem_nhdsWithin.mono fun z hz ↦ by
+      simpa using differentiableAt_inv (by simpa using hz)
+  rw [h, TauCeti.Contour.residue_add hinv
+    (nhdsWithin_le_nhds (ha.eventually_analyticAt.mono fun _ h ↦ h.differentiableAt)),
+    TauCeti.Contour.residue_const_div_sub_pow, TauCeti.Contour.residue_eq_zero_of_analyticAt ha]
+  simp
+
+/-- The leading Laurent coefficient of `ζ` at its simple pole `0` is `1`. -/
+@[simp]
+theorem meromorphicTrailingCoeffAt_weierstrassZeta_zero :
+    meromorphicTrailingCoeffAt L.weierstrassZeta 0 = 1 := by
+  rw [← TauCeti.Contour.residue_eq_meromorphicTrailingCoeffAt_of_order_eq_neg_one (by simp),
+    residue_weierstrassZeta_zero]
+
 /-- The residue of the `j`-th derivative of `ζ` at `0` is `1` for `j = 0`, since `ζ(z) - 1 / z`
 is holomorphic at `0`, and `0` for `j ≥ 1`, since a derivative has no residue. -/
 @[simp]
@@ -98,28 +125,7 @@ theorem residue_iteratedDeriv_weierstrassZeta_zero (j : ℕ) :
     TauCeti.Contour.residue (iteratedDeriv j L.weierstrassZeta) 0 = if j = 0 then 1 else 0 := by
   cases j with
   | succ j => simp [iteratedDeriv_succ]
-  | zero =>
-    have ha : AnalyticAt ℂ (fun z ↦ L.weierstrassZeta z - z⁻¹) 0 :=
-      L.differentiableOn_weierstrassZeta_sub_inv.analyticAt
-        (L.compl_lattice_sdiff_singleton_mem_nhds 0)
-    have h : L.weierstrassZeta = (fun z : ℂ ↦ 1 / (z - 0) ^ (0 + 1)) +
-        fun z ↦ L.weierstrassZeta z - z⁻¹ := by
-      ext z
-      simp
-    have hinv : ∀ᶠ z in 𝓝[≠] (0 : ℂ), DifferentiableAt ℂ (fun z : ℂ ↦ 1 / (z - 0) ^ (0 + 1)) z :=
-      eventually_mem_nhdsWithin.mono fun z hz ↦ by
-        simpa using differentiableAt_inv (by simpa using hz)
-    rw [iteratedDeriv_zero, h, TauCeti.Contour.residue_add hinv
-      (nhdsWithin_le_nhds (ha.eventually_analyticAt.mono fun _ h ↦ h.differentiableAt)),
-      TauCeti.Contour.residue_const_div_sub_pow, TauCeti.Contour.residue_eq_zero_of_analyticAt ha]
-    simp
-
-/-- The `j`-th derivative of `ζ` is holomorphic off the lattice. -/
-theorem analyticAt_iteratedDeriv_weierstrassZeta (j : ℕ) {z : ℂ} (hz : z ∉ L.lattice) :
-    AnalyticAt ℂ (iteratedDeriv j L.weierstrassZeta) z := by
-  rw [iteratedDeriv_eq_iterate]
-  exact (L.differentiableOn_weierstrassZeta.analyticAt
-    (L.isClosed_lattice.isOpen_compl.mem_nhds hz)).iterated_deriv j
+  | zero => simp
 
 /-- The translate `z ↦ ζ^{(j)}(z - u)` has a pole of order exactly `j + 1` at `u`. -/
 private theorem meromorphicOrderAt_iteratedDeriv_weierstrassZeta_sub_self (j : ℕ) (u : ℂ) :

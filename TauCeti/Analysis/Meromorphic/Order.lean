@@ -447,8 +447,7 @@ section PrincipalPart
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] {f g : 𝕜 → 𝕜} {x : 𝕜}
 
 /-- **Cancelling a leading term.** If `g` is meromorphic at `x`, of finite order at most the order
-of `f`, then `f - c * g` has larger order than `g` at `x` for a suitable constant `c`, the limit of
-`f / g` at `x`. -/
+of `f`, then `f - c * g` has larger order than `g` at `x` for a suitable constant `c`. -/
 theorem MeromorphicAt.exists_lt_meromorphicOrderAt_sub_mul (hf : MeromorphicAt f x)
     (hg : MeromorphicAt g x) (hg' : meromorphicOrderAt g x ≠ ⊤)
     (hle : meromorphicOrderAt g x ≤ meromorphicOrderAt f x) :
