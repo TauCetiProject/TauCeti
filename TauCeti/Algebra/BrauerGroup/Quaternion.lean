@@ -101,8 +101,8 @@ end Quaternion
 /-- Over `ℝ`, the quaternion symbol `[(-1, -1)]` is the Brauer class of Hamilton's quaternions
 `ℍ[ℝ]`. -/
 theorem BrauerGroup.quaternionClass_neg_one_neg_one_real :
-    BrauerGroup.quaternionClass (-1 : ℝˣ) (-1) = BrauerGroup.mk (CSA.of ℝ ℍ[ℝ]) := by
-  simp [BrauerGroup.quaternionClass_def]
+    BrauerGroup.quaternionClass (-1 : ℝˣ) (-1) = BrauerGroup.mk (CSA.of ℝ ℍ[ℝ]) :=
+  (BrauerGroup.mk_eq_quaternionClass_neg_one_neg_one_of_algEquiv AlgEquiv.refl).symm
 
 /-! ### Worked examples -/
 
