@@ -46,15 +46,17 @@ in the diffeomorphism (`TauCeti.continuous_straightenRectangle`).
 In Smale's proof that the diffeomorphisms of the square equal to the identity near the boundary
 form a contractible space, these diffeomorphisms are the fibre over the horizontal field `∂_x` of
 the map `f ↦ f_* ∂_x / |f_* ∂_x|` to the unit vector fields equal to `∂_x` near the boundary. This
-file proves that description of the fibre. A diffeomorphism equal to the identity near the
-boundary preserves every horizontal segment exactly when its differential sends each horizontal
-tangent vector `(v, 0)` to a vector with vanishing second component
+file proves the horizontality half of that description. A diffeomorphism equal to the identity
+near the boundary preserves every horizontal segment exactly when its pushforward of `∂_x` is
+horizontal, that is, when its differential sends each horizontal tangent vector `(v, 0)` to a
+vector with vanishing second component
 (`TauCeti.mem_horizontalRectangleDiff_iff_mfderiv_apply_snd_eq_zero`): along each segment its
 second coordinate then has zero differential, and it is the identity on the left side. Such a
 diffeomorphism is strictly increasing on each segment
 (`TauCeti.strictMono_fst_apply_of_mem_horizontalRectangleDiff`), since it is injective and fixes
-both endpoints, so `f_* ∂_x` points in the direction of increasing `x`. The contractibility of the
-base of that map and its homotopy lifting property are not treated here.
+both endpoints. That `f_* ∂_x` is then a positive multiple of `∂_x`, the remaining half of the
+description of the fibre, is not formalized here. Nor are the map `f ↦ f_* ∂_x / |f_* ∂_x|`
+itself, the contractibility of its base, or its homotopy lifting property.
 
 The intermediate maps are diffeomorphisms by the following argument. Write `δ (x, y)` for the
 horizontal displacement `f₁ (x, y) - x`, extended to the plane through the nearest point
@@ -503,8 +505,8 @@ exactly when its differential sends every horizontal tangent vector `(v, 0)` to 
 vanishing second component.
 
 In Smale's proof that the diffeomorphisms of the square equal to the identity near the boundary
-form a contractible space, this describes the fibre over `∂_x` of the map
-`f ↦ f_* ∂_x / |f_* ∂_x|`; such an `f` is increasing on each horizontal segment
+form a contractible space, this is the horizontality half of the description of the fibre over
+`∂_x` of the map `f ↦ f_* ∂_x / |f_* ∂_x|`; such an `f` is increasing on each horizontal segment
 (`TauCeti.strictMono_fst_apply_of_mem_horizontalRectangleDiff`). -/
 theorem mem_horizontalRectangleDiff_iff_mfderiv_apply_snd_eq_zero (hn : n ≠ 0)
     {f : (Icc a b × Icc c d) ≃ₘ^n⟮(𝓡∂ 1).prod (𝓡∂ 1), (𝓡∂ 1).prod (𝓡∂ 1)⟯ (Icc a b × Icc c d)} :
