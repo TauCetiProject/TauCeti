@@ -428,24 +428,43 @@ theorem rowMul_add {d : ℕ} (r s : Row d) (P : Matrix (Fin d) (Fin d) ℂ) :
   funext j
   simp [rowMul, add_mul, sum_add_distrib]
 
-/-- The cyclic-row recursion is equivariant under a constant change of coordinates. -/
+/-- Smooth complex germs remain smooth nearby by local analyticity. -/
+private theorem contDiffAt_eventually_contDiffAt {f : ℂ → ℂ} {z : ℂ}
+    (h : ContDiffAt ℂ ∞ f z) : ∀ᶠ w in 𝓝 z, ContDiffAt ℂ ∞ f w := by
+  have h1 : ContDiffAt ℂ 1 f z := h.of_le (by simp)
+  rcases h1.contDiffOn' le_rfl (by simp) with ⟨U, hU, hz, hDiff⟩
+  have ha : AnalyticAt ℂ f z :=
+    (hDiff.differentiableOn (by simp)).analyticAt (by simpa using hU.mem_nhds hz)
+  exact ha.eventually_analyticAt.mono fun w hw ↦ hw.contDiffAt
+
+/-- The cyclic-row recursion is equivariant using only the germs at the evaluation point. -/
 theorem rowIter_const_coordinate_change {d : ℕ}
     (B : ℂ → Matrix (Fin d) (Fin d) ℂ) (ℓ : ℂ → Row d)
-    (P Q : Matrix (Fin d) (Fin d) ℂ) (hQP : Q * P = 1)
-    (hB : ∀ i j, ContDiff ℂ ∞ (fun z ↦ B z i j))
-    (hℓ : ∀ i, ContDiff ℂ ∞ (fun z ↦ ℓ z i)) (n : ℕ) (z : ℂ) :
+    (P Q : Matrix (Fin d) (Fin d) ℂ) (hQP : Q * P = 1) (z : ℂ)
+    (hB : ∀ i j, ContDiffAt ℂ ∞ (fun w ↦ B w i j) z)
+    (hℓ : ∀ i, ContDiffAt ℂ ∞ (fun w ↦ ℓ w i) z) (n : ℕ) :
     rowIter (fun w ↦ P * B w * Q) (fun w ↦ rowMul (ℓ w) Q) n z =
       rowMul (rowIter B ℓ n z) Q := by
   induction n generalizing z with
   | zero => rfl
   | succ n ih =>
       rw [rowIter_succ, rowIter_succ]
-      rw [show rowIter (fun w ↦ P * B w * Q) (fun w ↦ rowMul (ℓ w) Q) n =
-        (fun w ↦ rowMul (rowIter B ℓ n w) Q) by funext w; exact ih w]
       funext j
       simp only [nextRow]
+      have hBnear : ∀ᶠ w in 𝓝 z, ∀ p q,
+          ContDiffAt ℂ ∞ (fun u ↦ B u p q) w := by
+        exact Filter.eventually_all.mpr fun p ↦ Filter.eventually_all.mpr fun q ↦
+          contDiffAt_eventually_contDiffAt (hB p q)
+      have hℓnear : ∀ᶠ w in 𝓝 z, ∀ p, ContDiffAt ℂ ∞ (fun u ↦ ℓ u p) w :=
+        Filter.eventually_all.mpr fun p ↦ contDiffAt_eventually_contDiffAt (hℓ p)
+      have heq :
+          (fun w ↦ rowIter (fun u ↦ P * B u * Q) (fun u ↦ rowMul (ℓ u) Q) n w j)
+            =ᶠ[𝓝 z] (fun w ↦ rowMul (rowIter B ℓ n w) Q j) := by
+        filter_upwards [hBnear, hℓnear] with w hwB hwℓ
+        exact congrFun (ih w hwB hwℓ) j
+      rw [heq.deriv_eq, ih z hB hℓ]
       rw [deriv_rowMul_const (rowIter B ℓ n) Q z
-        (fun i ↦ ((rowIter_contDiff B ℓ hB hℓ n i).differentiable (by simp)).differentiableAt)]
+        (fun i ↦ (rowIter_contDiffAt B ℓ z hB hℓ n i).differentiableAt (by simp))]
       rw [rowMul_assoc]
       change _ = rowMul
         ((fun i ↦ deriv (fun w ↦ rowIter B ℓ n w i) z) + rowMul (rowIter B ℓ n z) (B z)) Q j
@@ -458,13 +477,13 @@ theorem rowIter_const_coordinate_change {d : ℕ}
 coordinate matrix. -/
 theorem cyclicMatrix_const_coordinate_change {d : ℕ}
     (B : ℂ → Matrix (Fin d) (Fin d) ℂ) (ℓ : ℂ → Row d)
-    (P Q : Matrix (Fin d) (Fin d) ℂ) (hQP : Q * P = 1)
-    (hB : ∀ i j, ContDiff ℂ ∞ (fun z ↦ B z i j))
-    (hℓ : ∀ i, ContDiff ℂ ∞ (fun z ↦ ℓ z i)) (z : ℂ) :
+    (P Q : Matrix (Fin d) (Fin d) ℂ) (hQP : Q * P = 1) (z : ℂ)
+    (hB : ∀ i j, ContDiffAt ℂ ∞ (fun w ↦ B w i j) z)
+    (hℓ : ∀ i, ContDiffAt ℂ ∞ (fun w ↦ ℓ w i) z) :
     cyclicMatrix (fun w ↦ P * B w * Q) (fun w ↦ rowMul (ℓ w) Q) z =
       cyclicMatrix B ℓ z * Q := by
   ext i j
-  rw [cyclicMatrix_apply, rowIter_const_coordinate_change B ℓ P Q hQP hB hℓ]
+  rw [cyclicMatrix_apply, rowIter_const_coordinate_change B ℓ P Q hQP z hB hℓ]
   rfl
 
 /-- Componentwise Leibniz rule for right multiplication of a varying row and matrix. -/
@@ -595,14 +614,14 @@ def scalarEquationCoeff {d : ℕ} (B : ℂ → Matrix (Fin d) (Fin d) ℂ)
 transport. -/
 theorem scalarEquationCoeff_const_coordinate_change {d : ℕ}
     (B : ℂ → Matrix (Fin d) (Fin d) ℂ) (ℓ : ℂ → Row d)
-    (P Q : Matrix (Fin d) (Fin d) ℂ) (hQP : Q * P = 1) (hPQ : P * Q = 1)
-    (hB : ∀ i j, ContDiff ℂ ∞ (fun z ↦ B z i j))
-    (hℓ : ∀ i, ContDiff ℂ ∞ (fun z ↦ ℓ z i)) (z : ℂ) :
+    (P Q : Matrix (Fin d) (Fin d) ℂ) (hQP : Q * P = 1) (hPQ : P * Q = 1) (z : ℂ)
+    (hB : ∀ i j, ContDiffAt ℂ ∞ (fun w ↦ B w i j) z)
+    (hℓ : ∀ i, ContDiffAt ℂ ∞ (fun w ↦ ℓ w i) z) :
     scalarEquationCoeff (fun w ↦ P * B w * Q) (fun w ↦ rowMul (ℓ w) Q) z =
       scalarEquationCoeff B ℓ z := by
   simp only [scalarEquationCoeff]
-  rw [rowIter_const_coordinate_change B ℓ P Q hQP hB hℓ,
-    cyclicMatrix_const_coordinate_change B ℓ P Q hQP hB hℓ,
+  rw [rowIter_const_coordinate_change B ℓ P Q hQP z hB hℓ,
+    cyclicMatrix_const_coordinate_change B ℓ P Q hQP z hB hℓ,
     Matrix.mul_inv_rev, Matrix.inv_eq_left_inv hPQ]
   rw [rowMul_assoc, ← Matrix.mul_assoc Q P, hQP, Matrix.one_mul]
 
@@ -698,15 +717,15 @@ theorem cyclicMatrix_logarithmicTrace_identity {d : ℕ}
 /-- Exact Abel identity for the cyclic gauge. -/
 theorem cyclicMatrix_abel_identity {d : ℕ}
     (B : ℂ → Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ) (ℓ : ℂ → Row (d + 1)) (z : ℂ)
-    (hB : ∀ i j, ContDiff ℂ ∞ (fun w ↦ B w i j))
-    (hℓ : ∀ i, ContDiff ℂ ∞ (fun w ↦ ℓ w i))
+    (hB : ∀ i j, ContDiffAt ℂ ∞ (fun w ↦ B w i j) z)
+    (hℓ : ∀ i, ContDiffAt ℂ ∞ (fun w ↦ ℓ w i) z)
     (hdet : (cyclicMatrix B ℓ z).det ≠ 0) :
     Matrix.trace (B z) =
       -deriv (fun w ↦ (cyclicMatrix B ℓ w).det) z / (cyclicMatrix B ℓ z).det -
         (scalarEquationCoeff B ℓ z) (Fin.last d) := by
   have hdiff : ∀ i j, DifferentiableAt ℂ (fun w ↦ cyclicMatrix B ℓ w i j) z := by
     intro i j
-    exact ((rowIter_contDiff B ℓ hB hℓ i j).differentiable (by simp)).differentiableAt
+    exact (rowIter_contDiffAt B ℓ z hB hℓ i j).differentiableAt (by simp)
   have hj := deriv_matrix_det_div_det (cyclicMatrix B ℓ) z hdiff
   have ht := cyclicMatrix_logarithmicTrace_identity B ℓ z hdet
   have hderiv : matrixDeriv (cyclicMatrix B ℓ) z = cyclicMatrixDeriv B ℓ z := rfl

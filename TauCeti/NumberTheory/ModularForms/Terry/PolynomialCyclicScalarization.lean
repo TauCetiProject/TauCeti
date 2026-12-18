@@ -30,8 +30,9 @@ open scoped BigOperators ContDiff ENNReal Manifold ModularForm Topology
 namespace TauCeti.PolynomialCyclicScalarization
 
 /-- Local system solutions, represented uniquely by extending their values by zero outside `V`.
-The differential equation and regularity are imposed only at interior points of `V`. -/
-def systemSolutionSpaceOn {d : ℕ} (B : ℂ → Matrix (Fin d) (Fin d) ℂ) (V : Set ℂ) :
+The domain is open; the differential equation and regularity hold at every point of `V`. -/
+def systemSolutionSpaceOn {d : ℕ} (B : ℂ → Matrix (Fin d) (Fin d) ℂ)
+    (V : Set ℂ) (_hV : IsOpen V) :
     Submodule ℂ (ℂ → Fin d → ℂ) where
   carrier := {X | (∀ z, z ∉ V → X z = 0) ∧
     (∀ z ∈ V, ∀ i, DifferentiableAt ℂ (fun w ↦ X w i) z) ∧
@@ -116,14 +117,14 @@ theorem matrixMulVecContinuousLinearMap_contDiffOn {d : ℕ}
 
 /-- Evaluation at an interior point is a linear map on the local system solution space. -/
 def systemInitialValueLinearMapOn {d : ℕ} (B : ℂ → Matrix (Fin d) (Fin d) ℂ)
-    (V : Set ℂ) (z₀ : ℂ) : systemSolutionSpaceOn B V →ₗ[ℂ] Fin d → ℂ where
+    (V : Set ℂ) (hV : IsOpen V) (z₀ : ℂ) : systemSolutionSpaceOn B V hV →ₗ[ℂ] Fin d → ℂ where
   toFun X := X.val z₀
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
 
 /-- A local system solution has the vector-valued derivative required by `LinearSystem`. -/
 theorem systemSolution_hasDerivAt {d : ℕ} (B : ℂ → Matrix (Fin d) (Fin d) ℂ)
-    (V : Set ℂ) (X : systemSolutionSpaceOn B V) (z : ℂ) (hz : z ∈ V) :
+    (V : Set ℂ) (hV : IsOpen V) (X : systemSolutionSpaceOn B V hV) (z : ℂ) (hz : z ∈ V) :
     HasDerivAt X.val (matrixMulVecContinuousLinearMap (B z) (X.val z)) z := by
   apply hasDerivAt_pi.mpr
   intro i
@@ -131,8 +132,8 @@ theorem systemSolution_hasDerivAt {d : ℕ} (B : ℂ → Matrix (Fin d) (Fin d) 
 
 /-- Local system solutions are differentiable as vector-valued functions. -/
 theorem systemSolution_differentiableOn {d : ℕ}
-    (B : ℂ → Matrix (Fin d) (Fin d) ℂ) (V : Set ℂ)
-    (X : systemSolutionSpaceOn B V) : DifferentiableOn ℂ X.val V :=
+    (B : ℂ → Matrix (Fin d) (Fin d) ℂ) (V : Set ℂ) (hV : IsOpen V)
+    (X : systemSolutionSpaceOn B V hV) : DifferentiableOn ℂ X.val V :=
   differentiableOn_pi.2 fun i z hz ↦ (X.property.2.1 z hz i).differentiableWithinAt
 
 /-- On a connected open domain, a system solution is determined by one initial value. -/
@@ -140,7 +141,7 @@ theorem systemInitialValueLinearMapOn_injective {d : ℕ}
     (B : ℂ → Matrix (Fin d) (Fin d) ℂ) (V : Set ℂ) (z₀ : ℂ)
     (hV : IsOpen V) (hV_conn : IsPreconnected V) (hz₀ : z₀ ∈ V)
     (hB : ∀ i j, ContDiffOn ℂ ∞ (fun z ↦ B z i j) V) :
-    Function.Injective (systemInitialValueLinearMapOn B V z₀) := by
+    Function.Injective (systemInitialValueLinearMapOn B V hV z₀) := by
   intro X Y hXY
   apply Subtype.ext
   funext z i
@@ -151,11 +152,11 @@ theorem systemInitialValueLinearMapOn_injective {d : ℕ}
     have heq := TauCeti.eqOn_of_hasDerivAt_clm_apply_add
       (A := fun w ↦ matrixMulVecContinuousLinearMap (B w))
       (b := fun _ ↦ (0 : Fin d → ℂ)) hV hV_conn hz₀ hAanalytic
-      (systemSolution_differentiableOn B V X) (systemSolution_differentiableOn B V Y)
+      (systemSolution_differentiableOn B V hV X) (systemSolution_differentiableOn B V hV Y)
       (Filter.eventually_of_mem (hV.mem_nhds hz₀) fun w hw ↦ by
-        simpa using systemSolution_hasDerivAt B V X w hw)
+        simpa using systemSolution_hasDerivAt B V hV X w hw)
       (Filter.eventually_of_mem (hV.mem_nhds hz₀) fun w hw ↦ by
-        simpa using systemSolution_hasDerivAt B V Y w hw) hXY
+        simpa using systemSolution_hasDerivAt B V hV Y w hw) hXY
     exact congrFun (heq hz) i
   · rw [X.property.1 z hz, Y.property.1 z hz]
 
@@ -169,7 +170,8 @@ def vectorZeroExtendOn {d : ℕ} (V : Set ℂ) (v : ℂ → Fin d → ℂ) (z : 
 theorem systemInitialValueLinearMapOn_surjective_eball {d : ℕ}
     (B : ℂ → Matrix (Fin d) (Fin d) ℂ) (z₀ : ℂ) (r : ℝ≥0∞) (hr : 0 < r)
     (hB : ∀ i j, ContDiffOn ℂ ∞ (fun z ↦ B z i j) (Metric.eball z₀ r)) :
-    Function.Surjective (systemInitialValueLinearMapOn B (Metric.eball z₀ r) z₀) := by
+    Function.Surjective
+      (systemInitialValueLinearMapOn B (Metric.eball z₀ r) Metric.isOpen_eball z₀) := by
   intro v₀
   let A : ℂ → (Fin d → ℂ) →L[ℂ] Fin d → ℂ :=
     fun z ↦ matrixMulVecContinuousLinearMap (B z)
@@ -196,7 +198,7 @@ theorem systemInitialValueLinearMapOn_surjective_eball {d : ℕ}
       simp [X₀, vectorZeroExtendOn, hw]
     rw [heq.deriv_eq]
     simpa [A, X₀, vectorZeroExtendOn, hz] using (hasDerivAt_pi.mp (hv_ode z hz) i).deriv
-  let X : systemSolutionSpaceOn B (Metric.eball z₀ r) :=
+  let X : systemSolutionSpaceOn B (Metric.eball z₀ r) Metric.isOpen_eball :=
     ⟨X₀, by
       refine ⟨?_, hXdiff, hXode⟩
       intro z hz
@@ -209,8 +211,9 @@ theorem systemInitialValueLinearMapOn_surjective_eball {d : ℕ}
 def systemInitialValueLinearEquivOnEball {d : ℕ}
     (B : ℂ → Matrix (Fin d) (Fin d) ℂ) (z₀ : ℂ) (r : ℝ≥0∞) (hr : 0 < r)
     (hB : ∀ i j, ContDiffOn ℂ ∞ (fun z ↦ B z i j) (Metric.eball z₀ r)) :
-    systemSolutionSpaceOn B (Metric.eball z₀ r) ≃ₗ[ℂ] Fin d → ℂ :=
-  LinearEquiv.ofBijective (systemInitialValueLinearMapOn B (Metric.eball z₀ r) z₀)
+    systemSolutionSpaceOn B (Metric.eball z₀ r) Metric.isOpen_eball ≃ₗ[ℂ] Fin d → ℂ :=
+  LinearEquiv.ofBijective
+    (systemInitialValueLinearMapOn B (Metric.eball z₀ r) Metric.isOpen_eball z₀)
     ⟨systemInitialValueLinearMapOn_injective B (Metric.eball z₀ r) z₀ Metric.isOpen_eball
       Metric.isPreconnected_eball (Metric.mem_eball_self hr) hB,
       systemInitialValueLinearMapOn_surjective_eball B z₀ r hr hB⟩
@@ -219,7 +222,7 @@ def systemInitialValueLinearEquivOnEball {d : ℕ}
 theorem finrank_systemSolutionSpaceOn_eball {d : ℕ}
     (B : ℂ → Matrix (Fin d) (Fin d) ℂ) (z₀ : ℂ) (r : ℝ≥0∞) (hr : 0 < r)
     (hB : ∀ i j, ContDiffOn ℂ ∞ (fun z ↦ B z i j) (Metric.eball z₀ r)) :
-    Module.finrank ℂ (systemSolutionSpaceOn B (Metric.eball z₀ r)) = d := by
+    Module.finrank ℂ (systemSolutionSpaceOn B (Metric.eball z₀ r) Metric.isOpen_eball) = d := by
   rw [(systemInitialValueLinearEquivOnEball B z₀ r hr hB).finrank_eq]
   exact Module.finrank_fin_fun ℂ
 
@@ -268,7 +271,7 @@ def scalarizationLinearMapOn {d : ℕ}
     (hB : ∀ i j, ContDiffOn ℂ ∞ (fun z ↦ B z i j) V)
     (hℓ : ∀ i, ContDiffOn ℂ ∞ (fun z ↦ ℓ z i) V)
     (hdet : ∀ z ∈ V, (cyclicMatrix B ℓ z).det ≠ 0) :
-    systemSolutionSpaceOn B V →ₗ[ℂ]
+    systemSolutionSpaceOn B V hV →ₗ[ℂ]
       scalarSolutionSpaceOn (fun z ↦ scalarEquationCoeff B ℓ z) V hV where
   toFun X := by
     refine ⟨scalarize ℓ X, ?_⟩
@@ -322,7 +325,7 @@ def reconstructionLinearMapOn {d : ℕ}
     (hℓ : ∀ i, ContDiffOn ℂ ∞ (fun z ↦ ℓ z i) V)
     (hdet : ∀ z ∈ V, (cyclicMatrix B ℓ z).det ≠ 0) :
     scalarSolutionSpaceOn (fun z ↦ scalarEquationCoeff B ℓ z) V hV →ₗ[ℂ]
-      systemSolutionSpaceOn B V where
+      systemSolutionSpaceOn B V hV where
   toFun y := by
     refine ⟨reconstructOn V B ℓ y, ?_⟩
     rcases y.property with ⟨_, hydiff, hyeq⟩
@@ -393,7 +396,7 @@ def localSolutionLinearEquiv {d : ℕ}
     (hB : ∀ i j, ContDiffOn ℂ ∞ (fun z ↦ B z i j) V)
     (hℓ : ∀ i, ContDiffOn ℂ ∞ (fun z ↦ ℓ z i) V)
     (hdet : ∀ z ∈ V, (cyclicMatrix B ℓ z).det ≠ 0) :
-    systemSolutionSpaceOn B V ≃ₗ[ℂ]
+    systemSolutionSpaceOn B V hV ≃ₗ[ℂ]
       scalarSolutionSpaceOn (fun z ↦ scalarEquationCoeff B ℓ z) V hV where
   toLinearMap := scalarizationLinearMapOn B ℓ V hV hB hℓ hdet
   invFun := reconstructionLinearMapOn B ℓ V hV hB hℓ hdet
@@ -466,12 +469,38 @@ theorem scalarize_initialJet_on {d : ℕ} (U : Set ℂ) (hU : IsOpen U)
     simp [hval]
   · simp
 
-/-- The scalar-solution Wronskian obtained from a fundamental matrix factors as `det C det Ψ`. -/
+/-- The actual derivative matrix of scalarized solution columns is the cyclic gauge times the
+original solution matrix. The regularity and system equation are local to the open domain. -/
+theorem scalarJetMatrix_eq_cyclicMatrix_mul {d : ℕ}
+    (B : ℂ → Matrix (Fin d) (Fin d) ℂ) (ℓ : ℂ → Row d)
+    (Ψ : ℂ → Matrix (Fin d) (Fin d) ℂ) (V : Set ℂ) (hV : IsOpen V)
+    (hB : ∀ i j, ContDiffOn ℂ ∞ (fun w ↦ B w i j) V)
+    (hℓ : ∀ i, ContDiffOn ℂ ∞ (fun w ↦ ℓ w i) V)
+    (hΨdiff : ∀ w ∈ V, ∀ i j, DifferentiableAt ℂ (fun u ↦ Ψ u i j) w)
+    (hΨ : ∀ w ∈ V, ∀ j i,
+      deriv (fun u ↦ Ψ u i j) w = (B w).mulVec (fun k ↦ Ψ w k j) i)
+    (z : ℂ) (hz : z ∈ V) :
+    (fun i j : Fin d ↦ iteratedDeriv i (scalarize ℓ (fun w k ↦ Ψ w k j)) z) =
+      cyclicMatrix B ℓ z * Ψ z := by
+  ext i j
+  rw [iteratedDeriv_scalarize_on B ℓ (fun w k ↦ Ψ w k j) V hV hB hℓ
+    (fun w hw k ↦ hΨdiff w hw k j) (fun w hw k ↦ hΨ w hw j k) i z hz]
+  rfl
+
+/-- The Wronskian of the actual scalarized solution columns factors as `det C det Ψ`. -/
 theorem scalarWronskian_eq_det_mul {d : ℕ}
     (B : ℂ → Matrix (Fin d) (Fin d) ℂ) (ℓ : ℂ → Row d)
-    (Ψ : ℂ → Matrix (Fin d) (Fin d) ℂ) (z : ℂ) :
-    (cyclicMatrix B ℓ z * Ψ z).det = (cyclicMatrix B ℓ z).det * (Ψ z).det := by
-  exact Matrix.det_mul _ _
+    (Ψ : ℂ → Matrix (Fin d) (Fin d) ℂ) (V : Set ℂ) (hV : IsOpen V)
+    (hB : ∀ i j, ContDiffOn ℂ ∞ (fun w ↦ B w i j) V)
+    (hℓ : ∀ i, ContDiffOn ℂ ∞ (fun w ↦ ℓ w i) V)
+    (hΨdiff : ∀ w ∈ V, ∀ i j, DifferentiableAt ℂ (fun u ↦ Ψ u i j) w)
+    (hΨ : ∀ w ∈ V, ∀ j i,
+      deriv (fun u ↦ Ψ u i j) w = (B w).mulVec (fun k ↦ Ψ w k j) i)
+    (z : ℂ) (hz : z ∈ V) :
+    Matrix.det (fun i j : Fin d ↦ iteratedDeriv i (scalarize ℓ (fun w k ↦ Ψ w k j)) z) =
+      (cyclicMatrix B ℓ z).det * (Ψ z).det := by
+  rw [scalarJetMatrix_eq_cyclicMatrix_mul B ℓ Ψ V hV hB hℓ hΨdiff hΨ z hz,
+    Matrix.det_mul]
 
 /-- Coefficients for converting a normalized equation
 `Dᵈy + Σ j, a_j Dʲy = 0` to ordinary derivatives, where `D = (2πi)⁻¹ d/dz`. -/
@@ -511,6 +540,69 @@ theorem ordinaryCoeffFromNormalized_normalizedCoeffFromOrdinary (d j : ℕ) (a :
 def normalizedDerivIterate : ℕ → (UpperHalfPlane → ℂ) → (UpperHalfPlane → ℂ)
   | 0, F => F
   | n + 1, F => Derivative.normalizedDerivOfComplex (normalizedDerivIterate n F)
+
+/-- Normalized iterates are the scaled actual ordinary derivatives on the upper half-plane.
+The proof compares germs, so no regularity outside that domain is required. -/
+theorem normalizedDerivIterate_eq_iteratedDeriv (y : ℂ → ℂ) (n : ℕ) (z : UpperHalfPlane) :
+    normalizedDerivIterate n (fun w ↦ y w) z =
+      ((2 * Real.pi * I)⁻¹) ^ n * iteratedDeriv n y z := by
+  induction n generalizing z with
+  | zero => simp [normalizedDerivIterate]
+  | succ n ih =>
+      have heq :
+          normalizedDerivIterate n (fun w ↦ y w) ∘ ofComplex =ᶠ[𝓝 (z : ℂ)]
+            (fun w ↦ ((2 * Real.pi * I)⁻¹) ^ n * iteratedDeriv n y w) := by
+        filter_upwards [isOpen_upperHalfPlaneSet.mem_nhds z.im_pos] with w hw
+        simpa only [Function.comp_apply, ofComplex_apply_of_im_pos hw] using ih (ofComplex w)
+      change (2 * Real.pi * I)⁻¹ *
+        deriv (normalizedDerivIterate n (fun w ↦ y w) ∘ ofComplex) z = _
+      rw [heq.deriv_eq, deriv_const_mul_field]
+      rw [congrFun (iteratedDeriv_succ (n := n) (f := y)) (z : ℂ), pow_succ]
+      ring
+
+/-- The actual monic normalized equation is equivalent, in both directions, to the ordinary
+monic equation with converted coefficients. -/
+theorem normalized_monic_equation_iff_ordinary (y : ℂ → ℂ) (d : ℕ)
+    (a : Fin d → ℂ) (z : UpperHalfPlane) :
+    (normalizedDerivIterate d (fun w ↦ y w) z +
+      ∑ j, a j * normalizedDerivIterate j (fun w ↦ y w) z = 0) ↔
+    (iteratedDeriv d y z +
+      ∑ j : Fin d, ordinaryCoeffFromNormalized d j (a j) * iteratedDeriv j y z = 0) := by
+  have hq : (2 * Real.pi * I : ℂ) ≠ 0 :=
+    mul_ne_zero (mul_ne_zero (by norm_num) (by exact_mod_cast Real.pi_ne_zero)) I_ne_zero
+  have heq : (2 * Real.pi * I) ^ d *
+      (normalizedDerivIterate d (fun w ↦ y w) z +
+        ∑ j, a j * normalizedDerivIterate j (fun w ↦ y w) z) =
+      iteratedDeriv d y z +
+        ∑ j : Fin d, ordinaryCoeffFromNormalized d j (a j) * iteratedDeriv j y z := by
+    simp_rw [normalizedDerivIterate_eq_iteratedDeriv]
+    rw [mul_add, mul_sum]
+    congr 1
+    · rw [← mul_assoc, ← mul_pow, mul_inv_cancel₀ hq, one_pow, one_mul]
+    · apply Finset.sum_congr rfl
+      intro j _
+      rw [ordinaryCoeffFromNormalized, pow_sub₀ _ hq (by omega), ← inv_pow]
+      ring
+  rw [← heq, mul_eq_zero]
+  simp only [pow_ne_zero _ hq, false_or]
+
+/-- The actual local scalarization equation also holds in normalized derivatives, with the
+inverse coefficient conversion. -/
+theorem scalarize_satisfies_normalized_equation_on {d : ℕ}
+    (B : ℂ → Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ) (ℓ : ℂ → Row (d + 1))
+    (X : ℂ → Fin (d + 1) → ℂ) (V : Set ℂ) (hV : IsOpen V)
+    (hB : ∀ i j, ContDiffOn ℂ ∞ (fun w ↦ B w i j) V)
+    (hℓ : ∀ i, ContDiffOn ℂ ∞ (fun w ↦ ℓ w i) V)
+    (hXdiff : ∀ w ∈ V, ∀ i, DifferentiableAt ℂ (fun u ↦ X u i) w)
+    (hX : ∀ w ∈ V, ∀ i, deriv (fun u ↦ X u i) w = (B w).mulVec (X w) i)
+    (z : UpperHalfPlane) (hz : (z : ℂ) ∈ V) (hdet : (cyclicMatrix B ℓ z).det ≠ 0) :
+    normalizedDerivIterate (d + 1) (fun w ↦ scalarize ℓ X w) z +
+      ∑ j : Fin (d + 1), normalizedCoeffFromOrdinary (d + 1) j (scalarEquationCoeff B ℓ z j) *
+        normalizedDerivIterate j (fun w ↦ scalarize ℓ X w) z = 0 := by
+  apply (normalized_monic_equation_iff_ordinary (scalarize ℓ X) (d + 1)
+    (fun j ↦ normalizedCoeffFromOrdinary (d + 1) j (scalarEquationCoeff B ℓ z j)) z).mpr
+  simp only [ordinaryCoeffFromNormalized_normalizedCoeffFromOrdinary]
+  exact scalarize_satisfies_equation_on B ℓ X V hV hB hℓ hXdiff hX z hz hdet
 
 /-- The changing-weight Serre iterate starting at integral weight `k`.  The weights used are
 `k, k + 2, ..., k + 2(n - 1)`, in that order. -/
@@ -787,5 +879,69 @@ theorem serreCoeffFromNormalized_unique (k : ℤ) (d : ℕ)
   · exact (Matrix.vecMul_one b).symm
   · rw [serreTransition_det]
     exact isUnit_one
+
+/-- The actual changing-weight Serre jet is the transition matrix applied to the actual
+normalized jet. This connects the coefficient conversion to functions, not only vectors. -/
+theorem changingSerreJet_eq_mulVec {F : UpperHalfPlane → ℂ} (hF : MDiff F)
+    (k : ℤ) (d : ℕ) (z : UpperHalfPlane) :
+    (fun i : Fin (d + 1) ↦ changingSerreIterate k i F z) =
+      (serreTransition k d z).mulVec (fun j ↦ normalizedDerivIterate j F z) := by
+  classical
+  funext i
+  rw [congrFun (changingSerreIterate_eq_sum hF k i) z]
+  simp only [Finset.sum_apply, Matrix.mulVec, dotProduct, serreTransition]
+  rw [← Finset.sum_range (fun j ↦
+    serreBasisCoeff k i j z * normalizedDerivIterate j F z)]
+  apply Finset.sum_subset
+  · intro j hj
+    exact mem_range.mpr (lt_of_lt_of_le (mem_range.mp hj) (by omega))
+  · intro j _ hj
+    have hj' : ¬ j < i.val + 1 := by simpa only [mem_range] using hj
+    have hij : i.val < j := by omega
+    rw [congrFun (serreBasisCoeff_eq_zero_of_lt k hij) z, Pi.zero_apply, zero_mul]
+
+/-- Conversion of coefficients preserves the actual differential expression in the
+changing-weight Serre basis. -/
+theorem serreCoeffFromNormalized_equation {F : UpperHalfPlane → ℂ} (hF : MDiff F)
+    (k : ℤ) (d : ℕ) (a : UpperHalfPlane → Fin (d + 1) → ℂ) (z : UpperHalfPlane) :
+    (∑ i, serreCoeffFromNormalized k d a z i * changingSerreIterate k i F z) =
+      ∑ j, a z j * normalizedDerivIterate j F z := by
+  have hjet (i : Fin (d + 1)) := congrFun (changingSerreJet_eq_mulVec hF k d z) i
+  simp_rw [hjet, Matrix.mulVec, dotProduct, mul_sum]
+  rw [sum_comm]
+  simp_rw [← mul_assoc, ← sum_mul]
+  change (∑ j, (serreCoeffFromNormalized k d a z ᵥ* serreTransition k d z) j *
+    normalizedDerivIterate j F z) = _
+  rw [serreCoeffFromNormalized_vecMul]
+
+/-- The converted changing-weight Serre equation and normalized equation are equivalent in
+both directions; in particular the already-proved top-coefficient identity preserves monicity. -/
+theorem serreCoeffFromNormalized_equation_iff {F : UpperHalfPlane → ℂ} (hF : MDiff F)
+    (k : ℤ) (d : ℕ) (a : UpperHalfPlane → Fin (d + 1) → ℂ) (z : UpperHalfPlane) :
+    (∑ i, serreCoeffFromNormalized k d a z i * changingSerreIterate k i F z) = 0 ↔
+      (∑ j, a z j * normalizedDerivIterate j F z) = 0 := by
+  rw [serreCoeffFromNormalized_equation hF k d a z]
+
+/-- The actual scalarization satisfies the converted changing-weight Serre equation.
+The additional manifold regularity is stated for this upper half-plane consumer. -/
+theorem scalarize_satisfies_serre_equation_on {d : ℕ}
+    (B : ℂ → Matrix (Fin (d + 1)) (Fin (d + 1)) ℂ) (ℓ : ℂ → Row (d + 1))
+    (X : ℂ → Fin (d + 1) → ℂ) (V : Set ℂ) (hV : IsOpen V)
+    (hB : ∀ i j, ContDiffOn ℂ ∞ (fun w ↦ B w i j) V)
+    (hℓ : ∀ i, ContDiffOn ℂ ∞ (fun w ↦ ℓ w i) V)
+    (hXdiff : ∀ w ∈ V, ∀ i, DifferentiableAt ℂ (fun u ↦ X u i) w)
+    (hX : ∀ w ∈ V, ∀ i, deriv (fun u ↦ X u i) w = (B w).mulVec (X w) i)
+    (hF : MDiff (fun w : UpperHalfPlane ↦ scalarize ℓ X w))
+    (k : ℤ) (z : UpperHalfPlane) (hz : (z : ℂ) ∈ V)
+    (hdet : (cyclicMatrix B ℓ z).det ≠ 0) :
+    let a : UpperHalfPlane → Fin (d + 2) → ℂ := fun w ↦ Fin.lastCases 1
+      (fun j ↦ normalizedCoeffFromOrdinary (d + 1) j (scalarEquationCoeff B ℓ w j))
+    ∑ i, serreCoeffFromNormalized k (d + 1) a z i *
+      changingSerreIterate k i (fun w ↦ scalarize ℓ X w) z = 0 := by
+  dsimp only
+  rw [serreCoeffFromNormalized_equation hF, Fin.sum_univ_castSucc]
+  simp only [Fin.lastCases_castSucc, Fin.lastCases_last, one_mul]
+  rw [add_comm]
+  exact scalarize_satisfies_normalized_equation_on B ℓ X V hV hB hℓ hXdiff hX z hz hdet
 
 end TauCeti.PolynomialCyclicScalarization
