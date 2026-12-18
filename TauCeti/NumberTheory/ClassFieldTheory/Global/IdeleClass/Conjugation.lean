@@ -203,18 +203,13 @@ theorem finiteIdeleArtinMap_unitsMap_finiteAdeleEquiv
   refine eq_of_forall_decompositionRestrict_eq fun L _ _ _ _ ↦ ?_
   have : NumberField L := NumberField.of_module_finite K L
   let j : L →ₐ[K] AlgebraicClosure K := IsAlgClosed.lift
-  have hρ' (c : K) : ρ.symm (algebraMap K (AlgebraicClosure K) c) =
-      algebraMap K (AlgebraicClosure K) (σ.symm c) :=
-    ρ.symm_apply_eq.2 (by rw [hρ, σ.apply_symm_apply])
+  have hρ' := RingEquiv.symm_apply_algebraMap_of_compat hρ
   have : IsAbelianGalois K j.fieldRange := IsAbelianGalois.of_equiv_equiv (RingEquiv.refl K)
     (AlgEquiv.ofInjectiveField j).toRingEquiv
     (RingHom.ext fun c ↦ ((AlgEquiv.ofInjectiveField j).commutes c).symm)
   have : FiniteDimensional K j.fieldRange :=
     Module.Finite.equiv (AlgEquiv.ofInjectiveField j).toLinearEquiv
   let L₀ := σ.symm.mapIntermediateField ρ.symm hρ' j.fieldRange
-  have : IsAbelianGalois K L₀ := σ.symm.isAbelianGalois_mapIntermediateField ρ.symm hρ' j.fieldRange
-  have : FiniteDimensional K L₀ :=
-    σ.symm.finiteDimensional_mapIntermediateField ρ.symm hρ' j.fieldRange
   let eL : L₀ ≃+* L := (σ.symm.mapIntermediateFieldEquiv ρ.symm hρ' j.fieldRange).symm.trans
     (AlgEquiv.ofInjectiveField j).symm.toRingEquiv
   have : NumberField L₀ := NumberField.of_ringEquiv L L₀ eL.symm

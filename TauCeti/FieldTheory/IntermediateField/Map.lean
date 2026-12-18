@@ -261,6 +261,7 @@ theorem coe_mapIntermediateFieldEquiv_symm (σ : K ≃+* K') (ρ : Ω ≃+* Ω')
     rw [← coe_mapIntermediateFieldEquiv σ ρ hρ F, RingEquiv.apply_symm_apply])
 
 /-- `RingEquiv.mapIntermediateFieldEquiv` intertwines `algebraMap` with `σ`. -/
+@[simp]
 theorem mapIntermediateFieldEquiv_algebraMap (σ : K ≃+* K') (ρ : Ω ≃+* Ω')
     (hρ : ∀ c : K, ρ (algebraMap K Ω c) = algebraMap K' Ω' (σ c))
     (F : IntermediateField K Ω) (c : K) :
@@ -270,7 +271,7 @@ theorem mapIntermediateFieldEquiv_algebraMap (σ : K ≃+* K') (ρ : Ω ≃+* Ω
 
 /-- Transporting a finite-dimensional intermediate field along compatible ring equivalences yields
 a finite-dimensional intermediate field. -/
-theorem finiteDimensional_mapIntermediateField (σ : K ≃+* K') (ρ : Ω ≃+* Ω')
+instance finiteDimensional_mapIntermediateField (σ : K ≃+* K') (ρ : Ω ≃+* Ω')
     (hρ : ∀ c : K, ρ (algebraMap K Ω c) = algebraMap K' Ω' (σ c))
     (F : IntermediateField K Ω) [FiniteDimensional K F] :
     FiniteDimensional K' (σ.mapIntermediateField ρ hρ F) := by

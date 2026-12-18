@@ -74,7 +74,6 @@ private theorem apply_mem_hilbertClassField_of_mem (ρ : SeparableClosure K ≃+
   have hcomp : (algebraMap K M).comp (σ : K →+* K) = (g : H →+* M).comp (algebraMap K H) :=
     RingHom.ext fun c ↦ (σ.mapIntermediateFieldEquiv_algebraMap ρ hρ H c).symm
   have : NumberField M := .of_ringEquiv _ _ g
-  have : IsAbelianGalois K M := σ.isAbelianGalois_mapIntermediateField ρ hρ H
   have hle := (fieldRange_le_hilbertClassField_iff M.val).2
     ⟨(RingEquiv.forall_heightOneSpectrum_ringOfIntegers_isUnramifiedAt_iff σ g hcomp).1
         (isUnramifiedAt_hilbertClassField K),
@@ -90,10 +89,8 @@ theorem apply_mem_hilbertClassField_iff (ρ : SeparableClosure K ≃+* Separable
       ρ (algebraMap K (SeparableClosure K) x) = algebraMap K (SeparableClosure K) (σ x))
     {x : SeparableClosure K} : ρ x ∈ hilbertClassField K ↔ x ∈ hilbertClassField K := by
   refine ⟨fun hx ↦ ?_, apply_mem_hilbertClassField_of_mem ρ σ hρ⟩
-  have hρ' (y : K) : ρ.symm (algebraMap K (SeparableClosure K) y) =
-      algebraMap K (SeparableClosure K) (σ.symm y) :=
-    ρ.symm_apply_eq.2 (by rw [hρ, RingEquiv.apply_symm_apply])
-  simpa using apply_mem_hilbertClassField_of_mem ρ.symm σ.symm hρ' hx
+  simpa using
+    apply_mem_hilbertClassField_of_mem ρ.symm σ.symm (symm_apply_algebraMap_of_compat hρ) hx
 
 /-- **Automorphisms extend to the Hilbert class field** (Sharifi, Proposition 1.3.1). Every ring
 automorphism `σ` of a number field `K` extends to a ring automorphism `τ` of the Hilbert class

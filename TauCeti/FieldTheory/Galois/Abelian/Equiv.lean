@@ -62,7 +62,7 @@ variable {K K' Ω Ω' : Type*} [Field K] [Field K'] [Field Ω] [Field Ω']
 
 /-- Transporting an abelian Galois intermediate field along compatible ring equivalences yields an
 abelian Galois intermediate field. -/
-theorem isAbelianGalois_mapIntermediateField (σ : K ≃+* K') (ρ : Ω ≃+* Ω')
+instance isAbelianGalois_mapIntermediateField (σ : K ≃+* K') (ρ : Ω ≃+* Ω')
     (hρ : ∀ c : K, ρ (algebraMap K Ω c) = algebraMap K' Ω' (σ c))
     (F : IntermediateField K Ω) [IsAbelianGalois K F] :
     IsAbelianGalois K' (σ.mapIntermediateField ρ hρ F) :=

@@ -198,8 +198,7 @@ theorem RingEquiv.continuous_algAutCongr {K' L' : Type*} [Field K'] [Field L'] [
     (e : K ≃+* K') (eL : L ≃+* L')
     (heL : ∀ c : K, eL (algebraMap K L c) = algebraMap K' L' (e c)) :
     Continuous (algAutCongr e eL heL) := by
-  have heL' (c : K') : eL.symm (algebraMap K' L' c) = algebraMap K L (e.symm c) :=
-    eL.symm_apply_eq.2 (by rw [heL, e.apply_symm_apply])
+  have heL' := symm_apply_algebraMap_of_compat heL
   refine continuous_of_continuousAt_one (algAutCongr e eL heL) fun U hU ↦ ?_
   rw [map_one, krullTopology_mem_nhds_one_iff] at hU
   obtain ⟨F, _, hFU⟩ := hU
@@ -232,8 +231,7 @@ def RingEquiv.algAutCongrContinuous {K' L' : Type*} [Field K'] [Field L'] [Algeb
   toMulEquiv := algAutCongr e eL heL
   continuous_toFun := continuous_algAutCongr e eL heL
   continuous_invFun :=
-    (continuous_algAutCongr e.symm eL.symm
-      (fun c ↦ eL.symm_apply_eq.2 (by rw [heL, e.apply_symm_apply]))).congr
+    (continuous_algAutCongr e.symm eL.symm (symm_apply_algebraMap_of_compat heL)).congr
       fun g ↦ (DFunLike.congr_fun (algAutCongr_symm e eL heL) g).symm
 
 /-- Evaluating `RingEquiv.algAutCongrContinuous` agrees with `RingEquiv.algAutCongr`. -/
@@ -259,8 +257,7 @@ theorem RingEquiv.algAutCongrContinuous_symm {K' L' : Type*} [Field K'] [Field L
     (e : K ≃+* K') (eL : L ≃+* L')
     (heL : ∀ c : K, eL (algebraMap K L c) = algebraMap K' L' (e c)) :
     (algAutCongrContinuous e eL heL).symm =
-      algAutCongrContinuous e.symm eL.symm
-        (fun c ↦ eL.symm_apply_eq.2 (by rw [heL, e.apply_symm_apply])) :=
+      algAutCongrContinuous e.symm eL.symm (symm_apply_algebraMap_of_compat heL) :=
   ContinuousMulEquiv.ext fun g ↦ DFunLike.congr_fun (algAutCongr_symm e eL heL) g
 
 /-- The automorphism of `TopologicalAbelianization Gal(L/K)` induced by
