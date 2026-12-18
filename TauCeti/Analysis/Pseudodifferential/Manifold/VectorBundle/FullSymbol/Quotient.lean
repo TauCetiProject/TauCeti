@@ -500,8 +500,7 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   (hμ : HasSmoothPositiveDensity (CoordinateSpace n) μ)
   (hEI : ∀ x (v w : E x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
   (hFI : ∀ x (v w : F x), ⟪Complex.I • v, Complex.I • w⟫ = ⟪v, w⟫)
-  {ρ : ι → CoordinateSpace n → ℝ} (hρ : ∀ i, AEMeasurable (ρ i) (volume.restrict (e i).target))
-  (hρ0 : ∀ i, ∀ y ∈ (e i).target, 0 ≤ ρ i y)
+  {ρ : ι → CoordinateSpace n → ℝ}
   (hμe : ∀ i, (μ.restrict (e i).source).map (e i) =
     (volume.restrict (e i).target).withDensity fun y ↦ ENNReal.ofReal (ρ i y))
   {g : ι → CoordinateSpace n → V →L[ℂ] V} {k : ι → CoordinateSpace n → W →L[ℂ] W}
@@ -511,9 +510,8 @@ variable {n : ℕ} {M : Type*} [TopologicalSpace M] [ChartedSpace (CoordinateSpa
   (hkρ : ∀ i, ∀ y ∈ (e i).target, ∀ v w : W, RCLike.re (inner ℂ v (k i y w)) =
     ρ i y * ⟪(t' i).symmL ℂ ((e i).symm y) v, (t' i).symmL ℂ ((e i).symm y) w⟫)
   {a : ι → ClassicalSymbol n V W m} {c : ι → ClassicalSymbol n W V m}
-include hφ hψ hμ hEI hFI hρ hρ0 hμe hgρ hkρ
+include hμ hEI hFI hμe hgρ hkρ
 
-omit hφ hψ in
 /-- A formal adjoint `Q` of an operator with the full symbols `aᵢ` has the full symbols `cᵢ` in
 every chart and frames, by the one-chart lemma
 `TauCeti.HasSectionChartFullSymbol.of_isFormalAdjoint`. -/
@@ -524,8 +522,10 @@ private theorem forall_hasSectionChartFullSymbol_of_isFormalAdjoint
       (Symbol.inclusion (by simp) (c i).toSymbol)
       (Symbol.weightedAdjointTerm (a i).toSymbol (hg i) (hgi i) (hk i))) (i : ι) :
     HasSectionChartFullSymbol Q (he i) (t' i) (hF i) (t i) (hE i) (c i) :=
-  HasSectionChartFullSymbol.of_isFormalAdjoint hμ hEI hFI hPQ (hρ i) (hρ0 i) (hμe i) (hg i)
+  HasSectionChartFullSymbol.of_isFormalAdjoint hμ hEI hFI hPQ (hμe i) (hg i)
     (hgi i) (hk i) (hgρ i) (hkρ i) (ha i) (hc i)
+
+include hφ hψ
 
 /-- **Formal adjoints between bundles are the patched quantizations of the weighted adjoint
 symbols.** Let the fibres of `E` and `F` carry smooth real inner products invariant under
@@ -548,7 +548,7 @@ theorem sub_sectionPatchedQuantization_mem_of_isFormalAdjoint
     Q - sectionPatchedQuantization he t' t hF hE φ ψ c hS ∈
       sectionSmoothingPseudodifferentialOperators :=
   sub_sectionPatchedQuantization_mem_of_forall_hasSectionChartFullSymbol he t' t hF hE hS hφ hψ hQ
-    (forall_hasSectionChartFullSymbol_of_isFormalAdjoint he t t' hE hF hμ hEI hFI hρ hρ0 hμe hg hgi
+    (forall_hasSectionChartFullSymbol_of_isFormalAdjoint he t t' hE hF hμ hEI hFI hμe hg hgi
       hk hgρ hkρ ha hPQ hc)
 
 /-- On a σ-compact manifold of positive dimension, the patched quantization `Q(a)` of a compatible
@@ -568,7 +568,7 @@ private theorem exists_isFormalAdjoint_forall_hasSectionChartFullSymbol
       (sectionPatchedQuantization_mem_sectionClassicalPseudodifferentialOperators he t t' hE hF φ ψ
         a hS)
   exact ⟨Q, hQ, hPQ, forall_hasSectionChartFullSymbol_of_isFormalAdjoint he t t' hE hF hμ hEI hFI
-    hρ hρ0 hμe hg hgi hk hgρ hkρ
+    hμe hg hgi hk hgρ hkρ
     (fun i ↦ hasSectionChartFullSymbol_sectionPatchedQuantization he t t' hE hF φ ψ a hS hφ hψ
       (he i) (hE i) (hF i) fun j ↦ ha j i) hPQ hc⟩
 
@@ -591,7 +591,7 @@ theorem exists_mem_sectionClassicalPseudodifferentialOperators_isFormalAdjoint_a
       Q - sectionPatchedQuantization he t' t hF hE φ ψ c hS ∈
         sectionSmoothingPseudodifferentialOperators := by
   obtain ⟨Q, hQ, hPQ, hQc⟩ := exists_isFormalAdjoint_forall_hasSectionChartFullSymbol he t t' hE hF
-    hS hφ hψ hμ hEI hFI hρ hρ0 hμe hg hgi hk hgρ hkρ ha hc
+    hS hφ hψ hμ hEI hFI hμe hg hgi hk hgρ hkρ ha hc
   exact ⟨Q, hQ, hPQ, sub_sectionPatchedQuantization_mem_of_forall_hasSectionChartFullSymbol he t' t
     hF hE hS hφ hψ hQ hQc⟩
 
@@ -611,7 +611,7 @@ theorem mem_compatibleSectionChartSymbols_of_forall_isAsymptoticSum_weightedAdjo
       (Symbol.weightedAdjointTerm (a i).toSymbol (hg i) (hgi i) (hk i))) :
     c ∈ compatibleSectionChartSymbols he t' t hF hE m := by
   obtain ⟨Q, -, -, hQc⟩ := exists_isFormalAdjoint_forall_hasSectionChartFullSymbol he t t' hE hF
-    hS hφ hψ hμ hEI hFI hρ hρ0 hμe hg hgi hk hgρ hkρ ha hc
+    hS hφ hψ hμ hEI hFI hμe hg hgi hk hgρ hkρ ha hc
   exact mem_compatibleSectionChartSymbols_of_forall_hasSectionChartFullSymbol he t' t hF hE hQc
 
 end FormalAdjoint

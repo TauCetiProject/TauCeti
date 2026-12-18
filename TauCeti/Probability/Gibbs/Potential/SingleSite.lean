@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.MeasureTheory.Measure.Tilted
 public import TauCeti.Probability.Gibbs.Potential.APriori
 public import TauCeti.Probability.Gibbs.Potential.NearestNeighbour
 
@@ -41,7 +42,7 @@ the single-site laws.
 * `TauCeti.Potential.singleSiteLaw_eq_smul`: the single-site law is `Z_{{i}}(ω)⁻¹` times the
   Boltzmann weight times `ρ`.
 * `TauCeti.Potential.map_gibbsKernelWith_singleton`: the single-site marginal of the Gibbs
-  kernel.
+  kernel, and `TauCeti.Potential.gibbsKernelWith_singleton_apply_setOf_mem` its masses.
 * `TauCeti.Potential.singleSiteDensity_eq_of_eqOn_neighborSet`: locality of the single-site
   density of a nearest-neighbour potential.
 
@@ -154,6 +155,37 @@ theorem singleSiteLaw_eq_smul (i : I) (ω : I → E) :
   rw [singleSiteDensity_def, ← hZ, ENNReal.ofReal_div_of_pos (ENNReal.toReal_pos hZ0 hZtop),
     ENNReal.ofReal_toReal hZtop, div_eq_mul_inv, mul_comm]
 
+section Tilted
+
+variable [Countable I] {Φ ρ}
+
+/-- Admissibility makes the single-site Boltzmann weight integrable. -/
+theorem integrable_exp_neg_hamiltonian_singleton (hΦ : Φ.IsAdmissible ρ) (i : I) (ω : I → E) :
+    Integrable (fun y ↦ Real.exp (-Φ.hamiltonian {i} (update ω i y))) ρ := by
+  have hm : AEStronglyMeasurable (fun y ↦ Real.exp (-Φ.hamiltonian {i} (update ω i y))) ρ :=
+    (Real.measurable_exp.comp ((hΦ.measurable_hamiltonian {i}).comp
+      (measurable_update ω)).neg).aestronglyMeasurable
+  have hnn : 0 ≤ᵐ[ρ] fun y ↦ Real.exp (-Φ.hamiltonian {i} (update ω i y)) :=
+    ae_of_all _ fun _ ↦ (Real.exp_pos _).le
+  refine ⟨hm, (hasFiniteIntegral_iff_ofReal hnn).2 ?_⟩
+  rw [← partitionFunctionWith_singleton]
+  exact (hΦ.partitionFunctionWith_ne_top {i} ω).lt_top
+
+/-- The single-site law is the exponential tilt by minus the single-site energy. -/
+theorem singleSiteLaw_eq_tilted (hΦ : Φ.IsAdmissible ρ) (i : I) (ω : I → E) :
+    Φ.singleSiteLaw ρ i ω = ρ.tilted fun y ↦ -Φ.hamiltonian {i} (update ω i y) := by
+  have hm := (integrable_exp_neg_hamiltonian_singleton hΦ i ω).aestronglyMeasurable
+  have hnn : 0 ≤ᵐ[ρ] fun y ↦ Real.exp (-Φ.hamiltonian {i} (update ω i y)) :=
+    ae_of_all _ fun _ ↦ (Real.exp_pos _).le
+  have hZ : (Φ.partitionFunctionWith ρ {i} ω).toReal =
+      ∫ y, Real.exp (-Φ.hamiltonian {i} (update ω i y)) ∂ρ := by
+    rw [integral_eq_lintegral_of_nonneg_ae hnn hm, partitionFunctionWith_singleton]
+  ext A hA
+  rw [singleSiteLaw_def, withDensity_apply _ hA, tilted_apply' _ _ hA]
+  simp only [singleSiteDensity_def, hZ]
+
+end Tilted
+
 /-- The single-site law is a probability measure when the partition function is finite and
 nonzero. -/
 theorem isProbabilityMeasure_singleSiteLaw {i : I} {ω : I → E}
@@ -184,6 +216,16 @@ section Kernel
 
 variable [Countable I] [SigmaFinite ρ] {Φ ρ}
   (Γ : Type*) [Group Γ] [MulAction Γ I] [TopologicalSpace E]
+
+/-- The mass that `γ_{{i}}(· | ω)` gives to the spin at `i` lying in a measurable set `A` is the
+single-site law of `A`. -/
+theorem gibbsKernelWith_singleton_apply_setOf_mem (hΦ : Φ.IsAdmissible ρ) (i : I)
+    (ω : (⊤ : Subshift Γ I E)) {A : Set E} (hA : MeasurableSet A) :
+    gibbsKernelWith Γ hΦ {i} ω {x | x.val i ∈ A} = Φ.singleSiteLaw ρ i ω.val A := by
+  rw [← map_eval_gibbsDistributionWith_singleton, Measure.map_apply (measurable_pi_apply i) hA,
+    ← gibbsKernelWith_apply_preimage Γ hΦ]
+  -- `{x | x.val i ∈ A}` is the preimage of `A` under `x ↦ x.val i`, by definition.
+  rfl
 
 /-- **The single-site marginal of the Gibbs kernel.** For an admissible potential and a σ-finite
 nonzero a priori measure, the law of the spin at `i` under `γ_{{i}}(· | ω)` is the single-site

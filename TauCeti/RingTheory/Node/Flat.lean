@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.Node.Basic
 public import TauCeti.Topology.PureDimension
 public import Mathlib.RingTheory.AdjoinRoot
-import TauCeti.RingTheory.KrullDimension.Quotient
+import TauCeti.RingTheory.KrullDimension.PureDimension
 import TauCeti.RingTheory.Ideal.GoingDown
 import TauCeti.RingTheory.KrullDimension.Integral
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
@@ -205,24 +205,13 @@ theorem isPureDimensional_primeSpectrum :
     IsPureDimensional 1 (PrimeSpectrum (NodeAlgebra k c)) := by
   have := (monic_quadratic c).free_adjoinRoot
   have := (monic_quadratic c).finite_adjoinRoot
-  refine IsPureDimensional.homeomorph ?_
-    (PrimeSpectrum.homeomorphOfRingEquiv (adjoinRootEquiv c).toRingEquiv)
-  rw [isPureDimensional_primeSpectrum_iff]
-  intro P hP
-  have : P.IsPrime := hP.1.1
-  -- The minimal prime `P` lies over the unique minimal prime `⊥` of `k[s]`, by going down.
-  have hunder : P.under k[X] = ⊥ := by
-    have := Ideal.under_mem_minimalPrimes (R := k[X]) hP
-    rwa [IsDomain.minimalPrimes_eq_singleton_bot] at this
-  have : FaithfulSMul k[X] (AdjoinRoot (quadratic c) ⧸ P) := by
-    rw [faithfulSMul_iff_algebraMap_injective, injective_iff_map_eq_zero]
-    intro p hp
-    rwa [IsScalarTower.algebraMap_apply k[X] (AdjoinRoot (quadratic c)),
-      Ideal.Quotient.algebraMap_eq, Ideal.Quotient.eq_zero_iff_mem, ← Ideal.mem_comap,
-      ← Ideal.under_def, hunder] at hp
-  rw [ringKrullDim_eq_of_isIntegral_of_faithfulSMul (R := k[X]),
-    Polynomial.ringKrullDim_of_isNoetherianRing, ringKrullDim_eq_zero_of_field, zero_add]
-  rfl
+  have hX : IsPureDimensional 1 (PrimeSpectrum k[X]) := by
+    rw [isPureDimensional_primeSpectrum_iff_ringKrullDim_eq]
+    simp [Polynomial.ringKrullDim_of_isNoetherianRing]
+  -- The minimal primes lie over the minimal prime of `k[s]`, by going down.
+  exact (hX.of_isIntegral (T := AdjoinRoot (quadratic c)) fun _ ↦
+    Ideal.under_mem_minimalPrimes).homeomorph
+      (PrimeSpectrum.homeomorphOfRingEquiv (adjoinRootEquiv c).toRingEquiv)
 
 end Field
 

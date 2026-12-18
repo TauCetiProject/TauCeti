@@ -12,6 +12,7 @@ public import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 public import Mathlib.RingTheory.Algebraic.Defs
 public import Mathlib.RingTheory.Valuation.Extension
 import Mathlib.RingTheory.Valuation.Algebraic
+import Mathlib.GroupTheory.SpecificGroups.Cyclic.Subgroup
 import TauCeti.Algebra.GroupWithZero.Range
 import TauCeti.RingTheory.Valuation.LinearIndependent
 import TauCeti.RingTheory.Valuation.ValueGroupTransport
@@ -34,7 +35,8 @@ positive power of the value of an algebraic `x ∈ L` is the value of an element
 
 ## Main results
 
-* `Valuation.ramificationIdx_eq_one_iff`, `Valuation.ramificationIdx_ne_zero_iff`, and
+* `Valuation.natCard_quotient_valueGroup_eq_ramificationIdx`,
+  `Valuation.ramificationIdx_eq_one_iff`, `Valuation.ramificationIdx_ne_zero_iff`, and
   `Valuation.ramificationIdx_pos`: basic index characterizations.
 * `Valuation.IsEquiv.ramificationIdx_eq`: equivalence invariance of `ramificationIdx`.
 * `Valuation.ramificationIdx_comap_mul_ramificationIdx` and `Valuation.ramificationIdx_tower`:
@@ -49,6 +51,13 @@ positive power of the value of an algebraic `x ∈ L` is the value of an element
   `Valuation.ncard_range_inter_Ico_le_ramificationIdx`: for nonzero `a ∈ K` such that every value
   of `w` on `K` below `1` is at most `w a`, the values of `w` in `[w a, 1)` lie in distinct cosets
   of `Γ_{w|_K}`, so there are at most `[Γ_w : Γ_{w|_K}]` of them when this index is finite.
+* `Valuation.orderOf_mk_valueGroup_of_map_pow_eq` and
+  `Valuation.dvd_ramificationIdx_of_map_pow_eq`: if `w β ^ ℓ`, but not `w β`, is the value of an
+  element of `K`, for a prime `ℓ`, then the class of `w β` in `Γ_w / Γ_{w|_K}` has order `ℓ`, so
+  `ℓ` divides `[Γ_w : Γ_{w|_K}]`.
+* `Valuation.exists_map_eq_pow_mul_of_prime_ramificationIdx`: if `[Γ_w : Γ_{w|_K}]` is prime and
+  `w β` is not the value of an element of `K`, every value of `w` is `w β ^ k` times the value of
+  an element of `K`.
 
 ## References
 
@@ -77,6 +86,14 @@ noncomputable def ramificationIdx {L : Type*} [Ring L]
 /-- The defining formula of `Valuation.ramificationIdx`. -/
 theorem ramificationIdx_def [CommRing K] [Ring L] [Algebra K L] (w : Valuation L Γ) :
     w.ramificationIdx K = ((w.comap (algebraMap K L)).valueGroup).relIndex w.valueGroup := (rfl)
+
+/-- The value-group ramification index is the cardinality of the quotient of `w.valueGroup` by
+the restricted value group. -/
+theorem natCard_quotient_valueGroup_eq_ramificationIdx [CommRing K] [Ring L] [Algebra K L]
+    (w : Valuation L Γ) :
+    Nat.card (w.valueGroup ⧸ ((w.comap (algebraMap K L)).valueGroup).subgroupOf w.valueGroup) =
+      w.ramificationIdx K := by
+  rw [ramificationIdx_def, Subgroup.relIndex, Subgroup.index_eq_card]
 
 /-- The value-group ramification index equals `1` if and only if restricting `w` to `K` has the
 same value group as `w`. -/
@@ -204,6 +221,79 @@ theorem isMulTorsion_quotient_valueGroup [DivisionRing L] [Algebra K L] (w : Val
 
 end Algebraic
 
+section PrimeOrder
+
+/-! ### A value of prime order modulo `Γ_K`
+
+Let `β ∈ L` be such that `w β ^ ℓ` is the value of an element of `K`, for a prime `ℓ`, but `w β`
+is not. Then the class of `w β` in `Γ_w / Γ_{w|_K}` has order `ℓ`, so `ℓ` divides
+`[Γ_w : Γ_{w|_K}]`. If `[Γ_w : Γ_{w|_K}]` is prime, then any value `w β` that is not the value of
+an element of `K` generates `Γ_w / Γ_{w|_K}`: every value of `w` is `w β ^ k` times the value of an
+element of `K`. -/
+
+variable {K L Γ : Type*} [Field K] [Ring L] [Algebra K L] [LinearOrderedCommGroupWithZero Γ]
+  {w : Valuation L Γ} {ℓ : ℕ} {β : L} {x : K}
+
+/-- **A value of prime order modulo `Γ_K`.** If `ℓ` is prime and `w β ^ ℓ`, but not `w β`, is the
+value of an element of `K`, then the class of `w β` in `Γ_w / Γ_{w|_K}` has order `ℓ`. -/
+theorem orderOf_mk_valueGroup_of_map_pow_eq (hℓ : ℓ.Prime) (hx : w (algebraMap K L x) = w β ^ ℓ)
+    (hβ : ∀ c : K, w (algebraMap K L c) ≠ w β) {g : w.valueGroup} (hg : w β = ((g : Γˣ) : Γ)) :
+    orderOf (QuotientGroup.mk
+      (s := ((w.comap (algebraMap K L)).valueGroup).subgroupOf w.valueGroup) g) = ℓ := by
+  have : Fact ℓ.Prime := ⟨hℓ⟩
+  refine orderOf_eq_prime ?_ ?_
+  · rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf]
+    exact MonoidWithZeroHom.mem_valueGroup _ ⟨x, by simp [hx, hg]⟩
+  · rw [Ne, QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf,
+      MonoidWithZeroHom.mem_valueGroup_iff]
+    rintro ⟨c, hc⟩
+    exact hβ c (by simpa [hg] using hc)
+
+/-- If `ℓ` is prime and `w β ^ ℓ`, but not `w β`, is the value of an element of `K`, then `ℓ`
+divides `[Γ_w : Γ_{w|_K}]`. -/
+theorem dvd_ramificationIdx_of_map_pow_eq (hℓ : ℓ.Prime) (hx : w (algebraMap K L x) = w β ^ ℓ)
+    (hβ : ∀ c : K, w (algebraMap K L c) ≠ w β) : ℓ ∣ w.ramificationIdx K := by
+  have hβ0 : w β ≠ 0 := fun h0 ↦ hβ 0 (by simp [h0])
+  rw [ramificationIdx_def, Subgroup.relIndex, Subgroup.index_eq_card,
+    ← orderOf_mk_valueGroup_of_map_pow_eq hℓ hx hβ
+      (g := ⟨Units.mk0 (w β) hβ0, MonoidWithZeroHom.mem_valueGroup _ ⟨β, rfl⟩⟩) rfl]
+  exact orderOf_dvd_natCard _
+
+/-- **Values in an extension of prime ramification index.** If `[Γ_w : Γ_{w|_K}]` is prime and
+`w β` is not the value of an element of `K`, then every `z ∈ L` has `w z = w β ^ k * w c` for some
+natural number `k` and some `c ∈ K`. -/
+theorem exists_map_eq_pow_mul_of_prime_ramificationIdx (hram : (w.ramificationIdx K).Prime)
+    (hβ : ∀ c : K, w (algebraMap K L c) ≠ w β) (z : L) :
+    ∃ k : ℕ, ∃ c : K, w z = w β ^ k * w (algebraMap K L c) := by
+  have : Fact (w.ramificationIdx K).Prime := ⟨hram⟩
+  by_cases hz : w z = 0
+  · exact ⟨0, 0, by simp [hz]⟩
+  have hβ0 : w β ≠ 0 := fun h0 ↦ hβ 0 (by simp [h0])
+  let g : w.valueGroup := ⟨Units.mk0 (w β) hβ0, MonoidWithZeroHom.mem_valueGroup _ ⟨β, rfl⟩⟩
+  let u : w.valueGroup := ⟨Units.mk0 (w z) hz, MonoidWithZeroHom.mem_valueGroup _ ⟨z, rfl⟩⟩
+  -- `Γ_w / Γ_{w|_K}` has prime order, so the nontrivial class of `w β` generates it.
+  have hcard : Nat.card (w.valueGroup ⧸
+      ((w.comap (algebraMap K L)).valueGroup).subgroupOf w.valueGroup) = w.ramificationIdx K := by
+    rw [← Subgroup.index_eq_card, ← Subgroup.relIndex, ← ramificationIdx_def]
+  have hg : (QuotientGroup.mk g : w.valueGroup ⧸
+      ((w.comap (algebraMap K L)).valueGroup).subgroupOf w.valueGroup) ≠ 1 := by
+    rw [Ne, QuotientGroup.eq_one_iff, Subgroup.mem_subgroupOf,
+      MonoidWithZeroHom.mem_valueGroup_iff]
+    rintro ⟨c, hc⟩
+    exact hβ c (by simpa [g] using hc)
+  obtain ⟨k, hk⟩ := mem_powers_of_prime_card hcard hg (g' := QuotientGroup.mk u)
+  dsimp only at hk
+  rw [← QuotientGroup.mk_pow, QuotientGroup.eq, Subgroup.mem_subgroupOf,
+    MonoidWithZeroHom.mem_valueGroup_iff] at hk
+  obtain ⟨c, hc⟩ := hk
+  refine ⟨k, c, ?_⟩
+  simp only [g, u, coe_toMonoidWithZeroHom, comap_apply, Subgroup.coe_mul, Subgroup.coe_inv,
+    SubmonoidClass.coe_pow, Units.val_mul, Units.val_inv_eq_inv_val, Units.val_pow_eq_pow_val,
+    Units.val_mk0] at hc
+  rw [hc, mul_inv_cancel_left₀ (pow_ne_zero _ hβ0)]
+
+end PrimeOrder
+
 section DivisionRing
 
 variable {K L Γ : Type*} [Field K] [DivisionRing L] [Algebra K L]
@@ -300,7 +390,7 @@ instance isFiniteRelIndex_valueGroup_comap :
 theorem ramificationIdx_le_finrank : w.ramificationIdx K ≤ Module.finrank K L := by
   obtain ⟨_, he, -⟩ := w.exists_linearIndependent_quotient_valueGroup (K := K)
   let _ := @Fintype.ofFinite _ he.finite
-  rw [ramificationIdx_def, Subgroup.relIndex, Subgroup.index_eq_card, Nat.card_eq_fintype_card]
+  rw [← natCard_quotient_valueGroup_eq_ramificationIdx, Nat.card_eq_fintype_card]
   exact he.fintype_card_le_finrank
 
 /-- Any divisor of `w.ramificationIdx K` is at most `[L : K]`. -/

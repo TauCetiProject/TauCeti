@@ -7,6 +7,7 @@ module
 
 public import TauCeti.FieldTheory.FunctionField.Idele.Basic
 public import TauCeti.FieldTheory.FunctionField.Divisor.ProductFormula
+import TauCeti.GroupTheory.SpecificGroups.Cyclic.Index
 
 /-!
 # Degree of function-field ideles
@@ -21,7 +22,8 @@ evaluates the descended map on a representative.
 
 Every function field has an idele class of nonzero degree
 (`TauCeti.IdeleClassGroup.exists_degreeClass_ne_one`), so the group of degrees is infinite
-(`TauCeti.IdeleClassGroup.infinite_range_degreeClass`) and the degree-zero idele classes have
+(`TauCeti.IdeleClassGroup.infinite_range_degreeClass`) and of finite index in `ℤ`
+(`TauCeti.IdeleClassGroup.finiteIndex_range_degreeClass`), and the degree-zero idele classes have
 infinite index (`TauCeti.IdeleClassGroup.index_ker_degreeClass`).
 
 The unit idele classes `TauCeti.IdeleClassGroup.unitIdeleClasses`, the image in `C_F` of the unit
@@ -85,6 +87,14 @@ theorem infinite_range_degreeClass : Infinite (degreeClass hF).range := by
   have h := congrArg (fun x : (degreeClass hF).range ↦ (x : Multiplicative ℤ).toAdd) hmn
   simp only [map_pow, toAdd_pow, nsmul_eq_mul] at h
   exact_mod_cast mul_right_cancel₀ hd h
+
+/-- The group of degrees of idele classes has finite index in `ℤ`: it contains the nonzero
+multiples of the degree of any idele class of nonzero degree. -/
+instance finiteIndex_range_degreeClass : (degreeClass hF).range.FiniteIndex := by
+  obtain ⟨c, hc⟩ := exists_degreeClass_ne_one hF
+  refine ⟨ne_zero_of_dvd_ne_zero ?_ (index_dvd_of_le (zpowers_le.2 ⟨c, rfl⟩))⟩
+  rwa [← ofAdd_toAdd (degreeClass hF c), index_zpowers_ofAdd, Int.natAbs_ne_zero, Ne,
+    toAdd_eq_zero]
 
 /-- The degree-zero idele classes have infinite index in `C_F`, so their index is `0`. -/
 theorem index_ker_degreeClass : (degreeClass hF).ker.index = 0 := by

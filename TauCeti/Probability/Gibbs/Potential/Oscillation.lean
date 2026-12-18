@@ -5,200 +5,93 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.SpecialFunctions.Trigonometric.DerivHyp
 public import TauCeti.Probability.Gibbs.Dobrushin
-public import TauCeti.Probability.Gibbs.Potential.APriori
+public import TauCeti.Probability.Gibbs.Potential.Quasilocal
+public import TauCeti.Probability.Gibbs.Potential.SingleSite
 import TauCeti.Analysis.SpecialFunctions.Artanh
-import TauCeti.MeasureTheory.Measure.TiltedTotalVariation
-import TauCeti.Probability.Gibbs.Potential.Quasilocal
-import TauCeti.Probability.Gibbs.Potential.SingleSite
+import TauCeti.MeasureTheory.Measure.Tilted
+import TauCeti.Topology.Algebra.InfiniteSum.Basic
+import TauCeti.Topology.Algebra.InfiniteSum.ENNReal
 
 /-!
-# The oscillation criterion for Dobrushin's condition over a general spin space
+# Dobrushin's coefficients of a potential with an a priori measure
 
-Let `Φ` be a potential on the configurations `I → E` over countably many sites, admissible for a
-σ-finite nonzero a priori measure `ρ` on a measurable spin space `E`. Its energies may be
-unbounded, so their oscillations `δ(Φ_B) = sup (Φ_B(ω) - Φ_B(η))` are taken in `ℝ≥0∞`
-(`TauCeti.Potential.oscENNReal`).
+Let `Φ` be a potential admissible for an a priori measure `ρ` on an arbitrary measurable spin
+space `E`, on countably many sites. Dobrushin's interdependence coefficient `c_{ij}` of its Gibbs
+kernels (`TauCeti.dobrushinCoeff` of `TauCeti.Potential.gibbsKernelWith`) is at most half the
+summed oscillations `δ(Φ_B)` (`TauCeti.Potential.oscENNReal`, `∞` for an unbounded energy) of the
+energies of the sets containing both `i` and `j`:
 
-Dobrushin's interdependence coefficient of the Gibbsian specification of `Φ` satisfies
-`c_{ij} ≤ ½ ∑_{B ∋ i, j} δ(Φ_B)` (`TauCeti.Potential.dobrushinCoeff_gibbsKernelWith_le`). The law
-of the spin at `i` is the exponential tilt of `ρ` by minus the energy `y ↦ H_{i}(y ω_{-i})`.
-Changing `ω` at `j` moves this energy by at most `δ = ∑_{B ∋ i, j} δ(Φ_B)`, uniformly in `y`, and
-then the tilt moves by at most `tanh (δ / 2) ≤ δ / 2` in total variation
-(`TauCeti.abs_tilted_real_sub_le_tanh`). Since `c_{ii} = 0`, summing over `j` counts each set
-`B ∋ i` once for each of its other `|B| - 1` sites:
-`∑_j c_{ij} ≤ ½ ∑_{B ∋ i} (|B| - 1) δ(Φ_B)`
-(`TauCeti.Potential.tsum_dobrushinCoeff_gibbsKernelWith_le`).
+`c_{ij} ≤ ½ ∑_{B ∋ i, j} δ(Φ_B)`.
 
-Hence Georgii's criterion: if `sup_i ∑_{B ∋ i} (|B| - 1) δ(Φ_B) < 2`, the specification satisfies
-Dobrushin's condition `sup_i ∑_j c_{ij} < 1`
-(`TauCeti.Potential.iSup_tsum_dobrushinCoeff_gibbsKernelWith_lt_one`) and it is uniformly
-quasilocal (`TauCeti.Potential.isUniformlyQuasilocal_gibbsSpecificationWith_of_oscENNReal`). For the
-latter, two configurations that agree on a finite set `Δ ⊇ Λ` have the same energies for the sets
-`B ⊆ Δ`, and the other sets meeting `Λ` have at least two sites and small total oscillation. The
-energies of the one-site sets are not restricted: they enter the criterion with the factor `0`, and
-`0 · ∞ = 0` in `ℝ≥0∞`.
+The law of the spin at `i` under `γ_{{i}}(· | ω)` is the single-site law, with density
+proportional to `exp (-H_{{i}}(y ω_{-i}))` with respect to `ρ`. If `ω` and `ω'` differ only at
+`j`, the two energies `H_{{i}}(y ω_{-i})` and `H_{{i}}(y ω'_{-i})` differ by at most
+`δ = ∑_{B ∋ i, j} δ(Φ_B)` for every `y`, and an exponential tilt by a function of oscillation at
+most `2δ` moves the mass of every event by at most `tanh (δ / 2) ≤ δ / 2`
+(`TauCeti.abs_toReal_setLIntegral_exp_div_sub_le_tanh`). Only the sets containing both `i` and
+`j` enter, so the self-potential `Φ_{{i}}` does not, and it may be unbounded.
 
-For finite spin spaces `TauCeti.Probability.Gibbs.Potential.Dobrushin` has the same bounds with the
-real oscillations `TauCeti.Potential.osc`.
-
-## Main definitions
-
-* `TauCeti.Potential.oscENNReal Φ B`: the oscillation of the energy of `B`, in `ℝ≥0∞`.
+Since `c_{ii} = 0`, summing over `j` counts each set `B ∋ i` once for each of its other `|B| - 1`
+sites: `∑_j c_{ij} ≤ ½ ∑_{B ∋ i} (|B| - 1) δ(Φ_B)`. In `ℝ≥0∞` no summability is needed, and an
+unbounded self-potential contributes `0 · ∞ = 0`. This is the coefficient half of Georgii's
+criterion: when `sup_i ∑_{B ∋ i} (|B| - 1) δ(Φ_B) < 2`, so that the right side is uniformly below
+`1`, Dobrushin's condition `sup_i ∑_j c_{ij} < 1` holds.
 
 ## Main results
 
-* `TauCeti.Potential.oscENNReal_ne_top_iff`, `TauCeti.Potential.oscENNReal_eq_ofReal_osc`: the
-  oscillation is finite exactly for a bounded energy, and is then `TauCeti.Potential.osc`.
-* `TauCeti.Potential.ofReal_abs_hamiltonian_sub_le_tsum_oscENNReal`: the Hamiltonian moves by at
-  most the sum of the oscillations of the energies that change.
-* `TauCeti.Potential.dobrushinCoeff_gibbsKernelWith_le_tanh`,
-  `TauCeti.Potential.dobrushinCoeff_gibbsKernelWith_le`,
-  `TauCeti.Potential.tsum_dobrushinCoeff_gibbsKernelWith_le`: the bounds of the coefficients and of
-  their row sums.
-* `TauCeti.Potential.iSup_tsum_dobrushinCoeff_gibbsKernelWith_lt_one`,
-  `TauCeti.Potential.isUniformlyQuasilocal_gibbsSpecificationWith_of_oscENNReal`: Georgii's
-  criterion.
+* `TauCeti.Potential.abs_toReal_singleSiteLaw_sub_le_tanh`: the single-site laws at `i` for two
+  boundary conditions differing only at `j` are within `tanh (½ ∑_{B ∋ i, j} δ(Φ_B))` when the
+  sum is finite.
+* `TauCeti.Potential.dobrushinCoeff_gibbsKernelWith_le_tanh`: the sharp form
+  `c_{ij} ≤ tanh (½ ∑_{B ∋ i, j} δ(Φ_B))` when the sum is finite.
+* `TauCeti.Potential.dobrushinCoeff_gibbsKernelWith_le`: `c_{ij} ≤ ½ ∑_{B ∋ i, j} δ(Φ_B)`.
+* `TauCeti.Potential.tsum_dobrushinCoeff_gibbsKernelWith_le`:
+  `∑_j c_{ij} ≤ ½ ∑_{B ∋ i} (|B| - 1) δ(Φ_B)`.
+
+* `TauCeti.Potential.iSup_tsum_dobrushinCoeff_gibbsKernelWith_lt_one` gives Dobrushin's
+  condition when the weighted sums are uniformly below two.
+* `TauCeti.Potential.isUniformlyQuasilocal_gibbsSpecificationWith_of_oscENNReal` gives uniform
+  quasilocality when each weighted sum is finite.
 
 ## References
 
 * H.-O. Georgii, *Gibbs Measures and Phase Transitions*, 2nd ed., de Gruyter (2011),
-  Proposition (8.8), pp. 142–144.
+  Proposition (8.8), pp. 143–144, and its proof.
 
-The bounds of the coefficients and of the row sums are adapted from B. Braams, `lean-MSSS`
+The argument adapts the finite-spin bound of B. Braams, `lean-MSSS`
 (<https://github.com/bjbraams/lean-MSSS>), `MSSS/Lattice/Gibbs/Dobrushin.lean`
-(`abs_singleton_hamiltonian_sub_le`, `dobrushinCoeff_gibbsKernel_le`, `tsum_neighborOscillation`,
-`gibbsSet_subsingleton_of_oscillation`), where the a priori measure is finite and the potential
-absolutely summable.
+(`dobrushinCoeff_gibbsKernel_le`, `gibbsSet_subsingleton_of_oscillation`), with the finite
+Boltzmann sums replaced by integrals against the a priori measure. Its finite-spin case,
+`TauCeti.Potential.dobrushinCoeff_gibbsKernel_le` of
+`TauCeti.Probability.Gibbs.Potential.Dobrushin`, is derived from the results here. M. Cipollina's
+GibbsMeasure (<https://github.com/or4nge19/GibbsMeasure>) proves a variant,
+`interdep_gibbsSpecificationOfSigmaFiniteAdmissible_le`; no code from that project is used.
 -/
 
 public section
 
 noncomputable section
 
-open MeasureTheory ProbabilityTheory Set Function Filter Topology
+open MeasureTheory Set Function Real Filter Topology
 open scoped ENNReal
 
 namespace TauCeti.Potential
 
-variable {I E : Type*} (Φ : Potential I E)
-
-/-! ### The oscillation of an energy -/
-
-/-- The oscillation `δ(Φ_B) = sup (Φ_B(ω) - Φ_B(η))` of the energy of `B`, in `ℝ≥0∞`. It is `∞`
-for an unbounded energy, for which the real oscillation `TauCeti.Potential.osc` has the junk value
-`0`. -/
-def oscENNReal (B : Finset I) : ℝ≥0∞ :=
-  ⨆ (ω : I → E) (η : I → E), ENNReal.ofReal (Φ B ω - Φ B η)
-
-/-- Unfolding `oscENNReal`. -/
-theorem oscENNReal_def (B : Finset I) :
-    Φ.oscENNReal B = ⨆ (ω : I → E) (η : I → E), ENNReal.ofReal (Φ B ω - Φ B η) :=
-  (rfl)
-
-/-- The energies of two configurations differ by at most the oscillation. -/
-theorem ofReal_abs_sub_le_oscENNReal (B : Finset I) (ω η : I → E) :
-    ENNReal.ofReal |Φ B ω - Φ B η| ≤ Φ.oscENNReal B := by
-  rcases abs_cases (Φ B ω - Φ B η) with ⟨h, -⟩ | ⟨h, -⟩
-  · rw [h]
-    exact le_iSup₂_of_le ω η le_rfl
-  · rw [h, neg_sub]
-    exact le_iSup₂_of_le η ω le_rfl
-
-/-- A common bound of all differences of the energy bounds the oscillation. -/
-theorem oscENNReal_le {B : Finset I} {c : ℝ≥0∞}
-    (h : ∀ ω η, ENNReal.ofReal (Φ B ω - Φ B η) ≤ c) : Φ.oscENNReal B ≤ c :=
-  iSup₂_le h
-
-/-- The energy of the empty set is constant. -/
-@[simp]
-theorem oscENNReal_empty : Φ.oscENNReal ∅ = 0 := by
-  simp [oscENNReal_def]
-
-/-- The oscillation of a bounded energy is its real oscillation. -/
-theorem oscENNReal_eq_ofReal_osc {B : Finset I} (hB : BddAbove (range fun ω ↦ |Φ B ω|)) :
-    Φ.oscENNReal B = ENNReal.ofReal (Φ.osc B) := by
-  refine le_antisymm (Φ.oscENNReal_le fun ω η ↦ ENNReal.ofReal_le_ofReal <|
-    (le_abs_self _).trans (Φ.abs_sub_le_osc hB ω η)) ?_
-  have htop : Φ.oscENNReal B ≠ ∞ := ne_top_of_le_ne_top ENNReal.ofReal_ne_top <|
-    Φ.oscENNReal_le fun ω η ↦ ENNReal.ofReal_le_ofReal <|
-      (le_abs_self _).trans (Φ.abs_sub_le_osc hB ω η)
-  exact ENNReal.ofReal_le_of_le_toReal <| Φ.osc_le ENNReal.toReal_nonneg fun ω η ↦
-    (ENNReal.ofReal_le_iff_le_toReal htop).1 (Φ.ofReal_abs_sub_le_oscENNReal B ω η)
-
-/-- The oscillation of an energy is finite exactly when the energy is bounded. -/
-theorem oscENNReal_ne_top_iff {B : Finset I} :
-    Φ.oscENNReal B ≠ ∞ ↔ BddAbove (range fun ω ↦ |Φ B ω|) := by
-  refine ⟨fun h ↦ ?_, fun h ↦ by simp [Φ.oscENNReal_eq_ofReal_osc h]⟩
-  rcases isEmpty_or_nonempty (I → E) with _ | ⟨⟨η⟩⟩
-  · simp [range_eq_empty]
-  refine ⟨(Φ.oscENNReal B).toReal + |Φ B η|, ?_⟩
-  rintro _ ⟨ω, rfl⟩
-  have := (ENNReal.ofReal_le_iff_le_toReal h).1 (Φ.ofReal_abs_sub_le_oscENNReal B ω η)
-  linarith [abs_sub_abs_le_abs_sub (Φ B ω) (Φ B η)]
-
-/-- The oscillation is absolutely homogeneous. -/
-@[simp]
-theorem oscENNReal_smul (β : ℝ) (B : Finset I) :
-    (Φ.smul β).oscENNReal B = ENNReal.ofReal |β| * Φ.oscENNReal B := by
-  have key (ω η : I → E) : ENNReal.ofReal |Φ.smul β B ω - Φ.smul β B η| =
-      ENNReal.ofReal |β| * ENNReal.ofReal |Φ B ω - Φ B η| := by
-    rw [smul_apply, smul_apply, ← mul_sub, abs_mul, ENNReal.ofReal_mul (abs_nonneg β)]
-  have habs (Ψ : Potential I E) :
-      Ψ.oscENNReal B = ⨆ (ω : I → E) (η : I → E), ENNReal.ofReal |Ψ B ω - Ψ B η| :=
-    le_antisymm (iSup₂_mono fun _ _ ↦ ENNReal.ofReal_le_ofReal (le_abs_self _))
-      (iSup₂_le (Ψ.ofReal_abs_sub_le_oscENNReal B))
-  simp only [habs, key, ENNReal.mul_iSup]
-
-/-! ### The change of a Hamiltonian -/
-
-variable {Φ}
-
-/-- **The change of a Hamiltonian** between two configurations is at most the sum of the
-oscillations of the energies in any family `s` that contains every set meeting `Λ` whose energy
-changes. Convergence of the series of the two Hamiltonians need not be assumed: if the bound is
-finite, then both converge or neither does, and in the latter case both have the value `0`. -/
-theorem ofReal_abs_hamiltonian_sub_le_tsum_oscENNReal {Λ : Finset I} {ω η : I → E}
-    {s : Set (Finset I)} (hs : ∀ B, ¬Disjoint B Λ → B ∉ s → Φ B ω = Φ B η) :
-    ENNReal.ofReal |Φ.hamiltonian Λ ω - Φ.hamiltonian Λ η| ≤
-      ∑' B : {B : Finset I | ¬Disjoint B Λ ∧ B ∈ s}, Φ.oscENNReal B := by
-  have hle : ∑' B : {B : Finset I | ¬Disjoint B Λ}, ‖Φ B ω - Φ B η‖ₑ ≤
-      ∑' B : {B : Finset I | ¬Disjoint B Λ ∧ B ∈ s}, Φ.oscENNReal B := by
-    rw [tsum_subtype {B : Finset I | ¬Disjoint B Λ} fun B ↦ ‖Φ B ω - Φ B η‖ₑ,
-      tsum_subtype {B : Finset I | ¬Disjoint B Λ ∧ B ∈ s} Φ.oscENNReal]
-    refine tsum_le_tsum fun B ↦ indicator_le (fun B hB ↦ ?_) B
-    by_cases hBs : B ∈ s
-    · rw [indicator_of_mem (by exact ⟨hB, hBs⟩), ← ofReal_norm, Real.norm_eq_abs]
-      exact Φ.ofReal_abs_sub_le_oscENNReal B ω η
-    · rw [hs B hB hBs, sub_self, eNorm_zero]
-      exact bot_le
-  rcases eq_or_ne (∑' B : {B : Finset I | ¬Disjoint B Λ ∧ B ∈ s}, Φ.oscENNReal B) ∞ with h | h
-  · rw [h]
-    exact le_top
-  have hsub : Summable fun B : {B : Finset I | ¬Disjoint B Λ} ↦ Φ B ω - Φ B η :=
-    .of_nnNorm (ENNReal.tsum_coe_ne_top_iff_summable.1 (ne_top_of_le_ne_top h hle))
-  rw [hamiltonian_def, hamiltonian_def]
-  by_cases hη : Summable fun B : {B : Finset I | ¬Disjoint B Λ} ↦ Φ B η
-  · have hω : Summable fun B : {B : Finset I | ¬Disjoint B Λ} ↦ Φ B ω := by
-      simpa using hsub.add hη
-    rw [← hω.tsum_sub hη, ← Real.norm_eq_abs, ofReal_norm]
-    exact eNorm_tsum_le_tsum_eNorm.trans hle
-  · have hω : ¬Summable fun B : {B : Finset I | ¬Disjoint B Λ} ↦ Φ B ω := fun hω ↦
-      hη (by simpa using hω.sub hsub)
-    simp [tsum_eq_zero_of_not_summable hω, tsum_eq_zero_of_not_summable hη]
+variable {I E : Type*} {Φ : Potential I E}
 
 /-- If `∑_{B ∋ i} (|B| - 1) δ(Φ_B)` is finite for every `i ∈ Λ`, then so is the sum of the
 oscillations of the sets that meet `Λ` and are not contained in it, since these have at least two
 sites. -/
 private theorem tsum_indicator_oscENNReal_ne_top {Λ : Finset I}
     (hosc : ∀ i ∈ Λ, ∑' B : {B : Finset I // i ∈ B},
-      (((B : Finset I).card : ℝ≥0∞) - 1) * Φ.oscENNReal B ≠ ∞) :
+      (((B : Finset I).card - 1 : ℕ) : ℝ≥0∞) * Φ.oscENNReal B ≠ ∞) :
     ∑' B, {B : Finset I | ¬Disjoint B Λ ∧ ¬B ⊆ Λ}.indicator Φ.oscENNReal B ≠ ∞ := by
+  classical
   refine ne_top_of_le_ne_top (ENNReal.sum_ne_top.2 hosc) ?_
-  let w : Finset I → ℝ≥0∞ := fun B ↦ ((B.card : ℝ≥0∞) - 1) * Φ.oscENNReal B
+  let w : Finset I → ℝ≥0∞ := fun B ↦ ((B.card - 1 : ℕ) : ℝ≥0∞) * Φ.oscENNReal B
   have hT (i : I) : ∑' B : {B : Finset I // i ∈ B},
-      (((B : Finset I).card : ℝ≥0∞) - 1) * Φ.oscENNReal B =
+      (((B : Finset I).card - 1 : ℕ) : ℝ≥0∞) * Φ.oscENNReal B =
         ∑' B, {B : Finset I | i ∈ B}.indicator w B :=
     tsum_subtype {B : Finset I | i ∈ B} w
   simp only [hT]
@@ -210,11 +103,9 @@ private theorem tsum_indicator_oscENNReal_ne_top {Λ : Finset I}
     exact bot_le
   obtain ⟨i, hiB, hiΛ⟩ := Finset.not_disjoint_iff.1 hB.1
   obtain ⟨j, hjB, hjΛ⟩ := Finset.not_subset.1 hB.2
-  have hcard : (1 : ℝ≥0∞) ≤ (B.card : ℝ≥0∞) - 1 := by
+  have hcard : (1 : ℝ≥0∞) ≤ ((B.card - 1 : ℕ) : ℝ≥0∞) := by
     have : 2 ≤ B.card := Finset.one_lt_card.2 ⟨i, hiB, j, hjB, fun h ↦ hjΛ (h ▸ hiΛ)⟩
-    refine ENNReal.le_sub_of_add_le_right ENNReal.one_ne_top ?_
-    rw [one_add_one_eq_two]
-    exact_mod_cast this
+    exact_mod_cast (show 1 ≤ B.card - 1 by omega)
   calc _ = Φ.oscENNReal B := indicator_of_mem hB _
     _ ≤ w B := le_mul_of_one_le_left' hcard
     _ = {B : Finset I | i ∈ B}.indicator w B :=
@@ -226,7 +117,7 @@ private theorem tsum_indicator_oscENNReal_ne_top {Λ : Finset I}
 is finite for every `i ∈ Λ`, then `H_Λ` is quasilocal. The one-site energies may be unbounded. -/
 theorem isQuasilocalFun_hamiltonian_of_oscENNReal {Λ : Finset I}
     (hosc : ∀ i ∈ Λ, ∑' B : {B : Finset I // i ∈ B},
-      (((B : Finset I).card : ℝ≥0∞) - 1) * Φ.oscENNReal B ≠ ∞) :
+      (((B : Finset I).card - 1 : ℕ) : ℝ≥0∞) * Φ.oscENNReal B ≠ ∞) :
     IsQuasilocalFun (Φ.hamiltonian Λ) := by
   classical
   refine isQuasilocalFun_iff.2 fun ε hε ↦ ?_
@@ -237,7 +128,7 @@ theorem isQuasilocalFun_hamiltonian_of_oscENNReal {Λ : Finset I}
     (gt_mem_nhds (ENNReal.ofReal_pos.2 hε))).exists
   refine ⟨Λ ∪ F.sup id, fun ω η hωη ↦ ?_⟩
   rw [← ENNReal.ofReal_le_ofReal_iff hε.le]
-  refine (ofReal_abs_hamiltonian_sub_le_tsum_oscENNReal
+  refine (ofReal_abs_hamiltonian_sub_le_tsum_oscENNReal_of_eq (Φ := Φ) Λ
     (s := {B | ¬B ⊆ Λ ∧ B ∉ F}) fun B _ hB ↦ Φ.dependsOn B fun i hi ↦ hωη i ?_).trans
       (le_trans ?_ hF.le)
   · simp only [mem_ofPred_eq, not_and_or, not_not] at hB
@@ -250,132 +141,114 @@ theorem isQuasilocalFun_hamiltonian_of_oscENNReal {Λ : Finset I}
     refine indicator_le (fun B hB ↦ ?_) B
     rw [indicator_of_mem (by exact hB.2.2), indicator_of_mem (by exact ⟨hB.1, hB.2.1⟩)]
 
-/-! ### Dobrushin's coefficients -/
+variable [MeasurableSpace E] [DecidableEq I] {ρ : Measure E}
 
-section Dobrushin
-
-variable [MeasurableSpace E] [DecidableEq I] [Countable I] {ρ : Measure E} [SigmaFinite ρ]
-  [NeZero ρ] (Γ : Type*) [Group Γ] [MulAction Γ I] [TopologicalSpace E]
-
-omit [SigmaFinite ρ] [NeZero ρ] [TopologicalSpace E] in
-/-- The Boltzmann weight of the spin at one site is integrable, and the single-site law is the
-exponential tilt of `ρ` by minus the energy. -/
-private theorem singleSiteLaw_eq_tilted (hΦ : Φ.IsAdmissible ρ) (i : I) (ω : I → E) :
-    Integrable (fun y ↦ Real.exp (-Φ.hamiltonian {i} (update ω i y))) ρ ∧
-      Φ.singleSiteLaw ρ i ω = ρ.tilted fun y ↦ -Φ.hamiltonian {i} (update ω i y) := by
-  have hm : AEStronglyMeasurable (fun y ↦ Real.exp (-Φ.hamiltonian {i} (update ω i y))) ρ :=
-    (Real.measurable_exp.comp ((hΦ.measurable_hamiltonian {i}).comp
-      (measurable_update ω)).neg).aestronglyMeasurable
-  have hnn : 0 ≤ᵐ[ρ] fun y ↦ Real.exp (-Φ.hamiltonian {i} (update ω i y)) :=
-    ae_of_all _ fun _ ↦ (Real.exp_pos _).le
-  have hZ : (Φ.partitionFunctionWith ρ {i} ω).toReal =
-      ∫ y, Real.exp (-Φ.hamiltonian {i} (update ω i y)) ∂ρ := by
-    rw [integral_eq_lintegral_of_nonneg_ae hnn hm, partitionFunctionWith_singleton]
-  refine ⟨⟨hm, (hasFiniteIntegral_iff_ofReal hnn).2 ?_⟩, ?_⟩
-  · rw [← partitionFunctionWith_singleton]
-    exact (hΦ.partitionFunctionWith_ne_top {i} ω).lt_top
-  · simp only [singleSiteLaw_def, singleSiteDensity_def, hZ, Measure.tilted]
-
-/-- **Dobrushin's coefficient of the specification of a potential, sharp form**: if the summed
-oscillation `δ` of the energies of the sets containing both `i` and `j` is finite, then
-`c_{ij} ≤ tanh (δ / 2)`. -/
-theorem dobrushinCoeff_gibbsKernelWith_le_tanh (hΦ : Φ.IsAdmissible ρ) {i j : I}
-    (h : ∑' B : {B : Finset I // i ∈ B ∧ j ∈ B}, Φ.oscENNReal B ≠ ∞) :
-    dobrushinCoeff (fun Λ ↦ ⇑(gibbsKernelWith Γ hΦ Λ)) i j ≤ ENNReal.ofReal
-      (Real.tanh ((∑' B : {B : Finset I // i ∈ B ∧ j ∈ B}, Φ.oscENNReal B).toReal / 2)) := by
-  set δ := ∑' B : {B : Finset I // i ∈ B ∧ j ∈ B}, Φ.oscENNReal B
-  refine dobrushinCoeff_le fun ω ω' hω A hA ↦ ENNReal.ofReal_le_ofReal ?_
-  have hmeas : Measurable fun x : (⊤ : Subshift Γ I E) ↦ x.val i :=
-    (measurable_pi_apply i).comp measurable_subtypeVal
-  have hlaw (ω : (⊤ : Subshift Γ I E)) : (gibbsKernelWith Γ hΦ {i} ω {x | x.val i ∈ A}).toReal =
-      (ρ.tilted fun y ↦ -Φ.hamiltonian {i} (update ω.val i y)).real A := by
-    rw [← (singleSiteLaw_eq_tilted hΦ i ω.val).2, measureReal_def,
-      ← (map_gibbsKernelWith_singleton Γ hΦ i ω).1,
-      Measure.map_apply hmeas hA]
-    rfl
-  -- changing the boundary condition at `j` moves the energy of the spin at `i` by at most `δ`
-  have hH (y : E) : |Φ.hamiltonian {i} (update ω.val i y) -
-      Φ.hamiltonian {i} (update ω'.val i y)| ≤ δ.toReal := by
-    refine (ENNReal.ofReal_le_iff_le_toReal h).1
-      ((ofReal_abs_hamiltonian_sub_le_tsum_oscENNReal
-        (s := {B | j ∈ B}) fun B _ hB ↦ Φ.dependsOn B fun k hk ↦ ?_).trans_eq ?_)
-    · by_cases hki : k = i
-      · simp [hki]
-      · simp [update_of_ne hki, hω k fun hkj ↦ hB (hkj ▸ hk)]
-    · exact (Equiv.subtypeEquivRight fun B : Finset I ↦ by simp).tsum_eq
-        fun B : {B : Finset I // i ∈ B ∧ j ∈ B} ↦ Φ.oscENNReal B
+/-- **Single-site laws under a change of the boundary at one site.** For two boundary conditions
+`ω, ω'` that agree off `j`, the single-site laws at `i` give every measurable set masses within
+`tanh (½ ∑_{B ∋ i, j} δ(Φ_B))`, when this sum of extended oscillations is finite. -/
+theorem abs_toReal_singleSiteLaw_sub_le_tanh (Φ : Potential I E) (ρ : Measure E) (i : I) {j : I}
+    {ω ω' : I → E} (h : ∀ k, k ≠ j → ω k = ω' k)
+    (hfin : ∑' B : {B : Finset I // i ∈ B ∧ j ∈ B}, Φ.oscENNReal B ≠ ∞) {A : Set E}
+    (hA : MeasurableSet A) :
+    |(Φ.singleSiteLaw ρ i ω A).toReal - (Φ.singleSiteLaw ρ i ω' A).toReal| ≤
+      tanh ((∑' B : {B : Finset I // i ∈ B ∧ j ∈ B}, Φ.oscENNReal B).toReal / 2) := by
+  set δ := (∑' B : {B : Finset I // i ∈ B ∧ j ∈ B}, Φ.oscENNReal B).toReal
+  have hδ : 0 ≤ δ := ENNReal.toReal_nonneg
+  -- The single-site law is the normalized Boltzmann weight.
+  have hlaw (η : I → E) : Φ.singleSiteLaw ρ i η A =
+      (∫⁻ y in A, ENNReal.ofReal (exp (-Φ.hamiltonian {i} (update η i y))) ∂ρ) /
+        ∫⁻ y, ENNReal.ofReal (exp (-Φ.hamiltonian {i} (update η i y))) ∂ρ := by
+    rw [singleSiteLaw_eq_smul, _root_.smul_apply, withDensity_apply _ hA,
+      partitionFunctionWith_singleton, smul_eq_mul, ENNReal.div_eq_inv_mul]
+  -- The two energies differ by at most `δ` at every spin `y`.
+  have hH (y : E) : |Φ.hamiltonian {i} (update ω' i y) - Φ.hamiltonian {i} (update ω i y)| ≤ δ := by
+    refine (ENNReal.ofReal_le_iff_le_toReal hfin).1 ?_
+    rw [← tsum_not_disjoint_singleton_and_mem Φ.oscENNReal i j]
+    refine Φ.ofReal_abs_hamiltonian_sub_le_tsum_oscENNReal {i} fun k hk ↦ ?_
+    by_cases hki : k = i
+    · simp [hki]
+    · simp [update_of_ne hki, h k hk]
   rw [hlaw, hlaw]
-  refine (abs_tilted_real_sub_le_tanh (l := -δ.toReal) (u := δ.toReal)
-    (singleSiteLaw_eq_tilted hΦ i _).1 (singleSiteLaw_eq_tilted hΦ i _).1
-    (ae_of_all _ fun y ↦ ?_) A).trans_eq (by ring_nf)
-  have := abs_le.1 (hH y)
-  constructor <;> linarith [this.1, this.2]
+  refine (abs_toReal_setLIntegral_exp_div_sub_le_tanh (μ := ρ)
+    (f := fun y ↦ -Φ.hamiltonian {i} (update ω i y))
+    (g := fun y ↦ -Φ.hamiltonian {i} (update ω' i y)) (by linarith : -δ ≤ δ)
+    (ae_of_all _ fun y ↦ abs_le.1 (by simpa only [neg_sub_neg] using hH y))
+    hA.nullMeasurableSet).trans_eq ?_
+  congr 1
+  ring
 
-/-- **Dobrushin's coefficient of the specification of a potential**: `c_{ij}` is at most half the
-summed oscillations of the energies of the sets containing both `i` and `j`. -/
+variable [Countable I] [SigmaFinite ρ] (Γ : Type*) [Group Γ] [MulAction Γ I] [TopologicalSpace E]
+
+/-- **Dobrushin's coefficient of an admissible potential, sharp form**: `c_{ij}` is at most the
+hyperbolic tangent of half the summed extended oscillations of the energies of the sets
+containing both `i` and `j`, when that sum is finite. -/
+theorem dobrushinCoeff_gibbsKernelWith_le_tanh (hΦ : Φ.IsAdmissible ρ) (i j : I)
+    (hfin : ∑' B : {B : Finset I // i ∈ B ∧ j ∈ B}, Φ.oscENNReal B ≠ ∞) :
+    dobrushinCoeff (fun Λ ↦ ⇑(gibbsKernelWith Γ hΦ Λ)) i j ≤
+      ENNReal.ofReal
+        (tanh ((∑' B : {B : Finset I // i ∈ B ∧ j ∈ B}, Φ.oscENNReal B).toReal / 2)) := by
+  refine dobrushinCoeff_le fun ω ω' hωω' A hA ↦ ENNReal.ofReal_le_ofReal ?_
+  rw [gibbsKernelWith_singleton_apply_setOf_mem Γ hΦ i ω hA,
+    gibbsKernelWith_singleton_apply_setOf_mem Γ hΦ i ω' hA]
+  exact Φ.abs_toReal_singleSiteLaw_sub_le_tanh ρ i hωω' hfin hA
+
+/-- **Dobrushin's coefficient of an admissible potential** (Georgii, proof of
+Proposition (8.8)): `c_{ij}` is at most half the summed extended oscillations of the energies of
+the sets containing both `i` and `j`. -/
 theorem dobrushinCoeff_gibbsKernelWith_le (hΦ : Φ.IsAdmissible ρ) (i j : I) :
     dobrushinCoeff (fun Λ ↦ ⇑(gibbsKernelWith Γ hΦ Λ)) i j ≤
-      2⁻¹ * ∑' B : {B : Finset I // i ∈ B ∧ j ∈ B}, Φ.oscENNReal B := by
-  rcases eq_or_ne (∑' B : {B : Finset I // i ∈ B ∧ j ∈ B}, Φ.oscENNReal B) ∞ with h | h
-  · rw [h, ENNReal.mul_top (by simp)]
+      (∑' B : {B : Finset I // i ∈ B ∧ j ∈ B}, Φ.oscENNReal B) / 2 := by
+  set S := ∑' B : {B : Finset I // i ∈ B ∧ j ∈ B}, Φ.oscENNReal B
+  rcases eq_or_ne S ∞ with hS | hS
+  · rw [hS, ENNReal.top_div_of_ne_top ENNReal.ofNat_ne_top]
     exact le_top
-  · refine (dobrushinCoeff_gibbsKernelWith_le_tanh Γ hΦ h).trans ?_
-    refine (ENNReal.ofReal_le_ofReal (Real.tanh_le_self (by positivity))).trans_eq ?_
-    rw [div_eq_inv_mul, ENNReal.ofReal_mul (by positivity), ENNReal.ofReal_toReal h,
-      ENNReal.ofReal_inv_of_pos two_pos, ENNReal.ofReal_ofNat]
+  calc dobrushinCoeff (fun Λ ↦ ⇑(gibbsKernelWith Γ hΦ Λ)) i j
+      ≤ ENNReal.ofReal (tanh (S.toReal / 2)) :=
+        dobrushinCoeff_gibbsKernelWith_le_tanh Γ hΦ i j hS
+    _ ≤ ENNReal.ofReal (S.toReal / 2) :=
+        ENNReal.ofReal_le_ofReal (tanh_le_self (by positivity))
+    _ = S / 2 := by
+        rw [ENNReal.ofReal_div_of_pos two_pos, ENNReal.ofReal_toReal hS, ENNReal.ofReal_ofNat]
 
-/-- **Dobrushin's row sums for a potential**: `∑_j c_{ij} ≤ ½ ∑_{B ∋ i} (|B| - 1) δ(Φ_B)`, since
-`c_{ii} = 0` and each set `B ∋ i` contains `|B| - 1` sites `j ≠ i`. -/
+/-- **Dobrushin's row sums for an admissible potential**:
+`∑_j c_{ij} ≤ ½ ∑_{B ∋ i} (|B| - 1) δ(Φ_B)`, since `c_{ii} = 0` and each set `B ∋ i` contains
+`|B| - 1` sites `j ≠ i`. -/
 theorem tsum_dobrushinCoeff_gibbsKernelWith_le (hΦ : Φ.IsAdmissible ρ) (i : I) :
     ∑' j, dobrushinCoeff (fun Λ ↦ ⇑(gibbsKernelWith Γ hΦ Λ)) i j ≤
-      2⁻¹ * ∑' B : {B : Finset I // i ∈ B},
-        (((B : Finset I).card : ℝ≥0∞) - 1) * Φ.oscENNReal B := by
-  -- `c_{ij}` is at most half the sum of the oscillations over the sets `B ∋ i` with `j ∈ B \ {i}`
-  have hj (j : I) : dobrushinCoeff (fun Λ ↦ ⇑(gibbsKernelWith Γ hΦ Λ)) i j ≤
-      2⁻¹ * ∑' B : {B : Finset I // i ∈ B},
-        if j ∈ (B : Finset I).erase i then Φ.oscENNReal B else 0 := by
-    obtain rfl | hij := eq_or_ne j i
-    · have hdiag := Specification.dobrushinCoeff_self (gibbsSpecificationWith Γ hΦ) j
-      simp only [gibbsSpecificationWith_kernel] at hdiag
-      rw [hdiag]
-      exact bot_le
-    refine (dobrushinCoeff_gibbsKernelWith_le Γ hΦ i j).trans_eq (congrArg _ ?_)
-    refine (tsum_subtype {B : Finset I | i ∈ B ∧ j ∈ B} Φ.oscENNReal).trans (Eq.trans ?_
-      (tsum_subtype {B : Finset I | i ∈ B}
-        fun B ↦ if j ∈ B.erase i then Φ.oscENNReal B else 0).symm)
-    refine tsum_congr fun B ↦ ?_
-    by_cases hi : i ∈ B <;> by_cases hjB : j ∈ B <;>
-      simp [hi, hjB, hij]
-  refine (tsum_le_tsum hj).trans_eq ?_
-  rw [ENNReal.tsum_mul_left, tsum_comm]
-  refine congrArg _ (tsum_congr fun B ↦ ?_)
-  have hc : (((B : Finset I).erase i).card : ℝ≥0∞) + 1 = (B : Finset I).card := by
-    exact_mod_cast Finset.card_erase_add_one B.property
-  rw [← hc, ENNReal.add_sub_cancel_right ENNReal.one_ne_top,
-    tsum_eq_sum (s := (B : Finset I).erase i) fun j hj ↦ ite_eq_right hj,
-    Finset.sum_congr rfl fun j hj ↦ ite_eq_left hj, Finset.sum_const, nsmul_eq_mul]
+      (∑' B : {B : Finset I // i ∈ B},
+        (((B : Finset I).card - 1 : ℕ) : ℝ≥0∞) * Φ.oscENNReal B) / 2 := by
+  rw [div_eq_mul_inv, ← ENNReal.tsum_mul_right]
+  simp only [mul_assoc]
+  refine ENNReal.tsum_le_tsum_card_sub_one_mul (e := fun B ↦ Φ.oscENNReal B * 2⁻¹) ?_ fun j _ ↦ ?_
+  · -- `c_{ii} = 0`: the single-site law at `i` does not see the spin at `i`.
+    refine le_antisymm (dobrushinCoeff_le fun ω ω' h A hA ↦ ?_) bot_le
+    rw [gibbsKernelWith_singleton_apply_setOf_mem Γ hΦ i ω hA,
+      gibbsKernelWith_singleton_apply_setOf_mem Γ hΦ i ω' hA, Φ.singleSiteLaw_congr ρ i h]
+    simp
+  · rw [ENNReal.tsum_mul_right, ← div_eq_mul_inv]
+    exact dobrushinCoeff_gibbsKernelWith_le Γ hΦ i j
 
 /-- **Georgii's criterion for Dobrushin's condition**: if
 `sup_i ∑_{B ∋ i} (|B| - 1) δ(Φ_B) < 2`, the Gibbsian specification of `Φ` satisfies
 `sup_i ∑_j c_{ij} < 1`. The one-site energies do not enter. -/
 theorem iSup_tsum_dobrushinCoeff_gibbsKernelWith_lt_one (hΦ : Φ.IsAdmissible ρ)
     (hosc : ⨆ i, ∑' B : {B : Finset I // i ∈ B},
-      (((B : Finset I).card : ℝ≥0∞) - 1) * Φ.oscENNReal B < 2) :
+      (((B : Finset I).card - 1 : ℕ) : ℝ≥0∞) * Φ.oscENNReal B < 2) :
     ⨆ i, ∑' j, dobrushinCoeff (fun Λ ↦ ⇑(gibbsKernelWith Γ hΦ Λ)) i j < 1 := by
   refine (iSup_mono fun i ↦ tsum_dobrushinCoeff_gibbsKernelWith_le Γ hΦ i).trans_lt ?_
-  rw [← ENNReal.mul_iSup, mul_comm, ← div_eq_mul_inv]
+  simp only [div_eq_mul_inv, ← ENNReal.iSup_mul]
+  rw [← div_eq_mul_inv]
   exact (ENNReal.div_lt_iff (by simp) (by simp)).2 (by simpa using hosc)
 
 /-- **Quasilocality from the oscillations**: if `∑_{B ∋ i} (|B| - 1) δ(Φ_B)` is finite for every
 site `i`, the Gibbsian specification of `Φ` is uniformly quasilocal. The one-site energies may be
 unbounded. -/
-theorem isUniformlyQuasilocal_gibbsSpecificationWith_of_oscENNReal (hΦ : Φ.IsAdmissible ρ)
+theorem isUniformlyQuasilocal_gibbsSpecificationWith_of_oscENNReal [NeZero ρ]
+    (hΦ : Φ.IsAdmissible ρ)
     (hosc : ∀ i, ∑' B : {B : Finset I // i ∈ B},
-      (((B : Finset I).card : ℝ≥0∞) - 1) * Φ.oscENNReal B ≠ ∞) :
+      (((B : Finset I).card - 1 : ℕ) : ℝ≥0∞) * Φ.oscENNReal B ≠ ∞) :
     (gibbsSpecificationWith Γ hΦ).IsUniformlyQuasilocal :=
   isUniformlyQuasilocal_gibbsSpecificationWith Γ hΦ fun _ ↦
     isQuasilocalFun_hamiltonian_of_oscENNReal fun i _ ↦ hosc i
-
-end Dobrushin
 
 end TauCeti.Potential

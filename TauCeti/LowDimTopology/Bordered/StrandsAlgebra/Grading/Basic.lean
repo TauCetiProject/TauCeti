@@ -382,6 +382,30 @@ theorem zpow_boundary (g : StrandGradingGroup α) (n : ℤ) : (g ^ n).boundary =
   rw [boundary, boundary, ← FactorSet.rightHom_apply, map_zpow, FactorSet.rightHom_apply,
     toAdd_zpow]
 
+/-- The Maslov component of an integer power:
+`(gⁿ).maslov = n g.maslov + n (n - 1) / 2 L(∂g, ∂g)`. -/
+@[simp]
+theorem zpow_maslov (g : StrandGradingGroup α) (n : ℤ) :
+    (g ^ n).maslov = n * g.maslov + n * (n - 1) / 2 * linking g.boundary g.boundary := by
+  induction n using Int.induction_on with
+  | zero => simp
+  | succ n ih =>
+    simp only [zpow_add_one, mul_maslov, ih, zpow_boundary, map_zsmul, AddMonoidHom.smul_apply]
+    push_cast [zsmul_eq_mul]
+    ring
+  | pred n ih =>
+    simp only [zpow_sub_one, mul_maslov, ih, inv_maslov, zpow_boundary, inv_boundary, map_zsmul,
+      map_neg, AddMonoidHom.smul_apply]
+    push_cast [zsmul_eq_mul]
+    ring
+
+/-- The Maslov component of a power:
+`(gⁿ).maslov = n g.maslov + n (n - 1) / 2 L(∂g, ∂g)`. -/
+@[simp]
+theorem pow_maslov (g : StrandGradingGroup α) (n : ℕ) :
+    (g ^ n).maslov = n * g.maslov + n * (n - 1) / 2 * linking g.boundary g.boundary := by
+  simpa using zpow_maslov g n
+
 /-- The central element `λ = (1, 0)` of the grading group, the image of `1` under the inclusion
 of the Maslov component, which shifts the Maslov component by one. The differential of the
 strands algebra has degree `λ⁻¹`. -/

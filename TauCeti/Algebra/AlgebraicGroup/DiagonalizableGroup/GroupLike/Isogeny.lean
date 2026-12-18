@@ -5,7 +5,6 @@ Authors: Codex
 -/
 module
 
-public import Mathlib.RingTheory.HopfAlgebra.GroupLike
 public import TauCeti.Algebra.AlgebraicGroup.DiagonalizableGroup.Isogeny
 import TauCeti.AlgebraicGeometry.GroupScheme.CentralIsogeny.Isomorphism
 public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.GroupLikeEvaluation
@@ -13,11 +12,11 @@ public import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.GroupLikeEvaluation
 /-!
 # Central isogenies between diagonalizable coordinate algebras
 
-For diagonalizable coordinate Hopf algebras over a domain with torsion-free carriers, a morphism
-is a central isogeny precisely when its map on group-like elements is injective with finite
-cokernel.
-The group-like elements give the intrinsic character groups; no presentation as a group
-algebra needs to be chosen. This form applies to geometric fibres of groups of multiplicative
+Suppose group-like elements span the source coordinate algebra and form a basis of the
+target. A morphism is a central isogeny precisely when its map on group-like elements
+is injective with finite cokernel.
+Group-like elements give intrinsic character groups without a choice of group algebra
+presentation. This form applies to geometric fibres of groups of multiplicative
 type, where the defining character group is available only after scalar extension.
 
 ## References
@@ -33,26 +32,36 @@ namespace TauCeti.DiagonalizableGroup
 
 universe u
 
-variable {k : Type u} [CommRing k] [IsDomain k]
-variable {H K : _root_.CommHopfAlgCat.{u} k}
+variable {k : Type u} [CommRing k] {H K : CommHopfAlgCat.{u} k}
 
-variable [Module.IsTorsionFree k H] [Module.IsTorsionFree k K]
-
-/-- A morphism between torsion-free diagonalizable coordinate algebras over a domain is a
+/-- If group-like elements span `H` and form a basis of `K`, a morphism `H ⟶ K` is a
 central isogeny exactly when its intrinsic character map is injective with finite cokernel. -/
 @[simp] theorem isCentralIsogeny_iff_mapGroupLike_injective_and_finite_quotient
-    (hH : Submodule.span k (Set.range (_root_.GroupLike.val (R := k) (A := H))) = ⊤)
-    (hK : Submodule.span k (Set.range (_root_.GroupLike.val (R := k) (A := K))) = ⊤)
+    (hH : Submodule.span k (Set.range (GroupLike.val (R := k) (A := H))) = ⊤)
+    (hKl : LinearIndependent k (GroupLike.val (R := k) (A := K)))
+    (hK : Submodule.span k (Set.range (GroupLike.val (R := k) (A := K))) = ⊤)
     (f : H ⟶ K) :
     CommHopfAlgCat.IsCentralIsogeny f ↔
       Function.Injective f.hom.mapGroupLike ∧
-        Finite (_root_.GroupLike k K ⧸ f.hom.mapGroupLike.range) := by
-  let eH := TauCeti.CommHopfAlgCat.evaluationIso hH
-  let eK := TauCeti.CommHopfAlgCat.evaluationIso hK
+        Finite (GroupLike k K ⧸ f.hom.mapGroupLike.range) := by
+  rcases subsingleton_or_nontrivial k with hk | hk
+  · have (A : CommHopfAlgCat.{u} k) : Subsingleton A := Module.subsingleton k A
+    have (A : CommHopfAlgCat.{u} k) : Subsingleton (GroupLike k A) :=
+      GroupLike.val_injective.subsingleton
+    exact iff_of_true (CommHopfAlgCat.isCentralIsogeny_of_bijective f
+      ⟨Function.injective_of_subsingleton _, Function.surjective_to_subsingleton _⟩)
+      ⟨Function.injective_of_subsingleton _, inferInstance⟩
+  by_cases hf : Function.Injective f.hom.mapGroupLike
+  case neg =>
+    exact iff_of_false (fun h ↦ hf (BialgHom.mapGroupLike_injective h.injective))
+      (fun h ↦ hf h.1)
+  have hHl := f.hom.linearIndep_groupLikeVal_of_mapGroupLike_injective hf hKl
+  let eH := CommHopfAlgCat.evaluationIso hHl hH
+  let eK := CommHopfAlgCat.evaluationIso hKl hK
   let p := f.hom.mapGroupLike
-  let g := _root_.CommHopfAlgCat.ofHom (_root_.MonoidAlgebra.mapDomainBialgHom k p)
+  let g := CommHopfAlgCat.ofHom (MonoidAlgebra.mapDomainBialgHom k p)
   have hcomm : eH.hom ≫ f = g ≫ eK.hom :=
-    TauCeti.CommHopfAlgCat.evaluationIso_naturality hH hK f
+    CommHopfAlgCat.evaluationIso_naturality hHl hH hKl hK f
   have hiff : CommHopfAlgCat.IsCentralIsogeny f ↔ CommHopfAlgCat.IsCentralIsogeny g := by
     rw [CommHopfAlgCat.isCentralIsogeny_iff_isCentralIsogeny_hopfSpec_map,
       CommHopfAlgCat.isCentralIsogeny_iff_isCentralIsogeny_hopfSpec_map]

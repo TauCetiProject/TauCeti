@@ -35,6 +35,8 @@ and every `t` as above. The standard simplex is compact, so along a sequence `ε
 
 * `Matrix.exists_mulVec_eq_smul_of_nonneg`: an entrywise nonnegative real square matrix has a
   nonzero nonnegative eigenvector whose eigenvalue is its spectral radius.
+* `Matrix.exists_mulVec_eq_smul_of_nonneg_of_spectralRadius_pos`: the same, with a positive real
+  eigenvalue, when the spectral radius is positive.
 * `Matrix.spectralRadius_real_eq_of_nonneg`: an entrywise nonnegative real square matrix has the
   same spectral radius over `ℝ` as over `ℂ`.
 * `Matrix.ofReal_le_spectralRadius_of_smul_le_mulVec`: if `t y ≤ A y` for a nonzero nonnegative
@@ -156,6 +158,22 @@ theorem exists_mulVec_eq_smul_of_nonneg [Nonempty n] (hA : ∀ i j, 0 ≤ A i j)
       ∃ v : n → ℝ, 0 ≤ v ∧ v ≠ 0 ∧ A *ᵥ v = r • v :=
   let ⟨r, hr, hρ, hv, _⟩ := exists_spectralRadius_eq_aux hA
   ⟨r, hr, hρ, hv⟩
+
+/-- **Perron–Frobenius theorem for nonnegative matrices with positive spectral radius**: if an
+entrywise nonnegative real square matrix has positive spectral radius over `ℂ`, then that spectral
+radius is a positive real number `r`, and `r` is an eigenvalue with an eigenvector whose entries are
+nonnegative and not all zero. No nonemptiness of the index type is assumed: it follows from the
+positivity of the spectral radius. -/
+theorem exists_mulVec_eq_smul_of_nonneg_of_spectralRadius_pos (hA : ∀ i j, 0 ≤ A i j)
+    (hρ : 0 < spectralRadius ℂ (A.map (↑) : Matrix n n ℂ)) :
+    ∃ r : ℝ, 0 < r ∧ spectralRadius ℂ (A.map (↑) : Matrix n n ℂ) = ENNReal.ofReal r ∧
+      ∃ v : n → ℝ, 0 ≤ v ∧ v ≠ 0 ∧ A *ᵥ v = r • v := by
+  have : Nonempty n := by
+    by_contra hn
+    rw [not_nonempty_iff] at hn
+    simp [spectralRadius_of_subsingleton] at hρ
+  obtain ⟨r, -, hr, hv⟩ := exists_mulVec_eq_smul_of_nonneg hA
+  exact ⟨r, ENNReal.ofReal_pos.1 (hr ▸ hρ), hr, hv⟩
 
 /-- An entrywise nonnegative real square matrix has the same spectral radius over `ℝ` as over `ℂ`:
 the Perron eigenvalue is a real eigenvalue of largest modulus, and every real eigenvalue is also a
