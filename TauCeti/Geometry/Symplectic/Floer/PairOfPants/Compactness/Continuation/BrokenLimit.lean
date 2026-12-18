@@ -29,8 +29,9 @@ energy at most `A`, has a subsequence which converges to a broken configuration.
   `C¹` solution `v` of the Floer equation of `K_{L(p₀)}` and `J_{p₀}` on `S \ Z`.
 * **The chains of levels.** Along each end `q`, read in its positive end chart `φ'_q`, a chain of
   Floer cylinders `w i` of the end data `H'_q(t) dt` and `J_q(t)` of the outer Hamiltonian breaks
-  off at heights escaping along the end and drifting apart, with no energy lost between them, each
-  level carrying energy at least `δ'_q`; the levels run between orbits `γ 0, …, γ m` of `H'_q`.
+  off at heights escaping along the end and drifting apart: the window of length `ℓ_q` starting at
+  each height carries energy at least `δ'_q`, and far out along the end every window of length
+  `ℓ_q` away from all heights carries less. The levels run between orbits `γ 0, …, γ m` of `H'_q`.
 * **The matching.** The chain along `q` starts at the end orbit of `v` at `q`, and ends at the
   orbit `t ↦ x_q(±t)` of `H'_q`, the common asymptotic orbit of the solutions read in `φ'_q`.
 
