@@ -9,6 +9,8 @@ public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.RationalEndp
 public import TauCeti.Analysis.Complex.RiemannSurface.FunctionField.Rescale
 public import TauCeti.Geometry.Manifold.Instances.OnePoint.InvChart
 import TauCeti.Geometry.Manifold.Diffeomorph.Basic
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.Composition
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 
 /-!
 # Meromorphic functions on the two standard charts of the Riemann sphere
@@ -308,26 +310,18 @@ private theorem mdifferentiable_gluePlaneComplZero
   intro x
   induction x using OnePoint.rec with
   | infty =>
-    have hev : g =ᶠ[𝓝 (∞ : OnePoint ℂ)] (complZeroEquivPlane fInfty) ∘ OnePoint.invChart := by
-      have hmem : (∞ : OnePoint ℂ) ∈ complZero ℂ := mem_complZero_iff.2 (infty_ne_coe 0)
-      filter_upwards [(complZero ℂ).isOpen.mem_nhds hmem] with y hy
-      have hsymm : (invChartDiffeomorph (⊤ : ℕ∞)).symm (OnePoint.invChart y) = ⟨y, hy⟩ := by
-        simpa only [invChartDiffeomorph_apply] using
-          (invChartDiffeomorph (⊤ : ℕ∞)).symm_apply_apply ⟨y, hy⟩
-      simp [Function.comp_apply, hsymm, g, gluePlaneComplZero_compl h ⟨y, hy⟩]
-    have h0 : MDifferentiableAt 𝓘(ℂ) 𝓘(ℂ) (complZeroEquivPlane fInfty)
-        (OnePoint.invChart (∞ : OnePoint ℂ)) := by
-      rw [OnePoint.invChart_infty]; exact (complZeroEquivPlane fInfty).mdifferentiable 0
-    exact (h0.comp (∞ : OnePoint ℂ) (mdifferentiableAt_atlas (Or.inr rfl)
-      (by simp [OnePoint.invChart_source]))).congr_of_eventuallyEq hev
+    have hd := TauCeti.isLocalDiffeomorph_subtype_val (I := 𝓘(ℂ)) (n := 1)
+      (inftyComplZero (𝕜 := ℂ))
+    have heq : g ∘ (Subtype.val : complZero ℂ → OnePoint ℂ) = fInfty :=
+      funext (gluePlaneComplZero_compl h)
+    exact (hd.mdifferentiableAt_comp_iff (g := g) one_ne_zero).mp
+      (heq.symm ▸ fInfty.mdifferentiable inftyComplZero)
   | coe z =>
-    have hev : g =ᶠ[𝓝 (z : OnePoint ℂ)] f₀ ∘ OnePoint.affineChart := by
-      filter_upwards [isOpen_compl_singleton.mem_nhds (OnePoint.coe_ne_infty z)] with y hy
-      obtain ⟨w, rfl⟩ := OnePoint.ne_infty_iff_exists.mp (by simpa using hy)
-      simp [g, OnePoint.affineChart_coe]
-    exact ((f₀.mdifferentiable _).comp (z : OnePoint ℂ) (mdifferentiableAt_atlas (Or.inl rfl)
-      (by rw [OnePoint.affineChart_source]; exact OnePoint.coe_ne_infty z))).congr_of_eventuallyEq
-        hev
+    have hd := OnePoint.affineChart.isLocalDiffeomorphAt_symm_of_mem_maximalAtlas
+      (OnePoint.affineChart_mem_maximalAtlas (𝕜 := ℂ) (n := 1)) (x := z) (by simp)
+    have heq : g ∘ OnePoint.affineChart.symm = f₀ := by ext w; simp [g]
+    exact (hd.mdifferentiableAt_comp_iff (g := g) one_ne_zero).mp
+      (heq.symm ▸ f₀.mdifferentiable z)
 
 /-- Two meromorphic functions on `ℂ` and `ℙ¹ \ {0}` whose restrictions to `ℂˣ` coincide glue
 to a unique rational function on the Riemann sphere. -/
