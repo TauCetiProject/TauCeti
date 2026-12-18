@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import TauCeti.Algebra.Ring.Action.Regular
 public import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Basic
 public import TauCeti.Algebra.SkewMonoidAlgebra.Laurent.Support
 
@@ -30,15 +31,6 @@ constant coefficient is invertible.
 -/
 
 open Multiplicative
-
-/-- A translate of a right-regular element cannot annihilate a nonzero left factor. -/
-public theorem mul_smul_ne_zero_of_isRightRegular {G S : Type*} [Group G] [Semiring S]
-    [MulSemiringAction G S] (g : G) {c x : S} (hc : IsRightRegular c) (hx : x ≠ 0) :
-    x * g • c ≠ 0 := by
-  intro h
-  have heq : (g⁻¹ • x) * c = 0 * c := by
-    simpa [smul_mul', smul_smul] using congrArg (g⁻¹ • ·) h
-  exact hx ((smul_eq_zero_iff_eq _).mp (hc heq))
 
 namespace SkewMonoidAlgebra
 
@@ -158,12 +150,12 @@ public theorem eq_of_mul_add_eq_mul_add_of_isRightRegular {P : D} {n : ℕ} {b :
   obtain ⟨hbot, htop⟩ := coeff_mul_extremes_of_window (Q := Q) hP
   rw [add_zero] at hbot
   have htop_ne : (Q * P).coeff (ofAdd (u + (n : ℤ))) ≠ 0 :=
-    htop.symm ▸ mul_smul_ne_zero_of_isRightRegular _ hPn (mem_toAdd_image_support_iff.mp hu.1)
+    htop.symm ▸ mul_smul_ne_zero_of_isRightRegular _ hPn (coeff_highestExponent_ne_zero hQ)
   have hu_lt : u < b := by
     by_contra! hub
     exact htop_ne (hd ▸ hw (u + n) (.inr (by omega)))
   have hbot_ne : (Q * P).coeff (ofAdd l) ≠ 0 :=
-    hbot.symm ▸ mul_smul_ne_zero_of_isRightRegular _ hP₀ (mem_toAdd_image_support_iff.mp hl.1)
+    hbot.symm ▸ mul_smul_ne_zero_of_isRightRegular _ hP₀ (coeff_lowestExponent_ne_zero hQ)
   exact hbot_ne (hd ▸ hw l (.inl (by omega)))
 
 section Semiring
@@ -204,7 +196,7 @@ public theorem exists_unit_mul_eq_toLaurent_monic_of_isUnit_coeff_highestExponen
   · rw [hcoeff_p, coeff_eq_zero_of_outside_exponents (.inr (by omega)), smul_zero, mul_zero]
   · rw [hcoeff_p, Nat.cast_zero, add_zero]
     exact hlead'.unit⁻¹.isUnit.mul_right_eq_zero.not.mpr
-      ((smul_ne_zero_iff_ne _).mpr (mem_toAdd_image_support_iff.mp hl.1))
+      ((smul_ne_zero_iff_ne _).mpr (coeff_lowestExponent_ne_zero hP))
 
 /-- A nonzero skew Laurent operator over a semiring whose leading coefficient is a unit is
 left-associate to an operator supported in `[0, P.supportWidth]` with leading coefficient one and
@@ -246,8 +238,7 @@ public theorem exists_unit_mul_monic {P : SkewMonoidAlgebra L (Multiplicative �
         ((u : SkewMonoidAlgebra L (Multiplicative ℤ)) * P).coeff (ofAdd i) = 0) ∧
       ((u : SkewMonoidAlgebra L (Multiplicative ℤ)) * P).coeff (ofAdd 0) ≠ 0 :=
   exists_unit_mul_monic_of_isUnit_coeff_highestExponent hP
-    (mem_toAdd_image_support_iff.mp
-      (isLeast_lowestExponent_and_isGreatest_highestExponent hP).2.1).isUnit
+    (coeff_highestExponent_ne_zero hP).isUnit
 
 end DivisionSemiring
 

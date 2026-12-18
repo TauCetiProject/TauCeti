@@ -165,6 +165,14 @@ theorem isLeast_lowestExponent_and_isGreatest_highestExponent
   have hf := (P.support.finite_toSet.image toAdd)
   exact ⟨hs.isLeast_csInf hf, hs.isGreatest_csSup hf⟩
 
+
+theorem coeff_lowestExponent_ne_zero {P : SkewMonoidAlgebra R (Multiplicative ℤ)} (hP : P ≠ 0) :
+    P.coeff (ofAdd P.lowestExponent) ≠ 0 :=
+  mem_toAdd_image_support_iff.mp (isLeast_lowestExponent_and_isGreatest_highestExponent hP).1.1
+
+theorem coeff_highestExponent_ne_zero {P : SkewMonoidAlgebra R (Multiplicative ℤ)} (hP : P ≠ 0) :
+    P.coeff (ofAdd P.highestExponent) ≠ 0 :=
+  mem_toAdd_image_support_iff.mp (isLeast_lowestExponent_and_isGreatest_highestExponent hP).2.1
 /-- The exponent of a nonzero coefficient lies between the infimum and supremum of the
 support exponents. -/
 theorem lowestExponent_le_and_le_highestExponent_of_coeff_ne_zero
@@ -341,9 +349,10 @@ theorem isLeast_add_and_isGreatest_add_support_mul
   classical
   have hbound : ∀ k ∈ toAdd '' ((P * Q).support : Set (Multiplicative ℤ)),
       lP + lQ ≤ k ∧ k ≤ uP + uQ := by
-    rw [← hlP.csInf_eq, ← huP.csSup_eq, ← hlQ.csInf_eq, ← huQ.csSup_eq]
-    change ∀ k ∈ _, P.lowestExponent + Q.lowestExponent ≤ k ∧
-      k ≤ P.highestExponent + Q.highestExponent
+    have : P.lowestExponent = lP := hlP.csInf_eq
+    have : P.highestExponent = uP := huP.csSup_eq
+    have : Q.lowestExponent = lQ := hlQ.csInf_eq
+    have : Q.highestExponent = uQ := huQ.csSup_eq
     intro k hk
     by_contra h
     exact mem_toAdd_image_support_iff.mp hk (coeff_mul_eq_zero_outside
