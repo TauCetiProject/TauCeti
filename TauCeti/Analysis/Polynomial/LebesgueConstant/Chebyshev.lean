@@ -34,7 +34,7 @@ nodes. The half-angle formula
 `cot (θ / 2) = sin θ / (1 - cos θ)` (`Real.cot_half`) completes the computation, and
 `0 < θᵢ / 2 < π / 2` makes the cotangent positive.
 
-This value grows like `(2/π) log n`, so the Lebesgue constant of the Chebyshev points on
+This value is at least `(2/π) log n`, so the Lebesgue constant of the Chebyshev points on
 `[-1, 1]` is at least `(2/π) log n`
 (`TauCeti.two_div_pi_mul_log_le_lebesgueConstant_chebyshevRoot`).
 With `uᵢ = (2 i + 1) π / (4 n) ∈ (0, π/2)`, the bound `cot u ≥ 1/u - u/2`
