@@ -162,7 +162,7 @@ theorem of_matrixMutationWord (h : B.IsSkewSymmetrizable) (w : List K) :
   ⟨_, h.choose_spec.matrixMutationWord w⟩
 
 omit [DecidableEq K₁] [DecidableEq K₂] in
-theorem of_submatrix (h : B₂.IsSkewSymmetrizable) (e : K₁ ≃ K₂) :
+theorem of_submatrix (h : B₂.IsSkewSymmetrizable) (e : K₁ → K₂) :
     (B₂.submatrix e e).IsSkewSymmetrizable :=
   ⟨_, h.choose_spec.submatrix e⟩
 
