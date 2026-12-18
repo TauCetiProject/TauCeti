@@ -143,11 +143,11 @@ theorem HasLogConcaveDensity.map_linearEquiv (hμ : μ.HasLogConcaveDensity ρ)
   have : FiniteDimensional ℝ F := Module.Finite.of_surjective e.toLinearMap e.surjective
   obtain ⟨f, hf, hfc, rfl⟩ := hμ
   let m := e.toContinuousLinearEquiv.toHomeomorph.toMeasurableEquiv
-  -- Passing to a measurable equivalence preserves both underlying functions.
-  have he : ⇑m = ⇑e := rfl
-  have he' : ⇑m.symm = ⇑e.symm := rfl
+  have he : ⇑m = ⇑e := by simp [m]
+  have he' : ⇑m.symm = ⇑e.symm := by simp [m]
   have hm : (ρ.map e).IsAddHaarMeasure := e.toContinuousLinearEquiv.isAddHaarMeasure_map ρ
-  rw [← he, m.map_withDensity, he, he', isAddLeftInvariant_eq_smul (ρ.map e) σ,
+  rw [← he, m.map_withDensity, he, he']
+  rw [isAddLeftInvariant_eq_smul (ρ.map e) σ,
     ENNReal.smul_def, withDensity_smul_measure]
   apply HasLogConcaveDensity.smul
   apply HasLogConcaveDensity.of_withDensity
