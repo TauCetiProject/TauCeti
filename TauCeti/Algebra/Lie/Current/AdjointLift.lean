@@ -200,6 +200,7 @@ theorem loopLogDeriv_inv (g : WithConv (H →ₐ[R] R⸨X⸩)) :
 /-! ### The Maurer–Cartan equation -/
 
 /-- The derivative `d/dt` of currents is the derivative of Laurent-valued tangent vectors. -/
+@[simp]
 theorem tangentScalarExtensionEquiv_vectorFieldDerivation_one (u : C) :
     e (vectorFieldDerivation R 𝔤 1 u) =
       (relativeLaurentSeriesDerivation R R).tangentDeriv (e u) := by
@@ -251,6 +252,7 @@ def loopFormStabilizer (Φ : LinearMap.BilinForm R 𝔤) : Subgroup (WithConv (H
 variable {Φ : LinearMap.BilinForm R (Module.Dual R (Bialgebra.CotangentSpace R H))}
 
 /-- Membership in `TauCeti.CurrentAlgebra.loopFormStabilizer`. -/
+@[simp]
 theorem mem_loopFormStabilizer_iff {g : WithConv (H →ₐ[R] R⸨X⸩)} :
     g ∈ loopFormStabilizer R H Φ ↔
       (LinearMap.BilinForm.baseChange R⸨X⸩ Φ).IsOrthogonal (loopAdjoint R H g) :=
