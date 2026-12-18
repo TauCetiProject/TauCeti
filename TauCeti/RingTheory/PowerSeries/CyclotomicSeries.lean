@@ -7,7 +7,7 @@ module
 
 public import TauCeti.RingTheory.PowerSeries.MahlerDerivation
 import Mathlib.Algebra.Ring.GeomSum
-import TauCeti.RingTheory.PowerSeries.Binomial
+import TauCeti.RingTheory.PowerSeries.Binomial.Basic
 
 /-!
 # The cyclotomic series `f_a`, the smoothing series `F_a` and their logarithmic derivatives
