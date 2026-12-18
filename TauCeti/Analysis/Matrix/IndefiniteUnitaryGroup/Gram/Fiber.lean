@@ -16,9 +16,12 @@ import Mathlib.MeasureTheory.Measure.Regular
 import Mathlib.Topology.Algebra.Group.Subgroup
 import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Topology.Metrizable.Basic
-import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Gram.Polar
+import TauCeti.Analysis.Matrix.IndefiniteUnitaryGroup.Haar.TotalMass
+import TauCeti.Data.ENNReal.NatCastDiv
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 import TauCeti.LinearAlgebra.Matrix.Determinant.Involution
-import TauCeti.MeasureTheory.Measure.Haar.Matrix.Complex
+import TauCeti.LinearAlgebra.Matrix.Submatrix.Basic
+import TauCeti.MeasureTheory.Measure.Haar.Matrix.Fiber
 import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.SecondCountable
 
 /-!
@@ -66,7 +69,13 @@ measure of `U(A)` and assemble them column by column.
 * `Matrix.unitaryGroupOf.isLeFiberMeasure_gram_one_submatrix_mconv`: appending one standard basis
   vector to a tuple of standard basis vectors.
 
+* `Matrix.unitaryGroupOf.mconv_le_inv_two_pow_smul_cayleyMeasure`: completing a tuple by a
+  definite complement gives a convolution bound by Cayley measure.
+
 ## Provenance
+
+The joint fiber estimate and the convolution bound adapt
+`New.LeGramFibre.mconv_embedH_le` from [ShortProof].
 
 The Gram bound on the span of a tuple adapts `New.RealPlace.leFibreMeasure_definiteCols`
 from [ShortProof], extending the case of `J`-orthonormal columns to invertible Gram matrices.
@@ -511,6 +520,94 @@ theorem isLeFiberMeasure_gram_one_submatrix_mconv {a c : ℕ} {J : Matrix n n �
     ext x i
     simpa [Matrix.mul_apply, Matrix.one_apply, mulVec, dotProduct, Pi.single_apply]
       using congrFun (hg i) x
+
+/-! ### Completing a tuple by a definite complement -/
+
+/-- For a Hermitian involution, impose the orthogonality constraints first and then the
+Gram constraint on the remaining columns. The resulting fiber dominates the scaled
+Cayley measure on orthonormal bases of the definite complement. -/
+theorem isLeFiberMeasure_prod_gram_mul_cayleyMeasure [Fintype m] [DecidableEq m]
+    {b : ℕ} {J : Matrix n n ℂ}
+    (hJ : J.IsHermitian) (hJJ : J * J = 1)
+    {E : Matrix n m ℂ} {R : Matrix n (Fin b) ℂ}
+    (hE : Eᴴ * E = 1) (hR : Rᴴ * R = 1) (hER : Eᴴ * R = 0) (hJR : J * R = R)
+    (hc : Fintype.card m + b = Fintype.card n)
+    [MeasurableSpace (unitaryGroupOf (1 : Matrix (Fin b) (Fin b) ℂ))]
+    [BorelSpace (unitaryGroupOf (1 : Matrix (Fin b) (Fin b) ℂ))] :
+    IsLeFiberMeasure volume (volume.prod (hermitianLebesgue b))
+      (fun Y ↦ (Eᴴ * J * Y, hJ.gram Y)) (Eᴴ * J * R, hJ.gram R)
+      ((((2 : ℝ≥0∞) ^ b)⁻¹ • cayleyMeasure (1 : Matrix (Fin b) (Fin b) ℂ)
+        (skewHermitianLebesgue b)).map fun u ↦ R * (u.val : Matrix (Fin b) (Fin b) ℂ)) := by
+  have hD : (J * E)ᴴ * (J * E) = 1 := by
+    simpa only [conjTranspose_mul, hJ.eq, conjTranspose_conjTranspose] using
+      conjTranspose_mul_mul_mul_conjTranspose_eq_one hJJ hE
+  have hDR : (J * E)ᴴ * R = 0 := by
+    rw [conjTranspose_mul, hJ.eq, Matrix.mul_assoc, hJR, hER]
+  have hlin := isLeFiberMeasure_conjTranspose_mul hD hR hDR (by simpa using hc)
+    ((J * E)ᴴ * R)
+  rw [hDR] at hlin
+  simp only [Matrix.mul_zero, zero_add, conjTranspose_mul, hJ.eq] at hlin
+  have hgram := isLeFiberMeasure_gram_mul_cayleyMeasure (A := 1) (R := R) hJ
+    (by rw [Matrix.mul_assoc, hJR, hR]) isUnit_one
+  simp only [conjTranspose_mul, hJ.eq] at hDR
+  rw [hDR]
+  simpa only [det_one, eNorm_one, one_pow, mul_one] using
+    hlin.trans hgram hJ.continuous_gram
+
+/-- Split the coordinate basis into tuples `E` and `R` with `J R = R`. Suppose the law of
+`g E` under `μ` lies below the Gram fiber at `E`, and `η`-almost every `g` fixes `E`.
+If the law of `g R` under `η` is the image of Cayley measure on `U(b)` under `u ↦ R u`,
+then `μ ∗ₘ η` is bounded by `2⁻ᵃ` times Cayley measure on `U(J)`. -/
+theorem mconv_le_inv_two_pow_smul_cayleyMeasure {a b r : ℕ} {J : Matrix (Fin r) (Fin r) ℂ}
+    (hJ : J.IsHermitian) (hJJ : J * J = 1) (e : Fin a ⊕ Fin b ≃ Fin r)
+    [MeasurableSpace (unitaryGroupOf J)] [BorelSpace (unitaryGroupOf J)]
+    [MeasurableSpace (unitaryGroupOf (1 : Matrix (Fin b) (Fin b) ℂ))]
+    [BorelSpace (unitaryGroupOf (1 : Matrix (Fin b) (Fin b) ℂ))]
+    {μ η : Measure (unitaryGroupOf J)} [SFinite μ] :
+    let E := (1 : Matrix (Fin r) (Fin r) ℂ).submatrix id (e ∘ Sum.inl)
+    let R := (1 : Matrix (Fin r) (Fin r) ℂ).submatrix id (e ∘ Sum.inr)
+    J * R = R →
+    (∀ᵐ g ∂η, (g.val : Matrix (Fin r) (Fin r) ℂ) * E = E) →
+    (η.map fun g ↦ (g.val : Matrix (Fin r) (Fin r) ℂ) * R) =
+      (cayleyMeasure (1 : Matrix (Fin b) (Fin b) ℂ) (skewHermitianLebesgue b)).map
+        (fun u ↦ R * (u.val : Matrix (Fin b) (Fin b) ℂ)) →
+    IsLeFiberMeasure volume (hermitianLebesgue a) hJ.gram (hJ.gram E)
+      (μ.map fun g ↦ (g.val : Matrix (Fin r) (Fin r) ℂ) * E) →
+    μ ∗ₘ η ≤
+      ((2 : ℝ≥0∞) ^ a)⁻¹ • cayleyMeasure J (skewHermitianLebesgue r) := by
+  intro E R hJR hfix hact hμ
+  have hc : a + b = r := by simpa using Fintype.card_congr e
+  have hj : (1 : Matrix (Fin r) (Fin r) ℂ).submatrix id e = fromCols E R := by
+    -- Both entries now agree by the definition of function composition.
+    ext i (j | j) <;>
+      simp only [E, R, fromCols_apply_inl, fromCols_apply_inr, submatrix_apply] <;> rfl
+  have hsplit : (fromCols E R)ᴴ * fromCols E R = 1 := by
+    rw [← hj, conjTranspose_submatrix, conjTranspose_one]
+    exact submatrix_one_mul_submatrix_one e.toEmbedding
+  rw [conjTranspose_fromCols_eq_fromRows_conjTranspose, fromRows_mul_fromCols,
+    ← fromBlocks_one, fromBlocks_inj] at hsplit
+  obtain ⟨hE, hER, _, hR⟩ := hsplit
+  let ν := cayleyMeasure (1 : Matrix (Fin b) (Fin b) ℂ) (skewHermitianLebesgue b)
+  have : IsFiniteMeasure ν := ⟨by simp [ν, cayleyMeasure_one_univ]⟩
+  have hm : Measurable fun g : unitaryGroupOf J ↦ (g.val : Matrix (Fin r) (Fin r) ℂ) * R :=
+    continuous_val.matrix_mul continuous_const |>.measurable
+  have : IsFiniteMeasure η := by
+    rw [← Measure.isFiniteMeasure_map_iff hm.aemeasurable, hact]
+    exact Measure.isFiniteMeasure_map ν _
+  have hb := isLeFiberMeasure_gram_mconv hJ (IsUnit.of_mul_eq_one J hJJ) e hj
+    (η := ((2 : ℝ≥0∞) ^ b)⁻¹ • η) hμ (by
+      rw [Measure.map_smul _ hm.aemeasurable, hact,
+        ← Measure.map_smul _ (continuous_const.matrix_mul continuous_val).measurable.aemeasurable]
+      exact isLeFiberMeasure_prod_gram_mul_cayleyMeasure hJ hJJ hE hR hER hJR
+        (by simpa using hc)) (Measure.ae_smul_measure hfix _)
+  simp only [Matrix.mul_one] at hb
+  have h := le_inv_two_pow_smul_cayleyMeasure_of_isLeFiberMeasure hJ hJJ hb
+  rw [Measure.mconv_smul_right] at h
+  have hpow : (2 : ℝ≥0∞) ^ b * (2 ^ r)⁻¹ = (2 ^ a)⁻¹ := by
+    simpa only [← hc, Nat.add_sub_cancel_left, ← ENNReal.inv_pow] using
+      ENNReal.pow_sub_mul_inv_pow two_ne_zero ENNReal.ofNat_ne_top (j := a) (K := r) (by omega)
+  simpa only [smul_smul, ENNReal.mul_inv_cancel (by positivity : (2 : ℝ≥0∞) ^ b ≠ 0)
+    (by finiteness), one_smul, hpow] using smul_le_smul_left ((2 : ℝ≥0∞) ^ b) h
 
 end unitaryGroupOf
 

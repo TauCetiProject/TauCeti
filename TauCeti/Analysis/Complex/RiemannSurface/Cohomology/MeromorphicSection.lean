@@ -81,7 +81,7 @@ theorem exists_ne_zero_meromorphicAt_trivializationAt [Nontrivial F] [FiniteDime
       (op (⟨{p}ᶜ, isOpen_compl_singleton⟩ : Opens X)) :=
     ofContMDiff (fun z ↦ iteratedPointTwistDiv F V p n z (extendSectionByZero ⇑t z))
       fun z ↦ (contMDiffAt_mk_subtype_iff _ _ (fun _ ↦ rfl) z).2
-        (contMDiffAt_iteratedPointTwistDiv_section z.property (hτ z))
+        ((contMDiffAt_iteratedPointTwist_section_iff_of_ne z.property).1 (hτ z))
   have hs (z : X) (hz : z ≠ p) :
       s ⟨z, hz⟩ = iteratedPointTwistDiv F V p n z (extendSectionByZero ⇑t z) :=
     ofContMDiff_apply _ _ _
@@ -94,7 +94,7 @@ theorem exists_ne_zero_meromorphicAt_trivializationAt [Nontrivial F] [FiniteDime
         ((congrArg (fun s ↦ s ⟨(z : X), hz⟩) h).trans (holomorphicSectionSheaf.zero_apply _))
     rw [holomorphicSectionSheaf.zero_apply]
     exact (extendSectionByZero_apply_coe ⇑t z).symm.trans
-      (iteratedPointTwistDiv_injective (F := F) (E := V) hz n (hz'.trans (map_zero _).symm))
+      ((iteratedPointTwistDiv_bijective (F := F) (E := V) hz n).1 (hz'.trans (map_zero _).symm))
   · refine (meromorphicAt_trivializationAt_iteratedPointTwistDiv (E := V)
       (τ := extendSectionByZero ⇑t) (meromorphicAt_of_eventually_mdifferentiableAt ?_)).congr ?_
     · filter_upwards
