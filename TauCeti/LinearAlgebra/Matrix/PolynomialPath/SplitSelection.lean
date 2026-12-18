@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.ExponentialPolynomial.JointWeights
+public import TauCeti.LinearAlgebra.Matrix.PolynomialPath.JointWeights
 
 /-!
 # Selecting a noncontracting split factor
@@ -27,11 +27,13 @@ public section
 
 open Matrix Module Set Filter
 
-namespace TauCeti
+open TauCeti.Polynomial
+
+namespace Matrix.PolynomialPath
 
 variable {κ : Type*} [Fintype κ] [DecidableEq κ]
   (T₀ : ℝ) (R a s : ℝ → GeneralLinearGroup κ ℝ)
-  (hp : ∀ i j, ExponentialPolynomial.IsPolynomialOnTail T₀ (fun t ↦ (R t).val i j))
+  (hp : ∀ i j, IsPolynomialOnTail T₀ (fun t ↦ (R t).val i j))
   (h0 : R T₀ = 1) (hne : ∃ t ≥ T₀, R t ≠ 1)
   (hprod : ∀ t ≥ T₀, R t = a t * s t)
   (hc : ∀ t ≥ T₀, ∃ K : Set (GeneralLinearGroup κ ℝ), IsCompact K ∧
@@ -48,8 +50,8 @@ and every real eigenvalue of `s t` is at least one. -/
 theorem eventually_noncontracting_split :
     ∀ᶠ t in atTop, s t ≠ 1 ∧
       ∀ (r : ℝ) (v : κ → ℝ), v ≠ 0 → (s t).val *ᵥ v = r • v → 1 ≤ r := by
-  have he := ExponentialPolynomial.eventually_eigenvalue_ge_one hp h0 hprod hc hd hs hr
-  have hn := ExponentialPolynomial.eventually_not_exists_isCompact_forall_pow_mem hp h0 hne
+  have he := eventually_eigenvalue_ge_one hp h0 hprod hc hd hs hr
+  have hn := eventually_not_exists_isCompact_forall_pow_mem hp h0 hne
   filter_upwards [eventually_ge_atTop T₀, he, hn] with t ht h h'
   refine ⟨fun hst ↦ h' ?_, h⟩
   obtain ⟨K, hk, hK⟩ := hc t ht
@@ -65,4 +67,4 @@ theorem exists_noncontracting_split :
   ((eventually_ge_atTop T₀).and
     (eventually_noncontracting_split T₀ R a s hp h0 hne hprod hc hd hs hr)).exists
 
-end TauCeti
+end Matrix.PolynomialPath

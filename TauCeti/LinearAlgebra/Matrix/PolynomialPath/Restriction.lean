@@ -5,7 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.ExponentialPolynomial.PolynomialTail
+public import TauCeti.LinearAlgebra.Matrix.PolynomialPath.CompactPowers
+import TauCeti.Topology.Instances.Matrix
+import TauCeti.Algebra.Algebra.Basic
+import TauCeti.Algebra.Ring.Idempotent.Basic
 import TauCeti.LinearAlgebra.Matrix.Idempotent.Projection
 import Mathlib.Analysis.SpecificLimits.Basic
 
@@ -22,7 +25,9 @@ public section
 
 open Matrix Filter Set Topology
 
-namespace TauCeti.ExponentialPolynomial
+open TauCeti.Polynomial
+
+namespace Matrix.PolynomialPath
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
@@ -33,8 +38,6 @@ private theorem ge_one_of_det {P A s : Matrix ι ι ℝ} {r : ℝ}
     (hk : IsCompact K) (hk' : ∀ n : ℕ, a ^ n ∈ K)
     (hd : 1 ≤ |(A * P + (1 - P)).det|) : 1 ≤ r := by
   by_contra! h
-  have : FirstCountableTopology (Matrix ι ι ℝ) :=
-    inferInstanceAs (FirstCountableTopology (ι → ι → ℝ))
   have hv (n : ℕ) : a.val ^ n ∈ Units.val '' K :=
     ⟨_, hk' n, Units.val_pow_eq_pow_val _ _⟩
   obtain ⟨x, _, φ, hφ, hlim⟩ := (hk.image Units.continuous_val).tendsto_subseq hv
@@ -42,8 +45,8 @@ private theorem ge_one_of_det {P A s : Matrix ι ι ℝ} {r : ℝ}
   have ht : Tendsto (fun n ↦ (A * P + (1 - P)) ^ φ n) atTop (𝓝 (1 - P)) := by
     have hz := (tendsto_pow_atTop_nhds_zero_of_lt_one hr.le h).comp hφ.tendsto_atTop
     have hmul := (hz.smul (hx.mul_const P)).add_const (1 - P)
-    simpa only [pow_mul_add_one_sub_of_isIdempotentElem hp hA,
-      pow_mul_eq_smul_pow_mul_of_commute ha hc hs, Function.comp_def, zero_smul,
+    simpa only [hp.pow_mul_add_one_sub hA,
+      TauCeti.pow_mul_eq_smul_pow_mul_of_commute ha hc hs, Function.comp_def, zero_smul,
       zero_add] using hmul
   have hdet : Continuous (fun B : Matrix ι ι ℝ ↦ |B.det|) :=
     continuous_id.matrix_det.abs
@@ -91,4 +94,4 @@ theorem eventually_weight_ge_one (hp : ∀ i j, IsPolynomialOnTail T (fun t ↦ 
     exact hweight _ ht _ (hw v)
   · exact hk'
 
-end TauCeti.ExponentialPolynomial
+end Matrix.PolynomialPath

@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
+public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
+public import Mathlib.LinearAlgebra.Matrix.Trace
 public import Mathlib.Topology.Algebra.Polynomial
-public import Mathlib.Topology.Algebra.Group.Matrix
-import TauCeti.LinearAlgebra.Matrix.Trace.CompactPowers
 
 /-!
 # Polynomial matrix paths on a half-line
@@ -16,15 +15,13 @@ import TauCeti.LinearAlgebra.Matrix.Trace.CompactPowers
 Determinants of fixed matrix products and traces are polynomials on
 the same half-line as the entries. A polynomial starting at one has
 absolute value at least one for all sufficiently large arguments.
-A nonconstant polynomial matrix path from the identity cannot have
-relatively compact powers at every sufficiently large time.
 -/
 
 public section
 
 open Matrix Set Filter Polynomial
 
-namespace TauCeti.ExponentialPolynomial
+namespace TauCeti.Polynomial
 
 variable {ι κ σ : Type*} {T : ℝ}
 
@@ -39,6 +36,7 @@ namespace IsPolynomialOnTail
 
 variable {f g : ℝ → ℝ} (hf : IsPolynomialOnTail T f)
 
+/-- A constant function is polynomial on every half-line. -/
 theorem const (T c : ℝ) : IsPolynomialOnTail T (fun _ ↦ c) := ⟨C c, fun _ _ ↦ eval_C.symm⟩
 
 include hf
@@ -48,18 +46,22 @@ theorem mono {S : ℝ} (h : T ≤ S) : IsPolynomialOnTail S f := by
   obtain ⟨p, hp⟩ := hf
   exact ⟨p, fun t ht ↦ hp t (h.trans ht)⟩
 
+/-- The sum of two polynomial functions on a half-line is polynomial there. -/
 theorem add (hg : IsPolynomialOnTail T g) : IsPolynomialOnTail T (fun t ↦ f t + g t) := by
   obtain ⟨p, hp⟩ := hf
   obtain ⟨q, hq⟩ := hg
   exact ⟨p + q, fun t ht ↦ by simp only [hp t ht, hq t ht, eval_add]⟩
 
+/-- Negation preserves polynomiality on a half-line. -/
 theorem neg : IsPolynomialOnTail T (fun t ↦ -f t) := by
   obtain ⟨p, hp⟩ := hf
   exact ⟨-p, fun t ht ↦ by simp only [hp t ht, eval_neg]⟩
 
+/-- The difference of two polynomial functions on a half-line is polynomial there. -/
 theorem sub (hg : IsPolynomialOnTail T g) : IsPolynomialOnTail T (fun t ↦ f t - g t) := by
   simpa only [sub_eq_add_neg] using hf.add hg.neg
 
+/-- The product of two polynomial functions on a half-line is polynomial there. -/
 theorem mul (hg : IsPolynomialOnTail T g) : IsPolynomialOnTail T (fun t ↦ f t * g t) := by
   obtain ⟨p, hp⟩ := hf
   obtain ⟨q, hq⟩ := hg
@@ -78,6 +80,7 @@ theorem eq_of_frequently_bounded {C : ℝ} (hb : ∃ᶠ t in atTop, |f t| ≤ C)
   rw [hp _ hs'] at hs
   exact (hs.not_gt hs'').elim
 
+/-- A polynomial that starts at one eventually has absolute value at least one. -/
 theorem eventually_abs_ge_one (h : f T = 1) : ∀ᶠ t in atTop, 1 ≤ |f t| := by
   by_contra! hb
   obtain ⟨t, ht, ht'⟩ := (hb.and_eventually (eventually_ge_atTop T)).exists
@@ -87,12 +90,14 @@ theorem eventually_abs_ge_one (h : f T = 1) : ∀ᶠ t in atTop, 1 ≤ |f t| := 
 
 omit hf
 
+/-- A finite sum of polynomials on a common half-line is polynomial there. -/
 theorem sum [Fintype ι] {f : ι → ℝ → ℝ} (h : ∀ i, IsPolynomialOnTail T (f i)) :
     IsPolynomialOnTail T (fun t ↦ ∑ i, f i t) := by
   choose p hp using h
   refine ⟨∑ i, p i, fun t ht ↦ ?_⟩
   simp only [hp _ t ht, eval_finsetSum]
 
+/-- Matrix multiplication preserves polynomial entries on a common half-line. -/
 theorem matrix_mul [Fintype κ] {A : ℝ → Matrix ι κ ℝ} {B : ℝ → Matrix κ σ ℝ}
     (hA : ∀ i j, IsPolynomialOnTail T (fun t ↦ A t i j))
     (hB : ∀ i j, IsPolynomialOnTail T (fun t ↦ B t i j))
@@ -100,6 +105,7 @@ theorem matrix_mul [Fintype κ] {A : ℝ → Matrix ι κ ℝ} {B : ℝ → Matr
   simp only [Matrix.mul_apply]
   exact sum fun k ↦ (hA i k).mul (hB k j)
 
+/-- A matrix with polynomial entries on a half-line has polynomial determinant there. -/
 theorem det [Fintype ι] [DecidableEq ι] {A : ℝ → Matrix ι ι ℝ}
     (hA : ∀ i j, IsPolynomialOnTail T (fun t ↦ A t i j)) :
     IsPolynomialOnTail T (fun t ↦ (A t).det) := by
@@ -110,6 +116,7 @@ theorem det [Fintype ι] [DecidableEq ι] {A : ℝ → Matrix ι ι ℝ}
     Matrix.ext fun i j ↦ (hp i j _ ht).symm
   exact ((evalRingHom t).map_det P |>.trans (congrArg Matrix.det he)).symm
 
+/-- A matrix with polynomial entries on a half-line has polynomial trace there. -/
 theorem trace [Fintype ι] {A : ℝ → Matrix ι ι ℝ}
     (hA : ∀ i j, IsPolynomialOnTail T (fun t ↦ A t i j)) :
     IsPolynomialOnTail T (fun t ↦ (A t).trace) :=
@@ -117,37 +124,4 @@ theorem trace [Fintype ι] {A : ℝ → Matrix ι ι ℝ}
 
 end IsPolynomialOnTail
 
-variable [Fintype ι] [DecidableEq ι] {R : ℝ → GeneralLinearGroup ι ℝ}
-
-/-- Far enough along a nonconstant polynomial path starting at the
-identity, no compact set contains all the natural powers of a value. -/
-theorem eventually_not_exists_isCompact_forall_pow_mem
-    (hp : ∀ i j, IsPolynomialOnTail T (fun t ↦ (R t).val i j))
-    (h0 : R T = 1) (hne : ∃ t ≥ T, R t ≠ 1) :
-    ∀ᶠ t in atTop, ¬∃ K : Set (GeneralLinearGroup ι ℝ), IsCompact K ∧
-      ∀ n : ℕ, R t ^ n ∈ K := by
-  by_contra! hb
-  have ht := IsPolynomialOnTail.trace (A := fun t ↦ (R t).val) hp
-  have hpow : ∃ᶠ t in atTop, ∃ K : Set (Matrix ι ι ℝ), IsCompact K ∧
-      ∃ᶠ n : ℕ in atTop, (R t).val ^ n ∈ K := by
-    refine hb.mono ?_
-    rintro t ⟨K, hk, hK⟩
-    refine ⟨_, hk.image Units.continuous_val, (Eventually.of_forall fun n ↦ ?_).frequently⟩
-    exact ⟨_, hK n, Units.val_pow_eq_pow_val _ _⟩
-  have htrace : ∃ᶠ t in atTop, |(R t).val.trace| ≤ (Fintype.card ι : ℝ) := by
-    exact hpow.mono fun _ ↦ Matrix.abs_trace_le_card_of_frequently_pow_mem_isCompact
-  have hfreq : ∃ᶠ t in atTop, R t = 1 := by
-    refine (hpow.and_eventually (eventually_ge_atTop T)).mono ?_
-    rintro t ⟨hk, hT⟩
-    apply Units.ext
-    apply Matrix.eq_one_of_frequently_pow_mem_isCompact_of_trace_eq_card hk
-    simpa [h0] using ht.eq_of_frequently_bounded htrace t hT
-  obtain ⟨s, hs, hs'⟩ := hne
-  apply hs'
-  rw [← h0]
-  apply Units.ext
-  ext i j
-  refine (hp i j).eq_of_frequently_bounded (C := |(1 : Matrix ι ι ℝ) i j|) ?_ s hs
-  exact hfreq.mono fun t h ↦ by rw [h, Units.val_one]
-
-end TauCeti.ExponentialPolynomial
+end TauCeti.Polynomial

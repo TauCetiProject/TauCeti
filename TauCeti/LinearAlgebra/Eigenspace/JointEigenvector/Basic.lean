@@ -45,6 +45,8 @@ components of `M_k(Γ₁(N))`.
 
 ## Main results
 
+* `Module.End.exists_finite_joint_weights` gives a finite set of joint weights with nonzero
+  joint eigenspaces. They cover all eigenvalues of each member of a commuting diagonalizable family.
 * `MonoidHom.unitHomOfJointEigenvector`: the eigenvalue function of a nonzero joint eigenvector of a
   group representation, as a monoid homomorphism `G →* Kˣ`.
 * `AlgHom.eigenvalueHomOfJointEigenvector`: the eigenvalue function of a nonzero joint

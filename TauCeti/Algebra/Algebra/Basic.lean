@@ -106,4 +106,21 @@ theorem Algebra.smul_eq_of_mem_algebraMapSubmonoid {G : Type*} [Monoid G]
   obtain ⟨m, -, rfl⟩ := ha
   exact smul_algebraMap g m
 
+/-- Suppose `X = a * s` commutes with `s` and `s * P = r • P`.
+Then each power of `X` acts on `P` by the corresponding power of `a` scaled by `r ^ n`. -/
+theorem pow_mul_eq_smul_pow_mul_of_commute {R A : Type*} [CommSemiring R]
+    [Semiring A] [Algebra R A] {P X a s : A} {r : R}
+    (ha : X = a * s) (hc : Commute s X) (hs : s * P = r • P) (n : ℕ) :
+    X ^ n * P = (r ^ n) • (a ^ n * P) := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    calc
+      _ = a * (X ^ n * (s * P)) := by
+        rw [pow_succ' X, ← mul_assoc (X ^ n), ← (hc.pow_right n).eq, ← mul_assoc,
+          ← mul_assoc, ← ha]
+      _ = _ := by
+        rw [hs, mul_smul_comm, ih, mul_smul_comm, mul_smul_comm, ← mul_assoc,
+          ← pow_succ', smul_smul, ← pow_succ']
+
 end TauCeti

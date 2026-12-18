@@ -5,11 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.ExponentialPolynomial.Restriction
+public import TauCeti.LinearAlgebra.Matrix.PolynomialPath.Restriction
 public import TauCeti.LinearAlgebra.Eigenspace.JointEigenvector.Basic
 
 import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
-import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.MulVecLin
+import TauCeti.LinearAlgebra.Matrix.ToLin
 
 /-!
 # Common weights of the positive factors
@@ -23,7 +23,9 @@ public section
 
 open Matrix Module TauCeti Set Filter
 
-namespace TauCeti.ExponentialPolynomial
+open TauCeti.Polynomial
+
+namespace Matrix.PolynomialPath
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
   {T : ℝ} {R a s : ℝ → GeneralLinearGroup ι ℝ}
@@ -42,7 +44,7 @@ theorem eventually_eigenvalue_ge_one
     ∀ᶠ t in atTop, ∀ (r : ℝ) (v : ι → ℝ), v ≠ 0 → (s t).val *ᵥ v = r • v → 1 ≤ r := by
   let f : Ici T → End ℝ (ι → ℝ) := fun t ↦ (s t).val.mulVecLin
   have hcomm : Pairwise fun i j ↦ Commute (f i) (f j) := fun i j _ ↦
-    GeneralLinearGroup.commute_mulVecLin (hs i i.property j j.property)
+    Matrix.commute_mulVecLin ((hs i i.property j j.property).map (Units.coeHom _))
   choose b d hpos hb using fun t : Ici T ↦ hd t t.property
   have hspan (i : Ici T) := End.iSup_eigenspace_eq_top_of_basis (f := f i) (b i)
     (d := d i) (hb i)
@@ -50,6 +52,7 @@ theorem eventually_eigenvalue_ge_one
     rw [← top_le_iff, ← hspan i]
     exact iSup_le fun j ↦ le_iSup _ (d i j))
   let w := fun (χ : Ici T → ℝ) (t : ℝ) ↦ if ht : T ≤ t then χ ⟨t, ht⟩ else 1
+  have hw (χ : Ici T → ℝ) (t : ℝ) (ht : T ≤ t) : w χ t = χ ⟨t, ht⟩ := dite_eq_left ht
   have hbound (χ : Ici T → ℝ) (hχ : χ ∈ S) : ∀ᶠ t in atTop, 1 ≤ w χ t := by
     let W := ⨅ i, (f i).eigenspace (χ i)
     refine eventually_weight_ge_one hp h0 hprod hc (fun t ht ↦ hr t ht t ht) W (hS χ hχ)
@@ -57,21 +60,22 @@ theorem eventually_eigenvalue_ge_one
     · intro t ht v hv
       exact End.mapsTo_iInf_eigenspace_of_comm
         (f := f) (g := (R t).val.mulVecLin)
-        (fun i ↦ GeneralLinearGroup.commute_mulVecLin (hr i i.property t ht)) χ hv
+        (fun i ↦ Matrix.commute_mulVecLin ((hr i i.property t ht).map (Units.coeHom _))) χ hv
     · intro t ht v hv
-      rw [show w χ t = χ ⟨t, ht⟩ from dite_eq_left ht]
+      rw [hw χ t ht]
       exact End.mem_eigenspace_iff.mp ((Submodule.mem_iInf _).mp hv ⟨t, ht⟩)
     · intro t ht
       obtain ⟨v, hv, hv'⟩ := (Submodule.ne_bot_iff W).mp (hS χ hχ)
       have hev := End.mem_eigenspace_iff.mp ((Submodule.mem_iInf _).mp hv ⟨t, ht⟩)
       obtain ⟨j, _, hj⟩ := End.exists_ne_bot_and_eq_of_iSup_eq_top (d := d ⟨t, ht⟩)
         (hspan ⟨t, ht⟩) (fun _ ↦ le_rfl) hv' hev
-      rw [show w χ t = χ ⟨t, ht⟩ from dite_eq_left ht]
+      rw [hw χ t ht]
       exact hj ▸ hpos ⟨t, ht⟩ j
   filter_upwards [eventually_ge_atTop T, (eventually_all_finite hfin).mpr hbound]
     with t ht hb r v hv hev
   obtain ⟨χ, hχ, h⟩ := he ⟨t, ht⟩ r v hv hev
   rw [← h]
-  simpa [w, ht] using hb χ hχ
+  rw [← hw χ t ht]
+  exact hb χ hχ
 
-end TauCeti.ExponentialPolynomial
+end Matrix.PolynomialPath
