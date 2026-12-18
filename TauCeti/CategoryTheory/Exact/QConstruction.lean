@@ -9,7 +9,9 @@ public import TauCeti.CategoryTheory.Bicategory.Truncation
 public import TauCeti.CategoryTheory.Exact.BaseChange
 public import TauCeti.CategoryTheory.Exact.Split
 public import Mathlib.CategoryTheory.Bicategory.Span.Basic
+public import Mathlib.CategoryTheory.IsConnected
 public import Mathlib.CategoryTheory.Subobject.Lattice
+import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Kernel
 
 /-!
 # Quillen's Q-construction of an exact category
@@ -61,6 +63,8 @@ of `Q(E)` is the space whose loop space is the algebraic K-theory of `E`.
   Q-construction are exactly those `ofIso e` coming from isomorphisms `e` of `C`.
 * `TauCeti.ExactStructure.QConstruction.subsingleton_hom_of_isZero`: there is at most one
   Q-morphism into a zero object.
+* `TauCeti.ExactStructure.QConstruction.isConnected`: the Q-construction is a connected
+  category.
 * `TauCeti.ExactStructure.QConstruction.ofInflation_zero_comp_ofDeflation`: for a conflation
   `X₁ ↣ X₂ ↠ X₃`, the zero subobject of `X₃` followed by the reversed deflation is the Q-morphism
   `0 ⟶ X₂` of the admissible subobject `X₁ ↣ X₂`.
@@ -591,14 +595,9 @@ the inflation `X₁ ↣ X₂` is the same Q-morphism. -/
 theorem ofInflation_zero_comp_ofDeflation {S : ShortComplex C} (hS : E.Conflation S) :
     ofInflation (0 : 0 ⟶ S.X₃) (E.isInflation_zero _) ≫ ofDeflation S.g (E.isDeflation_g hS) =
       homMk (0 : S.X₁ ⟶ 0) (E.isDeflation_zero _) S.f (E.isInflation_f hS) := by
-  have hK := (E.isKernelCokernelPair S hS).fIsKernel
-  have sq : IsPullback (0 : S.X₁ ⟶ 0) S.f (0 : 0 ⟶ S.X₃) S.g :=
-    IsPullback.of_isLimit' ⟨by simp⟩ (PullbackCone.IsLimit.mk _
-      (fun s => hK.lift (KernelFork.ofι s.snd (by simpa using s.condition.symm)))
-      (fun _ => (isZero_zero C).eq_of_tgt _ _) (fun _ => Fork.IsLimit.lift_ι hK)
-      (fun s _ _ h => Fork.IsLimit.hom_ext hK
-        (h.trans (Fork.IsLimit.lift_ι (t := KernelFork.ofι s.snd _) hK).symm)))
-  rw [ofInflation_comp_ofDeflation _ _ sq, ofDeflation_comp_ofInflation]
+  have sq : IsPullback S.f (0 : S.X₁ ⟶ 0) S.g (0 : 0 ⟶ S.X₃) :=
+    IsPullback.of_isLimit_kernelFork (E.isKernelCokernelPair S hS).fIsKernel
+  rw [ofInflation_comp_ofDeflation _ _ sq.flip, ofDeflation_comp_ofInflation]
 
 /-- There is at most one Q-morphism into a zero object `Z`: in a span `X ↞ M ↣ Z` the inflation
 `M ↣ Z` is a monomorphism, so `M` is a zero object too, and any two such spans are isomorphic. -/
@@ -610,6 +609,14 @@ theorem subsingleton_hom_of_isZero (X : C) {Z : C} (hZ : IsZero Z) :
   have := hi'.mono
   have hM : IsZero M := IsZero.of_mono i hZ
   exact homMk_eq_homMk_iff.2 ⟨hM.iso (IsZero.of_mono i' hZ), hM.eq_of_src _ _, hM.eq_of_src _ _⟩⟩
+
+/-- **The Q-construction is connected.** Every object `X` receives the Q-morphism of the inflation
+`0 ↣ X`, so any two objects are joined through the zero object. -/
+instance isConnected : IsConnected E.QConstruction :=
+  have : Nonempty E.QConstruction := ⟨mk E 0⟩
+  zigzag_isConnected fun X Y =>
+    Zigzag.of_inv_hom (ofInflation (0 : (0 : C) ⟶ X.obj) (E.isInflation_zero X.obj))
+      (ofInflation (0 : (0 : C) ⟶ Y.obj) (E.isInflation_zero Y.obj))
 
 end QConstruction
 

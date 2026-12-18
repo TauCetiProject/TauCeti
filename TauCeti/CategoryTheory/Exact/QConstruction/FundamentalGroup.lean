@@ -13,7 +13,8 @@ public import TauCeti.CategoryTheory.GrothendieckGroup.Exact
 # Loop classes in the fundamental group of the Q-construction
 
 For an exact category `E`, the classifying space `BQ(E)` is path-connected: every object `X` of
-`Q(E)` receives the Q-morphism of the inflation `0 ↣ X`, so `Q(E)` is a connected category.
+`Q(E)` receives the Q-morphism of the inflation `0 ↣ X`, so `Q(E)` is a connected category
+(`TauCeti.ExactStructure.QConstruction.isConnected`).
 
 Each object `X` has two Q-morphisms out of the zero object: the inflation `0 ↣ X`, the zero
 admissible subobject of `X`, and the reversed deflation `X ↠ 0`, the whole admissible subobject.
@@ -40,8 +41,6 @@ file constructs the homomorphism and identifies its image.
 
 ## Main results
 
-* `TauCeti.ExactStructure.QConstruction.isConnected`: the Q-construction is connected, so `BQ(E)`
-  is path-connected.
 * `TauCeti.ExactStructure.loopClass_of_isZero`: a zero object has trivial loop class.
 * `TauCeti.ExactStructure.loopClass_conflation`: loop classes are multiplicative on conflations.
 * `TauCeti.ExactStructure.commute_loopClass`: any two loop classes commute.
@@ -73,18 +72,6 @@ namespace ExactStructure
 
 variable {C : Type u} [Category.{v} C] [Preadditive C] [HasZeroObject C] [HasBinaryBiproducts C]
   (E : ExactStructure C)
-
-namespace QConstruction
-
-/-- **The Q-construction is connected.** Every object `X` receives the Q-morphism of the inflation
-`0 ↣ X`, so any two objects are joined through the zero object. -/
-instance isConnected : IsConnected E.QConstruction :=
-  have : Nonempty E.QConstruction := ⟨mk E 0⟩
-  zigzag_isConnected fun X Y =>
-    Zigzag.of_inv_hom (ofInflation (0 : (0 : C) ⟶ X.obj) (E.isInflation_zero X.obj))
-      (ofInflation (0 : (0 : C) ⟶ Y.obj) (E.isInflation_zero Y.obj))
-
-end QConstruction
 
 /-! ### The loop of an object -/
 
@@ -243,8 +230,7 @@ noncomputable def exactK0ToKGroup : Multiplicative (ExactK0.{w} E) →* E.KGroup
 theorem exactK0ToKGroup_ofAdd_of (X : C) :
     E.exactK0ToKGroup (Multiplicative.ofAdd (ExactK0.of X)) = E.loopClass X := by
   simp only [exactK0ToKGroup, MonoidHom.comp_apply, AddMonoidHom.toMultiplicativeLeft_apply_apply,
-    toAdd_ofAdd, ExactK0.lift_of]
-  rfl
+    toAdd_ofAdd, ExactK0.lift_of, loopClassAdditiveInvariant, toMul_ofMul, Subgroup.coe_subtype]
 
 /-- **Uniqueness of the comparison.** A homomorphism from the exact Grothendieck group to `K₀(E)`
 sending the class of every object to its loop class is the comparison homomorphism. -/
