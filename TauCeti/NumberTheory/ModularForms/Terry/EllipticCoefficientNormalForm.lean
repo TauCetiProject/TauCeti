@@ -1135,63 +1135,86 @@ theorem eventuallyEq_of_eventuallyEq_comp_pow {f g : ℂ → V} {m : ℕ} [NeZer
   have hzlt : ‖z‖ < δ := lt_of_pow_lt_pow_left₀ m hδ.le hzpow
   rw [← hz]
   exact hball (by simpa [Metric.mem_ball, dist_zero_right] using hzlt)
+/-- Fourier averaging in the source coordinate isolates any residue summand, without an
+eigenspace condition on the competing quotient germs. -/
+private theorem fourier_sum_rotated_residue_terms {ξ : ℂ} {m : ℕ} [NeZero m]
+    (hξ : IsPrimitiveRoot ξ m) (G : ZMod m → ℂ → V) (a : ZMod m) (z : ℂ) :
+    (m : ℂ)⁻¹ • ∑ j ∈ Finset.range m, ξ⁻¹ ^ (a.val * j) •
+      ∑ b : ZMod m, (ξ ^ j * z) ^ b.val • G b ((ξ ^ j * z) ^ m) =
+        z ^ a.val • G a (z ^ m) := by
+  let w (b : ZMod m) := z ^ b.val • G b (z ^ m)
+  let L (b : ZMod m) : V →L[ℂ] V := ξ ^ b.val • ContinuousLinearMap.id ℂ V
+  have hpow (j : ℕ) : (ξ ^ j * z) ^ m = z ^ m := by
+    rw [mul_pow, ← pow_mul, mul_comm j m, pow_mul, hξ.pow_eq_one, one_pow, one_mul]
+  have hterm (j : ℕ) (b : ZMod m) :
+      (ξ ^ j * z) ^ b.val • G b ((ξ ^ j * z) ^ m) = (ξ ^ b.val) ^ j • w b := by
+    rw [hpow, mul_pow, mul_smul]
+    dsimp [w]; rw [← pow_mul, mul_comm j b.val, pow_mul]
+  have hproject (b : ZMod m) :
+      (m : ℂ)⁻¹ • ∑ j ∈ Finset.range m,
+        ξ⁻¹ ^ (a.val * j) • ((ξ ^ b.val) ^ j • w b) =
+          spectralProjection (L b) ξ m a.val (w b) := by
+    rw [spectralProjection, smul_apply]
+    simp only [FunLike.coe_sum, Finset.sum_apply, smul_apply]
+    congr 1; apply Finset.sum_congr rfl; intro j _
+    rw [continuousLinearMap_pow_apply_of_apply_eq_smul
+      (show L b (w b) = ξ ^ b.val • w b by simp [L]) j]
+  have hisolate (b : ZMod m) : spectralProjection (L b) ξ m a.val (w b) =
+      if b = a then w a else 0 := by
+    by_cases hba : b = a
+    · subst b; rw [ite_eq_left rfl]
+      exact spectralProjection_apply_of_eigen (NeZero.pos m) (hξ.ne_zero (NeZero.ne m))
+        (by simp [L])
+    · rw [ite_eq_right hba]
+      exact spectralProjection_apply_of_eigen_of_ne hξ (ZMod.val_lt a) (ZMod.val_lt b)
+        (fun h ↦ hba ((ZMod.val_injective m) h.symm)) (by simp [L])
+  simp_rw [hterm, Finset.smul_sum]
+  rw [Finset.sum_comm]
+  calc
+    _ = ∑ b : ZMod m, spectralProjection (L b) ξ m a.val (w b) := by
+      apply Finset.sum_congr rfl; intro b _; rw [← Finset.smul_sum, hproject]
+    _ = _ := by simp_rw [hisolate]; simp [w]
 /-- Uniqueness of the complete analytic residue decomposition follows from equality of the actual
-functions, rather than from an assumed coefficient decomposition.  The eigenspace projectors first
-isolate each summand after the substitution `w = z ^ m`; analytic uniqueness fills the origin, and
+functions, rather than from an assumed coefficient decomposition.  Source-coordinate Fourier
+averaging isolates each summand after `w = z ^ m`; analytic uniqueness fills the origin, and
 existence of complex `m`th roots descends the equality to the quotient germs themselves. -/
 theorem residueNormalForm_unique_of_eventuallyEq [CompleteSpace V]
-    {A : V →L[ℂ] V} {ξ : ℂ} {m : ℕ} [NeZero m]
+    {ξ : ℂ} {m : ℕ} [NeZero m]
     (hξ : IsPrimitiveRoot ξ m) (v : ℕ → V)
-    (r : ℝ) (hr : 0 < r) (hv : CoefficientRelation A ξ v)
+    (r : ℝ) (hr : 0 < r)
     (hs : Summable fun n : ℕ ↦ r ^ n * ‖v n‖)
     (G : ZMod m → ℂ → V) (hG : ∀ a, AnalyticAt ℂ (G a) 0)
-    (hGeigen : ∀ a, ∀ᶠ w in 𝓝 (0 : ℂ), A (G a w) = ξ ^ a.val • G a w)
     (heq : ∀ᶠ z in 𝓝 (0 : ℂ),
       (∑ a : ZMod m, z ^ a.val • G a (z ^ m)) =
         ∑ a : ZMod m, z ^ a.val • residueQuotientGerm v m a.val (z ^ m)) :
     ∀ a, G a =ᶠ[𝓝 0] residueQuotientGerm v m a.val := by
-  have hm : 0 < m := NeZero.pos m
   intro a
-  have hCanonicalEigen : ∀ b : ZMod m, ∀ᶠ w in 𝓝 (0 : ℂ),
-      A (residueQuotientGerm v m b.val w) =
-        ξ ^ b.val • residueQuotientGerm v m b.val w := fun b ↦
-    residueQuotientGerm_eventually_eigen_of_normalMajorant v r hr hm hξ.pow_eq_one b.val hv hs
-  have hpow : Tendsto (fun z : ℂ ↦ z ^ m) (𝓝 0) (𝓝 0) := by
-    simpa [zero_pow hm.ne'] using
-      (show ContinuousAt (fun z : ℂ ↦ z ^ m) 0 by fun_prop).tendsto
-  have hTerms : ∀ᶠ z in 𝓝 (0 : ℂ),
-      (∀ b : ZMod m, A (z ^ b.val • G b (z ^ m)) =
-        ξ ^ b.val • (z ^ b.val • G b (z ^ m))) ∧
-      (∀ b : ZMod m, A (z ^ b.val • residueQuotientGerm v m b.val (z ^ m)) =
-        ξ ^ b.val • (z ^ b.val • residueQuotientGerm v m b.val (z ^ m))) := by
-    have hleft : ∀ᶠ z in 𝓝 (0 : ℂ), ∀ b : ZMod m,
-        A (z ^ b.val • G b (z ^ m)) = ξ ^ b.val • (z ^ b.val • G b (z ^ m)) := by
-      filter_upwards [Filter.eventually_all.2 fun b ↦ hpow.eventually (hGeigen b)] with z hz b
-      rw [map_smul, hz b, smul_comm]
-    have hright : ∀ᶠ z in 𝓝 (0 : ℂ), ∀ b : ZMod m,
-        A (z ^ b.val • residueQuotientGerm v m b.val (z ^ m)) =
-          ξ ^ b.val • (z ^ b.val • residueQuotientGerm v m b.val (z ^ m)) := by
-      filter_upwards [Filter.eventually_all.2 fun b ↦ hpow.eventually (hCanonicalEigen b)]
-        with z hz b
-      rw [map_smul, hz b, smul_comm]
-    exact hleft.and hright
+  have hrot : ∀ᶠ z in 𝓝 (0 : ℂ), ∀ j : Fin m,
+      (∑ b : ZMod m, (ξ ^ (j : ℕ) * z) ^ b.val • G b ((ξ ^ (j : ℕ) * z) ^ m)) =
+        ∑ b : ZMod m, (ξ ^ (j : ℕ) * z) ^ b.val •
+          residueQuotientGerm v m b.val ((ξ ^ (j : ℕ) * z) ^ m) := by
+    apply Filter.eventually_all.2; intro j
+    have ht : Tendsto (fun z : ℂ ↦ ξ ^ (j : ℕ) * z) (𝓝 0) (𝓝 0) := by
+      simpa using (tendsto_const_nhds.mul (tendsto_id : Tendsto id (𝓝 (0 : ℂ)) (𝓝 0)))
+    exact ht.eventually heq
   have hIsolated : ∀ᶠ z in 𝓝 (0 : ℂ),
       z ^ a.val • G a (z ^ m) =
         z ^ a.val • residueQuotientGerm v m a.val (z ^ m) := by
-    filter_upwards [heq, hTerms] with z hz htz
-    have hp := congrArg (spectralProjection A ξ m a.val) hz
-    rw [spectralProjection_sum_eigen hξ
-        (fun b : ZMod m ↦ z ^ b.val • G b (z ^ m)) htz.1 a,
-      spectralProjection_sum_eigen hξ
-        (fun b : ZMod m ↦ z ^ b.val • residueQuotientGerm v m b.val (z ^ m)) htz.2 a] at hp
-    exact hp
+    filter_upwards [hrot] with z hz
+    rw [← fourier_sum_rotated_residue_terms hξ G a z,
+      ← fourier_sum_rotated_residue_terms hξ
+        (fun b ↦ residueQuotientGerm v m b.val) a z]
+    congr 1
+    apply Finset.sum_congr rfl
+    intro j hj
+    exact congrArg (ξ⁻¹ ^ (a.val * j) • ·) (hz ⟨j, Finset.mem_range.mp hj⟩)
   have hPunctured : ∀ᶠ z in 𝓝[≠] (0 : ℂ),
       G a (z ^ m) = residueQuotientGerm v m a.val (z ^ m) := by
     filter_upwards [hIsolated.filter_mono nhdsWithin_le_nhds,
       self_mem_nhdsWithin] with z hz hzne
     exact smul_right_injective V (pow_ne_zero a.val hzne) hz
   exact eventuallyEq_of_eventuallyEq_comp_pow (hG a)
-    (residueQuotientGerm_analyticAt_of_normalMajorant v r hr hm a.val hs) hPunctured
+    (residueQuotientGerm_analyticAt_of_normalMajorant v r hr (NeZero.pos m) a.val hs) hPunctured
 /-- A genuine local Taylor expansion assembles into the finite residue normal form on a smaller
 positive disk, and all quotient germs are analytic there. -/
 theorem exists_residueNormalForm_of_hasFPowerSeriesOnBall [CompleteSpace V]
