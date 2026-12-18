@@ -31,7 +31,8 @@ submultiplicativity `τ(d e) ≤ τ(d) τ(e)` (`Nat.card_divisors_mul_le`).
 
 The value `(ζ ^ k) n` is the number of ordered factorizations of `n` into `k` factors
 (`ArithmeticFunction.card_finMulAntidiag`). Summing over `n ≤ N` counts the `k`-tuples of positive
-integers with product at most `N` (`ArithmeticFunction.card_piFinset_Icc_filter_prod_le`).
+integers with product at most `N`
+(`ArithmeticFunction.card_piFinset_Icc_filter_prod_le_eq_sum_zeta_pow`).
 
 The prime-power argument is adapted from `d_apply_prime_pow` in
 [Alex Kontorovich, Terence Tao and contributors, *Prime Number Theorem and More*][PNT].
@@ -170,7 +171,7 @@ theorem card_finMulAntidiag (k n : ℕ) : #(Nat.finMulAntidiag k n) = (ζ ^ k) n
 
 /-- The number of `k`-tuples of positive integers with product at most `N` is the sum of
 `(ζ ^ k) n` over `0 < n ≤ N`. -/
-theorem card_piFinset_Icc_filter_prod_le (k N : ℕ) :
+theorem card_piFinset_Icc_filter_prod_le_eq_sum_zeta_pow (k N : ℕ) :
     #{a ∈ Fintype.piFinset fun _ : Fin k ↦ Icc 1 N | ∏ i, a i ≤ N} =
       ∑ n ∈ Ioc 0 N, (ζ ^ k) n := by
   rw [card_eq_sum_card_fiberwise (t := Ioc 0 N) (f := fun a ↦ ∏ i, a i) fun a ha ↦ by

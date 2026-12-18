@@ -192,7 +192,7 @@ theorem card_hyperbolicCross_le (d N : ℕ) :
       ≤ ∑ j ∈ range (d + 1), d.choose j * 2 ^ j * (N * (1 + Real.log N) ^ (d - 1)) := by
         push_cast
         refine sum_le_sum fun j hj ↦ mul_le_mul_of_nonneg_left ?_ (by positivity)
-        rw [ArithmeticFunction.card_piFinset_Icc_filter_prod_le, Nat.cast_sum]
+        rw [ArithmeticFunction.card_piFinset_Icc_filter_prod_le_eq_sum_zeta_pow, Nat.cast_sum]
         have h := ArithmeticFunction.sum_Ioc_zeta_pow_le_mul_one_add_log_pow j hN1
         rw [Nat.floor_natCast] at h
         have hjd : j - 1 ≤ d - 1 := Nat.sub_le_sub_right (Nat.lt_succ_iff.mp (mem_range.mp hj)) 1
