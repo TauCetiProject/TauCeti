@@ -226,11 +226,11 @@ noncomputable def toInvertibleSheafCongr {X : Scheme.{u}} {I J : X.IdealSheafDat
     hI.toInvertibleSheaf ≅ hJ.toInvertibleSheaf := by
   subst e
   exact Iso.refl _
+
 @[simp]
 theorem toInvertibleSheafCongr_refl {X : Scheme.{u}} {I : X.IdealSheafData}
     (hI hI' : I.IsEffectiveCartier) :
-    toInvertibleSheafCongr hI hI' rfl = Iso.refl _ := rfl
-
+    toInvertibleSheafCongr hI hI' rfl = Iso.refl _ := (rfl)
 
 end AlgebraicGeometry.Scheme.IdealSheafData
 
