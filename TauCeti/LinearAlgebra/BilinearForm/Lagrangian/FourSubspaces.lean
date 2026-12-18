@@ -117,10 +117,9 @@ private theorem graph_eq_orthogonal [Fintype ι] [DecidableEq ι] {b : Basis (ι
   · intro i j
     simp only [LinearMap.add_apply, LinearMap.comp_apply, hD]
     simp only [LinearMap.add_apply, map_smul, map_add, he, hf,
-      LinearMap.smul_apply, smul_eq_mul, apply_inl_inl_of_toMatrix_eq_J hb,
-      apply_inr_inr_of_toMatrix_eq_J hb, apply_inl_inr_of_toMatrix_eq_J hb,
-      apply_inr_inl_of_toMatrix_eq_J hb]
-    by_cases hij : i = j <;> simp [hij]
+      LinearMap.smul_apply, smul_eq_mul, apply_inl_eq_neg_coord_of_toMatrix_eq_J hb,
+      apply_inr_eq_coord_of_toMatrix_eq_J hb]
+    by_cases hij : i = j <;> simp [hij, Basis.coord_apply]
 
 /-- **Four Lagrangians in arbitrary characteristic.** A symplectic space admits a
 Lagrangian `L` and a family of Lagrangians `G` indexed by the diagonal entries of an
@@ -159,7 +158,7 @@ theorem IsAlt.exists_four_lagrangians [FiniteDimensional K V] (hB : B.IsAlt)
       exact sub_eq_zero.mp (hef 0 (x - y) (by rw [map_zero, map_sub, h, sub_self])).2
     · rwa [finrank_pi, Fintype.card_fin]
     · intro i j
-      simpa only [hf] using apply_inr_inr_of_toMatrix_eq_J hb i j
+      simp [hf, apply_inr_eq_coord_of_toMatrix_eq_J hb, Basis.coord_apply]
   · exact fun a ↦ graph_eq_orthogonal hb he hf hef (hD a)
   · intro a ha W hW h₁ h₂ h₃ h₄
     have h0 : D 0 = 0 := p.ext fun i ↦ by simp [hD]
@@ -170,8 +169,7 @@ theorem IsAlt.exists_four_lagrangians [FiniteDimensional K V] (hB : B.IsAlt)
     rw [hG1] at h₃
     refine eq_bot_of_le_orthogonal_of_four_ranges hW p hef ?_ (hD a) ha h₂ h₁ h₃ h₄
     intro i
-    simp only [he, hf, apply_inl_inr_of_toMatrix_eq_J hb]
-    simp
+    simp [he, hf, apply_inl_eq_neg_coord_of_toMatrix_eq_J hb, Basis.coord_apply]
 
 end BilinForm
 
