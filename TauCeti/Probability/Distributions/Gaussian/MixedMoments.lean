@@ -5,9 +5,11 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Def
 public import TauCeti.Probability.Distributions.Gaussian.Moments
 public import TauCeti.Probability.Distributions.Gaussian.Multivariate
 import Mathlib.Probability.Distributions.Gaussian.Fernique
+import Mathlib.Probability.Distributions.Gaussian.IsGaussianProcess.Basic
 import TauCeti.MeasureTheory.Function.L1Space.Integrable
 import TauCeti.Probability.Distributions.Gaussian.OrthogonalSplitting
 
@@ -24,6 +26,12 @@ specialized to the multivariate law and to standard Gaussian inner-product obser
 zero, `√(2 / π) ‖x‖` mean absolute value, `‖x‖²` second moment, `3 ‖x‖⁴` fourth moment, and
 finite `Lᵖ` membership). Finite products of affine linear observables are integrable. Polarizing
 the existing scalar fourth-moment formula avoids any invertibility requirement.
+
+For a jointly Gaussian pair of real random variables it gives
+`E[(X - E X)² (Y - E Y)²] = Var X Var Y + 2 cov(X, Y)²`, so the centred squares have covariance
+`2 cov(X, Y)²`; for a real Gaussian process, the variance of a finite sum of centred squares is
+`2 ∑_{i, j} cov(X i, X j)²`. These compute the variance of quadratic statistics such as the
+quadratic variation of a Gaussian process.
 
 ## References
 
@@ -236,3 +244,78 @@ theorem integral_mul_mul_mul_sub_multivariateGaussian
     _ = _ := TauCeti.Probability.integral_mul_mul_mul_sub_multivariateGaussian m hS i j k l
 
 end ProbabilityTheory.HasLaw
+
+namespace ProbabilityTheory.HasGaussianLaw
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X Y : Ω → ℝ}
+
+/-- The centred fourth mixed moment of a jointly Gaussian pair of real random variables:
+`E[(X - E X)² (Y - E Y)²] = Var X Var Y + 2 cov(X, Y)²`. Joint Gaussianity is required, and the
+law may be degenerate. -/
+theorem integral_sub_sq_mul_sub_sq (hXY : HasGaussianLaw (fun ω ↦ (X ω, Y ω)) P) :
+    ∫ ω, (X ω - P[X]) ^ 2 * (Y ω - P[Y]) ^ 2 ∂P =
+      Var[X; P] * Var[Y; P] + 2 * cov[X, Y; P] ^ 2 := by
+  have := hXY.isGaussian_map
+  have hm : AEMeasurable (fun ω ↦ (X ω, Y ω)) P := hXY.aemeasurable
+  have h := IsGaussian.integral_mul_mul_mul_sub_dual (P.map fun ω ↦ (X ω, Y ω))
+    (.fst ℝ ℝ ℝ) (.fst ℝ ℝ ℝ) (.snd ℝ ℝ ℝ) (.snd ℝ ℝ ℝ)
+  have hmean : (P.map fun ω ↦ (X ω, Y ω))[id] = (P[X], P[Y]) := by
+    rw [integral_map hm aestronglyMeasurable_id]
+    exact integral_pair hXY.fst.integrable hXY.snd.integrable
+  have hcov (L₁ L₂ : StrongDual ℝ (ℝ × ℝ)) :
+      covarianceBilinDual (P.map fun ω ↦ (X ω, Y ω)) L₁ L₂ =
+        cov[fun ω ↦ L₁ (X ω, Y ω), fun ω ↦ L₂ (X ω, Y ω); P] := by
+    rw [covarianceBilinDual_eq_covariance IsGaussian.memLp_two_id]
+    exact covariance_map_fun (by fun_prop) (by fun_prop) hm
+  simp only [hmean, hcov] at h
+  rw [integral_map hm (by fun_prop)] at h
+  simp only [ContinuousLinearMap.coe_fst', ContinuousLinearMap.coe_snd', map_sub] at h
+  rw [← covariance_self hXY.fst.aemeasurable, ← covariance_self hXY.snd.aemeasurable]
+  convert h using 1
+  · congr 1 with ω
+    ring
+  · ring
+
+/-- The centred square of a real Gaussian random variable is square integrable. -/
+theorem memLp_sub_integral_sq {X : Ω → ℝ} (hX : HasGaussianLaw X P) :
+    MemLp (fun ω ↦ (X ω - P[X]) ^ 2) 2 P := by
+  have := hX.isProbabilityMeasure
+  have h4 : MemLp (fun ω ↦ X ω - P[X]) (4 : ℕ) P :=
+    (hX.memLp (p := 4) (by simp)).sub (memLp_const _)
+  refine (memLp_two_iff_integrable_sq (h4.aestronglyMeasurable.pow 2)).2 ?_
+  refine (h4.integrable_norm_pow (by simp)).congr (ae_of_all _ fun ω ↦ ?_)
+  simp only [Real.norm_eq_abs, Pi.pow_apply]
+  rw [← pow_mul]
+  exact Even.pow_abs (by decide) _
+
+/-- The covariance of the centred squares of a jointly Gaussian pair of real random variables is
+twice the squared covariance: `cov((X - E X)², (Y - E Y)²) = 2 cov(X, Y)²`. -/
+theorem covariance_sub_sq_sub_sq (hXY : HasGaussianLaw (fun ω ↦ (X ω, Y ω)) P) :
+    cov[fun ω ↦ (X ω - P[X]) ^ 2, fun ω ↦ (Y ω - P[Y]) ^ 2; P] = 2 * cov[X, Y; P] ^ 2 := by
+  have := hXY.isProbabilityMeasure
+  rw [covariance_eq_sub hXY.fst.memLp_sub_integral_sq hXY.snd.memLp_sub_integral_sq, Pi.mul_def,
+    integral_sub_sq_mul_sub_sq hXY, ← variance_eq_integral hXY.fst.aemeasurable,
+    ← variance_eq_integral hXY.snd.aemeasurable]
+  ring
+
+end ProbabilityTheory.HasGaussianLaw
+
+namespace ProbabilityTheory.IsGaussianProcess
+
+variable {Ω ι : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : ι → Ω → ℝ}
+
+/-- For a real Gaussian process, the variance of a finite sum of centred squares is twice the sum
+of the squared covariances: `Var(∑_{i ∈ s} (X i - E X i)²) = 2 ∑_{i, j ∈ s} cov(X i, X j)²`. -/
+theorem variance_sum_sub_sq (hX : IsGaussianProcess X P) (s : Finset ι) :
+    Var[fun ω ↦ ∑ i ∈ s, (X i ω - P[X i]) ^ 2; P] =
+      2 * ∑ i ∈ s, ∑ j ∈ s, cov[X i, X j; P] ^ 2 := by
+  cases isEmpty_or_nonempty ι
+  · simp [Finset.eq_empty_of_isEmpty s, ← Pi.zero_def, variance_zero]
+  have := hX.isProbabilityMeasure
+  rw [variance_fun_sum' fun i _ ↦ (hX.hasGaussianLaw_eval i).memLp_sub_integral_sq,
+    Finset.mul_sum]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [Finset.mul_sum]
+  exact Finset.sum_congr rfl fun j _ ↦ hX.hasGaussianLaw_prodMk.covariance_sub_sq_sub_sq
+
+end ProbabilityTheory.IsGaussianProcess
