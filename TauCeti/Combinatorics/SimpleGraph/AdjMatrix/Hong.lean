@@ -175,6 +175,7 @@ private theorem largestEigenvalue_sq_eq_of_eq_top [Nonempty V] (h : G = ⊤) :
     G.largestEigenvalue ^ 2 = 2 * #G.edgeFinset - Fintype.card V + 1 := by
   subst h
   have hm : #(⊤ : SimpleGraph V).edgeFinset = (Fintype.card V).choose 2 := by
+    -- `convert` reconciles the `DecidableRel (⊤).Adj` instance left by `subst h`.
     convert card_edgeFinset_top_eq_card_choose_two (V := V)
   rw [largestEigenvalue_top, hm, Nat.cast_choose_two]
   ring
@@ -207,6 +208,10 @@ private theorem largestEigenvalue_sq_eq_of_iso [Nontrivial V]
   rw [hθ]
   linarith
 
+private theorem card_eq_card_fin_sub_one_add_one (V : Type*) [Fintype V] [Nonempty V] :
+    Fintype.card V = Fintype.card (Fin (Fintype.card V - 1)) + 1 := by
+  rw [Fintype.card_fin, Nat.sub_add_cancel Fintype.card_pos]
+
 /-- A connected graph with `n` vertices and `m` edges has `θ₁² = 2m - n + 1` if and only if it is
 the star `starGraph c` centred at some vertex `c`, or the complete graph. -/
 theorem Connected.largestEigenvalue_sq_eq_two_mul_card_edgeFinset_sub_card_add_one_iff
@@ -219,8 +224,7 @@ theorem Connected.largestEigenvalue_sq_eq_two_mul_card_edgeFinset_sub_card_add_o
   · rcases subsingleton_or_nontrivial V with hV | hV
     · exact largestEigenvalue_sq_eq_of_eq_top (Subsingleton.elim _ _)
     · obtain ⟨φ⟩ := (nonempty_iso_completeBipartiteGraph_unit_iff_exists_eq_starGraph
-        (W := Fin (Fintype.card V - 1))
-        (by rw [Fintype.card_fin, Nat.sub_add_cancel Fintype.card_pos])).2 hstar
+        (W := Fin (Fintype.card V - 1)) (card_eq_card_fin_sub_one_add_one V)).2 hstar
       exact largestEigenvalue_sq_eq_of_iso φ
   · exact largestEigenvalue_sq_eq_of_eq_top htop
 
@@ -235,10 +239,10 @@ theorem Connected.largestEigenvalue_le_hong [Nonempty V] (hG : G.Connected) :
   have hb := hG.largestEigenvalue_sq_le_two_mul_card_edgeFinset_sub_card_add_one
   have h0 := G.largestEigenvalue_nonneg
   have hR : (0 : ℝ) ≤ 2 * #G.edgeFinset - Fintype.card V + 1 := (sq_nonneg _).trans hb
+  refine ⟨(Real.le_sqrt h0 hR).2 hb, ?_⟩
   rw [nonempty_iso_completeBipartiteGraph_unit_iff_exists_eq_starGraph
-      (by rw [Fintype.card_fin, Nat.sub_add_cancel Fintype.card_pos]),
-    ← hG.largestEigenvalue_sq_eq_two_mul_card_edgeFinset_sub_card_add_one_iff, eq_comm,
-    Real.sqrt_eq_iff_eq_sq hR h0, eq_comm]
-  exact ⟨(Real.le_sqrt h0 hR).2 hb, Iff.rfl⟩
+      (card_eq_card_fin_sub_one_add_one V),
+    ← hG.largestEigenvalue_sq_eq_two_mul_card_edgeFinset_sub_card_add_one_iff]
+  exact ⟨fun h ↦ by rw [h, Real.sq_sqrt hR], fun h ↦ by rw [← h, Real.sqrt_sq h0]⟩
 
 end SimpleGraph
