@@ -352,7 +352,9 @@ theorem injective_legendreMap_of_fiberHessian_pos
   rintro ⟨x, a⟩ ⟨y, b⟩ h
   obtain rfl : x = y := by simpa using congrArg TotalSpace.proj h
   have hinj := injOn_fderiv_of_fderiv_fderiv_pos (η := fun w : E ↦ L (TotalSpace.mk' E x w))
-    convex_univ fun u _ ↦ hpos (TotalSpace.mk' E x u)
+    convex_univ fun u _ w hw ↦ by
+      have hu := hpos (TotalSpace.mk' E x u) w hw
+      rwa [fiberHessian_def] at hu
   have hsnd := eq_of_heq (TotalSpace.ext_iff.1 h).2
   rw [legendreMap_snd, legendreMap_snd] at hsnd
   obtain rfl : a = b := hinj (mem_univ a) (mem_univ b) hsnd

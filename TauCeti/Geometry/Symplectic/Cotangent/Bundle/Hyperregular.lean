@@ -50,9 +50,10 @@ has an injective Legendre map (`TauCeti.injective_legendreMap_of_fiberHessian_po
 tangent space `FL` is the derivative of a function with positive definite second derivative, which
 is strictly monotone. On a finite-dimensional manifold such a Lagrangian is therefore hyperregular
 exactly when its Legendre map is onto `T*M`
-(`TauCeti.isHyperregularLagrangian_iff_surjective_legendreMap`). These are the hypotheses under
-which the Euler–Lagrange equations and Hamilton's equations for `H = E_L ∘ FL⁻¹` have the same
-solutions (Cannas da Silva, Theorem 20.10).
+(`TauCeti.isHyperregularLagrangian_iff_surjective_legendreMap`). For a smooth such Lagrangian on a
+finite-dimensional boundaryless manifold with onto Legendre map, a `C²` curve solves the
+Euler–Lagrange equations exactly when its Legendre lift solves Hamilton's equations for
+`H = E_L ∘ FL⁻¹` (Cannas da Silva, Theorem 20.10).
 
 Subtracting a potential `V : M → 𝕜` keeps a Lagrangian hyperregular and adds `V` to its
 Hamiltonian. A mechanical Lagrangian `½ g(v, v) - V(x)` with symmetric kinetic form `g` is
@@ -355,9 +356,9 @@ map is onto**, on a finite-dimensional manifold. Such a Lagrangian is always reg
 (`TauCeti.isRegularLagrangian_of_fiberHessian_pos`) with injective Legendre map
 (`TauCeti.injective_legendreMap_of_fiberHessian_pos`), but its Legendre map need not be onto:
 `L(q, v) = e^v` on `ℝ` has fibre Hessian `e^v > 0` and misses the covectors `p ≤ 0`
-(`TauCeti.not_isHyperregularLagrangian_exp_snd`). For a smooth such Lagrangian with onto Legendre
-map, a `C²` curve solves the Euler–Lagrange equations exactly when its Legendre lift is an integral
-curve of the Hamiltonian vector field of `H = E_L ∘ FL⁻¹`
+(`TauCeti.not_isHyperregularLagrangian_exp_snd`). For a smooth such Lagrangian on a boundaryless
+manifold with onto Legendre map, a `C²` curve solves the Euler–Lagrange equations exactly when its
+Legendre lift is an integral curve of the Hamiltonian vector field of `H = E_L ∘ FL⁻¹`
 (`isMIntegralCurve_legendreMap_comp_curveVelocityLift_iff_eulerLagrange` in the namespace
 `TauCeti.IsHyperregularLagrangian`). -/
 theorem isHyperregularLagrangian_iff_surjective_legendreMap [FiniteDimensional ℝ E]
