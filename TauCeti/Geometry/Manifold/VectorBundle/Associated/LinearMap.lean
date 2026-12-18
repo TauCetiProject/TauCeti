@@ -17,7 +17,9 @@ of the models (`TauCeti.AssociatedBundle.continuousLinearMap`) preserves `C^n` f
 associated total spaces (`ContMDiff.associatedBundleContinuousLinearMap`), so it acts on smooth
 sections. For associated vector bundles it is a `C^n` section of the Hom bundle
 (`TauCeti.AssociatedBundle.contMDiff_continuousLinearMap`), for every `n`: in the preferred charts
-it is the constant model map.
+it is the constant model map. In particular multiplication by a fixed scalar of a larger field
+acting linearly on the model, such as multiplication by `i` on a complex associated bundle, is a
+`C^n` endomorphism field (`TauCeti.AssociatedBundle.contMDiff_of_apply_eq_smul`).
 
 These statements compare the existing bundle charts; smoothness of the associated bundles
 themselves is supplied separately by smooth principal transitions and smooth actions.
@@ -60,6 +62,29 @@ theorem contMDiff_continuousLinearMap :
   TauCeti.contMDiff_hom_bundle_of_inCoordinates_eq_const
     (c := fun _ ↦ L) fun _ _ hb _ ↦
       inCoordinates_continuousLinearMap L hL (by simpa only [baseSet_trivializationAt] using hb)
+
+/-- **Multiplication by a scalar is a smooth endomorphism field.** If `G` acts on `F₁` linearly over
+a normed `𝕜`-algebra `𝕜'`, as on a complex representation with `𝕜 = ℝ` and `𝕜' = ℂ`, then a field
+of `𝕜`-linear maps of the associated fibres acting by multiplication by a fixed `c : 𝕜'` is a `C^n`
+section of the Hom bundle: it is the descent of multiplication by `c` on the model. -/
+theorem contMDiff_of_apply_eq_smul {𝕜' : Type*} [NontriviallyNormedField 𝕜'] [NormedAlgebra 𝕜 𝕜']
+    [NormedSpace 𝕜' F₁] [IsScalarTower 𝕜 𝕜' F₁] [SMulCommClass G 𝕜' F₁] (c : 𝕜')
+    {J : ∀ b, AssociatedBundle G P F₁ b →L[𝕜] AssociatedBundle G P F₁ b}
+    (hJ : ∀ b v, J b v = c • v) :
+    ContMDiff IB (IB.prod 𝓘(𝕜, F₁ →L[𝕜] F₁)) n
+      (fun b ↦ TotalSpace.mk' (F₁ →L[𝕜] F₁) b (J b)) := by
+  let L : F₁ →L[𝕜] F₁ := (c • ContinuousLinearMap.id 𝕜' F₁).restrictScalars 𝕜
+  have hL (g : G) (w : F₁) : L (g • w) = g • L w := by
+    simp [L, smul_comm g c w]
+  -- `J` is the descent of `L`: both act by `c` on the classes `[p, w]`.
+  have hJL : J = continuousLinearMap (P := P) L hL := by
+    funext b
+    ext v
+    obtain ⟨p, w, rfl⟩ := exists_mk v
+    rw [hJ, continuousLinearMap_mk, ← mk_smul_scalar]
+    simp [L]
+  rw [hJL]
+  exact contMDiff_continuousLinearMap L hL
 
 end TauCeti.AssociatedBundle
 
