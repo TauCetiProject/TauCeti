@@ -68,7 +68,7 @@ morphism `M ⊠ f` (`TauCeti.TypeDStructure.typeABoxTypeDMapOfHom`) and the morp
 (`TauCeti.TypeDStructure.typeABoxTypeDHomotopy`) from `M ⊠ N` to `M' ⊠ N`. For a bounded type
 `DD` structure and strictly unital morphisms and homotopies, `M ⊠ f` is a homomorphism
 (`TauCeti.TypeDStructure.typeABoxTypeDMapOfHom_mem_morphisms`,
-`TauCeti.TypeDStructure.morphismDifferential_typeABoxTypeDMapOfHom`),
+`TauCeti.TypeDStructure.morphismDifferential_typeABoxTypeDMapOfHom_eq_zero`),
 `M ⊠ id = id` (`TauCeti.TypeDStructure.typeABoxTypeDMapOfHom_id`),
 `(M ⊠ f) * (M' ⊠ g) = M ⊠ (g ∘ f)`
 (`TauCeti.TypeDStructure.typeABoxTypeDMapOfHom_mul_typeABoxTypeDMapOfHom`), and a homotopy `H`
@@ -95,7 +95,7 @@ type `DD` structure, for a bounded module, is in
 * `TauCeti.TypeDStructure.typeABoxMapOfHom_lTensor_typeABoxMapOfHom_lTensor_add_of_act_eq_zero`:
   `T_{B ⊗ g} ∘ T_{B ⊗ f}` is homotopic to the identity of `B ⊗ (M ⊠ N)` when `g ∘ f` is homotopic
   to the identity of `M`.
-* `TauCeti.TypeDStructure.morphismDifferential_typeABoxTypeDMapOfHom`: `∂(M ⊠ f) = 0`.
+* `TauCeti.TypeDStructure.morphismDifferential_typeABoxTypeDMapOfHom_eq_zero`: `∂(M ⊠ f) = 0`.
 * `TauCeti.TypeDStructure.typeABoxTypeDMapOfHom_mul_typeABoxTypeDMapOfHom`,
   `TauCeti.TypeDStructure.typeABoxTypeDMapOfHom_id` and
   `TauCeti.TypeDStructure.typeABoxTypeDMapOfHom_add`: functoriality and additivity of `M ⊠ N` in
@@ -280,7 +280,7 @@ of `e'_{x'}` in the entry at `y'` of `T_{B ⊗ f}` applied to the row vector `ι
 convention when these sums are not finite. For a bounded type `DD` structure and a strictly
 unital morphism, `M ⊠ f` is a homomorphism from `M ⊠ N` to `M' ⊠ N`
 (`TauCeti.TypeDStructure.typeABoxTypeDMapOfHom_mem_morphisms`,
-`TauCeti.TypeDStructure.morphismDifferential_typeABoxTypeDMapOfHom`). -/
+`TauCeti.TypeDStructure.morphismDifferential_typeABoxTypeDMapOfHom_eq_zero`). -/
 noncomputable def typeABoxTypeDMapOfHom (f : UngradedAInfinityRightModuleHom Mm Mm') :
     Matrix (N.boxGenerators σ) (N.boxGenerators σ') B :=
   boxRowMatrix N N σ bM σ' bM' (N.typeABoxMapOfHom (f.lTensor hB))
@@ -378,8 +378,8 @@ theorem toBoxRow_continuationMap_typeABoxTypeDMapOfHom {f : UngradedAInfinityRig
 include hN in
 /-- **`M ⊠ f` is a homomorphism**, `∂(M ⊠ f) = 0`, for a bounded type `DD` structure and a
 strictly unital morphism `f`: the map `T_{B ⊗ f}` commutes with the box tensor differentials. -/
-theorem morphismDifferential_typeABoxTypeDMapOfHom {f : UngradedAInfinityRightModuleHom Mm Mm'}
-    (hf : f.IsStrictlyUnital ιA) :
+theorem morphismDifferential_typeABoxTypeDMapOfHom_eq_zero
+    {f : UngradedAInfinityRightModuleHom Mm Mm'} (hf : f.IsStrictlyUnital ιA) :
     morphismDifferential (N.typeABoxTypeD hB hMm hbd hιA hidemB hιB hbM)
         (N.typeABoxTypeD hB hMm' hbd' hιA hidemB hιB hbM')
         (typeABoxTypeDMapOfHom hB N σ bM σ' bM' f) = 0 := by
