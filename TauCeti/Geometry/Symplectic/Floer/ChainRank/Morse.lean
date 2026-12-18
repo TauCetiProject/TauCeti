@@ -96,24 +96,14 @@ variable {S : Type*} [AddCommGroup S] {ω : S →+ ℝ} {c : S →+ ℤ}
   [Fintype (criticalPoints 𝓘(ℝ, E) f)] [DecidableEq (criticalPoints 𝓘(ℝ, E) f)]
   {ι₁ : Type v} [Fintype ι₁] [DecidableEq ι₁] {e₁ : ι₁ → ℤ} (d : ℤ)
 
-/-- The degrees `d - j` of the Morse homology in the degrees `j ≤ dim M` are the degrees of
-`[d - dim M, d]`. -/
-private def degreeEquiv (N : ℕ) {A : Type*} [DecidableEq A] (π : ℤ → A) (r : A) :
-    ({a ∈ Finset.Icc (d - N) d | π a = r} : Finset ℤ) ≃
-      ({j ∈ Finset.range (N + 1) | π (d - j) = r} : Finset ℕ) where
-  toFun a := ⟨(d - a).toNat, by
-    obtain ⟨ha, hr⟩ := Finset.mem_filter.1 a.property
-    obtain ⟨ha₁, ha₂⟩ := Finset.mem_Icc.1 ha
-    refine Finset.mem_filter.2 ⟨Finset.mem_range.2 (by omega), ?_⟩
-    rwa [show d - ((d - a).toNat : ℤ) = a by omega]⟩
-  invFun j := ⟨d - j, by
-    obtain ⟨hj, hr⟩ := Finset.mem_filter.1 j.property
-    have := Finset.mem_range.1 hj
-    exact Finset.mem_filter.2 ⟨Finset.mem_Icc.2 ⟨by omega, by omega⟩, hr⟩⟩
-  left_inv a := by
-    obtain ⟨-, ha₂⟩ := Finset.mem_Icc.1 (Finset.mem_filter.1 a.property).1
-    exact Subtype.ext (by dsimp only; omega)
-  right_inv j := Subtype.ext (by dsimp only; omega)
+omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ((⊤ : ℕ∞) : WithTop ℕ∞) M] [CompactSpace M]
+  [T2Space M] [Fintype (criticalPoints 𝓘(ℝ, E) f)] [DecidableEq (criticalPoints 𝓘(ℝ, E) f)] in
+/-- The degrees `d - ind` of the critical points lie in `[d - dim M, d]`. -/
+private theorem degree_mem_Icc (p : criticalPoints 𝓘(ℝ, E) f) :
+    d - Module.finrank ℝ E ≤ d - manifoldMorseIndex 𝓘(ℝ, E) f p ∧
+      d - (manifoldMorseIndex 𝓘(ℝ, E) f p : ℤ) ≤ d := by
+  have := manifoldMorseIndex_le_finrank (I := 𝓘(ℝ, E)) (f := f) (x := (p : M))
+  omega
 
 section Field
 
@@ -177,8 +167,7 @@ theorem sum_finrank_homology_signedMorseComplex_le_card_of_ker_le (hker : c.ker 
   rw [← map_signedMorseMatrix (algebraMap 𝕜 (NovikovSeries 𝕜 G ωG))] at hΦD hΨD hΦΨ
   exact sum_finrank_homology_le_card_of_ker_le q hq (signedMorseMatrix_degree d)
     (h.signedMorseMatrix_mul_self 𝔬 hf 𝕜) hker hD hΦ hΨ hK hK' hDD hΦD hΨD hΦΨ hΨΦ _ _
-    (fun p ↦ by have := manifoldMorseIndex_le_finrank (I := 𝓘(ℝ, E)) (f := f) (x := p); omega)
-    (fun p ↦ by omega)
+    (fun p ↦ (degree_mem_Icc d p).1) (fun p ↦ (degree_mem_Icc d p).2)
 
 end Field
 
@@ -203,15 +192,6 @@ variable {R : Type u} [CommRing R] {n : ℕ} (hn : ∀ γ, (n : ℤ) ∣ degree 
   (hΦΨ : Φ * Ψ - 1 = hX.signedMorseMatrix 𝔬 _ * K + K * hX.signedMorseMatrix 𝔬 _)
   (hΨΦ : Ψ * Φ - 1 = D * K' + K' * D)
 
-omit [FiniteDimensional ℝ E] [IsManifold 𝓘(ℝ, E) ((⊤ : ℕ∞) : WithTop ℕ∞) M] [CompactSpace M]
-  [T2Space M] [Fintype (criticalPoints 𝓘(ℝ, E) f)] [DecidableEq (criticalPoints 𝓘(ℝ, E) f)] in
-/-- The degrees `d - ind` of the critical points lie in `[d - dim M, d]`. -/
-private theorem degree_mem_Icc (p : criticalPoints 𝓘(ℝ, E) f) :
-    d - Module.finrank ℝ E ≤ d - manifoldMorseIndex 𝓘(ℝ, E) f p ∧
-      d - (manifoldMorseIndex 𝓘(ℝ, E) f p : ℤ) ≤ d := by
-  have := manifoldMorseIndex_le_finrank (I := 𝓘(ℝ, E)) (f := f) (x := (p : M))
-  omega
-
 include h hf hΦ hΨ hK hK' hΦD hΨD hΦΨ hΨΦ in
 /-- **The cyclic PSS isomorphism with Morse homology.** On a target with `ker c₁ ≤ ker ω`, let the
 class-indexed counts `D`, `Φ`, `Ψ`, `K` and `K'` satisfy the index conditions and the identities of
@@ -230,7 +210,8 @@ def homologyCyclicFloerComplexIsoSignedMorseHomology (r : ZMod n) :
       (h.signedMorseMatrix_mul_self 𝔬 hf R) hD hΦ hΨ hK hK' hDD hΦD hΨD hΦΨ hΨΦ
       (d - Module.finrank ℝ E) d (fun p ↦ (degree_mem_Icc d p).1)
       (fun p ↦ (degree_mem_Icc d p).2) r ≪≫
-    (biproduct.whiskerEquiv (degreeEquiv d _ _ r).symm fun j ↦
+    (biproduct.whiskerEquiv
+      (Finset.filterIccSubEquivFilterRange d _ fun a ↦ (a : ZMod n) = r).symm fun j ↦
       h.gradedMatrixHomologyIsoSignedMorseHomology 𝔬 hf d j).symm
 
 variable {F₁ : (Σ _ : ι₁, PeriodGroup ω c) → ℝ}
@@ -264,7 +245,8 @@ def homologyNovikovFloerComplexIsoSignedMorseHomology (r : ZMod n) :
       (h.signedMorseMatrix_mul_self 𝔬 hf R) hD hΦ hΨ hK hK' hDD hΦD hΨD hΦΨ hΨΦ hF₁
       (d - Module.finrank ℝ E) d (fun p ↦ (degree_mem_Icc d p).1)
       (fun p ↦ (degree_mem_Icc d p).2) r ≪≫
-    (biproduct.whiskerEquiv (degreeEquiv d _ _ r).symm fun j ↦
+    (biproduct.whiskerEquiv
+      (Finset.filterIccSubEquivFilterRange d _ fun a ↦ (a : ZMod n) = r).symm fun j ↦
       HomologicalComplex.homologyMapIso (gradedMatrixComplexMapSignedMorseMatrixIso h 𝔬 hf d) _ ≪≫
         h.gradedMatrixHomologyIsoSignedMorseHomology 𝔬 hf d j).symm
 

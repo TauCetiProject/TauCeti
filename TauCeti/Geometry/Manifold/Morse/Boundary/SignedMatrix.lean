@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Homology.Embedding.ExtendHomology
 public import TauCeti.Algebra.Homology.ModuleCat.GradedMatrix
+public import TauCeti.Data.Int.IntervalReflection
 public import TauCeti.Geometry.Manifold.Morse.Boundary.SignedChainComplex
 
 /-!
@@ -94,11 +95,8 @@ theorem map_signedMorseMatrix {R' : Type*} [Ring R'] (φ : R →+* R') :
 /-- A nonzero entry of the signed Morse matrix joins critical points of consecutive index. -/
 theorem morseIndex_eq_add_one_of_signedMorseMatrix_ne_zero {p q : criticalPoints 𝓘(ℝ, E) f}
     (hpq : hX.signedMorseMatrix 𝔬 R p q ≠ 0) :
-    manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1 := by
-  by_contra h
-  rw [signedMorseMatrix_apply, signedMorseBoundaryCoeff_eq_zero_of_morseIndex_ne_add_one h,
-    Int.cast_zero] at hpq
-  exact hpq rfl
+    manifoldMorseIndex 𝓘(ℝ, E) f p = manifoldMorseIndex 𝓘(ℝ, E) f q + 1 :=
+  hX.morseIndex_eq_add_one_of_signedMorseBoundaryCoeff_ne_zero (𝔬 := 𝔬) fun h0 ↦ hpq (by simp [h0])
 
 /-- The signed Morse matrix raises the cochain degree `c - ind` by one. -/
 theorem signedMorseMatrix_degree (c : ℤ) (p q : criticalPoints 𝓘(ℝ, E) f)
@@ -189,20 +187,19 @@ theorem sum_finrank_homology_gradedMatrixComplex_signedMorseMatrix :
           (h.signedMorseMatrix_mul_self 𝔬 hf R)).homology a) =
       ∑ j ∈ Finset.range (Module.finrank ℝ E + 1),
         Module.finrank R ((h.signedMorseComplex 𝔬 hf R).homology j) := by
-  refine Finset.sum_nbij' (fun a ↦ (c - a).toNat) (fun j ↦ c - j) (fun a ha ↦ ?_)
-    (fun j hj ↦ ?_) (fun a ha ↦ ?_) (fun j _ ↦ by simp) fun a ha ↦ ?_
-  · simp only [Finset.mem_Icc] at ha
-    simp only [Finset.mem_range]
-    omega
-  · simp only [Finset.mem_range] at hj
-    simp only [Finset.mem_Icc]
-    omega
-  · simp only [Finset.mem_Icc] at ha
-    omega
-  · simp only [Finset.mem_Icc] at ha
-    have hca : c - ((c - a).toNat : ℕ) = a := by omega
-    rw [← (h.gradedMatrixHomologyIsoSignedMorseHomology 𝔬 hf c
-      (c - a).toNat).toLinearEquiv.finrank_eq, hca]
+  -- Reindex along the reflection `a ↦ (c - a).toNat` of `[c - dim M, c]` onto `[0, dim M]`.
+  have reflect (F : ℤ → ℕ) (G : ℕ → ℕ) (hFG : ∀ a : ℤ, a ≤ c → F a = G (c - a).toNat) :
+      ∑ a ∈ Finset.Icc (c - Module.finrank ℝ E) c, F a =
+        ∑ j ∈ Finset.range (Module.finrank ℝ E + 1), G j := by
+    have hsum := Fintype.sum_equiv
+      (Finset.filterIccSubEquivFilterRange c (Module.finrank ℝ E) fun _ ↦ True) (fun a ↦ F a)
+      (fun j ↦ G j) fun a ↦ by
+        rw [Finset.coe_filterIccSubEquivFilterRange_apply]
+        exact hFG a (Finset.mem_Icc.1 (Finset.mem_filter.1 a.property).1).2
+    rwa [Finset.sum_coe_sort, Finset.sum_coe_sort, Finset.filter_true, Finset.filter_true] at hsum
+  refine reflect _ _ fun a ha ↦ ?_
+  rw [← (h.gradedMatrixHomologyIsoSignedMorseHomology 𝔬 hf c
+    (c - a).toNat).toLinearEquiv.finrank_eq, show c - ((c - a).toNat : ℕ) = a by omega]
 
 end Complex
 
