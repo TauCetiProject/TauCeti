@@ -118,7 +118,8 @@ theorem pfaffian_eq_pfaffian_smul_topVector [Module.Free R M] [Module.Finite R M
     (b : Module.Basis ι R M) (ω : ⋀[R]^2 M) :
     b.exteriorPowerFinrankEquiv (pfaffian ω) = b.pfaffian ω := by
   nontriviality R
-  rw [pfaffian_eq_pfaffian_smul_topVector b ω, map_smul, b.exteriorPowerFinrankEquiv_apply_topVector,
+  rw [pfaffian_eq_pfaffian_smul_topVector b ω, map_smul,
+    b.exteriorPowerFinrankEquiv_apply_topVector,
     smul_eq_mul, mul_one]
 
 /-- The Pfaffian of an exterior two-form vanishes in odd rank. -/
@@ -134,7 +135,8 @@ theorem pfaffian_eq_zero_of_odd_finrank [Module.Free R M] [Module.Finite R M]
     pfaffian (c • ω) = c ^ (Module.finrank R M / 2) • pfaffian ω := by
   nontriviality R
   let b := Module.finBasis R M
-  rw [pfaffian_eq_pfaffian_smul_topVector b (c • ω), pfaffian_eq_pfaffian_smul_topVector b ω, b.pfaffian_smul,
+  rw [pfaffian_eq_pfaffian_smul_topVector b (c • ω), pfaffian_eq_pfaffian_smul_topVector b ω,
+    b.pfaffian_smul,
     Fintype.card_fin, smul_smul]
 
 /-- The Pfaffian is natural under linear maps between finite free modules of equal rank. -/
@@ -146,7 +148,8 @@ theorem pfaffian_map_eq_map_pfaffian {N : Type*} [AddCommGroup N] [Module R N]
   nontriviality R
   let b := Module.finBasis R M
   let c := Module.finBasisOfFinrankEq R N h.symm
-  rw [pfaffian_eq_pfaffian_smul_topVector c _, pfaffian_eq_pfaffian_smul_topVector b ω, b.pfaffian_map c f, map_smul,
+  rw [pfaffian_eq_pfaffian_smul_topVector c _, pfaffian_eq_pfaffian_smul_topVector b ω,
+    b.pfaffian_map c f, map_smul,
     map_smul, mul_comm ((LinearMap.toMatrix b c f).det), mul_smul]
   apply congrArg (b.pfaffian ω • ·)
   have hb : b.topVector = ιMulti R (Module.finrank R M) b := by
