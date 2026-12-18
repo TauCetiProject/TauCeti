@@ -76,11 +76,11 @@ different solution set; here the coordinates are `x₀, x₁` and `∂₁` diffe
 energy form `B` is not symmetric on `H¹₀(Ω)` for nonempty bounded `Ω`
 (`TauCeti.PDE.exists_energyFormH1_one_add_coord_smul_skew_ne`). Its antisymmetric part is twice
 the drift: `B(u, v) - B(v, u) = -2 ∫_Ω u ∂₁v` for all `u, v ∈ H¹₀(Ω)`
-(`TauCeti.PDE.energyFormH1_one_add_coord_smul_skew_sub_energyFormH1_eq_neg_two_mul_integral`).
+(`TauCeti.PDE.energyFormH1_one_add_coord_smul_skew_sub_energyFormH1_eq_neg_two_mul_setIntegral`).
 On a test function `ψ` and its derivative `∂₁ψ` the two orders differ by `2 ∫_Ω (∂₁ψ)²`
 (`TauCeti.PDE.energyFormH1_one_add_coord_smul_skew_sub_energyFormH1_eq`), and on `ψ` and `x₁ ψ`
-by `-∫_Ω ψ²`
-(`TauCeti.PDE.energyFormH1_one_add_coord_smul_skew_sub_energyFormH1_smulLeftCLM_eq_neg_integral`).
+by `-∫_Ω ψ²` (in `TauCeti`,
+`PDE.energyFormH1_one_add_coord_smul_skew_sub_energyFormH1_smulLeftCLM_eq_neg_setIntegral`).
 The solution sets differ too: a function `u ∈ H¹(Ω)` represented by `exp x₁` solves
 `div ((1 + x₀ J) ∇u) = 0`, that is `Δu - ∂₁u = 0`, weakly
 (`TauCeti.PDE.energyFormH1_one_add_coord_smul_skew_eq_zero_of_value_ae_eq_exp`), but not `Δu = 0`
@@ -145,10 +145,10 @@ All in the `TauCeti.PDE` namespace, except
   witnesses `1 + k J` and `1 + x₀ J`.
 * `exists_energyFormH1_one_add_coord_smul_skew_ne`: the energy form of `1 + x₀ J` is not
   symmetric.
-* `energyFormH1_one_add_coord_smul_skew_sub_energyFormH1_eq_neg_two_mul_integral`: its
+* `energyFormH1_one_add_coord_smul_skew_sub_energyFormH1_eq_neg_two_mul_setIntegral`: its
   antisymmetric part on `H¹₀(Ω)` is `-2 ∫_Ω u ∂₁v`, with the witnesses
   `energyFormH1_one_add_coord_smul_skew_sub_energyFormH1_eq` for `(ψ, ∂₁ψ)` and
-  `energyFormH1_one_add_coord_smul_skew_sub_energyFormH1_smulLeftCLM_eq_neg_integral` for
+  `energyFormH1_one_add_coord_smul_skew_sub_energyFormH1_smulLeftCLM_eq_neg_setIntegral` for
   `(ψ, x₁ ψ)`.
 * `energyFormH1_one_add_coord_smul_skew_eq_zero_of_value_ae_eq_exp`,
   `exists_energyFormH1_one_zero_zero_ne_zero_of_value_ae_eq_exp` and
@@ -842,7 +842,7 @@ plane, for `u, v ∈ H¹₀(Ω)`, the energy form `B` of the variable coefficien
 
 So `B` is symmetric only up to twice the drift `∂₁` of its operator `-Δu + ∂₁u`
 (`TauCeti.PDE.energyFormH1_one_add_coord_smul_skew`), although `ξ · (1 + x₀ J) ξ = ‖ξ‖²`. -/
-theorem energyFormH1_one_add_coord_smul_skew_sub_energyFormH1_eq_neg_two_mul_integral
+theorem energyFormH1_one_add_coord_smul_skew_sub_energyFormH1_eq_neg_two_mul_setIntegral
     (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin 2)))) (u v : W1p0 mu Ω 2) :
     energyFormH1 (fun x ↦ 1 + x 0 • !![0, -1; 1, 0]) 0 0 (u : W1p mu Ω 2) (v : W1p mu Ω 2) -
         energyFormH1 (fun x ↦ 1 + x 0 • !![0, -1; 1, 0]) 0 0 (v : W1p mu Ω 2) (u : W1p mu Ω 2) =
@@ -880,7 +880,7 @@ theorem energyFormH1_one_add_coord_smul_skew_sub_energyFormH1_eq
 open set of the plane, for a test function `ψ` and the test function `x₁ ψ`, the energy form `B`
 of the variable coefficient `1 + x₀ J` satisfies `B(ψ, x₁ ψ) - B(x₁ ψ, ψ) = -∫_Ω ψ²`, which is
 negative for `ψ ≠ 0` (`TestFunction.setIntegral_norm_sq_pos`). -/
-theorem energyFormH1_one_add_coord_smul_skew_sub_energyFormH1_smulLeftCLM_eq_neg_integral
+theorem energyFormH1_one_add_coord_smul_skew_sub_energyFormH1_smulLeftCLM_eq_neg_setIntegral
     (hΩ : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ (Fin 2)))) (ψ : 𝓓(Ω, ℝ)) :
     energyFormH1 (fun x ↦ 1 + x 0 • !![0, -1; 1, 0]) 0 0 (W1p.ofTestFunctionₗ mu Ω 2 ψ)
         (W1p.ofTestFunctionₗ mu Ω 2
@@ -897,17 +897,11 @@ theorem energyFormH1_one_add_coord_smul_skew_sub_energyFormH1_smulLeftCLM_eq_neg
   have hφ (x : EuclideanSpace ℝ (Fin 2)) : φ x = x 1 * ψ x := by
     simp [φ, smulLeftCLM_apply_apply hx]
   -- The product rule `∂₁(x₁ ψ) = ψ + x₁ ∂₁ψ`.
-  have hdφ (x : EuclideanSpace ℝ (Fin 2)) : (∂_{e} φ) x = ψ x + x 1 * (∂_{e} ψ) x := by
-    have hcoe : (φ : EuclideanSpace ℝ (Fin 2) → ℝ) =
-        (fun y : EuclideanSpace ℝ (Fin 2) ↦ y 1) * ⇑ψ := funext hφ
+  have hdφ (x : EuclideanSpace ℝ (Fin 2)) : (∂_{e} φ) x = x 1 * (∂_{e} ψ) x + ψ x := by
     have hd : fderiv ℝ (fun y : EuclideanSpace ℝ (Fin 2) ↦ y 1) x =
         EuclideanSpace.proj (𝕜 := ℝ) (1 : Fin 2) :=
       (EuclideanSpace.proj (𝕜 := ℝ) (1 : Fin 2)).hasFDerivAt.fderiv
-    rw [lineDerivOp_apply_eq_fderiv, lineDerivOp_apply_eq_fderiv, hcoe,
-      fderiv_mul (hx.differentiable (by simp)).differentiableAt
-        (ψ.contDiff.differentiable (by simp)).differentiableAt, hd]
-    simp [e]
-    ring
+    simp [φ, e, lineDerivOp_smulLeftCLM_apply hx, hd]
   have hint (f g : 𝓓(Ω, ℝ)) : Integrable (fun x ↦ f x * g x) (mu.restrict Ω) :=
     ((f.continuous.mul g.continuous).integrable_of_hasCompactSupport
       g.hasCompactSupport.mul_left).restrict
