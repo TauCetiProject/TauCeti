@@ -9,15 +9,15 @@ public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 public import Mathlib.RingTheory.IntegralClosure.IntegrallyClosed
 public import Mathlib.RingTheory.Localization.FractionRing
 public import TauCeti.RingTheory.Flat.NonZeroDivisors
+import TauCeti.RingTheory.Flat.FaithfullyFlat.Algebra
 
 /-!
 # Integral closedness descends along faithfully flat maps
 
 If `A → B` is faithfully flat and `B` is integrally closed, then `A` is integrally closed. A
 nonzerodivisor `b` of `A` stays a nonzerodivisor in `B` by flatness. If `a / b` is integral over
-`A`, its image in the total ring of fractions of `B` is integral over `B`, hence `a ∈ bB`;
-faithful flatness gives `bB ∩ A = bA` (`Ideal.comap_map_eq_self_of_faithfullyFlat`), so `a ∈ bA`
-and `a / b ∈ A`.
+`A`, its image in the total ring of fractions of `B` is integral over `B`, hence `a ∈ bB`.
+`Module.FaithfullyFlat.algebraMap_dvd_algebraMap_iff` then gives `a ∈ bA` and hence `a / b ∈ A`.
 
 ## Main results
 
@@ -59,17 +59,15 @@ theorem IsIntegrallyClosed.of_faithfullyFlat [IsIntegrallyClosed B] : IsIntegral
       (IsLocalization.mk' (FractionRing A) a b)) :=
     (hx.map (IsScalarTower.toAlgHom A (FractionRing A) (FractionRing B))).tower_top
   obtain ⟨y, hy⟩ := IsIntegrallyClosed.isIntegral_iff.mp hint
-  have hdvd : algebraMap A B a = y * algebraMap A B b := by
+  have hdvd : algebraMap A B (b : A) ∣ algebraMap A B a := by
+    refine ⟨y, ?_⟩
+    rw [mul_comm]
     apply IsFractionRing.injective B (FractionRing B)
     rw [map_mul, hy]
-    have := IsLocalization.map_mk' (S := FractionRing A) (Q := FractionRing B)
-      (g := algebraMap A B) (hy := hreg) a b
-    refine (IsLocalization.mk'_eq_iff_eq_mul.mp this.symm)
-  have hmem : a ∈ ((Ideal.span {(b : A)}).map (algebraMap A B)).comap (algebraMap A B) := by
-    rw [Ideal.mem_comap, Ideal.map_span, Set.image_singleton]
-    exact Ideal.mem_span_singleton'.mpr ⟨y, hdvd.symm⟩
-  rw [Ideal.comap_map_eq_self_of_faithfullyFlat, Ideal.mem_span_singleton'] at hmem
-  obtain ⟨c, rfl⟩ := hmem
-  exact ⟨c, (IsLocalization.mk'_eq_iff_eq_mul.mpr (by simp)).symm⟩
+    exact IsLocalization.mk'_eq_iff_eq_mul.mp
+      (IsLocalization.map_mk' (S := FractionRing A) (Q := FractionRing B)
+        (g := algebraMap A B) (hy := hreg) a b).symm
+  obtain ⟨c, rfl⟩ := Module.FaithfullyFlat.algebraMap_dvd_algebraMap_iff.mp hdvd
+  exact ⟨c, (IsLocalization.mk'_eq_iff_eq_mul.mpr (by simp [mul_comm])).symm⟩
 
 end TauCeti

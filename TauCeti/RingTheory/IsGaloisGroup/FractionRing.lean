@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Flat.FaithfullyFlat.Algebra
 public import Mathlib.RingTheory.IsGaloisGroup.Basic
+import TauCeti.RingTheory.Flat.FaithfullyFlat.Algebra
 
 /-!
 # Galois groups of faithfully flat extensions
@@ -19,7 +20,7 @@ even when the base is not integrally closed.
 
 * The restriction of the group action adapts Thomas Browning's
   `IsGaloisGroup.of_isFractionRing` in `Mathlib/RingTheory/IsGaloisGroup/Basic.lean`.
-* For a similar contraction of a principal ideal, see Taylor Dupuy, Thomas Tucker and
+* The divisibility argument is shared with Taylor Dupuy, Thomas Tucker and
   Zhuoran Wang's `TauCeti.IsIntegrallyClosed.of_faithfullyFlat` in
   `TauCeti/RingTheory/Flat/IntegrallyClosed.lean`.
 -/
@@ -45,15 +46,13 @@ theorem IsGaloisGroup.of_isFractionRing_of_faithfullyFlat (G A B K L : Type*) [G
   · simp only [Algebra.smul_def, algebraMap.coe_smul', map_mul, ← hc, smul_mul', smul_algebraMap]
   · obtain ⟨k, hk⟩ := hG.isInvariant.isInvariant (algebraMap B L x)
       (fun g ↦ by rw [← algebraMap.coe_smul', hx])
-    -- A fixed element belongs to B ∩ K. Contract the denominator's principal ideal to A.
+    -- A fixed element belongs to B ∩ K. Descend divisibility by the denominator.
     obtain ⟨a, b, hb, rfl⟩ := IsFractionRing.div_surjective A k
     have := (algebraMap A K).domain_nontrivial
     have hbK : algebraMap A K b ≠ 0 := IsFractionRing.to_map_ne_zero_of_mem_nonZeroDivisors hb
-    have hab : a ∈ Ideal.span {b} := by
-      rw [← Ideal.comap_map_eq_self_of_faithfullyFlat (B := B) (Ideal.span {b}),
-        Ideal.mem_comap, Ideal.map_span, Set.image_singleton, Ideal.mem_span_singleton']
+    have hab : algebraMap A B b ∣ algebraMap A B a := by
       refine ⟨x, IsFractionRing.injective B L ?_⟩
-      rw [map_mul, ← hc, ← hc, ← hk, ← map_mul, div_mul_cancel₀ _ hbK]
-    obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton'.mp hab
-    rw [map_mul, mul_div_cancel_right₀ _ hbK, hc] at hk
+      rw [map_mul, ← hc, ← hc, ← hk, ← map_mul, mul_div_cancel₀ _ hbK]
+    obtain ⟨c, rfl⟩ := Module.FaithfullyFlat.algebraMap_dvd_algebraMap_iff.mp hab
+    rw [map_mul, mul_div_cancel_left₀ _ hbK, hc] at hk
     exact ⟨c, IsFractionRing.injective B L hk⟩
