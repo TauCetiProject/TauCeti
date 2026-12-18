@@ -150,8 +150,11 @@ def prodUniqueOfModels : (M × N) ≃ₘ^n⟮I.prod J, I⟯ M where
   contMDiff_toFun := contMDiff_fst
   contMDiff_invFun := contMDiff_id.prodMk contMDiff_const
 
-/-- The projection onto the first factor sends `(x, y)` to `x`. -/
+/-- The projection onto the first factor is `Prod.fst`. -/
 @[simp]
+theorem coe_prodUniqueOfModels : ⇑(prodUniqueOfModels I J M N n) = Prod.fst := (rfl)
+
+/-- The projection onto the first factor sends `(x, y)` to `x`. -/
 theorem prodUniqueOfModels_apply (p : M × N) : prodUniqueOfModels I J M N n p = p.1 := (rfl)
 
 /-- The inverse of the projection sends `x` to `(x, default)`. -/
