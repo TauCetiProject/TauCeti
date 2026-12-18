@@ -15,7 +15,11 @@ public noncomputable section
 open Filter Function Set UpperHalfPlane
 open scoped Topology
 namespace TauCeti.UpperHalfPlane
-
+/-- This reconstruction adapts Mathlib's `hasFPowerSeriesOnBall_update` and
+`hasFPowerSeriesOnBall_cuspFunction` from `Mathlib/NumberTheory/ModularForms/QExpansion.lean`:
+it uses the same update at zero and continuity argument, but starts from eventual convergence at
+`atImInfty`. The coefficient-identification step below likewise adapts `qExpansion_coeff_unique`.
+-/
 private theorem hasFPowerSeriesAt_cuspFunction_of_eventually {f : ℍ → ℂ} {c : ℕ → ℂ}
     {h : ℝ} (hh : 0 < h)
     (hf : ∀ᶠ τ : ℍ in atImInfty,

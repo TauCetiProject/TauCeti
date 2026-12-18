@@ -23,6 +23,16 @@ The shifts are allowed to be complex.  Consequently none of the general results 
 finite-order monodromy.  A separate real-shift predicate records the extra conclusion supplied by
 a positive invariant Hermitian form.
 
+The expansion convention follows Knopp–Mason, §2.2, Lemma 2.1, Theorem 2.2, and Lemma 2.3. Their
+general formulas include Jordan-polynomial terms, which semisimplicity removes here. The
+exponential-growth hypothesis used here to obtain finite lower support is an additional assumption.
+
+## References
+
+* Marvin Knopp and Geoffrey Mason, *Logarithmic vector-valued modular forms*,
+  [arXiv:0910.3976v1](https://arxiv.org/abs/0910.3976v1), §2.2, Lemma 2.1 (p. 4),
+  Theorem 2.2 and Lemma 2.3 (p. 5), and equations (12)–(13) (p. 6).
+
 ## Main declarations
 
 * `TauCeti.SemisimpleCuspData`: a finite semisimple monodromy with normalized complex shifts.
