@@ -417,7 +417,8 @@ theorem inverse_map_native_coordinates {U V : C} (g : U ⟶ V) :
     (equivalence P S hS).inverse.map g =
       coordinatesLinearEquiv P S hS.bijective_algebraMap hS.homOrthogonal
         ((equivalence P S hS).inverse.obj U) ((equivalence P S hS).inverse.obj V)
-          ((equivalence P S hS).counitIso.hom.app U ≫ g ≫ (equivalence P S hS).counitIso.inv.app V) := by
+          ((equivalence P S hS).counitIso.hom.app U ≫ g ≫
+            (equivalence P S hS).counitIso.inv.app V) := by
   let := (fullyFaithful P S hS.bijective_algebraMap hS.homOrthogonal).full
   let := (fullyFaithful P S hS.bijective_algebraMap hS.homOrthogonal).faithful
   apply (functor P S).map_injective
@@ -436,7 +437,8 @@ theorem inverse_map_native_entry {U V : C} (g : U ⟶ V) (a : ι)
   rw [inverse_map_native_coordinates]
   simpa only [Category.assoc] using
     coordinatesLinearEquiv_apply_smul_id P S hS.bijective_algebraMap hS.homOrthogonal
-      ((equivalence P S hS).counitIso.hom.app U ≫ g ≫ (equivalence P S hS).counitIso.inv.app V) a x y
+      ((equivalence P S hS).counitIso.hom.app U ≫ g ≫
+        (equivalence P S hS).counitIso.inv.app V) a x y
 
 /-- A matrix on the actual inverse carriers is recovered from an external morphism exactly
 when all its scalar components agree with that morphism through the native counit. -/
