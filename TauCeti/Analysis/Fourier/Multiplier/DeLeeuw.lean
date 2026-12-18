@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Fourier.Multiplier.Norm
 public import TauCeti.Analysis.Fourier.Torus.Projection
 import TauCeti.Analysis.Fourier.Decay
-import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Fourier.Multiplier.Density
 import TauCeti.Analysis.Fourier.Torus.FourierCoeff
 import TauCeti.Analysis.Fourier.Torus.TrigonometricSeries
