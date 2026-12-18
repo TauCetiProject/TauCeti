@@ -86,8 +86,9 @@ theorem map_frobeniusProduct {F : Type*} [FunLike F M N] [MonoidHomClass F M N] 
 /-- For commuting coefficients, the ordered product agrees with the finite range product. -/
 theorem frobeniusProduct_eq_prod_range {R : Type*} [CommMonoid R] (C : A → R) :
     frobeniusProduct q C d a = ∏ i ∈ Finset.range d, C (a ^ (q ^ i)) := by
-  rw [frobeniusProduct_def, Finset.prod, Finset.range_val, ← Multiset.coe_range,
-    Multiset.map_coe, Multiset.prod_coe]
+  induction d with
+  | zero => simp
+  | succ d ih => rw [frobeniusProduct_succ, ih, Finset.prod_range_succ]
 
 /-- Transporting the point along a monoid homomorphism pulls back the coefficient function. -/
 theorem frobeniusProduct_comp_apply {B F : Type*} [Monoid B] [FunLike F A B]
