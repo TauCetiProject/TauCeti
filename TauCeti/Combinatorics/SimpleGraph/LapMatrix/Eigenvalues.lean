@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Combinatorics.SimpleGraph.LapMatrix
+public import TauCeti.Algebra.BigOperators.Finset.PartialSum
 import Mathlib.Data.Fin.Tuple.Sort
 import TauCeti.Combinatorics.SimpleGraph.Acyclic
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
@@ -41,12 +42,12 @@ eigenvalue at index `i` vanishes exactly when `n ≤ i + c`
 (`SimpleGraph.card_lapEigenvalues_eq_zero`). In particular the smallest eigenvalue is `0`.
 
 The largest eigenvalue `SimpleGraph.largestLapEigenvalue` is the entry at index `0` on a nonempty
-vertex type; it bounds the quadratic form, `xᵀLx ≤ ν₁ · xᵀx`
-(`SimpleGraph.dotProduct_mulVec_lapMatrix_le`). The algebraic connectivity
-`SimpleGraph.algebraicConnectivity` is the second smallest eigenvalue `νₙ₋₁`, at index `n - 2`,
-and `0` by convention when `n ≤ 1`; for `n ≥ 2` it is positive exactly when the graph is
-connected (`SimpleGraph.algebraicConnectivity_pos_iff_connected`). If `c` is a Laplacian
-eigenvalue and exactly `j` eigenvalues lie below it, then `c` is the eigenvalue at index
+vertex type, and the prefix sum of length one (`SimpleGraph.prefixSum_one_lapEigenvalues`); it
+bounds the quadratic form, `xᵀLx ≤ ν₁ · xᵀx` (`SimpleGraph.dotProduct_mulVec_lapMatrix_le`). The
+algebraic connectivity `SimpleGraph.algebraicConnectivity` is the second smallest eigenvalue
+`νₙ₋₁`, at index `n - 2`, and `0` by convention when `n ≤ 1`; for `n ≥ 2` it is positive exactly
+when the graph is connected (`SimpleGraph.algebraicConnectivity_pos_iff_connected`). If `c` is a
+Laplacian eigenvalue and exactly `j` eigenvalues lie below it, then `c` is the eigenvalue at index
 `n - 1 - j` (`SimpleGraph.lapEigenvalues_eq_of_mem_lapSpectrum_of_card_filter_lt`); at
 `j = 1` this gives `a(G) = c`
 (`SimpleGraph.algebraicConnectivity_eq_of_mem_lapSpectrum_of_card_filter_lt_eq_one`).
@@ -249,6 +250,12 @@ theorem lapEigenvalues_le_largestLapEigenvalue [Nonempty V] (i : Fin (Fintype.ca
 
 theorem largestLapEigenvalue_nonneg [Nonempty V] : 0 ≤ G.largestLapEigenvalue :=
   G.lapEigenvalues_nonneg _
+
+/-- The prefix sum of length one of the Laplacian eigenvalues is the largest eigenvalue. -/
+theorem prefixSum_one_lapEigenvalues [Nonempty V] :
+    TauCeti.prefixSum 1 G.lapEigenvalues = G.largestLapEigenvalue := by
+  rw [← zero_add 1, TauCeti.prefixSum_succ Fintype.card_pos, TauCeti.prefixSum_zero, zero_add,
+    largestLapEigenvalue_def]
 
 /-- **The variational upper bound for the largest Laplacian eigenvalue.** For every real vector
 `x`, the quadratic form `xᵀLx` is at most `ν₁ · xᵀx`. -/

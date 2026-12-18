@@ -18,6 +18,8 @@ coefficients do. It also packages a nonzero polynomial over `K` as a unit of `K(
 ## Main results
 
 * `TauCeti.RatFunc.X_sub_C_ne_zero`: `X - a` is nonzero in `K(X)`.
+* `TauCeti.RatFunc.X_add_natCast_ne_zero`, `TauCeti.RatFunc.X_add_one_ne_zero` and
+  `TauCeti.RatFunc.X_sub_one_ne_zero`: `X + n`, `X + 1` and `X - 1` are nonzero in `K(X)`.
 * `TauCeti.RatFunc.algebraMap_mul_X_zpow_mul_X_sub_one_zpow_ne_zero`: `c X ^ a (X - 1) ^ b` is
   nonzero in `K(X)` for `c ≠ 0`.
 * `TauCeti.RatFunc.polyUnit`: a nonzero polynomial as a unit of `K(X)`.
@@ -42,11 +44,23 @@ variable {K : Type*} [CommRing K] [IsDomain K]
 theorem X_sub_C_ne_zero (a : K) : (X - C a : RatFunc K) ≠ 0 := by
   simpa [algebraMap_X, algebraMap_C] using algebraMap_ne_zero (Polynomial.X_sub_C_ne_zero a)
 
+/-- `X + n` is a nonzero element of `K(X)` for every natural number `n`. -/
+theorem X_add_natCast_ne_zero (n : ℕ) : X + (n : RatFunc K) ≠ 0 := by
+  simpa using X_sub_C_ne_zero (-n : K)
+
+/-- `X + 1` is a nonzero element of `K(X)`. -/
+theorem X_add_one_ne_zero : (X + 1 : RatFunc K) ≠ 0 := by
+  simpa using X_add_natCast_ne_zero (K := K) 1
+
+/-- `X - 1` is a nonzero element of `K(X)`. -/
+theorem X_sub_one_ne_zero : (X - 1 : RatFunc K) ≠ 0 := by
+  simpa using X_sub_C_ne_zero (1 : K)
+
 /-- `c X ^ a (X - 1) ^ b` is a nonzero element of `K(X)` for `c ≠ 0`. -/
 theorem algebraMap_mul_X_zpow_mul_X_sub_one_zpow_ne_zero {c : K} (hc : c ≠ 0)
     (a b : ℤ) : algebraMap K (RatFunc K) c * X ^ a * (X - 1) ^ b ≠ 0 := by
   have hX : (X : RatFunc K) ≠ 0 := by simpa using X_sub_C_ne_zero (0 : K)
-  have hX1 : (X - 1 : RatFunc K) ≠ 0 := by simpa using X_sub_C_ne_zero (1 : K)
+  have hX1 : (X - 1 : RatFunc K) ≠ 0 := X_sub_one_ne_zero
   have hc' : algebraMap K (RatFunc K) c ≠ 0 := by simpa using C_injective.ne hc
   exact mul_ne_zero (mul_ne_zero hc' (zpow_ne_zero a hX)) (zpow_ne_zero b hX1)
 
