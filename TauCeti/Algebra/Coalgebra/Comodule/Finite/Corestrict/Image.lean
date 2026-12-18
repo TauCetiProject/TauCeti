@@ -30,11 +30,50 @@ universe u v w x
 
 namespace CoalgHom
 
+attribute [local instance] Subcoalgebra.coalgebra
+
+section
+
+variable {R : Type u} [CommSemiring R] {C : Type v} {D : Type w}
+  [AddCommMonoid C] [Module R C] [Coalgebra R C]
+  [AddCommMonoid D] [Module R D] [Coalgebra R D]
+  (f : C →ₗc[R] D) [Module.Flat R D]
+  [Module.Flat R ((⊤ : Subcoalgebra R C).map f).toSubmodule]
+
+/-- Corestriction factors through the finite comodules over the range coalgebra. -/
+noncomputable def corestrictRangeRestrictIso :
+    corestrict.{u, v, w, x} f ≅ corestrict f.rangeRestrict ⋙
+      corestrict ((⊤ : Subcoalgebra R C).map f).subtypeCoalgHom :=
+  eqToIso (congrArg corestrict f.subtypeCoalgHom_comp_rangeRestrict.symm) ≪≫
+    f.rangeRestrict.corestrictCompIso ((⊤ : Subcoalgebra R C).map f).subtypeCoalgHom
+
+/-- The range comparison acts by the identity on the underlying module. -/
+@[simp]
+theorem corestrictRangeRestrictIso_hom_app_toLinearMap (M : FGComoduleCat.{u, v, x} R C) :
+    (f.corestrictRangeRestrictIso.hom.app M).hom.toLinearMap = LinearMap.id := by
+  rw [corestrictRangeRestrictIso, Iso.trans_hom, NatTrans.comp_app, toLinearMap_comp,
+    corestrictCompIso_hom_app_toLinearMap]
+  -- All corestrictions have carrier M, so only transport along the map equality remains.
+  erw [LinearMap.id_comp]
+  suffices ∀ (g : C →ₗc[R] D) (h : f = g),
+      ((eqToIso (congrArg corestrict h)).hom.app M).hom.toLinearMap = LinearMap.id from
+    this _ f.subtypeCoalgHom_comp_rangeRestrict.symm
+  rintro _ rfl
+  rfl
+
+/-- The inverse range comparison acts by the identity on the underlying module. -/
+@[simp]
+theorem corestrictRangeRestrictIso_inv_app_toLinearMap (M : FGComoduleCat.{u, v, x} R C) :
+    (f.corestrictRangeRestrictIso.inv.app M).hom.toLinearMap = LinearMap.id := by
+  have h := congrArg (fun i ↦ i.hom.toLinearMap) (f.corestrictRangeRestrictIso.hom_inv_id_app M)
+  rw [toLinearMap_comp, corestrictRangeRestrictIso_hom_app_toLinearMap, toLinearMap_id] at h
+  exact (LinearMap.comp_id _).symm.trans h
+
+end
+
 variable {k : Type u} [Field k] {C : Type v} {D : Type w}
   [AddCommGroup C] [Module k C] [Coalgebra k C]
   [AddCommGroup D] [Module k D] [Coalgebra k D]
-
-attribute [local instance] Subcoalgebra.coalgebra
 
 /-- A finite comodule is a subquotient of a corestricted comodule exactly when it
 comes by corestriction from the image coalgebra. -/
@@ -45,18 +84,15 @@ theorem exists_mono_epi_iff_essImage_corestrict (f : C →ₗc[k] D)
         (corestrict ((⊤ : Subcoalgebra k C).map f).subtypeCoalgHom).essImage M := by
   let B := (⊤ : Subcoalgebra k C).map f
   let I := corestrict.{u, w, w, max u x} B.subtypeCoalgHom
-  have e : corestrict f ≅ corestrict f.rangeRestrict ⋙ I :=
-    eqToIso (congrArg corestrict f.subtypeCoalgHom_comp_rangeRestrict.symm) ≪≫
-      corestrictCompIso f.rangeRestrict B.subtypeCoalgHom
   constructor
   · rintro ⟨X, Y, i, p, _, _⟩
     apply I.essImage.prop_of_epi p
-    exact I.essImage.prop_of_mono (i ≫ e.hom.app X)
+    exact I.essImage.prop_of_mono (i ≫ f.corestrictRangeRestrictIso.hom.app X)
       (I.obj_mem_essImage ((corestrict f.rangeRestrict).obj X))
   · rintro ⟨N, ⟨a⟩⟩
     obtain ⟨X, Y, i, p, _, _⟩ :=
       f.rangeRestrict.exists_mono_epi_of_surjective f.rangeRestrict_surjective N
-    exact ⟨X, I.obj Y, I.map i ≫ e.inv.app X, I.map p ≫ a.hom,
+    exact ⟨X, I.obj Y, I.map i ≫ f.corestrictRangeRestrictIso.inv.app X, I.map p ≫ a.hom,
       inferInstance, inferInstance⟩
 
 /-- The subquotients of corestricted finite comodules are precisely the finite comodules
