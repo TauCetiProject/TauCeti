@@ -7,10 +7,9 @@ module
 
 public import Mathlib.Analysis.Complex.Poisson
 public import Mathlib.Analysis.Complex.UnitDisc.Basic
-public import Mathlib.MeasureTheory.Group.Circle
+public import TauCeti.MeasureTheory.Group.Circle
 import TauCeti.Analysis.Bochner.Herglotz
 import TauCeti.Analysis.Complex.Poisson.Integral
-import TauCeti.MeasureTheory.Group.Circle
 import Mathlib.Analysis.Calculus.FDeriv.Pow
 
 /-!
@@ -38,10 +37,16 @@ arc length. At a boundary point `ζ` its density is `(1 - ‖z‖ ^ 2) / ‖(ζ 
 def harmonicMeasure (z : UnitDisc) : Measure Circle :=
   TauCeti.circleDensityMeasure (poissonKernel 0 z)
 
+/-- Harmonic measure is normalized arc length weighted by Mathlib's Poisson kernel. -/
+theorem harmonicMeasure_def (z : UnitDisc) :
+    z.harmonicMeasure = TauCeti.circleDensityMeasure (poissonKernel 0 z) :=
+  (rfl)
+
 /-- Integration against harmonic measure is the normalized Poisson circle average. -/
 theorem integral_harmonicMeasure {E : Type u} [NormedAddCommGroup E] [NormedSpace ℝ E]
     (z : UnitDisc) (f : ℂ → E) :
     ∫ ζ : Circle, f ζ ∂z.harmonicMeasure = circleAverage (poissonKernel 0 z • f) 0 1 := by
+  rw [harmonicMeasure_def]
   have hK : ContinuousOn (poissonKernel 0 z) (sphere 0 |(1 : ℝ)|) :=
     TauCeti.continuousOn_poissonKernel (by simpa using z.norm_lt_one.ne)
   exact TauCeti.integral_circleDensityMeasure hK.circleIntegrable'.1.aestronglyMeasurable

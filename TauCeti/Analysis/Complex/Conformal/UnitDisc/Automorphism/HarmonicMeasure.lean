@@ -20,21 +20,16 @@ composition with conjugation. The change of variables is a measure identity, so 
 formulas hold for arbitrary boundary data in a real normed space. In particular they apply to
 every continuous complex-valued boundary function, keeping the same function on both sides.
 
-The mathematical idea of testing naturality on powers of the boundary coordinate comes from
+The moment-testing argument for naturality is from
 `harmonicMeasureAvg_naturality_pow` and `harmonicMeasureAvg_naturality` in
-[DouadyEarle/Basic.lean](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/External/LiZhongQC/DouadyEarle/Basic.lean).
-The proofs here implement this idea independently with native Tau Ceti and Mathlib APIs; no
-external code or declarations are copied. The native Poisson formula computes the moments of
-actual measures, and native uniqueness for circle moments gives the result for all boundary data.
+[DouadyEarle/Basic.lean](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/External/LiZhongQC/DouadyEarle/Basic.lean),
+with [source provenance](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/External/LiZhongQC/PROVENANCE_EXTENSION.md).
 
-The public source chain is recorded in
-[PROVENANCE_EXTENSION.md](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/External/LiZhongQC/PROVENANCE_EXTENSION.md)
-and its linked DouadyEarle provenance. The source is distributed in Wu Xiaobin's
+The source is distributed in Wu Xiaobin's
 [Li-Zhong-QC-formalization archive](https://github.com/xiaodaonaoyangyang-prog/Li-Zhong-QC-formalization/tree/1c0d5473c020b66ed5106331a38a61536760b9b2)
 with the notice `Copyright 2026 Wu Xiaobin`, under the Apache License, Version 2.0 (Apache-2.0).
 Its complete text is available in the fixed
 [archive license](https://github.com/xiaodaonaoyangyang-prog/Li-Zhong-QC-formalization/blob/1c0d5473c020b66ed5106331a38a61536760b9b2/LICENSE).
-No independent original Douady–Earle repository or revision is recorded there.
 -/
 
 public section
@@ -47,8 +42,6 @@ open Complex MeasureTheory Metric TauCeti
 open scoped ComplexConjugate
 
 namespace Complex.UnitDisc
-
-local instance : ContinuousConstSMul unitDiscAut Circle := ⟨unitDiscAut.continuous_smul_circle⟩
 
 /-- The boundary action of a holomorphic disc automorphism transports harmonic measure to
 harmonic measure at the image interior point. -/

@@ -160,14 +160,23 @@ noncomputable instance unitDiscAut.instMulActionCircle : MulAction unitDiscAut C
 
 /-- The boundary action of a holomorphic disc automorphism is continuous. -/
 @[fun_prop]
-theorem unitDiscAut.continuous_smul_circle (e : unitDiscAut) :
+theorem unitDiscAut.continuous_const_smul_circle (e : unitDiscAut) :
     Continuous (fun ζ : Circle ↦ e • ζ) := by
-  apply continuous_induced_rng.2
-  rw [continuous_iff_continuousAt]
-  intro ζ
-  exact (continuousAt_unitDiscStandardAutomorphismFormula (unitDiscAutEquivProd e).1
-    (unitDiscAutEquivProd e).2.norm_lt_one ζ.norm_coe.le).comp
-    continuous_subtypeVal.continuousAt
+  have h : Continuous (fun ζ : Circle ↦ ((e • ζ : Circle) : ℂ)) := by
+    conv =>
+      arg 1
+      intro ζ
+      rw [unitDiscAut_smul_circle_def, coe_unitDiscStandardAutomorphismBoundary]
+    rw [continuous_iff_continuousAt]
+    intro ζ
+    exact (continuousAt_unitDiscStandardAutomorphismFormula (unitDiscAutEquivProd e).1
+      (unitDiscAutEquivProd e).2.norm_lt_one ζ.norm_coe.le).comp
+      continuous_subtypeVal.continuousAt
+  exact continuous_induced_rng.2 h
+
+/-- Every holomorphic disc automorphism acts continuously on the unit circle. -/
+instance unitDiscAut.instContinuousConstSMulCircle : ContinuousConstSMul unitDiscAut Circle where
+  continuous_const_smul := unitDiscAut.continuous_const_smul_circle
 
 /-! ### Rigidity: automorphisms fixing enough marks -/
 
