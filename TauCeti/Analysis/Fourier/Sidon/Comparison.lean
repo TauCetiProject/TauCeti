@@ -39,7 +39,7 @@ one costs at most the factor `C` in every `Lᵖ(G)` norm.
 
 ## Implementation notes
 
-The multiplier theorem holds for any right-invariant measure on `G`. By the interpolation
+The multiplier theorem holds for any s-finite right-invariant measure on `G`. By the interpolation
 characterization of Sidon bounds, the multiplied sum is the convolution of the original one with
 a complex measure of total variation at most `C`. We test the convolution against a norming
 functional at each point, so only scalar integrals against the complex measure occur and no

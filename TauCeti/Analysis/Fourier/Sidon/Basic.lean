@@ -17,17 +17,13 @@ import TauCeti.Analysis.Normed.Ring.CompactMonoid
 A continuous scalar family has a Sidon bound when the sum of the absolute values of its
 coefficients is controlled by the uniform norm of each finite linear combination.
 This file defines the bound, its finite-subset characterization, finite-tuple estimates, and
-monotonicity in the selected index set and the constant. `SidonBound` specializes to the
-integer characters of the period-one circle.
+monotonicity in the selected index set and the constant. On a compact group, every continuous
+multiplicative member of a Sidon family takes values in the unit circle. `SidonBound`
+specializes to the integer characters of the period-one circle.
 
 This is the harmonic-analysis notion of a Sidon family, distinct from the additive-combinatorial
 Sidon property. Coefficients are finitely supported on the selected index set, which may be
 uncountable. The bound includes the empty family and bound zero.
-
-## Main declarations
-
-* `TauCeti.FamilySidonBound.norm_apply_eq_one`: a continuous multiplicative member of a Sidon
-  family on a compact group takes values in the unit circle.
 
 ## References
 
