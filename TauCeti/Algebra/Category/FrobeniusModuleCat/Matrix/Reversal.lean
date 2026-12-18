@@ -115,13 +115,13 @@ def reverseReverseIso (A : MatrixDifferenceSystem (σ : R →+* R)) :
   eqToIso (reverse_reverse_obj σ A)
 
 @[simp] theorem reverseReverseIso_hom_val (A : MatrixDifferenceSystem (σ : R →+* R)) :
-    (reverseReverseIso σ A).hom.val = 1 := by
-  rw [reverseReverseIso, eqToIso.hom, eqToHom_val]
+    (reverseReverseIso σ A).hom.val = (1 : Matrix (Fin A.size) (Fin A.size) R) := by
+  erw [reverseReverseIso, eqToIso.hom, eqToHom_val]
   rfl
 
 @[simp] theorem reverseReverseIso_inv_val (A : MatrixDifferenceSystem (σ : R →+* R)) :
-    (reverseReverseIso σ A).inv.val = 1 := by
-  rw [reverseReverseIso, eqToIso.inv, eqToHom_val]
+    (reverseReverseIso σ A).inv.val = (1 : Matrix (Fin A.size) (Fin A.size) R) := by
+  erw [reverseReverseIso, eqToIso.inv, eqToHom_val]
   rfl
 
 /-- Spatial reversal is an equivalence with inverse reversal for the inverse automorphism. -/
@@ -142,22 +142,22 @@ def reverseReverseIso (A : MatrixDifferenceSystem (σ : R →+* R)) :
 
 @[simp] theorem reverseEquivalence_unitIso_hom_app_val
     (A : MatrixDifferenceSystem (σ : R →+* R)) :
-    ((reverseEquivalence σ).unitIso.hom.app A).val = 1 :=
+    ((reverseEquivalence σ).unitIso.hom.app A).val = (1 : Matrix (Fin A.size) (Fin A.size) R) :=
   reverseReverseIso_inv_val σ A
 
 @[simp] theorem reverseEquivalence_unitIso_inv_app_val
     (A : MatrixDifferenceSystem (σ : R →+* R)) :
-    ((reverseEquivalence σ).unitIso.inv.app A).val = 1 :=
+    ((reverseEquivalence σ).unitIso.inv.app A).val = (1 : Matrix (Fin A.size) (Fin A.size) R) :=
   reverseReverseIso_hom_val σ A
 
 @[simp] theorem reverseEquivalence_counitIso_hom_app_val
     (A : MatrixDifferenceSystem (σ.symm : R →+* R)) :
-    ((reverseEquivalence σ).counitIso.hom.app A).val = 1 :=
+    ((reverseEquivalence σ).counitIso.hom.app A).val = (1 : Matrix (Fin A.size) (Fin A.size) R) :=
   reverseReverseIso_hom_val σ.symm A
 
 @[simp] theorem reverseEquivalence_counitIso_inv_app_val
     (A : MatrixDifferenceSystem (σ.symm : R →+* R)) :
-    ((reverseEquivalence σ).counitIso.inv.app A).val = 1 :=
+    ((reverseEquivalence σ).counitIso.inv.app A).val = (1 : Matrix (Fin A.size) (Fin A.size) R) :=
   reverseReverseIso_inv_val σ.symm A
 
 /-- Matrix-level commutation of spatial reversal with a gauge transformation:
