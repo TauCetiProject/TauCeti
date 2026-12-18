@@ -102,7 +102,8 @@ theorem norm_trace_le_of_isAlgebraic_tower (K : Type*) [NormedField K] [IsUltram
         simpa only [f, IsScalarTower.toAlgHom_apply] using
           f.isometry.norm_map_of_map_zero (map_zero f) (Algebra.trace D E x)
       rw [← hn, trace_eq_sum_embeddings A]
-      refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonempty Finset.univ_nonempty fun σ _ ↦ ?_
+      refine IsUltrametricDist.norm_sum_le_of_forall_le_of_nonempty
+        Finset.univ_nonempty fun σ _ ↦ ?_
       let g := σ.restrictScalars K
       simpa only [g, AlgHom.restrictScalars_apply] using
         (g.isometry.norm_map_of_map_zero (map_zero g) x).le
