@@ -63,7 +63,7 @@ namespace TauCeti
 
 namespace QuantizedEnvelopingAlgebra
 
-variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] (D : CartanDatum ι X Y)
+variable {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [DecidableEq ι] (D : CartanDatum ι X Y)
   (K : Type*) [Field K] [Algebra ℤ[T;T⁻¹] K]
 
 /-- The generators of Lusztig's integral form: the divided powers `Eᵢ^(m)`, `Fᵢ^(m)` in

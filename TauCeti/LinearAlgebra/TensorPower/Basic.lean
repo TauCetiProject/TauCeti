@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.TensorPower.Basic
 public import Mathlib.LinearAlgebra.TensorProduct.Associator
 public import TauCeti.LinearAlgebra.PiTensorProduct.Fin
 public import TauCeti.LinearAlgebra.PiTensorProduct.Map
+public import TauCeti.LinearAlgebra.PiTensorProduct.TensorProduct
 
 /-!
 # Basic operations on tensor powers
@@ -182,6 +183,23 @@ theorem oneEquiv_map {S : Type*} [CommSemiring S] {σ : R →+* S} {P : Type*} [
   induction x using PiTensorProduct.induction_on with
   | smul_tprod r v => simp [Fin.fin_one_eq_zero]
   | add x y hx hy => simp only [map_add, hx, hy]
+
+/-- Regrouping in degree one commutes with identifying each tensor power with its
+coefficient module. -/
+@[simp]
+theorem map_oneEquiv_tensorDistribEquiv {A B : Type*} [AddCommMonoid A] [Module R A]
+    [AddCommMonoid B] [Module R B] (z : ⨂[R]^1 (A ⊗[R] B)) :
+    TensorProduct.map (TauCeti.TensorPower.oneEquiv R A).toLinearMap
+        (TauCeti.TensorPower.oneEquiv R B).toLinearMap
+        (PiTensorProduct.tensorDistribEquiv R (fun _ : Fin 1 ↦ A) (fun _ ↦ B) z) =
+      TauCeti.TensorPower.oneEquiv R (A ⊗[R] B) z := by
+  refine LinearMap.congr_fun (g := (TauCeti.TensorPower.oneEquiv R (A ⊗[R] B)).toLinearMap)
+    (f := TensorProduct.map (TauCeti.TensorPower.oneEquiv R A).toLinearMap
+      (TauCeti.TensorPower.oneEquiv R B).toLinearMap ∘ₗ
+      (PiTensorProduct.tensorDistribEquiv R (fun _ : Fin 1 ↦ A) (fun _ ↦ B)).toLinearMap) ?_ z
+  apply PiTensorProduct.ext_tprod_tmul
+  intro m n
+  simp
 
 /-- Identifying the empty left tensor block with scalars agrees with concatenation. -/
 theorem lid_map_algebraMap₀_symm (n : ℕ) (z : TensorPower R 0 M ⊗[R] TensorPower R n M) :
