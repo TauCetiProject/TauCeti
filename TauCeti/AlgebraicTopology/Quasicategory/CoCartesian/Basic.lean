@@ -165,6 +165,30 @@ theorem cartesianFibration_opFunctor_map_iff {X S : SSet.{u}} (p : X ⟶ S) :
     rw [Edge.opEquiv_edge, h]
     exact (Equiv.symm_apply_eq _).2 (Edge.opEquiv_symm_edge _)
 
+/-- In a pullback square with sides `t : X' ⟶ X`, `p' : X' ⟶ S'`, `p : X ⟶ S` and `b : S' ⟶ S`,
+an edge `g` of `X` and an edge `e` of `S'` with the same image in `S`, starting at the images of a
+vertex `x'` of `X'`, are the images of an edge of `X'` starting at `x'`. -/
+lemma Edge.exists_map_edge_eq_of_isPullback {X X' S S' : SSet.{u}} {t : X' ⟶ X} {p' : X' ⟶ S'}
+    {p : X ⟶ S} {b : S' ⟶ S} (sq : IsPullback t p' p b) {x' : X' _⦋0⦌} {y : X _⦋0⦌}
+    {s : S' _⦋0⦌} (g : Edge (t.app _ x') y) (e : Edge (p'.app _ x') s)
+    (h : p.app _ g.edge = b.app _ e.edge) :
+    ∃ (y' : X' _⦋0⦌) (f : Edge x' y'), (f.map t).edge = g.edge ∧ (f.map p').edge = e.edge := by
+  let φ : Δ[1] ⟶ X' := sq.lift (yonedaEquiv.symm g.edge) (yonedaEquiv.symm e.edge)
+    (by rw [yonedaEquiv_symm_comp, yonedaEquiv_symm_comp, h])
+  have hsrc : X'.δ 1 (yonedaEquiv φ) = x' := by
+    apply yonedaEquiv.symm.injective
+    rw [← stdSimplex.δ_comp_yonedaEquiv_symm, Equiv.symm_apply_apply]
+    refine sq.hom_ext ?_ ?_
+    · rw [Category.assoc, sq.lift_fst, stdSimplex.δ_comp_yonedaEquiv_symm, g.src_eq,
+        yonedaEquiv_symm_comp]
+    · rw [Category.assoc, sq.lift_snd, stdSimplex.δ_comp_yonedaEquiv_symm, e.src_eq,
+        yonedaEquiv_symm_comp]
+  refine ⟨_, Edge.mk (yonedaEquiv φ) hsrc rfl, ?_, ?_⟩
+  · simp only [Edge.map_edge, Edge.mk_edge]
+    rw [← yonedaEquiv_comp, sq.lift_fst, Equiv.apply_symm_apply]
+  · simp only [Edge.map_edge, Edge.mk_edge]
+    rw [← yonedaEquiv_comp, sq.lift_snd, Equiv.apply_symm_apply]
+
 namespace CoCartesianFibration
 
 variable {X S : SSet.{u}}
@@ -191,23 +215,8 @@ lemma of_isPullback {X' S' : SSet.{u}} {t : X' ⟶ X} {p' : X' ⟶ S'} {p : X �
       (Edge.mk (b.app _ e'.edge) (by rw [← δ_naturality_apply, e'.src_eq, hx])
         (by rw [← δ_naturality_apply, e'.tgt_eq]))
     simp only [Edge.map_edge, Edge.mk_edge] at hfe
-    -- The lift in `X'` of the edge `f` of `X` and the edge `e'` of `S'`.
-    let φ : Δ[1] ⟶ X' := sq.lift (yonedaEquiv.symm f.edge) (yonedaEquiv.symm e'.edge)
-      (by rw [yonedaEquiv_symm_comp, yonedaEquiv_symm_comp, hfe])
-    have hsrc : X'.δ 1 (yonedaEquiv φ) = x' := by
-      apply yonedaEquiv.symm.injective
-      rw [← stdSimplex.δ_comp_yonedaEquiv_symm, Equiv.symm_apply_apply]
-      refine sq.hom_ext ?_ ?_
-      · rw [Category.assoc, sq.lift_fst, stdSimplex.δ_comp_yonedaEquiv_symm, f.src_eq,
-          yonedaEquiv_symm_comp]
-      · rw [Category.assoc, sq.lift_snd, stdSimplex.δ_comp_yonedaEquiv_symm, e'.src_eq,
-          yonedaEquiv_symm_comp]
-    refine ⟨_, Edge.mk (yonedaEquiv φ) hsrc rfl, Edge.IsCoCartesian.of_isPullback sq
-      (hf.of_edge_eq ?_), ?_⟩
-    · simp only [Edge.map_edge, Edge.mk_edge]
-      rw [← yonedaEquiv_comp, sq.lift_fst, Equiv.apply_symm_apply]
-    · simp only [Edge.map_edge, Edge.mk_edge]
-      rw [← yonedaEquiv_comp, sq.lift_snd, Equiv.apply_symm_apply]
+    obtain ⟨y', f', hf't, hf'p'⟩ := Edge.exists_map_edge_eq_of_isPullback sq f e' hfe
+    exact ⟨y', f', Edge.IsCoCartesian.of_isPullback sq (hf.of_edge_eq hf't.symm), hf'p'⟩
 
 /-- A composite of coCartesian fibrations is a coCartesian fibration: lift an edge first along
 `r` and then along `p`. -/
