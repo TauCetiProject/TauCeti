@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.PicardFunctor.ComponentTorsor.RationalPoint
-import TauCeti.AlgebraicGeometry.Morphisms.Smooth.GeometricallyIntegral
 import TauCeti.AlgebraicGeometry.PicardFunctor.PicZero.FieldPoint
 
 /-!
@@ -54,13 +53,6 @@ variable {S X : Scheme.{u}} (f : X ⟶ S) [IsProper f] [SmoothOfRelativeDimensio
 
 variable {k : Type u} [Field k] (g : Spec (.of k) ⟶ S)
   (σ : Spec (.of k) ⟶ pullback g f) (hσ : σ ≫ pullback.fst g f = 𝟙 _)
-
-omit [IsProper f] [HasPicardComponent f 0] in
-/-- The fibre `X_k` is integral: `f` is smooth and geometrically connected, hence geometrically
-integral. -/
-private instance isIntegral_pullback : IsIntegral (pullback g f) := by
-  have := SmoothOfRelativeDimension.smooth 1 f
-  exact GeometricallyIntegral.isIntegral_of_subsingleton (pullback.fst g f)
 
 /-- **Torsion points of `Pic⁰` over a field with a rational point are torsion line bundles.** Let
 `f : X ⟶ S` be a smooth proper geometrically connected family of curves whose `Pic⁰_{X/S}` is
