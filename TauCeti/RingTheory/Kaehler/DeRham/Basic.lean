@@ -683,6 +683,17 @@ theorem map_comp (g : B →ₐ[R] C) (f : A →ₐ[R] B) :
     map (g.comp f) = (map g).comp (map f) :=
   dgAlgHom_ext fun a ↦ by simp
 
+/-- `TauCeti.KaehlerDeRham.map f` commutes with the grade involution `CliffordAlgebra.involute`. -/
+@[simp]
+theorem map_involute (f : A →ₐ[R] B) (x : ExteriorAlgebra A Ω[A⁄R]) :
+    map f (CliffordAlgebra.involute (Q := (0 : QuadraticForm A Ω[A⁄R])) x) =
+      CliffordAlgebra.involute (Q := (0 : QuadraticForm B Ω[B⁄R])) (map f x) := by
+  induction x using TauCeti.KaehlerDeRham.inductionOn with
+  | algebraMap a => simp
+  | ι_D a => simp
+  | mul x y ihx ihy => simp [ihx, ihy]
+  | add x y ihx ihy => simp [ihx, ihy]
+
 end Functoriality
 
 end TauCeti.KaehlerDeRham

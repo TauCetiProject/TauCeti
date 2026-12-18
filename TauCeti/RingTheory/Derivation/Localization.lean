@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.RingTheory.Derivation.Lie
 public import Mathlib.RingTheory.Etale.Kaehler
 public import Mathlib.RingTheory.Localization.Module
 public import TauCeti.RingTheory.Derivation.DerivationIdeal
@@ -163,6 +164,76 @@ theorem exists_extendOfIsLocalization_eq_smul {k R A : Type*} [CommRing k] [Comm
   have hg_r := LinearMap.congr_fun hg (KaehlerDifferential.D k R r)
   rw [LinearMap.smul_apply, hf, Submonoid.smul_def, Algebra.smul_def] at hg_r
   exact (hδ r).trans hg_r
+
+section Compatible
+
+variable {k R S T : Type*} [CommRing k] [CommRing R] [CommRing S] [CommRing T]
+  [Algebra k R] [Algebra k S] [Algebra R S] [IsScalarTower k R S]
+  [Algebra k T] [Algebra R T] [Algebra S T]
+  [IsScalarTower k S T] [IsScalarTower R S T] [IsScalarTower k R T]
+
+/-- Extend a compatible derivation pair `P : Derivation.couple k R S` to a localization `T` of `S`
+at a submonoid `M`, keeping the same base derivation on `R`. -/
+noncomputable def Compatible.extendOfIsLocalization (M : Submonoid S) (T : Type*) [CommRing T]
+    [Algebra k T] [Algebra R T] [Algebra S T]
+    [IsScalarTower k S T] [IsScalarTower R S T] [IsScalarTower k R T]
+    [IsLocalization M T] (P : Derivation.couple k R S) : Derivation.couple k R T :=
+  Compatible.mk
+    (Derivation.extendOfIsLocalization M ((Algebra.linearMap S T).compDer P.val.1))
+    P.val.2 <| funext fun r ↦ by
+      have hP : P.val.1 (algebraMap R S r) = algebraMap R S (P.val.2 r) := Compatible.apply P r
+      simp [IsScalarTower.algebraMap_apply R S T, hP]
+
+/-- The upper derivation of `Compatible.extendOfIsLocalization M T P` agrees with `P.val.1` on the
+image of `S`. -/
+@[simp]
+theorem Compatible.extendOfIsLocalization_left_algebraMap (M : Submonoid S) [IsLocalization M T]
+    (P : Derivation.couple k R S) (s : S) :
+    (Compatible.extendOfIsLocalization M T P).val.1 (algebraMap S T s) =
+      algebraMap S T (P.val.1 s) := by
+  simp [Compatible.extendOfIsLocalization, Compatible.mk_left]
+
+/-- `Compatible.extendOfIsLocalization M T P` has the same base derivation on `R` as `P`. -/
+@[simp]
+theorem Compatible.extendOfIsLocalization_right (M : Submonoid S) [IsLocalization M T]
+    (P : Derivation.couple k R S) :
+    (Compatible.extendOfIsLocalization M T P).val.2 = P.val.2 :=
+  Compatible.mk_right _ _ _
+
+/-- Uniqueness of the localized compatible derivation pair: any compatible pair `Q` over `T`
+extending `P.val.1` on `S` and having the same base derivation `P.val.2` equals
+`Compatible.extendOfIsLocalization M T P`. -/
+theorem Compatible.eq_extendOfIsLocalization (M : Submonoid S) [IsLocalization M T]
+    (P : Derivation.couple k R S) {Q : Derivation.couple k R T}
+    (h₁ : ∀ s : S, Q.val.1 (algebraMap S T s) = algebraMap S T (P.val.1 s))
+    (h₂ : Q.val.2 = P.val.2) :
+    Q = Compatible.extendOfIsLocalization M T P := by
+  apply Subtype.ext
+  apply Prod.ext
+  · ext t
+    exact congrFun
+      (IsLocalization.eq_of_leibniz (A := S) (T := T) M Q.val.1.leibniz
+        (Compatible.extendOfIsLocalization M T P).val.1.leibniz fun s ↦ by
+          simp [h₁ s]) t
+  · simpa [extendOfIsLocalization_right] using h₂
+
+/-- Repeated localization of a compatible derivation pair agrees with a single localization. -/
+theorem Compatible.extendOfIsLocalization_trans {T₁ T₂ : Type*} [CommRing T₁] [CommRing T₂]
+    [Algebra k T₁] [Algebra R T₁] [Algebra S T₁]
+    [IsScalarTower k S T₁] [IsScalarTower R S T₁] [IsScalarTower k R T₁]
+    [Algebra k T₂] [Algebra R T₂] [Algebra S T₂] [Algebra T₁ T₂]
+    [IsScalarTower k S T₂] [IsScalarTower R S T₂] [IsScalarTower k R T₂]
+    [IsScalarTower k T₁ T₂] [IsScalarTower R T₁ T₂] [IsScalarTower S T₁ T₂]
+    (M₁ : Submonoid S) (M₂ : Submonoid T₁) (M₁₂ : Submonoid S)
+    [IsLocalization M₁ T₁] [IsLocalization M₂ T₂] [IsLocalization M₁₂ T₂]
+    (P : Derivation.couple k R S) :
+    Compatible.extendOfIsLocalization M₂ T₂ (Compatible.extendOfIsLocalization M₁ T₁ P) =
+      Compatible.extendOfIsLocalization M₁₂ T₂ P :=
+  Compatible.eq_extendOfIsLocalization M₁₂ P
+    (fun s ↦ by simp [IsScalarTower.algebraMap_apply S T₁ T₂])
+    (by simp)
+
+end Compatible
 
 end Derivation
 
