@@ -24,6 +24,11 @@ The proof uses congruence to turn the block diagonal matrix with blocks `A` and 
 off-diagonal block matrix. This gives the identity for a generic alternating matrix over an
 integer polynomial ring, where the powers of two introduced by congruence can be cancelled.
 Specializing the indeterminates gives the identity over every commutative ring.
+
+## References
+
+* H. E. Haber, *Notes on antisymmetric matrices and the pfaffian*, Theorem 4,
+  for Cayley’s identity relating the determinant to the square of the Pfaffian.
 -/
 
 public section

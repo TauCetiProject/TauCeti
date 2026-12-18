@@ -84,17 +84,17 @@ theorem toDualBilin_apply (ω : ⋀[R]^2 M) (φ ψ : Module.Dual R M) :
   simp [toDualBilin_apply, pairingDual_ιMulti_ιMulti, Matrix.det_fin_two, mul_comm]
 
 /-- `toDualBilin ω` is alternating (`IsAlt`). -/
-theorem toDualBilin_isAlt (ω : ⋀[R]^2 M) : (toDualBilin ω).IsAlt :=
+theorem isAlt_toDualBilin (ω : ⋀[R]^2 M) : (toDualBilin ω).IsAlt :=
   TauCeti.BilinForm.isAlt_ofExteriorSquareDual _
 
 /-- `toDualBilin ω` vanishes on the diagonal. -/
 @[simp] theorem toDualBilin_self (ω : ⋀[R]^2 M) (φ : Module.Dual R M) :
-    toDualBilin ω φ φ = 0 := toDualBilin_isAlt ω φ
+    toDualBilin ω φ φ = 0 := isAlt_toDualBilin ω φ
 
 /-- `toDualBilin ω` is skew-symmetric. -/
 theorem toDualBilin_swap (ω : ⋀[R]^2 M) (φ ψ : Module.Dual R M) :
     toDualBilin ω ψ φ = -toDualBilin ω φ ψ :=
-  ((toDualBilin_isAlt ω).neg φ ψ).symm
+  ((isAlt_toDualBilin ω).neg φ ψ).symm
 
 /-- Naturality of `toDualBilin` under `exteriorPower.map 2 f`. -/
 theorem toDualBilin_map (f : M →ₗ[R] N) (ω : ⋀[R]^2 M) :

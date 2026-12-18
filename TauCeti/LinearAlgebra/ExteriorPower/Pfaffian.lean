@@ -53,10 +53,8 @@ theorem pfaffian_def [LinearOrder ι] [Fintype ι] (b : Module.Basis ι R M) (ω
 theorem pfaffian_map [LinearOrder ι] [Fintype ι]
     (b : Module.Basis ι R M) (c : Module.Basis ι R N) (f : M →ₗ[R] N) (ω : ⋀[R]^2 M) :
     c.pfaffian (exteriorPower.map 2 f ω) = (LinearMap.toMatrix b c f).det * b.pfaffian ω := by
-  have hmatrix : c.toMatrix (f ∘ b) = LinearMap.toMatrix b c f := by
-    ext i j
-    simp [Module.Basis.toMatrix_apply, LinearMap.toMatrix_apply]
-  rw [pfaffian_def, toAlternatingMatrix_map b c f ω, hmatrix, pfaffian_def]
+  rw [pfaffian_def, toAlternatingMatrix_map b c f ω, ← LinearMap.toMatrix_eq_basisToMatrix,
+    pfaffian_def]
   exact Matrix.pfaffian_mul_mul_transpose _ _ (b.toAlternatingMatrix_transpose ω)
     (b.toAlternatingMatrix_diag ω)
 
@@ -107,7 +105,7 @@ noncomputable def pfaffian [Module.Free R M] [Module.Finite R M] (ω : ⋀[R]^2 
   else 0
 
 /-- Expansion of `exteriorPower.pfaffian ω` in any finite linearly ordered basis `b`. -/
-theorem pfaffian_eq_basis [Module.Free R M] [Module.Finite R M] [Nontrivial R]
+theorem pfaffian_eq_pfaffian_smul_topVector [Module.Free R M] [Module.Finite R M] [Nontrivial R]
     {ι : Type*} [LinearOrder ι] [Fintype ι] (b : Module.Basis ι R M) (ω : ⋀[R]^2 M) :
     pfaffian ω = b.pfaffian ω • b.topVector := by
   classical
@@ -120,7 +118,7 @@ theorem pfaffian_eq_basis [Module.Free R M] [Module.Finite R M] [Nontrivial R]
     (b : Module.Basis ι R M) (ω : ⋀[R]^2 M) :
     b.exteriorPowerFinrankEquiv (pfaffian ω) = b.pfaffian ω := by
   nontriviality R
-  rw [pfaffian_eq_basis b ω, map_smul, b.exteriorPowerFinrankEquiv_apply_topVector,
+  rw [pfaffian_eq_pfaffian_smul_topVector b ω, map_smul, b.exteriorPowerFinrankEquiv_apply_topVector,
     smul_eq_mul, mul_one]
 
 /-- The Pfaffian of an exterior two-form vanishes in odd rank. -/
@@ -128,7 +126,7 @@ theorem pfaffian_eq_zero_of_odd_finrank [Module.Free R M] [Module.Finite R M]
     (h : Odd (Module.finrank R M)) (ω : ⋀[R]^2 M) : pfaffian ω = 0 := by
   nontriviality R
   let b := Module.finBasis R M
-  rw [pfaffian_eq_basis b ω, Module.Basis.pfaffian_def,
+  rw [pfaffian_eq_pfaffian_smul_topVector b ω, Module.Basis.pfaffian_def,
     Matrix.pfaffian_eq_zero_of_odd_card _ (by simpa using h), zero_smul]
 
 /-- Scaling behavior of `exteriorPower.pfaffian`. -/
@@ -136,7 +134,7 @@ theorem pfaffian_eq_zero_of_odd_finrank [Module.Free R M] [Module.Finite R M]
     pfaffian (c • ω) = c ^ (Module.finrank R M / 2) • pfaffian ω := by
   nontriviality R
   let b := Module.finBasis R M
-  rw [pfaffian_eq_basis b (c • ω), pfaffian_eq_basis b ω, b.pfaffian_smul,
+  rw [pfaffian_eq_pfaffian_smul_topVector b (c • ω), pfaffian_eq_pfaffian_smul_topVector b ω, b.pfaffian_smul,
     Fintype.card_fin, smul_smul]
 
 /-- The Pfaffian is natural under linear maps between finite free modules of equal rank. -/
@@ -148,7 +146,7 @@ theorem pfaffian_map_eq_map_pfaffian {N : Type*} [AddCommGroup N] [Module R N]
   nontriviality R
   let b := Module.finBasis R M
   let c := Module.finBasisOfFinrankEq R N h.symm
-  rw [pfaffian_eq_basis c _, pfaffian_eq_basis b ω, b.pfaffian_map c f, map_smul,
+  rw [pfaffian_eq_pfaffian_smul_topVector c _, pfaffian_eq_pfaffian_smul_topVector b ω, b.pfaffian_map c f, map_smul,
     map_smul, mul_comm ((LinearMap.toMatrix b c f).det), mul_smul]
   apply congrArg (b.pfaffian ω • ·)
   have hb : b.topVector = ιMulti R (Module.finrank R M) b := by
@@ -191,7 +189,7 @@ theorem pfaffian_baseChange [Module.Free R M] [Module.Finite R M]
       funext (Module.Basis.baseChange_apply A b)
     rw [bA.coe_topVector_eq_ιMulti hfin, b.coe_topVector_eq_ιMulti rfl, hbA]
     exact h
-  rw [pfaffian_eq_basis b ω, pfaffian_eq_basis bA _, hpf]
+  rw [pfaffian_eq_pfaffian_smul_topVector b ω, pfaffian_eq_pfaffian_smul_topVector bA _, hpf]
   simp only [Submodule.coe_smul, htop, TensorProduct.tmul_smul]
   rw [← algebraMap_smul A, map_smul]
 
@@ -222,7 +220,7 @@ theorem pow_coe_eq_factorial_smul_pfaffian [Module.Free R M] [Module.Finite R M]
   rw [coe_eq_factorial_smul_pairDividedPower b ω,
     TauCeti.pairDividedPower_eq_pfaffian_smul_prod_ofFn _
       (fun i ↦ ExteriorAlgebra.ι_sq_zero (R := R) (b i)),
-    pfaffian_eq_basis b ω, Submodule.coe_smul, b.coe_topVector_eq_ιMulti hfin,
+    pfaffian_eq_pfaffian_smul_topVector b ω, Submodule.coe_smul, b.coe_topVector_eq_ιMulti hfin,
     ExteriorAlgebra.ιMulti_apply, Module.Basis.pfaffian_def]
 
 /-- In rank two the canonical Pfaffian is the original bivector in the exterior algebra. -/
@@ -234,7 +232,7 @@ theorem pfaffian_eq_self_of_finrank_eq_two [Module.Free R M] [Module.Finite R M]
   simpa [hhalf] using (pow_coe_eq_factorial_smul_pfaffian heven ω).symm
 
 /-- The induced form is nondegenerate exactly when its Pfaffian coordinate is a non-zero-divisor. -/
-theorem toDualBilin_nondegenerate_iff_isRegular_pfaffian
+theorem nondegenerate_toDualBilin_iff_isRegular_pfaffian
     {ι : Type*} [Fintype ι] [LinearOrder ι] (b : Module.Basis ι R M) (ω : ⋀[R]^2 M) :
     (toDualBilin ω).Nondegenerate ↔ IsRegular (b.pfaffian ω) := by
   classical
@@ -245,10 +243,10 @@ theorem toDualBilin_nondegenerate_iff_isRegular_pfaffian
     IsRegular.pow_iff two_pos, Module.Basis.pfaffian_def]
 
 /-- Over a domain, `toDualBilin ω` is nondegenerate if and only if `pfaffian ω ≠ 0`. -/
-theorem toDualBilin_nondegenerate_iff_pfaffian_ne_zero [IsDomain R] [Module.Free R M]
+theorem nondegenerate_toDualBilin_iff_pfaffian_ne_zero [IsDomain R] [Module.Free R M]
     [Module.Finite R M] (ω : ⋀[R]^2 M) : (toDualBilin ω).Nondegenerate ↔ pfaffian ω ≠ 0 := by
   let b := Module.finBasis R M
-  rw [toDualBilin_nondegenerate_iff_isRegular_pfaffian b, isRegular_iff_ne_zero,
+  rw [nondegenerate_toDualBilin_iff_isRegular_pfaffian b, isRegular_iff_ne_zero,
     ← b.exteriorPowerFinrankEquiv_pfaffian ω]
   exact b.exteriorPowerFinrankEquiv.map_ne_zero_iff
 
@@ -269,7 +267,7 @@ theorem pow_coe_ne_zero_iff_nondegenerate [IsDomain R] [Module.Free R M] [Module
     (hfac : ((Module.finrank R M / 2).factorial : R) ≠ 0) (ω : ⋀[R]^2 M) :
     (ω : ExteriorAlgebra R M) ^ (Module.finrank R M / 2) ≠ 0 ↔ (toDualBilin ω).Nondegenerate :=
   (pow_coe_ne_zero_iff heven (IsRegular.of_ne_zero hfac) ω).trans
-    (toDualBilin_nondegenerate_iff_pfaffian_ne_zero ω).symm
+    (nondegenerate_toDualBilin_iff_pfaffian_ne_zero ω).symm
 
 /-- Over a nontrivial ring of characteristic two there exists a rank-four bivector whose induced
 dual form is nondegenerate, whose Pfaffian is nonzero, and whose square vanishes. -/
@@ -285,7 +283,7 @@ theorem exists_nondegenerate_pfaffian_ne_zero_and_pow_two_eq_zero [Nontrivial R]
     intro h
     have h1 : b.pfaffian σ = 0 := by simpa [h] using (b.exteriorPowerFinrankEquiv_pfaffian σ).symm
     exact one_ne_zero (hb.symm.trans h1)
-  refine ⟨σ, (toDualBilin_nondegenerate_iff_isRegular_pfaffian b σ).mpr ?_, hnz, ?_⟩
+  refine ⟨σ, (nondegenerate_toDualBilin_iff_isRegular_pfaffian b σ).mpr ?_, hnz, ?_⟩
   · rw [hb]
     exact isRegular_one
   · exact TauCeti.ExteriorAlgebra.pow_eq_zero_of_factorial_eq_zero even_two two_ne_zero
