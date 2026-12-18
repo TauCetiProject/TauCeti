@@ -46,27 +46,16 @@ theorem mapNatTrans_whiskerLeft (F : C ⥤ D) {G H : D ⥤ E} (α : G ⟶ H) :
     mapNatTrans (Functor.whiskerLeft F α) =
       eqToHom (mapOplax_comp F G) ≫ OplaxTightTrans.whiskerLeft (mapOplax F)
         (mapNatTrans α) ≫ eqToHom (mapOplax_comp F H).symm := by
-  -- Full faithfulness reduces equality to the recovered ordinary natural transformations.
-  apply fullyFaithfulMapFunctor.homEquiv.symm.injective
-  dsimp only [Functor.FullyFaithful.homEquiv, Equiv.symm, Equiv.coe_fn_mk]
-  erw [fullyFaithfulMapFunctor_preimage, fullyFaithfulMapFunctor_preimage]
-  ext a
-  simp only [natTransOfMapOplax_app, OplaxTightTrans.comp_toPrelaxTightTrans,
-    OplaxTightTrans.eqToHom_toPrelaxTightTrans,
-    OplaxTightTrans.whiskerLeft_toPrelaxTightTrans]
-  -- Endpoint transports agree via mapOplax_comp; erw also unfolds their prelax endpoints.
-  erw [(NatTrans.congr_app (PrelaxTightTrans.comp_toNatTrans
-      (D := SpanDbl C) (E := SpanDbl E) _ _) ⟨a⟩).trans (NatTrans.comp_app _ _ _),
-    (NatTrans.congr_app (PrelaxTightTrans.comp_toNatTrans
-      (D := SpanDbl C) (E := SpanDbl E) _ _) ⟨a⟩).trans (NatTrans.comp_app _ _ _),
-    PrelaxTightTrans.eqToHom_app, PrelaxTightTrans.eqToHom_app]
-  erw [InducedCategory.comp_hom, InducedCategory.comp_hom,
-    InducedCategory.eqToHom_hom, InducedCategory.eqToHom_hom]
-  -- The tight object and arrow maps compute pointwise, independently of pullback choices.
-  dsimp only [mapOplax, mapPrelax]
-  simp only [Functor.comp_obj, Functor.comp_map, mapNatTrans_app_hom, Functor.whiskerLeft_app,
-    PrelaxTightTrans.whiskerLeft_toNatTrans]
-  erw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id]
+  symm
+  apply eqToHom_comp_comp_eqToHom_of_app
+  intro a
+  apply heq_of_eq
+  apply InducedCategory.hom_ext
+  -- The exposed span object and arrow maps compute pointwise after endpoint transport.
+  simp only [OplaxTightTrans.whiskerLeft_toPrelaxTightTrans,
+    PrelaxTightTrans.whiskerLeft_toNatTrans, Functor.whiskerLeft_app,
+    mapNatTrans_app_hom, mapOplax, mapPrelax]
+  rfl
 
 /-- The transformation induced by right whiskering is right whiskering of the induced
 transformation, with the strict composition identifications at its endpoints. -/
@@ -75,27 +64,16 @@ theorem mapNatTrans_whiskerRight {F G : C ⥤ D} (α : F ⟶ G) (H : D ⥤ E) :
     mapNatTrans (Functor.whiskerRight α H) =
       eqToHom (mapOplax_comp F H) ≫ OplaxTightTrans.whiskerRight (mapNatTrans α)
         (mapOplax H) ≫ eqToHom (mapOplax_comp G H).symm := by
-  -- Full faithfulness reduces equality to the recovered ordinary natural transformations.
-  apply fullyFaithfulMapFunctor.homEquiv.symm.injective
-  dsimp only [Functor.FullyFaithful.homEquiv, Equiv.symm, Equiv.coe_fn_mk]
-  erw [fullyFaithfulMapFunctor_preimage, fullyFaithfulMapFunctor_preimage]
-  ext a
-  simp only [natTransOfMapOplax_app, OplaxTightTrans.comp_toPrelaxTightTrans,
-    OplaxTightTrans.eqToHom_toPrelaxTightTrans,
-    OplaxTightTrans.whiskerRight_toPrelaxTightTrans]
-  -- Endpoint transports agree via mapOplax_comp; erw also unfolds their prelax endpoints.
-  erw [(NatTrans.congr_app (PrelaxTightTrans.comp_toNatTrans
-      (D := SpanDbl C) (E := SpanDbl E) _ _) ⟨a⟩).trans (NatTrans.comp_app _ _ _),
-    (NatTrans.congr_app (PrelaxTightTrans.comp_toNatTrans
-      (D := SpanDbl C) (E := SpanDbl E) _ _) ⟨a⟩).trans (NatTrans.comp_app _ _ _),
-    PrelaxTightTrans.eqToHom_app, PrelaxTightTrans.eqToHom_app]
-  erw [InducedCategory.comp_hom, InducedCategory.comp_hom,
-    InducedCategory.eqToHom_hom, InducedCategory.eqToHom_hom]
-  -- The tight object and arrow maps compute pointwise, independently of pullback choices.
-  dsimp only [mapOplax, mapPrelax]
-  simp only [Functor.comp_obj, Functor.comp_map, mapNatTrans_app_hom, Functor.whiskerRight_app,
-    PrelaxTightTrans.whiskerRight_toNatTrans, InducedCategory.homMk_hom]
-  erw [eqToHom_refl, eqToHom_refl, Category.id_comp, Category.comp_id]
+  symm
+  apply eqToHom_comp_comp_eqToHom_of_app
+  intro a
+  apply heq_of_eq
+  apply InducedCategory.hom_ext
+  -- The exposed span object and arrow maps compute pointwise after endpoint transport.
+  simp only [OplaxTightTrans.whiskerRight_toPrelaxTightTrans,
+    PrelaxTightTrans.whiskerRight_toNatTrans, Functor.whiskerRight_app,
+    mapNatTrans_app_hom, mapOplax, mapPrelax, InducedCategory.homMk_hom]
+  rfl
 
 /-- The strict 2-functor sending a category with pullbacks to its span double category.
 It sends every functor to its normal oplax span double functor and every natural

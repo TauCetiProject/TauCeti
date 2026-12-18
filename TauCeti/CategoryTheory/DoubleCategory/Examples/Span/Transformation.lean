@@ -105,6 +105,21 @@ theorem mapNatTrans_natTransOfMapOplax {F G : C ⥤ D} (τ : mapOplax F ⟶ mapO
     simp only [cell_cast_hom, appLoose_hom_eq_app_apex, mapNatTrans_app_hom,
       natTransOfMapOplax_app]
 
+/-- Equality of tight components determines a transformation between induced span double
+functors, even after transporting its endpoints. The loose components are forced by naturality
+at each span's apex. -/
+theorem eqToHom_comp_comp_eqToHom_of_app {F G : C ⥤ D}
+    {F' G' : OplaxDoubleFunctor (SpanDbl C) (SpanDbl D)}
+    (hF : mapOplax F = F') (hG : G' = mapOplax G)
+    {τ : F' ⟶ G'} {σ : mapOplax F ⟶ mapOplax G}
+    (happ : ∀ a : SpanDbl C, HEq (τ.app a) (σ.app a)) :
+    eqToHom hF ≫ τ ≫ eqToHom hG = σ := by
+  subst hF hG
+  simp only [eqToHom_refl, Category.id_comp, Category.comp_id]
+  apply (Function.LeftInverse.injective mapNatTrans_natTransOfMapOplax)
+  ext a
+  exact congrArg InducedCategory.Hom.hom (eq_of_heq (happ ⟨a⟩))
+
 /-- Tight transformations between induced oplax span double functors correspond exactly to
 natural transformations between the original functors. -/
 def fullyFaithfulMapFunctor : (mapFunctor (C := C) (D := D)).FullyFaithful where
