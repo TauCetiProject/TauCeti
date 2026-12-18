@@ -203,7 +203,8 @@ noncomputable def picardLatticeBlowupTowerRationalIsometry
   simp only [eL, LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply,
     AddEquiv.coe_toIntLinearEquiv, AddEquiv.symm_apply_apply, LinearEquiv.prodCongr_apply,
     IntegralLattice.integralForm_orthogonalSumCarrierEquiv_symm,
-    integralForm_picardLatticeCarrierEquiv, hU, BlowupTower.IsRegularPointTower.coe_picardEquiv,
+    integralForm_picardLatticeCarrierEquiv, hU]
+  simp only [BlowupTower.IsRegularPointTower.coe_picardEquiv,
     hT.classIntersectionNumber_picardHom k, hdeg, Nat.cast_one, mul_one, sub_eq_add_neg]
 
 /-- A rational-centre regular point blow-up tower preserves unimodularity of `picardLattice`. -/
