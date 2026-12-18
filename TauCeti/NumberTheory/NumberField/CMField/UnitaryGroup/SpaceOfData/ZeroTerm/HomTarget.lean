@@ -33,6 +33,9 @@ where `χ_𝔸 = υ |·|^{−1/2}` is the adelic character of the Weil data
 
 * `TauCeti.adelicUnitaryGroup.onHom_smul_adelicUncurry`: `onHom (g, h)` acts on adelic matrices
   by `Y ↦ h Y g⁻¹`.
+* `TauCeti.IsotropicSplitting.onHom_one_smul_homSource_kVec`,
+  `TauCeti.IsotropicSplitting.onHom_one_smul_homSource_coreVec`: `(1, h)` maps
+  `k (J_T x_T Z)` to `k (J_T x_T (h Z))` and the core vector `ι w` to `ι (h w)`.
 * `TauCeti.IsotropicSplitting.zeroTerm_homSource_dataWeilRep_onHom_one`: the law of the zero term
   of the induced splitting under `(1, h)`.
 * `TauCeti.IsotropicSplitting.homSlice_dataWeilRep_onHom_one`,
@@ -104,6 +107,39 @@ variable {E : Type} [Field E] [NumberField E] [IsCMField E] {n n₀ n' p : Type*
   [IsFiniteMeasure ν₀] [ν₀.IsAddRightInvariant] {ζ₄ ζ₇ : E} (h₄ : IsPrimitiveRoot ζ₄ 4)
   (h₇ : IsPrimitiveRoot ζ₇ 7) (hθ₀ : IsThetaFunctional (V₀.hom T).rationalVectors ν₀ θ₀)
 
+/-- **The target group on the frame `k` of the induced splitting**: for `h ∈ G(s′)`, the pair
+`(1, h)` maps the vector `k (J_T x_T Z)` of the induced splitting of `Hom(V, T)` to
+`k (J_T x_T (h Z))`, for adelic `n′ × p` matrices `Z`. -/
+theorem onHom_one_smul_homSource_kVec (h : adelicUnitaryGroup E s')
+    (Z : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p 𝔸ᶠ[E]) :
+    adelicUnitaryGroup.onHom E s s' (1, h) • (D.homSource T).kVec (adelicUncurry E n' p
+        (T.gram.map (algebraMap E _) * (T.frame.1 : Matrix n' n' _) * Z.1,
+          T.gram.map (algebraMap E _) * (T.frame.2 : Matrix n' n' _) * Z.2)) =
+      (D.homSource T).kVec (adelicUncurry E n' p
+        (T.gram.map (algebraMap E _) * (T.frame.1 : Matrix n' n' _) *
+            (((h : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).1 : Matrix n' n' _) * Z.1),
+          T.gram.map (algebraMap E _) * (T.frame.2 : Matrix n' n' _) *
+            (((h : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).2 : Matrix n' n' _) * Z.2))) := by
+  have h_kVec := homSource_kVec D T
+    (((h : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).1 : Matrix n' n' _) * Z.1,
+      ((h : GL n' (InfiniteAdeleRing E) × GL n' 𝔸ᶠ[E]).2 : Matrix n' n' _) * Z.2)
+  -- Reduce the projections of the pair in `h_kVec`.
+  simp only at h_kVec
+  rw [homSource_kVec, adelicUnitaryGroup.onHom_smul_adelicUncurry, h_kVec]
+  simp [Matrix.mul_assoc]
+
+/-- **The target group on the core of the induced splitting**: for `h ∈ G(s′)`, the pair `(1, h)`
+maps the core vector `ι w` of the induced splitting of `Hom(V, T)` to `ι (h w)`, where `h` acts on
+`Hom(V₀, T)` by `(1, h)`. -/
+theorem onHom_one_smul_homSource_coreVec (h : adelicUnitaryGroup E s')
+    (w : (n' × n₀ → InfiniteAdeleRing E) × (n' × n₀ → 𝔸ᶠ[E])) :
+    adelicUnitaryGroup.onHom E s s' (1, h) • (D.homSource T).coreVec w =
+      (D.homSource T).coreVec (adelicUnitaryGroup.onHom E s₀ s' (1, h) • w) := by
+  obtain ⟨Y, rfl⟩ := (adelicUncurry E n' n₀).surjective w
+  rw [homSource_coreVec, adelicUnitaryGroup.onHom_smul_adelicUncurry,
+    adelicUnitaryGroup.onHom_smul_adelicUncurry, homSource_coreVec]
+  simp [Matrix.mul_assoc]
+
 include hθ hθ₀ in
 /-- **The zero term under the target group**: for `h ∈ G(s′)`, the zero term `ev` of the induced
 splitting of `Hom(V, T)` satisfies `ev(ω(1, h) f) = χ_𝔸(det h)^{-|p|} · ω(1, h) ev(f)`, where `ω`
@@ -131,13 +167,6 @@ theorem zeroTerm_homSource_dataWeilRep_onHom_one (h : adelicUnitaryGroup E s')
   have hk : ∀ v, adelicUnitaryGroup.onHom E s s' (1, h) • (D.homSource T).kVec v =
       (D.homSource T).kVec (Prod.adelicMulVec ((a.1 : Matrix (n' × p) (n' × p) _),
         (a.2 : Matrix (n' × p) (n' × p) _)) v) := by
-    have hP₁ : ((J₁ * T.frame.1 : GL n' _) : Matrix n' n' _) =
-        T.gram.map (algebraMap E (InfiniteAdeleRing E)) *
-          (T.frame.1 : Matrix n' n' (InfiniteAdeleRing E)) := by
-      simp [J₁]
-    have hP₂ : ((J₂ * T.frame.2 : GL n' _) : Matrix n' n' _) =
-        T.gram.map (algebraMap E 𝔸ᶠ[E]) * (T.frame.2 : Matrix n' n' 𝔸ᶠ[E]) := by
-      simp [J₂]
     intro v
     obtain ⟨Y, rfl⟩ := (adelicUncurry E n' p).surjective v
     set Z : Matrix n' p (InfiniteAdeleRing E) × Matrix n' p 𝔸ᶠ[E] :=
@@ -155,21 +184,9 @@ theorem zeroTerm_homSource_dataWeilRep_onHom_one (h : adelicUnitaryGroup E s')
     rw [hY, GeneralLinearGroup.coe_kroneckerHom, GeneralLinearGroup.coe_kroneckerHom,
       adelicMulVec_kronecker_adelicUncurry]
     simp only [Units.val_one, transpose_one, Matrix.mul_one, h_conj]
-    rw [hP₁, hP₂, homSource_kVec, adelicUnitaryGroup.onHom_smul_adelicUncurry]
-    have h_kVec :=
-      homSource_kVec D T ((h'.1 : Matrix n' n' _) * Z.1, (h'.2 : Matrix n' n' _) * Z.2)
-    simp only at h_kVec
-    rw [h_kVec]
-    simp [h', Matrix.mul_assoc]
-  have hcore : ∀ w, ∃ b, adelicUnitaryGroup.onHom E s s' (1, h) • (D.homSource T).coreVec w =
-      (D.homSource T).coreVec (adelicUnitaryGroup.onHom E s₀ s' (1, h) • w) +
-        (D.homSource T).kVec b := by
-    intro w
-    refine ⟨0, ?_⟩
-    obtain ⟨Y, rfl⟩ := (adelicUncurry E n' n₀).surjective w
-    rw [map_zero, add_zero, homSource_coreVec, adelicUnitaryGroup.onHom_smul_adelicUncurry,
-      adelicUnitaryGroup.onHom_smul_adelicUncurry, homSource_coreVec]
-    simp [Matrix.mul_assoc]
+    -- `P = J_T x_T` as matrices.
+    simp only [Units.val_mul, GeneralLinearGroup.val_map_apply, IsUnit.unit_spec, J₁, J₂]
+    exact onHom_one_smul_homSource_kVec D T h Z
   have hdet : IdeleGroup.ofInfiniteIdele (𝓞 E) E (GeneralLinearGroup.det a.1) *
       IdeleGroup.ofFiniteIdele (𝓞 E) E (GeneralLinearGroup.det a.2) =
         (adelicUnitaryGroup.det E s' h : IdeleGroup (𝓞 E) E) ^ Fintype.card p := by
@@ -182,7 +199,8 @@ theorem zeroTerm_homSource_dataWeilRep_onHom_one (h : adelicUnitaryGroup E s')
         map_mul, map_inv, mul_inv_cancel_comm, Units.val_pow_eq_pow_val]
     simp only [a]
     rw [h_det_conj, h_det_conj, adelicUnitaryGroup.coe_det, mul_pow, map_pow, map_pow]
-  rw [(D.homSource T).zeroTerm_dataWeilRep_of_smul_kVec W μ hθ h₄ h₇ hθ₀ hk hcore,
+  rw [(D.homSource T).zeroTerm_dataWeilRep_of_smul_kVec W μ hθ h₄ h₇ hθ₀ hk
+      fun w ↦ ⟨0, by rw [map_zero, add_zero, onHom_one_smul_homSource_coreVec]⟩,
     ← QuotientGroup.mk_mul, hdet, QuotientGroup.mk_pow]
 
 include hθ hθ₀ in
