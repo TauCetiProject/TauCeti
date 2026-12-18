@@ -172,7 +172,11 @@ def algMapOfLE (hST : S ≤ T) : OreLocalization S R →ₐ[R₀] OreLocalizatio
 theorem coe_algMapOfLE (hST : S ≤ T) :
     ⇑(algMapOfLE R₀ hST) = ⇑(mapOfLE hST) := by
   rw [algMapOfLE, coe_universalAlgHom, coe_universalHom]
-  rfl
+  funext x
+  induction x using OreLocalization.ind with | _ r s
+  rw [mapOfLE, universalMulHom_apply, universalMulHom_apply]
+  simp only [RingHom.coe_monoidHom, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
+    numeratorAlgHom_apply]
 
 /-- The inclusion map retains the numerator and maps the denominator by the submonoid inclusion. -/
 @[simp]
