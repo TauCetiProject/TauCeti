@@ -8,7 +8,6 @@ module
 public import Mathlib.LinearAlgebra.Matrix.GeneralLinearGroup.Defs
 public import Mathlib.Topology.Algebra.Polynomial
 public import Mathlib.Topology.Algebra.Group.Matrix
-public import Mathlib.Analysis.Complex.Basic
 import TauCeti.LinearAlgebra.Matrix.Trace.CompactPowers
 
 /-!
@@ -30,38 +29,38 @@ namespace TauCeti.ExponentialPolynomial
 variable {ι κ σ : Type*} {T : ℝ}
 
 /-- A polynomial formula valid from `T` onwards. -/
-def OnTail (T : ℝ) (f : ℝ → ℝ) : Prop := ∃ p : ℝ[X], ∀ t ≥ T, f t = p.eval t
+def IsPolynomialOnTail (T : ℝ) (f : ℝ → ℝ) : Prop := ∃ p : ℝ[X], ∀ t ≥ T, f t = p.eval t
 
 /-- A scalar path is polynomial on the specified closed half-line. -/
-theorem onTail_iff {f : ℝ → ℝ} :
-    OnTail T f ↔ ∃ p : ℝ[X], ∀ t ≥ T, f t = p.eval t := Iff.rfl
+theorem isPolynomialOnTail_iff {f : ℝ → ℝ} :
+    IsPolynomialOnTail T f ↔ ∃ p : ℝ[X], ∀ t ≥ T, f t = p.eval t := Iff.rfl
 
-namespace OnTail
+namespace IsPolynomialOnTail
 
-variable {f g : ℝ → ℝ} (hf : OnTail T f)
+variable {f g : ℝ → ℝ} (hf : IsPolynomialOnTail T f)
 
-theorem const (T c : ℝ) : OnTail T (fun _ ↦ c) := ⟨C c, fun _ _ ↦ eval_C.symm⟩
+theorem const (T c : ℝ) : IsPolynomialOnTail T (fun _ ↦ c) := ⟨C c, fun _ _ ↦ eval_C.symm⟩
 
 include hf
 
 /-- A polynomial formula also holds on every later tail. -/
-theorem mono {S : ℝ} (h : T ≤ S) : OnTail S f := by
+theorem mono {S : ℝ} (h : T ≤ S) : IsPolynomialOnTail S f := by
   obtain ⟨p, hp⟩ := hf
   exact ⟨p, fun t ht ↦ hp t (h.trans ht)⟩
 
-theorem add (hg : OnTail T g) : OnTail T (fun t ↦ f t + g t) := by
+theorem add (hg : IsPolynomialOnTail T g) : IsPolynomialOnTail T (fun t ↦ f t + g t) := by
   obtain ⟨p, hp⟩ := hf
   obtain ⟨q, hq⟩ := hg
   exact ⟨p + q, fun t ht ↦ by simp only [hp t ht, hq t ht, eval_add]⟩
 
-theorem neg : OnTail T (fun t ↦ -f t) := by
+theorem neg : IsPolynomialOnTail T (fun t ↦ -f t) := by
   obtain ⟨p, hp⟩ := hf
   exact ⟨-p, fun t ht ↦ by simp only [hp t ht, eval_neg]⟩
 
-theorem sub (hg : OnTail T g) : OnTail T (fun t ↦ f t - g t) := by
+theorem sub (hg : IsPolynomialOnTail T g) : IsPolynomialOnTail T (fun t ↦ f t - g t) := by
   simpa only [sub_eq_add_neg] using hf.add hg.neg
 
-theorem mul (hg : OnTail T g) : OnTail T (fun t ↦ f t * g t) := by
+theorem mul (hg : IsPolynomialOnTail T g) : IsPolynomialOnTail T (fun t ↦ f t * g t) := by
   obtain ⟨p, hp⟩ := hf
   obtain ⟨q, hq⟩ := hg
   exact ⟨p * q, fun t ht ↦ by simp only [hp _ ht, hq _ ht, eval_mul]⟩
@@ -88,20 +87,22 @@ theorem eventually_abs_ge_one (h : f T = 1) : ∀ᶠ t in atTop, 1 ≤ |f t| := 
 
 omit hf
 
-theorem sum [Fintype ι] {f : ι → ℝ → ℝ} (h : ∀ i, OnTail T (f i)) :
-    OnTail T (fun t ↦ ∑ i, f i t) := by
+theorem sum [Fintype ι] {f : ι → ℝ → ℝ} (h : ∀ i, IsPolynomialOnTail T (f i)) :
+    IsPolynomialOnTail T (fun t ↦ ∑ i, f i t) := by
   choose p hp using h
   refine ⟨∑ i, p i, fun t ht ↦ ?_⟩
   simp only [hp _ t ht, eval_finsetSum]
 
 theorem matrix_mul [Fintype κ] {A : ℝ → Matrix ι κ ℝ} {B : ℝ → Matrix κ σ ℝ}
-    (hA : ∀ i j, OnTail T (fun t ↦ A t i j)) (hB : ∀ i j, OnTail T (fun t ↦ B t i j))
-    (i : ι) (j : σ) : OnTail T (fun t ↦ (A t * B t) i j) := by
+    (hA : ∀ i j, IsPolynomialOnTail T (fun t ↦ A t i j))
+    (hB : ∀ i j, IsPolynomialOnTail T (fun t ↦ B t i j))
+    (i : ι) (j : σ) : IsPolynomialOnTail T (fun t ↦ (A t * B t) i j) := by
   simp only [Matrix.mul_apply]
   exact sum fun k ↦ (hA i k).mul (hB k j)
 
 theorem det [Fintype ι] [DecidableEq ι] {A : ℝ → Matrix ι ι ℝ}
-    (hA : ∀ i j, OnTail T (fun t ↦ A t i j)) : OnTail T (fun t ↦ (A t).det) := by
+    (hA : ∀ i j, IsPolynomialOnTail T (fun t ↦ A t i j)) :
+    IsPolynomialOnTail T (fun t ↦ (A t).det) := by
   choose p hp using hA
   let P := Matrix.of p
   refine ⟨P.det, fun t ht ↦ ?_⟩
@@ -110,21 +111,23 @@ theorem det [Fintype ι] [DecidableEq ι] {A : ℝ → Matrix ι ι ℝ}
   exact ((evalRingHom t).map_det P |>.trans (congrArg Matrix.det he)).symm
 
 theorem trace [Fintype ι] {A : ℝ → Matrix ι ι ℝ}
-    (hA : ∀ i j, OnTail T (fun t ↦ A t i j)) : OnTail T (fun t ↦ (A t).trace) :=
+    (hA : ∀ i j, IsPolynomialOnTail T (fun t ↦ A t i j)) :
+    IsPolynomialOnTail T (fun t ↦ (A t).trace) :=
   sum fun i ↦ hA i i
 
-end OnTail
+end IsPolynomialOnTail
 
 variable [Fintype ι] [DecidableEq ι] {R : ℝ → GeneralLinearGroup ι ℝ}
 
 /-- Far enough along a nonconstant polynomial path starting at the
 identity, no compact set contains all the natural powers of a value. -/
-theorem eventually_not_compact (hp : ∀ i j, OnTail T (fun t ↦ (R t).val i j))
+theorem eventually_not_exists_isCompact_forall_pow_mem
+    (hp : ∀ i j, IsPolynomialOnTail T (fun t ↦ (R t).val i j))
     (h0 : R T = 1) (hne : ∃ t ≥ T, R t ≠ 1) :
     ∀ᶠ t in atTop, ¬∃ K : Set (GeneralLinearGroup ι ℝ), IsCompact K ∧
       ∀ n : ℕ, R t ^ n ∈ K := by
   by_contra! hb
-  have ht := OnTail.trace (A := fun t ↦ (R t).val) hp
+  have ht := IsPolynomialOnTail.trace (A := fun t ↦ (R t).val) hp
   have hpow : ∃ᶠ t in atTop, ∃ K : Set (Matrix ι ι ℝ), IsCompact K ∧
       ∃ᶠ n : ℕ in atTop, (R t).val ^ n ∈ K := by
     refine hb.mono ?_

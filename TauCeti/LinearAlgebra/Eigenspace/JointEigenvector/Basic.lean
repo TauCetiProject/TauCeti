@@ -426,6 +426,21 @@ lemma iSup_iInf_eigenspace_eq_top_of_iSup_eigenspace_eq_top [FiniteDimensional K
     Module.End.iSup_iInf_maxGenEigenspace_eq_top_of_iSup_maxGenEigenspace_eq_top_of_commute f
       hcomm fun i ↦ by simpa only [heq] using hdiag i
 
+/-- For a commuting family of diagonalizable maps, finitely many joint weights with
+nonzero joint eigenspaces account for all eigenvalues of each member of the family. -/
+theorem _root_.Module.End.exists_finite_joint_weights [FiniteDimensional K V] {τ : Type*}
+    (f : τ → Module.End K V) (hc : Pairwise fun i j ↦ Commute (f i) (f j))
+    (hd : ∀ i, (⨆ r, (f i).eigenspace r) = ⊤) :
+    ∃ S : Set (τ → K), S.Finite ∧ (∀ χ ∈ S, (⨅ i, (f i).eigenspace (χ i)) ≠ ⊥) ∧
+      ∀ i (r : K) (v : V), v ≠ 0 → f i v = r • v → ∃ χ ∈ S, χ i = r := by
+  let W := fun χ : τ → K ↦ ⨅ i, (f i).eigenspace (χ i)
+  have hw : (⨆ χ, W χ) = ⊤ :=
+    iSup_iInf_eigenspace_eq_top_of_iSup_eigenspace_eq_top f hc hd
+  refine ⟨{χ | W χ ≠ ⊥}, WellFoundedGT.finite_ne_bot_of_iSupIndep (iSupIndep_iInf_eigenspace f),
+    fun _ h ↦ h, fun i r v hv h ↦ ?_⟩
+  exact Module.End.exists_ne_bot_and_eq_of_iSup_eq_top (W := W) (f := f i)
+    (d := fun χ ↦ χ i) hw (fun χ ↦ iInf_le (fun j ↦ (f j).eigenspace (χ j)) i) hv h
+
 variable [IsAlgClosed K]
 
 /-- Over an algebraically closed field and in finite dimension, the joint eigenspaces of a

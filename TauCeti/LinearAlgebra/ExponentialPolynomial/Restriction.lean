@@ -59,10 +59,10 @@ variable {T : ℝ} {R a s : ℝ → GeneralLinearGroup ι ℝ}
 
 /-- Every common scalar on a nonzero invariant subspace is at least
 one for all sufficiently large times. -/
-theorem eventually_weight_ge_one (hp : ∀ i j, OnTail T (fun t ↦ (R t).val i j))
+theorem eventually_weight_ge_one (hp : ∀ i j, IsPolynomialOnTail T (fun t ↦ (R t).val i j))
     (h0 : R T = 1) (hprod : ∀ t ≥ T, R t = a t * s t)
     (hc : ∀ t ≥ T, ∃ K : Set (GeneralLinearGroup ι ℝ), IsCompact K ∧
-      ∀ n : ℤ, a t ^ n ∈ K)
+      ∀ n : ℕ, a t ^ n ∈ K)
     (hr : ∀ t ≥ T, Commute (s t) (R t))
     (W : Submodule ℝ (ι → ℝ)) (hne : W ≠ ⊥) (r : ℝ → ℝ)
     (hinv : ∀ t ≥ T, ∀ v ∈ W, (R t).val *ᵥ v ∈ W)
@@ -71,12 +71,12 @@ theorem eventually_weight_ge_one (hp : ∀ i j, OnTail T (fun t ↦ (R t).val i 
   obtain ⟨P, hid, hne, hw, hfix⟩ :=
     Matrix.exists_isIdempotentElem_mulVec_eq_self W hne
   let B := fun t ↦ (R t).val * P + (1 - P)
-  have hB (i j : ι) : OnTail T (fun t ↦ B t i j) := by
-    have hm := OnTail.matrix_mul (A := fun t ↦ (R t).val) (B := fun _ ↦ P)
-      hp (fun _ _ ↦ OnTail.const _ _) i j
-    exact hm.add (OnTail.const T ((1 - P) i j))
+  have hB (i j : ι) : IsPolynomialOnTail T (fun t ↦ B t i j) := by
+    have hm := IsPolynomialOnTail.matrix_mul (A := fun t ↦ (R t).val) (B := fun _ ↦ P)
+      hp (fun _ _ ↦ IsPolynomialOnTail.const _ _) i j
+    exact hm.add (IsPolynomialOnTail.const T ((1 - P) i j))
   have he : (B T).det = 1 := by simp [B, h0]
-  have hd := (OnTail.det (A := B) hB).eventually_abs_ge_one he
+  have hd := (IsPolynomialOnTail.det (A := B) hB).eventually_abs_ge_one he
   filter_upwards [eventually_ge_atTop T, hd] with t ht hdet
   obtain ⟨K, hk, hk'⟩ := hc t ht
   refine ge_one_of_det hid hne ?_ (a t) (congrArg Units.val (hprod t ht))
@@ -89,6 +89,6 @@ theorem eventually_weight_ge_one (hp : ∀ i j, OnTail T (fun t ↦ (R t).val i 
     intro v
     rw [← Matrix.mulVec_mulVec, Matrix.smul_mulVec]
     exact hweight _ ht _ (hw v)
-  · exact fun n ↦ by simpa using hk' n
+  · exact hk'
 
 end TauCeti.ExponentialPolynomial

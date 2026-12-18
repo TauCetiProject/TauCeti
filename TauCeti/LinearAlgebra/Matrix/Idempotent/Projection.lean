@@ -48,9 +48,9 @@ theorem pow_mul_add_one_sub_of_isIdempotentElem {R : Type*} [Ring R]
     {P A : Matrix ι ι R} (hp : IsIdempotentElem P)
     (ha : P * A * P = A * P) (n : ℕ) :
     (A * P + (1 - P)) ^ n = A ^ n * P + (1 - P) := by
-  let B := A * P + (1 - P)
+  set B := A * P + (1 - P) with hB
   have he : P * B = A * P := by
-    rw [show B = _ from rfl, mul_add, ← mul_assoc, ha, mul_sub, mul_one, hp.eq, sub_self, add_zero]
+    rw [hB, mul_add, ← mul_assoc, ha, mul_sub, mul_one, hp.eq, sub_self, add_zero]
   have he' : (1 - P) * B = 1 - P := by
     rw [sub_mul, one_mul, he]
     exact add_sub_cancel_left _ _
@@ -78,12 +78,12 @@ theorem exists_isIdempotentElem_mulVec_eq_self
       (∀ v, P *ᵥ v ∈ W) ∧ ∀ v ∈ W, P *ᵥ v = v := by
   classical
   obtain ⟨L, hL⟩ := W.subtype.exists_leftInverse_of_injective W.ker_subtype
-  let P := LinearMap.toMatrix' (W.subtype ∘ₗ L)
+  set P := LinearMap.toMatrix' (W.subtype ∘ₗ L) with hP
   have hmem (v : ι → K) : P *ᵥ v ∈ W := by
-    rw [show P = _ from rfl, LinearMap.toMatrix'_mulVec]
+    rw [hP, LinearMap.toMatrix'_mulVec]
     exact (L v).property
   have hfix (v : ι → K) (hv : v ∈ W) : P *ᵥ v = v := by
-    rw [show P = _ from rfl, LinearMap.toMatrix'_mulVec]
+    rw [hP, LinearMap.toMatrix'_mulVec]
     exact congrArg Subtype.val (LinearMap.congr_fun hL (⟨v, hv⟩ : W))
   refine ⟨P, Matrix.ext_iff_mulVec.mpr fun v ↦ ?_, ?_, hmem, hfix⟩
   · rw [← Matrix.mulVec_mulVec]
