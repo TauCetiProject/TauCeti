@@ -355,6 +355,12 @@ lemma flagStep_mk (A : Fin (n + 1) ⥤ MonoOver X) (i : Fin n) :
       (A.map (homOfLE (Fin.castSucc_le_succ i))).hom.left := by
   rw [flagStep_def, FilteredObject.stepMap_mk]
 
+/-- Mapping a filtration along a monomorphism postcomposes each stage inclusion. -/
+@[simp]
+lemma ι_app_map {I : Type*} [Category* I] (K : Filtration X I) {Y : C}
+    (g : X ⟶ Y) [Mono g] (i : I) :
+    (⟨K.toMonoOver ⋙ MonoOver.map g⟩ : Filtration Y I).ι.app i = K.ι.app i ≫ g := (rfl)
+
 /-- Postcomposing the stage inclusions with a monomorphism preserves consecutive maps. -/
 lemma flagStep_map {Y : C} (g : X ⟶ Y) [Mono g] (i : Fin n) :
     (⟨F.toMonoOver ⋙ MonoOver.map g⟩ : Filtration Y (Fin (n + 1))).flagStep i = F.flagStep i := by

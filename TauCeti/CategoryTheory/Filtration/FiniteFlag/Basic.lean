@@ -218,7 +218,11 @@ def ofIso (F : FiniteFlag E P X n) (e : X ≅ Y) : FiniteFlag E P Y n := by
   have h (i : Fin n) : G.flagStep i = F.filtration.flagStep i :=
     F.filtration.flagStep_map e.hom i
   have := F.top
-  exact ⟨G, F.bottom, inferInstanceAs (IsIso (F.filtration.ι.app (Fin.last n) ≫ e.hom)),
+  have top : IsIso (G.ι.app (Fin.last n)) := by
+    dsimp only [G]
+    rw [Filtration.ι_app_map]
+    exact inferInstanceAs (IsIso (F.filtration.ι.app (Fin.last n) ≫ e.hom))
+  exact ⟨G, F.bottom, top,
     F.piece, F.π, fun i ↦ (congrArg (fun f ↦ f ≫ F.π i) (h i)).trans (F.zero i),
     fun i ↦ E.conflation_mk_of_eq (F.conflation i) (h i).symm rfl, F.factor⟩
 
@@ -233,9 +237,10 @@ lemma piece_ofIso (F : FiniteFlag E P X n) (e : X ≅ Y) :
 @[simp]
 lemma stepFan_ofIso {Y Z : C} (F : FiniteFlag E P X n) (e : X ≅ Y) (i : Fin n) (d : Y ⟶ Z) :
     (F.ofIso e).stepFan i d = F.stepFan i (e.hom ≫ d) := by
-  -- The mapped mono has the same source and its arrow is postcomposed with e.hom.
   rw [stepFan_def, stepFan_def, ← Category.assoc]
-  rfl
+  -- Transport keeps the chosen quotient map and the stage object.
+  exact congrArg (fun a ↦ (⟨F.piece i, BinaryFan.mk (a ≫ d) (F.π i)⟩ : Σ B : C, BinaryFan Z B))
+    (F.filtration.ι_app_map e.hom i.succ)
 
 @[simp]
 lemma factors_ofIso (F : FiniteFlag E P X n) (e : X ≅ Y) :

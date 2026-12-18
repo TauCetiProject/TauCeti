@@ -116,9 +116,10 @@ private theorem exists_snoc (F : FiniteFlag E P S.X₁ n) (hS : E.Conflation S) 
       rw [hf] at hw
       refine ⟨A.map f, F.π i, hw, E.conflation_mk_of_eq (F.conflation i) hf rfl, F.factor i,
         fun d ↦ ?_⟩
-      simp only [Fin.snoc_castSucc, stepFan_def, ← Category.assoc, A, Functor.comp_obj,
-        MonoOver.map_obj_arrow, Filtration.ι_app]
-      -- MonoOver.arrow abbreviates the underlying over-object's hom.
+      rw [Fin.snoc_castSucc, stepFan_def, ← Category.assoc,
+        ← F.filtration.ι_app_map S.f i.succ]
+      simp only [Filtration.ι_app, A]
+      -- MonoOver.arrow is the structure map of the underlying over-object.
       rfl
 
 /-- Extend a flag on a subobject by a single prescribed factor. -/
