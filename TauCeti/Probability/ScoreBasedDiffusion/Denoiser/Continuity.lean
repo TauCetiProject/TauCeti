@@ -30,8 +30,9 @@ a finite first moment
 
 * `TauCeti.Probability.continuousOn_denoiser`: joint continuity of the denoiser on `{s ≠ 0}`, for a
   finite first moment.
-* `ContinuousOn.denoiser`: the denoiser along continuous signal and noise schedules
-  `(t, y) ↦ m(α t, β t, y)` is continuous where `β t ≠ 0`.
+* `ContinuousOn.denoiser`: the denoiser composed with continuous signal levels, noise levels and
+  points, `x ↦ m(α x, β x, y x)`, is continuous where `β x ≠ 0`; for instance
+  `(t, y) ↦ m(α t, β t, y)` along continuous signal and noise schedules.
 
 ## References
 
@@ -71,16 +72,14 @@ theorem continuousOn_denoiser (hμ₀ : ∫⁻ x, ‖x‖ₑ ∂μ₀ < ∞) :
 end TauCeti.Probability
 
 open TauCeti.Probability in
-/-- **The denoiser along noise schedules.** For a data measure with a finite first moment and
-signal and noise schedules `α`, `β` continuous on `S` with `β t ≠ 0` there,
-`(t, y) ↦ m(α t, β t, y)` is continuous on `S ×ˢ univ`. -/
+/-- **The denoiser along continuous parameters.** For a data measure with a finite first moment
+and functions `α`, `β`, `y` continuous on a set `S` with `β x ≠ 0` there,
+`x ↦ m(α x, β x, y x)` is continuous on `S`. With signal and noise schedules `α`, `β` on a set of
+times `S`, this gives the continuity of `(t, y) ↦ m(α t, β t, y)` on `S ×ˢ univ`. -/
 theorem ContinuousOn.denoiser {ι : Type*} [Fintype ι] [DecidableEq ι]
     {μ₀ : Measure (EuclideanSpace ℝ ι)} (hμ₀ : ∫⁻ x, ‖x‖ₑ ∂μ₀ < ∞)
-    {α β : ℝ → ℝ} {S : Set ℝ} (hα : ContinuousOn α S)
-    (hβ : ContinuousOn β S) (hβS : ∀ t ∈ S, β t ≠ 0) :
-    ContinuousOn (fun p : ℝ × EuclideanSpace ℝ ι ↦ denoiser μ₀ (α p.1) (β p.1) p.2)
-      (S ×ˢ univ) :=
-  (continuousOn_denoiser hμ₀).comp
-    ((hα.comp continuousOn_fst fun p (hp : p ∈ S ×ˢ univ) ↦ hp.1).prodMk
-      ((hβ.comp continuousOn_fst fun p (hp : p ∈ S ×ˢ univ) ↦ hp.1).prodMk continuousOn_snd))
-    fun p (hp : p ∈ S ×ˢ univ) ↦ hβS p.1 hp.1
+    {X : Type*} [TopologicalSpace X] {α β : X → ℝ} {y : X → EuclideanSpace ℝ ι} {S : Set X}
+    (hα : ContinuousOn α S) (hβ : ContinuousOn β S) (hy : ContinuousOn y S)
+    (hβS : ∀ x ∈ S, β x ≠ 0) :
+    ContinuousOn (fun x ↦ denoiser μ₀ (α x) (β x) (y x)) S :=
+  (continuousOn_denoiser hμ₀).comp (hα.prodMk (hβ.prodMk hy)) hβS
