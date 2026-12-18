@@ -5,14 +5,18 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Differential
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Dual.Basic
+public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.VariableChange
 public import TauCeti.Analysis.SpecialFunctions.Elliptic.FunctionField.ScalarMap
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.Algebra.Module.Submodule.Lattice
+import TauCeti.Algebra.Module.ZLattice.FiniteQuotient
+import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.InvariantDifferential
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.MulByInt.IsSepClosed
 import TauCeti.Analysis.Meromorphic.Derivation
 import TauCeti.Analysis.SpecialFunctions.Elliptic.FunctionField.Germ
 import TauCeti.Analysis.SpecialFunctions.Elliptic.FunctionField.Place
+import TauCeti.Analysis.SpecialFunctions.Elliptic.LatticeClassification
 
 /-!
 # Isogenies of Weierstrass curves induced by lattice maps
@@ -30,10 +34,20 @@ uniformization with `(c⁻¹ Λ') / Λ`, which is `Λ' / Λ` for a lattice inclu
 By `PeriodPair.existsUnique_comp_scalarIsogeny_eq_iff`, an isogeny from `E_Λ` to a complex
 elliptic curve factors uniquely through the scalar isogeny exactly when it kills this subgroup.
 
+Conversely, every algebraic isogeny between these lattice curves comes from a unique such
+scalar (`PeriodPair.existsUnique_scalarIsogeny`). Each finite subgroup of the complex points
+is the kernel on points of a lattice inclusion
+(`PeriodPair.exists_scalarIsogeny_one_ker_toPointHom_eq`). An isogeny with the same kernel
+differs from this inclusion by a change of variables, which acts on the torus by its scale
+(`PeriodPair.variableChangeIsogeny_eq_scalarIsogeny`). The pullback of the invariant
+differential determines the scalar even when distinct isogenies have the same kernel.
+
 ## References
 
 * [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], III.4.10–11
   (the kernel and factorization of separable isogenies).
+* [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], III.4.12
+  (comparison of quotients with the same kernel).
 * [J. Silverman, *The Arithmetic of Elliptic Curves*][silverman2009], VI.4.
 -/
 
@@ -204,5 +218,78 @@ theorem pullbackDifferential_scalarIsogeny_invariantDifferential :
   have hc := eval c h
   rw [← hb, mapSemilinear_smul, map_smul, h₁, smul_eq_mul, mul_one, ← ι.commutes] at hc
   rw [← hb, ι.injective hc, algebraMap_smul]
+
+/-! ### Classification of isogenies between lattice curves -/
+
+variable (L)
+
+/-- Every finite subgroup of the complex points of a lattice curve is the kernel on points
+of the isogeny induced by an inclusion of lattices. -/
+theorem exists_scalarIsogeny_one_ker_toPointHom_eq
+    (F : AddSubgroup L.weierstrassCurve.toAffine.Point) [Finite F] :
+    ∃ (M : PeriodPair) (h : L.lattice ≤ M.lattice),
+      (scalarIsogeny (L := L) (L' := M) 1 (fun _ hz ↦ by simpa using h hz)).toPointHom.ker = F := by
+  -- Lift the finite subgroup of the torus to a full lattice in ℂ.
+  let G := F.map L.weierstrassPointEquiv.symm.toAddMonoidHom
+  have : Finite G := Finite.of_equiv F (L.weierstrassPointEquiv.symm.addSubgroupMap F).toEquiv
+  -- The quotient takes an additive subgroup, but the lattice instance uses its ℤ-submodule.
+  have : IsZLattice ℝ L.lattice.toAddSubgroup.toIntSubmodule :=
+    inferInstanceAs (IsZLattice ℝ L.lattice)
+  obtain ⟨M, hM⟩ := Submodule.exists_periodPair_lattice_eq_of_isZLattice
+    (G.comap (QuotientAddGroup.mk' L.lattice.toAddSubgroup)).toIntSubmodule
+  refine ⟨M, ?_, ?_⟩
+  · rw [hM, ← Submodule.toAddSubgroup_le, AddSubgroup.toIntSubmodule_toAddSubgroup]
+    exact QuotientAddGroup.le_comap_mk' _ G
+  refine AddSubgroup.ext (L.weierstrassPoint_surjective.forall.mpr fun z ↦ ?_)
+  rw [toPointHom_scalarIsogeny, weierstrassPoint_mem_ker_scalarPointHom_iff, Units.val_one, one_mul]
+  simp only [hM, AddSubgroup.mem_toIntSubmodule, AddSubgroup.mem_comap,
+    QuotientAddGroup.mk'_apply, G, AddSubgroup.mem_map_equiv, AddEquiv.symm_symm,
+    weierstrassPointEquiv_mk]
+
+-- Isogenies use affine curves, while the lattice lemmas use Weierstrass curves.
+-- `Affine` abbreviates `WeierstrassCurve` and `toAffine W` abbreviates `W`, so the same
+-- change-of-variables equality serves in both settings.
+
+/-- A change of variables between lattice curves induces the scalar isogeny of its
+scaling factor. -/
+theorem variableChangeIsogeny_eq_scalarIsogeny {C : WeierstrassCurve.VariableChange ℂ}
+    (hC : C • L.weierstrassCurve = L'.weierstrassCurve) :
+    variableChangeIsogeny C hC = scalarIsogeny (L := L) (L' := L') C.u (fun z hz ↦ by
+      rw [lattice_eq_smul_of_variableChange_smul_eq hC, mul_mem_lattice_smul_iff]
+      exact hz) := by
+  generalize_proofs h
+  -- The scalar map has degree one. Its differential identifies the change of variables.
+  obtain ⟨D, hD, he⟩ := exists_variableChangeIsogeny_eq_of_degree_eq_one (scalarIsogeny C.u h)
+    (by rw [degree_scalarIsogeny, lattice_eq_smul_of_variableChange_smul_eq hC,
+      AddSubgroup.relIndex_self])
+  have hu : D.u = C.u := by
+    have hmul :=
+      (scalarIsogeny C.u h).existsUnique_pullbackDifferential_invariantDifferential_eq_smul
+    refine Units.ext (hmul.unique ?_
+      (pullbackDifferential_scalarIsogeny_invariantDifferential C.u h))
+    rw [← he, pullbackDifferential_variableChangeIsogeny_invariantDifferential]
+  have hDC : D = C := by
+    rw [variableChange_eq_mk_of_smul_eq hD, hu]
+    exact (variableChange_eq_mk_of_smul_eq hC).symm
+  subst D
+  exact he
+
+/-- Every algebraic isogeny between complex lattice curves is induced by a unique nonzero
+complex scalar carrying the source lattice into the target lattice. -/
+theorem existsUnique_scalarIsogeny
+    (φ : Isogeny L.weierstrassCurve.toAffine L'.weierstrassCurve.toAffine) :
+    ∃! u : ℂˣ, ∃ hu : ∀ z ∈ L.lattice, (u : ℂ) * z ∈ L'.lattice, scalarIsogeny u hu = φ := by
+  obtain ⟨M, _, hker⟩ := L.exists_scalarIsogeny_one_ker_toPointHom_eq φ.toPointHom.ker
+  generalize_proofs h at hker
+  have he : (scalarIsogeny 1 h).ker = φ.ker := by
+    rw [ker_eq_map_ker_toPointHom, hker, φ.ker_eq_map_ker_toPointHom]
+  obtain ⟨C, ⟨hC, hφ⟩, -⟩ := existsUnique_variableChangeIsogeny_comp_eq_of_ker_eq
+    (scalarIsogeny 1 h).card_ker_eq_degree φ.card_ker_eq_degree he
+  rw [M.variableChangeIsogeny_eq_scalarIsogeny hC, scalarIsogeny_comp] at hφ
+  refine ⟨_, ⟨_, hφ⟩, ?_⟩
+  rintro u ⟨hu, heq⟩
+  refine Units.ext (φ.existsUnique_pullbackDifferential_invariantDifferential_eq_smul.unique ?_ ?_)
+  · rw [← heq, pullbackDifferential_scalarIsogeny_invariantDifferential]
+  · rw [← hφ, pullbackDifferential_scalarIsogeny_invariantDifferential]
 
 end PeriodPair
