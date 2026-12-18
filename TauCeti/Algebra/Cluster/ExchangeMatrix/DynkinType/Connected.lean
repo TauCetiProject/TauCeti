@@ -161,6 +161,7 @@ theorem of_matrixMutationWord (h : B.IsSkewSymmetrizable) (w : List K) :
     (matrixMutationWord (Function.Embedding.refl K) B w).IsSkewSymmetrizable :=
   ⟨_, h.choose_spec.matrixMutationWord w⟩
 
+omit [DecidableEq K₁] [DecidableEq K₂] in
 theorem of_submatrix (h : B₂.IsSkewSymmetrizable) (e : K₁ ≃ K₂) :
     (B₂.submatrix e e).IsSkewSymmetrizable :=
   ⟨_, h.choose_spec.submatrix e⟩
@@ -179,7 +180,7 @@ theorem dynkinTypeOfConnected_matrixMutationWord (h : B.IsSkewSymmetrizable)
       (matrixMutationWord (Function.Embedding.refl K) B w).cartanCompanion)
     (u : List K) :
     (h.of_matrixMutationWord u).dynkinTypeOfConnected
-        ((h.choose_spec.connected_diagramGraph_cartanCompanion_matrixMutationWord_iff u).mpr hconn)
+        (((Exists.choose_spec h).connected_diagramGraph_cartanCompanion_matrixMutationWord_iff u).mpr hconn)
         ((exists_isFiniteType_cartanCompanion_matrixMutationWord_matrixMutationWord_iff B u).mpr
           hft) =
       h.dynkinTypeOfConnected hconn hft := by
