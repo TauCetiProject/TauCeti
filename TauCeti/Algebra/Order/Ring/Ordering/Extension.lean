@@ -12,28 +12,62 @@ import Mathlib.Tactic.FieldSimp
 import Mathlib.Tactic.LinearCombination
 import Mathlib.Tactic.Ring
 
-/-! # Extending field preorderings to orderings
+/-! # Extending preorderings to orderings
 
-A proper preordering on a field extends to a total ordering. The proof adjoins
-one element to a preordering and then applies Zorn's lemma. In particular, it
-preserves the prescribed positive elements, as required when ordering a field
-extension of an already ordered field.
+A preordering of a commutative ring is contained in an ordering
+(`Subsemiring.IsPreordering.exists_le_isOrdering`). The proof applies Zorn's lemma to the
+preorderings containing it: if a maximal preordering `Q` contained `-(a * b)` but neither `a` nor
+`b`, then adjoining `a` and adjoining `b` would both produce `-1`, and combining the two
+relations puts `-1` in `Q`. Over a field, the extension can be chosen to contain any prescribed
+element whose negative is absent, as required when ordering a field extension of an already
+ordered field.
 
 ## References
 
 This is the classical preordering extension argument; see Salma Kuhlmann,
 [Real Algebraic Geometry, Lecture 3](https://www.math.uni-konstanz.de/algebra/WS0910/Notes03.pdf),
-Lemma 2.1 and Corollaries 3.2 and 3.4. The Lean construction uses Mathlib's
+Lemma 2.1 and Corollaries 3.2 and 3.4, and, for commutative rings,
+J. Bochnak, M. Coste and M.-F. Roy, *Real Algebraic Geometry*, Springer, 1998,
+Theorem 4.3.7, (i) ⇒ (ii), p. 89. The Lean construction uses Mathlib's
 `Subsemiring.IsPreordering` and `Subsemiring.IsOrdering` interfaces.
 -/
 
 public section
 
-variable {K : Type*} [Field K]
-
 namespace Subsemiring.IsPreordering
 
-variable {P : Subsemiring K}
+section CommRing
+
+variable {R : Type*} [CommRing R] {P : Subsemiring R}
+
+/-- Every preordering of a commutative ring is contained in an ordering. -/
+theorem exists_le_isOrdering (hP : P.IsPreordering) :
+    ∃ Q : Subsemiring R, P ≤ Q ∧ Q.IsOrdering := by
+  obtain ⟨Q, hPQ, hQ, hmax⟩ := zorn_le_nonempty₀ {Q : Subsemiring R | Q.IsPreordering}
+    (fun c hpre hc y hy => by
+      have : Nonempty c := ⟨⟨y, hy⟩⟩
+      exact ⟨⨆ P : c, P.val, .iSup (fun P : c => hpre P.property) hc.directed,
+        fun z hz => le_iSup (fun P : c => P.val) ⟨z, hz⟩⟩) P hP
+  -- Adjoining an element outside the maximal preordering `Q` produces `-1`.
+  have key (a : R) (ha : a ∉ Q) : (-1 : R) ∈ hQ.adjoin a := by
+    by_contra h
+    exact ha (hmax ⟨fun hx => hQ.le_adjoin a (hQ.mem_of_isSquare hx), h⟩ (hQ.le_adjoin a)
+      (hQ.self_mem_adjoin a))
+  refine ⟨Q, hPQ, hQ.isOrdering_iff.2 fun a b hab => ?_⟩
+  by_contra hc
+  obtain ⟨ha, hb⟩ := not_or.1 hc
+  obtain ⟨p₁, hp₁, q₁, hq₁, e₁⟩ := (hQ.mem_adjoin a _).1 (key a ha)
+  obtain ⟨p₂, hp₂, q₂, hq₂, e₂⟩ := (hQ.mem_adjoin b _).1 (key b hb)
+  refine hQ.neg_one_notMem ?_
+  have : (-1 : R) = p₁ + p₂ + p₁ * p₂ + q₁ * q₂ * (-(a * b)) := by
+    linear_combination (-(b * q₂)) * e₁ + (1 + p₁) * e₂
+  rw [this]
+  exact Q.add_mem (Q.add_mem (Q.add_mem hp₁ hp₂) (Q.mul_mem hp₁ hp₂))
+    (Q.mul_mem (Q.mul_mem hq₁ hq₂) hab)
+
+end CommRing
+
+variable {K : Type*} [Field K] {P : Subsemiring K}
 
 /-- Adjoining an element whose negative is absent preserves properness. -/
 theorem isPreordering_adjoin (hP : P.IsPreordering) {a : K} (ha : -a ∉ P) :
@@ -48,20 +82,6 @@ theorem isPreordering_adjoin (hP : P.IsPreordering) {a : K} (ha : -a ∉ P) :
         field_simp
         linear_combination heq
       exact ha (hval ▸ P.mul_mem (P.add_mem P.one_mem hu) (hP.inv_mem hv))
-
-/-- Every preordering of a field is contained in an ordering. -/
-theorem exists_le_isOrdering (hP : P.IsPreordering) :
-    ∃ Q : Subsemiring K, P ≤ Q ∧ Q.IsOrdering := by
-  obtain ⟨Q, hPQ, hQ, hmax⟩ := zorn_le_nonempty₀ {Q : Subsemiring K | Q.IsPreordering}
-    (fun c hpre hc y hy => by
-      have : Nonempty c := ⟨⟨y, hy⟩⟩
-      exact ⟨⨆ P : c, P.val, .iSup (fun P : c => hpre P.property) hc.directed,
-        fun z hz => le_iSup (fun P : c => P.val) ⟨z, hz⟩⟩) P hP
-  -- A maximal preordering contains one sign of every element, since adjoining `a` when
-  -- `-a` is absent yields another preordering.
-  refine ⟨Q, hPQ, hQ.isOrdering_of_isSpanning (Subsemiring.isSpanning_def.mpr fun a => ?_)⟩
-  exact or_iff_not_imp_right.mpr fun ha =>
-    hmax (hQ.isPreordering_adjoin ha) (hQ.le_adjoin a) (hQ.self_mem_adjoin a)
 
 /-- An element whose negative is absent can be made nonnegative in an extending ordering. -/
 theorem exists_le_isOrdering_mem (hP : P.IsPreordering) {a : K} (ha : -a ∉ P) :

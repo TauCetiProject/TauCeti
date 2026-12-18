@@ -341,12 +341,7 @@ variable (F) in
 /-- The ordering given by the nonnegative cone of a linear order making `F` an ordered ring. -/
 def ofLinearOrder [LinearOrder F] [IsOrderedRing F] : OrderingSpace F where
   cone := Subsemiring.nonneg F
-  isOrdering := by
-    have hs := Subsemiring.IsSpanning.nonneg F
-    have hpre : (Subsemiring.nonneg F).IsPreordering :=
-      .of_isSpanning hs fun h ↦ (neg_one_lt_zero (R := F)).not_ge
-        (Subsemiring.mem_nonneg.mp (h ▸ Subsemiring.mem_top (-1)))
-    exact hpre.isOrdering_of_isSpanning hs
+  isOrdering := Subsemiring.isOrdering_nonneg F
 
 @[simp] theorem mem_ofLinearOrder_cone [LinearOrder F] [IsOrderedRing F] {a : F} :
     a ∈ (ofLinearOrder F).cone ↔ 0 ≤ a := Subsemiring.mem_nonneg
