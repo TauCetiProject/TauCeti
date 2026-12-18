@@ -11,7 +11,6 @@ public import TauCeti.LinearAlgebra.RootSystem.DynkinType
 import TauCeti.Algebra.Cluster.ExchangeMatrix.DynkinType.RootLength
 import TauCeti.Algebra.Cluster.ExchangeMatrix.QuasiCartan.FiniteType
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.Mutation.FiniteType
-import TauCeti.Algebra.Cluster.ExchangeMatrix.Diagram.Orientation
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Classification
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Determinant
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Dynkin
@@ -205,28 +204,21 @@ private theorem exists_equiv_matrixMutationWord_eq_of_dynkinType_eq
       B₁ = (matrixMutationWord (Function.Embedding.refl K₂) B₂ w).submatrix e e := by
   let e : K₁ ≃ K₂ := e₁.trans e₂.symm
   let M₁ := matrixMutationWord (Function.Embedding.refl K₁) B₁ w₁
-  let M₂ := (matrixMutationWord (Function.Embedding.refl K₂) B₂ w₂).submatrix e e
-  have hcomp : M₁.cartanCompanion = M₂.cartanCompanion := by
+  let M₂ := matrixMutationWord (Function.Embedding.refl K₂) B₂ w₂
+  have hcomp : M₁.cartanCompanion = M₂.cartanCompanion.submatrix e e := by
     ext i j
-    rw [hw₁ i j, cartanCompanion_submatrix _ e.injective, Matrix.submatrix_apply, hw₂ (e i) (e j)]
+    rw [hw₁ i j, Matrix.submatrix_apply, hw₂ (e i) (e j)]
     simp [e]
   have hM₁_ft : TauCeti.IsFiniteType M₁.cartanCompanion := by
     have hm : M₁.cartanCompanion = t.cartanMatrixᵀ.submatrix e₁ e₁ := by ext i j; exact hw₁ i j
     rw [hm]
     exact t.isFiniteType_cartanMatrix.transpose.submatrix e₁.injective
-  have : Finite K₁ := Finite.of_equiv (Fin t.rank) e₁.symm
-  obtain ⟨u, -, hu⟩ := (h₁.matrixMutationWord w₁).exists_matrixMutationWord_eq_of_isFiniteType
-    ((h₂.matrixMutationWord w₂).submatrix e) hcomp hM₁_ft
-  refine ⟨e, w₂ ++ (w₁ ++ u).reverse.map e, ?_⟩
-  have hwu : matrixMutationWord (Function.Embedding.refl K₁) B₁ (w₁ ++ u) = M₂ := by
-    rw [matrixMutationWord_append]; exact hu
-  have hrev := congrArg (fun M ↦ matrixMutationWord (Function.Embedding.refl K₁) M
-    (w₁ ++ u).reverse) hwu
-  rw [matrixMutationWord_matrixMutationWord_reverse,
-    matrixMutationWord_submatrix (row := Function.Embedding.refl K₂) (g := e) e.injective
-      (fun _ ↦ rfl)] at hrev
-  rw [matrixMutationWord_append]
-  exact hrev
+  obtain ⟨u, hu⟩ := exists_matrixMutationWord_submatrix_eq_of_cartanCompanion_eq
+    (h₁.matrixMutationWord w₁) ((h₂.matrixMutationWord w₂).submatrix e) hcomp hM₁_ft
+  refine ⟨e, w₂ ++ u ++ w₁.reverse.map e, ?_⟩
+  rw [matrixMutationWord_append, matrixMutationWord_append,
+    ← matrixMutationWord_submatrix (row' := Function.Embedding.refl K₁) (g := e) e.injective
+      (fun _ ↦ rfl), ← hu, matrixMutationWord_matrixMutationWord_reverse]
 
 /-- **Connected finite-type classification modulo mutation and relabelling.**
 Two connected finite-type skew-symmetrizable matrices are related by a mutation word and
