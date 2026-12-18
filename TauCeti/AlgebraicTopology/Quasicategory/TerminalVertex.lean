@@ -69,6 +69,16 @@ lemma isTerminalVertex_iff (x : X _⦋0⦌) :
         ∃ σ : Δ[n + 1] ⟶ X, σ₀ = ∂Δ[n + 1].ι ≫ σ :=
   Iff.rfl
 
+/-- A vertex is terminal exactly when every simplex boundary whose last vertex is
+that vertex extends across the simplex. -/
+lemma isTerminalVertex_iff_last_vertex (x : X _⦋0⦌) :
+    X.IsTerminalVertex x ↔ ∀ ⦃n : ℕ⦄ (σ₀ : (∂Δ[n + 1] : SSet) ⟶ X),
+      σ₀.app _ (boundary.vertex n (Fin.last (n + 1))) = x →
+        ∃ σ : Δ[n + 1] ⟶ X, σ₀ = ∂Δ[n + 1].ι ≫ σ := by
+  rw [isTerminalVertex_iff]
+  simp only [yonedaEquiv_comp, ← NatTrans.naturality_apply,
+    boundary.map_const_yonedaEquiv_ι, Fin.succAbove_zero, Fin.succ_last]
+
 namespace IsTerminalVertex
 
 variable {x : X _⦋0⦌}
@@ -315,6 +325,18 @@ theorem isTerminalVertex_iff_of_isStrictSegal [X.IsStrictSegal] (x : X _⦋0⦌)
     · exact c.d₁.symm
     · exact c.d₂.symm
   | n + 2 => exact IsStrictSegal.exists_boundary_extension σ₀
+
+/-- A terminal vertex of the larger simplicial set lying in the section
+is terminal in the retract. -/
+theorem IsTerminalVertex.of_retract {X Y : SSet.{u}} {x : X _⦋0⦌}
+    (f : X ⟶ Y) (r : Y ⟶ X) (w : f ≫ r = 𝟙 X)
+    (h : Y.IsTerminalVertex (f.app _ x)) : X.IsTerminalVertex x := by
+  rw [isTerminalVertex_iff_last_vertex] at h ⊢
+  intro n σ₀ hσ₀
+  obtain ⟨σ, hσ⟩ := h (σ₀ ≫ f) (by
+    rw [NatTrans.comp_app, ConcreteCategory.comp_apply, hσ₀])
+  refine ⟨σ ≫ r, ?_⟩
+  rw [← Category.assoc, ← hσ, Category.assoc, w, Category.comp_id]
 
 namespace HomotopyCategory
 
