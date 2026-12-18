@@ -174,9 +174,11 @@ theorem coe_algMapOfLE (hST : S ≤ T) :
   rw [algMapOfLE, coe_universalAlgHom, coe_universalHom]
   funext x
   induction x using OreLocalization.ind with | _ r s
-  rw [mapOfLE, universalMulHom_apply, universalMulHom_apply]
-  simp only [RingHom.coe_monoidHom, AlgHom.toRingHom_eq_coe, AlgHom.coe_toRingHom,
-    numeratorAlgHom_apply]
+  rw [universalMulHom_apply, mapOfLE_apply]
+  change (↑(((numeratorUnitHom T).comp (Submonoid.inclusion hST) s)⁻¹) : OreLocalization T R) *
+    numeratorAlgHom R₀ r = _
+  simp only [MonoidHom.comp_apply, numeratorUnitHom_apply, coe_inv_numeratorUnit,
+    numeratorAlgHom_apply, numeratorHom_apply, mul_div_one, one_mul]
 
 /-- The inclusion map retains the numerator and maps the denominator by the submonoid inclusion. -/
 @[simp]
