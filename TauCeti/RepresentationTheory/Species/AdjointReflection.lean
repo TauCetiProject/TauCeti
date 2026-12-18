@@ -47,14 +47,16 @@ theorem dimensionVector_kernelFunctor_obj_eq_sinkReflection (X : Comma F (𝟭 _
   rw [dimensionVector_kernelFunctor_obj]
   ext <;> simp [ha]
 
-/-- The new source is the kernel, with the old source as new sink. -/
+/-- If `F` multiplies the source dimension by `a` and the structure map is epic,
+sink reflection acts on the dimension vector by `sinkReflection a`. -/
 theorem dimensionVector_commaSinkReflection_obj (X : Comma F (𝟭 _)) [Epi X.hom]
     (ha : Module.finrank E (F.obj X.left) = a * Module.finrank D X.left) :
     (adj.commaSinkReflection.obj X).dimensionVector = sinkReflection a X.dimensionVector := by
   rw [Adjunction.commaSinkReflection_obj, dimensionVector_commaEquivalence_functor_obj,
     dimensionVector_kernelFunctor_obj_eq_sinkReflection X ha]
 
-/-- At the new source, the inverse reflection acts by the inverse integer matrix. -/
+/-- If `F` multiplies the sink dimension by `a` and the transpose is monic,
+source reflection sends the dimension vector `(z,x)` to `(x,a*x-z)`. -/
 theorem dimensionVector_commaSourceReflection_obj (Y : Comma G (𝟭 _))
     [Mono (adj.commaEquivalence.inverse.obj Y).hom]
     (ha : Module.finrank E (F.obj Y.right) = a * Module.finrank D Y.right) :

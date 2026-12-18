@@ -67,6 +67,17 @@ theorem commaSinkReflection_obj_right [HasKernels B] (X : Comma F (𝟭 B)) :
     (adj.commaSinkReflection.obj X).right = X.left := by
   rw [commaSinkReflection_obj, commaEquivalence_functor_obj_right, kernelFunctor_obj_right]
 
+/-- The arrow of a sink reflection is adjoint to the kernel inclusion. -/
+@[simp]
+theorem commaSinkReflection_obj_hom [HasKernels B] (X : Comma F (𝟭 B)) :
+    (adj.commaSinkReflection.obj X).hom =
+      eqToHom (congrArg G.obj (adj.commaSinkReflection_obj_left X)) ≫
+        (adj.homEquiv (kernel X.hom) X.left).symm (kernel.ι X.hom) ≫
+        eqToHom (adj.commaSinkReflection_obj_right X).symm := by
+  rw [conj_eqToHom_iff_heq', commaSinkReflection_obj]
+  exact (conj_eqToHom_iff_heq' ..).mp
+    (adj.commaEquivalence_functor_obj_hom ((kernelFunctor F).obj X))
+
 /-- The old sink becomes the new source. -/
 @[simp]
 theorem commaSourceReflection_obj_left [HasCokernels B] (X : Comma G (𝟭 A)) :
@@ -77,9 +88,33 @@ theorem commaSourceReflection_obj_left [HasCokernels B] (X : Comma G (𝟭 A)) :
 @[simp]
 theorem commaSourceReflection_obj_right [HasCokernels B] (X : Comma G (𝟭 A)) :
     (adj.commaSourceReflection.obj X).right = cokernel (adj.homEquiv X.left X.right X.hom) := by
-  rw [commaSourceReflection_obj, cokernelFunctor_obj_right]
-  have hx := (conj_eqToHom_iff_heq' ..).mp (adj.commaEquivalence_inverse_obj_hom X)
-  congr! <;> simp
+  rw [commaSourceReflection_obj, cokernelFunctor_obj_right, commaEquivalence_inverse_obj]
+  rfl
+
+/-- The arrow of a source reflection is the cokernel projection of the transpose. -/
+@[simp]
+theorem commaSourceReflection_obj_hom [HasCokernels B] (X : Comma G (𝟭 A)) :
+    (adj.commaSourceReflection.obj X).hom =
+      eqToHom (congrArg F.obj (adj.commaSourceReflection_obj_left X)) ≫
+        cokernel.π (adj.homEquiv X.left X.right X.hom) ≫
+        eqToHom (adj.commaSourceReflection_obj_right X).symm := by
+  rw [conj_eqToHom_iff_heq', commaSourceReflection_obj, cokernelFunctor_obj_hom,
+    commaEquivalence_inverse_obj]
+  rfl
+
+/-- Transposing the reflected arrow back gives the monic kernel inclusion. -/
+instance mono_transpose_commaSinkReflection_obj [HasKernels B] (X : Comma F (𝟭 B)) :
+    Mono (adj.commaEquivalence.inverse.obj (adj.commaSinkReflection.obj X)).hom := by
+  rw [commaSinkReflection_obj]
+  exact (((MorphismProperty.monomorphisms B).commaObj (𝟭 B) F).prop_iff_of_iso
+    (adj.commaEquivalence.unitIso.app ((kernelFunctor F).obj X))).mp
+      (mono_kernelFunctor_obj_hom F X)
+
+/-- The arrow produced by source reflection is a cokernel projection. -/
+instance epi_commaSourceReflection_obj [HasCokernels B] (Y : Comma G (𝟭 A)) :
+    Epi (adj.commaSourceReflection.obj Y).hom := by
+  rw [commaSourceReflection_obj]
+  exact epi_cokernelFunctor_obj_hom F _
 
 /-- Sink reflection acts by the induced map of kernels on the left. -/
 @[simp]
@@ -119,27 +154,10 @@ theorem commaSourceReflection_map_right [HasCokernels B] {X Y : Comma G (𝟭 A)
         cokernel.map (adj.homEquiv X.left X.right X.hom) (adj.homEquiv Y.left Y.right Y.hom)
           f.left (F.map f.right) (adj.homEquiv_naturality_left_square _ _ _ _ f.w) ≫
         eqToHom (adj.commaSourceReflection_obj_right Y).symm := by
-  rw [conj_eqToHom_iff_heq', commaSourceReflection, Functor.comp_map, cokernelFunctor_map_right]
-  have hl := (conj_eqToHom_iff_heq' ..).mp (adj.commaEquivalence_inverse_map_left f)
-  have hr := (conj_eqToHom_iff_heq' ..).mp (adj.commaEquivalence_inverse_map_right f)
-  have hx := (conj_eqToHom_iff_heq' ..).mp (adj.commaEquivalence_inverse_obj_hom X)
-  have hy := (conj_eqToHom_iff_heq' ..).mp (adj.commaEquivalence_inverse_obj_hom Y)
-  congr! <;> simp
-
-/-- Transposing the reflected arrow back gives the monic kernel inclusion. -/
-instance mono_transpose_commaSinkReflection_obj [HasKernels B] (X : Comma F (𝟭 B)) :
-    Mono (adj.commaEquivalence.inverse.obj (adj.commaSinkReflection.obj X)).hom := by
-  rw [commaSinkReflection_obj]
-  exact (((MorphismProperty.monomorphisms B).commaObj (𝟭 B) F).prop_iff_of_iso
-    (adj.commaEquivalence.unitIso.app ((kernelFunctor F).obj X))).mp
-      (inferInstanceAs (Mono (kernel.ι X.hom)))
-
-/-- The arrow produced by source reflection is a cokernel projection. -/
-instance epi_commaSourceReflection_obj [HasCokernels B] (Y : Comma G (𝟭 A)) :
-    Epi (adj.commaSourceReflection.obj Y).hom := by
-  rw [commaSourceReflection_obj]
-  -- The arrow of a cokernel object is the chosen cokernel projection.
-  exact inferInstanceAs (Epi (cokernel.π (adj.commaEquivalence.inverse.obj Y).hom))
+  -- The reflected square determines its right component since the projection is epic.
+  apply (cancel_epi (adj.commaSourceReflection.obj X).hom).mp
+  refine (adj.commaSourceReflection.map f).w.symm.trans ?_
+  simp [eqToHom_map]
 
 variable [HasKernels B] [HasCokernels B]
 
