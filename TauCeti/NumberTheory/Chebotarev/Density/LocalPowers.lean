@@ -12,7 +12,6 @@ import Mathlib.FieldTheory.SplittingField.Construction
 import TauCeti.FieldTheory.Galois.Basic
 import TauCeti.FieldTheory.Kummer.Degree
 import TauCeti.FieldTheory.PowerDescent
-import TauCeti.NumberTheory.ArithmeticDirichletSeries.DirichletDensity.Negligible
 import TauCeti.NumberTheory.Chebotarev.Density.Chebotarev
 import TauCeti.NumberTheory.Cyclotomic.Adjoin
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
@@ -34,11 +33,11 @@ Work inside the splitting field `M` of `(X ^ p - 1) * (X ^ p - x)` over `K`. Adj
 (`Nat.coprime_of_lt_prime`), so `x` remains a non-`p`-th power in `L`
 (`TauCeti.exists_pow_eq_of_coprime_finrank`). Consequently a `p`-th root `r ∈ M` of `x` lies
 outside `L`, so some `τ ∈ Gal(M/L)` moves `r` (`IsGalois.mem_range_algebraMap_iff_fixed`). By
-Chebotarev density (`NumberField.Chebotarev.hasDirichletDensity_frobeniusPrimeSet`) and density
-zero of higher-degree primes (`TauCeti.hasDirichletDensity_compl_higherDegreePrimes`), there is a
-prime `w ∉ T` of prime absolute norm whose Frobenius class in `Gal(M/K)` is that of `τ`. At a
-prime `Q` of `M` over `w` where `τ` is Frobenius, `τ` lies in the decomposition group of `Q` over
-`L`, which forces `r` to be fixed if `x` were a `p`-th power in `K_wˣ`
+Chebotarev density for degree-one primes
+(`NumberField.Chebotarev.exists_notMem_prime_absNorm_mem_frobeniusPrimeSet`), there is a prime
+`w ∉ T` of prime absolute norm whose Frobenius class in `Gal(M/K)` is that of `τ`. At a prime `Q`
+of `M` over `w` where `τ` is Frobenius, `τ` lies in the decomposition group of `Q` over `L`, which
+forces `r` to be fixed if `x` were a `p`-th power in `K_wˣ`
 (`TauCeti.mem_range_algebraMap_of_pow_eq`,
 `IsDedekindDomain.HeightOneSpectrum.apply_eq_self_of_algebraMap_mem_range`).
 
@@ -62,52 +61,6 @@ open scoped AdicCompletionExtension Pointwise
 namespace NumberField.Chebotarev
 
 variable {K : Type*} [Field K] [NumberField K]
-
-/-- In a field of characteristic zero where `X ^ p - 1` splits for a prime `p`, there exists a
-primitive `p`-th root of unity. -/
-private theorem exists_isPrimitiveRoot_of_splits_X_pow_sub_one {M : Type*} [Field M] [CharZero M]
-    {p : ℕ} (hp : p.Prime) (hsplits : ((X ^ p - 1 : M[X])).Splits) :
-    ∃ ζ : M, IsPrimitiveRoot ζ p := by
-  classical
-  have : Fact p.Prime := ⟨hp⟩
-  have hf_ne : (X ^ p - 1 : M[X]) ≠ 0 := by
-    simpa using X_pow_sub_C_ne_zero hp.pos (1 : M)
-  have hsep : (X ^ p - 1 : M[X]).Separable := by
-    simpa using Polynomial.separable_X_pow_sub_C (1 : M)
-      (Nat.cast_ne_zero.mpr hp.ne_zero) one_ne_zero
-  have hcard : (X ^ p - 1 : M[X]).roots.toFinset.card = p := by
-    rw [Multiset.toFinset_card_of_nodup (Polynomial.nodup_roots hsep),
-      ← Polynomial.Splits.natDegree_eq_card_roots hsplits]
-    simpa using Polynomial.natDegree_X_pow_sub_C (n := p) (a := (1 : M))
-  have hcard_lt : ({1} : Finset M).card < (X ^ p - 1 : M[X]).roots.toFinset.card := by
-    rw [hcard, Finset.card_singleton]
-    exact hp.one_lt
-  obtain ⟨ζ, hζ_mem, hζ_ne⟩ := Finset.exists_mem_notMem_of_card_lt_card hcard_lt
-  have hζ_pow : ζ ^ p = 1 := by
-    rw [Multiset.mem_toFinset, Polynomial.mem_roots hf_ne] at hζ_mem
-    simpa [sub_eq_zero] using hζ_mem
-  exact ⟨ζ, IsPrimitiveRoot.iff_orderOf.mpr
-    (orderOf_eq_prime hζ_pow fun h ↦ hζ_ne (Finset.mem_singleton.mpr h))⟩
-
-/-- For a finite Galois extension `M / K`, a conjugacy class `[g]` in `Gal(M/K)`, and a finite set
-`T` of finite places of `K`, there exists a prime `w ∉ T` of prime absolute norm whose Frobenius
-class is `[g]`. -/
-private theorem exists_notMem_prime_absNorm_frobenius {M : Type*} [Field M] [NumberField M]
-    [Algebra K M] [IsGalois K M] {T : Set (HeightOneSpectrum (𝓞 K))} (hT : T.Finite)
-    (g : M ≃ₐ[K] M) :
-    ∃ w : HeightOneSpectrum (𝓞 K), w ∉ T ∧ (Ideal.absNorm w.asIdeal).Prime ∧
-      w ∈ frobeniusPrimeSet K M (ConjClasses.mk g) := by
-  have hT_dens : NumberField.Set.HasDirichletDensity Tᶜ 1 :=
-    NumberField.Set.hasDirichletDensity_one_of_finite_compl (by simpa using hT)
-  have hCheb := (hasDirichletDensity_frobeniusPrimeSet K M (ConjClasses.mk g))
-    |>.inter_of_hasDirichletDensity_one
-      (TauCeti.hasDirichletDensity_compl_higherDegreePrimes.inter_of_hasDirichletDensity_one
-        hT_dens)
-  have hdens_ne : ((Nat.card (ConjClasses.mk g).carrier : ℝ) /
-      (Nat.card (M ≃ₐ[K] M) : ℝ)) ≠ 0 :=
-    (ConjClasses.mk g).card_carrier_div_card_ne_zero (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
-  obtain ⟨w, hw_frob, hw_deg, hwT⟩ := (hCheb.infinite hdens_ne).nonempty
-  exact ⟨w, hwT, TauCeti.notMem_higherDegreePrimes_iff_prime_absNorm.mp hw_deg, hw_frob⟩
 
 /-- If `τ ∈ Gal(M/L)` moves a `p`-th root `r ∈ M` of `x ∈ Kˣ` (where `L` contains a primitive
 `p`-th root of unity) and `τ.restrictScalars K` is an arithmetic Frobenius at a prime `Q` of `M`
@@ -162,34 +115,35 @@ theorem exists_notMem_range_pow_adicCompletion_of_notMem_range_pow {p : ℕ} (hp
       Units.map (algebraMap K (w.adicCompletion K)).toMonoidHom x ∉
         (powMonoidHom p : (w.adicCompletion K)ˣ →* (w.adicCompletion K)ˣ).range := by
   classical
-  have : Fact p.Prime := ⟨hp⟩
-  have : NeZero p := ⟨hp.ne_zero⟩
+  have : Fact p.Prime := ⟨hp⟩; have : NeZero p := ⟨hp.ne_zero⟩
   let f₁ : K[X] := X ^ p - 1
   let f₂ : K[X] := X ^ p - C (x : K)
   let M := (f₁ * f₂).SplittingField
-  have : NumberField M :=
-    { to_charZero := charZero_of_injective_algebraMap (algebraMap K M).injective
-      to_finiteDimensional := Module.Finite.trans K M }
+  have : NumberField M := .of_module_finite K M
   have : IsGalois K M := {}
   have hsplits : (f₁.map (algebraMap K M)).Splits ∧ (f₂.map (algebraMap K M)).Splits :=
     (Polynomial.splits_mul (Polynomial.map_ne_zero (X_pow_sub_C_ne_zero hp.pos 1))
       (Polynomial.map_ne_zero (X_pow_sub_C_ne_zero hp.pos (x : K)))).mp
       (Polynomial.map_mul (algebraMap K M) ▸ SplittingField.splits (f₁ * f₂))
-  obtain ⟨ζ, hζ_prim⟩ := exists_isPrimitiveRoot_of_splits_X_pow_sub_one hp
-    (by simpa [f₁] using hsplits.1)
+  have hcyc_deg : ((cyclotomic p K).map (algebraMap K M)).degree ≠ 0 := by
+    rw [Polynomial.degree_map_eq_of_injective (algebraMap K M).injective]
+    exact (Polynomial.degree_cyclotomic_pos p K hp.pos).ne'
+  obtain ⟨ζ, hζ_eval⟩ := (hsplits.1.of_dvd
+    (Polynomial.map_ne_zero (X_pow_sub_C_ne_zero hp.pos 1))
+    ((Polynomial.map_dvd_map' (algebraMap K M)).mpr
+      (Polynomial.cyclotomic.dvd_X_pow_sub_one p K))).exists_eval_eq_zero hcyc_deg
+  have hζ_prim : IsPrimitiveRoot ζ p := by
+    rw [Polynomial.map_cyclotomic] at hζ_eval
+    exact (Polynomial.isRoot_cyclotomic_iff (n := p)).mp hζ_eval
   let L : IntermediateField K M := IntermediateField.adjoin K {ζ}
-  have : NumberField L :=
-    { to_charZero := charZero_of_injective_algebraMap (algebraMap K L).injective
-      to_finiteDimensional := Module.Finite.trans K L }
   have : IsCyclotomicExtension {p} K L := hζ_prim.intermediateField_adjoin_isCyclotomicExtension K
   have hζL_prim : IsPrimitiveRoot (⟨ζ, IntermediateField.mem_adjoin_simple_self K ζ⟩ : L) p :=
     (IsPrimitiveRoot.map_iff_of_injective (f := algebraMap L M) Subtype.val_injective).mp hζ_prim
   have : HasEnoughRootsOfUnity L p := .of_card_le hζL_prim.card_rootsOfUnity.ge
-  have hfinrank_lt : Module.finrank K L < p :=
-    (IsCyclotomicExtension.finrank_le_totient (n := p) K L).trans_lt
-      (by simpa [Nat.totient_prime hp] using hp.pos)
   have hcop : (Module.finrank K L).Coprime p :=
-    (Nat.coprime_of_lt_prime Module.finrank_pos.ne' hfinrank_lt hp).symm
+    (Nat.coprime_of_lt_prime Module.finrank_pos.ne'
+      ((IsCyclotomicExtension.finrank_le_totient (n := p) K L).trans_lt
+        (by simpa [Nat.totient_prime hp] using hp.pos)) hp).symm
   have hf₂_deg : (f₂.map (algebraMap K M)).degree ≠ 0 := by
     rw [Polynomial.degree_map_eq_of_injective (algebraMap K M).injective]
     simp [f₂, Polynomial.degree_X_pow_sub_C hp.pos, hp.ne_zero]
@@ -204,7 +158,7 @@ theorem exists_notMem_range_pow_adicCompletion_of_notMem_range_pow {p : ℕ} (hp
   obtain ⟨τ, hτ_ne⟩ := not_forall.mp (mt (IsGalois.mem_range_algebraMap_iff_fixed (F := L) r).mpr
     fun ⟨y, hy⟩ ↦ hr_notMem (hy ▸ y.property))
   obtain ⟨w, hwT, hw_prime, hw_frob⟩ :=
-    exists_notMem_prime_absNorm_frobenius hT (τ.restrictScalars K)
+    exists_notMem_prime_absNorm_mem_frobeniusPrimeSet hT (ConjClasses.mk (τ.restrictScalars K))
   obtain ⟨⟨Qideal, hQ_prime, hQ_over⟩, hg_frob⟩ :=
     exists_isArithFrobAt_of_mem_frobeniusPrimeSet_mk hw_frob
   exact ⟨w, hwT, hw_prime, notMem_range_pow_adicCompletion_of_isArithFrobAt hr hτ_ne hg_frob⟩
