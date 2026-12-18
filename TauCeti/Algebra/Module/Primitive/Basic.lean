@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Module.Torsion.Free
 public import Mathlib.GroupTheory.Torsion
 public import Mathlib.LinearAlgebra.Basis.Fin
 public import Mathlib.LinearAlgebra.Dimension.Free
@@ -73,6 +74,16 @@ def IsPrimitive (v : M) : Prop := ∃ f : M →ₗ[ℤ] ℤ, f v = 1
 /-- A vector is primitive exactly when an integer-valued linear functional takes the value one
 on it. This is the introduction and elimination interface for `IsPrimitive`. -/
 theorem isPrimitive_def {v : M} : IsPrimitive v ↔ ∃ f : M →ₗ[ℤ] ℤ, f v = 1 := Iff.rfl
+
+/-- In a torsion-free integer module the span of a primitive vector is closed under cancelling
+nonzero integer multiples. -/
+theorem IsPrimitive.mem_span_singleton_of_zsmul_mem [Module.IsTorsionFree ℤ M] {v x : M} {k : ℤ}
+    (hv : IsPrimitive v) (hk : k ≠ 0) (h : k • x ∈ ℤ ∙ v) : x ∈ ℤ ∙ v := by
+  obtain ⟨f, hf⟩ := isPrimitive_def.mp hv
+  obtain ⟨m, hm⟩ := Submodule.mem_span_singleton.mp h
+  have heq : m = k * f x := by simpa [hf] using congrArg f hm
+  refine Submodule.mem_span_singleton.mpr ⟨f x, smul_right_injective M hk ?_⟩
+  simpa only [heq, mul_smul] using hm
 
 /-- A vector is primitive if its image under an integer-linear map is primitive. -/
 theorem IsPrimitive.of_map [Module ℤ M] [Module ℤ N] {g : M →ₗ[ℤ] N} {v : M}
