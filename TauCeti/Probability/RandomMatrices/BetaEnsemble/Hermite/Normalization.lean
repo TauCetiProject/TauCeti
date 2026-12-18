@@ -20,7 +20,7 @@ The Mehta–Selberg formula evaluates the integral of the weight
 `∏_{i<j} |xᵢ - xⱼ| ^ β * exp (-(c / 2) * ∑ᵢ xᵢ²)` on `Fin n → ℝ`. The Lean definition is the
 explicit Gamma-product expression for arbitrary real inputs `β` and `c`; this file proves its
 identity with the existing partition function for `β = 2` at every particle count, for `n = 1`
-when `β > -2`, and for `n = 2` when `β > 0`. It does not formalize the general integral identity.
+for every `β`, and for `n = 2` when `β > 0`. It does not formalize the general integral identity.
 
 ## Main results
 
@@ -138,53 +138,37 @@ theorem hermiteBetaPartition_beta_two_eq_hermiteBetaSelbergConst (n : ℕ) :
     rw [hexp, hprod, hpi, hpow]
     field_simp [hsqrt]
 
-/-- For `β > -2`, the one-particle Mehta–Selberg value agrees with the partition function
+/-- For every real `β`, the one-particle Mehta–Selberg value agrees with the partition function
 at the Hermite scaling `c = β / 2`. -/
-theorem hermiteBetaPartition_one_eq_hermiteBetaSelbergConst {β : ℝ} (hβ : -2 < β) :
+theorem hermiteBetaPartition_one_eq_hermiteBetaSelbergConst (β : ℝ) :
     hermiteBetaPartition β 1 = hermiteBetaSelbergConst β (β / 2) 1 := by
-  rw [hermiteBetaPartition_one, hermiteBetaSelbergConst_one hβ]
-  congr 1
-  ring
-
-private lemma gamma_add_one_div_gamma_div_two_add_one {β : ℝ} (hβ : 0 < β) :
-    Real.Gamma (1 + β) / Real.Gamma (1 + β / 2) =
-      2 ^ β * Real.Gamma ((β + 1) / 2) / Real.sqrt Real.pi := by
-  have hGammaHalf : 0 < Real.Gamma (β / 2 + 1) :=
-    Real.Gamma_pos_of_pos (by linarith)
-  have hGammaOne : 0 < Real.Gamma (β + 1) :=
-    Real.Gamma_pos_of_pos (by linarith)
-  have hpi : 0 < Real.sqrt Real.pi := Real.sqrt_pos.mpr Real.pi_pos
-  have hdup := Real.two_rpow_mul_Gamma_div_sqrt_pi_div_Gamma_add_one
-    (q := β) hGammaOne.ne'
-  have hdup' :
-      2 ^ (β / 2) * Real.Gamma ((β + 1) / 2) * Real.Gamma (β / 2 + 1) =
-        2 ^ (-(β / 2)) * Real.sqrt Real.pi * Real.Gamma (β + 1) := by
-    field_simp [hGammaOne.ne', hGammaHalf.ne', hpi.ne'] at hdup
-    simpa only [show (β + 2) / 2 = β / 2 + 1 by ring,
-      mul_comm, mul_left_comm, mul_assoc] using hdup
-  have hpow : (2 : ℝ) ^ (β / 2) * 2 ^ (-(β / 2)) = 1 := by
-    rw [← Real.rpow_add (by norm_num : (0 : ℝ) < 2)]
-    rw [show β / 2 + -(β / 2) = 0 by ring, Real.rpow_zero]
-  have hpow' : (2 : ℝ) ^ (β / 2) * 2 ^ (β / 2) = 2 ^ β := by
-    rw [← Real.rpow_add (by norm_num : (0 : ℝ) < 2)]
+  by_cases hβ : 0 < β
+  · rw [hermiteBetaPartition_one, hermiteBetaSelbergConst_one (by linarith : -2 < β)]
     congr 1
     ring
-  have hcross :
-      Real.Gamma (β + 1) * Real.sqrt Real.pi =
-        2 ^ β * Real.Gamma ((β + 1) / 2) * Real.Gamma (β / 2 + 1) := by
-    calc
-      _ = (2 : ℝ) ^ (β / 2) * 2 ^ (-(β / 2)) *
-          Real.Gamma (β + 1) * Real.sqrt Real.pi := by rw [hpow, one_mul]
-      _ = 2 ^ (β / 2) *
-          (2 ^ (-(β / 2)) * Real.sqrt Real.pi * Real.Gamma (β + 1)) := by ring
-      _ = 2 ^ (β / 2) *
-          (2 ^ (β / 2) * Real.Gamma ((β + 1) / 2) * Real.Gamma (β / 2 + 1)) := by
-            rw [← hdup']
-      _ = (2 : ℝ) ^ (β / 2) * 2 ^ (β / 2) *
-          Real.Gamma ((β + 1) / 2) * Real.Gamma (β / 2 + 1) := by ring_nf
-      _ = 2 ^ β * Real.Gamma ((β + 1) / 2) * Real.Gamma (β / 2 + 1) := by rw [hpow']
-  apply (div_eq_div_iff (by simpa only [add_comm] using hGammaHalf.ne') hpi.ne').2
-  simpa only [add_comm] using hcross
+  · have hβ' : β ≤ 0 := le_of_not_gt hβ
+    have hpow : (β / 2) ^ (-2⁻¹ : ℝ) = 0 := by
+      rw [show (-2⁻¹ : ℝ) = -1 / 2 by norm_num, ← Real.inv_sqrt_eq_rpow,
+        Real.sqrt_eq_zero'.2 (by linarith), inv_zero]
+    rw [hermiteBetaPartition_one, Real.sqrt_eq_zero'.2
+      (div_nonpos_of_nonneg_of_nonpos (by positivity) hβ')]
+    simp [hermiteBetaSelbergConst, hpow]
+
+private lemma gamma_add_one_div_gamma_div_two_add_one {β : ℝ}
+    (hGamma : Real.Gamma (1 + β / 2) ≠ 0) :
+    Real.Gamma (1 + β) / Real.Gamma (1 + β / 2) =
+      2 ^ β * Real.Gamma ((β + 1) / 2) / Real.sqrt Real.pi := by
+  have hpi : 0 < Real.sqrt Real.pi := Real.sqrt_pos.mpr Real.pi_pos
+  have hdup := Real.Gamma_mul_Gamma_add_half ((β + 1) / 2)
+  rw [show (β + 1) / 2 + 1 / 2 = 1 + β / 2 by ring,
+    show 2 * ((β + 1) / 2) = 1 + β by ring,
+    show 1 - (1 + β) = -β by ring] at hdup
+  have hpow : (2 : ℝ) ^ β * 2 ^ (-β) = 1 := by
+    rw [← Real.rpow_add (by norm_num : (0 : ℝ) < 2),
+      show β + -β = 0 by ring, Real.rpow_zero]
+  apply (div_eq_div_iff hGamma hpi.ne').2
+  linear_combination -(2 ^ β) * hdup -
+    (Real.Gamma (1 + β) * Real.sqrt Real.pi) * hpow
 
 /-- At `n = 2` and positive `β`, the Hermite beta partition function matches the Mehta–Selberg
 constant with the quadratic weight convention `c = β * n / 2`. -/
@@ -195,16 +179,17 @@ theorem hermiteBetaPartition_two_particles_eq_hermiteBetaSelbergConst {β : ℝ}
   have hGamma : 0 < Real.Gamma (1 + β / 2) :=
     Real.Gamma_pos_of_pos (by linarith)
   have hpi : 0 < Real.sqrt Real.pi := Real.sqrt_pos.mpr Real.pi_pos
-  have hratio := gamma_add_one_div_gamma_div_two_add_one hβ
+  have hratio := gamma_add_one_div_gamma_div_two_add_one hGamma.ne'
   have hselberg :
       hermiteBetaSelbergConst β β 2 =
         β ^ (-(1 + β / 2)) * (2 * Real.pi) *
           (Real.Gamma (1 + β) / Real.Gamma (1 + β / 2)) := by
     simp only [hermiteBetaSelbergConst, show Finset.Icc 1 (2 : ℕ) = {1, 2} by decide,
       Finset.prod_pair (by decide : (1 : ℕ) ≠ 2), Nat.cast_one, Nat.cast_ofNat]
-    norm_num [hGamma.ne']
-    ring_nf
-    simp
+    rw [show (1 : ℝ) + 1 * β / 2 = 1 + β / 2 by ring, div_self hGamma.ne']
+    rw [show -((2 : ℝ) / 2 + β * 2 * (2 - 1) / 4) = -(1 + β / 2) by ring]
+    rw [show (2 : ℝ) / 2 = 1 by norm_num, Real.rpow_one]
+    simp only [one_mul, show (2 : ℝ) * β / 2 = β by ring]
   have hπsq : (Real.sqrt Real.pi) ^ 2 = Real.pi := Real.sq_sqrt Real.pi_pos.le
   rw [hselberg, hratio]
   rw [show -(1 + β / 2) = -((β + 2) / 2) by ring]
