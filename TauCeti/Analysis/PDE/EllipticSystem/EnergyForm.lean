@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Calculus.Gradient.Matrix
 public import TauCeti.Analysis.Sobolev.W1p.Zero
+import TauCeti.Analysis.Distribution.TestFunction.Pi
 import TauCeti.MeasureTheory.Integral.Bochner.Finset
 
 /-!
@@ -29,10 +30,14 @@ of the system `−∂_α(A^{αβ}_{ij} ∂_β u^j) + b^β_{ij} ∂_β u^j + c_{i
 
 * `TauCeti.PDE.setIntegral_gradMatrix_mul_gradMatrix`: each product of two entries of gradient
   matrices integrates to the `L²(Ω)` inner product of two directional weak derivatives.
+* `TauCeti.PDE.integrableOn_systemEnergyForm_integrand`: for measurable coefficients with bounded
+  entries the integrand of `B(u, v)` is integrable on `Ω`, so that `B` is additive in each argument
+  (`TauCeti.PDE.systemEnergyForm_add_left`, `TauCeti.PDE.systemEnergyForm_add_right`). It is
+  homogeneous in each argument for all coefficients (`TauCeti.PDE.systemEnergyForm_smul_left`,
+  `TauCeti.PDE.systemEnergyForm_smul_right`).
 * `TauCeti.PDE.systemEnergyForm_const_zero_zero`: for constant coefficients without lower-order
   terms, `B(u, v) = ∑_{p, q} A p q ∫_Ω ∂_{p.2} v^{p.1} ∂_{q.2} u^{q.1}`, a finite combination of
-  such pairings, so that `B` is bilinear (`TauCeti.PDE.systemEnergyForm_const_zero_zero_add_left`
-  and its companions) and jointly continuous in `u` and `v`
+  such pairings, so that `B` is jointly continuous in `u` and `v`
   (`TauCeti.PDE.continuous_systemEnergyForm_const_zero_zero`).
 * `TauCeti.PDE.setIntegral_sum_sq_gradMatrix`: `∫_Ω |∇u|² = ∑_i ‖∇u^i‖²_{L²(Ω)}`.
 * `TauCeti.PDE.gradMatrix_ofTestFunctionₗ_ae`: for a family of test functions on `Ω` the gradient
@@ -107,12 +112,21 @@ theorem integrableOn_gradMatrix_mul_gradMatrix (u v : κ → W1p mu Omega 2) (q 
     gradMatrix_ae_eq_directionalGradientL u q'] with x hv hu
   rw [hv, hu, Real.inner_apply]
 
-open scoped Distributions in
-/-- The map `x ↦ (ψ_i(x))_i` of a finite family of test functions is differentiable. -/
-private theorem differentiable_testFunction_pi [Finite κ] (ψ : κ → 𝓓(Omega, ℝ)) :
-    Differentiable ℝ fun x i => ψ i x :=
-  have := Fintype.ofFinite κ
-  (contDiff_pi.2 fun i => (ψ i).contDiff).differentiable (by simp)
+/-- The product of an entry of the value vector of `v` and an entry of `∇u` is integrable on
+`Ω`. -/
+theorem integrableOn_valueVec_mul_gradMatrix (u v : κ → W1p mu Omega 2) (i : κ) (q : κ × ι) :
+    IntegrableOn (fun x => valueVec v x i * gradMatrix u x q) Omega mu := by
+  refine (L2.integrable_inner (𝕜 := ℝ) (W1p.value (v i))
+    (W1p.directionalGradientL (EuclideanSpace.basisFun ι ℝ q.2) (u q.1))).congr ?_
+  filter_upwards [gradMatrix_ae_eq_directionalGradientL u q] with x hu
+  rw [valueVec_apply, hu, Real.inner_apply]
+
+/-- The product of an entry of the value vector of `v` and an entry of the value vector of `u` is
+integrable on `Ω`. -/
+theorem integrableOn_valueVec_mul_valueVec (u v : κ → W1p mu Omega 2) (i j : κ) :
+    IntegrableOn (fun x => valueVec v x i * valueVec u x j) Omega mu :=
+  (L2.integrable_inner (𝕜 := ℝ) (W1p.value (v i)) (W1p.value (u j))).congr
+    (ae_of_all _ fun x => by simp only [valueVec_apply, Real.inner_apply])
 
 open scoped Distributions in
 /-- The gradient matrix of a family of test functions, embedded in `W^{1,p}(Ω)`, is almost
@@ -120,21 +134,13 @@ everywhere on `Ω` the classical gradient matrix of the map `x ↦ (ψ_i(x))_i`.
 theorem gradMatrix_ofTestFunctionₗ_ae [Finite κ] (ψ : κ → 𝓓(Omega, ℝ)) :
     (gradMatrix fun i => W1p.ofTestFunctionₗ mu Omega p (ψ i)) =ᵐ[mu.restrict Omega]
       classicalGradMatrix fun x i => ψ i x := by
+  have := Fintype.ofFinite κ
   filter_upwards [ae_all_iff.2 fun i =>
     gradientTestFunctionLp_apply_ae (mu := mu) (Omega := Omega) p (ψ i)] with x hx
   ext q
   rw [gradMatrix_apply, W1p.gradient_ofTestFunctionₗ, hx q.1,
     ← EuclideanSpace.inner_basisFun_real, inner_gradient_left,
-    (differentiable_testFunction_pi ψ x).classicalGradMatrix_apply]
-
-open scoped Distributions in
-/-- The classical gradient matrix of a family of test functions on `Ω` vanishes off `Ω`. -/
-private theorem classicalGradMatrix_testFunction_eq_zero [Finite κ] (ψ : κ → 𝓓(Omega, ℝ))
-    {x : EuclideanSpace ℝ ι} (hx : x ∉ (Omega : Set (EuclideanSpace ℝ ι))) :
-    classicalGradMatrix (fun y i => ψ i y) x = 0 := by
-  ext q
-  simp [(differentiable_testFunction_pi ψ x).classicalGradMatrix_apply,
-    fderiv_of_notMem_tsupport ℝ fun h => hx ((ψ q.1).tsupport_subset h)]
+    ((TestFunction.contDiff_pi ψ).differentiable (by simp) x).classicalGradMatrix_apply]
 
 variable [Fintype κ]
 
@@ -156,6 +162,122 @@ theorem systemEnergyForm_def (A : EuclideanSpace ℝ ι → Matrix (κ × ι) (�
         valueVec v x ⬝ᵥ (b x *ᵥ gradMatrix u x) + valueVec v x ⬝ᵥ (c x *ᵥ valueVec u x)) ∂mu :=
   (rfl)
 
+/-- For measurable coefficients with entries bounded by `Λ` and `M`, the integrand of the energy
+form is integrable on `Ω`. -/
+theorem integrableOn_systemEnergyForm_integrand {A : EuclideanSpace ℝ ι → Matrix (κ × ι) (κ × ι) ℝ}
+    {b : EuclideanSpace ℝ ι → Matrix κ (κ × ι) ℝ} {c : EuclideanSpace ℝ ι → Matrix κ κ ℝ}
+    {Λ M : ℝ} (hAm : ∀ q q', AEStronglyMeasurable (fun x => A x q q') (mu.restrict Omega))
+    (hA : ∀ x q q', |A x q q'| ≤ Λ)
+    (hbm : ∀ i q, AEStronglyMeasurable (fun x => b x i q) (mu.restrict Omega))
+    (hb : ∀ x i q, |b x i q| ≤ M)
+    (hcm : ∀ i j, AEStronglyMeasurable (fun x => c x i j) (mu.restrict Omega))
+    (hc : ∀ x i j, |c x i j| ≤ M) (u v : κ → W1p mu Omega 2) :
+    IntegrableOn (fun x => gradMatrix v x ⬝ᵥ (A x *ᵥ gradMatrix u x) +
+      valueVec v x ⬝ᵥ (b x *ᵥ gradMatrix u x) + valueVec v x ⬝ᵥ (c x *ᵥ valueVec u x)) Omega mu :=
+  ((integrable_dotProduct_mulVec hAm hA (integrableOn_gradMatrix_mul_gradMatrix u v)).add
+    (integrable_dotProduct_mulVec hbm hb (integrableOn_valueVec_mul_gradMatrix u v))).add
+    (integrable_dotProduct_mulVec hcm hc (integrableOn_valueVec_mul_valueVec u v))
+
+/-- For measurable coefficients with bounded entries the energy form is additive in `u`. -/
+theorem systemEnergyForm_add_left {A : EuclideanSpace ℝ ι → Matrix (κ × ι) (κ × ι) ℝ}
+    {b : EuclideanSpace ℝ ι → Matrix κ (κ × ι) ℝ} {c : EuclideanSpace ℝ ι → Matrix κ κ ℝ}
+    {Λ M : ℝ} (hAm : ∀ q q', AEStronglyMeasurable (fun x => A x q q') (mu.restrict Omega))
+    (hA : ∀ x q q', |A x q q'| ≤ Λ)
+    (hbm : ∀ i q, AEStronglyMeasurable (fun x => b x i q) (mu.restrict Omega))
+    (hb : ∀ x i q, |b x i q| ≤ M)
+    (hcm : ∀ i j, AEStronglyMeasurable (fun x => c x i j) (mu.restrict Omega))
+    (hc : ∀ x i j, |c x i j| ≤ M) (u u' v : κ → W1p mu Omega 2) :
+    systemEnergyForm A b c (u + u') v =
+      systemEnergyForm A b c u v + systemEnergyForm A b c u' v := by
+  rw [systemEnergyForm_def, systemEnergyForm_def, systemEnergyForm_def, ← integral_add
+    (integrableOn_systemEnergyForm_integrand hAm hA hbm hb hcm hc u v)
+    (integrableOn_systemEnergyForm_integrand hAm hA hbm hb hcm hc u' v)]
+  refine integral_congr_ae ?_
+  filter_upwards [ae_all_iff.2 fun i => W1p.gradient_add_ae (u i) (u' i),
+    ae_all_iff.2 fun i => W1p.value_add_ae (u i) (u' i)] with x hg hv
+  have hG : gradMatrix (u + u') x = gradMatrix u x + gradMatrix u' x := funext fun q => by
+    simp only [gradMatrix_apply, Pi.add_apply, hg q.1, PiLp.add_apply]
+  have hV : valueVec (u + u') x = valueVec u x + valueVec u' x := funext fun i => by
+    simp only [valueVec_apply, Pi.add_apply, hv i]
+  rw [hG, hV]
+  simp only [Matrix.mulVec_add, dotProduct_add]
+  ring
+
+/-- For measurable coefficients with bounded entries the energy form is additive in `v`. -/
+theorem systemEnergyForm_add_right {A : EuclideanSpace ℝ ι → Matrix (κ × ι) (κ × ι) ℝ}
+    {b : EuclideanSpace ℝ ι → Matrix κ (κ × ι) ℝ} {c : EuclideanSpace ℝ ι → Matrix κ κ ℝ}
+    {Λ M : ℝ} (hAm : ∀ q q', AEStronglyMeasurable (fun x => A x q q') (mu.restrict Omega))
+    (hA : ∀ x q q', |A x q q'| ≤ Λ)
+    (hbm : ∀ i q, AEStronglyMeasurable (fun x => b x i q) (mu.restrict Omega))
+    (hb : ∀ x i q, |b x i q| ≤ M)
+    (hcm : ∀ i j, AEStronglyMeasurable (fun x => c x i j) (mu.restrict Omega))
+    (hc : ∀ x i j, |c x i j| ≤ M) (u v v' : κ → W1p mu Omega 2) :
+    systemEnergyForm A b c u (v + v') =
+      systemEnergyForm A b c u v + systemEnergyForm A b c u v' := by
+  rw [systemEnergyForm_def, systemEnergyForm_def, systemEnergyForm_def, ← integral_add
+    (integrableOn_systemEnergyForm_integrand hAm hA hbm hb hcm hc u v)
+    (integrableOn_systemEnergyForm_integrand hAm hA hbm hb hcm hc u v')]
+  refine integral_congr_ae ?_
+  filter_upwards [ae_all_iff.2 fun i => W1p.gradient_add_ae (v i) (v' i),
+    ae_all_iff.2 fun i => W1p.value_add_ae (v i) (v' i)] with x hg hv
+  have hG : gradMatrix (v + v') x = gradMatrix v x + gradMatrix v' x := funext fun q => by
+    simp only [gradMatrix_apply, Pi.add_apply, hg q.1, PiLp.add_apply]
+  have hV : valueVec (v + v') x = valueVec v x + valueVec v' x := funext fun i => by
+    simp only [valueVec_apply, Pi.add_apply, hv i]
+  rw [hG, hV]
+  simp only [add_dotProduct]
+  ring
+
+/-- The energy form is homogeneous in `u`. -/
+theorem systemEnergyForm_smul_left (A : EuclideanSpace ℝ ι → Matrix (κ × ι) (κ × ι) ℝ)
+    (b : EuclideanSpace ℝ ι → Matrix κ (κ × ι) ℝ) (c : EuclideanSpace ℝ ι → Matrix κ κ ℝ) (a : ℝ)
+    (u v : κ → W1p mu Omega 2) :
+    systemEnergyForm A b c (a • u) v = a * systemEnergyForm A b c u v := by
+  rw [systemEnergyForm_def, systemEnergyForm_def, ← integral_const_mul]
+  refine integral_congr_ae ?_
+  filter_upwards [ae_all_iff.2 fun i => W1p.gradient_smul_ae a (u i),
+    ae_all_iff.2 fun i => W1p.value_smul_ae a (u i)] with x hg hv
+  have hG : gradMatrix (a • u) x = a • gradMatrix u x := funext fun q => by
+    simp only [gradMatrix_apply, Pi.smul_apply, hg q.1, PiLp.smul_apply]
+  have hV : valueVec (a • u) x = a • valueVec u x := funext fun i => by
+    simp only [valueVec_apply, Pi.smul_apply, hv i]
+  rw [hG, hV]
+  simp only [Matrix.mulVec_smul, dotProduct_smul, smul_eq_mul]
+  ring
+
+/-- The energy form is homogeneous in `v`. -/
+theorem systemEnergyForm_smul_right (A : EuclideanSpace ℝ ι → Matrix (κ × ι) (κ × ι) ℝ)
+    (b : EuclideanSpace ℝ ι → Matrix κ (κ × ι) ℝ) (c : EuclideanSpace ℝ ι → Matrix κ κ ℝ) (a : ℝ)
+    (u v : κ → W1p mu Omega 2) :
+    systemEnergyForm A b c u (a • v) = a * systemEnergyForm A b c u v := by
+  rw [systemEnergyForm_def, systemEnergyForm_def, ← integral_const_mul]
+  refine integral_congr_ae ?_
+  filter_upwards [ae_all_iff.2 fun i => W1p.gradient_smul_ae a (v i),
+    ae_all_iff.2 fun i => W1p.value_smul_ae a (v i)] with x hg hv
+  have hG : gradMatrix (a • v) x = a • gradMatrix v x := funext fun q => by
+    simp only [gradMatrix_apply, Pi.smul_apply, hg q.1, PiLp.smul_apply]
+  have hV : valueVec (a • v) x = a • valueVec v x := funext fun i => by
+    simp only [valueVec_apply, Pi.smul_apply, hv i]
+  rw [hG, hV]
+  simp only [smul_dotProduct, smul_eq_mul]
+  ring
+
+/-- The energy form vanishes at `u = 0`. -/
+@[simp]
+theorem systemEnergyForm_zero_left (A : EuclideanSpace ℝ ι → Matrix (κ × ι) (κ × ι) ℝ)
+    (b : EuclideanSpace ℝ ι → Matrix κ (κ × ι) ℝ) (c : EuclideanSpace ℝ ι → Matrix κ κ ℝ)
+    (v : κ → W1p mu Omega 2) :
+    systemEnergyForm A b c 0 v = 0 := by
+  simpa using systemEnergyForm_smul_left A b c 0 0 v
+
+/-- The energy form vanishes at `v = 0`. -/
+@[simp]
+theorem systemEnergyForm_zero_right (A : EuclideanSpace ℝ ι → Matrix (κ × ι) (κ × ι) ℝ)
+    (b : EuclideanSpace ℝ ι → Matrix κ (κ × ι) ℝ) (c : EuclideanSpace ℝ ι → Matrix κ κ ℝ)
+    (u : κ → W1p mu Omega 2) :
+    systemEnergyForm A b c u 0 = 0 := by
+  simpa using systemEnergyForm_smul_right A b c 0 u 0
+
 /-- Without lower-order terms the energy form is `∫_Ω A∇u : ∇v`. -/
 theorem systemEnergyForm_zero_zero (A : EuclideanSpace ℝ ι → Matrix (κ × ι) (κ × ι) ℝ)
     (u v : κ → W1p mu Omega 2) :
@@ -170,50 +292,6 @@ theorem systemEnergyForm_const_zero_zero (A : Matrix (κ × ι) (κ × ι) ℝ)
       ∑ q, ∑ q', A q q' * ∫ x in Omega, gradMatrix v x q * gradMatrix u x q' ∂mu := by
   rw [systemEnergyForm_zero_zero,
     integral_dotProduct_mulVec A (integrableOn_gradMatrix_mul_gradMatrix u v)]
-
-/-- For constant coefficients without lower-order terms the energy form is additive in `u`. -/
-theorem systemEnergyForm_const_zero_zero_add_left (A : Matrix (κ × ι) (κ × ι) ℝ)
-    (u u' v : κ → W1p mu Omega 2) :
-    systemEnergyForm (fun _ => A) 0 0 (u + u') v =
-      systemEnergyForm (fun _ => A) 0 0 u v + systemEnergyForm (fun _ => A) 0 0 u' v := by
-  simp only [systemEnergyForm_const_zero_zero, setIntegral_gradMatrix_mul_gradMatrix,
-    Pi.add_apply, map_add, inner_add_right, mul_add, Finset.sum_add_distrib]
-
-/-- For constant coefficients without lower-order terms the energy form is additive in `v`. -/
-theorem systemEnergyForm_const_zero_zero_add_right (A : Matrix (κ × ι) (κ × ι) ℝ)
-    (u v v' : κ → W1p mu Omega 2) :
-    systemEnergyForm (fun _ => A) 0 0 u (v + v') =
-      systemEnergyForm (fun _ => A) 0 0 u v + systemEnergyForm (fun _ => A) 0 0 u v' := by
-  simp only [systemEnergyForm_const_zero_zero, setIntegral_gradMatrix_mul_gradMatrix,
-    Pi.add_apply, map_add, inner_add_left, mul_add, Finset.sum_add_distrib]
-
-/-- For constant coefficients without lower-order terms the energy form is homogeneous in `u`. -/
-theorem systemEnergyForm_const_zero_zero_smul_left (A : Matrix (κ × ι) (κ × ι) ℝ) (a : ℝ)
-    (u v : κ → W1p mu Omega 2) :
-    systemEnergyForm (fun _ => A) 0 0 (a • u) v = a * systemEnergyForm (fun _ => A) 0 0 u v := by
-  simp only [systemEnergyForm_const_zero_zero, setIntegral_gradMatrix_mul_gradMatrix,
-    Pi.smul_apply, map_smul, real_inner_smul_right, Finset.mul_sum, mul_left_comm a]
-
-/-- For constant coefficients without lower-order terms the energy form is homogeneous in `v`. -/
-theorem systemEnergyForm_const_zero_zero_smul_right (A : Matrix (κ × ι) (κ × ι) ℝ) (a : ℝ)
-    (u v : κ → W1p mu Omega 2) :
-    systemEnergyForm (fun _ => A) 0 0 u (a • v) = a * systemEnergyForm (fun _ => A) 0 0 u v := by
-  simp only [systemEnergyForm_const_zero_zero, setIntegral_gradMatrix_mul_gradMatrix,
-    Pi.smul_apply, map_smul, real_inner_smul_left, Finset.mul_sum, mul_left_comm a]
-
-/-- For constant coefficients without lower-order terms the energy form vanishes at `u = 0`. -/
-@[simp]
-theorem systemEnergyForm_const_zero_zero_zero_left (A : Matrix (κ × ι) (κ × ι) ℝ)
-    (v : κ → W1p mu Omega 2) :
-    systemEnergyForm (fun _ => A) 0 0 0 v = 0 := by
-  simpa using systemEnergyForm_const_zero_zero_smul_left A 0 0 v
-
-/-- For constant coefficients without lower-order terms the energy form vanishes at `v = 0`. -/
-@[simp]
-theorem systemEnergyForm_const_zero_zero_zero_right (A : Matrix (κ × ι) (κ × ι) ℝ)
-    (u : κ → W1p mu Omega 2) :
-    systemEnergyForm (fun _ => A) 0 0 u 0 = 0 := by
-  simpa using systemEnergyForm_const_zero_zero_smul_right A 0 u 0
 
 /-- For constant coefficients without lower-order terms the energy form is jointly continuous on
 `H¹(Ω)^N × H¹(Ω)^N`. -/
@@ -251,7 +329,9 @@ theorem systemEnergyForm_const_zero_zero_ofTestFunctionₗ (A : Matrix (κ × ι
   rw [systemEnergyForm_zero_zero, ← setIntegral_eq_integral_of_forall_compl_eq_zero
     (f := fun x => classicalGradMatrix (fun y i => ψ' i y) x ⬝ᵥ
       (A *ᵥ classicalGradMatrix (fun y i => ψ i y) x))
-    fun x hx => by simp [classicalGradMatrix_testFunction_eq_zero ψ' hx]]
+    fun x hx => by
+      simp [classicalGradMatrix_eq_zero_of_notMem_tsupport fun h =>
+        hx (TestFunction.tsupport_pi_subset ψ' h)]]
   refine integral_congr_ae ?_
   filter_upwards [gradMatrix_ofTestFunctionₗ_ae (mu := mu) (p := 2) ψ,
     gradMatrix_ofTestFunctionₗ_ae (mu := mu) (p := 2) ψ'] with x hx hx'
@@ -265,7 +345,9 @@ theorem sum_norm_gradient_ofTestFunctionₗ_sq (ψ : κ → 𝓓(Omega, ℝ)) :
       ∫ x, ∑ q, classicalGradMatrix (fun y i => ψ i y) x q ^ 2 ∂mu := by
   rw [← setIntegral_sum_sq_gradMatrix, ← setIntegral_eq_integral_of_forall_compl_eq_zero
     (f := fun x => ∑ q, classicalGradMatrix (fun y i => ψ i y) x q ^ 2)
-    fun x hx => by simp [classicalGradMatrix_testFunction_eq_zero ψ hx]]
+    fun x hx => by
+      simp [classicalGradMatrix_eq_zero_of_notMem_tsupport fun h =>
+        hx (TestFunction.tsupport_pi_subset ψ h)]]
   refine integral_congr_ae ?_
   filter_upwards [gradMatrix_ofTestFunctionₗ_ae (mu := mu) (p := 2) ψ] with x hx
   rw [hx]

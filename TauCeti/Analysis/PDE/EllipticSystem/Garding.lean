@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.PDE.EllipticSystem.EnergyForm
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
+import TauCeti.Analysis.Distribution.TestFunction.Pi
 import TauCeti.Analysis.Matrix.ContinuousBilinearForm
 import TauCeti.Analysis.PDE.EllipticSystem.Hadamard
 import TauCeti.Analysis.PDE.EllipticSystem.Legendre
@@ -111,15 +112,6 @@ private theorem garding_schwartz
         refine Finset.sum_congr rfl fun q _ => Finset.sum_congr rfl fun q' _ => ?_
         exact congrArg _ (hre (D q) (D q')).symm
 
-/-- A continuous function, vanishing at `0`, of the classical gradient matrix of a smooth compactly
-supported map is integrable. -/
-private theorem integrable_comp_classicalGradMatrix {mu : Measure (EuclideanSpace ℝ ι)}
-    [IsFiniteMeasureOnCompacts mu] {φ : EuclideanSpace ℝ ι → κ → ℝ} (hφ : ContDiff ℝ ∞ φ)
-    (hc : HasCompactSupport φ) {g : (κ × ι → ℝ) → ℝ} (hg : Continuous g) (hg0 : g 0 = 0) :
-    Integrable (fun x => g (classicalGradMatrix φ x)) mu :=
-  (hg.comp (hφ.continuous_classicalGradMatrix (by simp))).integrable_of_hasCompactSupport
-    (hc.classicalGradMatrix.comp_left hg0)
-
 /-- Gårding's inequality for smooth compactly supported maps under Lebesgue measure, from the one
 for complex Schwartz maps. -/
 private theorem garding_volume
@@ -130,7 +122,8 @@ private theorem garding_volume
       ∫ x, classicalGradMatrix φ x ⬝ᵥ (A *ᵥ classicalGradMatrix φ x) := by
   set M := classicalGradMatrix φ with hMdef
   have hint (q q' : κ × ι) : Integrable fun x => M x q * M x q' :=
-    integrable_comp_classicalGradMatrix (g := fun m => m q * m q') hφ hc (by fun_prop) (by simp)
+    hφ.integrable_comp_classicalGradMatrix (g := fun m => m q * m q') (by simp) hc (by fun_prop)
+      (by simp)
   have hφi (i : κ) : ContDiff ℝ ∞ fun x => φ x i := contDiff_pi.1 hφ i
   have hci (i : κ) : HasCompactSupport fun x => (φ x i : ℂ) :=
     hc.mono fun x hx h0 => hx (by simp [h0])
@@ -195,7 +188,7 @@ theorem garding_of_constant {mu : Measure (EuclideanSpace ℝ ι)} [mu.IsAddHaar
     fun ψ i => W1p.ofTestFunctionₗ mu Omega 2 (ψ i)
   have htest (ψ : κ → 𝓓(Omega, ℝ)) : T ψ ∈ S := by
     have h := garding_of_constant_of_hasCompactSupport (mu := mu) hA
-      (contDiff_pi.2 fun i => (ψ i).contDiff)
+      (TestFunction.contDiff_pi ψ)
       (hasCompactSupport_pi_iff.2 fun i => (ψ i).hasCompactSupport)
     rwa [← sum_norm_gradient_ofTestFunctionₗ_sq,
       ← systemEnergyForm_const_zero_zero_ofTestFunctionₗ] at h
@@ -238,10 +231,10 @@ theorem legendreHadamard_of_garding {mu : Measure (EuclideanSpace ℝ ι)} [mu.I
       at hu
     simp only [hB, Matrix.dotProduct_self_eq_sum_sq]
     rw [integral_sub
-      (integrable_comp_classicalGradMatrix (g := fun ξ => ξ ⬝ᵥ (A *ᵥ ξ)) hφ hc (by fun_prop)
-        (by simp))
-      ((integrable_comp_classicalGradMatrix (g := fun ξ => ∑ q, ξ q ^ 2) hφ hc (by fun_prop)
-        (by simp)).const_mul lam), integral_const_mul, sub_nonneg]
+      (hφ.integrable_comp_classicalGradMatrix (g := fun ξ => ξ ⬝ᵥ (A *ᵥ ξ)) (by simp) hc
+        (by fun_prop) (by simp))
+      ((hφ.integrable_comp_classicalGradMatrix (g := fun ξ => ∑ q, ξ q ^ 2) (by simp) hc
+        (by fun_prop) (by simp)).const_mul lam), integral_const_mul, sub_nonneg]
     exact hu
   -- Hence it is nonnegative on rank-one matrices, by Hadamard's oscillating test maps.
   have key := Omega.isOpen.legendreHadamard_of_integral_nonneg (μ := mu) (A := fun _ => B)

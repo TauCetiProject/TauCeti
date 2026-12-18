@@ -17,7 +17,8 @@ import TauCeti.Algebra.Order.BigOperators.Indicator
 Opposite integrals of integrable functions remain opposite after taking finite sums, and the
 integral of a real linear combination `∑ wᵢ Yᵢ` is the dot product of `w` with the vector of
 integrals, as is the mean of the affine error `ψ − c − ∑ wᵢ Yᵢ` under a probability measure.
-Likewise the integral of a bilinear expression `F ⬝ᵥ (A *ᵥ G)` is `∑ᵢⱼ Aᵢⱼ ∫ Fᵢ Gⱼ`.
+Likewise the integral of a bilinear expression `F ⬝ᵥ (A *ᵥ G)` is `∑ᵢⱼ Aᵢⱼ ∫ Fᵢ Gⱼ`, and the
+expression stays integrable when `A` varies measurably with bounded entries.
 The step function `c + ∑ aⱼ 1_{Sⱼ}` on measurable sets `Sⱼ` is measurable, and under a finite
 measure it is integrable with integral `c μ(univ) + ∑ aⱼ μ(Sⱼ)`; in particular, under a
 probability measure the lower layer-cake step function `a + ∑_{j < k} h μ(a + (j + 1) h ≤ g)` of
@@ -66,6 +67,19 @@ theorem integral_dotProduct_mulVec {Ω m n : Type*} [MeasurableSpace Ω] [Fintyp
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [← integral_const_mul]
   exact integral_congr_ae (ae_of_all _ fun ω ↦ by ring)
+
+open scoped Matrix in
+/-- If the entrywise products `Fᵢ Gⱼ` are integrable and the matrix `A ω` has a.e.-strongly
+measurable entries bounded by `Λ`, then the bilinear expression `F ⬝ᵥ (A *ᵥ G)` is integrable. -/
+theorem integrable_dotProduct_mulVec {Ω m n : Type*} [MeasurableSpace Ω] [Fintype m] [Fintype n]
+    {μ : Measure Ω} {A : Ω → Matrix m n ℝ} {Λ : ℝ}
+    (hAm : ∀ i j, AEStronglyMeasurable (fun ω ↦ A ω i j) μ) (hA : ∀ ω i j, |A ω i j| ≤ Λ)
+    {F : Ω → m → ℝ} {G : Ω → n → ℝ} (h : ∀ i j, Integrable (fun ω ↦ F ω i * G ω j) μ) :
+    Integrable (fun ω ↦ F ω ⬝ᵥ (A ω *ᵥ G ω)) μ := by
+  simp only [dotProduct, Matrix.mulVec, Finset.mul_sum]
+  refine integrable_finsetSum _ fun i _ ↦ integrable_finsetSum _ fun j _ ↦ ?_
+  exact ((h i j).bdd_mul (hAm i j) (ae_of_all _ fun ω ↦ hA ω i j)).congr
+    (ae_of_all _ fun ω ↦ by ring)
 
 /-- Under a probability measure, the mean of the error `ψ − c − ∑ wᵢ Yᵢ` of an affine
 predictor is `∫ ψ − c − w ⬝ᵥ (∫ Yᵢ)ᵢ`. -/
