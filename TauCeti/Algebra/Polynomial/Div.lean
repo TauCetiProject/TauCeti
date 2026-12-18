@@ -37,6 +37,9 @@ coefficients of `p` in degrees `< n` and has no others. Over a commutative ring 
 coefficients of an element of the truncated polynomial ring `R[X] ⧸ (X ^ n)` off any
 representative, in degrees `< n`.
 
+Over a commutative ring, `a` divides `p(a)` exactly when it divides the constant coefficient of
+`p`, because `a` divides `p(a) - p(0)`.
+
 Over an arbitrary (possibly noncommutative) ring `R`, transporting Mathlib's `Polynomial.divByMonic`
 and `Polynomial.modByMonic` along the opposite-ring isomorphism
 `Polynomial.opRingEquiv : R[X]ᵐᵒᵖ ≃+* Rᵐᵒᵖ[X]` yields right Euclidean division
@@ -49,9 +52,6 @@ every `b : R`, with no centrality assumption on `b`.
 
 * `Polynomial.divByMonicRight`: the right quotient `Q` in `p = r + Q * q`.
 * `Polynomial.modByMonicRight`: the right remainder `r` in `p = r + Q * q`.
-
-Over a commutative ring, `a` divides `p(a)` exactly when it divides the constant coefficient of
-`p`, because `a` divides `p(a) - p(0)`.
 
 ## Main results
 
