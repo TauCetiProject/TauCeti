@@ -598,7 +598,7 @@ theorem restrictNormal_pow_mul_pow_apply {n m : ℕ} (h : n ≤ m) (γ : Gal(L/K
   rw [← IntermediateField.algebraMap_apply, AlgEquiv.restrictNormal_commutes,
     IntermediateField.algebraMap_apply, coe_algebraMap_layerAlgebra]
   refine E.mem_layer_iff.mp x.property _ ⟨i * (E.galEquiv γ).toAdd, ?_⟩
-  simp [toAdd_pow]
+  simp only [map_pow, toAdd_pow, nsmul_eq_mul, Nat.cast_mul, Nat.cast_pow]
   ring
 
 /-- For a topological generator `γ` of `Gal(L / K)` and `n ≤ m`, the restrictions of the
@@ -612,8 +612,11 @@ theorem injOn_restrictNormal_pow_mul_pow {n m : ℕ} (h : n ≤ m) {γ : Gal(L/K
   have hu := hγ.map (PadicInt.toZModPow (p := p) (n + k))
   -- Compare the images of both sides in `ZMod (p ^ (n + k))` and cancel the unit.
   have hcast : (i : ZMod (p ^ (n + k))) * p ^ n = j * p ^ n := by
-    simpa [layerGaloisEquiv_restrictNormal, toAdd_pow, hu.mul_left_inj] using
-      congrArg (fun σ ↦ (E.layerGaloisEquiv (n + k) σ).toAdd) hij
+    have hσ := congrArg (fun σ ↦ (E.layerGaloisEquiv (n + k) σ).toAdd) hij
+    rw [layerGaloisEquiv_restrictNormal, layerGaloisEquiv_restrictNormal] at hσ
+    simp only [map_pow, toAdd_pow, toAdd_ofAdd, nsmul_eq_mul, map_mul, map_natCast] at hσ
+    rw [hu.mul_left_inj] at hσ
+    exact_mod_cast hσ
   have hmod : i * p ^ n ≡ j * p ^ n [MOD p ^ k * p ^ n] := by
     rw [← pow_add, add_comm, ← ZMod.natCast_eq_natCast_iff]
     exact_mod_cast hcast
@@ -624,13 +627,15 @@ theorem injOn_restrictNormal_pow_mul_pow {n m : ℕ} (h : n ≤ m) {γ : Gal(L/K
 /-- **The restricted powers of a topological generator are `Gal(Kₘ / Kₙ)`**: for a topological
 generator `γ` of `Gal(L / K)` and `n ≤ m`, the restrictions to `Kₘ` of the `γ ^ (i pⁿ)` for
 `i < p ^ (m - n)` are exactly the automorphisms of `Kₘ` fixing `Kₙ`, viewed in `Gal(Kₘ / K)`. -/
-theorem image_restrictNormal_pow_mul_pow {n m : ℕ} (h : n ≤ m) {γ : Gal(L/K)}
-    (hγ : IsUnit (E.galEquiv γ).toAdd) :
+theorem image_restrictNormal_pow_mul_pow {n m : ℕ} (h : n ≤ m) [DecidableEq Gal(E.layer m/K)]
+    {γ : Gal(L/K)} (hγ : IsUnit (E.galEquiv γ).toAdd) :
     letI := E.layerAlgebra h
-    (fun i : ℕ ↦ (γ ^ (i * p ^ n)).restrictNormal (E.layer m)) '' Set.Iio (p ^ (m - n)) =
-      Set.range (AlgEquiv.restrictScalarsHom K :
+    haveI := E.isScalarTower_layerAlgebra h
+    haveI : FiniteDimensional (E.layer n) (E.layer m) := .of_restrictScalars_finite K _ _
+    (Finset.range (p ^ (m - n))).image
+        (fun i : ℕ ↦ (γ ^ (i * p ^ n)).restrictNormal (E.layer m)) =
+      Finset.univ.image (AlgEquiv.restrictScalarsHom K :
         Gal(E.layer m/E.layer n) →* Gal(E.layer m/K)) := by
-  classical
   let := E.layerAlgebra h
   have := E.isScalarTower_layerAlgebra h
   have := E.isGalois_layerAlgebra h
@@ -638,8 +643,6 @@ theorem image_restrictNormal_pow_mul_pow {n m : ℕ} (h : n ≤ m) {γ : Gal(L/K
   have hg := E.injOn_restrictNormal_pow_mul_pow h hγ
   have hrs : Function.Injective (AlgEquiv.restrictScalarsHom K :
       Gal(E.layer m/E.layer n) →* Gal(E.layer m/K)) := AlgEquiv.restrictScalars_injective K
-  rw [← Set.image_univ, ← Finset.coe_range, ← Finset.coe_univ, ← Finset.coe_image,
-    ← Finset.coe_image, Finset.coe_inj]
   refine Finset.eq_of_subset_of_card_le ?_ ?_
   -- Each restriction of `γ ^ (i pⁿ)` fixes `Kₙ`, so it comes from `Gal(Kₘ / Kₙ)`.
   · simp only [Finset.image_subset_iff, Finset.mem_image, Finset.mem_univ, true_and]

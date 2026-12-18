@@ -169,9 +169,6 @@ theorem layerExtend_layerNorm_eq_prod_pow {n m : ℕ} (h : n ≤ m) {γ : Gal(L/
   let g : ℕ → Gal(E.layer m/K) := fun i ↦ (γ ^ (i * p ^ n)).restrictNormal (E.layer m)
   have hrs : Function.Injective rs := AlgEquiv.restrictScalars_injective K
   have hg := E.injOn_restrictNormal_pow_mul_pow h hγ
-  -- The restricted powers of `γ` are the image of `Gal(Kₘ / Kₙ)` in `Gal(Kₘ / K)`.
-  have himage : Finset.univ.image rs = (Finset.range (p ^ (m - n))).image g :=
-    Finset.coe_injective (by simpa [rs, g] using (E.image_restrictNormal_pow_mul_pow h hγ).symm)
   let F : Gal(E.layer m/K) → ClassGroup (𝓞 (E.layer m)) := fun τ ↦
     classGroupAction Gal(E.layer m/K) (E.layer m) τ c
   calc E.layerExtend h (E.layerNorm h c)
@@ -181,7 +178,9 @@ theorem layerExtend_layerNorm_eq_prod_pow {n m : ℕ} (h : n ≤ m) {γ : Gal(L/
         exact Finset.prod_congr rfl fun σ _ ↦
           congrArg (· c) (classGroupAction_congr (g' := rs σ) fun _ ↦ by simp [rs])
     _ = ∏ τ ∈ Finset.univ.image rs, F τ := (Finset.prod_image fun σ _ τ _ h ↦ hrs h).symm
-    _ = ∏ τ ∈ (Finset.range (p ^ (m - n))).image g, F τ := by rw [himage]
+    -- The restricted powers of `γ` are the image of `Gal(Kₘ / Kₙ)` in `Gal(Kₘ / K)`.
+    _ = ∏ τ ∈ (Finset.range (p ^ (m - n))).image g, F τ := by
+        rw [E.image_restrictNormal_pow_mul_pow h hγ]
     _ = _ := Finset.prod_image hg
 
 /-- **Transitivity of the layer norm** along `Kₙ ⊆ Kₘ ⊆ Kₖ`. -/
