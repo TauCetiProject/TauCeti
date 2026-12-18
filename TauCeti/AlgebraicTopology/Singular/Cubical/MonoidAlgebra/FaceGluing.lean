@@ -245,7 +245,7 @@ variable {k : Type u} [CommRing k] {P : Type*} [Fintype P] {ind : P → ℤ} {M 
 classes `μ₁` and `μ₂` of the pairs `(X₁, A₁)` and `(X₂, A₂)`, and the face map `g` carries the
 boundary of the product pair off the point `z`, then the push-forward along `g` of `a × b`
 represents the image of `μ₁ × μ₂` in the local homology at `z`. -/
-private theorem isCubicalRepresentative_map_crossProduct {X₁ X₂ : TopCat.{u}} {A₁ : Set X₁}
+theorem isCubicalRepresentative_map_crossProduct {X₁ X₂ : TopCat.{u}} {A₁ : Set X₁}
     {A₂ : Set X₂} {Z : Type u} [TopologicalSpace Z] {p q n : ℕ} (hpq : p + q = n)
     {a : NormalizedCubicalChain X₁ k p}
     {μ₁ : ((TopPair.ofSubset A₁).cubicalChainComplex k).homology p}
@@ -271,7 +271,7 @@ private theorem isCubicalRepresentative_map_crossProduct {X₁ X₂ : TopCat.{u}
 
 /-- A signed face chain represents the local class prescribed on its face: if the push-forward of
 `μ₁ × μ₂` is `ε • v` for a sign `ε`, then `ε` times the push-forward of `a × b` represents `v`. -/
-private theorem isCubicalRepresentative_zsmul_map_crossProduct {X₁ X₂ : TopCat.{u}} {A₁ : Set X₁}
+theorem isCubicalRepresentative_zsmul_map_crossProduct {X₁ X₂ : TopCat.{u}} {A₁ : Set X₁}
     {A₂ : Set X₂} {Z : Type u} [TopologicalSpace Z] {p q n : ℕ} (hpq : p + q = n)
     {a : NormalizedCubicalChain X₁ k p}
     {μ₁ : ((TopPair.ofSubset A₁).cubicalChainComplex k).homology p}
@@ -298,7 +298,7 @@ private theorem isCubicalRepresentative_zsmul_map_crossProduct {X₁ X₂ : TopC
 
 /-- The pairing along `f` of the homogeneous chains `a` and `b` is the push-forward of `a × b`
 through any subspace `B` containing the image of `f`. -/
-private theorem cubicalChainSumPairing_lof_lof_eq_subtypeVal {X₁ X₂ Z : Type*}
+theorem cubicalChainSumPairing_lof_lof_eq_subtypeVal {X₁ X₂ Z : Type*}
     [TopologicalSpace X₁] [TopologicalSpace X₂] [TopologicalSpace Z] (f : C(X₁ × X₂, Z))
     (B : Set Z) (hf : ∀ p, f p ∈ B) {p q n : ℕ} (hpq : p + q = n)
     (a : NormalizedCubicalChain X₁ k p) (b : NormalizedCubicalChain X₂ k q) :

@@ -47,6 +47,8 @@ theorem det_restrict_eq_mul [Module.Free K A] [Module.Finite K A]
     fun x hx ↦ hb x.val hx
   rw [LinearMap.det_eq_det_restrict_mul_of_isCompl h hA' hB',
     ← LinearMap.det_conj _ e, ← LinearMap.det_conj ((F.restrict hd).restrict hB') f]
+  -- Each subtype equivalence retains the underlying vector. Both restrictions
+  -- therefore send that vector to the same value of F.
   rfl
 
 /-- Equal invariant subspaces give equal determinants. -/
