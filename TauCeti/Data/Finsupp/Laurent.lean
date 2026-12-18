@@ -42,7 +42,7 @@ theorem laurentConv_apply (f : M →+ N →+ P) (F : ℤ →₀ M) (G : ℤ →�
   classical
   simp only [laurentConv, Finsupp.sum, _root_.sum_apply, Finsupp.single_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
-  simp_rw [show ∀ j, (i + j = k) ↔ (k - i = j) from fun j ↦ by omega]
+  simp_rw [eq_add_iff_sub_eq']
   rw [Finset.sum_ite_eq]
   split_ifs with h
   · rfl
