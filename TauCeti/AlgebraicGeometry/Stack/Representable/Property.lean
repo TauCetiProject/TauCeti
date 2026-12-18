@@ -73,14 +73,7 @@ theorem exists_isIso_comp_eq {Z : SchPseudofunctor.{u}} {G : Sheaf Scheme.fppfTo
       rw [← hβ, Pseudofunctor.StrongTrans.comp_app, Cat.Hom.comp_toFunctor,
         Pseudofunctor.StrongTrans.equivalenceOfIsEquivalence_inv_app, Functor.toCatHom_toFunctor]
       infer_instance
-    have (T : Scheme.{u}ᵒᵖ) : IsIso (β.hom.app T) := by
-      have : ((Pseudofunctor.ofPresheafMap.{u + 1} β.hom).app (.mk T)).toFunctor.IsEquivalence := by
-        rw [← ofSheafMap_def]
-        exact hβS _
-      exact (isIso_iff_bijective _).2
-        (Pseudofunctor.bijective_app_of_isEquivalence_ofPresheafMap_app β.hom (.mk T))
-    have : IsIso ((sheafToPresheaf _ _).map β) := NatIso.isIso_of_isIso_app β.hom
-    exact isIso_of_fully_faithful (sheafToPresheaf _ _) β
+    exact isIso_of_isEquivalence_ofSheafMap_app β
   · -- `β ≫ α₁` induces `(φ₂ ≫ e.inv) ≫ φ₁ ≫ p`, isomorphic to `φ₂ ≫ p` through the counit of `e`.
     -- (`rfl` identifies `vcomp` with the composition `≫` of strong transformations.)
     refine ofSheafMapComp β α₁ ≪≫ eqToIso (by rw [← hβ, ← h₁]; rfl) ≪≫ α_ _ _ _ ≪≫

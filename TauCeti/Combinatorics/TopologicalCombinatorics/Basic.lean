@@ -11,7 +11,9 @@ public import Mathlib.Data.Fintype.Pi
 public import Mathlib.Data.Int.Interval
 public import Mathlib.Logic.Equiv.Defs
 public import Mathlib.Order.Interval.Finset.Fin
+import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.Algebra.BigOperators.Group.Finset.Piecewise
+import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.Group.Abs
 import Mathlib.Algebra.Order.Group.Int
 import TauCeti.Data.Fin.Basic
@@ -20,10 +22,14 @@ import TauCeti.Data.Fin.Basic
 # Simplex grids and staircase vertices
 
 `simplexGrid` enumerates the integer barycentric coordinates of the scaled simplex, using
-`Fintype.piFinset` for the coordinate box. `kuhnVertex` adds successive differences of the
-unit vectors `Pi.single i 1` in the order specified by a permutation. `sum_kuhnVertex` shows
-that this operation preserves the coordinate sum. `kuhnVertex_injective` distinguishes the
-vertices by the sum of their coordinates weighted by the coordinate indices.
+`Fintype.piFinset` for the coordinate box; by `cons_zero_mem_simplexGrid_iff` its points on the
+facet `x₀ = 0` are those of the grid of one dimension less. `kuhnVertex` adds successive
+differences of the unit vectors `Pi.single i 1` in the order specified by a permutation.
+`sum_kuhnVertex` shows that this operation preserves the coordinate sum. `kuhnVertex_injective`
+distinguishes the vertices by the sum of their coordinates weighted by the coordinate indices.
+
+`kuhnVertex_apply` computes a coordinate of a staircase vertex by counting the steps taken
+so far that raise and that lower it.
 
 For `N > 0`, `simplexGrid` is the vertex set of the Kuhn triangulation of the scaled
 simplex. The staircase chains that stay in `simplexGrid` span its maximal simplices.
@@ -61,6 +67,12 @@ def simplexGrid (n N : ℕ) : Finset (Fin (n + 1) → ℤ) :=
     refine ⟨fun i => ⟨hx i, ?_⟩, hsum⟩
     have hi : x i ≤ ∑ j, x j := Finset.single_le_sum (fun j _ => hx j) (Finset.mem_univ i)
     exact hi.trans_eq hsum
+
+/-- The grid points on the facet `x₀ = 0` are the grid points of dimension one less with a zero
+prepended. -/
+theorem cons_zero_mem_simplexGrid_iff {n N : ℕ} {y : Fin (n + 1) → ℤ} :
+    (Fin.cons 0 y : Fin (n + 2) → ℤ) ∈ simplexGrid (n + 1) N ↔ y ∈ simplexGrid n N := by
+  simp [mem_simplexGrid, Fin.sum_cons, Fin.forall_fin_succ]
 
 /-- Grid membership is equivalent to having total `N` and weakly increasing partial sums
 between zero and `N`. -/
@@ -169,6 +181,15 @@ theorem kuhnVertex_injective {n : ℕ} (v : Fin (n + 1) → ℤ) (σ : Equiv.Per
 @[simp] theorem kuhnVertex_inj {n : ℕ} {v : Fin (n + 1) → ℤ} {σ : Equiv.Perm (Fin n)}
     {s t : Fin (n + 1)} : kuhnVertex v σ s = kuhnVertex v σ t ↔ s = t :=
   (kuhnVertex_injective v σ).eq_iff
+
+/-- The `i`-th coordinate of a staircase vertex: the base coordinate, plus one for each step so far
+that raises coordinate `i`, minus one for each step so far that lowers it. -/
+theorem kuhnVertex_apply {n : ℕ} (v : Fin (n + 1) → ℤ) (σ : Equiv.Perm (Fin n))
+    (t i : Fin (n + 1)) :
+    kuhnVertex v σ t i = v i + #{k | k.castSucc < t ∧ i = (σ k).castSucc} -
+      #{k | k.castSucc < t ∧ i = (σ k).succ} := by
+  simp [kuhnVertex, Finset.sum_apply, Pi.single_apply, Finset.sum_sub_distrib, Finset.sum_boole,
+    Finset.filter_filter, add_sub_assoc]
 
 /-- In cumulative coordinates the step at position `σ.symm j` is the only one that changes
 the sum up to the coordinate `j.castSucc`, and it increments that sum by one. -/

@@ -6,9 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Algebra.Group.SplitCoordinates.Norm
-public import TauCeti.Topology.Algebra.GroupAction.LocalBox
-public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
-import TauCeti.Analysis.Normed.Algebra.NoSmallSubgroups
+public import TauCeti.Topology.Algebra.GroupAction.LocalBox.Measurable
+public import TauCeti.Topology.Algebra.Group.SplitCoordinates.LocalBox
 import Mathlib.MeasureTheory.Group.Arithmetic
 
 /-!
@@ -41,65 +40,10 @@ namespace TauCeti
 variable {G X : Type*} [Group G] [TopologicalSpace G] [MulAction G X]
   (L : LocalBox G X)
 
-/-- The inverse on the box, extended by one, is measurable. -/
-theorem LocalBox.measurable_lift [MeasurableSpace G] [BorelSpace G]
-    [TopologicalSpace X] [T2Space X] [MeasurableSpace X] [BorelSpace X]
-    [ContinuousSMul G X] : Measurable L.lift := by
-  let f (g : L.K) := (g : G) • L.center
-  have := isCompact_iff_compactSpace.mp L.isCompact_K
-  have hf : Continuous f := continuous_subtypeVal.smul continuous_const
-  have hi : Function.Injective f := by
-    intro p q hpq
-    apply Subtype.ext
-    exact (L.lift_smul p.property).symm.trans ((congrArg L.lift hpq).trans
-      (L.lift_smul q.property))
-  have he := (hf.isClosedEmbedding hi).measurableEmbedding
-  have h : L.lift = Function.extend f Subtype.val (fun _ ↦ 1) := by
-    funext x
-    by_cases hx : ∃ p, f p = x
-    · obtain ⟨p, rfl⟩ := hx
-      rw [hi.extend_apply]
-      exact L.lift_smul p.property
-    · rw [Function.extend_apply' _ _ _ hx]
-      refine L.lift_eq_one_of_notMem ?_
-      rw [L.mem_domain]
-      exact fun ⟨p, hp, he⟩ ↦ hx ⟨⟨p, hp⟩, he⟩
-  rw [h]
-  exact he.measurable_extend measurable_subtypeVal measurable_const
-
 namespace SplitCoordinates
 
 variable {E ι : Type*} [NormedRing E] [NormedAlgebra ℝ E] [Fintype ι]
   {D : G ≃ₜ* G} (C : SplitCoordinates D E ι)
-
-/-- Around a point with discrete stabilizer there is a box with
-compact displacement range and small split coordinates. -/
-theorem exists_localBox [IsTopologicalGroup G] [LocallyCompactSpace G]
-    (z : X) [DiscreteTopology (MulAction.stabilizer G z)] :
-    ∃ L : LocalBox G X, L.center = z ∧ L.K ∈ 𝓝 1 ∧ IsCompact L.U ∧
-      ∀ g ∈ L.K, ‖C.coord g‖ ≤ 1 / 2 := by
-  obtain ⟨M, hM, hm⟩ := exists_compact_mem_nhds (1 : G)
-  have h₁ : {g : G | ‖C.ρ g - 1‖ ≤ 1 / 2} ∈ 𝓝 1 :=
-    (C.embedding.continuous.sub continuous_const).norm.continuousAt.eventually
-      (ge_mem_nhds (by simp))
-  have h₂ : {g : G | ‖C.coord g‖ ≤ 1 / 2} ∈ 𝓝 1 :=
-    C.continuous_coord.norm.continuousAt.eventually (ge_mem_nhds (by simp))
-  have : NormSMulClass ℤ E :=
-    ⟨fun n a ↦ by simpa only [Int.norm_cast_real] using norm_zsmul ℝ n a⟩
-  have hp (g : G) (hg : ∀ n : ℕ, g ^ n ∈ M ∩ {y | ‖C.ρ y - 1‖ ≤ 1 / 2} ∩
-      {y | ‖C.coord y‖ ≤ 1 / 2}) : g = 1 := by
-    apply C.embedding.injective
-    rw [map_one]
-    exact eq_one_of_forall_norm_pow_sub_one_le one_half_lt_one fun n ↦ by
-      rw [← map_pow]
-      exact (hg n).1.2
-  obtain ⟨L, hz, hk, hu⟩ := LocalBox.exists_of_discrete z (inter_mem (inter_mem hm h₁) h₂) hp
-  have hsub : L.U ⊆ M := fun g hg ↦ (hu hg).1.1
-  refine ⟨L, hz, hk, hM.of_isClosed_subset L.isClosed_U hsub, ?_⟩
-  intro g hg
-  have h : g / 1 ∈ L.U := L.small 1 (mem_of_mem_nhds hk) g hg
-  rw [div_one] at h
-  exact (hu h).2
 
 /-- The `i`-th coordinate of `L.lift x`, shifted by one half. Outside the box the value is
 one half. If the coordinate vectors on `L.K` have norm at most one half, the values lie

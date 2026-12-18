@@ -11,7 +11,8 @@ public import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
 # Contraction groups of continuous automorphisms
 
 The contraction group of `D` consists of the elements whose forward
-orbits converge to the identity.
+orbits converge to the identity. The automorphism preserves this subgroup.
+For conjugation by `s`, the element `s` therefore normalizes the contraction group.
 
 ## References
 
@@ -53,6 +54,7 @@ theorem map_mem_contractingSubgroup_iff (D : G ≃ₜ* G) (g : G) :
   simpa only [Function.iterate_succ_apply] using
     (tendsto_add_atTop_iff_nat (f := fun n ↦ D^[n] g) (l := 𝓝 1) 1)
 
+/-- An element normalizes the contraction group of conjugation by that element. -/
 theorem mem_normalizer_contractingSubgroup (s : G) :
     s ∈ Subgroup.normalizer (contractingSubgroup (conj s) : Set G) := by
   rw [Subgroup.mem_normalizer_iff]

@@ -53,7 +53,7 @@ structure LocalBox (G X : Type*) [Group G] [TopologicalSpace G] [MulAction G X] 
   /-- A small displacement between two points has only one value. -/
   unique : ∀ p ∈ K, ∀ q ∈ K, ∀ g ∈ U, g • (p • center) = q • center → g = q / p
   /-- Only the identity has all positive powers in range. -/
-  powers : ∀ g : G, (∀ n : ℕ, g ^ n ∈ U) → g = 1
+  eq_one_of_forall_pow_mem : ∀ g : G, (∀ n : ℕ, g ^ n ∈ U) → g = 1
 
 namespace LocalBox
 
@@ -119,7 +119,7 @@ theorem eq_one_of_mapsTo {s : Set X} (hs : s ⊆ L.domain) (hne : s.Nonempty)
       have he := L.eq_div_lift (hs (hn n)) (hs (hm (hn n))) hc rfl
       conv_lhs => rw [ih]
       exact (congrArg (· * (L.lift (c ^ n • x) / L.lift x)) he).trans (div_mul_div_cancel _ _ _)
-  apply L.powers
+  apply L.eq_one_of_forall_pow_mem
   intro n
   rw [he n]
   exact L.div_lift_mem (hs hx) (hs (hn n))

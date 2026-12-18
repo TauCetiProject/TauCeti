@@ -18,7 +18,8 @@ characteristic zero, let `H` be a splitting Cartan subalgebra and let `b` be a b
 system. `TauCeti/Algebra/Lie/Weights/WeightLattice.lean` builds the integral weight lattice
 `TauCeti.integralWeightLattice H` and the integer coroot pairings
 `TauCeti.coweightPairing lam i = ⟨lam, αᵢ^∨⟩`; this file adds what the highest-weight theory needs
-of them, namely the Weyl vector `ρ` of `b` and the reading of dominance through those integers.
+of them, namely the Weyl vector `ρ` of `b`, the integrality of the positive root cone, and the
+reading of dominance through those integers.
 
 The Weyl vector pairs to `1` with every simple coroot, so it is a dominant integral weight and in
 particular lies in the lattice. Dominance itself becomes an inequality *between integers*:
@@ -35,6 +36,8 @@ with no order none of this can be said about the values in `K` at all.
   and `TauCeti.coweightPairing_weylVector_ne_zero`: `⟨ρ, α^∨⟩ ≠ 0` for every root `α`.
 * `TauCeti.coweightPairing_add_weylVector`: the `ρ`-shift raises every simple coroot pairing by
   one.
+* `TauCeti.isIntegralWeight_of_mem_posRootCone`: the positive root cone consists of integral
+  weights.
 * `TauCeti.isDominantIntegral_iff_isIntegralWeight_and_forall_coweightPairing_nonneg`: a weight
   is dominant exactly when it is integral and its simple coroot pairings are nonnegative
   integers.
@@ -106,6 +109,15 @@ theorem coweightPairing_add_weylVector {lam : Dual K H} (hlam : IsIntegralWeight
     coweightPairing_weylVector hi]
 
 end WeylVector
+
+/-! ### The positive root cone -/
+
+/-- **The positive root cone consists of integral weights.** -/
+theorem isIntegralWeight_of_mem_posRootCone {u : Dual K H}
+    (hu : u ∈ posRootCone (IsKilling.rootSystem H) b) : IsIntegralWeight u := by
+  obtain ⟨f, rfl⟩ := (mem_posRootCone (IsKilling.rootSystem H) b).mp hu
+  rw [← mem_integralWeightLattice_iff]
+  exact sum_mem fun i _ ↦ nsmul_mem (root_mem_integralWeightLattice i) _
 
 /-! ### Dominance through the coroot pairings -/
 

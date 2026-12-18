@@ -33,13 +33,13 @@ theorem norm_coord_iterate (n : ℕ) (g : G) (i : ι) :
     ‖C.coord (D^[n] g) i‖ = |C.scale i| ^ n * ‖C.coord g i‖ := by
   rw [C.coord_iterate, norm_mul, norm_pow, Real.norm_eq_abs]
 
-theorem tendsto_coord_iterate_of_scale_lt_one (g : G) {i : ι} (hi : |C.scale i| < 1) :
+theorem tendsto_coord_iterate_of_abs_scale_lt_one (g : G) {i : ι} (hi : |C.scale i| < 1) :
     Tendsto (fun n ↦ C.coord (D^[n] g) i) atTop (𝓝 0) := by
   simp_rw [C.coord_iterate]
   simpa using (tendsto_pow_atTop_nhds_zero_of_abs_lt_one hi).mul_const
     (C.coord g i)
 
-theorem norm_coord_iterate_le_of_scale_le {b : ℝ} {i : ι} (hi : |C.scale i| ≤ b)
+theorem norm_coord_iterate_le_of_abs_scale_le {b : ℝ} {i : ι} (hi : |C.scale i| ≤ b)
     (n : ℕ) (g : G) : ‖C.coord (D^[n] g) i‖ ≤ b ^ n * ‖C.coord g‖ := by
   rw [C.norm_coord_iterate]
   exact mul_le_mul (pow_le_pow_left₀ (abs_nonneg (C.scale i)) hi n)
@@ -55,7 +55,7 @@ theorem exists_tendsto_of_isCompact (hneg : ∀ i, C.scale i ≠ -1)
     rw [tendsto_pi_nhds]
     intro i
     rcases lt_trichotomy (|C.scale i|) 1 with hi | hi | hi
-    · simpa only [z, ite_eq_left hi] using C.tendsto_coord_iterate_of_scale_lt_one g hi
+    · simpa only [z, ite_eq_left hi] using C.tendsto_coord_iterate_of_abs_scale_lt_one g hi
     · have he := ((abs_eq (by norm_num : (0 : ℝ) ≤ 1)).mp hi).resolve_right (hneg i)
       simp [z, he]
     · have hz : C.coord g i = 0 := by
@@ -88,7 +88,7 @@ theorem tendsto_iterate_nhds_one_iff_coord_eq_zero (g : G) :
       exact le_mul_of_one_le_left (norm_nonneg _) (one_le_pow₀ hi)
   · intro h i
     rcases lt_or_ge (|C.scale i|) 1 with hi | hi
-    · exact C.tendsto_coord_iterate_of_scale_lt_one g hi
+    · exact C.tendsto_coord_iterate_of_abs_scale_lt_one g hi
     · simp [h i hi]
 
 /-- One exponential rate works for every contracting displacement. -/
@@ -108,7 +108,7 @@ theorem exists_norm_coord_iterate_le_pow :
   rw [pi_norm_le_iff_of_nonneg (by positivity)]
   intro i
   rcases lt_or_ge (|C.scale i|) 1 with hi | hi
-  · exact C.norm_coord_iterate_le_of_scale_le (hall i hi) n g
+  · exact C.norm_coord_iterate_le_of_abs_scale_le (hall i hi) n g
   · rw [C.norm_coord_iterate, (C.tendsto_iterate_nhds_one_iff_coord_eq_zero g).mp hg i hi,
       norm_zero, mul_zero]
     positivity
@@ -117,6 +117,6 @@ theorem exists_norm_coord_iterate_le_pow :
 theorem norm_coord_iterate_le {b : ℝ} (hb : 0 ≤ b) (h : ∀ i, |C.scale i| ≤ b)
     (n : ℕ) (g : G) : ‖C.coord (D^[n] g)‖ ≤ b ^ n * ‖C.coord g‖ := by
   rw [pi_norm_le_iff_of_nonneg (by positivity)]
-  exact fun i ↦ C.norm_coord_iterate_le_of_scale_le (h i) n g
+  exact fun i ↦ C.norm_coord_iterate_le_of_abs_scale_le (h i) n g
 
 end TauCeti.SplitCoordinates
