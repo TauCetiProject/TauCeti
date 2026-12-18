@@ -131,14 +131,21 @@ theorem ideleClassCharacter_ofFiniteIdele (a : (FiniteAdeleRing (𝓞 K) K)ˣ) :
   rw [ideleClassCharacter_apply, finiteIdeleArtinMap_apply, map_inv, inv_inv]
 
 /-- The arithmetic character on finite ideles kills totally positive principal elements. -/
-@[simp]
 theorem ideleClassCharacter_ofFiniteIdele_unitEmbedding_of_isTotallyPositive {x : Kˣ}
-    (hx : ∀ (w : InfinitePlace K) (hw : w.IsReal), 0 < InfinitePlace.embedding_of_isReal hw ↑x) :
+    (hx : IsTotallyPositive (x : K)) :
     χ.ideleClassCharacter
       (IdeleGroup.ofFiniteIdele (𝓞 K) K (unitEmbedding (𝓞 K) K x)) = 1 := by
   rw [ideleClassCharacter_ofFiniteIdele,
-    finiteIdeleArtinMap_unitEmbedding_of_isTotallyPositive (isTotallyPositive_iff.mpr hx),
-    map_one, inv_one]
+    finiteIdeleArtinMap_unitEmbedding_of_isTotallyPositive hx, map_one, inv_one]
+
+/-- Principal reciprocity in the simp normal form of total positivity. -/
+@[simp]
+theorem ideleClassCharacter_ofFiniteIdele_unitEmbedding_of_pos {x : Kˣ}
+    (hx : ∀ (w : InfinitePlace K) (hw : w.IsReal), 0 < InfinitePlace.embedding_of_isReal hw ↑x) :
+    χ.ideleClassCharacter
+      (IdeleGroup.ofFiniteIdele (𝓞 K) K (unitEmbedding (𝓞 K) K x)) = 1 :=
+  χ.ideleClassCharacter_ofFiniteIdele_unitEmbedding_of_isTotallyPositive
+    (isTotallyPositive_iff.mpr hx)
 
 /-- The idele class character attached to the continuous Galois character `χ` is
 trivial on the identity component. -/
@@ -252,7 +259,7 @@ theorem ideleClassCharacter_ofAdicCompletion_algebraMap_of_unramified
   congr 1
   rw [← WithZero.log_exp ((normalizedValuation F
       (Units.map (algebraMap K F : K →* F) x)).toAdd),
-    WithZero.exp, ofAdd_toAdd,
+    WithZero.exp_eq_coe_ofAdd, ofAdd_toAdd,
     v.coe_normalizedValuation_unitsMap_algebraMap (K := K) x, WithZero.log_inv]
 
 end Finite
