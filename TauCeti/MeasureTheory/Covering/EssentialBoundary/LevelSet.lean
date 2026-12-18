@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.FDeriv.Defs
 public import TauCeti.MeasureTheory.Covering.EssentialBoundary.Basic
 import Mathlib.Analysis.Calculus.FDeriv.Basic
 import TauCeti.Analysis.Calculus.FDeriv.Basic
+import TauCeti.MeasureTheory.Measure.Haar.Slab
 
 /-!
 # The essential boundary of a superlevel set at regular points
@@ -27,12 +28,21 @@ its complement. So inside `U` the essential boundary of `{x | t < u x}` is exact
 measure-theoretic counterpart of `Continuous.frontier_setOf_lt_eq_of_fderiv_ne_zero`; it is the
 boundary that the perimeter of a regular superlevel set measures.
 
+At a point `x` where `u` has a nonzero derivative `L`, the blow-ups
+`(fun y => x + r • y) ⁻¹' {y | u x < u y}` of the superlevel set converge locally in measure, as
+`r → 0⁺`, to the half-space `{y | 0 < L y}`
+(`HasFDerivAt.tendsto_measure_preimage_add_smul_symmDiff_setOf_lt_inter`): on a compact set the
+symmetric difference lies, for small `r`, in a thin slab around the kernel of `L`, whose measure
+is small (`TauCeti.tendsto_addHaar_closedBall_inter_abs_le`).
+
 ## Main results
 
 * `HasFDerivAt.not_hasDensityAt_zero_interior_setOf_lt`: at a point with nonzero derivative, the
   interior of the superlevel set does not have density zero.
 * `HasFDerivAt.mem_essentialBoundary_setOf_lt`: a point with nonzero derivative is an essential
   boundary point of the superlevel set through it.
+* `HasFDerivAt.tendsto_measure_preimage_add_smul_symmDiff_setOf_lt_inter`: blow-ups of the
+  superlevel set at a point of nonzero derivative converge to a half-space.
 * `ContinuousOn.essentialBoundary_setOf_lt_inter_eq_of_fderiv_ne_zero`: inside an open set on
   which `u` is continuous and `t` is a regular level, the essential boundary of `{x | t < u x}`
   is `{x | u x = t}`.
@@ -46,7 +56,7 @@ boundary that the perimeter of a regular superlevel set measures.
 public section
 
 open Filter Metric MeasureTheory Set TauCeti
-open scoped Topology
+open scoped Topology symmDiff
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   [MeasurableSpace E] [BorelSpace E] {μ : Measure E} [μ.IsAddHaarMeasure] {u : E → ℝ}
@@ -127,6 +137,55 @@ theorem mem_essentialBoundary_setOf_lt (hu : HasFDerivAt u L x) (hL : L ≠ 0) :
   have hneg := hu.neg.not_hasDensityAt_zero_interior_setOf_lt (μ := μ) (neg_ne_zero.2 hL)
   simp only [Pi.neg_apply, neg_lt_neg_iff] at hneg
   exact hneg (mem_essentialExterior.1 hT)
+
+
+/-- **Blow-ups of a superlevel set at a regular point.** Against an additive Haar measure, if `u`
+has a nonzero derivative `L` at `x`, the blow-ups `(fun y => x + r • y) ⁻¹' {y | u x < u y}`
+converge locally in measure, as `r → 0⁺`, to the half-space `{y | 0 < L y}`: for every compact
+set `K`, the measure of their symmetric difference inside `K` tends to zero. -/
+theorem tendsto_measure_preimage_add_smul_symmDiff_setOf_lt_inter
+    (hu : HasFDerivAt u L x) (hL : L ≠ 0) {K : Set E} (hK : IsCompact K) :
+    Tendsto (fun r : ℝ =>
+      μ ((((fun y => x + r • y) ⁻¹' {y | u x < u y}) ∆ {y | 0 < L y}) ∩ K)) (𝓝[>] 0) (𝓝 0) := by
+  obtain ⟨R, hKR⟩ := hK.isBounded.subset_closedBall 0
+  rw [ENNReal.tendsto_nhds_zero]
+  intro ε hε
+  -- A slab of measure at most `ε`.
+  obtain ⟨δ, hδε, hδ⟩ := ((ENNReal.tendsto_nhds_zero.1
+    (tendsto_addHaar_closedBall_inter_abs_le (μ := μ) hL R) ε hε).and
+    self_mem_nhdsWithin).exists
+  have hδ : 0 < δ := hδ
+  -- Near `x`, `u` agrees with its linearization up to an error `δ / (|R| + 1) • ‖h‖`.
+  have hR : 0 < |R| + 1 := by positivity
+  obtain ⟨η, hη, hηu⟩ := Metric.eventually_nhds_iff.1
+    ((hasFDerivAt_iff_isLittleO_nhds_zero.1 hu).def (div_pos hδ hR))
+  filter_upwards [Ioo_mem_nhdsGT (div_pos hη hR)] with r hr
+  refine (measure_mono fun y hy => ?_).trans hδε
+  have hyR : ‖y‖ ≤ |R| := (mem_closedBall_zero_iff.1 (hKR hy.2)).trans (le_abs_self R)
+  have hry : ‖r • y‖ < η := by
+    rw [norm_smul, Real.norm_of_nonneg hr.1.le]
+    calc r * ‖y‖ ≤ r * |R| := by gcongr; exact hr.1.le
+      _ < η / (|R| + 1) * (|R| + 1) := by
+        nlinarith [hr.1, hr.2, abs_nonneg R]
+      _ = η := div_mul_cancel₀ η hR.ne'
+  have hlin := hηu (by simpa using hry)
+  rw [Real.norm_eq_abs, map_smul, smul_eq_mul, norm_smul, Real.norm_of_nonneg hr.1.le] at hlin
+  -- The linearization error at `r • y` is less than `r δ`.
+  have herr : |u (x + r • y) - u x - r * L y| < r * δ := by
+    calc |u (x + r • y) - u x - r * L y| ≤ δ / (|R| + 1) * (r * ‖y‖) := hlin
+      _ ≤ δ / (|R| + 1) * (r * |R|) := by gcongr; exact hr.1.le
+      _ < r * δ := by
+        rw [div_mul_eq_mul_div, div_lt_iff₀ hR]
+        nlinarith [hr.1, hδ, abs_nonneg R]
+  rw [abs_lt] at herr
+  refine ⟨hKR hy.2, ?_⟩
+  simp only [mem_ofPred_eq]
+  rw [abs_le]
+  rcases hy.1 with ⟨hys, hyH⟩ | ⟨hyH, hys⟩
+  · simp only [mem_preimage, mem_ofPred_eq, not_lt] at hys hyH
+    exact ⟨by nlinarith [hr.1], by linarith⟩
+  · simp only [mem_preimage, mem_ofPred_eq, not_lt] at hys hyH
+    exact ⟨by linarith, by nlinarith [hr.1]⟩
 
 end HasFDerivAt
 

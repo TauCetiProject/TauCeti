@@ -46,6 +46,9 @@ Federer's theorems identify its perimeter with `Hⁿ⁻¹` of its essential boun
 
 * `LocallyLipschitzOn.ae_perimeter_setOf_lt_eq_euclideanHausdorffMeasure`: for `u` locally
   Lipschitz on `Ω`, `P({u > t}; Ω) = Hⁿ⁻¹({u = t} ∩ Ω)` for almost every `t`.
+* `ContDiffOn.forall_isCompact_exists_totalVariationOn_indicator_setOf_lt_ne_top`: for `u` of
+  class `C¹` on `Ω`, the superlevel set `{u > t}` at a level regular on `Ω` has locally finite
+  perimeter in `Ω`.
 * `ContDiffOn.perimeter_setOf_lt_eq_euclideanHausdorffMeasure`: for `u` of class `C¹` on `Ω`
   and `n ≥ 2`, the same identity at every level regular on `Ω`.
 
@@ -184,6 +187,22 @@ theorem ae_perimeter_setOf_lt_eq_euclideanHausdorffMeasure (hh : LocallyLipschit
 
 end LocallyLipschitz
 
+namespace ContinuousOn
+
+variable {X : Type*} [TopologicalSpace X] [MeasurableSpace X] [OpensMeasurableSpace X]
+  {μ : Measure X} [IsLocallyFiniteMeasure μ] {u : X → ℝ} {U : Set X}
+
+/-- The indicator of a superlevel set `{u > t}` of a function continuous on an open set `U` is
+locally integrable on `U`. -/
+theorem locallyIntegrableOn_indicator_setOf_lt (hu : ContinuousOn u U) (hU : IsOpen U) (t : ℝ) :
+    LocallyIntegrableOn ({x | t < u x}.indicator (1 : X → ℝ)) U μ := by
+  refine locallyIntegrableOn_indicator_const
+    ((nullMeasurableSet_restrict hU.measurableSet.nullMeasurableSet).2 ?_) 1
+  rw [inter_comm]
+  exact (hu.isOpen_inter_preimage hU isOpen_Ioi).nullMeasurableSet
+
+end ContinuousOn
+
 namespace ContDiffOn
 
 open TauCeti
@@ -191,6 +210,39 @@ open TauCeti
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
   [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
   {u : E → ℝ} {Ω : Opens E} {t : ℝ}
+
+/-- **A regular superlevel set has locally finite perimeter.** If `u` is `C¹` on an open set `Ω`
+and `t` is a regular level of `u` on `Ω`, so that `u` has nonzero derivative at every point of `Ω`
+where `u = t`, then every compact subset of `Ω` has an open neighbourhood in which `{u > t}` has
+finite perimeter. -/
+theorem forall_isCompact_exists_totalVariationOn_indicator_setOf_lt_ne_top
+    (hu : ContDiffOn ℝ 1 u Ω) (hreg : ∀ x ∈ Ω, u x = t → fderiv ℝ u x ≠ 0) (K : Set E)
+    (hK : IsCompact K) (hKΩ : K ⊆ Ω) :
+    ∃ U : Opens E, K ⊆ (U : Set E) ∧ totalVariationOn volume U ({x | t < u x}.indicator 1) ≠ ∞ := by
+  -- Inside `Ω` the superlevel set agrees with the open set `s`.
+  set s := {x | t < u x} ∩ (Ω : Set E)
+  have hs : NullMeasurableSet s volume := by
+    rw [show s = (Ω : Set E) ∩ u ⁻¹' Ioi t from inter_comm _ _]
+    exact (hu.continuousOn.isOpen_inter_preimage Ω.isOpen isOpen_Ioi).nullMeasurableSet
+  -- Inside `Ω`, the essential boundary of `s` is the level set.
+  have hbd : essentialBoundary volume s ∩ Ω = {x | u x = t} ∩ Ω := by
+    rw [← hu.continuousOn.essentialBoundary_setOf_lt_inter_eq_of_fderiv_ne_zero (μ := volume)
+      Ω.isOpen hreg]
+    ext x
+    exact and_congr_left fun hx ↦
+      mem_essentialBoundary_inter_iff_of_mem_nhds (Ω.isOpen.mem_nhds hx)
+  -- Federer's criterion and the local finiteness of `Hⁿ⁻¹` on the level set give `s` finite
+  -- perimeter near `K`.
+  obtain ⟨U, hKU, hU⟩ :=
+    exists_perimeter_ne_top_of_euclideanHausdorffMeasure_essentialBoundary_inter_ne_top hs
+      (fun K' hK' hK'Ω ↦ ne_top_of_le_ne_top
+        (hu.euclideanHausdorffMeasure_setOf_eq_inter_ne_top Ω.isOpen hreg hK' hK'Ω)
+        (measure_mono fun x hx ↦ ⟨(hbd.subset ⟨hx.1, hK'Ω hx.2⟩).1, hx.2⟩)) hK hKΩ
+  -- In `U ⊓ Ω` the superlevel set agrees with `s`.
+  refine ⟨U ⊓ Ω, subset_inter hKU hKΩ, ?_⟩
+  rw [← perimeter_def, perimeter_congr_of_inter_eq (t := s)
+    (by simp only [s, Opens.coe_inf, inter_assoc, inter_left_comm (Ω : Set E), inter_self])]
+  exact ne_top_of_le_ne_top hU (perimeter_mono inf_le_left)
 
 /-- **The perimeter of a regular superlevel set is the surface measure of the level set.** In
 dimension `n ≥ 2`, if `u` is `C¹` on an open set `Ω` and `t` is a regular level of `u` on `Ω`, so
@@ -200,34 +252,9 @@ be bounded. -/
 theorem perimeter_setOf_lt_eq_euclideanHausdorffMeasure (hn : 2 ≤ finrank ℝ E)
     (hu : ContDiffOn ℝ 1 u Ω) (hreg : ∀ x ∈ Ω, u x = t → fderiv ℝ u x ≠ 0) :
     perimeter volume Ω {x | t < u x} = μHE[finrank ℝ E - 1] ({x | u x = t} ∩ Ω) := by
-  -- Inside `Ω` the superlevel set agrees with the open set `s`.
-  set s := {x | t < u x} ∩ (Ω : Set E)
-  have hs : NullMeasurableSet s volume := by
-    have hs' : s = (Ω : Set E) ∩ u ⁻¹' Ioi t := by
-      ext
-      simp [s, and_comm]
-    rw [hs']
-    exact (hu.continuousOn.isOpen_inter_preimage Ω.isOpen isOpen_Ioi).nullMeasurableSet
-  -- Inside `Ω`, the essential boundary of `s` is the level set.
-  have hbd : essentialBoundary volume s ∩ Ω = {x | u x = t} ∩ Ω := by
-    rw [← hu.continuousOn.essentialBoundary_setOf_lt_inter_eq_of_fderiv_ne_zero (μ := volume)
-      Ω.isOpen hreg]
-    ext x
-    exact and_congr_left fun hx ↦
-      mem_essentialBoundary_inter_iff_of_mem_nhds (Ω.isOpen.mem_nhds hx)
-  -- Federer's criterion and the local finiteness of `Hⁿ⁻¹` on the level set give `s` locally
-  -- finite perimeter in `Ω`.
-  have hfin (K : Set E) (hK : IsCompact K) (hKΩ : K ⊆ Ω) :
-      ∃ U : Opens E, K ⊆ (U : Set E) ∧ totalVariationOn volume U (s.indicator 1) ≠ ∞ := by
-    simp_rw [← perimeter_def]
-    refine exists_perimeter_ne_top_of_euclideanHausdorffMeasure_essentialBoundary_inter_ne_top hs
-      (fun K' hK' hK'Ω ↦ ?_) hK hKΩ
-    refine ne_top_of_le_ne_top
-      (hu.euclideanHausdorffMeasure_setOf_eq_inter_ne_top Ω.isOpen hreg hK' hK'Ω)
-      (measure_mono fun x hx ↦ ⟨(hbd.subset ⟨hx.1, hK'Ω hx.2⟩).1, hx.2⟩)
-  have hloc : LocallyIntegrableOn (s.indicator (1 : E → ℝ)) Ω volume :=
-    locallyIntegrableOn_indicator_const (hs.mono Measure.restrict_le_self) 1
-  rw [perimeter_congr_of_inter_eq (t := s) (by simp only [s, inter_assoc, inter_self]),
-    perimeter_eq_euclideanHausdorffMeasure_essentialBoundary_inter hn hloc hfin, hbd]
+  rw [perimeter_eq_euclideanHausdorffMeasure_essentialBoundary_inter hn
+    (hu.continuousOn.locallyIntegrableOn_indicator_setOf_lt Ω.isOpen t)
+    (hu.forall_isCompact_exists_totalVariationOn_indicator_setOf_lt_ne_top hreg),
+    hu.continuousOn.essentialBoundary_setOf_lt_inter_eq_of_fderiv_ne_zero Ω.isOpen hreg]
 
 end ContDiffOn
