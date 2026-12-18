@@ -39,6 +39,11 @@ convex bodies is `TauCeti.IsHausdorffContinuous.tendsto`.
 
 * R. Schneider and W. Weil, *Stochastic and Integral Geometry*, Springer, 2008, the property list
   of the intrinsic volumes, p. 601.
+* Continuity of the intrinsic volumes was previously formalized in the lean-MSSS project
+  (`https://github.com/bjbraams/lean-MSSS`, file `MSSS/StochasticGeometry/IntegralGeometry.lean`,
+  `isHausdorffContinuous_intrinsicVolume`). The proofs here are adapted from that file: the
+  coefficients of the Steiner polynomial as fixed linear combinations of the continuous parallel
+  volumes.
 -/
 
 public section
