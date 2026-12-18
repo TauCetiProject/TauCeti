@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Homology.ShortComplex.ShortExact
+public import Mathlib.CategoryTheory.ObjectProperty.Extensions
 public import Mathlib.CategoryTheory.Triangulated.TStructure.AbelianSubcategory
 public import Mathlib.CategoryTheory.Triangulated.TStructure.Heart
 public import Mathlib.CategoryTheory.Triangulated.TStructure.TruncLTGE
@@ -34,7 +34,9 @@ We also describe the abelian structure through `C`: a short complex `0 ⟶ A ⟶
 short exact if and only if `ιA ⟶ ιB ⟶ ιD` extends to a distinguished triangle, whose connecting
 morphism is then unique; and for a distinguished triangle `ιA ⟶ ιB ⟶ S ⟶ (ιA)⟦1⟧` on
 `f : A ⟶ B`, the image of the cokernel of `f` is `τ_{≥0} S` and the shifted image
-`(ι (ker f))⟦1⟧` of the kernel is `τ_{<0} S`, up to isomorphism.
+`(ι (ker f))⟦1⟧` of the kernel is `τ_{<0} S`, up to isomorphism. So a property of objects of `C`
+which is closed under isomorphisms and under extensions in distinguished triangles is closed under
+extensions in the abelian category `t.heart.FullSubcategory`.
 
 ## Main results
 
@@ -49,6 +51,9 @@ morphism is then unique; and for a distinguished triangle `ιA ⟶ ιB ⟶ S ⟶
 * `CategoryTheory.Triangulated.TStructure.nonempty_ιHeart_obj_cokernel_iso` and
   `CategoryTheory.Triangulated.TStructure.nonempty_shift_ιHeart_obj_kernel_iso`: kernels and
   cokernels through truncations of a cone.
+* `CategoryTheory.Triangulated.TStructure.isClosedUnderExtensions_inverseImage_heart_ι`: a
+  property of objects of `C` closed under isomorphisms and extensions in distinguished triangles
+  is closed under extensions in the abelian heart.
 
 ## References
 
@@ -248,5 +253,20 @@ theorem nonempty_shift_ιHeart_obj_kernel_iso {X₁ X₂ : H} {f₁ : X₁ ⟶ X
   obtain ⟨K, Q, e₁, e₃, h⟩ := t.exists_distTriang_truncLT_truncGE (H := H) S
   exact ⟨(shiftFunctor C (1 : ℤ)).mapIso (t.ιHeart.mapIso ((limit.isLimit _).conePointUniqueUpToIso
     (AbelianSubcategory.isLimitKernelFork t.eq_zero_of_hom_ιHeart_obj_shift_neg hT h))) ≪≫ e₁.symm⟩
+
+/-- A property of objects of `C` which is closed under isomorphisms and under extensions in
+distinguished triangles is closed under extensions in the abelian category
+`t.heart.FullSubcategory`: if `0 ⟶ A ⟶ B ⟶ D ⟶ 0` is short exact in the heart and `A`, `D` have
+the property, so does `B`. -/
+instance isClosedUnderExtensions_inverseImage_heart_ι (Q : ObjectProperty C)
+    [Q.IsTriangulatedClosed₂] [Q.IsClosedUnderIsomorphisms] :
+    (Q.inverseImage t.heart.ι).IsClosedUnderExtensions where
+  prop_X₂_of_shortExact {S} hS h₁ h₃ := by
+    let := t.hasHeartFullSubcategory
+    obtain ⟨δ, hT⟩ := (t.shortExact_iff_exists_distTriang S).1 hS
+    -- For the heart structure `t.hasHeartFullSubcategory`, `t.ιHeart` is `t.heart.ι` by
+    -- definition.
+    exact (Q.prop_inverseImage_iff _ _).2 (Q.ext_of_isTriangulatedClosed₂ _ hT
+      ((Q.prop_inverseImage_iff _ _).1 h₁) ((Q.prop_inverseImage_iff _ _).1 h₃))
 
 end CategoryTheory.Triangulated.TStructure
