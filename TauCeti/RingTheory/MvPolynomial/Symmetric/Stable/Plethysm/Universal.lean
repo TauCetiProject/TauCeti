@@ -156,13 +156,21 @@ theorem comp_symmetricFunctionHomEquiv_symm {B' : Type*} [CommRing B']
 theorem adams_lambda (h : Λ'.IsSpecial) {n : ℕ} (hn : n ≠ 0) (m : ℕ) (x : B) :
     Λ'.adams n (Λ'.lambda m x) = Λ'.lambda m (Λ'.adams n x) := by
   have : NeZero n := ⟨hn⟩
-  -- transfer the identity in `Λ_ℤ`, where `ψⁿ` is a morphism, along the morphism with value `x`
-  have hψ := congrArg (h.symmetricFunctionHomEquiv.symm x)
-    ((symmetricFunctionAdams (binomial ℤ) n).map_lambda m (DirectSum.of _ 1 (stableEsymm ℤ 1)))
-  rwa [coe_symmetricFunctionAdams, ← symmetricFunction_binomial_int_adams_apply,
-    ← symmetricFunction_binomial_int_adams_apply, PreLambdaHom.map_adams,
-    PreLambdaHom.map_lambda, PreLambdaHom.map_lambda, PreLambdaHom.map_adams,
-    ← symmetricFunctionHomEquiv_apply, Equiv.apply_symm_apply] at hψ
+  -- transfer the identity in `Λ_ℤ`, where `ψⁿ` is a morphism, along the morphism `φ` with value
+  -- `x` at `e₁`
+  set φ := h.symmetricFunctionHomEquiv.symm x
+  obtain ⟨e, hx⟩ : ∃ e, φ e = x := ⟨_, h.symmetricFunctionHomEquiv.apply_symm_apply x⟩
+  calc Λ'.adams n (Λ'.lambda m x)
+      = φ ((symmetricFunction (binomial ℤ)).adams n
+          ((symmetricFunction (binomial ℤ)).lambda m e)) := by
+        rw [PreLambdaHom.map_adams, PreLambdaHom.map_lambda, hx]
+    _ = φ ((symmetricFunction (binomial ℤ)).lambda m
+          ((symmetricFunction (binomial ℤ)).adams n e)) := by
+        congr 1
+        simpa only [coe_symmetricFunctionAdams, symmetricFunction_binomial_int_adams_apply] using
+          (symmetricFunctionAdams (binomial ℤ) n).map_lambda m e
+    _ = Λ'.lambda m (Λ'.adams n x) := by
+        rw [PreLambdaHom.map_lambda, PreLambdaHom.map_adams, hx]
 
 /-- **An Adams operation of a special λ-ring**, `ψⁿ` for `n ≥ 1`, as an endomorphism of pre-λ
 structures. -/
