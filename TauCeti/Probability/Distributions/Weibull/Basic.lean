@@ -5,7 +5,7 @@ Authors: Codex
 -/
 module
 
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
 public import Mathlib.Probability.CDF
 public import Mathlib.Probability.Distributions.Exponential
 public import Mathlib.Probability.Moments.Variance
@@ -436,13 +436,13 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 /-- A random variable with a Weibull law has a Lebesgue density. -/
 theorem hasPDF_of_hasLaw_weibullMeasure (hX : HasLaw X (weibullMeasure k lam) P) :
     HasPDF X P volume :=
-  hasPDF_of_hasLaw_withDensity (measurable_weibullPDF k lam).aemeasurable hX
+  hX.hasPDF (measurable_weibullPDF k lam).aemeasurable
 
 /-- The density of a random variable with a Weibull law is `weibullPDF`. -/
 theorem pdf_eq_weibullPDF_of_hasLaw_weibullMeasure
     (hX : HasLaw X (weibullMeasure k lam) P) :
     pdf X P volume =ᵐ[volume] weibullPDF k lam :=
-  pdf_eq_of_hasLaw_withDensity (measurable_weibullPDF k lam).aemeasurable hX
+  hX.pdf_eq (measurable_weibullPDF k lam).aemeasurable
 
 /-- The Radon–Nikodym derivative of a Weibull law is its density. -/
 theorem rnDeriv_weibullMeasure (k lam : ℝ) :

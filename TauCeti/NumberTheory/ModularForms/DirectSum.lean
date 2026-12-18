@@ -127,7 +127,7 @@ theorem evalDirectSum_injective [Subgroup.IsFiniteRelIndex Γ 𝒮ℒ] :
       exact hd_root m
   have hp_coeff : p.coeff k = if k ∈ x.support then x k z else 0 := by
     simp only [p, AddMonoidAlgebra.coeff_sum, AddMonoidAlgebra.coeff_single,
-      Finsupp.finsetSum_apply, Finsupp.single_apply, Finset.sum_ite_eq']
+      sum_apply, Finsupp.single_apply, Finset.sum_ite_eq]
   have hk0 : p.coeff k = 0 := by simp [hp0]
   by_cases hkx : k ∈ x.support
   · simpa [hp_coeff, hkx] using hk0

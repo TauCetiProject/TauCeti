@@ -74,7 +74,7 @@ theorem toMatrix_eq_blockDiagonal'_jordanBlock (b : Basis (Σ k, Fin (m k)) R M)
     rw [blockDiagonal'_apply_eq]
     split_ifs with hj <;>
       simp only [Finsupp.smul_single, smul_eq_mul, mul_one, repr_self, map_zero, add_zero,
-        Finsupp.coe_add, Pi.add_apply, Finsupp.single_apply, Sigma.mk.injEq, heq_eq_eq,
+        FunLike.coe_add, Pi.add_apply, Finsupp.single_apply, Sigma.mk.injEq, heq_eq_eq,
         Fin.ext_iff, true_and, TauCeti.jordanBlock_apply, eq_comm (a := i)] <;>
       split_ifs <;> simp_all <;> omega
   · rw [blockDiagonal'_apply_ne _ _ _ hk]

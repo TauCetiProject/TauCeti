@@ -46,6 +46,7 @@ example :
     ((minusculeDiag (padicPrimeUnit p) 2 1 : GL (Fin 2) ℚ_[p]) : Matrix (Fin 2) (Fin 2) ℚ_[p]) =
       Matrix.diagonal ![(p : ℚ_[p]), 1] := by
   ext i j
-  fin_cases i <;> fin_cases j <;> simp [minusculeDiag_def, diagGL_apply]
+  fin_cases i <;> fin_cases j <;> simp [minusculeDiag_def,
+      Matrix.GeneralLinearGroup.coe_diagonal_apply_apply]
 
 end TauCeti.Examples.PadicCosets

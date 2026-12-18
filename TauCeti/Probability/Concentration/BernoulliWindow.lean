@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Probability.Distributions.PoissonBinomial.StochasticOrder
 public import TauCeti.Probability.ConditionalProbability
+import TauCeti.Probability.Distributions.PoissonBinomial.Count
 
 /-!
 # Binomial bounds for windows in a Bernoulli sample
@@ -39,21 +40,9 @@ theorem iIndepSet.measureReal_card_filter_ge_le_binomial (hE : iIndepSet E P)
     (s : Finset ι) (hM : ∀ i ∈ s, NullMeasurableSet (E i) P) {δ : unitInterval} {n k : ℕ}
     (hn : s.card ≤ n) (hp : ∀ i ∈ s, P.real (E i) ≤ δ) :
     P.real {ω | k ≤ (s.filter fun i ↦ ω ∈ E i).card} ≤ (binomial n δ).real (Ici k) := by
-  classical
-  let : IsProbabilityMeasure P := hE.isProbabilityMeasure
-  let p (i : s) : unitInterval := ⟨P.real (E i), ⟨measureReal_nonneg, measureReal_le_one⟩⟩
-  have hi : iIndepFun (fun i : s ↦ (E i).indicator fun _ ↦ (1 : ℕ)) P :=
-    (hE.iIndepFun_indicator (β := ℕ)).precomp Subtype.val_injective
-  have hcount := hi.hasLaw_sum_poissonBinomialMeasure (p := p)
-    (fun i ↦ hasLaw_indicator_one_bernoulliMeasure (hM i i.property))
-  have hsum (ω : Ω) : (∑ i : s, (E i).indicator (fun _ ↦ (1 : ℕ)) ω) =
-      (s.filter fun i ↦ ω ∈ E i).card := by
-    rw [sum_coe_sort s (fun i ↦ (E i).indicator (fun _ ↦ (1 : ℕ)) ω)]
-    simp only [Set.indicator_apply, sum_boole, Nat.cast_id]
-  have heq := hcount.measureReal_eq (p := fun j ↦ k ≤ j) MeasurableSet.of_discrete
-  simp_rw [hsum] at heq
-  rw [heq]
-  exact TauCeti.Probability.poissonBinomialMeasure_real_Ici_le_binomial (p := p)
+  have hcount := (hE.precomp Subtype.val_injective).hasLaw_card_filter_finset_mem hM
+  rw [hcount.measureReal_eq (p := fun j ↦ k ≤ j) MeasurableSet.of_discrete]
+  exact TauCeti.Probability.poissonBinomialMeasure_real_Ici_le_binomial (ι := s)
     (by simpa using hn) (fun i ↦ hp i i.property) k
 
 open Classical in

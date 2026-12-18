@@ -43,8 +43,9 @@ state space whose singletons are measurable.
   iterates from any bounded function converge to them.
 * `MDP.norm_value_le`, `MDP.norm_optimalValue_le`: for `γ < 1` and a nonempty state space, both
   are bounded by `rewardBound / (1 - γ)`.
-* `MDP.le_optimalValue_of_le_bellman`: for `γ < 1` a bounded function `v` with `v ≤ T v` for the
-  optimality operator `T` is at most the optimal value.
+* `MDP.le_optimalValue_of_le_bellman`, `MDP.optimalValue_le_of_bellman_le`: for `γ < 1` a
+  bounded function `v` with `v ≤ T v` for the optimality operator `T` is at most the optimal
+  value, and one with `T v ≤ v` is at least the optimal value.
 * `MDP.le_value_of_le_bellmanEval`, `MDP.lt_value_of_lt_bellmanEval`: the policy improvement
   theorem; for `γ < 1` a bounded function `v` with `v ≤ T^π v` is at most the value of `π`,
   strictly at every state where `v < T^π v`. `MDP.value_le_bellman_value`: the value of `π` is
@@ -185,7 +186,7 @@ theorem norm_bellman_sub_le (γ : ℝ≥0) (v w : BoundedFn S) :
     ‖M.bellman γ v - M.bellman γ w‖ ≤ γ * ‖v - w‖ := by
   apply lp.norm_le_of_forall_le (by positivity)
   intro s
-  rw [lp.coeFn_sub, Pi.sub_apply, Real.norm_eq_abs, abs_le]
+  rw [FunLike.coe_sub, Pi.sub_apply, Real.norm_eq_abs, abs_le]
   constructor
   · have h := M.bellman_sub_le γ w v s
     rw [norm_sub_rev] at h
@@ -262,6 +263,13 @@ optimal value. -/
 theorem le_optimalValue_of_le_bellman (hγ : γ < 1) {v : BoundedFn S}
     (hv : ∀ s, v s ≤ M.bellman γ v s) (s : S) : v s ≤ M.optimalValue γ s :=
   lp.infty_le_of_le_map_of_tendsto_iterate (fun _ _ h ↦ M.bellman_mono γ h) hv
+    (M.tendsto_iterate_bellman hγ v) s
+
+/-- For `γ < 1`, a bounded function that is at least its Bellman update `T v` is at least the
+optimal value. -/
+theorem optimalValue_le_of_bellman_le (hγ : γ < 1) {v : BoundedFn S}
+    (hv : ∀ s, M.bellman γ v s ≤ v s) (s : S) : M.optimalValue γ s ≤ v s :=
+  lp.infty_ge_of_map_le_of_tendsto_iterate (fun _ _ h ↦ M.bellman_mono γ h) hv
     (M.tendsto_iterate_bellman hγ v) s
 
 end Countable

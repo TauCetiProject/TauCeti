@@ -287,7 +287,7 @@ private theorem exists_mapRange_eq_of_linearCombination_sub_differential_mem {i 
   classical
   rcases lt_or_ge 0 (i + (m + 1 : ℕ)) with hi | hi
   · refine ⟨0, fun _ ↦ zero_mem _, Finsupp.ext fun j ↦ ?_⟩
-    rw [map_zero, Finsupp.coe_zero, Pi.zero_apply,
+    rw [map_zero, FunLike.coe_zero, Pi.zero_apply,
       eq_zero_of_mem_cubicalChainGrading_of_pos _ _ hi (hy j)]
   obtain ⟨q, hq⟩ : ∃ q : ℕ, (q : ℤ) = -(i + (m + 1 : ℕ)) :=
     ⟨(-(i + (m + 1 : ℕ))).toNat, Int.toNat_of_nonneg (by omega)⟩
@@ -315,7 +315,7 @@ private theorem exists_mapRange_eq_of_linearCombination_sub_differential_mem {i 
   choose! c hc using hc
   refine ⟨∑ j ∈ y.support, single j (cubicalChainLof (MooreLoopSpace B b) R (q + 1) (c j)),
     fun j ↦ ?_, ?_⟩
-  · rw [Finsupp.finsetSum_apply]
+  · rw [sum_apply]
     refine sum_mem fun k _ ↦ ?_
     rw [single_apply]
     split_ifs

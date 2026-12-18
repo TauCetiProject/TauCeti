@@ -40,6 +40,7 @@ functional (`TauCeti.PositiveTracialFunctional`) defines a trace
 * `TauCeti.finitePart`: the finite part `𝔪_τ⁺`.
 * `TauCeti.sqIntegrable`: the square-integrable elements `𝔫_τ`.
 * `TauCeti.IsTrace.sqIntegrableIdeal`: `𝔫_τ` as a two-sided ideal.
+* `TauCeti.IsTrace.sqIntegrableSubmodule`: `𝔫_τ` as a complex subspace.
 * `TauCeti.PositiveTracialFunctional.toTrace`: the trace of a positive tracial functional.
 
 ## Main results
@@ -172,7 +173,7 @@ theorem add_mem_finitePart (hτ : IsTrace τ) {x y : B} (hx : x ∈ finitePart �
 /-- `𝔪_τ⁺` is closed under multiplication by nonnegative reals. -/
 theorem smul_mem_finitePart (hτ : IsTrace τ) (c : ℝ≥0) {x : B} (hx : x ∈ finitePart τ) :
     (c : ℝ) • x ∈ finitePart τ :=
-  ⟨smul_nonneg c.property hx.1, by
+  ⟨smul_nonneg c.val_nonneg hx.1, by
     rw [hτ.map_nnreal_smul_of_nonneg c hx.1]
     exact ENNReal.mul_lt_top ENNReal.coe_lt_top hx.2⟩
 
@@ -209,6 +210,15 @@ omit [StarOrderedRing B] in
 theorem map_star_star_mul_star (hτ : IsTrace τ) (x : B) :
     τ (star (star x) * star x) = τ (star x * x) := by
   rw [star_star, hτ.map_star_mul_self]
+
+/-- Right multiplication: `τ((xb)⋆(xb)) ≤ ‖bb⋆‖ τ(x⋆x)`, by the trace identity. -/
+theorem map_star_mul_mul_le_right (hτ : IsTrace τ) (x b : B) :
+    τ (star (x * b) * (x * b)) ≤ ‖b * star b‖₊ * τ (star x * x) :=
+  calc τ (star (x * b) * (x * b)) = τ (star (star (x * b)) * star (x * b)) :=
+        (hτ.map_star_star_mul_star _).symm
+    _ ≤ ‖star (star b) * star b‖₊ * τ (star (star x) * star x) := by
+        simpa only [star_mul] using hτ.map_star_mul_mul_le (star b) (star x)
+    _ = ‖b * star b‖₊ * τ (star x * x) := by rw [star_star, hτ.map_star_star_mul_star]
 
 /-- `xx⋆ ∈ 𝔪_τ⁺` if and only if `x ∈ 𝔫_τ`, by the trace identity. -/
 theorem mul_star_self_mem_finitePart_iff (hτ : IsTrace τ) {x : B} :
@@ -278,6 +288,30 @@ theorem coe_sqIntegrableIdeal (hτ : IsTrace τ) : (hτ.sqIntegrableIdeal : Set 
 theorem mem_sqIntegrableIdeal (hτ : IsTrace τ) {x : B} :
     x ∈ hτ.sqIntegrableIdeal ↔ x ∈ sqIntegrable τ :=
   TwoSidedIdeal.mem_mk' ..
+
+/-- The square-integrable elements `𝔫_τ` of a trace as a complex subspace of `B`. -/
+def sqIntegrableSubmodule (hτ : IsTrace τ) : Submodule ℂ B where
+  carrier := sqIntegrable τ
+  add_mem' := hτ.add_mem_sqIntegrable
+  zero_mem' := hτ.zero_mem_sqIntegrable
+  smul_mem' := hτ.smul_mem_sqIntegrable
+
+/-- The carrier of `hτ.sqIntegrableSubmodule` is `𝔫_τ`. -/
+@[simp]
+theorem coe_sqIntegrableSubmodule (hτ : IsTrace τ) :
+    (hτ.sqIntegrableSubmodule : Set B) = sqIntegrable τ :=
+  (rfl)
+
+/-- Membership in `hτ.sqIntegrableSubmodule` is membership in `𝔫_τ`. -/
+@[simp]
+theorem mem_sqIntegrableSubmodule (hτ : IsTrace τ) {x : B} :
+    x ∈ hτ.sqIntegrableSubmodule ↔ x ∈ sqIntegrable τ :=
+  Iff.rfl
+
+/-- An element of `hτ.sqIntegrableSubmodule` lies in `𝔫_τ`. -/
+theorem coe_mem_sqIntegrable (hτ : IsTrace τ) (x : hτ.sqIntegrableSubmodule) :
+    (x : B) ∈ sqIntegrable τ :=
+  x.property
 
 /-! ### Constructions -/
 

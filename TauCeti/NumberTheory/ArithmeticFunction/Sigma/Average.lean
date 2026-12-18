@@ -12,6 +12,7 @@ public import TauCeti.Order.Northcott.Basic
 import Mathlib.Order.Interval.Finset.SuccPred
 import TauCeti.Analysis.Real.Sqrt
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
+import TauCeti.NumberTheory.ArithmeticFunction.Misc
 import TauCeti.NumberTheory.Harmonic.FloorSum
 
 /-!
@@ -51,7 +52,7 @@ the harmonic sum `∑_{a ≤ M} 1 / a` is `log M + γ` up to `1 / (2M)`
 public section
 
 open Finset Real
-open scoped ArithmeticFunction.sigma
+open scoped ArithmeticFunction.sigma ArithmeticFunction.zeta
 
 namespace TauCeti
 
@@ -95,50 +96,22 @@ theorem divisorError_def (x : ℝ) :
 @[simp] theorem divisorError_zero : divisorError 0 = 0 := by
   simp only [divisorError_def, divisorSummatory_zero, zero_mul, sub_zero]
 
-/-- For `a` above `√N`, the multiples `a b ≤ N` have `b ≤ √N`, so they are counted by `N / a`. -/
-private theorem card_filter_mul_le_of_sqrt_lt {N a : ℕ} (ha : N.sqrt < a) :
-    #{b ∈ Ioc 0 N.sqrt | a * b ≤ N} = N / a := by
-  have ha0 : 0 < a := Nat.zero_lt_of_lt ha
-  have h : {b ∈ Ioc 0 N.sqrt | a * b ≤ N} = Ioc 0 (N / a) := by
-    ext b
-    simp only [mem_filter, mem_Ioc, Nat.le_div_iff_mul_le ha0, mul_comm a b]
-    refine ⟨fun ⟨⟨hb0, _⟩, h⟩ ↦ ⟨hb0, h⟩, fun ⟨hb0, h⟩ ↦ ⟨⟨hb0, ?_⟩, h⟩⟩
-    by_contra hb
-    have hN : N < (N.sqrt + 1) * (N.sqrt + 1) := Nat.sqrt_lt.1 (Nat.lt_add_one N.sqrt)
-    nlinarith
-  rw [h, Nat.card_Ioc, Nat.sub_zero]
-
-/-- For `b ≥ 1`, the `a` in `(√N, N]` with `a b ≤ N` are those in `(√N, N / b]`. -/
-private theorem card_filter_mul_le_of_pos {N b : ℕ} (hb : 0 < b) :
-    #{a ∈ Ioc N.sqrt N | a * b ≤ N} = N / b - N.sqrt := by
-  have h : {a ∈ Ioc N.sqrt N | a * b ≤ N} = Ioc N.sqrt (N / b) := by
-    ext a
-    simp only [mem_filter, mem_Ioc, Nat.le_div_iff_mul_le hb]
-    exact ⟨fun ⟨⟨h₁, _⟩, h⟩ ↦ ⟨h₁, h⟩,
-      fun ⟨h₁, h⟩ ↦ ⟨⟨h₁, (Nat.le_mul_of_pos_right a hb).trans h⟩, h⟩⟩
-  rw [h, Nat.card_Ioc]
-
 /-- **Dirichlet's hyperbola identity** for the divisor function:
-`∑_{n ≤ N} τ(n) + M² = 2 ∑_{a ≤ M} ⌊N / a⌋`, where `M = ⌊√N⌋`. -/
+`∑_{n ≤ N} τ(n) + M² = 2 ∑_{a ≤ M} ⌊N / a⌋`, where `M = ⌊√N⌋`. This is the hyperbola method
+`ArithmeticFunction.sum_Ioc_mul_add_mul_eq_sum_sum_add_sum_sum` for `τ = ζ * ζ`. -/
 theorem sum_Ioc_sigma_zero_add_sqrt_sq (N : ℕ) :
     ∑ n ∈ Ioc 0 N, σ 0 n + N.sqrt ^ 2 = 2 * ∑ a ∈ Ioc 0 N.sqrt, N / a := by
-  have hswap : ∑ a ∈ Ioc N.sqrt N, N / a = ∑ b ∈ Ioc 0 N.sqrt, (N / b - N.sqrt) :=
-    calc ∑ a ∈ Ioc N.sqrt N, N / a
-        = ∑ a ∈ Ioc N.sqrt N, ∑ b ∈ Ioc 0 N.sqrt, if a * b ≤ N then 1 else 0 :=
-          sum_congr rfl fun a ha ↦ by
-            rw [← card_filter, card_filter_mul_le_of_sqrt_lt (mem_Ioc.1 ha).1]
-      _ = ∑ b ∈ Ioc 0 N.sqrt, ∑ a ∈ Ioc N.sqrt N, if a * b ≤ N then 1 else 0 := sum_comm
-      _ = ∑ b ∈ Ioc 0 N.sqrt, (N / b - N.sqrt) :=
-          sum_congr rfl fun b hb ↦ by
-            rw [← card_filter, card_filter_mul_le_of_pos (mem_Ioc.1 hb).1]
-  have hge : ∀ b ∈ Ioc 0 N.sqrt, N.sqrt ≤ N / b := fun b hb ↦ by
-    rw [Nat.le_div_iff_mul_le (mem_Ioc.1 hb).1]
-    exact (Nat.mul_le_mul_left _ (mem_Ioc.1 hb).2).trans (Nat.sqrt_le N)
-  have hsq : N.sqrt ^ 2 = ∑ _b ∈ Ioc 0 N.sqrt, N.sqrt := by simp [sq]
-  rw [ArithmeticFunction.sum_Ioc_sigma0_eq_sum_div,
-    ← sum_Ioc_consecutive (fun a ↦ N / a) (Nat.zero_le _) (Nat.sqrt_le_self N), hswap, hsq,
-    add_assoc, ← sum_add_distrib, two_mul]
-  exact congrArg _ (sum_congr rfl fun b hb ↦ Nat.sub_add_cancel (hge b hb))
+  have hl : ∑ a ∈ Ioc 0 N.sqrt, ζ a * (N / a) = ∑ a ∈ Ioc 0 N.sqrt, N / a :=
+    sum_congr rfl fun a ha ↦ by rw [ArithmeticFunction.zeta_apply_ne (mem_Ioc.1 ha).1.ne', one_mul]
+  have hr : ∑ b ∈ Ioc 0 N.sqrt, N / b * ζ b = ∑ b ∈ Ioc 0 N.sqrt, N / b :=
+    sum_congr rfl fun b hb ↦ by rw [ArithmeticFunction.zeta_apply_ne (mem_Ioc.1 hb).1.ne', mul_one]
+  have hσ : (ζ * ζ : ArithmeticFunction ℕ) = σ 0 := by
+    rw [← ArithmeticFunction.zeta_mul_pow_eq_sigma, ArithmeticFunction.pow_zero_eq_zeta]
+  have h := ArithmeticFunction.sum_Ioc_mul_add_mul_eq_sum_sum_add_sum_sum ζ ζ (Nat.sqrt_le N)
+    (Nat.lt_succ_sqrt N)
+  rw [hσ] at h
+  simp only [ArithmeticFunction.sum_Ioc_zeta, hl, hr] at h
+  rw [sq, h, two_mul]
 
 /-! ### The average order -/
 

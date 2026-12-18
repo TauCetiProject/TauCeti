@@ -120,6 +120,9 @@ All declarations are in the namespace `TauCeti.SmoothTwoForm.IsMomentMap`.
   of `Δ` contains the image of a fixed point of `G`.
 * `exists_activeSet_eq`: for a Delzant presentation, every nonempty face `F_s` contains the image
   of a point lying on exactly the facets in `s`.
+* `exists_coe_stabilizer_eq_image_mulInvariantExp_span_image`: for a Delzant presentation, every
+  nonempty face `F_s` contains the image of a point with stabilizer `exp (span {i (u j) | j ∈ s})`.
+* `image_preimage_facetFace`: the moment map sends the preimage of every face onto it.
 
 ## References
 
@@ -493,5 +496,53 @@ theorem exists_activeSet_eq [I.Boundaryless] [Finite ι] {s : Set ι}
   obtain ⟨x, hx, hxs⟩ := hD.exists_activeSet_eq hi hs
   obtain ⟨y, rfl⟩ := (h.convex_range_toContinuousLinearMap hσ hG).convexHull_eq.subset (hΔ ▸ hx)
   exact ⟨y, hxs⟩
+
+/-- **Every face contains the image of a point with stabilizer its subtorus.** Let a compact
+commutative Lie group `G` act smoothly and effectively on a compact connected symplectic manifold
+`(M, σ)` without boundary, preserving `σ`, with moment map `μ`, and with `dim M ≤ 2 dim G`. If the
+moment polytope is the Delzant polytope of a facet presentation in an integral lattice, then every
+nonempty face `F_s` contains `μ(y)` for a point `y` whose stabilizer is the subtorus
+`exp (span {i (u j) | j ∈ s})`: any point over the relative interior of `F_s` will do. -/
+theorem exists_coe_stabilizer_eq_image_mulInvariantExp_span_image [I.Boundaryless]
+    [FaithfulSMul G M] [Finite ι] {s : Set ι}
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M) μ)
+    (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    (hdim : finrank ℝ E' ≤ 2 * finrank ℝ E) (hi : Toric.IsIntegralLattice i)
+    (hD : Toric.IsDelzant i u c)
+    (hΔ : Toric.facetPolyhedron i u c =
+      convexHull ℝ (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)))
+    (hs : (Toric.facetFace i u c s).Nonempty) :
+    ∃ y : M, (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E) ∈ Toric.facetFace i u c s ∧
+      (MulAction.stabilizer G y : Set G) =
+        mulInvariantExp (I := I) (G := G) ''
+          (Submodule.span ℝ ((fun j ↦ i (u j)) '' s) : Set E) := by
+  obtain ⟨y, hy⟩ := h.exists_activeSet_eq hσ hG hi hD hΔ hs
+  have hyΔ : (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E) ∈
+      Toric.facetPolyhedron i u c := hΔ ▸ subset_convexHull ℝ _ (mem_range_self y)
+  exact ⟨y, hy ▸ Toric.mem_facetFace_activeSet hyΔ,
+    h.coe_stabilizer_eq_image_mulInvariantExp_span_image_of_mem_intrinsicInterior_facetFace hσ hG
+      hdim hi hD hΔ ((hD.mem_intrinsicInterior_facetFace_iff hi hs).2 ⟨hyΔ, hy⟩)⟩
+
+omit [T2Space G] [IsTopologicalGroup G] in
+/-- **The moment image of the preimage of a face is the face.** Let a compact commutative Lie group
+`G` act smoothly on a compact connected symplectic manifold `(M, σ)` without boundary, preserving
+`σ`, with moment map `μ`, and suppose that the moment polytope `conv μ(M)` is cut out by the
+inequalities `c j ≤ ⟨y, i (u j)⟩`. Then `μ` maps the preimage of every face `F_s` onto `F_s`
+(`TauCeti.SmoothTwoForm.IsMomentMap.image_preimage_of_subset_convexHull`). -/
+theorem image_preimage_facetFace [I.Boundaryless]
+    (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G 𝓘(ℝ, E') M) μ)
+    (hσ : σ.IsSymplectic)
+    (hG : ∀ g : G, SmoothForm.mpullback (fun x : M ↦ g • x)
+      (ContMDiffSMul.contMDiff_const_smul (I := I) g) σ = σ)
+    (hΔ : Toric.facetPolyhedron i u c =
+      convexHull ℝ (range fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)))
+    (s : Set ι) :
+    (fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ''
+        ((fun y ↦ (LinearMap.toContinuousLinearMap (μ y) : StrongDual ℝ E)) ⁻¹'
+          Toric.facetFace i u c s) =
+      Toric.facetFace i u c s :=
+  h.image_preimage_of_subset_convexHull hσ hG (hΔ ▸ Toric.facetFace_subset_facetPolyhedron s)
 
 end TauCeti.SmoothTwoForm.IsMomentMap

@@ -11,6 +11,8 @@ import TauCeti.Analysis.InnerProductSpace.NormPow
 import TauCeti.Analysis.PDE.DirichletProblem
 import TauCeti.Analysis.PDE.WeakLaplacian
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.SpecialFunctions.Pow.Holder
+import TauCeti.Analysis.Sobolev.W1p.NormRpow
 import TauCeti.Analysis.Sobolev.W1p.VanishingBoundary
 import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Trace
 import TauCeti.Analysis.Sobolev.WeakDeriv.NormRpow
@@ -58,8 +60,21 @@ exponent larger than `2 - d / q`, even for the Laplacian on the unit ball `B`.
   The datum need not be square integrable; the weak equation holds against all of `H¹₀(B)`
   because it is in `Lʳ(B)` for some `r > 2d / (d + 2)`.
 
-The weak equation is the divergence identity `∫ Δφ w = ∫ φ div ∇w` for the radial field
-`x ↦ ‖x‖ ^ (-γ) • x`, whose weak derivative is its classical one across the origin
+A datum in divergence form, `-∂ᵢ(aⁱʲ ∂ⱼu) = ∂ᵢFⁱ` with `F ∈ Lᵠ` and `q > d`, enters De Giorgi's
+theorem (`TauCeti.PDE.exists_holderOnWith_preciseRepresentative_of_memLp_divergence`) and the
+global Hölder estimate with the Morrey gain `1 - d / q` instead, and this exponent cannot be raised
+either, even for the Laplacian on the unit ball `B`.
+
+* **The exponent `1 - d / q` of a divergence datum cannot be raised.** On `B` the function
+  `1 - ‖x‖ ^ (1 - γ)`, `γ < 1`, vanishes on the unit sphere and solves `-Δu = ∂ᵢFⁱ` for
+  `F = -∇u`, of length `(1 - γ) ‖x‖ ^ (-γ)`, which lies in `Lᵠ(B)` when `γ q < d`; it differs
+  from its value at the origin by `t ^ (1 - γ)` at distance `t`. Letting
+  `γ ↑ min 1 (min (d / q) (d / 2))` shows that every exponent `β > 0` with `β > 1 - d / q` and
+  `β > 1 - d / 2` fails for some field in `Lᵠ(B)`
+  (`exists_memLp_and_mem_w1p0Submodule_forall_energyFormH1_eq_divergence_and_not_holderOnWith`).
+
+For the scalar datum, the weak equation is the divergence identity `∫ Δφ w = ∫ φ div ∇w` for the
+radial field `x ↦ ‖x‖ ^ (-γ) • x`, whose weak derivative is its classical one across the origin
 (`TauCeti.hasWeakFDerivOn_norm_rpow_smul_self`) and whose divergence is
 `(d - γ) ‖x‖ ^ (-γ)` (`TauCeti.trace_rpow_smul_id_add_smulRight`).
 
@@ -431,37 +446,6 @@ theorem exists_forall_energyFormH1_eq_and_not_continuousAt_gradient [DecidableEq
 
 /-! ### The Hölder exponent of the solution -/
 
-/-- For `γ < 2` with `γ < d`, a function equal to the radial solution plus a constant on a ball
-about the origin is not `β`-Hölder there for `β > 2 - γ`: it differs from its value at the origin
-by `t ^ (2 - γ) / ((2 - γ) (d - γ))` at distance `t`. -/
-private theorem not_holderOnWith_of_eqOn_radialSolution_add [Nonempty ι] (hγ : γ < 2)
-    (hγd : γ < Fintype.card ι) {β : ℝ≥0} (hβ : 2 - γ < β) {r : ℝ} (hr : 0 < r) (k : ℝ)
-    {g : EuclideanSpace ℝ ι → ℝ} (hg : EqOn g (fun x ↦ radialSolution γ x + k) (ball 0 r))
-    (C : ℝ≥0) : ¬ HolderOnWith C β g (ball 0 r) := by
-  classical
-  intro h
-  obtain ⟨i⟩ := ‹Nonempty ι›
-  set e : EuclideanSpace ℝ ι := EuclideanSpace.single i 1
-  have he : ‖e‖ = 1 := by simp [e]
-  set c : ℝ := ((2 - γ) * (Fintype.card ι - γ))⁻¹
-  have hc : 0 < c := inv_pos.2 (mul_pos (by linarith) (by linarith))
-  -- At distance `t ∈ (0, r / 2]` the Hölder bound reads `c t ^ (2 - γ) ≤ C t ^ β`.
-  refine absurd (le_of_forall_mem_Ioc_rpow_le_mul_rpow (C := C / c) (half_pos hr)
-    fun t ht ↦ ?_) (not_le.2 hβ)
-  have hnorm : ‖t • e‖ = t := by rw [norm_smul, he, mul_one, Real.norm_of_nonneg ht.1.le]
-  have hmem : t • e ∈ ball (0 : EuclideanSpace ℝ ι) r := by
-    rw [mem_ball_zero_iff, hnorm]
-    linarith [ht.2]
-  have hdist := h.dist_le hmem (mem_ball_self hr)
-  rw [hg hmem, hg (mem_ball_self hr), dist_zero_right, hnorm, Real.dist_eq] at hdist
-  have hval : radialSolution γ (t • e) + k - (radialSolution (ι := ι) γ 0 + k) =
-      -(c * t ^ (2 - γ)) := by
-    simp only [radialSolution, hnorm, norm_zero, Real.zero_rpow (by linarith : 2 - γ ≠ 0), c]
-    ring
-  rw [hval, abs_neg, abs_of_pos (mul_pos hc (Real.rpow_pos_of_pos ht.1 _))] at hdist
-  rw [div_mul_eq_mul_div, le_div_iff₀ hc]
-  linarith
-
 /-- For `d ≥ 2` and `0 < γ < 2` there is an exponent `r > d / 2`, hence `r > 1` and
 `r > 2d / (d + 2)`, with `γ r < d`, so that `‖x‖ ^ (-γ)` is `r`-integrable near the origin and
 acts continuously on `H¹₀`. -/
@@ -572,9 +556,124 @@ theorem exists_memLp_and_mem_w1p0Submodule_forall_energyFormH1_eq_and_not_holder
   have hae : g =ᵐ[volume.restrict (ball 0 ρ)]
       fun x ↦ radialSolution γ x + ((2 - γ) * (Fintype.card ι - γ))⁻¹ :=
     hg.trans (ae_restrict_of_ae_restrict_of_subset (ball_subset_ball hρ1) hu)
-  exact not_holderOnWith_of_eqOn_radialSolution_add hγ2 (by linarith) hγβ hρ _
-    (Measure.eqOn_open_of_ae_eq hae isOpen_ball (hH.continuousOn hβ0)
-      ((radialSolution_continuous hγ2).add continuous_const).continuousOn) C hH
+  -- The shifted solution is `k - k ‖x‖ ^ (2 - γ)` with `k = ((2 - γ) (d - γ))⁻¹ ≠ 0`.
+  exact not_holderOnWith_of_eqOn_add_mul_norm_rpow (by linarith : 0 < 2 - γ).ne' hγβ
+    (ball_mem_nhds 0 hρ) ((2 - γ) * (Fintype.card ι - γ))⁻¹ (-((2 - γ) * (Fintype.card ι - γ))⁻¹)
+    (neg_ne_zero.2 (inv_ne_zero (mul_ne_zero (by linarith) (by linarith))))
+    ((Measure.eqOn_open_of_ae_eq hae isOpen_ball (hH.continuousOn hβ0)
+      ((radialSolution_continuous hγ2).add continuous_const).continuousOn).trans
+        fun x _ ↦ by simp only [radialSolution]; ring) C hH
+
+/-! ### A datum in divergence form -/
+
+/-- On the unit ball `B`, for `s > 0` with `2 (s - 1) > -d`, the function `1 - ‖x‖ ^ s` lies in
+`H¹₀(B)`, with weak gradient `-s ‖x‖ ^ (s - 2) x`. -/
+private theorem exists_mem_w1p0Submodule_ball_one_one_sub_norm_rpow {s : ℝ} (hs : 0 < s)
+    (hsd : -(Fintype.card ι : ℝ) < (s - 1) * 2) :
+    ∃ u : W1p volume (⟨ball 0 1, isOpen_ball⟩ : Opens (EuclideanSpace ℝ ι)) 2,
+      u ∈ w1p0Submodule volume (⟨ball 0 1, isOpen_ball⟩ : Opens (EuclideanSpace ℝ ι)) 2 ∧
+      W1p.value u =ᵐ[volume.restrict (ball 0 1)] (fun x ↦ 1 - ‖x‖ ^ s) ∧
+      W1p.gradient u =ᵐ[volume.restrict (ball 0 1)] fun x ↦ -((s * ‖x‖ ^ (s - 2)) • x) := by
+  set Ω : Opens (EuclideanSpace ℝ ι) := ⟨ball 0 1, isOpen_ball⟩
+  have hb : Bornology.IsBounded (Ω : Set (EuclideanSpace ℝ ι)) := isBounded_ball
+  have : IsFiniteMeasure (volume.restrict (Ω : Set (EuclideanSpace ℝ ι))) :=
+    isFiniteMeasure_restrict.2 hb.measure_lt_top.ne
+  obtain ⟨w, hw, hgw⟩ := exists_w1p_value_ae_eq_norm_rpow (μ := volume) (p := 2) (Ω := Ω)
+    (s := s) ENNReal.ofNat_ne_top hb (by rwa [finrank_euclideanSpace, ENNReal.toReal_ofNat])
+  have hu : W1p.value (-w + W1p.const 1) =ᵐ[volume.restrict Ω] fun x ↦ 1 - ‖x‖ ^ s := by
+    filter_upwards [W1p.value_add_const_ae (-w) 1, W1p.value_neg_ae w, hw] with x h₁ h₂ h₃
+    rw [h₁, h₂, Pi.neg_apply, h₃]
+    ring
+  refine ⟨-w + W1p.const 1, W1p.mem_w1p0Submodule_of_continuousOn_closure ENNReal.ofNat_ne_top hb
+    (continuous_const.sub (continuous_norm.rpow_const fun _ ↦ Or.inr hs.le)).continuousOn
+    (fun x hx ↦ ?_) hu, hu, ?_⟩
+  · -- On the unit sphere `1 - ‖x‖ ^ s` vanishes.
+    rw [Opens.coe_mk, frontier_ball 0 one_ne_zero, mem_sphere_zero_iff_norm] at hx
+    simp [hx]
+  rw [W1p.gradient_add_const]
+  filter_upwards [W1p.gradient_neg_ae w, hgw] with x h₁ h₂
+  rw [h₁, Pi.neg_apply, h₂]
+
+/-- **The Morrey gain `1 - d / q` of a datum in divergence form is sharp.** Let `B` be the unit
+ball of `ℝᵈ`, `d ≥ 1`, let `0 < q ≤ ∞` (reading `d / ∞` as `0`), and let `β > 0` with
+`β > 1 - d / q` and `β > 1 - d / 2`.
+Then there are a field `F ∈ Lᵠ(B; ℝᵈ)` and a weak solution `u ∈ H¹₀(B)` of the Dirichlet problem
+`-Δu = ∂ᵢFⁱ` in `B`, `u = 0` on `∂B`, that is `∫_B ∇v · ∇u = -∫_B ⟪F, ∇v⟫` for every
+`v ∈ H¹(B)`, such that no function equal to `u` almost everywhere on a ball `B(0, ρ)`,
+`0 < ρ ≤ 1`, is `β`-Hölder there.
+
+For `q > 2` with `q > d`, De Giorgi's theorem with a right-hand side in divergence form
+(`TauCeti.PDE.exists_holderOnWith_preciseRepresentative_of_memLp_divergence`) and the global
+Hölder estimate on bounded Lipschitz domains
+(`Set.IsLipschitzDomain.exists_ae_eq_and_holderOnWith_add_divergence`) give such weak solutions
+a Hölder continuous representative, with exponents at most `1 - d / q`; this theorem shows that
+this Morrey gain cannot be raised, even for the Laplacian on a ball and in the interior. The
+condition `β > 1 - d / 2` follows from the others when `d ≥ 2` or `q ≥ 2`; it is needed for
+`d = 1`, where every element of `H¹(B)` has a `1 / 2`-Hölder representative.
+
+The witnesses are `u = 1 - ‖x‖ ^ (1 - γ)` and `F = -∇u = (1 - γ) ‖x‖ ^ (-γ - 1) x`, for any `γ < 1`
+with `1 - γ < β`, `γ q < d` and `2 γ < d`: the field `F` has length `(1 - γ) ‖x‖ ^ (-γ)`, so it lies
+in `Lᵠ(B)` because `γ q < d`, and `u ∈ H¹(B)` because `2 γ < d`. -/
+theorem
+    exists_memLp_and_mem_w1p0Submodule_forall_energyFormH1_eq_divergence_and_not_holderOnWith
+    [DecidableEq ι] [Nonempty ι] {q : ℝ≥0∞} {β : ℝ≥0} (hβ0 : 0 < β)
+    (hβq : 1 - Fintype.card ι / q.toReal < β)
+    (hβ2 : 1 - (Fintype.card ι : ℝ) / 2 < β) :
+    ∃ F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι, MemLp F q (volume.restrict (ball 0 1)) ∧
+      ∃ u : W1p volume (⟨ball 0 1, isOpen_ball⟩ : Opens (EuclideanSpace ℝ ι)) 2,
+        u ∈ w1p0Submodule volume (⟨ball 0 1, isOpen_ball⟩ : Opens (EuclideanSpace ℝ ι)) 2 ∧
+        (∀ v : W1p volume (⟨ball 0 1, isOpen_ball⟩ : Opens (EuclideanSpace ℝ ι)) 2,
+          energyFormH1 (fun _ ↦ 1) 0 0 u v = -∫ x in ball 0 1, ⟪F x, W1p.gradient v x⟫) ∧
+        ∀ ρ : ℝ, 0 < ρ → ρ ≤ 1 → ∀ (C : ℝ≥0) (g : EuclideanSpace ℝ ι → ℝ),
+          g =ᵐ[volume.restrict (ball 0 ρ)] W1p.value u → ¬ HolderOnWith C β g (ball 0 ρ) := by
+  have hβ0' : (0 : ℝ) < β := hβ0
+  -- Choose `γ` strictly between `1 - β` and `min 1 (min (d / q) (d / 2))`.
+  obtain ⟨γ, hγβ, hγ1, hγq, hγ2⟩ : ∃ γ : ℝ, 1 - γ < β ∧ γ < 1 ∧
+      γ < Fintype.card ι / q.toReal ∧ γ < Fintype.card ι / 2 := by
+    obtain ⟨γ, hlo, hhi⟩ := exists_between
+      (lt_min (by linarith) (lt_min (by linarith) (by linarith)) :
+        1 - (β : ℝ) < min 1 (min (Fintype.card ι / q.toReal) (Fintype.card ι / 2)))
+    exact ⟨γ, by linarith, hhi.trans_le (min_le_left _ _),
+      hhi.trans_le ((min_le_right _ _).trans (min_le_left _ _)),
+      hhi.trans_le ((min_le_right _ _).trans (min_le_right _ _))⟩
+  obtain ⟨u, hu0, hu, hgu⟩ := exists_mem_w1p0Submodule_ball_one_one_sub_norm_rpow (ι := ι)
+    (s := 1 - γ) (by linarith) (by linarith [(lt_div_iff₀ two_pos).1 hγ2])
+  refine ⟨fun x ↦ ((1 - γ) * ‖x‖ ^ (1 - γ - 2)) • x, ?_, u, hu0, fun v ↦ ?_,
+    fun ρ hρ hρ1 C g hg hH ↦ ?_⟩
+  · -- `‖F x‖ ≤ (1 - γ) ‖x‖ ^ (-γ)`, which is `q`-integrable on `B` since `γ q < d`.
+    have hle (x : EuclideanSpace ℝ ι) :
+        ‖((1 - γ) * ‖x‖ ^ (1 - γ - 2)) • x‖ ≤ |1 - γ| * ‖x‖ ^ (1 - γ - 1) := by
+      have h := norm_rpow_smul_innerSL_le (1 - γ) x
+      rwa [norm_smul, innerSL_apply_norm, ← norm_smul] at h
+    rcases eq_or_ne q ∞ with rfl | hq
+    · -- For `q = ∞` the choice gives `γ < 0`, so `F` is bounded on `B`.
+      rw [ENNReal.toReal_top, div_zero] at hγq
+      refine memLp_top_of_bound (by fun_prop) |1 - γ|
+        ((ae_restrict_mem measurableSet_ball).mono fun x hx ↦ (hle x).trans ?_)
+      exact mul_le_of_le_one_right (abs_nonneg _) (Real.rpow_le_one (norm_nonneg x)
+        (mem_ball_zero_iff.1 hx).le (by linarith))
+    refine isBounded_ball.memLp_of_norm_le_mul_norm_rpow (mu := volume) hq ?_ (by fun_prop) hle
+    rw [finrank_euclideanSpace]
+    rcases ENNReal.toReal_nonneg.eq_or_lt with hq0 | hqr
+    · rw [← hq0, mul_zero, neg_lt_zero]
+      exact_mod_cast Fintype.card_pos
+    · nlinarith [(lt_div_iff₀ hqr).1 hγq]
+  · -- The weak gradient of `u` is `-F`, so the weak equation is the identity
+    -- `∫_B ∇v · (-F) = -∫_B ⟪F, ∇v⟫`.
+    rw [energyFormH1_one_zero_zero_apply, ← integral_neg]
+    refine integral_congr_ae ?_
+    filter_upwards [hgu] with x hx
+    simp [hx, EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
+  · -- On `B(0, ρ)`, `g` agrees almost everywhere with the continuous function
+    -- `1 - ‖x‖ ^ (1 - γ)`, hence everywhere, and that function is not `β`-Hölder there.
+    have hae : g =ᵐ[volume.restrict (ball 0 ρ)] fun x ↦ 1 - ‖x‖ ^ (1 - γ) :=
+      hg.trans (ae_restrict_of_ae_restrict_of_subset (ball_subset_ball hρ1) hu)
+    have hcont : Continuous fun x : EuclideanSpace ℝ ι ↦ 1 - ‖x‖ ^ (1 - γ) :=
+      continuous_const.sub (continuous_norm.rpow_const fun _ ↦ Or.inr (by linarith))
+    exact not_holderOnWith_of_eqOn_add_mul_norm_rpow (by linarith : 0 < 1 - γ).ne' hγβ
+      (ball_mem_nhds 0 hρ) 1 (-1) neg_one_lt_zero.ne
+      ((Measure.eqOn_open_of_ae_eq hae isOpen_ball (hH.continuousOn hβ0)
+        hcont.continuousOn).trans fun x _ ↦ by ring) C hH
 
 end PDE
 

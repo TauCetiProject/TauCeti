@@ -62,14 +62,11 @@ namespace IsTrace
 dense in `B`, every positive `x` is a norm limit of elements of `𝔪_τ⁺` lying below `x`. -/
 theorem mem_closure_finitePart_inter_Iic (hτ : IsTrace τ) (hd : Dense (sqIntegrable τ)) {x : B}
     (hx : 0 ≤ x) : x ∈ closure (finitePart τ ∩ Set.Iic x) := by
-  -- `𝔫_τ` as a complex left ideal, with its right approximate identity of positive contractions.
-  let L : Submodule ℂ B :=
-    { carrier := sqIntegrable τ
-      add_mem' := hτ.add_mem_sqIntegrable
-      zero_mem' := hτ.zero_mem_sqIntegrable
-      smul_mem' := hτ.smul_mem_sqIntegrable }
+  -- The left ideal `𝔫_τ` has a right approximate identity of positive contractions.
   obtain ⟨l, hl, hmem, hpos, hnorm, hright, -⟩ :=
-    L.exists_rightApproximateUnit fun a _ hy ↦ hτ.mul_mem_sqIntegrable_left a hy
+    hτ.sqIntegrableSubmodule.exists_rightApproximateUnit fun a _ hy ↦
+      hτ.mem_sqIntegrableSubmodule.2
+        (hτ.mul_mem_sqIntegrable_left a (hτ.mem_sqIntegrableSubmodule.1 hy))
   set s := CFC.sqrt x
   have hs₀ : IsSelfAdjoint s := (CFC.sqrt_nonneg x).isSelfAdjoint
   -- Right multiplications by contractions are uniformly bounded, so convergence on the dense
@@ -79,7 +76,7 @@ theorem mem_closure_finitePart_inter_Iic (hτ : IsTrace τ) (hd : Dense (sqInteg
       (f := fun e ↦ (ContinuousLinearMap.mul ℂ B).flip e) (g := ContinuousLinearMap.id ℂ B)
       (hnorm.mono fun e he ↦ ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun y ↦ by
         simpa using (norm_mul_le y e).trans (mul_le_of_le_one_right (norm_nonneg y) he))
-      (fun y hy ↦ by simpa using hright y hy) s
+      (fun y hy ↦ by simpa using hright y (hτ.mem_sqIntegrableSubmodule.2 hy)) s
   -- Eventually `(es)⋆(es) = (se)(se)⋆`, which tends to `s s⋆ = x`.
   have hconv : Tendsto (fun e ↦ star (e * s) * (e * s)) l (𝓝 x) := by
     have h := hs.mul hs.star
@@ -88,7 +85,8 @@ theorem mem_closure_finitePart_inter_Iic (hτ : IsTrace τ) (hd : Dense (sqInteg
     simp [star_mul, he.isSelfAdjoint.star_eq, hs₀.star_eq]
   refine mem_closure_of_tendsto hconv ?_
   filter_upwards [hmem, hnorm] with e he he₁
-  refine ⟨star_mul_self_mem_finitePart_iff.2 (hτ.mul_mem_sqIntegrable_right s he), ?_⟩
+  refine ⟨star_mul_self_mem_finitePart_iff.2
+    (hτ.mul_mem_sqIntegrable_right s (hτ.mem_sqIntegrableSubmodule.1 he)), ?_⟩
   -- `(es)⋆(es) = s (e⋆e) s ≤ ‖e⋆e‖ x ≤ x`.
   have hle := CStarAlgebra.star_left_conjugate_le_norm_smul s (star e * e)
   rw [hs₀.star_eq, CFC.sqrt_mul_sqrt_self x] at hle

@@ -90,6 +90,19 @@ theorem dotProduct_diagonal_degree_add_mulVec_self (hW : W.IsSymm) (f : V → �
   rw [add_mulVec, dotProduct_add, hD, hA, hsplit, hswap]
   ring
 
+/-- For symmetric weights, `∑ᵢⱼ Wᵢⱼ (gᵢ + gⱼ)² = 4 ∑ᵢ dᵢ gᵢ² - 2 gᵀ L g`: the quadratic forms of
+`D + W` and of the Laplacian `D - W` add up to twice that of `D`. -/
+theorem sum_sum_mul_add_sq (hW : W.IsSymm) (g : V → ℝ) :
+    ∑ i, ∑ j, W i j * (g i + g j) ^ 2 =
+      4 * ∑ i, degree W i * g i ^ 2 - 2 * (g ⬝ᵥ (laplacian W *ᵥ g)) := by
+  have hD : g ⬝ᵥ (diagonal (degree W) *ᵥ g) = ∑ i, degree W i * g i ^ 2 := by
+    simp only [dotProduct, mulVec_diagonal]
+    exact sum_congr rfl fun i _ ↦ by ring
+  have h := dotProduct_diagonal_degree_add_mulVec_self hW g
+  rw [add_mulVec, dotProduct_add, hD] at h
+  rw [laplacian_def, sub_mulVec, dotProduct_sub, hD]
+  linarith
+
 /-- For a weighted graph, the matrix `D + W` is positive semidefinite. -/
 theorem posSemidef_diagonal_degree_add (hW : IsWeightedGraph W) :
     (diagonal (degree W) + W).PosSemidef := by

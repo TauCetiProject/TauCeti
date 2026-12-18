@@ -200,8 +200,8 @@ theorem forall_isLinear_iff_cartan_betti_maslovEulerPowerSeries
         (by simpa only [gradedIdempotentProjective] using hbP) hneg
         (fun q hq ↦ hconc j q hq.ne) (S i).obj (hconc i) i
         (fun _ hli => hne hli) (hself i) (by omega))
-  rw [forall_isLinear_iff_diagonal_bettiPoincarePowerSeriesMatrix S he he₀ hne bP hbP hconc r
-    hr hneg hS hself]
+  rw [forall_isLinear_iff_diagonal_bettiPoincarePowerSeriesMatrix he he₀ bP hbP S hconc hne
+    hself r hneg]
   simp only [bettiPoincarePowerSeriesMatrix_apply]
   constructor
   · intro hdiag
@@ -250,8 +250,8 @@ theorem gradedCartanMatrix_trunc_mul_diagonalBettiPoincarePowerSeries_eq_one
       Matrix.of (fun i j ↦ PowerSeries.rescale (-1 : ℤ) (PowerSeries.mk fun n ↦
         (PowerSeries.coeff n (bettiPoincarePowerSeriesMatrix r bP i j)).coeff n)) = 1 := by
   have hmin (j : I) : (r j).IsMinimal := (hr j).isMinimal hneg
-  have hdiag := (forall_isLinear_iff_diagonal_bettiPoincarePowerSeriesMatrix S he he₀ hne bP
-    hbP hconc r hmin hneg hS hself).1 hr
+  have hdiag := (forall_isLinear_iff_diagonal_bettiPoincarePowerSeriesMatrix he he₀ bP hbP
+    S hconc hne hself r hneg).1 hr
   rw [← gradedCartanMatrix_trunc_mul_eulerPowerSeries_bettiPoincarePowerSeries_eq_one
     S he he₀ hI hne hself hS bP hbP r hmin hneg hconc]
   congr 1

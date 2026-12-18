@@ -46,6 +46,8 @@ other polyhedra there needs exactly this, as in Munkres' construction of smooth 
   linear extension.
 * `AbstractSimplicialComplex.vertices_imageComplex`: its vertices are the points `p v`.
 * `AbstractSimplicialComplex.finite_faces_imageComplex_iff`: it is finite exactly when `K` is.
+* `AbstractSimplicialComplex.exists_space_eq_range_coe`: the coordinate image of the realization
+  of a complex on a finite vertex type is the polyhedron of a finite geometric complex.
 
 ## References
 
@@ -132,5 +134,26 @@ theorem finite_faces_imageComplex_iff : (K.imageComplex p hp).faces.Finite ↔ K
   rw [faces_imageComplex, ← PreAbstractSimplicialComplex.faces_map]
   exact PreAbstractSimplicialComplex.finite_faces_map_iff_of_injOn p
     (injective_of_injective_linearExtension hp).injOn
+
+/-- For a finite vertex type `ι`, the coordinate image of the realization of `K` is the polyhedron
+of a finite geometric simplicial complex in the coordinate space `ι → ℝ`: the image complex of the
+standard basis vectors `Pi.single v 1`. Piecewise-linear statements about maps read in barycentric
+coordinates can therefore use the theory of geometric complexes. -/
+theorem exists_space_eq_range_coe [Finite ι] (K : AbstractSimplicialComplex ι) :
+    ∃ L : Geometry.SimplicialComplex ℝ (ι → ℝ), L.faces.Finite ∧
+      L.space = range fun y : Realization K => (y.val : ι → ℝ) := by
+  classical
+  -- The linear extension of the standard basis vectors reads off the barycentric coordinates.
+  have hcoe (y : Realization K) :
+      K.linearExtension (fun v : ι => Pi.single v (1 : ℝ)) y = (y.val : ι → ℝ) := by
+    ext w
+    simp [linearExtension_apply, Finsupp.linearCombination_apply, Finsupp.sum, Finset.sum_apply,
+      Pi.single_apply, eq_comm]
+  have hp : Injective (K.linearExtension fun v : ι => Pi.single v (1 : ℝ)) := fun y y' h =>
+    Subtype.ext (DFunLike.coe_injective (by rwa [hcoe, hcoe] at h))
+  refine ⟨K.imageComplex _ hp, finite_faces_imageComplex_iff.2 (K.toPreAbstractSimplicialComplex
+    |>.finite_faces), ?_⟩
+  rw [space_imageComplex]
+  exact congrArg range (funext hcoe)
 
 end AbstractSimplicialComplex

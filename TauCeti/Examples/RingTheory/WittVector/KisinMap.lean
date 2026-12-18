@@ -78,7 +78,7 @@ example : ∃ a : GaloisField p 2, frobenius (constantCoeff
       rw [Nat.sub_add_cancel hp.out.one_le]
       nlinarith)
   refine ⟨a, fun h ↦ ha ?_⟩
-  have h0 := congrArg (coeff · 0) h
+  have h0 := congrArg (WittVector.coeff · 0) h
   simp only [constantCoeff_C, frobenius_teichmuller, ← map_pow, teichmuller_coeff_zero] at h0
   rw [pow_one, h0]
 
