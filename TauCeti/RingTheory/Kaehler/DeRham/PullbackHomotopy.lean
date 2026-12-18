@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative
+import Mathlib.LinearAlgebra.ExteriorAlgebra.BaseChange
 import Mathlib.RingTheory.Kaehler.TensorProduct
 import TauCeti.LinearAlgebra.CliffordAlgebra.Contraction
+import TauCeti.LinearAlgebra.CliffordAlgebra.Functoriality
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Contraction
 
 /-!
@@ -63,40 +65,24 @@ variable {R S T : Type*} [CommRing R] [CommRing S] [CommRing T]
 
 private noncomputable def baseChangeExterior :
     ExteriorAlgebra S Ω[S⁄R] →ₐ[R] ExteriorAlgebra T (T ⊗[S] Ω[S⁄R]) :=
-  letI : Algebra S (ExteriorAlgebra T (T ⊗[S] Ω[S⁄R])) :=
-    Algebra.compHom (ExteriorAlgebra T (T ⊗[S] Ω[S⁄R])) (algebraMap S T)
-  let g : Ω[S⁄R] →ₗ[S] ExteriorAlgebra T (T ⊗[S] Ω[S⁄R]) :=
-    { toFun := fun ω ↦ ExteriorAlgebra.ι T ((1 : T) ⊗ₜ[S] ω)
-      map_add' := fun ω₁ ω₂ ↦ by rw [tmul_add, map_add]
-      map_smul' := fun s ω ↦ by
-        change ExteriorAlgebra.ι T ((1 : T) ⊗ₜ[S] (s • ω)) =
-          algebraMap S T s • ExteriorAlgebra.ι T ((1 : T) ⊗ₜ[S] ω)
-        rw [← LinearMap.map_smul, smul_tmul', smul_eq_mul, mul_one, ← smul_tmul,
-          Algebra.smul_def, mul_one] }
-  let φ := ExteriorAlgebra.lift S ⟨g, fun ω ↦ by simp [g]⟩
-  { toRingHom := φ.toRingHom
-    commutes' := fun r ↦ by
-      change φ (algebraMap S (ExteriorAlgebra S Ω[S⁄R]) (algebraMap R S r)) =
-        algebraMap R (ExteriorAlgebra T (T ⊗[S] Ω[S⁄R])) r
-      rw [φ.commutes]
-      change algebraMap T (ExteriorAlgebra T (T ⊗[S] Ω[S⁄R])) (algebraMap S T (algebraMap R S r)) =
-        algebraMap R (ExteriorAlgebra T (T ⊗[S] Ω[S⁄R])) r
-      rw [← IsScalarTower.algebraMap_apply R S T, ← IsScalarTower.algebraMap_apply R T] }
+  ((ExteriorAlgebra.baseChangeEquiv S Ω[S⁄R] T).toAlgHom.restrictScalars R).comp
+    ((Algebra.TensorProduct.includeRight (R := S) (A := T) (B := ExteriorAlgebra S Ω[S⁄R]))
+      |>.restrictScalars R)
 
 private theorem baseChangeExterior_algebraMap (s : S) :
     baseChangeExterior (R := R) (S := S) (T := T)
         (algebraMap S (ExteriorAlgebra S Ω[S⁄R]) s) =
       algebraMap T (ExteriorAlgebra T (T ⊗[S] Ω[S⁄R])) (algebraMap S T s) := by
-  let : Algebra S (ExteriorAlgebra T (T ⊗[S] Ω[S⁄R])) :=
-    Algebra.compHom (ExteriorAlgebra T (T ⊗[S] Ω[S⁄R])) (algebraMap S T)
-  exact AlgHom.commutes (ExteriorAlgebra.lift S _) s
+  change ExteriorAlgebra.baseChangeEquiv S Ω[S⁄R] T
+      ((1 : T) ⊗ₜ[S] algebraMap S (ExteriorAlgebra S Ω[S⁄R]) s) = _
+  rw [Algebra.algebraMap_eq_smul_one, tmul_smul, smul_tmul', Algebra.smul_def, mul_one,
+    ← Algebra.TensorProduct.algebraMap_apply, IsScalarTower.algebraMap_apply S T,
+    AlgEquiv.commutes]
 
 private theorem baseChangeExterior_ι (ω : Ω[S⁄R]) :
     baseChangeExterior (R := R) (S := S) (T := T) (ExteriorAlgebra.ι S ω) =
-      ExteriorAlgebra.ι T ((1 : T) ⊗ₜ[S] ω) := by
-  let : Algebra S (ExteriorAlgebra T (T ⊗[S] Ω[S⁄R])) :=
-    Algebra.compHom (ExteriorAlgebra T (T ⊗[S] Ω[S⁄R])) (algebraMap S T)
-  exact ExteriorAlgebra.lift_ι_apply _ _ _ ω
+      ExteriorAlgebra.ι T ((1 : T) ⊗ₜ[S] ω) :=
+  ExteriorAlgebra.baseChangeEquiv_apply S Ω[S⁄R] T 1 ω
 
 private theorem mapBaseChangeExterior_comp_baseChangeExterior
     (x : ExteriorAlgebra S Ω[S⁄R]) :
@@ -132,17 +118,6 @@ private theorem baseChangeExterior_involute (x : ExteriorAlgebra S Ω[S⁄R]) :
   | mul x y ihx ihy => simp [map_mul, ihx, ihy]
   | add x y ihx ihy => simp [map_add, ihx, ihy]
 
-private theorem mapBaseChangeExterior_involute (y : ExteriorAlgebra T (T ⊗[S] Ω[S⁄R])) :
-    ExteriorAlgebra.map (KaehlerDifferential.mapBaseChange R S T)
-        (involute (Q := (0 : QuadraticForm T (T ⊗[S] Ω[S⁄R]))) y) =
-      involute (Q := (0 : QuadraticForm T Ω[T⁄R]))
-        (ExteriorAlgebra.map (KaehlerDifferential.mapBaseChange R S T) y) := by
-  induction y using CliffordAlgebra.induction with
-  | algebraMap t => simp
-  | ι v => simp
-  | mul a b iha ihb => simp [map_mul, iha, ihb]
-  | add a b iha ihb => simp [map_add, iha, ihb]
-
 /-- Given a tower `R → S → T` and an `R`-derivation `Δ : Derivation R S T`, `pullbackContract Δ`
 is the degree-`-1` contraction operator
 `ExteriorAlgebra S Ω[S⁄R] →ₗ[R] ExteriorAlgebra T Ω[T⁄R]`. -/
@@ -176,7 +151,7 @@ theorem pullbackContract_mul (Δ : Derivation R S T) (x y : ExteriorAlgebra S Ω
           pullbackContract Δ y := by
   simp only [pullbackContract, LinearMap.comp_apply, AlgHom.toLinearMap_apply,
     LinearMap.coe_restrictScalars, map_mul, contractLeft_mul, map_add,
-    mapBaseChangeExterior_comp_baseChangeExterior, mapBaseChangeExterior_involute]
+    mapBaseChangeExterior_comp_baseChangeExterior, ExteriorAlgebra.map_involute]
 
 end PullbackContract
 
@@ -262,7 +237,7 @@ theorem map_deRhamLieDeriv_sub_eq_extDeriv_pullbackContract_add
         TauCeti.KaehlerDeRham.map f (involute (Q := (0 : QuadraticForm S Ω[S⁄R])) x) =
           involute (Q := (0 : QuadraticForm T Ω[T⁄R])) (TauCeti.KaehlerDeRham.map f x) := by
       rw [← mapBaseChangeExterior_comp_baseChangeExterior, baseChangeExterior_involute,
-        mapBaseChangeExterior_involute, mapBaseChangeExterior_comp_baseChangeExterior]
+        ExteriorAlgebra.map_involute, mapBaseChangeExterior_comp_baseChangeExterior]
     rw [hinv, hmapd x, hmapd y]
     have h1 :
         TauCeti.KaehlerDeRham.map f
@@ -311,7 +286,7 @@ theorem map_deRhamLieDeriv_sub_eq_extDeriv_pullbackContract_add
           (contractLeft (Q := (0 : QuadraticForm T (T ⊗[S] Ω[S⁄R]))) _
             (baseChangeExterior (R := R) (S := S) (T := T)
               (involute (Q := (0 : QuadraticForm S Ω[S⁄R])) x))))
-      rw [baseChangeExterior_involute, ← mapBaseChangeExterior_involute,
+      rw [baseChangeExterior_involute, ← ExteriorAlgebra.map_involute,
         involute_contractLeft, map_neg]
     simp only [hKinv, add_mul, mul_add, neg_mul, involute_involute]
     abel
