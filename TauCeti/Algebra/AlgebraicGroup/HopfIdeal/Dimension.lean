@@ -60,10 +60,7 @@ theorem ringKrullDim_quotient_add_one_le (I : HopfIdeal k H) [IsReduced H]
     (hH : geometricallyConnectedCommHopfAlgProperty k H) (hI : I ≠ ⊥) :
     ringKrullDim (H ⧸ I.toIdeal) + 1 ≤ ringKrullDim H := by
   have : IrreducibleSpace (PrimeSpectrum H) := hH.irreducibleSpace k H
-  have : (⊥ : Ideal H).IsPrime := by
-    simpa using (PrimeSpectrum.irreducibleSpace_iff_isPrime_nilradical.mp
-      (inferInstance : IrreducibleSpace (PrimeSpectrum H)))
-  let _ := IsDomain.of_bot_isPrime H
+  have : IsDomain H := PrimeSpectrum.isDomain_of_isReduced_of_irreducibleSpace H
   have hI' : I.toIdeal ≠ ⊥ := by
     intro h
     apply hI
