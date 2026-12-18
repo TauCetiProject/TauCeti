@@ -72,11 +72,9 @@ theorem bijOn_positiveExtRightOrthogonal_positiveExtLeftOrthogonal_additiveClosu
   · rintro _ ⟨T, hT, hd, rfl⟩
     have h := hT.isCompleteHereditaryCotorsionPair (ha T)
     exact ⟨h.isARResolving, h.isContravariantlyFinite,
-      fun _ hX ↦ ((additiveClosure T).positiveExtRightOrthogonal.{u})
-        |>.hasProjectiveDimensionLE_of_hasFiniteCoresolutionOfLength.{u}
-          ((additiveClosure T)
-            |>.hasFiniteCoresolutionOfLength_positiveExtRightOrthogonal.{u}
-              IsARCoresolving.exists_mono (hasProjectiveDimensionLE_of_additiveClosure hd)) hX⟩
+      fun _ hX ↦ (additiveClosure T)
+        |>.hasProjectiveDimensionLE_of_positiveExtLeftOrthogonal_positiveExtRightOrthogonal.{u}
+          IsARCoresolving.exists_mono (hasProjectiveDimensionLE_of_additiveClosure hd) hX⟩
   · apply Set.LeftInvOn.injOn (f₁' := fun P : ObjectProperty (FGModuleCat.{u} A) ↦
       P ⊓ P.positiveExtRightOrthogonal.{u})
     rintro _ ⟨T, hT, -, rfl⟩
@@ -117,11 +115,9 @@ theorem bijOn_positiveExtLeftOrthogonal_positiveExtRightOrthogonal_additiveClosu
   · rintro _ ⟨T, hT, hd, rfl⟩
     have h := hT.isCompleteHereditaryCotorsionPair
     exact ⟨h.isARCoresolving, h.isCovariantlyFinite,
-      fun _ hX ↦ ((additiveClosure T).positiveExtLeftOrthogonal.{u})
-        |>.hasInjectiveDimensionLE_of_hasFiniteResolutionOfLength.{u}
-          ((additiveClosure T)
-            |>.hasFiniteResolutionOfLength_positiveExtLeftOrthogonal.{u}
-              IsARResolving.exists_epi (hasInjectiveDimensionLE_of_additiveClosure hd)) hX⟩
+      fun _ hX ↦ (additiveClosure T)
+        |>.hasInjectiveDimensionLE_of_positiveExtRightOrthogonal_positiveExtLeftOrthogonal.{u}
+          IsARResolving.exists_epi (hasInjectiveDimensionLE_of_additiveClosure hd) hX⟩
   · apply Set.LeftInvOn.injOn (f₁' := fun P : ObjectProperty (FGModuleCat.{u} A) ↦
       P ⊓ P.positiveExtLeftOrthogonal.{u})
     rintro _ ⟨T, hT, -, rfl⟩
