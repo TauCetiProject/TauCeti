@@ -23,6 +23,8 @@ generator.
 `Algebra.IsQuadraticExtension.exists_eq_algebraMap_add_algebraMap_mul`: every element is `b + aθ`
 for a fixed generator `θ`, the coordinate presentation over the basis `1, θ` (used by the
 quadratic field-norm computation).
+`Algebra.IsQuadraticExtension.mem_range_algebraMap_of_apply_eq_zero`: the kernel of a nonzero
+functional vanishing on `1` consists of scalars.
 `Algebra.IsQuadraticExtension.exists_ne_zero_eq_algebraMap_add_algebraMap_mul`: for a *second*
 generator the `θ`-coefficient is nonzero, so any two generators differ by `θ' = b + aθ` with
 `a ≠ 0` and a statement proved for one transfers to every other.
@@ -135,6 +137,19 @@ theorem Algebra.IsQuadraticExtension.exists_eq_algebraMap_add_algebraMap_mul [Se
   refine ⟨b.repr x 1, b.repr x 0, ?_⟩
   conv_lhs => rw [← b.sum_repr x]
   simp [b, Fin.sum_univ_two, Algebra.smul_def]
+
+/-- A nonzero linear functional on a quadratic algebra that vanishes on `1` has only scalars
+in its kernel. -/
+theorem Algebra.IsQuadraticExtension.mem_range_algebraMap_of_apply_eq_zero
+    {K L : Type*} [Field K] [Semiring L] [Algebra K L] [Algebra.IsQuadraticExtension K L]
+    {s : L →ₗ[K] K} (hs : s ≠ 0) (h₁ : s 1 = 0) {z : L} (hz : s z = 0) :
+    z ∈ Set.range (algebraMap K L) := by
+  by_contra h
+  apply hs
+  ext x
+  obtain ⟨a, b, rfl⟩ :=
+    Algebra.IsQuadraticExtension.exists_eq_algebraMap_add_algebraMap_mul K L h x
+  simp [Algebra.algebraMap_eq_smul_one, h₁, hz]
 
 /-- Any element of a quadratic extension `L/K` is a `K`-linear combination of `1` and a given
 generator `θ`, and the `θ`-coefficient is nonzero if the element also lies outside `K`. So any
