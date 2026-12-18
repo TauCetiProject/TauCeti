@@ -200,8 +200,7 @@ theorem map_prodSigmaIco {M : Type*} [Monoid M] (f : BraidGroup n →* M) (a b :
     f (prodSigmaIco a b) =
       (((List.finRange (n - 1)).filter fun j ↦ a ≤ j.val ∧ j.val < b).map
         fun j ↦ f (sigma j)).prod := by
-  rw [prodSigmaIco_eq_prod_filter_finRange, ← List.prod_map_hom]
-  rfl
+  simp only [prodSigmaIco_eq_prod_filter_finRange, map_list_prod, List.map_map, Function.comp_def]
 
 /-- An elementary braid two or more steps away from every factor of an ascending product commutes
 with it. -/

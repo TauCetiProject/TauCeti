@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.DoubleAffineHeckeAlgebra.Basic
 public import TauCeti.GroupTheory.SpecificGroups.Braid.ExtendedAffine
+import TauCeti.Algebra.BigOperators.Group.List
 
 /-!
 # The commuting `Y`-elements of the type-A double affine Hecke algebra
@@ -109,12 +110,8 @@ theorem Y_eq_algebraMap_mul_prod_mul_inv_mul_prod (i : Fin (n + 1)) :
       (↑(((List.finRange n).filter fun j => i.val ≤ j.val).map d.T).prod : A) *
       ((d.π⁻¹ : Aˣ) : A) *
       (↑(((List.finRange n).filter fun j => j.val < i.val).map fun j => (d.T j)⁻¹).prod : A) := by
-  have hfold (l : List (Fin n)) (f : Fin n → Aˣ) :
-      l.foldl (fun a j => a * (f j : A)) 1 = ((l.map f).prod : Aˣ) := by
-    rw [← List.foldl_map (g := (· * ·)) (f := fun j => (f j : A)), ← List.prod_eq_foldl,
-      ← Units.coeHom_apply, ← List.prod_map_hom]
-    rfl
-  rw [Y, hfold, hfold]
+  rw [Y, Units.val_list_prod_map, Units.val_list_prod_map, List.prod_eq_foldl, List.prod_eq_foldl,
+    List.foldl_map, List.foldl_map]
 
 /-- **The normalized `Y`-elements and the extended affine braid group.** `Y i` is `t ^ (i - n)`
 times the element `TauCeti.CyclicBraidData.Y` of the units `T` and `π`. -/
@@ -190,16 +187,10 @@ variable {k A : Type*} [CommRing k] [Semiring A] [Algebra k A] {q t : kˣ} {n : 
 /-- The universal property maps the `Y`-elements of the generators to those of `d`. -/
 @[simp]
 theorem lift_Y (i : Fin (n + 1)) : lift d ((generators q t n).Y i) = d.Y i := by
-  -- `lift d` maps an ordered product of generator units to the product of their images.
-  have key (l : List (Fin n)) {f : Fin n → (DoubleAffineHeckeAlgebra k q t n)ˣ}
-      {g : Fin n → Aˣ} (h : ∀ j, lift d (f j : DoubleAffineHeckeAlgebra k q t n) = g j) :
-      lift d (↑(l.map f).prod) = ↑(l.map g).prod := by
-    refine (List.prod_map_hom l f ((lift d).toMonoidHom.comp (Units.coeHom _))).symm.trans
-      (Eq.trans ?_ (List.prod_map_hom l g (Units.coeHom A)))
-    exact congrArg List.prod (List.map_congr_left fun j _ => h j)
   rw [CyclicData.Y_eq_algebraMap_mul_prod_mul_inv_mul_prod,
     CyclicData.Y_eq_algebraMap_mul_prod_mul_inv_mul_prod,
-    map_mul, map_mul, map_mul, AlgHom.commutes,
-    key _ (lift_T d), lift_inv_π, key _ (lift_inv_T d)]
+    map_mul, map_mul, map_mul, AlgHom.commutes, lift_inv_π]
+  simp only [Units.val_list_prod_map, map_list_prod, List.map_map, Function.comp_def, lift_T,
+    lift_inv_T]
 
 end TauCeti.DoubleAffineHeckeAlgebra
