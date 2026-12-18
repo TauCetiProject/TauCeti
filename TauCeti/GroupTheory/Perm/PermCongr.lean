@@ -9,6 +9,7 @@ public import Mathlib.GroupTheory.GroupAction.Primitive
 public import Mathlib.GroupTheory.SpecificGroups.Alternating
 public import TauCeti.GroupTheory.Perm.Partition
 import Mathlib.GroupTheory.GroupAction.Transitive
+import TauCeti.Algebra.GroupAction.OrbitRelQuotient
 
 /-!
 # Transporting permutation groups along an equivalence
@@ -18,7 +19,7 @@ An equivalence `e : α ≃ β` induces the group isomorphism `Equiv.permCongrHom
 `G.map e.permCongrHom.toMonoidHom ≤ Equiv.Perm β`. The two subgroups are the same permutation
 group written in two numberings of the points. This file records that the invariants of a
 permutation group which do not depend on the numbering are unchanged: containment in the
-alternating group, transitivity, primitivity, and full cycle types.
+alternating group, transitivity, the number of orbits, primitivity, and full cycle types.
 (The order is `Subgroup.card_map_of_injective`.) Transport along an order isomorphism also preserves
 being increasing on the fibers of a map.
 
@@ -41,6 +42,7 @@ the acting group: an action of `G` on `α` and the action of the subgroup
   the renumbering permutation.
 * `Equiv.isPretransitive_map_permCongrHom_iff`: transport preserves transitivity, and
   `Equiv.isPretransitive_map_conj_iff`: so does conjugation.
+* `Equiv.card_orbitRelQuotient_map_permCongrHom`: transport preserves the number of orbits.
 * `Equiv.map_inf_alternatingGroup_permCongrHom`: transport preserves the even part of a subgroup.
 * `Equiv.isPretransitive_inf_alternatingGroup_map_permCongrHom_iff`: transport preserves
   transitivity of the even part of a subgroup.
@@ -96,6 +98,13 @@ theorem isPretransitive_map_permCongrHom_iff (e : α ≃ β) (G : Subgroup (Perm
     IsPretransitive (G.map e.permCongrHom.toMonoidHom) β ↔ IsPretransitive G α :=
   (isPretransitive_congr (e.permCongrHom.subgroupMap G).surjective
     (f := permCongrHomMulActionHom e G) e.bijective).symm
+
+/-- Transport along an equivalence preserves the number of orbits. -/
+theorem card_orbitRelQuotient_map_permCongrHom (e : α ≃ β) (G : Subgroup (Perm α)) :
+    Nat.card (orbitRel.Quotient (G.map e.permCongrHom.toMonoidHom) β) =
+      Nat.card (orbitRel.Quotient G α) :=
+  (Nat.card_congr (TauCeti.MulAction.orbitRelQuotientCongr (e.permCongrHom.subgroupMap G) e
+    (permCongrHomMulActionHom e G).map_smul')).symm
 
 /-- Conjugation in the symmetric group preserves transitivity. -/
 @[simp]
