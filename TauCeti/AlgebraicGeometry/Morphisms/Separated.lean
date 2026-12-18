@@ -8,6 +8,7 @@ module
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
 
+import Mathlib.AlgebraicGeometry.Morphisms.Affine
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Equalizer
 import TauCeti.CategoryTheory.MorphismProperty.Limits
@@ -369,5 +370,52 @@ theorem Scheme.Hom.exists_ideal_le_ker_iff_points_eq {X : Scheme} [X.IsSeparated
     ∃ I : Ideal A, ∀ (B : CommRingCat) (f : A ⟶ B),
       Spec.map f ≫ x = Spec.map f ≫ y ↔ I ≤ RingHom.ker f.hom :=
   exists_ideal_le_ker_iff_points_eq_of_isSeparated (terminal.from X) x y (terminal.hom_ext _ _)
+
+/-- If the second morphism has affine diagonal, affineness of the composite implies
+affineness of the first morphism. -/
+theorem IsAffineHom.of_comp_of_affine_diagonal {X Y Z : Scheme.{u}} (f : X ⟶ Y) (g : Y ⟶ Z)
+    [IsAffineHom (f ≫ g)] [IsAffineHom (pullback.diagonal g)] : IsAffineHom f := by
+  let P : MorphismProperty Scheme.{u} := @IsAffineHom
+  have : P.HasOfPostcompProperty P.diagonal :=
+    (MorphismProperty.hasOfPostcompProperty_iff_le_diagonal (P := P)).2 le_rfl
+  have hg : P.diagonal g := ‹IsAffineHom (pullback.diagonal g)›
+  have hfg : P (f ≫ g) := ‹IsAffineHom (f ≫ g)›
+  exact P.of_postcomp f g hg hfg
+
+/-- An affine diagonal remains affine after base change. -/
+theorem IsAffineHom.diagonal_of_isPullback {X X' S S' : Scheme.{u}}
+    {f : X ⟶ S} {g' : X' ⟶ X} {f' : X' ⟶ S'} {g : S' ⟶ S}
+    [IsAffineHom (pullback.diagonal f)] (H : IsPullback g' f' f g) :
+    IsAffineHom (pullback.diagonal f') := by
+  let P : MorphismProperty Scheme.{u} := @IsAffineHom
+  have := MorphismProperty.IsStableUnderBaseChange.diagonal (P := P)
+  exact MorphismProperty.of_isPullback (P := P.diagonal) H
+    (inferInstanceAs (IsAffineHom (pullback.diagonal f)))
+
+/-- Two relatively affine opens of a morphism with affine diagonal have relatively affine
+intersection. -/
+theorem IsAffineHom.inf_comp {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [IsAffineHom (pullback.diagonal f)] (V W : X.Opens)
+    [IsAffineHom (V.ι ≫ f)] [IsAffineHom (W.ι ≫ f)] : IsAffineHom ((V ⊓ W).ι ≫ f) := by
+  have : IsAffineHom W.ι := IsAffineHom.of_comp_of_affine_diagonal W.ι f
+  have : IsAffineHom (X.homOfLE (inf_le_left : V ⊓ W ≤ V)) :=
+    MorphismProperty.of_isPullback (isPullback_opens_inf V W).flip inferInstance
+  rw [← X.homOfLE_ι (inf_le_left : V ⊓ W ≤ V), Category.assoc]
+  infer_instance
+
+/-- A nonempty finite intersection of relatively affine opens of a morphism with affine diagonal is
+relatively affine. -/
+theorem IsAffineHom.finset_inf_comp {X Y : Scheme.{u}} (f : X ⟶ Y)
+    [IsAffineHom (pullback.diagonal f)]
+    {β : Type*} (V : β → X.Opens) (hV : ∀ j, IsAffineHom ((V j).ι ≫ f))
+    (s : Finset β) (hs : s.Nonempty) : IsAffineHom ((s.inf V).ι ≫ f) := by
+  induction hs using Finset.Nonempty.cons_induction with
+  | singleton j =>
+    rw [Finset.inf_singleton]
+    exact hV j
+  | cons j s hj _ ih =>
+    have := hV j
+    rw [Finset.inf_cons]
+    exact IsAffineHom.inf_comp f (V j) (s.inf V)
 
 end AlgebraicGeometry

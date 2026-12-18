@@ -76,8 +76,7 @@ theorem mulEquivHaarChar_eq_abs_det (hφ : Continuous φ) (ho : range φ ∈ �
     (hF : ∀ x, Tendsto (fun n ↦ F^[n] x) atTop (𝓝 0))
     {U : Set V} (hu : U ∈ 𝓝 0) {K : ℝ≥0} (hc : ControlsTranslations φ U K) :
     (mulEquivHaarChar D : ℝ≥0∞) = ENNReal.ofReal |LinearMap.det F| := by
-  let := borel V
-  let : BorelSpace V := ⟨rfl⟩
+  borelize V
   let ν : Measure V := μH[Module.finrank ℝ V]
   let c := (K : ℝ≥0∞) ^ Module.finrank ℝ V
   let a : ℝ≥0∞ := mulEquivHaarChar D

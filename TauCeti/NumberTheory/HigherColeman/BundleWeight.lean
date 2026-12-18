@@ -82,8 +82,8 @@ include hw₀ hmax in
 theorem serreDualWeight_stratumBundleWeight (w : P.weylGroup) (ν : M) :
     serreDualWeight P b J w₀ (stratumBundleWeight P b w₀ w ν) = dotAction P b w ν := by
   have h := serreDualWeight_add_weylVector hw₀ hmax (stratumBundleWeight P b w₀ w ν)
-  rw [stratumBundleWeight_add_weylVector, smul_neg, neg_neg, smul_smul, ← mul_assoc,
-    (weylCoxeterSystem P b).mul_self_of_forall_length_le hw₀ hmax, one_mul,
+  rw [stratumBundleWeight_add_weylVector, smul_neg, neg_neg, smul_smul,
+    (weylCoxeterSystem P b).mul_mul_cancel_left_of_forall_length_le hw₀ hmax,
     ← dotAction_add_weylVector] at h
   exact add_right_cancel h
 
@@ -138,7 +138,7 @@ dominant `ν`, `⟨κ_w(ν), αⱼ^∨⟩ ≥ 0` for every simple root `αⱼ` o
 theorem coroot'_stratumBundleWeight_nonneg {j : b.support} (hj : j ∈ J) :
     0 ≤ P.coroot' j (stratumBundleWeight P b w₀ w ν) := by
   have h := one_le_coroot'_stratumBundleWeight_add_weylVector hw₀ hmax hw hν hj
-  rw [map_add, coroot'_weylVector P b j.property] at h
+  rw [coroot'_add_weylVector P b j.property] at h
   linarith
 
 end Levi
