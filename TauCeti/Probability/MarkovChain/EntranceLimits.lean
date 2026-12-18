@@ -58,7 +58,8 @@ theorem ae_tendsto_visitCount_div_of_ae_tendsto_dirac {y : α} {r : ℝ}
       (Measurable.of_discrete.comp
         (measurable_visitCount y n (measurableSet_singleton y))).div_const _
   -- On entrance, the stopped future has a point-started law, scaled by the entrance mass.
-  have hlaw := markovChainLaw_restrict_map_successiveVisit_eq_smul ν κ y 0
+  have hlaw :=
+    markovChainLaw_restrict_map_successiveVisit_eq_smul ν κ (measurableSet_singleton y) 0
   have hy' : ∀ᵐ x ∂markovChainLaw (dirac y) κ,
       Tendsto (fun n => (visitCount x y n : ℝ) / n) atTop (𝓝 r) :=
     hy.mono fun x hx => (tendsto_visitCount_shift_iterate_div_iff x y 1 r).1 hx

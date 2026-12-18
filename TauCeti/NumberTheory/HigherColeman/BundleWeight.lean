@@ -17,8 +17,9 @@ import TauCeti.LinearAlgebra.RootSystem.Weyl.Group
 Let `J` be a set of simple roots, with Levi subgroup `M`, Levi Weyl group `W_M` and longest
 element `w₀,M` of `W_M`, and let `w ∈ ^MW` be a Kostant representative, the minimal element of its
 coset `W_M w`. To a weight `ν` of the torus, higher Coleman theory attaches on the stratum `w` the
-bundle weight `κ_w(ν) = -w₀,M w (ν + ρ) - ρ` (`TauCeti.stratumBundleWeight`). This file proves the
-three properties of these weights that the cohomological weight dictionary relies on.
+bundle weight `κ_w(ν) = -w₀,M w (ν + ρ) - ρ` (`TauCeti.stratumBundleWeight`). This file says when
+two of these weights are equal, and proves the three properties of them that the cohomological
+weight dictionary relies on.
 
 * **`κ_w(ν)` is dominant for `M`** when `ν` is dominant: `w₀,M` sends a simple root `αⱼ` of `M`
   to the negative of a positive root of `M`, which `w⁻¹` keeps positive, so `⟨κ_w(ν) + ρ, αⱼ^∨⟩`
@@ -28,8 +29,12 @@ three properties of these weights that the cohomological weight dictionary relie
 * **Serre duality** is `κ_w(ν)^∨ = w (ν + ρ) - ρ = κ_{w₀,M w w₀}(-w₀ ν)`, the dot action of `w`
   on `ν`, where `w₀` is the longest element of `W`.
 
+For all `w, w' ∈ W`, `κ_w(ν) = κ_{w'}(ν')` exactly when `w⁻¹ w'` sends `ν'` to `ν` for the dot
+action. So two strata `w, w'` give `ν` the same bundle weight exactly when `w⁻¹ w'` fixes `ν`.
+
 ## Main results
 
+* `TauCeti.stratumBundleWeight_eq_stratumBundleWeight_iff`: when `κ_w(ν) = κ_{w'}(ν')`.
 * `TauCeti.coroot'_stratumBundleWeight_nonneg`: `κ_w(ν)` is dominant for the Levi subgroup.
 * `TauCeti.plusCompatibleStrata_eq_singleton`: `C_κ⁺ = {w}` when `ν_w(κ) + ρ` is strictly
   dominant.
@@ -51,6 +56,19 @@ open RootPairing
 variable {ι R M N : Type*} [CommRing R] [AddCommGroup M] [Module R M] [AddCommGroup N]
   [Module R N] {P : RootPairing ι R M N} [Finite ι] [CharZero R] [Invertible (2 : R)]
   {b : P.Base} {J : Set b.support} {w₀ : P.weylGroup}
+
+/-! ### Equality of bundle weights -/
+
+/-- **Equality of bundle weights**: `κ_w(ν) = κ_{w'}(ν')` exactly when `w⁻¹ w'` sends `ν'` to `ν`
+for the dot action. In particular `w` and `w'` give `ν` the same bundle weight exactly when
+`w⁻¹ w'` fixes `ν`. -/
+theorem stratumBundleWeight_eq_stratumBundleWeight_iff {w w' : P.weylGroup} {ν ν' : M} :
+    stratumBundleWeight P b w₀ w ν = stratumBundleWeight P b w₀ w' ν' ↔
+      dotAction P b (w⁻¹ * w') ν' = ν := by
+  -- Both sides say that `w (ν + ρ) = w' (ν' + ρ)`.
+  simp only [stratumBundleWeight_def, sub_left_inj, neg_inj, mul_smul, smul_left_cancel_iff,
+    dotAction_eq_iff, inv_smul_eq_iff]
+  exact eq_comm
 
 /-! ### Serre duality -/
 
@@ -82,8 +100,8 @@ include hw₀ hmax in
 theorem serreDualWeight_stratumBundleWeight (w : P.weylGroup) (ν : M) :
     serreDualWeight P b J w₀ (stratumBundleWeight P b w₀ w ν) = dotAction P b w ν := by
   have h := serreDualWeight_add_weylVector hw₀ hmax (stratumBundleWeight P b w₀ w ν)
-  rw [stratumBundleWeight_add_weylVector, smul_neg, neg_neg, smul_smul, ← mul_assoc,
-    (weylCoxeterSystem P b).mul_self_of_forall_length_le hw₀ hmax, one_mul,
+  rw [stratumBundleWeight_add_weylVector, smul_neg, neg_neg, smul_smul,
+    (weylCoxeterSystem P b).mul_mul_cancel_left_of_forall_length_le hw₀ hmax,
     ← dotAction_add_weylVector] at h
   exact add_right_cancel h
 
@@ -138,7 +156,7 @@ dominant `ν`, `⟨κ_w(ν), αⱼ^∨⟩ ≥ 0` for every simple root `αⱼ` o
 theorem coroot'_stratumBundleWeight_nonneg {j : b.support} (hj : j ∈ J) :
     0 ≤ P.coroot' j (stratumBundleWeight P b w₀ w ν) := by
   have h := one_le_coroot'_stratumBundleWeight_add_weylVector hw₀ hmax hw hν hj
-  rw [map_add, coroot'_weylVector P b j.property] at h
+  rw [coroot'_add_weylVector P b j.property] at h
   linarith
 
 end Levi
