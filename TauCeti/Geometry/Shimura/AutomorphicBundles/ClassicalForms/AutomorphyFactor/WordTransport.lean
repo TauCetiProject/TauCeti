@@ -20,7 +20,7 @@ relator transport for presented groups and to transport squares for free abelian
 public section
 
 open TauCeti.AutomorphicBundles
-open FreeGroup (wordDisp wordDisp_of wordDisp_surjective ker_wordDisp)
+open FreeGroup (wordDisp wordDisp_of isAbelianization_wordDisp)
 
 namespace TauCeti
 
