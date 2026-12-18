@@ -232,7 +232,7 @@ theorem pfaffian_eq_self_of_finrank_eq_two [Module.Free R M] [Module.Finite R M]
   simpa [hhalf] using (pow_coe_eq_factorial_smul_pfaffian heven ω).symm
 
 /-- The induced form is nondegenerate exactly when its Pfaffian coordinate is a non-zero-divisor. -/
-theorem nondegenerate_toDualBilin_iff_isRegular_pfaffian
+theorem _root_.Module.Basis.nondegenerate_toDualBilin_iff_isRegular_pfaffian
     {ι : Type*} [Fintype ι] [LinearOrder ι] (b : Module.Basis ι R M) (ω : ⋀[R]^2 M) :
     (toDualBilin ω).Nondegenerate ↔ IsRegular (b.pfaffian ω) := by
   classical
@@ -246,7 +246,7 @@ theorem nondegenerate_toDualBilin_iff_isRegular_pfaffian
 theorem nondegenerate_toDualBilin_iff_pfaffian_ne_zero [IsDomain R] [Module.Free R M]
     [Module.Finite R M] (ω : ⋀[R]^2 M) : (toDualBilin ω).Nondegenerate ↔ pfaffian ω ≠ 0 := by
   let b := Module.finBasis R M
-  rw [nondegenerate_toDualBilin_iff_isRegular_pfaffian b, isRegular_iff_ne_zero,
+  rw [b.nondegenerate_toDualBilin_iff_isRegular_pfaffian, isRegular_iff_ne_zero,
     ← b.exteriorPowerFinrankEquiv_pfaffian ω]
   exact b.exteriorPowerFinrankEquiv.map_ne_zero_iff
 
@@ -283,7 +283,7 @@ theorem exists_nondegenerate_pfaffian_ne_zero_and_pow_two_eq_zero [Nontrivial R]
     intro h
     have h1 : b.pfaffian σ = 0 := by simpa [h] using (b.exteriorPowerFinrankEquiv_pfaffian σ).symm
     exact one_ne_zero (hb.symm.trans h1)
-  refine ⟨σ, (nondegenerate_toDualBilin_iff_isRegular_pfaffian b σ).mpr ?_, hnz, ?_⟩
+  refine ⟨σ, (b.nondegenerate_toDualBilin_iff_isRegular_pfaffian σ).mpr ?_, hnz, ?_⟩
   · rw [hb]
     exact isRegular_one
   · exact TauCeti.ExteriorAlgebra.pow_eq_zero_of_factorial_eq_zero even_two two_ne_zero
