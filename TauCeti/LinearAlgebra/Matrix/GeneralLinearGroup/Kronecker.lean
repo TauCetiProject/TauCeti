@@ -90,7 +90,7 @@ theorem kroneckerDistribMulAction_smulCommClass {G : Type*} [Monoid G] (σ : G �
 
 /-- The determinant of the Kronecker product of `g₁ ∈ GL_m(R)` and `g₂ ∈ GL_n(R)` is
 `(det g₁)^|n| (det g₂)^|m|`. -/
-theorem det_kroneckerHom {R : Type*} [CommRing R] (g : GL m R × GL n R) :
+@[simp] theorem det_kroneckerHom {R : Type*} [CommRing R] (g : GL m R × GL n R) :
     GeneralLinearGroup.det (kroneckerHom g) =
       GeneralLinearGroup.det g.1 ^ Fintype.card n * GeneralLinearGroup.det g.2 ^ Fintype.card m :=
   Units.ext (by simp [val_det_apply, det_kronecker])
