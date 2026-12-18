@@ -81,7 +81,7 @@ private theorem permCongr_mem_badTransitive (e : α ≃ β) (hσ : σ ∈ badTra
     Subgroup.map_injective e.permCongrHom.injective
   refine ⟨G.map e.permCongrHom.toMonoidHom, (isPretransitive_map_permCongrHom_iff e G).2 hG,
     fun h => hA (hinj ?_), fun h => hT (hinj ?_), Subgroup.mem_map_of_mem _ hσG⟩
-  · rw [h, map_permCongrHom_alternatingGroup]
+  · rw [h, MulEquiv.toMonoidHom_eq_coe, map_permCongrHom_alternatingGroup]
   · rw [h, Subgroup.map_top_of_surjective _ e.permCongrHom.surjective]
 
 /-- Relabelling the carrier along `e : α ≃ β` preserves membership in `badTransitive`. -/

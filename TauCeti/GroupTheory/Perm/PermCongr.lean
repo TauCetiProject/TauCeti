@@ -149,8 +149,9 @@ theorem image_fullCycleType_map_permCongrHom (e : α ≃ β) (G : Subgroup (Perm
 
 /-- Transport along an equivalence carries the alternating group to the alternating group, since
 it preserves the sign of every permutation. -/
+@[simp]
 theorem map_permCongrHom_alternatingGroup (e : α ≃ β) :
-    (alternatingGroup α).map e.permCongrHom.toMonoidHom = alternatingGroup β := by
+    (alternatingGroup α).map e.permCongrHom = alternatingGroup β := by
   simp [Subgroup.ext_iff, Subgroup.map_equiv_eq_comap_symm]
 
 /-- Transport along an equivalence carries the even part of a permutation subgroup to the
@@ -161,7 +162,8 @@ theorem map_inf_alternatingGroup_permCongrHom (e : α ≃ β) (G : Subgroup (Per
       G.map e.permCongrHom ⊓ alternatingGroup β := by
   simp only [← MulEquiv.toMonoidHom_eq_coe]
   rw [Subgroup.map_inf G (alternatingGroup α)
-    e.permCongrHom.toMonoidHom e.permCongrHom.injective, map_permCongrHom_alternatingGroup]
+    e.permCongrHom.toMonoidHom e.permCongrHom.injective, MulEquiv.toMonoidHom_eq_coe,
+    map_permCongrHom_alternatingGroup]
 
 /-- Transport along an equivalence preserves transitivity of the intersection of a permutation
 subgroup with the alternating group. -/
