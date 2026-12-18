@@ -42,6 +42,8 @@ reads `φ(t) ^ n = exp (i b t) φ(a t)`. With it, a nondegenerate normal law is 
 * `TauCeti.iidSumLaw_eq_map_mul_add_iff_charFun`, `TauCeti.isStableLaw_iff_charFun`,
   `TauCeti.isStableLawWithIndex_iff_charFun`: the stability relation in terms of the
   characteristic function.
+* `TauCeti.not_isDegenerate_iidSumLaw`: the sum of `k ≥ 1` independent draws from a
+  nondegenerate law is nondegenerate.
 * `TauCeti.isStableLawWithIndex_two_gaussianReal`: a normal law with nonzero variance is stable
   with index `2`.
 * `TauCeti.isStableLawWithIndex_one_cauchyMeasure`: a Cauchy law with nonzero scale is stable
@@ -180,6 +182,14 @@ theorem isStableLawWithIndex_iff_charFun :
         ∀ t : ℝ, charFun μ t ^ n = cexp (b * t * I) * charFun μ ((n : ℝ) ^ α⁻¹ * t) := by
   refine and_congr_right fun _ ↦ ?_
   simp_rw [iidSumLaw_eq_map_mul_add_iff_charFun]
+
+/-- The sum of `k ≥ 1` independent draws from a nondegenerate σ-finite measure on `ℝ` is
+nondegenerate. -/
+theorem not_isDegenerate_iidSumLaw [SigmaFinite μ] (hμ : ¬ IsDegenerate μ) {k : ℕ} (hk : 0 < k) :
+    ¬ IsDegenerate (iidSumLaw μ k) := by
+  refine fun h ↦ hμ (isDegenerate_of_forall_norm_charFun_eq_one μ fun t ↦ ?_)
+  have := h.norm_charFun_eq_one t
+  rwa [charFun_iidSumLaw, norm_pow, pow_eq_one_iff_of_nonneg (norm_nonneg _) hk.ne'] at this
 
 /-! ### Examples -/
 

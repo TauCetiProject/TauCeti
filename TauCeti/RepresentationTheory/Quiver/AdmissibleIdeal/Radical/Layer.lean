@@ -84,22 +84,26 @@ end boundQuiverRadicalLayer
 
 namespace IsAdmissibleIdeal
 
+/-- The class of a degree-one element belongs to the radical over any commutative base. -/
+theorem mk_mem_jacobson_of_grade_one {k : Type*} [CommRing k]
+    {I : Ideal (pathAlgebra k Q)} [I.IsTwoSided] (h : IsAdmissibleIdeal I) (x : grade k Q 1) :
+    Ideal.Quotient.mk I x.val ∈ Ring.jacobson (pathAlgebra k Q ⧸ I) := by
+  apply h.map_arrowIdeal_le_jacobson
+  apply Ideal.mem_map_of_mem
+  simpa only [Submodule.pow_one] using
+    mem_arrowIdeal_pow.2 (grade_le_pathSpan k Q 1 x.property)
+
 private noncomputable def radicalLayerMap (h : IsAdmissibleIdeal I) :
     grade k Q 1 →ₗ[k] boundQuiverRadicalLayer k Q I :=
   (boundQuiverRadicalLayer.mk I).comp
     (((Ideal.Quotient.mkₐ k I).toLinearMap.comp (grade k Q 1).subtype).codRestrict
       ((Ring.jacobson (pathAlgebra k Q ⧸ I)).restrictScalars k)
-      (fun x => h.mk_mem_jacobson_iff x.val |>.2
-        (by simpa only [Submodule.pow_one] using
-          mem_arrowIdeal_pow.2 (grade_le_pathSpan k Q 1 x.property))))
+      (fun x ↦ (Submodule.restrictScalars_mem k _ _).2 (h.mk_mem_jacobson_of_grade_one x)))
 
 private theorem radicalLayerMap_apply (h : IsAdmissibleIdeal I) (x : grade k Q 1) :
     radicalLayerMap h x = boundQuiverRadicalLayer.mk I
-      (⟨Ideal.Quotient.mk I x.val, by
-        simpa only [Submodule.restrictScalars_mem] using
-          (h.mk_mem_jacobson_iff x.val).2
-            (by simpa only [Submodule.pow_one] using
-              mem_arrowIdeal_pow.2 (grade_le_pathSpan k Q 1 x.property))⟩ :
+      (⟨Ideal.Quotient.mk I x.val,
+        (Submodule.restrictScalars_mem k _ _).2 (h.mk_mem_jacobson_of_grade_one x)⟩ :
         (Ring.jacobson (pathAlgebra k Q ⧸ I)).restrictScalars k) := (rfl)
 
 private theorem radicalLayerMap_bijective (h : IsAdmissibleIdeal I) :
@@ -124,8 +128,10 @@ private theorem radicalLayerMap_bijective (h : IsAdmissibleIdeal I) :
     obtain ⟨y, rfl⟩ := boundQuiverRadicalLayer.mk_surjective y
     obtain ⟨f, hf⟩ := Ideal.Quotient.mk_surjective y.val
     have hpos : f ∈ pathSpan k Q 1 := by
-      exact mem_arrowIdeal_pow.1 (by
-        simpa only [Submodule.pow_one] using (h.mk_mem_jacobson_iff f).1 (hf ▸ y.property))
+      apply mem_pathSpan_iff.2
+      apply mem_arrowIdeal_iff.1
+      rw [← h.mk_mem_jacobson_iff, hf]
+      exact (Submodule.restrictScalars_mem k _ _).1 y.property
     rw [pathSpan_eq_grade_sup_pathSpan_succ k Q 1] at hpos
     obtain ⟨g, hg, z, hz, hgz⟩ := Submodule.mem_sup.1 hpos
     refine ⟨⟨g, hg⟩, ?_⟩
@@ -148,11 +154,8 @@ noncomputable def radicalLayerEquiv (h : IsAdmissibleIdeal I) :
 @[simp]
 theorem radicalLayerEquiv_apply (h : IsAdmissibleIdeal I) (x : grade k Q 1) :
     h.radicalLayerEquiv x = boundQuiverRadicalLayer.mk I
-      (⟨Ideal.Quotient.mk I x.val, by
-        simpa only [Submodule.restrictScalars_mem] using
-          (h.mk_mem_jacobson_iff x.val).2
-            (by simpa only [Submodule.pow_one] using
-              mem_arrowIdeal_pow.2 (grade_le_pathSpan k Q 1 x.property))⟩ :
+      (⟨Ideal.Quotient.mk I x.val,
+        (Submodule.restrictScalars_mem k _ _).2 (h.mk_mem_jacobson_of_grade_one x)⟩ :
         (Ring.jacobson (pathAlgebra k Q ⧸ I)).restrictScalars k) :=
   radicalLayerMap_apply h x
 
@@ -168,7 +171,7 @@ theorem radicalLayerBasis_apply (h : IsAdmissibleIdeal I) (e : Σ a b : Q, a ⟶
     h.radicalLayerBasis e = boundQuiverRadicalLayer.mk I
       (⟨Ideal.Quotient.mk I (ofArrow e.2.2), by
         simpa only [Submodule.restrictScalars_mem] using
-          (h.mk_mem_jacobson_iff _).2 (ofArrow_mem_arrowIdeal e.2.2)⟩ :
+          h.map_arrowIdeal_le_jacobson (Ideal.mem_map_of_mem _ (ofArrow_mem_arrowIdeal e.2.2))⟩ :
         (Ring.jacobson (pathAlgebra k Q ⧸ I)).restrictScalars k) := by
   simp [radicalLayerBasis, coe_arrowBasis_apply]
 

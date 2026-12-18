@@ -38,8 +38,9 @@ form a complex vector space, and these operations are complex-linear or conjugat
   of vectors agree when they agree on every constant family.
 * `ContinuousAlternatingMap.ofSubsingleton_eq_zero_iff`: a linear map read as an alternating map
   of one vector vanishes exactly when the linear map does.
-* `ContinuousAlternatingMap.apply_vecCons_swap`: an alternating map of two vectors changes sign
-  when they are exchanged.
+* `ContinuousAlternatingMap.apply_vecCons_vecCons_swap`,
+  `ContinuousAlternatingMap.apply_vecCons_swap`: an alternating map changes sign when its first two
+  vectors are exchanged.
 * `ContinuousAlternatingMap.apply_vecCons_add_right`,
   `ContinuousAlternatingMap.apply_vecCons_smul_right` and
   `ContinuousAlternatingMap.apply_vecCons_neg_right`: an alternating map of two vectors is linear in
@@ -132,12 +133,21 @@ theorem ofSubsingleton_eq_zero_iff {R M N ι : Type*} [Semiring R]
   · ext
     simp [h]
 
+/-- A continuous alternating map changes sign when its first two vectors are exchanged. -/
+theorem apply_vecCons_vecCons_swap {R M N : Type*} [Semiring R]
+    [AddCommMonoid M] [Module R M] [TopologicalSpace M]
+    [AddCommGroup N] [Module R N] [TopologicalSpace N] {n : ℕ}
+    (f : M [⋀^Fin (n + 2)]→L[R] N) (v w : M) (u : Fin n → M) :
+    f (Matrix.vecCons w (Matrix.vecCons v u)) = -f (Matrix.vecCons v (Matrix.vecCons w u)) := by
+  simpa using f.map_swap (Matrix.vecCons v (Matrix.vecCons w u)) (i := 0) (j := 1)
+    Fin.zero_ne_one
+
 /-- A continuous alternating map of two vectors changes sign when they are exchanged. -/
 theorem apply_vecCons_swap {R M N : Type*} [Semiring R]
     [AddCommMonoid M] [Module R M] [TopologicalSpace M]
     [AddCommGroup N] [Module R N] [TopologicalSpace N]
-    (f : M [⋀^Fin 2]→L[R] N) (v w : M) : f ![w, v] = -f ![v, w] := by
-  simpa using f.map_swap ![v, w] (i := 0) (j := 1) Fin.zero_ne_one
+    (f : M [⋀^Fin 2]→L[R] N) (v w : M) : f ![w, v] = -f ![v, w] :=
+  f.apply_vecCons_vecCons_swap v w ![]
 
 /-- A continuous alternating map of two vectors is additive in the second vector. -/
 theorem apply_vecCons_add_right {R M N : Type*} [Semiring R]

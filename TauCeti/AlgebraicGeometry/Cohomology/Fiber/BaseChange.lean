@@ -6,7 +6,7 @@ Authors: Axel Delaval, Jie Xu, Shitan Xu
 module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
-public import TauCeti.AlgebraicGeometry.Fibers.BaseChange
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.Fiber
 import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 
 /-!
@@ -58,26 +58,6 @@ theorem fiberCohomologyFinrank_def (M : X.Modules) (f : X ⟶ S) (n : ℕ) (s : 
 
 end AlgebraicGeometry.Scheme.Modules
 
-namespace CategoryTheory.CommSq
-
-/-- Pulling the coefficient sheaf to the new fibre in either order gives the same sheaf. -/
-def fiberBaseChangeCoefficientIso (H : CommSq g' f' f g) (M : X.Modules) (s' : S') :
-    (Scheme.Modules.pullback (fiberBaseChangeMap H s')).obj
-        ((Scheme.Modules.pullback (f.fiberι (g s'))).obj M) ≅
-      (Scheme.Modules.pullback (f'.fiberι s')).obj ((Scheme.Modules.pullback g').obj M) :=
-  (pullbackComp _ _).app M ≪≫
-    (pullbackCongr (fiberBaseChangeMap_comp_fiberι H s')).app M ≪≫
-    ((pullbackComp _ _).app M).symm
-
-/-- The coefficient comparison is the composite of pullback composition and congruence maps. -/
-theorem fiberBaseChangeCoefficientIso_hom (H : CommSq g' f' f g) (M : X.Modules) (s' : S') :
-    (fiberBaseChangeCoefficientIso H M s').hom =
-      ((pullbackComp (fiberBaseChangeMap H s') (f.fiberι (g s'))).app M).hom ≫
-        ((pullbackCongr (fiberBaseChangeMap_comp_fiberι H s')).app M).hom ≫
-        ((pullbackComp (f'.fiberι s') g').app M).inv := by rfl
-
-end CategoryTheory.CommSq
-
 namespace CategoryTheory.IsPullback
 
 /-- **Fibre cohomology under arbitrary base change.** The canonical scalar extension of
@@ -100,8 +80,7 @@ def fiberCohomologyBaseChangeLinearEquiv (H : IsPullback g' f' f g)
     (g.residueFieldMap s').hom.toAlgebra
   exact (cohomologyBaseChangeLinearEquiv
     (R := S.residueField (g s')) (R' := S'.residueField s')
-    (by rw [CategoryTheory.CommSq.fiberBaseChangeMap_def];
-        exact isPullback_fiberToSpecResidueField_of_isPullback H s')
+    (H.isPullback_fiberBaseChangeMap s')
     ((Scheme.Modules.pullback (f.fiberι (g s'))).obj M) n).trans
       (cohomologyBaseLinearEquivOfIso (S'.residueField s')
         (CategoryTheory.CommSq.fiberBaseChangeCoefficientIso H.toCommSq M s') n)
@@ -129,9 +108,11 @@ lemma fiberCohomologyBaseChangeLinearEquiv_tmul (H : IsPullback g' f' f g)
   let : Algebra (S.residueField (g s')) (S'.residueField s') :=
     (g.residueFieldMap s').hom.toAlgebra
   intro r' x
-  simp only [fiberCohomologyBaseChangeLinearEquiv, LinearEquiv.trans_apply,
-    cohomologyBaseChangeLinearEquiv_tmul, cohomologyBaseLinearEquivOfIso_apply]
-  exact (cohomologyMapBaseLinear _ _ _ n).map_smul r' _
+  rw [fiberCohomologyBaseChangeLinearEquiv, LinearEquiv.trans_apply,
+    cohomologyBaseChangeLinearEquiv_tmul (H.isPullback_fiberBaseChangeMap s'),
+    cohomologyBaseLinearEquivOfIso_apply]
+  exact (cohomologyMapBaseLinear (S'.residueField s') (f'.fiber s')
+    (H.toCommSq.fiberBaseChangeCoefficientIso M s').hom n).map_smul r' _
 
 /-- Fibre cohomology finranks are invariant under arbitrary base change. When the two cohomology
 modules are finite-dimensional, this is the corresponding equality of dimensions; otherwise

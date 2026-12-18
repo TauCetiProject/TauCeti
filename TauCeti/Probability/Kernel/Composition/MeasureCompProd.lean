@@ -36,6 +36,8 @@ kernel masses of the vertical sections.
   pulling back the input of `κ ⊗ₖ η.comap Prod.snd` pulls back the input of `κ` alone.
 * `MeasureTheory.Measure.compProd_comap_map` — pushing a kernel forward along `g` before pulling
   its input back along `f` pushes the composition-product forward along `Prod.map id g`.
+* `MeasureTheory.Measure.map_map_swap_compProd_prodMkLeft` — given `y`, two independent draws
+  from `c y` and `κ y` can be made in either order.
 * `MeasureTheory.Measure.compProd_restrict_left` — restricting the base to `s` restricts the
   composition-product to `s ×ˢ univ`.
 * `MeasureTheory.Measure.restrict_singleton_compProd`: over a point `a` of the base, `μ ⊗ₘ κ` is
@@ -158,6 +160,28 @@ theorem compProd_comap_map {T : Type*} [MeasurableSpace T] (μ : Measure W)
   swap
   · simp [compProd_of_not_sfinite _ _ hμ]
   rw [Kernel.comap_map_comm κ hf hg, compProd_map hg]
+
+/-- Given `y`, drawing `w` from `c y` and `z` from `κ y` independently does not depend on the order
+of the two draws: reordering `((w, y), z)` as `((y, z), w)` turns
+`(ν ⊗ₘ c).map Prod.swap ⊗ₘ Kernel.prodMkLeft W κ` into `(ν ⊗ₘ κ) ⊗ₘ Kernel.prodMkRight Z c`. -/
+theorem map_map_swap_compProd_prodMkLeft (ν : Measure Y) [SFinite ν] (c : Kernel Y W)
+    [IsSFiniteKernel c] (κ : Kernel Y Z) [IsSFiniteKernel κ] :
+    ((ν ⊗ₘ c).map Prod.swap ⊗ₘ Kernel.prodMkLeft W κ).map
+        (MeasurableEquiv.prodAssoc.trans MeasurableEquiv.prodComm) =
+      (ν ⊗ₘ κ) ⊗ₘ Kernel.prodMkRight Z c := by
+  set e := (MeasurableEquiv.prodAssoc (α := W) (β := Y) (γ := Z)).trans MeasurableEquiv.prodComm
+  ext s hs
+  have hs' : MeasurableSet (e ⁻¹' s) := e.measurable hs
+  have hm := (Kernel.measurable_kernel_prodMk_left hs' (κ := Kernel.prodMkLeft W κ)).comp
+    measurable_swap
+  simp only [Function.comp_def] at hm
+  rw [map_apply e.measurable hs, compProd_apply hs', compProd_apply hs,
+    lintegral_map (Kernel.measurable_kernel_prodMk_left hs') measurable_swap,
+    lintegral_compProd hm, lintegral_compProd (Kernel.measurable_kernel_prodMk_left hs)]
+  refine lintegral_congr fun y ↦ ?_
+  -- Both inner integrals are the mass of one section of `s` under `c y ⊗ κ y`.
+  have hsy : MeasurableSet {p : W × Z | ((y, p.2), p.1) ∈ s} := hs.preimage (by fun_prop)
+  exact (prod_apply (μ := c y) (ν := κ y) hsy).symm.trans (prod_apply_symm hsy)
 
 /-- **Integrating out a hidden variable.** Suppose that under `Q`, the variable `g` has conditional
 law `κ` given the observed variable `f`. If a kernel `η` depends on both, then replacing `w` by
