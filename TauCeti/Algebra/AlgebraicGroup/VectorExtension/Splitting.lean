@@ -25,6 +25,9 @@ This file relates the sections of `G → Q` to the algebraic cohomology of `Q` w
 
 * Any two regular sections `s` and `t` of `G → Q`, that is, sections of the underlying affine
   schemes, differ by a regular one-cochain `a`: `t(g) = a(g) s(g)` on every point `g` of `Q`.
+  Conversely every regular one-cochain translates `s` into a regular section.
+* The factor set of the translate of `s` by `a` is the factor set of `s` plus the coboundary of
+  `a`. So the factor sets of the regular sections form exactly one cohomology class.
 * The extension splits as group schemes exactly when the regular factor set of one, and hence
   every, regular section is a coboundary. A primitive `b` of the factor set corrects the section
   to the group-scheme section `TauCeti.CommHopfAlgCat.IsShortExact.correctedVectorSection`.
@@ -47,6 +50,14 @@ the construction and conjugacy of Levi complements of a general affine group.
 
 * `TauCeti.CommHopfAlgCat.IsShortExact.exists_mapDomain_mul_eq_of_comp_eq_id`: two regular
   sections differ by a regular one-cochain.
+* `TauCeti.CommHopfAlgCat.IsShortExact.exists_comp_eq_id_and_mapDomain_mul_eq`: every regular
+  one-cochain translates a regular section into a regular section.
+* `vectorFactorSet_eq_add_hochschildDifferential_of_mapDomain_mul_eq` in the same namespace: the
+  factor set of the translate of a regular section by `a` changes by the coboundary of `a`.
+* `TauCeti.CommHopfAlgCat.IsShortExact.exists_vectorFactorSet_eq_iff`: the factor sets of the
+  regular sections form one cohomology class.
+* `TauCeti.CommHopfAlgCat.IsShortExact.vectorFactorSet_toAlgHom_eq_zero`: the factor set of a
+  group-scheme section vanishes.
 * `TauCeti.CommHopfAlgCat.IsShortExact.exists_comp_eq_id_iff_exists_d_eq_vectorFactorSet`: the
   extension splits exactly when the factor set of a regular section is a coboundary.
 * `TauCeti.CommHopfAlgCat.IsShortExact.exists_d_eq_zero_of_comp_eq_id`: two group-scheme sections
@@ -108,6 +119,49 @@ theorem exists_mapDomain_mul_eq_of_comp_eq_id {s t : E →ₐ[R] D}
   rw [Comodule.pointCochain_comm, hg, map_mul, map_inv]
   simp
 
+include h in
+/-- Every regular one-cochain `a` with values in the kernel translates a regular section `s` of a
+vector extension into a regular section `t`, with `t(g) = a(g) s(g)` on the points `g` of the
+quotient over every commutative algebra. With `exists_mapDomain_mul_eq_of_comp_eq_id`, the
+regular sections are exactly the translates of one of them by the regular one-cochains. -/
+theorem exists_comp_eq_id_and_mapDomain_mul_eq {s : E →ₐ[R] D}
+    (hs : s.comp p.hom.toAlgHom = AlgHom.id R D) (a : Module.Dual R P ⊗[R] D) :
+    ∃ t : E →ₐ[R] D, t.comp p.hom.toAlgHom = AlgHom.id R D ∧
+      ∀ (A : CommAlgCat.{u} R) (g : WithConv (D →ₐ[R] A)),
+        BialgHom.mapDomain i.hom (AdditiveGroup.tensorPointsMulEquiv P A
+            (Multiplicative.ofAdd (Comodule.pointCochain (Module.Dual R P) g.ofConv a))) *
+          toConv (g.ofConv.comp s) = toConv (g.ofConv.comp t) := by
+  -- The section `t` is the translate of `s` at the universal point `id : D → D`; naturality in
+  -- the value algebra gives every other point.
+  let S := h.vectorPointsExtension s hs (CommAlgCat.of R D)
+  let x : WithConv (E →ₐ[R] D) :=
+    S.inl (Multiplicative.ofAdd (Comodule.pointCochain (Module.Dual R P) (AlgHom.id R D) a)) *
+      toConv s
+  refine ⟨x.ofConv, ?_, fun A g ↦ ?_⟩
+  · have hx : S.rightHom x = toConv (AlgHom.id R D) := by
+      rw [map_mul, S.rightHom_inl, one_mul]
+      simp [S, hs]
+    simpa [S] using congrArg ofConv hx
+  · have hg : AlgHom.mapValue g.ofConv x = toConv (g.ofConv.comp x.ofConv) :=
+      AlgHom.mapValue_apply _ _
+    rw [← hg, map_mul, vectorPointsExtension_inl, ← BialgHom.mapDomain_mapValue_apply,
+      AdditiveGroup.mapValue_tensorPointsMulEquiv, Comodule.rTensor_pointCochain, AlgHom.comp_id,
+      AlgHom.mapValue_apply, ofConv_toConv]
+
+/-- The regular factor set of a section of a vector extension that is a morphism of group
+schemes vanishes. -/
+theorem vectorFactorSet_toAlgHom_eq_zero {σ : E ⟶ D} (hσ : p ≫ σ = 𝟙 D) :
+    h.vectorFactorSet σ.hom.toAlgHom (toAlgHom_comp_eq_id_of_comp_eq_id hσ) = 0 := by
+  let B := CommAlgCat.of R (D ⊗[R] D)
+  -- The point map of `σ` is multiplicative, so its factor set is trivial on every pair of points.
+  have hmul : ∀ g j : WithConv (D →ₐ[R] B),
+      GroupExtension.factorSetFun (h.vectorPointsSection σ.hom.toAlgHom
+        (toAlgHom_comp_eq_id_of_comp_eq_id hσ) B) (g, j) = 1 :=
+    (GroupExtension.Section.factorSetFun_eq_one_iff _).mpr fun g j ↦ by
+      simp only [vectorPointsSection_apply, ← BialgHom.mapDomain_apply σ.hom, map_mul]
+  apply Comodule.pointTwoCochain_include_injective (Module.Dual R P)
+  rw [map_zero, h.pointTwoCochain_vectorFactorSet _ _ B, hmul, toAdd_one]
+
 variable [Comodule R D (Module.Dual R P)]
   (hconj : ∀ (A : CommAlgCat.{u} R) (e : WithConv (E →ₐ[R] A)) (x : A ⊗[R] Module.Dual R P),
     e * BialgHom.mapDomain i.hom
@@ -132,30 +186,65 @@ theorem conjAct_vectorPointsExtension (s : E →ₐ[R] D)
     vectorPointsExtension_rightHom]
   exact hconj A e x
 
+/-- **Change of regular section.** If a regular section `t` of a vector extension is the
+translate of a regular section `s` by a regular one-cochain `a`, that is `t(g) = a(g) s(g)` on the
+points `g` of the quotient over every commutative algebra, then the factor set of `t` is the
+factor set of `s` plus the coboundary of `a`. -/
+theorem vectorFactorSet_eq_add_hochschildDifferential_of_mapDomain_mul_eq {s t : E →ₐ[R] D}
+    (hs : s.comp p.hom.toAlgHom = AlgHom.id R D) (ht : t.comp p.hom.toAlgHom = AlgHom.id R D)
+    (a : Module.Dual R P ⊗[R] D)
+    (ha : ∀ (A : CommAlgCat.{u} R) (g : WithConv (D →ₐ[R] A)),
+      BialgHom.mapDomain i.hom (AdditiveGroup.tensorPointsMulEquiv P A
+          (Multiplicative.ofAdd (Comodule.pointCochain (Module.Dual R P) g.ofConv a))) *
+        toConv (g.ofConv.comp s) = toConv (g.ofConv.comp t)) :
+    h.vectorFactorSet t ht =
+      h.vectorFactorSet s hs + Comodule.hochschildDifferential R D (Module.Dual R P) 1 a := by
+  let B := CommAlgCat.of R (D ⊗[R] D)
+  apply Comodule.pointTwoCochain_include_injective (Module.Dual R P)
+  rw [← h.factorSetFun_gauge_pointCochain s hs (h.conjAct_vectorPointsExtension hconj s hs) a B
+    (toConv (Algebra.TensorProduct.includeLeft (S := R)))
+    (toConv Algebra.TensorProduct.includeRight), h.pointTwoCochain_vectorFactorSet t ht B]
+  -- The points of `t` are the gauge of the points of `s`, so the two factor sets have the same
+  -- image in the extension.
+  refine congrArg Multiplicative.toAdd ((h.vectorPointsExtension s hs B).inl_injective ?_)
+  rw [GroupExtension.inl_factorSetFun, vectorPointsExtension_inl,
+    ← h.vectorPointsExtension_inl t ht, GroupExtension.inl_factorSetFun]
+  simp only [GroupExtension.Section.gauge_apply, vectorPointsExtension_inl,
+    vectorPointsSection_apply, ha]
+
+/-- **The factor sets of the regular sections of a vector extension form one cohomology class.**
+A regular two-cochain `c` is the factor set of some regular section exactly when it differs from
+the factor set of a given regular section `s` by a coboundary. -/
+theorem exists_vectorFactorSet_eq_iff {s : E →ₐ[R] D}
+    (hs : s.comp p.hom.toAlgHom = AlgHom.id R D) (c : (Module.Dual R P ⊗[R] D) ⊗[R] D) :
+    (∃ (t : E →ₐ[R] D) (ht : t.comp p.hom.toAlgHom = AlgHom.id R D),
+        h.vectorFactorSet t ht = c) ↔
+      ∃ a : Module.Dual R P ⊗[R] D,
+        c = h.vectorFactorSet s hs +
+          Comodule.hochschildDifferential R D (Module.Dual R P) 1 a := by
+  constructor
+  · rintro ⟨t, ht, rfl⟩
+    obtain ⟨a, ha⟩ := h.exists_mapDomain_mul_eq_of_comp_eq_id hs ht
+    exact ⟨a, h.vectorFactorSet_eq_add_hochschildDifferential_of_mapDomain_mul_eq hconj hs ht a ha⟩
+  · rintro ⟨a, rfl⟩
+    obtain ⟨t, ht, ha⟩ := h.exists_comp_eq_id_and_mapDomain_mul_eq hs a
+    exact ⟨t, ht,
+      h.vectorFactorSet_eq_add_hochschildDifferential_of_mapDomain_mul_eq hconj hs ht a ha⟩
+
 /-- If changing a regular section `s` by a regular one-cochain `a` gives the points of a
 group-scheme section, then the factor set of `s` is the coboundary of `-a`. -/
 private theorem vectorFactorSet_add_d_eq_zero (s : E →ₐ[R] D)
-    (hs : s.comp p.hom.toAlgHom = AlgHom.id R D) (σ : E ⟶ D) (a : Module.Dual R P ⊗[R] D)
+    (hs : s.comp p.hom.toAlgHom = AlgHom.id R D) {σ : E ⟶ D} (hσ : p ≫ σ = 𝟙 D)
+    (a : Module.Dual R P ⊗[R] D)
     (ha : ∀ (A : CommAlgCat.{u} R) (g : WithConv (D →ₐ[R] A)),
       BialgHom.mapDomain i.hom (AdditiveGroup.tensorPointsMulEquiv P A
           (Multiplicative.ofAdd (Comodule.pointCochain (Module.Dual R P) g.ofConv a))) *
         toConv (g.ofConv.comp s) = BialgHom.mapDomain σ.hom g) :
-    h.vectorFactorSet s hs + Comodule.hochschildDifferential R D (Module.Dual R P) 1 a = 0 := by
-  let B := CommAlgCat.of R (D ⊗[R] D)
-  -- The gauged section is the multiplicative point map of `σ`, so its factor set is trivial.
-  have hmul : ∀ g j : WithConv (D →ₐ[R] B),
-      GroupExtension.factorSetFun ((h.vectorPointsSection s hs B).gauge fun g ↦
-        Multiplicative.ofAdd (Comodule.pointCochain (Module.Dual R P) g.ofConv a)) (g, j) = 1 :=
-    (GroupExtension.Section.factorSetFun_eq_one_iff _).mpr fun g j ↦ by
-      simp only [GroupExtension.Section.gauge_apply, vectorPointsExtension_inl,
-        vectorPointsSection_apply, ha, map_mul]
-  apply Comodule.pointTwoCochain_include_injective (Module.Dual R P)
-  have key := h.factorSetFun_gauge_pointCochain s hs
-    (h.conjAct_vectorPointsExtension hconj s hs) a B
-    (toConv (Algebra.TensorProduct.includeLeft (S := R)))
-    (toConv Algebra.TensorProduct.includeRight)
-  rw [hmul] at key
-  exact key.symm.trans (map_zero _).symm
+    h.vectorFactorSet s hs + Comodule.hochschildDifferential R D (Module.Dual R P) 1 a = 0 :=
+  (h.vectorFactorSet_eq_add_hochschildDifferential_of_mapDomain_mul_eq hconj hs
+    (toAlgHom_comp_eq_id_of_comp_eq_id hσ) a fun A g ↦
+      (ha A g).trans (BialgHom.mapDomain_apply σ.hom g)).symm.trans
+    (h.vectorFactorSet_toAlgHom_eq_zero hσ)
 
 /-- A vector extension splits as group schemes exactly when the regular factor set of a regular
 section `s` is a coboundary. -/
@@ -170,7 +259,7 @@ theorem exists_comp_eq_id_iff_exists_d_eq_vectorFactorSet (s : E →ₐ[R] D)
     h.exists_mapDomain_mul_eq_of_comp_eq_id hs (toAlgHom_comp_eq_id_of_comp_eq_id hσ)
   refine ⟨-a, ?_⟩
   rw [map_neg]
-  exact neg_eq_of_add_eq_zero_left (h.vectorFactorSet_add_d_eq_zero hconj s hs σ a
+  exact neg_eq_of_add_eq_zero_left (h.vectorFactorSet_add_d_eq_zero hconj s hs hσ a
     fun A g ↦ (ha A g).trans (BialgHom.mapDomain_apply _ _).symm)
 
 /-- Two group-scheme sections `σ` and `τ` of a vector extension differ by a regular one-cocycle
@@ -186,11 +275,11 @@ theorem exists_d_eq_zero_of_comp_eq_id {σ τ : E ⟶ D} (hσ : p ≫ σ = 𝟙 
   obtain ⟨a, ha⟩ :=
     h.exists_mapDomain_mul_eq_of_comp_eq_id hs (toAlgHom_comp_eq_id_of_comp_eq_id hτ)
   -- The factor set of `σ` is `-d 0 = 0`, since `σ` is itself a group-scheme section.
-  have hσ₀ := h.vectorFactorSet_add_d_eq_zero hconj _ hs σ 0 fun A g ↦ by
+  have hσ₀ := h.vectorFactorSet_add_d_eq_zero hconj _ hs hσ 0 fun A g ↦ by
     simp only [map_zero, ofAdd_zero, map_one, one_mul, BialgHom.mapDomain_apply σ.hom]
   have ha' (A : CommAlgCat.{u} R) (g : WithConv (D →ₐ[R] A)) :=
     (ha A g).trans (BialgHom.mapDomain_apply τ.hom g).symm
-  have hτ₀ := h.vectorFactorSet_add_d_eq_zero hconj _ hs τ a ha'
+  have hτ₀ := h.vectorFactorSet_add_d_eq_zero hconj _ hs hτ a ha'
   rw [map_zero, add_zero] at hσ₀
   rw [hσ₀, zero_add] at hτ₀
   refine ⟨a, hτ₀, fun A g ↦ ?_⟩
