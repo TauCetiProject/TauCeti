@@ -51,6 +51,8 @@ and so does `t ↦ t ^ (-1 / p) • x` for every nonzero vector `x` of a normed 
   `TauCeti.measure_gt_le_eLorentzNorm_top_div_rpow`,
   `TauCeti.measure_ofReal_lt_enorm_le_rpow_neg_mul_eLorentzNorm_top`: weak-`L^p` formulas and
   Chebyshev's bound, also at a real height with a real exponent.
+* `TauCeti.rpow_mul_measure_le_eLorentzNorm_top_rpow`: Chebyshev's bound in the product form
+  `t ^ p μ {‖f‖ > t} ≤ ‖f‖_{p, ∞} ^ p`.
 * `TauCeti.eLorentzNorm_top_rpow_le_of_rpow_mul_measure_le`: conversely, a bound on
   `t ^ p μ {‖f‖ > t}` uniform in the height `t > 0` bounds `‖f‖_{p, ∞} ^ p`.
 * `TauCeti.eLpNorm_le_mul_eLorentzNorm_top_of_bands`: conversely to `L^p ⊆ L^{p, ∞}`, for
@@ -368,6 +370,24 @@ theorem measure_ofReal_lt_enorm_le_rpow_neg_mul_eLorentzNorm_top {r : ℝ} (hr :
     _ = (ENNReal.ofReal t)⁻¹ ^ r * eLorentzNorm f (ENNReal.ofReal r) ∞ μ ^ r := by
         rw [div_eq_mul_inv, ENNReal.mul_rpow_of_nonneg _ _ hr.le, mul_comm]
     _ = ENNReal.ofReal (t ^ (-r)) * eLorentzNorm f (ENNReal.ofReal r) ∞ μ ^ r := by rw [hinv]
+
+/-- **Chebyshev's inequality for weak `L^r`, in product form.** For real `r > 0` and every real
+height `t`, `t ^ r μ {‖f‖ > t} ≤ ‖f‖_{r, ∞} ^ r`. No measurability hypothesis on `f` is needed.
+This is the converse of `TauCeti.eLorentzNorm_top_rpow_le_of_rpow_mul_measure_le`. -/
+theorem rpow_mul_measure_le_eLorentzNorm_top_rpow {r : ℝ} (hr : 0 < r) (t : ℝ) :
+    ENNReal.ofReal t ^ r * μ {y | ENNReal.ofReal t < ‖f y‖ₑ} ≤
+      eLorentzNorm f (ENNReal.ofReal r) ∞ μ ^ r := by
+  rcases le_or_gt t 0 with ht | ht
+  · simp [ENNReal.ofReal_of_nonpos ht, ENNReal.zero_rpow_of_pos hr]
+  have hcancel : ENNReal.ofReal t ^ r * ENNReal.ofReal (t ^ (-r)) = 1 := by
+    rw [ENNReal.ofReal_rpow_of_nonneg ht.le hr.le, ← ENNReal.ofReal_mul (by positivity),
+      ← Real.rpow_add ht]
+    simp
+  calc ENNReal.ofReal t ^ r * μ {y | ENNReal.ofReal t < ‖f y‖ₑ}
+      ≤ ENNReal.ofReal t ^ r *
+          (ENNReal.ofReal (t ^ (-r)) * eLorentzNorm f (ENNReal.ofReal r) ∞ μ ^ r) :=
+        mul_le_mul_right (measure_ofReal_lt_enorm_le_rpow_neg_mul_eLorentzNorm_top hr ht) _
+    _ = eLorentzNorm f (ENNReal.ofReal r) ∞ μ ^ r := by rw [← mul_assoc, hcancel, one_mul]
 
 /-- **Weak `L^r` from the distribution function.** For real `r > 0` and an a.e. strongly
 measurable `f`, if `t ^ r μ {‖f‖ > t} ≤ K` at every height `t > 0`, then `‖f‖_{r, ∞} ^ r ≤ K`.

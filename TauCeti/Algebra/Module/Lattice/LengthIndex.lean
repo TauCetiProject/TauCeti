@@ -25,9 +25,9 @@ this is the index `idx(A, B)` of the lattices: it may be computed with any full 
 no inclusion among the lattices. Below `v(x)` is `WithZero.log (Ring.ordFrac O x)`; when `O` is a
 discrete valuation ring this is its normalized valuation, with `v(ϖ) = 1` for a uniformizer `ϖ`
 (`Ring.ordFrac_eq_valuation_inv`, `Ring.ordFrac_irreducible`), so the formulas read
-`idx(A, gA) = v(det g)` and `idx(A, aA) = v(a) · dim V`. Unlike the `ℤ`-only
-`Submodule.IsFullLattice.relIndex_ne_zero`, which counts cardinalities, the index here is
-measured by length, so it also serves over a discrete valuation ring with infinite residue field.
+`idx(A, gA) = v(det g)` and `idx(A, aA) = v(a) · dim V`. For `ℤ`-lattices,
+`Submodule.IsFullLattice.isFiniteRelIndex` gives finiteness of the relative index measured by
+cardinality. Length also works over a discrete valuation ring with infinite residue field.
 
 ## Main definitions
 
