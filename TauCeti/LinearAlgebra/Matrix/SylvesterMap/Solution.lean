@@ -119,11 +119,11 @@ theorem mul_sylvesterAdj_sub_sylvesterAdj_mul (Y X : Matrix n n R) :
     Function.uncurry_curry, sylvesterDet] using
     mulVec_cramer (sylvesterOpMatrix Y X) (Function.uncurry (1 : Matrix n n R))
 
+omit [DecidableEq n] in
 /-- On square matrices the Sylvester map is the difference of the two regular actions. -/
 theorem sylvesterMap_eq_mulLeft_sub_mulRight (Y X : Matrix n n R) :
     sylvesterMap Y X = LinearMap.mulLeft R Y - LinearMap.mulRight R X := by
-  ext
-  rfl
+  exact LinearMap.ext fun A ↦ sylvesterMap_apply Y X A
 
 /-- The Kronecker determinant is the determinant of the Sylvester operator. -/
 theorem sylvesterDet_eq_det (Y X : Matrix n n R) :
