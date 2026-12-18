@@ -7,6 +7,13 @@ module
 
 public import TauCeti.NumberTheory.ModularForms.Terry.UnitaryVectorPetersson.Basic
 
+/-!
+# Analytic bounds for unitary vector-valued Petersson pairings
+
+This file develops continuity and finite-dimensional norm estimates for the invariant Hermitian
+forms used in the all-cusp Petersson construction.
+-/
+
 public section
 
 noncomputable section
@@ -94,7 +101,7 @@ theorem InvariantHermitianData.exists_normSq_unit_bounds [FiniteDimensional ℂ 
       NormedSpace.sphere_nonempty.mpr zero_le_one
     obtain ⟨xmin, hxmin, hmin⟩ :=
       hs.exists_isMinOn hne H.normSq_continuous.continuousOn
-    obtain ⟨xmax, hxmax, hmax⟩ :=
+    obtain ⟨xmax, _hxmax, hmax⟩ :=
       hs.exists_isMaxOn hne H.normSq_continuous.continuousOn
     refine ⟨H.normSq xmin, H.normSq xmax, ?_, fun x hx ↦ ⟨hmin ?_, hmax ?_⟩⟩
     · refine lt_of_le_of_ne (H.normSq_nonneg xmin) ?_
