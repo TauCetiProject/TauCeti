@@ -249,6 +249,20 @@ private theorem pairingValue_eq {n : ℕ} {x : 𝕎 p F} {y : 𝕎 p Ω}
     CharP.intCast_eq_intCast (TruncatedWittVector p n Ω) (p ^ n)] at h
   exact ((ZMod.intCast_eq_intCast_iff _ _ _).2 (by exact_mod_cast h)).symm
 
+/-- The solution pairing vanishes at `σ` exactly when `σ` fixes the first `n` coordinates of a
+solution at length `n`. -/
+private theorem pairingValue_eq_zero_iff {n : ℕ} {x : 𝕎 p F} {y : 𝕎 p Ω}
+    (hy : _root_.WittVector.truncate n (artinSchreierWitt p Ω y) =
+      _root_.WittVector.truncate n (_root_.WittVector.map (algebraMap F Ω) x))
+    (σ : Ω ≃ₐ[F] Ω) :
+    pairingValue Ω n x σ = 0 ↔
+      _root_.WittVector.truncate n (_root_.WittVector.map (σ : Ω →+* Ω) y) =
+        _root_.WittVector.truncate n y := by
+  have := charP_of_injective_algebraMap (algebraMap F Ω).injective p
+  obtain ⟨m, hm⟩ := exists_truncate_map_sub_eq_intCast hy σ
+  rw [pairingValue_eq hy σ hm, ZMod.intCast_zmod_eq_zero_iff_dvd, ← sub_eq_zero, ← map_sub, hm,
+    map_intCast, CharP.intCast_eq_zero_iff (TruncatedWittVector p n Ω) (p ^ n)]
+
 variable (Ω) in
 /-- The solution pairing of `x` at length `n`, as a homomorphism on `Gal(Ω/F)`. -/
 private def pairing (n : ℕ) (x : 𝕎 p F) : (Ω ≃ₐ[F] Ω) →* Multiplicative (ZMod (p ^ n)) where
@@ -257,8 +271,7 @@ private def pairing (n : ℕ) (x : 𝕎 p F) : (Ω ≃ₐ[F] Ω) →* Multiplica
     have h1 : _root_.WittVector.map ((1 : Ω ≃ₐ[F] Ω) : Ω →+* Ω) (solution x) = solution x :=
       _root_.WittVector.ext fun i ↦ by
         rw [_root_.WittVector.map_coeff, RingHom.coe_coe, AlgEquiv.one_apply]
-    rw [ofAdd_eq_one, pairingValue_eq (truncate_artinSchreierWitt_solution n x) 1 (m := 0)
-      (by rw [h1, sub_self, Int.cast_zero]), Int.cast_zero]
+    rw [ofAdd_eq_one, pairingValue_eq_zero_iff (truncate_artinSchreierWitt_solution n x), h1]
   map_mul' σ τ := by
     have hs := truncate_artinSchreierWitt_solution (Ω := Ω) n x
     obtain ⟨a, ha⟩ := exists_truncate_map_sub_eq_intCast hs σ
@@ -297,9 +310,7 @@ private theorem continuous_pairing (n : ℕ) (x : 𝕎 p F) : Continuous (pairin
     rw [_root_.WittVector.coeff_truncate, _root_.WittVector.coeff_truncate,
       _root_.WittVector.map_coeff]
     exact (mem_fixingSubgroup_iff _).1 hσ _ (IntermediateField.subset_adjoin F _ ⟨i, rfl⟩)
-  rw [MonoidHom.mem_ker, pairing_apply, ofAdd_eq_one,
-    pairingValue_eq hs σ (m := 0) (by rw [map_sub, hfix, sub_self, Int.cast_zero, map_zero]),
-    Int.cast_zero]
+  rw [MonoidHom.mem_ker, pairing_apply, ofAdd_eq_one, pairingValue_eq_zero_iff hs, hfix]
 
 variable (Ω) in
 /-- The solution pairing on `W(F)`, before passing to the quotient `Q_n(F)`. -/
@@ -310,7 +321,7 @@ private def characterHom (n : ℕ) :
     rw [ofMul_eq_zero]
     refine ContinuousMonoidHom.ext fun σ ↦ ?_
     rw [ContinuousMonoidHom.coe_mk, pairing_apply, _root_.one_apply, ofAdd_eq_one,
-      pairingValue_eq (y := 0) (by simp) σ (m := 0) (by simp), Int.cast_zero]
+      pairingValue_eq_zero_iff (y := 0) (by simp), map_zero]
   map_add' x x' := by
     rw [← ofMul_mul]
     congr 1
@@ -350,10 +361,8 @@ def character {n : ℕ} :
         TruncatedWittVector.map_wittVector_truncate]
     rw [AddMonoidHom.mem_ker, ← ofMul_toMul (characterHom Ω n x), ofMul_eq_zero]
     refine ContinuousMonoidHom.ext fun σ ↦ ?_
-    rw [characterHom_apply, _root_.one_apply, ofAdd_eq_one,
-      pairingValue_eq hy σ (m := 0)
-        (by rw [_root_.WittVector.map_map_algebraMap, sub_self, Int.cast_zero]),
-      Int.cast_zero]
+    rw [characterHom_apply, _root_.one_apply, ofAdd_eq_one, pairingValue_eq_zero_iff hy,
+      _root_.WittVector.map_map_algebraMap]
 
 /-- The solution pairing at `σ` of the class of `x` is the integer `σ y - y` modulo `p ^ n`,
 for any Witt vector `y` over `Ω` solving `℘ y = x` at length `n`. Such an integer exists by
@@ -382,13 +391,11 @@ theorem character_injective {n : ℕ} :
   have hfix (σ : Ω ≃ₐ[F] Ω) : _root_.WittVector.truncate n
       (_root_.WittVector.map (σ : Ω →+* Ω) (solution x)) =
       _root_.WittVector.truncate n (solution x) := by
-    obtain ⟨m, hm⟩ := exists_truncate_map_sub_eq_intCast hs σ
-    have h0 := character_mk_apply x hs σ hm
-    rw [ha, toMul_zero, _root_.one_apply, toAdd_one, eq_comm,
-      ZMod.intCast_zmod_eq_zero_iff_dvd] at h0
-    rw [← sub_eq_zero, ← map_sub, hm, map_intCast,
-      CharP.intCast_eq_zero_iff (TruncatedWittVector p n Ω) (p ^ n)]
-    exact_mod_cast h0
+    have h0 : Multiplicative.toAdd
+        (Additive.toMul (character Ω (QuotientAddGroup.mk x : aswQuotient p F n)) σ) = 0 := by
+      rw [ha, toMul_zero, _root_.one_apply, toAdd_one]
+    rwa [character, QuotientAddGroup.lift_mk, characterHom_apply, toAdd_ofAdd,
+      pairingValue_eq_zero_iff hs] at h0
   -- So the solution comes from `F` at length `n`, and `x` lies in `℘ W(F)` at length `n`.
   obtain ⟨z, hz⟩ := exists_truncate_map_eq_of_forall_truncate_map_eq hs hfix
   refine (mk_eq_zero_iff x).2 ⟨z, TruncatedWittVector.map_injective n (algebraMap F Ω)
