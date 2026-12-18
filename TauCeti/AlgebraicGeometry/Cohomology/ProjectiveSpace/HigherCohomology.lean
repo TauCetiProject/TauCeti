@@ -1,20 +1,27 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Jie Xu, Shitan Xu
 -/
 module
 
 public import TauCeti.AlgebraicGeometry.Cohomology.Module.Base
+public import TauCeti.AlgebraicGeometry.Cohomology.FlatBaseChange
 public import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.LaurentCech
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.BaseChange
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricAlgebra
+public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricBaseChange
 public import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Basic
 import TauCeti.AlgebraicGeometry.Cohomology.Cech.Basic
+import TauCeti.AlgebraicGeometry.Cohomology.Cech.Pullback
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.TwistingSheaf
 import TauCeti.AlgebraicGeometry.Cohomology.ProjectiveSpace.Vanishing
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.Basic
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.SymmetricBaseChange.Coordinates
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.BasicOpen
+import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Pullback
 import TauCeti.AlgebraicGeometry.ProjectiveSpectrum.TwistingSheaf.Quasicoherent
+import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Functor.Composition
 import TauCeti.LinearAlgebra.SymmetricAlgebra.BasisComparison
 
 /-!
@@ -687,6 +694,434 @@ private def cohomologyTopLinearEquivAux {n : ℕ} (e : κ ≃ Fin (n + 2)) :
       rw [cohomologyIsoHomologyLaurentCech_hom_smul, topHomologyIso_hom_smul] }
 
 end Comparison
+
+section ScalarExtension
+
+open TauCeti.GradedAlgebra HomogeneousIdeal Opposite OrderDual TopologicalSpace
+open Limits TauCeti.CategoryTheory
+open _root_.AlgebraicGeometry.Scheme.Modules
+open scoped TensorProduct
+
+variable {R M : Type u} [CommRing R] [AddCommMonoid M] [Module R M]
+  (S : Type u) [CommRing S] [Algebra R S] {κ : Type u}
+  (b : Module.Basis κ R M)
+
+local notation "𝒜" => homogeneousSubmodule R M
+local notation "ℬ" => homogeneousSubmodule S (S ⊗[R] M)
+
+private abbrev extendCoefficients : 𝒜 →+*ᵍ ℬ :=
+  scalarTensorGradedAlgHom.toGradedRingHom.comp (baseChangeMap S 𝒜)
+
+private lemma irrelevant_le_map_extendCoefficients :
+    ℬ₊ ≤ 𝒜₊.map (extendCoefficients S (M := M)) :=
+  irrelevant_le_map_comp (irrelevant_le_map_baseChangeMap S 𝒜)
+    (irrelevant_le_map_of_surjective _ scalarTensorGradedAlgHom_rightInverse.surjective)
+
+private lemma extendCoefficients_coordProd (T : Finset κ) :
+    extendCoefficients S (coordProd b T) = coordProd (b.baseChange S) T := by
+  simp only [coordProd, map_prod, Proj.scalarTensorGradedAlgHom_comp_baseChangeMap_ι,
+    Module.Basis.baseChange_apply]
+
+private lemma extendCoefficients_smul_basisMonomial (c : R) (d : κ →₀ ℕ) :
+    extendCoefficients S (c • b.symmetricAlgebra d) =
+      (algebraMap R S c) • (b.baseChange S).symmetricAlgebra d := by
+  rw [Algebra.smul_def, map_mul, Proj.scalarTensorGradedAlgHom_comp_baseChangeMap_algebraMap,
+    Proj.scalarTensorGradedAlgHom_comp_baseChangeMap_basisMonomial, ← Algebra.smul_def]
+
+private lemma basicOpen_coordProd_le_preimage (T : Finset κ) :
+    Proj.basicOpen ℬ (coordProd (b.baseChange S) T) ≤
+      Proj.map (extendCoefficients S) (irrelevant_le_map_extendCoefficients S) ⁻¹ᵁ
+        Proj.basicOpen 𝒜 (coordProd b T) := by
+  rw [Proj.map_preimage_basicOpen, extendCoefficients_coordProd]
+
+private abbrev projectiveCoefficientMap : Proj ℬ ⟶ Proj 𝒜 :=
+  Proj.map (extendCoefficients S) (irrelevant_le_map_extendCoefficients S)
+
+open scoped Classical in
+private lemma isIso_piComparison_charts_preimage (n : ℕ) (a : Fin (n + 1) → κ) :
+    IsIso (piComparison
+      (chartFunctor b ⋙ Opens.map (projectiveCoefficientMap (R := R) (M := M) S).base)
+      fun j ↦ coordCover κ (a j)) := by
+  classical
+  let u := Opens.map (projectiveCoefficientMap (R := R) (M := M) S).base
+  have := isIso_piComparison_chartFunctor b a
+  have : IsIso (piComparison u fun j ↦ chartCover b (a j)) := inferInstance
+  exact (iso_of_both_ways _
+    (inv (piComparison u fun j ↦ chartCover b (a j)) ≫
+      u.map (inv (piComparison (chartFunctor b) fun j ↦ coordCover κ (a j))))).isIso_hom
+
+variable [Fintype κ] [DecidableEq κ]
+
+/-- Pullback of a Laurent monomial acts on its scalar coefficient. -/
+private lemma comap_chartSection {m : ℤ} (T : Finset κ) {e : κ → ℤ}
+    (he : e ∈ chartExponents m T) (j : ℕ) (hj : ∀ i ∈ T, 0 ≤ e i + j) (c : R) :
+    Proj.twistingSheaf.comap (extendCoefficients S) (irrelevant_le_map_extendCoefficients S)
+        (basicOpen_coordProd_le_preimage S b T) (chartSection b m T he j hj c) =
+      chartSection (b.baseChange S) m T he j hj (algebraMap R S c) := by
+  rw [chartSection]
+  erw [Proj.twistingSheaf.comap_const]
+  rw [chartSection]
+  apply Proj.twistingSheaf.const_ext
+  rw [map_pow, extendCoefficients_coordProd, extendCoefficients_smul_basisMonomial]
+
+private lemma comap_chartSectionHom (m : ℤ) (T : Finset κ) (e : κ → ℤ) (c : R) :
+    Proj.twistingSheaf.comap (extendCoefficients S) (irrelevant_le_map_extendCoefficients S)
+        (basicOpen_coordProd_le_preimage S b T) (chartSectionHom b m T e c) =
+      chartSectionHom (b.baseChange S) m T e (algebraMap R S c) := by
+  by_cases he : e ∈ chartExponents m T
+  · rw [chartSectionHom_apply b he (fun i _ ↦ le_exponentBound e i),
+      chartSectionHom_apply (b.baseChange S) he (fun i _ ↦ le_exponentBound e i)]
+    exact comap_chartSection S b T he _ _ c
+  · simp only [chartSectionHom, dite_eq_right he, AddMonoidHom.zero_apply, map_zero]
+
+/-- The Laurent polynomial describing a pulled-back chart section is obtained by extending
+its scalar coefficients. -/
+private lemma comap_chartSectionsHom (m : ℤ) (T : Finset κ)
+    (g : Finsupp.supported R R (chartExponents m T)) :
+    Proj.twistingSheaf.comap (extendCoefficients S) (irrelevant_le_map_extendCoefficients S)
+        (basicOpen_coordProd_le_preimage S b T) (chartSectionsHom b m T g) =
+      chartSectionsHom (b.baseChange S) m T
+        ((mapCoefficientsPresheaf m (algebraMap R S).toAddMonoidHom).app (op (toDual T)) g) := by
+  let gS : Finsupp.supported S S (chartExponents m T) :=
+    (mapCoefficientsPresheaf m (algebraMap R S).toAddMonoidHom).app (op (toDual T)) g
+  -- Use the supported finitely supported function underlying the target chart component.
+  change _ = chartSectionsHom (b.baseChange S) m T gS
+  rw [chartSectionsHom_eq_sum, map_sum, chartSectionsHom_eq_sum (b.baseChange S) gS]
+  have hg : gS.val = Finsupp.mapRange (algebraMap R S) (map_zero _) g.val :=
+    val_mapCoefficientsPresheaf_app m (algebraMap R S).toAddMonoidHom (op (toDual T)) g
+  rw [hg]
+  -- Express the sum over the support as a Finsupp sum to change its coefficients.
+  change _ = (Finsupp.mapRange (algebraMap R S) (map_zero _) g.val).sum _
+  rw [Finsupp.sum_mapRange_index (fun e ↦ (chartSectionHom (b.baseChange S) m T e).map_zero)]
+  exact Finset.sum_congr rfl fun e _ ↦ comap_chartSectionHom S b m T e _
+
+/-- The inclusion of the scalar-extended chart into the preimage of the original chart. -/
+private def chartExtension :
+    chartFunctor (b.baseChange S) ⟶ chartFunctor b ⋙ Opens.map (projectiveCoefficientMap S).base
+    where
+  app T := homOfLE (basicOpen_coordProd_le_preimage S b (ofDual T))
+  naturality _ _ _ := Subsingleton.elim _ _
+
+private abbrev twistingSheafCoefficientMap (m : ℤ) :
+    Proj.twistingSheaf 𝒜 m ⟶
+      (AlgebraicGeometry.Scheme.Modules.pushforward (projectiveCoefficientMap S)).obj
+        (Proj.twistingSheaf ℬ m) :=
+  Proj.twistingSheafMap (extendCoefficients S) (irrelevant_le_map_extendCoefficients S) m
+
+private def chartSectionsPullback (m : ℤ) :
+    (chartFunctor b).op ⋙ sectionsPresheaf (R := R) (M := M) m ⟶
+      (chartFunctor (b.baseChange S)).op ⋙ sectionsPresheaf (R := S) (M := S ⊗[R] M) m :=
+  Functor.whiskerLeft (chartFunctor b).op
+    ((SheafOfModules.toSheaf (Proj 𝒜).ringCatSheaf).map (twistingSheafCoefficientMap S m)).hom ≫
+  Functor.whiskerRight (NatTrans.op (chartExtension S b))
+    (sectionsPresheaf (R := S) (M := S ⊗[R] M) m)
+
+private lemma laurentToSections_mapCoefficients (m : ℤ) :
+    mapCoefficientsPresheaf m (algebraMap R S).toAddMonoidHom ≫
+        laurentToSections (b.baseChange S) m =
+      laurentToSections b m ≫ chartSectionsPullback S b m := by
+  refine NatTrans.ext (funext fun T ↦ AddCommGrpCat.ext fun g ↦ ?_)
+  let W := ofDual T.unop
+  simp only [NatTrans.comp_app, laurentToSections, chartSectionsPullback]
+  let i := (chartExtension S b).app T.unop
+  let s := chartSectionsHom b m W g
+  have hs := ConcreteCategory.congr_hom
+    (Proj.twistingSheafMap_app (n := m) (extendCoefficients S)
+      (irrelevant_le_map_extendCoefficients S) (Proj.basicOpen 𝒜 (coordProd b W))) s
+  have hc := (Proj.twistingSheaf.res_comap (extendCoefficients S)
+    (irrelevant_le_map_extendCoefficients S) Set.Subset.rfl i s).trans
+      (comap_chartSectionsHom S b m W g)
+  exact ((congrArg ((Proj.twistingSheaf ℬ m).presheaf.map i.op) hs).trans hc).symm
+
+private abbrev chartExtensionRefinement :
+    FormalCoproduct.mk _ (chartCover (b.baseChange S)) ⟶
+      FormalCoproduct.mk _ (fun i ↦ (projectiveCoefficientMap S) ⁻¹ᵁ chartCover b i) :=
+  ⟨id, fun i ↦ (chartExtension S b).app (coordCover κ i)⟩
+
+private def cechTwistingSheafPullback (m : ℤ) :
+    (cechComplexFunctor (chartCover b)).obj (sectionsPresheaf (R := R) (M := M) m) ⟶
+      (cechComplexFunctor (chartCover (b.baseChange S))).obj
+        (sectionsPresheaf (R := S) (M := S ⊗[R] M) m) :=
+  (cechComplexFunctor (chartCover b)).map
+    ((SheafOfModules.toSheaf (Proj 𝒜).ringCatSheaf).map (twistingSheafCoefficientMap S m)).hom ≫
+  (cechComplexCompIso (Opens.map (projectiveCoefficientMap (R := R) (M := M) S).base) (chartCover b)
+    (sectionsPresheaf (R := S) (M := S ⊗[R] M) m) fun _ _ ↦ inferInstance).inv ≫
+  cechComplexMap (sectionsPresheaf (R := S) (M := S ⊗[R] M) m)
+    (chartExtensionRefinement S b)
+
+private lemma cechTwistingSheafPullback_laurentToSections (m : ℤ) :
+    mapCoefficients m (algebraMap R S).toAddMonoidHom ≫
+        (cechComplexFunctor (coordCover κ)).map (laurentToSections (b.baseChange S) m) ≫
+        (cechCompIso (b.baseChange S) m).inv =
+      (cechComplexFunctor (coordCover κ)).map (laurentToSections b m) ≫
+        (cechCompIso b m).inv ≫ cechTwistingSheafPullback S b m := by
+  let G := chartFunctor b
+  let H := Opens.map (projectiveCoefficientMap (R := R) (M := M) S).base
+  let P := sectionsPresheaf (R := S) (M := S ⊗[R] M) m
+  let α := ((SheafOfModules.toSheaf (Proj 𝒜).ringCatSheaf).map
+    (twistingSheafCoefficientMap S m)).hom
+  let hH (n : ℕ) (a : Fin (n + 1) → κ) :
+      IsIso (piComparison H fun j ↦ chartCover b (a j)) := inferInstance
+  have hcomp := cechComplexCompIso_comp_hom G H (coordCover κ) P
+    (fun _ a ↦ isIso_piComparison_chartFunctor b a) hH (isIso_piComparison_charts_preimage S b)
+  have href := cechComplexMap_comp_cechComplexCompIso_hom_of_natTrans
+    (chartExtension S b) (coordCover κ) P
+    (fun _ a ↦ isIso_piComparison_chartFunctor (b.baseChange S) a)
+    (isIso_piComparison_charts_preimage S b)
+  have hnat := cechComplexFunctor_map_comp_cechComplexCompIso_hom G (coordCover κ)
+    _ (fun _ a ↦ isIso_piComparison_chartFunctor b a) α
+  have hlau := congrArg (fun f ↦ (cechComplexFunctor (coordCover κ)).map f)
+    (laurentToSections_mapCoefficients S b m)
+  simp only [chartSectionsPullback] at hlau
+  erw [Functor.map_comp, Functor.map_comp,
+    (cechComplexFunctor (coordCover κ)).map_comp (Functor.whiskerLeft G.op α)
+      (Functor.whiskerRight (NatTrans.op (chartExtension S b)) P)] at hlau
+  apply (cancel_mono (cechCompIso (b.baseChange S) m).hom).mp
+  simp only [cechTwistingSheafPullback]
+  erw [Category.assoc]
+  simp only [Category.assoc, Iso.inv_hom_id, Category.comp_id]
+  erw [Category.assoc (cechComplexCompIso H (chartCover b) P hH).inv
+    (cechComplexMap P (chartExtensionRefinement S b))]
+  erw [href, hcomp]
+  simp only [Category.assoc]
+  erw [Iso.inv_hom_id_assoc (cechComplexCompIso H (chartCover b) P hH)]
+  erw [reassoc_of% hnat]
+  erw [Iso.inv_hom_id_assoc (cechCompIso b m)]
+  rw [mapCoefficients_def]
+  exact hlau
+
+omit [Fintype κ] [DecidableEq κ] in
+private lemma isAffineHom_projectiveCoefficientMap :
+    IsAffineHom (projectiveCoefficientMap (R := R) (M := M) S) := by
+  have h : (Proj.symmetricAlgebraScalarTensorIso R S M).hom ≫
+      Proj.baseChangeProjection 𝒜 S = projectiveCoefficientMap S :=
+    Proj.symmetricAlgebraScalarTensorIso_hom_comp_baseChangeProjection R S M
+  rw [← h]
+  infer_instance
+
+omit [Fintype κ] [DecidableEq κ] in
+private lemma cohomologyPullback_twistingSheaf_eq_cech (m : ℤ) (n : ℕ)
+    (x : ((cechComplexFunctor (chartCover b)).obj
+      (sectionsPresheaf (R := R) (M := M) m)).homology n) :
+    cohomologyMap (Proj.pullbackTwistingSheafMap (extendCoefficients S)
+        (irrelevant_le_map_extendCoefficients S) m) n
+      ((projectiveCoefficientMap S).cohomologyPullback (Proj.twistingSheaf 𝒜 m) n
+        ((lerayIso b m n).hom x)) =
+    (lerayIso (b.baseChange S) m n).hom
+      (HomologicalComplex.homologyMap (cechTwistingSheafPullback S b m) n x) := by
+  let g := projectiveCoefficientMap (R := R) (M := M) S
+  let _ : IsAffineHom g := isAffineHom_projectiveCoefficientMap S
+  let U := chartCover (b.baseChange S)
+  let V := fun i ↦ g ⁻¹ᵁ chartCover b i
+  let N := Proj.twistingSheaf ℬ m
+  let F := (toSheaf (Proj ℬ)).obj N
+  let hV := g.isAffineOpen_finset_inf_preimage (isAffineOpen_inf_chartCover b)
+  let hcov := g.iSup_preimage_eq_top (iSup_chartCover b)
+  have hFU (s : Finset κ) (hs : s.Nonempty) (k : ℕ) : Subsingleton (F.H' (k + 1) (s.inf U)) :=
+    subsingleton_cohomologyOn_succ_of_isAffineOpen N (isAffineOpen_inf_chartCover _ s hs) k
+  have hFV (s : Finset κ) (hs : s.Nonempty) (k : ℕ) : Subsingleton (F.H' (k + 1) (s.inf V)) :=
+    subsingleton_cohomologyOn_succ_of_isAffineOpen N (hV s hs) k
+  have href :
+      HomologicalComplex.homologyMap
+          (cechComplexMap F.obj (chartExtensionRefinement S b)) n ≫
+        (lerayIso (b.baseChange S) m n).hom =
+      (homologyCechComplexIsoCohomology V hV hcov N n).hom := by
+    have hu := homologyCechComplexIsoCohomology_def U
+      (isAffineOpen_inf_chartCover (b.baseChange S)) (iSup_chartCover (b.baseChange S)) N hFU n
+    have hv := homologyCechComplexIsoCohomology_def V hV hcov N hFV n
+    have hr := TauCeti.Topology.homologyMap_cechComplexMap_comp_homologyCechComplexIsoH_hom
+      U (iSup_chartCover (b.baseChange S)) V hcov F hFU hFV (chartExtensionRefinement S b) n
+    exact (congrArg (fun e ↦ _ ≫ e.hom) hu).trans (hr.trans (congrArg Iso.hom hv).symm)
+  have h := g.cohomologyMap_cohomologyPullback_homologyCechComplexIsoCohomology_hom
+    (chartCover b) (isAffineOpen_inf_chartCover b) (iSup_chartCover b)
+    (twistingSheafCoefficientMap S m) n x
+  let e := (pullbackPushforwardAdjunction g).homEquiv (Proj.twistingSheaf 𝒜 m) N
+  have he : e.symm (twistingSheafCoefficientMap S m) =
+      Proj.pullbackTwistingSheafMap (extendCoefficients S)
+        (irrelevant_le_map_extendCoefficients S) m := by
+    apply e.injective
+    refine (e.apply_symm_apply _).trans ?_
+    exact (((pullbackPushforwardAdjunction g).homEquiv_unit _ _ _).trans
+      (Proj.unit_app_comp_pushforward_map_pullbackTwistingSheafMap (extendCoefficients S)
+        (irrelevant_le_map_extendCoefficients S) m)).symm
+  erw [he] at h
+  let α := (cechComplexFunctor (chartCover b)).map
+    ((toSheaf (Proj 𝒜)).map (twistingSheafCoefficientMap S m)).hom
+  let β := (cechComplexCompIso (Opens.map g.base) (chartCover b) F.obj
+    fun _ _ ↦ inferInstance).inv
+  let ρ := cechComplexMap F.obj (chartExtensionRefinement S b)
+  have hchain : cechTwistingSheafPullback S b m = (α ≫ β) ≫ ρ :=
+    (Category.assoc α β ρ).symm
+  have hhom := (congrArg (fun f ↦ HomologicalComplex.homologyMap f n) hchain).trans
+    (HomologicalComplex.homologyMap_comp (α ≫ β) ρ n)
+  refine h.trans ?_
+  have hpoint := ConcreteCategory.congr_hom href (HomologicalComplex.homologyMap (α ≫ β) n x)
+  have hpoint' := ConcreteCategory.congr_hom hhom x
+  erw [AddCommGrpCat.comp_apply] at hpoint hpoint'
+  exact hpoint.symm.trans (congrArg (fun y ↦ (lerayIso (b.baseChange S) m n).hom y) hpoint'.symm)
+
+private lemma cohomologyIsoHomologyLaurentCech_inv_eq (m : ℤ) (n : ℕ) :
+    (cohomologyIsoHomologyLaurentCech b m n).inv =
+      HomologicalComplex.homologyMap
+        ((cechComplexFunctor (coordCover κ)).map (laurentToSections b m) ≫
+          (cechCompIso b m).inv) n ≫ (lerayIso b m n).hom := by
+  have := isIso_cechComplexFunctor_map_laurentToSections b m
+  simp only [cohomologyIsoHomologyLaurentCech, Iso.trans_inv, Iso.symm_inv,
+    HomologicalComplex.homologyMapIso_inv, HomologicalComplex.homologyMapIso_hom, asIso_hom,
+    HomologicalComplex.homologyMap_comp, Category.assoc]
+
+private lemma cohomologyPullback_twistingSheaf_eq_laurent (m : ℤ) (n : ℕ)
+    (x : (complex (κ := κ) (R := R) m).homology n) :
+    cohomologyMap (Proj.pullbackTwistingSheafMap (extendCoefficients S)
+        (irrelevant_le_map_extendCoefficients S) m) n
+      ((projectiveCoefficientMap S).cohomologyPullback (Proj.twistingSheaf 𝒜 m) n
+        ((cohomologyIsoHomologyLaurentCech b m n).inv x)) =
+      (cohomologyIsoHomologyLaurentCech (b.baseChange S) m n).inv
+        (HomologicalComplex.homologyMap
+          (mapCoefficients m (algebraMap R S).toAddMonoidHom) n x) := by
+  let sourceMap := (cechComplexFunctor (coordCover κ)).map (laurentToSections b m) ≫
+    (cechCompIso b m).inv
+  let targetMap := (cechComplexFunctor (coordCover κ)).map (laurentToSections (b.baseChange S) m) ≫
+    (cechCompIso (b.baseChange S) m).inv
+  let γ := cechTwistingSheafPullback S b m
+  let μ := mapCoefficients m (κ := κ) (algebraMap R S).toAddMonoidHom
+  have hC : sourceMap ≫ γ = μ ≫ targetMap :=
+    (Category.assoc _ _ _).trans (cechTwistingSheafPullback_laurentToSections S b m).symm
+  have hH := congrArg (fun f ↦ HomologicalComplex.homologyMap f n) hC
+  erw [HomologicalComplex.homologyMap_comp sourceMap γ n,
+    HomologicalComplex.homologyMap_comp μ targetMap n] at hH
+  have hh := ConcreteCategory.congr_hom hH x
+  erw [AddCommGrpCat.comp_apply (HomologicalComplex.homologyMap sourceMap n)
+      (HomologicalComplex.homologyMap γ n),
+    AddCommGrpCat.comp_apply (HomologicalComplex.homologyMap μ n)
+      (HomologicalComplex.homologyMap targetMap n)] at hh
+  have hR := ConcreteCategory.congr_hom (cohomologyIsoHomologyLaurentCech_inv_eq b m n) x
+  have hS := ConcreteCategory.congr_hom
+    (cohomologyIsoHomologyLaurentCech_inv_eq (b.baseChange S) m n)
+    (HomologicalComplex.homologyMap μ n x)
+  erw [AddCommGrpCat.comp_apply (HomologicalComplex.homologyMap sourceMap n)
+    (lerayIso b m n).hom] at hR
+  erw [AddCommGrpCat.comp_apply (HomologicalComplex.homologyMap targetMap n)
+    (lerayIso (b.baseChange S) m n).hom] at hS
+  refine (congrArg (fun z : Cohomology (Proj.twistingSheaf 𝒜 m) n ↦
+    cohomologyMap (Proj.pullbackTwistingSheafMap (extendCoefficients S)
+      (irrelevant_le_map_extendCoefficients S) m) n
+      ((projectiveCoefficientMap S).cohomologyPullback (Proj.twistingSheaf 𝒜 m) n z)) hR).trans ?_
+  exact (cohomologyPullback_twistingSheaf_eq_cech S b m n
+    (HomologicalComplex.homologyMap sourceMap n x)).trans
+      ((congrArg (lerayIso (b.baseChange S) m n).hom hh).trans hS.symm)
+
+private lemma cohomologyTopLinearEquivAux_pullback (m : ℤ) {n : ℕ} (e : κ ≃ Fin (n + 2))
+    (x : Cohomology (Proj.twistingSheaf 𝒜 m) (n + 1)) :
+    cohomologyTopLinearEquivAux (b.baseChange S) m e
+      (cohomologyMap (Proj.pullbackTwistingSheafMap (extendCoefficients S)
+          (irrelevant_le_map_extendCoefficients S) m) (n + 1)
+        ((projectiveCoefficientMap S).cohomologyPullback (Proj.twistingSheaf 𝒜 m) (n + 1) x)) =
+    Finsupp.mapRange (algebraMap R S) (map_zero _) (cohomologyTopLinearEquivAux b m e x) := by
+  let eR := cohomologyIsoHomologyLaurentCech b m (n + 1)
+  let eS := cohomologyIsoHomologyLaurentCech (b.baseChange S) m (n + 1)
+  let y := eR.hom x
+  have hx : eR.inv y = x := by
+    have h := ConcreteCategory.congr_hom eR.hom_inv_id x
+    erw [AddCommGrpCat.comp_apply eR.hom eR.inv] at h
+    exact h
+  have h := cohomologyPullback_twistingSheaf_eq_laurent S b m (n + 1) y
+  erw [hx] at h
+  let z := HomologicalComplex.homologyMap
+    (mapCoefficients m (algebraMap R S).toAddMonoidHom) (n + 1) y
+  have hz : eS.hom (eS.inv z) = z := by
+    have h := ConcreteCategory.congr_hom eS.inv_hom_id z
+    erw [AddCommGrpCat.comp_apply eS.inv eS.hom] at h
+    exact h
+  have hp := (congrArg eS.hom h).trans hz
+  exact (congrArg (topHomologyIso m e).hom hp).trans
+    (topHomologyIso_hom_mapCoefficients m e (algebraMap R S).toAddMonoidHom y)
+
+private lemma isPullback_projectiveCoefficientMap :
+    IsPullback (projectiveCoefficientMap (R := R) (M := M) S)
+      (Proj ℬ ↘ Spec (.of S)) (Proj 𝒜 ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R S))) := by
+  rw [over_eq_projToSpec, over_eq_projToSpec]
+  simpa only [Proj.symmetricAlgebraScalarTensorIso_hom_comp_baseChangeProjection R S M]
+    using Proj.isPullback_symmetricAlgebra_baseChange R S M
+
+omit [Fintype κ] [DecidableEq κ] in
+include b in
+private lemma bijective_cohomologyBaseChange_top_aux (m : ℤ) {n : ℕ} (e : κ ≃ Fin (n + 2)) :
+    Function.Bijective (AlgebraicGeometry.cohomologyBaseChange
+      (isPullback_projectiveCoefficientMap (R := R) (M := M) S) (Proj.twistingSheaf 𝒜 m)
+      (n + 1)) := by
+  classical
+  let _ : Fintype κ := Fintype.ofEquiv (Fin (n + 2)) e.symm
+  let T : Type u := negativeExponents κ m
+  let eR := cohomologyTopLinearEquivAux b m e
+  let eS := cohomologyTopLinearEquivAux (b.baseChange S) m e
+  let bR := (Finsupp.basisSingleOne (ι := T) (R := R)).map eR.symm
+  let bS := (Finsupp.basisSingleOne (ι := T) (R := S)).map eS.symm
+  let d := (bR.baseChange S).repr.trans bS.repr.symm
+  let φ := Proj.pullbackTwistingSheafMap (extendCoefficients (R := R) (M := M) S)
+    (irrelevant_le_map_extendCoefficients S) m
+  let pull := AlgebraicGeometry.cohomologyBaseChange
+    (isPullback_projectiveCoefficientMap (R := R) (M := M) S) (Proj.twistingSheaf 𝒜 m) (n + 1)
+  let twist := cohomologyMapBaseLinear S (Proj ℬ) φ (n + 1)
+  have heq : twist.comp pull = d.toLinearMap := by
+    apply (bR.baseChange S).ext
+    intro i
+    apply eS.injective
+    -- Evaluate the composite linear map and the comparison on the extended basis vector.
+    change eS (twist (pull ((bR.baseChange S) i))) = eS (d ((bR.baseChange S) i))
+    have hleft : eS (twist (pull ((bR.baseChange S) i))) = Finsupp.single i 1 := by
+      dsimp only [twist, pull]
+      rw [Module.Basis.baseChange_apply, AlgebraicGeometry.cohomologyBaseChange_tmul, one_smul,
+        cohomologyMapBaseLinear_apply, cohomologyFunctor_map]
+      erw [cohomologyTopLinearEquivAux_pullback S b m e]
+      simp [bR, eR, Module.Basis.map_apply, Finsupp.coe_basisSingleOne, Finsupp.mapRange_single]
+    have hright : eS (d ((bR.baseChange S) i)) = Finsupp.single i 1 := by
+      -- Expose the intermediate basis coefficients of the comparison equivalence.
+      change eS (bS.repr.symm ((bR.baseChange S).repr ((bR.baseChange S) i))) = _
+      rw [(bR.baseChange S).repr_self, bS.repr_symm_single]
+      simp [bS, Module.Basis.map_apply, Finsupp.coe_basisSingleOne]
+    exact hleft.trans hright.symm
+  have hc : Function.Bijective (twist.comp pull) := heq.symm ▸ d.bijective
+  have ht : Function.Injective twist := by
+    let eφ := asIso φ
+    have h := ((cohomologyFunctor (Proj ℬ) (n + 1)).mapIso eφ).addCommGroupIsoToAddEquiv.injective
+    intro x y hxy
+    exact h ((cohomologyMapBaseLinear_apply S (Proj ℬ) φ (n + 1) x).symm.trans
+      (hxy.trans (cohomologyMapBaseLinear_apply S (Proj ℬ) φ (n + 1) y)))
+  refine ⟨fun x y h ↦ hc.injective (congrArg twist h), fun y ↦ ?_⟩
+  obtain ⟨x, hx⟩ := hc.surjective (twist y)
+  exact ⟨x, ht hx⟩
+
+omit [Fintype κ] [DecidableEq κ] in
+include b in
+private lemma bijective_cohomologyBaseChange_top_of_eq {g : Proj ℬ ⟶ Proj 𝒜}
+    (hg : g = projectiveCoefficientMap S)
+    (H : IsPullback g (Proj ℬ ↘ Spec (.of S)) (Proj 𝒜 ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R S)))) (m : ℤ) {n : ℕ} (e : κ ≃ Fin (n + 2)) :
+    Function.Bijective (AlgebraicGeometry.cohomologyBaseChange H (Proj.twistingSheaf 𝒜 m)
+      (n + 1)) := by
+  subst g
+  exact bijective_cohomologyBaseChange_top_aux S b m e
+
+/-- The canonical cohomology base-change map on the top cohomology of a projective twist is
+bijective along every coefficient extension. In the Laurent description it extends the free
+module on the monomials whose exponents are all negative. -/
+theorem _root_.Module.Basis.bijective_cohomologyBaseChange_twistingSheaf_top
+    {ι : Type*} [Fintype ι] (b₀ : Module.Basis ι R M) {n : ℕ}
+    (hcard : Fintype.card ι = n + 2) (m : ℤ)
+    (H : IsPullback
+      ((Proj.symmetricAlgebraScalarTensorIso R S M).hom ≫ Proj.baseChangeProjection 𝒜 S)
+      (Proj ℬ ↘ Spec (.of S)) (Proj 𝒜 ↘ Spec (.of R))
+      (Spec.map (CommRingCat.ofHom (algebraMap R S)))) :
+    Function.Bijective (AlgebraicGeometry.cohomologyBaseChange H (Proj.twistingSheaf 𝒜 m)
+      (n + 1)) := by
+  let i : ι ≃ ULift.{u} (Fin (n + 2)) :=
+    (Fintype.equivFinOfCardEq hcard).trans Equiv.ulift.symm
+  exact bijective_cohomologyBaseChange_top_of_eq S (b₀.reindex i)
+    (Proj.symmetricAlgebraScalarTensorIso_hom_comp_baseChangeProjection R S M) H m Equiv.ulift
+
+end ScalarExtension
 
 /-! ### Main results -/
 
