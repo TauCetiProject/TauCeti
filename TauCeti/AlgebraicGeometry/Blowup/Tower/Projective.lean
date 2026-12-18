@@ -36,8 +36,7 @@ theorem isProjectiveOver (R : Type u) [CommRing R] [IsLocallyNoetherian X]
     (motive := fun {_} {Y} _ [_] [_] ↦ Y.IsProjectiveOver R) T ?_ ?_
   · infer_instance
   · intro _ _ T I _ _
-    dsimp only
-    intro hI ih
+    intro _ _ hI ih
     have := T.isLocallyNoetherian
     exact I.isProjectiveOver_blowup R
 
