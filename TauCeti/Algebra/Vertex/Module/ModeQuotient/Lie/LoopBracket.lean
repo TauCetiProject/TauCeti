@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Vertex.Module.ModeQuotient.Basic
 import Mathlib.RingTheory.Binomial
-import TauCeti.RingTheory.Binomial
 import TauCeti.Algebra.BigOperators.Finprod
 
 /-!
