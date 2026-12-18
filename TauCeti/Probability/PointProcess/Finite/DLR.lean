@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.MetricSpace.Thickening
-public import TauCeti.Probability.PointProcess.Finite.Gibbs
+public import TauCeti.Probability.PointProcess.Finite.Gibbs.Basic
 
 /-!
 # The DLR weight of a Gibbs point process and its locality at finite range
