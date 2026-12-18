@@ -14,6 +14,7 @@ import Mathlib.Topology.Algebra.Group.Subgroup
 import Mathlib.Topology.Algebra.Group.Units
 import Mathlib.Algebra.Order.Archimedean.Basic
 import TauCeti.Analysis.Normed.Ring.Ultra
+import TauCeti.Topology.MetricSpace.Annulus
 
 /-!
 # A fundamental annulus for the quotient by powers of a contracting unit
@@ -191,15 +192,10 @@ theorem isCompact_closure_zpowers_iff_norm_eq_one [ProperSpace K] (u : Kˣ) :
     · obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt C hgt
       exact (hb n).not_gt (by simpa using hn)
   · intro hu
-    -- The units of norm one form a compact set: their values form the unit sphere of `K`.
+    -- The units of norm one form a compact set, the annulus `1 ≤ ‖x‖ ≤ 1`.
     have hS : IsCompact {x : Kˣ | ‖(x : K)‖ = 1} := by
-      rw [Units.isEmbedding_val₀.isCompact_iff]
-      convert isCompact_sphere (0 : K) 1 using 1
-      ext x
-      refine ⟨?_, fun hx ↦ ⟨Units.mk0 x (norm_ne_zero_iff.mp ?_), by simpa using hx, rfl⟩⟩
-      · rintro ⟨y, hy, rfl⟩
-        simpa using hy
-      · simp_all
+      simpa only [← Set.mem_Icc, Set.Icc_self, Set.mem_singleton_iff] using
+        isCompact_setOf_le_norm_val_le (K := K) one_pos 1
     refine hS.closure_of_subset ?_
     rintro _ ⟨n, rfl⟩
     simp [Units.val_zpow_eq_zpow_val, norm_zpow, hu]

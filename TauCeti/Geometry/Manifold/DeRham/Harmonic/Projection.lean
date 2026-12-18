@@ -56,6 +56,8 @@ of the Hodge theorem in these degrees, is proved through the Poisson equation `�
 * `TauCeti.toL2Form_sub_harmonicProjection_mem_sup`,
   `TauCeti.toL2Form_sub_harmonicProjection_mem_topologicalClosure_range_mextDerivₗ`: the
   remainder `φ - H φ` is a limit of exact plus coexact forms, of exact forms if `φ` is closed.
+* `TauCeti.toL2Form_mem_orthogonal_ker_weakCodifferential_of_mem_exactForms`: in every degree, the
+  `L²` class of an exact form is orthogonal to the weakly coclosed forms.
 
 ## References
 
@@ -370,5 +372,16 @@ theorem toL2Form_sub_harmonicProjection_mem_topologicalClosure_range_mextDeriv�
     L2Form.toL2Form_mem_ker_weakExtDeriv_iff o (l := l)]
   ext1
   simpa [compactlySupportedForms.coe_mextDerivₗ] using hφ
+
+/-- **The `L²` class of an exact form is orthogonal to the weakly coclosed forms.** -/
+theorem toL2Form_mem_orthogonal_ker_weakCodifferential_of_mem_exactForms
+    {φ : SmoothForm 𝓘(ℝ, CoordinateSpace n) M ℝ (k + 1)}
+    (hφ : φ ∈ exactForms 𝓘(ℝ, CoordinateSpace n) M (k + 1)) :
+    toL2Form 𝓘(ℝ, CoordinateSpace n) M (k + 1)
+        (ofCompactSpace 𝓘(ℝ, CoordinateSpace n) M (k + 1) φ) ∈
+      (L2Form.weakCodifferential 𝓘(ℝ, CoordinateSpace n) M k).kerᗮ := by
+  obtain ⟨α, rfl⟩ := (exactForms_succ _ k).le hφ
+  rw [← compactlySupportedForms.mextDerivₗ_ofCompactSpace]
+  exact L2Form.toL2Form_mextDerivₗ_mem_orthogonal_ker_weakCodifferential _
 
 end TauCeti

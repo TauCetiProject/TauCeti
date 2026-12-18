@@ -72,7 +72,7 @@ private theorem diagonalTorusCoordinateMap_eq_weightTorusCoordinateMap :
             (Pi.basisFun ℤ (ULift.{u} (Fin N)) (ULift.up i)) =
           Finsupp.single (ULift.up i) 1 := by
       ext k
-      simp [Pi.basisFun_apply, Finsupp.single_apply, eq_comm]
+      simp [Pi.basisFun_apply, Finsupp.single_apply]
     rw [hweight]
   · simp [hij]
 

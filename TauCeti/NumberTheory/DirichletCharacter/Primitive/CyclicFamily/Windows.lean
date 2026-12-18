@@ -47,8 +47,8 @@ theorem zeroFreeRightOf_of_hasWindows_cyclicFamily_riesz
   refine ⟨v, L, Finsupp.le_def.mpr ?_, ?_, hL, ?_⟩
   · intro κ
     by_cases hk : κ ∈ ψ.cyclicFamily
-    · simpa only [v, Finsupp.zero_apply, Finsupp.indicator_of_mem hk] using (hw κ hk).le
-    · simp only [v, Finsupp.zero_apply, Finsupp.indicator_of_notMem hk, le_refl]
+    · simpa only [v, zero_apply, Finsupp.indicator_of_mem hk] using (hw κ hk).le
+    · simp only [v, zero_apply, Finsupp.indicator_of_notMem hk, le_refl]
   · simpa only [v, Finsupp.mem_support_iff, Finsupp.indicator_of_mem hχ] using (hw χ hχ).ne'
   · refine h.mono fun y hy ↦ ?_
     dsimp only [Set.mem_ofPred_eq, v]

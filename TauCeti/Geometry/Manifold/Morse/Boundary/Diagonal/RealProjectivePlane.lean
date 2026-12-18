@@ -839,7 +839,8 @@ theorem morseCohomologyCupProduct_shearDiffeomorph_eq_signedMorseCohomologyCoeff
   let e := (HomologicalComplex.homologyMapIso
     (h₀.signedMorseCochainComplexIsoMorseCochainComplex 𝔬 hf₀) 2).toLinearEquiv
   have hρ :=
-    bijective_signedMorseCohomologyCoeffMap_two_projectiveMomentFunction_real hX hXε hf₀ 𝔬
+    bijective_signedMorseCohomologyCoeffMap_two_projectiveMomentFunction_real hX
+      (fun b _ ↦ hXε (Pi.mulSingle b (-1))) hf₀ 𝔬
   have hbij : Function.Bijective fun τ ↦
       e (h₀.signedMorseCohomologyCoeffMap 𝔬 hf₀ (Int.castRingHom (ZMod 2)) 2 τ) :=
     e.bijective.comp hρ
@@ -852,8 +853,8 @@ theorem morseCohomologyCupProduct_shearDiffeomorph_eq_signedMorseCohomologyCoeff
     exact (congrArg e (map_zero _)).trans (map_zero e)
   -- `H²(f, X; ℤ) = ℤ/2` has a single nonzero class.
   obtain ⟨g⟩ :=
-    nonempty_linearEquiv_homology_two_signedMorseCochainComplex_projectiveMomentFunction_real hX hXε
-      hf₀ 𝔬
+    nonempty_linearEquiv_homology_two_signedMorseCochainComplex_projectiveMomentFunction_real hX
+      (fun b _ ↦ hXε (Pi.mulSingle b (-1))) hf₀ 𝔬
   have hone (t : ZMod 2) (ht : t ≠ 0) : t = 1 := by
     revert t
     decide
@@ -892,7 +893,8 @@ theorem morseCohomologyCupProduct_shearDiffeomorph_eq_signedMorseBockstein
           (h₀.signedMorseBockstein 𝔬 hf₀ 2 1 2 rfl x₀)) :=
   morseCohomologyCupProduct_shearDiffeomorph_eq_signedMorseCohomologyCoeffMap hw hXε h h₀ h₁ h₂ hf₀
     hf₁ hf₂ 𝔬 hx hy fun h0 ↦ hx₀
-      ((bijective_signedMorseBockstein_one_projectiveMomentFunction_real hX hXε hf₀ 𝔬).1
+      ((bijective_signedMorseBockstein_one_projectiveMomentFunction_real hX
+        (fun b _ ↦ hXε (Pi.mulSingle b (-1))) hf₀ 𝔬).1
         (h0.trans (map_zero _).symm))
 
 end IsMorseSmaleTriple

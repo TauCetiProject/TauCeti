@@ -140,7 +140,7 @@ variable (len : E → ℕ)
 /-- The edge form `(c, d) ↦ ∑ₑ len e · c e · d e` on integral chains, with arbitrary lengths
 `len : E → ℕ`; it is positive definite when every length is positive. -/
 noncomputable def edgeForm : LinearMap.BilinForm ℤ (E →₀ ℤ) :=
-  Finsupp.linearCombination ℤ fun e => (len e : ℤ) • Finsupp.lapply e
+  Finsupp.linearCombination ℤ fun e => (len e : ℤ) • FunLike.evalLinearMap ℤ (E →₀ ℤ) e
 
 @[simp] theorem edgeForm_single_left (e : E) (r : ℤ) (d : E →₀ ℤ) :
     edgeForm len (Finsupp.single e r) d = len e * r * d e := by
@@ -160,7 +160,7 @@ theorem edgeForm_apply (c d : E →₀ ℤ) :
   induction c using Finsupp.induction_linear with
   | zero => simp
   | add c c' hc hc' =>
-    rw [map_add, LinearMap.add_apply, hc, hc', Finsupp.add_apply]
+    rw [map_add, LinearMap.add_apply, hc, hc', add_apply]
     ring
   | single e' s =>
     by_cases h : e' = e

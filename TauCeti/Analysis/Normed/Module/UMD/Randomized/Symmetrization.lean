@@ -85,7 +85,7 @@ theorem randomBound_iff_with_initial_value (hp : 1 ≤ p) (hp_top : p ≠ ∞) :
   intro h
   apply (randomBound_iff upper p C).mpr
   intro N ν _ G n d hd
-  obtain ⟨g, hg, hg0, hgL, -, hgd⟩ := hd.exists_martingaleOnCover hp
+  obtain ⟨g, hg, hg0, hgL, -, hgd, hgsum⟩ := hd.exists_martingaleOnCover hp
   have hgm : Martingale g G ν :=
     (martingaleOnCover_iff (fun j => (hgL j).integrable hp)).mp hg
   have ht := h N ν G g hgm n
@@ -93,17 +93,9 @@ theorem randomBound_iff_with_initial_value (hp : 1 ≤ p) (hp_top : p ≠ ∞) :
       Fin.cons 0 (fun i : Fin n => g (i + 1) - g i) := by
     funext i ω
     refine Fin.cases ?_ (fun j => ?_) i <;> simp [hg0]
-  have hsum : (fun ω => ∑ i : Fin n, (g (i + 1) - g i) ω) = g n := by
-    rw [← Finset.sum_fn, Fin.sum_univ_eq_sum_range (fun i => g (i + 1) - g i),
-      Finset.sum_range_sub, hg0, sub_zero]
-  have hplain : eLpNorm (g n) p ν = eLpNorm (fun ω => ∑ i, d i ω) p ν := by
-    rw [← hsum]
-    apply eLpNorm_congr_ae
-    simpa only [Finset.sum_fn] using
-      (eventuallyEq_sum (s := Finset.univ) fun i _ => hgd i)
   dsimp only at ht
   rw [hdiff, rademacherELpNorm_fin_cons_zero,
-    rademacherELpNorm_congr_ae _ _ _ hgd, hplain] at ht
+    rademacherELpNorm_congr_ae _ _ _ hgd, eLpNorm_congr_ae hgsum] at ht
   cases upper <;> exact ht
 
 end TauCeti.UMD
