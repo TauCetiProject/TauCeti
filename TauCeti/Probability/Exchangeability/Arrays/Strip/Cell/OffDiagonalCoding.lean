@@ -8,7 +8,7 @@ module
 public import TauCeti.Probability.Exchangeability.Arrays.Strip.Cell.JointPair
 public import Mathlib.Probability.Independence.Conditional
 import TauCeti.MeasureTheory.Constructions.ProdProjective
-import TauCeti.MeasureTheory.Measure.MapIte
+import TauCeti.MeasureTheory.Measure.Map.Ite
 import TauCeti.MeasureTheory.MeasurableSpace.Restrict
 import TauCeti.Probability.Exchangeability.Arrays.Block.Independence
 import TauCeti.Probability.Independence.Conditional

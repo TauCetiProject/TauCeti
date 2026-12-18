@@ -110,6 +110,12 @@ lemma rightAnodyneExtensions_ι₁ (Z : SSet.{u}) :
   simpa only [cylinderEnd_one] using
     hasLiftingProperty_cylinderEnd Z 1 p
 
+/-- A right fibration lifts homotopies with prescribed final endpoint. -/
+instance RightFibration.hasLiftingProperty_ι₁ {X Y K : SSet.{u}}
+    (p : X ⟶ Y) [RightFibration p] :
+    HasLiftingProperty (ι₁ : K ⟶ K ⊗ Δ[1]) p :=
+  (rightAnodyneExtensions_ι₁ K).hasLiftingProperty p
+
 /-- The end `Z ⊗ {0}` of the cylinder `Z ⊗ Δ[1]` is an anodyne extension. -/
 lemma anodyneExtensions_ι₀ (Z : SSet.{u}) : anodyneExtensions (ι₀ : Z ⟶ Z ⊗ Δ[1]) :=
   leftAnodyneExtensions_le_anodyneExtensions _ (leftAnodyneExtensions_ι₀ Z)
