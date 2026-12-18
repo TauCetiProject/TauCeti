@@ -1,7 +1,7 @@
 /-
 Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
 Released under Apache 2.0 license as described in the file LICENSE.
-Authors: The Tau Ceti contributors
+Authors: The Tau Ceti contributors, Axel Delaval, Zhiyuan Zhang, Leheng Chen
 -/
 module
 
@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Calculus.Deriv.Basic
 public import Mathlib.Analysis.Calculus.FDeriv.Bilinear
 public import TauCeti.Analysis.Normed.Operator.Bilinear
 import Mathlib.Analysis.Calculus.Deriv.Mul
+import TauCeti.Analysis.Calculus.FDeriv.ContinuousLinearMap
 import TauCeti.Analysis.Calculus.SecondDerivative
 
 /-!
@@ -47,6 +48,12 @@ pairing `s ↦ B (u s) (v s)` which is constant has vanishing derivative `B u' v
   continuous bilinear map `B` along a continuous linear map `L` depends smoothly on `(B, L)`.
 * `ContDiffOn.clm_bilinearComp`: the pullback `B x (L₁ x ·) (L₂ x ·)` of a smooth family of
   bilinear maps along smooth families of linear maps is smooth.
+* `DifferentiableAt.clm_bilinearComp`: a bilinear pullback of differentiable families is
+  differentiable at the point.
+* `DifferentiableAt.fderiv_apply_of_bilinear_pullback`: differentiating the pullback of a varying
+  bilinear form by the derivative of a map produces two Hessian terms.
+* `ContinuousLinearMap.continuous_bilinearComp`: `B.bilinearComp L₁ L₂` is jointly continuous in
+  `(B, L₁, L₂)`, and its family form `ContinuousAt.clm_bilinearComp`.
 * `ContinuousLinearMap.iteratedFDeriv_pullbackBilinL_comp`: the iterated derivatives of a family
   of bilinear maps, read along `u` and pulled back along `u`, are those of the family, taken in
   the directions of the images under `u` and pulled back along `u`.
@@ -56,9 +63,16 @@ pairing `s ↦ B (u s) (v s)` which is constant has vanishing derivative `B u' v
   continuous at `p`, on a vector `x` is differentiable at `(0, p)`, with no differentiability in
   `q`. For instance, the tube `(u, t) ↦ γ t + A t u` around a curve `γ`, built from a merely
   continuous frame `A t` of normal vectors, is differentiable along the curve.
+
+## References
+
+* [LeanEval submissions](https://github.com/frenzymath/lean-eval-submissions)
+* [Poincaré conjecture formalization](https://github.com/frenzymath/PoincareConjecture)
 -/
 
 public section
+
+open scoped Topology
 
 namespace TauCeti
 
@@ -195,6 +209,73 @@ theorem _root_.ContDiffOn.clm_bilinearComp {P E₁ E₂ F₁ F₂ : Type*} [Norm
   -- Both sides pull `B x` back along `L₁ x` in the first slot and `L₂ x` in the second.
   ext u v
   rfl
+
+/-- Pulling back a varying continuous bilinear map along two varying continuous linear maps
+preserves differentiability at a point. -/
+theorem _root_.DifferentiableAt.clm_bilinearComp {P E₁ E₂ F₁ F₂ : Type*}
+    [NormedAddCommGroup P] [NormedSpace 𝕜 P] [NormedAddCommGroup E₁] [NormedSpace 𝕜 E₁]
+    [NormedAddCommGroup E₂] [NormedSpace 𝕜 E₂] [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁]
+    [NormedAddCommGroup F₂] [NormedSpace 𝕜 F₂] {B : P → F₁ →L[𝕜] F₂ →L[𝕜] G}
+    {L₁ : P → E₁ →L[𝕜] F₁} {L₂ : P → E₂ →L[𝕜] F₂} {x : P}
+    (hB : DifferentiableAt 𝕜 B x) (hL₁ : DifferentiableAt 𝕜 L₁ x)
+    (hL₂ : DifferentiableAt 𝕜 L₂ x) :
+    DifferentiableAt 𝕜 (fun y ↦ (B y).bilinearComp (L₁ y) (L₂ y)) x := by
+  have h₂ := ((ContinuousLinearMap.compL 𝕜 E₂ F₂ G).flip.differentiableAt).comp x hL₂
+  refine (h₂.clm_comp (hB.clm_comp hL₁)).congr_of_eventuallyEq (Filter.Eventually.of_forall ?_)
+  intro y
+  ext u v
+  -- Both sides evaluate `B y` at `L₁ y u` and `L₂ y v`.
+  rfl
+
+/-- The derivative of a bilinear pullback by `fderiv 𝕜 f` includes the derivatives of the
+bilinear form and of each of its two vector arguments. -/
+theorem _root_.DifferentiableAt.fderiv_apply_of_bilinear_pullback
+    {B : E → E →L[𝕜] E →L[𝕜] G} {C : F → F →L[𝕜] F →L[𝕜] G}
+    {f : E → F} {x : E} (hC : DifferentiableAt 𝕜 C (f x))
+    (hf : DifferentiableAt 𝕜 f x) (hD : DifferentiableAt 𝕜 (fderiv 𝕜 f) x)
+    (hpull : ∀ᶠ y in 𝓝 x, ∀ u v, B y u v = C (f y) (fderiv 𝕜 f y u) (fderiv 𝕜 f y v))
+    (a u v : E) :
+    fderiv 𝕜 B x a u v =
+      fderiv 𝕜 C (f x) (fderiv 𝕜 f x a) (fderiv 𝕜 f x u) (fderiv 𝕜 f x v) +
+        C (f x) (fderiv 𝕜 (fderiv 𝕜 f) x a u) (fderiv 𝕜 f x v) +
+        C (f x) (fderiv 𝕜 f x u) (fderiv 𝕜 (fderiv 𝕜 f) x a v) := by
+  have hB : DifferentiableAt 𝕜 B x :=
+    ((hC.comp x hf).clm_bilinearComp hD hD).congr_of_eventuallyEq <|
+      hpull.mono fun y hy ↦ by
+        ext u v
+        exact hy u v
+  have heq : (fun y ↦ B y u v) =ᶠ[𝓝 x]
+      fun y ↦ C (f y) (fderiv 𝕜 f y u) (fderiv 𝕜 f y v) :=
+    hpull.mono fun y hy ↦ hy u v
+  have hv (w : E) : DifferentiableAt 𝕜 (fun y ↦ fderiv 𝕜 f y w) x :=
+    (hD.hasFDerivAt.clm_apply (hasFDerivAt_const w x)).differentiableAt
+  rw [← fderiv_clm_apply_const_apply₂ hB u v a, heq.fderiv_eq]
+  have hprod := fderiv_bilin_apply (hC.comp x hf) (hv u) (hv v) a
+  rw [fderiv_comp x hC hf] at hprod
+  simpa only [Function.comp_apply, ContinuousLinearMap.comp_apply,
+    fderiv_clm_apply_const_apply hD] using hprod
+
+/-- The pullback `(v, w) ↦ B (L₁ v) (L₂ w)` of a continuous bilinear map `B` along two continuous
+linear maps `L₁`, `L₂` is jointly continuous in `(B, L₁, L₂)`. -/
+theorem _root_.ContinuousLinearMap.continuous_bilinearComp {E₁ E₂ F₁ F₂ : Type*}
+    [NormedAddCommGroup E₁] [NormedSpace 𝕜 E₁] [NormedAddCommGroup E₂] [NormedSpace 𝕜 E₂]
+    [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁] [NormedAddCommGroup F₂] [NormedSpace 𝕜 F₂] :
+    Continuous fun p : (F₁ →L[𝕜] F₂ →L[𝕜] G) × (E₁ →L[𝕜] F₁) × (E₂ →L[𝕜] F₂) ↦
+      p.1.bilinearComp p.2.1 p.2.2 :=
+  (contDiffOn_univ.1 (contDiffOn_fst.clm_bilinearComp (n := 0)
+    (contDiff_fst.comp contDiff_snd).contDiffOn
+    (contDiff_snd.comp contDiff_snd).contDiffOn)).continuous
+
+/-- The pullback `(v, w) ↦ B x (L₁ x v) (L₂ x w)` of a family of continuous bilinear maps along two
+families of continuous linear maps, all continuous at `x₀`, is continuous at `x₀`. -/
+theorem _root_.ContinuousAt.clm_bilinearComp {X E₁ E₂ F₁ F₂ : Type*} [TopologicalSpace X]
+    [NormedAddCommGroup E₁] [NormedSpace 𝕜 E₁] [NormedAddCommGroup E₂] [NormedSpace 𝕜 E₂]
+    [NormedAddCommGroup F₁] [NormedSpace 𝕜 F₁] [NormedAddCommGroup F₂] [NormedSpace 𝕜 F₂]
+    {B : X → F₁ →L[𝕜] F₂ →L[𝕜] G} {L₁ : X → E₁ →L[𝕜] F₁} {L₂ : X → E₂ →L[𝕜] F₂} {x₀ : X}
+    (hB : ContinuousAt B x₀) (hL₁ : ContinuousAt L₁ x₀) (hL₂ : ContinuousAt L₂ x₀) :
+    ContinuousAt (fun x ↦ (B x).bilinearComp (L₁ x) (L₂ x)) x₀ :=
+  ContinuousLinearMap.continuous_bilinearComp.continuousAt.comp (f := fun x ↦ (B x, L₁ x, L₂ x))
+    (hB.prodMk (hL₁.prodMk hL₂))
 
 noncomputable section PullbackBilin
 

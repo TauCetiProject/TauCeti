@@ -5,12 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Subalgebra.Center
+public import TauCeti.Algebra.Subalgebra.Center.Basic
 public import TauCeti.RingTheory.TensorProduct.Pi
 public import Mathlib.Algebra.Central.Matrix
 public import Mathlib.LinearAlgebra.Dimension.Constructions
 -- `FiniteDimensional` is a hypothesis of, and a conclusion of, the presentation results below.
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+-- `Algebra.IsSeparable` is a hypothesis and the conclusion of the center-separability result.
+public import Mathlib.FieldTheory.Separable
 -- Non-public: `Matrix.entryLinearMap` is used only inside a proof, to exhibit a coefficient algebra
 -- as a linear quotient of its matrix block, and `Module.finrank_pos` together with
 -- `LinearMap.finrank_le_finrank_of_surjective` only to bound a block from below by the dimension of
@@ -20,6 +22,8 @@ import Mathlib.Data.Matrix.Basic
 import Mathlib.LinearAlgebra.Dimension.Finite
 -- `Matrix.piMatrix_eq_sum_single` decomposes `z` in `mul_piMatrixIntertwiner`.
 import TauCeti.Data.Matrix.Basis
+-- `IsSeparable.algHom` projects a separable central element onto one block.
+import TauCeti.FieldTheory.Separable.AlgHom
 
 /-!
 # Finite products of matrix algebras
@@ -49,7 +53,10 @@ coefficients to be division algebras.
 * `TauCeti.sq_le_finrank_of_algEquiv_pi_matrix` and `TauCeti.card_le_finrank_of_algEquiv_pi_matrix`:
   the bounds `nᵢ² ≤ finrank k A` on the degree of a single block with nontrivial coefficients — no
   other block plays any part, so the index need not even be finite — and, when every block is
-  nonzero over nontrivial coefficients, `Nat.card ι ≤ finrank k A` on the number of blocks.
+  nonzero over nontrivial coefficients, `Nat.card ι ≤ finrank k A` on the number of blocks;
+* `TauCeti.isSeparable_center_of_algEquiv_pi_matrix`: if the center of `A` is a separable
+  `k`-algebra, then the center of the coefficient algebra `Dᵢ` of every nonzero block is separable
+  over `k`; no other block plays any part.
 
 Matrices over a finite product of commutative semirings are the product of the matrix algebras
 over the factors, so matrix splittings of a tensor product assemble over such a product:
@@ -266,6 +273,39 @@ theorem card_le_finrank_of_algEquiv_pi_matrix [∀ i, NeZero (d i)]
     (Module.finrank_pos (R := k) (M := D i)).ne'
 
 end Bounds
+
+/-! ### Separability of the centers of the coefficients -/
+
+/-- **The coefficients of a presentation inherit a separable center.** If `A` is presented as a
+product of matrix algebras over `k`-algebras `D i` and the center of `A` is a separable
+`k`-algebra, then so is the center of `D i` whenever the `i`-th block is nonzero; no other block
+plays any part. A central element `z` of `D i` gives the central element of the product that is
+the scalar matrix `z` in the `i`-th factor and `0` in the others, and the minimal polynomial over
+`k` of this element annihilates its `i`-th component, the scalar matrix `z`. -/
+theorem isSeparable_center_of_algEquiv_pi_matrix [Algebra.IsSeparable k (Subalgebra.center k A)]
+    (e : A ≃ₐ[k] Π i, Matrix (Fin (d i)) (Fin (d i)) (D i)) (i : ι) [NeZero (d i)] :
+    Algebra.IsSeparable k (Subalgebra.center k (D i)) := by
+  classical
+  refine Subalgebra.isSeparable_iff.mpr fun z hz ↦ ?_
+  let x : Π j, Matrix (Fin (d j)) (Fin (d j)) (D j) := Pi.single i (Matrix.scalar _ z)
+  have hx : x ∈ Set.center (Π j, Matrix (Fin (d j)) (Fin (d j)) (D j)) := by
+    rw [Set.center_pi, Set.mem_univ_pi]
+    intro j
+    rcases eq_or_ne j i with rfl | hj
+    · simp only [x, Pi.single_eq_same]
+      rw [Matrix.center_eq_scalar_image]
+      exact ⟨z, Semigroup.mem_center_iff.mpr (Subalgebra.mem_center_iff.mp hz), rfl⟩
+    · simp only [x, Pi.single_eq_of_ne hj]
+      exact Set.zero_mem_center
+  have hsep : IsSeparable k x := e.symm.isSeparable_iff.mp <| Subalgebra.isSeparable_iff.mp ‹_› _ <|
+    Subalgebra.mem_center_iff.mpr <| Semigroup.mem_center_iff.mp <|
+      (MulEquivClass.apply_mem_center_iff e.symm).mpr hx
+  -- Projecting to the `i`-th factor keeps separability.
+  have hsep_i : IsSeparable k (Matrix.scalarAlgHom (Fin (d i)) k z) := by
+    have hxi : Pi.evalAlgHom k _ i x = Matrix.scalarAlgHom (Fin (d i)) k z := by simp [x]
+    rw [← hxi]
+    exact hsep.algHom _
+  exact (isSeparable_map_iff _ fun _ _ h ↦ Matrix.scalar_inj.mp h).mp hsep_i
 
 end Presentation
 

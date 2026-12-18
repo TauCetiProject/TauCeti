@@ -62,7 +62,8 @@ associated bilinear form and so requires `2` to be invertible in `R`, which fail
 * `TauCeti.BinaryQuadraticForm.discrim`: its discriminant `b² - 4 a c`.
 * `TauCeti.BinaryQuadraticForm.eval`: its value `a x² + b x y + c y²` at `(x, y)`.
 * `TauCeti.BinaryQuadraticForm.map`: the form with coefficients mapped along a ring homomorphism,
-  for instance an integral form read over `ℤ_p` or `ℚ`.
+  for instance an integral form read over `ℤ_p` or `ℚ`; `TauCeti.BinaryQuadraticForm.map_val_mk`
+  says that the canonical integral lift of a form modulo `n` reduces back to it.
 * The instance `MulAction SL(2, R) (TauCeti.BinaryQuadraticForm R)`: the action
   `γ • f = f ∘ γ⁻¹`, for a commutative ring `R`.
 * `TauCeti.BinaryQuadraticForm.formsOfDiscrim D`: the binary quadratic forms over `R` of fixed
@@ -348,6 +349,12 @@ theorem eval_map (φ : R →+* S) (f : BinaryQuadraticForm R) (x y : R) :
     (f.map φ).eval (φ x) (φ y) = φ (f.eval x y) := by
   simp [eval_def]
 
+/-- The integral form with the canonical lifts `ZMod.val` of the coefficients of a form modulo
+`n` reduces back to that form. -/
+theorem map_val_mk {n : ℕ} [NeZero n] (f : BinaryQuadraticForm (ZMod n)) :
+    (⟨f.a.val, f.b.val, f.c.val⟩ : BinaryQuadraticForm ℤ).map (Int.castRingHom _) = f := by
+  ext <;> simp
+
 end Map
 
 end Semiring
@@ -580,6 +587,18 @@ entrywise map `SL(2, R) →* SL(2, S)`. -/
 theorem smul_map (φ : R →+* S) (γ : SL(2, R)) (f : BinaryQuadraticForm R) :
     SpecialLinearGroup.map φ γ • f.map φ = (γ • f).map φ := by
   ext <;> simp [map_ofNat]
+
+/-- The action of a mapped determinant-one matrix preserves and reflects membership in the
+image of coefficient change. -/
+theorem smul_mem_range_map_iff (φ : R →+* S) (γ : SL(2, R)) (Q : BinaryQuadraticForm S) :
+    SpecialLinearGroup.map φ γ • Q ∈ Set.range (map φ) ↔ Q ∈ Set.range (map φ) := by
+  have preserve (δ : SL(2, R)) {P : BinaryQuadraticForm S}
+      (hP : P ∈ Set.range (map φ)) :
+      SpecialLinearGroup.map φ δ • P ∈ Set.range (map φ) := by
+    obtain ⟨P₀, rfl⟩ := hP
+    rw [smul_map]
+    exact Set.mem_range_self _
+  exact ⟨fun h ↦ by simpa using preserve γ⁻¹ h, preserve γ⟩
 
 /-- An automorph of `f` over `R` maps to an automorph of `f.map φ` over `S`. -/
 theorem map_mem_stabilizer_map (φ : R →+* S) {f : BinaryQuadraticForm R} {γ : SL(2, R)}

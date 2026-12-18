@@ -40,8 +40,8 @@ map may lose injectivity or local invertibility, so no canonical smooth global i
 * `TauCeti.Manifold.IsNormalDomain.exists_partialDiffeomorph_riemannianExp_comp`: the
   exponential map precomposed with a linear isomorphism carrying an open set into a normal domain
   is a partial diffeomorphism with that open set as source.
-* `TauCeti.Manifold.IsNormalDomain.image_of_diffeomorph`: transport of a normal domain along a
-  base diffeomorphism and tangent linear equivalence intertwining `exp`.
+* `TauCeti.Manifold.IsNormalDomain.image_of_isLocalDiffeomorph`: transport of a normal domain along
+  a local diffeomorphism and a tangent linear equivalence intertwining `exp`.
 * `TauCeti.Manifold.exists_isNormalDomain_ball`: balls of small enough radius are normal domains.
 * `TauCeti.Manifold.exists_pos_maximalGeodesic_eq_iff_of_not_sameRay`: radial geodesics in
   directions on no common ray meet for small nonnegative parameters only at zero parameters.
@@ -180,6 +180,14 @@ theorem smul_mem_Icc (h : IsNormalDomain I M p U) (hv : v ∈ U) :
     ∀ t ∈ Icc (0 : ℝ) 1, t • v ∈ U :=
   fun _ ht ↦ h.smul_mem hv ht.1 ht.2
 
+/-- If `r • v` belongs to a normal domain and `r > 0`, then `t • v` belongs to it for every
+`t ∈ Icc 0 r`. -/
+theorem smul_mem_Icc_of_smul_mem (h : IsNormalDomain I M p U) (hr : 0 < r) (hv : r • v ∈ U) :
+    ∀ t ∈ Icc (0 : ℝ) r, t • v ∈ U := by
+  intro t ht
+  simpa only [smul_smul, div_mul_cancel₀ _ hr.ne'] using
+    h.smul_mem hv (div_nonneg ht.1 hr.le) ((div_le_one hr).2 ht.2)
+
 /-- **The radial geodesic of a normal domain is defined up to time one.**  The maximal geodesic
 from `p` with initial velocity a vector `v` of a normal domain exists on `[0, 1]`; by
 `riemannianExp_smul` its value at `t` is the exponential of `t • v`. -/
@@ -189,27 +197,28 @@ theorem mem_geodesicInterval (h : IsNormalDomain I M p U) (hv : v ∈ U)
     (zero_mem_geodesicInterval_of_mem (mem_expDomain_iff.1 (h.subset_expDomain hv)))
     (mem_expDomain_iff.1 (h.subset_expDomain hv)) ⟨ht₀, ht₁⟩
 
-/-- Transport of a normal domain along a base diffeomorphism `Φ : M ≃ₘ^∞⟮I, J⟯ N` and a
-continuous linear equivalence `L : TangentSpace I p ≃L[ℝ] TangentSpace J (Φ p)` that map `U` into
-the target exponential domain and intertwine the exponential maps on `U`. -/
-theorem image_of_diffeomorph
+/-- A tangent linear equivalence carries a normal domain to a normal domain when it maps into
+the target exponential domain and intertwines the exponential maps with a local diffeomorphism
+that is injective on the exponential image of the source domain. -/
+theorem image_of_isLocalDiffeomorph
     {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F] [FiniteDimensional ℝ F]
     {H' : Type*} [TopologicalSpace H'] {J : ModelWithCorners ℝ F H'}
     {N : Type*} [TopologicalSpace N] [ChartedSpace H' N]
     [RiemannianBundle (fun y : N ↦ TangentSpace J y)] [IsManifold J ∞ N]
     [IsContMDiffRiemannianBundle J ∞ F (fun y : N ↦ TangentSpace J y)]
-    (h : IsNormalDomain I M p U) (Φ : M ≃ₘ^∞⟮I, J⟯ N)
-    (L : TangentSpace I p ≃L[ℝ] TangentSpace J (Φ p))
-    (hdom : MapsTo L U (expDomain J N (Φ p)))
-    (hexp : ∀ v ∈ U, riemannianExp J N (Φ p) (L v) = Φ (riemannianExp I M p v)) :
-    IsNormalDomain J N (Φ p) (L '' U) := by
+    (h : IsNormalDomain I M p U) (f : M → N) (hf : IsLocalDiffeomorph I J ∞ f)
+    (L : TangentSpace I p ≃L[ℝ] TangentSpace J (f p))
+    (hdom : MapsTo L U (expDomain J N (f p)))
+    (hexp : ∀ v ∈ U, riemannianExp J N (f p) (L v) = f (riemannianExp I M p v))
+    (hinj : InjOn f (riemannianExp I M p '' U)) :
+    IsNormalDomain J N (f p) (L '' U) := by
   refine ⟨L.toHomeomorph.isOpenMap U h.isOpen, ⟨0, h.zero_mem, map_zero L⟩,
     map_zero L ▸ h.starConvex.linear_image L.toLinearMap, hdom.image_subset, ?_, ?_⟩
   · rintro _ ⟨v₁, hv₁, rfl⟩ _ ⟨v₂, hv₂, rfl⟩ heq
     rw [hexp v₁ hv₁, hexp v₂ hv₂] at heq
-    exact congrArg L (h.injOn hv₁ hv₂ (Φ.injective heq))
+    exact congrArg L (h.injOn hv₁ hv₂ (hinj (mem_image_of_mem _ hv₁) (mem_image_of_mem _ hv₂) heq))
   · rintro ⟨_, v, hv, rfl⟩
-    have h1 : IsLocalDiffeomorphAt 𝓘(ℝ, TangentSpace J (Φ p)) 𝓘(ℝ, TangentSpace I p) ∞ L.symm
+    have h1 : IsLocalDiffeomorphAt 𝓘(ℝ, TangentSpace J (f p)) 𝓘(ℝ, TangentSpace I p) ∞ L.symm
         (L v) := by
       simpa only [ContinuousLinearEquiv.coe_toDiffeomorph] using
         L.symm.toDiffeomorph.isLocalDiffeomorph (L v)
@@ -220,12 +229,10 @@ theorem image_of_diffeomorph
     have hopen : IsOpen (L '' U) := by
       simpa only [ContinuousLinearEquiv.coe_toHomeomorph] using
         L.toHomeomorph.isOpenMap U h.isOpen
-    obtain ⟨Ψ, hΨ, hΨsub, heqΨ⟩ :=
-      ((h1.comp (hg := hloc)).comp (hg := Φ.isLocalDiffeomorph _)).exists_partialDiffeomorph_eqOn
-        hopen ⟨v, hv, rfl⟩
-    refine isLocalDiffeomorphAt_of_eqOn hΨ fun w hw ↦ ?_
-    obtain ⟨u, hu, rfl⟩ := hΨsub hw
-    simpa only [Function.comp_apply, L.symm_apply_apply, ← heqΨ hw] using hexp u hu
+    refine ((h1.comp (hg := hloc)).comp (hg := hf _)).congr_of_eventuallyEq ?_
+    filter_upwards [hopen.mem_nhds (mem_image_of_mem L hv)] with w hw
+    obtain ⟨u, hu, rfl⟩ := hw
+    simpa only [Function.comp_apply, L.symm_apply_apply] using hexp u hu
 
 /-- A normal domain, as an open subset of the tangent space. -/
 def opens (h : IsNormalDomain I M p U) : TopologicalSpace.Opens (TangentSpace I p) :=
@@ -290,9 +297,8 @@ variable [I.Boundaryless] [T2Space M]
 /-- **The radial segment of a normal domain is a geodesic on `[0, 1]`.** -/
 theorem isGeodesicCurveOn_riemannianExp_smul_Icc (h : IsNormalDomain I M p U) (hv : v ∈ U) :
     IsGeodesicCurveOn I (fun t : ℝ ↦ riemannianExp I M p (t • v)) (Icc 0 1) :=
-  ((isGeodesicCurveOnFrom_maximalGeodesic p v).isGeodesicCurveOn.mono
-    (uniqueDiffOn_Icc zero_lt_one) fun _ ht ↦ h.mem_geodesicInterval hv ht.1 ht.2).congr
-      fun t _ ↦ riemannianExp_smul p v t
+  Manifold.isGeodesicCurveOn_riemannianExp_smul_Icc zero_lt_one
+    (h.mem_geodesicInterval hv le_rfl zero_le_one) (h.mem_geodesicInterval hv zero_le_one le_rfl)
 
 /-- The base point belongs to every normal neighbourhood. -/
 theorem self_mem_image (h : IsNormalDomain I M p U) : p ∈ riemannianExp I M p '' U :=
@@ -633,8 +639,9 @@ theorem riemannianLog_eq_neg_mfderiv_riemannianExp_radial
 @[simp] theorem mvfderiv_riemannianLog_self (h : IsNormalDomain I M p U) :
     mvfderiv I (riemannianLog I M p U) p = ContinuousLinearMap.id ℝ (TangentSpace I p) := by
   ext v
-  simp only [mvfderiv_apply_eq_mfderiv_apply, h.mfderiv_riemannianLog_self_apply,
+  simp only [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, h.mfderiv_riemannianLog_self_apply,
     ContinuousLinearMap.id_apply]
+  exact NormedSpace.fromTangentSpace_apply _ _
 
 /-- At the center, composition with the logarithm preserves the scalar differential. -/
 theorem mvfderiv_comp_riemannianLog_self (h : IsNormalDomain I M p U)

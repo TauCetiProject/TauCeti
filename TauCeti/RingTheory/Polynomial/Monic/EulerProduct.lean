@@ -14,7 +14,7 @@ public import TauCeti.RingTheory.PowerSeries.Expand
 import TauCeti.FieldTheory.Finite.Irreducible.Count
 import TauCeti.RingTheory.Polynomial.Factors
 import TauCeti.RingTheory.Polynomial.Monic.Factorization
-import TauCeti.RingTheory.PowerSeries.Binomial
+import TauCeti.RingTheory.PowerSeries.Binomial.Basic
 import TauCeti.RingTheory.PowerSeries.EulerTransform
 import TauCeti.RingTheory.PowerSeries.Rescale
 import TauCeti.Topology.Algebra.InfiniteSum.Sigma
@@ -38,8 +38,7 @@ open scoped ArithmeticFunction.Moebius PowerSeries.WithPiTopology
 
 namespace TauCeti
 
-private abbrev MonicIrreducible (F : Type*) [Field F] :=
-  {p : Polynomial F // p.Monic ∧ Irreducible p}
+open _root_.TauCeti.Polynomial (MonicIrreducible)
 
 /-- The coefficient of degree `m` sums `c ^ k` over the monic squarefree polynomials of degree
 `m`, with `k` the number of monic irreducible factors. Normalization preserves this count. -/

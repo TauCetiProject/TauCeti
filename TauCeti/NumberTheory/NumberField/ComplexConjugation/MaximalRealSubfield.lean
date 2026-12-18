@@ -7,6 +7,7 @@ module
 
 public import Mathlib.NumberTheory.NumberField.CMField
 public import Mathlib.RingTheory.Norm.Defs
+import TauCeti.FieldTheory.IntermediateField.Adjoin.EqTop
 import TauCeti.FieldTheory.Minpoly.Invariant
 import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
 import TauCeti.RingTheory.Norm.Quadratic
@@ -53,12 +54,18 @@ a totally real base `k`, the whole field `k(x + x⁻¹)` is therefore real.
 * `NumberField.IsCMField.algebraMap_norm_eq_mul_complexConj`: the norm from `K` to `K⁺` is
   `x * complexConj K x`, and `NumberField.IsCMField.complexEmbedding_algebraMap_norm`: under a
   complex embedding it is `φ x * star (φ x)`.
+* `TauCeti.NumberField.IsCMField.exists_ne_zero_complexConj_eq_neg`: a CM field has some
+  `d ≠ 0` with `conj d = -d`.
+* `TauCeti.NumberField.IsCMField.exists_unit_algebraMap_eq_mul_self`: the square of a nonzero
+  `d` with `conj d = -d` is the image of a unit of `K⁺`.
 * `TauCeti.NumberField.IsCMField.embedding_of_isReal_neg_of_complexConj_eq_neg`: the square of a
   nonzero `d` with `conj d = -d` is negative at every real place of `K⁺`.
 * `TauCeti.NumberField.IsCMField.exists_isSquare_algebraMap_and_neg`: `K⁺` has an element,
   negative at every real place, that is a square in `K`.
 * `NumberField.comap_subtype_maximalRealSubfield`: if `K` is algebraic over a subfield `E`, the
   maximal real subfield of `E` is `E ∩ K⁺`.
+* `NumberField.InfinitePlace.im_embedding_maximalRealSubfield`: the embedding `Φ_v` at an infinite
+  place `v` of any field `K` is real on `K⁺`.
 * `NumberField.map_maximalRealSubfield`: an isomorphism of fields `K ≃+* K'` carries `K⁺` onto
   `K'⁺`.
 * `NumberField.CMExtension.maximalRealSubfield_eq_fieldRange`: for a CM extension `K / F`, `K⁺`
@@ -74,6 +81,8 @@ a totally real base `k`, the whole field `k(x + x⁻¹)` is therefore real.
   field, the roots of unity in the maximal real subfield are `±1`.
 * `IsPrimitiveRoot.notMem_maximalRealSubfield`: in a number field, a primitive `m`-th root of
   unity with `m > 2` is not in the maximal real subfield.
+* `IsPrimitiveRoot.adjoin_eq_top_maximalRealSubfield`: in a CM field, such a root of unity `η`
+  generates `K = K⁺(η)` over the maximal real subfield.
 * `NumberField.add_inv_mem_maximalRealSubfield_of_pow_eq_one`: for a root of unity `x`, the element
   `x + x⁻¹` lies in the maximal real subfield.
 * `NumberField.toSubfield_adjoin_add_inv_le_maximalRealSubfield`: over a totally real base `k`,
@@ -133,6 +142,24 @@ open _root_.NumberField _root_.NumberField.IsCMField _root_.NumberField.Infinite
 
 variable {K : Type*} [Field K] [CharZero K] [IsCMField K] [Algebra.IsIntegral ℚ K]
 
+/-- **A CM field has a nonzero purely imaginary element**: some `d ≠ 0` in the CM field `K`
+satisfies `conj d = -d`, for instance `d = x - conj x` for any `x` with `conj x ≠ x`. -/
+theorem exists_ne_zero_complexConj_eq_neg : ∃ d : K, d ≠ 0 ∧ complexConj K d = -d := by
+  obtain ⟨x, hx⟩ : ∃ x : K, complexConj K x ≠ x := by
+    by_contra! h
+    exact complexConj_ne_one K (AlgEquiv.ext h)
+  exact ⟨x - complexConj K x, sub_ne_zero.mpr hx.symm,
+    by rw [map_sub, complexConj_apply_apply, neg_sub]⟩
+
+/-- **The square of a purely imaginary element is a unit of `K⁺`.** If `d ≠ 0` in a CM field `K`
+satisfies `conj d = -d`, then `d * d` is the image of a unit of the maximal real subfield `K⁺`. -/
+theorem exists_unit_algebraMap_eq_mul_self {d : K} (hd : d ≠ 0) (hconj : complexConj K d = -d) :
+    ∃ b : (maximalRealSubfield K)ˣ, algebraMap (maximalRealSubfield K) K b = d * d := by
+  have hdK : d * d ∈ maximalRealSubfield K := by
+    rw [← complexConj_eq_self_iff, map_mul, hconj, neg_mul_neg]
+  exact ⟨Units.mk0 ⟨d * d, hdK⟩ fun h ↦ hd (mul_self_eq_zero.mp (congrArg Subtype.val h)),
+    by rw [Units.val_mk0, Subfield.algebraMap_ofSubfield, Subfield.coe_subtype]⟩
+
 /-- **Squares of purely imaginary elements are totally negative.** If `d ≠ 0` in a CM field `K`
 satisfies `conj d = -d`, then `d * d`, viewed in `K⁺`, is negative at every real place of `K⁺`:
 `φ d` is purely imaginary and nonzero under every complex embedding `φ`. -/
@@ -154,24 +181,15 @@ theorem embedding_of_isReal_neg_of_complexConj_eq_neg {d : K} (hd : complexConj 
 
 /-- **A totally negative element of `K⁺` that is a square in `K`.** The maximal real subfield `K⁺`
 of a CM field `K` has a unit `b`, negative at every real place, that is a square in `K`:
-`b = (x - conj x)²` for any `x ∈ K` with `conj x ≠ x`
+`b = d²` for any `d ≠ 0` with `conj d = -d`
 (`TauCeti.NumberField.IsCMField.embedding_of_isReal_neg_of_complexConj_eq_neg`). -/
 theorem exists_isSquare_algebraMap_and_neg :
     ∃ b : (maximalRealSubfield K)ˣ, IsSquare (algebraMap (maximalRealSubfield K) K b) ∧
       ∀ v : {v : InfinitePlace (maximalRealSubfield K) // v.IsReal},
         embedding_of_isReal v.property (b : maximalRealSubfield K) < 0 := by
-  obtain ⟨x, hx⟩ : ∃ x : K, complexConj K x ≠ x := by
-    by_contra! h
-    exact complexConj_ne_one K (AlgEquiv.ext h)
-  set d := x - complexConj K x
-  have hd : d ≠ 0 := sub_ne_zero.mpr hx.symm
-  have hdK : d * d ∈ maximalRealSubfield K := by
-    rw [← complexConj_eq_self_iff, map_mul, map_sub, complexConj_apply_apply]
-    ring
-  refine ⟨Units.mk0 ⟨d * d, hdK⟩ fun h ↦ hd (mul_self_eq_zero.mp (congrArg Subtype.val h)),
-    ⟨d, by rw [Units.val_mk0, Subfield.algebraMap_ofSubfield, Subfield.coe_subtype]⟩,
-    embedding_of_isReal_neg_of_complexConj_eq_neg (by rw [map_sub, complexConj_apply_apply,
-      neg_sub]) hd (by rw [Units.val_mk0, Subfield.algebraMap_ofSubfield, Subfield.coe_subtype])⟩
+  obtain ⟨d, hd, hconj⟩ := exists_ne_zero_complexConj_eq_neg (K := K)
+  obtain ⟨b, hb⟩ := exists_unit_algebraMap_eq_mul_self hd hconj
+  exact ⟨b, ⟨d, hb⟩, embedding_of_isReal_neg_of_complexConj_eq_neg hconj hd hb⟩
 
 end TauCeti.NumberField.IsCMField
 
@@ -216,6 +234,13 @@ theorem comap_subtype_maximalRealSubfield {K : Type*} [Field K] (E : Subfield K)
   refine ⟨fun h ψ ↦ ?_, fun h φ ↦ by simpa only [RingHom.comp_apply] using h (φ.comp E.subtype)⟩
   rw [← ComplexEmbedding.lift_algebraMap_apply K ψ x]
   exact h (ComplexEmbedding.lift K ψ)
+
+/-- The embedding `Φ_v` at an infinite place `v` of a field `E` is real on the maximal real
+subfield: `Φ_v(a)` has imaginary part `0` for `a ∈ E⁺`. -/
+@[simp]
+theorem InfinitePlace.im_embedding_maximalRealSubfield {E : Type*} [Field E]
+    (v : InfinitePlace E) (a : maximalRealSubfield E) : (v.embedding (a : E)).im = 0 :=
+  Complex.conj_eq_iff_im.mp ((mem_maximalRealSubfield_iff _).mp a.property v.embedding)
 
 /-- **An isomorphism of fields carries the maximal real subfield onto the maximal real
 subfield.** -/
@@ -324,6 +349,18 @@ theorem _root_.IsPrimitiveRoot.notMem_maximalRealSubfield {K : Type*} [Field K] 
     omega
   · have := hη.unique (IsPrimitiveRoot.neg_one 0 (by decide))
     omega
+
+/-- **A primitive root of unity of order `m > 2` generates a CM field over `K⁺`.** In a CM field
+`K`, a primitive `m`-th root of unity with `m > 2` is not real, and `K / K⁺` has prime degree `2`,
+so `K = K⁺(η)`. -/
+theorem _root_.IsPrimitiveRoot.adjoin_eq_top_maximalRealSubfield {K : Type*} [Field K]
+    [NumberField K] [IsCMField K] {η : K} {m : ℕ} (hη : IsPrimitiveRoot η m) (hm : 2 < m) :
+    IntermediateField.adjoin (maximalRealSubfield K) {η} = ⊤ :=
+  TauCeti.IntermediateField.adjoin_simple_eq_top_of_finrank_prime
+    (by rw [Algebra.IsQuadraticExtension.finrank_eq_two]; exact Nat.prime_two)
+    fun h ↦ hη.notMem_maximalRealSubfield hm <| by
+      obtain ⟨x, hx⟩ := IntermediateField.mem_bot.mp h
+      exact hx ▸ x.property
 
 /-- **`x + x⁻¹` is real for a root of unity `x`.** In any field `K`, if `x ^ n = 1` with `n ≠ 0`,
 then `x + x⁻¹` lies in the maximal real subfield: under every complex embedding `x` has absolute

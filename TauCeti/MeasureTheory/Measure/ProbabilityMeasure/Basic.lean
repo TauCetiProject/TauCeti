@@ -19,6 +19,13 @@ weak convergence.
 The mass of a clopen set is weakly continuous in the probability measure, with values in `ℝ≥0∞`
 (`MeasureTheory.ProbabilityMeasure.continuous_measure_of_isClopen`) and in `ℝ`
 (`MeasureTheory.ProbabilityMeasure.continuous_measureReal_of_isClopen`).
+
+For raw probability laws,
+`MeasureTheory.Measure.tendsto_toProbabilityMeasure_iff_forall_integral_tendsto` translates weak
+convergence of their bundled `ProbabilityMeasure` forms into convergence of bounded
+continuous real test integrals. The general pointwise translation
+`MeasureTheory.Measure.tendsto_toProbabilityMeasure_apply_iff` compares bundled probabilities in
+`ℝ≥0` with raw measure values in `ℝ≥0∞` on an arbitrary set.
 -/
 
 public section
@@ -36,7 +43,7 @@ theorem isInducing_integral_boundedContinuousFunction
   apply isInducing_iff_nhds.2
   intro ν
   apply le_antisymm
-  · exact (continuous_pi continuous_integral_boundedContinuousFunction).continuousAt.le_comap
+  · exact (continuous_pi continuous_integral).continuousAt.le_comap
   · exact tendsto_iff_forall_integral_tendsto.2 fun f ↦
       ((continuous_apply f).tendsto (fun g : X →ᵇ ℝ ↦ ∫ x, g x ∂(ν : Measure X))).comp
         tendsto_comap
@@ -58,3 +65,36 @@ theorem continuous_measureReal_of_isClopen {Ω : Type*} [TopologicalSpace Ω] [M
     measure_ne_top _ E
 
 end MeasureTheory.ProbabilityMeasure
+
+namespace MeasureTheory.Measure
+
+/-- Bundled probability laws converge weakly exactly when the bounded continuous real test
+integrals of the corresponding raw measures converge. This uses no countable-generation or
+nontriviality assumption on the filter.
+
+The bundled `ProbabilityMeasure` API packages the probability condition; the raw-measure API here
+keeps that condition as instance arguments and evaluates test functions against the original
+measures. -/
+theorem tendsto_toProbabilityMeasure_iff_forall_integral_tendsto
+    {Ω ι : Type*} [TopologicalSpace Ω] [MeasurableSpace Ω] [OpensMeasurableSpace Ω]
+    {l : Filter ι} (μ : ι → Measure Ω) (ν : Measure Ω)
+    [∀ i, IsProbabilityMeasure (μ i)] [IsProbabilityMeasure ν] :
+    Tendsto (fun i ↦ (μ i).toProbabilityMeasure) l (𝓝 ν.toProbabilityMeasure) ↔
+      ∀ g : Ω →ᵇ ℝ, Tendsto (fun i ↦ ∫ T, g T ∂(μ i)) l (𝓝 (∫ T, g T ∂ν)) := by
+  rw [ProbabilityMeasure.tendsto_iff_forall_integral_tendsto]
+  simp only [Measure.coe_toProbabilityMeasure]
+
+/-- Pointwise probabilities of bundled probability laws converge exactly when the corresponding
+raw `ℝ≥0∞`-valued measure values converge, along an arbitrary filter. Bundled evaluation takes
+values in `ℝ≥0`, while raw measure evaluation takes values in `ℝ≥0∞`. -/
+theorem tendsto_toProbabilityMeasure_apply_iff
+    {Ω ι : Type*} [MeasurableSpace Ω] {l : Filter ι} (μ : ι → Measure Ω) (ν : Measure Ω)
+    [∀ i, IsProbabilityMeasure (μ i)] [IsProbabilityMeasure ν] (s : Set Ω) :
+    Tendsto (fun i ↦ (μ i).toProbabilityMeasure s) l (𝓝 (ν.toProbabilityMeasure s)) ↔
+      Tendsto (fun i ↦ μ i s) l (𝓝 (ν s)) := by
+  simpa only [ProbabilityMeasure.ennreal_coeFn_eq_coeFn_toMeasure,
+    Measure.coe_toProbabilityMeasure] using
+    (ENNReal.tendsto_coe (f := l) (m := fun i ↦ (μ i).toProbabilityMeasure s)
+      (a := ν.toProbabilityMeasure s)).symm
+
+end MeasureTheory.Measure

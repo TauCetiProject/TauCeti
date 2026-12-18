@@ -25,6 +25,16 @@ products with a vector are read off with `Fin.append`, `Fin.castAdd` and `Fin.na
 * `Matrix.reindex_fromCols_mulVec`: placing the columns of `B₁` before those of `B₂` sends `v` to
   `B₁ v₁ + B₂ v₂`, for the two parts `v₁` and `v₂` of `v`.
 * `Matrix.reindex_fromBlocks_mulVec`: the product of a `2 × 2` block matrix with a vector.
+* `Matrix.reindex_fromBlocks_zero_zero_mulVec_append`: a block diagonal matrix acts blockwise on
+  a concatenated vector.
+
+A `3 × 3` block matrix on `(l ⊕ m) ⊕ n` whose off-diagonal parts are given by `Matrix.fromRows`
+and `Matrix.fromCols` is regrouped as a block matrix on `l ⊕ (m ⊕ n)` along `Equiv.sumAssoc`.
+
+* `Matrix.fromBlocks_fromBlocks_submatrix_sumAssoc_symm`: the regrouped blocks.
+
+Taking blocks of rows or columns commutes with `Matrix.map` (`Matrix.toCols₁_map` and its
+variants).
 -/
 
 public section
@@ -64,5 +74,52 @@ theorem reindex_fromBlocks_mulVec [NonUnitalNonAssocSemiring R] {m₁ m₂ n₁ 
   rw [reindex_apply, submatrix_mulVec_equiv, Equiv.symm_symm, fromBlocks_mulVec,
     Fin.sumElim_comp_finSumFinEquiv_symm]
   simp only [Function.comp_def, finSumFinEquiv_apply_left, finSumFinEquiv_apply_right]
+
+/-- The block diagonal matrix with blocks `A` and `D`, indexed by `Fin (n₁ + n₂)`, sends the
+concatenation of `x` and `y` to the concatenation of `A x` and `D y`. -/
+theorem reindex_fromBlocks_zero_zero_mulVec_append [NonUnitalNonAssocSemiring R] {n₁ n₂ : ℕ}
+    (A : Matrix (Fin n₁) (Fin n₁) R) (D : Matrix (Fin n₂) (Fin n₂) R) (x : Fin n₁ → R)
+    (y : Fin n₂ → R) :
+    reindex finSumFinEquiv finSumFinEquiv (fromBlocks A 0 0 D) *ᵥ Fin.append x y =
+      Fin.append (A *ᵥ x) (D *ᵥ y) := by
+  rw [reindex_fromBlocks_mulVec, zero_mulVec, zero_mulVec, add_zero, zero_add]
+  simp only [Function.comp_def, Fin.append_left, Fin.append_right]
+
+/-- Reassociating the row index type `(l ⊕ m) ⊕ n` and the column index type `(l' ⊕ m') ⊕ n'`
+of a `3 × 3` block matrix to `l ⊕ (m ⊕ n)` and `l' ⊕ (m' ⊕ n')` regroups its nine blocks. -/
+theorem fromBlocks_fromBlocks_submatrix_sumAssoc_symm {l m n l' m' n' : Type*}
+    (K : Matrix l l' R) (F₁ : Matrix l m' R) (G₁ : Matrix m l' R) (N : Matrix m m' R)
+    (Fₗ : Matrix l n' R) (Fₘ : Matrix m n' R) (Gₗ : Matrix n l' R) (Gₘ : Matrix n m' R)
+    (H : Matrix n n' R) :
+    (fromBlocks (fromBlocks K F₁ G₁ N) (fromRows Fₗ Fₘ) (fromCols Gₗ Gₘ) H).submatrix
+        (Equiv.sumAssoc l m n).symm (Equiv.sumAssoc l' m' n').symm =
+      fromBlocks K (fromCols F₁ Fₗ) (fromRows G₁ Gₗ) (fromBlocks N Fₘ Gₘ H) := by
+  ext (_ | _ | _) (_ | _ | _) <;> simp
+
+section Blocks
+
+variable {S m n m₁ m₂ n₁ n₂ : Type*}
+
+/-- The first columns of `A.map f` are the first columns of `A`, mapped by `f`. -/
+theorem toCols₁_map (A : Matrix m (n₁ ⊕ n₂) R) (f : R → S) :
+    (A.map f).toCols₁ = A.toCols₁.map f := by
+  ext; rfl
+
+/-- The last columns of `A.map f` are the last columns of `A`, mapped by `f`. -/
+theorem toCols₂_map (A : Matrix m (n₁ ⊕ n₂) R) (f : R → S) :
+    (A.map f).toCols₂ = A.toCols₂.map f := by
+  ext; rfl
+
+/-- The first rows of `A.map f` are the first rows of `A`, mapped by `f`. -/
+theorem toRows₁_map (A : Matrix (m₁ ⊕ m₂) n R) (f : R → S) :
+    (A.map f).toRows₁ = A.toRows₁.map f := by
+  ext; rfl
+
+/-- The last rows of `A.map f` are the last rows of `A`, mapped by `f`. -/
+theorem toRows₂_map (A : Matrix (m₁ ⊕ m₂) n R) (f : R → S) :
+    (A.map f).toRows₂ = A.toRows₂.map f := by
+  ext; rfl
+
+end Blocks
 
 end Matrix

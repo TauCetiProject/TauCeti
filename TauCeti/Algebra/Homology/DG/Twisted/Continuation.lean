@@ -42,12 +42,16 @@ theorems take the degree and continuation equations as hypotheses, and the bundl
 
 ## Main results
 
-* `TauCeti.continuationMap_mem_twistedTotalGrading`: the continuation map has total degree zero.
+* `TauCeti.continuationMap_mem_twistedTotalGrading`: the continuation map has total degree zero,
+  and `TauCeti.continuationMap_mem_twistedTotalGrading_add`: entries of degree
+  `indQ y - ind x + c` shift the total degree by `c`.
 * `TauCeti.continuationMap_twistedDifferential`: the continuation map is a chain map,
   `Ψ ∘ D_P = D_Q ∘ Ψ`, for a differential graded right module.
 * `TauCeti.continuationMap_kronecker`, `TauCeti.continuationMap_matMul`: the Kronecker matrix
   induces the identity and the matrix product induces the composite.
 * `TauCeti.continuationMap_diagonal`: a diagonal matrix `v` induces `α ⊗ x ↦ (α · v x) ⊗ x`.
+* `TauCeti.continuationMap_self_eq_vecMul`: on functions to `A` itself, the continuation map is
+  the product of row vectors with the matrix.
 * `TauCeti.continuation_kronecker`, `TauCeti.continuation_matMul`: the Kronecker matrix and the
   matrix product satisfy the continuation equation.
 * `TauCeti.continuation_iff_map`: the continuation equation in matrix form,
@@ -197,6 +201,20 @@ theorem continuationMap_matMul (F : Matrix P Q A) (G : Matrix Q S A) :
 
 end MapMatrix
 
+section Self
+
+variable {R : Type uR} {A : Type uA} [CommSemiring R] [Semiring A] [Module R A]
+  [SMulCommClass R Aᵐᵒᵖ A] {P : Type uP} {Q : Type uQ} [Fintype P]
+
+/-- On functions to the coefficient ring itself, the continuation map of a matrix is the product
+of row vectors with the matrix. -/
+theorem continuationMap_self_eq_vecMul (G : Matrix P Q A) (φ : P → A) :
+    continuationMap R A G φ = Matrix.vecMul φ G :=
+  funext fun q => (continuationMap_apply G φ q).trans <| by
+    simp only [op_smul_eq_mul, Matrix.vecMul, dotProduct]
+
+end Self
+
 section Properties
 
 variable {R : Type uR} {A : Type uA} {M : Type uM}
@@ -226,11 +244,12 @@ variable [Algebra R A] {𝒜 : ℤ → Submodule R A} [GradedAlgebra 𝒜]
   {ℳ : ℤ → Submodule R M}
   [SetLike.GradedSMul (InternalGrading.ofDecomposition 𝒜).opposite.piece ℳ]
 
-/-- The continuation map of a matrix with homogeneous entries of degree `indQ y - ind x`
-preserves the total degree. -/
-theorem continuationMap_mem_twistedTotalGrading (hν : ∀ x y, ν x y ∈ 𝒜 (indQ y - ind x))
-    {n : ℤ} {f : P → M} (hf : f ∈ twistedTotalGrading ℳ ind n) :
-    continuationMap R M ν f ∈ twistedTotalGrading ℳ indQ n := by
+/-- The continuation map of a matrix with homogeneous entries of degree `indQ y - ind x + c`
+shifts the total degree by `c`. -/
+theorem continuationMap_mem_twistedTotalGrading_add {c : ℤ}
+    (hν : ∀ x y, ν x y ∈ 𝒜 (indQ y - ind x + c)) {n : ℤ} {f : P → M}
+    (hf : f ∈ twistedTotalGrading ℳ ind n) :
+    continuationMap R M ν f ∈ twistedTotalGrading ℳ indQ (n + c) := by
   rw [mem_twistedTotalGrading_iff] at hf ⊢
   intro y
   rw [continuationMap_apply]
@@ -238,6 +257,13 @@ theorem continuationMap_mem_twistedTotalGrading (hν : ∀ x y, ν x y ∈ 𝒜 
   have := op_smul_mem_of_mem_graded (hν x y) (hf x)
   convert this using 2
   ring
+
+/-- The continuation map of a matrix with homogeneous entries of degree `indQ y - ind x`
+preserves the total degree. -/
+theorem continuationMap_mem_twistedTotalGrading (hν : ∀ x y, ν x y ∈ 𝒜 (indQ y - ind x))
+    {n : ℤ} {f : P → M} (hf : f ∈ twistedTotalGrading ℳ ind n) :
+    continuationMap R M ν f ∈ twistedTotalGrading ℳ indQ n := by
+  simpa using continuationMap_mem_twistedTotalGrading_add ν (c := 0) (by simpa using hν) hf
 
 end Semiring
 

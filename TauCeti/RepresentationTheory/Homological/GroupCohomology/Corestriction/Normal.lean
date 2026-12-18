@@ -147,13 +147,8 @@ private theorem counit_comp_unit_eq_sum :
   -- The summand `y ↦ (x * y⁻¹) • F y` of the left side depends only on the right coset `N y`.
   have hT (y y' : G) (h : QuotientGroup.rightRel N y y') :
       A.ρ (x * y⁻¹) (F.val y) = A.ρ (x * y'⁻¹) (F.val y') := by
-    rw [QuotientGroup.rightRel_apply] at h
-    have hF := F.property ⟨y' * y⁻¹, h⟩ y
-    simp only [Subgroup.coe_subtype, MonoidHom.coe_comp, Function.comp_apply,
-      inv_mul_cancel_right] at hF
-    rw [hF, ← mul_apply_eq_comp, ← map_mul]
-    congr 2
-    group
+    rw [map_mul, mul_apply_eq_comp, map_mul, mul_apply_eq_comp,
+      Subgroup.ρ_inv_coind_val_eq_of_rightRel N F h]
   -- Right translation by `x` permutes the right cosets.
   let e : Quotient (QuotientGroup.rightRel N) ≃ Quotient (QuotientGroup.rightRel N) :=
     Quotient.congr (Equiv.mulRight x) fun a b ↦ by

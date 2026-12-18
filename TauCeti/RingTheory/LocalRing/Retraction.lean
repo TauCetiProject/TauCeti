@@ -42,11 +42,12 @@ variable [IsLocalRing R] [IsLocalRing A]
 /-- The maximal ideal of `A` is the sum of the extension of the maximal ideal of `R` and the
 kernel of the retraction. -/
 theorem maximalIdeal_eq_map_sup_ker (g : A →ₐ[R] R) :
-    maximalIdeal A = (maximalIdeal R).map (algebraMap R A) ⊔ RingHom.ker g := by
+    maximalIdeal A = (maximalIdeal R).map (algebraMap R A) ⊔ RingHom.ker (g : A →+* R) := by
   have := g.isLocalHom_algebraMap
   have : IsLocalHom (g : A →+* R) :=
     .of_surjective _ fun r ↦ ⟨algebraMap R A r, by simp⟩
-  refine le_antisymm (fun a ha ↦ ?_) (sup_le ?_ (le_maximalIdeal (RingHom.ker_ne_top g)))
+  refine le_antisymm (fun a ha ↦ ?_)
+    (sup_le ?_ (le_maximalIdeal (RingHom.ker_ne_top (g : A →+* R))))
   · rw [show a = algebraMap R A (g a) + (a - algebraMap R A (g a)) by ring]
     exact Submodule.add_mem_sup (mem_map_of_mem _ (map_nonunit (g : A →+* R) a ha))
       (by simp [RingHom.mem_ker])
@@ -67,7 +68,7 @@ theorem bijective_algebraMap_residueField_tensor (g : A →ₐ[R] R)
   -- `a` and `g a` agree modulo `ker g ≤ 𝔪_A`, which `ι` maps into the maximal ideal
   have hmem : ι (a - algebraMap R A (g a)) ∈ maximalIdeal _ :=
     map_maximalIdeal_of_surjective ι hι ▸ mem_map_of_mem ι
-      (le_maximalIdeal (RingHom.ker_ne_top g) (by simp [RingHom.mem_ker]))
+      (le_maximalIdeal (RingHom.ker_ne_top (g : A →+* R)) (by simp [RingHom.mem_ker]))
   rw [← residue_eq_zero_iff, map_sub, map_sub, sub_eq_zero] at hmem
   rw [hmem, IsScalarTower.algebraMap_apply _ (ResidueField R ⊗[R] A),
     ResidueField.algebraMap_eq, Algebra.TensorProduct.algebraMap_apply]

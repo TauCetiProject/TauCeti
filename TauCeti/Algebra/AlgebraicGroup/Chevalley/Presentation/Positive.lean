@@ -21,7 +21,8 @@ already force the structure of the unipotent radical of a Chevalley group on `Û
   the positive roots;
 * Steinberg's homomorphism `X_γ(u) ↦ x_γ(u)` maps `Û` onto the positive point subgroup `U(A)` of
   every Chevalley datum;
-* for the full-weight datum of `G_sc(t)` it is injective on `Û`, so `Û ≅ U(A)`.
+* it is injective on `Û` for every Chevalley datum, so that `Û ≅ U(A)` for the full-weight datum
+  of `G_sc(t)`.
 
 The positive roots are the roots of positive height degree,
 `TauCeti.DynkinType.weightDegree_root_pos_iff`, so `Û` is the root-set subgroup of
@@ -44,8 +45,8 @@ elements of `Û` that hold in the Chevalley group therefore already hold in `St`
   is an ordered product of positive root generators.
 * `TauCeti.DynkinType.ChevalleyDatum.map_steinbergLift_steinbergPositiveSubgroup`: Steinberg's
   homomorphism maps `Û` onto the positive points of a Chevalley datum.
-* `TauCeti.DynkinType.injOn_steinbergLift_steinbergPositiveSubgroup`: for `G_sc(t)`, Steinberg's
-  homomorphism is injective on `Û`.
+* `TauCeti.DynkinType.ChevalleyDatum.injOn_steinbergLift_steinbergPositiveSubgroup`: Steinberg's
+  homomorphism to every Chevalley datum is injective on `Û`.
 
 ## References
 
@@ -137,16 +138,27 @@ theorem steinbergLift_mem_positivePoints {g : PresentedGroup (t.steinbergRelator
     (hg : g ∈ t.steinbergPositiveSubgroup ht A) : D.steinbergLift A g ∈ D.positivePoints A :=
   D.map_steinbergLift_steinbergPositiveSubgroup A ▸ Subgroup.mem_map_of_mem _ hg
 
-end ChevalleyDatum
-
-variable (A) in
-/-- **Steinberg's homomorphism is injective on `Û` for `G_sc(t)`.** Two elements of the positive
-subgroup of the presented group with the same image in the simply connected Chevalley group are
-equal, over every commutative ring. -/
+/-- **Steinberg's homomorphism is injective on `Û`** for every Chevalley datum. Two elements of
+the positive subgroup of the presented group with the same image in the points of `D` are equal,
+over every commutative ring. -/
 theorem injOn_steinbergLift_steinbergPositiveSubgroup :
-    Set.InjOn ((t.scChevalleyDatum ht).steinbergLift A) (t.steinbergPositiveSubgroup ht A) :=
-  injOn_steinbergLift_steinbergSubsystemSubgroup A (t.weightDegree ht)
+    Set.InjOn (D.steinbergLift A) (t.steinbergPositiveSubgroup ht A) :=
+  D.injOn_steinbergLift_steinbergSubsystemSubgroup A (t.weightDegree ht)
     fun _ => t.weightDegree_root_pos_iff ht
+
+variable {A} in
+/-- If the image of `f` is the equalizer of `i` and `j`, a positive unipotent point over `S`
+comes from one over `R` exactly when its images under `i` and `j` agree. -/
+theorem mem_map_positivePoints_iff_of_eqLocus {R S : Type*} [CommRing R] [CommRing S]
+    {f : R →+* S} {i j : S →+* A} (hf : Set.range f = i.eqLocus j) {u : D.positivePoints S} :
+    (u : D.points S) ∈ (D.positivePoints R).map ((D.pointsPresentation R).map
+        (D.pointsPresentation S) f) ↔ D.mapPositivePoints i u = D.mapPositivePoints j u := by
+  rw [Subtype.ext_iff, D.positivePoints_def R]
+  simp only [coe_mapPositivePoints_apply]
+  exact D.mem_map_subsystemPoints_iff_of_degree (t.weightDegree ht)
+    (fun _ => t.weightDegree_root_pos_iff ht) hf ((D.positivePoints_def S).le u.property)
+
+end ChevalleyDatum
 
 variable (t ht A) in
 /-- **The positive subgroup `Û` of Steinberg's presented group is isomorphic to the positive

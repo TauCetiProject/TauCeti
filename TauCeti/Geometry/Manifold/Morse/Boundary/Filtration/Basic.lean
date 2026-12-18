@@ -23,9 +23,8 @@ boundary of `p`, which lowers the Morse index by one, strictly lowers the critic
 squares to zero (`TauCeti.MorseBoundaryCoeffs`). The trajectories of a Morse–Smale pseudo-gradient
 give such coefficients, counted modulo two
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseBoundaryCoeffs`,
-in `TauCeti.Geometry.Manifold.Morse.Boundary.Filtration.ModTwo`) or with their signs over a ring in
-which the integral Morse boundary squares to zero
-(`TauCeti.IsAdaptedPseudoGradient.signedMorseBoundaryCoeffs`,
+in `TauCeti.Geometry.Manifold.Morse.Boundary.Filtration.ModTwo`) or with their signs over any ring
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseBoundaryCoeffs`,
 in `TauCeti.Geometry.Manifold.Morse.Boundary.Filtration.Integral`). Since the boundary of a
 critical point `p` only involves critical points of smaller critical value, the Morse complex is
 filtered by critical values. This file constructs this filtration and studies its spectral
@@ -201,10 +200,9 @@ coefficients `coeff p q` between the critical points of `f`, of which there are 
 that lowers the Morse index by one, strictly lowers the critical value, and squares to zero. The
 mod-two counts of trajectories of a Morse–Smale pseudo-gradient form one
 (`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.morseBoundaryCoeffs`), and so do the integral
-boundary coefficients `TauCeti.IsAdaptedPseudoGradient.signedMorseBoundaryCoeff` (the signed
-counts of trajectories when the pseudo-gradient is Morse–Smale), with coefficients in any ring in
-which the integral Morse boundary squares to zero
-(`TauCeti.IsAdaptedPseudoGradient.signedMorseBoundaryCoeffs`). -/
+boundary coefficients `TauCeti.IsAdaptedPseudoGradient.signedMorseBoundaryCoeff` of a
+Morse–Smale pseudo-gradient, the signed counts of trajectories, with coefficients in any ring
+(`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.signedMorseBoundaryCoeffs`). -/
 @[ext]
 structure MorseBoundaryCoeffs (R : Type*) [Ring R] where
   /-- The coefficient of the critical point `q` in the boundary of the critical point `p`. -/
@@ -288,7 +286,7 @@ theorem boundaryOn_comp_boundaryOn (s : Set ℝ) [s.OrdConnected] (n : ℕ) :
   let _ := Fintype.ofFinite (MorseGenerators E f (n + 1) s)
   refine Finsupp.lhom_ext fun p a ↦ Finsupp.ext fun r ↦ ?_
   rw [LinearMap.comp_apply, boundaryOn_apply_eq_sum, LinearMap.zero_apply,
-    Finsupp.coe_zero, Pi.zero_apply]
+    FunLike.coe_zero, Pi.zero_apply]
   simp only [boundaryOn_single_apply, mul_assoc, ← Finset.mul_sum]
   refine mul_eq_zero_of_right _ ?_
   rw [← C.sum_coeff_mul_coeff p.val r.val]
@@ -377,7 +375,7 @@ theorem boundaryOn_eq_zero {s : Set ℝ}
     (hs : ∀ p q : criticalPoints 𝓘(ℝ, E) f, f p ∈ s → f q ∈ s → f p = f q) (n : ℕ) :
     C.boundaryOn s n = 0 :=
   Finsupp.lhom_ext fun p a ↦ Finsupp.ext fun q ↦ by
-    rw [boundaryOn_single_apply, LinearMap.zero_apply, Finsupp.coe_zero, Pi.zero_apply,
+    rw [boundaryOn_single_apply, LinearMap.zero_apply, FunLike.coe_zero, Pi.zero_apply,
       C.coeff_eq_zero_of_value_le (hs p.val q.val p.property.2 q.property.2).le,
       mul_zero]
 

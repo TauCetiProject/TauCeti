@@ -54,12 +54,17 @@ This file also develops continuous and algebraic stability of `MeasureTheory.Ten
   (`MeasureTheory.tendsto_measure_le_enorm_mul`), such as square energies in probability.
 
 Convergence in measure transfers to an absolutely continuous finite measure, and is unchanged
-between equivalent finite measures. It can be localized: it suffices that on sets whose
-complements have small measure the functions agree with families converging in measure
+between equivalent finite measures. Conversely, one family converging in measure under two
+measures to limits that differ almost everywhere separates them: the measures are mutually
+singular (`MeasureTheory.TendstoInMeasure.mutuallySingular`). Convergence in measure can be
+localized: it suffices that on sets whose complements have small measure the functions agree
+with families converging in measure
 (`MeasureTheory.tendstoInMeasure_of_eqOn_of_tendsto_measure_compl`).
 
 ## Main results
 
+* `MeasureTheory.TendstoInMeasure.mutuallySingular`: a family converging in measure under two
+  measures to limits that differ almost everywhere makes the measures mutually singular.
 * `MeasureTheory.TendstoInMeasure.bdd_smul`: pointwise scalar multiplication by a uniformly
   bounded function preserves convergence in measure without measurability or finiteness.
 * `MeasureTheory.tendstoInMeasure_of_tendsto_integral_norm_sq`: convergence in mean square
@@ -134,10 +139,13 @@ complements have small measure the functions agree with families converging in m
 * `MeasureTheory.TendstoInMeasure.uniformContinuous_comp` and
   `MeasureTheory.TendstoInMeasure.uniformContinuous₂_comp`: post-composition with uniformly
   continuous unary and binary maps on arbitrary measure spaces.
+* `MeasureTheory.TendstoInMeasure.tendsto_measure_dist_ge_prod`: a family converging in measure
+  is Cauchy in measure, by composing with the distance.
 * `MeasureTheory.TendstoInMeasure.add`, `neg`, `sub`, `const_smul`: uniform-group and constant
   scalar operations on arbitrary measure spaces.
 * `MeasureTheory.tendsto_measure_dist_ge_atTop`: distance tightness of almost-everywhere strongly
-  measurable functions on finite measure spaces.
+  measurable functions on finite measure spaces, and its real-measure norm form
+  `MeasureTheory.tendsto_measureReal_norm_ge_atTop`.
 * `MeasureTheory.TendstoInMeasure.smul`, `Filter.Tendsto.smul_tendstoInMeasure`, and
   `MeasureTheory.TendstoInMeasure.mul`: joint bounded scalar multiplication and multiplication on
   finite measure spaces.
@@ -448,6 +456,23 @@ theorem tendstoInMeasure_iff_of_mutuallyAbsolutelyContinuous {α E ι : Type*}
     TendstoInMeasure μ f l g ↔ TendstoInMeasure ν f l g :=
   ⟨fun h ↦ h.mono_ac hνμ, fun h ↦ h.mono_ac hμν⟩
 
+/-- A family that converges in measure to `g` under `μ` and to `h` under `ν`, along a countably
+generated filter, separates the two measures when `g` and `h` differ `μ`-almost everywhere: `μ`
+and `ν` are mutually singular. No measurability of the functions and no finiteness of the
+measures is required. The proof adapts the subsequence-extraction argument of Mathlib's
+`MeasureTheory.tendstoInMeasure_ae_unique` to two measures. -/
+theorem TendstoInMeasure.mutuallySingular {α ι E : Type*} {_ : MeasurableSpace α}
+    {μ ν : Measure α} [EMetricSpace E] {u : Filter ι} [NeBot u] [IsCountablyGenerated u]
+    {f : ι → α → E} {g h : α → E} (hμ : TendstoInMeasure μ f u g)
+    (hν : TendstoInMeasure ν f u h) (hgh : ∀ᵐ x ∂μ, g x ≠ h x) : μ ⟂ₘ ν := by
+  obtain ⟨ns, hns, hg⟩ := hμ.exists_seq_tendsto_ae'
+  obtain ⟨ms, hms, hh⟩ := (hν.comp hns).exists_seq_tendsto_ae'
+  -- Off a `μ`-null set the subsequence `f ∘ ns` tends to `g ≠ h`, and off a `ν`-null set its
+  -- further subsequence tends to `h`; no point lies outside both null sets.
+  refine .mk (ae_iff.1 (hgh.and hg)) (ae_iff.1 hh) fun x _ ↦ ?_
+  simp only [Set.mem_union, Set.mem_ofPred_eq]
+  exact not_and_or.1 fun ⟨⟨hne, hxg⟩, hxh⟩ ↦ hne (tendsto_nhds_unique (hxg.comp hms) hxh)
+
 /-- If the mean norms tend to zero, every positive norm tail has vanishing measure, even
 on varying measure spaces. Integrability of the norms is only needed eventually. -/
 theorem tendsto_measure_norm_ge_of_tendsto_integral_norm {ι E : Type*}
@@ -658,6 +683,18 @@ theorem TendstoInMeasure.uniformContinuous₂_comp [PseudoEMetricSpace E₁] [Ps
     TendstoInMeasure μ (fun i x ↦ Ψ (f₁ i x) (f₂ i x)) l (fun x ↦ Ψ (g₁ x) (g₂ x)) :=
   (hf₁.prodMk hf₂).uniformContinuous_comp hΨ
 
+/-- A family converging in measure is Cauchy in measure: for every `ε > 0`, the measure of the
+set where two of its members are at least `ε` apart tends to `0` as both indices tend along `l`.
+No measurability or finiteness assumption is needed. -/
+theorem TendstoInMeasure.tendsto_measure_dist_ge_prod [PseudoMetricSpace E] {f : ι → α → E}
+    {g : α → E} (h : TendstoInMeasure μ f l g) {ε : ℝ} (hε : 0 < ε) :
+    Tendsto (fun p : ι × ι ↦ μ {x | ε ≤ dist (f p.1 x) (f p.2 x)}) (l ×ˢ l) (𝓝 0) := by
+  have hd : TendstoInMeasure μ (fun p x ↦ dist (f p.1 x) (f p.2 x)) (l ×ˢ l)
+      (fun x ↦ dist (g x) (g x)) :=
+    TendstoInMeasure.uniformContinuous₂_comp (Ψ := fun a b : E ↦ dist a b) uniformContinuous_dist
+      (h.comp tendsto_fst) (h.comp tendsto_snd)
+  simpa only [dist_self, Real.dist_0_eq_abs, abs_dist] using tendstoInMeasure_iff_dist.1 hd ε hε
+
 /-- Pointwise addition preserves convergence in measure in any uniform additive group and on
 any measure space. -/
 theorem TendstoInMeasure.add [AddGroup E] [PseudoEMetricSpace E] [IsUniformAddGroup E]
@@ -742,6 +779,14 @@ theorem tendsto_measure_dist_ge_atTop [PseudoMetricSpace E] [IsFiniteMeasure μ]
   refine hlim.congr fun r ↦ measure_congr ?_
   filter_upwards [hg.ae_eq_mk] with x hx
   simp [g', hx]
+
+/-- On a finite measure space, the real measure of the upper tail `{x | r ≤ ‖g x‖}` tends to `0`
+as `r → ∞` for every almost-everywhere strongly measurable function `g`. -/
+theorem tendsto_measureReal_norm_ge_atTop [SeminormedAddGroup E] [IsFiniteMeasure μ]
+    {g : α → E} (hg : AEStronglyMeasurable g μ) :
+    Tendsto (fun r : ℝ ↦ μ.real {x | r ≤ ‖g x‖}) atTop (𝓝 0) := by
+  simpa [measureReal_def, Function.comp_def, dist_zero_right] using
+    (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp (tendsto_measure_dist_ge_atTop hg 0)
 
 /-- On a finite measure space, let extended nonnegative functions `f i` tend to zero in measure,
 in the sense that their upper tails `{x | ε ≤ f i x}` have measure tending to zero. Then so do
@@ -944,8 +989,8 @@ theorem tendsto_measure_lintegral_enorm_sq_bdd_mul {α β ι E F G : Type*}
     (he (ε / (M : ℝ≥0∞) ^ 2) (ENNReal.div_pos hε.ne' hM2_top))
     (fun _ ↦ zero_le) fun i ↦ measure_mono fun y hy ↦ ?_
   rw [Set.mem_ofPred_eq, ENNReal.div_le_iff_le_mul (Or.inl hM2_pos.ne') (Or.inl hM2_top), mul_comm]
-  exact hy.trans <| (lintegral_mono fun x ↦ ((pow_le_pow_left' (hle i x y) 2).trans_eq
-    (mul_pow _ _ 2)).trans (mul_le_mul_of_nonneg_right (pow_le_pow_left' (hξM y) 2)
+  exact hy.trans <| (lintegral_mono fun x ↦ ((pow_le_pow_left (hle i x y) 2).trans_eq
+    (mul_pow _ _ 2)).trans (mul_le_mul_of_nonneg_right (pow_le_pow_left (hξM y) 2)
       zero_le)).trans_eq (lintegral_const_mul' _ _ hM2_top)
 
 /-- If eventually in `l`, for every `y`, the squared norm `x ↦ ‖f i x y‖ₑ ^ 2` of the first

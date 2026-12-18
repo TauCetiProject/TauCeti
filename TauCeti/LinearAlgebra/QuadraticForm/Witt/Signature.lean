@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.QuadraticForm.RegularFormClass.Signature
 public import TauCeti.LinearAlgebra.QuadraticForm.Witt.FundamentalIdeal
+public import TauCeti.LinearAlgebra.QuadraticForm.Witt.TotallyIsotropic
 
 /-!
 # Signature on Witt rings over ordered fields
@@ -36,6 +37,10 @@ available in `Mathlib.FieldTheory.IsRealClosed.Real`.
   the signature.
 * `RegularFormClass.eq_iff_rank_eq_and_signature_eq`: Sylvester's law of inertia for isometry
   classes over ordered real closed fields.
+* `QuadraticForm.exists_isTotallyIsotropic_iff_sigPos_eq_sigNeg`: over an ordered real closed
+  field, a nondegenerate form has a totally isotropic subspace of half its dimension exactly when
+  its two indices of inertia agree. The forward direction,
+  `QuadraticForm.sigPos_eq_sigNeg_of_isTotallyIsotropic`, holds over any ordered field.
 * `WittRing.dimMod2_eq_intCast_signature` and `mem_fundamentalIdeal_iff_even_signature`: over any
   ordered field, dimension modulo two agrees with signature modulo two.
 * `WittRing.signature_oneFoldPfisterClass`: over any ordered field, the signature of a one-fold
@@ -67,7 +72,7 @@ noncomputable def WittGrothendieckRing.signature : WittGrothendieckRing K →+* 
 theorem WittGrothendieckRing.signature_toWittGrothendieck (x : RegularFormClass K) :
     signature (toWittGrothendieck x) = RegularFormClass.signature x := by
   rw [signature, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe,
-    RingEquiv.coe_toRingHom, toWittGrothendieck_apply,
+    RingHom.coe_coe, toWittGrothendieck_apply,
     Algebra.GrothendieckAddGroup.liftRingHom_apply_of, RegularFormClass.signatureHom_apply]
 
 /-- The integer signature of a Witt class over an ordered field. Signature vanishes on hyperbolic
@@ -212,3 +217,47 @@ theorem mem_fundamentalIdeal_pow_iff_dvd_signature {x : WittRing K} (n : ℕ) :
     (two_pow_mem_fundamentalIdeal_pow n)
 
 end TauCeti
+
+/-! ### Totally isotropic subspaces over ordered fields -/
+
+namespace QuadraticForm
+
+open TauCeti
+
+variable {K : Type*} [Field K] [LinearOrder K] [IsStrictOrderedRing K] [Invertible (2 : K)]
+variable {V : Type*} [AddCommGroup V] [Module K V] [FiniteDimensional K V] {Q : QuadraticForm K V}
+
+/-- Over an ordered field, a nondegenerate form with a totally isotropic subspace of half its
+dimension has equal positive and negative indices of inertia: it is a sum of hyperbolic planes. -/
+theorem sigPos_eq_sigNeg_of_isTotallyIsotropic (hQ : Q.Nondegenerate) {W : Submodule K V}
+    (hW : Q.IsTotallyIsotropic W) (h : 2 * Module.finrank K W = Module.finrank K V) :
+    sigPos Q = sigNeg Q := by
+  have := congrArg RegularFormClass.signature (hW.formClass_eq_nsmul_hyperbolicClass hQ h)
+  rw [signature_formClass, RegularFormClass.signature_nsmul,
+    RegularFormClass.signature_hyperbolicClass, smul_zero] at this
+  omega
+
+/-- **Sylvester's law and totally isotropic subspaces.** Over an ordered real closed field, a
+nondegenerate form has a totally isotropic subspace of half its dimension exactly when its
+positive and negative indices of inertia agree. -/
+theorem exists_isTotallyIsotropic_iff_sigPos_eq_sigNeg [IsRealClosed K] (hQ : Q.Nondegenerate) :
+    (∃ W : Submodule K V, 2 * Module.finrank K W = Module.finrank K V ∧ Q.IsTotallyIsotropic W) ↔
+      sigPos Q = sigNeg Q := by
+  refine ⟨fun ⟨W, hW, hWi⟩ ↦ sigPos_eq_sigNeg_of_isTotallyIsotropic hQ hWi hW, fun h ↦ ?_⟩
+  have hrank : Module.finrank K V = 2 * sigPos Q := by
+    have := sigPos_add_sigNeg_of_nondegenerate Q hQ
+    omega
+  -- By Sylvester's law over `K`, the form is `sigPos Q` hyperbolic planes, whose Witt index is
+  -- `sigPos Q`.
+  have hclass : formClass Q hQ = sigPos Q • hyperbolicClass K := by
+    rw [RegularFormClass.eq_iff_rank_eq_and_signature_eq, rank_formClass,
+      rank_nsmul_hyperbolicClass, signature_formClass, RegularFormClass.signature_nsmul,
+      RegularFormClass.signature_hyperbolicClass, h]
+    simp [hrank, h]
+  have hwitt : RegularFormClass.wittIndex (formClass Q hQ) = sigPos Q := by
+    rw [hclass, RegularFormClass.wittIndex_nsmul_hyperbolicClass]
+  obtain ⟨W, hW, hWr⟩ :=
+    (hQ.exists_isTotallyIsotropic_finrank_eq_iff_le_wittIndex (sigPos Q)).mpr hwitt.ge
+  exact ⟨W, by omega, hW⟩
+
+end QuadraticForm

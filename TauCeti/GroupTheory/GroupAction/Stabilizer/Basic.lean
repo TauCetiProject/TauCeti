@@ -72,6 +72,8 @@ normality of it is equivalent to freeness of the action of the image.
 * `MonoidHom.stabilizerMap`: restriction of a compatible homomorphism to point stabilizers,
   with `MonoidHom.stabilizerMap_surjective` and `MonoidHom.ker_stabilizerMap` describing its
   surjectivity and kernel.
+* `Subgroup.eq_top_of_stabilizer_le`: a subgroup that contains the stabilizer of a point and
+  moves that point to every point of its orbit is the whole group.
 
 * `TauCeti.stabilizer_smul_eq_conj_smul`: the stabilizer of a translated point `g • a` is the
   pointwise conjugate `MulAut.conj g • MulAction.stabilizer G a`.
@@ -79,10 +81,15 @@ normality of it is equivalent to freeness of the action of the image.
   `stabilizer G (g • a)`, with `MulAction.mem_normalizer_stabilizer_iff` and
   `MulAction.normalizer_stabilizer_eq_self_iff` characterizing the normalizer and self-normalizing
   property of `stabilizer G a` pointwise along the orbit of `a`.
+* `MulAction.stabilizer_smul_eq_iff_mem_normalizer`: if the stabilizer of `a` is `K`, the
+  stabilizer of `g • a` is `K` exactly when `g` normalizes `K`.
 * `TauCeti.conj_smul_eq_conj_smul_of_smul_eq`: if the stabilizer of `a` normalizes `T`, then the
   conjugate `g T g⁻¹` depends only on `g • a`.
 * `TauCeti.mem_stabilizer_set_iff_mapsTo`: an element stabilizes a set if and only if it and its
   inverse map the set into itself.
+* `TauCeti.mem_stabilizer_set_units_iff`, `TauCeti.mem_iff_zpow_mul_mem`: a unit of a monoid
+  stabilizes a set exactly when left multiplication by it preserves membership, and then so does
+  left multiplication by each of its integer powers.
 * `TauCeti.smul_eq_smul_iff_inv_mul_mem_stabilizer`: two group elements carry `x₀` to the same
   point exactly when they differ on the right by an element of the stabilizer of `x₀`.
 * `TauCeti.smul_left_inj_of_smul_eq_self_imp`,
@@ -172,6 +179,18 @@ theorem finite_stabilizer_of_le {G X : Type*} [Group G] [MulAction G X]
     apply Subtype.ext
     exact congrArg (fun y : stabilizer Γ x => (y.val : Γ).val) hab)
 
+/-- A subgroup that contains the stabilizer of a point and moves that point to every point of its
+orbit is the whole group. -/
+@[to_additive /-- An additive subgroup that contains the stabilizer of a point and moves that
+point to every point of its orbit is the whole group. -/]
+theorem eq_top_of_stabilizer_le {G X : Type*} [Group G] [MulAction G X] {H : Subgroup G}
+    {x : X} (hH : stabilizer G x ≤ H) (h : ∀ g : G, ∃ k ∈ H, k • x = g • x) : H = ⊤ := by
+  refine (eq_top_iff' H).mpr fun g ↦ ?_
+  obtain ⟨k, hk, hkg⟩ := h g
+  have hfix : k⁻¹ * g ∈ stabilizer G x := by
+    rw [mem_stabilizer_iff, mul_smul, ← hkg, inv_smul_smul]
+  simpa using H.mul_mem hk (hH hfix)
+
 end Subgroup
 
 namespace MonoidHom
@@ -241,6 +260,21 @@ theorem mem_stabilizer_set_iff_mapsTo {a : G} {s : Set α} :
   rw [MulAction.mem_stabilizer_set]
   refine ⟨fun h => ⟨fun x hx => (h x).2 hx, fun x hx => (h _).1 (by simpa using hx)⟩,
     fun h x => ⟨fun hx => by simpa using h.2 hx, fun hx => h.1 hx⟩⟩
+
+open scoped Pointwise in
+/-- A unit `u` of a monoid stabilizes a set `s` exactly when left multiplication by `u` preserves
+membership in `s`. -/
+theorem mem_stabilizer_set_units_iff {M : Type*} [Monoid M] {u : Mˣ} {s : Set M} :
+    u ∈ MulAction.stabilizer Mˣ s ↔ ∀ x, x ∈ s ↔ (u : M) * x ∈ s := by
+  simp only [MulAction.mem_stabilizer_set, Units.smul_def, smul_eq_mul, iff_comm]
+
+open scoped Pointwise in
+/-- If left multiplication by a nonzero `c` preserves membership in a set `s`, so does left
+multiplication by every integer power of `c`: the unit `c` lies in the stabilizer of `s`. -/
+theorem mem_iff_zpow_mul_mem {G₀ : Type*} [GroupWithZero G₀] {s : Set G₀} {c : G₀} (hc : c ≠ 0)
+    (h : ∀ x, x ∈ s ↔ c * x ∈ s) (n : ℤ) (x : G₀) : x ∈ s ↔ c ^ n * x ∈ s := by
+  have hU : Units.mk0 c hc ∈ MulAction.stabilizer G₀ˣ s := mem_stabilizer_set_units_iff.2 h
+  simpa using mem_stabilizer_set_units_iff.1 (zpow_mem hU n) x
 
 /-- Two group elements carrying the same point to `y` differ by an element stabilizing `y`. -/
 theorem mul_inv_mem_stabilizer_of_smul_eq (g h : G) {x y : α}
@@ -315,6 +349,14 @@ theorem mem_normalizer_stabilizer_iff (a : α) (g : G) :
     g ∈ Subgroup.normalizer (stabilizer G a : Set G) ↔ stabilizer G (g • a) = stabilizer G a := by
   rw [Subgroup.mem_normalizer_iff_map_conj_eq, ← MulEquiv.toMonoidHom_eq_coe,
     ← stabilizer_smul_eq_stabilizer_map_conj]
+
+/-- **Translates of a point with stabilizer `K`.** If the stabilizer of `a` is `K`, then the
+stabilizer of `g • a` is `K` exactly when `g` normalizes `K`. -/
+theorem stabilizer_smul_eq_iff_mem_normalizer {K : Subgroup G} {a : α}
+    (ha : stabilizer G a = K) {g : G} :
+    stabilizer G (g • a) = K ↔ g ∈ Subgroup.normalizer (K : Set G) := by
+  rw [stabilizer_smul_eq_stabilizer_map_conj, ha, Subgroup.mem_normalizer_iff_map_conj_eq,
+    MulEquiv.toMonoidHom_eq_coe]
 
 /-- A point stabilizer `stabilizer G a` is self-normalizing if and only if no translate `g • a`
 distinct from `a` has the same stabilizer as `a`. -/

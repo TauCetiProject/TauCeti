@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Lie.Abelian
 public import Mathlib.Algebra.Lie.Quotient
 public import TauCeti.Algebra.Lie.Cohomology.Map
 public import TauCeti.Algebra.Lie.Quotient
-public import TauCeti.LinearAlgebra.Alternating.Conormal
+public import TauCeti.LinearAlgebra.Alternating.Conormal.Basic
 
 /-!
 # Relative Lie algebra cohomology
@@ -47,6 +47,8 @@ as for `O(2)` inside `GL₂(ℝ)`, the `K`-equivariance cuts out more than the `
 
 * `TauCeti.LieModule.Cohomology.cochainSubcomplex`: the subcomplex of the Chevalley–Eilenberg
   complex on a family of submodules of cochains stable under the differential.
+* `TauCeti.LieModule.Cohomology.invariantCochainComplex`: the subcomplex `C^•(L, M)^{L'}` of
+  cochains invariant under a Lie algebra `L'` acting on `L` by derivations.
 * `TauCeti.LieModule.Cohomology.relativeCochains`: the relative cochains of a pair `(L, H)`.
 * `TauCeti.LieModule.Cohomology.relativeCochainComplex`,
   `TauCeti.LieModule.Cohomology.relativeCohomology`: the relative complex and its cohomology.
@@ -163,6 +165,15 @@ theorem cochainSubcomplexInclusion_comp_subtype {S' : ∀ n, Submodule R (L [⋀
       cochainSubcomplexSubtype S hS := by
   ext n : 2
   rfl
+
+variable (R L M) in
+/-- The subcomplex `C^•(L, M)^{L'}` of the Chevalley–Eilenberg complex consisting of the cochains
+invariant under a Lie algebra `L'` acting on `L` by derivations and on `M` compatibly. -/
+noncomputable abbrev invariantCochainComplex (L' : Type*) [LieRing L'] [LieAlgebra R L']
+    [LieRingModule L' L] [LieModule R L' L] [LieRingModule L' M] [LieModule R L' M]
+    [IsLieTower L' L L] [IsLieTower L' L M] : CochainComplex (ModuleCat R) ℕ :=
+  cochainSubcomplex (fun n ↦ (LieModule.maxTrivSubmodule R L' (L [⋀^Fin n]→ₗ[R] M)).toSubmodule)
+    fun _ _ ↦ d_mem_maxTrivSubmodule
 
 end Subcomplex
 

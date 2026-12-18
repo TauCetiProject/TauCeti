@@ -71,6 +71,7 @@ The representation of `G` on the `L²` product `WithLp 2 (E × F)` used here is 
   operator.
 * `LinearPMap.graphFstIntertwiningMap`, `LinearPMap.graphSndIntertwiningMap`: the inclusion into
   `E` and the operator `f`, as intertwining maps into `π` and `ρ`.
+* `LinearPMap.IsEquivariant.kerRepresentation`: the restriction of `π` to the kernel of `f`.
 * `LinearPMap.kerRepresentationGraphSndEquiv`: the kernel representation of
   `LinearPMap.graphSndIntertwiningMap` is the restriction of `π` to the kernel of `f`.
 * `ContinuousLinearMap.domainOperatorGraphSpaceRepresentationEquiv`: equivariant closed operators
@@ -134,6 +135,30 @@ theorem IsEquivariant.of_map_apply (hdom : ∀ g (x : f.domain), π g x ∈ f.do
     rw [← happ g x]
     exact f.mem_graph ⟨π g x, hdom g x⟩
 
+/-- **Equivariance on a spanning set.** An operator whose domain is spanned by a set `s` is
+equivariant as soon as every `π g × ρ g` maps the points `(x, f x)` of its graph with `x ∈ s` into
+the graph: the points of the graph over `s` span the graph. -/
+theorem IsEquivariant.of_domain_eq_span {s : Set E} (hs : f.domain = Submodule.span R s)
+    (h : ∀ g, ∀ x ∈ s, ∀ y, (x, y) ∈ f.graph → (π g x, ρ g y) ∈ f.graph) :
+    f.IsEquivariant π ρ := by
+  intro g x y hxy
+  have hx : x ∈ Submodule.span R s := hs ▸ mem_domain_of_mem_graph hxy
+  induction hx using Submodule.span_induction generalizing y with
+  | mem x hx => exact h g x hx y hxy
+  | zero =>
+    rw [f.mem_graph_snd_inj hxy f.graph.zero_mem rfl, _root_.map_zero, _root_.map_zero]
+    exact f.graph.zero_mem
+  | add x₁ x₂ hx₁ hx₂ ih₁ ih₂ =>
+    -- `y = f x₁ + f x₂`, and the images of `(x₁, f x₁)` and `(x₂, f x₂)` add up.
+    have h₁ := f.mem_graph ⟨x₁, hs ▸ hx₁⟩
+    have h₂ := f.mem_graph ⟨x₂, hs ▸ hx₂⟩
+    rw [f.mem_graph_snd_inj hxy (f.graph.add_mem h₁ h₂) rfl, _root_.map_add, _root_.map_add]
+    exact f.graph.add_mem (ih₁ _ h₁) (ih₂ _ h₂)
+  | smul a x hx ih =>
+    have h₁ := f.mem_graph ⟨x, hs ▸ hx⟩
+    rw [f.mem_graph_snd_inj hxy (f.graph.smul_mem a h₁) rfl, _root_.map_smul, _root_.map_smul]
+    exact f.graph.smul_mem a (ih _ h₁)
+
 /-- The kernel of an equivariant operator is invariant. -/
 theorem IsEquivariant.apply_mem_ker (hf : f.IsEquivariant π ρ) (g : G) {x : E} (hx : x ∈ f.ker) :
     π g x ∈ f.ker := by
@@ -141,6 +166,17 @@ theorem IsEquivariant.apply_mem_ker (hf : f.IsEquivariant π ρ) (g : G) {x : E}
   refine mem_ker_iff.2 ⟨⟨π g y, hf.apply_mem_domain g y⟩, rfl, ?_⟩
   rw [hf.map_apply, hy]
   exact _root_.map_zero (ρ g)
+
+/-- The restriction of `π` to the kernel of an operator `f` commuting with `π` and `ρ`. It is the
+kernel representation of the bounded realization of `f` on its graph space
+(`LinearPMap.kerRepresentationGraphSndEquiv`). -/
+def IsEquivariant.kerRepresentation (hf : f.IsEquivariant π ρ) : ContRepresentation R G f.ker :=
+  π.subrepresentation f.ker fun g _ hx ↦ hf.apply_mem_ker g hx
+
+@[simp]
+theorem IsEquivariant.coe_kerRepresentation_apply (hf : f.IsEquivariant π ρ) (g : G) (x : f.ker) :
+    (hf.kerRepresentation g x : E) = π g x :=
+  coe_subrepresentation_apply g x
 
 /-- **Eigenspaces of an equivariant operator are invariant.** If `A x = c • x`, then
 `A (π g x) = c • π g x`. -/
@@ -159,13 +195,14 @@ theorem isEquivariant_iff_forall_intertwines {A : E →ₗ.[R] E} :
 /-- **Equivariance through one resolvent.** At a resolvent point `z` of `A`, the operator `A` is
 equivariant for `π` exactly when its resolvent `(z - A)⁻¹` commutes with every `π g`. -/
 theorem isEquivariant_iff_forall_commute_resolvent {A : E →ₗ.[R] E} {z : R}
-    (hz : z ∈ A.resolventSet) : A.IsEquivariant π π ↔ ∀ g, Commute (A.resolvent z) (π g) := by
+    (hz : z ∈ A.continuousResolventSet) :
+    A.IsEquivariant π π ↔ ∀ g, Commute (A.resolvent z) (π g) := by
   simp only [isEquivariant_iff_forall_intertwines, intertwines_self_iff_commute_resolvent hz]
   exact forall_congr' fun _ ↦ ⟨Commute.symm, Commute.symm⟩
 
 /-- **The resolvents of an equivariant operator are equivariant.** -/
 theorem IsEquivariant.commute_resolvent {A : E →ₗ.[R] E} (hA : A.IsEquivariant π π) {z : R}
-    (hz : z ∈ A.resolventSet) (g : G) : Commute (A.resolvent z) (π g) :=
+    (hz : z ∈ A.continuousResolventSet) (g : G) : Commute (A.resolvent z) (π g) :=
   (isEquivariant_iff_forall_commute_resolvent hz).1 hA g
 
 end IsEquivariant
@@ -301,8 +338,7 @@ theorem graphSndIntertwiningMap_apply (z : f.graphSpace) :
 `LinearPMap.graphSndIntertwiningMap` is equivalent to the restriction of `π` to the kernel of `f`,
 through the first projection, which is isometric (`LinearPMap.kerGraphSndEquiv`). -/
 noncomputable def kerRepresentationGraphSndEquiv :
-    (graphSndIntertwiningMap hf).kerRepresentation.Equiv
-      (π.subrepresentation f.ker fun g _ hx ↦ hf.apply_mem_ker g hx) :=
+    (graphSndIntertwiningMap hf).kerRepresentation.Equiv hf.kerRepresentation :=
   .mk ((LinearIsometryEquiv.ofEq _ _ (by rw [toContinuousLinearMap_graphSndIntertwiningMap])).trans
     f.kerGraphSndEquiv).toContinuousLinearEquiv fun g ↦ by
     ext z
@@ -313,6 +349,15 @@ theorem coe_kerRepresentationGraphSndEquiv_apply
     (z : (graphSndIntertwiningMap hf).toContinuousLinearMap.ker) :
     (kerRepresentationGraphSndEquiv hf z : E) = f.graphFst z := by
   simp [kerRepresentationGraphSndEquiv]
+
+/-- The restriction of a strongly continuous representation to a finite-dimensional kernel is
+continuous for the operator norm. This is
+`ContRepresentation.continuous_subrepresentation_of_finiteDimensional`, stated for
+`LinearPMap.IsEquivariant.kerRepresentation`, whose body is not exposed to other modules. -/
+theorem IsEquivariant.continuous_kerRepresentation [CompleteSpace 𝕜] [TopologicalSpace G]
+    (hπ : ∀ v, Continuous fun g ↦ π g v) [FiniteDimensional 𝕜 f.ker] :
+    Continuous hf.kerRepresentation :=
+  continuous_subrepresentation_of_finiteDimensional hπ
 
 end LinearPMap
 

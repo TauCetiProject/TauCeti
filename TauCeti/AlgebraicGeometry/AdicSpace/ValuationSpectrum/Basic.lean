@@ -51,6 +51,8 @@ We define the valuation spectrum `Spv A` following Wedhorn, *Adic Spaces*
 * `TauCeti.ValuationSpectrum.vle_of_specializes` and
   `TauCeti.ValuationSpectrum.vlt_of_specializes` : comparisons `w(f) ≤ w(s) ≠ 0` at a
   specialization `w` of `v` hold at `v`, and strict comparisons at `v` persist at `w`.
+* `TauCeti.ValuationSpectrum.valuation_le_one_of_specializes` : a generization of a point bounded
+  by `1` is bounded by `1`.
 * `TauCeti.ValuationSpectrum.quotientLift 𝔞 h` : Lift the implicitly inferred point `v` with
   `𝔞 ≤ supp v` to `Spv (A ⧸ 𝔞)`.
 * `TauCeti.ValuationSpectrum.localizationComapSection S B v hS` : Lift `v` to a localization
@@ -429,6 +431,18 @@ lemma valuation_eq_zero_iff_of_supp_eq {v w : Spv A} (h : v.supp = w.supp) (f : 
     v.valuation f = 0 ↔ w.valuation f = 0 := by
   rw [← mem_supp_iff_valuation_eq_zero, h, mem_supp_iff_valuation_eq_zero]
 
+/-- **Generizations preserve the bound by `1`.** A generization `w` of a point `v` of `Spv A`
+bounded by `1` is bounded by `1`: each `v(f) ≤ v(1)` puts `v` in a basic open, which then
+contains `w`. -/
+theorem valuation_le_one_of_specializes {v w : Spv A} (h : w ⤳ v) (hv : ∀ f, v.valuation f ≤ 1)
+    (f : A) : w.valuation f ≤ 1 := by
+  rw [← map_one w.valuation, valuation_le_iff]
+  refine vle_of_specializes h ?_ fun h0 ↦ ?_
+  · rw [← valuation_le_iff, map_one]
+    exact hv f
+  · rw [← valuation_le_iff, map_one, map_zero] at h0
+    exact one_ne_zero (le_antisymm h0 zero_le)
+
 /-- The support of a pullback is the preimage of the support. -/
 lemma supp_comap {B : Type*} [CommRing B] (φ : A →+* B) (v : Spv B) :
     (comap φ v).supp = v.supp.comap φ :=
@@ -451,6 +465,12 @@ lemma valuation_map_lt_one_iff {B : Type*} [CommRing B] {φ : A →+* B} {v : Sp
     (hw : comap φ w = v) (a : A) : w.valuation (φ a) < 1 ↔ v.valuation a < 1 := by
   simpa [not_le] using (valuation_map_le_iff hw 1 a).not
 
+/-- If `w` pulls back to `v` along `φ`, then `w(φ a) = 0` iff `v(a) = 0`. -/
+lemma valuation_map_eq_zero_iff {B : Type*} [CommRing B] {φ : A →+* B} {v : Spv A} {w : Spv B}
+    (hw : comap φ w = v) (a : A) : w.valuation (φ a) = 0 ↔ v.valuation a = 0 := by
+  rw [← mem_supp_iff_valuation_eq_zero, ← mem_supp_iff_valuation_eq_zero, ← hw, supp_comap,
+    Ideal.mem_comap]
+
 /-- An element `b` outside a maximal ideal `𝔮` has an inverse `y` modulo `𝔮`, and
 `w(y) * w(b) = 1` at every point `w` with support `𝔮`. -/
 lemma exists_valuation_mul_eq_one {q : Ideal A} (hq : q.IsMaximal) {b : A} (hb : b ∉ q) :
@@ -465,6 +485,12 @@ lemma exists_valuation_mul_eq_one {q : Ideal A} (hq : q.IsMaximal) {b : A} (hb :
 lemma ofValuation_valuation (v : Spv A) : ofValuation v.valuation = v := by
   let := v.toValuativeRel
   exact ext' fun x y ↦ (ValuativeRel.valuation A).vle_iff_le.symm
+
+/-- A point of `Spv A` is the point defined by its canonical valuation restricted to its value
+group. -/
+@[simp]
+theorem ofValuation_valuation_restrict (v : Spv A) : ofValuation v.valuation.restrict = v :=
+  (ofValuation_eq_of_isEquiv v.valuation.isEquiv_restrict.symm).trans (ofValuation_valuation v)
 
 /-- The canonical valuation of the point determined by `w` is equivalent to `w`. -/
 lemma isEquiv_valuation_ofValuation {Γ₀ : Type*} [LinearOrderedCommGroupWithZero Γ₀]
@@ -742,6 +768,13 @@ lemma suppFun_trivialSection (p : PrimeSpectrum A) : suppFun (trivialSection p) 
 lemma supp_trivialSection (p : PrimeSpectrum A) : (trivialSection p).supp = p.asIdeal :=
   congrArg PrimeSpectrum.asIdeal (suppFun_trivialSection p)
 
+/-- The pullback of the trivial valuation of a prime `q` along `φ` is the trivial valuation of
+`φ⁻¹(q)`. -/
+@[simp]
+lemma comap_trivialSection {B : Type*} [CommRing B] (φ : A →+* B) (q : PrimeSpectrum B) :
+    comap φ (trivialSection q) = trivialSection (PrimeSpectrum.comap φ q) :=
+  ext' fun a a' ↦ by simp [comap_vle]
+
 /-- The preimage of a basic open under `trivialSection` is the corresponding basic open of
 the prime spectrum: `trivialSection ⁻¹' Spv(A)(f/s) = D(s)`. -/
 lemma trivialSection_preimage_basicOpen (f s : A) :
@@ -796,6 +829,17 @@ theorem mem_range_trivialSection_iff (v : Spv A) :
       obtain hx | hx := h x
       · exact hx.trans zero_le
       · exact hx.2.trans hy'.1
+
+/-- A point of `Spv A` bounded by `1` that is not a trivial valuation takes a value strictly
+between `0` and `1`. -/
+theorem exists_valuation_ne_zero_lt_one {v : Spv A} (hv : ∀ a, v.valuation a ≤ 1)
+    (h : v ∉ Set.range trivialSection) : ∃ a, v.valuation a ≠ 0 ∧ v.valuation a < 1 := by
+  rw [mem_range_trivialSection_iff] at h
+  push Not at h
+  obtain ⟨a, ha0, ha1⟩ := h
+  rw [← valuation_le_iff, map_zero, nonpos_iff_eq_zero] at ha0
+  rw [← valuation_le_iff, ← valuation_le_iff, map_one] at ha1
+  exact ⟨a, ha0, lt_of_le_of_ne (hv a) fun h ↦ ha1 h.ge (hv a)⟩
 
 end PrimeSpectrum
 

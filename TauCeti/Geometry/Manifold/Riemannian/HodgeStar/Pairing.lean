@@ -10,6 +10,8 @@ public import TauCeti.Geometry.Manifold.DifferentialForm.Integration.TopForm
 public import TauCeti.Geometry.Manifold.Riemannian.HodgeStar.Basic
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Positivity
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
+import TauCeti.Geometry.Manifold.Riemannian.FormMetric
+import TauCeti.Geometry.Manifold.Riemannian.VolumeForm.Integral
 import TauCeti.Geometry.Manifold.VectorBundle.Riemannian.Existence
 
 /-!
@@ -36,10 +38,16 @@ pairs nontrivially with some smooth `l`-form
 
 * `TauCeti.SmoothForm.hodgeStar_mem_compactlySupportedForms`: the Hodge star preserves compact
   support.
+* `TauCeti.SmoothForm.integrableTopForm_inner_smul_riemannianVolumeForm`,
+  `TauCeti.SmoothForm.integrableTopForm_mul_inner_smul_riemannianVolumeForm`: the top forms
+  `⟨α, β⟩ vol` and `h ⟨α, β⟩ vol`, for a continuous function `h`, are integrable when `α` is
+  compactly supported.
 * `TauCeti.RoughForm.integralTopForm_inner_self_smul_riemannianVolumeForm_nonneg`,
   `TauCeti.SmoothForm.integralTopForm_inner_self_smul_riemannianVolumeForm_eq_zero_iff`: the
   pairing is positive definite in positive dimension, `∫_M |α|² vol ≥ 0` with equality only for
   `α = 0` when `α` is smooth and compactly supported.
+* `TauCeti.SmoothForm.integralTopForm_inner_self_smul_riemannianVolumeForm_pos`: the strict form,
+  `∫_M |α|² vol > 0` for a nonzero compactly supported smooth form `α`.
 * `TauCeti.RoughForm.integralTopForm_inner_smul_riemannianVolumeForm_comm`,
   `TauCeti.SmoothForm.integralTopForm_inner_zero_left`,
   `TauCeti.SmoothForm.integralTopForm_inner_smul_left`,
@@ -147,6 +155,39 @@ theorem hodgeStar_mem_compactlySupportedForms (o : Manifold.Orientation I M (Fin
       rw [coe_hodgeStar]
       exact RoughForm.tsupport_hodgeStar_subset o hkl β.val))
 
+/-- The top form `h ⟨α, β⟩ vol` is integrable for a continuous function `h`, a compactly supported
+smooth form `α` and a smooth form `β`, being supported in the support of `α`. -/
+theorem integrableTopForm_mul_inner_smul_riemannianVolumeForm
+    (o : Manifold.Orientation I M (Fin m)) {α : SmoothForm I M ℝ k}
+    (hα : α ∈ compactlySupportedForms I M k) (β : SmoothForm I M ℝ k) {h : M → ℝ}
+    (hh : Continuous h) :
+    IntegrableTopForm (fun x ↦
+      (h x * alternatingFormInner (TangentSpace I x) k (α.val x) (β.val x)) •
+        riemannianVolumeForm o x) := by
+  have : IsContinuousRiemannianBundle E (fun x : M ↦ TangentSpace I x) :=
+    IsContMDiffRiemannianBundle.toIsContinuousRiemannianBundle (IB := I) (n := ∞)
+  have : IsContMDiffRiemannianBundle I 0 E (fun x : M ↦ TangentSpace I x) :=
+    IsContinuousRiemannianBundle.toIsContMDiffZero
+  have hαβ : Continuous fun x ↦ alternatingFormInner (TangentSpace I x) k (α.val x) (β.val x) :=
+    (α.isSmoothForm.contMDiff_alternatingFormInner β.isSmoothForm).continuous
+  refine (isSmoothForm_smul_riemannianVolumeForm o (f := fun x ↦
+    h x * alternatingFormInner (TangentSpace I x) k (α.val x) (β.val x))
+    (hh.mul hαβ)).integrableTopForm ?_
+      (Module.finBasisOfFinrankEq ℝ E (by simpa using o.card_eq.symm))
+  have hc := RoughForm.isCompact_tsupport_inner_smul_riemannianVolumeForm o α.val
+    (fun x ↦ h x • β.val x) ((mem_compactlySupportedForms I).1 hα)
+  simpa only [map_smul, smul_eq_mul] using hc
+
+/-- The top form `⟨α, β⟩ vol` is integrable for a compactly supported smooth form `α` and a smooth
+form `β`, being supported in the support of `α`. -/
+theorem integrableTopForm_inner_smul_riemannianVolumeForm (o : Manifold.Orientation I M (Fin m))
+    {α : SmoothForm I M ℝ k} (hα : α ∈ compactlySupportedForms I M k) (β : SmoothForm I M ℝ k) :
+    IntegrableTopForm (fun x ↦
+      alternatingFormInner (TangentSpace I x) k (α.val x) (β.val x) •
+        riemannianVolumeForm o x) := by
+  simpa only [one_mul] using
+    integrableTopForm_mul_inner_smul_riemannianVolumeForm o hα β (h := fun _ ↦ 1) continuous_const
+
 /-- **The `L²` pairing of forms is definite**: on an oriented Riemannian manifold of positive
 dimension `m = k + l`, a compactly supported smooth `k`-form `α` satisfies `∫_M |α|² vol = 0`
 exactly when `α = 0`. -/
@@ -175,6 +216,17 @@ theorem integralTopForm_inner_self_smul_riemannianVolumeForm_eq_zero_iff [NeZero
       (Ne.symm (mt alternatingFormInner_self_eq_zero.1 hx))
   · subst h
     exact integralTopForm_inner_zero_left o 0
+
+/-- **The `L²` pairing is positive definite**: on an oriented Riemannian manifold of positive
+dimension `m = k + l`, a nonzero compactly supported smooth `k`-form `α` has `0 < ∫_M |α|² vol`. -/
+theorem integralTopForm_inner_self_smul_riemannianVolumeForm_pos [NeZero m]
+    (o : Manifold.Orientation I M (Fin m)) (hkl : k + l = m) {α : SmoothForm I M ℝ k}
+    (hα : α ∈ compactlySupportedForms I M k) (hα₀ : α ≠ 0) :
+    0 < integralTopForm o (fun x ↦ alternatingFormInner (TangentSpace I x) k (α.val x) (α.val x) •
+      riemannianVolumeForm o x) :=
+  (RoughForm.integralTopForm_inner_self_smul_riemannianVolumeForm_nonneg o α.val).lt_of_ne
+    (Ne.symm (mt (integralTopForm_inner_self_smul_riemannianVolumeForm_eq_zero_iff o hkl hα).mp
+      hα₀))
 
 /-- **A nonzero form pairs nontrivially with its Hodge star**: on an oriented Riemannian manifold
 of positive dimension `m = k + l`, a nonzero compactly supported smooth `k`-form `α` satisfies

@@ -24,8 +24,11 @@ radius `R` in dimension `card ι * card κ` (`TauCeti.volume_sum_norm_sq_le`).
 It records `ω_0 = 1`, `ω_1 = 2`, `ω_2 = π` and `ω_3 = 4π/3` (`TauCeti.unitBallVolume_zero`,
 `TauCeti.unitBallVolume_one`, `TauCeti.unitBallVolume_two`, `TauCeti.unitBallVolume_three`),
 the even-dimensional values `ω_{2k} = π ^ k / k!` (`TauCeti.unitBallVolume_two_mul`), among them
-`ω_4`, `ω_8` and `ω_24`, the real value `ω_k = √π ^ k / Γ(k / 2 + 1)`
+`ω_4`, `ω_8` and `ω_24`, the bound `ω_k < 2 ^ k` for `k ≥ 2` (`TauCeti.unitBallVolume_lt_two_pow`:
+the ball misses the corners of the cube `(-1, 1) ^ k`), the real value `ω_k = √π ^ k / Γ(k / 2 + 1)`
 (`TauCeti.unitBallVolume_toReal`),
+the rearrangement of `mⁿ πⁿ ≤ 4ⁿ Γ(n/2 + 1)² d` into Minkowski's bound
+`m ≤ (4/π) Γ(n/2 + 1)^{2/n} d^{1/n}` (`TauCeti.le_mul_rpow_of_pow_mul_pi_pow_le`),
 and that a disc of radius `r ≥ 0` in the plane has area `r ^ 2 π`
 (`EuclideanSpace.volume_ball_fin_two_eq_ofReal`).
 The duplication formula for `Real.Gamma` evaluates the factorial-weighted real volume
@@ -66,7 +69,7 @@ volume `1`. -/
 @[simp]
 theorem unitBallVolume_zero : unitBallVolume 0 = 1 := by
   let b := EuclideanSpace.basisFun (Fin 0) ℝ
-  have hb : (parallelepiped b).Nonempty :=
+  have hb : (parallelepiped ℝ b).Nonempty :=
     ⟨_, (mem_parallelepiped_iff _ _).2 ⟨0, ⟨le_rfl, zero_le_one⟩, rfl⟩⟩
   rw [unitBallVolume_def, (nonempty_ball.2 one_pos).eq_univ, ← hb.eq_univ,
     b.volume_parallelepiped]
@@ -141,6 +144,45 @@ theorem unitBallVolume_one : unitBallVolume 1 = 2 := by
   simp only [Real.volume_ball, Module.finrank_self, ENNReal.ofReal_one, one_pow, mul_one] at h
   rw [← h, ENNReal.ofReal_ofNat]
 
+open Set in
+/-- In dimension `k ≥ 2` the unit ball of `ℝ ^ k` has volume `ω_k < 2 ^ k`. -/
+theorem unitBallVolume_lt_two_pow {k : ℕ} (hk : 2 ≤ k) : unitBallVolume k < 2 ^ k := by
+  -- The ball lies in the open cube `C = (-1, 1) ^ k`, of volume `2 ^ k`, and misses the nonempty
+  -- open part `U` of the cube outside the closed unit ball, which contains the point with every
+  -- coordinate `3 / 4`.
+  set C : Set (EuclideanSpace ℝ (Fin k)) := WithLp.ofLp ⁻¹' ball (0 : Fin k → ℝ) 1
+  set U : Set (EuclideanSpace ℝ (Fin k)) := C \ closedBall 0 1
+  have hC : volume C = 2 ^ k := by
+    rw [(PiLp.volume_preserving_ofLp (Fin k)).measure_preimage
+      measurableSet_ball.nullMeasurableSet, Real.volume_pi_ball _ one_pos]
+    simp
+  have hBC : ball (0 : EuclideanSpace ℝ (Fin k)) 1 ⊆ C := fun x hx => by
+    rw [mem_ball_zero_iff] at hx
+    simp only [C, mem_preimage, mem_ball_zero_iff, pi_norm_lt_iff one_pos]
+    exact fun i => (PiLp.norm_apply_le x i).trans_lt hx
+  have hU : IsOpen U :=
+    (isOpen_ball.preimage (PiLp.continuous_ofLp 2 _)).sdiff isClosed_closedBall
+  have hUne : U.Nonempty := by
+    refine ⟨WithLp.toLp 2 fun _ => 3 / 4, ?_, ?_⟩
+    · simp only [C, mem_preimage, mem_ball_zero_iff, pi_norm_lt_iff one_pos]
+      intro i
+      norm_num
+    · have hk' : (2 : ℝ) ≤ k := by exact_mod_cast hk
+      rw [mem_closedBall_zero_iff, EuclideanSpace.norm_eq, not_le, Real.lt_sqrt zero_le_one]
+      simp only [Real.norm_eq_abs, Finset.sum_const, Finset.card_univ,
+        Fintype.card_fin, nsmul_eq_mul]
+      norm_num
+      linarith
+  have hdisj : Disjoint (ball (0 : EuclideanSpace ℝ (Fin k)) 1) U :=
+    disjoint_left.2 fun x hx hxU => hxU.2 (ball_subset_closedBall hx)
+  calc unitBallVolume k
+      < volume (ball (0 : EuclideanSpace ℝ (Fin k)) 1) + volume U :=
+        ENNReal.lt_add_right (unitBallVolume_ne_top k) (hU.measure_pos volume hUne).ne'
+    _ = volume (ball (0 : EuclideanSpace ℝ (Fin k)) 1 ∪ U) :=
+        (measure_union hdisj hU.measurableSet).symm
+    _ ≤ volume C := measure_mono (union_subset hBC sdiff_subset)
+    _ = 2 ^ k := hC
+
 /-- `ω_2 = π`: the unit disc has area `π`. -/
 @[simp]
 theorem unitBallVolume_two : unitBallVolume 2 = ENNReal.ofReal Real.pi := by
@@ -186,6 +228,24 @@ theorem unitBallVolume_toReal (k : ℕ) :
   simpa only [unitBallVolume_def, MeasureTheory.measureReal_def, finrank_euclideanSpace,
     Fintype.card_fin, Real.pow_sqrt_eq_rpow Real.pi_pos.le] using
     (volume_real_unitBall (V := EuclideanSpace ℝ (Fin k)))
+
+/-- **Minkowski's rearrangement.** For `n ≠ 0` and `0 ≤ d`, the bound
+`mⁿ πⁿ ≤ 4ⁿ Γ(n/2 + 1)² d` gives `m ≤ (4/π) Γ(n/2 + 1)^{2/n} d^{1/n}`. Squared, the bound
+`ω_n (√m / 2)ⁿ ≤ √d` of a ball of radius `√m / 2` has the first form; Minkowski's bound on the
+minimum `m` of a positive definite form or lattice of determinant `d` is the second. -/
+theorem le_mul_rpow_of_pow_mul_pi_pow_le {m d : ℝ} {n : ℕ} (hn : n ≠ 0) (hd : 0 ≤ d)
+    (h : m ^ n * Real.pi ^ n ≤ 4 ^ n * Real.Gamma (n / 2 + 1) ^ 2 * d) :
+    m ≤ 4 / Real.pi * Real.Gamma (n / 2 + 1) ^ ((2 : ℝ) / n) * d ^ ((1 : ℝ) / n) := by
+  have hΓ : 0 ≤ Real.Gamma (n / 2 + 1) := (Real.Gamma_pos_of_pos (by positivity)).le
+  have hn' : (n : ℝ) ≠ 0 := Nat.cast_ne_zero.2 hn
+  -- The `n`-th powers of the two real powers.
+  have hΓn : (Real.Gamma (n / 2 + 1) ^ ((2 : ℝ) / n)) ^ n = Real.Gamma (n / 2 + 1) ^ 2 := by
+    rw [← Real.rpow_mul_natCast hΓ, div_mul_cancel₀ _ hn', Real.rpow_two]
+  have hdn : (d ^ ((1 : ℝ) / n)) ^ n = d := by rw [one_div, Real.rpow_inv_natCast_pow hd hn]
+  refine le_of_pow_le_pow_left₀ hn (by positivity) ?_
+  rw [mul_pow, mul_pow, div_pow, hΓn, hdn]
+  field_simp at h ⊢
+  exact h
 
 /-- The factorial-weighted real unit ball volume `n! ω_n` is positive in every dimension. -/
 theorem factorial_mul_unitBallVolume_toReal_pos (n : ℕ) :

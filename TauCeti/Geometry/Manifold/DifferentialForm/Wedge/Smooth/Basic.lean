@@ -269,16 +269,26 @@ theorem wedgeWith_comm_one_one (μ : F₁ →L[ℝ] F₁ →L[ℝ] F₃) (hμ : 
     rw [wedgeWith_comm μ hμ, Fin.cast_refl, Function.comp_id, pow_one, neg_one_smul,
       Submodule.coe_neg, Pi.neg_apply, _root_.neg_apply]
 
+/-- An antisymmetric coefficient pairing, such as a Lie bracket, makes the smooth paired wedge
+graded-anticommutative: swapping a `k`-form and an `l`-form changes the wedge by the sign
+`-(-1) ^ (k * l)`. -/
+theorem wedgeWith_comm_of_antisymm (μ : F₁ →L[ℝ] F₁ →L[ℝ] F₃)
+    (hμ : ∀ a b, μ a b = -μ b a) (φ : SmoothForm I M F₁ k) (ψ : SmoothForm I M F₁ l) (x : M)
+    (v : Fin (k + l) → TangentSpace I x) :
+    (wedgeWith μ φ ψ).val x v =
+      -((-1 : ℝ) ^ (k * l) • (wedgeWith μ ψ φ).val x (v ∘ Fin.cast (Nat.add_comm l k))) := by
+  simpa only [coe_wedgeWith] using
+    RoughForm.wedgeWith_comm_of_antisymm μ hμ (φ : RoughForm I M F₁ k)
+      (ψ : RoughForm I M F₁ l) x v
+
 /-- An antisymmetric coefficient pairing, such as a Lie bracket, makes the smooth paired wedge of
 two one-forms symmetric: `μ(ψ ∧ φ) = μ(φ ∧ ψ)`. -/
 theorem wedgeWith_comm_one_one_of_antisymm (μ : F₁ →L[ℝ] F₁ →L[ℝ] F₃)
     (hμ : ∀ a b, μ a b = -μ b a) (φ ψ : SmoothForm I M F₁ 1) :
-    wedgeWith μ ψ φ = wedgeWith μ φ ψ := by
-  have hflip : μ.flip = -μ :=
-    ContinuousLinearMap.ext fun a ↦ ContinuousLinearMap.ext fun b ↦ hμ b a
-  refine Subtype.ext <| funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ ?_
-  rw [wedgeWith_flip, hflip, Fin.cast_refl, Function.comp_id, wedgeWith_apply, wedgeWith_apply]
-  simp
+    wedgeWith μ ψ φ = wedgeWith μ φ ψ :=
+  Subtype.ext <| funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ by
+    rw [wedgeWith_comm_of_antisymm μ hμ ψ φ]
+    simp
 
 /-- Real-valued smooth forms commute with the usual graded sign. -/
 theorem wedge_comm (φ : SmoothForm I M ℝ k) (ψ : SmoothForm I M ℝ l) (x : M)
@@ -288,11 +298,6 @@ theorem wedge_comm (φ : SmoothForm I M ℝ k) (ψ : SmoothForm I M ℝ l) (x : 
   simpa only [wedge, coe_wedgeWith, RoughForm.wedge_def] using
     RoughForm.wedge_comm (φ : RoughForm I M ℝ k) (ψ : RoughForm I M ℝ l) x v
 
-/-- Real-valued smooth forms of the same even degree commute. -/
-theorem wedge_comm_of_even (hk : Even k) (φ ψ : SmoothForm I M ℝ k) :
-    wedge φ ψ = wedge ψ φ := by
-  refine Subtype.ext (funext fun x ↦ ContinuousAlternatingMap.ext fun v ↦ ?_)
-  rw [wedge_comm, (hk.mul_right k).neg_one_pow, one_smul, Fin.cast_refl, Function.comp_id]
 /-- Bundled graded commutativity of the smooth real-valued wedge: `φ ∧ ψ` equals `(-1) ^ (k * l)`
 times the degree transport of `ψ ∧ φ`. -/
 theorem wedge_eq_smul_cast_wedge_comm (φ : SmoothForm I M ℝ k) (ψ : SmoothForm I M ℝ l) :
@@ -304,6 +309,37 @@ theorem wedge_eq_smul_cast_wedge_comm (φ : SmoothForm I M ℝ k) (ψ : SmoothFo
   ext v
   rw [wedge_comm, Submodule.coe_smul, Pi.smul_apply, _root_.smul_apply,
     cast_apply]
+
+/-- Graded commutativity of the smooth real-valued wedge of two forms of the same degree:
+`φ ∧ ψ = (-1) ^ (k * k) • ψ ∧ φ`. -/
+theorem wedge_eq_neg_one_pow_smul_wedge_comm (φ ψ : SmoothForm I M ℝ k) :
+    wedge φ ψ = (-1 : ℝ) ^ (k * k) • wedge ψ φ := by
+  rw [wedge_eq_smul_cast_wedge_comm, LinearEquiv.cast_apply, cast_eq]
+
+/-- Real-valued smooth forms of the same even degree commute. -/
+theorem wedge_comm_of_even (hk : Even k) (φ ψ : SmoothForm I M ℝ k) :
+    wedge φ ψ = wedge ψ φ := by
+  rw [wedge_eq_neg_one_pow_smul_wedge_comm, (hk.mul_right k).neg_one_pow, one_smul]
+
+/-- The paired wedge commutes with transport of its right factor across an equality of
+degrees. -/
+theorem wedgeWith_cast_right (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) (φ : SmoothForm I M F₁ k) {n m : ℕ}
+    (h : n = m) (ψ : SmoothForm I M F₂ n) :
+    wedgeWith μ φ (LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M F₂ q) h ψ) =
+      LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M F₃ q) (congrArg (k + ·) h)
+        (wedgeWith μ φ ψ) := by
+  subst h
+  simp only [LinearEquiv.cast_apply, cast_eq]
+
+/-- The paired wedge commutes with transport of its left factor across an equality of
+degrees. -/
+theorem wedgeWith_cast_left (μ : F₁ →L[ℝ] F₂ →L[ℝ] F₃) {n m : ℕ} (h : n = m)
+    (φ : SmoothForm I M F₁ n) (ψ : SmoothForm I M F₂ l) :
+    wedgeWith μ (LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M F₁ q) h φ) ψ =
+      LinearEquiv.cast (R := ℝ) (M := fun q : ℕ ↦ SmoothForm I M F₃ q) (congrArg (· + l) h)
+        (wedgeWith μ φ ψ) := by
+  subst h
+  simp only [LinearEquiv.cast_apply, cast_eq]
 
 end SmoothForm
 

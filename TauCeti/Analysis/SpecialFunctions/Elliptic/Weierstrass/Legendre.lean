@@ -54,8 +54,12 @@ quadratic exponential correction used to construct the reduced sigma function in
 * `PeriodPair.quasiPeriod_legendre`: `η(ω₁) ω₂ - η(ω₂) ω₁ = 2π i` when `Im(ω₂ / ω₁) > 0`.
 * `PeriodPair.quasiPeriod_legendre_of_im_neg`: `η(ω₁) ω₂ - η(ω₂) ω₁ = -2π i` when
   `Im(ω₂ / ω₁) < 0`.
+* `PeriodPair.quasiPeriod_mul_sub_quasiPeriod_mul`: the Legendre form `η(l) m - η(m) l` is
+  `a d - b c` times the Legendre determinant, and
+  `PeriodPair.exp_quasiPeriod_mul_sub_quasiPeriod_mul`: its exponential is `1`.
 * `PeriodPair.sigmaCorrection`: the complex-linear coefficient `s₂` of the quasi-period map.
 * `PeriodPair.quasiPeriod_sub_sigmaCorrection_mul`: `η(l) - s₂ l = (π/A) conj(l)`.
+* `PeriodPair.weierstrassZeta_eq_of_two_mul_mem`: `ζ(t) = s₂ t + (π/A) conj(t)` when `2 t ∈ Λ`.
 * `PeriodPair.eq_sigmaCorrection_iff`: uniqueness of the correction coefficient.
 * `PeriodPair.sigmaCorrection_eq_of_lattice_eq`: independence from the lattice generators.
 * `PeriodPair.sigmaCorrection_smul`: `s₂(c • Λ) = c⁻² s₂(Λ)` for `c ∈ ℂˣ`.
@@ -183,6 +187,27 @@ theorem quasiPeriod_legendre (L : PeriodPair) (h : 0 < (L.ω₂ / L.ω₁).im) :
   rw [e₁, e₂, ← hω₁, ← hω₂]
   linear_combination -key
 
+/-- **The Legendre form in coordinates**: if `l = a ω₁ + b ω₂` and `m = c ω₁ + d ω₂`, then
+`η(l) m - η(m) l = (a d - b c) (η(ω₁) ω₂ - η(ω₂) ω₁)`. -/
+theorem quasiPeriod_mul_sub_quasiPeriod_mul (L : PeriodPair) (l m : L.lattice) {a b c d : ℤ}
+    (hl : a * L.ω₁ + b * L.ω₂ = l) (hm : c * L.ω₁ + d * L.ω₂ = m) :
+    L.quasiPeriod l * m - L.quasiPeriod m * l =
+      (a * d - b * c) * (L.quasiPeriod ⟨_, L.ω₁_mem_lattice⟩ * L.ω₂ -
+        L.quasiPeriod ⟨_, L.ω₂_mem_lattice⟩ * L.ω₁) := by
+  rw [L.quasiPeriod_eq_intCast_mul_add l hl, L.quasiPeriod_eq_intCast_mul_add m hm, ← hl, ← hm]
+  ring
+
+/-- **The Legendre form takes values in `2π i ℤ`**: `exp(η(l) m - η(m) l) = 1` for all
+`l, m ∈ Λ`. -/
+theorem exp_quasiPeriod_mul_sub_quasiPeriod_mul (L : PeriodPair) (l m : L.lattice) :
+    cexp (L.quasiPeriod l * m - L.quasiPeriod m * l) = 1 := by
+  obtain ⟨a, b, hl⟩ := mem_lattice.mp l.property
+  obtain ⟨c, d, hm⟩ := mem_lattice.mp m.property
+  rw [L.quasiPeriod_mul_sub_quasiPeriod_mul l m hl hm, exp_eq_one_iff]
+  rcases L.im_ω₂_div_ω₁_ne_zero.lt_or_gt with h | h
+  · exact ⟨-(a * d - b * c), by rw [L.quasiPeriod_legendre_of_im_neg h]; push_cast; ring⟩
+  · exact ⟨a * d - b * c, by rw [L.quasiPeriod_legendre h]; push_cast; ring⟩
+
 open scoped ComplexConjugate
 
 /-- The orientation-free Legendre relation, with the area expressed as Lebesgue covolume. -/
@@ -241,6 +266,17 @@ theorem quasiPeriod_sub_sigmaCorrection_mul (l : L.lattice) :
   rw [L.quasiPeriod_eq_intCast_mul_add l h, ← h, map_add, map_mul, map_mul]
   simp only [map_intCast]
   linear_combination (m : ℂ) * h₁ + (n : ℂ) * h₂
+
+/-- **`ζ (t) = s₂ t + (π / A) conj(t)` at a half-period.** For `2 t ∈ Λ`, where `A` is the
+area of `ℂ / Λ`. -/
+theorem weierstrassZeta_eq_of_two_mul_mem {t : ℂ} (h2t : 2 * t ∈ L.lattice) :
+    L.weierstrassZeta t = L.sigmaCorrection * t +
+      (Real.pi / ZLattice.covolume L.lattice : ℝ) * conj t := by
+  -- `ζ (t) = η (2 t) / 2` by `quasiPeriod_eq_two_mul_weierstrassZeta`
+  have h := L.quasiPeriod_sub_sigmaCorrection_mul ⟨2 * t, h2t⟩
+  rw [L.quasiPeriod_eq_two_mul_weierstrassZeta, mul_div_cancel_left₀ _ two_ne_zero] at h
+  simp only [map_mul, map_ofNat] at h
+  linear_combination h / 2
 
 /-- The sigma correction is the unique coefficient making the corrected quasi-period map
 conjugate-linear with coefficient `π / area(ℂ/Λ)`. -/

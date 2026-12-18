@@ -10,14 +10,17 @@ public import Mathlib.FieldTheory.RatFunc.AsPolynomial
 /-!
 # Normalized fractions and change of coefficients
 
-A rational function has a unique relatively prime numerator and monic denominator. Consequently,
+A rational function has a unique relatively prime numerator and monic denominator, and every
+representation `p / q` of it is a common multiple `(c · num, c · denom)` of that one. Consequently,
 an embedding of coefficient fields carries its normalized numerator and denominator to those of
 the image. These compatibility results allow invariance of a rational function to be checked on
 its polynomial coefficients. Subtracting a constant `c` from `P / Q` gives `(P - c Q) / Q`, again in
-lowest terms, so `P - c Q` vanishes only when the rational function is `c`. Evaluating a rational
+lowest terms, so `P - c Q` vanishes only when the rational function is `c`. The inverse `1 / X`
+has numerator `1` and denominator `X`. Evaluating a rational
 function at a point of its coefficient field divides the values there of its normalized numerator
-and denominator. If `Q` has a simple root at `a`, then `P / Q` has a pole at `a`, in the sense that
-its normalized denominator vanishes there, exactly when `P` does not vanish at `a`.
+and denominator, and `p / q` evaluates to `p (a) / q (a)` wherever `q (a) ≠ 0`. If `Q` has a
+simple root at `a`, then `P / Q` has a pole at `a`, in the sense that its normalized denominator
+vanishes there, exactly when `P` does not vanish at `a`.
 -/
 
 public section
@@ -94,6 +97,18 @@ theorem denom_mapRingHom (f : F →+* K)
     ((monic_denom z).map f)).2 ?_).2
   rw [coe_mapRingHom_eq_coe_map, map_apply, Polynomial.coe_mapRingHom]
 
+/-- The rational function `X⁻¹` has normalized numerator `1`. -/
+@[simp]
+theorem num_X_inv : (RatFunc.X⁻¹ : RatFunc K).num = 1 :=
+  ((num_eq_and_denom_eq_iff_eq_div isCoprime_one_left Polynomial.monic_X).2
+    (by rw [map_one, algebraMap_X, one_div])).1
+
+/-- The rational function `X⁻¹` has normalized denominator `X`. -/
+@[simp]
+theorem denom_X_inv : (RatFunc.X⁻¹ : RatFunc K).denom = Polynomial.X :=
+  ((num_eq_and_denom_eq_iff_eq_div isCoprime_one_left Polynomial.monic_X).2
+    (by rw [map_one, algebraMap_X, one_div])).2
+
 /-- Evaluating a rational function over `K` at `t ∈ K` divides the values at `t` of its reduced
 numerator and denominator. -/
 theorem eval_id_eq_div (t : K) (z : RatFunc K) :
@@ -146,6 +161,30 @@ theorem num_sub_C_mul_denom_ne_zero {z : RatFunc K} {c : K} (h : z ≠ RatFunc.C
     z.num - Polynomial.C c * z.denom ≠ 0 := by
   rw [← num_sub_C]
   exact num_ne_zero (sub_ne_zero.2 h)
+
+/-- Every representation `z = p / q` with `q ≠ 0` is a common multiple of the normalized one:
+`p = c · num z` and `q = c · denom z` for a polynomial `c`. -/
+theorem exists_eq_mul_num_and_eq_mul_denom {z : RatFunc K} {p q : K[X]} (hq : q ≠ 0)
+    (hz : z = algebraMap K[X] (RatFunc K) p / algebraMap K[X] (RatFunc K) q) :
+    ∃ c : K[X], p = c * z.num ∧ q = c * z.denom := by
+  obtain ⟨c, hc⟩ := (denom_dvd hq).2 ⟨p, hz⟩
+  have hcross := (num_mul_eq_mul_denom_iff hq).2 hz
+  rw [hc] at hcross
+  exact ⟨c, mul_right_cancel₀ (denom_ne_zero z) (by rw [← hcross]; ring), by rw [hc, mul_comm]⟩
+
+/-- Where `q` does not vanish, the rational function `p / q` evaluates to the quotient of the values
+of `p` and `q`. -/
+theorem _root_.RingHom.eval_algebraMap_div_algebraMap {L : Type*} [Field L] (f : K →+* L)
+    {a : L} {p q : K[X]} (hq : q.eval₂ f a ≠ 0) :
+    RatFunc.eval f a (algebraMap K[X] (RatFunc K) p / algebraMap K[X] (RatFunc K) q) =
+      p.eval₂ f a / q.eval₂ f a := by
+  have hq₀ : q ≠ 0 := by
+    rintro rfl
+    exact hq (eval₂_zero f a)
+  generalize hz : algebraMap K[X] (RatFunc K) p / algebraMap K[X] (RatFunc K) q = z
+  obtain ⟨c, rfl, rfl⟩ := exists_eq_mul_num_and_eq_mul_denom hq₀ hz.symm
+  rw [eval₂_mul] at hq
+  rw [RatFunc.eval, eval₂_mul, eval₂_mul, mul_div_mul_left _ _ (left_ne_zero_of_mul hq)]
 
 end TauCeti.RatFunc
 

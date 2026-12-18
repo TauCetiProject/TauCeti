@@ -53,13 +53,18 @@ compared with the `K`-method in the theory of Banach-valued function spaces.
 ## Main statements
 
 * `TauCeti.slobodeckijEnergy_congr_ae`: the energy depends only on the a.e. class of `f`.
+* `TauCeti.slobodeckijEnergy_mono_measure`: the energy is monotone in the measure.
+* `TauCeti.slobodeckijEnergy_eq_of_toReal_eq_zero`: for `p = 0` and `p = ∞` the energy does not
+  depend on the function.
 * `TauCeti.slobodeckijEnergy_eq_zero_of_subsingleton`: in dimension zero the energy vanishes.
 * `TauCeti.slobodeckijEnergy_eq_lintegral_lintegral`: the energy as an iterated integral.
 * `TauCeti.slobodeckijEnergy_eq_lintegral_eLpNorm_rpow`: for a translation-invariant measure, the
   energy is `∫ ‖f(· + h) - f‖ₚᵖ / ‖h‖ ^ (d + s p) dh`.
+* `TauCeti.slobodeckijEnergy_add_rpow_le`: Minkowski's inequality for the seminorm `[f]_{s,p}`.
 * `TauCeti.FractionalSobolev.mem_range_toLp_iff`: the image of the fractional Sobolev space in
   `Lᵖ(μ; X)` consists of the classes of finite energy.
-* `TauCeti.FractionalSobolev.norm_eq`: the norm is `‖f‖ₚ + [f]_{s,p}`.
+* `TauCeti.FractionalSobolev.norm_eq`: the norm is `‖f‖ₚ + [f]_{s,p}`, so the inclusion in `Lᵖ`
+  does not increase norms (`TauCeti.FractionalSobolev.norm_toLp_le`).
 * The instance `CompleteSpace (TauCeti.FractionalSobolev 𝕜 X μ s p)` for complete `X`.
 
 ## References
@@ -118,9 +123,22 @@ variable {E X : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [MeasurableSpa
   [NormedAddCommGroup X] {μ : Measure E} {s : ℝ} {p : ℝ≥0∞} {f g : E → X}
 
 /-- A `μ`-a.e. property holds at both coordinates for a.e. point of the Gagliardo measure. -/
-private theorem ae_slobodeckijMeasure_fst_and_snd {P : E → Prop} (h : ∀ᵐ x ∂μ, P x) :
+theorem ae_slobodeckijMeasure_fst_and_snd {P : E → Prop} (h : ∀ᵐ x ∂μ, P x) :
     ∀ᵐ z ∂slobodeckijMeasure μ s p, P z.1 ∧ P z.2 :=
   (withDensity_absolutelyContinuous _ _).ae_le (Measure.ae_prod_fst_and_snd h h)
+
+/-- The Gagliardo–Slobodeckij energy is monotone in the measure. -/
+theorem slobodeckijEnergy_mono_measure {ν : Measure E} [SFinite ν] (h : μ ≤ ν)
+    (s : ℝ) (p : ℝ≥0∞) (f : E → X) :
+    slobodeckijEnergy μ s p f ≤ slobodeckijEnergy ν s p f := by
+  rw [slobodeckijEnergy_def, slobodeckijEnergy_def]
+  exact lintegral_mono' (Measure.prod_mono h h) le_rfl
+
+/-- For `p = 0` and `p = ∞` the exponent `p.toReal` is `0`, and the energy does not depend on the
+function. -/
+theorem slobodeckijEnergy_eq_of_toReal_eq_zero (hp : p.toReal = 0) :
+    slobodeckijEnergy μ s p f = slobodeckijEnergy μ s p g := by
+  simp only [slobodeckijEnergy_def, hp, ENNReal.rpow_zero]
 
 /-- The energy depends only on the a.e. class of the function. -/
 theorem slobodeckijEnergy_congr_ae (h : f =ᵐ[μ] g) :
@@ -169,7 +187,7 @@ theorem slobodeckijEnergy_lt_top_iff_memLp (hp0 : p ≠ 0) (hp : p ≠ ∞)
     slobodeckijEnergy μ s p f < ∞ ↔
       MemLp (fun z : E × E => f z.1 - f z.2) p (slobodeckijMeasure μ s p) := by
   rw [slobodeckijEnergy_eq_eLpNorm_rpow hp0 hp hf,
-    ENNReal.rpow_lt_top_iff_of_pos (ENNReal.toReal_pos hp0 hp), memLp_iff]
+    ENNReal.rpow_lt_top_iff_of_pos (ENNReal.toReal_pos hp0 hp), memLp_iff_eLpNorm_of_ne_zero hp0]
 
 /-- The energy as an iterated integral `∫ (∫ ‖f x - f y‖ᵖ / ‖x - y‖ ^ (d + s p) dμ(y)) dμ(x)`. -/
 theorem slobodeckijEnergy_eq_lintegral_lintegral [SFinite μ] (hf : AEStronglyMeasurable f μ) :
@@ -209,6 +227,30 @@ theorem slobodeckijEnergy_eq_lintegral_eLpNorm_rpow [BorelSpace E] [SFinite μ]
   simp only [hF']
   rw [lintegral_mul_const'' _ (hfh.eNorm.pow_const _),
     lintegral_rpow_enorm_eq_eLpNorm_rpow hp0 hp hfh, div_eq_mul_inv]
+
+/-- **Minkowski's inequality** for the Gagliardo–Slobodeckij energy: for `1 ≤ p < ∞` the
+fractional seminorm `[f]_{s,p} = ([f]_{s,p}ᵖ) ^ (1 / p)` is subadditive on a.e. strongly
+measurable functions. For `p = ∞` the exponent `1 / p.toReal` is `0` and the inequality reads
+`1 ≤ 1 + 1`. -/
+theorem slobodeckijEnergy_add_rpow_le (hp : 1 ≤ p) (hf : AEStronglyMeasurable f μ)
+    (hg : AEStronglyMeasurable g μ) :
+    slobodeckijEnergy μ s p (f + g) ^ (1 / p.toReal) ≤
+      slobodeckijEnergy μ s p f ^ (1 / p.toReal) + slobodeckijEnergy μ s p g ^ (1 / p.toReal) := by
+  rcases eq_or_ne p ∞ with rfl | hp'
+  · simp only [ENNReal.toReal_top, div_zero, ENNReal.rpow_zero]
+    exact le_add_self
+  have hp0 : p ≠ 0 := (zero_lt_one.trans_le hp).ne'
+  have hpr : p.toReal ≠ 0 := (ENNReal.toReal_pos hp0 hp').ne'
+  simp only [slobodeckijEnergy_eq_eLpNorm_rpow hp0 hp' (hf.add hg),
+    slobodeckijEnergy_eq_eLpNorm_rpow hp0 hp' hf, slobodeckijEnergy_eq_eLpNorm_rpow hp0 hp' hg,
+    one_div, ENNReal.rpow_rpow_inv hpr]
+  -- The difference field of `f + g` is the sum of the difference fields of `f` and `g`.
+  have h : (fun z : E × E => (f + g) z.1 - (f + g) z.2) =
+      (fun z => f z.1 - f z.2) + fun z => g z.1 - g z.2 := by
+    funext z
+    simp only [Pi.add_apply, add_sub_add_comm]
+  rw [h]
+  exact eLpNorm_add_le hp
 
 end Energy
 
@@ -303,6 +345,11 @@ def toLp : FractionalSobolev 𝕜 X μ s p →L[𝕜] Lp X p μ :=
 theorem toLp_apply (u : FractionalSobolev 𝕜 X μ s p) :
     toLp 𝕜 X μ s p u = (u : SlobodeckijGraphLp X μ s p).fst :=
   (rfl)
+
+/-- The inclusion in `Lᵖ(μ; X)` does not increase norms: `‖f‖ₚ ≤ ‖f‖ₚ + [f]_{s,p}`. -/
+theorem norm_toLp_le (u : FractionalSobolev 𝕜 X μ s p) : ‖toLp 𝕜 X μ s p u‖ ≤ ‖u‖ := by
+  rw [toLp_apply, ← Submodule.norm_coe]
+  exact WithLp.norm_fst_le _ _
 
 /-- The second component of an element is the difference field of its `Lᵖ` class. -/
 theorem snd_ae_eq (u : FractionalSobolev 𝕜 X μ s p) :

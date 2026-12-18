@@ -24,6 +24,13 @@ an algebra structure on the coalgebra.
   pure tensors.
 * `TauCeti.Coalgebra.baseChange_comul`: the comultiplication of a scalar extension is the scalar
   extension of the comultiplication, followed by `distribBaseChange`.
+* `TauCeti.Coalgebra.rid_counit_distrib`: contraction against the counit of a scalar
+  extension, after `distribBaseChange`, is the scalar extension of contraction against the
+  counit.
+* `TauCeti.Coalgebra.baseChange_counit_eq_rid`: the counit of a scalar extension is contraction
+  against the original counit.
+* `TauCeti.Coalgebra.baseChange_counit_comul`: over `A`, the counit of `A ⊗[R] A` sends `Δ a`
+  back to `a`.
 * `TensorProduct.AlgebraTensorModule.cancelBaseChangeTensor_lTensor_comul`: cancellation
   commutes with comultiplication on a scalar-extended tensor factor.
 * `TensorProduct.rid_counit_cancelBaseChange`: contraction against the counit commutes
@@ -68,6 +75,37 @@ theorem baseChange_comul :
     LinearEquiv.coe_toLinearMap,
     LinearMap.baseChange_tmul]
   exact baseChange_comul_tmul A 1 h
+
+/-- Tensor distribution intertwines counit projection with scalar extension. -/
+theorem rid_counit_distrib {M : Type*} [AddCommMonoid M] [Module R M] (a : A) (z : M ⊗[R] H) :
+    TensorProduct.AlgebraTensorModule.rid A A (A ⊗[R] M)
+        (Coalgebra.counit.lTensor (A ⊗[R] M)
+          ((TensorProduct.AlgebraTensorModule.distribBaseChange R A M H)
+            (a ⊗ₜ[R] z))) =
+      a ⊗ₜ[R] TensorProduct.rid R M (Coalgebra.counit.lTensor M z) := by
+  induction z using TensorProduct.inductionOn with
+  | add x y hx hy => simp only [TensorProduct.tmul_add, map_add, hx, hy]
+  | tmul m h =>
+      rw [TensorProduct.AlgebraTensorModule.distribBaseChange_tmul,
+        LinearMap.lTensor_tmul, TensorProduct.counit_tmul,
+        CommSemiring.counit_apply]
+      rw [TensorProduct.AlgebraTensorModule.rid_tmul,
+        LinearMap.lTensor_tmul, TensorProduct.rid_tmul]
+      rw [TensorProduct.tmul_smul]
+      simp [Algebra.smul_def, mul_comm]
+
+/-- The counit of a scalar extension `A ⊗[R] H` is contraction against the counit of `H`. -/
+theorem baseChange_counit_eq_rid (x : A ⊗[R] H) :
+    Coalgebra.counit (R := A) x = TensorProduct.rid R A (Coalgebra.counit.lTensor A x) := by
+  induction x using TensorProduct.inductionOn with
+  | tmul a h => simp [TensorProduct.counit_tmul, Algebra.smul_def, mul_comm]
+  | add x y hx hy => simp only [map_add, hx, hy]
+
+/-- For a coalgebra `A` over `R` that is also a commutative `R`-algebra, the counit of the scalar
+extension `A ⊗[R] A` over `A` sends `Δ a` back to `a`. -/
+theorem baseChange_counit_comul [_root_.Coalgebra R A] (a : A) :
+    Coalgebra.counit (R := A) (Coalgebra.comul (R := R) a : A ⊗[R] A) = a := by
+  simp [baseChange_counit_eq_rid, _root_.Coalgebra.lTensor_counit_comul]
 
 end TauCeti.Coalgebra
 

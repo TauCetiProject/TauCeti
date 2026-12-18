@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Topology.Algebra.ProperAction.Basic
 public import Mathlib.Topology.NhdsSet
+public import Mathlib.Topology.Algebra.Support
 import Mathlib.Topology.Homeomorph.Lemmas
 
 /-!
@@ -25,7 +26,14 @@ the **orbit map** `g ↦ g • x` is itself proper (`ProperSMul.isProperMap_smul
   `G ⧸ G_x` onto the orbit (`ProperSMul.isClosedEmbedding_ofQuotientStabilizer`);
 * the elements moving a small neighbourhood `W` of `x` to meet itself shrink into any
   neighbourhood of the stabilizer, and every such set is a neighbourhood of the stabilizer
-  (`ProperSMul.mem_nhdsSet_stabilizer_iff`). This uses that `(g, y) ↦ (g • y, y)` is closed.
+  (`ProperSMul.mem_nhdsSet_stabilizer_iff`). This uses that `(g, y) ↦ (g • y, y)` is closed. In
+  particular, they lie in `G_x * U` for any neighbourhood `U` of `1`
+  (`ProperSMul.exists_mem_nhds_subset_stabilizer_mul`).
+* on a weakly locally compact space, if the support of `β` meets the preimage of every compact
+  set of orbits in a compact set, then near each point `x₀` the functions `a ↦ β (a • x)` all
+  vanish outside one compact set of `G`
+  (`ProperSMul.exists_isCompact_eventually_forall_notMem_eq_zero`). This is what makes averages
+  `x ↦ ∫ β (a • x) • φ (a • x) da` along the orbits of a proper action depend smoothly on `x`.
 
 No separation axiom on `G` or `X` is needed. These are the topological ingredients of the facts
 that orbits of proper smooth actions are closed embedded submanifolds and that the stabilizers of
@@ -136,5 +144,42 @@ theorem mem_nhdsSet_stabilizer_iff {x : X} {V : Set G} :
       fun g hg ↦ hWV ⟨g • x, smul_mem_smul_set (mem_of_mem_nhds hW), interior_subset hg⟩⟩
     rw [mem_preimage, MulAction.mem_stabilizer_iff.mp hg]
     exact mem_interior_iff_mem_nhds.mpr hW
+
+/-- **Elements moving a small neighbourhood to meet itself lie near the stabilizer.** For a
+proper action and a neighbourhood `U` of `1`, every element moving some neighbourhood `W` of `x` to
+meet itself lies in `G_x * U`, as `G_x * U` is a neighbourhood of the stabilizer `G_x`. -/
+@[to_additive /-- **Elements moving a small neighbourhood to meet itself lie near the
+stabilizer.** For a proper additive action and a neighbourhood `U` of `0`, every element moving
+some neighbourhood `W` of `x` to meet itself lies in `G_x + U`. -/]
+theorem exists_mem_nhds_subset_stabilizer_mul [ContinuousConstSMul G G] {x : X} {U : Set G}
+    (hU : U ∈ 𝓝 1) :
+    ∃ W ∈ 𝓝 x, {g : G | (g • W ∩ W).Nonempty} ⊆ (MulAction.stabilizer G x : Set G) * U :=
+  mem_nhdsSet_stabilizer_iff.mp <| mem_nhdsSet_iff_forall.mpr fun _ hg ↦
+    mem_of_superset (smul_mem_nhds_self.mpr hU) (smul_set_subset_mul hg)
+
+/-- **Orbitwise compactly supported functions vanish off one compact set near each point.** On a
+weakly locally compact space with a proper action, if the support of `β` meets the preimage of
+every compact set of orbits in a compact set, then near each point `x₀` the functions
+`a ↦ β (a • x)` all vanish outside one compact set of `G`. -/
+@[to_additive /-- **Orbitwise compactly supported functions vanish off one compact set near each
+point.** On a weakly locally compact space with a proper additive action, if the support of `β`
+meets the preimage of every compact set of orbits in a compact set, then near each point `x₀` the
+functions `a ↦ β (a +ᵥ x)` all vanish outside one compact set of `G`. -/]
+theorem exists_isCompact_eventually_forall_notMem_eq_zero [WeaklyLocallyCompactSpace X]
+    {R : Type*} [Zero R] {β : X → R}
+    (hβ : ∀ ⦃L : Set (MulAction.orbitRel.Quotient G X)⦄, IsCompact L →
+      IsCompact (tsupport β ∩ Quotient.mk (MulAction.orbitRel G X) ⁻¹' L)) (x₀ : X) :
+    ∃ K : Set G, IsCompact K ∧ ∀ᶠ x in 𝓝 x₀, ∀ a ∉ K, β (a • x) = 0 := by
+  let π := Quotient.mk (MulAction.orbitRel G X)
+  obtain ⟨U, hUc, hU⟩ := exists_compact_mem_nhds x₀
+  -- A translate `a • x` with `x ∈ U` and `β (a • x) ≠ 0` lies in `a • U` and in the compact part
+  -- of the support of `β` over `π '' U`, so `a` lies in a compact set by properness.
+  refine ⟨{a : G | (a • U ∩ (tsupport β ∩ π ⁻¹' (π '' U))).Nonempty},
+    ProperSMul.isCompact_setOfPred_inter_nonempty hUc
+      (hβ (hUc.image continuous_quotient_mk')), ?_⟩
+  filter_upwards [hU] with x hx a ha
+  by_contra hne
+  exact ha ⟨a • x, smul_mem_smul_set hx, subset_tsupport _ hne, x, hx,
+    (Quotient.sound ⟨a, rfl⟩ : π (a • x) = π x).symm⟩
 
 end ProperSMul

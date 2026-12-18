@@ -139,7 +139,7 @@ private theorem derivation_coefficientMatrix
     have hz : ρ (_root_.UniversalEnvelopingAlgebra.ι ℚ (e i)) ^ 1 = 0 :=
       pow_eq_zero_of_le (by omega) (pow_nilpotencyClass hnil)
     rw [kostantRootOperator_eq_zero_of_pow_eq_zero e h ρ M hM i hz]
-    rw [Finset.sum_eq_zero, LinearMap.zero_apply, map_zero, Finsupp.coe_zero,
+    rw [Finset.sum_eq_zero, LinearMap.zero_apply, map_zero, FunLike.coe_zero,
       Pi.zero_apply, zero_smul]
     intro k hk
     rw [map_zsmul, AdditiveGroup.tangent_ι_pow_eq_zero d 1 (by

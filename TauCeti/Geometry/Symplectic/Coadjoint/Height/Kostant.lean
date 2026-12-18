@@ -15,6 +15,7 @@ import TauCeti.Topology.Algebra.Module.Baire
 -- Proof-only: convexity of projections of moment images, to planes and to the duals of tori.
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Convexity
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.RankTwo
+import TauCeti.Topology.Algebra.Group.Quotient.Basic
 
 /-!
 # Projected coadjoint orbits and the convex hull of a projected Weyl orbit
@@ -142,7 +143,7 @@ compact Lie group, `B` an invariant form with trivial left radical, and `𝔤 = 
 root-plane decomposition over the image `t` of the Lie algebra `𝔱` of `T`. For `μ ∈ 𝔱` and `X ∈ t`
 at which no root vanishes, some Weyl group element `w` satisfies `f_X(y) ≤ ⟨B (e (w μ)), X⟩` for
 every point `y` of the coadjoint orbit of `B (e μ)`. -/
-theorem exists_forall_orbitMap_coadjointRepresentation_apply_le [CompactSpace G] [Finite ι]
+theorem exists_forall_orbitMap_coadjointRepresentation_apply_le [CompactSpace G]
     (hD : IsRootPlaneDecomposition B t α F J) (hT : IsMaximalTorus T)
     (hB : Representation.IsInvariantForm (adjointRepresentation ℝ I G) B)
     (hsep : B.SeparatingLeft)
@@ -186,9 +187,7 @@ private theorem convex_range_domRestrict_coadjointRepresentation_of_orbitMap [Co
       Convex ℝ (range fun x ↦ ((coadjointRepresentation ℝ I G).orbitMap ν x).domRestrict s)) :
     Convex ℝ (range fun g : G ↦ (coadjointRepresentation ℝ I G g ν).domRestrict s) := by
   have : IsTopologicalGroup G := topologicalGroup_of_lieGroup I ∞
-  have : ConnectedSpace (G ⧸ (coadjointRepresentation ℝ I G).stabilizer ν) :=
-    QuotientGroup.mk_surjective.connectedSpace continuous_quot_mk
-  have h := h ‹_› ‹_›
+  have h := h ‹_› inferInstance
   rw [← QuotientGroup.mk_surjective.range_comp] at h
   simpa only [comp_def, Representation.orbitMap_mk] using h
 

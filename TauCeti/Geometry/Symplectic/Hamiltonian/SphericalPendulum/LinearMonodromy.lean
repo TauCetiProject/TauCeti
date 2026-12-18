@@ -127,18 +127,13 @@ theorem mem_hamiltonianFlowStabilizer_sphericalPendulum_iff_mem_periodLattice
   set h := isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec hU
   have hκ : ContMDiff 𝓘(ℝ, Fin 2 → ℝ) 𝓘(ℝ, Fin 2 → ℝ) ∞ (Subtype.val : U → Fin 2 → ℝ) :=
     contMDiff_subtypeVal
-  -- The covector `α` is the differential of `c ↦ v ⬝ᵥ c`, the composite of the linear map
-  -- `φ = v ⬝ᵥ ·` with the inclusion of `U`.
+  -- The covector `α` is the differential of `c ↦ v ⬝ᵥ c`, the composite of `α` with the
+  -- inclusion of `U`.
   have hdα : mvfderiv 𝓘(ℝ, Fin 2 → ℝ) (fun c : U ↦ v ⬝ᵥ (c : Fin 2 → ℝ))
       ⟨sphericalPendulumEnergyMomentumVec y, y.property⟩ = α := by
-    let φ : (Fin 2 → ℝ) →L[ℝ] ℝ := LinearMap.toContinuousLinearMap (dotProductEquiv ℝ (Fin 2) v)
-    have hφ : (fun c : U ↦ v ⬝ᵥ (c : Fin 2 → ℝ)) = φ ∘ Subtype.val :=
-      funext fun c ↦ by simp [φ, dotProductEquiv]
-    refine ContinuousLinearMap.ext fun w ↦ ?_
-    rw [hφ, Manifold.mvfderiv_comp_subtype_val]
-    refine ((mvfderiv_eq_fderiv_apply (𝕜 := ℝ) φ _ w).trans ?_).trans (hα w).symm
-    rw [φ.fderiv]
-    simp [φ, dotProductEquiv]
+    rw [show (fun c : U ↦ v ⬝ᵥ (c : Fin 2 → ℝ)) = α ∘ Subtype.val from
+      funext fun c ↦ (hα c).symm]
+    exact α.mvfderiv_comp_subtype_val _
   -- The stabilizers for the restriction of `![H, J]` to the states over `U` are those of `![H, J]`.
   refine Iff.trans ?_ (h.mem_periodLattice_iff_mem_hamiltonianFlowStabilizer _ _ hκ ⟨y, rfl⟩ v
     hdα).symm
@@ -207,13 +202,8 @@ theorem mem_periodLattice_sphericalPendulum_rotation (hU : U ≤ sphericalPendul
     α ∈ (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec hU).periodLattice
       (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed b := by
   obtain ⟨y, hy⟩ := (mem_sphericalPendulumRegularValues_iff.1 (hU b.property)).1
-  refine mem_periodLattice_of_mem_hamiltonianFlowStabilizer hU hy ?_ hα
-  rw [SmoothTwoForm.IsSymplectic.mem_hamiltonianFlowStabilizer]
-  have h : (![0, 2 * π] : Fin 2 → ℝ) = Pi.single 1 (2 * π) := by
-    ext i
-    fin_cases i <;> simp
-  rw [h]
-  exact sphericalPendulumFlowAction_single_one_two_mul_pi_apply y
+  exact mem_periodLattice_of_mem_hamiltonianFlowStabilizer hU hy
+    (mem_hamiltonianFlowStabilizer_sphericalPendulum_rotation y) hα
 
 /-- **The period lattice off the axis.** At a regular value `b = (h, j)` with `j ≠ 0`, the
 covector `γ₂ : w ↦ (T(h, j), -Θ(h, j)) ⬝ᵥ w` lies in the period lattice: the energy flow for the
@@ -227,11 +217,10 @@ theorem mem_periodLattice_sphericalPendulum_period (hU : U ≤ sphericalPendulum
     α ∈ (isLagrangianTorusFibration_sphericalPendulumEnergyMomentumVec hU).periodLattice
       (isSymplectic_sphericalPendulumSymplecticForm.mpullback_subtype_val _).isClosed b := by
   obtain ⟨y, hy⟩ := (mem_sphericalPendulumRegularValues_iff.1 (hU b.property)).1
-  refine mem_periodLattice_of_mem_hamiltonianFlowStabilizer hU hy ?_ hα
-  rw [hamiltonianFlowStabilizer_sphericalPendulumEnergyMomentum_eq_closure_of_mem
-    (mem_sphericalPendulumTurningPointDomain_of_mem_sphericalPendulumRegularValues
-      (hU b.property) hb) ((sphericalPendulumEnergyMomentumVec_eq_iff y _).1 hy)]
-  exact AddSubgroup.subset_closure (mem_insert _ _)
+  exact mem_periodLattice_of_mem_hamiltonianFlowStabilizer hU hy
+    (mem_hamiltonianFlowStabilizer_sphericalPendulum_period
+      (mem_sphericalPendulumTurningPointDomain_of_mem_sphericalPendulumRegularValues
+        (hU b.property) hb) ((sphericalPendulumEnergyMomentumVec_eq_iff y _).1 hy)) hα
 
 /-- **Periods pass to limits.** Let `v t` be a period of a state `y t` of the spherical pendulum,
 eventually along a nontrivial filter, with `v t → v₀` and `F (y t) → c₀`. Then `v₀` is a period

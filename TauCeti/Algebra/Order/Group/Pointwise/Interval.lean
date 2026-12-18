@@ -20,6 +20,8 @@ using only a preorder and monotonicity of addition on both sides.
 In an ordered field, for `a < b` the affine reparametrization `s ↦ a + s (b - a)` maps `(0, 1)`
 bijectively onto `(a, b)` (`Set.bijOn_add_mul_sub_Ioo`); it reindexes sums over the times of a
 path on `[0, 1]` by the parameters of a segment.
+`Set.Icc_subset_preimage_affine_iff` transports containment of a closed interval under a positive
+affine map to containment of the interval between the transformed endpoints.
 
 In a linearly ordered division ring, the reciprocals of a closed interval with positive endpoints
 form the closed interval between the reciprocals of its endpoints, in reverse order
@@ -33,6 +35,14 @@ public section
 open scoped Pointwise Interval
 
 namespace Set
+
+/-- A closed interval lies in the preimage under a positive affine map exactly when the
+interval between the transformed endpoints lies in the target set. -/
+theorem Icc_subset_preimage_affine_iff {K : Type*} [DivisionSemiring K] [PartialOrder K]
+    [PosMulReflectLT K] [IsOrderedCancelAddMonoid K] [ExistsAddOfLE K]
+    {a : K} (ha : 0 < a) (b c d : K) (s : Set K) :
+    Icc c d ⊆ (a * · + b) ⁻¹' s ↔ Icc (a * c + b) (a * d + b) ⊆ s := by
+  rw [← image_subset_iff, image_affine_Icc ha]
 
 /-- The `k`-fold sumset of a closed interval lies between the corresponding multiples of its
 endpoints. -/
@@ -97,7 +107,7 @@ is the closed interval with the sums of the corresponding endpoints. -/]
 theorem Icc_mul_Icc_of_semilatticeSup {α : Type*} [CommMonoid α] [SemilatticeSup α]
     [IsOrderedCancelMonoid α] [ExistsMulOfLE α] {a b c d : α} (hab : a ≤ b) (hcd : c ≤ d) :
     Icc a b * Icc c d = Icc (a * c) (b * d) := by
-  refine (Icc_mul_Icc_subset' _ _ _ _).antisymm ?_
+  refine (Icc_mul_Icc_subset _ _ _ _).antisymm ?_
   intro z ⟨hz₁, hz₂⟩
   obtain ⟨u, hu, rfl⟩ := exists_one_le_mul_of_le hab
   obtain ⟨v, hv, rfl⟩ := exists_one_le_mul_of_le hcd

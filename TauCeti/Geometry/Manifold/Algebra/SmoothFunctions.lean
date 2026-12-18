@@ -19,11 +19,14 @@ evaluation of finite sums, with the iterated derivatives of a difference of `C^n
 normed spaces, with the pullback of smooth functions along a smooth map, and with the transport of
 pointwise identities between scalar-valued smooth functions to identities in the algebra of smooth
 functions. It also bundles the coordinate functions of a basis of a finite-dimensional space as
-smooth functions.
+smooth functions, and defines the subgroup of `C^n` maps into a Lie group which are equal to `1`
+on a neighbourhood of a given set.
 
 ## Main definitions
 
 * `Module.Basis.smoothCoord`: the `i`-th coordinate function of a basis, as a smooth function.
+* `ContMDiffMap.nhdsOneSubgroup`, `ContMDiffMap.nhdsZeroAddSubgroup`: the `C^n` maps into a Lie
+  group equal to `1` (or, additively, vanishing) on a neighbourhood of a set, as a subgroup.
 
 ## Main results
 
@@ -245,7 +248,8 @@ theorem eq_zero_of_forall_mem_ker_evalAlgHom_smul_top {𝕜 : Type*} [Nontrivial
     {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
     {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
     {M : Type*} [TopologicalSpace M] [ChartedSpace H M] {n : ℕ∞ω} (f : C^n⟮I, M; 𝕜⟯)
-    (hf : ∀ x, f ∈ RingHom.ker (evalAlgHom x : C^n⟮I, M; 𝕜⟯ →ₐ[𝕜] 𝕜) •
+    (hf : ∀ x, f ∈ RingHom.ker
+      ((evalAlgHom x : C^n⟮I, M; 𝕜⟯ →ₐ[𝕜] 𝕜) : C^n⟮I, M; 𝕜⟯ →+* 𝕜) •
       (⊤ : Submodule C^n⟮I, M; 𝕜⟯ C^n⟮I, M; 𝕜⟯)) :
     f = 0 := by
   ext x
@@ -277,6 +281,79 @@ instance instHasUniqueDiv {𝕜 : Type*} [NontriviallyNormedField 𝕜]
     [HasUniqueDiv G] : HasUniqueDiv C^n⟮I, M; I', G⟯ where
   nsmul_right_injective k hk f g h :=
     ext fun x ↦ nsmul_right_injective hk (by simpa using congr($h x))
+
+section NhdsOneSubgroup
+
+open Filter Topology
+
+variable {𝕜 : Type*} [NontriviallyNormedField 𝕜]
+  {E : Type*} [NormedAddCommGroup E] [NormedSpace 𝕜 E]
+  {H : Type*} [TopologicalSpace H] {I : ModelWithCorners 𝕜 E H}
+  {M : Type*} [TopologicalSpace M] [ChartedSpace H M]
+  {E' : Type*} [NormedAddCommGroup E'] [NormedSpace 𝕜 E']
+  {H' : Type*} [TopologicalSpace H'] {I' : ModelWithCorners 𝕜 E' H'}
+  {G : Type*} [Group G] [TopologicalSpace G] [ChartedSpace H' G] {n : ℕ∞ω} [LieGroup I' n G]
+
+/-- The `C^n` maps into a Lie group `G` which are equal to `1` on a neighbourhood of `s`. -/
+@[to_additive /-- The `C^n` maps into an additive Lie group `G` which vanish on a neighbourhood
+of `s`. -/]
+def nhdsOneSubgroup (s : Set M) : Subgroup C^n⟮I, M; I', G⟯ where
+  carrier := {f | ∀ᶠ x in 𝓝ˢ s, f x = 1}
+  one_mem' := by
+    simp only [Set.mem_ofPred_eq]
+    exact Eventually.of_forall fun _ ↦ rfl
+  mul_mem' {f g} hf hg := by
+    simp only [Set.mem_ofPred_eq] at hf hg ⊢
+    filter_upwards [hf, hg] with x hfx hgx
+    simp [hfx, hgx]
+  inv_mem' {f} hf := by
+    simp only [Set.mem_ofPred_eq] at hf ⊢
+    filter_upwards [hf] with x hfx
+    simp [hfx]
+
+/-- A map lies in `nhdsOneSubgroup s` when it is equal to `1` on a neighbourhood of `s`. -/
+@[to_additive (attr := simp)
+  /-- A map lies in `nhdsZeroAddSubgroup s` when it vanishes on a neighbourhood of `s`. -/]
+theorem mem_nhdsOneSubgroup_iff {s : Set M} {f : C^n⟮I, M; I', G⟯} :
+    f ∈ nhdsOneSubgroup s ↔ ∀ᶠ x in 𝓝ˢ s, f x = 1 := by
+  simp only [nhdsOneSubgroup]
+  rfl
+
+/-- A map in `nhdsOneSubgroup s` is equal to `1` at every point of `s`. -/
+@[to_additive /-- A map in `nhdsZeroAddSubgroup s` vanishes at every point of `s`. -/]
+theorem apply_eq_one_of_mem_nhdsOneSubgroup {s : Set M} {f : C^n⟮I, M; I', G⟯}
+    (hf : f ∈ nhdsOneSubgroup s) {x : M} (hx : x ∈ s) : f x = 1 :=
+  (mem_nhdsOneSubgroup_iff.1 hf).self_of_nhdsSet x hx
+
+/-- Being equal to `1` near a larger set gives a smaller subgroup. -/
+@[to_additive /-- Vanishing near a larger set gives a smaller subgroup. -/]
+theorem nhdsOneSubgroup_antitone {s t : Set M} (hst : s ⊆ t) :
+    nhdsOneSubgroup (I := I) (I' := I') (G := G) (n := n) t ≤ nhdsOneSubgroup s :=
+  fun _ hf ↦ mem_nhdsOneSubgroup_iff.2
+    ((mem_nhdsOneSubgroup_iff.1 hf).filter_mono (nhdsSet_mono hst))
+
+/-- Every map is equal to `1` near the empty set. -/
+@[to_additive (attr := simp) /-- Every map vanishes near the empty set. -/]
+theorem nhdsOneSubgroup_empty :
+    nhdsOneSubgroup (I := I) (I' := I') (G := G) (n := n) (∅ : Set M) = ⊤ :=
+  eq_top_iff.2 fun _ _ ↦ by simp
+
+/-- Only the constant map `1` is equal to `1` near the whole manifold. -/
+@[to_additive (attr := simp) /-- Only the zero map vanishes near the whole manifold. -/]
+theorem nhdsOneSubgroup_univ :
+    nhdsOneSubgroup (I := I) (I' := I') (G := G) (n := n) (Set.univ : Set M) = ⊥ :=
+  eq_bot_iff.2 fun _ hf ↦ Subgroup.mem_bot.2 <| ext fun x ↦
+    apply_eq_one_of_mem_nhdsOneSubgroup hf (Set.mem_univ x)
+
+/-- Being equal to `1` near `s ∪ t` means being equal to `1` near `s` and near `t`. -/
+@[to_additive /-- Vanishing near `s ∪ t` means vanishing near `s` and near `t`. -/]
+theorem nhdsOneSubgroup_union (s t : Set M) :
+    nhdsOneSubgroup (I := I) (I' := I') (G := G) (n := n) (s ∪ t) =
+      nhdsOneSubgroup s ⊓ nhdsOneSubgroup t := by
+  ext f
+  simp [Subgroup.mem_inf, nhdsSet_union, eventually_sup]
+
+end NhdsOneSubgroup
 
 end ContMDiffMap
 

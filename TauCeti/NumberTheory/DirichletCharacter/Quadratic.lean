@@ -35,6 +35,8 @@ have absolute value one.
 
 * `MulChar.IsQuadratic.changeLevel`: lifting a quadratic Dirichlet character to a multiple of its
   level leaves it quadratic.
+* `DirichletCharacter.isQuadratic_of_totient_eq_two`: every character of a level `n` with
+  `φ(n) = 2` is quadratic.
 * `DirichletCharacter.isQuadratic_changeLevel_iff`: at a nonzero target level, a lifted
   character is quadratic exactly when the original character is quadratic.
 * `DirichletCharacter.isQuadratic_mul`: the common-level product of two quadratic characters is
@@ -43,8 +45,6 @@ have absolute value one.
   quadratic if and only if `ψ` is quadratic.
 * `MulChar.IsQuadratic.primitiveCharacter`: at a nonzero level, the primitive character of a
   quadratic character is quadratic.
-* `DirichletCharacter.isQuadratic_iff_eq_one_or_eq_quadraticChar`: at a prime level, the quadratic
-  characters are the principal one and the Legendre character.
 * `DirichletCharacter.isPrimitive_quadraticChar`: the Legendre character of odd prime level is
   primitive.
 * `DirichletCharacter.even_quadraticChar_iff`: the Legendre character of odd prime level is even
@@ -52,6 +52,8 @@ have absolute value one.
 * `DirichletCharacter.conductor_changeLevel_quadraticChar`: for odd `p`, with values in a
   nontrivial ring of characteristic other than `2`, the Legendre character lifted to a nonzero
   multiple of `p` has conductor `p`.
+* `DirichletCharacter.eq_one_or_eq_quadraticChar_zmod_three`: every character modulo `3` is
+  principal or the Legendre character `(· / 3)`.
 * `DirichletCharacter.isQuadratic_of_forall_im_eq_zero`: a complex Dirichlet character with real
   values is quadratic.
 
@@ -88,6 +90,17 @@ theorem isQuadratic_of_level_eight {R : Type*} [CommRing R] [NoZeroDivisors R]
   ext u
   rw [MulChar.pow_apply_coe, ← map_pow, (by decide : ∀ u : (ZMod 8)ˣ, (u : ZMod 8) ^ 2 = 1) u,
     map_one, MulChar.one_apply_coe]
+
+/-- **Characters of a level with `φ(n) = 2` are quadratic.** If `φ(n) = 2`, that is `n = 3`, `4`
+or `6`, then every character modulo `n` with values in a commutative ring without zero divisors
+is quadratic, since its order divides `φ(n) = 2`. -/
+theorem isQuadratic_of_totient_eq_two {R : Type*} [CommRing R] [NoZeroDivisors R] {n : ℕ}
+    (hn : n.totient = 2) (χ : DirichletCharacter R n) : χ.IsQuadratic := by
+  rcases subsingleton_or_nontrivial R with h | h
+  · exact fun _ ↦ Or.inl (Subsingleton.elim _ _)
+  have : NeZero n := ⟨by rintro rfl; simp at hn⟩
+  exact MulChar.isQuadratic_iff_sq_eq_one.mpr (by
+    simpa only [ZMod.card_units_eq_totient, hn] using χ.pow_card_eq_one)
 
 /-- Lifting to a nonzero multiple of the level preserves and reflects being quadratic. -/
 @[simp]
@@ -159,45 +172,6 @@ theorem even_quadraticChar_iff (hp2 : p ≠ 2) : Even (quadraticChar (ZMod p)) �
   · rw [ZMod.χ₄_nat_three_mod_four h, h]
     decide
 
-/-- **The quadratic characters at a prime level.** A quadratic Dirichlet character modulo a prime
-`p` is either principal or the Legendre character `quadraticChar (ZMod p)`, with values pushed to
-`R`. -/
-theorem isQuadratic_iff_eq_one_or_eq_quadraticChar (ψ : DirichletCharacter R p) :
-    ψ.IsQuadratic ↔
-      ψ = 1 ∨ ψ = (quadraticChar (ZMod p)).ringHomComp (Int.castRingHom R) := by
-  refine ⟨fun hψ ↦ or_iff_not_imp_left.mpr fun h1 ↦ ?_, ?_⟩
-  · -- `ψ` is `1` at every square unit.
-    have hsq (x : (ZMod p)ˣ) (hx : IsSquare (x : ZMod p)) : ψ x = 1 := by
-      obtain ⟨s, hs⟩ := hx
-      have hs' : IsUnit s := isUnit_of_mul_isUnit_left (hs ▸ x.isUnit)
-      rw [hs, map_mul, ← sq, ← MulChar.pow_apply' ψ two_ne_zero, hψ.sq_eq_one,
-        MulChar.one_apply hs']
-    obtain ⟨u, hu⟩ := MulChar.ne_one_iff.mp h1
-    have hu' : ψ u = -1 := by
-      rcases hψ u with h | h | h
-      · have : Subsingleton R := subsingleton_of_zero_eq_one
-          (isUnit_zero_iff.mp (h ▸ u.isUnit.map ψ))
-        exact absurd (Subsingleton.elim _ _) hu
-      · exact absurd h hu
-      · exact h
-    have hun : ¬IsSquare (u : ZMod p) := fun h ↦ hu (hsq u h)
-    refine MulChar.ext fun x ↦ ?_
-    rw [MulChar.ringHomComp_apply, eq_intCast]
-    by_cases hx : IsSquare (x : ZMod p)
-    · rw [hsq x hx, (quadraticChar_one_iff_isSquare x.ne_zero).mpr hx, Int.cast_one]
-    · rw [quadraticChar_neg_one_iff_not_isSquare.mpr hx]
-      have hxu : ψ ↑(x * u) = 1 := by
-        refine hsq _ ((quadraticChar_one_iff_isSquare (x * u).ne_zero).mp ?_)
-        rw [Units.val_mul, map_mul, quadraticChar_neg_one_iff_not_isSquare.mpr hx,
-          quadraticChar_neg_one_iff_not_isSquare.mpr hun]
-        norm_num
-      rw [Units.val_mul, map_mul, hu'] at hxu
-      push_cast
-      linear_combination -hxu
-  · rintro (rfl | rfl)
-    · exact MulChar.isQuadratic_one
-    · exact quadraticChar_isQuadratic _ |>.comp _
-
 /-- For an odd prime `p`, the Legendre character with values in a nontrivial ring `R` of
 characteristic other than `2`, lifted to any nonzero multiple `N` of `p`, has conductor `p`. -/
 theorem conductor_changeLevel_quadraticChar [Nontrivial R] (hR : ringChar R ≠ 2) (hp2 : p ≠ 2)
@@ -211,6 +185,14 @@ theorem conductor_changeLevel_quadraticChar [Nontrivial R] (hR : ringChar R ≠ 
     (eq_one_iff_conductor_eq_one.mpr h1)
 
 end Prime
+
+/-- **The characters modulo three.** A character modulo `3` with values in a commutative ring
+without zero divisors is principal or the Legendre character `(· / 3)`. -/
+theorem eq_one_or_eq_quadraticChar_zmod_three {R : Type*} [CommRing R] [NoZeroDivisors R]
+    (χ : DirichletCharacter R 3) :
+    χ = 1 ∨ χ = (quadraticChar (ZMod 3)).ringHomComp (Int.castRingHom R) :=
+  (MulChar.isQuadratic_iff_eq_one_or_eq_quadraticChar χ).mp
+    (isQuadratic_of_totient_eq_two (by decide) χ)
 
 /-- **A real character is quadratic.** A Dirichlet character with complex values whose values are
 all real is quadratic: its values at units have absolute value one. -/

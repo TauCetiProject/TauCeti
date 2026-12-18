@@ -15,7 +15,10 @@ public import Mathlib.CategoryTheory.Limits.Lattice
 For a continuous map `f : X ⟶ Y` and a morphism of presheaves `α : P ⟶ f_* Q`,
 `TopCat.Hom.cechComplexPullback` sends the Čech complex of `P` for a family `U` to the Čech
 complex of `Q` for the inverse-image family. It uses the native tuple complex,
-including repeated indices and empty intersections. No covering condition is needed.
+including repeated indices and empty intersections. No covering condition is needed. On each
+tuple it applies the coefficient map (`TopCat.Hom.cechComplexPullback_f_π`), also when followed by
+a refinement of the inverse-image family
+(`TopCat.Hom.cechComplexPullback_comp_cechComplexMap_f_π`).
 
 The map commutes with actual refinement functions, with the homotopies between the maps
 induced by two refinement functions, and with coefficient morphisms, and it is an isomorphism when
@@ -29,6 +32,11 @@ ambient space. These chain maps supply restriction maps before taking cover coli
 On homology, refining an inverse-image family after pulling back agrees with refining first, then
 pulling back and refining by any other map from the same family
 (`TopCat.Hom.homologyMap_cechComplexPullback_comp_cechComplexMap`).
+
+Pullback is functorial: along the identity, with the canonical identification `𝟙_* P ≅ P`, it is
+the identity (`TopCat.Hom.cechComplexPullback_id`), and along a composite `f ≫ g` it is the
+pullback along `g` followed by the pullback along `f` of the inverse-image family
+(`TopCat.Hom.cechComplexPullback_comp`).
 
 The construction uses `TauCeti.CategoryTheory.cechComplexCompIso`, and the refinement
 maps are those of the Stacks Project, Cohomology of Sheaves, §20.15 (tag 09UY).
@@ -102,6 +110,26 @@ theorem cechComplexPullback_f_π
     rw [← Q.map_comp, ← op_comp, IsIso.hom_inv_id, op_id, Q.map_id]
   exact ((Category.assoc _ _ _).trans <| (Pi.π _ a ≫=
     ((Category.assoc _ _ _).trans ((α.app _ ≫= hc).trans (Category.comp_id _))))).symm
+
+/-- On each tuple, pullback followed by a refinement `φ` of the inverse-image family applies the
+coefficient map on the tuple `φ.f ∘ a`, identifies the inverse image of the intersection with the
+intersection of the inverse images, and restricts along the product of the `φ.φ (a j)`. -/
+@[reassoc]
+theorem cechComplexPullback_comp_cechComplexMap_f_π
+    (α : P ⟶ (TopCat.Presheaf.pushforward A f).obj Q) {κ : Type u} {W : κ → Opens X}
+    (φ : FormalCoproduct.mk _ W ⟶ FormalCoproduct.mk _ fun i ↦ (Opens.map f).obj (U i))
+    (n : ℕ) (a : Fin (n + 1) → κ) :
+    (cechComplexPullback f U α ≫ cechComplexMap Q φ).f n ≫ Pi.π _ a =
+      Pi.π _ (φ.f ∘ a) ≫ α.app (op (∏ᶜ fun j ↦ U (φ.f (a j)))) ≫
+        Q.map (inv (piComparison (Opens.map f) fun j ↦ U (φ.f (a j)))).op ≫
+          Q.map (Limits.Pi.map fun j ↦ φ.φ (a j)).op := by
+  -- compose the factor equations as terms, as the projections of the two complexes are only
+  -- definitionally equal
+  have h₁ := (cechComplexPullback f U α).f n ≫= cechComplexMap_f_π Q φ n a
+  have h₂ := cechComplexPullback_f_π_assoc f U α n (φ.f ∘ a)
+    (Q.map (Limits.Pi.map fun j ↦ φ.φ (a j)).op)
+  exact (Category.assoc _ _ _).trans (h₁.trans ((Category.assoc _ _ _).symm.trans
+    (h₂.trans ((Category.assoc _ _ _).trans (_ ≫= Category.assoc _ _ _)))))
 
 /-- Pullback along an isomorphism of coefficients is an isomorphism of Čech complexes. -/
 instance isIso_cechComplexPullback (α : P ⟶ (TopCat.Presheaf.pushforward A f).obj Q) [IsIso α] :
@@ -212,6 +240,70 @@ theorem cechComplexPullback_naturality {P' : Y.Presheaf A} {Q' : X.Presheaf A}
     cechComplexPullback_comp_comparison_assoc]
   exact ((cechComplexFunctor U).map_comp β α').symm.trans
     ((congrArg (cechComplexFunctor U).map h).trans ((cechComplexFunctor U).map_comp _ _))
+
+/-- **Pullback along the identity.** Pulling back along the identity of `X`, with the canonical
+identification `𝟙_* P ≅ P` as coefficient morphism, is the identity of the Čech complex. -/
+@[simp]
+theorem cechComplexPullback_id (U : ι → Opens X) (P : X.Presheaf A) :
+    cechComplexPullback (𝟙 X) U (TopCat.Presheaf.Pushforward.id P).inv =
+      𝟙 ((cechComplexFunctor U).obj P) := by
+  ext n : 1
+  refine Pi.hom_ext (f := fun b : Fin (n + 1) → ι ↦
+    P.obj (op (∏ᶜ fun j ↦ (Opens.map (𝟙 X)).obj (U (b j))))) _ _ fun a ↦ ?_
+  refine (cechComplexPullback_f_π (𝟙 X) U _ n a).trans ?_
+  -- the comparison map is an endomorphism in the thin category of opens
+  have h : inv (piComparison (Opens.map (𝟙 X)) fun j ↦ U (a j)) = 𝟙 _ := Subsingleton.elim _ _
+  simp only [TopCat.Presheaf.Pushforward.id_inv_app, h, HomologicalComplex.id_f]
+  -- the inverse image of an open under `𝟙 X` is the open itself only up to unfolding, so the
+  -- identity laws are composed as terms
+  exact (_ ≫= ((Category.id_comp _).trans ((congrArg P.map op_id).trans (P.map_id _)))).trans
+    ((Category.comp_id _).trans (Category.id_comp _).symm)
+
+/-- **Pullback along a composite.** For continuous maps `f : X ⟶ Y` and `g : Y ⟶ Z` and coefficient
+morphisms `β : T ⟶ g_* P` and `α : P ⟶ f_* Q`, pulling back along `f ≫ g` with the composite
+coefficient morphism `T ⟶ g_* f_* Q ≅ (f ≫ g)_* Q` is pulling back along `g` and then along `f`. -/
+theorem cechComplexPullback_comp {Z : TopCat.{u}} (g : Y ⟶ Z) (V : ι → Opens Z)
+    {T : Z.Presheaf A} (β : T ⟶ (TopCat.Presheaf.pushforward A g).obj P)
+    (α : P ⟶ (TopCat.Presheaf.pushforward A f).obj Q) :
+    cechComplexPullback (f ≫ g) V
+        (β ≫ (TopCat.Presheaf.pushforward A g).map α ≫
+          (TopCat.Presheaf.Pushforward.comp f g Q).inv) =
+      cechComplexPullback g V β ≫ cechComplexPullback f (fun i ↦ (Opens.map g).obj (V i)) α := by
+  ext n : 1
+  refine Pi.hom_ext (f := fun b : Fin (n + 1) → ι ↦
+    Q.obj (op (∏ᶜ fun j ↦ (Opens.map f).obj ((Opens.map g).obj (V (b j)))))) _ _ fun a ↦ ?_
+  refine (cechComplexPullback_f_π (f ≫ g) V _ n a).trans ?_
+  have hf := cechComplexPullback_f_π f (fun i ↦ (Opens.map g).obj (V i)) α n a
+  have hg := cechComplexPullback_f_π_assoc g V β n a
+    (α.app (op (∏ᶜ fun j ↦ (Opens.map g).obj (V (a j)))) ≫
+      Q.map (inv (piComparison (Opens.map f) fun j ↦ (Opens.map g).obj (V (a j)))).op)
+  -- The tuple projections of the three complexes agree only up to unfolding the Čech term
+  -- wrappers, so the factor equations are composed as terms.
+  refine Eq.trans ?_ ((HomologicalComplex.comp_f _ _ n =≫ _).trans ((Category.assoc _ _ _).trans
+    ((cechComplexPullback g V β).f n ≫= hf))).symm
+  refine Eq.trans ?_ ((Category.assoc _ _ _).symm.trans hg).symm
+  refine Eq.trans ?_ (Category.assoc _ _ _).symm
+  refine Pi.π _ a ≫= ?_
+  simp only [CategoryTheory.NatTrans.comp_app, TopCat.Presheaf.Pushforward.comp_inv_app,
+    TopCat.Presheaf.pushforward_map_app']
+  refine (Category.assoc _ _ _).trans (Eq.trans ?_ (Category.assoc _ _ _).symm)
+  refine β.app _ ≫= ?_
+  -- the remaining restriction maps are parallel morphisms in the thin category of opens
+  exact ((Category.comp_id _ =≫ _).trans (α.app _ ≫= ((congrArg Q.map (Subsingleton.elim _ _)).trans
+    (Q.map_comp _ _)))).trans (α.naturality_assoc _ _).symm
+
+/-- A commutative square of coefficient maps induces a commutative square of pullback maps
+followed by a refinement of the inverse-image family. -/
+theorem cechComplexPullback_comp_cechComplexMap_naturality {P' : Y.Presheaf A}
+    {Q' : X.Presheaf A} (α : P ⟶ (TopCat.Presheaf.pushforward A f).obj Q)
+    (α' : P' ⟶ (TopCat.Presheaf.pushforward A f).obj Q')
+    (β : P ⟶ P') (γ : Q ⟶ Q')
+    (h : β ≫ α' = α ≫ (TopCat.Presheaf.pushforward A f).map γ) {κ : Type u} {W : κ → Opens X}
+    (φ : FormalCoproduct.mk _ W ⟶ FormalCoproduct.mk _ fun i ↦ (Opens.map f).obj (U i)) :
+    (cechComplexFunctor U).map β ≫ cechComplexPullback f U α' ≫ cechComplexMap Q' φ =
+      (cechComplexPullback f U α ≫ cechComplexMap Q φ) ≫ (cechComplexFunctor W).map γ := by
+  rw [cechComplexPullback_naturality_assoc f U α α' β γ h, Category.assoc,
+    cechComplexMap_naturality]
 
 end TopCat.Hom
 

@@ -5,15 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.CategoryTheory.Abelian.Projective.Dimension
+public import TauCeti.CategoryTheory.Abelian.Projective.Dimension.Basic
 public import TauCeti.CategoryTheory.Exact.Stable.Basic
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Grothendieck
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Proj.Transpose
+public import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.Linear
 public import TauCeti.CategoryTheory.Preadditive.ModCat.Tor.LongExact
 import Mathlib.Algebra.Category.Grp.Limits
 import Mathlib.Algebra.Category.Grp.Zero
 import TauCeti.CategoryTheory.Exact.Abelian
 import TauCeti.CategoryTheory.Exact.Projective
+import TauCeti.CategoryTheory.Linear.LinearFunctor
 import TauCeti.CategoryTheory.Preadditive.ModCat.Tensor.Adjunction
 
 /-!
@@ -33,6 +35,12 @@ projective module. Consequently, a finitely presented module `X = coker f` with
 `Tor₁(Tr f, X) = 0` is projective (`TauCeti.ModCat.projective_of_isZero_tor_transpose`): its stable
 endomorphism group vanishes, so `𝟙 X` factors through a projective.
 
+When `C` is linear over a ring `R`, the isomorphism is `R`-linear, with `Tor₁(Tr f, N)`
+computed by the `R`-linear `TauCeti.ModCat.linearTor`
+(`TauCeti.ModCat.stableHomLinearEquivLinearTorTranspose`): both sides are functors of `N`, and on
+each a scalar acts through the image of a scalar multiple of the identity of `N`, so naturality
+gives linearity.
+
 ## Proof
 
 Following Krause, choose a short exact sequence `0 ⟶ K ⟶ P ⟶ N ⟶ 0` with `P` projective, and write
@@ -50,7 +58,8 @@ the long exact sequence of `Tor` in the left module identifies that kernel with 
 
 * M. Auslander, *Functors and morphisms determined by objects*, in: Representation theory of
   algebras (Philadelphia, 1976), Lecture Notes in Pure Appl. Math. 37, Dekker, 1978, 1–244,
-  Part I, Proposition 3.2, for modules over a ring.
+  Part I, Proposition 3.2, for modules over a ring, and the observation after Proposition 3.3
+  that these isomorphisms are linear over every ring acting on `Tr X`.
 * H. Krause, *A short proof for Auslander's defect formula*, Linear Algebra Appl. 365 (2003),
   267–270, proof of the Theorem, pp. 268–269, for the snake lemma argument.
 * W. Crawley-Boevey, *Locally finitely presented additive categories*, Comm. Algebra 22 (1994),
@@ -350,5 +359,81 @@ theorem projective_of_isZero_tor_transpose
   exact (AddCommGrpCat.subsingleton_of_isZero h).elim _ _
 
 end Formula
+
+section Linear
+
+variable [EssentiallySmall.{v} C] (R : Type*) [Ring R] [Linear R C]
+
+open scoped TauCeti.ModCat
+
+/-- The Auslander–Bridger isomorphism with values in the `R`-linear `Tor`, as an additive
+isomorphism. -/
+private def stableHomAddEquivLinearTorTranspose (N : ModCat.{v} C) :
+    ((ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.obj (cokernel f.hom) ⟶
+      (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.obj N) ≃+
+      ((linearTor R 1).obj (transpose f)).obj N :=
+  (stableHomAddEquivTorTranspose f N).trans
+    (((linearTorForgetIso R 1).app (transpose f)).app N).addCommGroupIsoToAddEquiv.symm
+
+private theorem stableHomAddEquivLinearTorTranspose_naturality {N N' : ModCat.{v} C}
+    (g : N ⟶ N')
+    (φ : (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.obj (cokernel f.hom) ⟶
+      (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.obj N) :
+    stableHomAddEquivLinearTorTranspose f R N'
+        (φ ≫ (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.map g) =
+      ((linearTor R 1).obj (transpose f)).map g (stableHomAddEquivLinearTorTranspose f R N φ) := by
+  rw [stableHomAddEquivLinearTorTranspose, AddEquiv.trans_apply,
+    stableHomAddEquivTorTranspose_naturality]
+  exact NatTrans.naturality_apply ((linearTorForgetIso R 1).app (transpose f)).inv g _
+
+/-- **The Auslander–Bridger formula, `R`-linearly.** For an `R`-linear category `C`, a morphism
+`f : P₁ ⟶ P₀` of finitely generated projective left modules and any left module `N`, the
+`R`-module of morphisms from `coker f` to `N` in the projective stable category is isomorphic to
+the `R`-module `Tor₁(Tr f, N)`. Forgetting the scalars recovers
+`TauCeti.ModCat.stableHomAddEquivTorTranspose`
+(`TauCeti.ModCat.linearTorForgetIso_stableHomLinearEquivLinearTorTranspose`). -/
+def stableHomLinearEquivLinearTorTranspose (N : ModCat.{v} C) :
+    ((ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.obj (cokernel f.hom) ⟶
+      (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.obj N) ≃ₗ[R]
+      ((linearTor R 1).obj (transpose f)).obj N :=
+  (stableHomAddEquivLinearTorTranspose f R N).toLinearEquiv fun r φ ↦
+    Functor.map_smul_of_naturality (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor
+      ((linearTor R 1).obj (transpose f))
+      (fun N r z ↦ by
+        rw [AdditiveFunctor.sourceLinear_smul_eq_comp_smulEnd, Category.id_comp]
+        exact linearTor_map_smulEnd_right R 1 _ N r z)
+      (fun N ↦ (stableHomAddEquivLinearTorTranspose f R N).toAddMonoidHom)
+      (stableHomAddEquivLinearTorTranspose_naturality f R) r φ
+
+/-- The `R`-linear Auslander–Bridger isomorphism has the additive one as underlying function. -/
+private theorem coe_stableHomLinearEquivLinearTorTranspose (N : ModCat.{v} C) :
+    ⇑(stableHomLinearEquivLinearTorTranspose f R N) = stableHomAddEquivLinearTorTranspose f R N :=
+  AddEquiv.coe_toLinearEquiv _ _
+
+/-- Forgetting the `R`-module structure, the `R`-linear Auslander–Bridger isomorphism is
+`TauCeti.ModCat.stableHomAddEquivTorTranspose`. -/
+theorem linearTorForgetIso_stableHomLinearEquivLinearTorTranspose (N : ModCat.{v} C)
+    (φ : (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.obj (cokernel f.hom) ⟶
+      (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.obj N) :
+    (((linearTorForgetIso R 1).hom.app (transpose f)).app N)
+        (stableHomLinearEquivLinearTorTranspose f R N φ) =
+      stableHomAddEquivTorTranspose f N φ := by
+  rw [coe_stableHomLinearEquivLinearTorTranspose, stableHomAddEquivLinearTorTranspose,
+    AddEquiv.trans_apply,
+    Iso.addCommGroupIsoToAddEquiv_symm_apply]
+  exact (((linearTorForgetIso R 1).app (transpose f)).app N).inv_hom_id_apply _
+
+/-- The `R`-linear Auslander–Bridger isomorphism is natural in the left module. -/
+theorem stableHomLinearEquivLinearTorTranspose_naturality {N N' : ModCat.{v} C} (g : N ⟶ N')
+    (φ : (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.obj (cokernel f.hom) ⟶
+      (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.obj N) :
+    stableHomLinearEquivLinearTorTranspose f R N'
+        (φ ≫ (ExactStructure.abelian (ModCat.{v} C)).projectiveStableFunctor.map g) =
+      ((linearTor R 1).obj (transpose f)).map g
+        (stableHomLinearEquivLinearTorTranspose f R N φ) := by
+  rw [coe_stableHomLinearEquivLinearTorTranspose, coe_stableHomLinearEquivLinearTorTranspose]
+  exact stableHomAddEquivLinearTorTranspose_naturality f R g φ
+
+end Linear
 
 end TauCeti.ModCat

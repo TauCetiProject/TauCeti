@@ -113,38 +113,6 @@ variable {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] [FiniteDimension
 
 /-! ### The longitudinal coordinate of the recentred output end -/
 
-/-- Beyond the height `T + 1` of the output end recentred at `c ∈ [0, 1]`, a point lies beyond the
-height `T ≥ 0` of the output end. -/
-private theorem lt_fst_positiveEndCoord_inf_of_add_one_lt (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1) {T : ℝ}
-    (hT : 0 ≤ T) {z : ℝ × ℝ} (hz : T + 1 < (positiveEndCoord inf (z - (c, 0))).1) :
-    T < (positiveEndCoord inf z).1 := by
-  have h0 := inf.ne_endCenter_of_endSign_mul_re_endCoord_pos
-    (w := Complex.equivRealProdCLM.symm (z - (c, 0))) (by rw [← fst_positiveEndCoord]; linarith)
-  rw [endCenter_inf] at h0
-  have h := (lt_fst_positiveEndCoord_inf_iff h0).1 hz
-  rw [TauCeti.Complex.equivRealProdCLM_symm_sub_prodMk_zero] at h
-  have hcz := norm_sub_le (Complex.equivRealProdCLM.symm z) (c : ℂ)
-  rw [Complex.norm_real, Real.norm_of_nonneg hc₀] at hcz
-  have h₁ := two_mul_exp_two_pi_mul_add_one_le T (by linarith)
-  have hpos : 2 * Real.exp (2 * Real.pi * T) < ‖Complex.equivRealProdCLM.symm z‖ := by linarith
-  have hz0 : Complex.equivRealProdCLM.symm z ≠ 0 :=
-    norm_pos_iff.1 ((by positivity : (0 : ℝ) < 2 * Real.exp (2 * Real.pi * T)).trans hpos)
-  exact (lt_fst_positiveEndCoord_inf_iff hz0).2 hpos
-
-/-- Beyond the height `1` of the output end recentred at `c ∈ [0, 1]`, a point lies in `S`, and
-beyond the height `0` of the output end. -/
-private theorem mem_thricePuncturedSphereReal_and_pos_of_one_lt (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
-    {z : ℝ × ℝ} (hz : 1 < (positiveEndCoord inf (z - (c, 0))).1) :
-    z ∈ thricePuncturedSphereReal ∧ 0 < (positiveEndCoord inf z).1 := by
-  have h := lt_fst_positiveEndCoord_inf_of_add_one_lt hc₀ hc₁ le_rfl (by linarith)
-  refine ⟨mem_thricePuncturedSphereReal_of_two_le_norm ?_, h⟩
-  have hz0 := inf.ne_endCenter_of_endSign_mul_re_endCoord_pos
-    (w := Complex.equivRealProdCLM.symm z) (by rwa [← fst_positiveEndCoord])
-  rw [endCenter_inf] at hz0
-  have := (lt_fst_positiveEndCoord_inf_iff hz0).1 h
-  rw [mul_zero, Real.exp_zero, mul_one] at this
-  exact this.le
-
 /-- The longitudinal coordinate of the output end recentred at `c`, read in the shifted recentred
 chart `ψ(ζ) = φ'_∞(ζ + 1) + (c, 0)`, is `ζ.1 + 1`. -/
 private theorem fst_positiveEndCoord_positiveEndChart_inf_add_add_sub (c : ℝ) (ζ : ℝ × ℝ) :
@@ -211,23 +179,6 @@ private theorem fderiv_recenteredCutoff_add_one_eq_zero_of_notMem_image {a b : �
 
 /-! ### The energy of the far piece -/
 
-/-- The end charts in which the energy is measured: the positive end charts `φ'_p` on the input
-ends, and the shifted recentred chart `ψ(ζ) = φ'_∞(ζ + 1) + (c, 0)` on the output end. Each is
-smooth and reaches at least as far out on its end as the positive end chart. -/
-private theorem contDiff_and_le_fst_positiveEndCoord_update (hc₀ : 0 ≤ c) (hc₁ : c ≤ 1)
-    (q : Puncture) :
-    ContDiff ℝ 2
-        ((update positiveEndChart inf fun ζ ↦ positiveEndChart inf (ζ + (1, 0)) + (c, 0)) q) ∧
-      ∀ ζ : ℝ × ℝ, 0 < ζ.1 → ζ.1 ≤ (positiveEndCoord q
-        ((update positiveEndChart inf fun ζ ↦ positiveEndChart inf (ζ + (1, 0)) + (c, 0)) q
-          ζ)).1 := by
-  rcases eq_or_ne q inf with rfl | hq
-  · simp only [update_self]
-    exact ⟨contDiff_positiveEndChart_inf_add_add c,
-      fun ζ hζ ↦ le_fst_positiveEndCoord_positiveEndChart_inf_add_add hc₀ hc₁ hζ⟩
-  · simp only [update_of_ne hq]
-    exact ⟨contDiff_positiveEndChart q 2, fun ζ _ ↦ (fst_positiveEndCoord_positiveEndChart q ζ).ge⟩
-
 omit [FiniteDimensional ℝ V] in
 /-- Read in the shifted recentred chart over `(-1, ∞) × [0, 1]`, a covector field has the energy it
 has in the recentred chart `φ_c(ζ) = φ'_∞(ζ) + (c, 0)` over `(0, ∞) × [0, 1]`: the two charts differ
@@ -279,7 +230,8 @@ private theorem adjointEnergy_le_of_tsupport_subset_of_recentered {J : ℝ × �
     (fun z hz ↦ (hθS hz).1) (contDiff_positiveEndChart_inf_add_add c)
     (fun ζ hζ ↦ le_fst_positiveEndCoord_positiveEndChart_inf_add_add hc₀ hc₁ hζ) (-1)
   rw [adjointEnergy_eq_setIntegral_of_tsupport_subset (fun _ hq ↦ update_of_ne hq _ _) J w hT
-    fun z hz ↦ lt_fst_positiveEndCoord_inf_of_add_one_lt hc₀ hc₁ hT (hθS hz).2, update_self,
+    fun z hz ↦ lt_fst_positiveEndCoord_inf_of_add_one_lt (abs_le.2 ⟨by linarith, hc₁⟩) hT
+      (hθS hz).2, update_self,
     ← setIntegral_sobolevDensity_covectorPullback_positiveEndChart_inf_add_add]
   exact setIntegral_mono_set hI (ae_of_all _ fun _ ↦ sobolevDensity_nonneg _ _)
     (ae_of_all _ fun _ hx ↦ prod_mono (Ioi_subset_Ioi (by linarith)) subset_rfl hx)
@@ -408,7 +360,7 @@ private theorem mul_integral_norm_sub_sq_le_of_recentered (ω : SymplecticForm V
       max C 0 * 20 * ∫ z, (cylindricalWeight z)⁻¹ *
         ‖ω.floerLinearizationAdjoint J Ks Kt w η z‖ ^ 2 :=
   ω.mul_integral_mul_norm_floerLinearizationAdjoint_sq_le (fun _ ↦ sq_nonneg _)
-    (fun _ hz ↦ (mem_thricePuncturedSphereReal_and_pos_of_one_lt hc₀ hc₁
+    (fun _ hz ↦ (mem_thricePuncturedSphereReal_and_pos_of_one_lt (abs_le.2 ⟨by linarith, hc₁⟩)
       (hr.trans_lt (hηR hz).2)).elim
         (norm_sub_ofReal_sq_le_mul_inv_cylindricalWeight_of_fst_positiveEndCoord_inf_pos hc₀ hc₁))
     (ω.integrable_mul_norm_floerLinearizationAdjoint_sq isOpen_thricePuncturedSphereReal hJ hKs

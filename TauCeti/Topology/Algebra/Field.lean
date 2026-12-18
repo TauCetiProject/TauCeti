@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Topology.Algebra.Field
 public import Mathlib.Topology.Instances.Rat
 
 /-!
@@ -16,6 +17,11 @@ This file records basic facts about topological division rings and fields.
 
 * `DivisionRing.charZero_of_continuousSMul_rat`: a `T₁` topological division ring with
   continuous rational scalar multiplication has characteristic zero.
+* `Subfield.topologicalClosure_coe`: the topological closure of a subfield has the closure of the
+  subfield as its underlying set.
+* `RingHom.ext_of_denseRange_div`: continuous ring homomorphisms out of a topological division
+  ring `L` into a Hausdorff space agree once they agree on the image of `φ : R →+* L`, provided
+  the quotients `φ a / φ b` are dense in `L`.
 -/
 
 public section
@@ -44,3 +50,29 @@ theorem charZero_of_continuousSMul_rat {𝕜 : Type*} [DivisionRing 𝕜] [Topol
     exact one_ne_zero htend
 
 end DivisionRing
+
+namespace Subfield
+
+/-- The topological closure of a subfield has the closure of the subfield as its underlying set. -/
+@[simp]
+theorem topologicalClosure_coe {α : Type*} [Field α] [TopologicalSpace α]
+    [IsTopologicalDivisionRing α] (s : Subfield α) :
+    (s.topologicalClosure : Set α) = _root_.closure (s : Set α) :=
+  rfl
+
+end Subfield
+
+namespace RingHom
+
+/-- Two continuous ring homomorphisms out of a topological division ring `L` into a Hausdorff
+topological semiring agree as soon as they agree on the image of a ring homomorphism
+`φ : R →+* L` whose quotients `φ a / φ b` are dense in `L`. -/
+theorem ext_of_denseRange_div {R L S : Type*} [Semiring R] [DivisionRing L] [TopologicalSpace L]
+    [Semiring S] [TopologicalSpace S] [T2Space S] {φ : R →+* L}
+    (hφ : DenseRange fun c : R × R ↦ φ c.1 / φ c.2) {f g : L →+* S} (hf : Continuous f)
+    (hg : Continuous g) (h : ∀ a, f (φ a) = g (φ a)) : f = g := by
+  refine RingHom.ext (congrFun (hφ.equalizer hf hg (funext ?_)))
+  rintro ⟨a, b⟩
+  simp [div_eq_mul_inv, h, eq_on_inv₀ f g (h b)]
+
+end RingHom

@@ -8,7 +8,7 @@ module
 public import TauCeti.AlgebraicTopology.SimplicialSet.Discrete
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Op
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.StdSimplex
-public import TauCeti.AlgebraicTopology.SimplicialSet.Slice
+public import TauCeti.AlgebraicTopology.SimplicialSet.Slice.Basic
 
 /-!
 # Coslices of simplicial sets
@@ -39,7 +39,9 @@ simplicial set on these edges.
   `Δ[n]`.
 * `SSet.coslice.map i g h`: the map of coslices `C_{p/} ⟶ D_{q/}` induced by `i : L ⟶ K` and
   `g : C ⟶ D` with `i ≫ p ≫ g = q`, restricting along `i` and composing with `g`; it is functorial
-  (`SSet.coslice.map_id`, `SSet.coslice.map_comp`).
+  (`SSet.coslice.map_id`, `SSet.coslice.map_comp`), and depends only on the underlying maps
+  (`SSet.coslice.map_eq_map`, `SSet.coslice.map_comp_map_eq`). The restriction to a diagram equal
+  to `i ≫ p` has the properties of the restriction to `i ≫ p` (`SSet.coslice.map_mem_iff`).
 * `SSet.coslice.restrictionMap i p σ`: for `p : X ⟶ S` and `σ : K ⟶ X`, the map
   `X_{σ/} ⟶ X_{i ≫ σ/} ×_{S_{i ≫ σ ≫ p/}} S_{σ ≫ p/}`, dual to `SSet.slice.restrictionMap`.
 * `SSet.coslice.pullbackConstHomEquiv x y`: maps to the fibre `{x} ×_C C_{y/}` are the maps
@@ -49,6 +51,8 @@ simplicial set on these edges.
 * `SSet.coslice.constEdgeIso x y`: for a strict Segal `C`, this fibre is the discrete simplicial
   set on the edges from `y` to `x`.
 * `SSet.coslice.opSliceIso p`: the identification of `C_{p/}` with `(Cᵒᵖ_{/pᵒᵖ})ᵒᵖ`.
+* `SSet.coslice.edge c k`: for a cocone `c` under `p` and a vertex `k` of `K`, the edge from `p k`
+  to the cone point of `c`.
 
 ## Main results
 
@@ -333,6 +337,15 @@ lemma objEquiv_map_app_coe {n : SimplexCategory} (i : L ⟶ K) (g : C ⟶ D) (h 
 lemma map_id (h : 𝟙 K ≫ p ≫ 𝟙 C = p) : map (𝟙 K) (𝟙 C) h = 𝟙 (coslice p) :=
   hom_ext (by rw [← Category.id_comp (map _ _ h), homEquiv_comp_map_coe]; simp)
 
+/-- The restriction of cocones along `i` to a diagram `r` equal to `i ≫ p` is a copy of the
+restriction to `i ≫ p`, so the two have the same properties. -/
+lemma map_mem_iff (W : MorphismProperty SSet.{u}) (i : L ⟶ K) {r : L ⟶ C}
+    (h : i ≫ p ≫ 𝟙 C = r) :
+    W (map i (𝟙 C) h) ↔
+      W (map i (𝟙 C) (by rw [Category.comp_id]) : coslice p ⟶ coslice (i ≫ p)) := by
+  obtain rfl : i ≫ p = r := by simpa using h
+  rfl
+
 /-- Maps of coslices compose by composing the restrictions and the postcompositions. -/
 @[reassoc]
 lemma map_comp {M E : SSet.{u}} {r : M ⟶ E} (i : L ⟶ K) (g : C ⟶ D) (h : i ≫ p ≫ g = q)
@@ -342,6 +355,22 @@ lemma map_comp {M E : SSet.{u}} {r : M ⟶ E} (i : L ⟶ K) (g : C ⟶ D) (h : i
   rw [← Category.id_comp (map i g h ≫ _), ← Category.assoc, homEquiv_comp_map_coe,
     homEquiv_comp_map_coe, ← Category.id_comp (map (i' ≫ i) _ _), homEquiv_comp_map_coe]
   simp [← join.map_comp_assoc]
+
+/-- Maps of coslices with equal underlying maps are equal. -/
+lemma map_eq_map {i i' : L ⟶ K} {g g' : C ⟶ D} (hi : i = i') (hg : g = g')
+    (h : i ≫ p ≫ g = q) (h' : i' ≫ p ≫ g' = q) :
+    map i g h = map i' g' h' := by
+  subst hi hg
+  rfl
+
+/-- A composite of maps of coslices is the map of coslices induced by any maps equal to the
+composites of the underlying maps. -/
+lemma map_comp_map_eq {M E : SSet.{u}} {r : M ⟶ E} {i : L ⟶ K} {g : C ⟶ D}
+    (h : i ≫ p ≫ g = q) {i' : M ⟶ L} {g' : D ⟶ E} (h' : i' ≫ q ≫ g' = r) {j : M ⟶ K}
+    {k : C ⟶ E} (hj : i' ≫ i = j) (hk : g ≫ g' = k) (hjk : j ≫ p ≫ k = r) :
+    map i g h ≫ map i' g' h' = map j k hjk := by
+  rw [map_comp]
+  exact map_eq_map hj hk _ _
 
 /-- The map of coslices induced by `i` and `g` lies over `g`. -/
 -- Not `@[simp]`: `SSet.coslice.comp_π` rewrites the left-hand side.
@@ -785,5 +814,38 @@ lemma constEdgeIso_inv_app_zero [L.IsStrictSegal]
   simp
 
 end coslice
+
+section edge
+
+variable {K L C : SSet.{u}} {p : K ⟶ C}
+
+namespace coslice
+
+/-- The edge from `p k` to the cone point of a cocone `c` under a diagram `p : K ⟶ C`, for a vertex
+`k` of `K`. -/
+noncomputable def edge (c : (coslice p) _⦋0⦌) (k : K _⦋0⦌) :
+    C.Edge (p.app _ k) ((π p).app _ c) :=
+  join.coneEdgeEquiv _ _ ⟨join.map (const k) (𝟙 _) ≫ (objEquiv c).val, by
+    rw [join.inl_map_assoc, (objEquiv c).property, const_comp], by
+    rw [join.inr_map_assoc, Category.id_comp, π_app]
+    exact (yonedaEquiv.symm_apply_apply _).symm.trans (yonedaEquiv_symm_zero _)⟩
+
+@[simp]
+lemma edge_edge (c : (coslice p) _⦋0⦌) (k : K _⦋0⦌) :
+    (edge c k).edge = yonedaEquiv ((join.stdSimplexIso 0 0).inv ≫
+      join.map (const k) (𝟙 _) ≫ (objEquiv c).val) := by
+  rw [edge, join.coneEdgeEquiv_apply_edge]
+
+/-- The edges of a restricted cocone are edges of the cocone: restricting a cocone `c` along
+`i : L ⟶ K` and pushing it forward along `g` sends the edge at `i l` to the edge at `l`. -/
+lemma edge_map_app {D : SSet.{u}} {q : L ⟶ D} (i : L ⟶ K) (g : C ⟶ D) (h : i ≫ p ≫ g = q)
+    (c : (coslice p) _⦋0⦌) (l : L _⦋0⦌) :
+    (edge ((map i g h).app _ c) l).edge = g.app _ (edge c (i.app _ l)).edge := by
+  rw [edge_edge, edge_edge, objEquiv_map_app_coe, ← yonedaEquiv_comp, ← join.map_comp_assoc,
+    const_comp, Category.id_comp, Category.assoc, Category.assoc]
+
+end coslice
+
+end edge
 
 end SSet
