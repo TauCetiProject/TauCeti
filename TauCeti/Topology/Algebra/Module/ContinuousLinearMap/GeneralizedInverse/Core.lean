@@ -51,6 +51,9 @@ Moore–Penrose inverse
   isomorphism is `y ↦ pr_C (S y)` for every generalized inverse `S`.
 * `ContinuousLinearMap.HasGeneralizedInverse.generalizedInverse_spec`: the attached generalized
   inverse is reflexive, and its composites with `T` are the projections along the complements.
+* `ContinuousLinearMap.HasGeneralizedInverse.generalizedInverse_apply_apply`,
+  `ContinuousLinearMap.HasGeneralizedInverse.apply_generalizedInverse_apply`: the same composites,
+  evaluated at a point.
 * `ContinuousLinearMap.HasGeneralizedInverse.range_generalizedInverse`,
   `ContinuousLinearMap.HasGeneralizedInverse.ker_generalizedInverse`: the attached generalized
   inverse has range `C` and kernel `Q`.
@@ -144,11 +147,13 @@ theorem generalizedInverse_apply (y : F) :
   (rfl)
 
 /-- The generalized inverse attached to `C` and `Q` takes values in `C`. -/
+@[simp]
 theorem generalizedInverse_apply_mem (y : F) : hT.generalizedInverse hC hQ y ∈ C :=
   ((hT.coreEquiv hC).symm _).property
 
 /-- The generalized inverse attached to `C` and `Q`, composed with `T` on the right, is the
 projection onto `C` along the kernel of `T`. -/
+@[simp]
 theorem generalizedInverse_comp :
     hT.generalizedInverse hC hQ ∘L T = C.projectionL T.ker hC.symm := by
   ext x
@@ -163,11 +168,26 @@ theorem generalizedInverse_comp :
 
 /-- The generalized inverse attached to `C` and `Q`, composed with `T` on the left, is the
 projection onto the range of `T` along `Q`. -/
+@[simp]
 theorem comp_generalizedInverse :
     T ∘L hT.generalizedInverse hC hQ = T.range.projectionL Q hQ.symm := by
   ext y
   rw [comp_apply, generalizedInverse_apply, ← coe_coreEquiv_apply hT hC,
     ContinuousLinearEquiv.apply_symm_apply, Submodule.coe_projectionOntoL_apply]
+
+/-- The generalized inverse attached to `C` and `Q` sends `T x` to the projection of `x` onto `C`
+along the kernel of `T`. -/
+@[simp]
+theorem generalizedInverse_apply_apply (x : E) :
+    hT.generalizedInverse hC hQ (T x) = C.projectionL T.ker hC.symm x := by
+  rw [← comp_apply, generalizedInverse_comp]
+
+/-- `T` sends the value of the generalized inverse attached to `C` and `Q` at `y` to the
+projection of `y` onto the range of `T` along `Q`. -/
+@[simp]
+theorem apply_generalizedInverse_apply (y : F) :
+    T (hT.generalizedInverse hC hQ y) = T.range.projectionL Q hQ.symm y := by
+  rw [← comp_apply, comp_generalizedInverse]
 
 /-- The generalized inverse attached to complements `C` of the kernel and `Q` of the range is a
 reflexive generalized inverse of `T`; composed with `T` on the right it is the projection onto `C`
@@ -187,14 +207,15 @@ theorem generalizedInverse_spec :
       Submodule.projectionL_apply_left hC.symm ⟨_, generalizedInverse_apply_mem hT hC hQ y⟩]
 
 /-- The range of the generalized inverse attached to `C` and `Q` is `C`. -/
+@[simp]
 theorem range_generalizedInverse : (hT.generalizedInverse hC hQ).range = C := by
   refine le_antisymm ?_ fun c hc ↦ ⟨T c, ?_⟩
   · rintro _ ⟨y, rfl⟩
     exact generalizedInverse_apply_mem hT hC hQ y
-  · have h := congr($(generalizedInverse_comp hT hC hQ) c)
-    rwa [comp_apply, Submodule.projectionL_apply_left hC.symm ⟨c, hc⟩] at h
+  · rw [generalizedInverse_apply_apply, Submodule.projectionL_apply_left hC.symm ⟨c, hc⟩]
 
 /-- The kernel of the generalized inverse attached to `C` and `Q` is `Q`. -/
+@[simp]
 theorem ker_generalizedInverse : (hT.generalizedInverse hC hQ).ker = Q := by
   ext y
   simp [generalizedInverse_apply]
@@ -202,6 +223,7 @@ theorem ker_generalizedInverse : (hT.generalizedInverse hC hQ).ker = Q := by
 /-- The generalized inverse attached to complements of the kernel and of the range vanishes
 exactly when `T` does. In particular it is `0` for `T = 0`, where the complements are `⊥` and
 `⊤`. -/
+@[simp]
 theorem generalizedInverse_eq_zero_iff : hT.generalizedInverse hC hQ = 0 ↔ T = 0 := by
   refine ⟨fun h ↦ ?_, fun h ↦ ?_⟩
   · rw [← (hT.generalizedInverse_spec hC hQ).1, h, zero_comp, comp_zero]

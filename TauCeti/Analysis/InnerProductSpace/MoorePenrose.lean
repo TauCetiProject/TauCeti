@@ -227,8 +227,12 @@ theorem _root_.ContinuousLinearMap.HasGeneralizedInverse.isMoorePenroseInverse_g
     {T : E →L[𝕜] F} (hT : T.HasGeneralizedInverse) (hC : T.ker.IsTopCompl T.kerᗮ)
     (hQ : T.rangeᗮ.IsTopCompl T.range) :
     IsMoorePenroseInverse (T : E →ₗ[𝕜] F) (hT.generalizedInverse hC hQ) where
-  comp_comp_self := congr(($((hT.generalizedInverse_spec hC hQ).1) : E →ₗ[𝕜] F))
-  comp_comp_self' := congr(($((hT.generalizedInverse_spec hC hQ).2.1) : F →ₗ[𝕜] E))
+  comp_comp_self := by
+    rw [← ContinuousLinearMap.toLinearMap_comp, ← ContinuousLinearMap.toLinearMap_comp,
+      (hT.generalizedInverse_spec hC hQ).1]
+  comp_comp_self' := by
+    rw [← ContinuousLinearMap.toLinearMap_comp, ← ContinuousLinearMap.toLinearMap_comp,
+      (hT.generalizedInverse_spec hC hQ).2.1]
   isSymmetric_comp := by
     rw [← ContinuousLinearMap.toLinearMap_comp, (hT.generalizedInverse_spec hC hQ).2.2.2,
       Submodule.toLinearMap_projectionL]
