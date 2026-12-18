@@ -16,11 +16,12 @@ import TauCeti.GroupTheory.GroupAction.Hom
 Mathlib records that the iterates `f^[n]` of an additive map preserve zero, addition, negation
 and integer multiples (`iterate_map_zero`, `iterate_map_add`, ...). This file adds finite sums
 and rational scalar multiplication, and the fact that once an iterate kills a vector, every
-later iterate kills it too. A semilinear iterate with trivial scalar twist is bundled as an
-endomorphism by `LinearMap.linearIterate`.
+later iterate kills it too. An iterate of a semilinear map is semilinear for the corresponding
+iterate of the scalar endomorphism. If the latter is the identity, the iterate is linear.
 
 ## Main results
 
+* `LinearMap.semilinearIterate`: the iterate with a specified scalar twist.
 * `LinearMap.linearIterate`: the linear endomorphism induced by a semilinear iterate whose
   scalar twist is the identity.
 
@@ -62,14 +63,32 @@ end TauCeti
 
 namespace LinearMap
 
-/-- The iterate of a semilinear endomorphism is linear when the corresponding iterate
-of its scalar endomorphism is the identity. -/
-def linearIterate {E V : Type*} [Semiring E] [AddCommMonoid V] [Module E V]
-    {σ : E →+* E} (φ : V →ₛₗ[σ] V) {n : ℕ} (hn : (σ : E → E)^[n] = _root_.id) : Module.End E V where
+/-- The `n`-fold iterate of a `σ`-semilinear map is `τ`-semilinear when `τ = σ^[n]`. -/
+def semilinearIterate {E V : Type*} [Semiring E] [AddCommMonoid V] [Module E V]
+    {σ τ : E →+* E} (φ : V →ₛₗ[σ] V) {n : ℕ} (hn : (σ : E → E)^[n] = τ) : V →ₛₗ[τ] V where
   toFun := φ^[n]
   map_add' := iterate_map_add φ n
-  map_smul' a v := by
-    simp only [TauCeti.iterate_map_smulₛₗ φ, hn, id_eq, RingHom.id_apply]
+  map_smul' a v := by rw [TauCeti.iterate_map_smulₛₗ φ, hn]
+
+@[simp] theorem coe_semilinearIterate {E V : Type*} [Semiring E] [AddCommMonoid V]
+    [Module E V] {σ τ : E →+* E} (φ : V →ₛₗ[σ] V) {n : ℕ} (hn : (σ : E → E)^[n] = τ) :
+    ⇑(φ.semilinearIterate hn) = φ^[n] := (rfl)
+
+@[simp↓] theorem semilinearIterate_apply {E V : Type*} [Semiring E] [AddCommMonoid V]
+    [Module E V] {σ τ : E →+* E} (φ : V →ₛₗ[σ] V) {n : ℕ} (hn : (σ : E → E)^[n] = τ)
+    (v : V) : φ.semilinearIterate hn v = φ^[n] v := (rfl)
+
+/-- The iterate of a semilinear endomorphism is linear when the corresponding iterate
+of its scalar endomorphism is the identity. The coercion of `RingHom.id E` to a function
+is definitionally the identity function. -/
+def linearIterate {E V : Type*} [Semiring E] [AddCommMonoid V] [Module E V]
+    {σ : E →+* E} (φ : V →ₛₗ[σ] V) {n : ℕ} (hn : (σ : E → E)^[n] = _root_.id) : Module.End E V :=
+  φ.semilinearIterate (τ := RingHom.id E) hn
+
+/-- A linear iterate is the semilinear iterate with identity scalar twist. -/
+theorem linearIterate_eq_semilinearIterate {E V : Type*} [Semiring E] [AddCommMonoid V]
+    [Module E V] {σ : E →+* E} (φ : V →ₛₗ[σ] V) {n : ℕ} (hn : (σ : E → E)^[n] = _root_.id) :
+    φ.linearIterate hn = φ.semilinearIterate (τ := RingHom.id E) hn := (rfl)
 
 @[simp↓] theorem linearIterate_apply {E V : Type*} [Semiring E] [AddCommMonoid V] [Module E V]
     {σ : E →+* E} (φ : V →ₛₗ[σ] V) {n : ℕ} (hn : (σ : E → E)^[n] = _root_.id) (v : V) :
