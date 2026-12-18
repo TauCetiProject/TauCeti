@@ -10,7 +10,7 @@ public import TauCeti.RepresentationTheory.Symmetric.Stable.HallInner
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Kronecker
 
 /-!
-# The symmetry, associativity and unit of the internal product, and the Kronecker coefficients
+# The symmetry of the internal product, its unit and the Kronecker coefficients
 
 This file continues `TauCeti.RingTheory.MvPolynomial.Symmetric.Stable.Kronecker` with the
 properties of the internal product `f ∗ g` (`TauCeti.SymmetricFunction.internalMul`) that rest on
@@ -19,10 +19,10 @@ table of the symmetric group.
 
 The power sums are group-like for the internal coproduct, so over a `ℚ`-algebra, where they form a
 basis, the power-sum products are orthogonal idempotents up to scalars, so that `⟨f ∗ g, h⟩` is
-symmetric in its three arguments and `∗` is associative. Both pass to `ℤ`, since changing the
-coefficients along the injection `ℤ → ℚ` is injective, and then to every commutative ring `R`,
-along `ℤ → R`, since the Schur functions are defined over `ℤ`. Rotating the pairing then evaluates
-the internal product directly over every commutative ring: `p_μ ∗ p_ν = δ_(μν) z_μ p_μ`, since
+symmetric in its three arguments. This passes to `ℤ`, since changing the coefficients along the
+injection `ℤ → ℚ` is injective, and then to every commutative ring `R`, along `ℤ → R`, since the
+Schur functions are defined over `ℤ`. Rotating the pairing then evaluates the internal product
+directly over every commutative ring: `p_μ ∗ p_ν = δ_(μν) z_μ p_μ`, since
 `δ(p_ν) = p_ν ⊗ p_ν`; `hₙ` is the unit of the internal product on `Λⁿ`, since `δ(hₙ)` is the Cauchy
 element; and `eₙ ∗ f = ω f` on `Λⁿ`.
 
@@ -43,7 +43,6 @@ number.
 ## Main results
 
 * `TauCeti.SymmetricFunction.hallInner_internalMul_right`: `⟨f, g ∗ h⟩ = ⟨f ∗ g, h⟩`.
-* `TauCeti.SymmetricFunction.internalMul_assoc`: `(f ∗ g) ∗ h = f ∗ (g ∗ h)`.
 * `TauCeti.SymmetricFunction.internalMul_of_stablePsumPart_of_stablePsumPart`:
   `p_μ ∗ p_ν = δ_(μν) z_μ p_μ`.
 * `TauCeti.SymmetricFunction.internalMul_of_stableHsymm`: `hₙ ∗ f` is the component of `f` of
@@ -57,7 +56,9 @@ number.
 * `TauCeti.stableFrobeniusCharacteristic_mul`: `ch_n(f g) = ch_n(f) ∗ ch_n(g)`.
 * `Nat.Partition.kroneckerCoeff_eq_characterPairing`: `g(μ, ν, ρ) = ⟨χ^ρ, χ^μ χ^ν⟩`;
   `Nat.Partition.kroneckerCoeff_eq_finrank`: `g(μ, ν, ρ)` is the dimension of the space of
-  intertwiners `S^ρ ⟶ S^μ ⊗ S^ν`, and `Nat.Partition.kroneckerCoeff_nonneg`: it is nonnegative.
+  intertwiners `S^ρ ⟶ S^μ ⊗ S^ν`, `Nat.Partition.kroneckerCoeff_eq_finrank_tensor_hom`: also that
+  of the space of intertwiners `S^μ ⊗ S^ν ⟶ S^ρ`, and `Nat.Partition.kroneckerCoeff_nonneg`: it is
+  nonnegative.
 
 ## References
 
@@ -78,8 +79,7 @@ namespace SymmetricFunction
 variable {R : Type*} [CommRing R]
 
 /-- A bilinear map `β` satisfies `β (f ∗ g) h = β f (g ∗ h)` once it does on a basis. With `β` the
-Hall inner product this is the symmetry of `⟨f ∗ g, h⟩`, and with `β` the internal product it is
-associativity. -/
+Hall inner product this is the symmetry of `⟨f ∗ g, h⟩`. -/
 private theorem apply_internalMul_of_basis {T ι N : Type*} [CommRing T] [AddCommGroup N]
     [Module T N] (b : Module.Basis ι T (SymmetricFunction T))
     (β : SymmetricFunction T →ₗ[T] SymmetricFunction T →ₗ[T] N)
@@ -136,21 +136,6 @@ private theorem hallInner_internalMul_right_rat (x y z : SymmetricFunction ℚ) 
         simp [-psumPartBasis_apply, hallInner_psumPartBasis, hij]
       · simp [hij, hjk]) x y z).symm
 
-/-- Over `ℚ`, the internal product is associative, checked on the power-sum basis. -/
-private theorem internalMul_assoc_rat (x y z : SymmetricFunction ℚ) :
-    internalMul ℚ (internalMul ℚ x y) z = internalMul ℚ x (internalMul ℚ y z) :=
-  apply_internalMul_of_basis (psumPartBasis ℚ) (internalMul ℚ) (fun i j k => by
-    by_cases hij : i = j
-    · subst hij
-      by_cases hik : i = k
-      · subst hik
-        simp [-psumPartBasis_apply, internalMul_psumPartBasis, smul_smul]
-      · simp [-psumPartBasis_apply, internalMul_psumPartBasis, hik]
-    · by_cases hjk : j = k
-      · subst hjk
-        simp [-psumPartBasis_apply, internalMul_psumPartBasis, hij]
-      · simp [-psumPartBasis_apply, internalMul_psumPartBasis, hij, hjk]) x y z
-
 end Rat
 
 /-- Over `ℤ`, `⟨f, g ∗ h⟩ = ⟨f ∗ g, h⟩`, since changing the coefficients along `ℤ → ℚ` is
@@ -160,13 +145,6 @@ private theorem hallInner_internalMul_right_int (x y z : SymmetricFunction ℤ) 
   (Int.castRingHom ℚ).injective_int <| by
     simp only [← hallInner_map, map_internalMul, hallInner_internalMul_right_rat]
 
-/-- Over `ℤ`, the internal product is associative, since changing the coefficients along `ℤ → ℚ` is
-injective. -/
-private theorem internalMul_assoc_int (x y z : SymmetricFunction ℤ) :
-    internalMul ℤ (internalMul ℤ x y) z = internalMul ℤ x (internalMul ℤ y z) :=
-  map_injective _ (Int.castRingHom ℚ).injective_int <| by
-    simp only [map_internalMul, internalMul_assoc_rat]
-
 /-- **The pairing `⟨f ∗ g, h⟩` is symmetric in its three arguments**: `⟨f, g ∗ h⟩ = ⟨f ∗ g, h⟩`,
 which with the commutativity of `∗` and of the Hall inner product gives every permutation. -/
 theorem hallInner_internalMul_right (x y z : SymmetricFunction R) :
@@ -175,14 +153,6 @@ theorem hallInner_internalMul_right (x y z : SymmetricFunction R) :
     simpa only [← hallInner_map, map_internalMul, map_intCast_schurBasis] using
       congrArg (Int.castRingHom R) (hallInner_internalMul_right_int (schurBasis ℤ i)
         (schurBasis ℤ j) (schurBasis ℤ k)).symm) x y z).symm
-
-/-- **The internal product is associative**: `(f ∗ g) ∗ h = f ∗ (g ∗ h)`. -/
-theorem internalMul_assoc (x y z : SymmetricFunction R) :
-    internalMul R (internalMul R x y) z = internalMul R x (internalMul R y z) :=
-  apply_internalMul_of_basis (schurBasis R) (internalMul R) (fun i j k => by
-    simpa only [map_internalMul, map_intCast_schurBasis] using
-      congrArg (map (Int.castRingHom R))
-        (internalMul_assoc_int (schurBasis ℤ i) (schurBasis ℤ j) (schurBasis ℤ k))) x y z
 
 /-- **The power-sum products are orthogonal idempotents up to scalars for the internal product**:
 `p_μ ∗ p_ν = δ_(μν) z_μ p_μ`, over every commutative ring, since `δ(p_ν) = p_ν ⊗ p_ν`. Over `𝔽₂`
@@ -366,5 +336,18 @@ theorem kroneckerCoeff_eq_finrank (μ ν ρ : n.Partition) :
 theorem kroneckerCoeff_nonneg (μ ν ρ : n.Partition) : 0 ≤ μ.kroneckerCoeff ν ρ := by
   rw [kroneckerCoeff_eq_finrank]
   exact Int.natCast_nonneg _
+
+/-- **The Kronecker coefficient `g(μ, ν, ρ)` is the dimension of the space of `Sₙ`-equivariant maps
+from `S^μ ⊗ S^ν` to `S^ρ`**, for the complex Specht modules. -/
+theorem kroneckerCoeff_eq_finrank_tensor_hom (μ ν ρ : n.Partition) :
+    μ.kroneckerCoeff ν ρ =
+      Module.finrank ℂ (spechtModuleℂ μ ⊗ spechtModuleℂ ν ⟶ spechtModuleℂ ρ) := by
+  have : Invertible (Nat.card (Equiv.Perm (Fin n)) : ℂ) :=
+    invertibleOfNonzero (Nat.cast_ne_zero.mpr Nat.card_pos.ne')
+  refine (Int.castRingHom ℂ).injective_int ?_
+  rw [eq_intCast, kroneckerCoeff_eq_characterPairing, ← ClassFunction.ofFDRep_eq_ofCharacter,
+    ← ClassFunction.ofFDRep_eq_ofCharacter, ← ClassFunction.ofFDRep_eq_ofCharacter,
+    ← ClassFunction.ofFDRep_tensor, ClassFunction.characterPairing_ofFDRep_eq_finrank]
+  simp
 
 end Nat.Partition
