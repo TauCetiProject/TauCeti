@@ -145,7 +145,7 @@ theorem liftOfIsAbelianization_apply {ι G K : Type*} [Group G] [Group K]
     liftOfIsAbelianization q hq f hf (q w) = lift f w :=
   q.liftOfRightInverse_comp_apply _ _ _ w
 
-@[simp]
+@[simp↓]
 theorem liftOfIsAbelianization_apply_of {ι G K : Type*} [Group G] [Group K]
     (q : FreeGroup ι →* G) (hq : Group.IsAbelianization q)
     (f : ι → K) (hf : ∀ i j, Commute (f i) (f j)) (i : ι) :
