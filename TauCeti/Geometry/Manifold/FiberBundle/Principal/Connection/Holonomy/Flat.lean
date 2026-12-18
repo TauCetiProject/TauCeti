@@ -51,9 +51,10 @@ one-form, `TauCeti.PrimitiveSpace`.
 point of the fibre conjugates it, `hol_(x₀ · g) = g⁻¹ hol_(x₀) g`
 (`TauCeti.PrincipalBundle.HorizontalLeafSpace.holonomy_op_smul`), and on a loop given by a `C²`
 path it is the holonomy `TauCeti.PrincipalBundle.holonomy` defined by horizontal lifts
-(`TauCeti.PrincipalBundle.HorizontalLeafSpace.holonomy_mk_eq_holonomy`). In particular the
-holonomy of a flat connection along `C²` loops only depends on their homotopy class relative to
-the endpoints (`TauCeti.PrincipalBundle.HorizontalLeafSpace.holonomy_eq_holonomy_of_homotopic`).
+(`TauCeti.PrincipalBundle.HorizontalLeafSpace.holonomy_fromPath_eq_principalBundle_holonomy`). In
+particular the holonomy of a flat connection along `C²` loops only depends on their homotopy class
+relative to the endpoints
+(`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_eq_holonomy_of_homotopic`).
 
 ## Main definitions
 
@@ -70,9 +71,9 @@ the endpoints (`TauCeti.PrincipalBundle.HorizontalLeafSpace.holonomy_eq_holonomy
   `C²` path through the covering is horizontal lift.
 * `TauCeti.PrincipalBundle.HorizontalLeafSpace.holonomy_op_smul`: the holonomy representation
   changes by conjugation with the point of the fibre.
-* `TauCeti.PrincipalBundle.HorizontalLeafSpace.holonomy_mk_eq_holonomy`: on a `C²` loop, the
-  holonomy representation is the holonomy of the horizontal lift.
-* `TauCeti.PrincipalBundle.HorizontalLeafSpace.holonomy_eq_holonomy_of_homotopic`: homotopic `C²`
+* `TauCeti.PrincipalBundle.HorizontalLeafSpace.holonomy_fromPath_eq_principalBundle_holonomy`: on
+  a `C²` loop, the holonomy representation is the holonomy of the horizontal lift.
+* `TauCeti.PrincipalBundle.IsConnectionForm.holonomy_eq_holonomy_of_homotopic`: homotopic `C²`
   loops have the same holonomy.
 
 ## References
@@ -124,6 +125,12 @@ attribute [ext] HorizontalLeafSpace
 /-- The projection of the leaf space to the base. -/
 def proj (x : HorizontalLeafSpace A) : B :=
   ManifoldTotalSpace.proj G P x.toTotalSpace
+
+/-- The projection of a point of the leaf space is that of the underlying point of the total
+space. -/
+theorem proj_def (x : HorizontalLeafSpace A) :
+    proj x = ManifoldTotalSpace.proj G P x.toTotalSpace :=
+  (rfl)
 
 @[simp]
 theorem proj_mk (x : ManifoldTotalSpace G P) :
@@ -227,18 +234,30 @@ section Flat
 variable [PrincipalBundle G P] [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG]
   [IB.Boundaryless] [IG.Boundaryless] {β : EG →L[ℝ] EG →L[ℝ] EG}
 
+/-- **Every point of the leaf space of a flat connection lies in a basic open set**: the image of
+a horizontal local section over an open set of the base. -/
+theorem exists_isHorizontalSectionOn_mem_image_mk
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)
+    (hF : gaugeCurvature β A = 0) (x : HorizontalLeafSpace A) :
+    ∃ (s : B → ManifoldTotalSpace G P) (U : Set B), IsOpen U ∧ IsHorizontalSectionOn A s U ∧
+      x ∈ (fun b ↦ (⟨s b⟩ : HorizontalLeafSpace A)) '' U := by
+  obtain ⟨U, hU, hxU, s, hs, hsx⟩ :=
+    hA.exists_isHorizontalSectionOn_of_gaugeCurvature_eq_zero hβ hF x.toTotalSpace
+  exact ⟨s, U, hU, hs, _, hxU, HorizontalLeafSpace.ext hsx⟩
+
 /-- **The leaf topology is finer than the topology of the total space**, for a flat connection:
 the identity of the total space is continuous from the leaf topology. -/
 theorem continuous_toTotalSpace (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆)
     (hA : IsConnectionForm A) (hF : gaugeCurvature β A = 0) :
     Continuous (toTotalSpace : HorizontalLeafSpace A → ManifoldTotalSpace G P) := by
-  refine continuous_def.2 fun W hW ↦ isOpen_iff_mem_nhds.2 fun ⟨x⟩ hx ↦ ?_
-  obtain ⟨U, hU, hxU, s, hs, hsx⟩ :=
-    hA.exists_isHorizontalSectionOn_of_gaugeCurvature_eq_zero hβ hF x
+  refine continuous_def.2 fun W hW ↦ isOpen_iff_mem_nhds.2 fun x hx ↦ ?_
+  obtain ⟨s, U, hU, hs, b, hbU, hb⟩ := exists_isHorizontalSectionOn_mem_image_mk hβ hA hF x
+  have hsx : s b = x.toTotalSpace := congrArg toTotalSpace hb
+  have hsW : s b ∈ W := by rw [hsx]; exact hx
   -- The image of `s` over the open set `U ∩ s⁻¹(W)` is a neighbourhood of `x` inside `W`.
   have hV : IsOpen (U ∩ s ⁻¹' W) := hs.contMDiffOn.continuousOn.isOpen_inter_preimage hU hW
   refine Filter.mem_of_superset ((isOpen_image_mk (hs.mono inter_subset_left) hV).mem_nhds
-    ⟨_, ⟨hxU, show s _ ∈ W by rwa [hsx]⟩, congrArg HorizontalLeafSpace.mk hsx⟩) ?_
+    ⟨b, ⟨hbU, hsW⟩, hb⟩) ?_
   rintro _ ⟨c, hc, rfl⟩
   exact hc.2
 
@@ -266,10 +285,9 @@ theorem isTopologicalBasis (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a,
     refine ⟨_, ⟨s₁, V, hV, hs₁.mono (hVU.trans inter_subset_left), rfl⟩, ⟨b₁, hbV, h₁⟩, ?_⟩
     rintro _ ⟨c, hc, rfl⟩
     exact ⟨⟨c, (hVU hc).1, rfl⟩, ⟨c, (hVU hc).2, congrArg HorizontalLeafSpace.mk (heq hc).symm⟩⟩
-  · refine sUnion_eq_univ_iff.2 fun ⟨x⟩ ↦ ?_
-    obtain ⟨U, hU, hxU, s, hs, hsx⟩ :=
-      hA.exists_isHorizontalSectionOn_of_gaugeCurvature_eq_zero hβ hF x
-    exact ⟨_, ⟨s, U, hU, hs, rfl⟩, _, hxU, congrArg HorizontalLeafSpace.mk hsx⟩
+  · refine sUnion_eq_univ_iff.2 fun x ↦ ?_
+    obtain ⟨s, U, hU, hs, hx⟩ := exists_isHorizontalSectionOn_mem_image_mk hβ hA hF x
+    exact ⟨_, ⟨s, U, hU, hs, rfl⟩, hx⟩
 
 /-- **The leaf space of a flat connection covers the base.** For a flat connection form, the
 projection from the leaf space to the base is a quotient covering map for the right action of
@@ -301,11 +319,9 @@ theorem isQuotientCoveringMap_proj (hβ : ∀ a b : GroupLieAlgebra IG G, β a b
     · rintro ⟨g, rfl⟩
       exact proj_smul g e₂
   disjoint := by
-    rintro ⟨x⟩
-    obtain ⟨U, hU, hxU, s, hs, hsx⟩ :=
-      hA.exists_isHorizontalSectionOn_of_gaugeCurvature_eq_zero hβ hF x
-    refine ⟨_, (isOpen_image_mk hs hU).mem_nhds ⟨_, hxU, congrArg HorizontalLeafSpace.mk hsx⟩,
-      fun g ↦ ?_⟩
+    intro x
+    obtain ⟨s, U, hU, hs, hx⟩ := exists_isHorizontalSectionOn_mem_image_mk hβ hA hF x
+    refine ⟨_, (isOpen_image_mk hs hU).mem_nhds hx, fun g ↦ ?_⟩
     rintro ⟨_, ⟨_, ⟨c, hc, rfl⟩, hgc⟩, ⟨c', hc', hc'e⟩⟩
     -- A point `s c · g` of the image of `s` lies over `c`, so it is `s c` itself.
     have hgc' : g • s c = s c' := congrArg toTotalSpace (hgc.trans hc'e.symm)
@@ -334,8 +350,7 @@ theorem liftPath_apply_eq_mk_horizontalLift (hA : IsConnectionForm A)
     (hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 c) (hγc : ∀ t : I, γ t = c t) {x₀ : ManifoldTotalSpace G P}
     (hx₀ : γ 0 = proj (⟨x₀⟩ : HorizontalLeafSpace A)) (t : I) :
     hp.liftPath γ ⟨x₀⟩ hx₀ t = ⟨horizontalLift A c 0 x₀ t⟩ := by
-  have hx₀c : ManifoldTotalSpace.proj G P x₀ = c 0 := by
-    rw [← proj_mk (A := A), ← hx₀, hγc 0, Set.Icc.coe_zero]
+  have hx₀c : ManifoldTotalSpace.proj G P x₀ = c 0 := by simpa [hγc] using hx₀.symm
   have hcont : Continuous fun t : I ↦ (⟨horizontalLift A c 0 x₀ t⟩ : HorizontalLeafSpace A) :=
     (continuous_mk_of_isHorizontalMap hA (hA.mdifferentiable_horizontalLift hc hx₀c)
       (hA.isHorizontalMap_horizontalLift hc hx₀c)).comp continuous_subtypeVal
@@ -368,10 +383,10 @@ theorem holonomy_eq_iff (hp : IsQuotientCoveringMap (proj : HorizontalLeafSpace 
     {b : B} {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b)
     {γ : Path b b} {Γ : C(I, HorizontalLeafSpace A)} (hΓ : proj ∘ Γ = γ) (hΓ₀ : Γ 0 = ⟨x₀⟩)
     {g : G} : holonomy hp x₀ hx₀ (FundamentalGroup.fromPath (.mk γ)) = g ↔ Γ 1 = ⟨op g • x₀⟩ := by
-  rw [holonomy, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.symm_apply_eq,
-    MulEquiv.opOp_apply, IsQuotientCoveringMap.fundamentalGroupToMulOpposite_apply_eq_iff,
-    MulOpposite.unop_op, hp.isCoveringMap.monodromy_eq_apply_one hΓ (e := ⟨⟨x₀⟩, hx₀⟩) hΓ₀,
-    smul_mk, eq_comm]
+  simp only [holonomy, MonoidHom.comp_apply, MulEquiv.coe_toMonoidHom, MulEquiv.symm_apply_eq]
+  rw [IsQuotientCoveringMap.fundamentalGroupToMulOpposite_apply_eq_iff,
+    hp.isCoveringMap.monodromy_eq_apply_one hΓ (e := ⟨⟨x₀⟩, hx₀⟩) hΓ₀]
+  simp [eq_comm]
 
 /-- **Change of the point of the fibre**: the holonomy representation based at `x₀ · g` is the
 conjugate `g⁻¹ hol_(x₀) g` of the holonomy representation based at `x₀`. -/
@@ -402,7 +417,7 @@ variable [PrincipalBundle G P] [CompleteSpace EG] [T2Space G] [BoundarylessManif
 `γ` at `b` agrees on `[0, 1]` with a `C²` curve `c`, the holonomy representation takes the class of
 `γ` to the holonomy `TauCeti.PrincipalBundle.holonomy A c 0 1 x₀` of `c` from time `0` to time
 `1`. -/
-theorem holonomy_mk_eq_holonomy (hA : IsConnectionForm A)
+theorem holonomy_fromPath_eq_principalBundle_holonomy (hA : IsConnectionForm A)
     (hp : IsQuotientCoveringMap (proj : HorizontalLeafSpace A → B) Gᵐᵒᵖ) {b : B}
     {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) {γ : Path b b}
     {c : ℝ → B} (hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 c) (hγc : ∀ t : I, γ t = c t) :
@@ -410,33 +425,39 @@ theorem holonomy_mk_eq_holonomy (hA : IsConnectionForm A)
       PrincipalBundle.holonomy A c 0 1 x₀ := by
   have hγ₀ : γ.toContinuousMap 0 = proj (⟨x₀⟩ : HorizontalLeafSpace A) :=
     (γ.source.trans hx₀.symm).trans (proj_mk x₀).symm
-  have hx₀c : ManifoldTotalSpace.proj G P x₀ = c 0 := by
-    rw [hx₀, ← γ.source, hγc 0, Set.Icc.coe_zero]
-  have hc₁ : c 1 = c 0 := by rw [← Set.Icc.coe_one, ← hγc 1, γ.target, ← γ.source, hγc 0,
-    Set.Icc.coe_zero]
+  have h₀ : b = c 0 := by simpa using hγc 0
+  have h₁ : b = c 1 := by simpa using hγc 1
   rw [holonomy_eq_iff hp hx₀ (hp.isCoveringMap.liftPath_lifts _ _ hγ₀)
     (hp.isCoveringMap.liftPath_zero _ _ hγ₀),
     liftPath_apply_eq_mk_horizontalLift hA hp.isCoveringMap hc hγc hγ₀, Set.Icc.coe_one,
-    hA.horizontalLift_eq_op_holonomy_smul hc hx₀c hc₁]
+    hA.horizontalLift_eq_op_holonomy_smul hc (hx₀.trans h₀) (h₁.symm.trans h₀)]
+
+end Comparison
+
+end HorizontalLeafSpace
+
+namespace IsConnectionForm
+
+variable {A : SmoothForm (IB.prod IG) (ManifoldTotalSpace G P) EG 1} [∀ b, MulAction Gᵐᵒᵖ (P b)]
+  [PrincipalBundle G P] [CompleteSpace EG] [T2Space G] [BoundarylessManifold IG G]
+  [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG] [IB.Boundaryless] [IG.Boundaryless]
+  {β : EG →L[ℝ] EG →L[ℝ] EG}
 
 /-- **The holonomy of a flat connection is a homotopy invariant of `C²` loops.** If two loops at
 `b` agreeing on `[0, 1]` with `C²` curves `c` and `c'` are homotopic relative to their endpoints,
 then `c` and `c'` have the same holonomy from time `0` to time `1`, based at every point over
 `b`. -/
-theorem holonomy_eq_holonomy_of_homotopic [FiniteDimensional ℝ EB] [FiniteDimensional ℝ EG]
-    [IB.Boundaryless] [IG.Boundaryless] {β : EG →L[ℝ] EG →L[ℝ] EG}
-    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hA : IsConnectionForm A)
-    (hF : gaugeCurvature β A = 0) {b : B} {x₀ : ManifoldTotalSpace G P}
-    (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) {γ γ' : Path b b} (h : γ.Homotopic γ')
-    {c c' : ℝ → B} (hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 c) (hc' : ContMDiff 𝓘(ℝ, ℝ) IB 2 c')
-    (hγc : ∀ t : I, γ t = c t) (hγc' : ∀ t : I, γ' t = c' t) :
+theorem holonomy_eq_holonomy_of_homotopic (hA : IsConnectionForm A)
+    (hβ : ∀ a b : GroupLieAlgebra IG G, β a b = ⁅a, b⁆) (hF : gaugeCurvature β A = 0) {b : B}
+    {x₀ : ManifoldTotalSpace G P} (hx₀ : ManifoldTotalSpace.proj G P x₀ = b) {γ γ' : Path b b}
+    (h : γ.Homotopic γ') {c c' : ℝ → B} (hc : ContMDiff 𝓘(ℝ, ℝ) IB 2 c)
+    (hc' : ContMDiff 𝓘(ℝ, ℝ) IB 2 c') (hγc : ∀ t : I, γ t = c t) (hγc' : ∀ t : I, γ' t = c' t) :
     PrincipalBundle.holonomy A c 0 1 x₀ = PrincipalBundle.holonomy A c' 0 1 x₀ := by
-  have hp := isQuotientCoveringMap_proj hβ hA hF
-  rw [← holonomy_mk_eq_holonomy hA hp hx₀ hc hγc, ← holonomy_mk_eq_holonomy hA hp hx₀ hc' hγc',
+  have hp := HorizontalLeafSpace.isQuotientCoveringMap_proj hβ hA hF
+  rw [← HorizontalLeafSpace.holonomy_fromPath_eq_principalBundle_holonomy hA hp hx₀ hc hγc,
+    ← HorizontalLeafSpace.holonomy_fromPath_eq_principalBundle_holonomy hA hp hx₀ hc' hγc',
     Path.Homotopic.Quotient.eq.2 h]
 
-end Comparison
-
-end HorizontalLeafSpace
+end IsConnectionForm
 
 end TauCeti.PrincipalBundle

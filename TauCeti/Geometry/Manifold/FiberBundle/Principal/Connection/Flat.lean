@@ -75,7 +75,7 @@ which all `C²` loops have trivial holonomy
 `TauCeti.PrincipalBundle.IsConnectionForm`).
 Invariance of holonomy under homotopies of loops is proved in
 `TauCeti.Geometry.Manifold.FiberBundle.Principal.Connection.Holonomy.Flat`
-(`TauCeti.PrincipalBundle.HorizontalLeafSpace.holonomy_eq_holonomy_of_homotopic`).
+(`TauCeti.PrincipalBundle.IsConnectionForm.holonomy_eq_holonomy_of_homotopic`).
 
 ## Main results
 
