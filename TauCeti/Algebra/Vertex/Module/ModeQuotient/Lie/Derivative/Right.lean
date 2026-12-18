@@ -6,7 +6,6 @@ Authors: Fedor K. Popov, jcguu95
 module
 
 public import TauCeti.Algebra.Vertex.Module.ModeQuotient.Lie.Derivative.Left
-import TauCeti.RingTheory.Binomial.Convolution
 import TauCeti.Algebra.Vertex.Truncation
 
 /-!

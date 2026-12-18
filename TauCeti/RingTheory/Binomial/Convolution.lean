@@ -6,20 +6,12 @@ Authors: Fedor K. Popov, jcguu95
 module
 
 public import TauCeti.RingTheory.Binomial
-public import Mathlib.LinearAlgebra.Finsupp.LSum
 
 /-!
 # Signed and subset-weighted binomial convolutions
 
 Signed and subset-weighted Vandermonde convolutions evaluate the coefficients
 of skew-symmetry and fixed-depth Leibniz expansions.
-
-`sum_range_choose_smul_single_nat_mul_shift` shifts a binomial-weighted
-Finsupp sum, including its zero endpoint.
-`sum_range_succ_mul_choose_succ_smul_single_add` combines the successor-weighted
-sum with an unshifted scalar multiple. The left and right derivative descent
-proofs use these helpers to cancel derivative relations before lifting the
-raw mode bracket to the mode quotient.
 
 Popov formalized the source; Leonardo Rastelli supplied its informal mathematics.
 -/
@@ -104,53 +96,5 @@ theorem sum_antidiagonal_choose_mul_choose_mul_choose (m k : R) (s t : ℕ) (ht 
   congr 2
   ring
 
-/-- Shift the finite binomial-weighted derivative sum by one, including its zero endpoint. -/
-theorem sum_range_choose_smul_single_nat_mul_shift
-    {V : Type*} [AddCommMonoid V] [Module R V]
-    (m k : ℤ) (f : ℤ → V) (N : ℕ) :
-    (∑ i ∈ Finset.range (N + 1), _root_.Ring.choose (m : R) i •
-      Finsupp.single (m + k - i) ((i : R) • f ((i : ℤ) - 1))) =
-      ∑ i ∈ Finset.range N,
-        (((i : R) + 1) * _root_.Ring.choose (m : R) (i + 1)) •
-          Finsupp.single (m + k - i - 1) (f (i : ℤ)) := by
-  classical
-  rw [Finset.sum_range_succ' (fun i ↦ _root_.Ring.choose (m : R) i •
-    Finsupp.single (m + k - i) ((i : R) • f ((i : ℤ) - 1))) N]
-  simp only [Nat.cast_zero, zero_smul, Finsupp.single_zero, smul_zero, add_zero]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  simp only [Finsupp.smul_single, smul_smul]
-  push_cast
-  rw [sub_add_eq_sub_sub, add_sub_cancel_right]
-  congr 2
-  ring
-
-/-- Combine a successor-weighted binomial sum with a scalar multiple of the unshifted sum. -/
-theorem sum_range_succ_mul_choose_succ_smul_single_add
-    {V : Type*} [AddCommMonoid V] [Module R V]
-    (m k : ℤ) (f : ℕ → V) (N : ℕ) (hN : f N = 0) :
-    (∑ i ∈ Finset.range N, (((i : R) + 1) * _root_.Ring.choose (m : R) (i + 1)) •
-      Finsupp.single (m + k - i - 1) (f i)) +
-      (k : R) • (∑ i ∈ Finset.range (N + 1), _root_.Ring.choose (m : R) i •
-        Finsupp.single (m + k - i - 1) (f i)) =
-      ∑ i ∈ Finset.range (N + 1), _root_.Ring.choose (m : R) i •
-        ((m + k - i : ℤ) : R) • Finsupp.single (m + k - i - 1) (f i) := by
-  classical
-  rw [Finset.sum_range_succ, hN, Finsupp.single_zero, smul_zero, add_zero,
-    Finset.sum_range_succ, hN, Finsupp.single_zero, smul_zero, smul_zero, add_zero,
-    Finset.smul_sum, ← Finset.sum_add_distrib]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [succ_mul_choose_succ, smul_smul, smul_smul, ← add_smul]
-  congr 1
-  push_cast
-  have hchoose := choose_mul_add_one_eq (m - 1 : R) i
-  simp only [sub_add_cancel] at hchoose
-  calc
-    (m : R) * _root_.Ring.choose ((m : R) - 1) i +
-        (k : R) * _root_.Ring.choose (m : R) i =
-      _root_.Ring.choose (m - 1 : R) i * (m : R) +
-        _root_.Ring.choose (m : R) i * (k : R) := by ring
-    _ = _root_.Ring.choose (m : R) i * ((m : R) - (i : R)) +
-        _root_.Ring.choose (m : R) i * (k : R) := by rw [hchoose]
-    _ = _root_.Ring.choose (m : R) i * ((m : R) + (k : R) - (i : R)) := by ring
 
 end TauCeti.Ring
