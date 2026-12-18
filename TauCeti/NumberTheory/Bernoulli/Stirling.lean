@@ -8,6 +8,7 @@ module
 public import Mathlib.Combinatorics.Enumerative.Stirling
 public import Mathlib.NumberTheory.Bernoulli
 import TauCeti.Combinatorics.Enumerative.Stirling.Basic
+import TauCeti.LinearAlgebra.Matrix.Hankel
 
 /-!
 # Bernoulli numbers and Stirling numbers
@@ -16,7 +17,8 @@ The Bernoulli numbers `Bₙ` (with `B₁ = -1/2`) are related to the Stirling nu
 kind `S(n, k)` and to the unsigned Stirling numbers of the first kind `[n, k]` by
 `Bₙ = ∑_{k ≤ n} (-1)ᵏ k! / (k + 1) · S(n, k)` and `∑_{k ≤ n} [n + 1, k + 1] Bₖ = n! / (n + 1)`.
 
-Both proofs use the linear functional `L` on `ℚ[X]` with `L(Xⁿ) = Bₙ`. The recurrence of the
+Both proofs use the linear functional `L` on `ℚ[X]` with `L(Xⁿ) = Bₙ`, the Riesz functional
+`TauCeti.rieszFunctional bernoulli` of the Bernoulli numbers. The recurrence of the
 Bernoulli numbers says that `L(p(X + 1)) = L(p) + p′(0)`, so if `p` vanishes at `0` and
 `p(X + 1) - p(X) = (k + 1) q`, then `L(q) = p′(0) / (k + 1)`. This evaluates `L` at the falling
 factorial `X (X - 1) ⋯ (X - k + 1)` and at `(X + 1) ⋯ (X + n)`. The expansion of `Xⁿ` in falling
@@ -47,64 +49,55 @@ open scoped Nat
 
 namespace TauCeti
 
-/-- The linear functional `L` on `ℚ[X]` with `L(Xⁿ) = Bₙ`. -/
-private noncomputable def bernoulliEval : ℚ[X] →ₗ[ℚ] ℚ :=
-  lsum fun n => bernoulli n • LinearMap.id
-
-/-- The functional `L` on monomials. -/
-private theorem bernoulliEval_monomial (n : ℕ) (a : ℚ) :
-    bernoulliEval (monomial n a) = bernoulli n * a := by
-  simp [bernoulliEval]
-
-/-- The functional `L` is linear over constants. -/
-private theorem bernoulliEval_C_mul (a : ℚ) (p : ℚ[X]) :
-    bernoulliEval (C a * p) = a * bernoulliEval p := by
-  rw [← smul_eq_C_mul, map_smul, smul_eq_mul]
-
 /-- `L(p(X + 1)) = L(p) + p'(0)`, from the recurrence of the Bernoulli numbers. -/
-private theorem bernoulliEval_comp_X_add_one (p : ℚ[X]) :
-    bernoulliEval (p.comp (X + 1)) = bernoulliEval p + (derivative p).eval 0 := by
+private theorem rieszFunctional_bernoulli_comp_X_add_one (p : ℚ[X]) :
+    rieszFunctional bernoulli (p.comp (X + 1)) =
+      rieszFunctional bernoulli p + (derivative p).eval 0 := by
   induction p using Polynomial.induction_on' with
   | add p q hp hq =>
     rw [add_comp, map_add, hp, hq, map_add, map_add, eval_add]
     ring
   | monomial n a =>
-    have hm (k : ℕ) : bernoulliEval (X ^ k * 1 ^ (n - k) * (n.choose k : ℚ[X])) =
+    have hm (k : ℕ) : rieszFunctional bernoulli (X ^ k * 1 ^ (n - k) * (n.choose k : ℚ[X])) =
         n.choose k * bernoulli k := by
-      rw [← C_eq_natCast, mul_comm, bernoulliEval_C_mul]
-      simp [← monomial_one_right_eq_X_pow, bernoulliEval_monomial]
-    rw [monomial_comp, bernoulliEval_C_mul, add_pow, map_sum, bernoulliEval_monomial,
-      derivative_monomial, eval_monomial, sum_range_succ]
+      rw [one_pow, mul_one, ← C_eq_natCast, mul_comm, ← smul_eq_C_mul, map_smul,
+        rieszFunctional_X_pow, smul_eq_mul]
+    rw [monomial_comp, ← smul_eq_C_mul, map_smul, smul_eq_mul, add_pow, map_sum,
+      rieszFunctional_monomial, derivative_monomial, eval_monomial, sum_range_succ]
     simp only [hm]
     rw [sum_bernoulli, Nat.choose_self, Nat.cast_one, one_mul]
-    rcases n with _ | _ | n <;> simp <;> ring
+    rcases n with _ | _ | n
+    · simp
+    · simp
+      ring
+    · simp
 
 /-- If the forward difference of `X * s` is `(k + 1) q`, then `L(q) = s(0) / (k + 1)`. -/
-private theorem bernoulliEval_eq_div {q s : ℚ[X]} {k : ℕ}
+private theorem rieszFunctional_bernoulli_eq_div {q s : ℚ[X]} {k : ℕ}
     (h : (X * s).comp (X + 1) = X * s + (k + 1 : ℚ[X]) * q) :
-    bernoulliEval q = s.eval 0 / (k + 1) := by
-  have hL := bernoulliEval_comp_X_add_one (X * s)
+    rieszFunctional bernoulli q = s.eval 0 / (k + 1) := by
+  have hL := rieszFunctional_bernoulli_comp_X_add_one (X * s)
   have hk : (k + 1 : ℚ[X]) = C (k + 1 : ℚ) := by simp
-  rw [h, hk, map_add, bernoulliEval_C_mul] at hL
+  rw [h, hk, map_add, ← smul_eq_C_mul, map_smul, smul_eq_mul] at hL
   rw [eq_div_iff (by positivity), mul_comm]
   simpa using hL
 
 /-- `L((X)_k) = (-1)^k k! / (k + 1)` for the falling factorial `(X)_k`. -/
-private theorem bernoulliEval_descPochhammer (k : ℕ) :
-    bernoulliEval (descPochhammer ℚ k) = (-1) ^ k * k ! / (k + 1) := by
+private theorem rieszFunctional_bernoulli_descPochhammer (k : ℕ) :
+    rieszFunctional bernoulli (descPochhammer ℚ k) = (-1) ^ k * k ! / (k + 1) := by
   have h0 : ((descPochhammer ℚ k).comp (X - 1)).eval 0 = (-1) ^ k * k ! := by
     simp [descPochhammer_eval_neg, ascPochhammer_eval_one]
   rw [← h0]
-  refine bernoulliEval_eq_div ?_
+  refine rieszFunctional_bernoulli_eq_div ?_
   rw [← descPochhammer_succ_left, descPochhammer_succ_comp_X_add_one, nsmul_eq_mul, Nat.cast_succ]
 
 /-- `L((X + 1) ⋯ (X + n)) = n! / (n + 1)`. -/
-private theorem bernoulliEval_ascPochhammer_comp (n : ℕ) :
-    bernoulliEval ((ascPochhammer ℚ n).comp (X + 1)) = n ! / (n + 1) := by
+private theorem rieszFunctional_bernoulli_ascPochhammer_comp (n : ℕ) :
+    rieszFunctional bernoulli ((ascPochhammer ℚ n).comp (X + 1)) = n ! / (n + 1) := by
   have h0 : ((ascPochhammer ℚ n).comp (X + 1)).eval 0 = n ! := by
     simp [ascPochhammer_eval_one]
   rw [← h0]
-  refine bernoulliEval_eq_div ?_
+  refine rieszFunctional_bernoulli_eq_div ?_
   rw [← ascPochhammer_succ_left, ascPochhammer_succ_comp_X_add_one, nsmul_eq_mul, Nat.cast_succ]
 
 /-- **Bernoulli numbers through Stirling numbers of the second kind**:
@@ -113,11 +106,13 @@ Exercise 4). -/
 theorem bernoulli_eq_sum_stirlingSecond (n : ℕ) :
     bernoulli n = ∑ k ∈ range (n + 1),
       (-1) ^ k * (k ! : ℚ) / (k + 1) * Nat.stirlingSecond n k := by
-  have hX := congrArg bernoulliEval (X_pow_eq_sum_stirlingSecond_mul_descPochhammer (R := ℚ) n)
-  rw [← monomial_one_right_eq_X_pow, bernoulliEval_monomial, mul_one, map_sum] at hX
+  have hX := congrArg (rieszFunctional bernoulli)
+    (X_pow_eq_sum_stirlingSecond_mul_descPochhammer (R := ℚ) n)
+  rw [rieszFunctional_X_pow, map_sum] at hX
   rw [hX]
   refine sum_congr rfl fun k _ => ?_
-  rw [← map_natCast C, bernoulliEval_C_mul, bernoulliEval_descPochhammer, mul_comm]
+  rw [← map_natCast C, ← smul_eq_C_mul, map_smul, smul_eq_mul,
+    rieszFunctional_bernoulli_descPochhammer, mul_comm]
 
 /-- **Bernoulli numbers and Stirling numbers of the first kind**:
 `∑_{k ≤ n} [n + 1, k + 1] Bₖ = n! / (n + 1)`, where `[n, k]` is the unsigned Stirling number
@@ -131,8 +126,8 @@ theorem sum_stirlingFirst_mul_bernoulli (n : ℕ) :
   have hdeg : ((ascPochhammer ℚ n).comp (X + 1)).natDegree < n + 1 := by
     rw [← C_1, natDegree_comp, natDegree_X_add_C, mul_one, ascPochhammer_natDegree]
     exact n.lt_succ_self
-  rw [← bernoulliEval_ascPochhammer_comp, as_sum_range' _ _ hdeg, map_sum]
+  rw [← rieszFunctional_bernoulli_ascPochhammer_comp, as_sum_range' _ _ hdeg, map_sum]
   refine sum_congr rfl fun k _ => ?_
-  rw [bernoulliEval_monomial, hcoeff, mul_comm]
+  rw [rieszFunctional_monomial, hcoeff]
 
 end TauCeti
