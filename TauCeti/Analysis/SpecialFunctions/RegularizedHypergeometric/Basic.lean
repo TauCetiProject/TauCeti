@@ -723,7 +723,7 @@ theorem regularizedHGFunCoeff_map_ofReal (a b : Multiset ℝ) (n : ℕ) :
   congr 2
   · rw [← ofRealHom_eq_coe, map_multiset_prod, Multiset.map_map]
     refine congrArg _ (Multiset.map_congr rfl fun x _ => ?_)
-    exact ascPochhammer_eval_ofReal n x
+    exact (ascPochhammer_eval_ofReal n x).symm
   · rw [← ofRealHom_eq_coe, map_multiset_prod, Multiset.map_map]
     refine congrArg _ (Multiset.map_congr rfl fun x _ => ?_)
     simp [← Gamma_ofReal]
@@ -930,7 +930,7 @@ theorem hasSum_regularizedHGFun_zero_singleton_ofReal_re_mul (a b y : ℝ) :
   have hc : (a : ℂ) + b + n - 1 = ((a + b + n - 1 : ℝ) : ℂ) := by push_cast; ring
   have ha : (a : ℂ) + n = ((a + n : ℝ) : ℂ) := by push_cast; ring
   have hb : (b : ℂ) + n = ((b + n : ℝ) : ℂ) := by push_cast; ring
-  rw [hc, ha, hb, ascPochhammer_eval_ofReal, Gamma_ofReal, Gamma_ofReal]
+  rw [hc, ha, hb, ← ascPochhammer_eval_ofReal, Gamma_ofReal, Gamma_ofReal]
   norm_cast
 
 /-- If `-n` is an upper parameter, the regularized hypergeometric series converges to

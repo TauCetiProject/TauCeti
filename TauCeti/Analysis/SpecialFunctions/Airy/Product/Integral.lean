@@ -464,7 +464,7 @@ private theorem hasSum_airyAi_sq_add_airyBi_sq_grouped (z : ℂ) :
   have hg₂₃ : (2 / 3 : ℂ) + n = ((2 / 3 + (n : ℝ) : ℝ) : ℂ) := by push_cast; ring
   have hg₄₃ : (4 / 3 : ℂ) + n = ((4 / 3 + (n : ℝ) : ℝ) : ℂ) := by push_cast; ring
   rw [← hc₀, ← hc₁, ← hc₂, hz9, h3a, h3b, hp₀, hp₁, hp₂, hg₂₃, hg₄₃,
-    ascPochhammer_eval_ofReal, ascPochhammer_eval_ofReal, ascPochhammer_eval_ofReal,
+    ← ascPochhammer_eval_ofReal, ← ascPochhammer_eval_ofReal, ← ascPochhammer_eval_ofReal,
     Gamma_ofReal, Gamma_ofReal, pow_add, pow_one]
   push_cast
   ring

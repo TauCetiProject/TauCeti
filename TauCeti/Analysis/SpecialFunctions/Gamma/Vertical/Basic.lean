@@ -10,6 +10,7 @@ public import Mathlib.Analysis.SpecialFunctions.Gamma.Deriv
 import Mathlib.Analysis.SpecialFunctions.Gamma.BohrMollerup
 import TauCeti.Analysis.MellinTransform
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 
 /-!
 # The complex Gamma function on vertical lines
@@ -38,8 +39,6 @@ its coefficients.
 
 ## Main results
 
-* `Complex.norm_exp_neg_mul_cpow`: `‖e^{-t} t^{s-1}‖ = e^{-t} t^{Re s - 1}` for `t > 0`.
-* `Complex.integral_norm_exp_neg_mul_cpow`: `∫₀^∞ ‖e^{-t} t^{s-1}‖ dt = Γ(Re s)` for `Re s > 0`.
 * `Complex.norm_Gamma_le_Gamma_re`: `‖Γ(s)‖ ≤ Γ(Re s)` for `Re s > 0`.
 * `Complex.norm_Gamma_le_one_of_re_mem_Icc`: `‖Γ(s)‖ ≤ 1` for `1 ≤ Re s ≤ 2`.
 * `Complex.norm_Gamma_mul_prod_norm_le`: `‖Γ(s)‖ ∏_{k < n} ‖s + k‖ ≤ Γ(Re s + n)` whenever
@@ -83,20 +82,6 @@ open Real Set MeasureTheory Filter
 open Complex hiding exp continuous_exp
 
 namespace Complex
-
-/-- The norm of the integrand of Euler's integral for `Γ(s)` at `t > 0`:
-`‖e^{-t} t^{s-1}‖ = e^{-t} t^{Re s - 1}`. -/
-theorem norm_exp_neg_mul_cpow (s : ℂ) {t : ℝ} (ht : 0 < t) :
-    ‖(Real.exp (-t) : ℂ) * (t : ℂ) ^ (s - 1)‖ = Real.exp (-t) * t ^ (s.re - 1) := by
-  rw [norm_mul, norm_real, Real.norm_of_nonneg (Real.exp_pos _).le,
-    norm_cpow_eq_rpow_re_of_pos ht, sub_re, one_re]
-
-/-- On the right half-plane the norm of the integrand of Euler's integral for `Γ(s)` integrates to
-the real Gamma function of the real part: `∫₀^∞ ‖e^{-t} t^{s-1}‖ dt = Γ(Re s)`. -/
-theorem integral_norm_exp_neg_mul_cpow {s : ℂ} (hs : 0 < s.re) :
-    ∫ t in Ioi (0 : ℝ), ‖(Real.exp (-t) : ℂ) * (t : ℂ) ^ (s - 1)‖ = Real.Gamma s.re := by
-  rw [Real.Gamma_eq_integral hs]
-  exact setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) => norm_exp_neg_mul_cpow s ht
 
 /-- On the right half-plane the complex Gamma function is bounded by the real Gamma function of
 the real part: `‖Γ(s)‖ ≤ Γ(Re s)`. -/

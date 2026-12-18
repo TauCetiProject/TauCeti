@@ -56,7 +56,7 @@ polynomial at a real point gives the cast of the real one.
 * `TauCeti.tendsto_ascPochhammer_eval_add_natCast_sub_div_pow`: the same limit for the shifted
   argument `x + (n - j)`, for every fixed `j : ℕ`.
 * `Complex.ascPochhammer_eval_ofReal`: for real `x`,
-  `(ascPochhammer ℂ n).eval (x : ℂ) = ((ascPochhammer ℝ n).eval x : ℂ)`.
+  `((ascPochhammer ℝ n).eval x : ℂ) = (ascPochhammer ℂ n).eval (x : ℂ)`.
 
 The two norm lower bounds and their real-valued prerequisite are adapted from the Pochhammer
 bounds in the lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>), file
@@ -292,10 +292,11 @@ end TauCeti
 
 namespace Complex
 
-/-- Evaluating the complex ascending Pochhammer polynomial at a real point gives the cast of the
-real one: `(x)ₙ` computed in `ℂ` is `((x)ₙ : ℝ)`. -/
+/-- The cast to `ℂ` of the real ascending Pochhammer polynomial evaluated at `x` is the complex
+one evaluated at `(x : ℂ)`: `((x)ₙ : ℝ)` is `(x)ₙ` computed in `ℂ`. -/
+@[norm_cast]
 theorem ascPochhammer_eval_ofReal (n : ℕ) (x : ℝ) :
-    (ascPochhammer ℂ n).eval (x : ℂ) = (((ascPochhammer ℝ n).eval x : ℝ) : ℂ) :=
-  (ascPochhammer_eval₂ ofRealHom n (x : ℂ)).trans (Polynomial.eval₂_at_apply ofRealHom x)
+    (((ascPochhammer ℝ n).eval x : ℝ) : ℂ) = (ascPochhammer ℂ n).eval (x : ℂ) :=
+  ((ascPochhammer_eval₂ ofRealHom n (x : ℂ)).trans (Polynomial.eval₂_at_apply ofRealHom x)).symm
 
 end Complex

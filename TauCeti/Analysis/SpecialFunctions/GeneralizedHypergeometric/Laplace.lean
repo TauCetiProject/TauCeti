@@ -14,7 +14,7 @@ import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
-import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
+import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
 import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.Derivative
 import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.Growth
 import TauCeti.Analysis.SpecialFunctions.Pochhammer
@@ -111,7 +111,7 @@ theorem regularizedHGFun_cons_eq_laplace {a₀ : ℂ} {a b : Multiset ℂ} (h : 
       Real.Gamma_add_natCast_eq_ascPochhammer_eval_mul
         (fun m => by linarith [m.cast_nonneg (α := ℝ)]),
       regularizedHGFunCoeff_cons_left]
-    simp only [norm_mul, norm_pow, ascPochhammer_eval_ofReal, norm_real,
+    simp only [norm_mul, norm_pow, ← ascPochhammer_eval_ofReal, norm_real,
       Real.norm_of_nonneg (ascPochhammer_pos n σ ha₀).le]
     ring
   have hI := hasSum_integral_of_summable_integral_norm hint hnorm
