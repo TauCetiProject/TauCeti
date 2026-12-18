@@ -15,7 +15,7 @@ import Mathlib.Topology.Algebra.Group.ZPow
 
 Let `p` be a top wedge for a subgroup. A point `gΓ` does not determine a single
 translated wedge. Its representatives are the classes of `(g * γ) • p` for `γ ∈ Γ`.
-The action of `ℤˣ` identifies the two choices of orientation and preserves the norm.
+The action of `ℤˣ` identifies the two choices of orientation.
 
 Suppose that `Γp` is closed. If representatives of `gΓ` meet every open neighborhood
 of a set in the image of an incidence space, then some `(g * γ) • p` belongs to that
@@ -52,7 +52,7 @@ variable {Γ : Subgroup G} {p : E} {A B : Set (G ⧸ Γ)}
 namespace homogeneousWedgeRepresentatives
 
 /-- Enlarging the subset of the homogeneous space preserves all its representatives. -/
-theorem mono (h : A ⊆ B) :
+@[gcongr] theorem mono (h : A ⊆ B) :
     homogeneousWedgeRepresentatives Γ p A ⊆ homogeneousWedgeRepresentatives Γ p B := by
   intro z
   rw [mem_homogeneousWedgeRepresentatives, mem_homogeneousWedgeRepresentatives]
@@ -121,9 +121,9 @@ theorem isClosed_singleton [TopologicalSpace E] [IsTopologicalAddGroup E]
   rw [singleton, ← Function.comp_def, image_comp]
   exact isClosedMap_quotientMk_of_compactSpace _ ((Homeomorph.smul g).isClosedMap _ h)
 
-/-- Suppose the orbit `Γ • p` is closed. If every open neighborhood of `D` contains
-a representative of `gΓ`, some lift of the
-point has its translated wedge in any space `V` stable under negation whose image covers `D`.
+/-- Suppose the orbit `Γ • p` is closed. Let `V` be stable under negation and
+suppose its image covers `D`. If each open neighborhood of `D` contains a representative
+of `gΓ`, some lift `g * γ` satisfies `(g * γ) • p ∈ V`.
 For the incidence space, this is the last step of singular orbit detection. -/
 theorem exists_mul_smul_mem [TopologicalSpace E] [IsTopologicalAddGroup E]
     [ContinuousConstSMul G E] {S : Type*} [SetLike S E] [NegMemClass S E] {V : S}
