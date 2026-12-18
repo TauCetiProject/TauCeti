@@ -112,6 +112,14 @@ theorem continuousSMul (α : A.LinearAction G) : ContinuousSMul G X where
   continuous_smul := A.continuous_proj.comp
     (α.continuous_act.comp (continuous_fst.prodMk (A.continuous_zeroSection.comp continuous_snd)))
 
+/-- The action respects equalities of points of the total space: two vectors over possibly
+different base points which are the same point of the total space are moved to the same point. -/
+theorem mk_act_congr (α : A.LinearAction G) (g : G) {x x' : X} {v : A.Fiber x}
+    {v' : A.Fiber x'} (h : (⟨x, v⟩ : TotalSpace Unit A.Fiber) = ⟨x', v'⟩) :
+    (⟨g • x, α.act g x v⟩ : TotalSpace Unit A.Fiber) = ⟨g • x', α.act g x' v'⟩ :=
+  congrArg (fun p : TotalSpace Unit A.Fiber ↦
+    (⟨g • p.proj, α.act g p.proj p.snd⟩ : TotalSpace Unit A.Fiber)) h
+
 /-- The fibre map of an action from the fibre over `x` to the fibre over `g • x`, as a continuous
 linear map. Linear maps between finite coordinate spaces are continuous, without assuming
 completeness of `𝕜`. -/

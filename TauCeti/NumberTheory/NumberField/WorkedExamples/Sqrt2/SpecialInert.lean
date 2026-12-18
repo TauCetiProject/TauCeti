@@ -100,7 +100,10 @@ private theorem span_sub_intCast_mem_primesOver (hmin : minpoly ℤ θ = X ^ 2 -
 
 variable {F : Type*} [Field F] [NumberField F] [Algebra K F] {α : 𝓞 F}
 
-omit [NumberField K] [NumberField F] in
+section
+
+omit [NumberField K] [NumberField F]
+
 /-- The generator `α` is a root of `X⁴ + 6X² + 7`. -/
 private theorem aeval_quartic (hmin : minpoly ℤ θ = X ^ 2 - 2)
     (hα : α ^ 2 = algebraMap (𝓞 K) (𝓞 F) θ - 3) :
@@ -110,12 +113,10 @@ private theorem aeval_quartic (hmin : minpoly ℤ θ = X ^ 2 - 2)
   simp only [map_add, map_pow, map_mul, aeval_X, map_ofNat]
   linear_combination (α ^ 2 + algebraMap (𝓞 K) (𝓞 F) θ + 3) * hα + h2
 
-omit [NumberField K] [NumberField F] in
 private theorem algebraMap_eq_sq_add (hα : α ^ 2 = algebraMap (𝓞 K) (𝓞 F) θ - 3) :
     algebraMap (𝓞 K) (𝓞 F) θ = α ^ 2 + 3 := by
   rw [hα, sub_add_cancel]
 
-omit [NumberField K] [NumberField F] in
 /-- In `F`, the image of `θ` is `α² + 3`. -/
 private theorem algebraMap_coe_eq (hα : α ^ 2 = algebraMap (𝓞 K) (𝓞 F) θ - 3) :
     algebraMap K F (θ : K) = (α : F) ^ 2 + 3 := by
@@ -124,25 +125,26 @@ private theorem algebraMap_coe_eq (hα : α ^ 2 = algebraMap (𝓞 K) (𝓞 F) �
   rw [h, sub_add_cancel, ← IsScalarTower.algebraMap_apply (𝓞 K) (𝓞 F) F]
   exact (IsScalarTower.algebraMap_apply (𝓞 K) K F θ).symm
 
-/-- The element `θ - 3` is not a square in `ℚ(√2)`, so `α ∉ K`: in the coordinates of
-`𝓞 K = ℤ[θ]`, a square `(a + bθ)² = θ - 3` would have rational part `a² + 2b² = -3`. -/
-private theorem coe_notMem_range_algebraMap (hmin : minpoly ℤ θ = X ^ 2 - 2)
+/-- A square root of `θ - 3` in an extension of `ℚ(√2)` lies outside the base field. -/
+private theorem coe_notMem_range_algebraMap [CharZero K] (hmin : minpoly ℤ θ = X ^ 2 - 2)
     (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤) (hα : α ^ 2 = algebraMap (𝓞 K) (𝓞 F) θ - 3) :
     (α : F) ∉ Set.range (algebraMap K F) := by
   rintro ⟨k, hk⟩
   have hint : IsIntegral ℤ k := by
     rw [← isIntegral_algHom_iff (IsScalarTower.toAlgHom ℤ K F) (algebraMap K F).injective]
     simpa [hk] using α.isIntegral_coe
-  set κ : 𝓞 K := ⟨k, hint⟩
+  let κ : 𝓞 K := ⟨k, hint⟩
   have hκ : κ ^ 2 = θ - 3 := by
     apply RingOfIntegers.coe_injective
     apply (algebraMap K F).injective
-    have h1 : algebraMap K F (κ : K) = (α : F) := hk
     simp only [map_pow, map_sub, map_ofNat]
-    rw [← RingOfIntegers.coe_eq_algebraMap, ← RingOfIntegers.coe_eq_algebraMap, h1,
-      algebraMap_coe_eq hα, add_sub_cancel_right]
-  have hmin' : minpoly ℤ θ = X ^ 2 - C 2 := by rw [hmin, map_ofNat]
-  set e := TauCeti.NumberField.ringOfIntegersAlgEquivGen hmin' hgen
+    rw [← RingOfIntegers.coe_eq_algebraMap, ← RingOfIntegers.coe_eq_algebraMap,
+      show (κ : K) = k from RingOfIntegers.coe_mk hint, hk, algebraMap_coe_eq hα,
+      add_sub_cancel_right]
+  -- In ℤ[θ], a square (a + bθ)² = θ - 3 would have rational part a² + 2b² = -3.
+  have : Algebra.IsQuadraticExtension ℚ K := ⟨finrank_eq_two hmin hgen⟩
+  have : NumberField K := ⟨⟩
+  set e := TauCeti.NumberField.ringOfIntegersAlgEquivGen (minpoly_eq_X_sq_sub_C hmin) hgen
     (Int.prime_two.squarefree) (by decide)
   have he : e κ * e κ = QuadraticAlgebra.omega - 3 := by
     rw [← map_mul, ← sq, hκ, map_sub, map_ofNat,
@@ -151,6 +153,8 @@ private theorem coe_notMem_range_algebraMap (hmin : minpoly ℤ θ = X ^ 2 - 2)
   simp only [QuadraticAlgebra.re_mul, QuadraticAlgebra.re_sub, QuadraticAlgebra.re_omega,
     QuadraticAlgebra.re_ofNat] at hre
   nlinarith [mul_self_nonneg (e κ).re, mul_self_nonneg (e κ).im]
+
+end
 
 private theorem algebraMap_mem_adjoin (hgen : Algebra.adjoin ℚ {(θ : K)} = ⊤)
     (hα : α ^ 2 = algebraMap (𝓞 K) (𝓞 F) θ - 3) (k : K) :

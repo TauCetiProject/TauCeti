@@ -6,47 +6,57 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.LinearAlgebra.LinearIndependent.Defs
-import Mathlib.Algebra.Regular.Pow
-import Mathlib.Tactic.Ring
 
 /-!
 # Linear independence of a family from a rescaled family
 
-If the rescaled family `w • v`, with `(w • v) i = w i • v i`, is linearly independent over a
-commutative semiring, then so is `v` (`LinearIndependent.of_smul`). No hypothesis on the scalars
-is needed: linear independence of `w • v` already makes every `w i` cancellable, and clearing the
-denominators `∏ j ≠ i, w j` turns a relation among the `v i` into one among the `w i • v i`.
+If the rescaled family `w • v` is linearly independent over a semiring `R`, then so is `v`
+(`LinearIndependent.of_smul`). The rescaling may use any scalars whose action on the module
+commutes with that of `R` and agrees with their action on coefficients. This includes
+rescaling by elements of a commutative semiring itself and by integers over any ring.
 
 Mathlib has the converse directions, `LinearIndependent.smul_of_isRightRegular` and
 `LinearIndependent.units_smul`, and the equivalence `LinearIndependent.units_smul_iff` for unit
-scalars. Over `ℤ` the scalars of interest, such as positive integers, are not units, which is
-what this file is for: a family whose positive integer multiples are linearly independent is
-linearly independent.
+scalars.
 -/
 
 public section
 
-variable {ι R M : Type*} [CommSemiring R] [AddCommMonoid M] [Module R M]
-
-/-- A family is linearly independent if some rescaling `w • v` of it is. -/
-theorem LinearIndependent.of_smul {v : ι → M} {w : ι → R} (h : LinearIndependent R (w • v)) :
+/-- A family is linearly independent if a rescaling by commuting scalars is linearly
+independent. No regularity assumption on the scalars is needed. -/
+theorem LinearIndependent.of_smul {ι R S M : Type*} [Semiring R] [AddCommMonoid M] [Module R M]
+    [SMul S R] [SMul S M] [IsScalarTower S R M] [SMulCommClass S R M]
+    {v : ι → M} {w : ι → S} (h : LinearIndependent R (w • v)) :
     LinearIndependent R v := by
   classical
-  rw [linearIndependent_iff'ₛ] at h ⊢
-  intro s f g hfg i hi
-  -- Each scalar `w j` is cancellable, since `a • (w j • v j) = b • (w j • v j)` forces `a = b`.
-  have hw (j : ι) : IsRightRegular (w j) := fun a b hab =>
-    h {j} (fun _ => a) (fun _ => b)
-      (by simp only [Finset.sum_singleton, Pi.smul_apply', smul_smul]; exact congrArg (· • v j) hab)
-      j (Finset.mem_singleton_self j)
-  -- Multiply both sides by `∏ k ∈ s, w k` and distribute the factor `w j` back.
-  have hscale (c : ι → R) : ∑ j ∈ s, (c j * ∏ k ∈ s.erase j, w k) • (w • v) j =
-      (∏ k ∈ s, w k) • ∑ j ∈ s, c j • v j := by
-    rw [Finset.smul_sum]
-    refine Finset.sum_congr rfl fun j hj => ?_
-    rw [Pi.smul_apply', smul_smul, smul_smul, ← Finset.prod_erase_mul _ _ hj]
-    congr 1
-    ring
-  have key := h s (fun j => f j * ∏ k ∈ s.erase j, w k) (fun j => g j * ∏ k ∈ s.erase j, w k)
-    (by rw [hscale, hscale, hfg]) i hi
-  exact IsRightRegular.prod (fun k _ => hw k) key
+  -- Cancelling a scalar on coefficients follows from independence at its own index.
+  have hw (j : ι) : Function.Injective (fun a : R ↦ w j • a) := by
+    intro a b hab
+    apply linearIndependent_iff'ₛ.mp h {j} (fun _ ↦ a) (fun _ ↦ b) _ j (Finset.mem_singleton_self j)
+    simp only [Finset.sum_singleton, Pi.smul_apply', ← smul_comm (w j), ← smul_assoc, hab]
+  -- Undo the rescaling one index at a time on the support of a finite relation.
+  let u (s : Finset ι) (j : ι) := if j ∈ s then v j else w j • v j
+  have hu (s : Finset ι) : LinearIndependent R (u s) := by
+    induction s using Finset.induction_on with
+    | empty => simpa [u, Pi.smul_def'] using h
+    | @insert i s hi ih =>
+      rw [linearIndependent_iff'ₛ] at ih ⊢
+      intro t a b hab j hj
+      let lift (c : ι → R) (k : ι) := if k = i then c k else w i • c k
+      have hsum (c : ι → R) : ∑ k ∈ t, lift c k • u s k =
+          (w i • (1 : R)) • ∑ k ∈ t, c k • u (insert i s) k := by
+        rw [Finset.smul_sum]
+        refine Finset.sum_congr rfl fun k hk ↦ ?_
+        rw [smul_assoc, one_smul]
+        by_cases hki : k = i
+        · subst k
+          simp [lift, u, hi, smul_comm (w i)]
+        · simp [lift, u, hki, smul_assoc]
+      have he := ih t (lift a) (lift b) (by rw [hsum, hsum, hab]) j hj
+      by_cases hji : j = i
+      · simpa [lift, hji] using he
+      · exact hw i (by simpa [lift, hji] using he)
+  rw [linearIndependent_iff'ₛ]
+  intro s a b hab
+  apply linearIndependent_iff'ₛ.mp (hu s) s a b
+  simpa +contextual [u] using hab

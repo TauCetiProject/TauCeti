@@ -9,12 +9,14 @@ public import Mathlib.Order.Partition.Finpartition
 public import Mathlib.RingTheory.PowerSeries.Derivative
 public import Mathlib.RingTheory.PowerSeries.Exp
 public import Mathlib.RingTheory.PowerSeries.Substitution
+public import Mathlib.RingTheory.PowerSeries.WellKnown
 public import TauCeti.RingTheory.PowerSeries.Borel
 import Mathlib.Algebra.BigOperators.Fin
 import Mathlib.RingTheory.PowerSeries.Order
 import TauCeti.Data.Nat.Factorial.Field
 import TauCeti.Order.Partition.Surjection
 import TauCeti.RingTheory.Derivation.Basic
+import TauCeti.RingTheory.PowerSeries.Trigonometric
 
 /-!
 # The exponential formula
@@ -48,6 +50,8 @@ labellings (`Finpartition.factorial_mul_sum_prod_parts_eq_sum_prod_fiber`).
   of two sequences to the product of their exponential generating functions
   (`TauCeti.egf_mul_egf`); in particular `egf b = egf a * exp` exactly when
   `b n = ∑ₖ (n choose k) a k` for all `n` (`TauCeti.egf_eq_egf_mul_exp_iff`).
+  It also expresses `PowerSeries.cos` (`TauCeti.cos_eq_egf`) and `exp X + exp (-X)`
+  (`TauCeti.exp_add_rescale_neg_one_exp_eq_egf`) as exponential generating functions.
 * `TauCeti.blockProductSum`: the sum over the set partitions of `Fin n` of the products of the
   weights of the block sizes.
 * `TauCeti.factorial_mul_coeff_prod_egf`: `n! [Xⁿ] ∏ᵢ egf (cᵢ)` is the sum over the maps
@@ -169,7 +173,21 @@ theorem egf_eq_egf_mul_exp_iff (a b : ℕ → R) :
   rw [← egf_one, egf_mul_egf, egf_inj, funext_iff]
   simp [hurwitzMul_def]
 
+/-- The cosine series is the exponential generating function of `1, 0, -1, 0, 1, 0, …`. -/
+theorem cos_eq_egf : cos R = egf fun n => if Even n then ((-1) ^ (n / 2) : R) else 0 := by
+  ext n
+  by_cases hn : Even n <;> simp [hn, div_eq_mul_inv, mul_comm]
+
 end Ring
+
+/-- The series `exp X + exp (-X)`, twice the hyperbolic cosine, is the exponential generating
+function of `2, 0, 2, 0, …`. -/
+theorem exp_add_rescale_neg_one_exp_eq_egf [CommRing R] [Algebra ℚ R] :
+    exp R + rescale (-1) (exp R) = egf fun n => if Even n then (2 : R) else 0 := by
+  ext n
+  rcases Nat.even_or_odd n with hn | hn
+  · simp [coeff_rescale, hn.neg_one_pow, hn, ← two_mul, mul_comm]
+  · simp [coeff_rescale, hn.neg_one_pow, ← Nat.not_odd_iff_even, hn]
 
 section CommSemiring
 
