@@ -191,7 +191,7 @@ private lemma toAddSubgroup_closure_adjoin_x {x y z w v s : A}
       (T.mul_mem (T.mul_mem (T.mul_mem (T.mul_mem
         (hd y (by tauto) _) (hd z (by tauto) _)) (hd w (by tauto) _))
           (hd v (by tauto) _)) (hd s (by tauto) _)) _
-  · rw [dividedPower_mul_dividedPower_of_g2_short_pair hxz hxw hwz hxv hxs hzs hwv hws hvs]
+  · rw [dividedPower_mul_dividedPower_of_g2_short_pair hxz hxw hwz hxv hxs hzs]
     apply sum_mem
     intro p _
     apply AddSubgroup.nsmul_mem

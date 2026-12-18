@@ -113,7 +113,7 @@ private theorem insert_tail (hxz : x * z = z * x + 2 • w)
             dividedPower (n - q.1 - 2 * q.2.1 - q.2.2 - r + f) x) := by
   classical
   rw [← mul_assoc, ← mul_assoc, ← mul_assoc, ← mul_assoc,
-    dividedPower_mul_dividedPower_of_g2_short_pair hxz hxw hwz hxv hxs hzs hwv hws hvs]
+    dividedPower_mul_dividedPower_of_g2_short_pair hxz hxw hwz hxv hxs hzs]
   simp only [sum_mul, smul_mul_assoc]
   refine sum_congr rfl fun q _ => ?_
   have hmove := dividedPower_mul_dividedPower_of_commutator_eq_nsmul hxw hxv hwv

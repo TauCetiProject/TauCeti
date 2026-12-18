@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Algebra.Basic
 public import Mathlib.Algebra.Algebra.Rat
 public import Mathlib.Algebra.Group.Commutator
 public import Mathlib.Algebra.Lie.OfAssociative
+public import Mathlib.Algebra.Regular.SMul
 public import Mathlib.RingTheory.Nilpotent.Defs
 import Mathlib.RingTheory.Nilpotent.Basic
 import Mathlib.Tactic.NoncommRing
@@ -59,12 +60,12 @@ Lie bracket `⁅A, B⁆ = A * B - B * A` of the ring.
   commutator is a nonzero natural multiple of the element.
 * `TauCeti.Associative.pow_eq_zero_of_commutator_eq_of_commutator_eq`: a nilpotency bound
   when the second commutator is central and nilpotent.
-* `Commute.of_commutator_eq_nsmul`: commutation with a nonzero natural divisor of a commutator.
-* `Commute.of_commutator_eq_nsmul_of_commute_lie`: the corresponding Jacobi criterion.
+* `Commute.of_commutator_eq_smul`: commutation after cancelling a regular scalar.
+* `Commute.of_commutator_eq_smul_of_commute_lie`: the corresponding Jacobi criterion.
 * `Commute.of_commutator_eq_of_commutator_eq_smul_left`: commutation with the second
   correction term, deduced from commutation with the first.
 * `Commute.of_commutator_eq_of_commutator_eq_smul`: commutation of the two successive
-  correction terms when the second coefficient is a unit.
+  correction terms when the second coefficient acts injectively.
 * `TauCeti.lie_lie_mul_self`: the double commutator of a square.
 * `TauCeti.mul_comm_of_forall_commutator_commute`: a ring without zero divisors whose additive
   commutators commute with every element is commutative.
@@ -84,63 +85,64 @@ theorem TauCeti.lie_eq_iff_mul_eq_mul_add {A : Type*} [NonUnitalNonAssocRing A] 
 
 namespace Commute
 
-/-- In an additively torsion-free distributive ring, a nonzero natural multiple of an element
-has the same centralizer as that element. -/
-theorem of_nsmul_left {A : Type*} [NonUnitalNonAssocSemiring A] [IsAddTorsionFree A]
-    {r t : A} {n : ℕ} (h : Commute (n • r) t) (hn : n ≠ 0) : Commute r t := by
-  apply ((AddCommute.all _ _).nsmul_right_inj hn).mp
-  exact (map_nsmul (AddMonoidHom.mulRight t) n r).symm.trans
-    (h.eq.trans (map_nsmul (AddMonoidHom.mulLeft t) n r))
+/-- Cancelling an injective scalar action preserves commutation. -/
+theorem of_smul_left {R A : Type*} [Mul A] [SMul R A] [IsScalarTower R A A]
+    [SMulCommClass R A A] {r t : A} {c : R} (h : Commute (c • r) t)
+    (hc : IsSMulRegular A c) : Commute r t :=
+  hc ((smul_mul_assoc c r t).symm.trans (h.eq.trans (mul_smul_comm c t r)))
 
-/-- An element commuting with both factors of a commutator commutes with any nonzero
-natural divisor of the commutator in an additively torsion-free ring. -/
-theorem of_commutator_eq_nsmul {A : Type*} [NonUnitalSemiring A] [IsCancelAdd A]
-    [IsAddTorsionFree A] {p q r t : A} {n : ℕ} (hp : Commute p t) (hq : Commute q t)
-    (hpq : p * q = q * p + n • r) (hn : n ≠ 0) : Commute r t := by
+/-- An element commuting with both factors of a commutator commutes with the commutator. -/
+theorem of_commutator_eq {A : Type*} [NonUnitalSemiring A] [IsCancelAdd A]
+    {p q r t : A} (hp : Commute p t) (hq : Commute q t)
+    (hpq : p * q = q * p + r) : Commute r t := by
   have h := (hp.mul_left hq).eq
   rw [hpq, add_mul, mul_add, (hq.mul_left hp).eq] at h
-  exact of_nsmul_left (add_left_cancel h) hn
+  exact add_left_cancel h
+
+/-- An element commuting with both factors of a commutator commutes with any element
+whose multiple by a regular scalar equals that commutator. -/
+theorem of_commutator_eq_smul {R A : Type*} [NonUnitalSemiring A] [IsCancelAdd A]
+    [SMul R A] [IsScalarTower R A A] [SMulCommClass R A A] {p q r t : A} {c : R}
+    (hp : Commute p t) (hq : Commute q t) (hpq : p * q = q * p + c • r)
+    (hc : IsSMulRegular A c) : Commute r t :=
+  (hp.of_commutator_eq hq hpq).of_smul_left hc
+
+section Jacobi
+
+variable {R A : Type*} [NonUnitalRing A] [SMul R A] [IsScalarTower R A A]
+  [SMulCommClass R A A] {c : R}
 
 /-- If the two other terms in Jacobi vanish, an element commutes with a commutator,
-even after dividing it by a nonzero natural number in an additively torsion-free ring. -/
-theorem of_commutator_eq_nsmul_of_commute_lie {A : Type*} [NonUnitalRing A]
-    [IsAddTorsionFree A] {p q r t : A} {n : ℕ} (hp : Commute p ⁅q, t⁆) (hq : Commute q ⁅p, t⁆)
-    (hpq : p * q = q * p + n • r) (hn : n ≠ 0) : Commute r t := by
+even after cancelling a regular scalar. -/
+theorem of_commutator_eq_smul_of_commute_lie {p q r t : A}
+    (hp : Commute p ⁅q, t⁆) (hq : Commute q ⁅p, t⁆)
+    (hpq : p * q = q * p + c • r) (hc : IsSMulRegular A c) : Commute r t := by
   have jacobi : ⁅⁅p, q⁆, t⁆ = ⁅p, ⁅q, t⁆⁆ - ⁅q, ⁅p, t⁆⁆ := by
     simp only [Ring.lie_def, mul_sub, sub_mul, mul_assoc]
     abel
-  have h : Commute (n • r) t := by
+  have h : Commute (c • r) t := by
     rw [commute_iff_lie_eq, ← TauCeti.lie_eq_iff_mul_eq_mul_add.mpr hpq, jacobi]
     simp only [commute_iff_lie_eq.mp hp, commute_iff_lie_eq.mp hq, sub_zero]
-  exact h.of_nsmul_left hn
+  exact h.of_smul_left hc
 
 /-- If `z` is the commutator of `x` and `y`, `y` commutes with `z`, and the commutator
-of `x` and `z` is a unit scalar multiple of `w`, then `y` commutes with `w`. -/
-theorem of_commutator_eq_of_commutator_eq_smul_left
-    {R A : Type*} [CommRing R] [Semiring A] [Algebra R A] {x y z w : A} {c : R}
+of `x` and `z` is a regular scalar multiple of `w`, then `y` commutes with `w`. -/
+theorem of_commutator_eq_of_commutator_eq_smul_left {x y z w : A}
     (hyz : Commute y z) (hxy : x * y = y * x + z) (hxz : x * z = z * x + c • w)
-    (hc : IsUnit c) : Commute y w := by
-  let : Ring A := Algebra.semiringToRing R
-  let : LieRing A := LieRing.ofAssociativeRing
-  have hxy' : ⁅x, y⁆ = z := TauCeti.lie_eq_iff_mul_eq_mul_add.mpr hxy
-  have hxz' : ⁅x, z⁆ = c • w := TauCeti.lie_eq_iff_mul_eq_mul_add.mpr hxz
-  have h : c • ⁅y, w⁆ = 0 := by
-    simpa [hxy', hxz', commute_iff_lie_eq.mp hyz] using (lie_lie x y z).symm
-  exact commute_iff_lie_eq.mpr (hc.smul_eq_zero.mp h)
+    (hc : IsSMulRegular A c) : Commute y w := by
+  refine Commute.symm (.of_commutator_eq_smul_of_commute_lie ?_ ?_ hxz hc)
+  · rw [commute_iff_lie_eq.mp hyz.symm]
+    exact Commute.zero_right _
+  · rw [TauCeti.lie_eq_iff_mul_eq_mul_add.mpr hxy]
 
-/-- If `x * y = y * x + z` and `x * z = z * x + c • w`, where `c` is a unit scalar,
+/-- If `x * y = y * x + z` and `x * z = z * x + c • w`, where `c` acts injectively,
 `x` commutes with `w`, and `y` commutes with `z`, then `z` commutes with `w`. -/
-theorem of_commutator_eq_of_commutator_eq_smul
-    {R A : Type*} [CommRing R] [Semiring A] [Algebra R A] {x y z w : A} {c : R}
+theorem of_commutator_eq_of_commutator_eq_smul {x y z w : A}
     (hxw : Commute x w) (hxy : x * y = y * x + z) (hxz : x * z = z * x + c • w)
-    (hyz : Commute y z) (hc : IsUnit c) : Commute z w := by
-  -- The scalar ring supplies subtraction even when `A` is presented as a semiring.
-  let : Ring A := Algebra.semiringToRing R
-  let : LieRing A := LieRing.ofAssociativeRing
-  have hxy' : ⁅x, y⁆ = z := TauCeti.lie_eq_iff_mul_eq_mul_add.mpr hxy
-  have hyw := hyz.of_commutator_eq_of_commutator_eq_smul_left hxy hxz hc
-  rw [commute_iff_lie_eq, ← hxy', lie_lie]
-  simp [commute_iff_lie_eq.mp hyw, commute_iff_lie_eq.mp hxw]
+    (hyz : Commute y z) (hc : IsSMulRegular A c) : Commute z w :=
+  hxw.of_commutator_eq (hyz.of_commutator_eq_of_commutator_eq_smul_left hxy hxz hc) hxy
+
+end Jacobi
 
 end Commute
 
@@ -363,12 +365,13 @@ theorem pow_eq_zero_of_commutator_eq_of_commutator_eq
     (hxy : x * y = y * x + z) (hzy : z * y = y * z + s)
     (hxs : Commute x s) (hys : Commute y s)
     {k i : ℕ} (hk : x ^ k = 0) (hi : s ^ i = 0) : z ^ (i * (k + 1)) = 0 := by
-  have hzs : Commute z s :=
-    hxs.of_commutator_eq_nsmul hys (by simpa using hxy : x * y = y * x + 1 • z) one_ne_zero
+  have hzs := hxs.of_commutator_eq hys hxy
   have aux (j : ℕ) {b : A} (hyb : Commute y b) (hs : s ^ j * b = 0) :
       z ^ (j * (k + 1)) * b = 0 := by
     induction j generalizing b with
-    | zero => simp [show b = 0 by simpa using hs]
+    | zero =>
+      have hb : b = 0 := by simpa using hs
+      simp [hb]
     | succ j ih =>
       -- The induction hypothesis makes z ^ (n + 1) * b commute with y and kills
       -- its product with s. The preceding lemma then removes k more copies of z.
@@ -376,15 +379,21 @@ theorem pow_eq_zero_of_commutator_eq_of_commutator_eq
       have hsb : z ^ n * (s * b) = 0 :=
         ih (hys.mul_right hyb) (by rw [← mul_assoc, ← pow_succ, hs])
       have hy : Commute y (z ^ (n + 1) * b) := by
+        have hcorr : (n + 1) • (z ^ n * s) * b = 0 := by
+          rw [smul_mul_assoc, mul_assoc, hsb, smul_zero]
         apply Commute.symm
-        simp only [Commute, SemiconjBy, ← mul_assoc, ← hyb.right_comm,
-          pow_mul_eq_mul_pow_add_nsmul_of_commutator_eq hzy hzs, Nat.add_sub_cancel,
-          add_mul, smul_mul_assoc, mul_assoc (z ^ n) s, hsb, smul_zero, add_zero]
+        calc
+          z ^ (n + 1) * b * y = z ^ (n + 1) * y * b := hyb.symm.right_comm _
+          _ = y * z ^ (n + 1) * b := by
+            rw [pow_mul_eq_mul_pow_add_nsmul_of_commutator_eq hzy hzs, Nat.add_sub_cancel,
+              add_mul, hcorr, add_zero]
+          _ = y * (z ^ (n + 1) * b) := mul_assoc _ _ _
       have h : s * (z ^ (n + 1) * b) = 0 := by
         rw [(hzs.symm.pow_right _).left_comm, pow_succ', mul_assoc, hsb, mul_zero]
-      rw [show j.succ * (k + 1) = k + (n + 1) by
+      have hexp : j.succ * (k + 1) = k + (n + 1) := by
         rw [Nat.succ_mul]
-        omega, pow_add, mul_assoc]
+        omega
+      rw [hexp, pow_add, mul_assoc]
       exact pow_mul_eq_zero_of_commutator_eq_of_commutator_eq hxy hzy hxs hys hy h
         (by rw [hk, zero_mul])
   simpa using aux i (Commute.one_right _) (by rw [hi, zero_mul])

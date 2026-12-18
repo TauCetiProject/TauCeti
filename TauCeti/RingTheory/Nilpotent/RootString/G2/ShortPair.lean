@@ -47,28 +47,6 @@ variable {A : Type*} [Ring A] [Algebra ℚ A]
 variable {V : Type u} [AddCommGroup V] [Module A V]
 variable {S : Type*} [SetLike S V] [AddSubgroupClass S V]
 
-namespace Associative
-
-/-- In the G₂ short-pair relations the three correction terms commute pairwise.
-The second input also commutes with the first cubic correction. -/
-theorem commute_of_g2_short_pair {B : Type*} [NonUnitalRing B] [IsAddTorsionFree B]
-    {x y z w s : B}
-    (hxy : x * y = y * x + 2 • z)
-    (hxz : x * z = z * x + 3 • w) (hzy : z * y = y * z + 3 • s)
-    (hxw : Commute x w) (hxs : Commute x s) (hys : Commute y s) :
-    Commute y w ∧ Commute z w ∧ Commute z s ∧ Commute w s := by
-  have hyw : Commute y w := by
-    refine Commute.symm (.of_commutator_eq_nsmul_of_commute_lie ?_ ?_ hxz (by decide))
-    · rw [lie_eq_iff_mul_eq_mul_add.mpr hzy]
-      simpa only [succ_nsmul, two_smul] using (hxs.add_right hxs).add_right hxs
-    · rw [lie_eq_iff_mul_eq_mul_add.mpr hxy, two_smul]
-      exact (Commute.refl z).add_right (Commute.refl z)
-  have hzs := hxs.of_commutator_eq_nsmul hys hxy (by decide)
-  exact ⟨hyw, hxw.of_commutator_eq_nsmul hyw hxy (by decide), hzs,
-    hxs.of_commutator_eq_nsmul hzs hxz (by decide)⟩
-
-end Associative
-
 /-- The short-pair straightening rule on a subgroup stable under divided powers, with the
 Chevalley coefficients `2ᵇ 3ᶜ⁺ᵈ` retained as natural-number scalar multiples. -/
 theorem integralDividedPower_mul_integralDividedPower_of_g2_short_pair
@@ -90,8 +68,6 @@ theorem integralDividedPower_mul_integralDividedPower_of_g2_short_pair
             integralDividedPower s M p.2.2 (hMs p.2.2) *
             integralDividedPower x M (m - p.1 - 2 * p.2.1 - p.2.2)
               (hMx (m - p.1 - 2 * p.2.1 - p.2.2))) := by
-  let : HasUniqueDiv A := HasUniqueDiv.of_module_rat A
-  obtain ⟨_, hzw, hzs, hws⟩ := Associative.commute_of_g2_short_pair hxy hxz hzy hxw hxs hys
   ext a
   simp only [mul_apply_eq_comp, LinearMap.sum_apply, LinearMap.smul_apply,
     AddSubmonoidClass.coe_finsetSum, AddSubgroupClass.coe_nsmul, coe_integralDividedPower_apply,
@@ -99,7 +75,7 @@ theorem integralDividedPower_mul_integralDividedPower_of_g2_short_pair
   congr 1
   simpa only [mul_assoc] using
     Associative.dividedPower_mul_dividedPower_of_g2_short_pair
-      hxy hxz hzy hxw hxs hys hzw hzs hws m n
+      hxy hxz hzy hxw hxs hys m n
 
 /-- Reindex the short-pair straightening region by the five ordered root exponents. -/
 private theorem sum_g2ShortPairIndex_diag_flip {B : Type*} [AddCommMonoid B]
@@ -226,12 +202,12 @@ theorem baseChangeExp_mul_baseChangeExp_of_g2_short_pair
   case neg => simp only [baseChangeExp_eq_zero_of_not_isNilpotent hy, mul_zero, zero_mul]
   let : HasUniqueDiv A := HasUniqueDiv.of_module_rat A
   obtain ⟨_, hzw, hzs, _⟩ := Associative.commute_of_g2_short_pair hxy hxz hzy hxw hxs hys
+    (nsmul_right_injective (by decide)) (nsmul_right_injective (by decide))
   obtain ⟨kw, hkw⟩ := Associative.isNilpotent_of_commutator_eq_nsmul (by decide) hxz hxw hzw hx
   have hyz : y * z = z * y + 3 • (-s) := by rw [hzy, smul_neg, add_neg_cancel_right]
-  have hs : IsNilpotent s := by
+  obtain ⟨ks, hks⟩ : IsNilpotent s := by
     simpa only [neg_neg] using (Associative.isNilpotent_of_commutator_eq_nsmul
       (by decide) hyz hys.neg_right hzs.neg_right hy).neg
-  obtain ⟨ks, hks⟩ := hs
   obtain ⟨kx, hkx⟩ := hx
   obtain ⟨ky, hky⟩ := hy
   let kz := ks * (kx + 1)
@@ -244,11 +220,11 @@ theorem baseChangeExp_mul_baseChangeExp_of_g2_short_pair
     rw [smul_pow] at hz
     exact (nsmul_eq_zero_iff_right (pow_ne_zero _ (by decide))).mp hz
   let N := kx + ky + kz + 2 * kw + 2 * ks
-  rw [baseChangeExp_of_pow_eq_zero x M hMx (pow_eq_zero_of_le (show kx ≤ N by omega) hkx),
-    baseChangeExp_of_pow_eq_zero y M hMy (pow_eq_zero_of_le (show ky ≤ N by omega) hky),
-    baseChangeExp_of_pow_eq_zero z M hMz (pow_eq_zero_of_le (show kz ≤ N by omega) hkz),
-    baseChangeExp_of_pow_eq_zero w M hMw (pow_eq_zero_of_le (show kw ≤ N by omega) hkw),
-    baseChangeExp_of_pow_eq_zero s M hMs (pow_eq_zero_of_le (show ks ≤ N by omega) hks)]
+  rw [baseChangeExp_of_pow_eq_zero x M hMx (k := N) (pow_eq_zero_of_le (by omega) hkx),
+    baseChangeExp_of_pow_eq_zero y M hMy (k := N) (pow_eq_zero_of_le (by omega) hky),
+    baseChangeExp_of_pow_eq_zero z M hMz (k := N) (pow_eq_zero_of_le (by omega) hkz),
+    baseChangeExp_of_pow_eq_zero w M hMw (k := N) (pow_eq_zero_of_le (by omega) hkw),
+    baseChangeExp_of_pow_eq_zero s M hMs (k := N) (pow_eq_zero_of_le (by omega) hks)]
   refine sum_smul_mul_sum_smul_of_g2ShortPair (R := R)
     (fun n => (integralDividedPower x M n (hMx n)).baseChange R)
     (fun n => (integralDividedPower y M n (hMy n)).baseChange R)

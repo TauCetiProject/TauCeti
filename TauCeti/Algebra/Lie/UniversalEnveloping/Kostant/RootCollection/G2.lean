@@ -230,7 +230,7 @@ theorem dividedPower_root_mul_dividedPower_root_of_g2_short_pair
             dividedPower p.2.2 (e ε) *
             dividedPower (m - p.1 - 2 * p.2.1 - p.2.2) (e α)) := by
   obtain ⟨h₂, h₃, h₄⟩ := natAbs_of_g2_short_pair c.natAbs_structConst hγ hδ hε
-  obtain ⟨h₅, h₆, _, h₉, h₈, h₁₀, h₁₁⟩ := commute_ι_root_of_g2_short_pair c hγ hδ hε
+  obtain ⟨h₅, h₆, _, h₉, _, _, _⟩ := commute_ι_root_of_g2_short_pair c hγ hδ hε
   -- Rescale the correction root vectors by the actual signs.
   let a := (c.structConst α β).sign
   let b := (c.structConst α γ).sign
@@ -244,9 +244,7 @@ theorem dividedPower_root_mul_dividedPower_root_of_g2_short_pair
   rw [dividedPower_mul_dividedPower_of_g2_short_pair
     (ι_root_mul_ι_root_of_natAbs_eq c hγ h₂) hxz hzy
     (h₅.smul_right (a * b)) (h₆.smul_right (a * d)) (h₉.smul_right (a * d))
-    ((h₈.smul_left a).smul_right (a * b))
-    ((h₁₀.smul_left a).smul_right (a * d))
-    ((h₁₁.smul_left (a * b)).smul_right (a * d)) m n]
+    m n]
   apply sum_congr rfl
   intro p _
   simp only [dividedPower_zsmul, mul_smul_comm, smul_mul_assoc,

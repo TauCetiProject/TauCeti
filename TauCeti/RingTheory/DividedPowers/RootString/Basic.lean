@@ -287,9 +287,10 @@ theorem dividedPower_mul_dividedPower_of_commutator_eq_two_nsmul (hxy : x * y = 
         dividedPower (n - p.1 - p.2) y * dividedPower p.1 z * dividedPower p.2 w *
           dividedPower (m - p.1 - 2 * p.2) x := by
   classical
-  have hzw := hxw.of_commutator_eq_of_commutator_eq_smul
-    (R := ℚ) (c := 2) hxy (by simpa only [← Nat.cast_smul_eq_nsmul ℚ, Nat.cast_ofNat] using hxz)
-    hyz (isUnit_iff_ne_zero.mpr (by norm_num))
+  let : Ring A := Algebra.semiringToRing ℚ
+  let : HasUniqueDiv A := HasUniqueDiv.of_module_rat A
+  have hzw := hxw.of_commutator_eq_of_commutator_eq_smul hxy hxz hyz
+    (nsmul_right_injective (by decide))
   set S : Finset (ℕ × ℕ) := chainLeTwoIndex m n with hS
   have hmemS : ∀ p : ℕ × ℕ, p ∈ S ↔ p.1 + p.2 ≤ n ∧ p.1 + 2 * p.2 ≤ m := by
     intro p

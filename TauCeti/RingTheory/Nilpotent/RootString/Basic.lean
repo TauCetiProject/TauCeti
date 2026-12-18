@@ -245,9 +245,9 @@ theorem baseChangeExp_mul_baseChangeExp_of_commutator_eq_two_nsmul
       baseChangeExp y M hMy u * baseChangeExp z M hMz (t * u) *
         baseChangeExp w M hMw (t ^ 2 * u) * baseChangeExp x M hMx t := by
   classical
-  have hzw := hxw.of_commutator_eq_of_commutator_eq_smul
-    (R := ℚ) (c := 2) hxy (by simpa only [← Nat.cast_smul_eq_nsmul ℚ, Nat.cast_ofNat] using hxz)
-    hyz (isUnit_iff_ne_zero.mpr (by norm_num))
+  let : HasUniqueDiv A := HasUniqueDiv.of_module_rat A
+  have hzw := hxw.of_commutator_eq_of_commutator_eq_smul hxy hxz hyz
+    (nsmul_right_injective (by decide))
   obtain ⟨kx, hkx⟩ := hx
   obtain ⟨ky, hky⟩ := hy
   obtain ⟨kz, hkz⟩ := hz
@@ -328,9 +328,9 @@ theorem commutatorElement_baseChangeExpHom_of_commutator_eq_two_nsmul
           (Multiplicative.ofAdd (Multiplicative.toAdd t * Multiplicative.toAdd u)) *
         baseChangeExpHom w M hMw hw
           (Multiplicative.ofAdd (Multiplicative.toAdd t ^ 2 * Multiplicative.toAdd u)) := by
-  have hyw : Commute y w := hyz.of_commutator_eq_of_commutator_eq_smul_left (R := ℚ) (c := 2)
-    hxy (by simpa only [← Nat.cast_smul_eq_nsmul ℚ, Nat.cast_ofNat] using hxz)
-    (isUnit_iff_ne_zero.mpr (by norm_num))
+  let : HasUniqueDiv A := HasUniqueDiv.of_module_rat A
+  have hyw := hyz.of_commutator_eq_of_commutator_eq_smul_left hxy hxz
+    (nsmul_right_injective (by decide))
   have hconj : baseChangeExpHom x M hMx hx t * baseChangeExpHom y M hMy hy u *
         (baseChangeExpHom x M hMx hx t)⁻¹ =
       baseChangeExpHom y M hMy hy u *
@@ -376,10 +376,9 @@ theorem commutatorElement_baseChangeExpHom_of_commutator_eq_two_nsmul_rev
   have hxz' : Commute x ((-1 : ℤ) • z) := hxz.smul_right (-1 : ℤ)
   have hMz' : ∀ n, ∀ v ∈ M, Associative.dividedPower n ((-1 : ℤ) • z) • v ∈ M :=
     fun n => Associative.dividedPower_zsmul_smul_mem (-1 : ℤ) z M (hMz n)
-  have hzw : Commute ((-1 : ℤ) • z) w :=
-    hyw.of_commutator_eq_of_commutator_eq_smul (R := ℚ) (c := 2) hyx
-      (by simpa only [← Nat.cast_smul_eq_nsmul ℚ, Nat.cast_ofNat] using hyz') hxz'
-      (isUnit_iff_ne_zero.mpr (by norm_num))
+  let : HasUniqueDiv A := HasUniqueDiv.of_module_rat A
+  have hzw := hyw.of_commutator_eq_of_commutator_eq_smul hyx hyz' hxz'
+    (nsmul_right_injective (by decide))
   rw [← commutatorElement_inv,
     commutatorElement_baseChangeExpHom_of_commutator_eq_two_nsmul M hyx hyz' hyw hxz'
       hy hx (hz.smul (-1 : ℤ)) hw hMy hMx hMz' hMw u t,
