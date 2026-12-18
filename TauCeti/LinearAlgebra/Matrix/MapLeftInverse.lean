@@ -26,8 +26,6 @@ invertible. Columns are written `Matrix.replicateCol Unit`.
   when `ψ(U)` has a left inverse.
 * `RingHom.conjTranspose_mul_mul_ne_zero_of_transpose`: `(X d)* U C ≠ 0` for `d ≠ 0` and `C`
   invertible when `ψ(U)ᵀ` has a left inverse.
-* `RingHom.exists_mul_eq_one_of_map`: left inverses lift along surjective local homomorphisms of
-  commutative rings.
 
 ## Attribution
 
@@ -91,27 +89,6 @@ theorem conjTranspose_mul_mul_ne_zero (ψ : A →+* R) (D : GL n' A) (X : GL n A
   exact ψ.comp_mulVec_algebraMap_ne_zero X hc ((replicateCol_eq_zero _).mp h₂)
 
 end Semiring
-
-omit [Fintype n] in
-/-- **Lifting left inverses along a local homomorphism.** Let `f : R₁ → R₂` be a surjective
-local ring homomorphism of commutative rings, for instance the residue map of a local ring. If
-`f(Y)` has a left inverse, then so does `Y`. -/
-theorem exists_mul_eq_one_of_map [_root_.Finite n] {R₁ R₂ : Type*} [CommRing R₁] [CommRing R₂]
-    {m : Type*} [Fintype m] (f : R₁ →+* R₂) [IsLocalHom f] (hf : Function.Surjective f)
-    {Y : Matrix m n R₁} (hY : ∃ L : Matrix n m R₂, L * Y.map f = 1) :
-    ∃ L : Matrix n m R₁, L * Y = 1 := by
-  -- For a lift `L` of the left inverse, `f(det (L Y)) = det 1 = 1`, so `L Y` is invertible.
-  have := Fintype.ofFinite n
-  obtain ⟨L, hL⟩ := hY
-  set L' := L.map (Function.surjInv hf)
-  have hL' : L'.map f = L := by
-    ext i j
-    exact Function.surjInv_eq hf _
-  have h_det : IsUnit (L' * Y).det := by
-    refine isUnit_of_map_unit f _ ?_
-    rw [RingHom.map_det, RingHom.mapMatrix_apply, Matrix.map_mul, hL', hL, det_one]
-    exact isUnit_one
-  exact ⟨(L' * Y)⁻¹ * L', by rw [Matrix.mul_assoc, nonsing_inv_mul _ h_det]⟩
 
 variable [CommSemiring A] [StarRing A] [Algebra K A]
 

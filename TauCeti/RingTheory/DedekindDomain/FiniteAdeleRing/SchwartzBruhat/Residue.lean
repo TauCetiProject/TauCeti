@@ -8,7 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Finprod
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.CompletedIdeal
 public import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.SchwartzBruhat.Basic
-import TauCeti.LinearAlgebra.Matrix.MapLeftInverse
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.UnimodularFrame.Reduction
 import TauCeti.RingTheory.DedekindDomain.AdicValuation.Completion
 import TauCeti.RingTheory.DedekindDomain.FiniteAdeleRing.ModEq
 
@@ -90,7 +90,7 @@ PBC). The source reduces through a fixed map `Ô → 𝒪_E / 𝔪`; here the re
 (https://github.com/leanprover-community/riemann-hypothesis, commit `bc0e48a9c6`, Apache 2.0; it
 descends from https://github.com/lsernau/grh-lean), where they are lifted through primitive
 matrices over `𝒪_w`; here they are lifted along the residue map of `𝒪_w`
-(`RingHom.exists_mul_eq_one_of_map`).
+(`RingHom.map_mem_unimodularFrames_iff`).
 -/
 
 public noncomputable section
@@ -280,8 +280,8 @@ theorem exists_mul_map_proj_eq_one_of_integralBoxResidueLift_ne_zero
     simp only [Y, ρ, map_apply, of_apply, Function.curry_apply, integralBoxResidue_apply,
       Ideal.Quotient.lift_mk, RingHom.comp_apply]
   obtain ⟨L, hL⟩ := hΨ _ hy
-  obtain ⟨L', hL'⟩ := RingHom.exists_mul_eq_one_of_map (IsLocalRing.residue _)
-    IsLocalRing.residue_surjective ⟨L.map ρ, by
+  obtain ⟨L', hL'⟩ := (RingHom.map_mem_unimodularFrames_iff (IsLocalRing.residue _)
+    IsLocalRing.residue_surjective).1 ⟨L.map ρ, by
       rw [hY, ← Matrix.map_mul, hL, Matrix.map_one _ (map_zero ρ) (map_one ρ)]⟩
   -- `Y` is the matrix of the components at `w`, as `w ∈ S`.
   have hYw : Y.map (w.adicCompletionIntegers K).subtype =
