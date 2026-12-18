@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.RLabeling
+public import TauCeti.Combinatorics.Enumerative.IncidenceAlgebra.RLabelingBasic
 
 /-!
 # The Möbius function as an alternating sum over chains
@@ -210,19 +211,22 @@ theorem grade_pos_of_ne_bot [GradeMinOrder ℕ P] {x : P} (hx : x ≠ ⊥) : 0 <
   have h : (⊥ : P) < x := bot_le.lt_of_ne (Ne.symm hx)
   simpa using grade_strictMono (𝕆 := ℕ) h
 
-theorem grade_lt_grade_top_of_ne_top [GradeMinOrder ℕ P] {x : P} (hx : x ≠ ⊤) : grade ℕ x < grade ℕ (⊤ : P) :=
+theorem grade_lt_grade_top_of_ne_top [GradeMinOrder ℕ P] {x : P} (hx : x ≠ ⊤) :
+    grade ℕ x < grade ℕ (⊤ : P) :=
   grade_strictMono (𝕆 := ℕ) (lt_top_iff_ne_top.2 hx)
 
 theorem ne_bot_of_grade_pos [GradeMinOrder ℕ P] {x : P} (hx : 0 < grade ℕ x) : x ≠ ⊥ := by
   rintro rfl
   simp at hx
 
-theorem ne_top_of_grade_lt [GradeMinOrder ℕ P] {x : P} (hx : grade ℕ x < grade ℕ (⊤ : P)) : x ≠ ⊤ := by
+theorem ne_top_of_grade_lt [GradeMinOrder ℕ P] {x : P}
+    (hx : grade ℕ x < grade ℕ (⊤ : P)) : x ≠ ⊤ := by
   rintro rfl
   exact lt_irrefl _ hx
 
 omit [BoundedOrder P] in
-theorem injOn_grade_of_isChain [GradeMinOrder ℕ P] {C : Finset P} (hC : IsChain (· ≤ ·) (C : Set P)) :
+theorem injOn_grade_of_isChain [GradeMinOrder ℕ P] {C : Finset P}
+    (hC : IsChain (· ≤ ·) (C : Set P)) :
     Set.InjOn (grade ℕ) (C : Set P) := by
   intro x hx y hy h
   rcases eq_or_ne x y with rfl | hne
@@ -402,10 +406,12 @@ theorem neg_one_pow_mul_mu_eq_flagH_Ioo [Finite P] :
     constructor
     · refine ⟨fun A B => ?_⟩
       have hA : A.val = ∅ := by
-        rw [← card_eq_zero, ← card_image_of_injOn (injOn_grade_of_isChain A.property.1), A.property.2]
+        rw [← card_eq_zero,
+          ← card_image_of_injOn (injOn_grade_of_isChain A.property.1), A.property.2]
         simp
       have hB : B.val = ∅ := by
-        rw [← card_eq_zero, ← card_image_of_injOn (injOn_grade_of_isChain B.property.1), B.property.2]
+        rw [← card_eq_zero,
+          ← card_image_of_injOn (injOn_grade_of_isChain B.property.1), B.property.2]
         simp
       exact Subtype.ext (hA.trans hB.symm)
     · exact ⟨⟨∅, by simp, by simp⟩⟩
@@ -433,8 +439,11 @@ theorem neg_one_pow_mul_mu_eq_flagH_Ioo [Finite P] :
       have h1 : (-1 : ℤ) ^ T.card * (-1) ^ T.card = 1 := by
         rw [← pow_add, ← two_mul, pow_mul]
         norm_num
-      calc (-1 : ℤ) ^ (m - T.card) = (-1) ^ (m - T.card) * ((-1) ^ T.card * (-1) ^ T.card) := by rw [h1, mul_one]
-        _ = (-1) ^ m * (-1) ^ T.card := by rw [← mul_assoc, ← pow_add, Nat.sub_add_cancel (by rw [hm, Nat.add_sub_cancel] at hle; exact hle)]
+      calc (-1 : ℤ) ^ (m - T.card) =
+            (-1) ^ (m - T.card) * ((-1) ^ T.card * (-1) ^ T.card) := by rw [h1, mul_one]
+        _ = (-1) ^ m * (-1) ^ T.card := by
+          rw [← mul_assoc, ← pow_add, Nat.sub_add_cancel (by
+            rw [hm, Nat.add_sub_cancel] at hle; exact hle)]
         _ = (-1) ^ (m + 1) * -(-1) ^ T.card := by rw [pow_succ]; ring
     rw [hsign]
     ring
