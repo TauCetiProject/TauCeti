@@ -112,6 +112,8 @@ noncomputable def conjugationComoduleAlgebra : ComoduleAlgebra R (MonoidAlgebra 
   twoSidedTranslationComoduleAlgebra (inverseActingMap π) (inverseActingMap π)
 
 /-- The coaction of the conjugation comodule algebra is the conjugation action. -/
+-- Priority `high`: `conjugationComoduleAlgebra` unfolds to the two-sided translation instance, so
+-- `BialgHom.twoSidedTranslationComoduleAlgebra_coact_apply` also matches; this lemma goes first.
 @[simp high]
 theorem conjugationComoduleAlgebra_coact_apply (a : H) :
     letI := conjugationComoduleAlgebra π

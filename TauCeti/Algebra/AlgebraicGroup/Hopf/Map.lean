@@ -230,6 +230,8 @@ variable [CommSemiring H₁] [_root_.HopfAlgebra R H₁] [Coalgebra.IsCocomm R H
 variable [CommSemiring A] [Algebra R A]
 
 /-- Pre-composition with the antipode bialgebra morphism inverts a convolution point. -/
+-- Priority `high`: otherwise the general `@[simp]` lemma `BialgHom.mapDomain_apply` rewrites the
+-- left-hand side first, and the `simpNF` linter rejects this lemma.
 @[simp high]
 lemma _root_.BialgHom.mapDomain_antipodeBialgHom_apply (f : WithConv (H₁ →ₐ[R] A)) :
     mapDomain (TauCeti.HopfAlgebra.antipodeBialgHom (R := R) (A := H₁)) f = f⁻¹ := by

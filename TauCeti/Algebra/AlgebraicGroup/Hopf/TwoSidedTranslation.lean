@@ -141,6 +141,15 @@ private theorem twoSidedTranslation_tensor :
   simpa only [LinearMap.comp_apply, TensorProduct.map_tmul, LinearMap.rTensor_tmul, d] using
     LinearMap.congr_fun h (Comodule.leftRegularCoact R P p ⊗ₜ[R] q)
 
+/-- The linear map of a convolution product of algebra maps is the multiplication after the
+tensor product of the two maps after the comultiplication. -/
+private theorem toLinearMap_ofConv_mul {A : Type x} [CommSemiring A] [Algebra R A]
+    (f g : WithConv (P →ₐ[R] A)) :
+    (f * g).ofConv.toLinearMap =
+      LinearMap.mul' R A ∘ₗ
+        TensorProduct.map f.ofConv.toLinearMap g.ofConv.toLinearMap ∘ₗ Coalgebra.comul :=
+  (rfl)
+
 /-- The translation coaction is the corestriction of the biregular coaction. -/
 theorem toLinearMap_twoSidedTranslationCoactAlgHom :
     letI := Comodule.biregular R P
@@ -149,32 +158,18 @@ theorem toLinearMap_twoSidedTranslationCoactAlgHom :
         ((Bialgebra.mulBialgHom R B).comp
           (Bialgebra.TensorProduct.map φ₁ φ₂)).toCoalgHom := by
   let := Comodule.biregular R P
-  apply toConv_injective
-  rw [← ofConv_toConv (twoSidedTranslationCoactAlgHom φ₁ φ₂),
-    toConv_twoSidedTranslationCoactAlgHom, AlgHom.toLinearMap_convMul,
-    LinearMap.convMul_def, ofConv_toConv, ofConv_toConv,
-    Comodule.corestrictCoact, Comodule.biregular_coact, Comodule.biregularCoact_def]
-  simpa only [LinearMap.comp_assoc] using
-    congrArg (fun k : P ⊗[R] P →ₗ[R] P ⊗[R] B ↦
-      toConv (k ∘ₗ (Coalgebra.comul : P →ₗ[R] P ⊗[R] P)))
-      (twoSidedTranslation_tensor φ₁ φ₂)
-
-/-- The translation algebra map is the coaction of the biregular comodule, corestricted along
-`p ⊗ q ↦ φ₁ p * φ₂ q`. -/
-private theorem toLinearMap_twoSidedTranslationCoactAlgHom_eq_coact :
-    letI := Comodule.biregular R P
-    (twoSidedTranslationCoactAlgHom φ₁ φ₂).toLinearMap =
-      (Comodule.Corestrict (M := P) ((Bialgebra.mulBialgHom R B).comp
-        (Bialgebra.TensorProduct.map φ₁ φ₂)).toCoalgHom).coact :=
-  letI := Comodule.biregular R P
-  (toLinearMap_twoSidedTranslationCoactAlgHom φ₁ φ₂).trans
-    (Comodule.corestrict_coact (M := P) _).symm
+  rw [twoSidedTranslationCoactAlgHom, toLinearMap_ofConv_mul, Comodule.corestrictCoact,
+    Comodule.biregular_coact, Comodule.biregularCoact_def, ← LinearMap.comp_assoc,
+    twoSidedTranslation_tensor]
+  simp only [LinearMap.comp_assoc]
 
 /-- Two-sided translation as a comodule algebra, using the corestricted biregular comodule. -/
 @[implicit_reducible]
 noncomputable def twoSidedTranslationComoduleAlgebra : ComoduleAlgebra R B P :=
+  letI := Comodule.biregular R P
   (IsRightComoduleAlgebra.of_toLinearMap_eq_coact
-    (toLinearMap_twoSidedTranslationCoactAlgHom_eq_coact φ₁ φ₂)).toComoduleAlgebra
+    ((toLinearMap_twoSidedTranslationCoactAlgHom φ₁ φ₂).trans
+      (Comodule.corestrict_coact (M := P) _).symm)).toComoduleAlgebra
 
 /-- The comodule algebra coaction evaluates by the translation algebra map. -/
 @[simp]
@@ -182,7 +177,7 @@ theorem twoSidedTranslationComoduleAlgebra_coact_apply (a : P) :
     letI := twoSidedTranslationComoduleAlgebra φ₁ φ₂
     Comodule.coact (R := R) (C := B) a = twoSidedTranslationCoactAlgHom φ₁ φ₂ a := by
   rw [twoSidedTranslationComoduleAlgebra, IsRightComoduleAlgebra.toComoduleAlgebra_toComodule]
-  exact LinearMap.congr_fun (toLinearMap_twoSidedTranslationCoactAlgHom_eq_coact φ₁ φ₂).symm a
+  exact LinearMap.congr_fun (toLinearMap_twoSidedTranslationCoactAlgHom φ₁ φ₂).symm a
 
 /-- The algebra morphism of the translation comodule algebra is the translation coaction. -/
 @[simp]

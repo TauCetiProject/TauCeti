@@ -111,6 +111,8 @@ noncomputable def conjugationComoduleAlgebra : ComoduleAlgebra R H H :=
   BialgHom.twoSidedTranslationComoduleAlgebra (BialgHom.id R H) (BialgHom.id R H)
 
 /-- The coaction of the conjugation comodule algebra is the conjugation coaction. -/
+-- Priority `high`: `conjugationComoduleAlgebra` unfolds to the two-sided translation instance, so
+-- `BialgHom.twoSidedTranslationComoduleAlgebra_coact_apply` also matches; this lemma goes first.
 @[simp high]
 theorem conjugationComoduleAlgebra_coact_apply (a : H) :
     letI := conjugationComoduleAlgebra (R := R) (H := H)
@@ -121,6 +123,8 @@ theorem conjugationComoduleAlgebra_coact_apply (a : H) :
 
 /-- The coaction algebra morphism of the conjugation comodule algebra is the conjugation
 coaction. -/
+-- Priority `high`: it goes before `BialgHom.twoSidedTranslationComoduleAlgebra_coactAlgHom`, which
+-- also matches because `conjugationComoduleAlgebra` unfolds to the two-sided translation instance.
 @[simp high]
 theorem conjugationComoduleAlgebra_coactAlgHom :
     letI := conjugationComoduleAlgebra (R := R) (H := H)
