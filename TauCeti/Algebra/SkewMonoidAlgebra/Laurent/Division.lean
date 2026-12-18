@@ -115,7 +115,7 @@ public theorem exists_eq_mul_add_of_monic_of_isUnit_coeff_zero {P : D} {n : ℕ}
   set b := sInf (toAdd '' (f.support : Set (Multiplicative ℤ)))
   set m : ℕ := (-b).toNat
   have hfm (i : ℤ) (hi : i < -(m : ℤ)) : f.coeff (ofAdd i) = 0 :=
-    coeff_eq_zero_of_lt_csInf_or_csSup_lt (.inl (show i < b by omega))
+    coeff_eq_zero_of_lt_csInf_or_csSup_lt (.inl (by omega))
   obtain ⟨q₁, r₁, h₁, hr₁⟩ := exists_eq_mul_add_nonneg_of_isUnit_coeff_zero
     (fun i hi ↦ hP i (.inl hi)) hP₀ m f hfm
   obtain ⟨q₂, r₂, h₂, hr₂⟩ := exists_eq_mul_add_of_monic hmonic hP (b := 0) hr₁
