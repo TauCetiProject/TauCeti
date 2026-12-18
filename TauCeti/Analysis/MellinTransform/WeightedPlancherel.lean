@@ -33,6 +33,8 @@ space.
 * `TauCeti.mellinL2Measure`: the measure `x ^ (2c - 1) dx` on `(0, ∞)`. It is Lebesgue measure on
   `(0, ∞)` for `c = 1/2`, has the same null sets for every `c`, and
   `∫ g ∂(mellinL2Measure c) = ∫₀^∞ x ^ (2c - 1) g(x) dx`.
+* `TauCeti.eLpNorm_mellinL2Measure`: the `L²` norm of `f` in `X²_c` is the `L²(0, ∞)` norm of
+  `x ^ (c - 1/2) f(x)`.
 * `TauCeti.memLp_mellinL2Measure_iff`: `f ∈ X²_c` if and only if `x ^ (c - 1/2) f(x)` is in
   `L²(0, ∞)`.
 * `MellinConvergent.integral_norm_sq_mul_rpow_eq`: square integrability of the transform on the line
@@ -101,36 +103,42 @@ theorem integral_mellinL2Measure {E : Type*} [NormedAddCommGroup E] [NormedSpace
   refine MeasureTheory.integral_withDensity_ofReal (by fun_prop) ?_ g
   filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx using Real.rpow_nonneg hx.le _
 
+/-- The `L²` norm for `x ^ (2c - 1) dx` of `f` is the `L²` norm on `(0, ∞)` of
+`x ^ (c - 1/2) f(x)`. -/
+theorem eLpNorm_mellinL2Measure {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] (c : ℝ)
+    (f : ℝ → E) :
+    eLpNorm f 2 (mellinL2Measure c) =
+      eLpNorm (fun x => x ^ (c - 1 / 2) • f x) 2 (volume.restrict (Ioi 0)) := by
+  by_cases hf : AEStronglyMeasurable f (volume.restrict (Ioi 0))
+  · have hm : Measurable fun x : ℝ => x ^ (2 * c - 1) := by fun_prop
+    have hsqrt : (fun x => √(x ^ (2 * c - 1)) • f x) =ᵐ[volume.restrict (Ioi 0)]
+        fun x => x ^ (c - 1 / 2) • f x := by
+      filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
+      rw [Real.sqrt_eq_rpow, ← Real.rpow_mul (mem_Ioi.1 hx).le]
+      ring_nf
+    rw [← eLpNorm_congr_ae hsqrt, eLpNorm_sqrt_smul_eq_eLpNorm_withDensity _ _ hm.aemeasurable hf,
+      mellinL2Measure_def]
+  -- Otherwise both sides are `∞`: the two measures have the same null sets, and multiplication
+  -- by `x ^ (c - 1/2)` can be undone on `(0, ∞)`.
+  have h₁ : ¬ AEStronglyMeasurable f (mellinL2Measure c) := fun h ↦
+    hf (h.mono_ac (Measure.ae_le_iff_absolutelyContinuous.1 (ae_mellinL2Measure c).ge))
+  have h₂ : ¬ AEStronglyMeasurable (fun x => x ^ (c - 1 / 2) • f x)
+      (volume.restrict (Ioi 0)) := fun hg ↦ by
+    have hinv : AEStronglyMeasurable (fun x : ℝ => x ^ (-(c - 1 / 2)))
+        (volume.restrict (Ioi 0)) := by fun_prop
+    refine hf ((hinv.smul hg).congr ?_)
+    filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
+    simp only [Pi.smul_apply', smul_smul, ← Real.rpow_add (mem_Ioi.1 hx), neg_add_cancel,
+      Real.rpow_zero, one_smul]
+  rw [eLpNorm_of_not_aestronglyMeasurable h₁, eLpNorm_of_not_aestronglyMeasurable h₂]
+
 /-- A function is square integrable for `x ^ (2c - 1) dx` if and only if `x ^ (c - 1/2) f(x)` is
 square integrable on `(0, ∞)`. -/
 theorem memLp_mellinL2Measure_iff {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] {c : ℝ}
     {f : ℝ → E} :
     MemLp f 2 (mellinL2Measure c) ↔
       MemLp (fun x => x ^ (c - 1 / 2) • f x) 2 (volume.restrict (Ioi 0)) := by
-  have hm : Measurable fun x : ℝ => x ^ (2 * c - 1) := by fun_prop
-  have hsqrt : (fun x => √(x ^ (2 * c - 1)) • f x) =ᵐ[volume.restrict (Ioi 0)]
-      fun x => x ^ (c - 1 / 2) • f x := by
-    filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
-    rw [Real.sqrt_eq_rpow, ← Real.rpow_mul (mem_Ioi.1 hx).le]
-    ring_nf
-  have key (hf : AEStronglyMeasurable f (volume.restrict (Ioi 0))) :
-      eLpNorm f 2 (mellinL2Measure c) =
-        eLpNorm (fun x => x ^ (c - 1 / 2) • f x) 2 (volume.restrict (Ioi 0)) := by
-    rw [← eLpNorm_congr_ae hsqrt, eLpNorm_sqrt_smul_eq_eLpNorm_withDensity _ _ hm.aemeasurable hf,
-      mellinL2Measure_def]
-  simp only [memLp_iff_eLpNorm_of_ne_zero two_ne_zero]
-  constructor
-  · intro h
-    have hf := ((memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 h).aestronglyMeasurable
-    rwa [← key (hf.mono_ac (Measure.ae_le_iff_absolutelyContinuous.1 (ae_mellinL2Measure c).ge))]
-  · intro h
-    have hg := ((memLp_iff_eLpNorm_of_ne_zero two_ne_zero).2 h).aestronglyMeasurable
-    have hinv : AEStronglyMeasurable (fun x : ℝ => x ^ (-(c - 1 / 2)))
-        (volume.restrict (Ioi 0)) := by fun_prop
-    rwa [key ((hinv.smul hg).congr ?_)]
-    filter_upwards [ae_restrict_mem measurableSet_Ioi] with x hx
-    simp only [Pi.smul_apply', smul_smul, ← Real.rpow_add (mem_Ioi.1 hx), neg_add_cancel,
-      Real.rpow_zero, one_smul]
+  simp only [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, eLpNorm_mellinL2Measure]
 
 end TauCeti
 
