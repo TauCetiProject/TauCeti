@@ -29,11 +29,7 @@ namespace TauCeti
 /-- Suppose each fixed-parameter map `x ↦ v t x`, for `t ∈ I`, is continuous on `S`, and
 `t ↦ v t x` is uniformly antilipschitz on `I` for every `x ∈ S`. A selected right inverse
 `T` taking values in `I` on a covered set `D ⊆ X × Y`, whose first projection lies in `S`,
-is continuous on `D`. Taking `D = S ×ˢ H` gives continuity on a common product of values.
-
-The proof uses the uniform antilipschitz estimate also used in
-`TauCeti.tendsto_symm_of_approximatesLinearOn`, without requiring linear approximation or
-partial homeomorphisms. -/
+is continuous on `D`. Taking `D = S ×ˢ H` gives continuity on a common product of values. -/
 theorem continuousOn_rightInvOn_family_of_antilipschitzWith
     {X A Y : Type*} [TopologicalSpace X] [PseudoEMetricSpace A] [PseudoEMetricSpace Y]
     {S : Set X} {I : Set A} {D : Set (X × Y)} {v : A → X → Y} {T : X × Y → A} {K : ℝ≥0}
