@@ -158,8 +158,8 @@ theorem IsAffineOpen.topologicalKrullDim_le_zero_of_subset {K : Type u} [Field K
   let Y := I.subscheme
   let ι : Y ⟶ X := I.subschemeι
   have hrange : Set.range ι = Z := by
-    rw [Scheme.IdealSheafData.range_subschemeι, Scheme.IdealSheafData.coe_support_vanishingIdeal]
-    rfl
+    rw [Scheme.IdealSheafData.range_subschemeι, Scheme.IdealSheafData.coe_support_vanishingIdeal,
+      TopologicalSpace.Closeds.coe_mk]
   have htop : ι ⁻¹ᵁ U = ⊤ := by
     ext y
     simpa using hZU (hrange ▸ ⟨y, rfl⟩ : ι y ∈ Z)
