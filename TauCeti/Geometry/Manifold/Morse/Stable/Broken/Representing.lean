@@ -14,6 +14,7 @@ import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.ChainSystem.Coef
 import TauCeti.AlgebraicTopology.Singular.Cubical.MonoidAlgebra.Relative.TotallyDisconnected
 import TauCeti.Data.Set.Prod
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Collar
+import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Face.Basic
 
 /-!
 # Representing chain systems of the Morse trajectory spaces in index difference at most two
@@ -183,11 +184,15 @@ private theorem compl_range_subtypeVal_compl_morseBrokenTrajectorySpaceBoundary
       hX.morseBrokenTrajectorySpaceBoundary c x y := by
   rw [Subtype.range_coe, compl_compl]
 
-/-- In index difference at most two, the faces of pairs of unbroken trajectories cover the
-boundary. -/
+variable (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
+include hdense
+
+/-- The faces of pairs of unbroken trajectories are dense in the boundary, written as the
+complement of the unbroken trajectories, in every index difference: this is
+`TauCeti.IsAdaptedPseudoGradient.IsMorseSmale.dense_morseBrokenTrajectorySpaceFaceInterior`, in the
+form of the existence theorems for representing chain systems. -/
 private theorem dense_setOf_mem_range_morseBrokenTrajectorySpaceComp
-    {x y : criticalPoints 𝓘(ℝ, E) f}
-    (hxy : manifoldMorseIndex 𝓘(ℝ, E) f x ≤ manifoldMorseIndex 𝓘(ℝ, E) f y + 2) :
+    (x y : criticalPoints 𝓘(ℝ, E) f) :
     Dense {a : ↥(range (Subtype.val : ↥(hX.morseBrokenTrajectorySpaceBoundary c x y)ᶜ →
         TopCat.of (hX.morseBrokenTrajectorySpace c x y)))ᶜ | ∃ z : criticalPoints 𝓘(ℝ, E) f,
       (manifoldMorseIndex 𝓘(ℝ, E) f y : ℤ) < manifoldMorseIndex 𝓘(ℝ, E) f z ∧
@@ -196,16 +201,18 @@ private theorem dense_setOf_mem_range_morseBrokenTrajectorySpaceComp
         ↥(hX.morseBrokenTrajectorySpaceBoundary c x z)ᶜ ×
           ↥(hX.morseBrokenTrajectorySpaceBoundary c z y)ᶜ ↦
         hX.morseBrokenTrajectorySpaceComp hc x z y (r.1, r.2)} := by
-  convert dense_univ with a
-  obtain ⟨a, ha⟩ := a
-  rw [compl_range_subtypeVal_compl_morseBrokenTrajectorySpaceBoundary] at ha
-  refine iff_of_true ?_ trivial
-  obtain ⟨z, a₁, b₁, hxz, hzy, ha₁, hb₁, hab⟩ :=
-    h.exists_morseBrokenTrajectorySpaceComp_eq_of_le_add_two hc hf hxy ha
-  exact ⟨z, by omega, by omega, ⟨(⟨a₁, ha₁⟩, ⟨b₁, hb₁⟩), hab⟩⟩
-
-variable (hdense : ∀ x y : criticalPoints 𝓘(ℝ, E) f, Ioo (f y) (f x) ⊆ closure (range c))
-include hdense
+  have hb := compl_range_subtypeVal_compl_morseBrokenTrajectorySpaceBoundary (hX := hX) (c := c) x y
+  let e := Homeomorph.setCongr hb
+  refine ((h.dense_morseBrokenTrajectorySpaceFaceInterior hc hf hdense x y).preimage
+    e.isOpenMap).mono fun a ha ↦ ?_
+  obtain ⟨z, a₁, b₁, ha₁, hb₁, hab⟩ := (hX.mem_morseBrokenTrajectorySpaceFaceInterior hc).1 ha
+  -- The break `z` lies strictly between the ends in Morse index.
+  have hxz := h.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf a₁.property
+  have hzy := h.manifoldMorseIndex_lt_of_mem_morseBrokenTrajectorySpace hf b₁.property
+  -- `e` does not change the underlying trajectory.
+  have he : ((e a : hX.morseBrokenTrajectorySpace c x y) : _) = a :=
+    congrArg Subtype.val (Set.equivOfEq_apply hb a)
+  exact ⟨z, by exact_mod_cast hzy, by exact_mod_cast hxz, (⟨a₁, ha₁⟩, ⟨b₁, hb₁⟩), hab.trans he⟩
 
 /-- In index differences at most two the boundary, written as the complement of the unbroken
 trajectories, is discrete, hence a manifold of dimension `0`. -/
@@ -412,7 +419,7 @@ private theorem exists_isRepresenting_compl_range [Fintype (criticalPoints 𝓘(
       hX.morseBrokenTrajectorySpaceComp_mem_morseBrokenTrajectorySpaceBoundary hc hdense x z y p)
     (fun x z y _ _ ↦
       h.isOpenEmbedding_codRestrict_morseBrokenTrajectorySpaceComp hf hc hdense x z y _)
-    (fun x y _ ↦ h.dense_setOf_mem_range_morseBrokenTrajectorySpaceComp hf hc (hind x y))
+    (fun x y _ ↦ h.dense_setOf_mem_range_morseBrokenTrajectorySpaceComp hf hc hdense x y)
     (fun x z z' y _ _ hz ↦ by
       rw [Set.range_restrict_prod]
       exact hX.disjoint_range_morseBrokenTrajectorySpaceComp_image hc hdense hz)
@@ -862,7 +869,7 @@ private theorem exists_isRepresenting_of_morseOrientation_compl_range
     (fun x z y _ _ p ↦ hιA x z y p)
     (fun x z y _ _ ↦
       h.isOpenEmbedding_codRestrict_morseBrokenTrajectorySpaceComp hf hc hdense x z y _)
-    (fun x y _ ↦ h.dense_setOf_mem_range_morseBrokenTrajectorySpaceComp hf hc (hind x y))
+    (fun x y _ ↦ h.dense_setOf_mem_range_morseBrokenTrajectorySpaceComp hf hc hdense x y)
     (fun x z z' y _ _ hz ↦ by
       rw [Set.range_restrict_prod]
       exact hX.disjoint_range_morseBrokenTrajectorySpaceComp_image hc hdense hz)

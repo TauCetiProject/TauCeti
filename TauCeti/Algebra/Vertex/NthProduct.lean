@@ -113,6 +113,11 @@ theorem nthProduct_zero :
     nthProduct (R := R) (V := V) 0 = nonnegResidueProduct 0 :=
   nthProduct_natCast 0
 
+/-- The zero product's normalized coefficients are the zero-mode commutators. -/
+theorem ncoeff_nthProduct_zero (A B : VertexOperator R V) (n : ℤ) :
+    (nthProduct 0 A B)[[n]] = ⁅A[[0]], B[[n]]⁆ := by
+  simp [ncoeff_nonnegResidueProduct, Ring.lie_def]
+
 /-- At `1`, `nthProduct 1` is `nonnegResidueProduct 1`. -/
 theorem nthProduct_one :
     nthProduct (R := R) (V := V) 1 = nonnegResidueProduct 1 :=

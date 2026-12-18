@@ -28,7 +28,8 @@ entries are `C^n` has a `C^n` determinant. This is the `C^n` counterpart of Math
 adjugates (`AnalyticAt.matrix_adjugate`) and, where the determinant does not vanish, of inverses
 over a normed field (`AnalyticAt.matrix_inv_apply`). Filling in a symmetric matrix from its
 upper-triangular entries is analytic (`AnalyticAt.matrix_ofUpperEntries_apply`,
-`Matrix.analyticAt_ofUpperEntries`).
+`Matrix.analyticAt_ofUpperEntries`). Conversely, a matrix-valued map that is analytic for the
+elementwise norm has analytic entries (`AnalyticAt.matrix_apply`).
 
 Each entry of the adjugate is the determinant of a matrix whose entries are entries of the
 original matrix or constants, so the adjugate of such a map again has `C^n` entries
@@ -166,6 +167,14 @@ theorem Matrix.analyticAt_ofUpperEntries {F : Type*} [NormedAddCommGroup F] [Nor
     {p : ℕ} (u : TauCeti.upperTriangle p → F) :
     AnalyticAt 𝕜 (Matrix.ofUpperEntries (R := F) (p := p)) u :=
   AnalyticAt.pi fun i ↦ AnalyticAt.pi fun j ↦ analyticAt_id.matrix_ofUpperEntries_apply i j
+
+open scoped Matrix.Norms.Elementwise in
+/-- The entries of a matrix-valued map that is analytic at a point, for the elementwise (sup)
+norm on matrices (`Matrix.Norms.Elementwise`), are analytic there. -/
+theorem AnalyticAt.matrix_apply {F m o : Type*} [NormedAddCommGroup F] [NormedSpace 𝕜 F]
+    [Fintype m] [Fintype o] {M : E → Matrix m o F} {x : E} (hM : AnalyticAt 𝕜 M x) (i : m)
+    (j : o) : AnalyticAt 𝕜 (fun y ↦ M y i j) x :=
+  analyticAt_pi_iff.1 (analyticAt_pi_iff.1 hM i) j
 
 namespace TauCeti
 

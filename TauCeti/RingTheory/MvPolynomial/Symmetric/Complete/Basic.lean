@@ -12,6 +12,7 @@ public import TauCeti.RingTheory.MvPolynomial.Symmetric.Homogeneous
 import Mathlib.Data.Finset.Sym
 import TauCeti.Data.Sym.Basic
 import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+import TauCeti.RingTheory.PowerSeries.Geometric.Basic
 
 /-!
 # Evaluating the complete homogeneous symmetric polynomial
@@ -50,6 +51,8 @@ polynomial.
   the monomials of the weakly increasing words of length `d`.
 * `TauCeti.mk_hsymm_eq_prod_mk_pow`: the generating function of the `h_d`, and
   `TauCeti.mk_aeval_hsymm_eq_prod_mk_pow`, the same evaluated at an arbitrary family.
+* `TauCeti.mk_aeval_hsymm_mul_prod_one_sub_C_mul_X`: over a commutative ring, the generating
+  function of the values of the `h_d` at a family `ψ` is the inverse of `∏ᵢ (1 - ψᵢ t)`.
 * `TauCeti.aeval_hsymm_prod_eq_sum_finsuppAntidiag`: `hₙ(fᵢ gⱼ) = ∑_l ∏ᵢ fᵢ^{lᵢ} h_{lᵢ}(g)`.
 * `TauCeti.hsymmPart_mem_symmetricHomogeneousSubmodule`: a product `h_ν` of complete homogeneous
   symmetric polynomials is symmetric and homogeneous of degree `n` for a partition `ν` of `n`.
@@ -135,6 +138,15 @@ theorem mk_aeval_hsymm_eq_prod_mk_pow {σ R S : Type*} [Fintype σ] [DecidableEq
     (mk_hsymm_eq_prod_mk_pow (σ := σ) R)
   simpa only [PowerSeries.coeff_mk, PowerSeries.coeff_prod, map_sum, map_prod, map_pow,
     MvPolynomial.aeval_X] using h
+
+/-- **The generating function of the `hₙ` at a family of values is the inverse of `∏ᵢ (1 - ψᵢ t)`**,
+for a family `ψ` in a commutative ring `S`. -/
+theorem mk_aeval_hsymm_mul_prod_one_sub_C_mul_X {σ R S : Type*} [Fintype σ] [DecidableEq σ]
+    [CommSemiring R] [CommRing S] [Algebra R S] (ψ : σ → S) :
+    PowerSeries.mk (fun n => MvPolynomial.aeval ψ (MvPolynomial.hsymm σ R n)) *
+      ∏ i, (1 - PowerSeries.C (ψ i) * PowerSeries.X) = 1 := by
+  rw [mk_aeval_hsymm_eq_prod_mk_pow, ← Finset.prod_mul_distrib]
+  exact Finset.prod_eq_one fun i _ => powerSeries_mk_pow_mul_one_sub_C_mul_X_eq_one (ψ i)
 
 /-- **`hₙ` of the products `fᵢ gⱼ`, grouped by the first index**: substituting `fᵢ gⱼ` for the
 variable indexed by `(i, j)` in `hₙ` on the alphabet `σ × τ` gives `∑_l ∏ᵢ fᵢ^{lᵢ} h_{lᵢ}(g)`,

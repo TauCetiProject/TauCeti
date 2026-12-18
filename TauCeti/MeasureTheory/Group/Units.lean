@@ -20,7 +20,8 @@ charge `0`. Pulling `μ` back along the measurable embedding `Units.val : Kˣ �
 (`Units.measurableEmbedding_val₀`) loses nothing, since the range of `Units.val` is `{0}ᶜ`: the
 pushforward of the pullback is `μ` again, so integrals and integrability of functions of `x : K`
 over `Kˣ` are those over `K`. If `μ` is invariant under multiplication by every unit, its pullback
-is a left-invariant measure on the group `Kˣ`.
+is a left-invariant measure on the group `Kˣ`. More generally, pulling back to the units of a monoid
+loses nothing when almost every element is a unit.
 
 On a nontrivially normed field, the pullback of an additive Haar measure with a density
 that is continuous and positive away from `0` is finite on compact sets and positive on nonempty
@@ -28,6 +29,8 @@ open sets of `Kˣ`, the topological conditions of a Haar measure.
 
 ## Main results
 
+* `Units.map_val_comap_val_of_ae_isUnit`: `(μ.comap Units.val).map Units.val = μ` on a monoid, when
+  almost every element is a unit.
 * `Units.map_val_comap_val`: `(μ.comap Units.val).map Units.val = μ`.
 * `Units.integral_comap_val`, `Units.integrable_comap_val_iff`: integrals and integrability over
   `Kˣ` against `μ.comap Units.val` are those over `K` against `μ`.
@@ -43,6 +46,32 @@ public section
 open MeasureTheory Measure Set Topology
 
 namespace Units
+
+section Monoid
+
+/-- **A measure carried by the units is the image of its pullback to them.** If almost every
+element of a monoid is a unit for `μ`, pushing forward the pullback of `μ` to the units recovers
+`μ`. -/
+@[to_additive /-- If almost every element of an additive monoid is an additive unit for `μ`,
+pushing forward the pullback of `μ` to the additive units recovers `μ`. -/]
+theorem map_val_comap_val_of_ae_isUnit {M : Type*} [Monoid M] [MeasurableSpace M] {μ : Measure M}
+    (h : ∀ᵐ x ∂μ, IsUnit x) : (μ.comap val).map (val : Mˣ → M) = μ := by
+  -- `IsUnit x` says that `x` is the value of some unit
+  have h_range : range (val : Mˣ → M) ∈ ae μ := by
+    filter_upwards [h] with x ⟨u, hu⟩
+    exact ⟨u, hu⟩
+  -- a measurable set of units is the trace of a measurable set on the conull set of units
+  have h_image (s : Set Mˣ) (hs : MeasurableSet s) : NullMeasurableSet (val '' s) μ := by
+    obtain ⟨t, ht, rfl⟩ := hs
+    rw [image_preimage_eq_inter_range]
+    exact ht.nullMeasurableSet.inter
+      (nullMeasurableSet_univ.congr (Filter.eventuallyEqSet_univ.2 h_range).symm)
+  ext s hs
+  have h_val : Measurable (val : Mˣ → M) := comap_measurable _
+  rw [map_apply h_val hs, comap_apply₀ _ _ val_injective h_image (h_val hs).nullMeasurableSet,
+    image_preimage_eq_inter_range, measure_inter_conull h_range]
+
+end Monoid
 
 section GroupWithZero
 
