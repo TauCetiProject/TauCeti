@@ -108,6 +108,22 @@ theorem boxRowMatrix_zero :
   ext p q
   simp [boxRowMatrix_apply]
 
+variable {N N' σ bM} [DecidableEq S] [Fintype X]
+
+/-- For a `B`-linear row map `Φ`, multiplication by its matrix gives the coordinates of
+`Φ` on inputs fixed by their `B`-idempotents. The output need not be fixed. -/
+theorem continuationMap_boxRowMatrix {Φ : (Y → B ⊗[R] M) →ₗ[R] Y' → B ⊗[R] M}
+    (hΦ : ∀ (b : B) ψ, Φ (b • ψ) = b • Φ ψ) {φ : N.boxGenerators σ → B}
+    (hφ : ∀ p, φ p * ιB (N.idem p.val.2).2 = φ p) :
+    continuationMap R B (boxRowMatrix N N' σ bM Φ) φ =
+      N'.ofBoxRow σ bM (Φ (N.toBoxRow σ bM φ)) := by
+  classical
+  rw [continuationMap_self_eq_vecMul, Matrix.vecMul_eq_sum]
+  conv_rhs => rw [← univ_sum_single φ, map_sum, map_sum, map_sum]
+  refine sum_congr rfl fun p _ => ?_
+  rw [boxRowMatrix_row, ← map_smul, ← hΦ, ← Pi.single_smul, TensorProduct.smul_tmul',
+    smul_eq_mul, hφ, toBoxRow_single]
+
 end BoxRowMatrix
 
 section BoxRowMatrixLTensor
@@ -125,7 +141,7 @@ variable {R A B M : Type*} [CommRing R] [Ring A] [Algebra R A] [Ring B] [Algebra
 include hidemB hbM in
 /-- The row vector `ι_t ⊗ e_x` at `y`, for the `B`-idempotent `t` of `y`, lies in the box tensor
 product over the idempotents. -/
-private theorem single_mem_typeABoxTensor (p : N.boxGenerators σ) :
+theorem single_mem_typeABoxTensor (p : N.boxGenerators σ) :
     Pi.single p.val.2 (ιB (N.idem p.val.2).2 ⊗ₜ[R] bM p.val.1) ∈
       N.typeABoxTensor (Mm.lTensor hB) := by
   refine mem_typeABoxTensor_iff.2 fun y => ?_
@@ -164,61 +180,29 @@ theorem idem_mul_boxRowMatrix (p : N.boxGenerators σ) (q : N'.boxGenerators σ)
 
 variable [Fintype X]
 
-include hidemB hbM hΦ' in
-/-- The row vector of the row of the matrix of `Φ` at `e_x ⊗ y` is `Φ (ι_t ⊗ e_x)`, for a map
-preserving the box tensor products over the idempotents. -/
-private theorem toBoxRow_boxRowMatrix_row (p : N.boxGenerators σ) :
-    N'.toBoxRow σ bM (boxRowMatrix N N' σ bM Φ p) =
-      Φ (Pi.single p.val.2 (ιB (N.idem p.val.2).2 ⊗ₜ[R] bM p.val.1)) := by
-  rw [boxRowMatrix_row,
-    toBoxRow_ofBoxRow hB hbM (hΦ' _ (single_mem_typeABoxTensor hB hidemB hbM p))]
-
-omit [CharP R 2] [DecidableEq Y] in
-/-- A function on the generators of `M ⊠ N` fixed by right multiplication by their
-`B`-idempotents is the combination of the idempotent coordinate vectors with its values. -/
-private theorem eq_sum_smul_single_idem [DecidableEq (N.boxGenerators σ)]
-    {φ : N.boxGenerators σ → B} (hφ : ∀ p, φ p * ιB (N.idem p.val.2).2 = φ p) :
-    φ = ∑ p, φ p • Pi.single p (ιB (N.idem p.val.2).2) := by
-  conv_lhs => rw [← Finset.univ_sum_single φ]
-  refine Finset.sum_congr rfl fun p _ => ?_
-  rw [← Pi.single_smul, smul_eq_mul, hφ]
-
-include hidemB hbM hΦ hΦ' in
-/-- **The action of the matrix of `Φ` on induced modules is `Φ`.** For a `B`-linear map `Φ`
-preserving the box tensor products over the idempotents, and a function `φ` on the generators of
-`M ⊠ N` fixed by their `B`-idempotents, the row vector of `φ ⬝ boxRowMatrix Φ` is `Φ` of the row
-vector of `φ`. -/
+include hbM hΦ hΦ' in
+/-- A `B`-linear map `Φ` preserving the box products acts on supported inputs by multiplication
+by its matrix. -/
 theorem toBoxRow_continuationMap_boxRowMatrix {φ : N.boxGenerators σ → B}
     (hφ : ∀ p, φ p * ιB (N.idem p.val.2).2 = φ p) :
     N'.toBoxRow σ bM (continuationMap R B (boxRowMatrix N N' σ bM Φ) φ) =
       Φ (N.toBoxRow σ bM φ) := by
-  classical
-  rw [continuationMap_self_eq_vecMul, Matrix.vecMul_eq_sum, map_sum]
-  conv_rhs => rw [eq_sum_smul_single_idem hφ, map_sum, map_sum]
-  refine Finset.sum_congr rfl fun p _ => ?_
-  rw [map_smul, map_smul, hΦ, toBoxRow_single, toBoxRow_boxRowMatrix_row hB hidemB hbM hΦ']
+  rw [continuationMap_boxRowMatrix hΦ hφ,
+    toBoxRow_ofBoxRow hB hbM (hΦ' _ (toBoxRow_mem_typeABoxTensor hB hbM hφ))]
 
-include hidemB hbM hΦ' in
-/-- **The matrix of a composite is the product of the matrices**, for a `B`-linear map `Φ`
-preserving the box tensor products over the idempotents and a `B`-linear map `Ψ`. -/
+include hbM in
+/-- The matrix of a composite is the product of the matrices if `Φ` sends the generator rows
+into the intermediate box product and `Ψ` is `B`-linear. -/
 theorem boxRowMatrix_mul_boxRowMatrix [DecidableEq Y'] {Ψ : (Y' → B ⊗[R] M) →ₗ[R] Y'' → B ⊗[R] M}
+    (hrow : ∀ p : N.boxGenerators σ,
+      Φ (Pi.single p.val.2 (ιB (N.idem p.val.2).2 ⊗ₜ[R] bM p.val.1)) ∈
+        N'.typeABoxTensor (Mm.lTensor hB))
     (hΨ : ∀ (b : B) ψ, Ψ (b • ψ) = b • Ψ ψ) :
     boxRowMatrix N N' σ bM Φ * boxRowMatrix N' N'' σ bM Ψ = boxRowMatrix N N'' σ bM (Ψ ∘ₗ Φ) := by
-  classical
   funext p
-  -- The image under `Φ` of `ι_t ⊗ e_x` at `y` is the combination of the generators of `M ⊠ N'`
-  -- with the coefficients of the row of the matrix of `Φ`.
-  have hΦp : Φ (Pi.single p.val.2 (ιB (N.idem p.val.2).2 ⊗ₜ[R] bM p.val.1)) =
-      ∑ q, boxRowMatrix N N' σ bM Φ p q •
-        Pi.single q.val.2 (ιB (N'.idem q.val.2).2 ⊗ₜ[R] bM q.val.1) := by
-    rw [← toBoxRow_boxRowMatrix_row hB hidemB hbM hΦ' p]
-    conv_lhs => rw [eq_sum_smul_single_idem (boxRowMatrix_mul_idem hB hidemB hbM hΦ' p)]
-    simp only [map_sum, map_smul, toBoxRow_single]
-  funext r
-  rw [boxRowMatrix_row, LinearMap.comp_apply, hΦp, map_sum, map_sum, Matrix.mul_apply,
-    Finset.sum_apply]
-  refine Finset.sum_congr rfl fun q _ => ?_
-  rw [hΨ, map_smul, ← boxRowMatrix_row, Pi.smul_apply, smul_eq_mul]
+  rw [Matrix.mul_apply_eq_vecMul, ← continuationMap_self_eq_vecMul (R := R), boxRowMatrix_row,
+    continuationMap_boxRowMatrix hΨ (ofBoxRow_mul_idem hB hbM (hrow p)),
+    toBoxRow_ofBoxRow hB hbM (hrow p), boxRowMatrix_row, LinearMap.comp_apply]
 
 variable [DecidableEq X] (hMm : Mm.IsStrictlyUnital ιA) {hbd : N.LTensorFinite hB Mm}
   (hιA : ∀ s, dA (ιA s) = 0) (hιB : ∀ t, dB (ιB t) = 0)
@@ -274,8 +258,8 @@ theorem morphismDifferential_boxRowMatrix [DecidableEq Y'] {hbd' : N'.LTensorFin
     rw [Matrix.mul_apply_eq_vecMul, continuationMap_self_eq_vecMul]
   rw [morphismDifferential_row, map_add,
     toBoxRow_boxDifferential_typeABoxTypeD hB hMm hbd' hιA hidemB hιB hbM hrow,
-    toBoxRow_boxRowMatrix_row hB hidemB hbM hΦ' p, hδ,
-    toBoxRow_continuationMap_boxRowMatrix hB hidemB hbM hΦ hΦ' fun r => by
+    boxRowMatrix_row, toBoxRow_ofBoxRow hB hbM (hΦ' _ (single_mem_typeABoxTensor hB hidemB hbM p)),
+    hδ, toBoxRow_continuationMap_boxRowMatrix hB hbM hΦ hΦ' fun r => by
       simpa only [typeABoxTypeD_idem] using
         (N.typeABoxTypeD hB hMm hbd hιA hidemB hιB hbM).coeff_mul_idem p r,
     hcoeff, toBoxRow_boxDifferential_typeABoxTypeD hB hMm hbd hιA hidemB hιB hbM hgen,
