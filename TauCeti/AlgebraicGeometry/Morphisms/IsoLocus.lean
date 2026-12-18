@@ -216,7 +216,9 @@ theorem subsingleton_preimage_singleton_of_mem_isoLocus (f : X ⟶ Y) {y : Y}
     (hy : y ∈ f.isoLocus) : (f ⁻¹' {y}).Subsingleton := by
   intro a ha b hb
   simp only [Set.mem_preimage, Set.mem_singleton_iff] at ha hb
-  exact f.injOn_preimage_isoLocus (ha.symm ▸ hy) (hb.symm ▸ hy) (ha.trans hb.symm)
+  have h : f a ∈ f.isoLocus := ha.symm ▸ hy
+  have h' : f b ∈ f.isoLocus := hb.symm ▸ hy
+  exact f.injOn_preimage_isoLocus h h' (ha.trans hb.symm)
 
 /-- The centre of `f` is empty exactly when `f` is an isomorphism. -/
 @[simp]
