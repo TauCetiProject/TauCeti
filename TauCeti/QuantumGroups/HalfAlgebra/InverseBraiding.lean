@@ -169,6 +169,13 @@ theorem halfEquivInv_mem_halfGradedPiece {ν : I →₀ ℕ} {x : Half χ hχ}
   obtain ⟨a, ha, rfl⟩ := (mem_halfGradedPiece_iff _ _).mp hx
   exact (mem_halfGradedPiece_iff _ _).mpr ⟨a, ha, (halfEquivInv_halfMk hχ hχ' hinv a).symm⟩
 
+/-- The inverse comparison of the halves also preserves the multidegree. -/
+theorem halfEquivInv_symm_mem_halfGradedPiece {ν : I →₀ ℕ} {x : Half χ' hχ'}
+    (hx : x ∈ halfGradedPiece χ' hχ' ν) :
+    (halfEquivInv hχ hχ' hinv).symm x ∈ halfGradedPiece χ hχ ν := by
+  obtain ⟨a, ha, rfl⟩ := (mem_halfGradedPiece_iff _ _).mp hx
+  exact (mem_halfGradedPiece_iff _ _).mpr ⟨a, ha, (halfEquivInv_symm_halfMk hχ hχ' hinv a).symm⟩
+
 /-- The comparison of the halves for `χ` and its inverse, as a homomorphism of graded algebras. -/
 def halfEquivInvGraded : halfGradedPiece χ hχ →ₐᵍ[K] halfGradedPiece χ' hχ' where
   toAlgHom := (halfEquivInv hχ hχ' hinv).toAlgHom

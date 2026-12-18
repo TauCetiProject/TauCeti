@@ -120,29 +120,20 @@ theorem halfNilpotentPairing_nondegenerate (hc : ∀ i, IsUnit (c i)) :
 pairs to zero with the negative half in degree `ν` is zero. -/
 theorem eq_zero_of_halfNilpotentPairing_eq_zero_of_mem_left (hc : ∀ i, IsUnit (c i)) {ν : I →₀ ℕ}
     {x : Half χ hχ} (hx : x ∈ ℋ ν) (h : ∀ y ∈ ℋ' ν, p x y = 0) : x = 0 := by
-  refine (halfNilpotentPairing_nondegenerate hχ hχ' hinv c hc).1 x fun y => ?_
-  induction y using DirectSum.Decomposition.inductionOn ℋ' with
-  | zero => exact map_zero _
-  | add y y' hy hy' => rw [map_add, hy, hy', add_zero]
-  | @homogeneous μ y =>
-    by_cases hμ : μ = ν
-    · subst hμ
-      exact h y y.property
-    · exact halfNilpotentPairing_eq_zero_of_ne hχ hχ' hinv c (Ne.symm hμ) hx y.property
+  have hex := (halfPairingWithNorms_restrict_nondegenerate χ' hχ' c hc ν).1
+    ⟨e x, halfEquivInv_mem_halfGradedPiece hχ hχ' hinv hx⟩
+    fun y => by simpa [halfNilpotentPairing_apply] using h y y.property
+  simpa using congrArg Subtype.val hex
 
 /-- **Degreewise nondegeneracy, right.** When the norms are units, an element of the negative
 half of degree `ν` that pairs to zero with the positive half in degree `ν` is zero. -/
 theorem eq_zero_of_halfNilpotentPairing_eq_zero_of_mem_right (hc : ∀ i, IsUnit (c i))
     {ν : I →₀ ℕ} {y : Half χ' hχ'} (hy : y ∈ ℋ' ν) (h : ∀ x ∈ ℋ ν, p x y = 0) : y = 0 := by
-  refine (halfNilpotentPairing_nondegenerate hχ hχ' hinv c hc).2 y fun x => ?_
-  induction x using DirectSum.Decomposition.inductionOn ℋ with
-  | zero => rw [map_zero, LinearMap.zero_apply]
-  | add x x' hx hx' => rw [map_add, LinearMap.add_apply, hx, hx', add_zero]
-  | @homogeneous μ x =>
-    by_cases hμ : μ = ν
-    · subst hμ
-      exact h x x.property
-    · exact halfNilpotentPairing_eq_zero_of_ne hχ hχ' hinv c hμ x.property hy
+  have hey := (halfPairingWithNorms_restrict_nondegenerate χ' hχ' c hc ν).2 ⟨y, hy⟩
+    fun x => by
+      simpa [halfNilpotentPairing_apply] using
+        h _ (halfEquivInv_symm_mem_halfGradedPiece hχ hχ' hinv x.property)
+  simpa using congrArg Subtype.val hey
 
 variable (ψ ψ' : AddChar (I →₀ ℕ) (AddChar (I →₀ ℕ) R))
 variable (hψ : ∀ i j, ψ (Finsupp.single i 1) (Finsupp.single j 1) = χ i j)
