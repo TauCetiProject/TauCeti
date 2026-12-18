@@ -475,11 +475,12 @@ private theorem exists_partialDiffeomorph_mpullback_eq_smul_mfderiv_apply_eq_of_
       ∀ q, ∀ v ∈ RoughForm.ker α₀.val (i q), mfderiv I I φ (i q) v = v := by
   set iW := i.codRestrict W fun q ↦ hiW (mem_range_self q)
   -- Write `i` as the corestriction `iW` followed by the inclusion of `W`.
-  have hdi (q : Q) (t : TangentSpace J q) : mfderiv J I i q t = mfderiv J I iW q t := by
-    rw [← Manifold.mfderiv_subtype_val_comp_apply, SmoothEmbedding.val_comp_codRestrict]
+  have hdi (q : Q) (t : TangentSpace J q) : mfderiv J I i q t = mfderiv J I iW q t :=
+    (i.mfderiv_codRestrict_apply W _ q t).symm
   simp only [hdi] at hiso
+  have hpre : Subtype.val ⁻¹' range i = range iW := i.preimage_val_range_eq_range_codRestrict W _
   rw [show (⇑i : Q → M) = Subtype.val ∘ iW from (SmoothEmbedding.val_comp_codRestrict i W _).symm]
-    at hi hiso hval hd ⊢
+    at hi hiso hval hd hpre ⊢
   simp only [Function.comp_apply] at hiso hval hd ⊢
   -- On `W`, the restricted forms and the corestricted embedding satisfy the hypotheses of
   -- `exists_partialDiffeomorph_mpullback_eq_smul_mfderiv_apply_eq_of_forall_isContactFormAt`.
@@ -494,8 +495,6 @@ private theorem exists_partialDiffeomorph_mpullback_eq_smul_mfderiv_apply_eq_of_
           mpullback (Subtype.val : W → M) contMDiff_subtypeVal α₀)).val y := by
     rw [← map_sub, ← map_smul, ← map_add]
     exact (isContactFormAt_mpullback_subtype_val_iff _ y).2 (hcN y y.property s hs)
-  have hpre : Subtype.val ⁻¹' range (Subtype.val ∘ iW) = range iW :=
-    range_comp Subtype.val iW ▸ preimage_image_eq _ Subtype.val_injective
   have hiWc : _root_.IsClosed (range iW) := hpre ▸ hi.preimage continuous_subtypeVal
   obtain ⟨φ, hsrc, -, hfix, hφ, hφi, hφd⟩ :=
     exists_partialDiffeomorph_mpullback_eq_smul_mfderiv_apply_eq_of_forall_isContactFormAt iW hiWc
@@ -518,7 +517,7 @@ private theorem exists_partialDiffeomorph_mpullback_eq_smul_mfderiv_apply_eq_of_
   · obtain ⟨y, -, hy, hΦy, -⟩ := hΦ _ (hsrcΦ (mem_range_self q))
     obtain rfl : y = iW q := Subtype.ext hy
     exact (hΦy α₁.val).trans (hφi q)
-  · obtain ⟨y, -, hy, -, hΦd⟩ := hΦ _ (hsrcΦ (mem_range_self q))
+  · obtain ⟨y, -, hy, -, hΦd, -⟩ := hΦ _ (hsrcΦ (mem_range_self q))
     obtain rfl : y = iW q := Subtype.ext hy
     exact (hΦd v).trans (hφd q v (RoughForm.mem_ker.2 ((congrArg (fun T ↦ T ![v])
       (coe_mpullback_subtype_val_apply α₀ (iW q))).trans (RoughForm.mem_ker.1 hv))))
