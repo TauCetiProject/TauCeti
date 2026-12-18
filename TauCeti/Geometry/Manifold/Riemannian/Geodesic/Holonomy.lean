@@ -199,6 +199,16 @@ theorem IsGeodesicCurve.loopPath_apply (hγ : IsGeodesicCurve I γ) (hper : γ 1
 private abbrev holonomyLoopMap (γ : ℝ → M) (hγ : IsGeodesicCurve I γ) : C(unitInterval, M) :=
   ⟨fun t : unitInterval => γ (t : ℝ), hγ.contMDiff_infty.continuous.comp continuous_subtypeVal⟩
 
+omit [I.Boundaryless] [T2Space M] in
+@[simp] private theorem holonomyLoopMap_zero (γ : ℝ → M) (hγ : IsGeodesicCurve I γ) :
+    holonomyLoopMap γ hγ 0 = γ 0 := by
+  simp [holonomyLoopMap, Set.Icc.coe_zero]
+
+omit [I.Boundaryless] [T2Space M] in
+@[simp] private theorem holonomyLoopMap_one (γ : ℝ → M) (hγ : IsGeodesicCurve I γ) :
+    holonomyLoopMap γ hγ 1 = γ 1 := by
+  simp [holonomyLoopMap, Set.Icc.coe_one]
+
 private noncomputable def holonomyFrame (hγ : IsGeodesicCurve I γ) (t : unitInterval) :
     E ≃L[ℝ] TangentSpace I (γ (t : ℝ)) :=
   ((Module.finBasis ℝ E).equiv ((hγ.parallelFrameAt (t : ℝ)).toBasis)
@@ -280,6 +290,10 @@ theorem IsGeodesicCurve.det_holonomy_pos_iff_tangentOrientationCharacter_eq_one
           TangentSpace I (γ 0) →ₗ[ℝ] TangentSpace I (γ 0)) ↔
       TauCeti.Manifold.OrientationCover.tangentOrientationCharacter I (γ 0)
         (FundamentalGroup.fromPath (.mk (hγ.loopPath hper))) = 1 := by
+  -- `holonomyLoopMap` is a `C`-valued wrapper for `γ ∘ Subtype.val`; at `0` and `1` it
+  -- evaluates definitionally to `γ 0` and `γ 1` via the unit-interval coercion
+  -- (`holonomyLoopMap_zero`, `holonomyLoopMap_one`). The `simpa` steps below transport the
+  -- parallel frame across that definitional equality.
   let loopMap := holonomyLoopMap γ hγ
   have hloop : loopMap 0 = loopMap 1 := hper.symm
   let φ : ∀ t : unitInterval, E ≃L[ℝ] TangentSpace I (loopMap t) := holonomyFrame hγ

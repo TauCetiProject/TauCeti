@@ -125,12 +125,10 @@ end Unitary
 
 namespace LinearIsometryEquiv
 
-/-- A linear isometry of a finite-dimensional real inner product space has determinant `1` or
-`-1`. -/
+/-- A linear isometry of a complete real inner product space has determinant `1` or `-1`. -/
 theorem det_eq_one_or_neg_one {F : Type*} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
-    [FiniteDimensional ℝ F] (H : F ≃ₗᵢ[ℝ] F) :
+    [CompleteSpace F] (H : F ≃ₗᵢ[ℝ] F) :
     H.toLinearMap.det = 1 ∨ H.toLinearMap.det = -1 := by
-  have : CompleteSpace F := FiniteDimensional.completeSpace ℝ F
   have h := Unitary.det_eq_one_or_eq_neg_one (Unitary.linearIsometryEquiv.symm H)
   rw [Unitary.det_coe_symm_linearIsometryEquiv] at h
   rw [LinearEquiv.coe_det] at h
