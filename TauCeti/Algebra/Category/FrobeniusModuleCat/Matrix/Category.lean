@@ -171,7 +171,8 @@ def gaugeIso (A : MatrixDifferenceSystem σ) (G : GL (Fin A.size) R) : A ≅ A.g
 @[simp] theorem gauge_gauge (A : MatrixDifferenceSystem σ) (G H : GL (Fin A.size) R) :
     (A.gauge G).gauge H = A.gauge (H * G) := by
   refine MatrixDifferenceSystem.ext rfl (heq_of_eq ?_)
-  let e := Units.map (RingHom.mapMatrix (m := Fin A.size) σ : Matrix (Fin A.size) (Fin A.size) R →* Matrix (Fin A.size) (Fin A.size) R)
+  let e := Units.map (RingHom.mapMatrix (m := Fin A.size) σ :
+    Matrix (Fin A.size) (Fin A.size) R →* Matrix (Fin A.size) (Fin A.size) R)
   change e H * (e G * A.matrix * G⁻¹) * H⁻¹ = e (H * G) * A.matrix * (H * G)⁻¹
   simp [mul_assoc]
 

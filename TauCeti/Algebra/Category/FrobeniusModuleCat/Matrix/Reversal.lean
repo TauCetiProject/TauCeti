@@ -139,7 +139,8 @@ def reverseReverseIso (A : MatrixDifferenceSystem (σ : R →+* R)) :
   inv := ⟨(1 : Matrix (Fin A.size) (Fin A.size) R), (by
     change Matrix.map (1 : Matrix (Fin A.size) (Fin A.size) R) (σ : R →+* R) *
       A.matrix.val =
-      (reverseMatrix σ.symm (reverseMatrix σ A.matrix)).val * (1 : Matrix (Fin A.size) (Fin A.size) R)
+      (reverseMatrix σ.symm (reverseMatrix σ A.matrix)).val * (1 :
+    Matrix (Fin A.size) (Fin A.size) R)
     simp)⟩
   hom_inv_id := hom_ext (by exact Matrix.one_mul (1 : Matrix (Fin A.size) (Fin A.size) R))
   inv_hom_id := hom_ext (by exact Matrix.one_mul (1 : Matrix (Fin A.size) (Fin A.size) R))

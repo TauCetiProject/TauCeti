@@ -12,7 +12,7 @@ public import TauCeti.GroupTheory.FreeGroup.Abelianization.Basic
 /-!
 # Finitely supported abelianization coordinates for free groups
 
-Using the identification of `FreeCommGroup ι` with `Multiplicative (ι →₀ ℤ)` (`freeCommEquivFinsupp`),
+Identifying `FreeCommGroup ι` with `Multiplicative (ι →₀ ℤ)` (`freeCommEquivFinsupp`),
 this file defines the abelianized word-displacement homomorphism
 `FreeGroup.wordDisp : FreeGroup ι →* Multiplicative (ι →₀ ℤ)` with kernel `commutator (FreeGroup ι)`
 (`FreeGroup.ker_wordDisp`), and evaluates the descent `FreeGroup.liftOfKerEqCommutator` of pairwise
