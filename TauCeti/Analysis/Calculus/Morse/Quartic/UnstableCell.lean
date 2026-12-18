@@ -124,6 +124,13 @@ def quarticCellTime (x : ℝ) : ℝ := -Real.log (1 - x ^ 2) / 2
 theorem quarticCellTime_apply (x : ℝ) : quarticCellTime x = -Real.log (1 - x ^ 2) / 2 :=
   (rfl)
 
+/-- In the open interval, `e^{2 ψ(x)} = 1 / (1 - x²)` for the arrival time `ψ`. -/
+theorem exp_quarticCellTime_sq {x : ℝ} (hx : |x| < 1) :
+    Real.exp (quarticCellTime x) ^ 2 = (1 - x ^ 2)⁻¹ := by
+  have h : 0 < 1 - x ^ 2 := by nlinarith [abs_nonneg x, sq_abs x]
+  rw [← Real.exp_natCast_mul, quarticCellTime_apply, Nat.cast_ofNat, mul_div_cancel₀ _ two_ne_zero,
+    Real.exp_neg, Real.exp_log h]
+
 @[simp]
 theorem quarticCellTime_neg (x : ℝ) : quarticCellTime (-x) = quarticCellTime x := by
   simp [quarticCellTime_apply]
@@ -318,6 +325,12 @@ private theorem of_mem_quarticCompactifiedCell {y : ι → ℝ} {D : ι → ι �
 theorem mem_Icc_of_mem_quarticCompactifiedCell {y : ι → ℝ} {D : ι → ι → EReal}
     (h : (y, D) ∈ quarticCompactifiedCell ι) : y ∈ Icc (-1) 1 :=
   (of_mem_quarticCompactifiedCell h).1
+
+/-- The coordinates of a point of the compactified unstable cell lie in `[-1, 1]`. -/
+theorem abs_le_one_of_mem_quarticCompactifiedCell {y : ι → ℝ} {D : ι → ι → EReal}
+    (h : (y, D) ∈ quarticCompactifiedCell ι) (k : ι) : |y k| ≤ 1 :=
+  have hy := mem_Icc_of_mem_quarticCompactifiedCell h
+  abs_le.2 ⟨hy.1 k, hy.2 k⟩
 
 /-- At a point `(y, D)` of the compactified unstable cell, the entries of `D` between coordinates
 not both at `±1` are differences of extended arrival times. -/
