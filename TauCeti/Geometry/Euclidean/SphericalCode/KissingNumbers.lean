@@ -107,14 +107,9 @@ private theorem multiplicities_of_sum_zonalPolynomial_eight {a : ℝ → ℕ}
   have h₂ := h 2 (by decide)
   have h₃ := h 3 (by decide)
   have h₄ := h 4 (by decide)
-  rw [zonalPolynomial_zero_right] at h₀
-  rw [zonalPolynomial_one_right (by decide : 2 ≤ 8)] at h₁
-  norm_num only [sum_insert, sum_singleton, mem_insert, mem_singleton, or_self, ite_true, ite_false,
-    zonalPolynomial_def, sum_range_succ, sum_range_zero, eval_add, eval_zero, eval_mul, eval_C,
-    eval_pow, eval_sub, eval_one, eval_X, ascPochhammer_zero, Nat.factorial_zero,
-    ascPochhammer_succ_eval, Nat.factorial_succ] at h₀ h₁ h₂ h₃ h₄
+  norm_num [zonalPolynomial_def, sum_range_succ, ascPochhammer_succ_eval] at h₀ h₁ h₂ h₃ h₄
   refine ⟨?_, ?_, ?_, ?_⟩ <;> apply Nat.cast_injective (R := ℝ) <;>
-    norm_num only [neg_div, Nat.cast_one, Nat.cast_ofNat] <;> linarith only [h₀, h₁, h₂, h₃, h₄]
+    norm_num only <;> linarith only [h₀, h₁, h₂, h₃, h₄]
 
 open scoped InnerProductSpace in
 /-- In a 240-point spherical code in ℝ⁸ with bound `1 / 2`, the inner products between
