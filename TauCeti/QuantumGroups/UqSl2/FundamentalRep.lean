@@ -48,6 +48,7 @@ generators.
 * `TauCeti.UqSl2.fundamentalRep_star`: preservation of the compact star structure in a
   unitary normalization.
 * `TauCeti.UqSl2.fundamentalRep_antipode`: the antipode acts by the quantum adjugate.
+* `TauCeti.UqSl2.fundamentalRep_surjective`: the image is the full `2 × 2` matrix algebra.
 
 ## References
 
@@ -182,5 +183,16 @@ theorem fundamentalRep_antipode [Fact (q ≠ 0)] (x : UqSl2 q) :
     rw [map_add, map_add, hx, hy, map_add]
     ext i j
     fin_cases i <;> fin_cases j <;> simp <;> ring
+
+/-- The fundamental representation has the full 2 × 2 matrix algebra as its image. -/
+theorem fundamentalRep_surjective (q : ℂ) (hq : q - q⁻¹ ≠ 0) (β : ℂˣ) :
+    Function.Surjective (fundamentalRep q hq β) := by
+  intro A
+  refine ⟨A 0 0 • (e q * f q) + (A 0 1 * ((β⁻¹ : ℂˣ) : ℂ)) • e q +
+    (A 1 0 * (β : ℂ)) • f q + A 1 1 • (f q * e q), ?_⟩
+  ext i j
+  fin_cases i <;> fin_cases j <;>
+    simp [map_add, map_smul, map_mul]
+
 
 end TauCeti.UqSl2
