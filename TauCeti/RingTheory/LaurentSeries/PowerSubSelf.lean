@@ -30,7 +30,11 @@ namespace TauCeti
 
 open _root_.HahnSeries
 
-variable {k : Type*} [Ring k] [IsDomain k] {n : ℕ} {a : k}
+variable {k : Type*} [Ring k] {n : ℕ} {a : k}
+
+section IsReduced
+
+variable [IsReduced k]
 
 /-- At a negative order, the power term determines the order of `wⁿ - w` when `n > 1`. -/
 theorem laurentSeries_orderTop_pow_sub_self_of_order_neg
@@ -46,6 +50,10 @@ theorem laurentSeries_leadingCoeff_pow_sub_self_of_order_neg
     (w ^ n - w).leadingCoeff = w.leadingCoeff ^ n := by
   rw [leadingCoeff_sub (laurentSeries_orderTop_pow_lt_orderTop_of_order_neg hn hw),
     leadingCoeff_pow]
+
+end IsReduced
+
+variable [IsDomain k]
 
 /-- If the coefficient of `a T⁻ⁿ` is not an `n`-th power, subtracting `wⁿ - w` never
 cancels its pole. A pole of `w` of order greater than one only makes the pole worse. -/

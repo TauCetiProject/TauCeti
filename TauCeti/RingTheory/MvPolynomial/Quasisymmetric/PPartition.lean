@@ -10,6 +10,7 @@ public import Mathlib.Algebra.Polynomial.Basic
 public import TauCeti.Combinatorics.Enumerative.PPartition.GeneratingFunction
 public import TauCeti.RingTheory.MvPolynomial.Quasisymmetric.Basic
 import Mathlib.Algebra.Polynomial.Coeff
+import TauCeti.RingTheory.MvPolynomial.PrincipalSpecialization
 
 /-!
 # The P-partition enumerator
@@ -57,8 +58,12 @@ computes.
 * `TauCeti.aeval_snoc_zero_pPartitionEnumerator`: setting the last variable to zero preserves
   `K_(P,γ)`.
 * `TauCeti.pPartitionEnumerator_sumElim`: the enumerator of a disjoint union is the product.
+* `TauCeti.rename_pPartitionEnumerator_of_strictAnti`: reversing the alphabet turns the enumerator
+  of `P` into that of the dual poset.
 * `TauCeti.coeff_aeval_pow_pPartitionEnumerator`: the principal specializations of `K_(P,γ)`
   converge coefficientwise to the generating function of the P-partitions.
+* `TauCeti.pPartitionGenFun_orderDual_of_isSymmetric`: if the enumerators of `P` are symmetric,
+  then `P` and its dual have the same generating function of P-partitions.
 
 ## References
 
@@ -111,7 +116,7 @@ theorem coeff_pPartitionEnumerator (γ : P → L) (t : σ →₀ ℕ) :
       ((Finset.univ.filter (IsPPartition γ)).filter
         fun f : P → σ => ∑ s, single (f s) 1 = t).card := by
   simp only [pPartitionEnumerator_def, coeff_sum, X, ← monomial_sum_one, coeff_monomial,
-    Finset.sum_boole]
+    Finset.sum_boole, @eq_comm _ t]
 
 /-- The P-partition enumerator of the empty poset is `1`. -/
 @[simp]
@@ -224,6 +229,23 @@ theorem aeval_snoc_zero_pPartitionEnumerator (d : ℕ) (γ : P → L) :
   rw [aeval_snoc_X_zero_eq_killCompl]
   exact killCompl_pPartitionEnumerator Fin.castSuccOrderEmb γ
 
+/-- **Reversing the alphabet passes to the dual poset**: for a strictly antitone surjection
+`f : σ → τ` of finite linearly ordered alphabets, renaming `x_a` to `x_(f a)` turns `K_(P,γ)` over
+`σ` into the P-partition enumerator over `τ` of the dual poset `Pᵒᵈ`, with the labels compared in
+the reversed order. In particular, this applies to `Fin.rev` on the variables `Fin d`. -/
+theorem rename_pPartitionEnumerator_of_strictAnti {τ : Type*} [Fintype τ] [LinearOrder τ]
+    {f : σ → τ} (hf : StrictAnti f) (hf' : Surjective f) (γ : P → L) :
+    rename f (pPartitionEnumerator σ R γ) =
+      pPartitionEnumerator τ R (OrderDual.toDual ∘ γ ∘ OrderDual.ofDual : Pᵒᵈ → Lᵒᵈ) := by
+  classical
+  let e : σᵒᵈ ↪o τ := OrderEmbedding.ofStrictMono (f ∘ OrderDual.ofDual) hf.dual_left
+  simp only [pPartitionEnumerator_def, map_sum, map_prod, rename_X]
+  refine Finset.sum_equiv (OrderDual.ofDual.symm.arrowCongr (.ofBijective f ⟨hf.injective, hf'⟩))
+    (fun g => ?_) fun g _ => ?_
+  · simp only [Finset.mem_filter, Finset.mem_univ, true_and]
+    exact isPPartition_orderDual_iff.symm.trans (isPPartition_comp_iff e).symm
+  · exact (Equiv.prod_comp OrderDual.ofDual fun s => (X (f (g s)) : MvPolynomial τ R)).symm
+
 end LT
 
 variable [LinearOrder L]
@@ -261,32 +283,24 @@ theorem coeff_aeval_pow_pPartitionEnumerator [LT L] (γ : P → L) {d k : ℕ} (
         (pPartitionEnumerator (Fin d) R γ)).coeff k =
       PowerSeries.coeff k (pPartitionGenFun R γ) := by
   classical
-  simp only [pPartitionEnumerator_def, map_sum, map_prod, aeval_X, Finset.prod_pow_eq_pow_sum,
-    Polynomial.finsetSum_coeff, Polynomial.coeff_X_pow, Finset.sum_boole, Finset.filter_filter,
-    coeff_pPartitionGenFun]
-  congr 1
-  -- a function of size `k < d` takes its values in `Fin d`
-  have hlt (g : P → ℕ) (hg : ∑ s, g s = k) (s : P) : g s < d :=
-    (Finset.single_le_sum (fun _ _ => Nat.zero_le _) (Finset.mem_univ s)).trans_lt (hg ▸ hk)
-  have hval (g : P → ℕ) (hg : ∑ s, g s = k) :
-      Fin.val ∘ (fun s => (⟨g s % d, Nat.mod_lt _ (by omega)⟩ : Fin d)) = g :=
-    funext fun s => Nat.mod_eq_of_lt (hlt g hg s)
-  have hcomp (g : P → Fin d) : ⇑(Fin.valOrderEmb d) ∘ g = Fin.val ∘ g :=
-    funext fun s => Fin.valOrderEmb_apply d (g s)
-  refine Finset.card_nbij' (Fin.val ∘ ·) (fun g s => ⟨g s % d, Nat.mod_lt _ (by omega)⟩)
-    (fun f hf => ?_) (fun g hg => ?_) (fun f _ => ?_) (fun g hg => ?_)
-  · rw [Finset.mem_coe, Finset.mem_filter] at hf
-    rw [Finset.mem_coe, Finset.mem_filter, Finset.mem_piAntidiag]
-    refine ⟨⟨hf.2.2.symm, by simp⟩, ?_⟩
-    simpa only [hcomp] using (isPPartition_comp_iff (Fin.valOrderEmb d)).mpr hf.2.1
-  · rw [Finset.mem_coe, Finset.mem_filter, Finset.mem_piAntidiag] at hg
-    rw [Finset.mem_coe, Finset.mem_filter]
-    refine ⟨Finset.mem_univ _, (isPPartition_comp_iff (Fin.valOrderEmb d)).mp ?_, ?_⟩
-    · rw [hcomp, hval g hg.1.1]
-      exact hg.2
-    · exact hg.1.1.symm.trans (Finset.sum_congr rfl fun s _ => (congrFun (hval g hg.1.1) s).symm)
-  · exact funext fun s => Fin.ext (Nat.mod_eq_of_lt (f s).isLt)
-  · rw [Finset.mem_coe, Finset.mem_filter, Finset.mem_piAntidiag] at hg
-    exact hval g hg.1.1
+  have hcomp (g : P → Fin d) : IsPPartition γ (Fin.val ∘ g) ↔ IsPPartition γ g :=
+    isPPartition_comp_iff (Fin.valOrderEmb d)
+  rw [coeff_pPartitionGenFun, ← coeff_aeval_pow_sum_prod_X _ hk, pPartitionEnumerator_def]
+  simp only [hcomp]
+
+/-- **The generating function of the dual poset**: if the P-partition enumerators `K_(P,γ)` in the
+alphabets `Fin d` are symmetric polynomials, then the generating function `∑_f q^|f|` of the
+`(P, γ)`-partitions is also that of the partitions of the dual poset `Pᵒᵈ`, with the labels
+compared in the reversed order. -/
+theorem pPartitionGenFun_orderDual_of_isSymmetric [LT L] {γ : P → L}
+    (hγ : ∀ d, (pPartitionEnumerator (Fin d) R γ).IsSymmetric) :
+    pPartitionGenFun R (OrderDual.toDual ∘ γ ∘ OrderDual.ofDual : Pᵒᵈ → Lᵒᵈ) =
+      pPartitionGenFun R γ := by
+  ext k
+  have hrev : ⇑(Fin.revPerm (n := k + 1)) = Fin.rev := funext Fin.revPerm_apply
+  have h := hγ (k + 1) Fin.revPerm
+  rw [hrev, rename_pPartitionEnumerator_of_strictAnti Fin.rev_strictAnti Fin.rev_surjective] at h
+  rw [← coeff_aeval_pow_pPartitionEnumerator _ k.lt_succ_self, h,
+    coeff_aeval_pow_pPartitionEnumerator _ k.lt_succ_self]
 
 end TauCeti

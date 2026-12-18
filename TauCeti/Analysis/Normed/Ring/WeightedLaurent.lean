@@ -73,6 +73,9 @@ has supremum norm `1` while its square `1 + 4T + 4T²` has supremum norm `2`.
 * `TauCeti.WeightedLaurentCompletion.map_id`, `TauCeti.WeightedLaurentCompletion.map_comp` and
   `TauCeti.WeightedLaurentCompletion.map_eq_lift`: functoriality, and its description through the
   universal property.
+* `TauCeti.WeightedLaurentCompletion.isBounded_C`,
+  `TauCeti.WeightedLaurentCompletion.isBounded_map`: the structure map and the functoriality maps
+  are bounded ring maps.
 
 ## References
 
@@ -118,7 +121,7 @@ private theorem sumNorm_add_le (f g : A[T;T⁻¹]) :
     sumNorm_eq_sum_of_support_subset f Finset.subset_union_left,
     sumNorm_eq_sum_of_support_subset g Finset.subset_union_right, ← Finset.sum_add_distrib]
   refine Finset.sum_le_sum fun n _ ↦ ?_
-  rw [AddMonoidAlgebra.coeff_add, Finsupp.add_apply, ← add_mul]
+  rw [AddMonoidAlgebra.coeff_add, _root_.add_apply, ← add_mul]
   exact mul_le_mul_of_nonneg_right (norm_add_le _ _) (zpow_pos Fact.out n).le
 
 private theorem sumNorm_mul_le (f g : A[T;T⁻¹]) :
@@ -452,6 +455,12 @@ theorem norm_C_mul_T_zpow (a : A) (n : ℤ) :
 theorem norm_C (a : A) : ‖C A r a‖ = ‖a‖ := by
   simpa using norm_C_mul_T_zpow (r := r) a 0
 
+variable (A r) in
+/-- The structure map `A → A((T))_r` is bounded; it is even an isometry
+(`TauCeti.WeightedLaurentCompletion.norm_C`). -/
+theorem isBounded_C : (C A r).IsBounded :=
+  ⟨1, one_pos, fun a ↦ by simp⟩
+
 /-- The powers of `T` have norm `‖Tⁿ‖ = ‖1‖ rⁿ`. -/
 @[simp]
 theorem norm_T_zpow (n : ℤ) :
@@ -668,6 +677,11 @@ theorem norm_map_le (x : WeightedLaurentCompletion A r) : ‖map g hg x‖ ≤ �
     (isClosed_le (continuous_map g hg).norm continuous_norm) fun f ↦ ?_
   rw [map_ofLaurentPolynomial, norm_ofLaurentPolynomial, norm_ofLaurentPolynomial]
   exact laurentSumSeminorm_mapRingHom_le hg f
+
+/-- The map `A((T))_r → B((T))_r` induced by a contractive ring map `A → B` is bounded; it is even
+contractive (`TauCeti.WeightedLaurentCompletion.norm_map_le`). -/
+theorem isBounded_map : (map (r := r) g hg).IsBounded :=
+  ⟨1, one_pos, fun x ↦ by simpa using norm_map_le g hg x⟩
 
 omit hg in
 /-- The identity of `A` induces the identity of `A((T))_r`. -/

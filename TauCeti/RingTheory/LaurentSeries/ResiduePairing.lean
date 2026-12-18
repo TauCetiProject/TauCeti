@@ -30,6 +30,8 @@ The convention agrees with `LieAlgebra.LoopAlgebra.residuePairing`: on monomials
 ## Main results
 
 * `LaurentSeries.residuePairing`: the bilinear form `Res(f dg)`.
+* `LaurentSeries.residueProductPairing`: the bilinear form `Res(f g dX)`, through which
+  `Res(f dg)` factors as `Res(f g' dX)`.
 * `LaurentSeries.residuePairing_eq_neg_swap`: integration by parts for residues.
 * `LaurentSeries.residuePairing_self`: alternation over every commutative ring.
 * `LaurentSeries.residuePairing_mul_add_cyclic`: the cyclic identity.
@@ -63,6 +65,22 @@ noncomputable def residuePairing : LinearMap.BilinForm R R⸨X⸩ :=
 /-- The residue pairing evaluates as the coefficient of `X⁻¹` in `f * g'`. -/
 theorem residuePairing_apply (f g : R⸨X⸩) :
     residuePairing R f g = (f * derivative R g).coeff (-1) := (rfl)
+
+/-- The residue product pairing `Res(f g dX)`, the coefficient of `X⁻¹` in `f * g`. It is the
+pairing of a Laurent series with a differential `g dX`, and the residue pairing `Res(f dg)` is
+the residue product pairing of `f` with the derivative of `g`
+(`LaurentSeries.residuePairing_eq_residueProductPairing`). -/
+noncomputable def residueProductPairing : LinearMap.BilinForm R R⸨X⸩ :=
+  (LinearMap.mul R R⸨X⸩).compr₂ (coeff.linearMap (-1))
+
+/-- The residue product pairing evaluates as the coefficient of `X⁻¹` in `f * g`. -/
+theorem residueProductPairing_apply (f g : R⸨X⸩) :
+    residueProductPairing R f g = (f * g).coeff (-1) := (rfl)
+
+/-- The residue pairing `Res(f dg)` is the residue product pairing of `f` with `g'`. -/
+theorem residuePairing_eq_residueProductPairing (f g : R⸨X⸩) :
+    residuePairing R f g = residueProductPairing R f (derivative R g) := by
+  rw [residuePairing_apply, residueProductPairing_apply]
 
 /-- Integration by parts for formal residues: `Res(f dg) = -Res(g df)`. -/
 theorem residuePairing_eq_neg_swap (f g : R⸨X⸩) :

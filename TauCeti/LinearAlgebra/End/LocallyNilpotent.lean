@@ -12,6 +12,7 @@ public import Mathlib.Algebra.Module.Submodule.Range
 public import Mathlib.LinearAlgebra.Span.Defs
 public import Mathlib.Algebra.Ring.GeomSum
 public import Mathlib.LinearAlgebra.Finsupp.Defs
+public import Mathlib.RingTheory.Finiteness.Nilpotent
 public import TauCeti.LinearAlgebra.Graded.LinearMap
 import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 
@@ -37,11 +38,19 @@ a grading by `ℕ`, such as divided differences on a polynomial ring, form local
 ## Main results
 
 * `IsNilpotent.exists_pow_apply_eq_zero`: a nilpotent endomorphism is locally nilpotent.
+* `Module.End.pow_mul_apply_eq_zero_of_commute`,
+  `Module.End.exists_pow_mul_apply_eq_zero_of_commute`: multiplying an endomorphism by one that
+  commutes with it preserves every exponent killing a given vector, hence local nilpotence.
+* `Module.End.isNilpotent_restrict_of_forall_exists_pow_apply_eq_zero`: a locally nilpotent
+  endomorphism is nilpotent on every finitely generated stable submodule.
 * `Module.End.pow_smul_apply_eq_zero`, `Module.End.exists_pow_smul_apply_eq_zero`: scaling an
-  endomorphism preserves its order of nilpotence at each vector, hence local nilpotence.
+  endomorphism preserves every exponent killing a given vector, hence local nilpotence.
 * `Algebra.lsmul_smul_pow_apply_eq_zero`, `Algebra.exists_pow_lsmul_smul_apply_eq_zero`: if `t`
   acts locally nilpotently on a module over `K`, so does each multiple `y • t` by a scalar `y` of a
   `K`-algebra structure, through `Algebra.lsmul`.
+* `Module.End.eq_zero_of_apply_eq_zero_of_forall_smul_eq_zero`: if `t ∈ K` acts locally
+  nilpotently, a `K`-linear endomorphism acting by a unit scalar on the vectors killed by `t` is
+  injective.
 * `Module.End.sum_range_smul_pow_apply_eq_of_le`: at a vector killed by `f ^ k`, a power series in
   `f` may be truncated at any length beyond `k`.
 * `Module.End.locallyNilpotentSeries_apply_eq_sum`: when `f` is locally nilpotent, the power series
@@ -81,7 +90,30 @@ theorem IsNilpotent.exists_pow_apply_eq_zero {R M : Type*} [Semiring R] [AddComm
   obtain ⟨n, hn⟩ := hf
   exact ⟨n, by rw [hn, LinearMap.zero_apply]⟩
 
-/-- Scaling an endomorphism preserves its order of nilpotence at each vector: if `f ^ n` kills
+/-- Composing with a commuting endomorphism preserves every exponent killing a given vector: if
+`f ^ n` kills `x`, so does `(g * f) ^ n` for every `g` commuting with `f`. -/
+theorem Module.End.pow_mul_apply_eq_zero_of_commute {R M : Type*} [Semiring R] [AddCommMonoid M]
+    [Module R M] {f g : Module.End R M} (h : Commute g f) {x : M} {n : ℕ} (hn : (f ^ n) x = 0) :
+    ((g * f) ^ n) x = 0 := by
+  rw [h.mul_pow, _root_.mul_apply_eq_comp, hn, map_zero]
+
+/-- The product of a locally nilpotent endomorphism with an endomorphism commuting with it is
+locally nilpotent. -/
+theorem Module.End.exists_pow_mul_apply_eq_zero_of_commute {R M : Type*} [Semiring R]
+    [AddCommMonoid M] [Module R M] {f g : Module.End R M} (h : Commute g f)
+    (hf : ∀ x, ∃ n, (f ^ n) x = 0) (x : M) : ∃ n, ((g * f) ^ n) x = 0 :=
+  (hf x).imp fun _ hn ↦ pow_mul_apply_eq_zero_of_commute h hn
+
+/-- The restriction of a locally nilpotent endomorphism to a finitely generated stable submodule
+is nilpotent. -/
+theorem Module.End.isNilpotent_restrict_of_forall_exists_pow_apply_eq_zero {R M : Type*}
+    [CommSemiring R] [AddCommMonoid M] [Module R M] {f : Module.End R M}
+    (hf : ∀ x, ∃ n, (f ^ n) x = 0) {p : Submodule R M} (hp : ∀ x ∈ p, f x ∈ p)
+    [Module.Finite R p] : IsNilpotent (f.restrict hp) :=
+  Module.End.isNilpotent_iff_of_finite.2 fun x ↦ (hf x).imp fun n hn ↦ Subtype.ext <| by
+    rw [Module.End.pow_restrict, LinearMap.coe_restrict_apply, hn, Submodule.coe_zero]
+
+/-- Scaling an endomorphism preserves every exponent killing a given vector: if `f ^ n` kills
 `x`, so does `(t • f) ^ n`. The scalar `t` may come from any monoid whose action commutes with
 the linear maps, such as the natural numbers or a commutative coefficient semiring. -/
 theorem Module.End.pow_smul_apply_eq_zero {R S M : Type*} [Semiring R] [AddCommMonoid M]
@@ -90,7 +122,8 @@ theorem Module.End.pow_smul_apply_eq_zero {R S M : Type*} [Semiring R] [AddCommM
     (hn : (f ^ n) x = 0) (t : S) : ((t • f) ^ n) x = 0 := by
   have h : Commute (t • (1 : Module.End R M)) f := LinearMap.ext fun y ↦ by
     simp [LinearMap.map_smul_of_tower]
-  rw [← smul_one_mul t f, h.mul_pow, _root_.mul_apply_eq_comp, hn, map_zero]
+  rw [← smul_one_mul t f]
+  exact pow_mul_apply_eq_zero_of_commute h hn
 
 /-- Scaling a locally nilpotent endomorphism preserves local nilpotence. The scalar `t` may come
 from any monoid whose action commutes with the linear maps. -/
@@ -118,6 +151,22 @@ theorem exists_pow_lsmul_smul_apply_eq_zero (ht : ∀ v : X, ∃ n, t ^ n • v 
   (ht v).imp fun _ hn ↦ lsmul_smul_pow_apply_eq_zero hn y
 
 end Algebra
+
+/-- **Injectivity from the kernel of a locally nilpotent element.** Let `t ∈ K` act locally
+nilpotently on `X`. A `K`-linear endomorphism of `X` acting on the vectors killed by `t` by a unit
+scalar `c` kills no nonzero vector. -/
+theorem Module.End.eq_zero_of_apply_eq_zero_of_forall_smul_eq_zero {K X : Type*}
+    [CommSemiring K] [AddCommMonoid X] [Module K X] {t : K} (ht : ∀ v : X, ∃ n, t ^ n • v = 0)
+    (f : Module.End K X) {c : K} (hc : IsUnit c) (hf : ∀ w : X, t • w = 0 → f w = c • w) {v : X}
+    (hv : f v = 0) : v = 0 := by
+  obtain ⟨k, hk⟩ := ht v
+  induction k generalizing v with
+  | zero => rwa [pow_zero, one_smul] at hk
+  | succ k ih =>
+    -- `t v` is again in the kernel and is killed by `t ^ k`, so `t v = 0`, and then `f` acts on
+    -- `v` by the unit `c`.
+    have htv : t • v = 0 := ih (by rw [map_smul, hv, smul_zero]) (by rwa [smul_smul, ← pow_succ])
+    exact hc.smul_left_cancel.1 ((hf v htv).symm.trans (hv.trans (smul_zero _).symm))
 
 /-- A power series in `f` applied to a vector killed by `f ^ k` does not change when it is
 truncated at any length beyond `k`, whatever its coefficients. -/

@@ -90,8 +90,8 @@ theorem Complex.isClosed_setOfPred_im_le (a : ℝ) : IsClosed {z : ℂ | z.im �
 /-- The closed half-planes `{a ≤ im}` and `{im ≤ a}` cover the plane. -/
 @[simp]
 theorem Complex.setOfPred_le_im_union_setOfPred_im_le (a : ℝ) :
-    {z : ℂ | a ≤ z.im} ∪ {z : ℂ | z.im ≤ a} = Set.univ := by
-  exact Set.eq_univ_of_forall fun z ↦ le_total a z.im
+    {z : ℂ | a ≤ z.im} ∪ {z : ℂ | z.im ≤ a} = Set.univ :=
+  Set.eq_univ_of_forall fun z ↦ le_total a z.im
 
 /-- The trace `Ω ∩ {a ≤ im}` of a closed half-plane on an open set is locally closed. -/
 theorem IsOpen.isLocallyClosed_inter_setOfPred_le_im {Ω : Set ℂ} (hΩ : IsOpen Ω) (a : ℝ) :

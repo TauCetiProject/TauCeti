@@ -84,7 +84,8 @@ The core of the file is the lattice-level and weight-level content:
 * `TauCeti.PlumbingGraph.isNegativeDefinite_blowUpEdge_iff`: the edge blow-up preserves and reflects
   negative-definiteness.
 * `TauCeti.PlumbingGraph.two_mul_characteristicWeight_blowUpEdgeCharacteristic`: the characteristic
-  weight splits into the old weight plus `s * (s - ε) / 2`.
+  weight splits into the old weight plus `s * (s - ε) / 2`; in the coordinates of the blow-up this
+  is `TauCeti.PlumbingGraph.two_mul_characteristicWeight_blowUpEdge`.
 * `TauCeti.PlumbingGraph.sInfCharacteristicWeight_blowUpEdgeCharacteristic` and
   `TauCeti.PlumbingGraph.sInfCharacteristicWeight_canonicalCharacteristic_blowUpEdge`: the infimum
   of the characteristic weight is invariant under the edge blow-up move.
@@ -682,6 +683,32 @@ theorem two_mul_characteristicWeight_blowUpEdgeCharacteristic (u v : V)
   rw [two_mul_characteristicWeight, blowUpEdgeCharacteristic_val,
     P.characteristicWeightNumerator_blowUpEdgeCovectorEquiv u v h]
   linear_combination -P.two_mul_characteristicWeight k x
+
+/-- The characteristic weight of an arbitrary lattice point `y` of the edge blow-up: twice it is
+twice the weight of the lattice point `fun w => y (some w)` of `P` below it plus `s * (s - ε)`,
+where `s = y none - y u - y v` is the exceptional multiplicity of `y`. -/
+theorem two_mul_characteristicWeight_blowUpEdge (u v : V) (h : P.toSimpleGraph.Adj u v)
+    (k : P.characteristicVectors) (ε : ℤ) (hε : Odd ε) (y : Option V → ℤ) :
+    2 * (P.blowUpEdge u v h).characteristicWeight (P.blowUpEdgeCharacteristic u v h k ε hε) y =
+      2 * P.characteristicWeight k (fun w => y (some w)) +
+        (y none - y (some u) - y (some v)) * (y none - y (some u) - y (some v) - ε) := by
+  have h' := P.two_mul_characteristicWeight_blowUpEdgeCharacteristic u v h k ε hε
+    (fun w => y (some w)) (y none - y (some u) - y (some v))
+  rwa [← blowUpEdgeEquiv_symm_apply u v y, LinearEquiv.apply_symm_apply] at h'
+
+/-- **The edge blow-up lowers the weight by at most `m (m + 1) / 2`.** For the exceptional value
+`2 m + 1`, every lattice point of the edge blow-up has characteristic weight at least that of the
+lattice point of `P` below it minus `m (m + 1) / 2`. The shift vanishes for the exceptional values
+`±1`. -/
+theorem characteristicWeight_le_blowUpEdge_add (u v : V) (h : P.toSimpleGraph.Adj u v)
+    (k : P.characteristicVectors) (m : ℤ) (y : Option V → ℤ) :
+    P.characteristicWeight k (fun w => y (some w)) ≤
+      (P.blowUpEdge u v h).characteristicWeight
+        (P.blowUpEdgeCharacteristic u v h k (2 * m + 1) (odd_two_mul_add_one m)) y +
+          m * (m + 1) / 2 := by
+  have h' := P.two_mul_characteristicWeight_blowUpEdge u v h k _ (odd_two_mul_add_one m) y
+  have hm := Int.two_mul_ediv_two_of_even (Int.even_mul_succ_self m)
+  nlinarith [Int.zero_le_mul_sub_one (y none - y (some u) - y (some v) - m)]
 
 /-- The total transform preserves the characteristic weight: at exceptional multiplicity `0` the
 weight of the edge blow-up is the weight of `P`. -/

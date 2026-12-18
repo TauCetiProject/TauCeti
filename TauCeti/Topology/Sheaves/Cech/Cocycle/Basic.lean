@@ -725,6 +725,21 @@ theorem toHomology_eq_homologyπ (c : cocycles₁ P U) (z : ((cechComplexFunctor
   rw [HomologicalComplex.iCycles_moduleCatCyclesMk]
   exact ext_coord P U fun a ↦ (coord_ofCochains₁ P U c a).trans (hz a).symm
 
+/-- **A cocycle as a Čech cycle.** Every cocycle `c` is a Čech one-cycle `z` whose coordinate
+indexed by `a : Fin 2 → ι` is the restriction of `c (a 0) (a 1)` to the product of `U (a 0)` and
+`U (a 1)`; by `TauCeti.Topology.CechOne.toHomology_eq_homologyπ`, the class of `z` is the class of
+`c`. -/
+theorem exists_π_iCycles_eq (c : cocycles₁ P U) :
+    ∃ z : ((cechComplexFunctor U).obj P).cycles 1, ∀ a : Fin 2 → ι,
+      Pi.π (fun a : Fin 2 → ι ↦ P.obj (op (∏ᶜ fun j ↦ U (a j)))) a
+          (((cechComplexFunctor U).obj P).iCycles 1 z) =
+        P.map (homOfLE (le_inf (leOfHom (Pi.π _ 0)) (leOfHom (Pi.π _ 1)))).op
+          ((c : ∀ i j, P.obj (op (U i ⊓ U j))) (a 0) (a 1)) :=
+  ⟨(K P U).moduleCatCyclesMk (ofCochains₁ P U c) 2 (CochainComplex.next ℕ 1)
+      (d_ofCochains₁ P U c.property),
+    fun a ↦ (congrArg (coord P U a)
+      (HomologicalComplex.iCycles_moduleCatCyclesMk _ _ _ _ _ _)).trans (coord_ofCochains₁ P U c a)⟩
+
 /-- Every degree one Čech cohomology class is the class of a cocycle. -/
 theorem toHomology_surjective : Function.Surjective (toHomology P U) :=
   (K P U).moduleCatHomologyClass_surjective _ _ _ fun x hx ↦
