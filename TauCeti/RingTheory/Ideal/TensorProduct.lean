@@ -774,3 +774,20 @@ theorem rTensor_mkQ_bijective_of_isIdempotentElem {A : Type*} [Ring A] [Algebra 
 end QuotientInvariance
 
 end Ideal
+
+namespace TensorProduct.AlgebraTensorModule
+
+/-- The multiplication map from a tensored ideal restricts to the base-linear tensor map. -/
+theorem restrictScalars_rid_lTensor_subtype (R A M : Type*) [CommSemiring R] [CommSemiring A]
+    [Algebra R A] [AddCommMonoid M] [Module R M] [Module A M] [IsScalarTower R A M]
+    (I : Ideal R) :
+    ((AlgebraTensorModule.rid R A M).toLinearMap ∘ₗ
+      AlgebraTensorModule.lTensor A M I.subtype).restrictScalars R =
+      (TensorProduct.rid R M).toLinearMap ∘ₗ I.subtype.lTensor M := by
+  apply TensorProduct.ext'
+  intro m a
+  rw [LinearMap.restrictScalars_comp, AlgebraTensorModule.restrictScalars_lTensor]
+  simp only [LinearMap.comp_apply, LinearMap.lTensor_tmul, LinearMap.restrictScalars_apply,
+    LinearEquiv.coe_toLinearMap, AlgebraTensorModule.rid_tmul, TensorProduct.rid_tmul]
+
+end TensorProduct.AlgebraTensorModule

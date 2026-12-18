@@ -170,14 +170,14 @@ def _root_.AlgebraicGeometry.Scheme.toPlaceResidueFieldAlgEquiv (X : Scheme.{u})
   Place.quotientAlgEquivResidueFieldOfPrime k X.functionField
     (IsDiscreteValuationRing.maximalIdeal (X.presheaf.stalk x))
 
-/-- The residue-field equivalence sends the residue class of a stalk element to its residue at
-the associated place. -/
+/-- The residue-field equivalence sends the residue at `x` of a germ to its residue at the
+associated place. The scheme residue map `X.residue x` is by definition the quotient map by the
+maximal ideal of the stalk, which is the form the place-side computation is stated in. -/
 @[simp]
-theorem _root_.AlgebraicGeometry.Scheme.toPlaceResidueFieldAlgEquiv_mk (X : Scheme.{u})
+theorem _root_.AlgebraicGeometry.Scheme.toPlaceResidueFieldAlgEquiv_residue (X : Scheme.{u})
     [IsIntegral X] [X.Over (Spec (.of k))] (x : X)
     [IsDiscreteValuationRing (X.presheaf.stalk x)] (a : X.presheaf.stalk x) :
-    X.toPlaceResidueFieldAlgEquiv (k := k) x
-        (Ideal.Quotient.mk (IsLocalRing.maximalIdeal (X.presheaf.stalk x)) a) =
+    X.toPlaceResidueFieldAlgEquiv (k := k) x (X.residue x a) =
       IsLocalRing.residue (X.toPlace (k := k) x).integers
         (X.stalkToPlaceIntegersAlgEquiv (k := k) x a) := by
   have h := Place.quotientAlgEquivResidueFieldOfPrime_mk k X.functionField

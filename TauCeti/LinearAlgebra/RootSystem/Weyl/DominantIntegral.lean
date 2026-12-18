@@ -162,43 +162,20 @@ private theorem sub_mul_ofIdx_smul (v : P.weylGroup) (i : ι) :
 
 /-- **The Weyl orbit of a dominant integral weight lies below it in the positive root cone.**
 
-The induction is on the number of inversions of `w`: choosing a simple inversion `αᵢ` and writing
-`w = v sᵢ` with `v = w sᵢ` shorter, the reflection formula gives
-`x - w x = (x - v x) + ⟨x, αᵢ^∨⟩ · v αᵢ`, where `v αᵢ` is positive because `sᵢ` lengthens `v`
-(`TauCeti.lt_ncard_inversions_mul_ofIdx_iff`). -/
+The induction is along ascents (`RootPairing.weylGroup_induction_on_mul_ofIdx`): if the simple
+reflection `sᵢ` lengthens `v`, so that `v αᵢ` is a positive root, the reflection formula gives
+`x - v sᵢ x = (x - v x) + ⟨x, αᵢ^∨⟩ · v αᵢ`. -/
 theorem sub_weylGroup_smul_mem_posRootCone_of_dominantIntegral
     (hx : ∀ i ∈ b.support, ∃ n : ℕ, P.coroot' i x = (n : R)) (w : P.weylGroup) :
     x - w • x ∈ posRootCone P b := by
-  suffices h : ∀ n : ℕ, ∀ v : P.weylGroup, (inversions P b v).ncard = n →
-      x - v • x ∈ posRootCone P b from h _ w rfl
-  intro n
-  induction n using Nat.strong_induction_on with
-  | _ n ih =>
-    intro w hw
-    rcases eq_or_ne w 1 with rfl | hne
-    · simp
-    obtain ⟨i, hi, hmem⟩ := exists_mem_support_mem_inversions_of_ne_one P b hne
-    have hipos : b.IsPos i := b.isPos_of_mem_support hi
-    set v := w * _root_.RootPairing.weylGroup.ofIdx P i with hv
-    have hlt : (inversions P b v).ncard < n := by
-      rw [← hw, hv]
-      exact ncard_inversions_mul_ofIdx_lt_of_mem P b w hmem
-    have hwv : w = v * _root_.RootPairing.weylGroup.ofIdx P i := by
-      rw [hv, mul_assoc, _root_.RootPairing.weylGroup.ofIdx_mul_self, mul_one]
-    -- the simple root `αᵢ` is not yet an inversion of the shorter element `v`
-    have hnotinv : i ∉ inversions P b v := by
-      rw [← lt_ncard_inversions_mul_ofIdx_iff P b v hipos, ← hwv, hw]
-      exact hlt
-    have hvpos : P.weylGroupToPerm v i ∈ posRoots P b :=
-      (mem_posRoots P b _).mpr
-        (by by_contra hc; exact hnotinv ((mem_inversions P b v i).mpr ⟨hipos, hc⟩))
+  induction w using P.weylGroup_induction_on_mul_ofIdx b with
+  | one => simp
+  | mul_ofIdx v i hi hvpos ih =>
     obtain ⟨m, hm⟩ := hx i hi
     -- the reflection formula, with the coefficient read as a natural multiple
-    have hstep : x - w • x = (x - v • x) + m • P.root (P.weylGroupToPerm v i) := by
-      rw [hwv, sub_mul_ofIdx_smul, hm, Nat.cast_smul_eq_nsmul]
-    rw [hstep]
-    exact add_mem (ih _ hlt v rfl)
-      (nsmul_mem (root_mem_posRootCone_of_mem_posRoots P b hvpos) m)
+    rw [sub_mul_ofIdx_smul, hm, Nat.cast_smul_eq_nsmul]
+    exact add_mem ih
+      (nsmul_mem (root_mem_posRootCone_of_mem_posRoots P b ((mem_posRoots P b _).mpr hvpos)) m)
 
 /-- **A dominant integral weight is the only dominant integral weight in its Weyl orbit**: if both
 `x` and `w • x` take natural values on every simple coroot, then `w • x = x`, because each lies

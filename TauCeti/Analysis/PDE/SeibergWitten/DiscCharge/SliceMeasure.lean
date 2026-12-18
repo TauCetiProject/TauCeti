@@ -85,7 +85,12 @@ comparisons of slices of two densities `f` and `g`:
 ## Main definitions
 
 * `TauCeti.SeibergWitten.sliceDensity χ b α σ`: the density `(σ^* Θ)(1, i)` of the pullback of
-  the cutoff current by a disc.
+  the cutoff current by a disc. On an affine disc `w ↦ c + L w` it is `Θ_{c + L w}(L 1, L i)`
+  (`TauCeti.SeibergWitten.sliceDensity_const_add_apply`), so it converges locally uniformly
+  when the pairs converge with their first derivatives
+  (`TauCeti.SeibergWitten.tendstoLocallyUniformly_sliceDensity_const_add`), and along the dilated
+  disc `W ↦ σ(ε⁻¹ W)` it is the density along `σ` at `ε⁻¹ W`, divided by `ε²`
+  (`TauCeti.SeibergWitten.sliceDensity_comp_inv_smul`).
 * `TauCeti.SeibergWitten.posSliceMeasure f R`, `TauCeti.SeibergWitten.negSliceMeasure f R`: the
   positive and negative parts of the normalized slice `f dλ / 2π` on the closed disc of radius
   `R`.
@@ -129,6 +134,54 @@ theorem support_sliceDensity_subset (χ : ℝ → ℝ) (b : E → E [⋀^Fin 1]�
     Function.support (sliceDensity χ b α σ) ⊆ σ ⁻¹' Function.support (cutoffCurrent χ b α) := by
   intro w hw hΘ
   simp [Function.mem_support, sliceDensity_def, hΘ] at hw
+
+/-- On an affine disc `w ↦ c + L w`, the slice density at `w` is the cutoff current at `c + L w`
+on the pair `(L 1, L i)`. -/
+theorem sliceDensity_const_add_apply (χ : ℝ → ℝ) (b : E → E [⋀^Fin 1]→L[ℝ] ℝ) (α : E → ℂ)
+    (c : E) (L : ℂ →L[ℝ] E) (w : ℂ) :
+    sliceDensity χ b α (fun w ↦ c + L w) w = cutoffCurrent χ b α (c + L w) ![L 1, L I] := by
+  have hfd : fderiv ℝ (fun w ↦ c + L w) w = L := by
+    rw [fderiv_const_add]
+    exact L.fderiv
+  rw [sliceDensity_def, hfd, compContinuousLinearMap_apply]
+  congr 1
+  funext i
+  fin_cases i <;> rfl
+
+/-- **Convergence of slices along an affine disc.** Under the hypotheses of
+`TauCeti.SeibergWitten.tendstoLocallyUniformly_cutoffCurrent_apply`, the slice densities of the
+cutoff currents along an affine disc `w ↦ c + L w` converge locally uniformly. -/
+theorem tendstoLocallyUniformly_sliceDensity_const_add {ι : Type*} {l : Filter ι}
+    {b : ι → E → E [⋀^Fin 1]→L[ℝ] ℝ} {α : ι → E → ℂ} {b₀ : E → E [⋀^Fin 1]→L[ℝ] ℝ}
+    {α₀ : E → ℂ} (hα : ∀ i, ContDiff ℝ 2 (α i))
+    (hb : ∀ i, Differentiable ℝ (b i)) (hα₀ : ContDiff ℝ 2 α₀) (hb₀ : ContDiff ℝ 1 b₀)
+    (hχ : ContDiff ℝ 1 χ) (hχ₀ : χ =ᶠ[𝓝 0] 0) (hαl : TendstoLocallyUniformly α α₀ l)
+    (hdαl : TendstoLocallyUniformly (fun i ↦ fderiv ℝ (α i)) (fderiv ℝ α₀) l)
+    (hbl : TendstoLocallyUniformly b b₀ l)
+    (hdbl : TendstoLocallyUniformly (fun i ↦ extDeriv (b i)) (extDeriv b₀) l) (c : E)
+    (L : ℂ →L[ℝ] E) :
+    TendstoLocallyUniformly (fun i ↦ sliceDensity χ (b i) (α i) fun w ↦ c + L w)
+      (sliceDensity χ b₀ α₀ fun w ↦ c + L w) l := by
+  have h := (tendstoLocallyUniformly_cutoffCurrent_apply hα hb hα₀ hb₀ hχ hχ₀ hαl hdαl hbl hdbl
+    (L 1) (L I)).comp (fun w ↦ c + L w) (continuous_const.add L.continuous)
+  simp only [Function.comp_def, ← sliceDensity_const_add_apply] at h
+  exact h
+
+/-- **The slice density along a dilated disc.** Along the disc `W ↦ σ(ε⁻¹ W)`, the slice density
+at `W` is that along `σ` at `ε⁻¹ W`, divided by `ε²`. -/
+theorem sliceDensity_comp_inv_smul (χ : ℝ → ℝ) (b : E → E [⋀^Fin 1]→L[ℝ] ℝ) (α : E → ℂ)
+    (ε : ℝ) {W : ℂ} (hσ : DifferentiableAt ℝ σ (ε⁻¹ • W)) :
+    sliceDensity χ b α (fun W ↦ σ (ε⁻¹ • W)) W = sliceDensity χ b α σ (ε⁻¹ • W) / ε ^ 2 := by
+  have hfd : fderiv ℝ (fun W ↦ σ (ε⁻¹ • W)) W =
+      (fderiv ℝ σ (ε⁻¹ • W)).comp (ε⁻¹ • ContinuousLinearMap.id ℝ ℂ) :=
+    (hσ.hasFDerivAt.comp W ((hasFDerivAt_id W).const_smul ε⁻¹)).fderiv
+  rw [sliceDensity_def, sliceDensity_def, hfd, compContinuousLinearMap_apply,
+    compContinuousLinearMap_apply]
+  have h : ⇑((fderiv ℝ σ (ε⁻¹ • W)).comp (ε⁻¹ • ContinuousLinearMap.id ℝ ℂ)) ∘ ![1, I] =
+      fun i ↦ ε⁻¹ • (⇑(fderiv ℝ σ (ε⁻¹ • W)) ∘ ![1, I]) i :=
+    funext fun i ↦ by simp
+  rw [h, ContinuousAlternatingMap.map_smul_univ]
+  simp [Finset.prod_const, div_eq_inv_mul]
 
 /-- The slice density of a `C²` pair on a `C²` disc is continuous, for a `C¹` cutoff vanishing
 near `0`. -/
