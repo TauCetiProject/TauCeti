@@ -30,7 +30,7 @@ open scoped Manifold
 namespace TauCeti
 
 /-- The coefficient forced by the monic first-order equation of `E₄` has a simple pole at `ρ`. -/
-theorem E₆_div_three_mul_E₄_meromorphicOrderAt_ρ :
+theorem meromorphicOrderAt_E₆_div_three_mul_E₄_ρ :
     meromorphicOrderAt
       (fun z : ℂ ↦ (ModularForm.E₆.toSlashInvariantForm ∘ ofComplex) z /
         (3 * (ModularForm.E₄.toSlashInvariantForm ∘ ofComplex) z)) (ρ : ℂ) = -1 := by
@@ -88,7 +88,8 @@ theorem coefficient_eq_E₆_div_three_mul_E₄ {b : ℍ → ℂ} {z : ℍ}
   linear_combination 3 * h
 
 /-- The forced meromorphic coefficient gives the genuine equation away from the zeros of `E₄`. -/
-theorem E₄_punctured_monic_equation {z : ℍ} (hz : ModularForm.E₄ z ≠ 0) :
+theorem serreDerivative_E₄_add_E₆_div_three_mul_E₄_mul_E₄_eq_zero
+    {z : ℍ} (hz : ModularForm.E₄ z ≠ 0) :
     serreDerivative 4 ModularForm.E₄ z +
       (ModularForm.E₆ z / (3 * ModularForm.E₄ z)) * ModularForm.E₄ z = 0 := by
   rw [congrFun serreDerivative_E₄ z]
