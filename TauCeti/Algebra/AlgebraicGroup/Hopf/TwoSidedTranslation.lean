@@ -107,11 +107,9 @@ private theorem twoSidedTranslation_left :
     simp [d, ha, t, Algebra.TensorProduct.tmul_mul_tmul]
   rw [AlgHom.convMul_def, ofConv_toConv, ← AlgHom.comp_assoc,
     AlgHom.comp_toLinearMap, h, Bialgebra.toLinearMap_comulAlgHom]
-  rw [← Comodule.toLinearMap_leftRegularCoactAlgHom]
   refine LinearMap.ext fun p ↦ ?_
   simp only [LinearMap.comp_apply, LinearEquiv.coe_toLinearMap,
-    Comodule.toLinearMap_leftRegularCoactAlgHom, Comodule.leftRegularCoact_apply, d,
-    LinearMap.map_lTensor]
+    Comodule.leftRegularCoact_apply, d, LinearMap.map_lTensor]
 
 /-- Multiplication of the outer tensor factors implements the coalgebra map
 `p ⊗ q ↦ φ₁ p * φ₂ q` on the two acting factors. -/

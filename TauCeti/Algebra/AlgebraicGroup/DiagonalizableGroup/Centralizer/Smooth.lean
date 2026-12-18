@@ -137,7 +137,10 @@ private theorem centralizerHopfIdeal_le_ker_iff_fixedPointIdeal_le_ker {B : Type
     (Algebra.TensorProduct.map q (AlgHom.id R (MonoidAlgebra R X)))
   rw [Algebra.TensorProduct.map_comp_includeLeft, Algebra.TensorProduct.map_comp_includeRight,
     AlgHom.comp_id, AlgHom.ext_iff] at key
-  simpa [conjugationCoactAlgHom] using key.symm
+  -- Rewrite the coaction first: the default simp set would otherwise unfold the instance
+  -- and state it through `twoSidedTranslationCoactAlgHom`.
+  simp only [conjugationComoduleAlgebra_coact_apply]
+  simpa using key.symm
 
 /-- **The centralizer of a diagonalizable subgroup is the fixed-point subscheme of its conjugation
 action.** -/
