@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Gluing.Boundary.Diffeomorph
+import TauCeti.Topology.Category.TopCat.ClosedEmbedding
+import TauCeti.Topology.Category.TopCat.Pushout
 
 /-!
 # The double of a manifold with collared boundary
@@ -85,14 +87,8 @@ theorem inl_eq_inr_of_mem_boundary {x : M} (hx : x ∈ (𝓡∂ (n + 1)).boundar
 
 /-- The two copies of `M` cover the double. -/
 theorem range_inl_union_range_inr :
-    range (inl (n := n) (M := M)) ∪ range (inr (n := n) (M := M)) = univ := by
-  refine eq_univ_of_forall fun z ↦ ?_
-  by_cases hz : z ∈ range (inl (n := n) (M := M))
-  · exact Or.inl hz
-  · have : z ∈ inr '' (𝓡∂ (n + 1)).interior M :=
-      (BoundaryPushout.image_inr_interior (Homeomorph.refl ↥((𝓡∂ (n + 1)).boundary M))).symm ▸ hz
-    obtain ⟨y, -, rfl⟩ := this
-    exact Or.inr ⟨y, rfl⟩
+    range (inl (n := n) (M := M)) ∪ range (inr (n := n) (M := M)) = univ :=
+  TopCat.range_union_range_of_isPushout (IsPushout.of_hasPushout _ _)
 
 /-- The two copies of `M` in the double meet exactly along the image of the boundary `∂M`. -/
 theorem range_inl_inter_range_inr :
@@ -103,15 +99,34 @@ theorem range_inl_inter_range_inr :
 
 /-- A point of the first copy of `M` equals a point of the second copy exactly when the two points
 of `M` coincide and lie on the boundary. -/
+@[simp]
 theorem inl_eq_inr_iff {x y : M} :
     inl (n := n) x = inr y ↔ x = y ∧ x ∈ (𝓡∂ (n + 1)).boundary M := by
-  refine ⟨fun h ↦ ?_, fun ⟨hxy, hx⟩ ↦ hxy ▸ inl_eq_inr_of_mem_boundary hx⟩
-  have hmem : inl (n := n) x ∈ inl '' (𝓡∂ (n + 1)).boundary M :=
-    range_inl_inter_range_inr (n := n) (M := M) ▸ ⟨⟨x, rfl⟩, ⟨y, h.symm⟩⟩
-  obtain ⟨x', hx', hxx'⟩ := hmem
-  have hx : x = x' := isClosedEmbedding_inl.injective hxx'.symm
-  subst hx
-  exact ⟨isClosedEmbedding_inr.injective (h.symm.trans (inl_eq_inr_of_mem_boundary hx')).symm, hx'⟩
+  rw [inl, inr, TopCat.inl_eq_inr_iff_of_isPushout (IsPushout.of_hasPushout _ _)
+    (by rw [BoundaryPushout.coe_seamInl]; exact Subtype.val_injective)]
+  constructor
+  · rintro ⟨z, rfl, rfl⟩
+    rw [BoundaryPushout.seamInl_apply, BoundaryPushout.seamInr_apply]
+    exact ⟨rfl, z.2⟩
+  · rintro ⟨rfl, hx⟩
+    exact ⟨⟨x, hx⟩, BoundaryPushout.seamInl_apply _, BoundaryPushout.seamInr_apply _ _⟩
+
+/-- A point of the second copy of `M` equals a point of the first copy exactly when the two points
+of `M` coincide and lie on the boundary. -/
+@[simp]
+theorem inr_eq_inl_iff {x y : M} :
+    inr (n := n) x = inl y ↔ x = y ∧ x ∈ (𝓡∂ (n + 1)).boundary M := by
+  rw [eq_comm, inl_eq_inr_iff, and_congr_right fun h ↦ by rw [h], eq_comm]
+
+/-- The first inclusion of `M` into its double is injective. -/
+@[simp]
+theorem inl_inj {x y : M} : inl (n := n) x = inl y ↔ x = y :=
+  isClosedEmbedding_inl.injective.eq_iff
+
+/-- The second inclusion of `M` into its double is injective. -/
+@[simp]
+theorem inr_inj {x y : M} : inr (n := n) x = inr y ↔ x = y :=
+  isClosedEmbedding_inr.injective.eq_iff
 
 /-- The double of an empty manifold is empty. -/
 instance isEmpty [IsEmpty M] : IsEmpty (BoundaryDouble n M) := by
