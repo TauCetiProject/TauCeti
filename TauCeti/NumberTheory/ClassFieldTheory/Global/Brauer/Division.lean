@@ -23,9 +23,9 @@ the special linear group with the same archimedean factors as the split group.
 
 The finite-place argument uses the local-degree criterion from
 `TauCeti.ClassFieldTheory.brBaseChange_eq_zero_of_dvd_finrank_adicCompletion`.
-The comparison `TauCeti.ClassFieldTheory.brauerGroupEquivBr_baseChange` concerns finite
-extensions. To deduce splitting over a real completion, we find a finite splitting field
-inside it, with full local degree at the support of the prescribed invariants.
+The criterion `TauCeti.ClassFieldTheory.brBaseChange_brauerGroupEquivBr_mk_eq_zero_iff`
+concerns finite separable extensions. To deduce splitting over a real completion, we find a finite
+splitting field inside it, with full local degree at the support of the prescribed invariants.
 
 ## References
 
@@ -67,10 +67,8 @@ theorem isSplittingField_of_forall_infiniteInvAt_eq_zero
       rw [infiniteInvAt_eq_zero_iff, brBaseChange_brBaseChange,
         ← brBaseChange_brBaseChange K v.Completion, (infiniteInvAt_eq_zero_iff K v x).1 (hinf v),
         map_zero]
-    rw [← hx, brBaseChange_eq_brRes K L IsSepClosed.lift, ← brauerGroupEquivBr_baseChange,
-      map_eq_zero_iff _ (brauerGroupEquivBr L).injective, ofMul_eq_zero] at hsplit
-    exact Algebra.IsSplittingField.of_isScalarTower K D L
-      ((BrauerGroup.mk_mem_ker_baseChange_iff_isSplittingField K L).1 hsplit) _
+    rw [← hx, brBaseChange_brauerGroupEquivBr_mk_eq_zero_iff] at hsplit
+    exact Algebra.IsSplittingField.of_isScalarTower K D L hsplit _
   · have : IsAlgClosed w.Completion :=
       IsAlgClosed.of_ringEquiv ℂ _ (InfinitePlace.Completion.ringEquivComplexOfIsComplex hw).symm
     exact Algebra.isSplittingField_of_isSepClosed K D _

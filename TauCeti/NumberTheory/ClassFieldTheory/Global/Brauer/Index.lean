@@ -114,11 +114,8 @@ private theorem index_dvd_orderOf_of_type {K : Type} [Field K] [NumberField K]
   obtain ⟨L, _, _, _, hL, hsplit⟩ := exists_finrank_eq_and_brBaseChange_eq_zero K hpos
     (brauerGroupEquivBr K (.ofMul (mk A)))
     (by rw [← map_nsmul, ← ofMul_pow, pow_orderOf_eq_one, ofMul_one, map_zero])
-  let σ : L →ₐ[K] SeparableClosure K := IsSepClosed.lift
-  rw [brBaseChange_eq_brRes K L σ, ← brauerGroupEquivBr_baseChange,
-    map_eq_zero_iff _ (brauerGroupEquivBr L).injective, ofMul_eq_zero] at hsplit
   rw [BrauerGroup.index_mk, ← hL]
-  exact ((mk_mem_ker_baseChange_iff_isSplittingField K L).1 hsplit).index_dvd_finrank
+  exact ((brBaseChange_brauerGroupEquivBr_mk_eq_zero_iff A).mp hsplit).index_dvd_finrank
 
 variable {K : Type u} [Field K]
 
