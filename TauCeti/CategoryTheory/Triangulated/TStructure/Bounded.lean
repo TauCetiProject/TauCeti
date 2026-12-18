@@ -66,7 +66,7 @@ lemma ext {t t' : TStructure C} (hle : t.le = t'.le) (hge : t.ge = t'.ge) : t = 
 variable (t : TStructure C) {t' : TStructure C}
 
 /-- An object is bounded for `t` when it is `≥ m` and `≤ n` for some integers `m` and `n`. -/
-lemma bounded_iff (X : C) : t.bounded X ↔ (∃ m : ℤ, t.IsGE X m) ∧ ∃ n : ℤ, t.IsLE X n :=
+lemma mem_bounded_iff (X : C) : t.bounded X ↔ (∃ m : ℤ, t.IsGE X m) ∧ ∃ n : ℤ, t.IsLE X n :=
   Iff.rfl
 
 /-- If the heart of `t` is contained in that of `t'`, an object which is both `≤ m` and `≥ m`
