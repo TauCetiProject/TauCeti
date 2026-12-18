@@ -36,15 +36,16 @@ open CycleConePoint
 
 section Developing
 
-@[simp] theorem transitionMatrix_mulVec_e2 (k : ℤ) :
+-- Reduce the action on basis vectors before expanding the matrix entries.
+@[simp↓] theorem transitionMatrix_mulVec_e2 (k : ℤ) :
     (transitionMatrix k : Matrix (Fin 2) (Fin 2) ℤ) *ᵥ ![0, 1] = ![1, 0] := by
   ext i; fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
 
-@[simp] theorem stepMatrix_mulVec_e2 (k : ℤ) :
+@[simp↓] theorem stepMatrix_mulVec_e2 (k : ℤ) :
     (stepMatrix k : Matrix (Fin 2) (Fin 2) ℤ) *ᵥ ![0, 1] = ![-1, -k] := by
   ext i; fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
 
-@[simp] theorem stepMatrix_mulVec_e1 (k : ℤ) :
+@[simp↓] theorem stepMatrix_mulVec_e1 (k : ℤ) :
     (stepMatrix k : Matrix (Fin 2) (Fin 2) ℤ) *ᵥ ![1, 0] = ![0, 1] := by
   ext i; fin_cases i <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
 
