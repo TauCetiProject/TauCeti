@@ -30,8 +30,9 @@ namespace Representation
 variable {E G κ : Type*} [Field E] [Group G] {ι : E →+* ℂ}
   {I : κ → Subgroup G} {F : κ → G} {q : κ → ℕ} {T : Set κ} {χ : G →* Eˣ}
 
-/-- For a rank-one character pure relative to a complex embedding, signed powers of its good
-Frobenius values have norm given by the corresponding product of residue sizes. -/
+/-- For a rank-one character pure of weight `r` relative to a complex embedding, the complex
+absolute value of a product of signed powers of good Frobenius values is the corresponding product
+of signed powers of residue sizes, raised to half the weight `r`. -/
 theorem IsIotaPureOutside.norm_prod_zpow_ofLinearCharacter {r : ℝ}
     (h : (ofLinearCharacter χ).IsIotaPureOutside ι I F q T r)
     (s : Finset κ) (hs : ∀ v ∈ s, v ∉ T) (e : κ → ℤ) :
