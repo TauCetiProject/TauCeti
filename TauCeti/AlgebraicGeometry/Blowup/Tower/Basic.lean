@@ -106,7 +106,7 @@ theorem over_eq_of_nil {S : Scheme.{u}} {hX hY : X.Over S}
 theorem isOver_blowupToBase_snoc {S : Scheme.{u}} [X.Over S] [Y.Over S]
     (T : BlowupTower X n Y) (I : Y.IdealSheafData) [I.blowup.Over S] [T.toBase.IsOver S]
     (h : (T.snoc I).toBase.IsOver S) : I.blowupToBase.IsOver S :=
-  ⟨by rw [← h.comp_over, toBase_snoc, Category.assoc, HomIsOver.comp_over]⟩
+  ⟨by rw [← h.comp_over, toBase_snoc, Category.assoc, HomIsOver.comp_over (f := T.toBase)]⟩
 
 /-- Concatenate two towers: perform the blowups of the second tower, which is built on the top of
 the first, after those of the first. -/
