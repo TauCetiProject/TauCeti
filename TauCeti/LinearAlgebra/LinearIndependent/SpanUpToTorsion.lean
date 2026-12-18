@@ -55,9 +55,10 @@ theorem exists_linearIndepOn_ncard_eq_finrank_and_smul_mem_span {ι R M : Type*}
                      exact haN x⟩
   have hrank := rank_quotient_add_rank_of_isDomain N
   rw [hquot, zero_add] at hrank
-  have hcard : Module.finrank R N = Nat.card s := by
-    rw [hN, Set.image_eq_range]
-    exact Module.finrank_eq_nat_card_basis (Module.Basis.span hs)
-  rw [Module.finrank, ← hrank, ← Module.finrank, hcard, Nat.card_coe_set_eq]
+  classical
+  apply Eq.symm
+  apply Module.finrank_eq_of_rank_eq
+  rw [← hrank, hN, Set.image_eq_range, rank_eq_card_basis (Module.Basis.span hs),
+    ← Nat.card_eq_fintype_card, Nat.card_coe_set_eq]
 
 end TauCeti

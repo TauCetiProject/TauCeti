@@ -7,6 +7,8 @@ module
 
 public import Mathlib.Analysis.SpecificLimits.Normed
 public import Mathlib.RingTheory.PowerSeries.Basic
+public import Mathlib.RingTheory.PowerSeries.Expand
+import TauCeti.RingTheory.PowerSeries.EvalAt
 import TauCeti.RingTheory.PowerSeries.ProdOneSubXPow
 
 /-!
@@ -28,8 +30,19 @@ public section
 
 open Filter Finset Topology
 
+/-- Shifting a convergent real power series by `c` multiplies its value by `t ^ c`. -/
+theorem HasSum.mul_pow_shift {a : ℕ → ℝ} {t α : ℝ} (h : HasSum (fun n ↦ a n * t ^ n) α)
+    (c : ℕ) :
+    HasSum (fun n ↦ (if c ≤ n then a (n - c) else 0) * t ^ n) (t ^ c * α) := by
+  refine ((add_left_injective c).hasSum_iff fun n hn ↦ ?_).1 ?_
+  · have : ¬c ≤ n := fun h ↦ hn ⟨n - c, Nat.sub_add_cancel h⟩
+    simp [this]
+  · refine (h.mul_left (t ^ c)).congr_fun fun n ↦ ?_
+    simp only [Function.comp_apply, Nat.le_add_left, ↓reduceIte, Nat.add_sub_cancel, pow_add]
+    ring
+
 /-- The series `∑ t ^ (p * k)` as a series over all exponents `n`. -/
-private theorem hasSum_coeff_expand_mk_one_mul_pow {p : ℕ} (hp : p ≠ 0) {t : ℝ}
+theorem PowerSeries.hasSum_coeff_expand_mk_one_mul_pow {p : ℕ} (hp : p ≠ 0) {t : ℝ}
     (ht : |t| < 1) :
     HasSum (fun n ↦ PowerSeries.coeff n (PowerSeries.expand p hp (PowerSeries.mk 1)) * t ^ n)
       (1 - t ^ p)⁻¹ := by
@@ -39,20 +52,19 @@ private theorem hasSum_coeff_expand_mk_one_mul_pow {p : ℕ} (hp : p ≠ 0) {t :
       hasSum_geometric_of_abs_lt_one (abs_pow t p ▸ pow_lt_one₀ (abs_nonneg t) ht hp)
 
 /-- The Cauchy product of two power series converging absolutely at a real number `t`. -/
-private theorem hasSum_coeff_mul_mul_pow {f g : PowerSeries ℝ} {t a b : ℝ}
+theorem PowerSeries.hasSum_coeff_mul_mul_pow {f g : PowerSeries ℝ} {t a b : ℝ}
     (hf : HasSum (fun n ↦ PowerSeries.coeff n f * t ^ n) a)
     (hg : HasSum (fun n ↦ PowerSeries.coeff n g * t ^ n) b) :
     HasSum (fun n ↦ PowerSeries.coeff n (f * g) * t ^ n) (a * b) := by
-  have hf' : Summable fun n ↦ ‖PowerSeries.coeff n f * t ^ n‖ := hf.summable.abs
-  have hg' : Summable fun n ↦ ‖PowerSeries.coeff n g * t ^ n‖ := hg.summable.abs
-  have h := (summable_norm_sum_mul_antidiagonal_of_summable_norm hf' hg').of_norm.hasSum
-  rw [← tsum_mul_tsum_eq_tsum_sum_antidiagonal_of_summable_norm hf' hg', hf.tsum_eq,
-    hg.tsum_eq] at h
-  refine h.congr_fun fun n ↦ ?_
-  rw [PowerSeries.coeff_mul, sum_mul]
-  refine sum_congr rfl fun p hp ↦ ?_
-  rw [← mem_antidiagonal.1 hp, pow_add]
-  ring
+  have hf' : Summable fun n ↦ ‖PowerSeries.coeff n f • t ^ n‖ := by
+    simpa only [smul_eq_mul, Real.norm_eq_abs] using hf.summable.abs
+  have hg' : Summable fun n ↦ ‖PowerSeries.coeff n g • t ^ n‖ := by
+    simpa only [smul_eq_mul, Real.norm_eq_abs] using hg.summable.abs
+  have h := PowerSeries.hasSum_evalAt_of_summable_norm (f := f * g) (b := t)
+    (PowerSeries.summable_norm_coeff_mul_smul_pow (f := f) (g := g) (b := t) hf' hg')
+  rw [PowerSeries.evalAt_mul_of_summable_norm (f := f) (g := g) (b := t) hf' hg',
+    PowerSeries.evalAt_def, PowerSeries.evalAt_def] at h
+  simpa only [smul_eq_mul, hf.tsum_eq, hg.tsum_eq] using h
 
 /-- The formal inverse `f` of `∏ i, (1 - X ^ d i)` converges on `(-1, 1)`, to
 `∏ i, (1 - t ^ d i)⁻¹`. The hypothesis on `f` forces every `d i` to be positive. -/
@@ -61,9 +73,7 @@ theorem PowerSeries.hasSum_coeff_mul_pow_of_mul_prod_one_sub_X_pow_eq_one {ι : 
     (ht : |t| < 1) :
     HasSum (fun n ↦ PowerSeries.coeff n f * t ^ n) (∏ i, (1 - t ^ d i)⁻¹) := by
   classical
-  have hd (i : ι) : d i ≠ 0 := fun hi ↦ by
-    rw [prod_eq_zero (mem_univ i) (by simp [hi]), mul_zero] at hf
-    exact zero_ne_one hf
+  have hd := PowerSeries.ne_zero_of_mul_prod_one_sub_X_pow_eq_one hf
   -- `f` is the product of the expanded geometric series.
   have hf' : f = ∏ i, PowerSeries.expand (d i) (hd i) (PowerSeries.mk 1) := by
     refine left_inv_eq_right_inv hf ?_
@@ -82,7 +92,8 @@ theorem PowerSeries.hasSum_coeff_mul_pow_of_mul_prod_one_sub_X_pow_eq_one {ι : 
     by_cases hn : n = 0 <;> simp [PowerSeries.coeff_one, hn]
   | insert i s hi ih =>
     simp only [prod_insert hi]
-    exact hasSum_coeff_mul_mul_pow (hasSum_coeff_expand_mk_one_mul_pow (hd i) ht) ih
+    exact PowerSeries.hasSum_coeff_mul_mul_pow
+      (PowerSeries.hasSum_coeff_expand_mk_one_mul_pow (hd i) ht) ih
 
 /-- As `t` increases to `1`, the product `∏ i, (1 - t ^ d i)⁻¹` has a pole of order the number of
 factors with leading coefficient `(∏ i, d i)⁻¹`. If some `d i` is zero, then the inverse of zero

@@ -53,6 +53,38 @@ theorem isUnit_one_sub_X_pow {R : Type*} [Ring R] {n : ℕ} (hn : n ≠ 0) :
 
 variable {R : Type*} [CommRing R]
 
+section
+
+variable {ι : Type*} [Fintype ι]
+
+/-- Casting the integer coefficients of the product commutes with forming the product. -/
+theorem map_mk_natCast_mul_prod (T : Type*) [CommRing T] (f : ℕ → ℕ) (d : ι → ℕ) :
+    PowerSeries.map (Int.castRingHom T)
+      (mk (fun n ↦ (f n : ℤ)) * ∏ i, (1 - X ^ d i)) =
+      mk (fun n ↦ (f n : T)) * ∏ i, (1 - X ^ d i) := by
+  simp only [map_mul, map_prod, map_sub, map_one, map_pow, map_X]
+  congr 1
+  ext
+  simp
+
+/-- An inverse of `∏ i, (1 - X ^ d i)` with natural coefficients, over any commutative ring. -/
+theorem mk_natCast_mul_prod_eq_one (T : Type*) [CommRing T]
+    {S : Type*} [CommRing S] [CharZero S] {f : ℕ → ℕ}
+    {d : ι → ℕ} (h : mk (fun n ↦ (f n : S)) * ∏ i, (1 - X ^ d i) = 1) :
+    mk (fun n ↦ (f n : T)) * ∏ i, (1 - X ^ d i) = 1 := by
+  have h' : mk (fun n ↦ (f n : ℤ)) * ∏ i, (1 - X ^ d i) = 1 :=
+    PowerSeries.map_injective (Int.castRingHom S) Int.cast_injective
+      (by rw [map_mk_natCast_mul_prod, h, map_one])
+  rw [← map_mk_natCast_mul_prod, h', map_one]
+
+/-- If the product has a left inverse, none of its exponents can vanish. -/
+theorem ne_zero_of_mul_prod_one_sub_X_pow_eq_one [Nontrivial R] {f : R⟦X⟧} {d : ι → ℕ}
+    (h : f * ∏ i, (1 - X ^ d i) = 1) (i : ι) : d i ≠ 0 := fun hi ↦ by
+  rw [prod_eq_zero (mem_univ i) (by simp [hi]), mul_zero] at h
+  exact zero_ne_one h
+
+end
+
 /-- **The expanded geometric series.** `∑ X ^ (p * k)` inverts `1 - X ^ p`. -/
 theorem expand_mk_one_mul_one_sub_X_pow (p : ℕ) (hp : p ≠ 0) :
     expand p hp (mk 1 : R⟦X⟧) * (1 - X ^ p) = 1 := by

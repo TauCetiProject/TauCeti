@@ -13,6 +13,7 @@ import TauCeti.Algebra.Module.GradedModule.HomogeneousGenerators
 import TauCeti.Analysis.SpecificLimits.ProdOneSubPow
 import TauCeti.LinearAlgebra.LinearIndependent.SpanUpToTorsion
 import TauCeti.RingTheory.GradedAlgebra.FiniteType
+import TauCeti.RingTheory.PowerSeries.ProdOneSubXPow
 
 /-!
 # The rank of a graded algebra over a graded subalgebra
@@ -102,7 +103,8 @@ private theorem finite_coeffPiece (n : ℕ) (j : J) : Module.Finite K (coeffPiec
     exact Module.Finite.of_injective (LinearMap.codRestrict (ℬ (n - e j))
       (A.val.toLinearMap.comp (A.grading ℬ (n - e j)).subtype)
       fun x ↦ (Subalgebra.mem_grading_iff _ _).1 x.property)
-      fun _ _ h ↦ Subtype.ext (Subtype.ext (congrArg Subtype.val h :))
+      ((LinearMap.injective_codRestrict_iff _).2
+        (Subtype.val_injective.comp Subtype.val_injective))
   · rw [coeffPiece_of_not_le ℬ h]
     infer_instance
 
@@ -176,16 +178,6 @@ theorem finrank_le_sum_finrank_grading (hA : SetLike.IsHomogeneous ℬ A)
 
 end Pieces
 
-/-- Shifting a convergent real power series by `c` multiplies its value by `t ^ c`. -/
-private theorem hasSum_shift {a : ℕ → ℝ} {t α : ℝ} (h : HasSum (fun n ↦ a n * t ^ n) α) (c : ℕ) :
-    HasSum (fun n ↦ (if c ≤ n then a (n - c) else 0) * t ^ n) (t ^ c * α) := by
-  refine ((add_left_injective c).hasSum_iff fun n hn ↦ ?_).1 ?_
-  · have : ¬c ≤ n := fun h ↦ hn ⟨n - c, Nat.sub_add_cancel h⟩
-    simp [this]
-  · refine (h.mul_left (t ^ c)).congr_fun fun n ↦ ?_
-    simp only [Function.comp_apply, Nat.le_add_left, ↓reduceIte, Nat.add_sub_cancel, pow_add]
-    ring
-
 /-- Two functions `α` and `β` with poles of orders `p` and `q` at `1` and leading coefficients
 `D⁻¹` and `E⁻¹`, such that `β` lies between `S * α` and `t ^ (-c) * S * α` near `1`, have
 `p = q` and `S 1 * E = D`. -/
@@ -229,32 +221,6 @@ private theorem eq_and_eq_of_sandwich {α β S : ℝ → ℝ} {D E r : ℝ} {p q
 
 variable {ι κ : Type*} [Fintype ι] [Fintype κ]
 
-omit [Fintype J] in
-private theorem map_mk_natCast_mul_prod (T : Type*) [CommRing T] (f : ℕ → ℕ) (d : ι → ℕ) :
-    PowerSeries.map (Int.castRingHom T)
-      (PowerSeries.mk (fun n ↦ (f n : ℤ)) * ∏ i, (1 - PowerSeries.X ^ d i)) =
-      PowerSeries.mk (fun n ↦ (f n : T)) * ∏ i, (1 - PowerSeries.X ^ d i) := by
-  simp only [map_mul, map_prod, map_sub, map_one, map_pow, PowerSeries.map_X]
-  congr 1
-  ext
-  simp
-
-omit [Fintype J] in
-/-- An inverse of `∏ i, (1 - X ^ d i)` with natural coefficients, viewed over the real numbers. -/
-private theorem mk_natCast_mul_prod_eq_one {S : Type*} [CommRing S] [CharZero S] {f : ℕ → ℕ}
-    {d : ι → ℕ} (h : PowerSeries.mk (fun n ↦ (f n : S)) * ∏ i, (1 - PowerSeries.X ^ d i) = 1) :
-    PowerSeries.mk (fun n ↦ (f n : ℝ)) * ∏ i, (1 - PowerSeries.X ^ d i) = 1 := by
-  have h' : PowerSeries.mk (fun n ↦ (f n : ℤ)) * ∏ i, (1 - PowerSeries.X ^ d i) = 1 :=
-    PowerSeries.map_injective (Int.castRingHom S) Int.cast_injective
-      (by rw [map_mk_natCast_mul_prod, h, map_one])
-  rw [← map_mk_natCast_mul_prod, h', map_one]
-
-omit [Fintype J] in
-private theorem pos_of_mul_prod_eq_one {f : PowerSeries ℝ} {d : ι → ℕ}
-    (h : f * ∏ i, (1 - PowerSeries.X ^ d i) = 1) (i : ι) : d i ≠ 0 := fun hi ↦ by
-  rw [prod_eq_zero (mem_univ i) (by simp [hi]), mul_zero] at h
-  exact zero_ne_one h
-
 /-- The comparison of Hilbert functions: if `b` lies between the sum of the shifts of `a` by the
 `δ j` and the same sum translated by `c`, and `a` and `b` have the generating functions
 `∏ᵢ (1 - t ^ d i)⁻¹` and `∏ⱼ (1 - t ^ e j)⁻¹`, then these have the same number of factors and the
@@ -266,8 +232,8 @@ private theorem card_eq_and_card_mul_prod_eq_prod [Nonempty J] {a b : ℕ → �
     (h₁ : ∀ n, ∑ j, (if δ j ≤ n then a (n - δ j) else 0) ≤ b n)
     (h₂ : ∀ n, b n ≤ ∑ j, if δ j ≤ n + c then a (n + c - δ j) else 0) :
     Fintype.card ι = Fintype.card κ ∧ Fintype.card J * ∏ j, e j = ∏ i, d i := by
-  have hd := pos_of_mul_prod_eq_one ha
-  have he := pos_of_mul_prod_eq_one hb
+  have hd := PowerSeries.ne_zero_of_mul_prod_one_sub_X_pow_eq_one ha
+  have he := PowerSeries.ne_zero_of_mul_prod_one_sub_X_pow_eq_one hb
   have ht' {t : ℝ} (ht : t ∈ Set.Ioo (0 : ℝ) 1) : |t| < 1 := abs_lt.2 ⟨by linarith [ht.1], ht.2⟩
   have hS : Tendsto (fun t : ℝ ↦ ∑ j, t ^ δ j) (𝓝[<] 1) (𝓝 (Fintype.card J : ℝ)) := by
     have h : Continuous fun t : ℝ ↦ ∑ j, t ^ δ j := by fun_prop
@@ -278,7 +244,7 @@ private theorem card_eq_and_card_mul_prod_eq_prod [Nonempty J] {a b : ℕ → �
     have h := PowerSeries.hasSum_coeff_mul_pow_of_mul_prod_one_sub_X_pow_eq_one ha (ht' ht)
     simp only [PowerSeries.coeff_mk] at h
     rw [sum_mul]
-    refine (hasSum_sum fun j (_ : j ∈ univ) ↦ hasSum_shift h (δ j)).congr_fun fun n ↦ ?_
+    refine (hasSum_sum fun j (_ : j ∈ univ) ↦ h.mul_pow_shift (δ j)).congr_fun fun n ↦ ?_
     push_cast
     rw [sum_mul]
   have hsumb {t : ℝ} (ht : t ∈ Set.Ioo (0 : ℝ) 1) :=
@@ -346,8 +312,8 @@ theorem card_eq_and_finrank_mul_prod_eq_prod_of_mk_finrank [IsDomain B]
     exists_linearIndependent_homogeneous ℬ (A := A)
   have : Nonempty J := Fintype.card_pos_iff.1 (hJ ▸ finrank_pos)
   rw [← hJ]
-  exact card_eq_and_card_mul_prod_eq_prod (mk_natCast_mul_prod_eq_one hAd)
-    (mk_natCast_mul_prod_eq_one hBe) (sum_finrank_grading_le_finrank ℬ hη hli)
+  exact card_eq_and_card_mul_prod_eq_prod (PowerSeries.mk_natCast_mul_prod_eq_one ℝ hAd)
+    (PowerSeries.mk_natCast_mul_prod_eq_one ℝ hBe) (sum_finrank_grading_le_finrank ℬ hη hli)
     fun n ↦ finrank_le_sum_finrank_grading ℬ hA hη (mul_right_injective₀ ha) n
       fun x _ ↦ hspan x
 
