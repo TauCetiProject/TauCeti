@@ -470,6 +470,37 @@ theorem pPow_X_smul_derivative' [ExpChar R p] :
 
 end Polynomial
 
+section Compatible
+
+variable {k R S : Type*} [CommRing k] [CommRing R] [CommRing S]
+  [Algebra k R] [Algebra k S] [Algebra R S] [IsScalarTower k R S]
+
+/-- Iterates of a compatible derivation pair intertwine `algebraMap R S`. -/
+theorem Compatible.iterate_apply (P : Derivation.couple k R S) (n : ℕ) (r : R) :
+    P.val.1^[n] (algebraMap R S r) = algebraMap R S (P.val.2^[n] r) :=
+  (Function.Semiconj.iterate_right (fun a ↦ (Compatible.apply P a).symm) n r).symm
+
+/-- The `p`-th power of a compatible derivation pair `P : Derivation.couple k R S` in exponential
+characteristic `p`. -/
+def Compatible.pPow (p : ℕ) [ExpChar R p] [ExpChar S p] (P : Derivation.couple k R S) :
+    Derivation.couple k R S :=
+  Compatible.mk (P.val.1.pPow p) (P.val.2.pPow p) <| funext fun r ↦ by
+    simpa [Derivation.pPow_apply] using Compatible.iterate_apply P p r
+
+/-- The upper derivation of `Compatible.pPow p P` is `P.val.1.pPow p`. -/
+@[simp]
+theorem Compatible.pPow_left (p : ℕ) [ExpChar R p] [ExpChar S p] (P : Derivation.couple k R S) :
+    (Compatible.pPow p P).val.1 = P.val.1.pPow p :=
+  Compatible.mk_left _ _ _
+
+/-- The base derivation of `Compatible.pPow p P` is `P.val.2.pPow p`. -/
+@[simp]
+theorem Compatible.pPow_right (p : ℕ) [ExpChar R p] [ExpChar S p] (P : Derivation.couple k R S) :
+    (Compatible.pPow p P).val.2 = P.val.2.pPow p :=
+  Compatible.mk_right _ _ _
+
+end Compatible
+
 end Derivation
 
 section Examples

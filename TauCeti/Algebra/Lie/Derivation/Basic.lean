@@ -5,6 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+import Mathlib.Data.Nat.Choose.Dvd
+import Mathlib.Data.Nat.Choose.Sum
+
 public import Mathlib.Algebra.Lie.Derivation.Basic
 public import Mathlib.Algebra.Lie.NonUnitalNonAssocAlgebra
 public import Mathlib.Algebra.Lie.Submodule
@@ -464,5 +467,45 @@ theorem derivationLieAlgebraCommutatorRingEquivLieDerivation_symm_apply
   (rfl)
 
 end Lie
+
+section IteratedLeibniz
+
+/-- **Iterated Leibniz rule** for an `R`-derivation of an associative algebra `A`. -/
+theorem iterate_apply_mul_of_mem_derivationLieAlgebra {R A : Type*} [CommRing R] [Ring A]
+    [Algebra R A] {D : Module.End R A} (hD : D ∈ derivationLieAlgebra R A) (n : ℕ) (x y : A) :
+    D^[n] (x * y) =
+      ∑ ij ∈ Finset.antidiagonal n, n.choose ij.1 • (D^[ij.1] x * D^[ij.2] y) := by
+  have hleib := mem_derivationLieAlgebra.mp hD
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    rw [Function.iterate_succ_apply', ih, map_sum]
+    simp_rw [map_nsmul, hleib, smul_add, Finset.sum_add_distrib, ← Function.iterate_succ_apply' D]
+    rw [Finset.sum_antidiagonal_choose_succ_nsmul (fun i j ↦ D^[i] x * D^[j] y) n, add_comm]
+    congr 1
+    refine Finset.sum_congr rfl fun ij hij ↦ ?_
+    rw [Nat.choose_symm_of_eq_add (Finset.mem_antidiagonal.mp hij).symm]
+
+/-- The `p`-th power of an `R`-derivation of an associative algebra `A` annihilated by a prime `p`
+is again an `R`-derivation. -/
+theorem pow_mem_derivationLieAlgebra_of_prime {R A : Type*} [CommRing R] [Ring A] [Algebra R A]
+    {D : Module.End R A} (hD : D ∈ derivationLieAlgebra R A) {p : ℕ} (hp : p.Prime)
+    (hchar : ∀ a : A, p • a = 0) :
+    D ^ p ∈ derivationLieAlgebra R A := by
+  refine mem_derivationLieAlgebra.mpr fun x y ↦ ?_
+  rw [pow_apply_eq_iterate, pow_apply_eq_iterate, pow_apply_eq_iterate,
+    iterate_apply_mul_of_mem_derivationLieAlgebra hD p x y,
+    Finset.sum_eq_add (0, p) (p, 0) (by simp [hp.ne_zero])]
+  · simp [add_comm]
+  · rintro ⟨i, j⟩ hij ⟨h0, hp'⟩
+    rw [Finset.mem_antidiagonal] at hij
+    have hi : i ≠ 0 := by rintro rfl; simp_all
+    have hi' : i < p := lt_of_le_of_ne (by omega) fun h ↦ hp' (by subst h; simp_all)
+    obtain ⟨k, hk⟩ := hp.dvd_choose_self hi hi'
+    rw [hk, mul_comm, mul_nsmul, hchar]
+  · simp
+  · simp
+
+end IteratedLeibniz
 
 end TauCeti
