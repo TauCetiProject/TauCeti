@@ -645,48 +645,6 @@ theorem exists_norm_le_of_traceCLM_comp_iteratedGradient_add_mul_eq_of_vmoModulu
   exact hC hAm hAΛ hell hη (b := 0) aestronglyMeasurable_const (ae_of_all _ fun _ => by simp) hc
     hcκ hc0 u f hu0 (heq.mono fun x hx => by rwa [Pi.zero_apply, inner_zero_left, add_zero])
 
-/-- **Normalizing the coefficients.** Dividing `A`, `b`, `c` and `f` by `λ > 0` keeps `u` a
-solution of `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f`, and turns the bounds `‖A‖ ≤ K λ`, ellipticity `λ`,
-`‖b‖ ≤ β λ`, `|c| ≤ κ λ` and `c ≤ 0` into `‖A‖ ≤ K`, ellipticity `1`, `‖b‖ ≤ β`, `|c| ≤ κ` and
-`c ≤ 0`. -/
-private theorem inv_smul_coefficients {Omega : Opens E} {lam : ℝ} (hlam : 0 < lam) {K : ℝ≥0}
-    {A : E → E →L[ℝ] E} (hAΛ : ∀ y, ‖A y‖ ≤ K * lam) {W : Set E}
-    (hell : ∀ y ∈ W, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ) {b : E → E} {β : ℝ}
-    (hbβ : ∀ᵐ x ∂volume.restrict (Omega : Set E), ‖b x‖ ≤ β * lam) {c₀ : E → ℝ} {κ : ℝ}
-    (hcκ : ∀ᵐ x ∂volume.restrict (Omega : Set E), |c₀ x| ≤ κ * lam)
-    (hc0 : ∀ᵐ x ∂volume.restrict (Omega : Set E), c₀ x ≤ 0) {u : Wkp volume Omega p 2}
-    {f : Lp ℝ p (volume.restrict (Omega : Set E))}
-    (heq : ∀ᵐ x ∂volume.restrict (Omega : Set E),
-      traceCLM ℝ E (A x ∘L iteratedGradient 1 u x) +
-        ⟪b x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ + c₀ x * value 2 u x = f x) :
-    (∀ y, ‖(lam⁻¹ • A) y‖ ≤ K) ∧ (∀ y ∈ W, ∀ ξ, 1 * ‖ξ‖ ^ 2 ≤ ⟪(lam⁻¹ • A) y ξ, ξ⟫_ℝ) ∧
-      (∀ᵐ x ∂volume.restrict (Omega : Set E), ‖(lam⁻¹ • b) x‖ ≤ β) ∧
-      (∀ᵐ x ∂volume.restrict (Omega : Set E), |lam⁻¹ * c₀ x| ≤ κ) ∧
-      (∀ᵐ x ∂volume.restrict (Omega : Set E), lam⁻¹ * c₀ x ≤ 0) ∧
-      ∀ᵐ x ∂volume.restrict (Omega : Set E),
-        traceCLM ℝ E ((lam⁻¹ • A) x ∘L iteratedGradient 1 u x) +
-          ⟪(lam⁻¹ • b) x, iteratedGradient 0 (lowerOrder 1 u) x⟫_ℝ +
-            lam⁻¹ * c₀ x * value 2 u x = (lam⁻¹ • f) x := by
-  have hlam' : 0 < lam⁻¹ := inv_pos.2 hlam
-  refine ⟨fun y => ?_, fun y hy ξ => ?_, hbβ.mono fun x hx => ?_, hcκ.mono fun x hx => ?_,
-    hc0.mono fun x hx => mul_nonpos_of_nonneg_of_nonpos hlam'.le hx,
-    (heq.and (Lp.coeFn_smul lam⁻¹ f)).mono fun x ⟨hx, hfx⟩ => ?_⟩
-  · rw [Pi.smul_apply, norm_smul, Real.norm_of_nonneg hlam'.le]
-    calc lam⁻¹ * ‖A y‖ ≤ lam⁻¹ * (K * lam) := by gcongr; exact hAΛ y
-      _ = K := by field_simp
-  · rw [Pi.smul_apply, smul_apply, real_inner_smul_left, one_mul]
-    calc ‖ξ‖ ^ 2 = lam⁻¹ * (lam * ‖ξ‖ ^ 2) := by field_simp
-      _ ≤ lam⁻¹ * ⟪A y ξ, ξ⟫_ℝ := by gcongr; exact hell y hy ξ
-  · rw [Pi.smul_apply, norm_smul, Real.norm_of_nonneg hlam'.le]
-    calc lam⁻¹ * ‖b x‖ ≤ lam⁻¹ * (β * lam) := by gcongr
-      _ = β := by field_simp
-  · rw [abs_mul, abs_of_pos hlam']
-    calc lam⁻¹ * |c₀ x| ≤ lam⁻¹ * (κ * lam) := by gcongr
-      _ = κ := by field_simp
-  · simp only [hfx, Pi.smul_apply, smul_eq_mul, ContinuousLinearMap.smul_comp, map_smul,
-      real_inner_smul_left, ← hx]
-    ring
-
 /-- From `‖u‖ ≤ C ‖λ⁻¹ • f‖` with `λ > 0`, the normalized bound `λ ‖u‖ ≤ C ‖f‖`. -/
 private theorem mul_norm_le_of_norm_le_mul_norm_inv_smul {lam : ℝ} (hlam : 0 < lam) {C : ℝ}
     {Omega : Opens E} {u : Wkp volume Omega p 2} {f : Lp ℝ p (volume.restrict (Omega : Set E))}
@@ -742,17 +700,13 @@ theorem exists_mul_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_e
   refine ⟨δ, hδ, fun {r₀} hr₀ => ?_⟩
   obtain ⟨C, hC⟩ := hunif hr₀
   refine ⟨C, fun {lam} hlam {A} hAm hAΛ hell hη {b c₀} hb hbβ hc hcκ hc0 u f hu0 heq => ?_⟩
-  have hlam' : 0 < lam⁻¹ := inv_pos.2 hlam
-  obtain ⟨hAΛ', hell', hbβ', hcκ', hc0', heq'⟩ :=
-    inv_smul_coefficients hlam hAΛ hell hbβ hcκ hc0 heq
-  refine mul_norm_le_of_norm_le_mul_norm_inv_smul hlam
+  obtain ⟨hAΛ', hell'⟩ := inv_smul_principal_of_le_mul (S := univ) hlam (fun y _ => hAΛ y) hell
+  have hη' := vmoModulus_inv_smul_le hlam (hη.trans_eq (ENNReal.ofReal_mul hlam.le))
+  obtain ⟨hbβ', hcκ', heq'⟩ := inv_smul_coefficients_of_le_mul hlam hbβ hcκ heq
+  exact mul_norm_le_of_norm_le_mul_norm_inv_smul hlam
     (hC (A := lam⁻¹ • A) (b := lam⁻¹ • b) (c₀ := fun x => lam⁻¹ * c₀ x) (hAm.const_smul _)
-      hAΛ' hell' ?_ (hb.const_smul _) hbβ' (hc.const_mul _) hcκ' hc0' u _ hu0 heq')
-  rw [vmoModulus_const_smul, Real.eNorm_of_nonneg hlam'.le]
-  calc ENNReal.ofReal lam⁻¹ * vmoModulus A volume r₀
-      ≤ ENNReal.ofReal lam⁻¹ * ENNReal.ofReal (lam * δ) := by gcongr
-    _ = ENNReal.ofReal δ := by
-      rw [← ENNReal.ofReal_mul hlam'.le, inv_mul_cancel_left₀ hlam.ne']
+      (fun y => hAΛ' y (mem_univ y)) hell' hη' (hb.const_smul _) hbβ' (hc.const_mul _) hcκ'
+      (hc0.mono fun x hx => mul_nonpos_of_nonneg_of_nonpos (inv_pos.2 hlam).le hx) u _ hu0 heq')
 
 /-- If `u` solves `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f`, then `a • u` solves it with datum `a • f`. -/
 private theorem ae_traceCLM_comp_add_inner_add_mul_smul_eq {Omega : Opens E}
@@ -1070,18 +1024,13 @@ exists_mul_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_for
     exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_forall_vmoModulus_le
       hp hp_top hΩ hbdry hW hΩW K one_pos β κ hη
   refine ⟨C, fun {lam} hlam {A} hAm hAΛ hell hAη {b c₀} hb hbβ hc hcκ hc0 u f hu0 heq => ?_⟩
-  have hlam' : 0 < lam⁻¹ := inv_pos.2 hlam
-  obtain ⟨hAΛ', hell', hbβ', hcκ', hc0', heq'⟩ :=
-    inv_smul_coefficients hlam hAΛ hell hbβ hcκ hc0 heq
-  refine mul_norm_le_of_norm_le_mul_norm_inv_smul hlam
+  obtain ⟨hAΛ', hell'⟩ := inv_smul_principal_of_le_mul (S := univ) hlam (fun y _ => hAΛ y) hell
+  obtain ⟨hbβ', hcκ', heq'⟩ := inv_smul_coefficients_of_le_mul hlam hbβ hcκ heq
+  exact mul_norm_le_of_norm_le_mul_norm_inv_smul hlam
     (hC (A := lam⁻¹ • A) (b := lam⁻¹ • b) (c₀ := fun x => lam⁻¹ * c₀ x) (hAm.const_smul _)
-      hAΛ' hell' (fun r => ?_) (hb.const_smul _) hbβ' (hc.const_mul _) hcκ' hc0' u _ hu0 heq')
-  rw [vmoModulus_const_smul, Real.eNorm_of_nonneg hlam'.le]
-  calc ENNReal.ofReal lam⁻¹ * vmoModulus A volume r
-      ≤ ENNReal.ofReal lam⁻¹ * (ENNReal.ofReal lam * η r) := by gcongr; exact hAη r
-    _ = η r := by
-      rw [← mul_assoc, ← ENNReal.ofReal_mul hlam'.le, inv_mul_cancel₀ hlam.ne',
-        ENNReal.ofReal_one, one_mul]
+      (fun y => hAΛ' y (mem_univ y)) hell' (fun r => vmoModulus_inv_smul_le hlam (hAη r))
+      (hb.const_smul _) hbβ' (hc.const_mul _) hcκ'
+      (hc0.mono fun x hx => mul_nonpos_of_nonneg_of_nonpos (inv_pos.2 hlam).le hx) u _ hu0 heq')
 
 end PDE
 
