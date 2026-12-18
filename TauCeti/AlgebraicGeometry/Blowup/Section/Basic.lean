@@ -20,7 +20,7 @@ import Mathlib.RingTheory.Regular.Flat
 import TauCeti.AlgebraicGeometry.Blowup.AwayFromCenter
 import TauCeti.AlgebraicGeometry.Blowup.CenterFiber
 import TauCeti.AlgebraicGeometry.Blowup.EtaleCoordinates
-import TauCeti.AlgebraicGeometry.Blowup.Modification
+import TauCeti.AlgebraicGeometry.Blowup.Restriction
 import TauCeti.AlgebraicGeometry.IdealSheaf.Affine
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.Section
@@ -282,7 +282,7 @@ private theorem exists_isPullback_exceptional_projSymmetricAlgebra_of_chart {d :
       (RingHom.quotientKerEquivOfRightInverse fun a ↦ congr($hcomp a))
   have hquot_comp : CommRingCat.ofHom (Ideal.Quotient.mk (s.ker.ideal V)) ≫
       CommRingCat.ofHom e_quot.toRingHom = s.appLE V W hsV.ge := by ext; simp [e_quot]
-  obtain ⟨k, hk⟩ := Proj.exists_isPullback_symmetricAlgebra_pi_baseChange
+  have hk := Proj.isPullback_symmetricAlgebraPiBaseChangeMap
     (Fin xs.length) (Fin d) (finCongr (by simp [xs])) e_quot.toRingHom
   have hpasted := hk.paste_horiz <| by
     simpa only [Proj.toSpecCoeff_homogeneousSubmodule] using

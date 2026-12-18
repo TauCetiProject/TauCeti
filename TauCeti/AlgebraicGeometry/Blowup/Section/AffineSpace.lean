@@ -41,12 +41,12 @@ theorem isIso_blowupBaseChangeHom_affineSpace_zeroSection {R T : Type u} [CommRi
 
 /-- **Dual-numbers non-flat base change check** along `Spec k ⟶ Spec (DualNumber k)`. -/
 theorem isIso_blowupBaseChangeHom_affineSpace_zeroSection_dualNumber (k : Type u) [CommRing k] :
-    let R : CommRingCat := .of (DualNumber k)
-    IsIso (((MvPolynomial.aeval (R := R)
-        (0 : Fin 2 → R)).specSplitEpi).section_.ker.blowupBaseChangeHom
+    IsIso (((MvPolynomial.aeval (R := DualNumber k)
+        (0 : Fin 2 → DualNumber k)).specSplitEpi).section_.ker.blowupBaseChangeHom
       (pullback.fst
-        (Spec.map (CommRingCat.ofHom (R := R) (S := MvPolynomial (Fin 2) R) (algebraMap _ _)))
-        (Spec.map (CommRingCat.ofHom (TrivSqZeroExt.fstHom k k k : R →+* k))))) := by
+        (Spec.map (CommRingCat.ofHom (R := CommRingCat.of (DualNumber k))
+          (algebraMap (DualNumber k) (MvPolynomial (Fin 2) (DualNumber k)))))
+        (Spec.map (CommRingCat.ofHom (TrivSqZeroExt.fstHom k k k : DualNumber k →+* k))))) := by
   exact isIso_blowupBaseChangeHom_affineSpace_zeroSection (R := DualNumber k) (T := k) 2
     (TrivSqZeroExt.fstHom k k k)
 

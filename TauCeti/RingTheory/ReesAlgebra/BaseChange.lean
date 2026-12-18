@@ -220,6 +220,18 @@ noncomputable def baseChangeEquivOfInjective
     (hinj : Function.Injective (baseChangeHom I S)) (x : S ⊗[R] reesAlgebra I) :
     baseChangeEquivOfInjective I S hinj x = baseChangeHom I S x := (rfl)
 
+/-- The comparison sends an inverse image back to the original element. -/
+@[simp] theorem baseChangeHom_baseChangeEquivOfInjective_symm_apply
+    (hinj : Function.Injective (baseChangeHom I S)) (x : reesAlgebra (I.map (algebraMap R S))) :
+    baseChangeHom I S ((baseChangeEquivOfInjective I S hinj).symm x) = x :=
+  (baseChangeEquivOfInjective I S hinj).apply_symm_apply x
+
+/-- The inverse comparison recovers a scalar-extended Rees element. -/
+@[simp] theorem baseChangeEquivOfInjective_symm_baseChangeHom_apply
+    (hinj : Function.Injective (baseChangeHom I S)) (x : S ⊗[R] reesAlgebra I) :
+    (baseChangeEquivOfInjective I S hinj).symm (baseChangeHom I S x) = x :=
+  (baseChangeEquivOfInjective I S hinj).symm_apply_apply x
+
 /-- When `baseChangeHom` is injective, its inverse as a graded `S`-algebra homomorphism. -/
 noncomputable def baseChangeGradedAlgHomSymmOfInjective
     (hinj : Function.Injective (baseChangeHom I S)) :
@@ -227,7 +239,7 @@ noncomputable def baseChangeGradedAlgHomSymmOfInjective
   __ := (baseChangeEquivOfInjective I S hinj).symm.toAlgHom
   map_mem {_ x} hx := by
     rw [← baseChangeHom_mem_grade_iff_of_injective hinj]
-    simpa [← baseChangeEquivOfInjective_apply I S hinj] using hx
+    simpa using hx
 
 /-- The inverse graded comparison equals `(baseChangeEquivOfInjective I S hinj).symm`. -/
 @[simp] theorem baseChangeGradedAlgHomSymmOfInjective_apply
@@ -301,7 +313,11 @@ private noncomputable def idealOfVarsTruncPow (A σ : Type*) [CommRing A] (n : �
 private theorem coeff_idealOfVarsTruncPow {A σ : Type*} [CommRing A] (n : ℕ)
     (p : MvPolynomial σ A) (d : σ →₀ ℕ) :
     (idealOfVarsTruncPow A σ n p).coeff d = if n ≤ d.degree then p.coeff d else 0 := by
-  simp [idealOfVarsTruncPow, MvPolynomial, Finsupp.filter_apply]
+  have hcoeff (q : MvPolynomial σ A) : q.coeff d = AddMonoidAlgebra.coeffLinearEquiv A q d := rfl
+  rw [hcoeff, hcoeff p]
+  simp only [idealOfVarsTruncPow, LinearMap.comp_apply, LinearEquiv.coe_coe,
+    LinearEquiv.apply_symm_apply, Submodule.subtype_apply, Finsupp.restrictDom_apply,
+    Finsupp.filter_apply, Set.mem_setOf_eq]
 
 private lemma coeff_rawReesSum {A σ : Type*} [CommRing A] (f : (MvPolynomial σ A)[X]) (n : ℕ) :
     (f.sum fun m c ↦ Polynomial.monomial m (idealOfVarsTruncPow A σ m c)).coeff n =
@@ -317,6 +333,7 @@ private noncomputable def idealOfVarsReesRetraction (A σ : Type*) [CommRing A] 
   LinearMap.codRestrict ((reesAlgebra (MvPolynomial.idealOfVars σ A)).toSubmodule.restrictScalars A)
     (Polynomial.lsum fun m ↦ (Polynomial.monomial m).restrictScalars A ∘ₗ
       idealOfVarsTruncPow A σ m) fun f ↦ by
+    -- Mathlib has no Polynomial.lsum_apply lemma, so evaluate the linear sum by definition.
     change (f.sum fun m c ↦ Polynomial.monomial m (idealOfVarsTruncPow A σ m c)) ∈
       reesAlgebra (MvPolynomial.idealOfVars σ A)
     rw [mem_reesAlgebra_iff]

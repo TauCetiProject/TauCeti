@@ -167,13 +167,10 @@ theorem isPullback_symmetricAlgebra_baseChange :
   rw [Category.assoc, ← symmetricAlgebraBaseChangeIso_hom_fst_assoc,
     ← symmetricAlgebraBaseChangeIso_hom_snd_assoc, pullback.condition]
 
-/-- Projective space with finitely many homogeneous coordinates commutes with arbitrary
-coefficient change. An equivalence of the index types allows the coordinates to be reindexed. -/
-theorem exists_isPullback_symmetricAlgebra_pi_baseChange {R₀ R₁ : Type (max u v)}
+/-- The morphism of projective spaces induced by coefficient change and reindexing. -/
+noncomputable def symmetricAlgebraPiBaseChangeMap {R₀ R₁ : Type (max u v)}
     [CommRing R₀] [CommRing R₁] (ι κ : Type v) [Finite ι] (e : ι ≃ κ) (f : R₀ →+* R₁) :
-    ∃ j : Proj (homogeneousSubmodule R₁ (κ → R₁)) ⟶ Proj (homogeneousSubmodule R₀ (ι → R₀)),
-      IsPullback j (projToSpec R₁ (κ → R₁)) (projToSpec R₀ (ι → R₀))
-        (Spec.map (CommRingCat.ofHom f)) := by
+    Proj (homogeneousSubmodule R₁ (κ → R₁)) ⟶ Proj (homogeneousSubmodule R₀ (ι → R₀)) := by
   classical
   let := f.toAlgebra
   let := Fintype.ofFinite ι
@@ -181,9 +178,20 @@ theorem exists_isPullback_symmetricAlgebra_pi_baseChange {R₀ R₁ : Type (max 
     (TensorProduct.piScalarRight R₀ R₁ R₁ ι).trans
       (LinearEquiv.piCongrLeft R₁ (fun _ ↦ R₁) e)
   let iso := symmetricAlgebraMapIso R₁ flin
+  exact iso.hom ≫ (symmetricAlgebraScalarTensorIso R₀ R₁ (ι → R₀)).hom ≫
+    baseChangeProjection (homogeneousSubmodule R₀ (ι → R₀)) R₁
+
+/-- Projective space with finitely many coordinates commutes with coefficient change. -/
+theorem isPullback_symmetricAlgebraPiBaseChangeMap {R₀ R₁ : Type (max u v)}
+    [CommRing R₀] [CommRing R₁] (ι κ : Type v) [Finite ι] (e : ι ≃ κ) (f : R₀ →+* R₁) :
+    IsPullback (symmetricAlgebraPiBaseChangeMap ι κ e f)
+      (projToSpec R₁ (κ → R₁)) (projToSpec R₀ (ι → R₀))
+      (Spec.map (CommRingCat.ofHom f)) := by
+  unfold symmetricAlgebraPiBaseChangeMap
+  dsimp only
+  let := f.toAlgebra
   have hbc := isPullback_symmetricAlgebra_baseChange R₀ R₁ (ι → R₀)
-  refine ⟨iso.hom ≫ (symmetricAlgebraScalarTensorIso R₀ R₁ (ι → R₀)).hom ≫
-    baseChangeProjection (homogeneousSubmodule R₀ (ι → R₀)) R₁,
-    hbc.of_iso iso.symm (.refl _) (.refl _) (.refl _) (by simp) (by simp [iso]) (by simp) rfl⟩
+  refine hbc.of_iso (symmetricAlgebraMapIso R₁ _).symm (.refl _) (.refl _) (.refl _)
+    (by simp) (by simp) (by simp) rfl
 
 end AlgebraicGeometry.Proj
