@@ -7,8 +7,8 @@ module
 public import TauCeti.AlgebraicGeometry.EllipticCurve.ShortWeierstrass
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.Supersingular
 
+import TauCeti.Algebra.GroupWithZero.Units.Finite
 import TauCeti.FieldTheory.Finite.Card
-import TauCeti.FieldTheory.Finite.PowBijective
 
 /-!
 # Point counts for `y² = x³ + D`
@@ -47,7 +47,7 @@ theorem card_equation_shortCurve_zero_eq_card_of_card_mod_three_eq_two (D : F)
       Nat.card F := by
   have heq (x y : F) : (shortCurve 0 D).toAffine.Equation x y ↔ y ^ 2 = x ^ 3 + D := by
     simp only [shortCurve_equation_iff, zero_mul, add_zero]
-  have hcube := TauCeti.FiniteField.pow_three_bijective_of_card_mod_three_eq_two hq
+  have hcube := TauCeti.pow_three_bijective_of_card_mod_three_eq_two hq
   refine Nat.card_congr (Equiv.ofBijective
     (fun pt : {pt : F × F // (shortCurve 0 D).toAffine.Equation pt.fst pt.snd} ↦ pt.val.snd) ?_)
   constructor
