@@ -12,13 +12,15 @@ import TauCeti.NumberTheory.NumberField.Embeddings
 /-!
 # The weight of an infinity type from one norm value
 
-An algebraic infinity type whose monomial is trivial on a finite-index subgroup of global units
-has a common conjugate-pair weight. A norm value on a single element of absolute norm different
-from one determines that weight. The same value works for every complex conjugation of the
-algebraic embeddings.
+An algebraic infinity type with a common conjugate-pair weight has its weight determined by a norm
+value on a single element of absolute norm different from one. Triviality on a finite-index
+subgroup of global units supplies such a common weight, and the same value works for every complex
+conjugation of the algebraic embeddings.
 
 ## Main results
 
+* `eq_of_forall_add_apply_conjugate_eq_of_norm_embeddingCharacter_eq`
+  identifies an arbitrary common conjugate-pair weight from a single norm value.
 * `forall_add_apply_conjugate_eq_of_finiteIndex_of_norm_embeddingCharacter_eq`
   determines the weight for the complex embeddings.
 * `forall_add_apply_comp_eq_of_finiteIndex_of_norm_embeddingCharacter_eq`
@@ -34,6 +36,21 @@ namespace TauCeti.GlobalNumberFields.AlgebraicInfinityType
 
 variable {K : Type*} [Field K] [NumberField K]
 
+/-- A norm value away from absolute norm one determines an existing common
+conjugate-pair weight. -/
+theorem eq_of_forall_add_apply_conjugate_eq_of_norm_embeddingCharacter_eq
+    (μ : AlgebraicInfinityType K) {v w : ℤ}
+    (hv : ∀ σ : K →+* ℂ, μ σ + μ (conjugate σ) = v)
+    {x : Kˣ} (hx : |(Algebra.norm ℚ (x : K) : ℝ)| ≠ 1)
+    (hxw : ‖(μ.embeddingCharacter x : ℂ)‖ = |(Algebra.norm ℚ (x : K) : ℝ)| ^ ((w : ℝ) / 2)) :
+    v = w := by
+  have hz : Algebra.norm ℚ (x : K) ≠ 0 := Algebra.norm_ne_zero_iff.mpr (Units.ne_zero x)
+  have hpos : 0 < |(Algebra.norm ℚ (x : K) : ℝ)| := abs_pos.mpr (by exact_mod_cast hz)
+  have hr := (Real.rpow_right_inj hpos hx).mp
+    ((norm_embeddingCharacter_of_forall_add_apply_conjugate_eq μ hv x).symm.trans hxw)
+  have hc : (v : ℝ) = (w : ℝ) := by linarith
+  exact_mod_cast hc
+
 /-- A single norm value away from absolute norm one determines the conjugate-pair
 weight of an infinity type that is trivial on a finite-index subgroup of units. -/
 theorem forall_add_apply_conjugate_eq_of_finiteIndex_of_norm_embeddingCharacter_eq
@@ -44,14 +61,8 @@ theorem forall_add_apply_conjugate_eq_of_finiteIndex_of_norm_embeddingCharacter_
     ∀ σ : K →+* ℂ, μ σ + μ (conjugate σ) = w := by
   obtain ⟨v, hv⟩ := (forall_norm_embeddingCharacter_units_eq_one_iff μ).mp
     (norm_embeddingCharacter_units_eq_one_of_finiteIndex μ hμ)
-  have hz : Algebra.norm ℚ (x : K) ≠ 0 := Algebra.norm_ne_zero_iff.mpr (Units.ne_zero x)
-  have hpos : 0 < |(Algebra.norm ℚ (x : K) : ℝ)| := abs_pos.mpr (by exact_mod_cast hz)
-  have hr := (Real.rpow_right_inj hpos hx).mp
-    ((norm_embeddingCharacter_of_forall_add_apply_conjugate_eq μ hv x).symm.trans hxw)
-  have hw : v = w := by
-    have hc : (v : ℝ) = (w : ℝ) := by linarith
-    exact_mod_cast hc
-  exact fun σ ↦ (hv σ).trans hw
+  exact fun σ ↦ (hv σ).trans
+    (μ.eq_of_forall_add_apply_conjugate_eq_of_norm_embeddingCharacter_eq hv hx hxw)
 
 /-- The weight determined by one norm value is the conjugate-pair sum for every
 complex conjugation acting on the algebraic embeddings. -/
@@ -68,8 +79,9 @@ theorem forall_add_apply_comp_eq_of_finiteIndex_of_norm_embeddingCharacter_eq
   intro c hc τ
   let e := Equiv.ofBijective _ (ι₀.comp_left_bijective (K := K))
   let p : Equiv.Perm (K →+* Ω) := e.trans ((involutive_conjugate K).toPerm.trans e.symm)
-  have he (σ : K →+* ℂ) : ι₀.comp (e.symm σ) = σ := e.apply_symm_apply σ
-  have he' (σ : K →+* Ω) : e σ = ι₀.comp σ := rfl
+  have he (σ : K →+* ℂ) : ι₀.comp (e.symm σ) = σ :=
+    Equiv.ofBijective_apply_symm_apply _ (ι₀.comp_left_bijective (K := K)) σ
+  have he' (σ : K →+* Ω) : e σ = ι₀.comp σ := Equiv.ofBijective_apply _ _ _
   have hp (σ : K →+* Ω) : μ (ι₀.comp (p σ)) + μ (ι₀.comp σ) = w := by
     have hs : μ (conjugate (ι₀.comp σ)) + μ (ι₀.comp σ) = w :=
       (add_comm _ _).trans (hw (ι₀.comp σ))
