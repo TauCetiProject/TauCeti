@@ -166,8 +166,8 @@ coefficients of a divisor. -/
 theorem ClassGroup.congr_divisorClass {ι' : Type*} {w : ι' → N} (e : ι ≃ ι')
     (h : ∀ j, w (e j) = v j) (a : ι → ℤ) :
     ClassGroup.congr e h (divisorClass v a) = divisorClass w (a ∘ e.symm) := by
-  simp only [ClassGroup.congr, divisorClass_apply, Submodule.Quotient.equiv_apply]
-  congr 1
+  simp only [ClassGroup.congr, divisorClass_apply, Submodule.Quotient.equiv_apply,
+    LinearEquiv.funCongrLeft_apply, LinearMap.funLeft_apply]
 
 /-- The inverse identification of class groups along an equivalence of index sets reindexes the
 coefficients of a divisor back along `e`. -/

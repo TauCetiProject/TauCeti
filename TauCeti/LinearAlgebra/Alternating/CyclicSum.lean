@@ -206,52 +206,24 @@ theorem counterclockwiseAreaSum_eq_of_sum_eq_zero [Fintype ι] (ω : N [⋀^Fin 
   rw [hw, ω.map_coord_zero (1 : Fin 2) rfl, smul_zero, sub_eq_zero] at h
   exact h
 
+private theorem neg_rev_vadd (i₀ : ι) (p : Fin n) :
+    -((p.rev.val : ℕ) : ZMod n) +ᵥ i₀ =
+      ((p.val : ℕ) : ZMod n) +ᵥ ((1 : ZMod n) +ᵥ i₀) := by
+  rw [Fin.val_rev, Nat.cast_sub p.isLt, ZMod.natCast_self, zero_sub, neg_neg,
+    Nat.cast_succ, vadd_vadd, add_comm]
+
 /-- Reversing the cyclic order negates the area sum: the clockwise order from `i₀` is the
 reverse of the counterclockwise order from `i₀ + 1`. -/
 theorem clockwiseAreaSum_eq_neg_counterclockwiseAreaSum (ω : N [⋀^Fin 2]→ₗ[R] P) (i₀ : ι)
     (w : ι → N) :
     ω.clockwiseAreaSum i₀ w = -ω.counterclockwiseAreaSum ((1 : ZMod n) +ᵥ i₀) w := by
-  cases n with
-  | zero => simp [clockwiseAreaSum_def, counterclockwiseAreaSum_def]
-  | succ m =>
-    obtain ⟨i₁, h1⟩ : ∃ i₁ : ι, (1 : ZMod (m + 1)) +ᵥ i₀ = i₁ := ⟨_, rfl⟩
-    rw [h1]
-    have hrev (p : Fin (m + 1)) :
-        -(((Fin.rev p : Fin (m + 1)) : ℕ) : ZMod (m + 1)) +ᵥ i₀ =
-          ((p : ℕ) : ZMod (m + 1)) +ᵥ i₁ := by
-      have hsub : m + 1 - (p.val + 1) = m - p.val := by omega
-      have hm : ((m : ℕ) : ZMod (m + 1)) = -1 :=
-        eq_neg_iff_add_eq_zero.2 (by rw [← Nat.cast_succ, ZMod.natCast_self])
-      have hneg_rev :
-          -(((Fin.rev p : Fin (m + 1)) : ℕ) : ZMod (m + 1)) = ((p : ℕ) : ZMod (m + 1)) + 1 := by
-        rw [Fin.val_rev, hsub, Nat.cast_sub (Nat.le_of_lt_succ p.isLt), hm, neg_sub,
-          sub_neg_eq_add]
-      rw [hneg_rev, ← h1, vadd_vadd, add_comm ((p : ℕ) : ZMod (m + 1)) 1]
-    have hrev' (r : Fin (m + 1)) :
-        (((Fin.rev r : Fin (m + 1)) : ℕ) : ZMod (m + 1)) +ᵥ i₁ =
-          -((r : ℕ) : ZMod (m + 1)) +ᵥ i₀ := by
-      rw [← hrev (Fin.rev r), Fin.rev_rev]
-    rw [clockwiseAreaSum_def,
-      ← Finset.sum_sum_Iio_eq_sum_sum_Ioi (fun q p : Fin (m + 1) ↦
-        ω ![w (-((p : ℕ) : ZMod (m + 1)) +ᵥ i₀), w (-((q : ℕ) : ZMod (m + 1)) +ᵥ i₀)])]
-    have hperm :
-        (∑ q : Fin (m + 1), ∑ p ∈ Finset.Iio q,
-          ω ![w (-((p : ℕ) : ZMod (m + 1)) +ᵥ i₀), w (-((q : ℕ) : ZMod (m + 1)) +ᵥ i₀)]) =
-        ∑ q : Fin (m + 1), ∑ p ∈ Finset.Ioi q,
-          ω ![w (((p : ℕ) : ZMod (m + 1)) +ᵥ i₁), w (((q : ℕ) : ZMod (m + 1)) +ᵥ i₁)] := by
-      refine Fintype.sum_equiv (Fin.revPerm (n := m + 1)) _ _ fun q ↦ ?_
-      simp only [Fin.revPerm_apply]
-      symm
-      refine Finset.sum_nbij' (fun p ↦ Fin.rev p) (fun p ↦ Fin.rev p)
-        (fun p hp ↦ Finset.mem_Iio.2 (by simpa using Fin.rev_lt_rev.2 (Finset.mem_Ioi.1 hp)))
-        (fun p hp ↦ Finset.mem_Ioi.2 (Fin.rev_lt_rev.2 (Finset.mem_Iio.1 hp)))
-        (fun _ _ ↦ Fin.rev_rev _) (fun _ _ ↦ Fin.rev_rev _) fun p _ ↦ ?_
-      rw [hrev p, hrev' q]
-    rw [hperm, counterclockwiseAreaSum_def, ← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl fun q _ ↦ ?_
-    rw [← Finset.sum_neg_distrib]
-    refine Finset.sum_congr rfl fun p _ ↦ ?_
-    exact ω.map_vecCons_swap _ _
+  rw [clockwiseAreaSum_def, TauCeti.sum_sum_Ioi_rev, counterclockwiseAreaSum_def,
+    ← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun i _ ↦ ?_
+  rw [← Finset.sum_neg_distrib]
+  refine Finset.sum_congr rfl fun j _ ↦ ?_
+  rw [neg_rev_vadd, neg_rev_vadd]
+  exact ω.map_vecCons_swap _ _
 
 end CyclicLaws
 
