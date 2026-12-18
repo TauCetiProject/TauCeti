@@ -10,17 +10,18 @@ public import TauCeti.RingTheory.Polynomial.Cyclotomic.HabiroComplete
 import TauCeti.CategoryTheory.Linear.Endomorphism
 
 /-!
-# Localized reductions detect Habiro-complete objects
+# Localized reductions detect isomorphisms of Habiro-complete objects
 
 In the tensor comparison for Habiro descent one only controls the reduction modulo
 `X ^ m - 1` after inverting `X ^ d - 1` for all proper divisors `d` of `m`. These tests
 still detect vanishing and isomorphisms among Habiro-complete objects.
 
-We express vanishing of a localized derived reduction by vanishing of the localizations
-of all cohomology modules of a cone. Localization is exact, and taking the cone first
-retains the torsion contribution to derived reduction. Induction on the order removes
-the localizations even without completeness. Completeness enters only to detect zero
-from the unlocalized tests.
+The test `DerivedCategory.HasZeroLocalizedReduction` asks that multiplication by
+`X ^ m - 1` become invertible after localization. By
+`DerivedCategory.hasZeroLocalizedReduction_iff`, this is equivalent to vanishing of
+the localized cohomology in every degree of any cone of that multiplication map.
+Induction on the order removes the localizations even without completeness.
+Completeness enters only to detect zero from the unlocalized tests.
 
 ## References
 

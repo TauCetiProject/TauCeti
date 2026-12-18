@@ -5,9 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
+public import Mathlib.Algebra.Category.ModuleCat.ChangeOfRings
 public import Mathlib.Algebra.Category.ModuleCat.Localization
-import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
+public import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
 public import TauCeti.Algebra.Homology.DerivedCategory.Linear
 import TauCeti.Algebra.Homology.DerivedCategory.TStructure
 import TauCeti.CategoryTheory.Linear.Endomorphism
@@ -23,11 +23,11 @@ isomorphisms, shifts and distinguished triangles.
 
 public section
 
-open CategoryTheory Limits DerivedCategory Pretriangulated
+open CategoryTheory Limits Pretriangulated
 
 universe w u
 
-namespace TauCeti
+namespace DerivedCategory
 
 variable {A : Type u} [CommRing A] [HasDerivedCategory.{w} (ModuleCat.{u} A)]
   {M N : DerivedCategory (ModuleCat.{u} A)} {S : Submonoid A} {a : A}
@@ -42,6 +42,23 @@ def HasZeroLocalizedReduction (M : DerivedCategory (ModuleCat.{u} A)) (S : Submo
     (a : A) : Prop :=
   IsIso ((localize S).mapDerivedCategory.map (a • 𝟙 M))
 
+/-- The localized test says that the localization functor inverts multiplication by `a`. -/
+theorem hasZeroLocalizedReduction_iff_isIso :
+    HasZeroLocalizedReduction M S a ↔ IsIso ((ModuleCat.localizedModuleFunctor S ⋙
+      ModuleCat.restrictScalars (algebraMap A (Localization S))).mapDerivedCategory.map
+        (a • 𝟙 M)) := Iff.rfl
+
+/-- An invertible scalar action passes the test at every submonoid. -/
+theorem hasZeroLocalizedReduction_of_isIso (_ : IsIso (a • 𝟙 M)) :
+    HasZeroLocalizedReduction M S a :=
+  (localize S).mapDerivedCategory.map_isIso (a • 𝟙 M)
+
+omit [HasDerivedCategory (ModuleCat.{u} A)] in
+private theorem isZero_localize_obj_iff (N : ModuleCat.{u} A) :
+    IsZero ((localize S).obj N) ↔ Subsingleton (LocalizedModule S N) := by
+  -- Restriction of scalars preserves the carrier, which localizedModule shrinks to universe u.
+  exact ModuleCat.isZero_iff_subsingleton.trans (equivShrink.{u} _).subsingleton_congr.symm
+
 /-- The test can be computed on the cohomology of any distinguished cone of `a`. -/
 theorem hasZeroLocalizedReduction_iff {Z : DerivedCategory (ModuleCat.{u} A)}
     {g : M ⟶ Z} {k : Z ⟶ M⟦(1 : ℤ)⟧}
@@ -51,15 +68,15 @@ theorem hasZeroLocalizedReduction_iff {Z : DerivedCategory (ModuleCat.{u} A)}
   let F := localize S
   have ht := F.mapDerivedCategory.map_distinguished _ hT
   refine (Triangle.isZero₃_iff_isIso₁ _ ht).symm.trans ?_
-  change IsZero (F.mapDerivedCategory.obj Z) ↔ _
+  simp only [Functor.mapTriangle_obj, Triangle.mk_obj₃]
   have e (i : ℤ) := (F.mapDerivedCategoryCompHomologyFunctorIso i).app Z
   constructor
   · intro h i
     have hz := ((homologyFunctor _ i).map_isZero h).of_iso (e i).symm
-    exact (equivShrink.{u} _).subsingleton_congr.mpr (ModuleCat.subsingleton_of_isZero hz)
+    exact (isZero_localize_obj_iff _).mp hz
   · intro h
     refine isZero_of_isZero_homology fun i ↦ IsZero.of_iso ?_ (e i)
-    exact @ModuleCat.isZero_of_subsingleton _ _ _ ((equivShrink.{u} _).subsingleton_congr.mp (h i))
+    exact (isZero_localize_obj_iff _).mpr (h i)
 
 /-- The test is invariant under isomorphism of the object being reduced. -/
 theorem hasZeroLocalizedReduction_iff_of_iso (e : M ≅ N) :
@@ -106,4 +123,4 @@ theorem isIso_smul_id_of_hasZeroLocalizedReduction
   -- Applying the scalar multiple of the identity in ModuleCat gives scalar multiplication.
   simpa [F] using hx
 
-end TauCeti
+end DerivedCategory

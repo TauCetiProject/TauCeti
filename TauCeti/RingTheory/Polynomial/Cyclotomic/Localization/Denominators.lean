@@ -79,6 +79,7 @@ theorem xPowSubOneProperDivisorSubmonoid_le_iff {m : ℕ} {S : Submonoid R[X]} :
   simp [xPowSubOneProperDivisorSubmonoid, Submonoid.closure_le, Set.subset_def]
 
 /-- Every proper divisor gives a generator. -/
+@[simp]
 theorem X_pow_sub_one_mem_xPowSubOneProperDivisorSubmonoid {d m : ℕ}
     (hd : d ∈ m.properDivisors) : X ^ d - 1 ∈ xPowSubOneProperDivisorSubmonoid R m :=
   (xPowSubOneProperDivisorSubmonoid_le_iff R).mp le_rfl d hd
