@@ -11,6 +11,7 @@ public import TauCeti.RingTheory.Kaehler.DeRham.Basic
 public import TauCeti.RingTheory.Kaehler.LieDeriv
 import TauCeti.LinearAlgebra.CliffordAlgebra.Contraction
 import TauCeti.LinearAlgebra.ExteriorAlgebra.AlgebraMapInv
+public import TauCeti.LinearAlgebra.CliffordAlgebra.Contraction
 import TauCeti.LinearAlgebra.ExteriorAlgebra.Derivation.Basic
 import TauCeti.LinearAlgebra.ExteriorPower.Basic
 
@@ -491,5 +492,28 @@ theorem deRhamLieDeriv_contractLeft_commutator (δ ε : Derivation R S S)
     simp only [map_add]
     rw [← ihx, ← ihy]
     abel
+/-- **Naturality of left contraction on relative de Rham forms**: if `f : A →ₐ[R] B` intertwines
+relative derivations `δA : Derivation R A A` and `δB : Derivation R B B`, then
+`TauCeti.KaehlerDeRham.map f` intertwines contraction with `δA.liftKaehlerDifferential` and
+`δB.liftKaehlerDifferential`. -/
+theorem map_contractLeft {R A B : Type*} [CommRing R] [CommRing A] [CommRing B]
+    [Algebra R A] [Algebra R B] (f : A →ₐ[R] B)
+    {δA : Derivation R A A} {δB : Derivation R B B} (hf : ∀ a : A, f (δA a) = δB (f a))
+    (x : ExteriorAlgebra A Ω[A⁄R]) :
+    TauCeti.KaehlerDeRham.map f
+        (CliffordAlgebra.contractLeft (Q := (0 : QuadraticForm A Ω[A⁄R]))
+          δA.liftKaehlerDifferential x) =
+      CliffordAlgebra.contractLeft (Q := (0 : QuadraticForm B Ω[B⁄R]))
+        δB.liftKaehlerDifferential (TauCeti.KaehlerDeRham.map f x) := by
+  induction x using TauCeti.KaehlerDeRham.inductionOn with
+  | algebraMap a => simp
+  | ι_D a =>
+    simp only [CliffordAlgebra.contractLeft_ι, liftKaehlerDifferential_comp_D,
+      TauCeti.KaehlerDeRham.map_algebraMap, TauCeti.KaehlerDeRham.map_ι,
+      KaehlerDifferential.mapSemilinear_D, hf]
+  | mul x y ihx ihy =>
+    simp only [CliffordAlgebra.contractLeft_mul, map_add, map_mul, ihx, ihy,
+      TauCeti.KaehlerDeRham.map_involute]
+  | add x y ihx ihy => simp only [map_add, ihx, ihy]
 
 end Derivation
