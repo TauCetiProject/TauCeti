@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.ZMod.Basic
 public import TauCeti.LowDimTopology.Heegaard.Quadruple.Admissibility
 public import TauCeti.LowDimTopology.Heegaard.Quadruple.MaslovIndex
+import TauCeti.LinearAlgebra.Finsupp.LinearCombination
 
 /-!
 # The combinatorial hat rectangle map of a Heegaard quadruple
@@ -42,9 +43,9 @@ a quadruply periodic domain (`IsRectangleDomain.sub_mem_quadruplyPeriodicDomains
 every quadruply periodic domain is a sum of doubly periodic domains, the nonnegative rectangle
 domains with given corners and basepoint multiplicities lie in one class modulo the doubly
 periodic domains, and a weakly admissible quadruple has only finitely many of them
-(`WeaklyAdmissible.finite_setOf_isRectangleDomain`), whatever their Maslov index. In particular
-the hat count is finite (`WeaklyAdmissible.finite_hatRectangleDomains`). Otherwise the count may
-be infinite, and the coefficient is `0` by the convention of `Set.ncard`.
+(`WeaklyAdmissible.finite_setOf_isRectangleDomain_basepoint_eq_nonneg`), whatever their Maslov
+index. In particular the hat count is finite (`WeaklyAdmissible.finite_hatRectangleDomains`).
+Otherwise the count may be infinite, and the coefficient is `0` by the convention of `Set.ncard`.
 
 As for the triangle maps, these are counts of domains, not of holomorphic rectangles. They agree
 with the holomorphic counts when, for instance, every counted domain carries exactly one
@@ -64,7 +65,7 @@ In the namespace `TauCeti.HeegaardQuadrupleRegionSystem`:
 
 In the namespace `TauCeti.HeegaardQuadrupleRegionSystem`:
 
-* `WeaklyAdmissible.finite_setOf_isRectangleDomain` and
+* `WeaklyAdmissible.finite_setOf_isRectangleDomain_basepoint_eq_nonneg` and
   `WeaklyAdmissible.finite_hatRectangleDomains`: finiteness of the nonnegative rectangle domains
   with given corners and basepoint multiplicities, and of the hat count.
 * `hatRectangleCoefficient_eq_one_iff_of_quadruplyPeriodicDomains_eq_bot`: without nonzero
@@ -139,7 +140,7 @@ theorem WeaklyAdmissible.finite_hatRectangleDomains (hQ : Q.WeaklyAdmissible)
     (hle : Q.quadruplyPeriodicDomains ≤ Q.doublyPeriodicDomains) (χ : Region → ℤ)
     (x : Q.alphaBeta.Generator) (y : Q.betaGamma.Generator) (v : Q.gammaDelta.Generator)
     (u : Q.alphaDelta.Generator) : (Q.hatRectangleDomains χ x y v u).Finite :=
-  (hQ.finite_setOf_isRectangleDomain hle x y v u 0).subset
+  (hQ.finite_setOf_isRectangleDomain_basepoint_eq_nonneg hle x y v u 0).subset
     fun _ ⟨hD, hz, hD0, _⟩ => ⟨hD, hz, hD0⟩
 
 end Domains
@@ -226,18 +227,14 @@ theorem hatRectangleMap_apply (c : Q.alphaBeta.Generator →₀ ZMod 2)
     (d : Q.betaGamma.Generator →₀ ZMod 2) (e : Q.gammaDelta.Generator →₀ ZMod 2)
     (u : Q.alphaDelta.Generator) :
     Q.hatRectangleMap χ c d e u = c.sum fun x a => d.sum fun y b => e.sum fun v c' =>
-      a * b * c' * Q.hatRectangleCoefficient χ x y v u := by
-  simp [hatRectangleMap_def, Finsupp.linearCombination_apply, Finsupp.sum, Finset.mul_sum,
-    mul_assoc]
+      a * b * c' * Q.hatRectangleCoefficient χ x y v u :=
+  Finsupp.linearCombination_linearCombination_linearCombination_equivFunOnFinite_symm_apply _
+    c d e u
 
 /-- The hat rectangle map vanishes exactly when all of its coefficients vanish. -/
 theorem hatRectangleMap_eq_zero_iff :
-    Q.hatRectangleMap χ = 0 ↔ ∀ x y v u, Q.hatRectangleCoefficient χ x y v u = 0 := by
-  refine ⟨fun h x y v u => ?_, fun h => ?_⟩
-  · simpa using DFunLike.congr_fun (LinearMap.congr_fun (LinearMap.congr_fun
-      (LinearMap.congr_fun h (Finsupp.single x 1)) (Finsupp.single y 1)) (Finsupp.single v 1)) u
-  · ext x y v u
-    simp [h]
+    Q.hatRectangleMap χ = 0 ↔ ∀ x y v u, Q.hatRectangleCoefficient χ x y v u = 0 :=
+  Finsupp.linearCombination_linearCombination_linearCombination_equivFunOnFinite_symm_eq_zero_iff
 
 end Map
 

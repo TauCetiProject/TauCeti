@@ -57,9 +57,9 @@ In the namespace `TauCeti.HeegaardQuadrupleRegionSystem`:
 * `WeaklyAdmissible.finite_setOf_nonneg_sub_mem` and
   `weaklyAdmissible_iff_forall_finite_setOf_nonneg_sub_mem`: weak admissibility is the finiteness
   of the nonnegative domains in each class.
-* `WeaklyAdmissible.finite_setOf_isRectangleDomain`: in a weakly admissible quadruple whose
-  quadruply periodic domains are sums of doubly periodic domains, only finitely many nonnegative
-  rectangle domains have given corners and basepoint multiplicities.
+* `WeaklyAdmissible.finite_setOf_isRectangleDomain_basepoint_eq_nonneg`: in a weakly admissible
+  quadruple whose quadruply periodic domains are sums of doubly periodic domains, only finitely
+  many nonnegative rectangle domains have given corners and basepoint multiplicities.
 
 ## References
 
@@ -459,10 +459,10 @@ theorem WeaklyAdmissible.finite_setOf_nonneg_sub_mem [Finite Region] (hQ : Q.Wea
 quadruply periodic domains are sums of doubly periodic domains, only finitely many nonnegative
 rectangle domains have given corners `x`, `y`, `v`, `u` and given multiplicities `m` at the
 basepoints. No condition on the Maslov index is needed. -/
-theorem WeaklyAdmissible.finite_setOf_isRectangleDomain [Finite Region] (hQ : Q.WeaklyAdmissible)
-    (hle : Q.quadruplyPeriodicDomains ≤ Q.doublyPeriodicDomains) (x : Q.alphaBeta.Generator)
-    (y : Q.betaGamma.Generator) (v : Q.gammaDelta.Generator) (u : Q.alphaDelta.Generator)
-    (m : Basepoint → ℤ) :
+theorem WeaklyAdmissible.finite_setOf_isRectangleDomain_basepoint_eq_nonneg [Finite Region]
+    (hQ : Q.WeaklyAdmissible) (hle : Q.quadruplyPeriodicDomains ≤ Q.doublyPeriodicDomains)
+    (x : Q.alphaBeta.Generator) (y : Q.betaGamma.Generator) (v : Q.gammaDelta.Generator)
+    (u : Q.alphaDelta.Generator) (m : Basepoint → ℤ) :
     {D : Region → ℤ | Q.IsRectangleDomain x y v u D ∧ (∀ z, D (Q.basepoint z) = m z) ∧
       0 ≤ D}.Finite := by
   rcases Set.eq_empty_or_nonempty {D : Region → ℤ | Q.IsRectangleDomain x y v u D ∧
