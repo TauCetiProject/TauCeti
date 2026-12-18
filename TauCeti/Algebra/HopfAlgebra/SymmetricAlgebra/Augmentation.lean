@@ -52,11 +52,10 @@ theorem augmentation_toIdeal_eq_span_range_ι (M : Type*) [AddCommMonoid M] [Mod
 @[simp 1200]
 theorem augmentation_toIdeal_eq_span_singleton_ι_one :
     (HopfIdeal.augmentation R (SymmetricAlgebra R R)).toIdeal = Ideal.span {ι R R 1} := by
-  rw [augmentation_toIdeal_eq_span_range_ι]
-  refine le_antisymm (Ideal.span_le.mpr ?_) (Ideal.span_mono ?_)
-  · rintro _ ⟨r, rfl⟩
-    simpa only [SetLike.mem_coe, ← map_smul, smul_eq_mul, mul_one] using
-      (Ideal.span {ι R R 1}).smul_of_tower_mem r (Ideal.mem_span_singleton_self _)
-  · exact Set.singleton_subset_iff.mpr (Set.mem_range_self _)
+  rw [HopfIdeal.augmentation_toIdeal, counitAlgHom_eq,
+    ← toIdeal_irrelevant_eq_ker_algebraMapInv]
+  simpa only [Function.comp_def, Set.range_const] using
+    irrelevant_eq_span_ι (S := R) (fun _ : Unit ↦ (1 : R))
+      (by rw [Set.range_const]; exact Ideal.span_singleton_one)
 
 end TauCeti.SymmetricAlgebra
