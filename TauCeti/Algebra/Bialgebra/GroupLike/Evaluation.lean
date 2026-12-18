@@ -24,7 +24,7 @@ without zero divisors and `H` is torsion-free over `R`.
 
 ## Main declarations
 
-* `MonoidAlgebra.liftGroupLikeBialgHom_single` and
+* `GroupLike.liftGroupLikeBialgHom_single` and
   `MonoidAlgebra.liftGroupLikeBialgHom_apply_eq_sum` describe evaluation on a single term
   and on an arbitrary finite linear combination.
 * `TauCeti.GroupLike.range_liftGroupLikeBialgHom` and
@@ -50,20 +50,23 @@ section Semiring
 
 variable [CommSemiring R] [Semiring H] [Bialgebra R H]
 
-namespace MonoidAlgebra
+section Evaluation
+
+open MonoidAlgebra
+
+variable {R H}
 
 /-- Evaluation on a scalar multiple of a standard basis element. -/
-theorem liftGroupLikeBialgHom_single (g : GroupLike R H) (r : R) :
+theorem GroupLike.liftGroupLikeBialgHom_single (g : GroupLike R H) (r : R) :
     liftGroupLikeBialgHom (single g r) = r • g.val := by
   rw [liftGroupLikeBialgHom_apply, lift_single, MonoidHom.coe_mk, OneHom.coe_mk]
 
-variable {R H} in
 /-- Evaluation sums the underlying group-like elements weighted by their coefficients. -/
-theorem liftGroupLikeBialgHom_apply_eq_sum (x : MonoidAlgebra R (GroupLike R H)) :
+theorem MonoidAlgebra.liftGroupLikeBialgHom_apply_eq_sum (x : MonoidAlgebra R (GroupLike R H)) :
     liftGroupLikeBialgHom x = x.coeff.sum fun g r => r • g.val := by
   simp only [liftGroupLikeBialgHom_apply, lift_apply, MonoidHom.coe_mk, OneHom.coe_mk]
 
-end MonoidAlgebra
+end Evaluation
 
 namespace TauCeti.GroupLike
 
@@ -174,7 +177,7 @@ theorem GroupLike.evaluationBialgEquivOfLinearIndependentOfSpanEqTop_symm_val
       MonoidAlgebra.single g 1 := by
   apply EquivLike.injective (evaluationBialgEquivOfLinearIndependentOfSpanEqTop R H hlinear hspan)
   simp only [BialgEquiv.apply_symm_apply, evaluationBialgEquivOfLinearIndependentOfSpanEqTop_apply,
-    MonoidAlgebra.liftGroupLikeBialgHom_single, one_smul]
+    g.liftGroupLikeBialgHom_single, one_smul]
 
 end Semiring
 
