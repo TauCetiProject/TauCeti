@@ -88,9 +88,8 @@ theorem ker_imageι_opensGraph_comp_pullbackSymmetry_hom :
         (terminal.hom_ext _ _)).imageι ≫ (pullbackSymmetry _ _).hom).ker =
       (opensGraph (terminal.from Y) (terminal.from X) φ.target
         (φ.iso.inv ≫ φ.source.ι) (terminal.hom_ext _ _)).imageι.ker := by
-  rw [Hom.ker_comp, Hom.imageι, IdealSheafData.ker_subschemeι, IdealSheafData.map_ker,
-    opensGraph_comp_pullbackSymmetry_hom, Hom.ker_comp_of_isIso, Hom.imageι,
-    IdealSheafData.ker_subschemeι]
+  rw [Hom.ker_imageι_comp, opensGraph_comp_pullbackSymmetry_hom, Hom.ker_comp_of_isIso,
+    Hom.imageι, IdealSheafData.ker_subschemeι]
 
 /-- The exchange of factors `X × Y ≅ Y × X` induces an isomorphism from the graph closure of a
 partial isomorphism `φ`, the scheme-theoretic image of its graph on its source, onto the graph

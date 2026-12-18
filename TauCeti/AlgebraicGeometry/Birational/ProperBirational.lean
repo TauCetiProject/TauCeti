@@ -22,17 +22,19 @@ open are proper birational together. Weak factorization theorems factor proper b
 between regular schemes in characteristic zero into blow-ups and blow-downs along regular centres.
 
 The exchange of factors identifies `Γ_φ` with `Γ_{φ⁻¹}`, so `φ` is proper birational exactly when
-`φ.symm` is. For `X` reduced and `Y` separated, the graph of a morphism
-`f : X ⟶ Y` is isomorphic to `X` by its first projection, so a partial isomorphism whose rational
-map is that of `f` is proper birational exactly when `f` is proper. In particular modifications,
-isomorphisms and the identity are proper birational maps, while the identity of a dense open
-`U ⊆ X`, viewed as a partial isomorphism from `U` to `X`, is proper birational only when `U = X`:
-properness over both factors is not automatic, as the open immersion of the affine line into the
-projective line shows. Finally, for `X` reduced and `Y` separated, and when the inclusion of the
-domain of definition of `φ` is quasi-compact (for instance `X` locally Noetherian), the first
-projection of the graph of a proper birational map is a modification, an isomorphism over that
-domain; symmetrically for the second projection, with `X` and `Y` reduced, `X` separated and the
-inclusion of the domain of definition of `φ⁻¹` quasi-compact.
+`φ.symm` is. For `Y` separated, the graph of a morphism to `Y` is closed, so a partial isomorphism
+defined on all of `X` is proper birational exactly when it is proper as a morphism to `Y`. In
+particular isomorphisms and the identity of a separated scheme are proper birational maps, while
+the identity of a dense open `U ⊆ X`, viewed as a partial isomorphism from `U` to `X`, is proper
+birational only when `U = X`: properness over both factors is not automatic, as the open immersion
+of the affine line into the projective line shows. For `X` reduced and `Y` separated, the graph
+of a morphism `f : X ⟶ Y` is isomorphic to `X` by its first projection, so a partial isomorphism
+whose rational map is that of `f` is proper birational exactly when `f` is proper; in particular
+modifications are proper birational maps. Finally, for `X` reduced and `Y` separated, and when
+the inclusion of the domain of definition of `φ` is quasi-compact (for instance `X` locally
+Noetherian), the first projection of the graph of a proper birational map is a modification, an
+isomorphism over that domain; symmetrically for the second projection, with `X` and `Y` reduced,
+`X` separated and the inclusion of the domain of definition of `φ⁻¹` quasi-compact.
 
 ## Main definitions
 
@@ -47,14 +49,17 @@ inclusion of the domain of definition of `φ⁻¹` quasi-compact.
   reduced, the condition depends only on the rational map of `φ`.
 * `AlgebraicGeometry.Scheme.PartialIso.isProperBirational_symm_iff`: `φ` is proper birational if
   and only if `φ.symm` is.
+* `AlgebraicGeometry.Scheme.PartialIso.isProperBirational_iff_isProper_of_isIso_source_ι`: for `Y`
+  separated, a partial isomorphism defined on all of `X` is proper birational if and only if it is
+  proper as a morphism to `Y`.
 * `AlgebraicGeometry.Scheme.PartialIso.isProperBirational_iff_isProper_of_toRationalMap_eq`: for
   `X` reduced and `Y` separated, a partial isomorphism with the rational map of a morphism `f` is
   proper birational if and only if `f` is proper.
 * `TauCeti.AlgebraicGeometry.IsModification.isProperBirational_partialIso`: a modification of a
   reduced scheme to a separated one is a proper birational map.
 * `AlgebraicGeometry.Scheme.Opens.isProperBirational_partialIsoOfDense_iff`: the identity of a dense
-  open `U` of a reduced separated scheme `X` is a proper birational map from `U` to `X` if and only
-  if `U = X`.
+  open `U` of a separated scheme `X` is a proper birational map from `U` to `X` if and only if
+  `U = X`.
 * `AlgebraicGeometry.Scheme.PartialIso.IsProperBirational.isModification_graphFst` and
   `AlgebraicGeometry.Scheme.PartialIso.IsProperBirational.isModification_graphSnd`: for reduced
   separated schemes, when the inclusions of the domains of definition of `φ` and of `φ⁻¹` are
@@ -146,6 +151,39 @@ theorem isProperBirational_symm_iff {φ : X.PartialIso Y} :
     φ.symm.IsProperBirational ↔ φ.IsProperBirational :=
   ⟨fun h ↦ h.symm, fun h ↦ h.symm⟩
 
+/-- **Proper birational maps defined everywhere.** For `Y` separated, a partial isomorphism `φ`
+whose source is all of `X` (its inclusion `φ.source → X` is an isomorphism) is a proper birational
+map if and only if `φ` followed by the inclusion of its target, `φ.source → Y`, is proper: the graph
+of a morphism to a separated scheme is closed, so the graph closure is `φ.source`, by its first
+projection. No reducedness is needed. -/
+theorem isProperBirational_iff_isProper_of_isIso_source_ι [Y.IsSeparated] {φ : X.PartialIso Y}
+    [IsIso φ.source.ι] : φ.IsProperBirational ↔ IsProper (φ.iso.hom ≫ φ.target.ι) := by
+  set g := opensGraph (terminal.from X) (terminal.from Y) φ.source (φ.iso.hom ≫ φ.target.ι)
+    (terminal.hom_ext _ _)
+  -- the graph is a section of the separated first projection, up to the isomorphism `φ.source.ι`
+  have : IsClosedImmersion (g ≫ pullback.fst _ _) := by
+    rw [opensGraph_fst]
+    infer_instance
+  have : IsClosedImmersion g := .of_comp g (pullback.fst _ _)
+  rw [isProperBirational_iff,
+    ← MorphismProperty.cancel_left_of_respectsIso @IsProper g.toImage (graphClosureFst ..),
+    ← MorphismProperty.cancel_left_of_respectsIso @IsProper g.toImage (graphClosureSnd ..),
+    toGraphClosure_graphClosureFst, toGraphClosure_graphClosureSnd]
+  exact and_iff_right inferInstance
+
+/-- The partial isomorphism given by an isomorphism of schemes, with `Y` separated, is a proper
+birational map. -/
+theorem isProperBirational_ofIso [Y.IsSeparated] (e : X ≅ Y) : (ofIso e).IsProperBirational :=
+  have : IsIso (ofIso e).source.ι := X.topIso.isIso_hom
+  have : IsIso (ofIso e).target.ι := Y.topIso.isIso_hom
+  isProperBirational_iff_isProper_of_isIso_source_ι.mpr inferInstance
+
+/-- The identity of a separated scheme is a proper birational map. -/
+theorem isProperBirational_refl [X.IsSeparated] : (refl X).IsProperBirational :=
+  have : IsIso (refl X).source.ι := X.topIso.isIso_hom
+  have : IsIso (refl X).target.ι := X.topIso.isIso_hom
+  isProperBirational_iff_isProper_of_isIso_source_ι.mpr inferInstance
+
 section Morphism
 
 variable [IsReduced X] [Y.IsSeparated]
@@ -159,18 +197,6 @@ theorem isProperBirational_iff_isProper_of_toRationalMap_eq {φ : X.PartialIso Y
   rw [isProperBirational_iff_isProper_graph, h, Hom.graphSnd_toRationalMap,
     MorphismProperty.cancel_left_of_respectsIso @IsProper]
   exact and_iff_right inferInstance
-
-/-- The partial isomorphism given by an isomorphism of schemes, with `X` reduced and `Y`
-separated, is a proper birational map. -/
-theorem isProperBirational_ofIso (e : X ≅ Y) : (ofIso e).IsProperBirational :=
-  (isProperBirational_iff_isProper_of_toRationalMap_eq e.hom
-    (congrArg PartialMap.toRationalMap (toPartialMap_ofIso e))).mpr inferInstance
-
-omit [Y.IsSeparated] in
-/-- The identity of a reduced separated scheme is a proper birational map. -/
-theorem isProperBirational_refl [X.IsSeparated] : (refl X).IsProperBirational :=
-  (isProperBirational_iff_isProper_of_toRationalMap_eq (𝟙 X)
-    (congrArg PartialMap.toRationalMap (toPartialMap_refl X))).mpr inferInstance
 
 end Morphism
 
@@ -225,16 +251,16 @@ end TauCeti.AlgebraicGeometry.IsModification
 
 namespace AlgebraicGeometry.Scheme.Opens
 
-/-- **Properness over both factors is not automatic.** For a dense open `U` of a reduced separated
-scheme `X`, the identity of `U`, a partial isomorphism from `U` to `X`, is a proper birational map
+/-- **Properness over both factors is not automatic.** For a dense open `U` of a separated scheme
+`X`, the identity of `U`, a partial isomorphism from `U` to `X`, is a proper birational map
 if and only if `U` is all of `X`: otherwise the open immersion `U → X` is not proper, its image
 being dense and not closed. For instance the affine line in the projective line is no proper
 birational map. -/
-theorem isProperBirational_partialIsoOfDense_iff {X : Scheme.{u}} [IsReduced X] [X.IsSeparated]
-    {U : X.Opens} (hU : Dense (U : Set X)) :
-    (U.partialIsoOfDense hU).IsProperBirational ↔ U = ⊤ := by
-  rw [PartialIso.isProperBirational_iff_isProper_of_toRationalMap_eq U.ι
-    (congrArg PartialMap.toRationalMap (toPartialMap_partialIsoOfDense U hU))]
+theorem isProperBirational_partialIsoOfDense_iff {X : Scheme.{u}} [X.IsSeparated] {U : X.Opens}
+    (hU : Dense (U : Set X)) : (U.partialIsoOfDense hU).IsProperBirational ↔ U = ⊤ := by
+  have : IsIso (U.partialIsoOfDense hU).source.ι := U.toScheme.topIso.isIso_hom
+  rw [PartialIso.isProperBirational_iff_isProper_of_isIso_source_ι, partialIsoOfDense_iso,
+    MorphismProperty.cancel_left_of_respectsIso @IsProper, partialIsoOfDense_target]
   refine ⟨fun _ ↦ ?_, fun h ↦ ?_⟩
   · have hc : IsClosed (U : Set X) := by
       rw [← Opens.range_ι]
