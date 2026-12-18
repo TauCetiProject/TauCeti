@@ -107,6 +107,27 @@ theorem butterflyMatrix_apply (t n : ℕ) (i j : ZMod (2 ^ t)) :
       else 0 := by
   rw [butterflyMatrix, of_apply]
 
+open Finset in
+/-- Each row of a valid butterfly stage has exactly two nonzero entries. -/
+@[simp] theorem card_filter_butterflyMatrix_ne_zero {t n : ℕ} (hn : n < t) (i : ZMod (2 ^ t)) :
+    #{j | butterflyMatrix t (n + 1) i j ≠ 0} = 2 := by
+  obtain ⟨r, rfl⟩ := Nat.exists_eq_add_of_le hn
+  let e := (Equiv.prodCongr (bitReversalPack n 1) (Equiv.refl (ZMod (2 ^ r)))).trans
+    (bitReversalPack (n + 1) r)
+  obtain ⟨⟨⟨a, b⟩, c⟩, rfl⟩ := e.surjective i
+  have hd (x : ZMod (2 ^ n)) (y : ZMod (2 ^ 1)) (z : ZMod (2 ^ r)) :
+      (e ((x, y), z)).val / 2 ^ (n + 1) = z.val ∧
+        (e ((x, y), z)).val % 2 ^ n = x.val := by
+    simp only [e, Equiv.trans_apply, Equiv.prodCongr_apply, Prod.map_apply, Equiv.refl_apply,
+      val_bitReversalPack (n + 1) r]
+    constructor
+    · rw [Nat.add_mul_div_left _ _ (by positivity), Nat.div_eq_of_lt (ZMod.val_lt _), zero_add]
+    · rw [val_bitReversalPack, pow_succ 2 n, mul_assoc, Nat.add_mul_mod_self_left,
+        Nat.add_mul_mod_self_left, Nat.mod_eq_of_lt x.val_lt]
+  rw [Finset.card_filter, ← e.sum_comp, Fintype.sum_prod_type, Fintype.sum_prod_type]
+  simp [butterflyMatrix_apply, (hd _ _ _).1, (hd _ _ _).2, (ZMod.val_injective _).eq_iff,
+    ZMod.card, ite_and, apply_ite (· ≠ (0 : ℂ))]
+
 /-- The twiddle factor as a diagonal matrix. -/
 theorem twiddleMatrix_eq_diagonal (t n : ℕ) :
     twiddleMatrix t n = diagonal fun i : ZMod (2 ^ t) =>

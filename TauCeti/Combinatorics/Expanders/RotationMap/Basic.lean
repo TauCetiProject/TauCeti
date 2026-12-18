@@ -23,10 +23,10 @@ to Mathlib’s `doublyStochastic` submonoid.
 `TauCeti.adjCount_mulVec` expresses adjacency multiplication as a sum over ports, and
 `TauCeti.normAdj_eq_inv_card_smul_map_adjCount` expresses normalization as scalar multiplication,
 and `TauCeti.normAdj_eq_of_adjCount_eq` shows that the normalized matrix depends only on the
-counts. With a port, the normalized matrix fixes the constant vector
-(`TauCeti.normAdj_mulVec_one`), and for an involution it preserves coordinate sums
-(`TauCeti.sum_normAdj_mulVec`), so it maps vectors of coordinate sum zero to such vectors
-(`TauCeti.sum_normAdj_mulVec_eq_zero`, which needs no port).
+counts. With a port, the normalized matrix fixes the constant vectors
+(`TauCeti.normAdj_mulVec_one`, `TauCeti.normAdj_mulVec_const`), and for an involution it
+preserves coordinate sums (`TauCeti.sum_normAdj_mulVec`), so it maps vectors of coordinate sum
+zero to such vectors (`TauCeti.sum_normAdj_mulVec_eq_zero`, which needs no port).
 The identity `Equiv.Perm.normAdj_mulVec_eq_compression_permMatrix` expresses the normalized matrix’s
 action on vertex functions using Mathlib’s `Equiv.Perm.permMatrix` on vertex-port pairs.
 Conversely, `TauCeti.exists_involutive_adjCount_eq` guarantees that every symmetric
@@ -207,6 +207,12 @@ theorem normAdj_mem_doublyStochastic [Fintype V] [Nonempty P]
     normAdj R *ᵥ 1 = 1 := by
   funext v
   simpa only [Matrix.mulVec, dotProduct, Pi.one_apply, mul_one] using sum_normAdj R v
+
+/-- With a port, the normalized adjacency matrix fixes every constant vector. -/
+@[simp] theorem normAdj_mulVec_const [Fintype V] [Nonempty P] (R : V × P → V × P) (c : ℝ) :
+    normAdj R *ᵥ (fun _ ↦ c) = fun _ ↦ c := by
+  funext v
+  simp only [Matrix.mulVec, dotProduct, ← Finset.sum_mul, sum_normAdj, one_mul]
 
 /-- With a port, multiplication by the normalized adjacency matrix of an involution preserves
 the coordinate sum. -/

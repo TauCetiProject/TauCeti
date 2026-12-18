@@ -75,8 +75,7 @@ theorem exists_etaQuotient_eleven_two_mul_peterssonInnerCosets_ne_mul_boundaryPe
           etaQuotientOrder_def, Finset.sum_pair (show (1 : ℕ) ≠ 11 by decide)]
         norm_num)
   have hf : peterssonInnerCosets f f ≠ 0 := fun h ↦
-    etaQuotient_ne_zero 11 (fun _ ↦ 2) UpperHalfPlane.I.im_pos <| by
-      simpa [f] using DFunLike.congr_fun (peterssonInnerCosets_definite f h) UpperHalfPlane.I
+    etaQuotientCuspForm_ne_zero _ _ _ _ _ _ _ (peterssonInnerCosets_definite f h)
   have him := peterssonInnerCosets_self_im f
   have hre : 0 < (peterssonInnerCosets f f).re :=
     (peterssonInnerCosets_self_re_nonneg f).lt_of_ne fun h ↦ hf (Complex.ext h.symm him)

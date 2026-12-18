@@ -10,6 +10,7 @@ public import Mathlib.Analysis.Asymptotics.Lemmas
 public import Mathlib.Analysis.Normed.Operator.Basic
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
+import Mathlib.Analysis.SpecificLimits.RCLike
 import Mathlib.Topology.Bornology.BoundedOperation
 
 /-!
@@ -120,6 +121,8 @@ resolvent-type functions, which are `O(1 / y)` there.
   satisfies `‖r • c‖ = ‖r‖ * ‖c‖` at `c`, then `ψ • c = o(ψ)` if and only if `c = 0`.
 * `Asymptotics.isBigO_smul_const_self`: `u • c = O(u)` for a scalar function `u` and a constant
   vector `c` with `‖r • c‖ ≤ ‖r‖ * ‖c‖` for every scalar `r`.
+* `Asymptotics.IsBigO.mul_norm_smul`: if `F = O(P)`, then `Q * ‖ψ • F‖ = O(P * Q * ‖ψ‖)`
+  for a bounded scalar action and arbitrary real-valued weights `P` and `Q`.
 * `Asymptotics.isBigO_principal_iff_of_nonneg`: for `g ≥ 0` on `s`, `f = O(g)` on `s` if and
   only if `‖f x‖ ≤ c * g x` on `s` for some `c`.
 * `Asymptotics.IsBigO.isBigO_principal_Ici_of_isBigO_principal_Icc`: `f = O(g)` at `atTop` and
@@ -148,6 +151,9 @@ resolvent-type functions, which are `O(1 / y)` there.
   `t → 0+` hold with one constant on one interval `(0, b]`.
 * `Asymptotics.isBigO_const_div_pow_rpow_neg_atTop`: `(c / x) ^ n = O(x ^ (-β))` as `x → +∞` for
   `β ≤ n`.
+* `Asymptotics.IsBigO.comp_ofReal_of_norm_cexp_mul_rpow`: a bound `O(‖e^{s (z - a)}‖ ‖z‖ ^ p)`
+  along a set containing all large positive reals, with `s` purely imaginary, restricts to
+  `O(x ^ p)` as `x → +∞`.
 * `TauCeti.mul_abs_pow_le_of_forall_mul_pow_le`: weighted terms bounded by `A` at a radius `q > 0`
   are bounded by `A * (|c| / q)ⁿ` at the radius `c`.
 * `TauCeti.continuousAt_of_isBigO_dist`: `dist (u y) (u x) = O(dist y x)` as `y → x` implies
@@ -273,6 +279,21 @@ theorem IsBigO.comp_natFloor_rpow {E : Type*} [Norm E] {u : ℕ → E} {r : ℝ}
   exact (hu.comp_tendsto tendsto_nat_floor_atTop).trans <|
     (hequiv.rpow fun _ ↦ le_max_right _ _).isBigO.congr' EventuallyEq.rfl
       (hmax.fun_comp fun t ↦ t ^ r)
+
+/-- For a bounded scalar action, weighting the norm of `ψ • F` by `Q` preserves a growth bound
+on `F`, with comparison function `P * Q * ‖ψ‖`. No sign conditions on the weights are needed. -/
+theorem IsBigO.mul_norm_smul {α R E : Type*} [SeminormedAddGroup R] [SeminormedAddGroup E]
+    [SMulZeroClass R E] [IsBoundedSMul R E] {l : Filter α} {F : α → E} {P Q : α → ℝ} {ψ : α → R}
+    (hFP : F =O[l] P) :
+    (fun v ↦ Q v * ‖ψ v • F v‖) =O[l] fun v ↦ P v * Q v * ‖ψ v‖ := by
+  obtain ⟨C, hC⟩ := hFP.bound
+  refine IsBigO.of_bound C ?_
+  filter_upwards [hC] with v hv
+  simp only [norm_mul, Real.norm_of_nonneg (norm_nonneg _)]
+  calc ‖Q v‖ * ‖ψ v • F v‖ ≤ ‖Q v‖ * (‖ψ v‖ * (C * ‖P v‖)) :=
+        mul_le_mul_of_nonneg_left ((norm_smul_le _ _).trans
+          (mul_le_mul_of_nonneg_left hv (norm_nonneg _))) (norm_nonneg _)
+    _ = _ := by ring
 
 /-- **A big-O bound on a set by a nonnegative real function.** If `g ≥ 0` on `s`, then
 `f = O(g)` on `s` exactly when `‖f x‖ ≤ c * g x` on `s` for some constant `c`. -/
@@ -547,6 +568,22 @@ theorem IsBigO.inv_rev_pow {𝕜 : Type*} [NormedDivisionRing 𝕜] {g : ℝ →
   simpa using h.inv_rev (by
     filter_upwards [eventually_gt_atTop 0] with s hs h
     exact absurd h (inv_ne_zero (pow_ne_zero n hs.ne')))
+
+/-- **Restriction of an oscillatory exponential bound to the positive real axis.** For purely
+imaginary `s` the factor `‖e^{s (z - a)}‖` is constant on the real axis, so a bound by it times
+`‖z‖ ^ p`, as `z → ∞` along a set containing all large positive reals, becomes the bound `x ^ p`. -/
+theorem IsBigO.comp_ofReal_of_norm_cexp_mul_rpow {E : Type*} [Norm E] {f : ℂ → E} {s a : ℂ}
+    {p : ℝ} {S : Set ℂ}
+    (h : f =O[Bornology.cobounded ℂ ⊓ 𝓟 S] fun z ↦ ‖Complex.exp (s * (z - a))‖ * ‖z‖ ^ p)
+    (hs : s.re = 0) (hS : ∀ᶠ x : ℝ in atTop, (x : ℂ) ∈ S) :
+    (fun x : ℝ ↦ f x) =O[atTop] fun x ↦ x ^ p := by
+  have hlim : Tendsto (fun x : ℝ ↦ (x : ℂ)) atTop (Bornology.cobounded ℂ ⊓ 𝓟 S) :=
+    tendsto_inf.2 ⟨RCLike.tendsto_ofReal_atTop_cobounded ℂ, tendsto_principal.2 hS⟩
+  refine (h.comp_tendsto hlim).trans (IsBigO.of_bound (Real.exp (s.im * a.im)) ?_)
+  filter_upwards [eventually_gt_atTop 0] with x hx
+  have hre : (s * (x - a)).re = s.im * a.im := by simp [Complex.mul_re, hs]
+  simp only [Function.comp_apply, norm_mul, Complex.norm_exp, hre, Complex.norm_real,
+    Real.norm_of_nonneg hx.le, Real.norm_of_nonneg (Real.exp_pos _).le, le_refl]
 
 end Asymptotics
 

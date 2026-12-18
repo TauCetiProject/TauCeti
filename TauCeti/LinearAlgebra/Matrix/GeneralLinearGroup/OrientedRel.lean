@@ -16,6 +16,9 @@ import Mathlib.LinearAlgebra.Matrix.SchurComplement
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 -- Non-public: `TauCeti.transvectionWeylElement_mem_elementarySubgroup` is used only in a proof.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary.Permutation
+-- Non-public: `TauCeti.single_mul_diagonal` and `TauCeti.diagonal_mul_single` are used only in
+-- proofs.
+import TauCeti.LinearAlgebra.Matrix.Diagonal
 
 /-!
 # The oriented relation of Bass–Milnor–Serre
@@ -47,6 +50,13 @@ relation with `t ∈ I`. The results here are the properties of the relation use
   `⁅E_{n+1}(A), GL_{n+1}(A, I)⁆` of the elementary subgroup with the principal congruence
   subgroup. Hence `g` and `h` have the same class in every quotient of `GL_{n+1}(A, I)` by a
   subgroup containing this commutator, and in particular in relative `K₁`.
+* `Ideal.map_eq_one_of_coe_eq_transvectionUnit`: a homomorphism `κ : GL(A, I) → C` that takes
+  equal values on matrices in oriented relation at `i₀` with `t ∈ I`, and is invariant under
+  conjugation by elementary matrices, kills the elementary matrices at level `I`. For `t = 0` the
+  relation links the elementary matrices of the `i₀`-th row and column with the identity
+  (`Ideal.map_eq_one_of_coe_eq_transvectionUnit_row` and
+  `Ideal.map_eq_one_of_coe_eq_transvectionUnit_col`), and every other elementary matrix
+  `e_{i,j}(c)` is the commutator of `e_{i,i₀}(c)` with `e_{i₀,j}(1)`.
 
 The stabilization statement rests on the explicit identity, in `GL (ι ⊕ Unit) A`,
 `h ⊕ 1 = w x₋(t) u (g ⊕ 1) x₋(t)⁻¹ x₊(s)⁻¹ w⁻¹ v`, where `s = U i₀ i₀`, `x₊` and `x₋` are the
@@ -324,5 +334,76 @@ theorem fromBlocksGL_inv_mul_mem_commutator {g h : GL ι A}
 end OrientedRel
 
 end Stabilization
+
+/-! ## Elementary matrices at level `I` -/
+
+section Elementary
+
+variable {C : Type*} [MulOneClass C]
+  {κ : (GeneralLinearGroup.map (n := ι) (Ideal.Quotient.mk I)).ker →* C}
+  (hrel : ∀ t ∈ I, ∀ x x' : (GeneralLinearGroup.map (n := ι) (Ideal.Quotient.mk I)).ker,
+    I.OrientedRel i₀ t ((x : GL ι A) : Matrix ι ι A) ((x' : GL ι A) : Matrix ι ι A) → κ x = κ x')
+  (hconj : ∀ e ∈ elementarySubgroup ι A,
+    ∀ x x' : (GeneralLinearGroup.map (n := ι) (Ideal.Quotient.mk I)).ker,
+      (x' : GL ι A) = e * x * e⁻¹ → κ x' = κ x)
+
+include hrel in
+/-- `κ` kills the elementary matrices of the `i₀`-th row at level `I`: for `t = 0` the oriented
+relation at `i₀` relates `e_{i₀,j}(c)` to the identity. -/
+theorem map_eq_one_of_coe_eq_transvectionUnit_row {j : ι} (hj : i₀ ≠ j) {c : A}
+    (x : (GeneralLinearGroup.map (n := ι) (Ideal.Quotient.mk I)).ker)
+    (hx : (x : GL ι A) = transvectionUnit hj c) : κ x = 1 := by
+  refine (hrel 0 I.zero_mem x 1 <| orientedRel_def.2 ⟨Matrix.single i₀ j c,
+    by rw [Matrix.single_apply_of_col_ne _ _ hj.symm]; exact I.zero_mem, ?_, ?_⟩).trans (map_one κ)
+  · rw [hx, coe_transvectionUnit_eq_one_add_single, single_mul_diagonal,
+      Pi.mulSingle_eq_of_ne hj.symm, mul_one]
+  · rw [diagonal_mul_single, Pi.mulSingle_eq_same, zero_mul, Matrix.single_zero, add_zero,
+      OneMemClass.coe_one, Units.val_one]
+
+include hrel in
+/-- `κ` kills the elementary matrices of the `i₀`-th column at level `I`: for `t = 0` the oriented
+relation at `i₀` relates the identity to `e_{i,i₀}(c)`. -/
+theorem map_eq_one_of_coe_eq_transvectionUnit_col {i : ι} (hi : i ≠ i₀) {c : A}
+    (x : (GeneralLinearGroup.map (n := ι) (Ideal.Quotient.mk I)).ker)
+    (hx : (x : GL ι A) = transvectionUnit hi c) : κ x = 1 := by
+  refine ((hrel 0 I.zero_mem 1 x <| orientedRel_def.2 ⟨Matrix.single i i₀ c,
+    by rw [Matrix.single_apply_of_row_ne hi]; exact I.zero_mem, ?_, ?_⟩).symm.trans (map_one κ))
+  · rw [single_mul_diagonal, Pi.mulSingle_eq_same, mul_zero, Matrix.single_zero, add_zero,
+      OneMemClass.coe_one, Units.val_one]
+  · rw [hx, coe_transvectionUnit_eq_one_add_single, diagonal_mul_single,
+      Pi.mulSingle_eq_of_ne hi, one_mul]
+
+include hrel hconj in
+/-- **`κ` kills the elementary matrices at level `I`.** The elementary matrices of the `i₀`-th
+row and column are killed by `Ideal.map_eq_one_of_coe_eq_transvectionUnit_row` and
+`Ideal.map_eq_one_of_coe_eq_transvectionUnit_col`, and every other elementary matrix
+`e_{i,j}(c)` is the commutator of `e_{i,i₀}(c)` with `e_{i₀,j}(1)`, on which `κ` is trivial by its
+invariance under conjugation. -/
+theorem map_eq_one_of_coe_eq_transvectionUnit {i j : ι} (hij : i ≠ j) {c : A}
+    (x : (GeneralLinearGroup.map (n := ι) (Ideal.Quotient.mk I)).ker)
+    (hx : (x : GL ι A) = transvectionUnit hij c) : κ x = 1 := by
+  rcases eq_or_ne i i₀ with rfl | hi
+  · exact map_eq_one_of_coe_eq_transvectionUnit_row hrel hij x hx
+  rcases eq_or_ne j i₀ with rfl | hj
+  · exact map_eq_one_of_coe_eq_transvectionUnit_col hrel hij x hx
+  have hc : c ∈ I := by
+    have := (GeneralLinearGroup.mem_ker_map_quotientMk_iff I).1 x.property i j
+    rwa [hx, coe_transvectionUnit_apply_same, Matrix.one_apply_ne hij, sub_zero] at this
+  have hX := transvectionUnit_mem_ker_map_quotientMk hi hc
+  have hY := (MonoidHom.normal_ker _).conj_mem _ (inv_mem hX) (transvectionUnit hj.symm 1)
+  have hcomm := commutatorElement_transvectionUnit hi hj.symm hij c 1
+  rw [mul_one] at hcomm
+  have hxXY : x = ⟨_, hX⟩ * ⟨_, hY⟩ := Subtype.ext <| by
+    rw [hx, ← hcomm, commutatorElement_def]
+    simp only [Subgroup.coe_mul, mul_assoc]
+  have hX₁ := map_eq_one_of_coe_eq_transvectionUnit_col hrel hi ⟨_, hX⟩ rfl
+  rw [hxXY, map_mul, hX₁, one_mul,
+    hconj _ (transvectionUnit_mem_elementarySubgroup hj.symm 1) ⟨_, inv_mem hX⟩ ⟨_, hY⟩ rfl]
+  calc κ ⟨_, inv_mem hX⟩ = κ ⟨_, inv_mem hX⟩ * κ ⟨_, hX⟩ := by rw [hX₁, mul_one]
+    _ = 1 := by
+      rw [← map_mul, ← map_one κ]
+      exact congr_arg κ (Subtype.ext (inv_mul_cancel _))
+
+end Elementary
 
 end Ideal

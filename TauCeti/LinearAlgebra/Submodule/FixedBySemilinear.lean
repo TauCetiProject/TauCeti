@@ -58,14 +58,14 @@ theorem exists_smul_eq_of_eventually_mapRange_eq
   classical
   have hdvd (i : ι) : b ∣ w i := hfrac hb <| hratio.mono fun g hg ↦ by
     have hgi := DFunLike.congr_fun hg i
-    simp only [Finsupp.smul_apply, Finsupp.mapRange_apply, smul_eq_mul] at hgi
+    simp only [smul_apply, Finsupp.mapRange_apply, smul_eq_mul] at hgi
     rw [mul_comm (ρ g (w i)), hgi, mul_comm]
   choose c hc using hdvd
   let a : ι →₀ B := Finsupp.indicator w.support fun i _ ↦ c i
   refine ⟨a, Finsupp.ext fun i ↦ ?_, Finsupp.support_indicator_subset _ _⟩
   by_cases hi : i ∈ w.support
-  · simp only [a, Finsupp.smul_apply, Finsupp.indicator_of_mem hi, smul_eq_mul, ← hc i]
-  · simp only [a, Finsupp.smul_apply, Finsupp.indicator_of_notMem hi, smul_eq_mul,
+  · simp only [a, smul_apply, Finsupp.indicator_of_mem hi, smul_eq_mul, ← hc i]
+  · simp only [a, smul_apply, Finsupp.indicator_of_notMem hi, smul_eq_mul,
       mul_zero, Finsupp.notMem_support_iff.mp hi]
 
 end Divisible
@@ -111,7 +111,7 @@ theorem le_of_fixed_mem_of_saturated
   obtain ⟨a, hua, hasupp⟩ := exists_smul_eq_of_eventually_mapRange_eq hfrac u hk hratio
   have haW : a ∈ W := hsat hk (hua.symm ▸ hu.mem)
   have hak : a k = 1 := mul_left_cancel₀ hk (by
-    simpa only [Finsupp.smul_apply, smul_eq_mul, mul_one] using DFunLike.congr_fun hua k)
+    simpa only [smul_apply, smul_eq_mul, mul_one] using DFunLike.congr_fun hua k)
   have hafix : ∀ᶠ g in F, Finsupp.mapRange (ρ g) (map_zero _) a = a :=
     (hstable a haW).mono fun g hg ↦ smul_right_injective (ι →₀ B) hk <| by
       have hga := hprop _ hg (Finsupp.support_mapRange.trans hasupp)

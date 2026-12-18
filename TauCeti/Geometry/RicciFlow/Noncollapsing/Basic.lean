@@ -220,6 +220,13 @@ theorem IsKappaNoncollapsedOn.parabolicRescale {κ R : ℝ≥0∞} {b : ℝ}
   rw [funext (parabolicRescale_def (g := g) b hQ), Real.sqrt_sq hc.le]
   exact (hg.rescale_const_sq hc b).mono_domain hJ
 
+/-- Parabolic rescaling preserves the all-scale noncollapse constant on the rescaled past. -/
+theorem IsKappaNoncollapsedOn.parabolicRescale_top {κ : ℝ≥0∞} {b : ℝ}
+    (hg : IsKappaNoncollapsedOn g (Iic b) κ ⊤) {Q : ℝ} (hQ : 0 < Q) :
+    IsKappaNoncollapsedOn (TauCeti.Manifold.parabolicRescale g b hQ) (Iic 0) κ ⊤ := by
+  simpa only [ENNReal.mul_top (ENNReal.ofReal_ne_zero_iff.mpr (Real.sqrt_pos.mpr hQ))]
+    using hg.parabolicRescale hQ
+
 /-- An all-scale noncollapsed family on `Iic b` can be rescaled around a nonflat point at
 time `b` to give full curvature norm one at time zero. The rescaled family has the same
 noncollapse constant on `Iic 0`. -/
@@ -237,9 +244,8 @@ theorem IsKappaNoncollapsedOn.exists_rescale_const_sq_riemannCurvatureNorm_eq_on
   have hc := Real.sqrt_pos.2 hpos
   have hc2 : c ^ 2 = (g b).riemannCurvatureNorm x := Real.sq_sqrt hpos.le
   refine ⟨c, hc, ?_, ?_⟩
-  · simpa only [funext (parabolicRescale_def (g := g) b (sq_pos_of_pos hc)),
-      Real.sqrt_sq hc.le, ENNReal.mul_top (ENNReal.ofReal_ne_zero_iff.mpr hc)] using
-      hg.parabolicRescale (sq_pos_of_pos hc)
+  · simpa only [funext (parabolicRescale_def (g := g) b (sq_pos_of_pos hc))] using
+      hg.parabolicRescale_top (sq_pos_of_pos hc)
   · rw [(g b).riemannCurvatureNorm_rescale_const (sq_pos_of_pos hc), hc2, inv_mul_cancel₀ hx]
 
 end TauCeti.Manifold

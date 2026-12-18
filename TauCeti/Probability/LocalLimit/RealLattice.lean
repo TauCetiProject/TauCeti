@@ -20,9 +20,11 @@ the integer `k`,
 
 where `Sₙ = X 0 + ⋯ + X (n - 1)`, `m` is the mean and `σ²` the variance of `X 0`. The points
 `n b + h k` are exactly the values that `Sₙ` can take, and `h / √n` is the spacing of the lattice
-`(n b + hℤ) / √n` on which the normalized sum `Sₙ / √n` lives.
+`(n b + hℤ) / √n` on which the normalized sum `Sₙ / √n` lives. No moment is assumed: when `X 0`
+is not square integrable, its variance is `0` by the convention of `variance`, the normal term
+vanishes, and the theorem says that `(√n / h) · P(Sₙ = n b + h k) → 0` uniformly in `k`.
 
-The theorem is reduced to the integer case (`TauCeti.Probability.localLimit_lattice_of_memLp`) by
+The theorem is reduced to the integer case (`TauCeti.Probability.localLimit_lattice`) by
 the affine change of variable `Y = (X - b) / h`. Almost surely `Y` is an integer, namely
 `⌊(X - b) / h⌋`, and its law has maximal span one, because a coset `c + dℤ` with `d ≥ 2` carrying
 it would make `b + h c + h dℤ` carry the law of `X`, with `h d > h`
@@ -43,8 +45,9 @@ and both normal terms vanish.
 * `TauCeti.Probability.abs_sqrt_div_mul_measureReal_sum_sub_gaussianPDFReal_eq`: if
   `X i = b + h Y i` almost surely for integer variables `Y i`, the absolute error of the local
   approximation for `X` at `n b + h k` is `h⁻¹` times that for `Y` at `k`.
-* `TauCeti.Probability.localLimit_lattice_real_of_memLp`: the lattice local limit theorem for
-  real lattice laws of maximal span `h` with a finite second moment.
+* `TauCeti.Probability.localLimit_lattice_real`: the lattice local limit theorem for real
+  lattice laws of maximal span `h`, with no moment hypothesis; when the second moment is
+  infinite, `(√n / h) · P(Sₙ = n b + h k) → 0` uniformly in `k`.
 
 ## References
 
@@ -161,18 +164,19 @@ theorem abs_sqrt_div_mul_measureReal_sum_sub_gaussianPDFReal_eq [IsProbabilityMe
   · rw [variance_of_not_memLp hY₀ hmem]
     simp [abs_mul, abs_of_pos hh]
 
-/-- **The lattice local limit theorem for real lattice laws with a finite variance.** Let
-`X 0, X 1, …` be independent, identically distributed and real, with the law of `X 0` carried by
-`b + hℤ` and by no `b' + h'ℤ` with `h' > h` (so `h > 0` is the maximal span), and let `X 0` be
-square integrable, of mean `m` and variance `σ²`. Then, uniformly in `k : ℤ`,
+/-- **The lattice local limit theorem for real lattice laws.** Let `X 0, X 1, …` be independent,
+identically distributed and real, with the law of `X 0` carried by `b + hℤ` and by no `b' + h'ℤ`
+with `h' > h` (so `h > 0` is the maximal span), and let `m = P[X 0]` and `σ² = Var[X 0; P]`.
+Then, uniformly in `k : ℤ`,
 `(√n / h) · P(X 0 + ⋯ + X (n - 1) = n b + h k) - (2πσ²)^(-1/2) exp (-(n b + h k - n m)² / (2nσ²))`
 tends to `0`; the second term is the normal density with mean `0` and variance `σ²` at
-`(n b + h k - n m) / √n`. -/
-theorem localLimit_lattice_real_of_memLp [IsProbabilityMeasure P] (X : ℕ → Ω → ℝ)
+`(n b + h k - n m) / √n`. No moment is assumed: if `X 0` is not square integrable, then `σ² = 0`
+by the convention of `variance`, the normal term is the zero function, and the statement says
+that `(√n / h) · P(Sₙ = n b + h k) → 0` uniformly in `k`. -/
+theorem localLimit_lattice_real [IsProbabilityMeasure P] (X : ℕ → Ω → ℝ)
     (hindep : iIndepFun X P) (hident : ∀ i, IdentDistrib (X i) (X 0) P P) (b h : ℝ)
     (hcarrier : P.map (X 0) {x : ℝ | ¬ ∃ j : ℤ, x = b + h * j} = 0)
-    (hspan : ∀ b' h' : ℝ, h < h' → P.map (X 0) {x : ℝ | ¬ ∃ j : ℤ, x = b' + h' * j} ≠ 0)
-    (hX : MemLp (X 0) 2 P) :
+    (hspan : ∀ b' h' : ℝ, h < h' → P.map (X 0) {x : ℝ | ¬ ∃ j : ℤ, x = b' + h' * j} ≠ 0) :
     ∀ ε > 0, ∀ᶠ n : ℕ in atTop, ∀ k : ℤ,
       |√(n : ℝ) / h * P.real {ω | ∑ i ∈ Finset.range n, X i ω = n * b + h * k} -
           gaussianPDFReal 0 (Var[X 0; P]).toNNReal
@@ -190,14 +194,9 @@ theorem localLimit_lattice_real_of_memLp [IsProbabilityMeasure P] (X : ℕ → �
   have hspanY : (P.map (f ∘ X 0)).HasMaximalSpanOne := by
     rw [← AEMeasurable.map_map_of_aemeasurable hf.aemeasurable (hident 0).aemeasurable_fst]
     exact Measure.hasMaximalSpanOne_map_floor_sub_div hcarrier hspan
-  have hYmem : MemLp (fun ω ↦ ((f ∘ X 0) ω : ℝ)) 2 P := by
-    refine ((hX.sub (memLp_const b)).const_mul h⁻¹).ae_eq ?_
-    filter_upwards [hXY 0] with ω hω
-    generalize (f ∘ X 0) ω = y at hω ⊢
-    simp [hω, hh.ne']
   intro ε hε
-  filter_upwards [localLimit_lattice_of_memLp (fun i ↦ f ∘ X i) (hindep.comp _ fun _ ↦ hf)
-    (fun i ↦ (hident i).comp hf) hspanY hYmem (h * ε) (by positivity)] with n hn k
+  filter_upwards [localLimit_lattice (fun i ↦ f ∘ X i) (hindep.comp _ fun _ ↦ hf)
+    (fun i ↦ (hident i).comp hf) hspanY (h * ε) (by positivity)] with n hn k
   rw [abs_sqrt_div_mul_measureReal_sum_sub_gaussianPDFReal_eq hh.le
     (hf.comp_aemeasurable (hident 0).aemeasurable_fst) hXY]
   calc h⁻¹ * _ ≤ h⁻¹ * (h * ε) := by gcongr; exact hn k

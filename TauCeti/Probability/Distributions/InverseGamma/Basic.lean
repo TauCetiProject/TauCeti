@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Probability.Density
+public import Mathlib.Probability.HasLaw
 public import TauCeti.Probability.Distributions.Gamma.Basic
 public import TauCeti.Probability.Distributions.Gamma.Measurability
 
@@ -301,15 +301,15 @@ variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω} {X : Ω → ℝ}
 /-- A random variable with an inverse-gamma law has a density. -/
 theorem hasPDF_of_hasLaw_inverseGammaMeasure
     (hX : HasLaw X (inverseGammaMeasure a r) P) : HasPDF X P volume :=
-  hasPDF_of_hasLaw_withDensity (measurable_inverseGammaPDF a r).aemeasurable
-    (by rwa [inverseGammaMeasure_eq_withDensity a r] at hX)
+  HasLaw.hasPDF (by rwa [inverseGammaMeasure_eq_withDensity a r] at hX)
+    (measurable_inverseGammaPDF a r).aemeasurable
 
 /-- The density of a random variable with an inverse-gamma law is `inverseGammaPDF`. -/
 theorem pdf_eq_inverseGammaPDF_of_hasLaw_inverseGammaMeasure
     (hX : HasLaw X (inverseGammaMeasure a r) P) :
     pdf X P volume =ᵐ[volume] inverseGammaPDF a r :=
-  pdf_eq_of_hasLaw_withDensity (measurable_inverseGammaPDF a r).aemeasurable
-    (by rwa [inverseGammaMeasure_eq_withDensity a r] at hX)
+  HasLaw.pdf_eq (by rwa [inverseGammaMeasure_eq_withDensity a r] at hX)
+    (measurable_inverseGammaPDF a r).aemeasurable
 
 /-- The Radon–Nikodym derivative of an inverse-gamma law against Lebesgue measure. -/
 theorem rnDeriv_inverseGammaMeasure (a r : ℝ) :

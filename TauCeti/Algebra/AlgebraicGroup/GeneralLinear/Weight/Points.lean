@@ -52,7 +52,7 @@ theorem pointsHom_weightCocharacter (w : Fin N → ℤ) (t : Aˣ) :
 /-- The cocharacter with weights `w` sends `t` to `diag(t ^ w i)`. -/
 theorem pointsMulEquiv_pointsHom_weightCocharacter (w : Fin N → ℤ) (t : Aˣ) :
     pointsMulEquiv N (Cocharacter.pointsHom A (weightCocharacter (R := R) w) t) =
-      diagGL (weightDiagonalUnits w t) := by
+      Matrix.GeneralLinearGroup.diagonal (weightDiagonalUnits w t) := by
   rw [pointsHom_weightCocharacter, pointsMulEquiv_weightCocharacterPoints,
     MulEquiv.apply_symm_apply]
 
@@ -60,7 +60,7 @@ theorem pointsMulEquiv_pointsHom_weightCocharacter (w : Fin N → ℤ) (t : Aˣ)
 theorem pointsMulEquiv_pointsHom_weightCocharacter_const (k : ℤ) (t : Aˣ) :
     pointsMulEquiv N (Cocharacter.pointsHom A (weightCocharacter (R := R) (fun _ : Fin N ↦ k)) t) =
       (Matrix.diagonal (fun _ ↦ (↑(t ^ k) : A)) : Matrix (Fin N) (Fin N) A) := by
-  rw [pointsMulEquiv_pointsHom_weightCocharacter, diagGL_coe]
+  rw [pointsMulEquiv_pointsHom_weightCocharacter, Matrix.GeneralLinearGroup.coe_diagonal_apply]
   simp only [weightDiagonalUnits_apply]
 
 /-- In the basis `b`, a point of the constant-weight cocharacter acts on coordinates by

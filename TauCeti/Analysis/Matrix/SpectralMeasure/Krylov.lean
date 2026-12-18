@@ -33,6 +33,8 @@ the Lanczos process and of conjugate gradients is read off the spectral measure.
 
 * `Matrix.IsHermitian.aeval_mulVec_eq_zero_iff`: `p(A) b = 0` if and only if `p` vanishes on
   the support of `μ`.
+* `Matrix.IsHermitian.ncard_support_vectorSpectralMeasure_le_natDegree`: a nonzero `p` with
+  `p(A) b = 0` has degree at least `|supp μ|`.
 * `Matrix.IsHermitian.finrank_krylov`: `dim K_k(A, b) = min k |supp μ|`.
 * `Matrix.IsHermitian.finrank_krylov_card`: the grade of `b` is `|supp μ|`.
 * `Matrix.IsHermitian.linearIndependent_pow_mulVec_iff`: the first `k` Krylov vectors are
@@ -90,6 +92,17 @@ theorem aeval_mulVec_eq_zero_iff {R : Type*} [CommSemiring R] [Algebra R 𝕜]
     by_cases hi : hA.eigenvectorBasis.repr (WithLp.toLp 2 b) i = 0
     · exact .inr hi
     · exact .inl (h _ ⟨i, rfl, hi⟩)
+
+/-- For a Hermitian matrix `A`, a nonzero polynomial `p` with `p(A) b = 0` has degree at least
+the number of atoms of the scalar spectral measure of `A` at `b`. -/
+theorem ncard_support_vectorSpectralMeasure_le_natDegree {R : Type*} [CommRing R] [IsDomain R]
+    [Algebra R 𝕜] [Module.IsTorsionFree R 𝕜] (hA : A.IsHermitian) (b : ι → 𝕜) {p : R[X]}
+    (hp : p ≠ 0) (hpb : aeval A p *ᵥ b = 0) :
+    (hA.vectorSpectralMeasure b).support.ncard ≤ p.natDegree :=
+  -- every atom is a root of `p`, seen in `𝕜`
+  (Set.ncard_le_ncard_of_injOn (fun t : ℝ ↦ (t : 𝕜))
+    (fun t ht ↦ mem_rootSet.2 ⟨hp, (hA.aeval_mulVec_eq_zero_iff b).1 hpb t ht⟩)
+    RCLike.ofReal_injective.injOn (rootSet_finite p 𝕜)).trans (ncard_rootSet_le p 𝕜)
 
 /-- **The dimension of a Krylov space.** For a Hermitian matrix `A`, the Krylov space
 `K_k(A, b) = span {b, A b, …, A ^ (k - 1) b}` has dimension `min k |supp μ|`, where `μ` is the

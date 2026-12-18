@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.SetTheory.ZFC.Basic
+public import Mathlib.SetTheory.ZFC.Rank
 public import TauCeti.SetTheory.Forcing.BName
 
 /-!
@@ -43,7 +43,10 @@ set it represents, so every set is denoted by a name.
 * `TauCeti.Forcing.BName.eqVal_toBName_eq_or_disjoint`: the Boolean equalities of a name with the
   canonical names of two pre-sets are equal or disjoint, according to whether the pre-sets are
   equivalent.
-* `TauCeti.Forcing.BName.val`: the valuation of a name at a set of truth values.
+* `TauCeti.Forcing.BName.val`: the valuation of a name at a set of truth values, and
+  `TauCeti.Forcing.BName.rank_val_le`: its rank is at most the rank of the name.
+* `PSet.rank_toBName`: the canonical name of a pre-set has the rank of the
+  pre-set.
 * `PSet.toBName_val_equiv`: the valuation of `x.toBName` at a set containing `⊤` is equivalent
   to `x`.
 * `TauCeti.Forcing.BName.eqVal_iff_val_equiv`, `TauCeti.Forcing.BName.memVal_iff_val_mem`:
@@ -64,6 +67,9 @@ set it represents, so every set is denoted by a name.
   equality and membership values).
 * Thomas Jech, *Set Theory*, third millennium edition, Springer (2003), Chapter 14 (canonical
   names in the Boolean-valued model `V^B`).
+* Kenneth Kunen, *Set Theory: An Introduction to Independence Proofs*, North-Holland (1980),
+  Chapter VII, §2 (the bound on the rank of the valuation of a name by the rank of the name,
+  adapted in `TauCeti.Forcing.BName.rank_val_le`).
 * Jesse Michael Han and Floris van Doorn, *A formal proof of the independence of the continuum
   hypothesis*, CPP 2020: the Flypitch project formalizes canonical names of pre-sets in Lean 3 as
   `bSet.check`.
@@ -272,11 +278,30 @@ theorem val_subset_iff {x : BName.{v, w} B} {U : Set B} {z : PSet.{w}} :
   simp only [PSet.subset_iff, mem_val_iff]
   exact ⟨fun h i hi ↦ h ⟨i, hi, .refl _⟩, fun h _ ⟨i, hi, hw⟩ ↦ (PSet.Mem.congr_left hw).2 (h i hi)⟩
 
+/-- **Rank bound for valuations.** The valuation of a name at any set of truth values has rank at
+most the rank of the name: it keeps some of the children, valued recursively. This is the rank
+estimate for the valuations of `P`-names in Kunen (1980), Chapter VII, §2, transposed to
+Boolean-weighted names. -/
+theorem rank_val_le (x : BName.{v, w} B) (U : Set B) : (x.val U).rank ≤ x.rank := by
+  induction x with
+  | mk ι c wt ih =>
+    refine PSet.rank_le_iff.2 fun z hz ↦ ?_
+    obtain ⟨i, -, hz⟩ := mem_val_iff.1 hz
+    rw [PSet.rank_congr hz]
+    exact (ih i).trans_lt (rank_child_lt (mk ι c wt) i)
+
 end TauCeti.Forcing.BName
 
 namespace PSet
 
 variable {B : Type v}
+
+/-- The canonical name of a pre-set has the rank of the pre-set: its children are the canonical
+names of the members. -/
+@[simp]
+theorem rank_toBName [Top B] (x : PSet.{w}) : (x.toBName : BName.{v, w} B).rank = x.rank := by
+  induction x with
+  | mk α A ih => simp only [toBName_mk, BName.rank_mk, ih, PSet.rank]
 
 /-- The valuation of the canonical name `x.toBName` at a set of truth values containing `⊤` is
 equivalent to `x`. -/

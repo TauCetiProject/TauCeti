@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Morse.CriticalPoints
+import TauCeti.Topology.Order.LocalExtr
 
 /-!
 # The topology of sublevels at a regular value
@@ -18,6 +19,9 @@ Fermat's theorem (`IsLocalExtr.mem_criticalPoints`), so it is a limit both of po
 `{f ≤ c}` is the level `f⁻¹(c)`. No differentiability of `f` is needed: at a point where `f` is not
 differentiable its derivative is zero, so a regular point of a real function is a point of
 differentiability.
+
+For the closure equality alone, it suffices that `{f ≤ c}` is closed and every point of
+`f⁻¹(c)` lies in the manifold interior. The manifold may have boundary away from that level.
 
 When `f` is `C¹`, `M` is modelled on a space of dimension `n + 1` and the model `I` is
 boundaryless (`I.Boundaryless`), the sublevel `{f ≤ c}` is a manifold with boundary for the atlas
@@ -76,20 +80,16 @@ theorem IsRegularValue.interior_setOfPred_le (hreg : IsRegularValue I 𝓘(ℝ) 
   filter_upwards [mem_interior_iff_mem_nhds.1 hx] with y (hy : f y ≤ c)
   exact hy.trans hxc.ge
 
-/-- **The closure of a regular strict sublevel.** On a boundaryless manifold, the closure of the
-strict sublevel `{f < c}` of a continuous function at a regular value `c` is the sublevel
-`{f ≤ c}`: a point of the level `f⁻¹(c)` outside that closure would be a local minimum of `f`,
-hence a critical point. -/
+omit [BoundarylessManifold I M] in
+/-- **The closure of a regular strict sublevel.** If `c` is a regular value of `f`, the sublevel
+`{f ≤ c}` is closed and the level `f⁻¹(c)` lies in the manifold interior, then the closure of
+`{f < c}` is `{f ≤ c}`. -/
 theorem IsRegularValue.closure_setOfPred_lt (hreg : IsRegularValue I 𝓘(ℝ) f c)
-    (hf : Continuous f) : closure {x | f x < c} = {x | f x ≤ c} := by
-  refine (closure_lt_subset_le hf continuous_const).antisymm fun x (hx : f x ≤ c) ↦ ?_
-  refine hx.lt_or_eq.elim (fun h ↦ subset_closure h) fun hxc ↦ ?_
-  by_contra hcl
-  rw [mem_closure_iff_frequently, not_frequently] at hcl
-  refine isRegularPoint_iff_notMem_criticalPoints.1 (hreg.isRegularPoint hxc)
-    (IsLocalMin.mem_criticalPoints ?_ BoundarylessManifold.isInteriorPoint)
-  filter_upwards [hcl] with y (hy : ¬ f y < c)
-  exact hxc.trans_le (not_lt.1 hy)
+    (hclosed : IsClosed {x | f x ≤ c}) (hint : ∀ x, f x = c → I.IsInteriorPoint x) :
+    closure {x | f x < c} = {x | f x ≤ c} := by
+  refine closure_setOfPred_gt_eq_iff.2 ⟨hclosed, fun x hxc hmin ↦ ?_⟩
+  exact isRegularPoint_iff_notMem_criticalPoints.1 (hreg.isRegularPoint hxc)
+    (IsLocalMin.mem_criticalPoints hmin (hint x hxc))
 
 /-- **The frontier of a regular sublevel is the level.** On a boundaryless manifold, the frontier
 of the sublevel `{f ≤ c}` of a continuous function at a regular value `c` is the level

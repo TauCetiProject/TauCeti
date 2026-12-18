@@ -29,6 +29,10 @@ establish its specialization to `Bicategory.conjugateEquiv` on identity tight bo
 canonical `Conjoint.id` choices, frame
 congruence, `cast` invariance, and comparison with `slideCompanionEquiv`.
 
+The companion and conjoint pasting laws in
+`TauCeti.CategoryTheory.DoubleCategory.Equipment.Sliding.Pasting` supply the sliding step in
+pasting formulas for this framed mate correspondence.
+
 ## References
 
 * M. Shulman, *Framed bicategories and monoidal fibrations*, Theory and Applications of Categories

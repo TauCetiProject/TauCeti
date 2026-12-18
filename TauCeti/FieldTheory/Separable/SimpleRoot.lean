@@ -8,6 +8,7 @@ module
 public import Mathlib.FieldTheory.IntermediateField.Adjoin.Basic
 public import Mathlib.FieldTheory.Separable
 import Mathlib.FieldTheory.SeparableDegree
+import TauCeti.Algebra.Polynomial.AlgebraMap
 
 /-!
 # Simple roots and separability
@@ -102,13 +103,10 @@ theorem minpoly_sq_dvd_iff {K L : Type*} [Field K] [Ring L] [Algebra K L] {p : K
   · obtain ⟨g, rfl⟩ := minpoly.dvd K y hp
     -- Since `minpoly K y` is separable, `minpoly′(y)` is a unit in `L`;
     -- differentiating `p = minpoly · g` at `y` forces `g(y) = 0`.
-    obtain ⟨a, b, hab⟩ := hy
-    have hunit : aeval y b * aeval y (derivative (minpoly K y)) = 1 := by
-      simpa [minpoly.aeval] using congrArg (aeval y) hab
     have hmul : aeval y (derivative (minpoly K y)) * aeval y g = 0 := by
       simpa [derivative_mul, minpoly.aeval] using hd
-    have hg0 : aeval y g = 0 := by
-      rw [← one_mul (aeval y g), ← hunit, mul_assoc, hmul, mul_zero]
+    have hg0 : aeval y g = 0 :=
+      ((isUnit_aeval_of_isCoprime (minpoly.aeval K y) hy).mul_right_eq_zero).1 hmul
     rw [sq]
     exact mul_dvd_mul_left _ (minpoly.dvd K y hg0)
 

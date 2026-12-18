@@ -111,6 +111,18 @@ theorem mem_iff (x : ProjectionKZero (Unitization R A)) :
     x ∈ UnitizationKZero R A ↔ augmentation R A x = 0 :=
   Iff.rfl
 
+/-- A projection `e` over `A⁺` with scalar part the projection `p` over `R` gives the class
+`[e] − [p]` of `K₀(A)`. -/
+theorem of_mk_sub_inl_of_mk_mem {m : Type*} [Fintype m] {e : Matrix m m (Unitization R A)}
+    (he : IsStarProjection e) {p : Matrix m m R} (hp : IsStarProjection p)
+    (hep : e.map (fun x ↦ x.fst) = p) :
+    GrothendieckAddGroup.of (ProjectionMonoid.mk e he) -
+      inl R A (GrothendieckAddGroup.of (ProjectionMonoid.mk p hp)) ∈ UnitizationKZero R A := by
+  have h : ⇑(Unitization.fstStarAlgHom R A) = fun x ↦ x.fst :=
+    funext (Unitization.fstStarAlgHom_apply R A)
+  rw [mem_iff, map_sub, augmentation_inl, augmentation_def, ProjectionKZero.map_of_mk, sub_eq_zero]
+  simp only [NonUnitalStarRingHom.coe_ofClass, h, hep]
+
 variable (R A) in
 /-- **Split decomposition.** `K₀(A⁺) ≃+ K₀(A) × K₀(R)`: an element `x` is sent to
 `(x - K₀(ι) (K₀(ε) x), K₀(ε) x)`, with inverse `(y, z) ↦ y + K₀(ι) z`. -/

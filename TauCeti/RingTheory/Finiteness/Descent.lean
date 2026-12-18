@@ -9,7 +9,6 @@ public import Mathlib.RingTheory.Flat.FaithfullyFlat.Basic
 public import Mathlib.Algebra.Module.FinitePresentation
 import Mathlib.RingTheory.Finiteness.Descent
 import Mathlib.RingTheory.LocalProperties.FinitePresentation
-import Mathlib.RingTheory.Localization.BaseChange
 import Mathlib.RingTheory.Localization.Finiteness
 import TauCeti.RingTheory.Localization.Pi
 import TauCeti.Algebra.Module.PseudoCoherent.Descent
@@ -58,29 +57,6 @@ section Pi
 
 variable {ι : Type*} [Finite ι] {B : ι → Type*} [∀ i, CommRing (B i)] {X : Type*}
 
-omit [Finite ι] in
-/-- An index `i` with `Pi.single i 1 = g`, for `g` in the set of idempotents `Pi.single i 1`
-spanning the unit ideal of `∏ Bⱼ`. -/
-private noncomputable def piSingleIndex [DecidableEq ι]
-    (g : Set.range fun i : ι ↦ (Pi.single i 1 : ∀ j, B j)) : ι :=
-  g.property.choose
-
-omit [Finite ι] in
-/-- The factor `Bᵢ` at `i = piSingleIndex g` is the localization of `∏ Bⱼ` away from `g`, and
-`Bᵢ ⊗ X` is the corresponding localization of a module `X`: the input of
-`Module.Finite.of_localizationSpan'` and `Module.FinitePresentation.of_localizationSpan'`. -/
-private theorem isLocalizedModule_away_piSingleIndex [DecidableEq ι] [AddCommMonoid X]
-    [Module (∀ i, B i) X] (g : Set.range fun i : ι ↦ (Pi.single i 1 : ∀ j, B j)) :
-    letI (i : ι) : Algebra (∀ j, B j) (B i) := (Pi.evalRingHom B i).toAlgebra
-    IsLocalization.Away g.val (B (piSingleIndex g)) ∧
-      IsLocalizedModule.Away g.val (TensorProduct.mk (∀ j, B j) (B (piSingleIndex g)) X 1) := by
-  let (i : ι) : Algebra (∀ j, B j) (B i) := (Pi.evalRingHom B i).toAlgebra
-  have : IsLocalization.Away g.val (B (piSingleIndex g)) :=
-    g.property.choose_spec ▸ Pi.isLocalization_away_single _
-  exact ⟨this,
-    (isLocalizedModule_iff_isBaseChange _ (B (piSingleIndex g)) _).mpr
-      (TensorProduct.isBaseChange _ _ _)⟩
-
 /-- **Finite generation over a finite product of rings is checked on the factors.** A module
 over `∏ Bᵢ` is finitely generated if each of its base changes `Bᵢ ⊗ X` to the factors is. -/
 theorem Module.Finite.of_finite_tensorProduct_pi [AddCommMonoid X] [Module (∀ i, B i) X]
@@ -89,13 +65,10 @@ theorem Module.Finite.of_finite_tensorProduct_pi [AddCommMonoid X] [Module (∀ 
     Module.Finite (∀ i, B i) X := by
   classical
   let (i : ι) : Algebra (∀ j, B j) (B i) := (Pi.evalRingHom B i).toAlgebra
-  have (g : Set.range fun i : ι ↦ (Pi.single i 1 : ∀ j, B j)) :=
-    (isLocalizedModule_away_piSingleIndex (X := X) g).1
-  have (g : Set.range fun i : ι ↦ (Pi.single i 1 : ∀ j, B j)) :=
-    (isLocalizedModule_away_piSingleIndex (X := X) g).2
+  have := Pi.isLocalization_away_singleIndex (B := B)
   exact Module.Finite.of_localizationSpan' _ (Ideal.span_single_eq_top B)
-    (Rₚ := fun g ↦ B (piSingleIndex g)) (fun g ↦ TensorProduct.mk _ (B (piSingleIndex g)) X 1)
-    fun g ↦ h (piSingleIndex g)
+    (Rₚ := fun g ↦ B (Pi.singleIndex g)) (fun g ↦ TensorProduct.mk _ (B (Pi.singleIndex g)) X 1)
+    fun g ↦ h (Pi.singleIndex g)
 
 /-- **Finite presentation over a finite product of rings is checked on the factors.** A module
 over `∏ Bᵢ` is finitely presented if each of its base changes `Bᵢ ⊗ X` to the factors is. -/
@@ -106,13 +79,10 @@ theorem Module.FinitePresentation.of_finitePresentation_tensorProduct_pi [AddCom
     Module.FinitePresentation (∀ i, B i) X := by
   classical
   let (i : ι) : Algebra (∀ j, B j) (B i) := (Pi.evalRingHom B i).toAlgebra
-  have (g : Set.range fun i : ι ↦ (Pi.single i 1 : ∀ j, B j)) :=
-    (isLocalizedModule_away_piSingleIndex (X := X) g).1
-  have (g : Set.range fun i : ι ↦ (Pi.single i 1 : ∀ j, B j)) :=
-    (isLocalizedModule_away_piSingleIndex (X := X) g).2
+  have := Pi.isLocalization_away_singleIndex (B := B)
   exact Module.FinitePresentation.of_localizationSpan' _ (Ideal.span_single_eq_top B)
-    (Rₚ := fun g ↦ B (piSingleIndex g)) (fun g ↦ TensorProduct.mk _ (B (piSingleIndex g)) X 1)
-    fun g ↦ h (piSingleIndex g)
+    (Rₚ := fun g ↦ B (Pi.singleIndex g)) (fun g ↦ TensorProduct.mk _ (B (Pi.singleIndex g)) X 1)
+    fun g ↦ h (Pi.singleIndex g)
 
 end Pi
 

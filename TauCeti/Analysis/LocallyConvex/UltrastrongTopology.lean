@@ -413,7 +413,7 @@ theorem not_continuous_ofPointwiseConvergenceCLM [SeparatingDual 𝕜 E] [Nontri
   have h0 : ‖lp.ampliation ℕ 2 (f.smulRight y) ξ‖ ≤ 0 := by
     refine le_trans (le_of_eq (by simp [A, seminorm_apply, hof])) ((hC A).trans ?_)
     rw [smul_apply, NNReal.smul_def, smul_eq_mul]
-    exact mul_nonpos_of_nonneg_of_nonpos C.property hsup
+    exact mul_nonpos_of_nonneg_of_nonpos C.val_nonneg hsup
   refine smul_ne_zero hfN hy (norm_le_zero_iff.1 (le_trans ?_ h0))
   simpa [lp.ampliation_apply_apply] using
     lp.norm_apply_le_norm two_ne_zero (lp.ampliation ℕ 2 (f.smulRight y) ξ) N

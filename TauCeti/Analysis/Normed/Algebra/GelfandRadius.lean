@@ -51,6 +51,10 @@ of `∑ p.coeff k • (a - z₀ 1) ^ k` whenever `spectrum ℂ a ⊆ Metric.ebal
   exactly when its Gelfand radius is less than one.
 * `TauCeti.isTopologicallyNilpotent_iff_spectralRadius_lt_one`: in a complex Banach algebra, the
   powers of `a` tend to zero exactly when its spectral radius is less than one.
+* `TauCeti.eventually_norm_pow_one_div_lt_of_spectralRadius_lt`,
+  `TauCeti.eventually_norm_pow_one_div_lt_of_forall_norm_le`: in a complex Banach algebra,
+  eventually `‖a ^ m‖ ^ (1 / m) < r` once the spectral radius of `a`, or a bound on the moduli of
+  its spectrum, is less than `r`.
 * `TauCeti.min_mul_norm_le_gelfandRadius_of_mul_norm_sq_le`: a square bound
   `c * ‖y‖ ^ 2 ≤ ‖y ^ 2‖` gives `min c 1 * ‖x‖ ≤ gelfandRadius x`.
 * `TauCeti.summable_norm_smul_sub_pow_of_le_radius`: absolute convergence of a formal power series
@@ -241,6 +245,29 @@ theorem isTopologicallyNilpotent_iff_spectralRadius_lt_one {A : Type*} [NormedRi
     IsTopologicallyNilpotent a ↔ spectralRadius ℂ a < 1 := by
   rw [isTopologicallyNilpotent_iff_gelfandRadius_lt_one, spectrum.spectralRadius_eq_gelfandRadius,
     ENNReal.ofReal_lt_one]
+
+/-- **Gelfand's formula** through a strict upper bound: in a complex Banach algebra, if the
+spectral radius of `a` is less than `r`, then eventually `‖a ^ m‖ ^ (1 / m) < r`. -/
+theorem eventually_norm_pow_one_div_lt_of_spectralRadius_lt {A : Type*} [NormedRing A]
+    [NormedAlgebra ℂ A] [CompleteSpace A] (a : A) {r : ℝ}
+    (hr : spectralRadius ℂ a < ENNReal.ofReal r) :
+    ∀ᶠ m : ℕ in atTop, ‖a ^ m‖ ^ (1 / (m : ℝ)) < r :=
+  ((spectrum.pow_norm_pow_one_div_tendsto_nhds_spectralRadius a).eventually
+    (gt_mem_nhds hr)).mono fun _ hm ↦ (ENNReal.ofReal_lt_ofReal_iff'.1 hm).1
+
+/-- **Gelfand's formula** through a bound on the spectrum: in a complex Banach algebra, if every
+element of the spectrum of `a` has modulus at most `b ≥ 0` and `b < r`, then eventually
+`‖a ^ m‖ ^ (1 / m) < r`. -/
+theorem eventually_norm_pow_one_div_lt_of_forall_norm_le {A : Type*} [NormedRing A]
+    [NormedAlgebra ℂ A] [CompleteSpace A] (a : A) {b r : ℝ} (hb : 0 ≤ b)
+    (h : ∀ z ∈ spectrum ℂ a, ‖z‖ ≤ b) (hbr : b < r) :
+    ∀ᶠ m : ℕ in atTop, ‖a ^ m‖ ^ (1 / (m : ℝ)) < r := by
+  refine eventually_norm_pow_one_div_lt_of_spectralRadius_lt a (lt_of_le_of_lt ?_
+    ((ENNReal.ofReal_lt_ofReal_iff (hb.trans_lt hbr)).2 hbr))
+  rw [spectralRadius_eq_of_unital]
+  refine iSup₂_le fun z hz ↦ ?_
+  rw [← ofReal_norm]
+  exact ENNReal.ofReal_le_ofReal (h z hz)
 
 /-- Iterating the square bound `c * ‖y‖ ^ 2 ≤ ‖y ^ 2‖` along `x, x ^ 2, x ^ 4, …` gives
 `(c * ‖x‖) ^ 2 ^ k ≤ c * ‖x ^ 2 ^ k‖`. -/

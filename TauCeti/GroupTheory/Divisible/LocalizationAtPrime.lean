@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Module.Submodule.Pointwise
 public import Mathlib.Algebra.Regular.SMul
 public import TauCeti.GroupTheory.Divisible.MaxDivisible
 
+import TauCeti.GroupTheory.Divisible.RatModule
 import TauCeti.RingTheory.Regular.IsSMulRegular
 
 /-!
@@ -59,6 +60,17 @@ theorem bijective_nsmul_of_bijective_smul_prime (hp : p.Prime)
   convert hpa.comp hu.smul_bijective using 1
   ext x
   simp [← Nat.cast_smul_eq_nsmul R, mul_smul]
+
+/-- For a module over a `ℤ_(p)`-algebra, bijectivity of multiplication by `p` gives a rational
+vector-space structure. -/
+theorem nonempty_ratModule_of_bijective_smul_prime (hp : p.Prime)
+    (hR : ∀ n : ℕ, n.Coprime p → IsUnit (n : R))
+    (hM : Bijective fun x : M ↦ (p : R) • x) :
+    Nonempty (Module ℚ M) := by
+  have h := fun {n : ℕ} (hn : n ≠ 0) ↦ bijective_nsmul_of_bijective_smul_prime hp hR hM hn
+  have : IsDivisibleBy M ℕ := (isDivisibleBy_iff_smul_surjective M ℕ).mpr fun hn ↦ (h hn).surjective
+  have : HasUniqueDiv M := hasUniqueDiv_iff_isSMulRegular.mpr fun _ hn ↦ (h hn).injective
+  exact nonempty_ratModule M
 
 end TauCeti
 

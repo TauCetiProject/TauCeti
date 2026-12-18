@@ -144,7 +144,8 @@ theorem stdSymplecticForm_torus_smul (θ : T²) (u w : ℂ²) :
 the Lie algebra `ℝ²` of `T²` acts on `ℂ²` by `z_j ↦ i ξ_j z_j`. -/
 theorem fundamentalLinearMap_torus_apply (ξ : GroupLieAlgebra 𝓘² T²) (z : ℂ²) :
     fundamentalLinearMap 𝓘² T² ℂ² ξ z = weightGenerator ξ z := by
-  rw [fundamentalLinearMap_apply, mvfderiv_apply_eq_mfderiv_apply]
+  rw [fundamentalLinearMap_apply, mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply,
+    NormedSpace.fromTangentSpace_apply]
   have hrot : MDifferentiableAt 𝓘² 𝓘(ℝ, ℂ²)
       (fun φ : Fin 2 → AddCircle (2 * π) ↦ torusRotation φ z) 0 :=
     ((contMDiff_torusRotation.comp (contMDiff_id.prodMk contMDiff_const) : ContMDiff _ _ ∞ _)

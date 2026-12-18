@@ -8,7 +8,9 @@ module
 public import Mathlib.NumberTheory.NumberField.CMField
 public import Mathlib.NumberTheory.NumberField.InfinitePlace.Ramification
 public import TauCeti.NumberTheory.RamificationInertia.Galois
+import TauCeti.NumberTheory.NumberField.CMField.ConjugateFactor
 import TauCeti.NumberTheory.NumberField.ComplexConjugation.CMField
+import TauCeti.NumberTheory.NumberField.SplitsCompletely.Basic
 
 /-!
 # Labelling split-prime conjugate pairs by infinite places
@@ -17,6 +19,12 @@ In a Galois CM field, fix an infinite place `w` and a prime `Q` over a completel
 rational prime. A set `S` containing one prime of each conjugate pair above that rational
 prime is in bijection with the infinite places. The bijection sends `g • w` to `g • Q`
 whenever `g • Q` belongs to `S`.
+
+If `a * conj a = r * c` with `r ∤ c` and `(r)` splits completely, the primes above `r`
+containing `a` form such a transversal (`Ideal.mem_complexConj_smul_iff_notMem_of_mul_eq`,
+in `CMField/ConjugateFactor.lean`), so they are in bijection with the
+infinite places (`NumberField.InfinitePlace.equivPrimesOverMemOfMulConj`). This complements
+the count of `Ideal.primesOverEquivSumOfConjugateFactors`.
 
 This is the pairing used in `New.Parameters.nonempty_infinitePlace_equiv_finPlace`
 in `New/Derivatives/Field/WeilData` of lsernau/grh-lean (`72fead1`); see Neukirch,
@@ -110,5 +118,59 @@ theorem equivPrimesOverTransversal_apply_smul (w : InfinitePlace E) (Q : P.prime
     w.equivPrimesOverTransversal Q hP (S := S) hS (g • w) = ⟨g • Q, hg⟩ := by
   apply (w.equivPrimesOverTransversal Q hP (S := S) hS).symm.injective
   rw [Equiv.symm_apply_apply, equivPrimesOverTransversal_symm_apply]
+
+section ConjugateFactor
+
+open IsCMField Pointwise
+
+variable {r c : ℤ} {a : 𝓞 E}
+
+/-- If `(r)` splits completely, the primes above `r` containing `a` form a transversal of the
+conjugate pairs. -/
+private theorem mem_complexConj_smul_iff_notMem_of_ncard_eq
+    (hsplit : ((span {r}).primesOver (𝓞 E)).ncard = Module.finrank ℚ E) (hc : ¬r ∣ c)
+    (ha : a * ringOfIntegersComplexConj E a = r * c) (R : (span {r}).primesOver (𝓞 E)) :
+    a ∈ ((complexConj E).restrictScalars ℚ • R).val ↔ a ∉ R.val := by
+  have hr : r ≠ 0 := TauCeti.ne_zero_of_ncard_primesOver_eq_finrank (by
+    have := IsTotallyComplex.finrank (K := E)
+    have : 0 < Module.finrank ℚ E := Module.finrank_pos
+    omega) hsplit
+  exact mem_complexConj_smul_iff_notMem_of_mul_eq hr hc ha R
+    (R.val.ramificationIdx_eq_one_of_ncard_primesOver_int_eq_finrank _ hsplit)
+
+/-- In a Galois CM field, let `(r)` split completely and `a * conj a = r * c` with `r ∤ c`.
+Given an infinite place `w` and a prime `Q` above `r`, the infinite places are in bijection
+with the primes above `r` that contain `a`: this is `equivPrimesOverTransversal` for the
+transversal of `Ideal.mem_complexConj_smul_iff_notMem_of_mul_eq`. -/
+noncomputable def equivPrimesOverMemOfMulConj (w : InfinitePlace E)
+    (Q : (span {r}).primesOver (𝓞 E))
+    (hsplit : ((span {r}).primesOver (𝓞 E)).ncard = Module.finrank ℚ E) (hc : ¬r ∣ c)
+    (ha : a * ringOfIntegersComplexConj E a = r * c) :
+    InfinitePlace E ≃ {R : (span {r}).primesOver (𝓞 E) | a ∈ R.val} :=
+  w.equivPrimesOverTransversal Q hsplit (mem_complexConj_smul_iff_notMem_of_ncard_eq hsplit hc ha)
+
+-- Evaluate before simp normalizes the action inside the subtype argument.
+/-- If the translate `g • Q` contains `a`, the inverse bijection sends `g • Q` to `g • w`. -/
+@[simp↓]
+theorem equivPrimesOverMemOfMulConj_symm_apply (w : InfinitePlace E)
+    (Q : (span {r}).primesOver (𝓞 E))
+    (hsplit : ((span {r}).primesOver (𝓞 E)).ncard = Module.finrank ℚ E) (hc : ¬r ∣ c)
+    (ha : a * ringOfIntegersComplexConj E a = r * c) (g : Gal(E/ℚ)) (hg : a ∈ (g • Q).val) :
+    (w.equivPrimesOverMemOfMulConj Q hsplit hc ha).symm ⟨g • Q, hg⟩ = g • w := by
+  simpa only [equivPrimesOverMemOfMulConj] using w.equivPrimesOverTransversal_symm_apply Q hsplit
+    (mem_complexConj_smul_iff_notMem_of_ncard_eq hsplit hc ha) g hg
+
+-- Evaluate before simp rewrites the place `g • w`, for instance when `w` is `mk φ`.
+/-- If the translate `g • Q` contains `a`, the bijection sends `g • w` to `g • Q`. -/
+@[simp↓]
+theorem equivPrimesOverMemOfMulConj_apply_smul (w : InfinitePlace E)
+    (Q : (span {r}).primesOver (𝓞 E))
+    (hsplit : ((span {r}).primesOver (𝓞 E)).ncard = Module.finrank ℚ E) (hc : ¬r ∣ c)
+    (ha : a * ringOfIntegersComplexConj E a = r * c) (g : Gal(E/ℚ)) (hg : a ∈ g • Q.val) :
+    w.equivPrimesOverMemOfMulConj Q hsplit hc ha (g • w) = ⟨g • Q, by simpa using hg⟩ := by
+  simpa only [equivPrimesOverMemOfMulConj] using w.equivPrimesOverTransversal_apply_smul Q hsplit
+    (mem_complexConj_smul_iff_notMem_of_ncard_eq hsplit hc ha) g (by simpa using hg)
+
+end ConjugateFactor
 
 end NumberField.InfinitePlace

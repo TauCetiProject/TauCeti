@@ -43,7 +43,7 @@ theorem restrictSupport_binomial_le_iff {d : ℕ} {p : Submodule R (MvPolynomial
   rw [restrictSupport_eq_span, Submodule.span_le]
   refine ⟨fun h i j hij hi ↦ ?_, ?_⟩
   · have hm := h ⟨Finsupp.single 0 i + Finsupp.single 1 j, by simpa using ⟨hij, hi⟩, rfl⟩
-    simp only [SetLike.mem_coe, monomial_fin_two, map_one, one_mul, Finsupp.add_apply,
+    simp only [SetLike.mem_coe, monomial_fin_two, map_one, one_mul, add_apply,
       Finsupp.single_eq_same, Finsupp.single_eq_of_ne zero_ne_one,
       Finsupp.single_eq_of_ne one_ne_zero, add_zero, zero_add] at hm
     exact hm

@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Multiquadratic.CandidateGenusField.Degree
+import TauCeti.Algebra.Squarefree
 import TauCeti.FieldTheory.IntermediateField.Quadratic
 import TauCeti.NumberTheory.Multiquadratic.Prime.Discriminant.Independence
 import TauCeti.NumberTheory.Multiquadratic.RelativeDegree
@@ -134,7 +135,8 @@ theorem finrank_candidateGenusField_over_candidateGenusFieldBase {d : ℤ} (hd :
   classical
   by_cases hnsq : IsSquare (((d : ℤ) : ℚ))
   · -- A rational square has trivial candidate genus field, so the degree is `1 = 2 ^ (0 - 1)`.
-    have hempty := genusPrimeDiscriminants_eq_empty_of_isSquare hd hnsq
+    have hempty := (genusPrimeDiscriminants_eq_empty_iff hd).mpr
+      (hd.isSquare_intCast_rat_iff_eq_one.mp hnsq)
     have h1 : Module.finrank ℚ (candidateGenusField hd) = 1 := by
       simp [finrank_candidateGenusField, hempty]
     have h := Module.finrank_mul_finrank ℚ (candidateGenusFieldBase hd) (candidateGenusField hd)

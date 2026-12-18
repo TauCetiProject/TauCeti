@@ -9,7 +9,10 @@ public import Mathlib.Algebra.Lie.Character
 public import Mathlib.LinearAlgebra.Basis.VectorSpace
 public import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Decomposition
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Subalgebra
+public import TauCeti.Algebra.Lie.UniversalEnveloping.Cyclic
 import Mathlib.LinearAlgebra.FiniteDimensional.Defs
+import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Domain
+import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Embedding
 import TauCeti.Algebra.Lie.Subalgebra.Character
 import TauCeti.Algebra.Module.Submodule.FilteredIntersection
 import TauCeti.Data.Finsupp.MapDomain
@@ -51,6 +54,12 @@ vectors of a complement of the intersection. Their span is finite-dimensional, s
 `B i` only in zero, and independence for that `B i` kills the top-degree part.
 
 ## Main results
+
+* `LieAlgebra.LieCharacter.cyclicEquivOfIsCompl`: the induced cyclic module is equivalent
+  over `U(A)` to `U(A)` for Lie subalgebras `A` and `B` that are complementary in `L` as
+  `R`-submodules and each free as an `R`-module.
+* `LieAlgebra.LieCharacter.pow_toEnd_cyclicGenerator_ne_zero_of_isCompl`: over a ring with no
+  zero divisors, powers of a nonzero element of `A` do not kill the induced cyclic generator.
 
 * `TauCeti.UniversalEnvelopingAlgebra.span_range_ι_sub_algebraMap_ne_top_of_isCompl`: over a
   nontrivial commutative ring, if `B` has a complement and both are free, the left ideal generated
@@ -210,14 +219,16 @@ private theorem _root_.UniversalEnvelopingAlgebra.characterForm_map_incl
     characterForm B hA bA bB χ α (map R A.incl y) = bA.pbwBasis.repr y α := by
   have hlin := bA.pbwBasis.ext
     (f₁ := characterForm B hA bA bB χ α ∘ₗ (map R A.incl).toLinearMap)
-    (f₂ := Finsupp.lapply α ∘ₗ bA.pbwBasis.repr.toLinearMap) fun α' ↦ by
+    (f₂ := FunLike.evalLinearMap R ((ιA →₀ ℕ) →₀ R) α ∘ₗ bA.pbwBasis.repr.toLinearMap)
+    fun α' ↦ by
       have hmon : map R A.incl (bA.pbwBasis α') =
           complementMonomial (A := (A : Submodule R L)) bA α' * map R B.incl 1 := by
         rw [map_one, mul_one, complementMonomial, Basis.pbwBasis_apply, map_pbwMonomial]
         simp only [pbwMonomial_def, List.map_map, Function.comp_def, LieSubalgebra.coe_incl]
       simp only [LinearMap.comp_apply, AlgHom.toLinearMap_apply, LinearEquiv.coe_toLinearMap,
-        Basis.repr_self, Finsupp.lapply_apply, Finsupp.single_apply]
+        Basis.repr_self, FunLike.evalLinearMap_apply, Finsupp.single_apply]
       rw [hmon, _root_.UniversalEnvelopingAlgebra.characterForm_complementMonomial_mul, map_one]
+      exact if_congr eq_comm rfl rfl
   exact LinearMap.congr_fun hlin y
 
 /-- The character form of index `α` sends the generator `ι (bA j)` to `1` if `α` is the exponent
@@ -254,14 +265,15 @@ private theorem characterForm_single_ι_add_algebraMap (j : ιA) (w : A) (r : R)
       (_root_.UniversalEnvelopingAlgebra.ι R (w : L) + algebraMap R U r) = bA.repr w j := by
   have hι : characterForm B hA bA bB χ (Finsupp.single j 1) ∘ₗ
       (_root_.UniversalEnvelopingAlgebra.ι R).toLinearMap ∘ₗ A.subtype =
-        Finsupp.lapply j ∘ₗ bA.repr.toLinearMap :=
+        FunLike.evalLinearMap _ _ j ∘ₗ bA.repr.toLinearMap :=
     bA.ext fun i ↦ by
       simp only [LinearMap.comp_apply, Submodule.subtype_apply, LieHom.coe_toLinearMap,
-        characterForm_ι_basis, LinearEquiv.coe_toLinearMap, Basis.repr_self, Finsupp.lapply_apply]
-      simp [Finsupp.single_apply, Finsupp.single_left_inj one_ne_zero]
+        characterForm_ι_basis, LinearEquiv.coe_toLinearMap, Basis.repr_self,
+            FunLike.evalLinearMap_apply]
+      simp [Finsupp.single_apply, Finsupp.single_left_inj one_ne_zero, eq_comm]
   have hw := LinearMap.congr_fun hι w
   simp only [LinearMap.comp_apply, Submodule.subtype_apply, LieHom.coe_toLinearMap,
-    LinearEquiv.coe_toLinearMap, Finsupp.lapply_apply] at hw
+    LinearEquiv.coe_toLinearMap, FunLike.evalLinearMap_apply] at hw
   rw [map_add, hw, Algebra.algebraMap_eq_smul_one, map_smul, characterForm_one_apply]
   simp [(Finsupp.single_ne_zero.2 one_ne_zero).symm]
 
@@ -388,7 +400,67 @@ theorem map_mem_span_range_ι_sub_algebraMap_iff_of_isCompl {A : LieSubalgebra R
   refine (Module.Free.chooseBasis R A).pbwBasis.repr.injective (Finsupp.ext fun α ↦ ?_)
   rw [← _root_.UniversalEnvelopingAlgebra.characterForm_map_incl B
       (Module.Free.chooseBasis R B) χ hAB,
-    characterForm_eq_zero_of_mem_span B hAB _ _ χ α hy, map_zero, Finsupp.zero_apply]
+    characterForm_eq_zero_of_mem_span B hAB _ _ χ α hy, map_zero, zero_apply]
+
+variable {B} in
+/-- For Lie subalgebras `A` and `B` that are complementary in `L` as `R`-submodules and each free
+as an `R`-module, the cyclic module induced by a character of `B` is linearly equivalent to `U(A)`,
+by sending `y` to its action on the cyclic generator. -/
+noncomputable def _root_.LieAlgebra.LieCharacter.cyclicEquivOfIsCompl
+    {A : LieSubalgebra R L} (hAB : IsCompl (A : Submodule R L) (B : Submodule R L))
+    [Module.Free R A] [Module.Free R B] (J : Submodule U U)
+    (hJ : J = Submodule.span U (Set.range fun x : B ↦
+      _root_.UniversalEnvelopingAlgebra.ι R (x : L) - algebraMap R U (χ x))) :
+    _root_.UniversalEnvelopingAlgebra R A ≃ₗ[_root_.UniversalEnvelopingAlgebra R A]
+      CyclicModule J :=
+  LinearEquiv.ofBijective (LinearMap.toSpanSingleton _ _ (cyclicGenerator J))
+    ⟨(injective_iff_map_eq_zero _).mpr fun y hy ↦ by
+      rw [LinearMap.toSpanSingleton_apply, LieSubalgebra.smul_cyclicModule, smul_cyclicGenerator,
+        cyclicMk_eq_zero_iff, hJ] at hy
+      exact (map_mem_span_range_ι_sub_algebraMap_iff_of_isCompl χ hAB).mp hy,
+    fun m ↦ by
+      obtain ⟨u, rfl⟩ := cyclicMk_surjective J m
+      obtain ⟨y, hy⟩ := exists_sub_map_mem_span_range_ι_sub_algebraMap χ hAB.codisjoint.eq_top u
+      rw [← hJ, ← cyclicMk_eq_iff] at hy
+      refine ⟨y, ?_⟩
+      rw [LinearMap.toSpanSingleton_apply, LieSubalgebra.smul_cyclicModule, smul_cyclicGenerator,
+        hy]⟩
+
+variable {B} in
+/-- The PBW equivalence sends `y` to `y` acting on the cyclic generator. -/
+@[simp]
+theorem _root_.LieAlgebra.LieCharacter.cyclicEquivOfIsCompl_apply {A : LieSubalgebra R L}
+    (hAB : IsCompl (A : Submodule R L) (B : Submodule R L))
+    [Module.Free R A] [Module.Free R B] (J : Submodule U U)
+    (hJ : J = Submodule.span U (Set.range fun x : B ↦
+      _root_.UniversalEnvelopingAlgebra.ι R (x : L) - algebraMap R U (χ x)))
+    (y : _root_.UniversalEnvelopingAlgebra R A) :
+    χ.cyclicEquivOfIsCompl hAB J hJ y = map R A.incl y • cyclicGenerator J := by
+  rw [← LieSubalgebra.smul_cyclicModule, ← LinearMap.toSpanSingleton_apply]
+  exact LinearEquiv.ofBijective_apply _ _
+
+variable {B} in
+/-- Powers of a nonzero element of `A` act nontrivially on the generator of a character-induced
+cyclic module, when `A` and `B` are complementary in `L` as `R`-submodules, each free as an
+`R`-module, and `R` has no zero divisors. This generalizes the proof of the finite-type
+`TauCeti.pow_toEnd_vermaGenerator_ne_zero` in `TauCeti.Algebra.Lie.HighestWeight.Verma`. -/
+theorem _root_.LieAlgebra.LieCharacter.pow_toEnd_cyclicGenerator_ne_zero_of_isCompl
+    [NoZeroDivisors R] {A : LieSubalgebra R L}
+    (hAB : IsCompl (A : Submodule R L) (B : Submodule R L))
+    [Module.Free R A] [Module.Free R B] (J : Submodule U U)
+    (hJ : J = Submodule.span U (Set.range fun x : B ↦
+      _root_.UniversalEnvelopingAlgebra.ι R (x : L) - algebraMap R U (χ x)))
+    {f : L} (hf : f ∈ A) (hf0 : f ≠ 0) (k : ℕ) :
+    ((LieModule.toEnd R L (CyclicModule J) f) ^ k) (cyclicGenerator J) ≠ 0 := by
+  have key : ((LieModule.toEnd R L (CyclicModule J) f) ^ k) (cyclicGenerator J) =
+      χ.cyclicEquivOfIsCompl hAB J hJ
+        ((_root_.UniversalEnvelopingAlgebra.ι R (⟨f, hf⟩ : A)) ^ k) := by
+    simp only [χ.cyclicEquivOfIsCompl_apply, map_pow, map_ι, LieSubalgebra.coe_incl,
+      ← representation_cyclicModule_apply, representation_ι]
+  rw [key, LinearEquiv.map_ne_zero_iff]
+  refine pow_ne_zero _ fun h ↦ hf0 ?_
+  have := ι_injective R A (h.trans (map_zero _).symm)
+  simpa using congrArg Subtype.val this
 
 variable {B} in
 /-- **Degree-one elements of the induced relations.** If the Lie subalgebra `B` has a complement

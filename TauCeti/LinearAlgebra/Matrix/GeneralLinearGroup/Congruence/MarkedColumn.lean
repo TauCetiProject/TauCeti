@@ -39,8 +39,9 @@ theorem exists_map_eq_diagGL_mul_mul_inv_of_col_eq
     (hker : ∀ x, red x = 0 ↔ τ ∣ x)
     (ha : (map red a : Matrix ι ι R).col l = Pi.single l 1) :
     ∃ b : GL ι A, (map red b : Matrix ι ι R).row l = Pi.single l 1 ∧
-      map (algebraMap A F) b = diagGL (fun i ↦ if i = l then u else 1) *
-        map (algebraMap A F) a * (diagGL (fun i ↦ if i = l then u else 1))⁻¹ := by
+      map (algebraMap A F) b = GeneralLinearGroup.diagonal (fun i ↦ if i = l then u else 1) *
+        map (algebraMap A F) a * (GeneralLinearGroup.diagonal (fun i ↦ if i =
+            l then u else 1))⁻¹ := by
   let d : ι → A := fun i ↦ if i = l then τ else 1
   obtain ⟨C, hC⟩ := (Matrix.exists_diagonal_mul_eq_mul_diagonal_iff (a := d)
     (v := (a : Matrix ι ι A)ᵀ)).mpr fun i j ↦ by
@@ -57,9 +58,9 @@ theorem exists_map_eq_diagGL_mul_mul_inv_of_col_eq
     have h := congrArg Matrix.det hB
     simp only [det_mul, det_diagonal, d, Fintype.prod_ite_eq'] at h
     exact hτ.right (h.trans (mul_comm _ _))
-  let U : GL ι F := diagGL (fun i ↦ if i = l then u else 1)
+  let U : GL ι F := GeneralLinearGroup.diagonal (fun i ↦ if i = l then u else 1)
   have hU : (diagonal d).map (algebraMap A F) = (U : Matrix ι ι F) := by
-    rw [diagonal_map (map_zero _), diagGL_coe]
+    rw [diagonal_map (map_zero _), GeneralLinearGroup.coe_diagonal_apply]
     congr 1
     funext i
     by_cases hi : i = l <;> simp [d, hi, hu]

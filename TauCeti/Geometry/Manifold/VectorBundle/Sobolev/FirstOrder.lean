@@ -266,7 +266,7 @@ private theorem chartValueL_dataL_ae (w : A.sectionChartData.SobolevData μ p 1)
         (fun f : Lp ℝ p (μ.restrict (A.sectionChartData.image i)) ↦ (f : E → ℝ) y)
         (Wkp.value_zero (chartL A μ p L hZ i c w))).trans (h₃ c)))
     _ = _ := by
-      simp only [Basis.coord_apply, ← Finsupp.add_apply, ← map_add, Basis.sum_repr]
+      simp only [Basis.coord_apply, ← add_apply, ← map_add, Basis.sum_repr]
 
 variable [ContMDiffVectorBundle ∞ F V 𝓘(ℝ, E)]
   (hL : ∀ ⦃i i' : Fin A.n⦄ ⦃y : E⦄, y ∈ A.overlap i i' → ∀ X : E →L[ℝ] F,
