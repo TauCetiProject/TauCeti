@@ -43,9 +43,8 @@ variable {n p : Type*} [Fintype n] [DecidableEq n]
 @[simp]
 theorem _root_.TauCeti.Matrix.isObservable_map_ofReal_iff
     {A : Matrix n n ℝ} {C : Matrix p n ℝ} :
-    IsObservable (A.map ((↑) : ℝ → ℂ)) (C.map ((↑) : ℝ → ℂ)) ↔ IsObservable A C := by
-  have hf : (Complex.ofRealHom : ℝ → ℂ) = ((↑) : ℝ → ℂ) := funext Complex.ofRealHom_eq_coe
-  simpa only [hf] using Complex.ofRealHom.isObservable_map_iff (A := A) (C := C)
+    IsObservable (A.map ((↑) : ℝ → ℂ)) (C.map ((↑) : ℝ → ℂ)) ↔ IsObservable A C :=
+  Complex.ofRealHom.isObservable_map_iff (A := A) (C := C)
 
 /-- For an observable pair over `ℝ` or `ℂ`, a positive semidefinite certificate for
 `Dᴴ X + X D ≤ -Cᴴ C` forces every eigenvalue over the same field to have negative real part. -/

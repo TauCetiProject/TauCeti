@@ -139,23 +139,17 @@ theorem _root_.TauCeti.Matrix.map_ofReal_lyapunov_iff {A P Q : Matrix n n ℝ} :
     (A.map ((↑) : ℝ → ℂ))ᴴ * P.map ((↑) : ℝ → ℂ) +
       P.map ((↑) : ℝ → ℂ) * A.map ((↑) : ℝ → ℂ) + Q.map ((↑) : ℝ → ℂ) = 0 ↔
         Aᵀ * P + P * A = -Q := by
-  have hcoe : (Complex.ofRealHom : ℝ → ℂ) = ((↑) : ℝ → ℂ) := funext Complex.ofRealHom_eq_coe
-  have hinj : Function.Injective (Complex.ofRealHom : ℝ → ℂ) := by
-    rw [hcoe]
-    exact Complex.ofReal_injective
-  have hstar : Function.Semiconj (Complex.ofRealHom : ℝ → ℂ) star star := by
-    rw [hcoe]
-    intro x
-    simp
-  rw [add_eq_zero_iff_eq_neg]
-  simpa only [hcoe, _root_.Matrix.conjTranspose_eq_transpose_of_trivial] using
-    TauCeti.Matrix.map_lyapunov_iff Complex.ofRealHom hinj hstar (A := A) (P := P) (Q := Q)
+  rw [add_eq_zero_iff_eq_neg, ← _root_.Matrix.conjTranspose_eq_transpose_of_trivial A]
+  exact TauCeti.Matrix.map_lyapunov_iff Complex.ofRealHom Complex.ofRealHom.injective
+    (fun x ↦ (Complex.conj_ofReal x).symm) (A := A) (P := P) (Q := Q)
 
 /-- On an eigenvector of `D`, the Lyapunov form of `X` is its quadratic form scaled
 by `μ + star μ`. The matrix `X` need not be Hermitian. -/
 theorem star_dotProduct_lyapunov_mulVec [NonUnitalCommSemiring R] [StarRing R]
     {D : Matrix n n R} {v : n → R} {μ : R} (X : Matrix n n R) (hv : D *ᵥ v = μ • v) :
     star v ⬝ᵥ (Dᴴ * X + X * D) *ᵥ v = (μ + star μ) * (star v ⬝ᵥ X *ᵥ v) := by
+  -- StarMul.toStarModule needs a CommMonoid. Without a unit, use commutativity
+  -- directly for the star and scalar identities.
   let _ : StarModule R R := ⟨star_mul'⟩
   let _ : SMulCommClass R R R := ⟨mul_left_comm⟩
   rw [add_mulVec, dotProduct_add, star_dotProduct_conjTranspose_mul_mulVec]

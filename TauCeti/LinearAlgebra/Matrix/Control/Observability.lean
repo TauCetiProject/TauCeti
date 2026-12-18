@@ -198,6 +198,8 @@ theorem _root_.RingHom.isObservable_map_iff [Field K] {L : Type*}
     funext j
     exact f.injective ((congrFun hz j).trans (map_zero f).symm)
   · intro h x hx
+    -- Via f, L is a K-vector space. To infer projectivity for dual separation, we need
+    -- its additive group: keep the semiring addition and take -x = (-1 : K) • x.
     let _ := f.toAlgebra
     let _ : AddCommGroup L := Module.addCommMonoidToAddCommGroup K
     funext j
