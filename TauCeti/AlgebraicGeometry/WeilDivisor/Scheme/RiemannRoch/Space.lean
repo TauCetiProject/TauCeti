@@ -90,7 +90,8 @@ private lemma exists_algebraMap_eq_mul_top {g : X.functionField} (hg0 : g ≠ 0)
     (hs : s ∈ sections (D + WeilDivisor.ofPoint y) ⊤) :
     ∃ r : X.presheaf.stalk (y : X), algebraMap _ X.functionField r =
       g * Scheme.rationalFunctionsEquiv ⊤ s :=
-  exists_algebraMap_eq_mul (g := .mk0 g hg0) (by simp [hg]) trivial hs
+  exists_algebraMap_eq_mul (g := .mk0 g hg0)
+    (by rw [WeilDivisor.coeff_add, WeilDivisor.coeff_ofPoint_self, Units.val_mk0, hg]) trivial hs
 
 variable (D y) in
 /-- The residue at `y` of `g s`, for a global section `s` of `𝒪_X(D + y)` and a rational function
