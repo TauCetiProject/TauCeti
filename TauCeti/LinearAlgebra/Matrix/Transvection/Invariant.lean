@@ -60,8 +60,7 @@ theorem transvection_mulVec_eq_self_iff (i j : n) (c : R) (v : n → R) :
 theorem range_mulVecLin_transvection_sub_one (i j : n) (c : R) :
     LinearMap.range ((transvection i j c).mulVecLin - 1) = R ∙ Pi.single i c := by
   have key (w : n → R) : ((transvection i j c).mulVecLin - 1) w = w j • Pi.single i c := by
-    rw [LinearMap.sub_apply, mulVecLin_apply, one_apply_eq_self, transvection_mulVec,
-      add_sub_cancel_left, ← Pi.single_smul', smul_eq_mul, mul_comm]
+    simp [transvection_mulVec, ← Pi.single_smul', mul_comm]
   ext v
   simp only [LinearMap.mem_range, key, Submodule.mem_span_singleton]
   exact ⟨fun ⟨w, hw⟩ ↦ ⟨w j, hw⟩, fun ⟨r, hr⟩ ↦ ⟨Pi.single j r, by simpa using hr⟩⟩
