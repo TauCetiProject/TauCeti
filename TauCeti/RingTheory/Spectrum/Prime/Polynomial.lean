@@ -56,7 +56,7 @@ variable {R ι : Type*} [CommRing R]
 
 /-- Affine space over an irreducible ring spectrum is irreducible, even if the
 base is nonreduced. -/
-theorem irreducibleSpace_primeSpectrum (ι : Type*) (R : Type*) [CommRing R]
+instance irreducibleSpace_primeSpectrum (ι : Type*) (R : Type*) [CommRing R]
     [h : IrreducibleSpace (PrimeSpectrum R)] :
     IrreducibleSpace (PrimeSpectrum (MvPolynomial ι R)) := by
   have : (nilradical R).IsPrime := PrimeSpectrum.irreducibleSpace_iff_isPrime_nilradical.mp h
@@ -99,7 +99,6 @@ theorem irreducibleSpace_localizationAway_iff :
       RingHom.ext g.commutes
     rw [← PrimeSpectrum.comap_comp_apply, e, PrimeSpectrum.comap_id]
   · intro h
-    have := irreducibleSpace_primeSpectrum ι R
     have : Nonempty (PrimeSpectrum (Localization.Away p)) :=
       Nonempty.map (PrimeSpectrum.comap g.toRingHom) inferInstance
     exact (PrimeSpectrum.localization_away_isOpenEmbedding (Localization.Away p) p).irreducibleSpace

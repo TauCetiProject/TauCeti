@@ -113,26 +113,28 @@ private theorem coordinatePoints_comp {R S : Type*} [CommRing R] [CommRing S]
   rw [pointsEquiv_coordinatePoints, pointsEquiv_comp, pointsEquiv_coordinatePoints]
   exact multiplicativeGroupPoints_naturality g (toConv f)
 
+private noncomputable def coordinateHom :
+    WeilRestriction A B B[T;T⁻¹] →ₐ[A] CoordinateRing b :=
+  (coordinatePoints b _).symm (AlgHom.id _ _)
+
+private noncomputable def coordinateInv :
+    CoordinateRing b →ₐ[A] WeilRestriction A B B[T;T⁻¹] :=
+  coordinatePoints b _ (AlgHom.id _ _)
+
 /-- The coordinate algebra of `Res_{B/A} 𝔾ₘ` is isomorphic as an `A`-algebra to the
 coordinate ring `A[X][1 / N]` of the unit group in the basis `b`, where `N` is its norm form. -/
 noncomputable def multiplicativeGroupUnitEquiv :
     WeilRestriction A B B[T;T⁻¹] ≃ₐ[A] CoordinateRing b := by
-  let W := WeilRestriction A B B[T;T⁻¹]
-  let D := CoordinateRing b
-  let u := (coordinatePoints b D).symm (AlgHom.id A D)
-  let v := coordinatePoints b W (AlgHom.id A W)
-  refine AlgEquiv.ofAlgHom u v ?_ ?_
-  · unfold v
-    rw [← coordinatePoints_comp, AlgHom.comp_id]
-    exact (coordinatePoints b D).apply_symm_apply _
-  · apply (coordinatePoints b W).injective
-    rw [coordinatePoints_comp, show coordinatePoints b D u = _ from
-      (coordinatePoints b D).apply_symm_apply _, AlgHom.comp_id]
+  refine AlgEquiv.ofAlgHom (coordinateHom b) (coordinateInv b) ?_ ?_
+  · rw [coordinateInv, ← coordinatePoints_comp, AlgHom.comp_id, coordinateHom,
+      Equiv.apply_symm_apply]
+  · apply (coordinatePoints b _).injective
+    rw [coordinatePoints_comp, coordinateHom, Equiv.apply_symm_apply, AlgHom.comp_id, coordinateInv]
 
 private theorem multiplicativeGroupUnitEquiv_toAlgHom :
     (multiplicativeGroupUnitEquiv b).toAlgHom =
       (coordinatePoints b _).symm (AlgHom.id _ _) := by
-  rw [multiplicativeGroupUnitEquiv, AlgEquiv.toAlgHom_ofAlgHom]
+  rw [multiplicativeGroupUnitEquiv, AlgEquiv.toAlgHom_ofAlgHom, coordinateHom]
 
 /-- Pullback along the coordinate comparison preserves the unit classified by a point. -/
 theorem multiplicativeGroupPoints_comp_multiplicativeGroupUnitEquiv

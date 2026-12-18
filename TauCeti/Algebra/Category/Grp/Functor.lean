@@ -52,4 +52,14 @@ theorem isoOfPoints_hom_app {C : Type*} [Category* C] {F G : C ⥤ GrpCat.{v}}
   -- The component is the multiplicative equivalence `(e X).trans (d X).symm`.
   exact (d X).apply_symm_apply (e X x)
 
+/-- The inverse component also preserves the common point coordinates. -/
+theorem isoOfPoints_inv_app {C : Type*} [Category* C] {F G : C ⥤ GrpCat.{v}}
+    (P : C → Type*) [∀ X, Mul (P X)]
+    (e : ∀ X, F.obj X ≃* P X) (d : ∀ X, G.obj X ≃* P X)
+    (h : ∀ {X Y} (f : X ⟶ Y) (x : F.obj X) (y : G.obj X),
+      e X x = d X y → e Y (F.map f x) = d Y (G.map f y)) (X : C) (y : G.obj X) :
+    e X ((isoOfPoints P e d h).inv.app X y) = d X y := by
+  -- The inverse component is the multiplicative equivalence `(d X).trans (e X).symm`.
+  exact (e X).apply_symm_apply (d X y)
+
 end GrpCat

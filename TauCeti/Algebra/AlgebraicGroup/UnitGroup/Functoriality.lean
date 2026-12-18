@@ -201,6 +201,15 @@ theorem prodFunctorIso_hom_app (S : CommAlgCat.{w} R) (x : (functor R (A × B)).
     (prodFunctorPointEquiv R A B) (fun g x y h ↦ prodFunctorPointEquiv_compatible R A B g x y h)
     S x
 
+/-- On inverse components the product comparison recombines the two unit points. -/
+theorem prodFunctorIso_inv_app (S : CommAlgCat.{w} R) (y : (functor R A ⊗ functor R B).obj S) :
+    prodMulEquiv R A B S (functorObjEquiv R (A × B) S ((prodFunctorIso R A B).inv.app S y)) =
+      MulEquiv.prodCongr (functorObjEquiv R A S) (functorObjEquiv R B S) y :=
+  GrpCat.isoOfPoints_inv_app (fun S : CommAlgCat.{w} R ↦ (A ⊗[R] S)ˣ × (B ⊗[R] S)ˣ)
+    (fun S ↦ (functorObjEquiv R (A × B) S).trans (prodMulEquiv R A B S))
+    (prodFunctorPointEquiv R A B) (fun g x y h ↦ prodFunctorPointEquiv_compatible R A B g x y h)
+    S y
+
 private def baseChangeFunctorPointEquiv (S : Type v) [CommRing S] [Algebra R S]
     (T : CommAlgCat.{w} S) :
     (CommAlgCat.restrictScalars (algebraMap R S) ⋙ functor R A).obj T ≃*
@@ -222,10 +231,9 @@ private theorem baseChangeFunctorPointEquiv_compatible (S : Type v) [CommRing S]
   have : IsScalarTower R S T := .of_algebraMap_eq' rfl
   let : Algebra R U := Algebra.compHom U (algebraMap R S)
   have : IsScalarTower R S U := .of_algebraMap_eq' rfl
-  let r := CommAlgCat.restrictScalarsMap (algebraMap R S) g
-  -- Restricting g uses exactly the two composite algebra structures above,
-  -- so its underlying map is g.hom.restrictScalars R definitionally.
-  have hx := congrArg (baseChangeMulEquiv R S A U) (functorObjEquiv_map R A r x)
+  have hx := congrArg (baseChangeMulEquiv R S A U)
+    (functorObjEquiv_map R A (CommAlgCat.restrictScalarsMap (algebraMap R S) g) x)
+  rw [CommAlgCat.restrictScalarsMap_hom] at hx
   refine hx.trans ?_
   refine (baseChangeMulEquiv_map (R := R) (A := A) g.hom _).trans ?_
   exact (congrArg (Units.map _) h).trans (functorObjEquiv_map S _ g y).symm
@@ -250,6 +258,19 @@ theorem baseChangeFunctorIso_hom_app (S : Type v) [CommRing S] [Algebra R S]
   GrpCat.isoOfPoints_hom_app (fun T : CommAlgCat.{w} S ↦ ((S ⊗[R] A) ⊗[S] T)ˣ)
     (baseChangeFunctorPointEquiv R A S) (fun T ↦ functorObjEquiv S (S ⊗[R] A) T)
     (fun g x y h ↦ baseChangeFunctorPointEquiv_compatible R A S g x y h) T x
+
+/-- On inverse components the scalar-extension comparison recovers the original point. -/
+theorem baseChangeFunctorIso_inv_app (S : Type v) [CommRing S] [Algebra R S]
+    (T : CommAlgCat.{w} S) (y : (functor S (S ⊗[R] A)).obj T) :
+    letI : Algebra R T := Algebra.compHom T (algebraMap R S)
+    letI : IsScalarTower R S T := .of_algebraMap_eq' rfl
+    baseChangeMulEquiv R S A T
+        (functorObjEquiv R A (CommAlgCat.restrictScalarsObj (algebraMap R S) T)
+          ((baseChangeFunctorIso R A S).inv.app T y)) =
+      functorObjEquiv S (S ⊗[R] A) T y :=
+  GrpCat.isoOfPoints_inv_app (fun T : CommAlgCat.{w} S ↦ ((S ⊗[R] A) ⊗[S] T)ˣ)
+    (baseChangeFunctorPointEquiv R A S) (fun T ↦ functorObjEquiv S (S ⊗[R] A) T)
+    (fun g x y h ↦ baseChangeFunctorPointEquiv_compatible R A S g x y h) T y
 
 section Coordinates
 
