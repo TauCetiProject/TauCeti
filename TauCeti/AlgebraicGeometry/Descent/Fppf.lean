@@ -34,9 +34,10 @@ along fppf covering families
 (`CategoryTheory.MorphismProperty.of_pullback_snd_of_fppfCover`): the members `Uᵢ ⟶ S` of the
 family assemble into the single fppf covering `∐ Uᵢ ⟶ S`, over whose open pieces `Uᵢ` the base
 change is the base change to `Uᵢ`. The same argument works for covers by any property local on
-the source (`CategoryTheory.MorphismProperty.of_pullback_snd_of_cover`). Hence such a property is
-local at the target for the precoverage of covering families by morphisms with a property local on
-the source (`CategoryTheory.MorphismProperty.isLocalAtTarget_precoverage_of_descendsAlong`).
+the source (`CategoryTheory.MorphismProperty.of_pullback_snd_of_cover`). Hence a property local on
+the target, stable under base change and descending along surjective morphisms with a property `Q`
+local on the source is local at the target for the precoverage `Scheme.precoverage Q`
+(`CategoryTheory.MorphismProperty.isLocalAtTarget_precoverage_of_descendsAlong`).
 
 ## References
 

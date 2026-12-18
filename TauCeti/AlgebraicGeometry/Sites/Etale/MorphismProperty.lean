@@ -61,7 +61,10 @@ the descent of finite type along étale surjections of the source, which is not 
 * the instances `MorphismProperty.IsLocalAtSource P Scheme.etalePrecoverage`,
   `MorphismProperty.IsLocalAtTarget P Scheme.etalePrecoverage` and
   `MorphismProperty.RespectsRight P @IsOpenImmersion` for `P` smooth, flat, étale and locally of
-  finite presentation, and the last two for `P` locally of finite type.
+  finite presentation, and the last two for `P` locally of finite type. For `P` étale, locally of
+  finite presentation or locally of finite type, the two-sided
+  `MorphismProperty.Respects P @IsOpenImmersion` is also recorded, as Mathlib does for smooth and
+  flat morphisms.
 
 ## Implementation notes
 
@@ -110,13 +113,15 @@ theorem isLocalAtTarget_etalePrecoverage_of_descendsAlong (P : MorphismProperty 
       have : Etale f := h₂
       ⟨⟨h₁, inferInstance⟩, inferInstance⟩
   have : P.DescendsAlong (@Surjective ⊓ E) := .of_le hle
-  isLocalAtTarget_precoverage_of_descendsAlong P E
+  -- `Scheme.etalePrecoverage` is defined as `Scheme.precoverage @Etale`.
+  Scheme.etalePrecoverage.eq_def ▸ isLocalAtTarget_precoverage_of_descendsAlong P E
 
 /-- A property of morphisms of schemes local at the source for the étale precoverage is stable
 under precomposition with étale morphisms. -/
 theorem respectsLeft_etale_of_isLocalAtSource [P.IsLocalAtSource Scheme.etalePrecoverage] :
     P.RespectsLeft @Etale :=
-  have : P.IsLocalAtSource (Scheme.precoverage @Etale) := ‹_›
+  -- `Scheme.etalePrecoverage` is defined as `Scheme.precoverage @Etale`.
+  have : P.IsLocalAtSource (Scheme.precoverage @Etale) := Scheme.etalePrecoverage.eq_def ▸ ‹_›
   have : ContainsIdentities @Etale.{u} := IsMultiplicative.toContainsIdentities
   respectsLeft_of_isLocalAtSource_precoverage P @Etale
 
@@ -124,7 +129,8 @@ theorem respectsLeft_etale_of_isLocalAtSource [P.IsLocalAtSource Scheme.etalePre
 under base change along étale morphisms. -/
 theorem isStableUnderBaseChangeAgainst_etale_of_isLocalAtTarget
     [P.IsLocalAtTarget Scheme.etalePrecoverage] : P.IsStableUnderBaseChangeAgainst @Etale :=
-  have : P.IsLocalAtTarget (Scheme.precoverage @Etale) := ‹_›
+  -- `Scheme.etalePrecoverage` is defined as `Scheme.precoverage @Etale`.
+  have : P.IsLocalAtTarget (Scheme.precoverage @Etale) := Scheme.etalePrecoverage.eq_def ▸ ‹_›
   have : ContainsIdentities @Etale.{u} := IsMultiplicative.toContainsIdentities
   isStableUnderBaseChangeAgainst_of_isLocalAtTarget_precoverage P @Etale
 
@@ -274,7 +280,7 @@ private lemma comp_of_boundedGeometricFibers [IsZariskiLocalAtSource P]
       exact of_isEmpty_of_isLocalAtSource_precoverage @IsOpenImmersion (h ≫ e)
   | d + 1, _, V, _, h, e, _, _, hb, hh => by
       obtain ⟨O, e', _, _, hsurj, he', hb'⟩ := exists_etale_surjective_factorization e hb
-      have : P.IsLocalAtTarget (Scheme.precoverage @Etale) := ‹_›
+      have : P.IsLocalAtTarget (Scheme.precoverage @Etale) := Scheme.etalePrecoverage.eq_def ▸ ‹_›
       rw [← he', ← Category.assoc]
       refine RespectsRight.postcomp (Q := @IsOpenImmersion) O.ι inferInstance (h ≫ e') ?_
       -- Check `h ≫ e'` after base change along the étale covering `e'`.
@@ -409,7 +415,7 @@ theorem of_etale_surjective_commSq [P.IsLocalAtSource Scheme.etalePrecoverage]
     [Etale q] [Surjective q] [Etale e] (w : q ≫ f = h ≫ e) (hh : P h) : P f := by
   have : IsZariskiLocalAtSource P :=
     IsLocalAtSource.of_le Scheme.zariskiPrecoverage_le_etalePrecoverage
-  have : P.IsLocalAtSource (Scheme.precoverage @Etale) := ‹_›
+  have : P.IsLocalAtSource (Scheme.precoverage @Etale) := Scheme.etalePrecoverage.eq_def ▸ ‹_›
   have hqf : P (q ≫ f) := w ▸ (respectsRight_etale_of_isLocal (P := P)).postcomp e ‹_› h hh
   exact IsLocalAtSource.of_forall_comp
     ((Scheme.singleton_mem_precoverage_iff (P := @Etale) q).2 ⟨‹Surjective q›.surj, ‹_›⟩)
@@ -448,7 +454,8 @@ private theorem isLocalAtSource_etalePrecoverage_of_comp_surjective
   let E : MorphismProperty Scheme.{u} := @Etale
   have : IsZariskiLocalAtSource E := HasRingHomProperty.instIsZariskiLocalAtSource
   have : P.RespectsLeft E := ⟨fun g hg f hf ↦ P.comp_mem g f (hP _ _ g hg) hf⟩
-  isLocalAtSource_precoverage_of_comp_surjective (Q := E) H
+  -- `Scheme.etalePrecoverage` is defined as `Scheme.precoverage @Etale`.
+  Scheme.etalePrecoverage.eq_def ▸ isLocalAtSource_precoverage_of_comp_surjective (Q := E) H
 
 /-- Smoothness is local at the source for the étale precoverage: it descends along étale
 surjections of the source, through local finite presentation. -/
@@ -496,10 +503,17 @@ instance Etale.isLocalAtTarget_etalePrecoverage :
   have := descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation E
   isLocalAtTarget_etalePrecoverage_of_descendsAlong E
 
+/-- Étaleness is stable under precomposition and postcomposition with open immersions. -/
+instance Etale.respects_isOpenImmersion : Respects @Etale.{u} @IsOpenImmersion :=
+  let E : MorphismProperty Scheme.{u} := @Etale
+  have : IsZariskiLocalAtSource E := HasRingHomProperty.instIsZariskiLocalAtSource
+  { toRespectsLeft := inferInstanceAs (E.RespectsLeft @IsOpenImmersion)
+    postcomp _ _ _ _ := inferInstance }
+
 /-- Étaleness is stable under postcomposition with open immersions. -/
 instance Etale.respectsRight_isOpenImmersion :
-    RespectsRight @Etale.{u} @IsOpenImmersion where
-  postcomp _ _ _ _ := inferInstance
+    RespectsRight @Etale.{u} @IsOpenImmersion :=
+  Respects.toRespectsRight
 
 /-- Flatness is local at the source for the étale precoverage: it descends along flat surjections
 of the source. -/
@@ -544,10 +558,19 @@ instance LocallyOfFinitePresentation.isLocalAtTarget_etalePrecoverage :
     LocallyOfFinitePresentation.descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation
   isLocalAtTarget_etalePrecoverage_of_descendsAlong L
 
+/-- Being locally of finite presentation is stable under precomposition and postcomposition with
+open immersions. -/
+instance LocallyOfFinitePresentation.respects_isOpenImmersion :
+    Respects @LocallyOfFinitePresentation.{u} @IsOpenImmersion :=
+  let L : MorphismProperty Scheme.{u} := @LocallyOfFinitePresentation
+  have : IsZariskiLocalAtSource L := HasRingHomProperty.instIsZariskiLocalAtSource
+  { toRespectsLeft := inferInstanceAs (L.RespectsLeft @IsOpenImmersion)
+    postcomp _ _ _ _ := inferInstance }
+
 /-- Being locally of finite presentation is stable under postcomposition with open immersions. -/
 instance LocallyOfFinitePresentation.respectsRight_isOpenImmersion :
-    RespectsRight @LocallyOfFinitePresentation.{u} @IsOpenImmersion where
-  postcomp _ _ _ _ := inferInstance
+    RespectsRight @LocallyOfFinitePresentation.{u} @IsOpenImmersion :=
+  Respects.toRespectsRight
 
 /-- Being locally of finite type is local at the target for the étale precoverage, by fpqc
 descent. -/
@@ -559,9 +582,18 @@ instance LocallyOfFiniteType.isLocalAtTarget_etalePrecoverage :
   have := descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation L
   isLocalAtTarget_etalePrecoverage_of_descendsAlong L
 
+/-- Being locally of finite type is stable under precomposition and postcomposition with open
+immersions. -/
+instance LocallyOfFiniteType.respects_isOpenImmersion :
+    Respects @LocallyOfFiniteType.{u} @IsOpenImmersion :=
+  let L : MorphismProperty Scheme.{u} := @LocallyOfFiniteType
+  have : IsZariskiLocalAtSource L := HasRingHomProperty.instIsZariskiLocalAtSource
+  { toRespectsLeft := inferInstanceAs (L.RespectsLeft @IsOpenImmersion)
+    postcomp _ _ _ _ := inferInstance }
+
 /-- Being locally of finite type is stable under postcomposition with open immersions. -/
 instance LocallyOfFiniteType.respectsRight_isOpenImmersion :
-    RespectsRight @LocallyOfFiniteType.{u} @IsOpenImmersion where
-  postcomp _ _ _ _ := inferInstance
+    RespectsRight @LocallyOfFiniteType.{u} @IsOpenImmersion :=
+  Respects.toRespectsRight
 
 end AlgebraicGeometry

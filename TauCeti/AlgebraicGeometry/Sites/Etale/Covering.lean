@@ -51,7 +51,7 @@ instance isStableUnderBaseChange_precoverage_etale :
 /-- Every Zariski covering family is an étale covering family. -/
 theorem zariskiPrecoverage_le_etalePrecoverage :
     zariskiPrecoverage.{u} ≤ etalePrecoverage.{u} :=
-  precoverage_mono fun _ _ _ _ ↦ inferInstance
+  etalePrecoverage.eq_def ▸ precoverage_mono fun _ _ _ _ ↦ inferInstance
 
 variable (S : Scheme.{u})
 

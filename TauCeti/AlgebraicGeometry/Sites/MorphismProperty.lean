@@ -14,7 +14,9 @@ public import Mathlib.CategoryTheory.MorphismProperty.Local
 
 For a property `Q` of morphisms of schemes, `Scheme.precoverage Q` is the precoverage by jointly
 surjective families of morphisms with `Q`. This file records what locality on the source or on the
-target for such a precoverage gives without further input on `Q`.
+target for such a precoverage gives under mild conditions on `Q`: that it contains identities, that
+its precoverage is stable under base change, or that it is local at the source for the Zariski
+topology, as each result requires.
 
 Adjoining the identity of `U` to a morphism `e : U' ⟶ U` with `Q` gives a covering family `{e, 𝟙 U}`
 of `U` whenever `Q` contains identities. So a property `P` local at the source for
@@ -97,10 +99,10 @@ theorem isStableUnderBaseChangeAgainst_of_isLocalAtTarget_precoverage
         (Scheme.ofArrows_pair_mem_precoverage e (𝟙 _) he (Q.id_mem _) fun x ↦ .inr ⟨x, rfl⟩)
         (.mk true) hf⟩
 
-/-- Let `e₁ : U₁ ⟶ Z` and `e₂ : U₂ ⟶ Z` be morphisms with `Q` whose images cover `Z`, and let
-`q : X ⟶ Z`. A property `P` local at the source for `Scheme.precoverage Q` holds for `g : X ⟶ Y`
-as soon as it holds for the composites of `g` with the base changes `p₁`, `p₂` of `e₁`, `e₂`
-along `q`. -/
+/-- Let `Scheme.precoverage Q` be stable under base change, let `e₁ : U₁ ⟶ Z` and `e₂ : U₂ ⟶ Z`
+be morphisms with `Q` whose images cover `Z`, and let `q : X ⟶ Z`. A property `P` local at the
+source for `Scheme.precoverage Q` holds for `g : X ⟶ Y` as soon as it holds for the composites of
+`g` with the base changes `p₁`, `p₂` of `e₁`, `e₂` along `q`. -/
 theorem of_isPullback_pair_of_isLocalAtSource_precoverage
     [P.IsLocalAtSource (Scheme.precoverage Q)] [(Scheme.precoverage Q).IsStableUnderBaseChange]
     {U₁ U₂ W₁ W₂ X Y Z : Scheme.{u}} {q : X ⟶ Z} {g : X ⟶ Y} {e₁ : U₁ ⟶ Z} {e₂ : U₂ ⟶ Z}
