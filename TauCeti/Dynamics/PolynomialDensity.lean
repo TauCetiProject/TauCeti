@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Polynomial.MatrixPath
-public import TauCeti.Dynamics.DenseTails
+public import TauCeti.Dynamics.ClosedOrbitReturns
 public import Mathlib.Topology.Algebra.Group.Matrix
 import Mathlib.Topology.Algebra.MvPolynomial
 import TauCeti.Analysis.Polynomial.Recurrence

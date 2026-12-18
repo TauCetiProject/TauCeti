@@ -10,7 +10,7 @@ public import Mathlib.Topology.Baire.LocallyCompactRegular
 public import Mathlib.Topology.Algebra.Group.Quotient
 public import TauCeti.GroupTheory.GroupAction.Quotient.Basic
 public import TauCeti.Topology.LocallyClosed
-import TauCeti.Topology.Algebra.MulAction.Orbit
+import TauCeti.Topology.Algebra.MulAction.Basic
 
 /-!
 # Locally closed orbits are embedded
