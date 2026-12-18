@@ -35,6 +35,9 @@ coefficients of `p` in degrees `< n` and has no others. Over a commutative ring 
 coefficients of an element of the truncated polynomial ring `R[X] ⧸ (X ^ n)` off any
 representative, in degrees `< n`.
 
+Over a commutative ring, `a` divides `p(a)` exactly when it divides the constant coefficient of
+`p`, because `a` divides `p(a) - p(0)`.
+
 ## Main results
 
 * `Polynomial.Monic.exists_leftInverse_mul`: multiplication by a monic polynomial commuting
@@ -47,10 +50,13 @@ representative, in degrees `< n`.
   coefficients of the quotient as sums over `k < deg p`.
 * `Polynomial.C_dvd_modByMonic_of_dvd_sub_mul`: if `q ≡ Φ a` modulo `t`, then `t` divides the
   remainder of `q` modulo `Φ`.
+* `Polynomial.C_dvd_divByMonic_sub_of_dvd_sub_mul`: if `q ≡ Φ a` modulo `t`, then the quotient of
+  `q` by `Φ` is congruent to `a` modulo `t`.
 * `Polynomial.Monic.isUnit_or_natDegree_le_of_C_dvd_sub_mul`: if a monic `f` satisfies `f ≡ Φ a`
   modulo `t` with `Φ` monic, then `t` is a unit or `deg Φ ≤ deg f`.
 * `Polynomial.coeff_modByMonic_X_pow`, `Polynomial.coeff_modByMonic_X_pow_of_le`: the
   coefficients of the remainder of `p` modulo `X ^ n`.
+* `Polynomial.dvd_eval_self_iff`: `a ∣ p(a)` if and only if `a ∣ p(0)`.
 * `Polynomial.Monic.dvd_of_dvd_C_mul`: a divisor `f` of a monic polynomial dividing `c p`, for
   `c` not a zero divisor, divides `p`.
 * `Polynomial.Monic.mul_dvd_of_C_mem_span_pair`: if `(f, g)` contains a constant that is not a
@@ -181,6 +187,13 @@ section CommRing
 
 variable {R : Type*} [CommRing R]
 
+/-- **An element divides the value of `p` at itself exactly when it divides the constant
+coefficient of `p`**, since `a ∣ p(a) - p(0)`. -/
+theorem dvd_eval_self_iff {a : R} {p : R[X]} : a ∣ p.eval a ↔ a ∣ p.coeff 0 := by
+  have h := sub_dvd_eval_sub a 0 p
+  rw [sub_zero, ← coeff_zero_eq_eval_zero] at h
+  exact dvd_iff_dvd_of_dvd_sub h
+
 /-- If `q ≡ Φ a` modulo `t`, the remainder of `q` modulo the monic `Φ` is divisible by `t`. -/
 theorem C_dvd_modByMonic_of_dvd_sub_mul {q Φ a : R[X]} {t : R} (hΦ : Φ.Monic)
     (h : C t ∣ q - Φ * a) : C t ∣ q %ₘ Φ := by
@@ -188,6 +201,16 @@ theorem C_dvd_modByMonic_of_dvd_sub_mul {q Φ a : R[X]} {t : R} (hΦ : Φ.Monic)
   have hq : q = t • s + Φ * a := by rw [smul_eq_C_mul, ← hs]; ring
   rw [hq, add_modByMonic, smul_modByMonic, (modByMonic_eq_zero_iff_dvd hΦ).mpr (dvd_mul_right _ _),
     add_zero, smul_eq_C_mul]
+  exact dvd_mul_right _ _
+
+/-- If `q ≡ Φ a` modulo `t`, the quotient of `q` by the monic `Φ` is congruent to `a` modulo
+`t`. -/
+theorem C_dvd_divByMonic_sub_of_dvd_sub_mul {q Φ a : R[X]} {t : R} (hΦ : Φ.Monic)
+    (h : C t ∣ q - Φ * a) : C t ∣ q /ₘ Φ - a := by
+  obtain ⟨s, hs⟩ := h
+  have hq : q = t • s + Φ * a := by rw [smul_eq_C_mul, ← hs]; ring
+  rw [hq, add_divByMonic, smul_divByMonic, mul_divByMonic_cancel_left _ hΦ, add_sub_cancel_right,
+    smul_eq_C_mul]
   exact dvd_mul_right _ _
 
 /-- If a monic `f` is a multiple of a monic `Φ` modulo `t`, then either `t` is a unit or `Φ` has

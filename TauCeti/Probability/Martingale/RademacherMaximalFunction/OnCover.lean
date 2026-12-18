@@ -42,6 +42,8 @@ The proof of the extension has two steps, as for martingale type and cotype in
 
 ## Main results
 
+* `TauCeti.RMFBound.eLpNorm_le_of_finite_range`: an RMF bound tested on finite probability spaces
+  holds with the same constant for finitely-valued martingales on finite measure spaces.
 * `TauCeti.RMFBound.eLpNorm_le_of_martingaleOnCover`: an RMF bound tested on finite probability
   spaces holds with the same constant for martingales on a cover with `Lᵖ` levels.
 * `TauCeti.RMFBound.eLpNorm_iSup_le_of_martingaleOnCover`: the bound for the supremum over all
@@ -69,8 +71,9 @@ variable {𝕜 X : Type*} [NormedField 𝕜] [NormedAddCommGroup X] [NormedSpace
   [NormedSpace 𝕜 X] [CompleteSpace X] {Ω : Type*} {m : MeasurableSpace Ω} {μ : Measure Ω}
   {p : ℝ} {C : ℝ≥0}
 
-/-- An RMF bound holds for every finitely-valued martingale on a finite measure space. -/
-private theorem RMFBound.eLpNorm_le_of_finite_range (h : RMFBound 𝕜 X p C) [IsFiniteMeasure μ]
+/-- An RMF bound holds with the same constant for every martingale on a finite measure space whose
+levels up to the horizon take finitely many values. -/
+theorem RMFBound.eLpNorm_le_of_finite_range (h : RMFBound 𝕜 X p C) [IsFiniteMeasure μ]
     {G : Filtration ℕ m} {g : ℕ → Ω → X} (hg : Martingale g G μ) {n : ℕ}
     (hfin : ∀ j ≤ n, (range (g j)).Finite) :
     eLpNorm (rademacherMaximalFunction 𝕜 g n) (.ofReal p) μ ≤ C * eLpNorm (g n) (.ofReal p) μ := by
@@ -182,7 +185,7 @@ private theorem rademacherMaximalFunction_window_succ_le (f : ℤ → Ω → X) 
     push_cast
     ring
   rw [rademacherMaximalFunction_def, rademacherMaximalFunction_def, ← hx]
-  exact rademacherMaximalNorm_comp_le (Fin.succ_injective _) _
+  exact (Fin.succ_injective _).rademacherMaximalNorm_comp_le _
 
 /-- **The RMF property on two-sided paths.** An RMF bound with exponent `p ≥ 1` and constant `C`
 bounds the `Lᵖ` norm of the supremum of the Rademacher maximal functions over all windows

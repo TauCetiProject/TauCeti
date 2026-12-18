@@ -818,7 +818,7 @@ private theorem exists_pos_forall_family_window (hω : ω.IsNondegenerate)
 omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] in
 /-- The Floer energy densities of solutions for tame structures are nonnegative on `S`, so a bound
 `E` on their energies over `S` is nonnegative and bounds their energy measures of `S`. -/
-private theorem floerEnergyDensity_nonneg_and_nonneg_and_lintegral_le (hω : ω.IsNondegenerate)
+theorem floerEnergyDensity_nonneg_and_nonneg_and_lintegral_le (hω : ω.IsNondegenerate)
     {K : ℕ → ℂ → M → ℂ →L[ℝ] ℝ}
     {J : ℕ → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
     {u : ℕ → ℝ × ℝ → M} {E : ℝ}

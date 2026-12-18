@@ -30,6 +30,8 @@ right side `v / 2` then gives `ψ(t) ≤ v t² / 2`.
 
 * `TauCeti.entropy_exp_mul_eq`: the entropy of `exp (t X)` is `t E[X exp (t X)] - M log M`
   with `M = E exp (t X)`;
+* `TauCeti.entropy_exp_mul_div_mgf_eq`: at interior rates, dividing the entropy by `M` gives
+  `t K′(t) - K(t)` for the cumulant generating function `K`;
 * `TauCeti.cgf_le_of_entropy_le`: Herbst's argument in the form `cgf X μ t ≤ t E X + v t² / 2`;
 * `TauCeti.hasSubgammaMGF_zero_of_entropy_le`: Herbst's argument in the form
   `HasSubgammaMGF (Z - E Z) v 0`.
@@ -63,6 +65,17 @@ theorem entropy_exp_mul_eq (t : ℝ) :
     rw [log_exp]
     ring
   rw [Measure.entropy_def, h, integral_const_mul, mgf]
+
+/-- At an interior point of the exponential-integrability domain, the entropy of `exp (t X)`
+divided by its expectation is `t K′(t) - K(t)`, where `K` is the cumulant generating function
+of `X` (BLM (6.2)). This also holds for the zero measure, when both sides vanish. -/
+theorem entropy_exp_mul_div_mgf_eq {t : ℝ} (ht : t ∈ interior (integrableExpSet X μ)) :
+    μ.entropy (fun ω ↦ exp (t * X ω)) / mgf X μ t =
+      t * deriv (cgf X μ) t - cgf X μ t := by
+  rw [entropy_exp_mul_eq, deriv_cgf ht, cgf]
+  by_cases h : mgf X μ t = 0
+  · simp only [h, div_zero, mul_zero, log_zero, sub_zero]
+  field_simp
 
 /-- **Herbst's argument**, uncentred form. Let `μ` be a probability measure and `X` an
 integrable random variable such that `exp (t X)` is integrable and

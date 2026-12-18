@@ -7,6 +7,7 @@ module
 
 public import TauCeti.LinearAlgebra.CliffordAlgebra.RealForm.Basic
 import TauCeti.GroupTheory.Perm.Inversion
+import TauCeti.Logic.Equiv.Fin.Basic
 import Mathlib.LinearAlgebra.Matrix.Permutation
 
 /-!
@@ -83,10 +84,8 @@ theorem det_realCliffordBlockSwapIsometry (p q : ℕ) :
       realCliffordFormZeroReindex (finAddFlip : Fin (q + p) ≃ Fin (p + q)) :=
     DFunLike.ext _ _ fun x ↦ funext fun (i : Fin (q + p)) ↦ by
       rw [realCliffordBlockSwapIsometry_apply, realCliffordFormZeroReindex_apply]
-  have hflip : (finAddFlip : Fin (q + p) ≃ Fin (p + q)).symm = finAddFlip := by
-    ext i; simp [finAddFlip]
   rw [hswap, det_realCliffordFormZeroReindex_trans_congr,
-    hflip, sign_finAddFlip_trans_finCongr]
+    finAddFlip_symm, sign_finAddFlip_trans_finCongr]
   simp
 
 /-- Swapping the two `k`-blocks of `ℝ^(k + k)` has determinant `(-1) ^ k`. -/
