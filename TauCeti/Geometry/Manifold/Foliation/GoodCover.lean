@@ -159,6 +159,13 @@ private theorem exists_transitionFun (i j : α) :
   have hinv : φ i ((φ i).symm (s v)) = s v := (φ i).right_inv hvt
   simpa only [Function.comp_apply, hinv] using he _ hv
 
+-- Express openness for both double and triple overlaps in the cover's chart coordinates.
+private theorem isOpen_snd_image_source_inter
+    (φ : α → PartialDiffeomorph I 𝓘(ℝ, P × Q) M (P × Q) m) (i : α) {s : Set M} (hs : IsOpen s) :
+    IsOpen ((Prod.snd ∘ φ i) '' ((φ i).source ∩ s)) := by
+  simpa only [(φ i).toOpenPartialHomeomorph_source, (φ i).toFun'_toOpenPartialHomeomorph]
+    using (φ i).toOpenPartialHomeomorph.isOpen_snd_image_source_inter hs
+
 /-- The transverse transition from chart `i` to chart `j` sends each plaque meeting the overlap
 to the unique plaque of `j` that it meets. It has the regularity of the charts. -/
 def transition (h : F.IsGoodFoliationCover φ) (i j : α) :
@@ -176,12 +183,8 @@ def transition (h : F.IsGoodFoliationCover φ) (i j : α) :
       map_target' := ?_
       left_inv' := ?_
       right_inv' := ?_
-      open_source := by
-        simpa only [(φ i).toOpenPartialHomeomorph_source, (φ i).toFun'_toOpenPartialHomeomorph]
-          using (φ i).toOpenPartialHomeomorph.isOpen_snd_image_source_inter (φ j).open_source
-      open_target := by
-        simpa only [(φ j).toOpenPartialHomeomorph_source, (φ j).toFun'_toOpenPartialHomeomorph]
-          using (φ j).toOpenPartialHomeomorph.isOpen_snd_image_source_inter (φ i).open_source
+      open_source := isOpen_snd_image_source_inter φ i (φ j).open_source
+      open_target := isOpen_snd_image_source_inter φ j (φ i).open_source
       contMDiffOn_toFun := hf.2
       contMDiffOn_invFun := hg.2 }
   · rintro _ ⟨x, hx, rfl⟩
@@ -241,9 +244,7 @@ coordinate of each point of a triple overlap. -/
 theorem transition_comp_eventuallyEq {i j l : α} {x : M}
     (hi : x ∈ (φ i).source) (hj : x ∈ (φ j).source) (hl : x ∈ (φ l).source) :
     h.transition j l ∘ h.transition i j =ᶠ[𝓝 (φ i x).2] h.transition i l := by
-  have hopen := (φ i).toOpenPartialHomeomorph.isOpen_snd_image_source_inter
-    ((φ j).open_source.inter (φ l).open_source)
-  rw [(φ i).toOpenPartialHomeomorph_source, (φ i).toFun'_toOpenPartialHomeomorph] at hopen
+  have hopen := isOpen_snd_image_source_inter φ i ((φ j).open_source.inter (φ l).open_source)
   filter_upwards [hopen.mem_nhds (x := (φ i x).2) ⟨x, ⟨hi, hj, hl⟩, rfl⟩]
   rintro _ ⟨y, ⟨hyi, hyj, hyl⟩, rfl⟩
   simp [hyi, hyj, hyl]
