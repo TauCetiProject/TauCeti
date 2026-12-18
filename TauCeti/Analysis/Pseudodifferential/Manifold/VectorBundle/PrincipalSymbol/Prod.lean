@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Pseudodifferential.Manifold.PrincipalSymbol.Prod
-public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.SymbolQuantization
+public import TauCeti.Analysis.Pseudodifferential.Manifold.VectorBundle.Symbol.Quantization
 public import TauCeti.Geometry.Manifold.VectorBundle.ExternalTensor.Basic
 import TauCeti.Analysis.Normed.Module.TensorProduct.FiniteDimension
 import TauCeti.Geometry.Manifold.BumpFunction
