@@ -64,7 +64,7 @@ theorem zeroCharge_zero : (zero C).zeroCharge = ⊤ :=
 /-- **`Z = 0`: every nonzero object is semistable, of slope `+∞`.** -/
 theorem isSemistable_zero {X : C} (hX : ¬ IsZero X) :
     (zero C).IsSemistable X ∧ (zero C).slope X = ⊤ := by
-  have h : (zero C).zeroCharge X := by simp [zeroCharge_zero]
+  have h : (zero C).zeroCharge X := by rw [zeroCharge_zero]; trivial
   exact ⟨WeakStabilityFunction.isSemistable_of_zeroCharge hX h,
     (zero C).slope_eq_top_of_zeroCharge h⟩
 
@@ -132,8 +132,7 @@ theorem finrank_eq_add_of_eq {M N P : FGModuleCat.{u} k[X]}
 /-- **`A⁰` is the torsion modules** for `Z = i·rank`. -/
 theorem zeroCharge_rank_iff {M : FGModuleCat.{u} k[X]} :
     (rank k).zeroCharge M ↔ Module.IsTorsion k[X] M := by
-  simp [WeakStabilityFunction.zeroCharge_def, rank_centralCharge_of, Complex.I_ne_zero,
-    ← Module.finrank_eq_zero_iff_isTorsion]
+  simp [rank_centralCharge_of, Complex.I_ne_zero, ← Module.finrank_eq_zero_iff_isTorsion]
 
 /-- **`Z = dim` is not a weak stability function** on finite-dimensional vector spaces: the charge
 of `k` would be `1`, of argument `0`. -/

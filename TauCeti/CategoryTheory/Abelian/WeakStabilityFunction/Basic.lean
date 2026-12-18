@@ -143,6 +143,7 @@ end WeakStabilityFunction
 every object of nonzero central charge into the semi-closed upper half-plane `ℍ`, expressed by
 positivity of `Complex.arg` as for `CategoryTheory.StabilityFunction`. So every nonzero object is
 sent into `ℍ ∪ {0}` (BLMNPS, Definition 14.2). -/
+@[ext]
 structure WeakStabilityFunction (C : Type u) [Category.{v} C] [Abelian C]
     [EssentiallySmall.{w} C] where
   /-- The additive central charge on the abelian Grothendieck group. -/
@@ -320,6 +321,20 @@ theorem slope_X₂_lt_slope_X₃_of_lt (hS : S.ShortExact) (h : W.slope S.X₁ <
 
 end SeeSaw
 
+/-! ### The short exact sequences of a monomorphism and of an epimorphism -/
+
+omit [EssentiallySmall.{w} C] in
+/-- A monomorphism `i : X ⟶ Y` gives the short exact sequence `X ⟶ Y ⟶ cokernel i`. -/
+private lemma shortExact_cokernel {X Y : C} (i : X ⟶ Y) [Mono i] :
+    (ShortComplex.mk i (cokernel.π i) (cokernel.condition i)).ShortExact :=
+  (ExactStructure.abelian_conflation _).1 (ExactStructure.abelian_conflation_of_mono i)
+
+omit [EssentiallySmall.{w} C] in
+/-- An epimorphism `p : X ⟶ Y` gives the short exact sequence `kernel p ⟶ X ⟶ Y`. -/
+private lemma shortExact_kernel {X Y : C} (p : X ⟶ Y) [Epi p] :
+    (ShortComplex.mk (kernel.ι p) p (kernel.condition p)).ShortExact :=
+  (ExactStructure.abelian_conflation _).1 (ExactStructure.abelian_conflation_of_epi p)
+
 /-! ### The zero-charge subcategory -/
 
 /-- The zero-charge subcategory `A⁰` (BLMNPS, Definition 14.3): the objects of central charge
@@ -328,6 +343,7 @@ def zeroCharge : ObjectProperty C :=
   fun X ↦ W.centralCharge (AbelianK0.of X) = 0
 
 /-- An object lies in `A⁰` exactly when its central charge is zero. -/
+@[simp]
 lemma zeroCharge_def {X : C} : W.zeroCharge X ↔ W.centralCharge (AbelianK0.of X) = 0 :=
   Iff.rfl
 
@@ -336,12 +352,10 @@ quotients and extensions. -/
 instance instIsSerreClassZeroCharge : W.zeroCharge.IsSerreClass where
   exists_zero := ⟨_, isZero_zero C, by
     rw [zeroCharge_def, AbelianK0.of_eq_zero_of_isZero (isZero_zero C), map_zero]⟩
-  prop_of_mono i _ hY := W.zeroCharge_def.2 (W.centralCharge_eq_zero_of_shortExact
-    (S := ShortComplex.mk i (cokernel.π i) (cokernel.condition i))
-    { exact := ShortComplex.exact_cokernel i } (W.zeroCharge_def.1 hY)).1
-  prop_of_epi p _ hX := W.zeroCharge_def.2 (W.centralCharge_eq_zero_of_shortExact
-    (S := ShortComplex.mk (kernel.ι p) p (kernel.condition p))
-    { exact := ShortComplex.exact_kernel p } (W.zeroCharge_def.1 hX)).2
+  prop_of_mono i _ hY := W.zeroCharge_def.2
+    (W.centralCharge_eq_zero_of_shortExact (shortExact_cokernel i) (W.zeroCharge_def.1 hY)).1
+  prop_of_epi p _ hX := W.zeroCharge_def.2
+    (W.centralCharge_eq_zero_of_shortExact (shortExact_kernel p) (W.zeroCharge_def.1 hX)).2
   prop_X₂_of_shortExact {S} hS h₁ h₃ := by
     rw [zeroCharge_def, AbelianK0.map_of_shortExact W.centralCharge hS, W.zeroCharge_def.1 h₁,
       W.zeroCharge_def.1 h₃, add_zero]
@@ -396,8 +410,7 @@ theorem isSemistable_iff {X : C} :
     W.IsSemistable X ↔
       ¬ IsZero X ∧ ∀ ⦃Y : C⦄ (i : Y ⟶ X) [Mono i], ¬ IsZero Y → W.slope Y ≤ W.slope X := by
   refine ⟨fun h ↦ ⟨h.not_isZero, fun Y i _ hY ↦ ?_⟩, fun ⟨hX, h⟩ ↦ ⟨hX, fun Y i _ hY _ ↦ ?_⟩⟩ <;>
-    have hS : (ShortComplex.mk i (cokernel.π i) (cokernel.condition i)).ShortExact :=
-      { exact := ShortComplex.exact_cokernel i }
+    have hS := shortExact_cokernel i
   · by_cases hQ : IsZero (cokernel i)
     · exact (slope_X₂_eq_slope_X₁_of_centralCharge_X₃_eq_zero hS
         (W.zeroCharge_def.1 (W.zeroCharge.prop_of_isZero hQ))).ge
@@ -412,8 +425,7 @@ theorem IsSemistable.slope_le_of_mono {X Y : C} (h : W.IsSemistable X) (i : Y �
 /-- A quotient of a semistable object has slope at least that of the object. -/
 theorem IsSemistable.slope_le_of_epi {X Y : C} (h : W.IsSemistable X) (p : X ⟶ Y) [Epi p] :
     W.slope X ≤ W.slope Y := by
-  have hS : (ShortComplex.mk (kernel.ι p) p (kernel.condition p)).ShortExact :=
-    { exact := ShortComplex.exact_kernel p }
+  have hS := shortExact_kernel p
   by_cases hK : IsZero (kernel p)
   · exact (slope_X₂_eq_slope_X₃_of_centralCharge_X₁_eq_zero hS
       (W.zeroCharge_def.1 (W.zeroCharge.prop_of_isZero hK))).le
@@ -426,6 +438,15 @@ theorem isSemistable_iff_of_iso {X Y : C} (e : X ≅ Y) : W.IsSemistable X ↔ W
     refine isSemistable_iff.2 ⟨fun hB ↦ hA.not_isZero (hB.of_iso e), fun Y i _ hY ↦ ?_⟩
     rw [← W.slope_eq_of_iso e]
     exact hA.slope_le_of_mono (i ≫ e.inv) hY
+  exact ⟨transport e, transport e.symm⟩
+
+/-- The predicate `IsStable` is invariant under isomorphism of objects. -/
+theorem isStable_iff_of_iso {X Y : C} (e : X ≅ Y) : W.IsStable X ↔ W.IsStable Y := by
+  have transport {A B : C} (e : A ≅ B) (hA : W.IsStable A) : W.IsStable B := by
+    refine ⟨fun hB ↦ hA.not_isZero (hB.of_iso e), fun Y i _ hY hQ ↦ ?_⟩
+    have c := cokernelCompIsIso e.inv i
+    rw [← W.slope_eq_of_iso c]
+    exact hA.slope_lt_slope_cokernel (i ≫ e.inv) hY fun h ↦ hQ (h.of_iso c.symm)
   exact ⟨transport e, transport e.symm⟩
 
 /-- A nonzero morphism between semistable objects does not decrease the slope. -/
@@ -449,10 +470,8 @@ theorem IsSemistable.hom_eq_zero_of_slope_lt {X Y : C} (hX : W.IsSemistable X)
 theorem isSemistable_of_im_eq_zero {X : C} (hX : ¬ IsZero X)
     (h : (W.centralCharge (AbelianK0.of X)).im = 0) : W.IsSemistable X := by
   refine ⟨hX, fun Y i _ _ _ ↦ ?_⟩
-  have hS : (ShortComplex.mk i (cokernel.π i) (cokernel.condition i)).ShortExact :=
-    { exact := ShortComplex.exact_cokernel i }
-  have hsum := congrArg Complex.im (AbelianK0.map_of_shortExact W.centralCharge hS)
-  rw [Complex.add_im] at hsum
+  have hsum := congrArg Complex.im (congrArg W.centralCharge (AbelianK0.of_eq_add_of_cokernel i))
+  rw [map_add, Complex.add_im] at hsum
   have hQ : W.slope (cokernel i) = ⊤ := W.slope_eq_top_iff.2 <| le_antisymm
     (by linarith [W.im_centralCharge_nonneg Y]) (W.im_centralCharge_nonneg _)
   rw [hQ]
