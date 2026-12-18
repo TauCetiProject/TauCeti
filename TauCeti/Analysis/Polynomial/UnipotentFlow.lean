@@ -18,12 +18,10 @@ import TauCeti.LinearAlgebra.Charpoly.Nilpotent
 /-!
 # Polynomial coordinates of unipotent flows
 
-The binomial expansion gives a polynomial on each arithmetic progression.
-Each rational number belongs to a progression that also contains every
-natural number. The values on the natural numbers determine the polynomial.
-Continuity then gives the formula at every real time. For a real matrix flow, the
-Cayley–Hamilton theorem bounds the degree of every coordinate by the matrix size
-minus one. This gives the polynomial trajectories used in unipotent dynamics.
+The Newton polynomial gives the coordinates of a continuous unipotent flow.
+Each entry of an `n` by `n` real matrix flow has degree at most `n - 1`.
+If the flow meets an algebraic set at infinitely many times, the entire flow
+lies in that set. See `TauCeti.IsAlgebraicSet.mem_of_unipotent_flow`.
 
 See G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent groups
 over local fields on homogeneous spaces*, Invent. Math. 116 (1994), §3.

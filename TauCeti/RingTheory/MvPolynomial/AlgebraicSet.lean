@@ -10,10 +10,16 @@ public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.RingTheory.Noetherian.Basic
 
 /-!
-# Minimal algebraic sets in a coordinate system
+# Algebraic sets in a coordinate system
 
 An algebraic set is the common zero set of polynomials in the given
-coordinates. The coordinate map need not be injective. If the polynomial
+coordinates. The coordinate map need not be injective. The ideal
+`coordVanishingIdeal` consists of the polynomials that vanish on the set.
+Algebraic sets are closed under intersections and polynomial preimages.
+Over a domain, a polynomial path that meets an algebraic set at infinitely
+many times lies in that set.
+
+If the polynomial
 semiring is Noetherian, the ascending chain condition for ideals gives
 minimal algebraic sets with a specified property. This includes finitely
 many coordinates over a Noetherian commutative ring.
