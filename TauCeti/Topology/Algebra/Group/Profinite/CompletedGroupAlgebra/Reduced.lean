@@ -49,12 +49,11 @@ variable (R : Type*) [CommRing R] {Γ : Type*} [Group Γ] [TopologicalSpace Γ]
 `R[Γ ⧸ U]` of an open normal quotient is reduced, then so is `R[[Γ]]`. -/
 theorem isReduced_of_isReduced_monoidAlgebra
     (h : ∀ U : OpenNormalSubgroup Γ, IsReduced (MonoidAlgebra R (Γ ⧸ U.toSubgroup))) :
-    IsReduced (completedGroupAlgebra R Γ) where
-  eq_zero x := by
-    rintro ⟨n, hn⟩
-    refine ext fun U ↦ ?_
-    rw [map_zero]
-    exact IsNilpotent.eq_zero ⟨n, by rw [← map_pow, hn, map_zero]⟩
+    IsReduced (completedGroupAlgebra R Γ) := by
+  -- `R[[Γ]]` embeds in the product of its levels, which is reduced.
+  have := h
+  exact isReduced_of_injective (AlgHom.pi fun U ↦ proj R Γ U)
+    fun _ _ hxy ↦ ext fun U ↦ congrFun hxy U
 
 open scoped IsMulCommutative in
 /-- **The completed group algebra of a commutative group over a domain of characteristic zero is
@@ -62,12 +61,7 @@ reduced.** -/
 instance instIsReduced [IsDomain R] [CharZero R] [IsMulCommutative Γ] :
     IsReduced (completedGroupAlgebra R Γ) :=
   isReduced_of_isReduced_monoidAlgebra R fun U ↦ by
-    let _ : CommGroup (Γ ⧸ U.toSubgroup) :=
-      { (inferInstance : Group (Γ ⧸ U.toSubgroup)) with
-        mul_comm := fun x y ↦ by
-          induction x using QuotientGroup.induction_on with | H x =>
-          induction y using QuotientGroup.induction_on with | H y =>
-          rw [← QuotientGroup.mk_mul, ← QuotientGroup.mk_mul, mul_comm x y] }
+    have := (QuotientGroup.mk'_surjective U.toSubgroup).isMulCommutative
     exact (MonoidAlgebra.isReduced_iff_forall_pow_eq_one_imp_eq_one R _ 1).mpr fun g hg ↦ by
       rwa [pow_one] at hg
 

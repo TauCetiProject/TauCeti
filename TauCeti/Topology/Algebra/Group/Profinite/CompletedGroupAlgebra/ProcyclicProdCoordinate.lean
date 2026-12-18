@@ -26,7 +26,7 @@ calculations in the rank-two Iwasawa algebra. The uniqueness principle
 `completedGroupAlgebra.algHom_ext_of_continuous_prod` tests continuous maps on topological
 generating sets, here the two factor generators.
 
-Both statements extend from `ℤ_p` to any commutative `ℤ_p`-algebra `O` that is finite and free
+The coordinate has a counterpart over any commutative `ℤ_p`-algebra `O` that is finite and free
 as a `ℤ_p`-module, such as the ring of integers of a finite extension of `ℚ_p`.
 `powerSeriesCoordinateProdBaseChange` identifies `O⟦X₀,X₁⟧` with `O[[G × H]]`: it is the
 coordinate over `ℤ_p` tensored with `O`, read through the identifications
@@ -247,6 +247,7 @@ noncomputable def powerSeriesCoordinateProdBaseChange :
 /-- On series with coefficients from `ℤ_p`, the coordinate over `O` is the coordinate over `ℤ_p`
 followed by extension of the coefficients. Since these series span `O⟦X₀,X₁⟧` over `O`, this
 determines the `O`-algebra map. -/
+@[simp]
 theorem powerSeriesCoordinateProdBaseChange_map (φ : MvPowerSeries (Fin 2) ℤ_[p]) :
     powerSeriesCoordinateProdBaseChange O hG hH ha hb (MvPowerSeries.map (algebraMap ℤ_[p] O) φ) =
       mapRingHom (G × H) (algebraMap ℤ_[p] O) (powerSeriesCoordinateProd hG hH ha hb φ) := by
