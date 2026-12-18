@@ -148,6 +148,11 @@ def delta : L := ∑ i : ZMod n, C i
 
 theorem delta_def : C.delta = ∑ i : ZMod n, C i := (rfl)
 
+/-- The distinguished null class is primitive. -/
+theorem isPrimitive_delta : IsPrimitive C.delta := by
+  rw [delta_def]
+  exact C.isPrimitive_sum
+
 /-- Every cycle component pairs to zero with `δ`. -/
 @[simp]
 theorem integralForm_apply_delta (j : ZMod n) : L.integralForm (C j) C.delta = 0 := by
@@ -238,7 +243,7 @@ noncomputable def orth : Submodule ℤ L :=
 theorem orth_def : C.orth = L.integralForm.orthogonal C.span := (rfl)
 
 /-- The orthogonal complement `δ^⊥` of `δ` in `L`. -/
-noncomputable def deltaOrth : Submodule ℤ L :=
+noncomputable abbrev deltaOrth : Submodule ℤ L :=
   L.integralForm.orthogonal (ℤ ∙ C.delta)
 
 /-- `deltaOrth` is the orthogonal complement of `ℤ ∙ C.delta` under `L.integralForm`. -/

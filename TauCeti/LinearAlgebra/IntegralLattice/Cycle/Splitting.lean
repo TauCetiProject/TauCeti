@@ -63,7 +63,7 @@ attribute [simp] Splitting.integralForm_delta_e
 /-- Every null cycle in a unimodular lattice admits a splitting vector `e ∈ L` with
 `δ · e = 1`. -/
 theorem exists_splitting (hL : L.IsUnimodular) : Nonempty C.Splitting := by
-  obtain ⟨e, he⟩ := hL.exists_integralForm_eq_one C.isPrimitive_sum
+  obtain ⟨e, he⟩ := hL.exists_integralForm_eq_one C.isPrimitive_delta
   exact ⟨⟨e, he⟩⟩
 
 namespace Splitting
@@ -311,7 +311,7 @@ theorem coe_torsionQuotEquiv_symm_apply (y : Submodule.torsion ℤ (S.perp ⧸ S
 /-- The saturation index `s = |(L / M)_tors|` equals `|(Eₑ / M₀)_tors|`. -/
 theorem saturationIndex_eq :
     C.saturationIndex = Nat.card (Submodule.torsion ℤ (S.perp ⧸ S.spanPerp)) :=
-  Nat.card_congr S.torsionQuotEquiv.toEquiv
+  C.saturationIndex_def.trans (Nat.card_congr S.torsionQuotEquiv.toEquiv)
 
 /-- The saturation index `s = |(L / M)_tors|` equals the relative index of `M₀ = M ∩ Eₑ` in its
 saturation inside `Eₑ`. -/
@@ -328,7 +328,7 @@ noncomputable def spanPerpIsometry :
     Isometry C.spanQuot (L.restrict (S.spanPerp.map S.perp.subtype)) :=
   restrictRadicalQuotientIsometry (Submodule.map_le_iff_le_comap.mpr le_rfl)
     (L.isCompl_comap_ker_restrictRadicalQuotientMap C.delta_mem_span
-      (C.toSpanQuot_eq_zero_iff) (S.spanPerp.map S.perp.subtype) (L.integralForm S.e)
+      (by simpa only [toSpanQuot_def] using C.toSpanQuot_eq_zero_iff) (S.spanPerp.map S.perp.subtype) (L.integralForm S.e)
       S.integralForm_e_delta (fun _ ⟨y, _, hyx⟩ ↦ hyx ▸ (S.mem_perp_iff.mp y.property).2)
       (fun u ↦ ⟨S.projPerp u, S.projPerp_mem_spanPerp u.property,
         S.projPerp_of_mem_deltaOrth ⟨u, C.span_le_deltaOrth u.property⟩⟩))
@@ -362,7 +362,7 @@ end Splitting
 
 /-- **The radical quotient `ambientQuot` of `δ^⊥` is unimodular when `L` is unimodular.** -/
 theorem ambientQuot_isUnimodular (hL : L.IsUnimodular) : C.ambientQuot.IsUnimodular :=
-  L.isUnimodular_radicalQuotient_restrict_orthogonal hL C.integralForm_delta_delta C.isPrimitive_sum
+  L.isUnimodular_radicalQuotient_restrict_orthogonal hL C.integralForm_delta_delta C.isPrimitive_delta
 
 /-- **The radical quotient `ambientQuot` of `δ^⊥` is even whenever `L` has even norm on `δ^⊥`.** -/
 theorem ambientQuot_isEven (heven : ∀ x : C.deltaOrth, Even (L.integralNorm x)) :
@@ -375,7 +375,7 @@ identifies with `δ^⊥ / ℤδ`). -/
 theorem toAmbientQuot_eq_zero_iff [L.IsNondegenerate] (x : C.deltaOrth) :
     C.toAmbientQuot x = 0 ↔ (x : L) ∈ ℤ ∙ C.delta := by
   rw [toAmbientQuot_def]
-  exact L.restrictRadicalQuotientMap_orthogonal_eq_zero_iff C.isPrimitive_sum x
+  exact L.restrictRadicalQuotientMap_orthogonal_eq_zero_iff C.isPrimitive_delta x
 
 private theorem card_torsion_inf_ker_eq (φ : L →ₗ[ℤ] ℤ) (hφ : φ C.delta = 1) :
     Nat.card (Submodule.torsion ℤ (L ⧸ (C.span ⊓ LinearMap.ker φ))) = C.saturationIndex := by
@@ -395,13 +395,13 @@ private theorem card_torsion_inf_ker_eq (φ : L →ₗ[ℤ] ℤ) (hφ : φ C.del
 private theorem discriminant_restrict_inf_ker_eq (φ : L →ₗ[ℤ] ℤ) (hφ : φ C.delta = 1) :
     (L.restrict (C.span ⊓ LinearMap.ker φ)).discriminant = n := by
   have hP := L.isCompl_comap_ker_restrictRadicalQuotientMap C.delta_mem_span
-      (C.toSpanQuot_eq_zero_iff) (C.span ⊓ LinearMap.ker φ) φ hφ inf_le_right
+      (by simpa only [toSpanQuot_def] using C.toSpanQuot_eq_zero_iff) (C.span ⊓ LinearMap.ker φ) φ hφ inf_le_right
     fun u ↦ ⟨sub_mem u.property (smul_mem _ _ C.delta_mem_span), by simp [hφ]⟩
   rw [← (restrictRadicalQuotientIsometry inf_le_left hP).discriminant_eq, C.discriminant_spanQuot]
 
 /-- For any primitive null cycle, the square of the saturation index divides the cycle length. -/
 theorem saturationIndex_sq_dvd : C.saturationIndex ^ 2 ∣ n := by
-  obtain ⟨φ, hφ⟩ := isPrimitive_def.mp C.isPrimitive_sum
+  obtain ⟨φ, hφ⟩ := isPrimitive_def.mp C.isPrimitive_delta
   have hcard := C.card_torsion_inf_ker_eq φ hφ
   have hdisc := C.discriminant_restrict_inf_ker_eq φ hφ
   have hdvd := card_torsion_sq_dvd_discriminant_restrict L (C.span ⊓ LinearMap.ker φ)
@@ -424,12 +424,15 @@ theorem cycle_classes_independent_and_saturation_index_sq_dvd
     let s := Nat.card (Submodule.torsion ℤ (L ⧸ M))
     LinearIndependent ℤ D ∧ s ^ 2 ∣ n :=
   let C := NullCycle.ofFormEq L n D hD hprim
-  ⟨C.linearIndependent, C.saturationIndex_sq_dvd⟩
+  have hC : (C : ZMod n → L) = D := funext (NullCycle.ofFormEq_apply _ _ _)
+  ⟨hC ▸ C.linearIndependent, by
+    simpa only [NullCycle.saturationIndex_def, NullCycle.span_def, hC] using
+      C.saturationIndex_sq_dvd⟩
 
 /-- Nontrivial `1`-cycle witness in the hyperbolic plane `U`. -/
 noncomputable def hyperbolicPlaneNullCycleOne : NullCycle hyperbolicPlane 1 where
   toFun _ := hyperbolicPlaneBasis 0
-  integralForm_apply i j := by
+  integralForm_toFun i j := by
     have h0 := congrFun (congrFun gramMatrix_hyperbolicPlaneBasis 0) 0
     simp only [gramMatrix_apply, Matrix.of_apply, Matrix.cons_val_zero] at h0
     obtain rfl : i = 0 := Subsingleton.elim i 0
