@@ -371,7 +371,9 @@ theorem of_tprod_const_pow (v : M) (k : ℕ) :
   induction k with
   | zero =>
     rw [pow_zero, Nat.factorial_zero, one_smul, DirectSum.one_def]
-    exact congrArg _ (Subtype.ext (congrArg (tprod R) (funext fun i ↦ i.elim0)))
+    refine congrArg _ (Subtype.ext ?_)
+    rw [symmetricTensors.coe_gOne]
+    exact congrArg (tprod R) (funext fun i ↦ i.elim0)
   | succ k ih =>
     rw [pow_succ, ih, DirectSum.of_mul_of]
     refine congrArg _ (Subtype.ext ?_)
