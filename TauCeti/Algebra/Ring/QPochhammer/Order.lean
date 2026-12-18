@@ -77,9 +77,8 @@ theorem one_sub_pow_le_qPochhammer (hx₀ : 0 ≤ x) (hx₁ : x ≤ 1) (hq₀ : 
       exact prod_le_prod₀ (fun _ _ ↦ sub_nonneg.2 hx₁)
         fun i _ ↦ sub_le_sub_left (mul_le_of_le_one_right hx₀ (pow_le_one₀ hq₀ hq₁)) 1
 
-/-- **Weierstrass product inequality** for q-Pochhammer products: for `x ≤ 1` and
-`0 ≤ q ≤ 1`, `1 - (x; q)_n ≤ ∑_{i < n} x q ^ i`. No lower bound on `x` is needed: for `x ≤ 0`
-every factor `1 - x q ^ i` is at least `1`. -/
+/-- **Weierstrass product inequality** for q-Pochhammer products: for every `x ≤ 1` and
+`0 ≤ q ≤ 1`, `1 - (x; q)_n ≤ ∑_{i < n} x q ^ i`. -/
 theorem one_sub_qPochhammer_le_sum (hx₁ : x ≤ 1) (hq₀ : 0 ≤ q) (hq₁ : q ≤ 1) (n : ℕ) :
     1 - qPochhammer x q n ≤ ∑ i ∈ range n, x * q ^ i := by
   rcases le_total 0 x with hx₀ | hx₀
