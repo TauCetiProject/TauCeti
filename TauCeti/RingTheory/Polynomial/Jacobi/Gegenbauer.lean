@@ -381,15 +381,20 @@ theorem ascPochhammer_smeval_smul_gegenbauer (lam : R) (n : ℕ) :
           linear_combination -hh
         have htwo : 2 * (lam + 1) = 2 * lam + 1 + 1 := by ring
         have hhalf : (2 * lam + 1) * h = lam + h := by linear_combination lam * hh
-        rw [harg, mul_left_comm _ h, ← ascPochhammer_succ_eval, ascPochhammer_succ_eval_left,
-          ascPochhammer_succ_eval_left, htwo, ← hhalf]
-        ac_rfl
+        have hpoch := (ascPochhammer_eval_succ (n + 1) (2 * lam)).symm
+        rw [ascPochhammer_succ_eval_left n (2 * lam + 1)] at hpoch
+        rw [harg, htwo]
+        linear_combination h * hpoch +
+          (2 * lam) * (ascPochhammer R n).eval (2 * lam + 1 + 1) * hhalf
+      have hrec := ih (lam + 1)
+      rw [← add_right_comm lam h 1, ← sub_add_eq_add_sub] at hrec
       simp only [derivative_smul, derivative_gegenbauer, derivative_jacobi, ← smul_eq_C_mul,
         Algebra.smul_def (1 / 2 : ℚ), Polynomial.algebraMap_apply]
-      rw [ascPochhammer_succ_eval_left, add_right_comm lam h 1, sub_add_eq_add_sub,
-        mul_smul, smul_comm _ (2 * lam), ih]
+      rw [ascPochhammer_succ_eval_left n (lam + h), mul_smul]
+      rw [smul_comm _ (2 * lam), hrec]
       simp only [smul_smul]
-      rw [← mul_assoc, ← hscale]
+      congr 1
+      linear_combination -hscale
     · rw [eval_smul, eval_smul, eval_one_gegenbauer, eval_one_jacobi, hshift]
       simp only [eval_eq_smeval, smul_eq_mul, Algebra.smul_def]
       ring
