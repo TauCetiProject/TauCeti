@@ -145,42 +145,6 @@ theorem map_eval_betaGasMeasure (i : Fin (n + 1)) :
     simp only [Pi.zero_apply]
     rw [Set.indicator_of_notMem (by simpa using ht), mul_zero]
 
-/-- **The law of one particle of the beta gas, in terms of the smaller gas** (Anderson, Guionnet
-and Zeitouni, proof of Theorem 2.6.6). Each particle of the `(n + 1)`-particle gas has the
-density `(Z' / Z) exp (-(β (n + 1) / 2) V t) E'[∏ⱼ |t - yⱼ|^β]`, where `Z` is the partition function
-of the `(n + 1)`-particle gas, `Z'` that of the `n`-particle gas with potential `((n + 1) / n) V`,
-and `E'` the expectation under that `n`-particle gas. The smaller gas is assumed to be
-normalizable. -/
-theorem map_eval_betaGasMeasure_eq_withDensity_lintegral_betaGasMeasure
-    (hZ : 0 < betaGasPartitionFunction n β (fun s ↦ (n + 1) / n * V s)) (i : Fin (n + 1)) :
-    (betaGasMeasure (n + 1) β V).map (fun x ↦ x i) = volume.withDensity fun t ↦
-      ENNReal.ofReal (betaGasPartitionFunction n β (fun s ↦ (n + 1) / n * V s) /
-          betaGasPartitionFunction (n + 1) β V * exp (-(β * (n + 1) / 2) * V t)) *
-        ∫⁻ y, ENNReal.ofReal (∏ j, |t - y j| ^ β)
-          ∂betaGasMeasure n β (fun s ↦ (n + 1) / n * V s) := by
-  rw [map_eval_betaGasMeasure i]
-  congr 1
-  funext t
-  have hw := ((betaGasPartitionFunction_pos_iff n β _).1 hZ).aemeasurable.ennreal_ofReal
-  have hint : Measurable fun y : Fin n → ℝ ↦ ENNReal.ofReal (∏ j, |t - y j| ^ β) :=
-    (Finset.measurable_prod _ fun _ _ ↦ by fun_prop).ennreal_ofReal
-  set Z' := betaGasPartitionFunction n β (fun s ↦ (n + 1) / n * V s)
-  set Z := betaGasPartitionFunction (n + 1) β V
-  set E := exp (-(β * (n + 1) / 2) * V t)
-  have hI : ∫⁻ y, ENNReal.ofReal (∏ j, |t - y j| ^ β)
-      ∂betaGasMeasure n β (fun s ↦ (n + 1) / n * V s) = (ENNReal.ofReal Z')⁻¹ *
-        ∫⁻ y, ENNReal.ofReal ((∏ j, |t - y j| ^ β) *
-          betaGasWeight n β (fun s ↦ (n + 1) / n * V s) y) := by
-    rw [betaGasMeasure_eq_inv_smul_withDensity n β _ hZ, lintegral_smul_measure,
-      lintegral_withDensity_eq_lintegral_mul₀ hw hint.aemeasurable, smul_eq_mul]
-    congr 1
-    refine lintegral_congr fun y ↦ ?_
-    rw [Pi.mul_apply, ← ENNReal.ofReal_mul (betaGasWeight_nonneg _ _ _ _), mul_comm]
-  have hc : Z' / Z * E = Z' * (Z⁻¹ * E) := by ring
-  rw [hI, hc, ENNReal.ofReal_mul hZ.le, mul_comm (ENNReal.ofReal Z'), mul_assoc,
-    ← mul_assoc (ENNReal.ofReal Z'), ENNReal.mul_inv_cancel (ENNReal.ofReal_pos.2 hZ).ne'
-      ENNReal.ofReal_ne_top, one_mul]
-
 /-- **The joint law of one particle and the others** (Anderson, Guionnet and Zeitouni, proof of
 Theorem 2.6.6). The first particle of the `(n + 1)`-particle gas lies in `A` while the others form a
 configuration in `B` with probability
@@ -238,6 +202,27 @@ theorem betaGasMeasure_setOf_zero_mem_tail_mem
     refine lintegral_eq_zero_of_ae_eq_zero (ae_of_all _ fun y ↦ ?_)
     simp only [Pi.zero_apply]
     rw [Set.indicator_of_notMem (by simp [ht]), mul_zero]
+
+/-- **The law of one particle of the beta gas, in terms of the smaller gas** (Anderson, Guionnet
+and Zeitouni, proof of Theorem 2.6.6). Each particle of the `(n + 1)`-particle gas has the
+density `(Z' / Z) exp (-(β (n + 1) / 2) V t) E'[∏ⱼ |t - yⱼ|^β]`, where `Z` is the partition function
+of the `(n + 1)`-particle gas, `Z'` that of the `n`-particle gas with potential `((n + 1) / n) V`,
+and `E'` the expectation under that `n`-particle gas. The smaller gas is assumed to be
+normalizable. -/
+theorem map_eval_betaGasMeasure_eq_withDensity_lintegral_betaGasMeasure
+    (hZ : 0 < betaGasPartitionFunction n β (fun s ↦ (n + 1) / n * V s)) (i : Fin (n + 1)) :
+    (betaGasMeasure (n + 1) β V).map (fun x ↦ x i) = volume.withDensity fun t ↦
+      ENNReal.ofReal (betaGasPartitionFunction n β (fun s ↦ (n + 1) / n * V s) /
+          betaGasPartitionFunction (n + 1) β V * exp (-(β * (n + 1) / 2) * V t)) *
+        ∫⁻ y, ENNReal.ofReal (∏ j, |t - y j| ^ β)
+          ∂betaGasMeasure n β (fun s ↦ (n + 1) / n * V s) := by
+  rw [map_eval_betaGasMeasure_eq (n + 1) β V i 0]
+  ext s hs
+  -- This is the joint law with no constraint on the other particles.
+  have h := betaGasMeasure_setOf_zero_mem_tail_mem hZ hs MeasurableSet.univ
+  simp only [Set.mem_univ, and_true, Measure.restrict_univ] at h
+  rw [Measure.map_apply (measurable_pi_apply 0) hs, withDensity_apply _ hs]
+  exact h
 
 /-- **The one-particle bound for the beta gas** (Anderson, Guionnet and Zeitouni, proof of
 Theorem 2.6.6). Some particle of the `(n + 1)`-particle gas lies in `A` with probability at most
