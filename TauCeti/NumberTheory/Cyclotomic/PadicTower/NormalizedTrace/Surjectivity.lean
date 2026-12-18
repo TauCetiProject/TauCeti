@@ -75,7 +75,9 @@ private noncomputable def traceKernelSub (n : ℕ) {σ : Ω ≃ₐ[ℚ_[p]] Ω}
         p n (hσ.apply_compatibleCyclotomicRoot_eq_self p) x
       simpa [hX] using And.intro hy hzero)
   refine D.mkContinuous 2 fun x ↦ ?_
-  have hD : ((D x : X) : Ω) = σ (x : Ω) - x := rfl
+  have hD : ((D x : X) : Ω) = σ (x : Ω) - x := by
+    simp only [D, LinearMap.codRestrict_apply, LinearMap.comp_apply, Submodule.subtype_apply,
+      LinearMap.sub_apply, LinearMap.id_apply, AlgEquiv.toLinearMap_apply]
   rw [← Submodule.norm_coe (D x), ← Submodule.norm_coe x, hD, two_mul]
   exact (norm_sub_le _ _).trans (by rw [AlgEquiv.norm_apply])
 
@@ -83,7 +85,10 @@ private theorem traceKernelSub_apply (n : ℕ) {σ : Ω ≃ₐ[ℚ_[p]] Ω}
     (hσ : IsSuccessiveGenerator p n σ) {X Y : Submodule ℚ_[p] Ω}
     (hX : ∀ {x : Ω}, x ∈ X ↔ x ∈ Y ∧ normalizedTrace (K n) Ω x = 0)
     (hstable : ∀ x ∈ Y, σ x ∈ Y) (x : X) :
-    (traceKernelSub p n hσ hX hstable x : Ω) = σ (x : Ω) - x := rfl
+    (traceKernelSub p n hσ hX hstable x : Ω) = σ (x : Ω) - x := by
+  simp only [traceKernelSub, LinearMap.mkContinuous_apply, LinearMap.codRestrict_apply,
+    LinearMap.comp_apply, Submodule.subtype_apply, LinearMap.sub_apply, LinearMap.id_apply,
+    AlgEquiv.toLinearMap_apply]
 
 private theorem norm_le_mul_norm_traceKernelSub (n : ℕ) {σ : Ω ≃ₐ[ℚ_[p]] Ω}
     (hσ : IsSuccessiveGenerator p n σ) {X Y : Submodule ℚ_[p] Ω}
@@ -232,9 +237,11 @@ private theorem normalizedTraceCompletionToLevelKerSub_apply_toCompletion (n : �
       J y = normalizedTraceToLevelKerToCompletion p n y :=
     LinearIsometry.fromCompletion_apply_coe (normalizedTraceToLevelKerToCompletion p n) y
   rw [← hj x]
-  simpa only [normalizedTraceCompletionToLevelKerSub, J, j, ContinuousLinearEquiv.trans_apply,
-    ContinuousLinearEquiv.symm_apply_apply, ContinuousLinearEquiv.completion_apply_coe] using
-    hj (normalizedTraceToLevelKerSub p n hσ x)
+  -- Transport through the completion equivalence, cancel its inverse, then evaluate
+  -- the completed difference on the algebraic element.
+  change (J.symm.trans (normalizedTraceToLevelKerSub p n hσ).completion).trans J (J x) = _
+  rw [ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.trans_apply,
+    ContinuousLinearEquiv.symm_apply_apply, ContinuousLinearEquiv.completion_apply_coe, hj]
 
 /-- On the completed normalized-trace kernel the automorphism is the actual completed
 cyclotomic automorphism minus the identity. -/
