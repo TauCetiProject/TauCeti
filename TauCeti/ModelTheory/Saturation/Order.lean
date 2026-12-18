@@ -18,8 +18,8 @@ not realized.
 
 * `(ℕ, ≤)` is not `ℵ₀`-saturated: the type over `∅` saying that `x` has at least `n` strict
   predecessors, for every `n`, is finitely satisfiable and not realized.
-* A linear order without a greatest element is not `κ`-saturated when it has a cofinal subset
-  `S` with fewer than `κ` elements: the type `{s < x : s ∈ S}` over `S` is finitely
+* A nonempty linear order without a greatest element is not `κ`-saturated when it has a cofinal
+  subset `S` with fewer than `κ` elements: the type `{s < x : s ∈ S}` over `S` is finitely
   satisfiable and not realized. With `κ = ℵ₁` this applies to `ℚ` and `ℝ` with `S = ℕ`.
 -/
 
@@ -77,8 +77,8 @@ theorem not_isSaturated_aleph0_nat :
       exact Finset.le_sup hφ
   exact (y 0).not_succ_le_self ((hF (y 0 + 1) y).1 (hy _ ⟨y 0 + 1, rfl⟩))
 
-/-- A linear order with no greatest element is not `κ`-saturated when it has a cofinal subset
-with fewer than `κ` elements. -/
+/-- A nonempty linear order with no greatest element is not `κ`-saturated when it has a cofinal
+subset with fewer than `κ` elements. -/
 theorem not_isSaturated_of_isCofinal_of_mk_lt {M : Type w} [LinearOrder M] [NoMaxOrder M]
     [Nonempty M] {κ : Cardinal.{w}} {S : Set M} (hcof : IsCofinal S) (hS : #S < κ) :
     letI := orderStructure M
@@ -114,7 +114,7 @@ theorem not_isSaturated_of_isCofinal_of_mk_lt {M : Type w} [LinearOrder M] [NoMa
   obtain ⟨s, hs, hys⟩ := hcof (y 0)
   exact hys.not_gt ((hF ⟨s, hs⟩ y).1 (hy _ ⟨_, rfl⟩))
 
-/-- A linear order with no greatest element and a countable cofinal subset is not
+/-- A nonempty linear order with no greatest element and a countable cofinal subset is not
 `ℵ₁`-saturated. -/
 theorem not_isSaturated_aleph_one_of_isCofinal_of_countable {M : Type w} [LinearOrder M]
     [NoMaxOrder M] [Nonempty M] {S : Set M} (hcof : IsCofinal S) (hS : S.Countable) :

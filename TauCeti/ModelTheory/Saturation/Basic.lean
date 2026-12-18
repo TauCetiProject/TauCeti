@@ -144,9 +144,7 @@ theorem Theory.CompleteType.nonempty_of_completeTheory {L : Language} {M : Type*
 theorem Theory.CompleteType.exists_mem_notMem_of_ne {L : Language} {T : L.Theory} {α : Type*}
     {p q : T.CompleteType α} (h : p ≠ q) : ∃ σ ∈ p, σ ∉ q := by
   by_contra! hpq
-  refine h (SetLike.ext fun σ => ⟨hpq σ, fun hσ => ?_⟩)
-  by_contra hn
-  exact (q.not_mem_iff σ).1 (hpq _ ((p.not_mem_iff σ).2 hn)) hσ
+  exact h (eq_of_subset hpq)
 
 /-- A finite structure is `κ`-saturated for every cardinal `κ`. -/
 theorem isSaturated_of_finite {L : Language} {κ : Cardinal.{w}} {M : Type*} [L.Structure M]
