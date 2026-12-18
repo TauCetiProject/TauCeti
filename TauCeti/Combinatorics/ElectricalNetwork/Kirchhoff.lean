@@ -68,8 +68,8 @@ theorem effResistance_eq_dotProduct_moorePenroseInverse (hN : N.graph.Preconnect
     N.effResistance a z = (Pi.single a 1 - Pi.single z 1) ⬝ᵥ
       (N.laplacian.moorePenroseInverse *ᵥ (Pi.single a 1 - Pi.single z 1)) := by
   have hv := N.laplacian_mulVec_voltage hN a z
-  rw [← hv, dotProduct_comm, dotProduct_mulVec, ← mulVec_transpose, N.isSymm_laplacian.eq,
-    mulVec_mulVec, mulVec_mulVec, mul_moorePenroseInverse_mul_self, hv]
+  have hL : N.laplacian.IsHermitian := by rw [isHermitian_iff_isSymm]; exact N.isSymm_laplacian
+  rw [← hv, hL.dotProduct_mulVec_moorePenroseInverse_mulVec, hv]
   simp [effResistance_def, sub_dotProduct]
 
 /-- On a preconnected network on `n` vertices, the sum of the effective resistances over all
