@@ -5,17 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.Category.FGModuleCat.Abelian
 public import Mathlib.Algebra.Category.FGModuleCat.EssentiallySmall
 public import Mathlib.LinearAlgebra.Dimension.Localization
 public import Mathlib.LinearAlgebra.Dimension.Torsion.Finite
-public import Mathlib.RingTheory.Polynomial.Basic
 public import TauCeti.Algebra.Category.FGModuleCat.Finrank
 public import TauCeti.CategoryTheory.Abelian.WeakStabilityFunction.Basic
-import Mathlib.Algebra.Homology.ShortComplex.ModuleCat
-import TauCeti.Algebra.Category.FGModuleCat.Basic
 import TauCeti.Algebra.Category.FGModuleCat.Exact
-import TauCeti.Algebra.Category.FGModuleCat.Zero
 import TauCeti.Algebra.Module.Torsion.Basic
 
 /-!
@@ -227,7 +222,7 @@ theorem isStable_polynomial : (rank k).IsStable (polynomialModule k) where
     have h := finrank_eq_add_of_eq k (AbelianK0.of_eq_add_of_cokernel i)
     rw [finrank_polynomialModule] at h
     rw [slope_rank_of_finrank_ne_zero k hY', slope_rank_of_finrank_eq_zero k (by omega)]
-    exact WithTop.coe_lt_top 0
+    exact lt_top_iff_ne_top.2 WithTop.zero_ne_top
 
 /-- **…but a proper subobject of a stable object may have the same slope**: the subobject
 `x·k[x]` of `k[x]` has the slope `0` of `k[x]`. -/
