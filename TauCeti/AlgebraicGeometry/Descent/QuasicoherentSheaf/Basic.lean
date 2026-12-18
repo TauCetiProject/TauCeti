@@ -170,12 +170,23 @@ as a morphism `gf₁^* M₁ ⟶ gf₂^* M₂` of sheaves of modules on `Y'` rath
 categories of `modulesPseudofunctor`. Its values on sections (`Scheme.Modules.Hom.app`) are then
 sections of pullbacks of modules, which is the form in which restrictions are applied to
 sections. -/
-@[expose] noncomputable def modulesPullHom {X₁ X₂ Y Y' : Scheme.{u}} {M₁ : X₁.Modules}
+noncomputable def modulesPullHom {X₁ X₂ Y Y' : Scheme.{u}} {M₁ : X₁.Modules}
     {M₂ : X₂.Modules} {f₁ : Y ⟶ X₁} {f₂ : Y ⟶ X₂}
     (φ : (Scheme.Modules.pullback f₁).obj M₁ ⟶ (Scheme.Modules.pullback f₂).obj M₂)
     (g : Y' ⟶ Y) (gf₁ : Y' ⟶ X₁) (gf₂ : Y' ⟶ X₂) (hgf₁ : g ≫ f₁ = gf₁) (hgf₂ : g ≫ f₂ = gf₂) :
     (Scheme.Modules.pullback gf₁).obj M₁ ⟶ (Scheme.Modules.pullback gf₂).obj M₂ :=
   Pseudofunctor.LocallyDiscreteOpToCat.pullHom (F := modulesPseudofunctor) φ g gf₁ gf₂ hgf₁ hgf₂
+
+/-- `modulesPullHom φ g gf₁ gf₂ hgf₁ hgf₂` is the restriction `pullHom φ g gf₁ gf₂ hgf₁ hgf₂`
+computed in the categories of `modulesPseudofunctor`. -/
+lemma modulesPullHom_eq_pullHom {X₁ X₂ Y Y' : Scheme.{u}} {M₁ : X₁.Modules}
+    {M₂ : X₂.Modules} {f₁ : Y ⟶ X₁} {f₂ : Y ⟶ X₂}
+    (φ : (Scheme.Modules.pullback f₁).obj M₁ ⟶ (Scheme.Modules.pullback f₂).obj M₂)
+    (g : Y' ⟶ Y) (gf₁ : Y' ⟶ X₁) (gf₂ : Y' ⟶ X₂) (hgf₁ : g ≫ f₁ = gf₁) (hgf₂ : g ≫ f₂ = gf₂) :
+    modulesPullHom φ g gf₁ gf₂ hgf₁ hgf₂ =
+      Pseudofunctor.LocallyDiscreteOpToCat.pullHom (F := modulesPseudofunctor) φ g gf₁ gf₂ hgf₁
+        hgf₂ :=
+  (rfl)
 
 /-- Quasi-coherence of modules, as a property of the objects of `modulesPseudofunctor`. -/
 -- Exposed so that `isQuasicoherent.prop T M` unfolds to `M.IsQuasicoherent` for consumers.

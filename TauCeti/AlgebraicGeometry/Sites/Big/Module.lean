@@ -291,7 +291,7 @@ lemma bigSectionsRestrictLE_app {G : S.Modules} {X X' : Scheme.{u}} {h₁ h₂ :
     (hU : U' ≤ b ⁻¹ᵁ U) (s : Γ((pullback h₁).obj F, U)) :
     bigSectionsRestrictLE G b w₂ U U' hU (φ.app U s) =
       (modulesPullHom φ b h₁' h₂' w₁ w₂).app U' (bigSectionsRestrictLE F b w₁ U U' hU s) := by
-  rw [modulesPullHom, modulesPseudofunctor_pullHom, bigSectionsRestrictLE_apply,
+  rw [modulesPullHom_eq_pullHom, modulesPseudofunctor_pullHom, bigSectionsRestrictLE_apply,
     bigSectionsRestrictLE_apply, ← Hom.pullbackSectionsLE_naturality]
   have key : ((pullbackComp b h₁).hom.app F ≫ (pullbackCongr w₁).hom.app F) ≫
       (pullbackCongr w₁).inv.app F ≫ (pullbackComp b h₁).inv.app F ≫ (pullback b).map φ ≫
@@ -318,7 +318,11 @@ lemma bigSectionsRestrict_app {G : S.Modules} {T T' : Over S} (f : T ⟶ T')
       (pullHom (F := modulesPseudofunctor) (M₁ := F) (M₂ := G) (f₁ := T'.hom) (f₂ := T'.hom) φ
         f.left T.hom T.hom (Over.w f) (Over.w f)).app ⊤ (bigSectionsRestrict F f s) := by
   rw [bigSectionsRestrict_eq_bigSectionsRestrictLE, bigSectionsRestrict_eq_bigSectionsRestrictLE]
-  exact bigSectionsRestrictLE_app f.left (Over.w f) (Over.w f) φ ⊤ ⊤ _ s
+  rw [bigSectionsRestrictLE_app f.left (Over.w f) (Over.w f) φ ⊤ ⊤ _ s,
+    modulesPullHom_eq_pullHom]
+  -- Morphisms in the categories of `modulesPseudofunctor` are, by definition, morphisms of
+  -- sheaves of modules.
+  rfl
 
 /-- Local restriction along `b` of the pullback along `h` of a section of `F` is its pullback along
 `h' = b ≫ h`. -/

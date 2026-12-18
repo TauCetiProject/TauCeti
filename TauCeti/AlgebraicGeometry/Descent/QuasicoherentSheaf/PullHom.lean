@@ -109,7 +109,7 @@ lemma modulesPullHom_app_modulesPullHom_app_of_comp_eq {Y Z T : Scheme.{u}} {f�
     (U : T.Opens) (x : Γ((pullback gf₁).obj M, U)) :
     (modulesPullHom φ g' gf gf₂ h₃ h₄).app U ((modulesPullHom φ g gf₁ gf h₁ h₂).app U x) =
       (modulesPullHom φ g'' gf₁ gf₂ h₅ h₆).app U x := by
-  unfold modulesPullHom
+  rw [modulesPullHom_eq_pullHom, modulesPullHom_eq_pullHom, modulesPullHom_eq_pullHom]
   rw [← hc]
   -- Composition in the categories of `modulesPseudofunctor` is, by definition, composition of
   -- morphisms of sheaves of modules.
@@ -123,7 +123,7 @@ lemma modulesPullHom_app_of_eq_id {Y Z T : Scheme.{u}} {f₁ f₂ : Y ⟶ Z} {M 
     (hc : pullHom (F := modulesPseudofunctor) (X₁ := Z) (X₂ := Z) φ g gf gf h₁ h₂ = 𝟙 _)
     (U : T.Opens) (x : Γ((pullback gf).obj M, U)) :
     (modulesPullHom φ g gf gf h₁ h₂).app U x = x := by
-  unfold modulesPullHom
+  rw [modulesPullHom_eq_pullHom]
   rw [hc]
   -- The identity of `modulesPseudofunctor.obj T` is, by definition, that of sheaves of modules.
   rfl
