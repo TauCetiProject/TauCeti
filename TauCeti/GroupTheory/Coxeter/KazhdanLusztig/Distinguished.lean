@@ -85,7 +85,7 @@ def Distinguished : List B → List Bool → Prop
 
 variable {cs} in
 /-- A distinguished mask makes one choice per letter. -/
-theorem Distinguished.length_eq {ω : List B} {m : List Bool}
+@[grind →] theorem Distinguished.length_eq {ω : List B} {m : List Bool}
     (h : cs.Distinguished ω m) : m.length = ω.length := by
   induction ω generalizing m with
   | nil => simp [(cs.distinguished_nil_left m).mp h]
@@ -99,7 +99,7 @@ def distinguishedMasks (ω : List B) (u : W) : Set (List Bool) :=
   {m | cs.Distinguished ω m ∧ cs.maskProd ω m = u}
 
 /-- A mask belongs to the set exactly when it is distinguished and has the prescribed product. -/
-@[simp] theorem mem_distinguishedMasks {ω : List B} {u : W} {m : List Bool} :
+@[simp, grind =] theorem mem_distinguishedMasks {ω : List B} {u : W} {m : List Bool} :
     m ∈ cs.distinguishedMasks ω u ↔ cs.Distinguished ω m ∧ cs.maskProd ω m = u := by
   rw [distinguishedMasks, Set.mem_ofPred_eq]
 
@@ -121,7 +121,7 @@ theorem cons_mem_distinguishedMasks {i : B} {ω : List B} {u : W} {b : Bool} {m 
       m ∈ cs.distinguishedMasks ω (if b then u * cs.simple i else u) ∧
         (b = false → ¬cs.IsRightDescent u i) := by
   cases b
-  · grind [mem_distinguishedMasks, distinguished_cons, maskProd_cons]
+  · grind [distinguished_cons, maskProd_cons]
   · simp [← eq_mul_inv_iff_mul_eq]
 
 /-- Prefix bijections for the choice `b` at the last letter `i`. Selection changes the required
@@ -151,19 +151,16 @@ theorem distinguishedMasks_iji_one_of_ne {i j : B} (hij : i ≠ j) :
     cases a <;> cases b <;> cases c <;>
       simp [isRightDescent_iff, mul_eq_one_iff_eq_inv, cs.simple_injective.eq_iff, hij,
         hij.symm]
-  · grind [mem_distinguishedMasks, → Distinguished.length_eq]
+  · grind
 
 /-- **Deodhar's formula** for the tilde-R polynomials. Each distinguished mask with
 product `u` on a reduced word contributes one power of `X` per omitted reflection. -/
-theorem deodhar (Rt : W → W → ℕ[X]) (h : RtConditions cs Rt) (ω : List B)
+theorem deodhar {Rt : W → W → ℕ[X]} (h : RtConditions cs Rt) (ω : List B)
     (hω : cs.IsReduced ω.reverse) (u : W) :
     Rt u (cs.wordProd ω.reverse) =
-      ∑ᶠ m : {m : List Bool // m.length = ω.length ∧
-        cs.Distinguished ω m ∧ cs.maskProd ω m = u}, X ^ m.val.count false := by
-  rw [finsum_subtype_eq_finsum_cond (f := fun m : List Bool ↦ (X : ℕ[X]) ^ m.count false)]
-  simp only [← and_assoc, and_iff_right_of_imp Distinguished.length_eq]
+      ∑ᶠ m ∈ cs.distinguishedMasks ω u, X ^ m.count false := by
   rw [isReduced_reverse_iff] at hω
-  simp only [← mem_distinguishedMasks, wordProd_reverse]
+  rw [wordProd_reverse]
   induction ω generalizing u with
   | nil =>
     classical
