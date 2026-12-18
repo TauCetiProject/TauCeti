@@ -8,7 +8,7 @@ module
 public import Mathlib.MeasureTheory.Constructions.HaarToSphere
 public import Mathlib.MeasureTheory.Measure.Haar.InnerProductSpace
 public import TauCeti.Analysis.MvPolynomial.InnerProductSpace
-import TauCeti.Analysis.MvPolynomial.Sphere
+public import TauCeti.Analysis.MvPolynomial.Sphere
 import TauCeti.RingTheory.MvPolynomial.Finrank
 
 /-!
@@ -95,80 +95,44 @@ private theorem map_polynomialsOfDegreeLE_eq {ι : Type*} [Fintype ι]
   rw [polynomialsOfDegreeLE_eq_map b, polynomialsDegLE_def, ← Submodule.map_comp,
     ← Submodule.map_comp, sphereEvalₗ, LinearMap.comp_assoc]
 
-/-- On the unit sphere, multiplying by a power of `∑ i, X i ^ 2` does not change the values. -/
-private theorem sphereEvalₗ_mul_normSq_pow {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E)
-    (p : MvPolynomial ι ℝ) (m : ℕ) :
-    sphereEvalₗ b (p * normSq ι ℝ ^ m) = sphereEvalₗ b p := by
-  ext x
-  have hx : ∑ i, (b.repr x i) ^ 2 = 1 := by
-    rw [← EuclideanSpace.real_norm_sq_eq, b.repr.norm_map, mem_sphere_zero_iff_norm.1 x.property,
-      one_pow]
-  simp [sphereEvalₗ_apply, eval_normSq, hx]
+/-- The basis-dependent restriction `sphereEvalₗ b p` is `sphereEval p` read through the
+isometry `b.repr`. -/
+private theorem sphereEvalₗ_apply_eq_sphereEval {ι : Type*} [Fintype ι]
+    (b : OrthonormalBasis ι ℝ E) (p : MvPolynomial ι ℝ) (x : Metric.sphere (0 : E) 1) :
+    sphereEvalₗ b p x = sphereEval p ⟨b.repr x, by simpa using x.2⟩ := by
+  rw [sphereEvalₗ_apply, sphereEval_apply]
+  simp
 
 /-- On the unit sphere, a polynomial of total degree at most `t` agrees with a sum of
 homogeneous polynomials of degrees `t` and `t - 1`. -/
 private theorem map_restrictTotalDegree_le {ι : Type*} [Fintype ι] (b : OrthonormalBasis ι ℝ E)
     (t : ℕ) : (restrictTotalDegree ι ℝ t).map (sphereEvalₗ b) ≤
       (homogeneousSubmodule ι ℝ t ⊔ homogeneousSubmodule ι ℝ (t - 1)).map (sphereEvalₗ b) := by
-  rintro _ ⟨p, hp, rfl⟩
-  rw [SetLike.mem_coe, mem_restrictTotalDegree] at hp
-  rw [← sum_homogeneousComponent p, map_sum]
-  refine Submodule.sum_mem _ fun d hd ↦ ?_
-  have hdt : d ≤ t := by
-    have := Finset.mem_range.1 hd
-    omega
-  refine ⟨homogeneousComponent d p * normSq ι ℝ ^ ((t - d) / 2), ?_,
-    sphereEvalₗ_mul_normSq_pow b _ _⟩
-  have hhom := (homogeneousComponent_isHomogeneous d p).mul ((isHomogeneous_normSq ι ℝ).pow
-    ((t - d) / 2))
-  rcases Nat.even_or_odd (t - d) with ⟨k, hk⟩ | ⟨k, hk⟩
-  · refine Submodule.mem_sup_left ((mem_homogeneousSubmodule _ _).2 ?_)
-    convert hhom using 1
-    omega
-  · refine Submodule.mem_sup_right ((mem_homogeneousSubmodule _ _).2 ?_)
-    convert hhom using 1
-    omega
+  let T : C(Metric.sphere (0 : EuclideanSpace ℝ ι) 1, ℝ) →ₗ[ℝ]
+      (Metric.sphere (0 : E) 1 → ℝ) :=
+    LinearMap.funLeft ℝ ℝ
+        (fun x : Metric.sphere (0 : E) 1 ↦ (⟨b.repr x, by simpa using x.2⟩ :
+          Metric.sphere (0 : EuclideanSpace ℝ ι) 1)) ∘ₗ
+      ContinuousMap.coeFnLinearMap ℝ
+  have hT (q : MvPolynomial ι ℝ) : T (sphereEval q) = sphereEvalₗ b q :=
+    funext fun x ↦ (sphereEvalₗ_apply_eq_sphereEval b q x).symm
+  have h := Submodule.map_mono (f := T) (map_restrictTotalDegree_sphereEval_le (σ := ι) t)
+  rwa [Submodule.map_map, Submodule.map_map,
+    show T ∘ₗ (sphereEval (σ := ι) (R := ℝ)).toLinearMap = sphereEvalₗ b from
+      LinearMap.ext hT] at h
 
 /-- Restriction to the unit sphere is injective on the sums of homogeneous polynomials of
-degrees `t` and `t - 1`: the parts of even and odd degree are recovered from the values at `u`
-and `-u`, and a homogeneous polynomial vanishing on the sphere is zero. -/
+degrees `t` and `t - 1`. -/
 private theorem eq_zero_of_sphereEvalₗ_eq_zero {ι : Type*} [Fintype ι] [Nonempty ι]
     (b : OrthonormalBasis ι ℝ E) {t : ℕ} {p : MvPolynomial ι ℝ}
     (hp : p ∈ homogeneousSubmodule ι ℝ t ⊔ homogeneousSubmodule ι ℝ (t - 1))
     (h : sphereEvalₗ b p = 0) : p = 0 := by
-  have hzero {q : MvPolynomial ι ℝ} {d : ℕ} (hq : q.IsHomogeneous d)
-      (hq0 : ∀ u : EuclideanSpace ℝ ι, ‖u‖ = 1 → eval (fun i ↦ u i) q = 0) : q = 0 := by
-    refine hq.eq_zero_of_sphereEval_eq_zero (ContinuousMap.ext fun u ↦ ?_)
-    simpa using hq0 u (mem_sphere_zero_iff_norm.1 u.property)
-  have hval {q : MvPolynomial ι ℝ} (hq : sphereEvalₗ b q = 0) (u : EuclideanSpace ℝ ι)
-      (hu : ‖u‖ = 1) : eval (fun i ↦ u i) q = 0 := by
-    have hx : b.repr.symm u ∈ Metric.sphere (0 : E) 1 := by simpa using hu
-    simpa [sphereEvalₗ_apply] using congrFun hq ⟨_, hx⟩
-  obtain rfl | ⟨s, rfl⟩ : t = 0 ∨ ∃ s, t = s + 1 := by
-    rcases t with _ | s
-    · exact .inl rfl
-    · exact .inr ⟨s, rfl⟩
-  · rw [Nat.zero_sub, sup_idem, mem_homogeneousSubmodule] at hp
-    exact hzero hp (hval h)
-  obtain ⟨p₁, hp₁, p₂, hp₂, rfl⟩ := Submodule.mem_sup.1 hp
-  rw [mem_homogeneousSubmodule] at hp₁ hp₂
-  simp only [Nat.add_sub_cancel] at hp₂
-  have hval (u : EuclideanSpace ℝ ι) (hu : ‖u‖ = 1) :
-      eval (fun i ↦ u i) p₁ + eval (fun i ↦ u i) p₂ = 0 := by
-    simpa using hval h u hu
-  have hboth (u : EuclideanSpace ℝ ι) (hu : ‖u‖ = 1) :
-      eval (fun i ↦ u i) p₁ = 0 ∧ eval (fun i ↦ u i) p₂ = 0 := by
-    have h1 := hval u hu
-    have h2 := hval (-u) (by simpa using hu)
-    have e1 := hp₁.eval_smul (-1) (fun i ↦ u i)
-    have e2 := hp₂.eval_smul (-1) (fun i ↦ u i)
-    have hneg : ((-1 : ℝ) • fun i ↦ u i) = fun i ↦ (-u) i := by
-      ext i
-      simp
-    rw [hneg] at e1 e2
-    rw [e1, e2, pow_succ] at h2
-    rcases neg_one_pow_eq_or ℝ s with hs | hs <;> rw [hs] at h2 <;> constructor <;> linarith
-  rw [hzero hp₁ fun u hu ↦ (hboth u hu).1, hzero hp₂ fun u hu ↦ (hboth u hu).2, add_zero]
+  refine eq_zero_of_mem_sup_homogeneousSubmodule_of_sphereEval_eq_zero hp
+    (ContinuousMap.ext fun u ↦ ?_)
+  have hx : b.repr.symm u ∈ Metric.sphere (0 : E) 1 := by simpa using u.2
+  have := congrFun h ⟨_, hx⟩
+  rw [sphereEvalₗ_apply_eq_sphereEval] at this
+  simpa using this
 
 variable [FiniteDimensional ℝ E]
 
@@ -313,10 +277,8 @@ theorem multichoose_add_multichoose_le_card {e : ℕ} (he : 1 ≤ e) {Y : Finset
   let πY : (Metric.sphere (0 : E) 1 → ℝ) →ₗ[ℝ] (Y → ℝ) := LinearMap.funLeft ℝ ℝ
     fun y : Y ↦ (⟨y, mem_sphere_zero_iff_norm.2 (hnorm y y.property)⟩ : Metric.sphere (0 : E) 1)
   have hμ : ((volume : Measure E).toSphere).real Set.univ ≠ 0 := by
-    rw [Measure.toSphere_real_apply_univ, measureReal_def]
-    exact mul_ne_zero (Nat.cast_ne_zero.2 finrank_pos.ne')
-      (ENNReal.toReal_pos (Metric.measure_ball_pos volume (0 : E) one_pos).ne'
-        measure_ball_lt_top.ne).ne'
+    haveI : NeZero (volume : Measure E).toSphere := ⟨Measure.toSphere_ne_zero _⟩
+    exact measureReal_univ_ne_zero
   have hinj : Function.Injective (πY.domRestrict V) := by
     refine (injective_iff_map_eq_zero _).2 fun ⟨g, hg⟩ hg0 ↦ ?_
     obtain ⟨f, hf, rfl⟩ := hg

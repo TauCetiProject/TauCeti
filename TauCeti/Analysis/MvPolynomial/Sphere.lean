@@ -17,7 +17,8 @@ import Mathlib.Algebra.CharP.Algebra
 import Mathlib.LinearAlgebra.Dual.Lemmas
 import Mathlib.MeasureTheory.Function.ContinuousMapDense
 import Mathlib.Topology.Algebra.Algebra
-import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+public import TauCeti.RingTheory.MvPolynomial.Homogeneous.Basic
+public import Mathlib.RingTheory.MvPolynomial.Basic
 import TauCeti.Topology.Sphere.Coord
 import Mathlib.Analysis.Normed.Module.RCLike.Real
 
@@ -390,6 +391,83 @@ theorem finrank_range_harmonicSphereRestriction_of_le_one [StrongRankCondition R
   rw [finrank_range_harmonicSphereRestriction, finrank_harmonicSubmodule_of_le_one hd]
 
 end Injective
+
+section DegreeLE
+
+variable {σ : Type*} [Fintype σ]
+
+/-- On the unit sphere, multiplying by a power of `∑ i, X i ^ 2` does not change the restriction
+of a real polynomial. -/
+theorem sphereEval_mul_normSq_pow (p : MvPolynomial σ ℝ) (m : ℕ) :
+    sphereEval (p * normSq σ ℝ ^ m) = sphereEval p := by
+  rw [map_mul, map_pow, sphereEval_normSq, one_pow, mul_one]
+
+/-- On the unit sphere, a real polynomial of total degree at most `t` agrees with a sum of
+homogeneous polynomials of degrees `t` and `t - 1`. -/
+theorem map_restrictTotalDegree_sphereEval_le (t : ℕ) :
+    (restrictTotalDegree σ ℝ t).map (sphereEval (σ := σ) (R := ℝ)).toLinearMap ≤
+      (homogeneousSubmodule σ ℝ t ⊔ homogeneousSubmodule σ ℝ (t - 1)).map
+        (sphereEval (σ := σ) (R := ℝ)).toLinearMap := by
+  rintro _ ⟨p, hp, rfl⟩
+  rw [SetLike.mem_coe, mem_restrictTotalDegree] at hp
+  rw [← sum_homogeneousComponent p, map_sum]
+  refine Submodule.sum_mem _ fun d hd ↦ ?_
+  have hdt : d ≤ t := by
+    have := Finset.mem_range.1 hd
+    omega
+  refine ⟨homogeneousComponent d p * normSq σ ℝ ^ ((t - d) / 2), ?_, ?_⟩
+  · have hhom := (homogeneousComponent_isHomogeneous d p).mul ((isHomogeneous_normSq σ ℝ).pow
+      ((t - d) / 2))
+    rcases Nat.even_or_odd (t - d) with ⟨k, hk⟩ | ⟨k, hk⟩
+    · refine Submodule.mem_sup_left ((mem_homogeneousSubmodule _ _).2 ?_)
+      convert hhom using 1
+      omega
+    · refine Submodule.mem_sup_right ((mem_homogeneousSubmodule _ _).2 ?_)
+      convert hhom using 1
+      omega
+  · exact sphereEval_mul_normSq_pow _ _
+
+/-- Restriction to the unit sphere is injective on the sums of homogeneous real polynomials of
+degrees `t` and `t - 1`: the parts of even and odd degree are recovered from the values at `u`
+and `-u`, and a homogeneous polynomial vanishing on the sphere is zero. -/
+theorem eq_zero_of_mem_sup_homogeneousSubmodule_of_sphereEval_eq_zero [Nonempty σ] {t : ℕ}
+    {p : MvPolynomial σ ℝ}
+    (hp : p ∈ homogeneousSubmodule σ ℝ t ⊔ homogeneousSubmodule σ ℝ (t - 1))
+    (h : sphereEval p = 0) : p = 0 := by
+  have hzero {q : MvPolynomial σ ℝ} {d : ℕ} (hq : q.IsHomogeneous d)
+      (hq0 : ∀ u : EuclideanSpace ℝ σ, ‖u‖ = 1 → eval (fun i ↦ u i) q = 0) : q = 0 := by
+    refine hq.eq_zero_of_sphereEval_eq_zero (ContinuousMap.ext fun u ↦ ?_)
+    simpa using hq0 u (mem_sphere_zero_iff_norm.1 u.property)
+  have hval {q : MvPolynomial σ ℝ} (hq : sphereEval q = 0) (u : EuclideanSpace ℝ σ)
+      (hu : ‖u‖ = 1) : eval (fun i ↦ u i) q = 0 := by
+    simpa using congrArg (fun f ↦ f ⟨u, mem_sphere_zero_iff_norm.2 hu⟩) hq
+  obtain rfl | ⟨s, rfl⟩ : t = 0 ∨ ∃ s, t = s + 1 := by
+    rcases t with _ | s
+    · exact .inl rfl
+    · exact .inr ⟨s, rfl⟩
+  · rw [Nat.zero_sub, sup_idem, mem_homogeneousSubmodule] at hp
+    exact hzero hp (hval h)
+  obtain ⟨p₁, hp₁, p₂, hp₂, rfl⟩ := Submodule.mem_sup.1 hp
+  rw [mem_homogeneousSubmodule] at hp₁ hp₂
+  simp only [Nat.add_sub_cancel] at hp₂
+  have hval (u : EuclideanSpace ℝ σ) (hu : ‖u‖ = 1) :
+      eval (fun i ↦ u i) p₁ + eval (fun i ↦ u i) p₂ = 0 := by
+    simpa using hval h u hu
+  have hboth (u : EuclideanSpace ℝ σ) (hu : ‖u‖ = 1) :
+      eval (fun i ↦ u i) p₁ = 0 ∧ eval (fun i ↦ u i) p₂ = 0 := by
+    have h1 := hval u hu
+    have h2 := hval (-u) (by simpa using hu)
+    have e1 := hp₁.eval_smul (-1) (fun i ↦ u i)
+    have e2 := hp₂.eval_smul (-1) (fun i ↦ u i)
+    have hneg : ((-1 : ℝ) • fun i ↦ u i) = fun i ↦ (-u) i := by
+      ext i
+      simp
+    rw [hneg] at e1 e2
+    rw [e1, e2, pow_succ] at h2
+    rcases neg_one_pow_eq_or ℝ s with hs | hs <;> rw [hs] at h2 <;> constructor <;> linarith
+  rw [hzero hp₁ fun u hu ↦ (hboth u hu).1, hzero hp₂ fun u hu ↦ (hboth u hu).2, add_zero]
+
+end DegreeLE
 
 section FischerAndDensity
 
