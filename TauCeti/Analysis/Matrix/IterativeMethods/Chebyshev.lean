@@ -9,7 +9,6 @@ public import TauCeti.Analysis.Matrix.IterativeMethods.ConjugateGradient
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.ShiftedResidual
 import Mathlib.RingTheory.Polynomial.Tower
 import TauCeti.Algebra.Polynomial.DivX
-import TauCeti.Algebra.Polynomial.DivX.Aeval
 import TauCeti.Analysis.Matrix.ApproximateInverse
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
 import TauCeti.Analysis.Matrix.SpectralMeasure.ConjugateGradient
@@ -85,8 +84,8 @@ theorem chebyshevIterate_sub_of_mulVec_eq {A : Matrix ι ι R} {b y : ι → R} 
     chebyshevIterate A b α β k x₀ - y = aeval A (chebyshevResidual α β k) *ᵥ (x₀ - y) := by
   let p := chebyshevResidual α β k
   have hdefect : 1 - aeval A (-p.divX) * A = aeval A p := by
-    rw [map_neg, neg_mul, sub_neg_eq_add, add_comm, aeval_eq_aeval_divX_mul_add p A,
-      coeff_zero_eq_eval_zero, hp, map_one]
+    simpa only [map_sub, map_one, map_mul, aeval_X] using
+      congrArg (aeval A) (one_sub_neg_divX_mul_X hp)
   have h := mulVec_sub_mulVec_add_one_sub_mul_mulVec_sub A (aeval A (-p.divX)) (x := x₀) hy
   rw [hdefect, ← neg_sub x₀ y, mulVec_neg] at h
   rw [chebyshevIterate_def]

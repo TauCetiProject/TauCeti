@@ -163,6 +163,12 @@ theorem derivative_eq_sum_X_pow_mul_iterate_divX (p : R[X]) (n : ℕ)
 
 end Semiring
 
+/-- For a polynomial normalized by `p(0) = 1`, the correction `-p.divX` satisfies
+`1 - (-p.divX) * X = p`. -/
+theorem one_sub_neg_divX_mul_X [Ring R] {p : R[X]} (hp : p.eval 0 = 1) :
+    1 - (-p.divX) * X = p := by
+  simpa [coeff_zero_eq_eval_zero, hp, add_comm] using p.divX_mul_X_add
+
 /-- Dropping the constant coefficient of `p * (X - C r)` commutes with multiplication by
 `X - C r` up to the constant term of `p`. -/
 theorem divX_mul_X_sub_C [Ring R] (p : R[X]) (r : R) :
