@@ -371,6 +371,15 @@ theorem isMinimalCosetRep_inv_siegelLeviSet_one (w : (diagonalRootDatum.{u} 1).w
     (weylCoxeterSystem _ (siegelRootBase.{u} 1)).IsMinimalCosetRep (siegelLeviSet 1) w⁻¹ :=
   isMinimalCosetRep_inv_siegelLeviSet_iff.mpr (Subsingleton.strictMono _)
 
+/-- **Genus one**: the nontrivial Weyl element swaps `0` and `1`. -/
+theorem siegelWeylPerm_one_eq_swap {w : (diagonalRootDatum.{u} 1).weylGroup} (hw : w ≠ 1) :
+    siegelWeylPerm.{u} 1 w = Equiv.swap 0 1 := by
+  have h1 : siegelWeylPerm.{u} 1 w ≠ 1 := fun h ↦
+    hw (siegelWeylPerm_injective.{u} (h.trans (map_one _).symm))
+  generalize siegelWeylPerm.{u} 1 w = σ at h1 ⊢
+  revert σ
+  decide
+
 private theorem injective_siegelWeylPerm_two_pair :
     Function.Injective fun w : (diagonalRootDatum.{u} 2).weylGroup ↦
       (siegelWeylPerm.{u} 2 w⁻¹ 2, siegelWeylPerm.{u} 2 w⁻¹ 3) := by
@@ -406,6 +415,17 @@ theorem ncard_range_siegelWeylPerm_two_pair :
   rw [Set.ncard_range_of_injective injective_siegelWeylPerm_two_pair,
     card_weylGroup_diagonalRootDatum]
   rfl
+
+/-- **Genus two**: `w` sends `k` into the upper half `2, 3` exactly when `k` is `w⁻¹ 2` or
+`w⁻¹ 3`. -/
+@[simp]
+theorem two_le_siegelWeylPerm_two_iff (w : (diagonalRootDatum.{u} 2).weylGroup)
+    (k : Fin (2 + 2)) : 2 ≤ (siegelWeylPerm.{u} 2 w k : ℕ) ↔
+      k = siegelWeylPerm.{u} 2 w⁻¹ 2 ∨ k = siegelWeylPerm.{u} 2 w⁻¹ 3 := by
+  rw [map_inv, Equiv.Perm.eq_inv_iff_eq, Equiv.Perm.eq_inv_iff_eq]
+  generalize siegelWeylPerm.{u} 2 w k = j
+  revert j
+  decide
 
 private theorem isMinimalCosetRep_inv_siegelLeviSet_two_iff
     {w : (diagonalRootDatum.{u} 2).weylGroup} :
