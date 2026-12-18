@@ -8,6 +8,7 @@ module
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.Basic
 public import TauCeti.AlgebraicGeometry.RelativeProj.TwistingSheaf.TensorProduct
 public import TauCeti.AlgebraicGeometry.RelativeProj.TwistingSheaf.Unit
+public import TauCeti.AlgebraicGeometry.RelativeProj.TwistingSheaf.Ample
 
 /-!
 # The integer twists of a projective bundle
@@ -35,10 +36,15 @@ In the namespace `TauCeti.AlgebraicGeometry.ProjectiveBundles.projectiveBundle`:
 * `twistingSheafTensorProductIso S E m n`: the isomorphism `𝒪(m) ⊗ 𝒪(n) ≅ 𝒪(m + n)` on `P(E)`,
   given by multiplication of sections (`twistingSheafTensorProductIso_hom_tmul`).
 
+When `E` is of finite type, the projection `P(E) ⟶ S` is proper, in particular quasi-compact, so
+the positive twists `𝒪(n)` are relatively ample for it.
+
 ## Main results
 
 * `lineBundleClass_twistingSheaf_eq_zpow`: the class of `𝒪(m)` is the `m`-th power of the class of
   `𝒪(1)`.
+* `isRelativelyAmple_twistingSheaf`: for `E` of finite type and `n > 0`, the twist `𝒪(n)` is
+  relatively ample for the projection `P(E) ⟶ S`.
 
 ## References
 
@@ -108,6 +114,18 @@ theorem lineBundleClass_twistingSheaf_eq_zpow (m : ℤ) :
     LineBundleClass.mk (twistingSheaf S E m) = LineBundleClass.mk (twistingSheaf S E 1) ^ m :=
   CommMon.lineBundleClass_relativeProjTwistingSheaf_eq_zpow _
     (isGeneratedInDegreeOne_gradedSymmetricAlgebra ⟨E, inferInstance⟩) m
+
+/-- **The positive twists of the projective bundle of a finite-type module are relatively
+ample.** For `E` of finite type and `n > 0`, the twisting sheaf `𝒪(n)` of `P(E)` is relatively
+ample for the projection `P(E) ⟶ S`. -/
+theorem isRelativelyAmple_twistingSheaf [E.IsFiniteType] {n : ℤ} (hn : 0 < n) :
+    (LineBundleClass.mk (twistingSheaf S E n)).IsRelativelyAmple (projection S E) :=
+  -- `Sym E` is generated in degree one, and the projection is proper, so quasi-compact.
+  (CommMon.isRelativelyAmple_relativeProjTwistingSheaf_iff _
+    (isGeneratedInDegreeOne_gradedSymmetricAlgebra ⟨E, inferInstance⟩) hn).mpr <|
+    have : IsProper (projection S E) :=
+      isProper_relativeProjToBase_gradedSymmetricAlgebra ⟨E, inferInstance⟩
+    inferInstance
 
 end projectiveBundle
 
