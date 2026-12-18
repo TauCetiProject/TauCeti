@@ -83,10 +83,9 @@ theorem exists_equiv_smul_sub_and_norm_symm_apply_eq_of_norm_symm_apply_le
     (mul_nonneg hC (norm_nonneg _)) ha hr
   refine ⟨f, ?_, hn, fun y ↦ (hn y).le.trans (hbound y)⟩
   intro x
-  rw [hf, he, ← ContinuousLinearMap.coe_coe r]
-  simp only [r, ContinuousLinearMap.toLinearMap_smul, LinearMap.smul_apply,
-    ContinuousLinearMap.coe_coe]
-  rw [sub_smul, one_smul]
+  have hrx : r x = (a - 1) • g x := by
+    simpa only [r] using _root_.smul_apply g (a - 1) x
+  rw [hf, he, hrx, sub_smul, one_smul]
   abel
 
 end CommRing
