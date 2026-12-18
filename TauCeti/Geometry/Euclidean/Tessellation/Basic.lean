@@ -15,6 +15,7 @@ public import TauCeti.Analysis.Convex.Polyhedron.Basic
 import Mathlib.Analysis.Normed.Affine.AddTorsorBases
 import TauCeti.Analysis.Convex.Exposed
 import TauCeti.Analysis.Convex.Polyhedron.MinkowskiWeyl
+import TauCeti.Topology.Algebra.Module.FiniteDimension
 
 /-!
 # Tessellations and their faces
@@ -321,23 +322,24 @@ theorem isConvexPolyhedron [T2Space E] (hT : IsTessellation T) (hK : K ∈ T) :
     exact interior_maximal ((inter_subset_inter_right P interior_subset).trans hPB)
       (hPo.inter isOpen_interior) ⟨hyP, hyB⟩
   -- The closed half-spaces have the same intersection as the open ones, up to closure.
-  have hK' : (K : Set E) = {y | ∀ L, ((f L).toContinuousAffineMap -
-      ContinuousAffineMap.const ℝ E (u L)) y ≤ 0} := by
+  have hK' : (K : Set E) = {y | ∀ L, f L y ≤ u L} := by
     refine Subset.antisymm (fun y hy L ↦ ?_) fun y hy ↦ ?_
     · have hcl : closure (interior (K : Set E)) ⊆ {y | f L y ≤ u L} :=
         closure_minimal (fun z hz ↦ (hfK L z hz).le) (isClosed_le (f L).continuous continuous_const)
       rw [(hT.convex hK).closure_interior_eq_closure_of_nonempty_interior ⟨x, hx⟩] at hcl
-      exact sub_nonpos.2 (hcl (subset_closure hy))
+      exact hcl (subset_closure hy)
     · refine K.isCompact.isClosed.closure_subset_iff.2 (fun z hz ↦ interior_subset (hPK fun L ↦ ?_))
         (segment_subset_closure_openSegment (right_mem_segment ℝ x y))
       obtain ⟨a, b, ha, hb, hab, rfl⟩ := hz
       calc f L (a • x + b • y) = a * f L x + b * f L y := by simp
         _ < a * u L + b * u L := add_lt_add_of_lt_of_le
           (mul_lt_mul_of_pos_left (hfK L x hx) ha)
-          (mul_le_mul_of_nonneg_left (sub_nonpos.1 (hy L)) hb.le)
+          (mul_le_mul_of_nonneg_left (hy L) hb.le)
         _ = u L := by rw [← add_mul, hab, one_mul]
   rw [hK']
-  exact isConvexPolyhedron_setOf_forall _
+  -- The half-spaces `f L y ≤ u L` are `g L y ≤ 0` for the affine maps `g L = f L - u L`.
+  simpa [sub_nonpos] using isConvexPolyhedron_setOf_forall fun L ↦
+    (f L).toContinuousAffineMap - ContinuousAffineMap.const ℝ E (u L)
 
 end IsTessellation
 
@@ -348,23 +350,19 @@ section NormedSpace
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
   {T : Set (NonemptyCompacts E)} {F K : NonemptyCompacts E} {k : ℕ}
 
-private theorem finiteDimensional_of_cell_interior (hK : (interior (K : Set E)).Nonempty) :
-    FiniteDimensional ℝ E := by
-  obtain ⟨x, hx⟩ := hK
-  exact .of_totallyBounded_nhds ℝ (mem_interior_iff_mem_nhds.1 hx) K.isCompact.totallyBounded
-
 /-- **Cells are polytopes.** Every cell of a tessellation of a real normed space, which is then
 finite-dimensional, is the convex hull of finitely many points. -/
 theorem IsTessellation.exists_finset_eq_convexHull (hT : IsTessellation T) (hK : K ∈ T) :
     ∃ s : Finset E, (K : Set E) = convexHull ℝ (s : Set E) := by
-  have := finiteDimensional_of_cell_interior (hT.nonempty_interior hK)
+  have := FiniteDimensional.of_isCompact_of_nonempty_interior ℝ K.isCompact
+    (hT.nonempty_interior hK)
   exact isConvexPolyhedron_and_isBounded_iff_convexHull.1
     ⟨hT.isConvexPolyhedron hK, K.isCompact.isBounded⟩
 
 /-- A nonempty compact set with nonempty interior is its only face of full dimension. -/
 theorem mem_faces_finrank_iff (hK : (interior (K : Set E)).Nonempty) :
     F ∈ faces (K : Set E) (finrank ℝ E) ↔ F = K := by
-  have := finiteDimensional_of_cell_interior hK
+  have := FiniteDimensional.of_isCompact_of_nonempty_interior ℝ K.isCompact hK
   have hdim : finrank ℝ (vectorSpan ℝ (K : Set E)) = finrank ℝ E := by
     rw [AffineSubspace.vectorSpan_eq_top_of_affineSpan_eq_top ℝ E E
       (affineSpan_eq_top_of_nonempty_interior (hK.mono (interior_mono (subset_convexHull ℝ _)))),
