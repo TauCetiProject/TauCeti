@@ -45,48 +45,6 @@ open Manifold.Orientation
 
 variable {M : Type*} [TopologicalSpace M] {ι : Type*} [Fintype ι]
 
-section Model
-
-variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
-  [TopologicalSpace H] {I : ModelWithCorners ℝ E H}
-
-variable [ChartedSpace H M] [IsManifold I 1 M] (n : ℕ∞ω) [NeZero n] [IsManifold I n M]
-
-/-- If the model range has a linear symmetry of negative determinant, the positive charts
-for any orientation form an oriented atlas, even on a manifold with corners. -/
-theorem isOrientedAtlas_setOf_isOrientationPreservingAt_of_det_neg
-    (o : Manifold.Orientation I M ι) (μ : Orientation ℝ E ι)
-    {R : E ≃L[ℝ] E} (hR : R '' range I = range I)
-    (hdet : LinearMap.det (R : E →ₗ[ℝ] E) < 0) :
-    IsOrientedAtlas I n {e | e ∈ IsManifold.maximalAtlas I n M ∧
-      ∀ x ∈ e.source, IsOrientationPreservingAt o (model (I := I) μ o.card_eq) e x} := by
-  apply (isOrientedAtlas_setOf_isOrientationPreservingAt_iff o μ).mpr
-  intro x
-  let c := chartAt H x
-  have hc : c ∈ IsManifold.maximalAtlas I n M := IsManifold.chart_mem_maximalAtlas x
-  have hx : x ∈ c.source := mem_chart_source H x
-  rcases (c.isLocalDiffeomorphAt_of_mem_maximalAtlas hc hx
-    ).isOrientationPreservingAt_or_isOrientationReversingAt (NeZero.ne n) o
-      (model (I := I) μ o.card_eq) with hp | hr
-  · exact ⟨c, hc, hx, hp⟩
-  · -- Transport along the identity on M to postcompose only the chart.
-    refine ⟨_, R.transHomeomorph_modelHomeomorph_mem_maximalAtlas hR
-      (Diffeomorph.refl I M n) le_rfl hc, hx, ?_⟩
-    have hrev := (R.isOrientationReversingAt_modelHomeomorph_iff hR μ o.card_eq (c x)).2 hdet
-    exact hrev.comp hr
-
-omit [IsManifold I n M] in
-private theorem orientable_iff_exists_atlas_of_positive_charts
-    (h : ∀ (o : Manifold.Orientation I M (Fin (Module.finrank ℝ E)))
-      (μ : Orientation ℝ E (Fin (Module.finrank ℝ E))),
-      IsOrientedAtlas I n {e | e ∈ IsManifold.maximalAtlas I n M ∧
-        ∀ x ∈ e.source, IsOrientationPreservingAt o (model (I := I) μ o.card_eq) e x}) :
-    Orientable I M ↔ ∃ A : Set (OpenPartialHomeomorph M H), IsOrientedAtlas I n A := by
-  refine ⟨fun ⟨⟨o⟩⟩ ↦ ?_, fun ⟨_, hA⟩ ↦ hA.orientable⟩
-  exact ⟨_, h o (Module.finBasis ℝ E).orientation⟩
-
-end Model
-
 section HalfSpace
 
 variable {d : ℕ} [NeZero d] [ChartedSpace (EuclideanHalfSpace d) M]
