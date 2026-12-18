@@ -89,6 +89,8 @@ All in the `TauCeti.PDE` namespace.
   bounds the scaled `L²` term `r^{-d/2} ‖u‖_{L²(B(x₀, 2r))}` by a dimensional multiple of `M_u`.
 * `holderOnWith_and_mul_norm_le_of_le_mul`: such a bound turns the conclusions of the `L²` form
   of the estimate into those of the `sup |u|` form.
+* `natCast_add_one_lt_of_le_one_sub_div`: the exponent conditions `0 < β ≤ 1 - d/q` force
+  `q > d`.
 
 ## References
 
@@ -778,17 +780,16 @@ private theorem exists_holderOnWith_preciseRepresentative_gradient_ball_and_mul_
       _ ≤ C₀ * _ := mul_le_mul_of_nonneg_left hQ hC₀
       _ = _ := by ring
 
-/-- An exponent `0 < β ≤ 1 - d/q` with `q ≠ 0` forces `q > d`, where `d/∞ = 0`. -/
-private theorem ofReal_lt_of_pos_of_le_one_sub_div {β d : ℝ} {q : ℝ≥0∞} (hq : q ≠ 0) (hβ : 0 < β)
-    (hβq : β ≤ 1 - d / q.toReal) : ENNReal.ofReal d < q := by
-  rcases le_or_gt d 0 with hd | hd
-  · rw [ENNReal.ofReal_of_nonpos hd]
-    exact pos_iff_ne_zero.2 hq
+/-- The exponent conditions `0 < β ≤ 1 - (n + 1) / q` of the `C^{1,β}` estimates force
+`q > n + 1`: the datum `f ∈ L^q` costs `(n + 1) / q < 1` of a derivative. -/
+theorem natCast_add_one_lt_of_le_one_sub_div {β : ℝ} (hβ : 0 < β) {q : ℝ≥0∞} (hq : q ≠ 0)
+    (hβq : β ≤ 1 - ((n : ℝ) + 1) / q.toReal) : (n : ℝ≥0∞) + 1 < q := by
   rcases eq_or_ne q ⊤ with rfl | hqt
-  · exact ENNReal.ofReal_lt_top
-  have hq0 : 0 < q.toReal := ENNReal.toReal_pos hq hqt
-  have hdq : d / q.toReal < 1 := by linarith
-  exact (ENNReal.ofReal_lt_iff_lt_toReal hd.le hqt).2 ((div_lt_one hq0).1 hdq)
+  · simp
+  · have hq0 : 0 < q.toReal := ENNReal.toReal_pos hq hqt
+    refine (ENNReal.toReal_lt_toReal (by simp) hqt).1 ?_
+    rw [ENNReal.toReal_add (by simp) (by simp), ENNReal.toReal_natCast, ENNReal.toReal_one]
+    exact (div_lt_one hq0).1 (by linarith)
 
 /-- **The interior Schauder estimate for divergence-form equations, in scaled form.** Let
 `0 < β < 1` with `β ≤ α`, let `0 < q ≤ ∞` and `β ≤ 1 - d/q`, where `d = n + 1` and `d/∞ = 0`.
@@ -839,18 +840,17 @@ theorem exists_holderOnWith_preciseRepresentative_gradient_ball_and_mul_norm_le
           r ^ (2 - ((n : ℝ) + 1) / q.toReal) *
             (eLpNorm f q (volume.restrict (ball x₀ (2 * r)))).toReal +
           r ^ (1 + (α : ℝ)) * KG) := by
-  have hd := ofReal_lt_of_pos_of_le_one_sub_div hq (NNReal.coe_pos.2 hβ) hβq
+  have hd := natCast_add_one_lt_of_le_one_sub_div (NNReal.coe_pos.2 hβ) hq hβq
   rcases n with _ | n
   · -- On the line the datum is moved into the field.
-    simp only [Nat.cast_zero, zero_add, ENNReal.ofReal_one] at hβq hd ⊢
+    simp only [Nat.cast_zero, zero_add] at hβq hd ⊢
     exact exists_holderOnWith_preciseRepresentative_gradient_ball_and_mul_norm_le_line hβ hβ1 hβα
       hd.le hβq
   · -- In dimension `d ≥ 2`, `q > d` gives `q ≥ 2`.
     refine exists_holderOnWith_preciseRepresentative_gradient_ball_and_mul_norm_le_of_two_le hβ
-      hβ1 hβα ((le_trans ?_ (ENNReal.ofReal_le_ofReal (p := 2) ?_)).trans hd.le) hβq
-    · rw [ENNReal.ofReal_ofNat]
-    · push_cast
-      linarith [(n.cast_nonneg : (0 : ℝ) ≤ n)]
+      hβ1 hβα (le_trans ?_ hd.le) hβq
+    rw [Nat.cast_add_one, ← one_add_one_eq_two]
+    exact add_le_add_left le_add_self 1
 
 /-- A bound `|u| ≤ M_u` almost everywhere on `B(x₀, 2r)` bounds the scaled `L²` norm:
 `r^{-d/2} ‖u‖_{L²(B(x₀, 2r))} ≤ 2^{d/2} |B(0, 1)|^{1/2} M_u`, where `d = n + 1`. -/

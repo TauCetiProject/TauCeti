@@ -11,6 +11,7 @@ import TauCeti.Algebra.Order.Group.MinMax
 import TauCeti.Analysis.Holder.Superposition
 import TauCeti.Analysis.PDE.EnergyForm.Restriction
 import TauCeti.Analysis.Sobolev.W1p.PreciseRepresentative
+import TauCeti.Analysis.PDE.Regularity.DivergenceFormSchauder.Scaled
 import TauCeti.Analysis.PDE.Regularity.LowerOrder
 import TauCeti.Analysis.Sobolev.W1p.Convex
 import TauCeti.MeasureTheory.Function.StronglyMeasurable.Caratheodory
@@ -256,17 +257,6 @@ private theorem exists_holderOnWith_preciseRepresentative_gradient_of_holderOnWi
       (n := n) hβ hβ1 hβγ hq2 hβq (lam := lam) (Lam := Lam)
       (M := ↑(Kx * D ^ ((α : ℝ) - γ) + L * (Cv * D ^ ((γ₀ : ℝ) - γ))) * ρ ^ (γ : ℝ))
   exact ⟨_, h hell haK hGK le_rfl (hf.mono_measure (Measure.restrict_mono hρS le_rfl)) hu' hρ hρS⟩
-
-/-- The exponent conditions `0 < β ≤ 1 - (n + 1) / q` of the `C^{1,β}` estimates force
-`q > n + 1`: the datum `f ∈ L^q` costs `(n + 1) / q < 1` of a derivative. -/
-theorem natCast_add_one_lt_of_le_one_sub_div {β : ℝ} (hβ : 0 < β) {q : ℝ≥0∞} (hq : q ≠ 0)
-    (hβq : β ≤ 1 - ((n : ℝ) + 1) / q.toReal) : (n : ℝ≥0∞) + 1 < q := by
-  rcases eq_or_ne q ⊤ with rfl | hqt
-  · simp
-  · have hq0 : 0 < q.toReal := ENNReal.toReal_pos hq hqt
-    refine (ENNReal.toReal_lt_toReal (by simp) hqt).1 ?_
-    rw [ENNReal.toReal_add (by simp) (by simp), ENNReal.toReal_natCast, ENNReal.toReal_one]
-    exact (div_lt_one hq0).1 (by linarith)
 
 /-- **Interior `C^{1,β}` regularity for quasilinear divergence-form equations.** Let `Ω ⊆ ℝⁿ⁺¹`
 be open and let `A(x, s)` be a field of matrices, uniformly elliptic with constants `λ, Λ` in `x`
