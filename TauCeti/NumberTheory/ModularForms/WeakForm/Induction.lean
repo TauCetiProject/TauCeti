@@ -177,7 +177,8 @@ namespace TauCeti
 
 variable {Γ : Subgroup SL(2, ℤ)} {k : ℤ}
 
-/-- The finite coordinate set used for scalar induction. -/
+/-- The right cosets of `Γ` in `SL₂(ℤ)`, indexing scalar-induction coordinates; finite when
+`Γ` has finite index. -/
 public abbrev ScalarWeakRightCoset (Γ : Subgroup SL(2, ℤ)) :=
   Subgroup.RightCosetSpace Γ
 
@@ -217,7 +218,8 @@ public def scalarWeakCosetRepresentation (Γ : Subgroup SL(2, ℤ)) :
     scalarWeakCosetRepresentation Γ g v x = v (Γ.rightCosetPerm g x) := by
   simp [scalarWeakCosetRepresentation]
 
-/-- The actual vector-valued function induced from a scalar function. -/
+/-- The `x`-coordinate is the weight-`k` slash of `f` by its normalized representative.
+For slash-invariant `f` under `Γ`, it is independent of the representative chosen for `x`. -/
 public noncomputable def scalarWeakInduce (Γ : Subgroup SL(2, ℤ)) (k : ℤ) (f : ℍ → ℂ) :
     ℍ → ScalarWeakRightCoset Γ → ℂ :=
   fun τ x ↦ (f ∣[k] scalarWeakCosetRep Γ x) τ
@@ -238,7 +240,7 @@ theorem scalarWeakInduce_base (f : ℍ → ℂ) (τ : ℍ) :
     scalarWeakInduce Γ k f τ (scalarWeakBaseCoset Γ) = f τ := by
   simp [scalarWeakInduce]
 
-/-- Scalar induction is injective because the distinguished coordinate recovers the input. -/
+/-- Scalar induction is injective on all functions `ℍ → ℂ`. -/
 theorem scalarWeakInduce_injective :
     Function.Injective (scalarWeakInduce Γ k : (ℍ → ℂ) → ℍ → ScalarWeakRightCoset Γ → ℂ) := by
   intro f g h
@@ -430,7 +432,7 @@ instance scalarWeakCosetRepresentation_ker_finiteIndex [Γ.FiniteIndex] :
   rw [scalarWeakCosetRepresentation_ker]
   infer_instance
 
-/-- The representation has finite image because it only permutes finitely many cosets. -/
+/-- If `Γ` has finite index, the scalar right-coset representation has finite image. -/
 theorem scalarWeakCosetRepresentation_finite_range [Γ.FiniteIndex] :
     (Set.range (scalarWeakCosetRepresentation Γ)).Finite :=
   Γ.rightCosetRepresentation_finite_range (R := ℂ)
@@ -443,7 +445,8 @@ theorem scalarWeakCosetRepresentation_neg_one (hneg : (-1 : SL(2, ℤ)) ∈ Γ) 
   intro g
   simpa using hneg
 
-/-- The coefficient in coordinate `x`, with all integral indices retained. -/
+/-- The `n`-th coefficient of the Laurent `q`-expansion at `i∞`, in the parameter
+`q = exp (2πiτ / Γ.strictLevel)`, of the `x`-coordinate induced from `f`. -/
 public noncomputable def scalarWeakInducedCoeff (Γ : Subgroup SL(2, ℤ)) (k : ℤ)
     (f : ℍ → ℂ) (x : ScalarWeakRightCoset Γ) (n : ℤ) : ℂ :=
   (UpperHalfPlane.laurentQExpansion Γ.strictLevel
