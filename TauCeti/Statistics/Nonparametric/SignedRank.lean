@@ -10,6 +10,7 @@ public import TauCeti.Data.Fin.Tuple.Rank
 import TauCeti.Algebra.BigOperators.Intervals
 import TauCeti.Probability.Distributions.Bernoulli.Basic
 import TauCeti.Probability.Distributions.OrderStatistic.Ranks
+import TauCeti.Topology.UnitInterval.Half
 
 /-!
 # The Wilcoxon signed-rank statistic
@@ -98,6 +99,29 @@ private theorem map_fairCoin_indicator :
   simp only [fairCoin, map_bernoulliMeasure, ite_true, Bool.false_eq_true, ite_false]
 
 open scoped Classical in
+/-- Summing the cell probability `(2ⁿ n!)⁻¹` over the sign vectors `b` and permutations `σ` with
+`rankSum (b ∘ σ⁻¹) ∈ S` gives `2⁻ⁿ #{c | rankSum c ∈ S}`. -/
+private theorem sum_perm_sum_ite_rankSum (S : Set ℝ) :
+    (∑ σ : Equiv.Perm (Fin n), ∑ b : Fin n → Bool,
+        if rankSum (b ∘ σ.symm) ∈ S then ((2 ^ n * n.factorial : ℕ) : ℝ≥0∞)⁻¹ else 0) =
+      #(univ.filter fun c : Fin n → Bool ↦ rankSum c ∈ S) * ((2 : ℝ≥0∞) ^ n)⁻¹ := by
+  -- Relabelling the signs by the permutation turns every inner sum into the same sum.
+  have hrel (σ : Equiv.Perm (Fin n)) : (∑ b : Fin n → Bool,
+      if rankSum (b ∘ σ.symm) ∈ S then ((2 ^ n * n.factorial : ℕ) : ℝ≥0∞)⁻¹ else 0) =
+      ∑ c : Fin n → Bool, if rankSum c ∈ S then ((2 ^ n * n.factorial : ℕ) : ℝ≥0∞)⁻¹ else 0 :=
+    Equiv.sum_comp (σ.arrowCongr (Equiv.refl Bool)) fun c ↦
+      if rankSum c ∈ S then ((2 ^ n * n.factorial : ℕ) : ℝ≥0∞)⁻¹ else 0
+  -- The `n!` permutations contribute equally, and `n! (2ⁿ n!)⁻¹ = (2ⁿ)⁻¹`.
+  have hc : (n.factorial : ℝ≥0∞) * ((2 ^ n * n.factorial : ℕ) : ℝ≥0∞)⁻¹ =
+      ((2 : ℝ≥0∞) ^ n)⁻¹ := by
+    push_cast
+    rw [ENNReal.mul_inv (by simp) (by simp), mul_comm ((2 : ℝ≥0∞) ^ n)⁻¹,
+      ENNReal.mul_inv_cancel_left (by simp [Nat.factorial_ne_zero]) (by simp)]
+  simp only [hrel, Finset.sum_const, Finset.card_univ, Fintype.card_perm, Fintype.card_fin,
+    Finset.sum_ite, nsmul_eq_mul, mul_zero, add_zero]
+  rw [mul_left_comm, hc]
+
+open scoped Classical in
 /-- Under a symmetric law with null singletons, the Wilcoxon signed-rank statistic lies in `S`
 with probability `2⁻ⁿ #{c | rankSum c ∈ S}`. -/
 private theorem _root_.MeasureTheory.Measure.measure_signedRankStatistic_preimage
@@ -134,20 +158,7 @@ private theorem _root_.MeasureTheory.Measure.measure_signedRankStatistic_preimag
       (hdisj.mono fun p ↦ Set.inter_subset_right)
       fun p _ ↦ (measurable_signedRankStatistic hS).inter (hE p),
     Finset.sum_congr rfl fun p _ ↦ hcell p, Fintype.sum_prod_type_right]
-  -- Relabelling the signs by the permutation turns every inner sum into the same sum.
-  have hrel (σ : Equiv.Perm (Fin n)) : (∑ b : Fin n → Bool,
-      if rankSum (b ∘ σ.symm) ∈ S then ((2 ^ n * n.factorial : ℕ) : ℝ≥0∞)⁻¹ else 0) =
-      ∑ c : Fin n → Bool, if rankSum c ∈ S then ((2 ^ n * n.factorial : ℕ) : ℝ≥0∞)⁻¹ else 0 :=
-    Equiv.sum_comp (σ.arrowCongr (Equiv.refl Bool)) fun c ↦
-      if rankSum c ∈ S then ((2 ^ n * n.factorial : ℕ) : ℝ≥0∞)⁻¹ else 0
-  -- The `n!` permutations contribute equally, and `n! (2ⁿ n!)⁻¹ = (2ⁿ)⁻¹`.
-  have hc : (n.factorial : ℝ≥0∞) * ((2 : ℝ≥0∞) ^ n * n.factorial)⁻¹ = ((2 : ℝ≥0∞) ^ n)⁻¹ := by
-    rw [ENNReal.mul_inv (by simp) (by simp), mul_comm ((2 : ℝ≥0∞) ^ n)⁻¹,
-      ENNReal.mul_inv_cancel_left (by simp [Nat.factorial_ne_zero]) (by simp)]
-  simp only [hrel, Finset.sum_const, Finset.card_univ, Fintype.card_perm, Fintype.card_fin,
-    Finset.sum_ite, nsmul_eq_mul]
-  push_cast
-  rw [mul_zero, add_zero, mul_left_comm, hc]
+  exact sum_perm_sum_ite_rankSum S
 
 /-- The law of `∑ j, (j + 1) B j` for independent fair Bernoulli variables, as the law of
 `rankSum` under the uniform law on sign vectors. -/
@@ -188,9 +199,7 @@ theorem _root_.MeasureTheory.Measure.map_signedRankStatistic_pi (P : Measure ℝ
       (Measure.pi fun _ : Fin n ↦
           bernoulliMeasure (1 : ℝ) 0 ⟨1 / 2, by norm_num, by norm_num⟩).map
         fun b ↦ ∑ j : Fin n, ((j : ℕ) + 1 : ℝ) * b j := by
-  -- The fair-coin parameter `⟨1 / 2, _, _⟩` of the statement is `unitInterval.half`.
-  rw [show (⟨1 / 2, by norm_num, by norm_num⟩ : unitInterval) = unitInterval.half from
-    Subtype.ext unitInterval.coe_half.symm]
+  rw [unitInterval.mk_one_div_two_eq_half]
   ext S hS
   rw [Measure.map_apply measurable_signedRankStatistic hS,
     P.measure_signedRankStatistic_preimage hsymm hS, map_sum_pi_bernoulliMeasure_half,
@@ -239,13 +248,10 @@ theorem _root_.MeasureTheory.Measure.integral_variance_signedRankStatistic (P : 
     ∫ x, signedRankStatistic x ∂(Measure.pi fun _ : Fin n ↦ P) = n * (n + 1) / 4 ∧
       Var[signedRankStatistic; Measure.pi fun _ : Fin n ↦ P] =
         n * (n + 1) * (2 * n + 1) / 24 := by
-  -- The fair-coin parameter `⟨1 / 2, _, _⟩` of `map_signedRankStatistic_pi` is
-  -- `unitInterval.half`.
   have hlaw : (Measure.pi fun _ : Fin n ↦ P).map signedRankStatistic =
       (Measure.pi fun _ : Fin n ↦ fairCoin).map rankSum := by
-    rw [P.map_signedRankStatistic_pi hsymm,
-      show (⟨1 / 2, by norm_num, by norm_num⟩ : unitInterval) = unitInterval.half from
-        Subtype.ext unitInterval.coe_half.symm, map_sum_pi_bernoulliMeasure_half]
+    rw [P.map_signedRankStatistic_pi hsymm, unitInterval.mk_one_div_two_eq_half,
+      map_sum_pi_bernoulliMeasure_half]
   have h : IdentDistrib signedRankStatistic rankSum (Measure.pi fun _ : Fin n ↦ P)
       (Measure.pi fun _ : Fin n ↦ fairCoin) :=
     ⟨measurable_signedRankStatistic.aemeasurable, (measurable_of_finite _).aemeasurable, hlaw⟩
