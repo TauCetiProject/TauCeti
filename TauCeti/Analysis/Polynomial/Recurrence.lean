@@ -19,6 +19,10 @@ If these inverses tend to zero, the leading term at the degree bound vanishes
 in the limit. A recurrent family with a common zero thus consists of zero
 polynomials. Each member may have its own return times.
 
+The roots can also vary with the parameter. Suppose a continuous family has bounded
+degree. If roots occur at arbitrarily large times near each parameter, every polynomial
+in the family is zero. The module `TauCeti.Dynamics.PolynomialDensity` uses this result.
+
 This gives the polynomial step of the recurrence argument for algebraic support.
 See G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent groups
 over local fields on homogeneous spaces*, Invent. Math. 116 (1994), §3.
