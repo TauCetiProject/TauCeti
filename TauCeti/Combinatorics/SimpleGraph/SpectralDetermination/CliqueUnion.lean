@@ -11,6 +11,7 @@ import Mathlib.Algebra.Order.Star.Real
 import Mathlib.Analysis.Matrix.PosDef
 import TauCeti.Data.Fintype.Fiber
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Roots
+import TauCeti.RingTheory.Polynomial.Roots
 
 /-!
 # Disjoint unions of complete graphs are determined by their spectra
@@ -116,14 +117,11 @@ private theorem map_card_component_eq_filter (h : Gᶜ.IsCompleteMultipartite) :
         (Nat.card {v // G.connectedComponentMk v = c} : ℝ)) =
       (G.adjSpectrum.map (· + 1)).filter (· ≠ 0) := by
   classical
-  have hdiag (d : G.ConnectedComponent → ℝ) : (∏ c, (X - C (d c))).roots = univ.val.map d := by
-    simpa only [Multiset.map_map, Function.comp_def, prod_map_val] using
-      roots_multiset_prod_X_sub_C (univ.val.map d)
   -- `Nᵀ N` and `N Nᵀ` have the same nonzero eigenvalues.
   have hfilter :=
     charpoly_roots_filter_ne_zero_mul_eq (componentIncMatrix G)ᵀ (componentIncMatrix G)
   rw [← adjMatrix_add_one_eq h, componentIncMatrix_mul_transpose,
-    roots_charpoly_adjMatrix_add_smul_one, charpoly_diagonal, hdiag] at hfilter
+    roots_charpoly_adjMatrix_add_smul_one, charpoly_diagonal, roots_prod_X_sub_C_map] at hfilter
   rw [hfilter, Multiset.filter_eq_self.2]
   intro x hx
   obtain ⟨c, -, rfl⟩ := Multiset.mem_map.1 hx

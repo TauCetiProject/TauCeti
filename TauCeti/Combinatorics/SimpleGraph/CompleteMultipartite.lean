@@ -144,19 +144,31 @@ theorem adj_iff_ne_and_reachable_of_isCompleteMultipartite_compl
 variable {W : Type*} {H : SimpleGraph W}
 
 /-- Two disjoint unions of complete graphs are isomorphic when their components correspond with
-equal sizes. -/
-theorem nonempty_iso_of_card_component_eq [Finite V] [Finite W]
+equal sizes. Only the first graph is assumed finite; the second is then finite as well. -/
+theorem nonempty_iso_of_card_component_eq [Finite V]
     (hG : Gᶜ.IsCompleteMultipartite) (hH : Hᶜ.IsCompleteMultipartite)
     (σ : G.ConnectedComponent ≃ H.ConnectedComponent)
     (hσ : ∀ c, Nat.card {w // H.connectedComponentMk w = σ c} =
       Nat.card {v // G.connectedComponentMk v = c}) : Nonempty (G ≃g H) := by
-  let e (c : G.ConnectedComponent) :
-      {v // G.connectedComponentMk v = c} ≃ {w // H.connectedComponentMk w = σ c} :=
-    (Finite.card_eq.1 (hσ c).symm).some
-  let φ : V ≃ W := (Equiv.sigmaFiberEquiv G.connectedComponentMk).symm.trans
-    ((σ.sigmaCongr e).trans (Equiv.sigmaFiberEquiv H.connectedComponentMk))
+  have hcard (c : H.ConnectedComponent) : Nat.card {v // σ (G.connectedComponentMk v) = c} =
+      Nat.card {w // H.connectedComponentMk w = c} := by
+    have h := hσ (σ.symm c)
+    rw [σ.apply_symm_apply] at h
+    rw [h]
+    exact Nat.card_congr (Equiv.subtypeEquivRight fun v ↦ σ.eq_symm_apply.symm)
+  -- each component of `H` has as many vertices as a nonempty finite component of `G`
+  have hfin (c : H.ConnectedComponent) : Finite {w // H.connectedComponentMk w = c} := by
+    obtain ⟨v, hv⟩ := (σ.symm c).nonempty_supp
+    rw [ConnectedComponent.mem_supp_iff] at hv
+    have : Nonempty {v // σ (G.connectedComponentMk v) = c} :=
+      ⟨⟨v, by rw [hv, σ.apply_symm_apply]⟩⟩
+    refine Nat.finite_of_card_ne_zero ?_
+    rw [← hcard c]
+    exact Nat.card_pos.ne'
+  -- glue bijections between corresponding components with Mathlib's `Equiv.ofFiberEquiv`
+  let φ : V ≃ W := Equiv.ofFiberEquiv fun c ↦ have := hfin c; (Finite.card_eq.1 (hcard c)).some
   have hφ (v : V) : H.connectedComponentMk (φ v) = σ (G.connectedComponentMk v) :=
-    (e (G.connectedComponentMk v) ⟨v, rfl⟩).property
+    Equiv.ofFiberEquiv_map _ v
   refine ⟨⟨φ, fun {u v} ↦ ?_⟩⟩
   rw [adj_iff_ne_and_reachable_of_isCompleteMultipartite_compl hG,
     adj_iff_ne_and_reachable_of_isCompleteMultipartite_compl hH, φ.injective.ne_iff,
