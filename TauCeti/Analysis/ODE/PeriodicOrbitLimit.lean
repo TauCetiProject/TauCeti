@@ -11,7 +11,6 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Topology.UniformSpace.UniformConvergence
 public import Mathlib.Topology.UniformSpace.UniformConvergenceTopology
 public import TauCeti.Analysis.SpecialFunctions.SmoothSegmentPath
-import Mathlib.Analysis.Normed.Module.Completion
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
 import Mathlib.MeasureTheory.Integral.Prod
 import Mathlib.MeasureTheory.Measure.Haar.Unique
@@ -19,7 +18,6 @@ import TauCeti.Analysis.Calculus.FDeriv.Add
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Normed.Operator.Prod
 import TauCeti.Analysis.ODE.Regularity
-import Mathlib.Topology.DiscreteSubset
 import TauCeti.MeasureTheory.Measure.Prod
 import TauCeti.Topology.UniformSpace.UniformConvergence.Bounded
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
@@ -36,9 +34,9 @@ defect (`TauCeti.sub_eq_integral_add_integral_sliceDefect`). The defect only inv
 squared defect integral (`TauCeti.setLIntegral_norm_sq_sliceDefect_comp_neg_fst`).
 
 This file contains the defect, its basic API and its asymptotics along an end. The accumulation
-of loops with square-integrable defect at periodic orbits is in
-`TauCeti.Analysis.ODE.PeriodicOrbitLimit.Accumulation`, and their convergence along a whole end,
-the negative ends and the estimates along necks are in
+of loops with square-integrable defect at periodic orbits (at both ends) is in
+`TauCeti.Analysis.ODE.PeriodicOrbitLimit.Accumulation`, and their convergence along a whole end
+(positive or negative) and the estimates along necks are in
 `TauCeti.Analysis.ODE.PeriodicOrbitLimit.Convergence`.
 
 At an end along which the loops of `u` converge uniformly to a continuous loop `x`

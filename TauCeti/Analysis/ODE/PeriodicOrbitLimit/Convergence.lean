@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.ODE.PeriodicOrbitLimit
 import Mathlib.Analysis.Calculus.ContDiff.Deriv
 import Mathlib.Analysis.Calculus.MeanValue
-import Mathlib.Analysis.Normed.Module.Completion
 import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.FDeriv.Strip
 import TauCeti.Analysis.ODE.Regularity
@@ -49,10 +48,10 @@ periodic orbits in the end's homotopy sector turns the accumulation along a sequ
 convergence along the whole end.
 
 The defect does not see the direction of `s`, so reflecting `(s, t) ↦ (-s, t)` gives the same
-statements on a half-cylinder `s < a` at the negative end `s → -∞`
-(`TauCeti.exists_periodic_hasDerivAt_tendstoUniformly_of_lintegral_Iio_ne_top` and
-`TauCeti.exists_periodic_hasDerivAt_tendstoUniformly_atBot`). For the Floer equation this is the
-output end of a Floer trajectory or of a pair of pants.
+convergence statement on a half-cylinder `s < a` at the negative end `s → -∞`
+(`TauCeti.exists_periodic_hasDerivAt_tendstoUniformly_atBot`; the negative-end accumulation
+statement is in `TauCeti.Analysis.ODE.PeriodicOrbitLimit.Accumulation`). For the Floer
+equation this is the output end of a Floer trajectory or of a pair of pants.
 
 The same compactness gives estimates that are uniform in the loops and in the length of the
 cylinder, as needed along the necks of a breaking sequence of Floer cylinders:
@@ -366,31 +365,7 @@ open LinearIsometryEquiv (negFst)
 The defect only involves the `t`-derivative of `u`, so it is unchanged by the reflection
 `(s, t) ↦ (-s, t)` of the cylinder. The loops of `u` on the half-cylinder `s < a` are the loops of
 the reflected map `(s, t) ↦ u(-s, t)` on the half-cylinder `s > -a`, with the same defects, and the
-results above transfer to the negative end `s → -∞`. -/
-
-/-- **Loops with square-integrable defect accumulate at periodic orbits at the negative end.** Let
-`X` be a continuous, `1`-periodic time-dependent vector field and let `u` be `C¹` on the
-half-cylinder `s < a`, with `1`-periodic loops `t ↦ u(s, t)` in a compact set. If the squared norm
-of the defect `∂_t u - X(t, u)` has finite integral over `(-∞, a) × [0, 1]`, then there are a
-`1`-periodic solution `x` of `x' = X(t, x)` and `s_n → -∞`, with `s_n < a`, such that the loops
-`t ↦ u(s_n, t)` converge uniformly to `x` and the `L²` norms of the defect over them tend to
-`0`. -/
-theorem exists_periodic_hasDerivAt_tendstoUniformly_of_lintegral_Iio_ne_top
-    (hu : ContDiffOn ℝ 1 u (Iio a ×ˢ univ)) (hper : ∀ s, s < a → Periodic (fun t ↦ u (s, t)) 1)
-    {K : Set V} (hK : IsCompact K) (huK : ∀ s, s < a → ∀ t, u (s, t) ∈ K)
-    (hX : Continuous (uncurry X)) (hXper : ∀ v, Periodic (fun t ↦ X t v) 1)
-    (hfin : ∫⁻ z in Iio a ×ˢ Icc 0 1, ENNReal.ofReal (‖sliceDefect X u z‖ ^ 2) ≠ ⊤) :
-    ∃ x : ℝ → V, Periodic x 1 ∧ (∀ t, HasDerivAt x (X t (x t)) t) ∧
-      ∃ φ : ℕ → ℝ, (∀ n, φ n < a) ∧ Tendsto φ atTop atBot ∧
-        TendstoUniformly (fun n t ↦ u (φ n, t)) x atTop ∧
-        Tendsto (fun n ↦ ∫ t in (0 : ℝ)..1, ‖sliceDefect X u (φ n, t)‖ ^ 2) atTop (𝓝 0) := by
-  obtain ⟨x, hxper, hx, φ, hφa, hφ, hux, hdef⟩ :=
-    exists_periodic_hasDerivAt_tendstoUniformly_of_lintegral_ne_top (contDiffOn_comp_neg_fst hu)
-      (fun s hs ↦ hper (-s) (neg_lt.1 hs)) hK (fun s hs ↦ huK (-s) (neg_lt.1 hs)) hX hXper
-      (by rwa [setLIntegral_norm_sq_sliceDefect_comp_neg_fst])
-  refine ⟨x, hxper, hx, fun n ↦ -φ n, fun n ↦ neg_lt.2 (hφa n),
-    tendsto_neg_atTop_atBot.comp hφ, hux, ?_⟩
-  simpa using hdef
+convergence result above transfers to the negative end `s → -∞`. -/
 
 /-- **Convergence of the loops to an isolated periodic solution at the negative end.** Let `X` be
 a continuous, `1`-periodic time-dependent vector field and let `u` be `C¹` on the half-cylinder

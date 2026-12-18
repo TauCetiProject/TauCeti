@@ -15,7 +15,6 @@ import TauCeti.Analysis.Calculus.PeriodicDeriv
 import TauCeti.MeasureTheory.Integral.DominatedConvergence
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.CauchySchwarz
 import TauCeti.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
-import Mathlib.Topology.DiscreteSubset
 import TauCeti.Topology.ContinuousMap.Ascoli
 import TauCeti.Topology.UniformSpace.UniformConvergence.Periodic
 
@@ -39,9 +38,10 @@ to it uniformly (`TauCeti.exists_periodic_hasDerivAt_tendstoUniformly_of_lintegr
 The second statement holds as well for any sequence of `C¹`, `1`-periodic loops `γ_n` in `K`, not
 necessarily the loops of one map, whose defects `γ_n' - X(t, γ_n)` tend to `0` in `L²`
 (`TauCeti.exists_periodic_hasDerivAt_tendstoUniformly_of_tendsto_integral_deriv_sub`).
-The same results apply on a half-cylinder `s < a` through the reflected map `(s, t) ↦ u(-s, t)`,
-which has the same loops and the same squared defect integral
-(`TauCeti.setLIntegral_norm_sq_sliceDefect_comp_neg_fst`).
+The same result applies on a half-cylinder `s < a` at the negative end `s → -∞`
+(`TauCeti.exists_periodic_hasDerivAt_tendstoUniformly_of_lintegral_Iio_ne_top`) through the
+reflected map `(s, t) ↦ u(-s, t)`, which has the same loops and the same squared defect
+integral (`TauCeti.setLIntegral_norm_sq_sliceDefect_comp_neg_fst`).
 
 The convergence of a subsequence of loops, and the passage of the integral equation to the limit
 behind it, hold more generally for a sequence of maps `u n`, each `C¹` on its own half-cylinder
@@ -524,5 +524,35 @@ theorem exists_periodic_hasDerivAt_tendstoUniformly_of_lintegral_ne_top
     hdef.comp hψ.tendsto_atTop⟩
 
 end Limit
+
+section NegativeEnd
+
+/-! ### Negative end -/
+
+/-- **Loops with square-integrable defect accumulate at periodic orbits at the negative end.** Let
+`X` be a continuous, `1`-periodic time-dependent vector field and let `u` be `C¹` on the
+half-cylinder `s < a`, with `1`-periodic loops `t ↦ u(s, t)` in a compact set. If the squared norm
+of the defect `∂_t u - X(t, u)` has finite integral over `(-∞, a) × [0, 1]`, then there are a
+`1`-periodic solution `x` of `x' = X(t, x)` and `s_n → -∞`, with `s_n < a`, such that the loops
+`t ↦ u(s_n, t)` converge uniformly to `x` and the `L²` norms of the defect over them tend to
+`0`. -/
+theorem exists_periodic_hasDerivAt_tendstoUniformly_of_lintegral_Iio_ne_top
+    (hu : ContDiffOn ℝ 1 u (Iio a ×ˢ univ)) (hper : ∀ s, s < a → Periodic (fun t ↦ u (s, t)) 1)
+    {K : Set V} (hK : IsCompact K) (huK : ∀ s, s < a → ∀ t, u (s, t) ∈ K)
+    (hX : Continuous (uncurry X)) (hXper : ∀ v, Periodic (fun t ↦ X t v) 1)
+    (hfin : ∫⁻ z in Iio a ×ˢ Icc 0 1, ENNReal.ofReal (‖sliceDefect X u z‖ ^ 2) ≠ ⊤) :
+    ∃ x : ℝ → V, Periodic x 1 ∧ (∀ t, HasDerivAt x (X t (x t)) t) ∧
+      ∃ φ : ℕ → ℝ, (∀ n, φ n < a) ∧ Tendsto φ atTop atBot ∧
+        TendstoUniformly (fun n t ↦ u (φ n, t)) x atTop ∧
+        Tendsto (fun n ↦ ∫ t in (0 : ℝ)..1, ‖sliceDefect X u (φ n, t)‖ ^ 2) atTop (𝓝 0) := by
+  obtain ⟨x, hxper, hx, φ, hφa, hφ, hux, hdef⟩ :=
+    exists_periodic_hasDerivAt_tendstoUniformly_of_lintegral_ne_top (contDiffOn_comp_neg_fst hu)
+      (fun s hs ↦ hper (-s) (neg_lt.1 hs)) hK (fun s hs ↦ huK (-s) (neg_lt.1 hs)) hX hXper
+      (by rwa [setLIntegral_norm_sq_sliceDefect_comp_neg_fst])
+  refine ⟨x, hxper, hx, fun n ↦ -φ n, fun n ↦ neg_lt.2 (hφa n),
+    tendsto_neg_atTop_atBot.comp hφ, hux, ?_⟩
+  simpa using hdef
+
+end NegativeEnd
 
 end TauCeti
