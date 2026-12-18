@@ -16,7 +16,9 @@ import Mathlib.Algebra.Category.Ring.FilteredColimits
 
 On a finite-dimensional complex manifold without boundary, holomorphic sections over a
 preconnected open set have no zero divisors, by the analytic identity theorem in charts.
-Every point has a basis of connected open neighborhoods, so the same holds for the stalk of
+The identity theorem also gives injectivity of restriction from a preconnected open set to a
+nonempty open subset. Every point has a basis of connected open neighborhoods, so the same
+absence of zero divisors holds for the stalk of
 the holomorphic structure sheaf. Thus a holomorphic germ embeds in its fraction field,
 providing the local algebra for meromorphic functions and local analytic equations.
 The existing section and stalk comparisons transfer these properties to Mathlib's native
@@ -40,6 +42,30 @@ open CategoryTheory Filter Opposite Set TopologicalSpace Topology
 open scoped ContDiff Manifold
 
 namespace TauCeti.holomorphicStructureSheaf
+
+section Restriction
+
+/-- On a `C^ω` manifold modelled without boundary, restricting holomorphic sections from a
+preconnected open set `U` to a nonempty open subset `V ≤ U` is injective by the analytic identity
+theorem. -/
+theorem restrictAlgHom_injective_of_isPreconnected
+    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
+    {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℂ E H) [I.Boundaryless]
+    {X : Type} [TopologicalSpace X] [ChartedSpace H X] [IsManifold I ω X]
+    {U V : Opens X} (h : V ≤ U) (hU : IsPreconnected (U : Set X)) (hV : (V : Set X).Nonempty) :
+    Function.Injective (restrictAlgHom I h) := by
+  obtain ⟨x₀, hx₀⟩ := hV
+  intro s₁ s₂ hs
+  have : PreconnectedSpace U := isPreconnected_iff_preconnectedSpace.mp hU
+  have hev : toFun I X (op U) s₁ =ᶠ[𝓝 (⟨x₀, h hx₀⟩ : U)] toFun I X (op U) s₂ := by
+    filter_upwards [(V.isOpen.preimage continuous_subtypeVal).mem_nhds hx₀] with y hy
+    have hyV := congrArg (fun t : (holomorphicStructureSheaf I X).obj.obj (op V) ↦
+      t ⟨y.val, hy⟩) hs
+    rw [restrictAlgHom_apply, restrictAlgHom_apply] at hyV
+    exact hyV
+  exact ext fun x ↦ congrFun ((contMDiff s₁).eq_of_eventuallyEq (contMDiff s₂) hev) x
+
+end Restriction
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E] [FiniteDimensional ℂ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℂ E H} [I.Boundaryless]
