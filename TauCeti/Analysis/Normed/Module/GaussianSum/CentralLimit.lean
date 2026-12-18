@@ -12,6 +12,7 @@ import Mathlib.Probability.CentralLimitTheorem
 import Mathlib.Probability.Independence.InfinitePi
 import TauCeti.MeasureTheory.Measure.FiniteMeasure.UniformIntegrable
 import TauCeti.Probability.Distributions.Rademacher.Realization
+import TauCeti.Probability.Independence.InfinitePi
 
 /-!
 # Gaussian sums as limits of Rademacher block sums
@@ -100,20 +101,6 @@ private theorem iIndepFun_row {ι : Type*} : iIndepFun (row (ι := ι)) (signArr
   iIndepFun_infinitePi (P := fun _ ↦ Measure.infinitePi fun _ : ι ↦ rademacherMeasure)
     (X := fun _ u ↦ WithLp.toLp 2 u) fun _ ↦ by fun_prop
 
-private theorem map_row {ι : Type*} (l : ℕ) :
-    (signArray ι).map (row l) =
-      (Measure.infinitePi fun _ : ι ↦ rademacherMeasure).map (WithLp.toLp 2) := by
-  calc (signArray ι).map (row l)
-      = ((signArray ι).map fun ω ↦ ω l).map (WithLp.toLp 2) :=
-        (Measure.map_map (by fun_prop) (measurable_pi_apply l)).symm
-    _ = _ := by rw [Measure.infinitePi_map_eval]
-
-private theorem identDistrib_row {ι : Type*} (l : ℕ) :
-    IdentDistrib (row l) (row 0) (signArray ι) (signArray ι) where
-  aemeasurable_fst := Measurable.aemeasurable (by fun_prop)
-  aemeasurable_snd := Measurable.aemeasurable (by fun_prop)
-  map_eq := by rw [map_row, map_row]
-
 private theorem integral_row {ι : Type*} [Fintype ι] : (signArray ι)[row 0] = 0 := by
   ext i
   have hint (j : ι) : Integrable (row 0 · j) (signArray ι) :=
@@ -141,7 +128,9 @@ private theorem tendstoInDistribution_rowSum {ι : Type*} [Fintype ι] :
       (stdGaussian (EuclideanSpace ℝ ι)) := by
   classical
   exact tendstoInDistribution_inv_sqrt_smul_sum_stdGaussian HasLaw.id integral_row
-    covariance_row iIndepFun_row identDistrib_row
+    covariance_row iIndepFun_row fun l ↦
+      (Measure.identDistrib_eval_infinitePi (Measure.infinitePi fun _ : ι ↦ rademacherMeasure)
+        l 0).comp (by fun_prop : Measurable (WithLp.toLp 2 : (ι → ℝ) → EuclideanSpace ℝ ι))
 
 variable {ι E : Type*} [Fintype ι] [NormedAddCommGroup E] [NormedSpace ℝ E]
 
