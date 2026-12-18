@@ -81,10 +81,16 @@ theorem conjTranspose_mul_gram_map_mul_eq_map (g : finiteAdelicUnitaryGroup E ι
   set ρ : FiniteAdeleRing.integralAdeles (𝓞 E) E →+* 𝔸ᶠ[E] :=
     (FiniteAdeleRing.integralAdeles (𝓞 E) E).val.toRingHom
   -- the frame `x_f g` is orthonormal for `J`
-  rw [Units.val_mul _ (FiniteAdeleRing.integralGL E ι k), conjTranspose_mul_mul_mul_same,
-    ← star_eq_conjTranspose ((V.frame.2 * g : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]),
-    V.star_mul_gram_mul_finiteFrame g, Matrix.mul_one, FiniteAdeleRing.coe_integralGL,
-    ← conjTranspose_map ρ IsCMField.coe_star_integralAdeles, ← Matrix.map_mul]
+  have hframe : ((V.frame.2 * g : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E])ᴴ *
+      V.gram.map (algebraMap E 𝔸ᶠ[E]) * ((V.frame.2 * g : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) = 1 := by
+    simpa only [star_eq_conjTranspose] using V.star_mul_gram_mul_finiteFrame g
+  -- `ρ` commutes with `ᴴ`, since it commutes with the involutions
+  have hmap : ((k : Matrix ι ι (FiniteAdeleRing.integralAdeles (𝓞 E) E))ᴴ * k).map ρ =
+      ((k : Matrix ι ι (FiniteAdeleRing.integralAdeles (𝓞 E) E)).map ρ)ᴴ *
+        (k : Matrix ι ι (FiniteAdeleRing.integralAdeles (𝓞 E) E)).map ρ := by
+    rw [Matrix.map_mul, conjTranspose_map ρ IsCMField.coe_star_integralAdeles]
+  rw [hmap, Units.val_mul, conjTranspose_mul_mul_mul_same, hframe, Matrix.mul_one,
+    FiniteAdeleRing.coe_integralGL]
 
 omit [Fintype X] in
 /-- **Correcting a basis to the Gram matrix of its part between equal grades.** Let `E` contain a
@@ -116,9 +122,9 @@ theorem exists_raisesDegree_and_conjTranspose_mul_mul_eq {ζ : E} (hζ : IsPrimi
   have hJ (i j : ι) (h : w i + w j ≠ 0) : J i j = 0 :=
     (Y.map (algebraMap E 𝔸ᶠ[E])).gram_apply_eq_zero_of_grade_add_ne_zero
       (by rwa [Grading.grade_map])
-  have hJinv (i j : ι) (h : w i + w j ≠ 0) : J⁻¹ i j = 0 := by
-    rw [show J = _ from (Y.map (algebraMap E 𝔸ᶠ[E])).gram_eq, inv_submatrix_equiv]
-    exact inv_gradedGram_apply_eq_zero_of_add_ne_zero (by simpa [w, Grading.grade_def] using h)
+  have hJinv (i j : ι) (h : w i + w j ≠ 0) : J⁻¹ i j = 0 :=
+    (Y.map (algebraMap E 𝔸ᶠ[E])).inv_gram_apply_eq_zero_of_grade_add_ne_zero
+      (by rwa [Grading.grade_map])
   -- the Gram matrix `bᴴ J b` is the image of `G = kᴴ k` over `Ô`
   set G : Matrix ι ι (FiniteAdeleRing.integralAdeles (𝓞 E) E) := (star k * k).val
   have hGmap : G.map ρ = (b : Matrix ι ι 𝔸ᶠ[E])ᴴ * J * b := by
