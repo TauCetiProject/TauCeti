@@ -187,7 +187,13 @@ variable {G M h}
 def tprod (x : Fin h → M) : DiagonalTensorPower G M h :=
   equiv G M h (PiTensorProduct.tprod ℤ x)
 
+@[simp]
 theorem equiv_tprod (x : Fin h → M) : equiv G M h (PiTensorProduct.tprod ℤ x) = tprod x := (rfl)
+
+@[simp]
+theorem equiv_symm_tprod (x : Fin h → M) :
+    (equiv G M h).symm (tprod x) = PiTensorProduct.tprod ℤ x :=
+  (rfl)
 
 /-- **Additive maps out of `M^{⊗h}` are determined by their values on pure tensors.** -/
 @[ext]
@@ -243,6 +249,11 @@ noncomputable def oneEquiv : M ≃+ DiagonalTensorPower G M 1 :=
 theorem oneEquiv_apply (x : M) : oneEquiv G M x = tprod fun _ ↦ x := by
   rw [oneEquiv, AddEquiv.trans_apply]
   exact congrArg (equiv G M 1) (TauCeti.TensorPower.oneEquiv_symm_apply ℤ M x)
+
+@[simp]
+theorem oneEquiv_symm_tprod (x : Fin 1 → M) : (oneEquiv G M).symm (tprod x) = x 0 := by
+  rw [AddEquiv.symm_apply_eq, oneEquiv_apply]
+  exact congrArg tprod (funext fun i ↦ by rw [Fin.fin_one_eq_zero i])
 
 /-- **The identification `M ≃ M^{⊗1}` is equivariant.** -/
 theorem oneEquiv_smul (g : G) (x : M) : oneEquiv G M (g • x) = g • oneEquiv G M x := by

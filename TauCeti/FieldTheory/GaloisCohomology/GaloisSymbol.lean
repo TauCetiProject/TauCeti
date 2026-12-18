@@ -100,7 +100,7 @@ noncomputable def kummerCupProduct (hn : IsUnit (n : K)) :
     {h : ℕ} → (Fin h → Kˣ) → continuousCohomology h (μ⊗ h)
   | 0, _ => ContinuousCohomology.degreeZeroClass (μ⊗ 0) (DiagonalTensorPower.tprod Fin.elim0)
     fun g ↦ by rw [ofDiscreteModule_ρ_apply_apply, smul_tprod_elim0]
-  | h + 1, a => (snocTopPairing (KummerCoeff K n) (AbsoluteGaloisGroup K) h).cup h 1
+  | h + 1, a => (snocTopPairing (AbsoluteGaloisGroup K) (KummerCoeff K n) h).cup h 1
       (kummerCupProduct hn (Fin.init a)) (kummerMapCanonical K n hn (a (Fin.last h))).toAdd
 
 variable {K n} (hn : IsUnit (n : K))
@@ -117,7 +117,7 @@ theorem kummerCupProduct_zero (a : Fin 0 → Kˣ) :
 Kummer class of the last unit. -/
 theorem kummerCupProduct_succ {h : ℕ} (a : Fin (h + 1) → Kˣ) :
     kummerCupProduct K n hn a =
-      (snocTopPairing (KummerCoeff K n) (AbsoluteGaloisGroup K) h).cup h 1
+      (snocTopPairing (AbsoluteGaloisGroup K) (KummerCoeff K n) h).cup h 1
         (kummerCupProduct K n hn (Fin.init a)) (kummerMapCanonical K n hn (a (Fin.last h))).toAdd :=
   (rfl)
 
@@ -172,7 +172,7 @@ open CategoryTheory in
 carried along the identification `μₙ ≅ μₙ^{⊗1}`. -/
 theorem kummerCupProduct_one (a : Fin 1 → Kˣ) :
     kummerCupProduct K n hn a =
-      ContinuousCohomology.coeffMap (oneIso (KummerCoeff K n) (AbsoluteGaloisGroup K)).hom 1
+      ContinuousCohomology.coeffMap (oneIso (AbsoluteGaloisGroup K) (KummerCoeff K n)).hom 1
         (kummerMapCanonical K n hn (a 0)).toAdd := by
   -- concatenation with the empty tensor is the identity of `μₙ^{⊗1}`
   have hunit : mulPairing (AbsoluteGaloisGroup K) (KummerCoeff K n) 0 1
@@ -185,16 +185,16 @@ theorem kummerCupProduct_one (a : Fin 1 → Kˣ) :
   -- `snocTopPairing` is the cup product along `mulTopPairing` after `μₙ ≅ μₙ^{⊗1}`
   have hcompat (t : DiagonalTensorPower (AbsoluteGaloisGroup K) (KummerCoeff K n) 0)
       (y : KummerCoeff K n) :
-      (snocTopPairing (KummerCoeff K n) (AbsoluteGaloisGroup K) 0).bil t y =
-        (mulTopPairing (KummerCoeff K n) (AbsoluteGaloisGroup K) 0 1).bil t
-          ((oneIso (KummerCoeff K n) (AbsoluteGaloisGroup K)).hom y) :=
+      (snocTopPairing (AbsoluteGaloisGroup K) (KummerCoeff K n) 0).bil t y =
+        (mulTopPairing (AbsoluteGaloisGroup K) (KummerCoeff K n) 0 1).bil t
+          ((oneIso (AbsoluteGaloisGroup K) (KummerCoeff K n)).hom y) :=
     -- a chain of equalities rather than `rw`: the carriers of the coefficient objects only agree
     -- with `DiagonalTensorPower` up to unfolding `ofDiscreteModule`
     (snocTopPairing_bil t y).trans <| (mulPairing_oneEquiv t y).symm.trans <|
       (mulTopPairing_bil t _).symm.trans (congrArg _ (oneIso_hom_apply y).symm)
-  have hcup := (snocTopPairing (KummerCoeff K n) (AbsoluteGaloisGroup K) 0).cup_coeffMap_left_id
-    (mulTopPairing (KummerCoeff K n) (AbsoluteGaloisGroup K) 0 1)
-    (oneIso (KummerCoeff K n) (AbsoluteGaloisGroup K)).hom (𝟙 _) hcompat 0 1
+  have hcup := (snocTopPairing (AbsoluteGaloisGroup K) (KummerCoeff K n) 0).cup_coeffMap_left_id
+    (mulTopPairing (AbsoluteGaloisGroup K) (KummerCoeff K n) 0 1)
+    (oneIso (AbsoluteGaloisGroup K) (KummerCoeff K n)).hom (𝟙 _) hcompat 0 1
     (kummerCupProduct K n hn (Fin.init a)) (kummerMapCanonical K n hn (a 0)).toAdd
   rw [ContinuousCohomology.coeffMap_id, id_apply] at hcup
   rw [kummerCupProduct_succ]
@@ -214,7 +214,7 @@ open CategoryTheory in
 `μₙ × μₙ → μₙ^{⊗2}`, `(x, y) ↦ x ⊗ y`. -/
 theorem kummerCupProduct_two (a : Fin 2 → Kˣ) :
     kummerCupProduct K n hn a =
-      (tmulTopPairing (KummerCoeff K n) (AbsoluteGaloisGroup K)).cup 1 1
+      (tmulTopPairing (AbsoluteGaloisGroup K) (KummerCoeff K n)).cup 1 1
         (kummerMapCanonical K n hn (a 0)).toAdd (kummerMapCanonical K n hn (a 1)).toAdd := by
   -- the tensor product of two factors is appending a factor after `μₙ ≅ μₙ^{⊗1}`
   have htmul (x y : KummerCoeff K n) :
@@ -224,14 +224,14 @@ theorem kummerCupProduct_two (a : Fin 2 → Kˣ) :
     congr 1
     funext i
     fin_cases i <;> rfl
-  have hcup := (tmulTopPairing (KummerCoeff K n) (AbsoluteGaloisGroup K)).cup_coeffMap
-    (snocTopPairing (KummerCoeff K n) (AbsoluteGaloisGroup K) 1)
-    (oneIso (KummerCoeff K n) (AbsoluteGaloisGroup K)).hom (𝟙 _) (𝟙 _)
+  have hcup := (tmulTopPairing (AbsoluteGaloisGroup K) (KummerCoeff K n)).cup_coeffMap
+    (snocTopPairing (AbsoluteGaloisGroup K) (KummerCoeff K n) 1)
+    (oneIso (AbsoluteGaloisGroup K) (KummerCoeff K n)).hom (𝟙 _) (𝟙 _)
     -- a chain of equalities rather than `rw`: the carriers of the coefficient objects only agree
     -- with `KummerCoeff K n` and `DiagonalTensorPower` up to unfolding `ofDiscreteModule`
     (fun (x y : KummerCoeff K n) ↦ (tmulTopPairing_bil x y).trans <| (htmul x y).trans <|
       (snocTopPairing_bil _ y).symm.trans
-        (congrArg (fun t ↦ (snocTopPairing (KummerCoeff K n) (AbsoluteGaloisGroup K) 1).bil t y)
+        (congrArg (fun t ↦ (snocTopPairing (AbsoluteGaloisGroup K) (KummerCoeff K n) 1).bil t y)
           (oneIso_hom_apply x).symm)) 1 1
     (kummerMapCanonical K n hn (a 0)).toAdd (kummerMapCanonical K n hn (a 1)).toAdd
   rw [ContinuousCohomology.coeffMap_id, ContinuousCohomology.coeffMap_id, id_apply,
@@ -263,7 +263,7 @@ theorem galoisSymbol_symbol {h : ℕ} (a : Fin h → Kˣ) :
 identification `μₙ ≅ μₙ^{⊗1}`. -/
 theorem galoisSymbol_one (a : Fin 1 → Kˣ) :
     galoisSymbol hn 1 ⟨MilnorK.symbol (List.ofFn a), MilnorK.symbol_ofFn_mem_degree a⟩ =
-      ContinuousCohomology.coeffMap (oneIso (KummerCoeff K n) (AbsoluteGaloisGroup K)).hom 1
+      ContinuousCohomology.coeffMap (oneIso (AbsoluteGaloisGroup K) (KummerCoeff K n)).hom 1
         (kummerMapCanonical K n hn (a 0)).toAdd := by
   rw [galoisSymbol_symbol, kummerCupProduct_one]
 

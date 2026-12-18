@@ -67,13 +67,13 @@ universe u
 
 namespace DiagonalTensorPower
 
-variable {M : Type u} [AddCommGroup M] {h : ℕ}
+variable {h : ℕ}
 
 /-! ### Discreteness -/
 
 section Topology
 
-variable {G : Type*} [Monoid G] [DistribMulAction G M]
+variable {M : Type u} [AddCommGroup M] {G : Type*} [Monoid G] [DistribMulAction G M]
 
 instance : TopologicalSpace (DiagonalTensorPower G M h) := ⊥
 
@@ -101,7 +101,7 @@ end Topology
 
 section Cup
 
-variable (G : Type u) [Monoid G] [DistribMulAction G M]
+variable (G : Type u) [Monoid G] {M : Type u} [AddCommGroup M] [DistribMulAction G M]
 
 variable (M) in
 /-- Concatenation, `M^{⊗i} × M^{⊗j} → M^{⊗(i + j)}`, as a coefficient pairing of discrete
@@ -116,7 +116,7 @@ variable {G} in
 @[simp]
 theorem mulTopPairing_bil {i j : ℕ} (s : DiagonalTensorPower G M i)
     (t : DiagonalTensorPower G M j) :
-    (mulTopPairing M G i j).bil s t = mulPairing G M i j s t :=
+    (mulTopPairing G M i j).bil s t = mulPairing G M i j s t :=
   ofDiscreteModulePairing_bil_apply _ _ s t
 
 variable [TopologicalSpace M] [DiscreteTopology M]
@@ -141,18 +141,18 @@ variable {G}
 
 @[simp]
 theorem snocTopPairing_bil (t : DiagonalTensorPower G M h) (x : M) :
-    (snocTopPairing M G h).bil t x = snocPairing G M h t x :=
+    (snocTopPairing G M h).bil t x = snocPairing G M h t x :=
   ofDiscreteModulePairing_bil_apply _ _ t x
 
 @[simp]
-theorem tmulTopPairing_bil (x y : M) : (tmulTopPairing M G).bil x y = tmulPairing G M x y :=
+theorem tmulTopPairing_bil (x y : M) : (tmulTopPairing G M).bil x y = tmulPairing G M x y :=
   ofDiscreteModulePairing_bil_apply _ _ x y
 
 theorem tmulTopPairing_def :
-    tmulTopPairing M G = ofDiscreteModulePairing (tmulPairing G M) smul_tmulPairing :=
+    tmulTopPairing G M = ofDiscreteModulePairing (tmulPairing G M) smul_tmulPairing :=
   (rfl)
 
-variable (M G) in
+variable (G M) in
 /-- The identification `M ≅ M^{⊗1}` (`TauCeti.DiagonalTensorPower.oneEquiv`) as an isomorphism of
 discrete `G`-modules. -/
 noncomputable def oneIso :
@@ -161,16 +161,21 @@ noncomputable def oneIso :
     rw [AddEquiv.coe_toIntLinearEquiv, oneEquiv_smul]
 
 @[simp]
-theorem oneIso_hom_apply (x : M) : (oneIso M G).hom x = oneEquiv G M x := by
+theorem oneIso_hom_apply (x : M) : (oneIso G M).hom x = oneEquiv G M x := by
   rw [oneIso, ofDiscreteModuleIso_hom]
   exact ofDiscreteModuleMap_hom_apply _ _ x
+
+@[simp]
+theorem oneIso_inv_apply (t : DiagonalTensorPower G M 1) :
+    (oneIso G M).inv t = (oneEquiv G M).symm t :=
+  ofDiscreteModuleIso_inv_hom_apply _ _ t
 
 end Cup
 
 section CupAssoc
 
-variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [DistribMulAction G M]
-  [TopologicalSpace M] [DiscreteTopology M]
+variable {M : Type u} [AddCommGroup M] {G : Type u} [Group G] [TopologicalSpace G]
+  [IsTopologicalGroup G] [DistribMulAction G M] [TopologicalSpace M] [DiscreteTopology M]
 
 /-- **Appending two degree-one classes one at a time is cupping with their tensor product**: for
 `x ∈ Hᵐ(G, M^{⊗h})` and `y, z ∈ H¹(G, M)`, `(x ⌣ y) ⌣ z = x ⌣ (y ⌣ z)`, where `y ⌣ z` lives in
@@ -178,9 +183,9 @@ variable {G : Type u} [Group G] [TopologicalSpace G] [IsTopologicalGroup G] [Dis
 theorem cup_snocTopPairing_snocTopPairing (m : ℕ)
     (x : continuousCohomology m (ofDiscreteModule ℤ G (DiagonalTensorPower G M h)))
     (y z : continuousCohomology 1 (ofDiscreteModule ℤ G M)) :
-    (snocTopPairing M G (h + 1)).cup (m + 1) 1 ((snocTopPairing M G h).cup m 1 x y) z =
+    (snocTopPairing G M (h + 1)).cup (m + 1) 1 ((snocTopPairing G M h).cup m 1 x y) z =
       (ContinuousCohomology.degreeCast _ (Nat.add_assoc m 1 1).symm).hom
-        ((mulTopPairing M G h 2).cup m (1 + 1) x ((tmulTopPairing M G).cup 1 1 y z)) :=
+        ((mulTopPairing G M h 2).cup m (1 + 1) x ((tmulTopPairing G M).cup 1 1 y z)) :=
   TopPairing.cup_assoc _ _ _ _ (fun (t : DiagonalTensorPower G M h) (x y : M) ↦ by
     simp only [snocTopPairing_bil, mulTopPairing_bil, tmulTopPairing_bil]
     exact snocPairing_snocPairing t x y) m 1 1 x y z
