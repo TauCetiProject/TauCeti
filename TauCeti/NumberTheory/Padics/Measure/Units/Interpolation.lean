@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.Padics.Measure.Units.WeightIntegral
-public import TauCeti.Topology.Algebra.Group.FiniteOrder
+public import TauCeti.Topology.Algebra.Group.Compact.FiniteOrderCharacter
 import Mathlib.NumberTheory.Padics.Complex
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 
