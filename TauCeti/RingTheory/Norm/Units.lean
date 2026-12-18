@@ -35,6 +35,7 @@ finiteness where the value is computed.
 * `TauCeti.Algebra.pow_finrank_mem_range_normUnits`: in a free algebra, the `finrank`-th power of
   a unit of the base is a norm; `TauCeti.Algebra.range_powMonoidHom_le_range_normUnits` does the
   same for every `n`-th power with `n` a multiple of the rank.
+* `TauCeti.Algebra.normUnits_comp_normUnits`: the norm on units is transitive in a tower.
 * `TauCeti.Algebra.range_powMonoidHom_le_range_normUnits_baseChange`: powers by the rank of a
   free algebra are norms after any commutative base change.
 * `AlgHom.normGroup_le_normGroup`: a larger extension has a smaller norm group.
@@ -79,6 +80,14 @@ theorem Algebra.range_powMonoidHom_le_range_normUnits [Module.Free R S] {n : ℕ
   obtain ⟨k, rfl⟩ := hn
   rw [powMonoidHom_apply, pow_mul']
   exact Algebra.pow_finrank_mem_range_normUnits R (a ^ k)
+
+/-- **Transitivity of the norm on units.** In a tower `B/A/R` of free algebras, the norm from `B`
+to `R` is the norm from `A` to `R` after the norm from `B` to `A`. -/
+theorem Algebra.normUnits_comp_normUnits {A B : Type*} [CommRing A] [Ring B] [Algebra R A]
+    [Algebra A B] [Algebra R B] [IsScalarTower R A B] [Module.Free R A] [Module.Free A B] :
+    (Algebra.normUnits R : Aˣ →* Rˣ).comp (Algebra.normUnits A : Bˣ →* Aˣ) =
+      Algebra.normUnits R :=
+  MonoidHom.ext fun y ↦ Units.ext (by simp [Algebra.norm_norm])
 
 section BaseChange
 
