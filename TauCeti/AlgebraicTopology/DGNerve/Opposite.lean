@@ -352,7 +352,7 @@ theorem opIso_hom_app_dgNerveEquiv_symm (X : C) :
 
 /-- The transported opposite edge is the edge of the opposite cycle. -/
 @[simp]
-theorem opEdgeMk_eq_edgeMk {X Y : C} (f : dgCycles R X Y) :
+theorem opEquiv_edgeMk_map_opIso_hom_ofEq {X Y : C} (f : dgCycles R X Y) :
     ((SSet.Edge.opEquiv (edgeMk R C f)).map (opIso R C).hom).ofEq
         (opIso_hom_app_dgNerveEquiv_symm R Y)
         (opIso_hom_app_dgNerveEquiv_symm R X) =
