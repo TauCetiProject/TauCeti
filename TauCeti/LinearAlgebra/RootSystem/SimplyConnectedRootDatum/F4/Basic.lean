@@ -363,8 +363,8 @@ def f4Support : Finset (Fin 48) := simpleSupport (Fin.castAdd_injective 4 44)
 @[simp] lemma mem_f4Support {i : Fin 48} : i ∈ f4Support ↔ (i : ℕ) < 4 :=
   mem_simpleSupport_iff_lt (Fin.castAdd_injective 4 44) (fun _ ↦ Fin.val_castAdd 44 _)
 
-/-- The coefficients of the positive `F4` roots in the ordered simple-root basis.
-The table is exposed so that root profiles can be computed by kernel reduction. -/
+/-- The coefficients of the twenty-four positive `F4` roots in the Bourbaki-numbered
+simple-root basis. -/
 @[expose] def f4RootCoefficients : Fin 24 → Fin 4 → ℕ := ![
   ![1, 0, 0, 0], ![0, 1, 0, 0], ![0, 0, 1, 0], ![0, 0, 0, 1],
   ![0, 0, 1, 1], ![0, 1, 1, 0], ![0, 1, 1, 1], ![0, 1, 2, 0],
@@ -399,7 +399,9 @@ private lemma f4Coroot_eq_sum (i : Fin 24) :
   simp only [hk]
   exact (Fintype.sum_pi_single k _).symm
 
-private def f4SignedCoefficients (c : Fin 24 → Fin 4 → ℕ) (i : Fin 48) : Fin 4 → ℤ :=
+/-- Extend a table of twenty-four nonnegative F₄ coefficient vectors by their negatives,
+with the original vectors first and their negatives last. -/
+@[expose] def f4SignedCoefficients (c : Fin 24 → Fin 4 → ℕ) (i : Fin 48) : Fin 4 → ℤ :=
   Fin.addCases (fun i k => c i k) (fun i k => -(c i k : ℤ)) i
 
 private lemma f4SignedCoefficients_nonneg_or_nonpos (c : Fin 24 → Fin 4 → ℕ) (i : Fin 48) :

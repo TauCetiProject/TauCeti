@@ -11,8 +11,8 @@ public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.Coeffici
 # Numbered simple-root coefficients in type F₄
 
 The numbered simple-root coefficients of the pinned F₄ root datum agree with its explicit
-positive-root table and its negative. The ordering and simple-root numbering follow
-Bourbaki, Lie Groups and Lie Algebras, Chapters 4--6, Plate VIII.
+positive-root table and its negative. The positive roots are ordered as in `f4RootCoefficients`;
+the simple-root numbering follows Bourbaki, Lie Groups and Lie Algebras, Chapters 4--6, Plate VIII.
 -/
 
 public noncomputable section
@@ -23,11 +23,11 @@ namespace TauCeti.DynkinType
 twenty-four indices and its negative on the remaining indices. -/
 theorem simpleRootCoefficients_F4 (ht : F4.Valid) (k : Fin 48) :
     F4.simpleRootCoefficients ht k =
-      Fin.addCases (fun j i ↦ (f4RootCoefficients j i : ℤ))
-        (fun j i ↦ -(f4RootCoefficients j i : ℤ)) k := by
+      f4SignedCoefficients f4RootCoefficients k := by
   apply (F4.simpleRootCoefficients_eq_iff ht).2
   simp only [simplyConnectedRootDatum_F4, f4SimplyConnectedRootDatum_root]
-  simp +instances only [f4RootCoefficients, f4Root, cartanMatrix_F4, rank, numRoots]
+  simp +instances only [f4SignedCoefficients, f4RootCoefficients, f4Root, cartanMatrix_F4,
+    rank, numRoots]
   decide +revert
 
 end TauCeti.DynkinType

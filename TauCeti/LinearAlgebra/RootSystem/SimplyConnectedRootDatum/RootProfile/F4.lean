@@ -11,8 +11,9 @@ public import TauCeti.LinearAlgebra.RootSystem.SimplyConnectedRootDatum.F4.Coeff
 /-!
 # Adjoint root profiles in type F₄
 
-The forty-eight Bourbaki-numbered roots compute the adjoint profile of any integral labelled
-F₄ diagram. Among diagrams labelled by `0`, `1`, `2`, the profile determines the diagram;
+The forty-eight roots of the pinned F₄ datum, given by the positive coefficient table and its
+negative in the Bourbaki-numbered simple-root basis, compute the adjoint profile of any integral
+labelled F₄ diagram. Among diagrams labelled by `0`, `1`, `2`, the profile determines the diagram;
 indeed, its coefficients in degrees zero through eight suffice. This separates all such
 diagrams, without imposing the necessary inequalities on the graded multiplicities of a triple.
 
@@ -32,8 +33,7 @@ its negative. -/
 theorem adjointRootProfile_F4_apply (ht : F4.Valid) (a : Fin 4 → ℤ) (m : ℤ) :
     F4.adjointRootProfile ht a m = (if m = 0 then 4 else 0) +
       (Finset.univ.filter fun k : Fin 48 ↦
-        ∑ i, Fin.addCases (fun j i ↦ (f4RootCoefficients j i : ℤ))
-          (fun j i ↦ -(f4RootCoefficients j i : ℤ)) k i * a i = m).card := by
+        ∑ i, f4SignedCoefficients f4RootCoefficients k i * a i = m).card := by
   simpa +instances only [rank, numRoots, simpleRootCoefficients_F4] using
     F4.adjointRootProfile_apply ht a m
 
@@ -44,7 +44,8 @@ theorem adjointRootProfile_F4_injective (ht : F4.Valid) :
       F4.adjointRootProfile ht (fun i ↦ (a i : ℤ)) := by
   have hi : Function.Injective fun a : Fin 4 → Fin 3 ↦
       (fun m : Fin 9 ↦ F4.adjointRootProfile ht (fun i ↦ (a i : ℤ)) (m : ℤ)) := by
-    simp +instances only [adjointRootProfile_F4_apply, rank, f4RootCoefficients]
+    simp +instances only [adjointRootProfile_F4_apply, rank,
+      f4SignedCoefficients, f4RootCoefficients]
     decide
   intro a b hab
   apply hi
