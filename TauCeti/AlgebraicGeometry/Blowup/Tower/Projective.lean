@@ -32,9 +32,12 @@ Noetherian base. -/
 theorem isProjectiveOver (R : Type u) [CommRing R] [IsLocallyNoetherian X]
     [hX : X.Over (Spec (.of R))] [X.IsProjectiveOver R] {T : BlowupTower X n Y}
     [hY : Y.Over (Spec (.of R))] [h : T.toBase.IsOver (Spec (.of R))] : Y.IsProjectiveOver R := by
-  induction T using inductionOnOver (S := Spec (.of R)) with
-  | nil => infer_instance
-  | snoc T I _ _ hI ih =>
+  refine inductionOnOver (S := Spec (.of R))
+    (motive := fun {_} {Y} _ [_] [_] ↦ Y.IsProjectiveOver R) T ?_ ?_
+  · infer_instance
+  · intro _ _ T I _ _
+    dsimp only
+    intro hI ih
     have := T.isLocallyNoetherian
     exact I.isProjectiveOver_blowup R
 
