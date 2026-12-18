@@ -21,8 +21,8 @@ depends only on that rational map: two partial isomorphisms of a reduced scheme 
 open are proper birational together. Weak factorization theorems factor proper birational maps
 between regular schemes in characteristic zero into blow-ups and blow-downs along regular centres.
 
-For reduced `X` and `Y` the exchange of factors identifies `Γ_φ` with `Γ_{φ⁻¹}`, so `φ` is proper
-birational exactly when `φ.symm` is. For `X` reduced and `Y` separated, the graph of a morphism
+The exchange of factors identifies `Γ_φ` with `Γ_{φ⁻¹}`, so `φ` is proper birational exactly when
+`φ.symm` is. For `X` reduced and `Y` separated, the graph of a morphism
 `f : X ⟶ Y` is isomorphic to `X` by its first projection, so a partial isomorphism whose rational
 map is that of `f` is proper birational exactly when `f` is proper. In particular modifications,
 isomorphisms and the identity are proper birational maps, while the identity of a dense open
@@ -45,8 +45,8 @@ inclusion of the domain of definition of `φ⁻¹` quasi-compact.
   condition on the graph of the rational map of `φ`.
 * `AlgebraicGeometry.Scheme.PartialIso.isProperBirational_iff_of_toRationalMap_eq`: for `X`
   reduced, the condition depends only on the rational map of `φ`.
-* `AlgebraicGeometry.Scheme.PartialIso.isProperBirational_symm_iff`: for reduced schemes, `φ` is
-  proper birational if and only if `φ.symm` is.
+* `AlgebraicGeometry.Scheme.PartialIso.isProperBirational_symm_iff`: `φ` is proper birational if
+  and only if `φ.symm` is.
 * `AlgebraicGeometry.Scheme.PartialIso.isProperBirational_iff_isProper_of_toRationalMap_eq`: for
   `X` reduced and `Y` separated, a partial isomorphism with the rational map of a morphism `f` is
   proper birational if and only if `f` is proper.
@@ -129,31 +129,22 @@ theorem isProperBirational_iff_of_toRationalMap_eq [IsReduced X] {φ ψ : X.Part
     φ.IsProperBirational ↔ ψ.IsProperBirational := by
   rw [isProperBirational_iff_isProper_graph, isProperBirational_iff_isProper_graph, h]
 
-section Symm
-
-variable [IsReduced X] [IsReduced Y]
-
-/-- The inverse of a proper birational map of reduced schemes is a proper birational map: the
-exchange of factors identifies the graph of `φ` with that of `φ.symm`. -/
+/-- The inverse of a proper birational map is a proper birational map: the exchange of factors
+identifies the graph closure of `φ` with that of `φ.symm`, exchanging the two projections. -/
 theorem IsProperBirational.symm {φ : X.PartialIso Y} (hφ : φ.IsProperBirational) :
     φ.symm.IsProperBirational := by
-  have hk := φ.ker_graphLift_comp_pullbackSymmetry_hom
-  have := hφ.isProper_graphFst
-  have := hφ.isProper_graphSnd
-  refine (isProperBirational_iff_isProper_graph _).mpr ⟨?_, ?_⟩
-  · rw [← RationalMap.graphSwapIso_inv_graphSnd hk]
-    infer_instance
-  · rw [← RationalMap.graphSwapIso_inv_graphFst hk]
-    infer_instance
+  obtain ⟨h₁, h₂⟩ := hφ
+  rw [← graphClosureSwapIso_hom_graphClosureSnd,
+    MorphismProperty.cancel_left_of_respectsIso @IsProper] at h₁
+  rw [← graphClosureSwapIso_hom_graphClosureFst,
+    MorphismProperty.cancel_left_of_respectsIso @IsProper] at h₂
+  exact ⟨h₂, h₁⟩
 
-/-- A partial isomorphism of reduced schemes is a proper birational map if and only if its inverse
-is. -/
+/-- A partial isomorphism is a proper birational map if and only if its inverse is. -/
 @[simp]
 theorem isProperBirational_symm_iff {φ : X.PartialIso Y} :
     φ.symm.IsProperBirational ↔ φ.IsProperBirational :=
   ⟨fun h ↦ h.symm, fun h ↦ h.symm⟩
-
-end Symm
 
 section Morphism
 
@@ -195,15 +186,13 @@ theorem IsProperBirational.isModification_graphFst [QuasiCompact φ.toRationalMa
     (hφ : φ.IsProperBirational) : IsModification (RationalMap.graphFst φ.toRationalMap) := by
   have := hφ.isProper_graphFst
   set f := φ.toRationalMap
-  have hle : f.representative.domain ≤ f.domain :=
-    f.representative.le_domain_toRationalMap.trans_eq
-      (congrArg RationalMap.domain f.toRationalMap_representative)
   -- the inclusion of the source of the representative into the graph is dominant, `X` being
   -- reduced, and lands in the preimage of the domain of definition
   have : IsDominant (RationalMap.toGraph f) :=
     (RationalMap.graphLift f).isDominant_toImage_of_isReduced
   exact { exists_isIso_morphismRestrict := ⟨f.domain, f.dense_domain,
-    Dense.mono (range_toGraphClosure_subset_preimage hle) (RationalMap.toGraph f).denseRange,
+    Dense.mono (range_toGraphClosure_subset_preimage f.representative_domain_le_domain)
+      (RationalMap.toGraph f).denseRange,
     inferInstance⟩ }
 
 omit [Y.IsSeparated] in
