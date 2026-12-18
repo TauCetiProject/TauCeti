@@ -9,6 +9,7 @@ public import Mathlib.Algebra.CharP.Lemmas
 public import Mathlib.RingTheory.WittVector.Teichmuller
 import Mathlib.RingTheory.Ideal.Quotient.Operations
 import Mathlib.RingTheory.WittVector.Identities
+import TauCeti.RingTheory.WittVector.MapEquiv
 
 /-!
 # Equations adjoining Teichmüller representatives
@@ -32,7 +33,7 @@ namespace WittVector
 
 open MvPolynomial
 
-universe u
+universe u v
 
 variable (p : ℕ) [Fact p.Prime] {k ι : Type u} [CommRing k] [CharP k p]
 
@@ -43,7 +44,7 @@ theorem exists_rootEquations (P : k) (v : WittVector p k) (a : ι → WittVector
     (hF : Function.Surjective (_root_.frobenius k p)) :
     ∃ (σ : Type u) (e : σ → MvPolynomial σ k),
       (∀ i, C P ∣ e i - X i ^ p) ∧
-      ∀ (T : Type u) [CommRing T] (f : MvPolynomial σ k →+* T), (∀ i, f (e i) = 0) →
+      ∀ (T : Type v) [CommRing T] (f : MvPolynomial σ k →+* T), (∀ i, f (e i) = 0) →
         ∀ j, ∃ y : T, map (f.comp C) ((p : WittVector p k) + teichmuller p P * v) ∣
           teichmuller p y - map (f.comp C) (a j) := by
   choose r hr using (show ∀ x : k, ∃ y : k, y ^ p = x from hF)
@@ -60,15 +61,14 @@ theorem exists_rootEquations (P : k) (v : WittVector p k) (a : ι → WittVector
     have hq : q (C P) = 0 := Ideal.Quotient.mk_singleton_self _
     have hb : map q (b j) = map (q.comp C) (a j) := by
       simp only [b, map_add, map_mul, map_teichmuller, hq, teichmuller_zero,
-        zero_mul, add_zero]
-      rfl
+        zero_mul, add_zero, WittVector.map_comp, RingHom.comp_apply]
     have hd : q ((d j).coeff (n + 1)) = q (C (c j n)) := by
-      rw [← map_coeff, show q (C (c j n)) = (q.comp C) (c j n) from rfl]
+      rw [← map_coeff, ← RingHom.comp_apply q C]
       unfold d c
       rw [← map_coeff, map_sub, map_teichmuller, ← map_coeff, hb, map_sub,
         map_teichmuller, map_coeff]
     rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq]
-    change q ((z j * (p : WittVector p R)).coeff (n + 1) - (d j).coeff (n + 1)) = q (X (j, n) ^ p)
+    dsimp only [e]
     rw [map_sub, hd, mul_charP_coeff_succ]
     unfold z
     rw [coeff_mk, add_pow_char, ← map_pow, hr, map_add, add_sub_cancel_right]
@@ -90,6 +90,6 @@ theorem exists_rootEquations (P : k) (v : WittVector p k) (a : ι → WittVector
       mul_comm (map f (z j))]
     unfold b
     rw [sub_eq_iff_eq_add, map_add, map_mul, ← add_assoc, add_right_comm]
-    rfl
+    simp only [WittVector.map_comp, RingHom.comp_apply]
 
 end WittVector

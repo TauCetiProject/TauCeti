@@ -52,11 +52,13 @@ theorem surjective_perfectoidization_of_root_cover (p : ℕ) [Fact p.Prime]
   let T := ModP C p ⊗[ModP R p] ModP D p
   let k : C →+* T := (Algebra.TensorProduct.includeLeftRingHom).comp (Ideal.Quotient.mk _)
   let l : D →+* T := (Algebra.TensorProduct.includeRight.toRingHom).comp (Ideal.Quotient.mk _)
+  have hk (c : C) : k c = (Ideal.Quotient.mk _ c : ModP C p) ⊗ₜ[ModP R p] (1 : ModP D p) := by
+    simp [k]
+  have hl (d : D) : l d = (1 : ModP C p) ⊗ₜ[ModP R p] (Ideal.Quotient.mk _ d : ModP D p) := by
+    simp [l]
   have he : k.comp b = l.comp a := by
     ext x
-    change (Ideal.Quotient.mk _ (b x) : ModP C p) ⊗ₜ[ModP R p] (1 : ModP D p) =
-      (1 : ModP C p) ⊗ₜ[ModP R p] (Ideal.Quotient.mk _ (a x) : ModP D p)
-    rw [← ModP.map_mk p b, ← ModP.map_mk p a]
+    rw [RingHom.comp_apply k, RingHom.comp_apply l, hk, hl, ← ModP.map_mk p b, ← ModP.map_mk p a]
     exact Algebra.TensorProduct.algebraMap_apply' (R := ModP R p)
       (A := ModP C p) (B := ModP D p) (Ideal.Quotient.mk _ x)
   have : IsAdicComplete (span {(p : T)}) T := by
@@ -70,7 +72,6 @@ theorem surjective_perfectoidization_of_root_cover (p : ℕ) [Fact p.Prime]
   obtain ⟨d, hd⟩ :=
     exists_preimage_of_perfectoidization_of_map_eq_span_roots p I i hi a r hr hI g j hgj c
   refine ⟨Ideal.Quotient.mk _ d, ?_⟩
-  change k c = l d
-  rw [← hg, ← hj, RingHom.comp_apply, RingHom.comp_apply, hd]
+  rw [← hk, ← hl, ← hg, ← hj, RingHom.comp_apply, RingHom.comp_apply, hd]
 
 end TauCeti.Perfectoid

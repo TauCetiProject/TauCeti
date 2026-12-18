@@ -58,8 +58,7 @@ theorem faithfullyFlat_modP_map (θ : WittVector p k →+* R) (φ : WittVector p
       ((Ideal.quotientMap J f hf).comp e.toRingHom) := by
     refine Ideal.Quotient.ringHom_ext <| RingHom.ext fun x ↦ ?_
     obtain ⟨w, rfl⟩ := hθ x
-    change ModP.map p q (Ideal.Quotient.mk _ (θ w)) =
-      d.symm (Ideal.quotientMap J f hf (e (Ideal.Quotient.mk _ (θ w))))
+    simp only [RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe]
     rw [RingEquiv.eq_symm_apply, ModP.map_mk, ← RingHom.comp_apply q θ, hq, RingHom.comp_apply,
       hd, map_coeff, he, Ideal.quotientMap_mk]
   rw [h]

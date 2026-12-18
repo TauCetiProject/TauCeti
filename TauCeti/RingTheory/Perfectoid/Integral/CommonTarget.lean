@@ -48,8 +48,8 @@ private theorem exists_lift_untiltQuotientMap [Fact ¬IsUnit (p : R)] [Fact ¬Is
   · obtain ⟨w, rfl⟩ := IsIntegralPerfectoid.surjective_fontaineTheta (p := p) c
     rw [RingHom.comp_apply, ← RingHom.comp_apply g, hg, RingHom.comp_apply,
       PreTilt.untiltQuotientMap_mk, theta_natural]
-  · rw [← theta_natural, ← RingHom.comp_apply g, hg, PreTilt.map_comp]
-    rfl
+  · rw [← theta_natural, ← RingHom.comp_apply g, hg, PreTilt.map_comp, WittVector.map_comp,
+      RingHom.comp_apply, RingHom.comp_apply]
 
 variable (p) in
 /-- Compatible maps into a complete ring lift to compatible maps into an integral

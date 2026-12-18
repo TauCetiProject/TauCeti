@@ -120,6 +120,7 @@ theorem flat_quotientMap_span_singleton_iff {R D : Type*} [CommRing R] [CommRing
   let := q.toAlgebra
   have hI := Ideal.Quotient.mk_surjective (I := I)
   have hJ := Ideal.Quotient.mk_surjective (I := J)
+  -- `RingHom.Flat q` is by definition flatness of `D ⧸ J` over `R ⧸ I` via `q.toAlgebra`.
   change Module.Flat (R ⧸ I) (D ⧸ J) ↔ _
   rw [Module.Flat.iff_forall_isTrivialRelation]
   simp_rw [hI.comp_left.forall, hJ.comp_left.forall, Module.IsTrivialRelation,

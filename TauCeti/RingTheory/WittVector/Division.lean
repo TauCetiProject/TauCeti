@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Regular.Defs
 public import Mathlib.RingTheory.WittVector.Basic
 import Mathlib.RingTheory.Ideal.Quotient.Operations
+import TauCeti.RingTheory.WittVector.MapEquiv
 
 /-!
 # Adjoining quotients of Witt vectors
@@ -43,7 +44,7 @@ theorem exists_division_algebra {p : ℕ} [Fact p.Prime] {k ι : Type u} [CommRi
   let q := Ideal.Quotient.mk I
   let j := q.comp C
   have he (x : ι) : map j (a x) = map j ξ * map q (z x) := by
-    change map q (map C (a x)) = map q (map C ξ) * map q (z x)
+    simp only [j, WittVector.map_comp, RingHom.comp_apply]
     rw [← map_mul]
     refine ext fun n ↦ ?_
     rw [map_coeff, map_coeff]
@@ -55,13 +56,13 @@ theorem exists_division_algebra {p : ℕ} [Fact p.Prime] {k ι : Type u} [CommRi
   have hc : F.comp C = f := eval₂Hom_comp_C _ _
   have hz (x : ι) : map F (z x) = b x :=
     ext fun n ↦ eval₂Hom_X' _ _ (x, n)
+  have hFC (w : WittVector p k) : map F (map C w) = map f w := by
+    rw [← RingHom.comp_apply, ← WittVector.map_comp, hc]
   have hI : I ≤ RingHom.ker F := by
     refine Ideal.span_le.mpr ?_
     rintro _ ⟨⟨x, n⟩, rfl⟩
-    change F ((map C (a x)).coeff n - (map C ξ * z x).coeff n) = 0
-    rw [map_sub, sub_eq_zero, ← map_coeff, ← map_coeff, map_mul, hz]
-    change (map (F.comp C) (a x)).coeff n = (map (F.comp C) ξ * b x).coeff n
-    rw [hc, hb]
+    simp only [r, SetLike.mem_coe, RingHom.mem_ker]
+    rw [map_sub, sub_eq_zero, ← map_coeff, ← map_coeff, map_mul, hz, hFC, hFC, hb]
   refine ⟨Ideal.Quotient.lift I F (fun _ h ↦ RingHom.mem_ker.mp (hI h)), ?_, ?_⟩
   · exact hc
   · intro g hg
@@ -70,8 +71,8 @@ theorem exists_division_algebra {p : ℕ} [Fact p.Prime] {k ι : Type u} [CommRi
     refine MvPolynomial.ringHom_ext (fun t ↦ DFunLike.congr_fun (hg.trans hc.symm) t) ?_
     rintro ⟨x, n⟩
     have h := congrArg (map g) (he x)
-    rw [map_mul] at h
-    change map (g.comp j) (a x) = map (g.comp j) ξ * map (g.comp q) (z x) at h
+    rw [map_mul, ← RingHom.comp_apply (map g) (map j), ← RingHom.comp_apply (map g) (map j),
+      ← RingHom.comp_apply (map g) (map q), ← WittVector.map_comp, ← WittVector.map_comp] at h
     rw [hg, hb] at h
     exact congrArg (fun w : WittVector p T ↦ w.coeff n) ((hξ.left h).symm.trans (hz x).symm)
 

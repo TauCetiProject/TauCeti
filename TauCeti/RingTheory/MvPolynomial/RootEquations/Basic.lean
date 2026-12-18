@@ -54,7 +54,7 @@ private theorem exists_basisRootEquations (ht : IsNilpotent t)
     exact Ideal.Quotient.eq.mpr (Ideal.mem_span_singleton.mpr (he i))
   have hd (i) : C t ∣ v i - b i := by
     rw [← Ideal.mem_span_singleton, ← Ideal.Quotient.eq]
-    change q (v i) = q (b i)
+    rw [← Ideal.Quotient.mkₐ_eq_mk R]
     simp only [v, b, Basis.reindex_apply, Finsupp.modDivEquiv_symm_apply, coe_basisMonomials]
     rw [map_mul, ← AlgHom.comp_apply, hq, AlgHom.comp_apply, expand_monomial, ← map_mul,
       monomial_mul_monomial, one_mul]
@@ -65,8 +65,9 @@ private theorem exists_basisRootEquations (ht : IsNilpotent t)
     exact ⟨n, by rw [smul_pow, hn, zero_smul]⟩
   refine ⟨b.map (.ofBijective (1 + t • T) ((End.isUnit_iff _).mp hn.isUnit_one_add)),
     fun r d ↦ ?_⟩
-  change b (r, d) + t • T (b (r, d)) = v (r, d)
-  simp only [T, Basis.constr_basis, smul_eq_C_mul, ← hg, add_sub_cancel]
+  rw [Basis.map_apply, LinearEquiv.ofBijective_apply, LinearMap.add_apply, one_apply_eq_self,
+    LinearMap.smul_apply]
+  simp only [T, Basis.constr_basis, smul_eq_C_mul, ← hg, add_sub_cancel, v]
 
 /-- Exactly the basis vectors with a nonzero exponent of an equation span the ideal. -/
 private theorem span_rootEquations_eq
@@ -77,7 +78,7 @@ private theorem span_rootEquations_eq
       Submodule.span R (b '' (Set.range fun r ↦ (r, (0 : σ →₀ ℕ)))ᶜ) := by
   have hmul (r d i) : b (r, d + Finsupp.single i 1) = b (r, d) • e i := by
     rw [hb, hb, monomial_add_single, pow_one, map_mul, aeval_X, smul_eq_mul, mul_assoc]
-  change (Submodule.span _ (Set.range e)).restrictScalars R = _
+  rw [← Ideal.submodule_span_eq]
   rw [← Submodule.span_smul_of_span_eq_top b.span_eq]
   congr 1
   ext x
@@ -111,9 +112,9 @@ private theorem exists_basisQuotientRootEquations (ht : IsNilpotent t)
   let L := (Submodule.quotientEquivOfIsCompl _ _ hc).symm.trans
     (Submodule.Quotient.restrictScalarsEquiv R I)
   refine ⟨B.map L, fun r ↦ ?_⟩
-  simp only [B, Basis.map_apply, Basis.span_apply]
-  change Ideal.Quotient.mk I (b (r, 0)) = _
-  simp [hb, I]
+  simp only [B, L, Basis.map_apply, Basis.span_apply, LinearEquiv.trans_apply,
+    Submodule.quotientEquivOfIsCompl_symm_apply, Submodule.Quotient.restrictScalarsEquiv_mk]
+  simp [hb, I, f, Ideal.Quotient.mk_eq_mk]
 
 /-- The basis of the quotient by equations congruent to `X i ^ p` modulo a nilpotent scalar,
 indexed by finitely supported vectors of exponents strictly below `p`. -/
