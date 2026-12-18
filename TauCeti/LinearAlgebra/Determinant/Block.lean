@@ -27,6 +27,13 @@ namespace LinearMap
 variable {E 𝕜 : Type*} [CommRing 𝕜] [AddCommGroup E] [Module 𝕜 E]
   {D : Submodule 𝕜 E} (π : E →ₗ[𝕜] D) (hπ : π.comp D.subtype = LinearMap.id)
 
+/-- In the absence of a finite basis the determinant is one by definition. -/
+theorem det_eq_one_of_not_exists_basis
+    (h : ¬ ∃ s : Finset E, Nonempty (Module.Basis s 𝕜 E)) (A : Module.End 𝕜 E) :
+    A.det = 1 := by
+  classical
+  rw [LinearMap.coe_det, dite_eq_right h, MonoidHom.one_apply]
+
 /-- The determinant of the endomorphism of `D` obtained by projection along `π`. -/
 noncomputable def blockDet (A : Module.End 𝕜 E) : 𝕜 :=
   LinearMap.det (π.comp (A.comp D.subtype))
@@ -69,31 +76,18 @@ section Detection
 
 variable {K V : Type*} [Field K] [AddCommGroup V] [Module K V] {D : Submodule K V}
 
-/-- A point outside a subspace lies in the kernel of some retraction onto it. -/
-theorem _root_.Submodule.exists_retraction_killing {x : V} (hx : x ∉ D) :
-    ∃ π : V →ₗ[K] D, π.comp D.subtype = LinearMap.id ∧ π x = 0 := by
-  obtain ⟨f, hf, hker⟩ := Submodule.exists_le_ker_of_notMem hx
-  obtain ⟨q, hq⟩ := D.subtype.exists_leftInverse_of_injective D.ker_subtype
-  let π := q - f.smulRight ((f x)⁻¹ • q x)
-  refine ⟨π, ?_, ?_⟩
-  · apply LinearMap.ext
-    intro y
-    have h0 : f y.val = 0 := hker y.property
-    have h1 : q y.val = y := LinearMap.congr_fun hq y
-    simp [π, h0, h1]
-  · simp [π, smul_inv_smul₀ hf]
-
 /-- Nonzero projected determinants for all retractions imply invariance. -/
 theorem mapsTo_of_forall_blockDet_ne_zero [FiniteDimensional K D] {A : Module.End K V}
     (h : ∀ π : V →ₗ[K] D, π.comp D.subtype = LinearMap.id → blockDet π A ≠ 0) :
     ∀ x ∈ D, A x ∈ D := by
   intro x hx
   by_contra hn
-  obtain ⟨π, hπ, h0⟩ := Submodule.exists_retraction_killing hn
+  obtain ⟨π, hπ, h0⟩ := LinearMap.exists_extend_of_notMem (LinearMap.id : D →ₗ[K] D) hn 0
   apply h π hπ
   rw [blockDet_def, LinearMap.det_eq_zero_iff_ker_ne_bot]
   intro hk
-  have hm : (⟨x, hx⟩ : D) ∈ LinearMap.ker (π.comp (A.comp D.subtype)) := h0
+  have hm : (⟨x, hx⟩ : D) ∈ LinearMap.ker (π.comp (A.comp D.subtype)) :=
+    LinearMap.mem_ker.mpr (by simpa using h0)
   rw [hk, Submodule.mem_bot] at hm
   have hz : x = 0 := congrArg Subtype.val hm
   exact hn (by rw [hz, map_zero]; exact D.zero_mem)

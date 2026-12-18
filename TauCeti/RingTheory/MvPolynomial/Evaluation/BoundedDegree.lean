@@ -70,6 +70,18 @@ theorem _root_.MvPolynomial.eval_mem_polynomialsDegLEVia (p : MvPolynomial I �
 theorem const_mem_polynomialsDegLEVia (r : 𝕜) : (fun _ ↦ r) ∈ polynomialsDegLEVia c d :=
   mem_polynomialsDegLEVia_iff.mpr ⟨C r, by simp, fun _ ↦ eval_C _⟩
 
+/-- Multiplication by a constant preserves the degree bound. -/
+theorem const_mul_mem_polynomialsDegLEVia (r : 𝕜) (hf : f ∈ polynomialsDegLEVia c d) :
+    (fun g ↦ r * f g) ∈ polynomialsDegLEVia c d :=
+  (polynomialsDegLEVia c d).smul_mem r hf
+
+/-- A finite sum preserves a common degree bound. -/
+theorem sum_mem_polynomialsDegLEVia {a : J → G → 𝕜} (s : Finset J)
+    (h : ∀ i ∈ s, a i ∈ polynomialsDegLEVia c d) :
+    (fun g ↦ ∑ i ∈ s, a i g) ∈ polynomialsDegLEVia c d := by
+  rw [← Finset.sum_fn]
+  exact Submodule.sum_mem _ h
+
 /-- Every coordinate function has degree at most one. -/
 theorem coord_mem_polynomialsDegLEVia (i : I) : (fun g ↦ c g i) ∈ polynomialsDegLEVia c 1 :=
   mem_polynomialsDegLEVia_iff.mpr ⟨X i, totalDegree_X_le _, fun _ ↦ eval_X _⟩
