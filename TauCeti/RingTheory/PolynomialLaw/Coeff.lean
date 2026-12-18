@@ -328,7 +328,7 @@ theorem IsHomogeneousOfDegree.coeff_eq_zero {d : ℕ} {f : M →ₚₗ[R] N}
     rw [hmon]
     simp only [Φ, LinearMap.comp_apply, LinearMap.rTensor_tmul, LinearMap.restrictScalars_apply,
       Polynomial.lcoeff_apply, Polynomial.coeff_C_mul_X_pow]
-    split_ifs <;> simp_all
+    split_ifs <;> simp_all [@eq_comm _ k]
   have hx := congrArg Φ (hf.toFun_smul (Polynomial.X : Polynomial (MvPolynomial ι R))
     (∑ j, Polynomial.C (X j) ⊗ₜ[R] m j))
   simp only [Finset.smul_sum, TensorProduct.smul_tmul', smul_eq_mul,

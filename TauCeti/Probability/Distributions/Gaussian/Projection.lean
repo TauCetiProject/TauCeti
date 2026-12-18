@@ -40,6 +40,8 @@ private helper `multivariateGaussian_map_norm_sq_of_quadratic_eq`), here general
 * `Submodule.map_orthogonalProjectionOnto_stdGaussian`,
   `Submodule.map_norm_sq_starProjection_stdGaussian`: the projected standard Gaussian and the
   chi-squared law of its squared norm;
+* `Submodule.lintegral_exp_mul_norm_starProjection_sq_stdGaussian`: the exponential moment
+  `E exp (t ‖P_K ξ‖²) = (1 - 2 t) ^ (-dim K / 2)` for `t < 1 / 2`;
 * `TauCeti.Probability.iIndepFun_orthogonalProjectionOnto_stdGaussian`: independence of the
   projections onto mutually orthogonal subspaces;
 * `TauCeti.Probability.multivariateGaussian_zero_eq_map_starProjection_stdGaussian`,
@@ -92,6 +94,31 @@ theorem map_norm_sq_starProjection_stdGaussian (K : Submodule ℝ E) :
     ← K.map_orthogonalProjectionOnto_stdGaussian,
     Measure.map_map (by fun_prop) (by fun_prop)]
   simp only [Function.comp_def, Submodule.starProjection_apply, Submodule.norm_coe]
+
+open scoped ENNReal
+
+/-- **Exponential moments of a projected standard Gaussian vector**: for `t < 1 / 2`,
+`E exp (t ‖P_K ξ‖²) = (1 - 2 t) ^ (-dim K / 2)`, the moment generating function of the
+chi-squared law with `dim K` degrees of freedom at `t`. -/
+theorem lintegral_exp_mul_norm_starProjection_sq_stdGaussian (K : Submodule ℝ E) {t : ℝ}
+    (ht : t < 2⁻¹) :
+    ∫⁻ ξ, ENNReal.ofReal (Real.exp (t * ‖K.starProjection ξ‖ ^ 2)) ∂stdGaussian E =
+      ENNReal.ofReal ((1 - 2 * t) ^ (-(Module.finrank ℝ K / 2 : ℝ))) := by
+  set k := Module.finrank ℝ K
+  have hint : t ∈ integrableExpSet id (TauCeti.Probability.chiSquaredMeasure k) := by
+    rcases Nat.eq_zero_or_pos k with hk | hk
+    · rw [hk, Nat.cast_zero, TauCeti.Probability.integrableExpSet_id_chiSquaredMeasure_zero]
+      exact Set.mem_univ t
+    · rw [TauCeti.Probability.integrableExpSet_id_chiSquaredMeasure (by exact_mod_cast hk),
+        one_div]
+      exact ht
+  have hlin : ∫⁻ x, ENNReal.ofReal (Real.exp (t * id x))
+      ∂TauCeti.Probability.chiSquaredMeasure k = ENNReal.ofReal ((1 - 2 * t) ^ (-(k / 2 : ℝ))) := by
+    rw [← ofReal_integral_eq_lintegral_ofReal hint (ae_of_all _ fun x ↦ (Real.exp_pos _).le)]
+    exact congrArg ENNReal.ofReal
+      (TauCeti.Probability.mgf_id_chiSquaredMeasure (Nat.cast_nonneg k) ht)
+  rw [← hlin, ← K.map_norm_sq_starProjection_stdGaussian, lintegral_map (by fun_prop) (by fun_prop)]
+  simp only [id]
 
 end Submodule
 

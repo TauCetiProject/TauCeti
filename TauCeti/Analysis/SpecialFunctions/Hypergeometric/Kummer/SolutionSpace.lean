@@ -372,29 +372,11 @@ theorem _root_.IsOpen.eq_and_eq_of_kummer_pair_combination_eq {a b : ℂ} {U : S
         d₂ * (z ^ (1 - b) * regularizedHGFun {a - b + 1} {2 - b} z)) :
     c₁ = d₁ ∧ c₂ = d₂ := by
   obtain ⟨z₀, hz₀s, hz₀⟩ := dense_slitPlane.exists_mem_open hU hne
-  set u := regularizedHGFun {a} {b}
-  set v := fun w : ℂ => w ^ (1 - b) * regularizedHGFun {a - b + 1} {2 - b} w
-  have hW : u z₀ * deriv v z₀ - deriv u z₀ * v z₀ ≠ 0 :=
-    (wronskian_regularizedHGFun_singleton_cpow_mul_ne_zero_iff a hz₀s).2 hb
-  -- `(c₁ - d₁) u + (c₂ - d₂) v` vanishes near `z₀`, and so does its derivative
-  have hzero : (fun z => (c₁ - d₁) * u z + (c₂ - d₂) * v z) =ᶠ[𝓝 z₀] fun _ => 0 :=
-    eventually_of_mem (hU.mem_nhds hz₀) fun z hz => by
-      linear_combination h z hz
-  have hD : HasDerivAt (fun z => (c₁ - d₁) * u z + (c₂ - d₂) * v z)
-      ((c₁ - d₁) * deriv u z₀ + (c₂ - d₂) * deriv v z₀) z₀ :=
-    ((differentiable_regularizedHGFun_of_card_le (by simp) z₀).hasDerivAt.const_mul _).add
-      (((differentiableOn_cpow_mul_regularizedHGFun_singleton a b).differentiableAt
-        (isOpen_slitPlane.mem_nhds hz₀s)).hasDerivAt.const_mul _)
-  have hd : (c₁ - d₁) * deriv u z₀ + (c₂ - d₂) * deriv v z₀ = 0 := by
-    rw [← hD.deriv, hzero.deriv_eq, deriv_const]
-  have h0 : (c₁ - d₁) * u z₀ + (c₂ - d₂) * v z₀ = 0 := hzero.eq_of_nhds
-  -- the Wronskian system `[u v; u' v'] (c - d) = 0` forces `c = d`
-  have e₁ : (c₁ - d₁) * (u z₀ * deriv v z₀ - deriv u z₀ * v z₀) = 0 := by
-    linear_combination deriv v z₀ * h0 - v z₀ * hd
-  have e₂ : (c₂ - d₂) * (u z₀ * deriv v z₀ - deriv u z₀ * v z₀) = 0 := by
-    linear_combination u z₀ * hd - deriv u z₀ * h0
-  exact ⟨sub_eq_zero.1 ((mul_eq_zero.1 e₁).resolve_right hW),
-    sub_eq_zero.1 ((mul_eq_zero.1 e₂).resolve_right hW)⟩
+  exact (differentiable_regularizedHGFun_of_card_le (by simp) z₀).eq_and_eq_of_wronskian_ne_zero
+    ((differentiableOn_cpow_mul_regularizedHGFun_singleton a b).differentiableAt
+      (isOpen_slitPlane.mem_nhds hz₀s))
+    ((wronskian_regularizedHGFun_singleton_cpow_mul_ne_zero_iff a hz₀s).2 hb)
+    (eventually_of_mem (hU.mem_nhds hz₀) fun z hz => h z hz)
 
 /-- **The coefficients in the regularized pair are unique** for `b ∉ ℤ`, from an accumulation
 point: if `c₁ 𝐌(a, b, z) + c₂ z^{1−b} 𝐌(a − b + 1, 2 − b, z)` and

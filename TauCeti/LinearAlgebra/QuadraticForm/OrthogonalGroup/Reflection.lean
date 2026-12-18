@@ -70,7 +70,9 @@ the determinant hits `±1` and `SO(Q)` has index two in `O(Q)`.
 * `TauCeti.QuadraticMap.reflection_map` and
   `TauCeti.QuadraticMap.orthogonalGroupCongr_reflectionOrthogonal`: an isometric equivalence `e`
   carries the reflection in `v` to the reflection in `e v`; inside `O(Q)` this is the conjugation
-  law `g τ_v g⁻¹ = τ_{g v}`, `TauCeti.QuadraticMap.mul_reflectionOrthogonal_mul_inv`.
+  law `g τ_v g⁻¹ = τ_{g v}`, `TauCeti.QuadraticMap.mul_reflectionOrthogonal_mul_inv`
+  (`TauCeti.QuadraticMap.mul_reflection_mul_inv` for linear equivalences), and it gives the
+  commutator `⁅τ_v, g⁆ = τ_v τ_{g v}`, `TauCeti.QuadraticMap.commutatorElement_reflection`.
 * `QuadraticForm.polar_div_eq_two_mul_polar_div_polar`: over a field with `2 ≠ 0`, the
   reflection coefficient `polar Q v x / Q v` equals `2 * polar Q v x / polar Q v v`, so the two
   spellings of the reflection in the literature
@@ -346,6 +348,24 @@ theorem mul_reflectionOrthogonal_mul_inv (Q : QuadraticForm R M) (g : orthogonal
     ← QuadraticMap.IsometryEquiv.coe_symm_toLinearEquiv,
     _root_.QuadraticMap.toLinearEquiv_orthogonalGroupEquivIsometryEquiv,
     coe_orthogonalGroupEquivIsometryEquiv]
+
+/-- **The conjugation law for reflections**, for a linear equivalence `g` in `O(Q)`:
+`g τ_v g⁻¹ = τ_{g v}`. This is `mul_reflectionOrthogonal_mul_inv` without the bundling in
+`orthogonalGroup Q`. -/
+theorem mul_reflection_mul_inv {Q : QuadraticForm R M} {g : M ≃ₗ[R] M}
+    (hg : g ∈ orthogonalGroup Q) (v : M) [Invertible (Q v)] [Invertible (Q (g v))] :
+    g * reflection Q v * g⁻¹ = reflection Q (g v) := by
+  simpa using congrArg Subtype.val (mul_reflectionOrthogonal_mul_inv Q ⟨g, hg⟩ v)
+
+open scoped commutatorElement in
+/-- For `g` in `O(Q)`, the commutator of the reflection in `v` with `g` is the product of the
+reflections in `v` and in `g v`: `⁅τ_v, g⁆ = τ_v τ_{g v}`, by the conjugation law
+`mul_reflection_mul_inv`. -/
+theorem commutatorElement_reflection {Q : QuadraticForm R M} {g : M ≃ₗ[R] M}
+    (hg : g ∈ orthogonalGroup Q) (v : M) [Invertible (Q v)] [Invertible (Q (g v))] :
+    ⁅reflection Q v, g⁆ = reflection Q v * reflection Q (g v) := by
+  rw [← mul_reflection_mul_inv hg v, commutatorElement_def, reflection_inv]
+  simp only [mul_assoc]
 
 end ReflectionMap
 

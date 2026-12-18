@@ -45,6 +45,7 @@ the metric that a manifold with a geometric structure receives through its chart
 * `Bundle.contMDiffAt_bilinearForm_pullback`: the pullback of a family of bilinear forms that is
   `C^n` at `f x₀`, along a map `f` that is `C^(n+1)` at `x₀`, is a `C^n` section at `x₀`.
 * `Bundle.RiemannianMetric.pullback`, `Bundle.RiemannianMetric.pullback_id`,
+  `Bundle.RiemannianMetric.pullback_comp_inner_mfderiv`,
   `Bundle.RiemannianMetric.pullback_comp_inner`, and
   `Bundle.RiemannianMetric.pullback_comp`: the bare Riemannian metric pulled back along a map
   with injective manifold derivative and its identity/composition laws.
@@ -324,6 +325,22 @@ variable {G : Type*} [NormedAddCommGroup G] [NormedSpace ℝ G]
   {P : Type*} [TopologicalSpace P] [ChartedSpace H'' P]
 
 omit [IsManifold I 1 M] [IsManifold J 1 N] in
+/-- **Chain rule for the bare pullback metric.** At a point where `f` and `h` are differentiable,
+the bare pullback metric `(h ∘ f)^* g` at `x` applies `g` at `h (f x)` to the images of the two
+tangent vectors under `dh_{f x} ∘ df_x`. The intermediate manifold need not be
+finite-dimensional. -/
+theorem pullback_comp_inner_mfderiv
+    (g : RiemannianMetric (fun z : P ↦ TangentSpace K z)) {h : N → P} {f : M → N} {x : M}
+    (hh : MDifferentiableAt J K h (f x)) (hf : MDifferentiableAt I J f x)
+    (hinj : ∀ z, Function.Injective (mfderiv I K (h ∘ f) z))
+    (v w : TangentSpace I x) :
+    (g.pullback (h ∘ f) hinj).inner x v w =
+      g.inner (h (f x)) (mfderiv J K h (f x) (mfderiv I J f x v))
+        (mfderiv J K h (f x) (mfderiv I J f x w)) := by
+  rw [pullback_inner, mfderiv_comp x hh hf, ContinuousLinearMap.comp_apply,
+    ContinuousLinearMap.comp_apply, Function.comp_apply]
+
+omit [IsManifold I 1 M] [IsManifold J 1 N] in
 /-- For a composite map `h ∘ f`, the bare pullback metric `(h ∘ f)^* g` at `x` evaluates as
 `h^* g` applied to the differential of `f` at `x`. -/
 theorem pullback_comp_inner [FiniteDimensional ℝ F]
@@ -334,8 +351,7 @@ theorem pullback_comp_inner [FiniteDimensional ℝ F]
     (v w : TangentSpace I x) :
     (g.pullback (h ∘ f) hinj).inner x v w =
       (g.pullback h hinjh).inner (f x) (mfderiv I J f x v) (mfderiv I J f x w) := by
-  rw [pullback_inner, pullback_inner, mfderiv_comp x hh hf,
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.comp_apply, Function.comp_apply]
+  rw [pullback_comp_inner_mfderiv g hh hf, pullback_inner]
 
 omit [IsManifold I 1 M] [IsManifold J 1 N] in
 /-- Pulling a bare metric back along a composite is the same as pulling it back successively. -/

@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Distribution.SchwartzSpace.Gaussian
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.Continuous
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Obstructions to Fourier approximation with support away from zero
@@ -51,15 +52,9 @@ namespace SchwartzMap
 theorem eNorm_integral_le_eLpNorm_sub_fourierInv (ψ : 𝓢(V, E)) (f : V → E)
     (hψ : ψ 0 = 0) :
     ‖∫ x, f x‖ₑ ≤ eLpNorm (f - ⇑(𝓕⁻ ψ : 𝓢(V, E))) 1 volume := by
-  by_cases hf : Integrable f
-  · have hi := (𝓕⁻ ψ).integrable (μ := volume)
-    have heq : ∫ x, (f - ⇑(𝓕⁻ ψ : 𝓢(V, E))) x = ∫ x, f x := by
-      rw [integral_sub' hf hi]
-      simp_rw [SchwartzMap.fourierInv_apply_eq_fourier_neg]
-      rw [integral_neg_eq_self, ψ.integral_fourier_eq, hψ, sub_zero]
-    rw [← heq, eLpNorm_one_eq_lintegral_eNorm (hf.sub hi).aestronglyMeasurable]
-    exact eNorm_integral_le_lintegral_eNorm _
-  · simp [integral_undef hf]
+  refine TauCeti.MeasureTheory.eNorm_integral_le_eLpNorm_sub_of_integral_eq_zero ?_
+  simp_rw [SchwartzMap.fourierInv_apply_eq_fourier_neg]
+  rw [integral_neg_eq_self, ψ.integral_fourier_eq, hψ]
 
 /-- A spatial Schwartz test vanishing at zero has Fourier-data distance from `v` at least
 `‖𝓕⁻ v 0‖`. In particular such tests cannot approximate a function nonzero at zero in the
@@ -67,14 +62,11 @@ norm of its `L¹` Fourier datum. -/
 theorem eNorm_fourierInv_apply_zero_le_eLpNorm_sub_fourier (φ : 𝓢(V, E)) (v : V → E)
     (hφ : φ 0 = 0) :
     ‖𝓕⁻ v 0‖ₑ ≤ eLpNorm (v - ⇑(𝓕 φ : 𝓢(V, E))) 1 volume := by
-  by_cases hv : Integrable v
-  · have hi := (𝓕 φ).integrable (μ := volume)
-    have heq : ∫ ξ, (v - ⇑(𝓕 φ : 𝓢(V, E))) ξ = 𝓕⁻ v 0 := by
-      rw [integral_sub' hv hi, φ.integral_fourier_eq, hφ, sub_zero]
-      simp [Real.fourierInv_eq]
-    rw [← heq, eLpNorm_one_eq_lintegral_eNorm (hv.sub hi).aestronglyMeasurable]
-    exact eNorm_integral_le_lintegral_eNorm _
-  · simp [Real.fourierInv_eq, integral_undef hv]
+  -- At the origin the inverse transform is the integral of `v`.
+  have h : 𝓕⁻ v 0 = ∫ ξ, v ξ := by simp [Real.fourierInv_eq]
+  rw [h]
+  exact TauCeti.MeasureTheory.eNorm_integral_le_eLpNorm_sub_of_integral_eq_zero
+    (by rw [φ.integral_fourier_eq, hφ])
 
 end SchwartzMap
 

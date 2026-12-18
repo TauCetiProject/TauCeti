@@ -14,6 +14,7 @@ import TauCeti.Analysis.Calculus.IteratedFDeriv.Homogeneous
 import TauCeti.Analysis.Pseudodifferential.FourierSchur
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Bounds
 import TauCeti.Analysis.SpecialFunctions.JapaneseBracket.Peetre
+import TauCeti.Analysis.Sobolev.BesselPotential.Multiplication
 
 /-!
 # Lifting a symbol to a product, cut off near an axis
@@ -75,6 +76,8 @@ and `TauCeti.HomogeneousSymbol.smallConeCutoffSnd`, combined in
 * `TauCeti.Symbol.exists_eLpNorm_smul_fourier_smul_quantizeSchwartzValue_sub_conicLift_le`:
   the bound `‖ψ (Op(p ∘ P) u - Op(c p) u)‖_{H^{s - m}} ≤ C ε ^ m ‖u‖_{H^s}`, with the same
   uniformity.
+* `Symbol.exists_eLpNorm_smul_fourier_smul_quantizeSchwartzValue_sub_conicLift_smulLeftCLM_le`:
+  the same bound after an input cutoff `θ`, for `Op(p ∘ P) (θ u) - Op(c p) (θ u)`.
 
 ## References
 
@@ -285,7 +288,7 @@ theorem exists_norm_iteratedFDeriv_conicLiftCutoff_le (hε : ε ≠ 0) (hR : 1 �
     have hzero : q =ᶠ[𝓝 ξ] fun _ ↦ 0 := by
       filter_upwards [continuous_norm.continuousAt.eventually (gt_mem_nhds hξ)] with η hη
       simp [hq_def, φ.apply_inv_smul_eq_zero hR0 hη.le]
-    rw [(hzero.iteratedFDeriv ℝ k).eq_of_nhds, iteratedFDeriv_fun_zero, Pi.zero_apply, norm_zero]
+    rw [(hzero.iteratedFDeriv ℝ k).eq_of_nhds, iteratedFDeriv_fun_zero, norm_zero]
     positivity
   · exact hC ξ hξ
 
@@ -607,6 +610,52 @@ theorem exists_eLpNorm_smul_fourier_smul_quantizeSchwartzValue_sub_conicLift_le 
       u).symm
   simp_rw [hOp]
   exact hFS g (ε ^ m) hg (by positivity) (fun α x hx ξ ↦ hD α χ φ hε hR₁ hR x hx ξ) u
+
+/-- **The cutoff error with an input cutoff.** Under the hypotheses of
+`TauCeti.Symbol.exists_eLpNorm_smul_fourier_smul_quantizeSchwartzValue_sub_conicLift_le`, and for a
+second smooth compactly supported function `θ` on `ℝᴺ`, there is for every real `s` a constant
+`C` such that
+
+`‖ψ (Op(p ∘ P) (θ u) - Op(c p) (θ u))‖_{H^{s - m}} ≤ C ε ^ m ‖u‖_{H^s}`
+
+for every Schwartz function `u`, every conic cutoff `χ`, every frequency cutoff `φ`, and all
+`ε > 0` and `R ≥ max 1 ε⁻¹`. Multiplication by the Schwartz function `θ` is bounded on `H^s`
+(`SchwartzMap.eLpNorm_rpow_smul_fourier_smulLeftCLM_le`), so the input cutoff costs only a
+constant. Cutting off the input as well as the output localizes both quantizations in the position,
+as in a chart. -/
+theorem exists_eLpNorm_smul_fourier_smul_quantizeSchwartzValue_sub_conicLift_smulLeftCLM_le
+    (hm : 0 ≤ m) (p : Symbol n V W m) {ψ θ : CoordinateSpace N → ℝ}
+    (hψ : ContDiff ℝ ∞ ψ) (hψc : HasCompactSupport ψ) (hθ : ContDiff ℝ ∞ θ)
+    (hθc : HasCompactSupport θ) (s : ℝ) :
+    ∃ C, 0 ≤ C ∧ ∀ (χ : ConicCutoff) (φ : FrequencyCutoff (CoordinateSpace N)) {ε R : ℝ}
+      (hε : 0 < ε) (hR₁ : 1 ≤ R), ε⁻¹ ≤ R → ∀ u : 𝓢(CoordinateSpace N, V),
+        eLpNorm (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ ((s - m) / 2) : ℝ) : ℂ) •
+            𝓕 (fun x ↦ ψ x • (quantizeSchwartzValue (p.coefficient ∘ P.prodMap P)
+                (SchwartzMap.smulLeftCLM V θ u) x -
+              quantizeSchwartzValue (p.conicLift P χ φ hε.ne' hR₁).coefficient
+                (SchwartzMap.smulLeftCLM V θ u) x)) ξ) 2 volume ≤
+          ENNReal.ofReal (C * ε ^ m) *
+            eLpNorm (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) • 𝓕 u ξ) 2 volume := by
+  obtain ⟨C₁, hC₁, h₁⟩ :=
+    exists_eLpNorm_smul_fourier_smul_quantizeSchwartzValue_sub_conicLift_le P hm p hψ hψc s
+  -- Multiplication by `θ`, a Schwartz function, is bounded on `H^s`.
+  let θ' : 𝓢(CoordinateSpace N, ℂ) :=
+    (hθc.comp_left Complex.ofReal_zero).toSchwartzMap (Complex.ofRealCLM.contDiff.comp hθ)
+  set C₂ := 2 ^ (|s| / 2) * ∫ ζ, (1 + ‖ζ‖ ^ 2) ^ (|s| / 2) * ‖𝓕 θ' ζ‖
+  have hC₂ : 0 ≤ C₂ := mul_nonneg (by positivity) (integral_nonneg fun ζ ↦ by positivity)
+  have h₂ (u : 𝓢(CoordinateSpace N, V)) :
+      eLpNorm (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) •
+          𝓕 (SchwartzMap.smulLeftCLM V θ u) ξ) 2 volume ≤
+        ENNReal.ofReal C₂ *
+          eLpNorm (fun ξ ↦ (((1 + ‖ξ‖ ^ 2) ^ (s / 2) : ℝ) : ℂ) • 𝓕 u ξ) 2 volume := by
+    have hθ' : ⇑θ' = fun x ↦ (θ x : ℂ) := funext (HasCompactSupport.toSchwartzMap_toFun _ _)
+    rw [← SchwartzMap.smulLeftCLM_ofReal ℂ (hθc.hasTemperateGrowth hθ)]
+    simp_rw [RCLike.ofReal_eq_complex_ofReal, ← hθ']
+    exact SchwartzMap.eLpNorm_rpow_smul_fourier_smulLeftCLM_le s θ' u
+  refine ⟨C₁ * C₂, mul_nonneg hC₁ hC₂, fun χ φ ε R hε hR₁ hR u ↦ ?_⟩
+  calc _ ≤ ENNReal.ofReal (C₁ * ε ^ m) * _ := h₁ χ φ hε hR₁ hR _
+    _ ≤ ENNReal.ofReal (C₁ * ε ^ m) * (ENNReal.ofReal C₂ * _) := mul_le_mul_right (h₂ u) _
+    _ = _ := by rw [← mul_assoc, ← ENNReal.ofReal_mul (by positivity), mul_right_comm]
 
 end Sobolev
 

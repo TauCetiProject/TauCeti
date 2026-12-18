@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Data.Set.Restrict
 public import TauCeti.Geometry.Neuromanifold.Basic
 
 /-!
@@ -18,9 +19,9 @@ parameters is the subtype instance of this construction, including the empty set
 image simp lemmas, so no nonemptiness assumption or separate degenerate-case API is needed.
 
 These laws let a model with a constrained parameter space use the same realized-function and
-fibre API as the unrestricted model. Parameter equivalence and equivalences of fibres under
-an equivalence of parameter spaces are already supplied by `parameterSetoid_comp_iff` and
-`fiberEquiv`.
+fibre API as the unrestricted model. Parameter equivalence pulls back along any parameter map
+(`parameterSetoid_comp_iff`), and an equivalence of parameter spaces restricts to an equivalence
+of realization fibres (`fiberEquiv`).
 
 The realization-map and fibre conventions follow Marchetti–Shahverdi–Mereta–Trager–Kohn,
 *Algebra Unveils Deep Learning — An Invitation to Neuroalgebraic Geometry*,
@@ -55,6 +56,24 @@ theorem realizedFunctions_comp_of_surjective (f : W → X → Y) {r : W' → W}
 @[simp] theorem fiber_comp (f : W → X → Y) (r : W' → W) (g : X → Y) :
     fiber (f ∘ r) g = r ⁻¹' fiber f g := by
   simp only [fiber_def, Set.preimage_comp]
+
+/-- Equivalence of new parameters is equivalence of their images under reparametrization. -/
+theorem parameterSetoid_comp_iff (f : W → X → Y) (r : W' → W) (w v : W') :
+    parameterSetoid (f ∘ r) w v ↔ parameterSetoid f (r w) (r v) := by
+  simp
+
+/-- An equivalence of parameter spaces restricts to an equivalence of realization fibres. -/
+def fiberEquiv (f : W → X → Y) (e : W' ≃ W) (g : X → Y) :
+    fiber (f ∘ e) g ≃ fiber f g :=
+  e.subtypeEquiv fun _ => by simp
+
+/-- The fibre equivalence acts on parameters by the original parameter equivalence. -/
+@[simp] theorem fiberEquiv_coe (f : W → X → Y) (e : W' ≃ W)
+    (g : X → Y) (w : fiber (f ∘ e) g) : (fiberEquiv f e g w : W) = e w := (rfl)
+
+/-- The inverse fibre equivalence acts by the inverse parameter equivalence. -/
+@[simp] theorem fiberEquiv_symm_coe (f : W → X → Y) (e : W' ≃ W)
+    (g : X → Y) (w : fiber f g) : ((fiberEquiv f e g).symm w : W') = e.symm w := (rfl)
 
 /-- Reparametrization preserves the image exactly when it meets every realized fibre.
 This does not require the parameter map itself to be surjective. -/

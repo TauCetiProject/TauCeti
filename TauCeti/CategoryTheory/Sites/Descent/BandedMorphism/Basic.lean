@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.CategoryTheory.Sites.Descent.IsomTorsor.Basic
+public import TauCeti.CategoryTheory.Sites.Descent.StrongTrans
 
 /-!
 # Band-preserving transformations on isomorphisms and automorphisms
@@ -59,6 +60,33 @@ public section
 universe w v u v' u'
 
 open CategoryTheory Opposite Bicategory
+
+namespace CategoryTheory.Pseudofunctor
+
+section BandCompatible
+
+variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
+  {F G : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}} {A B : Sheaf J AddCommGrpCat.{w}}
+
+/-- A transformation compatible with `φ` carries the action of a coefficient `a` on a local
+morphism to the action of `φ a` on its image. -/
+lemma BandCompatible.mapPullHom_homAct {bF : F.AbelianBanding J A} (bG : G.AbelianBanding J B)
+    (φ : A ⟶ B) (η : StrongTrans F G) [BandCompatible φ bF bG η]
+    ⦃X₁ X₂ : C⦄ ⦃M₁ : F.obj (.mk (op X₁))⦄ ⦃M₂ : F.obj (.mk (op X₂))⦄ ⦃Y : C⦄
+    ⦃f₁ : Y ⟶ X₁⦄ ⦃f₂ : Y ⟶ X₂⦄
+    (m : (F.map f₁.op.toLoc).toFunctor.obj M₁ ⟶ (F.map f₂.op.toLoc).toFunctor.obj M₂)
+    (a : Multiplicative (A.obj.obj (op Y))) :
+    η.mapPullHom (bF.homAct m a) =
+      bG.homAct (η.mapPullHom m) (.ofAdd (φ.hom.app (op Y) a.toAdd)) := by
+  rw [StrongTrans.mapPullHom_def, StrongTrans.mapPullHom_def, AbelianBanding.homAct_def,
+    AbelianBanding.homAct_def, Functor.map_comp, BandCompatible.map_mulEquiv_hom bG φ η]
+  simp only [Category.assoc]
+  congr 2
+  exact bG.mulEquiv_hom_comp ((Cat.Hom.toNatIso (η.naturality f₂.op.toLoc)).app M₂) _
+
+end BandCompatible
+
+end CategoryTheory.Pseudofunctor
 
 namespace CategoryTheory.Pseudofunctor.BandedMorphism
 

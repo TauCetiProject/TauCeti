@@ -54,6 +54,7 @@ the labelled fibres.
   vanishes exactly off the range of `f`, and is `1` exactly when `f` is constantly `a`.
 * `PrimeSpectrum.completeOrthogonalIdempotents_fiberIdempotent`: the fibre idempotents of a finite
   set of values containing the range of `f` form a complete orthogonal family.
+* `PrimeSpectrum.span_range_fiberIdempotent`: all fibre idempotents generate the unit ideal.
 * `PrimeSpectrum.isInternal_smul_top_fiberIdempotent`: the resulting decomposition
   `M = ⨁ₐ eₐ • M` of an arbitrary `R`-module.
 * `PrimeSpectrum.projective_smul_top_fiberIdempotent`: each piece `eₐ • M` of a projective module
@@ -198,6 +199,12 @@ theorem completeOrthogonalIdempotents_fiberIdempotent {s : Finset α}
   refine p.asIdeal.sub_mem hb' (p.asIdeal.sum_mem fun a ha ↦ ?_)
   rw [fiberIdempotent_mem_iff]
   exact fun h ↦ Finset.ne_of_mem_erase ha (Subtype.ext h.symm)
+
+/-- The fibre idempotents of a locally constant function generate the unit ideal, with no
+finiteness assumption on its values. -/
+theorem span_range_fiberIdempotent : Ideal.span (Set.range (fiberIdempotent hf)) = ⊤ := by
+  rw [← zeroLocus_empty_iff_eq_top, zeroLocus_span, Set.eq_empty_iff_forall_notMem]
+  exact fun p hp ↦ (fiberIdempotent_mem_iff hf).mp (hp ⟨f p, rfl⟩) rfl
 
 /-- **Decomposition of a module along the fibres of a locally constant function**: over a finite
 set `s` of values containing the range of `f`, every `R`-module `M` is the internal direct sum of

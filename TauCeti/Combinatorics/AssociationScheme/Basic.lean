@@ -47,7 +47,8 @@ on a scheme they are the common values of the literature (`IsAssocScheme.valency
 * `IsAssocScheme.adjMat_mul_adjMat`: `A_i A_j = ∑ k, p^k_ij A_k`.
 * `IsAssocScheme.bmSubalgebra`, `IsAssocScheme.mul_comm_of_mem_bmAlgebra`: the Bose–Mesner algebra
   is a commutative subalgebra, closed under the entrywise product
-  (`TauCeti.hadamard_mem_bmAlgebra`) and under transposition.
+  (`TauCeti.hadamard_mem_bmAlgebra`) and under transposition; `IsAssocScheme.bmCommRing` is its
+  commutative ring structure.
 * `IsAssocScheme.intersectionNumber_apply_zero`, `IsAssocScheme.intersectionNumber_zero_left`,
   `IsAssocScheme.intersectionNumber_comm`, `IsAssocScheme.intersectionNumber_mul_valency`:
   `p^0_ij = δ_ij v_j`, `p^k_0j = δ_jk`, `p^k_ij = p^k_ji` and `p^k_ij v_k = p^j_ik v_j`.
@@ -431,6 +432,14 @@ theorem toSubmodule_bmSubalgebra [DecidableEq X] (h : IsAssocScheme rel) :
 theorem mem_bmSubalgebra [DecidableEq X] (h : IsAssocScheme rel) {M : Matrix X X ℝ} :
     M ∈ h.bmSubalgebra ↔ M ∈ bmAlgebra rel :=
   Submodule.mem_toSubalgebra
+
+/-- The Bose–Mesner algebra of a scheme as a commutative ring, extending the ring structure of the
+subalgebra `IsAssocScheme.bmSubalgebra` by `IsAssocScheme.mul_comm_of_mem_bmAlgebra`. It is not an
+instance, as it depends on the proof `h`; bring it into scope with `let := h.bmCommRing`. -/
+abbrev bmCommRing [DecidableEq X] (h : IsAssocScheme rel) : CommRing h.bmSubalgebra :=
+  { (inferInstance : Ring h.bmSubalgebra) with
+    mul_comm := fun a b ↦ Subtype.ext <| h.mul_comm_of_mem_bmAlgebra
+      ((h.mem_bmSubalgebra).1 a.property) ((h.mem_bmSubalgebra).1 b.property) }
 
 /-! ### Identities between intersection numbers -/
 

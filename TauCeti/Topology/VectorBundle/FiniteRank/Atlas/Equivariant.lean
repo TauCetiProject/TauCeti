@@ -32,6 +32,8 @@ preadditive with binary biproducts given by the Whitney sum, it has a split Grot
 
 * `TauCeti.FiniteRankAtlas.LinearAction G A`: a continuous fibrewise linear `G`-action on `A`, and
   `TauCeti.FiniteRankAtlas.LinearAction.whitneySum`, the diagonal action on a Whitney sum.
+* `TauCeti.FiniteRankAtlas.LinearAction.actCLM`: the fibre maps of an action as continuous linear
+  maps.
 * `TauCeti.EquivariantFiniteRankAtlas 𝕜 G X`: variable-rank `G`-vector bundles over `X`, with its
   `Category` instance of equivariant bundle maps.
 * `TauCeti.EquivariantFiniteRankAtlas.forget`: the faithful forgetful functor to
@@ -42,6 +44,8 @@ preadditive with binary biproducts given by the Whitney sum, it has a split Grot
 
 ## Main results
 
+* `TauCeti.FiniteRankAtlas.LinearAction.forall_fiberMap_act_iff`: a bundle map intertwines two
+  actions exactly when its continuous linear fibre maps do.
 * `TauCeti.EquivariantFiniteRankAtlas.isoMk`: a bundle isomorphism intertwining the actions in the
   forward direction is an isomorphism of `G`-bundles; its inverse is automatically equivariant.
   Hence the forgetful functor reflects isomorphisms.
@@ -107,6 +111,46 @@ covering it: restrict the action on the total space to the zero section. -/
 theorem continuousSMul (α : A.LinearAction G) : ContinuousSMul G X where
   continuous_smul := A.continuous_proj.comp
     (α.continuous_act.comp (continuous_fst.prodMk (A.continuous_zeroSection.comp continuous_snd)))
+
+/-- The action respects equalities of points of the total space: two vectors over possibly
+different base points which are the same point of the total space are moved to the same point. -/
+theorem mk_act_congr (α : A.LinearAction G) (g : G) {x x' : X} {v : A.Fiber x}
+    {v' : A.Fiber x'} (h : (⟨x, v⟩ : TotalSpace Unit A.Fiber) = ⟨x', v'⟩) :
+    (⟨g • x, α.act g x v⟩ : TotalSpace Unit A.Fiber) = ⟨g • x', α.act g x' v'⟩ :=
+  congrArg (fun p : TotalSpace Unit A.Fiber ↦
+    (⟨g • p.proj, α.act g p.proj p.snd⟩ : TotalSpace Unit A.Fiber)) h
+
+/-- The fibre map of an action from the fibre over `x` to the fibre over `g • x`, as a continuous
+linear map. Linear maps between finite coordinate spaces are continuous, without assuming
+completeness of `𝕜`. -/
+def actCLM (α : A.LinearAction G) (g : G) (x : X) : A.Fiber x →L[𝕜] A.Fiber (g • x) :=
+  ⟨α.act g x, LinearMap.continuous_on_pi _⟩
+
+/-- The continuous fibre map of an action is the fibre map of the action. -/
+@[simp]
+theorem coe_actCLM (α : A.LinearAction G) (g : G) (x : X) :
+    (α.actCLM g x : A.Fiber x →ₗ[𝕜] A.Fiber (g • x)) = α.act g x := (rfl)
+
+/-- The continuous fibre map of an action applies the fibre map of the action. -/
+@[simp]
+theorem actCLM_apply (α : A.LinearAction G) (g : G) (x : X) (v : A.Fiber x) :
+    α.actCLM g x v = α.act g x v := (rfl)
+
+/-- A bundle map intertwines two actions exactly when its continuous linear fibre maps do. -/
+theorem forall_fiberMap_act_iff {α : A.LinearAction G} {β : D.LinearAction G} {φ : A ⟶ D} :
+    (∀ g x v, φ.fiberMap (g • x) (α.act g x v) = β.act g x (φ.fiberMap x v)) ↔
+      ∀ g x, (φ.fiberCLM (g • x)).comp (α.actCLM g x) = (β.actCLM g x).comp (φ.fiberCLM x) :=
+  ⟨fun h g x ↦ ContinuousLinearMap.ext fun v ↦ by simpa using h g x v,
+    fun h g x v ↦ by simpa using DFunLike.congr_fun (h g x) v⟩
+
+/-- A bundle map intertwines two actions when its continuous linear fibre maps are a family `E`
+of continuous linear maps intertwining the continuous fibre maps of the two actions. -/
+theorem fiberMap_act_of_fiberCLM_eq {α : A.LinearAction G} {β : D.LinearAction G} {φ : A ⟶ D}
+    {E : ∀ x, A.Fiber x →L[𝕜] D.Fiber x} (hφ : ∀ x, φ.fiberCLM x = E x)
+    (hE : ∀ g x, (E (g • x)).comp (α.actCLM g x) = (β.actCLM g x).comp (E x)) (g : G) (x : X)
+    (v : A.Fiber x) : φ.fiberMap (g • x) (α.act g x v) = β.act g x (φ.fiberMap x v) := by
+  obtain rfl : φ.fiberCLM = E := funext hφ
+  exact forall_fiberMap_act_iff.2 hE g x v
 
 /-! ### The Whitney sum of two actions -/
 
@@ -389,6 +433,16 @@ theorem rank_trivial : (trivial X ρ hρ).rank = LocallyConstant.const X n := (r
 @[simp]
 theorem trivial_action_act (g : G) (x : X) (v : Fin n → 𝕜) :
     (trivial X ρ hρ).action.act g x v = ρ g v := (rfl)
+
+/-- The trivial representation acts on the trivial bundle `X × 𝕜ⁿ` by the identity of every
+fibre. -/
+@[simp]
+theorem actCLM_trivial_representationTrivial
+    (hρ : Continuous fun q : G × (Fin n → 𝕜) ↦ Representation.trivial 𝕜 G (Fin n → 𝕜) q.1 q.2)
+    (g : G) (x : X) :
+    (trivial X (Representation.trivial 𝕜 G (Fin n → 𝕜)) hρ).action.actCLM g x =
+      ContinuousLinearMap.id 𝕜 (Fin n → 𝕜) :=
+  ContinuousLinearMap.ext fun v ↦ Representation.trivial_apply 𝕜 g v
 
 /-- The trivial `G`-vector bundle of rank zero is a zero object. -/
 theorem isZero_trivial_zero (ρ : Representation 𝕜 G (Fin 0 → 𝕜))

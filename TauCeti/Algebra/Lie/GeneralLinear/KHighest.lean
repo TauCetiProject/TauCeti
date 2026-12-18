@@ -42,6 +42,8 @@ is a highest weight vector of `TauCeti/Algebra/Lie/GeneralLinear/HighestWeight.l
   `K`-highest vectors of a weight form a subspace.
 * `TauCeti.isGlHighestWeightVector_iff_isKHighest`: highest weight vectors are the nonzero
   `K`-highest vectors for one block.
+* `TauCeti.IsKHighest.map_apply_of_blockTriangular`: a block-diagonal `o`-upper-triangular matrix
+  `Y` acts on a `K`-highest vector (for `OrderDual.toDual ∘ o`) by `∑ a, ν a * Y a a`.
 
 ## References
 
@@ -51,6 +53,11 @@ is a highest weight vector of `TauCeti/Algebra/Lie/GeneralLinear/HighestWeight.l
 * The predicate corresponds to `New.HCParam.IsKHighest` in
   `src/Lib/DiscreteSeries/Rigidity/RepresentationsAndCasimirs.lean` of grh-lean
   (https://github.com/lsernau/grh-lean, Apache 2.0, Copyright 2026 Anthropic, PBC).
+* `TauCeti.IsKHighest.map_apply_of_blockTriangular` is adapted from the corresponding triangular
+  action lemma in `src/Lib/DiscreteSeries/Holomorphic/HighestVectorExtension.lean` of grh-lean
+  (https://github.com/lsernau/grh-lean, commit `72fead1`, Apache 2.0, Copyright 2026 Anthropic,
+  PBC), generalized to any commutative ring `R`, Boolean blocks `ε : ι → Bool`, entrywise
+  block-diagonal vanishing, and any injective ranking `o : ι → α` into a linear order `α`.
 -/
 
 public section
@@ -83,6 +90,15 @@ theorem isKHighest_iff :
       ∀ a b, ε a = ε b → l b < l a → ρ (single a b 1) x = 0 :=
   Iff.rfl
 
+/-- A weight vector of the diagonal matrix units is a weight vector of the diagonal matrices: if
+each `E a a` acts on `x` by `ν a`, then `diagonal y` acts on `x` by `∑ a, y a * ν a`. -/
+theorem map_diagonal_apply_of_map_single_self (hx : ∀ a, ρ (single a a 1) x = ν a • x)
+    (y : ι → R) : ρ (diagonal y) x = (∑ a, y a * ν a) • x := by
+  rw [← sum_single_eq_diagonal, map_sum, LinearMap.sum_apply, Finset.sum_smul]
+  refine Finset.sum_congr rfl fun a _ ↦ ?_
+  rw [show single a a (y a) = y a • single a a 1 by simp [smul_single], map_smul,
+    LinearMap.smul_apply, hx, smul_smul]
+
 namespace IsKHighest
 
 /-- The diagonal matrix unit `E a a` acts on a `K`-highest vector by the `a`-th entry of its
@@ -106,6 +122,41 @@ theorem add (hx : IsKHighest ρ ε l ν x) (hy : IsKHighest ρ ε l ν y) :
 theorem smul (hx : IsKHighest ρ ε l ν x) (c : R) : IsKHighest ρ ε l ν (c • x) :=
   ⟨fun a ↦ by rw [map_smul, hx.1 a, smul_comm], fun a b hab hl ↦ by
     rw [map_smul, hx.2 a b hab hl, smul_zero]⟩
+
+/-- A block-diagonal, `o`-upper-triangular matrix `Y` acts on a `K`-highest vector `x` of weight
+`ν` (for Boolean blocks `ε` and the reversed order `OrderDual.toDual ∘ o`) by the scalar
+`∑ a, ν a * Y a a`. -/
+theorem map_apply_of_blockTriangular {α : Type*} [LinearOrder α] {o : ι → α}
+    (hx : IsKHighest ρ ε (OrderDual.toDual ∘ o) ν x) (ho : Function.Injective o)
+    {Y : Matrix ι ι R} (hY_block : ∀ i j, ε i ≠ ε j → Y i j = 0)
+    (hY_tri : Y.BlockTriangular o) :
+    ρ Y x = (∑ a : ι, ν a * Y a a) • x := by
+  have hdiag_part : ρ (Matrix.diagonal fun a ↦ Y a a) x = (∑ a : ι, ν a * Y a a) • x := by
+    simpa only [mul_comm] using
+      map_diagonal_apply_of_map_single_self hx.map_single_self_apply (fun a ↦ Y a a)
+  have hoff_zero : ρ (Y - Matrix.diagonal fun a ↦ Y a a) x = 0 := by
+    have hdecomp : Y - Matrix.diagonal (fun a ↦ Y a a) =
+        ∑ a : ι, ∑ b : ι,
+          (Y - Matrix.diagonal fun a ↦ Y a a) a b • Matrix.single a b (1 : R) := by
+      simpa [Matrix.smul_single] using
+        Matrix.matrix_eq_sum_single (Y - Matrix.diagonal fun a ↦ Y a a)
+    rw [hdecomp, map_sum, LinearMap.sum_apply]
+    refine Finset.sum_eq_zero fun a _ ↦ ?_
+    rw [map_sum, LinearMap.sum_apply]
+    refine Finset.sum_eq_zero fun b _ ↦ ?_
+    rw [map_smul, LinearMap.smul_apply]
+    rcases eq_or_ne b a with rfl | hab
+    · simp
+    · rw [Matrix.sub_apply, Matrix.diagonal_apply_ne _ hab.symm, sub_zero]
+      by_cases hsign : ε a = ε b
+      · obtain hlt | hgt := (ho.ne hab).lt_or_gt
+        · rw [hY_tri hlt, zero_smul]
+        · rw [hx.map_single_apply_eq_zero hsign (OrderDual.toDual_lt_toDual.2 hgt), smul_zero]
+      · rw [hY_block a b hsign, zero_smul]
+  have hsplit : Y = (Y - Matrix.diagonal fun a ↦ Y a a) + Matrix.diagonal fun a ↦ Y a a :=
+    (sub_add_cancel Y _).symm
+  conv_lhs => rw [hsplit]
+  rw [map_add, LinearMap.add_apply, hoff_zero, zero_add, hdiag_part]
 
 end IsKHighest
 

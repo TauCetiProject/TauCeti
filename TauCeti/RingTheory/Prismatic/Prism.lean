@@ -91,6 +91,10 @@ variable {p B} (P : Prism p B)
 instance instInvertibleIdeal : Module.Invertible B P.ideal :=
   P.invertible
 
+/-- The ideal of a prism is finitely generated, being an invertible module. -/
+theorem fg_ideal : P.ideal.FG :=
+  Module.Finite.iff_fg.mp inferInstance
+
 /-- A prism `(B, J)` is **bounded** if `B ⧸ J` has bounded `p`-power torsion: some power `p ^ n`
 kills every element of `B ⧸ J` killed by a power of `p`. -/
 def IsBounded : Prop :=
@@ -124,8 +128,7 @@ theorem IsTransversal.isBounded {P : Prism p B} (h : P.IsTransversal) : P.IsBoun
 theorem IsTransversal.isLeftRegular_natCast {P : Prism p B} (h : P.IsTransversal) :
     IsLeftRegular (p : B) := by
   have hc : IsDerivedComplete P.ideal B := P.isDerivedComplete.of_le le_sup_right
-  have hfg : P.ideal.FG := Module.Finite.iff_fg.mp inferInstance
-  exact hc.isLeftRegular_of_quotient hfg (by
+  exact hc.isLeftRegular_of_quotient P.fg_ideal (by
     rw [map_natCast]
     exact P.isTransversal_iff.mp h)
 

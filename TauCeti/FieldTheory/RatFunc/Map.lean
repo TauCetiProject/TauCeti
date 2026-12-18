@@ -21,6 +21,8 @@ absolute Galois group, acts on the rational function field.
 
 * `TauCeti.RatFunc.mapRingEquiv`: the coefficient map `K(X) ≃+* L(X)` of `σ : K ≃+* L`.
 * `TauCeti.ratFuncMapRingHom`: the coefficient map `K(X) →+* L(X)` along `[Algebra K L]`.
+* `TauCeti.ratFuncMapAlgebra`: the same map as an algebra structure `Algebra K(X) L(X)`, compatible
+  with the constants by `TauCeti.isScalarTower_ratFuncMapAlgebra`.
 
 ## Main results
 
@@ -206,6 +208,27 @@ theorem ratFuncMapRingHom_C (K L : Type*) [Field K] [Field L] [Algebra K L] (c :
     ratFuncMapRingHom K L (_root_.RatFunc.C c) = _root_.RatFunc.C (algebraMap K L c) := by
   rw [← _root_.RatFunc.algebraMap_C, ratFuncMapRingHom_algebraMap, Polynomial.map_C,
     _root_.RatFunc.algebraMap_C]
+
+/-- The coefficient map `K(X) → L(X)` along `[Algebra K L]`, as an algebra structure. It is not
+an instance, since `RatFunc K` and `RatFunc L` may carry other algebra structures. -/
+noncomputable abbrev ratFuncMapAlgebra (K L : Type*) [Field K] [Field L] [Algebra K L] :
+    Algebra (_root_.RatFunc K) (_root_.RatFunc L) :=
+  (ratFuncMapRingHom K L).toAlgebra
+
+/-- The algebra map of `TauCeti.ratFuncMapAlgebra` is `TauCeti.ratFuncMapRingHom`. -/
+@[simp]
+theorem algebraMap_ratFuncMapAlgebra (K L : Type*) [Field K] [Field L] [Algebra K L] :
+    letI := ratFuncMapAlgebra K L
+    algebraMap (_root_.RatFunc K) (_root_.RatFunc L) = ratFuncMapRingHom K L :=
+  rfl
+
+/-- The coefficient-map algebra structure `TauCeti.ratFuncMapAlgebra` is compatible with the
+constants: `K → K(X) → L(X)` is `K → L → L(X)`. -/
+theorem isScalarTower_ratFuncMapAlgebra (K L : Type*) [Field K] [Field L] [Algebra K L] :
+    letI := ratFuncMapAlgebra K L
+    IsScalarTower K (_root_.RatFunc K) (_root_.RatFunc L) :=
+  letI := ratFuncMapAlgebra K L
+  RatFunc.isScalarTower_of_algebraMap_C (ratFuncMapRingHom_C K L)
 
 /-- A polynomial in `t` over `k` has the same image in `F'` through `F` as through `k'(t)` whenever
 `t` acts on `F'` as it does on `F`. -/

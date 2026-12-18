@@ -64,6 +64,12 @@ instance preservesLimitsOfShape_sheafCompose {A B : Type*} [Category* A] [Catego
       (PreservesLimitsOfShape K (sheafToPresheaf J A ⋙ (Functor.whiskeringRight _ _ _).obj F))
   exact preservesLimitsOfShape_of_reflects_of_preserves _ (sheafToPresheaf J B)
 
+/-- Applying a left exact functor `F` sectionwise to sheaves is left exact. -/
+instance preservesFiniteLimits_sheafCompose {A B : Type*} [Category* A] [Category* B]
+    (F : A ⥤ B) [J.HasSheafCompose F] [HasFiniteLimits A] [PreservesFiniteLimits F] :
+    PreservesFiniteLimits (sheafCompose J F) :=
+  ⟨fun _ _ _ ↦ inferInstance⟩
+
 /-- Sheafifying sectionwise composition with a finite-limit-preserving coefficient functor
 preserves finite limits. -/
 instance preservesFiniteLimits_composeAndSheafify {A B : Type*} [Category* A] [Category* B]
