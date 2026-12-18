@@ -138,6 +138,11 @@ theorem isUnit_five_padicInt : IsUnit (5 : ℤ_[2]) := by
   rw [PadicInt.isUnit_iff]
   exact_mod_cast PadicInt.norm_natCast_eq_one_iff.mpr (by norm_num)
 
+/-- `7` is a unit of `ℤ_2`. -/
+theorem isUnit_seven_padicInt : IsUnit (7 : ℤ_[2]) := by
+  rw [PadicInt.isUnit_iff]
+  exact_mod_cast PadicInt.norm_natCast_eq_one_iff.mpr (by norm_num)
+
 /-- `ε(5) = 0`, for the unit `5` of `ℤ_2`. -/
 theorem serreEps_eq_zero_of_coe_eq_five {u : ℤ_[2]ˣ} (hu : (u : ℤ_[2]) = 5) :
     serreEps u = 0 := by
