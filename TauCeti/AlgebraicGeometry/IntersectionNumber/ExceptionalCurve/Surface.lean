@@ -97,7 +97,7 @@ theorem smoothOfRelativeDimension_two_of_isContraction_exceptionalCurve
   have : IsLocallyNoetherian Y' := LocallyOfFiniteType.isLocallyNoetherian (Y' ↘ Spec (.of k))
   have : IsIntegral Y' := b.isIntegral_of_isSchemeTheoreticallyDominant
   have : IsRegular Y := IsRegular.of_smooth (Y ↘ Spec (.of k))
-  obtain ⟨hreg, hx, hdim⟩ := hE.regularTarget_of_isContraction b hc hfib
+  obtain ⟨_, hx, _, hdim⟩ := hE.isRegular_of_isContraction_exceptionalCurve b hc hfib
   have : IsLocallyNoetherian (Spec (.of k)) := inferInstance
   have : IsRegularLocalRing ((Spec (.of k)).presheaf.stalk (IsLocalRing.closedPoint k)) :=
     isRegularLocalRing_stalk_Spec (.of k) _
@@ -108,7 +108,8 @@ theorem smoothOfRelativeDimension_two_of_isContraction_exceptionalCurve
     intro y _
     by_cases hy : y = x
     · exact hy ▸ hxsm
-    · exact b.isoLocus_le_smoothLocus (S := Spec (.of k)) (by rw [← SetLike.mem_coe, ← b.compl_centre, hc]; exact hy)
+    · exact b.isoLocus_le_smoothLocus (S := Spec (.of k))
+        (b.mem_isoLocus_of_centre_eq_singleton hc hy)
   have hdimY' : topologicalKrullDim Y' = 2 :=
     (ringKrullDim_stalk_eq_topologicalKrullDim_of_isClosed (Y' ↘ Spec (.of k)) hx).symm.trans hdim
   exact smoothOfRelativeDimension_of_topologicalKrullDim_eq (Y' ↘ Spec (.of k)) hdimY'
@@ -150,7 +151,7 @@ theorem classIntersectionNumber_contraction [IsRegular Y] [Y'.IsProjectiveOver k
         m₁ * m₂ * ((Y' ↘ Spec (.of k)).residueDegree x : ℤ) := by
   have : IsLocallyNoetherian Y' := LocallyOfFiniteType.isLocallyNoetherian (Y' ↘ Spec (.of k))
   have : IsIntegral Y' := b.isIntegral_of_isSchemeTheoreticallyDominant
-  obtain ⟨hreg, hx, hdim⟩ := hE.regularTarget_of_isContraction b hc hfib
+  obtain ⟨_, hx, _, hdim⟩ := hE.isRegular_of_isContraction_exceptionalCurve b hc hfib
   let φ := isoBlowupOfIsContraction hE b hc hfib
   have := isoBlowupOfIsContraction_hom_isOver k hE b hc hfib
   rw [← pullback_isoBlowupOfIsContraction_mul_zpow hE b hc hfib,
@@ -300,9 +301,7 @@ private theorem picardContractionMulEquiv_apply [Y'.IsProjectiveOver k]
         (LineBundleClass.mk hE.isEffectiveCartier.toInvertibleSheaf)⁻¹ ^ m := by
   have := isNoetherian_of_finiteType (Y' ↘ Spec (.of k))
   rw [picardContractionMulEquiv, MulEquiv.trans_apply, AddEquiv.toMultiplicativeLeft_apply_apply]
-  rw [MulEquiv.trans_apply, MulEquiv.prodCongr_apply, MulEquiv.refl_apply,
-    MulEquiv.prodMultiplicative_symm_apply, MulEquiv.multiplicativeAdditive_symm_apply]
-  exact picardContractionEquiv_apply_toMul hE b hc hfib (Additive.ofMul a, m)
+  simpa using picardContractionEquiv_apply_toMul hE b hc hfib (Additive.ofMul a, m)
 
 include hOverY hOverY' hE hOverB hc hfib in
 private theorem mem_numericallyTrivialClasses_picardContractionEquiv_iff
@@ -400,10 +399,8 @@ theorem numContractionEquiv_apply_toMul [Y'.IsProjectiveOver k]
   refine Eq.trans (congrArg _ ?_) hq
   apply (QuotientGroup.prodMulEquiv _ _).injective
   rw [MulEquiv.apply_symm_apply, QuotientGroup.prodMulEquiv_apply]
-  simp only [AddEquiv.trans_apply, AddEquiv.prodCongr_apply, AddEquiv.refl_apply,
-    AddEquiv.additiveMultiplicative_symm_apply, AddEquiv.prodAdditive_symm_apply, toMul_ofMul,
-    MulEquiv.prodCongr_apply, MulEquiv.refl_apply, QuotientGroup.quotientBot_symm_apply,
-    Quotient.liftOn'_mk'']
+  -- Simplification evaluates the additive tags and the quotient by the trivial subgroup.
+  simp
 
 include hOverB hE hc hfib in
 /-- Passing to the numerical quotient preserves both inverse contraction coordinates. -/

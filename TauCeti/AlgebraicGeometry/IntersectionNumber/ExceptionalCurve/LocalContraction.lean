@@ -288,12 +288,12 @@ theorem isRegular_of_isContraction_exceptionalCurve {Y Y' : Scheme.{u}} [IsRegul
     [IsLocallyNoetherian Y'] {I : Y.IdealSheafData} (hE : I.IsExceptionalCurveOfFirstKind)
     (b : Y ⟶ Y') [IsContraction b] {x : Y'}
     (hc : b.centre = {x}) (hfib : (Y'.fromSpecResidueField x).ker.comap b = I) :
-    IsRegular Y' ∧ IsRegularLocalRing (Y'.presheaf.stalk x) ∧
+    IsRegular Y' ∧ IsClosed ({x} : Set Y') ∧ IsRegularLocalRing (Y'.presheaf.stalk x) ∧
       ringKrullDim (Y'.presheaf.stalk x) = 2 := by
   have hx : IsClosed ({x} : Set Y') := b.isClosed_singleton_of_centre_eq_singleton hc
   have hU := ((b).support_compl_ker_fromSpecResidueField_eq_isoLocus hc).le
   obtain ⟨hregx, hdim⟩ := hE.isRegularLocalRing_stalk_and_ringKrullDim_eq_two b hx hfib hU
-  refine ⟨b.isRegular_of_isRegularLocalRing_of_mem_centre fun y hy ↦ ?_, hregx, hdim⟩
+  refine ⟨b.isRegular_of_isRegularLocalRing_of_mem_centre fun y hy ↦ ?_, hx, hregx, hdim⟩
   rw [hc, Set.mem_singleton_iff] at hy
   exact hy ▸ hregx
 

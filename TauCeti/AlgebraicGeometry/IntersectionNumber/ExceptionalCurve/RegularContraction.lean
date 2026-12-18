@@ -48,20 +48,12 @@ variable {Y Y' : Scheme.{u}} [IsRegular Y] [IsIntegral Y] [IsLocallyNoetherian Y
   (b : Y ⟶ Y') [IsContraction b] {x : Y'} (hc : b.centre = {x})
   (hfib : (Y'.fromSpecResidueField x).ker.comap b = I)
 
-omit [IsIntegral Y] in
-include hE hc hfib in
-/-- The target is regular, with a closed center of local dimension two. -/
-theorem regularTarget_of_isContraction :
-    IsRegular Y' ∧ IsClosed ({x} : Set Y') ∧ ringKrullDim (Y'.presheaf.stalk x) = 2 :=
-  let h := hE.isRegular_of_isContraction_exceptionalCurve b hc hfib
-  ⟨h.1, b.isClosed_singleton_of_centre_eq_singleton hc, h.2.2⟩
-
 include hc in
 /-- A contraction of an exceptional curve on a regular integral scheme identifies with the
 blow-up of the locally Noetherian target at the contracted point. -/
 theorem isIso_blowupLift_of_isContraction_exceptionalCurve :
     IsIso ((Y'.fromSpecResidueField x).ker.blowupLift b (hfib.symm ▸ hE.isEffectiveCartier)) := by
-  obtain ⟨hreg, hx, hdim⟩ := hE.regularTarget_of_isContraction b hc hfib
+  obtain ⟨_, hx, _, hdim⟩ := hE.isRegular_of_isContraction_exceptionalCurve b hc hfib
   have : IsIntegral Y' := b.isIntegral_of_isSchemeTheoreticallyDominant
   have : IsRegular (Y'.fromSpecResidueField x).ker.blowup :=
     Y'.isRegular_blowup_ker_fromSpecResidueField hx hdim
@@ -71,7 +63,7 @@ theorem isIso_blowupLift_of_isContraction_exceptionalCurve :
     refine hE.isEffectiveCartier.dense_support_compl.mono fun y hy ↦ ?_
     rw [Closeds.coe_compl, Set.mem_compl_iff, ← hfib,
       b.coe_support_comap_ker_fromSpecResidueField hx] at hy
-    rwa [← b.compl_centre, hc, Set.preimage_compl]
+    exact b.mem_isoLocus_of_centre_eq_singleton hc (y := b y) hy
   have hmod : IsModification b := IsModification.of_witness b (U := b.isoLocus)
     ⟨b.surjective.denseRange.dense_of_mapsTo b.continuous hdense (Set.mapsTo_preimage _ _),
       hdense, inferInstance⟩
@@ -123,10 +115,10 @@ noncomputable def picardContractionEquiv [CompactSpace Y'] :
   let hfacts := hE.isRegular_of_isContraction_exceptionalCurve b hc hfib
   letI : IsIntegral Y' := b.isIntegral_of_isSchemeTheoreticallyDominant
   letI : IsRegular Y' := hfacts.1
-  have hx : IsClosed ({x} : Set Y') := b.isClosed_singleton_of_centre_eq_singleton hc
+  have hx := hfacts.2.1
   letI : IsNoetherian Y' := ⟨⟩
   let φ := isoBlowupOfIsContraction hE b hc hfib
-  (Y'.picardPointBlowupEquiv hx hfacts.2.2).trans (LineBundleClass.pullbackEquiv φ).toAdditive
+  (Y'.picardPointBlowupEquiv hx hfacts.2.2.2).trans (LineBundleClass.pullbackEquiv φ).toAdditive
 
 /-- The Picard group isomorphism decomposes a class as `b^* a + m [C]`. -/
 @[simp]
@@ -143,7 +135,7 @@ include hE hc hfib in
 /-- Higher direct images of `𝒪_Y` along a contraction of an exceptional curve vanish. -/
 theorem isZero_higherDirectImage_of_isContraction_exceptionalCurve (q : ℕ) :
     IsZero ((b.higherDirectImage (q + 1)).obj (SheafOfModules.unit Y.ringCatSheaf)) := by
-  obtain ⟨hreg, hx, hdim⟩ := hE.regularTarget_of_isContraction b hc hfib
+  obtain ⟨_, hx, _, hdim⟩ := hE.isRegular_of_isContraction_exceptionalCurve b hc hfib
   let I_x := (Y'.fromSpecResidueField x).ker
   let φ := isoBlowupOfIsContraction hE b hc hfib
   have hφ := isoBlowupOfIsContraction_hom_comp hE b hc hfib
@@ -248,7 +240,7 @@ contracted curve. -/
 theorem ramificationIdealSheaf_of_isContraction_exceptionalCurve
     [IsRegular Y] [IsLocallyNoetherian Y'] :
     ramificationIdealSheaf R b = I := by
-  obtain ⟨hreg, hx, hdim⟩ := hE.regularTarget_of_isContraction b hc hfib
+  obtain ⟨_, hx, _, hdim⟩ := hE.isRegular_of_isContraction_exceptionalCurve b hc hfib
   let I_x := (Y'.fromSpecResidueField x).ker
   let φ := isoBlowupOfIsContraction hE b hc hfib
   have hφ := isoBlowupOfIsContraction_hom_comp hE b hc hfib

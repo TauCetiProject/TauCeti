@@ -194,6 +194,17 @@ theorem isClosed_singleton_of_centre_eq_singleton (f : X ⟶ Y) {y : Y} (h : f.c
 theorem compl_centre (f : X ⟶ Y) : f.centreᶜ = f.isoLocus :=
   compl_compl _
 
+/-- The isomorphism locus consists of the points outside the centre. -/
+theorem mem_isoLocus_iff_notMem_centre (f : X ⟶ Y) {y : Y} :
+    y ∈ f.isoLocus ↔ y ∉ f.centre := by
+  rw [← SetLike.mem_coe, ← f.compl_centre]
+  rfl
+
+/-- A morphism with singleton centre is an isomorphism away from that point. -/
+theorem mem_isoLocus_of_centre_eq_singleton (f : X ⟶ Y) {q y : Y}
+    (hc : f.centre = {q}) (hy : y ≠ q) : y ∈ f.isoLocus :=
+  f.mem_isoLocus_iff_notMem_centre.mpr (by rw [hc]; exact hy)
+
 /-- An open avoids the centre of `f` exactly when `f` is an isomorphism over it. -/
 theorem disjoint_centre_iff (f : X ⟶ Y) {U : Y.Opens} :
     Disjoint (U : Set Y) f.centre ↔ IsIso (f ∣_ U) := by
@@ -307,9 +318,7 @@ theorem apply_eq_iff_of_centre_eq_singleton {X Y : Scheme.{u}} (c : X ⟶ Y) {q 
     by_cases hxq : c x = q
     · exact Or.inr ⟨hxq, hxy ▸ hxq⟩
     · left
-      have hxiso : c x ∈ c.isoLocus := by
-        rw [← SetLike.mem_coe, ← c.compl_centre, hc]
-        exact hxq
+      have hxiso := c.mem_isoLocus_of_centre_eq_singleton hc hxq
       exact c.subsingleton_preimage_singleton_of_mem_isoLocus hxiso rfl hxy.symm
   · rintro (rfl | ⟨hx, hy⟩)
     · rfl

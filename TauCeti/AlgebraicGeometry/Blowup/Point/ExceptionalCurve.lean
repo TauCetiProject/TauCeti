@@ -306,9 +306,7 @@ theorem centre_blowupToBase_ker_fromSpecResidueField
   · exact I.centre_blowupToBase_subset.trans
       (Scheme.support_ker_fromSpecResidueField_of_isClosed hp).le
   · by_contra h
-    have hpiso : p ∈ I.blowupToBase.isoLocus := by
-      rw [← SetLike.mem_coe, ← I.blowupToBase.compl_centre]
-      exact h
+    have hpiso := I.blowupToBase.mem_isoLocus_iff_notMem_centre.mpr h
     have hE := isExceptionalCurveOfFirstKind_comap_blowupToBase_of_closedPoint p hp hdim
     let E := I.comap I.blowupToBase
     have hmem (z : E.subscheme) : I.blowupToBase (E.subschemeι z) = p := by
