@@ -38,11 +38,10 @@ Theorem C.2.3, for smooth operators on closed surfaces; the kernel half is
 ## The argument
 
 Let `Λ` be a continuous functional on `L^{p'}` vanishing on the range of `D_{p'}`. In every chart
-it is integration against a covector field solving the adjoint equation weakly
-(`TauCeti.exists_memLp_forall_integral_eq_zero_of_annihilator`), which is smooth
-(`TauCeti.IsRealCauchyRiemannOperator.exists_contDiffOn_ae_eq_of_forall_integral_eq_zero`), so
-bounded on compact sets. Cutting off by a partition of unity, `|Λ w|` is at most a constant times
-the `L¹` norm of `w`, in particular times its `Lᵖ` norm
+it is integration against a smooth covector field
+(`TauCeti.IsRealCauchyRiemannOperator.exists_contDiffOn_forall_eq_setIntegral_of_annihilator`).
+This field is bounded on compact sets. Cutting off by a partition of unity bounds `|Λ w|` by a
+constant times the `L¹` norm of `w`, in particular times its `Lᵖ` norm
 (`TauCeti.IsRealCauchyRiemannOperator.exists_norm_apply_le_of_annihilator`). By Hahn–Banach, `Λ`
 is `Λ' ∘ ι` for a continuous functional `Λ'` on `Lᵖ`, and `Λ'` vanishes on the range of `D_p`:
 it vanishes on the images of smooth sections, which are dense in `W^{1,p}`. So if `ι y` is in the
@@ -199,21 +198,17 @@ private theorem norm_apply_zeroOnePartSobolevL_le {i : Fin A.n} {Q₀ Q₁ : Ope
     ((L1.integrable_coeFn u).norm.const_mul _).mono_measure (Measure.restrict_mono hQ₁t le_rfl)
   refine (norm_integral_le_of_norm_le hint ?_).trans ?_
   · filter_upwards [hθ, ae_restrict_of_ae_restrict_of_subset hQ₁t
-        (chartValueL_zeroOnePartSobolevL_ae
-          (SobolevSection.contMDiffSMulL A.tangentHom volume p' 0 hχs w) i),
-      ae_restrict_of_ae_restrict_of_subset hQ₁t
-        ((ae_image_tangentHom_iff A volume i).2 ((A.image_tangentHom i).symm ▸
-          SobolevSection.chartValueL_contMDiffSMulL_ae hχs w i)),
-      ae_restrict_mem Q₁.isOpen.measurableSet] with z hθz h₁ h₂ hz
-    rw [h₁, h₂, hu]
-    by_cases hχz : χ ((A.tangentHom.chart i).symm z) = 0
+        (chartValueL_zeroOnePartSobolevL_contMDiffSMulL_ae hχs w i),
+      ae_restrict_mem Q₁.isOpen.measurableSet] with z hθz h₁ hz
+    rw [h₁, hu]
+    by_cases hχz : χ ((A.chart i).symm z) = 0
     · simp only [hχz, zero_smul, map_zero, zero_apply, norm_zero]
       positivity
     -- Where `χ` does not vanish, `z` lies in `Q₀`, where `θ` is bounded by `M₀`.
     have hzQ₀ := mem_of_apply_chart_symm_ne_zero A ((SetLike.coe_subset_coe.2 hQ₀₁).trans hQ₁)
       hχ (hQ₁ hz) hχz
     refine (norm_apply_complexAntilinearPartL_smul_le _ _ _).trans ?_
-    calc ‖θ z‖ * (K * (|χ ((A.tangentHom.chart i).symm z)| * ‖v z‖))
+    calc ‖θ z‖ * (K * (|χ ((A.chart i).symm z)| * ‖v z‖))
         ≤ M₀ * (K * (1 * ‖v z‖)) := by gcongr; exacts [hθz hzQ₀, hχ1 _]
       _ = M₀ * K * ‖v z‖ := by ring
   · calc ∫ z in Q₁, M₀ * K * ‖u z‖
@@ -229,37 +224,29 @@ private theorem norm_apply_zeroOnePartSobolevL_le {i : Fin A.n} {Q₀ Q₁ : Ope
           exact ContinuousLinearMap.le_opNorm _ _
       _ = _ := by ring
 
-include hD hDs in
-/-- **Annihilators of the range are bounded in `L¹`.** Let `1 < p' < ∞` and `Λ` a continuous
+/-- **Annihilators of the range are bounded in `L¹`.** Let `1 ≤ p' < ∞` and `Λ` a continuous
 functional on the `L^{p'}` `(0,1)`-forms vanishing on the range of the realization of `D`. There
 is a constant `C` with `|Λ w| ≤ C ‖w‖_{L¹}` for every `w`. The covector fields representing `Λ` in
 the charts are smooth, hence bounded on compact sets. -/
-private theorem exists_norm_apply_le_norm_ofExponentLEL_one (hp' : 1 < p') (hp'_top : p' ≠ ⊤)
+private theorem exists_norm_apply_le_norm_ofExponentLEL_one (hp'_top : p' ≠ ⊤)
     (Λ : zeroOneSobolevSections A volume p' 0 →L[ℝ] ℝ)
     (hΛ : ∀ w, Λ (hD.sobolevL A hDs volume p' w) = 0) :
     ∃ C : ℝ, ∀ w : zeroOneSobolevSections A volume p' 0, ‖Λ w‖ ≤
       C * ‖A.tangentHom.sectionChartData.ofExponentLEL volume 0 (Fact.out : 1 ≤ p')
         (w : SobolevSection A.tangentHom volume p' 0)‖ := by
-  have hpq : p'.HolderConjugate p'.conjExponent := .conjExponent hp'.le
-  have : Fact (1 ≤ p'.conjExponent) := ⟨ENNReal.HolderConjugate.one_le _ p'⟩
-  have hq : 1 < p'.conjExponent :=
-    (ENNReal.HolderConjugate.lt_top_iff_one_lt (p := p') (q := p'.conjExponent)).1 hp'_top.lt_top
   obtain ⟨χ, Q₀, Q₁, Q₂, Q₃, hχ, hQ₀, hQ₁, hQ₂, hQ₃, -⟩ := A.exists_nested_chart_sets
   have hQ₁i (i : Fin A.n) : closure (Q₁ i : Set ℂ) ⊆ A.image i :=
     (hQ₁ i).2.trans (subset_closure.trans ((hQ₂ i).trans (subset_closure.trans (hQ₃ i))))
   have hQ₀₁ (i : Fin A.n) : Q₀ i ≤ Q₁ i := subset_closure.trans (hQ₀ i).2
   -- In every chart, the field representing `Λ` over `Q₁` is smooth, hence bounded on `Q₀`.
-  choose θ hθ hrep hweak using fun i ↦
-    exists_memLp_forall_integral_eq_zero_of_annihilator (q := p'.conjExponent) A hD hDs hp'_top Λ
-      hΛ i (hQ₁i i)
-  choose g hg hθg using fun i ↦ exists_contDiffOn_ae_eq_of_forall_integral_eq_zero A hD hDs
-    (subset_closure.trans (hQ₁i i)) hq (hθ i).memLpLoc (hweak i)
+  choose g hg hrep using fun i ↦
+    exists_contDiffOn_forall_eq_setIntegral_of_annihilator A hD hDs hp'_top Λ hΛ (hQ₁i i)
   choose M₀ hM₀ using fun i ↦ (hQ₀ i).1.exists_bound_of_continuousOn
     ((hg i).continuousOn.mono (hQ₀ i).2)
-  have hθM (i : Fin A.n) : ∀ᵐ z ∂volume.restrict (Q₁ i), z ∈ Q₀ i → ‖θ i z‖ ≤ max (M₀ i) 0 :=
-    (hθg i).mono fun z hz hzQ ↦ hz ▸ (hM₀ i _ (subset_closure hzQ)).trans (le_max_left _ _)
+  have hgM (i : Fin A.n) : ∀ᵐ z ∂volume.restrict (Q₁ i), z ∈ Q₀ i → ‖g i z‖ ≤ max (M₀ i) 0 :=
+    .of_forall fun z hz ↦ (hM₀ i z (subset_closure hz)).trans (le_max_left _ _)
   have hχ1 (i : Fin A.n) (x : M) : |χ i x| ≤ 1 :=
-    abs_le.2 ⟨by linarith [χ.nonneg i x], χ.le_one i x⟩
+    (abs_of_nonneg (χ.nonneg i x)).trans_le (χ.le_one i x)
   refine ⟨∑ i, max (M₀ i) 0 * ‖(complexAntilinearPartL : (ℂ →L[ℝ] F) →L[ℝ] ℂ →L[ℝ] F)‖ *
     ‖A.tangentHom.sectionChartData.chartValueL volume 1 0 i‖, fun w ↦ ?_⟩
   -- `w` is the sum of the `(0,1)`-projections of the `χᵢ w`.
@@ -271,19 +258,18 @@ private theorem exists_norm_apply_le_norm_ofExponentLEL_one (hp' : 1 < p') (hp'_
           sum_zeroOnePartSobolevL_contMDiffSMulL_eq_self (fun i ↦ (χ i).contMDiff) h1]
     _ ≤ _ := (norm_sum_le _ _).trans (Finset.sum_le_sum fun i _ ↦
         norm_apply_zeroOnePartSobolevL_le A (hQ₀₁ i) (subset_closure.trans (hQ₁i i))
-          (χ i).contMDiff (hχ i) (hχ1 i) (le_max_right _ _) (hrep i) (hθM i) w)
+          (χ i).contMDiff (hχ i) (hχ1 i) (le_max_right _ _) (hrep i) (hgM i) w)
     _ = _ := (Finset.sum_mul _ _ _).symm
 
-include hD hDs in
-/-- **Annihilators of the range are bounded in `Lᵖ`.** Let `1 < p' < ∞`, `1 ≤ p ≤ p'`, and `Λ` a
+/-- **Annihilators of the range are bounded in `Lᵖ`.** Let `1 ≤ p ≤ p' < ∞`, and let `Λ` be a
 continuous functional on the `L^{p'}` `(0,1)`-forms vanishing on the range of the realization of
 `D`. There is a constant `C` with `|Λ w| ≤ C ‖w‖_{Lᵖ}` for every `w`: the covector fields
 representing `Λ` in the charts are smooth, so `Λ` is even bounded in the `L¹` norm. -/
-theorem exists_norm_apply_le_of_annihilator (hp' : 1 < p') (hp'_top : p' ≠ ⊤) (hpp' : p ≤ p')
+theorem exists_norm_apply_le_of_annihilator (hp'_top : p' ≠ ⊤) (hpp' : p ≤ p')
     (Λ : zeroOneSobolevSections A volume p' 0 →L[ℝ] ℝ)
     (hΛ : ∀ w, Λ (hD.sobolevL A hDs volume p' w) = 0) :
     ∃ C : ℝ, ∀ w, ‖Λ w‖ ≤ C * ‖zeroOneOfExponentLEL A volume 0 hpp' w‖ := by
-  obtain ⟨C, hC⟩ := exists_norm_apply_le_norm_ofExponentLEL_one A hD hDs hp' hp'_top Λ hΛ
+  obtain ⟨C, hC⟩ := exists_norm_apply_le_norm_ofExponentLEL_one A hD hDs hp'_top Λ hΛ
   set ι₁ := A.tangentHom.sectionChartData.ofExponentLEL volume 0 (Fact.out : 1 ≤ p)
   refine ⟨|C| * ‖ι₁‖, fun w ↦ (hC w).trans ?_⟩
   rw [← SectionChartData.ofExponentLEL_ofExponentLEL (Fact.out : 1 ≤ p) hpp', mul_assoc,
@@ -291,18 +277,17 @@ theorem exists_norm_apply_le_of_annihilator (hp' : 1 < p') (hp'_top : p' ≠ ⊤
   exact (mul_le_mul_of_nonneg_right (le_abs_self C) (norm_nonneg _)).trans
     (mul_le_mul_of_nonneg_left (ι₁.le_opNorm _) (abs_nonneg C))
 
-include hD hDs in
-/-- **Annihilators extend to lower exponents.** Let `1 ≤ p ≤ p' < ∞` with `p' > 1`, and `Λ` a
+/-- **Annihilators extend to lower exponents.** Let `1 ≤ p ≤ p' < ∞`, and let `Λ` be a
 continuous functional on the `L^{p'}` `(0,1)`-forms vanishing on the range of the realization of
 `D`. Then `Λ = Λ' ∘ ι` for a continuous functional `Λ'` on the `Lᵖ` `(0,1)`-forms vanishing on the
 range of the realization of `D` at exponent `p`, where `ι` lowers the exponent. -/
-theorem exists_comp_zeroOneOfExponentLEL_eq_of_annihilator (hp' : 1 < p') (hp'_top : p' ≠ ⊤)
+theorem exists_comp_zeroOneOfExponentLEL_eq_of_annihilator (hp'_top : p' ≠ ⊤)
     (hpp' : p ≤ p') (Λ : zeroOneSobolevSections A volume p' 0 →L[ℝ] ℝ)
     (hΛ : ∀ w, Λ (hD.sobolevL A hDs volume p' w) = 0) :
     ∃ Λ' : zeroOneSobolevSections A volume p 0 →L[ℝ] ℝ,
       (∀ w, Λ' (hD.sobolevL A hDs volume p w) = 0) ∧
         ∀ w, Λ' (zeroOneOfExponentLEL A volume 0 hpp' w) = Λ w := by
-  obtain ⟨C, hC⟩ := exists_norm_apply_le_of_annihilator A hD hDs hp' hp'_top hpp' Λ hΛ
+  obtain ⟨C, hC⟩ := exists_norm_apply_le_of_annihilator A hD hDs hp'_top hpp' Λ hΛ
   set ι := zeroOneOfExponentLEL A volume 0 hpp'
   -- `Λ` read on the range of `ι` is bounded, so it extends by Hahn–Banach.
   let e := LinearEquiv.ofInjective ι.toLinearMap (zeroOneOfExponentLEL_injective hpp')
@@ -324,25 +309,26 @@ theorem exists_comp_zeroOneOfExponentLEL_eq_of_annihilator (hp' : 1 < p') (hp'_t
 
 /-! ### Regularity and the cokernels -/
 
-include hD hDs in
-/-- **The range at a higher exponent.** For `1 < p'  < ∞` and `p ≤ p'`, an `L^{p'}` `(0,1)`-form
+/-- **The range at a higher exponent.** For `1 ≤ p ≤ p' < ∞`, an `L^{p'}` `(0,1)`-form
 whose `Lᵖ` copy is in the range of the realization of `D` at exponent `p` is in the range of the
-realization at exponent `p'`: every annihilator `Λ` of the range at `p'` is `Λ' ∘ ι` for an
-annihilator `Λ'` of the range at `p`, and the range at `p'` is closed. -/
-theorem mem_range_sobolevL_of_zeroOneOfExponentLEL_mem (hp' : 1 < p') (hp'_top : p' ≠ ⊤)
+realization at exponent `p'`. When `p < p'`, every annihilator `Λ` at `p'` is `Λ' ∘ ι` for an
+annihilator `Λ'` at `p`, and the range at `p'` is closed. -/
+theorem mem_range_sobolevL_of_zeroOneOfExponentLEL_mem (hp'_top : p' ≠ ⊤)
     (hpp' : p ≤ p') {y : zeroOneSobolevSections A volume p' 0}
     (hy : zeroOneOfExponentLEL A volume 0 hpp' y ∈ (hD.sobolevL A hDs volume p).range) :
     y ∈ (hD.sobolevL A hDs volume p').range := by
-  obtain ⟨ξ, hξ⟩ := hy
+  rcases hpp'.eq_or_lt with rfl | hlt
+  · rwa [zeroOneOfExponentLEL_self] at hy
+  have hp' := (Fact.out : 1 ≤ p).trans_lt hlt
+  obtain ⟨ξ, hξ⟩ := LinearMap.mem_range.1 hy
   rw [← (isClosed_range_sobolevL A hD hDs hp' hp'_top).submodule_topologicalClosure_eq,
     Submodule.mem_topologicalClosure_iff_forall_dual_eq_zero]
   rintro Λ hΛ
-  obtain ⟨Λ', hΛ'D, hΛ'⟩ := exists_comp_zeroOneOfExponentLEL_eq_of_annihilator A hD hDs hp'
-    hp'_top hpp' Λ fun w ↦ hΛ _ ⟨w, rfl⟩
+  obtain ⟨Λ', hΛ'D, hΛ'⟩ := exists_comp_zeroOneOfExponentLEL_eq_of_annihilator A hD hDs
+    hp'_top hpp' Λ fun w ↦ hΛ _ (LinearMap.mem_range_self _ w)
   rw [← hΛ', ← hξ]
   exact hΛ'D ξ
 
-include hD hDs in
 /-- **Regularity for the exponent** (McDuff–Salamon, Theorem C.1.10 (i), regularity of kernel and
 cokernel, proved as Theorem C.2.3, for smooth operators on closed surfaces). For
 `1 < p ≤ p' < ∞`, a `W^{1,p}` section `ξ` with `D ξ ∈ L^{p'}` is a `W^{1,p'}` section. By
@@ -354,7 +340,7 @@ theorem exists_ofExponentLEL_eq_of_sobolevL_eq (hp : 1 < p) (hp'_top : p' ≠ �
     (hξ : hD.sobolevL A hDs volume p ξ = zeroOneOfExponentLEL A volume 0 hpp' y) :
     ∃ ξ' : SobolevSection A volume p' 1, A.sectionChartData.ofExponentLEL volume 1 hpp' ξ' = ξ := by
   obtain ⟨ξ₀, hξ₀⟩ := mem_range_sobolevL_of_zeroOneOfExponentLEL_mem A hD hDs
-    (hp.trans_le hpp') hp'_top hpp' ⟨ξ, hξ⟩
+    hp'_top hpp' ⟨ξ, hξ⟩
   rw [ContinuousLinearMap.coe_coe] at hξ₀
   subst hξ₀
   -- `ξ` minus the `W^{1,p}` copy of `ξ₀` is in the kernel, so it is a smooth section.
@@ -398,7 +384,6 @@ theorem finrank_quotient_range_sobolevL_eq (hp : 1 < p) (hp_top : p ≠ ⊤) (hp
   · exact (cokerSobolevLEquiv A hD hDs hp hp'_top hpp').finrank_eq.symm
   · exact (cokerSobolevLEquiv A hD hDs hp' hp_top hp'p).finrank_eq
 
-include hD hDs in
 /-- For `1 < p ≤ p' < ∞`, the realizations of `D` at `p` and `p'` have the same index. -/
 private theorem index_sobolevL_eq_of_le (hp : 1 < p) (hp'_top : p' ≠ ⊤) (hpp' : p ≤ p') :
     (hD.sobolevL A hDs volume p').index = (hD.sobolevL A hDs volume p).index :=
@@ -408,7 +393,6 @@ private theorem index_sobolevL_eq_of_le (hp : 1 < p) (hp'_top : p' ≠ ⊤) (hpp
     (denseRange_zeroOneOfExponentLEL A volume 0 hpp')
     (fun _ _ ↦ exists_ofExponentLEL_eq_of_sobolevL_eq A hD hDs hp hp'_top hpp')
 
-include hD hDs in
 /-- **The index does not depend on the exponent** (McDuff–Salamon, Theorem C.1.10 (i),
 regularity of kernel and cokernel, proved as Theorem C.2.3, for smooth operators on closed
 surfaces). For `1 < p, p' < ∞`, the realizations

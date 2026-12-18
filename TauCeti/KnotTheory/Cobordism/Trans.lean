@@ -373,17 +373,16 @@ private theorem exists_deck {W : Type}
 /-- The quotient map has smooth local deck transformations: two points of the parts with the same
 image in the composite are related by a map smooth at the first, commuting with the quotient
 map near it. -/
-private theorem proj_deck (z w : Pieces S₁ S₂) (h : proj S₁ S₂ z = proj S₁ S₂ w) :
-    ∃ φ : Pieces S₁ S₂ → Pieces S₁ S₂,
-      ContMDiffAt ((𝓡 1).prod 𝓘(ℝ)) ((𝓡 1).prod 𝓘(ℝ)) ∞ φ z ∧ φ z = w ∧
-        proj S₁ S₂ ∘ φ =ᶠ[𝓝 z] proj S₁ S₂ := by
+private theorem contMDiffTransitions_proj :
+    ContMDiffTransitions ((𝓡 1).prod 𝓘(ℝ)) ∞ (proj S₁ S₂) := by
+  intro z w h
   rcases w with x | y
   · obtain ⟨τ, hτ, rfl, hτeq⟩ :=
       exists_deck S₁ S₂ (isOpenEmbedding_proj_inl S₁ S₂) (isImmersionAt_lower_val S₁ S₂ x) h
-    exact ⟨Sum.inl ∘ τ, ContMDiff.inl.contMDiffAt.comp z hτ, rfl, hτeq⟩
+    exact ⟨Sum.inl ∘ τ, rfl, ContMDiff.inl.contMDiffAt.comp z hτ, hτeq⟩
   · obtain ⟨τ, hτ, rfl, hτeq⟩ :=
       exists_deck S₁ S₂ (isOpenEmbedding_proj_inr S₁ S₂) (isImmersionAt_upper_val S₁ S₂ y) h
-    exact ⟨Sum.inr ∘ τ, ContMDiff.inr.contMDiffAt.comp z hτ, rfl, hτeq⟩
+    exact ⟨Sum.inr ∘ τ, rfl, ContMDiff.inr.contMDiffAt.comp z hτ, hτeq⟩
 
 /-- The charts of the surface of the composite, pushed forward from the two parts. -/
 private instance : ChartedSpace (ModelProd (EuclideanSpace ℝ (Fin 1)) ℝ) (Stack S₁ S₂) :=
@@ -391,11 +390,12 @@ private instance : ChartedSpace (ModelProd (EuclideanSpace ℝ (Fin 1)) ℝ) (St
     (rightInverse_surjInv (proj_surjective S₁ S₂))
 
 private instance : IsManifold ((𝓡 1).prod 𝓘(ℝ)) ∞ (Stack S₁ S₂) :=
-  (isLocalHomeomorph_proj S₁ S₂).isManifold_chartedSpaceOfRightInverse _ (proj_deck S₁ S₂)
+  (isLocalHomeomorph_proj S₁ S₂).isManifold_of_rightInverse _ (contMDiffTransitions_proj S₁ S₂)
 
 private theorem isLocalDiffeomorph_proj :
     IsLocalDiffeomorph ((𝓡 1).prod 𝓘(ℝ)) ((𝓡 1).prod 𝓘(ℝ)) ∞ (proj S₁ S₂) :=
-  (isLocalHomeomorph_proj S₁ S₂).isLocalDiffeomorph_chartedSpaceOfRightInverse _ (proj_deck S₁ S₂)
+  (isLocalHomeomorph_proj S₁ S₂).isLocalDiffeomorph_chartedSpaceOfRightInverse _
+    (contMDiffTransitions_proj S₁ S₂)
 
 private theorem isLocalDiffeomorph_proj_inl :
     IsLocalDiffeomorph ((𝓡 1).prod 𝓘(ℝ)) ((𝓡 1).prod 𝓘(ℝ)) ∞ (proj S₁ S₂ ∘ Sum.inl) :=

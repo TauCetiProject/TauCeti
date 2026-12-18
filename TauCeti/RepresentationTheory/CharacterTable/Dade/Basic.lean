@@ -11,6 +11,7 @@ public import TauCeti.GroupTheory.TrivialIntersection
 public import TauCeti.RepresentationTheory.CharacterTable.ClassFunction.Basic
 import TauCeti.GroupTheory.DoubleCoset.Finite
 import TauCeti.GroupTheory.OrderOfElement.Basic
+import TauCeti.GroupTheory.Subgroup.Centralizer
 import TauCeti.GroupTheory.Subgroup.ConjugatesOfSet
 
 /-!
@@ -340,8 +341,7 @@ theorem disjoint_conjugatesOfSet_iff (hD : DadeDatum L A H) (ha : a ∈ A) (hb :
 theorem conj_mem_smul (hD : DadeDatum L A H) (ha : a ∈ A) {g x : G} (hg : g ∈ centralizer {a})
     (hx : x ∈ a • (H a : Set G)) : g * x * g⁻¹ ∈ a • (H a : Set G) := by
   obtain ⟨u, hu, rfl⟩ := Set.mem_smul_set.1 hx
-  have hga : g * a * g⁻¹ = a := by
-    rw [(mem_centralizer_singleton_iff.1 hg).eq, mul_inv_cancel_right]
+  have hga := mem_centralizer_singleton_iff_mul_mul_inv_eq.1 hg
   refine Set.mem_smul_set.2 ⟨g * u * g⁻¹, ?_, ?_⟩
   · exact (normal_subgroupOf_iff (hD.le_centralizer a ha)).1 (hD.normal a ha) u g hu hg
   · rw [smul_eq_mul, smul_eq_mul]
@@ -355,7 +355,7 @@ theorem mem_centralizer_of_conj_mem_smul (hD : DadeDatum L A H) (ha : a ∈ A) {
   obtain ⟨u, hu, rfl⟩ := Set.mem_smul_set.1 hx
   obtain ⟨v, hv, hvx⟩ := Set.mem_smul_set.1 hgx
   have hga := ((hD.conj_mul_eq_mul_iff ha ha hu hv g).1 hvx.symm).1
-  exact mem_centralizer_singleton_iff.2 (mul_inv_eq_iff_eq_mul.1 hga)
+  exact mem_centralizer_singleton_iff_mul_mul_inv_eq.2 hga
 
 /-- **The coset `a • H a` is a trivial-intersection set for `C_G(a)`** (Peterfalvi (2.4)(c)). -/
 theorem isTISet_smul (hD : DadeDatum L A H) (ha : a ∈ A) :
@@ -394,11 +394,9 @@ theorem isTISet (hD : DadeDatum L A H) (hH : ∀ a ∈ A, H a = ⊥) : IsTISet A
   disjoint_conj g hg x hx hgx := by
     obtain ⟨l, hl, hlx⟩ := hD.fusion x hx _ hgx (isConj_iff.2 ⟨g, rfl⟩)
     refine hg ?_
-    have hfix : l⁻¹ * g * x * (l⁻¹ * g)⁻¹ = x :=
-      calc _ = l⁻¹ * (g * x * g⁻¹) * l := by group
-        _ = x := by rw [← hlx]; group
-    have hc : l⁻¹ * g ∈ centralizer {x} :=
-      mem_centralizer_singleton_iff.2 (mul_inv_eq_iff_eq_mul.1 hfix)
+    have hc : l⁻¹ * g ∈ centralizer {x} := by
+      rw [mul_mem_centralizer_singleton_iff, inv_inv]
+      exact hlx
     simpa using L.mul_mem hl (hD.centralizer_singleton_le hx (hH x hx) hc)
 
 /-- **A nonempty set carrying Dade data with trivial complements has normalizer `L`**
@@ -425,7 +423,7 @@ theorem IsTISet.dadeDatum {L : Subgroup G} {A : Set G} (hS : IsTISet A L) (h1 : 
     rw [coe_bot, Set.singleton_one, one_mul, coe_inf, Set.inter_eq_right]
     intro g hg
     refine not_not.1 fun hgL => hS.disjoint_conj g hgL a ha ?_
-    rw [(mem_centralizer_singleton_iff.1 hg).eq, mul_inv_cancel_right]
+    rw [mem_centralizer_singleton_iff_mul_mul_inv_eq.1 hg]
     exact ha
   coprime _ _ _ _ := by simp
 

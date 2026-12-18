@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Coinvariants.Takeuchi.Basic
 import TauCeti.Algebra.AlgebraicGroup.CommHopfAlgCat.Injective
+import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Kernel.Coinvariants
 
 /-!
 # Hopf subalgebras are recovered from the Hopf ideals they generate
@@ -24,7 +25,10 @@ Consequently the Takeuchi Galois connection
 an order embedding of the Hopf subalgebras of `H` into its normal Hopf ideals, with left inverse
 `I ↦ H^{co H/I}`. Its image consists of the normal Hopf ideals that are kernel Hopf ideals of
 morphisms into `H`, by
-`TauCeti.CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq_iff_exists_kernelHopfIdeal_eq`.
+`TauCeti.CommHopfAlgCat.kernelHopfIdeal_coinvariantsι_eq_iff_exists_kernelHopfIdeal_eq`. Every
+normal Hopf ideal is one, by `TauCeti.CommHopfAlgCat.kernelHopfIdeal_coinvariantsι`, so that the
+embedding is the order isomorphism
+`TauCeti.CommHopfAlgCat.HopfSubalgebra.orderIsoNormalHopfIdeal`.
 
 No hypothesis is put on `H`: it need not be reduced or of finite type. The input is that `H` is
 faithfully flat over each of its Hopf subalgebras

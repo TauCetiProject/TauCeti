@@ -6,56 +6,94 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Module.RademacherSum.TypeCotype
+public import TauCeti.Analysis.Normed.Module.RademacherSum.Moment
+public import TauCeti.Analysis.MeanInequalities.Expect
+public import Mathlib.Analysis.Normed.Operator.Basic
 import TauCeti.Analysis.Normed.Lp.Dual
 import Mathlib.Analysis.Normed.Lp.LpEquiv
 import Mathlib.Analysis.Normed.Module.HahnBanach
 
 /-!
-# Dual type implies cotype
+# Dual pairings of Rademacher sums
 
-The diagonal pairing of two finite families is bounded by the product of their
+Averaging matching signs recovers the sum of the coordinate pairings. Hölder's inequality
+therefore bounds this pairing by the conjugate Rademacher moments. At exponent one, a uniform
+bound on the dual signed sums replaces the conjugate moment. These estimates apply to finite
+adjoint projection sums without assuming reflexivity.
+
+In particular the diagonal pairing of two finite families is bounded by the product of their
 Rademacher second moments. Consequently, type of the real continuous dual implies
 cotype of the original space at the conjugate exponent, with the same constant.
 No reflexivity or completeness is needed. The endpoint exponents are included.
-
-The argument pairs vectors with weighted norming functionals and averages matching
+That argument pairs vectors with weighted norming functionals and averages matching
 signs. Scalar sequence-space duality then recovers the finite coordinate norm.
 For a complex space one can apply the result to its underlying real space.
 
 ## References
 
 * T. Hytönen, J. van Neerven, M. Veraar and L. Weis, *Analysis in Banach Spaces I*,
-  Springer, 2016, §4.3, the dual type argument for finite cotype.
+  Springer, 2016, Section 4.1, pp. 277–280, and §4.3, the dual type argument for finite
+  cotype.
 -/
 
 public section
+
+noncomputable section
 
 open Finset
 open scoped BigOperators ENNReal NNReal
 
 namespace TauCeti
 
-variable {ι E : Type*} [Fintype ι] [DecidableEq ι]
-  [SeminormedAddCommGroup E] [NormedSpace ℝ E]
+variable {ι 𝕜 E : Type*} [Fintype ι] [DecidableEq ι] [RCLike 𝕜]
+  [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
+
+/-- The diagonal dual pairing is bounded by the average product of the signed-sum norms. -/
+theorem norm_sum_apply_le_expect_norm_mul (f : ι → StrongDual 𝕜 E) (x : ι → E) :
+    ‖∑ i, f i (x i)‖ ≤
+      𝔼 ε : ι → ℤˣ, ‖∑ i, ε i • f i‖ * ‖∑ i, ε i • x i‖ := by
+  have h := sum_bilinear_rademacherCoeff (ContinuousLinearMap.coeLM 𝕜)
+    (fun ε : ι → ℤˣ ↦ ∑ i, ε i • f i) x
+  have heq : ∑ i, f i (x i) =
+      𝔼 ε : ι → ℤˣ, (∑ i, ε i • f i) (∑ i, ε i • x i) := by
+    simpa [rademacherCoeff_sum_units_smul, expect_eq_sum_div_card,
+      RCLike.real_smul_eq_coe_mul, div_eq_inv_mul] using h
+  rw [heq]
+  exact (RCLike.norm_expect_le (K := 𝕜)).trans (expect_le_expect fun ε _ ↦
+    (∑ i, ε i • f i).le_opNorm _)
+
+/-- The sum of dual pairings is controlled by conjugate Rademacher moments, with constant one. -/
+theorem norm_sum_apply_le_rademacherMoment_mul {p q : ℝ} (hpq : p.HolderConjugate q)
+    (f : ι → StrongDual 𝕜 E) (x : ι → E) :
+    ‖∑ i, f i (x i)‖ ≤ rademacherMoment q f * rademacherMoment p x := by
+  rw [rademacherMoment_def, rademacherMoment_def]
+  exact (norm_sum_apply_le_expect_norm_mul f x).trans
+    (Real.expect_mul_le_rpow_mul_rpow univ hpq.symm
+      (fun _ _ ↦ norm_nonneg _) (fun _ _ ↦ norm_nonneg _))
+
+/-- At exponent one a uniform bound on the dual signed sums replaces the conjugate moment.
+On the finite sign cube its least such bound is the maximum of those norms. -/
+theorem norm_sum_apply_le_mul_rademacherMoment_one (f : ι → StrongDual 𝕜 E) (x : ι → E)
+    {M : ℝ} (hM : ∀ ε : ι → ℤˣ, ‖∑ i, ε i • f i‖ ≤ M) :
+    ‖∑ i, f i (x i)‖ ≤ M * rademacherMoment 1 x := by
+  rw [rademacherMoment_one, mul_expect]
+  exact (norm_sum_apply_le_expect_norm_mul f x).trans (expect_le_expect fun ε _ ↦
+    mul_le_mul_of_nonneg_right (hM ε) (norm_nonneg _))
 
 /-- The diagonal dual pairing is bounded by the product of the Rademacher second moments
 of the two families. -/
 theorem norm_sum_apply_le_rademacherSecondMoment_mul
-    (f : ι → StrongDual ℝ E) (x : ι → E) :
+    (f : ι → StrongDual 𝕜 E) (x : ι → E) :
     ‖∑ i, f i (x i)‖ ≤ rademacherSecondMoment f * rademacherSecondMoment x := by
-  have hpair := sum_bilinear_rademacherCoeff_eq_expect (ContinuousLinearMap.coeLM ℝ)
-    (fun ε : ι → ℤˣ ↦ ∑ i, ε i • f i) x
-  rw [rademacherCoeff_sum_units_smul] at hpair
-  simp only [ContinuousLinearMap.coeLM_apply, ContinuousLinearMap.coe_coe] at hpair
-  rw [hpair]
-  refine (RCLike.norm_expect_le (K := ℝ)).trans ((expect_le_expect fun ε _ ↦
-    (∑ i, ε i • f i).le_opNorm (∑ i, ε i • x i)).trans ?_)
+  refine (norm_sum_apply_le_expect_norm_mul f x).trans ?_
   have hcs := expect_mul_sq_le_sq_mul_sq univ
     (fun ε : ι → ℤˣ ↦ ‖∑ i, ε i • f i‖) (fun ε : ι → ℤˣ ↦ ‖∑ i, ε i • x i‖)
   have hf := rademacherSecondMoment_nonneg f
   have hx := rademacherSecondMoment_nonneg x
   rw [← rademacherSecondMoment_sq f, ← rademacherSecondMoment_sq x] at hcs
   exact le_of_sq_le_sq (by simpa only [mul_pow] using hcs) (mul_nonneg hf hx)
+
+variable [NormedSpace ℝ E]
 
 /-- If the real continuous dual has type `p`, then the original space has cotype at the
 Hölder conjugate exponent `q`, with the same constant. This includes `p = 1`, `q = ∞`. -/

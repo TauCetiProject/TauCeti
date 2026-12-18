@@ -111,13 +111,7 @@ theorem conditionalOscillation_le_maximalConditionalOscillation (μ : Measure Ω
     le_trans ?_ (le_maximalConditionalOscillation hA h₀ h_top)
   have hle (ω : Ω) : ‖f n ω - f (k - 1) ω‖ₑ ≤ ⨆ n ≥ k, ‖f n ω - f (k - 1) ω‖ₑ :=
     le_iSup₂_of_le n hkn le_rfl
-  rcases lt_trichotomy p 0 with hp | rfl | hp
-  · -- For a negative exponent both powers reverse the order.
-    exact ENNReal.rpow_le_rpow_of_nonpos (setLAverage_mono_ae _ <| ae_of_all _ fun ω ↦
-      ENNReal.rpow_le_rpow_of_nonpos (hle ω) hp.le) (inv_lt_zero.2 hp).le
-  · simp
-  · exact ENNReal.rpow_le_rpow (setLAverage_mono_ae _ <| ae_of_all _ fun ω ↦
-      ENNReal.rpow_le_rpow (hle ω) hp.le) (inv_nonneg.2 hp.le)
+  exact laverage_rpow_rpow_inv_mono_ae (ae_of_all _ hle)
 
 /-- The conditional oscillation increases with the exponent: `A_p ≤ A_r` for `0 < p ≤ r`, since
 power means do. -/

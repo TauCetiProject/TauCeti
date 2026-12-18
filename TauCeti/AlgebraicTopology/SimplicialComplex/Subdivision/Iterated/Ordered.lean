@@ -570,9 +570,9 @@ theorem mem_support_orderedIteratedBarycentricSubdivisionRealizationHomeomorph (
       (K.orderedIteratedBarycentricSubdivisionRealizationHomeomorph r (vertex _ p) : α →₀ ℝ)) v :=
     fun p _ ↦ mul_nonneg (Realization.nonneg _ x p) (Realization.nonneg _ _ v)
   rw [Finsupp.mem_support_iff, orderedIteratedBarycentricSubdivisionRealizationHomeomorph_apply,
-    Finsupp.linearCombination_apply, Finsupp.sum, Finsupp.finsetSum_apply, Ne,
+    Finsupp.linearCombination_apply, Finsupp.sum, sum_apply, Ne,
     Finset.sum_eq_zero_iff_of_nonneg hnn]
-  simp only [not_forall, Finsupp.smul_apply, smul_eq_mul, mul_eq_zero, not_or,
+  simp only [not_forall, smul_apply, smul_eq_mul, mul_eq_zero, not_or,
     Finsupp.mem_support_iff, exists_prop]
   grind
 

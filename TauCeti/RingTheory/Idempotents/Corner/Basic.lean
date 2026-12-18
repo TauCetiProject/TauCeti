@@ -49,6 +49,9 @@ is `(1 - e)`.
   equivalence of corners.
 * `IsIdempotentElem.cornerAlgHom` and `IsIdempotentElem.cornerAlgEquiv`: an algebra homomorphism
   or equivalence sending `e` to `e'` restricts to the corner algebras `eAe → e'Be'`.
+* `IsIdempotentElem.cornerRingEquivOfMulEq`: elements with `a b = e` and `b a = f` give the
+  isomorphism of corner rings `eAe ≃+* fAf`, `c ↦ b c a`, of two idempotents of one nonunital
+  semiring.
 * `IsIdempotentElem.cornerPiEquiv`: the corner of an idempotent in a product of rings is the
   product of the corners of its components.
 * `IsIdempotentElem.isNoetherian_corner`: the corner of a Noetherian algebra is Noetherian, so the
@@ -89,7 +92,9 @@ is `(1 - e)`.
 ## References
 
 See I. Assem, D. Simson, A. Skowroński,
-*Elements of the Representation Theory of Associative Algebras, Vol. 1*, Section I.4.
+*Elements of the Representation Theory of Associative Algebras, Vol. 1*, Section I.4. For
+idempotents `e = a b` and `f = b a`, see T. Y. Lam, *A First Course in Noncommutative Rings*,
+2nd ed., GTM 131, Springer (2001), §21.
 -/
 
 public section
@@ -223,6 +228,12 @@ instance instSMul : SMul R he.Corner where
 @[simp]
 theorem val_smul (r : R) (b : he.Corner) : (r • b).val = r • b.val := (rfl)
 
+/-- A tower of scalar actions on the ambient algebra restricts to an idempotent corner. -/
+instance instIsScalarTowerScalars {S : Type*} [SMul S R] [SMul S A]
+    [SMulCommClass S A A] [IsScalarTower S A A] [IsScalarTower S R A] :
+    IsScalarTower S R he.Corner :=
+  ⟨fun a b x => Subtype.ext (smul_assoc a b x.val)⟩
+
 end Corner
 
 @[simp]
@@ -251,9 +262,32 @@ theorem val_zero : (0 : he.Corner).val = 0 := (rfl)
 @[simp]
 theorem val_add (b c : he.Corner) : (b + c).val = b.val + c.val := (rfl)
 
+/-- The underlying element of a finite sum in the corner is the sum of the underlying elements. -/
+@[simp]
+theorem val_sum {ι : Type*} (s : Finset ι) (f : ι → he.Corner) :
+    (∑ i ∈ s, f i).val = ∑ i ∈ s, (f i).val :=
+  map_sum (⟨⟨Subtype.val, val_zero⟩, val_add⟩ : he.Corner →+ A) f s
+
+/-- An idempotent of the corner `eAe`, read in `A`, is an idempotent of `A`. -/
+theorem isIdempotentElem_val {b : he.Corner} (hb : IsIdempotentElem b) :
+    IsIdempotentElem b.val := by
+  rw [IsIdempotentElem, ← val_mul, hb.eq]
+
 /-- The corner `eAe` of a nonzero idempotent `e` is nontrivial, since its unit `e` is nonzero. -/
 theorem nontrivial (he : IsIdempotentElem e) (hne : e ≠ 0) : Nontrivial he.Corner :=
   ⟨1, 0, fun h ↦ hne <| by simpa only [val_one, val_zero] using congrArg Subtype.val h⟩
+
+/-- Scalars commute with multiplication in the corner, as in the ambient algebra. Stated directly
+so that corners of corners are again algebras. -/
+instance instSMulCommClass {R : Type v} [SMul R A] [SMulCommClass R A A] [IsScalarTower R A A] :
+    SMulCommClass R he.Corner he.Corner :=
+  ⟨fun r b c ↦ Subtype.ext (mul_smul_comm r b.val c.val).symm⟩
+
+/-- Scalars associate with multiplication in the corner, as in the ambient algebra. Stated
+directly so that corners of corners are again algebras. -/
+instance instIsScalarTower {R : Type v} [SMul R A] [SMulCommClass R A A] [IsScalarTower R A A] :
+    IsScalarTower R he.Corner he.Corner :=
+  ⟨fun r b c ↦ Subtype.ext (smul_mul_assoc r b.val c.val)⟩
 
 variable {R : Type v} [Semiring R] [Module R A] [SMulCommClass R A A] [IsScalarTower R A A]
 
@@ -379,6 +413,35 @@ theorem compressAlgHom_surjective : Function.Surjective (he.compressAlgHom R hc)
   fun y ↦ ⟨y.val, he.compressAlgHom_val R hc y⟩
 
 end AlgHom
+
+section CompressionModule
+
+variable (hc : IsMulCentral e)
+
+/-- The ambient action on the corner obtained by restriction along compression. -/
+abbrev cornerCompHomModule : Module A he.Corner :=
+  Module.compHom he.Corner (he.compressAlgHom ℕ hc).toRingHom
+
+/-- Compression scalars act on underlying corner elements by ambient multiplication. -/
+@[simp]
+theorem cornerCompHomModule_val_smul (r : A) (x : he.Corner) :
+    letI := he.cornerCompHomModule hc
+    (r • x).val = r * x.val := by
+  let _ := he.cornerCompHomModule hc
+  let f := (he.compressAlgHom ℕ hc).toRingHom
+  have hfr : (f r).val = e * r := he.val_compressAlgHom ℕ hc r
+  rw [RingHom.toModule_smul f, Corner.val_mul, hfr,
+    (hc.comm r).eq, mul_assoc, he.mul_corner_val]
+
+/-- Over a commutative semiring, the compression action equals the inherited corner action. -/
+theorem cornerCompHomModule_eq {S : Type*} [CommSemiring S] {a : S}
+    (ha : IsIdempotentElem a) (hac : IsMulCentral a) :
+    ha.cornerCompHomModule hac = Corner.instModule := by
+  apply Module.ext'
+  intro r x
+  exact Subtype.ext (ha.cornerCompHomModule_val_smul hac r x)
+
+end CompressionModule
 
 /-- The corner of a left Noetherian semiring at any idempotent is left Noetherian. -/
 theorem isNoetherianRing_corner [IsNoetherianRing A] : IsNoetherianRing he.Corner := by
@@ -599,6 +662,61 @@ theorem val_cornerEquiv_symm_apply (f : A ≃+* B) (h : f e = e') (y : he'.Corne
   (rfl)
 
 end Map
+
+section MulEq
+
+variable {A : Type*} [NonUnitalSemiring A] {e f : A}
+
+/-- When `a * b = e` and `b * a = f`, the element `b c a` lies in the corner `fAf` for every `c`
+in the corner `eAe`. -/
+private theorem mul_val_mul_mem_corner (he : IsIdempotentElem e) (hf : IsIdempotentElem f)
+    {a b : A} (hab : a * b = e) (hba : b * a = f) (c : he.Corner) :
+    b * c.val * a ∈ Subsemigroup.corner f := by
+  refine (Subsemigroup.mem_corner_iff hf).2 ⟨?_, ?_⟩
+  · rw [← hba, mul_assoc b a, ← mul_assoc a, ← mul_assoc a, hab, he.mul_corner_val, ← mul_assoc]
+  · rw [← hba, mul_assoc (b * c.val), ← mul_assoc a, hab, ← mul_assoc, mul_assoc b,
+      he.corner_val_mul]
+
+/-- When `a * b = e`, conjugating an element `c` of the corner `eAe` by `b` and then by `a`
+returns `c`. -/
+private theorem mul_mul_val_mul_mul (he : IsIdempotentElem e) {a b : A} (hab : a * b = e)
+    (c : he.Corner) : a * (b * c.val * a) * b = c.val := by
+  rw [← mul_assoc, ← mul_assoc, hab, mul_assoc, hab, he.mul_corner_val, he.corner_val_mul]
+
+/-- **Isomorphic idempotents have isomorphic corner rings.** When `a * b = e` and `b * a = f` for
+idempotents `e` and `f`, the map `c ↦ b c a` is a ring isomorphism of corners `eAe ≃+* fAf`, with
+inverse `d ↦ a d b`. -/
+def cornerRingEquivOfMulEq (he : IsIdempotentElem e) (hf : IsIdempotentElem f) {a b : A}
+    (hab : a * b = e) (hba : b * a = f) : he.Corner ≃+* hf.Corner where
+  toFun c := ⟨b * c.val * a, mul_val_mul_mem_corner he hf hab hba c⟩
+  invFun d := ⟨a * d.val * b, mul_val_mul_mem_corner hf he hba hab d⟩
+  left_inv c := Subtype.ext (mul_mul_val_mul_mul he hab c)
+  right_inv d := Subtype.ext (mul_mul_val_mul_mul hf hba d)
+  map_mul' c c' := Subtype.ext <| by
+    -- The structure field contains raw subtypes, before the corner coercion lemmas apply.
+    change b * (c.val * c'.val) * a = b * c.val * a * (b * c'.val * a)
+    rw [mul_assoc (b * c.val) a, ← mul_assoc a, ← mul_assoc a, hab, he.mul_corner_val]
+    simp only [mul_assoc]
+  map_add' c c' := Subtype.ext <| by
+    -- The structure field contains raw subtypes, before the corner coercion lemmas apply.
+    change b * (c.val + c'.val) * a = b * c.val * a + b * c'.val * a
+    rw [mul_add, add_mul]
+
+@[simp]
+theorem val_cornerRingEquivOfMulEq_apply (he : IsIdempotentElem e) (hf : IsIdempotentElem f)
+    {a b : A} (hab : a * b = e) (hba : b * a = f) (c : he.Corner) :
+    (he.cornerRingEquivOfMulEq hf hab hba c).val = b * c.val * a :=
+  (rfl)
+
+/-- The inverse of the isomorphism of corners given by the witnesses `a` and `b` is the
+isomorphism given by `b` and `a`. -/
+@[simp]
+theorem symm_cornerRingEquivOfMulEq (he : IsIdempotentElem e) (hf : IsIdempotentElem f)
+    {a b : A} (hab : a * b = e) (hba : b * a = f) :
+    (he.cornerRingEquivOfMulEq hf hab hba).symm = hf.cornerRingEquivOfMulEq he hba hab :=
+  (rfl)
+
+end MulEq
 
 section AlgMap
 

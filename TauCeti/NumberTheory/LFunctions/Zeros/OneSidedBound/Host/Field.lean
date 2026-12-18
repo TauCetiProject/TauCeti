@@ -10,9 +10,9 @@ public import Mathlib.NumberTheory.Cyclotomic.Basic
 public import Mathlib.NumberTheory.NumberField.CMField
 public import TauCeti.NumberTheory.NumberField.Quadratic.EmbeddingBound
 public import TauCeti.NumberTheory.NumberField.InfinitePlace.Basic
+public import Mathlib.NumberTheory.NumberField.QuadraticField.Basic
 public import Mathlib.NumberTheory.RamificationInertia.Inertia
 public import TauCeti.NumberTheory.Multiquadratic.FundamentalDiscriminant.Character
-public import TauCeti.NumberTheory.Multiquadratic.Quadratic.Discriminant
 
 import TauCeti.FieldTheory.IntermediateField.Quadratic
 import TauCeti.NumberTheory.Multiquadratic.Quadratic.Character
@@ -45,6 +45,7 @@ public section
 noncomputable section
 
 open IntermediateField Complex NumberField
+open NumberField.QuadraticField (isFundamentalDiscr_discr)
 
 namespace TauCeti.OneSidedBound.Parameters
 
@@ -119,7 +120,7 @@ theorem adjoin_baseRoot_eq_top : Algebra.adjoin ℚ {P.baseRoot} = ⊤ :=
 /-- The discriminant character of the quadratic base is the Legendre symbol modulo `d`. -/
 theorem fundamentalDiscriminantChar_discr_baseField_eq_legendreSym (n : ℤ) :
     Multiquadratic.fundamentalDiscriminantChar (discr P.baseField)
-      (Multiquadratic.isFundamentalDiscr_discr P.finrank_baseField) n = legendreSym P.d n := by
+      (@isFundamentalDiscr_discr P.baseField _ _ ⟨P.finrank_baseField⟩) n = legendreSym P.d n := by
   let : Fact P.d.Prime := ⟨P.prime_d⟩
   have hd₄ : P.d % 4 = 3 := by have := P.d_mod_eight; omega
   exact Multiquadratic.fundamentalDiscriminantChar_discr_eq_legendreSym hd₄
@@ -230,6 +231,12 @@ theorem hostField_le_cyclotomic (s : ℕ) {ξ : ℂ} (hξ : IsPrimitiveRoot ξ (
 /-- The host is a number field. -/
 instance instNumberFieldHostField (s : ℕ) : NumberField (P.hostField s) :=
   IsCyclotomicExtension.numberField {P.q₁ s} P.baseField (P.hostField s)
+
+-- Use the number-field instance directly to avoid searching through the host's tower of fields.
+/-- The host is integral over `ℚ`, being a number field. -/
+instance instIsIntegralRatHostField (s : ℕ) : Algebra.IsIntegral ℚ (P.hostField s) := by
+  let : FiniteDimensional ℚ (P.hostField s) := (P.instNumberFieldHostField s).to_finiteDimensional
+  exact Algebra.IsIntegral.of_finite ℚ _
 
 /-- The absolute degree of the host is twice the totient of its cyclotomic level. -/
 theorem finrank_hostField (s : ℕ) : Module.finrank ℚ (P.hostField s) = 2 * (P.q₁ s).totient := by

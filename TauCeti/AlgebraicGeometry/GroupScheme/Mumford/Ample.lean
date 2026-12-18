@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Class
 public import TauCeti.AlgebraicGeometry.GroupScheme.Mumford.Kernel
-public import TauCeti.AlgebraicGeometry.LineBundle.FinitePullback
+public import TauCeti.AlgebraicGeometry.LineBundle.Finite.Pullback
 
 /-!
 # Ample classes in the kernel of the Mumford correspondence

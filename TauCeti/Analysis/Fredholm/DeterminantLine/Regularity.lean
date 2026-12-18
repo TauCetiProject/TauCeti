@@ -84,18 +84,18 @@ namespace ContinuousLinearMap
 variable {𝕜 : Type*} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
   {E E' F F' : Type*} [AddCommGroup E] [Module 𝕜 E] [TopologicalSpace E]
   [AddCommGroup F] [Module 𝕜 F] [TopologicalSpace F] [IsTopologicalAddGroup F]
-  [ContinuousSMul 𝕜 F] [AddCommGroup E'] [Module 𝕜 E'] [TopologicalSpace E'] [AddCommGroup F']
-  [Module 𝕜 F'] [TopologicalSpace F'] {T : E →L[𝕜] F} {T' : E' →L[𝕜] F'} {i : E' →ₗ[𝕜] E}
-  {j : F' →ₗ[𝕜] F}
+  [ContinuousSMul 𝕜 F] [AddCommGroup E'] [Module 𝕜 E'] [AddCommGroup F'] [Module 𝕜 F']
+  {T : E →L[𝕜] F} {T' : E' →ₗ[𝕜] F'} {i : E' →ₗ[𝕜] E} {j : F' →ₗ[𝕜] F}
 
 /-- **The determinant lines of a regularity square.** Let `T` be Fredholm and
 `T (i x) = j (T' x)` with `i` and `j` injective, `j` of dense range, and `T x = j y` only when `x`
 is in the range of `i`. Then `i` identifies the kernels and `j` the cokernels of `T'` and `T`, and
-so their determinant lines. -/
+so their determinant lines. Only `T` needs a topology: `T'` is any linear map, for instance an
+elliptic operator acting on smooth sections. -/
 def IsFredholm.detLineEquivOfRegularity (hT : IsFredholm T) (hcomm : ∀ x, T (i x) = j (T' x))
     (hi : Function.Injective i) (hj : Function.Injective j) (hjd : DenseRange j)
     (hreg : ∀ x y, T x = j y → ∃ x', i x' = x) :
-    (T' : E' →ₗ[𝕜] F').detLine ≃ₗ[𝕜] (T : E →ₗ[𝕜] F).detLine :=
+    T'.detLine ≃ₗ[𝕜] (T : E →ₗ[𝕜] F).detLine :=
   LinearMap.detLineCongrKerCoker (LinearMap.kerEquivOfRegularity hcomm hi hj hreg)
     (LinearMap.cokerEquivOfRegularity hcomm hj hreg (hT.range_sup_range_eq_top hjd))
 
@@ -116,7 +116,7 @@ image in the determinant line of `T` have the same sign (`Module.Ray.detLineSign
 theorem IsFredholm.detLineSign_map_detLineEquivOfRegularity [LinearOrder 𝕜]
     [IsStrictOrderedRing 𝕜] (hT : IsFredholm T) (hcomm : ∀ x, T (i x) = j (T' x))
     (hi : Function.Injective i) (hj : Function.Injective j) (hjd : DenseRange j)
-    (hreg : ∀ x y, T x = j y → ∃ x', i x' = x) (o : Module.Ray 𝕜 (T' : E' →ₗ[𝕜] F').detLine) :
+    (hreg : ∀ x y, T x = j y → ∃ x', i x' = x) (o : Module.Ray 𝕜 T'.detLine) :
     (Module.Ray.map (hT.detLineEquivOfRegularity hcomm hi hj hjd hreg) o).detLineSign =
       o.detLineSign := by
   rw [detLineEquivOfRegularity_def, Module.Ray.detLineSign_map_detLineCongrKerCoker]
@@ -124,11 +124,11 @@ theorem IsFredholm.detLineSign_map_detLineEquivOfRegularity [LinearOrder 𝕜]
 /-- The isomorphisms of determinant lines of regularity squares of equal operators are related by
 the identifications of the determinant lines of equal maps (`LinearMap.detLineCongrOfEq`). -/
 theorem IsFredholm.detLineCongrOfEq_trans_detLineEquivOfRegularity {T₂ : E →L[𝕜] F}
-    {T₂' : E' →L[𝕜] F'} (h : T = T₂) (h' : T' = T₂') (hT : IsFredholm T) (hT₂ : IsFredholm T₂)
+    {T₂' : E' →ₗ[𝕜] F'} (h : T = T₂) (h' : T' = T₂') (hT : IsFredholm T) (hT₂ : IsFredholm T₂)
     (hcomm : ∀ x, T (i x) = j (T' x)) (hcomm₂ : ∀ x, T₂ (i x) = j (T₂' x))
     (hi : Function.Injective i) (hj : Function.Injective j) (hjd : DenseRange j)
     (hreg : ∀ x y, T x = j y → ∃ x', i x' = x) (hreg₂ : ∀ x y, T₂ x = j y → ∃ x', i x' = x) :
-    (LinearMap.detLineCongrOfEq (congrArg (fun S : E' →L[𝕜] F' ↦ (S : E' →ₗ[𝕜] F')) h')).trans
+    (LinearMap.detLineCongrOfEq h').trans
         (hT₂.detLineEquivOfRegularity hcomm₂ hi hj hjd hreg₂) =
       (hT.detLineEquivOfRegularity hcomm hi hj hjd hreg).trans
         (LinearMap.detLineCongrOfEq (congrArg (fun S : E →L[𝕜] F ↦ (S : E →ₗ[𝕜] F)) h)) := by

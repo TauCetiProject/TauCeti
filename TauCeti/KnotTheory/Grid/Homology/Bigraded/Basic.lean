@@ -181,43 +181,6 @@ theorem X_smul_mem_bigradedUnblockedHomologyPiece (i : Fin n) {g : ℤ × ℤ}
   have h := G.monomial_smul_mem_bigradedUnblockedHomologyPiece R (Finsupp.single i 1) (1 : R) hy
   rwa [Finsupp.degree_single, Nat.cast_one, mul_one, ← X] at h
 
-/-- An equivalence intertwining the unblocked differentials identifies each homology bidegree
-if it identifies each chain bidegree. The converse membership implication includes the inverse
-homology equivalence, so the image is the entire homogeneous piece. -/
-theorem unblockedHomologyEquiv_mem_bigradedPiece_iff
-    (G' : OddComponentGridDiagram n)
-    {σ σ' : MvPolynomial (Fin n) R →+* MvPolynomial (Fin n) R}
-    [RingHomInvPair σ σ'] [RingHomInvPair σ' σ]
-    (e : GridChainMinus R n ≃ₛₗ[σ] GridChainMinus R n)
-    (he : ∀ c, G'.val.unblockedDifferential R (e c) = e (G.val.unblockedDifferential R c))
-    (f : G.val.unblockedHomology R ≃ₛₗ[σ] G'.val.unblockedHomology R)
-    (hf : ∀ z : LinearMap.ker (G.val.unblockedDifferential R),
-      f (G.val.unblockedHomologyClass R z) = G'.val.unblockedHomologyClass R
-        ⟨e z, G.val.map_mem_ker_unblockedDifferential_of_intertwining R G'.val e he z.property⟩)
-    (hg : ∀ g c, e c ∈ G'.bigradedChainMinusPiece R g ↔
-      c ∈ G.bigradedChainMinusPiece R g)
-    {g : ℤ × ℤ} {y : G.val.unblockedHomology R} :
-    f y ∈
-        G'.bigradedUnblockedHomologyPiece R g ↔
-      y ∈ G.bigradedUnblockedHomologyPiece R g := by
-  constructor
-  · intro hy
-    obtain ⟨w, hw, hwy⟩ := (G'.mem_bigradedUnblockedHomologyPiece_iff R).mp hy
-    have hz : e.symm w ∈ LinearMap.ker (G.val.unblockedDifferential R) := by
-      rw [LinearMap.mem_ker]
-      apply e.injective
-      rw [map_zero, ← he, LinearEquiv.apply_symm_apply]
-      exact LinearMap.mem_ker.mp w.property
-    refine (G.mem_bigradedUnblockedHomologyPiece_iff R).mpr
-      ⟨⟨e.symm w, hz⟩, (hg g _).mp (by simpa only [LinearEquiv.apply_symm_apply] using hw), ?_⟩
-    apply f.injective
-    rw [hf]
-    simpa only [LinearEquiv.apply_symm_apply] using hwy
-  · intro hy
-    obtain ⟨z, hz, rfl⟩ := (G.mem_bigradedUnblockedHomologyPiece_iff R).mp hy
-    rw [hf]
-    exact G'.unblockedHomologyClass_mem_bigradedUnblockedHomologyPiece R ((hg g _).mpr hz)
-
 /-! ### The Alexander grading as a coarsening -/
 
 /-- A class of bidegree `(m, a)` has Alexander degree `a`. -/

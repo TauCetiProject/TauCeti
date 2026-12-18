@@ -50,6 +50,7 @@ forms are two instances.
   the action on a variable, the second through `g` at even and its inverse transpose at odd
   letters.
 * `TauCeti.FrobeniusCycle.card_exponent`: the number of exponents of degree `n` in each letter.
+* `TauCeti.FrobeniusCycle.mul_sum_exponent_apply`: every variable has the mean exponent `n / k`.
 * `TauCeti.FrobeniusCycle.isWeightedHomogeneous_twistedAction`: the action preserves the degree
   in each letter.
 * `TauCeti.FrobeniusCycle.isWeightedHomogeneous_twistedAction_of_mem_leviSubgroup`: the two-block
@@ -224,6 +225,33 @@ theorem card_exponent {N : ℕ} [NeZero N] (k n : ℕ) :
   have h : k + 1 + n - 1 = n + k := by omega
   rw [h, Nat.choose_symm_add]
 
+/-- Every variable has the same mean exponent over the exponents of degree `n` in each letter:
+`k * ∑ β, β x = n * #Exp(N, k, n)`. -/
+theorem mul_sum_exponent_apply (n : ℕ) (x : Fin k × ZMod N) :
+    k * ∑ β : Exponent N k n, β.val x = n * Fintype.card (Exponent N k n) := by
+  have h_symm (a b : Fin k) (s : ZMod N) :
+      ∑ β : Exponent N k n, β.val (a, s) = ∑ β : Exponent N k n, β.val (b, s) := by
+    let σ : Fin k × ZMod N ≃ Fin k × ZMod N := (Equiv.swap a b).prodCongr (Equiv.refl _)
+    have hσ (β : Fin k × ZMod N →₀ ℕ) (t : ZMod N) :
+        ∑ c, Finsupp.equivMapDomain σ β (c, t) = ∑ c, β (c, t) := by
+      simpa [σ] using Equiv.sum_comp (Equiv.swap a b) fun c ↦ β (c, t)
+    let e : Exponent N k n ≃ Exponent N k n :=
+      { toFun := fun β ↦ ⟨Finsupp.equivMapDomain σ β.val, fun t ↦ (hσ _ t).trans (β.prop t)⟩
+        invFun := fun β ↦ ⟨Finsupp.equivMapDomain σ β.val, fun t ↦ (hσ _ t).trans (β.prop t)⟩
+        left_inv := fun β ↦ Exponent.ext fun ⟨c, t⟩ ↦ by simp [σ]
+        right_inv := fun β ↦ Exponent.ext fun ⟨c, t⟩ ↦ by simp [σ] }
+    calc ∑ β : Exponent N k n, β.val (a, s)
+        = ∑ β : Exponent N k n, (e β).val (a, s) := (e.sum_comp fun β ↦ β.val (a, s)).symm
+      _ = ∑ β : Exponent N k n, β.val (b, s) := by simp [e, σ]
+  calc k * ∑ β : Exponent N k n, β.val x
+      = ∑ b : Fin k, ∑ β : Exponent N k n, β.val (b, x.2) := by
+        rw [Finset.sum_congr rfl fun b _ ↦ h_symm b x.1 x.2]
+        simp
+    _ = ∑ _β : Exponent N k n, n := by
+        rw [Finset.sum_comm]
+        exact Finset.sum_congr rfl fun β _ ↦ β.prop x.2
+    _ = n * Fintype.card (Exponent N k n) := by simp [mul_comm]
+
 /-- The degree in each letter, as a weight with values in `ZMod N → ℕ`: the variable `x (b, s)`
 has the weight `Pi.single s 1`, so that a polynomial is weighted homogeneous of weight `m` for
 `letterDegree` if and only if it has degree `m s` in the variables of each letter `s`
@@ -381,7 +409,7 @@ private theorem twistedAction_formToMvPolynomial_aux (g : GL (Fin k) W)
   by_cases hα : ∀ s, ∑ b, α (b, s) = n
   · symm
     rw [Finset.sum_eq_single_of_mem (⟨α, hα⟩ : Exponent N k n) (Finset.mem_univ _)
-      fun γ _ hγ ↦ ite_eq_right fun h ↦ hγ (Subtype.ext h), ite_eq_left rfl]
+      fun γ _ hγ ↦ ite_eq_right fun h ↦ hγ (Subtype.ext h).symm, ite_eq_left rfl]
     simp only [actionMatrix, Matrix.mulVec, dotProduct, Matrix.of_apply, mul_comm]
   · -- `x ^ α` occurs neither in the image (wrong degree) nor in the form
     refine (Finset.sum_eq_zero fun β _ ↦ ?_).trans (Finset.sum_eq_zero fun γ _ ↦ ?_).symm
@@ -401,7 +429,7 @@ noncomputable def letterRep (n : ℕ) :
   map_one' := by
     classical
     ext α β
-    simp [actionMatrix, coeff_monomial, Matrix.one_apply, Subtype.val_inj, eq_comm]
+    simp [actionMatrix, coeff_monomial, Matrix.one_apply, Subtype.val_inj]
   map_mul' g h := by
     refine Matrix.mulVec_injective (funext fun F ↦ formToMvPolynomial_injective ?_)
     rw [← mulVec_mulVec, ← T.twistedAction_formToMvPolynomial_aux g,
