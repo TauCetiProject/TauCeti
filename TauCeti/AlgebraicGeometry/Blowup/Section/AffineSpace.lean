@@ -45,7 +45,7 @@ theorem isIso_blowupBaseChangeHom_affineSpace_zeroSection_dualNumber (k : Type u
         (0 : Fin 2 → DualNumber k)).specSplitEpi).section_.ker.blowupBaseChangeHom
       (pullback.fst
         (Spec.map (CommRingCat.ofHom (R := CommRingCat.of (DualNumber k))
-          (algebraMap (DualNumber k) (MvPolynomial (Fin 2) (DualNumber k)))))
+          (S := MvPolynomial (Fin 2) (DualNumber k)) (algebraMap _ _)))
         (Spec.map (CommRingCat.ofHom (TrivSqZeroExt.fstHom k k k : DualNumber k →+* k))))) := by
   exact isIso_blowupBaseChangeHom_affineSpace_zeroSection (R := DualNumber k) (T := k) 2
     (TrivSqZeroExt.fstHom k k k)
