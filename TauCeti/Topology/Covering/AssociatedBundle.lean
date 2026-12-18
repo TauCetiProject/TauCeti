@@ -104,8 +104,9 @@ theorem TauCeti.AutomorphicBundles.AutomorphyFactor.continuous_ofMonoidHom
     {E G 𝕜 F : Type*} [TopologicalSpace E] [Monoid G] [MulAction G E]
     [NontriviallyNormedField 𝕜] [NormedAddCommGroup F] [NormedSpace 𝕜 F]
     (ρ : G →* (F →L[𝕜] F)ˣ) (g : G) :
-    Continuous fun y : E ↦ (AutomorphyFactor.ofMonoidHom ρ g y).val :=
-  continuous_const (y := (ρ g).val)
+    Continuous fun y : E ↦ (AutomorphyFactor.ofMonoidHom ρ g y).val := by
+  simp only [ofMonoidHom_apply]
+  exact continuous_const
 
 namespace IsQuotientCoveringMap
 
@@ -153,8 +154,9 @@ theorem associatedCore_indexAt (x : X) :
 sections. -/
 @[simp]
 theorem associatedCore_coordChange (e e' : E) (x : X) :
-    (hp.associatedCore ρ).coordChange e e' x = ρ (hp.deckChange e e' x) :=
-  (rfl)
+    (hp.associatedCore ρ).coordChange e e' x = ρ (hp.deckChange e e' x) := by
+  rw [associatedCore_eq_automorphyCore, automorphyCore_coordChange,
+    AutomorphyFactor.ofMonoidHom_apply]
 
 /-- The transitions of the associated bundle are locally constant. -/
 theorem eventually_associatedCore_coordChange_eq {e e' : E} {x : X}
@@ -202,7 +204,10 @@ noncomputable def associatedSectionEquiv :
       {f : E → F // ∀ (g : G) (y : E), f (g • y) = (ρ g : F →L[𝕜] F) (f y)} :=
   (hp.automorphySectionEquiv (AutomorphyFactor.ofMonoidHom ρ)
     (AutomorphyFactor.continuous_ofMonoidHom ρ)).toEquiv.trans
-      (Equiv.subtypeEquivRight fun _ ↦ AutomorphyFactor.mem_sections_iff)
+      (Equiv.subtypeEquivRight fun _ ↦ by
+        rw [AutomorphyFactor.mem_sections_iff]
+        simp only [AutomorphyFactor.ofMonoidHom_apply]
+        exact Iff.rfl)
 
 /-- The function upstairs is the automorphy section of the constant factor. -/
 theorem associatedSectionEquiv_coe (σ : ∀ x, (hp.associatedCore ρ).Fiber x) :
@@ -227,7 +232,10 @@ theorem associatedSectionEquiv_symm
     (hp.associatedSectionEquiv ρ).symm f =
       (hp.automorphySectionEquiv (AutomorphyFactor.ofMonoidHom ρ)
         (AutomorphyFactor.continuous_ofMonoidHom ρ)).symm
-          ⟨f.val, AutomorphyFactor.mem_sections_iff.mpr f.property⟩ := (rfl)
+          ⟨f.val, by
+            rw [AutomorphyFactor.mem_sections_iff]
+            simp only [AutomorphyFactor.ofMonoidHom_apply]
+            exact f.property⟩ := (rfl)
 
 /-- The section attached to an equivariant function `f` takes at `x` the value of `f` at the
 point chosen over `x`, read in the preferred chart at `x`. -/
@@ -336,16 +344,18 @@ theorem associatedMk_right_inj {y : E} {v v' : F} :
 /-- The pairs `(y, v)` and `g • (y, v) = (g • y, ρ g v)` represent the same point. -/
 @[simp]
 theorem associatedMk_smul (g : G) (y : E) (v : F) :
-    hp.associatedMk ρ (g • y, (ρ g : F →L[𝕜] F) v) = hp.associatedMk ρ (y, v) :=
-  hp.automorphyMk_smul (AutomorphyFactor.ofMonoidHom ρ)
-    (AutomorphyFactor.continuous_ofMonoidHom ρ) g y v
+    hp.associatedMk ρ (g • y, (ρ g : F →L[𝕜] F) v) = hp.associatedMk ρ (y, v) := by
+  simpa only [AutomorphyFactor.ofMonoidHom_apply] using
+    hp.automorphyMk_smul (AutomorphyFactor.ofMonoidHom ρ)
+      (AutomorphyFactor.continuous_ofMonoidHom ρ) g y v
 
 /-- **The fibres of `E × F → E ×_G F` are the orbits** of `g • (y, v) = (g • y, ρ g v)`. -/
 theorem associatedMk_eq_associatedMk_iff {y y' : E} {v v' : F} :
     hp.associatedMk ρ (y, v) = hp.associatedMk ρ (y', v') ↔
-      ∃ g : G, g • y = y' ∧ (ρ g : F →L[𝕜] F) v = v' :=
-  hp.automorphyMk_eq_automorphyMk_iff (AutomorphyFactor.ofMonoidHom ρ)
-    (AutomorphyFactor.continuous_ofMonoidHom ρ)
+      ∃ g : G, g • y = y' ∧ (ρ g : F →L[𝕜] F) v = v' := by
+  simpa only [AutomorphyFactor.ofMonoidHom_apply] using
+    hp.automorphyMk_eq_automorphyMk_iff (AutomorphyFactor.ofMonoidHom ρ)
+      (AutomorphyFactor.continuous_ofMonoidHom ρ)
 
 /-- Every point of the associated bundle is represented by a pair in `E × F`. -/
 theorem associatedMk_surjective : Function.Surjective (hp.associatedMk ρ) :=
@@ -387,8 +397,9 @@ omit [TopologicalSpace E] in
 element of `G`. -/
 theorem _root_.TauCeti.associatedOrbitRel_iff {q q' : E × F} :
     TauCeti.associatedOrbitRel E ρ q q' ↔
-      ∃ g : G, g • q.1 = q'.1 ∧ (ρ g : F →L[𝕜] F) q.2 = q'.2 :=
-  TauCeti.automorphyOrbitRel_iff (AutomorphyFactor.ofMonoidHom ρ)
+      ∃ g : G, g • q.1 = q'.1 ∧ (ρ g : F →L[𝕜] F) q.2 = q'.2 := by
+  simpa only [AutomorphyFactor.ofMonoidHom_apply] using
+    TauCeti.automorphyOrbitRel_iff (AutomorphyFactor.ofMonoidHom ρ)
 
 /-- The orbit relation is the kernel of `E × F → E ×_G F`. -/
 theorem associatedOrbitRel_eq_ker :
@@ -455,9 +466,10 @@ theorem associatedFiniteRankCore_baseSet {r : ℕ}
     (ρ : G →* ((Fin r → 𝕜) →L[𝕜] (Fin r → 𝕜))ˣ) (i j x : X) :
     (hp.associatedFiniteRankCore ρ).core.coordChange i j x =
       (ρ (hp.deckChange (Function.surjInv hp.surjective i)
-        (Function.surjInv hp.surjective j) x) : (Fin r → 𝕜) →L[𝕜] (Fin r → 𝕜)) :=
-  hp.automorphyFiniteRankCore_coordChange (AutomorphyFactor.ofMonoidHom ρ)
-    (AutomorphyFactor.continuous_ofMonoidHom ρ) i j x
+        (Function.surjInv hp.surjective j) x) : (Fin r → 𝕜) →L[𝕜] (Fin r → 𝕜)) := by
+  simpa only [AutomorphyFactor.ofMonoidHom_apply] using
+    hp.automorphyFiniteRankCore_coordChange (AutomorphyFactor.ofMonoidHom ρ)
+      (AutomorphyFactor.continuous_ofMonoidHom ρ) i j x
 
 /-- The transition functions of `hp.associatedFiniteRankCore ρ` are locally constant on chart
 overlaps. -/
