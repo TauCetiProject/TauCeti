@@ -50,7 +50,10 @@ in `TauCeti.Geometry.Manifold.Morse.DG.Circle.Basic`). With `θ` collapsing the 
 (in `TauCeti.Geometry.Manifold.Morse.DG.Circle.PathLoop`); collapsing the lower arc instead gives
 `t g = 1` and the entry `1 + t⁻¹` (in `TauCeti.Geometry.Manifold.Morse.DG.Circle.TreeChange`).
 For integral fundamental chains of the trajectory spaces the coefficients `r_u` are instead the
-orientation signs of the trajectories; this integral form is a remark, not formalized here.
+orientation signs of the trajectories, and the augmentation of the truncated entry is the
+coefficient of the integral Morse boundary
+(`IsMorseSmale.loopChainAugmentation_barraudCorneaCocycle_m_eq_signedMorseBoundaryCoeff`, in
+`TauCeti.Geometry.Manifold.Morse.DG.SignedMorseComplex`).
 
 * **At a unique minimum the augmentation vanishes modulo two.** If `q` is the only critical point
   of index `0`, every critical point of index `1` has exactly two trajectories to `q`
@@ -63,6 +66,8 @@ orientation signs of the trajectories; this integral form is a remark, not forma
   hypothesis of the Morse Brown model to that point (in the namespace
   `TauCeti.IsAdaptedPseudoGradient`,
   `exists_rowFiniteTwistedDifferential_eq_and_linearCombination_add_eq_of_augmentation`).
+  With the orientation signs in place of `1`, the same holds over every ring, by the integral form
+  in `TauCeti.Geometry.Manifold.Morse.DG.SignedMorseComplex`.
 
 ## Main results
 
