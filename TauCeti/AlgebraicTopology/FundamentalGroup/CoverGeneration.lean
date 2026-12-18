@@ -89,10 +89,14 @@ private theorem HasFactorization.comp_path {a b : X} {f : mk x ⟶ mk a}
   refine ⟨j, σ.trans δ, ?_, _, Subgroup.mul_mem _ hloop hg, ?_⟩
   · rw [Path.trans_range]
     exact union_subset (hσ'.trans inter_subset_right) hδ
-  -- Composition of path classes is concatenation, and multiplication of loops reverses order.
-  rw [End.mul_asHom]
-  change (g.asHom ≫ fromPath ⟦α⟧) ≫ fromPath ⟦δ⟧ =
-    (g.asHom ≫ fromPath ⟦α⟧ ≫ fromPath ⟦σ.symm⟧) ≫ fromPath ⟦σ⟧ ≫ fromPath ⟦δ⟧
+  have htrans {u v w : X} (p : Path u v) (q : Path v w) :
+      fromPath ⟦p.trans q⟧ = fromPath ⟦p⟧ ≫ fromPath ⟦q⟧ := by
+    rw [FundamentalGroupoid.comp_eq]
+    exact Path.Homotopic.Quotient.mk_trans p q
+  -- The group constructor wraps the groupoid arrow in End.of.
+  have hasHom (p : Path x x) : (FundamentalGroup.fromPath ⟦p⟧).asHom = fromPath ⟦p⟧ :=
+    End.homEquiv.apply_symm_apply (fromPath ⟦p⟧)
+  rw [End.mul_asHom, hasHom, htrans α σ.symm, htrans σ δ]
   simp only [Path.Homotopic.Quotient.mk''_eq_mk, ← inv_fromPath_mk, Category.assoc,
     IsIso.inv_hom_id_assoc]
 
@@ -129,7 +133,11 @@ theorem iSup_range_map_subtypeVal_eq_top :
   rw [Category.id_comp] at hγ
   obtain ⟨j, α, hα, g, hg, heq⟩ := hγ.mp hid
   -- The remaining path now ends at x, so its class supplies the final loop factor.
-  have hprod : γ = FundamentalGroup.fromPath ⟦α⟧ * g := End.ext heq
+  have hprod : γ = FundamentalGroup.fromPath ⟦α⟧ * g := by
+    apply End.ext
+    rw [End.mul_asHom]
+    -- The projection of FundamentalGroup.fromPath is the same groupoid arrow as in heq.
+    exact heq
   rw [hprod]
   exact Subgroup.mul_mem _ (fromPath_mem_iSup_range hx α hα) hg
 
