@@ -66,6 +66,8 @@ defined without further instances. The supremum of the two graphs is the join of
   `SimpleGraph.nonempty_iso_top_sum_induce_of_adj` — a graph splits as a disjoint sum along a
   vertex set with no edges leaving it, an empty summand can be dropped, and an edge whose ends
   have no other neighbours splits off as a copy of `K₂`.
+* `SimpleGraph.Preconnected.nonempty_iso_top_fin_two_of_adj` — a preconnected graph with an edge
+  whose ends have no other neighbours is `K₂`.
 -/
 
 public section
@@ -294,5 +296,19 @@ theorem nonempty_iso_top_sum_induce_of_adj {G : SimpleGraph V} {a b : V} (hab : 
       intro i j
       fin_cases i <;> fin_cases j <;> simp [f, hab, hab.symm]⟩
   exact ⟨e.symm.trans (g.symm.sumCongr .refl)⟩
+
+/-- A preconnected graph with two adjacent vertices that have no other neighbours is `K₂`: a walk
+leaving the edge would cross an edge out of it. -/
+theorem Preconnected.nonempty_iso_top_fin_two_of_adj {G : SimpleGraph V} (hG : G.Preconnected)
+    {a b : V} (hab : G.Adj a b) (ha : ∀ x, G.Adj a x → x = b) (hb : ∀ x, G.Adj b x → x = a) :
+    Nonempty (G ≃g (⊤ : SimpleGraph (Fin 2))) := by
+  obtain ⟨e⟩ := nonempty_iso_top_sum_induce_of_adj hab ha hb
+  have : IsEmpty ({a, b}ᶜ : Set V) := ⟨fun ⟨z, hz⟩ ↦ by
+    obtain ⟨p⟩ := hG a z
+    obtain ⟨d, -, hd, hd'⟩ := p.exists_boundary_dart {a, b} (.inl rfl) hz
+    rcases hd with hd | hd
+    · exact hd' (.inr (ha _ (hd ▸ d.adj)))
+    · exact hd' (.inl (hb _ (hd ▸ d.adj)))⟩
+  exact ⟨e.trans (Iso.sumEmpty _ _)⟩
 
 end SimpleGraph

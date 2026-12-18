@@ -9,6 +9,7 @@ public import TauCeti.Combinatorics.SimpleGraph.LineGraph.Basic
 public import Mathlib.Combinatorics.SimpleGraph.Connectivity.Connected
 public import Mathlib.Algebra.Order.Group.End
 import Mathlib.Tactic.FinCases
+import TauCeti.Combinatorics.SimpleGraph.Sum
 
 /-!
 # Automorphisms of line graphs
@@ -94,31 +95,6 @@ private theorem apply_eq_self_of_lineGraphAutHom_eq_one {φ : G ≃g G}
   simp only [Sym2.map_mk, Sym2.eq_iff] at hu' hw'
   grind
 
-/-- If `x` has `u` as its only neighbour and `u` has `x` as its only neighbour in a connected
-graph, then `G` is `K₂`. -/
-private theorem nonempty_iso_top_fin_two (hG : G.Connected) {x u : V} (hxu : G.Adj x u)
-    (hx : ∀ w, G.Adj x w → w = u) (hu : ∀ w, G.Adj u w → w = x) :
-    Nonempty (G ≃g (⊤ : SimpleGraph (Fin 2))) := by
-  classical
-  -- Every vertex is `x` or `u`: a walk leaving `{x, u}` would cross an edge out of it.
-  have hall : ∀ z, z = x ∨ z = u := by
-    by_contra! hz
-    obtain ⟨z, hzx, hzu⟩ := hz
-    obtain ⟨p⟩ := hG.preconnected x z
-    obtain ⟨d, -, hd, hd'⟩ := p.exists_boundary_dart {x, u} (by simp) (by simp [hzx, hzu])
-    rcases hd with hd | hd
-    · exact hd' (Or.inr (hx _ (hd ▸ d.adj)))
-    · exact hd' (Or.inl (hu _ (hd ▸ d.adj)))
-  refine ⟨
-    { toFun z := if z = x then 0 else 1
-      invFun i := if i = 0 then x else u
-      left_inv z := by rcases hall z with rfl | rfl <;> simp [hxu.ne']
-      right_inv i := by fin_cases i <;> simp [hxu.ne']
-      map_rel_iff' := ?_ }⟩
-  intro a b
-  rcases hall a with rfl | rfl <;> rcases hall b with rfl | rfl <;>
-    simp [hxu, hxu.symm, hxu.ne']
-
 /-- For a connected graph not isomorphic to `K₂`, an automorphism is determined by the
 automorphism it induces on the line graph. -/
 theorem injective_lineGraphAutHom (hG : G.Connected)
@@ -145,7 +121,7 @@ theorem injective_lineGraphAutHom (hG : G.Connected)
     have h := lineGraphAutHom_eq_one_iff.1 hφ _ (G.mem_edgeSet.2 hxu)
     rwa [Sym2.map_mk, hφu, Sym2.congr_left] at h
   push Not at hu
-  exact h2.elim (nonempty_iso_top_fin_two hG hxu hx hu).some
+  exact h2.elim (hG.preconnected.nonempty_iso_top_fin_two_of_adj hxu hx hu).some
 
 /-- The hypothesis excluding `K₂` in `SimpleGraph.injective_lineGraphAutHom` cannot be dropped:
 the swap of the two vertices of `K₂` fixes its only edge. -/
