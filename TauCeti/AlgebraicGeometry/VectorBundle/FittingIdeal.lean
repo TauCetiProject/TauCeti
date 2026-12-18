@@ -132,21 +132,17 @@ variable {X T : Scheme.{u}} (E : FiniteLocallyFreeSheaf X)
 only if `E` has rank greater than `k` at every point of the image of `g`. -/
 theorem comap_fittingIdeal_eq_bot_iff :
     (E.obj.fittingIdeal hE k).comap g = ⊥ ↔ ∀ t, k < E.rank (g t) := by
-  have h : Scheme.Modules.isFiniteLocallyFree T ((Scheme.Modules.pullback g).obj E.obj) :=
-    pullback_obj_obj g E ▸ ((pullback g).obj E).property
-  rw [E.obj.comap_fittingIdeal_eq_bot_iff hE g h, rank_eq_of_iso (E := ⟨_, h⟩)
-    (F := (pullback g).obj E) (eqToIso (pullback_obj_obj g E).symm)]
-  simp only [rank_pullback_apply]
+  rw [E.obj.comap_fittingIdeal_eq_bot_iff hE g
+    (Scheme.Modules.isFiniteLocallyFree_pullback g E.property)]
+  simp only [rank_mk_pullback_obj_apply]
 
 /-- The `k`-th Fitting ideal of a finite locally free sheaf `E` pulls back to the unit ideal along
 `g` if and only if `E` has rank at most `k` at every point of the image of `g`. -/
 theorem comap_fittingIdeal_eq_top_iff :
     (E.obj.fittingIdeal hE k).comap g = ⊤ ↔ ∀ t, E.rank (g t) ≤ k := by
-  have h : Scheme.Modules.isFiniteLocallyFree T ((Scheme.Modules.pullback g).obj E.obj) :=
-    pullback_obj_obj g E ▸ ((pullback g).obj E).property
-  rw [E.obj.comap_fittingIdeal_eq_top_iff hE g h, rank_eq_of_iso (E := ⟨_, h⟩)
-    (F := (pullback g).obj E) (eqToIso (pullback_obj_obj g E).symm)]
-  simp only [rank_pullback_apply]
+  rw [E.obj.comap_fittingIdeal_eq_top_iff hE g
+    (Scheme.Modules.isFiniteLocallyFree_pullback g E.property)]
+  simp only [rank_mk_pullback_obj_apply]
 
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf
 
@@ -168,8 +164,8 @@ theorem comap_piecewise_fittingIdeal_eq_top_iff :
       (Scheme.Opens.ι ((ρ.comap j.base.hom).fiberClopens r).toOpens) = ⊤ ↔
         ∀ v, ρ (j v) = r → FiniteLocallyFreeSheaf.rank ⟨_, h⟩ v ≤ r := by
     rw [← fittingIdeal_pullback, FiniteLocallyFreeSheaf.comap_fittingIdeal_eq_top_iff ⟨_, h⟩]
-    exact ⟨fun H v hv ↦ H ⟨v, LocallyConstant.mem_fiberClopens.2 hv⟩, fun H v ↦
-      H _ (LocallyConstant.mem_fiberClopens (f := ρ.comap j.base.hom).1 v.property)⟩
+    exact LocallyConstant.forall_fiberClopens_iff
+      (P := fun v ↦ FiniteLocallyFreeSheaf.rank ⟨_, h⟩ v ≤ r)
   simp only [IdealSheafData.comap_piecewise, IdealSheafData.piecewise_eq_iff,
     IdealSheafData.comap_top, key]
   exact ⟨fun H v ↦ H _ v rfl, fun H r v hv ↦ (H v).trans_eq hv⟩
@@ -182,7 +178,7 @@ theorem comap_fiberClopens_ι_fittingIdeal_eq_bot_iff [IsSchemeTheoreticallyDomi
   have := isFiniteType_of_finite_sections M fun U hU ↦ hM ⟨U, hU⟩
   rw [IdealSheafData.comap_fiberClopens_ι_eq_bot_iff_of_isSchemeTheoreticallyDominant ρ j,
     ← fittingIdeal_pullback, FiniteLocallyFreeSheaf.comap_fittingIdeal_eq_bot_iff ⟨_, h⟩]
-  exact ⟨fun H v hv ↦ H ⟨v, LocallyConstant.mem_fiberClopens.2 hv⟩, fun H v ↦
-    H _ (LocallyConstant.mem_fiberClopens (f := ρ.comap j.base.hom).1 v.property)⟩
+  exact LocallyConstant.forall_fiberClopens_iff
+    (P := fun v ↦ k < FiniteLocallyFreeSheaf.rank ⟨_, h⟩ v)
 
 end AlgebraicGeometry.Scheme.Modules

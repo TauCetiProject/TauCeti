@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.IdealSheaf.Gluing
 public import TauCeti.Topology.LocallyConstant.Fiber
 import TauCeti.AlgebraicGeometry.IdealSheaf.SchemeTheoreticallyDominant
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.FinitePresentation
+import TauCeti.AlgebraicGeometry.Scheme.LocallyConstant
 
 /-!
 # Piecewise ideal sheaves
@@ -46,11 +47,6 @@ open CategoryTheory TopologicalSpace
 namespace AlgebraicGeometry.Scheme.IdealSheafData
 
 variable {X Y : Scheme.{u}} {ι : Type*} (φ : LocallyConstant X ι) (I : ι → X.IdealSheafData)
-
-/-- An empty scheme has only one ideal sheaf. -/
-instance [IsEmpty X] : Subsingleton X.IdealSheafData where
-  allEq I J := (I.support_eq_bot_iff.1 (Closeds.ext (Set.eq_empty_of_isEmpty _))).trans
-    (J.support_eq_bot_iff.1 (Closeds.ext (Set.eq_empty_of_isEmpty _))).symm
 
 /-- The fibres of `φ` are disjoint, so the restrictions of the `I i` to them are compatible. -/
 private theorem compatible_comap_fiberClopens_ι (i j : ι) {W : Scheme.{u}}
@@ -89,9 +85,8 @@ have the same pullback. -/
 theorem comap_piecewise_of_forall_eq (g : Y ⟶ X) {i : ι} (hg : ∀ y, φ (g y) = i) :
     (piecewise φ I).comap g = (I i).comap g := by
   refine comap_eq_comap_of_range_subset (comap_fiberClopens_ι_piecewise φ I i) g ?_
-  rw [Scheme.Opens.range_ι]
-  rintro _ ⟨y, rfl⟩
-  exact LocallyConstant.mem_fiberClopens.2 (hg y)
+  rw [LocallyConstant.range_ι_fiberClopens]
+  exact Set.range_subset_iff.2 hg
 
 variable {φ I} in
 /-- An ideal sheaf is the piecewise one exactly when it agrees with `I i` on `φ⁻¹(i)` for
@@ -108,9 +103,8 @@ support of `I (φ x)`. -/
 @[simp]
 theorem mem_support_piecewise {x : X} :
     x ∈ (piecewise φ I).support ↔ x ∈ (I (φ x)).support := by
-  obtain ⟨y, hy⟩ : x ∈ Set.range (Scheme.Opens.ι (φ.fiberClopens (φ x)).toOpens) := by
-    rw [Scheme.Opens.range_ι]
-    exact LocallyConstant.mem_fiberClopens.2 rfl
+  obtain ⟨y, hy⟩ : x ∈ Set.range (Scheme.Opens.ι (φ.fiberClopens (φ x)).toOpens) :=
+    (LocallyConstant.range_ι_fiberClopens φ (φ x)).symm.subset rfl
   have h := SetLike.ext_iff.1 (congrArg support (comap_fiberClopens_ι_piecewise φ I (φ x))) y
   simpa only [support_comap, ← SetLike.mem_coe, Closeds.coe_preimage, Set.mem_preimage, hy] using h
 
@@ -134,11 +128,10 @@ theorem comap_comap_fiberClopens_ι_eq {J K : X.IdealSheafData} {i : ι}
       (K.comap g).comap (Scheme.Opens.ι ((φ.comap g.base.hom).fiberClopens i).toOpens) := by
   rw [← comap_comp, ← comap_comp]
   refine comap_eq_comap_of_range_subset h _ ?_
-  rw [Scheme.Opens.range_ι]
-  rintro _ ⟨y, rfl⟩
+  rw [LocallyConstant.range_ι_fiberClopens, Set.range_subset_iff]
+  intro y
   rw [Scheme.Hom.comp_apply]
-  exact LocallyConstant.mem_fiberClopens.2
-    (LocallyConstant.mem_fiberClopens (f := φ.comap g.base.hom).1 y.property)
+  exact (LocallyConstant.range_ι_fiberClopens (φ.comap g.base.hom) i).subset ⟨y, rfl⟩
 
 /-- The formation of piecewise ideal sheaves commutes with pullback. -/
 theorem comap_piecewise (g : Y ⟶ X) :
@@ -169,9 +162,8 @@ theorem comap_fiberClopens_ι_eq_bot_iff_of_isSchemeTheoreticallyDominant (g : Y
 as `I i`. -/
 theorem ideal_piecewise {W : X.affineOpens} {i : ι} (hW : ∀ x ∈ W.val, φ x = i) :
     (piecewise φ I).ideal W = (I i).ideal W :=
-  ideal_eq_of_comap_eq (comap_fiberClopens_ι_piecewise φ I i) fun x hx ↦ by
-    rw [Scheme.Opens.opensRange_ι]
-    exact LocallyConstant.mem_fiberClopens.2 (hW x hx)
+  ideal_eq_of_comap_eq (comap_fiberClopens_ι_piecewise φ I i) fun x hx ↦
+    (LocallyConstant.mem_opensRange_ι_fiberClopens φ i).2 (hW x hx)
 
 /-- If the ideal sheaves `I i` are of finite type, so is the piecewise ideal sheaf. -/
 theorem fg_ideal_piecewise (hI : ∀ i (W : X.affineOpens), ((I i).ideal W).FG)

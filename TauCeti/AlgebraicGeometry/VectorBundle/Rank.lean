@@ -206,6 +206,15 @@ theorem rank_pullback_apply {Y : Scheme.{u}} (f : X ⟶ Y) (E : FiniteLocallyFre
   exact ((pullback f).obj E).rank_apply_eq_natCard_of_obj_eq (pullback_obj_obj f E)
     (U := f ⁻¹ᵁ U) hx τ (SheafOfModules.GeneratingSections.isIso_mapIso_π _ _ _ _)
 
+/-- The rank at `x` of the pullback of `E` along `f`, given as the pullback sheaf of modules with a
+proof that it is finite locally free, is the rank of `E` at `f x`. -/
+@[simp]
+theorem rank_mk_pullback_obj_apply {Y : Scheme.{u}} (f : X ⟶ Y) (E : FiniteLocallyFreeSheaf Y)
+    (h : Scheme.Modules.isFiniteLocallyFree X ((Scheme.Modules.pullback f).obj E.obj)) (x : X) :
+    rank ⟨_, h⟩ x = E.rank (f x) := by
+  rw [rank_eq_of_iso (E := ⟨_, h⟩) (F := (pullback f).obj E) (eqToIso (pullback_obj_obj f E).symm),
+    rank_pullback_apply]
+
 /-- The rank of the pullback of a finite locally free sheaf `E` along `f : X ⟶ Y` is the rank of
 `E` composed with `f`. -/
 theorem rank_pullback {Y : Scheme.{u}} (f : X ⟶ Y) (E : FiniteLocallyFreeSheaf Y) :

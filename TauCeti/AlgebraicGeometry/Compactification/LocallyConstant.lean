@@ -112,9 +112,8 @@ theorem splitJ_sigmaDesc : C.splitJ φ ≫ Sigma.desc (fun _ ↦ 𝟙 C.Xbar) = 
 theorem sigmaIndex_splitJ (x : X) :
     AlgebraicGeometry.sigmaIndex (fun _ : ι ↦ C.Xbar) (C.splitJ φ x) = φ x := by
   generalize hi : φ x = i
-  obtain ⟨y, rfl⟩ : x ∈ Set.range (Scheme.Opens.ι (φ.fiberClopens i).toOpens) := by
-    rw [Scheme.Opens.range_ι]
-    exact LocallyConstant.mem_fiberClopens.2 hi
+  obtain ⟨y, rfl⟩ : x ∈ Set.range (Scheme.Opens.ι (φ.fiberClopens i).toOpens) :=
+    (φ.range_ι_fiberClopens i).symm.subset hi
   rw [← Scheme.Hom.comp_apply, ι_splitJ, Scheme.Hom.comp_apply, Scheme.Hom.comp_apply]
   exact AlgebraicGeometry.sigmaIndex_ι _ _ _
 
