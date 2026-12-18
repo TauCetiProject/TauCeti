@@ -82,7 +82,7 @@ theorem cartierTransitionUnit_self {σ : Φ.cones} {a : Φ.Ray → ℤ} {m : N �
 theorem mapRingHom_cartierTransitionUnit (φ : R →+* S) {σ τ : Φ.cones} {a : Φ.Ray → ℤ}
     {m n : N →+ ℤ} (hm : ∀ ρ : Φ.Ray, ρ.toCone ≤ σ → m ρ.primitiveGenerator = -a ρ)
     (hn : ∀ ρ : Φ.Ray, ρ.toCone ≤ τ → n ρ.primitiveGenerator = -a ρ) :
-    Units.map (AddMonoidAlgebra.mapRingHom (dualSemigroup Φ.lattice (σ ⊓ τ).val) φ : _ →* _)
+    Units.map (AddMonoidAlgebra.mapRingHom (dualSemigroup Φ.lattice (σ.val ⊓ τ.val)) φ : _ →* _)
         (cartierTransitionUnit R hm hn) =
       cartierTransitionUnit S hm hn := by
   ext1; simp [AddMonoidAlgebra.mapRingHom_single]

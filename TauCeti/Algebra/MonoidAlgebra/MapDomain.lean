@@ -306,8 +306,7 @@ end MonoidAlgebra
 namespace AddMonoidAlgebra
 
 /-- Extending coefficients along a submonoid inclusion agrees with its bundled ring map. -/
--- Use the bundled map before the ordinary mapDomainRingHom_apply simp rule runs.
-@[simp↓]
+-- Explicit rewrite only: the reverse direction is already a simp rule (mapDomainRingHom_apply).
 theorem mapDomain_val_eq_mapDomainRingHom_subtype {R M : Type*} [Semiring R] [AddMonoid M]
     {S : AddSubmonoid M} (x : AddMonoidAlgebra R S) :
     mapDomain Subtype.val x = mapDomainRingHom R S.subtype x := (rfl)
