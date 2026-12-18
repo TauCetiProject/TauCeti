@@ -406,10 +406,9 @@ private theorem toPlaneForestOfHeights_tree_heights_append : ∀ (t : PlaneTree 
     have hdrop : H.dropWhile (· ≠ 0) = H := by
       simpa only [hH, List.nil_append] using
         (List.takeWhile_append_dropWhile (p := (· ≠ 0)) (l := H))
-    rw [PlaneTree.heights_node, List.cons_append, List.toPlaneForestOfHeights_cons,
-      List.takeWhile_append_of_pos hpos, hH, List.append_nil, List.dropWhile_append_of_pos hpos,
-      hdrop, List.map_map]
-    simp only [Function.comp_def, Nat.add_sub_cancel, List.map_id', hts]
+    simp only [decide_not] at hH hpos hdrop
+    simp [List.takeWhile_append_of_pos hpos, List.dropWhile_append_of_pos hpos,
+      hH, hdrop, hts, Function.comp_def]
 
 /-- Decoding a forest followed by a list which is empty or starts at zero appends that forest. -/
 private theorem toPlaneForestOfHeights_forest_heights_append :
@@ -463,6 +462,16 @@ private theorem isForestHeights_dropWhile (t : List ℕ)
     rw [hnil] at h
     simpa only [List.head?_cons, Option.getD_some, decide_eq_false_iff_not, not_not] using h
 
+/-- Subtracting one and adding it back restores the nonzero prefix of a list. -/
+private theorem map_sub_one_add_one_takeWhile_ne_zero (t : List ℕ) :
+    ((t.takeWhile (· ≠ 0)).map (· - 1)).map (· + 1) = t.takeWhile (· ≠ 0) := by
+  rw [List.map_map]
+  apply (List.map_congr_left (fun a ha ↦ ?_)).trans (List.map_id' _)
+  have ha0 := List.mem_takeWhile_imp ha
+  simp only [decide_eq_true_eq] at ha0
+  simp only [Function.comp_apply]
+  omega
+
 /-- Decoding an admissible height list gives a forest with that height function. -/
 theorem _root_.List.IsForestHeights.heights_toPlaneForestOfHeights {H : List ℕ} {r : ℕ}
     (hH : H.IsForestHeights r) : PlaneForest.heights H.toPlaneForestOfHeights = H := by
@@ -482,17 +491,9 @@ theorem _root_.List.IsForestHeights.heights_toPlaneForestOfHeights {H : List ℕ
     have hv := isForestHeights_dropWhile t hchain.tail
     have huheights := ihu hu
     have hvheights := ihv hv
-    have hsucc : ((t.takeWhile (· ≠ 0)).map (· - 1)).map (· + 1) =
-        t.takeWhile (· ≠ 0) := by
-      rw [List.map_map]
-      apply (List.map_congr_left (fun a ha ↦ ?_)).trans (List.map_id' _)
-      have ha0 := List.mem_takeWhile_imp ha
-      simp only [decide_eq_true_eq] at ha0
-      simp only [Function.comp_apply]
-      omega
-    rw [List.toPlaneForestOfHeights_cons, PlaneForest.heights_cons, PlaneTree.heights_node,
-      huheights, hvheights, List.cons_append, hsucc,
-      List.takeWhile_append_dropWhile (p := (· ≠ 0)) (l := t)]
+    have hsucc := map_sub_one_add_one_takeWhile_ne_zero t
+    simp only [decide_not] at huheights hvheights hsucc
+    simp [huheights, hvheights, hsucc, List.takeWhile_append_dropWhile]
 
 /-- Decoding an admissible height list for `r` gives a forest of `r` trees. -/
 theorem _root_.List.IsForestHeights.length_toPlaneForestOfHeights {H : List ℕ} {r : ℕ}
