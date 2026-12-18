@@ -12,8 +12,9 @@ public import Mathlib.Data.Fintype.Basic
 /-!
 # Comparing raw and categorical balancing conventions
 
-The raw convention uses twists directly, whereas the categorical convention
-uses their inverses.  When the dimensions and fusion coefficients agree and
+The raw convention uses the two external twists directly and inverts the summation-index twist;
+the categorical convention inverts the external twists and uses the summation-index twist
+directly. When the dimensions and fusion coefficients agree and
 the twists' complex conjugates equal their inverses, the two balancing
 identities differ by complex conjugation.  This is a conditional comparison
 and makes no categorical realization claim.
@@ -51,9 +52,9 @@ def CategoricalBalancing (S : ι → ι → ℂ) (twists : ι → ℂ)
   ∀ i j, S i j = (twists i)⁻¹ * (twists j)⁻¹ *
     ∑ k, (fusion i j k : ℂ) * twists k * (dimensions k : ℂ)
 
-/-- Raw inverse-twist balancing is the complex conjugate of categorical
-balancing when the two conventions use the same real dimensions, fusion
-coefficients, and twists whose conjugates are their inverses. -/
+/-- If `SRaw` satisfies raw balancing and `SCategorical` satisfies categorical balancing with the
+same real dimensions, fusion coefficients, and twists whose conjugates are their inverses, then
+`SRaw i j = star (SCategorical i j)` for every `i` and `j`. -/
 theorem eq_star_of_rawBalancing_of_categoricalBalancing
     (SRaw SCategorical : ι → ι → ℂ) (twists : ι → ℂ)
     (dimensions : ι → ℝ) (fusion : ι → ι → ι → ℕ)
