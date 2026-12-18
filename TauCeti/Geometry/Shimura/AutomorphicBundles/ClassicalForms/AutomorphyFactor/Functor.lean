@@ -5,15 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.CategoryTheory.Action
+public import TauCeti.CategoryTheory.Action.Curry
 public import TauCeti.Geometry.Shimura.AutomorphicBundles.ClassicalForms.AutomorphyFactor.Basic
 
 /-!
 # Functors from action categories associated to automorphy factors
 
 An automorphy factor (an action 1-cocycle) defines a functor `ActionCategory G X ⥤ SingleObj H`.
-For group actions this agrees with Mathlib's uncurrying of the corresponding semidirect-product
-homomorphism.
+For group actions, `ActionCategory.uncurry_curry` recovers this functor from its curried form.
 -/
 
 public section
@@ -40,21 +39,5 @@ def toFunctor : ActionCategory G X ⥤ SingleObj H where
 
 @[simp] theorem toFunctor_map {a b : ActionCategory G X} (f : a ⟶ b) :
     B.toFunctor.map f = B f.hom a.back := (rfl)
-
-/-- For a group action, the cocycle functor agrees with uncurrying its semidirect-product
-homomorphism. -/
-theorem toFunctor_eq_uncurry {K L : Type*} [Group K] [MulAction K X] [Group L]
-    (C : AutomorphyFactor K X L) :
-    C.toFunctor =
-      ActionCategory.uncurry (ActionCategory.curry C.toFunctor)
-        (ActionCategory.curry_apply_right _) := by
-  refine Functor.hext (fun _ ↦ rfl) ?_
-  intro a b f
-  simp only [ActionCategory.uncurry_map, ActionCategory.curry_apply_left, toFunctor_map,
-    ActionCategory.homOfPair_hom, heq_eq_eq]
-  -- The source of `homOfPair b.back f.hom` is the point `f.hom⁻¹ • b.back`.
-  change C f.hom a.back = C f.hom (f.hom⁻¹ • b.back)
-  have hf : f.hom • a.back = b.back := f.map_val
-  rw [← hf, inv_smul_smul]
 
 end TauCeti.AutomorphicBundles.AutomorphyFactor

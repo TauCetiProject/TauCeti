@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Basic
 public import Mathlib.CategoryTheory.EssentialImage
 import Mathlib.LinearAlgebra.FreeModule.Finite.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.MapIntertwining
 
 /-!
 # The category of matrix difference systems
@@ -81,17 +82,6 @@ def homMk {A B : MatrixDifferenceSystem σ} (H : Matrix (Fin B.size) (Fin A.size
 @[simp] theorem comp_val {A B C : MatrixDifferenceSystem σ} (f : A ⟶ B) (g : B ⟶ C) :
     (f ≫ g).val = g.val * f.val := (rfl)
 
-/-- A two-sided inverse of a horizontal matrix is horizontal in the opposite direction: if
-`σ(H) A = B H`, `G H = 1` and `H G = 1`, then `σ(G) B = A G`. -/
-theorem horizontal_inv_of_mul_eq_one {m n : Type*} [Fintype m] [DecidableEq m] [Fintype n]
-    [DecidableEq n] (σ : R →+* R) {A : Matrix m m R} {B : Matrix n n R} {H : Matrix n m R}
-    {G : Matrix m n R} (hGH : G * H = 1) (hHG : H * G = 1) (h : H.map σ * A = B * H) :
-    G.map σ * B = A * G := by
-  have hσ : G.map σ * H.map σ = 1 := by
-    rw [← Matrix.map_mul, hGH, Matrix.map_one _ (map_zero σ) (map_one σ)]
-  calc G.map σ * B = G.map σ * (B * H) * G := by simp [Matrix.mul_assoc, hHG]
-    _ = A * G := by rw [← h, ← Matrix.mul_assoc, hσ, Matrix.one_mul]
-
 /-- The isomorphisms are exactly the gauges. A two-sided matrix inverse of a horizontal
 map is automatically horizontal in the reverse direction. -/
 theorem isIso_iff_exists_inverse {A B : MatrixDifferenceSystem σ} (f : A ⟶ B) :
@@ -102,7 +92,7 @@ theorem isIso_iff_exists_inverse {A B : MatrixDifferenceSystem σ} (f : A ⟶ B)
     exact ⟨(inv f).val, congrArg Subtype.val (IsIso.hom_inv_id f),
       congrArg Subtype.val (IsIso.inv_hom_id f)⟩
   · rintro ⟨G, hGA, hAG⟩
-    exact ⟨⟨homMk G (horizontal_inv_of_mul_eq_one σ hGA hAG f.property), hom_ext hGA,
+    exact ⟨⟨homMk G (Matrix.map_mul_eq_mul_of_mul_eq_one σ hGA hAG f.property), hom_ext hGA,
       hom_ext hAG⟩⟩
 
 /-- An isomorphism of systems is a gauge transformation: the target matrix is `σ(H) A H⁻¹`, where
@@ -118,12 +108,6 @@ theorem eqToHom_val {A B : MatrixDifferenceSystem σ} (h : A = B) :
   subst h
   ext
   rfl
-
-/-- The inverse of an invertible horizontal matrix is horizontal in the opposite direction. -/
-theorem horizontal_units_inv {ι : Type*} [Fintype ι] [DecidableEq ι] (σ : R →+* R)
-    {A B : Matrix ι ι R} {G : GL ι R} (h : G.val.map σ * A = B * G.val) :
-    (G⁻¹).val.map σ * B = A * (G⁻¹).val :=
-  horizontal_inv_of_mul_eq_one σ (Units.inv_mul G) (Units.mul_inv G) h
 
 section Gauge
 
@@ -150,7 +134,7 @@ def gaugeIso (A : MatrixDifferenceSystem σ) (G : GL (Fin A.size) R) : A ≅ A.g
         Matrix _ _ R →* Matrix _ _ R) G * A.matrix * G⁻¹).val * G.val := by
     simp [Units.val_mul, Matrix.mul_assoc]
   { hom := homMk G.val h
-    inv := homMk (G⁻¹).val (horizontal_units_inv σ h)
+    inv := homMk (G⁻¹).val (Matrix.map_inv_mul_eq_mul_inv σ h)
     hom_inv_id := hom_ext (Units.inv_mul G)
     inv_hom_id := hom_ext (Units.mul_inv G) }
 

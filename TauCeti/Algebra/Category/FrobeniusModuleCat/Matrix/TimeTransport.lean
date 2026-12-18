@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Category.FrobeniusModuleCat.Matrix.Reversal
 public import TauCeti.Geometry.Shimura.AutomorphicBundles.ClassicalForms.AutomorphyFactor.Functor
 public import TauCeti.Geometry.Shimura.AutomorphicBundles.ClassicalForms.AutomorphyFactor.WordTransport
 public import TauCeti.Topology.OpenPartialHomeomorph.Path.Transport
+import TauCeti.LinearAlgebra.Matrix.MapIntertwining
 
 /-!
 # Commuting time directions and q-zero curvature
@@ -105,7 +106,7 @@ theorem freeWordTransport_horizontal {ι τ : Type*} {n : ℕ} (σ : R →+* R)
     simp only [freeWordTransport_of_inv, map_inv, FreeGroup.lift_apply_of]
     have hstep := hhor i ((T i)⁻¹ t)
     simp only [Equiv.Perm.inv_def, Equiv.apply_symm_apply] at hstep
-    simpa only [Equiv.Perm.inv_def] using horizontal_units_inv σ hstep
+    simpa only [Equiv.Perm.inv_def] using Matrix.map_inv_mul_eq_mul_inv σ hstep
   | mul w₁ w₂ ih₁ ih₂ =>
     rw [freeWordTransport_mul, Units.val_mul, Matrix.map_mul, Matrix.mul_assoc, ih₂ t,
       ← Matrix.mul_assoc, ih₁ (FreeGroup.lift T w₂ t), Matrix.mul_assoc, map_mul,
@@ -226,7 +227,7 @@ theorem partialWordTransport_horizontal {ι τ : Type*} [TopologicalSpace τ] {n
         have hTz := (T i).right_inv ht.2
         have hstep' := hhor i _ hz
         rw [hTz] at hstep'
-        simpa only [Bool.cond_false] using horizontal_units_inv σ hstep'
+        simpa only [Bool.cond_false] using Matrix.map_inv_mul_eq_mul_inv σ hstep'
       · simpa only [Bool.cond_true] using hhor i _ ht.2
     rw [OpenPartialHomeomorph.trans_apply, Units.val_mul, Matrix.map_mul, Matrix.mul_assoc, ihL,
       ← Matrix.mul_assoc, hstep, Matrix.mul_assoc]
