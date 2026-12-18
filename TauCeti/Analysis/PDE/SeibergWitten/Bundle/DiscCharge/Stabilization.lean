@@ -8,9 +8,7 @@ module
 public import TauCeti.Analysis.PDE.SeibergWitten.Bundle.DiscCharge.Pullback
 public import TauCeti.Geometry.Manifold.DifferentialForm.DiscFamily
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Euclidean
-import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
 import TauCeti.Geometry.Manifold.Orientation.Preserving
-import TauCeti.Geometry.Manifold.VectorBundle.UnitSection
 import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.Discrete
 import TauCeti.Geometry.Manifold.MFDeriv.Prod
@@ -89,60 +87,6 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   [IsContMDiffRiemannianBundle I ∞ F V]
   {J : Π x : M, V x →L[ℝ] V x}
 
-omit [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M] in
-/-- The pullback of a two-form along `u ∘ R.symm`, for the identification
-`R : ℂ ≃ ℝ²` of `Complex.orthonormalBasisOneI`, evaluated on the standard basis of `ℝ²`, is the
-form evaluated on the derivatives of `u` along `1` and `i`. -/
-private theorem mpullback_comp_repr_symm_apply_single (Θ : RoughForm I M ℝ 2) {u : ℂ → M}
-    (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u) (x : EuclideanSpace ℝ (Fin 2)) :
-    mpullback 𝓘(ℝ, EuclideanSpace ℝ (Fin 2)) I (u ∘ Complex.orthonormalBasisOneI.repr.symm) Θ x
-        (fun i ↦ EuclideanSpace.single i 1) =
-      Θ (u (Complex.orthonormalBasisOneI.repr.symm x))
-        ![mfderiv 𝓘(ℝ, ℂ) I u (Complex.orthonormalBasisOneI.repr.symm x) (1 : ℂ),
-          mfderiv 𝓘(ℝ, ℂ) I u (Complex.orthonormalBasisOneI.repr.symm x) Complex.I] := by
-  set R : ℂ ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 2) := Complex.orthonormalBasisOneI.repr with hR
-  have hdf (v : EuclideanSpace ℝ (Fin 2)) :
-      mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin 2)) I (u ∘ R.symm) x v =
-        mfderiv 𝓘(ℝ, ℂ) I u (R.symm x) (R.symm v) := by
-    have h := ((hu (R.symm x)).mdifferentiableAt (by simp)).hasMFDerivAt.comp x
-      R.symm.toContinuousLinearEquiv.hasMFDerivAt
-    exact congrArg (· v) h.mfderiv
-  have hvec : (fun i : Fin 2 ↦
-      mfderiv 𝓘(ℝ, EuclideanSpace ℝ (Fin 2)) I (u ∘ R.symm) x (EuclideanSpace.single i 1)) =
-        ![mfderiv 𝓘(ℝ, ℂ) I u (R.symm x) (1 : ℂ), mfderiv 𝓘(ℝ, ℂ) I u (R.symm x) Complex.I] := by
-    funext i
-    fin_cases i <;> simp [hdf, hR, OrthonormalBasis.repr_symm_single]
-  exact (mpullback_apply (I := 𝓘(ℝ, EuclideanSpace ℝ (Fin 2))) (u ∘ R.symm) Θ x
-    fun i ↦ EuclideanSpace.single i 1).trans (congrArg (fun v ↦ Θ (u (R.symm x)) v) hvec)
-
-omit [FiniteDimensional ℝ E] [T2Space M] in
-/-- The plane pairing `∫ ψ(z) Θ(u z)(∂ₛu, ∂ₜu) dz` of a continuous two-form with a smooth disc is
-the oriented integral over `ℝ²` of `ψ` times the pullback of `Θ`, both read through the
-identification `R : ℂ ≃ ℝ²` of `Complex.orthonormalBasisOneI`. -/
-private theorem integral_mul_apply_mfderiv_eq_integralTopForm {Θ : RoughForm I M ℝ 2}
-    (hΘ : IsSmoothForm I 0 Θ) {u : ℂ → M} (hu : ContMDiff 𝓘(ℝ, ℂ) I ∞ u) {ψ : ℂ → ℝ}
-    (hψ : Continuous ψ) (hψc : HasCompactSupport ψ) :
-    ∫ z, ψ z * Θ (u z) ![mfderiv 𝓘(ℝ, ℂ) I u z (1 : ℂ), mfderiv 𝓘(ℝ, ℂ) I u z Complex.I] =
-      integralTopForm (Manifold.Orientation.euclideanSpace 2) fun y ↦
-        (ψ ∘ Complex.orthonormalBasisOneI.repr.symm) y • mpullback 𝓘(ℝ, EuclideanSpace ℝ (Fin 2)) I
-          (u ∘ Complex.orthonormalBasisOneI.repr.symm) Θ y := by
-  set R : ℂ ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin 2) := Complex.orthonormalBasisOneI.repr
-  have hsupp : tsupport (ψ ∘ R.symm) = R '' tsupport ψ :=
-    Homeomorph.tsupport_comp_symm R.toHomeomorph ψ
-  have hpull : IsSmoothForm 𝓘(ℝ, EuclideanSpace ℝ (Fin 2)) 0
-      (mpullback 𝓘(ℝ, EuclideanSpace ℝ (Fin 2)) I (u ∘ R.symm) Θ) :=
-    hΘ.mpullback ((hu.comp R.symm.contDiff.contMDiff).of_le (by simp))
-  have hint : IntegrableTopForm (fun y ↦ (ψ ∘ R.symm) y •
-      mpullback 𝓘(ℝ, EuclideanSpace ℝ (Fin 2)) I (u ∘ R.symm) Θ y) :=
-    (hpull.fun_smul_of_continuous (hψ.comp R.symm.continuous)).integrableTopForm
-      ((hsupp ▸ hψc.image R.continuous).of_isClosed_subset (isClosed_tsupport _)
-        (tsupport_smul_subset_left _ _))
-      (EuclideanSpace.basisFun (Fin 2) ℝ).toBasis
-  rw [integralTopForm_euclideanSpace_eq_integral hint, ← integral_comp R.symm]
-  refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
-  -- A scalar multiple of an alternating map is evaluated pointwise, by definition.
-  exact congrArg (ψ (R.symm x) * ·) (mpullback_comp_repr_symm_apply_single Θ hu x).symm
-
 section Disc
 
 variable {cov : CovariantDerivative I F V} [ContMDiffCovariantDerivative cov ∞]
@@ -209,11 +153,11 @@ theorem integral_mul_cutoffCurrent_apply_mfderiv_eq_two_pi_mul_degree
         simp [hR]
       have h := hd ζ
       rw [← hy'] at h
-      -- `f y` is `u (R.symm y)` by definition.
-      exact h)
-  -- `f` is `u ∘ R.symm` by definition.
+      simpa only [f, ContMDiffMap.coeFn_mk, Function.comp_apply] using h)
+  rw [show ⇑f = u ∘ R.symm from ContMDiffMap.coeFn_mk _ _] at key
   exact (integral_mul_apply_mfderiv_eq_integralTopForm
-    ((hL.isSmoothForm_cutoffCurrent hα hχ hχ₀).of_le (by simp)) hu hψ.continuous hψc).trans key
+    ((hL.isSmoothForm_cutoffCurrent hα hχ hχ₀).of_le (by simp)) (hu.of_le (by simp)) hψ.continuous
+    hψc).trans key
 
 /-- **The disc charge is quantized.** Under the hypotheses of
 `CovariantDerivative.IsHermitianLine.integral_mul_cutoffCurrent_apply_mfderiv_eq_two_pi_mul_degree`
@@ -236,38 +180,14 @@ theorem exists_int_integral_mul_cutoffCurrent_apply_mfderiv_eq
     have hψ₁ : ψ (r : ℂ) = 1 := hψr _ (by simp [abs_of_pos hr])
     have hr' : (r : ℂ) ∈ tsupport ψ := subset_tsupport _ (by simp [hψ₁])
     simpa [abs_of_pos hr] using hψb hr'
-  -- The coordinates of `α / |α|` in the frame `(e, J e)`.
-  set w : ℂ → ℂ := fun z ↦ inner ℝ (e z) (‖α (u z)‖⁻¹ • α (u z)) +
-    inner ℝ (J (u z) (e z)) (‖α (u z)‖⁻¹ • α (u z)) * Complex.I with hw
-  have hmem (z : ℂ) (hz : ‖z‖ = r) : z ∈ closedBall (0 : ℂ) b ∧ r ≤ ‖z‖ :=
-    ⟨by simpa [hz] using hrb.le, hz.ge⟩
-  have hwn (z : ℂ) (hz : ‖z‖ = r) : ‖w z‖ = 1 := by
-    have hα0 := (hαr z (hmem z hz).1 (hmem z hz).2).1
-    have h := hL.inner_sq_add_inner_apply_sq_eq_norm_sq (he₁ z (hbW (hmem z hz).1))
-      (‖α (u z)‖⁻¹ • α (u z))
-    have h₁ : ‖‖α (u z)‖⁻¹ • α (u z)‖ = 1 := norm_smul_inv_norm (𝕜 := ℝ) hα0
-    rw [h₁] at h
-    rw [hw, Complex.norm_add_mul_I, h, one_pow, Real.sqrt_one]
-  have hwc (z : ℂ) (hz : ‖z‖ = r) : ContinuousAt w z := by
-    have hα0 := (hαr z (hmem z hz).1 (hmem z hz).2).1
-    have hunit : ContMDiffAt 𝓘(ℝ, ℂ) (I.prod 𝓘(ℝ, F)) ∞
-        (fun z ↦ TotalSpace.mk' F (E := V) (u z) (‖α (u z)‖⁻¹ • α (u z))) z :=
-      (TauCeti.VectorBundle.contMDiffAt_inv_norm_smul hα hα0).comp z (hu z)
-    have hJe : ContMDiff 𝓘(ℝ, ℂ) (I.prod 𝓘(ℝ, F)) ∞
-        (fun z ↦ TotalSpace.mk' F (E := V) (u z) (J (u z) (e z))) :=
-      (hL.contMDiff.comp hu).clm_bundle_apply he
-    have h₀ := ((he z).inner_bundle hunit).continuousAt
-    have h₁ := ((hJe z).inner_bundle hunit).continuousAt
-    exact (Complex.continuous_ofReal.continuousAt.comp h₀).add
-      ((Complex.continuous_ofReal.continuousAt.comp h₁).mul continuousAt_const)
-  have hrζ (ζ : Circle) : ‖(r : ℂ) * ζ‖ = r := by simp [abs_of_pos hr]
-  let d : C(Circle, Circle) :=
-    ⟨fun ζ ↦ ⟨w (r * ζ), mem_sphere_zero_iff_norm.2 (hwn _ (hrζ ζ))⟩,
-      Continuous.subtype_mk (continuous_iff_continuousAt.2 fun ζ ↦
-        ContinuousAt.comp (g := w) (f := fun ζ : Circle ↦ (r : ℂ) * ζ) (hwc _ (hrζ ζ))
-          (continuous_const.mul continuous_subtypeVal).continuousAt) _⟩
+  -- The loop of coordinates of `α / |α|` in the frame `(e, J e)` along the circle of radius `r`.
+  have hmem (ζ : Circle) : (r : ℂ) * ζ ∈ closedBall (0 : ℂ) b ∧ r ≤ ‖(r : ℂ) * ζ‖ := by
+    simpa [abs_of_pos hr] using hrb.le
+  obtain ⟨d, hd⟩ := exists_frameCoordinate_loop hL hα hu he (γ := fun ζ ↦ (r : ℂ) * ζ)
+    (continuous_const.mul continuous_subtypeVal) (fun ζ ↦ (hαr _ (hmem ζ).1 (hmem ζ).2).1)
+    fun ζ ↦ he₁ _ (hbW (hmem ζ).1)
   exact ⟨_, integral_mul_cutoffCurrent_apply_mfderiv_eq_two_pi_mul_degree hL hu hr hψ hψr hψb hα
-    hχ hχ₀ hαr he hW hbW he₁ d fun _ ↦ rfl⟩
+    hχ hχ₀ hαr he hW hbW he₁ d hd⟩
 
 end Disc
 
