@@ -643,9 +643,7 @@ at `f`. -/
 lemma σ_zero_ihomObj₀Equiv_symm :
     ((ihom X).obj Z).σ 0 ((ihomObj₀Equiv X Z).symm f) =
       yonedaEquiv (curry (fst X Δ[1] ≫ f)) := by
-  rw [σ_zero_eq_yonedaEquiv_const, ← comp_const (stdSimplex.isTerminalObj₀.from Δ[1]),
-    ← yonedaEquiv_symm_zero, yonedaEquiv_symm_ihomObj₀Equiv_symm, ← curry_natural_left,
-    whiskerLeft_fst_assoc]
+  rw [σ_zero_eq_yonedaEquiv_const, const_ihomObj₀Equiv_symm]
 
 variable {f g} in
 /-- The image under `Fun(X, Z) ⟶ Fun(X, Z')` of the edge given by a homotopy is the edge given by
