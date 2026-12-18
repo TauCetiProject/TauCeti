@@ -29,7 +29,7 @@ namespace TauCeti
 
 /-- Fixing the first sign does not change the maximum absolute signed sum of real
 coefficients: it is their ℓ¹ norm. -/
-theorem norm_signGrid {n : ℕ} (x : Fin (n + 1) → ℝ) :
+theorem pi_norm_signed_sum_eq_sum_abs {n : ℕ} (x : Fin (n + 1) → ℝ) :
     ‖fun ε : Fin n → Bool ↦ x 0 + ∑ i, (if ε i then (1 : ℝ) else -1) * x i.succ‖ =
       ∑ i, |x i| := by
   let F := fun ε : Fin n → Bool ↦ x 0 + ∑ i, (if ε i then (1 : ℝ) else -1) * x i.succ
@@ -80,7 +80,7 @@ def l1SignEmbedding (n : ℕ) :
     simp [PiLp.smul_apply, smul_eq_mul, mul_add, Finset.mul_sum, mul_left_comm]
   norm_map' x := by
     simpa only [PiLp.norm_eq_of_L1, Real.norm_eq_abs, LinearMap.coe_mk, AddHom.coe_mk]
-      using norm_signGrid x.ofLp
+      using pi_norm_signed_sum_eq_sum_abs x.ofLp
 
 /-- The coordinates of the sign-grid embedding. -/
 @[simp]
@@ -96,9 +96,23 @@ theorem nonempty_linearIsometry_piLp_one_fin (n : ℕ) :
   have hR : Isometry R := (IsometryEquiv.piCongrLeft' e).isometry
   exact ⟨(R.toLinearIsometry hR).comp (l1SignEmbedding n)⟩
 
+/-- Containment of the real supremum space of dimension `2 ^ n` implies containment of
+real ℓ¹ of dimension `n + 1`, with the same distortion and positive lower scales. -/
+theorem exists_continuousLinearMap_piLp_one_of_fin_pi {E : Type*}
+    [SeminormedAddCommGroup E] [NormedSpace ℝ E] {D : ℝ} {n : ℕ}
+    (h : ∃ b : ℝ, 0 < b ∧ ∃ T : (Fin (2 ^ n) → ℝ) →L[ℝ] E,
+      ∀ x, b * ‖x‖ ≤ ‖T x‖ ∧ ‖T x‖ ≤ D * b * ‖x‖) :
+    ∃ b : ℝ, 0 < b ∧ ∃ T : PiLp 1 (fun _ : Fin (n + 1) ↦ ℝ) →L[ℝ] E,
+      ∀ x, b * ‖x‖ ≤ ‖T x‖ ∧ ‖T x‖ ≤ D * b * ‖x‖ := by
+  obtain ⟨J⟩ := nonempty_linearIsometry_piLp_one_fin n
+  obtain ⟨b, hb, T, hT⟩ := h
+  refine ⟨b, hb, T.comp J.toContinuousLinearMap, fun x ↦ ?_⟩
+  simpa only [ContinuousLinearMap.comp_apply, LinearIsometry.coe_toContinuousLinearMap,
+    J.norm_map] using hT (J x)
+
 /-- Uniform containment of finite real supremum spaces implies uniform containment of
 finite real ℓ¹ spaces, with the same distortion and positive lower scales. -/
-theorem exists_piLp_one_embedding_of_forall_fin_pi {E : Type*} [SeminormedAddCommGroup E]
+theorem exists_continuousLinearMap_piLp_one_of_forall_fin_pi {E : Type*} [SeminormedAddCommGroup E]
     [NormedSpace ℝ E] {D : ℝ}
     (h : ∀ m : ℕ, ∃ b : ℝ, 0 < b ∧ ∃ T : (Fin m → ℝ) →L[ℝ] E,
       ∀ x, b * ‖x‖ ≤ ‖T x‖ ∧ ‖T x‖ ≤ D * b * ‖x‖) (n : ℕ) :
@@ -106,11 +120,6 @@ theorem exists_piLp_one_embedding_of_forall_fin_pi {E : Type*} [SeminormedAddCom
       ∀ x, b * ‖x‖ ≤ ‖T x‖ ∧ ‖T x‖ ≤ D * b * ‖x‖ := by
   cases n with
   | zero => exact ⟨1, zero_lt_one, 0, fun x ↦ by simp [PiLp.norm_eq_of_L1]⟩
-  | succ n =>
-    obtain ⟨J⟩ := nonempty_linearIsometry_piLp_one_fin n
-    obtain ⟨b, hb, T, hT⟩ := h (2 ^ n)
-    refine ⟨b, hb, T.comp J.toContinuousLinearMap, fun x ↦ ?_⟩
-    simpa only [ContinuousLinearMap.comp_apply, LinearIsometry.coe_toContinuousLinearMap,
-      J.norm_map] using hT (J x)
+  | succ n => exact exists_continuousLinearMap_piLp_one_of_fin_pi (h (2 ^ n))
 
 end TauCeti
