@@ -156,7 +156,6 @@ theorem picardLatticeProjectivePlaneIsometry_apply (hV : Module.finrank k V = 3)
   simp
 
 /-- The projective plane isometry sends `𝒪(m)` to the integer coordinate `m`. -/
-@[simp]
 theorem picardLatticeProjectivePlaneIsometry_apply_twistingSheaf
     (hV : Module.finrank k V = 3) (m : ℤ) :
     (picardLatticeProjectivePlaneIsometry hV).carrierEquiv

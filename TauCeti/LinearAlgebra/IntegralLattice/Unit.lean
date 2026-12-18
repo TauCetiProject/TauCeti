@@ -94,7 +94,7 @@ theorem coe_negUnitLatticeCarrierEquiv_apply (f : ι → ℤ) :
   simp [negUnitLatticeCarrierEquiv]
 
 /-- In integer coordinates the form of the negative unit lattice is minus the dot product. -/
-@[simp]
+@[simp↓]
 theorem integralForm_negUnitLatticeCarrierEquiv (f g : ι → ℤ) :
     (-unitLattice ι).integralForm (negUnitLatticeCarrierEquiv ι f)
       (negUnitLatticeCarrierEquiv ι g) = -∑ i, f i * g i := by
