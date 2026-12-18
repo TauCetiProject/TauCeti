@@ -8,6 +8,7 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Positive
 public import Mathlib.Geometry.Convex.Cone.Pointed
 public import TauCeti.Geometry.Convex.Cone.Face.Simplicial
+import TauCeti.Geometry.Convex.Cone.Basic
 
 /-!
 # Integral root dominance
@@ -31,7 +32,9 @@ Over an ordered coefficient ring `R`, `RootPairing.rootConeLE P b x y` is the sa
 order on real weights, such as valuations of torus characters, in which slopes are compared. It
 is also translation invariant, it is preserved by nonnegative scalars (and, over a field, positive
 scalars cancel), and it is antisymmetric because the simple roots are linearly independent;
-integral comparison implies it.
+integral comparison implies it. The weights below a given weight form a convex set, and a coweight
+nonnegative on the simple roots is monotone for the relation
+(`RootPairing.toLinearMap_apply_le_of_rootConeLE`).
 
 ## References
 
@@ -336,12 +339,25 @@ theorem rootConeLE_smul {c : R} (hc : 0 ≤ c) {x y : M} (h : P.rootConeLE b x y
   rw [rootConeLE, ← smul_sub]
   exact PointedCone.smul_mem _ hc h
 
+/-- The weights below a given weight in cone dominance form a convex set. -/
+theorem convex_setOf_rootConeLE (x : M) : Convex R {y | P.rootConeLE b y x} := by
+  intro y hy z hz s t hs ht hst
+  simpa only [Set.mem_ofPred_eq, ← add_smul, hst, one_smul] using
+    P.rootConeLE_add b (P.rootConeLE_smul b hs hy) (P.rootConeLE_smul b ht hz)
+
 /-- Integral root dominance implies cone dominance. -/
 theorem rootConeLE_of_rootLE {x y : M} (h : P.rootLE b x y) : P.rootConeLE b x y := by
   obtain ⟨n, hn⟩ := (P.rootLE_iff_exists_nat b).mp h
   rw [rootConeLE, hn]
   exact sum_mem fun i hi ↦
     nsmul_mem (PointedCone.subset_hull (R := R) (Set.mem_image_of_mem P.root hi)) (n i)
+
+/-- **A coweight nonnegative on the simple roots is monotone for cone dominance**: if `x ≤ y`,
+then `⟨x, c⟩ ≤ ⟨y, c⟩`, because `y - x` is a nonnegative combination of the simple roots. -/
+theorem toLinearMap_apply_le_of_rootConeLE {x y : M} (h : P.rootConeLE b x y) {c : N}
+    (hc : ∀ i ∈ b.support, 0 ≤ P.root' i c) : P.toLinearMap x c ≤ P.toLinearMap y c := by
+  rw [← sub_nonneg, ← LinearMap.sub_apply, ← map_sub, ← LinearMap.flip_apply]
+  exact PointedCone.apply_nonneg_of_mem_hull (by rintro _ ⟨i, hi, rfl⟩; exact hc i hi) h
 
 /-- Weights comparable in cone dominance differ by an element of the root span: they have the
 same central component. -/

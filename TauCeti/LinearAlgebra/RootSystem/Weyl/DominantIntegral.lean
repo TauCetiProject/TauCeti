@@ -151,8 +151,10 @@ end Free
 /-! ### The Weyl orbit of a dominant integral weight -/
 
 omit [Finite ι] [CharZero R] [IsDomain R] [P.IsCrystallographic] [P.IsReduced] in
-/-- The reflection identity used in the inversion descent for a dominant integral weight. -/
-private theorem sub_mul_ofIdx_smul (v : P.weylGroup) (i : ι) :
+/-- **Appending a simple reflection moves a weight along a root**:
+`x - v sᵢ x = (x - v x) + ⟨x, αᵢ^∨⟩ · v αᵢ`. This is the step of the descent that places the
+Weyl orbit of a dominant weight below it. -/
+theorem sub_mul_ofIdx_smul (v : P.weylGroup) (i : ι) :
     x - (v * _root_.RootPairing.weylGroup.ofIdx P i) • x =
       (x - v • x) + P.coroot' i x • P.root (P.weylGroupToPerm v i) := by
   simp only [mul_smul, _root_.RootPairing.weylGroup.ofIdx_smul,
