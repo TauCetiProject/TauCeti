@@ -38,6 +38,31 @@ universe w v v' u u'
 
 namespace CategoryTheory
 
+/-- Transport lifting problems along an isomorphism of right arrows, restricting
+the bottom maps to lie over a fixed map into the base. -/
+theorem CommSq.hasLift_iff_of_arrow_iso_right_over {C : Type u} [Category.{v} C]
+    {U V U' V' K L X : C} (i : L ⟶ K)
+    {r : U ⟶ V} {r' : U' ⟶ V'} (e : Arrow.mk r ≅ Arrow.mk r')
+    (q : V' ⟶ X) (v : K ⟶ X) :
+    (∀ ⦃a b⦄ (w : CommSq a i r' b), b ≫ q = v → w.HasLift) ↔
+      ∀ ⦃a b⦄ (w : CommSq a i r b), b ≫ e.hom.right ≫ q = v → w.HasLift := by
+  have eh : e.hom.left ≫ r' = r ≫ e.hom.right := Arrow.w e.hom
+  have ei : e.inv.left ≫ r = r' ≫ e.inv.right := Arrow.w e.inv
+  constructor
+  · intro H a b w hb
+    have z : CommSq (a ≫ e.hom.left) i r' (b ≫ e.hom.right) :=
+      ⟨by rw [Category.assoc, eh, ← Category.assoc, w.w, Category.assoc]⟩
+    have := H z (by rw [Category.assoc, hb])
+    exact ⟨⟨⟨z.lift ≫ e.inv.left, by rw [← Category.assoc, z.fac_left]; simp,
+      by rw [Category.assoc, ei, ← Category.assoc, z.fac_right]; simp⟩⟩⟩
+  · intro H a b w hb
+    have z : CommSq (a ≫ e.inv.left) i r (b ≫ e.inv.right) :=
+      ⟨by rw [Category.assoc, ei, ← Category.assoc, w.w, Category.assoc]⟩
+    have := H z (by simp [hb])
+    exact ⟨⟨⟨z.lift ≫ e.hom.left, by rw [← Category.assoc, z.fac_left]; simp,
+      by rw [Category.assoc, eh, ← Category.assoc, z.fac_right]; simp⟩⟩⟩
+
+
 variable {C : Type u} [Category.{v} C] {D : Type u'} [Category.{v'} D]
 
 namespace MorphismProperty

@@ -1189,18 +1189,8 @@ lemma yonedaEquiv_inr_comp_unionJoinBoundaryHornLastIso_hom (n m : ℕ) :
   refine stdSimplex.ext _ _ fun j ↦ ?_
   rw [stdSimplex.yonedaEquiv_comp_apply, Equiv.apply_symm_apply]
   refine Eq.trans (join.yonedaEquiv_inr_comp_stdSimplexIso_hom (n := n) (m := m + 1) _) ?_
-  -- At the two vertices, stdSimplex.edge reduces to its specified endpoints. The join
-  -- shifts each by n + 1 and casts to the ordinal of the target simplex.
-  fin_cases j
-  · change Fin.cast _ (Fin.natAdd (n + 1) (Fin.last m).castSucc) =
-      (Fin.last (n + m + 1)).castSucc
-    ext
-    simp
-    omega
-  · change Fin.cast _ (Fin.natAdd (n + 1) (Fin.last (m + 1))) = Fin.last (n + m + 2)
-    ext
-    simp
-    omega
+  fin_cases j <;> simp [stdSimplex.edge_apply_zero, stdSimplex.edge_apply_one,
+    Fin.ext_iff, horn.edge] <;> omega
 
 -- At m = 0 the dimension n + 0 + 2 reduces to n + 2 and Fin.last (0 + 1)
 -- is definitionally 1. Expose both equations with the literal interval horn.

@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.MorphismProperty.LiftingProperty
 public import TauCeti.AlgebraicTopology.SimplicialSet.Discrete
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.Op
 public import TauCeti.AlgebraicTopology.SimplicialSet.Join.StdSimplex
@@ -593,27 +594,6 @@ theorem hasLiftingProperty_restrictionMap_iff_slice (i : L ⟶ K) (j : A ⟶ B) 
   (HasLiftingProperty.iff_of_arrow_iso_right i (opSliceRestrictionMapArrowIso j p τ).symm).trans
     (opEquivalence.toAdjunction.hasLiftingProperty_iff i _).symm
 
-private theorem liftsOver_iso {U V U' V' : SSet.{u}} (i : L ⟶ K)
-    {r : U ⟶ V} {r' : U' ⟶ V'} (e : Arrow.mk r ≅ Arrow.mk r')
-    (q : V' ⟶ X) (v : K ⟶ X) :
-    (∀ ⦃a b⦄ (w : CommSq a i r' b), b ≫ q = v → w.HasLift) ↔
-      ∀ ⦃a b⦄ (w : CommSq a i r b), b ≫ e.hom.right ≫ q = v → w.HasLift := by
-  have eh : e.hom.left ≫ r' = r ≫ e.hom.right := Arrow.w e.hom
-  have ei : e.inv.left ≫ r = r' ≫ e.inv.right := Arrow.w e.inv
-  constructor
-  · intro H a b w hb
-    have z : CommSq (a ≫ e.hom.left) i r' (b ≫ e.hom.right) :=
-      ⟨by rw [Category.assoc, eh, ← Category.assoc, w.w, Category.assoc]⟩
-    have := H z (by rw [Category.assoc, hb])
-    exact ⟨⟨⟨z.lift ≫ e.inv.left, by rw [← Category.assoc, z.fac_left]; simp,
-      by rw [Category.assoc, ei, ← Category.assoc, z.fac_right]; simp⟩⟩⟩
-  · intro H a b w hb
-    have z : CommSq (a ≫ e.inv.left) i r (b ≫ e.inv.right) :=
-      ⟨by rw [Category.assoc, ei, ← Category.assoc, w.w, Category.assoc]⟩
-    have := H z (by simp [hb])
-    exact ⟨⟨⟨z.lift ≫ e.hom.left, by rw [← Category.assoc, z.fac_left]; simp,
-      by rw [Category.assoc, eh, ← Category.assoc, z.fac_right]; simp⟩⟩⟩
-
 private theorem liftsOver_op {U V : SSet.{u}} (i : L ⟶ K) (r : U ⟶ V)
     (q : V ⟶ X.op) (v : K ⟶ X) :
     (∀ ⦃a b⦄ (w : CommSq a i (opFunctor.map r) b),
@@ -650,7 +630,7 @@ private theorem liftsOver_restrictionMap_iff (i : L ⟶ K) (j : A ⟶ B) (p : X 
     ∀ ⦃a b⦄ (w : CommSq a (opFunctor.map i)
       (slice.restrictionMap (opFunctor.map j) (opFunctor.map p) (opFunctor.map τ)) b),
       b ≫ pullback.fst _ _ ≫ slice.π _ = opFunctor.map v → w.HasLift := by
-  rw [liftsOver_iso i (opSliceRestrictionMapArrowIso j p τ),
+  rw [CommSq.hasLift_iff_of_arrow_iso_right_over i (opSliceRestrictionMapArrowIso j p τ),
     opSliceRestrictionMapArrowIso_hom_right_fst_assoc, opSliceIsoOfEq_hom_π]
   simpa only [Functor.map_comp, Category.assoc] using
     liftsOver_op i (slice.restrictionMap (opFunctor.map j) (opFunctor.map p) (opFunctor.map τ))

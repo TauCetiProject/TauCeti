@@ -133,15 +133,13 @@ theorem IsCartesian.exists_lift_horn_last {S : SSet.{u}} {p : X ⟶ S} {f : Edge
   -- `(∂Δ[n] ⋆ Δ[1]) ∪ (Δ[n] ⋆ Λ[1, 1])`, so the extension problem is a lifting problem of
   -- `∂Δ[n] ⟶ Δ[n]` against the trivial fibration `X_{/f} ⟶ X_{/y} ×_{S_{/p y}} S_{/p f}`.
   -- The horn `Λ[1, 1]` is the target vertex `e` of `Δ[1]`.
-  let e : Δ[0] ⟶ (Λ[1, 1] : SSet.{u}) := horn.ι 1 0 (by decide)
-  let t := stdSimplex.isTerminalObj₀.{u}.from (Λ[1, 1] : SSet)
+  let e := horn.oneIso.{u}.hom
+  let t := horn.oneIso.{u}.inv
+  have he : e ≫ Λ[1, 1].ι = stdSimplex.δ 0 := horn.oneIso_hom_ι
   have hΛ : Λ[1, 1].ι = t ≫ stdSimplex.δ 0 := by
-    rw [horn_one_ι_eq_const, stdSimplex.δ_zero_eq_const, comp_const]
-  have hte : t ≫ e = 𝟙 _ := by
-    have := horn.isIso_ι_one (1 : Fin 2) 0 (by decide)
-    rw [stdSimplex.isTerminalObj₀.hom_ext t (inv e)]
-    exact IsIso.inv_hom_id e
-  have he : e ≫ Λ[1, 1].ι = stdSimplex.δ 0 := horn.ι_ι _ _ _
+    rw [← he]
+    exact (horn.oneIso.inv_hom_id_assoc _).symm
+  have hte : t ≫ e = 𝟙 _ := horn.oneIso.inv_hom_id
   have hpush := Subcomplex.unionJoin.isPushout ∂Δ[n] Λ[1, 1]
   have hE : (join.unionJoinBoundaryHornLastIso.{u} n 0).hom ≫ Λ[n + 2, Fin.last (n + 2)].ι =
       (Subcomplex.unionJoin ∂Δ[n] Λ[1, 1]).ι ≫ (join.stdSimplexIso.{u} n 1).hom :=
@@ -166,12 +164,12 @@ theorem IsCartesian.exists_lift_horn_last {S : SSet.{u}} {p : X ⟶ S} {f : Edge
     simp
   have hB : join.inr _ _ ≫ B = stdSimplex.δ 0 ≫ yonedaEquiv.symm f.edge := by
     simp only [B, join.inr_map_assoc, reassoc_of% hι, ← hA, A]
-    rw [horn.ι_ι_assoc]
+    rw [reassoc_of% he]
   have hw : join.map (𝟙 _) (stdSimplex.δ 0) ≫ A = join.map ∂Δ[n].ι (𝟙 _) ≫ B := by
     simp only [A, B]
-    rw [← horn.ι_ι (n := 0) 1 0 (by decide), ← Category.id_comp (𝟙 (∂Δ[n] : SSet)),
+    rw [← he, ← Category.id_comp (𝟙 (∂Δ[n] : SSet)),
       join.map_comp_assoc, hpush.w_assoc]
-    simp only [← join.map_comp_assoc, Category.id_comp, Category.comp_id, e]
+    simp only [← join.map_comp_assoc, Category.id_comp, Category.comp_id]
   obtain ⟨L, hL₁, hL₂, hL₃⟩ := hf.exists_lift_join A B C hA hB hw
     (by simp only [A, Category.assoc, hφ, Subcomplex.unionJoin.ι₁_ι_assoc])
     (by simp only [B, Category.assoc, hφ, Subcomplex.unionJoin.ι₂_ι_assoc, ← he,

@@ -89,9 +89,8 @@ theorem isCartesian_iff_hasLift_coslice (f : Edge x y) (p : X ⟶ S) :
       b ≫ pullback.fst _ _ ≫ coslice.π _ = yonedaEquiv.symm f.edge → sq.HasLift := by
   constructor
   · intro hf n τ a b sq hb
-    let e : Δ[0] ⟶ (Λ[1, 1] : SSet.{u}) := horn.ι 1 0 (by decide)
-    have : IsIso e := horn.isIso_ι_one 1 0 (by decide)
-    have h : e ≫ Λ[1, 1].ι = stdSimplex.δ 0 := horn.ι_ι _ _ _
+    let e := horn.oneIso.{u}.hom
+    have h : e ≫ Λ[1, 1].ι = stdSimplex.δ 0 := horn.oneIso_hom_ι
     have w : CommSq (inv e ≫ a) Λ[1, 1].ι (coslice.restrictionMap ∂Δ[n].ι p τ) b :=
       ⟨by rw [Category.assoc, sq.w, ← h, Category.assoc, IsIso.inv_hom_id_assoc]⟩
     have := hf.hasLift_horn_last_coslice (m := 0) τ w (by
