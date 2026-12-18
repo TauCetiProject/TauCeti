@@ -311,11 +311,13 @@ theorem tendsto_smulLeftCLM_contDiffBump {α : Type*} {l : Filter α} {R : α �
     (hR : Tendsto R l atTop) (φ : ContDiffBump (0 : E)) (f : 𝓢(E, G)) :
     Tendsto (fun a ↦ smulLeftCLM G (fun ξ ↦ (φ ((R a)⁻¹ • ξ) : ℂ)) f) l (𝓝 f) := by
   have hφ : (⇑φ).HasTemperateGrowth := φ.hasCompactSupport.hasTemperateGrowth φ.contDiff
-  have h := (tendsto_smulLeftCLM_comp_smul φ.contDiff φ.hasCompactSupport φ.eventuallyEq_one
-    f).comp (tendsto_inv_atTop_zero.comp hR)
+  have h := (tendsto_smulLeftCLM_comp_smul (𝕜 := ℝ) f
+    (g := φ.hasCompactSupport.toSchwartzMap φ.contDiff) φ.eventuallyEq_one.eq_of_nhds).comp
+    (tendsto_inv_atTop_zero.comp hR)
   refine h.congr fun a ↦ ?_
   have hc : (fun ξ ↦ φ ((R a)⁻¹ • ξ)).HasTemperateGrowth := by fun_prop
-  rw [Function.comp_apply, Function.comp_apply, ← smulLeftCLM_ofReal ℂ hc,
+  simp only [Function.comp_apply, HasCompactSupport.toSchwartzMap_toFun]
+  rw [← smulLeftCLM_ofReal ℂ hc,
     RCLike.ofReal_eq_complex_ofReal]
 
 /-- **Shrinking low-pass cutoffs at a flat point.** If the derivatives of `f` of order at most `N`

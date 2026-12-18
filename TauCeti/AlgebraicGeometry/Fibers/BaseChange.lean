@@ -66,4 +66,12 @@ lemma fiberBaseChangeMap_comp_fiberToSpecResidueField (H : CommSq g' f' f g) (s'
       f'.fiberToSpecResidueField s' ≫ Spec.map (g.residueFieldMap s') :=
   pullback.lift_snd _ _ _
 
+/-- The induced square of fibres over the residue fields is a pullback. -/
+theorem _root_.CategoryTheory.IsPullback.isPullback_fiberBaseChangeMap
+    (H : IsPullback g' f' f g) (s' : S') :
+    IsPullback (H.toCommSq.fiberBaseChangeMap s') (f'.fiberToSpecResidueField s')
+      (f.fiberToSpecResidueField (g s')) (Spec.map (g.residueFieldMap s')) := by
+  rw [fiberBaseChangeMap_def]
+  exact isPullback_fiberToSpecResidueField_of_isPullback H s'
+
 end CategoryTheory.CommSq

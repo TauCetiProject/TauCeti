@@ -47,6 +47,10 @@ through the orbit `x` on the neck `R - 1 ≤ s ≤ R + 1` and is the translate `
   including the pole `0` of the plane when `R > 1`, it agrees with `u`
   (`TauCeti.Floer.PSSPlane.preglueEnd_eventuallyEq_of_lt`). So it solves the Floer equation there
   if `u` does, the Morse incidence condition at the pole included.
+* **Through a common stationary piece.** If `u ∘ φ` is the loop `x` beyond a height `T₀` and `v` is
+  `x` for `s ≤ 0`, then for `R ≥ T₀ + 1` the pre-glued plane is exactly `u` up to the height `2R`
+  (`TauCeti.Floer.PSSPlane.preglueEnd_of_le_two_mul`) and, if `v` has period one in `t`, exactly
+  `v(s - 2R, t)` beyond `T₀` (`TauCeti.Floer.PSSPlane.preglueEnd_realChart_of_le`).
 * **In the end chart it is the translated pre-glued cylinder.** If `x` and `v` have period one in
   `t` and `R ≥ 1`, the pre-glued plane read in `φ` is `y ↦ preglue x U v R (y - (R, 0))`
   (`TauCeti.Floer.PSSPlane.preglueEnd_comp_realChart`); beyond the height `R + 1` it is
@@ -144,6 +148,18 @@ theorem preglueEnd_of_le (h : (positive.endCoord (Complex.equivRealProdCLM.symm 
     preglueEnd x u v R z = u z :=
   preglueEndChart_of_le isEndChart_realChart_positive h
 
+/-- **Pre-gluing through a common stationary piece, below the height `2R`.** Suppose that
+`u ∘ φ` is the loop `x` beyond the height `T₀ ≥ 0` of the end lift `φ` of the positive plane and
+that `v` is `x` for `s ≤ 0`. For `R ≥ T₀ + 1`, the pre-glued plane is `u` at every point of height
+at most `2R`: on the neck both pieces are `x`. -/
+theorem preglueEnd_of_le_two_mul {T₀ : ℝ} (hT₀ : 0 ≤ T₀)
+    (hux : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → u (realChart positive.cylindricalEndLift ζ) = x ζ.2)
+    (hvx : ∀ ζ : ℝ × ℝ, ζ.1 ≤ 0 → v ζ = x ζ.2) (hR : T₀ + 1 ≤ R)
+    (h : (positive.endCoord (Complex.equivRealProdCLM.symm z)).re ≤ 2 * R) :
+    preglueEnd x u v R z = u z := by
+  rw [preglueEnd_eq_preglueEndChart]
+  exact preglueEndChart_of_le_two_mul isEndChart_realChart_positive hT₀ hux hvx hR h
+
 /-- **Near the pole the pre-glued plane is `u`.** For `R ≥ 1` the pre-glued plane agrees with `u`
 near the pole `0`, since the height `log ‖w‖ / 2π` is at most `0` on the unit disc; so it satisfies
 whatever incidence condition `u` satisfies at the pole. -/
@@ -195,6 +211,18 @@ theorem preglueEnd_realChart_of_add_one_le (hx : Periodic x 1)
     (hv : ∀ s, Periodic (fun t ↦ v (s, t)) 1) (hR : 0 ≤ R) {s : ℝ} (hs : R + 1 ≤ s) (t : ℝ) :
     preglueEnd x u v R (realChart positive.cylindricalEndLift (s, t)) = v (s - 2 * R, t) :=
   preglueEndChart_chart_of_add_one_le isEndChart_realChart_positive hx hv hR hs t
+
+/-- **Pre-gluing through a common stationary piece, beyond the height `T₀`.** Suppose `T₀ > 0`,
+that `u ∘ φ` is the loop `x` beyond the height `T₀` of the end lift `φ` of the positive plane, and
+that `v` has period one in `t` and is `x` for `s ≤ 0`. For `R ≥ T₀ + 1`, the pre-glued plane read
+in the end lift is the translate `v(s - 2R, t)` at every point `(s, t)` with `s ≥ T₀`. -/
+theorem preglueEnd_realChart_of_le (hvp : ∀ s, Periodic (fun t ↦ v (s, t)) 1) {T₀ : ℝ}
+    (hT₀ : 0 < T₀)
+    (hux : ∀ ζ : ℝ × ℝ, T₀ ≤ ζ.1 → u (realChart positive.cylindricalEndLift ζ) = x ζ.2)
+    (hvx : ∀ ζ : ℝ × ℝ, ζ.1 ≤ 0 → v ζ = x ζ.2) (hR : T₀ + 1 ≤ R) {ζ : ℝ × ℝ} (hζ : T₀ ≤ ζ.1) :
+    preglueEnd x u v R (realChart positive.cylindricalEndLift ζ) = v (ζ.1 - 2 * R, ζ.2) := by
+  rw [preglueEnd_eq_preglueEndChart]
+  exact preglueEndChart_chart_of_le isEndChart_realChart_positive hvp hT₀ hux hvx hR hζ
 
 /-- **Far out on the end the pre-glued plane is locally the translated cylinder.** If the loop `x`
 and the map `v` have period one in `t` and `R ≥ 0`, then near a point `ζ = (s, t)` with

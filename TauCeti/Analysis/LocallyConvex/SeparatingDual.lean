@@ -6,7 +6,12 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.LocallyConvex.SeparatingDual
+public import Mathlib.LinearAlgebra.Projectivization.Basic
 import Mathlib.Algebra.Module.Submodule.Union
+import Mathlib.Topology.Algebra.Module.FiniteDimension
+import TauCeti.LinearAlgebra.LinearIndependent.Sequence
+import TauCeti.LinearAlgebra.SesquilinearForm.Separating
+import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Pi.Basic
 
 /-!
 # Spaces with separating dual
@@ -27,12 +32,19 @@ A basis `B` of the continuous dual whose covectors are dual to vectors `vᵢ` ex
 `y` as `∑ⱼ y(vⱼ) Bⱼ` (`Module.Basis.sum_apply_smul_self_eq_of_dual`) and, when the dual separates
 points, every vector `ξ` as `∑ᵢ Bᵢ(ξ) vᵢ` (`Module.Basis.sum_apply_smul_eq_of_dual`).
 
+For two distinct lines in a subspace, an ambient continuous functional vanishes on the first
+but not the second (`Projectivization.exists_strongDual_apply_eq_zero_and_apply_ne_zero`).
 Over an infinite field, a single continuous functional is nonzero at each of finitely many
 nonzero vectors (`SeparatingDual.exists_forall_apply_ne_zero`) and separates a point from each
 point of a finite set avoiding it (`SeparatingDual.exists_separating_of_notMem`), and a finite
 linearly independent family has continuous coordinate functionals
 (`LinearIndependent.exists_strongDual_apply_sum_smul_eq`). These are the continuous counterparts
 of `Module.exists_dual_forall_apply_ne_zero` and of the coordinate functionals of a basis.
+
+The continuous dual is finite-dimensional exactly when the space is
+(`SeparatingDual.finiteDimensional_strongDual_iff`). Consequently an infinite-dimensional space
+carries a triangular system of continuous functionals `f n` and vectors `v m`, with
+`f n (v n) = 1` and `f n (v m) = 0` for `n < m` (`TauCeti.exists_strongDual_apply_eq_ite_of_le`).
 -/
 
 public section
@@ -116,6 +128,18 @@ section Field
 variable {𝕜 E : Type*} [Field 𝕜] [TopologicalSpace 𝕜] [IsTopologicalRing 𝕜] [AddCommGroup E]
   [TopologicalSpace E] [Module 𝕜 E] [SeparatingDual 𝕜 E]
 
+/-- For distinct lines in a subspace of `E`, some continuous functional on `E` vanishes on
+the first line and is nonzero on the second line's representative. -/
+theorem Projectivization.exists_strongDual_apply_eq_zero_and_apply_ne_zero
+    {V : Submodule 𝕜 E} {p q : Projectivization 𝕜 V} (hne : p ≠ q) :
+    ∃ f : StrongDual 𝕜 E, f p.rep = 0 ∧ f q.rep ≠ 0 := by
+  have h : ((ContinuousLinearMap.coeLM 𝕜 (M := E) (N₃ := 𝕜)).flip.comp V.subtype).SeparatingLeft :=
+    LinearMap.separatingLeft_iff_injective.mpr
+      ((separatingDual_iff_injective.mp ‹SeparatingDual 𝕜 E›).comp V.subtype_injective)
+  obtain ⟨f, hp, hq⟩ := h.exists_apply_eq_and_apply_eq
+    (Projectivization.linearIndependent_pair_iff_ne.mpr hne) 0 1
+  exact ⟨f, hp, hq.trans_ne one_ne_zero⟩
+
 /-- Over an infinite field, some continuous linear functional is nonzero at each of finitely many
 nonzero vectors. This is the continuous counterpart of `Module.exists_dual_forall_apply_ne_zero`.
 -/
@@ -145,6 +169,31 @@ theorem LinearIndependent.exists_strongDual_apply_sum_smul_eq {ι : Type*} [Fint
   choose ℓ hℓ using fun i ↦ hsurj (LinearMap.proj i)
   refine ⟨ℓ, fun i c ↦ ?_⟩
   simpa [Fintype.linearCombination_apply] using LinearMap.congr_fun (hℓ i) c
+
+/-- In a space with separating dual, the continuous dual is finite-dimensional exactly when the
+space is: the space embeds in the algebraic dual of its continuous dual. -/
+theorem SeparatingDual.finiteDimensional_strongDual_iff :
+    FiniteDimensional 𝕜 (StrongDual 𝕜 E) ↔ FiniteDimensional 𝕜 E :=
+  ⟨fun _ ↦ .of_injective _ (separatingDual_iff_injective.mp ‹SeparatingDual 𝕜 E›),
+    fun _ ↦ ContinuousLinearMap.finiteDimensional⟩
+
+variable (𝕜 E) in
+/-- An infinite-dimensional space with separating dual carries a **triangular system**:
+continuous functionals `f n` and vectors `v m` with `f n (v n) = 1` and `f n (v m) = 0` for
+`n < m`. -/
+theorem TauCeti.exists_strongDual_apply_eq_ite_of_le (hE : ¬FiniteDimensional 𝕜 E) :
+    ∃ (f : ℕ → StrongDual 𝕜 E) (v : ℕ → E),
+      ∀ ⦃n m : ℕ⦄, n ≤ m → f n (v m) = if n = m then 1 else 0 := by
+  -- The dual is infinite-dimensional, so it contains a linearly independent sequence.
+  obtain ⟨f, hf⟩ := Module.exists_linearIndependent_nat_of_not_finite
+    (mt SeparatingDual.finiteDimensional_strongDual_iff.1 hE)
+  -- The first `m + 1` functionals take independent values, so `v m` can be chosen for each `m`.
+  have key (m : ℕ) : ∃ v : E, ∀ i : Fin (m + 1), f i v = if (i : ℕ) = m then 1 else 0 := by
+    obtain ⟨v, hv⟩ := (hf.comp (Fin.val : Fin (m + 1) → ℕ)
+      Fin.val_injective).continuousLinearMap_pi_surjective fun i ↦ if (i : ℕ) = m then 1 else 0
+    exact ⟨v, fun i ↦ by simpa using congrFun hv i⟩
+  choose v hv using key
+  exact ⟨f, v, fun n m hnm ↦ hv m ⟨n, Nat.lt_succ_of_le hnm⟩⟩
 
 end Field
 

@@ -46,25 +46,22 @@ abbrev LastDotLayer (t : ℕ) :=
 
 private def lastDotLayerMap (t : ℕ) :
     lastDotPowSubmodule K n 0 →ₗ[NilHeckeAlgebra K n ⊗[K] NilHeckeAlgebra K 1]
-      lastDotPowSubmodule K n t where
-  toFun q := ⟨mk K (Fin (n + 1)) (X (Fin.last n)) ^ t * q.val,
-    mem_lastDotPowSubmodule.mpr
-      (Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _))⟩
-  map_add' q r := by ext; simp [mul_add]
-  map_smul' z q := Subtype.ext (smul_mk_X_last_pow_mul z t q.val).symm
+      lastDotPowSubmodule K n t :=
+  (lastDotPowMap K n t).restrict fun q _ ↦ by
+    rw [← range_lastDotPowMap]
+    exact LinearMap.mem_range_self _ q
 
 @[simp]
 private theorem coe_lastDotLayerMap (t : ℕ) (q : lastDotPowSubmodule K n 0) :
     (lastDotLayerMap t q : PolynomialCoinvariant K (Fin (n + 1))) =
-      mk K (Fin (n + 1)) (X (Fin.last n)) ^ t * q.val := (rfl)
+      mk K (Fin (n + 1)) (X (Fin.last n)) ^ t * q.val := by
+  simp only [lastDotLayerMap, LinearMap.coe_restrict_apply, lastDotPowMap_apply]
 
 private theorem lastDotLayerMap_surjective (t : ℕ) :
     Function.Surjective (lastDotLayerMap (K := K) (n := n) t) := by
-  rintro ⟨q, hq⟩
-  obtain ⟨c, rfl⟩ := Ideal.mem_span_singleton'.mp (mem_lastDotPowSubmodule.mp hq)
-  refine ⟨⟨c, by simp⟩, ?_⟩
-  apply Subtype.ext
-  exact mul_comm _ _
+  rw [← LinearMap.range_eq_top, lastDotLayerMap, LinearMap.range_restrict,
+    lastDotPowSubmodule_zero, Submodule.map_top, range_lastDotPowMap]
+  exact Submodule.comap_subtype_eq_top.mpr le_rfl
 
 variable (K n) in
 /-- Multiplication by `xₙᵗ` induces a map from the zeroth layer to the `t`-th layer
@@ -88,7 +85,11 @@ theorem lastDotLayerQuotientMap_mk (t : ℕ) (q : lastDotPowSubmodule K n 0) :
         (⟨mk K (Fin (n + 1)) (X (Fin.last n)) ^ t * q.val,
           mem_lastDotPowSubmodule.mpr
             (Ideal.mul_mem_right _ _ (Ideal.mem_span_singleton_self _))⟩ :
-          lastDotPowSubmodule K n t) := (rfl)
+          lastDotPowSubmodule K n t) := by
+  rw [lastDotLayerQuotientMap, Submodule.mapQ_apply]
+  apply congrArg Submodule.Quotient.mk
+  apply Subtype.ext
+  exact coe_lastDotLayerMap t q
 
 /-- The layer map is surjective, including for layers beyond the nilpotence index. -/
 theorem lastDotLayerQuotientMap_surjective (t : ℕ) :

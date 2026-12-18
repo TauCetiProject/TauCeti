@@ -89,7 +89,7 @@ theorem weightPow_zero (T : Fin k → Set A) : weightPow T 0 = 1 := by
 product of sets). -/
 theorem weightPow_add (T : Fin k → Set A) (α β : Fin k →₀ ℕ) :
     weightPow T (α + β) = weightPow T α * weightPow T β := by
-  simp only [weightPow, Finsupp.add_apply, pow_add]
+  simp only [weightPow, add_apply, pow_add]
   exact Finset.prod_mul_distrib
 
 /-- Scaling the multi-index raises the weight to the same power: `T^(n • ν) = (Tν)ⁿ`. -/

@@ -9,6 +9,7 @@ public import Mathlib.LinearAlgebra.PiTensorProduct.Basis
 public import Mathlib.RepresentationTheory.Intertwining
 public import TauCeti.Algebra.Group.Action.End
 public import TauCeti.LinearAlgebra.Matrix.Kronecker.Power
+import TauCeti.LinearAlgebra.PiTensorProduct.Basic
 
 /-!
 # Permuting tensor factors
@@ -64,12 +65,7 @@ noncomputable def reindexRepresentation :
       LinearEquiv.refl_toLinearMap] using
       congrArg LinearEquiv.toLinearMap
         (reindex_refl (R := R) (s := fun _ : ι => M))
-  map_mul' σ τ := by
-    apply LinearMap.ext
-    intro x
-    simp only [mul_apply_eq_comp, LinearEquiv.coe_toLinearMap]
-    simpa only [Equiv.Perm.mul_def] using
-      (reindex_reindex (R := R) (s := fun _ : ι => M) τ σ x).symm
+  map_mul' σ τ := (reindex_perm_comp R M σ τ).symm
 
 /-- The permutation representation acts by `PiTensorProduct.reindex`. -/
 @[simp]

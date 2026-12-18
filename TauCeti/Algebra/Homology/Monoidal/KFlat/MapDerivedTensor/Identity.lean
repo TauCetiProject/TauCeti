@@ -96,13 +96,27 @@ lemma mapDerivedTensorComparison_id :
   -- Then apply tensor counit naturality in both cochain variables.
   have h₂ := TauCeti.derivedTensorCounit_naturality (K' := K) (L' := L)
     (e.hom.app K) (e.hom.app L)
-  dsimp only [T, ε, e] at h₁ h₂
+  -- The one interchange needed: the tensor transformation induced by `Q.map (e.hom.app K)` is
+  -- natural with respect to the second-input factorization map.
+  have h₃ :
+      (T.map (DerivedCategory.Q.map (e.hom.app K))).app
+          ((𝟭 C).mapDerivedCategory.obj (DerivedCategory.Q.obj L)) ≫
+        (T.obj (DerivedCategory.Q.obj K)).map ((𝟭 C).mapDerivedCategoryFactors.hom.app L) =
+      (T.obj (DerivedCategory.Q.obj (((𝟭 C).mapHomologicalComplex (.up ℤ)).obj K))).map
+          ((𝟭 C).mapDerivedCategoryFactors.hom.app L) ≫
+        (T.map (DerivedCategory.Q.map (e.hom.app K))).app
+          (DerivedCategory.Q.obj (((𝟭 C).mapHomologicalComplex (.up ℤ)).obj L)) :=
+    ((T.map (DerivedCategory.Q.map (e.hom.app K))).naturality _).symm
+  dsimp only [T, ε, e] at h₁ h₂ h₃
   rw [← cancel_mono ((mapDerivedCategoryIdIso C).hom.app
     (DerivedCategory.Q.obj (K ⊗ L)))]
   simp only [TauCeti.derivedTensorIdIso_hom_app_app, Category.assoc]
   rw [h₁]
-  simp [Category.assoc, derivedTensorOfMapToCochain_app_app, mapDerivedCategoryIdIso_hom_app,
-    TauCeti.cochainTensorIdIso_hom_app_app, ← NatTrans.naturality_assoc, h₂]
+  simp only [Category.assoc, derivedTensorOfMapToCochain_app_app,
+    mapDerivedCategoryIdIso_hom_app, TauCeti.cochainTensorIdIso_hom_app_app, Functor.map_comp,
+    NatTrans.comp_app, Iso.inv_hom_id_app_assoc]
+  rw [reassoc_of% h₃]
+  simp [h₂]
 
 /-- The canonical comparison for the identity functor and the structural cochain comparison
 `TauCeti.cochainTensorIdIso.hom` is invertible on the entire derived category. -/

@@ -95,11 +95,11 @@ the double-counted constant term. -/
     (trunc p).toLaurent + invert ((trunc (invert p)).toLaurent) - C (p.coeff 0) = p := by
   induction p using LaurentPolynomial.induction_on' with
   | add p q hp hq =>
-    simp only [map_add, AddMonoidAlgebra.coeff_add, Finsupp.add_apply]
+    simp only [map_add, AddMonoidAlgebra.coeff_add, add_apply]
     linear_combination hp + hq
   | C_mul_T n r =>
     have hc : (C r * T n).coeff 0 = if n = 0 then r else 0 := by
-      simp [← single_eq_C_mul_T, Finsupp.single_apply]
+      simp [← single_eq_C_mul_T, Finsupp.single_apply, eq_comm]
     rw [hc]
     simp only [map_mul, invert_C, invert_T, trunc_C_mul_T]
     rcases lt_trichotomy n 0 with hn | rfl | hn

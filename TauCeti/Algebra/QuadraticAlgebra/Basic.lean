@@ -17,6 +17,8 @@ alternate between scalars at even exponents and scalar multiples of the generato
 exponents. These formulas include exponent zero and do not require finite-field hypotheses.
 The real coordinate projection also transfers `NeZero (2)` from the base semiring to the
 quadratic algebra.
+An element with zero imaginary part is the image of its real part
+(`QuadraticAlgebra.algebraMap_re_of_im_eq_zero`).
 For `QuadraticAlgebra R (-1) b`, the generator is the unit `omegaUnit b`.
 The square formulas for `b = 0` and `b = 1` specialize `omega_pow_two_eq_add`, and
 `omega_one_pow_three` computes the cube of the generator at `b = 1`.
@@ -52,6 +54,13 @@ theorem omega_pow_of_even {R : Type*} [CommSemiring R] {r : R} {n : ℕ} (hn : E
     (ω : QuadraticAlgebra R r 0) ^ n = algebraMap R _ (r ^ (n / 2)) := by
   conv_lhs => rw [← Nat.two_mul_div_two_of_even hn]
   rw [pow_mul, sq, omega_mul_omega_eq_algebraMap, map_zero, zero_mul, add_zero, ← map_pow]
+
+/-- An element of `QuadraticAlgebra R a b` with zero imaginary part is the image of its real
+part. -/
+theorem algebraMap_re_of_im_eq_zero {R : Type*} [CommSemiring R] {a b : R}
+    {z : QuadraticAlgebra R a b} (h : z.im = 0) :
+    algebraMap R (QuadraticAlgebra R a b) z.re = z :=
+  QuadraticAlgebra.ext (by simp) (by simp [h])
 
 /-- The generator `ω` as a unit of `QuadraticAlgebra R (-1) b`, with inverse `⟨b, -1⟩`. -/
 def omegaUnit {R : Type*} [CommRing R] (b : R) : (QuadraticAlgebra R (-1) b)ˣ :=

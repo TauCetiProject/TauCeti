@@ -62,6 +62,9 @@ for `Fin n`.
 * `Matrix.IsHermitian.isTridiagonal_of_isUpperHessenberg`,
   `Matrix.IsSymm.isTridiagonal_of_isUpperHessenberg`: a Hermitian or symmetric upper Hessenberg
   matrix is tridiagonal.
+* `Matrix.IsUpperHessenberg.isUpperTriangular_of_mul_eq_mul`: an intertwiner `K * W = W * H` of
+  upper Hessenberg matrices whose first column vanishes below the diagonal is upper triangular,
+  if the subdiagonal entries of `H` other than the last one are nonzero.
 
 ## References
 
@@ -398,5 +401,46 @@ theorem isTridiagonal_fin_iff [Zero R] {n : ℕ} {M : Matrix (Fin n) (Fin n) R} 
   rw [isTridiagonal_iff, isUpperHessenberg_fin_iff, isUpperHessenberg_fin_iff]
   simp only [transpose_apply]
   exact and_congr_right fun _ ↦ forall_comm
+
+/-- **Hessenberg intertwiners are upper triangular.** Let `K` and `H` be upper Hessenberg of order
+`n + 1` over a semiring without zero divisors, which need not be associative or have a unit, and
+let `K * W = W * H`. If the first column of `W` vanishes below the diagonal and the subdiagonal
+entries `H i j`, `i = j + 1`, with `i < n` are nonzero, then `W` is upper triangular. The last
+subdiagonal entry `H n (n - 1)` may vanish. -/
+theorem IsUpperHessenberg.isUpperTriangular_of_mul_eq_mul [NonUnitalNonAssocSemiring R]
+    [NoZeroDivisors R] {n : ℕ} {K W H : Matrix (Fin (n + 1)) (Fin (n + 1)) R}
+    (hK : K.IsUpperHessenberg) (hH : H.IsUpperHessenberg) (hKW : K * W = W * H)
+    (hW : ∀ i, i ≠ 0 → W i 0 = 0)
+    (hsub : ∀ i j : Fin (n + 1), i.val = j.val + 1 → i.val < n → H i j ≠ 0) :
+    W.IsUpperTriangular := by
+  rw [isUpperHessenberg_fin_iff] at hK hH
+  -- Induction on the column index: the columns `c` with `c ≤ j` vanish below the diagonal.
+  suffices h : ∀ j : ℕ, ∀ c : Fin (n + 1), c.val ≤ j → ∀ i, c < i → W i c = 0 from
+    fun i c hci ↦ h c.val c le_rfl i hci
+  intro j
+  induction j with
+  | zero =>
+    intro c hc i hci
+    obtain rfl : c = 0 := Fin.ext (Nat.le_zero.1 hc)
+    exact hW i hci.ne'
+  | succ j ih =>
+    intro c hc i hci
+    rcases Nat.lt_or_ge j c.val with hjc | hjc
+    · -- the new column `c = d + 1`, read off from column `d` of `K * W = W * H`
+      have hcn : c.val < n := by have := i.isLt; simp only [Fin.lt_def] at hci; omega
+      obtain ⟨d, hd⟩ : ∃ d : Fin (n + 1), d.val = j := ⟨⟨j, by omega⟩, rfl⟩
+      have hl : (K * W) i d = 0 := by
+        refine (Matrix.mul_apply ..).trans (Finset.sum_eq_zero fun a _ ↦ ?_)
+        rcases lt_or_ge d a with had | had
+        · rw [ih d hd.le a had, mul_zero]
+        · rw [hK i a (by simp only [Fin.lt_def, Fin.le_def] at hci had ⊢; omega), zero_mul]
+      have hr : (W * H) i d = W i c * H c d := by
+        refine (Matrix.mul_apply ..).trans (Finset.sum_eq_single c (fun a _ hac ↦ ?_) (by simp))
+        rcases lt_or_gt_of_ne hac with hac | hac
+        · rw [ih a (by simp only [Fin.lt_def] at hac; omega) i (hac.trans hci), zero_mul]
+        · rw [hH a d (by simp only [Fin.lt_def] at hac; omega), mul_zero]
+      rw [hKW, hr] at hl
+      exact (mul_eq_zero.1 hl).resolve_right (hsub c d (by omega) hcn)
+    · exact ih c hjc i hci
 
 end Matrix

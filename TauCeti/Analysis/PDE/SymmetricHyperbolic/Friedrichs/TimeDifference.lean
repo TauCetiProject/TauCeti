@@ -25,6 +25,8 @@ this gives, in the discrete norm of order `s` (`higherGridNorm_friedrichsStep_su
 with `C = friedrichsOrderConst n s Λ`, and with the uniform bound of order `s + 2` it bounds
 `E_s(u^{m+1} − u^m)` on a time interval `m k ≤ T` (`higherGridNorm_friedrichsIter_succ_sub_le`).
 For the mesh ratio `k = μ h` with `0 < h ≤ 1`, `h² ≤ k/μ`, so the bound is `O(k)`.
+With the discrete Sobolev inequality the same bound holds for the values of
+`D₊^β (u^{m+1} − u^m)` with `|β| + n ≤ s` (`dotProduct_self_fwdQuotPow_friedrichsIter_succ_sub_le`).
 
 Reference: F. John, *Partial Differential Equations*, 4th ed., Springer, 1982, Ch. 5 §3 (b).
 -/
@@ -184,5 +186,39 @@ theorem higherGridNorm_friedrichsIter_succ_sub_le {h k L Λ U G T : ℝ} (hh : 0
     add_nonneg (by positivity) (mul_nonneg hk (friedrichsOrderConst_nonneg n s hΛ))
   refine hstep.trans (add_le_add (mul_le_mul_of_nonneg_left hu hc)
     (mul_le_mul_of_nonneg_left hgm hk))
+
+/-- **The pointwise time differences.** Under the hypotheses of
+`higherGridNorm_friedrichsIter_succ_sub_le`, the discrete Sobolev inequality
+`dotProduct_self_fwdQuotPow_le_higherGridNorm_sq` bounds every value of a difference quotient
+`D₊^β (u^{m+1} − u^m)` with `|β| + n ≤ s` by the bound of that theorem. For `s = n + 1` this
+bounds `u^{m+1} − u^m` and `D₊ᵢu^{m+1} − D₊ᵢu^m` pointwise, by `O(k)` when `k = μ h` and
+`0 < h ≤ 1`. -/
+theorem dotProduct_self_fwdQuotPow_friedrichsIter_succ_sub_le {h k L Λ U G T : ℝ} (hh : 0 < h)
+    (hk : 0 ≤ k) (hn : n ≠ 0) {a : ℕ → Fin n → (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ}
+    (hsymm : ∀ m i j, (a m i j).IsSymm)
+    (hcfl : ∀ m i j (ξ : Fin N → ℝ), n * (k / h) * |ξ ⬝ᵥ (a m i j *ᵥ ξ)| ≤ ξ ⬝ᵥ ξ)
+    (hL0 : 0 ≤ L) (hL : ∀ m (i : Fin n) (j : Fin n → ℤ) (ξ : Fin N → ℝ),
+      ξ ⬝ᵥ ((a m i (j + Pi.single i 1) - a m i (j - Pi.single i 1)) *ᵥ ξ) ≤
+        2 * h * L * (ξ ⬝ᵥ ξ))
+    {b : ℕ → (Fin n → ℤ) → Matrix (Fin N) (Fin N) ℝ} (hΛ : 0 ≤ Λ) {s : ℕ}
+    (hA : ∀ m (γ : Fin n → ℕ), ∑ i, γ i ≤ s + 2 → ∀ i j (ξ : Fin N → ℝ),
+      (fwdQuotFunPow h γ (a m i) j *ᵥ ξ) ⬝ᵥ (fwdQuotFunPow h γ (a m i) j *ᵥ ξ) ≤
+        Λ ^ 2 * (ξ ⬝ᵥ ξ))
+    (hB : ∀ m (γ : Fin n → ℕ), ∑ i, γ i ≤ s + 2 → ∀ j (ξ : Fin N → ℝ),
+      (fwdQuotFunPow h γ (b m) j *ᵥ ξ) ⬝ᵥ (fwdQuotFunPow h γ (b m) j *ᵥ ξ) ≤
+        Λ ^ 2 * (ξ ⬝ᵥ ξ))
+    {g : ℕ → State n N} {u₀ : State n N} {m : ℕ} (hu₀ : higherGridNorm h (s + 2) u₀ ≤ U)
+    (hg : ∀ l ≤ m, higherGridNorm h (s + 2) (g l) ≤ G) (hT : m * k ≤ T)
+    {β : Fin n → ℕ} (hβ : ∑ i, β i + n ≤ s) (j : Fin n → ℤ) :
+    fwdQuotPow h β (friedrichsIter h k a b g u₀ (m + 1) - friedrichsIter h k a b g u₀ m) j ⬝ᵥ
+        fwdQuotPow h β (friedrichsIter h k a b g u₀ (m + 1) - friedrichsIter h k a b g u₀ m) j ≤
+      (((multiIndicesLE (Fin n) s).card * (h ^ 2 / 2 + k * (n * Λ)) +
+          k * friedrichsOrderConst n s Λ) *
+        (Real.exp ((n * L / 2 + friedrichsOrderConst n (s + 2) Λ) * T) * (U + T * G)) +
+        k * G) ^ 2 :=
+  (dotProduct_self_fwdQuotPow_le_higherGridNorm_sq hh hβ _ j).trans
+    (pow_le_pow_left₀ (higherGridNorm_nonneg h s _)
+      (higherGridNorm_friedrichsIter_succ_sub_le hh hk hn hsymm hcfl hL0 hL hΛ hA hB hu₀
+        ((higherGridNorm_nonneg _ _ _).trans (hg 0 m.zero_le)) hg hT) 2)
 
 end TauCeti.SymmetricHyperbolic.LatticeGrid

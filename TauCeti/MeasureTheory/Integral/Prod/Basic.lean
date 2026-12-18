@@ -24,6 +24,8 @@ Small pieces of product-measure theory with no `L²` or inner-product content.
   product measure, along `Measure.quasiMeasurePreserving_fst` / `_snd`.
 * `TauCeti.integral_integral_eq_integral_prod` is Fubini's theorem `∫ x, ∫ y, F (x, y) ∂ν ∂μ =
   ∫ z, F z ∂μ.prod ν` for `F` integrable for `μ.prod ν` when only `ν` is s-finite.
+* `TauCeti.integral_prod_smul_of_sFinite_right` factors the integral of `f x • g y` for the same
+  measures without assuming integrability.
 * `TauCeti.ae_eq_zero_of_ae_lintegral_eq_zero`: when only `ν` is s-finite, an almost everywhere
   measurable `g : α × β → ℝ≥0∞` vanishes `μ.prod ν`-almost everywhere if almost every section of
   `g` has zero lower integral.
@@ -371,6 +373,24 @@ theorem integral_integral_eq_integral_prod [SFinite ν] {F : α × β → E}
     _ = ∫ z, F z ∂(μ.restrict hg.sigmaFiniteSet).prod ν :=
         (integral_prod _ (hprod ▸ hF.restrict)).symm
     _ = ∫ z, F z ∂μ.prod ν := by rw [hprod, setIntegral_eq_integral_of_ae_compl_eq_zero hF0]
+
+/-- The integral of a separated scalar product factors when only the second measure is
+s-finite. Neither factor needs to be integrable. -/
+theorem integral_prod_smul_of_sFinite_right [SFinite ν] {𝕜 : Type*} [RCLike 𝕜] [NormedSpace 𝕜 E]
+    (f : α → 𝕜) (g : β → E) :
+    ∫ z, f z.1 • g z.2 ∂μ.prod ν = (∫ x, f x ∂μ) • ∫ y, g y ∂ν := by
+  -- Adapted from Mathlib's `MeasureTheory.integral_prod_smul`. Using one-sided Fubini
+  -- (`integral_integral_eq_integral_prod`) in the integrable case leaves `μ` arbitrary.
+  by_cases hE : CompleteSpace E
+  · by_cases hi : Integrable (fun z ↦ f z.1 • g z.2) (μ.prod ν)
+    · rw [← integral_integral_eq_integral_prod hi]
+      simp_rw [integral_smul, integral_smul_const]
+    have h : ¬Integrable f μ ∨ ¬Integrable g ν :=
+      not_and_or.mp fun h ↦ hi (h.1.smul_prod h.2)
+    rcases h with hf | hg
+    · rw [integral_undef hi, integral_undef hf, zero_smul]
+    · rw [integral_undef hi, integral_undef hg, smul_zero]
+  simp [integral_of_not_completeSpace hE]
 
 /-- If a separated product `f x * g y` is integrable and `g` is nonzero almost everywhere
 under a nonzero s-finite measure, then `f` is integrable. -/
@@ -879,6 +899,20 @@ theorem integral_eq_of_probability_mean [IsProbabilityMeasure ν] {f g : Z → X
 end MeasureTheory
 
 end SkewProduct
+
+namespace MeasureTheory
+
+variable {α β E : Type*} [MeasurableSpace α] [MeasurableSpace β]
+  [NormedAddCommGroup E] {μ : Measure α} {ν : Measure β} {f : α × β → E}
+
+/-- Almost-everywhere equality on a product gives almost-everywhere equality of slice
+integrals. -/
+theorem _root_.Filter.EventuallyEq.integral_prod_left [SFinite ν] [NormedSpace ℝ E]
+    {g : α × β → E} (h : f =ᵐ[μ.prod ν] g) :
+    (fun x ↦ ∫ y, f (x, y) ∂ν) =ᵐ[μ] fun x ↦ ∫ y, g (x, y) ∂ν :=
+  (Measure.ae_ae_eq_curry_of_prod h).mono fun _ h' ↦ integral_congr_ae h'
+
+end MeasureTheory
 
 section WeightedProduct
 
