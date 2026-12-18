@@ -54,7 +54,7 @@ universe u v w
 
 namespace EquivariantFiniteRankAtlas
 
-variable {𝕜 : Type v} [NontriviallyNormedField 𝕜] [CompleteSpace 𝕜]
+variable {𝕜 : Type v} [NontriviallyNormedField 𝕜]
   {G : Type w} [Monoid G] [TopologicalSpace G]
 
 /-! ### The fibre representation -/
@@ -65,18 +65,23 @@ noncomputable def pointRep (A : EquivariantFiniteRankAtlas 𝕜 G PUnit.{u + 1})
   -- Every point of `PUnit` is `PUnit.unit`, so `g • PUnit.unit` and `PUnit.unit` have the same
   -- fibre, and the unit and multiplication laws on the total space are equalities in that fibre.
   .ofMonoidHom
-    { toFun g := LinearMap.toContinuousLinearMap (A.action.act g PUnit.unit)
+    { toFun g := A.action.actCLM g PUnit.unit
       map_one' := ContinuousLinearMap.ext fun v ↦
-        TotalSpace.mk_inj.1 (A.action.mk_act_one PUnit.unit v)
-      map_mul' g h := ContinuousLinearMap.ext fun v ↦
-        TotalSpace.mk_inj.1 (A.action.mk_act_mul g h PUnit.unit v) }
+        (A.action.actCLM_apply 1 PUnit.unit v).trans
+          (TotalSpace.mk_inj.1 (A.action.mk_act_one PUnit.unit v))
+      map_mul' g h := ContinuousLinearMap.ext fun v ↦ by
+        rw [ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply,
+          FiniteRankAtlas.LinearAction.actCLM_apply,
+          FiniteRankAtlas.LinearAction.actCLM_apply, FiniteRankAtlas.LinearAction.actCLM_apply]
+        exact TotalSpace.mk_inj.1 (A.action.mk_act_mul g h PUnit.unit v) }
 
 @[simp]
 theorem pointRep_apply (A : EquivariantFiniteRankAtlas 𝕜 G PUnit.{u + 1}) (g : G)
-    (v : A.Fiber PUnit.unit) : A.pointRep g v = A.action.act g PUnit.unit v := (rfl)
+    (v : A.Fiber PUnit.unit) : A.pointRep g v = A.action.act g PUnit.unit v :=
+  A.action.actCLM_apply g PUnit.unit v
 
 /-- The fibre representation of a `G`-vector bundle over a point is continuous. -/
-theorem continuous_pointRep (A : EquivariantFiniteRankAtlas 𝕜 G PUnit.{u + 1}) :
+theorem continuous_pointRep [CompleteSpace 𝕜] (A : EquivariantFiniteRankAtlas 𝕜 G PUnit.{u + 1}) :
     Continuous A.pointRep :=
   continuous_clm_apply.2 fun v ↦
     (A.fiberHomeomorphTotalSpace.symm.continuous.comp
@@ -92,9 +97,8 @@ variable {A D : EquivariantFiniteRankAtlas 𝕜 G PUnit.{u + 1}}
 map of the fibre representations. -/
 noncomputable def pointHom (f : A ⟶ D) : A.pointRep →ⁱL D.pointRep where
   toContinuousLinearMap := f.hom.fiberCLM PUnit.unit
-  isIntertwining' g := ContinuousLinearMap.ext fun v ↦ by
-    -- The fibre over `g • PUnit.unit` is the fibre over `PUnit.unit`, as `PUnit` has one point.
-    simpa using f.comm g PUnit.unit v
+  -- The fibre over `g • PUnit.unit` is the fibre over `PUnit.unit`, as `PUnit` has one point.
+  isIntertwining' g := FiniteRankAtlas.LinearAction.forall_fiberMap_act_iff.1 f.comm g PUnit.unit
 
 @[simp]
 theorem pointHom_apply (f : A ⟶ D) (v : A.Fiber PUnit.unit) :
@@ -136,6 +140,8 @@ theorem pointHomEquiv_symm_apply (φ : A.pointRep →ⁱL D.pointRep) :
     pointHomEquiv.symm φ = ofPointHom φ := (rfl)
 
 /-! ### The fibre functor -/
+
+variable [CompleteSpace 𝕜]
 
 variable (𝕜 G) in
 /-- The fibre functor from `G`-vector bundles over a point to continuous finite-dimensional
@@ -191,7 +197,8 @@ instance : (pointFunctor.{u} 𝕜 G).EssSurj where
     refine ⟨trivial PUnit.{u + 1} σ.toRepresentation (hσ.fst'.clm_apply continuous_snd),
       ⟨?_ ≪≫ e.symm⟩⟩
     -- The fibre representation of the trivial bundle of `σ` is `σ` itself, on the same space.
-    exact ContFDRep.ofContRepresentationIso (LinearEquiv.refl 𝕜 _) (fun _ _ ↦ rfl) _ hσ
+    exact ContFDRep.ofContRepresentationIso (LinearEquiv.refl 𝕜 _)
+      (fun g v ↦ (pointRep_apply _ g v).trans (trivial_action_act ..)) _ hσ
 
 instance : (pointFunctor.{u} 𝕜 G).IsEquivalence where
 
