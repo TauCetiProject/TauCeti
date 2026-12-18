@@ -25,7 +25,7 @@ variable {p q : ℕ} {G H : Type*} [Group G] [TopologicalSpace G]
   [Group H] [TopologicalSpace H] [IsTopologicalGroup H]
 
 /-- A continuous homomorphism from a pro-`p` group to a profinite pro-`q` group is
-trivial when `p` and `q` are coprime. The closure of its range is both pro-`p` and pro-`q`. -/
+trivial when `p` and `q` are coprime. -/
 theorem map_eq_one_of_coprime [CompactSpace H] [TotallyDisconnectedSpace H]
     (hG : IsProP p G) (hH : IsProP q H) (hpq : p.Coprime q) (χ : G →ₜ* H) (g : G) :
     χ g = 1 := by
