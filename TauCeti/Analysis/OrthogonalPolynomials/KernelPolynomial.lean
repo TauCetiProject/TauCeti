@@ -6,8 +6,6 @@ Authors: Bastiaan J Braams
 module
 
 public import TauCeti.Analysis.OrthogonalPolynomials.ChristoffelDarboux
-import Mathlib.MeasureTheory.Integral.Bochner.ContinuousLinearMap
-import Mathlib.Topology.Algebra.Polynomial
 import TauCeti.Analysis.OrthogonalPolynomials.Zeros
 
 /-!
@@ -40,8 +38,6 @@ for the measure `|y - x| dμ(x)`, the *Christoffel transform* of `μ` (DLMF 18.2
   `q(y)²` and its equality case.
 * `inv_cdKernel_self_le`, `isGreatest_sq_eval`: the extremal property of the Christoffel function,
   as a minimum and as a maximum.
-* `IsOrthogonalityMeasure.withDensity_abs_eval`: `|r(x)| dμ(x)` is an orthogonality measure for
-  every nonzero polynomial `r`.
 * `isOrthogonal_kernelPolynomial`: the Christoffel transformation, DLMF 18.2.15.
 
 ## References
@@ -112,15 +108,17 @@ theorem natDegree_kernelPolynomial_le (μ : Measure ℝ) (hp : ∀ ℓ ≤ n, (p
   exact (natDegree_C_mul_le _ _).trans ((hp ℓ hℓn).trans hℓn)
 
 /-- The coefficient of `xⁿ` in the kernel polynomial `q_n` is `p_n(y) k_n / h_n`, where `k_n` is the
-leading coefficient of `p_n`. -/
-theorem IsOrthogonal.coeff_kernelPolynomial (hp : IsOrthogonal μ p) (y : ℝ) (n : ℕ) :
+leading coefficient of `p_n`, if `p_ℓ` has degree `ℓ` for every `ℓ ≤ n`. -/
+theorem coeff_kernelPolynomial (μ : Measure ℝ) (hp : ∀ ℓ ≤ n, (p ℓ).natDegree = ℓ) (y : ℝ) :
     (kernelPolynomial μ p y n).coeff n =
       (p n).eval y / normSq μ p n * (p n).leadingCoeff := by
+  have hlead : (p n).coeff n = (p n).leadingCoeff := by rw [leadingCoeff, hp n le_rfl]
   cases n with
-  | zero => rw [kernelPolynomial_zero, coeff_C_mul, hp.coeff_self]
+  | zero => rw [kernelPolynomial_zero, coeff_C_mul, hlead]
   | succ n =>
-    have h := natDegree_kernelPolynomial_le (n := n) μ (fun ℓ _ ↦ (hp.natDegree_eq ℓ).le) y
-    rw [kernelPolynomial_succ, coeff_add, coeff_C_mul, hp.coeff_self,
+    have h := natDegree_kernelPolynomial_le (n := n) μ
+      (fun ℓ hℓ ↦ (hp ℓ (hℓ.trans n.le_succ)).le) y
+    rw [kernelPolynomial_succ, coeff_add, coeff_C_mul, hlead,
       coeff_eq_zero_of_natDegree_lt (Nat.lt_succ_of_le h), zero_add]
 
 /-- **The Christoffel–Darboux identity for polynomials** (DLMF 18.2.17): for every real `y`,
@@ -149,19 +147,19 @@ theorem pairing_kernelPolynomial_of_natDegree_le (hμ : IsOrthogonalityMeasure �
   simp only [eval_kernelPolynomial, cdKernel_comm μ p n _ y]
   exact integral_mul_cdKernel_of_natDegree_le hμ hp hq y
 
-/-- The squared norm of the kernel polynomial at `y` is `K_n(y, y)`. -/
-theorem pairing_kernelPolynomial_self (hμ : IsOrthogonalityMeasure μ) (hp : IsOrthogonal μ p)
-    (y : ℝ) (n : ℕ) :
+/-- The squared norm of the kernel polynomial at `y` is `K_n(y, y)`, for an orthogonal system of
+a measure with finite moments. -/
+theorem pairing_kernelPolynomial_self (hint : ∀ k : ℕ, Integrable (fun x : ℝ ↦ x ^ k) μ)
+    (hp : IsOrthogonal μ p) (y : ℝ) (n : ℕ) :
     pairing μ (kernelPolynomial μ p y n) (kernelPolynomial μ p y n) = cdKernel μ p n y y := by
-  rw [pairing_kernelPolynomial_of_natDegree_le hμ hp
-    (natDegree_kernelPolynomial_le μ (fun ℓ _ ↦ (hp.natDegree_eq ℓ).le) y), eval_kernelPolynomial]
-
-/-- `K_n(y, y) > 0` for an orthogonal system of an orthogonality measure. -/
-theorem IsOrthogonalityMeasure.cdKernel_self_pos (hμ : IsOrthogonalityMeasure μ)
-    (hp : IsOrthogonal μ p) (n : ℕ) (y : ℝ) : 0 < cdKernel μ p n y y := by
-  have := hμ.isFiniteMeasure
-  refine OrthogonalPolynomials.cdKernel_self_pos (fun h ↦ hμ.support_infinite ?_) hp n y
-  simp [h]
+  simp only [kernelPolynomial_def, pairing_sum_left hint, pairing_sum_right hint,
+    pairing_C_mul_left, pairing_C_mul_right, cdKernel_def]
+  refine sum_congr rfl fun ℓ hℓ ↦ ?_
+  rw [sum_eq_single ℓ (fun m _ hm ↦ by simp [hp.pairing_eq_zero ℓ m hm.symm])
+    (fun h ↦ (h hℓ).elim), ← normSq_def]
+  rcases eq_or_ne (normSq μ p ℓ) 0 with h0 | h0
+  · simp [h0]
+  · field_simp
 
 /-- The squared distance of `K_n(y, y) q` from `q(y) q_n`, where `q_n` is the kernel polynomial
 at `y`. -/
@@ -172,7 +170,8 @@ private theorem pairing_self_sub_kernelPolynomial (hμ : IsOrthogonalityMeasure 
       cdKernel μ p n y y * (cdKernel μ p n y y * pairing μ q q - q.eval y ^ 2) := by
   simp only [pairing_sub_left hμ.integrable_pow, pairing_sub_right hμ.integrable_pow,
     pairing_C_mul_left, pairing_C_mul_right, pairing_comm μ (kernelPolynomial μ p y n) q,
-    pairing_kernelPolynomial_of_natDegree_le hμ hp hq, pairing_kernelPolynomial_self hμ hp]
+    pairing_kernelPolynomial_of_natDegree_le hμ hp hq,
+    pairing_kernelPolynomial_self hμ.integrable_pow hp]
   ring
 
 /-- **The Christoffel bound**: `q(y)² ≤ K_n(y, y) ∫ q² dμ` for every polynomial `q` of degree at
@@ -201,7 +200,7 @@ theorem sq_eval_eq_cdKernel_self_mul_pairing_iff (hμ : IsOrthogonalityMeasure �
   · intro he
     have he' : pairing μ q q = q.eval y ^ 2 / cdKernel μ p n y y := by
       conv_lhs => rw [he, pairing_C_mul_left, pairing_C_mul_right,
-        pairing_kernelPolynomial_self hμ hp]
+        pairing_kernelPolynomial_self hμ.integrable_pow hp]
       field_simp
     rw [he', mul_div_cancel₀ _ hK]
 
@@ -220,8 +219,8 @@ theorem inv_cdKernel_self_le (hμ : IsOrthogonalityMeasure μ) (hp : IsOrthogona
   · have h := sq_eval_le_cdKernel_self_mul_pairing hμ hp hq y
     rwa [h1, one_pow, ← inv_le_iff_one_le_mul₀' hK] at h
   · rw [eval_mul, eval_C, eval_kernelPolynomial, inv_mul_cancel₀ hK.ne']
-  · rw [pairing_C_mul_left, pairing_C_mul_right, pairing_kernelPolynomial_self hμ hp,
-      inv_mul_cancel₀ hK.ne', mul_one]
+  · rw [pairing_C_mul_left, pairing_C_mul_right,
+      pairing_kernelPolynomial_self hμ.integrable_pow hp, inv_mul_cancel₀ hK.ne', mul_one]
 
 /-- `K_n(y, y)` is the maximum of `q(y)²` over the polynomials `q` of degree at most `n` with
 `∫ q² dμ = 1`. -/
@@ -234,68 +233,15 @@ theorem isGreatest_sq_eval (hμ : IsOrthogonalityMeasure μ) (hp : IsOrthogonal 
   refine ⟨⟨C (Real.sqrt (cdKernel μ p n y y))⁻¹ * kernelPolynomial μ p y n, ⟨?_, ?_⟩, ?_⟩, ?_⟩
   · exact (natDegree_C_mul_le _ _).trans
       (natDegree_kernelPolynomial_le μ (fun ℓ _ ↦ (hp.natDegree_eq ℓ).le) y)
-  · rw [pairing_C_mul_left, pairing_C_mul_right, pairing_kernelPolynomial_self hμ hp, ← mul_assoc,
-      ← sq, inv_pow, hs, inv_mul_cancel₀ hK.ne']
+  · rw [pairing_C_mul_left, pairing_C_mul_right,
+      pairing_kernelPolynomial_self hμ.integrable_pow hp, ← mul_assoc, ← sq, inv_pow, hs,
+      inv_mul_cancel₀ hK.ne']
   · simp only [eval_mul, eval_C, eval_kernelPolynomial, mul_pow, inv_pow, hs]
     rw [sq, inv_mul_cancel_left₀ hK.ne']
   · rintro _ ⟨q, ⟨hq, h1⟩, rfl⟩
     simpa only [h1, mul_one] using sq_eval_le_cdKernel_self_mul_pairing hμ hp hq y
 
 /-! ### The Christoffel transformation -/
-
-/-- The density `|r(x)|` of a polynomial `r` is measurable. -/
-private theorem measurable_ofReal_abs_eval (r : ℝ[X]) :
-    Measurable fun x ↦ ENNReal.ofReal |r.eval x| :=
-  r.continuous.abs.measurable.ennreal_ofReal
-
-/-- The pairing of the measure `|r(x)| dμ(x)` is `∫ |r(x)| p(x) q(x) dμ(x)`. -/
-theorem pairing_withDensity_abs_eval (μ : Measure ℝ) (r p q : ℝ[X]) :
-    pairing (μ.withDensity fun x ↦ ENNReal.ofReal |r.eval x|) p q =
-      ∫ x, |r.eval x| * (p.eval x * q.eval x) ∂μ := by
-  rw [pairing_def, integral_withDensity_eq_integral_toReal_smul (measurable_ofReal_abs_eval r)
-    (by simp)]
-  simp only [ENNReal.toReal_ofReal (abs_nonneg _), smul_eq_mul]
-
-/-- For an orthogonality measure `μ` and a nonzero polynomial `r`, the measure `|r(x)| dμ(x)` is an
-orthogonality measure. -/
-theorem IsOrthogonalityMeasure.withDensity_abs_eval (hμ : IsOrthogonalityMeasure μ) {r : ℝ[X]}
-    (hr : r ≠ 0) :
-    IsOrthogonalityMeasure (μ.withDensity fun x ↦ ENNReal.ofReal |r.eval x|) := by
-  have hint (q : ℝ[X]) : Integrable (fun x ↦ |r.eval x| * q.eval x) μ := by
-    refine (hμ.integrable_eval_mul_eval r q).mono
-      (r.continuous.abs.mul q.continuous).aestronglyMeasurable (.of_forall fun x ↦ ?_)
-    rw [norm_mul, norm_mul, Real.norm_eq_abs |_|, abs_abs, Real.norm_eq_abs (eval x r)]
-  refine isOrthogonalityMeasure_iff_pairing_self_pos.2 ⟨fun n ↦ ?_, fun q hq ↦ ?_⟩
-  · rw [integrable_withDensity_iff_integrable_smul' (measurable_ofReal_abs_eval r) (by simp)]
-    simpa [ENNReal.toReal_ofReal] using hint (X ^ n)
-  · have h0 (x : ℝ) : 0 ≤ |r.eval x| * (q.eval x * q.eval x) :=
-      mul_nonneg (abs_nonneg _) (mul_self_nonneg _)
-    rw [pairing_withDensity_abs_eval]
-    refine (integral_nonneg h0).lt_of_ne' fun h ↦ ?_
-    -- otherwise `r q` vanishes almost everywhere
-    have hae := (integral_eq_zero_iff_of_nonneg h0 (by simpa using hint (q * q))).1 h
-    refine (hμ.pairing_self_pos (mul_ne_zero hr hq)).ne' ?_
-    rw [pairing_def]
-    refine integral_eq_zero_of_ae ?_
-    filter_upwards [hae] with x hx
-    simp only [Pi.zero_apply, mul_eq_zero, abs_eq_zero, or_self] at hx
-    simpa [mul_eq_zero] using hx
-
-/-- If an orthogonality measure is concentrated on one side of `y`, then no member of an orthogonal
-system vanishes at `y`. -/
-theorem IsOrthogonal.eval_ne_zero_of_ae_le (hp : IsOrthogonal μ p) (hμ : IsOrthogonalityMeasure μ)
-    {y : ℝ} (hy : (∀ᵐ x ∂μ, x ≤ y) ∨ ∀ᵐ x ∂μ, y ≤ x) (n : ℕ) : (p n).eval y ≠ 0 := by
-  obtain ⟨c, hc, hpc⟩ := (isOrthogonal_iff hμ p).1 hp n
-  rw [hpc, eval_mul, eval_C]
-  refine mul_ne_zero hc fun h ↦ ?_
-  have hroot : y ∈ (monic μ n).roots := (mem_roots (monic_ne_zero μ n)).2 h
-  rcases hy with hy | hy
-  · obtain ⟨-, t, ht, hlt⟩ :=
-      hμ.exists_lt_and_exists_gt_of_mem_roots_monic (S := Set.Iic y) hy hroot
-    exact hlt.not_ge ht
-  · obtain ⟨⟨t, ht, hlt⟩, -⟩ :=
-      hμ.exists_lt_and_exists_gt_of_mem_roots_monic (S := Set.Ici y) hy hroot
-    exact hlt.not_ge ht
 
 /-- For `m ≠ n` the kernel polynomials `q_m` and `q_n` at `y` satisfy
 `∫ (x - y) q_m(x) q_n(x) dμ(x) = 0`, for every real `y`. -/
@@ -326,7 +272,7 @@ theorem isOrthogonal_kernelPolynomial (hμ : IsOrthogonalityMeasure μ) (hp : Is
     simp only [eval_sub, eval_X, eval_C, abs_sub_comm y]
   rw [hw]
   have hcoeff (n : ℕ) : (kernelPolynomial μ p y n).coeff n ≠ 0 := by
-    rw [hp.coeff_kernelPolynomial]
+    rw [coeff_kernelPolynomial μ fun ℓ _ ↦ hp.natDegree_eq ℓ]
     exact mul_ne_zero (div_ne_zero (hp.eval_ne_zero_of_ae_le hμ hy n)
       (hμ.normSq_pos (hp.ne_zero n)).ne') (leadingCoeff_ne_zero.2 (hp.ne_zero n))
   have horth {m n : ℕ} (hmn : m ≠ n) : pairing

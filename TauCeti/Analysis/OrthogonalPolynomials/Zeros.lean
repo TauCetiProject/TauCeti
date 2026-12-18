@@ -5,7 +5,7 @@ Authors: Bastiaan J Braams
 -/
 module
 
-public import TauCeti.Analysis.OrthogonalPolynomials.Basic
+public import TauCeti.Analysis.OrthogonalPolynomials.System
 import Mathlib.Data.List.GetD
 import Mathlib.FieldTheory.IsRealClosed.Real
 import TauCeti.Algebra.Polynomial.RealClosed.Sign
@@ -40,6 +40,8 @@ have degree less than `n`, and `monic μ n` has at least `n` such zeros.
   `monic μ n` alternates in sign at its zeros, `(-1)^{n-1-j} p_n'(x_j) > 0`.
 * `IsOrthogonalityMeasure.zeros_mem_Ioo`: if `μ` is concentrated on `[a, b]`, every zero lies in
   `(a, b)`.
+* `IsOrthogonal.eval_ne_zero_of_ae_le`: if `μ` is concentrated on one side of `y`, no member of
+  an orthogonal system vanishes at `y`.
 * `zeros_one`: the zero of `monic μ 1` is the mean `∫ x dμ / μ(ℝ)`.
 
 The argument for the reality and simplicity of the zeros follows B. Braams, `lean-DLMF`
@@ -233,5 +235,22 @@ theorem zeros_mem_Ioo {a b : ℝ} (hab : ∀ᵐ x ∂μ, x ∈ Set.Icc a b) (n :
   exact ⟨ht.1.trans_lt hlt, hgt.trans_le ht'.2⟩
 
 end IsOrthogonalityMeasure
+
+/-- If an orthogonality measure is concentrated on one side of `y`, then no member of an orthogonal
+system vanishes at `y`. -/
+theorem IsOrthogonal.eval_ne_zero_of_ae_le {p : ℕ → ℝ[X]} (hp : IsOrthogonal μ p)
+    (hμ : IsOrthogonalityMeasure μ) {y : ℝ} (hy : (∀ᵐ x ∂μ, x ≤ y) ∨ ∀ᵐ x ∂μ, y ≤ x) (n : ℕ) :
+    (p n).eval y ≠ 0 := by
+  obtain ⟨c, hc, hpc⟩ := (isOrthogonal_iff hμ p).1 hp n
+  rw [hpc, eval_mul, eval_C]
+  refine mul_ne_zero hc fun h ↦ ?_
+  have hroot : y ∈ (monic μ n).roots := (mem_roots (monic_ne_zero μ n)).2 h
+  rcases hy with hy | hy
+  · obtain ⟨-, t, ht, hlt⟩ :=
+      hμ.exists_lt_and_exists_gt_of_mem_roots_monic (S := Set.Iic y) hy hroot
+    exact hlt.not_ge ht
+  · obtain ⟨⟨t, ht, hlt⟩, -⟩ :=
+      hμ.exists_lt_and_exists_gt_of_mem_roots_monic (S := Set.Ici y) hy hroot
+    exact hlt.not_ge ht
 
 end TauCeti.OrthogonalPolynomials

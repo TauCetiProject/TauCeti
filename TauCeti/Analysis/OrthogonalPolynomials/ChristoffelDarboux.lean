@@ -42,8 +42,10 @@ to `p_0, …, p_n` (DLMF 18.2.12_5). Both follow from
 * `cdKernel_C_mul`: the kernel does not depend on the standardization.
 * `sub_mul_cdKernel`, `cdKernel_eq`: the Christoffel–Darboux identity.
 * `cdKernel_self`: the confluent form.
-* `cdKernel_self_pos`, `IsOrthogonal.eval_derivative_mul_eval_sub_pos`: `K_n(x, x) > 0`, and
-  `p'_{n+1} p_n - p'_n p_{n+1} > 0` when `k_n / k_{n+1} > 0`.
+* `cdKernel_self_pos`, `IsOrthogonalityMeasure.cdKernel_self_pos`,
+  `IsOrthogonal.eval_derivative_mul_eval_sub_pos`: `K_n(x, x) > 0` for a nonzero finite measure
+  and for an orthogonality measure, and `p'_{n+1} p_n - p'_n p_{n+1} > 0` when
+  `k_n / k_{n+1} > 0`.
 * `integral_mul_cdKernel`: the integral of a function against the kernel.
 * `integral_mul_cdKernel_of_natDegree_le`: the kernel reproduces polynomials of degree at most
   `n`.
@@ -223,6 +225,13 @@ theorem cdKernel_self_pos [IsFiniteMeasure μ] (hμ : μ ≠ 0) (hp : IsOrthogon
   simp only [eval_C, integral_const, smul_eq_mul]
   exact mul_pos measureReal_univ_pos (mul_self_pos.2 (by rwa [hC, eval_C] at h0))
 
+/-- `K_n(y, y) > 0` for an orthogonal system of an orthogonality measure. -/
+theorem IsOrthogonalityMeasure.cdKernel_self_pos (hμ : IsOrthogonalityMeasure μ)
+    (hp : IsOrthogonal μ p) (n : ℕ) (y : ℝ) : 0 < cdKernel μ p n y y := by
+  have := hμ.isFiniteMeasure
+  refine OrthogonalPolynomials.cdKernel_self_pos (fun h ↦ hμ.support_infinite ?_) hp n y
+  simp [h]
+
 /-- **Positivity of the Christoffel–Darboux bracket** (Andrews–Askey–Roy, Corollary 5.2.6). For
 an orthogonal system `p` of an orthogonality measure with `k_n / k_{n+1} > 0`,
 `p'_{n+1}(x) p_n(x) - p'_n(x) p_{n+1}(x) > 0` for every real `x`. -/
@@ -231,11 +240,7 @@ theorem IsOrthogonal.eval_derivative_mul_eval_sub_pos (hp : IsOrthogonal μ p)
     (hk : 0 < (p n).leadingCoeff / (p (n + 1)).leadingCoeff) (x : ℝ) :
     0 < (derivative (p (n + 1))).eval x * (p n).eval x -
       (derivative (p n)).eval x * (p (n + 1)).eval x := by
-  let := hμ.isFiniteMeasure
-  have hne : μ ≠ 0 := by
-    intro h
-    simpa [h] using hμ.support_infinite
-  have hpos := cdKernel_self_pos hne hp n x
+  have hpos := hμ.cdKernel_self_pos hp n x
   rw [cdKernel_self hμ hp, mul_comm (normSq μ p n), ← div_div] at hpos
   exact (pos_iff_pos_of_mul_pos hpos).1 (div_pos hk (hμ.normSq_pos (hp.ne_zero n)))
 
