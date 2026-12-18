@@ -10,9 +10,10 @@ public import Mathlib.LinearAlgebra.ExteriorPower.Pairing
 public import Mathlib.RingTheory.Finiteness.Projective
 public import TauCeti.LinearAlgebra.TensorProduct.Basic
 public import TauCeti.Logic.Function.Basic
+import TauCeti.LinearAlgebra.TensorProduct.Basis
 
 /-!
-# Exterior powers of the dual of a finite projective module
+# Exterior powers of the dual of a projective module
 
 Mathlib's pairing `exteriorPower.pairingDual R M n : ⋀ⁿ (M^*) →ₗ[R] (⋀ⁿ M)^*` sends
 `φ₁ ∧ ⋯ ∧ φₙ` to the form `v₁ ∧ ⋯ ∧ vₙ ↦ det (φⱼ vᵢ)`, and Mathlib proves it bijective for finite
@@ -27,6 +28,12 @@ naturality the pairing of `M` is then a retract of the pairing of `F`, which is 
 In top degree `n = r` for a module of constant rank `r` this is the identification
 `det (M^*) ≃ (det M)^*` of the determinant of the dual with the dual of the determinant.
 
+Without finiteness, for any projective `M` and any module `P`, the pairings with wedges
+`f₁ ∧ ⋯ ∧ fₙ` of linear forms on `M` still detect zero in `P ⊗ ⋀ⁿ M`
+(`exteriorPower.tensor_eq_zero_of_forall_tensorComponent_pairingDual_ιMulti`). The proof passes
+to a free module `F` having `M` as a retract, where the coordinates of `⋀ⁿ F` in the basis of
+wedges of basis vectors are such pairings.
+
 ## Main declarations
 
 * `exteriorPower.pairingDual_comp_map_dualMap`: naturality of the pairing.
@@ -35,6 +42,8 @@ In top degree `n = r` for a module of constant rank `r` this is the identificati
 * `exteriorPower.pairingDualEquiv`: the resulting isomorphism `⋀ⁿ (M^*) ≃ₗ[R] (⋀ⁿ M)^*`.
 * `exteriorPower.pairingDual_zero`, `exteriorPower.pairingDual_one`: the pairing in degrees zero
   and one.
+* `exteriorPower.tensor_eq_zero_of_forall_tensorComponent_pairingDual_ιMulti`: for projective
+  `M`, the pairings with wedges of linear forms detect zero in `P ⊗ ⋀ⁿ M`.
 * `exteriorPower.subsingleton_linearMap_of_span_eq_top_of_card_lt`: linear maps out of, and in
   particular the dual of, an exterior power of degree above the size of a finite spanning family
   vanish.
@@ -144,15 +153,12 @@ theorem tensor_eq_zero_of_forall_tensorComponent_pairingDual_ιMulti {P : Type*}
   apply (TensorProduct.equivFinsuppOfBasisRight (b.exteriorPower n)).injective
   ext t
   have hcoord : (b.exteriorPower n).coord t ∘ₗ map n s = pairingDual R M n
-      (ιMulti R n fun j ↦ b.coord (Set.powersetCard.ofFinEmbEquiv.symm t j) ∘ₗ s) := by
+      (ιMulti R n (s.dualMap ∘ b.coord ∘ Set.powersetCard.ofFinEmbEquiv.symm t)) := by
     rw [basis_coord, ιMultiDual, ιMulti_family, ← LinearMap.dualMap_apply', ← LinearMap.comp_apply,
       ← pairingDual_comp_map_dualMap, LinearMap.comp_apply, map_apply_ιMulti]
-    rfl
-  have key :
-      LinearMap.tensorComponent ((b.exteriorPower n).coord t) ((map n s).lTensor P y) = 0 := by
-    rw [LinearMap.lTensor_def, LinearMap.tensorComponent_map, LinearMap.id_apply, hcoord]
-    exact h _
-  simpa [TensorProduct.equivFinsuppOfBasisRight_apply, LinearMap.tensorComponent_def] using key
+  rw [TensorProduct.equivFinsuppOfBasisRight_apply_eq_tensorComponent,
+    LinearMap.tensorComponent_lTensor, hcoord, map_zero, zero_apply]
+  exact h _
 
 /-- **Linear maps out of a high exterior power vanish.** If `M` is spanned by a finite family `g`,
 then every linear map `⋀ⁿ M →ₗ[R] P` is zero once `n` exceeds the size of `g`; taking `P = R`, so

@@ -8,12 +8,12 @@ module
 public import TauCeti.RingTheory.Connection.DeRham
 public import TauCeti.RingTheory.Connection.Flat
 public import TauCeti.RingTheory.Kaehler.DeRham.Basic
+public import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative
 import TauCeti.LinearAlgebra.ExteriorAlgebra.AlgebraMapInv
 import TauCeti.LinearAlgebra.ExteriorPower.PairingDual
-import TauCeti.RingTheory.Kaehler.DeRham.LieDerivative
 
 /-!
-# Integrable connections are the flat connections in bracket form
+# Katz's formula and the flatness criterion for Kähler-valued connections
 
 Let `∇` be a connection on an `A`-module `M` with values in the Kähler differentials `Ω = Ω[A⁄R]`,
 and let `F_∇ : M → M ⊗ ⋀²Ω` be its curvature (`TauCeti.ModuleConnection.curvature`), formed with
@@ -65,32 +65,26 @@ variable {R A M : Type*} [CommRing R] [CommRing A] [Algebra R A]
   [AddCommGroup M] [Module A M] [Module R M] [IsScalarTower R A M]
   (c : ModuleConnection (KaehlerDifferential.D R A) M)
 
-/-- The `A`-linear form on `⋀Ω` evaluating a `2`-form on the derivations `D` and `E`: contract with
-`D`, then with `E`, and take the constant term. On `α ∧ β` it is `α D * β E - β D * α E`. -/
-private noncomputable def evalForm (D E : Derivation R A A) :
-    ExteriorAlgebra A Ω[A⁄R] →ₗ[A] A :=
-  ExteriorAlgebra.algebraMapInv.toLinearMap ∘ₗ
-    contractLeft (Q := (0 : QuadraticForm A Ω[A⁄R])) E.liftKaehlerDifferential ∘ₗ
-      contractLeft (Q := (0 : QuadraticForm A Ω[A⁄R])) D.liftKaehlerDifferential
-
-private theorem evalForm_apply (D E : Derivation R A A) (x : ExteriorAlgebra A Ω[A⁄R]) :
-    evalForm D E x = ExteriorAlgebra.algebraMapInv
-      (contractLeft E.liftKaehlerDifferential (contractLeft D.liftKaehlerDifferential x)) :=
-  (rfl)
-
 /-- The **curvature of a connection evaluated on two derivations** `D` and `E`: the `A`-linear
 endomorphism `F_∇(D, E)` of `M` obtained by contracting the curvature `F_∇ m ∈ M ⊗ ⋀²Ω` first with
 `D` and then with `E`. Katz's formula `TauCeti.ModuleConnection.evalCurvature_apply` computes it as
 `⁅∇_D, ∇_E⁆ - ∇_⁅D, E⁆`. -/
 noncomputable def evalCurvature (D E : Derivation R A A) : M →ₗ[A] M :=
-  LinearMap.tensorComponent (evalForm D E) ∘ₗ c.curvature (KaehlerDeRham.isExtDeriv_extDeriv R A)
+  LinearMap.tensorComponent (D.evalForm E) ∘ₗ c.curvature (KaehlerDeRham.isExtDeriv_extDeriv R A)
+
+/-- The curvature evaluated on `D` and `E` is the contraction of the curvature against the form
+`D.evalForm E` evaluating `2`-forms on `D` and `E`. -/
+theorem evalCurvature_def (D E : Derivation R A A) :
+    c.evalCurvature D E = LinearMap.tensorComponent (D.evalForm E) ∘ₗ
+      c.curvature (KaehlerDeRham.isExtDeriv_extDeriv R A) :=
+  (rfl)
 
 /-- Contracting a one-form with derivations, for the exterior derivative of the connection: on the
 image of `x ∈ M ⊗ Ω` in `M ⊗ ⋀Ω`, evaluating `d∇ x` on `D` and `E` gives
 `∇_D (x E) - ∇_E (x D) - x ⁅D, E⁆`. -/
 private theorem tensorComponent_evalForm_extDeriv (D E : Derivation R A A)
     (x : M ⊗[A] Ω[A⁄R]) :
-    LinearMap.tensorComponent (evalForm D E)
+    LinearMap.tensorComponent (D.evalForm E)
         (c.extDeriv (KaehlerDeRham.isExtDeriv_extDeriv R A)
           ((ExteriorAlgebra.ι A).lTensor M x)) =
       c.evalDerivation D (LinearMap.tensorComponent E.liftKaehlerDifferential x) -
@@ -99,24 +93,24 @@ private theorem tensorComponent_evalForm_extDeriv (D E : Derivation R A A)
   induction x using TensorProduct.inductionOn with
   | tmul m ω =>
     -- The term `∇m ∧ ω` pairs `∇m` against the form `α ↦ α D * ω E - ω D * α E`.
-    have hform : evalForm D E ∘ₗ LinearMap.mulRight A (ExteriorAlgebra.ι A ω) ∘ₗ
+    have hform : D.evalForm E ∘ₗ LinearMap.mulRight A (ExteriorAlgebra.ι A ω) ∘ₗ
         ExteriorAlgebra.ι A =
           E.liftKaehlerDifferential ω • D.liftKaehlerDifferential -
             D.liftKaehlerDifferential ω • E.liftKaehlerDifferential := by
       ext α
-      simp [evalForm_apply, mul_comm]
-    have hpair : LinearMap.tensorComponent (evalForm D E)
+      simp [Derivation.evalForm_apply, mul_comm]
+    have hpair : LinearMap.tensorComponent (D.evalForm E)
         ((LinearMap.mulRight A (ExteriorAlgebra.ι A ω)).lTensor M
           ((ExteriorAlgebra.ι A).lTensor M (c m))) =
         E.liftKaehlerDifferential ω • c.evalDerivation D m -
           D.liftKaehlerDifferential ω • c.evalDerivation E m := by
-      rw [LinearMap.lTensor_def, LinearMap.lTensor_def, LinearMap.tensorComponent_map,
-        LinearMap.tensorComponent_map, LinearMap.comp_assoc, hform]
+      rw [LinearMap.tensorComponent_lTensor, LinearMap.tensorComponent_lTensor,
+        LinearMap.comp_assoc, hform]
       simp [evalDerivation_eq_contract, contract_apply]
-    have hd : evalForm D E (KaehlerDeRham.extDeriv R A (ExteriorAlgebra.ι A ω)) =
+    have hd : D.evalForm E (KaehlerDeRham.extDeriv R A (ExteriorAlgebra.ι A ω)) =
         D (E.liftKaehlerDifferential ω) - E (D.liftKaehlerDifferential ω) -
           ⁅D, E⁆.liftKaehlerDifferential ω := by
-      rw [evalForm_apply, D.algebraMapInv_contractLeft_contractLeft_extDeriv_ι E ω]
+      exact D.evalForm_extDeriv_ι E ω
     rw [LinearMap.lTensor_tmul, extDeriv_tmul, map_add, hpair]
     simp only [LinearMap.tensorComponent_tmul, hd, evalDerivation_leibniz]
     module
@@ -190,11 +184,10 @@ theorem isIntegrable_iff_forall_evalCurvature_eq_zero [Module.Projective A Ω[A�
     funext i
     fin_cases i <;> rfl
   have hpair : exteriorPower.pairingDual A Ω[A⁄R] 2 (exteriorPower.ιMulti A 2 f) =
-      evalForm D E ∘ₗ (⋀[A]^2 Ω[A⁄R]).subtype := LinearMap.ext fun x ↦ by
-    rw [hf, exteriorPower.pairingDual_ιMulti_two_apply, LinearMap.comp_apply, evalForm_apply,
-      Submodule.subtype_apply]
-  rw [hpair, ← LinearMap.id_apply (R := A) (LinearMap.tensorComponent _ y),
-    ← LinearMap.tensorComponent_map, ← LinearMap.lTensor_def, hy]
+      D.evalForm E ∘ₗ (⋀[A]^2 Ω[A⁄R]).subtype := LinearMap.ext fun x ↦ by
+    rw [hf, exteriorPower.pairingDual_ιMulti_two_apply, LinearMap.comp_apply,
+      Derivation.evalForm_apply, Submodule.subtype_apply]
+  rw [hpair, ← LinearMap.tensorComponent_lTensor, hy]
   have hm := LinearMap.congr_fun (h D E) m
   rwa [evalCurvature, LinearMap.comp_apply, LinearMap.zero_apply] at hm
 
