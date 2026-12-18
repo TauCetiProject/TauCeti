@@ -30,7 +30,7 @@ weight-`k` transformation data induces (Diamond–Shurman §§3.5–3.6).
 * Multiplication reduces the exponent of the width parameter `sqrtCoordinate` modulo two
   by `sqrtCoordinate_sq`. Each pair contributes one power of the cusp coordinate `coordinate`
   to the product coefficient (`automorphyFrame_mul_automorphyFrame`,
-  `automorphySection_mul_automorphySection`, `analyticOrderAt_id_pow_mul_mul`).
+  `automorphySection_mul_automorphySection`, `TauCeti.analyticOrderAt_id_pow_mul_mul`).
 * The section is additive and `ℂ`-linear in `G`
   (`TauCeti.Subgroup.CuspDatum.automorphySection_add`,
   `TauCeti.Subgroup.CuspDatum.automorphySection_const_smul`).
@@ -117,16 +117,6 @@ theorem automorphySection_mul_automorphySection (s : SL(2, ℝ)) (k l : ℤ) (r 
       automorphySection D s (k + l) ((r + t) % 2) (id ^ ((r + t) / 2) * (F * G)) τ := by
   simp only [automorphySection_def, Pi.mul_apply, Pi.pow_apply, id_eq]
   rw [mul_mul_mul_comm, automorphyFrame_mul_automorphyFrame, mul_assoc]
-
-/-- The order of the product coefficient at zero includes the exponent of the cusp
-coordinate. This also holds if either analytic germ vanishes identically. -/
-theorem analyticOrderAt_id_pow_mul_mul {𝕜 : Type*} [NontriviallyNormedField 𝕜] (n : ℕ)
-    {F G : 𝕜 → 𝕜} (hF : AnalyticAt 𝕜 F 0) (hG : AnalyticAt 𝕜 G 0) :
-    analyticOrderAt (𝕜 := 𝕜) (id ^ n * (F * G)) 0 =
-      ↑n + (analyticOrderAt (𝕜 := 𝕜) F 0 + analyticOrderAt (𝕜 := 𝕜) G 0) := by
-  rw [analyticOrderAt_mul (analyticAt_id.pow _) (hF.mul hG),
-    analyticOrderAt_pow analyticAt_id, analyticOrderAt_id, analyticOrderAt_mul hF hG,
-    nsmul_eq_mul, mul_one]
 
 variable {D} {s g : SL(2, ℝ)} {k : ℤ} {r : ℕ} {A : ℝ} {G : ℂ → ℂ}
 
