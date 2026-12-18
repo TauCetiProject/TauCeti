@@ -428,6 +428,33 @@ theorem normGlobalDim_def [RightRigidCategory C]
     normGlobalDim C a = ∑ S : SimpleClasses C, squaredNorm (a S) :=
   (rfl)
 
+section ScalarRepresentatives
+
+variable (R : Type*) [CommSemiring R] [MonoidalPreadditive C] [Linear R C]
+  [MonoidalLinear R C]
+  (hscalar : ∀ S : SimpleClasses C, Function.Surjective (algebraMap R (End S.repr)))
+
+include R hscalar in
+/-- Explicit scalar endomorphisms suffice to make the intrinsic global dimension independent
+of the double-dual comparisons. -/
+theorem normGlobalDim_congr_of_surjective [RightRigidCategory C]
+    (a b : ∀ S : SimpleClasses C, S.repr ≅ ((S.repr)ᘁ : C)ᘁ) :
+    normGlobalDim C a = normGlobalDim C b := by
+  rw [normGlobalDim_def, normGlobalDim_def]
+  exact Finset.sum_congr rfl fun S _ ↦ squaredNorm_congr R (hscalar S) (a S) (b S)
+
+include R hscalar in
+/-- With scalar endomorphisms on the simple representatives, the intrinsic and pivotal
+global dimensions agree over a commutative semiring. -/
+theorem normGlobalDim_eq_globalDim_of_surjective [RigidCategory C] [PivotalCategory C]
+    (a : ∀ S : SimpleClasses C, S.repr ≅ ((S.repr)ᘁ : C)ᘁ) :
+    normGlobalDim C a = globalDim C := by
+  rw [normGlobalDim_congr_of_surjective C R hscalar a (fun S ↦ pivotalIsoApp S.repr),
+    normGlobalDim_def, globalDim_eq_sum_leftDim_comp_rightDim]
+  simp only [squaredNorm_pivotalIsoApp]
+
+end ScalarRepresentatives
+
 variable (k : Type*) [Field k] [IsAlgClosed k] [MonoidalPreadditive C] [Linear k C]
   [MonoidalLinear k C] [HasKernels C] [∀ S : SimpleClasses C, FiniteDimensional k (S.repr ⟶ S.repr)]
 
@@ -437,8 +464,8 @@ closed field when the endomorphisms of each simple object are finite-dimensional
 theorem normGlobalDim_congr [RightRigidCategory C]
     (a b : ∀ S : SimpleClasses C, S.repr ≅ ((S.repr)ᘁ : C)ᘁ) :
     normGlobalDim C a = normGlobalDim C b :=
-  Finset.sum_congr rfl fun S _ ↦
-    squaredNorm_congr k (bijective_algebraMap_end_of_simple k S.repr).2 (a S) (b S)
+  normGlobalDim_congr_of_surjective C k
+    (fun S ↦ (bijective_algebraMap_end_of_simple k S.repr).2) a b
 
 include k in
 /-- **Comparison with the pivotal global dimension**: for every pivotal structure, the global
@@ -447,10 +474,42 @@ when the endomorphisms of each simple object are finite-dimensional. -/
 theorem normGlobalDim_eq_globalDim [RigidCategory C] [PivotalCategory C]
     (a : ∀ S : SimpleClasses C, S.repr ≅ ((S.repr)ᘁ : C)ᘁ) :
     normGlobalDim C a = globalDim C := by
-  rw [normGlobalDim_congr C k a (fun S ↦ pivotalIsoApp S.repr), normGlobalDim_def,
-    globalDim_eq_sum_leftDim_comp_rightDim]
-  simp only [squaredNorm_pivotalIsoApp]
+  exact normGlobalDim_eq_globalDim_of_surjective C k
+    (fun S ↦ (bijective_algebraMap_end_of_simple k S.repr).2) a
 
 end GlobalDim
+
+end TauCeti
+
+open CategoryTheory CategoryTheory.Limits MonoidalCategory
+
+namespace TauCeti
+
+variable {C : Type u} [Category.{v} C] [MonoidalCategory C]
+  (k : Type*) [Field k] [IsAlgClosed k] [Abelian C]
+  [MonoidalPreadditive C] [Linear k C] [MonoidalLinear k C]
+  [RigidCategory C] [PivotalCategory C] [IsFiniteSemisimpleCategory C]
+  [Simple (𝟙_ C)] [FiniteDimensional k (𝟙_ C ⟶ 𝟙_ C)]
+  [Fintype (SimpleClasses C)]
+  [∀ S : SimpleClasses C, FiniteDimensional k (S.repr ⟶ S.repr)]
+
+/-- The native simple-class sum of normalized evaluation loops is the pivotal global dimension. -/
+theorem sum_coevaluation_comp_normalizedExactPairing_evaluation :
+    (∑ S : SimpleClasses C,
+      η_ S.repr (S.reprᘁ : C) ≫
+        @ExactPairing.evaluation C _ _ (S.reprᘁ : C) S.repr
+          (normalizedExactPairing k S.repr)) = globalDim C := by
+  simp only [coevaluation_comp_normalizedExactPairing_evaluation]
+  rw [← normGlobalDim_def C (fun S : SimpleClasses C ↦ normalizedDoubleDualIso k S.repr)]
+  exact normGlobalDim_eq_globalDim C k (fun S ↦ normalizedDoubleDualIso k S.repr)
+
+/-- Inverting the actual global dimension makes the native sum of normalized loops the identity. -/
+theorem sum_coevaluation_comp_normalizedExactPairing_evaluation_comp_inv
+    [IsIso (globalDim C)] :
+    (∑ S : SimpleClasses C,
+      η_ S.repr (S.reprᘁ : C) ≫
+        @ExactPairing.evaluation C _ _ (S.reprᘁ : C) S.repr
+          (normalizedExactPairing k S.repr)) ≫ inv (globalDim C) = 𝟙 (𝟙_ C) := by
+  rw [sum_coevaluation_comp_normalizedExactPairing_evaluation k, IsIso.hom_inv_id]
 
 end TauCeti
