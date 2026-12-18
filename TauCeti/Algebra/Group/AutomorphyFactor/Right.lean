@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Module.Submodule.Equiv
-public import TauCeti.Geometry.Shimura.AutomorphicBundles.ClassicalForms.AutomorphyFactor.Map
+public import TauCeti.Algebra.Group.AutomorphyFactor.Map
 
 /-!
 # Right automorphy cocycles and inverse coefficient descent
