@@ -32,6 +32,10 @@ measurability of the limit is needed.
 
 ## Main results
 
+* `ProbabilityTheory.iIndepFun.measure_exists_two_mul_lt_norm_partialSum_sub_le`: if every
+  increment `S l - S k` with `m ≤ k ≤ l` exceeds `ε > 0` in norm with probability at most
+  `δ ≤ 1 / 2`, then some `S k` with `k ≥ m` is more than `2 * ε` away from `S m` with probability
+  at most `2 * δ`.
 * `ProbabilityTheory.iIndepFun.ae_cauchySeq_partialSum_of_tendsto_measure`: if the partial sums
   of independent summands are Cauchy in probability, almost every path of partial sums is a
   Cauchy sequence; `ProbabilityTheory.iIndepFun.ae_exists_tendsto_partialSum_of_tendsto_measure`
@@ -60,11 +64,12 @@ variable {Ω E : Type*} {mΩ : MeasurableSpace Ω} {μ : Measure Ω}
 
 namespace ProbabilityTheory.iIndepFun
 
-/-- The Lévy–Ottaviani inequality for the tail beyond time `m`: if every increment `S l - S k`
-with `m ≤ k ≤ l` exceeds `ε > 0` in norm with probability at most `δ ≤ 1 / 2`, then the
-probability that some `S k` with `k ≥ m` is more than `2 * ε` away from `S m` is at most
-`2 * δ`. -/
-private theorem measure_exists_two_mul_lt_norm_partialSum_sub_le (hind : iIndepFun X μ)
+/-- **The Lévy–Ottaviani inequality for the tail beyond time `m`.** Let `X` be an independent
+family of almost everywhere measurable summands, with partial sums `S n = ∑ i < n, X i`. If every
+increment `S l - S k` with `m ≤ k ≤ l` exceeds `ε > 0` in norm with probability at most
+`δ ≤ 1 / 2`, then the probability that some `S k` with `k ≥ m` is more than `2 * ε` away from
+`S m` is at most `2 * δ`. -/
+theorem measure_exists_two_mul_lt_norm_partialSum_sub_le (hind : iIndepFun X μ)
     (hX : ∀ i, AEMeasurable (X i) μ) {m : ℕ} {ε δ : ℝ} (hε : 0 < ε) (hδ : δ ≤ 1 / 2)
     (h : ∀ k, m ≤ k → ∀ l, k ≤ l →
       μ.real {ω | ε < ‖partialSum X l ω - partialSum X k ω‖} ≤ δ) :
