@@ -57,6 +57,10 @@ multiplicities; for `μ W = ∞`, the measure is zero.
 * `TauCeti.poissonConfigLaw_congr`, `TauCeti.ae_subset_poissonConfigLaw`: the Poisson law on a
   window depends only on the intensity measure restricted to the window, and its configurations lie
   in the window almost surely.
+* `TauCeti.lintegral_lintegral_swap_poissonConfigLaw`: the integrals in a point and in the
+  configuration commute for a function measurable on every tuple space.
+* `TauCeti.measurable_apply_insert`: adding a variable point to a fixed configuration is
+  measurable in the point.
 * `TauCeti.isProbabilityMeasure_poissonConfigLaw`: on a window of finite measure the Poisson law
   is a probability measure.
 * `TauCeti.lintegral_pow_card_poissonConfigLaw`: the generating function of the number of points,
@@ -284,6 +288,18 @@ theorem measurable_insert_toConfig [DecidableEq S] {β : Type*} [MeasurableSpace
       toConfig_cons]
   simp_rw [h]
   exact (hF.comp (measurable_toConfig _)).comp hm
+
+/-- Adding a variable point to a fixed configuration is measurable in the point, since every
+configuration is the configuration of a tuple. -/
+theorem measurable_apply_insert [DecidableEq S] {β : Type*} [MeasurableSpace β]
+    {F : Finset S → β} (hF : Measurable F) (y : Finset S) :
+    Measurable fun ξ : S ↦ F (insert ξ y) := by
+  obtain ⟨n, x, rfl⟩ : ∃ n, ∃ x : Fin n → S, toConfig x = y :=
+    ⟨y.card, fun i ↦ y.equivFin.symm i, Finset.ext fun a ↦ by
+      rw [mem_toConfig]
+      exact ⟨fun ⟨i, hi⟩ ↦ hi ▸ (y.equivFin.symm i).property,
+        fun ha ↦ ⟨y.equivFin ⟨a, ha⟩, by simp⟩⟩⟩
+  exact (measurable_insert_toConfig hF n).comp (measurable_id.prodMk measurable_const)
 
 /-- A function of a point and the configuration of the entries of a tuple with indices in a
 fixed set `s` is measurable in the tuple. -/
@@ -583,6 +599,27 @@ theorem lintegral_poissonConfigLaw (μ : Measure S) (W : Set S) {f : Finset S �
         ∫⁻ x, f (toConfig x) ∂Measure.pi fun _ : Fin n => μ.restrict W := by
   rw [lintegral_poissonConfigLaw_eq_tsum]
   simp only [lintegral_map hf (measurable_toConfig _)]
+
+/-- **Tonelli for the Poisson law.** For an s-finite measure `ν` on points and a function `K ξ x`
+of a point and a configuration that is measurable on every tuple space, in the form
+`(ξ, x) ↦ K ξ (toConfig x)`, the integrals in the point and in the configuration commute. -/
+theorem lintegral_lintegral_swap_poissonConfigLaw (μ : Measure S) (W : Set S) {ν : Measure S}
+    [SFinite ν] {K : S → Finset S → ℝ≥0∞}
+    (hK : ∀ n, Measurable fun z : S × (Fin n → S) ↦ K z.1 (toConfig z.2)) :
+    ∫⁻ x, ∫⁻ ξ, K ξ x ∂ν ∂poissonConfigLaw μ W = ∫⁻ ξ, ∫⁻ x, K ξ x ∂poissonConfigLaw μ W ∂ν := by
+  rcases eq_or_ne (μ W) ∞ with hW | hW
+  · simp [poissonConfigLaw_eq_zero_of_measure_eq_top μ hW]
+  have : IsFiniteMeasure (μ.restrict W) := isFiniteMeasure_restrict.2 hW
+  have hKξ (ξ : S) : Measurable (K ξ) := (measurable_iff_measurable_comp_toConfig _).2 fun n ↦
+    (hK n).comp (measurable_const.prodMk measurable_id)
+  rw [lintegral_poissonConfigLaw μ W ((measurable_iff_measurable_comp_toConfig _).2
+    fun n ↦ (hK n).lintegral_prod_left')]
+  simp_rw [lintegral_poissonConfigLaw μ W (hKξ _)]
+  rw [lintegral_tsum fun n ↦ ((hK n).lintegral_prod_right'.const_mul _).aemeasurable]
+  refine tsum_congr fun n ↦ ?_
+  rw [lintegral_const_mul _ (hK n).lintegral_prod_right']
+  exact congrArg _ (lintegral_lintegral_swap (f := fun x ξ ↦ K ξ (toConfig x))
+    ((hK n).comp measurable_swap).aemeasurable)
 
 /-- **Normalisation.** On a window of finite measure the Poisson law is a probability measure,
 since `∑ₙ e^{-μ(W)} μ(W)ⁿ / n! = 1`. -/
