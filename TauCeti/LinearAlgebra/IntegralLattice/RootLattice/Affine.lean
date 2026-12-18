@@ -587,7 +587,7 @@ theorem negRadicalQuotientIsometry_trans_finiteTypeAIsometryZeroSum_mk_single {m
       (Submodule.Quotient.mk (Pi.single i.succ 1)) = zeroSumSimpleRoot m i := by
   have hnode : (A m).bourbakiNode i = i.succ := congrFun (bourbakiNode_A m) i
   have hsingle : (Pi.single i 1 : Fin m → ℚ) = typeASimpleRoot m i := by
-    simp only [typeASimpleRoot, Pi.basisFun_apply]
+    simp only [typeASimpleRoot_eq_basisFun, Pi.basisFun_apply]
   -- The scaled quotient and the underlying lattice have definitionally equal carriers.
   erw [Isometry.trans_apply, Isometry.smul_apply, ← hnode,
     negRadicalQuotientIsometry_mk_single_bourbakiNode ht i, finiteTypeAIsometryZeroSum_apply,
