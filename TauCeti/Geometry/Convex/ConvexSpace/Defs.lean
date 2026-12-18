@@ -5,10 +5,14 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Pi
 public import Mathlib.Geometry.Convex.ConvexSpace.Defs
 public import TauCeti.Algebra.BigOperators.Finset.PartialSum
+import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Data.Finset.Sort
+import TauCeti.Data.Finsupp.MapDomain
 import TauCeti.Data.Set.Function
+import TauCeti.Logic.Function.Extend
 
 /-!
 # Faces of the standard simplex
@@ -46,15 +50,57 @@ the homomorphism to each weight, and over strict ordered semirings on both scala
 with `StdSimplex.map` (`StdSimplex.mapRange_map`).
 
 Pushing a point forward along `f` maps the support of its weights by `f`
-(`StdSimplex.support_weights_map`), so every point of `StdSimplex R X` on a linear order `X` strips
-uniquely along a strictly monotone map from `Fin (k + 1)` to an interior point with
+(`StdSimplex.support_weights_map`) and extends weights by zero along injections
+(`StdSimplex.weights_map_eq_extend`), so every point of `StdSimplex R X` on a linear order `X`
+strips uniquely along a strictly monotone map from `Fin (k + 1)` to an interior point with
 nowhere-vanishing coordinates (`StdSimplex.exists_strictMono_map_eq`,
 `StdSimplex.equivOfInjectiveMapEq`, `StdSimplex.eq_of_strictMono_map_eq`), and monotone maps out of
 a linear order are determined by the pushforward of any interior point
 (`StdSimplex.eq_of_monotone_map_eq_of_weights_ne_zero`).
+`TauCeti.normalizeWeights` divides each weight by the total, returning zero when the total
+vanishes (`TauCeti.normalizeWeights_eq_zero_of_sum_eq_zero`). It is invariant under nonzero
+scaling (`TauCeti.normalizeWeights_const_mul`) and gives weights of sum one when the total is
+nonzero (`TauCeti.sum_normalizeWeights`). Normalization `StdSimplex.normalize` packages
+nonnegative weights with nonzero total as a point of
+`StdSimplex R ι` and commutes with zero extension along injections
+(`StdSimplex.map_normalize_extend`).
 -/
 
 public section
+
+namespace TauCeti
+
+variable {R ι : Type*} [Semifield R]
+
+/-- Divide each weight by the total, returning zero weights when the total is zero. -/
+noncomputable def normalizeWeights [Fintype ι] (x : ι → R) : ι → R :=
+  fun i ↦ x i / ∑ j, x j
+
+/-- Each normalized weight is the original weight divided by the total. -/
+@[simp]
+theorem normalizeWeights_apply [Fintype ι] (x : ι → R) (i : ι) :
+    normalizeWeights x i = x i / ∑ j, x j := by
+  rfl
+
+/-- Normalizing weights with zero total gives the zero vector. -/
+theorem normalizeWeights_eq_zero_of_sum_eq_zero [Fintype ι] {x : ι → R}
+    (hx : ∑ i, x i = 0) : normalizeWeights x = 0 := by
+  funext i
+  simp only [normalizeWeights_apply, hx, div_zero, Pi.zero_apply]
+
+/-- Multiplying all weights by the same nonzero scalar preserves normalized weights. -/
+@[simp]
+theorem normalizeWeights_const_mul [Fintype ι] {c : R} (hc : c ≠ 0) (x : ι → R) :
+    normalizeWeights (fun i ↦ c * x i) = normalizeWeights x := by
+  funext i
+  simp only [normalizeWeights_apply, ← Finset.mul_sum, mul_div_mul_left _ _ hc]
+
+/-- Weights with nonzero total sum to one after normalization. -/
+theorem sum_normalizeWeights [Fintype ι] {x : ι → R} (hsum : ∑ i, x i ≠ 0) :
+    ∑ i, normalizeWeights x i = 1 := by
+  simp only [normalizeWeights_apply, ← Finset.sum_div, div_self hsum]
+
+end TauCeti
 
 namespace Convexity.StdSimplex
 
@@ -163,6 +209,20 @@ theorem weights_map_apply [Fintype X] [DecidableEq Y]
 theorem weights_map_apply_of_injective {f : X → Y} (hf : f.Injective) (x : StdSimplex R X)
     (a : X) : (x.map f).weights (f a) = x.weights a :=
   Finsupp.mapDomain_apply_of_injective hf _ _
+
+/-- Pushing a standard simplex forward along an injection extends its weights by zero. -/
+theorem weights_map_eq_extend {f : X → Y} (hf : f.Injective) (x : StdSimplex R X) (y : Y) :
+    (x.map f).weights y = Function.extend f (fun a ↦ x.weights a) 0 y := by
+  rw [weights_map]
+  exact congrFun (Finsupp.coe_mapDomain_eq_extend hf x.weights) y
+
+/-- Along an equivalence of vertex types, `w₁.map e = w₂` iff `w₂` pulls back to `w₁`. -/
+theorem map_equiv_eq_iff (e : X ≃ Y) (w₁ : StdSimplex R X) (w₂ : StdSimplex R Y) :
+    w₁.map e = w₂ ↔ ∀ a, w₂.weights (e a) = w₁.weights a := by
+  refine ⟨fun h a ↦ h ▸ weights_map_apply_of_injective e.injective w₁ a, fun h ↦ ?_⟩
+  ext b
+  obtain ⟨a, rfl⟩ := e.surjective b
+  rw [weights_map_apply_of_injective e.injective, h]
 
 /-- The map of standard simplices along an injective map is injective. -/
 theorem map_injective {f : X → Y} (hf : f.Injective) : (map (R := R) f).Injective := by
@@ -614,5 +674,42 @@ theorem eq_of_monotone_map_eq_of_weights_ne_zero [LinearOrder X] [PartialOrder Y
   exact le_antisymm ((hle (f₂ x)).2 le_rfl) ((hle (f₁ x)).1 le_rfl)
 
 end Semiring
+
+section Normalize
+
+variable {R : Type*} [Semifield R] [LinearOrder R] [IsStrictOrderedRing R]
+
+/-- Normalize a finite nonnegative weight vector with nonzero total weight to a point of the
+standard simplex. -/
+noncomputable def normalize {ι : Type*} [Fintype ι] (w : ι → R) (hw : ∀ i, 0 ≤ w i)
+    (hs : ∑ i, w i ≠ 0) : StdSimplex R ι where
+  weights := Finsupp.equivFunOnFinite.symm (TauCeti.normalizeWeights w)
+  nonneg i := by
+    rw [Finsupp.coe_equivFunOnFinite_symm, TauCeti.normalizeWeights_apply]
+    exact div_nonneg (hw i) (Finset.sum_nonneg fun j _ ↦ hw j)
+  total := by
+    rw [Finsupp.sum_fintype _ _ fun _ ↦ rfl]
+    simpa only [Finsupp.coe_equivFunOnFinite_symm] using TauCeti.sum_normalizeWeights hs
+
+/-- The weights of a normalized vector are its coordinates divided by the total weight. -/
+@[simp]
+theorem weights_normalize {ι : Type*} [Fintype ι] (w : ι → R) (hw : ∀ i, 0 ≤ w i)
+    (hs : ∑ i, w i ≠ 0) (i : ι) : (normalize w hw hs).weights i = w i / ∑ j, w j := by
+  simp [normalize]
+
+/-- Normalization commutes with zero extension along an injection. -/
+theorem map_normalize_extend {ι κ : Type*} [Fintype ι] [Fintype κ] {f : ι → κ} (hf : f.Injective)
+    (w : ι → R) (hw : ∀ i, 0 ≤ w i) (hs : ∑ i, w i ≠ 0) :
+    (normalize w hw hs).map f =
+      normalize (Function.extend f w 0) (Function.extend_nonneg hw le_rfl)
+        (by rwa [Finset.sum_extend_zero_of_injective w hf fun _ ↦ Finset.mem_univ _]) := by
+  have hsum : ∑ j, Function.extend f w 0 j = ∑ i, w i :=
+    Finset.sum_extend_zero_of_injective w hf fun _ ↦ Finset.mem_univ _
+  ext j
+  rw [weights_map_eq_extend hf, weights_normalize, hsum]
+  simp_rw [weights_normalize]
+  exact (congrFun (Function.comp_extend_zero (fun r ↦ r / ∑ i, w i) (zero_div _) f w) j).symm
+
+end Normalize
 
 end Convexity.StdSimplex

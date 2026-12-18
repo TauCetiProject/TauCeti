@@ -61,6 +61,14 @@ public section
 
 namespace Function
 
+/-- A zero-preserving map commutes with extension by zero. -/
+theorem comp_extend_zero {α : Sort*} {β γ δ : Type*} [Zero γ] [Zero δ] (ψ : γ → δ) (hψ : ψ 0 = 0)
+    (f : α → β) (w : α → γ) :
+    ψ ∘ extend f w 0 = extend f (ψ ∘ w) 0 := by
+  have h : ψ ∘ (0 : β → γ) = 0 := funext fun _ ↦ hψ
+  funext b
+  rw [comp_apply, apply_extend ψ, h]
+
 /-- On the range of `e`, the extension `Function.extend e f g` is `f` composed with the chosen
 preimage `Function.invFun e`: both are defined through `Classical.choose` of the same existence
 statement `∃ a, e a = j`. -/

@@ -7,9 +7,11 @@ module
 
 public import Mathlib.Geometry.Convex.ConvexSpace.AffineMap
 public import Mathlib.Geometry.Convex.ConvexSpace.Topology
+public import Mathlib.Topology.Algebra.GroupWithZero
 public import Mathlib.Topology.Algebra.InfiniteSum.Defs
 public import Mathlib.Topology.Metrizable.Basic
 public import TauCeti.Algebra.BigOperators.Finset.PartialSum
+public import TauCeti.Geometry.Convex.ConvexSpace.Defs
 import Mathlib.Topology.Algebra.InfiniteSum.Basic
 
 /-!
@@ -43,10 +45,29 @@ ring structure is needed, so this also covers `ℝ≥0`.
 A standard simplex over a Hausdorff ring is Hausdorff (`Convexity.StdSimplex.t2Space`), so
 continuous surjections onto it from compact spaces are quotient maps. Over a finite vertex type, a
 standard simplex over a (pseudo)metrizable ring is (pseudo)metrizable
-(`Convexity.StdSimplex.pseudoMetrizableSpace`).
+(`Convexity.StdSimplex.pseudoMetrizableSpace`). Normalization `Convexity.StdSimplex.normalize` is
+continuous on nonzero nonnegative weight vectors (`Convexity.StdSimplex.continuous_normalize`).
+`TauCeti.continuousAt_normalizeWeights` gives continuity of weight normalization at any vector
+with nonzero total.
 -/
 
 public section
+
+open scoped Topology
+
+namespace TauCeti
+
+/-- Weight normalization is continuous at vectors with nonzero total. -/
+@[fun_prop]
+theorem continuousAt_normalizeWeights {R ι : Type*} [Semifield R] [TopologicalSpace R]
+    [IsTopologicalSemiring R] [ContinuousInv₀ R] [Fintype ι] {x : ι → R} (hx : ∑ i, x i ≠ 0) :
+    ContinuousAt normalizeWeights x := by
+  refine continuousAt_pi.mpr fun i ↦ ?_
+  simp only [normalizeWeights_apply]
+  exact (continuous_apply i).continuousAt.div
+    (continuous_finsetSum _ fun j _ ↦ continuous_apply j).continuousAt hx
+
+end TauCeti
 
 namespace Convexity.StdSimplex
 
@@ -162,6 +183,26 @@ metrizable via `t2Space` whenever `R` is metrizable). -/
 instance pseudoMetrizableSpace [Finite M] [TopologicalSpace.PseudoMetrizableSpace R] :
     TopologicalSpace.PseudoMetrizableSpace (StdSimplex R M) :=
   (isEmbedding_toFun_comp_weights R M).isInducing.pseudoMetrizableSpace
+
+section Normalize
+
+/-- Normalization of finite nonnegative weight vectors with nonzero sum is continuous for the
+standard simplex topology (which requires a topological ring; for arbitrary topological
+semifields, see `TauCeti.continuousAt_normalizeWeights`). -/
+theorem continuous_normalize {R : Type*} [Field R] [LinearOrder R] [IsStrictOrderedRing R]
+    [TopologicalSpace R] [IsTopologicalRing R] [ContinuousInv₀ R] {ι : Type*} [Fintype ι] :
+    Continuous (fun x : {w : ι → R // (∀ i, 0 ≤ w i) ∧ ∑ i, w i ≠ 0} ↦
+      normalize x.val x.property.1 x.property.2) := by
+  rw [(isEmbedding_toFun_comp_weights R ι).continuous_iff]
+  refine continuous_pi fun i ↦ ?_
+  apply continuous_iff_continuousAt.mpr
+  intro x
+  have h := (TauCeti.continuousAt_normalizeWeights x.property.2).comp
+    continuous_subtypeVal.continuousAt
+  simpa only [Function.comp_def, weights_normalize, TauCeti.normalizeWeights_apply] using
+    (continuous_apply i).continuousAt.comp h
+
+end Normalize
 
 section Facets
 
