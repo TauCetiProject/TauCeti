@@ -14,6 +14,7 @@ import TauCeti.LinearAlgebra.Eigenspace.Matrix
 import TauCeti.NumberTheory.Real.GoldenRatio
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.RootsExtrema
 import Mathlib.Analysis.SpecialFunctions.Trigonometric.Chebyshev.Extremal
+import Mathlib.Analysis.SpecialFunctions.Trigonometric.Complex
 
 /-!
 # The adjacency spectrum of the path
