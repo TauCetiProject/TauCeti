@@ -11,6 +11,9 @@ import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Euclidean
 import TauCeti.Geometry.Manifold.DifferentialForm.Integration.Regularity
 import TauCeti.Geometry.Manifold.Orientation.Preserving
 import TauCeti.Geometry.Manifold.VectorBundle.UnitSection
+import TauCeti.Topology.Compactness.Compact
+import TauCeti.Topology.Discrete
+import TauCeti.Geometry.Manifold.MFDeriv.Prod
 
 /-!
 # Stabilization of the disc charges of Hermitian lines
@@ -139,54 +142,6 @@ private theorem integral_mul_apply_mfderiv_eq_integralTopForm {Θ : RoughForm I 
   refine integral_congr_ae (ae_of_all _ fun x ↦ ?_)
   -- A scalar multiple of an alternating map is evaluated pointwise, by definition.
   exact congrArg (ψ (R.symm x) * ·) (mpullback_comp_repr_symm_apply_single Θ hu x).symm
-
-omit [FiniteDimensional ℝ E] [T2Space M] [IsManifold I ∞ M] in
-/-- The derivative of a map on `X × ℂ` along the second factor is the derivative of its slice. -/
-private theorem mfderiv_apply_zero_prod {X : Type*} [NormedAddCommGroup X] [NormedSpace ℝ X]
-    {G : X × ℂ → M} {t : X} {z : ℂ} (hG : MDifferentiableAt 𝓘(ℝ, X × ℂ) I G (t, z)) (v : ℂ) :
-    mfderiv 𝓘(ℝ, X × ℂ) I G (t, z) (0, v) = mfderiv 𝓘(ℝ, ℂ) I (fun z ↦ G (t, z)) z v := by
-  have h := hG.hasMFDerivAt.comp z (hasMFDerivAt_iff_hasFDerivAt.2 (hasFDerivAt_prodMk_right t z))
-  exact (congrArg (· v) h.mfderiv).symm
-
-omit [FiniteDimensional ℝ E] [T2Space M] in
-/-- The plane pairings of a continuous two-form with the slices `G (t, ·)` of a `C¹` family of discs
-depend continuously on `t`. -/
-private theorem continuous_integral_mul_apply_mfderiv {X : Type*} [NormedAddCommGroup X]
-    [NormedSpace ℝ X] [FiniteDimensional ℝ X] {Θ : RoughForm I M ℝ 2} (hΘ : IsSmoothForm I 0 Θ)
-    {G : X × ℂ → M} (hG : ContMDiff 𝓘(ℝ, X × ℂ) I 1 G) {ψ : ℂ → ℝ} (hψ : Continuous ψ)
-    (hψc : HasCompactSupport ψ) :
-    Continuous fun t ↦ ∫ z : ℂ, ψ z * Θ (G (t, z))
-      ![mfderiv 𝓘(ℝ, X × ℂ) I G (t, z) (0, 1), mfderiv 𝓘(ℝ, X × ℂ) I G (t, z) (0, Complex.I)] := by
-  have hg : Continuous (uncurry fun (t : X) (z : ℂ) ↦ ψ z * Θ (G (t, z))
-      ![mfderiv 𝓘(ℝ, X × ℂ) I G (t, z) (0, 1), mfderiv 𝓘(ℝ, X × ℂ) I G (t, z) (0, Complex.I)]) :=
-    (hψ.comp continuous_snd).mul (continuousOn_univ.1
-      (hΘ.continuousOn_apply_mfderiv isOpen_univ hG.contMDiffOn (0, 1) (0, Complex.I)))
-  refine (continuous_parametric_integral_of_continuous (μ := volume) hg
-    hψc.isCompact).congr fun t ↦ ?_
-  exact setIntegral_eq_integral_of_forall_compl_eq_zero fun z hz ↦ by
-    simp [image_eq_zero_of_notMem_tsupport hz]
-
-/-- A real function, continuous on a preconnected set and with values there in `a ℤ` for some
-`a ≠ 0`, is constant on that set. -/
-private theorem eq_of_isPreconnected_of_forall_exists_int_eq_mul {X : Type*} [TopologicalSpace X]
-    {S : Set X} (hS : IsPreconnected S) {f : X → ℝ} (hf : ContinuousOn f S) {a : ℝ} (ha : a ≠ 0)
-    (hint : ∀ t ∈ S, ∃ n : ℤ, f t = a * n) {t s : X} (ht : t ∈ S) (hs : s ∈ S) : f t = f s := by
-  have h := hS.constant_of_mapsTo Int.isClosedEmbedding_coe_real.isInducing.isDiscrete_range
-    (hf.div_const a) (fun x hx ↦ ?_) ht hs
-  · exact (div_left_inj₀ ha).1 h
-  · obtain ⟨n, hn⟩ := hint x hx
-    refine ⟨n, ?_⟩
-    dsimp only
-    rw [hn, mul_div_cancel_left₀ _ ha]
-
-/-- If a continuous map on `X × Y` sends `{x₀} × K` into an open set, for a compact set `K`, then
-it sends `{x} × K` into that set for every `x` near `x₀`. -/
-private theorem eventually_forall_mem_of_continuous {X Y Z : Type*} [TopologicalSpace X]
-    [TopologicalSpace Y] [TopologicalSpace Z] {G : X × Y → Z} (hG : Continuous G) {K : Set Y}
-    (hK : IsCompact K) {U : Set Z} (hU : IsOpen U) {x₀ : X} (h : ∀ y ∈ K, G (x₀, y) ∈ U) :
-    ∀ᶠ x in 𝓝 x₀, ∀ y ∈ K, G (x, y) ∈ U :=
-  hK.eventually_forall_of_forall_eventually fun y hy ↦
-    hG.continuousAt.preimage_mem_nhds (hU.mem_nhds (h y hy))
 
 section Disc
 
@@ -359,11 +314,13 @@ theorem exists_int_eventually_integral_mul_cutoffCurrent_apply_mfderiv_eq
   -- For small times the moved discs keep the annulus in `O` and the closed disc in `W`.
   have hnear : ∀ᶠ t in 𝓝 (0 : Fin d → ℝ), (∀ z ∈ closedBall (0 : ℂ) b ∩ {z | r ≤ ‖z‖},
       G (t, z) ∈ O) ∧ ∀ z ∈ closedBall (0 : ℂ) b, G (t, z) ∈ W := by
-    refine (eventually_forall_mem_of_continuous hG.continuous
-      ((isCompact_closedBall 0 b).inter_right (isClosed_le continuous_const continuous_norm)) hO
-      fun z hz ↦ ?_).and
-      (eventually_forall_mem_of_continuous hG.continuous (isCompact_closedBall 0 b) hW
-        fun z hz ↦ ?_)
+    refine (((isCompact_closedBall 0 b).inter_right
+      (isClosed_le continuous_const continuous_norm)).eventually_forall_mem_of_continuousWithinAt
+        (F := fun t z ↦ G (t, z)) (subset_univ _) hO
+        (fun _ _ ↦ hG.continuous.continuousWithinAt) fun z hz ↦ ?_).and
+      ((isCompact_closedBall 0 b).eventually_forall_mem_of_continuousWithinAt
+        (F := fun t z ↦ G (t, z)) (subset_univ _) hW
+        (fun _ _ ↦ hG.continuous.continuousWithinAt) fun z hz ↦ ?_)
     · exact (hG0 z).symm ▸ hσO z hz.1 hz.2
     · exact (hG0 z).symm ▸ hσW (mem_image_of_mem σ hz)
   obtain ⟨ε, hε, hεnear⟩ := Metric.eventually_nhds_iff_ball.1 hnear
@@ -375,8 +332,14 @@ theorem exists_int_eventually_integral_mul_cutoffCurrent_apply_mfderiv_eq
   have hPslice (k : ι) (t : Fin d → ℝ) (u : ℂ → M) (hu : (fun z ↦ G (t, z)) = u) :
       P k t = ∫ z : ℂ, ψ z * Θ k (u z)
         ![mfderiv 𝓘(ℝ, ℂ) I u z (1 : ℂ), mfderiv 𝓘(ℝ, ℂ) I u z Complex.I] := by
+    have hD (z v : ℂ) : mfderiv 𝓘(ℝ, (Fin d → ℝ) × ℂ) I G (t, z) (0, v) =
+        mfderiv 𝓘(ℝ, ℂ) I (fun z ↦ G (t, z)) z v := by
+      have h := (hG (t, z)).mdifferentiableAt (by simp)
+      -- The model of `X × ℂ` is the product of the models of the factors.
+      rw [modelWithCornersSelf_prod, ← chartedSpaceSelf_prod] at h ⊢
+      exact h.mfderiv_uncurry_apply_zero_mk (f := fun t z ↦ G (t, z)) v
     subst hu
-    simp only [hP, mfderiv_apply_zero_prod ((hG _).mdifferentiableAt (by simp))]
+    simp only [hP, hD]
   -- They are quantized for small times,
   have hPint (k : ι) (hk : ∀ y ∈ O, α k y ≠ 0 ∧ χ (‖α k y‖ ^ 2) = 1) (t : Fin d → ℝ)
       (ht : t ∈ ball (0 : Fin d → ℝ) ε) : ∃ n : ℤ, P k t = 2 * π * n := by
@@ -389,7 +352,7 @@ theorem exists_int_eventually_integral_mul_cutoffCurrent_apply_mfderiv_eq
   -- and continuous in the time, hence constant on the ball of times.
   have hPconst (k : ι) (hk : ∀ y ∈ O, α k y ≠ 0 ∧ χ (‖α k y‖ ^ 2) = 1) :
       ∀ t ∈ ball (0 : Fin d → ℝ) ε, P k t = P k 0 := fun t ht ↦
-    eq_of_isPreconnected_of_forall_exists_int_eq_mul (convex_ball _ ε).isPreconnected
+    (convex_ball _ ε).isPreconnected.eq_of_forall_exists_eq_mul_intCast
       (continuous_integral_mul_apply_mfderiv (hΘ k) (hG.of_le (by simp)) hψ.continuous
         hψc).continuousOn (by positivity) (hPint k hk) ht (mem_ball_self hε)
   obtain ⟨n, hn⟩ := hstab (ball_mem_nhds 0 hε) (ν := ν) hΘ hlim (c := fun k ↦ P k 0)

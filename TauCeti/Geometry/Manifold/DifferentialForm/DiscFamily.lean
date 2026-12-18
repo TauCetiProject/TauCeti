@@ -53,7 +53,9 @@ of discs in a vector space.
   `∫ ψ(z) Θₖ(F (p, z))(∂ₛF, ∂ₜF) dz` take one value `cₖ` for all `p` in the support of a weight `ρ`
   of integral one, and `cₖ` is an integer multiple of a fixed `a`, then `cₖ` is eventually one fixed
   multiple of `a`
-  (`TauCeti.exists_int_eventually_eq_mul_of_contMDiffOn_of_surjective_mfderiv`).
+  (`TauCeti.exists_int_eventually_eq_mul_of_contMDiffOn_of_surjective_mfderiv`). For a `C¹`
+  family `F` on all of `X × ℂ` and a continuous compactly supported `ψ`, these smoothed pairings
+  depend continuously on `p` (`TauCeti.continuous_integral_mul_apply_mfderiv`).
 * **Discs moved by flows.** Every smooth disc `σ` in a finite-dimensional boundaryless Hausdorff
   manifold is part of such a family: for a cutoff `ψ`, the flows of finitely many compactly
   supported vector fields spanning the tangent spaces along `σ (supp ψ)` move `σ` through a
@@ -75,6 +77,8 @@ discs, and that value is a pairing of `Θₖ` with fixed test functions.
   identity for a submersive family of discs in a manifold.
 * `TauCeti.exists_int_eventually_eq_mul_of_contMDiffOn_of_surjective_mfderiv`: stabilization of
   quantized pairings common to the discs of a submersive family in a manifold.
+* `TauCeti.continuous_integral_mul_apply_mfderiv`: the smoothed pairings of a `C¹` family of discs
+  depend continuously on the parameter.
 * `TauCeti.contMDiff_orderedFlowOf_comp`: a disc moved by the flows of compactly supported fields
   is a smooth family of discs.
 * `TauCeti.exists_forall_exists_int_eventually_eq_mul_of_orderedFlowOf`: stabilization of quantized
@@ -114,6 +118,23 @@ private theorem apply_mfderiv_eq_inChartAt [IsManifold I 1 Y] (Θ : RoughForm I 
   have h := RoughForm.inChartAt_apply_fderiv_extChartAt_comp Θ y hF hx
     ![((0 : X), (1 : ℂ)), (0, Complex.I)]
   convert h.symm using 2 <;> funext i <;> fin_cases i <;> rfl
+
+/-- The smoothed pairings `∫ ψ(z) Θ(F (p, z))(∂ₛF, ∂ₜF) dz` of a continuous two-form `Θ` with the
+discs of a `C¹` family `F` depend continuously on the parameter `p`. -/
+theorem continuous_integral_mul_apply_mfderiv [IsManifold I 1 Y]
+    [FiniteDimensional ℝ X] {Θ : RoughForm I Y ℝ 2} (hΘ : IsSmoothForm I 0 Θ)
+    (hF : ContMDiff 𝓘(ℝ, X × ℂ) I 1 F) {ψ : ℂ → ℝ} (hψ : Continuous ψ)
+    (hψc : HasCompactSupport ψ) :
+    Continuous fun p ↦ ∫ z : ℂ, ψ z * Θ (F (p, z))
+      ![mfderiv 𝓘(ℝ, X × ℂ) I F (p, z) (0, 1), mfderiv 𝓘(ℝ, X × ℂ) I F (p, z) (0, Complex.I)] := by
+  have hg : Continuous (uncurry fun (p : X) (z : ℂ) ↦ ψ z * Θ (F (p, z))
+      ![mfderiv 𝓘(ℝ, X × ℂ) I F (p, z) (0, 1), mfderiv 𝓘(ℝ, X × ℂ) I F (p, z) (0, Complex.I)]) :=
+    (hψ.comp continuous_snd).mul (continuousOn_univ.1
+      (hΘ.continuousOn_apply_mfderiv isOpen_univ hF.contMDiffOn (0, 1) (0, Complex.I)))
+  refine (continuous_parametric_integral_of_continuous (μ := volume) hg
+    hψc.isCompact).congr fun p ↦ ?_
+  exact setIntegral_eq_integral_of_forall_compl_eq_zero fun z hz ↦ by
+    simp [image_eq_zero_of_notMem_tsupport hz]
 
 variable [IsManifold I ∞ Y]
 
