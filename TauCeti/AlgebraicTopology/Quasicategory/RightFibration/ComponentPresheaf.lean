@@ -152,11 +152,10 @@ lemma π₀Presheaf_map_homMk (e : Edge x y) :
     (π₀Presheaf p).map (HomotopyCategory.homMk e).op =
       eqToHom (π₀Presheaf_obj_mk p y) ≫ TypeCat.ofHom (transportπ₀ p e) ≫
         eqToHom (π₀Presheaf_obj_mk p x).symm := by
-  -- The presheaf values at mk are fibre components by reduction, so the casts are identities.
-  change _ = 𝟙 _ ≫ TypeCat.ofHom (transportπ₀ p e) ≫ 𝟙 _
-  rw [Category.id_comp, Category.comp_id]
-  -- On a generating edge the opposite of the lifted functor appends an identity.
-  exact Category.comp_id (TypeCat.ofHom (transportπ₀ p e))
+  simp only [π₀Presheaf, Functor.leftOp_map, Quiver.Hom.unop_op,
+    HomotopyCategory.homMk]
+  -- The transports identify each presheaf value at mk with its defining fibre components.
+  exact ((Category.id_comp _).trans (Category.comp_id _)).symm
 
 variable {p} [HasLiftingProperty Λ[1, 1].ι q] [HasLiftingProperty Λ[2, 2].ι q]
 
@@ -187,14 +186,13 @@ private lemma π₀Presheaf_naturality (sq : CommSq g p q f) {X Y : S.HomotopyCa
   | homMk e =>
     rw [Functor.comp_map, Functor.op_map, Quiver.Hom.unop_op, mapHomotopyCategory_map_homMk,
       π₀Presheaf_map_homMk]
-    -- The mapped objects reduce to mk of the image vertices only after unfolding the functor.
-    erw [π₀Presheaf_map_homMk q (e.map f)]
+    refine Eq.trans ?_ (congrArg (_ ≫ ·) (π₀Presheaf_map_homMk q (e.map f)).symm)
     ext a
     exact (transportπ₀_mapOfCommSq sq e a).symm
   | comp e e' he he' =>
     rw [op_comp, Functor.map_comp, Functor.map_comp, Category.assoc, he]
-    -- The component at the intermediate object uses the composite presheaf by reduction.
-    erw [← Category.assoc, he', Category.assoc]
+    exact (Category.assoc _ _ _).symm.trans
+      ((congrArg (· ≫ _) he').trans (Category.assoc _ _ _))
 
 /-- A commutative square induces a map to the presheaf of fibre components restricted
 along the functor of homotopy categories. -/
@@ -208,10 +206,9 @@ lemma π₀PresheafMap_app_mk (sq : CommSq g p q f) (x : S _⦋0⦌) :
     (π₀PresheafMap sq).app (op (HomotopyCategory.mk x)) =
       eqToHom (π₀Presheaf_obj_mk p x) ≫ TypeCat.ofHom (mapπ₀ (mapOfCommSq sq x)) ≫
         eqToHom (π₀Presheaf_obj_mk q (f.app _ x)).symm := by
-  -- On mk x the object equivalence reduces to x and the image object reduces to mk (f x).
-  change _ = 𝟙 _ ≫ TypeCat.ofHom (mapπ₀ (mapOfCommSq sq x)) ≫ 𝟙 _
-  rw [Category.id_comp, Category.comp_id]
-  rfl
+  -- Both transports act on the components of the indicated fibres.
+  simp only [π₀PresheafMap, HomotopyCategory.objEquiv]
+  exact ((Category.id_comp _).trans (Category.comp_id _)).symm
 
 end SSet.fiber
 

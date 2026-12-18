@@ -463,7 +463,7 @@ lemma isoOfIsPullback_hom (sq : IsPullback g p q f) (x : S _⦋0⦌) :
   eq_mapOfCommSq _ _ (isoOfIsPullback_hom_ι sq x)
 
 /-- A square over the identity induces the ordinary map of fibres over a common base. -/
-lemma mapOfCommSq_id {r : F ⟶ S} (sq : CommSq g p r (𝟙 S)) (x : S _⦋0⦌) :
+lemma mapOfCommSq_eq_map {r : F ⟶ S} (sq : CommSq g p r (𝟙 S)) (x : S _⦋0⦌) :
     mapOfCommSq sq x = fiber.map g (sq.w.trans (Category.comp_id _)) x := by
   symm
   exact eq_mapOfCommSq sq x (fiber.map_ι _ _ _)
