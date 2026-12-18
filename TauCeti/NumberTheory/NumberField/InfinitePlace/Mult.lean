@@ -202,6 +202,8 @@ theorem prod_placesAbove_pow_mult {M : Type*} [CommMonoid M] (S : Finset (Infini
 /-- Grouping the complex embeddings of a number field by their infinite place: since the place `w`
 comes from exactly `m_w` embeddings, a product over the embeddings `φ` of `g (w_φ)` is the
 product over the infinite places `w` of `g w ^ m_w`. -/
+@[to_additive /-- Group a sum over complex embeddings by infinite place, weighting each
+summand by the multiplicity of its place. -/]
 theorem prod_comp_mk {M : Type*} [CommMonoid M] (g : InfinitePlace K → M) :
     ∏ φ : K →+* ℂ, g (mk φ) = ∏ w : InfinitePlace K, g w ^ w.mult := by
   classical
