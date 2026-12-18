@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Lie.Subgroup.LinearTangent
 public import TauCeti.Analysis.Normed.Algebra.Logarithm.Inverse
+import TauCeti.Analysis.Normed.Algebra.BCH.Local
 import TauCeti.Geometry.Lie.Exponential.Generation
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Normed.Group.Quotient
@@ -67,26 +68,10 @@ theorem eventually_log_mem_linearLieAlgebra_of_isClosed {K : Subgroup Rˣ}
     nonempty_embeddedLieSubgroupData_lieSubalgebraOfSubgroup_of_isClosed (I := 𝓘(ℝ, R)) hK
   exact eventually_log_mem_linearLieAlgebra_of_data d
 
-/-- The product in exponential coordinates. -/
-noncomputable def logProduct (p : R × R) : R := log (exp p.1 * exp p.2)
-
-omit [NormedAlgebra ℝ R] [FiniteDimensional ℝ R] in
-theorem logProduct_apply (x y : R) : logProduct (x, y) = log (exp x * exp y) := by rfl
-
-omit [NormedAlgebra ℝ R] [FiniteDimensional ℝ R] in
-@[simp] theorem logProduct_zero : logProduct (0 : R × R) = 0 := by simp [logProduct]
-
-/-- The product in exponential coordinates is analytic at zero. -/
-theorem analyticAt_logProduct : AnalyticAt ℝ (logProduct : R × R → R) 0 := by
-  have h₁ := (ContinuousLinearMap.fst ℝ R R).analyticAt 0
-  have h₂ := (ContinuousLinearMap.snd ℝ R R).analyticAt 0
-  exact (analyticAt_log_one ℝ R).comp_of_eq
-    (((exp_analytic _).comp h₁).mul ((exp_analytic _).comp h₂)) (by simp)
-
 private theorem eventually_logProduct_mem_linearLieAlgebra {K : Subgroup Rˣ}
     (hK : IsClosed (K : Set Rˣ)) {x y : R} (hx : x ∈ K.linearLieAlgebra)
     (hy : y ∈ K.linearLieAlgebra) :
-    ∀ᶠ t : ℝ in 𝓝 0, logProduct (t • (x, y)) ∈ K.linearLieAlgebra := by
+    ∀ᶠ t : ℝ in 𝓝 0, log (exp (t • x) * exp (t • y)) ∈ K.linearLieAlgebra := by
   let f (t : ℝ) : K := ⟨TauCeti.expUnit (t • x) * TauCeti.expUnit (t • y),
     K.mul_mem (Subgroup.mem_linearLieAlgebra_iff.mp hx t)
       (Subgroup.mem_linearLieAlgebra_iff.mp hy t)⟩
@@ -97,7 +82,6 @@ private theorem eventually_logProduct_mem_linearLieAlgebra {K : Subgroup Rˣ}
   have ht := hc.tendsto 0
   rw [h0] at ht
   filter_upwards [ht.eventually (eventually_log_mem_linearLieAlgebra_of_isClosed hK)] with t h
-  change log (exp (t • x) * exp (t • y)) ∈ K.linearLieAlgebra
   simpa only [f, Units.val_mul, TauCeti.expUnit_coe] using h
 
 /-- The logarithm of a product of small exponentials is tangent to every
@@ -107,15 +91,15 @@ theorem eventually_logProduct_mem_linearTangent (R : Type*) [NormedRing R] [Norm
     [FiniteDimensional ℝ R] :
     ∀ᶠ p : R × R in 𝓝 0, ∀ K : Subgroup Rˣ, IsClosed (K : Set Rˣ) →
       p.1 ∈ K.linearLieSubalgebra.toSubmodule → p.2 ∈ K.linearLieSubalgebra.toSubmodule →
-      logProduct p ∈ K.linearLieSubalgebra.toSubmodule := by
+      log (exp p.1 * exp p.2) ∈ K.linearLieSubalgebra.toSubmodule := by
   obtain ⟨r, hr, ha⟩ := Metric.eventually_nhds_iff.mp
-    (analyticAt_logProduct (R := R)).eventually_analyticAt
+    (analyticAt_localBCH_representative R ℝ).eventually_analyticAt
   filter_upwards [Metric.ball_mem_nhds (0 : R × R) hr] with p hp
   intro K hK hx hy
   let W := K.linearLieSubalgebra.toSubmodule
   have : IsClosed (W : Set R) := W.isClosed_of_finiteDimensional
   let Q := LinearMap.toContinuousLinearMap W.mkQ
-  let f (t : ℝ) := Q (logProduct (t • p))
+  let f (t : ℝ) := Q (log (exp ((t • p).1) * exp ((t • p).2)))
   have hf : AnalyticOnNhd ℝ f (Icc 0 1) := by
     intro t ht
     have ht' : dist (t • p) 0 < r := by
@@ -141,21 +125,21 @@ theorem exists_logProduct_bounds (R : Type*) [NormedRing R] [NormedAlgebra ℝ R
     [FiniteDimensional ℝ R] :
     ∃ (r : ℝ) (L : ℝ≥0), 0 < r ∧ 1 ≤ L ∧
       (∀ x : R, ‖x‖ ≤ r → log (exp x) = x) ∧
-      LipschitzOnWith L logProduct (Metric.closedBall (0 : R × R) r) ∧
-      ∀ p : R × R, ‖p‖ ≤ r → exp (logProduct p) = exp p.1 * exp p.2 ∧
+      LipschitzOnWith L (fun p : R × R ↦ log (exp p.1 * exp p.2))
+        (Metric.closedBall 0 r) ∧
+      ∀ p : R × R, ‖p‖ ≤ r → exp (log (exp p.1 * exp p.2)) = exp p.1 * exp p.2 ∧
         ∀ K : Subgroup Rˣ, IsClosed (K : Set Rˣ) →
         p.1 ∈ K.linearLieSubalgebra.toSubmodule → p.2 ∈ K.linearLieSubalgebra.toSubmodule →
-          logProduct p ∈ K.linearLieSubalgebra.toSubmodule := by
-  let L := ‖fderiv ℝ (logProduct : R × R → R) 0‖₊ + 1
-  obtain ⟨S, hs, hl⟩ := (analyticAt_logProduct (R := R)).hasStrictFDerivAt
+          log (exp p.1 * exp p.2) ∈ K.linearLieSubalgebra.toSubmodule := by
+  let L := ‖fderiv ℝ (fun p : R × R ↦ log (exp p.1 * exp p.2)) 0‖₊ + 1
+  obtain ⟨S, hs, hl⟩ := (analyticAt_localBCH_representative R ℝ).hasStrictFDerivAt
     |>.exists_lipschitzOnWith_of_nnNorm_lt L (lt_add_one _)
   obtain ⟨r, hr, hr'⟩ := Metric.nhds_basis_closedBall.mem_iff.mp (eventually_log_exp R)
-  have ht : Tendsto (fun p : R × R ↦ exp p.1 * exp p.2) (𝓝 0) (𝓝 1) := by
-    have hc : Continuous (fun p : R × R ↦ exp p.1 * exp p.2) :=
-      (exp_continuous.comp continuous_fst).mul (exp_continuous.comp continuous_snd)
-    simpa using hc.tendsto 0
-  have he := (ht.eventually (eventually_exp_log R)).and
-    (eventually_logProduct_mem_linearTangent R)
+  have hexp : ∀ᶠ p : R × R in 𝓝 0, exp (log (exp p.1 * exp p.2)) = exp p.1 * exp p.2 := by
+    have h := localBCH_map_exp R
+    rw [localBCH_def, Germ.map_coe, Germ.coe_eq] at h
+    exact h
+  have he := hexp.and (eventually_logProduct_mem_linearTangent R)
   obtain ⟨s, hsp, hsp'⟩ := Metric.nhds_basis_closedBall.mem_iff.mp (inter_mem hs he)
   refine ⟨min r s, L, lt_min hr hsp, le_add_self, ?_, ?_, ?_⟩
   · exact fun x hx ↦ hr' (mem_closedBall_zero_iff.mpr (hx.trans (min_le_left ..)))

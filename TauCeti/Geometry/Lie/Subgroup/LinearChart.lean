@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Lie.Subgroup.LinearTangent
 public import TauCeti.Geometry.Lie.Subgroup.Units
-import TauCeti.Geometry.Lie.Subgroup.CartanChart
 public import TauCeti.Topology.Algebra.Group.Conjugacy
 
 /-!
@@ -20,8 +19,8 @@ of the identity. Conjugation acts linearly in these coordinates.
 
 public section
 
-open Set Filter TopologicalSpace NormedSpace TauCeti.Lie
-open scoped Topology Manifold ContDiff
+open Set Filter TopologicalSpace NormedSpace
+open scoped Topology
 
 namespace Subgroup
 
@@ -61,21 +60,15 @@ theorem exists_matrix_chart (hρ : Topology.IsClosedEmbedding ρ)
   · rw [Topology.IsEmbedding.subtypeVal.continuous_iff, hρ.isEmbedding.continuous_iff]
     simp only [Function.comp_def, hφ]
     exact TauCeti.continuous_expUnit.comp continuous_subtypeVal
-  · obtain ⟨U, hu, ht⟩ :=
-      exists_mem_nhds_one_iff_exists_mem_lieSubalgebraOfSubgroup_and_lieExp_eq_of_isClosed
-        (I := 𝓘(ℝ, E)) hk
-    have he : (fun g : H ↦ ρ (g : G)) ⁻¹' U ∈ 𝓝 (1 : H) := by
-      apply (hρ.continuous.comp continuous_subtypeVal).continuousAt.preimage_mem_nhds
-      simpa using hu
-    refine mem_of_superset he fun g hg ↦ ?_
-    obtain ⟨X, hx, hX⟩ := (ht (ρ g) hg).mp (Subgroup.mem_map.mpr ⟨g, g.property, rfl⟩)
-    have hv : unitsLieAlgebraLieEquiv X ∈ linearTangent ρ H := by
-      apply Subgroup.mem_linearLieSubalgebra.mpr
-      rwa [LieEquiv.symm_apply_apply]
-    refine ⟨⟨_, hv⟩, Subtype.ext (hρ.injective ?_)⟩
-    rw [hφ]
-    simp only [unitsLieAlgebraLieEquiv_apply]
-    rwa [lieExp_eq_expUnit] at hX
+  · let f (g : H) : H.map ρ := ⟨ρ g, Subgroup.mem_map.mpr ⟨g, g.property, rfl⟩⟩
+    have hf : Continuous f := (hρ.continuous.comp continuous_subtypeVal).subtype_mk _
+    have ht : Tendsto f (𝓝 1) (𝓝 1) := by
+      simpa only [show f 1 = 1 from Subtype.ext (map_one ρ)] using hf.tendsto 1
+    filter_upwards [ht.eventually ((H.map ρ).eventually_exists_expUnit_of_isClosed hk)]
+      with g hg
+    obtain ⟨X, hx, hX⟩ := hg
+    have hv : X ∈ linearTangent ρ H := (Subgroup.mem_linearLieSubalgebra_iff hk).mpr hx
+    exact ⟨⟨X, hv⟩, Subtype.ext (hρ.injective ((hφ ⟨X, hv⟩).trans hX))⟩
 
 /-- The linear conjugation map and the subgroup automorphism agree in the chart. -/
 theorem matrix_chart_semiconj [IsTopologicalGroup G] (hρ : Function.Injective ρ)

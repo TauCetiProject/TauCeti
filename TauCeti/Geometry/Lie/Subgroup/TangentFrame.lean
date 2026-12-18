@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Dynamics.Ergodic.OrbitChart.Volume
 public import TauCeti.Geometry.Lie.Subgroup.LogProduct
+import TauCeti.Analysis.Normed.Algebra.BCH.Local
 
 /-!
 # Uniform exponential coordinates
@@ -138,19 +139,21 @@ omit [FiniteDimensional ℝ R] in
 private theorem logProduct_projection_estimates
     {B : (Fin k → ℝ) →L[ℝ] R} {P : R →L[ℝ] (Fin k → ℝ)}
     {N L : ℝ≥0} {r d : ℝ} (hr : 0 ≤ r) (hb : ‖B‖ ≤ N) (hp : ‖P‖ ≤ N)
-    (hL : LipschitzOnWith L logProduct (closedBall (0 : R × R) r))
+    (hL : LipschitzOnWith L (fun p : R × R ↦ log (exp p.1 * exp p.2)) (closedBall 0 r))
+    (h0 : log (exp (0 : R) * exp 0) = 0)
     (hm : ∀ {z w}, ‖z‖ ≤ d → ‖w‖ ≤ d → (B z, B w) ∈ closedBall (0 : R × R) r) :
     (∀ {v w}, ‖v‖ ≤ d → ‖w‖ ≤ d →
-      ‖P (logProduct (B v, B w))‖ ≤ (↑(N * (L * N)) : ℝ) * max ‖v‖ ‖w‖) ∧
+      ‖P (log (exp (B v) * exp (B w)))‖ ≤ (↑(N * (L * N)) : ℝ) * max ‖v‖ ‖w‖) ∧
     (∀ {w}, ‖w‖ ≤ d →
-      LipschitzOnWith (N * (L * N)) (fun v ↦ P (logProduct (B v, B w))) (closedBall 0 d)) := by
+      LipschitzOnWith (N * (L * N)) (fun v ↦ P (log (exp (B v) * exp (B w))))
+        (closedBall 0 d)) := by
   constructor
   · intro v w hv hw
     have hbv : ‖(B v, B w)‖ ≤ N * max ‖v‖ ‖w‖ := by
       rw [Prod.norm_def, mul_max_of_nonneg _ _ N.coe_nonneg]
       exact max_le_max (B.le_of_opNorm_le hb _) (B.le_of_opNorm_le hb _)
     have hh := hL.norm_sub_le (hm hv hw) (mem_closedBall_self hr)
-    rw [logProduct_zero, sub_zero, sub_zero] at hh
+    simp only [Prod.fst_zero, Prod.snd_zero, h0, sub_zero] at hh
     refine (P.le_of_opNorm_le hp _).trans ((mul_le_mul_of_nonneg_left
       (hh.trans (mul_le_mul_of_nonneg_left hbv L.coe_nonneg)) N.coe_nonneg).trans_eq ?_)
     simp [mul_assoc]
@@ -199,12 +202,14 @@ theorem exists_uniform_chart_bounds {V : Set G} (hv : V ∈ 𝓝 1) {N : ℝ≥0
   have hm {z w} (hz : ‖z‖ ≤ K * s) (hw : ‖w‖ ≤ K * s) :
       (B z, B w) ∈ closedBall (0 : R × R) r :=
     mem_closedBall_zero_iff.mpr (max_le (hb'' hz) (hb'' hw))
-  obtain ⟨bound, lip⟩ := logProduct_projection_estimates hr.le hb hp hL hm
-  refine ⟨⟨fun z w ↦ P (logProduct (B z, B w)), hk, hs,
+  have h0 := localBCH_value R
+  rw [localBCH_def] at h0
+  obtain ⟨bound, lip⟩ := logProduct_projection_estimates hr.le hb hp hL h0 hm
+  refine ⟨⟨fun z w ↦ P (log (exp (B z) * exp (B w))), hk, hs,
     h.continuous_exp hρ, fun {v} _ ↦ h.exp_neg hρ v, ?_, bound, lip⟩, ?_, ?_⟩
   · intro v w hv hw
     obtain ⟨hf, hmem⟩ := hprod (B v, B w) (mem_closedBall_zero_iff.mp (hm hv hw))
-    have hlog : logProduct (B v, B w) ∈ linearTangent ρ H :=
+    have hlog : log (exp (B v) * exp (B w)) ∈ linearTangent ρ H :=
       hmem _ (hρ.isClosedMap _ h.closed) (h.mem v) (h.mem w)
     apply hρ.injective
     rw [map_mul, h.map_exp hρ, h.map_exp hρ, h.map_exp hρ, h.right_inv hlog]
