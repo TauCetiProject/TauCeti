@@ -21,9 +21,9 @@ functors described here.
 
 ## Main definitions and results
 
-* `SSet.Homotopy.component H x`: the component of a homotopy at a vertex. It is Mathlib's edge
-  `SSet.Edge.ofSimplicialObjectHomotopy` of the combinatorial homotopy
-  (`SSet.Homotopy.component_eq_ofSimplicialObjectHomotopy`).
+* `SSet.Homotopy.component H x`: the component of a homotopy at a vertex, defined as Mathlib's edge
+  `SSet.Edge.ofSimplicialObjectHomotopy` of the combinatorial homotopy. Its `1`-simplex is the
+  image of `{x} × Δ[1]` (`SSet.Homotopy.component_edge`).
 * `SSet.Homotopy.homMk_map_comp_homMk_component`,
   `SSet.Homotopy.mapHomotopyCategory_map_comp_homMk_component`: naturality of the components in the
   homotopy category, for edges and for arbitrary morphisms.
@@ -46,17 +46,22 @@ namespace SSet.Homotopy
 variable {W X Y Z : SSet.{u}} {f g : X ⟶ Y}
 
 /-- The component at a vertex `x` of a homotopy from `f` to `g`: the edge of `Y` from `f x` to `g x`
-which is the image of `{x} × Δ[1]`. -/
+which is the image of `{x} × Δ[1]` (`SSet.Homotopy.component_edge`). It is Mathlib's edge
+`SSet.Edge.ofSimplicialObjectHomotopy` of the combinatorial homotopy
+`H.toSimplicialObjectHomotopy`. -/
 noncomputable def component (H : SSet.Homotopy f g) (x : X _⦋0⦌) : Edge (f.app _ x) (g.app _ x) :=
-  Edge.mk (H.h.app _ (verticalEdge x))
-    (by rw [← δ_naturality_apply, δ_one_verticalEdge, ← NatTrans.comp_app_apply, H.h₀])
-    (by rw [← δ_naturality_apply, δ_zero_verticalEdge, ← NatTrans.comp_app_apply, H.h₁])
+  Edge.ofSimplicialObjectHomotopy H.toSimplicialObjectHomotopy x
 
 /-- The `1`-simplex underlying a component is the image of the vertical edge of the cylinder. -/
 @[simp]
 lemma component_edge (H : SSet.Homotopy f g) (x : X _⦋0⦌) :
-    (H.component x).edge = H.h.app _ (verticalEdge x) :=
-  (rfl)
+    (H.component x).edge = H.h.app _ (verticalEdge x) := by
+  rw [component, Edge.ofSimplicialObjectHomotopy_edge, toSimplicialObjectHomotopy_h_apply]
+  refine congrArg (H.h.app _) (Prod.ext ?_ ?_)
+  · rw [verticalEdge_fst, SimplicialObject.σ_def]
+  · rw [verticalEdge_snd]
+    -- Both sides are the edge `0 ⟶ 1` of `Δ[1]`; compare them at its two vertices.
+    exact stdSimplex.ext _ _ fun i ↦ by fin_cases i <;> rfl
 
 /-- The component at `x` of a homotopy restricted along `e : W ⟶ X` is its component at `e x`. -/
 lemma component_precomp_edge (H : SSet.Homotopy f g) (e : W ⟶ X) (w : W _⦋0⦌) :
@@ -69,27 +74,14 @@ lemma component_postcomp_edge (H : SSet.Homotopy f g) (e : Y ⟶ Z) (x : X _⦋0
     ((H.postcomp e).component x).edge = ((H.component x).map e).edge := by
   rw [component_edge, postcomp_h, NatTrans.comp_app_apply, Edge.map_edge, component_edge]
 
-/-- The component of a homotopy `H` at `x` is the edge of `Y` that Mathlib attaches to the
-combinatorial homotopy `H.toSimplicialObjectHomotopy` at `x`. -/
-lemma component_eq_ofSimplicialObjectHomotopy (H : SSet.Homotopy f g) (x : X _⦋0⦌) :
-    H.component x = Edge.ofSimplicialObjectHomotopy H.toSimplicialObjectHomotopy x := by
-  ext
-  rw [component_edge, Edge.ofSimplicialObjectHomotopy_edge, toSimplicialObjectHomotopy_h_apply]
-  refine congrArg (H.h.app _) (Prod.ext ?_ ?_)
-  · rw [verticalEdge_fst, SimplicialObject.σ_def]
-  · rw [verticalEdge_snd]
-    -- Both sides are the edge `0 ⟶ 1` of `Δ[1]`; compare them at its two vertices.
-    exact stdSimplex.ext _ _ fun i ↦ by fin_cases i <;> rfl
-
 open HomotopyCategory in
 /-- **Naturality of the components of a homotopy.** For a homotopy `H` from `f` to `g` and an edge
 `e : x ⟶ x'`, the square formed by `f e`, `g e` and the components of `H` at `x` and `x'` commutes
 in the homotopy category. -/
 theorem homMk_map_comp_homMk_component (H : SSet.Homotopy f g) {x x' : X _⦋0⦌} (e : Edge x x') :
-    homMk (e.map f) ≫ homMk (H.component x') = homMk (H.component x) ≫ homMk (e.map g) := by
-  rw [component_eq_ofSimplicialObjectHomotopy, component_eq_ofSimplicialObjectHomotopy,
-    homMk_comp_homMk (Edge.CompStruct.ofSimplicialObjectHomotopy _ e),
-    homMk_comp_homMk (Edge.CompStruct.ofSimplicialObjectHomotopy' _ e)]
+    homMk (e.map f) ≫ homMk (H.component x') = homMk (H.component x) ≫ homMk (e.map g) :=
+  (homMk_comp_homMk (.ofSimplicialObjectHomotopy H.toSimplicialObjectHomotopy e)).trans
+    (homMk_comp_homMk (.ofSimplicialObjectHomotopy' H.toSimplicialObjectHomotopy e)).symm
 
 open HomotopyCategory in
 /-- **Naturality of the components of a homotopy**, for arbitrary morphisms of the homotopy
