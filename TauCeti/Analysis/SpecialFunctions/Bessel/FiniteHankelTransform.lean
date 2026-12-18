@@ -10,6 +10,7 @@ public import Mathlib.MeasureTheory.Integral.IntervalIntegral.Basic
 public import TauCeti.Analysis.SpecialFunctions.Bessel.J.Basic
 import TauCeti.Analysis.Calculus.Deriv.Endpoint
 import TauCeti.Analysis.Calculus.Deriv.Growth
+import TauCeti.Analysis.Normed.Ring.Basic
 
 /-!
 # The finite Hankel transform and the Bessel operator
@@ -35,8 +36,8 @@ the value `f a`, and not the derivative.
 * `TauCeti.finiteHankelTransform_besselOperator`: for real `ν ≥ 0` and `J_ν(α) = 0`, at `k = α / a`,
   `𝓗 (Δ_ν f) k = -k² 𝓗 f k + a k f(a) J_{ν+1}(α)`.
 
-No condition on `f'` near `0` is needed: the boundary term at `0` has a limit because the integral
-converges, and a nonzero limit would contradict the boundedness of `f`.
+No pointwise bound on `f'` or `r f'` near `0` is assumed. The boundary term at `0` has a limit
+because the integral converges, and a nonzero limit would contradict the boundedness of `f`.
 
 ## Implementation notes
 
@@ -56,7 +57,7 @@ from B. Braams, `lean-SFIT` (<https://github.com/bjbraams/lean-SFIT>), file
 
 public section
 
-open Asymptotics Complex Filter MeasureTheory Set Topology
+open Complex Filter MeasureTheory Set Topology
 
 namespace TauCeti
 
@@ -82,6 +83,24 @@ theorem finiteHankelTransform_zero_right (ν : ℂ) (f : ℝ → ℂ) (k : ℝ) 
 theorem finiteHankelTransform_zero_fun (ν : ℂ) (a k : ℝ) :
     finiteHankelTransform ν a (fun _ ↦ 0) k = 0 := by
   simp [finiteHankelTransform_def]
+
+/-- The finite Hankel transform is additive when both integrands are interval integrable. -/
+theorem finiteHankelTransform_add {ν : ℂ} {a k : ℝ} {f g : ℝ → ℂ}
+    (hf : IntervalIntegrable (fun r ↦ f r * besselJ ν (k * r) * r) volume 0 a)
+    (hg : IntervalIntegrable (fun r ↦ g r * besselJ ν (k * r) * r) volume 0 a) :
+    finiteHankelTransform ν a (f + g) k =
+      finiteHankelTransform ν a f k + finiteHankelTransform ν a g k := by
+  simp only [finiteHankelTransform_def, Pi.add_apply, add_mul, intervalIntegral.integral_add hf hg]
+
+/-- A constant factor pulls out of the finite Hankel transform. -/
+theorem finiteHankelTransform_const_mul (ν : ℂ) (a : ℝ) (c : ℂ) (f : ℝ → ℂ) (k : ℝ) :
+    finiteHankelTransform ν a (fun r ↦ c * f r) k = c * finiteHankelTransform ν a f k := by
+  simp only [finiteHankelTransform_def, mul_assoc, intervalIntegral.integral_const_mul]
+
+/-- The finite Hankel transform commutes with negation. -/
+theorem finiteHankelTransform_neg (ν : ℂ) (a : ℝ) (f : ℝ → ℂ) (k : ℝ) :
+    finiteHankelTransform ν a (-f) k = -finiteHankelTransform ν a f k := by
+  simp only [finiteHankelTransform_def, Pi.neg_apply, neg_mul, intervalIntegral.integral_neg]
 
 /-- At frequency `0` and nonzero order the finite Hankel transform vanishes, since `J_ν(0) = 0`. -/
 theorem finiteHankelTransform_apply_zero {ν : ℂ} (hν : ν ≠ 0) (a : ℝ) (f : ℝ → ℂ) :
@@ -166,14 +185,6 @@ private theorem isBoundedUnder_kernel {m : ℂ} (hm : 0 < m.re ∨ m = 0) (c : �
   · rw [funext (kernel_def 0 c)]
     simpa [Function.comp_def] using (tendsto_besselJEntire_kernel 0 c).norm.isBoundedUnder_le
 
-/-- The product of two bounded functions is bounded. -/
-private theorem isBoundedUnder_norm_mul {l : Filter ℝ} {u v : ℝ → ℂ}
-    (hu : IsBoundedUnder (· ≤ ·) l (norm ∘ u)) (hv : IsBoundedUnder (· ≤ ·) l (norm ∘ v)) :
-    IsBoundedUnder (· ≤ ·) l (norm ∘ fun r ↦ u r * v r) := by
-  have h := ((isBigO_one_iff ℝ).2 hu).mul ((isBigO_one_iff ℝ).2 hv)
-  simp only [one_mul] at h
-  exact (isBigO_one_iff ℝ).1 h
-
 /-! ### The weighted Wronskian -/
 
 variable {ν c : ℂ} {a : ℝ} {f f' f'' : ℝ → ℂ}
@@ -229,7 +240,7 @@ private theorem wronskian_limit_eq_zero (hν : 0 < ν.re ∨ ν = 0) (ha : 0 < a
     simp only [wronskian, real_smul]
     field_simp
     ring
-  · exact isBoundedUnder_norm_mul (isBoundedUnder_kernel hν c) hb
+  · exact (isBoundedUnder_kernel hν c).norm_mul hb
 
 /-- The integrand of the transform of a function bounded near `0` is integrable. -/
 private theorem integrableOn_mul_kernel_mul (hν : 0 < ν.re ∨ ν = 0)
@@ -240,8 +251,7 @@ private theorem integrableOn_mul_kernel_mul (hν : 0 < ν.re ∨ ν = 0)
       continuous_ofReal.continuousOn
   have hid : IsBoundedUnder (· ≤ ·) (𝓝[>] 0) (norm ∘ ((↑) : ℝ → ℂ)) :=
     (continuous_ofReal.norm.tendsto 0 |>.mono_left nhdsWithin_le_nhds).isBoundedUnder_le
-  have hbdd := isBoundedUnder_norm_mul
-    (isBoundedUnder_norm_mul hb (isBoundedUnder_kernel hν c)) hid
+  have hbdd := (hb.norm_mul (isBoundedUnder_kernel hν c)).norm_mul hid
   -- Near `0` the integrand is bounded, and away from `0` it is continuous on a compact interval.
   rcases le_or_gt a 0 with ha | ha
   · simp [Ioc_eq_empty ha.not_gt]

@@ -30,12 +30,13 @@ In particular a real function whose derivative tends to a positive limit at `+�
 at `-∞`, it is bounded below (`TauCeti.bddBelow_range_of_tendsto_deriv`). A function which is
 bounded near `+∞` and whose derivative converges there has derivative tending to `0`
 (`TauCeti.eq_zero_of_isBoundedUnder_of_tendsto_deriv`, with the convergent case
-`TauCeti.eq_zero_of_tendsto_of_tendsto_deriv`); in the variable `exp (-t)`, if `f` is bounded near
-`0⁺` and `x • f' x` converges there, the limit is `0`
-(`TauCeti.eq_zero_of_isBoundedUnder_of_tendsto_smul_deriv_nhdsGT_zero`). For a solution of an
-autonomous equation `x' = F x` with continuous `F`, this says that a limit of the solution at `+∞`
-or at `-∞` is a zero of `F` (`TauCeti.apply_eq_zero_of_tendsto_atTop_of_hasDerivAt`,
+`TauCeti.eq_zero_of_tendsto_of_tendsto_deriv`). For a solution of an autonomous equation `x' = F x`
+with continuous `F`, the convergent case implies that a limit of the solution at `+∞` or at `-∞`
+is a zero of `F` (`TauCeti.apply_eq_zero_of_tendsto_atTop_of_hasDerivAt`,
 `TauCeti.apply_eq_zero_of_tendsto_atBot_of_hasDerivAt`).
+
+If `f` is bounded near `0⁺` and `x • f' x` converges there, the limit is `0`
+(`TauCeti.eq_zero_of_isBoundedUnder_of_tendsto_smul_deriv_nhdsGT_zero`).
 
 A function whose derivative tends to `b` at `+∞` outgrows every line of smaller slope:
 `c x - f x → -∞` for `c < b` (`TauCeti.tendsto_mul_sub_atTop_atBot_of_tendsto_deriv`). So a

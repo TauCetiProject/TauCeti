@@ -62,6 +62,18 @@ error of evaluating a polynomial at an approximation of its argument.
 
 public section
 
+open Filter in
+/-- The product of two functions bounded in norm along a filter is bounded in norm there. -/
+theorem Filter.IsBoundedUnder.norm_mul {α R : Type*} [NonUnitalSeminormedRing R]
+    {l : Filter α} {u v : α → R}
+    (hu : IsBoundedUnder (· ≤ ·) l (norm ∘ u)) (hv : IsBoundedUnder (· ≤ ·) l (norm ∘ v)) :
+    IsBoundedUnder (· ≤ ·) l (norm ∘ fun x ↦ u x * v x) := by
+  obtain ⟨a, ha⟩ := hu
+  obtain ⟨b, hb⟩ := hv
+  refine ⟨a * b, eventually_map.2 ?_⟩
+  filter_upwards [eventually_map.1 ha, eventually_map.1 hb] with x hx hy
+  exact (norm_mul_le _ _).trans (mul_le_mul hx hy (norm_nonneg _) ((norm_nonneg _).trans hx))
+
 namespace TauCeti
 
 /-- If `‖u‖ ≤ ρ`, then `w₀ - w₁ * u` lies in the closed ball of radius `‖w₁‖ * ρ` about `w₀`. -/
