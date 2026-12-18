@@ -590,11 +590,9 @@ integer poles where `(Γ s)⁻¹ = 0`. -/
 theorem inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add (s : ℝ) (n : ℕ) :
     (Gamma s)⁻¹ = (ascPochhammer ℝ n).eval s * (Gamma (s + n))⁻¹ := by
   have h := Complex.inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add (s : ℂ) n
-  have heval : (ascPochhammer ℂ n).eval (s : ℂ) = (((ascPochhammer ℝ n).eval s : ℝ) : ℂ) := by
-    simpa using Polynomial.eval_map_apply Complex.ofRealHom s (p := ascPochhammer ℝ n)
   have hcast : (s : ℂ) + n = ((s + n : ℝ) : ℂ) := by push_cast; ring
-  rw [hcast, Complex.Gamma_ofReal, Complex.Gamma_ofReal, heval, ← Complex.ofReal_inv,
-    ← Complex.ofReal_inv, ← Complex.ofReal_mul] at h
+  rw [hcast, Complex.Gamma_ofReal, Complex.Gamma_ofReal, Complex.ascPochhammer_eval_ofReal,
+    ← Complex.ofReal_inv, ← Complex.ofReal_inv, ← Complex.ofReal_mul] at h
   exact Complex.ofReal_injective h
 
 /-- Shifting the argument of the reciprocal Gamma function down by `n` multiplies it by a falling
@@ -734,10 +732,7 @@ theorem inv_Gamma_eq_ascPochhammer_eval_mul_inv_Gamma_add_natCast (s : ℝ) (n :
     (Gamma s)⁻¹ = (ascPochhammer ℝ n).eval s * (Gamma (s + n))⁻¹ := by
   have h := Complex.inv_Gamma_eq_ascPochhammer_eval_mul_inv_Gamma_add_natCast (s : ℂ) n
   have hcast : (s : ℂ) + n = ((s + n : ℝ) : ℂ) := by push_cast; ring
-  have hp : (ascPochhammer ℂ n).eval (s : ℂ) = (((ascPochhammer ℝ n).eval s : ℝ) : ℂ) :=
-    (ascPochhammer_eval₂ Complex.ofRealHom n (s : ℂ)).trans
-      (Polynomial.eval₂_at_apply Complex.ofRealHom s)
-  rw [hcast, hp, Complex.Gamma_ofReal, Complex.Gamma_ofReal] at h
+  rw [hcast, Complex.ascPochhammer_eval_ofReal, Complex.Gamma_ofReal, Complex.Gamma_ofReal] at h
   exact_mod_cast h
 
 end Real

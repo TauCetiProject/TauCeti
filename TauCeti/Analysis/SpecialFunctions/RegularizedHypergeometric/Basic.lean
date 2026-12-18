@@ -13,6 +13,7 @@ import Mathlib.Algebra.Polynomial.OfFn
 import Mathlib.RingTheory.Binomial
 import TauCeti.Analysis.Analytic.Binomial
 import TauCeti.Analysis.Complex.AnalyticTsum
+import TauCeti.Analysis.SpecialFunctions.Pochhammer
 import TauCeti.RingTheory.Binomial
 import TauCeti.RingTheory.Polynomial.Pochhammer
 
@@ -722,8 +723,7 @@ theorem regularizedHGFunCoeff_map_ofReal (a b : Multiset ℝ) (n : ℕ) :
   congr 2
   · rw [← ofRealHom_eq_coe, map_multiset_prod, Multiset.map_map]
     refine congrArg _ (Multiset.map_congr rfl fun x _ => ?_)
-    rw [← ascPochhammer_map ofRealHom n]
-    exact Polynomial.eval_map_apply (p := ascPochhammer ℝ n) ofRealHom x
+    exact ascPochhammer_eval_ofReal n x
   · rw [← ofRealHom_eq_coe, map_multiset_prod, Multiset.map_map]
     refine congrArg _ (Multiset.map_congr rfl fun x _ => ?_)
     simp [← Gamma_ofReal]
@@ -927,13 +927,10 @@ theorem hasSum_regularizedHGFun_zero_singleton_ofReal_re_mul (a b y : ℝ) :
     simp [mul_re]
   rw [hre] at h
   refine h.congr_fun fun n => ?_
-  have heval : (ascPochhammer ℂ n).eval ((a + b + n - 1 : ℝ) : ℂ) =
-      (((ascPochhammer ℝ n).eval (a + b + n - 1) : ℝ) : ℂ) := by
-    simpa using Polynomial.eval_map_apply ofRealHom (a + b + n - 1) (p := ascPochhammer ℝ n)
   have hc : (a : ℂ) + b + n - 1 = ((a + b + n - 1 : ℝ) : ℂ) := by push_cast; ring
   have ha : (a : ℂ) + n = ((a + n : ℝ) : ℂ) := by push_cast; ring
   have hb : (b : ℂ) + n = ((b + n : ℝ) : ℂ) := by push_cast; ring
-  rw [hc, ha, hb, heval, Gamma_ofReal, Gamma_ofReal]
+  rw [hc, ha, hb, ascPochhammer_eval_ofReal, Gamma_ofReal, Gamma_ofReal]
   norm_cast
 
 /-- If `-n` is an upper parameter, the regularized hypergeometric series converges to

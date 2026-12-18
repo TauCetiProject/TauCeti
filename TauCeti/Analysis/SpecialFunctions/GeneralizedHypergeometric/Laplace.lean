@@ -17,6 +17,7 @@ import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
 import TauCeti.Analysis.SpecialFunctions.Gamma.Vertical.Basic
 import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.Derivative
 import TauCeti.Analysis.SpecialFunctions.GeneralizedHypergeometric.Growth
+import TauCeti.Analysis.SpecialFunctions.Pochhammer
 
 /-!
 # The Laplace transform of the generalized hypergeometric function
@@ -105,14 +106,12 @@ theorem regularizedHGFun_cons_eq_laplace {a₀ : ℂ} {a b : Multiset ℂ} (h : 
     refine ((summable_norm_regularizedHGFun_of_mem_eball
       (mem_eball_radius_regularizedHGFunSeries_cons h hz σ)).mul_left (Real.Gamma σ)).congr
       fun n => ?_
-    have heval : (ascPochhammer ℂ n).eval (σ : ℂ) = (((ascPochhammer ℝ n).eval σ : ℝ) : ℂ) := by
-      simpa using Polynomial.eval_map_apply ofRealHom σ (p := ascPochhammer ℝ n)
     simp only [hF, norm_mul (regularizedHGFunCoeff a b n * z ^ n), integral_const_mul]
     rw [integral_norm_exp_neg_mul_cpow (hs n), add_re, natCast_re,
       Real.Gamma_add_natCast_eq_ascPochhammer_eval_mul
         (fun m => by linarith [m.cast_nonneg (α := ℝ)]),
       regularizedHGFunCoeff_cons_left]
-    simp only [norm_mul, norm_pow, heval, norm_real,
+    simp only [norm_mul, norm_pow, ascPochhammer_eval_ofReal, norm_real,
       Real.norm_of_nonneg (ascPochhammer_pos n σ ha₀).le]
     ring
   have hI := hasSum_integral_of_summable_integral_norm hint hnorm
@@ -139,8 +138,7 @@ private theorem norm_laplaceIntegrand_le {g : ℂ → ℂ} {C R κ : ℝ} {K : �
       C * 2 ^ (K - 1) * (t ^ (a₀.re - 1) * Real.exp (-κ * t) +
         R ^ K * (t ^ (a₀.re - 1 + K) * Real.exp (-κ * t))) := by
   have hC : 0 ≤ C := by simpa using (norm_nonneg _).trans (hg 0)
-  rw [norm_mul, norm_mul, norm_real, Real.norm_of_nonneg (Real.exp_pos _).le,
-    norm_cpow_eq_rpow_re_of_pos ht, sub_re, one_re, Real.rpow_add_natCast ht.ne']
+  rw [norm_mul, norm_exp_neg_mul_cpow a₀ ht, Real.rpow_add_natCast ht.ne']
   have hyt : ‖y * t‖ ≤ R * t := by
     rw [norm_mul, norm_real, Real.norm_of_nonneg ht.le]
     exact mul_le_mul_of_nonneg_right hyn ht.le
@@ -223,7 +221,7 @@ theorem regularizedGeneralizedHypergeometric_eq_laplace {a₀ : ℂ} {a b : Mult
         regularizedGeneralizedHypergeometric a b (z * t) := by
   simp only [regularizedGeneralizedHypergeometric_of_card_ne (by omega : a.card ≠ b.card + 1)]
   rcases h.lt_or_eq with h | h
-  · rw [regularizedGeneralizedHypergeometric_of_card_ne (by simp; omega)]
+  · rw [regularizedGeneralizedHypergeometric_of_card_ne (by rw [Multiset.card_cons]; omega)]
     exact regularizedHGFun_cons_eq_laplace h.le ha₀ fun h' => absurd h' h.ne
   -- For `p = q`, both sides are holomorphic on `Re z < 1` and agree on the unit disk.
   have hcard : (a₀ ::ₘ a).card = b.card + 1 := by simp [h]
