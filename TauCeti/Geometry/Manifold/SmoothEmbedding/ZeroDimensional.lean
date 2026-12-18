@@ -10,6 +10,7 @@ public import Mathlib.Geometry.Manifold.SmoothEmbedding
 public import Mathlib.Topology.Maps.Proper.Basic
 public import TauCeti.Analysis.Analytic.Submanifold.ZeroDimensional
 import TauCeti.Geometry.Manifold.ExtChartAt
+import TauCeti.Geometry.Manifold.ModelWithCorners.Boundaryless
 import Mathlib.Topology.Instances.Nat
 import Mathlib.Topology.Compactness.Lindelof
 
@@ -60,8 +61,7 @@ theorem Topology.IsEmbedding.isSmoothEmbedding_of_subsingleton (hf : IsEmbedding
   have : IsManifold I n M := isManifold_of_contDiffOn I n M
     fun _ _ _ _ ↦ contDiff_of_subsingleton.contDiffOn
   refine ⟨TauCeti.isImmersion_iff_forall_isImmersionAt.mpr (fun x ↦ ?_), hf⟩
-  have : I.Boundaryless := ⟨Set.eq_univ_of_forall fun v ↦
-    ⟨chartAt H x x, Subsingleton.elim _ _⟩⟩
+  have : I.Boundaryless := inferInstance
   -- TangentSpace is a type synonym for the model; its subsingleton instance is not inferred.
   let : Subsingleton (TangentSpace I x) := inferInstanceAs (Subsingleton E)
   exact (contMDiff_of_discreteTopology (f := f)).contMDiffOn
