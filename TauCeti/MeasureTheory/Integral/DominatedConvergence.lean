@@ -8,6 +8,7 @@ module
 public import Mathlib.MeasureTheory.Integral.DominatedConvergence
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Metric
 import TauCeti.Topology.UniformSpace.UniformConvergence.Comp
+import TauCeti.Algebra.Order.Ring.Abs
 
 /-!
 # Dominated convergence away from one point
@@ -269,6 +270,32 @@ theorem tendsto_integral_smul_of_tendsto_ae {𝕜 F ι : Type*} [NormedRing 𝕜
     exact (norm_smul_le _ _).trans (mul_le_mul_of_nonneg_right hx (norm_nonneg _))
   · filter_upwards [hlim] with x hx
     exact hx.smul_const (g x)
+
+/-- Cutoffs `ρ n` with values in `[0, 1]` that vanish off balls `B(p, 2 r n)` with `r n → 0` do
+not change integrals in the limit: `∫ (1 - ρ n) • g → ∫ g` for every integrable `g`. -/
+theorem tendsto_integral_one_sub_smul {E F : Type*} [NormedAddCommGroup E]
+    [MeasurableSpace E] [BorelSpace E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {μ : Measure E} [NullSingletonClass μ] {p : E} {r : ℕ → ℝ}
+    (hr0 : Tendsto r atTop (𝓝 0)) {ρ : ℕ → E → ℝ} (hρm : ∀ n, Continuous (ρ n))
+    (hρ01 : ∀ n x, 0 ≤ ρ n x ∧ ρ n x ≤ 1) (hρ0 : ∀ n x, 2 * r n < dist x p → ρ n x = 0)
+    {g : E → F} (hg : Integrable g μ) :
+    Tendsto (fun n ↦ ∫ x, (1 - ρ n x) • g x ∂μ) atTop (𝓝 (∫ x, g x ∂μ)) := by
+  -- Away from `p`, the cutoffs eventually vanish.
+  have hρlim : ∀ᵐ x ∂μ, Tendsto (fun n ↦ ρ n x) atTop (𝓝 0) := by
+    filter_upwards [μ.ae_ne p] with x hx
+    have hev : ∀ᶠ n in atTop, 2 * r n < dist x p :=
+      (hr0.const_mul 2).eventually (gt_mem_nhds (by simpa using dist_pos.2 hx))
+    exact tendsto_const_nhds.congr' (hev.mono fun n hn ↦ (hρ0 n x hn).symm)
+  -- Dominated convergence for the multipliers `1 - ρ n → 1`, bounded by `1`.
+  have hcK (n : ℕ) : ∀ᵐ x ∂μ, ‖1 - ρ n x‖ ≤ 1 := .of_forall fun x ↦ by
+    simpa only [Real.norm_eq_abs, mul_one] using
+      abs_one_sub_mul_le_one (hρ01 n x) (⟨zero_le_one, le_rfl⟩ : (1 : ℝ) ∈ Icc 0 1)
+  have hclim : ∀ᵐ x ∂μ, Tendsto (fun n ↦ 1 - ρ n x) atTop (𝓝 (1 : ℝ)) := by
+    filter_upwards [hρlim] with x hx
+    simpa using (tendsto_const_nhds (x := (1 : ℝ))).sub hx
+  simpa only [one_smul] using tendsto_integral_smul_of_tendsto_ae (c := fun n x ↦ 1 - ρ n x) hg
+    (.of_forall fun n ↦ (continuous_const.sub (hρm n)).aestronglyMeasurable) (.of_forall hcK)
+    hclim
 
 /-- Cutoffs bounded in absolute value by one and tending pointwise to one recover the integral
 of an integrable real-valued function. -/

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Sobolev.WeakDeriv.Basic
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Calculus.ContDiff.Cutoff
 import TauCeti.Analysis.Calculus.FDeriv.Integral
 import TauCeti.Analysis.Sobolev.WeakDeriv.IntegrationByParts
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
@@ -114,14 +115,10 @@ private theorem integral_one_sub_smul_sub_integral_eq {Ω' : Opens E} {p : E} {u
       -∫ x, (1 - ρ x) • (φ x • u' x) ∂μ := by
   set ψ : E → ℝ := fun x ↦ (1 - ρ x) * φ x
   have hψ : ContDiff ℝ 1 ψ := (contDiff_const.sub hρs).mul hφ
-  -- `ψ` vanishes on `B(p, r)`, so its support avoids `p`.
-  have hψs : tsupport ψ ⊆ Ω' := by
-    intro x hx
-    refine hΩ' ⟨hφs (tsupport_mul_subset_right hx), fun hxp ↦ ?_⟩
-    subst hxp
-    refine notMem_tsupport_iff_eventuallyEq.2 ?_ hx
-    filter_upwards [ball_mem_nhds x hr] with y hy
-    simp [ψ, hρ1 y (ball_subset_closedBall hy)]
+  have hψs : tsupport ψ ⊆ Ω' :=
+    (tsupport_one_sub_mul_subset_diff_singleton hφs (by
+      filter_upwards [ball_mem_nhds p hr] with x hx
+      exact hρ1 x (ball_subset_closedBall hx))).trans hΩ'
   have hψd (x : E) : fderiv ℝ ψ x v = (1 - ρ x) * fderiv ℝ φ x v - ρ' x v * φ x := by
     have hd : HasFDerivAt ψ ((1 - ρ x) • fderiv ℝ φ x + φ x • (0 - ρ' x)) x :=
       ((hasFDerivAt_const (1 : ℝ) x).sub (hρd x)).mul
@@ -170,31 +167,6 @@ private theorem norm_integral_smul_le_of_cutoff {p : E} {u : E → F} {v : E} {�
     _ = 3 * (C * ‖v‖ * B) * ((3 * r)⁻¹ * ∫ x in ball p (3 * r), ‖u x‖ ∂μ) := by
         rw [integral_indicator measurableSet_ball, integral_const_mul]
         field_simp
-
-omit [NormedSpace ℝ E] [FiniteDimensional ℝ E] [CompleteSpace F] in
-/-- Cutoffs `ρ n` with values in `[0, 1]` that vanish off balls `B(p, 2 r n)` with `r n → 0` do
-not change integrals in the limit: `∫ (1 - ρ n) • g → ∫ g` for every integrable `g`. -/
-private theorem tendsto_integral_one_sub_smul [NullSingletonClass μ] {p : E} {r : ℕ → ℝ}
-    (hr0 : Tendsto r atTop (𝓝 0)) {ρ : ℕ → E → ℝ} (hρm : ∀ n, Continuous (ρ n))
-    (hρ01 : ∀ n x, 0 ≤ ρ n x ∧ ρ n x ≤ 1) (hρ0 : ∀ n x, 2 * r n < dist x p → ρ n x = 0)
-    {g : E → F} (hg : Integrable g μ) :
-    Tendsto (fun n ↦ ∫ x, (1 - ρ n x) • g x ∂μ) atTop (𝓝 (∫ x, g x ∂μ)) := by
-  -- Away from `p`, the cutoffs eventually vanish.
-  have hρlim : ∀ᵐ x ∂μ, Tendsto (fun n ↦ ρ n x) atTop (𝓝 0) := by
-    filter_upwards [μ.ae_ne p] with x hx
-    have hev : ∀ᶠ n in atTop, 2 * r n < dist x p :=
-      (hr0.const_mul 2).eventually (gt_mem_nhds (by simpa using dist_pos.2 hx))
-    exact tendsto_const_nhds.congr' (hev.mono fun n hn ↦ (hρ0 n x hn).symm)
-  -- Dominated convergence for the multipliers `1 - ρ n → 1`, bounded by `1`.
-  have hcK (n : ℕ) : ∀ᵐ x ∂μ, ‖1 - ρ n x‖ ≤ 1 := .of_forall fun x ↦ by
-    rw [Real.norm_of_nonneg (by linarith [(hρ01 n x).2])]
-    linarith [(hρ01 n x).1]
-  have hclim : ∀ᵐ x ∂μ, Tendsto (fun n ↦ 1 - ρ n x) atTop (𝓝 (1 : ℝ)) := by
-    filter_upwards [hρlim] with x hx
-    simpa using (tendsto_const_nhds (x := (1 : ℝ))).sub hx
-  simpa only [one_smul] using tendsto_integral_smul_of_tendsto_ae (c := fun n x ↦ 1 - ρ n x) hg
-    (.of_forall fun n ↦ (continuous_const.sub (hρm n)).aestronglyMeasurable) (.of_forall hcK)
-    hclim
 
 /-- **A point is removable for weak derivatives of functions that are small near it.** Let `u`
 and `u'` be locally integrable on `Ω`, and let `u'` be the weak derivative of `u` in the direction

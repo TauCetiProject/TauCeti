@@ -68,6 +68,18 @@ open scoped Topology
 
 namespace TauCeti
 
+/-- Cutting a function off by `1 - ρ`, where `ρ = 1` near `p`, removes `p` from its
+closed support without enlarging that support elsewhere. -/
+theorem tsupport_one_sub_mul_subset_diff_singleton {X : Type*} [TopologicalSpace X]
+    {φ ρ : X → ℝ} {s : Set X} {p : X} (hφ : tsupport φ ⊆ s)
+    (hρ : ρ =ᶠ[𝓝 p] fun _ ↦ 1) :
+    tsupport (fun x ↦ (1 - ρ x) * φ x) ⊆ s \ {p} := by
+  intro x hx
+  refine ⟨hφ (tsupport_mul_subset_right hx), ?_⟩
+  rintro rfl
+  exact notMem_tsupport_iff_eventuallyEq.2
+    (hρ.mono fun y hy ↦ by simp [hy]) hx
+
 variable {𝕜 E F : Type*} [NontriviallyNormedField 𝕜] [NormedAddCommGroup E] [NormedSpace 𝕜 E]
   [NormedAddCommGroup F] [NormedSpace 𝕜 F] {n : WithTop ℕ∞}
 
