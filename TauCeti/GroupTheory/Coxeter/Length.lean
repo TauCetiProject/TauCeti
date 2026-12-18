@@ -42,6 +42,8 @@ different Coxeter matrices. These facts feed the Poincaré polynomial in
 
 * `CoxeterSystem.simple_ne_one` and `CoxeterSystem.orderOf_simple`: a simple reflection has
   order exactly two.
+* `CoxeterSystem.length_le_one`: with at most one simple reflection, every element has length at
+  most one.
 * `CoxeterSystem.natCard_length_even_eq_natCard_length_odd`: as many elements have even length
   as odd length, provided there is at least one simple reflection.
 * `CoxeterSystem.even_natCard_of_nonempty_index`: hence a Coxeter group of positive rank has even
@@ -101,6 +103,20 @@ theorem simple_ne_one (i : B) : cs.simple i ≠ 1 := fun h => by
 @[simp]
 theorem orderOf_simple (i : B) : orderOf (cs.simple i) = 2 :=
   orderOf_eq_prime (cs.simple_sq i) (cs.simple_ne_one i)
+
+/-- With at most one simple reflection, every element has length at most one: a reduced word
+cannot repeat a simple reflection twice in a row. -/
+theorem length_le_one [Subsingleton B] (w : W) : cs.length w ≤ 1 := by
+  obtain ⟨ω, hω, rfl⟩ := cs.exists_isReduced w
+  replace hω : cs.length (cs.wordProd ω) = ω.length := hω
+  rcases ω with _ | ⟨i, _ | ⟨j, ω⟩⟩
+  · simp
+  · simp
+  · obtain rfl := Subsingleton.elim i j
+    have := cs.length_wordProd_le ω
+    rw [cs.wordProd_cons, cs.wordProd_cons, ← mul_assoc, cs.simple_mul_simple_self, one_mul] at hω
+    simp only [List.length_cons] at hω
+    omega
 
 /-! ### Left multiplication by a simple reflection flips the parity of the length -/
 

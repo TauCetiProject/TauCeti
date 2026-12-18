@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.HighestWeight.Casimir
 public import TauCeti.Algebra.Lie.HighestWeight.Verma
 -- Non-public: the eigenvector criterion appears only inside proofs.
+import TauCeti.Algebra.Lie.HighestWeight.Verma.Hom
 import TauCeti.Algebra.Lie.Weights.Eigenvector
 
 /-!
@@ -69,6 +70,8 @@ eigenvector of the centre with eigenvalue `chi_lam`. In particular the irreducib
   character is the *only* scalar with that property, which is how its values are computed.
 * `TauCeti.vermaCentralCharacter_casimirElement`: **the central character sends the Casimir
   element to the Casimir scalar** `⟨lam + rho, lam + rho⟩ - ⟨rho, rho⟩`.
+* `TauCeti.VermaModule.vermaCentralCharacter_eq_of_ne_zero`: a nonzero homomorphism `M(mu) → M(lam)`
+  forces `chi_mu = chi_lam`.
 
 ## Implementation notes
 
@@ -235,5 +238,21 @@ theorem vermaCentralCharacter_casimirElement :
   have hv := isHighestWeightVector_vermaGenerator b lam
   hv.vermaCentralCharacter_eq_of_representation_eq_smul
     (casimir_smul_of_isHighestWeightVector hv)
+
+/-! ### Homomorphisms between Verma modules -/
+
+/-- **A nonzero homomorphism between Verma modules preserves the central character**: the image of
+the generator of `M(mu)` is a highest weight vector of weight `mu` in `M(lam)`, on which the centre
+acts through both `chi_mu` and `chi_lam`. -/
+theorem VermaModule.vermaCentralCharacter_eq_of_ne_zero {mu : Dual K H}
+    {φ : VermaModule b mu →ₗ⁅K,L⁆ VermaModule b lam} (hφ : φ ≠ 0) :
+    vermaCentralCharacter b mu = vermaCentralCharacter b lam := by
+  have hv := (isHighestWeightVector_vermaGenerator b mu).map φ fun h ↦
+    hφ (VermaModule.hom_ext (by rw [h, zero_apply]))
+  have hl := isHighestWeightVector_vermaGenerator b lam
+  ext u
+  exact hv.vermaCentralCharacter_eq_of_representation_eq_smul
+    (hl.representation_eq_vermaCentralCharacter_smul_of_lieSpan_eq_top
+      (UniversalEnvelopingAlgebra.lieSpan_cyclicGenerator_eq_top _) u _)
 
 end TauCeti
