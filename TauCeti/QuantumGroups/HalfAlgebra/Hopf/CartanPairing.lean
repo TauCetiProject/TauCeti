@@ -12,8 +12,10 @@ public import TauCeti.QuantumGroups.HalfAlgebra.Hopf.NilpotentPairing
 
 For a Cartan datum and `q ≠ 0`, the positive half `U⁺` is Lusztig's half for the braiding
 `χ(αᵢ, αⱼ) = q^(dᵢaᵢⱼ)` and the negative half `U⁻` is the half for the braiding at `q⁻¹`, its
-pointwise inverse. Lusztig's pairing `p` of `U⁺` with `U⁻` is the form of the half at `q⁻¹` with
+pointwise inverse. The pairing `p` of `U⁺` with `U⁻` is the form of the half at `q⁻¹` with
 norms `cᵢ = (qᵢ − qᵢ⁻¹)⁻¹`, so that `p(Eᵢ, Fⱼ) = δᵢⱼ cᵢ` and `p(Eᵢ², Fᵢ²) = (1 + qᵢ⁻²) cᵢ²`.
+It is Lusztig's form (§1.2) with this choice of norms, which differs from Lusztig's norm
+`(1 − qᵢ⁻²)⁻¹` by the factor `qᵢ⁻¹`; this normalization is that of Heckenberger (Remark 4.4).
 Its Hopf-pairing identities for the two braided coproducts are
 `TauCeti.halfNilpotentPairing_mul_left` and `TauCeti.halfNilpotentPairing_mul_right`, with the
 Cartan bicharacters at `q` and `q⁻¹`.
@@ -23,6 +25,8 @@ Cartan bicharacters at `q` and `q⁻¹`.
 * G. Lusztig, *Introduction to Quantum Groups*, Progress in Mathematics 110, Birkhäuser,
   1993, §1.2.
 * K. McGerty, *Hall algebras and quantum Frobenius*, Duke Math. J. 154 (2010), §2.
+* I. Heckenberger, *Lusztig isomorphisms for Drinfel'd doubles of bosonizations of Nichols
+  algebras of diagonal type*, J. Algebra 323 (2010), Proposition 4.3 and Remark 4.4.
 -/
 
 public section
@@ -36,8 +40,9 @@ namespace CartanDatum
 variable {K I X Y : Type*} [Field K] [DecidableEq I] [AddCommGroup X] [AddCommGroup Y]
   (D : CartanDatum I X Y) {q : K}
 
-/-- **Lusztig's pairing of the positive and negative halves.** The pairing of the half at `q`
-with the half at `q⁻¹` given by the form of the latter with norms `cᵢ = (qᵢ − qᵢ⁻¹)⁻¹`. -/
+/-- **The pairing of the positive and negative halves.** The pairing of the half at `q` with the
+half at `q⁻¹` given by the form of the latter (after Lusztig §1.2) with norms
+`cᵢ = (qᵢ − qᵢ⁻¹)⁻¹`, which differ from Lusztig's norms `(1 − qᵢ⁻²)⁻¹` by the factor `qᵢ⁻¹`. -/
 def nilpotentPairing (hq : q ≠ 0) :
     Half (cartanBraiding D q) (cartanBraiding_symm D q) →ₗ[K]
       Half (cartanBraiding D q⁻¹) (cartanBraiding_symm D q⁻¹) →ₗ[K] K :=
