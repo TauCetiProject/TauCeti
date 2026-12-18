@@ -105,7 +105,7 @@ theorem frobeniusProduct_smul {S : Type*} [Monoid S] [MulAction S M]
     (List.smul_prod ((List.range d).map fun i ↦ C (a ^ (q ^ i))) c).symm
 
 /-- A fibrewise intertwining relation iterates with its right endpoint transported by Frobenius. -/
-theorem frobeniusProduct_mul_of_intertwines {C D P : A → M}
+theorem frobeniusProduct_mul_eq_mul_frobeniusProduct_of_intertwines {C D P : A → M}
     (h : ∀ x, C x * P (x ^ q) = P x * D x) :
     frobeniusProduct q C d a * P (a ^ (q ^ d)) = P a * frobeniusProduct q D d a := by
   induction d with
