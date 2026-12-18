@@ -141,6 +141,10 @@ private theorem singularChainsRepCoinvariantsTensorIso_classifyingSpaceProj_hom
   refine HomologicalComplex.hom_ext _ _ fun n ↦
     Rep.coinvariantsTensor_hom_ext (LinearMap.ext fun (a : k) ↦
       singularChains_linearMap_ext fun τ ↦ ?_)
+  -- `singularChains_linearMap_ext` identifies the carrier of `(singularChainsRep k _ G).X n` with
+  -- `((singularChains k).obj _).X n` up to unfolding `singularChainsRep`, leaving the `compr₂` goal
+  -- ill-typed at implicit transparency for `rw`/`simp`; unfold `compr₂`, composition, and
+  -- `(singularChainsRep k _ G).X n` here in one elementwise `change`.
   change ((hG.singularChainsRepCoinvariantsTensorIso k).hom.f n).hom
       (Rep.coinvariantsTensorMk (Rep.trivial k G k)
         (Rep.of (singularChainsRepresentation k (TopCat.of (universalGSpace G)) G n)) a
@@ -156,25 +160,28 @@ private theorem singularChainsRepCoinvariantsTensorIso_classifyingSpaceProj_hom
             (simplexChain τ 1))))
   rw [hG.singularChainsRepCoinvariantsTensorIso_hom_f_coinvariantsTensorMk k n a
     (simplexChain τ 1), singularChains_map_f_simplexChain, ← simplexChain_eq_smul]
+  -- `rw` and `simp` cannot cross the unexposed `singularChainsRepresentation` carrier inside the
+  -- domain of `coinvariantsTensorSingularChainsRepIsoTwisted` (implicit-transparency mismatch), so
+  -- apply the remaining evaluation lemmas step by step with `congrArg` and `Eq.trans`.
   refine Eq.symm ?_
-  refine (congrArg (fun v ↦ ((twistedChainComplexConstantIso.{u, u, u}
-    (TopCat.of (classifyingSpace G)) (ModuleCat.of k k)).hom.f n).hom
-    (((twistedChainComplexCoefficientMap.{u, u, u}
-      (hG.associatedLocalSystemTrivialIso k k).hom).f n).hom v))
-    (hG.coinvariantsTensorSingularChainsRepIsoTwisted_hom_f_mk k n a τ)).trans ?_
-  refine (congrArg (fun v ↦ ((twistedChainComplexConstantIso.{u, u, u}
-    (TopCat.of (classifyingSpace G)) (ModuleCat.of k k)).hom.f n).hom v)
-    (twistedChainComplexCoefficientMap_f_ι_apply _ n _ _)).trans ?_
-  refine (congrArg (fun v ↦ ((twistedChainComplexConstantIso.{u, u, u}
-      (TopCat.of (classifyingSpace G)) (ModuleCat.of k k)).hom.f n).hom
-      ((ιTwistedChainComplex ((constantFunctor _).obj (ModuleCat.of k k)) n _).hom v))
-      ((IsQuotientCoveringMap.associatedLocalSystemTrivialIso_hom_app_coinvariantsTensorMk
-        hG k k (initialSheet τ) a 1).trans (one_smul k (a : k)))).trans ?_
+  let f₂ := ((twistedChainComplexCoefficientMap.{u, u, u}
+    (hG.associatedLocalSystemTrivialIso k k).hom).f n).hom
+  let f₃ := ((twistedChainComplexConstantIso.{u, u, u} (TopCat.of (classifyingSpace G))
+    (ModuleCat.of k k)).hom.f n).hom
+  have h₁ := hG.coinvariantsTensorSingularChainsRepIsoTwisted_hom_f_mk k (A := Rep.trivial k G k)
+    n a τ
+  have h₂ := twistedChainComplexCoefficientMap_f_ι_apply.{u, u, u}
+    (hG.associatedLocalSystemTrivialIso k k).hom n ((TopCat.toSSet.map p).app _ τ)
+  have h₃ := (hG.associatedLocalSystemTrivialIso_hom_app_coinvariantsTensorMk k k
+    (initialSheet τ) a 1).trans (one_smul k a)
+  refine (congrArg (fun v ↦ f₃ (f₂ v)) h₁).trans ((congrArg f₃ (h₂ _)).trans ?_)
+  refine (congrArg (fun v ↦ f₃ ((ιTwistedChainComplex _ n _).hom v)) h₃).trans ?_
   refine (ModuleCat.comp_apply
     (ιTwistedChainComplex ((constantFunctor _).obj (ModuleCat.of k k)) n _)
     ((twistedChainComplexConstantIso.{u, u, u} (TopCat.of (classifyingSpace G))
       (ModuleCat.of k k)).hom.f n) a).symm.trans ?_
   rw [ιTwistedChainComplex_twistedChainComplexConstantIso_hom_f]
+  -- `simplexChain σ a` unfolds via `SSet.ιChainComplex` to `(Sigma.ι _ σ).hom a`.
   rfl
 
 /-- `classifyingSpaceSingularHomologyIsoGroupHomology` agrees with
