@@ -23,7 +23,7 @@ namespace TauCeti.FormalVertexAxioms.ModeQuotient
 
 variable {R V : Type*} [CommRing R] [BinomialRing R] [AddCommGroup V] [Module R V]
 
-/-- The left-nested generator bracket from a joint cutoff on the final state products. -/
+/-- The right-nested generator bracket from a joint cutoff on the final state products. -/
 theorem bracket_generator_nested_eq_sum (A : FormalVertexAxioms R V)
     (a b c : V) (m k l : ℤ) {N : ℕ}
     (hN : ∀ i j : ℕ, N ≤ i ∨ N ≤ j →
