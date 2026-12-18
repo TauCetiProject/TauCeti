@@ -128,11 +128,11 @@ theorem reverse_reverse_obj (A : MatrixDifferenceSystem (σ : R →+* R)) :
     (reverse σ.symm).obj ((reverse σ).obj A) = A :=
   MatrixDifferenceSystem.ext rfl (heq_of_eq (reverseMatrix_reverseMatrix σ A.matrix))
 
-@[simp]
+@[simp↓]
 theorem reverse_reverse_obj_size (A : MatrixDifferenceSystem (σ : R →+* R)) :
     ((reverse σ.symm).obj ((reverse σ).obj A)).size = A.size := (rfl)
 
-@[simp]
+@[simp↓]
 theorem reverse_reverse_map_val {A B : MatrixDifferenceSystem (σ : R →+* R)} (f : A ⟶ B) :
     ((reverse σ.symm).map ((reverse σ).map f)).val = f.val := by
   erw [reverse_map_val, reverse_map_val]
@@ -205,22 +205,22 @@ instance : (reverse σ).IsEquivalence := (reverseEquivalence σ).isEquivalence_f
     (reverseEquivalence σ).counitIso.inv.app A = (reverseReverseIso σ.symm A).inv :=
   (rfl)
 
-@[simp] theorem reverseEquivalence_unitIso_hom_app_val
+theorem reverseEquivalence_unitIso_hom_app_val
     (A : MatrixDifferenceSystem (σ : R →+* R)) :
     ((reverseEquivalence σ).unitIso.hom.app A).val = (1 : Matrix (Fin A.size) (Fin A.size) R) :=
   reverseReverseIso_inv_val σ A
 
-@[simp] theorem reverseEquivalence_unitIso_inv_app_val
+theorem reverseEquivalence_unitIso_inv_app_val
     (A : MatrixDifferenceSystem (σ : R →+* R)) :
     ((reverseEquivalence σ).unitIso.inv.app A).val = (1 : Matrix (Fin A.size) (Fin A.size) R) :=
   reverseReverseIso_hom_val σ A
 
-@[simp] theorem reverseEquivalence_counitIso_hom_app_val
+theorem reverseEquivalence_counitIso_hom_app_val
     (A : MatrixDifferenceSystem (σ.symm : R →+* R)) :
     ((reverseEquivalence σ).counitIso.hom.app A).val = (1 : Matrix (Fin A.size) (Fin A.size) R) :=
   reverseReverseIso_hom_val σ.symm A
 
-@[simp] theorem reverseEquivalence_counitIso_inv_app_val
+theorem reverseEquivalence_counitIso_inv_app_val
     (A : MatrixDifferenceSystem (σ.symm : R →+* R)) :
     ((reverseEquivalence σ).counitIso.inv.app A).val = (1 : Matrix (Fin A.size) (Fin A.size) R) :=
   reverseReverseIso_inv_val σ.symm A
