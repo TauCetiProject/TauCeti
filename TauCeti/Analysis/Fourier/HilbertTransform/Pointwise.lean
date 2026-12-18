@@ -10,6 +10,7 @@ public import Mathlib.Topology.MetricSpace.Holder
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 import Mathlib.Analysis.SpecialFunctions.Integrability.Basic
 import Mathlib.MeasureTheory.Measure.Haar.Unique
+import TauCeti.MeasureTheory.Function.Holder
 
 /-!
 # Existence of the Hilbert transform at points of Hölder continuity
