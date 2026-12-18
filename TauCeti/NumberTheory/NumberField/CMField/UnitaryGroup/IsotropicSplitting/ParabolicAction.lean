@@ -37,6 +37,10 @@ is `n(c, b) m(a, g₀)`.
   of `k`.
 * `TauCeti.IsotropicSplitting.exists_eq_adelicUnipotent_mul_adelicLevi`: an element mapping `k` to
   `k a` with core block `g₀` is `n(c, b) m(a, g₀)`.
+* `TauCeti.IsotropicSplitting.mul_k_of_smul_kVec`: if `g` maps the adelic frame `k` to `k a`, then
+  `g x⁻¹ k = x⁻¹ k a` in each component.
+* `TauCeti.IsotropicSplitting.exists_mul_ι_of_smul_coreVec`: if `g` acts on the core modulo `k` by
+  `g₀`, then `g x⁻¹ ι x₀ = x⁻¹ ι x₀ g₀ + x⁻¹ k B` in each component, for some matrix `B`.
 
 ## References
 
@@ -213,6 +217,63 @@ theorem exists_eq_adelicUnipotent_mul_adelicLevi {g : adelicUnitaryGroup E s}
       fun w ↦ (hcore (g₀⁻¹ • w)).imp fun b hb ↦ by
         rw [mul_smul, ← map_inv, adelicLevi_smul_coreVec, Prod.snd_inv, hb, smul_inv_smul]⟩
   exact ⟨c, b, mul_inv_eq_iff_eq_mul.mp hu⟩
+
+/-! ### Componentwise frame identities of an element moving `k` -/
+
+/-- If `g ∈ G(s)` maps the adelic frame `k` to `k a`, that is `g (x⁻¹ k v) = x⁻¹ k (a v)` for all
+`v`, then in each component `g` maps the frame `x⁻¹ k` to `x⁻¹ k a`. -/
+theorem mul_k_of_smul_kVec {g : adelicUnitaryGroup E s}
+    {a : GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]}
+    (hk : ∀ v, g • D.kVec v =
+      D.kVec (Prod.adelicMulVec ((a.1 : Matrix p p (InfiniteAdeleRing E)),
+        (a.2 : Matrix p p 𝔸ᶠ[E])) v)) :
+    ((adelicUnitaryGroup.infinitePart E s g : GL n (InfiniteAdeleRing E)) : Matrix n n _) *
+        D.infiniteSplitting.k = D.infiniteSplitting.k * (a.1 : Matrix p p _) ∧
+      ((MulEquiv.subgroupCongr unitaryGroupOf_one.symm
+        (adelicUnitaryGroup.finitePart E s g) : GL n 𝔸ᶠ[E]) : Matrix n n _) *
+          D.finiteSplitting.k = D.finiteSplitting.k * (a.2 : Matrix p p _) := by
+  simp only [adelicUnitaryGroup.smul_eq_mulVec, kVec_apply, Prod.adelicMulVec_apply,
+    Prod.ext_iff] at hk
+  exact ⟨mulVec_injective (funext fun v ↦ by
+      simpa only [mulVec_mulVec, adelicUnitaryGroup.coe_infinitePart] using (hk (v, 0)).1),
+    mulVec_injective (funext fun v ↦ by
+      simpa only [mulVec_mulVec, MulEquiv.subgroupCongr_apply,
+        adelicUnitaryGroup.coe_finitePart] using (hk (0, v)).2)⟩
+
+/-- If `g ∈ G(s)` acts on the core modulo the adelic frame `k` by `g₀`, then in each component
+`g` maps the core frame `x⁻¹ ι x₀` to `x⁻¹ ι x₀ g₀` plus a matrix in the frame `x⁻¹ k`. -/
+theorem exists_mul_ι_of_smul_coreVec {g : adelicUnitaryGroup E s} {g₀ : adelicUnitaryGroup E s₀}
+    (hcore : ∀ w, ∃ b, g • D.coreVec w = D.coreVec (g₀ • w) + D.kVec b) :
+    (∃ B, ((adelicUnitaryGroup.infinitePart E s g : GL n (InfiniteAdeleRing E)) :
+      Matrix n n _) * D.infiniteSplitting.ι = D.infiniteSplitting.ι *
+        ((adelicUnitaryGroup.infinitePart E s₀ g₀ : GL n₀ (InfiniteAdeleRing E)) : Matrix n₀ n₀ _) +
+          D.infiniteSplitting.k * B) ∧
+    ∃ B, ((MulEquiv.subgroupCongr unitaryGroupOf_one.symm
+      (adelicUnitaryGroup.finitePart E s g) : GL n 𝔸ᶠ[E]) : Matrix n n _) * D.finiteSplitting.ι =
+        D.finiteSplitting.ι * ((MulEquiv.subgroupCongr unitaryGroupOf_one.symm
+          (adelicUnitaryGroup.finitePart E s₀ g₀) : GL n₀ 𝔸ᶠ[E]) : Matrix n₀ n₀ _) +
+          D.finiteSplitting.k * B := by
+  simp only [adelicUnitaryGroup.smul_eq_mulVec, kVec_apply, coreVec_apply, Prod.ext_iff,
+    Prod.fst_add, Prod.snd_add] at hcore
+  refine ⟨⟨D.infiniteSplitting.kCoord *
+      (((g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).1 : Matrix n n _) * D.infiniteSplitting.ι -
+        D.infiniteSplitting.ι *
+          ((g₀ : GL n₀ (InfiniteAdeleRing E) × GL n₀ 𝔸ᶠ[E]).1 : Matrix n₀ n₀ _)),
+      mulVec_injective (funext fun w ↦ ?_)⟩, ⟨D.finiteSplitting.kCoord *
+      (((g : GL n (InfiniteAdeleRing E) × GL n 𝔸ᶠ[E]).2 : Matrix n n _) * D.finiteSplitting.ι -
+        D.finiteSplitting.ι *
+          ((g₀ : GL n₀ (InfiniteAdeleRing E) × GL n₀ 𝔸ᶠ[E]).2 : Matrix n₀ n₀ _)),
+      mulVec_injective (funext fun w ↦ ?_)⟩⟩
+  · obtain ⟨b, hb, -⟩ := hcore (w, 0)
+    simp only [adelicUnitaryGroup.coe_infinitePart, add_mulVec, sub_mulVec,
+      ← mulVec_mulVec] at hb ⊢
+    rw [hb, add_sub_cancel_left, mulVec_mulVec (M := D.infiniteSplitting.kCoord), kCoord_mul_k,
+      one_mulVec]
+  · obtain ⟨b, -, hb⟩ := hcore (0, w)
+    simp only [MulEquiv.subgroupCongr_apply, adelicUnitaryGroup.coe_finitePart, add_mulVec,
+      sub_mulVec, ← mulVec_mulVec] at hb ⊢
+    rw [hb, add_sub_cancel_left, mulVec_mulVec (M := D.finiteSplitting.kCoord), kCoord_mul_k,
+      one_mulVec]
 
 end IsotropicSplitting
 
