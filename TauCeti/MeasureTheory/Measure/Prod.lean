@@ -66,7 +66,10 @@ It also records that almost every section of an almost-everywhere measurable fun
 product `μ.prod ν` is almost-everywhere measurable (`AEMeasurable.prodMk_left`), the counterpart of
 Mathlib's `MeasureTheory.AEStronglyMeasurable.prodMk_left`. An almost-everywhere property on a
 product holds in almost every section in either coordinate order
-(`MeasureTheory.Measure.ae_ae_snd_of_ae_prod`).
+(`MeasureTheory.Measure.ae_ae_snd_of_ae_prod`). For a null measurable predicate, holding almost
+everywhere on the product is equivalent to holding in almost every section
+(`MeasureTheory.Measure.ae_prod_iff_ae_ae₀`), so the two iterated quantifiers commute
+(`MeasureTheory.Measure.ae_ae_comm₀`).
 For a countable first factor with measurable singletons, the converse is characterized by
 `MeasureTheory.Measure.aemeasurable_uncurry_prod_iff`. Mapping an indexed family over a product
 then gives a measure bind (`MeasureTheory.Measure.map_uncurry_prod_eq_bind_map`), with evaluation
@@ -207,6 +210,27 @@ theorem ae_ae_snd_of_ae_prod {α β : Type*} [MeasurableSpace α] [MeasurableSpa
     {P : α × β → Prop} (h : ∀ᵐ p ∂μ.prod ν, P p) :
     ∀ᵐ y ∂ν, ∀ᵐ x ∂μ, P (x, y) :=
   ae_ae_of_ae_prod (measurePreserving_swap.quasiMeasurePreserving.ae h)
+
+/-- Version of `MeasureTheory.Measure.ae_prod_iff_ae_ae` for a null measurable predicate. -/
+theorem ae_prod_iff_ae_ae₀ {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure α} {ν : Measure β} [SFinite ν] {p : α × β → Prop}
+    (hp : NullMeasurableSet {z | p z} (μ.prod ν)) :
+    (∀ᵐ z ∂μ.prod ν, p z) ↔ ∀ᵐ x ∂μ, ∀ᵐ y ∂ν, p (x, y) := by
+  have h : ∀ᵐ z ∂μ.prod ν, z ∈ toMeasurable (μ.prod ν) {z | p z} ↔ p z :=
+    Filter.eventuallyEqSet_iff.1 hp.toMeasurable_ae_eq
+  rw [← Filter.eventually_congr h, ae_prod_mem_iff_ae_ae_mem (measurableSet_toMeasurable _ _)]
+  exact Filter.eventually_congr <| (ae_ae_of_ae_prod h).mono fun _ hx ↦ Filter.eventually_congr hx
+
+/-- Version of `MeasureTheory.Measure.ae_ae_comm` for a null measurable predicate: the two
+iterated almost-everywhere quantifiers may be exchanged. -/
+theorem ae_ae_comm₀ {α β : Type*} [MeasurableSpace α] [MeasurableSpace β]
+    {μ : Measure α} {ν : Measure β} [SFinite μ] [SFinite ν] {p : α → β → Prop}
+    (hp : NullMeasurableSet {z : α × β | p z.1 z.2} (μ.prod ν)) :
+    (∀ᵐ x ∂μ, ∀ᵐ y ∂ν, p x y) ↔ ∀ᵐ y ∂ν, ∀ᵐ x ∂μ, p x y := by
+  rw [← ae_prod_iff_ae_ae₀ hp, ← ae_prod_iff_ae_ae₀ (p := fun z : β × α ↦ p z.2 z.1)
+    (hp.preimage measurePreserving_swap.quasiMeasurePreserving)]
+  exact ⟨measurePreserving_swap.quasiMeasurePreserving.ae,
+    measurePreserving_swap.quasiMeasurePreserving.ae⟩
 
 /-- If `P` holds `μ`-a.e. and `Q` holds `ν`-a.e., then `P z.1 ∧ Q z.2` holds for
 `μ.prod ν`-a.e. `z`. -/
