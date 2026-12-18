@@ -170,7 +170,7 @@ noncomputable def picardLatticeBlowupTowerRationalIsometry
     [Module.Free ℤ (Additive (LineBundleClass X))] [Module.Finite ℤ (Additive (LineBundleClass X))]
     (hdimX : topologicalKrullDim X ≤ 2) (hdimY : topologicalKrullDim Y ≤ 2)
     (hdeg : ∀ i, hT.centreResidueDegree k i = 1) :
-    (picardLatticeOfTower hT hdimY).Isometry
+    (picardLatticeOfTower (k := k) hT hdimY).Isometry
       ((picardLattice k hdimX).orthogonalSum (-IntegralLattice.unitLattice (Fin n))) := by
   have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
   have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
@@ -212,7 +212,7 @@ theorem isUnimodular_picardLattice_iff_of_isRegularPointTower
     [Module.Free ℤ (Additive (LineBundleClass X))] [Module.Finite ℤ (Additive (LineBundleClass X))]
     (hdimX : topologicalKrullDim X ≤ 2) (hdimY : topologicalKrullDim Y ≤ 2)
     (hdeg : ∀ i, hT.centreResidueDegree k i = 1) :
-    (picardLatticeOfTower hT hdimY).IsUnimodular ↔ (picardLattice k hdimX).IsUnimodular := by
+    (picardLatticeOfTower (k := k) hT hdimY).IsUnimodular ↔ (picardLattice k hdimX).IsUnimodular := by
   have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
   have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
   have := T.isProjectiveOver k; have := hT.isIntegral; have := hT.isRegular
@@ -227,7 +227,7 @@ theorem signature_picardLattice_of_isRegularPointTower
     [Module.Free ℤ (Additive (LineBundleClass X))] [Module.Finite ℤ (Additive (LineBundleClass X))]
     (hdimX : topologicalKrullDim X ≤ 2) (hdimY : topologicalKrullDim Y ≤ 2)
     (hdeg : ∀ i, hT.centreResidueDegree k i = 1) :
-    (picardLatticeOfTower hT hdimY).signature = ((picardLattice k hdimX).sigPos,
+    (picardLatticeOfTower (k := k) hT hdimY).signature = ((picardLattice k hdimX).sigPos,
       (picardLattice k hdimX).sigNull, (picardLattice k hdimX).sigNeg + n) := by
   have := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
   have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
