@@ -23,6 +23,8 @@ conjugation of the algebraic embeddings.
   identifies an arbitrary common conjugate-pair weight from a single norm value.
 * `forall_add_apply_conjugate_eq_of_finiteIndex_of_norm_embeddingCharacter_eq`
   determines the weight for the complex embeddings.
+* `eq_of_forall_add_apply_comp_eq_of_forall_add_apply_conjugate_eq`
+  identifies common sums transported by an endomorphism and by complex conjugation.
 * `forall_add_apply_comp_eq_of_finiteIndex_of_norm_embeddingCharacter_eq`
   gives the conjugation relation for embeddings into an algebraically closed field.
 -/
@@ -64,6 +66,25 @@ theorem forall_add_apply_conjugate_eq_of_finiteIndex_of_norm_embeddingCharacter_
   exact fun σ ↦ (hv σ).trans
     (μ.eq_of_forall_add_apply_conjugate_eq_of_norm_embeddingCharacter_eq hv hx hxw)
 
+/-- A common embedding weight sum for an endomorphism of an algebraically closed field
+agrees with the common complex-conjugate weight sum. -/
+theorem eq_of_forall_add_apply_comp_eq_of_forall_add_apply_conjugate_eq
+    {Ω : Type*} [Field Ω] [CharZero Ω] [IsAlgClosed Ω]
+    (μ : AlgebraicInfinityType K) (ι₀ : Ω →+* ℂ) {v w : ℤ}
+    (hw : ∀ σ : K →+* ℂ, μ σ + μ (conjugate σ) = w) (c : Ω →+* Ω)
+    (hv : ∀ τ : K →+* Ω, μ (ι₀.comp (c.comp τ)) + μ (ι₀.comp τ) = v) : v = w := by
+  let e := Equiv.ofBijective _ (ι₀.comp_left_bijective (K := K))
+  let p : Equiv.Perm (K →+* Ω) := e.trans ((involutive_conjugate K).toPerm.trans e.symm)
+  have he (σ : K →+* ℂ) : ι₀.comp (e.symm σ) = σ :=
+    Equiv.ofBijective_apply_symm_apply _ (ι₀.comp_left_bijective (K := K)) σ
+  have he' (σ : K →+* Ω) : e σ = ι₀.comp σ := Equiv.ofBijective_apply _ _ _
+  have hp (σ : K →+* Ω) : μ (ι₀.comp (p σ)) + μ (ι₀.comp σ) = w := by
+    have hs : μ (conjugate (ι₀.comp σ)) + μ (ι₀.comp σ) = w :=
+      (add_comm _ _).trans (hw (ι₀.comp σ))
+    simpa only [p, Equiv.trans_apply, Function.Involutive.coe_toPerm, he, he'] using hs
+  exact Equiv.Perm.eq_of_forall_apply_add_eq (f := fun σ ↦ μ (ι₀.comp σ))
+    (σ := Equiv.ofBijective _ (c.comp_left_bijective (K := K))) (τ := p) hv hp
+
 /-- The weight determined by one norm value is the conjugate-pair sum for every
 complex conjugation acting on the algebraic embeddings. -/
 theorem forall_add_apply_comp_eq_of_finiteIndex_of_norm_embeddingCharacter_eq
@@ -77,20 +98,7 @@ theorem forall_add_apply_comp_eq_of_finiteIndex_of_norm_embeddingCharacter_eq
   obtain ⟨v, hv⟩ := μ.exists_forall_add_apply_comp_eq_of_finiteIndex hμ ι₀
   have hw := μ.forall_add_apply_conjugate_eq_of_finiteIndex_of_norm_embeddingCharacter_eq hμ hx hxw
   intro c hc τ
-  let e := Equiv.ofBijective _ (ι₀.comp_left_bijective (K := K))
-  let p : Equiv.Perm (K →+* Ω) := e.trans ((involutive_conjugate K).toPerm.trans e.symm)
-  have he (σ : K →+* ℂ) : ι₀.comp (e.symm σ) = σ :=
-    Equiv.ofBijective_apply_symm_apply _ (ι₀.comp_left_bijective (K := K)) σ
-  have he' (σ : K →+* Ω) : e σ = ι₀.comp σ := Equiv.ofBijective_apply _ _ _
-  have hp (σ : K →+* Ω) : μ (ι₀.comp (p σ)) + μ (ι₀.comp σ) = w := by
-    have hs : μ (conjugate (ι₀.comp σ)) + μ (ι₀.comp σ) = w :=
-      (add_comm _ _).trans (hw (ι₀.comp σ))
-    simpa only [p, Equiv.trans_apply, Function.Involutive.coe_toPerm, he, he'] using hs
-  have : Nonempty (K →+* Ω) := ⟨τ⟩
-  have heq : v = w :=
-    Equiv.Perm.eq_of_forall_apply_add_eq (f := fun σ ↦ μ (ι₀.comp σ))
-      (σ := Equiv.ofBijective _ ((c : Ω →+* Ω).comp_left_bijective (K := K)))
-      (τ := p) (hv c hc) hp
-  exact (hv c hc τ).trans heq
+  exact (hv c hc τ).trans
+    (μ.eq_of_forall_add_apply_comp_eq_of_forall_add_apply_conjugate_eq ι₀ hw _ (hv c hc))
 
 end TauCeti.GlobalNumberFields.AlgebraicInfinityType
