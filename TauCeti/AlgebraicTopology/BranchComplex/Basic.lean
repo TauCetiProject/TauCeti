@@ -19,14 +19,13 @@ A **branch complex** `TauCeti.BranchComplex` is a contravariant functor from the
 sets and injections (`Fin m ↪ Fin n`) to types. In the geometric example, the rank-`n` cells
 index connected components of the space of ordered `n`-tuples of branches. An injection induces
 restriction by forgetting branches. In particular, `Equiv.Perm (Fin n)` acts on rank-`n`
-cells, with stabilizer `BranchComplex.stabilizer c`.
+cells, with stabilizer `MulAction.stabilizer (Equiv.Perm (Fin n)) c`.
 
 A branch complex is an **augmented symmetric Δ-complex** in the sense of Chan, Galatius, and Payne
 (§3.2). Their indexing category includes `[-1] = ∅`. Their `p`-simplices are `B.cell (p + 1)`
 for `p ≥ 0`, and the augmentation `B.cell 0` indexes the vertices of the cone complex.
 
-This module provides the combinatorial API: branch complexes, stabilizers, morphisms
-`BranchComplex.Hom`, and the dimension invariants `coneDim` and `dualDim` (including the
+This module provides the combinatorial API: branch complexes, stabilizers, natural transformations, and the dimension invariants `coneDim` and `dualDim` (including the
 empty-divisor characterizations `dualDim_eq_bot_iff_coneDim_nonpos` and `coneDim_eq_zero_iff`).
 ## References
 
@@ -55,22 +54,18 @@ abbrev cell (B : BranchComplex.{u}) (n : ℕ) : Type u := B.obj (op ⟨n⟩)
 /-- Restriction along an injection `Fin m ↪ Fin n`. -/
 abbrev restrict (B : BranchComplex.{u}) {m n : ℕ} (f : Fin m ↪ Fin n) (c : B.cell n) :
     B.cell m :=
-  B.map (Quiver.Hom.op (X := ⟨m⟩) (Y := ⟨n⟩) f) c
+  B.map (FinInj.homMk f).op c
 
 /-- Restricting along the identity leaves the cell unchanged. -/
 @[simp] theorem restrict_id (B : BranchComplex.{u}) {n : ℕ} (c : B.cell n) :
     B.restrict (Function.Embedding.refl (Fin n)) c = c := by
-  have h := CategoryTheory.Functor.map_id B (op (⟨n⟩ : FinInj))
-  exact congr($h c)
+  simp [restrict]
 
 /-- Restricting along a composite is successive restriction. -/
 @[simp] theorem restrict_comp (B : BranchComplex.{u}) {k m n : ℕ}
     (f : Fin k ↪ Fin m) (g : Fin m ↪ Fin n) (c : B.cell n) :
     B.restrict (f.trans g) c = B.restrict f (B.restrict g c) := by
-  have h := CategoryTheory.Functor.map_comp B
-    (Quiver.Hom.op (X := (⟨m⟩ : FinInj)) (Y := (⟨n⟩ : FinInj)) g)
-    (Quiver.Hom.op (X := (⟨k⟩ : FinInj)) (Y := (⟨m⟩ : FinInj)) f)
-  exact congr($h c)
+  simp [restrict]
 
 variable {B : BranchComplex.{u}}
 
@@ -102,92 +97,25 @@ instance (B : BranchComplex.{u}) (n : ℕ) : MulAction (Equiv.Perm (Fin n)) (B.c
 theorem smul_def {n : ℕ} (σ : Equiv.Perm (Fin n)) (c : B.cell n) :
     σ • c = B.restrict (σ⁻¹).toEmbedding c := rfl
 
-/-- The stabilizer subgroup in `Equiv.Perm (Fin n)` of an `n`-cell `c`. -/
-def stabilizer (B : BranchComplex.{u}) {n : ℕ} (c : B.cell n) :
-    Subgroup (Equiv.Perm (Fin n)) :=
-  MulAction.stabilizer _ c
-
 /-- Membership in the stabilizer of a cell means fixing that cell under restriction. -/
 @[simp]
 theorem mem_stabilizer_iff {n : ℕ} (c : B.cell n) (σ : Equiv.Perm (Fin n)) :
-    σ ∈ B.stabilizer c ↔ B.restrict σ.toEmbedding c = c := by
-  rw [stabilizer, ← inv_mem_iff, MulAction.mem_stabilizer_iff, smul_def, inv_inv]
+    σ ∈ MulAction.stabilizer (Equiv.Perm (Fin n)) c ↔ B.restrict σ.toEmbedding c = c := by
+  rw [← inv_mem_iff, MulAction.mem_stabilizer_iff, smul_def, inv_inv]
 
-/-- A morphism of branch complexes is a natural family of cell maps, allowing the two complexes
-to have cells in different universes. -/
-@[ext]
-structure Hom (B₁ : BranchComplex.{u}) (B₂ : BranchComplex.{v}) where
-  /-- The component map on `n`-cells. -/
-  toFun : ∀ {n : ℕ}, B₁.cell n → B₂.cell n
-  /-- Naturality with respect to injections `Fin m ↪ Fin n`. -/
-  toFun_restrict : ∀ {m n : ℕ} (f : Fin m ↪ Fin n) (c : B₁.cell n),
-    toFun (B₁.restrict f c) = B₂.restrict f (toFun c)
+/-- A natural transformation commutes with restriction along injections. -/
+theorem naturality_restrict {B₁ B₂ : BranchComplex.{u}} (φ : B₁ ⟶ B₂) {m n : ℕ}
+    (f : Fin m ↪ Fin n) (c : B₁.cell n) :
+    φ.app (op ⟨m⟩) (B₁.restrict f c) = B₂.restrict f (φ.app (op ⟨n⟩) c) :=
+  φ.naturality_apply (FinInj.homMk f).op c
 
-attribute [simp] Hom.toFun_restrict
-
-namespace Hom
-
-/-- Regard a natural transformation between branch complexes in the same universe as a
-branch complex morphism. -/
-def ofNatTrans {B₁ B₂ : BranchComplex.{u}} (φ : B₁ ⟶ B₂) : Hom B₁ B₂ where
-  toFun {n} := φ.app (op ⟨n⟩)
-  toFun_restrict {m n} f c :=
-    φ.naturality_apply (Quiver.Hom.op (X := (⟨m⟩ : FinInj)) (Y := (⟨n⟩ : FinInj)) f) c
-
-/-- On cells, `ofNatTrans` evaluates the corresponding component of the natural transformation. -/
-@[simp]
-theorem ofNatTrans_toFun {B₁ B₂ : BranchComplex.{u}} (φ : B₁ ⟶ B₂) {n : ℕ} (c : B₁.cell n) :
-    (ofNatTrans φ).toFun c = φ.app (op ⟨n⟩) c := by rfl
-
-/-- The identity morphism of a branch complex. -/
-def id (B : BranchComplex.{u}) : Hom B B where toFun c := c; toFun_restrict _ _ := rfl
-
-/-- Composition of morphisms of branch complexes. -/
-def comp {B₁ : BranchComplex.{u}} {B₂ : BranchComplex.{v}} {B₃ : BranchComplex.{w}}
-    (ψ : Hom B₂ B₃) (φ : Hom B₁ B₂) : Hom B₁ B₃ where
-  toFun c := ψ.toFun (φ.toFun c)
-  toFun_restrict f c := by rw [φ.toFun_restrict, ψ.toFun_restrict]
-
-/-- The identity morphism acts as the identity on cells. -/
-@[simp] theorem id_toFun {n : ℕ} (c : B.cell n) : (Hom.id B).toFun c = c := by rfl
-
-/-- Composition acts by composing the cell maps. -/
-@[simp] theorem comp_toFun {B₁ : BranchComplex.{u}} {B₂ : BranchComplex.{v}}
-    {B₃ : BranchComplex.{w}} (ψ : Hom B₂ B₃) (φ : Hom B₁ B₂) {n : ℕ} (c : B₁.cell n) :
-    (ψ.comp φ).toFun c = ψ.toFun (φ.toFun c) := by rfl
-
-/-- The identity natural transformation gives the identity branch complex morphism. -/
-@[simp] theorem ofNatTrans_id (B : BranchComplex.{u}) : ofNatTrans (𝟙 B) = id B := by
-  ext
-  rfl
-
-/-- The composite natural transformation gives the composite branch complex morphism. -/
-@[simp] theorem ofNatTrans_comp {B₁ B₂ B₃ : BranchComplex.{u}} (φ : B₁ ⟶ B₂) (ψ : B₂ ⟶ B₃) :
-    ofNatTrans (φ ≫ ψ) = (ofNatTrans ψ).comp (ofNatTrans φ) := by
-  ext
-  rfl
-
-/-- Left identity for branch complex morphisms. -/
-@[simp] theorem id_comp {B₁ : BranchComplex.{u}} {B₂ : BranchComplex.{v}} (φ : Hom B₁ B₂) :
-    (Hom.id B₂).comp φ = φ := by ext; rfl
-
-/-- Right identity for branch complex morphisms. -/
-@[simp] theorem comp_id {B₁ : BranchComplex.{u}} {B₂ : BranchComplex.{v}} (φ : Hom B₁ B₂) :
-    φ.comp (Hom.id B₁) = φ := by ext; rfl
-
-/-- Associativity of composition for branch complex morphisms. -/
-@[simp] theorem comp_assoc {B₁ : BranchComplex.{u}} {B₂ : BranchComplex.{v}}
-    {B₃ : BranchComplex.{w}} {B₄ : BranchComplex.{u'}}
-    (χ : Hom B₃ B₄) (ψ : Hom B₂ B₃) (φ : Hom B₁ B₂) :
-    (χ.comp ψ).comp φ = χ.comp (ψ.comp φ) := by ext; rfl
-
-end Hom
-
-/-- The dimension of `Σ(B)`: supremum of `n` over nonempty `B.cell n`, or `⊥`. -/
+/-- The supremum of ranks with nonempty cells, or `⊥` for the empty complex.
+This is the intended dimension of the cone complex. -/
 noncomputable def coneDim (B : BranchComplex.{u}) : WithBot ℕ∞ :=
   ⨆ (n : ℕ) (_ : Nonempty (B.cell n)), (n : WithBot ℕ∞)
 
-/-- The dimension of `𝒟(B)`: supremum of `n` over nonempty `B.cell (n + 1)`, or `⊥`. -/
+/-- The supremum of `n` with `B.cell (n + 1)` nonempty, or `⊥` if there are no such cells.
+This is the intended dimension of the dual complex. -/
 noncomputable def dualDim (B : BranchComplex.{u}) : WithBot ℕ∞ :=
   ⨆ (n : ℕ) (_ : Nonempty (B.cell (n + 1))), (n : WithBot ℕ∞)
 
@@ -218,6 +146,14 @@ theorem le_dualDim {n : ℕ} (h : Nonempty (B.cell (n + 1))) : (n : WithBot ℕ�
 theorem dualDim_le_iff {d : WithBot ℕ∞} :
     B.dualDim ≤ d ↔ ∀ n, Nonempty (B.cell (n + 1)) → (n : WithBot ℕ∞) ≤ d := by
   simp only [dualDim, iSup_le_iff]
+
+/-- A map of branch complexes can only increase the cone dimension. -/
+theorem coneDim_le {B₁ B₂ : BranchComplex.{u}} (φ : B₁ ⟶ B₂) : B₁.coneDim ≤ B₂.coneDim :=
+  coneDim_le_iff.mpr fun n hn ↦ le_coneDim (hn.map (φ.app (op ⟨n⟩)))
+
+/-- A map of branch complexes can only increase the dual dimension. -/
+theorem dualDim_le {B₁ B₂ : BranchComplex.{u}} (φ : B₁ ⟶ B₂) : B₁.dualDim ≤ B₂.dualDim :=
+  dualDim_le_iff.mpr fun n hn ↦ le_dualDim (hn.map (φ.app (op ⟨n + 1⟩)))
 
 /-- `dualDim` is `⊥` iff every positive-rank cell type is empty. -/
 theorem dualDim_eq_bot_iff : B.dualDim = ⊥ ↔ ∀ n, IsEmpty (B.cell (n + 1)) := by
@@ -251,21 +187,32 @@ theorem coneDim_pos_iff : 0 < B.coneDim ↔ ∃ n, Nonempty (B.cell (n + 1)) := 
   simpa only [not_nonempty_iff] using
     dualDim_eq_bot_iff_coneDim_nonpos.symm.trans dualDim_eq_bot_iff
 
-/-- When `B` has a cell of positive rank, `dim 𝒟(B) + 1 = dim Σ(B)`. -/
-theorem dualDim_add_one_eq_coneDim (h : ∃ n, Nonempty (B.cell (n + 1))) :
-    B.dualDim + 1 = B.coneDim := by
+/-- The dimension shift holds unless the complex has only rank-zero cells and at least one
+such cell. -/
+theorem dualDim_add_one_eq_coneDim_iff : B.dualDim + 1 = B.coneDim ↔ B.coneDim ≠ 0 := by
+  constructor
+  · intro he hzero
+    rw [dualDim_eq_bot_iff_coneDim_nonpos.mpr hzero.le, hzero, bot_add] at he
+    exact WithBot.bot_ne_zero he
+  intro h
   rw [add_comm, dualDim, WithBot.add_iSup_enat]
   refine le_antisymm (iSup_le fun n ↦ ?_) (coneDim_le_iff.mpr fun m hm ↦ ?_)
   · rw [WithBot.add_iSup_enat]
     exact iSup_le fun hn ↦ by simpa [add_comm] using le_coneDim hn
   · cases m with
-    | zero =>
+      have hpos : 0 < B.coneDim := lt_of_le_of_ne (by simpa using le_coneDim hm) h.symm
+      obtain ⟨n₀, hn₀⟩ := coneDim_pos_iff.mp hpos
       obtain ⟨n₀, hn₀⟩ := h
       have hle : (0 : WithBot ℕ∞) ≤ ((n₀ + 1 : ℕ) : WithBot ℕ∞) :=
         WithBot.coe_nonneg.mpr zero_le
       exact hle.trans (le_iSup_of_le n₀ (by simp [hn₀, add_comm]))
     | succ k =>
       exact le_iSup_of_le k (by simp [hm, add_comm])
+
+/-- When `B` has a cell of positive rank, `B.dualDim + 1 = B.coneDim`. -/
+theorem dualDim_add_one_eq_coneDim (h : ∃ n, Nonempty (B.cell (n + 1))) :
+    B.dualDim + 1 = B.coneDim :=
+  dualDim_add_one_eq_coneDim_iff.mpr (coneDim_pos_iff.mpr h).ne'
 
 end BranchComplex
 

@@ -13,6 +13,8 @@ public import Mathlib.Logic.Embedding.Basic
 
 The objects are indexed by their cardinalities, including zero. Morphisms are embeddings
 between the standard finite sets, with composition given by composition of embeddings.
+Contravariant functors to types on this category are augmented symmetric Δ-complexes
+(Chan, Galatius and Payne, §3.2), used in Tau Ceti as `TauCeti.BranchComplex`.
 -/
 
 public section
@@ -32,5 +34,42 @@ instance : CategoryTheory.SmallCategory FinInj where
   id_comp _ := by ext; rfl
   comp_id _ := by ext; rfl
   assoc _ _ _ := by ext; rfl
+
+namespace FinInj
+
+open CategoryTheory
+
+/-- An injection of finite sets regarded as a morphism. -/
+def homMk {m n : ℕ} (f : Fin m ↪ Fin n) : (⟨m⟩ : FinInj) ⟶ ⟨n⟩ := f
+
+/-- The underlying injection of a morphism. -/
+def toEmbedding {X Y : FinInj} (f : X ⟶ Y) : Fin X.len ↪ Fin Y.len := f
+
+@[ext]
+theorem hom_ext {X Y : FinInj} {f g : X ⟶ Y}
+    (h : ∀ i, toEmbedding f i = toEmbedding g i) : f = g :=
+  Function.Embedding.ext h
+
+@[simp]
+theorem toEmbedding_homMk {m n : ℕ} (f : Fin m ↪ Fin n) : toEmbedding (homMk f) = f := rfl
+
+@[simp]
+theorem homMk_toEmbedding {X Y : FinInj} (f : X ⟶ Y) : homMk (toEmbedding f) = f := rfl
+
+@[simp]
+theorem homMk_refl (n : ℕ) : homMk (Function.Embedding.refl (Fin n)) = 𝟙 ⟨n⟩ := rfl
+
+@[simp]
+theorem homMk_trans {k m n : ℕ} (f : Fin k ↪ Fin m) (g : Fin m ↪ Fin n) :
+    homMk (f.trans g) = homMk f ≫ homMk g := rfl
+
+@[simp]
+theorem id_apply (X : FinInj) (i : Fin X.len) : toEmbedding (𝟙 X) i = i := rfl
+
+@[simp]
+theorem comp_apply {X Y Z : FinInj} (f : X ⟶ Y) (g : Y ⟶ Z) (i : Fin X.len) :
+    toEmbedding (f ≫ g) i = toEmbedding g (toEmbedding f i) := rfl
+
+end FinInj
 
 end TauCeti
