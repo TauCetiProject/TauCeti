@@ -79,6 +79,8 @@ The disjoint-union matrix identities are adapted from B. Braams, `lean-ASGT`
   eigenvector for `d` (`SimpleGraph.IsRegularOfDegree.adjMatrix_mulVec_one`).
 * `SimpleGraph.commute_adjMatrix_of_one_iff`: in characteristic zero, `A` commutes with `J` if and
   only if `G` is regular.
+* `SimpleGraph.IsRegularOfDegree.aeval_adjMatrix_mulVec_one`: on a `d`-regular graph, every row
+  of `p(A)` sums to `p(d)`.
 * `Matrix.of_one_mul_of_one`: the product of two all-ones matrices is `n J`, where `n` is the
   inner dimension.
 * `Matrix.isIdempotentElem_inv_card_smul_of_one`: `J / n` is idempotent.
