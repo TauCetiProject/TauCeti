@@ -45,7 +45,9 @@ also the exponential shift `e^{t} S_t` of the semigroup `S_t` of the coercive fo
   `ℰ(u, v) = -⟪L u, v⟫` for `u ∈ 𝒟(L)` and `v ∈ 𝒟(ℰ)`.
 * `TauCeti.DiffusionTriple.isSelfAdjoint_generator`,
   `TauCeti.DiffusionTriple.inner_generator_self_nonpos`: `L` is self-adjoint and nonpositive.
-* `TauCeti.DiffusionTriple.mem_graph_generator_iff`: the graph of `L`, tested against `A₀`.
+* `TauCeti.DiffusionTriple.mem_graph_generator_iff`,
+  `TauCeti.DiffusionTriple.mem_domain_generator_iff`: the graph and the domain of `L`, tested
+  against `A₀`.
 * `TauCeti.DiffusionTriple.testGenerator_le_generator`, `TauCeti.DiffusionTriple.generator_toL2`:
   `L` extends the generator on test functions.
 * `TauCeti.DiffusionTriple.semigroup_generator`: the generator of `P_t` is `L`, and
@@ -173,6 +175,15 @@ theorem mem_graph_generator_iff {u w : Lp ℝ 2 T.μ} :
     rw [generator_def, neg_graph]
     exact Submodule.mem_map.2 ⟨(u, -w), hneg, by simp⟩
 
+/-- **The domain of the generator, tested against `A₀`.** `u ∈ 𝒟(L)` exactly when `u ∈ 𝒟(ℰ)` and
+`f ↦ ℰ(u, f)` is represented on test functions by `-⟪w, f⟫` for some `w ∈ L²(μ)`. -/
+theorem mem_domain_generator_iff {u : Lp ℝ 2 T.μ} :
+    u ∈ T.generator.domain ↔ ∃ hu : u ∈ T.closedDirichletForm.domain, ∃ w : Lp ℝ 2 T.μ,
+      ∀ f : T.A₀, T.closedDirichletForm.form ⟨u, hu⟩
+        ⟨T.toL2 f, toL2_mem_domain_closedDirichletForm f⟩ = -⟪w, T.toL2 f⟫_ℝ := by
+  simp_rw [LinearPMap.mem_domain_iff, mem_graph_generator_iff]
+  exact exists_comm
+
 /-- **The generator extends the generator on test functions.** -/
 theorem testGenerator_le_generator : T.testGenerator ≤ T.generator := by
   refine le_of_le_graph fun ⟨a, b⟩ hp ↦ ?_
@@ -257,11 +268,14 @@ theorem semigroup_eq_expShift_formSemigroup :
       exact (hB.mem_formGenerator_domain_iff).2 ⟨_, _,
         SemiboundedForm.inclusion_toFormSpace _ _ _,
         inner_toFormSpace_eq_inner_sub_generator ⟨x, hx⟩⟩
-    rw [LinearPMap.subScalar_apply, _root_.neg_smul, one_smul, sub_neg_eq_add,
-      eq_comm, ← eq_sub_iff_add_eq, hB.formGenerator_apply_eq_iff hJ]
-    refine ⟨_, (SemiboundedForm.inclusion_toFormSpace _ _
-      ⟨(x : Lp ℝ 2 T.μ), domain_generator_le x.property⟩).trans hxy, fun v ↦ ?_⟩
-    rw [inner_toFormSpace_eq_inner_sub_generator x v, ← hxy, neg_sub]
+    -- The form generator `𝒜` sends `y = x` to `L x - x`, so `(𝒜 + 1) y = L x`.
+    have h := (hB.formGenerator_apply_eq_iff hJ
+      ⟨y, by simpa only [LinearPMap.subScalar_domain] using y.property⟩ (T.generator x - y)).2
+      ⟨_, (SemiboundedForm.inclusion_toFormSpace _ _
+        ⟨(x : Lp ℝ 2 T.μ), domain_generator_le x.property⟩).trans hxy, fun v ↦ by
+          rw [inner_toFormSpace_eq_inner_sub_generator x v, ← hxy, neg_sub]⟩
+    rw [LinearPMap.subScalar_apply, h]
+    module
   have hb : (S.expShift (-1)).HasGrowthBound 1 1 := by
     simpa using (hB.formSemigroup hJ).hasGrowthBound.expShift (lambda := -1)
   have h2 := (T.isMDissipative_generator).mem_continuousResolventSet two_pos
