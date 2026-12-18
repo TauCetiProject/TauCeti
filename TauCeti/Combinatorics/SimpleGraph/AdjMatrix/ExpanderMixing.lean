@@ -45,6 +45,8 @@ on vectors with zero sum lies between `θₙ ‖z‖²` and `θ₂ ‖z‖²`, a
 * `SimpleGraph.abs_dotProduct_mulVec_adjMatrix_le`: in a regular graph,
   `|xᵀ A y| ≤ β ‖x‖ ‖y‖` for `x`, `y` with zero sum.
 * `SimpleGraph.abs_card_interedges_sub_le`: the expander mixing lemma.
+* `SimpleGraph.abs_card_interedges_sub_le_sqrt`: its simplified form
+  `|e(S, T) - d s t / n| ≤ β √(s t)` for `β ≥ 0`.
 
 ## References
 
@@ -189,5 +191,22 @@ theorem abs_card_interedges_sub_le {d : ℕ} (hd : G.IsRegularOfDegree d) {β : 
   rw [hnorm S, hnorm T]
   congr 2
   ring
+
+/-- **The expander mixing lemma, simplified form.** Let `G` be a `d`-regular graph on `n`
+vertices whose adjacency eigenvalues `θᵢ` with `i ≥ 2` all satisfy `|θᵢ| ≤ β`, where `β ≥ 0`.
+For sets `S`, `T` of `s` and `t` vertices, the number `e(S, T)` of ordered adjacent pairs in
+`S × T` satisfies `|e(S, T) - d s t / n| ≤ β √(s t)`. -/
+theorem abs_card_interedges_sub_le_sqrt {d : ℕ} (hd : G.IsRegularOfDegree d) {β : ℝ}
+    (hβ : ∀ i : Fin (Fintype.card V), (i : ℕ) ≠ 0 → |G.adjEigenvalues i| ≤ β) (hβ0 : 0 ≤ β)
+    (S T : Finset V) :
+    |(#(G.interedges S T) : ℝ) - d * #S * #T / Fintype.card V| ≤ β * √(#S * #T) := by
+  refine (abs_card_interedges_sub_le hd hβ S T).trans
+    (mul_le_mul_of_nonneg_left (Real.sqrt_le_sqrt ?_) hβ0)
+  -- Both factors `1 - |U|/n` lie in `[0, 1]`.
+  have h0 (U : Finset V) : 0 ≤ 1 - (#U : ℝ) / Fintype.card V :=
+    sub_nonneg.2 (div_le_one_of_le₀ (by exact_mod_cast card_le_univ U) (Nat.cast_nonneg _))
+  have h1 (U : Finset V) : 1 - (#U : ℝ) / Fintype.card V ≤ 1 := sub_le_self _ (by positivity)
+  exact (mul_le_of_le_one_right (mul_nonneg (by positivity) (h0 S)) (h1 T)).trans
+    (mul_le_of_le_one_right (by positivity) (h1 S))
 
 end SimpleGraph
