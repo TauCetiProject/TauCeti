@@ -38,11 +38,25 @@ open scoped TensorProduct ChangeOfRings
 variable {R : Type u} [CommRing R]
 
 /-- The localized module is zero exactly when its underlying localization is subsingleton. -/
-theorem isZero_localizedModuleFunctor_obj_iff [Small.{v} R] (T : Submonoid R)
-    (M : ModuleCat.{v} R) :
-    IsZero ((localizedModuleFunctor.{v} T).obj M) ↔ Subsingleton (LocalizedModule T M) :=
+@[simp]
+theorem isZero_localizedModule_iff [Small.{v} R] (M : ModuleCat.{v} R) (T : Submonoid R) :
+    IsZero (M.localizedModule T) ↔ Subsingleton (LocalizedModule T M) :=
   isZero_iff_subsingleton.trans
     (IsLocalizedModule.iso T (M.localizedModuleMkLinearMap T)).toEquiv.subsingleton_congr.symm
+
+/-- Localization inverts multiplication by any denominator. -/
+theorem isIso_localizedModuleMap_smul_id [Small.{v} R] (M : ModuleCat.{v} R)
+    {T : Submonoid R} {a : R} (ha : a ∈ T) :
+    IsIso (localizedModuleMap T (a • 𝟙 M)) := by
+  let f := M.localizedModuleMkLinearMap T
+  rw [ConcreteCategory.isIso_iff_bijective]
+  have e : ⇑(localizedModuleMap T (a • 𝟙 M)) = ⇑(algebraMap R (Module.End R
+      (M.localizedModule T)) a) := by
+    funext x
+    rw [localizedModuleMap_hom_apply, hom_smul, hom_id, map_smul, IsLocalizedModule.map_id]
+    rfl
+  rw [e]
+  exact (Module.End.isUnit_iff _).mp (IsLocalizedModule.map_units f (⟨a, ha⟩ : T))
 
 /-- For `M : ModuleCat.{max u v} R`, unshrinking identifies `M.localizedModule T` with
 `LocalizedModule T M` as `Localization T`-modules. -/

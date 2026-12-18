@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Homology.DerivedCategory.ExactFunctor
 public import TauCeti.Algebra.Homology.DerivedCategory.Linear
 import TauCeti.Algebra.Category.ModuleCat.Localization
 import TauCeti.Algebra.Homology.DerivedCategory.TStructure
+import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
 import TauCeti.CategoryTheory.Linear.Endomorphism
 
 /-!
@@ -54,13 +55,31 @@ theorem hasZeroLocalizedReduction_of_isIso (_ : IsIso (a • 𝟙 M)) :
     HasZeroLocalizedReduction M S a :=
   (localize S).mapDerivedCategory.map_isIso (a • 𝟙 M)
 
-omit [HasDerivedCategory (ModuleCat.{u} A)] in
-private theorem isZero_localize_obj_iff (N : ModuleCat.{u} A) :
-    IsZero ((localize S).obj N) ↔ Subsingleton (LocalizedModule S N) := by
-  -- Restriction of scalars leaves the carrier unchanged.
-  rw [← ModuleCat.isZero_localizedModuleFunctor_obj_iff, ModuleCat.isZero_iff_subsingleton,
-    ModuleCat.isZero_iff_subsingleton]
-  rfl
+/-- Reduction modulo one always vanishes. -/
+@[simp]
+theorem hasZeroLocalizedReduction_one : HasZeroLocalizedReduction M S 1 :=
+  hasZeroLocalizedReduction_of_isIso (by rw [one_smul]; infer_instance)
+
+/-- Every denominator acts invertibly after localization, as seen on cohomology. -/
+theorem hasZeroLocalizedReduction_of_mem (ha : a ∈ S) : HasZeroLocalizedReduction M S a := by
+  let F := localize S
+  refine (DerivedCategory.isIso_iff _ _).mpr fun i ↦ ?_
+  rw [← Functor.comp_map, NatIso.isIso_map_iff (F.mapDerivedCategoryCompHomologyFunctorIso i),
+    Functor.comp_map, Functor.map_smul, (homologyFunctor _ i).map_id,
+    Functor.comp_map, ModuleCat.localizedModuleFunctor_map]
+  exact @CategoryTheory.Functor.map_isIso _ _ _ _ _ _ _ _
+    (ModuleCat.isIso_localizedModuleMap_smul_id _ ha)
+
+/-- A product acts invertibly after localization exactly when both factors do. -/
+theorem hasZeroLocalizedReduction_mul_iff {b : A} :
+    HasZeroLocalizedReduction M S (a * b) ↔
+      HasZeroLocalizedReduction M S a ∧ HasZeroLocalizedReduction M S b := by
+  let f := (localize S).mapDerivedCategory.mapEnd (X := M)
+  have h (x : A) : IsUnit (f (algebraMap A (End M) x)) ↔ HasZeroLocalizedReduction M S x := by
+    simp only [isUnit_iff_isIso, f, Functor.mapEnd_apply_asHom, End.algebraMap_asHom,
+      hasZeroLocalizedReduction_iff_isIso]
+  rw [← h, ← h, ← h, map_mul, map_mul]
+  exact ((Algebra.commute_algebraMap_left _ _).map f).isUnit_mul_iff
 
 /-- The test can be computed on the cohomology of any distinguished cone of `a`. -/
 theorem hasZeroLocalizedReduction_iff {Z : DerivedCategory (ModuleCat.{u} A)}
@@ -73,13 +92,26 @@ theorem hasZeroLocalizedReduction_iff {Z : DerivedCategory (ModuleCat.{u} A)}
   refine (Triangle.isZero₃_iff_isIso₁ _ ht).symm.trans ?_
   simp only [Functor.mapTriangle_obj, Triangle.mk_obj₃]
   have e (i : ℤ) := (F.mapDerivedCategoryCompHomologyFunctorIso i).app Z
+  have hziff (N : ModuleCat.{u} A) :
+      IsZero (F.obj N) ↔ Subsingleton (LocalizedModule S N) := by
+    simp [F, localize]
   constructor
   · intro h i
     have hz := ((homologyFunctor _ i).map_isZero h).of_iso (e i).symm
-    exact (isZero_localize_obj_iff _).mp hz
+    exact (hziff _).mp hz
   · intro h
     refine isZero_of_isZero_homology fun i ↦ IsZero.of_iso ?_ (e i)
-    exact (isZero_localize_obj_iff _).mpr (h i)
+    exact (hziff _).mpr (h i)
+
+/-- Enlarging the submonoid preserves vanishing of the localized reduction. -/
+theorem hasZeroLocalizedReduction_of_le {T : Submonoid A} (hST : S ≤ T)
+    (h : HasZeroLocalizedReduction M S a) : HasZeroLocalizedReduction M T a := by
+  obtain ⟨Z, g, k, hT⟩ := distinguished_cocone_triangle (a • 𝟙 M)
+  refine (hasZeroLocalizedReduction_iff hT).mpr fun i ↦ LocalizedModule.subsingleton_iff.mpr ?_
+  intro x
+  obtain ⟨s, hs, hx⟩ := LocalizedModule.subsingleton_iff.mp
+    ((hasZeroLocalizedReduction_iff hT).mp h i) x
+  exact ⟨s, hST hs, hx⟩
 
 /-- The test is invariant under isomorphism of the object being reduced. -/
 theorem hasZeroLocalizedReduction_iff_of_iso (e : M ≅ N) :
@@ -98,6 +130,24 @@ theorem hasZeroLocalizedReduction_shift_iff (n : ℤ) :
     (isIso_iff_of_reflects_iso _ (shiftFunctor _ n))
   rw [Functor.comp_map, Functor.map_smul, (shiftFunctor _ n).map_id] at h
   exact h
+
+/-- Vanishing on the last two terms of a distinguished triangle implies it on the first. -/
+theorem hasZeroLocalizedReduction_of_distTriang₁
+    (T : Triangle (DerivedCategory (ModuleCat.{u} A))) (hT : T ∈ distTriang _)
+    (h₂ : HasZeroLocalizedReduction T.obj₂ S a) (h₃ : HasZeroLocalizedReduction T.obj₃ S a) :
+    HasZeroLocalizedReduction T.obj₁ S a := by
+  let F := (localize S).mapDerivedCategory
+  have ht := F.map_distinguished _ hT
+  exact isIso₁_of_isIso₂₃ (F.mapTriangle.map (a • 𝟙 T)) ht ht h₂ h₃
+
+/-- Vanishing on the outer terms of a distinguished triangle implies it on the middle. -/
+theorem hasZeroLocalizedReduction_of_distTriang₂
+    (T : Triangle (DerivedCategory (ModuleCat.{u} A))) (hT : T ∈ distTriang _)
+    (h₁ : HasZeroLocalizedReduction T.obj₁ S a) (h₃ : HasZeroLocalizedReduction T.obj₃ S a) :
+    HasZeroLocalizedReduction T.obj₂ S a := by
+  let F := (localize S).mapDerivedCategory
+  have ht := F.map_distinguished _ hT
+  exact isIso₂_of_isIso₁₃ (F.mapTriangle.map (a • 𝟙 T)) ht ht h₁ h₃
 
 /-- Vanishing on the first two terms of a distinguished triangle implies it on the third. -/
 theorem hasZeroLocalizedReduction_of_distTriang₃
@@ -125,5 +175,14 @@ theorem isIso_smul_id_of_hasZeroLocalizedReduction
   apply (ModuleCat.mono_iff_injective (s • 𝟙 (F.obj Z))).mp inferInstance
   -- Applying the scalar multiple of the identity in ModuleCat gives scalar multiplication.
   simpa [F] using hx
+
+/-- Localizing at the trivial submonoid leaves the scalar test unchanged. -/
+@[simp]
+theorem hasZeroLocalizedReduction_bot_iff :
+    HasZeroLocalizedReduction M ⊥ a ↔ IsIso (a • 𝟙 M) := by
+  refine ⟨isIso_smul_id_of_hasZeroLocalizedReduction ?_, hasZeroLocalizedReduction_of_isIso⟩
+  intro s hs
+  rw [Submonoid.mem_bot.mp hs, one_smul]
+  infer_instance
 
 end DerivedCategory

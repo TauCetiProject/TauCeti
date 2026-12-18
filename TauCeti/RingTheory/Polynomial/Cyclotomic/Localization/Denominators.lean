@@ -73,6 +73,24 @@ These denominators are inverted in the localized reduction modulo `X ^ m - 1`. -
 noncomputable def xPowSubOneProperDivisorSubmonoid (m : ℕ) : Submonoid R[X] :=
   Submonoid.closure ((fun d : ℕ ↦ (X ^ d - 1 : R[X])) '' (m.properDivisors : Set ℕ))
 
+/-- The generating set consists of the polynomials indexed by proper divisors. -/
+theorem xPowSubOneProperDivisorSubmonoid_def (m : ℕ) :
+    xPowSubOneProperDivisorSubmonoid R m =
+      Submonoid.closure ((fun d : ℕ ↦ (X ^ d - 1 : R[X])) '' (m.properDivisors : Set ℕ)) :=
+  (rfl)
+
+/-- Order zero has no proper divisors. -/
+@[simp]
+theorem xPowSubOneProperDivisorSubmonoid_zero :
+    xPowSubOneProperDivisorSubmonoid R 0 = ⊥ := by
+  simp [xPowSubOneProperDivisorSubmonoid_def]
+
+/-- At order one there are no denominators to invert. -/
+@[simp]
+theorem xPowSubOneProperDivisorSubmonoid_one :
+    xPowSubOneProperDivisorSubmonoid R 1 = ⊥ := by
+  simp [xPowSubOneProperDivisorSubmonoid_def]
+
 /-- Containment amounts to containing `X ^ d - 1` for every proper divisor `d` of `m`. -/
 theorem xPowSubOneProperDivisorSubmonoid_le_iff {m : ℕ} {S : Submonoid R[X]} :
     xPowSubOneProperDivisorSubmonoid R m ≤ S ↔ ∀ d ∈ m.properDivisors, X ^ d - 1 ∈ S := by
@@ -94,6 +112,14 @@ theorem xPowSubOneProperDivisorSubmonoid_le_xPowSubOneSubmonoid (m : ℕ) :
 end Ring
 
 variable [CommRing R]
+
+/-- A proper-divisor denominator is a product of powers indexed by the proper divisors. -/
+theorem mem_xPowSubOneProperDivisorSubmonoid_iff {m : ℕ} {p : R[X]} :
+    p ∈ xPowSubOneProperDivisorSubmonoid R m ↔
+      ∃ e : m.properDivisors → ℕ, p = ∏ d : m.properDivisors, (X ^ d.val - 1) ^ e d := by
+  rw [xPowSubOneProperDivisorSubmonoid_def, ← Set.range_domRestrict,
+    Submonoid.mem_closure_range_iff_of_fintype]
+  rfl
 
 /-- The localization denominators are finite products of powers of the positive-order
 generators. -/
