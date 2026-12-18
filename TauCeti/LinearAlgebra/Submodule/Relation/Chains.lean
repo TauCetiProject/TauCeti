@@ -15,11 +15,13 @@ import Mathlib.Order.OrderIsoNat
 
 For a linear relation `C`, `C.relFiniteChain` and `C.relInfiniteChain` are the submodules
 usually denoted by C′ and C′′. They are respectively the least and greatest fixed points
-of the action of `C` on submodules. The former consists of elements reachable from zero
-in finitely many steps, the latter of elements admitting an infinite backward chain.
+of the action of `C` on submodules. The elements of C′ are reachable from zero in finitely
+many steps. The elements of C′′ are those admitting an infinite backward chain.
+In an Artinian module, an element admits an infinite backward chain if it admits finite
+backward chains of every length.
+
 Maps of relations preserve both chain spaces. For graphs we characterise the chain spaces
 using surjectivity and the kernel.
-In an Artinian module, arbitrarily long finite chains suffice for the latter condition.
 See W. Crawley-Boevey, *Classification of modules for infinite-dimensional
 string algebras*, Definition 4.1 and Lemma 4.2.
 -/
