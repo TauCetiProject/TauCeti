@@ -8,81 +8,80 @@ module
 public import Mathlib.Analysis.Real.Pi.Bounds
 
 /-!
-# A trigonometric ratio indexed by the dimension exceeds one from `d = 4`
+# The squared uncertainty ratio of the open chain exceeds one from `d = 4`
 
-Source and credit: the closed form of `dimRatioSq d` is that of `uncertaintyRatio_sq_eq`, and the
-bound `1 < dimRatioSq d` for `4 ≤ d` is that of `one_lt_uncertaintyRatio`, both formalised in
-`leanprover-community/physlib` at commit `7e0bd142f6` (`MaxCurrentState/Variances.lean` and
-`MaxCurrentState/UncertaintyRatio.lean`, author Eduardo Nava-Hernandez, GitHub naype888-cloud).
-The notion was introduced in physlib pull request #1723 (`ElementalUncertainty.lean`, as
-`C_Nava`). The physlib theorems are statements about the maximal-current state of the open chain;
-this file does not restate them. It defines the size-only closed form `dimRatioSq d`
-and proves its values at `d = 2, 3, 4, 5` and the lower bound `1 < dimRatioSq d` for `4 ≤ d` by
-trigonometric estimates.
+Source and credit: the closed form of `uncertaintyRatioSq d` is that of `uncertaintyRatio_sq_eq`,
+and the bound `1 < uncertaintyRatioSq d` for `4 ≤ d` is that of `one_lt_uncertaintyRatio`, both
+formalised in `leanprover-community/physlib` at commit `7e0bd142f6`
+(`MaxCurrentState/Variances.lean` and `MaxCurrentState/UncertaintyRatio.lean`, author Eduardo
+Nava-Hernandez, GitHub naype888-cloud). The notion was introduced in physlib pull request #1723
+(`ElementalUncertainty.lean`, as `C_Nava`). The physlib theorems are statements about the
+maximal-current state of the open chain; this file does not restate them. It defines the size-only
+closed form `uncertaintyRatioSq d` and proves its values at `d = 2, 3, 4, 5` and the lower bound
+`1 < uncertaintyRatioSq d` for `4 ≤ d` by trigonometric estimates.
 
-`dimRatioSq d` is a closed form in `θ = π / (d + 1)` that depends on `d` only. It equals `1` at
-`d = 2, 3` and is
-strictly greater than `1` for every `d ≥ 4`: `d = 4, 5` in closed form, `d ≥ 6` by certified
-Taylor bounds on `sin` and `cos` and `Real.pi_gt_d2`.
+`uncertaintyRatioSq d` is a closed form in `θ = π / (d + 1)` that depends on `d` only. It equals `1`
+at `d = 2, 3` and is strictly greater than `1` for every `d ≥ 4`: `d = 4, 5` in closed form, `d ≥ 6`
+by certified Taylor bounds on `sin` and `cos` and `Real.pi_gt_d2`.
 
 ## Main results
 
-- `dimAngle_def`, `dimAngle_pos` : evaluation and positivity of the fundamental angle.
-- `cos_dimAngle_pos` : positivity of `cos (dimAngle d)` for `2 ≤ d`.
-- `dimRatioSq_def` : unfolding equation of `dimRatioSq d`.
-- `dimRatioSq_two`, `dimRatioSq_three` : `dimRatioSq 2 = dimRatioSq 3 = 1`.
-- `dimRatioSq_four` : `dimRatioSq 4 = (99 - 42 √5) / 5`.
-- `dimRatioSq_five` : `dimRatioSq 5 = 28 / 27`.
-- `one_lt_dimRatioSq` : `1 < dimRatioSq d` for `4 ≤ d`.
+- `chainAngle_def`, `chainAngle_pos` : evaluation and positivity of the fundamental angle.
+- `cos_chainAngle_pos` : positivity of `cos (chainAngle d)` for `2 ≤ d`.
+- `uncertaintyRatioSq_def` : unfolding equation of `uncertaintyRatioSq d`.
+- `uncertaintyRatioSq_two`, `uncertaintyRatioSq_three` : the value `1` at `d = 2` and `d = 3`.
+- `uncertaintyRatioSq_four` : `uncertaintyRatioSq 4 = (99 - 42 √5) / 5`.
+- `uncertaintyRatioSq_five` : `uncertaintyRatioSq 5 = 28 / 27`.
+- `one_lt_uncertaintyRatioSq` : `1 < uncertaintyRatioSq d` for `4 ≤ d`.
 -/
 
 public noncomputable section
 
 open Real
 
-namespace TauCeti
+namespace TauCeti.TightBinding
 
 /-- The fundamental angle `θ_d = π/(d+1)`. -/
-noncomputable def dimAngle (d : ℕ) : ℝ := π / ((d : ℝ) + 1)
+noncomputable def chainAngle (d : ℕ) : ℝ := π / ((d : ℝ) + 1)
 
-/-- Evaluation of `dimAngle d`. -/
-theorem dimAngle_def (d : ℕ) : dimAngle d = π / ((d : ℝ) + 1) := by
+/-- Evaluation of `chainAngle d`. -/
+theorem chainAngle_def (d : ℕ) : chainAngle d = π / ((d : ℝ) + 1) := by
   rfl
 
 /-- The fundamental angle is positive. -/
-theorem dimAngle_pos (d : ℕ) : 0 < dimAngle d := by
-  rw [dimAngle_def]
+theorem chainAngle_pos (d : ℕ) : 0 < chainAngle d := by
+  rw [chainAngle_def]
   positivity
 
 /-- The closed form `2 (d - 1) / ((d + 1) cos² θ) * (((d + 1)² + 2) / 6 * sin² θ - 1)` at
 `θ = π / (d + 1)`, a function of `d` only. -/
-noncomputable def dimRatioSq (d : ℕ) : ℝ :=
-  2 * ((d : ℝ) - 1) / (((d : ℝ) + 1) * Real.cos (dimAngle d) ^ 2) *
-    (((((d : ℝ) + 1) ^ 2 + 2) / 6) * Real.sin (dimAngle d) ^ 2 - 1)
+noncomputable def uncertaintyRatioSq (d : ℕ) : ℝ :=
+  2 * ((d : ℝ) - 1) / (((d : ℝ) + 1) * Real.cos (chainAngle d) ^ 2) *
+    (((((d : ℝ) + 1) ^ 2 + 2) / 6) * Real.sin (chainAngle d) ^ 2 - 1)
 
-/-- Evaluation of `dimRatioSq d`. -/
-theorem dimRatioSq_def (d : ℕ) : dimRatioSq d =
-    2 * ((d : ℝ) - 1) / (((d : ℝ) + 1) * Real.cos (dimAngle d) ^ 2) *
-      (((((d : ℝ) + 1) ^ 2 + 2) / 6) * Real.sin (dimAngle d) ^ 2 - 1) := by
+/-- Evaluation of `uncertaintyRatioSq d`. -/
+theorem uncertaintyRatioSq_def (d : ℕ) : uncertaintyRatioSq d =
+    2 * ((d : ℝ) - 1) / (((d : ℝ) + 1) * Real.cos (chainAngle d) ^ 2) *
+      (((((d : ℝ) + 1) ^ 2 + 2) / 6) * Real.sin (chainAngle d) ^ 2 - 1) := by
   rfl
 
 
 /-! ## Values at `d = 2, 3, 4, 5` -/
 
-/-- `dimRatioSq 2 = 1`. -/
+/-- `uncertaintyRatioSq 2 = 1`. -/
 @[simp]
-theorem dimRatioSq_two : dimRatioSq 2 = 1 := by
-  simp only [dimRatioSq, dimAngle, Nat.cast_ofNat]
+theorem uncertaintyRatioSq_two : uncertaintyRatioSq 2 = 1 := by
+  simp only [uncertaintyRatioSq, chainAngle, Nat.cast_ofNat]
   have e1 : (2 : ℝ) + 1 = 3 := by norm_num
   have e2 : (2 : ℝ) - 1 = 1 := by norm_num
   rw [e1, e2]
   rw [cos_pi_div_three, sq_sin_pi_div_three]
   norm_num
 
-/-- `dimRatioSq 3 = 1`. -/
+/-- `uncertaintyRatioSq 3 = 1`. -/
 @[simp]
-theorem dimRatioSq_three : dimRatioSq 3 = 1 := by
-  simp only [dimRatioSq, dimAngle, Nat.cast_ofNat]
+theorem uncertaintyRatioSq_three : uncertaintyRatioSq 3 = 1 := by
+  simp only [uncertaintyRatioSq, chainAngle, Nat.cast_ofNat]
   have e1 : (3 : ℝ) + 1 = 4 := by norm_num
   have e2 : (3 : ℝ) - 1 = 2 := by norm_num
   rw [e1, e2]
@@ -91,10 +90,10 @@ theorem dimRatioSq_three : dimRatioSq 3 = 1 := by
   have hs : (√2 / 2)^2 = (2 : ℝ)/4 := by rw [div_pow, h2]; norm_num
   simp [hs]; norm_num
 
-/-- `dimRatioSq 4 = (99 - 42 √5) / 5`. -/
+/-- `uncertaintyRatioSq 4 = (99 - 42 √5) / 5`. -/
 @[simp]
-theorem dimRatioSq_four : dimRatioSq 4 = (99 - 42 * √5) / 5 := by
-  simp only [dimRatioSq, dimAngle, Nat.cast_ofNat]
+theorem uncertaintyRatioSq_four : uncertaintyRatioSq 4 = (99 - 42 * √5) / 5 := by
+  simp only [uncertaintyRatioSq, chainAngle, Nat.cast_ofNat]
   have e1 : (4 : ℝ) + 1 = 5 := by norm_num
   have e2 : (4 : ℝ) - 1 = 3 := by norm_num
   rw [e1, e2]
@@ -112,8 +111,8 @@ theorem dimRatioSq_four : dimRatioSq 4 = (99 - 42 * √5) / 5 := by
   rw [div_mul_eq_mul_div, div_eq_iff d1]
   linear_combination (21 / 4 : ℝ) * hs5
 
-private theorem one_lt_dimRatioSq_four : 1 < dimRatioSq 4 := by
-  rw [dimRatioSq_four]
+private theorem one_lt_uncertaintyRatioSq_four : 1 < uncertaintyRatioSq 4 := by
+  rw [uncertaintyRatioSq_four]
   have h5 : (0 : ℝ) < 5 := by norm_num
   rw [one_lt_div h5]
   have h : √5 < (47 : ℝ) / 21 := by
@@ -121,37 +120,37 @@ private theorem one_lt_dimRatioSq_four : 1 < dimRatioSq 4 := by
   have hs : (√5)^2 = (5 : ℝ) := sq_sqrt (by norm_num)
   nlinarith [hs, h, sqrt_nonneg 5]
 
-/-- `dimRatioSq 5 = 28 / 27`. -/
+/-- `uncertaintyRatioSq 5 = 28 / 27`. -/
 @[simp]
-theorem dimRatioSq_five : dimRatioSq 5 = (28 : ℝ)/27 := by
-  simp only [dimRatioSq, dimAngle, Nat.cast_ofNat]
+theorem uncertaintyRatioSq_five : uncertaintyRatioSq 5 = (28 : ℝ)/27 := by
+  simp only [uncertaintyRatioSq, chainAngle, Nat.cast_ofNat]
   have e1 : (5 : ℝ) + 1 = 6 := by norm_num
   have e2 : (5 : ℝ) - 1 = 4 := by norm_num
   rw [e1, e2]
   rw [sq_cos_pi_div_six, sin_pi_div_six]
   norm_num
 
-private theorem one_lt_dimRatioSq_five : 1 < dimRatioSq 5 := by
-  rw [dimRatioSq_five]; norm_num
+private theorem one_lt_uncertaintyRatioSq_five : 1 < uncertaintyRatioSq 5 := by
+  rw [uncertaintyRatioSq_five]; norm_num
 
 /-- The threshold `(d - 1) ((d + 1)² - 4) / ((d - 1) ((d + 1)² + 2) + 3 (d + 1))` for
-`cos (π / (d + 1)) ^ 2`: below it, `1 < dimRatioSq d`
-(`one_lt_dimRatioSq_of_cos_lt_threshold`). Internal to the `d ≥ 6` argument. -/
-private noncomputable def thresholdDimRatio (d : ℕ) : ℝ :=
+`cos (π / (d + 1)) ^ 2`: below it, `1 < uncertaintyRatioSq d`
+(`one_lt_uncertaintyRatioSq_of_cos_lt_threshold`). Internal to the `d ≥ 6` argument. -/
+private noncomputable def thresholdUncertaintyRatio (d : ℕ) : ℝ :=
   ((d : ℝ) - 1) * (((d : ℝ) + 1) ^ 2 - 4) /
     (((d : ℝ) - 1) * (((d : ℝ) + 1) ^ 2 + 2) + 3 * ((d : ℝ) + 1))
 
-/-- For `2 ≤ d`, `cos (dimAngle d)` is positive. -/
-theorem cos_dimAngle_pos (d : ℕ) (hd : 2 ≤ d) : 0 < cos (dimAngle d) := by
-  rw [dimAngle_def]
+/-- For `2 ≤ d`, `cos (chainAngle d)` is positive. -/
+theorem cos_chainAngle_pos (d : ℕ) (hd : 2 ≤ d) : 0 < cos (chainAngle d) := by
+  rw [chainAngle_def]
   have hNpos : (0 : ℝ) < (d : ℝ) + 1 := by positivity
   have hd2 : (2 : ℝ) ≤ d := by exact_mod_cast hd
   refine cos_pos_of_mem_Ioo ⟨by linarith [pi_pos, div_pos pi_pos hNpos], ?_⟩
   rw [div_lt_div_iff₀ hNpos (by norm_num : (0 : ℝ) < 2)]
   nlinarith [pi_pos]
 
-private theorem dimRatioSq_eq_cos_form (d : ℕ) :
-    dimRatioSq d =
+private theorem uncertaintyRatioSq_eq_cos_form (d : ℕ) :
+    uncertaintyRatioSq d =
       ((d : ℝ) - 1) / (3 * ((d : ℝ) + 1) * cos (π / ((d : ℝ) + 1)) ^ 2) *
         ((((d : ℝ) + 1) ^ 2 - 4) -
           (((d : ℝ) + 1) ^ 2 + 2) * cos (π / ((d : ℝ) + 1)) ^ 2) := by
@@ -160,18 +159,18 @@ private theorem dimRatioSq_eq_cos_form (d : ℕ) :
     -- sides vanish (the factor `(d - 1)`).
     have hd01 : d = 0 ∨ d = 1 := by have := hdlt; omega
     rcases hd01 with rfl | rfl
-    · simp only [dimRatioSq, dimAngle, Nat.cast_zero]
+    · simp only [uncertaintyRatioSq, chainAngle, Nat.cast_zero]
       norm_num [Real.cos_pi, Real.sin_pi]
-    · simp only [dimRatioSq, dimAngle, Nat.cast_one]
+    · simp only [uncertaintyRatioSq, chainAngle, Nat.cast_one]
       norm_num [Real.cos_pi_div_two, Real.sin_pi_div_two]
   · have hcos_ne : cos (π / ((d : ℝ) + 1)) ≠ 0 := by
-      have h := (cos_dimAngle_pos d hd).ne'
-      rwa [dimAngle_def] at h
+      have h := (cos_chainAngle_pos d hd).ne'
+      rwa [chainAngle_def] at h
     set N := (d : ℝ) + 1
     set c := cos (π / N) ^ 2
     have hs : sin (π / N) ^ 2 = 1 - c := sin_sq _
     have hcos_ne' : cos (π / N) ≠ 0 := by simpa [N] using hcos_ne
-    simp only [dimRatioSq, dimAngle]
+    simp only [uncertaintyRatioSq, chainAngle]
     -- Fold `N`: `simp only` produces `(d : ℝ) + 1`, defeq to the `set` abbreviation.
     change
         2 * ((d : ℝ) - 1) / (N * cos (π / N) ^ 2) *
@@ -187,28 +186,28 @@ private theorem dimRatioSq_eq_cos_form (d : ℕ) :
     field_simp [hcos_ne', hN0]
     ring
 
-private theorem one_lt_dimRatioSq_of_cos_lt_threshold
+private theorem one_lt_uncertaintyRatioSq_of_cos_lt_threshold
     (d : ℕ) (hd : 2 ≤ d)
-    (hthr : cos (π / ((d : ℝ) + 1)) ^ 2 < thresholdDimRatio d) :
-    1 < dimRatioSq d := by
+    (hthr : cos (π / ((d : ℝ) + 1)) ^ 2 < thresholdUncertaintyRatio d) :
+    1 < uncertaintyRatioSq d := by
   have hcos_pos : 0 < cos (π / ((d : ℝ) + 1)) := by
-    have h := cos_dimAngle_pos d hd
-    rwa [dimAngle_def] at h
+    have h := cos_chainAngle_pos d hd
+    rwa [chainAngle_def] at h
   set N := (d : ℝ) + 1
   set c := cos (π / N) ^ 2
   have hcpos : 0 < c := by
     -- Unfold the `set` variable `c` to apply `sq_pos_of_pos`.
     change 0 < cos (π / N) ^ 2
     exact sq_pos_of_pos (by simpa [N] using hcos_pos)
-  have hform : dimRatioSq d =
+  have hform : uncertaintyRatioSq d =
       ((d : ℝ) - 1) / (3 * N * c) * ((N ^ 2 - 4) - (N ^ 2 + 2) * c) := by
-    simpa [N, c] using dimRatioSq_eq_cos_form d
+    simpa [N, c] using uncertaintyRatioSq_eq_cos_form d
   have hden : 0 < 3 * N * c := mul_pos (by positivity) hcpos
   set e := (N ^ 2 - 4) - (N ^ 2 + 2) * c
   have hthr' : c <
       ((d : ℝ) - 1) * (N ^ 2 - 4) /
         (((d : ℝ) - 1) * (N ^ 2 + 2) + 3 * N) := by
-    simpa [c, N, thresholdDimRatio] using hthr
+    simpa [c, N, thresholdUncertaintyRatio] using hthr
   have ha : 0 < (d : ℝ) - 1 := by
     have : (2 : ℝ) ≤ d := by exact_mod_cast hd
     linarith
@@ -330,8 +329,8 @@ private theorem cos_sq_lt_one_sub_sinLowerBound_sq (N : ℝ) (hN : (7 : ℝ) ≤
     pow_le_pow_left₀ hpos_lo hs0_ge 2
   linarith [hcos2, hs0sq]
 
-private theorem one_sub_thresholdDimRatio_eq (d : ℕ) (hd : 2 ≤ d) :
-    1 - thresholdDimRatio d =
+private theorem one_sub_thresholdUncertaintyRatio_eq (d : ℕ) (hd : 2 ≤ d) :
+    1 - thresholdUncertaintyRatio d =
       (9 * ((d : ℝ) + 1) - 12) /
         (((d : ℝ) + 1) ^ 3 - 2 * ((d : ℝ) + 1) ^ 2 +
           5 * ((d : ℝ) + 1) - 4) := by
@@ -342,9 +341,9 @@ private theorem one_sub_thresholdDimRatio_eq (d : ℕ) (hd : 2 ≤ d) :
       have : (2 : ℝ) ≤ d := by exact_mod_cast hd
       linarith
     positivity
-  have hthr : thresholdDimRatio d =
+  have hthr : thresholdUncertaintyRatio d =
       (N - 2) * (N ^ 2 - 4) / ((N - 2) * (N ^ 2 + 2) + 3 * N) := by
-    unfold thresholdDimRatio; rw [hd1]
+    unfold thresholdUncertaintyRatio; rw [hd1]
   rw [hthr]
   have hD : (N - 2) * (N ^ 2 + 2) + 3 * N =
       N ^ 3 - 2 * N ^ 2 + 5 * N - 4 := by ring
@@ -374,9 +373,9 @@ private theorem sq_sinLowerBound_ge (N : ℝ) (hNpos : 0 < N) :
   nlinarith [hsq, hnn, h2u]
 
 /-- For `d ≥ 6`, the squared Taylor lower bound for `sin (π / (d + 1))` exceeds
-`1 - thresholdDimRatio d`. -/
+`1 - thresholdUncertaintyRatio d`. -/
 private theorem sq_sinLowerBound_gt_one_sub_threshold (d : ℕ) (hd : 6 ≤ d) :
-    (sinLowerBound ((d : ℝ) + 1)) ^ 2 > 1 - thresholdDimRatio d := by
+    (sinLowerBound ((d : ℝ) + 1)) ^ 2 > 1 - thresholdUncertaintyRatio d := by
   have hd2 : 2 ≤ d := by omega
   set N := (d : ℝ) + 1
   have hNnat : 7 ≤ d + 1 := by omega
@@ -388,7 +387,7 @@ private theorem sq_sinLowerBound_gt_one_sub_threshold (d : ℕ) (hd : 6 ≤ d) :
   have hweak : s0lo ^ 2 ≥
       ((314 : ℝ)/100)^2 / N ^ 2 * (1 - ((315 : ℝ)/100)^2 / (3 * N ^ 2)) :=
     sq_sinLowerBound_ge N hNpos
-  have h1mthr := one_sub_thresholdDimRatio_eq d hd2
+  have h1mthr := one_sub_thresholdUncertaintyRatio_eq d hd2
   have hden_pos : 0 < N ^ 3 - 2 * N ^ 2 + 5 * N - 4 := by
     nlinarith [hN, hNpos]
   have hkey := sinLowerBound_poly_gt (d + 1) hNnat
@@ -397,7 +396,7 @@ private theorem sq_sinLowerBound_gt_one_sub_threshold (d : ℕ) (hd : 6 ≤ d) :
           (N ^ 3 - 2 * N ^ 2 + 5 * N - 4) >
         (9 * N - 12) * N ^ 2 := by
     simpa [N] using hkey
-  have h1 : 1 - thresholdDimRatio d =
+  have h1 : 1 - thresholdUncertaintyRatio d =
       (9 * N - 12) / (N ^ 3 - 2 * N ^ 2 + 5 * N - 4) := by
     simpa [N] using h1mthr
   rw [h1, gt_iff_lt]
@@ -421,8 +420,8 @@ private theorem sq_sinLowerBound_gt_one_sub_threshold (d : ℕ) (hd : 6 ≤ d) :
     nlinarith [hweak, hlo, hden_pos]
   exact (div_lt_iff₀ hden_pos).mpr hmul
 
-private theorem one_lt_dimRatioSq_of_six_le (d : ℕ) (hd : 6 ≤ d) :
-    1 < dimRatioSq d := by
+private theorem one_lt_uncertaintyRatioSq_of_six_le (d : ℕ) (hd : 6 ≤ d) :
+    1 < uncertaintyRatioSq d := by
   have hd2 : 2 ≤ d := by omega
   set N := (d : ℝ) + 1
   have hN : (7 : ℝ) ≤ N := by
@@ -431,20 +430,20 @@ private theorem one_lt_dimRatioSq_of_six_le (d : ℕ) (hd : 6 ≤ d) :
   have hcos_ub := cos_sq_lt_one_sub_sinLowerBound_sq N hN
   set s0lo := sinLowerBound N
   have hcos_lt : cos (π / N) ^ 2 < 1 - s0lo ^ 2 := hcos_ub
-  have hs0_gt : s0lo ^ 2 > 1 - thresholdDimRatio d :=
+  have hs0_gt : s0lo ^ 2 > 1 - thresholdUncertaintyRatio d :=
     sq_sinLowerBound_gt_one_sub_threshold d hd
-  have hcos_thr : cos (π / N) ^ 2 < thresholdDimRatio d := by
-    have : 1 - s0lo ^ 2 < thresholdDimRatio d := by linarith [hs0_gt]
+  have hcos_thr : cos (π / N) ^ 2 < thresholdUncertaintyRatio d := by
+    have : 1 - s0lo ^ 2 < thresholdUncertaintyRatio d := by linarith [hs0_gt]
     linarith [hcos_lt]
-  exact one_lt_dimRatioSq_of_cos_lt_threshold d hd2
+  exact one_lt_uncertaintyRatioSq_of_cos_lt_threshold d hd2
     (by simpa [N] using hcos_thr)
 
-/-- `dimRatioSq d > 1` for `d ≥ 4`: `d = 4, 5` exactly, `d ≥ 6` by Taylor bounds. -/
-theorem one_lt_dimRatioSq (d : ℕ) (hd : 4 ≤ d) : 1 < dimRatioSq d := by
+/-- `uncertaintyRatioSq d > 1` for `d ≥ 4`: `d = 4, 5` exactly, `d ≥ 6` by Taylor bounds. -/
+theorem one_lt_uncertaintyRatioSq (d : ℕ) (hd : 4 ≤ d) : 1 < uncertaintyRatioSq d := by
   match d with
   | 0 | 1 | 2 | 3 => omega
-  | 4 => exact one_lt_dimRatioSq_four
-  | 5 => exact one_lt_dimRatioSq_five
-  | n + 6 => exact one_lt_dimRatioSq_of_six_le (n + 6) (by omega)
+  | 4 => exact one_lt_uncertaintyRatioSq_four
+  | 5 => exact one_lt_uncertaintyRatioSq_five
+  | n + 6 => exact one_lt_uncertaintyRatioSq_of_six_le (n + 6) (by omega)
 
-end TauCeti
+end TauCeti.TightBinding
