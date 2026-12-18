@@ -74,17 +74,18 @@ namespace TauCeti
 
 /-! ### The frame vectors and their quadrics -/
 
+/-- The vector `σ⁻¹ f_b` of a frame vector `f_b` is measurable in `σ`. -/
+@[fun_prop]
+theorem measurable_frameOrbitPoint {R : Type*} [CommRing R] [StarRing R] [TopologicalSpace R]
+    [IsTopologicalRing R] [MeasurableSpace R] [SecondCountableTopology R] [BorelSpace R] {ϱ : ℕ}
+    {κ : Type*} [Fintype κ] [DecidableEq κ] {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) R}
+    [OpensMeasurableSpace (unitaryGroupOf (splitGram ϱ T))] (b : Fin (ϱ + 1)) :
+    Measurable (frameOrbitPoint (T := T) b) :=
+  (continuous_frameOrbitPoint b).measurable
+
 variable {A : Type*} [CommRing A] [StarRing A] [TopologicalSpace A] [IsTopologicalRing A]
   [LocallyCompactSpace A] [MeasureSpace A] {ϱ : ℕ} {κ : Type*}
   {T : Matrix (κ ⊕ Unit) (κ ⊕ Unit) A}
-
-omit [LocallyCompactSpace A] in
-/-- The vector `σ⁻¹ f_b` of a frame vector `f_b` is measurable in `σ`. -/
-@[fun_prop]
-theorem measurable_frameOrbitPoint [SecondCountableTopology A] [BorelSpace A]
-    [Fintype κ] [DecidableEq κ] [OpensMeasurableSpace (unitaryGroupOf (splitGram ϱ T))]
-    (b : Fin (ϱ + 1)) : Measurable (frameOrbitPoint (T := T) b) :=
-  (continuous_frameOrbitPoint b).measurable
 
 namespace HermitianPlace
 
