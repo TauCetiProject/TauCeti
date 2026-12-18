@@ -37,7 +37,8 @@ jointly `C^k` in `(t, x)`.
   depth, which are the stabilizations of `Φ₀` and `Φ₁` when these are neat.
 * `TauCeti.SmoothCollar.neatIsotopy_of_fst_eq`: the isotopy is constant where the tangential
   coordinates of `Φ₀` and `Φ₁` agree.
-* `TauCeti.SmoothCollar.IsNeatEmbedding.contMDiff_neatIsotopy`: joint smoothness in time and the
+* `TauCeti.SmoothCollar.contMDiff_neatIsotopy`, for `C^k` maps, and
+  `TauCeti.SmoothCollar.IsNeatEmbedding.contMDiff_neatIsotopy`: joint smoothness in time and the
   source point.
 -/
 
@@ -160,18 +161,27 @@ theorem IsNeatEmbedding.neatIsotopy (h₀ : c.IsNeatEmbedding Φ₀)
     simp only [neatIsotopy_def, stabilizationTrack_def, e₀, e₁, hρp]
 
 /-- **Joint smoothness of the stabilized isotopy.** For `k ≤ ∞`, the stabilized isotopy between
-two neat embeddings is jointly `C^k` in time and the source point. -/
-theorem IsNeatEmbedding.contMDiff_neatIsotopy (hk : k ≤ ∞) (h₀ : c.IsNeatEmbedding Φ₀)
-    (h₁ : c.IsNeatEmbedding Φ₁) :
+two `C^k` maps is jointly `C^k` in time and the source point, when the global depth is `C^k`. -/
+theorem contMDiff_neatIsotopy (hk : k ≤ ∞)
+    (h₀ : ContMDiff (𝓡∂ (n + 1)) 𝓘(ℝ, V × ℝ) k Φ₀) (h₁ : ContMDiff (𝓡∂ (n + 1)) 𝓘(ℝ, V × ℝ) k Φ₁)
+    (hd : ContMDiff (𝓡∂ (n + 1)) 𝓘(ℝ) k c.globalDepth) :
     ContMDiff (𝓘(ℝ).prod (𝓡∂ (n + 1))) 𝓘(ℝ, (V × V) × ℝ) k
       fun p : ℝ × M ↦ c.neatIsotopy Φ₀ Φ₁ p.1 p.2 := by
   have hσ : ContMDiff (𝓘(ℝ).prod (𝓡∂ (n + 1))) 𝓘(ℝ) k
       fun p : ℝ × M ↦ π / 2 * smoothTransition p.1 :=
     ((contDiff_const.mul ((smoothTransition.contDiff (n := ⊤)).of_le hk)).contMDiff).comp
       contMDiff_fst
-  exact (((contDiff_fst.contMDiff.comp h₀.contMDiff).stabilizationTrack
-    (contDiff_fst.contMDiff.comp h₁.contMDiff)).comp (hσ.prodMk contMDiff_snd)).prodMk_space
-    (h₀.contMDiff_globalDepth.comp contMDiff_snd)
+  exact (((contDiff_fst.contMDiff.comp h₀).stabilizationTrack
+    (contDiff_fst.contMDiff.comp h₁)).comp (hσ.prodMk contMDiff_snd)).prodMk_space
+    (hd.comp contMDiff_snd)
+
+/-- The stabilized isotopy between two neat embeddings is jointly `C^k` in time and the source
+point, for `k ≤ ∞`. -/
+theorem IsNeatEmbedding.contMDiff_neatIsotopy (hk : k ≤ ∞) (h₀ : c.IsNeatEmbedding Φ₀)
+    (h₁ : c.IsNeatEmbedding Φ₁) :
+    ContMDiff (𝓘(ℝ).prod (𝓡∂ (n + 1))) 𝓘(ℝ, (V × V) × ℝ) k
+      fun p : ℝ × M ↦ c.neatIsotopy Φ₀ Φ₁ p.1 p.2 :=
+  c.contMDiff_neatIsotopy hk h₀.contMDiff h₁.contMDiff h₀.contMDiff_globalDepth
 
 end SmoothCollar
 
