@@ -30,6 +30,8 @@ function's value at the corresponding branch point `y = 0`. This is the identity
 * `AdjoinRoot.leftMulMatrix_basisXPowSubC_apply`: the matrix of multiplication by `x` in the basis
   `1, y, …, y ^ (n - 1)`.
 * `AdjoinRoot.dvd_norm_sub_repr_zero_pow`: `a` divides `N(x) - c_0 ^ n`.
+* `AdjoinRoot.map_norm_eq_lift_pow`: a ring map killing `a` sends the norm to the `n`-th power
+  of the value at zero.
 
 ## References
 
@@ -68,5 +70,16 @@ theorem dvd_norm_sub_repr_zero_pow (x : AdjoinRoot (X ^ n - C a)) :
   · intro i j hij
     have hji : ¬j ≤ i := not_le.mpr (OrderDual.toDual_lt_toDual.mp hij)
     simp [leftMulMatrix_basisXPowSubC_apply, hji]
+
+/-- For `n ≠ 0`, any ring map killing `a` sends the norm to the nth power of the value at zero. -/
+theorem map_norm_eq_lift_pow {R : Type*} [CommRing R] {S : Type*} [CommRing S]
+    {n : ℕ} [NeZero n] {a : R} (x : AdjoinRoot (X ^ n - C a)) (φ : R →+* S) (hφ : φ a = 0) :
+    φ (Algebra.norm R x) =
+      (lift φ 0 (f := X ^ n - C a) (by simp [NeZero.ne n, hφ]) x) ^ n := by
+  nontriviality S
+  have := φ.domain_nontrivial
+  have hd := map_dvd φ (dvd_norm_sub_repr_zero_pow n a x)
+  rw [hφ, zero_dvd_iff, map_sub, sub_eq_zero, map_pow] at hd
+  rw [hd, apply_eq_apply_repr_zero_of_apply_root_eq_zero x (lift φ 0 _) (lift_root _), lift_of]
 
 end AdjoinRoot
