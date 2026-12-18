@@ -267,7 +267,8 @@ theorem picardLatticeBlowupTowerRationalIsometry_apply
     IntegralLattice.Isometry.carrierEquiv_ofCarrierEquiv]
   -- The packaged carrier and the underlying Picard lattice are definitionally equal.
   erw [LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply]
-  simp
+  simp only [LinearEquiv.trans_apply, AddEquiv.coe_toIntLinearEquiv, AddEquiv.symm_apply_apply,
+    LinearEquiv.prodCongr_apply]
 
 /-- A rational-centre regular point blow-up tower preserves unimodularity of `picardLattice`. -/
 theorem isUnimodular_picardLattice_iff_of_isRegularPointTower
