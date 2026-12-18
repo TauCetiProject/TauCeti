@@ -125,18 +125,9 @@ theorem singularKronecker_eulerClass_uliftIntCoeffMap_intFundamentalClass [T2Spa
       (o.evalFundamentalClass hm (ModuleCat.of ℤ (ULift.{0} ℤ)) (ContinuousMap.id B)
         (eulerClass (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) F E m
           u)).down := by
-  rw [← uliftIntIso_hom_apply,
-    ← HomologicalOrientation.evalFundamentalClass_singularCohomologyValueMap,
-    ← singularCohomologyChainCoefficientMap_eulerClass_uliftIntCoeffMap,
-    HomologicalOrientation.evalFundamentalClass_singularCohomologyChainCoefficientMap,
-    TopCat.ofHom_id, TopCat.singularCohomologyMap_id, ConcreteCategory.id_apply,
-    HomologicalOrientation.intFundamentalClass_def, ← uliftIntHomologyIso_hom]
-  -- Both sides pair the same class with `(uliftIntHomologyIso B m).hom [B]`; they differ only in
-  -- writing the chain coefficients `ℤ` of the Kronecker pairing as `𝟙_ (ModuleCat ℤ)` (left) or
-  -- as `ModuleCat.of ℤ ℤ` (right, from
-  -- `HomologicalOrientation.evalFundamentalClass_singularCohomologyChainCoefficientMap`), which
-  -- are equal by definition.
-  rfl
+  rw [← o.uliftIntHomologyIso_hom_fundamentalClass hm, ← o.mapFundamentalClass_id hm]
+  exact o.singularKronecker_uliftIntHomologyIso_hom_mapFundamentalClass hm _ _ _
+    (singularCohomologyChainCoefficientMap_eulerClass_uliftIntCoeffMap m u)
 
 section LinearTransport
 
@@ -234,16 +225,9 @@ theorem singularKronecker_tubeExtension_uliftIntCoeffMap {N G : Type} [Topologic
         ((uliftIntHomologyIso (TopCat.of X) n).hom.hom (o.mapFundamentalClass hn g)) =
       (o.evalFundamentalClass hn (ModuleCat.of ℤ (ULift.{0} ℤ)) g
         (tubeExtension (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ (ModuleCat.of ℤ (ULift.{0} ℤ)) F E hΦ hΦf
-          hf n u)).down := by
-  rw [← uliftIntIso_hom_apply,
-    ← HomologicalOrientation.evalFundamentalClass_singularCohomologyValueMap,
-    ← singularCohomologyChainCoefficientMap_tubeExtension_uliftIntCoeffMap,
-    HomologicalOrientation.evalFundamentalClass_apply,
-    TopCat.singularKronecker_singularCohomologyChainCoefficientMap, uliftIntHomologyIso_hom]
-  -- Both sides apply the Kronecker map of the same class to the image of `g_*[N]` under the change
-  -- of chain coefficients; they differ only in writing `ℤ` as `𝟙_ (ModuleCat ℤ)` or as
-  -- `ModuleCat.of ℤ ℤ`, which are equal by definition.
-  rfl
+          hf n u)).down :=
+  o.singularKronecker_uliftIntHomologyIso_hom_mapFundamentalClass hn g _ _
+    (singularCohomologyChainCoefficientMap_tubeExtension_uliftIntCoeffMap hΦ hΦf hf n u)
 
 /-- The Kronecker pairing of the tubular extension of an integral class does not depend on how the
 `ℤ`-linear structure of `ModuleCat ℤ` is presented. -/
