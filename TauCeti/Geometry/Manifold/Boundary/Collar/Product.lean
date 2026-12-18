@@ -68,7 +68,9 @@ def sigmoidDepth (s : ℝ) : Ico (0 : ℝ) 1 :=
 theorem coe_sigmoidDepth (s : ℝ) : (sigmoidDepth s : ℝ) = Real.sigmoid s :=
   (rfl)
 
-private lemma isOpenEmbedding_sigmoidDepth : IsOpenEmbedding sigmoidDepth := by
+/-- The depth of the normal coordinate of the product chart is an open embedding
+`ℝ → [0, 1)`, onto the depths in `(0, 1)`. -/
+theorem isOpenEmbedding_sigmoidDepth : IsOpenEmbedding sigmoidDepth := by
   have hg := Real.isOpenEmbedding_sigmoid
   refine ⟨hg.isEmbedding.codRestrict (Ico 0 1) fun s ↦ (sigmoidDepth s).property, ?_⟩
   have : range sigmoidDepth = Subtype.val ⁻¹' range Real.sigmoid := by
@@ -88,7 +90,8 @@ def rayDepth (τ : unitInterval) : Ico (0 : ℝ) 1 :=
 theorem coe_rayDepth (τ : unitInterval) : (rayDepth τ : ℝ) = (1 - τ) * 2⁻¹ :=
   (rfl)
 
-private lemma continuous_rayDepth : Continuous rayDepth :=
+/-- The depth of the collar ray is continuous in time. -/
+theorem continuous_rayDepth : Continuous rayDepth :=
   (by fun_prop : Continuous fun τ : unitInterval ↦ (1 - (τ : ℝ)) * 2⁻¹).subtype_mk _
 
 variable (hc : IsCollar (Subtype.val : I.boundary M → M) c)
@@ -144,6 +147,7 @@ def collarRay (y : I.boundary M) : Path (hc.productChart ((0 : ℝ), y) : M) y :
   hc.rayHomotopy.evalAt y
 
 /-- The path of the homotopy along the collar rays over a boundary point is its collar ray. -/
+@[simp]
 theorem evalAt_rayHomotopy (y : I.boundary M) : hc.rayHomotopy.evalAt y = hc.collarRay y :=
   (rfl)
 
