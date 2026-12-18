@@ -37,6 +37,8 @@ vertices satisfy `P`. When `X` is a quasicategory, this is the full subcategory 
   fibration, so the full enhanced subcategory of a quasicategory is a quasicategory.
 * `SSet.Edge.isEquivalence_map_fullEnhancedSubcategory_ι_iff`: a full enhanced subcategory
   reflects equivalences even in an arbitrary simplicial set.
+* `SSet.IsClosedUnderEquivalences`: a predicate on the vertices is closed under the equivalences
+  of `X`.
 * `CategoryTheory.ObjectProperty.nerveFullSubcategoryIso`: for the nerve of an ordinary
   category, the full enhanced subcategory is the nerve of the full subcategory.
 
@@ -286,6 +288,18 @@ theorem Edge.isEquivalence_map_fullEnhancedSubcategory_ι_iff (P : X _⦋0⦌ �
   have hη := (I.homInvId.mem_fullEnhancedSubcategory_obj_iff P).2 ⟨h₀, h₁, h₀⟩
   have hε := (I.invHomId.mem_fullEnhancedSubcategory_obj_iff P).2 ⟨h₁, h₀, h₁⟩
   exact e.isEquivalence_of_invStruct_map_ι I hη hε
+
+/-- A predicate `P` on the vertices of a simplicial set `X` is closed under equivalences if it
+holds at the target of every equivalence of `X` whose source satisfies it. -/
+def IsClosedUnderEquivalences : Prop :=
+  ∀ ⦃x y : X _⦋0⦌⦄ (e : Edge x y), e.IsEquivalence → P x → P y
+
+variable {P} in
+/-- `P` is closed under equivalences exactly when it holds at the target of every equivalence of
+`X` whose source satisfies it. -/
+lemma isClosedUnderEquivalences_iff : IsClosedUnderEquivalences P ↔
+    ∀ ⦃x y : X _⦋0⦌⦄ (e : Edge x y), e.IsEquivalence → P x → P y :=
+  Iff.rfl
 
 end SSet
 
