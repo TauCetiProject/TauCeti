@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.Category.ModuleCat.AB
 public import TauCeti.Algebra.Homology.MixedComplex.NegativeCyclic.QuasiIso
-public import TauCeti.Algebra.Homology.MixedComplex.Periodic
+public import TauCeti.Algebra.Homology.MixedComplex.Periodic.Basic
 public import TauCeti.Algebra.Homology.ShortComplex.Colimit
 
 /-!
