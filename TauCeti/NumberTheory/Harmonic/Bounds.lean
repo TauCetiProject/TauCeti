@@ -10,7 +10,7 @@ public import Mathlib.NumberTheory.Harmonic.Defs
 import Mathlib.NumberTheory.Harmonic.Bounds
 
 /-!
-# Upper bounds on harmonic-type sums
+# Bounds on harmonic-type sums
 
 From Mathlib's harmonic-number bound `harmonic n ≤ 1 + log n` (`harmonic_le_one_add_log`), the
 tail sum `∑ k ∈ Ioc 1 n, (k : ℝ)⁻¹` is at most `log n`, so bounding `log k ≤ log n` yields
@@ -26,6 +26,11 @@ The same Mathlib bound controls any sum of reciprocals `∑_{i ∈ s} (d i)⁻¹
 denominators are distinct elements of `[1, m]`: those reciprocals form a subfamily of the harmonic
 sum `∑_{j=1}^m 1/j`.
 
+In the other direction, `log (1 + t) ≤ t` telescopes along an arithmetic progression: for
+`a > 0` and `d ≥ 0`, `log (a + n d) - log a ≤ d ∑_{i < n} 1/(a + i d)`. For `a = 1`, `d = 2` this
+is `log (2 n + 1) ≤ 2 ∑_{i < n} 1/(2 i + 1)`, the odd-denominator analogue of Mathlib's
+`log_add_one_le_harmonic`.
+
 ## Main results
 
 * `Nat.sum_Icc_log_div_le_log_sq`: `∑ k ∈ Finset.Icc 1 n, Real.log k / k ≤ (Real.log n) ^ 2`
@@ -37,6 +42,8 @@ sum `∑_{j=1}^m 1/j`.
   injective on the points of `s` where it is positive, then `∑_{i ∈ s} (d i)⁻¹ ≤ 1 + log m`.
 * `Finset.sum_inv_tsub_add_tsub_le_two_mul_harmonic`: reciprocal distances from an interval
   contribute at most one harmonic sum on each side.
+* `TauCeti.log_add_mul_sub_log_le_mul_sum_range_inv`: for `a > 0` and `d ≥ 0`,
+  `log (a + n d) - log a ≤ d ∑_{i < n} 1/(a + i d)`.
 * `TauCeti.cast_tsub_add_tsub_le_abs_sub_of_mem_Icc`: the natural distance to an interval is a
   lower bound on the distance to any real point of that interval.
 -/
@@ -116,6 +123,24 @@ theorem sum_Icc_log_mul_rpow_neg_le_exp_mul_log_sq (n : ℕ) {c σ : ℝ} (hc : 
 end Nat
 
 namespace TauCeti
+
+/-- The reciprocals of an arithmetic progression `a, a + d, …, a + (n - 1) d` with `a > 0` and
+`d ≥ 0` bound a logarithm from below: `log (a + n d) - log a ≤ d ∑_{i < n} 1/(a + i d)`. -/
+theorem log_add_mul_sub_log_le_mul_sum_range_inv {a d : ℝ} (ha : 0 < a) (hd : 0 ≤ d) (n : ℕ) :
+    Real.log (a + n * d) - Real.log a ≤ d * ∑ i ∈ range n, (a + i * d)⁻¹ := by
+  induction n with
+  | zero => simp
+  | succ n ih =>
+    -- Each step is `log (1 + t) ≤ t` with `t = d / (a + n d)`.
+    have hpos : 0 < a + n * d := by positivity
+    have hstep : Real.log (a + (n + 1 : ℕ) * d) - Real.log (a + n * d) ≤ d * (a + n * d)⁻¹ := by
+      rw [← Real.log_div (by positivity) hpos.ne']
+      refine (Real.log_le_sub_one_of_pos (by positivity)).trans_eq ?_
+      push_cast
+      field_simp
+      ring
+    rw [sum_range_succ, mul_add]
+    linarith
 
 /-- The natural distance from `n` to `[a, b]` is no larger than its real distance to any point
 `x ∈ [a, b]`. -/
