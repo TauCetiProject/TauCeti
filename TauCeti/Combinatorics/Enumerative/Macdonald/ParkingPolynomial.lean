@@ -16,6 +16,12 @@ This file defines finite-alphabet parking polynomials using Dyck area sequences,
 decreasing vertical labels, and ordered attacks. It also proves the size-one
 formula identifying the parking polynomial with the sum of the alphabet
 variables.
+
+## References
+
+* E. Carlsson and A. Mellit, *A proof of the shuffle conjecture*, arXiv:1508.06239v3, §2.2.
+* J. Haglund, M. Haiman, N. Loehr, J. B. Remmel and A. Ulyanov, *A combinatorial formula for
+  the character of the diagonal coinvariants*, arXiv:math/0310424.
 -/
 
 @[expose] public section
