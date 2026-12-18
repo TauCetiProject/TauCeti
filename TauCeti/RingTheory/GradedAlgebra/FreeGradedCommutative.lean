@@ -33,12 +33,14 @@ commute up to the Koszul sign `x i * x j = (-1) ^ (deg i * deg j) • (x j * x i
 monomials `x_{i₁}^{f i₁} ⋯ x_{i_k}^{f i_k}`, `i₁ < ⋯ < i_k`, over the exponent vectors `f` (finitely
 supported, with `f i ≤ 1` when `deg i` is odd) form a basis of `A`.
 
-The main result is the universal property: when `2` is invertible in `K`, an algebra map out of
-`ΛV` may send the generators to any elements of a graded-commutative algebra in the same degrees,
-and is determined by these images. The hypothesis on `2` is needed: over `𝔽₂`, where every Koszul
-sign is `1`, the polynomial ring `𝔽₂[e]` with `e` in degree `1` satisfies the definition on the
-generators `e` and `e²`, of degrees `1` and `2`, while no algebra map out of it sends `e` to `u`
-and `e²` to `v` in the graded-commutative algebra `𝔽₂[u, v]/(u²)`, `|u| = 1`, `|v| = 2`.
+The main result is the universal property: when `2` is invertible in `K`, any assignment of the
+generators to signed-commuting elements of a `K`-algebra extends uniquely to an algebra map out of
+`ΛV`. If the target is graded and the assigned images are homogeneous in the corresponding
+degrees, this extension is uniquely a graded algebra map. The hypothesis on `2` is needed: over
+`𝔽₂`, where every Koszul sign is `1`, the polynomial ring `𝔽₂[e]` with `e` in degree `1` satisfies
+the definition on the generators `e` and `e²`, of degrees `1` and `2`, while no algebra map out of
+it sends `e` to `u` and `e²` to `v` in the graded-commutative algebra `𝔽₂[u, v]/(u²)`, `|u| = 1`,
+`|v| = 2`.
 
 ## Main definitions
 
@@ -93,6 +95,8 @@ and `e²` to `v` in the graded-commutative algebra `𝔽₂[u, v]/(u²)`, `|u| =
   all of `𝔽₂[e]` and is not spanned by `1` and `e`.
 * `TauCeti.IsFreeGradedCommutative.existsUnique_algHom`: the universal property of `ΛV` with
   respect to signed-commuting generator assignments in any algebra.
+* `TauCeti.IsFreeGradedCommutative.existsUnique_gradedAlgHom_apply_x_eq`: homogeneous
+  signed-commuting generator assignments uniquely determine a graded algebra map.
 * `TauCeti.IsFreeGradedCommutative.mem_positivePart`: a generator of positive degree lies in the
   positive part `A⁺`.
 * `TauCeti.IsFreeGradedCommutative.ker_augmentation`: on generators of positive degree, the
@@ -486,16 +490,17 @@ theorem lift_standardMonomial (hx : IsFreeGradedCommutative 𝒜 x deg) (b : ι 
     hx.lift b hb (standardMonomial x f) = standardMonomial b f := by
   rw [map_standardMonomial, lift_comp_x]
 
-/-- A signed-commuting assignment of generator images uniquely determines an algebra map.
-The target algebra need not be graded or graded-commutative. -/
+/-- When `2` is invertible in `K`, a signed-commuting assignment of generator images uniquely
+determines an algebra map. The target algebra need not be graded or graded-commutative. -/
 theorem existsUnique_algHom (hx : IsFreeGradedCommutative 𝒜 x deg) (b : ι → B)
     (hb : ∀ i j, b i * b j = ((deg i : ℤ) * deg j).negOnePow • (b j * b i)) :
     ∃! φ : A →ₐ[K] B, ∀ i, φ (x i) = b i :=
   ⟨hx.lift b hb, hx.lift_x b hb, fun φ hφ =>
     hx.algHom_ext fun i => by rw [hφ, lift_x]⟩
 
-/-- A homogeneous signed-commuting assignment of generator images uniquely determines a
- graded algebra map. Signed commutativity is required only of the assigned images. -/
+/-- When `2` is invertible in `K`, a homogeneous signed-commuting assignment of generator images
+uniquely determines a graded algebra map. Signed commutativity is required only of the assigned
+images. -/
 theorem existsUnique_gradedAlgHom_apply_x_eq [GradedAlgebra 𝒜]
     {ℬ : ℤ → Submodule K B} [GradedAlgebra ℬ] (hx : IsFreeGradedCommutative 𝒜 x deg)
     (b : ι → B) (hb : ∀ i, b i ∈ ℬ (deg i))
