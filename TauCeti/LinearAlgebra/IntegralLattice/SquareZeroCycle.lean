@@ -451,7 +451,8 @@ private theorem span_nullClass_eq_top_one (C : SquareZeroCycle L 1) :
       (congrArg C.spanBasis (Subsingleton.elim 0 _)).trans hsum
     simp [b, hzero]
   rw [← hb, ← b.span_eq]
-  rw [Set.range_unique, Subsingleton.elim (default : ZMod 1) 0]
+  rw [Set.range_unique]
+  exact congrArg (fun i ↦ ℚ ∙ b i) (Subsingleton.elim _ _)
 
 private theorem nullClass_tmul_mem_radical :
     (1 : ℚ) ⊗ₜ[ℤ] ⟨C.nullClass, C.nullClass_mem_spanSubmodule⟩ ∈
