@@ -169,16 +169,9 @@ theorem layerExtend_layerNorm_eq_prod_pow {n m : ℕ} (h : n ≤ m) {γ : Gal(L/
   let g : ℕ → Gal(E.layer m/K) := fun i ↦ (γ ^ (i * p ^ n)).restrictNormal (E.layer m)
   have hrs : Function.Injective rs := AlgEquiv.restrictScalars_injective K
   have hg := E.injOn_restrictNormal_pow_mul_pow h hγ
-  -- Each `g i` fixes `Kₙ`, so it comes from `Gal(Kₘ / Kₙ)`.
-  have hsub : (Finset.range (p ^ (m - n))).image g ⊆ Finset.univ.image rs := by
-    simp only [Finset.image_subset_iff, Finset.mem_image, Finset.mem_univ, true_and]
-    exact fun i _ ↦ ⟨.ofCommutes (g i).toRingEquiv (E.restrictNormal_pow_mul_pow_apply h γ i),
-      AlgEquiv.ext fun _ ↦ by simp [rs]⟩
-  -- Both images have `p ^ (m - n)` elements.
-  have hcard : (Finset.univ.image rs).card ≤ ((Finset.range (p ^ (m - n))).image g).card := by
-    rw [Finset.card_image_of_injective _ hrs, Finset.card_image_of_injOn hg, Finset.card_univ,
-      Finset.card_range, ← Nat.card_eq_fintype_card, IsGalois.card_aut_eq_finrank,
-      E.finrank_layerAlgebra h]
+  -- The restricted powers of `γ` are the image of `Gal(Kₘ / Kₙ)` in `Gal(Kₘ / K)`.
+  have himage : Finset.univ.image rs = (Finset.range (p ^ (m - n))).image g :=
+    Finset.coe_injective (by simpa [rs, g] using (E.image_restrictNormal_pow_mul_pow h hγ).symm)
   let F : Gal(E.layer m/K) → ClassGroup (𝓞 (E.layer m)) := fun τ ↦
     classGroupAction Gal(E.layer m/K) (E.layer m) τ c
   calc E.layerExtend h (E.layerNorm h c)
@@ -188,8 +181,7 @@ theorem layerExtend_layerNorm_eq_prod_pow {n m : ℕ} (h : n ≤ m) {γ : Gal(L/
         exact Finset.prod_congr rfl fun σ _ ↦
           congrArg (· c) (classGroupAction_congr (g' := rs σ) fun _ ↦ by simp [rs])
     _ = ∏ τ ∈ Finset.univ.image rs, F τ := (Finset.prod_image fun σ _ τ _ h ↦ hrs h).symm
-    _ = ∏ τ ∈ (Finset.range (p ^ (m - n))).image g, F τ := by
-        rw [Finset.eq_of_subset_of_card_le hsub hcard]
+    _ = ∏ τ ∈ (Finset.range (p ^ (m - n))).image g, F τ := by rw [himage]
     _ = _ := Finset.prod_image hg
 
 /-- **Transitivity of the layer norm** along `Kₙ ⊆ Kₘ ⊆ Kₖ`. -/
