@@ -501,7 +501,6 @@ theorem specialOrthogonalLieAlgebraEquiv_specialOrthogonalThreeEquiv (u : Fin 3 
     LinearEquiv.apply_symm_apply]
 
 /-- **The adjoint action of the Lie group `SO(3)` is the rotation of `ℝ³`**: `Ad_g û = (g u)^`. -/
-@[simp]
 theorem adjointRepresentation_specialOrthogonalThreeEquiv
     (g : Matrix.specialOrthogonalGroup (Fin 3) ℝ) (u : Fin 3 → ℝ) :
     Lie.adjointRepresentation ℝ (Matrix.specialUnitaryGroup.model (Fin 3) ℝ)
