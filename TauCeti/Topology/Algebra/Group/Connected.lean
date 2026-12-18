@@ -507,17 +507,15 @@ namespace Subgroup
 
 variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
+/-- Unfold the ambient identity component as the image under the inclusion. -/
 theorem ambientConnectedComponentOfOne_eq_map (H : Subgroup G) :
-    H.ambientConnectedComponentOfOne = (connectedComponentOfOne H).map H.subtype := by
-  ext g
-  rw [mem_ambientConnectedComponentOfOne, mem_map]
-  rfl
+    H.ambientConnectedComponentOfOne = (connectedComponentOfOne H).map H.subtype := (rfl)
 
 /-- The ambient identity component of a σ-compact subgroup is σ-compact. -/
 instance sigmaCompactSpace_ambientConnectedComponentOfOne (H : Subgroup G)
     [SigmaCompactSpace H] : SigmaCompactSpace H.ambientConnectedComponentOfOne := by
   apply isSigmaCompact_iff_sigmaCompactSpace.mp
-  rw [coe_ambientConnectedComponentOfOne, connectedComponentIn_eq_image H.one_mem]
+  rw [ambientConnectedComponentOfOne_eq_map, coe_map]
   exact IsSigmaCompact.image (continuous_subtypeVal : Continuous (Subtype.val : H → G))
     (isSigmaCompact_iff_sigmaCompactSpace.mpr
       (isClosed_connectedComponentOfOne (G := H)).sigmaCompactSpace)
