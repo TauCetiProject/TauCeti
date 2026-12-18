@@ -19,7 +19,8 @@ public section
 
 namespace Module.Basis
 
-/-- A linear map taking basis vectors to contractions is bounded by the coefficient sum. -/
+/-- A linear map sending basis vectors into the closed unit ball is bounded by the
+coefficient sum. -/
 theorem norm_apply_le_sum_norm_repr {𝕜 ι A E : Type*} [NormedField 𝕜]
     [AddCommGroup A] [Module 𝕜 A] [SeminormedAddCommGroup E] [NormedSpace 𝕜 E]
     (b : Basis ι 𝕜 A) (f : A →ₗ[𝕜] E) (hf : ∀ i, ‖f (b i)‖ ≤ 1) (x : A) :

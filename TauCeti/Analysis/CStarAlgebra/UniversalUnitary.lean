@@ -12,11 +12,10 @@ public import Mathlib.Analysis.Normed.Module.Seminorm.Basic
 public import Mathlib.GroupTheory.FreeGroup.Basic
 public import TauCeti.Algebra.MonoidAlgebra.Star
 public import TauCeti.Analysis.CStarAlgebra.Completion
-import Mathlib.Analysis.CStarAlgebra.Hom
+public import TauCeti.Analysis.CStarAlgebra.UniversalSeminorm
 import TauCeti.Algebra.MonoidAlgebra.Basic
 import Mathlib.SetTheory.Cardinal.Free
 import TauCeti.Analysis.CStarAlgebra.MonoidAlgebra
-import TauCeti.Analysis.CStarAlgebra.UniversalSeminorm
 import TauCeti.Topology.Algebra.Module.Span
 
 /-!
@@ -93,7 +92,8 @@ namespace UniversalUnitaryCStarAlgebra
 
 variable {ι : Type u}
 
-private theorem bddAbove_representationSeminorms :
+/-- The representation seminorms have a common upper bound. -/
+theorem bddAbove_representationSeminorms :
     BddAbove (CStarAlgebra.representationSeminorms (MonoidAlgebra ℂ (FreeGroup ι))) :=
   CStarAlgebra.bddAbove_representationSeminorms fun x =>
     ⟨x.coeff.sum (fun _ r => ‖r‖),
@@ -105,6 +105,10 @@ the norms of the unitary representations of the free group `F_ι` on Hilbert spa
 universe of `ι`. Its completion is `UniversalUnitaryCStarAlgebra ι`. -/
 def universalSeminorm : Seminorm ℂ (MonoidAlgebra ℂ (FreeGroup ι)) :=
   CStarAlgebra.universalSeminorm (MonoidAlgebra ℂ (FreeGroup ι))
+
+/-- The free-group seminorm is the shared universal representation seminorm. -/
+theorem universalSeminorm_eq :
+    universalSeminorm ι = CStarAlgebra.universalSeminorm (MonoidAlgebra ℂ (FreeGroup ι)) := (rfl)
 
 /-- **The universal seminorm bounds every unital ⋆-homomorphism** from `ℂ[F_ι]` into a unital
 C⋆-algebra in any universe: compose with a faithful representation (Gelfand–Naimark), which is

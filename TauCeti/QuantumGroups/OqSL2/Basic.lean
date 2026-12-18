@@ -69,6 +69,16 @@ inductive Generator
   | d
   deriving DecidableEq
 
+/-- The row of a generator in the fundamental matrix. -/
+def Generator.row : Generator → Fin 2
+  | .a | .b => 0
+  | .c | .d => 1
+
+/-- The column of a generator in the fundamental matrix. -/
+def Generator.col : Generator → Fin 2
+  | .a | .c => 0
+  | .b | .d => 1
+
 /-- The defining relations of `O_q(SL₂)`, as a relation on the free complex algebra on the four
 matrix entries. -/
 inductive Rel (q : ℂ) : FreeAlgebra ℂ Generator → FreeAlgebra ℂ Generator → Prop
@@ -239,6 +249,11 @@ theorem fundamentalMatrix_def : fundamentalMatrix q = !![a q, b q; c q, d q] := 
 @[simp] theorem fundamentalMatrix_one_zero : fundamentalMatrix q 1 0 = c q := (rfl)
 
 @[simp] theorem fundamentalMatrix_one_one : fundamentalMatrix q 1 1 = d q := (rfl)
+
+/-- Each generator is the corresponding entry of the fundamental matrix. -/
+@[simp] theorem fundamentalMatrix_row_col (g : Generator) :
+    fundamentalMatrix q g.row g.col = generator q g := by
+  cases g <;> rfl
 
 /-- A tuple in a complex algebra satisfying the defining relations of `OqSL2 q`. -/
 @[ext]

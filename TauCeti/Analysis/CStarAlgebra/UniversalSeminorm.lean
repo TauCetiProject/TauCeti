@@ -19,8 +19,13 @@ their supremum is the least bound for representations into C*-algebras in any un
 Compression to small invariant subspaces removes the universe restriction, and the faithful
 Gelfand–Naimark representation handles arbitrary C*-algebra targets.
 
-This extracts the construction previously used for the universal unitary C*-algebra, so it
-also applies to bounded presentations such as the compact quantum coordinate algebra.
+This applies to star algebras with uniformly bounded representations, such as free group
+algebras and the compact quantum coordinate algebra.
+
+## References
+
+* B. Blackadar, *Operator Algebras: Theory of C*-Algebras and von Neumann Algebras*,
+  II.8.3.1–II.8.3.2, for universal C*-algebras on generators and relations.
 -/
 
 public noncomputable section
@@ -36,6 +41,14 @@ def representationSeminorms : Set (Seminorm ℂ A) :=
   {p | ∃ (H : Type u) (_ : NormedAddCommGroup H) (_ : InnerProductSpace ℂ H)
     (_ : CompleteSpace H) (ρ : A →⋆ₐ[ℂ] (H →L[ℂ] H)),
       p = (normSeminorm ℂ (H →L[ℂ] H)).comp (ρ : A →ₗ[ℂ] (H →L[ℂ] H))}
+
+/-- Membership means being the pullback of an operator norm along a small representation. -/
+theorem mem_representationSeminorms_iff {p : Seminorm ℂ A} :
+    p ∈ representationSeminorms A ↔
+      ∃ (H : Type u) (_ : NormedAddCommGroup H) (_ : InnerProductSpace ℂ H)
+        (_ : CompleteSpace H) (ρ : A →⋆ₐ[ℂ] (H →L[ℂ] H)),
+        p = (normSeminorm ℂ (H →L[ℂ] H)).comp (ρ : A →ₗ[ℂ] (H →L[ℂ] H)) :=
+  Iff.rfl
 
 /-- The supremum of representation seminorms. Its universal bounds and C*-laws require
 that the representation seminorms be bounded above. -/

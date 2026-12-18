@@ -43,13 +43,15 @@ variable {q : ℂ} [Fact (IsSelfAdjoint q)] [Fact (q ≠ 0)]
 C*-representation. -/
 theorem norm_oqSL2_generator_le_one (φ : OqSL2 q →⋆ₐ[ℂ] B) (g : Generator) :
     ‖φ (generator q g)‖ ≤ 1 := by
+  -- These order instances supply the C*-norm on matrices over B.
   let := CStarAlgebra.spectralOrder B
   let := CStarAlgebra.spectralOrderedRing B
   let ψ : Matrix (Fin 2) (Fin 2) (OqSL2 q) →⋆* Matrix (Fin 2) (Fin 2) B :=
     { φ.toRingHom.mapMatrix.toMonoidHom with
       map_star' := fun M => by ext i j; exact map_star φ (M j i) }
   -- The bundled matrix homomorphism acts entrywise.
-  have hψ (M : Matrix (Fin 2) (Fin 2) (OqSL2 q)) : ψ M = M.map φ := rfl
+  have hψ (M : Matrix (Fin 2) (Fin 2) (OqSL2 q)) : ψ M = M.map φ :=
+    RingHom.mapMatrix_apply φ.toRingHom M
   let u : CStarMatrix (Fin 2) (Fin 2) B := CStarMatrix.ofMatrixStarAlgEquiv
     ((fundamentalMatrix q).map φ)
   have hu : u ∈ unitary (CStarMatrix (Fin 2) (Fin 2) B) := by
@@ -58,11 +60,8 @@ theorem norm_oqSL2_generator_le_one (φ : OqSL2 q →⋆ₐ[ℂ] B) (g : Generat
     exact Unitary.map_mem ψ (fundamentalMatrix_mem_unitary q)
   have h (i j : Fin 2) : ‖u i j‖ ≤ 1 :=
     CStarMatrix.norm_entry_le_norm.trans (CStarRing.norm_le_one_of_mem_unitary hu)
-  let i : Fin 2 := match g with | .a | .b => 0 | .c | .d => 1
-  let j : Fin 2 := match g with | .a | .c => 0 | .b | .d => 1
-  have hij := h i j
-  cases g <;> simpa [i, j, u, ← CStarMatrix.ofMatrix_eq_ofMatrixStarAlgEquiv,
-    fundamentalMatrix_def, a, b, c, d] using hij
+  simpa only [u, ← CStarMatrix.ofMatrix_eq_ofMatrixStarAlgEquiv,
+    CStarMatrix.ofMatrix_apply, Matrix.map_apply, fundamentalMatrix_row_col] using h g.row g.col
 
 /-- Every ordered monomial of the compact real form is a contraction in every
 C*-representation. -/
@@ -79,7 +78,7 @@ theorem norm_oqSL2_monomial_le_one (φ : OqSL2 q →⋆ₐ[ℂ] B) (x : ℤ × �
 /-- The coefficient sum in the ordered monomial basis bounds every C*-representation
 of the compact real form. In particular the set of representation norms of any fixed
 algebra element has a finite bound independent of the representation and its target. -/
-theorem norm_oqSL2_apply_le_sum_norm_coeff (φ : OqSL2 q →⋆ₐ[ℂ] B) (x : OqSL2 q) :
+theorem norm_oqSL2_apply_le_sum_norm_repr (φ : OqSL2 q →⋆ₐ[ℂ] B) (x : OqSL2 q) :
     ‖φ x‖ ≤ ((monomialBasis q).repr x).sum (fun _ r => ‖r‖) :=
   (monomialBasis q).norm_apply_le_sum_norm_repr (φ : OqSL2 q →ₗ[ℂ] B)
     (fun i => by simpa using norm_oqSL2_monomial_le_one φ i) x

@@ -23,7 +23,7 @@ Gelfand–Naimark representation then handles arbitrary C*-algebra targets. Thes
 are supplied by `TauCeti.Analysis.CStarAlgebra.UniversalSeminorm`.
 
 This constructs a seminorm; it does not assert faithfulness on the coordinate algebra.
-Its separated completion is the universal C*-algebra of the compact real form.
+The separated completion and its universal extension property remain to be constructed.
 
 ## References
 
@@ -37,16 +37,21 @@ namespace TauCeti.OqSL2
 
 variable (q : ℂ) [Fact (IsSelfAdjoint q)] [Fact (q ≠ 0)]
 
-private theorem bddAbove_representationSeminorms :
+/-- The representation seminorms have a common upper bound. -/
+theorem bddAbove_representationSeminorms :
     BddAbove (CStarAlgebra.representationSeminorms (OqSL2 q)) :=
   CStarAlgebra.bddAbove_representationSeminorms fun x =>
     ⟨((monomialBasis q).repr x).sum (fun _ r => ‖r‖),
-      fun _ _ _ _ ρ => StarAlgHom.norm_oqSL2_apply_le_sum_norm_coeff ρ x⟩
+      fun _ _ _ _ ρ => StarAlgHom.norm_oqSL2_apply_le_sum_norm_repr ρ x⟩
 
 /-- The universal C*-seminorm of the compact real form of `OqSL2 q`, defined using
 star representations on small Hilbert spaces. It bounds representations in all universes. -/
 def universalSeminorm : Seminorm ℂ (OqSL2 q) :=
   CStarAlgebra.universalSeminorm (OqSL2 q)
+
+/-- The coordinate-algebra seminorm is the shared universal representation seminorm. -/
+theorem universalSeminorm_eq :
+    universalSeminorm q = CStarAlgebra.universalSeminorm (OqSL2 q) := (rfl)
 
 end TauCeti.OqSL2
 
@@ -93,9 +98,9 @@ theorem universalSeminorm_algebraMap (z : ℂ) :
   rw [Algebra.algebraMap_eq_smul_one, map_smul_eq_mul, universalSeminorm_one, mul_one]
 
 /-- The monomial coefficient sum bounds the universal seminorm. -/
-theorem universalSeminorm_le_sum_norm_coeff (x : OqSL2 q) :
+theorem universalSeminorm_le_sum_norm_repr (x : OqSL2 q) :
     universalSeminorm q x ≤ ((monomialBasis q).repr x).sum (fun _ r => ‖r‖) :=
-  universalSeminorm_le_iff.2 fun _ _ _ _ ρ => StarAlgHom.norm_oqSL2_apply_le_sum_norm_coeff ρ x
+  universalSeminorm_le_iff.2 fun _ _ _ _ ρ => StarAlgHom.norm_oqSL2_apply_le_sum_norm_repr ρ x
 
 /-- The universal seminorm is submultiplicative. -/
 theorem universalSeminorm_mul_le (x y : OqSL2 q) :
