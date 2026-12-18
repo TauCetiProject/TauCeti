@@ -203,7 +203,7 @@ theorem tendstoInDistribution_sampleQuantile {p ξ f : ℝ} (hξ : cdf P ξ = p)
     (.of_forall fun n ↦ by
       refine Measure.map_congr (.of_forall fun x ↦ ?_)
       rw [Function.comp_apply, PiLp.toLp_apply]) ?_
-  rw [Function.comp_id, (measurePreserving_eval_multivariateGaussian hcov).map_eq, hZ.map_eq,
-    Matrix.of_apply, min_self, PiLp.zero_apply, pow_two, mul_one_sub]
+  rw [Function.comp_id, (measurePreserving_eval_multivariateGaussian hcov).map_eq, hZ.map_eq]
+  simp [pow_two, mul_one_sub]
 
 end TauCeti

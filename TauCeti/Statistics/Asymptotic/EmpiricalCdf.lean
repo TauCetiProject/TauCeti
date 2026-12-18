@@ -130,7 +130,7 @@ theorem tendstoInDistribution_sqrt_mul_empiricalCdf_sub_cdf {κ : Type*} [Fintyp
     empiricalCdf_eq_finiteMean, smul_eq_mul, hs_apply]
   have h := sqrt_mul_finiteMean_sub (cdf P (t i)) (fun j ↦ (Iic (t i)).indicator 1 (x j))
   rw [Fintype.card_fin] at h
-  rw [mul_left_comm, h, mul_left_comm, Finset.mul_sum]
+  rw [mul_left_comm (√n) (c i), h, mul_left_comm (c i) (√n)⁻¹, Finset.mul_sum]
   simp only [mul_sub]
 
 end TauCeti

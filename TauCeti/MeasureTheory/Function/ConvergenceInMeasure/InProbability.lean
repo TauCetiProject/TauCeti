@@ -33,6 +33,8 @@ measurability of the maps `X i` is assumed: all sets are measured by the outer m
   norms, and families that converge in probability, are bounded in probability.
 * `TauCeti.IsBoundedInProbabilityAlong.add`, `TauCeti.IsBoundedInProbabilityAlong.const_smul`:
   for finite measures, sums and constant scalar multiples preserve boundedness in probability.
+* `TauCeti.IsBoundedInProbabilityAlong.tendstoInProbability_of_norm_le`: check convergence
+  on each event `‖X i‖ ≤ C` when `X` is bounded in probability and the measures are finite.
 * `TauCeti.IsBoundedInProbabilityAlong.smul_tendstoInProbability_zero`: for finite measures, a
   family bounded in probability times a family tending to `0` in probability tends to `0` in
   probability.
@@ -213,6 +215,31 @@ theorem TendstoInProbability.isBoundedInProbabilityAlong {E : Type*} [Seminormed
   simp only [Set.mem_ofPred_eq] at hω ⊢
   linarith [norm_le_norm_add_norm_sub' (X i ω) c, dist_eq_norm (X i ω) c]
 
+/-- If `X` is bounded in probability, convergence of `Y` to `c` in probability can be checked
+on the events `‖X i‖ ≤ C` for each fixed `C > 0`. -/
+theorem IsBoundedInProbabilityAlong.tendstoInProbability_of_norm_le {E F : Type*}
+    [SeminormedAddCommGroup E] [PseudoMetricSpace F] [∀ i, IsFiniteMeasure (μ i)]
+    {X : ∀ i, Ω i → E} {Y : ∀ i, Ω i → F} {c : F} (hX : IsBoundedInProbabilityAlong μ X l)
+    (h : ∀ ε > 0, ∀ C > 0,
+      Tendsto (fun i ↦ μ i {ω | ‖X i ω‖ ≤ C ∧ ε ≤ dist (Y i ω) c}) l (𝓝 0)) :
+    TendstoInProbability μ Y l c := by
+  refine tendstoInProbability_iff_dist.2 fun ε hε ↦ ENNReal.tendsto_nhds_zero.2 fun δ hδ ↦ ?_
+  rcases eq_or_ne δ ∞ with rfl | hδtop
+  · exact .of_forall fun _ ↦ le_top
+  have hη : 0 < δ.toReal / 2 := half_pos (ENNReal.toReal_pos hδ.ne' hδtop)
+  obtain ⟨C, hC, hXC⟩ := hX _ hη
+  filter_upwards [hXC, (h ε hε C hC).eventually_le_const (ENNReal.ofReal_pos.2 hη)] with i hXi hi
+  calc μ i {ω | ε ≤ dist (Y i ω) c}
+      ≤ μ i {ω | C < ‖X i ω‖} + μ i {ω | ‖X i ω‖ ≤ C ∧ ε ≤ dist (Y i ω) c} :=
+        (measure_mono fun ω hω ↦ or_iff_not_imp_left.2 fun hn ↦ ⟨le_of_not_gt hn, hω⟩).trans
+          (measure_union_le _ _)
+    _ ≤ ENNReal.ofReal (δ.toReal / 2) + ENNReal.ofReal (δ.toReal / 2) := by
+        gcongr
+        rw [← ofReal_measureReal]
+        exact ENNReal.ofReal_le_ofReal hXi
+    _ = δ := by
+        rw [← ENNReal.ofReal_add hη.le hη.le, add_halves, ENNReal.ofReal_toReal hδtop]
+
 /-- **`O_P(1) · o_P(1) = o_P(1)`.** For finite measures, if `X i` is bounded in probability and
 `Y i → 0` in probability, then `X i • Y i → 0` in probability. -/
 theorem IsBoundedInProbabilityAlong.smul_tendstoInProbability_zero {𝕜 E : Type*}
@@ -221,32 +248,12 @@ theorem IsBoundedInProbabilityAlong.smul_tendstoInProbability_zero {𝕜 E : Typ
     {X : ∀ i, Ω i → 𝕜} {Y : ∀ i, Ω i → E} (hX : IsBoundedInProbabilityAlong μ X l)
     (hY : TendstoInProbability μ Y l 0) :
     TendstoInProbability μ (fun i ω ↦ X i ω • Y i ω) l 0 := by
-  refine tendstoInProbability_iff_dist.2 fun ε hε ↦ ENNReal.tendsto_nhds_zero.2 fun δ hδ ↦ ?_
-  rcases eq_or_ne δ ∞ with rfl | hδtop
-  · exact .of_forall fun _ ↦ le_top
-  have hη : 0 < δ.toReal / 2 := half_pos (ENNReal.toReal_pos hδ.ne' hδtop)
-  obtain ⟨C, hC, hXC⟩ := hX _ hη
-  filter_upwards [hXC, (tendstoInProbability_iff_dist.1 hY (ε / C)
-    (div_pos hε hC)).eventually_le_const (ENNReal.ofReal_pos.2 hη)] with i hXi hYi
-  have hsub : {ω | ε ≤ dist (X i ω • Y i ω) 0} ⊆
-      {ω | C < ‖X i ω‖} ∪ {ω | ε / C ≤ dist (Y i ω) 0} := fun ω hω ↦ by
-    simp only [Set.mem_union, Set.mem_ofPred_eq, dist_zero_right] at hω ⊢
-    by_contra! hcon
-    have h1 : ‖X i ω • Y i ω‖ ≤ C * ‖Y i ω‖ :=
-      (norm_smul_le _ _).trans (mul_le_mul_of_nonneg_right hcon.1 (norm_nonneg _))
-    have h2 : C * ‖Y i ω‖ < ε := by
-      rw [lt_div_iff₀' hC] at hcon
-      exact hcon.2
-    linarith
-  calc μ i {ω | ε ≤ dist (X i ω • Y i ω) 0}
-      ≤ μ i {ω | C < ‖X i ω‖} + μ i {ω | ε / C ≤ dist (Y i ω) 0} :=
-        (measure_mono hsub).trans (measure_union_le _ _)
-    _ ≤ ENNReal.ofReal (δ.toReal / 2) + ENNReal.ofReal (δ.toReal / 2) := by
-        gcongr
-        rw [← ofReal_measureReal]
-        exact ENNReal.ofReal_le_ofReal hXi
-    _ = δ := by
-        rw [← ENNReal.ofReal_add hη.le hη.le, add_halves, ENNReal.ofReal_toReal hδtop]
+  refine hX.tendstoInProbability_of_norm_le fun ε hε C hC ↦ ?_
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds
+    (tendstoInProbability_iff_dist.1 hY (ε / C) (div_pos hε hC)) (fun _ ↦ bot_le)
+    fun i ↦ measure_mono fun ω hω ↦ ?_
+  simp only [Set.mem_ofPred_eq, dist_zero_right, div_le_iff₀' hC] at hω ⊢
+  exact hω.2.trans ((norm_smul_le _ _).trans (mul_le_mul_of_nonneg_right hω.1 (norm_nonneg _)))
 
 /-- If `|y| ≤ C` and `|x - y| ≥ 2 η`, then `x` and `y` are separated by two neighbouring points of
 the grid `-C + k η`, where the index `k` is at most `⌊2 C / η⌋`. -/
@@ -275,11 +282,7 @@ theorem IsBoundedInProbabilityAlong.tendstoInProbability_sub_of_crossing
     (hXY : ∀ s t, s < t → Tendsto (fun i ↦ μ i {ω | X i ω ≤ s ∧ t ≤ Y i ω}) l (𝓝 0))
     (hYX : ∀ s t, s < t → Tendsto (fun i ↦ μ i {ω | Y i ω ≤ s ∧ t ≤ X i ω}) l (𝓝 0)) :
     TendstoInProbability μ (fun i ω ↦ X i ω - Y i ω) l 0 := by
-  refine tendstoInProbability_iff_dist.2 fun ε hε ↦ ENNReal.tendsto_nhds_zero.2 fun δ hδ ↦ ?_
-  rcases eq_or_ne δ ∞ with rfl | hδtop
-  · exact .of_forall fun _ ↦ le_top
-  have hδ' : 0 < δ.toReal / 2 := half_pos (ENNReal.toReal_pos hδ.ne' hδtop)
-  obtain ⟨C, -, hYC⟩ := hY _ hδ'
+  refine hY.tendstoInProbability_of_norm_le fun ε hε C _ ↦ ?_
   have hη : 0 < ε / 2 := half_pos hε
   -- Cover `[-C, C]` by finitely many intervals of length `ε / 2`.
   let s := Finset.range (⌊2 * C / (ε / 2)⌋₊ + 1)
@@ -291,28 +294,18 @@ theorem IsBoundedInProbabilityAlong.tendstoInProbability_sub_of_crossing
     simpa only [add_zero, Finset.sum_const_zero] using tendsto_finsetSum s fun k _ ↦
       (hXY (-C + (k - 1) * (ε / 2)) (-C + k * (ε / 2)) (by linarith)).add
         (hYX (-C + (k + 1) * (ε / 2)) (-C + (k + 2) * (ε / 2)) (by linarith))
-  have hcover (i : ι) : {ω | ε ≤ dist (X i ω - Y i ω) 0} ⊆
-      {ω | C < ‖Y i ω‖} ∪ ⋃ k ∈ s, (A k i ∪ B k i) := by
+  refine tendsto_of_tendsto_of_tendsto_of_le_of_le tendsto_const_nhds hsum (fun _ ↦ bot_le)
+    fun i ↦ ?_
+  have hcover : {ω | ‖Y i ω‖ ≤ C ∧ ε ≤ dist (X i ω - Y i ω) 0} ⊆
+      ⋃ k ∈ s, (A k i ∪ B k i) := by
     intro ω hω
     simp only [Set.mem_union, Set.mem_ofPred_eq, Set.mem_iUnion₂, dist_zero_right,
       Real.norm_eq_abs] at hω ⊢
-    refine or_iff_not_imp_left.2 fun hCY ↦ ?_
-    obtain ⟨k, hk, h⟩ := exists_crossing_of_two_mul_le_abs_sub hη (not_lt.1 hCY)
-      (by rwa [mul_div_cancel₀ ε two_ne_zero])
+    obtain ⟨k, hk, h⟩ := exists_crossing_of_two_mul_le_abs_sub hη hω.1
+      (by rw [mul_div_cancel₀ ε two_ne_zero]; exact hω.2)
     exact ⟨k, hk, h⟩
-  filter_upwards [hYC, ENNReal.tendsto_nhds_zero.1 hsum _ (ENNReal.ofReal_pos.2 hδ')] with i h1 h2
-  calc μ i {ω | ε ≤ dist (X i ω - Y i ω) 0}
-      ≤ μ i {ω | C < ‖Y i ω‖} + ∑ k ∈ s, (μ i (A k i) + μ i (B k i)) :=
-        (measure_mono (hcover i)).trans <| (measure_union_le _ _).trans <| by
-          gcongr
-          exact (measure_biUnion_finset_le _ _).trans
-            (Finset.sum_le_sum fun _ _ ↦ measure_union_le _ _)
-    _ ≤ ENNReal.ofReal (δ.toReal / 2) + ENNReal.ofReal (δ.toReal / 2) := by
-        gcongr
-        rw [← ofReal_measureReal]
-        exact ENNReal.ofReal_le_ofReal h1
-    _ = δ := by
-        rw [← ENNReal.ofReal_add hδ'.le hδ'.le, add_halves, ENNReal.ofReal_toReal hδtop]
+  exact (measure_mono hcover).trans <| (measure_biUnion_finset_le _ _).trans
+    (Finset.sum_le_sum fun _ _ ↦ measure_union_le _ _)
 
 /-- **Coordinatewise convergence in probability.** A family of random elements of a finite
 product of pseudometric spaces, with the sup metric, converges in probability to `c` exactly when
