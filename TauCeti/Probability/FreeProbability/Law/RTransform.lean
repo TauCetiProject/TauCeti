@@ -11,6 +11,7 @@ public import TauCeti.Probability.FreeProbability.Law.Cumulant
 public import TauCeti.RingTheory.PowerSeries.EvalAt
 import Mathlib.Analysis.Analytic.Uniqueness
 import Mathlib.Analysis.Calculus.ContDiff.RCLike
+import TauCeti.MeasureTheory.Function.EssSup.Basic
 import TauCeti.Probability.FreeProbability.Cumulant.Exponential
 
 /-!
@@ -105,11 +106,6 @@ theorem rTransform_eq_tsum (μ : Measure ℝ) (w : ℂ) :
     μ.rTransform w = ∑' n, (μ.freeCumulant (n + 1) : ℂ) * w ^ n := by
   rw [rTransform, evalAt_def]
   exact tsum_congr fun n ↦ by rw [coeff_rSeries_eq, Complex.real_smul]
-
-/-- A probability measure concentrated on `|x| ≤ r` forces `0 ≤ r`. -/
-private theorem nonneg_of_ae_abs_le [IsProbabilityMeasure μ] (hμ : ∀ᵐ x ∂μ, |x| ≤ r) : 0 ≤ r := by
-  obtain ⟨x, hx⟩ := hμ.exists
-  exact (abs_nonneg x).trans hx
 
 /-- A measure concentrated on `|x| ≤ r` has compact support. -/
 private theorem isCompact_support_of_ae_abs_le {ρ : Measure ℝ} (h : ∀ᵐ x ∂ρ, |x| ≤ r) :
