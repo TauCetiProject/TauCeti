@@ -22,9 +22,12 @@ import TauCeti.Probability.Determinantal.Kernel.Matrix
 For a kernel `K : S → S → 𝕜` and a measure `μ` on `S`, the Fredholm determinant `det(I - K)` is
 defined here as Fredholm's series `∑ₙ (-1)ⁿ / n! ∫_{Sⁿ} det [K (xᵢ, xⱼ)] dμⁿ`
 (`TauCeti.fredholmDet`). Gap probabilities of determinantal point processes are Fredholm
-determinants: the probability that a window `A` holds no point is the series of the kernel with
-respect to `μ.restrict A`. The bulk and edge scaling limits of random matrix theory are proved by
-passing to the limit in such determinants.
+determinants: for a σ-finite reference measure `μ`, an almost everywhere positive semidefinite
+kernel and a measurable window `A` with compact closure on which the diagonal `K (x, x)` has
+finite integral, the probability that `A` holds no point is the series of the kernel with
+respect to `μ.restrict A` (`TauCeti.IsDeterminantal.measureReal_count_eq_zero_eq_fredholmDet`).
+The bulk and edge scaling limits of random matrix theory are proved by passing to the limit in
+such determinants.
 
 The series uses the values of `K` on the diagonals `xᵢ = xⱼ`, which may be null sets, so it is a
 function of the kernel and not of its integral operator on `L²(μ)`. For Lebesgue measure on

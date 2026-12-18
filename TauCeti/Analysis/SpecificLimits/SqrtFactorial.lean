@@ -10,7 +10,7 @@ public import Mathlib.Analysis.SpecificLimits.Normed
 import Mathlib.Analysis.SpecialFunctions.Pow.Real
 
 /-!
-# Summability of `rⁿ / √n!`
+# Summability of `rⁿ / √n!` and `nᵏ (√n a)ⁿ / n!`
 
 For every real `r` the series `∑ rⁿ / √n!` converges absolutely. This is the coefficient
 sequence of an exponential family `∑ (tⁿ / √n!) eₙ` with square-summable coefficients over an
