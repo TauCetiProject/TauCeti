@@ -63,6 +63,8 @@ not constructed here.
 
 ## Main results
 
+* `TauCeti.tendsto_laurentGaussNorm_nhdsLT_one` gives the boundary limit of the Gauss norms
+  of a Robba series with bounded coefficients.
 * `TauCeti.LaurentConvergesAt.addRingConvolution`: convergence at a radius is preserved by
   convolution.
 * `TauCeti.RobbaRing.isUnit_monomial_bounded`: `t` is a unit of the bounded Robba ring.
@@ -206,13 +208,19 @@ theorem laurentGaussNorm_add_le [IsUltrametricDist R] {ρ : ℝ} (hρ : 0 ≤ ρ
 
 /-- A perturbation strictly smaller than the Laurent Gauss norm does not change it. -/
 theorem laurentGaussNorm_eq_of_sub_lt [IsUltrametricDist R] {ρ : ℝ} (hρ : 0 ≤ ρ) {a b : ℤ → R}
-    (ha : LaurentConvergesAt ρ a) (hb : LaurentConvergesAt ρ b)
+    (ha : BddAbove (Set.range fun n ↦ ‖a n‖ * ρ ^ n))
+    (hb : BddAbove (Set.range fun n ↦ ‖b n‖ * ρ ^ n))
     (h : laurentGaussNorm ρ (a - b) < laurentGaussNorm ρ b) :
     laurentGaussNorm ρ a = laurentGaussNorm ρ b := by
-  have hd := (ha.sub hb).bddAbove
-  have hu := laurentGaussNorm_add_le hρ hd hb.bddAbove
+  have hd : BddAbove (Set.range fun n ↦ ‖(a - b) n‖ * ρ ^ n) := by
+    refine ⟨laurentGaussNorm ρ a + laurentGaussNorm ρ b, Set.forall_mem_range.2 fun n ↦ ?_⟩
+    refine (mul_le_mul_of_nonneg_right (norm_sub_le (a n) (b n)) (zpow_nonneg hρ n)).trans ?_
+    rw [add_mul]
+    exact add_le_add (le_laurentGaussNorm ha n) (le_laurentGaussNorm hb n)
+  have hu := laurentGaussNorm_add_le hρ hd hb
   rw [sub_add_cancel, max_eq_right h.le] at hu
-  have hl := laurentGaussNorm_add_le hρ (ha.sub hb).neg.bddAbove ha.bddAbove
+  have hl := laurentGaussNorm_add_le (a := -(a - b)) hρ (by
+    simpa only [Pi.neg_apply, norm_neg] using hd) ha
   rw [neg_sub, sub_add_cancel] at hl
   rw [← neg_sub a b, laurentGaussNorm_neg] at hl
   exact le_antisymm hu (le_of_not_gt fun h' ↦ (max_lt h h').not_ge hl)

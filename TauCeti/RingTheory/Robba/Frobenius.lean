@@ -14,15 +14,13 @@ import TauCeti.RingTheory.Robba.OpenDisc
 /-!
 # Outer radii for Frobenius lifts on the Robba ring
 
-For a bounded Robba series the Gauss norms tend to the supremum of its coefficient norms
-as the radius tends to one from below. Convergence at one inner radius controls the negative
-tail uniformly, even when the series does not converge at radius one.
-
-Consequently a lift of the parameter of the form `u = t^q + π f`, with `f` integral and
+We use `tendsto_laurentGaussNorm_nhdsLT_one` from `TauCeti.RingTheory.Robba.Basic` to show
+that a lift of the parameter of the form `u = t^q + π f`, with `f` integral and
 `‖π‖ < 1`, satisfies `|u|_ρ = ρ^q` and `|t^(-q) u - 1|_ρ < 1` near the boundary.
 These estimates determine the change of radius for Frobenius substitution and allow negative
-powers to be expanded geometrically. They apply in particular to `u = (1 + t)^(p^a) - 1`.
-For `a = 1` the relative error is strictly below one exactly when `‖p‖ ρ < ρ^p`.
+powers to be expanded geometrically. They apply to `u = (1 + t)^(p^a) - 1` for prime `p`
+with `‖(p : R)‖ < 1`. For `a = 1` and `0 < ρ ≤ 1`, the relative error is strictly below one
+exactly when `‖p‖ ρ < ρ^p`.
 
 See K. Kedlaya, *Slope filtrations revisited*, §2.3 and Remark 3.3.6.
 -/
@@ -70,7 +68,8 @@ theorem eventually_laurentGaussNorm_eq_zpow_and_monomial_mul_sub_one_lt_one_of_n
     have hm' : laurentGaussNorm ρ (Pi.single q (1 : R)) = ρ ^ q := by
       rw [laurentGaussNorm_single hρ.1.le, norm_one, one_mul]
     simp only [d, Submodule.coe_sub, coe_monomial] at hsmall
-    exact (laurentGaussNorm_eq_of_sub_lt hρ.1.le hu hm (hsmall.trans_eq hm'.symm)).trans hm'
+    exact (laurentGaussNorm_eq_of_sub_lt hρ.1.le hu.bddAbove hm.bddAbove
+      (hsmall.trans_eq hm'.symm)).trans hm'
   · exact (laurentGaussNorm_monomial_mul_sub_one_lt_one_iff hρ.1 u q).2 hsmall
 
 /-- Near the outer boundary a lift `u = t^q + π f` with `f` integral and `‖π‖ < 1` has
@@ -87,23 +86,18 @@ variable (R)
 
 /-- The cyclotomic substitution parameter `(1 + t)^(p^a) - 1` differs from `t^(p^a)` by
 `p` times an integral Robba series. -/
-theorem exists_one_add_monomial_pow_prime_pow_sub_eq_smul
+theorem exists_one_add_monomial_pow_prime_pow_sub_one_sub_monomial_eq_smul
     {p : ℕ} (hp : p.Prime) (a : ℕ) :
     ∃ f ∈ integral (robbaCoeff R), (1 + monomial 1 1 : RobbaRing R) ^ p ^ a - 1 -
       monomial ((p ^ a : ℕ) : ℤ) 1 = (p : R) • f := by
   let t : integral (robbaCoeff R) := ⟨monomial 1 1, monomial_mem_integral 1 norm_one.le⟩
   obtain ⟨r, hr⟩ := exists_add_pow_prime_pow_eq hp 1 t a
-  have ht (k : ℕ) : (t : RobbaRing R) ^ k = monomial k 1 := by
-    induction k with
-    | zero => simp
-    | succ k ih => rw [pow_succ, ih]; simp [t]
   have he := congrArg (Subring.subtype (integral (robbaCoeff R))) hr
   simp only [map_pow, map_add, map_mul, map_one, map_natCast, Subring.subtype_apply,
-    one_pow, mul_one] at he
-  rw [ht] at he
+    t, monomial_pow, one_pow, mul_one] at he
   refine ⟨↑(t * r), (t * r).property, ?_⟩
   rw [Nat.cast_smul_eq_nsmul, nsmul_eq_mul]
-  simp only [t, Subring.coe_mul] at he ⊢
+  simp only [t, Subring.coe_mul]
   rw [he, mul_assoc]
   abel
 
@@ -114,7 +108,8 @@ theorem laurentGaussNorm_one_add_monomial_pow_sub_one_sub_monomial
     laurentGaussNorm ρ (((1 + monomial 1 1 : RobbaRing R) ^ p - 1 -
       monomial p 1 : RobbaRing R) : ℤ → R) = ‖(p : R)‖ * ρ := by
   let d := (1 + monomial 1 1 : RobbaRing R) ^ p - 1 - monomial p 1
-  obtain ⟨f, hf, he⟩ := exists_one_add_monomial_pow_prime_pow_sub_eq_smul R hp 1
+  obtain ⟨f, hf, he⟩ :=
+    exists_one_add_monomial_pow_prime_pow_sub_one_sub_monomial_eq_smul R hp 1
   rw [pow_one] at he
   have hbound (n : ℤ) : ‖(d : ℤ → R) n‖ * ρ ^ n ≤ ‖(p : R)‖ * ρ := by
     rcases lt_trichotomy n 0 with hn | rfl | hn
