@@ -162,10 +162,8 @@ theorem isPoleNumber_iff_dim_lt (hF : IsFunctionField k F) (P : Place k F) {n : 
       simp only [E, WeilDivisor.coeff_zsmul, WeilDivisor.coeff_ofPoint_self, mul_one, hnsub,
         hxP]
       omega
-    have hlt : riemannRochSpace E < riemannRochSpace D :=
-      lt_iff_le_and_exists_mem_notMem.mpr ⟨riemannRochSpace_mono hED, x, hxD, hxE⟩
-    let _ := finiteDimensional_riemannRochSpace hF D
-    simpa only [E, D, Divisor.dim_def] using Submodule.finrank_lt_finrank_of_lt hlt
+    exact Divisor.dim_lt_dim_of_riemannRochSpace_lt hF
+      (lt_iff_le_and_exists_mem_notMem.mpr ⟨riemannRochSpace_mono hED, x, hxD, hxE⟩)
   · intro hdim
     exact P.exists_ord_eq_neg_and_forall_ne_ord_nonneg_of_dim_lt hdim
 
@@ -389,12 +387,10 @@ theorem isGap_iff_exists_mem_riemannRochSpace_ord_eq (hF : IsFunctionField k F)
     simp [hE, WeilDivisor.coeff_ofPoint_of_ne hQP]
   have hle : riemannRochSpace (E - WeilDivisor.ofPoint P) ≤ riemannRochSpace E :=
     riemannRochSpace_mono (sub_le_self _ hP0)
-  have := finiteDimensional_riemannRochSpace hF E
-  rw [P.isGap_iff_dim_sub_lt hF hW hP, hsub, Divisor.dim_def, Divisor.dim_def]
+  rw [P.isGap_iff_dim_sub_lt hF hW hP, hsub, Divisor.dim_lt_dim_iff_riemannRochSpace_lt hF hle]
   constructor
   · intro hlt
-    obtain ⟨f, hfE, hfnot⟩ :=
-      exists_mem_notMem_of_lt (Submodule.lt_of_le_of_finrank_lt_finrank hle hlt)
+    obtain ⟨f, hfE, hfnot⟩ := exists_mem_notMem_of_lt hlt
     refine ⟨f, riemannRochSpace_mono (sub_le_self _ (zsmul_nonneg hP0 (by omega))) hfE, ?_, ?_⟩
     · rintro rfl
       exact hfnot (Submodule.zero_mem _)
@@ -413,8 +409,7 @@ theorem isGap_iff_exists_mem_riemannRochSpace_ord_eq (hF : IsFunctionField k F)
       have hPord := (mem_riemannRochSpace_iff_neg_le_ord hf0).mp h P
       rw [WeilDivisor.coeff_sub, WeilDivisor.coeff_ofPoint_self, hEP, hford] at hPord
       omega
-    exact Submodule.finrank_lt_finrank_of_lt
-      (lt_iff_le_and_exists_mem_notMem.mpr ⟨hle, f, hfE, hfnot⟩)
+    exact lt_iff_le_and_exists_mem_notMem.mpr ⟨hle, f, hfE, hfnot⟩
 
 /-! ### Gaps below a gap -/
 
