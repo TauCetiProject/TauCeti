@@ -231,7 +231,7 @@ theorem injective_of_isIntegral {θ : (ι →₀ ℕ) →+ dualSemigroup hi σ} 
     by_contra! hle
     have hneg : -(θ (single j 1) : N →+ ℤ) ∈ dualSemigroup hi σ :=
       (mem_dualSemigroup_iff_primitiveGenerator hi hσ _).2 fun ρ ↦ by simpa using hle ρ
-    exact h0 j (isAddUnit_iff_exists_neg.2 ⟨⟨_, hneg⟩, Subtype.ext (by simp)⟩)
+    exact h0 j (isAddUnit_iff_neg_mem_dualSemigroup.2 hneg)
   have hzero (k : ι) (hk : k ≠ j) :
       (θ (single k 1) : N →+ ℤ) (primitiveGenerator hi hσ ρ) = 0 :=
     apply_primitiveGenerator_eq_zero_of_subsingleton hσ
@@ -246,16 +246,7 @@ of a toric cone spanning the ambient space is injective as soon as no coordinate
 is zero: the dual semigroup is then sharp, so a nonzero `θ eⱼ` is not a unit. -/
 theorem injective_of_isIntegral_of_span_eq_top {θ : (ι →₀ ℕ) →+ dualSemigroup hi σ}
     (hθ : θ.IsIntegral) (hspan : Submodule.span ℝ (σ : Set V) = ⊤)
-    (h0 : ∀ j, θ (single j 1) ≠ 0) : Function.Injective θ := by
-  refine injective_of_isIntegral hσ hθ fun j hu ↦ h0 j ?_
-  obtain ⟨u, hu⟩ := isAddUnit_iff_exists_neg.1 hu
-  have hneg : -(θ (single j 1) : N →+ ℤ) ∈ dualSemigroup hi σ := by
-    rw [neg_eq_of_add_eq_zero_right (by rw [← AddSubmonoid.coe_add, hu, AddSubmonoid.coe_zero])]
-    exact u.property
-  refine Subtype.ext (hi.realCharacter_injective ?_)
-  rw [AddSubmonoid.coe_zero, map_zero]
-  refine LinearMap.ext_on hspan fun x hx ↦ le_antisymm ?_ ((mem_dualSemigroup hi _).1
-    (θ (single j 1)).property hx)
-  simpa using (mem_dualSemigroup hi _).1 hneg hx
+    (h0 : ∀ j, θ (single j 1) ≠ 0) : Function.Injective θ :=
+  injective_of_isIntegral hσ hθ fun j ↦ (isAddUnit_iff_eq_zero_of_span_eq_top hspan).not.2 (h0 j)
 
 end TauCeti.Toric

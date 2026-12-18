@@ -29,6 +29,9 @@ Maps of lattices carrying one cone into another induce contravariant maps of dua
 * `TauCeti.Toric.dualSemigroup`: integral characters nonnegative on a cone.
 * `TauCeti.Toric.nsmulSaturated_dualSemigroup`: the dual semigroup of any cone is saturated under
   positive natural multiples.
+* `TauCeti.Toric.isAddUnit_iff_neg_mem_dualSemigroup` and
+  `TauCeti.Toric.isAddUnit_iff_eq_zero_of_span_eq_top`: the additive units of the dual
+  semigroup, which vanish when the cone spans the ambient space.
 * `TauCeti.Toric.dualSemigroupMap`: the contravariant map induced by a compatible map of
   lattices and cones.
 * `TauCeti.Toric.mem_dualSemigroup_rayCone_iff`,
@@ -96,6 +99,26 @@ multiple of an integral character is nonnegative on `σ`, so is the character it
 theorem nsmulSaturated_dualSemigroup (hi : IsIntegralLattice i) (σ : PointedCone ℝ V) :
     (dualSemigroup hi σ).NSMulSaturated :=
   PointedCone.nsmulSaturated_latticePoints _ _
+
+/-- An element of the dual semigroup is an additive unit exactly when the negative of its
+character is also nonnegative on the cone. -/
+theorem isAddUnit_iff_neg_mem_dualSemigroup {hi : IsIntegralLattice i} {x : dualSemigroup hi σ} :
+    IsAddUnit x ↔ -(x : N →+ ℤ) ∈ dualSemigroup hi σ := by
+  refine ⟨fun hx ↦ ?_, fun h ↦ isAddUnit_iff_exists_neg.2 ⟨⟨_, h⟩, Subtype.ext (by simp)⟩⟩
+  obtain ⟨u, hu⟩ := isAddUnit_iff_exists_neg.1 hx
+  rw [neg_eq_of_add_eq_zero_right (by rw [← AddSubmonoid.coe_add, hu, AddSubmonoid.coe_zero])]
+  exact u.property
+
+/-- The dual semigroup of a cone spanning the ambient space is sharp: its only additive unit is
+zero. -/
+theorem isAddUnit_iff_eq_zero_of_span_eq_top {hi : IsIntegralLattice i}
+    (hspan : Submodule.span ℝ (σ : Set V) = ⊤) {x : dualSemigroup hi σ} :
+    IsAddUnit x ↔ x = 0 := by
+  refine ⟨fun hx ↦ Subtype.ext (hi.realCharacter_injective ?_), fun hx ↦ hx ▸ isAddUnit_zero⟩
+  rw [AddSubmonoid.coe_zero, map_zero]
+  refine LinearMap.ext_on hspan fun v hv ↦
+    le_antisymm ?_ ((mem_dualSemigroup hi _).1 x.property hv)
+  simpa using (mem_dualSemigroup hi _).1 (isAddUnit_iff_neg_mem_dualSemigroup.1 hx) hv
 
 /-- The dual semigroup of the zero cone is the full character group. -/
 @[simp]
