@@ -179,7 +179,7 @@ theorem coeff_toBinaryForm (x : EuclideanSpace ℂ (Fin (d + 1))) (i : Fin (d + 
   rw [Finset.sum_eq_single i (fun j _ hj ↦ ite_eq_right_iff.2 fun h ↦ (hj ?_).elim) (by simp)]
   · simp
   · have h0 := DFunLike.congr_fun h.2 0
-    simp only [Finsupp.add_apply, Finsupp.single_apply] at h0
+    simp only [add_apply, Finsupp.single_apply] at h0
     simpa [Fin.ext_iff] using h0
 
 /-- In binary forms the weight-basis model acts by substitution. -/

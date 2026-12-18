@@ -303,15 +303,20 @@ theorem isSecondOrderModel (h : M.IsLinearGaussianModel P x y w v)
       cov_w := fun k ↦ (h.hasLaw_w k).covariance_inner_multivariateGaussian (h.posSemidef_Q k)
       cov_v := fun k ↦ (h.hasLaw_v k).covariance_inner_multivariateGaussian (hR k)
       cov_init_w := fun k ↦
-        hasCrossCov_zero_iff.mp ((h.indepFun_init_w k).hasCrossCov_zero hx (hw k))
+        hasCrossCov_zero_iff.mp ((h.indepFun_init_w k).hasCrossCov_zero
+          h.measurable_init.aemeasurable (h.measurable_w k).aemeasurable)
       cov_init_v := fun k ↦
-        hasCrossCov_zero_iff.mp ((h.indepFun_init_v k).hasCrossCov_zero hx (hv k))
+        hasCrossCov_zero_iff.mp ((h.indepFun_init_v k).hasCrossCov_zero
+          h.measurable_init.aemeasurable (h.measurable_v k).aemeasurable)
       cov_w_w := fun j k hjk ↦
-        hasCrossCov_zero_iff.mp ((h.indepFun_w_w hjk).hasCrossCov_zero (hw j) (hw k))
+        hasCrossCov_zero_iff.mp ((h.indepFun_w_w hjk).hasCrossCov_zero
+          (h.measurable_w j).aemeasurable (h.measurable_w k).aemeasurable)
       cov_v_v := fun j k hjk ↦
-        hasCrossCov_zero_iff.mp ((h.indepFun_v_v hjk).hasCrossCov_zero (hv j) (hv k))
+        hasCrossCov_zero_iff.mp ((h.indepFun_v_v hjk).hasCrossCov_zero
+          (h.measurable_v j).aemeasurable (h.measurable_v k).aemeasurable)
       cov_w_v := fun j k ↦
-        hasCrossCov_zero_iff.mp ((h.indepFun_w_v j k).hasCrossCov_zero (hw j) (hv k)) }
+        hasCrossCov_zero_iff.mp ((h.indepFun_w_v j k).hasCrossCov_zero
+          (h.measurable_w j).aemeasurable (h.measurable_v k).aemeasurable) }
 
 end IsLinearGaussianModel
 

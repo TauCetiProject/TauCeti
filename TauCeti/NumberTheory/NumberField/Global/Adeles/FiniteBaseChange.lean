@@ -154,7 +154,7 @@ theorem finiteAdeleBaseChangeHom_injective :
         Module.Basis.baseChange_repr_tmul]
       exact (f.map_smul ((b.repr x) i) a).symm.trans (FiniteAdeleRing.proj_apply v _)
     | add t u ht hu =>
-      simp only [map_add, Finsupp.add_apply, ht, hu]
+      simp only [map_add, add_apply, ht, hu]
       rfl
   rw [← hcoord, hT]
   simp

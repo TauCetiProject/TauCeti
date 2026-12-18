@@ -14,7 +14,9 @@ Applying primitive-recursive maps to the two components of a pair (`Prod.map`) o
 summands of a sum (`Sum.map`) is primitive recursive, for the standard encodings of products and
 sums. Renaming the letters of words along a primitive-recursive map is an instance. Case analysis
 on a sum along maps depending primitive recursively on a parameter (`Sum.elim`) is primitive
-recursive, jointly in the parameter and the element of the sum (`Primrec₂.sumElim`).
+recursive, jointly in the parameter and the element of the sum (`Primrec₂.sumElim`). Selecting
+one of two paired values by the parity of a first component is primitive recursive
+(`Primrec.unpair_parity_select`).
 -/
 
 public section
@@ -32,6 +34,13 @@ theorem prodMap {f : α → γ} {g : β → δ} (hf : Primrec f) (hg : Primrec g
 theorem sumMap {f : α → γ} {g : β → δ} (hf : Primrec f) (hg : Primrec g) :
     Primrec (Sum.map f g) :=
   sumCasesOn .id (sumInl.comp (hf.comp snd)).to₂ (sumInr.comp (hg.comp snd)).to₂
+
+/-- **Selection by parity.** On `Nat.pair n (Nat.pair a b)`, returning `a` for even `n` and `b`
+for odd `n` is primitive recursive. -/
+theorem unpair_parity_select : Primrec fun p : ℕ =>
+    if p.unpair.1 % 2 = 0 then p.unpair.2.unpair.1 else p.unpair.2.unpair.2 :=
+  ite (Primrec.eq.comp (nat_mod.comp (fst.comp unpair) (const 2)) (const 0))
+    (fst.comp <| unpair.comp <| snd.comp unpair) (snd.comp <| unpair.comp <| snd.comp unpair)
 
 end Primrec
 

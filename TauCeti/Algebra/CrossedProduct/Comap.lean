@@ -79,7 +79,7 @@ private noncomputable def fiberMap :
   map_smul' r a := by
     rw [RingHom.id_apply, Finset.smul_sum]
     refine Finset.sum_congr rfl fun g _ ↦ ?_
-    rw [← algebraMap_smul L r a, map_smul, Finsupp.smul_apply, smul_eq_mul, map_mul,
+    rw [← algebraMap_smul L r a, map_smul, smul_apply, smul_eq_mul, map_mul,
       ← IsScalarTower.algebraMap_apply, mul_smul, algebraMap_smul]
 
 variable {f hf c}
@@ -95,7 +95,7 @@ private theorem fiberMap_smul_basis [DecidableEq (L ≃ₐ[K] L)] (σ : L ≃ₐ
   refine Finset.sum_congr rfl fun g _ ↦ ?_
   rw [map_smul, Module.Basis.repr_self, Finsupp.smul_single, smul_eq_mul, mul_one,
     Finsupp.single_apply]
-  by_cases h : f g = σ <;> simp [h, Ne.symm]
+  by_cases h : f g = σ <;> simp [h]
 
 /-- The multiplication rule behind the matrix decomposition: sandwiching `u'_y` between two images
 of `fiberMap` is `fiberMap` of the product sandwiching the trace of `y`. -/

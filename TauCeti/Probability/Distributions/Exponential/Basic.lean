@@ -45,7 +45,7 @@ the `a = 1` cases of the Gamma results in `TauCeti.Probability.Distributions.Gam
   integrability and integration against the exponential law, transferred to the real density;
 * `ae_pos_of_hasLaw_expMeasure`, `pos_of_hasLaw_expMeasure` — an exponential random variable is
   almost surely positive, and on a probability space its rate is positive;
-* `integrable_pow_expMeasure` — every moment is integrable, for `0 < r`;
+* `integrable_pow_expMeasure` — every moment is integrable (for `r ≤ 0` the measure is zero);
 * `integral_pow_expMeasure` — the `n`-th moment, `n ! / r ^ n`, for `0 < r`;
 * `integrable_rpow_expMeasure_iff`, `integral_rpow_expMeasure` — the exact real-power moment
   threshold `-1 < q` and formula `Gamma (1 + q) / r ^ q`, for `0 < r`;
@@ -70,6 +70,8 @@ the `a = 1` cases of the Gamma results in `TauCeti.Probability.Distributions.Gam
 * `memoryless_expMeasure` — the conditional tail is unchanged by elapsed time;
 * `map_sub_cond_expMeasure` — conditional on exceeding a nonnegative threshold, the excess
   has the original exponential law;
+* `setLIntegral_Ioi_comp_sub_expMeasure` — the same statement for integrals of functions of the
+  excess;
 * `map_min_expMeasure` — the minimum map sends a product of exponential laws to the exponential
   law whose rate is the sum of the rates;
 * `hasLaw_min_expMeasure_of_indepFun` — minimum of independent exponentials;
@@ -246,10 +248,13 @@ theorem integral_rpow_expMeasure (hr : 0 < r) {q : ℝ} (hq : -1 < q) :
 
 /-- **Every moment of the exponential law is integrable.** This is not implied by the moment
 formula below: Lean's integral is defined for non-integrable functions too, so an integral equality
-alone says nothing about finiteness. -/
+alone says nothing about finiteness. For a nonpositive rate the totalized measure is zero. -/
 @[simp]
-theorem integrable_pow_expMeasure (hr : 0 < r) (n : ℕ) :
+theorem integrable_pow_expMeasure (n : ℕ) :
     Integrable (fun x => x ^ n) (expMeasure r) := by
+  rcases le_or_gt r 0 with hr | hr
+  · rw [expMeasure_of_nonpos hr]
+    exact integrable_zero_measure
   rw [expMeasure]
   exact integrable_pow_gammaMeasure one_pos hr n
 
@@ -470,6 +475,26 @@ theorem map_sub_cond_expMeasure (hr : 0 < r) (hs : 0 ≤ s) :
     rw [measureReal_def, cond_apply measurableSet_Ioi, hinter]
     simp [cdf_expMeasure_eq hr, hx]
 
+/-- The integral form of memorylessness: integrating a function of the excess over a
+nonnegative threshold on the event of exceeding it gives the probability of that event times
+the integral of the function under the original exponential law. -/
+theorem setLIntegral_Ioi_comp_sub_expMeasure (hs : 0 ≤ s) (g : ℝ → ℝ≥0∞) :
+    ∫⁻ x in Ioi s, g (x - s) ∂expMeasure r = expMeasure r (Ioi s) * ∫⁻ x, g x ∂expMeasure r := by
+  -- For a nonpositive rate the law is zero.
+  rcases le_or_gt r 0 with hr | hr
+  · simp [expMeasure_of_nonpos hr]
+  have := isProbabilityMeasure_expMeasure hr
+  have htail : expMeasure r (Ioi s) ≠ 0 := by
+    rw [measure_Ioi_expMeasure hr, ite_eq_left hs]
+    exact (ENNReal.ofReal_pos.mpr (exp_pos _)).ne'
+  -- Conditional on `Ioi s`, the excess `x - s` has the law `expMeasure r`.
+  have hcond : ∫⁻ x, g x ∂expMeasure r =
+      (expMeasure r (Ioi s))⁻¹ * ∫⁻ x in Ioi s, g (x - s) ∂expMeasure r := by
+    conv_lhs => rw [← map_sub_cond_expMeasure hr hs]
+    rw [(measurableEmbedding_subRight s).lintegral_map, ProbabilityTheory.cond,
+      lintegral_smul_measure, smul_eq_mul]
+  rw [hcond, ← mul_assoc, ENNReal.mul_inv_cancel htail (measure_ne_top _ _), one_mul]
+
 /-- **The minimum of independent exponential laws is exponential.** Mapping the product of
 positive-rate exponential laws under the pointwise minimum gives the exponential law whose rate
 is the sum of the input rates. -/
@@ -683,10 +708,7 @@ theorem integral_rpow_expMeasure (hX : HasLaw X (expMeasure r) P)
 nonpositive rate, when the totalized exponential measure is zero. -/
 theorem integrable_pow_expMeasure (hX : HasLaw X (expMeasure r) P) (n : ℕ) :
     Integrable (fun ω ↦ X ω ^ n) P := by
-  apply hX.integrable_fun_comp
-  by_cases hr : 0 < r
-  · exact TauCeti.Probability.integrable_pow_expMeasure hr n
-  · simp [ProbabilityTheory.expMeasure_of_nonpos (le_of_not_gt hr)]
+  exact hX.integrable_fun_comp (TauCeti.Probability.integrable_pow_expMeasure n)
 
 /-- The natural raw moments of an exponential random variable. -/
 theorem integral_pow_expMeasure (hX : HasLaw X (expMeasure r) P)

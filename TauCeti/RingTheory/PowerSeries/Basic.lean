@@ -31,6 +31,10 @@ coefficients `map f` acts on the constant coefficient.
 
 ## Main results
 
+* `Polynomial.coe_mul_sub_mul_coe_mul`: a common polynomial factor scales the residual
+  `a - f * b` by that factor.
+* `PowerSeries.coeff_mul_coe_eq_sum_coeffZ`: the coefficients of `f q` for a polynomial `q` of
+  degree at most `n` in terms of `coeffZ`.
 * `TauCeti.surjective_sum_mul_map_of_surjective_constantCoeff` lifts solvability of
   a finite sum of coefficient maps from the constant coefficient to the full power series.
 * `TauCeti.eq_of_eq_add_C_mul_X_pow_mul`: for `d > 0`, the equation `D = B + a X ^ d D` has at
@@ -49,6 +53,8 @@ coefficients `map f` acts on the constant coefficient.
 * `PowerSeries.coeff_succ_mul_eq_add_sum`: the `Xⁿ⁺¹`-coefficient of `f * g` is
   `f₀ * gₙ₊₁ + Σ_{j ≤ n} fₙ₊₁₋ⱼ * gⱼ`.
 * `PowerSeries.coeff_mul_mk_of_apply_zero`: the coefficients of `f * mk g` when `g 0 = 0`.
+* `PowerSeries.mk_add`, `PowerSeries.C_mul_mk`: `PowerSeries.mk` is additive and commutes with
+  multiplication by constants.
 * `PowerSeries.exists_degree_lt_coe_eq`: a power series whose coefficients vanish from `d₀` on is a
   polynomial of degree less than `d₀`.
 * `PowerSeries.coeff_neg_X_pow_mul`: the `Xᵏ`-coefficient of `(-X) ^ n * f` is
@@ -288,6 +294,17 @@ theorem exists_degree_lt_coe_eq (f : R⟦X⟧) {d₀ : ℕ} (h : ∀ d ≥ d₀,
   · rfl
   · exact (h d (not_lt.1 hd)).symm
 
+/-- `PowerSeries.mk` is additive in the coefficient sequence. -/
+@[simp]
+theorem mk_add (f g : ℕ → R) : (mk fun n ↦ f n + g n) = mk f + mk g := by
+  ext n
+  simp
+
+/-- Multiplying `mk f` by a constant `c` multiplies each coefficient on the left by `c`. -/
+theorem C_mul_mk (c : R) (f : ℕ → R) : C c * mk f = mk fun n ↦ c * f n := by
+  ext n
+  simp
+
 end Coeff
 
 section CoeffRing
@@ -351,4 +368,31 @@ theorem isRegular_coe_of_ne_zero {R : Type*} [Ring R] [NoZeroDivisors R] {p : R[
     IsRegular (p : R⟦X⟧) :=
   IsRegular.of_ne_zero' (by rwa [Ne, coe_eq_zero_iff])
 
+/-- Multiplying both polynomials by `c` multiplies the residual `a - f * b` by `c`. -/
+theorem coe_mul_sub_mul_coe_mul {S : Type*} [CommRing S] (c a b : S[X]) (f : S⟦X⟧) :
+    ((c * a : S[X]) : S⟦X⟧) - f * ((c * b : S[X]) : S⟦X⟧) = c * ((a : S⟦X⟧) - f * b) := by
+  rw [coe_mul, coe_mul, mul_left_comm f, mul_sub]
+
 end Polynomial
+
+namespace PowerSeries
+
+variable {R : Type*} [Semiring R]
+
+/-- The coefficient of `X^k` in `f q`, for a polynomial `q` of degree at most `n`, is
+`∑_{l ≤ n} c_{k-l} q_l`, with `c_j = 0` for `j < 0`. -/
+theorem coeff_mul_coe_eq_sum_coeffZ {n : ℕ} {q : Polynomial R} (f : PowerSeries R)
+    (hq : q.natDegree ≤ n) (k : ℕ) :
+    coeff k (f * (q : PowerSeries R)) =
+      ∑ l ∈ Finset.range (n + 1), coeffZ f ((k : ℤ) - l) * q.coeff l := by
+  conv_lhs => rw [q.as_sum_range' (n + 1) (by omega)]
+  rw [Polynomial.coe_sum, Finset.mul_sum, map_sum]
+  refine Finset.sum_congr rfl fun l _ ↦ ?_
+  rw [← Polynomial.C_mul_X_pow_eq_monomial]
+  push_cast
+  rw [← mul_assoc, coeff_mul_X_pow', coeff_mul_C]
+  split_ifs with hl
+  · rw [← coeffZ_natCast, Nat.cast_sub hl]
+  · rw [coeffZ_of_neg f (by omega), zero_mul]
+
+end PowerSeries

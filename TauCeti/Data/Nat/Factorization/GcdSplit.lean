@@ -104,7 +104,7 @@ theorem gcd_mul_eq_of_factorization_le {n c d : ℕ} (hn : n ≠ 0)
   intro q
   rw [Nat.factorization_gcd hn (mul_ne_zero hc hd), Nat.factorization_gcd hn hc,
     Nat.factorization_mul hc hd]
-  simp only [Finsupp.inf_apply, Finsupp.add_apply]
+  simp only [Finsupp.inf_apply, add_apply]
   by_cases hq : q.Prime ∧ q ∣ d
   · have := h q hq.1 hq.2
     omega

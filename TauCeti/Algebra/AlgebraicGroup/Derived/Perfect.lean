@@ -72,7 +72,7 @@ theorem derivedDefiningIdeal_eq_bot_iff_forall_hom_eq_unit_comp_counit :
     have hker := (comp_eq_unit_comp_counit_iff
       (coinvariantsι (isNormal_derivedDefiningIdeal H)) (𝟙 H)).mp
         (by simpa only [Category.comp_id] using htriv)
-    rw [kernelHopfIdeal_coinvariantsι_eq,
+    rw [kernelHopfIdeal_coinvariantsι_eq_of_isGeometricallyReduced,
       (RingHom.injective_iff_ker_eq_bot _).mp Function.injective_id] at hker
     apply le_antisymm _ bot_le
     rw [← HopfIdeal.toIdeal_le_toIdeal, HopfIdeal.bot_toIdeal]

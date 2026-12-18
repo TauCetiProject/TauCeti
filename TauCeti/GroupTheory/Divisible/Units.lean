@@ -17,10 +17,10 @@ itself a unit, so the unit group `Mˣ` is `ℕ`-rootable. This is the common ste
 rootability of the units of an algebraically closed field and of an absolutely integrally closed
 ring, which supply the roots in `M`.
 
-## Main definitions
+## Main results
 
-* `TauCeti.unitsRootableByNatOfExistsPow`: `RootableBy Mˣ ℕ` from `n`-th roots in `M` of the
-  units.
+* `TauCeti.isRootableBy_units_nat_of_exists_pow`: `IsRootableBy Mˣ ℕ` from `n`-th roots in `M`
+  of the units.
 -/
 
 public section
@@ -29,10 +29,9 @@ namespace TauCeti
 
 /-- The unit group of a monoid `M` is `ℕ`-rootable as soon as every unit has an `n`-th root in
 `M` for each `n ≠ 0`: such a root `z` is a unit, since `z ^ n` is. -/
-@[instance_reducible]
-noncomputable def unitsRootableByNatOfExistsPow {M : Type*} [Monoid M]
-    (h : ∀ n : ℕ, n ≠ 0 → ∀ u : Mˣ, ∃ z : M, z ^ n = u) : RootableBy Mˣ ℕ :=
-  rootableByOfPowLeftSurj Mˣ ℕ fun {n} hn u ↦ by
+theorem isRootableBy_units_nat_of_exists_pow {M : Type*} [Monoid M]
+    (h : ∀ n : ℕ, n ≠ 0 → ∀ u : Mˣ, ∃ z : M, z ^ n = u) : IsRootableBy Mˣ ℕ :=
+  (isRootableBy_iff_pow_surjective Mˣ ℕ).2 fun {n} hn u ↦ by
     obtain ⟨z, hz⟩ := h n hn u
     exact ⟨((isUnit_pow_iff hn).mp (hz ▸ u.isUnit)).unit, Units.ext hz⟩
 

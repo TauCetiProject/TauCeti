@@ -18,6 +18,7 @@ import TauCeti.Algebra.Coalgebra.Comodule.Convolution.Module
 import TauCeti.Data.Nat.Choose.Digits
 import TauCeti.Algebra.Coalgebra.Subcomodule.PointSeparation
 import TauCeti.Algebra.MvPolynomial.Fin.Two
+import TauCeti.RingTheory.MvPolynomial.Finrank
 import TauCeti.RingTheory.TensorProduct.MvPolynomial
 
 /-!
@@ -278,7 +279,7 @@ theorem lcoeff_comp_subtype_binaryFormsMonomial {d i j m : ℕ} (hij : i + j = d
   classical
   rw [LinearMap.comp_apply, SMulMemClass.subtype_apply, MvPolynomial.lcoeff_apply,
     coe_binaryFormsMonomial, polynomialMonomial_eq_monomial hm, MvPolynomial.coeff_monomial]
-  refine if_congr ⟨fun h ↦ by simpa using DFunLike.congr_fun h 1, ?_⟩ rfl rfl
+  refine if_congr ⟨fun h ↦ by simpa using (DFunLike.congr_fun h 1).symm, ?_⟩ rfl rfl
   rintro rfl
   rw [← hij, Nat.add_sub_cancel]
 
@@ -290,6 +291,14 @@ theorem binaryForms_toSubmodule (R : Type u) [CommRing R] (d : ℕ) :
     letI := polynomialComodule R 2
     (binaryForms R d).toSubmodule = MvPolynomial.homogeneousSubmodule (Fin 2) R d :=
   SetLike.ext fun p ↦ mem_binaryForms.trans (MvPolynomial.mem_homogeneousSubmodule d p).symm
+
+/-- Over a nontrivial commutative ring, the binary forms of degree `d` have rank `d + 1`. -/
+theorem finrank_binaryForms (R : Type u) [CommRing R] [Nontrivial R] (d : ℕ) :
+    letI := polynomialComodule R 2
+    Module.finrank R (binaryForms R d) = d + 1 := by
+  let _ := polynomialComodule R 2
+  rw [(binaryForms R d).toSubmoduleEquiv.finrank_eq, binaryForms_toSubmodule,
+    finrank_homogeneousSubmodule_fin_two]
 
 /-- **The rational action of `SL₂` on binary forms.** A point with matrix `[[a, b], [c, d]]` acts
 by `(g • f)(x, y) = f(d x - b y, a y - c x)`. -/

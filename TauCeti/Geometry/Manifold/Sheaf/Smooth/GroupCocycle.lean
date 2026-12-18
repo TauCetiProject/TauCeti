@@ -10,7 +10,9 @@ public import Mathlib.Geometry.Manifold.Sheaf.Smooth
 public import TauCeti.CategoryTheory.Sites.SheafCohomology.Cech.Coefficients
 public import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 public import TauCeti.Geometry.Manifold.NonabelianCechH1
+public import TauCeti.Geometry.Manifold.Sheaf.Smooth.Pullback
 public import TauCeti.Topology.Sheaves.Cech.Cocycle.Basic
+public import TauCeti.Topology.Sheaves.Cech.Pullback
 import TauCeti.Algebra.Homology.AddCommGrpCat.Basic
 
 /-!
@@ -52,10 +54,13 @@ coordinatewise on representatives
 (`TauCeti.contMDiffAdditivePresheaf.homologyCechComplexAddEquiv_homologyπ`), so the class of a
 smooth cocycle lands there (`TauCeti.NonabelianCechH1.smoothCechHomologyEquiv`,
 `TauCeti.NonabelianCechH1.smoothCechHomologyEquiv_mk`,
-`TauCeti.NonabelianCechH1.smoothCechHomologyEquiv_refine`). For `G` the circle, the classical Čech
-description of the first Chern class of a circle bundle applies the connecting map of the smooth
-exponential sequence `0 → ℤ → C^∞(-, ℝ) → C^∞(-, Circle) → 0` to the class of its transition
-functions.
+`TauCeti.NonabelianCechH1.smoothCechHomologyEquiv_refine`). It also commutes with pullback along
+a smooth map `f : B' → B`: the class of `c ∘ f` for the inverse-image family is the image of the
+class of `c` under the pullback map of Čech complexes whose coefficient map composes smooth
+functions with `f` (`TauCeti.NonabelianCechH1.smoothCechHomologyEquiv_comap`). For `G` the
+circle, the classical Čech description of the first Chern class of a circle bundle applies the
+connecting map of the smooth exponential sequence `0 → ℤ → C^∞(-, ℝ) → C^∞(-, Circle) → 0` to the
+class of its transition functions.
 
 The construction of a global function from a section over an open set, needed to go back from
 Čech cochains to `TauCeti.IsContMDiffGroupCocycle`, extends the section by `1` outside the open
@@ -99,6 +104,8 @@ only constrain the values on the overlaps.
   overlaps.
 * `TauCeti.NonabelianCechH1.smoothCechHomologyEquiv_refine`: the class in the Čech cohomology for
   the cover `U` of `smoothSheafCommGroup` commutes with refinement.
+* `TauCeti.NonabelianCechH1.smoothCechHomologyEquiv_comap`: it commutes with pullback along smooth
+  maps.
 
 ## References
 
@@ -620,11 +627,13 @@ private theorem contMDiffAdditivePresheaf.π_iCycles_cyclesIso_hom (q : ℕ)
         commGroupAddCommGroupEquivalence.functor).obj (op (∏ᶜ fun j ↦ U (a j)))) a =
       (forget₂ (ModuleCat.{u} ℤ) AddCommGrpCat.{u}).map (Limits.Pi.π (fun a : Fin (q + 1) → ι ↦
         (contMDiffAdditivePresheaf IB IG ∞ B G).obj (op (∏ᶜ fun j ↦ U (a j)))) a) ≫
-        (forget₂Iso IB IG B G).hom.app _ :=
-    (Category.assoc _ _ _).trans
+      (forget₂Iso IB IG B G).hom.app _ := by
+    dsimp only [g, HomologicalComplex.comp_f]
+    rw [CategoryTheory.cechComplexFunctorMapIso_hom]
+    exact (Category.assoc _ _ _).trans
       ((_ ≫= CategoryTheory.cechComplexFunctor_map_f_π U _ (forget₂Iso IB IG B G).hom q a).trans
         ((Category.assoc _ _ _).symm.trans
-          (CategoryTheory.cechComplexFunctorMapIso_hom_app_f_π U
+          (CategoryTheory.cechComplexFunctorMap_app_f_π U
             (forget₂ (ModuleCat.{u} ℤ) AddCommGrpCat.{u})
             (contMDiffAdditivePresheaf IB IG ∞ B G) q a =≫ _)))
   exact ConcreteCategory.congr_hom ((Category.assoc _ _ _).symm.trans
@@ -768,6 +777,46 @@ theorem NonabelianCechH1.smoothCechHomologyEquiv_inv
     (x : NonabelianCechH1 IB IG ∞ G (fun i ↦ (U i : Set B))) :
     smoothCechHomologyEquiv U x⁻¹ = -smoothCechHomologyEquiv U x := by
   rw [smoothCechHomologyEquiv_apply, toCechHomology_inv, map_neg, smoothCechHomologyEquiv_apply]
+
+variable {EB' : Type*} [NormedAddCommGroup EB'] [NormedSpace 𝕜 EB'] {HB' : Type*}
+  [TopologicalSpace HB'] {IB' : ModelWithCorners 𝕜 EB' HB'} {B' : Type u} [TopologicalSpace B']
+  [ChartedSpace HB' B']
+
+/-- **The smooth transition class commutes with pullback.** For a smooth map `f : B' → B`, the
+class of the pulled back cocycle `c ∘ f` in the Čech cohomology for the inverse-image family
+`f⁻¹(U i)` of `smoothSheafCommGroup` is the image of the class of `c` under the pullback map of Čech
+complexes whose coefficient map composes smooth functions with `f`
+(`ContMDiff.smoothSheafCommGroupHom`). -/
+theorem NonabelianCechH1.smoothCechHomologyEquiv_comap {f : B' → B} (hf : ContMDiff IB' IB ∞ f)
+    (x : NonabelianCechH1 IB IG ∞ G (fun i ↦ (U i : Set B))) :
+    smoothCechHomologyEquiv (fun i ↦ (Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)).obj (U i))
+        (comap hf x) =
+      HomologicalComplex.homologyMap (TopCat.Hom.cechComplexPullback (A := AddCommGrpCat.{u})
+        (Q := (smoothSheafCommGroup IB' IG B' G).obj ⋙ commGroupAddCommGroupEquivalence.functor)
+        (TopCat.ofHom ⟨f, hf.continuous⟩) U (Functor.whiskerRight
+          (hf.smoothSheafCommGroupHom IB' IB IG G).hom commGroupAddCommGroupEquivalence.functor)) 1
+        (smoothCechHomologyEquiv U x) := by
+  induction x using ind with | mk c hc => ?_
+  -- a Čech cycle of `smoothSheafCommGroup` representing the class of `c`
+  obtain ⟨y, hy⟩ := exists_π_iCycles_eq _ U hc.cechCocycle
+  have hz (a : Fin 2 → ι) := (contMDiffAdditivePresheaf.π_iCycles_cyclesIso_hom U 1 y a).trans
+    (congrArg _ (hy a))
+  rw [smoothCechHomologyEquiv_mk hc _ hz,
+    HomologicalComplex.addCommGrpCat_homologyMap_homologyπ_apply, comap_mk]
+  refine smoothCechHomologyEquiv_mk
+    (U := fun i ↦ (Opens.map (TopCat.ofHom ⟨f, hf.continuous⟩)).obj (U i)) (hc.comap hf) _
+    fun a ↦ ?_
+  rw [HomologicalComplex.addCommGrpCat_iCycles_cyclesMap_apply]
+  refine (ConcreteCategory.congr_hom (TopCat.Hom.cechComplexPullback_f_π (A := AddCommGrpCat.{u})
+    (Q := (smoothSheafCommGroup IB' IG B' G).obj ⋙ commGroupAddCommGroupEquivalence.functor) _ U
+    (Functor.whiskerRight (hf.smoothSheafCommGroupHom IB' IB IG G).hom
+      commGroupAddCommGroupEquivalence.functor) 1 a) _).trans ?_
+  refine ((ConcreteCategory.comp_apply _ _ _).trans (congrArg _ (hz a))).trans ?_
+  -- both sections are `x ↦ c (a 0) (a 1) (f x)`: the pullback composes with `f`, and the
+  -- remaining restrictions are inclusions of opens
+  exact Additive.toMul.injective (ContMDiffMap.ext fun x ↦
+    (hf.smoothSheafCommGroupHom_hom_app_apply (U := ∏ᶜ fun j ↦ U (a j)) _ _).trans
+      rfl)
 
 end Smooth
 

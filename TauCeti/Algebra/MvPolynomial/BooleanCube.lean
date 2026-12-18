@@ -65,7 +65,7 @@ theorem exists_ne_zero_zero_one_eval_ne_zero_of_totalDegree_lt_card {R E : Type*
     · rw [Finsupp.degree_apply]
       exact le_totalDegree (mem_support_iff.mpr hcoeff)
   obtain ⟨x, hx, hPx⟩ := combinatorial_nullstellensatz_exists_eval_ne_zero P t hcoeff
-    hPdeg (fun _ ↦ {0, 1}) fun e ↦ by simp [ht, Finset.sum_apply', Finsupp.single_apply]
+    hPdeg (fun _ ↦ {0, 1}) fun e ↦ by simp [ht, Finsupp.single_apply]
   replace hx : ∀ e, x e = 0 ∨ x e = 1 := by simpa using hx
   obtain ⟨e₀, he₀⟩ : ∃ e, x e = 1 := by
     by_contra! hx1
