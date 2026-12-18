@@ -381,10 +381,11 @@ theorem exists_holderOnWith_gradient_closure_of_isBounded_of_morreyNormPow_le {E
 
 Dividing the coefficients `a` and the data `f`, `h`, `G` of `-∂ᵢ(aⁱʲ ∂ⱼu) = f + h - div G` by
 `λ > 0` does not change the weak solutions, and turns the ellipticity constants `λ`, `Λ` into `1`,
-`Λ / λ`. The estimates above therefore hold with constants depending on `λ` and `Λ` only through a
-bound `ratio` for `Λ / λ`, once the Hölder constant of `a` and the data are measured relative to
-`λ`. The Morrey norm is homogeneous (`TauCeti.MeasureTheory.morreyNormPow_smul`), so the bound on
-the Morrey norm of the datum is divided by `λ` as well. -/
+`Λ / λ`. The interior and global estimates above therefore hold with constants depending on `λ`
+and `Λ` only through a bound `ratio` for `Λ / λ`, once the Hölder constant of `a` and the data are
+measured relative to `λ`. The Morrey norm is homogeneous
+(`TauCeti.MeasureTheory.morreyNormPow_smul_le`), so the bound on the Morrey norm of the datum is
+divided by `λ` as well. -/
 
 /-- **Interior Schauder estimate with a datum in a Morrey space, normalized by the ellipticity
 constant.** Let `0 < α < 1`. There is a constant `C`, depending only on `n`, `α`, a bound `ratio`
@@ -435,8 +436,8 @@ theorem
     (coe_mul_nnnorm_inv_mul_le_of_le_mul hlam hM) (hGi.smul lam⁻¹) (hfi.const_smul lam⁻¹)
     (HasCompactSupport.smul_left (f := fun _ => lam⁻¹) hfc)
     (by
-      rw [morreyNormPow_smul zero_le_one, ENNReal.rpow_one, ENNReal.coe_mul, mul_comm]
-      exact mul_le_mul_left hfM _)
+      simpa only [ENNReal.rpow_one, ENNReal.coe_mul, eNorm_eq_nnNorm] using
+        morreyNormPow_smul_le zero_le_one lam⁻¹ hfM)
     (fun φ => by
       simpa only [smul_zero] using energyFormH1_smul_coefficients_eq_of_eq lam⁻¹ (hu φ)) hR hRS
   have hQ : ((KG * ‖lam⁻¹‖₊ : ℝ≥0) : ℝ) + ((Kf * ‖lam⁻¹‖₊ : ℝ≥0) : ℝ) = (KG + Kf) / lam := by
@@ -500,13 +501,11 @@ theorem exists_holderOnWith_gradient_closure_of_isBounded_of_morreyNormPow_le_of
   -- `ratio`.
   obtain ⟨g, hg, hK, hM⟩ := H (u := u) (Kh := Kh * ‖lam⁻¹‖₊) (hell.inv_smul_of_le_mul hratio)
     (hKa.matrixBilinearForm_const_smul lam⁻¹)
-    (by
-      rw [NNReal.coe_mul, coe_nnNorm, hnorm, ← div_eq_mul_inv, div_le_iff₀ hlam]
-      exact hKaM)
+    (by simpa using coe_mul_nnnorm_inv_mul_le_of_le_mul (s := 1) hlam (by simpa using hKaM))
     (hKG.smul lam⁻¹) (hf.const_smul lam⁻¹) (hh.const_smul lam⁻¹)
     (by
-      rw [morreyNormPow_smul zero_le_one, ENNReal.rpow_one, ENNReal.coe_mul, mul_comm]
-      exact mul_le_mul_left hhM _)
+      simpa only [ENNReal.rpow_one, ENNReal.coe_mul, eNorm_eq_nnNorm] using
+        morreyNormPow_smul_le zero_le_one lam⁻¹ hhM)
     (fun φ => by
       simpa only [smul_zero] using energyFormH1_smul_coefficients_eq_of_eq_add lam⁻¹ (hu φ))
   have hQ : ((KG * ‖lam⁻¹‖₊ : ℝ≥0) : ℝ) +
