@@ -48,9 +48,9 @@ open Finset FreeGroup MonoidAlgebra
 namespace TauCeti
 
 /-- For `k > 0`, the step distribution of the simple random walk on the free group of rank `k`: mass
-`1/(2k)` on each of the `2k` generators and their inverses, a finitely supported element of the
-group algebra. For `k = 0` the sum is empty and `freeGroupStep 0 = 0`, which is not a probability
-distribution. -/
+`1/(2k)` on each of the `k` generators and on each of their `k` inverses, a finitely supported
+element of the group algebra. For `k = 0` the sum is empty and `freeGroupStep 0 = 0`, which is
+not a probability distribution. -/
 noncomputable def freeGroupStep (k : ℕ) : MonoidAlgebra ℝ (FreeGroup (Fin k)) :=
   ∑ i : Fin k, (MonoidAlgebra.single (FreeGroup.of i) ((2 * k : ℝ)⁻¹) +
     MonoidAlgebra.single (FreeGroup.of i)⁻¹ ((2 * k : ℝ)⁻¹))
@@ -97,7 +97,7 @@ theorem isSymmetricStep_freeGroupStep {k : ℕ} (hk : 0 < k) :
     convert hasSum_sum (s := univ) fun i _ ↦ (h (2 * k : ℝ)⁻¹ (FreeGroup.of i)).add
       (h (2 * k : ℝ)⁻¹ (FreeGroup.of i)⁻¹) using 1
     · ext x
-      simp [freeGroupStep_def, coeff_sum, Finsupp.finsetSum_apply]
+      simp [freeGroupStep_def, coeff_sum]
     · rw [sum_const, card_univ, Fintype.card_fin, nsmul_eq_mul]
       field_simp
       norm_num

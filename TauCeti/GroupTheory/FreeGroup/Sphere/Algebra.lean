@@ -17,7 +17,7 @@ Let `F` be the free group on a finite alphabet `α`, let `R` be a semiring and l
 letter lengthens a reduced word unless it cancels its first letter; with `d = 2 |α|` and `b = d - 1`
 this gives `A · A₁ = A₂ + d` and `A · A_m = A_(m+1) + b A_(m-1)` for `m ≥ 2`. Over a ring `R`, in
 the power series ring `(MonoidAlgebra R F)⟦z⟧`, with `z` central and `S = Σ_m A_m z^m`, the
-recursion is the single identity `(1 + b z² - A z) S = 1 - z²` (`TauCeti.sphereSeries_mul`), and
+recursion is the single identity `(1 + b z² - A z) S = 1 - z²` (`TauCeti.mul_mk_sphereSum`), and
 since `u = 1 + b z² - A z` has constant coefficient `1`, `S = u⁻¹ (1 - z²)`.
 
 ## Main definitions
@@ -31,7 +31,7 @@ since `u = 1 + b z² - A z` has constant coefficient `1`, `S = u⁻¹ (1 - z²)`
 * `TauCeti.sphereSum_one_mul_sphereSum_one`, `TauCeti.sphereSum_one_mul_sphereSum`: the
   recursion for the sphere sums over a semiring;
   `TauCeti.sphereSum_one_mul_sphereSum_eq_add_sub_one_smul` is its form over a ring.
-* `TauCeti.sphereSeries_mul`, `TauCeti.mk_sphereSum_eq_invOfUnit_mul`: the generating series of
+* `TauCeti.mul_mk_sphereSum`, `TauCeti.mk_sphereSum_eq_invOfUnit_mul`: the generating series of
   the sphere sums.
 
 ## References
@@ -73,41 +73,41 @@ theorem coeff_sphereSum (m : ℕ) (x : FreeGroup α) :
 @[simp]
 theorem sphereSum_zero : sphereSum R α 0 = 1 := by
   ext x
-  simp [MonoidAlgebra.one_def, Finsupp.single_apply, eq_comm]
+  simp [MonoidAlgebra.one_def, Finsupp.single_apply]
 
 /-- The sum of the `2 |α|` letters. -/
 theorem sphereSum_one : sphereSum R α 1 = ∑ σ : α × Bool, single (mk [σ]) 1 := by
   ext x
-  simp only [coeff_sphereSum, coeff_sum, coeff_single, Finset.sum_apply', Finsupp.single_apply]
+  simp only [coeff_sphereSum, coeff_sum, coeff_single, sum_apply, Finsupp.single_apply]
   rw [sum_boole]
   by_cases hx : norm x = 1
   · obtain ⟨τ, hτ⟩ : ∃ τ, x.toWord = [τ] := List.length_eq_one_iff.1 hx
     have hxτ : x = mk [τ] := by rw [← mk_toWord (x := x), hτ]
-    have hcard : #{σ : α × Bool | mk [σ] = x} = 1 := card_eq_one.2 ⟨τ, ext fun σ ↦ by
+    have hcard : #{σ : α × Bool | x = mk [σ]} = 1 := card_eq_one.2 ⟨τ, ext fun σ ↦ by
       simp only [mem_filter, mem_univ, true_and, mem_singleton, hxτ]
-      exact ⟨fun h ↦ by simpa using congrArg toWord h, fun h ↦ h ▸ rfl⟩⟩
+      exact ⟨fun h ↦ by simpa using congrArg toWord h.symm, fun h ↦ h ▸ rfl⟩⟩
     rw [ite_eq_left hx, hcard, Nat.cast_one]
-  · have hcard : #{σ : α × Bool | mk [σ] = x} = 0 := card_eq_zero.2 <|
-      filter_eq_empty_iff.2 fun σ _ h ↦ hx (h ▸ norm_mk_singleton σ)
+  · have hcard : #{σ : α × Bool | x = mk [σ]} = 0 := card_eq_zero.2 <|
+      filter_eq_empty_iff.2 fun σ _ h ↦ hx (h.symm ▸ norm_mk_singleton σ)
     rw [ite_eq_right hx, hcard, Nat.cast_zero]
 
 /-- The coefficient of `A · A_m` at `x` counts the letters `σ` with `σ x` of norm `m`. -/
 theorem coeff_sphereSum_one_mul (m : ℕ) (x : FreeGroup α) :
     (sphereSum R α 1 * sphereSum R α m).coeff x = #{σ : α × Bool | norm (mk [σ] * x) = m} := by
-  rw [sphereSum_one, sum_mul, coeff_sum, Finset.sum_apply']
+  rw [sphereSum_one, sum_mul, coeff_sum, sum_apply]
   simp only [coeff_single_mul_apply, one_mul, coeff_sphereSum, inv_mk, invRev]
   rw [sum_boole]
   congr 1
-  refine card_equiv (Function.Involutive.toPerm (fun σ : α × Bool ↦ (σ.1, !σ.2))
-    fun σ ↦ by simp) fun σ ↦ ?_
-  simp only [mem_filter, mem_univ, true_and, List.map_cons, List.map_nil, List.reverse_singleton]
-  rfl
+  have hinv : Function.Involutive fun σ : α × Bool ↦ (σ.1, !σ.2) := fun σ ↦ by simp
+  refine card_equiv (hinv.toPerm _) fun σ ↦ ?_
+  simp only [mem_filter, mem_univ, true_and, List.map_cons, List.map_nil, List.reverse_singleton,
+    Function.Involutive.coe_toPerm]
 
 /-- The first step of the recursion: `A · A = A₂ + 2 |α|`. -/
 theorem sphereSum_one_mul_sphereSum_one :
     sphereSum R α 1 * sphereSum R α 1 = sphereSum R α 2 + (2 * Fintype.card α : R) • 1 := by
   ext x
-  rw [coeff_sphereSum_one_mul, coeff_add, Finsupp.add_apply, coeff_sphereSum, coeff_smul_apply,
+  rw [coeff_sphereSum_one_mul, coeff_add, add_apply, coeff_sphereSum, coeff_smul_apply,
     ← sphereSum_zero, coeff_sphereSum]
   by_cases hx : x = 1
   · subst hx
@@ -124,7 +124,7 @@ theorem sphereSum_one_mul_sphereSum {m : ℕ} (hm : 2 ≤ m) :
     sphereSum R α 1 * sphereSum R α m =
       sphereSum R α (m + 1) + (2 * Fintype.card α - 1) • sphereSum R α (m - 1) := by
   ext x
-  rw [coeff_sphereSum_one_mul, coeff_add, Finsupp.add_apply, coeff_sphereSum, coeff_smul_apply,
+  rw [coeff_sphereSum_one_mul, coeff_add, add_apply, coeff_sphereSum, coeff_smul_apply,
     coeff_sphereSum]
   by_cases hx : x = 1
   · subst hx
@@ -156,14 +156,12 @@ theorem sphereSum_one_mul_sphereSum_eq_add_sub_one_smul {m : ℕ} (hm : 2 ≤ m)
       omega
     rw [h, smul_zero, smul_zero]
   · have hα : 1 ≤ 2 * Fintype.card α := by have := Fintype.card_pos (α := α); omega
-    rw [← Nat.cast_smul_eq_nsmul R, Nat.cast_sub hα]
-    push_cast
-    rfl
+    rw [← Nat.cast_smul_eq_nsmul R, Nat.cast_sub hα, Nat.cast_mul, Nat.cast_ofNat, Nat.cast_one]
 
 /-- **The generating series of the spheres.** With `A = A₁` the sum of the letters,
 `b = 2 |α| - 1` and `S = Σ_m A_m z^m`, the recursion reads `(1 + b z² - A z) S = 1 - z²` in the
 power series over the noncommutative group algebra, the variable `z` being central. -/
-theorem sphereSeries_mul :
+theorem mul_mk_sphereSum :
     (1 + (2 * Fintype.card α - 1 : R) • X ^ 2 - C (sphereSum R α 1) * X) *
       PowerSeries.mk (sphereSum R α) = 1 - X ^ 2 := by
   -- `R` need not be commutative, so write `b z²` as `C (b • 1) * z²` to read off coefficients.
@@ -189,7 +187,7 @@ theorem mk_sphereSum_eq_invOfUnit_mul :
     PowerSeries.mk (sphereSum R α) =
       invOfUnit (1 + (2 * Fintype.card α - 1 : R) • X ^ 2 - C (sphereSum R α 1) * X) 1 *
         (1 - X ^ 2) := by
-  rw [← sphereSeries_mul, ← mul_assoc, invOfUnit_mul _ _ (by simp), one_mul]
+  rw [← mul_mk_sphereSum, ← mul_assoc, invOfUnit_mul _ _ (by simp), one_mul]
 
 end Ring
 

@@ -635,8 +635,8 @@ theorem norm_mk_singleton_mul (a : α) (b : Bool) (x : FreeGroup α) :
   rw [norm, toWord_mk_mul_eq]
   split_ifs <;> simp [norm]
 
-/-- For `x ≠ 1`, left multiplication by the inverse `σ₀` of the first letter of `x` shortens the
-reduced word, and left multiplication by any other letter lengthens it. -/
+/-- For `x ≠ 1` there is exactly one letter `σ₀` whose left multiplication shortens the reduced
+word of `x` by one; left multiplication by any other letter lengthens it by one. -/
 theorem exists_norm_mk_singleton_mul_eq {x : FreeGroup α} (hx : x ≠ 1) :
     ∃ σ₀ : α × Bool, ∀ σ, norm (mk [σ] * x) = if σ = σ₀ then norm x - 1 else norm x + 1 := by
   obtain ⟨h, t, ht⟩ : ∃ h t, x.toWord = h :: t :=

@@ -57,12 +57,13 @@ theorem sphere_def (m : ℕ) : sphere (α := α) m =
     {x ∈ univ.image fun w : Fin m → α × Bool ↦ mk (List.ofFn w) | norm x = m} :=
   (rfl)
 
+/-- Membership in the sphere of radius `m` is having norm `m`. -/
 @[simp]
 theorem mem_sphere {m : ℕ} {x : FreeGroup α} : x ∈ sphere m ↔ norm x = m := by
   simp only [sphere, mem_filter, mem_image, mem_univ, true_and, and_iff_right_iff_imp]
   intro h
-  have h' : x.toWord.length = m := h
-  subst h'
+  rw [norm] at h
+  subst h
   exact ⟨x.toWord.get, by rw [List.ofFn_get, mk_toWord]⟩
 
 /-- For `x ≠ 1`, one letter `σ` gives `σ x` of norm `norm x - 1` and the other `2 |α| - 1` letters
