@@ -7,10 +7,10 @@ module
 
 public import TauCeti.RingTheory.DividedPowers.Padic.IdealEnvelope
 public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.CompletedDividedPowers
+public import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Universal
 import TauCeti.RingTheory.AdicCompletion.AlgHom
 import TauCeti.RingTheory.AdicCompletion.Basic
 import TauCeti.RingTheory.AdicCompletion.Regular.Basic
-import TauCeti.RingTheory.DividedPowers.Padic.PrincipalEnvelope.Universal
 import TauCeti.RingTheory.Localization.Away.Basic
 
 /-!
@@ -201,23 +201,61 @@ theorem isDPMorphism_lift [Algebra ℤ_[p] E]
     (hf (I.span_singleton_le_iff_mem.mp hI.choose_spec.1.ge)) hbase hfp).comp _
       (isDPMorphism_presentation p hI.choose_spec.1)
 
+/-- The completed lift computes divided powers on the input ideal even without
+compatibility with the canonical powers of `p`. -/
+@[simp↓] -- Evaluate before dividedPowers_dpow_algebraMap expands the argument.
+theorem lift_dividedPowers_dpow_algebraMap (x : I) (n : ℕ) :
+    lift p I hI δ f hf ((dividedPowers p I).dpow n (algebraMap A Dhat x)) =
+      δ.dpow n (f x) := by
+  have hξ := I.span_singleton_le_iff_mem.mp hI.choose_spec.1.ge
+  obtain ⟨a, ha⟩ := mem_span_singleton'.mp (hI.choose_spec.1.le x.property)
+  rw [← ha, map_mul, (dividedPowers p I).dpow_mul (algebraMap_mem_pdIdeal p I hξ),
+    map_mul, map_pow, lift_algebraMap, map_mul, δ.dpow_mul (Ideal.mem_comap.mp (hf hξ))]
+  rw [lift, RingHom.comp_apply,
+    (isDPMorphism_presentation p hI.choose_spec.1).map_dpow (algebraMap_mem_pdIdeal p I hξ)]
+  simp only [RingHom.coe_coe, AlgEquiv.commutes,
+    periodPDEnvelopeCompletion.dividedPowers_dpow_algebraMap,
+    periodPDEnvelopeCompletion.lift_of, periodPDEnvelope.lift_dp]
+
+private theorem eq_comp_presentation (h : I = span {ξ}) (hreg : IsWeaklyRegular A [(p : A), ξ])
+    {g : Dhat →+* E} (hg : g.comp (algebraMap A Dhat) = f)
+    (hdp : ∀ n, g ((dividedPowers p I).dpow n (algebraMap A Dhat ξ)) = δ.dpow n (f ξ)) :
+    g = (periodPDEnvelopeCompletion.lift hreg δ f
+      (hf (I.span_singleton_le_iff_mem.mp h.ge))).comp (presentation p h) := by
+  have hu : (g.comp (presentation p h).symm).comp (algebraMap A Phat) = f :=
+    (congrArg g.comp (presentation p h).symm.toAlgHom.comp_algebraMap).trans hg
+  have he := periodPDEnvelopeCompletion.eq_lift hreg δ f
+    (hf (I.span_singleton_le_iff_mem.mp h.ge)) (g := g.comp (presentation p h).symm)
+    (fun a ↦ DFunLike.congr_fun hu a) fun n ↦ by
+      rw [← periodPDEnvelopeCompletion.dividedPowers_dpow_algebraMap, RingHom.comp_apply,
+        (isDPMorphism_presentation_symm p h).map_dpow
+          (periodPDEnvelopeCompletion.closedXiIdeal_le_pdIdeal p A _
+            (periodPDEnvelopeCompletion.algebraMap_mem_closedXiIdeal p A _))]
+      simpa using hdp n
+  rw [← he]
+  ext x
+  simp
+
+/-- The completed lift can be computed using any weakly regular generator of `I`. -/
+theorem lift_eq_comp_presentation (h : I = span {ξ}) (hreg : IsWeaklyRegular A [(p : A), ξ]) :
+    lift p I hI δ f hf = (periodPDEnvelopeCompletion.lift hreg δ f
+      (hf (I.span_singleton_le_iff_mem.mp h.ge))).comp (presentation p h) :=
+  eq_comp_presentation p I δ f hf h hreg (lift_comp_algebraMap p I hI δ f hf)
+    (lift_dividedPowers_dpow_algebraMap p I hI δ f hf ⟨ξ, I.span_singleton_le_iff_mem.mp h.ge⟩)
+
+/-- Agreement on the base and the divided powers of elements of `I` determines the lift. -/
+theorem eq_lift_of_dpow {g : Dhat →+* E} (hg : g.comp (algebraMap A Dhat) = f)
+    (hdp : ∀ (x : I) (n : ℕ), g ((dividedPowers p I).dpow n (algebraMap A Dhat x)) =
+      δ.dpow n (f x)) : g = lift p I hI δ f hf := by
+  rw [lift]
+  exact eq_comp_presentation p I δ f hf hI.choose_spec.1 hI.choose_spec.2 hg
+    (hdp ⟨_, I.span_singleton_le_iff_mem.mp hI.choose_spec.1.ge⟩)
+
 /-- Any divided-power morphism extending the base map equals its completed lift. -/
 theorem eq_lift {g : Dhat →+* E} (hg : g.comp (algebraMap A Dhat) = f)
     (hdp : IsDPMorphism (dividedPowers p I) δ g) : g = lift p I hI δ f hf := by
-  let u := presentation p hI.choose_spec.1
-  have hu : (g.comp u.symm).comp (algebraMap A (periodPDEnvelopeCompletion p A hI.choose)) = f :=
-    (congrArg g.comp u.symm.toAlgHom.comp_algebraMap).trans hg
-  have hd := IsDPMorphism.comp δ hdp (isDPMorphism_presentation_symm p hI.choose_spec.1)
-  have he := periodPDEnvelopeCompletion.eq_lift hI.choose_spec.2 δ f
-    (hf (I.span_singleton_le_iff_mem.mp hI.choose_spec.1.ge)) (g := g.comp u.symm)
-    (fun a ↦ DFunLike.congr_fun hu a) fun n ↦ by
-      rw [← periodPDEnvelopeCompletion.dividedPowers_dpow_algebraMap,
-        ← hd.dpow_comp _ (periodPDEnvelopeCompletion.closedXiIdeal_le_pdIdeal p A _
-          (periodPDEnvelopeCompletion.algebraMap_mem_closedXiIdeal p A _)),
-        ← RingHom.comp_apply, hu]
-  rw [lift, ← he]
-  ext x
-  simp [u]
+  refine eq_lift_of_dpow p I hI δ f hf hg fun x n ↦ ?_
+  rw [hdp.map_dpow (algebraMap_mem_pdIdeal p I x.property), ← RingHom.comp_apply, hg]
 
 /-- Lifting the structure map with the completed divided powers gives the identity. -/
 @[simp]
