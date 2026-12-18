@@ -10,13 +10,12 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.LinearAlgebra.FreeModule.Basic
 public import TauCeti.AlgebraicGeometry.Blowup.Tower.Projective
 public import TauCeti.AlgebraicGeometry.Blowup.Tower.RegularPoint
+public import TauCeti.AlgebraicGeometry.Blowup.Tower.Smooth
 public import TauCeti.AlgebraicGeometry.Chow.SurfaceIntersection.Blowup
 public import TauCeti.AlgebraicGeometry.Modules.Differentials.Forms.Ramification
 import TauCeti.AlgebraicGeometry.Blowup.Point.Ramification
-import TauCeti.AlgebraicGeometry.Blowup.Point.Smooth
 import TauCeti.AlgebraicGeometry.IdealSheaf.ResidueField
 import TauCeti.AlgebraicGeometry.IdealSheaf.VanishingIdeal
-import TauCeti.AlgebraicGeometry.RationalPoint.AlgClosed
 import TauCeti.LinearAlgebra.Dimension.Prod
 
 /-!
@@ -117,55 +116,6 @@ theorem picardHom_apply_single (T : BlowupTower X n Y) (i : Fin n) :
   Additive.toMul.injective (by simp [Pi.single_apply])
 
 namespace IsRegularPointTower
-
-/-- The residue degree `[κ(pᵢ) : k]` of the `i`-th centre of a regular point tower over a
-field `k`, with value zero for an infinite residue-field extension. -/
-noncomputable def centreResidueDegree (k : Type u) [Field k] [X.Over (Spec (.of k))] :
-    {n : ℕ} → {Y : Scheme.{u}} → {T : BlowupTower X n Y} → IsRegularPointTower X T → Fin n → ℕ
-  | _, _, .nil, _ => Fin.elim0
-  | _, _, .snoc T _, hT =>
-    let h := snoc_iff.mp hT
-    Fin.snoc (centreResidueDegree k h.1)
-      ((T.toBase ≫ X ↘ Spec (.of k)).residueDegree h.2.choose)
-
-/-- On a `snoc` regular point tower, earlier centre residue degrees come from the prefix tower. -/
-@[simp]
-theorem centreResidueDegree_snoc_castSucc (k : Type u) [Field k] [X.Over (Spec (.of k))]
-    {T : BlowupTower X n Y} (hT : IsRegularPointTower X T) {p : Y} (hp : IsClosed ({p} : Set Y))
-    (hreg : IsRegularLocalRing (Y.presheaf.stalk p))
-    (hdim : ringKrullDim (Y.presheaf.stalk p) = 2) (i : Fin n) :
-    (hT.snoc p hp hreg hdim).centreResidueDegree k i.castSucc = hT.centreResidueDegree k i :=
-  Fin.snoc_castSucc _ _ i
-
-/-- On a `snoc` regular point tower, the last centre residue degree is the residue degree of
-the final blown-up closed point over `k`, with value zero for an infinite residue-field
-extension. -/
-@[simp]
-theorem centreResidueDegree_snoc_last (k : Type u) [Field k] [X.Over (Spec (.of k))]
-    {T : BlowupTower X n Y} (hT : IsRegularPointTower X T) {p : Y} (hp : IsClosed ({p} : Set Y))
-    (hreg : IsRegularLocalRing (Y.presheaf.stalk p))
-    (hdim : ringKrullDim (Y.presheaf.stalk p) = 2) :
-    (hT.snoc p hp hreg hdim).centreResidueDegree k (Fin.last n) =
-      (T.toBase ≫ X ↘ Spec (.of k)).residueDegree p := by
-  dsimp only [centreResidueDegree]; rw [Fin.snoc_last]
-  have hspec := (snoc_iff.mp (hT.snoc p hp hreg hdim)).2.choose_spec
-  rw [vanishingIdeal_closure_singleton_inj.mp hspec.2.2.2.symm]
-
-/-- Over an algebraically closed field, every centre on a scheme locally of finite type has
-residue degree one. -/
-theorem centreResidueDegree_eq_one_of_isAlgClosed (k : Type u) [Field k] [IsAlgClosed k]
-    [X.Over (Spec (.of k))] [LocallyOfFiniteType (X ↘ Spec (.of k))]
-    {T : BlowupTower X n Y} (hT : IsRegularPointTower X T) (i : Fin n) :
-    hT.centreResidueDegree k i = 1 := by
-  induction hT with
-  | nil => exact Fin.elim0 i
-  | @snoc n Y T hT p hp hreg hdim ih =>
-    refine Fin.lastCases ?_ (fun j ↦ ?_) i
-    · rw [centreResidueDegree_snoc_last k hT hp hreg hdim]
-      have : IsLocallyNoetherian X := LocallyOfFiniteType.isLocallyNoetherian (X ↘ Spec (.of k))
-      have : LocallyOfFiniteType (T.toBase ≫ X ↘ Spec (.of k)) := inferInstance
-      exact (T.toBase ≫ X ↘ Spec (.of k)).residueDegree_eq_one_of_isClosed hp
-    · rw [centreResidueDegree_snoc_castSucc k hT hp hreg hdim j]; exact ih j
 
 private theorem bijective_picardHom_snoc_of_ker [IsIntegral Y] [IsNoetherian Y] [IsRegular Y]
     (T : BlowupTower X n Y) (ih : Function.Bijective T.picardHom) {p : Y}
@@ -326,30 +276,6 @@ section Canonical
 
 variable (k : Type u) [Field k] [hX : X.Over (Spec (.of k))]
 
-/-- **Smoothness of a regular point tower with rational centres.** Blowing up closed points of
-residue degree one on a smooth surface over `k` preserves smoothness of relative dimension two. -/
-theorem smoothOfRelativeDimension_of_centreResidueDegree_eq_one
-    [SmoothOfRelativeDimension 2 (X ↘ Spec (.of k))] {T : BlowupTower X n Y}
-    (hT : IsRegularPointTower X T) [hY : Y.Over (Spec (.of k))] [T.toBase.IsOver (Spec (.of k))]
-    (hdeg : ∀ i, hT.centreResidueDegree k i = 1) :
-    SmoothOfRelativeDimension 2 (Y ↘ Spec (.of k)) := by
-  refine inductionOnOver (S := Spec (.of k)) (motive := fun {_} {Y} T [_] [_] ↦
-    ∀ (hT : IsRegularPointTower X T), (∀ i, hT.centreResidueDegree k i = 1) →
-      SmoothOfRelativeDimension 2 (Y ↘ Spec (.of k))) T ?_ ?_ hT hdeg
-  · intro _ _; infer_instance
-  · intro n Y T I _ h _ _ hcomp ih ht hdeg
-    obtain ⟨hT, p, hp, hreg, hdim, rfl⟩ := snoc_iff.mp ht
-    have := ih hT fun i ↦ by rw [← centreResidueDegree_snoc_castSucc k hT hp hreg hdim i]; exact hdeg _
-    have hlast : (Y ↘ Spec (.of k)).residueDegree p = 1 := by
-      -- Unfold `Y ↘ Spec k` in `snoc` to match `centreResidueDegree_snoc_last`.
-      change (T.toBase ≫ X ↘ Spec (.of k)).residueDegree p = 1
-      rw [← centreResidueDegree_snoc_last k hT hp hreg hdim]; exact hdeg (Fin.last n)
-    have hsm := Scheme.Hom.smoothOfRelativeDimension_blowupToBase_comp_of_residueDegree_eq_one
-      (Y ↘ Spec (.of k)) hp hlast _
-      (Scheme.ker_fromSpecResidueField_eq_vanishingIdeal p)
-    have heq := h.comp_over; rw [toBase_snoc, Category.assoc] at heq
-    rw [← heq]; exact hsm
-
 /-- Canonical class of a smooth surface after blowing up `n` closed `k`-rational points:
 `K_Y = T.toBase^* K_X + ∑ᵢ Eᵢ`. -/
 theorem mk_canonicalBundle_of_centreResidueDegree_eq_one
@@ -371,8 +297,7 @@ theorem mk_canonicalBundle_of_centreResidueDegree_eq_one
       mul_one]
   · intro n Y T I _ _ _ _ hcomp ih ht hdeg
     obtain ⟨hT, p, hp, hreg, hdim, rfl⟩ := snoc_iff.mp ht
-    have hdeg' : ∀ i, hT.centreResidueDegree k i = 1 := fun i ↦ by
-      rw [← centreResidueDegree_snoc_castSucc k hT hp hreg hdim i]; exact hdeg i.castSucc
+    obtain ⟨hdeg', _⟩ := hT.centreResidueDegree_eq_one_of_snoc k hp hreg hdim hdeg
     have := hT.smoothOfRelativeDimension_of_centreResidueDegree_eq_one k hdeg'
     have := (hT.snoc p hp hreg hdim).smoothOfRelativeDimension_of_centreResidueDegree_eq_one k hdeg
     have hstep := mk_canonicalBundle_blowup_of_smooth k hp
