@@ -109,30 +109,10 @@ variable {E H Y : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
 private abbrev discOrientation : HomologicalOrientation 𝔻 ℂ 2 :=
   (complexHomologicalOrientation ℂ).comap Complex.UnitDisc.isOpenEmbedding_coe
 
-/-- A disc meeting `Z` only inside the round disc `‖z‖ < s` has the integer of its restriction to
-that round disc. -/
-private theorem charge_eq_charge_comp_subdisc_zero {σ : C(𝔻, Y)} (h : IsCompact (σ ⁻¹' Z))
-    {s : ℝ} (hs : ‖(0 : ℂ)‖ + s ≤ 1) (hs0 : 0 < s) (hcov : ∀ z, σ z ∈ Z → ‖(z : ℂ)‖ < s)
-    (h' : IsCompact ((σ.comp (subdisc 0 s hs hs0)) ⁻¹' Z)) :
-    A.charge σ h = A.charge _ h' := by
-  rw [A.charge_eq_sum σ h (fun _ : Unit ↦ 0) (fun _ ↦ s) (fun _ ↦ hs) (fun _ ↦ hs0)
-    Subsingleton.pairwise (fun z hz ↦ ⟨(), by simpa using hcov z hz⟩) (fun _ ↦ h'),
-    Fintype.sum_unique]
-
-/-- The zero charge of a disc whose zeros lie in the round disc `‖z‖ < s` is that of its
-restriction to that round disc. -/
-private theorem zeroCharge_eq_zeroCharge_comp_subdisc_zero {σ : C(𝔻, Y)}
-    (h : IsCompact (σ ⁻¹' (ν ⁻¹' {0}))) {s : ℝ} (hs : ‖(0 : ℂ)‖ + s ≤ 1) (hs0 : 0 < s)
-    (hcov : ∀ z, ν (σ z) = 0 → ‖(z : ℂ)‖ < s) :
-    ν.zeroCharge σ = ν.zeroCharge (σ.comp (subdisc 0 s hs hs0)) := by
-  rw [ContinuousMap.zeroCharge_eq_sum h (fun _ : Unit ↦ 0) (fun _ ↦ s) (fun _ ↦ hs)
-    (fun _ ↦ hs0) Subsingleton.pairwise (fun z hz ↦ ⟨(), by simpa using hcov z hz⟩),
-    Fintype.sum_unique]
-
 /-- A section `ℓ` of the normal coordinate `ν` meets the zero set of `ν` exactly at the centre of
 the disc, so its preimage of that zero set is compact. -/
-theorem isCompact_preimage_of_apply_eq (hZ : ∀ y, y ∈ Z ↔ ν y = 0) (hℓ : ∀ w : 𝔻, ν (ℓ w) = w) :
-    IsCompact (ℓ ⁻¹' Z) := by
+private theorem isCompact_preimage_of_apply_eq (hZ : ∀ y, y ∈ Z ↔ ν y = 0)
+    (hℓ : ∀ w : 𝔻, ν (ℓ w) = w) : IsCompact (ℓ ⁻¹' Z) := by
   have : ℓ ⁻¹' Z = {0} := by
     ext w
     simp [hZ, hℓ, Complex.UnitDisc.coe_eq_zero]
@@ -164,23 +144,22 @@ private theorem exists_isProperMap_charge_comp_eq
     rw [preimage_comp_preimage_zero hℓ, hθ'fib]
   -- The zeros of `ν ∘ ℓ ∘ θ` and of `ν ∘ ℓ ∘ θ'` lie in the round disc `‖z‖ < s`.
   have hcov {ψ : C(𝔻, 𝔻)} (hψ : (ℓ.comp ψ) ⁻¹' (ν ⁻¹' {0}) = θ ⁻¹' {0}) (z : 𝔻)
-      (hz : (ℓ.comp ψ) z ∈ ν ⁻¹' {0}) : ‖(z : ℂ)‖ < s :=
-    hKs z (hψ ▸ hz)
+      (hz : (ℓ.comp ψ) z ∈ ν ⁻¹' {0}) : (z : ℂ) ∈ ball 0 s :=
+    mem_ball_zero_iff.2 (hKs z (hψ ▸ hz))
   -- The restrictions of `ℓ ∘ θ` and `ℓ ∘ θ'` to the round disc coincide.
   have hSeq : (ℓ.comp θ).comp S = (ℓ.comp θ').comp S := by
     refine ContinuousMap.ext fun z ↦ congrArg ℓ (hθ'θ _ ?_).symm
-    rw [coe_subdisc_apply, zero_add, norm_mul, Complex.norm_real, Real.norm_of_nonneg hs0.le]
-    exact mul_lt_of_lt_one_right hs0 z.norm_lt_one
+    exact mem_ball_zero_iff.1 (mem_range_subdisc.1 ⟨z, rfl⟩)
   have hSc : IsCompact (((ℓ.comp θ).comp S) ⁻¹' (ν ⁻¹' {0})) := by
     rw [ContinuousMap.coe_comp, preimage_comp, preimage_comp_preimage_zero hℓ]
     exact isCompact_subdisc_preimage hK fun z hz ↦ by simpa using (hKs z hz).ne
   refine ⟨θ', hθ'p, hpre' ▸ hK, ?_, ?_⟩
-  · rw [B.charge_eq_charge_comp_subdisc_zero h hs hs0
-        (hcov (preimage_comp_preimage_zero hℓ θ)) hSc, B.charge_congr hSeq hSc (hSeq ▸ hSc),
-      ← B.charge_eq_charge_comp_subdisc_zero (hpre' ▸ hK) hs hs0 (hcov hpre')]
-  · rw [zeroCharge_eq_zeroCharge_comp_subdisc_zero h hs hs0
+  · rw [B.charge_eq_charge_comp_subdisc h hs hs0 (hcov (preimage_comp_preimage_zero hℓ θ)) hSc,
+      B.charge_congr hSeq hSc (hSeq ▸ hSc),
+      ← B.charge_eq_charge_comp_subdisc (hpre' ▸ hK) hs hs0 (hcov hpre')]
+  · rw [ContinuousMap.zeroCharge_eq_zeroCharge_comp_subdisc h hs hs0
         (hcov (preimage_comp_preimage_zero hℓ θ)), hSeq,
-      ← zeroCharge_eq_zeroCharge_comp_subdisc_zero (hpre' ▸ hK) hs hs0 (hcov hpre')]
+      ← ContinuousMap.zeroCharge_eq_zeroCharge_comp_subdisc (hpre' ▸ hK) hs hs0 (hcov hpre')]
 
 /-- **Integers along a transverse disc.** Let `Z` be the zero set of `ν : Y → ℂ`, and let
 `ℓ : 𝔻 → Y` be a section of `ν`, `ν ∘ ℓ = id`. For every reparametrization `θ : 𝔻 → 𝔻` such that
@@ -366,7 +345,8 @@ theorem charge_eq_zeroCharge_mul_of_source_eq_prod (hδ : 0 < δ) (hε : 0 < ε)
     isCompact_preimage_of_apply_eq hZU hℓU
   -- The disc `σ` read in `U`, and the comparison of the zero charges.
   let σU : C(𝔻, U) := ⟨fun z ↦ ⟨σ z, hσ z⟩, σ.continuous.subtype_mk _⟩
-  have hσU : IsCompact (σU ⁻¹' ((Subtype.val : U → F) ⁻¹' Z)) := h
+  have hσU : IsCompact (σU ⁻¹' ((Subtype.val : U → F) ⁻¹' Z)) := by
+    rwa [← preimage_comp]
   have hzc : ν.zeroCharge σU = (ContinuousMap.id ℂ).zeroCharge b := by
     let u : C(ℂ, ℂ) := ContinuousMap.const ℂ (ε : ℂ)⁻¹
     have hu (z : 𝔻) : u (b z) ≠ 0 := by simp [u, hε.ne']
@@ -379,11 +359,13 @@ theorem charge_eq_zeroCharge_mul_of_source_eq_prod (hδ : 0 < δ) (hε : 0 < ε)
     ← A.charge_restrictOpen U (σ' := ℓU) (fun w ↦ (hℓUe w).trans (hℓ w).symm) hℓUZ hℓZ,
     (A.restrictOpen U).charge_eq_zeroCharge_mul hν hZU hℓU hℓUZ R hr hR σU hσU, hzc]
 
-/-- The vertical disc `w ↦ e(p₀, ε w)` of a product chart, differentiable on its source, whose
-slice `w ↦ e(p₀, w)` solves the Cauchy–Riemann equation `∂ₜu = J ∂ₛu`, is pseudoholomorphic on
-the unit disc. -/
+omit [NormedSpace ℝ P] in
+/-- The vertical disc `w ↦ e(p₀, ε w)` of a product chart, whose slice `w ↦ e(p₀, w)` is
+differentiable on `B(0, ε)` and solves the Cauchy–Riemann equation `∂ₜu = J ∂ₛu` there, is
+pseudoholomorphic on the unit disc. -/
 private theorem isPseudoholomorphicOn_vertical (hδ : 0 < δ) (hε : 0 < ε)
-    (hsrc : e.source = ball p₀ δ ×ˢ ball 0 ε) (he : DifferentiableOn ℝ e e.source)
+    (hsrc : e.source = ball p₀ δ ×ˢ ball 0 ε)
+    (hslice : DifferentiableOn ℝ (fun w ↦ e (p₀, w)) (ball 0 ε))
     (hCR : ∀ w ∈ ball (0 : ℂ) ε, fderiv ℝ (fun w ↦ e (p₀, w)) w I =
       J.toEndomorphism (e (p₀, w)) (fderiv ℝ (fun w ↦ e (p₀, w)) w 1)) :
     IsPseudoholomorphicOn (AlmostComplexStructure.ofComplexModule ℂ).constSmooth J
@@ -391,11 +373,11 @@ private theorem isPseudoholomorphicOn_vertical (hδ : 0 < δ) (hε : 0 < ε)
   refine isPseudoholomorphicOn_iff.2 fun z hz ↦ ?_
   have hzs := mk_mul_mem_source hδ hε hsrc (Complex.UnitDisc.mk z (mem_ball_zero_iff.1 hz))
   rw [Complex.UnitDisc.coe_mk] at hzs
+  have hzε : (ε * z : ℂ) ∈ ball (0 : ℂ) ε := (Set.mem_prod.1 (hsrc ▸ hzs)).2
   set D := fderiv ℝ (fun w ↦ e (p₀, w)) (ε * z)
   -- The vertical slice is differentiable at `ε z`, and so is `w ↦ e (p₀, ε w)` at `z`.
-  have hslice : HasFDerivAt (fun w ↦ e (p₀, w)) D (ε * z) :=
-    (((he _ hzs).differentiableAt (e.open_source.mem_nhds hzs)).comp _
-      ((differentiableAt_const p₀).prodMk differentiableAt_id)).hasFDerivAt
+  have hD : HasFDerivAt (fun w ↦ e (p₀, w)) D (ε * z) :=
+    ((hslice _ hzε).differentiableAt (isOpen_ball.mem_nhds hzε)).hasFDerivAt
   have hmul : HasFDerivAt (fun w : ℂ ↦ (ε * w : ℂ)) (ε • ContinuousLinearMap.id ℝ ℂ) z := by
     convert (hasFDerivAt_id (𝕜 := ℝ) z).const_smul ε using 1
     ext w
@@ -404,9 +386,9 @@ private theorem isPseudoholomorphicOn_vertical (hδ : 0 < δ) (hε : 0 < ε)
   set Jz : F →L[ℝ] F := J.toEndomorphism (e (p₀, ε * z))
   have hsq (v : F) : Jz (Jz v) = -v := congrArg (fun L ↦ L v) (J.square_neg (e (p₀, ε * z)))
   have hlin := ((D : ℂ →ₗ[ℝ] F).forall_apply_I_mul_eq_iff_apply_I_eq (A := (Jz : F →ₗ[ℝ] F))
-    hsq).2 (hCR _ (Set.mem_prod.1 (hsrc ▸ hzs)).2)
+    hsq).2 (hCR _ hzε)
   refine IsPseudoholomorphicAt.isPseudoholomorphicWithinAt
-    (isPseudoholomorphicAt_of_hasMFDerivAt (hasMFDerivAt_iff_hasFDerivAt.2 (hslice.comp z hmul))
+    (isPseudoholomorphicAt_of_hasMFDerivAt (hasMFDerivAt_iff_hasFDerivAt.2 (hD.comp z hmul))
       fun (v : ℂ) ↦ ?_)
   have hstd : (AlmostComplexStructure.ofComplexModule ℂ).constSmooth z v = I * v := by
     rw [AlmostComplexStructure.constSmooth_apply, AlmostComplexStructure.ofComplexModule_apply,
@@ -418,20 +400,22 @@ private theorem isPseudoholomorphicOn_vertical (hδ : 0 < δ) (hε : 0 < ε)
   rw [hstd]
   exact h1.trans ((map_smul Jz ε _).symm.trans (congrArg Jz h2.symm))
 
+omit [NormedSpace ℝ P] in
 /-- **Positivity of the multiplicity.** In a product chart as in
 `TauCeti.PositiveCohomologyAssignment.charge_eq_zeroCharge_mul_of_source_eq_prod`, if the chart
-is differentiable on its source and its vertical disc `w ↦ e(p₀, w)` is `J`-holomorphic, then the
+vertical disc `w ↦ e(p₀, w)` is differentiable and `J`-holomorphic on `B(0, ε)`, then the
 integer of the vertical disc `ℓ(w) = e(p₀, ε w)` is positive: it is a nonconstant
 pseudoholomorphic disc meeting `Z` at `ℓ 0`. -/
 theorem charge_pos_of_source_eq_prod (hδ : 0 < δ) (hε : 0 < ε)
     (hsrc : e.source = ball p₀ δ ×ˢ ball 0 ε)
-    (hZ : ∀ x ∈ e.target, x ∈ Z ↔ (e.symm x).snd = 0) (he : DifferentiableOn ℝ e e.source)
+    (hZ : ∀ x ∈ e.target, x ∈ Z ↔ (e.symm x).snd = 0)
+    (hslice : DifferentiableOn ℝ (fun w ↦ e (p₀, w)) (ball 0 ε))
     (hCR : ∀ w ∈ ball (0 : ℂ) ε, fderiv ℝ (fun w ↦ e (p₀, w)) w I =
       J.toEndomorphism (e (p₀, w)) (fderiv ℝ (fun w ↦ e (p₀, w)) w 1))
     {ℓ : C(𝔻, F)} (hℓ : ∀ w : 𝔻, ℓ w = e (p₀, ε * w)) (hℓZ : IsCompact (ℓ ⁻¹' Z)) :
     0 < A.charge ℓ hℓZ := by
   refine A.charge_pos ℓ hℓZ _ (fun z ↦ (hℓ z).symm)
-    (isPseudoholomorphicOn_vertical hδ hε hsrc he hCR) ?_ ⟨0, ?_⟩
+    (isPseudoholomorphicOn_vertical hδ hε hsrc hslice hCR) ?_ ⟨0, ?_⟩
   · -- The vertical disc is injective, hence not constant.
     refine ⟨0, Complex.UnitDisc.mk (1 / 2) (by norm_num), fun h ↦ ?_⟩
     rw [hℓ, hℓ] at h
@@ -460,8 +444,8 @@ variable {E F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensi
 linear with `J` equal to multiplication by `i` along `ι` near `p₀`, so that `ι` traces a
 `J`-holomorphic curve, and let `ξ₀` be a normal direction as in
 `TauCeti.exists_pos_exists_openPartialHomeomorph_pullbackEnd_apply_zero_mk_eq`. Then there is a
-chart `e` of a tube `B(p₀, δ) × B(0, ε)` about the core `ι(B(p₀, δ))`, `e (p, 0) = ι p`, foliated
-by `J`-holomorphic normal discs, with the following property. Every positive cohomology assignment
+chart `e` of a tube `B(p₀, δ) × B(0, ε)` about the core `ι(B(p₀, δ))`, `e (p, 0) = ι p`, with the
+following property. Every positive cohomology assignment
 `A` to a set `Z` meeting the target of `e` exactly in the core gives the vertical disc
 `ℓ(w) = e(p₀, ε w)` a positive integer `m`, and gives every disc `σ` in the target of `e` with
 compact preimage of `Z` the integer `m` times the zero charge of its normal coordinate
@@ -487,8 +471,9 @@ theorem exists_charge_pos_and_charge_eq_zeroCharge_mul {ι : E →L[ℝ] F}
       (Filter.Eventually.of_forall fun x v ↦ congrArg (fun L ↦ L v) (J.square_neg x)) hξ₀
       hK hEF
   refine ⟨δ, hδ, ε, hε, e, hsrc, fun p hp ↦ (hzero p hp).1, fun A hZ ℓ hℓ hℓZ ↦
-    ⟨A.charge_pos_of_source_eq_prod hδ hε hsrc hZ (hC1.differentiableOn one_ne_zero)
-      (fun w hw ↦ ?_) hℓ hℓZ, fun hσ h _ hb ↦
+    ⟨A.charge_pos_of_source_eq_prod hδ hε hsrc hZ ((hC1.differentiableOn one_ne_zero).comp
+      (differentiableOn_const p₀ |>.prodMk differentiableOn_id)
+      fun w hw ↦ hsrc ▸ ⟨mem_ball_self hδ, hw⟩) (fun w hw ↦ ?_) hℓ hℓZ, fun hσ h _ hb ↦
         A.charge_eq_zeroCharge_mul_of_source_eq_prod hδ hε hsrc hZ hℓ hℓZ hσ h hb⟩⟩
   -- Apply `J` to the Cauchy–Riemann equation `∂ₛu + J ∂ₜu = 0` of the vertical disc.
   obtain ⟨hsq, hCR⟩ := hdisc (p₀, w) (hsrc ▸ ⟨mem_ball_self hδ, hw⟩)

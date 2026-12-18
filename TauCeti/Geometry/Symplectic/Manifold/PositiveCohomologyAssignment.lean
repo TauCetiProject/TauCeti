@@ -221,6 +221,15 @@ theorem charge_congr {σ σ' : C(𝔻, Y)} (hσ : σ = σ') (h : IsCompact (σ �
 
 /-! ### Restriction to round subdiscs -/
 
+/-- **Additivity over one subdisc.** If `σ⁻¹(Z)` lies in one round disc `B(c, r) ⊆ 𝔻`, the
+integer of `σ` is that of its restriction to `B(c, r)`. -/
+theorem charge_eq_charge_comp_subdisc {σ : C(𝔻, Y)} (h : IsCompact (σ ⁻¹' Z)) {c : ℂ} {r : ℝ}
+    (hc : ‖c‖ + r ≤ 1) (hr : 0 < r) (hcov : ∀ z, σ z ∈ Z → (z : ℂ) ∈ ball c r)
+    (h' : IsCompact ((σ.comp (subdisc c r hc hr)) ⁻¹' Z)) :
+    A.charge σ h = A.charge _ h' := by
+  rw [A.charge_eq_sum σ h (fun _ : Unit ↦ c) (fun _ ↦ r) (fun _ ↦ hc) (fun _ ↦ hr)
+    Subsingleton.pairwise (fun z hz ↦ ⟨(), hcov z hz⟩) (fun _ ↦ h'), Fintype.sum_unique]
+
 /-- If every point of `σ⁻¹(Z)` in the disc `B(c, r')` lies in the smaller disc `B(c, r)`, the
 integers of `σ` on the round subdiscs `B(c, r)` and `B(c, r')` agree for `0 < r ≤ r'`. -/
 theorem charge_comp_subdisc_eq_of_le {σ : C(𝔻, Y)} {c : ℂ} {r r' : ℝ} (hc : ‖c‖ + r ≤ 1)
