@@ -68,7 +68,7 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
 /-- The ideal of global holomorphic sections on `X` vanishing at `x : X`. -/
 def globalVanishingIdeal (x : X) :
     Ideal ((holomorphicStructureSheaf I X).obj.obj (op ⊤)) :=
-  RingHom.ker (evalTopAlgHom I X x).toRingHom
+  RingHom.ker (evalTopAlgHom I X x : _ →+* ℂ)
 
 /-- A global holomorphic section belongs to `globalVanishingIdeal I X x` if and only if it vanishes
 at `x`. -/
@@ -76,7 +76,7 @@ at `x`. -/
 theorem mem_globalVanishingIdeal_iff (x : X)
     (s : (holomorphicStructureSheaf I X).obj.obj (op ⊤)) :
     s ∈ globalVanishingIdeal I X x ↔ s ⟨x, trivial⟩ = 0 := by
-  rw [globalVanishingIdeal, RingHom.mem_ker, evalTopAlgHom_apply]
+  rw [globalVanishingIdeal, RingHom.mem_ker, AlgHom.coe_toRingHom, evalTopAlgHom_apply]
 
 /-- Pulling back the stalk evaluation kernel at `x` along the global germ map gives
 `globalVanishingIdeal I X x`. -/
@@ -165,13 +165,13 @@ theorem quotientGlobalVanishingIdealAlgEquiv_mk (x : X)
 only if `φ` evaluates every global section at `x`. -/
 theorem ker_eq_globalVanishingIdeal_iff (x : X)
     (φ : (holomorphicStructureSheaf I X).obj.obj (op ⊤) →ₐ[ℂ] ℂ) :
-    RingHom.ker φ.toRingHom = globalVanishingIdeal I X x ↔ ∀ s, φ s = s ⟨x, trivial⟩ := by
+    RingHom.ker (φ : _ →+* ℂ) = globalVanishingIdeal I X x ↔ ∀ s, φ s = s ⟨x, trivial⟩ := by
   refine ⟨fun h s ↦ ?_, fun h ↦ Ideal.ext fun s ↦ ?_⟩
   · have hmem : s - algebraMap ℂ _ (φ s) ∈ globalVanishingIdeal I X x :=
       h ▸ φ.sub_algebraMap_apply_mem_ker s
     rw [mem_globalVanishingIdeal_iff, sub_apply, algebraMap_apply, sub_eq_zero] at hmem
     exact hmem.symm
-  · rw [RingHom.mem_ker, h s, mem_globalVanishingIdeal_iff]
+  · rw [RingHom.mem_ker, AlgHom.coe_toRingHom, h s, mem_globalVanishingIdeal_iff]
 
 /-- Under `algHomEquivIdealFinrankQuotientEqOne`, the character attached to
 `globalVanishingIdeal I X x` evaluates global sections at `x`. -/

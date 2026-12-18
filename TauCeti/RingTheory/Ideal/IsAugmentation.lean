@@ -94,12 +94,14 @@ theorem sub_algebraMap_apply_mem_ker {R A : Type*} [CommSemiring R] [Ring A] [Al
 augmentations, since every element differs from its scalar image by an element of the kernel. -/
 theorem ker_le_ker_iff {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
     {φ ψ : A →ₐ[R] R} :
-    RingHom.ker φ.toRingHom ≤ RingHom.ker ψ.toRingHom ↔ φ = ψ := by
+    RingHom.ker (φ : A →+* R) ≤ RingHom.ker (ψ : A →+* R) ↔ φ = ψ := by
   refine ⟨fun h ↦ AlgHom.ext fun x ↦ ?_, fun h ↦ h ▸ le_rfl⟩
+  have hx : ψ (x - algebraMap R A (φ x)) = 0 :=
+    RingHom.mem_ker.mp (h (φ.sub_algebraMap_apply_mem_ker x))
   calc
     φ x = ψ (algebraMap R A (φ x)) := (ψ.commutes (φ x)).symm
     _ = ψ (x - algebraMap R A (φ x)) + ψ (algebraMap R A (φ x)) := by
-      rw [RingHom.mem_ker.mp (h (φ.sub_algebraMap_apply_mem_ker x)), zero_add]
+      rw [hx, zero_add]
     _ = ψ x := by rw [← map_add, sub_add_cancel]
 
 /-- Two `R`-algebra augmentations `A →ₐ[R] R` have the same kernel if and only if they are
@@ -107,12 +109,12 @@ equal. -/
 @[simp]
 theorem ker_inj {R A : Type*} [CommSemiring R] [Ring A] [Algebra R A]
     {φ ψ : A →ₐ[R] R} :
-    RingHom.ker φ.toRingHom = RingHom.ker ψ.toRingHom ↔ φ = ψ :=
+    RingHom.ker (φ : A →+* R) = RingHom.ker (ψ : A →+* R) ↔ φ = ψ :=
   ⟨fun h ↦ ker_le_ker_iff.mp h.le, fun h ↦ h ▸ rfl⟩
 
 /-- Sending an `R`-algebra augmentation `A →ₐ[R] R` to its kernel is injective. -/
 theorem ker_injective (R A : Type*) [CommSemiring R] [Ring A] [Algebra R A] :
-    Function.Injective (fun φ : A →ₐ[R] R ↦ RingHom.ker φ.toRingHom) :=
+    Function.Injective (fun φ : A →ₐ[R] R ↦ RingHom.ker (φ : A →+* R)) :=
   fun _ _ ↦ ker_inj.mp
 
 /-- The `R`-linear projection `x ↦ x - algebraMap R A (ε x)` onto the kernel of an augmentation

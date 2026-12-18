@@ -50,7 +50,7 @@ kernel of an augmentation `A →ₐ[R] R` has `R`-finrank one. -/
 @[simp]
 theorem finrank_quotient_ker {R A : Type*} [CommSemiring R] [StrongRankCondition R]
     [Ring A] [Algebra R A] (φ : A →ₐ[R] R) :
-    Module.finrank R (A ⧸ RingHom.ker φ.toRingHom) = 1 := by
+    Module.finrank R (A ⧸ RingHom.ker (φ : A →+* R)) = 1 := by
   rw [(Ideal.quotientKerAlgEquivOfRightInverse φ.commutes).toLinearEquiv.finrank_eq,
     Module.finrank_self]
 
@@ -102,7 +102,7 @@ theorem finrank_quotient_eq_one_iff_surjective_algebraMap {K A : Type*} [Field K
 theorem surjective_algebraMap_quotient_iff_exists_algHom {K A : Type*} [Field K]
     [Ring A] [Algebra K A] {I : Ideal A} [I.IsTwoSided] :
     I ≠ ⊤ ∧ Function.Surjective (algebraMap K (A ⧸ I)) ↔
-      ∃ φ : A →ₐ[K] K, RingHom.ker φ.toRingHom = I := by
+      ∃ φ : A →ₐ[K] K, RingHom.ker (φ : A →+* K) = I := by
   rw [← finrank_quotient_eq_one_iff_surjective_algebraMap]
   refine ⟨fun hI ↦ ?_, ?_⟩
   · have hbij : Function.Bijective (algebraMap K (A ⧸ I)) :=
@@ -118,7 +118,7 @@ theorem surjective_algebraMap_quotient_iff_exists_algHom {K A : Type*} [Field K]
 only if `I` is the kernel of a `K`-algebra homomorphism `A →ₐ[K] K`. -/
 theorem finrank_quotient_eq_one_iff_exists_algHom {K A : Type*} [Field K]
     [Ring A] [Algebra K A] {I : Ideal A} :
-    Module.finrank K (A ⧸ I) = 1 ↔ ∃ φ : A →ₐ[K] K, RingHom.ker φ.toRingHom = I := by
+    Module.finrank K (A ⧸ I) = 1 ↔ ∃ φ : A →ₐ[K] K, RingHom.ker (φ : A →+* K) = I := by
   refine ⟨fun hI ↦ ?_, ?_⟩
   · have := isTwoSided_of_finrank_quotient_eq_one hI
     exact surjective_algebraMap_quotient_iff_exists_algHom.mp
@@ -130,7 +130,7 @@ theorem finrank_quotient_eq_one_iff_exists_algHom {K A : Type*} [Field K]
 only if `I` is the kernel of a unique `K`-algebra homomorphism `A →ₐ[K] K`. -/
 theorem finrank_quotient_eq_one_iff_existsUnique_algHom {K A : Type*} [Field K]
     [Ring A] [Algebra K A] {I : Ideal A} :
-    Module.finrank K (A ⧸ I) = 1 ↔ ∃! φ : A →ₐ[K] K, RingHom.ker φ.toRingHom = I := by
+    Module.finrank K (A ⧸ I) = 1 ↔ ∃! φ : A →ₐ[K] K, RingHom.ker (φ : A →+* K) = I := by
   rw [finrank_quotient_eq_one_iff_exists_algHom]
   exact ⟨fun ⟨φ, hφ⟩ ↦ ⟨φ, hφ, fun ψ hψ ↦ AlgHom.ker_inj.mp (hψ.trans hφ.symm)⟩,
     fun ⟨φ, hφ, _⟩ ↦ ⟨φ, hφ⟩⟩
@@ -152,7 +152,7 @@ namespace TauCeti
 noncomputable def algHomEquivIdealFinrankQuotientEqOne (K A : Type*) [Field K]
     [Ring A] [Algebra K A] :
     (A →ₐ[K] K) ≃ {I : Ideal A // Module.finrank K (A ⧸ I) = 1} :=
-  Equiv.ofBijective (fun φ ↦ ⟨RingHom.ker φ.toRingHom, φ.finrank_quotient_ker⟩)
+  Equiv.ofBijective (fun φ ↦ ⟨RingHom.ker (φ : A →+* K), φ.finrank_quotient_ker⟩)
     ⟨fun _ _ h ↦ AlgHom.ker_inj.mp (congrArg Subtype.val h),
       fun ⟨_, hI⟩ ↦ (Ideal.finrank_quotient_eq_one_iff_exists_algHom.mp hI).imp
         fun _ hφ ↦ Subtype.ext hφ⟩
@@ -161,14 +161,14 @@ noncomputable def algHomEquivIdealFinrankQuotientEqOne (K A : Type*) [Field K]
 @[simp]
 theorem algHomEquivIdealFinrankQuotientEqOne_apply_coe {K A : Type*} [Field K]
     [Ring A] [Algebra K A] (φ : A →ₐ[K] K) :
-    (algHomEquivIdealFinrankQuotientEqOne K A φ : Ideal A) = RingHom.ker φ.toRingHom :=
+    (algHomEquivIdealFinrankQuotientEqOne K A φ : Ideal A) = RingHom.ker (φ : A →+* K) :=
   (rfl)
 
 /-- The kernel of the character associated with a codimension-one ideal `I` is `I`. -/
 @[simp]
 theorem ker_algHomEquivIdealFinrankQuotientEqOne_symm {K A : Type*} [Field K]
     [Ring A] [Algebra K A] (I : {I : Ideal A // Module.finrank K (A ⧸ I) = 1}) :
-    RingHom.ker ((algHomEquivIdealFinrankQuotientEqOne K A).symm I).toRingHom = I.val :=
+    RingHom.ker ((algHomEquivIdealFinrankQuotientEqOne K A).symm I : A →+* K) = I.val :=
   congrArg Subtype.val ((algHomEquivIdealFinrankQuotientEqOne K A).apply_symm_apply I)
 
 /-- Evaluating the character associated with a two-sided codimension-one ideal `I` on `a : A` and
