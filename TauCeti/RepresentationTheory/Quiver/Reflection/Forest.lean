@@ -119,7 +119,7 @@ private theorem exists_isSinkAdmissible_no_reverse :
       have hba : s(b, a) ≠ s(u, w) := fun he ↦ hab (Sym2.eq_swap.trans he)
       exact (hmem (hsame b a hba x).symm).elim
   obtain ⟨l', hl', he⟩ := ih (u, w) (hs u w e f) r
-    (fun a b ↦ q.isEmpty_hom_reverse_reflectList l (hrev a b)) hG' hs'
+    (fun a b ↦ q.isEmpty_reflectList_hom_of_reflectList_hom l (hrev a b)) hG' hs'
   exact ⟨l ++ l', isSinkAdmissible_append.mpr ⟨hl, hl'⟩, by rwa [reflectList_append]⟩
 
 /-- Two orientations of the same multigraph on a finite vertex type are related by reflections
