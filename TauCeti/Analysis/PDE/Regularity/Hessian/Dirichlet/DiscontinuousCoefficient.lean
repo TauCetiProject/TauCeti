@@ -38,12 +38,12 @@ the closed ball and vanishes on the sphere, so it lies in `W^{1,p}_0`
 
 So below the dimension, uniqueness for the `W^{2,p}` Dirichlet problem, and with it every a priori
 estimate `‖u‖_{W^{2,p}} ≤ C ‖∑ᵢⱼ aᵢⱼ ∂ᵢ∂ⱼu‖_{Lᵖ}` on `W^{2,p} ∩ W^{1,p}_0`, needs a regularity
-hypothesis on the coefficients. With coefficients of vanishing mean oscillation it holds for every
-`1 < p < ∞` by the theorem of Chiarenza, Frasca and Longo
+hypothesis on the coefficients. With coefficients of vanishing mean oscillation the problem is
+uniquely solvable for every `1 < p < ∞` by the theorem of Chiarenza, Frasca and Longo
 (in the `TauCeti.PDE` namespace,
 `existsUnique_firstOrder_mem_w1p0Submodule_and_traceCLM_comp_add_inner_add_mul_eq_of_memVMO`),
-and for `p` at least the dimension it holds for measurable coefficients by the
-Aleksandrov–Bakelman–Pucci maximum principle
+and for `p` at least the dimension uniqueness, though not the `W^{2,p}` estimate, holds for
+measurable coefficients by the Aleksandrov–Bakelman–Pucci maximum principle
 (in the `TauCeti` namespace,
 `eq_zero_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_zero_of_uniformlyElliptic`).
 Both theorems are stated for the operator `tr (A ∘ D²u)`, which for the endomorphism `A(x)` with
@@ -128,9 +128,9 @@ theorem exists_radialCoefficient_ne_zero_firstOrder_mem_w1p0Submodule {p : ℝ�
       (((continuous_norm.rpow_const fun _ => Or.inr hγ0.le).sub continuous_const).continuousOn)
       (fun x hx => ?_) (by rw [Wkp.value_firstOrder]; exact hval)
     -- The frontier of `Ω` is the sphere `‖x‖ = R`.
-    have hxs : x ∈ frontier (ball (0 : EuclideanSpace ℝ (Fin n)) R) := hx
-    rw [frontier_ball 0 hR.ne', mem_sphere_zero_iff_norm] at hxs
-    rw [Pi.sub_apply, hxs, sub_self]
+    simp only [Ω, Opens.coe_mk] at hx
+    rw [frontier_ball 0 hR.ne', mem_sphere_zero_iff_norm] at hx
+    rw [Pi.sub_apply, hx, sub_self]
   · rw [hD]
     exact ae_sum_radialCoefficient_mul_inner_iteratedGradient_eq_zero hγ1 (by linarith) W₁ hW₁
 
