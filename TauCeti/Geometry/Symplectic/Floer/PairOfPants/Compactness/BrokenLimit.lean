@@ -226,39 +226,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   {e : M → F} {Jq : Puncture → ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {T₀ : ℝ}
   {P : Type*} [NormedAddCommGroup P] [NormedSpace ℝ P] [FiniteDimensional ℝ P]
 
-omit [I.Boundaryless] [CompactSpace M] [FiniteDimensional ℝ P] in
-/-- The end structures `J_q(t)` of a family of structures which, for a parameter `p₁ ∈ C`, is
-`J_q(t)` beyond `T₀` in the positive end charts are those of `J_{p₁}` along the circles
-`t ↦ φ'_q(s₁, t)` of `S`. So they are `C³` in the charts of `M` when the family is, tamed by `ω`
-when the family is over `S`, and of period one. -/
-private theorem contDiffOn_and_tames_and_periodic_of_positiveEndChart (hω : ω.IsNondegenerate)
-    {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    {W : Set (P × (ℝ × ℝ))} {C : Set P} (hCW : C ×ˢ thricePuncturedSphereReal ⊆ W)
-    (hJ : ∀ α, ContDiffOn ℝ 3 (almostComplexInChartAt I α (uncurry J))
-      (W ×ˢ (extChartAt I α).target))
-    (hJt : ∀ p ∈ C, ∀ z ∈ thricePuncturedSphereReal, ∀ x,
-      (hω.symplecticFormAt x).Tames (J p z x))
-    (hJe : ∀ p ∈ C, ∀ q s t x, T₀ ≤ s → J p (positiveEndChart q (s, t)) x = Jq q t x)
-    {p₁ : P} (hp₁ : p₁ ∈ C) (q : Puncture) :
-    (∀ α, ContDiffOn ℝ 3 (almostComplexInChartAt I α (Jq q)) (univ ×ˢ (extChartAt I α).target)) ∧
-      (∀ t x, (hω.symplecticFormAt x).Tames (Jq q t x)) ∧ Periodic (Jq q) 1 := by
-  have hs₁ : 0 < max T₀ 1 := lt_max_of_lt_right one_pos
-  have hJe₁ (t : ℝ) (x : M) : J p₁ (positiveEndChart q (max T₀ 1, t)) x = Jq q t x :=
-    hJe p₁ hp₁ q _ t x (le_max_left _ _)
-  refine ⟨fun α ↦ ?_, fun t x ↦ hJe₁ t x ▸
-    hJt p₁ hp₁ _ (positiveEndChart_mem_thricePuncturedSphereReal hs₁) x,
-    fun t ↦ funext fun x ↦ by rw [← hJe₁, ← hJe₁, positiveEndChart_add_one]⟩
-  -- Read along the circle, the structures are a family over the points of `ℝ × ℝ`, constant in
-  -- the first coordinate, whose slice at `0` is `J_q`.
-  have hJS := contDiffOn_almostComplexInChartAt_of_contDiff_comp (fun α' ↦
-    contDiffOn_almostComplexInChartAt_of_uncurry (p := p₁) (hJ α')
-      (S := thricePuncturedSphereReal ×ˢ (extChartAt I α').target) fun w hw ↦
-        ⟨hCW ⟨hp₁, hw.1⟩, hw.2⟩)
-    ((contDiff_positiveEndChart q 3).comp (contDiff_const.prodMk contDiff_id))
-    (fun t ↦ positiveEndChart_mem_thricePuncturedSphereReal hs₁) hJe₁ α
-  exact contDiffOn_almostComplexInChartAt_of_uncurry (J := fun (_ : ℝ) ↦ Jq q) (p := 0) hJS
-    fun w hw ↦ ⟨mem_univ _, hw.2⟩
-
 /-- **Floer pairs of pants converge to a broken configuration.** Let `ω` be a nondegenerate
 two-form on a closed manifold `M` with an analytic atlas (`IsManifold I ⊤ M` for `⊤ : ℕ∞ω`), and
 let `K_p` and `J_p(z, x)` be perturbations on `S = ℂ ∖ {0, 1}` and structures on the tangent
@@ -408,7 +375,10 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_positiveEndChart_
   rcases C.eq_empty_or_nonempty with rfl | ⟨p₁, hp₁⟩
   · exact ⟨δ, hδ, fun _ ↦ 1, fun _ ↦ 1, fun _ ↦ 1, fun _ ↦ ⟨one_pos, one_pos, one_pos⟩,
       fun p _ _ _ hpC ↦ absurd (hpC 0) (notMem_empty _)⟩
-  have hJq := contDiffOn_and_tames_and_periodic_of_positiveEndChart hω hCW hJ hJt hJe hp₁
+  have hJq q := contDiffOn_and_tames_and_periodic_of_comp hω hCW hJ hJt hp₁
+    ((contDiff_positiveEndChart q 3).comp (contDiff_const.prodMk contDiff_id))
+    (fun t ↦ positiveEndChart_mem_thricePuncturedSphereReal (lt_max_of_lt_right one_pos))
+    (positiveEndChart_add_one q _) fun t x ↦ hJe p₁ hp₁ q _ t x (le_max_left _ _)
   -- The chains of levels along the three ends.
   obtain ⟨δ', ℓ, κ, hpos, hlev⟩ :=
     hω.exists_pos_forall_exists_strictMono_forall_levels_positiveEndChart hH hHs

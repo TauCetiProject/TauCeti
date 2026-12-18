@@ -75,38 +75,6 @@ variable {E G M F : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDim
   [NormedSpace ℝ F] [FiniteDimensional ℝ F] {ω : SmoothTwoForm I M} {Hb : Puncture → ℝ → M → ℝ}
   {e : M → F} {Jq : Puncture → ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)} {T₀ : ℝ}
 
-omit [I.Boundaryless] [CompactSpace M] in
-/-- The end structures `J_q(t)` of a family of structures which, for a neck length `L₁ ∈ C`, is
-`J_q(t)` beyond `T₀` in the end chart `φ_q` are those of `J_{L₁}` along the circles
-`t ↦ φ_q(±s₁, t)` of `S`. So they are `C³` in the charts of `M` when the family is, tamed by `ω`
-when the family is over `S₀`, and of period one. -/
-private theorem contDiffOn_and_tames_and_periodic_of_endChart_capping (hω : ω.IsNondegenerate)
-    {J : ℝ → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
-    {W : Set (ℝ × (ℝ × ℝ))} {C : Set ℝ} (hCW : C ×ˢ {z | equivRealProdCLM.symm z ≠ 0} ⊆ W)
-    (hJ : ∀ α, ContDiffOn ℝ 3 (almostComplexInChartAt I α (uncurry J))
-      (W ×ˢ (extChartAt I α).target))
-    (hJt : ∀ L ∈ C, ∀ z, equivRealProdCLM.symm z ≠ 0 → ∀ x,
-      (hω.symplecticFormAt x).Tames (J L z x))
-    (hJe : ∀ L ∈ C, ∀ q s t x, T₀ ≤ s → J L (endChart q (q.endSign * s, t)) x = Jq q t x)
-    {L₁ : ℝ} (hL₁ : L₁ ∈ C) (q : Puncture) :
-    (∀ α, ContDiffOn ℝ 3 (almostComplexInChartAt I α (Jq q)) (univ ×ˢ (extChartAt I α).target)) ∧
-      (∀ t x, (hω.symplecticFormAt x).Tames (Jq q t x)) ∧ Periodic (Jq q) 1 := by
-  have hs₁ : 0 < max T₀ 1 := lt_max_of_lt_right one_pos
-  have hJe₁ (t : ℝ) (x : M) : J L₁ (endChart q (q.endSign * max T₀ 1, t)) x = Jq q t x :=
-    hJe L₁ hL₁ q _ t x (le_max_left _ _)
-  have hmem (t : ℝ) : equivRealProdCLM.symm (endChart q (q.endSign * max T₀ 1, t)) ≠ 0 := by
-    rw [endChart_eq_positiveEndChart]
-    exact (mem_thricePuncturedSphereReal_iff.1
-      (positiveEndChart_mem_thricePuncturedSphereReal (q := q) (z := (_, q.endSign * t)) hs₁)).1
-  refine ⟨fun α ↦ ?_, fun t x ↦ hJe₁ t x ▸ hJt L₁ hL₁ _ (hmem t) x,
-    fun t ↦ funext fun x ↦ by rw [← hJe₁, ← hJe₁, endChart_add_one]⟩
-  -- The slice `L = L₁` is `C³` over `S`, and its end structures are read along a circle of `S`.
-  have hJS := contDiffOn_almostComplexInChartAt_of_endChart (n := 3) (fun α' ↦
-    contDiffOn_almostComplexInChartAt_of_uncurry (p := L₁) (hJ α') fun w hw ↦
-      ⟨hCW ⟨hL₁, (mem_thricePuncturedSphereReal_iff.1 hw.1).1⟩, hw.2⟩) (hJe L₁ hL₁ q) α
-  exact contDiffOn_almostComplexInChartAt_of_uncurry (J := fun (_ : ℝ) ↦ Jq q) (p := 0) hJS
-    fun w hw ↦ ⟨mem_univ _, hw.2⟩
-
 /-- **Solutions of the capping family converge to a broken configuration.** Let `ω` be a
 nondegenerate two-form on a closed manifold `M` with an analytic atlas (`IsManifold I ⊤ M` for
 `⊤ : ℕ∞ω`), and let `K_L` be the datum obtained by plumbing the negative plane with Hamiltonian
@@ -277,19 +245,20 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_positiveEndChart_
   obtain ⟨δ, hδ, hlim⟩ :=
     hω.exists_pos_forall_tendsto_tendstoUniformly_endChart_atTop_off_finset_capping_ne_zero hHb
       hHbs hBb hW hC hC₄ hCW hJ hJt hJc hJe he he_inj hde hnd
-  -- Without neck lengths there are no solutions; with a neck length `L₁`, the end structures are
-  -- those of `J_{L₁}` along circles of `S`.
+  -- Without neck lengths there are no solutions; else the end structures are along circles of `S₀`.
   rcases C.eq_empty_or_nonempty with rfl | ⟨L₁, hL₁⟩
   · exact ⟨δ, hδ, fun _ ↦ 1, fun _ ↦ 1, fun _ ↦ 1, fun _ ↦ ⟨one_pos, one_pos, one_pos⟩,
       fun L _ _ _ hLC ↦ absurd (hLC 0) (notMem_empty _)⟩
-  have hJq := contDiffOn_and_tames_and_periodic_of_endChart_capping hω hCW hJ hJt hJe hL₁
+  have hJq q := contDiffOn_and_tames_and_periodic_of_comp hω hCW hJ hJt hL₁
+    ((contDiff_endChart q 3).comp (contDiff_const.prodMk contDiff_id))
+    (fun t ↦ (endChart_mem_thricePuncturedSphereReal (by simp [← mul_assoc])).1)
+    (endChart_add_one q _) fun t x ↦ hJe L₁ hL₁ q (max T₀ 0) t x (le_max_left _ _)
   -- The chains of levels along the two ends.
   obtain ⟨δ', ℓ, κ, hδ', hℓ, hκ, hlev⟩ :=
     hω.exists_pos_forall_exists_strictMono_forall_levels_positiveEndChart_capping
       (fun q _ ↦ hHb q) (fun q _ ↦ hHbs q) (fun q _ ↦ (hJq q).1) (fun q _ ↦ (hJq q).2.1)
       (fun q _ ↦ (hJq q).2.2) he he_inj hde hnd'
-  refine ⟨δ, hδ, δ', ℓ, κ, fun q ↦ ⟨hδ' q, hℓ q, hκ q⟩,
-    fun L u x A hLC hu hfl hx hux hAr hA ↦ ?_⟩
+  refine ⟨δ, hδ, δ', ℓ, κ, fun q ↦ ⟨hδ' q, hℓ q, hκ q⟩, fun L u x A hLC hu hfl hx hux hAr hA ↦ ?_⟩
   -- The asymptotic orbits in the end coordinates of `0`, in which the capped action is measured.
   have hx₀ (k : ℕ) := tendsto_endChart_zero_of_forall_tendsto_endChart fun q hq ↦ hux q hq k
   -- The energy over `S₀` is at most `E = A + Bb 1 + ∑ r, Bb r`, which bounds the energy measures.
@@ -303,8 +272,7 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_positiveEndChart_
   -- In the positive end charts, the asymptotic orbits are `t ↦ x_q(±t)`.
   have hux₁ q (hq : q ≠ one) k : Tendsto (fun s ↦ e (u k (positiveEndChart q (s, 0)))) atTop
       (𝓝 (e (x q (q.endSign * 0)))) := by
-    simpa only [positiveEndChart_mk, mul_zero, comp_def] using
-      (he.continuous.tendsto _).comp (hux q hq k 0)
+    simpa [positiveEndChart_mk, comp_def] using (he.continuous.tendsto _).comp (hux q hq k 0)
   obtain ⟨φ, hφ, hch⟩ := hlev (J := fun k ↦ J (L k)) (x₁ := fun q t ↦ x q (q.endSign * t))
     (fun k ↦ (hC₄ (hLC k)).out.le.trans' (by norm_num)) (fun q _ k ↦ hJe _ (hLC k) q) hu hfl
     hE0 hEl (fun q hq ↦ mem_periodicSolutions_positiveEndHamiltonian_iff.2

@@ -39,7 +39,10 @@ With no heights, `γ 0 = x₁`, so a limit on `S` whose loops along the end conv
 converges to the same orbit `x₁` as the solutions.
 A limit `v` of the solutions pointwise on `S` off finitely many points, whose loops in the end chart
 `φ_q` converge to an orbit of `H_q`, is such a limit, so its loops in `φ'_q` converge to `γ 0`
-(`tendstoUniformly_and_tendsto_positiveEndChart_of_forall_eq`).
+(`tendstoUniformly_and_tendsto_positiveEndChart_of_forall_eq`). The end structures `J_q(t)` are
+those of the structures along one circle of the end, so they are as regular as the structures,
+tamed and of period one (`contDiffOn_and_tames_and_periodic_of_comp`), as the chain of levels
+requires of them.
 
 The same holds along ends which move with the solutions, read through affine maps
 `Aₖ(w) = cₖ + aₖ w` as the input ends of the associativity family and the recentred output end of
@@ -247,6 +250,34 @@ theorem tendstoUniformly_and_tendsto_positiveEndChart_of_forall_eq
     exact (he.tendsto _).comp (hpt _ (hUZ (hU (s, 0) hs)))
   subst hγ₀
   exact ⟨tendstoUniformly_comp_positiveEndChart (u := fun z ↦ e (v z)) hyu, hvp⟩
+
+omit [I.Boundaryless] [CompactSpace M] in
+/-- **Structures read along a loop.** Let `J_p(z, x)` be structures on the tangent spaces of `M`,
+over parameters `p ∈ C` and points `z ∈ D`, which are `C³` in the charts of `M` jointly in `(p, z)`
+on a set `W ⊇ C × D` and tamed by `ω` over `D`. If the structures `J_q(t)` are those of `J_{p₁}`,
+for a `p₁ ∈ C`, along a `C³` loop `c` of period one in `D`, then they are `C³` in the charts of `M`,
+tamed by `ω`, and of period one. The end structures of the pair-of-pants and capping families are
+those along one circle of their end, as the chains of levels along the ends require. -/
+theorem contDiffOn_and_tames_and_periodic_of_comp (hω : ω.IsNondegenerate) {P : Type*}
+    [NormedAddCommGroup P] [NormedSpace ℝ P]
+    {J : P → ℝ × ℝ → (x : M) → AlmostComplexStructure (TangentSpace I x)}
+    {W : Set (P × (ℝ × ℝ))} {C : Set P} {D : Set (ℝ × ℝ)} (hCW : C ×ˢ D ⊆ W)
+    (hJ : ∀ α, ContDiffOn ℝ 3 (almostComplexInChartAt I α (uncurry J))
+      (W ×ˢ (extChartAt I α).target))
+    (hJt : ∀ p ∈ C, ∀ z ∈ D, ∀ x, (hω.symplecticFormAt x).Tames (J p z x))
+    {p₁ : P} (hp₁ : p₁ ∈ C) {c : ℝ → ℝ × ℝ} (hc : ContDiff ℝ 3 c) (hcD : ∀ t, c t ∈ D)
+    (hc₁ : Periodic c 1) (hJc : ∀ t x, J p₁ (c t) x = Jq t x) :
+    (∀ α, ContDiffOn ℝ 3 (almostComplexInChartAt I α Jq) (univ ×ˢ (extChartAt I α).target)) ∧
+      (∀ t x, (hω.symplecticFormAt x).Tames (Jq t x)) ∧ Periodic Jq 1 := by
+  refine ⟨fun α ↦ ?_, fun t x ↦ hJc t x ▸ hJt p₁ hp₁ _ (hcD t) x,
+    fun t ↦ funext fun x ↦ by rw [← hJc, ← hJc, hc₁]⟩
+  -- Read along the loop, the structures are a family over the points of `ℝ × ℝ`, constant in the
+  -- first coordinate, whose slice at `0` is `J_q`.
+  have hJS := contDiffOn_almostComplexInChartAt_of_contDiff_comp (fun α' ↦
+    contDiffOn_almostComplexInChartAt_of_uncurry (p := p₁) (hJ α')
+      (S := D ×ˢ (extChartAt I α').target) fun w hw ↦ ⟨hCW ⟨hp₁, hw.1⟩, hw.2⟩) hc hcD hJc α
+  exact contDiffOn_almostComplexInChartAt_of_uncurry (J := fun (_ : ℝ) ↦ Jq) (p := 0) hJS
+    fun w hw ↦ ⟨mem_univ _, hw.2⟩
 
 end TauCeti.SmoothTwoForm.IsNondegenerate
 
