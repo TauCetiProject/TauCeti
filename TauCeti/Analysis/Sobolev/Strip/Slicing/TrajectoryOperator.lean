@@ -49,14 +49,18 @@ This is the strip counterpart of the intertwining
 paths of loops.
 
 Slicing is injective with closed range (`TauCeti.StripSobolev.injective_sliceH1L`). Whenever it is
-moreover onto, it is an isomorphism of Banach spaces, and the two realizations are then Fredholm
-together
+moreover onto, it is an isomorphism of Banach spaces (`TauCeti.StripSobolev.sliceH1Equiv`), and
+the two realizations are then Fredholm together
 (`TauCeti.StripSobolev.isFredholm_jetOperator_comp_subtypeL_iff_familyDomainTrajectoryOperator`)
 with the same index
 (`TauCeti.StripSobolev.index_jetOperator_comp_subtypeL_eq_familyDomainTrajectoryOperator`). Slicing
 is onto at transverse Lagrangian boundary conditions
 (`TauCeti.StripSobolev.surjective_sliceH1L`, in
 `TauCeti.Geometry.Symplectic.Floer.Sobolev.Strip.Slice`).
+
+## Main definitions
+
+* `TauCeti.StripSobolev.sliceH1Equiv`: slicing as an isomorphism of Banach spaces, when it is onto.
 
 ## Main results
 
@@ -163,6 +167,29 @@ theorem sliceLpEquiv_comp_jetOperator_comp_subtypeL (hMb : MemLp M ∞ stripMeas
   ContinuousLinearMap.ext fun x ↦
     (familyDomainTrajectoryOperator_sliceH1L hMb hM hAL x).symm
 
+/-- **Slicing as an isomorphism of Banach spaces.** When slicing is onto, it is an isomorphism
+`W^{1,2}_F(ℝ × [0, 1], X) ≃ L²(ℝ, H1 F₀ F₁) ∩ W^{1,2}(ℝ, L²((0, 1], X))`, sending a section to the
+path of its slices (`TauCeti.StripSobolev.sliceH1L`). Slicing is onto at transverse Lagrangian
+boundary conditions (`TauCeti.StripSobolev.surjective_sliceH1L`). -/
+def sliceH1Equiv (hsurj : Function.Surjective (sliceH1L F₀ F₁)) :
+    H1 F₀ F₁ ≃L[ℝ] WeakDerivStep volume ⊤ 2 ((PathSobolev.valueL F₀ F₁).compLpL 2 μ₀) :=
+  ContinuousLinearEquiv.ofBijective (sliceH1L F₀ F₁) (LinearMap.ker_eq_bot.2 injective_sliceH1L)
+    (LinearMap.range_eq_top.2 hsurj)
+
+/-- The isomorphism `TauCeti.StripSobolev.sliceH1Equiv` is the slicing map
+`TauCeti.StripSobolev.sliceH1L`. -/
+@[simp]
+theorem coe_sliceH1Equiv (hsurj : Function.Surjective (sliceH1L F₀ F₁)) :
+    (sliceH1Equiv hsurj : H1 F₀ F₁ →L[ℝ]
+      WeakDerivStep volume ⊤ 2 ((PathSobolev.valueL F₀ F₁).compLpL 2 μ₀)) = sliceH1L F₀ F₁ :=
+  ContinuousLinearMap.ext fun _ ↦ rfl
+
+/-- The isomorphism `TauCeti.StripSobolev.sliceH1Equiv` sends a section to the path of its
+slices. -/
+theorem sliceH1Equiv_apply (hsurj : Function.Surjective (sliceH1L F₀ F₁)) (x : H1 F₀ F₁) :
+    sliceH1Equiv hsurj x = sliceH1L F₀ F₁ x :=
+  DFunLike.congr_fun (coe_sliceH1Equiv hsurj) x
+
 /-- **The strip operator and the trajectory operator are Fredholm together.** If slicing
 `W^{1,2}_F(ℝ × [0, 1], X) → L²(ℝ, H1 F₀ F₁) ∩ W^{1,2}(ℝ, L²((0, 1], X))` is onto, then, under the
 hypotheses of `TauCeti.StripSobolev.familyDomainTrajectoryOperator_sliceH1L`, the realization of
@@ -177,12 +204,10 @@ theorem isFredholm_jetOperator_comp_subtypeL_iff_familyDomainTrajectoryOperator
     ((jetOperator 2 stripMeasure M).comp (H1 F₀ F₁).subtypeL).IsFredholm ↔
       (WeakDerivStep.familyDomainTrajectoryOperator (p := 2) (PathSobolev.valueL F₀ F₁)
         AL).IsFredholm :=
-  ContinuousLinearMap.isFredholm_iff_of_comp_eq
-    (ContinuousLinearEquiv.ofBijective (sliceH1L F₀ F₁) (LinearMap.ker_eq_bot.2 injective_sliceH1L)
-      (LinearMap.range_eq_top.2 hsurj))
+  ContinuousLinearMap.isFredholm_iff_of_comp_eq (sliceH1Equiv hsurj)
     (sliceLpEquiv (E := X) (p := 2) ENNReal.ofNat_ne_top).toContinuousLinearEquiv
     (by
-      rw [ContinuousLinearEquiv.coe_ofBijective]
+      rw [coe_sliceH1Equiv]
       exact sliceLpEquiv_comp_jetOperator_comp_subtypeL hMb hM hAL)
 
 /-- **The strip operator and the trajectory operator have the same index.** If slicing is onto,
@@ -204,9 +229,7 @@ theorem index_jetOperator_comp_subtypeL_eq_familyDomainTrajectoryOperator
       (sliceLpEquiv (E := X) (p := 2) ENNReal.ofNat_ne_top).toContinuousLinearEquiv,
     ← ContinuousLinearMap.index_comp_equiv
       (WeakDerivStep.familyDomainTrajectoryOperator (p := 2) (PathSobolev.valueL F₀ F₁) AL)
-      (ContinuousLinearEquiv.ofBijective (sliceH1L F₀ F₁)
-        (LinearMap.ker_eq_bot.2 injective_sliceH1L) (LinearMap.range_eq_top.2 hsurj)),
-    ContinuousLinearEquiv.coe_ofBijective]
+      (sliceH1Equiv hsurj), coe_sliceH1Equiv]
   exact congrArg ContinuousLinearMap.index (sliceLpEquiv_comp_jetOperator_comp_subtypeL hMb hM hAL)
 
 end TauCeti.StripSobolev

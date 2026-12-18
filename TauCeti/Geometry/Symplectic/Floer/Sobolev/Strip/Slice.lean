@@ -23,7 +23,8 @@ linear map `TauCeti.StripSobolev.sliceH1L` from the Sobolev space `W^{1,2}_L(ℝ
 sections with boundary values in `L₀` and `L₁` to the space
 `L²(ℝ, H1 L₀ L₁) ∩ W^{1,2}(ℝ, L²((0, 1], V))` of paths of paths, and it is bounded below
 (`TauCeti.StripSobolev.norm_le_two_mul_norm_sliceH1L`). This file proves that it is onto
-(`TauCeti.StripSobolev.surjective_sliceH1L`), so that slicing is an isomorphism of Banach spaces.
+(`TauCeti.StripSobolev.surjective_sliceH1L`), so that slicing is an isomorphism of Banach spaces,
+`TauCeti.StripSobolev.sliceH1Equiv (surjective_sliceH1L hg hL₀ hL₁ hL)`.
 
 Surjectivity is read off from the Cauchy–Riemann operator `∂s + J ∂t`. Its Sobolev realization
 `TauCeti.StripSobolev.cauchyRiemann` is an isomorphism at transverse Lagrangian boundary
@@ -102,12 +103,6 @@ local instance instCompleteSpaceStripSlice : CompleteSpace V := FiniteDimensiona
 
 /-! ### The model operator `∂s + J ∂t` -/
 
-/-- An almost complex structure is invertible as a bounded operator: the case `a = 0`, `b = 1` of
-`TauCeti.AlmostComplexStructure.isInvertible_smul_id_add_smul`. -/
-private theorem isInvertible_toContinuousLinearMap (J : AlmostComplexStructure V) :
-    (LinearMap.toContinuousLinearMap J.toLinearMap).IsInvertible := by
-  simpa using J.isInvertible_smul_id_add_smul (a := 0) (b := 1) (by norm_num)
-
 /-- The trajectory realization `u ↦ (ι ∘ u)' + J u'` of the Cauchy–Riemann operator `∂s + J ∂t`
 is an isomorphism at transverse Lagrangian boundary conditions. -/
 private theorem isInvertible_domainTrajectoryOperator_zero (hg : ∀ v w, ω v (J w) = ⟪v, w⟫)
@@ -118,7 +113,7 @@ private theorem isInvertible_domainTrajectoryOperator_zero (hg : ∀ v w, ω v (
         (PathSobolev.boundaryValueOperator L₀ L₁ 0))).IsInvertible :=
   PathSobolev.isInvertible_domainTrajectoryOperator_valueL
     (SymplecticForm.inner_apply_left_eq_neg_of_apply_apply_eq_inner hg)
-    (isInvertible_toContinuousLinearMap J)
+    J.isInvertible_toContinuousLinearMap
     (hL₀.isIsotropic.inner_apply_left_eq_zero_of_apply_apply_eq_inner hg)
     (hL₁.isIsotropic.inner_apply_left_eq_zero_of_apply_apply_eq_inner hg)
     ((Lp.coeFn_zero ..).mono fun t ht u v ↦ by rw [ht]; simp)
@@ -187,6 +182,23 @@ private theorem memLp_compLpL_comp_boundaryValueOperator (hS : Continuous S)
   (hc.continuous.comp hS).memLp_top_of_tendsto ((hc.continuous.tendsto Sbot).comp hbot)
     ((hc.continuous.tendsto Stop).comp htop) μ₀
 
+/-- At transverse Lagrangian boundary conditions, the realization of `∂s + J (∂t - S(s, t))` on
+`W^{1,2}_L(ℝ × [0, 1], V)` has the index of the trajectory operator of the operators
+`J (d/dt - S(s))`, for a continuous coefficient path `S` with limits at `±∞`. -/
+private theorem index_jetOperator_comp_subtypeL_eq_familyDomainTrajectoryOperator_toLp
+    (hg : ∀ v w, ω v (J w) = ⟪v, w⟫) (hL₀ : ω.IsLagrangian L₀) (hL₁ : ω.IsLagrangian L₁)
+    (hL : Disjoint L₀ L₁) (hS : Continuous S) {Sbot Stop : Lp (V →L[ℝ] V) ∞ μ₁}
+    (hbot : Tendsto S atBot (𝓝 Sbot)) (htop : Tendsto S atTop (𝓝 Stop))
+    (hMb : MemLp M ∞ stripMeasure)
+    (hM : ∀ᵐ s, ∀ᵐ t ∂μ₁, ∀ v, M (s, t) v = v.2.1 + J (v.2.2 - S s t v.1)) :
+    ((jetOperator 2 stripMeasure M).comp (H1 L₀ L₁).subtypeL).index =
+      (WeakDerivStep.familyDomainTrajectoryOperator (p := 2) (PathSobolev.valueL L₀ L₁)
+        ((memLp_compLpL_comp_boundaryValueOperator (L₀ := L₀) (L₁ := L₁) (J := J) hS hbot
+          htop).toLp _)).index :=
+  index_jetOperator_comp_subtypeL_eq_familyDomainTrajectoryOperator
+    (surjective_sliceH1L hg hL₀ hL₁ hL) hMb (ae_ae_apply_eq_toContinuousLinearMap hM)
+    (memLp_compLpL_comp_boundaryValueOperator hS hbot htop).coeFn_toLp
+
 /-- **The strip operator between two nondegenerate chords is Fredholm** on `W^{1,2}`. Let `J` be
 compatible with `ω` in the inner product, and let `L₀` and `L₁` be transverse Lagrangian
 subspaces. Let `S(s)` be a continuous path of coefficients in `L∞((0, 1], V →L[ℝ] V)` converging
@@ -212,7 +224,7 @@ theorem isFredholm_jetOperator_comp_subtypeL_of_tendsto (hg : ∀ v w, ω v (J w
     hm.coeFn_toLp).2 ?_
   exact PathSobolev.isFredholm_familyDomainTrajectoryOperator_valueL
     (SymplecticForm.inner_apply_left_eq_neg_of_apply_apply_eq_inner hg)
-    (isInvertible_toContinuousLinearMap J)
+    J.isInvertible_toContinuousLinearMap
     (hL₀.isIsotropic.inner_apply_left_eq_zero_of_apply_apply_eq_inner hg)
     (hL₁.isIsotropic.inner_apply_left_eq_zero_of_apply_apply_eq_inner hg)
     hS hbot htop hSymmbot hSymmtop hBbot hBtop
@@ -242,15 +254,13 @@ theorem index_jetOperator_comp_subtypeL_eq_of_tendsto (hg : ∀ v w, ω v (J w) 
   have hm := memLp_compLpL_comp_boundaryValueOperator (L₀ := L₀) (L₁ := L₁) (J := J) hS hbot htop
   have hm' :=
     memLp_compLpL_comp_boundaryValueOperator (L₀ := L₀) (L₁ := L₁) (J := J) hS' hbot' htop'
-  rw [index_jetOperator_comp_subtypeL_eq_familyDomainTrajectoryOperator
-      (surjective_sliceH1L hg hL₀ hL₁ hL) hMb (ae_ae_apply_eq_toContinuousLinearMap hM)
-      hm.coeFn_toLp,
-    index_jetOperator_comp_subtypeL_eq_familyDomainTrajectoryOperator
-      (surjective_sliceH1L hg hL₀ hL₁ hL) hMb' (ae_ae_apply_eq_toContinuousLinearMap hM')
-      hm'.coeFn_toLp]
+  rw [index_jetOperator_comp_subtypeL_eq_familyDomainTrajectoryOperator_toLp hg hL₀ hL₁ hL hS hbot
+      htop hMb hM,
+    index_jetOperator_comp_subtypeL_eq_familyDomainTrajectoryOperator_toLp hg hL₀ hL₁ hL hS' hbot'
+      htop' hMb' hM']
   exact PathSobolev.index_familyDomainTrajectoryOperator_valueL_eq
     (SymplecticForm.inner_apply_left_eq_neg_of_apply_apply_eq_inner hg)
-    (isInvertible_toContinuousLinearMap J)
+    J.isInvertible_toContinuousLinearMap
     (hL₀.isIsotropic.inner_apply_left_eq_zero_of_apply_apply_eq_inner hg)
     (hL₁.isIsotropic.inner_apply_left_eq_zero_of_apply_apply_eq_inner hg)
     hSymmbot hSymmtop hBbot hBtop hS hbot htop hS'
@@ -273,12 +283,11 @@ theorem index_jetOperator_comp_subtypeL_eq_zero_of_forall_isInvertible
     (hM : ∀ᵐ s, ∀ᵐ t ∂μ₁, ∀ v, M (s, t) v = v.2.1 + J (v.2.2 - S s t v.1)) :
     ((jetOperator 2 stripMeasure M).comp (H1 L₀ L₁).subtypeL).index = 0 := by
   have hm := memLp_compLpL_comp_boundaryValueOperator (L₀ := L₀) (L₁ := L₁) (J := J) hS hbot htop
-  rw [index_jetOperator_comp_subtypeL_eq_familyDomainTrajectoryOperator
-      (surjective_sliceH1L hg hL₀ hL₁ hL) hMb (ae_ae_apply_eq_toContinuousLinearMap hM)
-    hm.coeFn_toLp]
+  rw [index_jetOperator_comp_subtypeL_eq_familyDomainTrajectoryOperator_toLp hg hL₀ hL₁ hL hS hbot
+    htop hMb hM]
   exact PathSobolev.index_familyDomainTrajectoryOperator_valueL_eq_zero_of_forall_isInvertible
     (SymplecticForm.inner_apply_left_eq_neg_of_apply_apply_eq_inner hg)
-    (isInvertible_toContinuousLinearMap J)
+    J.isInvertible_toContinuousLinearMap
     (hL₀.isIsotropic.inner_apply_left_eq_zero_of_apply_apply_eq_inner hg)
     (hL₁.isIsotropic.inner_apply_left_eq_zero_of_apply_apply_eq_inner hg)
     hS hSymm hB hbot htop hBbot hBtop hm.coeFn_toLp
