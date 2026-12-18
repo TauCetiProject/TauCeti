@@ -170,6 +170,7 @@ end TauCeti
 open Matrix in
 /-- If `A` and `v` are continuous on `s`, then so is the matrix-vector product
 `x ↦ A x *ᵥ v x`, the relative version of Mathlib's `Continuous.matrix_mulVec`. -/
+@[fun_prop]
 theorem ContinuousOn.matrix_mulVec {X R m n : Type*} [TopologicalSpace X] [TopologicalSpace R]
     [NonUnitalNonAssocSemiring R] [ContinuousAdd R] [ContinuousMul R] [Fintype n]
     {A : X → Matrix m n R} {v : X → n → R} {s : Set X} (hA : ContinuousOn A s)
