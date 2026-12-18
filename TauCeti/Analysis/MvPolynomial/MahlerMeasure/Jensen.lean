@@ -9,6 +9,7 @@ public import TauCeti.Analysis.MvPolynomial.MahlerMeasure
 import TauCeti.Analysis.Polynomial.MahlerMeasure
 import TauCeti.Analysis.Polynomial.MahlerMeasure.Circle
 import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 
 /-!
 # The Mahler measure in several variables as an integral of one-variable Mahler measures

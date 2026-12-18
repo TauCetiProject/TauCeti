@@ -208,10 +208,6 @@ product volumes `volume ⊗ volume` on the factors `α i × β i`, combining Mat
   the product volumes;
 * `MeasureTheory.volume_preserving_sumFinOne` — combining two scalar coordinates and an `ι`-indexed
   vector into a function on `Fin 1 ⊕ ι ⊕ Fin 1` preserves `volume`.
-* `MeasurableEquiv.piOptionEquivProd_symm_apply_none`,
-  `MeasurableEquiv.piOptionEquivProd_symm_apply_some`,
-  `MeasurableEquiv.piOptionEquivProd_symm_apply` — the coordinates of the inverse of
-  `MeasurableEquiv.piOptionEquivProd`;
 * `MeasureTheory.measurePreserving_piOptionEquivProd_symm`,
   `MeasureTheory.measurePreserving_piOptionEquivProd_symm_restrict_pi` — adjoining the coordinate
   at `none` carries `Measure.pi (μ ∘ some) ⊗ μ none` to `Measure.pi μ`, also for the restrictions
@@ -1072,34 +1068,6 @@ theorem volume_measurePreserving_sumElim_comp_symm {A η B κ : Type*} [MeasureS
   measurePreserving_sumElim_comp_symm (fun _ ↦ volume) e
 
 end MeasureTheory
-
-namespace MeasurableEquiv
-
-variable {ι : Type*} {β : Option ι → Type*} [∀ i, MeasurableSpace (β i)]
-
-/-- The inverse of `MeasurableEquiv.piOptionEquivProd` reads the value at `none` from the second
-component. -/
-@[simp]
-theorem piOptionEquivProd_symm_apply_none (p : (∀ i, β (some i)) × β none) :
-    (piOptionEquivProd β).symm p none = p.2 :=
-  (rfl)
-
-/-- The inverse of `MeasurableEquiv.piOptionEquivProd` reads the value at `some i` from the first
-component. -/
-@[simp]
-theorem piOptionEquivProd_symm_apply_some (p : (∀ i, β (some i)) × β none) (i : ι) :
-    (piOptionEquivProd β).symm p (some i) = p.1 i :=
-  (rfl)
-
-/-- For a constant family, the inverse of `MeasurableEquiv.piOptionEquivProd` reads the value at
-`none` from the second component and the other values from the first. -/
-@[simp]
-theorem piOptionEquivProd_symm_apply {γ : Type*} [MeasurableSpace γ] (p : (ι → γ) × γ) :
-    (piOptionEquivProd fun _ : Option ι ↦ γ).symm p = fun o ↦ o.elim p.2 p.1 := by
-  funext o
-  cases o <;> rfl
-
-end MeasurableEquiv
 
 namespace MeasureTheory
 
