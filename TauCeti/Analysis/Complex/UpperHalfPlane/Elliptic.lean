@@ -36,9 +36,9 @@ multiplicity `m`; those conclusions are not established in this file.
 
 ## Main declarations
 
-* `MulAction.stabilizerBall`: the hyperbolic disc about `z`, as a set invariant under the
-  stabilizer of `z`, on which an element of the stabilizer acts as any of its lifts to
-  `SL(2, ℝ)` (`Subgroup.coe_smul_stabilizerBall_of_coe_eq`).
+* `Subgroup.coe_smul_stabilizerBall_of_coe_eq`: an element of the stabilizer acts on
+  `MulAction.stabilizerBall Γ z ε` as any of its lifts to `SL(2, ℝ)`. The invariant disc is
+  the generic `MulAction.stabilizerBall` from `StabilizerBall.Basic`.
 * `Subgroup.stabilizerBallHomeomorph`: the disc coordinate, as a homeomorphism from that disc onto
   a Euclidean disc, equivariant for `Subgroup.stabilizerRotationEquiv`.
 * `Subgroup.stabilizerBallQuotientHomeomorph`: the orbit space of the invariant disc under the

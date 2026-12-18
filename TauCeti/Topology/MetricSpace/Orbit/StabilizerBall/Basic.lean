@@ -53,6 +53,8 @@ theorem mem_stabilizerBall (x : X) (r : ℝ) {y : X} :
 /-- The stabilizer acts isometrically on the open ball about its fixed point. -/
 instance stabilizerBall.instIsIsometricSMul (x : X) (r : ℝ) :
     IsIsometricSMul (stabilizer G x) (stabilizerBall G x r) :=
-  ⟨fun g ↦ Isometry.of_dist_eq fun u v ↦ dist_smul (g : G) (u : X) (v : X)⟩
+  ⟨fun g ↦ Isometry.of_dist_eq fun u v ↦ by
+    simpa only [Subtype.dist_eq, SubMulAction.val_smul, Subgroup.smul_def] using
+      dist_smul (g : G) (u : X) (v : X)⟩
 
 end MulAction

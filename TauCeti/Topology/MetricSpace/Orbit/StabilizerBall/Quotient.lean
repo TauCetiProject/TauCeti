@@ -96,23 +96,26 @@ theorem isometry_stabilizerBallQuotientMap
     Isometry (stabilizerBallQuotientMap G x r) := by
   refine Isometry.of_dist_eq fun p q ↦ ?_
   induction p, q using Quotient.inductionOn₂ with | h u v => ?_
-  simp only [Subtype.dist_eq, stabilizerBallQuotientMap_mk, orbitRel.Quotient.dist_mk_mk]
+  simp only [Subtype.dist_eq, stabilizerBallQuotientMap_mk, orbitRel.Quotient.dist_mk_mk,
+    SubMulAction.val_smul, Subgroup.smul_def]
   have hbounded : BddBelow (Set.range fun g : G ↦ dist (u : X) (g • (v : X))) :=
     ⟨0, by rintro _ ⟨g, rfl⟩; exact dist_nonneg⟩
-  have hbounded' : BddBelow (Set.range fun g : stabilizer G x ↦ dist u (g • v)) :=
-    ⟨0, by rintro _ ⟨g, rfl⟩; exact dist_nonneg⟩
+  have hbounded' :
+      BddBelow (Set.range fun g : stabilizer G x ↦ dist (u : X) ((g : G) • (v : X))) :=
+    hbounded.mono (Set.range_comp_subset_range (fun g : stabilizer G x ↦ (g : G))
+      (fun g : G ↦ dist (u : X) (g • (v : X))))
   apply le_antisymm
   · exact le_ciInf fun g ↦ ciInf_le hbounded (g : G)
   · refine le_ciInf fun g ↦ ?_
     by_cases hg : dist (u : X) (g • (v : X)) < 2 * r
     · exact ciInf_le hbounded' ⟨g, mem_stabilizer_of_dist_lt hsep u v g hg⟩
-    · have huv : dist u v < 2 * r := by
+    · have huv : dist (u : X) (v : X) < 2 * r := by
         have h := dist_triangle (u : X) x (v : X)
         rw [dist_comm x (v : X)] at h
         exact lt_of_le_of_lt h (by linarith [(mem_stabilizerBall G x r).mp u.property,
           (mem_stabilizerBall G x r).mp v.property])
       refine (ciInf_le hbounded' 1).trans ?_
-      simpa only [one_smul] using huv.le.trans (le_of_not_gt hg)
+      simpa only [Subgroup.coe_one, one_smul] using huv.le.trans (le_of_not_gt hg)
 
 private theorem stabilizerBallQuotientMap_bijective
     (hsep : ∀ g : G, dist x (g • x) < 4 * r → g ∈ stabilizer G x) :
