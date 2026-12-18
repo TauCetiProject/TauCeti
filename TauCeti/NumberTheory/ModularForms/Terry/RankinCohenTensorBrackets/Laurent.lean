@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.SummableUniformlyOn
 public import Mathlib.Topology.Algebra.InfiniteSum.NatInt
 public import Mathlib.Topology.Order.Compact
 public import TauCeti.NumberTheory.ModularForms.Terry.RankinCohenTensorBrackets.Growth
@@ -978,6 +979,112 @@ theorem jet_shiftedLaurentTerm [NormedAddCommGroup V] [NormedSpace ℂ V]
     jet_shiftedLaurentTerm_one]
   funext τ
   simp [L, shiftedLaurentTerm, smul_smul]
+
+
+section CompleteNormalConvergenceSupplier
+
+variable [NormedAddCommGroup V] [CompleteSpace V]
+
+/-- Compact normal bounds provide the existing locally uniform summation predicate. -/
+private theorem normal_locallyUniform (f : ℤ → ℍ → V) (hc : ∀ m, Continuous (f m))
+    (hn : ∀ (K : Set ℍ), K.Nonempty → IsCompact K →
+      Summable (fun m ↦ sSup ((fun τ ↦ ‖f m τ‖) '' K))) :
+    HasSumLocallyUniformly (fun m τ ↦ f m τ) (fun τ ↦ ∑' m, f m τ) := by
+  apply hasSumLocallyUniformly_of_forall_compact
+  intro K hK
+  apply hasSumUniformlyOn_iff_tendstoUniformlyOn.mpr
+  by_cases hne : K.Nonempty
+  · exact tendstoUniformlyOn_tsum (hn K hne hK) (fun m τ hτ ↦
+      le_csSup (hK.bddAbove_image (hc m).norm.continuousOn) (Set.mem_image_of_mem _ hτ))
+  · have he : K = ∅ := Set.not_nonempty_iff_eq_empty.mp hne
+    subst K
+    exact tendstoUniformlyOn_empty
+
+variable [NormedSpace ℂ V]
+
+/-- Native ordinary normalized derivatives commute with a normally convergent series. -/
+private theorem hasSum_normalizedDeriv (f : ℤ → ℍ → V) (F : ℍ → V)
+    (hf : ∀ m, MDiff (f m)) (hs : ∀ τ, HasSum (fun m ↦ f m τ) (F τ))
+    (hn : ∀ (K : Set ℍ), K.Nonempty → IsCompact K →
+      Summable (fun m ↦ sSup ((fun τ ↦ ‖f m τ‖) '' K))) (τ : ℍ) :
+    HasSum (fun m ↦ normalizedDeriv (f m) τ) (normalizedDeriv F τ) := by
+  classical
+  have hl := normal_locallyUniform f (fun m ↦ (hf m).continuous) hn
+  have he : (fun τ ↦ ∑' m, f m τ) = F := funext fun τ ↦ (hs τ).tsum_eq
+  rw [he] at hl
+  have hco : ContinuousOn ofComplex upperHalfPlaneSet := by
+    simpa [ofComplex, range_coe] using ofComplex.continuousOn
+  have hcomp := hl.hasSumLocallyUniformlyOn.comp ofComplex
+    (show Set.MapsTo ofComplex upperHalfPlaneSet Set.univ from fun _ _ ↦ Set.mem_univ _) hco
+  have hpartial : ∀ᶠ s : Finset ℤ in atTop, DifferentiableOn ℂ
+      (fun z ↦ ∑ m ∈ s, f m (ofComplex z)) upperHalfPlaneSet :=
+    Eventually.of_forall fun s ↦ DifferentiableOn.fun_sum fun m _ ↦
+      mdifferentiable_vector_iff.mp (hf m)
+  have hd := (hcomp.deriv hpartial isOpen_upperHalfPlaneSet).tendsto_at τ.im_pos
+  have hd' : HasSum (fun m ↦ deriv (f m ∘ ofComplex) (τ : ℂ))
+      (deriv (F ∘ ofComplex) (τ : ℂ)) := by
+    change Tendsto (fun s : Finset ℤ ↦ ∑ m ∈ s, deriv (f m ∘ ofComplex) (τ : ℂ))
+      atTop (𝓝 (deriv (F ∘ ofComplex) (τ : ℂ)))
+    convert hd using 1
+    ext s
+    exact (deriv_fun_sum fun m _ ↦ (mdifferentiable_vector_iff.mp (hf m)).differentiableAt
+      (isOpen_upperHalfPlaneSet.mem_nhds τ.im_pos)).symm
+  simpa only [normalizedDeriv, fderiv_apply_one_eq_deriv] using
+    hd'.const_smul ((2 * (Real.pi : ℂ) * I)⁻¹)
+
+omit [CompleteSpace V] in
+/-- Every weighted actual Laurent term has the next ordinary normalized jet. -/
+private theorem normalizedDeriv_weighted (w h : ℕ) (a : RationalShift h) (A : ℤ → V)
+    (m : ℤ) (r : ℕ) :
+    normalizedDeriv (fun τ ↦ cuspFrequency w h a m ^ r • shiftedLaurentTerm w a A m τ) =
+      fun τ ↦ cuspFrequency w h a m ^ (r + 1) • shiftedLaurentTerm w a A m τ := by
+  rw [← jet_shiftedLaurentTerm w h a A m r, ← jet_succ,
+    jet_shiftedLaurentTerm]
+
+/-- In a complete target, actual order-zero sums imply every ordinary jet sum. -/
+private theorem hasSum_all_jets (w : ℕ) (hw : 0 < w) {h : ℕ} (a : RationalShift h)
+    (A : ℤ → V) (n₀ : ℤ) (hcut : ∀ m < n₀, A m = 0) (F : ℍ → V)
+    (hs : ∀ τ, HasSum (fun m ↦ shiftedLaurentTerm w a A m τ) (F τ)) :
+    ∀ r τ, HasSum (fun m ↦ cuspFrequency w h a m ^ r • shiftedLaurentTerm w a A m τ)
+      (jet r F τ) := by
+  intro r
+  induction r with
+  | zero => simpa only [pow_zero, one_smul, jet_zero] using hs
+  | succ r ih =>
+      intro τ
+      have hf (m : ℤ) : MDiff (fun τ ↦ cuspFrequency w h a m ^ r •
+          shiftedLaurentTerm w a A m τ) := by
+        apply mdifferentiable_vector_iff.mpr
+        exact (mdifferentiable_vector_iff.mp
+          (mdifferentiable_shiftedLaurentTerm w h a A m)).const_smul _
+      let Ar : ℤ → V := fun m ↦ cuspFrequency w h a m ^ r • A m
+      have hcut' : ∀ m < n₀, Ar m = 0 := by intro m hm; simp [Ar, hcut m hm]
+      have hs' : ∀ τ, HasSum (fun m ↦ shiftedLaurentTerm w a Ar m τ) (jet r F τ) := by
+        intro τ
+        simpa [Ar, shiftedLaurentTerm, smul_smul, mul_comm] using ih τ
+      have hn (K : Set ℍ) (hne : K.Nonempty) (hc : IsCompact K) :=
+        normal_zero_shifted w hw a Ar n₀ hcut' (jet r F) hs' hne hc
+      have hn' : ∀ K : Set ℍ, K.Nonempty → IsCompact K → Summable
+          (fun m ↦ sSup ((fun τ ↦ ‖cuspFrequency w h a m ^ r •
+            shiftedLaurentTerm w a A m τ‖) '' K)) := by
+        simpa [Ar, shiftedLaurentTerm, smul_smul, mul_comm] using hn
+      have hd := hasSum_normalizedDeriv
+        (fun m τ ↦ cuspFrequency w h a m ^ r • shiftedLaurentTerm w a A m τ)
+        (jet r F) hf ih hn' τ
+      simpa only [normalizedDeriv_weighted, ← jet_succ] using hd
+
+/-- For a complete target, actual order-zero sums and a lower coefficient cutoff construct
+all ordinary jet sums and compact normal convergence.
+Finite-dimensional targets infer completeness. -/
+theorem HasNormallyConvergentShiftedLaurentExpansion.of_hasSum
+    {w h : ℕ} {a : RationalShift h} {n₀ : ℤ} {A : ℤ → V} {F : ℍ → V}
+    (hw : 0 < w) (hcut : ∀ m < n₀, A m = 0)
+    (hs : ∀ τ, HasSum (fun m ↦ shiftedLaurentTerm w a A m τ) (F τ)) :
+    HasNormallyConvergentShiftedLaurentExpansion w h a n₀ A F := by
+  exact HasNormallyConvergentShiftedLaurentExpansion.of_hasSum_jet hw hcut
+    (hasSum_all_jets w hw a A n₀ hcut F hs)
+
+end CompleteNormalConvergenceSupplier
 
 /-- Every summand of an order-`n` bracket has the same strict-width factor `w⁻ⁿ`. -/
 theorem cuspFrequency_weight (w h k l n r : ℕ) (a b : RationalShift h)
