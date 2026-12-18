@@ -124,7 +124,8 @@ private theorem map_restrictTotalDegree_le {ι : Type*} [Fintype ι] (b : Orthon
   ext x
   have hx : b.repr x ∈ Metric.sphere (0 : EuclideanSpace ℝ ι) 1 := by simp
   rw [← sphereEval_repr_eq_sphereEvalₗ b q x hx, ← sphereEval_repr_eq_sphereEvalₗ b p x hx]
-  exact congrArg (fun f : C(Metric.sphere (0 : EuclideanSpace ℝ ι) 1, ℝ) ↦ f ⟨b.repr x, hx⟩) hpq
+  exact congrArg
+    (fun f : C(Metric.sphere (0 : EuclideanSpace ℝ ι) 1, ℝ) ↦ f ⟨b.repr x, hx⟩) hpq
 
 /-- Restriction to the unit sphere is injective on the sums of homogeneous polynomials of
 degrees `t` and `t - 1`. -/

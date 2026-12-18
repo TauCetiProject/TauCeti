@@ -435,7 +435,8 @@ theorem eq_zero_of_mem_sup_homogeneousSubmodule_of_sphereEval_eq_zero [Nonempty 
     (hp : p ∈ homogeneousSubmodule σ ℝ t ⊔ homogeneousSubmodule σ ℝ (t - 1))
     (h : sphereEval p = 0) : p = 0 := by
   have hzero {q : MvPolynomial σ ℝ} {d : ℕ} (hq : q.IsHomogeneous d)
-      (hq0 : ∀ u : EuclideanSpace ℝ σ, ‖u‖ = 1 → eval (fun i ↦ u i) q = 0) : q = 0 := by
+      (hq0 : ∀ u : EuclideanSpace ℝ σ, ‖u‖ = 1 →
+        eval (fun i ↦ u i) q = 0) : q = 0 := by
     refine hq.eq_zero_of_sphereEval_eq_zero (ContinuousMap.ext fun u ↦ ?_)
     simpa using hq0 u (mem_sphere_zero_iff_norm.1 u.property)
   have hval {q : MvPolynomial σ ℝ} (hq : sphereEval q = 0) (u : EuclideanSpace ℝ σ)
