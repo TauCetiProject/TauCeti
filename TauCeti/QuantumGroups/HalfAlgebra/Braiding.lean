@@ -14,7 +14,10 @@ public import TauCeti.LinearAlgebra.Matrix.Cartan.Datum.Symmetrizable
 
 The symmetrized Cartan form exponentiates to the bicharacter for the braided tensor square
 of Lusztig's half. Its values on simple degrees recover the scalars used for the skew derivatives.
-See G. Lusztig, *Introduction to Quantum Groups*, §§1.1–1.2.
+Any bicharacter with the Cartan braiding on simple degrees is, for `q ≠ 0`, the scalar
+`q^⟨μ, κ(ν)⟩` by which `K_(κ(ν))` conjugates elements of degree `μ`
+(`TauCeti.bicharacter_eq_zpow_pairing`). See G. Lusztig, *Introduction to Quantum Groups*,
+§§1.1–1.2.
 -/
 
 public section
@@ -65,5 +68,43 @@ theorem cartanBicharacter_mk0_single_single {X Y K : Type*} [AddCommGroup X] [Ad
     cartanBicharacter D.toSymmetrizableDatum (Units.mk0 q hq)
       (Finsupp.single i 1) (Finsupp.single j 1) = cartanBraiding D q i j := by
   simp
+
+section ConjugationScalar
+
+variable {ι X Y K : Type*} [AddCommGroup X] [AddCommGroup Y] [Field K]
+  (D : CartanDatum ι X Y) (q : K)
+
+/-- On simple multiples, `q^⟨l αⱼ, κ(k αᵢ)⟩ = χ(i, j)^(k l)`. -/
+private theorem zpow_pairing_single_single (i j : ι) (k l : ℕ) :
+    q ^ D.pairing (Finsupp.linearCombination ℤ D.root (castDegree (Finsupp.single j l)))
+      (D.degreeTorus (Finsupp.single i k)) = cartanBraiding D q i j ^ (k * l) := by
+  rw [cartanBraiding_symm]
+  simp [cartanBraiding_apply, D.pairing_root_simpleTorus, ← zpow_natCast, ← zpow_mul]
+  ring_nf
+
+/-- **The Cartan bicharacter as a conjugation scalar.** For `q ≠ 0`, a bicharacter on positive
+degrees with the Cartan braiding on simple degrees has value `q^⟨μ, κ(ν)⟩` at `(ν, μ)`. -/
+theorem bicharacter_eq_zpow_pairing (hq : q ≠ 0)
+    (ψ : AddChar (ι →₀ ℕ) (AddChar (ι →₀ ℕ) K))
+    (hψ : ∀ i j, ψ (Finsupp.single i 1) (Finsupp.single j 1) = cartanBraiding D q i j)
+    (ν μ : ι →₀ ℕ) :
+    ψ ν μ =
+      q ^ D.pairing (Finsupp.linearCombination ℤ D.root (castDegree μ)) (D.degreeTorus ν) := by
+  induction ν using Finsupp.induction_linear with
+  | zero => simp [AddChar.map_zero_eq_one]
+  | add ν ν' hν hν' =>
+    rw [AddChar.map_add_eq_mul, mul_apply, hν, hν', CartanDatum.degreeTorus_add, map_add,
+      zpow_add₀ hq]
+  | single i k =>
+    induction μ using Finsupp.induction_linear with
+    | zero => simp [AddChar.map_zero_eq_one]
+    | add μ μ' hμ hμ' =>
+      rw [AddChar.map_add_eq_mul, hμ, hμ']
+      simp only [map_add, LinearMap.add_apply, zpow_add₀ hq]
+    | single j l =>
+      rw [zpow_pairing_single_single, ← Finsupp.smul_single_one i k, ← Finsupp.smul_single_one j l]
+      simp only [AddChar.map_nsmul_eq_pow, pow_apply, hψ, ← pow_mul, mul_comm l k]
+
+end ConjugationScalar
 
 end TauCeti
