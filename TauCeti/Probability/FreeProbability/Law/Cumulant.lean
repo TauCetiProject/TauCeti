@@ -38,6 +38,8 @@ variance, form a semigroup:
 
 * `MeasureTheory.Measure.integral_pow_card_eq_sum_prod_freeCumulant`: the moment–cumulant
   formula `m_n(μ) = ∑_{π ∈ NC(n)} ∏_{B ∈ π} κ_{|B|}(μ)`.
+* `MeasureTheory.Measure.freeCumulant_eq_sum_mu_mul_prod_integral_pow`: its inversion
+  `κ_n(μ) = ∑_{π ∈ NC(n)} μ(π, 1_n) ∏_{B ∈ π} m_{|B|}(μ)`.
 * `PositiveLinearMap.ofReal_freeCumulant_law`: `κ_n(μ_a) = κ_n(a, …, a)`.
 * `MeasureTheory.Measure.ext_of_forall_freeCumulant_eq`: compactly supported probability
   measures with the same free cumulants are equal.
@@ -127,6 +129,15 @@ theorem integral_pow_card_eq_sum_prod_freeCumulant {α : Type*} [LinearOrder α]
     ∫ x, x ^ #s ∂μ = ∑ π : NoncrossingPartition s, ∏ B ∈ π.val.parts, μ.freeCumulant #B := by
   simpa only [eval_pow, eval_X, freeCumulant_const_X] using
     apply_pow_card_eq_sum_prod_freeCumulant (fun p : ℝ[X] => ∫ x, p.eval x ∂μ) X hs
+
+/-- **Free cumulants in terms of moments.** The free cumulant `κ_n(μ)` is the sum over the
+noncrossing partitions `π` of `{0, …, n - 1}` of the Möbius function `μ(π, 1_n)` of the lattice of
+noncrossing partitions times the product of the moments `∫ x ^ #B dμ` over the blocks `B` of `π`.
+In particular `κ_n(μ)` is a polynomial in the moments of `μ` of order at most `n`. -/
+theorem freeCumulant_eq_sum_mu_mul_prod_integral_pow (n : ℕ) :
+    μ.freeCumulant n = ∑ π : NoncrossingPartition (univ : Finset (Fin n)),
+      IncidenceAlgebra.mu ℝ π ⊤ * ∏ B ∈ π.val.parts, ∫ x, x ^ #B ∂μ := by
+  simp [freeCumulant, freeCumulant_eq_sum_mu_mul_partitionMoment]
 
 /-- **Free cumulants determine compactly supported laws.** Two compactly supported probability
 measures on `ℝ` with the same free cumulants `κ_n` for `n ≥ 1` are equal. -/
