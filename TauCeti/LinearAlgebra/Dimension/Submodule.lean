@@ -13,9 +13,8 @@ import TauCeti.Algebra.Module.Equiv.Basic
 /-!
 # Dimensions of submodules
 
-The rank of an intersection is preserved by an injective linear map
-(`LinearMap.rank_map_inf`), hence by translating both submodules by the same element
-of a group acting linearly (`Submodule.rank_smul_inf`).
+Translating two submodules by the same element of a group acting linearly preserves
+the rank of their intersection (`Submodule.rank_smul_inf`).
 
 Dimension-counting criteria for nontrivial submodule intersection: two subspaces of a
 finite-dimensional space whose dimensions sum to more than the ambient dimension meet
@@ -104,13 +103,6 @@ open Module (finrank)
 
 universe u v
 
-/-- An injective linear map preserves the rank of the intersection of two submodules. -/
-theorem LinearMap.rank_map_inf {R : Type*} [Semiring R] {M N : Type v}
-    [AddCommMonoid M] [Module R M] [AddCommMonoid N] [Module R N]
-    {f : M →ₗ[R] N} (hf : Function.Injective f) (W P : Submodule R M) :
-    Module.rank R ↥(W.map f ⊓ P.map f) = Module.rank R ↥(W ⊓ P) := by
-  rw [← Submodule.map_inf f hf, rank_map_eq hf]
-
 open scoped Pointwise in
 /-- Translating two submodules by the same group element preserves the rank of their
 intersection. Neither submodule needs to be invariant under the action. -/
@@ -118,8 +110,8 @@ theorem Submodule.rank_smul_inf {R M G : Type*} [Semiring R] [AddCommMonoid M] [
     [Group G] [DistribMulAction G M] [SMulCommClass G R M] (a : G) (W P : Submodule R M) :
     Module.rank R ↥(a • W ⊓ a • P) = Module.rank R ↥(W ⊓ P) := by
   rw [Submodule.pointwise_smul_def, Submodule.pointwise_smul_def]
-  exact LinearMap.rank_map_inf (f := DistribSMul.toLinearMap R M a)
-    (MulAction.injective a) W P
+  rw [← Submodule.map_inf (DistribSMul.toLinearMap R M a) (MulAction.injective a),
+    rank_map_eq (MulAction.injective a)]
 
 namespace Submodule
 
