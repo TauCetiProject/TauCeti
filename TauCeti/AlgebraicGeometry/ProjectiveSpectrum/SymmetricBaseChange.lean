@@ -30,7 +30,8 @@ Stated with the structure morphisms `TauCeti.SymmetricAlgebra.projToSpec`, this 
 `Proj(Sym(S ⊗[R] M))` is the base change of `Proj(Sym M)` along `Spec S ⟶ Spec R`
 (`Proj.isPullback_symmetricAlgebra_baseChange`).
 For finite free coordinate modules presented as `ι → R`, the result also admits a
-reindexed coordinate presentation (`Proj.exists_isPullback_symmetricAlgebra_pi_baseChange`).
+reindexed coordinate presentation via `Proj.symmetricAlgebraPiBaseChangeMap`
+(`Proj.isPullback_symmetricAlgebraPiBaseChangeMap`).
 The construction combines `Proj.mapIso` with the graded symmetric-algebra base-change maps.
 The comparison commutes with `Proj.toSpecZero`, and the degree-zero comparison preserves
 the scalar copy of `S` in both presentations.

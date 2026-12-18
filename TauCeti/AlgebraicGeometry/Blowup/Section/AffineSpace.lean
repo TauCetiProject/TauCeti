@@ -20,7 +20,7 @@ public section
 
 universe u
 
-namespace TauCeti
+namespace TauCeti.AlgebraicGeometry
 
 open _root_.CategoryTheory _root_.CategoryTheory.Limits
 open _root_.AlgebraicGeometry _root_.AlgebraicGeometry.Scheme.Hom
@@ -50,4 +50,4 @@ theorem isIso_blowupBaseChangeHom_affineSpace_zeroSection_dualNumber (k : Type u
   exact isIso_blowupBaseChangeHom_affineSpace_zeroSection (R := DualNumber k) (T := k) 2
     (TrivSqZeroExt.fstHom k k k)
 
-end TauCeti
+end TauCeti.AlgebraicGeometry
