@@ -285,10 +285,11 @@ theorem exists_common_lowerBound (F : ℍ → (ι → ℂ)) :
     ∃ N : ℤ, ∀ j n, n < N → D.coeff F j n = 0 :=
   ⟨D.commonLowerBound F, fun j _ hn ↦ D.coeff_eq_zero_of_lt_commonLowerBound F j hn⟩
 
-private theorem qExpansion_coeff_unique_of_eventually {f : ℍ → ℂ} {c : ℕ → ℂ} {h : ℝ}
-    (hh : 0 < h) (hfanalytic : AnalyticAt ℂ (cuspFunction h f) 0)
-    (hf : ∀ᶠ τ : ℍ in atImInfty, HasSum (fun m ↦ c m • Function.Periodic.qParam h τ ^ m) (f τ))
-    (m : ℕ) : c m = (UpperHalfPlane.qExpansion h f).coeff m := by
+private theorem hasFPowerSeriesAt_cuspFunction_of_eventually {f : ℍ → ℂ} {c : ℕ → ℂ}
+    {h : ℝ} (hh : 0 < h)
+    (hf : ∀ᶠ τ : ℍ in atImInfty,
+      HasSum (fun m ↦ c m • Function.Periodic.qParam h τ ^ m) (f τ)) :
+    HasFPowerSeriesAt (cuspFunction h f) (.ofScalars ℂ c) 0 := by
   let g := update (cuspFunction h f) 0 (c 0)
   have hpunct : ∀ᶠ q : ℂ in 𝓝[≠] 0,
       HasSum (fun m ↦ c m • q ^ m) (cuspFunction h f q) := by
@@ -312,59 +313,53 @@ private theorem qExpansion_coeff_unique_of_eventually {f : ℍ → ℂ} {c : ℕ
     · subst q
       simpa +contextual [g, zero_pow_eq] using hasSum_ite_eq 0 (c 0)
     · simpa [g, update_of_ne hq0, mul_comm] using hq hq0
-  have hzero : c 0 = cuspFunction h f 0 := by
-    have heq : g =ᶠ[𝓝[≠] 0] cuspFunction h f := by
-      filter_upwards [self_mem_nhdsWithin] with q hq
-      exact update_of_ne hq _ _
-    have hcont :=
-      (hg.continuousAt.eventuallyEq_nhds_iff_eventuallyEq_nhdsNE hfanalytic.continuousAt).mp heq
-    simpa [g, update_self] using hcont.eq_of_nhds
-  have hg' : HasFPowerSeriesAt (cuspFunction h f) (.ofScalars ℂ c) 0 := by
-    have hgeq : g = cuspFunction h f := by
-      unfold g
-      exact update_eq_self_iff.mpr hzero
-    rw [hgeq] at hg
-    exact hg
-  simpa [UpperHalfPlane.qExpansion_coeff, div_eq_mul_inv, mul_comm] using
-    congr(FormalMultilinearSeries.coeff
-      $(hg'.eq_formalMultilinearSeries hfanalytic.hasFPowerSeriesAt) m)
+  have heq : g =ᶠ[𝓝[≠] 0] cuspFunction h f := by
+    filter_upwards [self_mem_nhdsWithin] with q hq
+    exact update_of_ne hq _ _
+  exact hg.congr
+    (UpperHalfPlane.cuspFunction_eventuallyEq_nhds_of_continuousAt
+      heq.symm hg.continuousAt).symm
 
 /-- **Uniqueness on a high half-plane.** Any lower-bounded Laurent series which sums to the
 gauge sufficiently high in the upper half-plane has the native Laurent coefficients. -/
-theorem coeff_unique_of_eventually {F : ℍ → (ι → ℂ)} (j : ι)
-    (hmero : MeromorphicAt (cuspFunction D.width (D.gauge F j)) 0) {k : ℕ}
-    (hk : ((-k : ℤ) : WithTop ℤ) ≤
-      meromorphicOrderAt (cuspFunction D.width (D.gauge F j)) 0)
+theorem coeff_unique_of_eventually {F : ℍ → (ι → ℂ)} (j : ι) {k : ℕ}
     {c : ℤ → ℂ} (hc : ∀ n < -(k : ℤ), c n = 0)
-    (hsum : ∀ᶠ τ : ℍ in atImInfty, HasSum
-      (fun n : ℤ ↦ c n * Function.Periodic.qParam D.width τ ^ n) (D.gauge F j τ))
+    (hsum : ∀ᶠ τ : ℍ in atImInfty,
+      HasSum (fun n : ℤ ↦ c n * Function.Periodic.qParam D.width τ ^ n) (D.gauge F j τ))
     (n : ℤ) : c n = D.coeff F j n := by
-  by_cases hn : n < -(k : ℤ)
-  · rw [hc n hn, coeff, UpperHalfPlane.laurentQExpansion_coeff_eq_zero_of_lt_neg hk hn]
-  · let m := (n + k).toNat
-    have hm : (m : ℤ) - k = n := by
-      simp only [m]
-      omega
-    rw [← hm, coeff, UpperHalfPlane.laurentQExpansion_coeff_natCast_sub D.width_pos hmero hk]
-    refine qExpansion_coeff_unique_of_eventually (c := fun m : ℕ ↦ c ((m : ℤ) - k)) D.width_pos
-      (UpperHalfPlane.analyticAt_cuspFunction_qParam_pow_mul hmero hk) ?_ m
+  have hnat : ∀ᶠ τ : ℍ in atImInfty,
+      HasSum (fun m : ℕ ↦ c ((m : ℤ) - k) • Function.Periodic.qParam D.width τ ^ m)
+        (Function.Periodic.qParam D.width τ ^ k * D.gauge F j τ) := by
     filter_upwards [hsum] with τ hs
     have hs' := (hasSum_int_iff_natCast_sub fun n hn ↦ by rw [hc n hn, zero_mul]).mp hs
     simpa only [smul_eq_mul, zpow_natCast, mul_comm] using
       (hasSum_mul_zpow_natCast_sub_iff
         (Function.Periodic.qParam_ne_zero τ) (k : ℤ)).mp hs'
+  have hp := hasFPowerSeriesAt_cuspFunction_of_eventually D.width_pos hnat
+  have hcoeff (m : ℕ) : c ((m : ℤ) - k) =
+      (UpperHalfPlane.qExpansion D.width
+        (fun τ ↦ Function.Periodic.qParam D.width τ ^ k * D.gauge F j τ)).coeff m := by
+    simpa [UpperHalfPlane.qExpansion_coeff, div_eq_mul_inv, mul_comm] using
+      congr(FormalMultilinearSeries.coeff
+        $(hp.eq_formalMultilinearSeries hp.analyticAt.hasFPowerSeriesAt) m)
+  rw [coeff, UpperHalfPlane.laurentQExpansion_eq_of_analyticAt_qParam_pow_mul
+    D.width_pos hp.analyticAt, HahnSeries.coeff_single_mul, one_mul, PowerSeries.coeff_coe]
+  by_cases hn : n < -(k : ℤ)
+  · rw [hc n hn, ite_eq_left (show n - -(k : ℤ) < 0 by omega)]
+  · have hm : (((n - -(k : ℤ)).natAbs : ℤ) - k) = n := by omega
+    rw [ite_eq_right (show ¬n - -(k : ℤ) < 0 by omega)]
+    simpa only [hm] using
+      hcoeff (n - -(k : ℤ)).natAbs
 
 /-- **Uniqueness of the actual coefficients.** The everywhere-convergent form is a convenience
 specialization of high-half-plane uniqueness. -/
 theorem coeff_unique {F : ℍ → (ι → ℂ)} (j : ι)
-    (hmero : MeromorphicAt (cuspFunction D.width (D.gauge F j)) 0) {k : ℕ}
-    (hk : ((-k : ℤ) : WithTop ℤ) ≤
-      meromorphicOrderAt (cuspFunction D.width (D.gauge F j)) 0)
+    {k : ℕ}
     {c : ℤ → ℂ} (hc : ∀ n < -(k : ℤ), c n = 0)
     (hsum : ∀ τ : ℍ, HasSum
       (fun n : ℤ ↦ c n * Function.Periodic.qParam D.width τ ^ n) (D.gauge F j τ))
     (n : ℤ) : c n = D.coeff F j n :=
-  D.coeff_unique_of_eventually j hmero hk hc (.of_forall hsum) n
+  D.coeff_unique_of_eventually j hc (.of_forall hsum) n
 
 /-- **Local uniform convergence certificate.**  After the finite Laurent shift `q^k`, the
 descended gauge is represented by a power series whose partial sums converge locally uniformly
