@@ -37,13 +37,8 @@ theorem Measure.map_left_mul_eq_modularCharacter_inv_mul_smul [IsLocallyFiniteMe
   have hm : Measurable (fun x ↦ (c x : ℝ≥0∞)) :=
     measurable_coe_nnreal_ennreal.comp hc.measurable
   have hi : Measurable (fun x ↦ (c x⁻¹ : ℝ≥0∞)) := hm.comp measurable_inv
-  have hη : η.withDensity (fun x ↦ (c x⁻¹ : ℝ≥0∞)) = μ := by
-    unfold η
-    rw [← withDensity_mul μ hm hi]
-    convert withDensity_one (μ := μ)
-    ext x
-    simp only [Pi.mul_apply, Pi.one_apply, ← ENNReal.coe_mul, ← map_mul,
-      mul_inv_cancel, map_one, ENNReal.coe_one]
+  have hη : η.withDensity (fun x ↦ (c x⁻¹ : ℝ≥0∞)) = μ :=
+    Measure.withDensity_withDensity_inv_of_monoidHom μ hc.measurable
   have : IsLocallyFiniteMeasure η := IsLocallyFiniteMeasure.withDensity_coe hc
   have : η.IsMulRightInvariant := Measure.isMulRightInvariant_withDensity_of_map μ hc h
   have hf : (fun x ↦ (c (a⁻¹ * x)⁻¹ : ℝ≥0∞)) =

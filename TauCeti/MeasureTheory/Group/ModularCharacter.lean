@@ -326,6 +326,17 @@ variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
   [LocallyCompactSpace G]
 variable [MeasurableSpace G] [BorelSpace G] (μ : Measure G)
 
+/-- The character evaluated at the inverse cancels the original density. -/
+theorem withDensity_withDensity_inv_of_monoidHom {H : Type*} [Group H] [MeasurableSpace H]
+    [MeasurableInv H] (ν : Measure H) {c : H →* ℝ≥0} (hc : Measurable c) :
+    (ν.withDensity fun x ↦ (c x : ℝ≥0∞)).withDensity (fun x ↦ (c x⁻¹ : ℝ≥0∞)) = ν := by
+  have hm : Measurable (fun x ↦ (c x : ℝ≥0∞)) := measurable_coe_nnreal_ennreal.comp hc
+  rw [← withDensity_mul (g := fun x ↦ (c x⁻¹ : ℝ≥0∞)) ν hm (hm.comp measurable_inv)]
+  convert withDensity_one (μ := ν)
+  ext x
+  simp only [Pi.mul_apply, Pi.one_apply, ← ENNReal.coe_mul, ← map_mul,
+    mul_inv_cancel, map_one, ENNReal.coe_one]
+
 /-- Inverting `μ.withDensity c` and weighting the result by `c` gives back `μ.inv`, for any
 measure `μ`, since `c(y⁻¹) c(y) = 1`. -/
 private theorem inv_withDensity_modularCharacter_withDensity :
@@ -338,10 +349,8 @@ private theorem inv_withDensity_modularCharacter_withDensity :
   simp only [MeasurableEquiv.inv_apply, MeasurableEquiv.symm_inv] at h
   rw [inv_def, h, ← inv_def,
     ← withDensity_mul (f := fun y => c y⁻¹) _ (hcm.comp measurable_inv) hcm]
-  convert withDensity_one (μ := μ.inv)
-  ext x
-  simp only [c, Pi.mul_apply, Pi.one_apply, ← ENNReal.coe_mul, ← map_mul, inv_mul_cancel,
-    map_one, ENNReal.coe_one]
+  rw [mul_comm, withDensity_mul (g := fun y ↦ c y⁻¹) _ hcm (hcm.comp measurable_inv)]
+  exact withDensity_withDensity_inv_of_monoidHom μ.inv continuous_modularCharacter.measurable
 
 omit [LocallyCompactSpace G] in
 /-- If right translations scale the measure by a continuous character, weighting
