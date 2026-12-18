@@ -130,6 +130,15 @@ theorem smul_mem_normalZeroLevel (t : ℝ) {v : V} (hv : v ∈ normalZeroLevel I
 
 /-! ### The splitting of the reduced space -/
 
+variable (I K V) in
+include I in
+omit [FiniteDimensional ℝ E] [LieGroup I (⊤ : ℕ∞) K] [FiniteDimensional ℝ V]
+  [SMulCommClass K ℝ V] in
+/-- The smooth action is continuous; the instance cannot be found by search, since the model `I`
+does not appear in `ContinuousSMul K V`. -/
+private theorem continuousSMul_of_contMDiffSMul : ContinuousSMul K V :=
+  ContMDiffSMul.continuousSMul (I := I) (I' := 𝓘(ℝ, V)) (⊤ : ℕ∞)
+
 /-- Translation by a fixed vector preserves the zero level, since it does not change the
 momentum map. -/
 private theorem add_mem_orbitPreimageSubMulAction_zero {u : V}
@@ -156,7 +165,7 @@ def linearActionZeroLevelHomeomorphProd
           0) ≃ₜ
       (Representation.ofDistribMulAction ℝ K V).invariants ×
         orbitRel.Quotient K (normalZeroLevel I hω) :=
-  haveI := ContMDiffSMul.continuousSMul (I := I) (I' := 𝓘(ℝ, V)) (⊤ : ℕ∞) (G := K) (M := V)
+  haveI := continuousSMul_of_contMDiffSMul I K V
   MulAction.orbitRelQuotientHomeomorphProdOfIsCompl hfix.isCompl
     (fun u hu k ↦ (Representation.mem_invariants _ u).1 hu k)
     (fun _ hu _ hv ↦ add_mem_orbitPreimageSubMulAction_zero hω hu hv)
@@ -173,7 +182,7 @@ theorem linearActionZeroLevelHomeomorphProd_symm_mk
     (linearActionZeroLevelHomeomorphProd I hω hfix).symm (u, Quotient.mk _ w) =
       Quotient.mk _
         ⟨_, (SmoothTwoForm.IsEquivariantMomentMap.mem_orbitPreimageSubMulAction_zero _).2 h⟩ := by
-  have := ContMDiffSMul.continuousSMul (I := I) (I' := 𝓘(ℝ, V)) (⊤ : ℕ∞) (G := K) (M := V)
+  have := continuousSMul_of_contMDiffSMul I K V
   exact MulAction.orbitRelQuotientHomeomorphProdOfIsCompl_symm_mk _ _ _ _ u w _
 
 /-- The homeomorphism sends `[u + w]` to `(u, [w])`. -/
@@ -186,7 +195,7 @@ theorem linearActionZeroLevelHomeomorphProd_mk_add
         (Quotient.mk _
           ⟨_, (SmoothTwoForm.IsEquivariantMomentMap.mem_orbitPreimageSubMulAction_zero _).2 h⟩) =
       (u, Quotient.mk _ w) := by
-  have := ContMDiffSMul.continuousSMul (I := I) (I' := 𝓘(ℝ, V)) (⊤ : ℕ∞) (G := K) (M := V)
+  have := continuousSMul_of_contMDiffSMul I K V
   exact MulAction.orbitRelQuotientHomeomorphProdOfIsCompl_mk_add _ _ _ _ u w _
 
 /-- The `V^K`-component of the image of the orbit of `v` is the projection of `v` onto the fixed
@@ -197,7 +206,7 @@ theorem fst_linearActionZeroLevelHomeomorphProd_mk
     (v : (ω.isEquivariantMomentMap_linearActionMomentMap (I := I) hω).orbitPreimageSubMulAction 0) :
     (linearActionZeroLevelHomeomorphProd I hω hfix (Quotient.mk _ v)).1 =
       (Representation.ofDistribMulAction ℝ K V).invariants.projectionOnto _ hfix.isCompl v := by
-  have := ContMDiffSMul.continuousSMul (I := I) (I' := 𝓘(ℝ, V)) (⊤ : ℕ∞) (G := K) (M := V)
+  have := continuousSMul_of_contMDiffSMul I K V
   exact MulAction.fst_orbitRelQuotientHomeomorphProdOfIsCompl_mk _ _ _ _ v
 
 /-- The second component of the image of the orbit of `v` is the orbit of the projection of `v`
@@ -208,7 +217,7 @@ theorem snd_linearActionZeroLevelHomeomorphProd_mk
     (h : (ω.orthogonal (Representation.ofDistribMulAction ℝ K V).invariants).projection _
       hfix.isCompl.symm v ∈ normalZeroLevel I hω) :
     (linearActionZeroLevelHomeomorphProd I hω hfix (Quotient.mk _ v)).2 = Quotient.mk _ ⟨_, h⟩ := by
-  have := ContMDiffSMul.continuousSMul (I := I) (I' := 𝓘(ℝ, V)) (⊤ : ℕ∞) (G := K) (M := V)
+  have := continuousSMul_of_contMDiffSMul I K V
   exact MulAction.snd_orbitRelQuotientHomeomorphProdOfIsCompl_mk _ _ _ _ v h
 
 /-! ### The reduced space of the normal representation is contractible -/
@@ -223,12 +232,19 @@ private def dilate (p : ℝ × orbitRel.Quotient K (normalZeroLevel I hω)) :
       obtain ⟨k, rfl⟩ := h
       exact Quotient.sound ⟨k, Subtype.ext (smul_comm k p.1 (w : V))⟩) p.2
 
+/-- `dilate` on an orbit `[w]` is the orbit `[t • w]`; it unfolds the `Quotient.lift`. -/
+private theorem dilate_mk (t : ℝ) (w : normalZeroLevel I hω) :
+    dilate hω (t, Quotient.mk _ w) =
+      Quotient.mk _ ⟨t • (w : V), smul_mem_normalZeroLevel hω t w.property⟩ :=
+  rfl
+
 private theorem continuous_dilate : Continuous (dilate (I := I) hω) := by
-  have := ContMDiffSMul.continuousSMul (I := I) (I' := 𝓘(ℝ, V)) (⊤ : ℕ∞) (G := K) (M := V)
+  have := continuousSMul_of_contMDiffSMul I K V
   rw [(IsOpenQuotientMap.id.prodMap (MulAction.isOpenQuotientMap_quotientMk (Γ := K)
     (T := normalZeroLevel I hω))).isQuotientMap.continuous_iff]
-  exact continuous_quot_mk.comp
-    ((continuous_fst.smul (continuous_subtypeVal.comp continuous_snd)).subtype_mk _)
+  exact (continuous_quot_mk.comp
+    ((continuous_fst.smul (continuous_subtypeVal.comp continuous_snd)).subtype_mk _)).congr
+    fun p ↦ (dilate_mk hω p.1 p.2).symm
 
 /-- **The reduced space of the normal representation is contractible.** The real dilations
 `[w] ↦ [t • w]`, `t ∈ [0, 1]`, contract the orbit space of the zero level `μ⁻¹(0) ∩ (V^K)^ω` onto
@@ -243,10 +259,14 @@ theorem contractibleSpace_orbitRelQuotient_normalZeroLevel :
         ((continuous_const.sub (continuous_subtypeVal.comp continuous_fst)).prodMk continuous_snd)
       map_zero_left q := by
         induction q using Quotient.inductionOn with
-        | h w => exact congrArg (Quotient.mk _) (Subtype.ext (by simp))
+        | h w =>
+          rw [dilate_mk]
+          exact congrArg (Quotient.mk _) (Subtype.ext (by simp))
       map_one_left q := by
         induction q using Quotient.inductionOn with
-        | h w => exact congrArg (Quotient.mk _) (Subtype.ext (by simp)) }
+        | h w =>
+          rw [dilate_mk]
+          exact congrArg (Quotient.mk _) (Subtype.ext (by simp)) }
 
 end SymplecticForm
 
