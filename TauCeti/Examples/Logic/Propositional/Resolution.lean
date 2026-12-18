@@ -22,7 +22,6 @@ The variables are the natural numbers `x = 0`, `y = 1` and `z = 2`.
 * the unit clauses `{x}` and `{¬x}` derive the empty clause and so are unsatisfiable.
 -/
 
-open Std.Sat (Literal)
 open TauCeti.Propositional
 
 /-! ### Resolvents -/

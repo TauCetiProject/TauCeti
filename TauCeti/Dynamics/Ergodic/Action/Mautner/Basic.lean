@@ -36,7 +36,8 @@ variable {A : Subgroup G} [SMulInvariantMeasure A X μ]
   [TopologicalSpace G] [TopologicalSpace X] [BorelSpace X] [ContinuousSMul G X] [IsFiniteMeasure μ]
 
 /-- If conjugation by a sequence in `A` contracts each element of `U`, then `U` preserves
-almost every component for `A`. The sequence can depend on the element. -/
+almost every component for `A`. The sequence can depend on the element.
+For the expanding subgroup of one element, use the negative powers of that element. -/
 theorem ae_smulInvariantMeasure_actionComponentKernel_of_tendsto_conj
     [StandardBorelSpace X] [HasOuterApproxClosed X] {U : Subgroup G} [SMulInvariantMeasure U X μ]
     [FirstCountableTopology U] [TopologicalSpace.SeparableSpace U]
@@ -44,21 +45,6 @@ theorem ae_smulInvariantMeasure_actionComponentKernel_of_tendsto_conj
       Tendsto (fun n ↦ (a n : G) * (u : G) * (a n : G)⁻¹) atTop (𝓝 1)) :
     ∀ᵐ x ∂μ, SMulInvariantMeasure U X (actionComponentKernel A μ x) :=
   ae_smulInvariantMeasure_actionComponentKernel_of_le (aeSMulInvariants_le_of_tendsto_conj h)
-
-/-- **Mautner invariance of ergodic components.** Suppose `A` and `U` preserve a finite
-measure. If elements of `A` contract each element of `U` by conjugation, almost every
-component for `A` is both `A`-ergodic and `U`-invariant. For the expanding subgroup
-of a single element, use its negative powers as the contracting sequence. -/
-theorem ae_ergodicSMul_and_smulInvariantMeasure_actionComponentKernel_of_tendsto_conj
-    [StandardBorelSpace X] [HasOuterApproxClosed X] {U : Subgroup G} [SMulInvariantMeasure U X μ]
-    [FirstCountableTopology A] [TopologicalSpace.SeparableSpace A]
-    [FirstCountableTopology U] [TopologicalSpace.SeparableSpace U]
-    (h : ∀ u : U, ∃ a : ℕ → A,
-      Tendsto (fun n ↦ (a n : G) * (u : G) * (a n : G)⁻¹) atTop (𝓝 1)) :
-    ∀ᵐ x ∂μ, ErgodicSMul A X (actionComponentKernel A μ x) ∧
-      SMulInvariantMeasure U X (actionComponentKernel A μ x) := by
-  exact ae_ergodicSMul_actionComponentKernel_of_continuousSMul.and
-    (ae_smulInvariantMeasure_actionComponentKernel_of_tendsto_conj h)
 
 /-- Suppose that `b` and a first countable separable subgroup `U` preserve `μ`.
 For each element of `U`, assume that conjugation by some sequence of integer
