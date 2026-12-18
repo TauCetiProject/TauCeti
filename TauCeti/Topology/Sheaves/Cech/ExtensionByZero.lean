@@ -51,6 +51,9 @@ vanishing, already live on a compact subset of `U`
 
 ## Main results
 
+* `TopologicalSpace.Opens.isIso_compactSupportCechCohomologyExtend`: on a paracompact Hausdorff
+  space, extension by zero `Hⁿ_c(U; P|_U) ⟶ Hⁿ_c(X; P)` is an isomorphism for every sheaf of
+  modules `P` whose stalks vanish outside `U`.
 * `TopologicalSpace.Opens.isIso_compactSupportCechCohomologyExtendByZero`: Pardon's Lemma A.4.7,
   `Hⁿ_c(U; F) ≅ Hⁿ_c(X; j_! F)` for a sheaf of modules `F` on an open subset `U` of a paracompact
   Hausdorff space `X`.
@@ -217,6 +220,102 @@ section ModuleCat
 
 variable [ParacompactSpace X] {R : Type u} [Ring R]
 
+section Extend
+
+variable (P : (Opens X)ᵒᵖ ⥤ ModuleCat.{u} R)
+  (hP : Presheaf.IsSheaf (Opens.grothendieckTopology X) P)
+  (hU : ∀ x ∉ U, IsZero (TopCat.Presheaf.stalk P x))
+
+include hP hU
+
+/-- Extension by zero is injective on Čech cohomology with compact supports, for a sheaf whose
+stalks vanish off `U`: a class with supports in a compact `K` of `U` whose extension by zero
+vanishes already vanishes with supports in some compact `K₂` of `X`, hence, shrinking the
+vanishing away from `X ∖ U`, with supports in a compact of `U`. -/
+private theorem compactSupportCechCohomologyExtend_injective :
+    Function.Injective (U.compactSupportCechCohomologyExtend n P) := by
+  refine (injective_iff_map_eq_zero (U.compactSupportCechCohomologyExtend n P).hom).2 fun z hz ↦ ?_
+  let ρ (K : Compacts ((Opens.toTopCat X).obj U)) :=
+    U.supportedCechCohomologyRestrictIso n (K.map U.inclusion' (map_continuous _)).toCloseds
+      K.toCloseds (U.preimage_inclusion'_compacts_map K).symm P (U.compacts_map_inclusion'_subset K)
+  obtain ⟨K, w, rfl⟩ := Concrete.isColimit_exists_rep _
+    (isColimitCompactSupportCechCohomologyCocone _ (ModuleCat.{u} R) n _) z
+  -- the leg of the colimit cocone at `K` is the structure map of `K`, and the extension by zero of
+  -- the class of `w` is the class of the corresponding class with supports in `K` read in `X`
+  change U.compactSupportCechCohomologyExtend n P
+    ((compactSupportCechCohomologyι _ (ModuleCat.{u} R) n K).app _ w) = 0 at hz
+  rw [U.compactSupportCechCohomologyι_app_comp_compactSupportCechCohomologyExtend_apply] at hz
+  have h0 : (compactSupportCechCohomologyCocone X (ModuleCat.{u} R) n P).ι.app
+      (K.map U.inclusion' (map_continuous _)) ((ρ K).inv w) =
+        (compactSupportCechCohomologyCocone X (ModuleCat.{u} R) n P).ι.app _ 0 :=
+    hz.trans (map_zero _).symm
+  obtain ⟨K₂, f, g, hfg⟩ := (Concrete.isColimit_rep_eq_iff_exists _
+    (isColimitCompactSupportCechCohomologyCocone X (ModuleCat.{u} R) n P) _ _).1 h0
+  obtain ⟨N, hZN, hN⟩ := exists_supportedCechCohomology_map_app_apply_eq_zero P hP (U : Set X)ᶜ
+    (fun x hx ↦ hU x hx) (leOfHom ((Compacts.toClosedsFunctor X).map f)) n ((ρ K).inv w)
+    (hfg.trans (map_zero _))
+  -- the vanishing shrinks to the compact `K ⊔ K₄` of `U`, where `K₄` is `K₂ ∖ N` read in `U`
+  obtain ⟨K₄, hK₄⟩ := Opens.exists_compacts_map_inclusion'_eq_sdiff K₂ hZN
+  have hv := hN (((K ⊔ K₄).map U.inclusion' (map_continuous _)).toCloseds)
+    (Compacts.map_mono U.inclusion' (map_continuous _) le_sup_left) fun p hp ↦
+      Compacts.map_mono U.inclusion' (map_continuous _) le_sup_right
+        (hK₄ ▸ (show p ∈ (K₂ : Set X) \ N from hp) :
+          p ∈ (K₄.map U.inclusion' (map_continuous _) : Set X))
+  -- read back in `U` through the excision isomorphisms
+  have hw : ((supportedCechCohomology _ (ModuleCat.{u} R) n).map
+      ((Compacts.toClosedsFunctor _).map (homOfLE (le_sup_left : K ≤ K ⊔ K₄)))).app _ w = 0 := by
+    apply (ModuleCat.mono_iff_injective (ρ (K ⊔ K₄)).inv).1 inferInstance
+    rw [map_zero, ← ConcreteCategory.comp_apply,
+      U.supportedCechCohomology_map_app_comp_supportedCechCohomologyRestrictIso_inv n P,
+      ConcreteCategory.comp_apply]
+    -- `hv` enlarges the support along `homOfLE`, which `rw` does not identify with the image of
+    -- `homOfLE` under `Compacts.toClosedsFunctor`
+    exact hv
+  -- the class of `w` is the class of its support enlargement to `K ⊔ K₄`
+  change (compactSupportCechCohomologyι _ (ModuleCat.{u} R) n K).app _ w = 0
+  rw [← supportedCechCohomology_map_app_comp_compactSupportCechCohomologyι_app n
+    (homOfLE (le_sup_left : K ≤ K ⊔ K₄)), ConcreteCategory.comp_apply, hw, map_zero]
+
+/-- Extension by zero is surjective on Čech cohomology with compact supports, for a sheaf whose
+stalks vanish off `U`: shrinking a class with supports in a compact `K` of `X` away from `X ∖ U`
+gives a class with supports in a compact of `U`. -/
+private theorem compactSupportCechCohomologyExtend_surjective :
+    Function.Surjective (U.compactSupportCechCohomologyExtend n P) := by
+  intro y
+  obtain ⟨K, x, rfl⟩ := Concrete.isColimit_exists_rep _
+    (isColimitCompactSupportCechCohomologyCocone X (ModuleCat.{u} R) n P) y
+  obtain ⟨N, hZN, hN⟩ := exists_supportedCechCohomology_map_app_apply_eq P hP (U : Set X)ᶜ
+    (fun x hx ↦ hU x hx) K.toCloseds n x
+  obtain ⟨K', hK'⟩ := Opens.exists_compacts_map_inclusion'_eq_sdiff K hZN
+  have h₁ : (K'.map U.inclusion' (map_continuous _)).toCloseds ≤ K.toCloseds := fun p hp ↦
+    (hK' ▸ hp : p ∈ (K : Set X) \ N).1
+  obtain ⟨x', hx'⟩ := hN _ h₁ fun p hp ↦
+    (hK' ▸ (show p ∈ (K : Set X) \ N from hp) :
+      p ∈ (K'.map U.inclusion' (map_continuous _) : Set X))
+  refine ⟨(compactSupportCechCohomologyι _ (ModuleCat.{u} R) n K').app _
+    ((U.supportedCechCohomologyRestrictIso n
+      (K'.map U.inclusion' (map_continuous _)).toCloseds K'.toCloseds
+      (U.preimage_inclusion'_compacts_map K').symm P
+      (U.compacts_map_inclusion'_subset K')).hom x'), ?_⟩
+  rw [U.compactSupportCechCohomologyι_app_comp_compactSupportCechCohomologyExtend_apply,
+    Iso.hom_inv_id_apply, ← supportedCechCohomology_map_app_comp_compactSupportCechCohomologyι_app n
+      (homOfLE h₁ : K'.map U.inclusion' (map_continuous _) ⟶ K) P, ConcreteCategory.comp_apply]
+  -- `hx'` enlarges the support along `homOfLE`, which `rw` does not identify with the image of
+  -- `homOfLE` under `Compacts.toClosedsFunctor`
+  exact congrArg _ hx'
+
+/-- **Extension by zero on Čech cohomology with compact supports is an isomorphism** for a sheaf
+vanishing off an open set (Pardon, Lemma A.4.7). Let `P` be a sheaf of modules on a paracompact
+Hausdorff space `X` whose stalks vanish outside an open set `U`. Then extension by zero
+`Hⁿ_c(U; P|_U) ⟶ Hⁿ_c(X; P)` is an isomorphism in every degree. -/
+theorem isIso_compactSupportCechCohomologyExtend :
+    IsIso (U.compactSupportCechCohomologyExtend n P) :=
+  (ConcreteCategory.isIso_iff_bijective _).2
+    ⟨U.compactSupportCechCohomologyExtend_injective n P hP hU,
+      U.compactSupportCechCohomologyExtend_surjective n P hP hU⟩
+
+end Extend
+
 /-- **Pardon's Lemma A.4.7.** On a paracompact Hausdorff space `X`, for an open subset `U` and a
 sheaf of modules `F` on `U`, the map `Hⁿ_c(U; F) ⟶ Hⁿ_c(X; j_! F)` is an isomorphism in every
 degree. -/
@@ -224,17 +323,17 @@ theorem isIso_compactSupportCechCohomologyExtendByZero
     (F : Sheaf (Opens.grothendieckTopology U) (ModuleCat.{u} R)) :
     IsIso (U.compactSupportCechCohomologyExtendByZero n F) := by
   -- the stalks of `j_! F` vanish outside `U`
-  have hext := U.isIso_compactSupportCechCohomologyExtend ((U.extendByZero _).obj F).obj n
+  have hext := U.isIso_compactSupportCechCohomologyExtend n ((U.extendByZero _).obj F).obj
     ((U.extendByZero _).obj F).property fun _ hx ↦ U.isZero_stalk_extendByZero_obj F hx
-  -- the unit `F ≅ (j_! F)|_U` is an isomorphism. Instance search does not see this through
-  -- `compactSupportCechCohomology`, whose site is that of `(Opens.toTopCat X).obj U` rather than
-  -- of `U`, so the instance is passed explicitly
-  have hunit : IsIso ((sheafToPresheaf _ (ModuleCat.{u} R)).map
-      ((U.extendByZeroCompSheafRestrictIso (ModuleCat.{u} R)).inv.app F)) :=
-    inferInstance
+  -- the unit `F ≅ (j_! F)|_U` is an isomorphism, and so is its image in compact supports. Instance
+  -- search does not see this through `compactSupportCechCohomology`, whose site is that of
+  -- `(Opens.toTopCat X).obj U` rather than of `U`, so the isomorphism is built explicitly
+  have hunit :=
+    ((compactSupportCechCohomology ((Opens.toTopCat X).obj U) (ModuleCat.{u} R) n).mapIso
+      ((sheafToPresheaf _ (ModuleCat.{u} R)).mapIso
+        ((U.extendByZeroCompSheafRestrictIso (ModuleCat.{u} R)).app F).symm)).isIso_hom
   rw [compactSupportCechCohomologyExtendByZero]
-  exact IsIso.comp_isIso' (@Functor.map_isIso _ _ _ _ _ _
-    (compactSupportCechCohomology ((Opens.toTopCat X).obj U) (ModuleCat.{u} R) n) _ hunit) hext
+  exact IsIso.comp_isIso' hunit hext
 
 end ModuleCat
 

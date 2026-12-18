@@ -342,7 +342,7 @@ def compactSupportCechCohomologyExtend :
 /-- On the classes supported in a compact subset `K` of `W`, extension by zero is the inverse of
 the excision isomorphism `Hⁿ_{j K}(X; P) ≅ Hⁿ_K(W; P|_W)` followed by the structure map of the
 compact subset `j K` of `X`. -/
-@[reassoc (attr := simp)]
+@[reassoc (attr := simp), elementwise nosimp]
 theorem compactSupportCechCohomologyι_app_comp_compactSupportCechCohomologyExtend
     (K : Compacts ((Opens.toTopCat X).obj W)) :
     (compactSupportCechCohomologyι _ A n K).app (W.isOpenEmbedding.isOpenMap.functor.op ⋙ P) ≫
