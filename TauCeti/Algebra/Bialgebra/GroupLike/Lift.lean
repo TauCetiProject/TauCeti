@@ -11,6 +11,9 @@ public import TauCeti.Algebra.Bialgebra.GroupLike.Map
 /-!
 # Extending homomorphisms of group-like elements
 
+Evaluation commutes with every bialgebra homomorphism
+(`BialgHom.comp_liftGroupLikeBialgHom`).
+
 When group-like elements form a basis of a bialgebra over a commutative semiring, every
 monoid homomorphism from its group-like elements extends uniquely to a bialgebra homomorphism.
 Over a domain, linear independence follows from torsion-freeness by
@@ -25,11 +28,19 @@ public section
 
 open scoped TensorProduct
 
-namespace MonoidHom
-
 variable {R A B : Type*} [CommSemiring R]
   [Semiring A] [Bialgebra R A]
   [Semiring B] [Bialgebra R B]
+
+/-- Evaluation on group-like elements is natural in the bialgebra. -/
+theorem BialgHom.comp_liftGroupLikeBialgHom (f : A →ₐc[R] B) :
+    f.comp (MonoidAlgebra.liftGroupLikeBialgHom (R := R) (A := A)) =
+      (MonoidAlgebra.liftGroupLikeBialgHom (R := R) (A := B)).comp
+        (MonoidAlgebra.mapDomainBialgHom R f.mapGroupLike) := by
+  refine MonoidAlgebra.bialgHom_ext (fun x ↦ ?_) (Subsingleton.elim _ _)
+  simp
+
+namespace MonoidHom
 
 /-- Extend a homomorphism of group-like elements across a group-like spanning basis.
 No linear independence or spanning assumption is imposed on the target. -/
