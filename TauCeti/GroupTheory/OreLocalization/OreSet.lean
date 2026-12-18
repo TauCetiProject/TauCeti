@@ -134,7 +134,9 @@ theorem oreSetOpOfInvMulMulMem_oreDenom
     (hmem : ∀ (s : S) (a : A), ∃ b : A, f b = ↑(hunit s).unit⁻¹ * f a * f s)
     (a : Aᵐᵒᵖ) (s : S.op) :
     @oreDenom Aᵐᵒᵖ _ S.op (oreSetOpOfInvMulMulMem f hf hunit hmem) a s = s :=
-  by simp only [oreSetOpOfInvMulMulMem, oreSetOpOfLeftRegular_oreDenom]
+  by
+    unfold oreSetOpOfInvMulMulMem
+    exact oreSetOpOfLeftRegular_oreDenom _ _ a s
 
 /-- The image of the right Ore numerator is conjugation by the inverse denominator unit. -/
 @[simp]
