@@ -8,8 +8,10 @@ module
 public import Mathlib.Analysis.Normed.Algebra.MatrixExponential
 public import Mathlib.LinearAlgebra.Matrix.PosDef
 public import Mathlib.MeasureTheory.Integral.IntegralEqImproper
+public import TauCeti.Analysis.Matrix.PositivelyStable
 public import TauCeti.LinearAlgebra.Matrix.Lyapunov
 import Mathlib.Analysis.Complex.Polynomial.Basic
+import TauCeti.Analysis.Matrix.Exponential.Spectrum
 import TauCeti.Analysis.Matrix.Exponential.Sylvester
 import TauCeti.MeasureTheory.Integral.PosSemidef
 
@@ -43,9 +45,13 @@ has the value `0`.
 * `Matrix.PosSemidef.lyapunovIntegral`, `Matrix.PosDef.lyapunovIntegral`:
   for stable `A`, a positive semidefinite (definite) `C`
   gives a positive semidefinite (definite) `lyapunovIntegral A C`.
+* `TauCeti.Matrix.lyapunov_eq_neg_iff_eq_integral`: for a real Hurwitz matrix `A` and any real `Q`,
+  the unique solution of `Aᵀ P + P A = -Q` is the entrywise integral of
+  `exp (t Aᵀ) * Q * exp (t A)` over `t > 0`.
 
 ## References
 
+* E. D. Sontag, *Mathematical Control Theory*, 2nd ed., Lemma 5.7.18, p. 230.
 * P. Benner, S. Gugercin, K. Willcox, *A survey of projection-based model reduction methods for
   parametric dynamical systems*, SIAM Review 57 (2015), 483–531: (3.15), p. 501.
 * N. J. Higham, *Accuracy and Stability of Numerical Algorithms*, SIAM, 1996: §15.2.1, p. 316.
@@ -180,5 +186,38 @@ theorem PosDef.lyapunovIntegral {A C : Matrix n n ℂ} (hC : C.PosDef)
   rw [lyapunovIntegral_def]
   exact TauCeti.posDef_integral (ae_of_all _ fun t ↦ (hpos t).posSemidef)
     (lyapunovIntegral_spec hA C).1 hne
+
+/-- Complexifying the entrywise real Lyapunov integral gives the complex Lyapunov
+integral for the transpose. This identity does not require stability. -/
+theorem lyapunovIntegral_map_ofReal_transpose (A Q : Matrix n n ℝ) :
+    lyapunovIntegral (Aᵀ.map ((↑) : ℝ → ℂ)) (Q.map ((↑) : ℝ → ℂ)) =
+      (Matrix.of fun i j =>
+        ∫ t in Ioi (0 : ℝ), (exp (t • Aᵀ) * Q * exp (t • A)) i j).map ((↑) : ℝ → ℂ) := by
+  have he (M : Matrix n n ℝ) (t : ℝ) :
+      exp ((t : ℂ) • M.map ((↑) : ℝ → ℂ)) = (exp (t • M)).map ((↑) : ℝ → ℂ) := by
+    rw [← Matrix.map_smul' ((↑) : ℝ → ℂ) t M Complex.ofReal_mul, Matrix.exp_map_ofReal]
+  ext i j : 1
+  rw [lyapunovIntegral_apply, map_apply, of_apply, ← integral_complex_ofReal]
+  apply integral_congr_ae
+  filter_upwards with t
+  simp only [conjTranspose_map_ofReal_transpose, he, ← map_ofReal_mul, map_apply]
+
+/-- For a stable real matrix the Lyapunov equation has a unique solution, given by
+integration. The forcing matrix `Q` need not be symmetric. -/
+theorem _root_.TauCeti.Matrix.lyapunov_eq_neg_iff_eq_integral {A : Matrix n n ℝ} (hA : A.IsHurwitz)
+    (P Q : Matrix n n ℝ) :
+    Aᵀ * P + P * A = -Q ↔
+      P = Matrix.of fun i j =>
+        ∫ t in Ioi (0 : ℝ), (exp (t • Aᵀ) * Q * exp (t • A)) i j := by
+  have h := (lyapunovIntegral_spec hA.re_neg_transpose_map_ofReal (Q.map ((↑) : ℝ → ℂ))).2
+  simp only [conjTranspose_map_ofReal_transpose] at h
+  rw [← TauCeti.Matrix.map_ofReal_lyapunov_iff, conjTranspose_map_ofReal, ← transpose_map]
+  constructor
+  · intro he
+    apply map_injective Complex.ofReal_injective
+    exact (h.2 _ he).trans (lyapunovIntegral_map_ofReal_transpose A Q)
+  · rintro rfl
+    rw [← lyapunovIntegral_map_ofReal_transpose]
+    exact h.1
 
 end Matrix
