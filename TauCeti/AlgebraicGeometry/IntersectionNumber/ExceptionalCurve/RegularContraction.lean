@@ -48,6 +48,7 @@ variable {Y Y' : Scheme.{u}} [IsRegular Y] [IsIntegral Y] [IsLocallyNoetherian Y
   (b : Y ⟶ Y') [IsContraction b] {x : Y'} (hc : b.centre = {x})
   (hfib : (Y'.fromSpecResidueField x).ker.comap b = I)
 
+omit [IsIntegral Y] in
 include hE hc hfib in
 /-- The target is regular, with a closed center of local dimension two. -/
 theorem regularTarget_of_isContraction :
