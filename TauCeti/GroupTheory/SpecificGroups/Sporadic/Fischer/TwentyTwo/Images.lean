@@ -446,11 +446,7 @@ the table `imageBInvTable`. -/
 @[expose] def imageB : Equiv.Perm (Fin 3510) :=
   let f (i : Fin 3510) : Fin 3510 := Fin.ofNat 3510 (Nat.bitField 12 imageBTable i)
   let g (i : Fin 3510) : Fin 3510 := Fin.ofNat 3510 (Nat.bitField 12 imageBInvTable i)
-  have hl : Function.LeftInverse g f := by decide +kernel
-  { toFun := f
-    invFun := g
-    left_inv := hl
-    right_inv := hl.rightInverse_of_card_le le_rfl }
+  Equiv.ofLeftInverseOfCardLE le_rfl f g (by decide +kernel)
 
 /-! ### The images and the generators of the model as words in each other -/
 
