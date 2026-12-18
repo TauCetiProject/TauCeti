@@ -1,0 +1,177 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Geometry.Manifold.Gluing.Boundary.Diffeomorph
+
+/-!
+# The double of a manifold with collared boundary
+
+Let `M` be a `C^k` manifold modelled on the half-space `𝓡∂ (n + 1)`. Its **double** `D(M)` is the
+boundary pushout `M ∪_{id} M` of `M` with itself along the identity of `∂M`. A smooth collar
+`c : SmoothCollar n k M` of the boundary equips `D(M)` with a `C^k` atlas modelled on `ℝⁿ⁺¹`, so
+`D(M)` is a boundaryless `C^k` manifold. The underlying space does not depend on the collar; only
+the atlas does. Since `BoundaryDouble` unfolds to a `BoundaryPushout`, the instances for compact,
+Hausdorff and second countable pieces apply to the double directly.
+
+## Main definitions
+
+* `TauCeti.BoundaryDouble`: the double `D(M) = M ∪_{id} M`, as a topological space.
+* `TauCeti.SmoothCollar.doubleChartedSpace`: the atlas of `D(M)` induced by a collar of `M`.
+* `TauCeti.BoundaryDouble.inl`, `TauCeti.BoundaryDouble.inr`: the two inclusions `M → D(M)`.
+
+## Main results
+
+* `TauCeti.SmoothCollar.isManifold_double`: `D(M)` is a boundaryless `C^k` manifold.
+* `TauCeti.SmoothCollar.contMDiff_double_inl`, `TauCeti.SmoothCollar.isSmoothEmbedding_double_inl`
+  (and the `inr` versions): the inclusions are `C^k`, and smooth embeddings when `1 ≤ k`.
+* `TauCeti.BoundaryDouble.inl_eq_inr_iff`: the two inclusions agree exactly on `∂M`.
+* `TauCeti.BoundaryDouble.range_inl_union_range_inr`,
+  `TauCeti.BoundaryDouble.range_inl_inter_range_inr`: the two copies of `M` cover `D(M)` and meet
+  exactly along `∂M`.
+* `TauCeti.BoundaryDouble.isEmpty`: the double of an empty manifold is empty.
+
+## References
+
+* J. M. Lee, *Introduction to Smooth Manifolds*, 2nd ed., Springer GTM 218 (2013), Theorem 9.29.
+* M. Hirsch, *Differential Topology*, Springer GTM 33 (1976), Chapter 8, Section 2.
+-/
+
+public noncomputable section
+
+open CategoryTheory Limits Set
+open scoped ContDiff Manifold
+
+namespace TauCeti
+
+open _root_.TauCeti.EuclideanHalfSpace
+
+universe u
+
+/-- **The double** `D(M) = M ∪_{id} M` of a manifold `M` modelled on `𝓡∂ (n + 1)`: the pushout of
+two copies of `M` along the identity of their common boundary `∂M`. -/
+abbrev BoundaryDouble (n : ℕ) (M : Type u) [TopologicalSpace M]
+    [ChartedSpace (EuclideanHalfSpace (n + 1)) M] : Type u :=
+  ↥(BoundaryPushout (Homeomorph.refl ↥((𝓡∂ (n + 1)).boundary M)))
+
+namespace BoundaryDouble
+
+variable {n : ℕ} {k : ℕ∞ω} {M : Type u} [TopologicalSpace M]
+  [ChartedSpace (EuclideanHalfSpace (n + 1)) M]
+
+/-- The inclusion of the first copy of `M` into its double. -/
+def inl : M → BoundaryDouble n M :=
+  pushout.inl (BoundaryPushout.seamInl M) (BoundaryPushout.seamInr (Homeomorph.refl _))
+
+/-- The inclusion of the second copy of `M` into its double. -/
+def inr : M → BoundaryDouble n M :=
+  pushout.inr (BoundaryPushout.seamInl M) (BoundaryPushout.seamInr (Homeomorph.refl _))
+
+/-- The first inclusion of `M` into its double is a closed embedding. -/
+theorem isClosedEmbedding_inl : Topology.IsClosedEmbedding (inl (n := n) (M := M)) :=
+  BoundaryPushout.isClosedEmbedding_inl _
+
+/-- The second inclusion of `M` into its double is a closed embedding. -/
+theorem isClosedEmbedding_inr : Topology.IsClosedEmbedding (inr (n := n) (M := M)) :=
+  BoundaryPushout.isClosedEmbedding_inr _
+
+/-- The two inclusions of `M` into its double agree on the boundary `∂M`. -/
+theorem inl_eq_inr_of_mem_boundary {x : M} (hx : x ∈ (𝓡∂ (n + 1)).boundary M) :
+    inl (n := n) x = inr x :=
+  BoundaryPushout.inl_boundary_eq_inr (Homeomorph.refl _) ⟨x, hx⟩
+
+/-- The two copies of `M` cover the double. -/
+theorem range_inl_union_range_inr :
+    range (inl (n := n) (M := M)) ∪ range (inr (n := n) (M := M)) = univ := by
+  refine eq_univ_of_forall fun z ↦ ?_
+  by_cases hz : z ∈ range (inl (n := n) (M := M))
+  · exact Or.inl hz
+  · have : z ∈ inr '' (𝓡∂ (n + 1)).interior M :=
+      (BoundaryPushout.image_inr_interior (Homeomorph.refl ↥((𝓡∂ (n + 1)).boundary M))).symm ▸ hz
+    obtain ⟨y, -, rfl⟩ := this
+    exact Or.inr ⟨y, rfl⟩
+
+/-- The two copies of `M` in the double meet exactly along the image of the boundary `∂M`. -/
+theorem range_inl_inter_range_inr :
+    range (inl (n := n) (M := M)) ∩ range (inr (n := n) (M := M)) =
+      inl '' (𝓡∂ (n + 1)).boundary M := by
+  rw [Set.image_eq_range]
+  exact BoundaryPushout.range_inl_inter_range_inr (Homeomorph.refl ↥((𝓡∂ (n + 1)).boundary M))
+
+/-- A point of the first copy of `M` equals a point of the second copy exactly when the two points
+of `M` coincide and lie on the boundary. -/
+theorem inl_eq_inr_iff {x y : M} :
+    inl (n := n) x = inr y ↔ x = y ∧ x ∈ (𝓡∂ (n + 1)).boundary M := by
+  refine ⟨fun h ↦ ?_, fun ⟨hxy, hx⟩ ↦ hxy ▸ inl_eq_inr_of_mem_boundary hx⟩
+  have hmem : inl (n := n) x ∈ inl '' (𝓡∂ (n + 1)).boundary M :=
+    range_inl_inter_range_inr (n := n) (M := M) ▸ ⟨⟨x, rfl⟩, ⟨y, h.symm⟩⟩
+  obtain ⟨x', hx', hxx'⟩ := hmem
+  have hx : x = x' := isClosedEmbedding_inl.injective hxx'.symm
+  subst hx
+  exact ⟨isClosedEmbedding_inr.injective (h.symm.trans (inl_eq_inr_of_mem_boundary hx')).symm, hx'⟩
+
+/-- The double of an empty manifold is empty. -/
+instance isEmpty [IsEmpty M] : IsEmpty (BoundaryDouble n M) := by
+  refine ⟨fun z ↦ ?_⟩
+  have := range_inl_union_range_inr (n := n) (M := M) ▸ Set.mem_univ z
+  rcases this with ⟨x, -⟩ | ⟨x, -⟩ <;> exact (IsEmpty.false x).elim
+
+end BoundaryDouble
+
+namespace SmoothCollar
+
+variable {n : ℕ} {k : ℕ∞ω} {M : Type u} [TopologicalSpace M]
+  [ChartedSpace (EuclideanHalfSpace (n + 1)) M] (c : SmoothCollar n k M)
+
+/-- **The atlas of the double** `D(M)`, modelled on `ℝⁿ⁺¹`, induced by a collar `c` of `∂M`: it is
+the atlas of the boundary pushout of `M` with itself, glued along the identity with the collar `c`
+on both sides. -/
+@[instance_reducible]
+def doubleChartedSpace :
+    ChartedSpace (EuclideanSpace ℝ (Fin (n + 1))) (BoundaryDouble n M) :=
+  BoundaryPushout.chartedSpace c c (Diffeomorph.refl (𝓡 n) ↥((𝓡∂ (n + 1)).boundary M) k)
+
+variable [IsManifold (𝓡∂ (n + 1)) k M]
+
+/-- **The double of a manifold with collared boundary is a manifold.** For a `C^k` collar `c` of
+`M`, the double `D(M)` is a boundaryless `C^k` manifold modelled on `ℝⁿ⁺¹` for the atlas
+`SmoothCollar.doubleChartedSpace c`. -/
+theorem isManifold_double :
+    letI := c.doubleChartedSpace
+    IsManifold (𝓡 (n + 1)) k (BoundaryDouble n M) :=
+  BoundaryPushout.isManifold c c (Diffeomorph.refl (𝓡 n) ↥((𝓡∂ (n + 1)).boundary M) k)
+
+/-- **The first inclusion `M → D(M)` is `C^k`.** -/
+theorem contMDiff_double_inl :
+    letI := c.doubleChartedSpace
+    ContMDiff (𝓡∂ (n + 1)) (𝓡 (n + 1)) k (BoundaryDouble.inl (n := n) (M := M)) :=
+  BoundaryPushout.contMDiff_inl c c (Diffeomorph.refl (𝓡 n) ↥((𝓡∂ (n + 1)).boundary M) k)
+
+/-- **The second inclusion `M → D(M)` is `C^k`.** -/
+theorem contMDiff_double_inr :
+    letI := c.doubleChartedSpace
+    ContMDiff (𝓡∂ (n + 1)) (𝓡 (n + 1)) k (BoundaryDouble.inr (n := n) (M := M)) :=
+  BoundaryPushout.contMDiff_inr c c (Diffeomorph.refl (𝓡 n) ↥((𝓡∂ (n + 1)).boundary M) k)
+
+/-- **The first inclusion `M → D(M)` is a smooth embedding**, for `1 ≤ k`. -/
+theorem isSmoothEmbedding_double_inl (hk : 1 ≤ k) :
+    letI := c.doubleChartedSpace
+    Manifold.IsSmoothEmbedding (𝓡∂ (n + 1)) (𝓡 (n + 1)) k
+      (BoundaryDouble.inl (n := n) (M := M)) :=
+  BoundaryPushout.isSmoothEmbedding_inl c c
+    (Diffeomorph.refl (𝓡 n) ↥((𝓡∂ (n + 1)).boundary M) k) hk
+
+/-- **The second inclusion `M → D(M)` is a smooth embedding**, for `1 ≤ k`. -/
+theorem isSmoothEmbedding_double_inr (hk : 1 ≤ k) :
+    letI := c.doubleChartedSpace
+    Manifold.IsSmoothEmbedding (𝓡∂ (n + 1)) (𝓡 (n + 1)) k
+      (BoundaryDouble.inr (n := n) (M := M)) :=
+  BoundaryPushout.isSmoothEmbedding_inr c c
+    (Diffeomorph.refl (𝓡 n) ↥((𝓡∂ (n + 1)).boundary M) k) hk
+
+end SmoothCollar
+
+end TauCeti
