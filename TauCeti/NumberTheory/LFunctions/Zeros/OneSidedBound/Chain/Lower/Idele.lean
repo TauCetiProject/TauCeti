@@ -5,6 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.Order.Floor.Div
+public import TauCeti.Algebra.Star.Unitary.Basic
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Auxiliary.Idele
 public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Place.Host
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
@@ -13,27 +15,36 @@ public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data
 # The ideles of the lower theta chain
 
 Let `D` be admissible data with host `E`, `(j, α, υ)` Weil data of `E` and `ϖ_M` the auxiliary
-idele, and let `m = 2 ^ D.e` be the length of the chain. The finite frames of the lower spaces of
-the theta chain are glued bases built from three finite ideles:
+idele, and let `m = 2 ^ D.e` be the length of the chain. For stages `j < m`, the glued basis of
+the `j`-th lower space of the theta chain is built from three finite ideles:
 
 * the *chain idele* `a = α / conj ϖ_M`;
-* the *level idele* `π_N`, the principal idele of the stored norm witness `π_N` of the level
-  prime, so that `π_N * conj π_N = N`;
-* the *scale* `u_j = (a / ā) ^ ⌈(m - j) / 2⌉` of the `j`-th lower space, a finite idele of norm
-  one, trivial from the terminal stage `j = m` on.
+* the *level idele* `π_N` (`TauCeti.OneSidedBound.AdmissibleData.levelIdele` in
+  `OneSidedBound/Place/LevelPrime/Idele.lean`), the principal idele of the stored norm witness
+  `π_N` of the level prime, satisfying `π_N * conj π_N = N`;
+* the *scale* `u_j = (a / ā) ^ ⌈(m - j) / 2⌉` of the `j`-th lower space, where `m - j` is
+  truncated natural subtraction (so `u_j = (a / ā) ^ ⌈(m - j) / 2⌉` for `j < m` and `u_j = 1`
+  for `j ≥ m`), a finite idele of norm one.
+
+The finite frame of the `j`-th lower space (`j < m`) is obtained from this glued basis by right
+multiplication by an integral invertible matrix congruent to the identity at the chosen places.
+
+This file defines `chainIdele` and `chainScale`; the level idele lives in
+`OneSidedBound/Place/LevelPrime/Idele.lean` so callers can use it without importing Weil data or
+the auxiliary idele.
 
 ## Main definitions and results
 
 * `TauCeti.OneSidedBound.AdmissibleData.chainIdele`: the idele `a = α / conj ϖ_M`.
-* `TauCeti.OneSidedBound.AdmissibleData.levelIdele`: the idele `π_N`.
-* `TauCeti.OneSidedBound.AdmissibleData.levelIdele_mul_star`: `π_N * conj π_N = N`.
+* `TauCeti.OneSidedBound.AdmissibleData.chainIdele_def`: defining quotient of `chainIdele`.
 * `TauCeti.OneSidedBound.AdmissibleData.chainScale`: the scale `u_j`.
-* `TauCeti.OneSidedBound.AdmissibleData.chainScale_of_le`: `u_j = 1` for `m ≤ j`.
+* `TauCeti.OneSidedBound.AdmissibleData.coe_chainScale`: underlying finite adele of `chainScale`.
+* `TauCeti.OneSidedBound.AdmissibleData.chainScale_eq_one_of_le`: `u_j = 1` for `m ≤ j`.
 
 Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
 72fead102f663d5c7a407964a13dc0cf9d977207, Apache 2.0, Copyright 2026 Anthropic, PBC), file
-`grh/src/New/UpperBound/Objects/Rows.lean`, declarations `New.Data.ideleA`, `New.Data.piNIdele`
-and `New.Data.latticeScale`.
+`grh/src/New/UpperBound/Objects/Rows.lean`, declarations `New.Data.ideleA` and
+`New.Data.latticeScale`.
 -/
 
 public noncomputable section
@@ -49,49 +60,35 @@ local notation "E" => P.hostField (22 * D.e)
 
 local notation "m" => (2 ^ D.e : ℕ)
 
-/-- The level idele `π_N`: the principal finite idele of the norm witness `π_N` of the level
-prime. -/
-def levelIdele : 𝔸ᶠ[E]ˣ :=
-  FiniteAdeleRing.unitEmbedding (𝓞 E) E
-    (Units.mk0 (D.πN : E) (RingOfIntegers.coe_ne_zero_iff.mpr D.πN_ne_zero))
-
-@[simp]
-theorem coe_levelIdele : (D.levelIdele : 𝔸ᶠ[E]) = algebraMap E 𝔸ᶠ[E] (D.πN : E) :=
-  (rfl)
-
 /-- The chain idele `a = α / conj ϖ_M` of Weil data `W`, with `ϖ_M` the auxiliary idele. -/
 def chainIdele (W : WeilData (P.hostCMType (22 * D.e))) : 𝔸ᶠ[E]ˣ :=
   W.α / star D.auxiliaryIdele
 
+/-- The chain idele is the quotient of the Weil idele `W.α` by the conjugate of the auxiliary
+idele `D.auxiliaryIdele`. -/
 theorem chainIdele_def (W : WeilData (P.hostCMType (22 * D.e))) :
     D.chainIdele W = W.α / star D.auxiliaryIdele :=
   (rfl)
 
-/-- **`π_N * conj π_N = N`** in the finite adeles. -/
-theorem levelIdele_mul_star :
-    (D.levelIdele : 𝔸ᶠ[E]) * star (D.levelIdele : 𝔸ᶠ[E]) = D.N := by
-  have h : (D.πN : E) * star (D.πN : E) = D.N := by
-    rw [star_eq_complexConj, ← coe_ringOfIntegersComplexConj, ← map_mul, D.πN_mul_conj,
-      map_natCast]
-  rw [coe_levelIdele, ← algebraMap_star_comm, ← map_mul, h, map_natCast]
-
-/-- The scale `u_j = (a / ā) ^ ⌈(m - j) / 2⌉` of the `j`-th lower space, `a` the chain idele. -/
+/-- The scale `u_j = (a / ā) ^ ⌈(m - j) / 2⌉` of the `j`-th lower space, where `a` is the chain
+idele and `m - j` is truncated natural subtraction (so `u_j = 1` for `m ≤ j`). -/
 def chainScale (W : WeilData (P.hostCMType (22 * D.e))) (j : ℕ) : unitary 𝔸ᶠ[E] :=
-  ⟨D.chainIdele W * ((star (D.chainIdele W))⁻¹ : 𝔸ᶠ[E]ˣ), by
-    rw [Units.mul_inv_mem_unitary, star_star]
-    exact mul_comm _ _⟩ ^ ((m - j + 1) / 2)
+  unitarySubgroupUnitsEquiv
+    ((MonoidHom.id (𝔸ᶠ[E]ˣ)).mulStarInv (fun a b ↦ Commute.all a (star b)) (D.chainIdele W)) ^
+    ((m - j) ⌈/⌉ 2)
 
+/-- The underlying finite adele of the unitary scale `chainScale`. -/
+@[simp]
 theorem coe_chainScale (W : WeilData (P.hostCMType (22 * D.e))) (j : ℕ) :
     (D.chainScale W j : 𝔸ᶠ[E]) =
-      (D.chainIdele W * ((star (D.chainIdele W))⁻¹ : 𝔸ᶠ[E]ˣ)) ^ ((m - j + 1) / 2) :=
-  (rfl)
+      (D.chainIdele W * ((star (D.chainIdele W))⁻¹ : 𝔸ᶠ[E]ˣ)) ^ ((m - j) ⌈/⌉ 2) := by
+  rw [chainScale, SubmonoidClass.coe_pow]
+  simp
 
 /-- The scale is trivial from the terminal stage on. -/
-theorem chainScale_of_le (W : WeilData (P.hostCMType (22 * D.e))) {j : ℕ} (hj : m ≤ j) :
+@[simp]
+theorem chainScale_eq_one_of_le (W : WeilData (P.hostCMType (22 * D.e))) {j : ℕ} (hj : m ≤ j) :
     D.chainScale W j = 1 := by
-  refine Subtype.ext ?_
-  -- `(0 + 1) / 2 = 0` by evaluation of natural number division.
-  rw [coe_chainScale, Nat.sub_eq_zero_of_le hj, show (0 + 1) / 2 = 0 from rfl, pow_zero,
-    OneMemClass.coe_one]
+  simp [chainScale, Nat.sub_eq_zero_of_le hj]
 
 end TauCeti.OneSidedBound.AdmissibleData
