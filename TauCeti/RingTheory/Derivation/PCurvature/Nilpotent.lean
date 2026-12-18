@@ -28,16 +28,23 @@ decreasing `p`-curvature filtration `pCurvatureFiltration c p : ℕ → Submodul
 
 ## Main results
 
+* `TauCeti.ModuleConnection.isNilpotentPCurvature_iff`,
+  `TauCeti.ModuleConnection.IsNilpotentPCurvature.prod_eq_zero`: unfolding and elimination lemmas
+  for `IsNilpotentPCurvature`.
 * `TauCeti.ModuleConnection.isNilpotentPCurvature_zero_iff`: `IsNilpotentPCurvature p 0` holds iff
   `M` is subsingleton.
 * `TauCeti.ModuleConnection.isNilpotentPCurvature_one_iff`: `IsNilpotentPCurvature p 1` holds iff
   `c.pCurvature p D = 0` for every `D`.
 * `TauCeti.ModuleConnection.IsNilpotentPCurvature.mono`: monotonicity in the exponent `ν`.
+* `TauCeti.ModuleConnection.IsHorizontal.prod_pCurvature`: horizontal maps intertwine iterated
+  products of `p`-curvature endomorphisms.
 * `TauCeti.ModuleConnection.IsNilpotentPCurvature.of_horizontal_injective`,
   `TauCeti.ModuleConnection.IsNilpotentPCurvature.of_horizontal_surjective`: closure under
   horizontal subobjects and quotients.
 * `TauCeti.ModuleConnection.isNilpotentPCurvature_of_filtration`: a decreasing filtration of length
   `ν` whose graded pieces have vanishing `p`-curvature implies `IsNilpotentPCurvature p ν`.
+* `TauCeti.ModuleConnection.pCurvatureFiltration_eq_span`: closed span characterization of
+  `pCurvatureFiltration c p k`.
 * `TauCeti.ModuleConnection.pCurvatureFiltration_eq_bot_iff`: `F^ν = ⊥ ↔ IsNilpotentPCurvature p ν`.
 * `TauCeti.ModuleConnection.evalDerivation_mem_pCurvatureFiltration`: for a flat connection over
   an algebra with a finite basis of exact differentials, every `F^i` is horizontal.
@@ -73,6 +80,21 @@ def IsNilpotentPCurvature (c : ModuleConnection (KaehlerDifferential.D R A) M)
 
 variable (c : ModuleConnection (KaehlerDifferential.D R A) M) (p : ℕ) [ExpChar A p]
 
+/-- Characterization of `IsNilpotentPCurvature` by vanishing of `ν`-fold products of
+`p`-curvature endomorphisms. -/
+theorem isNilpotentPCurvature_iff (ν : ℕ) :
+    c.IsNilpotentPCurvature p ν ↔
+      ∀ l : List (Derivation R A A), l.length = ν → (l.map (c.pCurvature p)).prod = 0 :=
+  Iff.rfl
+
+/-- Elimination lemma for `IsNilpotentPCurvature`: every `ν`-fold product of `p`-curvature
+endomorphisms vanishes. -/
+theorem IsNilpotentPCurvature.prod_eq_zero {c : ModuleConnection (KaehlerDifferential.D R A) M}
+    {p ν : ℕ} [ExpChar A p] (hc : c.IsNilpotentPCurvature p ν)
+    {l : List (Derivation R A A)} (hl : l.length = ν) :
+    (l.map (c.pCurvature p)).prod = 0 :=
+  hc l hl
+
 /-- Nilpotence of exponent `0` holds if and only if the underlying module is trivial
 (`Subsingleton M`). -/
 theorem isNilpotentPCurvature_zero_iff :
@@ -80,7 +102,7 @@ theorem isNilpotentPCurvature_zero_iff :
   constructor
   · intro h
     have h1 : (1 : Module.End A M) = 0 := by
-      simpa using h [] rfl
+      simpa using h.prod_eq_zero (l := []) rfl
     refine ⟨fun x y ↦ ?_⟩
     have hx : x = 0 := by simpa using LinearMap.congr_fun h1 x
     have hy : y = 0 := by simpa using LinearMap.congr_fun h1 y
@@ -94,7 +116,7 @@ theorem isNilpotentPCurvature_one_iff :
     c.IsNilpotentPCurvature p 1 ↔ ∀ D : Derivation R A A, c.pCurvature p D = 0 := by
   constructor
   · intro h D
-    simpa using h [D] rfl
+    simpa using h.prod_eq_zero (l := [D]) rfl
   · intro h l hl
     rcases List.length_eq_one_iff.mp hl with ⟨D, rfl⟩
     simp [h D]
@@ -106,7 +128,17 @@ theorem IsNilpotentPCurvature.mono {ν₁ ν₂ : ℕ} (h : ν₁ ≤ ν₂)
     (hc : c.IsNilpotentPCurvature p ν₁) : c.IsNilpotentPCurvature p ν₂ := by
   intro l hl
   have hsplit : l = l.take ν₁ ++ l.drop ν₁ := (List.take_append_drop ν₁ l).symm
-  rw [hsplit, List.map_append, List.prod_append, hc (l.take ν₁) (by simp [hl, h]), zero_mul]
+  rw [hsplit, List.map_append, List.prod_append, hc.prod_eq_zero (by simp [hl, h]), zero_mul]
+
+/-- A horizontal map intertwines iterated products of `p`-curvature endomorphisms. -/
+theorem IsHorizontal.prod_pCurvature
+    {c' : ModuleConnection (KaehlerDifferential.D R A) N} {f : M →ₗ[A] N}
+    (hf : c.IsHorizontal c' f) (p : ℕ) [ExpChar A p] (l : List (Derivation R A A)) (m : M) :
+    f ((l.map (c.pCurvature p)).prod m) = (l.map (c'.pCurvature p)).prod (f m) := by
+  induction l with
+  | nil => simp
+  | cons D l ih =>
+    simp only [List.map_cons, List.prod_cons, mul_apply_eq_comp, ← hf.pCurvature p D, ih]
 
 /-- If `f : M →ₗ[A] N` is an injective horizontal map and `c'` is nilpotent of exponent `≤ ν`,
 then `c` is nilpotent of exponent `≤ ν`. -/
@@ -114,18 +146,11 @@ theorem IsNilpotentPCurvature.of_horizontal_injective
     {c' : ModuleConnection (KaehlerDifferential.D R A) N} {f : M →ₗ[A] N}
     (hf : c.IsHorizontal c' f) (hinj : Function.Injective f) {ν : ℕ}
     (hc' : c'.IsNilpotentPCurvature p ν) : c.IsNilpotentPCurvature p ν := by
-  have hcomm : ∀ (l : List (Derivation R A A)) (m : M),
-      f ((l.map (c.pCurvature p)).prod m) = (l.map (c'.pCurvature p)).prod (f m) := by
-    intro l
-    induction l with
-    | nil => intro m; simp
-    | cons D l ih =>
-      intro m
-      simp only [List.map_cons, List.prod_cons, mul_apply_eq_comp, ← hf.pCurvature p D, ih]
   intro l hl
   ext m
   apply hinj
-  rw [LinearMap.zero_apply, map_zero, hcomm l m, hc' l hl, LinearMap.zero_apply]
+  rw [LinearMap.zero_apply, map_zero, hf.prod_pCurvature p l m, hc'.prod_eq_zero hl,
+    LinearMap.zero_apply]
 
 /-- If `f : M →ₗ[A] N` is a surjective horizontal map and `c` is nilpotent of exponent `≤ ν`,
 then `c'` is nilpotent of exponent `≤ ν`. -/
@@ -133,18 +158,26 @@ theorem IsNilpotentPCurvature.of_horizontal_surjective
     {c' : ModuleConnection (KaehlerDifferential.D R A) N} {f : M →ₗ[A] N}
     (hf : c.IsHorizontal c' f) (hsurj : Function.Surjective f) {ν : ℕ}
     (hc : c.IsNilpotentPCurvature p ν) : c'.IsNilpotentPCurvature p ν := by
-  have hcomm : ∀ (l : List (Derivation R A A)) (m : M),
-      (l.map (c'.pCurvature p)).prod (f m) = f ((l.map (c.pCurvature p)).prod m) := by
-    intro l
-    induction l with
-    | nil => intro m; simp
-    | cons D l ih =>
-      intro m
-      simp only [List.map_cons, List.prod_cons, mul_apply_eq_comp, ih, hf.pCurvature p D]
   intro l hl
   ext n
   rcases hsurj n with ⟨m, rfl⟩
-  rw [hcomm l m, hc l hl, LinearMap.zero_apply, map_zero, LinearMap.zero_apply]
+  rw [← hf.prod_pCurvature p l m, hc.prod_eq_zero hl, LinearMap.zero_apply, map_zero,
+    LinearMap.zero_apply]
+
+private theorem prod_pCurvature_mem_of_shift (c : ModuleConnection (KaehlerDifferential.D R A) M)
+    (p : ℕ) [ExpChar A p] {ν : ℕ} (F : ℕ → Submodule A M)
+    (hshift : ∀ i < ν, ∀ D : Derivation R A A, (F i).map (c.pCurvature p D) ≤ F (i + 1))
+    (l : List (Derivation R A A)) {i : ℕ} (hi : i + l.length ≤ ν) {m : M} (hm : m ∈ F i) :
+    (l.map (c.pCurvature p)).prod m ∈ F (i + l.length) := by
+  induction l with
+  | nil => simpa using hm
+  | cons D l ih =>
+    have hi1 : i + l.length < ν := by
+      have : (D :: l).length = l.length + 1 := rfl
+      omega
+    have hres := hshift (i + l.length) hi1 D (Submodule.mem_map_of_mem (ih (le_of_lt hi1)))
+    simpa only [List.map_cons, List.prod_cons, mul_apply_eq_comp, List.length_cons,
+      add_assoc] using hres
 
 /-- **Filtration shift implies nilpotence** ([Kat70, Corollary 5.5], [Kat72, (3.1.2)–(3.1.3)]):
 if `F : ℕ → Submodule A M` satisfies `F 0 = ⊤`, `F ν = ⊥`, and every `p`-curvature operator
@@ -154,25 +187,10 @@ theorem isNilpotentPCurvature_of_filtration (c : ModuleConnection (KaehlerDiffer
     (p : ℕ) [ExpChar A p] {ν : ℕ} (F : ℕ → Submodule A M) (h0 : F 0 = ⊤) (hν : F ν = ⊥)
     (hshift : ∀ i < ν, ∀ D : Derivation R A A, (F i).map (c.pCurvature p D) ≤ F (i + 1)) :
     c.IsNilpotentPCurvature p ν := by
-  have hstep : ∀ (l : List (Derivation R A A)) (i : ℕ), i + l.length ≤ ν →
-      ∀ m ∈ F i, (l.map (c.pCurvature p)).prod m ∈ F (i + l.length) := by
-    intro l
-    induction l with
-    | nil =>
-      intro i _ m hm
-      simpa using hm
-    | cons D l ih =>
-      intro i hi m hm
-      have hlen : (D :: l).length = l.length + 1 := rfl
-      have hi1 : i + l.length < ν := by omega
-      have hmid : (l.map (c.pCurvature p)).prod m ∈ F (i + l.length) :=
-        ih i (le_of_lt hi1) m hm
-      have hres := hshift (i + l.length) hi1 D (Submodule.mem_map_of_mem hmid)
-      simpa only [List.map_cons, List.prod_cons, mul_apply_eq_comp, hlen, add_assoc] using hres
   intro l hl
   ext m
   have hm0 : m ∈ F 0 := by rw [h0]; trivial
-  have hmν := hstep l 0 (by omega) m hm0
+  have hmν := prod_pCurvature_mem_of_shift c p F hshift l (by omega) hm0
   rw [zero_add, hl, hν] at hmν
   exact hmν
 
@@ -214,45 +232,45 @@ theorem pCurvatureFiltration_antitone : Antitone (c.pCurvatureFiltration p) :=
 /-- Membership of iterated `p`-curvature products in `pCurvatureFiltration`. -/
 theorem prod_pCurvature_mem_pCurvatureFiltration (l : List (Derivation R A A)) (m : M) :
     (l.map (c.pCurvature p)).prod m ∈ c.pCurvatureFiltration p l.length := by
-  induction l with
-  | nil => simp
-  | cons D l ih =>
-    have hmem : (c.pCurvature p D) ((l.map (c.pCurvature p)).prod m) ∈
-        c.pCurvatureFiltration p (l.length + 1) :=
-      c.map_pCurvature_le_pCurvatureFiltration_succ p l.length D (Submodule.mem_map_of_mem ih)
-    simpa only [List.map_cons, List.prod_cons, mul_apply_eq_comp, List.length_cons] using hmem
+  simpa using prod_pCurvature_mem_of_shift c p (ν := l.length) (c.pCurvatureFiltration p)
+    (fun i _ D ↦ c.map_pCurvature_le_pCurvatureFiltration_succ p i D)
+    l (i := 0) (by omega) (m := m) (by simp)
+
+/-- Closed span characterization of `pCurvatureFiltration c p k`: it is the `A`-submodule spanned
+by all `k`-fold products `(l.map (c.pCurvature p)).prod m`. -/
+theorem pCurvatureFiltration_eq_span (k : ℕ) :
+    c.pCurvatureFiltration p k =
+      Submodule.span A {y : M | ∃ (l : List (Derivation R A A)) (m : M),
+        l.length = k ∧ y = (l.map (c.pCurvature p)).prod m} := by
+  apply le_antisymm
+  · induction k with
+    | zero =>
+      intro m _
+      exact Submodule.subset_span ⟨[], m, rfl, by simp⟩
+    | succ k ih =>
+      rw [pCurvatureFiltration_succ, iSup_le_iff]
+      intro D
+      refine le_trans (Submodule.map_mono ih) ?_
+      rw [Submodule.map_span_le]
+      rintro _ ⟨l, m, hl, rfl⟩
+      refine Submodule.subset_span ⟨D :: l, m, by simp [hl], ?_⟩
+      simp only [List.map_cons, List.prod_cons, mul_apply_eq_comp]
+  · rw [Submodule.span_le]
+    rintro _ ⟨l, m, hl, rfl⟩
+    rw [← hl]
+    exact c.prod_pCurvature_mem_pCurvatureFiltration p l m
 
 /-- `pCurvatureFiltration p ν = ⊥` if and only if `c` has nilpotent `p`-curvature of exponent
 `≤ ν`. -/
 theorem pCurvatureFiltration_eq_bot_iff (ν : ℕ) :
     c.pCurvatureFiltration p ν = ⊥ ↔ c.IsNilpotentPCurvature p ν := by
+  rw [pCurvatureFiltration_eq_span, eq_bot_iff, Submodule.span_le, isNilpotentPCurvature_iff]
   constructor
-  · intro hbot
-    exact isNilpotentPCurvature_of_filtration c p (c.pCurvatureFiltration p)
-      (c.pCurvatureFiltration_zero p) hbot
-      (fun i _ D ↦ c.map_pCurvature_le_pCurvatureFiltration_succ p i D)
-  · intro hnilp
-    have hle : ∀ k : ℕ, c.pCurvatureFiltration p k ≤
-        Submodule.span A {y : M | ∃ (l : List (Derivation R A A)) (m : M),
-          l.length = k ∧ y = (l.map (c.pCurvature p)).prod m} := by
-      intro k
-      induction k with
-      | zero =>
-        intro m _
-        exact Submodule.subset_span ⟨[], m, rfl, by simp⟩
-      | succ k ih =>
-        rw [pCurvatureFiltration_succ, iSup_le_iff]
-        intro D
-        refine le_trans (Submodule.map_mono ih) ?_
-        rw [Submodule.map_span_le]
-        rintro _ ⟨l, m, hl, rfl⟩
-        refine Submodule.subset_span ⟨D :: l, m, by simp [hl], ?_⟩
-        simp only [List.map_cons, List.prod_cons, mul_apply_eq_comp]
-    rw [eq_bot_iff]
-    refine le_trans (hle ν) ?_
-    rw [Submodule.span_le]
-    rintro _ ⟨l, m, hl, rfl⟩
-    simp [hnilp l hl]
+  · intro h l hl
+    ext m
+    exact h ⟨l, m, hl, rfl⟩
+  · rintro h _ ⟨l, m, hl, rfl⟩
+    simp [h l hl]
 
 /-- For a flat connection over an algebra whose Kähler differentials admit a finite basis of exact
 differentials, every step of `pCurvatureFiltration` is **horizontal** (stable under all covariant
