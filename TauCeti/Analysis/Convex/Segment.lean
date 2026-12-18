@@ -71,6 +71,11 @@ an affine parametrization with a segment whose terminal endpoint is removed.
   affine point `AffineMap.lineMap a b (x / y)` lies in `segment 𝕜 a b` and `uIcc a b`.
 * `TauCeti.segment_zero_left_eq_image`: `[0 -[𝕜] y]` is the image of `[0, 1]` under
   `t ↦ t • y`.
+* `TauCeti.mem_add_smul_segment_zero_iff`: for `s ≥ 0`, `x ∈ K + s • [0, v]` exactly when
+  `x - α • v ∈ K` for some `α ∈ [0, s]`.
+* `TauCeti.add_smul_segment_zero_union_vadd`, `Convex.add_smul_segment_zero_inter_vadd`:
+  `K + (s + t) • [0, v]` is the union of `K + s • [0, v]` and `s • v + (K + t • [0, v])`, and for
+  convex `K` their intersection is `s • v + K`.
 * `TauCeti.mem_segment_zero_left_iff_sameRay_and_norm_le` —
   `m ∈ [0 -[ℝ] w] ↔ SameRay ℝ m w ∧ ‖m‖ ≤ ‖w‖`. Both conjuncts are needed.
 * `TauCeti.zero_notMem_segment_of_norm_sub_smul_lt` — the segment from `c` to a point of the open
@@ -226,6 +231,69 @@ theorem segment_zero_left_eq_image (𝕜 : Type*) {E : Type*} [Ring 𝕜] [Parti
     [AddRightMono 𝕜] [AddCommGroup E] [Module 𝕜 E] (y : E) :
     [0 -[𝕜] y] = (fun t : 𝕜 ↦ t • y) '' Icc 0 1 := by
   simp [segment_eq_image']
+
+open scoped Pointwise in
+/-- For `s ≥ 0`, a point `x` lies in `K + s • [0, v]` exactly when `x - α • v ∈ K` for some
+`α ∈ [0, s]`. -/
+theorem mem_add_smul_segment_zero_iff {E : Type*} [AddCommGroup E] [Module ℝ E] {K : Set E}
+    {s : ℝ} (hs : 0 ≤ s) {v x : E} :
+    x ∈ K + s • [0 -[ℝ] v] ↔ ∃ α ∈ Icc (0 : ℝ) s, x - α • v ∈ K := by
+  rw [segment_zero_left_eq_image]
+  constructor
+  · rintro ⟨k, hk, _, ⟨_, ⟨θ, hθ, rfl⟩, rfl⟩, rfl⟩
+    refine ⟨s * θ, ⟨mul_nonneg hs hθ.1, mul_le_of_le_one_right hs hθ.2⟩, ?_⟩
+    simpa [smul_smul] using hk
+  · rintro ⟨α, hα, hx⟩
+    refine ⟨x - α • v, hx, α • v, ?_, sub_add_cancel _ _⟩
+    rcases hs.eq_or_lt with rfl | hs'
+    · obtain rfl : α = 0 := le_antisymm hα.2 hα.1
+      exact ⟨0, ⟨0, ⟨le_rfl, zero_le_one⟩, zero_smul ℝ v⟩, by simp⟩
+    · refine ⟨(α / s) • v, ⟨α / s, ⟨div_nonneg hα.1 hs, div_le_one_of_le₀ hα.2 hs⟩, rfl⟩, ?_⟩
+      simp only [smul_smul, mul_div_cancel₀ α hs'.ne']
+
+open scoped Pointwise in
+/-- For `s, t ≥ 0`, the sets `K + s • [0, v]` and `s • v + (K + t • [0, v])` together make up
+`K + (s + t) • [0, v]`. -/
+theorem add_smul_segment_zero_union_vadd {E : Type*} [AddCommGroup E] [Module ℝ E] (K : Set E)
+    {s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t) (v : E) :
+    (K + s • [0 -[ℝ] v]) ∪ ((s • v) +ᵥ (K + t • [0 -[ℝ] v])) = K + (s + t) • [0 -[ℝ] v] := by
+  ext x
+  simp only [mem_union, mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add,
+    mem_add_smul_segment_zero_iff hs, mem_add_smul_segment_zero_iff ht,
+    mem_add_smul_segment_zero_iff (add_nonneg hs ht)]
+  constructor
+  · rintro (⟨α, hα, hx⟩ | ⟨β, hβ, hx⟩)
+    · exact ⟨α, ⟨hα.1, by linarith [hα.2]⟩, hx⟩
+    · have e : -(s • v) + x - β • v = x - (s + β) • v := by module
+      exact ⟨s + β, ⟨by linarith [hβ.1], by linarith [hβ.2]⟩, e ▸ hx⟩
+  · rintro ⟨γ, hγ, hx⟩
+    rcases le_total γ s with h | h
+    · exact Or.inl ⟨γ, ⟨hγ.1, h⟩, hx⟩
+    · have e : x - γ • v = -(s • v) + x - (γ - s) • v := by module
+      exact Or.inr ⟨γ - s, ⟨by linarith, by linarith [hγ.2]⟩, e ▸ hx⟩
+
+open scoped Pointwise in
+/-- For a convex set `K` and `s, t ≥ 0`, the sets `K + s • [0, v]` and
+`s • v + (K + t • [0, v])` meet exactly in `s • v + K`: the parameters `γ` with `x - γ • v ∈ K`
+form an interval. -/
+theorem _root_.Convex.add_smul_segment_zero_inter_vadd {E : Type*} [AddCommGroup E] [Module ℝ E]
+    {K : Set E} (hK : Convex ℝ K) {s t : ℝ} (hs : 0 ≤ s) (ht : 0 ≤ t) (v : E) :
+    (K + s • [0 -[ℝ] v]) ∩ ((s • v) +ᵥ (K + t • [0 -[ℝ] v])) = (s • v) +ᵥ K := by
+  ext x
+  simp only [mem_inter_iff, mem_vadd_set_iff_neg_vadd_mem, vadd_eq_add,
+    mem_add_smul_segment_zero_iff hs, mem_add_smul_segment_zero_iff ht]
+  constructor
+  · rintro ⟨⟨α, hα, hxα⟩, β, hβ, hxβ⟩
+    have hl (γ : ℝ) : AffineMap.lineMap x (x - v) γ = x - γ • v := by
+      rw [AffineMap.lineMap_apply_module]
+      module
+    have hconv := hK.affine_preimage (AffineMap.lineMap x (x - v))
+    simp only [preimage, hl] at hconv
+    have e : -(s • v) + x - β • v = x - (s + β) • v := by module
+    have h := (convex_iff_ordConnected.1 hconv).out hxα (e ▸ hxβ :) ⟨hα.2, by linarith [hβ.1]⟩
+    rwa [neg_add_eq_sub]
+  · intro hx
+    refine ⟨⟨s, ⟨hs, le_rfl⟩, by rwa [← neg_add_eq_sub]⟩, 0, ⟨le_rfl, ht⟩, by simpa using hx⟩
 
 /-! ### Segments and rays -/
 

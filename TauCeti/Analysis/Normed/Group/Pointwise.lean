@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.Pointwise
+public import Mathlib.Topology.MetricSpace.HausdorffDistance
 
 /-!
 # Pointwise sums with closed balls in seminormed groups
@@ -24,6 +25,8 @@ frequencies in a ball and a function with frequencies in an annulus.
   not in `s + closedBall 0 r`.
 * `TauCeti.closedBall_zero_add_diff_ball_subset`: the sum of a closed ball about `0` and an
   annulus lies in an annulus.
+* `TauCeti.subset_add_closedBall_hausdorffDist`: a set lies in a nonempty compact set plus the
+  closed ball whose radius is their Hausdorff distance, when that distance is finite.
 -/
 
 public section
@@ -53,5 +56,16 @@ theorem closedBall_zero_add_diff_ball_subset {E : Type*} [SeminormedAddCommGroup
   have := norm_sub_le (x + y) x
   rw [add_sub_cancel_left] at this
   exact ⟨(norm_add_le x y).trans (add_le_add hx hy), by linarith⟩
+
+/-- A set lies within its Hausdorff distance of a nonempty compact set `Q`, when that distance is
+finite: `P ⊆ Q + closedBall 0 (hausdorffDist P Q)`. -/
+theorem subset_add_closedBall_hausdorffDist {E : Type*} [SeminormedAddCommGroup E]
+    {P Q : Set E} (hQ : IsCompact Q) (hQne : Q.Nonempty) (hPQ : hausdorffEDist P Q ≠ ⊤) :
+    P ⊆ Q + closedBall 0 (hausdorffDist P Q) := by
+  intro x hx
+  obtain ⟨y, hy, hxy⟩ := hQ.exists_infDist_eq_dist hQne x
+  refine ⟨y, hy, x - y, ?_, add_sub_cancel y x⟩
+  rw [mem_closedBall_zero_iff, ← dist_eq_norm, ← hxy]
+  exact infDist_le_hausdorffDist_of_mem hx hPQ
 
 end TauCeti
