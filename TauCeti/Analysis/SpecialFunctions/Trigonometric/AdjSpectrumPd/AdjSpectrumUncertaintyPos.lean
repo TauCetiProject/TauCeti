@@ -5,34 +5,35 @@ Authors: Eduardo Nava-Hernández, The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Trigonometric.AdjSpectrumPd.ChainSpectralGap
+public import TauCeti.Analysis.SpecialFunctions.Trigonometric.AdjSpectrumPd.AdjSpectrumUncertainty
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.AdjSpectrumPd.DimRatio
 
 /-!
-# Dimensionless mass constant, adjacency-spectrum gap, and Mandelstam–Tamm ratio
+# Dimension-ratio excess, adjacency-spectrum gap, and Mandelstam–Tamm ratio
 
-The dimensionless mass constant is `massConstantSq d = dimRatioSq d - 1`, where `dimRatioSq d`
+The dimension-ratio excess is `dimRatioExcess d = dimRatioSq d - 1`, where `dimRatioSq d`
 is a closed form in the size `d` only; for `2 ≤ d` and nonzero scale `t` it is the squared
 energy–position uncertainty ratio of the maximal-current state on the `d`-site open chain. The
-adjacency-spectrum gap is `min (chainSpectralGap N) (massConstantSq d)`, coupling the spectral gap
-`chainSpectralGap` of `H = -t · A(P_N)` with `massConstantSq`.
+adjacency-spectrum gap `adjSpectrumUncertaintyPos N d` is `min (adjSpectrumUncertainty N)
+(dimRatioExcess d)`, coupling the gap `adjSpectrumUncertainty` of `H = -t · A(P_N)` with
+`dimRatioExcess`.
 
 Positivity `1 < dimRatioSq d` for `4 ≤ d` is `one_lt_dimRatioSq`
 (`DimRatio`).
 
 ## Main results
 
-* `massConstantSq_def`: unfolding equation of `massConstantSq d`.
-* `massConstantSq_two`, `massConstantSq_three`, `massConstantSq_four`: `0`, `0`,
+* `dimRatioExcess_def`: unfolding equation of `dimRatioExcess d`.
+* `dimRatioExcess_two`, `dimRatioExcess_three`, `dimRatioExcess_four`: `0`, `0`,
   `(94 - 42 √5) / 5`.
-* `massConstantSq_pos`, `massConstantSq_eq_zero_iff`: positive for every `d ≥ 4`, and
+* `dimRatioExcess_pos`, `dimRatioExcess_eq_zero_iff`: positive for every `d ≥ 4`, and
   zero exactly at `d = 2, 3`.
-* `adjSpectrumPos_def`: unfolding equation of `adjSpectrumPos N d`.
-* `adjSpectrumPos_pos`, `adjSpectrumPos_four_four`.
+* `adjSpectrumUncertaintyPos_def`: unfolding equation of `adjSpectrumUncertaintyPos N d`.
+* `adjSpectrumUncertaintyPos_pos`, `adjSpectrumUncertaintyPos_four_four`.
 * `mandelstamTammRatio_def`: unfolding equation of `mandelstamTammRatio d`.
 * `mandelstamTammRatio_two`, `mandelstamTammRatio_three`, `mandelstamTammRatio_lt_one`,
   `one_sub_mandelstamTammRatio`: the closed form `1 / dimRatioSq d` equals `1` at `d = 2, 3`, is
-  below `1` for every `d ≥ 4`, and its deficit is `massConstantSq d / dimRatioSq d`.
+  below `1` for every `d ≥ 4`, and its deficit is `dimRatioExcess d / dimRatioSq d`.
 
 These are size-only closed forms. For at least two sites and nonzero scale `t`, the
 Mandelstam–Tamm / Cramér–Rao ratio `⟨J⟩² / (4 Var H · Var X)` of the maximal-current state on
@@ -50,9 +51,9 @@ the `d`-site open chain equals `1 / dimRatioSq d`.
   behind `dimRatioSq` is physlib pull request #1723 (`ElementalUncertainty.lean`). The physlib
   statements concern the maximal-current state; here only the size-only closed form and its
   values are proved, from `DimRatio`.
-* `massConstantSq` and `adjSpectrumPos` have no counterpart in physlib: they are new here,
-  built from `dimRatioSq` and from `chainSpectralGap` (Brouwer–Haemers, see
-  `ChainSpectralGap`).
+* `dimRatioExcess` and `adjSpectrumUncertaintyPos` have no counterpart in physlib: they are new
+  here, built from `dimRatioSq` and from `adjSpectrumUncertainty` (Brouwer–Haemers, see
+  `AdjSpectrumUncertainty`).
 -/
 
 public section
@@ -61,50 +62,51 @@ namespace TauCeti.AdjSpectrumPd
 
 open Real
 
-/-- Dimensionless mass constant `dimRatioSq d - 1`. -/
-noncomputable def massConstantSq (d : ℕ) : ℝ := dimRatioSq d - 1
+/-- Dimension-ratio excess `dimRatioSq d - 1`. -/
+noncomputable def dimRatioExcess (d : ℕ) : ℝ := dimRatioSq d - 1
 
-/-- Evaluation of `massConstantSq d`. -/
-theorem massConstantSq_def (d : ℕ) : massConstantSq d = dimRatioSq d - 1 := by
+/-- Evaluation of `dimRatioExcess d`. -/
+theorem dimRatioExcess_def (d : ℕ) : dimRatioExcess d = dimRatioSq d - 1 := by
   rfl
 
-/-- Adjacency-spectrum gap: the smaller of the chain spectral gap and the mass constant. -/
-noncomputable def adjSpectrumPos (N d : ℕ) : ℝ := min (chainSpectralGap N) (massConstantSq d)
+/-- Adjacency-spectrum gap: the smaller of the open-chain gap and the dimension-ratio excess. -/
+noncomputable def adjSpectrumUncertaintyPos (N d : ℕ) : ℝ :=
+  min (adjSpectrumUncertainty N) (dimRatioExcess d)
 
-/-- Evaluation of `adjSpectrumPos N d`. -/
-theorem adjSpectrumPos_def (N d : ℕ) :
-    adjSpectrumPos N d = min (chainSpectralGap N) (massConstantSq d) := by
+/-- Evaluation of `adjSpectrumUncertaintyPos N d`. -/
+theorem adjSpectrumUncertaintyPos_def (N d : ℕ) :
+    adjSpectrumUncertaintyPos N d = min (adjSpectrumUncertainty N) (dimRatioExcess d) := by
   rfl
 
-/-- The mass constant vanishes at `d = 2`. -/
+/-- The dimension-ratio excess vanishes at `d = 2`. -/
 @[simp]
-theorem massConstantSq_two : massConstantSq 2 = 0 := by
-  rw [massConstantSq, dimRatioSq_two, sub_self]
+theorem dimRatioExcess_two : dimRatioExcess 2 = 0 := by
+  rw [dimRatioExcess, dimRatioSq_two, sub_self]
 
-/-- The mass constant vanishes at `d = 3`. -/
+/-- The dimension-ratio excess vanishes at `d = 3`. -/
 @[simp]
-theorem massConstantSq_three : massConstantSq 3 = 0 := by
-  rw [massConstantSq, dimRatioSq_three, sub_self]
+theorem dimRatioExcess_three : dimRatioExcess 3 = 0 := by
+  rw [dimRatioExcess, dimRatioSq_three, sub_self]
 
-/-- Closed form of the mass constant at `d = 4`. -/
+/-- Closed form of the dimension-ratio excess at `d = 4`. -/
 @[simp]
-theorem massConstantSq_four : massConstantSq 4 = (94 - 42 * √5) / 5 := by
-  rw [massConstantSq, dimRatioSq_four]
+theorem dimRatioExcess_four : dimRatioExcess 4 = (94 - 42 * √5) / 5 := by
+  rw [dimRatioExcess, dimRatioSq_four]
   ring
 
-/-- The mass constant is positive for every `d ≥ 4` (`one_lt_dimRatioSq`). -/
-theorem massConstantSq_pos {d : ℕ} (hd : 4 ≤ d) : 0 < massConstantSq d :=
+/-- The dimension-ratio excess is positive for every `d ≥ 4` (`one_lt_dimRatioSq`). -/
+theorem dimRatioExcess_pos {d : ℕ} (hd : 4 ≤ d) : 0 < dimRatioExcess d :=
   sub_pos.mpr (one_lt_dimRatioSq d hd)
 
-/-- The mass constant vanishes exactly at `d = 2, 3`. -/
+/-- The dimension-ratio excess vanishes exactly at `d = 2, 3`. -/
 @[simp]
-theorem massConstantSq_eq_zero_iff {d : ℕ} :
-    massConstantSq d = 0 ↔ d = 2 ∨ d = 3 := by
-  have h0 : massConstantSq 0 = 1 := by
-    rw [massConstantSq_def, dimRatioSq_def, dimAngle_def]
+theorem dimRatioExcess_eq_zero_iff {d : ℕ} :
+    dimRatioExcess d = 0 ↔ d = 2 ∨ d = 3 := by
+  have h0 : dimRatioExcess 0 = 1 := by
+    rw [dimRatioExcess_def, dimRatioSq_def, dimAngle_def]
     norm_num [Real.cos_pi, Real.sin_pi]
-  have h1 : massConstantSq 1 = -1 := by
-    rw [massConstantSq_def, dimRatioSq_def, dimAngle_def]
+  have h1 : dimRatioExcess 1 = -1 := by
+    rw [dimRatioExcess_def, dimRatioSq_def, dimAngle_def]
     norm_num
   refine ⟨fun h => ?_, ?_⟩
   · by_contra hne
@@ -116,22 +118,23 @@ theorem massConstantSq_eq_zero_iff {d : ℕ} :
     · have h4 : 4 ≤ d := by
         have : d ≠ 2 ∧ d ≠ 3 := by simpa using hne
         omega
-      exact (massConstantSq_pos h4).ne' h
+      exact (dimRatioExcess_pos h4).ne' h
   · rintro (rfl | rfl)
-    exacts [massConstantSq_two, massConstantSq_three]
+    exacts [dimRatioExcess_two, dimRatioExcess_three]
 
 /-- The adjacency-spectrum gap is positive for `1 ≤ N` and `4 ≤ d`. -/
-theorem adjSpectrumPos_pos {N d : ℕ} (hN : 1 ≤ N) (hd : 4 ≤ d) :
-    0 < adjSpectrumPos N d :=
-  lt_min (chainSpectralGap_pos hN) (massConstantSq_pos hd)
+theorem adjSpectrumUncertaintyPos_pos {N d : ℕ} (hN : 1 ≤ N) (hd : 4 ≤ d) :
+    0 < adjSpectrumUncertaintyPos N d :=
+  lt_min (adjSpectrumUncertainty_pos hN) (dimRatioExcess_pos hd)
 
-/-- At `N = d = 4` the mass constant is the smaller gap; positivity is `adjSpectrumPos_pos`. -/
+/-- At `N = d = 4` the dimension-ratio excess is the smaller gap; positivity is
+`adjSpectrumUncertaintyPos_pos`. -/
 @[simp]
-theorem adjSpectrumPos_four_four : adjSpectrumPos 4 4 = massConstantSq 4 := by
+theorem adjSpectrumUncertaintyPos_four_four : adjSpectrumUncertaintyPos 4 4 = dimRatioExcess 4 := by
   have h5 : (2.2 : ℝ) < √5 := Real.lt_sqrt_of_sq_lt (by norm_num)
-  rw [adjSpectrumPos, chainSpectralGap_four]
+  rw [adjSpectrumUncertaintyPos, adjSpectrumUncertainty_four]
   refine min_eq_right ?_
-  rw [massConstantSq_four]
+  rw [dimRatioExcess_four]
   linarith
 
 /-- The closed form `1 / dimRatioSq d`, a function of the size `d` only. For `2 ≤ d` and nonzero
@@ -160,10 +163,10 @@ theorem mandelstamTammRatio_lt_one {d : ℕ} (hd : 4 ≤ d) : mandelstamTammRati
   rw [mandelstamTammRatio]
   exact (div_lt_one (by linarith)).mpr h
 
-/-- The deficit of the Mandelstam–Tamm ratio is the mass constant over `dimRatioSq d`
+/-- The deficit of the Mandelstam–Tamm ratio is the dimension-ratio excess over `dimRatioSq d`
 (for `dimRatioSq d ≠ 0`). -/
 theorem one_sub_mandelstamTammRatio {d : ℕ} (hC : dimRatioSq d ≠ 0) :
-    1 - mandelstamTammRatio d = massConstantSq d / dimRatioSq d := by
-  simpa only [mandelstamTammRatio, massConstantSq] using (one_sub_div (a := (1 : ℝ)) hC)
+    1 - mandelstamTammRatio d = dimRatioExcess d / dimRatioSq d := by
+  simpa only [mandelstamTammRatio, dimRatioExcess] using (one_sub_div (a := (1 : ℝ)) hC)
 
 end TauCeti.AdjSpectrumPd
