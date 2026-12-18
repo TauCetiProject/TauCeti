@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.RegularValue.ManifoldLevel
 public import TauCeti.Geometry.Manifold.LocallyFlat.Separation
 public import TauCeti.Geometry.Manifold.LocallyFlat.Smooth
-import TauCeti.Geometry.Manifold.RegularValue.Factorization
 import TauCeti.Geometry.Manifold.Immersion.Basic
 import TauCeti.Geometry.Manifold.RegularValue.Scalar.Sublevel.Topology
 
@@ -31,12 +30,14 @@ is the specialization `Module.finrank ℝ E = 2` at the use site.
 
 ## Main results
 
-* `TauCeti.isLocallyBicollared_regularLevel`: a regular level of a scalar function is locally
-  bicollared in the ambient manifold.
-* `TauCeti.exists_isBicollar_regularLevel`: if the level is compact, the whole regular level has a
-  global bicollar, with positive side in `{f < a}` and negative side in `{f > a}`.
-* `TauCeti.exists_isBicollar_connectedComponent_regularLevel`: each connected component of the
-  regular level has a global bicollar with the same side information.
+* `TauCeti.isLocallyBicollared_coe_regularLevel`: the inclusion of a regular level of a scalar
+  function is locally bicollared in the ambient manifold.
+* `TauCeti.exists_isBicollar_coe_regularLevel`: if the level is compact, the inclusion of the whole
+  regular level has a global bicollar, with positive side in `{f < a}` and negative side in
+  `{f > a}`.
+* `TauCeti.exists_isBicollar_connectedComponent_regularLevel`: if the level is compact, the
+  inclusion of each connected component of the regular level has a global bicollar with the same
+  side information.
 -/
 
 public section
@@ -55,22 +56,10 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimen
 
 variable {m : ℕ∞ω} [IsManifold I m M]
 
-omit [IsManifold I m M] in
-/-- The regular-fiber atlas supplies a locally connected space instance. -/
-private theorem locallyConnectedSpace_regularLevel (hm : 1 ≤ m)
-    (hreg : IsRegularValue I 𝓘(ℝ) f a) (hf : ContMDiff I 𝓘(ℝ) m f) :
-    letI := regularFiberChartedSpace (f := f) (c := a) hm hf
-      (BoundarylessManifold.isInteriorPoint) hreg
-    LocallyConnectedSpace {x : M // f x = a} := by
-  let := regularFiberChartedSpace (f := f) (c := a) hm hf
-    (BoundarylessManifold.isInteriorPoint) hreg
-  exact ChartedSpace.locallyConnectedSpace
-    (Fin (Module.finrank ℝ E - Module.finrank ℝ ℝ) → ℝ) _
-
-/-- **A regular level is locally bicollared.** The level of a regular value of a scalar function is
-a smooth embedded hypersurface; smooth embeddings are locally flat, and local flatness in
-codimension one is local bicollaring. -/
-theorem isLocallyBicollared_regularLevel (hm : 1 ≤ m)
+/-- **A regular level is locally bicollared.** Every point of the regular level `{x | f x = a}` has
+a neighbourhood in the level whose inclusion into `M` extends to an open embedding of the product
+of that neighbourhood with `ℝ`, with the level as the zero slice. -/
+theorem isLocallyBicollared_coe_regularLevel (hm : 1 ≤ m)
     (hreg : IsRegularValue I 𝓘(ℝ) f a) (hf : ContMDiff I 𝓘(ℝ) m f) :
     IsLocallyBicollared (Subtype.val : {x : M // f x = a} → M) := by
   by_cases hne : Nonempty {x : M // f x = a}
@@ -101,7 +90,7 @@ theorem isLocallyBicollared_regularLevel (hm : 1 ≤ m)
 
 /-- **A compact regular level is bicollared.** If the level `{f = a}` is compact, the whole level
 gets a global bicollar; its positive side lies in `{f < a}` and its negative side in `{f > a}`. -/
-theorem exists_isBicollar_regularLevel [T2Space M] (hm : 1 ≤ m)
+theorem exists_isBicollar_coe_regularLevel [T2Space M] (hm : 1 ≤ m)
     (hreg : IsRegularValue I 𝓘(ℝ) f a) (hf : ContMDiff I 𝓘(ℝ) m f)
     (hcompactLevel : IsCompact {x | f x = a}) :
     ∃ b : {x : M // f x = a} × ℝ → M,
@@ -112,8 +101,9 @@ theorem exists_isBicollar_regularLevel [T2Space M] (hm : 1 ≤ m)
     (BoundarylessManifold.isInteriorPoint) hreg
   have : CompactSpace {x : M // f x = a} := isCompact_iff_compactSpace.mp hcompactLevel
   have : LocallyConnectedSpace {x : M // f x = a} :=
-    locallyConnectedSpace_regularLevel (f := f) (a := a) hm hreg hf
-  have hloc := isLocallyBicollared_regularLevel (f := f) (a := a) hm hreg hf
+    locallyConnectedSpace_regularFiber (f := f) (c := a) hm hf
+      (BoundarylessManifold.isInteriorPoint) hreg
+  have hloc := isLocallyBicollared_coe_regularLevel (f := f) (a := a) hm hreg hf
   set A : Set M := {x | f x < a} with hAdef
   set B : Set M := {x | a < f x} with hBdef
   have hA : IsOpen A := by
@@ -169,13 +159,21 @@ theorem exists_isBicollar_connectedComponent_regularLevel [T2Space M] (hm : 1 �
   let := regularFiberChartedSpace (f := f) (c := a) hm hf
     (BoundarylessManifold.isInteriorPoint) hreg
   have : LocallyConnectedSpace {x : M // f x = a} :=
-    locallyConnectedSpace_regularLevel (f := f) (a := a) hm hreg hf
+    locallyConnectedSpace_regularFiber (f := f) (c := a) hm hf
+      (BoundarylessManifold.isInteriorPoint) hreg
   obtain ⟨b, hb, hpos, hneg⟩ :=
-    exists_isBicollar_regularLevel (f := f) (a := a) hm hreg hf hcompactLevel
-  refine ⟨fun q => b ((q.1, q.2)), hb.restrict isOpen_connectedComponent, ?_, ?_⟩
+    exists_isBicollar_coe_regularLevel (f := f) (a := a) hm hreg hf hcompactLevel
+  refine ⟨b ∘ Prod.map (Subtype.val : connectedComponent p → {x : M // f x = a}) id,
+    hb.restrict isOpen_connectedComponent, ?_, ?_⟩
   · intro q ht
-    simpa using hpos (x := ((q.1 : {x : M // f x = a}), q.2)) ⟨mem_univ _, ht.2⟩
+    have hq : Prod.map (Subtype.val : connectedComponent p → {x : M // f x = a}) id q =
+        ((q.1 : {x : M // f x = a}), q.2) := rfl
+    simpa [Function.comp_apply, hq] using
+      hpos (x := ((q.1 : {x : M // f x = a}), q.2)) ⟨mem_univ _, ht.2⟩
   · intro q ht
-    simpa using hneg (x := ((q.1 : {x : M // f x = a}), q.2)) ⟨mem_univ _, ht.2⟩
+    have hq : Prod.map (Subtype.val : connectedComponent p → {x : M // f x = a}) id q =
+        ((q.1 : {x : M // f x = a}), q.2) := rfl
+    simpa [Function.comp_apply, hq] using
+      hneg (x := ((q.1 : {x : M // f x = a}), q.2)) ⟨mem_univ _, ht.2⟩
 
 end TauCeti
