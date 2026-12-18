@@ -15,10 +15,11 @@ public import TauCeti.RepresentationTheory.Character.Basic
 This file defines functions on a group that are constant on conjugacy classes. It identifies
 their module with the module of functions on `ConjClasses G`, computes its finite rank when there
 are finitely many conjugacy classes, pulls class functions back along a group homomorphism,
-twists them by a power map, inverts the group element, multiplies them pointwise, changes their
-coefficients along a ring homomorphism, shows that characters of representations are class
-functions, the character of a tensor product being the product of the characters, and evaluates a
-sum over a finite group one conjugacy class at a time. The `simp` lemma
+twists them by a power map, inverts the group element, multiplies them pointwise (making them a
+semiring, and over a commutative `k` a commutative `k`-algebra, on which pullback and inversion are
+multiplicative), changes their coefficients along a ring homomorphism, shows that characters of
+representations are class functions, the character of a tensor product being the product of the
+characters, and evaluates a sum over a finite group one conjugacy class at a time. The `simp` lemma
 `TauCeti.ClassFunction.apply_conj` evaluates a class function at a conjugate `g * x * g⁻¹`. The
 restriction of a class function to a normal subgroup is invariant under ambient conjugation
 (`TauCeti.ClassFunction.comap_subtype_apply_conjNormal`). On a normal subgroup that is maximal among
@@ -252,6 +253,72 @@ instance instMul : Mul (ClassFunction k G) where
 theorem mul_apply (f g : ClassFunction k G) (x : G) : (f * g).val x = f.val x * g.val x :=
   (rfl)
 
+/-- The constant class function `1`, the unit for the pointwise product. It is the character of
+the trivial one-dimensional representation. -/
+instance instOne : One (ClassFunction k G) where
+  one := ⟨1, mem_iff.2 fun _ _ => rfl⟩
+
+/-- The unit class function takes the value `1` everywhere. -/
+@[simp]
+theorem one_apply (x : G) : (1 : ClassFunction k G).val x = 1 :=
+  (rfl)
+
+/-- The constant class function with value `n`. -/
+instance instNatCast : NatCast (ClassFunction k G) where
+  natCast n := ⟨n, mem_iff.2 fun _ _ => rfl⟩
+
+/-- The constant class function `n` takes the value `n` everywhere. -/
+@[simp]
+theorem natCast_apply (n : ℕ) (x : G) : (n : ClassFunction k G).val x = n :=
+  (rfl)
+
+/-- The pointwise power of a class function is a class function. -/
+instance instPow : Pow (ClassFunction k G) ℕ where
+  pow f n := ⟨f.val ^ n, mem_iff.2 fun x h => by
+    rw [Pi.pow_apply, Pi.pow_apply, f.property x h]⟩
+
+/-- The power of a class function is evaluated pointwise. -/
+@[simp]
+theorem pow_apply (f : ClassFunction k G) (n : ℕ) (x : G) : (f ^ n).val x = f.val x ^ n :=
+  (rfl)
+
+/-- Class functions form a semiring under the pointwise operations, a subsemiring of `G → k`. -/
+instance instSemiring : Semiring (ClassFunction k G) :=
+  Subtype.val_injective.semiring _ rfl rfl (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl)
+    (fun _ _ => rfl) (fun _ => rfl)
+
+/-- Pulling back along a group homomorphism is multiplicative. -/
+@[simp]
+theorem comap_mul {H : Type w} [Group H] (φ : H →* G) (f g : ClassFunction k G) :
+    comap φ (f * g) = comap φ f * comap φ g :=
+  (rfl)
+
+/-- Pulling back the unit class function gives the unit class function. -/
+@[simp]
+theorem comap_one {H : Type w} [Group H] (φ : H →* G) : comap φ (1 : ClassFunction k G) = 1 :=
+  (rfl)
+
+/-- The inversion twist is multiplicative. -/
+@[simp]
+theorem invMap_mul (f g : ClassFunction k G) : invMap (f * g) = invMap f * invMap g :=
+  (rfl)
+
+/-- The inversion twist fixes the unit class function. -/
+@[simp]
+theorem invMap_one : invMap (1 : ClassFunction k G) = 1 :=
+  (rfl)
+
+/-- Pulling back a product of functions on conjugacy classes gives the product of the pullbacks. -/
+@[simp]
+theorem ofConjClasses_mul (f g : ConjClasses G → k) :
+    ofConjClasses (f * g) = ofConjClasses f * ofConjClasses g :=
+  (rfl)
+
+/-- Pulling back the constant function `1` on conjugacy classes gives the unit class function. -/
+@[simp]
+theorem ofConjClasses_one : ofConjClasses (1 : ConjClasses G → k) = 1 :=
+  (rfl)
+
 /-- On a conjugacy class, the product of two class functions takes the product of their values. -/
 @[simp]
 theorem toConjClasses_mul (f g : ClassFunction k G) (C : ConjClasses G) :
@@ -332,6 +399,52 @@ theorem sum_eq_sum_conjClasses [Fintype G] [Fintype (ConjClasses G)] (f : ClassF
     Finset.image_univ_of_surjective ConjClasses.mk_surjective,
     ConjClasses.carrier_eq_preimage_mk, Nat.card_eq_fintype_card, Fintype.card_subtype]
   simp
+
+end ClassFunction
+
+namespace ClassFunction
+
+variable {G : Type v} [Group G]
+
+/-- The constant class function with value `n`. -/
+instance instIntCast {k : Type u} [Ring k] : IntCast (ClassFunction k G) where
+  intCast n := ⟨n, mem_iff.2 fun _ _ => rfl⟩
+
+/-- The constant class function `n` takes the value `n` everywhere. -/
+@[simp]
+theorem intCast_apply {k : Type u} [Ring k] (n : ℤ) (x : G) :
+    (n : ClassFunction k G).val x = n :=
+  (rfl)
+
+/-- Over a ring, class functions form a subring of `G → k`. -/
+instance instRing {k : Type u} [Ring k] : Ring (ClassFunction k G) :=
+  Subtype.val_injective.ring _ rfl rfl (fun _ _ => rfl) (fun _ _ => rfl) (fun _ => rfl)
+    (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl) (fun _ => rfl)
+    (fun _ => rfl)
+
+/-- Over a commutative semiring, the pointwise product of class functions is commutative. -/
+instance instCommSemiring {k : Type u} [CommSemiring k] : CommSemiring (ClassFunction k G) :=
+  Subtype.val_injective.commSemiring _ rfl rfl (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl)
+    (fun _ _ => rfl) (fun _ => rfl)
+
+/-- Over a commutative ring, class functions form a commutative ring. -/
+instance instCommRing {k : Type u} [CommRing k] : CommRing (ClassFunction k G) :=
+  Subtype.val_injective.commRing _ rfl rfl (fun _ _ => rfl) (fun _ _ => rfl) (fun _ => rfl)
+    (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl) (fun _ _ => rfl) (fun _ => rfl)
+    (fun _ => rfl)
+
+/-- Over a commutative semiring `k`, class functions form a commutative `k`-algebra, a subalgebra
+of `G → k`. -/
+instance instAlgebra {k : Type u} [CommSemiring k] : Algebra k (ClassFunction k G) :=
+  Algebra.ofModule (fun _ _ _ => by ext; simp [mul_assoc])
+    (fun _ _ _ => by ext; simp [mul_left_comm])
+
+/-- The scalar `c` is the constant class function with value `c`. -/
+@[simp]
+theorem algebraMap_apply {k : Type u} [CommSemiring k] (c : k) (x : G) :
+    (algebraMap k (ClassFunction k G) c).val x = c := by
+  rw [Algebra.algebraMap_eq_smul_one, Submodule.coe_smul, Pi.smul_apply, one_apply, smul_eq_mul,
+    mul_one]
 
 end ClassFunction
 
