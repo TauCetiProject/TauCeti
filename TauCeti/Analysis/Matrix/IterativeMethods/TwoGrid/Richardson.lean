@@ -13,6 +13,7 @@ import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Analysis.Matrix.Sqrt
 import TauCeti.Analysis.SpecialFunctions.ContinuousFunctionalCalculus.Sqrt.Basic
 import TauCeti.LinearAlgebra.Matrix.ConjTranspose
+import TauCeti.LinearAlgebra.Matrix.Hermitian.Basic
 
 /-!
 # Two-grid convergence in the energy norm with Richardson smoothing
@@ -45,17 +46,6 @@ open Matrix
 
 variable {n 𝕜 : Type*} [Fintype n] [DecidableEq n] [RCLike 𝕜]
 
-omit [Fintype n] in
-/-- For Hermitian `A`, the Richardson-type matrix `1 - c • A` is Hermitian. -/
-private theorem isHermitian_one_sub_smul {A : Matrix n n 𝕜} (hA : A.IsHermitian) (c : ℝ) :
-    (1 - c • A).IsHermitian :=
-  isHermitian_one.sub (hA.smul (IsSelfAdjoint.all c))
-
-/-- The square root of `A` commutes with the Richardson-type matrix `1 - c • A`. -/
-private theorem commute_sqrt_one_sub_smul (A : Matrix n n 𝕜) (c : ℝ) :
-    Commute (CFC.sqrt A) (1 - c • A) :=
-  ((Commute.one_right A).sub_right ((Commute.refl A).smul_right c)).cfcSqrt
-
 /-- The smoothing factor of Richardson's iteration:
 `‖Q^{1/2} A^{1/2} (I − ‖A‖⁻¹ A)^ν‖² ≤ ‖Q‖ η₀(2ν) ‖A‖`. The left side is `0` unless `A` and `Q` are
 positive semidefinite. -/
@@ -81,8 +71,8 @@ private theorem norm_sqrt_mul_sqrt_mul_pow_sq_le (A Q : Matrix n n 𝕜) (ν : �
     simpa only [← star_eq_conjTranspose] using (CFC.sqrt_nonneg A).star_eq
   have hRh : Rᴴ = R := by
     simpa only [← star_eq_conjTranspose] using (CFC.sqrt_nonneg Q).star_eq
-  have hSh : Sᴴ = S := (isHermitian_one_sub_smul hA.isHermitian _).eq
-  have hLS : Commute L (S ^ ν) := (commute_sqrt_one_sub_smul A _).pow_right ν
+  have hSh : Sᴴ = S := (hA.isHermitian.one_sub_smul (IsSelfAdjoint.all _)).eq
+  have hLS : Commute L (S ^ ν) := (CFC.commute_sqrt_one_sub_smul A _).pow_right ν
   -- `X Xᴴ = R (A S^{2ν}) R` for `X = R L S^ν`.
   have hXX : (R * L * S ^ ν) * (R * L * S ^ ν)ᴴ = R * (A * S ^ (2 * ν)) * R := by
     rw [conjTranspose_mul, conjTranspose_mul, conjTranspose_pow, hSh, hLh, hRh, two_mul, pow_add,
@@ -154,8 +144,8 @@ theorem energyOpNorm_twoGridMatrix_le_richardson {ℓ : ℕ} {C_A : ℝ} (hG : H
   have hRR : (CFC.sqrt Q)ᴴ * CFC.sqrt Q = Q := by
     rw [← star_eq_conjTranspose, (CFC.sqrt_nonneg Q).star_eq]
     exact CFC.sqrt_mul_sqrt_self Q hQ.nonneg
-  have hLS := commute_sqrt_one_sub_smul A ‖A‖⁻¹
-  have hSh := isHermitian_one_sub_smul hpd.isHermitian ‖A‖⁻¹
+  have hLS := CFC.commute_sqrt_one_sub_smul A ‖A‖⁻¹
+  have hSh := hpd.isHermitian.one_sub_smul (IsSelfAdjoint.all ‖A‖⁻¹)
   have hM (ν₁ ν₂ : ℕ) : energyOpNorm A (H.twoGridMatrix ν₁ ν₂ ℓ) ≤
       ‖(CFC.sqrt Q * CFC.sqrt A * (1 - (‖A‖⁻¹ : ℝ) • A) ^ ν₂)ᴴ *
         (CFC.sqrt Q * CFC.sqrt A * (1 - (‖A‖⁻¹ : ℝ) • A) ^ ν₁)‖ := by
