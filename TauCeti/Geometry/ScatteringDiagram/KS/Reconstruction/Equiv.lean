@@ -49,22 +49,6 @@ variable {N V R L : Type*} [AddCommGroup N] [DecidableEq N]
   [LieAlgebra ℚ L] [IsScalarTower ℚ R L]
   {i : (N →+ ℤ) →+ V} {h : Toric.IsIntegralLattice i}
 
-namespace PositiveDegrees
-
-variable (s : KSSpace h) (d : PositiveDegrees N) (ℒ : N → Submodule R L)
-  [GradedLieAlgebra ℒ] [IsPositiveGrading d ℒ] {k : ℕ}
-
-/-- Transport of a finite reconstruction from the positive to the negative degree point
-recovers the element being reconstructed. -/
-@[simp]
-theorem transport_reconstructFinite (g : BCHGroup (d.truncatedLie ℒ k)) :
-    (d.isConsistent_reconstructFinite s ℒ g).transport (d.reconstructFinite s ℒ g).degreePoint
-      (d.reconstructFinite s ℒ g).negDegreePoint = g := by
-  obtain ⟨p, hp⟩ := d.exists_pathProduct_reconstructFinite_eq s ℒ g
-  rw [← (d.isConsistent_reconstructFinite s ℒ g).pathProduct_eq_transport p, hp]
-
-end PositiveDegrees
-
 namespace KSComplex
 
 variable {s : KSSpace h} {d : PositiveDegrees N} {ℒ : N → Submodule R L}

@@ -17,7 +17,8 @@ A path through the finite reconstruction of a group element computes the negativ
 its target times the inverse negative factor at its source. At a wall, the change in negative
 factors is the middle factor, inverted for a crossing of positive coorientation. Consequently
 the reconstructed complex is consistent, and a path from the positive to the negative chamber
-recovers the original group element.
+recovers the original group element, so that element is the chamber transport of its
+reconstruction.
 
 ## References
 
@@ -202,5 +203,14 @@ theorem exists_pathProduct_reconstructFinite_eq (g : G) :
   exact ⟨p, d.pathProduct_reconstructFinite_of_pos_of_neg s ℒ g p
     (D.degreePoint_val ▸ s.evaluation_degreePoint_pos d k)
     (D.negDegreePoint_val ▸ s.evaluation_neg_degreePoint_neg d k)⟩
+
+/-- Transport of a finite reconstruction from the positive to the negative degree point
+recovers the element being reconstructed. -/
+@[simp]
+theorem transport_reconstructFinite (g : G) :
+    (d.isConsistent_reconstructFinite s ℒ g).transport (d.reconstructFinite s ℒ g).degreePoint
+      (d.reconstructFinite s ℒ g).negDegreePoint = g := by
+  obtain ⟨p, hp⟩ := d.exists_pathProduct_reconstructFinite_eq s ℒ g
+  rw [← (d.isConsistent_reconstructFinite s ℒ g).pathProduct_eq_transport p, hp]
 
 end TauCeti.PositiveDegrees
