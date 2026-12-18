@@ -15,7 +15,8 @@ adversary reveals a gradient `g t ∈ [-1, 1]` and the learner pays `g t * x t`.
 `u ∈ [-1, 1]` is `∑_{t < T} g t * (x t - u)`, and its largest value over `u` is
 `∑_{t < T} g t * x t + |∑_{t < T} g t|`. This file proves that the least worst-case regret of a
 deterministic strategy is the average `𝔼 |ε₀ + ⋯ + ε_{T-1}|` over the `2 ^ T` sign vectors, the
-mean absolute value of a simple random walk after `T` steps.
+mean absolute value of a simple random walk after `T` steps. The adversary attains it with
+gradients `±1`, so this is also the minimax regret of the game with gradients `±1`.
 
 The lower bound is the averaging argument of
 `TauCeti.OnlineConvexOptimization.exists_regret_ge_abs_inner_mul_expect` with `a = 1`, `v = 1` and
@@ -40,9 +41,11 @@ at `T = 2`, with `L = 1` and `‖v - w‖ = 2`.
 * `TauCeti.OnlineConvexOptimization.regret_minimaxStrategy_le`: its regret is at most
   `𝔼 |∑ i, εᵢ|` against every comparator in `[-1, 1]` and all gradients in `[-1, 1]`.
 * `TauCeti.OnlineConvexOptimization.exists_regret_ge_expect_abs_sum_units`: every strategy has
-  regret at least `𝔼 |∑ i, εᵢ|` against `1` or `-1` for some gradients in `[-1, 1]`.
+  regret at least `𝔼 |∑ i, εᵢ|` against `1` or `-1` for some gradients `±1`.
 * `TauCeti.OnlineConvexOptimization.isLeast_setOf_exists_regret_le`: `𝔼 |∑ i, εᵢ|` is the least
-  worst-case regret of a strategy playing in `[-1, 1]`.
+  worst-case regret of a strategy playing in `[-1, 1]` against gradients in `[-1, 1]`.
+* `TauCeti.OnlineConvexOptimization.isLeast_setOf_exists_regret_le_of_eq_one_or_eq_neg_one`: the
+  same least worst-case regret against gradients `±1`.
 
 ## References
 
@@ -98,14 +101,15 @@ private theorem walkValue_zero (s : ℝ) : walkValue 0 s = |s| := by
 /-- The first of the `k + 1` remaining signs moves the sum to `s + 1` or to `s - 1`. -/
 private theorem walkValue_succ (k : ℕ) (s : ℝ) :
     walkValue (k + 1) s = (walkValue k (s + 1) + walkValue k (s - 1)) / 2 := by
-  have h := sum_fin_succ_units_comp_sum (M := ℝ) k fun n ↦ |s + (n : ℝ)|
-  push_cast at h
-  simp only [walkValue, Fintype.expect_eq_sum_div_card, h, sum_add_distrib, Fintype.card_fun,
-    Fintype.card_fin, Fintype.card_units_int, Nat.cast_pow, Nat.cast_ofNat, pow_succ]
-  simp only [add_assoc, sub_eq_add_neg, add_comm (1 : ℝ), add_comm (-1 : ℝ)]
-  field_simp
-  push_cast
-  ring
+  simp only [walkValue, expect_fin_succ_units_comp_sum k fun S ↦ |s + S|, add_assoc,
+    add_sub_assoc', add_comm (1 : ℝ), sub_add_eq_add_sub]
+
+/-- At round `t`, after gradients with sum `s`, the minimax strategy plays
+`(V k (s - 1) - V k (s + 1)) / 2`, where `k = T - (t + 1)` rounds remain after this one. -/
+private theorem minimaxStrategy_eq_walkValue (T t : ℕ) (h : Fin t → ℝ) :
+    minimaxStrategy T t h = (walkValue (T - (t + 1)) (∑ i, h i - 1) -
+      walkValue (T - (t + 1)) (∑ i, h i + 1)) / 2 := by
+  rw [minimaxStrategy_apply, walkValue, walkValue, ← expect_sub_distrib, expect_div]
 
 /-- A gradient `c ∈ [-1, 1]` against the minimax play: pointwise in the remaining sum `S`, the
 convex combination `s + c + S = (1 + c) / 2 * (s + 1 + S) + (1 - c) / 2 * (s - 1 + S)` bounds
@@ -124,11 +128,10 @@ private theorem mul_abs_sub_abs_add_abs_le {s c S : ℝ} (hc : |c| ≤ 1) :
 /-- Against the minimax play with `k + 1` rounds left, a gradient `c ∈ [-1, 1]` does not raise
 the loss so far plus the value of the rest of the game. -/
 private theorem mul_add_walkValue_le (k : ℕ) (s : ℝ) {c : ℝ} (hc : |c| ≤ 1) :
-    c * 𝔼 ε : Fin k → ℤˣ,
-        (|s - 1 + ∑ j, ((ε j : ℤ) : ℝ)| - |s + 1 + ∑ j, ((ε j : ℤ) : ℝ)|) / 2 +
-      walkValue k (s + c) ≤ walkValue (k + 1) s := by
-  rw [walkValue_succ, walkValue, walkValue, walkValue, mul_expect, ← expect_add_distrib,
-    ← expect_add_distrib, expect_div]
+    c * ((walkValue k (s - 1) - walkValue k (s + 1)) / 2) + walkValue k (s + c) ≤
+      walkValue (k + 1) s := by
+  rw [walkValue_succ, walkValue, walkValue, walkValue, ← expect_sub_distrib, expect_div,
+    mul_expect, ← expect_add_distrib, ← expect_add_distrib, expect_div]
   exact expect_le_expect fun ε _ ↦ mul_abs_sub_abs_add_abs_le hc
 
 /-- Along the play of the minimax strategy, the loss of the first `t` rounds plus the value of the
@@ -142,11 +145,8 @@ private theorem sum_mul_minimaxStrategy_add_walkValue_le (T : ℕ) {g : ℕ → 
   | succ t ih =>
     have hstep := mul_add_walkValue_le (T - (t + 1)) (∑ s ∈ range t, g s) (hg t (by omega))
     rw [show T - (t + 1) + 1 = T - t by omega] at hstep
-    have hx : minimaxStrategy T t (fun i ↦ g i) = 𝔼 ε : Fin (T - (t + 1)) → ℤˣ,
-        (|∑ s ∈ range t, g s - 1 + ∑ j, ((ε j : ℤ) : ℝ)| -
-          |∑ s ∈ range t, g s + 1 + ∑ j, ((ε j : ℤ) : ℝ)|) / 2 := by
-      rw [minimaxStrategy_apply, Fin.sum_univ_eq_sum_range]
-    rw [sum_range_succ, sum_range_succ, hx]
+    rw [sum_range_succ, sum_range_succ, minimaxStrategy_eq_walkValue,
+      Fin.sum_univ_eq_sum_range (fun i ↦ g i)]
     linarith [ih (by omega)]
 
 /-- **The minimax strategy on `[-1, 1]`.** Against gradients `g t ∈ [-1, 1]`, the regret of
@@ -168,15 +168,15 @@ theorem regret_minimaxStrategy_le (T : ℕ) {g : ℕ → ℝ} (hg : ∀ t < T, |
   linarith
 
 /-- **The lower bound on `[-1, 1]`.** For every deterministic strategy `A`, which plays
-`A t (g 0, …, g (t - 1))` at round `t`, and every `T`, some gradients `g t ∈ [-1, 1]` force regret
-at least the average of `|ε₀ + ⋯ + ε_{T-1}|` over the `2 ^ T` sign vectors on the linear losses
-`g t * ·` against `1` or against `-1`. -/
+`A t (g 0, …, g (t - 1))` at round `t`, and every `T`, some gradients `g t ∈ [-1, 1]`, equal to
+`1` or `-1` in the rounds `t < T`, force regret at least the average of `|ε₀ + ⋯ + ε_{T-1}|` over
+the `2 ^ T` sign vectors on the linear losses `g t * ·` against `1` or against `-1`. -/
 theorem exists_regret_ge_expect_abs_sum_units (A : (t : ℕ) → (Fin t → ℝ) → ℝ) (T : ℕ) :
-    ∃ g : ℕ → ℝ, (∀ t, |g t| ≤ 1) ∧ ∃ u ∈ ({1, -1} : Set ℝ),
+    ∃ g : ℕ → ℝ, (∀ t, |g t| ≤ 1) ∧ (∀ t < T, g t = 1 ∨ g t = -1) ∧ ∃ u ∈ ({1, -1} : Set ℝ),
       𝔼 ε : Fin T → ℤˣ, |∑ i, ((ε i : ℤ) : ℝ)| ≤
         regret (fun t y ↦ g t * y) (fun t ↦ A t fun s ↦ g s) T u := by
-  obtain ⟨g, hg, u, hu, h⟩ := exists_regret_ge_abs_inner_mul_expect 1 1 (-1) A T
-  refine ⟨g, fun t ↦ by simpa using hg t, u, hu, ?_⟩
+  obtain ⟨g, hg, hg₁, u, hu, h⟩ := exists_regret_ge_abs_inner_mul_expect 1 1 (-1) A T
+  refine ⟨g, fun t ↦ by simpa using hg t, hg₁, u, hu, ?_⟩
   convert h using 1
   · norm_num
   · simp [regret_def, mul_comm]
@@ -193,7 +193,23 @@ theorem isLeast_setOf_exists_regret_le (T : ℕ) :
   refine ⟨⟨minimaxStrategy T, minimaxStrategy_mem_Icc T, fun g hg u hu ↦
     regret_minimaxStrategy_le T (fun t _ ↦ hg t) hu⟩, ?_⟩
   rintro r ⟨A, -, hA⟩
-  obtain ⟨g, hg, u, hu, h⟩ := exists_regret_ge_expect_abs_sum_units A T
+  obtain ⟨g, hg, -, u, hu, h⟩ := exists_regret_ge_expect_abs_sum_units A T
+  refine h.trans (hA g hg u ?_)
+  rcases hu with rfl | rfl <;> norm_num
+
+/-- **The minimax regret of the game with gradients `±1`.** Among the deterministic strategies that
+play in `[-1, 1]`, the least bound on the regret after `T` rounds against every comparator in
+`[-1, 1]` and all gradients `g t ∈ {1, -1}` is the average of `|ε₀ + ⋯ + ε_{T-1}|` over the
+`2 ^ T` sign vectors, the same as for gradients in `[-1, 1]`. -/
+theorem isLeast_setOf_exists_regret_le_of_eq_one_or_eq_neg_one (T : ℕ) :
+    IsLeast {r : ℝ | ∃ A : (t : ℕ) → (Fin t → ℝ) → ℝ, (∀ t h, A t h ∈ Set.Icc (-1) 1) ∧
+        ∀ g : ℕ → ℝ, (∀ t < T, g t = 1 ∨ g t = -1) → ∀ u ∈ Set.Icc (-1 : ℝ) 1,
+          regret (fun t y ↦ g t * y) (fun t ↦ A t fun s ↦ g s) T u ≤ r}
+      (𝔼 ε : Fin T → ℤˣ, |∑ i, ((ε i : ℤ) : ℝ)|) := by
+  refine ⟨⟨minimaxStrategy T, minimaxStrategy_mem_Icc T, fun g hg u hu ↦
+    regret_minimaxStrategy_le T (fun t ht ↦ by rcases hg t ht with h | h <;> simp [h]) hu⟩, ?_⟩
+  rintro r ⟨A, -, hA⟩
+  obtain ⟨g, -, hg, u, hu, h⟩ := exists_regret_ge_expect_abs_sum_units A T
   refine h.trans (hA g hg u ?_)
   rcases hu with rfl | rfl <;> norm_num
 

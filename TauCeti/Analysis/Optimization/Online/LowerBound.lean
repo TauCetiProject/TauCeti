@@ -32,7 +32,7 @@ below, and some sign vector attains at least the average.
 ## Main results
 
 * `TauCeti.OnlineConvexOptimization.exists_regret_ge_abs_inner_mul_expect`: for any vector `a`,
-  gradients of norm at most `‖a‖` force regret at least `|⟪a, v - w⟫| / 2` times the average of
+  gradients equal to `a` or `-a` force regret at least `|⟪a, v - w⟫| / 2` times the average of
   `|∑ i, εᵢ|` over the signs of the `T` rounds.
 * `TauCeti.OnlineConvexOptimization.exists_regret_ge`: the lower bound `L ‖v - w‖ √(T / 8)`.
 
@@ -110,24 +110,28 @@ private theorem expect_max_regret_signGrad (A : (t : ℕ) → (Fin t → E) → 
 
 /-- Let `v`, `w` be points of a real inner product space, `a` a vector, and `A` a deterministic
 strategy, which plays `A t (g 0, …, g (t - 1))` at round `t`. For every `T` there are gradients
-`g t` of norm at most `‖a‖` and a comparator `u ∈ {v, w}` such that the regret of `A` on the linear
-losses `⟪g t, ·⟫` against `u` after `T` rounds is at least `|⟪a, v - w⟫| / 2` times the average of
-`|ε₀ + ⋯ + ε_{T-1}|` over the `2 ^ T` sign vectors. -/
+`g t` of norm at most `‖a‖`, equal to `a` or `-a` in the rounds `t < T`, and a comparator
+`u ∈ {v, w}` such that the regret of `A` on the linear losses `⟪g t, ·⟫` against `u` after `T`
+rounds is at least `|⟪a, v - w⟫| / 2` times the average of `|ε₀ + ⋯ + ε_{T-1}|` over the `2 ^ T`
+sign vectors. -/
 theorem exists_regret_ge_abs_inner_mul_expect (a v w : E) (A : (t : ℕ) → (Fin t → E) → E)
     (T : ℕ) :
-    ∃ g : ℕ → E, (∀ t, ‖g t‖ ≤ ‖a‖) ∧ ∃ u ∈ ({v, w} : Set E),
+    ∃ g : ℕ → E, (∀ t, ‖g t‖ ≤ ‖a‖) ∧ (∀ t < T, g t = a ∨ g t = -a) ∧ ∃ u ∈ ({v, w} : Set E),
       |⟪a, v - w⟫| / 2 * 𝔼 ε : Fin T → ℤˣ, |∑ i, ((ε i : ℤ) : ℝ)| ≤
         regret (fun t y ↦ ⟪g t, y⟫) (fun t ↦ A t fun s ↦ g s) T u := by
   -- Replacing `a` by `-a` if necessary, `⟪a, v - w⟫` is nonnegative.
-  obtain ⟨b, hb, hbv⟩ : ∃ b : E, ‖b‖ = ‖a‖ ∧ ⟪b, v - w⟫ = |⟪a, v - w⟫| := by
+  obtain ⟨b, hb, hba, hbv⟩ : ∃ b : E, ‖b‖ = ‖a‖ ∧ (b = a ∨ b = -a) ∧
+      ⟪b, v - w⟫ = |⟪a, v - w⟫| := by
     rcases le_total 0 ⟪a, v - w⟫ with h | h
-    · exact ⟨a, rfl, (abs_of_nonneg h).symm⟩
-    · exact ⟨-a, norm_neg a, by rw [inner_neg_left, abs_of_nonpos h]⟩
+    · exact ⟨a, rfl, .inl rfl, (abs_of_nonneg h).symm⟩
+    · exact ⟨-a, norm_neg a, .inr rfl, by rw [inner_neg_left, abs_of_nonpos h]⟩
   -- Some sign vector attains at least the average of the larger regret.
   obtain ⟨ε, -, hε⟩ := exists_le_of_le_expect univ_nonempty
     (expect_max_regret_signGrad (T := T) A (hbv ▸ abs_nonneg _)).ge
   rw [hbv] at hε
-  refine ⟨signGrad b ε, fun t ↦ hb ▸ norm_signGrad_le b ε t, ?_⟩
+  refine ⟨signGrad b ε, fun t ↦ hb ▸ norm_signGrad_le b ε t, fun t ht ↦ ?_, ?_⟩
+  · rcases Int.units_eq_one_or (ε ⟨t, ht⟩) with h | h <;> rcases hba with rfl | rfl <;>
+      simp [signGrad, ht, h]
   rcases le_max_iff.1 hε with h | h
   · exact ⟨v, by simp, h⟩
   · exact ⟨w, by simp, h⟩
@@ -156,7 +160,7 @@ theorem exists_regret_ge (v w : E) {L : ℝ} (hL : 0 ≤ L) (A : (t : ℕ) → (
     constructor <;> [positivity; linarith]
   have hS := sqrt_card_div_two_le_expect_abs_sum_units (ι := Fin T)
   rw [Fintype.card_fin] at hS
-  obtain ⟨g, hg, u, hu, h⟩ := exists_regret_ge_abs_inner_mul_expect a v w A T
+  obtain ⟨g, hg, -, u, hu, h⟩ := exists_regret_ge_abs_inner_mul_expect a v w A T
   refine ⟨g, fun t ↦ hna ▸ hg t, u, hu, le_trans ?_ h⟩
   rw [hav, abs_of_nonneg (by positivity)]
   calc L * ‖v - w‖ * √(T / 8 : ℝ) ≤ L * ‖v - w‖ * (√(T / 2 : ℝ) / 2) := by gcongr
