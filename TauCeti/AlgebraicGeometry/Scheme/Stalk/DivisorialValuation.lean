@@ -93,6 +93,7 @@ theorem divisorialCenterLift_fromBase (η : Y) [IsDiscreteValuationRing (Y.presh
   rw [divisorialCenterLift, ← Category.assoc, ← Spec.map_comp, hcomp, Spec.map_comp_assoc,
     reassoc_of% hspec, ← f.SpecMap_functionFieldMap_fromSpecStalk, ← Spec.map_comp_assoc]
   simp [fromBaseFunctionField_id]
+  exact Category.id_comp _
 
 @[simp]
 theorem divisorialCenterLift_closedPoint (η : Y) [IsDiscreteValuationRing (Y.presheaf.stalk η)] :
