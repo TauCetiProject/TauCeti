@@ -113,11 +113,7 @@ triangular `ω`-weighted sum. -/
 theorem orderedForm_apply (ω : LinearMap.BilinForm R N) (v : ι → N) (x y : ι → R) :
     ω.orderedForm v x y = (∑ i, x i * y i) +
       ∑ i, ∑ l ∈ Finset.univ.filter (i < ·), x i * y l * ω (v i) (v l) := by
-  rw [orderedForm_def, Matrix.toBilin'_apply']
-  have hsum : (x ⬝ᵥ ω.orderedFormMatrix v *ᵥ y) =
-      ∑ i, ∑ l, x i * ω.orderedFormMatrix v i l * y l := by
-    simp only [dotProduct, mulVec, Finset.mul_sum, mul_assoc]
-  rw [hsum, ← Finset.sum_add_distrib]
+  rw [orderedForm_def, Matrix.toBilin'_apply, ← Finset.sum_add_distrib]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (i < ·), add_comm]
   congr 1
@@ -190,15 +186,12 @@ theorem orderedForm_sub_swap {ω : LinearMap.BilinForm R N} (hω : ω.IsAlt) (v 
     (x y : ι → R) :
     ω.orderedForm v x y - ω.orderedForm v y x =
       ω (Fintype.linearCombination R v x) (Fintype.linearCombination R v y) := by
-  rw [orderedForm_def, Matrix.toBilin'_apply', Matrix.toBilin'_apply']
+  rw [orderedForm_def, Matrix.toBilin'_apply, Matrix.toBilin'_apply]
   have hmat (i l : ι) :
       ω.orderedFormMatrix v i l - ω.orderedFormMatrix v l i = ω (v i) (v l) := by
     simpa only [Matrix.sub_apply, Matrix.transpose_apply, toMatrixAux_apply] using
       congrArg (fun M : Matrix ι ι R ↦ M i l) (orderedFormMatrix_sub_transpose hω v)
-  have hdot (a b : ι → R) :
-      a ⬝ᵥ ω.orderedFormMatrix v *ᵥ b = ∑ i, ∑ l, a i * ω.orderedFormMatrix v i l * b l := by
-    simp only [dotProduct, mulVec, Finset.mul_sum, mul_assoc]
-  rw [hdot x y, hdot y x, Finset.sum_comm (s := Finset.univ) (t := Finset.univ)
+  rw [Finset.sum_comm (s := Finset.univ) (t := Finset.univ)
     (f := fun i l ↦ y i * ω.orderedFormMatrix v i l * x l), ← Finset.sum_sub_distrib]
   simp_rw [← Finset.sum_sub_distrib, Fintype.linearCombination_apply, map_sum,
     LinearMap.sum_apply, map_smul, LinearMap.smul_apply, smul_eq_mul]
