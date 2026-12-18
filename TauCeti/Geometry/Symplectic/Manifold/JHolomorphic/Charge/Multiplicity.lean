@@ -44,15 +44,16 @@ when its integer of `ℓ` is `m` times the other's
 (`TauCeti.PositiveCohomologyAssignment.eq_smul_of_charge_eq_mul`): near the sheet, the weighted
 support is determined by a single integer.
 
-**Product charts.** In a real normed space `F` with an almost complex structure `J`, let
-`e : P × ℂ → F` be a chart with source a product `B(p₀, δ) × B(0, ε)` of balls, a tube about the
-core `e(B(p₀, δ) × {0})`, and let `Z` meet the target of `e` exactly in the core. Straightening the
+**Product charts.** In an almost complex manifold `(Y, J)`, let `e : P × ℂ → Y` be a chart
+with source a product `B(p₀, δ) × B(0, ε)` of balls, a tube about the core
+`e(B(p₀, δ) × {0})`, and let `Z` meet the target of `e` exactly in the core. Straightening the
 base coordinate to `p₀` deforms the target onto the vertical disc `ℓ(w) = e(p₀, ε w)`, keeping the
 normal coordinate `(e⁻¹ x).2`. So a disc `σ` in the target of `e` has integer the zero charge of
 its normal coordinate times the integer of `ℓ`
 (`TauCeti.PositiveCohomologyAssignment.charge_eq_zeroCharge_mul_of_source_eq_prod`). When the
 vertical disc is `J`-holomorphic, it is a nonconstant `J`-holomorphic disc meeting `Z`, so its
-integer is positive (`TauCeti.PositiveCohomologyAssignment.charge_pos_of_source_eq_prod`).
+integer is positive (`TauCeti.PositiveCohomologyAssignment.charge_pos_of_source_eq_prod`, for
+charts into a real normed space `F`, where the derivatives are taken).
 
 **Flat pseudoholomorphic curves.** The charts of tubes foliated by pseudoholomorphic normal discs
 (`TauCeti.exists_pos_exists_openPartialHomeomorph_pullbackEnd_apply_zero_mk_eq`), about the image
@@ -129,7 +130,8 @@ private theorem preimage_comp_preimage_zero (hℓ : ∀ w : 𝔻, ν (ℓ w) = w
 proper one without changing the integer of `ℓ ∘ θ` or its zero charge for `ν`: a proper `θ'`
 agreeing with `θ` on a round disc containing its zeros (by
 `TauCeti.Complex.UnitDisc.exists_isProperMap_eqOn_preimage_eq`) has the same restriction to that
-round disc, and both integers are those of the restriction. -/
+round disc, both integers are those of the restriction, and the zero charges agree by
+`ContinuousMap.zeroCharge_congr`. -/
 private theorem exists_isProperMap_charge_comp_eq
     (B : PositiveCohomologyAssignment J (ν ⁻¹' {0})) (hℓ : ∀ w : 𝔻, ν (ℓ w) = w) (θ : C(𝔻, 𝔻))
     (h : IsCompact ((ℓ.comp θ) ⁻¹' (ν ⁻¹' {0}))) :
@@ -157,9 +159,9 @@ private theorem exists_isProperMap_charge_comp_eq
   · rw [B.charge_eq_charge_comp_subdisc h hs hs0 (hcov (preimage_comp_preimage_zero hℓ θ)) hSc,
       B.charge_congr hSeq hSc (hSeq ▸ hSc),
       ← B.charge_eq_charge_comp_subdisc (hpre' ▸ hK) hs hs0 (hcov hpre')]
-  · rw [ContinuousMap.zeroCharge_eq_zeroCharge_comp_subdisc h hs hs0
-        (hcov (preimage_comp_preimage_zero hℓ θ)), hSeq,
-      ← ContinuousMap.zeroCharge_eq_zeroCharge_comp_subdisc (hpre' ▸ hK) hs hs0 (hcov hpre')]
+  · exact ν.zeroCharge_congr (isOpen_setOf_norm_lt s) (fun z hz ↦ congrArg ℓ (hθ'θ z hz).symm)
+      (fun z hz ↦ mem_ball_zero_iff.1 (hcov (preimage_comp_preimage_zero hℓ θ) z hz))
+      fun z hz ↦ mem_ball_zero_iff.1 (hcov hpre' z hz)
 
 /-- **Integers along a transverse disc.** Let `Z` be the zero set of `ν : Y → ℂ`, and let
 `ℓ : 𝔻 → Y` be a section of `ν`, `ν ∘ ℓ = id`. For every reparametrization `θ : 𝔻 → 𝔻` such that
@@ -239,8 +241,8 @@ end Leaf
 
 section ProductChart
 
-variable {P F : Type*} [NormedAddCommGroup P] [NormedAddCommGroup F]
-  {e : OpenPartialHomeomorph (P × ℂ) F} {p₀ : P} {δ ε : ℝ}
+variable {P Y : Type*} [NormedAddCommGroup P] [TopologicalSpace Y]
+  {e : OpenPartialHomeomorph (P × ℂ) Y} {p₀ : P} {δ ε : ℝ}
 
 /-- The point `(p₀, ε w)` of the vertical disc lies in a product chart source. -/
 private theorem mk_mul_mem_source (hδ : 0 < δ) (hε : 0 < ε)
@@ -254,7 +256,7 @@ variable [NormedSpace ℝ P]
 
 /-- Moving the base coordinate of a point of a product chart source linearly to `p₀` stays in the
 source, since balls are convex. -/
-private theorem lineMap_mem_source (hδ : 0 < δ) (hsrc : e.source = ball p₀ δ ×ˢ ball 0 ε) {x : F}
+private theorem lineMap_mem_source (hδ : 0 < δ) (hsrc : e.source = ball p₀ δ ×ˢ ball 0 ε) {x : Y}
     (hx : x ∈ e.target) {t : ℝ} (ht0 : 0 ≤ t) (ht1 : t ≤ 1) :
     ((1 - t) • (e.symm x).fst + t • p₀, (e.symm x).snd) ∈ e.source := by
   have hmem : e.symm x ∈ ball p₀ δ ×ˢ ball (0 : ℂ) ε := hsrc ▸ e.map_target hx
@@ -268,15 +270,15 @@ the vertical disc `ℓ(w) = e(p₀, ε w)` is a section of it, and moving the ba
 constant. These are the data of `TauCeti.PositiveCohomologyAssignment.charge_eq_zeroCharge_mul`. -/
 private theorem exists_homotopy_of_source_eq_prod (hδ : 0 < δ) (hε : 0 < ε)
     (hsrc : e.source = ball p₀ δ ×ˢ ball 0 ε) :
-    ∃ (ν : C((⟨e.target, e.open_target⟩ : TopologicalSpace.Opens F), ℂ)) (hν : ∀ x, ‖ν x‖ < 1)
-      (ℓ : C(𝔻, (⟨e.target, e.open_target⟩ : TopologicalSpace.Opens F)))
-      (r : C((⟨e.target, e.open_target⟩ : TopologicalSpace.Opens F),
-        (⟨e.target, e.open_target⟩ : TopologicalSpace.Opens F)))
+    ∃ (ν : C((⟨e.target, e.open_target⟩ : TopologicalSpace.Opens Y), ℂ)) (hν : ∀ x, ‖ν x‖ < 1)
+      (ℓ : C(𝔻, (⟨e.target, e.open_target⟩ : TopologicalSpace.Opens Y)))
+      (r : C((⟨e.target, e.open_target⟩ : TopologicalSpace.Opens Y),
+        (⟨e.target, e.open_target⟩ : TopologicalSpace.Opens Y)))
       (R : (ContinuousMap.id _).Homotopy r),
-      (∀ x, ν x = (e.symm x).snd / ε) ∧ (∀ w, (ℓ w : F) = e (p₀, ε * w)) ∧
+      (∀ x, ν x = (e.symm x).snd / ε) ∧ (∀ w, (ℓ w : Y) = e (p₀, ε * w)) ∧
         (∀ w : 𝔻, ν (ℓ w) = w) ∧ (∀ x, r x = ℓ (Complex.UnitDisc.mk (ν x) (hν x))) ∧
         ∀ t x, ν (R (t, x)) = ν x := by
-  set U : TopologicalSpace.Opens F := ⟨e.target, e.open_target⟩
+  set U : TopologicalSpace.Opens Y := ⟨e.target, e.open_target⟩
   have hmem (x : U) : e.symm x ∈ ball p₀ δ ×ˢ ball (0 : ℂ) ε := hsrc ▸ e.map_target x.prop
   have hmem' (x : U) (t : unitInterval) :=
     lineMap_mem_source hδ hsrc x.prop (t := t) t.prop.1 t.prop.2
@@ -308,7 +310,7 @@ private theorem exists_homotopy_of_source_eq_prod (hδ : 0 < δ) (hε : 0 < ε)
         fun p : unitInterval × U ↦ hmem' p.snd p.fst).subtype_mk _
       map_zero_left := fun x ↦ Subtype.ext (by simp [e.right_inv x.prop])
       map_one_left := fun x ↦ Subtype.ext (by simp [r]) }
-  have hR_apply (t : unitInterval) (x : U) : (R (t, x) : F) =
+  have hR_apply (t : unitInterval) (x : U) : (R (t, x) : Y) =
       e ((1 - (t : ℝ)) • (e.symm x).fst + (t : ℝ) • p₀, (e.symm x).snd) := (rfl)
   refine ⟨ν, hν, ℓ, r, R, fun _ ↦ rfl, fun _ ↦ rfl, fun w ↦ ?_, fun x ↦ Subtype.ext ?_,
     fun t x ↦ ?_⟩
@@ -320,10 +322,11 @@ private theorem exists_homotopy_of_source_eq_prod (hδ : 0 < δ) (hε : 0 < ε)
   · simp only [ν, ContinuousMap.coe_mk]
     rw [hR_apply, e.left_inv (hmem' x t)]
 
-variable [NormedSpace ℝ F] {J : SmoothAlmostComplexStructure 𝓘(ℝ, F) F} {Z : Set F}
-  (A : PositiveCohomologyAssignment J Z)
+variable {E H : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [TopologicalSpace H]
+  {I : ModelWithCorners ℝ E H} [ChartedSpace H Y] [IsManifold I ∞ Y]
+  {J : SmoothAlmostComplexStructure I Y} {Z : Set Y} (A : PositiveCohomologyAssignment J Z)
 
-/-- **Integers in a product chart.** Let `e : P × ℂ → F` be a chart whose source is the product
+/-- **Integers in a product chart.** Let `e : P × ℂ → Y` be a chart whose source is the product
 `B(p₀, δ) × B(0, ε)` of balls, and let `Z` meet the target of `e` exactly in the core, the points
 of normal coordinate `(e⁻¹ x).2 = 0`. Then a disc `σ` in the target of `e` with compact preimage of
 `Z` has integer the zero charge of its normal coordinate `b = (e⁻¹ ∘ σ).2`, the number of its
@@ -332,20 +335,20 @@ intersections with the core counted with multiplicity, times the integer of the 
 theorem charge_eq_zeroCharge_mul_of_source_eq_prod (hδ : 0 < δ) (hε : 0 < ε)
     (hsrc : e.source = ball p₀ δ ×ˢ ball 0 ε)
     (hZ : ∀ x ∈ e.target, x ∈ Z ↔ (e.symm x).snd = 0)
-    {ℓ : C(𝔻, F)} (hℓ : ∀ w : 𝔻, ℓ w = e (p₀, ε * w)) (hℓZ : IsCompact (ℓ ⁻¹' Z))
-    {σ : C(𝔻, F)} (hσ : ∀ z, σ z ∈ e.target) (h : IsCompact (σ ⁻¹' Z)) {b : C(𝔻, ℂ)}
+    {ℓ : C(𝔻, Y)} (hℓ : ∀ w : 𝔻, ℓ w = e (p₀, ε * w)) (hℓZ : IsCompact (ℓ ⁻¹' Z))
+    {σ : C(𝔻, Y)} (hσ : ∀ z, σ z ∈ e.target) (h : IsCompact (σ ⁻¹' Z)) {b : C(𝔻, ℂ)}
     (hb : ∀ z, b z = (e.symm (σ z)).snd) :
     A.charge σ h = (ContinuousMap.id ℂ).zeroCharge b * A.charge ℓ hℓZ := by
   -- Work in the target `U` of the chart, with the restricted assignment.
-  set U : TopologicalSpace.Opens F := ⟨e.target, e.open_target⟩
+  set U : TopologicalSpace.Opens Y := ⟨e.target, e.open_target⟩
   obtain ⟨ν, hν, ℓU, r, R, hνe, hℓUe, hℓU, hr, hR⟩ := exists_homotopy_of_source_eq_prod hδ hε hsrc
-  have hZU (x : U) : x ∈ (Subtype.val : U → F) ⁻¹' Z ↔ ν x = 0 := by
+  have hZU (x : U) : x ∈ (Subtype.val : U → Y) ⁻¹' Z ↔ ν x = 0 := by
     simp [hνe, hZ x x.prop, hε.ne']
-  have hℓUZ : IsCompact (ℓU ⁻¹' ((Subtype.val : U → F) ⁻¹' Z)) :=
+  have hℓUZ : IsCompact (ℓU ⁻¹' ((Subtype.val : U → Y) ⁻¹' Z)) :=
     isCompact_preimage_of_apply_eq hZU hℓU
   -- The disc `σ` read in `U`, and the comparison of the zero charges.
   let σU : C(𝔻, U) := ⟨fun z ↦ ⟨σ z, hσ z⟩, σ.continuous.subtype_mk _⟩
-  have hσU : IsCompact (σU ⁻¹' ((Subtype.val : U → F) ⁻¹' Z)) := by
+  have hσU : IsCompact (σU ⁻¹' ((Subtype.val : U → Y) ⁻¹' Z)) := by
     rwa [← preimage_comp]
   have hzc : ν.zeroCharge σU = (ContinuousMap.id ℂ).zeroCharge b := by
     let u : C(ℂ, ℂ) := ContinuousMap.const ℂ (ε : ℂ)⁻¹
@@ -359,7 +362,16 @@ theorem charge_eq_zeroCharge_mul_of_source_eq_prod (hδ : 0 < δ) (hε : 0 < ε)
     ← A.charge_restrictOpen U (σ' := ℓU) (fun w ↦ (hℓUe w).trans (hℓ w).symm) hℓUZ hℓZ,
     (A.restrictOpen U).charge_eq_zeroCharge_mul hν hZU hℓU hℓUZ R hr hR σU hσU, hzc]
 
-omit [NormedSpace ℝ P] in
+end ProductChart
+
+/-! ### Positivity along the vertical disc -/
+
+section VerticalDisc
+
+variable {P F : Type*} [NormedAddCommGroup P] [NormedAddCommGroup F] [NormedSpace ℝ F]
+  {e : OpenPartialHomeomorph (P × ℂ) F} {p₀ : P} {δ ε : ℝ}
+  {J : SmoothAlmostComplexStructure 𝓘(ℝ, F) F} {Z : Set F} (A : PositiveCohomologyAssignment J Z)
+
 /-- The vertical disc `w ↦ e(p₀, ε w)` of a product chart, whose slice `w ↦ e(p₀, w)` is
 differentiable on `B(0, ε)` and solves the Cauchy–Riemann equation `∂ₜu = J ∂ₛu` there, is
 pseudoholomorphic on the unit disc. -/
@@ -400,7 +412,6 @@ private theorem isPseudoholomorphicOn_vertical (hδ : 0 < δ) (hε : 0 < ε)
   rw [hstd]
   exact h1.trans ((map_smul Jz ε _).symm.trans (congrArg Jz h2.symm))
 
-omit [NormedSpace ℝ P] in
 /-- **Positivity of the multiplicity.** In a product chart as in
 `TauCeti.PositiveCohomologyAssignment.charge_eq_zeroCharge_mul_of_source_eq_prod`, if the chart
 vertical disc `w ↦ e(p₀, w)` is differentiable and `J`-holomorphic on `B(0, ε)`, then the
@@ -430,7 +441,7 @@ theorem charge_pos_of_source_eq_prod (hδ : 0 < δ) (hε : 0 < ε)
       e.left_inv (mk_mul_mem_source hδ hε hsrc 0)]
     simp
 
-end ProductChart
+end VerticalDisc
 
 /-! ### Tubes of pseudoholomorphic normal discs -/
 

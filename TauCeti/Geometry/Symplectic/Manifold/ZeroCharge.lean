@@ -54,8 +54,7 @@ When `σ⁻¹(Z)` is compact, the zero charge obeys the laws of a positive cohom
 * **additivity**: it is the sum of the zero charges of finitely many disjoint subdiscs containing
   `σ⁻¹(Z)`, parametrized by orientation-preserving open embeddings `𝔻 → 𝔻`
   (`ContinuousMap.zeroCharge_eq_sum_of_isOpenEmbedding`), in particular of round subdiscs
-  (`ContinuousMap.zeroCharge_eq_sum`, and `ContinuousMap.zeroCharge_eq_zeroCharge_comp_subdisc`
-  for a single one).
+  (`ContinuousMap.zeroCharge_eq_sum`).
 
 These are the local degree's naturality under proper maps, invariance under homotopies with
 compact fibre, and additivity over disjoint open sets. The zero charge is moreover the relative
@@ -281,16 +280,6 @@ theorem zeroCharge_eq_sum {ι : Type} [Fintype ι] {f : C(Y, ℂ)} {σ : C(𝔻,
     (fun _ ↦ comap_coe_comp_subdisc_complexHomologicalOrientation)
     (fun _ _ hij ↦ disjoint_range_subdisc (hdisj hij)) fun z hz ↦
       (hcov z hz).imp fun _ ↦ mem_range_subdisc.2
-
-/-- **Additivity over one subdisc.** If the zeros of `f ∘ σ` lie in one round disc
-`B(c, r) ⊆ 𝔻`, the zero charge of `σ` is that of its restriction `σ ∘ s` to that disc, where
-`s = TauCeti.Complex.UnitDisc.subdisc c r`. -/
-theorem zeroCharge_eq_zeroCharge_comp_subdisc {f : C(Y, ℂ)} {σ : C(𝔻, Y)}
-    (h : IsCompact (σ ⁻¹' (f ⁻¹' {0}))) {c : ℂ} {r : ℝ} (hc : ‖c‖ + r ≤ 1) (hr : 0 < r)
-    (hcov : ∀ z, f (σ z) = 0 → (z : ℂ) ∈ ball c r) :
-    zeroCharge f σ = zeroCharge f (σ.comp (subdisc c r hc hr)) := by
-  rw [zeroCharge_eq_sum h (fun _ : Unit ↦ c) (fun _ ↦ r) (fun _ ↦ hc) (fun _ ↦ hr)
-    Subsingleton.pairwise fun z hz ↦ ⟨(), hcov z hz⟩, Fintype.sum_unique]
 
 /-- **The zero charge only depends on the disc near its zeros.** If two discs `σ` and `σ'` agree
 on an open set `W ⊆ 𝔻` containing the zeros of both `f ∘ σ` and `f ∘ σ'`, they have the same
