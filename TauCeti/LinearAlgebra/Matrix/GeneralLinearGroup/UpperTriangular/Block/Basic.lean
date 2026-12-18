@@ -113,6 +113,22 @@ theorem coe_diagBlock (a : α) (g : blockTriangularGroup R b) :
       ((g : GL m R) : Matrix m m R).toSquareBlock b a := by
   simp [diagBlock]
 
+/-- The invertible diagonal block of a Levi matrix at the label `a`. -/
+def leviDiagBlock {C : GL m R} (hC : C ∈ leviSubgroup b R) (a : α) : GL {i // b i = a} R :=
+  diagBlock b a ⟨C, leviSubgroup_le_blockTriangularGroup hC⟩
+
+/-- The matrix of a Levi diagonal block is the corresponding square submatrix. -/
+@[simp]
+theorem coe_leviDiagBlock {C : GL m R} (hC : C ∈ leviSubgroup b R) (a : α) :
+    (leviDiagBlock hC a).val = C.val.toSquareBlock b a := by
+  rw [leviDiagBlock, coe_diagBlock]
+
+/-- Entries of a Levi diagonal block are the corresponding entries of the original matrix. -/
+@[simp↓]
+theorem leviDiagBlock_val_apply {C : GL m R} (hC : C ∈ leviSubgroup b R) (a : α)
+    (i j : {i // b i = a}) : (leviDiagBlock hC a).val i j = C.val i.val j.val := by
+  rw [coe_leviDiagBlock, Matrix.toSquareBlock_def, Matrix.toBlock_apply]
+
 /-- The diagonal block `a` of an invertible block triangular matrix, with its indices numbered
 by `e`. -/
 def reindexDiagBlock {r : Type*} [Fintype r] [DecidableEq r] {e : r ↪ m} {a : α}
