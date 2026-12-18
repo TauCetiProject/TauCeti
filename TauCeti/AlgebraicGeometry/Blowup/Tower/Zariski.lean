@@ -43,6 +43,10 @@ open Scheme.Hom
 
 universe u
 
+-- The general stalk lemmas use the underlying local subring of the valuation ring.
+local instance {K : Type*} [Field K] (V : ValuationSubring K) : IsLocalRing V.toSubring :=
+  inferInstanceAs (IsLocalRing V)
+
 /-- A blowup tower of length `n` over `X` equipped with a compatible lift from `Spec V`.
 The Zariski sequence chooses each successive blowup using the center of this lift. -/
 structure ZariskiStage (X : Scheme.{u}) [IsIntegral X] (V : ValuationSubring X.functionField)
@@ -404,13 +408,13 @@ theorem zariskiStage_zero_scheme : (zariskiStage X V hV l₀ hl₀ 0).scheme = X
 /-- Stage `0` of the Zariski sequence has the empty blowup tower. -/
 @[simp]
 theorem zariskiStage_zero_tower :
-    cast (congrArg (BlowupTower X 0) (zariskiStage_zero_scheme l₀ hl₀))
+    cast (congrArg (BlowupTower X 0) (zariskiStage_zero_scheme hV l₀ hl₀))
       (zariskiStage X V hV l₀ hl₀ 0).tower = BlowupTower.nil := (rfl)
 
 /-- Stage `0` of the Zariski sequence carries the initial valuative lift `l₀`. -/
 @[simp]
 theorem zariskiStage_zero_lift :
-    (zariskiStage X V hV l₀ hl₀ 0).lift ≫ eqToHom (zariskiStage_zero_scheme l₀ hl₀) = l₀ :=
+    (zariskiStage X V hV l₀ hl₀ 0).lift ≫ eqToHom (zariskiStage_zero_scheme hV l₀ hl₀) = l₀ :=
   Category.comp_id l₀
 
 /-- Stage `n + 1` of the Zariski sequence is the successor of stage `n`. -/
