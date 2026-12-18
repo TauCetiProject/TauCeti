@@ -8,6 +8,7 @@ module
 public import TauCeti.MeasureTheory.Group.Convolution.RightRegularIntegral
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Group.Integral
+import TauCeti.MeasureTheory.Integral.Bochner.Basic
 
 /-!
 # Idempotent kernels
@@ -51,8 +52,13 @@ series representation `π`, with a Haar measure `μ`, are the basic examples.
 
 * `TauCeti.IsIdempotentKernel.integral_mul_inv_mul`: `∫ z, e z * e (z⁻¹ * y) ∂μ = e y` for any
   `μ`, which is `e ⋆ e = e` when `μ` is a left Haar measure.
+* `TauCeti.IsIdempotentKernel.isLocallyFiniteMeasure`: a left-invariant `μ` with an idempotent
+  kernel is locally finite.
 * `TauCeti.IsIdempotentKernel.star`: the complex conjugate of an idempotent kernel is one.
 * `TauCeti.IsIdempotentKernel.const`: for a finite nonzero `μ`, the constant `μ(G)⁻¹` is one.
+* `TauCeti.IsIdempotentKernel.comp_continuousMulEquiv`,
+  `TauCeti.IsIdempotentKernel.comp_continuousMulEquiv_map`: an idempotent kernel transported along
+  an isomorphism of topological groups with Borel σ-algebras is one.
 * `TauCeti.IsIdempotentKernel.apply_one_eq_integral_norm_sq`,
   `TauCeti.IsIdempotentKernel.integral_norm_sq_pos`: `e 1 = ∫ ‖e‖² > 0`, for any `μ`.
 * `TauCeti.IsIdempotentKernel.norm_apply_one_eq_integral_norm_sq`: `‖e 1‖ = ∫ ‖e‖²`.
@@ -127,6 +133,15 @@ theorem integral_mul_inv_mul (he : IsIdempotentKernel e μ) (y : G) :
     ∫ z, e z * e (z⁻¹ * y) ∂μ = e y := by
   simpa [div_self he.apply_one_ne_zero] using he.integral_mul_mul_inv_mul 1 y
 
+/-- A left invariant measure with an idempotent kernel is locally finite. -/
+theorem isLocallyFiniteMeasure [SeparatelyContinuousMul G] [MeasurableMul G]
+    [μ.IsMulLeftInvariant] (he : IsIdempotentKernel e μ) : IsLocallyFiniteMeasure μ := by
+  have h1 : 0 < ‖e 1‖ := norm_pos_iff.2 he.apply_one_ne_zero
+  -- the open set where `‖e 1‖ / 2 < ‖e z‖` contains `1` and has finite measure
+  exact isLocallyFiniteMeasure_of_smulInvariant G
+    (isOpen_lt continuous_const he.continuous.norm) ⟨1, half_lt_self h1⟩
+    (he.integrable.measure_norm_gt_lt_top (half_pos h1)).ne
+
 /-- The complex conjugate `star e` of an idempotent kernel `e` is an idempotent kernel: it is
 again continuous, integrable and hermitian, with `star e 1 ≠ 0`, and it satisfies the conjugate
 of the defining identity. -/
@@ -152,6 +167,34 @@ theorem const [IsFiniteMeasure μ] (hμ : μ ≠ 0) :
       integral_mul_mul_inv_mul := fun _ _ ↦ ?_ }
   rw [integral_const, Complex.real_smul, div_self (inv_ne_zero hne)]
   linear_combination (μ.real Set.univ : ℂ)⁻¹ * inv_mul_cancel₀ hne
+
+section Transport
+
+variable [BorelSpace G] {H : Type*} [Group H] [TopologicalSpace H] [MeasurableSpace H]
+  [BorelSpace H] {e : H → ℂ} {μ : Measure H}
+
+/-- **An idempotent kernel transported along an isomorphism of topological groups**: for an
+idempotent kernel `e` on `H` for `μ` and `φ : G ≃ₜ* H` between groups with Borel σ-algebras
+carrying the measure `ν` on `G` to `μ`, `e ∘ φ` is an idempotent kernel on `G` for `ν`. -/
+theorem comp_continuousMulEquiv (he : IsIdempotentKernel e μ) (φ : G ≃ₜ* H) {ν : Measure G}
+    (hφ : MeasurePreserving φ ν μ) : IsIdempotentKernel (fun g ↦ e (φ g)) ν where
+  continuous := he.continuous.comp φ.continuous
+  integrable := (hφ.integrable_comp_emb φ.toHomeomorph.measurableEmbedding).2 he.integrable
+  apply_inv g := by simp [he.apply_inv]
+  apply_one_ne_zero := by simpa using he.apply_one_ne_zero
+  integral_mul_mul_inv_mul x y := by
+    have h := he.integral_mul_mul_inv_mul (φ x) (φ y)
+    rw [← hφ.integral_comp φ.toHomeomorph.measurableEmbedding] at h
+    simpa using h
+
+/-- **An idempotent kernel transported along an isomorphism of topological groups**, for the
+transported measure: for an idempotent kernel `e` on `H` for `μ` and `φ : G ≃ₜ* H` between groups
+with Borel σ-algebras, `e ∘ φ` is an idempotent kernel on `G` for the measure `μ.map φ.symm`. -/
+theorem comp_continuousMulEquiv_map (he : IsIdempotentKernel e μ) (φ : G ≃ₜ* H) :
+    IsIdempotentKernel (fun g ↦ e (φ g)) (μ.map φ.symm) :=
+  he.comp_continuousMulEquiv φ (φ.symm.toHomeomorph.toMeasurableEquiv.measurePreserving_symm μ)
+
+end Transport
 
 /-- The value of an idempotent kernel at `1` is the square of its `L²` norm:
 `e 1 = ∫ ‖e‖²`. -/
@@ -237,8 +280,10 @@ variable [MeasurableMul G] [MeasurableInv G] [μ.IsMulLeftInvariant] [μ.IsInvIn
 theorem norm_le_of_convolution_eq (he : IsIdempotentKernel e μ) (hx : Integrable x μ)
     (hex : ∀ y, ∫ a, x a⁻¹ * e (y * a) ∂μ = x y) (y : G) :
     ‖x y‖ ≤ ‖e 1‖ * ∫ a, ‖x a‖ ∂μ := by
-  have h := norm_integral_mul_apply_mul_le hx.comp_inv he.toBCF.norm_coe_le_norm y
-  rw [coe_toBCF, hex, integral_inv_eq_self (fun a => ‖x a‖) μ] at h
+  have h := norm_integral_smul_le hx.comp_inv (Eventually.of_forall fun a =>
+    he.toBCF.norm_coe_le_norm (y * a))
+  simp only [smul_eq_mul, coe_toBCF, hex] at h
+  rw [integral_inv_eq_self (fun a => ‖x a‖) μ] at h
   rw [mul_comm]
   exact h.trans (mul_le_mul_of_nonneg_left he.norm_toBCF_eq.le
     (integral_nonneg fun _ => norm_nonneg _))

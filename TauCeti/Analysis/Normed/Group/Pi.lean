@@ -5,10 +5,11 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Field.Basic
 public import Mathlib.Analysis.Normed.Group.Constructions
 public import Mathlib.Analysis.Normed.Group.Real
-public import Mathlib.Analysis.Normed.Ring.Basic
 public import Mathlib.LinearAlgebra.Matrix.DotProduct
+import Mathlib.Analysis.Normed.MulAction
 
 /-!
 # Norms on products
@@ -29,10 +30,14 @@ most twice the norm (`Pi.norm_sub_le_two_mul_norm`). For real coordinates this i
 coefficients against a vector satisfies `‖∑ⱼ aⱼ wⱼ‖ ≤ (∑ⱼ ‖aⱼ‖) ‖w‖` (`Pi.norm_sum_mul_le`). In a
 finite product of seminormed groups, the decay weight `(1 + ‖s‖) ^ (-k |ι|)` is at most the
 product `∏ᵢ (1 + ‖sᵢ‖) ^ (-k)` of the coordinate weights (`Pi.inv_one_add_norm_pow_le_prod`).
+Pointwise norm domination bounds every power of the sup norm of a sampled quotient by one
+(`TauCeti.norm_sampled_div_pow_le_one`).
 For a real vector, the dot product `x ⬝ᵥ x` is at most `|ι| ‖x‖²`
 (`TauCeti.dotProduct_self_le_card_mul_sq_norm`); conversely each coordinate satisfies
 `x i ^ 2 ≤ x ⬝ᵥ x`, so `x ⬝ᵥ x ≤ B ^ 2` with `0 ≤ B` gives `‖x‖ ≤ B`
-(`TauCeti.norm_le_of_dotProduct_self_le_sq`).
+(`TauCeti.norm_le_of_dotProduct_self_le_sq`). Over a seminormed ring, the map
+`x ↦ x - (∑ i, ℓ i * x i - t) • a` moves a point of norm `R` to one of norm at most
+`R + ‖a‖ ((∑ i, ‖ℓ i‖) R + ‖t‖)` (`TauCeti.norm_sub_sum_mul_sub_smul_le`).
 -/
 
 public section
@@ -112,6 +117,16 @@ theorem Pi.inv_one_add_norm_pow_le_prod {ι : Type*} [Fintype ι] {E : ι → Ty
     (fun _ _ ↦ by positivity) fun i _ ↦
       pow_le_pow_left₀ (by positivity) (by linarith [norm_le_pi_norm s i]) k)
 
+/-- Pointwise norm domination bounds every power of the sup norm of the sampled quotient
+by one, even when the denominator vanishes at a sample point. -/
+theorem TauCeti.norm_sampled_div_pow_le_one {α ι 𝕜 : Type*} [Fintype ι] [NormedDivisionRing 𝕜]
+    {a b : α → 𝕜} (h : ∀ θ, ‖a θ‖ ≤ ‖b θ‖) (θ : ι → α) (n : ℕ) :
+    ‖fun k ↦ a (θ k) / b (θ k)‖ ^ n ≤ 1 := by
+  refine pow_le_one₀ (norm_nonneg _) ?_
+  refine (pi_norm_le_iff_of_nonneg zero_le_one).mpr fun k ↦ ?_
+  rw [norm_div]
+  exact div_le_one_of_le₀ (h _) (norm_nonneg _)
+
 /-- The dot product of a real vector with itself is at most the number of coordinates times the
 square of its sup norm. -/
 theorem TauCeti.dotProduct_self_le_card_mul_sq_norm {ι : Type*} [Fintype ι] (x : ι → ℝ) :
@@ -131,3 +146,15 @@ theorem TauCeti.norm_le_of_dotProduct_self_le_sq {ι : Type*} [Fintype ι] {x : 
   rw [Real.norm_eq_abs, ← pow_le_pow_iff_left₀ (abs_nonneg _) hB two_ne_zero, sq_abs, sq]
   exact (Finset.single_le_sum (f := fun j ↦ x j * x j) (fun j _ ↦ mul_self_nonneg _)
     (Finset.mem_univ i)).trans hx
+
+/-- The map `x ↦ x - (∑ i, ℓ i * x i - t) • a` sends a point of norm `R` to a point of norm at most
+`R + ‖a‖ ((∑ i, ‖ℓ i‖) R + ‖t‖)`, for the sup norm. -/
+theorem TauCeti.norm_sub_sum_mul_sub_smul_le {ι 𝕜 : Type*} [Fintype ι] [SeminormedRing 𝕜]
+    (ℓ a x : ι → 𝕜) (t : 𝕜) :
+    ‖x - (∑ i, ℓ i * x i - t) • a‖ ≤ ‖x‖ + ‖a‖ * ((∑ i, ‖ℓ i‖) * ‖x‖ + ‖t‖) := by
+  calc ‖x - (∑ i, ℓ i * x i - t) • a‖ ≤ ‖x‖ + ‖∑ i, ℓ i * x i - t‖ * ‖a‖ :=
+        (norm_sub_le _ _).trans (by gcongr; exact norm_smul_le _ _)
+    _ ≤ ‖x‖ + ((∑ i, ‖ℓ i‖) * ‖x‖ + ‖t‖) * ‖a‖ := by
+        gcongr
+        exact (norm_sub_le _ _).trans (by gcongr; exact Pi.norm_sum_mul_le ℓ x)
+    _ = _ := by ring

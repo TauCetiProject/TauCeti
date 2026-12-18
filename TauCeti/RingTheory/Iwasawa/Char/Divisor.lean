@@ -16,7 +16,7 @@ import Mathlib.RingTheory.OrderOfVanishing.Basic
 import Mathlib.RingTheory.PowerSeries.Ideal
 import Mathlib.RingTheory.PowerSeries.NoZeroDivisors
 import TauCeti.Algebra.Module.Torsion.Basic
-import TauCeti.NumberTheory.Padics.PowerSeriesIdeal
+import TauCeti.NumberTheory.Padics.PowerSeries.Ideal
 import TauCeti.RingTheory.Length
 import TauCeti.RingTheory.LocalRing.Length
 import TauCeti.RingTheory.LocalRing.Localization
@@ -194,7 +194,7 @@ theorem IsPseudoNull.charDivisor_eq_zero (h : IsPseudoNull A M) : charDivisor A 
     · have := h.subsingleton_localizedModule 𝔭 hht.le
       simp [localLength, hht, Module.length_eq_zero]
     · simp [localLength, hht]
-  exact charDivisor_eq_of_localLength_eq (by rw [hloc, Finsupp.coe_zero])
+  exact charDivisor_eq_of_localLength_eq (by rw [hloc, FunLike.coe_zero])
 
 /-- The characteristic divisor of the zero module is zero. -/
 @[simp]
@@ -268,7 +268,7 @@ theorem charDivisor_eq_add_of_exact [IsNoetherianRing A] [Module.Finite A N]
     exact ⟨a, by rw [Submonoid.smul_def, ← map_smul, ← Submonoid.smul_def, ha, map_zero]⟩
   ext 𝔭
   by_cases hht : 𝔭.asIdeal.height = 1
-  · rw [Finsupp.add_apply, ← Nat.cast_inj (R := ℕ∞), Nat.cast_add, coe_charDivisor_apply hN hht,
+  · rw [add_apply, ← Nat.cast_inj (R := ℕ∞), Nat.cast_add, coe_charDivisor_apply hN hht,
       coe_charDivisor_apply hM hht, coe_charDivisor_apply hP hht]
     -- Localization at `𝔭` is exact, and length is additive in exact sequences.
     exact Module.length_eq_add_of_exact (LocalizedModule.map 𝔭.asIdeal.primeCompl f)
