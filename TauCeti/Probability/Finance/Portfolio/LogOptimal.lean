@@ -14,11 +14,10 @@ import Mathlib.MeasureTheory.Function.SpecialFunctions.Basic
 import Mathlib.MeasureTheory.Integral.Lebesgue.Markov
 import Mathlib.Topology.Instances.EReal.Lemmas
 import Mathlib.Topology.Instances.Matrix
-import Mathlib.Topology.Order.IsLUB
-import Mathlib.Topology.Sequences
 import TauCeti.Analysis.Convex.StdSimplex.DotProduct
 import TauCeti.Analysis.SpecialFunctions.Log.Bounds
 import TauCeti.Data.Matrix.DotProduct
+import TauCeti.MeasureTheory.Integral.Lebesgue.Semicontinuity
 
 /-!
 # Log-optimal portfolios and the Kuhn-Tucker conditions
@@ -538,21 +537,12 @@ private lemma isAdmissible_of_lintegral_logLoss_ne_top (hXm : AEMeasurable X P)
 semicontinuous, since `logLoss` is continuous in the portfolio, and the simplex is compact. -/
 private lemma exists_isMinOn_lintegral_logLoss [Nonempty ι] (hXm : AEMeasurable X P) :
     ∃ b ∈ simplex ι, ∀ b' ∈ simplex ι,
-      ∫⁻ ω, logLoss b (X ω) ∂P ≤ ∫⁻ ω, logLoss b' (X ω) ∂P := by
-  set L : (ι → ℝ) → ℝ≥0∞ := fun b ↦ ∫⁻ ω, logLoss b (X ω) ∂P
-  obtain ⟨u, -, hu, humem⟩ := exists_seq_tendsto_sInf
-    ((Set.nonempty_of_mem const_inv_card_mem_simplex).image L) (OrderBot.bddBelow _)
-  choose c hc hcu using humem
-  obtain ⟨b, hb, φ, hφ, hlim⟩ := (isCompact_simplex (ι := ι)).tendsto_subseq hc
-  refine ⟨b, hb, fun b' hb' ↦ ?_⟩
-  calc L b = ∫⁻ ω, liminf (fun n ↦ logLoss (c (φ n)) (X ω)) atTop ∂P :=
-        lintegral_congr fun ω ↦ (((continuous_logLoss (X ω)).tendsto b).comp hlim).liminf_eq.symm
-    _ ≤ liminf (fun n ↦ L (c (φ n))) atTop :=
-        lintegral_liminf_le' fun n ↦ (measurable_logLoss _).comp_aemeasurable hXm
-    _ = sInf (L '' simplex ι) := by
-        simp only [hcu]
-        exact (hu.comp hφ.tendsto_atTop).liminf_eq
-    _ ≤ L b' := sInf_le ⟨b', hb', rfl⟩
+      ∫⁻ ω, logLoss b (X ω) ∂P ≤ ∫⁻ ω, logLoss b' (X ω) ∂P :=
+  LowerSemicontinuousOn.exists_isMinOn ⟨_, const_inv_card_mem_simplex⟩ (isCompact_simplex ι)
+    fun _ _ ↦ (lowerSemicontinuousAt_lintegral
+      (fun b ↦ (measurable_logLoss b).comp_aemeasurable hXm)
+      (ae_of_all _ fun ω ↦ (continuous_logLoss (X ω)).continuousAt.lowerSemicontinuousAt)
+        ).lowerSemicontinuousWithinAt _
 
 /-- **Existence of a log-optimal portfolio.** If the price relatives are almost surely
 nonnegative and their total is almost surely positive, then a log-optimal portfolio exists. -/
