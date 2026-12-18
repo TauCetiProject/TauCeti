@@ -34,7 +34,7 @@ compact connected `G` with a root-plane decomposition, the chamber map `μ₊ : 
 (`TauCeti.IsRootPlaneDecomposition.chamberMap`) therefore takes only finitely many values on the
 critical set
 (`TauCeti.IsRootPlaneDecomposition.finite_image_chamberMap_criticalPoints_momentNormSq`): these
-values are Kirwan's index set `B ⊆ t*₊` of the critical sets `G · (Z_β ∩ μ⁻¹(β))` and of the
+values are Kirwan's index set `𝓑 ⊆ t*₊` of the critical sets `G · (Z_β ∩ μ⁻¹(β))` and of the
 strata of the norm-square stratification.
 
 This file also proves Kirwan's description of that index set. Let `K` be the inverse of an
@@ -75,8 +75,8 @@ the moment map `μ_T = dι^* ∘ μ` of the action of `T`
   `K ν ∈ dι 𝔱` is determined by its restriction `dι^* ν`
   (`LinearMap.injOn_comp_setOf_apply_mem_range`). So `μ y` lies in a finite set, and `μ x` in one
   of finitely many coadjoint orbits.
-* **Closest points.** If `μ y = B p` with `p ∈ t`, Kirwan's description of the critical values
-  for the torus places `μ_T y` at a closest point to the origin, for `L`, of the convex hull of a
+* **Closest points.** If `μ y = B p` with `p ∈ t`, Kirwan's closest-point description for the
+  torus places `μ_T y` at a closest point to the origin, for `L`, of the convex hull of a
   set of values of `μ_T` on `M^T`. The map `dι ∘ L : 𝔱* → t` inverts `q ↦ B q ∘ dι`, sends `μ_T y`
   to `p` and satisfies `B (dι (L l)) (dι (L l)) = l (L l)`, so it transports this description to `p`
   (`TauCeti.SmoothTwoForm.IsMomentMap.exists_subset_isMinOn_convexHull_of_apply_eq`). Only the
@@ -93,9 +93,10 @@ written in full.
 * `finite_image_momentNormSq_criticalPoints`: `‖μ‖²` has finitely many critical values.
 * `TauCeti.IsRootPlaneDecomposition.finite_image_chamberMap_criticalPoints_momentNormSq`: the
   chamber map takes finitely many values on the critical set of `‖μ‖²`.
-* `TauCeti.SmoothTwoForm.IsMomentMap.exists_subset_isMinOn_convexHull_of_apply_eq`: a critical
-  value of `‖μ‖²` lying in `B t` is the closest point to the origin of the convex hull of a set of
-  fixed-point values of the moment map of a torus `T`.
+* `TauCeti.SmoothTwoForm.IsMomentMap.exists_subset_isMinOn_convexHull_of_apply_eq`: if the moment
+  map at a critical point of `‖μ‖²` is the covector `B p` of some `p ∈ t`, then `p` is the closest
+  point to the origin of the convex hull of a set of fixed-point values of the moment map of a
+  torus `T`.
 * `TauCeti.IsRootPlaneDecomposition.exists_subset_isMinOn_convexHull_chamberMap`: the chamber
   values of the critical points of `‖μ‖²` are closest points of such convex hulls.
 
@@ -103,7 +104,7 @@ written in full.
 
 * F. C. Kirwan, *Cohomology of Quotients in Symplectic and Algebraic Geometry*, Mathematical
   Notes 31, Princeton University Press, 1984, Sections 3 and 4 (the reduction to a maximal torus
-  and the finite index set `B` of closest points to the origin).
+  and the finite index set `𝓑` of closest points to the origin).
 * E. Lerman, *Gradient flow of the norm squared of a moment map*, L'Enseignement
   Mathématique 51 (2005), 117–127.
 -/
@@ -163,13 +164,13 @@ theorem mem_criticalPoints_momentNormSq_comp_subtype
 
 variable [I'.Boundaryless] [I.Boundaryless] [T2Space G] [T2Space M] [CompactSpace M]
 
-/-- **Kirwan's description of the critical values of a nonabelian norm square.** Let a Lie group
+/-- **Kirwan's closest-point description for a nonabelian norm square.** Let a Lie group
 `G` act smoothly on a compact finite-dimensional manifold without boundary, with moment map `μ` for
 a nondegenerate two-form `σ`. Let `T` be a torus of `G` preserving `σ`, with Lie algebra
 `t ⊆ 𝔤`, let `B` be a symmetric positive definite form on `𝔤` and `K : 𝔤* → 𝔤` its inverse. If `y`
-is a critical point of `‖μ‖² = ⟨μ, K μ⟩` whose value is the covector `B p` of a point `p ∈ t`, then
-`p` is a closest point to `0`, for `B`, of the convex hull of a set of points of `t` whose covectors
-restrict on `t` to values of `μ` at fixed points of `T`. -/
+is a critical point of `‖μ‖² = ⟨μ, K μ⟩` at which `μ` is the covector `B p` of a point `p ∈ t`,
+then `p` is a closest point to `0`, for `B`, of the convex hull of a set of points of `t` whose
+covectors restrict on `t` to values of `μ` at fixed points of `T`. -/
 theorem exists_subset_isMinOn_convexHull_of_apply_eq
     (h : σ.IsMomentMap (InfinitesimalAction.fundamental I G I' M) μ) (hσ : σ.IsNondegenerate)
     {T : Subgroup G} (hT : IsTorus T)
@@ -185,18 +186,8 @@ theorem exists_subset_isMinOn_convexHull_of_apply_eq
     ∃ s : Set t,
       (∀ q ∈ s, ∃ z ∈ MulAction.fixedPoints T M, (μ z).domRestrict t = (B q).domRestrict t) ∧
       p ∈ convexHull ℝ s ∧ IsMinOn (fun q : t ↦ B q q) (convexHull ℝ s) p := by
-  -- `K` is the inverse of `B`, which is injective, and `K` is symmetric and positive definite.
-  have hKB (a) : K (B a) = a := by
-    by_contra hne
-    have h0 := hpos _ (sub_ne_zero.2 hne)
-    simp [hBK] at h0
-  have hK (ν ν' : Dual ℝ (GroupLieAlgebra I G)) : ν (K ν') = ν' (K ν) := by
-    calc ν (K ν') = B (K ν) (K ν') := by rw [hBK]
-      _ = B (K ν') (K ν) := hBs.eq _ _
-      _ = ν' (K ν) := by rw [hBK]
-  have hKpos (ν : Dual ℝ (GroupLieAlgebra I G)) (hν : ν ≠ 0) : 0 < ν (K ν) := by
-    rw [← hBK ν, hKB]
-    exact hpos _ fun h0 ↦ hν (by rw [← hBK ν, h0, map_zero])
+  -- `K` is the inverse of `B`, and `K` is symmetric and positive definite.
+  obtain ⟨hKB, hK, hKpos⟩ := B.symm_posDef_of_apply_inv hBs hpos hBK
   -- Give `T` its closed-subgroup Lie group structure, with model its Lie algebra, and introduce
   -- the charts, the Lie group structure and the instances supplied by `IsTorus.elim`.
   refine hT.elim (I := I) fun d ↦ ?_
@@ -209,6 +200,7 @@ theorem exists_subset_isMinOn_convexHull_of_apply_eq
     have hr := d.range_groupLieAlgebraMap_subtype
     dsimp only at hr
     rw [hr, ht]
+    -- The two evaluation maps differ only in the proof that `1` is an interior point.
     rfl
   -- `T` acts on `M` through its inclusion, with moment map `μ_T = μ ∘ Φ`.
   let _ : ContMDiffSMul 𝓘(ℝ, (lieSubalgebraOfSubgroup (I := I) T).toSubmodule) I' ∞ T M :=
@@ -228,8 +220,8 @@ theorem exists_subset_isMinOn_convexHull_of_apply_eq
     (h.mem_criticalPoints_momentNormSq_comp_subtype hσ hK hι hLs hy hKy (hL _ η hKy.symm))
   -- Transport the closest point `μ_T y = B p ∘ Φ` from `𝔱*` to `t`.
   rw [hp] at hys' hmin
-  obtain ⟨hps, hpmin⟩ := LinearMap.mem_convexHull_and_isMinOn_setOf_comp_mem hKB hΦ hLpos hL hys'
-    hmin
+  obtain ⟨hps, hpmin⟩ := LinearMap.mem_convexHull_and_isMinOn_setOf_comp_mem hKB hΦ
+    (L.injective_of_posDef hLpos) hL hys' hmin
   refine ⟨_, fun q hq ↦ ?_, hps, hpmin⟩
   obtain ⟨z, hz, hzq⟩ := hs' hq
   refine ⟨z, hz, LinearMap.ext fun ⟨v, hv⟩ ↦ ?_⟩
