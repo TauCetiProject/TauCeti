@@ -7,13 +7,13 @@ module
 
 public import TauCeti.LinearAlgebra.Eigenspace.PositiveEigenbasis.Weights
 public import TauCeti.LinearAlgebra.Determinant.InvariantSum
-import Mathlib.Analysis.Real.Sqrt
 
 /-!
 # Determinants of positive diagonal actions
 
-In the volume comparison, the determinant on each invariant subspace is
-positive and factors into determinants on the contracting and expanding parts.
+For a diagonalizable map the determinant on an invariant subspace factors
+into determinants on the parts with weights below and above one. Positive
+eigenvalues in an ordered field give a positive determinant.
 Suppose the action fixes `T ≤ S` pointwise. For a weight `r ≠ 1`, determinant
 one on the sum of `T` and the part of `S` of weight `r` forces that part to vanish.
 
@@ -29,122 +29,123 @@ public section
 
 open Module LinearMap
 
-namespace Module.End.DiagonalBasis
+namespace Module.End
 
-variable {K V ι : Type*} [Field K] [LinearOrder K]
-  [AddCommGroup V] [Module K V] [Finite ι]
-  {F : Module.End K V} {D : Submodule K V} (C : DiagonalBasis F ι)
+variable {K V ι : Type*} [Field K] [AddCommGroup V] [Module K V]
+  {F : Module.End K V} {D : Submodule K V}
 
-omit [LinearOrder K] in
-private theorem det_eq_mul_of_parts (hd : ∀ x ∈ D, F x ∈ D)
-    (p q : K → Prop) (hi : ∀ i, p (C.scale i) → ¬q (C.scale i))
-    (hs : ∀ i, p (C.scale i) ∨ q (C.scale i)) :
+section Spanning
+
+variable [FiniteDimensional K V] (h : (⨆ r : K, F.eigenspace r) = ⊤)
+
+include h
+
+/-- A partition of the weights factors the determinant on an invariant subspace. -/
+theorem det_restrict_eq_mul_of_partition (hd : ∀ x ∈ D, F x ∈ D)
+    (p q : K → Prop) (hi : ∀ r, p r → ¬q r) (hs : ∀ r, p r ∨ q r) :
     LinearMap.det (F.restrict hd) =
-      LinearMap.det (F.restrict (C.part_invariant hd p)) *
-        LinearMap.det (F.restrict (C.part_invariant hd q)) := by
-  have := C.finiteDimensional
-  exact det_restrict_eq_mul _ _ hd (C.disjoint_part D hi) (C.part_sup_part hd hs)
+      LinearMap.det (F.restrict (part_invariant hd p)) *
+        LinearMap.det (F.restrict (part_invariant hd q)) :=
+  det_restrict_eq_mul _ _ hd (F.disjoint_part D hi) (part_sup_part_eq h hd hs)
 
-/-- The determinant is the product of the determinants on the contracting
-and expanding parts. The action fixes the remaining part pointwise. -/
-theorem det_restrict_eq_mul_part (hd : ∀ x ∈ D, F x ∈ D) :
+/-- The parts with weights below and above one account for the full determinant.
+The part of weight one contributes a factor of one. -/
+theorem det_restrict_eq_mul_part [LinearOrder K] (hd : ∀ x ∈ D, F x ∈ D) :
     LinearMap.det (F.restrict hd) =
-      LinearMap.det (F.restrict (C.part_invariant hd (· < 1))) *
-        LinearMap.det (F.restrict (C.part_invariant hd (1 < ·))) := by
-  let W := C.part D (1 ≤ ·)
-  have hw : ∀ x ∈ W, F x ∈ W := C.part_invariant hd _
-  have he : C.part W (1 < ·) = C.part D (1 < ·) := by
-    ext x
-    simp only [W, C.mem_part]
-    exact ⟨fun h ↦ ⟨h.1.1, h.2⟩, fun h ↦
-      ⟨⟨h.1, fun i hi ↦ h.2 i (fun ht ↦ hi ht.le)⟩, h.2⟩⟩
-  have hf : F.restrict (C.part_invariant hw (· ≤ 1)) = 1 := by
-    refine LinearMap.ext fun x ↦ C.subtype_ext fun i ↦ ?_
-    have hx := C.mem_part.mp x.property
-    simp only [coe_restrict_apply, one_apply_eq_self]
-    rw [C.diagonal]
-    rcases lt_trichotomy (C.scale i) 1 with h | h | h
-    · rw [(C.mem_part.mp hx.1).2 i h.not_ge, mul_zero]
-    · rw [h, one_mul]
-    · rw [hx.2 i h.not_ge, mul_zero]
-  rw [C.det_eq_mul_of_parts hd (· < 1) (1 ≤ ·) (fun _ h ↦ h.not_ge) (fun _ ↦ lt_or_ge _ _),
-    C.det_eq_mul_of_parts hw (· ≤ 1) (1 < ·) (fun _ h ↦ h.not_gt) (fun _ ↦ le_or_gt _ _),
-    hf, map_one, one_mul, det_restrict_congr _ (C.part_invariant hd (1 < ·)) he]
+      LinearMap.det (F.restrict (part_invariant hd (· < 1))) *
+        LinearMap.det (F.restrict (part_invariant hd (1 < ·))) := by
+  let W := F.eigenPart D (1 ≤ ·)
+  have hw : ∀ x ∈ W, F x ∈ W := part_invariant hd _
+  have he : F.eigenPart W (1 < ·) = F.eigenPart D (1 < ·) := by
+    have hl : (⨆ (r : K) (_ : 1 < r), F.eigenspace r) ≤
+        ⨆ (r : K) (_ : 1 ≤ r), F.eigenspace r :=
+      iSup₂_le fun r hr ↦ le_iSup₂_of_le r hr.le le_rfl
+    simp only [W, eigenPart_def, inf_assoc, inf_eq_right.mpr hl]
+  have hf : F.restrict (part_invariant hw (· ≤ 1)) = 1 := by
+    have hl : F.eigenPart W (· ≤ 1) ≤ F.eigenspace 1 := by
+      apply le_of_eigenvectors h (part_invariant hw _)
+      intro r x hx hx'
+      rcases lt_trichotomy r 1 with hr | hr | hr
+      · rw [eq_zero_of_mem_eigenPart_of_not (F.eigenPart_le W _ hx) hx' hr.not_ge]
+        exact Submodule.zero_mem _
+      · rwa [← hr]
+      · rw [eq_zero_of_mem_eigenPart_of_not hx hx' hr.not_ge]
+        exact Submodule.zero_mem _
+    exact LinearMap.ext fun x ↦ Subtype.ext ((mem_eigenspace_iff.mp (hl x.property)).trans
+      (one_smul K _))
+  rw [det_restrict_eq_mul_of_partition h hd (· < 1) (1 ≤ ·) (fun _ hh ↦ hh.not_ge)
+      (fun _ ↦ lt_or_ge _ _),
+    det_restrict_eq_mul_of_partition h hw (· ≤ 1) (1 < ·) (fun _ hh ↦ hh.not_gt)
+      (fun _ ↦ le_or_gt _ _),
+    hf, map_one, one_mul, det_restrict_congr _ (part_invariant hd (1 < ·)) he]
 
-end Module.End.DiagonalBasis
+end Spanning
 
-namespace Module.End.PositiveEigenbasis
+/-- On a single weight the restriction acts by that scalar. -/
+theorem restrict_part_eq_smul_one (hd : ∀ x ∈ D, F x ∈ D) (r : K) :
+    F.restrict (part_invariant hd (· = r)) = r • (1 : End K (F.eigenPart D (· = r))) := by
+  refine LinearMap.ext fun x ↦ Subtype.ext (mem_eigenspace_iff.mp ?_)
+  exact ((F.part_eq_inf_eigenspace D r).le x.property).2
 
-variable {V ι : Type*} [AddCommGroup V] [Module ℝ V] [Finite ι]
-  {F : Module.End ℝ V} {D : Submodule ℝ V} (C : PositiveEigenbasis F ι)
+namespace PositiveEigenbasis
 
-include C in
-private theorem det_nonneg (hd : ∀ x ∈ D, F x ∈ D) :
-    0 ≤ LinearMap.det (F.restrict hd) := by
-  let f : Module.End ℝ V := C.e.symm.toLinearMap.comp
-    (LinearMap.pi fun i ↦ Real.sqrt (C.scale i) •
-      (LinearMap.proj i).comp C.e.toLinearMap)
-  have hf (x : V) (i : ι) : C.e (f x) i = Real.sqrt (C.scale i) * C.e x i := by
-    simp [f]
-  have hm : D ≤ D.comap f := by
-    apply C.le_of_weight_vectors hd
-    intro r x hx hz
-    have he := C.apply_eq_smul_of_diagonal (a := Real.sqrt) hf hz
-    rw [Submodule.mem_comap, he]
-    exact D.smul_mem _ hx
-  have h : ∀ x ∈ D, f x ∈ D := fun _ hx ↦ hm hx
-  have he : F.restrict hd = f.restrict h * f.restrict h := by
-    refine LinearMap.ext fun x ↦ C.subtype_ext fun i ↦ ?_
-    simp only [mul_apply_eq_comp, coe_restrict_apply]
-    rw [C.diagonal, hf, hf, ← mul_assoc, Real.mul_self_sqrt (C.scale_pos i).le]
-  rw [he, map_mul]
-  exact mul_self_nonneg _
+variable [LinearOrder K] [IsStrictOrderedRing K] (C : PositiveEigenbasis F ι)
 
-include C in
+include C
+
 /-- Positive weights give a positive determinant on each invariant subspace. -/
-theorem det_restrict_pos (hd : ∀ x ∈ D, F x ∈ D) : 0 < LinearMap.det (F.restrict hd) := by
-  have := C.finiteDimensional
-  have hi : Function.Injective (F.restrict hd) := by
-    intro x y h
-    have he : F (x : V) = F (y : V) := congrArg Subtype.val h
-    apply C.subtype_ext
-    intro i
-    apply mul_left_cancel₀ (C.scale_pos i).ne'
-    rw [← C.diagonal, ← C.diagonal, he]
-  exact lt_of_le_of_ne (C.det_nonneg hd) fun h ↦
-    (LinearMap.det_eq_zero_iff_ker_ne_bot.mp h.symm) (LinearMap.ker_eq_bot.mpr hi)
+theorem det_restrict_pos [Finite ι] (hd : ∀ x ∈ D, F x ∈ D) :
+    0 < LinearMap.det (F.restrict hd) := by
+  classical
+  have := Module.Finite.of_basis C.b
+  let := Fintype.ofFinite ι
+  suffices ∀ t : Finset ι, ∀ {U : Submodule K V} (hu : ∀ x ∈ U, F x ∈ U),
+      (∀ x ∈ U, ∀ i ∉ t, C.b.repr x i = 0) → 0 < LinearMap.det (F.restrict hu) from
+    this Finset.univ hd (by simp)
+  intro t
+  induction t using Finset.induction_on with
+  | empty =>
+    intro U hu hz
+    have he : F.restrict hu = 1 := by
+      refine LinearMap.ext fun x ↦ Subtype.ext ?_
+      have hx : (x : V) = 0 := by
+        apply C.b.repr.injective
+        ext i
+        rw [hz x x.property i (Finset.notMem_empty _), map_zero, zero_apply]
+      rw [coe_restrict_apply, one_apply_eq_self, hx, map_zero]
+    rw [he, map_one]
+    exact one_pos
+  | @insert i t _ ih =>
+    intro U hu hz
+    rw [det_restrict_eq_mul_of_partition C.iSup_eigenspace_eq_top hu (· = C.scale i)
+      (· ≠ C.scale i) (fun _ h ↦ not_not.mpr h) (fun _ ↦ eq_or_ne _ _),
+      restrict_part_eq_smul_one hu, LinearMap.det_smul, map_one, mul_one]
+    refine mul_pos (pow_pos (C.scale_pos i) _) (ih _ ?_)
+    intro x hx j hj
+    by_cases he : j = i
+    · subst j
+      exact (C.mem_part.mp hx).2 i (not_not.mpr rfl)
+    · exact hz x (F.eigenPart_le U _ hx) j (Finset.mem_insert.not.mpr (not_or.mpr ⟨he, hj⟩))
 
-end Module.End.PositiveEigenbasis
-
-namespace Module.End.PositiveEigenbasis
-
-variable {E ι : Type*} [AddCommGroup E] [Module ℝ E] [Finite ι]
-  {A : End ℝ E} (C : PositiveEigenbasis A ι) {S T : Submodule ℝ E} {r : ℝ}
-
-variable (ht : T ≤ S) (hf : ∀ v ∈ T, A v = v) (hr : r ≠ 1)
+variable {S T : Submodule K V} {r : K}
+  (ht : T ≤ S) (hf : ∀ v ∈ T, F v = v) (hr : r ≠ 1)
 
 include ht hf hr
 
-/-- Suppose `A` fixes `T ≤ S` pointwise.
-If its determinant on `T ⊔ C.part S (· = r)` is one for a weight
-`r ≠ 1`, the part of weight `r` in `S` is zero. -/
-theorem part_eq_bot_of_det_restrict_eq_one
-    (hs : ∀ v ∈ S, A v ∈ S)
-    (hd : ∀ v ∈ T ⊔ C.part S (· = r), A v ∈ T ⊔ C.part S (· = r))
-    (he : LinearMap.det (A.restrict hd) = 1) :
-    C.part S (· = r) = ⊥ := by
-  have := C.finiteDimensional
-  have hat : ∀ v ∈ T, A v ∈ T := fun v hv ↦ (hf v hv).symm ▸ hv
-  have ht' : A.restrict hat = 1 := LinearMap.ext fun v ↦ Subtype.ext (hf _ v.property)
-  have hb := C.part_invariant hs (· = r)
-  have hb' : A.restrict hb = r • (1 : End ℝ (C.part S (· = r))) :=
-    LinearMap.ext fun v ↦
-      Subtype.ext (C.apply_eq_smul_of_coord_eq_zero (C.mem_part.mp v.property).2)
-  rw [det_restrict_eq_mul hat hb hd (C.disjoint_part_eq ht hf hr) rfl, ht', hb',
-    LinearMap.det_smul, map_one, map_one, one_mul, mul_one] at he
+/-- If the map fixes `T ≤ S` and its determinant on the sum of `T` and the part
+of weight `r ≠ 1` is one, that part vanishes. -/
+theorem part_eq_bot_of_det_restrict_eq_one [FiniteDimensional K V]
+    (hs : ∀ v ∈ S, F v ∈ S)
+    (hd : ∀ v ∈ T ⊔ F.eigenPart S (· = r), F v ∈ T ⊔ F.eigenPart S (· = r))
+    (he : LinearMap.det (F.restrict hd) = 1) : F.eigenPart S (· = r) = ⊥ := by
+  have hat : ∀ v ∈ T, F v ∈ T := fun v hv ↦ (hf v hv).symm ▸ hv
+  have ht' : F.restrict hat = 1 := LinearMap.ext fun v ↦ Subtype.ext (hf _ v.property)
+  rw [det_restrict_eq_mul hat (part_invariant hs (· = r)) hd (disjoint_part_eq ht hf hr) rfl,
+    ht', restrict_part_eq_smul_one hs, LinearMap.det_smul, map_one, map_one, one_mul, mul_one] at he
   by_contra hne
-  have : Nontrivial (C.part S (· = r)) := Submodule.nontrivial_iff_ne_bot.mpr hne
-  have hrp := C.pos_of_part_ne_bot hne
-  exact hr ((pow_eq_one_iff_of_nonneg hrp.le finrank_pos.ne').mp he)
+  have : Nontrivial (F.eigenPart S (· = r)) := Submodule.nontrivial_iff_ne_bot.mpr hne
+  exact hr ((pow_eq_one_iff_of_nonneg (C.pos_of_part_ne_bot hne).le finrank_pos.ne').mp he)
 
-end Module.End.PositiveEigenbasis
+end PositiveEigenbasis
+
+end Module.End

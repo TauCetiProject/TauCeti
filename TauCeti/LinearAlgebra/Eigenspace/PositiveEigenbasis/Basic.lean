@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.Eigenspace.Semisimple
 public import TauCeti.LinearAlgebra.Eigenspace.DiagonalBasis
 public import Mathlib.LinearAlgebra.Dimension.Finite
-public import Mathlib.Basic.Real.Basic
 import Mathlib.LinearAlgebra.Eigenspace.Triangularizable
 
 /-!
@@ -35,6 +34,73 @@ namespace Module.End
 variable {K V ι : Type*} [Field K] [AddCommGroup V] [Module K V]
   {F : End K V} {D : Submodule K V}
 
+/-- The part of `D` in the sum of the eigenspaces whose eigenvalues satisfy `p`. -/
+def eigenPart (F : End K V) (D : Submodule K V) (p : K → Prop) : Submodule K V :=
+  D ⊓ ⨆ (r : K) (_ : p r), F.eigenspace r
+
+/-- The formula for a part as an intersection of subspaces. -/
+theorem eigenPart_def (F : End K V) (D : Submodule K V) (p : K → Prop) :
+    F.eigenPart D p = D ⊓ ⨆ (r : K) (_ : p r), F.eigenspace r := (rfl)
+
+/-- Every part of a subspace lies in that subspace. -/
+theorem eigenPart_le (F : End K V) (D : Submodule K V) (p : K → Prop) :
+    F.eigenPart D p ≤ D := inf_le_left
+
+/-- An eigenvector in `D` belongs to each part that contains its eigenvalue. -/
+theorem mem_eigenPart_of_mem_eigenspace {p : K → Prop} {r : K} {x : V} (hx : x ∈ D)
+    (he : x ∈ F.eigenspace r) (hr : p r) : x ∈ F.eigenPart D p :=
+  ⟨hx, Submodule.mem_iSup_of_mem r (Submodule.mem_iSup_of_mem hr he)⟩
+
+/-- The part for one weight is the intersection with its eigenspace. -/
+theorem part_eq_inf_eigenspace (F : End K V) (D : Submodule K V) (r : K) :
+    F.eigenPart D (· = r) = D ⊓ F.eigenspace r := by
+  simp [eigenPart]
+
+/-- Each part of an invariant subspace is invariant. -/
+theorem part_invariant (hd : ∀ x ∈ D, F x ∈ D) (p : K → Prop) :
+    ∀ x ∈ F.eigenPart D p, F x ∈ F.eigenPart D p := by
+  let W := ⨆ (r : K) (_ : p r), F.eigenspace r
+  have hw : W ≤ W.comap F := by
+    refine iSup₂_le fun r hr x hx ↦ ?_
+    rw [Submodule.mem_comap, mem_eigenspace_iff.mp hx]
+    exact W.smul_mem r (Submodule.mem_iSup_of_mem r (Submodule.mem_iSup_of_mem hr hx))
+  exact fun x hx ↦ ⟨hd x hx.1, hw hx.2⟩
+
+/-- Disjoint sets of weights give disjoint parts. -/
+theorem disjoint_part (F : End K V) (D : Submodule K V) {p q : K → Prop}
+    (h : ∀ r, p r → ¬q r) : Disjoint (F.eigenPart D p) (F.eigenPart D q) := by
+  have hpq : Disjoint {r | p r} {r | q r} := Set.disjoint_left.mpr fun _ ↦ h _
+  exact (F.eigenspaces_iSupIndep.disjoint_biSup_biSup hpq).mono inf_le_right inf_le_right
+
+/-- If a part excludes a weight, it has zero intersection with that eigenspace. -/
+theorem eq_zero_of_mem_eigenPart_of_not {p : K → Prop} {r : K} {x : V}
+    (hx : x ∈ F.eigenPart D p) (he : x ∈ F.eigenspace r) (hr : ¬p r) : x = 0 :=
+  Submodule.disjoint_def.mp (F.eigenspaces_iSupIndep.disjoint_biSup
+    (y := {a | p a}) hr) x he hx.2
+
+section Spanning
+
+variable [FiniteDimensional K V] (h : (⨆ r : K, F.eigenspace r) = ⊤)
+
+include h
+
+/-- To prove inclusion of an invariant subspace, it suffices to test its eigenvectors. -/
+theorem le_of_eigenvectors (hd : ∀ x ∈ D, F x ∈ D) {U : Submodule K V}
+    (he : ∀ r : K, ∀ x ∈ D, x ∈ F.eigenspace r → x ∈ U) : D ≤ U := by
+  rw [Submodule.eq_iSup_inf_genEigenspace 1 hd h]
+  exact iSup_le fun r x hx ↦ he r x hx.1 hx.2
+
+/-- If the two predicates cover the field, their parts span the invariant subspace. -/
+theorem part_sup_part_eq (hd : ∀ x ∈ D, F x ∈ D) {p q : K → Prop}
+    (hc : ∀ r, p r ∨ q r) : F.eigenPart D p ⊔ F.eigenPart D q = D := by
+  refine le_antisymm (sup_le inf_le_left inf_le_left) (le_of_eigenvectors h hd ?_)
+  intro r x hx he
+  rcases hc r with hr | hr
+  · exact Submodule.mem_sup_left (mem_eigenPart_of_mem_eigenspace hx he hr)
+  · exact Submodule.mem_sup_right (mem_eigenPart_of_mem_eigenspace hx he hr)
+
+end Spanning
+
 /-- A basis of eigenvectors with their eigenvalues. -/
 structure DiagonalBasis (F : End K V) (ι : Type*) where
   /-- The eigenvectors. -/
@@ -46,154 +112,68 @@ structure DiagonalBasis (F : End K V) (ι : Type*) where
 
 namespace DiagonalBasis
 
-variable (C : DiagonalBasis F ι) [Finite ι]
+variable (C : DiagonalBasis F ι)
 
-/-- Coordinates in the eigenbasis. -/
-def e : V ≃ₗ[K] (ι → K) := C.b.equivFun
+include C
 
-theorem e_eq_equivFun : C.e = C.b.equivFun := (rfl)
-
-theorem diagonal (x : V) (i : ι) : C.e (F x) i = C.scale i * C.e x i :=
-  C.b.repr_apply_eq_mul_of_apply_eq_smul C.b C.apply_basis x i
-
-/-- The part of a subspace on which all coordinates have weights in `p`. -/
-def part (D : Submodule K V) (p : K → Prop) : Submodule K V where
-  carrier := {x | x ∈ D ∧ ∀ i, ¬p (C.scale i) → C.e x i = 0}
-  add_mem' := by
-    intro x y hx hy
-    refine ⟨D.add_mem hx.1 hy.1, fun i hi ↦ ?_⟩
-    rw [map_add, Pi.add_apply, hx.2 i hi, hy.2 i hi, zero_add]
-  zero_mem' := ⟨D.zero_mem, by simp⟩
-  smul_mem' := by
-    intro r x hx
-    refine ⟨D.smul_mem r hx.1, fun i hi ↦ ?_⟩
-    rw [map_smul, Pi.smul_apply, hx.2 i hi, smul_zero]
-
-@[simp] theorem mem_part {p : K → Prop} {x : V} :
-    x ∈ C.part D p ↔ x ∈ D ∧ ∀ i, ¬p (C.scale i) → C.e x i = 0 := Iff.rfl
-
-theorem part_invariant (hd : ∀ x ∈ D, F x ∈ D) (p : K → Prop) :
-    ∀ x ∈ C.part D p, F x ∈ C.part D p := by
-  intro x hx
-  refine ⟨hd x hx.1, fun i hi ↦ ?_⟩
-  rw [C.diagonal, hx.2 i hi, mul_zero]
-
-theorem disjoint_part (D : Submodule K V) {p q : K → Prop}
-    (h : ∀ i, p (C.scale i) → ¬q (C.scale i)) : Disjoint (C.part D p) (C.part D q) := by
-  refine Submodule.disjoint_def.mpr fun x hx hy ↦ C.e.injective ?_
-  rw [map_zero]
-  ext i
-  by_cases hp : p (C.scale i)
-  · exact hy.2 i (h i hp)
-  · exact hx.2 i hp
-
-
-include C in
-/-- The coordinates give a finite basis. -/
-theorem finiteDimensional : FiniteDimensional K V :=
-  FiniteDimensional.of_injective C.e.toLinearMap C.e.injective
-
-/-- Equality of all coordinates determines an element of a subspace. -/
-theorem subtype_ext {x y : D} (h : ∀ i, C.e x i = C.e y i) : x = y :=
-  Subtype.ext (C.e.injective (funext h))
-
-theorem part_le (D : Submodule K V) (p : K → Prop) : C.part D p ≤ D :=
-  fun _ hx ↦ hx.1
-
-/-- A diagonal operator is scalar on each weight space of its coordinates. -/
-theorem apply_eq_smul_of_diagonal {f : Module.End K V} {a : K → K}
-    (hf : ∀ x i, C.e (f x) i = a (C.scale i) * C.e x i) {r : K} {x : V}
-    (hx : ∀ i, C.scale i ≠ r → C.e x i = 0) : f x = a r • x := by
-  apply C.e.injective
-  ext i
-  rw [hf, map_smul, Pi.smul_apply, smul_eq_mul]
-  by_cases hi : C.scale i = r
-  · rw [hi]
-  · rw [hx i hi, mul_zero, mul_zero]
-
-theorem apply_eq_smul_of_coord_eq_zero {r : K} {x : V}
-    (hx : ∀ i, C.scale i ≠ r → C.e x i = 0) : F x = r • x :=
-  C.apply_eq_smul_of_diagonal (a := fun x ↦ x) C.diagonal hx
-
-theorem mem_eigenspace_iff {r : K} {x : V} :
-    x ∈ F.eigenspace r ↔ ∀ i, C.scale i ≠ r → C.e x i = 0 := by
-  rw [Module.End.mem_eigenspace_iff]
-  refine ⟨fun hx i hi ↦ ?_, C.apply_eq_smul_of_coord_eq_zero⟩
-  exact C.b.repr_eq_zero_of_weight_ne (κ := Unit) (f := fun _ ↦ F) (a := fun j _ ↦ C.scale j)
-    (c := fun _ ↦ r) (fun j _ ↦ C.apply_basis j) (fun _ ↦ hx) (fun h ↦ hi (congrFun h ()))
-
-theorem coord_eq_zero_of_apply_eq_smul {r : K} {x : V} (hx : F x = r • x) :
-    ∀ i, C.scale i ≠ r → C.e x i = 0 :=
-  C.mem_eigenspace_iff.mp (Module.End.mem_eigenspace_iff.mpr hx)
-
-theorem part_eq_inf_eigenspace (D : Submodule K V) (r : K) :
-    C.part D (· = r) = D ⊓ F.eigenspace r := by
-  ext x
-  rw [Submodule.mem_inf, C.mem_eigenspace_iff, C.mem_part]
-
-include C in
-omit [Finite ι] in
 /-- The eigenspaces of `F` span `V`. -/
-theorem iSup_eigenspace_eq_top : (⨆ r : K, F.eigenspace r) = ⊤ := by
-  simp_rw [C.b.eigenspace_eq_span_image C.apply_basis]
-  rw [← Submodule.span_iUnion, ← Set.image_iUnion]
-  have h : (⋃ r : K, {i | C.scale i = r}) = Set.univ := by
-    ext i
-    simp
-  rw [h, Set.image_univ, C.b.span_eq]
+theorem iSup_eigenspace_eq_top : (⨆ r : K, F.eigenspace r) = ⊤ :=
+  (Submodule.eq_top_iff_forall_basis_mem C.b).mpr fun i ↦
+    Submodule.mem_iSup_of_mem (C.scale i) (Module.End.mem_eigenspace_iff.mpr (C.apply_basis i))
 
-include C in
-omit [Finite ι] in
-/-- The endomorphism is semisimple because its eigenspaces span the space. -/
+/-- The eigenspaces span the space, so the endomorphism is semisimple. -/
 theorem isSemisimple : F.IsSemisimple :=
   TauCeti.isSemisimple_of_iSup_eigenspace_eq_top C.iSup_eigenspace_eq_top
 
-/-- To prove that a subspace contains an invariant subspace, it is sufficient
-to check this on vectors of a single weight. -/
-theorem le_of_weight_vectors (hd : ∀ x ∈ D, F x ∈ D) {U : Submodule K V}
-    (h : ∀ r : K, ∀ x ∈ D, (∀ i, C.scale i ≠ r → C.e x i = 0) → x ∈ U) :
-    D ≤ U := by
-  have := C.finiteDimensional
-  have he := Submodule.eq_iSup_inf_genEigenspace 1 hd C.iSup_eigenspace_eq_top
-  refine he.le.trans (iSup_le fun r x hx ↦ ?_)
-  exact h r x hx.1 (C.mem_eigenspace_iff.mp hx.2)
+/-- A vector lies in a part if it lies in `D` and its other coordinates vanish. -/
+theorem mem_part {p : K → Prop} {x : V} :
+    x ∈ F.eigenPart D p ↔ x ∈ D ∧ ∀ i, ¬p (C.scale i) → C.b.repr x i = 0 := by
+  have hu : (⋃ r : K, ⋃ _ : p r, {i | C.scale i = r}) = {i | p (C.scale i)} := by
+    ext i
+    simp
+  rw [eigenPart, Submodule.mem_inf]
+  simp_rw [C.b.eigenspace_eq_span_image C.apply_basis, ← Submodule.span_iUnion,
+    ← Set.image_iUnion]
+  rw [hu, C.b.mem_span_image]
+  exact and_congr_right fun _ ↦ ⟨fun h i hi ↦ not_not.mp fun hn ↦
+    hi (h (Finsupp.mem_support_iff.mpr hn)), fun h i hi ↦
+    Classical.byContradiction fun hn ↦ Finsupp.mem_support_iff.mp hi (h i hn)⟩
 
-/-- If two predicates cover all coordinate weights, their parts span the invariant subspace. -/
-theorem part_sup_part (hd : ∀ x ∈ D, F x ∈ D) {p q : K → Prop}
-    (h : ∀ i, p (C.scale i) ∨ q (C.scale i)) :
-    C.part D p ⊔ C.part D q = D := by
-  refine le_antisymm (sup_le (C.part_le _ _) (C.part_le _ _)) ?_
-  apply C.le_of_weight_vectors hd
-  intro r x hx hz
-  by_cases hp : p r
-  · exact Submodule.mem_sup_left ⟨hx, fun i hi ↦ hz i (fun h' ↦ hi (h'.symm ▸ hp))⟩
-  · refine Submodule.mem_sup_right ⟨hx, fun i hi ↦ hz i ?_⟩
-    intro he
-    exact hp (he ▸ (h i).resolve_right hi)
+/-- A vector belongs to a single eigenspace if all other coordinates vanish. -/
+theorem mem_eigenspace_iff {r : K} {x : V} :
+    x ∈ F.eigenspace r ↔ ∀ i, C.scale i ≠ r → C.b.repr x i = 0 := by
+  simpa only [part_eq_inf_eigenspace, top_inf_eq, Submodule.mem_top, true_and] using
+    C.mem_part (D := ⊤) (p := (· = r)) (x := x)
+
+/-- The coordinate test for containment of an invariant subspace. -/
+theorem le_of_weight_vectors [Finite ι] (hd : ∀ x ∈ D, F x ∈ D) {U : Submodule K V}
+    (he : ∀ r : K, ∀ x ∈ D, (∀ i, C.scale i ≠ r → C.b.repr x i = 0) → x ∈ U) : D ≤ U := by
+  have := Module.Finite.of_basis C.b
+  exact le_of_eigenvectors C.iSup_eigenspace_eq_top hd fun r x hx hy ↦
+    he r x hx (C.mem_eigenspace_iff.mp hy)
 
 end DiagonalBasis
 
-/-- A real eigenbasis with strictly positive eigenvalues. -/
-structure PositiveEigenbasis {E : Type*} [AddCommGroup E] [Module ℝ E]
-    (A : End ℝ E) (ι : Type*) extends DiagonalBasis A ι where
-  /-- Every eigenvalue is positive. -/
+/-- An eigenbasis with positive eigenvalues. -/
+structure PositiveEigenbasis [LinearOrder K] (F : End K V) (ι : Type*)
+    extends DiagonalBasis F ι where
+  /-- Each basis vector has positive weight. -/
   scale_pos : ∀ i, 0 < scale i
 
 namespace PositiveEigenbasis
 
-variable {E : Type*} [AddCommGroup E] [Module ℝ E] {A : End ℝ E}
-  (C : PositiveEigenbasis A ι) [Finite ι] {S : Submodule ℝ E}
+variable [LinearOrder K] (C : PositiveEigenbasis F ι)
 
+include C in
 /-- A weight of a nonzero part is positive. -/
-theorem pos_of_part_ne_bot {r : ℝ} (hne : C.part S (· = r) ≠ ⊥) : 0 < r := by
+theorem pos_of_part_ne_bot {r : K} (hne : F.eigenPart D (· = r) ≠ ⊥) : 0 < r := by
   by_contra! h
   apply hne
-  apply eq_bot_iff.mpr
-  intro x hx
+  refine eq_bot_iff.mpr fun x hx ↦ ?_
   rw [Submodule.mem_bot]
-  apply C.e.injective
+  apply C.b.repr.injective
   ext i
-  rw [map_zero, Pi.zero_apply]
+  rw [map_zero, zero_apply]
   exact (C.mem_part.mp hx).2 i (ne_of_gt (h.trans_lt (C.scale_pos i)))
 
 end PositiveEigenbasis

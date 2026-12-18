@@ -12,7 +12,7 @@ public import TauCeti.LinearAlgebra.Eigenspace.PositiveEigenbasis.Basic
 
 Let the diagonal action fix a lower subspace `T` of `S` pointwise.
 For a weight `r ≠ 1`, the part of `S` with the other weights contains `T`.
-Its intersection with `T ⊔ C.part S (· = r)` is exactly `T`. A map preserving
+Its intersection with `T ⊔ A.eigenPart S (· = r)` is exactly `T`. A map preserving
 the flag that commutes with the action modulo `T` preserves the two subspaces
 in this intersection.
 
@@ -26,34 +26,32 @@ public section
 
 open Module
 
-namespace Module.End.DiagonalBasis
+namespace Module.End
 
-variable {K E ι : Type*} [Field K] [AddCommGroup E] [Module K E] [Finite ι]
-  {A : End K E} (C : DiagonalBasis A ι) {S T : Submodule K E} {r : K}
+variable {K E : Type*} [Field K] [AddCommGroup E] [Module K E]
+  {A : End K E} {S T : Submodule K E} {r : K}
 
 variable (ht : T ≤ S) (hf : ∀ v ∈ T, A v = v) (hr : r ≠ 1)
 
 include ht hf hr
 
 /-- A fixed subspace lies in the part away from a weight different from one. -/
-theorem le_part_ne : T ≤ C.part S (· ≠ r) := by
+theorem le_part_ne : T ≤ A.eigenPart S (· ≠ r) := by
   intro x hx
-  rw [C.mem_part]
-  refine ⟨ht hx, fun i hi ↦ ?_⟩
-  exact C.coord_eq_zero_of_apply_eq_smul ((hf x hx).trans (one_smul K x).symm) i
-    ((not_not.mp hi).trans_ne hr)
+  exact mem_eigenPart_of_mem_eigenspace (ht hx)
+    (mem_eigenspace_iff.mpr ((hf x hx).trans (one_smul K x).symm)) hr.symm
 
 /-- A fixed subspace is disjoint from the part of weight `r ≠ 1`. -/
-theorem disjoint_part_eq : Disjoint T (C.part S (· = r)) :=
-  Disjoint.mono_left (C.le_part_ne ht hf hr)
-    (C.disjoint_part _ fun _ h ↦ h)
+theorem disjoint_part_eq : Disjoint T (A.eigenPart S (· = r)) :=
+  Disjoint.mono_left (le_part_ne ht hf hr)
+    (A.disjoint_part _ fun _ h ↦ h)
 
 /-- The sum and the part with the other weights intersect in the fixed subspace. -/
 theorem sup_part_inf_part_eq :
-    (T ⊔ C.part S (· = r)) ⊓ C.part S (· ≠ r) = T := by
-  have he := C.le_part_ne ht hf hr
+    (T ⊔ A.eigenPart S (· = r)) ⊓ A.eigenPart S (· ≠ r) = T := by
+  have he := le_part_ne ht hf hr
   rw [sup_inf_assoc_of_le _ he,
-    (C.disjoint_part S (p := (· = r)) (q := (· ≠ r)) fun _ hp hq ↦ hq hp).eq_bot,
+    (A.disjoint_part S (p := (· = r)) (q := (· ≠ r)) fun _ hp hq ↦ hq hp).eq_bot,
     sup_bot_eq]
 
 variable {u : End K E} (hu : ∀ v ∈ S, u v ∈ S) (hut : ∀ v ∈ T, u v ∈ T)
@@ -62,20 +60,19 @@ variable {u : End K E} (hu : ∀ v ∈ S, u v ∈ S) (hut : ∀ v ∈ T, u v ∈
 include hu hut hcomm in
 /-- A map that commutes modulo `T` and preserves the flag preserves the sum. -/
 theorem apply_mem_sup_part :
-    ∀ v ∈ T ⊔ C.part S (· = r), u v ∈ T ⊔ C.part S (· = r) := by
+    ∀ v ∈ T ⊔ A.eigenPart S (· = r), u v ∈ T ⊔ A.eigenPart S (· = r) := by
   intro v hv
   obtain ⟨x, hx, y, hy, rfl⟩ := Submodule.mem_sup.mp hv
   rw [map_add]
   apply Submodule.add_mem _ (Submodule.mem_sup_left (hut _ hx))
-  rw [C.mem_part] at hy
+  rw [part_eq_inf_eigenspace, Submodule.mem_inf] at hy
   have h := hcomm y hy.1
-  rw [C.apply_eq_smul_of_coord_eq_zero hy.2, map_smul] at h
+  rw [mem_eigenspace_iff.mp hy.2, map_smul] at h
   let z := (1 - r)⁻¹ • (A (u y) - r • u y)
   have hz : z ∈ T := T.smul_mem _ h
+  rw [part_eq_inf_eigenspace]
   refine Submodule.mem_sup.mpr ⟨z, hz, u y - z,
-    C.mem_part.mpr ⟨S.sub_mem (hu _ hy.1) (ht hz), ?_⟩,
-    add_sub_cancel _ _⟩
-  apply C.coord_eq_zero_of_apply_eq_smul
+    ⟨S.sub_mem (hu _ hy.1) (ht hz), mem_eigenspace_iff.mpr ?_⟩, add_sub_cancel _ _⟩
   have he : (1 - r) • z = A (u y) - r • u y :=
     smul_inv_smul₀ (sub_ne_zero.mpr (Ne.symm hr)) _
   rw [sub_smul, one_smul] at he
@@ -84,24 +81,31 @@ theorem apply_mem_sup_part :
 
 include hu hcomm in
 /-- Commutation modulo the fixed subspace preserves the other weight spaces together. -/
-theorem apply_mem_part_ne (hs : ∀ v ∈ S, A v ∈ S) :
-    ∀ v ∈ C.part S (· ≠ r), u v ∈ C.part S (· ≠ r) := by
-  suffices C.part S (· ≠ r) ≤ (C.part S (· ≠ r)).comap u from fun _ hv ↦ this hv
-  apply C.le_of_weight_vectors (C.part_invariant hs _)
-  intro a x hx hxa
+theorem apply_mem_part_ne [FiniteDimensional K E] (h : (⨆ a : K, A.eigenspace a) = ⊤)
+    (hs : ∀ v ∈ S, A v ∈ S) :
+    ∀ v ∈ A.eigenPart S (· ≠ r), u v ∈ A.eigenPart S (· ≠ r) := by
+  let W := A.eigenPart S (· ≠ r)
+  have hw := part_invariant hs (· ≠ r)
+  suffices W ≤ W.comap u from fun _ hv ↦ this hv
+  apply le_of_eigenvectors h hw
+  intro a x hx he
   rw [Submodule.mem_comap]
-  have hm := (C.mem_part.mp hx).1
   by_cases ha : a = r
-  · subst a
-    have he := Submodule.disjoint_def.mp
-      (C.disjoint_part S (p := (· ≠ r)) (q := (· = r)) fun _ hn ↦ hn)
-      x hx (C.mem_part.mpr ⟨hm, hxa⟩)
-    rw [he, map_zero]
-    exact Submodule.zero_mem _
-  refine C.mem_part.mpr ⟨hu x hm, fun i hi ↦ ?_⟩
-  have h := (C.mem_part.mp (C.le_part_ne ht hf hr (hcomm x hm))).2 i hi
-  rw [C.apply_eq_smul_of_coord_eq_zero hxa] at h
-  simp [C.diagonal, not_not.mp hi, sub_eq_zero] at h
-  exact h.resolve_left (Ne.symm ha)
+  · rw [eq_zero_of_mem_eigenPart_of_not hx he (not_not.mpr ha), map_zero]
+    exact W.zero_mem
+  have hxs := A.eigenPart_le S _ hx
+  have hu' := hu x hxs
+  have hc : A (u x) - a • u x ∈ W := by
+    have hc := le_part_ne ht hf hr (hcomm x hxs)
+    rwa [mem_eigenspace_iff.mp he, map_smul] at hc
+  have hd := part_sup_part_eq h hs (p := (· = r)) (q := (· ≠ r)) (fun b ↦ eq_or_ne b r)
+  rw [part_eq_inf_eigenspace] at hd
+  obtain ⟨y, hy, z, hz, hu''⟩ := Submodule.mem_sup.mp (hd.ge hu')
+  have hy' : (r - a) • y ∈ W := by
+    rw [← hu'', map_add, mem_eigenspace_iff.mp hy.2, smul_add, add_sub_add_comm] at hc
+    rw [sub_smul]
+    exact (W.add_mem_iff_left (W.sub_mem (hw z hz) (W.smul_mem a hz))).mp hc
+  rw [← hu'']
+  exact W.add_mem ((W.smul_mem_iff (sub_ne_zero.mpr (Ne.symm ha))).mp hy') hz
 
-end Module.End.DiagonalBasis
+end Module.End
