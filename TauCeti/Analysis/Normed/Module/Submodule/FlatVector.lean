@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.LinearAlgebra.Dimension.Constructions
 import Mathlib.Topology.Order.IntermediateValue
 import TauCeti.Analysis.Normed.Group.Pi
+import TauCeti.LinearAlgebra.Dimension.Submodule
 
 /-!
 # Flat vectors in subspaces of `𝕜^ι`
@@ -41,20 +42,6 @@ namespace Submodule
 
 variable {𝕜 ι : Type*} [RCLike 𝕜]
 
-/-- A subspace of `ι → 𝕜` of dimension larger than `#J` contains a nonzero vector vanishing on
-`J`. -/
-private theorem exists_mem_ne_zero_forall_mem_eq_zero (M : Submodule 𝕜 (ι → 𝕜)) {J : Finset ι}
-    (hJ : #J < finrank 𝕜 M) : ∃ y ∈ M, y ≠ 0 ∧ ∀ i ∈ J, y i = 0 := by
-  let R : M →ₗ[𝕜] J → 𝕜 := (LinearMap.pi fun j : J ↦ LinearMap.proj (j : ι)) ∘ₗ M.subtype
-  have hR : ¬ Function.Injective R := fun h ↦ by
-    have := LinearMap.finrank_le_finrank_of_injective h
-    rw [finrank_fintype_fun_eq_card, Fintype.card_coe] at this
-    omega
-  obtain ⟨y, hRy, hy⟩ : ∃ y, R y = 0 ∧ y ≠ 0 := by
-    simpa [injective_iff_map_eq_zero] using hR
-  refine ⟨y, y.property, by simpa using hy, fun i hi ↦ ?_⟩
-  simpa [R] using congr_fun hRy ⟨i, hi⟩
-
 variable [Fintype ι]
 
 /-- One step of the construction: a flat vector of `M` with fewer than `dim M` coordinates of
@@ -64,7 +51,12 @@ private theorem exists_mem_card_lt (M : Submodule 𝕜 (ι → 𝕜)) {x : ι �
     ∃ z ∈ M, (∀ i, ‖z i‖ ≤ 1) ∧ #{i | ‖x i‖ = 1} < #{i | ‖z i‖ = 1} := by
   classical
   set J : Finset ι := {i | ‖x i‖ = 1} with hJ
-  obtain ⟨y, hyM, hy0, hyJ⟩ := M.exists_mem_ne_zero_forall_mem_eq_zero hcard
+  -- Some nonzero `y ∈ M` vanishes on `J`, since `dim M > #J`.
+  obtain ⟨y, hyM, hyker, hy0⟩ := exists_mem_ker_ne_zero_of_rank_lt (V := M)
+    (f := LinearMap.pi fun j : J ↦ LinearMap.proj (j : ι)) (n := #J)
+    (by rw [← finrank_eq_rank]; exact_mod_cast hcard) ((LinearMap.rank_le_range _).trans (by simp))
+  have hyJ (i : ι) (hi : i ∈ J) : y i = 0 := by
+    simpa using congr_fun (LinearMap.mem_ker.mp hyker) ⟨i, hi⟩
   -- `u` is `x` with its coordinates in `J` set to zero; it has sup norm `< 1`.
   let u : ι → 𝕜 := fun i ↦ if i ∈ J then 0 else x i
   have hu : ‖u‖ < 1 := (pi_norm_lt_iff one_pos).mpr fun i ↦ by
