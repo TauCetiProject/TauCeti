@@ -96,6 +96,18 @@ theorem dividedPowers_dpow_algebraMap (x : I) (n : ℕ) :
     dividedPowers_dpow_algebraMap_of_mem p I (algebraMap_mem_pdIdeal p I x.property),
     periodPDEnvelopeOfIdeal.dividedPowers_dpow_algebraMap]
 
+/-- The completed divided-power ideal contains `p`. -/
+@[simp]
+theorem natCast_mem_pdIdeal : (p : Dhat) ∈ pdIdeal p I := by
+  simpa only [pdIdeal_def, map_natCast] using
+    Ideal.mem_map_of_mem ι (periodPDEnvelopeOfIdeal.natCast_mem_pdIdeal p I)
+
+/-- The completed divided-power ideal contains the image of the input ideal. -/
+@[simp]
+theorem algebraMap_mem_pdIdeal {x : A} (hx : x ∈ I) : algebraMap A Dhat x ∈ pdIdeal p I := by
+  rw [pdIdeal_def, IsScalarTower.algebraMap_apply A D Dhat]
+  exact Ideal.mem_map_of_mem ι (periodPDEnvelopeOfIdeal.algebraMap_mem_pdIdeal p I hx)
+
 /-- The completed powers restrict to the canonical powers on the base. -/
 theorem isDPMorphism_algebraMap :
     IsDPMorphism (PadicInt.dividedPowers p) (dividedPowers p I) (algebraMap ℤ_[p] Dhat) := by
@@ -116,14 +128,14 @@ def presentation (h : I = span {ξ}) : Dhat ≃ₐ[A] Phat :=
 @[simp]
 theorem presentation_algebraMap (h : I = span {ξ}) (x : D) :
     presentation p h (ι x) = algebraMap P Phat (e h x) := by
-  unfold presentation
-  apply AdicCompletion.congrₐ_of
+  simp only [presentation, AdicCompletion.algebraMap_apply, Algebra.algebraMap_self_apply,
+    AdicCompletion.congrₐ_of]
 
 @[simp]
 theorem presentation_symm_algebraMap (h : I = span {ξ}) (x : P) :
     (presentation p h).symm (algebraMap P Phat x) = ι ((e h).symm x) := by
-  unfold presentation
-  apply AdicCompletion.congrₐ_symm_of
+  simp only [presentation, AdicCompletion.algebraMap_apply, Algebra.algebraMap_self_apply,
+    AdicCompletion.congrₐ_symm_of]
 
 /-- The completed presentation respects the base-compatible divided powers. -/
 theorem isDPMorphism_presentation (h : I = span {ξ}) :
@@ -160,31 +172,80 @@ theorem map_presentation_pdIdeal (h : I = span {ξ}) :
 
 open RingTheory.Sequence
 
-variable (I)
+variable (I) (hI : ∃ ξ : A, I = span {ξ} ∧ IsWeaklyRegular A [(p : A), ξ])
+    {E : Type*} [CommRing E] [IsAdicComplete (span {(p : E)}) E]
+    {L : Ideal E} (δ : DividedPowers L) (f : A →+* E) (hf : I ≤ L.comap f)
 
+/-- Extend a ring map carrying `I` into `L` to the completion via a weakly regular
+principal presentation. -/
+def lift : Dhat →+* E :=
+  (periodPDEnvelopeCompletion.lift hI.choose_spec.2 δ f
+    (Ideal.mem_comap.mp (hf (I.span_singleton_le_iff_mem.mp hI.choose_spec.1.ge)))).comp
+      (presentation p hI.choose_spec.1)
+
+/-- The completed lift agrees with the original map on the base. -/
+@[simp]
+theorem lift_algebraMap (a : A) : lift p I hI δ f hf (algebraMap A Dhat a) = f a := by
+  simp [lift]
+
+/-- The completed lift extends the original ring map. -/
+theorem lift_comp_algebraMap : (lift p I hI δ f hf).comp (algebraMap A Dhat) = f :=
+  RingHom.ext (lift_algebraMap p I hI δ f hf)
+
+/-- The lift preserves divided powers when both structure maps are compatible over `ℤ_[p]`. -/
+theorem isDPMorphism_lift [Algebra ℤ_[p] E]
+    (hbase : IsDPMorphism (PadicInt.dividedPowers p) δ (algebraMap ℤ_[p] E))
+    (hfp : f.comp (algebraMap ℤ_[p] A) = algebraMap ℤ_[p] E) :
+    IsDPMorphism (dividedPowers p I) δ (lift p I hI δ f hf) :=
+  (periodPDEnvelopeCompletion.isDPMorphism_lift hI.choose_spec.2 δ f
+    (hf (I.span_singleton_le_iff_mem.mp hI.choose_spec.1.ge)) hbase hfp).comp _
+      (isDPMorphism_presentation p hI.choose_spec.1)
+
+/-- Any divided-power morphism extending the base map equals its completed lift. -/
+theorem eq_lift {g : Dhat →+* E} (hg : g.comp (algebraMap A Dhat) = f)
+    (hdp : IsDPMorphism (dividedPowers p I) δ g) : g = lift p I hI δ f hf := by
+  let u := presentation p hI.choose_spec.1
+  have hu : (g.comp u.symm).comp (algebraMap A (periodPDEnvelopeCompletion p A hI.choose)) = f :=
+    (congrArg g.comp u.symm.toAlgHom.comp_algebraMap).trans hg
+  have hd := IsDPMorphism.comp δ hdp (isDPMorphism_presentation_symm p hI.choose_spec.1)
+  have he := periodPDEnvelopeCompletion.eq_lift hI.choose_spec.2 δ f
+    (hf (I.span_singleton_le_iff_mem.mp hI.choose_spec.1.ge)) (g := g.comp u.symm)
+    (fun a ↦ DFunLike.congr_fun hu a) fun n ↦ by
+      rw [← periodPDEnvelopeCompletion.dividedPowers_dpow_algebraMap,
+        ← hd.dpow_comp _ (periodPDEnvelopeCompletion.closedXiIdeal_le_pdIdeal p A _
+          (periodPDEnvelopeCompletion.algebraMap_mem_closedXiIdeal p A _)),
+        ← RingHom.comp_apply, hu]
+  rw [lift, ← he]
+  ext x
+  simp [u]
+
+/-- Lifting the structure map with the completed divided powers gives the identity. -/
+@[simp]
+theorem lift_self :
+    lift p I hI (dividedPowers p I) (algebraMap A Dhat)
+      (fun _ hx ↦ algebraMap_mem_pdIdeal p I hx) = RingHom.id Dhat :=
+  (eq_lift p I hI _ _ _ rfl (DPMorphism.id _).isDPMorphism).symm
+
+/-- Postcomposition by a divided-power morphism commutes with the completed lift. -/
+theorem comp_lift {E' : Type*} [CommRing E'] [IsAdicComplete (span {(p : E')}) E']
+    {L' : Ideal E'} {δ' : DividedPowers L'} {k : E →+* E'} (hk : δ.IsDPMorphism δ' k) :
+    k.comp (lift p I hI δ f hf) = lift p I hI δ' (k.comp f)
+      (fun _ hx ↦ hk.ideal_comp (Ideal.mem_map_of_mem _ (hf hx))) := by
+  unfold lift
+  rw [← RingHom.comp_assoc, periodPDEnvelopeCompletion.comp_lift _ _ _ _ hk]
+
+include hI in
 /-- If `I` has a generator forming a weakly regular pair with `p`,
 every base-compatible map carrying `I` into the divided-power ideal of a `p`-adically
 complete ring extends uniquely to a divided-power morphism on the completed envelope. -/
 theorem existsUnique_isDPMorphism
-    (hI : ∃ ξ : A, I = span {ξ} ∧ IsWeaklyRegular A [(p : A), ξ])
-    {E : Type*} [CommRing E] [Algebra ℤ_[p] E] [IsAdicComplete (span {(p : E)}) E]
-    {L : Ideal E} (δ : DividedPowers L)
+    [Algebra ℤ_[p] E]
     (hbase : IsDPMorphism (PadicInt.dividedPowers p) δ (algebraMap ℤ_[p] E))
     (f : A →ₐ[ℤ_[p]] E) (hf : I ≤ L.comap f.toRingHom) :
-    ∃! g : Dhat →+* E, g.comp (algebraMap A Dhat) = f ∧ IsDPMorphism (dividedPowers p I) δ g := by
-  obtain ⟨ξ, h, hreg⟩ := hI
-  obtain ⟨g, ⟨hg, hgδ⟩, hu⟩ := periodPDEnvelopeCompletion.existsUnique_isDPMorphism hreg δ
-    hbase f (hf (I.span_singleton_le_iff_mem.mp h.ge))
-  let u := presentation p h
-  refine ⟨g.comp u, ⟨(congrArg g.comp u.toAlgHom.comp_algebraMap).trans hg,
-    IsDPMorphism.comp δ hgδ (isDPMorphism_presentation p h)⟩, ?_⟩
-  intro k hk
-  have he := hu (k.comp u.symm)
-    ⟨(congrArg k.comp u.symm.toAlgHom.comp_algebraMap).trans hk.1,
-      IsDPMorphism.comp δ hk.2 (isDPMorphism_presentation_symm p h)⟩
-  rw [← he]
-  ext x
-  simp
+    ∃! g : Dhat →+* E, g.comp (algebraMap A Dhat) = f ∧ IsDPMorphism (dividedPowers p I) δ g :=
+  ⟨lift p I hI δ f hf,
+    ⟨lift_comp_algebraMap p I hI δ f hf, isDPMorphism_lift p I hI δ f hf hbase f.comp_algebraMap⟩,
+    fun _ hg ↦ eq_lift p I hI δ f hf hg.1 hg.2⟩
 
 end Completion
 
