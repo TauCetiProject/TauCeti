@@ -13,12 +13,12 @@ public import TauCeti.LinearAlgebra.SymplecticGroup
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Equivalence
 public import Mathlib.LinearAlgebra.Matrix.Nondegenerate
 public import Mathlib.LinearAlgebra.BilinearForm.IsometryEquiv
-public import Mathlib.LinearAlgebra.Matrix.BilinearForm
 -- `GLSymplectic.upperUnipotent` is built from `Matrix.upperBlockGL`, which its compiled body uses.
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Elementary
 
 import TauCeti.LinearAlgebra.Matrix.Alternating.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
+import TauCeti.LinearAlgebra.Matrix.BilinearForm
 
 /-!
 # The symplectic group as a subgroup of the general linear group
@@ -399,14 +399,14 @@ theorem JFin_submatrix :
 
 /-- The Gram matrix of the transported symplectic form in the sum-indexed coordinate
 basis is `Matrix.J`. -/
+@[simp]
 theorem toMatrix_reindex_toBilin'_JFin :
     LinearMap.BilinForm.toMatrix
       ((Pi.basisFun R (Fin (m + m))).reindex finSumFinEquiv.symm)
       (Matrix.toBilin' (JFin m R)) = Matrix.J (Fin m) R := by
-  ext i j
-  simp only [LinearMap.BilinForm.toMatrix_apply, Module.Basis.reindex_apply, Equiv.symm_symm,
-    Pi.basisFun_apply, Matrix.toBilin'_single]
-  exact congrFun (congrFun (JFin_submatrix m R) i) j
+  rw [LinearMap.BilinForm.toMatrix_reindex, LinearMap.BilinForm.toMatrix_basisFun,
+    LinearMap.BilinForm.toMatrix'_toBilin', Matrix.reindex_apply, Equiv.symm_symm]
+  exact JFin_submatrix m R
 
 /-- The transported alternating form is `Matrix.J` with rows and columns reindexed along
 `finSumFinEquiv`. -/
@@ -461,6 +461,11 @@ theorem dotProduct_JFin_mulVec_self (v : Fin (m + m) → R) : v ⬝ᵥ (JFin m R
   rw [← finSumFinEquiv.sum_comp]
   simp [Fintype.sum_sum_type, J, Matrix.fromBlocks_mulVec, Matrix.neg_mulVec, Function.comp_def,
     mul_comm]
+
+/-- The standard symplectic form in `Fin` coordinates is alternating over any commutative ring. -/
+theorem isAlt_toBilin'_JFin : (Matrix.toBilin' (JFin m R)).IsAlt := by
+  intro v
+  rw [Matrix.toBilin'_apply', dotProduct_JFin_mulVec_self]
 
 variable {m R} in
 /-- The transported alternating form is antisymmetric: `wᵀ J u = -(uᵀ J w)`. -/
@@ -617,6 +622,36 @@ theorem toIsometryEquiv_apply (a : GLSymplecticFin m R) (v : Fin (m + m) → R) 
   rw [← LinearMap.BilinForm.IsometryEquiv.coe_toLinearEquiv, toIsometryEquiv_toLinearEquiv,
     LinearMap.GeneralLinearGroup.coe_toLinearEquiv, Matrix.GeneralLinearGroup.toLin_apply,
     Matrix.mulVecLin_apply]
+
+/-- The identity matrix induces the identity isometry. -/
+@[simp]
+theorem toIsometryEquiv_one : toIsometryEquiv (1 : GLSymplecticFin m R) = .refl _ := by
+  have h : (toIsometryEquiv (1 : GLSymplecticFin m R)).toLinearEquiv = LinearEquiv.refl R _ := by
+    rw [toIsometryEquiv_toLinearEquiv, Subgroup.coe_one, map_one]
+    rfl
+  exact DFunLike.ext _ _ fun v ↦ congrArg (fun e : _ ≃ₗ[R] _ ↦ e v) h
+
+/-- The product of symplectic matrices induces the corresponding composite isometry. -/
+@[simp]
+theorem toIsometryEquiv_mul (a b : GLSymplecticFin m R) :
+    toIsometryEquiv (a * b) = (toIsometryEquiv b).trans (toIsometryEquiv a) := by
+  have h : (toIsometryEquiv (a * b)).toLinearEquiv =
+      (toIsometryEquiv b).toLinearEquiv.trans (toIsometryEquiv a).toLinearEquiv := by
+    rw [toIsometryEquiv_toLinearEquiv, toIsometryEquiv_toLinearEquiv,
+      toIsometryEquiv_toLinearEquiv, Subgroup.coe_mul, map_mul,
+      LinearMap.GeneralLinearGroup.toLinearEquiv_mul]
+    rfl
+  exact DFunLike.ext _ _ fun v ↦ congrArg (fun e : _ ≃ₗ[R] _ ↦ e v) h
+
+/-- The inverse matrix induces the inverse isometry. -/
+@[simp]
+theorem toIsometryEquiv_inv (a : GLSymplecticFin m R) :
+    toIsometryEquiv a⁻¹ = (toIsometryEquiv a).symm := by
+  have h : (toIsometryEquiv a⁻¹).toLinearEquiv = (toIsometryEquiv a).toLinearEquiv.symm := by
+    rw [toIsometryEquiv_toLinearEquiv, toIsometryEquiv_toLinearEquiv, Subgroup.coe_inv, map_inv,
+      LinearMap.GeneralLinearGroup.toLinearEquiv_inv]
+    rfl
+  exact DFunLike.ext _ _ fun v ↦ congrArg (fun e : _ ≃ₗ[R] _ ↦ e v) h
 
 /-- The upper basis row times `JFin` is the negative of its paired lower basis row. -/
 @[simp↓] theorem single_inl_vecMul_JFin (i : Fin m) :

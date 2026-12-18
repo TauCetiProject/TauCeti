@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.AlgebraicGroup.Tangent.Lie.Product
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Tangent
-public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Quotient.Basic
 
 /-!
 # Differentials of projections of a closed subgroup of a product
@@ -35,18 +34,15 @@ theorem lieSubalgebra_eq_top_of_surjective_prod
        (derivationCompLieHom (B := B) ((Bialgebra.Quotient.mkBialgHom I.toIdeal).comp
         (Bialgebra.TensorProduct.includeRight (H₁ := A) (H₂ := D)))))) :
     I.lieSubalgebra (B := B) = ⊤ := by
-  apply top_unique
-  intro d _
+  rw [lieSubalgebra_eq_range]
+  apply (I.quotientLieHom (B := B)).range_eq_top.mpr
   rw [derivationCompLieHom_comp, derivationCompLieHom_comp] at h
-  obtain ⟨x, hx⟩ := h (Derivation.tensorProductLieEquiv d)
-  have he : I.quotientLieHom (B := B) x = d := by
-    apply (Derivation.tensorProductLieEquiv (R := R) (B := B) (H₁ := A) (H₂ := D)).injective
-    -- Injectivity produces the coercion through `toLieHom`; use the equivalence
-    -- itself to apply the component formula.
-    simp only [LieEquiv.coe_toLieHom]
-    rw [Derivation.tensorProductLieEquiv_apply, quotientLieHom_apply]
-    simpa only [LieHom.prod_apply, LieHom.comp_apply, derivationCompLieHom_apply] using hx
-  rw [← he, ← quotientLieEquiv_apply_coe]
-  exact (I.quotientLieEquiv x).property
+  let e := Derivation.tensorProductLieEquiv (R := R) (B := B) (H₁ := A) (H₂ := D)
+  have hs : Function.Surjective (e ∘ I.quotientLieHom (B := B)) := by
+    convert h using 1
+    funext d
+    simp only [Function.comp_apply, e, Derivation.tensorProductLieEquiv_apply,
+      quotientLieHom_apply, LieHom.prod_apply, LieHom.comp_apply, derivationCompLieHom_apply]
+  exact hs.of_comp_left e.injective
 
 end TauCeti.HopfIdeal

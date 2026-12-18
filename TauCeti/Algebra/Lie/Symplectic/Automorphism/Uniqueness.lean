@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.BilinearForm.IsometryEquiv
 import Mathlib.LinearAlgebra.Center
 import TauCeti.LinearAlgebra.BilinearForm.Basic
 import TauCeti.Algebra.Lie.Symplectic.Transvection
+import TauCeti.Algebra.Lie.SkewAdjoint
 
 /-!
 # Uniqueness of a symplectic conjugating isometry
@@ -46,9 +47,8 @@ theorem IsAlt.exists_eq_smul_one_of_commute_skewAdjoint (hB : B.IsAlt) (F : End 
       rw [Semigroup.mem_center_iff]
       intro X
       have hx : X ∈ skewAdjointLieSubalgebra (0 : LinearMap.BilinForm K V) := by
-        -- The Lie subalgebra and the skew-adjoint submodule have the same carrier.
-        change X ∈ (0 : LinearMap.BilinForm K V).skewAdjointSubmodule
-        rw [mem_skewAdjointSubmodule]
+        rw [← LieSubalgebra.mem_toSubmodule, skewAdjointLieSubalgebra_toSubmodule,
+          mem_skewAdjointSubmodule]
         intro _ _
         simp
       exact (hc ⟨X, hx⟩).eq.symm
@@ -62,7 +62,7 @@ variable {W : Type*} [AddCommGroup W] [Module K W]
 
 /-- Linear equivalences inducing the same conjugations of the skew-adjoint Lie algebra
 of an alternating form differ by multiplication by a scalar. -/
-theorem IsAlt.exists_eq_smul_of_lieConj_eq (hB : B.IsAlt) (f g : V ≃ₗ[K] W)
+theorem IsAlt.exists_eq_smul_of_lieConj_eq_on_skewAdjoint (hB : B.IsAlt) (f g : V ≃ₗ[K] W)
     (hc : ∀ X : skewAdjointLieSubalgebra B, f.lieConj X.val = g.lieConj X.val) :
     ∃ c : K, ∀ x, f x = c • g x := by
   let F := g.symm.toLinearMap.comp f.toLinearMap
@@ -98,7 +98,7 @@ theorem lieConj_eq_on_skewAdjoint_iff (f g : B.IsometryEquiv C) (hB : B.IsAlt) (
   obtain ⟨p, q, hpq⟩ := exists_apply_eq_one_of_ne_zero hB₀
   constructor
   · intro h
-    obtain ⟨c, hscalar⟩ := IsAlt.exists_eq_smul_of_lieConj_eq hB f.toLinearEquiv g.toLinearEquiv h
+    obtain ⟨c, hscalar⟩ := IsAlt.exists_eq_smul_of_lieConj_eq_on_skewAdjoint hB f.toLinearEquiv g.toLinearEquiv h
     have hs (v : V) : f v = c • g v := by
       simpa only [coe_toLinearEquiv] using hscalar v
     have hc2 : c ^ 2 = 1 := by
