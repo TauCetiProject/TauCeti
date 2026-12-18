@@ -8,7 +8,6 @@ module
 public import TauCeti.LinearAlgebra.RootSystem.Positive
 public import Mathlib.Geometry.Convex.Cone.Pointed
 public import TauCeti.Geometry.Convex.Cone.Face.Simplicial
-import TauCeti.Geometry.Convex.Cone.Basic
 
 /-!
 # Integral root dominance
@@ -19,7 +18,8 @@ It is translation invariant and antisymmetric, and on integral simple-root coord
 coordinatewise comparison. In particular, it is not the order obtained by saturating the root
 monoid: a fraction of a simple root need not be an allowed increment. A coweight positive on the
 simple roots is strictly increasing along it
-(`RootPairing.toLinearMap_apply_lt_of_rootLE_of_ne`).
+(`RootPairing.toLinearMap_apply_lt_of_rootLE_of_ne`). In a nonempty finite family of vectors, some
+member does not become another by adding a positive root (`RootPairing.exists_forall_ne_add_root`).
 
 The relation is defined on the whole weight module, with no spanning assumption, so central
 directions are retained. For coweights use `P.flip` and `b.flip`; the increments are then
@@ -32,9 +32,9 @@ Over an ordered coefficient ring `R`, `RootPairing.rootConeLE P b x y` is the sa
 order on real weights, such as valuations of torus characters, in which slopes are compared. It
 is also translation invariant, it is preserved by nonnegative scalars (and, over a field, positive
 scalars cancel), and it is antisymmetric because the simple roots are linearly independent;
-integral comparison implies it. The weights below a given weight form a convex set, and a coweight
-nonnegative on the simple roots is monotone for the relation
-(`RootPairing.toLinearMap_apply_le_of_rootConeLE`).
+integral comparison implies it. The weights below a given weight form a convex set
+(`RootPairing.convex_setOf_rootConeLE`), and a coweight nonnegative on the simple roots is
+increasing along it (`RootPairing.toLinearMap_apply_le_of_rootConeLE`).
 
 ## References
 
@@ -157,6 +157,20 @@ theorem rootLE_antisymm_iff (x y : M) :
     exact P.rootLE_antisymm b hxy hyx
   · rintro rfl
     simp
+
+/-- In a nonempty finite family of vectors, **some member does not become another by adding a
+positive root**: one that is maximal for integral dominance. -/
+theorem exists_forall_ne_add_root {κ : Type*} [Finite κ] [Nonempty κ] (x : κ → M) :
+    ∃ k, ∀ i ∈ posRoots P b, ∀ l, x l ≠ x k + P.root i := by
+  let _ : LE M := ⟨P.rootLE b⟩
+  have : IsTrans M LE.le := ⟨fun _ _ _ ↦ P.rootLE_trans b⟩
+  obtain ⟨k, -, hk⟩ := Set.finite_univ.exists_maximalFor x Set.univ Set.univ_nonempty
+  refine ⟨k, fun i hi l hl ↦ P.ne_zero i ?_⟩
+  have hle : P.rootLE b (x k) (x l) := by
+    rw [P.rootLE_iff_sub_mem_posRootCone, hl, add_sub_cancel_left]
+    exact root_mem_posRootCone_of_mem_posRoots P b hi
+  rw [P.rootLE_antisymm b hle (hk (Set.mem_univ l) hle)] at hl
+  exact left_eq_add.mp hl
 
 /-- On integral simple-root coordinates, integral dominance is coordinatewise comparison.
 The coordinates are indexed only by the simple support, so none are unconstrained. -/
@@ -352,13 +366,6 @@ theorem rootConeLE_of_rootLE {x y : M} (h : P.rootLE b x y) : P.rootConeLE b x y
   exact sum_mem fun i hi ↦
     nsmul_mem (PointedCone.subset_hull (R := R) (Set.mem_image_of_mem P.root hi)) (n i)
 
-/-- **A coweight nonnegative on the simple roots is monotone for cone dominance**: if `x ≤ y`,
-then `⟨x, c⟩ ≤ ⟨y, c⟩`, because `y - x` is a nonnegative combination of the simple roots. -/
-theorem toLinearMap_apply_le_of_rootConeLE {x y : M} (h : P.rootConeLE b x y) {c : N}
-    (hc : ∀ i ∈ b.support, 0 ≤ P.root' i c) : P.toLinearMap x c ≤ P.toLinearMap y c := by
-  rw [← sub_nonneg, ← LinearMap.sub_apply, ← map_sub, ← LinearMap.flip_apply]
-  exact PointedCone.apply_nonneg_of_mem_hull (by rintro _ ⟨i, hi, rfl⟩; exact hc i hi) h
-
 /-- Weights comparable in cone dominance differ by an element of the root span: they have the
 same central component. -/
 theorem sub_mem_rootSpan_of_rootConeLE {x y : M} (h : P.rootConeLE b x y) :
@@ -384,6 +391,17 @@ theorem rootConeLE_antisymm_iff (x y : M) :
     exact P.rootConeLE_antisymm b hxy hyx
   · rintro rfl
     simp
+
+/-- **A coweight nonnegative on the simple roots is monotone for cone dominance**: if `x ≤ y` in
+cone dominance, then `⟨x, c⟩ ≤ ⟨y, c⟩`, because `y - x` is a nonnegative combination of simple
+roots. -/
+theorem toLinearMap_apply_le_of_rootConeLE {x y : M} (h : P.rootConeLE b x y) {c : N}
+    (hc : ∀ i ∈ b.support, 0 ≤ P.root' i c) : P.toLinearMap x c ≤ P.toLinearMap y c := by
+  obtain ⟨a, ha, hxy⟩ := (P.rootConeLE_iff_exists_nonneg b).1 h
+  rw [← sub_nonneg, ← LinearMap.sub_apply, ← map_sub, hxy, map_sum, LinearMap.sum_apply]
+  refine Finset.sum_nonneg fun i hi ↦ ?_
+  rw [map_smul, LinearMap.smul_apply, smul_eq_mul]
+  exact mul_nonneg (ha i hi) (hc i hi)
 
 end Cone
 
