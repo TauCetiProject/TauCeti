@@ -13,7 +13,7 @@ import TauCeti.Geometry.Manifold.SmoothEmbedding.NormalSpace.Metric
 import TauCeti.Geometry.Symplectic.Manifold.AlmostComplex.CompatibleMetric
 
 /-!
-# Complex negative normal bundles of Morse–Bott functions
+# Complex negative and positive normal bundles of Morse–Bott functions
 
 Let `i : S → M` be a nondegenerate critical submanifold of a smooth function `f`, and let `K` be
 a smooth almost complex structure on `M` that preserves the Hessian of `f` along `S`:
@@ -27,12 +27,15 @@ descends to a complex structure `K_N` on the normal bundle
 (`TauCeti.SmoothEmbedding.normalComplexStructure`), which preserves the normal Hessian
 (`normalHessian_normalComplexStructureAt_normalComplexStructureAt`). For a fibre metric `g` on the
 normal bundle for which `K_N` is an isometry, `K_N` therefore preserves every eigenspace of the
-normal Hessian relative to `g`, in particular the negative normal space `ν⁻`
-(`normalComplexStructureAt_mem_negativeNormalSpace`). So the negative normal bundle is a complex
-vector bundle (`negativeNormalComplexStructure`), and its complex orientation
-(`TauCeti.Bundle.ContinuousComplexStructure.orientation`) orients it. Such fibre metrics exist: the
-metric induced on the normal bundle by a smooth metric on `M` for which `K` is an isometry
-(`exists_nonempty_negativeNormalBundleOrientation`). Unqualified names are in the namespace
+normal Hessian relative to `g`, in particular the negative and positive normal spaces `ν⁻` and
+`ν⁺` (`normalComplexStructureAt_mem_negativeNormalSpace` and
+`normalComplexStructureAt_mem_positiveNormalSpace`). So the negative and positive normal bundles
+are complex vector bundles (`negativeNormalComplexStructure` and
+`positiveNormalComplexStructure`), and their complex orientations
+(`TauCeti.Bundle.ContinuousComplexStructure.orientation`) orient them. Such fibre metrics exist:
+the metric induced on the normal bundle by a smooth metric on `M` for which `K` is an isometry
+(`exists_nonempty_negativeNormalBundleOrientation` and
+`exists_nonempty_positiveNormalBundleOrientation`). Unqualified names are in the namespace
 `TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold`.
 
 Oriented negative normal bundles have Thom classes with coefficients in every field, so the
@@ -42,8 +45,9 @@ critical submanifolds simply connected.
 
 ## Main definitions
 
-* `TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold.negativeNormalComplexStructure`: the
-  complex structure of the negative normal bundle.
+* `TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold.negativeNormalComplexStructure` and
+  `TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold.positiveNormalComplexStructure`: the
+  complex structures of the negative and positive normal bundles.
 
 ## Main results
 
@@ -52,10 +56,12 @@ All in the namespace `TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold
 * `mapsTo_tangentRange`: the tangent spaces of `S` are `K`-invariant.
 * `normalHessian_normalComplexStructureAt_normalComplexStructureAt`: `K_N` preserves the normal
   Hessian.
-* `normalComplexStructureAt_mem_negativeNormalSpace`: `K_N` preserves the negative normal spaces
-  relative to a fibre metric for which it is an isometry.
-* `exists_nonempty_negativeNormalBundleOrientation`: the negative normal bundle relative to some
-  smooth fibre metric is oriented.
+* `normalComplexStructureAt_mem_negativeNormalSpace` and
+  `normalComplexStructureAt_mem_positiveNormalSpace`: `K_N` preserves the negative and positive
+  normal spaces relative to a fibre metric for which it is an isometry.
+* `exists_nonempty_negativeNormalBundleOrientation` and
+  `exists_nonempty_positiveNormalBundleOrientation`: the negative and positive normal bundles
+  relative to some smooth fibre metric are oriented.
 
 ## References
 
@@ -138,6 +144,24 @@ theorem normalComplexStructureAt_mem_negativeNormalSpace
     (fun ν ↦ ⟨-i.normalComplexStructureAt hn K s (h.mapsTo_tangentRange hK s) ν, by simp⟩)
     hg (h.normalHessian_normalComplexStructureAt_normalComplexStructureAt hK s) hν
 
+/-- **The normal complex structure preserves the positive normal spaces.** If an almost complex
+structure `K` preserves the Hessian of `f` along a nondegenerate critical submanifold, and the
+complex structure `K_N` it induces on the normal spaces is an isometry of a fibre metric `g`, then
+`K_N` maps the positive normal space relative to `g` into itself. -/
+theorem normalComplexStructureAt_mem_positiveNormalSpace
+    (g : RiemannianMetric fun s ↦ i.isImmersion.NormalSpace s hn) {s : S}
+    (hg : ∀ ν ν' : i.isImmersion.NormalSpace s hn,
+      g.inner s (i.normalComplexStructureAt hn K s (h.mapsTo_tangentRange hK s) ν)
+          (i.normalComplexStructureAt hn K s (h.mapsTo_tangentRange hK s) ν') = g.inner s ν ν')
+    {ν : i.isImmersion.NormalSpace s hn} (hν : ν ∈ h.positiveNormalSpace hn g s) :
+    i.normalComplexStructureAt hn K s (h.mapsTo_tangentRange hK s) ν ∈
+      h.positiveNormalSpace hn g s := by
+  rw [IsCriticalSubmanifold.positiveNormalSpace_def] at hν ⊢
+  exact LinearMap.BilinForm.mapsTo_relativeSpectralSubspace
+    (T := (i.normalComplexStructureAt hn K s (h.mapsTo_tangentRange hK s)).toLinearMap)
+    (fun ν ↦ ⟨-i.normalComplexStructureAt hn K s (h.mapsTo_tangentRange hK s) ν, by simp⟩)
+    hg (h.normalHessian_normalComplexStructureAt_normalComplexStructureAt hK s) hν
+
 end Fibre
 
 /-! ### The complex negative normal bundle -/
@@ -208,6 +232,94 @@ theorem negativeNormalComplexStructure_coe_apply
   rw [negativeNormalComplexStructure, HasLocalSubbundleFrames.subbundleComplexStructure_coe_apply,
     normalComplexStructure_apply]
 
+/-! ### The complex positive normal bundle -/
+
+/-- **The complex structure of the positive normal bundle.** Let `K` be an almost complex
+structure preserving the Hessian of `f` along a nondegenerate critical submanifold along which
+`-f` has constant index `r'`, and let `g` be a smooth fibre metric on the normal bundle for which
+the induced normal complex structure `K_N` is an isometry. Then `K_N` restricts to a continuous
+complex structure on the positive normal bundle `ν⁺` relative to `g`, a real vector bundle of
+rank `r'`. -/
+def positiveNormalComplexStructure {r' : ℕ} (hr' : ∀ s, manifoldMorseIndex I (-f) (i s) = r')
+    (g : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      ContMDiffRiemannianMetric J ∞ P fun s ↦ i.isImmersion.NormalSpace s hn)
+    (hg : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      ∀ s (ν ν' : i.isImmersion.NormalSpace s hn),
+        g.inner s (i.normalComplexStructureAt hn K s (h.mapsTo_tangentRange hK s) ν)
+          (i.normalComplexStructureAt hn K s (h.mapsTo_tangentRange hK s) ν') = g.inner s ν ν') :
+    letI := i.normalSpaceFiberBundle hn hdim
+    letI := i.normalSpaceVectorBundle hn hdim
+    letI := subbundleTopology P (F' := Fin r' → ℝ) (h.positiveNormalSpace hn g.toRiemannianMetric)
+    letI := (h.hasLocalSubbundleFrames_positiveNormalSpace hn hfs hdim g hr').fiberBundle
+    haveI := (h.hasLocalSubbundleFrames_positiveNormalSpace hn hfs hdim g hr').vectorBundle
+    Bundle.ContinuousComplexStructure (Fin r' → ℝ)
+      (fun s ↦ h.positiveNormalSpace hn g.toRiemannianMetric s) :=
+  letI := i.normalSpaceFiberBundle hn hdim
+  letI := i.normalSpaceVectorBundle hn hdim
+  (h.hasLocalSubbundleFrames_positiveNormalSpace hn hfs hdim g hr').subbundleComplexStructure
+    (i.normalComplexStructure hn K hdim (h.mapsTo_tangentRange hK))
+    fun s _ hν ↦ by
+      rw [normalComplexStructure_apply]
+      exact h.normalComplexStructureAt_mem_positiveNormalSpace hK g.toRiemannianMetric (hg s) hν
+
+/-- The complex structure of the positive normal bundle is the normal complex structure `K_N` on
+the underlying normal vectors. -/
+@[simp]
+theorem positiveNormalComplexStructure_coe_apply {r' : ℕ}
+    (hr' : ∀ s, manifoldMorseIndex I (-f) (i s) = r')
+    (g : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      ContMDiffRiemannianMetric J ∞ P fun s ↦ i.isImmersion.NormalSpace s hn)
+    (hg : letI := i.normalSpaceFiberBundle hn hdim
+      letI := i.normalSpaceVectorBundle hn hdim
+      ∀ s (ν ν' : i.isImmersion.NormalSpace s hn),
+        g.inner s (i.normalComplexStructureAt hn K s (h.mapsTo_tangentRange hK s) ν)
+          (i.normalComplexStructureAt hn K s (h.mapsTo_tangentRange hK s) ν') = g.inner s ν ν')
+    (s : S) :
+    letI := i.normalSpaceFiberBundle hn hdim
+    letI := i.normalSpaceVectorBundle hn hdim
+    letI := subbundleTopology P (F' := Fin r' → ℝ) (h.positiveNormalSpace hn g.toRiemannianMetric)
+    letI := (h.hasLocalSubbundleFrames_positiveNormalSpace hn hfs hdim g hr').fiberBundle
+    haveI := (h.hasLocalSubbundleFrames_positiveNormalSpace hn hfs hdim g hr').vectorBundle
+    ∀ ν : h.positiveNormalSpace hn g.toRiemannianMetric s,
+    (h.positiveNormalComplexStructure hn hfs hdim hK hr' g hg s ν :
+        i.isImmersion.NormalSpace s hn) =
+      i.normalComplexStructureAt hn K s (h.mapsTo_tangentRange hK s) ν := by
+  let := i.normalSpaceFiberBundle hn hdim
+  let := i.normalSpaceVectorBundle hn hdim
+  intro ν
+  rw [positiveNormalComplexStructure,
+    HasLocalSubbundleFrames.subbundleComplexStructure_coe_apply, normalComplexStructure_apply]
+
+/-! ### Complex orientations -/
+
+include hK in
+/-- A smooth metric on `M` for which `K` is an isometry induces a smooth fibre metric on the
+normal bundle for which the normal complex structure `K_N` is an isometry. -/
+private theorem exists_contMDiffRiemannianMetric_inner_normalComplexStructureAt [T2Space M]
+    [SigmaCompactSpace M] :
+    letI := i.normalSpaceFiberBundle hn hdim
+    letI := i.normalSpaceVectorBundle hn hdim
+    ∃ g : ContMDiffRiemannianMetric J ∞ P (fun s ↦ i.isImmersion.NormalSpace s hn),
+      ∀ s (ν ν' : i.isImmersion.NormalSpace s hn),
+        g.inner s (i.normalComplexStructureAt hn K s (h.mapsTo_tangentRange hK s) ν)
+          (i.normalComplexStructureAt hn K s (h.mapsTo_tangentRange hK s) ν') = g.inner s ν ν' := by
+  let := i.normalSpaceFiberBundle hn hdim
+  let := i.normalSpaceVectorBundle hn hdim
+  obtain ⟨gM, hgM⟩ := K.exists_contMDiffRiemannianMetric_compatible (n := ⊤)
+  let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨gM.toRiemannianMetric⟩
+  have : IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x) :=
+    Bundle.instIsContMDiffRiemannianBundle gM
+  have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
+  have : IsManifold J (∞ + 1) S := by simpa using (inferInstance : IsManifold J ∞ S)
+  refine ⟨i.normalContMDiffRiemannianMetric hn (m := ∞) (by simp) hdim, fun s ν ν' ↦ ?_⟩
+  have := inner_normalComplexStructureAt_normalComplexStructureAt
+    (h.mapsTo_tangentRange hK s) (fun u v ↦ hgM (i s) u v) ν ν'
+  rwa [← i.toRiemannianMetric_normalContMDiffRiemannianMetric hn (m := ∞) (by simp) hdim]
+    at this
+
 include hK in
 /-- **The negative normal bundle of a critical submanifold with a Hessian-preserving complex
 structure is oriented.** Let `M` be Hausdorff and σ-compact, and let `K` be an almost complex
@@ -221,28 +333,36 @@ theorem exists_nonempty_negativeNormalBundleOrientation [T2Space M] [SigmaCompac
       Nonempty (h.NegativeNormalBundleOrientation hn hfs hdim g hr) := by
   let := i.normalSpaceFiberBundle hn hdim
   let := i.normalSpaceVectorBundle hn hdim
-  -- A smooth metric on `M` for which `K` is an isometry induces a normal metric `g` for which `K_N`
-  -- is an isometry; the complex orientation of `ν⁻` for `negativeNormalComplexStructure` then
-  -- orients it.
-  obtain ⟨gM, hgM⟩ := K.exists_contMDiffRiemannianMetric_compatible (n := ⊤)
-  let : RiemannianBundle (fun x : M ↦ TangentSpace I x) := ⟨gM.toRiemannianMetric⟩
-  have : IsContMDiffRiemannianBundle I ∞ E (fun x : M ↦ TangentSpace I x) :=
-    Bundle.instIsContMDiffRiemannianBundle gM
-  have : IsManifold I (∞ + 1) M := by simpa using (inferInstance : IsManifold I ∞ M)
-  have : IsManifold J (∞ + 1) S := by simpa using (inferInstance : IsManifold J ∞ S)
-  let g := i.normalContMDiffRiemannianMetric hn (m := ∞) (by simp) hdim
-  have hg (s : S) (ν ν' : i.isImmersion.NormalSpace s hn) :
-      g.inner s (i.normalComplexStructureAt hn K s (h.mapsTo_tangentRange hK s) ν)
-          (i.normalComplexStructureAt hn K s (h.mapsTo_tangentRange hK s) ν') =
-        g.inner s ν ν' := by
-    have := inner_normalComplexStructureAt_normalComplexStructureAt
-      (h.mapsTo_tangentRange hK s) (fun u v ↦ hgM (i s) u v) ν ν'
-    rwa [← i.toRiemannianMetric_normalContMDiffRiemannianMetric hn (m := ∞) (by simp) hdim]
-      at this
+  -- For a normal metric `g` for which `K_N` is an isometry, the complex orientation of `ν⁻` for
+  -- `negativeNormalComplexStructure` orients it.
+  obtain ⟨g, hg⟩ := h.exists_contMDiffRiemannianMetric_inner_normalComplexStructureAt hn hdim hK
   let := subbundleTopology P (F' := Fin r → ℝ) (h.negativeNormalSpace hn g.toRiemannianMetric)
   let := (h.hasLocalSubbundleFrames_negativeNormalSpace hn hfs hdim g hr).fiberBundle
   have := (h.hasLocalSubbundleFrames_negativeNormalSpace hn hfs hdim g hr).vectorBundle
   exact ⟨g, ⟨(h.negativeNormalComplexStructure hn hfs hdim hK hr g hg).orientation
+    (finrank_fin_fun ℝ)⟩⟩
+
+include hK in
+/-- **The positive normal bundle of a critical submanifold with a Hessian-preserving complex
+structure is oriented.** Let `M` be Hausdorff and σ-compact, and let `K` be an almost complex
+structure preserving the Hessian of `f` along a nondegenerate critical submanifold along which
+`-f` has constant index `r'`. Then there is a smooth fibre metric `g` on the normal bundle relative
+to which the positive normal bundle `ν⁺` is oriented. -/
+theorem exists_nonempty_positiveNormalBundleOrientation [T2Space M] [SigmaCompactSpace M]
+    {r' : ℕ} (hr' : ∀ s, manifoldMorseIndex I (-f) (i s) = r') :
+    letI := i.normalSpaceFiberBundle hn hdim
+    letI := i.normalSpaceVectorBundle hn hdim
+    ∃ g : ContMDiffRiemannianMetric J ∞ P (fun s ↦ i.isImmersion.NormalSpace s hn),
+      Nonempty (h.PositiveNormalBundleOrientation hn hfs hdim g hr') := by
+  let := i.normalSpaceFiberBundle hn hdim
+  let := i.normalSpaceVectorBundle hn hdim
+  -- For a normal metric `g` for which `K_N` is an isometry, the complex orientation of `ν⁺` for
+  -- `positiveNormalComplexStructure` orients it.
+  obtain ⟨g, hg⟩ := h.exists_contMDiffRiemannianMetric_inner_normalComplexStructureAt hn hdim hK
+  let := subbundleTopology P (F' := Fin r' → ℝ) (h.positiveNormalSpace hn g.toRiemannianMetric)
+  let := (h.hasLocalSubbundleFrames_positiveNormalSpace hn hfs hdim g hr').fiberBundle
+  have := (h.hasLocalSubbundleFrames_positiveNormalSpace hn hfs hdim g hr').vectorBundle
+  exact ⟨g, ⟨(h.positiveNormalComplexStructure hn hfs hdim hK hr' g hg).orientation
     (finrank_fin_fun ℝ)⟩⟩
 
 end TauCeti.SmoothEmbedding.IsNondegenerateCriticalSubmanifold
