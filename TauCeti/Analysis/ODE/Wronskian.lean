@@ -33,6 +33,8 @@ scalars `P`, `Q`, `R` are the coefficients evaluated at `t` and `P ≠ 0`, this 
 
 ## Main results
 
+* `DifferentiableAt.wronskian_mul_left`: multiplying both functions by the same differentiable
+  factor multiplies their Wronskian by its square.
 * `DifferentiableAt.eq_and_eq_of_wronskian_ne_zero`: coefficient uniqueness for constant
   linear combinations agreeing near a point with nonzero Wronskian.
 * `TauCeti.wronskian_eq_of_hasDerivAt`: the Wronskian of two solutions of `f'' = q f` on a
@@ -63,6 +65,16 @@ public section
 open Set Topology
 
 namespace TauCeti
+
+/-- Multiplying both functions by a common differentiable factor multiplies their Wronskian
+by the square of that factor. -/
+theorem _root_.DifferentiableAt.wronskian_mul_left {𝕜 𝔸 : Type*} [NontriviallyNormedField 𝕜]
+    [NormedCommRing 𝔸] [NormedAlgebra 𝕜 𝔸] {h f g : 𝕜 → 𝔸} {z : 𝕜}
+    (hh : DifferentiableAt 𝕜 h z) (hf : DifferentiableAt 𝕜 f z) (hg : DifferentiableAt 𝕜 g z) :
+    h z * f z * deriv (fun w => h w * g w) z - deriv (fun w => h w * f w) z * (h z * g z) =
+      h z ^ 2 * (f z * deriv g z - deriv f z * g z) := by
+  rw [deriv_fun_mul hh hg, deriv_fun_mul hh hf]
+  ring
 
 /-- Two constant linear combinations of functions differentiable at a point with nonzero
 Wronskian have the same coefficients if they agree near that point. -/
