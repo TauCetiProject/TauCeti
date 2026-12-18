@@ -157,6 +157,35 @@ theorem valuation_infty_lt_one_iff {f : RatFunc k} (hf : f ≠ 0) :
     (infty k).valuation f < 1 ↔ f.intDegree < 0 := by
   rw [valuation_infty_apply hf, ← WithZero.exp_zero, WithZero.exp_lt_exp]
 
+/-- The valuation at infinity of `x ^ m` is `exp m`. -/
+theorem valuation_infty_X_zpow (m : ℤ) :
+    (infty k).valuation ((RatFunc.X : RatFunc k) ^ m) = WithZero.exp m := by
+  classical
+  rw [valuation_infty, RatFunc.inftyValuation.X_zpow]
+
+/-- Multiplying a function that vanishes at infinity by `x` keeps it regular there: `x⁻¹` is a
+uniformizer at infinity. -/
+theorem X_mul_mem_integers_infty_of_valuation_lt_one {f : RatFunc k}
+    (hf : (infty k).valuation f < 1) : RatFunc.X * f ∈ (infty k).integers := by
+  rcases eq_or_ne f 0 with rfl | hf0
+  · simp
+  rw [valuation_infty_lt_one_iff hf0] at hf
+  rw [mem_integers_iff, map_mul, ← zpow_one (RatFunc.X : RatFunc k), valuation_infty_X_zpow,
+    valuation_infty_apply hf0, ← WithZero.exp_add, ← WithZero.exp_zero, WithZero.exp_le_exp]
+  omega
+
+/-- A polynomial `a` times `x ^ m` is regular at infinity exactly when `deg a + m ≤ 0`, or
+`a = 0`. -/
+theorem algebraMap_mul_X_zpow_mem_integers_infty_iff (a : k[X]) (m : ℤ) :
+    algebraMap k[X] (RatFunc k) a * RatFunc.X ^ m ∈ (infty k).integers ↔
+      (a ≠ 0 → (a.natDegree : ℤ) + m ≤ 0) := by
+  rcases eq_or_ne a 0 with rfl | ha
+  · simp
+  have ha' : algebraMap k[X] (RatFunc k) a ≠ 0 := by simpa using ha
+  rw [mem_integers_iff, map_mul, valuation_infty_X_zpow, valuation_infty_apply ha',
+    RatFunc.intDegree_polynomial, ← WithZero.exp_add, ← WithZero.exp_zero, WithZero.exp_le_exp]
+  simp [ha]
+
 /-! ### The residue field at infinity -/
 
 /-- A rational function of degree `0` agrees at infinity, to first order, with the ratio
