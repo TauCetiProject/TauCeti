@@ -43,28 +43,21 @@ theorem exists_perfectoidization_of_surjective :
   let I := (RingHom.ker q).map i
   obtain ⟨D, _, _, k, hk, hu⟩ := exists_surjective_perfectoidization.{u, u} p
     (Ideal.Quotient.mk I) Ideal.Quotient.mk_surjective
-  set f := k.comp (Ideal.Quotient.mk I) with hf_def
-  have hf : Function.Surjective f := hk.comp Ideal.Quotient.mk_surjective
-  have hker : RingHom.ker q ≤ RingHom.ker (f.comp i) := by
-    intro x hx
-    rw [RingHom.mem_ker, RingHom.comp_apply, hf_def, RingHom.comp_apply,
-      Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_map_of_mem i hx), map_zero]
-  let j := q.liftOfSurjective hq ⟨f.comp i, hker⟩
-  have hj : j.comp q = f.comp i := q.liftOfSurjective_comp hq _
-  refine ⟨D, _, inferInstance, j, f, hj.symm, hf, .of_existsUnique fun T _ _ a ↦ ?_⟩
-  have hI : I ≤ RingHom.ker (hi.lift (a.comp q)) := by
-    rw [Ideal.map_le_iff_le_comap, RingHom.comap_ker, hi.lift_comp]
-    intro x hx
-    rw [RingHom.mem_ker, RingHom.comp_apply, RingHom.mem_ker.mp hx, map_zero]
-  let b := Ideal.Quotient.lift I (hi.lift (a.comp q)) fun _ hx ↦ RingHom.mem_ker.mp (hI hx)
-  have hb : b.comp (Ideal.Quotient.mk I) = hi.lift (a.comp q) := Ideal.Quotient.lift_comp_mk ..
-  refine ⟨hu.lift b, (RingHom.cancel_right hq).mp ?_, fun g hg ↦ hu.eq_lift ?_⟩
-  · rw [RingHom.comp_assoc, hj, hf_def, ← RingHom.comp_assoc, ← RingHom.comp_assoc, hu.lift_comp,
-      hb, hi.lift_comp]
-  · refine Ideal.Quotient.ringHom_ext ?_
-    rw [hb, RingHom.comp_assoc, ← hf_def]
-    refine hi.eq_lift ?_
-    rw [RingHom.comp_assoc, ← hj, ← RingHom.comp_assoc, hg]
+  let f := k.comp (Ideal.Quotient.mk I)
+  have hI (x : S) (hx : x ∈ RingHom.ker q) : Ideal.Quotient.mk I (i x) = 0 :=
+    Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_map_of_mem i hx)
+  let j := q.liftOfSurjective hq ⟨f.comp i, fun x hx ↦ by simp [f, hI x hx]⟩
+  have hj (x : S) : j (q x) = k (i x) := q.liftOfSurjective_comp_apply hq _ x
+  refine ⟨D, _, inferInstance, j, f, RingHom.ext fun x ↦ (hj x).symm,
+    hk.comp Ideal.Quotient.mk_surjective, .of_existsUnique fun T _ _ a ↦ ?_⟩
+  have hI' : I ≤ RingHom.ker (hi.lift (a.comp q)) :=
+    Ideal.map_le_iff_le_comap.mpr fun x hx ↦ by simp [RingHom.mem_ker.mp hx]
+  let b := Ideal.Quotient.lift I (hi.lift (a.comp q)) fun _ hx ↦ hI' hx
+  have hb (y : C) : b (Ideal.Quotient.mk I y) = hi.lift (a.comp q) y := Ideal.Quotient.lift_mk ..
+  refine ⟨hu.lift b, (RingHom.cancel_right hq).mp <| RingHom.ext fun x ↦ by simp [hj, hb],
+    fun g hg ↦ hu.eq_lift <| Ideal.Quotient.ringHom_ext <| hi.hom_ext <| RingHom.ext fun x ↦ ?_⟩
+  simp only [RingHom.ext_iff, RingHom.comp_apply] at hg
+  simp [← hj, hg, hb]
 
 /-- **Surjectivity on perfectoidizations** in the proof of Bhatt–Scholze, Theorem 11.1.
 Any map of integral perfectoid rings induced by a surjective ring homomorphism is surjective. -/

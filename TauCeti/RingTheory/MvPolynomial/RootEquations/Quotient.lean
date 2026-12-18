@@ -8,6 +8,7 @@ module
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
 public import TauCeti.RingTheory.MvPolynomial.RootEquations.Basic
 import Mathlib.RingTheory.Polynomial.Basic
+import TauCeti.RingTheory.Ideal.Quotient.Operations
 
 /-!
 # Faithful flatness of root equations modulo powers
@@ -58,11 +59,7 @@ theorem quotQuotEquivQuotMap_mk_mk (I : Ideal (MvPolynomial σ R)) (J : Ideal R)
     (x : MvPolynomial σ R) :
     quotQuotEquivQuotMap I J (Ideal.Quotient.mk _ (Ideal.Quotient.mk I x)) =
       Ideal.Quotient.mk _ (map (Ideal.Quotient.mk J) x) := by
-  simp only [quotQuotEquivQuotMap, AlgEquiv.ofCommutes_apply, RingEquiv.trans_apply,
-    Ideal.quotEquivOfEq_mk]
-  rw [← RingHom.comp_apply (Ideal.Quotient.mk _) (Ideal.Quotient.mk I) x,
-    ← DoubleQuot.quotQuotMk.eq_1, DoubleQuot.quotQuotEquivQuotSup_quotQuotMk,
-    Ideal.quotEquivOfEq_mk, RingHom.quotientKerEquivOfSurjective_apply_mk, RingHom.comp_apply]
+  simp [quotQuotEquivQuotMap]
 
 /-- If each equation reduces modulo `t` to the `p`-th power of its variable for `p > 0`,
 the presented algebra is faithfully flat over the base modulo every power of `t`. -/

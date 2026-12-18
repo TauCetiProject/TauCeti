@@ -47,7 +47,7 @@ theorem exists_rootEquations (P : k) (v : WittVector p k) (a : ι → WittVector
       ∀ (T : Type v) [CommRing T] (f : MvPolynomial σ k →+* T), (∀ i, f (e i) = 0) →
         ∀ j, ∃ y : T, map (f.comp C) ((p : WittVector p k) + teichmuller p P * v) ∣
           teichmuller p y - map (f.comp C) (a j) := by
-  choose r hr using (show ∀ x : k, ∃ y : k, y ^ p = x from hF)
+  choose r hr using fun x ↦ (hF x).imp fun y hy ↦ (frobenius_def p y).symm.trans hy
   let R := MvPolynomial (ι × ℕ) k
   let c (j : ι) (n : ℕ) := (teichmuller p ((a j).coeff 0) - a j).coeff (n + 1)
   let z (j : ι) : WittVector p R := mk p fun n ↦
@@ -84,12 +84,8 @@ theorem exists_rootEquations (P : k) (v : WittVector p k) (a : ι → WittVector
             constantCoeff_apply, sub_self]]
       | succ n => exact sub_eq_zero.mp ((map_sub f _ _).symm.trans (hf (j, n)))
     refine ⟨f ((b j).coeff 0), map f (z j), ?_⟩
-    unfold d at he
-    rw [map_sub, map_teichmuller, eq_sub_iff_add_eq] at he
-    rw [← he, map_add (map (f.comp C)), map_natCast, add_mul, map_mul, map_natCast,
-      mul_comm (map f (z j))]
-    unfold b
-    rw [sub_eq_iff_eq_add, map_add, map_mul, ← add_assoc, add_right_comm]
-    simp only [WittVector.map_comp, RingHom.comp_apply]
+    simp only [d, b, map_sub, map_add, map_mul, map_natCast, map_teichmuller,
+      WittVector.map_comp, RingHom.comp_apply] at he ⊢
+    linear_combination -he
 
 end WittVector

@@ -39,30 +39,24 @@ theorem exists_preimage_of_perfectoidization_of_map_eq_span_roots (p : ℕ) [Fac
     (hI : I.map a = Ideal.span (Set.range fun j ↦ r j 0)) (k : C →+* T) (l : D →+* T)
     (hkl : k.comp (i.comp (Ideal.Quotient.mk I)) = l.comp a) (c : C) :
     ∃ d : D, k c = l d := by
-  let J := Ideal.span (Set.range fun j ↦ r j 0)
+  set J := Ideal.span (Set.range fun j ↦ r j 0)
   let a' := Ideal.quotientMap J a (Ideal.map_le_iff_le_comap.mp hI.le)
+  simp only [RingHom.ext_iff, RingHom.comp_apply] at hkl
   have hl : J ≤ RingHom.ker l := by
-    rw [show J = I.map a from hI.symm, Ideal.map_le_iff_le_comap, RingHom.comap_ker, ← hkl]
+    rw [← hI, Ideal.map_le_iff_le_comap]
     intro x hx
-    rw [RingHom.mem_ker, RingHom.comp_apply, RingHom.comp_apply,
-      Ideal.Quotient.eq_zero_iff_mem.mpr hx, map_zero, map_zero]
+    simp [← hkl, Ideal.Quotient.eq_zero_iff_mem.mpr hx]
   let l' := Ideal.Quotient.lift J l fun _ hx ↦ RingHom.mem_ker.mp (hl hx)
   let q := completedRootQuotientMap p r
   have := isIntegralPerfectoid_completedRootQuotient p r hr
   have := IsIntegralPerfectoid.isReduced p (A := T)
   let g := hi.lift (q.comp a')
   obtain ⟨h, hh⟩ := (bijective_comp_completedRootQuotient p r hr T).surjective l'
-  dsimp only at hh
-  have he : h.comp g = k := by
-    refine hi.hom_ext ?_
-    rw [RingHom.comp_assoc, hi.lift_comp, ← RingHom.comp_assoc, hh]
-    apply Ideal.Quotient.ringHom_ext
-    rw [RingHom.comp_assoc _ i k, hkl, RingHom.comp_assoc, Ideal.quotientMap_comp_mk,
-      ← RingHom.comp_assoc, Ideal.Quotient.lift_comp_mk]
+  have hh' (d : D) : h (q (Ideal.Quotient.mk J d)) = l d := RingHom.congr_fun hh _
+  have he : h.comp g = k := hi.hom_ext <| Ideal.Quotient.ringHom_ext <| RingHom.ext fun x ↦ by
+    simp [g, a', hh', hkl]
   obtain ⟨x, hx⟩ := completedRootQuotientMap_surjective p r (g c)
   obtain ⟨d, rfl⟩ := Ideal.Quotient.mk_surjective x
-  refine ⟨d, ?_⟩
-  rw [← he, RingHom.comp_apply, ← hx]
-  exact RingHom.congr_fun hh (Ideal.Quotient.mk J d)
+  exact ⟨d, by rw [← he, RingHom.comp_apply, ← hx, hh']⟩
 
 end TauCeti.Perfectoid

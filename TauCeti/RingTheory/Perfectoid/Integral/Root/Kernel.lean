@@ -48,9 +48,8 @@ private theorem exists_quotient_of_tilt_range [Fact ¬IsUnit (p : A)] [Fact ¬Is
   have := (PreTilt.map p f).range.subtype.charP Subtype.val_injective p
   have : PerfectRing (PreTilt.map p f).range p :=
     AlgHom.perfectRing_range (PreTilt.map p f).toIntAlgHom
-  have : IsAdicComplete (span {(WittVector.map i ξ).coeff 0}) (PreTilt.map p f).range := by
-    rw [WittVector.map_coeff]
-    exact PreTilt.isAdicComplete_range_map f hξ₀
+  have : IsAdicComplete (span {(WittVector.map i ξ).coeff 0}) (PreTilt.map p f).range :=
+    (isAdicComplete_span_map_coeff_zero_iff i ξ).mpr (PreTilt.isAdicComplete_range_map f hξ₀)
   have := (hd.map i).isIntegralPerfectoid_quotient
   obtain ⟨g, hg⟩ := PreTilt.exists_map_untiltQuotient hξ i
   have hgs : Function.Surjective g := by

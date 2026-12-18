@@ -79,9 +79,8 @@ theorem exists_isIntegralPerfectoid_root_cover :
   have : Fact ¬IsUnit (p : R) := ⟨IsIntegralPerfectoid.not_isUnit_natCast⟩
   obtain ⟨ξ, S, _, f, hξ, hc, hp, ha, hf, he⟩ := exists_tilt_root_cover p R
   let J := span {WittVector.map f ξ}
-  have : IsAdicComplete (span {(WittVector.map f ξ).coeff 0}) S := by
-    rw [WittVector.map_coeff]
-    exact ha
+  have : IsAdicComplete (span {(WittVector.map f ξ).coeff 0}) S :=
+    (isAdicComplete_span_map_coeff_zero_iff f ξ).mpr ha
   have hd := (IsIntegralPerfectoid.isDistinguished_of_ker_fontaineTheta_eq_span hξ).map f
   obtain ⟨a, hq⟩ := PreTilt.exists_map_untiltQuotient hξ f
   have hs := IsIntegralPerfectoid.surjective_fontaineTheta (p := p) (A := R)

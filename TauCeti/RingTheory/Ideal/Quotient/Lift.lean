@@ -36,15 +36,13 @@ theorem existsUnique_comp_span_singleton {A B D T : Type*}
     (b : B →+* T) (hu : ∃! g : D →+* T, g.comp φ = b.comp π) :
     ∃! g : D ⧸ span {φ a} →+* T, g.comp i = b := by
   obtain ⟨g, hg, hgu⟩ := hu
-  have hker : span {φ a} ≤ RingHom.ker g := by
-    rw [span_singleton_le_iff_mem, RingHom.mem_ker, ← RingHom.comp_apply, hg, RingHom.comp_apply,
-      ha, map_zero]
-  let γ := Ideal.Quotient.lift (span {φ a}) g fun _ hx ↦ RingHom.mem_ker.mp (hker hx)
-  have hγ : γ.comp (Ideal.Quotient.mk _) = g := Ideal.Quotient.lift_comp_mk _ _ _
-  refine ⟨γ, (RingHom.cancel_right hπ).mp ?_, fun δ hδ ↦ Ideal.Quotient.ringHom_ext ?_⟩
-  · rw [RingHom.comp_assoc, hi, ← RingHom.comp_assoc, hγ, hg]
-  · rw [hγ]
-    apply hgu
-    rw [RingHom.comp_assoc, ← hi, ← RingHom.comp_assoc, hδ]
+  simp only [RingHom.ext_iff, RingHom.comp_apply] at hi hg
+  let γ := Ideal.Quotient.lift (span {φ a}) g fun _ hx ↦ by
+    obtain ⟨c, rfl⟩ := mem_span_singleton'.mp hx
+    simp [hg, ha]
+  have hγ (d : D) : γ (Ideal.Quotient.mk _ d) = g d := Ideal.Quotient.lift_mk ..
+  refine ⟨γ, (RingHom.cancel_right hπ).mp <| RingHom.ext fun x ↦ by simp [hi, hγ, hg],
+    fun δ hδ ↦ Ideal.Quotient.ringHom_ext <| hgu _ <| RingHom.ext fun x ↦ ?_⟩
+  simp [← hi, ← hδ]
 
 end Ideal.Quotient

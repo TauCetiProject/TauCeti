@@ -88,9 +88,8 @@ theorem exists_perfectoidization_of_wittVector_dvd (q : R →+* B) (hq : Functio
     rcases subsingleton_or_nontrivial S with hS | hS
     · exact .of_subsingleton _ _
     have : CharP S p := TauCeti.charP_of_ringHom_of_prime j p
-    have : IsAdicComplete (span {(WittVector.map j ξ).coeff 0}) S := by
-      rw [map_coeff]
-      infer_instance
+    have : IsAdicComplete (span {(WittVector.map j ξ).coeff 0}) S :=
+      (isAdicComplete_span_map_coeff_zero_iff j ξ).mpr inferInstance
     have hd := (IsIntegralPerfectoid.isDistinguished_of_ker_fontaineTheta_eq_span hξ).map j
     exact hd.isIntegralPerfectoid_quotient
   refine ⟨C, _, hC, i, .of_existsUnique fun T _ _ b ↦ ?_⟩
@@ -105,8 +104,8 @@ theorem exists_perfectoidization_of_wittVector_dvd (q : R →+* B) (hq : Functio
   apply Ideal.Quotient.existsUnique_comp_span_singleton π hπ ha (WittVector.map j) i hi b
   apply existsUnique_comp_wittVector_map j (b.comp q)
   have hξT := ker_fontaineTheta_eq_span_map (b.comp q) hξ
-  have hc := IsIntegralPerfectoid.isAdicComplete_span_coeff_zero hξT
-  rw [map_coeff] at hc
+  have hc := (isAdicComplete_span_map_coeff_zero_iff _ ξ).mp
+    (IsIntegralPerfectoid.isAdicComplete_span_coeff_zero hξT)
   refine hU _ _ hc (isRegular_iff_mem_nonZeroDivisors.mpr
     (IsIntegralPerfectoid.mem_nonZeroDivisors_of_ker_fontaineTheta_eq_span hξT)) ?_
   intro w hw

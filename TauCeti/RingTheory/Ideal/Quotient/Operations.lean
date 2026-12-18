@@ -88,6 +88,9 @@ endomorphism of the quotient by `Ideal.span s` (`Ideal.exists_quotient_linearMap
 Left scalar multiplication on a residue class is multiplication of representatives
 (`Ideal.Quotient.smul_mk`), and an element of the base ring of an algebra whose image lies in `I`
 kills the quotient by `I` (`Ideal.Quotient.smul_eq_zero_of_algebraMap_mem`).
+
+The isomorphism `(R ⧸ I) ⧸ J ≃ R ⧸ (I ⊔ J)` sends the double class of `x` to its class
+(`DoubleQuot.quotQuotEquivQuotSup_mk_mk`).
 -/
 
 public section
@@ -480,3 +483,15 @@ theorem liftₐEquiv_symm_apply (R : Type*) {A B : Type*} [CommSemiring R] [Ring
   rfl
 
 end Ideal.Quotient
+
+namespace DoubleQuot
+
+/-- The isomorphism `(R ⧸ I) ⧸ J ≃ R ⧸ (I ⊔ J)` sends the double class of `x` to the class
+of `x`. -/
+@[simp]
+theorem quotQuotEquivQuotSup_mk_mk {R : Type*} [CommRing R] (I J : Ideal R) (x : R) :
+    quotQuotEquivQuotSup I J (Ideal.Quotient.mk _ (Ideal.Quotient.mk I x)) =
+      Ideal.Quotient.mk (I ⊔ J) x :=
+  quotQuotEquivQuotSup_quotQuotMk I J x
+
+end DoubleQuot

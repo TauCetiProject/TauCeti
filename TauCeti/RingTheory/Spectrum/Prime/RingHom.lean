@@ -53,13 +53,12 @@ theorem PrimeSpectrum.comap_quotientMap_comp_surjective {R B D : Type*} [CommRin
   obtain ⟨Q, rfl⟩ := hi P
   obtain ⟨T, hT⟩ := hj (comap (Ideal.Quotient.mk _) Q)
   have he : T ∈ Set.range (comap (Ideal.Quotient.mk (I.map (j.comp i)))) := by
-    rw [range_comap_of_surjective _ _ Ideal.Quotient.mk_surjective, Ideal.mk_ker,
+    simp only [range_comap_of_surjective _ _ Ideal.Quotient.mk_surjective, Ideal.mk_ker,
       mem_zeroLocus, SetLike.coe_subset_coe, ← Ideal.map_map, Ideal.map_le_iff_le_comap,
-      ← comap_asIdeal, hT, comap_asIdeal]
+      ← comap_asIdeal, hT]
     intro x hx
-    rw [Ideal.mem_comap, Ideal.Quotient.eq_zero_iff_mem.mpr hx]
-    exact Ideal.zero_mem _
+    simp [Ideal.Quotient.eq_zero_iff_mem.mpr (Ideal.mem_map_of_mem i hx)]
   obtain ⟨T, rfl⟩ := he
   refine ⟨T, comap_injective_of_surjective _ Ideal.Quotient.mk_surjective ?_⟩
-  rw [← comap_comp_apply, ← comap_comp_apply, Ideal.quotientMap_comp_mk,
-    Ideal.quotientMap_comp_mk, comap_comp_apply, comap_comp_apply, comap_comp_apply, hT]
+  simp only [← comap_comp_apply, Ideal.quotientMap_comp_mk]
+  simp only [comap_comp_apply, hT]
