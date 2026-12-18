@@ -44,12 +44,13 @@ over a retained coordinate set and its complement. These identities let construc
 from independent coordinate blocks reduce their Hamming data to the data of the blocks.
 
 It also proves that Hamming distance and Hamming weight are invariant under relabelling a finite
-coordinate type along an equivalence, and evaluates a product over the coordinates of a word which
-only depends on which coordinates vanish; this is how weight monomials `X^(n - wt x) Y^(wt x)`
-factor over the coordinates. For set indicators, weight is cardinality and distance is the
-cardinality of the symmetric difference; the restriction `(B : Set ι).indicator x` of a word to a
-finite set `B` has weight at most `#B`, and `Pi.single i a` has at most one nonzero coordinate, so
-its weight is at most `1`. The words of weight `1` are the words `Pi.single i a` with `a ≠ 0`
+coordinate type along an equivalence, and evaluates a product with one factor for agreements
+and another for disagreements (`TauCeti.prod_ite_eq_pow_mul_pow_hammingDist`). Comparing a word
+to zero gives the factorization of weight monomials `X^(n - wt x) Y^(wt x)` over the coordinates.
+For set indicators, weight is cardinality and distance is the cardinality of the symmetric
+difference; the restriction `(B : Set ι).indicator x` of a word to a finite set `B` has weight at
+most `#B`, and `Pi.single i a` has at most one nonzero coordinate, so its weight is at most `1`.
+The words of weight `1` are the words `Pi.single i a` with `a ≠ 0`
 (`TauCeti.hammingNorm_eq_one_iff_exists_eq_single`).
 
 Finally, for a binary word `c : ι → Bool` and any `x` in a commutative semiring,
@@ -435,14 +436,27 @@ theorem natCard_subtype_apply_eq_zero {β : ι → Type*} [Fintype ι] [∀ i, Z
   rw [Nat.card_eq_fintype_card, Fintype.card_subtype, ← card_filter_eq_zero_add_hammingNorm x,
     Nat.add_sub_cancel]
 
+open Finset in
+/-- A product with factor `a` where two words agree and `b` where they differ depends only
+on the length and their Hamming distance. Only the zero-word specialization below is a simp
+rule, so that products testing for zero simplify directly to Hamming weights. -/
+theorem prod_ite_eq_pow_mul_pow_hammingDist {M : Type*} {β : ι → Type*} [Fintype ι]
+    [∀ i, DecidableEq (β i)] [CommMonoid M] (x y : ∀ i, β i) (a b : M) :
+    ∏ i, (if x i = y i then a else b) =
+      a ^ (Fintype.card ι - hammingDist x y) * b ^ hammingDist x y := by
+  have h := card_filter_eq_add_hammingDist x y
+  -- The second filter in `prod_ite` counts disagreements by definition.
+  have hne : #{i | ¬ x i = y i} = hammingDist x y := rfl
+  simp only [prod_ite, prod_const, Nat.eq_sub_of_add_eq h, hne]
+
 /-- A product over the coordinates which takes the value `a` at the zero coordinates of a word
 and `b` elsewhere is `a ^ (n - wt x) * b ^ (wt x)`, where `n` is the length and `wt` is the
 Hamming weight. -/
 @[simp] theorem prod_ite_eq_zero_eq_pow_mul_pow_hammingNorm {M : Type*} {β : ι → Type*} [Fintype ι]
     [∀ i, Zero (β i)] [∀ i, DecidableEq (β i)] [CommMonoid M] (x : ∀ i, β i) (a b : M) :
     ∏ i, (if x i = 0 then a else b) = a ^ (Fintype.card ι - hammingNorm x) * b ^ hammingNorm x := by
-  have h := card_filter_eq_zero_add_hammingNorm x
-  rw [Finset.prod_ite, Finset.prod_const, Finset.prod_const, ← h, Nat.add_sub_cancel, hammingNorm]
+  simpa only [Pi.zero_apply, hammingDist_zero_right] using
+    prod_ite_eq_pow_mul_pow_hammingDist x 0 a b
 
 /-! ### Binary words and greedy codes -/
 

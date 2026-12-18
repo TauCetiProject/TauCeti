@@ -96,7 +96,7 @@ These bounds control the growth of hypergeometric coefficients.
   `(Γ(s - n))⁻¹ = (s - 1) ⋯ (s - n) (Γ s)⁻¹`.
 * `Complex.ne_neg_natCast_of_neg_one_lt_re_of_ne_zero`,
   `Real.ne_neg_natCast_of_neg_one_lt_of_ne_zero` — a nonzero parameter strictly to the right of
-  `-1` avoids `−ℕ`.
+  `-1` avoids `−ℕ`, with the positive case `Real.ne_neg_natCast_of_pos`.
 * `Real.sub_natCast_ne_neg_natCast` — a real number strictly between `0` and `1`, shifted left by
   a natural number, avoids `−ℕ`.
 * `Complex.neg_one_pow_div_factorial_mul_Gamma_sub_natCast` and
@@ -462,6 +462,24 @@ theorem norm_inv_Gamma_add_natCast_le {s : ℂ} (hs : 1 ≤ s.re) (k : ℕ) :
         ≤ ‖(Gamma (s + (k + 1 : ℕ)))⁻¹‖ * (‖s + k‖ * k !) := by gcongr
       _ = ‖(Gamma (s + k))⁻¹‖ * k ! := by rw [hrec]; ring
       _ ≤ ‖(Gamma s)⁻¹‖ := (le_div_iff₀ (by positivity)).1 ih
+
+/-- On the half-plane `1 ≤ Re s`, a bound `‖1 / Γ(s)‖ ≤ C` gives the factorially decaying bound
+`‖1 / Γ(s + k)‖ ≤ C / k!`. -/
+theorem norm_inv_Gamma_add_natCast_le_of_le {s : ℂ} (hs : 1 ≤ s.re) {C : ℝ}
+    (hC : ‖(Gamma s)⁻¹‖ ≤ C) (k : ℕ) : ‖(Gamma (s + k))⁻¹‖ ≤ C / k ! :=
+  (norm_inv_Gamma_add_natCast_le hs k).trans (div_le_div_of_nonneg_right hC (Nat.cast_nonneg _))
+
+/-- Once a natural shift `M` exceeds `‖s‖ + 1`, a bound for `1 / Γ(s + M)` gives a
+factorially decaying bound for `1 / Γ(s + M + k)`. This supplies uniform tail bounds when `s`
+ranges over a bounded set. -/
+theorem norm_inv_Gamma_add_natCast_le_of_norm_le {s : ℂ} {M : ℕ}
+    (hs : ‖s‖ + 1 ≤ (M : ℝ)) {C : ℝ} (hC : ‖(Gamma (s + M))⁻¹‖ ≤ C) (k : ℕ) :
+    ‖(Gamma (s + M + k))⁻¹‖ ≤ C / k ! := by
+  have hre : 1 ≤ (s + M).re := by
+    have := neg_le_of_abs_le (abs_re_le_norm s)
+    simp only [add_re, natCast_re]
+    linarith
+  exact norm_inv_Gamma_add_natCast_le_of_le hre hC k
 
 /-- For every complex `c`, the reciprocal Gamma function decays along `c + k` like `1 / k!` up to a
 polynomial factor: if `1 - Re c ≤ N` and `‖c‖ ≤ R`, then

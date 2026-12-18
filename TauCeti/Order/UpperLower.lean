@@ -10,6 +10,8 @@ public import Mathlib.Order.Minimal
 public import Mathlib.Order.UpperLower.Principal
 public import Mathlib.Order.UpperLower.Closure
 public import Mathlib.Data.Bool.Basic
+public import Mathlib.Order.ConditionallyCompleteLattice.Defs
+import Mathlib.Order.ConditionallyCompleteLattice.Basic
 
 /-!
 # Upper sets, lower sets, minimal elements, and pseudocomplements
@@ -30,6 +32,8 @@ and antichains. These descriptions let us count monotone functions by counting a
 
 * `IsUpperSet.biUnion_Ici_minimal`: an upper set in a preorder with `WellFoundedLT` equals
   `⋃ a ∈ {a | Minimal (· ∈ D) a}, Set.Ici a`.
+* `IsUpperSet.eq_empty_or_univ_or_Ioi_or_Ici`: an upper set in a conditionally complete linear
+  order is empty, the whole space, an open ray `Set.Ioi a` or a closed ray `Set.Ici a`.
 * `TauCeti.monotoneBoolEquivUpperSet`: monotone functions `α → Bool` correspond to upper sets
   in a preorder.
 * `TauCeti.upperSetEquivAntichains`: upper sets correspond to antichains for `≤` in a partial
@@ -56,6 +60,25 @@ theorem biUnion_Ici_minimal {α : Type*} [Preorder α] [WellFoundedLT α]
   simp only [Set.mem_iUnion, Set.mem_ofPred_eq, Set.mem_Ici, exists_prop]
   exact ⟨fun ⟨_, hmin, hle⟩ ↦ hD hle hmin.prop,
     fun hc ↦ let ⟨a, hle, hmin⟩ := exists_minimal_le_of_wellFoundedLT (· ∈ D) c hc; ⟨a, hmin, hle⟩⟩
+
+/-- An upper set in a conditionally complete linear order is empty, the whole space, an open ray
+`Set.Ioi a` or a closed ray `Set.Ici a`. -/
+theorem eq_empty_or_univ_or_Ioi_or_Ici {α : Type*} [ConditionallyCompleteLinearOrder α]
+    {U : Set α} (hU : IsUpperSet U) :
+    U = ∅ ∨ U = Set.univ ∨ ∃ a, U = Set.Ioi a ∨ U = Set.Ici a := by
+  rcases U.eq_empty_or_nonempty with h | ⟨u, hu⟩
+  · exact Or.inl h
+  by_cases hb : BddBelow U
+  · refine Or.inr (Or.inr ⟨sInf U, ?_⟩)
+    have hIoi : Set.Ioi (sInf U) ⊆ U := fun x hx ↦ by
+      obtain ⟨y, hy, hyx⟩ := exists_lt_of_csInf_lt ⟨u, hu⟩ hx
+      exact hU hyx.le hy
+    rcases Set.mem_Ici_Ioi_of_subset_of_subset hIoi fun x hx ↦ csInf_le hb hx with h | h
+    · exact Or.inr h
+    · exact Or.inl h
+  · refine Or.inr (Or.inl (Set.eq_univ_of_forall fun x ↦ ?_))
+    obtain ⟨y, hy, hyx⟩ := not_bddBelow_iff.1 hb x
+    exact hU hyx.le hy
 
 end IsUpperSet
 

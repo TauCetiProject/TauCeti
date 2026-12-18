@@ -42,6 +42,9 @@ these, following Mathlib's definitions.
   `primrec₂_imp`, `primrec_all`, … stating that they are primitive recursive.
 * `FirstOrder.Language.BoundedFormula.code_bot`, `code_imp`, `code_all`, …: the code of a
   compound formula is the corresponding operation applied to the codes of its parts.
+* `FirstOrder.Language.BoundedFormula.listEncode_ne_nil`,
+  `FirstOrder.Language.BoundedFormula.listEncode_castLE_of_eq`: the list encoding of a formula is
+  not empty, and is unchanged by casting the number of bound variables along an equality.
 
 The operations on codes are only meaningful on codes of formulas with matching numbers of bound
 variables; elsewhere they take junk values.
@@ -300,6 +303,19 @@ theorem code_iff (φ ψ : L.BoundedFormula α n) :
 /-- The code of an existentially quantified formula. -/
 theorem code_ex (φ : L.BoundedFormula α (n + 1)) : φ.ex.code = FormulaCode.ex φ.code := by
   rw [BoundedFormula.ex, code_not, code_all, code_not, FormulaCode.ex_def]
+
+omit [Encodable α] [Encodable (Σ i, L.Functions i)] [Encodable (Σ i, L.Relations i)] in
+/-- The list encoding of a bounded formula is not empty. -/
+theorem listEncode_ne_nil (φ : L.BoundedFormula α n) : φ.listEncode ≠ [] := by
+  cases φ <;> simp [listEncode]
+
+omit [Encodable α] [Encodable (Σ i, L.Functions i)] [Encodable (Σ i, L.Relations i)] in
+/-- Changing the number of bound variables along an equality keeps the list encoding, which
+records the number of bound variables only through the formula's letters. -/
+theorem listEncode_castLE_of_eq {m n : ℕ} (h : m = n) (φ : L.BoundedFormula α m) :
+    (φ.castLE h.le).listEncode = φ.listEncode := by
+  subst h
+  rw [castLE_rfl]
 
 /-! ### Checks
 

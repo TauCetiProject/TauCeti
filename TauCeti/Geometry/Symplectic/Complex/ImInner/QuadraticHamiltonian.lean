@@ -9,8 +9,11 @@ public import TauCeti.Analysis.Matrix.SymplecticGroup.ConleyZehnder
 public import TauCeti.Geometry.Manifold.MFDeriv.FixedPoint
 public import TauCeti.Geometry.Symplectic.Complex.ImInner.Basis
 public import TauCeti.Geometry.Symplectic.Hamiltonian.ConleyZehnder
+import TauCeti.Algebra.Order.Floor.Ring
+import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Geometry.Symplectic.Complex.InnerProductSpace
 import TauCeti.Geometry.Symplectic.Complex.Module.Exp
+import TauCeti.Geometry.Symplectic.Hamiltonian.NormSq.Basic
 
 /-!
 # The quadratic Hamiltonian `a ‖z‖²` and the index of the origin
@@ -42,7 +45,9 @@ quadratic Hamiltonian `H(z) = a ‖z‖²` has the linear Hamiltonian vector fie
   `-n (⌊a / π⌋ + ⌈a / π⌉)` (`TauCeti.orbitConleyZehnderIndex_mul_norm_sq`), that is
   `-n (2 k + 1)` for `k π < a < (k + 1) π`
   (`TauCeti.orbitConleyZehnderIndex_mul_norm_sq_of_mem_Ioo`): it is constant between consecutive
-  multiples of `π` and drops by `2 n` across each of them.
+  multiples of `π` and drops by `2 n` across each of them. For `a ∉ π ℤ` every one-periodic orbit
+  is the origin, so every one-periodic orbit has index `-n (2 ⌊a / π⌋ + 1)`
+  (`TauCeti.orbitConleyZehnderIndex_mul_norm_sq_of_periodic`).
 * **The index in the coordinates of `ℂⁿ`.** In the real basis `(e, i e)`, the real and imaginary
   parts of the coordinates, `ω` has the matrix `-J`
   (`OrthonormalBasis.toMatrix_reindex_sumComm_imInnerSymplecticForm`) and the matrices of the
@@ -80,8 +85,12 @@ slope grows its degree leaves every bounded window, which is why `SH_*(D²ⁿ) =
   nondegenerate when `a (t - s) ∉ π ℤ`, on every space, including the zero space.
 * `TauCeti.isNondegenerateFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_zero_iff`: the origin
   is nondegenerate exactly when `a (t - s) ∉ π ℤ`.
+* `TauCeti.isNondegenerateFixedPt_timeDependentHamiltonianFlow_div_two_mul_norm_sq_zero`: the
+  origin is nondegenerate for the time-one map of `(c / 2) ‖z‖²` when `c ∉ 2π ℤ`.
 * `TauCeti.orbitConleyZehnderIndex_mul_norm_sq`: the Conley–Zehnder index of the origin is
   `-n (⌊a / π⌋ + ⌈a / π⌉)`.
+* `TauCeti.orbitConleyZehnderIndex_mul_norm_sq_of_periodic`: every one-periodic orbit, for
+  `a ∉ π ℤ`, has index `-n (2 ⌊a / π⌋ + 1)`.
 * `TauCeti.conleyZehnderIndex_eq_of_toMatrix_fderiv_timeDependentHamiltonianFlow_mul_norm_sq`:
   in the coordinates of `ℂⁿ` it is `n (⌊a / π⌋ + ⌈a / π⌉)`.
 
@@ -265,7 +274,7 @@ private theorem isFixedPt_mfderiv_timeDependentHamiltonianFlow_mul_norm_sq_iff (
         0 v = v ↔
       v = 0 ∨ ∃ k : ℤ, a * (t - s) = k * Real.pi := by
   have hD := ((imInnerSymplecticForm G).differentiable_timeDependentHamiltonianFlow hX
-    (contDiff_const.mul ((contDiff_norm_sq ℝ).comp contDiff_snd)) s t 0).hasFDerivAt
+    (contDiff_uncurry_mul_norm_sq ℂ a) s t 0).hasFDerivAt
   have hfix := isFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_iff a hX s t (z := v)
   rw [timeDependentHamiltonianFlow_mul_norm_sq_eq_lsmul] at hfix
   rw [hD.hasMFDerivAt.mfderiv, fderiv_timeDependentHamiltonianFlow_mul_norm_sq]
@@ -285,7 +294,7 @@ theorem isNondegenerateFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_zero (a 
   isNondegenerateFixedPt_iff.2
   ⟨(isFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_iff a hX s t).2 (.inl rfl),
     ((imInnerSymplecticForm G).differentiable_timeDependentHamiltonianFlow hX
-      (contDiff_const.mul ((contDiff_norm_sq ℝ).comp contDiff_snd)) s t
+      (contDiff_uncurry_mul_norm_sq ℂ a) s t
         0).hasFDerivAt.hasMFDerivAt.mdifferentiableAt,
     fun v hv ↦ ((isFixedPt_mfderiv_timeDependentHamiltonianFlow_mul_norm_sq_iff a hX s t v).1
       hv).resolve_right fun ⟨k, hk⟩ ↦ h k hk⟩
@@ -308,6 +317,19 @@ theorem isNondegenerateFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_zero_iff
   obtain ⟨v, hv⟩ := exists_ne (0 : G)
   exact hv ((isNondegenerateFixedPt_iff.1 h).2.2 v
     ((isFixedPt_mfderiv_timeDependentHamiltonianFlow_mul_norm_sq_iff a hX s t v).2 (.inr ⟨k, hk⟩)))
+
+/-- **The origin is nondegenerate for a non-resonant rate.** For `c` not a multiple of `2π`, the
+origin is a nondegenerate fixed point of the time-one map of `(c / 2) ‖y‖²`, which is
+multiplication by `e^{-i c} ≠ 1`. -/
+theorem isNondegenerateFixedPt_timeDependentHamiltonianFlow_div_two_mul_norm_sq_zero {c : ℝ}
+    {K : ℝ≥0} (hX : LipschitzWith K
+      ((imInnerSymplecticForm G).timeDependentHamiltonianSuspension fun _ y ↦ c / 2 * ‖y‖ ^ 2))
+    (hc : ∀ k : ℤ, c ≠ 2 * Real.pi * k) :
+    IsNondegenerateFixedPt 𝓘(ℝ, G)
+      ((imInnerSymplecticForm G).timeDependentHamiltonianFlow (fun _ y ↦ c / 2 * ‖y‖ ^ 2) hX 0 1)
+      0 :=
+  isNondegenerateFixedPt_timeDependentHamiltonianFlow_mul_norm_sq_zero (c / 2) hX
+    fun k hk ↦ hc k (by linarith)
 
 /-! ### The Conley–Zehnder index of the origin -/
 
@@ -369,6 +391,26 @@ theorem orbitConleyZehnderIndex_mul_norm_sq_of_mem_Ioo {a : ℝ} {k : ℤ}
     push_cast; exact h₂.le⟩
   rw [orbitConleyZehnderIndex_mul_norm_sq, hfloor, hceil]
   push_cast
+  ring
+
+/-- **The index of a one-periodic orbit of `a ‖z‖²`.** For a slope `a` that is not a multiple of
+`π`, a one-periodic orbit `γ` of the quadratic Hamiltonian `a ‖z‖²` on a complex inner product space
+of complex dimension `n`, with the symplectic form `Im ⟪·, ·⟫_ℂ`, has Conley–Zehnder index
+`-n (2 ⌊a / π⌋ + 1)`: it is the constant orbit at the origin. -/
+theorem orbitConleyZehnderIndex_mul_norm_sq_of_periodic {a : ℝ}
+    (ha : ∀ k : ℤ, a ≠ k * Real.pi)
+    (hH : ContDiff ℝ 2 (uncurry fun (_ : ℝ) (y : G) ↦ a * ‖y‖ ^ 2)) {γ : ℝ → G}
+    (hγ : ∀ t, HasDerivAt γ
+      ((imInnerSymplecticForm G).hamiltonianVectorField (fun y ↦ a * ‖y‖ ^ 2) (γ t)) t)
+    (hper : Periodic γ 1) :
+    (imInnerSymplecticForm G).orbitConleyZehnderIndex hH
+        (continuous_iff_continuousAt.2 fun t ↦ (hγ t).continuousAt) =
+      -(finrank ℂ G : ℝ) * (2 * ⌊a / Real.pi⌋ + 1 : ℤ) := by
+  obtain rfl := SymplecticForm.eq_zero_of_hasDerivAt_hamiltonianVectorField_mul_norm_sq_of_periodic
+    imInnerSymplecticForm_apply_ofComplexModule_eq_inner ha hγ hper
+  refine (orbitConleyZehnderIndex_mul_norm_sq a hH).trans ?_
+  rw [ceil_div_eq_floor_div_add_one Real.pi_ne_zero fun k hk ↦ ha k (hk.trans (mul_comm _ _))]
+  congr 2
   ring
 
 /-- **The index of the origin in the coordinates of `ℂⁿ`.** Let `e` be an orthonormal basis of a

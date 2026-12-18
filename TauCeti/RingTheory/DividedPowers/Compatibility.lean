@@ -9,6 +9,7 @@ public import TauCeti.RingTheory.DividedPowers.SubDPIdeal
 import TauCeti.RingTheory.DividedPowers.DPMorphism
 import TauCeti.RingTheory.DividedPowers.Extension
 import TauCeti.RingTheory.DividedPowers.Glue
+import TauCeti.RingTheory.Ideal.Maps
 
 /-!
 # Compatibility of divided powers with a base
@@ -23,6 +24,12 @@ Following the Stacks Project, Definition 60.4.1 (Tag 07HK) and the discussion in
 base powers to `IB`, and agreement with the given powers on the intersection. The second
 obstruction vanishes when the intersection equals the product, by the gluing theorem for
 divided powers (Tag 07GQ).
+
+`DividedPowers.IsCompatibleWith.isDPMorphism_dividedPowers_iff` is the universal property of the
+common structure: a ring map out of `B` preserves it exactly when it preserves `δ` and its
+composite with `f` preserves `γ`. Consequently any divided powers on a larger ideal receiving both
+morphisms restrict to the common structure on `J + IB`
+(`DividedPowers.IsCompatibleWith.dividedPowers_dpow_eq`).
 -/
 
 public section
@@ -108,6 +115,37 @@ theorem isCompatibleWith_of_isDPMorphism (hf : IsDPMorphism γ ε f)
   exact ⟨h.dividedPowers ε, hf.codRestrict h le_sup_right,
     hid.codRestrict h (by rw [Ideal.map_id]; exact le_sup_left)⟩
 
+/-- **Universal property of the common powers.** A ring map `g` out of `B` is a divided power
+morphism from the common structure on `J + IB` exactly when it is one from `δ` and its composite
+with `f` is one from `γ`. -/
+theorem IsCompatibleWith.isDPMorphism_dividedPowers_iff (h : δ.IsCompatibleWith γ f)
+    {C : Type*} [CommSemiring C] {L : Ideal C} (κ : DividedPowers L) (g : B →+* C) :
+    IsDPMorphism h.dividedPowers κ g ↔ IsDPMorphism δ κ g ∧ IsDPMorphism γ κ (g.comp f) := by
+  refine ⟨fun hg ↦ ⟨by simpa using hg.comp κ h.isDPMorphism_self, hg.comp κ h.isDPMorphism_base⟩,
+    fun ⟨hδ, hγ⟩ ↦ IsDPMorphism.on_span h.dividedPowers κ (J.sup_map_eq_span_union I f) ?_ ?_⟩
+  · rintro x (hx | ⟨a, ha, rfl⟩)
+    · exact hδ.ideal_comp (Ideal.mem_map_of_mem g hx)
+    · exact hγ.ideal_comp (Ideal.mem_map_of_mem (g.comp f) ha)
+  · rintro n x (hx | ⟨a, ha, rfl⟩)
+    · rw [h.dividedPowers_dpow_of_mem n hx, hδ.dpow_comp x hx]
+    · rw [h.dividedPowers_dpow_map n ha, ← RingHom.comp_apply, ← hγ.dpow_comp a ha,
+        RingHom.comp_apply]
+
+/-- Divided powers on any ideal of `B` receiving both `f` from `γ` and the identity of `B` from
+`δ` restrict to the common powers on `J + IB`. -/
+theorem IsCompatibleWith.dividedPowers_dpow_eq (h : δ.IsCompatibleWith γ f)
+    (hf : IsDPMorphism γ ε f) (hid : IsDPMorphism δ ε (RingHom.id B)) (n : ℕ) {x : B}
+    (hx : x ∈ J ⊔ I.map f) : h.dividedPowers.dpow n x = ε.dpow n x :=
+  ((h.isDPMorphism_dividedPowers_iff ε (RingHom.id B)).mpr ⟨hid, hf⟩).dpow_comp x hx |>.symm
+
+/-- If the base ideal maps into `J`, the common powers on `J + IB = J` are those of `δ`. -/
+theorem IsCompatibleWith.dividedPowers_dpow_of_map_le (h : δ.IsCompatibleWith γ f)
+    (hle : I.map f ≤ J) : h.dividedPowers.dpow = δ.dpow := by
+  ext n x
+  by_cases hx : x ∈ J
+  · exact h.dividedPowers_dpow_of_mem n hx
+  · rw [h.dividedPowers.dpow_null (by rwa [sup_of_le_left hle]), δ.dpow_null hx]
+
 /-- Compatibility is preserved by restricting the base along a divided power morphism. -/
 theorem IsCompatibleWith.comp {R : Type*} [CommSemiring R] {L : Ideal R} {η : DividedPowers L}
     {g : R →+* A} (h : δ.IsCompatibleWith γ f) (hg : IsDPMorphism η γ g) :
@@ -137,6 +175,13 @@ theorem isCompatibleWith_iff_eq_of_map_eq {δ' : DividedPowers J} (hf : IsDPMorp
 theorem isCompatibleWith_bot (δ : DividedPowers J) (γ : DividedPowers (⊥ : Ideal A))
     (f : A →+* B) : δ.IsCompatibleWith γ f :=
   (isCompatibleWith_iff_isDPMorphism (by simp)).mpr (IsDPMorphism.of_le_ker bot_le)
+
+/-- For a zero base ideal, the common powers are those of `δ`. -/
+@[simp]
+theorem IsCompatibleWith.dividedPowers_dpow_bot (δ : DividedPowers J)
+    (γ : DividedPowers (⊥ : Ideal A)) (f : A →+* B) :
+    (isCompatibleWith_bot δ γ f).dividedPowers.dpow = δ.dpow :=
+  (isCompatibleWith_bot δ γ f).dividedPowers_dpow_of_map_le (by simp)
 
 /-- Compatibility provides an extension to `IB` agreeing with `δ` on `IB ∩ J`. -/
 theorem IsCompatibleWith.exists_extension (h : δ.IsCompatibleWith γ f) :

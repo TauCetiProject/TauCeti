@@ -8,6 +8,8 @@ module
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import TauCeti.LinearAlgebra.Matrix.IndefiniteUnitaryGroup.IsotropicSplitting.Transfer
 public import TauCeti.NumberTheory.NumberField.Global.Adeles.InvertibleTwo
+import TauCeti.Topology.Algebra.Group.Subgroup
+import TauCeti.Topology.Algebra.Matrix.UnitaryGroup.IsotropicSplitting
 
 /-!
 # Adelic frames of a rational isotropic splitting
@@ -253,6 +255,27 @@ theorem adelicLevi_mem_rationalPoints (a : GL p E) {g₀ : adelicUnitaryGroup E 
   rw [FramedHermitianSpace.rationalPoints_def, MonoidHom.mem_range] at hg₀ ⊢
   obtain ⟨γ, rfl⟩ := hg₀
   exact ⟨_, (D.adelicLevi_eq_rationalEmbedding a γ).symm⟩
+
+/-- The adelic Levi element `m(a, g₀)` depends continuously on `(a, g₀)`. -/
+@[fun_prop]
+theorem continuous_adelicLevi :
+    Continuous fun x : (GL p (InfiniteAdeleRing E) × GL p 𝔸ᶠ[E]) × adelicUnitaryGroup E s₀ ↦
+      D.adelicLevi x := by
+  refine Continuous.subtype_mk (Continuous.prodMk ?_ ?_) _
+  · exact ((D.infiniteSplitting.continuous_levi.comp
+      ((continuous_fst.comp continuous_fst).prodMk
+        ((adelicUnitaryGroup.continuous_infinitePart s₀).comp continuous_snd))).subtypeVal).congr
+      fun x ↦ (D.adelicLevi_fst x).symm
+  · have hfin : Continuous fun g₀ : adelicUnitaryGroup E s₀ ↦
+        (MulEquiv.subgroupCongr (unitaryGroupOf_one (R := 𝔸ᶠ[E]) (n := n₀)).symm)
+          (adelicUnitaryGroup.finitePart E s₀ g₀) :=
+      ((Subgroup.continuous_inclusion (unitaryGroupOf_one (R := 𝔸ᶠ[E]) (n := n₀)).ge).comp
+        (adelicUnitaryGroup.continuous_finitePart s₀)).congr fun g₀ ↦
+        Subtype.ext (by simp only [Function.comp_apply, Subgroup.coe_inclusion,
+          MulEquiv.subgroupCongr_apply])
+    exact ((D.finiteSplitting.continuous_levi.comp
+      ((continuous_snd.comp continuous_fst).prodMk (hfin.comp continuous_snd))).subtypeVal).congr
+      fun x ↦ (D.adelicLevi_snd x).symm
 
 /-! ### Adelic unipotent elements -/
 

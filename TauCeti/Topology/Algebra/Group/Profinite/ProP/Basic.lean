@@ -34,6 +34,8 @@ separate topological fact is supplied by `QuotientGroup.instTotallyDisconnectedS
 * `IsPGroup.isProP`: an abstract `p`-group with any topology is pro-`p`.
 * `isProP_of_module_zmod`: a commutative group whose additive copy is a `ZMod p`-module, for
   instance an elementary abelian group, is pro-`p`.
+* `isProP_of_tendsto_pow_pow`: a topological group in which `g ^ p ^ n → 1` for every `g` is
+  pro-`p`.
 * `isProP_iff_isPGroup`: for a discrete topology, pro-`p` agrees with `IsPGroup`.
 * `isProP_multiplicative_zmod_pow`: the discrete cyclic group `ℤ/pⁿ` is pro-`p`.
 * `IsProP.exists_forall_pow_pow_eq_one`: each finite quotient of a pro-`p` group is killed by
@@ -103,6 +105,17 @@ abstract `p`-group by `ZModModule.isPGroup_multiplicative`. -/
 theorem isProP_of_module_zmod {W : Type u} [CommGroup W] [TopologicalSpace W]
     [Module (ZMod p) (Additive W)] : IsProP p W :=
   IsPGroup.isProP (G := W) (ZModModule.isPGroup_multiplicative (n := p) (G := Additive W))
+
+open Filter Topology in
+/-- A topological group in which `g ^ p ^ n → 1` for every `g` is pro-`p`: the image of `g` in the
+quotient by an open normal subgroup `U` is killed by `p ^ n` as soon as `g ^ p ^ n ∈ U`. -/
+theorem isProP_of_tendsto_pow_pow {G : Type u} [Group G] [TopologicalSpace G]
+    (h : ∀ g : G, Tendsto (fun n ↦ g ^ p ^ n) atTop (𝓝 1)) : IsProP p G := by
+  intro U g
+  obtain ⟨u, rfl⟩ := QuotientGroup.mk_surjective g
+  obtain ⟨n, hn⟩ :=
+    ((h u).eventually (U.toOpenSubgroup.isOpen.mem_nhds U.toSubgroup.one_mem)).exists
+  exact ⟨n, by rw [← QuotientGroup.mk_pow, QuotientGroup.eq_one_iff]; exact hn⟩
 
 section Discrete
 
