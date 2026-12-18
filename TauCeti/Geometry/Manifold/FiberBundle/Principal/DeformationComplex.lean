@@ -304,4 +304,83 @@ theorem gaugeEquiv_mk (hA : IsConnectionForm A) (u : gaugeGroup G P IB IG)
 
 end adCohomologyOne
 
+/-! ### The second cohomology -/
+
+/-- A gauge transformation maps the exact tensorial two-forms for `A`, the image of `d_A`, onto
+those for `Φ_u^* A`. -/
+theorem map_gaugePullbackEquiv_range_adCovariantExtDeriv (hA : IsConnectionForm A)
+    (u : gaugeGroup G P IB IG) :
+    (LinearMap.range (adCovariantExtDeriv hβ hA)).map
+        (gaugePullbackEquiv (k := 2) u : adTensorialForms G P IB IG 2 →ₗ[ℝ] _) =
+      LinearMap.range (adCovariantExtDeriv hβ (hA.mpullback_gaugeMap u.property)) :=
+  LinearEquiv.map_range_of_intertwine (gaugePullbackEquiv u) _ _ _ fun b ↦ by
+    rw [gaugePullbackEquiv_apply, gaugePullbackEquiv_apply, gaugePullback_adCovariantExtDeriv]
+
+/-- The **second cohomology** `H²_A(B; ad P)` of the deformation complex
+`Ω⁰(B; ad P) → Ω¹(B; ad P) → Ω²(B; ad P)` of a connection form `A`: the tensorial two-forms modulo
+the covariant exterior derivatives `d_A b` of tensorial one-forms. The complex stops in degree two,
+so this is the cokernel of `d_A : Ω¹ → Ω²`. Over a surface, where every two-form is closed, it is
+the second cohomology `H²_A(Σ; ad P)` of the deformation complex of Atiyah and Bott, the cokernel
+of the derivative of the curvature moment map at `A`. -/
+abbrev adCohomologyTwo (hA : IsConnectionForm A) : Type _ :=
+  adTensorialForms G P IB IG 2 ⧸ LinearMap.range (adCovariantExtDeriv hβ hA)
+
+/-- The additive group structure of `H²_A(B; ad P)`, the one of a quotient module. -/
+instance (hA : IsConnectionForm A) : AddCommGroup (adCohomologyTwo hβ hA) :=
+  Submodule.Quotient.addCommGroup _
+
+/-- The real vector space structure of `H²_A(B; ad P)`, the one of a quotient module. -/
+instance (hA : IsConnectionForm A) : Module ℝ (adCohomologyTwo hβ hA) :=
+  Submodule.Quotient.module _
+
+namespace adCohomologyTwo
+
+/-- The **class** in `H²_A(B; ad P)` of a tensorial two-form. -/
+def mk (hA : IsConnectionForm A) : adTensorialForms G P IB IG 2 →ₗ[ℝ] adCohomologyTwo hβ hA :=
+  Submodule.mkQ _
+
+theorem mk_apply (hA : IsConnectionForm A) (c : adTensorialForms G P IB IG 2) :
+    mk hβ hA c = Submodule.Quotient.mk c :=
+  (rfl)
+
+/-- Every class in `H²_A(B; ad P)` is represented by a tensorial two-form. -/
+theorem mk_surjective (hA : IsConnectionForm A) : Surjective (mk hβ hA) :=
+  Submodule.mkQ_surjective _
+
+/-- A tensorial two-form has zero class exactly when it is the covariant exterior derivative
+`d_A b` of a tensorial one-form `b`. -/
+@[simp]
+theorem mk_eq_zero_iff (hA : IsConnectionForm A) (c : adTensorialForms G P IB IG 2) :
+    mk hβ hA c = 0 ↔ ∃ b, adCovariantExtDeriv hβ hA b = c := by
+  rw [mk_apply, Submodule.Quotient.mk_eq_zero, LinearMap.mem_range]
+
+/-- The class of a covariant exterior derivative `d_A b` is zero. -/
+@[simp]
+theorem mk_adCovariantExtDeriv (hA : IsConnectionForm A) (b : adTensorialForms G P IB IG 1) :
+    mk hβ hA (adCovariantExtDeriv hβ hA b) = 0 :=
+  (mk_eq_zero_iff hβ hA _).2 ⟨b, rfl⟩
+
+/-- Two tensorial two-forms have the same class exactly when they differ by a covariant exterior
+derivative `d_A b`. -/
+theorem mk_eq_mk_iff (hA : IsConnectionForm A) (c c' : adTensorialForms G P IB IG 2) :
+    mk hβ hA c = mk hβ hA c' ↔ ∃ b, adCovariantExtDeriv hβ hA b = c - c' := by
+  rw [← sub_eq_zero, ← map_sub, mk_eq_zero_iff]
+
+/-- The **isomorphism of second cohomologies induced by a gauge transformation** `u`: pulling back
+along `Φ_u` maps `H²_A(B; ad P)` isomorphically onto `H²_(Φ_u^* A)(B; ad P)`. -/
+def gaugeEquiv (hA : IsConnectionForm A) (u : gaugeGroup G P IB IG) :
+    adCohomologyTwo hβ hA ≃ₗ[ℝ] adCohomologyTwo hβ (hA.mpullback_gaugeMap u.property) :=
+  Submodule.Quotient.equiv _ _ (gaugePullbackEquiv u)
+    (map_gaugePullbackEquiv_range_adCovariantExtDeriv hβ hA u)
+
+@[simp]
+theorem gaugeEquiv_mk (hA : IsConnectionForm A) (u : gaugeGroup G P IB IG)
+    (c : adTensorialForms G P IB IG 2) :
+    gaugeEquiv hβ hA u (mk hβ hA c) =
+      mk hβ (hA.mpullback_gaugeMap u.property) (gaugePullback u c) := by
+  rw [mk_apply, mk_apply, gaugeEquiv, Submodule.Quotient.equiv_apply, Submodule.mapQ_apply,
+    LinearEquiv.coe_toLinearMap, gaugePullbackEquiv_apply]
+
+end adCohomologyTwo
+
 end TauCeti.PrincipalBundle
