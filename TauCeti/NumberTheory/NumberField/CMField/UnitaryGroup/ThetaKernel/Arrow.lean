@@ -16,13 +16,15 @@ Let `Θ = (ω, θ)` be a theta kernel for hermitian spaces `S` and `T`, with the
 datum `φ` is an *arrow* from `e` to `e'` if every form `y` of type `e` on `S` has rapid decay and
 `L_φ y` is (the function of) a form of type `e'` on `T`. The lift by an arrow is then a linear map
 from forms of type `e` to forms of type `e'`, and the transposition and adjointness of theta lifts
-hold for forms of a type.
+hold for forms of a type. On a subspace of arrows, the lift is bilinear in the datum and the form.
 
 ## Main definitions
 
 * `TauCeti.FramedHermitianSpace.ThetaKernel.IsArrow`: `φ` is an arrow from `e` to `e'`.
 * `TauCeti.FramedHermitianSpace.ThetaKernel.IsArrow.formLift`: the lift `y ↦ L_φ y` by an arrow,
   as a linear map between spaces of forms of a type.
+* `TauCeti.FramedHermitianSpace.ThetaKernel.IsArrow.formLiftLinear`: on a subspace `M` of arrows,
+  the bilinear map `(φ, y) ↦ L_φ y` from `M` and forms of type `e` to forms of type `e'`.
 
 ## Main results
 
@@ -30,6 +32,9 @@ hold for forms of a type.
   `TauCeti.FramedHermitianSpace.ThetaKernel.IsArrow.toRepresentation_formLift`: over
   `Γ_S \ G(s)`, `ω (k, k') φ` is an arrow for finite points `k`, `k'`, and right translation of
   `L_φ y` by `k'` is `L_{ω (k, k') φ}` of the right translate of `y` by `k`.
+* `TauCeti.FramedHermitianSpace.ThetaKernel.IsArrow.toRepresentation_formLift_of_eq_smul`:
+  if `ω (k, k') φ = c • φ`, right translation of `L_φ y` by `k'` gives `c` times the lift by `φ`
+  of the right translate of `y` by `k`.
 * `TauCeti.FramedHermitianSpace.ThetaKernel.IsArrow.integral_mul_formLift_swap`: if `φ` is also
   an arrow from `ε'` to `ε` for the kernel with the groups exchanged, `∫ z · L_φ y = ∫ y · L^t_φ z`
   for forms `y` of type `e` and `z` of type `ε'`.
@@ -117,6 +122,26 @@ theorem coe_formLift (hφ : Θ.IsArrow ν μs μt e e' φ) (y : (S.formsOfType �
     ((hφ.formLift y).val : adelicUnitaryGroup E t → ℂ) = Θ.lift ν φ y.val :=
   (hφ y).right.choose_spec
 
+/-- On a subspace consisting of arrows, the lift is bilinear in the datum and the form. -/
+def formLiftLinear {M : Submodule ℂ X} (hM : ∀ φ : M, Θ.IsArrow ν μs μt e e' φ.val) :
+    M →ₗ[ℂ] (S.formsOfType μs e).toSubmodule →ₗ[ℂ] (T.formsOfType μt e').toSubmodule where
+  toFun φ := (hM φ).formLift
+  map_add' φ ψ := by
+    refine LinearMap.ext fun y ↦ Subtype.ext <| BoundedAutomorphicFunction.ext fun h ↦ ?_
+    simp only [LinearMap.add_apply, Submodule.coe_add, FunLike.coe_add, Pi.add_apply, coe_formLift]
+    have hy := (hM φ y).left
+    exact Θ.lift_add_datum ν
+      (Θ.integrable_theta_omega_mul ν hy y.val.continuous.aestronglyMeasurable φ.val h)
+      (Θ.integrable_theta_omega_mul ν hy y.val.continuous.aestronglyMeasurable ψ.val h)
+  map_smul' c φ := by
+    refine LinearMap.ext fun y ↦ Subtype.ext <| BoundedAutomorphicFunction.ext fun h ↦ ?_
+    simp only [RingHom.id_apply, LinearMap.smul_apply, Submodule.coe_smul, FunLike.coe_smul,
+      Pi.smul_apply, smul_eq_mul, coe_formLift, lift_smul_datum]
+
+@[simp]
+theorem formLiftLinear_apply {M : Submodule ℂ X} (hM : ∀ φ : M, Θ.IsArrow ν μs μt e e' φ.val)
+    (φ : M) : formLiftLinear hM φ = (hM φ).formLift := by rfl
+
 end IsArrow
 
 /-! ### Equivariance -/
@@ -180,6 +205,20 @@ theorem toRepresentation_formLift [IsFiniteMeasure (S.rationalPoints.cutoffMeasu
   rw [Subrepresentation.coe_toRepresentation_apply, boundedAutomorphicRepresentation_apply,
     coe_formLift, coe_formLift, Subrepresentation.coe_toRepresentation_apply,
     lift_omega_ofFinite]
+
+/-- If the finite pair acts on the datum by a scalar, translation of the lifted form
+intertwines the two finite actions up to that scalar. -/
+theorem toRepresentation_formLift_of_eq_smul [IsFiniteMeasure (S.rationalPoints.cutoffMeasure μ)]
+    (hφ : Θ.IsArrow (S.rationalPoints.cutoffMeasure μ) μs μt e e' φ)
+    (k : finiteAdelicUnitaryGroup E ι) (k' : finiteAdelicUnitaryGroup E κ)
+    (c : ℂ) (hω : Θ.ω (adelicUnitaryGroup.ofFinite E s k, adelicUnitaryGroup.ofFinite E t k') φ =
+      c • φ) (y : (S.formsOfType μs e).toSubmodule) :
+    (T.formsOfType μt e').toRepresentation k' (hφ.formLift y) =
+      c • hφ.formLift ((S.formsOfType μs e).toRepresentation k y) := by
+  rw [hφ.toRepresentation_formLift k k' y]
+  refine Subtype.ext <| BoundedAutomorphicFunction.ext fun h ↦ ?_
+  simp only [Submodule.coe_smul, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, coe_formLift]
+  rw [hω, lift_smul_datum]
 
 end IsArrow
 

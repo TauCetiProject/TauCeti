@@ -20,6 +20,9 @@ specialize at `n = 0` to the model `𝓡∂ (0 + 1)`. Mathlib's interval charts 
 same charts and manifold structure at the model dimension `0 + 1`
 (`TauCeti.instChartedSpaceIccZeroAddOne`, `TauCeti.instIsManifoldIccZeroAddOne`). For these charts
 the manifold boundary of the unit interval is `{0, 1}` (`TauCeti.boundary_unitInterval`).
+
+The manifold boundary of a rectangle `[a, b] × [c, d]`, the union of its four sides, is connected
+(`TauCeti.isConnected_boundary_Icc_prod`): consecutive sides meet at the corners.
 -/
 
 public section
@@ -66,5 +69,27 @@ theorem Icc_isInteriorPoint_iff (x : Icc a b) :
     push Not at h
     exact ⟨ha.lt_of_ne' h.1, hb.lt_of_ne h.2⟩
   · rintro ⟨ha', hb'⟩ (h | h) <;> linarith
+
+/-- The manifold boundary of a rectangle `[a, b] × [c, d]`, the union of its four sides, is
+connected. -/
+theorem isConnected_boundary_Icc_prod {c d : ℝ} [Fact (c < d)] :
+    IsConnected (((𝓡∂ 1).prod (𝓡∂ 1)).boundary (Icc a b × Icc c d)) := by
+  have hab : Fact (a ≤ b) := ⟨(Fact.out : a < b).le⟩
+  have hcd : Fact (c ≤ d) := ⟨(Fact.out : c < d).le⟩
+  have : ConnectedSpace (Icc a b) := isConnected_iff_connectedSpace.1 (isConnected_Icc hab.out)
+  have : ConnectedSpace (Icc c d) := isConnected_iff_connectedSpace.1 (isConnected_Icc hcd.out)
+  -- The four sides, joined at the corners `(a, c)`, `(b, c)` and `(b, d)`.
+  have hsides : ((𝓡∂ 1).prod (𝓡∂ 1)).boundary (Icc a b × Icc c d) =
+      (({⊥} ×ˢ univ ∪ univ ×ˢ {⊥}) ∪ {⊤} ×ˢ univ) ∪ univ ×ˢ {⊤} := by
+    rw [ModelWithCorners.boundary_prod, boundary_Icc, boundary_Icc]
+    ext ⟨x, y⟩
+    simp only [Set.prod, mem_union, mem_ofPred_eq, mem_univ, mem_insert_iff, mem_singleton_iff,
+      mem_prod, true_and, and_true]
+    tauto
+  rw [hsides]
+  refine IsConnected.union ⟨(⊤, ⊤), by simp⟩ ?_ (isConnected_univ.prod isConnected_singleton)
+  refine IsConnected.union ⟨(⊤, ⊥), by simp⟩ ?_ (isConnected_singleton.prod isConnected_univ)
+  exact IsConnected.union ⟨(⊥, ⊥), by simp⟩ (isConnected_singleton.prod isConnected_univ)
+    (isConnected_univ.prod isConnected_singleton)
 
 end TauCeti

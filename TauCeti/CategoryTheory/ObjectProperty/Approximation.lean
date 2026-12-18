@@ -112,7 +112,8 @@ theorem isRightApproximation_id {X : C} (hX : P X) : P.IsRightApproximation (�
   IsRightApproximation.mk hX fun _ _ g ↦ ⟨g, Category.comp_id g⟩
 
 /-- Passing to the opposite category turns left approximations into right approximations. -/
-@[simp]
+@[to_dual (attr := simp) (reorder := M X) isLeftApproximation_op_iff
+  /-- Passing to the opposite category turns right approximations into left approximations. -/]
 theorem isRightApproximation_op_iff {M X : C} (f : M ⟶ X) :
     P.op.IsRightApproximation f.op ↔ P.IsLeftApproximation f := by
   constructor
@@ -129,6 +130,14 @@ theorem isRightApproximation_op_iff {M X : C} (f : M ⟶ X) :
     obtain ⟨h, hh⟩ := hf.factors ((ObjectProperty.op_iff P Y).mp hY) g.unop
     refine ⟨h.op, ?_⟩
     simpa only [op_comp, Quiver.Hom.op_unop] using congrArg Quiver.Hom.op hh
+
+/-- The opposite of a contravariantly finite property is covariantly finite. -/
+@[to_dual
+  /-- The opposite of a covariantly finite property is contravariantly finite. -/]
+theorem IsContravariantlyFinite.op (h : P.IsContravariantlyFinite) : P.op.IsCovariantlyFinite := by
+  refine isCovariantlyFinite_iff.2 fun M ↦ ?_
+  obtain ⟨X, f, hf⟩ := isContravariantlyFinite_iff.1 h M.unop
+  exact ⟨Opposite.op X, f.op, (isLeftApproximation_op_iff f).2 hf⟩
 
 /-- A morphism with source in `P` is a right approximation if a right approximation factors
 through it. -/

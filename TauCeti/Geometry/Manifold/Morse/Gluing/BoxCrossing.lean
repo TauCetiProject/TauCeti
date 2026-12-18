@@ -37,6 +37,12 @@ theorem `TauCeti.exists_homeomorph_closure_splitGluingPairs`.
   sends the model entrance point of a trajectory near a broken one to its model exit point.
 * `TauCeti.IsAdaptedPseudoGradient.splitPassage_splitEntryTime_eq_splitExitTime_of_lt_div`: the
   same, with one bound `‖u‖ ‖v‖ / ε < ε / (n + 1)` for the closeness of the model orbits to `x`.
+* `TauCeti.IsAdaptedPseudoGradient.forall_norm_splitQuadraticFlow_le_of_flow_eq`: an orbit from
+  a point with small contracting coordinate to a point with small expanding coordinate of a Morse
+  box stays in the box.
+* `TauCeti.IsAdaptedPseudoGradient.splitCoord_eq_splitQuadraticFlow_of_flow_eq`: an orbit of
+  length `T ≥ 0` between two points of a small cube of a Morse box is, in split coordinates, an
+  orbit of the split hyperbolic flow.
 
 ## References
 
@@ -120,6 +126,54 @@ private theorem flow_ne_of_norm_fst_eq (hX : IsAdaptedPseudoGradient f X)
     have hlt := hanti (not_le.1 htT)
     simp only [h, hX.flow_splitExitTime φ hφ hε hsrc] at hlt
     linarith
+
+/-- An orbit leaving a Morse box near the unstable plane does not reach the entrance face near the
+stable plane: while it is the model orbit its contracting coordinate stays below `ε`, and once it
+has left through the exit face, where `f < f x`, it cannot reach the entrance face, where
+`f > f x`. -/
+private theorem flow_ne_of_norm_fst_lt (hX : IsAdaptedPseudoGradient f X)
+    (φ : MorseChart E f x)
+    (hφ : ∀ y ∈ φ.toChart.source, φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =
+      fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i))
+    {ε : ℝ} (hε : 0 < ε) (hε₁ : ∀ z, ‖z‖ ≤ ε → φ.coord.symm z ∈ φ.toChart.target)
+    {z e : WithLp 2 (({i // φ.weight i = 1} → ℝ) × ({i // ¬φ.weight i = 1} → ℝ))}
+    (hzf : ‖z.fst‖ < ε) (hzs : ‖z.snd‖ ≤ ε) (hz0 : z.snd ≠ 0)
+    (hzn : Module.finrank ℝ E * ‖z.fst‖ ^ 2 < ε ^ 2) (hef : ‖e.fst‖ = ε) (hes : ‖e.snd‖ ≤ ε)
+    (hen : Module.finrank ℝ E * ‖e.snd‖ ^ 2 < ε ^ 2) {t : ℝ} (ht : 0 ≤ t) :
+    hX.flow t (φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm z))) ≠
+      φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm e)) := by
+  intro h
+  have hmem (w : WithLp 2 (({i // φ.weight i = 1} → ℝ) × ({i // ¬φ.weight i = 1} → ℝ)))
+      (h₁ : ‖w.fst‖ ≤ ε) (h₂ : ‖w.snd‖ ≤ ε) :
+      φ.coord.symm (φ.splitCoord.symm w) ∈ φ.toChart.target :=
+    MorseChart.coord_symm_splitCoord_symm_mem_target_of_norm_le hε₁ h₁ h₂
+  have hfst (s : ℝ) (hs : 0 ≤ s) : ‖(splitQuadraticFlow s z).fst‖ ≤ ‖z.fst‖ := by
+    rw [norm_fst_splitQuadraticFlow]
+    exact mul_le_of_le_one_left (norm_nonneg _) (Real.exp_le_one_iff.2 (by linarith))
+  set τ := splitExitTime ε z
+  have hτ : 0 ≤ τ := splitExitTime_nonneg hzs
+  rcases le_or_gt t τ with htτ | hτt
+  · -- Up to the exit time the orbit is the model orbit, whose contracting coordinate is below `ε`.
+    have hsnd := (norm_snd_splitQuadraticFlow_le_iff hε hz0).2 htτ
+    rw [hX.flow_toChart_symm_splitCoord_symm_of_nonneg φ hφ hε₁ ht hzf.le hsnd] at h
+    have h₂ := φ.injOn_toChart_symm_coord_symm_splitCoord_symm
+      (hmem _ ((hfst t ht).trans hzf.le) hsnd) (hmem e hef.le hes) h
+    have h₃ := hfst t ht
+    rw [h₂, hef] at h₃
+    linarith
+  · -- At the exit time `τ` the orbit is on the exit face, where `f < f x`.
+    have hexit := norm_snd_splitQuadraticFlow_splitExitTime hε hz0
+    have hout : f (hX.flow τ (φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm z)))) < f x := by
+      rw [hX.flow_toChart_symm_splitCoord_symm_of_nonneg φ hφ hε₁ hτ hzf.le hexit.le]
+      refine MorseChart.apply_lt_of_norm_snd_eq (hmem _ ((hfst τ hτ).trans hzf.le) hexit.le)
+        hexit ?_
+      calc (Module.finrank ℝ E : ℝ) * ‖(splitQuadraticFlow τ z).fst‖ ^ 2
+          ≤ Module.finrank ℝ E * ‖z.fst‖ ^ 2 := by gcongr; exact hfst τ hτ
+        _ < ε ^ 2 := hzn
+    have hin : f x < f (hX.flow t (φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm z)))) := by
+      rw [h]
+      exact MorseChart.lt_apply_of_norm_fst_eq (hmem e hef.le hes) hef hen
+    linarith [hX.antitone_flow (φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm z))) hτt.le]
 
 /-- **An orbit meets the entrance face of a Morse box near the stable plane at most once.** Let
 `X` be linear in the Morse chart `φ` at `x`, whose coordinate cube of radius `ε` lies in the
@@ -280,6 +334,107 @@ theorem splitPassage_splitEntryTime_eq_splitExitTime_of_lt_div (hX : IsAdaptedPs
   obtain ⟨hκ₂', hn₂⟩ := hbound (by positivity) hκ₂
   exact hX.splitPassage_splitEntryTime_eq_splitExitTime φ hφ hε hε₂ hw₁ hw₁f hw₁f' hw₁s hw₁s' hw₂
     hw₂s hw₂s' hw₂f hw₂f' hκ₁' hn₁ hκ₂' hn₂ hanti ht
+
+/-- **An orbit between the two halves of a Morse box stays in the box.** Let `X` be linear in the
+Morse chart `φ` at `x`, whose coordinate cube of radius `ε` lies in the chart. Let `z` be split
+coordinates with small contracting coordinate and `e` split coordinates with small expanding
+coordinate, in the sense that `n ‖z.fst‖² < ε²` and `n ‖e.snd‖² < ε²` for `n = dim E`, so that
+`f < f x` where the model orbit of `z` meets the exit face and `f > f x` where the model orbit of
+`e` meets the entrance face. If the flow carries the point with coordinates `z` to the point with
+coordinates `e` in a time `T ≥ 0`, then the split hyperbolic orbit of `z` stays in the box
+`‖u‖ ≤ ε, ‖v‖ ≤ ε` up to time `T`. Otherwise the orbit would leave the box through the exit face,
+where `f < f x`, and later reach the entrance face, where `f > f x`, while `f` does not increase
+along the flow. -/
+theorem forall_norm_splitQuadraticFlow_le_of_flow_eq (hX : IsAdaptedPseudoGradient f X)
+    (φ : MorseChart E f x)
+    (hφ : ∀ y ∈ φ.toChart.source, φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =
+      fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i))
+    {ε : ℝ} (hε : 0 < ε) (hε₁ : ∀ z, ‖z‖ ≤ ε → φ.coord.symm z ∈ φ.toChart.target)
+    {z e : WithLp 2 (({i // φ.weight i = 1} → ℝ) × ({i // ¬φ.weight i = 1} → ℝ))}
+    (hzf : ‖z.fst‖ < ε) (hzs : ‖z.snd‖ ≤ ε) (hzn : Module.finrank ℝ E * ‖z.fst‖ ^ 2 < ε ^ 2)
+    (hef : ‖e.fst‖ ≤ ε) (hes : ‖e.snd‖ ≤ ε) (hen : Module.finrank ℝ E * ‖e.snd‖ ^ 2 < ε ^ 2)
+    {T : ℝ} (hT : 0 ≤ T)
+    (h : hX.flow T (φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm z))) =
+      φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm e))) :
+    ∀ s ∈ uIcc 0 T, ‖(splitQuadraticFlow s z).fst‖ ≤ ε ∧ ‖(splitQuadraticFlow s z).snd‖ ≤ ε := by
+  -- It suffices that the model orbit has not left the box through the exit face by time `T`.
+  rw [uIcc_of_le hT]
+  suffices hsnd : ‖(splitQuadraticFlow T z).snd‖ ≤ ε from
+    fun s hs ↦ norm_fst_le_and_norm_snd_le_splitQuadraticFlow hzf.le hsnd hs
+  by_contra hTz
+  push Not at hTz
+  have hz0 : z.snd ≠ 0 := by
+    rintro h0
+    rw [norm_snd_splitQuadraticFlow, h0, norm_zero, mul_zero] at hTz
+    linarith
+  have hsnde (s : ℝ) (hs : s ≤ 0) : ‖(splitQuadraticFlow s e).snd‖ ≤ ‖e.snd‖ := by
+    rw [norm_snd_splitQuadraticFlow]
+    exact mul_le_of_le_one_left (norm_nonneg _) (Real.exp_le_one_iff.2 hs)
+  have hflowe (ν : ℝ) : hX.flow ν (φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm e))) =
+      hX.flow (T + ν) (φ.toChart.symm (φ.coord.symm (φ.splitCoord.symm z))) := by
+    rw [← h, ← Flow.map_add, add_comm]
+  by_cases hfar : e.fst = 0 ∨ splitEntryTime ε e ≤ -T
+  · -- The backward model orbit from `e` stays in the box for the time `T`, so it ends at `z`, and
+    -- then the forward model orbit of `z` ends at `e`, inside the box.
+    have hbox : ‖(splitQuadraticFlow (-T) e).fst‖ ≤ ε := by
+      by_cases h0 : e.fst = 0
+      · rw [norm_fst_splitQuadraticFlow, h0, norm_zero, mul_zero]
+        exact hε.le
+      · exact (norm_fst_splitQuadraticFlow_le_iff hε h0).2 (hfar.resolve_left h0)
+    have hb := hX.flow_toChart_symm_splitCoord_symm_of_nonpos φ hφ hε₁ (by linarith) hes hbox
+    rw [hflowe, add_neg_cancel, Flow.map_zero_apply] at hb
+    have hz := φ.injOn_toChart_symm_coord_symm_splitCoord_symm
+      (MorseChart.coord_symm_splitCoord_symm_mem_target_of_norm_le hε₁ hzf.le hzs)
+      (MorseChart.coord_symm_splitCoord_symm_mem_target_of_norm_le hε₁ hbox
+        ((hsnde _ (by linarith)).trans hes)) hb
+    rw [hz, ← Flow.map_add, add_neg_cancel, Flow.map_zero_apply] at hTz
+    linarith
+  -- Otherwise, at the time `T + ν` the orbit of `z` reaches the entrance face, which it cannot.
+  push Not at hfar
+  obtain ⟨he0, hν⟩ := hfar
+  have hν0 : splitEntryTime ε e ≤ 0 := splitEntryTime_nonpos hef
+  have hX₂ := hX.flow_toChart_symm_splitCoord_symm_of_nonpos φ hφ hε₁ hν0 hes
+    (norm_fst_splitQuadraticFlow_splitEntryTime hε he0).le
+  rw [hflowe] at hX₂
+  exact flow_ne_of_norm_fst_lt hX φ hφ hε hε₁ hzf hzs hz0 hzn
+    (norm_fst_splitQuadraticFlow_splitEntryTime hε he0) ((hsnde _ hν0).trans hes)
+    (lt_of_le_of_lt (by gcongr; exact hsnde _ hν0) hen) (by linarith) hX₂
+
+/-- **A glued orbit read in the Morse box.** Let `X` be linear in the Morse chart `φ` at `x`, whose
+coordinate cube of radius `ε` lies in the chart, and let `r ≤ ε` with `n r² < ε²`, `n = dim E`.
+If the flow carries a point `P` of the cube of radius `r` in a time `T ≥ 0` to a point `Q` of that
+cube, then in the split coordinates `Φ` the orbit is that of the split hyperbolic flow:
+`Φ Q = φ_T (Φ P)`. -/
+theorem splitCoord_eq_splitQuadraticFlow_of_flow_eq (hX : IsAdaptedPseudoGradient f X)
+    (φ : MorseChart E f x)
+    (hφ : ∀ y ∈ φ.toChart.source, φ.coord (mfderiv 𝓘(ℝ, E) 𝓘(ℝ, E) φ.toChart y (X y)) =
+      fun i ↦ -(φ.weight i * φ.coord (φ.toChart y) i))
+    {ε r : ℝ} (hε : 0 < ε) (hε₁ : ∀ z, ‖z‖ ≤ ε → φ.coord.symm z ∈ φ.toChart.target)
+    (hrε : r ≤ ε) (hnr : (Module.finrank ℝ E : ℝ) * r ^ 2 < ε ^ 2) {P Q : M} {T : ℝ}
+    (hT : 0 ≤ T) (hPφ : P ∈ φ.toChart.source) (hPr : ‖φ.coord (φ.toChart P)‖ < r)
+    (hQφ : Q ∈ φ.toChart.source) (hQr : ‖φ.coord (φ.toChart Q)‖ < r) (hPQ : hX.flow T P = Q) :
+    φ.splitCoord (φ.coord (φ.toChart Q)) =
+      splitQuadraticFlow T (φ.splitCoord (φ.coord (φ.toChart P))) := by
+  have hΨP := φ.toChart_symm_coord_symm_splitCoord_symm_splitCoord_coord_toChart hPφ
+  have hΨQ := φ.toChart_symm_coord_symm_splitCoord_symm_splitCoord_coord_toChart hQφ
+  have hPmax := φ.max_norm_fst_norm_snd_splitCoord (φ.coord (φ.toChart P))
+  have hQmax := φ.max_norm_fst_norm_snd_splitCoord (φ.coord (φ.toChart Q))
+  have hzf := (le_max_left _ _).trans_lt (hPmax.trans_lt hPr)
+  have hzs := (le_max_right _ _).trans_lt (hPmax.trans_lt hPr)
+  have hef := (le_max_left _ _).trans_lt (hQmax.trans_lt hQr)
+  have hes := (le_max_right _ _).trans_lt (hQmax.trans_lt hQr)
+  have hsq (c : ℝ) (hc₀ : 0 ≤ c) (hc : c < r) : (Module.finrank ℝ E : ℝ) * c ^ 2 < ε ^ 2 :=
+    (mul_le_mul_of_nonneg_left (pow_le_pow_left₀ hc₀ hc.le 2) (Nat.cast_nonneg _)).trans_lt hnr
+  -- The model orbit stays in the box, where it is the flow.
+  have hbox := hX.forall_norm_splitQuadraticFlow_le_of_flow_eq φ hφ hε hε₁
+    (hzf.trans_le hrε) (hzs.le.trans hrε) (hsq _ (norm_nonneg _) hzf) (hef.le.trans hrε)
+    (hes.le.trans hrε) (hsq _ (norm_nonneg _) hes) hT (by rw [hΨP, hΨQ]; exact hPQ)
+  have hflow := hX.flow_toChart_symm_splitCoord_symm φ hφ hε₁ hbox
+  rw [hΨP, hPQ] at hflow
+  rw [hflow]
+  obtain ⟨h₁, h₂⟩ := hbox T right_mem_uIcc
+  exact φ.splitCoord_coord_toChart_toChart_symm_coord_symm_splitCoord_symm
+    (MorseChart.coord_symm_splitCoord_symm_mem_target_of_norm_le hε₁ h₁ h₂)
 
 end IsAdaptedPseudoGradient
 

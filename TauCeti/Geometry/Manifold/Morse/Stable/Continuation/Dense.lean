@@ -124,19 +124,17 @@ theorem dense_compl_morseContinuationSpaceBoundary (h : IsMorseSmalePair hX₀ h
     (fun i ↦ i.property) hxne' hz' hy' hw₁ hw₁' hwy (s := fun j n ↦ -s' j n) fun j ↦ by
       simpa only [hX₁.neg_flow hf₁, Flow.reverse_apply, neg_neg] using hs' j
   -- So the unbroken configurations through the `w n` converge to the broken one.
-  have hmem₀ (n : ℕ) := hX₀.mk_mem_morseUnstableRecords (hw n).1
-    ((c₀ ⁻¹' Iio (f₀ (x 0))).domRestrict c₀)
-  have hmem₁ (n : ℕ) := (hX₁.neg hf₁).mk_mem_morseUnstableRecords (hw₁' n)
-    (((-c₁) ⁻¹' Iio ((-f₁) (x' 0))).domRestrict (-c₁))
   refine mem_closure_of_tendsto (b := atTop) (f := fun n : ℕ ↦
-    ⟨⟨⟨_, mem_morseLatourCell.2 (hX₀.morseUnstableRecords_subset_morseBrokenUnstableRecords
-        (fun i ↦ i.property) (hmem₀ n))⟩,
-      ⟨_, mem_morseLatourCell.2
-        ((hX₁.neg hf₁).morseUnstableRecords_subset_morseBrokenUnstableRecords
-          (fun i ↦ i.property) (hmem₁ n))⟩⟩,
-      mem_morseContinuationSpace.2 (ContinuousMap.id_apply _)⟩) ?_
-    (Eventually.of_forall fun n ↦ notMem_morseContinuationSpaceBoundary.2 ⟨hmem₀ n, hmem₁ n⟩)
-  refine tendsto_subtype_rng.2 (Tendsto.prodMk_nhds ?_ ?_) <;> refine tendsto_subtype_rng.2 ?_
+    ⟨⟨hX₀.morseLatourCellOfMemUnstableSet c₀ (hw n).1,
+      (hX₁.neg hf₁).morseLatourCellOfMemUnstableSet (-c₁) (hw₁' n)⟩,
+      mem_morseContinuationSpace.2 (by simp only [coe_morseLatourCellOfMemUnstableSet,
+        ContinuousMap.id_apply])⟩) ?_
+    (Eventually.of_forall fun n ↦ mem_morseContinuationSpaceBoundary.not.2 (not_or.2
+      ⟨hX₀.morseLatourCellOfMemUnstableSet_notMem_morseLatourCellBoundary c₀ (hw n).1,
+        (hX₁.neg hf₁).morseLatourCellOfMemUnstableSet_notMem_morseLatourCellBoundary (-c₁)
+          (hw₁' n)⟩))
+  refine tendsto_subtype_rng.2 (Tendsto.prodMk_nhds ?_ ?_) <;> refine tendsto_subtype_rng.2 ?_ <;>
+    simp only [coe_morseLatourCellOfMemUnstableSet]
   · exact hwy.prodMk_nhds hrec₀
   · exact hwy.prodMk_nhds hrec₁
 
