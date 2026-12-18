@@ -18,15 +18,15 @@ all of `M` is realized
 model of the elementary diagram `L.elementaryDiagram M`, so `M` embeds elementarily into it by
 `FirstOrder.Language.ElementaryEmbedding.ofModelsElementaryDiagram`.
 
-The same extension realizes every set of formulas with parameters from `M` that is finitely
-satisfiable in `M` (`FirstOrder.Language.exists_elementaryEmbedding_forall_realize`): such a set
-extends to a complete type over `M`, which is realized. With parameters from a small part of `M`,
-this is what each step of the chain needs.
-
 This is the step of the construction of saturated elementary extensions by an elementary chain
 (Tent–Ziegler, *A Course in Model Theory*, Corollary 2.2.9). The proof gives each type its own
 variable and realizes all the types together by compactness: finitely many formulas of finitely
 many types are realized in `M` itself, one type at a time.
+
+The same extension realizes every set of formulas with parameters from `M` that is finitely
+satisfiable in `M` (`FirstOrder.Language.exists_elementaryEmbedding_forall_realize`): such a set
+extends to a complete type over `M`, which is realized. For empty `M` no such set exists. With
+parameters from a small part of `M`, this is the form each step of the chain uses.
 -/
 
 public section
@@ -75,17 +75,23 @@ theorem exists_modelType_elementaryDiagram_forall_typeOf_eq {L : Language.{u, v}
     Theory.CompleteType.mem_typeOf.2
       (Formula.realize_relabel.1 (hx _ ⟨p, σ, hσ, rfl⟩))).symm⟩⟩
 
-/-- Every nonempty structure `M` has an elementary extension `f : M ↪ₑ[L] N` in which every set of
-formulas in one variable with parameters from `M` that is finitely satisfiable in `M` is realized.
--/
+/-- Every structure `M` has an elementary extension `f : M ↪ₑ[L] N` in which every set of formulas
+in one variable with parameters from `M` that is finitely satisfiable in `M` is realized. -/
 theorem exists_elementaryEmbedding_forall_realize {L : Language.{u, v}} (M : Type w)
-    [L.Structure M] [Nonempty M] :
+    [L.Structure M] :
     ∃ (N : Type (max u v w)) (_ : L.Structure N) (f : M ↪ₑ[L] N),
       ∀ Φ : Set (L.Formula (M ⊕ Unit)),
         (∀ s : Finset (L.Formula (M ⊕ Unit)), ↑s ⊆ Φ →
           ∃ x : M, ∀ φ ∈ s, φ.Realize (Sum.elim id fun _ => x)) →
         ∃ y : N, ∀ φ ∈ Φ, φ.Realize (Sum.elim f fun _ => y) := by
   classical
+  rcases isEmpty_or_nonempty M with hM | hM
+  · -- An empty `M` satisfies no finite set of formulas in one variable, not even the empty one.
+    let e : M ≃ ULift.{max u v} M := Equiv.ulift.symm
+    let := e.inducedStructure (L := L)
+    exact ⟨ULift.{max u v} M, inferInstance,
+      (e.inducedStructureEquiv (L := L)).toElementaryEmbedding,
+      fun Φ hΦ => (IsEmpty.false (hΦ ∅ (by simp)).choose).elim⟩
   let T := L.elementaryDiagram M
   obtain ⟨N, hN⟩ := exists_modelType_elementaryDiagram_forall_typeOf_eq (L := L) M
   let := (L.lhomWithConstants M).reduct N
