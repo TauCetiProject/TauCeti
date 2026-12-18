@@ -43,6 +43,9 @@ alongside the upper- and lower-unipotent factors.
 
 * `TauCeti.GLSymplectic.exists_leviHom_eq_of_toBlocks₁₂_eq_zero_of_toBlocks₂₁_eq_zero`: a
   symplectic matrix with vanishing off-diagonal blocks lies in the image of the Levi embedding.
+* `TauCeti.GLSymplectic.exists_mulVec_single_eq_single`: the symplectic group is transitive on the
+  standard basis vectors; `TauCeti.GLSymplectic.leviHom_swap_mulVec_single_inl`: the Levi
+  embedding of a transposition permutes the `e_a`.
 * `TauCeti.GLSymplectic.leviHom_injective` and
   `TauCeti.GLSymplecticFin.leviHom_injective`: both presentations are embeddings.
 * `TauCeti.GLSymplecticFin.leviHom_transvection`: an elementary transvection maps to the
@@ -171,6 +174,34 @@ theorem map_leviHom {S : Type*} [CommRing S] (f : R →+* S) (A : GL l R) :
       | inl j => simp only [Matrix.fromBlocks_apply₂₁, Matrix.zero_apply, map_zero]
       | inr j =>
           simpa only [Matrix.fromBlocks_apply₂₂] using hinv_apply i j
+
+/-- The Levi embedding of the permutation matrix exchanging `a` and `b` sends `e_a` to `e_b`. -/
+theorem leviHom_swap_mulVec_single_inl (a b : l) :
+    ((leviHom (GeneralLinearGroup.swap R a b) : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) *ᵥ
+      Pi.single (Sum.inl a) 1 = Pi.single (Sum.inl b) 1 := by
+  rw [mulVec_single_one]
+  ext (k | k)
+  · simp [GeneralLinearGroup.swap, Matrix.swap, Pi.single_apply, Equiv.swap_apply_eq_iff]
+  · simp
+
+/-- **The symplectic group is transitive on the standard basis vectors**, over every commutative
+ring. -/
+theorem exists_mulVec_single_eq_single (i j : l ⊕ l) :
+    ∃ w : GLSymplectic l R,
+      ((w : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) *ᵥ Pi.single i 1 = Pi.single j 1 := by
+  -- Every basis vector is reached from each `e_a`.
+  have h (a : l) (j : l ⊕ l) : ∃ w : GLSymplectic l R,
+      ((w : GL (l ⊕ l) R) : Matrix (l ⊕ l) (l ⊕ l) R) *ᵥ Pi.single (Sum.inl a) 1 =
+        Pi.single j 1 := by
+    rcases j with b | b
+    · exact ⟨_, leviHom_swap_mulVec_single_inl a b⟩
+    · exact ⟨symJ l R * leviHom (GeneralLinearGroup.swap R a b), by
+        rw [Subgroup.coe_mul, Units.val_mul, ← mulVec_mulVec, leviHom_swap_mulVec_single_inl,
+          coe_symJ, J_mulVec_single_inl]⟩
+  obtain ⟨u, hu⟩ := h (i.elim id id) i
+  obtain ⟨v, hv⟩ := h (i.elim id id) j
+  refine ⟨v * u⁻¹, ?_⟩
+  rw [← hu, mulVec_mulVec, ← hv, ← Units.val_mul, ← Subgroup.coe_mul, inv_mul_cancel_right]
 
 end GLSymplectic
 
