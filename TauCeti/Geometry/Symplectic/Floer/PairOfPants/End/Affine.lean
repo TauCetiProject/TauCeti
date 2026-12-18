@@ -30,8 +30,9 @@ the asymptotic analysis of their ends.
   moved centre `c + a c_q` (`TauCeti.Floer.equivRealProdCLM_symm_ne_add_mul_endCenter`) and is
   covered by the moved end chart `A ∘ φ'_q`
   (`TauCeti.Floer.realChart_add_mul_positiveEndChart_positiveEndCoord`), which itself misses the
-  moved centre (`TauCeti.Floer.equivRealProdCLM_symm_realChart_add_mul_positiveEndChart_ne`); a
-  function with compact support there vanishes in that chart outside a finite band `(T, b) × ℝ`
+  moved centre
+  (`TauCeti.Floer.equivRealProdCLM_symm_realChart_add_mul_positiveEndChart_ne_add_mul_endCenter`);
+  a function with compact support there vanishes in that chart outside a finite band `(T, b) × ℝ`
   (`TauCeti.Floer.exists_forall_realChart_add_mul_positiveEndChart_eq_zero`).
 * The end chart of `0` moved by `A` is the end lift `z ↦ c + a φ₀(z)` of the input end with centre
   `c` and scale `a` (`TauCeti.Floer.realChart_add_mul_endChart_zero`,
@@ -121,8 +122,8 @@ theorem equivRealProdCLM_symm_ne_add_mul_endCenter {q : Puncture} {c a : ℂ} (h
 
 /-- The positive end chart of `q` moved by `A(w) = c + a w`, `a ≠ 0`, misses the moved centre
 `c + a c_q` of the end. -/
-theorem equivRealProdCLM_symm_realChart_add_mul_positiveEndChart_ne (q : Puncture) (c : ℂ)
-    {a : ℂ} (ha : a ≠ 0) (ζ : ℝ × ℝ) :
+theorem equivRealProdCLM_symm_realChart_add_mul_positiveEndChart_ne_add_mul_endCenter
+    (q : Puncture) (c : ℂ) {a : ℂ} (ha : a ≠ 0) (ζ : ℝ × ℝ) :
     equivRealProdCLM.symm (realChart (fun w ↦ c + a * w) (positiveEndChart q ζ)) ≠
       c + a * q.endCenter :=
   equivRealProdCLM_symm_ne_add_mul_endCenter ha (by

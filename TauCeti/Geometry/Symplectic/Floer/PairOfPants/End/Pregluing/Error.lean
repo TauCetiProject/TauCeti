@@ -385,7 +385,7 @@ private theorem continuousOn_preglueAffineEnd_comp_realChart_add_mul_comp_positi
   exact (ContinuousAt.comp (g := preglueAffineEnd c a q x u v R)
     (f := realChart (fun w ↦ c + a * w) ∘ positiveEndChart q) (x := ζ)
     (contDiffAt_preglueAffineEnd ha hx hxp hv hvp hR
-      (equivRealProdCLM_symm_realChart_add_mul_positiveEndChart_ne q c ha ζ)
+      (equivRealProdCLM_symm_realChart_add_mul_positiveEndChart_ne_add_mul_endCenter q c ha ζ)
       (hu.contDiffAt (hU.mem_nhds (hUq ζ hζ)))).continuousAt hψ).continuousWithinAt
 
 /-- **The pre-gluing error at a point of the moved end.** Let `u` be `C¹` on an open set `U` and
@@ -429,7 +429,7 @@ private theorem floerOperator_preglueAffineEnd_eq_inv_smul_indicator_of_affine
   set z := realChart (fun w ↦ c + a * w) (positiveEndChart q ζ) with hz_def
   -- The point `z` is not the moved centre of the end.
   have hzc : Complex.equivRealProdCLM.symm z ≠ c + a * q.endCenter :=
-    equivRealProdCLM_symm_realChart_add_mul_positiveEndChart_ne q c ha ζ
+    equivRealProdCLM_symm_realChart_add_mul_positiveEndChart_ne_add_mul_endCenter q c ha ζ
   rcases lt_or_ge ζ.1 (R - 1) with hlt | hge
   · -- Below the neck `w_R` agrees with `u` near `z`, and `F(u) = 0`.
     have hN : ζ ∉ Icc (R - 1) (R + 1) ×ˢ Icc (0 : ℝ) 1 := fun h ↦ by linarith [h.1.1]
