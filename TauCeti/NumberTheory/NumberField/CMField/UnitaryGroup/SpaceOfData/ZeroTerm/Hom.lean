@@ -15,6 +15,7 @@ import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.IsotropicSplitting.
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Adapted.Vacuum
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Fourier
 import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.ZeroTerm.Integrable
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Weil.Data.AdelicChar
 import TauCeti.NumberTheory.NumberField.Global.Ideles.CM
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Invariance
 
@@ -63,8 +64,6 @@ The splitting also induces a splitting of `Hom(T, V)` over `Hom(T, V₀)`
   hypotheses, on `Hom(T, V)`, for the pair Weil representations of the characters `(a, b υ₁^p)`
   and `(a, b)`, `(ω(h, g) f)_k = a_{n′}(d) |d|^{n′/2} ω₀(h, g₀) f_k`, with
   `pairCharacter_mul_inv_adelicChar_of_det_eq_right` the character identity behind it.
-* `TauCeti.WeilData.adelicChar_det`, `TauCeti.WeilData.adelicChar_mk`: `χ_𝔸 = υ` on the
-  determinants of `G(s′)`, and `χ_𝔸(d) = υ(d) / √|d|`.
 
 ## References
 
@@ -332,27 +331,6 @@ variable {Φ : CMType E} (W : WeilData Φ)
   (h₇ : IsPrimitiveRoot ζ₇ 7) (hθ₀ : IsThetaFunctional (V₀.hom T).rationalVectors ν₀ θ₀)
   (a b : normOneAutomorphicCharacters E)
 
-/-- On the determinant of an element of `G(s′)`, a norm-one idele, `χ_𝔸 = υ |·|^{−1/2}` is the
-splitting character `υ`. -/
-theorem _root_.TauCeti.WeilData.adelicChar_det (h : adelicUnitaryGroup E s') :
-    (W.adelicChar ((adelicUnitaryGroup.det E s' h : IdeleGroup (𝓞 E) E) :
-      IdeleClassGroup (𝓞 E) E) : ℂ) = W.υ (adelicUnitaryGroup.det E s' h : IdeleGroup (𝓞 E) E) := by
-  have hN : ideleNorm (adelicUnitaryGroup.det E s' h : IdeleGroup (𝓞 E) E) = 1 := by
-    rw [← ideleNorm_ideleNormMap (K := maximalRealSubfield E),
-      mem_normOneIdeles_iff.mp (adelicUnitaryGroup.det E s' h).property, map_one]
-  rw [adelicChar_apply, ideleClassNorm_mk, hN]
-  simp
-
-/-- At the class of an idele `d`, `χ_𝔸(d) = υ(d) / √|d|`. -/
-theorem _root_.TauCeti.WeilData.adelicChar_mk (d : IdeleGroup (𝓞 E) E) :
-    (W.adelicChar (d : IdeleClassGroup (𝓞 E) E) : ℂ) =
-      W.υ d * ((√((ideleNorm d : NNReal) : ℝ) : ℝ) : ℂ)⁻¹ := by
-  have hpos : 0 < ((ideleNorm d : NNReal) : ℝ) := by
-    simp
-  rw [adelicChar_apply, ideleClassNorm_mk, Complex.cpow_neg, Real.sqrt_eq_rpow,
-    Complex.ofReal_cpow hpos.le]
-  norm_num
-
 omit [DecidableEq p] in
 /-- **The characters of the pair on the stabiliser of `k`**: if `det g = (d / conj d) det g₀` for an
 idele `d`, then for every `h ∈ G(s′)` the character of `(a υ_1^{|p|}, b)` at `(g, h)`, divided by
@@ -379,7 +357,9 @@ theorem pairCharacter_mul_inv_adelicChar_of_det_eq {g : adelicUnitaryGroup E s}
       W.isSplitting.apply_conj, Units.val_inv_eq_inv_val]
   rw [QuotientGroup.mk_mul, QuotientGroup.mk_pow, QuotientGroup.mk_pow, ← ideleClass_smul_mk,
     pairCharacter_apply, pairCharacter_apply, hg]
-  simp only [map_mul, map_pow, Units.val_mul, Units.val_pow_eq_pow_val, W.adelicChar_det h, hχd,
+  -- `χ_𝔸 = υ` on the norm-one idele `det h`.
+  have hυh := W.adelicChar_of_mem_normOneIdeles (adelicUnitaryGroup.det E s' h).property
+  simp only [map_mul, map_pow, Units.val_mul, Units.val_pow_eq_pow_val, hυh, hχd,
     ← ofNormOneHom_apply_mk, Subgroup.coe_mul, SubgroupClass.coe_pow,
     _root_.mul_apply, _root_.pow_apply, _root_.inv_apply,
     normOneAutomorphicRestriction_apply, Units.val_inv_eq_inv_val]
@@ -473,7 +453,8 @@ theorem pairCharacter_mul_inv_adelicChar_of_det_eq_right {g : adelicUnitaryGroup
   rw [QuotientGroup.mk_mul, QuotientGroup.mk_pow, QuotientGroup.mk_pow, QuotientGroup.mk_inv,
     pairCharacter_apply, pairCharacter_apply, hg]
   simp only [map_mul, map_pow, map_inv, Units.val_mul, Units.val_pow_eq_pow_val,
-    Units.val_inv_eq_inv_val, W.adelicChar_det h]
+    Units.val_inv_eq_inv_val, W.adelicChar_of_mem_normOneIdeles
+      (adelicUnitaryGroup.det E s' h).property]
   simp only [W.adelicChar_mk d, ← ofNormOneHom_apply_mk, Subgroup.coe_mul, SubgroupClass.coe_pow,
     _root_.mul_apply, _root_.pow_apply, _root_.inv_apply, normOneAutomorphicRestriction_apply,
     Units.val_mul, Units.val_pow_eq_pow_val, Units.val_inv_eq_inv_val]
