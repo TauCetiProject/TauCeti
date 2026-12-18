@@ -265,15 +265,9 @@ private lemma pullback_id_add_sub_symDeriv_eq {g : EuclideanSpace ℝ (Fin n) �
       (hey.fderiv_piLp_apply q (EuclideanSpace.single p 1)).symm
     rw [h1, add_apply, ContinuousLinearMap.id_apply, PiLp.add_apply, h2, Matrix.one_apply,
       PiLp.single_apply]
-  unfold quadraticRemainder
-  simp only [symmetricDerivative_apply, coordinatePullback_apply, hD, mul_add, add_mul,
-    Finset.sum_add_distrib, Matrix.one_apply, ite_mul, zero_mul, mul_ite, mul_one, mul_zero,
-    Finset.sum_ite_eq',
-    Finset.mem_univ, ite_true]
-  rw [Finset.sum_comm (f := fun k l ↦ if k = i then g (y + e y) k l *
-    fderiv ℝ (fun z ↦ e z l) y (EuclideanSpace.single j 1) else 0)]
-  simp only [Finset.sum_ite_eq', Finset.mem_univ, ite_true, sub_mul, Finset.sum_sub_distrib,
-    ite_mul, one_mul, zero_mul, Finset.sum_ite_eq]
+  simp [quadraticRemainder, symmetricDerivative_apply, coordinatePullback_apply, hD,
+    mul_add, add_mul, sub_mul, Finset.sum_add_distrib, Finset.sum_sub_distrib,
+    Matrix.one_apply, ite_mul, mul_ite]
   ring
 
 /-- Eventual differentiability and derivative decay of the quadratic remainder in
@@ -284,18 +278,18 @@ private lemma isLittleO_fderiv_pullback_id_add_rem {t σ : ℝ}
     (hσt : σ - t - 2 < 1 - (n : ℝ)) (hσ2 : 2 * σ - 3 < 1 - (n : ℝ))
     (hg : ∀ i j, IsSymbolAtInfinity 2 (-t) fun x ↦ g x i j - (1 : Matrix (Fin n) (Fin n) ℝ) i j)
     (he : IsSymbolAtInfinity 2 σ e) (i j : Fin n) :
-    let rem := quadraticRemainder g e i j
-    (∀ᶠ x in cobounded _, DifferentiableAt ℝ rem x) ∧
-      fderiv ℝ rem =o[cobounded _] fun x ↦ ‖x‖ ^ (1 - (n : ℝ)) := by
-  intro rem
+    (∀ᶠ x in cobounded _, DifferentiableAt ℝ (quadraticRemainder g e i j) x) ∧
+      fderiv ℝ (quadraticRemainder g e i j) =o[cobounded _] fun x ↦ ‖x‖ ^ (1 - (n : ℝ)) := by
+  let rem := quadraticRemainder g e i j
   have hde (p q : Fin n) : IsSymbolAtInfinity 1 (σ - 1)
       fun x ↦ fderiv ℝ (fun z ↦ e z p) x (EuclideanSpace.single q 1) :=
     IsSymbolAlong.fderiv_apply (n := 1)
       (he.continuousLinearMap_comp (EuclideanSpace.proj (𝕜 := ℝ) p)) (EuclideanSpace.single q 1)
   have hsub (k l : Fin n) := (hg k l).comp_id_add he hσ1
   have hfull (k l : Fin n) : IsSymbolAtInfinity 1 0 fun x ↦ g (x + e x) k l := by
-    simpa [IsSymbolAtInfinity] using ((hsub k l).mono (neg_nonpos.2 ht)).add
-      (isSymbolAlong_const ((1 : Matrix (Fin n) (Fin n) ℝ) k l))
+    refine IsSymbolAtInfinity.congr (((hsub k l).mono (neg_nonpos.2 ht)).add
+      (isSymbolAlong_const ((1 : Matrix (Fin n) (Fin n) ℝ) k l))) ?_
+    exact .of_forall fun x ↦ sub_add_cancel _ _
   have hrem : IsSymbolAtInfinity 1 (max (-t + (σ - 1)) (0 + (σ - 1) + (σ - 1))) rem := by
     apply IsSymbolAlong.add
     · apply IsSymbolAtInfinity.mono _ (le_max_left _ _)
@@ -357,7 +351,7 @@ private lemma isLittleO_coordinateFluxIntegrand_pullback_id_add_sub {t σ : ℝ}
       (coordinatePullback (fun z ↦ z + e z) g - symmetricDerivative e) x -
       coordinateFluxIntegrand g x) =o[cobounded _] fun x ↦ ‖x‖ ^ (1 - (n : ℝ)) := by
   let G := coordinatePullback (fun z ↦ z + e z) g - symmetricDerivative e
-  have hreg := eventually_contDiffAt_of_isSymbolAtInfinity hg
+  have hreg := eventually_forall_contDiffAt_of_isSymbolAlong_sub hg
   have hd : ∀ᶠ x in cobounded _, ∀ i j, DifferentiableAt ℝ (fun y ↦ G y i j) x ∧
       DifferentiableAt ℝ (fun y ↦ g y i j) x := by
     filter_upwards [he.eventually_contDiffAt, hreg, (he.tendsto_id_add_cobounded hσ1).eventually
@@ -386,14 +380,15 @@ private lemma normalizedCoordinateFlux_pullback_id_add_sub_eq
       ContDiffAt ℝ 2 (fun y ↦ g y i j) x)
     (hgψ : ∀ x ∈ sphere (0 : EuclideanSpace ℝ (Fin n)) r, ∀ i j,
       ContDiffAt ℝ 2 (fun y ↦ g y i j) (x + e x)) :
-    let g₁ := coordinatePullback (fun z ↦ z + e z) g
-    let h := symmetricDerivative e
-    normalizedCoordinateFlux g₁ r - normalizedCoordinateFlux g r =
+    normalizedCoordinateFlux (coordinatePullback (fun z ↦ z + e z) g) r -
+        normalizedCoordinateFlux g r =
       (∫ x in sphere (0 : EuclideanSpace ℝ (Fin n)) r,
-        (coordinateFluxIntegrand (fun y i j ↦ g₁ y i j - h y i j) x -
-          coordinateFluxIntegrand g x) ∂μHE[n - 1]) /
+        (coordinateFluxIntegrand (coordinatePullback (fun z ↦ z + e z) g -
+          symmetricDerivative e) x - coordinateFluxIntegrand g x) ∂μHE[n - 1]) /
         (2 * ((n : ℝ) - 1) * roundSphereVolume (n - 1)) := by
-  intro g₁ h
+  let g₁ := coordinatePullback (fun z ↦ z + e z) g
+  let h := symmetricDerivative e
+  change normalizedCoordinateFlux g₁ r - normalizedCoordinateFlux g r = _
   have hC1 x (hx : x ∈ sphere (0 : EuclideanSpace ℝ (Fin n)) r) (i j : Fin n) :=
     contDiffAt_pullback_id_add_and_symDeriv (he x hx) (hgψ x hx) i j
   have hig : IntegrableOn (coordinateFluxIntegrand g) (sphere 0 r) μHE[n - 1] :=
@@ -414,6 +409,7 @@ private lemma normalizedCoordinateFlux_pullback_id_add_sub_eq
   rw [hsum_eq, normalizedCoordinateFlux_fderiv_add_fderiv_eq_zero he, add_zero] at hadd
   rw [hadd, normalizedCoordinateFlux_def, normalizedCoordinateFlux_def, ← sub_div,
     ← integral_sub hig1h hig]
+  rfl
 
 /-- **Invariance of the ADM flux under asymptotic perturbations of the identity.** Let `g` satisfy
 `g_ij - δ_ij = O₂(‖x‖ ^ (-t))` with `t ≥ 0`, and let `e = O₂(‖x‖ ^ σ)` with
@@ -444,7 +440,7 @@ theorem tendsto_normalizedCoordinateFlux_pullback_id_add_sub {t σ : ℝ}
       coordinateFluxIntegrand (fun y i j ↦ g₁ y i j - h y i j) x - coordinateFluxIntegrand g x)
       (by rwa [Nat.cast_sub (by omega), Nat.cast_one, neg_sub])
     simpa [zero_div] using hlim.div_const (2 * ((n : ℝ) - 1) * roundSphereVolume (n - 1))
-  have hgC2 := eventually_contDiffAt_of_isSymbolAtInfinity hg
+  have hgC2 := eventually_forall_contDiffAt_of_isSymbolAlong_sub hg
   have hreg := he.eventually_contDiffAt.and
     (hgC2.and ((he.tendsto_id_add_cobounded hσ1).eventually hgC2))
   refine hlim'.congr' ((eventually_forall_mem_sphere_of_eventually_cobounded 0 hreg).mono

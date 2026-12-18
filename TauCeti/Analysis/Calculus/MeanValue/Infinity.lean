@@ -160,7 +160,10 @@ theorem isBigO_comp_id_add_sub_of_isBigO_fderiv {β σ : ℝ} {f : E → F} {e :
   obtain ⟨Ce, hCe⟩ := he.bound
   set K : ℝ := max ((1 / 2 : ℝ) ^ β) ((3 / 2 : ℝ) ^ β)
   refine IsBigO.of_bound (C₂ * K * Ce) ?_
-  filter_upwards [he.eventually_norm_le_half hσ1, hCe,
+  have hsmall : ∀ᶠ x in cobounded E, ‖e x‖ ≤ ‖x‖ / 2 := by
+    simpa [div_eq_inv_mul] using
+      (he.isLittleO_norm_of_lt_one hσ1).def (c := (2 : ℝ)⁻¹) (by positivity)
+  filter_upwards [hsmall, hCe,
     eventually_cobounded_le_norm (E := E) (max (2 * R₀ + 1) 1)] with x hxh hxe hxR
   have hx0 : 0 < ‖x‖ := by linarith [le_max_right (2 * R₀ + 1) 1]
   have hseg : ∀ y ∈ segment ℝ x (x + e x),

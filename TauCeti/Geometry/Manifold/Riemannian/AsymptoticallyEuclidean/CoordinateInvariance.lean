@@ -9,7 +9,6 @@ public import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.Chart
 public import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.Mass
 public import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.Perturbation
 public import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.Rotation
-import TauCeti.Analysis.Matrix.EuclideanLin
 import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.Decay
 import TauCeti.Topology.MetricSpace.Bounded
 
@@ -93,26 +92,23 @@ theorem tendsto_normalizedCoordinateFlux_of_pullback {t m : ℝ}
   · exact hm.congr fun r ↦ by simp [normalizedCoordinateFlux_eq_zero_of_lt_two _ hn]
   have hn₂ : (2 : ℝ) ≤ n := by exact_mod_cast le_of_not_gt hn
   have ht : 0 < t := by linarith
-  obtain ⟨A, hA⟩ := exists_isSymbolAtInfinity_sub_of_pullback
-    (by rw [finrank_euclideanSpace_fin]; omega) ht (isSymbolAlong_toEuclideanCLM_sub_one hg₁)
-    ((isSymbolAlong_toEuclideanCLM_sub_one hg₂).of_le one_le_two)
-    (hg₂s.mono fun y hy ↦ IsSelfAdjoint.map Matrix.toEuclideanCLM (by ext i j; exact hy j i))
-    hψ hψx (hpull.mono fun x hx u v ↦ Matrix.inner_toEuclideanCLM_eq_of_pullback _
-      (fun i j ↦ (congrFun (congrFun hx i) j).trans (coordinatePullback_apply _ _ x i j)) u v)
-  obtain ⟨c, hc⟩ := hA (min (t / 2) ((2 * t + 2 - n) / 3)) (lt_min (by linarith) (by linarith))
+  obtain ⟨A, hA⟩ := exists_forall_isSymbolAtInfinity_sub_of_coordinatePullback
+    (by omega) ht hg₁ (fun i j ↦ (hg₂ i j).of_le one_le_two) hg₂s hψ hψx hpull
+  have hε : 0 < min (t / 2) ((2 * t + 2 - n) / 3) := lt_min (by linarith) (by linarith)
+  obtain ⟨c, hc⟩ := hA (1 - t + min (t / 2) ((2 * t + 2 - n) / 3))
+    (by linarith) (fun _ ↦ by linarith)
   have hgc_sym (i j : Fin n) := (hg₂ i j).comp_add_right c
   have hgA_sym (i j : Fin n) : IsSymbolAtInfinity 2 (-t) fun x ↦
-      coordinatePullback A (fun y ↦ g₂ (y + c)) x i j - (1 : Matrix (Fin n) (Fin n) ℝ) i j := by
-    simpa only [LinearIsometryEquiv.coordinatePullback_apply] using
-      A.isSymbolAtInfinity_sum_mul_apply_single_sub_one hgc_sym i j
+      coordinatePullback A (fun y ↦ g₂ (y + c)) x i j - (1 : Matrix (Fin n) (Fin n) ℝ) i j :=
+    A.isSymbolAtInfinity_coordinatePullback_sub_one hgc_sym i j
   have hmc : Tendsto (normalizedCoordinateFlux fun y ↦ g₂ (y + c)) atTop (𝓝 m) :=
     (tendsto_normalizedCoordinateFlux_comp_add_iff
-      (eventually_contDiffAt_of_isSymbolAtInfinity hg₂)
+      (eventually_forall_contDiffAt_of_isSymbolAlong_sub hg₂)
       hL₂).2 hm
   have hmA : Tendsto (normalizedCoordinateFlux (coordinatePullback A fun y ↦ g₂ (y + c)))
       atTop (𝓝 m) := by
     have hreg := A.isometry.antilipschitzWith.tendsto_cobounded.eventually
-      (eventually_contDiffAt_of_isSymbolAtInfinity hgc_sym)
+      (eventually_forall_contDiffAt_of_isSymbolAlong_sub hgc_sym)
     refine hmc.congr' ((eventually_forall_mem_sphere_of_eventually_cobounded 0 hreg).mono
       fun r hr ↦ (A.normalizedCoordinateFlux_pullback fun x hx k l ↦
         (hr x hx k l).differentiableAt two_ne_zero).symm)
@@ -145,7 +141,7 @@ theorem tendsto_normalizedCoordinateFlux_iff_of_pullback {t m : ℝ}
       Tendsto (normalizedCoordinateFlux g₂) atTop (𝓝 m) := by
   obtain ⟨m₀, hm₀⟩ :=
     exists_tendsto_normalizedCoordinateFlux_of_integrableAtFilter_linearizedScalarCurvature
-      (eventually_contDiffAt_of_isSymbolAtInfinity hg₂)
+      (eventually_forall_contDiffAt_of_isSymbolAlong_sub hg₂)
       hL₂
   have hm₁ := tendsto_normalizedCoordinateFlux_of_pullback htn hg₁ hg₂ hg₂s hψ hψx hpull hL₂ hm₀
   exact ⟨fun h ↦ tendsto_nhds_unique h hm₁ ▸ hm₀, fun h ↦ tendsto_nhds_unique h hm₀ ▸ hm₁⟩

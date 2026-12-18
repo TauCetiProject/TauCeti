@@ -57,8 +57,7 @@ order and the regularity by one) are the filter-independent rules of `TauCeti.Is
 * **directional derivatives**: applying `fderiv` to a fixed direction lowers order and regularity by
   one (`IsSymbolAlong.fderiv_apply`);
 * **perturbations of the identity**: for `e = O_k(‖x‖ ^ σ)` with `σ < 1`, `e = o(id)`
-  (`IsSymbolAtInfinity.isLittleO_id`), `‖e x‖ ≤ ‖x‖ / 2` near infinity
-  (`Asymptotics.IsBigO.eventually_norm_le_half`), `‖x + e x‖ =Θ ‖x‖`
+  (`IsSymbolAtInfinity.isLittleO_id`), `‖x + e x‖ =Θ ‖x‖`
   (`IsSymbolAtInfinity.isTheta_norm_id_add`), `x ↦ x + e x` tends to `cobounded`
   (`IsSymbolAtInfinity.tendsto_id_add_cobounded`), and for `f - c = O₂(‖x‖ ^ ℓ)` both
   `fderiv ℝ f (x + e x) - fderiv ℝ f x` (`isBigO_comp_id_add_sub_of_isBigO_fderiv`) and
@@ -390,9 +389,7 @@ theorem IsSymbolAtInfinity.comp_linearIsometryEquiv {k : ℕ} {ℓ : ℝ} {f : E
 theorem IsSymbolAtInfinity.isLittleO_id {k : ℕ} {σ : ℝ} {e : E → F}
     (he : IsSymbolAtInfinity k σ e) (hσ1 : σ < 1) :
     e =o[cobounded E] fun x : E ↦ x :=
-  he.isBigO.trans_isLittleO
-    (((isLittleO_norm_rpow_norm_rpow_cobounded (E := E) hσ1).congr_right
-      fun x ↦ Real.rpow_one ‖x‖).of_norm_right)
+  (he.isBigO.isLittleO_norm_of_lt_one hσ1).of_norm_right
 
 /-- If `e` is a symbol of order `σ < 1` at infinity, then `‖x + e x‖ =Θ ‖x‖` as `x → ∞`. -/
 theorem IsSymbolAtInfinity.isTheta_norm_id_add {k : ℕ} {σ : ℝ} {e : E → E}

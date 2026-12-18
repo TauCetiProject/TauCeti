@@ -81,48 +81,35 @@ theorem sum_mul_apply_single_mul_apply_single_mul_div_norm {ι : Type*} [Fintype
         F r s t * A (EuclideanSpace.single i 1) r * A (EuclideanSpace.single i 1) s *
           A (EuclideanSpace.single j 1) t) * (x j / ‖x‖) =
       ∑ t, (∑ r, F r r t) * (A x t / ‖x‖) := by
-  simp_rw [Finset.sum_mul]
-  have hreidx : ∑ j, ∑ i, ∑ r, ∑ s, ∑ t,
-        F r s t * A (EuclideanSpace.single i 1) r * A (EuclideanSpace.single i 1) s *
-          A (EuclideanSpace.single j 1) t * (x j / ‖x‖) =
-      ∑ rst : (ι × ι) × ι, ∑ ji : ι × ι,
-        F rst.1.1 rst.1.2 rst.2 * A (EuclideanSpace.single ji.2 1) rst.1.1 *
-          A (EuclideanSpace.single ji.2 1) rst.1.2 * A (EuclideanSpace.single ji.1 1) rst.2 *
-          (x ji.1 / ‖x‖) := by
-    calc ∑ j, ∑ i, ∑ r, ∑ s, ∑ t,
-            F r s t * A (EuclideanSpace.single i 1) r * A (EuclideanSpace.single i 1) s *
-              A (EuclideanSpace.single j 1) t * (x j / ‖x‖)
-        = ∑ ji : ι × ι, ∑ rst : (ι × ι) × ι,
-            F rst.1.1 rst.1.2 rst.2 * A (EuclideanSpace.single ji.2 1) rst.1.1 *
-              A (EuclideanSpace.single ji.2 1) rst.1.2 * A (EuclideanSpace.single ji.1 1) rst.2 *
-              (x ji.1 / ‖x‖) := by
-          rw [Fintype.sum_prod_type]
-          refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun i _ ↦ ?_
-          rw [Fintype.sum_prod_type, Fintype.sum_prod_type]
-      _ = _ := Finset.sum_comm
-  have hinner (rst : (ι × ι) × ι) :
-      ∑ ji : ι × ι, F rst.1.1 rst.1.2 rst.2 * A (EuclideanSpace.single ji.2 1) rst.1.1 *
-          A (EuclideanSpace.single ji.2 1) rst.1.2 * A (EuclideanSpace.single ji.1 1) rst.2 *
-          (x ji.1 / ‖x‖) =
-        if rst.1.1 = rst.1.2 then F rst.1.1 rst.1.2 rst.2 * (A x rst.2 / ‖x‖) else 0 := by
-    rw [Fintype.sum_prod_type]
-    have hfac (j i : ι) : F rst.1.1 rst.1.2 rst.2 * A (EuclideanSpace.single i 1) rst.1.1 *
-        A (EuclideanSpace.single i 1) rst.1.2 * A (EuclideanSpace.single j 1) rst.2 *
-        (x j / ‖x‖) =
-        (F rst.1.1 rst.1.2 rst.2 * (A (EuclideanSpace.single j 1) rst.2 * x j / ‖x‖)) *
-          (A (EuclideanSpace.single i 1) rst.1.1 * A (EuclideanSpace.single i 1) rst.1.2) := by ring
-    simp_rw [hfac, ← Finset.mul_sum, A.sum_apply_single_mul_apply_single_transpose]
-    rw [← Finset.sum_mul, ← Finset.mul_sum, ← Finset.sum_div]
-    have hAx : ∑ j, A (EuclideanSpace.single j 1) rst.2 * x j = A x rst.2 := by
-      simpa [mul_comm] using
-        (A.toLinearMap.apply_apply_eq_sum_mul_apply_single x rst.2).symm
-    rw [hAx]
-    split_ifs <;> ring
-  rw [hreidx]
-  simp_rw [hinner]
-  rw [Fintype.sum_prod_type, Finset.sum_comm]
+  have hrows (j : ι) :
+      ∑ i, ∑ r, ∑ s, ∑ t, F r s t * A (EuclideanSpace.single i 1) r *
+          A (EuclideanSpace.single i 1) s * A (EuclideanSpace.single j 1) t =
+        ∑ t, (∑ r, F r r t) * A (EuclideanSpace.single j 1) t := by
+    simp_rw [Finset.sum_mul]
+    rw [Finset.sum_comm, Finset.sum_comm (s := Finset.univ) (t := Finset.univ)
+      (f := fun t r ↦ F r r t * A (EuclideanSpace.single j 1) t)]
+    refine Finset.sum_congr rfl fun r _ ↦ ?_
+    rw [Finset.sum_comm]
+    have hrow (s : ι) :
+        ∑ i, ∑ t, F r s t * A (EuclideanSpace.single i 1) r *
+            A (EuclideanSpace.single i 1) s * A (EuclideanSpace.single j 1) t =
+          ∑ t, F r s t * (if r = s then 1 else 0) * A (EuclideanSpace.single j 1) t := by
+      rw [Finset.sum_comm]
+      refine Finset.sum_congr rfl fun t _ ↦ ?_
+      rw [← Finset.sum_mul, ← A.sum_apply_single_mul_apply_single_transpose, Finset.mul_sum]
+      simp only [mul_assoc]
+    simp_rw [hrow]
+    rw [Finset.sum_comm]
+    simp [mul_ite, ite_mul]
+  have hvec (t : ι) :
+      ∑ j, A (EuclideanSpace.single j 1) t * (x j / ‖x‖) = A x t / ‖x‖ := by
+    simp_rw [← mul_div_assoc, ← Finset.sum_div]
+    simpa [mul_comm] using congrArg (· / ‖x‖)
+      (A.toLinearMap.apply_apply_eq_sum_mul_apply_single x t).symm
+  simp_rw [hrows, Finset.sum_mul]
+  rw [Finset.sum_comm]
   refine Finset.sum_congr rfl fun t _ ↦ ?_
-  rw [Fintype.sum_prod_type]
-  simp only [Finset.sum_ite_eq, Finset.mem_univ, ite_true]
+  rw [← hvec, Finset.sum_comm]
+  simp only [Finset.mul_sum, mul_assoc]
 
 end LinearIsometryEquiv

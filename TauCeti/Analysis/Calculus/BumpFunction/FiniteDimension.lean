@@ -36,7 +36,9 @@ globally smooth functions only. The same holds for a family of functions on a pr
 which is smooth where `‖p‖ < r₁` and `‖z‖ > R₀`: it agrees near every point of a smaller such
 region with a globally smooth family (`TauCeti.exists_contDiff_forall_eventuallyEq_prod`).
 
-A function which is `C^n` at every point of a sphere can be filled in across the open ball it
+`TauCeti.exists_contDiffAt_eventuallyEq_of_contDiffAt_inter` extends a map from the intersection
+of two closed sets to the first while preserving its germ along the second. In particular,
+a function which is `C^n` at every point of a sphere can be filled in across the open ball it
 bounds: it agrees near every point outside the ball with a function which is `C^n` at every point
 of the closed ball (`TauCeti.exists_contDiffAt_closedBall_eventuallyEq`).
 
@@ -207,6 +209,30 @@ theorem exists_contDiff_forall_eventuallyEq_prod {P : Type*} [NormedAddCommGroup
       bE.zero_of_le_dist (by simpa using hv.2.le), sub_zero, one_mul, one_smul]
 
 open Metric
+
+/-- A map of class `C^k` at each point of the intersection of two closed sets agrees locally
+on the second set with a map of class `C^k` at each point of the first. -/
+theorem exists_contDiffAt_eventuallyEq_of_contDiffAt_inter {E F : Type*} [NormedAddCommGroup E]
+    [NormedSpace ℝ E] [FiniteDimensional ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
+    {k : ℕ∞} (hk : k ≠ ⊤) {A B : Set E} (hA : IsClosed A) (hB : IsClosed B) {V : E → F}
+    (hV : ∀ x ∈ A ∩ B, ContDiffAt ℝ k V x) :
+    ∃ W : E → F, (∀ x ∈ A, ContDiffAt ℝ k W x) ∧ ∀ x ∈ B, W =ᶠ[𝓝 x] V := by
+  have hU : IsOpen {x : E | ContDiffAt ℝ k V x} :=
+    isOpen_setOf_contDiffAt (WithTop.coe_inj.ne.2 hk)
+  have hdisj : Disjoint (A ∩ {x : E | ContDiffAt ℝ k V x}ᶜ) B :=
+    Set.disjoint_left.2 fun x hx hxB ↦ hx.2 (hV x ⟨hx.1, hxB⟩)
+  obtain ⟨ρ, hρ0, hρ1, -⟩ := exists_contMDiffMap_zero_one_nhds_of_isClosed
+    (modelWithCornersSelf ℝ E) (n := ⊤) (hA.inter hU.isClosed_compl) hB hdisj
+  have hρ_smooth : ContDiff ℝ (⊤ : ℕ∞) ρ := contMDiff_iff_contDiff.1 ρ.contMDiff
+  refine ⟨fun x ↦ ρ x • V x, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
+  · by_cases hxV : ContDiffAt ℝ k V x
+    · exact (hρ_smooth.contDiffAt.of_le (WithTop.coe_le_coe.2 le_top)).smul hxV
+    · refine (contDiffAt_const (c := (0 : F))).congr_of_eventuallyEq ?_
+      have hxA : x ∈ A ∩ {y : E | ContDiffAt ℝ k V y}ᶜ := ⟨hx, hxV⟩
+      filter_upwards [nhds_le_nhdsSet hxA hρ0] with y hy
+      simp [hy]
+  · filter_upwards [nhds_le_nhdsSet hx hρ1] with y hy
+    simp [hy]
 
 /-- **Filling a hole.** A function which is `C^n` at every point of the sphere `dist x c = r` of a
 finite-dimensional real normed space agrees, near every point outside the open ball

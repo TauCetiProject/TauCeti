@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Trace
 public import TauCeti.Geometry.Euclidean.Volume.Polar
-import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
+import TauCeti.Analysis.Calculus.BumpFunction.FiniteDimension
 import TauCeti.MeasureTheory.Integral.DivergenceTheorem.Ball
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
 import TauCeti.Analysis.Calculus.FDeriv.Trace

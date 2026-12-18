@@ -173,7 +173,7 @@ theorem isBigO_coordinateScalarCurvature_sub_linearizedScalarCurvature (ht : 0 <
           (EuclideanSpace.single m 1) =
         fderiv ℝ (fun y ↦ fderiv ℝ (fun z ↦ g z i j) y (EuclideanSpace.single m 1)) x
           (EuclideanSpace.single k 1) := by
-    filter_upwards [eventually_contDiffAt_of_isSymbolAtInfinity hg] with x hx m k i j
+    filter_upwards [eventually_forall_contDiffAt_of_isSymbolAlong_sub hg] with x hx m k i j
     exact fderiv_fderiv_apply_comm (hx i j) (by simp) _ _
   have key := Manifold.isBigO_scalarCurvatureOfJet_sub
     (tendsto_matrix_of_of_isSymbolAtInfinity ht hg)
@@ -213,7 +213,7 @@ theorem integrableAtFilter_coordinateScalarCurvature_sub_linearizedScalarCurvatu
     (tendsto_matrix_of_of_isSymbolAtInfinity ht hg).eventually_matrix_det_ne_zero (by simp)
   obtain ⟨R, -, hR⟩ :=
     (hasBasis_cobounded_compl_closedBall (0 : EuclideanSpace ℝ (Fin n))).mem_iff.1
-      ((eventually_contDiffAt_of_isSymbolAtInfinity hg).and hdet)
+      ((eventually_forall_contDiffAt_of_isSymbolAlong_sub hg).and hdet)
   have hm : StronglyMeasurableAtFilter
       (fun x ↦ coordinateScalarCurvature g x - linearizedScalarCurvature g x) (cobounded _) :=
     ⟨(closedBall 0 R)ᶜ, (hasBasis_cobounded_compl_closedBall 0).mem_of_mem trivial,
@@ -246,7 +246,7 @@ theorem exists_tendsto_normalizedCoordinateFlux_of_integrableAtFilter (ht : 0 < 
     (hS : IntegrableAtFilter (coordinateScalarCurvature g) (cobounded _)) :
     ∃ m, Tendsto (normalizedCoordinateFlux g) atTop (𝓝 m) := by
   exact exists_tendsto_normalizedCoordinateFlux_of_integrableAtFilter_linearizedScalarCurvature
-    (eventually_contDiffAt_of_isSymbolAtInfinity hg)
+    (eventually_forall_contDiffAt_of_isSymbolAlong_sub hg)
     (integrableAtFilter_linearizedScalarCurvature ht htn hg hS)
 
 end Decay

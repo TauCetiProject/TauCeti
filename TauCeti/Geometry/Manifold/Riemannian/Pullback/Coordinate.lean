@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Analysis.Calculus.ContDiff.Operations
+public import TauCeti.Analysis.Calculus.ContDiff.SymbolClass.Infinity
 import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Add
 import TauCeti.Analysis.Normed.Lp.PiLp.Expansion
@@ -27,17 +28,19 @@ variable {n : ℕ}
 /-- **Coordinate pullback of metric coefficients.** Pulling back coordinate metric coefficients
 `g` along a map `ψ : ℝⁿ → ℝⁿ` produces
 `(ψ^* g)_ij(x) = Σ_{k, l} g_{kl}(ψ x) (Dψ(x) eᵢ)_k (Dψ(x) eⱼ)_l`. -/
-def coordinatePullback (ψ : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n))
-    (g : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ)
-    (x : EuclideanSpace ℝ (Fin n)) (i j : Fin n) : ℝ :=
+def coordinatePullback {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (ψ : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι)
+    (g : EuclideanSpace ℝ ι → ι → ι → ℝ)
+    (x : EuclideanSpace ℝ ι) (i j : ι) : ℝ :=
   ∑ k, ∑ l, g (ψ x) k l *
     fderiv ℝ ψ x (EuclideanSpace.single i 1) k *
     fderiv ℝ ψ x (EuclideanSpace.single j 1) l
 
 /-- Unfolding lemma for `TauCeti.coordinatePullback`. -/
-theorem coordinatePullback_apply (ψ : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n))
-    (g : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ)
-    (x : EuclideanSpace ℝ (Fin n)) (i j : Fin n) :
+theorem coordinatePullback_apply {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (ψ : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι)
+    (g : EuclideanSpace ℝ ι → ι → ι → ℝ)
+    (x : EuclideanSpace ℝ ι) (i j : ι) :
     coordinatePullback ψ g x i j =
       ∑ k, ∑ l, g (ψ x) k l *
         fderiv ℝ ψ x (EuclideanSpace.single i 1) k *
@@ -64,9 +67,10 @@ theorem _root_.EuclideanSpace.coordinatePullback_add_right (c : EuclideanSpace �
 /-- Pulling back metric coefficients along a continuous linear map `L` evaluates `g` at `L x`
 and contracts with `L (eᵢ)` and `L (eⱼ)`. -/
 theorem _root_.ContinuousLinearMap.coordinatePullback_apply
-    (L : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n))
-    (g : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ)
-    (x : EuclideanSpace ℝ (Fin n)) (i j : Fin n) :
+    {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (L : EuclideanSpace ℝ ι →L[ℝ] EuclideanSpace ℝ ι)
+    (g : EuclideanSpace ℝ ι → ι → ι → ℝ)
+    (x : EuclideanSpace ℝ ι) (i j : ι) :
     coordinatePullback L g x i j =
       ∑ k, ∑ l, g (L x) k l * L (EuclideanSpace.single i 1) k *
         L (EuclideanSpace.single j 1) l := by
@@ -75,9 +79,10 @@ theorem _root_.ContinuousLinearMap.coordinatePullback_apply
 /-- Pulling back metric coefficients along a linear isometric equivalence `A` evaluates `g` at
 `A x` and contracts with `A (eᵢ)` and `A (eⱼ)`. -/
 theorem _root_.LinearIsometryEquiv.coordinatePullback_apply
-    (A : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n))
-    (g : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ)
-    (x : EuclideanSpace ℝ (Fin n)) (i j : Fin n) :
+    {ι : Type*} [Fintype ι] [DecidableEq ι]
+    (A : EuclideanSpace ℝ ι ≃ₗᵢ[ℝ] EuclideanSpace ℝ ι)
+    (g : EuclideanSpace ℝ ι → ι → ι → ℝ)
+    (x : EuclideanSpace ℝ ι) (i j : ι) :
     coordinatePullback A g x i j =
       ∑ k, ∑ l, g (A x) k l * A (EuclideanSpace.single i 1) k *
         A (EuclideanSpace.single j 1) l :=
@@ -177,10 +182,11 @@ theorem _root_.LinearIsometryEquiv.pullback_eq_pullback_id_add_of_rigid
     {g₂ : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ}
     {ψ : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)} {x : EuclideanSpace ℝ (Fin n)}
     (hψx : DifferentiableAt ℝ ψ x) :
-    let e₀ := fun z ↦ A.symm.toContinuousLinearMap (ψ z - A z - c)
     coordinatePullback ψ g₂ x =
-      coordinatePullback (fun z ↦ z + e₀ z) (coordinatePullback A (fun y ↦ g₂ (y + c))) x := by
-  intro e₀
+      coordinatePullback (fun z ↦ z + A.symm (ψ z - A z - c))
+        (coordinatePullback A (fun y ↦ g₂ (y + c))) x := by
+  let e₀ := fun z ↦ A.symm.toContinuousLinearMap (ψ z - A z - c)
+  change coordinatePullback ψ g₂ x = coordinatePullback (fun z ↦ z + e₀ z) _ x
   have hψeq : (fun z ↦ z + c) ∘ (A : _ → _) ∘ (fun z ↦ z + e₀ z) = ψ := funext fun z ↦ by
     simp [e₀]
     abel
@@ -196,5 +202,35 @@ theorem _root_.LinearIsometryEquiv.pullback_eq_pullback_id_add_of_rigid
   congr 2
   funext y
   exact c.coordinatePullback_add_right g₂ y
+
+/-- Conjugating a matrix-valued symbol `g - 1 = O_k(‖x‖ ^ ℓ)` at infinity by a linear isometric
+equivalence `A` preserves `IsSymbolAtInfinity k ℓ`. -/
+theorem _root_.LinearIsometryEquiv.isSymbolAtInfinity_coordinatePullback_sub_one
+    {ι : Type*} [Fintype ι] [DecidableEq ι] {k : ℕ} {ℓ : ℝ}
+    (A : EuclideanSpace ℝ ι ≃ₗᵢ[ℝ] EuclideanSpace ℝ ι)
+    {g : EuclideanSpace ℝ ι → ι → ι → ℝ}
+    (hg : ∀ i j, IsSymbolAtInfinity k ℓ fun x ↦ g x i j - (1 : Matrix ι ι ℝ) i j)
+    (i j : ι) :
+    IsSymbolAtInfinity k ℓ fun x ↦
+      coordinatePullback A g x i j - (1 : Matrix ι ι ℝ) i j := by
+  have hcol : ∑ p, A (EuclideanSpace.single i 1) p * A (EuclideanSpace.single j 1) p =
+      (1 : Matrix ι ι ℝ) i j := by
+    have h := (EuclideanSpace.basisFun ι ℝ).sum_inner_mul_inner
+      (A (EuclideanSpace.single i 1)) (A (EuclideanSpace.single j 1))
+    simpa [A.inner_map_map, EuclideanSpace.inner_single_left, EuclideanSpace.inner_single_right,
+      PiLp.single_apply, Matrix.one_apply, eq_comm] using h
+  have hsum : IsSymbolAtInfinity k ℓ fun x ↦
+      ∑ p, ∑ q, (g (A x) p q - (1 : Matrix ι ι ℝ) p q) *
+        A (EuclideanSpace.single i 1) p * A (EuclideanSpace.single j 1) q :=
+    IsSymbolAlong.sum fun p _ ↦ IsSymbolAlong.sum fun q _ ↦ by
+      have hterm := ((hg p q).comp_linearIsometryEquiv A).continuousLinearMap_comp
+        ((A (EuclideanSpace.single i 1) p * A (EuclideanSpace.single j 1) q) •
+          ContinuousLinearMap.id ℝ ℝ)
+      exact IsSymbolAtInfinity.congr hterm
+        (.of_forall fun x ↦ by simp [mul_assoc, mul_comm, mul_left_comm])
+  refine IsSymbolAtInfinity.congr hsum (.of_forall fun x ↦ ?_)
+  simp only [A.coordinatePullback_apply]
+  simp only [sub_mul, Finset.sum_sub_distrib, Matrix.one_apply, ite_mul, one_mul, zero_mul,
+    Finset.sum_ite_eq, Finset.mem_univ, ite_true, hcol]
 
 end TauCeti
