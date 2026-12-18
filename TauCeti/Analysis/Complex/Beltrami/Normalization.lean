@@ -64,21 +64,38 @@ theorem conjCoeff_normalizedLinearMap (a : ℂ) :
   rw [normalizedLinearMap_eq_wirtingerPartsCLM]
   exact LinearMap.conjCoeff_wirtingerPartsCLM _ _
 
+/-- The normalization denominator is nonzero for a nondegenerate Beltrami coefficient. -/
+theorem one_add_ne_zero {a : ℂ} (ha : Complex.normSq a ≠ 1) : 1 + a ≠ 0 := by
+  simpa only [linearEquiv_apply, map_one, mul_one] using
+    (linearEquiv a ha).map_eq_zero_iff.not.mpr (one_ne_zero : (1 : ℂ) ≠ 0)
+
 /-- For `Complex.normSq a ≠ 1`, the normalized Beltrami map is a continuous real-linear
 equivalence fixing zero and one. -/
 def normalizedLinearEquiv (a : ℂ) (ha : Complex.normSq a ≠ 1) : ℂ ≃L[ℝ] ℂ :=
   (linearEquiv a ha).trans
-    (((LinearEquiv.smulOfNeZero ℂ ℂ ((linearEquiv a ha) 1)⁻¹
-      (inv_ne_zero ((linearEquiv a ha).map_eq_zero_iff.not.mpr one_ne_zero))).restrictScalars
-      ℝ).toContinuousLinearEquiv)
+    (((LinearEquiv.smulOfNeZero ℂ ℂ (1 + a)⁻¹
+      (inv_ne_zero (one_add_ne_zero ha))).restrictScalars ℝ).toContinuousLinearEquiv)
 
--- Give the normalization simp rules precedence over expanding the quotient.
+-- Give the zero/one normalization simp rules precedence over expanding the quotient.
 @[simp low]
 theorem normalizedLinearEquiv_apply (a : ℂ) (ha : Complex.normSq a ≠ 1) (z : ℂ) :
     normalizedLinearEquiv a ha z = (z + a * conj z) / (1 + a) := by
   simp only [normalizedLinearEquiv, ContinuousLinearEquiv.trans_apply,
-    linearEquiv_apply, map_one, mul_one, div_eq_mul_inv]
+    LinearEquiv.coe_toContinuousLinearEquiv', LinearEquiv.restrictScalars_apply,
+    LinearEquiv.smulOfNeZero_apply, linearEquiv_apply, smul_eq_mul, div_eq_mul_inv]
   exact mul_comm _ _
+
+/-- The inverse normalized Beltrami map is
+`z ↦ (1 - Complex.normSq a)⁻¹ • ((1 + a) * z - a * conj ((1 + a) * z))`. -/
+@[simp low]
+theorem normalizedLinearEquiv_symm_apply (a : ℂ) (ha : Complex.normSq a ≠ 1) (z : ℂ) :
+    (normalizedLinearEquiv a ha).symm z =
+      (1 - Complex.normSq a)⁻¹ • ((1 + a) * z - a * conj ((1 + a) * z)) := by
+  rw [← linearEquiv_symm_apply a ha ((1 + a) * z)]
+  apply (normalizedLinearEquiv a ha).injective
+  rw [ContinuousLinearEquiv.apply_symm_apply, normalizedLinearEquiv_apply,
+    ← linearEquiv_apply a ha, ContinuousLinearEquiv.apply_symm_apply,
+    mul_div_cancel_left₀ _ (one_add_ne_zero ha)]
 
 @[simp]
 theorem normalizedLinearEquiv_toContinuousLinearMap (a : ℂ) (ha : Complex.normSq a ≠ 1) :
@@ -89,12 +106,11 @@ theorem normalizedLinearEquiv_toContinuousLinearMap (a : ℂ) (ha : Complex.norm
 @[simp]
 theorem normalizedLinearEquiv_apply_one (a : ℂ) (ha : Complex.normSq a ≠ 1) :
     normalizedLinearEquiv a ha 1 = 1 := by
-  simp only [normalizedLinearEquiv, ContinuousLinearEquiv.trans_apply]
-  exact inv_mul_cancel₀ ((linearEquiv a ha).map_eq_zero_iff.not.mpr one_ne_zero)
+  rw [normalizedLinearEquiv_apply, map_one, mul_one, div_self (one_add_ne_zero ha)]
 
 /-- The coefficients of the normalized real-linear map satisfy the constant Beltrami
 equation. -/
-theorem normalizedLinearMap_conjCoeff_eq (a : ℂ) :
+theorem conjCoeff_normalizedLinearMap_eq_mul_complexCoeff (a : ℂ) :
     (normalizedLinearMap a).toLinearMap.conjCoeff =
       a * (normalizedLinearMap a).toLinearMap.complexCoeff := by
   simp [div_eq_mul_inv]
@@ -102,7 +118,7 @@ theorem normalizedLinearMap_conjCoeff_eq (a : ℂ) :
 /-- A real-linear map whose conjugate coefficient is `a` times its complex coefficient
 becomes multiplication by its value at one after precomposition by the inverse normalized
 Beltrami map. -/
-theorem _root_.ContinuousLinearMap.comp_normalizedBeltramiLinearEquiv_symm
+theorem _root_.ContinuousLinearMap.comp_beltramiNormalizedLinearEquiv_symm
     (L : ℂ →L[ℝ] ℂ) {a : ℂ} (ha : Complex.normSq a ≠ 1)
     (hL : L.toLinearMap.conjCoeff = a * L.toLinearMap.complexCoeff) :
     L.comp (normalizedLinearEquiv a ha).symm.toContinuousLinearMap =
@@ -112,16 +128,14 @@ theorem _root_.ContinuousLinearMap.comp_normalizedBeltramiLinearEquiv_symm
     rw [linearMap_eq_wirtingerPartsCLM, LinearMap.mul_mul_wirtingerPartsCLM_one]
     conv_lhs => rw [L.toLinearMap.eq_wirtingerPartsCLM]
     rw [hL, mul_comm a]
-  have hvalue (v : ℂ) : L v = L.toLinearMap.complexCoeff * linearMap a v :=
-    congrArg (fun A : ℂ →ₗ[ℝ] ℂ => A v) hfactor
+  have hvalue (v : ℂ) : L v = L.toLinearMap.complexCoeff * linearMap a v := by
+    simpa only [mul_apply_eq_comp, LinearMap.mul_apply', ContinuousLinearMap.coe_coe]
+      using congrArg (fun A : ℂ →ₗ[ℝ] ℂ => A v) hfactor
   have hone : L 1 = L.toLinearMap.complexCoeff * (1 + a) := by
     simpa only [linearMap_apply, map_one, mul_one] using hvalue 1
-  have hden : 1 + a ≠ 0 := by
-    have h := (linearEquiv a ha).map_eq_zero_iff.not.mpr (one_ne_zero : (1 : ℂ) ≠ 0)
-    simpa only [linearEquiv_apply, map_one, mul_one] using h
   have hnormalized (v : ℂ) : L v = L 1 * normalizedLinearEquiv a ha v := by
     rw [hone, normalizedLinearEquiv_apply, ← linearMap_apply, mul_assoc,
-      mul_div_cancel₀ _ hden]
+      mul_div_cancel₀ _ (one_add_ne_zero ha)]
     exact hvalue v
   ext v
   simp only [ContinuousLinearMap.comp_apply, ContinuousLinearEquiv.coe_coe,

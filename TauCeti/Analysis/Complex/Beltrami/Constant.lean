@@ -67,7 +67,7 @@ namespace TauCeti
 
 /-- A continuous weak solution of the constant Beltrami equation becomes entire after
 precomposition by the inverse normalized Beltrami map, for `Complex.normSq a ≠ 1`. -/
-theorem HasWeakFDerivOn.differentiable_comp_normalizedBeltramiLinearEquiv_symm
+theorem HasWeakFDerivOn.differentiable_comp_beltramiNormalizedLinearEquiv_symm
     {f : ℂ → ℂ} {U : ℂ → ℂ →L[ℝ] ℂ} (hf : HasWeakFDerivOn volume ⊤ f U)
     (hc : Continuous f) {a : ℂ} (ha : Complex.normSq a ≠ 1)
     (heq : ∀ᵐ z ∂volume, (U z).toLinearMap.conjCoeff =
@@ -83,7 +83,7 @@ theorem HasWeakFDerivOn.differentiable_comp_normalizedBeltramiLinearEquiv_symm
     apply hw.hasWeakConjWirtingerDerivOn.congr_ae_deriv
     simp only [Opens.coe_top, Measure.restrict_univ]
     filter_upwards [heq'] with z hz
-    rw [(U (n.symm z)).comp_normalizedBeltramiLinearEquiv_symm ha hz]
+    rw [(U (n.symm z)).comp_beltramiNormalizedLinearEquiv_symm ha hz]
     simp only [smul_apply, ContinuousLinearMap.id_apply, smul_eq_mul, mul_one, Pi.zero_apply]
     rw [mul_left_comm I, I_mul_I]
     simp
@@ -91,7 +91,7 @@ theorem HasWeakFDerivOn.differentiable_comp_normalizedBeltramiLinearEquiv_symm
 
 /-- Every continuous injective weak solution of a nondegenerate constant Beltrami equation
 is a complex affine function of the normalized Beltrami map, with nonzero complex slope. -/
-theorem HasWeakFDerivOn.exists_eq_mul_normalizedBeltramiLinearEquiv_add_of_injective
+theorem HasWeakFDerivOn.exists_eq_mul_beltramiNormalizedLinearEquiv_add_of_injective
     {f : ℂ → ℂ} {U : ℂ → ℂ →L[ℝ] ℂ}
     (hf : HasWeakFDerivOn volume ⊤ f U) (hc : Continuous f) (hinj : Function.Injective f)
     {a : ℂ} (ha : Complex.normSq a ≠ 1)
@@ -100,7 +100,7 @@ theorem HasWeakFDerivOn.exists_eq_mul_normalizedBeltramiLinearEquiv_add_of_injec
     ∃ c b : ℂ, c ≠ 0 ∧ ∀ z, f z = c * Beltrami.normalizedLinearEquiv a ha z + b := by
   obtain ⟨c, b, hc₀, hcb⟩ :=
     Differentiable.exists_eq_mul_add_of_injective
-      (hf.differentiable_comp_normalizedBeltramiLinearEquiv_symm hc ha heq)
+      (hf.differentiable_comp_beltramiNormalizedLinearEquiv_symm hc ha heq)
       (hinj.comp (Beltrami.normalizedLinearEquiv a ha).symm.injective)
   refine ⟨c, b, hc₀, fun z => ?_⟩
   simpa only [Function.comp_apply, ContinuousLinearEquiv.symm_apply_apply] using
@@ -112,13 +112,13 @@ namespace Homeomorph
 
 /-- Every normalized plane homeomorphism satisfying a nondegenerate weak constant Beltrami
 equation is the normalized real-linear solution. -/
-theorem eq_normalizedBeltramiLinearEquiv (f : ℂ ≃ₜ ℂ) {a : ℂ}
+theorem eq_beltramiNormalizedLinearEquiv (f : ℂ ≃ₜ ℂ) {a : ℂ}
     (ha : Complex.normSq a ≠ 1)
     {U : ℂ → ℂ →L[ℝ] ℂ} (hf : TauCeti.HasWeakFDerivOn volume ⊤ f U)
     (heq : ∀ᵐ z ∂volume, (U z).toLinearMap.conjCoeff =
       a * (U z).toLinearMap.complexCoeff) (hf₀ : f 0 = 0) (hf₁ : f 1 = 1) :
     f = (TauCeti.Beltrami.normalizedLinearEquiv a ha).toHomeomorph := by
-  obtain ⟨c, b, -, hcb⟩ := hf.exists_eq_mul_normalizedBeltramiLinearEquiv_add_of_injective
+  obtain ⟨c, b, -, hcb⟩ := hf.exists_eq_mul_beltramiNormalizedLinearEquiv_add_of_injective
     f.continuous f.injective ha heq
   have hb : b = 0 := by simpa only [hf₀, map_zero, mul_zero, zero_add] using (hcb 0).symm
   have hc : c = 1 := by
@@ -141,8 +141,8 @@ theorem existsUnique_normalized_memW1pLoc {a : ℂ} (ha : Complex.normSq a ≠ 1
   · refine ⟨(normalizedLinearEquiv a ha).map_zero, normalizedLinearEquiv_apply_one a ha,
       memW1pLoc_normalizedLinearEquiv a ha p, fun _ => normalizedLinearMap a,
       hasWeakFDerivOn_normalizedLinearEquiv a ha, ?_⟩
-    exact Filter.Eventually.of_forall fun _ => normalizedLinearMap_conjCoeff_eq a
+    exact Filter.Eventually.of_forall fun _ => conjCoeff_normalizedLinearMap_eq_mul_complexCoeff a
   · rintro f ⟨hf₀, hf₁, -, U, hf, heq⟩
-    exact f.eq_normalizedBeltramiLinearEquiv ha hf heq hf₀ hf₁
+    exact f.eq_beltramiNormalizedLinearEquiv ha hf heq hf₀ hf₁
 
 end TauCeti.Beltrami
