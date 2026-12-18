@@ -102,9 +102,13 @@ private theorem exists_snoc (F : FiniteFlag E P S.X₁ n) (hS : E.Conflation S) 
       rw [Fin.succ_last, hB, last, Fin.snoc_last]
       have := F.top
       let e := asIso (F.filtration.ι.app (Fin.last n))
+      -- The left component of `leTop` is the arrow of `A.right`, the last mapped stage.
+      have ht : t.hom.left = e.hom ≫ S.f := F.filtration.ι_app_map S.f (Fin.last n)
       have w : (e.hom ≫ S.f) ≫ S.g = 0 := by simp
-      refine ⟨t, S.g, w, E.conflation_iso_hom_comp e hS, h, fun d ↦ ?_⟩
-      rw [Fin.snoc_last]
+      rw [← ht] at w
+      refine ⟨t, S.g, w, E.conflation_mk_of_eq (E.conflation_iso_hom_comp e hS) ht.symm rfl,
+        h, fun d ↦ ?_⟩
+      rw [Fin.snoc_last, MonoOver.top_arrow]
       exact congrArg (fun a ↦ (⟨_, BinaryFan.mk a S.g⟩ : Σ B : C, BinaryFan _ B))
         (Category.id_comp d)
     | cast i =>
@@ -204,8 +208,9 @@ noncomputable def single (E : ExactStructure C) (hX : P X) : FiniteFlag E P X 1 
     w, ?_, fun _ ↦ hX⟩
   intro i
   obtain rfl := Subsingleton.elim i 0
-  exact E.conflation_mk_of_eq (E.conflation_zero_id X)
-    hu.symm rfl
+  -- At index zero, `Fin.cases` selects the identity projection.
+  have hp : p 0 = 𝟙 X := rfl
+  exact E.conflation_mk_of_eq (E.conflation_zero_id X) hu.symm hp.symm
 
 /-- The one-step flag consists of the zero and identity monomorphisms into `X`. -/
 @[simp]
@@ -217,14 +222,29 @@ lemma filtration_single (E : ExactStructure C) (hX : P X) :
 lemma piece_single (E : ExactStructure C) (hX : P X) (i : Fin 1) :
     (single E hX).piece i = X := (rfl)
 
+-- Simplify the stage and its inclusion before `filtration_single` expands the filtration.
+/-- The nonzero-index stage of the one-step flag is the ambient object. -/
+@[simp↓]
+lemma obj_single_one (E : ExactStructure C) (hX : P X) :
+    (single E hX).filtration.obj (Fin.succ 0) = X := (rfl)
+
+/-- The top stage inclusion in the one-step flag is the identity of the ambient object. -/
+@[simp↓]
+lemma ι_app_single_one (E : ExactStructure C) (hX : P X) :
+    (single E hX).filtration.ι.app (Fin.succ 0) = eqToHom (obj_single_one E hX) := (rfl)
+
+/-- The only projection of the one-step flag identifies the top stage with its quotient. -/
+@[simp]
+lemma π_single (E : ExactStructure C) (hX : P X) :
+    (single E hX).π 0 = eqToHom ((obj_single_one E hX).trans (piece_single E hX 0).symm) := (rfl)
+
 /-- The sole step pairs the given map with the identity quotient of `X`. -/
 @[simp]
 lemma stepFan_single {Y : C} (E : ExactStructure C) (hX : P X) (i : Fin 1) (d : X ⟶ Y) :
     (single E hX).stepFan i d = ⟨X, BinaryFan.mk d (𝟙 X)⟩ := by
   obtain rfl := Subsingleton.elim i 0
-  rw [stepFan_def]
-  exact congrArg (fun a ↦ (⟨X, BinaryFan.mk a (𝟙 X)⟩ : Σ B : C, BinaryFan Y B))
-    (Category.id_comp d)
+  rw [stepFan_eq_iff]
+  exact ⟨obj_single_one E hX, piece_single E hX 0, by simp, by simp⟩
 
 @[simp]
 lemma nonempty_one_iff [P.IsClosedUnderIsomorphisms] : Nonempty (FiniteFlag E P X 1) ↔ P X :=
