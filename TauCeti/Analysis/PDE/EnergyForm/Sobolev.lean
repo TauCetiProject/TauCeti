@@ -70,6 +70,8 @@ is used anywhere.
   equation `energyFormH1 a b c u v = ∫ ⟪G, F⟫ dν` with no `f` term, for a single `v ∈ H¹(Ω)`.
 * `TauCeti.PDE.energyFormH1_smul_coefficients_eq_sub_of_eq`: the same scaling for the weak
   equation `a(u, v) = ∫ f v - ∫ ⟪F, ∇v⟫` tested against a fixed `v ∈ H¹(Ω)`.
+* `TauCeti.PDE.energyFormH1_smul_coefficients_eq_integral_inner_of_eq`: the same scaling for the
+  weak equation `a(u, v) = ∫ ⟪G, ∇v⟫` of `-div(a ∇u) = -div G` tested against a fixed `v ∈ H¹(Ω)`.
 * `TauCeti.PDE.aestronglyMeasurable_energyFormH1`: for coefficients jointly measurable in a
   parameter and in space, the energy form is a.e. strongly measurable in the parameter.
 * `TauCeti.PDE.energyFormH1_zero_zero_eq_setIntegral`,
@@ -564,6 +566,19 @@ theorem energyFormH1_smul_coefficients_eq_sub_of_eq {u v : W1p mu Omega 2}
   rw [energyFormH1_smul_coefficients, hu]
   simp only [Pi.smul_apply, smul_eq_mul, real_inner_smul_left, mul_assoc, integral_const_mul,
     mul_sub]
+
+/-- Multiplying the coefficients `a`, `b`, `c` and the datum `G` of the weak equation
+`a(u, v) = ∫ ⟪G, ∇v⟫` for the energy form `energyFormH1 a b c`, tested against a fixed
+`v ∈ H¹(Ω)`, by the same scalar `t` preserves it. Unlike
+`TauCeti.PDE.energyFormH1_smul_coefficients_eq_sub_of_eq`, the datum enters with a positive sign
+and there is no zeroth-order datum. -/
+theorem energyFormH1_smul_coefficients_eq_integral_inner_of_eq {u v : W1p mu Omega 2}
+    {b G : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {c : EuclideanSpace ℝ ι → ℝ} (t : ℝ)
+    (hu : energyFormH1 a b c u v = ∫ x in Omega, ⟪G x, W1p.gradient v x⟫_ℝ ∂mu) :
+    energyFormH1 (t • a) (t • b) (t • c) u v =
+      ∫ x in Omega, ⟪(t • G) x, W1p.gradient v x⟫_ℝ ∂mu := by
+  rw [energyFormH1_smul_coefficients, hu]
+  simp only [Pi.smul_apply, real_inner_smul_left, integral_const_mul]
 
 /-- **Measurability of the energy form in a parameter.** If the coefficients of a divergence-form
 operator depend on a parameter `t` and are jointly a.e. strongly measurable in `(t, x)`, then for
