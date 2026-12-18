@@ -27,8 +27,9 @@ continuation maps, so they form an isomorphism of cohomology functors
 (`TauCeti.ContinuationSystem.colimHomologyFunctorClassicalIso`). When `S` is a system of Floer
 complexes of Hamiltonians of increasing slopes, this says that symplectic homology with DG
 coefficients concentrated in degree zero is symplectic homology with classical local coefficients.
-The general form of this comparison, for coefficients restricted along any morphism of DG
-algebras, is `TauCeti.ContinuationSystem.directLimitFunctorRestrictScalarsIso`.
+An analogous comparison for coefficients restricted along a morphism of DG algebras is
+`TauCeti.ContinuationSystem.directLimitFunctorRestrictScalarsIso`; the classical case is not derived
+from it, since the fiber is not identified as a DG module with a restriction of scalars.
 
 ## Main definitions
 

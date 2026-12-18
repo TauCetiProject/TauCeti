@@ -35,7 +35,7 @@ algebras induced by maps of spaces (`TauCeti.DGLocalSystem.pullback`). So when `
 Floer complexes of Hamiltonians of increasing slopes, whose direct limit is symplectic homology
 with DG coefficients, this identifies the direct limit with coefficients in a pulled-back DG local
 system `Π^* 𝓕` with the direct limit of the pushed-forward cocycles with coefficients in `𝓕`.
-The case of classical local systems, through the truncation to the group ring, is
+A separate comparison for classical local systems, through the truncation to the group ring, is
 `TauCeti.ContinuationSystem.homologyFunctorClassicalIso`.
 
 ## Main definitions
@@ -118,9 +118,11 @@ noncomputable def coefficientHomologyFunctorRestrictScalarsIso (n : ℤ) :
       (S.map f).coefficientHomologyFunctor n :=
   NatIso.ofComponents (fun M ↦ S.homologyFunctorRestrictScalarsIso f M n) fun ψ ↦ by
     ext i : 2
-    rw [NatTrans.comp_app, NatTrans.comp_app, Functor.comp_map, coefficientHomologyFunctor_map,
-      coefficientHomologyFunctor_map, homologyFunctorMap_app, homologyFunctorMap_app,
-      homologyFunctorRestrictScalarsIso_hom_app, homologyFunctorRestrictScalarsIso_hom_app]
+    -- Unfolding `Functor.comp_map` inside the composites first would leave them ill-typed up to
+    -- reducible unfolding, so the components are taken before the functors are unfolded.
+    simp only [NatTrans.comp_app]
+    simp only [Functor.comp_map, coefficientHomologyFunctor_map, homologyFunctorMap_app,
+      homologyFunctorRestrictScalarsIso_hom_app]
     -- The objects of the cohomology functors are the cohomology of the twisted complexes only up
     -- to unfolding, so the composites are matched by unification rather than by `rw`.
     exact ((HomologicalComplex.homologyMap_comp _ _ n).symm.trans (congrArg

@@ -185,23 +185,11 @@ theorem continuationHom_comp_twistedCochainComplexRestrictScalarsObjIso_hom
       (mP.twistedCochainComplexRestrictScalarsObjIso f M).hom ≫
         (ν.map f).continuationHom M.isDGRightModule :=
   TwistingCocycle.twistedCochainComplex_hom_ext _ _ fun n a ↦ by
-    have h₁ := (ν.map f).continuationHom_f_apply M.isDGRightModule n
-      (((mP.twistedCochainComplexRestrictScalarsObjIso f M).hom.f n).hom a)
-    have h₂ := ν.continuationHom_f_apply
-      ((DGRightModuleCat.restrictScalars f).obj M).isDGRightModule n a
-    have h₃ := mQ.twistedCochainComplexXEquiv_twistedCochainComplexRestrictScalarsObjIso_hom_f f M
-      n (((ν.continuationHom ((DGRightModuleCat.restrictScalars f).obj M).isDGRightModule).f
-        n).hom a)
-    have h₄ := mP.twistedCochainComplexXEquiv_twistedCochainComplexRestrictScalarsObjIso_hom_f f M
-      n a
-    -- Each side applies a composite `(_ ≫ _).f n` to `a`, which by definition
-    -- (`HomologicalComplex.comp_f`, `ModuleCat.comp_apply`) is its two factors applied in turn:
-    -- the form in which the single-factor statements `h₁` to `h₄` are chained.
-    refine h₃.trans (Eq.trans ?_ ((congrArg (continuationMap R M _) h₄).symm.trans h₁.symm))
     funext y
-    rw [congrFun h₂]
-    simp only [continuationMap_apply, map_sum, DGRightModuleCat.restrictScalarsEquiv_smul,
-      MulOpposite.unop_op, map_ν]
+    simp only [HomologicalComplex.comp_f, ModuleCat.hom_comp, LinearMap.comp_apply,
+      TwistingCocycle.twistedCochainComplexXEquiv_twistedCochainComplexRestrictScalarsObjIso_hom_f,
+      continuationHom_f_apply, continuationMap_apply, map_sum,
+      DGRightModuleCat.restrictScalarsEquiv_smul, MulOpposite.unop_op, map_ν]
 
 /-- The form of `continuationHom_comp_twistedCochainComplexRestrictScalarsObjIso_hom` for the
 inverse identifications. -/
