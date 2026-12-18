@@ -288,7 +288,7 @@ private theorem computableIn_speckerNum_pair_speckerExp {O : Set (ℕ →. ℕ)}
       ((Primrec.nat_mul.computableIn.comp ((ComputableIn.fst.comp ComputableIn.snd).pair hp1)).pair
         hp2)
   have hh : ComputableIn₂ O h := (hnum.pair he').comp ComputableIn.snd
-  refine (ComputableIn.nat_rec ComputableIn.id hg hh).of_eq fun n => congrArg Part.some ?_
+  refine (ComputableIn.nat_rec ComputableIn.id hg hh).of_eq fun n => ?_
   have hrec : ∀ m, Nat.rec (1, f 0 + 1) (fun k b => h n (k, b)) m =
       (speckerNum f m, speckerExp f m) := by
     intro m
@@ -515,8 +515,7 @@ theorem computableIn_dyadicNum (A : Set ℕ) : ComputableIn {A.oracle} A.dyadicN
       ((Primrec.nat_mul.computableIn.comp
         ((ComputableIn.const 2).pair (ComputableIn.snd.comp ComputableIn.snd))).pair
         (hind.comp (ComputableIn.fst.comp ComputableIn.snd)))
-  refine (ComputableIn.nat_rec ComputableIn.id (ComputableIn.const 0) hh).of_eq fun k =>
-    congrArg Part.some ?_
+  refine (ComputableIn.nat_rec ComputableIn.id (ComputableIn.const 0) hh).of_eq fun k => ?_
   have hrec : ∀ m, Nat.rec 0 (fun n b => hstep k (n, b)) m = A.dyadicNum m := by
     intro m
     induction m with

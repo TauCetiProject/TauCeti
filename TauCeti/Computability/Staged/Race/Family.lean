@@ -167,7 +167,7 @@ theorem computableIn₂_raceFamily {γ : Type*} [Primcodable α] [Primcodable γ
     (Primrec.option_bind₁ Primrec.id).comp
       (Primrec.list_find? Primrec.id (Primrec.option_isSome.comp Primrec.snd).to₂)
   refine (hfirst.computableIn.comp hrows).of_eq fun ⟨x, s⟩ => ?_
-  simp only [Part.some_inj, raceFamily]
+  simp only [raceFamily]
   have hmap := List.findSome?_map (p := id) (f := firstAt (D x)) (l := List.range (s + 1))
   rw [Function.id_comp] at hmap
   rw [← hmap]

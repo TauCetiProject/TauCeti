@@ -171,7 +171,7 @@ theorem computableIn_equivBitIndices_symm_fresh {ι : Type*} [Primcodable ι] {O
     ComputableIn₂ O fun i s => Finset.equivBitIndices.symm (fresh (A i) s) := by
   have hnext := hA.comp (ComputableIn.fst.pair (ComputableIn.succ.comp ComputableIn.snd))
   refine (Primrec.nat_ldiff.computableIn.comp (hnext.pair hA)).of_eq fun ⟨i, s⟩ => ?_
-  simp only [Part.some_inj, Nat.succ_eq_add_one]
+  simp only [Nat.succ_eq_add_one]
   apply Finset.equivBitIndices.injective
   -- The primitive-recursive operation and the decoder lemma use the same bitwise difference.
   exact (Finset.equivBitIndices_ldiff _ _).trans (by simp [fresh_eq_sdiff])

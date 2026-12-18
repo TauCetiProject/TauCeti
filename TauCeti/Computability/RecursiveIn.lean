@@ -142,6 +142,11 @@ open Encodable
 variable {α β γ : Type*} [Primcodable α] [Primcodable β] [Primcodable γ]
 variable {O : Set (ℕ →. ℕ)}
 
+/-- Pointwise equality preserves `O`-computability. -/
+theorem of_eq {f g : α → β} (hf : ComputableIn O f) (H : ∀ a, f a = g a) :
+    ComputableIn O g :=
+  (funext H : f = g) ▸ hf
+
 /-- Composition of total oracle-computable functions. -/
 theorem comp {f : β → γ} {g : α → β} (hf : ComputableIn O f) (hg : ComputableIn O g) :
     ComputableIn O (fun a => f (g a)) := by
@@ -368,7 +373,7 @@ theorem decide_exists_lt {P : α → ℕ → Prop} [DecidableRel P]
   have hany : Primrec fun l : List Bool => decide (∃ v ∈ l, v = true) :=
     (Primrec.eq.comp Primrec.id (Primrec.const true)).exists_mem_list.decide
   exact (hany.computableIn.comp hlist).of_eq fun a =>
-    congrArg Part.some <| decide_eq_decide.2 (by simp)
+    decide_eq_decide.2 (by simp)
 
 /-- Lifting a primitive-recursive computation on `Option ℕ` prefix lists to any `O`-computable
 family `σ`, when at bound `k` the computation depends only on the prefix `(List.range k).map (σ a)`

@@ -111,7 +111,7 @@ theorem computableIn_raceFamilyStage_setAnswers (Z : Set ℕ) :
       raceFamilyStage (setAnswers Z) p.1.get p.2.1 p.2.2 := by
   have hZ : ComputableIn {Z.oracle} (setAnswers Z) :=
     (Primrec.option_some.computableIn.comp Z.computableIn_indicator).of_eq fun z =>
-      congrArg Part.some (setAnswers_apply Z z).symm
+      (setAnswers_apply Z z).symm
   have hf : ComputableIn₂ {Z.oracle} fun (p : List.Vector Code k × ℕ) s =>
       raceFamilyStage (setAnswers Z) p.1.get p.2 s :=
     computableIn₂_raceFamilyStage (hZ.comp ComputableIn.snd)
