@@ -24,12 +24,17 @@ the spin-one-half value of Edmonds's operator `exp(iαJ_z) exp(iβJ_y) exp(iγJ_
 * `TauCeti.SU2.eulerMiddle β`: the middle factor `b_β`.
 * `TauCeti.SU2.eulerMiddleX θ`: the one-parameter subgroup `exp(iθJ_x)`.
 * `TauCeti.SU2.euler α β γ`: the Euler element.
+* `TauCeti.SU2.eulerX φ θ ψ`: the Euler element of Vilenkin and Klimyk.
 * `TauCeti.SU2.eulerBox`: the box `0 ≤ α < 2π`, `0 < β < π`, `-2π ≤ γ < 2π`.
 
 ## Main results
 
 * `TauCeti.SU2.coe_euler`: the four entries of `euler α β γ`.
 * `TauCeti.SU2.eulerMiddleX_eq_euler`: the `J_x` factor in Edmonds's Euler angles.
+* `TauCeti.SU2.coe_eulerX`: the four entries of `eulerX φ θ ψ`.
+* `TauCeti.SU2.eulerX_eq_euler`, `TauCeti.SU2.euler_eq_eulerX`: the conversion between the two
+  conventions.
+* `TauCeti.SU2.eulerX_inv`: `(eulerX φ θ ψ)⁻¹ = eulerX (-ψ) (-θ) (-φ)`.
 * `TauCeti.SU2.normSq_euler_apply_zero_zero`, `TauCeti.SU2.cos_eq_two_mul_normSq_euler_sub_one`:
   the squared modulus of the top-left entry determines the cosine of the middle angle.
 * `TauCeti.SU2.eulerMiddle_mul_euler_apply_zero_zero`,
@@ -314,6 +319,65 @@ theorem eulerMiddleX_eq_euler (θ : ℝ) : eulerMiddleX θ = euler (π / 2) θ (
   · rw [coe_eulerMiddleX, coe_euler]
     simp only [Matrix.of_apply, Matrix.cons_val_zero, Matrix.cons_val_one]
     rw [h₁, exp_pi_div_two_mul_I, mul_comm]
+
+/-- **The Euler element of Vilenkin and Klimyk**, `exp(iφJ_z) exp(iθJ_x) exp(iψJ_z)` at spin one
+half: the middle factor is the one-parameter subgroup `eulerMiddleX` of `J_x`, where
+`TauCeti.SU2.euler` has that of `J_y`. -/
+noncomputable def eulerX (φ θ ψ : ℝ) : SU2 :=
+  torusExp (φ / 2) * eulerMiddleX θ * torusExp (ψ / 2)
+
+/-- The Euler element of Vilenkin and Klimyk as the product of its three factors. -/
+theorem eulerX_def (φ θ ψ : ℝ) :
+    eulerX φ θ ψ = torusExp (φ / 2) * eulerMiddleX θ * torusExp (ψ / 2) :=
+  (rfl)
+
+/-- **The two Euler conventions** differ by a quarter turn of the outer angles:
+`eulerX φ θ ψ = euler (φ + π/2) θ (ψ - π/2)`. -/
+theorem eulerX_eq_euler (φ θ ψ : ℝ) : eulerX φ θ ψ = euler (φ + π / 2) θ (ψ - π / 2) := by
+  rw [eulerX_def, eulerMiddleX_eq_euler, euler_def, euler_def, add_div, sub_eq_neg_add, add_div,
+    torusExp_add, torusExp_add]
+  simp only [mul_assoc]
+
+/-- The Euler element in the convention of Edmonds in terms of that of Vilenkin and Klimyk:
+`euler α β γ = eulerX (α - π/2) β (γ + π/2)`. -/
+theorem euler_eq_eulerX (α β γ : ℝ) : euler α β γ = eulerX (α - π / 2) β (γ + π / 2) := by
+  rw [eulerX_eq_euler, sub_add_cancel, add_sub_cancel_right]
+
+/-- The entries of `eulerX φ θ ψ`. -/
+@[simp]
+theorem coe_eulerX (φ θ ψ : ℝ) :
+    (eulerX φ θ ψ : Matrix (Fin 2) (Fin 2) ℂ) =
+      !![Real.cos (θ / 2) * exp (I * ((φ + ψ) / 2)), I * Real.sin (θ / 2) * exp (I * ((φ - ψ) / 2));
+        I * Real.sin (θ / 2) * exp (-(I * ((φ - ψ) / 2))),
+          Real.cos (θ / 2) * exp (-(I * ((φ + ψ) / 2)))] := by
+  have hsum : I * (((φ + π / 2 : ℝ) + (ψ - π / 2 : ℝ)) / 2) = I * ((φ + ψ) / 2) := by
+    push_cast
+    ring
+  have hdiff : I * (((φ + π / 2 : ℝ) - (ψ - π / 2 : ℝ)) / 2) =
+      π / 2 * I + I * ((φ - ψ) / 2) := by
+    push_cast
+    ring
+  have hneg : exp (-(π / 2 * I)) = -I := by rw [exp_neg, exp_pi_div_two_mul_I, inv_I]
+  rw [eulerX_eq_euler, coe_euler, hsum, hdiff, neg_add, exp_add, exp_add, hneg,
+    exp_pi_div_two_mul_I]
+  congr 1
+  ext i j
+  fin_cases i <;> fin_cases j <;> simp <;> ring
+
+/-- With middle angle `0`, the Euler element is the torus element of the half-sum angle. -/
+@[simp]
+theorem eulerX_zero_middle (φ ψ : ℝ) : eulerX φ 0 ψ = torusExp ((φ + ψ) / 2) := by
+  rw [eulerX_def, eulerMiddleX_zero, mul_one, ← torusExp_add, add_div]
+
+/-- With the first and third angles `0`, the Euler element is the middle factor. -/
+@[simp]
+theorem eulerX_zero_outer (θ : ℝ) : eulerX 0 θ 0 = eulerMiddleX θ := by
+  rw [eulerX_def, zero_div, torusExp_zero, one_mul, mul_one]
+
+/-- **The inverse of an Euler element**: `(eulerX φ θ ψ)⁻¹ = eulerX (-ψ) (-θ) (-φ)`. -/
+theorem eulerX_inv (φ θ ψ : ℝ) : (eulerX φ θ ψ)⁻¹ = eulerX (-ψ) (-θ) (-φ) := by
+  rw [eulerX_def, eulerX_def, _root_.mul_inv_rev, _root_.mul_inv_rev, ← torusExp_neg,
+    ← torusExp_neg, ← eulerMiddleX_neg, neg_div, neg_div, mul_assoc]
 
 /-! ### Covering and bijectivity -/
 
