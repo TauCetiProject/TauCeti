@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.RingHom.FaithfullyFlat
-public import TauCeti.RingTheory.MvPolynomial.RootEquations
+public import TauCeti.RingTheory.MvPolynomial.RootEquations.Basic
 import Mathlib.RingTheory.Polynomial.Basic
 
 /-!

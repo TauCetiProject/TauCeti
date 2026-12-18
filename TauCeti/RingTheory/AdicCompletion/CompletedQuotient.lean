@@ -27,7 +27,7 @@ namespace AdicCompletion
 
 /-- The composite from a `J`-adically precomplete ring through any quotient to its completion
 at the image of `J` is surjective. -/
-theorem surjective_of_comp_mk {R : Type*} [CommRing R] (J I : Ideal R) [IsPrecomplete J R] :
+theorem of_comp_mk_surjective {R : Type*} [CommRing R] (J I : Ideal R) [IsPrecomplete J R] :
     Function.Surjective fun r : R ↦
       of (J.map (Ideal.Quotient.mk I)) (R ⧸ I) (Ideal.Quotient.mk I r) := by
   have : IsPrecomplete (J.map (Ideal.Quotient.mk I)) (R ⧸ I) := by

@@ -11,6 +11,8 @@ import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Perfect.IsPRadical
 import TauCeti.RingTheory.Perfect.PerfectClosure
+import TauCeti.RingTheory.RingHom.Flat
+import TauCeti.RingTheory.Spectrum.Prime.RingHom
 
 /-!
 # Faithful flatness modulo an element after perfection
@@ -34,47 +36,6 @@ public section
 namespace IsPRadical
 
 variable {R B D : Type*} [CommRing R] [CommRing B] [CommRing D]
-
--- Express the equational criterion on representatives of the quotient rings.
-private theorem flat_quotientMap_iff (f : R →+* D) (t : R) :
-    (Ideal.quotientMap ((Ideal.span {t}).map f) f Ideal.le_comap_map).Flat ↔
-      ∀ (l : ℕ) (a : Fin l → R) (x : Fin l → D), f t ∣ ∑ k, f (a k) * x k →
-        ∃ (m : ℕ) (c : Fin l → Fin m → R) (y : Fin m → D),
-          (∀ k, f t ∣ x k - ∑ r, f (c k r) * y r) ∧ ∀ r, t ∣ ∑ k, a k * c k r := by
-  let I := Ideal.span {t}
-  let J := I.map f
-  let q := Ideal.quotientMap J f Ideal.le_comap_map
-  let := q.toAlgebra
-  have hI := Ideal.Quotient.mk_surjective (I := I)
-  have hJ := Ideal.Quotient.mk_surjective (I := J)
-  change Module.Flat (R ⧸ I) (D ⧸ J) ↔ _
-  rw [Module.Flat.iff_forall_isTrivialRelation]
-  simp_rw [hI.comp_left.forall, hJ.comp_left.forall, Module.IsTrivialRelation,
-    hI.comp_left.comp_left.exists, hJ.comp_left.exists, Function.comp_apply,
-    Algebra.smul_def, RingHom.algebraMap_toAlgebra, q, Ideal.quotientMap_mk, ← map_mul, ← map_sum,
-    Ideal.Quotient.eq, Ideal.Quotient.eq_zero_iff_mem]
-  simp [J, I, Ideal.map_span, Ideal.mem_span_singleton]
-
-open PrimeSpectrum in
-private theorem surjective_comap_quotientMap_comp (i : R →+* B) (j : B →+* D) (I : Ideal R)
-    (hj : Function.Surjective (comap j))
-    (hi : Function.Surjective (comap (Ideal.quotientMap (I.map i) i Ideal.le_comap_map))) :
-    Function.Surjective
-      (comap (Ideal.quotientMap (I.map (j.comp i)) (j.comp i) Ideal.le_comap_map)) := by
-  intro P
-  obtain ⟨Q, rfl⟩ := hi P
-  obtain ⟨T, hT⟩ := hj (comap (Ideal.Quotient.mk _) Q)
-  have he : T ∈ Set.range (comap (Ideal.Quotient.mk (I.map (j.comp i)))) := by
-    rw [range_comap_of_surjective _ _ Ideal.Quotient.mk_surjective, Ideal.mk_ker,
-      mem_zeroLocus, SetLike.coe_subset_coe, ← Ideal.map_map, Ideal.map_le_iff_le_comap,
-      ← comap_asIdeal, hT, comap_asIdeal]
-    intro x hx
-    rw [Ideal.mem_comap, Ideal.Quotient.eq_zero_iff_mem.mpr hx]
-    exact Ideal.zero_mem _
-  obtain ⟨T, rfl⟩ := he
-  refine ⟨T, comap_injective_of_surjective _ Ideal.Quotient.mk_surjective ?_⟩
-  rw [← comap_comp_apply, ← comap_comp_apply, Ideal.quotientMap_comp_mk,
-    Ideal.quotientMap_comp_mk, comap_comp_apply, comap_comp_apply, comap_comp_apply, hT]
 
 variable (i : R →+* B) (j : B →+* D) (p : ℕ) [ExpChar R p] [IsPRadical j p]
 
@@ -117,14 +78,14 @@ map `B → D` to a perfect ring is flat modulo `t`, provided `R` is perfect. -/
 theorem flat_quotientMap (t : R) (h : ∀ n : ℕ,
     (Ideal.quotientMap ((Ideal.span {t ^ p ^ n}).map i) i Ideal.le_comap_map).Flat) :
     (Ideal.quotientMap ((Ideal.span {t}).map (j.comp i)) (j.comp i) Ideal.le_comap_map).Flat := by
-  refine (flat_quotientMap_iff _ _).mpr ?_
+  refine (Ideal.flat_quotientMap_span_singleton_iff _ _).mpr ?_
   intro l a x hx
   rcases subsingleton_or_nontrivial D with _ | _
   · exact ⟨0, fun _ ↦ Fin.elim0, Fin.elim0, fun _ ↦ ⟨0, Subsingleton.elim _ _⟩,
       fun r ↦ Fin.elim0 r⟩
   obtain ⟨n, b, hb, hrel⟩ := exists_pow_relation i j p t a x hx
   obtain ⟨m, c, y, hc, hy⟩ :=
-    (flat_quotientMap_iff _ _).mp (h n) l (fun k ↦ a k ^ p ^ n) b hrel
+    (Ideal.flat_quotientMap_span_singleton_iff _ _).mp (h n) l (fun k ↦ a k ^ p ^ n) b hrel
   obtain _ | ⟨hp⟩ := ‹ExpChar R p›
   · simp only [one_pow, pow_one] at hb hy
     refine ⟨m, c, j ∘ y, fun k ↦ ?_, hy⟩
@@ -156,7 +117,7 @@ theorem faithfullyFlat_quotientMap (t : R)
   have h₁ := (RingHom.FaithfullyFlat.iff_flat_and_comap_surjective.mp (h 1 one_pos)).2
   rw [pow_one] at h₁
   refine RingHom.FaithfullyFlat.iff_flat_and_comap_surjective.mpr ⟨?_,
-    surjective_comap_quotientMap_comp i j _ (isHomeomorph_comap j p).surjective h₁⟩
+    PrimeSpectrum.comap_quotientMap_comp_surjective i j _ (isHomeomorph_comap j p).surjective h₁⟩
   exact flat_quotientMap i j p t fun n ↦ (h _ (expChar_pow_pos R p n)).flat
 
 end IsPRadical

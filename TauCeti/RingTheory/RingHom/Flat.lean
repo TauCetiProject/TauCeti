@@ -27,6 +27,9 @@ as Frobenius, where `B = A` already carries its own `A`-module structure. It is 
 Since a relation involves only finitely many elements, the equational criterion also shows that
 flatness of `f : A →+* B` is detected on subrings `A' ⊆ A` and `B' ⊆ B` with `f(A') ⊆ B'`
 containing any prescribed finite sets (`RingHom.Flat.of_forall_finite_exists_restrict`).
+For the map `R ⧸ (t) → D ⧸ (t)` induced by `f : R →+* D`, the criterion is restated on
+representatives in `R` and `D` as divisibility conditions
+(`Ideal.flat_quotientMap_span_singleton_iff`).
 
 A map into a finite product is flat iff each of its components is (`TauCeti.flat_pi_iff`,
 with `RingHom.Flat.of_pi` for any index type); the underlying identification with flatness of
@@ -98,6 +101,34 @@ theorem Flat.of_forall_finite_exists_restrict {A B σA σB : Type*} [CommRing A]
   · simpa [a'] using congrArg Subtype.val (hc j)
 
 end RingHom
+
+namespace Ideal
+
+/-- **Equational criterion for flatness modulo an element**, on representatives: for
+`f : R →+* D` and `t ∈ R`, the induced map `R ⧸ (t) → D ⧸ (t)` is flat iff every relation
+`∑ₖ f (aₖ) xₖ ≡ 0 mod f t` in `D` is trivial modulo `f t`, that is, `xₖ ≡ ∑ᵣ f (cₖᵣ) yᵣ mod f t`
+for some `cₖᵣ ∈ R` and `yᵣ ∈ D` with `∑ₖ aₖ cₖᵣ ≡ 0 mod t` for every `r`. -/
+theorem flat_quotientMap_span_singleton_iff {R D : Type*} [CommRing R] [CommRing D]
+    (f : R →+* D) (t : R) :
+    (quotientMap ((span {t}).map f) f le_comap_map).Flat ↔
+      ∀ (l : ℕ) (a : Fin l → R) (x : Fin l → D), f t ∣ ∑ k, f (a k) * x k →
+        ∃ (m : ℕ) (c : Fin l → Fin m → R) (y : Fin m → D),
+          (∀ k, f t ∣ x k - ∑ r, f (c k r) * y r) ∧ ∀ r, t ∣ ∑ k, a k * c k r := by
+  let I := Ideal.span {t}
+  let J := I.map f
+  let q := Ideal.quotientMap J f Ideal.le_comap_map
+  let := q.toAlgebra
+  have hI := Ideal.Quotient.mk_surjective (I := I)
+  have hJ := Ideal.Quotient.mk_surjective (I := J)
+  change Module.Flat (R ⧸ I) (D ⧸ J) ↔ _
+  rw [Module.Flat.iff_forall_isTrivialRelation]
+  simp_rw [hI.comp_left.forall, hJ.comp_left.forall, Module.IsTrivialRelation,
+    hI.comp_left.comp_left.exists, hJ.comp_left.exists, Function.comp_apply,
+    Algebra.smul_def, RingHom.algebraMap_toAlgebra, q, Ideal.quotientMap_mk, ← map_mul, ← map_sum,
+    Ideal.Quotient.eq, Ideal.Quotient.eq_zero_iff_mem]
+  simp [J, I, Ideal.map_span, Ideal.mem_span_singleton]
+
+end Ideal
 
 namespace TauCeti
 

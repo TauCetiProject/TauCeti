@@ -8,6 +8,7 @@ module
 public import TauCeti.RingTheory.Perfectoid.Integral.Basic
 
 import TauCeti.Algebra.CharP.Lemmas
+import TauCeti.RingTheory.Ideal.Quotient.Lift
 import TauCeti.RingTheory.Perfectoid.Integral.Map
 import TauCeti.RingTheory.Perfectoid.Integral.Untilt
 import TauCeti.RingTheory.Perfectoid.PreTilt.Lift
@@ -35,24 +36,6 @@ public section
 open Ideal WittVector
 
 namespace TauCeti.Perfectoid
-
-private theorem existsUnique_comp_quotient {A B D T : Type*}
-    [Semiring A] [Semiring B] [CommRing D] [Semiring T] (π : A →+* B)
-    (hπ : Function.Surjective π) {a : A} (ha : π a = 0) (φ : A →+* D)
-    (i : B →+* D ⧸ span {φ a}) (hi : i.comp π = (Ideal.Quotient.mk _).comp φ)
-    (b : B →+* T) (hu : ∃! g : D →+* T, g.comp φ = b.comp π) :
-    ∃! g : D ⧸ span {φ a} →+* T, g.comp i = b := by
-  obtain ⟨g, hg, hgu⟩ := hu
-  have hker : span {φ a} ≤ RingHom.ker g := by
-    rw [span_singleton_le_iff_mem, RingHom.mem_ker, ← RingHom.comp_apply, hg, RingHom.comp_apply,
-      ha, map_zero]
-  let γ := Ideal.Quotient.lift (span {φ a}) g fun _ hx ↦ RingHom.mem_ker.mp (hker hx)
-  have hγ : γ.comp (Ideal.Quotient.mk _) = g := Ideal.Quotient.lift_comp_mk _ _ _
-  refine ⟨γ, (RingHom.cancel_right hπ).mp ?_, fun δ hδ ↦ Ideal.Quotient.ringHom_ext ?_⟩
-  · rw [RingHom.comp_assoc, hi, ← RingHom.comp_assoc, hγ, hg]
-  · rw [hγ]
-    apply hgu
-    rw [RingHom.comp_assoc, ← hi, ← RingHom.comp_assoc, hδ]
 
 variable {p : ℕ} [hp : Fact p.Prime]
 
@@ -122,7 +105,7 @@ theorem exists_perfectoidization_of_wittVector_dvd (q : R →+* B) (hq : Functio
     exact ⟨z, RingHom.ext fun _ ↦ Subsingleton.elim _ _,
       fun _ _ ↦ RingHom.ext fun _ ↦ Subsingleton.elim _ _⟩
   have : Fact ¬IsUnit (p : T) := ⟨IsIntegralPerfectoid.not_isUnit_natCast⟩
-  apply existsUnique_comp_quotient π hπ ha (WittVector.map j) i hi b
+  apply Ideal.Quotient.existsUnique_comp_span_singleton π hπ ha (WittVector.map j) i hi b
   apply existsUnique_comp_wittVector_map j (b.comp q)
   have hξT := ker_fontaineTheta_eq_span_map (b.comp q) hξ
   have hc := IsIntegralPerfectoid.isAdicComplete_span_coeff_zero hξT

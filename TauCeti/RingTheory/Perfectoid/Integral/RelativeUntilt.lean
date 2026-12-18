@@ -53,11 +53,11 @@ theorem untiltQuotientMap_mk (w : WittVector p (PreTilt T p)) :
   Ideal.Quotient.lift_mk _ _ _
 
 include hξ in
-/-- A distinguished element of Fontaine's kernel defines an integral perfectoid untilt.
-Its zeroth Witt coordinate has vanishing zeroth tilt coordinate, so the tilt is complete
-for the ideal it generates. -/
+/-- A distinguished element of Fontaine's kernel defines an integral perfectoid untilt. -/
 theorem isIntegralPerfectoid_untiltQuotient (hd : ξ.IsDistinguished) :
     IsIntegralPerfectoid p (WittVector p (PreTilt T p) ⧸ span {ξ}) := by
+  -- The zeroth Witt coordinate of `ξ` has vanishing zeroth tilt coordinate, so the tilt is
+  -- complete for the ideal it generates.
   have h₀ : coeff 0 (ξ.coeff 0) = 0 := by
     rw [← mk_fontaineTheta, RingHom.mem_ker.mp hξ, map_zero]
   have : IsAdicComplete (span {ξ.coeff 0}) (PreTilt T p) :=

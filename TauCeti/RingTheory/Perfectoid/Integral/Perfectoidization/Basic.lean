@@ -7,8 +7,8 @@ module
 
 public import TauCeti.RingTheory.Perfectoid.Integral.Basic
 import TauCeti.RingTheory.Perfectoid.Integral.Division
-import TauCeti.RingTheory.Perfectoid.Integral.RootCover
-import TauCeti.RingTheory.Perfectoid.Integral.RootDescent
+import TauCeti.RingTheory.Perfectoid.Integral.Root.Cover
+import TauCeti.RingTheory.Perfectoid.Integral.Root.Descent
 import TauCeti.RingTheory.Perfectoid.Integral.Tilt
 import TauCeti.RingTheory.WittVector.CompletedDivision
 

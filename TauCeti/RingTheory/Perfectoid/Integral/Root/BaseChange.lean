@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Perfectoid.Integral.RootQuotient
+public import TauCeti.RingTheory.Perfectoid.Integral.Root.Quotient
 import TauCeti.RingTheory.Perfectoid.Integral.Reduced
 
 /-!
@@ -61,7 +61,7 @@ theorem exists_preimage_of_perfectoidization_of_map_eq_span_roots (p : ℕ) [Fac
     apply Ideal.Quotient.ringHom_ext
     rw [RingHom.comp_assoc _ i k, hkl]
     rfl
-  obtain ⟨x, hx⟩ := surjective_completedRootQuotientMap p r (g c)
+  obtain ⟨x, hx⟩ := completedRootQuotientMap_surjective p r (g c)
   obtain ⟨d, rfl⟩ := Ideal.Quotient.mk_surjective x
   refine ⟨d, ?_⟩
   rw [← he, RingHom.comp_apply, ← hx]

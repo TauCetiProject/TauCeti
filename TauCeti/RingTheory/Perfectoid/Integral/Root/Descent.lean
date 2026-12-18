@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Perfectoid.Integral.RootBaseChange
+public import TauCeti.RingTheory.Perfectoid.Integral.Root.BaseChange
 public import TauCeti.RingTheory.Perfectoid.PreTilt.Descent
 import TauCeti.RingTheory.Perfectoid.Integral.CommonTarget
 

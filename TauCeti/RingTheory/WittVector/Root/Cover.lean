@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.WittVector.Teichmuller
-public import TauCeti.RingTheory.Perfect.CompletedQuotientFlat
-import TauCeti.RingTheory.MvPolynomial.RootEquationsQuotient
-import TauCeti.RingTheory.WittVector.RootEquations
+public import TauCeti.RingTheory.Perfect.Completed.QuotientFlat
+import TauCeti.RingTheory.MvPolynomial.RootEquations.Quotient
+import TauCeti.RingTheory.WittVector.Root.Equations
 
 /-!
 # Making Witt vectors Teichmüller representatives after base change

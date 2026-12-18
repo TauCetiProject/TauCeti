@@ -29,8 +29,7 @@ variable {p : ℕ} [Fact p.Prime] {A B : Type*} [CommRing A] [CommRing B]
   [Fact ¬IsUnit (p : A)] [Fact ¬IsUnit (p : B)] [IsAdicComplete (span {(p : A)}) A]
 
 /-- The image of the map on tilts is adically complete for the image of the zeroth Witt
-coordinate of any element of Fontaine's kernel. Precompleteness descends from the source,
-and separatedness follows from the embedding into the target. -/
+coordinate of any element of Fontaine's kernel. -/
 theorem isAdicComplete_range_map (f : A →+* B) {ξ : WittVector p (PreTilt A p)}
     (hξ : ξ ∈ RingHom.ker (WittVector.fontaineTheta A p)) :
     IsAdicComplete (span {(map p f).rangeRestrict (ξ.coeff 0)}) (map p f).range := by
@@ -43,6 +42,8 @@ theorem isAdicComplete_range_map (f : A →+* B) {ξ : WittVector p (PreTilt A p
     Perfection.isPrecomplete_span_singleton_of_coeff_zero_eq_zero h
   suffices IsAdicComplete (I.map g.rangeRestrict) g.range by
     simpa only [I, Ideal.map_span, Set.image_singleton] using this
+  -- Precompleteness descends from the source, and separatedness follows from the embedding
+  -- into the target.
   let := g.rangeRestrict.toAlgebra
   have hp := IsPrecomplete.of_surjective I
     (Algebra.linearMap (PreTilt A p) g.range) g.rangeRestrict_surjective

@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Perfectoid.Integral.Basic
-import TauCeti.RingTheory.Perfectoid.Integral.Perfectoidization
+import TauCeti.RingTheory.Perfectoid.Integral.Perfectoidization.Basic
 
 /-!
 # Perfectoidization preserves surjections

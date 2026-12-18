@@ -6,9 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Perfectoid.Integral.Basic
-public import TauCeti.RingTheory.Perfectoid.Integral.RootFactor
+public import TauCeti.RingTheory.Perfectoid.Integral.Root.Factor
 import Mathlib.RingTheory.AdicCompletion.LocalRing
-import TauCeti.RingTheory.Perfectoid.Integral.RootKernel
+import TauCeti.RingTheory.Perfectoid.Integral.Root.Kernel
 import TauCeti.RingTheory.Perfectoid.Integral.Map
 
 /-!
@@ -50,7 +50,7 @@ a family of compatible sequences of `p`-power roots is integral perfectoid. -/
 theorem isIntegralPerfectoid_completedRootQuotient : IsIntegralPerfectoid p Q := by
   let f := (algebraMap (A ⧸ J) Q).comp (Ideal.Quotient.mk J)
   have hs : Function.Surjective f := by
-    have h := AdicCompletion.surjective_of_comp_mk (span {(p : A)}) J
+    have h := AdicCompletion.of_comp_mk_surjective (span {(p : A)}) J
     rw [map_span, Set.image_singleton, map_natCast] at h
     exact h
   have : IsAdicComplete (span {(p : Q)}) Q := by

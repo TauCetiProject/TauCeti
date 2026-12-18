@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.WittVector.Division
-public import TauCeti.RingTheory.Perfect.CompletedPerfection
+public import TauCeti.RingTheory.Perfect.Completed.Perfection
 
 /-!
 # Completed perfection of a Witt vector division algebra

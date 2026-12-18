@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Perfectoid.Integral.UntiltFlat
+public import TauCeti.RingTheory.WittVector.QuotientFlat
 public import TauCeti.RingTheory.Perfectoid.Integral.Basic
 import TauCeti.RingTheory.Perfect.Basic
 import TauCeti.RingTheory.Perfectoid.Integral.Tilt
 import TauCeti.RingTheory.Perfectoid.Integral.RelativeUntilt
-import TauCeti.RingTheory.WittVector.RootCover
+import TauCeti.RingTheory.WittVector.Root.Cover
 
 /-!
 # Adjoining compatible roots over an integral perfectoid ring

@@ -50,9 +50,9 @@ theorem completedRootQuotientMap_mk (a : A) :
       algebraMap (A ⧸ J) Q (Ideal.Quotient.mk J a) := by rfl
 
 /-- If `A` is `p`-adically precomplete, the projection to the completed quotient is surjective. -/
-theorem surjective_completedRootQuotientMap [IsPrecomplete (span {(p : A)}) A] :
+theorem completedRootQuotientMap_surjective [IsPrecomplete (span {(p : A)}) A] :
     Function.Surjective (completedRootQuotientMap p r) := by
-  have h := AdicCompletion.surjective_of_comp_mk (span {(p : A)}) J
+  have h := AdicCompletion.of_comp_mk_surjective (span {(p : A)}) J
   rw [map_span, Set.image_singleton, map_natCast] at h
   intro y
   obtain ⟨a, ha⟩ := h y
