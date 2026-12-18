@@ -8,6 +8,10 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Transvection
 public import Mathlib.LinearAlgebra.Matrix.ToLin
 public import Mathlib.LinearAlgebra.Span.Defs
+public import Mathlib.LinearAlgebra.Dimension.Finrank
+import Mathlib.LinearAlgebra.Dimension.Constructions
+import Mathlib.LinearAlgebra.Dimension.Localization
+import Mathlib.LinearAlgebra.Dimension.RankNullity
 
 /-!
 # Fixed vectors and invariant subspaces of transvections
@@ -22,13 +26,17 @@ They have no common invariant line: the only subspaces of `K²` stable under bot
 any group containing two such matrices acts absolutely irreducibly on `K²`.
 
 The image of `transvection i j c` minus the identity is the line spanned by
-`Pi.single i c` (`Matrix.range_mulVecLin_transvection_sub_one`).
+`Pi.single i c` (`Matrix.range_mulVecLin_transvection_sub_one`). Over a domain with `c ≠ 0`, the
+quotient of `n → R` by this line has rank `card n - 1`
+(`Matrix.finrank_quotient_range_mulVecLin_transvection_sub_one`).
 
 ## Main results
 
 * `Matrix.transvection_mulVec`: `transvection i j c *ᵥ v = v + Pi.single i (c * v j)`.
 * `Matrix.transvection_mulVec_eq_self_iff`: the fixed vectors of a transvection.
 * `Matrix.range_mulVecLin_transvection_sub_one`: the image of a transvection minus the identity.
+* `Matrix.finrank_quotient_range_mulVecLin_transvection_sub_one`: over a domain, the quotient by
+  that image has rank `card n - 1` when `c ≠ 0`.
 * `Matrix.eq_bot_or_eq_top_of_transvection_mulVec_mem`: opposite nontrivial transvections have no
   common invariant subspace in `K²` other than `0` and `K²`.
 -/
@@ -64,6 +72,21 @@ theorem range_mulVecLin_transvection_sub_one (i j : n) (c : R) :
   ext v
   simp only [LinearMap.mem_range, key, Submodule.mem_span_singleton]
   exact ⟨fun ⟨w, hw⟩ ↦ ⟨w j, hw⟩, fun ⟨r, hr⟩ ↦ ⟨Pi.single j r, by simpa using hr⟩⟩
+
+/-- Over a domain, the quotient of `n → R` by the image of `transvection i j c` minus the
+identity has rank `card n - 1` when `c ≠ 0`, whether or not `c` is a unit. On `R²` this rank is
+one. -/
+theorem finrank_quotient_range_mulVecLin_transvection_sub_one [IsDomain R] (i j : n) {c : R}
+    (hc : c ≠ 0) :
+    Module.finrank R ((n → R) ⧸ LinearMap.range ((transvection i j c).mulVecLin - 1)) =
+      Fintype.card n - 1 := by
+  have h := Submodule.finrank_quotient_add_finrank
+    (LinearMap.range ((transvection i j c).mulVecLin - 1))
+  rw [range_mulVecLin_transvection_sub_one, ← (LinearEquiv.toSpanNonzeroSingleton R _ _
+    (by simpa using hc)).finrank_eq, Module.finrank_self,
+    Module.finrank_fintype_fun_eq_card] at h
+  rw [range_mulVecLin_transvection_sub_one]
+  omega
 
 end CommRing
 

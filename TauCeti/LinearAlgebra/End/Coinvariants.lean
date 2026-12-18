@@ -15,7 +15,6 @@ public import Mathlib.LinearAlgebra.TensorProduct.Tower
 public import Mathlib.RingTheory.LocalRing.MaximalIdeal.Basic
 
 public import Mathlib.LinearAlgebra.Unimodular
-import Mathlib.LinearAlgebra.Dimension.Localization
 import Mathlib.LinearAlgebra.FreeModule.PID
 import TauCeti.LinearAlgebra.Matrix.Transvection.Invariant
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
@@ -39,7 +38,7 @@ rank-one coinvariants only on a module that is itself free of rank one
 (`not_hasRankOneCoinvariants_one`), and `HasRankOneCoinvariants.mem_range_of_smul_mem_range`
 shows that free rank-one coinvariants are torsion-free over a ring without zero divisors. Hence
 a transvection `Matrix.transvection i j a`, such as `!![1, a; 0, 1]`, with `a` a nonunit of a
-domain fails the property (`not_hasRankOneCoinvariants_toLin'_transvection`): residual
+domain fails the property (`not_hasRankOneCoinvariants_mulVecLin_transvection`): residual
 nontriviality of a unipotent operator, not unipotence alone, is what gives free rank-one
 coinvariants.
 
@@ -52,7 +51,7 @@ finite extension of discrete valuation rings.
 
 For the elementary unipotent matrix with entry `a` above the diagonal,
 `hasRankOneCoinvariants_mulVecLin_transvection_iff` shows that the property holds exactly when `a`
-is a unit, while `finrank_quotient_range_mulVecLin_transvection_sub_one` shows that the
+is a unit, while `Matrix.finrank_quotient_range_mulVecLin_transvection_sub_one` shows that the
 coinvariants of a transvection `Matrix.transvection i j a` on `n → O` have rank `card n - 1`
 whenever `a ≠ 0` in a domain, hence rank one on `O²`. So for a nonzero nonunit `a`, such as
 a uniformiser of a discrete valuation ring, rank one alone does not give the property.
@@ -254,36 +253,22 @@ theorem hasRankOneCoinvariants_mulVecLin_transvection_iff {a : O} :
       fin_cases i <;> simp [hv, mul_assoc]
     exact ⟨(Submodule.quotEquivOfEq _ _ hker).trans (p.quotKerEquivOfSurjective hp)⟩
 
-/-- Over a domain, the coinvariants of a transvection `Matrix.transvection i j a` on `n → O` with
-`a ≠ 0` have rank `card n - 1`, whether or not `a` is a unit. On `O²` this rank is one. -/
-theorem finrank_quotient_range_mulVecLin_transvection_sub_one [IsDomain O] {n : Type*}
-    [Fintype n] [DecidableEq n] (i j : n) {a : O} (ha : a ≠ 0) :
-    finrank O ((n → O) ⧸ LinearMap.range ((Matrix.transvection i j a).mulVecLin - 1)) =
-      Fintype.card n - 1 := by
-  have h := Submodule.finrank_quotient_add_finrank
-    (LinearMap.range ((Matrix.transvection i j a).mulVecLin - 1))
-  rw [Matrix.range_mulVecLin_transvection_sub_one, ← (LinearEquiv.toSpanNonzeroSingleton O _ _
-    (by simpa using ha)).finrank_eq, finrank_self, finrank_fintype_fun_eq_card] at h
-  rw [Matrix.range_mulVecLin_transvection_sub_one]
-  omega
-
 /-- Over a domain, a transvection `Matrix.transvection i j a` with `i ≠ j` and `a` not a unit does
 not have free rank-one coinvariants on `n → O`. For `a` a uniformiser of a discrete valuation ring,
 the range of `u - 1` lies in the maximal ideal times `O²`, so the primitivity hypothesis of
 `hasRankOneCoinvariants_of_primitive_unipotent` cannot be dropped. -/
-theorem not_hasRankOneCoinvariants_toLin'_transvection [IsDomain O] {n : Type*} [Fintype n]
+theorem not_hasRankOneCoinvariants_mulVecLin_transvection [IsDomain O] {n : Type*} [Fintype n]
     [DecidableEq n] {i j : n} (hij : i ≠ j) {a : O} (hunit : ¬ IsUnit a) :
-    ¬ HasRankOneCoinvariants (Matrix.toLin' (Matrix.transvection i j a) : End O (n → O)) := by
+    ¬ HasRankOneCoinvariants (Matrix.transvection i j a).mulVecLin := by
   rcases eq_or_ne a 0 with rfl | ha
   -- For `a = 0` the transvection is the identity of a module of rank at least two.
-  · rw [Matrix.transvection_zero, Matrix.toLin'_apply', Matrix.mulVecLin_one, ← one_eq_id]
+  · rw [Matrix.transvection_zero, Matrix.mulVecLin_one, ← one_eq_id]
     refine not_hasRankOneCoinvariants_one ?_
     rw [finrank_fintype_fun_eq_card]
     exact (Fintype.one_lt_card_iff.mpr ⟨i, j, hij⟩).ne'
   -- For `a ≠ 0` the class of `Pi.single i 1` is a nonzero torsion class, since
   -- `a • Pi.single i 1` lies in the range of `u - 1`, the line spanned by `Pi.single i a`.
   intro h
-  rw [Matrix.toLin'_apply'] at h
   have hmem : a • Pi.single i (1 : O) ∈
       LinearMap.range ((Matrix.transvection i j a).mulVecLin - 1) := by
     rw [Matrix.range_mulVecLin_transvection_sub_one, ← Pi.single_smul', smul_eq_mul, mul_one]
