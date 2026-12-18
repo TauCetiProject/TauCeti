@@ -98,6 +98,13 @@ theorem lipschitzOnWith_extend (hΩ : Convex ℝ (Ω : Set E)) (f : CkHolderSpac
   · rw [← NNReal.coe_le_coe, coe_nnNorm, coe_nnNorm, ← norm_iteratedFDeriv_one (𝕜 := ℝ)]
     exact f.norm_iteratedFDeriv_extend_le (i := 1) (by omega) ⟨x, hx⟩
 
+/-- On a convex open set, an element of positive differentiability order is Lipschitz
+as a map on the domain subtype, with constant its norm. -/
+theorem lipschitzWith_coe_of_convex (hΩ : Convex ℝ (Ω : Set E)) (hk : 1 ≤ k)
+    (f : CkHolderSpaceOn k α Ω F) : LipschitzWith ‖f‖₊ (f : Ω → F) := by
+  obtain ⟨l, rfl⟩ := Nat.exists_eq_add_of_le' hk
+  simpa only [Set.domRestrict_def, extend_apply] using (f.lipschitzOnWith_extend hΩ).to_restrict
+
 /-- From order one on, the extension to the closure is differentiable on `Ω`. -/
 theorem differentiableOn_closureExtend (f : CkHolderSpaceOn (k + 1) α Ω F) :
     DifferentiableOn ℝ f.closureExtend Ω := fun _ hx ↦

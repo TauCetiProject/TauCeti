@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Holder.OpenSet.Closure
 import TauCeti.Analysis.Holder.OpenSet.FDeriv
 import TauCeti.Analysis.Calculus.MeanValue
+import TauCeti.Topology.MetricSpace.Holder
 
 /-!
 # Restriction of a differentiable coefficient to a bounded Hölder field
@@ -31,17 +32,17 @@ variable {X E F : Type*} [MetricSpace X] [NormedAddCommGroup E] [NormedSpace ℝ
 variable (hΩ : Convex ℝ (Ω : Set E)) (p : HolderSpace α X E) (hp : ∀ x, p x ∈ Ω)
 
 private def compHolderField (hk : 1 ≤ k) (a : CkHolderSpaceOn k β Ω F) : HolderSpace α X F := by
-  have ha : LipschitzWith ‖a‖₊ (a : Ω → F) := by
-    obtain ⟨l, rfl⟩ := Nat.exists_eq_add_of_le' hk
-    simpa only [Set.domRestrict_def, extend_apply] using (a.lipschitzOnWith_extend hΩ).to_restrict
+  have ha := a.lipschitzWith_coe_of_convex hΩ hk
   let v : X → Ω := fun x ↦ ⟨p x, hp x⟩
+  have hv : HolderWith (nnHolderNorm α (p : X → E)) α v :=
+    (isometry_subtypeVal (s := (Ω : Set E))).holderWith_comp_iff.mp (by
+      simpa only [Function.comp_def, v] using p.holderWith)
   let f := BoundedContinuousFunction.ofNormedAddCommGroup (fun x ↦ a (v x))
     (a.continuous.comp (p.continuous.subtype_mk _)) ‖a‖
     (fun x ↦ a.norm_apply_le (v x))
-  let hv : HolderWith (‖a‖₊ * nnHolderNorm α (p : X → E)) α f := by
-    simpa [f, Function.comp_def] using ha.holderWith.comp
-      (show HolderWith (nnHolderNorm α (p : X → E)) α v from p.holderWith)
-  exact HolderSpace.ofBoundedContinuousFunction f hv.memHolder
+  have hf : HolderWith (‖a‖₊ * nnHolderNorm α (p : X → E)) α f := by
+    simpa [f, Function.comp_def] using ha.holderWith.comp hv
+  exact HolderSpace.ofBoundedContinuousFunction f hf.memHolder
 
 private theorem compHolderField_apply (hk : 1 ≤ k) (a : CkHolderSpaceOn k β Ω F) (x : X) :
     compHolderField hΩ p hp hk a x = a ⟨p x, hp x⟩ := by
@@ -49,9 +50,7 @@ private theorem compHolderField_apply (hk : 1 ≤ k) (a : CkHolderSpaceOn k β �
 
 private theorem norm_compHolderField_le (hk : 1 ≤ k) (a : CkHolderSpaceOn k β Ω F) :
     ‖compHolderField hΩ p hp hk a‖ ≤ (1 + ‖p‖) * ‖a‖ := by
-  obtain ⟨l, rfl⟩ := Nat.exists_eq_add_of_le' hk
-  have ha : LipschitzWith ‖a‖₊ (a : Ω → F) := by
-    simpa only [Set.domRestrict_def, extend_apply] using (a.lipschitzOnWith_extend hΩ).to_restrict
+  have ha := a.lipschitzWith_coe_of_convex hΩ hk
   have hdiff (x y : X) : ‖compHolderField hΩ p hp hk a x - compHolderField hΩ p hp hk a y‖ ≤
       (‖a‖ * ‖p‖) * dist x y ^ (α : ℝ) := by
     rw [compHolderField_apply, compHolderField_apply, ← dist_eq_norm, mul_assoc]
