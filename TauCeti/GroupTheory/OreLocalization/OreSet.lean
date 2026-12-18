@@ -32,8 +32,8 @@ section Intrinsic
 variable (hreg : ∀ s : S, IsRightRegular (s : A))
   (hmem : ∀ (s : S) (a : A), ∃ b : A, b * s = s * a)
 
-/-- Right cancellation and stability of each principal right ideal under division on the
-right by its generator give left Ore witnesses with unchanged denominators. -/
+/-- Right cancellation and inclusion of each principal right ideal in the corresponding
+left ideal give left Ore witnesses with unchanged denominators. -/
 @[instance_reducible]
 noncomputable def oreSetOfRightRegular (hreg : ∀ s : S, IsRightRegular (s : A))
     (hmem : ∀ (s : S) (a : A), ∃ b : A, b * s = s * a) : OreSet S where
@@ -57,7 +57,7 @@ end Intrinsic
 @[instance_reducible]
 noncomputable def oreSetOpOfLeftRegular (hreg : ∀ s : S, IsLeftRegular (s : A))
     (hmem : ∀ (s : S) (a : A), ∃ b : A, s * b = a * s) : OreSet S.op :=
-  oreSetOfRightRegular (fun s ↦ (hreg (S.equivOp.symm s)).op) fun s a ↦ by
+  oreSetOfRightRegular (fun s ↦ isRightRegular_op.mpr (hreg (S.equivOp.symm s))) fun s a ↦ by
     obtain ⟨b, hb⟩ := hmem (S.equivOp.symm s) a.unop
     exact ⟨op b, unop_injective hb⟩
 
@@ -91,7 +91,7 @@ theorem oreSetOfMulMulInvMem_map_oreNum
     f (@oreNum A _ S (oreSetOfMulMulInvMem f hf hunit hmem) a s) =
       f s * f a * ↑(hunit s).unit⁻¹ :=
   by
-    letI := oreSetOfMulMulInvMem f hf hunit hmem
+    let _ := oreSetOfMulMulInvMem f hf hunit hmem
     have h := congrArg f (ore_eq a s).symm
     rw [oreSetOfMulMulInvMem_oreDenom, map_mul, map_mul] at h
     rw [← h, mul_assoc]
@@ -126,7 +126,7 @@ theorem oreSetOpOfInvMulMulMem_map_unop_oreNum
     (a : Aᵐᵒᵖ) (s : S.op) :
     f (@oreNum Aᵐᵒᵖ _ S.op (oreSetOpOfInvMulMulMem f hf hunit hmem) a s).unop =
       ↑(hunit (S.equivOp.symm s)).unit⁻¹ * f a.unop * f (S.equivOp.symm s) := by
-  letI := oreSetOpOfInvMulMulMem f hf hunit hmem
+  let _ := oreSetOpOfInvMulMulMem f hf hunit hmem
   have h := congrArg unop (ore_eq a s).symm
   rw [oreSetOpOfInvMulMulMem_oreDenom, unop_mul, unop_mul] at h
   have heq := congrArg f h
