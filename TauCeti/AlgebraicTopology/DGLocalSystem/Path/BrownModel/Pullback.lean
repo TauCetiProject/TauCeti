@@ -77,6 +77,8 @@ space `Q` with coefficients pulled back along the constant loops `Q → 𝓛₀Q
   `H^{-n}(φ^* C_*(F'_q) ⊗ K_m) ≅ H_n(B ×_{B'} E'_q)`.
 * `TauCeti.BrownModel.pullbackFibrationHomologyIsoPreimagePathComponent`: the same over the path
   component of `b`, for a base that need not be path connected.
+* `TauCeti.BrownModel.pullbackFibrationComparisonHomologyMap`: the fibration comparison
+  `H^{-n}(φ^* C_*(F'_q) ⊗ K_m) → H_n(B ×_{B'} E'_q)` underlying both, with no connectivity.
 
 ## Main results
 
@@ -133,6 +135,46 @@ instance quasiIso_coefficientCochainComplexMap_fibrationLocalSystemPullbackSndMa
     (isQuasiIso_fibrationLocalSystemPullbackSndMap
       (isHurewiczFibration_endpoint.{0} q) φ hφ)
 
+omit [PathConnectedSpace B] in
+/-- The fibration comparison of the base change `B ×_{B'} E'_q → B` along `φ` of the Moore-path
+replacement `q' : E'_q → B'`, read through the quasi-isomorphism from the DG local system of the
+base change to the pullback along `φ` of that of `q'`. -/
+private def baseChangeComparisonHomologyMap (n : ℕ) :
+    (M.cocycle.coefficientCochainComplex
+        ((DGLocalSystem.pullback R φ hφ).obj
+          (fibrationLocalSystem R (endpoint q) b')).isDGRightModule).homology (-n) ⟶
+      ((normalizedCubicalChainComplex R).obj
+        (TopCat.of {x : B × MooreReplacement q // φ x.1 = endpoint q x.2})).homology n :=
+  (isoOfQuasiIsoAt (M.cocycle.coefficientCochainComplexMap _ _
+      (fibrationLocalSystemPullbackSndMap R (endpoint q) φ hφ)) (-n)).inv ≫
+    homologyMap (M.projFibrationComparisonCochainMap
+      (TopCat.pullbackFst (TopCat.ofHom φ) (TopCat.ofHom (endpoint q))).hom) (-n) ≫
+    (((normalizedCubicalChainComplex R).obj (TopCat.of
+      {x : B × MooreReplacement q // φ x.1 = endpoint q x.2})).extendHomologyIso
+      ComplexShape.embeddingDownNat rfl).hom
+
+omit [PathConnectedSpace B] in
+/-- **The fibration comparison with pulled-back coefficients.** Let `φ : B → B'` be a map with
+`φ b = b'`, `q : E → B'` any map and `M` a Brown model at `b`; neither `B` nor `B'` need be path
+connected. This is the map from the homology in degree `-n` of the twisted complex of `M` with
+coefficients in `φ^* C_*(F'_q)` to the cubical singular homology `H_n` of the base change
+`B ×_{B'} E'_q` induced by the inclusion of `q` into its Moore-path replacement, followed by the
+inverse of the map induced by the base change square and by the fibration comparison of the base
+change. When `B` is path connected it is the isomorphism
+`TauCeti.BrownModel.pullbackFibrationHomologyIso`
+(`TauCeti.BrownModel.pullbackFibrationHomologyIso_hom_eq_pullbackFibrationComparisonHomologyMap`).
+-/
+def pullbackFibrationComparisonHomologyMap (n : ℕ) :
+    (M.cocycle.coefficientCochainComplex
+        ((DGLocalSystem.pullback R φ hφ).obj
+          (fibrationLocalSystem R q b')).isDGRightModule).homology (-n) ⟶
+      ((normalizedCubicalChainComplex R).obj
+        (TopCat.of {x : B × MooreReplacement q // φ x.1 = endpoint q x.2})).homology n :=
+  homologyMap (M.cocycle.coefficientCochainComplexMap _ _
+      ((DGLocalSystem.pullback R φ hφ).map (fibrationLocalSystemMap R (b := b') (incl q)
+        (endpoint_comp_incl q)))) (-n) ≫
+    M.baseChangeComparisonHomologyMap φ hφ q n
+
 /-- **Brown's theorem with pulled-back coefficients.** Let `φ : B → B'` be a map with `φ b = b'`
 from a path-connected space, `q : E → B'` any map and `M` a Brown model at `b`. The homology in
 degree `-n` of the twisted complex of `M` with coefficients in the pullback `φ^* C_*(F'_q)` of the
@@ -167,6 +209,15 @@ theorem pullbackFibrationHomologyIso_hom (n : ℕ) :
           (TopCat.pullbackFst (TopCat.ofHom φ) (TopCat.ofHom (endpoint q))).hom n).hom :=
   (rfl)
 
+/-- Over a path-connected base, `TauCeti.BrownModel.pullbackFibrationHomologyIso` is the fibration
+comparison with pulled-back coefficients
+`TauCeti.BrownModel.pullbackFibrationComparisonHomologyMap`. -/
+theorem pullbackFibrationHomologyIso_hom_eq_pullbackFibrationComparisonHomologyMap (n : ℕ) :
+    (M.pullbackFibrationHomologyIso φ hφ q n).hom =
+      M.pullbackFibrationComparisonHomologyMap φ hφ q n := by
+  rw [pullbackFibrationHomologyIso_hom, fibrationHomologyIso_hom]
+  rfl
+
 end Pullback
 
 section PathComponent
@@ -199,27 +250,19 @@ def pullbackFibrationHomologyIsoPreimagePathComponent (n : ℕ) :
 
 /-- **Brown's theorem over a path component, read in the whole base change.** Followed by the map
 induced by the inclusion of the part over the path component of `b` into `B ×_{B'} E'_q`, the
-isomorphism `TauCeti.BrownModel.pullbackFibrationHomologyIsoPreimagePathComponent` is the map
-induced by the inclusion of `q` into its Moore-path replacement, followed by the inverse of the
-map induced by the base change square and by the fibration comparison of the base change. -/
+isomorphism `TauCeti.BrownModel.pullbackFibrationHomologyIsoPreimagePathComponent` is the
+fibration comparison with pulled-back coefficients
+`TauCeti.BrownModel.pullbackFibrationComparisonHomologyMap`. -/
 theorem pullbackFibrationHomologyIsoPreimagePathComponent_hom_comp_homologyMap (n : ℕ) :
     (M.pullbackFibrationHomologyIsoPreimagePathComponent φ hφ q n).hom ≫
         homologyMap ((normalizedCubicalChainComplex R).map (TopCat.ofHom
           (⟨Subtype.val, continuous_subtypeVal⟩ :
             C((TopCat.pullbackFst (TopCat.ofHom φ) (TopCat.ofHom (endpoint q))).hom ⁻¹'
               pathComponent b, {x : B × MooreReplacement q // φ x.1 = endpoint q x.2})))) n =
-      homologyMap (M.cocycle.coefficientCochainComplexMap _ _
-          ((DGLocalSystem.pullback R φ hφ).map (fibrationLocalSystemMap R (b := b') (incl q)
-            (endpoint_comp_incl q)))) (-n) ≫
-        (isoOfQuasiIsoAt (M.cocycle.coefficientCochainComplexMap _ _
-          (fibrationLocalSystemPullbackSndMap R (endpoint q) φ hφ)) (-n)).inv ≫
-        homologyMap (M.projFibrationComparisonCochainMap
-          (TopCat.pullbackFst (TopCat.ofHom φ) (TopCat.ofHom (endpoint q))).hom) (-n) ≫
-        (((normalizedCubicalChainComplex R).obj (TopCat.of
-          {x : B × MooreReplacement q // φ x.1 = endpoint q x.2})).extendHomologyIso
-          ComplexShape.embeddingDownNat rfl).hom := by
-  simp only [pullbackFibrationHomologyIsoPreimagePathComponent, Iso.trans_hom, Iso.symm_hom,
-    isoOfQuasiIsoAt_hom, Category.assoc]
+      M.pullbackFibrationComparisonHomologyMap φ hφ q n := by
+  simp only [pullbackFibrationHomologyIsoPreimagePathComponent,
+    pullbackFibrationComparisonHomologyMap, baseChangeComparisonHomologyMap, Iso.trans_hom,
+    Iso.symm_hom, isoOfQuasiIsoAt_hom, Category.assoc]
   exact congrArg (_ ≫ _ ≫ ·) (M.fibrationHomologyIsoPreimagePathComponent_hom_comp_homologyMap
     (TopCat.pullbackFst (TopCat.ofHom φ) (TopCat.ofHom (endpoint q))).hom n)
 
@@ -343,21 +386,10 @@ private theorem homologyMap_directMap_projFibrationComparisonCochainMap_pullback
           (fibrationLocalSystem R (endpoint q) x))) (-n) ≫
       homologyMap (ν.directMap ((DGLocalSystem.pullback R ψ hψ).obj
         (fibrationLocalSystem R (endpoint q) x))) (-n) ≫
-        (isoOfQuasiIsoAt (N.cocycle.coefficientCochainComplexMap _ _
-          (fibrationLocalSystemPullbackSndMap R (endpoint q) ψ hψ)) (-n)).inv ≫
-          homologyMap (N.projFibrationComparisonCochainMap
-            (TopCat.pullbackFst (TopCat.ofHom ψ) (TopCat.ofHom (endpoint q))).hom) (-n) ≫
-            (((normalizedCubicalChainComplex R).obj (TopCat.of
-              {y : B' × MooreReplacement q // ψ y.1 = endpoint q y.2})).extendHomologyIso
-              ComplexShape.embeddingDownNat rfl).hom =
-      (isoOfQuasiIsoAt (M.cocycle.coefficientCochainComplexMap _ _
-          (fibrationLocalSystemPullbackSndMap R (endpoint q) (ψ.comp φ) hχ)) (-n)).inv ≫
-        homologyMap (M.projFibrationComparisonCochainMap
-          (TopCat.pullbackFst (TopCat.ofHom (ψ.comp φ)) (TopCat.ofHom (endpoint q))).hom) (-n) ≫
-          (((normalizedCubicalChainComplex R).obj (TopCat.of
-            {y : B × MooreReplacement q // (ψ.comp φ) y.1 = endpoint q y.2})).extendHomologyIso
-            ComplexShape.embeddingDownNat rfl).hom ≫
-            homologyMap ((normalizedCubicalChainComplex R).map h) n := by
+        N.baseChangeComparisonHomologyMap ψ hψ q n =
+      M.baseChangeComparisonHomologyMap (ψ.comp φ) hχ q n ≫
+        homologyMap ((normalizedCubicalChainComplex R).map h) n := by
+  simp only [baseChangeComparisonHomologyMap, Category.assoc]
   -- Pasting the base-change squares, in homology.
   have hpaste : homologyMap (M.cocycle.coefficientCochainComplexMap _ _
         (fibrationLocalSystemPullbackSndMap R (endpoint q) (ψ.comp φ) hχ)) (-n) ≫
@@ -414,28 +446,11 @@ private theorem homologyMap_directMap_comp_projFibrationComparisonCochainMap_pul
           (fibrationLocalSystem R q x))) (-n) ≫
       homologyMap (ν.directMap ((DGLocalSystem.pullback R ψ hψ).obj
         (fibrationLocalSystem R q x))) (-n) ≫
-        homologyMap (N.cocycle.coefficientCochainComplexMap _ _
-          ((DGLocalSystem.pullback R ψ hψ).map (fibrationLocalSystemMap R (b := x) (incl q)
-            (endpoint_comp_incl q)))) (-n) ≫
-        (isoOfQuasiIsoAt (N.cocycle.coefficientCochainComplexMap _ _
-          (fibrationLocalSystemPullbackSndMap R (endpoint q) ψ hψ)) (-n)).inv ≫
-        homologyMap (N.projFibrationComparisonCochainMap
-          (TopCat.pullbackFst (TopCat.ofHom ψ) (TopCat.ofHom (endpoint q))).hom) (-n) ≫
-        (((normalizedCubicalChainComplex R).obj (TopCat.of
-          {y : B' × MooreReplacement q // ψ y.1 = endpoint q y.2})).extendHomologyIso
-          ComplexShape.embeddingDownNat rfl).hom =
-      (homologyMap (M.cocycle.coefficientCochainComplexMap _ _
-          ((DGLocalSystem.pullback R χ hχ).map (fibrationLocalSystemMap R (b := x) (incl q)
-            (endpoint_comp_incl q)))) (-n) ≫
-        (isoOfQuasiIsoAt (M.cocycle.coefficientCochainComplexMap _ _
-          (fibrationLocalSystemPullbackSndMap R (endpoint q) χ hχ)) (-n)).inv ≫
-        homologyMap (M.projFibrationComparisonCochainMap
-          (TopCat.pullbackFst (TopCat.ofHom χ) (TopCat.ofHom (endpoint q))).hom) (-n) ≫
-        (((normalizedCubicalChainComplex R).obj (TopCat.of
-          {y : B × MooreReplacement q // χ y.1 = endpoint q y.2})).extendHomologyIso
-          ComplexShape.embeddingDownNat rfl).hom) ≫
+        N.pullbackFibrationComparisonHomologyMap ψ hψ q n =
+      M.pullbackFibrationComparisonHomologyMap χ hχ q n ≫
         homologyMap ((normalizedCubicalChainComplex R).map h) n := by
   subst hψφ
+  simp only [pullbackFibrationComparisonHomologyMap, Category.assoc]
   set e := DGLocalSystem.pullbackComp R ψ φ hψ hφ
   -- Move the inclusion of `q` into its Moore-path replacement across `e`, in homology.
   have hnat : homologyMap (M.cocycle.coefficientCochainComplexMap _ _
@@ -459,7 +474,6 @@ private theorem homologyMap_directMap_comp_projFibrationComparisonCochainMap_pul
     reassoc_of% hnat,
     homologyMap_directMap_projFibrationComparisonCochainMap_pullbackFst M N ν hk_mem hk ψ hψ hχ q
       h (congrArg TopCat.Hom.hom hh₁) hh₂ n]
-  simp only [Category.assoc]
 
 /-- **Direct maps between stages are maps of homotopy pullbacks.** Let `φ : B → B'` be a map of
 path-connected spaces, `ψ : B' → X` and `χ = ψ ∘ φ` maps to a space `X`, `q : E → X` any map, `M`
@@ -501,10 +515,8 @@ theorem homologyMap_directMap_pullbackFibrationHomologyIso_hom [PathConnectedSpa
         (N.pullbackFibrationHomologyIso ψ hψ q n).hom =
       (M.pullbackFibrationHomologyIso χ hχ q n).hom ≫
         homologyMap ((normalizedCubicalChainComplex R).map h) n := by
-  rw [pullbackFibrationHomologyIso_hom, pullbackFibrationHomologyIso_hom, fibrationHomologyIso_hom,
-    fibrationHomologyIso_hom]
-  -- The base changes are those of `TopCat.pullbackFst` only up to unfolding the coercions of
-  -- `TopCat.ofHom`, which `simp` does not see through.
+  rw [pullbackFibrationHomologyIso_hom_eq_pullbackFibrationComparisonHomologyMap,
+    pullbackFibrationHomologyIso_hom_eq_pullbackFibrationComparisonHomologyMap]
   exact homologyMap_directMap_comp_projFibrationComparisonCochainMap_pullbackFst M N ν hk_mem hk ψ
     hψ χ hχ hψφ q h hh₁ hh₂ n
 
@@ -578,9 +590,8 @@ theorem homologyMap_directMap_pullbackFibrationHomologyIsoPreimagePathComponent_
   -- Read both sides in the whole base changes, where they are the fibration comparisons.
   rw [hsq, pullbackFibrationHomologyIsoPreimagePathComponent_hom_comp_homologyMap,
     reassoc_of% (pullbackFibrationHomologyIsoPreimagePathComponent_hom_comp_homologyMap M χ hχ q n)]
-  simpa only [Category.assoc] using
-    homologyMap_directMap_comp_projFibrationComparisonCochainMap_pullbackFst M N ν hk_mem hk ψ hψ χ
-      hχ hψφ q h hh₁ hh₂ n
+  exact homologyMap_directMap_comp_projFibrationComparisonCochainMap_pullbackFst M N ν hk_mem hk ψ
+    hψ χ hχ hψφ q h hh₁ hh₂ n
 
 end Transition
 
