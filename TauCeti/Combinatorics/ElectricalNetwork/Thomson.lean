@@ -178,7 +178,7 @@ theorem flowEnergy_eq_one_div_capacity_iff (hAB : Disjoint A B) (hθ : N.IsUnitF
 
 /-- Exchanging disjoint terminals reverses the normalized equilibrium current, including the zero
 current when the capacity vanishes. -/
-theorem currentBetween_eq_neg (hAB : Disjoint A B) :
+theorem currentBetween_swap (hAB : Disjoint A B) :
     N.currentBetween B A = -N.currentBetween A B := by
   rcases (capacity_nonneg (N := N) A B).eq_or_lt with hc | hc
   · rw [currentBetween_eq_zero_of_capacity_eq_zero hc.symm,
