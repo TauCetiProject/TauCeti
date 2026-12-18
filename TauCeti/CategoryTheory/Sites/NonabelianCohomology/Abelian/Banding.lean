@@ -29,8 +29,6 @@ translations, which are the two laws of a banding.
 
 ## Main declarations
 
-* `CategoryTheory.Sheaf.overSectionsMulEquiv`: the compatible sections of `G.over U` are the
-  sections of `G` over `U`.
 * `CategoryTheory.Sheaf.torsorPseudofunctorAbelianBanding`: the `A`-banding of the stack of
   torsors under `A`, with `torsorPseudofunctorAbelianBanding_mulEquiv_hom_hom_app` computing its
   band automorphisms as translations.
@@ -44,57 +42,13 @@ translations, which are the two laws of a banding.
 
 public noncomputable section
 
-open CategoryTheory Opposite Limits
+open CategoryTheory Opposite
 
 universe w v u
 
 namespace CategoryTheory.Sheaf
 
 variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
-
-section OverSections
-
-variable (G : Sheaf J GrpCat.{w}) (U : C)
-
-/-- The compatible families of sections of the restriction `G.over U` of a sheaf of groups to the
-slice site over `U` are the sections of `G` over `U`: a family is determined by its value at the
-terminal object `Over.mk (𝟙 U)` of the slice, whose underlying object is `U`. -/
-def overSectionsMulEquiv : ((G.over U).obj ⋙ forget GrpCat).sections ≃* G.obj.obj (op U) :=
-  GrpCat.sectionsMulEquivOfIsInitial (initialOpOfTerminal Over.mkIdTerminal)
-
-/-- The section of `G` over `U` attached to a compatible family is its value at the terminal
-object `Over.mk (𝟙 U)` of the slice. -/
-@[simp]
-lemma overSectionsMulEquiv_apply (s : ((G.over U).obj ⋙ forget GrpCat).sections) :
-    overSectionsMulEquiv G U s = s.val (op (Over.mk (𝟙 U))) :=
-  GrpCat.sectionsMulEquivOfIsInitial_apply _ s
-
-/-- The compatible family attached to a section `g` of `G` over `U` takes at `X : Over U` the
-restriction of `g` along the structure arrow of `X`. -/
-@[simp]
-lemma overSectionsMulEquiv_symm_apply_val (g : G.obj.obj (op U)) (X : (Over U)ᵒᵖ) :
-    ((overSectionsMulEquiv G U).symm g).val X = G.obj.map X.unop.hom.op g := by
-  refine (GrpCat.sectionsMulEquivOfIsInitial_symm_apply_val
-    (initialOpOfTerminal (Over.mkIdTerminal (X := U))) (F := (G.over U).obj) g X).trans ?_
-  -- The arrow from `X` to the terminal object `Over.mk (𝟙 U)` lies over the structure arrow.
-  have h : ((initialOpOfTerminal Over.mkIdTerminal).to X).unop.left = X.unop.hom := by
-    simpa using Over.w ((initialOpOfTerminal (Over.mkIdTerminal (X := U))).to X).unop
-  exact (over_obj_map_apply G ((initialOpOfTerminal Over.mkIdTerminal).to X) g).trans
-    (congrArg (fun φ : X.unop.left ⟶ U ↦ G.obj.map φ.op g) h)
-
-/-- Restricting along `Over.map f` the compatible family attached to a section `g` of `G` over
-`U` gives the compatible family attached to the restriction of `g` to `V`. -/
-@[simp]
-lemma sectionsPrecomp_overSectionsMulEquiv_symm {V : C} (f : V ⟶ U) (g : G.obj.obj (op U)) :
-    GrpCat.sectionsPrecomp (Over.map f).op ((overSectionsMulEquiv G U).symm g) =
-      (overSectionsMulEquiv G V).symm (G.obj.map f.op g) := by
-  ext X
-  simp only [GrpCat.sectionsPrecomp_apply, overSectionsMulEquiv_symm_apply_val, Functor.op_obj,
-    Over.map_obj_hom, op_comp, Functor.map_comp]
-  -- Both sides restrict `g` along `f` and then along the structure arrow of `X`.
-  rfl
-
-end OverSections
 
 variable (A : Sheaf J AddCommGrpCat.{w})
 
@@ -176,11 +130,8 @@ lemma torsorPseudofunctorAbelianBanding_mulEquiv_hom_hom_app (U : C)
         (abelianSheafToGrpSheafObjEquiv A (op X.unop.left)
           (.ofAdd (A.obj.map X.unop.hom.op a.toAdd))) p := by
   rw [torsorPseudofunctorAbelianBanding_mulEquiv_asIso_hom, Torsor.translationHom_hom_app,
-    GrpCat.sectionsπMonoidHom_apply, overSectionsMulEquiv_symm_apply_val]
-  -- The restriction of `a` written multiplicatively is the multiplicative form of the restriction
-  -- (`abelianSheafToGrpSheaf_map_abelianSheafToGrpSheafObjEquiv`), up to the definitional
-  -- identification of the sections of `G.over U` over `X` with those of `G` over `X.left`.
-  rfl
+    GrpCat.sectionsπMonoidHom_apply, overSectionsMulEquiv_symm_apply_val,
+    abelianSheafToGrpSheaf_map_abelianSheafToGrpSheafObjEquiv]
 
 /-- The band automorphism of the section `0` is the identity of the torsor. -/
 lemma torsorPseudofunctorAbelianBanding_mulEquiv_ofAdd_zero_asIso_hom (U : C)
