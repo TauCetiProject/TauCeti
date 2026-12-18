@@ -56,24 +56,22 @@ variable [CharP 𝓀[L] p]
 
 /-- Identify the residue field with the prime field using natural number representatives. -/
 noncomputable def residueFieldEquivOfNatCast
-    (h : ∀ x : L, ‖x‖ ≤ 1 → ∃ a : ℕ, ‖x - a‖ < 1) : ZMod p ≃+* 𝓀[L] := by
-  let f := ZMod.castHom (dvd_refl p) 𝓀[L]
-  refine RingEquiv.ofBijective f ⟨ZMod.castHom_injective _, fun b ↦ ?_⟩
-  obtain ⟨x, rfl⟩ := residue_surjective b
-  obtain ⟨a, ha⟩ := h x (Valued.integer.mem_iff_norm_le_one.mp x.property)
-  refine ⟨a, ?_⟩
-  rw [map_natCast, ← map_natCast (residue 𝒪[L]), eq_comm,
-    Valued.integer.residue_eq_residue_iff_norm_sub_lt_one]
-  simpa using ha
+    (h : ∀ x : L, ‖x‖ ≤ 1 → ∃ a : ℕ, ‖x - a‖ < 1) : ZMod p ≃+* 𝓀[L] :=
+  RingEquiv.ofBijective (ZMod.castHom (dvd_refl p) 𝓀[L])
+    ⟨ZMod.castHom_injective _, fun b ↦ by
+      obtain ⟨x, rfl⟩ := residue_surjective b
+      obtain ⟨a, ha⟩ := h x (Valued.integer.mem_iff_norm_le_one.mp x.property)
+      refine ⟨a, ?_⟩
+      rw [map_natCast, ← map_natCast (residue 𝒪[L]), eq_comm,
+        Valued.integer.residue_eq_residue_iff_norm_sub_lt_one]
+      simpa using ha⟩
 
 variable (h : ∀ x : L, ‖x‖ ≤ 1 → ∃ a : ℕ, ‖x - a‖ < 1)
 
 @[simp]
 theorem residueFieldEquivOfNatCast_apply (a : ZMod p) :
     residueFieldEquivOfNatCast p L h a = ZMod.cast a := by
-  rw [eq_comm, ← RingEquiv.symm_apply_eq]
-  simpa only [RingEquiv.coe_toRingHom] using
-    ZMod.ringHom_map_cast (residueFieldEquivOfNatCast p L h).symm.toRingHom a
+  erw [residueFieldEquivOfNatCast, RingEquiv.ofBijective_apply, ZMod.castHom_apply]
 
 /-- The inverse sends a residue class to any natural number representing it modulo the
 open unit ball, reduced modulo `p`. -/
