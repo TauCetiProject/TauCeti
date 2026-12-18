@@ -1,0 +1,161 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Probability.PointProcess.SummaryStatistics.ReducedSecondMoment
+import Mathlib.MeasureTheory.Group.Prod
+
+/-!
+# The translation-corrected estimator of the reduced second moment measure
+
+From the points of a point process `N` observed in a window `W`, the reduced second moment
+measure `𝒦` of a second-order intensity-reweighted stationary process is estimated by
+`𝒦̂(B) = ∑^{≠}_{x, y ∈ N ∩ W} 1[y - x ∈ B] / (ρ(x) ρ(y) |W ∩ (W + y - x)|)`
+(`TauCeti.translationEstimator`). The edge correction `1/|W ∩ (W + h)|`, read as `0` where the
+overlap vanishes, is `TauCeti.translationWeight`: a pair at offset `h` can be observed only when
+its first point lies in `W ∩ (W - h)`, a set of the same measure as `W ∩ (W + h)`.
+
+If the reference measure `μ` is translation invariant and the window has finite measure, the
+estimator is unbiased for every measurable `B` all of whose offsets `h` have an overlap of
+positive measure: `𝔼 𝒦̂(B) = 𝒦(B)` (`TauCeti.lintegral_translationEstimator`).
+
+## Main definitions
+
+* `TauCeti.translationWeight W μ h`: the edge correction `1/μ(W ∩ (W + h))`, with `a/0 = 0`.
+* `TauCeti.translationEstimator W μ ρ B ν`: the translation-corrected estimate of `𝒦(B)` from
+  the observed measure `ν`.
+
+## Main results
+
+* `TauCeti.lintegral_translationEstimator`: the translation-corrected estimator is unbiased.
+
+## References
+
+* J. Møller and R. P. Waagepetersen, *Statistical Inference and Simulation for Spatial Point
+  Processes*, Chapman & Hall/CRC, 2004, (4.14) and Lemma 4.2.
+* C. Gaetan and X. Guyon, *Spatial Statistics and Modeling*, Springer, 2010, p. 212.
+-/
+
+public section
+
+noncomputable section
+
+open MeasureTheory Set Function
+open scoped ENNReal NNReal
+
+namespace TauCeti
+
+section Definitions
+
+variable {G : Type*} [MeasurableSpace G]
+
+/-- The **translation edge correction** `1/μ(W ∩ (W + h))`, read as `0` where the overlap of `W`
+with its translate by `h` has measure zero. -/
+def translationWeight [Add G] (W : Set G) (μ : Measure G) (h : G) : ℝ≥0∞ :=
+  if μ (W ∩ (· + h) '' W) = 0 then 0 else (μ (W ∩ (· + h) '' W))⁻¹
+
+theorem translationWeight_def [Add G] (W : Set G) (μ : Measure G) (h : G) :
+    translationWeight W μ h =
+      if μ (W ∩ (· + h) '' W) = 0 then 0 else (μ (W ∩ (· + h) '' W))⁻¹ :=
+  (rfl)
+
+/-- Where the overlap `W ∩ (W + h)` has positive measure, the translation weight is its
+reciprocal. -/
+theorem translationWeight_of_ne_zero [Add G] {W : Set G} {μ : Measure G} {h : G}
+    (hW : μ (W ∩ (· + h) '' W) ≠ 0) : translationWeight W μ h = (μ (W ∩ (· + h) '' W))⁻¹ := by
+  simp [translationWeight_def, hW]
+
+/-- Where the overlap `W ∩ (W + h)` has measure zero, the translation weight is `0`. -/
+theorem translationWeight_of_eq_zero [Add G] {W : Set G} {μ : Measure G} {h : G}
+    (hW : μ (W ∩ (· + h) '' W) = 0) : translationWeight W μ h = 0 := by
+  simp [translationWeight_def, hW]
+
+/-- The translation weight of a measurable window, with respect to an s-finite measure, is a
+measurable function of the offset. -/
+theorem measurable_translationWeight [AddGroup G] [MeasurableSub₂ G] {W : Set G}
+    (hW : MeasurableSet W) (μ : Measure G) [SFinite μ] : Measurable (translationWeight W μ) := by
+  -- The overlap at `h` is the `μ`-measure of the section at `h` of `{(x, h) | x ∈ W, x - h ∈ W}`.
+  have hT : MeasurableSet {p : G × G | p.1 ∈ W ∧ p.1 - p.2 ∈ W} :=
+    (measurable_fst hW).inter ((measurable_fst.sub measurable_snd) hW)
+  have hm : Measurable fun h ↦ μ (W ∩ (· + h) '' W) := by
+    simp_rw [image_add_right, ← sub_eq_add_neg]
+    exact measurable_measure_prodMk_right hT
+  exact Measurable.ite (hm (measurableSet_singleton 0)) measurable_const hm.inv
+
+variable [AddGroup G]
+
+/-- The **translation-corrected estimator**
+`𝒦̂(B) = ∑^{≠}_{x, y ∈ ν ∩ W} 1[y - x ∈ B] / (ρ(x) ρ(y) μ(W ∩ (W + y - x)))` of the reduced second
+moment measure from the observed measure `ν`, with the conventions `a/0 = 0` of
+`TauCeti.pairWeight` and `TauCeti.translationWeight`. -/
+def translationEstimator (W : Set G) (μ : Measure G) (ρ : G → ℝ≥0) (B : Set G)
+    (ν : Measure G) : ℝ≥0∞ :=
+  pairSum ν fun x y ↦ W.indicator 1 x * W.indicator 1 y * B.indicator 1 (y - x) *
+    pairWeight ρ x y * translationWeight W μ (y - x)
+
+theorem translationEstimator_def (W : Set G) (μ : Measure G) (ρ : G → ℝ≥0) (B : Set G)
+    (ν : Measure G) :
+    translationEstimator W μ ρ B ν = pairSum ν fun x y ↦ W.indicator 1 x * W.indicator 1 y *
+      B.indicator 1 (y - x) * pairWeight ρ x y * translationWeight W μ (y - x) :=
+  (rfl)
+
+end Definitions
+
+variable {Ω : Type*} [MeasurableSpace Ω] {P : Measure Ω}
+variable {G : Type*} [TopologicalSpace G] [T2Space G] [SigmaCompactSpace G] [MeasurableSpace G]
+  [OpensMeasurableSpace G] [StandardBorelSpace G] [AddCommGroup G] [MeasurableAdd₂ G]
+  [MeasurableNeg G]
+
+/-- **Unbiasedness of the translation-corrected estimator.** Let `N` be second-order
+intensity-reweighted stationary with respect to a σ-finite translation-invariant measure `μ`, let
+the window `W` be measurable of finite measure, and let `B` be measurable with
+`μ(W ∩ (W + h)) > 0` for every `h ∈ B`. Then the mean of the estimate `𝒦̂(B)` is the reduced
+second moment `𝒦_A(B)`, for every window `A` with `0 < μ(A) < ∞`. -/
+theorem lintegral_translationEstimator {μ : Measure G} [SigmaFinite μ] [μ.IsAddLeftInvariant]
+    {N : Ω → PointMeasure G} (hN : Measurable N) {ρ : G → ℝ≥0} (hρ : Measurable ρ)
+    (hrs : IsReweightedStationary P N μ ρ) {W B : Set G} (hW : MeasurableSet W) (hWf : μ W < ∞)
+    (hB : MeasurableSet B) (hWB : ∀ h ∈ B, 0 < μ (W ∩ (· + h) '' W)) {A : Set G}
+    (hA : MeasurableSet A) (hA0 : 0 < μ A) (hAf : μ A < ∞) :
+    ∫⁻ ω, translationEstimator W μ ρ B (N ω : Measure G) ∂P = reducedSecondMoment P N μ ρ A B := by
+  obtain ⟨𝒦, h𝒦σ, h𝒦⟩ := isReweightedStationary_iff.1 hrs
+  rw [h𝒦 A hA hA0 hAf B hB]
+  -- The estimator is the reweighted pair sum of a function of the first point and the offset.
+  set F : G → G → ℝ≥0∞ := fun x h ↦
+    W.indicator 1 x * W.indicator 1 (x + h) * (B.indicator 1 h * translationWeight W μ h)
+  have hF : Measurable (uncurry F) :=
+    ((measurable_one.indicator hW).comp measurable_fst).mul
+      ((measurable_one.indicator hW).comp (measurable_fst.add measurable_snd)) |>.mul
+      (((measurable_one.indicator hB).mul (measurable_translationWeight hW μ)).comp measurable_snd)
+  have hest (ω : Ω) : translationEstimator W μ ρ B (N ω : Measure G) =
+      pairSum (N ω : Measure G) fun x y ↦ F x (y - x) * pairWeight ρ x y := by
+    rw [translationEstimator_def]
+    congr 1
+    funext x y
+    simp only [F, add_sub_cancel]
+    ring
+  simp_rw [hest]
+  rw [lintegral_pairSum_mul_pairWeight (fun h ↦ by simp [h] at hA0) hN hρ h𝒦 hF,
+    lintegral_lintegral_swap hF.aemeasurable, ← lintegral_indicator_one hB]
+  refine lintegral_congr fun h ↦ ?_
+  -- The integral over the first point is `1_B(h) μ(W ∩ (W + h)) / μ(W ∩ (W + h))`: the points
+  -- `x ∈ W` with `x + h ∈ W` are the translate by `-h` of `W ∩ (W + h)`.
+  have hind (x : G) : W.indicator (1 : G → ℝ≥0∞) x * W.indicator 1 (x + h) =
+      (W ∩ (· + h) ⁻¹' W).indicator 1 x := by
+    by_cases hx : x ∈ W <;> by_cases hxh : x + h ∈ W <;> simp [hx, hxh]
+  have hov : μ (W ∩ (· + h) ⁻¹' W) = μ (W ∩ (· + h) '' W) := by
+    rw [← measure_preimage_add_right μ h (W ∩ (· + h) '' W), preimage_inter,
+      preimage_image_eq _ (add_left_injective h), inter_comm]
+  simp only [F, hind]
+  rw [lintegral_mul_const _ (measurable_one.indicator (hW.inter (measurable_add_const h hW))),
+    lintegral_indicator_one (hW.inter (measurable_add_const h hW)), hov]
+  by_cases hh : h ∈ B
+  · have h0 := hWB h hh
+    have hf : μ (W ∩ (· + h) '' W) ≠ ∞ := (measure_mono inter_subset_left).trans_lt hWf |>.ne
+    rw [indicator_of_mem hh, translationWeight_of_ne_zero h0.ne', Pi.one_apply, one_mul,
+      ENNReal.mul_inv_cancel h0.ne' hf]
+  · simp [hh]
+
+end TauCeti
