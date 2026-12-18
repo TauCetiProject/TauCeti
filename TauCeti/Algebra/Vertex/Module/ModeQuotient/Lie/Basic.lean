@@ -27,7 +27,7 @@ noncomputable section
 
 namespace TauCeti.FormalVertexAxioms.ModeQuotient
 
-variable {𝕜 V : Type*} [CommRing 𝕜] [BinomialRing 𝕜] [Algebra ℚ 𝕜] [AddCommGroup V] [Module 𝕜 V]
+variable {𝕜 V : Type*} [CommRing 𝕜] [Algebra ℚ 𝕜] [AddCommGroup V] [Module 𝕜 V]
 
 /-- The mode Lie ring, installed locally with `letI := lieRing A`. -/
 @[expose, instance_reducible]

@@ -25,7 +25,7 @@ attribute [local instance] LieRing.ofAssociativeRing
 
 namespace TauCeti.FormalVertexAxioms.ModeQuotient
 
-variable {𝕜 V M : Type*} [CommRing 𝕜] [BinomialRing 𝕜] [Algebra ℚ 𝕜] [AddCommGroup V] [Module 𝕜 V]
+variable {𝕜 V M : Type*} [CommRing 𝕜] [Algebra ℚ 𝕜] [AddCommGroup V] [Module 𝕜 V]
   [AddCommGroup M] [Module 𝕜 M]
 
 /-- The literal weak-module state modes form a representation of the mode Lie algebra. -/

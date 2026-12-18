@@ -25,7 +25,7 @@ open scoped VertexOperator
 
 namespace TauCeti.FormalVertexAxioms.ModeQuotient
 
-variable {𝕜 V : Type*} [CommRing 𝕜] [BinomialRing 𝕜] [Algebra ℚ 𝕜] [AddCommGroup V] [Module 𝕜 V]
+variable {𝕜 V : Type*} [CommRing 𝕜] [Algebra ℚ 𝕜] [AddCommGroup V] [Module 𝕜 V]
 
 private def jacobiDefectPair (A : FormalVertexAxioms 𝕜 V) (a b c : V) (m k l : ℤ)
     (ij : ℕ × ℕ) : ModeQuotient A :=
@@ -51,11 +51,10 @@ private theorem jacobiDefectPair_depth (A : FormalVertexAxioms 𝕜 V)
   rw [← sub_eq_zero, ← Finset.sum_add_distrib, ← Finset.sum_sub_distrib] at h
   convert h using 1
   exact Finset.sum_congr rfl fun ij hij ↦ by
-    simp only [jacobiDefectPair, ← Int.cast_smul_eq_zsmul 𝕜, Int.cast_mul,
-      TauCeti.Ring.choose_intCast]
+    simp only [jacobiDefectPair]
     rw [hd ij hij]
 
-omit [BinomialRing 𝕜] [Algebra ℚ 𝕜] in
+omit [Algebra ℚ 𝕜] in
 private theorem jacobiDefectPair_zero (A : FormalVertexAxioms 𝕜 V)
     (a b c : V) (m k l : ℤ) {N : ℕ}
     (hL : ∀ i j : ℕ, N ≤ i ∨ N ≤ j →

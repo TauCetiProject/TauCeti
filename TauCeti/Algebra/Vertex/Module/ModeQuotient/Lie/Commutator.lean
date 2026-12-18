@@ -25,7 +25,7 @@ open scoped VertexOperator
 
 namespace TauCeti.FormalVertexAxioms.ModeQuotient
 
-variable {𝕜 V : Type*} [CommRing 𝕜] [BinomialRing 𝕜] [Algebra ℚ 𝕜] [AddCommGroup V] [Module 𝕜 V]
+variable {𝕜 V : Type*} [CommRing 𝕜] [Algebra ℚ 𝕜] [AddCommGroup V] [Module 𝕜 V]
 
 /-- Apply the actual state Borcherds commutator to one common-degree quotient generator. -/
 theorem generator_commutator (A : FormalVertexAxioms 𝕜 V)
@@ -33,7 +33,7 @@ theorem generator_commutator (A : FormalVertexAxioms 𝕜 V)
     (hN : ∀ i : ℕ, N ≤ i → ((A.field a)[[(i : ℤ)]]) b = 0) :
     generator A (((A.field a)[[m]]) (((A.field b)[[n]]) c)) d -
       generator A (((A.field b)[[n]]) (((A.field a)[[m]]) c)) d =
-        ∑ i ∈ Finset.range N, Ring.choose (m : 𝕜) i •
+        ∑ i ∈ Finset.range N, Ring.choose (R := ℤ) m i •
           generator A (((A.field (((A.field a)[[(i : ℤ)]]) b))[[m + n - i]]) c) d := by
   let : Module ℚ V := Module.compHom V (algebraMap ℚ 𝕜)
   let : HasUniqueDiv V := HasUniqueDiv.of_module_rat V
@@ -42,11 +42,6 @@ theorem generator_commutator (A : FormalVertexAxioms 𝕜 V)
     LinearMap.sum_apply, LinearMap.smul_apply] at h
   have hg := congrArg (generatorₗ A d) h
   rw [map_sub, map_sum] at hg
-  simp only [generatorₗ_apply] at hg
-  rw [hg]
-  refine Finset.sum_congr rfl fun i _ ↦ ?_
-  rw [← Int.cast_smul_eq_zsmul 𝕜, generator_smul]
-  congr 1
-  exact Ring.map_choose (Int.castRingHom 𝕜) m i
+  simpa only [map_zsmul, generatorₗ_apply] using hg
 
 end TauCeti.FormalVertexAxioms.ModeQuotient

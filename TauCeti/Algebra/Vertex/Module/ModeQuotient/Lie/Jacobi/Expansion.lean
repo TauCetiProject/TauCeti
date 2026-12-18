@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Vertex.Module.ModeQuotient.Lie.Bracket
 public import TauCeti.Algebra.Vertex.Truncation
+import TauCeti.Algebra.BigOperators.Finset.Range
 
 /-!
 # Nested finite sums from weighted quotient support
@@ -59,18 +60,8 @@ theorem bracket_generator_nested_eq_sum (A : FormalVertexAxioms R V)
         -- Normalize the nested loop index before it matches the displayed summand.
         rw [smul_smul, mul_comm, show m + (k + l - (j : ℤ)) - i =
           m + k + l - i - j by ring]
-    _ = ∑ j ∈ Finset.range M, ∑ i ∈ Finset.range N, F i j := by
-      refine Finset.sum_congr rfl fun j _ ↦ ?_
-      symm
-      apply Finset.sum_subset (Finset.range_subset_range.mpr hNM)
-      intro i _ hi
-      exact hN i j (Or.inl (Nat.le_of_not_gt (fun h ↦ hi (Finset.mem_range.mpr h))))
-    _ = _ := by
-      symm
-      apply Finset.sum_subset (Finset.range_subset_range.mpr hNM)
-      intro j _ hj
-      exact Finset.sum_eq_zero fun i _ ↦
-        hN i j (Or.inr (Nat.le_of_not_gt (fun h ↦ hj (Finset.mem_range.mpr h))))
+    _ = _ := TauCeti.sum_sum_range_eq_of_eq_zero hNM (fun j i ↦ F i j)
+      (fun j i hij ↦ hN i j hij.symm)
 
 /-- The iterated bracket from a cutoff on the final weighted quotient generators. -/
 theorem bracket_generator_iterated_eq_sum (A : FormalVertexAxioms R V)
@@ -107,17 +98,6 @@ theorem bracket_generator_iterated_eq_sum (A : FormalVertexAxioms R V)
         dsimp only [F]
         -- Normalize the iterated loop index before it matches the displayed summand.
         rw [smul_smul, show m + k - (t : ℤ) + l - p = m + k + l - t - p by ring]
-    _ = ∑ t ∈ Finset.range M, ∑ p ∈ Finset.range N, F t p := by
-      refine Finset.sum_congr rfl fun t _ ↦ ?_
-      symm
-      apply Finset.sum_subset (Finset.range_subset_range.mpr hNM)
-      intro p _ hp
-      exact hN t p (Or.inr (Nat.le_of_not_gt (fun h ↦ hp (Finset.mem_range.mpr h))))
-    _ = _ := by
-      symm
-      apply Finset.sum_subset (Finset.range_subset_range.mpr hNM)
-      intro t _ ht
-      exact Finset.sum_eq_zero fun p _ ↦
-        hN t p (Or.inl (Nat.le_of_not_gt (fun h ↦ ht (Finset.mem_range.mpr h))))
+    _ = _ := TauCeti.sum_sum_range_eq_of_eq_zero hNM F hN
 
 end TauCeti.FormalVertexAxioms.ModeQuotient
