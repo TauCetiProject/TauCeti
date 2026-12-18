@@ -30,7 +30,7 @@ When `f` arises from an `S`-isomorphism `φ : U' ≅ U` between a nonempty (henc
 forces the extension `φExt : V' ⟶ X` to satisfy `φExt⁻¹(U) = U'`, equivalently
 `φExt⁻¹(X \ U) = V' ∩ (X' \ U')`, and to restrict to an isomorphism `φExt⁻¹(U) ≅ U`
 (`exists_extension_of_iso_of_nonempty_opens`).
-This extension lemma is used to pull back logarithmic forms between proper normal crossing
+This extension is the input needed to pull back logarithmic forms between proper normal crossing
 compactifications of a common interior (Deligne, *Théorie de Hodge II*, Théorème (3.2.5) (ii)
 and Hacking–Keel, *Mirror symmetry and cluster algebras*, Remark 2-2).
 
@@ -41,8 +41,9 @@ and Hacking–Keel, *Mirror symmetry and cluster algebras*, Remark 2-2).
   domain of an `S`-rational map from a locally Noetherian normal integral scheme into a scheme
   universally closed and locally of finite type over `S` has codimension at least two.
 * `AlgebraicGeometry.Scheme.RationalMap.finite_compl_domainOver`:
-  on a normal Noetherian surface, the
-  indeterminacy locus is finite and consists of closed points.
+  on a normal Noetherian surface, the indeterminacy locus is finite.
+* `AlgebraicGeometry.Scheme.RationalMap.compl_domainOver_subset_closedPoints`:
+  every point of the indeterminacy locus on such a surface is closed.
 * `AlgebraicGeometry.Scheme.exists_extension_of_iso_of_nonempty_opens`: extension of an isomorphism
   `U' ≅ U` to an open `V' ⊆ X'` with codimension-at-least-two complement, preserving the interior
   and its complement.
