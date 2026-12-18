@@ -10,7 +10,7 @@ public import TauCeti.Algebra.Cluster.ExchangeMatrix.Mutation.Class
 public import TauCeti.LinearAlgebra.RootSystem.DynkinType
 import TauCeti.Algebra.Cluster.ExchangeMatrix.DynkinType.RootLength
 import TauCeti.Algebra.Cluster.ExchangeMatrix.QuasiCartan.FiniteType
-import TauCeti.Algebra.Cluster.ExchangeMatrix.Mutation.FiniteType
+public import TauCeti.Algebra.Cluster.ExchangeMatrix.Mutation.FiniteType
 import TauCeti.Algebra.Cluster.ExchangeMatrix.Diagram.Orientation
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Classification
 import TauCeti.LinearAlgebra.RootSystem.FiniteType.Determinant
@@ -178,8 +178,9 @@ theorem dynkinTypeOfConnected_submatrix (e : K₁ ≃ K₂) (h : B₂.IsSkewSymm
     (hft : ∃ w : List K₂, TauCeti.IsFiniteType
       (matrixMutationWord (Function.Embedding.refl K₂) B₂ w).cartanCompanion) :
     (h.submatrix e).dynkinTypeOfConnected
-        ((diagramGraphIsoOfEqSubmatrix e
-          (cartanCompanion_submatrix B₂ e.injective)).connected_iff.mpr hconn)
+        (by
+          rw [cartanCompanion_submatrix B₂ e.injective, diagramGraph_submatrix e.injective]
+          exact (SimpleGraph.Iso.comap e _).connected_iff.mpr hconn)
         ((exists_isFiniteType_cartanCompanion_matrixMutationWord_submatrix_iff e B₂).mpr hft) =
       h.dynkinTypeOfConnected hconn hft := by
   obtain ⟨w, e₂, he₂⟩ := h.exists_matrixMutationWord_dynkinTypeOfConnected hconn hft
@@ -222,7 +223,8 @@ private theorem exists_equiv_matrixMutationWord_eq_of_dynkinType_eq
   have hrev := congrArg (fun M ↦ matrixMutationWord (Function.Embedding.refl K₁) M
     (w₁ ++ u).reverse) hwu
   rw [matrixMutationWord_matrixMutationWord_reverse,
-    matrixMutationWord_refl_submatrix_equiv e] at hrev
+    matrixMutationWord_submatrix (row := Function.Embedding.refl K₂) (g := e) e.injective
+      (fun _ ↦ rfl)] at hrev
   rw [matrixMutationWord_append]
   exact hrev
 
