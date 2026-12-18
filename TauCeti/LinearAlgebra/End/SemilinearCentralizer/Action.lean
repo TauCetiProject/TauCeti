@@ -86,12 +86,6 @@ theorem _root_.LinearEquiv.mem_range_toModuleAut_semilinearCentralizer_iff (e : 
     exact ((semilinearCentralizer F σ hσ φ).toSubmonoid.smul_unitsEquivUnitsType
       ⟨_, hg⟩ x).trans (LinearMap.GeneralLinearGroup.ofLinearEquiv_smul e x)
 
-private theorem smul_apply_eq_map {ι : Type*} (u : (semilinearCentralizer F σ hσ φ)ˣ)
-    (P : ι → Submodule E V) (i : ι) :
-    (u • P) i = (P i).map (DistribMulAction.toModuleAut E V u).toLinearMap := by
-  rw [Pi.smul_apply, DistribMulAction.toModuleAut_apply]
-  exact (Submodule.map_toLinearEquiv_eq_pointwise_smul u (P i)).symm
-
 /-- Two families of submodules lie in one orbit of the unit group precisely when
 one commuting automorphism identifies them level by level. -/
 theorem mem_orbit_iff {ι : Type*} (P Q : ι → Submodule E V) :
@@ -102,12 +96,16 @@ theorem mem_orbit_iff {ι : Type*} (P Q : ι → Submodule E V) :
     refine ⟨DistribMulAction.toModuleAut E V u, ?_, fun i ↦ ?_⟩
     · exact (LinearEquiv.mem_range_toModuleAut_semilinearCentralizer_iff
         (hσ := hσ) _).mp ⟨u, rfl⟩
-    · exact (smul_apply_eq_map u P i).symm
+    · simp only [Pi.smul_apply, DistribMulAction.toModuleAut_apply]
+      exact Submodule.pointwise_smul_def.symm
   · rintro ⟨e, he, h⟩
     obtain ⟨u, rfl⟩ := (e.mem_range_toModuleAut_semilinearCentralizer_iff
       (hσ := hσ)).mpr he
     refine ⟨u, funext fun i ↦ ?_⟩
-    exact (smul_apply_eq_map u P i).trans (h i)
+    simp only [Pi.smul_apply]
+    have hi := h i
+    rw [DistribMulAction.toModuleAut_apply] at hi
+    exact Submodule.pointwise_smul_def.trans hi
 
 /-- Two submodules lie in one orbit of the unit group precisely when a linear
 automorphism commuting with `φ` maps one onto the other. -/
@@ -122,17 +120,6 @@ section Iterate
 variable {K : Type*} [CommSemiring K] [Algebra K E] [Module K V] [IsScalarTower K E V]
     {τ : E →+* E} {hτ : ∀ a : K, τ (algebraMap K E a) = algebraMap K E a}
     {ψ : V →ₛₗ[τ] V}
-
-/-- Every commuting endomorphism also commutes with an iterate, even when the
-two centralizers are defined over different rings of fixed scalars. -/
-theorem toSubmonoid_le_of_iterate {n : ℕ} (hψ : ⇑ψ = φ^[n]) :
-    (semilinearCentralizer F σ hσ φ).toSubmonoid ≤
-      (semilinearCentralizer K τ hτ ψ).toSubmonoid := by
-  intro f hf
-  have hc : Function.Commute f φ := mem_semilinearCentralizer_iff.mp hf
-  apply mem_semilinearCentralizer_iff.mpr
-  rw [hψ]
-  exact hc.iterate_right n
 
 /-- The subgroup of commuting invertible maps can only grow upon iteration. -/
 theorem units_le_of_iterate {n : ℕ} (hψ : ⇑ψ = φ^[n]) :
@@ -152,7 +139,8 @@ end Iterate
 /-- Any member of the centralizer transports a pair of submodules related by `φ`. -/
 theorem mapsTo_smul (a : semilinearCentralizer F σ hσ φ) {P Q : Submodule E V}
     (h : Set.MapsTo φ P Q) : Set.MapsTo φ (a • P : Submodule E V) (a • Q : Submodule E V) := by
-  -- The carrier of each translated submodule is the image under scalar multiplication.
+  rw [Subalgebra.smul_def, Subalgebra.smul_def, Submodule.coe_pointwise_smul,
+    Submodule.coe_pointwise_smul, ← Set.image_smul, ← Set.image_smul]
   exact Function.Semiconj.mapsTo_image (commute_smul a) h
 
 /-- A unit of the centralizer preserves and reflects incidence under `φ`. -/
@@ -181,24 +169,24 @@ def _root_.Units.semilinearCentralizerEquiv : W ≃ₗ[E] ↥(u • W) :=
 
 /-- The restricted equivalence acts by the given unit. -/
 @[simp]
-theorem _root_.Units.coe_semilinearCentralizerEquiv_apply (x : W) :
+theorem _root_.Units.semilinearCentralizerEquiv_apply_coe (x : W) :
     ↑(u.semilinearCentralizerEquiv W x) = u • (x : V) :=
-  Submodule.coe_equivSMul_apply u W x
+  Submodule.equivSMul_apply_coe u W x
 
 /-- The inverse of the restricted equivalence acts by the inverse unit. -/
 @[simp]
-theorem _root_.Units.coe_semilinearCentralizerEquiv_symm_apply (y : ↥(u • W)) :
+theorem _root_.Units.semilinearCentralizerEquiv_symm_apply_coe (y : ↥(u • W)) :
     ↑((u.semilinearCentralizerEquiv W).symm y) = u⁻¹ • (y : V) :=
-  Submodule.coe_equivSMul_symm_apply u W y
+  Submodule.equivSMul_symm_apply_coe u W y
 
 /-- On a stable submodule the specified unit intertwines the restricted operators. -/
-theorem _root_.Units.semiconj_restrict_semilinearCentralizer (hW : ∀ x ∈ W, φ x ∈ W) :
+theorem _root_.Units.semiconj_semilinearCentralizerEquiv_restrict (hW : ∀ x ∈ W, φ x ∈ W) :
     Function.Semiconj (u.semilinearCentralizerEquiv W) (φ.restrict hW)
       (φ.restrict (p := u • W) (fun _ hx ↦
         (u.mapsTo_smul_semilinearCentralizer_iff W W).mpr (fun x ↦ hW x) hx)) := by
   intro x
   apply Subtype.ext
-  simpa only [Units.coe_semilinearCentralizerEquiv_apply u W, LinearMap.coe_restrict_apply,
+  simpa only [Units.semilinearCentralizerEquiv_apply_coe u W, LinearMap.coe_restrict_apply,
     Units.smul_def] using commute_smul u.val x
 
 end Restrict
@@ -216,9 +204,11 @@ theorem exists_equiv_restrict_of_mem_orbit {ι : Type*} {P Q : ι → Submodule 
   obtain ⟨u, rfl⟩ := h
   have hw' := (u.mapsTo_smul_semilinearCentralizer_iff W W).mpr (fun x ↦ hW x)
   refine ⟨u • W, fun _ hx ↦ hw' hx, u.semilinearCentralizerEquiv W,
-    u.semiconj_restrict_semilinearCentralizer W hW, ?_,
+    u.semiconj_semilinearCentralizerEquiv_restrict W hW, ?_,
     fun i ↦ Submodule.rank_smul_inf u W (P i)⟩
-  exact fun i x ↦ Submodule.equivSMul_apply_mem_smul_iff u W (P i) x
+  intro i x
+  simp only [Units.semilinearCentralizerEquiv_apply_coe, Pi.smul_apply]
+  exact Set.smul_mem_smul_set_iff (a := u) (x := (x : V)) (s := (P i : Set V))
 
 variable (F σ hσ φ)
 
