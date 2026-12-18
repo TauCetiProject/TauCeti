@@ -36,6 +36,9 @@ base.
 
 * `TauCeti.MatrixMonoid.comul`: matrix-multiplication comultiplication on `R[Xᵢⱼ]`.
 * `TauCeti.MatrixMonoid.counit`: identity-matrix counit on `R[Xᵢⱼ]`.
+* `TauCeti.MatrixMonoid.map_comul_apply` and `TauCeti.MatrixMonoid.counit_apply`: the
+  comultiplication and the counit of a polynomial are its values at a product of two generic
+  matrices and at the identity matrix.
 * `TauCeti.MatrixMonoid.bialgebra`: the explicit matrix-coordinate bialgebra dictionary.
 * `TauCeti.MatrixMonoid.coordinateBialgebra`: the selected commutative bialgebra object.
 * `TauCeti.MatrixMonoid.isGroupLikeElem_determinant`: the generic determinant is group-like.
@@ -121,6 +124,37 @@ theorem map_comul_genericMatrix :
             CoordinateRing R ι ⊗[R] CoordinateRing R ι) := by
   ext i j
   simp [Matrix.mul_apply]
+
+omit [DecidableEq ι] in
+/-- **The comultiplication of a polynomial.** For algebra maps `f` and `g` out of the polynomial
+coordinate ring of the matrix monoid, the image under `f ⊗ g` of the comultiplication of a
+polynomial `p` is the value of `p` at the product of the images of the generic matrix under `f`
+and `g`: on points, `(Δ p) (x, y) = p (x y)`. -/
+theorem map_comul_apply {A B : Type*} [CommSemiring A] [Algebra R A] [CommSemiring B]
+    [Algebra R B] (f : CoordinateRing R ι →ₐ[R] A) (g : CoordinateRing R ι →ₐ[R] B)
+    (p : CoordinateRing R ι) :
+    Algebra.TensorProduct.map f g (comul R ι p) =
+      MvPolynomial.aeval (fun ij : ι × ι ↦
+        (((Matrix.mvPolynomialX ι ι R).map f).map (includeLeft (R := R) (S := R)) *
+          ((Matrix.mvPolynomialX ι ι R).map g).map (includeRight (R := R)) :
+            Matrix ι ι (A ⊗[R] B)) ij.1 ij.2) p := by
+  have hM : ((Matrix.mvPolynomialX ι ι R).map (comul R ι)).map (Algebra.TensorProduct.map f g) =
+      ((Matrix.mvPolynomialX ι ι R).map f).map (includeLeft (R := R) (S := R)) *
+        ((Matrix.mvPolynomialX ι ι R).map g).map (includeRight (R := R)) := by
+    ext i j
+    simp [Matrix.mul_apply]
+  rw [← hM, ← AlgHom.comp_apply,
+    MvPolynomial.aeval_unique ((Algebra.TensorProduct.map f g).comp (comul R ι))]
+  exact congrArg (fun v ↦ MvPolynomial.aeval v p) (funext fun ij ↦ by
+    rw [Matrix.map_apply, Matrix.map_apply, Matrix.mvPolynomialX_apply, Function.comp_apply,
+      AlgHom.comp_apply])
+
+omit [Fintype ι] in
+/-- **The counit of a polynomial.** The counit of the polynomial coordinate ring of the matrix
+monoid sends a polynomial `p` to its value at the identity matrix. -/
+theorem counit_apply (p : CoordinateRing R ι) :
+    counit R ι p = MvPolynomial.eval (fun ij : ι × ι ↦ (1 : Matrix ι ι R) ij.1 ij.2) p := by
+  rw [counit, MvPolynomial.aeval_eq_eval]
 
 /-- The matrix-coordinate bialgebra structure on the polynomial algebra `R[Xᵢⱼ]`.
 

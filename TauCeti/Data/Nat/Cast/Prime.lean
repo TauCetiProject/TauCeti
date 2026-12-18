@@ -21,6 +21,8 @@ other is an induction on the prime factorization.
   nonzero natural number casts to a unit in a semiring if and only if all of its prime divisors do.
 * `TauCeti.isUnit_one_sub_natCast_pow`: `1 - p ^ e` is a unit when `e ≠ 0` and every prime `q ≠ p`
   is a unit.
+* `TauCeti.isUnit_intCast_of_dvd_imp`: if every prime `q ≠ p` is a unit, a nonzero integer `m` is a
+  unit provided `p` is one whenever `p ∣ m`.
 -/
 
 public section
@@ -60,5 +62,22 @@ theorem isUnit_one_sub_natCast_pow {R : Type*} [Ring R] {p e : ℕ} (hp : 1 < p)
     exact hq.one_lt.ne' (Nat.dvd_one.mp this)
   rw [Nat.cast_sub h1, Nat.cast_pow, Nat.cast_one] at hu
   simpa using hu.neg
+
+/-- If every prime `q ≠ p` casts to a unit in a ring, then a nonzero integer `m` casts to a unit
+provided `p` does whenever `p ∣ m`. -/
+theorem isUnit_intCast_of_dvd_imp {R : Type*} [Ring R] {p : ℕ}
+    (hunit : ∀ q : ℕ, q.Prime → q ≠ p → IsUnit (q : R)) {m : ℤ} (hm : m ≠ 0)
+    (hpm : (p : ℤ) ∣ m → IsUnit (p : R)) : IsUnit (m : R) := by
+  have habs : IsUnit (m.natAbs : R) := by
+    refine (isUnit_natCast_iff_forall_prime_dvd (Int.natAbs_ne_zero.mpr hm)).mpr fun q hq hqm ↦ ?_
+    by_cases hqp : q = p
+    · subst hqp
+      exact hpm (Int.natCast_dvd.mpr hqm)
+    · exact hunit q hq hqp
+  rcases Int.natAbs_eq m with h | h
+  · rw [h, Int.cast_natCast]
+    exact habs
+  · rw [h, Int.cast_neg, Int.cast_natCast]
+    exact habs.neg
 
 end TauCeti

@@ -45,6 +45,8 @@ and `LinearPMap.topologicalClosure_range_adjoint_eq_orthogonal_ker`, in
 
 ## Main results
 
+* `LinearPMap.range_adjoint_adjoint_le_ker`, `LinearPMap.range_adjoint_le_ker_adjoint`: for a
+  complex, `range d₀†† ≤ ker d₁` and the adjoint maps form a complex, `range d₁† ≤ ker d₀†`.
 * `LinearPMap.harmonicSpace_eq_orthogonal_sup`: the harmonic space is the orthogonal complement of
   `closure (range d₀) ⊔ closure (range d₁†)`.
 * `LinearPMap.topologicalClosure_range_sup_harmonicSpace`: for a complex, the kernel of `d₁` is
@@ -61,6 +63,8 @@ and `LinearPMap.topologicalClosure_range_adjoint_eq_orthogonal_ker`, in
   which the compactness property is stated, is dense.
 * `LinearPMap.compactProperty_iff_tendsto_subseq`: the compactness property in terms of
   sequences, which have convergent subsequences when bounded in the graph norm.
+* `LinearPMap.CompactProperty.exists_tendsto_subseq`: under the compactness property, sequences
+  bounded in the graph norm, by any constant, have convergent subsequences.
 * `LinearPMap.CompactProperty.isClosed_range_left` and
   `LinearPMap.CompactProperty.isClosed_range_right`: the compactness property at `ε = id` closes
   the ranges of `d₀` and `d₁`.
@@ -148,6 +152,23 @@ theorem topologicalClosure_range_le_ker (hc₁ : d₁.IsClosed)
     (hcomplex : LinearMap.range d₀.toFun ≤ d₁.ker) :
     (LinearMap.range d₀.toFun).topologicalClosure ≤ d₁.ker :=
   Submodule.topologicalClosure_minimal _ hcomplex hc₁.isClosed_ker
+
+/-- In a complex `range d₀ ≤ ker d₁` with `d₀` densely defined and `d₁` closed, the double adjoint
+`d₀††`, the closure of `d₀` when `d₀` is closable, still has its range in the kernel of `d₁`. -/
+theorem range_adjoint_adjoint_le_ker [CompleteSpace F] (hd₀ : Dense (d₀.domain : Set E))
+    (hc₁ : d₁.IsClosed) (hcomplex : LinearMap.range d₀.toFun ≤ d₁.ker) :
+    LinearMap.range d₀††.toFun ≤ d₁.ker := by
+  refine (range_adjoint_le_orthogonal_ker d₀†).trans ?_
+  rw [← topologicalClosure_range_eq_orthogonal_ker_adjoint hd₀]
+  exact topologicalClosure_range_le_ker hc₁ hcomplex
+
+/-- **The adjoint of a complex is a complex.** If `range d₀ ≤ ker d₁` with `d₀` densely defined,
+then `range d₁† ≤ ker d₀†`: the range of `d₁†` is orthogonal to `ker d₁`, hence to `range d₀`. -/
+theorem range_adjoint_le_ker_adjoint [CompleteSpace F] (hd₀ : Dense (d₀.domain : Set E))
+    (hcomplex : LinearMap.range d₀.toFun ≤ d₁.ker) :
+    LinearMap.range d₁†.toFun ≤ d₀†.ker := by
+  rw [← orthogonal_range_eq_ker_adjoint hd₀]
+  exact (range_adjoint_le_orthogonal_ker d₁).trans (Submodule.orthogonal_le hcomplex)
 
 /-- The closure of the range of `d₀` is orthogonal to the harmonic space. -/
 theorem isOrtho_topologicalClosure_range_harmonicSpace (hd₀ : Dense (d₀.domain : Set E)) :
@@ -322,6 +343,39 @@ theorem compactProperty_iff_tendsto_subseq : CompactProperty d₀ d₁ ε ↔
       tendsto_one_div_add_atTop_nhds_zero_nat).comp hφ.tendsto_atTop
   exact ⟨a, isClosed_closure.mem_of_tendsto hxlim (Eventually.of_forall fun n ↦ hx (φ n)), φ, hφ,
     hxlim⟩
+
+/-- **The compactness property for sequences bounded in the graph norm.** If `d₀`, `d₁` have the
+compactness property with weight `ε`, every sequence `u` in `dom d₁` with `ε u ∈ dom d₀†` along
+which `‖u‖`, `‖d₁ u‖` and `‖d₀† (ε u)‖` are bounded by some `M` has a convergent subsequence. -/
+theorem CompactProperty.exists_tendsto_subseq (h : CompactProperty d₀ d₁ ε) {M : ℝ} {u : ℕ → F}
+    (hu : ∀ i, u i ∈ d₁.domain) (hε : ∀ i, ε (u i) ∈ d₀†.domain) (hM₀ : ∀ i, ‖u i‖ ≤ M)
+    (hM₁ : ∀ i, ‖d₁ ⟨u i, hu i⟩‖ ≤ M) (hM₂ : ∀ i, ‖d₀† ⟨ε (u i), hε i⟩‖ ≤ M) :
+    ∃ a, ∃ φ : ℕ → ℕ, StrictMono φ ∧ Tendsto (u ∘ φ) atTop (𝓝 a) := by
+  -- Rescale by `s = r⁻¹`, with `r = max M 1`, into the unit ball of the graph norm.
+  set r : ℝ := max M 1
+  have hr : 0 < r := zero_lt_one.trans_le (le_max_right M 1)
+  set s : 𝕜 := ((r⁻¹ : ℝ) : 𝕜)
+  have hs : ∀ y : ℝ, y ≤ M → ‖s‖ * y ≤ 1 := fun y hy ↦ by
+    rw [RCLike.norm_ofReal, abs_of_pos (inv_pos.2 hr), inv_mul_le_iff₀ hr, mul_one]
+    exact hy.trans (le_max_left M 1)
+  have hsu : ∀ i, s • u i ∈ d₁.domain := fun i ↦ d₁.domain.smul_mem s (hu i)
+  have hsε : ∀ i, ε (s • u i) ∈ d₀†.domain := fun i ↦ by
+    rw [_root_.map_smul]
+    exact d₀†.domain.smul_mem s (hε i)
+  have hb : ∀ i, ‖s • u i‖ ≤ 1 ∧ ‖d₁ ⟨s • u i, hsu i⟩‖ ≤ 1 ∧
+      ‖d₀† ⟨ε (s • u i), hsε i⟩‖ ≤ 1 := fun i ↦ by
+    have h₀ : d₀† ⟨ε (s • u i), hsε i⟩ = s • d₀† ⟨ε (u i), hε i⟩ := by
+      rw [← d₀†.map_smul]
+      congr 1
+      exact Subtype.ext (_root_.map_smul ε s (u i))
+    have h₁ : d₁ ⟨s • u i, hsu i⟩ = s • d₁ ⟨u i, hu i⟩ := d₁.map_smul s ⟨u i, hu i⟩
+    rw [norm_smul, h₁, norm_smul, h₀, norm_smul]
+    exact ⟨hs _ (hM₀ i), hs _ (hM₁ i), hs _ (hM₂ i)⟩
+  obtain ⟨a, φ, hφ, hlim⟩ :=
+    (compactProperty_iff_tendsto_subseq d₀ d₁ ε).1 h (fun i ↦ s • u i) hsu hsε hb
+  have hrs : (r : 𝕜) * s = 1 := by simp [s, hr.ne']
+  exact ⟨(r : 𝕜) • a, φ, hφ, (hlim.const_smul (r : 𝕜)).congr fun i ↦ by
+    simp [smul_smul, hrs]⟩
 
 variable (d₀ d₁) in
 /-- **The compactness property at `ε = id`** is the relative compactness of the vectors `u` of

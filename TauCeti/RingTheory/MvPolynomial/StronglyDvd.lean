@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 
-import TauCeti.Algebra.MvPolynomial.Eval
 import TauCeti.Algebra.MvPolynomial.PDeriv
 
 /-!
@@ -139,14 +138,14 @@ theorem dvd_eval_iff_stronglyDvdAt_or_weaklyDvdAt :
 theorem weaklyDvdAt_congr (hpq : p ∣ q) (h : ∀ i, q ∣ a' i - a i) :
     f.WeaklyDvdAt p q a' ↔ f.WeaklyDvdAt p q a := by
   rw [weaklyDvdAt_iff, weaklyDvdAt_iff, stronglyDvdAt_congr fun i ↦ hpq.trans (h i),
-    dvd_iff_dvd_of_dvd_sub (dvd_eval_sub_eval f h)]
+    dvd_iff_dvd_of_dvd_sub (dvd_eval_sub_of_forall_dvd_sub f h)]
 
 /-- If `q ∣ p`, then `q` strongly divides `f` at `a` modulo `p` exactly when it divides the
 value `f(a)`, since all values at points congruent to `a` modulo `p` are congruent modulo `q`. -/
 theorem stronglyDvdAt_iff_dvd_eval_of_dvd (hqp : q ∣ p) :
     f.StronglyDvdAt p q a ↔ q ∣ eval a f :=
   ⟨StronglyDvdAt.dvd_eval, fun h _ ha' ↦
-    (dvd_iff_dvd_of_dvd_sub (dvd_eval_sub_eval f fun i ↦ hqp.trans (ha' i))).2 h⟩
+    (dvd_iff_dvd_of_dvd_sub (dvd_eval_sub_of_forall_dvd_sub f fun i ↦ hqp.trans (ha' i))).2 h⟩
 
 /-- `p` strongly divides `f` at `a` modulo `p` exactly when `p ∣ f(a)`. -/
 @[simp]

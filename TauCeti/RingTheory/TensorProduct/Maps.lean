@@ -64,6 +64,8 @@ ones, so the public `LinearMap.baseChange` API applies.
   automorphism transports the other factor by the inverse automorphism.
 * `AlgHom.map_comp_productMap_includeRight`: changing the coefficient algebra of a product map
   postcomposes its first factor and preserves the canonical inclusion of the second factor.
+* `AlgHom.apply_one_tmul_algebraMap`: an algebra map out of `K ⊗[R] S` sends
+  `1 ⊗ₜ algebraMap A S a` to the image of `a` in `L` through `A → K → L`.
 * `LinearMap.tensorProduct_tmul`, `LinearMap.tensorProductEnd_tmul`: the extension of linear maps
   and of endomorphisms sends `a ⊗ f` to `a • f.baseChange A`.
 * `Algebra.TensorProduct.mulLeft`, `Algebra.TensorProduct.mulRight`: the
@@ -89,6 +91,12 @@ ones, so the public `LinearMap.baseChange` API applies.
   `Algebra.TensorProduct.assoc_comp_includeLeft_comp_includeRight`,
   `Algebra.TensorProduct.assoc_comp_includeRight`: the associator restricted to each of the three
   tensor factors.
+* `Algebra.TensorProduct.map_comm_comp_map_includeLeft`,
+  `Algebra.TensorProduct.map_comm_comp_map_includeRight`: the flip of the first two factors
+  after `includeLeft ⊗ id` or `includeRight ⊗ id`.
+* `Algebra.TensorProduct.map_comp_map_of_comp_eq_left`,
+  `Algebra.TensorProduct.map_comp_map_of_comp_eq_right`: `g ⊗ id` and `id ⊗ g` commute with
+  tensor maps when `g` commutes with their factors.
 * `Algebra.TensorProduct.mapRingHom_id_eq_map`, `Algebra.TensorProduct.mapRingHom_id_surjective`,
   `Algebra.TensorProduct.ker_mapRingHom_id`: over the identity of the base, `mapRingHom` is
   `Algebra.TensorProduct.map`; for surjective maps it is surjective, and its kernel is generated
@@ -359,6 +367,42 @@ theorem liftRingHom_comp_includeRight :
 
 end LiftRingHom
 
+section MapInclude
+
+variable {R A B C : Type*} [CommSemiring R] [Semiring A] [Algebra R A] [Semiring B] [Algebra R B]
+  [Semiring C] [Algebra R C]
+
+/-- The flip of the first two factors after `includeLeft ⊗ id` is `includeRight ⊗ id`. -/
+theorem map_comm_comp_map_includeLeft :
+    (map (Algebra.TensorProduct.comm R A B).toAlgHom (AlgHom.id R C)).comp
+        (map (includeLeft : A →ₐ[R] A ⊗[R] B) (AlgHom.id R C)) =
+      map (includeRight : A →ₐ[R] B ⊗[R] A) (AlgHom.id R C) := by
+  rw [← map_comp, AlgHom.comp_id, comm_comp_includeLeft]
+
+/-- The flip of the first two factors after `includeRight ⊗ id` is `includeLeft ⊗ id`. -/
+theorem map_comm_comp_map_includeRight :
+    (map (Algebra.TensorProduct.comm R A B).toAlgHom (AlgHom.id R C)).comp
+        (map (includeRight : B →ₐ[R] A ⊗[R] B) (AlgHom.id R C)) =
+      map (includeLeft : B →ₐ[R] B ⊗[R] A) (AlgHom.id R C) := by
+  rw [← map_comp, AlgHom.comp_id, comm_comp_includeRight]
+
+variable {D E F : Type*} [Semiring D] [Algebra R D] [Semiring E] [Algebra R E] [Semiring F]
+  [Algebra R F]
+
+/-- A map `g' ⊗ id` after `φ ⊗ χ` is `ψ ⊗ χ` after `g ⊗ id` when `ψ ∘ g = g' ∘ φ`. -/
+theorem map_comp_map_of_comp_eq_left {φ : A →ₐ[R] B} {g : A →ₐ[R] C} {g' : B →ₐ[R] D}
+    {ψ : C →ₐ[R] D} (χ : E →ₐ[R] F) (hg : ψ.comp g = g'.comp φ) :
+    (map g' (AlgHom.id R F)).comp (map φ χ) = (map ψ χ).comp (map g (AlgHom.id R E)) := by
+  rw [← map_comp, ← map_comp, ← hg, AlgHom.id_comp, AlgHom.comp_id]
+
+/-- A map `id ⊗ g'` after `χ ⊗ φ` is `χ ⊗ ψ` after `id ⊗ g` when `ψ ∘ g = g' ∘ φ`. -/
+theorem map_comp_map_of_comp_eq_right {φ : A →ₐ[R] B} {g : A →ₐ[R] C} {g' : B →ₐ[R] D}
+    {ψ : C →ₐ[R] D} (χ : E →ₐ[R] F) (hg : ψ.comp g = g'.comp φ) :
+    (map (AlgHom.id R F) g').comp (map χ φ) = (map χ ψ).comp (map (AlgHom.id R E) g) := by
+  rw [← map_comp, ← map_comp, ← hg, AlgHom.id_comp, AlgHom.comp_id]
+
+end MapInclude
+
 /-- Applying `liftRingHom` after tensor reassociation separates the first factor from the
 remaining two factors. -/
 theorem liftRingHom_assoc_symm_tmul {R A B C T : Type*} [CommSemiring R]
@@ -585,6 +629,17 @@ theorem apply_tensorProduct_rid {R A B : Type*} [CommSemiring R] [Semiring A] [S
       Algebra.TensorProduct.rid R R B (f.toLinearMap.rTensor R t) := by
   simpa only [← Algebra.TensorProduct.coe_rid R R A, ← Algebra.TensorProduct.coe_rid R R B,
     AlgHom.toLinearMap_apply] using (LinearMap.rid_rTensor_apply f.toLinearMap t).symm
+
+/-- An algebra map `χ : K ⊗[R] S →ₐ[K] L` sends `1 ⊗ₜ algebraMap A S a`, for `a` in a ring `A`
+below `R`, to the image `algebraMap K L (algebraMap A K a)` of `a` in `L` through `A → K → L`. -/
+theorem apply_one_tmul_algebraMap {A R K S L : Type*} [CommSemiring A] [CommSemiring R]
+    [Algebra A R] [CommSemiring K] [Algebra R K] [Algebra A K] [IsScalarTower A R K] [Semiring S]
+    [Algebra R S] [Algebra A S] [IsScalarTower A R S] [Semiring L] [Algebra K L]
+    (χ : K ⊗[R] S →ₐ[K] L) (a : A) :
+    χ (1 ⊗ₜ algebraMap A S a) = algebraMap K L (algebraMap A K a) := by
+  rw [IsScalarTower.algebraMap_apply A R S, ← Algebra.TensorProduct.algebraMap_apply',
+    IsScalarTower.algebraMap_apply R K (K ⊗[R] S), χ.commutes,
+    ← IsScalarTower.algebraMap_apply A R K]
 
 section ProductMap
 

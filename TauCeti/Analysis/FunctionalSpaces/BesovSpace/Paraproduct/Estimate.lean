@@ -94,7 +94,7 @@ private theorem exists_hasSum_of_paraproduct_annulus_of_block {F' : Type*} [Norm
   obtain ⟨C, hC, hann⟩ := exists_hasSum_of_paraproduct_annulus (F := F) s hN
   refine ⟨C, hC, fun {p p' q} _ _ _ g v K hK hg hgv ↦ ?_⟩
   obtain ⟨w, hw, hwn⟩ := hann g (K • lp.toNorm v.weightedBlocks) hg fun j ↦ by
-    rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, lp.toNorm_coe, v.norm_weightedBlocks_apply]
+    rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, lp.coe_toNorm, v.norm_weightedBlocks_apply]
     exact hgv j
   refine ⟨w, hw, hwn.trans_eq ?_⟩
   rw [norm_smul, Real.norm_of_nonneg hK, lp.norm_toNorm, v.norm_weightedBlocks, mul_assoc]
@@ -395,7 +395,7 @@ private theorem exists_paraproductNeg (hN : φ.rOut < 2 ^ N * φ.rIn) (hα : α 
   obtain ⟨a, ha, han⟩ := exists_lp_lowPass_sub_le_of_neg hα N u
   obtain ⟨y, hy, hyn⟩ := hsmul (r := r) (q := q) (fun j ↦ u.lowPass (j - N)) v.block a
     (lp.toNorm v.weightedBlocks) (fun j ↦ isVanishingOn_fourier_lowPass_smul_block N j u v) ha
-    (fun j ↦ by rw [lp.toNorm_coe, v.norm_weightedBlocks_apply])
+    (fun j ↦ by rw [lp.coe_toNorm, v.norm_weightedBlocks_apply])
   exact ⟨y, hy, hyn.trans <| by
     rw [lp.norm_toNorm, v.norm_weightedBlocks]
     calc C₀ * (‖a‖ * ‖v‖) ≤ C₀ * (((2 : ℝ) ^ (-α) - 1)⁻¹ * ‖u‖ * ‖v‖) := by gcongr
@@ -475,7 +475,7 @@ private theorem exists_paraproductRightNeg (hN : φ.rOut < 2 ^ N * φ.rIn) (α :
   obtain ⟨b, hb, hbn⟩ := exists_lp_lowPass_sub_le_of_neg hβ N v
   obtain ⟨y, hy, hyn⟩ := hsmul (r := r) (q := q) u.block (fun j ↦ v.lowPass (j - N))
     (lp.toNorm u.weightedBlocks) b (fun j ↦ isVanishingOn_fourier_block_smul_lowPass N j u v)
-    (fun j ↦ by rw [lp.toNorm_coe, u.norm_weightedBlocks_apply]) hb
+    (fun j ↦ by rw [lp.coe_toNorm, u.norm_weightedBlocks_apply]) hb
   exact ⟨y, hy, hyn.trans <| by
     rw [lp.norm_toNorm, u.norm_weightedBlocks]
     calc C₀ * (‖u‖ * ‖b‖) ≤ C₀ * (‖u‖ * ((2 ^ (-β) - 1)⁻¹ * ‖v‖)) := by gcongr

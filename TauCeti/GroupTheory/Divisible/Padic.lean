@@ -45,7 +45,7 @@ copies are indexed by a basis of the torsion-free quotient, and copies of `ℚ_p
 of the `p`-torsion. The rational projection and the inverse on canonical cyclic generators
 agree with these bases. -/
 theorem _root_.Module.Basis.exists_addEquiv_rat_padicQuotientSum {A ι₀ : Type*} [AddCommGroup A]
-    [DivisibleBy A ℕ] [Module ℚ (A ⧸ AddCommGroup.torsion A)]
+    [IsDivisibleBy A ℕ] [Module ℚ (A ⧸ AddCommGroup.torsion A)]
     [∀ p : Nat.Primes, Module (ZMod p) A[(p : ℤ)]] {ι : Nat.Primes → Type*}
     (b₀ : Module.Basis ι₀ ℚ (A ⧸ AddCommGroup.torsion A))
     (b : ∀ p : Nat.Primes, Module.Basis (ι p) (ZMod p) A[(p : ℤ)]) :
@@ -108,7 +108,7 @@ theorem _root_.Module.Basis.exists_addEquiv_maxDivisible_rat_padicQuotientSum
           (Submodule.Quotient.mk ((a.val : ℚ_[p]) / p)))) =
           ((a • b p i : (AddCommGroup.maxDivisible A)[(p : ℤ)]) :
             AddCommGroup.maxDivisible A) := by
-  obtain ⟨_⟩ := AddSubgroup.isDivisible_iff_nonempty_divisibleBy.mp
+  have := AddSubgroup.isDivisible_iff_isDivisibleBy.mp
     (AddCommGroup.isDivisible_maxDivisible A)
   exact b₀.exists_addEquiv_rat_padicQuotientSum b
 

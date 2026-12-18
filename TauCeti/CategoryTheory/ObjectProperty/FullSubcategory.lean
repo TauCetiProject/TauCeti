@@ -104,6 +104,10 @@ theorem essSurj_lift_iff {E : Type*} [Category* E] (F : E ⥤ C) (hF : ∀ A, P 
   · obtain ⟨A, ⟨e⟩⟩ := hPF _ Y.property
     exact ⟨A, ⟨P.isoMk e⟩⟩
 
+-- The underlying map of a morphism in the dual category has its endpoints exchanged.
+attribute [to_dual self (reorder := X Y)] InducedCategory.Hom
+attribute [to_dual self] homMk hom_ext
+
 variable {P} in
 /-- A morphism of a full subcategory is `homMk` of its underlying morphism. -/
 @[simp]

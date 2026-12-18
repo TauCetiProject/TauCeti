@@ -86,7 +86,7 @@ noncomputable def laurentGluing (R : Type*) [Ring R] :
       AddMonoidAlgebra R (AddSubmonoid.nonneg G)) ≃ₗ[R] R × AddMonoidAlgebra R G :=
   LinearEquiv.ofLinearMap
     (LinearMap.prod
-      (((Finsupp.lapply (0 : AddSubmonoid.nonneg G)).comp
+      (((FunLike.evalLinearMap _ _ (0 : AddSubmonoid.nonneg G)).comp
           (coeffLinearEquiv R).toLinearMap).comp (LinearMap.fst R _ _))
       ((mapDomainLinearMap R R (-(AddSubmonoid.nonneg G).subtype)).comp (LinearMap.fst R _ _) -
         (mapDomainLinearMap R R (AddSubmonoid.nonneg G).subtype).comp (LinearMap.snd R _ _)))

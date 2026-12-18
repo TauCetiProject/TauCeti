@@ -34,6 +34,9 @@ This file proves the exact formula and that the symbol classes are invariant:
   finite-dimensional inner product space, `Op(a) (u ∘ A) (x) = Op(b) u (A x)`. It follows from the
   Fourier change of variables `ContinuousLinearEquiv.fourier_comp` and its inverse-transform
   version.
+  For a linear isometry `e : E ≃ F` between two spaces, which is its own inverse transpose,
+  `Op(a ∘ (e × e)) (u ∘ e) (x) = Op(a) u (e x)`
+  (`TauCeti.quantizeSchwartzValue_comp_prodMap_linearIsometryEquiv`).
 * `TauCeti.Symbol.compProdMap`: for a linear map `P` of positions and a linear isomorphism `Q` of
   frequencies, `(x, ξ) ↦ a(P x, Q ξ)` is a symbol of order `m` whenever `a` is. It preserves
   uniform estimates, smoothing symbols and, for invertible `P`, compact spatial support.
@@ -453,6 +456,30 @@ theorem quantizeSchwartzValue_compCLMOfContinuousLinearEquiv (a : E × E → V �
     B.fourierInv_comp, hBA, hdetB]
   simp only [ContinuousLinearEquiv.symm_apply_apply, h, smul_smul, abs_inv, inv_inv]
   rw [inv_mul_cancel₀ (abs_ne_zero.2 hdet), one_smul, ContinuousLinearEquiv.coe_coe]
+
+/-- **Change of coordinates by a linear isometry.** For a linear isometry `e : E ≃ F` between
+inner product spaces, `Op(a ∘ (e × e)) (u ∘ e) (x) = Op(a) u (e x)`. An isometry is its own inverse
+transpose, so positions and frequencies are transformed by the same map, and the quantization on
+`F`, read through `e`, is the quantization on `E` of the coefficient read through `e`. This is the
+form of `TauCeti.quantizeSchwartzValue_compCLMOfContinuousLinearEquiv` for two different spaces,
+such as `ℝ^{n + n'}` and the `L²` product `WithLp 2 (ℝⁿ × ℝⁿ')`. -/
+theorem quantizeSchwartzValue_comp_prodMap_linearIsometryEquiv {F : Type*}
+    [NormedAddCommGroup F] [InnerProductSpace ℝ F] [FiniteDimensional ℝ F] [MeasurableSpace F]
+    [BorelSpace F] (e : E ≃ₗᵢ[ℝ] F) (a : F × F → V →L[ℂ] W) (u : 𝓢(F, V)) (x : E) :
+    quantizeSchwartzValue (a ∘ Prod.map e e)
+        (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ e.toContinuousLinearEquiv u) x =
+      quantizeSchwartzValue a u (e x) := by
+  rw [quantizeSchwartzValue_eq_fourierInv, quantizeSchwartzValue_eq_fourierInv]
+  -- The Fourier transform of `u ∘ e` is `𝓕 u ∘ e`, so the integrand is the one on `F` read
+  -- through `e`.
+  have h : (fun ζ ↦ (a ∘ Prod.map e e) (x, (2 * π) • ζ)
+      (𝓕 (SchwartzMap.compCLMOfContinuousLinearEquiv ℂ e.toContinuousLinearEquiv u) ζ)) =
+      (fun ζ ↦ a (e x, (2 * π) • ζ) (𝓕 u ζ)) ∘ e := by
+    funext ζ
+    simp only [SchwartzMap.fourier_coe, SchwartzMap.compCLMOfContinuousLinearEquiv_apply,
+      LinearIsometryEquiv.coe_toContinuousLinearEquiv, Real.fourier_comp_linearIsometry,
+      Function.comp_apply, Prod.map_apply, map_smul]
+  rw [h, Real.fourierInv_comp_linearIsometry]
 
 /-- **Linear change of coordinates for a symbol.** For a symbol `a` of order `m` and a linear
 automorphism `A` of `ℝⁿ`, the operator `u ↦ Op(a) (u ∘ A) ∘ A⁻¹`, which is `Op(a)` written in the

@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Combination
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.FiniteThetaBound
+import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.SpaceOfData.StandardTheta
 
 /-!
 # Vacuum scales
@@ -55,17 +56,30 @@ prime `p`.
 * `TauCeti.WeilData.IsVacuumScale.isIntegral_integralVacuum`,
   `TauCeti.WeilData.IsVacuumScale.norm_integralVacuum_le`: in rank one the values of the integral
   vacuum of a vacuum scale are integral, with conjugates at most `exp (C * q₁ ^ 2)`.
+* `TauCeti.WeilData.apply_dataHeisenbergRep_integralVacuum_eq_prod`,
+  `TauCeti.WeilData.IsVacuumScale.isIntegral_integralVacuum_of_eq_prod`,
+  `TauCeti.WeilData.IsVacuumScale.norm_integralVacuum_le_of_eq_prod`: when `θ(ϱ(y) vac)` factors as
+  a product `∏ i, f i`, `θ(ϱ(y) vac°)` factors as `∏ i, c * f i`; in particular, when the values
+  at `finVec x` factor coordinatewise over a functional `θ₁` with vacuum scale `c`, the values of
+  `vac°` are algebraic integers with conjugates at most `exp (C * q₁ ^ 2) ^ #n`.
+* `TauCeti.WeilData.IsVacuumScale.exists_isThetaFunctional_standard_integralVacuum`: on the
+  standard space of rank `#n`, a rank-one vacuum scale gives a theta functional for which the
+  integral vacuum has product values, integral values, conjugate bound `exp (C * q₁ ^ 2) ^ #n`,
+  and a nonzero value.
 
 ## Provenance
 
-Adapted from `New.Parameters.IsVacuumScale` and `New.Parameters.intVacuum` in
+Adapted from `New.Parameters.IsVacuumScale`, `New.Parameters.intVacuum`,
+`New.Parameters.intVacuum_finVec_eq_prod`, `New.Parameters.norm_intVacuum_le_one`,
+`New.Parameters.norm_ringEquiv_intVacuum_le`, and `New.Parameters.exists_intVacuum_ne_zero` in
 `grh/src/New/Derivatives/Vacuum/IntegralVacuum.lean` of grh-lean
 (https://github.com/lsernau/grh-lean, commit `72fead102f663d5c7a407964a13dc0cf9d977207`,
-Apache 2.0, Copyright 2026 Anthropic, PBC). There the theta functional of the standard line is
-fixed, integrality is stated through `p`-adic embeddings and conjugates are taken over the reflex
-field; here the theta functional and the signature are parameters, integrality is `IsIntegral ℤ`
-and conjugates are taken under all automorphisms of `ℂ`. The existence of a vacuum scale with `C`
-independent of the level is not proved here.
+Apache 2.0, Copyright 2026 Anthropic, PBC), where the last four declarations are the sources of the
+rank-`n` product, integrality, conjugate-bound, and nonvanishing results here. There the theta
+functional of the standard line is fixed, integrality is stated through `p`-adic embeddings and
+conjugates are taken over the reflex field; here the theta functional and the signature are
+parameters, integrality is `IsIntegral ℤ` and conjugates are taken under all automorphisms of `ℂ`.
+The existence of a vacuum scale with `C` independent of the level is not proved here.
 -/
 
 public section
@@ -158,5 +172,92 @@ theorem isVacuumScale_iff_of_card_eq_one (hn : Fintype.card n = 1) :
           Real.exp (C * q₁ ^ 2) := by
   simp only [apply_dataHeisenbergRep_integralVacuum_of_card_eq_one W hn]
   exact ⟨fun hc ↦ ⟨hc.ne_zero, hc.isIntegral, hc.norm_le⟩, fun ⟨h₀, h₁, h₂⟩ ↦ ⟨h₀, h₁, h₂⟩⟩
+
+/-! ### Product functionals and standard spaces of arbitrary rank -/
+
+/-- If `θ(ϱ(y) vac)` factors as a product `∏ i, f i`, then `θ(ϱ(y) vac°)` is `∏ i, c * f i`. -/
+theorem apply_dataHeisenbergRep_integralVacuum_eq_prod
+    {y : (n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])} {f : n → ℂ}
+    (hprod : θ (W.dataHeisenbergRep s y (W.dataVacuum s)) = ∏ i : n, f i) :
+    θ (W.dataHeisenbergRep s y (W.integralVacuum c s)) = ∏ i : n, c * f i := by
+  rw [apply_dataHeisenbergRep_integralVacuum, hprod, ← Finset.card_univ (α := n),
+    ← Finset.prod_const, ← Finset.prod_mul_distrib]
+
+section Product
+
+variable {k : Type*} [Fintype k] [DecidableEq k] {s₁ : k → ℤˣ}
+  {θ₁ : W.spaceOfData s₁ →L[ℂ] ℂ}
+
+/-- If `θ(ϱ(finVec x) vac)` factors coordinatewise over a functional `θ₁` with vacuum scale `c`,
+then `θ(ϱ(finVec x) vac°)` is an algebraic integer. -/
+theorem IsVacuumScale.isIntegral_integralVacuum_of_eq_prod (hc : W.IsVacuumScale θ₁ C q₁ c)
+    {x : n → 𝔸ᶠ[E]}
+    (hprod : θ (W.dataHeisenbergRep s (W.finVec x) (W.dataVacuum s)) =
+      ∏ i : n, θ₁ (W.dataHeisenbergRep s₁ (W.finVec fun _ ↦ x i) (W.dataVacuum s₁))) :
+    IsIntegral ℤ (θ (W.dataHeisenbergRep s (W.finVec x) (W.integralVacuum c s))) := by
+  rw [apply_dataHeisenbergRep_integralVacuum_eq_prod hprod]
+  exact IsIntegral.prod _ fun i _ ↦ hc.isIntegral _
+
+/-- If `θ(ϱ(finVec x) vac)` factors coordinatewise over a functional `θ₁` with vacuum scale `c`,
+then every conjugate of `θ(ϱ(finVec x) vac°)` has absolute value at most
+`exp (C * q₁ ^ 2) ^ #n`. -/
+theorem IsVacuumScale.norm_integralVacuum_le_of_eq_prod (hc : W.IsVacuumScale θ₁ C q₁ c)
+    {x : n → 𝔸ᶠ[E]}
+    (hprod : θ (W.dataHeisenbergRep s (W.finVec x) (W.dataVacuum s)) =
+      ∏ i : n, θ₁ (W.dataHeisenbergRep s₁ (W.finVec fun _ ↦ x i) (W.dataVacuum s₁)))
+    (σ : ℂ ≃+* ℂ) :
+    ‖σ (θ (W.dataHeisenbergRep s (W.finVec x) (W.integralVacuum c s)))‖ ≤
+      Real.exp (C * q₁ ^ 2) ^ Fintype.card n := by
+  rw [apply_dataHeisenbergRep_integralVacuum_eq_prod hprod, map_prod, norm_prod,
+    ← Finset.card_univ (α := n), ← Finset.prod_const]
+  exact Finset.prod_le_prod₀ (fun _ _ ↦ norm_nonneg _) fun i _ ↦ hc.norm_le σ _
+
+end Product
+
+/-- **The integral vacuum on the standard space of rank `#n`**: for a vacuum scale `c` of a
+rank-one theta functional `θ₁` of `FramedHermitianSpace.standard E k` (`#k = 1`), there is a
+theta functional `θ` of `FramedHermitianSpace.standard E n` for which the values of the integral
+vacuum `vac° = c ^ #n • vac` at finite points factor as
+`∏ i, c * θ₁(ϱ(finVec (x i)) vac₁)`, are algebraic integers, have conjugates under all
+automorphisms of `ℂ` bounded by `exp (C * q₁ ^ 2) ^ #n`, and do not all vanish. -/
+theorem IsVacuumScale.exists_isThetaFunctional_standard_integralVacuum
+    {k : Type*} [Fintype k] [DecidableEq k] (hk : Fintype.card k = 1)
+    {ν₁ : Measure (((k → InfiniteAdeleRing E) × (k → 𝔸ᶠ[E])) ⧸
+      (FramedHermitianSpace.standard E k).rationalVectors.range)}
+    [IsProbabilityMeasure ν₁] [ν₁.IsAddRightInvariant]
+    {θ₁ : W.spaceOfData (1 : k → ℤˣ) →L[ℂ] ℂ}
+    (hθ₁ : ReproducingModel.IsThetaFunctional
+      (FramedHermitianSpace.standard E k).rationalVectors ν₁ θ₁)
+    (hc : W.IsVacuumScale θ₁ C q₁ c)
+    {ν : Measure (((n → InfiniteAdeleRing E) × (n → 𝔸ᶠ[E])) ⧸
+      (FramedHermitianSpace.standard E n).rationalVectors.range)}
+    [IsProbabilityMeasure ν] [ν.IsAddRightInvariant] :
+    ∃ θ : W.spaceOfData (1 : n → ℤˣ) →L[ℂ] ℂ,
+      ReproducingModel.IsThetaFunctional
+        (FramedHermitianSpace.standard E n).rationalVectors ν θ ∧
+      (∀ x : n → 𝔸ᶠ[E],
+        θ (W.dataHeisenbergRep 1 (W.finVec x) (W.integralVacuum c 1)) =
+          ∏ i : n, c * θ₁ (W.dataHeisenbergRep 1 (W.finVec fun _ ↦ x i) (W.dataVacuum 1))) ∧
+      (∀ x : n → 𝔸ᶠ[E],
+        IsIntegral ℤ (θ (W.dataHeisenbergRep 1 (W.finVec x) (W.integralVacuum c 1)))) ∧
+      (∀ (σ : ℂ ≃+* ℂ) (x : n → 𝔸ᶠ[E]),
+        ‖σ (θ (W.dataHeisenbergRep 1 (W.finVec x) (W.integralVacuum c 1)))‖ ≤
+          Real.exp (C * q₁ ^ 2) ^ Fintype.card n) ∧
+      ∃ x : n → 𝔸ᶠ[E], θ (W.dataHeisenbergRep 1 (W.finVec x) (W.integralVacuum c 1)) ≠ 0 := by
+  obtain ⟨θ, hθ, hprod⟩ :=
+    W.exists_isThetaFunctional_standard_apply_dataHeisenbergRep_dataVacuum hk hθ₁ (ν := ν)
+  have hfinVec (x : n → 𝔸ᶠ[E]) (i : n) :
+      ((fun _ : k ↦ (W.finVec x).1 i), (fun _ : k ↦ (W.finVec x).2 i)) =
+        W.finVec (fun _ : k ↦ x i) := by
+    ext <;> simp [finVec_apply]
+  have hfin (x : n → 𝔸ᶠ[E]) :
+      θ (W.dataHeisenbergRep 1 (W.finVec x) (W.dataVacuum 1)) =
+        ∏ i : n, θ₁ (W.dataHeisenbergRep 1 (W.finVec fun _ ↦ x i) (W.dataVacuum 1)) := by
+    simpa only [hfinVec] using hprod (W.finVec x)
+  exact ⟨θ, hθ,
+    fun x ↦ apply_dataHeisenbergRep_integralVacuum_eq_prod (hfin x),
+    fun x ↦ hc.isIntegral_integralVacuum_of_eq_prod (hfin x),
+    fun σ x ↦ hc.norm_integralVacuum_le_of_eq_prod (hfin x) σ,
+    exists_apply_dataHeisenbergRep_finVec_integralVacuum_ne_zero hc.ne_zero hθ⟩
 
 end TauCeti.WeilData

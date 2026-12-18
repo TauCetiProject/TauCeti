@@ -19,9 +19,12 @@ number is what makes connectedness of the Dynkin diagrams, finite and affine ali
 Graphs with the same reachability relation have canonically equivalent connected components.
 The equivalence does not change the vertex set of a component.
 Every vertex of a connected component with at least two vertices has a neighbour inside it.
+A graph homomorphism maps the support of a component into the support of its image, so an
+injective one takes components with infinite support to components with infinite support.
 For a graph on a subset `s` of the vertices, the supports of distinct components have disjoint
 images in `V`, and for the subgraph induced on `s` a neighbour in `s` of a vertex of a component
-lies in the same component.
+lies in the same component. In a preconnected graph, every set of vertices other than the empty
+set and the whole vertex set has an edge leaving it.
 Deleting any vertex leaves each connected component not containing it as a single component.
 Removing finitely many edges from a graph with an infinite connected component leaves an infinite
 component: a vertex of the old component is still joined to one of the finitely many endpoints of
@@ -34,8 +37,15 @@ components.
 
 * `SimpleGraph.Reachable.apply_eq_apply`: a function constant along the edges is constant along
   reachability.
+* `SimpleGraph.Reachable.imp_of_adj`: a predicate preserved along the edges is preserved along
+  reachability.
 * `SimpleGraph.Reachable.of_forall_adj_reachable`: reachability transfers from `G₁` to `G₂` when
   the ends of every edge of `G₁` are joined in `G₂`.
+* `SimpleGraph.reachable_of_reachable_of_adj`: if every edge of `H` away from `x` is an edge of
+  `K` and `u` is the only neighbour of `x` in `H`, a vertex joined to `x` in `H` is joined to `u`
+  in `K`.
+* `SimpleGraph.Preconnected.exists_adj_of_mem_of_notMem`: in a preconnected graph, a set
+  containing one vertex and missing another has an edge leaving it.
 * `SimpleGraph.exists_supp_infinite_of_finite_edgeSet_sdiff`: removing finitely many edges from a
   graph with an infinite connected component, and adding any, leaves an infinite component.
 * `SimpleGraph.ConnectedComponent.funEquiv`: the functions on the connected components are the
@@ -48,8 +58,12 @@ components.
   edge set, and `SimpleGraph.numComponents_empty`: with no edges it is the number of vertices.
 * `SimpleGraph.connected_of_exists_adj_lt`: a graph on a type with a well-founded `<`, in which
   every vertex other than `v₀` has an adjacent vertex below it, is connected.
+* `SimpleGraph.ConnectedComponent.mem_supp_connectedComponentMk_iff`: the component of `v` consists
+  of the vertices reachable from `v`.
 * `SimpleGraph.ConnectedComponent.exists_adj_toSimpleGraph`: in a nontrivial connected component,
   every vertex is adjacent to another vertex of the component.
+* `SimpleGraph.ConnectedComponent.infinite_supp_map`: an injective homomorphism maps a component
+  with infinite support to a component with infinite support.
 * `SimpleGraph.ConnectedComponent.mem_image_val_supp_of_adj`: a neighbour in `s` of a vertex of
   a component of the subgraph induced on `s` lies in that component.
 * `SimpleGraph.ConnectedComponent.natCard_fiber_map_induce_compl_singleton_eq_one`: deleting a
@@ -105,6 +119,27 @@ with at least two vertices, every vertex is adjacent to another vertex of the co
 theorem ConnectedComponent.exists_adj_toSimpleGraph {V : Type*} {G : SimpleGraph V}
     (C : G.ConnectedComponent) [Nontrivial C] (i : C) : ∃ j, C.toSimpleGraph.Adj i j :=
   C.connected_toSimpleGraph.preconnected.exists_adj_of_nontrivial i
+
+/-- A vertex lies in the connected component of `v` exactly when it is reachable from `v`. -/
+theorem ConnectedComponent.mem_supp_connectedComponentMk_iff {V : Type*} {G : SimpleGraph V}
+    {v w : V} : w ∈ (G.connectedComponentMk v).supp ↔ G.Reachable v w := by
+  rw [mem_supp_iff, ConnectedComponent.eq, reachable_comm]
+
+/-! ### Supports of components under graph homomorphisms -/
+
+/-- A graph homomorphism maps the support of a connected component into the support of the
+image component. -/
+theorem ConnectedComponent.mapsTo_supp_map {V W : Type*} {G : SimpleGraph V} {G' : SimpleGraph W}
+    (φ : G →g G') (C : G.ConnectedComponent) : Set.MapsTo φ C.supp (C.map φ).supp := by
+  rintro v rfl
+  exact ConnectedComponent.map_mk φ v
+
+/-- Under an injective graph homomorphism, the image of a connected component with infinite
+support has infinite support. -/
+theorem ConnectedComponent.infinite_supp_map {V W : Type*} {G : SimpleGraph V}
+    {G' : SimpleGraph W} {φ : G →g G'} (hφ : Function.Injective φ) {C : G.ConnectedComponent}
+    (hC : C.supp.Infinite) : (C.map φ).supp.Infinite :=
+  Set.infinite_of_injOn_mapsTo hφ.injOn (C.mapsTo_supp_map φ) hC
 
 /-! ### Components of a graph on a subset -/
 
@@ -185,6 +220,11 @@ theorem Reachable.apply_eq_apply {V β : Type*} {G : SimpleGraph V} {f : V → �
   | nil => rfl
   | cons hadj _ ih => exact (hf hadj).trans ih
 
+/-- A predicate preserved along the edges of a graph is preserved along reachability. -/
+theorem Reachable.imp_of_adj {V : Type*} {G : SimpleGraph V} {p : V → Prop}
+    (hp : ∀ ⦃a b : V⦄, G.Adj a b → p a → p b) {u v : V} (h : G.Reachable u v) : p u → p v :=
+  Eq.mp (h.apply_eq_apply (f := p) (fun _ _ hab ↦ propext ⟨hp hab, hp hab.symm⟩))
+
 /-- If the ends of every edge of `G₁` are joined in `G₂`, then so are any two vertices joined in
 `G₁`. -/
 theorem Reachable.of_forall_adj_reachable {V : Type*} {G₁ G₂ : SimpleGraph V}
@@ -193,6 +233,15 @@ theorem Reachable.of_forall_adj_reachable {V : Type*} {G₁ G₂ : SimpleGraph V
   rw [reachable_iff_reflTransGen] at huv ⊢
   exact Relation.ReflTransGen.lift' id
     (fun a b hab ↦ (reachable_iff_reflTransGen a b).mp (h hab)) _ _ huv
+
+/-- In a preconnected graph, a set of vertices that contains one vertex and misses another has a
+vertex with a neighbour outside it. -/
+theorem Preconnected.exists_adj_of_mem_of_notMem {V : Type*} {G : SimpleGraph V}
+    (hG : G.Preconnected) {s : Set V} {a b : V} (ha : a ∈ s) (hb : b ∉ s) :
+    ∃ v ∈ s, ∃ w ∉ s, G.Adj v w := by
+  obtain ⟨p⟩ := hG a b
+  obtain ⟨d, -, hd, hd'⟩ := p.exists_boundary_dart s ha hb
+  exact ⟨d.fst, hd, d.snd, hd', d.adj⟩
 
 /-- If every edge of `G` at a vertex outside `W` is an edge of `H`, then a vertex joined in `G` to
 a vertex of `W` is joined in `H` to a vertex of `W`, possibly a different one: the walk in `G` runs
@@ -208,6 +257,25 @@ theorem Reachable.exists_mem_reachable_of_adj {V : Type*} {G H : SimpleGraph V} 
     · exact ⟨x, hx, .rfl⟩
     · obtain ⟨w', hw', hw'H⟩ := ih hw
       exact ⟨w', hw', (hW hxy hx).reachable.trans hw'H⟩
+
+/-- If every edge of `H` away from `x` is an edge of `K`, and `u` is the only neighbour of `x` in
+`H`, then a vertex `y ≠ x` joined to `x` in `H` is joined to `u` in `K`: the walk in `H` runs in
+`K` until it reaches `x`, and its last step into `x` leaves from `u`. -/
+theorem reachable_of_reachable_of_adj {V : Type*} {H K : SimpleGraph V} {x u y : V}
+    (hHK : ∀ v w, H.Adj v w → v ≠ x → w ≠ x → K.Adj v w) (hx : ∀ v, H.Adj v x → v = u)
+    (hy : y ≠ x) (h : H.Reachable y x) : K.Reachable y u := by
+  suffices H' : ∀ {a b : V}, H.Walk a b → b = x → a ≠ x → K.Reachable a u from
+    H' h.some rfl hy
+  intro a b p
+  induction p with
+  | nil => exact fun h₁ h₂ ↦ absurd h₁ h₂
+  | @cons a b _ hab _ ih =>
+    intro hc ha
+    by_cases hb : b = x
+    · subst hb
+      obtain rfl := hx a hab
+      exact Reachable.refl _
+    · exact (hHK a b hab ha hb).reachable.trans (ih hc hb)
 
 /-- **Finitely many edges do not matter for an infinite component.** If `G` has an infinite
 connected component and all but finitely many edges of `G` are edges of `H`, then `H` has an
@@ -228,10 +296,9 @@ theorem exists_supp_infinite_of_finite_edgeSet_sdiff {V : Type*} {G H : SimpleGr
   -- Every vertex of the component of `u` in `G` lies in the component in `H` of a vertex of `W`.
   have hsub : (G.connectedComponentMk u).supp ⊆ ⋃ w ∈ W, (H.connectedComponentMk w).supp := by
     intro v hv
-    rw [ConnectedComponent.mem_supp_iff, ConnectedComponent.eq] at hv
-    obtain ⟨w, hw, hvw⟩ := hv.exists_mem_reachable_of_adj hW (Set.mem_insert u _)
-    refine Set.mem_biUnion hw ?_
-    rwa [ConnectedComponent.mem_supp_iff, ConnectedComponent.eq]
+    obtain ⟨w, hw, hvw⟩ := (ConnectedComponent.mem_supp_connectedComponentMk_iff.1 hv).symm
+      |>.exists_mem_reachable_of_adj hW (Set.mem_insert u _)
+    exact Set.mem_biUnion hw (ConnectedComponent.mem_supp_connectedComponentMk_iff.2 hvw.symm)
   by_contra! h
   exact hu <| (hWfin.biUnion fun w _ => h w).subset hsub
 
