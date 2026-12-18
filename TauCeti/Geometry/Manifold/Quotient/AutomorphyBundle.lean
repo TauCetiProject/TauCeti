@@ -116,8 +116,8 @@ noncomputable def automorphyFiniteRankCoreDiffeomorph
           VectorBundleCore.trivializationAt, ← VectorBundleCore.localTrivAt_def,
           VectorBundleCore.localTriv_apply,
           (hp.automorphyFiniteRankCore J hJ).indexAt_eq, automorphyCore_indexAt,
-          automorphyCore_coordChange, automorphyFiniteRankCore_coordChange,
-          ContinuousLinearMap.id_apply]
+          automorphyCore_coordChange, automorphyFiniteRankCore_coordChange]
+        exact (ContinuousLinearMap.id_apply 𝕜 (Fin r → 𝕜) _).symm
   contMDiff_invFun :=
     (hp.automorphyFiniteRankCore J hJ).contMDiff_of_trivializationAt_snd
       (hp.automorphyFiniteRankCoreHomeomorph J hJ).symm
