@@ -10,7 +10,8 @@ public import TauCeti.RingTheory.Valuation.Discrete.IsDiscreteValuationRing
 public import TauCeti.AlgebraicGeometry.Blowup.Modification
 public import TauCeti.AlgebraicGeometry.Blowup.Tower.Basic
 public import TauCeti.AlgebraicGeometry.Morphisms.Modification.FunctionField
-public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.Order
+public import TauCeti.AlgebraicGeometry.WeilDivisor.Scheme.DivisorialValuation
+import TauCeti.RingTheory.Valuation.ValuationSubring
 public import TauCeti.AlgebraicGeometry.Scheme.Stalk.DivisorialValuation
 import TauCeti.RingTheory.Valuation.Discrete.BlowupChain
 import TauCeti.RingTheory.Valuation.Ideal.Map
@@ -180,8 +181,8 @@ private theorem exists_affineOpen_mem_and_fg_ideal (hV : V ≠ ⊤) {n : ℕ}
     rw [hci, ← IsLocalization.AtPrime.under_maximalIdeal (S.scheme.presheaf.stalk y)
         (hU.primeIdealOf ⟨y, hyU'⟩).asIdeal]
     dsimp only [φ]
-    rw [CommRingCat.hom_comp, ← Ideal.comap_comap, maximalIdeal_comap]
-    rfl
+    rw [CommRingCat.hom_comp, ← Ideal.comap_comap, maximalIdeal_comap,
+      Ideal.under_def, RingHom.algebraMap_toAlgebra]
   refine ⟨U, hU, hyU, φ, hspec, hcoe, S.centerIdeal.fg_ideal ⟨U, hU⟩,
     exists_ideal_ne_bot_of_lift hV S hU hyU φ hcoe, fun r ↦ ?_⟩
   rw [← hcomap, Ideal.mem_comap, mem_maximalIdeal, mem_nonunits_iff]
@@ -471,81 +472,6 @@ section ZariskisLemma
 variable {X Y : Scheme.{u}} [IsIntegral X] [IsIntegral Y]
   (f : Y ⟶ X) [IsDominant f] [IsIso f.functionFieldMap]
 
-private theorem exists_finset_closure_le_of_finiteType [LocallyOfFiniteType f] {η : Y}
-    {U : X.Opens} (hU : IsAffineOpen U) (hηU : f η ∈ U) {W : Y.Opens} (hW : IsAffineOpen W)
-    (hηW : η ∈ W) (hWU : W ≤ f ⁻¹ᵁ U) (V : ValuationSubring X.functionField) :
-    have : Nonempty U := ⟨⟨f η, hηU⟩⟩
-    have : Nonempty W := ⟨⟨η, hηW⟩⟩
-    let ιW : Γ(Y, W) →+* X.functionField :=
-      f.functionFieldEquiv.symm.toRingHom.comp (Y.germToFunctionField W).hom
-    (∀ r, ιW r ∈ V) → ∃ s' : Finset X.functionField, (s' : Set X.functionField) ⊆ V ∧
-      ιW.range ≤ Subring.closure
-        ((stalkSubringOver (𝟙 X) (f η) : Set X.functionField) ∪ (s' : Set X.functionField)) := by
-  classical
-  intro _ _ ιW hB_le
-  let _ := (f.appLE U W hWU).hom.toAlgebra
-  obtain ⟨s, hs⟩ := (f.finiteType_appLE hU hW hWU).out
-  refine ⟨s.image ιW, fun x hx ↦ ?_, ?_⟩
-  · rw [Finset.mem_coe, Finset.mem_image] at hx; obtain ⟨g, _, rfl⟩ := hx; exact hB_le g
-  · have hgerm (r : Γ(X, U)) : ιW (algebraMap Γ(X, U) Γ(Y, W) r) ∈
-        stalkSubringOver (𝟙 X) (f η) := by
-      refine (mem_stalkSubringOver_iff (𝟙 X)).mpr ⟨X.presheaf.germ U (f η) hηU r, ?_⟩
-      have h1 : ιW (algebraMap Γ(X, U) Γ(Y, W) r) = X.germToFunctionField U r := by
-        simpa [ιW, RingHom.algebraMap_toAlgebra] using
-          congrArg (fun h : Γ(X, U) ⟶ X.functionField ↦ h r)
-            (by rw [reassoc_of% (f.appLE_germToFunctionField U W hWU), IsIso.hom_inv_id,
-              Category.comp_id] :
-              f.appLE U W hWU ≫ Y.germToFunctionField W ≫ inv f.functionFieldMap =
-                X.germToFunctionField U)
-      simp [h1, X.algebraMap_germ_eq_germToFunctionField hηU]
-    rintro _ ⟨y, rfl⟩
-    have hy' : y ∈ Subring.closure
-        (Set.range (algebraMap Γ(X, U) Γ(Y, W)) ∪ (s : Set Γ(Y, W))) :=
-      Algebra.mem_adjoin_iff.mp (hs ▸ Algebra.mem_top)
-    refine Subring.closure_mono ?_ (Subring.mem_closure_image_of ιW hy')
-    rintro _ ⟨y, ⟨r, rfl⟩ | hy, rfl⟩
-    · exact Or.inl (hgerm r)
-    · exact Or.inr (Finset.mem_coe.mpr (Finset.mem_image_of_mem ιW hy))
-
-private theorem exists_div_mem_range_of_isAffineOpen {η : Y}
-    [IsDiscreteValuationRing (Y.presheaf.stalk η)] {W : Y.Opens} (hW : IsAffineOpen W)
-    (hηW : η ∈ W) :
-    let V := divisorialValuationSubring f η
-    have : Nonempty W := ⟨⟨η, hηW⟩⟩
-    let ιW : Γ(Y, W) →+* X.functionField :=
-      f.functionFieldEquiv.symm.toRingHom.comp (Y.germToFunctionField W).hom
-    ∀ x ∈ V, ∃ b ∈ ιW.range, ∃ t : V, (t : X.functionField) ∈ ιW.range ∧ IsUnit t ∧ x = b / t := by
-  intro V _ ιW x hx
-  obtain ⟨a, ha⟩ := (IsDiscreteValuationRing.equivValuationSubring
-    (A := Y.presheaf.stalk η) (K := Y.functionField)).surjective
-      ⟨f.functionFieldMap.hom x, (f.mem_divisorialValuationSubring_iff η).mp hx⟩
-  let _ := (Y.presheaf.germ W η hηW).hom.toAlgebra; have := hW.isLocalization_stalk ⟨η, hηW⟩
-  obtain ⟨⟨num, ⟨den, hden⟩⟩, hnum⟩ :=
-    IsLocalization.surj (hW.primeIdealOf ⟨η, hηW⟩).asIdeal.primeCompl a
-  have hden_unit := IsLocalization.map_units (Y.presheaf.stalk η) ⟨den, hden⟩
-  have hden_u : IsUnit (Y.presheaf.germ W η hηW den) := by
-    simpa only [RingHom.algebraMap_toAlgebra (Y.presheaf.germ W η hηW).hom] using hden_unit
-  let t : V := stalkEquivDivisorialValuationSubring f η (Y.presheaf.germ W η hηW den)
-  have ht_eq : (t : X.functionField) = ιW den := by
-    simp [t, ιW, coe_stalkEquivDivisorialValuationSubring,
-      Y.algebraMap_germ_eq_germToFunctionField hηW]
-  refine ⟨ιW num, ⟨num, rfl⟩, t, ⟨den, ht_eq.symm⟩,
-    hden_u.map (stalkEquivDivisorialValuationSubring f η).toRingHom, ?_⟩
-  apply (ConcreteCategory.bijective_of_isIso f.functionFieldMap).injective
-  have hden0 : Y.germToFunctionField W den ≠ 0 := by
-    have h1 := (map_ne_zero_iff (algebraMap (Y.presheaf.stalk η) Y.functionField)
-      (IsFractionRing.injective _ _)).mpr hden_u.ne_zero
-    rwa [Y.algebraMap_germ_eq_germToFunctionField hηW] at h1
-  have hinv (r : Γ(Y, W)) : f.functionFieldMap.hom (ιW r) = Y.germToFunctionField W r := by
-    simp only [ιW, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
-      ← f.functionFieldEquiv_apply, f.functionFieldEquiv.apply_symm_apply]
-  have ha_eq : algebraMap (Y.presheaf.stalk η) Y.functionField a = f.functionFieldMap.hom x :=
-    congrArg Subtype.val ha
-  have hnum' : a * Y.presheaf.germ W η hηW den = Y.presheaf.germ W η hηW num := hnum
-  rw [map_div₀, ht_eq, hinv, hinv, ← ha_eq, eq_div_iff hden0,
-    ← Y.algebraMap_germ_eq_germToFunctionField hηW,
-    ← Y.algebraMap_germ_eq_germToFunctionField hηW, ← map_mul, hnum']
-
 private theorem exists_zariskiStage_stalkSubringOver_eq [IsLocallyNoetherian X]
     [LocallyOfFiniteType f] (η : Y) [IsDiscreteValuationRing (Y.presheaf.stalk η)] :
     let V := divisorialValuationSubring f η
@@ -559,12 +485,8 @@ private theorem exists_zariskiStage_stalkSubringOver_eq [IsLocallyNoetherian X]
   let ιW : Γ(Y, W) →+* X.functionField :=
     f.functionFieldEquiv.symm.toRingHom.comp (Y.germToFunctionField W).hom
   have hB_le_fun (r : Γ(Y, W)) : ιW r ∈ V := by
-    dsimp only [V]
-    rw [f.mem_divisorialValuationSubring_iff η]
-    simp only [ιW, RingHom.comp_apply, RingEquiv.toRingHom_eq_coe, RingHom.coe_coe,
-      ← f.functionFieldEquiv_apply, f.functionFieldEquiv.apply_symm_apply,
-      ← Y.algebraMap_germ_eq_germToFunctionField hηW]
-    exact (IsDiscreteValuationRing.equivValuationSubring (K := Y.functionField) _).property
+    rw [show ιW r = _ from (f.coe_stalkEquivDivisorialValuationSubring_germ hηW r).symm]
+    exact Subtype.property _
   have hle0 : stalkSubringOver (𝟙 X) (f η) ≤ stalkSubringOver
       (zariskiStage X V ValuationSubring.ne_top_of_isDiscreteValuationRing l₀ hl₀ 0).tower.toBase (zariskiStage X V ValuationSubring.ne_top_of_isDiscreteValuationRing l₀ hl₀ 0).center := by
     have hqz : (zariskiStage X V ValuationSubring.ne_top_of_isDiscreteValuationRing l₀ hl₀ 0).tower.toBase (zariskiStage X V ValuationSubring.ne_top_of_isDiscreteValuationRing l₀ hl₀ 0).center =
@@ -581,31 +503,6 @@ private theorem exists_zariskiStage_stalkSubringOver_eq [IsLocallyNoetherian X]
       inv_mem_stalkSubringOver_of_isUnit (V := V.toSubring) _ _ (zariskiStage X V ValuationSubring.ne_top_of_isDiscreteValuationRing l₀ hl₀ n).lift_fromBase hx hunit)
     ⟨s, hsV, hsB.trans (Subring.closure_mono (Set.union_subset_union_left _ hle0))⟩
     (exists_div_mem_range_of_isAffineOpen f hW hηW)
-
-private theorem ord_eq_of_stalkSubringOver_eq [IsLocallyNoetherian Y] (η : Y)
-    [IsDiscreteValuationRing (Y.presheaf.stalk η)] {Z : Scheme.{u}} [IsIntegral Z]
-    [IsLocallyNoetherian Z] (p : Z ⟶ X) [IsDominant p] [IsIso p.functionFieldMap] {z : Z}
-    (e : Z.presheaf.stalk z ≃+* divisorialValuationSubring f η)
-    (he : ∀ a, (e a : X.functionField) = stalkToBaseFunctionField p z a)
-    (g : X.functionField) :
-    Z.ord (p.functionFieldMap g) z = Y.ord (f.functionFieldMap g) η := by
-  let σ : Z.presheaf.stalk z ≃+* Y.presheaf.stalk η :=
-    e.trans (stalkEquivDivisorialValuationSubring f η).symm
-  let τ : Z.functionField ≃+* Y.functionField :=
-    p.functionFieldEquiv.symm.trans f.functionFieldEquiv
-  have hcompat (a : Z.presheaf.stalk z) : τ (algebraMap (Z.presheaf.stalk z) Z.functionField a) =
-      algebraMap (Y.presheaf.stalk η) Y.functionField (σ a) := by
-    have hs : (e a : X.functionField) = (inv f.functionFieldMap).hom
-        (algebraMap (Y.presheaf.stalk η) Y.functionField (σ a)) := by
-      simpa [σ] using coe_stalkEquivDivisorialValuationSubring f η (σ a)
-    rw [RingEquiv.trans_apply, Scheme.Hom.functionFieldEquiv_symm_apply,
-      ← stalkToBaseFunctionField_apply, ← he a, hs, ← f.functionFieldEquiv_symm_apply,
-      f.functionFieldEquiv.apply_symm_apply]
-  have hτ : τ (p.functionFieldMap.hom g) = f.functionFieldMap.hom g := by
-    rw [RingEquiv.trans_apply, ← p.functionFieldEquiv_apply, p.functionFieldEquiv.symm_apply_apply,
-      f.functionFieldEquiv_apply]
-  rw [← hτ]
-  exact (_root_.AlgebraicGeometry.Scheme.ord_eq_of_stalkRingEquiv σ τ.toRingHom hcompat _).symm
 
 /-- **Zariski's lemma (Kollár–Mori, Lemma 2.45).** For a dominant locally of finite type birational
 `f : Y ⟶ X` of integral schemes with `X` locally Noetherian, and a DVR stalk `η : Y`, blowing up
@@ -638,7 +535,9 @@ theorem zariskis_lemma [IsLocallyNoetherian X] [LocallyOfFiniteType f]
   let eS : Sn.scheme.presheaf.stalk Sn.center ≃+* V := RingEquiv.ofBijective φ hbij
   have hDVR := IsDiscreteValuationRing.RingEquivClass.isDiscreteValuationRing eS.symm
   have hcoS := Scheme.coheight_eq_one_of_isDiscreteValuationRing (x := Sn.center)
-  exact ⟨n, hn, hDVR, hcoS, ord_eq_of_stalkSubringOver_eq f η Sn.tower.toBase eS (fun _ ↦ rfl)⟩
+  exact ⟨n, hn, hDVR, hcoS, ord_eq_of_stalkSubringOver_eq f η Sn.tower.toBase eS (fun a ↦ by
+    dsimp only [eS, φ]
+    rw [RingEquiv.ofBijective_apply, RingHom.codRestrict_apply])⟩
 
 end ZariskisLemma
 

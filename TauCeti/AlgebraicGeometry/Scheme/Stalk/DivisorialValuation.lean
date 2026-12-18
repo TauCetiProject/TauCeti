@@ -107,4 +107,58 @@ theorem divisorialCenterLift_closedPoint (η : Y) [IsDiscreteValuationRing (Y.pr
   exact (Scheme.Hom.comp_apply _ (Y.fromSpecStalk η) _).trans <| by
     rw [Spec_closedPoint, Scheme.fromSpecStalk_closedPoint]
 
+/-- The image of the stalk in the base function field is the divisorial valuation ring. -/
+theorem stalkSubringOver_eq_divisorialValuationSubring (η : Y)
+    [IsDiscreteValuationRing (Y.presheaf.stalk η)] :
+    f.stalkSubringOver η = (f.divisorialValuationSubring η).toSubring := by
+  ext x
+  rw [mem_stalkSubringOver_iff]
+  constructor
+  · rintro ⟨a, rfl⟩
+    rw [stalkToBaseFunctionField_apply, ← coe_stalkEquivDivisorialValuationSubring]
+    exact Subtype.property _
+  · intro hx
+    obtain ⟨a, ha⟩ := (f.stalkEquivDivisorialValuationSubring η).surjective ⟨x, hx⟩
+    refine ⟨a, ?_⟩
+    rw [stalkToBaseFunctionField_apply, ← coe_stalkEquivDivisorialValuationSubring, ha]
+
+/-- The image of an affine germ agrees with transport along the function field equivalence. -/
+theorem coe_stalkEquivDivisorialValuationSubring_germ {η : Y}
+    [IsDiscreteValuationRing (Y.presheaf.stalk η)] {W : Y.Opens} (hηW : η ∈ W) (r : Γ(Y, W)) :
+    have : Nonempty W := ⟨⟨η, hηW⟩⟩
+    (f.stalkEquivDivisorialValuationSubring η (Y.presheaf.germ W η hηW r) : X.functionField) =
+      (f.functionFieldEquiv.symm.toRingHom.comp (Y.germToFunctionField W).hom) r := by
+  intro
+  simp [coe_stalkEquivDivisorialValuationSubring, Y.algebraMap_germ_eq_germToFunctionField hηW]
+
+/-- The divisorial valuation ring is a localization of any affine chart around its center. -/
+theorem exists_div_mem_range_of_isAffineOpen {η : Y}
+    [IsDiscreteValuationRing (Y.presheaf.stalk η)] {W : Y.Opens} (hW : IsAffineOpen W)
+    (hηW : η ∈ W) :
+    let V := divisorialValuationSubring f η
+    have : Nonempty W := ⟨⟨η, hηW⟩⟩
+    let ιW : Γ(Y, W) →+* X.functionField :=
+      f.functionFieldEquiv.symm.toRingHom.comp (Y.germToFunctionField W).hom
+    ∀ x ∈ V, ∃ b ∈ ιW.range, ∃ t : V, (t : X.functionField) ∈ ιW.range ∧ IsUnit t ∧ x = b / t := by
+  intro V _ ιW x hx
+  obtain ⟨a, ha⟩ := (stalkEquivDivisorialValuationSubring f η).surjective ⟨x, hx⟩
+  let _ := (Y.presheaf.germ W η hηW).hom.toAlgebra; have := hW.isLocalization_stalk ⟨η, hηW⟩
+  obtain ⟨⟨num, ⟨den, hden⟩⟩, hnum⟩ :=
+    IsLocalization.surj (hW.primeIdealOf ⟨η, hηW⟩).asIdeal.primeCompl a
+  have hden_unit := IsLocalization.map_units (Y.presheaf.stalk η) ⟨den, hden⟩
+  have hden_u : IsUnit (Y.presheaf.germ W η hηW den) := by
+    simpa only [RingHom.algebraMap_toAlgebra (Y.presheaf.germ W η hηW).hom] using hden_unit
+  let t : V := stalkEquivDivisorialValuationSubring f η (Y.presheaf.germ W η hηW den)
+  have ht_eq : (t : X.functionField) = ιW den :=
+    f.coe_stalkEquivDivisorialValuationSubring_germ hηW den
+  refine ⟨ιW num, ⟨num, rfl⟩, t, ⟨den, ht_eq.symm⟩,
+    hden_u.map (stalkEquivDivisorialValuationSubring f η).toRingHom, ?_⟩
+  have hnum' : a * Y.presheaf.germ W η hηW den = Y.presheaf.germ W η hηW num := hnum
+  have hn := congrArg (stalkEquivDivisorialValuationSubring f η) hnum'
+  rw [map_mul, ha] at hn
+  have ht0 : (t : X.functionField) ≠ 0 :=
+    Subtype.coe_ne_coe.mpr (hden_u.map (stalkEquivDivisorialValuationSubring f η).toRingHom).ne_zero
+  rw [eq_div_iff ht0, ← f.coe_stalkEquivDivisorialValuationSubring_germ hηW num]
+  exact congrArg Subtype.val hn
+
 end AlgebraicGeometry.Scheme.Hom

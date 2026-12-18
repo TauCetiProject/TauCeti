@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.Valuation.ValuationSubring
 public import TauCeti.AlgebraicGeometry.Morphisms.Dominant
+public import Mathlib.AlgebraicGeometry.Morphisms.FiniteType
 import TauCeti.AlgebraicGeometry.Scheme.GenericPoint.Basic
 import TauCeti.AlgebraicGeometry.Scheme.Stalk.Specializes
 
@@ -164,5 +165,50 @@ theorem coe_ringHom_mem_stalkSubringOver_of_specMap_comp {Y' : Scheme.{u}} [Irre
   exact hval
 
 end ValuativeLift
+
+section FiniteType
+
+variable {X Y : Scheme.{u}} [IsIntegral X] [IsIntegral Y]
+  (f : Y ⟶ X) [IsDominant f] [IsIso f.functionFieldMap]
+
+/-- Images of an affine chart over an affine open are generated over the base stalk
+by finitely many elements in any valuation subring containing the chart image. -/
+theorem exists_finset_closure_le_of_finiteType [LocallyOfFiniteType f] {η : Y}
+    {U : X.Opens} (hU : IsAffineOpen U) (hηU : f η ∈ U) {W : Y.Opens} (hW : IsAffineOpen W)
+    (hηW : η ∈ W) (hWU : W ≤ f ⁻¹ᵁ U) (V : ValuationSubring X.functionField) :
+    have : Nonempty U := ⟨⟨f η, hηU⟩⟩
+    have : Nonempty W := ⟨⟨η, hηW⟩⟩
+    let ιW : Γ(Y, W) →+* X.functionField :=
+      f.functionFieldEquiv.symm.toRingHom.comp (Y.germToFunctionField W).hom
+    (∀ r, ιW r ∈ V) → ∃ s' : Finset X.functionField, (s' : Set X.functionField) ⊆ V ∧
+      ιW.range ≤ Subring.closure
+        ((stalkSubringOver (𝟙 X) (f η) : Set X.functionField) ∪ (s' : Set X.functionField)) := by
+  classical
+  intro _ _ ιW hB_le
+  let _ := (f.appLE U W hWU).hom.toAlgebra
+  obtain ⟨s, hs⟩ := (f.finiteType_appLE hU hW hWU).out
+  refine ⟨s.image ιW, fun x hx ↦ ?_, ?_⟩
+  · rw [Finset.mem_coe, Finset.mem_image] at hx; obtain ⟨g, _, rfl⟩ := hx; exact hB_le g
+  · have hgerm (r : Γ(X, U)) : ιW (algebraMap Γ(X, U) Γ(Y, W) r) ∈
+        stalkSubringOver (𝟙 X) (f η) := by
+      refine (mem_stalkSubringOver_iff (𝟙 X)).mpr ⟨X.presheaf.germ U (f η) hηU r, ?_⟩
+      have h1 : ιW (algebraMap Γ(X, U) Γ(Y, W) r) = X.germToFunctionField U r := by
+        simpa [ιW, RingHom.algebraMap_toAlgebra] using
+          congrArg (fun h : Γ(X, U) ⟶ X.functionField ↦ h r)
+            (by rw [reassoc_of% (f.appLE_germToFunctionField U W hWU), IsIso.hom_inv_id,
+              Category.comp_id] :
+              f.appLE U W hWU ≫ Y.germToFunctionField W ≫ inv f.functionFieldMap =
+                X.germToFunctionField U)
+      simp [h1, X.algebraMap_germ_eq_germToFunctionField hηU]
+    rintro _ ⟨y, rfl⟩
+    have hy' : y ∈ Subring.closure
+        (Set.range (algebraMap Γ(X, U) Γ(Y, W)) ∪ (s : Set Γ(Y, W))) :=
+      Algebra.mem_adjoin_iff.mp (hs ▸ Algebra.mem_top)
+    refine Subring.closure_mono ?_ (Subring.mem_closure_image_of ιW hy')
+    rintro _ ⟨y, ⟨r, rfl⟩ | hy, rfl⟩
+    · exact Or.inl (hgerm r)
+    · exact Or.inr (Finset.mem_coe.mpr (Finset.mem_image_of_mem ιW hy))
+
+end FiniteType
 
 end AlgebraicGeometry.Scheme.Hom

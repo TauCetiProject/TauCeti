@@ -7,16 +7,14 @@ module
 
 public import Mathlib.RingTheory.DiscreteValuationRing.Basic
 public import Mathlib.RingTheory.Valuation.ValuationSubring
-import TauCeti.RingTheory.Subring.Basic
 
 /-!
 # Blowup chains in valuation rings
 
-Along an increasing local chain `R : ℕ → Subring K` in a DVR `V` of `K` satisfying blowup division,
+Along a local sequence `R : ℕ → Subring K` in a DVR `V` of `K` satisfying blowup division,
 if every element of `V` is a quotient of two elements of `R 0` with nonzero denominator,
 then `⨆ n, R n = V`
-(`ValuationSubring.iSup_eq_toSubring_of_blowup_chain`), stabilizing finitely if `V` is a
-localization of a subring finitely generated over `R 0` (`exists_eq_toSubring_of_iSup_eq`).
+(`ValuationSubring.iSup_eq_toSubring_of_blowup_chain`).
 
 ## References
 
@@ -87,28 +85,6 @@ theorem iSup_eq_toSubring_of_blowup_chain (V : ValuationSubring K) [IsDiscreteVa
   obtain ⟨k, hk⟩ := ENat.ne_top_iff_exists.mp (mt addVal_eq_top_iff.mp hb_ne)
   obtain ⟨m, hm⟩ := div_mem_of_addVal_eq V R hle hlocal hstep k 0 a ha b hb hb0 hx hk.symm
   exact (le_iSup R m) hm
-
-/-- A directed family of local subrings exhausting a localization of a finitely generated
-extension of one member contains its supremum. -/
-theorem _root_.Subring.exists_eq_of_directed_of_iSup_eq {ι : Type*} (V : Subring K)
-    (R : ι → Subring K) (i₀ : ι) (hdir : Directed (· ≤ ·) R) (hsup : ⨆ n, R n = V)
-    (hlocal : ∀ n, ∀ x : V, (x : K) ∈ R n → IsUnit x → (x : K)⁻¹ ∈ R n)
-    {B : Subring K}
-    (hfg : ∃ s : Finset K, (s : Set K) ⊆ V ∧ B ≤ Subring.closure ((R i₀ : Set K) ∪ (s : Set K)))
-    (hloc : ∀ x ∈ V, ∃ b ∈ B, ∃ t : V, (t : K) ∈ B ∧ IsUnit t ∧ x = b / t) :
-    ∃ n, R n = V := by
-  have : Nonempty ι := ⟨i₀⟩
-  obtain ⟨s, hsV, hsB⟩ := hfg
-  obtain ⟨j, hj⟩ := Subring.exists_forall_mem_of_directed hdir
-    (fun g : ↥s ↦ ⟨g.val, hsup.symm ▸ hsV g.property⟩)
-  obtain ⟨N, h₀, hN⟩ := hdir i₀ j
-  have hBR : B ≤ R N := hsB.trans <| Subring.closure_le.mpr <| by
-    rintro x (hx | hx)
-    · exact h₀ hx
-    · exact hN (hj ⟨x, hx⟩)
-  exact ⟨N, le_antisymm ((le_iSup R N).trans hsup.le) fun x hx ↦
-    let ⟨b, hb, t, ht, ht_unit, hbt⟩ := hloc x hx
-    hbt ▸ div_eq_mul_inv b t ▸ (R N).mul_mem (hBR hb) (hlocal N t (hBR ht) ht_unit)⟩
 
 end BlowupChain
 
