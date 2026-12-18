@@ -119,8 +119,8 @@ theorem inductionOnOver {S : Scheme.{u}} [hX : X.Over S]
            motive BlowupTower.nil)
     (snoc : ∀ {m : ℕ} {Z : Scheme.{u}} (U : BlowupTower X m Z) (I : Z.IdealSheafData)
       [I.blowup.Over S] [(U.snoc I).toBase.IsOver S],
-      letI : Z.Over S := ⟨U.toBase ≫ X ↘ S⟩
-      haveI : U.toBase.IsOver S := ⟨rfl⟩
+      let _ : Z.Over S := ⟨U.toBase ≫ X ↘ S⟩
+      have _ : U.toBase.IsOver S := ⟨rfl⟩
       I.blowupToBase.IsOver S → motive U → motive (U.snoc I)) :
     motive T := by
   revert hY h
