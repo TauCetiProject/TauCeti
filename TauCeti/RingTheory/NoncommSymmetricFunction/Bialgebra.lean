@@ -8,7 +8,6 @@ module
 public import Mathlib.RingTheory.Bialgebra.Basic
 public import TauCeti.Algebra.Bialgebra.NatAntidiagonal
 public import TauCeti.RingTheory.NoncommSymmetricFunction.Basic
-import Mathlib.LinearAlgebra.Multilinear.Basic
 import TauCeti.RingTheory.TensorProduct.Basic
 
 /-!
@@ -116,14 +115,11 @@ theorem comul_prod_ofFn_hsymm {d : ℕ} (a : Fin d →₀ ℕ) :
       ∑ p ∈ antidiagonal a, (List.ofFn fun i => hsymm R (p.1 i)).prod ⊗ₜ[R]
         (List.ofFn fun i => hsymm R (p.2 i)).prod := by
   classical
-  -- Multilinearity expands the ordered product of the sums `Δ(H_(a_i))`.
-  have h := (MultilinearMap.mkPiAlgebraFin R d
-    (NoncommSymmetricFunction R ⊗[R] NoncommSymmetricFunction R)).map_sum_finset
-      (fun _ p => hsymm R p.1 ⊗ₜ[R] hsymm R p.2) (fun i => antidiagonal (a i))
-  simp only [MultilinearMap.mkPiAlgebraFin_apply, list_prod_ofFn_tmul] at h
   rw [← Bialgebra.comulAlgHom_apply, map_list_prod, List.map_ofFn]
   simp only [Function.comp_def, Bialgebra.comulAlgHom_apply, comul_hsymm]
-  rw [h]
+  -- Multilinearity expands the ordered product of the sums `Δ(H_(a_i))`.
+  rw [list_prod_ofFn_sum_tmul (fun i => antidiagonal (a i)) (fun _ p => hsymm R p.1)
+    (fun _ p => hsymm R p.2)]
   -- A choice of splittings of all the `a_i` is a splitting of `a`.
   exact sum_nbij' (fun p => (equivFunOnFinite.symm fun i => (p i).1,
       equivFunOnFinite.symm fun i => (p i).2)) (fun p i => (p.1 i, p.2 i))

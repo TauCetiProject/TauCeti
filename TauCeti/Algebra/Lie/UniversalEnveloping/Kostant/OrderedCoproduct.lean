@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Kostant.Comultiplication
 public import TauCeti.RingTheory.TensorProduct.Basic
-import Mathlib.LinearAlgebra.Multilinear.Basic
 
 /-!
 # Coproducts of ordered mixed Kostant monomials
@@ -55,17 +54,11 @@ theorem kostantFormComul_prod_ofFn_generator (e : ι → L) (h : κ → L)
       ∑ p ∈ Fintype.piFinset (fun j ↦ Finset.antidiagonal (n j)),
         (List.ofFn fun j ↦ kostantGenerator e h (i j) (p j).1).prod ⊗ₜ[ℤ]
           (List.ofFn fun j ↦ kostantGenerator e h (i j) (p j).2).prod := by
-  classical
   rw [map_list_prod, List.map_ofFn]
   simp only [Function.comp_def]
   simp_rw [kostantFormComul_generator]
   -- Multilinearity expands the ordered product without a commutativity assumption.
-  have hexpand := (MultilinearMap.mkPiAlgebraFin ℤ r
-    (kostantForm e h ⊗[ℤ] kostantForm e h)).map_sum_finset
-      (fun j p ↦ kostantGenerator e h (i j) p.1 ⊗ₜ[ℤ] kostantGenerator e h (i j) p.2)
-      (fun j ↦ Finset.antidiagonal (n j))
-  simp only [MultilinearMap.mkPiAlgebraFin_apply] at hexpand
-  rw [hexpand]
-  exact Finset.sum_congr rfl fun p _ ↦ list_prod_ofFn_tmul _ _
+  exact list_prod_ofFn_sum_tmul (fun j ↦ Finset.antidiagonal (n j))
+    (fun j p ↦ kostantGenerator e h (i j) p.1) (fun j p ↦ kostantGenerator e h (i j) p.2)
 
 end TauCeti.UniversalEnvelopingAlgebra

@@ -8,6 +8,7 @@ module
 public import Mathlib.Data.Fin.Tuple.Basic
 public import Mathlib.RingTheory.TensorProduct.Basic
 public import Mathlib.RingTheory.TensorProduct.Maps
+import Mathlib.LinearAlgebra.Multilinear.Basic
 
 /-!
 # Products of pure tensors
@@ -16,8 +17,10 @@ In the tensor product `A ⊗[R] B` of commutative `R`-algebras, a finite product
 is the pure tensor of the products: `∏ i ∈ s, a i ⊗ₜ b i = (∏ i ∈ s, a i) ⊗ₜ ∏ i ∈ s, b i`.
 This is the multiplicative counterpart of `TensorProduct.sum_tmul` and `TensorProduct.tmul_sum`,
 and extends `Algebra.TensorProduct.tmul_pow` from powers to products. For ordered list products
-neither factor needs to be commutative. Likewise, multiplying two adjacent entries of a tuple of
-pure tensors (`Fin.contractNth`) multiplies the adjacent entries of both factor tuples.
+neither factor needs to be commutative, and an ordered product of finite sums of pure tensors
+expands over all choices of summands (`TauCeti.list_prod_ofFn_sum_tmul`). Likewise,
+multiplying two adjacent entries of a tuple of pure tensors (`Fin.contractNth`) multiplies the
+adjacent entries of both factor tuples.
 Commuting the factors turns the action of `a : A` on `A ⊗[R] B` into multiplication by `1 ⊗ₜ a`
 (`Algebra.TensorProduct.comm_smul_left`).
 
@@ -157,6 +160,18 @@ theorem list_prod_ofFn_tmul {R A B : Type*} [CommSemiring R] [Semiring A] [Algeb
     [Semiring B] [Algebra R B] {n : ℕ} (a : Fin n → A) (b : Fin n → B) :
     (List.ofFn fun t ↦ a t ⊗ₜ[R] b t).prod = (List.ofFn a).prod ⊗ₜ[R] (List.ofFn b).prod := by
   simpa only [← List.ofFn_eq_map] using List.prod_map_tmul (R := R) (List.finRange n) a b
+
+/-- An ordered product of finite sums of pure tensors expands, by multilinearity, as the sum over
+all choices `p` of one summand per factor of the pure tensor of the two ordered products. Neither
+algebra is required to be commutative. -/
+theorem list_prod_ofFn_sum_tmul {R A B : Type*} [CommSemiring R] [Semiring A] [Algebra R A]
+    [Semiring B] [Algebra R B] {n : ℕ} {κ : Fin n → Type*} (s : ∀ j, Finset (κ j))
+    (a : ∀ j, κ j → A) (b : ∀ j, κ j → B) :
+    (List.ofFn fun j ↦ ∑ p ∈ s j, a j p ⊗ₜ[R] b j p).prod =
+      ∑ p ∈ Fintype.piFinset s,
+        (List.ofFn fun j ↦ a j (p j)).prod ⊗ₜ[R] (List.ofFn fun j ↦ b j (p j)).prod := by
+  rw [← MultilinearMap.mkPiAlgebraFin_apply (R := R), MultilinearMap.map_sum_finset]
+  simp only [MultilinearMap.mkPiAlgebraFin_apply, list_prod_ofFn_tmul]
 
 section RightAlgebra
 
