@@ -154,20 +154,6 @@ theorem continuous_linearExtension [TopologicalSpace E] [ContinuousAdd E] [Conti
   simp_rw [comp_def, linearExtension_faceInclusion]
   exact continuous_finsetSum _ fun a _ => (hcoord a).smul continuous_const
 
-/-- A map with the prescribed barycentric formula on each closed face is the linear extension
-of its vertex data. -/
-theorem eq_linearExtension {p : ι → E} {g : Realization K → E}
-    (hg : ∀ (σ : Face K) (x : StandardSimplex σ.val),
-      g (faceInclusion K σ x) = ∑ a : σ.val, x.val a • p a) :
-    g = K.linearExtension p := by
-  funext x
-  obtain ⟨y, hy⟩ := mem_range_faceInclusion_carrier K x
-  calc
-    g x = g (faceInclusion K (carrier K x) y) := congrArg g hy.symm
-    _ = K.linearExtension p (faceInclusion K (carrier K x) y) := by
-      rw [hg, linearExtension_faceInclusion]
-    _ = K.linearExtension p x := congrArg (K.linearExtension p) hy
-
 /-- A map with the barycentric formula on one closed face `σ` agrees with the linear extension of
 the vertex data at every point whose barycentric support lies in `σ`, so in particular on the
 closed simplices of all faces of `σ`. -/
@@ -176,6 +162,14 @@ theorem eq_linearExtension_of_support_subset {p : ι → E} {g : Realization K �
     {y : Realization K} (hy : y.val.support ⊆ σ.val) : g y = K.linearExtension p y := by
   obtain ⟨x, rfl⟩ := (mem_range_faceInclusion_iff K σ y).2 hy
   rw [hg, linearExtension_faceInclusion]
+
+/-- A map with the prescribed barycentric formula on each closed face is the linear extension
+of its vertex data. -/
+theorem eq_linearExtension {p : ι → E} {g : Realization K → E}
+    (hg : ∀ (σ : Face K) (x : StandardSimplex σ.val),
+      g (faceInclusion K σ x) = ∑ a : σ.val, x.val a • p a) :
+    g = K.linearExtension p :=
+  funext fun x => eq_linearExtension_of_support_subset (hg (carrier K x)) (carrier_val K x).ge
 
 /-- If `g : |K| → E` agrees with the linear extension of `p` at every point carried by a face of a
 subcomplex `L`, then `g`, read on `|L|` through the inclusion, is the linear extension of `p` over

@@ -8,10 +8,8 @@ module
 public import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.LinearExtension
 public import TauCeti.Analysis.Convex.SimplicialComplex.Map
 public import TauCeti.Analysis.Convex.SimplicialComplex.Subdivision
-import TauCeti.AlgebraicTopology.SimplicialComplex.Realization.Subcomplex
 import TauCeti.Analysis.Convex.SimplicialComplex.Relative
 import TauCeti.Analysis.Convex.SimplicialComplex.Subdivision.Map
-import TauCeti.Analysis.Convex.SimplicialComplex.Union
 
 /-!
 # The geometric complex spanned by an injective linear extension
@@ -43,13 +41,6 @@ induced by a finite subdivision of the whole coordinate complex of `K`
 made rectilinear in a coordinate chart, together with other polyhedra there needs exactly this, as
 in Munkres' construction of smooth triangulations.
 
-The map need not be linear everywhere. If an injective map `g : |K| → F` on a finite vertex type
-is linear in barycentric coordinates on every closed simplex whose image meets the polyhedron of a
-finite geometric complex `P`, those simplices generate a subcomplex `L` on which `g` is the
-injective linear extension of its vertex values. Its image complex and `P` then have subdivisions
-which together form one finite complex `N`, with `|N| = g(|L|) ∪ |P|`, and `g(|K|)` meets `|N|`
-only in `g(|L|)` (`AbstractSimplicialComplex.exists_space_eq_range_linearExtension_union`).
-
 ## Main definitions
 
 * `AbstractSimplicialComplex.imageComplex K p hp`: the geometric complex in `E` whose faces are
@@ -63,6 +54,9 @@ only in `g(|L|)` (`AbstractSimplicialComplex.exists_space_eq_range_linearExtensi
   linear extension.
 * `AbstractSimplicialComplex.vertices_imageComplex`: its vertices are the points `p v`.
 * `AbstractSimplicialComplex.finite_faces_imageComplex_iff`: it is finite exactly when `K` is.
+* `AbstractSimplicialComplex.injOn_space_imageComplex`,
+  `AbstractSimplicialComplex.map_imageComplex`: a linear map carries the image complex of `p` onto
+  the image complex of its composite with `p`.
 * `AbstractSimplicialComplex.linearExtension_single_apply`,
   `AbstractSimplicialComplex.injective_linearExtension_single`: the standard basis vectors read off
   the barycentric coordinates, and span the coordinate complex.
@@ -70,9 +64,6 @@ only in `g(|L|)` (`AbstractSimplicialComplex.exists_space_eq_range_linearExtensi
   of a complex on a finite vertex type is the polyhedron of a finite geometric complex.
 * `AbstractSimplicialComplex.exists_isSubdivision_map_restrict_eq`: a finite subdivision of the
   image complex of a subcomplex is induced by a finite subdivision of the coordinate complex.
-* `AbstractSimplicialComplex.exists_space_eq_range_linearExtension_union`: an injective map of a
-  complex on a finite vertex type which is linear on the closed simplices meeting a finite
-  polyhedron fits together with that polyhedron along a subcomplex on which it is linear.
 
 ## References
 
@@ -160,6 +151,38 @@ theorem finite_faces_imageComplex_iff : (K.imageComplex p hp).faces.Finite ↔ K
   exact PreAbstractSimplicialComplex.finite_faces_map_iff_of_injOn p
     (injective_of_injective_linearExtension hp).injOn
 
+section Map
+
+variable {F : Type*} [AddCommGroup F] [Module ℝ F] {Φ : E →ₗ[ℝ] F} {q : ι → F}
+
+/-- A linear map `Φ` with `Φ ∘ p = q` is injective on the polyhedron of the image complex of `p`
+when the linear extension of `q` is injective. -/
+theorem injOn_space_imageComplex (hq : Injective (K.linearExtension q)) (hΦ : Φ ∘ p = q) :
+    InjOn Φ (K.imageComplex p hp).space := by
+  have hcomp : Φ ∘ K.linearExtension p = K.linearExtension q := funext fun y => by
+    rw [comp_apply, linearExtension_apply, linearExtension_apply, Finsupp.apply_linearCombination,
+      hΦ]
+  rw [space_imageComplex]
+  exact Injective.injOn_range (hcomp ▸ hq)
+
+/-- A linear map `Φ` with `Φ ∘ p = q` carries the image complex of `p` onto the image complex of
+`q`, when the linear extension of `q` is injective. -/
+theorem map_imageComplex (hq : Injective (K.linearExtension q)) (hΦ : Φ ∘ p = q)
+    {hΦA : InjOn Φ (K.imageComplex p hp).space}
+    {haff : ∀ s ∈ (K.imageComplex p hp).faces,
+      ∃ g : E →ᵃ[ℝ] F, EqOn Φ g (convexHull ℝ (s : Set E))} :
+    (K.imageComplex p hp).map Φ hΦA haff = K.imageComplex q hq := by
+  subst hΦ
+  have h : EqOn (Finsupp.linearCombination ℝ (Φ ∘ p)) (Φ ∘ Finsupp.linearCombination ℝ p) univ :=
+    fun x _ => (Finsupp.apply_linearCombination ℝ Φ p x).symm
+  refine (Geometry.SimplicialComplex.map_map
+    (hf₂₁ := (injOn_linearCombination_space hq).congr (h.mono (subset_univ _)))
+    (haff₂₁ := fun _ _ => ⟨(Φ ∘ₗ Finsupp.linearCombination ℝ p).toAffineMap, fun x _ => by
+      rw [LinearMap.coe_toAffineMap, LinearMap.coe_comp]⟩)).trans ?_
+  exact Geometry.SimplicialComplex.map_congr fun x _ => (h (mem_univ x)).symm
+
+end Map
+
 /-- The linear extension of the standard basis vectors `Pi.single v 1` reads off the barycentric
 coordinates. -/
 @[simp]
@@ -212,31 +235,13 @@ theorem exists_isSubdivision_map_restrict_eq [Fintype ι] [DecidableEq ι]
   set Φ := Fintype.linearCombination ℝ p
   set A := L.imageComplex _ (injective_linearExtension_single L)
   -- The linear map `Φ` carries the coordinate complex of `L` onto the image complex of `L`.
-  have hΦ (y : Realization L) :
-      Φ (L.linearExtension (fun v : ι => Pi.single v (1 : ℝ)) y) = L.linearExtension p y := by
-    have hΦp : (Φ ∘ fun v : ι => Pi.single v (1 : ℝ)) = p := funext fun v => by simp [Φ]
-    rw [linearExtension_apply, linearExtension_apply, Finsupp.apply_linearCombination, hΦp]
-  have hΦA : InjOn Φ A.space := by
-    rw [space_imageComplex]
-    rintro _ ⟨y, rfl⟩ _ ⟨z, rfl⟩ h
-    rw [hΦ, hΦ] at h
-    rw [hp h]
-  have hmap : A.map Φ hΦA (fun _ _ => ⟨Φ.toAffineMap, fun _ _ => rfl⟩) = L.imageComplex p hp := by
-    ext t
-    rw [Geometry.SimplicialComplex.mem_map_faces, mem_imageComplex_faces]
-    constructor
-    · rintro ⟨s, hs, hst⟩
-      obtain ⟨σ, hσ, hσs⟩ := mem_imageComplex_faces.1 hs
-      refine ⟨σ, hσ, ?_⟩
-      rw [← hst, ← hσs, image_image]
-      exact image_congr fun v _ => by simp [Φ]
-    · rintro ⟨σ, hσ, hσt⟩
-      classical
-      refine ⟨σ.image fun v => Pi.single v 1, mem_imageComplex_faces.2 ⟨σ, hσ, by simp⟩, ?_⟩
-      rw [← hσt, Finset.coe_image, image_image]
-      exact image_congr fun v _ => by simp [Φ]
+  have hΦp : (Φ ∘ fun v : ι => Pi.single v (1 : ℝ)) = p := funext fun v => by simp [Φ]
+  have hΦA : InjOn Φ A.space := injOn_space_imageComplex hp hΦp
+  have haff (s : Finset (ι → ℝ)) (_ : s ∈ A.faces) :
+      ∃ g : (ι → ℝ) →ᵃ[ℝ] E, EqOn Φ g (convexHull ℝ (s : Set (ι → ℝ))) :=
+    ⟨Φ.toAffineMap, fun x _ => by rw [LinearMap.coe_toAffineMap]⟩
   -- Pull `J` back to a subdivision of the coordinate complex of `L`, and extend it to `K`.
-  rw [← hmap] at hJ
+  rw [← map_imageComplex hp hΦp (hΦA := hΦA) (haff := haff)] at hJ
   obtain ⟨A', ⟨hA'A, hA'J⟩, -⟩ := hJ.existsUnique_isSubdivision_map_eq
   rw [← hA'J, Geometry.SimplicialComplex.finite_faces_map_iff] at hJf
   have hAK : A ≤ K.imageComplex _ (injective_linearExtension_single K) := fun t ht => by
@@ -245,72 +250,5 @@ theorem exists_isSubdivision_map_restrict_eq [Fintype ι] [DecidableEq ι]
   obtain ⟨M, hMK, rfl, hMf⟩ := hA'A.exists_finite_extension hAK
     (finite_faces_imageComplex_iff.2 (toFinite _)) hJf
   exact ⟨M, hMK, hMf, _, _, hA'J⟩
-
-/-- **Fitting a partly rectilinear embedded complex together with a polyhedron.** Let `K` be a
-complex on a finite vertex type, `g : |K| → F` an injective map into a finite-dimensional real
-normed space, and `P` a finite geometric complex in `F`, and suppose that `g` is linear in
-barycentric coordinates on every closed simplex whose image meets `|P|`. Then there is a
-subcomplex `L` of `K`, on whose realization `g` is the injective linear extension of its vertex
-values, so that `g(|L|)` is the polyhedron of the image complex of `L`, and a finite geometric
-complex `N` in `F` such that
-
-* the faces of `N` are those of a subdivision of the image complex of `L` together with those of a
-  subdivision of `P`, so `|N| = g(|L|) ∪ |P|`;
-* `g(|K|)` meets `|N|` exactly in `g(|L|)`.
-
-Thus `g(|K|) ∪ |P|` is the union of `g(|K|)` and the polyhedron `|N|`, which overlap in a
-subcomplex of `N` on which `g` is linear. -/
-theorem exists_space_eq_range_linearExtension_union {F : Type*} [NormedAddCommGroup F]
-    [NormedSpace ℝ F] [FiniteDimensional ℝ F] [Finite ι] {g : Realization K → F}
-    (hg : Injective g) {P : Geometry.SimplicialComplex ℝ F} (hP : P.faces.Finite)
-    (hlin : ∀ σ : Face K, (∃ x : StandardSimplex σ.val, g (faceInclusion K σ x) ∈ P.space) →
-      ∀ x : StandardSimplex σ.val,
-        g (faceInclusion K σ x) = ∑ a : σ.val, x.val a • g (vertex K a)) :
-    ∃ (L : AbstractSimplicialComplex ι) (hL : L ≤ K)
-      (hp : Injective (L.linearExtension (g ∘ vertex K))),
-      g ∘ realizationMap hL = L.linearExtension (g ∘ vertex K) ∧
-      ∃ J P' N : Geometry.SimplicialComplex ℝ F, J.IsSubdivision (L.imageComplex _ hp) ∧
-        P'.IsSubdivision P ∧ N.faces = J.faces ∪ P'.faces ∧ N.faces.Finite ∧
-        N.space = range (L.linearExtension (g ∘ vertex K)) ∪ P.space ∧
-        range g ∩ N.space = range (L.linearExtension (g ∘ vertex K)) := by
-  classical
-  -- `L` is generated by the faces whose closed simplex meets `|P|`, and by the vertices.
-  let T : Set (Finset ι) :=
-    {σ | ∃ hσ : σ ∈ K, ∃ x : StandardSimplex σ, g (faceInclusion K ⟨σ, hσ⟩ x) ∈ P.space} ∪
-      range ({·})
-  let L := TauCeti.AbstractSimplicialComplex.ofGenerators T fun v =>
-    ⟨{v}, Or.inr ⟨v, rfl⟩, Finset.mem_singleton_self v⟩
-  have hL : L ≤ K := TauCeti.AbstractSimplicialComplex.ofGenerators_le_iff.2 <| by
-    rintro t (⟨ht, -⟩ | ⟨v, rfl⟩) -
-    exacts [ht, K.singleton_mem v]
-  -- `g` is linear on the closed simplices of the generators, hence on the polyhedron of `L`.
-  have hgL (y : Realization K) (hy : y.val.support ∈ L) :
-      g y = K.linearExtension (g ∘ vertex K) y := by
-    obtain ⟨-, t, ⟨htK, hmeet⟩ | ⟨v, rfl⟩, hyt⟩ :=
-      TauCeti.AbstractSimplicialComplex.mem_ofGenerators.1 hy
-    · exact eq_linearExtension_of_support_subset (hlin ⟨t, htK⟩ hmeet) hyt
-    · obtain h | h := Finset.subset_singleton_iff.1 hyt
-      · exact absurd h (support_nonempty K y).ne_empty
-      · rw [Realization.eq_vertex_of_support_eq K y h, linearExtension_vertex, comp_apply]
-  have hcomp := comp_realizationMap_eq_linearExtension hL hgL
-  have hp : Injective (L.linearExtension (g ∘ vertex K)) :=
-    hcomp ▸ hg.comp (realizationMap_injective hL)
-  -- Every point which `g` sends into `|P|` is carried by a generator.
-  have hover : range g ∩ P.space ⊆ range (L.linearExtension (g ∘ vertex K)) := by
-    rintro _ ⟨⟨y, rfl⟩, hyP⟩
-    obtain ⟨x, hx⟩ := (mem_range_faceInclusion_iff K ⟨_, support_mem K y⟩ y).2 subset_rfl
-    obtain ⟨z, rfl⟩ := (mem_range_realizationMap hL y).2 <|
-      TauCeti.AbstractSimplicialComplex.mem_ofGenerators_of_mem
-        (Or.inl ⟨support_mem K y, x, by rwa [hx]⟩) (support_nonempty K y)
-    exact ⟨z, (congrFun hcomp z).symm⟩
-  obtain ⟨J, P', N, hJ, hP', hN, hNspace, -, hNfin⟩ :=
-    Geometry.SimplicialComplex.exists_space_eq_union
-      (finite_faces_imageComplex_iff.2 (toFinite L.faces) :
-        (L.imageComplex _ hp).faces.Finite) hP
-  rw [space_imageComplex] at hNspace
-  refine ⟨L, hL, hp, hcomp, J, P', N, hJ, hP', hN, hNfin, hNspace, ?_⟩
-  rw [hNspace, inter_union_distrib_left,
-    inter_eq_right.2 (hcomp ▸ range_comp_subset_range _ _), union_eq_left]
-  exact hover
 
 end AbstractSimplicialComplex
