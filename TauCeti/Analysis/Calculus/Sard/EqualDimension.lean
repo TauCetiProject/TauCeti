@@ -104,6 +104,19 @@ theorem addHaar_image_eq_zero_of_not_surjective_fderivWithin
   rw [himage, Set.preimage_image_eq _ e.injective] at hpreimage
   exact hpreimage
 
+/-- A real function differentiable at every point of a set maps the points of that set
+where its derivative vanishes to a Lebesgue-null set. -/
+theorem volume_image_deriv_eq_zero {g : ℝ → ℝ} {S : Set ℝ}
+    (hg : ∀ s ∈ S, DifferentiableAt ℝ g s) :
+    volume (g '' {s ∈ S | deriv g s = 0}) = 0 := by
+  refine addHaar_image_eq_zero_of_not_surjective_fderivWithin
+    (s := {s ∈ S | deriv g s = 0}) (f' := fderiv ℝ g) volume rfl
+    (fun s hs ↦ (hg s hs.1).hasFDerivAt.hasFDerivWithinAt) ?_
+  intro s hs hsurj
+  obtain ⟨x, hx⟩ := hsurj 1
+  rw [fderiv_eq_deriv_mul, hs.2, zero_mul] at hx
+  exact zero_ne_one hx
+
 /-- The critical values of a differentiable map between equal-dimensional finite-dimensional real
 normed spaces have additive Haar measure zero. A point is critical here exactly when the Fréchet
 derivative is not surjective. -/
