@@ -13,8 +13,9 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Map
 /-!
 # Nonresonant constant reduction for holomorphic germs
 
-The analytic dilation equation gives existence and uniqueness of a normalized gauge in the
-stalk at zero. The comparison uses equality of matrix germs entry by entry.
+Under positive-degree nonresonance of `A(0)`, the dilation equation reduces a matrix `A` of
+holomorphic germs to its constant system `A(0)`. Existence uses `‖q‖ < 1`. The value at zero
+determines a solution uniquely.
 -/
 
 public noncomputable section
@@ -92,9 +93,9 @@ private theorem stalk_gauge_eq_iff_eventually_comp_mul (q : ℂˣ)
     rw [hLHS, hRHS, Germ.coe_eq]
     exact heq.mono fun z hz ↦ congrFun (congrFun hz i) j
 
-/-- Uniqueness of a holomorphic gauge with prescribed value at zero: under positive-degree
-nonresonance of `A(0)`, two holomorphic gauges `H₁`, `H₂` from the constant system `A(0)` to the
-holomorphically regular system `A` with `H₁(0) = H₂(0)` are equal. -/
+/-- Let `A`, `H₁` and `H₂` be matrices of holomorphic germs at zero. Under positive-degree
+nonresonance of `A(0)`, the equations `σ(Hᵢ) * A(0) = A * Hᵢ` and `H₁(0) = H₂(0)` imply
+`H₁ = H₂`, where `σ` rescales the variable by `q`. -/
 theorem eq_of_holomorphic_gauge_of_nonresonant
     (A : Matrix ι ι ↑((holomorphicStructureSheaf 𝓘(ℂ) ℂ).presheaf.stalk (0 : ℂ))) (q : ℂˣ)
     (hres : ∀ m : ℕ, 0 < m →
