@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Complex
+public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Complex.Basic
 public import TauCeti.LinearAlgebra.CliffordAlgebra.VolumeElement.Complex
 public import TauCeti.LinearAlgebra.ExteriorAlgebra.CliffordAction
 -- Private: the shuffle signs of complementary index sets are used only inside proofs.

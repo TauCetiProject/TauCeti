@@ -31,7 +31,7 @@ skew-adjoint, so its complex-linear extension sends vectors of type `(p,q)` to f
 Since `J` is real, conjugation of the coefficients exchanges the types `(p,q)` and `(q,p)`
 (`exteriorPower.tmulConj_mem_typeSubmodule_iff`). The complex Hodge star of an oriented inner
 product space carries these types to the complementary ones when `J` is orthogonal; see
-`TauCeti.Analysis.InnerProductSpace.HodgeStar.Complex`.
+`TauCeti.Analysis.InnerProductSpace.HodgeStar.Complex.Basic`.
 
 ## Main declarations
 

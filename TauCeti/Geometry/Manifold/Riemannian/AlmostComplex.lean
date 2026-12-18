@@ -74,6 +74,16 @@ variable {E H M : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [Topological
   [FiniteDimensional ℝ E] [IsManifold I ∞ M]
   [RiemannianBundle (fun x : M ↦ TangentSpace I x)]
 
+omit [FiniteDimensional ℝ E] in
+/-- A smooth almost complex structure orthogonal for the metric is skew-adjoint on every tangent
+space, `⟪J_x u, w⟫ = -⟪u, J_x w⟫`. -/
+theorem inner_apply_left {J : SmoothAlmostComplexStructure I M}
+    (hJ : ∀ (x : M) (u w : TangentSpace I x), ⟪J x u, J x w⟫ = ⟪u, w⟫) (x : M)
+    (u w : TangentSpace I x) : ⟪J x u, w⟫ = -⟪u, J x w⟫ := by
+  simpa only [almostComplexStructureAt_apply] using
+    AlmostComplexStructure.inner_apply_left (J := J.almostComplexStructureAt x)
+      (by simpa only [almostComplexStructureAt_apply] using hJ x) u w
+
 /-- When `J` is fibrewise orthogonal, `J.covectorComplexStructure` corresponds under the Riesz
 isomorphism on `T_x M` to `J_x`. -/
 theorem rieszDual_covectorComplexStructure {J : SmoothAlmostComplexStructure I M}
