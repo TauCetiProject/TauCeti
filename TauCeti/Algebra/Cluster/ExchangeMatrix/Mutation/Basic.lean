@@ -119,6 +119,26 @@ theorem matrixMutation_apply_of_ne {i : I} {j : K} (hi : i ≠ row k) (hj : j �
       B i j + (B i k)⁺ * (B (row k) j)⁺ - (B i k)⁻ * (B (row k) j)⁻ := by
   simp [matrixMutation_apply, hi, hj]
 
+/-- The signed form of the entries of a mutated matrix away from the row and the column of the
+direction: for either sign `ε = ±1`, the entry `B i j` gains
+`(-ε * B i k)⁺ * B (row k) j + B i k * (ε * B (row k) j)⁺`. -/
+theorem matrixMutation_apply_of_ne_eq_signed [IsOrderedAddMonoid R] {i : I} {j : K}
+    (hi : i ≠ row k) (hj : j ≠ k) {ε : R} (hε : ε = 1 ∨ ε = -1) :
+    matrixMutation row B k i j =
+      B i j + (-ε * B i k)⁺ * B (row k) j + B i k * (ε * B (row k) j)⁺ := by
+  rw [matrixMutation_apply_of_ne hi hj]
+  have ha (c : R) : B i k * c = (B i k)⁺ * c - (B i k)⁻ * c := by
+    rw [← sub_mul, posPart_sub_negPart]
+  have hb (c : R) : c * B (row k) j = c * (B (row k) j)⁺ - c * (B (row k) j)⁻ := by
+    rw [← mul_sub, posPart_sub_negPart]
+  rcases hε with rfl | rfl
+  · simp only [neg_mul, one_mul, posPart_neg]
+    rw [ha, hb]
+    abel
+  · simp only [neg_neg, one_mul, neg_one_mul, posPart_neg]
+    rw [ha, hb]
+    abel
+
 /-- Mutation in direction `k` fixes every row, other than `row k`, whose entry in column `k`
 vanishes. -/
 theorem matrixMutation_apply_of_apply_col_eq_zero {i : I} (hi : i ≠ row k) (h : B i k = 0)
