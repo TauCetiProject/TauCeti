@@ -5,13 +5,17 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Combinatorics.Enumerative.Stirling.Basic
+public import Mathlib.Combinatorics.Enumerative.Stirling
+import TauCeti.Algebra.BigOperators.Finset.Range
 
 /-!
-# A finite Stirling-number summation identity
+# A finite second-kind Stirling summation identity
 
-This file records the weighted finite-sum recurrence used to pass between Euler iterates and
-ordinary derivatives. The identity holds over every commutative semiring.
+For an additive commutative monoid, the identity
+`∑_{l ≤ j} S(j,l) • (l • g l + g (l+1)) = ∑_{l ≤ j+1} S(j+1,l) • g l`
+uses Stirling numbers of the second kind (`Nat.stirlingSecond`). It drives the induction
+expanding Euler iterates into ordinary derivatives weighted by powers of the coordinate.
+The multiplicative form needs only a nonassociative semiring.
 -/
 
 public section
@@ -20,42 +24,27 @@ open scoped BigOperators
 
 namespace Nat
 
-/-- A finite weighted sum realizes the Stirling-number recurrence over a commutative semiring. -/
-lemma sum_stirlingSecond_mul_add_shift {R : Type*} [CommSemiring R] (g : ℕ → R) (j : ℕ) :
+/-- The second-kind Stirling recurrence summed against any additive commutative-monoid sequence. -/
+lemma sum_stirlingSecond_nsmul_add_shift {M : Type*} [AddCommMonoid M]
+    (g : ℕ → M) (j : ℕ) :
+    (∑ l ∈ Finset.range (j + 1), stirlingSecond j l • (l • g l + g (l + 1))) =
+      ∑ l ∈ Finset.range (j + 2), stirlingSecond (j + 1) l • g l := by
+  symm
+  simpa [nsmul_add, stirlingSecond_eq_zero_of_lt (Nat.lt_succ_self j)] using
+    Finset.sum_range_succ_eq_sum_range_add (n := j + 1)
+      (f := fun l ↦ stirlingSecond (j + 1) l • g l)
+      (g := fun l ↦ stirlingSecond j l • (l • g l))
+      (h := fun l ↦ stirlingSecond j l • g (l + 1))
+      (by simp)
+      (fun k _ ↦ by rw [stirlingSecond_succ_succ]; simp [add_nsmul, mul_nsmul])
+
+/-- For second-kind Stirling numbers S, the sum of `S(j,l) * (l * g(l) + g(l+1))`
+over `l ≤ j` equals the sum of `S(j+1,l) * g(l)` over `l ≤ j+1`.
+The identity holds in every nonassociative semiring. -/
+lemma sum_stirlingSecond_mul_add_shift {R : Type*} [NonAssocSemiring R]
+    (g : ℕ → R) (j : ℕ) :
     (∑ l ∈ Finset.range (j + 1), (stirlingSecond j l : R) * ((l : R) * g l + g (l + 1))) =
       ∑ l ∈ Finset.range (j + 2), (stirlingSecond (j + 1) l : R) * g l := by
-  have hshift :
-      (∑ l ∈ Finset.range (j + 1), (stirlingSecond j l : R) * (l : R) * g l) =
-        ∑ l ∈ Finset.range (j + 1),
-          ((l + 1 : ℕ) : R) * (stirlingSecond j (l + 1) : R) * g (l + 1) := by
-    rw [Finset.sum_range_succ', Finset.sum_range_succ]
-    simp only [Nat.cast_zero, mul_zero, zero_mul, add_zero,
-      stirlingSecond_eq_zero_of_lt (Nat.lt_succ_self j)]
-    apply Finset.sum_congr rfl
-    intro x _
-    ring
-  have hrhs :
-      (∑ l ∈ Finset.range (j + 2), (stirlingSecond (j + 1) l : R) * g l) =
-        ∑ l ∈ Finset.range (j + 1),
-          (stirlingSecond (j + 1) (l + 1) : R) * g (l + 1) := by
-    rw [show j + 2 = (j + 1) + 1 by omega, Finset.sum_range_succ']
-    simp only [stirlingSecond_succ_zero, Nat.cast_zero, zero_mul, add_zero]
-  rw [hrhs]
-  simp_rw [mul_add, Finset.sum_add_distrib]
-  have hfirst :
-      (∑ x ∈ Finset.range (j + 1), (stirlingSecond j x : R) * ((x : R) * g x)) =
-        ∑ x ∈ Finset.range (j + 1),
-          ((x + 1 : ℕ) : R) * (stirlingSecond j (x + 1) : R) * g (x + 1) := by
-    rw [← hshift]
-    apply Finset.sum_congr rfl
-    intro x _
-    ring
-  rw [hfirst]
-  rw [← Finset.sum_add_distrib]
-  apply Finset.sum_congr rfl
-  intro l _
-  rw [stirlingSecond_succ_succ]
-  push_cast
-  ring
+  simpa only [nsmul_eq_mul] using sum_stirlingSecond_nsmul_add_shift g j
 
 end Nat
