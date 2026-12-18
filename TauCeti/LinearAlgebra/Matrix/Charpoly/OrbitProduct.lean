@@ -13,10 +13,10 @@ public import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
 # Characteristic polynomials from Frobenius traces
 
 Changing the representative of a closed point rotates its ordered Frobenius product. The
-characteristic polynomial is unchanged even for singular matrices. For matrices of equal rank over
-a common ring in which the factorial of the rank is regular, comparison of characteristic
-polynomials reduces to comparing traces on extensions of degree `d * e` for `e` from one through
-the rank, where `d` is a common period. This is the matrix step in the companion comparison
+characteristic polynomial is unchanged even for singular matrices. For `n × n` matrices
+over a common ring in which `n!` is regular, comparison of characteristic polynomials reduces
+to comparing traces on extensions of degree `d * e` for `1 ≤ e ≤ n`, where `d` is a common period.
+This is the matrix step in the companion comparison
 of Xu–Zhu, *Bessel F-isocrystals for reductive groups*, §4.1.12.
 -/
 
@@ -40,10 +40,10 @@ theorem charpoly_frobeniusProduct_eq_of_mem_frobeniusOrbit {R : Type*} [CommRing
   rw [Nat.add_sub_of_le hi.le] at right
   rw [left, right, Matrix.charpoly_mul_comm]
 
-/-- Suppose the matrix families have equal rank and the factorial of that rank is regular in
-`R`. At two points of common period `d`, the characteristic polynomials of the ordered products
-agree if and only if their traces agree over extensions of degree `d * e` for `e` from one
-through the common rank. The points may lie in different monoids. -/
+/-- Suppose both families consist of `n × n` matrices, where `n = Fintype.card ι = Fintype.card κ`,
+and `n!` is regular in `R`. At two points of common period `d`, the characteristic polynomials
+of the ordered products agree if and only if their traces agree over extensions of degree
+`d * e` for every `1 ≤ e ≤ n`. The points may lie in different monoids. -/
 theorem charpoly_frobeniusProduct_eq_iff_trace_eq {R B : Type*} [CommRing R] [Monoid B]
     {x : B} (ha : a ^ (q ^ d) = a) (hx : x ^ (q ^ d) = x)
     (C : A → Matrix ι ι R) (D : B → Matrix κ κ R)
