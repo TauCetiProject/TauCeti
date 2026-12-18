@@ -11,10 +11,10 @@ public import TauCeti.Probability.Distributions.Levy.Basic
 import Mathlib.Analysis.Fourier.Convolution
 import TauCeti.Analysis.Complex.ParametricIntegralHolomorphy
 import TauCeti.Analysis.Complex.RealIdentity
+import TauCeti.Analysis.Complex.Sector.RealPart
 import TauCeti.Analysis.Fourier.IntegrableUniqueness
 import TauCeti.Analysis.SpecialFunctions.Exp.Bounds
-import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
-import TauCeti.Probability.Distributions.Levy.Transforms
+import TauCeti.Probability.Distributions.Levy.CharFun
 
 /-!
 # The first-passage kernel and its Laplace transform
@@ -31,11 +31,11 @@ absolutely for `Re s ≥ 0` and is `exp (-a √s)`, with the principal square ro
 `∫₀^∞ ψ_a = 1`. These exponentials multiply, so the kernels form a semigroup under convolution on
 `(0, ∞)`: `ψ_a ∗ ψ_b = ψ_{a+b}`.
 
-The transform is computed first for real `a, s > 0`, from the moment-generating function of the
-Lévy law. Writing `a = √w`, the transform is holomorphic in `w` and in `s` on the right half-plane,
-and the identity theorem is applied in each variable; the line `Re s = 0` follows by continuity.
-On that line the transform is a Fourier transform, and the semigroup law follows from the
-uniqueness of the Fourier transform, since both sides are continuous.
+For real `a > 0` the transform is the complex moment-generating function of the Lévy law
+(`TauCeti.Probability.integral_Ioi_cexp_mul_levyPDFReal`). Writing `a = √w`, the transform is
+holomorphic in `w` on the right half-plane, and the identity theorem extends it from the positive
+reals. On the line `Re s = 0` the transform is a Fourier transform, and the semigroup law follows
+from the uniqueness of the Fourier transform, since both sides are continuous.
 
 ## Main definitions and results
 
@@ -236,34 +236,31 @@ private def normalizedTransform (s w : ℂ) : ℂ :=
   w ^ (1 / 2 : ℂ) / (2 * (√π : ℂ)) *
     ∫ t in Ioi (0 : ℝ), cexp (-s * t) • ((t : ℂ) ^ (-(3 / 2 : ℂ)) * cexp (-w / (4 * t)))
 
-/-- The moment-generating function of the Lévy law gives the transform at real `s ≥ 0` and
-`w > 0`. -/
-private theorem normalizedTransform_ofReal {s w : ℝ} (hs : 0 ≤ s) (hw : 0 < w) :
-    normalizedTransform s w = cexp (-((w : ℂ) ^ (1 / 2 : ℂ) * (s : ℂ) ^ (1 / 2 : ℂ))) := by
-  have hsqrt {x : ℝ} (hx : 0 ≤ x) : (x : ℂ) ^ (1 / 2 : ℂ) = (√x : ℂ) := by
-    rw [Real.sqrt_eq_rpow, ofReal_cpow hx]
+/-- The Laplace transform of the Lévy density gives the transform at real `w > 0`, for
+`Re s ≥ 0`. -/
+private theorem normalizedTransform_ofReal {s : ℂ} (hs : 0 ≤ s.re) {w : ℝ} (hw : 0 < w) :
+    normalizedTransform s w = cexp (-((w : ℂ) ^ (1 / 2 : ℂ) * s ^ (1 / 2 : ℂ))) := by
+  have hsqrt : (w : ℂ) ^ (1 / 2 : ℂ) = (√w : ℂ) := by
+    rw [Real.sqrt_eq_rpow, ofReal_cpow hw.le]
     norm_num
-  have hmgf := Probability.mgf_id_levyMeasure (half_pos hw) 0 (neg_nonpos.mpr hs)
-  rw [ProbabilityTheory.mgf, Probability.levyMeasure_eq_withDensity,
-    funext (Probability.levyPDF_eq_ofReal 0 (w / 2)), MeasureTheory.integral_withDensity_ofReal
-      (Probability.measurable_levyPDFReal 0 (w / 2)).aemeasurable
-      (ae_of_all _ (Probability.levyPDFReal_nonneg 0 (w / 2))),
-    ← setIntegral_eq_integral_of_forall_compl_eq_zero (s := Ioi 0) fun t ht ↦ by
-      rw [Probability.levyPDFReal_of_le (notMem_Ioi.mp ht), zero_smul]] at hmgf
-  have hval : -2 * (w / 2) * -s = w * s := by ring
-  rw [zero_mul, zero_sub, hval, Real.sqrt_mul hw.le] at hmgf
-  rw [hsqrt hs, hsqrt hw.le, ← ofReal_mul, ← ofReal_neg, ← ofReal_exp, ← hmgf,
-    ← integral_complex_ofReal, normalizedTransform, hsqrt hw.le, ← integral_const_mul]
+  have hL := Probability.integral_Ioi_cexp_mul_levyPDFReal (half_pos hw) (z := -s)
+    (by simpa using hs)
+  -- the square root in `hL` is `√(w s) = √w √s`
+  have harg : -2 * ((w / 2 : ℝ) : ℂ) * -s = (w : ℂ) * s := by
+    push_cast
+    ring
+  rw [harg, Complex.sqrt, ofReal_mul_cpow hw.le, ← one_div] at hL
+  rw [← hL, normalizedTransform, hsqrt, ← integral_const_mul]
   refine setIntegral_congr_fun measurableSet_Ioi fun t (ht : 0 < t) ↦ ?_
   have h := firstPassageKernel_ofReal_eq_levyPDFReal (Real.sqrt_nonneg w) ht.le
   rw [Real.sq_sqrt hw.le, firstPassageKernel_def, ← ofReal_pow, Real.sq_sqrt hw.le] at h
-  simp only [smul_eq_mul, id_eq, ofReal_mul, ← h, ofReal_exp, ofReal_neg]
+  simp only [smul_eq_mul, ← h]
   ring
 
-/-- The transform for `Re s > 0`, by analytic continuation in `w` and then in `s`. -/
-private theorem eqOn_normalizedTransform {w : ℂ} (hw : 0 < w.re) :
-    EqOn (fun s ↦ normalizedTransform s w)
-      (fun s ↦ cexp (-(w ^ (1 / 2 : ℂ) * s ^ (1 / 2 : ℂ)))) {s | 0 < s.re} := by
+/-- The transform for `Re s ≥ 0` and `Re w > 0`, by analytic continuation in `w` from the positive
+reals. -/
+private theorem normalizedTransform_eq {s w : ℂ} (hs : 0 ≤ s.re) (hw : 0 < w.re) :
+    normalizedTransform s w = cexp (-(w ^ (1 / 2 : ℂ) * s ^ (1 / 2 : ℂ))) := by
   have hopen : IsOpen {z : ℂ | 0 < z.re} := isOpen_lt continuous_const continuous_re
   have hconn : IsPreconnected {z : ℂ | 0 < z.re} := (convex_halfSpace_re_gt 0).isPreconnected
   have hone : ((1 : ℝ) : ℂ) ∈ {z : ℂ | 0 < z.re} := by simp
@@ -271,38 +268,16 @@ private theorem eqOn_normalizedTransform {w : ℂ} (hw : 0 < w.re) :
     eventually_nhdsWithin_of_eventually_nhds (lt_mem_nhds one_pos)
   have hroot : DifferentiableOn ℂ (fun z : ℂ ↦ z ^ (1 / 2 : ℂ)) {z | 0 < z.re} :=
     differentiableOn_id.cpow_const fun z hz ↦ Or.inl hz
-  have hright {t : ℝ} (ht : 0 < t) :
-      DifferentiableOn ℂ (normalizedTransform t) {w | 0 < w.re} := by
+  have hhol : DifferentiableOn ℂ (normalizedTransform s) {w | 0 < w.re} := by
     refine (hroot.div_const _).mul (analyticOnNhd_integral_of_dominated hopen
-      (fun w _ ↦ aestronglyMeasurable_integrand t w) (fun w (hw : 0 < w.re) ↦ ?_)
+      (fun w _ ↦ aestronglyMeasurable_integrand s w) (fun w (hw : 0 < w.re) ↦ ?_)
       (Eventually.of_forall fun u ↦ by fun_prop)).differentiableOn
     refine ⟨{z | w.re / 2 < z.re}, (isOpen_lt continuous_const continuous_re).mem_nhds
       (half_lt_self hw), _, integrable_majorant (half_pos hw), ?_⟩
     filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu z hz
-    exact norm_integrand_le (by simpa using ht.le) (le_of_lt hz) (le_of_lt hu)
-  have hleft : DifferentiableOn ℂ (fun s ↦ normalizedTransform s w) {s | 0 < s.re} :=
-    (differentiableOn_of_hasLaplace_re_gt fun _ hs ↦
-      (integrable_integrand (le_of_lt hs) hw).hasLaplace).const_mul _
-  -- continuation in `w` at a fixed real `s > 0`, then in `s`
-  have hreal {t : ℝ} (ht : 0 < t) : normalizedTransform t w =
-      cexp (-(w ^ (1 / 2 : ℂ) * (t : ℂ) ^ (1 / 2 : ℂ))) :=
-    (hright ht).eqOn_of_frequently_ofReal_eq (hroot.mul_const _).neg.cexp hopen hconn hone
-      (hpos.mono fun _ hu ↦ normalizedTransform_ofReal ht.le hu).frequently hw
-  exact hleft.eqOn_of_frequently_ofReal_eq (hroot.const_mul _).neg.cexp hopen hconn hone
-    (hpos.mono fun _ hu ↦ hreal hu).frequently
-
-/-- The transform for `Re s ≥ 0`, by continuity up to the line `Re s = 0`. -/
-private theorem normalizedTransform_eq {s w : ℂ} (hs : 0 ≤ s.re) (hw : 0 < w.re) :
-    normalizedTransform s w = cexp (-(w ^ (1 / 2 : ℂ) * s ^ (1 / 2 : ℂ))) := by
-  have hleft : ContinuousOn (fun s ↦ normalizedTransform s w) {s | 0 ≤ s.re} := by
-    refine (continuousOn_setIntegral_cexp_neg_mul_smul ?_).const_mul _
-    simpa [IntegrableOn] using integrable_integrand (s := 0) le_rfl hw
-  have hright : ContinuousOn (fun s : ℂ ↦ cexp (-(w ^ (1 / 2 : ℂ) * s ^ (1 / 2 : ℂ))))
-      {s | 0 ≤ s.re} := fun s hs ↦
-    ((continuousAt_cpow_const_of_re_pos (Or.inl hs) (by norm_num)).const_mul _).neg.cexp
-      |>.continuousWithinAt
-  exact EqOn.of_subset_closure (eqOn_normalizedTransform hw) hleft hright
-    (ofPred_subset_ofPred.mpr fun _ hs ↦ hs.le) (closure_setOfPred_lt_re 0).ge hs
+    exact norm_integrand_le hs (le_of_lt hz) (le_of_lt hu)
+  exact hhol.eqOn_of_frequently_ofReal_eq (hroot.mul_const _).neg.cexp hopen hconn hone
+    (hpos.mono fun _ hu ↦ normalizedTransform_ofReal hs hu).frequently hw
 
 /-- **The Laplace transform of the first-passage kernel.** For `Re a² > 0`, `Re a > 0` and
 `Re s ≥ 0` the transform of `ψ_a` converges absolutely at `s` and equals `exp (-a √s)`, with the
@@ -365,13 +340,7 @@ theorem posConvolution_firstPassageKernel {a b : ℂ} (ha : 0 < (a ^ 2).re) (ha'
   rcases ht.eq_or_lt with rfl | ht
   · simp [posConvolution]
   have hab' : 0 < (a + b).re := add_pos ha' hb'
-  -- the sector is `|Im z| < Re z`, so it is closed under addition
-  have hab : 0 < ((a + b) ^ 2).re := by
-    have hre (z : ℂ) : (z ^ 2).re = z.re ^ 2 - z.im ^ 2 := by simp [sq]
-    have ha₁ := abs_lt.mp (abs_lt_of_sq_lt_sq (sub_pos.mp (hre a ▸ ha)) ha'.le)
-    have hb₁ := abs_lt.mp (abs_lt_of_sq_lt_sq (sub_pos.mp (hre b ▸ hb)) hb'.le)
-    rw [hre, sub_pos]
-    refine sq_lt_sq' ?_ ?_ <;> rw [add_re, add_im] <;> linarith
+  have hab : 0 < ((a + b) ^ 2).re := re_add_sq_pos ha ha' hb hb'
   have hia := integrable_indicator_firstPassageKernel ha
   have hib := integrable_indicator_firstPassageKernel hb
   -- both sides, extended by `0`, are continuous and integrable with the same Fourier transform
