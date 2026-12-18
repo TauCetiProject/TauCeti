@@ -11,6 +11,7 @@ import TauCeti.Geometry.Lie.Adjoint.Representation.Coadjoint.Stabilizer
 import TauCeti.Geometry.Lie.Subgroup.BalancedProduct.OrbitType
 import TauCeti.GroupTheory.GroupAction.Stabilizer.DistribMulAction
 import TauCeti.GroupTheory.GroupAction.Stabilizer.GroupWithZero
+import TauCeti.Topology.Algebra.ConstMulAction.Prod
 import TauCeti.Topology.Instances.RealVectorSpace
 
 /-!
@@ -131,7 +132,7 @@ theorem balancedProductInducedMomentMap_eq_and_exists_stabilizer_smul_eq_iff
   constructor
   · rintro ⟨⟨g, z, hz, rfl⟩, hy⟩
     -- `z = (a, u)` is fixed by `K`, so `μ_V(u) = 0`, and the level reads `a ∘ P = 0`: `a = 0`.
-    have hu : z.2 ∈ fixedPoints K V := fun k ↦ congrArg Prod.snd (hz k)
+    have hu : z.2 ∈ fixedPoints K V := fun k ↦ by simpa using congrArg Prod.snd (hz k)
     rw [balancedProductInducedMomentMap_mk_eq_iff_apply_eq g (hν g)] at hy
     have ha : z.1 = 0 := by
       ext m
@@ -167,7 +168,7 @@ theorem setOf_balancedProductInducedMomentMap_eq_and_exists_stabilizer_smul_eq_s
   obtain ⟨a₀, v₀⟩ := z₀
   rw [balancedProductInducedMomentMap_mk_eq_iff_apply_eq g (hν g)] at hy
   rw [balancedProductInducedMomentMap_mk_eq_iff_apply_eq g₀ (hν g₀)] at hy₀
-  have hu : z.2 ∈ fixedPoints K V := fun k ↦ congrArg Prod.snd (hz k)
+  have hu : z.2 ∈ fixedPoints K V := fun k ↦ by simpa using congrArg Prod.snd (hz k)
   -- The classes `[g, z + (t² a₀, t v₀)]` tend to `[g, z]` as `t → 0`.
   set c : ℝ → StrongDual ℝ 𝔪 × V := fun t ↦ z + ((t ^ 2) • a₀, t • v₀)
   have hlim : Tendsto (fun t ↦ BalancedProduct.mk K (K.toRightTranslation g) (c t)) (𝓝[≠] 0)
@@ -315,9 +316,7 @@ theorem exists_isOpen_forall_setOf_apply_eq_and_exists_stabilizer_smul_eq_subset
   -- `K` acts continuously on `𝔪*`, as on the first factor of `𝔪* × V`, hence `ℝ`-linearly.
   have : ContinuousSMul K (StrongDual ℝ 𝔪 × V) :=
     ContMDiffSMul.continuousSMul (I := 𝓘(ℝ, F)) (I' := 𝓘(ℝ, StrongDual ℝ 𝔪 × V)) ∞
-  have : ContinuousConstSMul K (StrongDual ℝ 𝔪) := ⟨fun k ↦ continuous_fst.comp
-    ((continuous_const_smul k).comp (continuous_id.prodMk continuous_const :
-      Continuous fun a : StrongDual ℝ 𝔪 ↦ (a, (0 : V))))⟩
+  have : ContinuousConstSMul K (StrongDual ℝ 𝔪) := continuousConstSMul_of_prod_fst (Y := V)
   have := ContinuousConstSMul.smulCommClass_real K (StrongDual ℝ 𝔪)
   -- `K` acts on `V` by symplectomorphisms since it preserves the fibre form.
   refine ⟨Φ.source, Φ.open_source, hp, fun g x hx ↦ (hΦG g x hx).1, fun x hx hμx ↦ ?_⟩
