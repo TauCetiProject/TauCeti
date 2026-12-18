@@ -103,7 +103,7 @@ theorem gaussianCAR_pseudoLikelihood_le_max [Fintype S] (W : Matrix S S ℝ) (x 
     rw [hrssβ, hrss]
     exact le_add_of_nonneg_right (by positivity)
   refine ⟨Probability.prod_gaussianPDFReal_le hpos hvar hle, ?_⟩
-  rw [Probability.prod_gaussianPDFReal_eq_iff hpos hvar hle, hrssβ, hrss, add_eq_left,
-    mul_eq_zero_iff_right hy, sq_eq_zero_iff, sub_eq_zero, ← NNReal.coe_inj, hcoe]
+  rw [Probability.prod_gaussianPDFReal_eq_iff hpos hvar hle, hrssβ, hrss]
+  simp [hy, sub_eq_zero, ← NNReal.coe_inj, hcoe]
 
 end TauCeti

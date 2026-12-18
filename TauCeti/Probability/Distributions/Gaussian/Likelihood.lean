@@ -21,11 +21,12 @@ first and then takes the mean of the squared residuals as the variance.
 
 ## Main results
 
-* `TauCeti.Probability.gaussianPDFReal_le_of_coe_eq_sq`,
+* `TauCeti.Probability.gaussianPDFReal_lt_of_coe_eq_sq`,
+  `TauCeti.Probability.gaussianPDFReal_le_of_coe_eq_sq`,
   `TauCeti.Probability.gaussianPDFReal_eq_iff_of_coe_eq_sq`: as a function of the variance, the
   density of `N(μ, v)` at a point `x ≠ μ` has its maximum at `v = (x - μ) ^ 2`, and only there.
-* `TauCeti.Probability.prod_gaussianPDFReal`: the likelihood in terms of the residual sum of
-  squares.
+* `TauCeti.Probability.prod_gaussianPDFReal`, `TauCeti.Probability.prod_gaussianPDFReal_eq_pow`:
+  the likelihood in terms of the residual sum of squares, and as the `n`-th power of one density.
 * `TauCeti.Probability.prod_gaussianPDFReal_le`,
   `TauCeti.Probability.prod_gaussianPDFReal_eq_iff`: means `m₀` of least positive residual sum of
   squares and the variance `v₀` equal to the mean of the squared residuals maximize the
@@ -42,7 +43,7 @@ namespace TauCeti.Probability
 
 /-- The comparison behind the maximum likelihood estimator of the variance: at a point `x ≠ μ` the
 density of `N(μ, v)` is, for `v ≠ (x - μ) ^ 2`, smaller than that of `N(μ, (x - μ) ^ 2)`. -/
-private theorem gaussianPDFReal_lt_of_coe_eq_sq {μ x : ℝ} {s v : ℝ≥0} (hs : (s : ℝ) = (x - μ) ^ 2)
+theorem gaussianPDFReal_lt_of_coe_eq_sq {μ x : ℝ} {s v : ℝ≥0} (hs : (s : ℝ) = (x - μ) ^ 2)
     (hx : x ≠ μ) (hv : v ≠ s) : gaussianPDFReal μ v x < gaussianPDFReal μ s x := by
   have hs0 : 0 < (s : ℝ) := hs ▸ sq_pos_of_ne_zero (sub_ne_zero.2 hx)
   have hs0' : s ≠ 0 := (NNReal.coe_pos.1 hs0).ne'
@@ -96,7 +97,7 @@ theorem prod_gaussianPDFReal (s : Finset ι) (m x : ι → ℝ) (v : ℝ≥0) :
 
 /-- The Gaussian likelihood of `n` observations is the `n`-th power of the density of `N(0, v)`
 at the root of the mean of the squared residuals. -/
-private theorem prod_gaussianPDFReal_eq_pow (s : Finset ι) (m x : ι → ℝ) (v : ℝ≥0) :
+theorem prod_gaussianPDFReal_eq_pow (s : Finset ι) (m x : ι → ℝ) (v : ℝ≥0) :
     ∏ i ∈ s, gaussianPDFReal (m i) v (x i) =
       gaussianPDFReal 0 v √((∑ i ∈ s, (x i - m i) ^ 2) / #s) ^ #s := by
   rcases s.eq_empty_or_nonempty with rfl | hs
@@ -138,9 +139,9 @@ private theorem prod_gaussianPDFReal_aux (h₀ : 0 < ∑ i ∈ s, (x i - m₀ i)
   refine ⟨?_, rfl⟩
   have hv : (0 : ℝ) < v := hv₀ ▸ hq₀
   have hlog := congrArg Real.log h
-  rw [log_gaussianPDFReal, log_gaussianPDFReal, sub_zero, sub_zero, hsq, hsq₀, sub_right_inj,
-    div_left_inj₀ (by positivity), div_left_inj₀ hn.ne'] at hlog
-  exact hlog
+  simp only [log_gaussianPDFReal, sub_zero, hsq, hsq₀] at hlog
+  field_simp at hlog
+  linarith
 
 /-- **Maximum likelihood for Gaussian observations with a common variance.** Let the means `m₀` have
 a positive residual sum of squares, not larger than that of the means `m`, and let `v₀` be the mean
