@@ -63,6 +63,13 @@ open scoped Manifold ContDiff unitInterval
 
 namespace ContinuousMap
 
+/-- Moving `v` by `c • s` with `c ∈ [0, 1]` and `‖s‖ < ε` stays within `ε` of `v`: the case of
+`Convex.add_smul_mem` for the ball of radius `ε` about `v`. -/
+private theorem dist_add_smul_lt {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {c ε : ℝ}
+    (hc : c ∈ Icc 0 1) {s : V} (hs : ‖s‖ < ε) (v : V) : dist (v + c • s) v < ε :=
+  (convex_ball v ε).add_smul_mem (mem_ball_self ((norm_nonneg s).trans_lt hs))
+    (by simpa [dist_eq_norm] using hs) hc
+
 /-- Transversality to `g` of the restriction of a map to a subset `S`, at a point `x` of `S` where
 the map agrees near `x` with a map `f` whose restriction is transverse to `g` at `x`. -/
 private theorem sup_range_mfderiv_comp_subtypeVal_eq_top_of_eventuallyEq
@@ -107,15 +114,12 @@ private theorem exists_homotopyRel_retractFamily {V : Type*} [NormedAddCommGroup
     (hβ : Continuous β) (hβI : ∀ q, β q ∈ Icc 0 1) {s : V} (hs : ‖s‖ < ε) :
     ∃ F : h.HomotopyRel ⟨fun q ↦ r (e (h q) + β q • s), hr.comp_continuous
         ((he.comp h.continuous).add (hβ.smul continuous_const))
-        fun q ↦ (hεW (h q) _ ((convex_ball _ ε).add_smul_mem
-          (mem_ball_self ((norm_nonneg s).trans_lt hs)) (by simpa [dist_eq_norm] using hs)
-          (hβI q))).1⟩
+        fun q ↦ (hεW (h q) _ (dist_add_smul_lt (hβI q) hs _)).1⟩
         {q | β q = 0},
       ∀ t q, (F (t, q), h q) ∈ D := by
   have hball (t : I) (q : Q) : dist (e (h q) + ((t : ℝ) * β q) • s) (e (h q)) < ε :=
-    (convex_ball _ ε).add_smul_mem (mem_ball_self ((norm_nonneg s).trans_lt hs))
-      (by simpa [dist_eq_norm] using hs) ⟨mul_nonneg (unitInterval.nonneg t) (hβI q).1,
-      (mul_le_of_le_one_left (hβI q).1 (unitInterval.le_one t)).trans (hβI q).2⟩
+    dist_add_smul_lt ⟨mul_nonneg (unitInterval.nonneg t) (hβI q).1,
+      (mul_le_of_le_one_left (hβI q).1 (unitInterval.le_one t)).trans (hβI q).2⟩ hs _
   refine ⟨{ toFun := fun p ↦ r (e (h p.2) + ((p.1 : ℝ) * β p.2) • s)
             continuous_toFun := hr.comp_continuous
               ((he.comp (h.continuous.comp continuous_snd)).add
@@ -168,8 +172,7 @@ private theorem exists_contMDiff_homotopyRel_of_dense {T : (Q → P) → Prop} (
   have hβI' (q : Q) : β q ∈ Icc 0 1 := hβI (mem_range_self q)
   have hβs (q : Q) (s : EuclideanSpace ℝ (Fin n)) (hs : ‖s‖ < ε) :
       e (h q) + β q • s ∈ W :=
-    (hεW (h q) _ ((convex_ball _ ε).add_smul_mem
-      (mem_ball_self ((norm_nonneg s).trans_lt hs)) (by simpa [dist_eq_norm] using hs) (hβI' q))).1
+    (hεW (h q) _ (dist_add_smul_lt (hβI' q) hs _)).1
   -- A good parameter in the ball of radius `ε`.
   let B : Opens (EuclideanSpace ℝ (Fin n)) := ⟨ball 0 ε, isOpen_ball⟩
   have : Nonempty B := ⟨⟨0, mem_ball_self hε⟩⟩
