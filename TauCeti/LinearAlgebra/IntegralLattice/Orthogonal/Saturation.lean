@@ -97,7 +97,6 @@ noncomputable def torsionQuotientOrthogonalEquiv (L : IntegralLattice V)
       Submodule.torsion ℤ
         (L.integralForm.orthogonal S ⧸
           M.submoduleOf (L.integralForm.orthogonal S)) := by
-  letI := L.integralForm.isTorsionFree_quotient_orthogonal S
   exact (L.integralForm.orthogonal S).torsionQuotientEquivOfIsTorsionFree M hM
 
 /-- The inverse torsion equivalence sends a class in `S^⊥ / M` to the same class in `L / M`. -/
@@ -109,7 +108,6 @@ noncomputable def torsionQuotientOrthogonalEquiv (L : IntegralLattice V)
       (M.comap (L.integralForm.orthogonal S).subtype).mapQ M
         (L.integralForm.orthogonal S).subtype le_rfl
         (x : L.integralForm.orthogonal S ⧸ M.submoduleOf _) := by
-  have := L.integralForm.isTorsionFree_quotient_orthogonal S
   rw [torsionQuotientOrthogonalEquiv, Submodule.coe_torsionQuotientEquivOfIsTorsionFree_symm_apply]
 
 /-- When `L` is nondegenerate, `S^⊥` has nondegenerate restriction if and only if `S` does. -/

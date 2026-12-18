@@ -100,6 +100,11 @@ private noncomputable def restrictSubmoduleEmb (L : IntegralLattice V) (S : Subm
     S →ₗ[ℤ] ℚ ⊗[ℤ] S :=
   (L.restrict S).carrier.subtype.comp (L.restrictCarrierEquiv S).toLinearMap
 
+@[simp]
+private theorem restrictSubmoduleEmb_apply (L : IntegralLattice V) (S : Submodule ℤ L) (x : S) :
+    L.restrictSubmoduleEmb S x = 1 ⊗ₜ[ℤ] x :=
+  L.coe_restrictCarrierEquiv_apply S x
+
 private theorem injective_restrictSubmoduleEmb (L : IntegralLattice V) (S : Submodule ℤ L) :
     Function.Injective (L.restrictSubmoduleEmb S) :=
   Subtype.val_injective.comp (L.restrictCarrierEquiv S).injective
@@ -119,9 +124,7 @@ private theorem isFullLattice_map_restrictSubmoduleEmb (L : IntegralLattice V)
     have heq : ((l * k : ℤ) : ℚ) • x =
         L.restrictSubmoduleEmb S ⟨l • w.val, S.smul_mem l w.property⟩ := by
       rw [Int.cast_mul, mul_smul, Int.cast_smul_eq_zsmul ℚ k x, ← hw, Int.cast_smul_eq_zsmul ℚ l]
-      dsimp only [restrictSubmoduleEmb, Lsat, LinearMap.comp_apply, LinearEquiv.coe_toLinearMap]
-      rw [Submodule.coe_subtype, coe_restrictCarrierEquiv_apply]
-      exact (TensorProduct.tmul_smul l (1 : ℚ) w).symm
+      simpa only [restrictSubmoduleEmb_apply] using (TensorProduct.tmul_smul l (1 : ℚ) w).symm
     rw [← Submodule.smul_mem_iff (Submodule.span ℚ (Nemb : Set (ℚ ⊗[ℤ] S)))
       ((Int.cast_ne_zero (α := ℚ)).mpr (mul_ne_zero hl hk)), heq]
     exact Submodule.subset_span (Submodule.mem_map_of_mem hlw)
@@ -160,8 +163,7 @@ private theorem coe_restrictSubmoduleEquiv_apply (L : IntegralLattice V) {N S : 
   rw [restrictSubmoduleEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
     LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply, LinearEquiv.coe_ofEq_apply,
     Submodule.coe_equivMapOfInjective_apply]
-  simp [restrictSubmoduleEmb]
-  rfl
+  simp only [restrictSubmoduleEmb_apply, coe_restrictCarrierEquiv_apply]
 
 private noncomputable def isometry_restrictSubmoduleEquiv (L : IntegralLattice V)
     {N S : Submodule ℤ L} (hNS : N ≤ S)

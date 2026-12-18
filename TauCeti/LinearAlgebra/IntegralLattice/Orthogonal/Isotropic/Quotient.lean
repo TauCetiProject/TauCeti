@@ -227,16 +227,20 @@ private theorem isotropicQuotientMap_sub_smul (L : IntegralLattice V) {δ e : L}
       L.isotropicQuotientMap δ x := by
   rw [map_sub, map_zsmul, L.isotropicQuotientMap_self h0, smul_zero, sub_zero]
 
+/-- A vector orthogonal to the span of a pair is orthogonal to the first generator. -/
+theorem orthogonal_span_pair_le_orthogonal_span_singleton (L : IntegralLattice V) (δ e : L) :
+    L.integralForm.orthogonal (span ℤ (Set.range ![δ, e])) ≤ L.integralForm.orthogonal (ℤ ∙ δ) :=
+  L.integralForm.orthogonal_le ((Submodule.span_singleton_le_iff_mem δ _).mpr
+    (subset_span ⟨0, rfl⟩))
+
 private theorem injective_isotropicQuotientMap_perp (L : IntegralLattice V) [L.IsNondegenerate]
     {δ e : L} (he : L.integralForm δ e = 1) :
     Function.Injective
       ((L.isotropicQuotientMap δ).comp
-        (Submodule.inclusion (L.integralForm.orthogonal_le
-          ((Submodule.span_singleton_le_iff_mem δ (span ℤ (Set.range ![δ, e]))).mpr
-            (subset_span ⟨0, rfl⟩))))) := by
+        (Submodule.inclusion (L.orthogonal_span_pair_le_orthogonal_span_singleton δ e))) := by
   refine (LinearMap.ker_eq_bot).mp (eq_bot_iff.mpr fun ⟨x, hxP⟩ hfx ↦ ?_)
-  have hxδ : x ∈ L.integralForm.orthogonal (ℤ ∙ δ) := by
-    simpa [LinearMap.BilinForm.orthogonal] using hxP δ (subset_span ⟨0, rfl⟩)
+  have hxδ : x ∈ L.integralForm.orthogonal (ℤ ∙ δ) :=
+    L.orthogonal_span_pair_le_orthogonal_span_singleton δ e hxP
   have hrad := (L.isotropicQuotientMap_eq_zero_iff_forall_integralForm δ
     ⟨x, hxδ⟩).mp hfx
   have hx_pair : L.integralForm x e = 0 := (L.isSymm_integralForm.eq _ _).trans
@@ -254,9 +258,7 @@ noncomputable def perpIsotropicQuotientEquiv (L : IntegralLattice V) [L.IsNondeg
     L.integralForm.orthogonal (span ℤ (Set.range ![δ, e])) ≃ₗ[ℤ] L.isotropicQuotient δ :=
   LinearEquiv.ofBijective
     ((L.isotropicQuotientMap δ).comp
-      (Submodule.inclusion (L.integralForm.orthogonal_le
-          ((Submodule.span_singleton_le_iff_mem δ (span ℤ (Set.range ![δ, e]))).mpr
-            (subset_span ⟨0, rfl⟩)))))
+      (Submodule.inclusion (L.orthogonal_span_pair_le_orthogonal_span_singleton δ e)))
     ⟨L.injective_isotropicQuotientMap_perp he, fun q ↦ by
       obtain ⟨⟨x, hx⟩, rfl⟩ := L.isotropicQuotientMap_surjective δ q
       refine ⟨⟨_, L.sub_smul_mem_orthogonal_pair h0 he hx⟩, ?_⟩
@@ -268,9 +270,7 @@ noncomputable def perpIsotropicQuotientEquiv (L : IntegralLattice V) [L.IsNondeg
     {δ e : L} (h0 : L.integralForm δ δ = 0) (he : L.integralForm δ e = 1)
     (x : L.integralForm.orthogonal (span ℤ (Set.range ![δ, e]))) :
     L.perpIsotropicQuotientEquiv h0 he x =
-      L.isotropicQuotientMap δ ⟨x, L.integralForm.orthogonal_le
-        ((Submodule.span_singleton_le_iff_mem δ (span ℤ (Set.range ![δ, e]))).mpr
-          (subset_span ⟨0, rfl⟩)) x.property⟩ := by
+      L.isotropicQuotientMap δ ⟨x, L.orthogonal_span_pair_le_orthogonal_span_singleton δ e x.property⟩ := by
   rfl
 
 /-- In a nondegenerate lattice, an isotropic vector `δ` and a partner `e` with `δ · e = 1`

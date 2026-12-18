@@ -576,7 +576,7 @@ open Module
 variable {R : Type u} {M : Type v} [CommRing R] [AddCommGroup M] [Module R M]
 
 /-- The quotient by the orthogonal complement of a submodule is torsion-free. -/
-theorem isTorsionFree_quotient_orthogonal (B : LinearMap.BilinForm R M) (S : Submodule R M) :
+instance isTorsionFree_quotient_orthogonal (B : LinearMap.BilinForm R M) (S : Submodule R M) :
     Module.IsTorsionFree R (M ⧸ B.orthogonal S) := by
   refine Submodule.isTorsionFree_quotient_iff.mpr fun r x hr hx ↦
     mem_orthogonal_iff.mpr fun y hy ↦ ?_
