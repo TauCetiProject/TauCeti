@@ -270,32 +270,6 @@ theorem eq_zero_of_notMem_image_of_det_mul_norm_sq_le_zero {F : ℝ × ℝ → V
     (det_fderiv_realChart_cylindricalEndLift_pos positive ζ)
   exact norm_eq_zero.1 (pow_eq_zero_iff two_ne_zero |>.1 (le_antisymm h₀ (sq_nonneg _)))
 
-/-- **The Floer operator is continuous on the end.** On the part `‖w‖ > exp (2π r)` of the plane,
-where the structures `J` are the continuous family `J_e(t)` read in the end lift, the Floer
-operator of a `C¹` map for perturbation data `(P_s, P_t)` which are `C¹` on the whole plane is
-continuous. -/
-theorem continuousOn_floerOperator_of_contDiff (ω : SymplecticForm V)
-    (hJeq : ∀ ζ : ℝ × ℝ, r < ζ.1 → J (realChart positive.cylindricalEndLift ζ) = Je ζ.2)
-    (hJe : Continuous (uncurry fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap))
-    {Ps Pt : ℝ × ℝ → V → ℝ} (hPs : ContDiff ℝ 1 (uncurry Ps)) (hPt : ContDiff ℝ 1 (uncurry Pt))
-    {w : ℝ × ℝ → V} (hw : ContDiff ℝ 1 w) :
-    ContinuousOn (ω.floerOperator (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ps Pt w)
-      {z | Real.exp (2 * π * r) < ‖Complex.equivRealProdCLM.symm z‖} := by
-  refine fun z hz ↦ ContinuousAt.continuousWithinAt ?_
-  have hd := hw.continuous_fderiv one_ne_zero
-  have hXs := (ω.contDiff_hamiltonianVectorField_uncurry (n := 0) hPs).continuous
-  have hXt := (ω.contDiff_hamiltonianVectorField_uncurry (n := 0) hPt).continuous
-  -- On the end, `J` is continuous jointly in the domain and the target point.
-  have hJz : ContinuousAt (fun z ↦ (J z (w z)).toLinearMap.toContinuousLinearMap) z :=
-    ((contDiffAt_of_comp_realChart_cylindricalEndLift_eq positive (n := 0)
-      (contDiff_zero.2 hJe) (fun ζ hζ ↦ hJeq ζ (by simpa using hζ)) hz (w z)).continuousAt).comp
-      (f := fun z ↦ (z, w z)) (continuous_id.prodMk hw.continuous).continuousAt
-  rw [funext (ω.floerOperator_def (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ps Pt w)]
-  exact ((hd.clm_apply continuous_const).sub
-    (hXs.comp (continuous_id.prodMk hw.continuous))).continuousAt.add
-    (hJz.clm_apply ((hd.clm_apply continuous_const).sub
-      (hXt.comp (continuous_id.prodMk hw.continuous))).continuousAt)
-
 /-- **A bound on the neck from a bound by an operator of the end.** Let `u ∘ φ` converge to the
 orbit `x` exponentially as `s → ∞` and `v` as `s → -∞`, uniformly in `t ∈ [0, 1]`, and let `J_e`
 be a continuous family. Suppose that for every large `R`, at every point `ζ` of the neck

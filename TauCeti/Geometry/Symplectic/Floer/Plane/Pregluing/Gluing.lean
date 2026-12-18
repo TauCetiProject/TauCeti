@@ -309,6 +309,30 @@ theorem contDiff_uncurry_endStructure_of_eq {n : WithTop ℕ∞}
   exact hJ.comp (((contDiff_realChart positive.contDiff_cylindricalEndLift).comp
     (contDiff_const.prodMk contDiff_fst)).prodMk contDiff_snd)
 
+/-- **The derivatives of the data in the target point are continuous.** For structures `J` of
+class `C¹` and Hamiltonians `K_s`, `K_t` of class `C²` on the plane, the derivatives `J'` of `J`
+and `G'` of the zeroth-order term `ρ^(-1/2) G` of the Floer section, for the cylindrical weight
+`ρ`, in the target point are continuous jointly in the domain and the target point: they are the
+derivatives of the `y`-slices of the `C¹` maps `J` and `ρ^(-1/2) G`. -/
+theorem continuous_fderiv_structure_and_floerConformalZerothOrder (ω : SymplecticForm V)
+    (hJ1 : ContDiff ℝ 1 (uncurry fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap))
+    (hKs : ContDiff ℝ 2 (uncurry Ks)) (hKt : ContDiff ℝ 2 (uncurry Kt))
+    {J' : ℝ × ℝ → V → V →L[ℝ] V →L[ℝ] V} {G' : ℝ × ℝ → V → V →L[ℝ] V}
+    (hJ : ∀ z y, HasFDerivAt (fun y ↦ (J z y).toLinearMap.toContinuousLinearMap) (J' z y) y)
+    (hG : ∀ z y, HasFDerivAt (ω.floerConformalZerothOrder cylindricalWeight
+      (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt z) (G' z y) y) :
+    Continuous (uncurry J') ∧ Continuous (uncurry G') := by
+  have hG1 := ω.contDiff_uncurry_floerZerothOrder hJ1 hKs hKt
+  refine ⟨(continuous_fderiv_slice_right
+    (f := fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) hJ1).congr fun q ↦
+      (hJ q.1 q.2).fderiv, ?_⟩
+  exact (((continuous_cylindricalWeight.comp continuous_fst).sqrt.inv₀ fun q ↦
+    (sqrt_pos.2 (isWeight_cylindricalWeight.pos q.1 (mem_univ _))).ne').smul
+      (continuous_fderiv_slice_right (f := ω.floerZerothOrder
+        (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt) hG1)).congr fun q ↦
+    ((ω.hasFDerivAt_floerConformalZerothOrder cylindricalWeight
+      (hG1.contDiffAt.uncurry_left.differentiableAt one_ne_zero).hasFDerivAt).unique (hG q.1 q.2))
+
 /-- **Gluing a Floer cylinder to the end of a PSS plane gives classical Floer planes.** Under the
 hypotheses of
 `TauCeti.Floer.PSSPlane.exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add`, with
@@ -381,22 +405,10 @@ theorem exists_eventually_exists_floerOperator_eq_zero_preglueEnd (ω : Symplect
     rw [← continuousOn_univ, ← univ_prod_univ]
     exact ω.continuousOn_floerConformalZerothOrder hρ.isWeight.continuousOn hρ.isWeight.pos
       (ω.contDiffOn_uncurry_floerZerothOrder isOpen_univ hJℓ' hKsℓ' hKtℓ').continuousOn
-  -- So do those on the derivatives `J'` and `G'` in the target point, which are the derivatives of
-  -- the `y`-slices of the `C¹` maps `J` and `ρ^(-1/2) G`.
-  have hJ1 := hJℓ.of_le hℓ'
-  have hG1 := ω.contDiff_uncurry_floerZerothOrder hJ1 (hKsℓ.of_le (WithTop.coe_le_coe.2 h2))
-    (hKtℓ.of_le (WithTop.coe_le_coe.2 h2))
-  have hJ'c : Continuous (uncurry J') :=
-    (continuous_fderiv_slice_right (f := fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap)
-      hJ1).congr fun q ↦ (hJ q.1 q.2).fderiv
-  have hG'c : Continuous (uncurry G') :=
-    (((continuous_cylindricalWeight.comp continuous_fst).sqrt.inv₀ fun q ↦
-      (sqrt_pos.2 (isWeight_cylindricalWeight.pos q.1 (mem_univ _))).ne').smul
-        (continuous_fderiv_slice_right (f := ω.floerZerothOrder
-          (fun z y ↦ (J z y).toLinearMap.toContinuousLinearMap) Ks Kt) hG1)).congr fun q ↦
-      ((ω.hasFDerivAt_floerConformalZerothOrder cylindricalWeight
-        (hG1.contDiffAt.uncurry_left.differentiableAt one_ne_zero).hasFDerivAt).unique
-          (hG q.1 q.2))
+  -- So do those on the derivatives `J'` and `G'` in the target point.
+  obtain ⟨hJ'c, hG'c⟩ := continuous_fderiv_structure_and_floerConformalZerothOrder ω
+    (hJℓ.of_le hℓ') (hKsℓ.of_le (WithTop.coe_le_coe.2 h2)) (hKtℓ.of_le (WithTop.coe_le_coe.2 h2))
+    hJ hG
   obtain ⟨C', hC'⟩ := exists_eventually_exists_norm_le_ae_floerConformal_preglueEnd_add ω hH
     (hHs.of_le (WithTop.coe_le_coe.2 h2)) hJeq hK
     (contDiff_uncurry_endStructure_of_eq hJeq hJℓ).continuous hx hxp (hu.of_le hℓ') huF
