@@ -80,4 +80,38 @@ theorem commaEquivalence_inverse_obj_right (X : Comma G (𝟭 A)) :
     (adj.commaEquivalence.inverse.obj X).right = X.right := by
   rw [commaEquivalence_inverse_obj]
 
+-- Transposition only changes the proof that a square commutes. Its two components
+-- agree definitionally here, and the endpoint equations transport them in other modules.
+/-- The forward transpose preserves the left component of a commutative square. -/
+@[simp]
+theorem commaEquivalence_functor_map_left {X Y : Comma (𝟭 B) F} (f : X ⟶ Y) :
+    (adj.commaEquivalence.functor.map f).left =
+      eqToHom (adj.commaEquivalence_functor_obj_left X) ≫ f.left ≫
+        eqToHom (adj.commaEquivalence_functor_obj_left Y).symm :=
+  (conj_eqToHom_iff_heq' _ _ _ _).mpr HEq.rfl
+
+/-- The forward transpose preserves the right component of a commutative square. -/
+@[simp]
+theorem commaEquivalence_functor_map_right {X Y : Comma (𝟭 B) F} (f : X ⟶ Y) :
+    (adj.commaEquivalence.functor.map f).right =
+      eqToHom (adj.commaEquivalence_functor_obj_right X) ≫ f.right ≫
+        eqToHom (adj.commaEquivalence_functor_obj_right Y).symm :=
+  (conj_eqToHom_iff_heq' _ _ _ _).mpr HEq.rfl
+
+/-- The reverse transpose preserves the left component of a commutative square. -/
+@[simp]
+theorem commaEquivalence_inverse_map_left {X Y : Comma G (𝟭 A)} (f : X ⟶ Y) :
+    (adj.commaEquivalence.inverse.map f).left =
+      eqToHom (adj.commaEquivalence_inverse_obj_left X) ≫ f.left ≫
+        eqToHom (adj.commaEquivalence_inverse_obj_left Y).symm :=
+  (conj_eqToHom_iff_heq' _ _ _ _).mpr HEq.rfl
+
+/-- The reverse transpose preserves the right component of a commutative square. -/
+@[simp]
+theorem commaEquivalence_inverse_map_right {X Y : Comma G (𝟭 A)} (f : X ⟶ Y) :
+    (adj.commaEquivalence.inverse.map f).right =
+      eqToHom (adj.commaEquivalence_inverse_obj_right X) ≫ f.right ≫
+        eqToHom (adj.commaEquivalence_inverse_obj_right Y).symm :=
+  (conj_eqToHom_iff_heq' _ _ _ _).mpr HEq.rfl
+
 end CategoryTheory.Adjunction

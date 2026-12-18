@@ -54,6 +54,44 @@ theorem sourceFunctor_obj [HasCokernels B] (Y : Comma G (𝟭 A)) :
     adj.sourceFunctor.obj Y = (cokernelFunctor F).obj (adj.commaEquivalence.inverse.obj Y) :=
   (rfl)
 
+-- The maps below are the maps of the defining composites. Their endpoints agree
+-- definitionally here, and the object equations provide transport outside this module.
+/-- The left component of the square obtained by sink reflection. -/
+@[simp]
+theorem sinkFunctor_map_left [HasKernels B] {X Y : Comma F (𝟭 B)} (f : X ⟶ Y) :
+    (adj.sinkFunctor.map f).left =
+      eqToHom (congrArg Comma.left (adj.sinkFunctor_obj X)) ≫
+        (adj.commaEquivalence.functor.map ((kernelFunctor F).map f)).left ≫
+        eqToHom (congrArg Comma.left (adj.sinkFunctor_obj Y)).symm :=
+  (conj_eqToHom_iff_heq' _ _ _ _).mpr HEq.rfl
+
+/-- The right component of the square obtained by sink reflection. -/
+@[simp]
+theorem sinkFunctor_map_right [HasKernels B] {X Y : Comma F (𝟭 B)} (f : X ⟶ Y) :
+    (adj.sinkFunctor.map f).right =
+      eqToHom (congrArg Comma.right (adj.sinkFunctor_obj X)) ≫
+        (adj.commaEquivalence.functor.map ((kernelFunctor F).map f)).right ≫
+        eqToHom (congrArg Comma.right (adj.sinkFunctor_obj Y)).symm :=
+  (conj_eqToHom_iff_heq' _ _ _ _).mpr HEq.rfl
+
+/-- The left component of the square obtained by source reflection. -/
+@[simp]
+theorem sourceFunctor_map_left [HasCokernels B] {X Y : Comma G (𝟭 A)} (f : X ⟶ Y) :
+    (adj.sourceFunctor.map f).left =
+      eqToHom (congrArg Comma.left (adj.sourceFunctor_obj X)) ≫
+        ((cokernelFunctor F).map (adj.commaEquivalence.inverse.map f)).left ≫
+        eqToHom (congrArg Comma.left (adj.sourceFunctor_obj Y)).symm :=
+  (conj_eqToHom_iff_heq' _ _ _ _).mpr HEq.rfl
+
+/-- The right component of the square obtained by source reflection. -/
+@[simp]
+theorem sourceFunctor_map_right [HasCokernels B] {X Y : Comma G (𝟭 A)} (f : X ⟶ Y) :
+    (adj.sourceFunctor.map f).right =
+      eqToHom (congrArg Comma.right (adj.sourceFunctor_obj X)) ≫
+        ((cokernelFunctor F).map (adj.commaEquivalence.inverse.map f)).right ≫
+        eqToHom (congrArg Comma.right (adj.sourceFunctor_obj Y)).symm :=
+  (conj_eqToHom_iff_heq' _ _ _ _).mpr HEq.rfl
+
 /-- Transposing the reflected arrow back gives the monic kernel inclusion. -/
 instance mono_transpose_sinkFunctor_obj [HasKernels B] (X : Comma F (𝟭 B)) :
     Mono (adj.commaEquivalence.inverse.obj (adj.sinkFunctor.obj X)).hom := by
@@ -85,6 +123,22 @@ noncomputable def reflectionEquivalence :
   let Q := (monomorphisms B).commaObj (𝟭 B) F
   refine (kernelCokernelEquivalence F).trans (adj.commaEquivalence.congrFullSubcategory ?_)
   exact funext fun X ↦ propext (Q.prop_iff_of_iso (adj.commaEquivalence.unitIso.app X)).symm
+
+-- Each restriction uses a full-subcategory lift. Composing with the inclusion
+-- forgets its property proof and recovers the original functor by definition.
+/-- Forgetting the monic transpose condition gives sink reflection. -/
+theorem reflectionEquivalence_functor_comp_ι :
+    adj.reflectionEquivalence.functor ⋙
+      (((monomorphisms B).commaObj (𝟭 B) F).inverseImage adj.commaEquivalence.inverse).ι =
+    ((epimorphisms B).commaObj F (𝟭 B)).ι ⋙ adj.sinkFunctor :=
+  (rfl)
+
+/-- Forgetting the epimorphism condition gives source reflection. -/
+theorem reflectionEquivalence_inverse_comp_ι :
+    adj.reflectionEquivalence.inverse ⋙ ((epimorphisms B).commaObj F (𝟭 B)).ι =
+    (((monomorphisms B).commaObj (𝟭 B) F).inverseImage adj.commaEquivalence.inverse).ι ⋙
+      adj.sourceFunctor :=
+  (rfl)
 
 /-- Two epic arrows are isomorphic exactly when their reflections are. -/
 theorem nonempty_iso_sinkFunctor_obj_iff {X Y : Comma F (𝟭 _)}
@@ -142,6 +196,22 @@ noncomputable def indecomposableReflectionEquivalence :
   have h' : Indecomposable (adj.sinkFunctor.obj X.obj) := h
   exact (adj.indecomposable_sourceFunctor_obj h').of_iso
     ((P).ι.mapIso (adj.reflectionEquivalence.unitIso.app X).symm)
+
+/-- The equivalence on indecomposables acts by sink reflection in the ambient category. -/
+theorem indecomposableReflectionEquivalence_functor_comp_ι_comp_ι :
+    adj.indecomposableReflectionEquivalence.functor ⋙
+      ObjectProperty.ι (fun Y : (Q).FullSubcategory ↦ Indecomposable Y.obj) ⋙ (Q).ι =
+    ObjectProperty.ι (fun X : (P).FullSubcategory ↦ Indecomposable X.obj) ⋙
+      (P).ι ⋙ adj.sinkFunctor :=
+  (rfl)
+
+/-- The inverse equivalence on indecomposables acts by source reflection. -/
+theorem indecomposableReflectionEquivalence_inverse_comp_ι_comp_ι :
+    adj.indecomposableReflectionEquivalence.inverse ⋙
+      ObjectProperty.ι (fun X : (P).FullSubcategory ↦ Indecomposable X.obj) ⋙ (P).ι =
+    ObjectProperty.ι (fun Y : (Q).FullSubcategory ↦ Indecomposable Y.obj) ⋙
+      (Q).ι ⋙ adj.sourceFunctor :=
+  (rfl)
 
 /-- Reflection bijects indecomposable classes with epic structure map and
 indecomposable classes with monic transpose. For division rings this removes

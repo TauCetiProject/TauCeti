@@ -177,12 +177,12 @@ noncomputable def branchEquiv (h : IsReflectionSequence F l) (hl : IsDimensionSe
   have hf : ∀ X Y : P.FullSubcategory, Nonempty (X.obj ≅ Y.obj) → f X = f Y :=
     fun _ _ ⟨e⟩ ↦ Subtype.ext (dimensionVector_eq_of_iso e)
   refine Equiv.ofBijective (P.skeletonLift f hf) ⟨?_, ?_⟩
-  · intro x y
-    refine Quotient.inductionOn₂ x y fun X Y he ↦ ?_
-    change P.skeletonLift f hf (toSkeleton X) = P.skeletonLift f hf (toSkeleton Y) at he
+  · intro x y he
+    rw [← toSkeleton_fromSkeleton_obj x, ← toSkeleton_fromSkeleton_obj y] at he ⊢
     simp only [ObjectProperty.skeletonLift_toSkeleton] at he
-    exact (P.toSkeleton_eq_toSkeleton_iff_nonempty_iso X.property Y.property).mpr
-      ((h.nonempty_iso_iff hl X.property Y.property).mpr (congrArg Subtype.val he))
+    exact (P.toSkeleton_eq_toSkeleton_iff_nonempty_iso _ _).mpr
+      ((h.nonempty_iso_iff hl ((fromSkeleton _).obj x).property
+        ((fromSkeleton _).obj y).property).mpr (congrArg Subtype.val he))
   · intro v
     obtain ⟨X, hX, he⟩ := h.exists_indecomposable hl v.property
     refine ⟨toSkeleton (⟨X, hX⟩ : P.FullSubcategory), ?_⟩
