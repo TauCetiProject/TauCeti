@@ -194,8 +194,11 @@ theorem eq_of_isStarSet {H : SimpleGraph V} [DecidableRel H.Adj] {θ : ℝ}
   have hD' : (G.adjMatrix ℝ).toBlock (· ∈ Xᶜ) (· ∈ X) =
       (H.adjMatrix ℝ).toBlock (· ∈ Xᶜ) (· ∈ X) := by
     ext x y
+    have hBxy : G.adjMatrix ℝ y x = H.adjMatrix ℝ y x := by
+      simpa only [toBlock_apply] using congrFun₂ hB' y x
+    rw [toBlock_apply, toBlock_apply]
     exact ((G.isSymm_adjMatrix (α := ℝ)).apply (y : V) (x : V)).trans
-      ((congrFun₂ hB' y x).trans ((H.isSymm_adjMatrix (α := ℝ)).apply (x : V) (y : V)))
+      (hBxy.trans ((H.isSymm_adjMatrix (α := ℝ)).apply (x : V) (y : V)))
   have hshift : θ • (1 : Matrix X X ℝ) - (G.adjMatrix ℝ).toBlock (· ∈ X) (· ∈ X) =
       θ • (1 : Matrix X X ℝ) - (H.adjMatrix ℝ).toBlock (· ∈ X) (· ∈ X) := by
     rw [((G.isStarSet_iff θ X).mp hG).2, ((H.isStarSet_iff θ X).mp hH).2, hC', hB', hD']
