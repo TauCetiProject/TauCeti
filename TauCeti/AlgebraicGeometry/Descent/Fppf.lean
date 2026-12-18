@@ -34,7 +34,9 @@ along fppf covering families
 (`CategoryTheory.MorphismProperty.of_pullback_snd_of_fppfCover`): the members `Uᵢ ⟶ S` of the
 family assemble into the single fppf covering `∐ Uᵢ ⟶ S`, over whose open pieces `Uᵢ` the base
 change is the base change to `Uᵢ`. The same argument works for covers by any property local on
-the source (`CategoryTheory.MorphismProperty.of_pullback_snd_of_cover`).
+the source (`CategoryTheory.MorphismProperty.of_pullback_snd_of_cover`). Hence such a property is
+local at the target for the precoverage of covering families by morphisms with a property local on
+the source (`CategoryTheory.MorphismProperty.isLocalAtTarget_precoverage_of_descendsAlong`).
 
 ## References
 
@@ -110,6 +112,16 @@ theorem of_pullback_snd_of_cover {P Q : MorphismProperty Scheme.{u}} [IsZariskiL
   -- `rfl`). That lemma cannot be used by `rw` here, because the index of the open cover only
   -- agrees with `𝒰.I₀` up to unfolding, so the motive would not typecheck.
   exact key
+
+/-- **Locality at the target from descent.** Let `Q` be a property of morphisms of schemes which is
+local on the source, and `P` one which is local on the target, stable under base change and
+descends along surjective morphisms with `Q`. Then `P` is local at the target for the precoverage
+`Scheme.precoverage Q` of jointly surjective families of morphisms with `Q`. -/
+theorem isLocalAtTarget_precoverage_of_descendsAlong (P Q : MorphismProperty Scheme.{u})
+    [IsZariskiLocalAtTarget P] [P.IsStableUnderBaseChange] [IsZariskiLocalAtSource Q]
+    [P.DescendsAlong (@Surjective ⊓ @Q)] : P.IsLocalAtTarget (Scheme.precoverage Q) :=
+  IsLocalAtTarget.mk_of_small.{u} (fun _ hf _ ↦ P.pullback_snd _ _ hf)
+    fun 𝒰 h ↦ of_pullback_snd_of_cover _ 𝒰 h
 
 /-- **Descent along fppf covering families.** Let `P` be a property of morphisms of schemes which
 is local on the target and descends along surjective, flat morphisms locally of finite
