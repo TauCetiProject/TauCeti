@@ -77,7 +77,7 @@ noncomputable def oreSetOpOfInvMulMulMem
     (fun s ↦ (hunit (S.equivOp.symm s)).op) (fun s a ↦ by
       obtain ⟨b, hb⟩ := hmem (S.equivOp.symm s) a.unop
       refine ⟨op b, unop_injective ?_⟩
-      -- The denominator is coerced from `S.op` on one side and mapped by `equivOp.symm` on the other.
+      -- The two sides use coercion from `S.op` and transport by `equivOp.symm`.
       erw [unop_mul, unop_mul, (hunit (S.equivOp.symm s)).unop_coe_inv_op_unit,
         MonoidHom.unop_op_apply_submonoid]
       exact hb.trans (mul_assoc _ _ _))
