@@ -11,6 +11,7 @@ public import TauCeti.Geometry.Symplectic.AlmostComplex.Invariants
 public import TauCeti.Geometry.Symplectic.Lagrangian.Basic
 public import TauCeti.Geometry.Symplectic.PolarCompatible
 public import TauCeti.RepresentationTheory.Coinvariants.Semisimple
+public import TauCeti.RepresentationTheory.Continuous.Intertwining
 
 import TauCeti.RepresentationTheory.Coinvariants
 import TauCeti.RepresentationTheory.Subrepresentation.Semisimple
@@ -291,14 +292,12 @@ fixed by every element of a compact group `G` acting continuously and linearly o
 theorem isSymplectic_invariants_ofDistribMulAction [DistribMulAction G E] [SMulCommClass G ℝ E]
     [ContinuousSMul G E] (hω : ∀ (g : G) (u v : E), ω (g • u) (g • v) = ω u v) :
     ω.IsSymplectic (Representation.ofDistribMulAction ℝ G E).invariants := by
-  -- The action as a continuous representation of `G` by continuous linear maps.
-  let π : ContRepresentation ℝ G E := ContRepresentation.ofMonoidHom
-    { toFun g := LinearMap.toContinuousLinearMap (DistribSMul.toLinearMap ℝ E g)
-      map_one' := by ext; simp
-      map_mul' g h := by ext; simp [mul_smul] }
-  have hπ : Continuous π :=
-    continuous_clm_apply.2 fun v ↦ continuous_id.smul (continuous_const (y := v))
-  exact isSymplectic_invariants hπ hω
+  have hπ : Continuous (Representation.ofDistribMulAction ℝ G E).toContRepresentation :=
+    continuous_clm_apply.2 fun v ↦ by
+      simp only [Representation.toContRepresentation_apply,
+        Representation.ofDistribMulAction_apply_apply]
+      fun_prop
+  simpa using isSymplectic_invariants hπ fun g u v ↦ by simpa using hω g u v
 
 end Compact
 
