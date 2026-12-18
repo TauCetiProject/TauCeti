@@ -9,6 +9,8 @@ public import Mathlib.LinearAlgebra.Projection
 public import Mathlib.RingTheory.Artinian.Module
 public import TauCeti.Algebra.Colimit.Module.Iterate
 public import TauCeti.LinearAlgebra.End.Fitting.Basic
+public import TauCeti.LinearAlgebra.LinearMap.Ker
+public import TauCeti.LinearAlgebra.LinearMap.Range
 import TauCeti.LinearAlgebra.End.RangePow
 import TauCeti.LinearAlgebra.LinearMap.Comp
 import TauCeti.LinearAlgebra.Pi
@@ -97,11 +99,11 @@ theorem isStable_iff : T.IsStable ↔ ∃ c ≠ 0, IsCompl (ker (T ^ c)) (range 
   rw [IsStable]
 
 /-- The stable kernel `⨆ k, ker (T ^ k)` of `T` is the summand `K` of a decomposition
-`M = K + I` with `T ^ c` killing `K` and `T` bijective on `I`. -/
+`M = K + I` with `T ^ c` killing `K` and `T` mapping `I` into itself and injective on it. -/
 theorem iSup_ker_pow_eq_of_codisjoint (hKI : Codisjoint K I) (hK : K ≤ ker (T ^ c))
-    (hI : I.map T = I) (hd : Disjoint I (ker T)) : ⨆ k, ker (T ^ k) = K := by
+    (hI : I.map T ≤ I) (hd : Disjoint I (ker T)) : ⨆ k, ker (T ^ k) = K := by
   have hge : ∀ n, c ≤ n → ker (T ^ n) = K := fun n hn ↦
-    ker_pow_eq_of_codisjoint hKI (hK.trans (T.iterateKer.monotone hn)) hI.le hd
+    ker_pow_eq_of_codisjoint hKI (hK.trans (T.iterateKer.monotone hn)) hI hd
   refine le_antisymm (iSup_le fun k ↦ ?_) (hge c le_rfl ▸ le_iSup (fun k ↦ ker (T ^ k)) c)
   exact (T.iterateKer.monotone (le_max_left k c)).trans (hge _ (le_max_right k c)).le
 
@@ -150,7 +152,7 @@ theorem disjoint_range_pow_ker_of_isCompl (hc : c ≠ 0)
 is the stable kernel. -/
 theorem iSup_ker_pow_eq_of_isCompl (hc : c ≠ 0) (h : IsCompl (ker (T ^ c)) (range (T ^ c))) :
     ⨆ n, ker (T ^ n) = ker (T ^ c) :=
-  iSup_ker_pow_eq_of_codisjoint h.codisjoint le_rfl (map_range_pow_eq_of_isCompl hc h)
+  iSup_ker_pow_eq_of_codisjoint h.codisjoint le_rfl (map_range_pow_eq_of_isCompl hc h).le
     (disjoint_range_pow_ker_of_isCompl hc h)
 
 /-- For `c ≠ 0`, once the kernel and the range of `T ^ c` are complementary, the range of `T ^ c`
@@ -332,7 +334,8 @@ private theorem eq_zero_of_mem_iSup_of_mem_iInf (hS : S.IsStable) {y : N}
 /-- **Stability passes to kernels.** If `f` intertwines stable endomorphisms `T` and `S`, then
 the restriction of `T` to the kernel of `f` is stable. -/
 theorem IsStable.restrict_ker (hT : T.IsStable) (hS : S.IsStable) (hf : S ∘ₗ f = f ∘ₗ T)
-    (h : ∀ x ∈ ker f, T x ∈ ker f) : IsStable (T.restrict h) := by
+    (h : ∀ x ∈ ker f, T x ∈ ker f := fun _ ↦ LinearMap.map_mem_ker_of_comp_eq T hf) :
+    IsStable (T.restrict h) := by
   obtain ⟨c, hc, hK, -⟩ := hT.exists_ker_pow_eq_iSup_and_range_pow_eq_iInf
   set K := ⨆ n, ker (T ^ n)
   set I := ⨅ n, range (T ^ n)
@@ -372,7 +375,8 @@ theorem IsStable.restrict_ker (hT : T.IsStable) (hS : S.IsStable) (hf : S ∘ₗ
 /-- **Stability passes to cokernels.** If `f` intertwines stable endomorphisms `T` and `S`, then
 the endomorphism of the cokernel of `f` induced by `S` is stable. -/
 theorem IsStable.mapQ_range (hT : T.IsStable) (hS : S.IsStable) (hf : S ∘ₗ f = f ∘ₗ T)
-    (h : range f ≤ (range f).comap S) : IsStable ((range f).mapQ (range f) S h) := by
+    (h : range f ≤ (range f).comap S := LinearMap.range_le_comap_range_of_comp_eq hf) :
+    IsStable ((range f).mapQ (range f) S h) := by
   obtain ⟨c, hc, hK, -⟩ := hS.exists_ker_pow_eq_iSup_and_range_pow_eq_iInf
   have hKIM := hT.isCompl_iSup_ker_pow_iInf_range_pow
   have hKIN := hS.isCompl_iSup_ker_pow_iInf_range_pow
@@ -486,7 +490,7 @@ theorem IsStable.iSup_ker_pow_lcomp (hT : T.IsStable) :
     ⨆ n, ker (LinearMap.lcomp S D T ^ n) =
       ker (LinearMap.lcomp S D (⨅ n, range (T ^ n)).subtype) := by
   obtain ⟨hKI, c, -, hK⟩ := hT.exists_codisjoint_ker_lcomp_subtype S D
-  exact iSup_ker_pow_eq_of_codisjoint hKI hK (hT.map_lcomp_ker_lcomp_subtype S D)
+  exact iSup_ker_pow_eq_of_codisjoint hKI hK (hT.map_lcomp_ker_lcomp_subtype S D).le
     (hT.disjoint_ker_lcomp_subtype_ker_lcomp S D)
 
 /-- The stable range of precomposition by a stable `T` consists of the maps vanishing on the
