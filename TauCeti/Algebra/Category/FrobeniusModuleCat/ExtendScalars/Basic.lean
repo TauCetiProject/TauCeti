@@ -615,7 +615,7 @@ theorem extendScalarsμIso_hom_hom_f_tmul (X Y : FrobeniusModuleCat (σ : K →+
   exact ModuleCat.extendScalars_μ_tmul (algebraMap K L) X.carrier Y.carrier a b x y
 
 /-- The comparison between `L ⊗[K] X` and the carrier of the scalar extension of `X`. -/
-def extendScalarsCarrierIso (X : FrobeniusModuleCat (σ : K →+* K)) :
+noncomputable def extendScalarsCarrierIso (X : FrobeniusModuleCat (σ : K →+* K)) :
     ModuleCat.of L (L ⊗[K] X.carrier) ≅ ((extendScalars (algebraMap K L) h).obj X).carrier :=
   (ModuleCat.extendScalarsAlgebraMapIso (S := L) X.carrier).symm ≪≫
     (extendScalarsCompForgetIso (algebraMap K L) h).symm.app X
