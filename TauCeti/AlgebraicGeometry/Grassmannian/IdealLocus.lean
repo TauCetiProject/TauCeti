@@ -11,6 +11,7 @@ public import TauCeti.AlgebraicGeometry.Grassmannian.Congr
 
 import TauCeti.AlgebraicGeometry.IdealSheaf.BaseChange
 import TauCeti.AlgebraicGeometry.IdealSheaf.Locality
+import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
 import TauCeti.AlgebraicGeometry.IdealSheaf.PointIdeals
 
 /-!
@@ -51,6 +52,10 @@ determined by their inverse images along morphisms from affine schemes, which cl
   `I N`.
 * `Module.Grassmannian.schemeIdealLocusHomEquiv I hI A`: the points `N` of `G(k, A ⊗[R] M; A)` with
   `I N = ⊥` are the morphisms from `Spec A` to the closed subscheme over `Spec R`.
+* `Module.Grassmannian.chartToLocus`: a presentation of a closed locus on a chart by any
+  closed immersion with the correct ideal gives an open immersion into the locus.
+* `Module.Grassmannian.idealLocusChartIso I hI x`: each standard chart of the closed locus is
+  the spectrum of the chart algebra modulo the ideal at its universal point.
 
 ## Main results
 
@@ -158,6 +163,155 @@ theorem comap_chartι_schemeIdealLocus (x : Fin k → M) :
       ofIdealTop ((I (chartHomEquiv R x _ (AlgHom.id R _)).val).map
         (Scheme.ΓSpecIso (.of (ChartAlgebra R x))).inv.hom) := by
   rw [← toSchemeHom_chartHomEquiv_id x, comap_toSchemeHom_schemeIdealLocus]
+
+section ChartToLocus
+
+variable {J : (scheme R M k).IdealSheafData} {x : Fin k → M} {Z : Scheme.{u}}
+  {i : Z ⟶ Spec (.of (ChartAlgebra R x))} (h : J.comap (chartι R x) ≤ i.ker)
+
+/-- A morphism to a chart whose kernel contains the restriction of `J` factors through the
+closed locus of `J`. This applies both to a chart quotient and to a parametrization
+such as the Schubert cell in its adapted chart. -/
+noncomputable def chartToLocus : Z ⟶ J.subscheme :=
+  IsClosedImmersion.lift J.subschemeι (i ≫ chartι R x)
+    (by simpa only [ker_subschemeι, Scheme.Hom.ker_comp, le_map_iff_comap_le] using h)
+
+/-- The factorization still maps to the Grassmannian through the given chart. -/
+@[reassoc (attr := simp)]
+theorem chartToLocus_subschemeι :
+    chartToLocus h ≫ J.subschemeι = i ≫ chartι R x :=
+  IsClosedImmersion.lift_fac _ _ _
+
+variable [IsClosedImmersion i] (he : J.comap (chartι R x) = i.ker)
+
+/-- A closed immersion with the prescribed kernel presents the pullback of the locus. -/
+theorem isPullback_chartToLocus :
+    IsPullback i (chartToLocus he.le) (chartι R x) J.subschemeι := by
+  refine isPullback_of_isClosedImmersion _ _ _ _ (chartToLocus_subschemeι he.le).symm ?_
+  rw [ker_subschemeι, he]
+
+/-- The pullback of a standard chart along a closed subscheme is an open immersion. -/
+theorem isOpenImmersion_chartToLocus : IsOpenImmersion (chartToLocus he.le) :=
+  MorphismProperty.of_isPullback (isPullback_chartToLocus he) inferInstance
+
+/-- A closed immersion into a chart with the prescribed kernel identifies its source
+with the open of the closed locus lying over the chart. -/
+noncomputable def chartToLocusIso :
+    Z ≅ (J.subschemeι ⁻¹ᵁ (chartι R x).opensRange).toScheme := by
+  letI := isOpenImmersion_chartToLocus he
+  exact IsOpenImmersion.isoOfRangeEq (chartToLocus he.le)
+    (J.subschemeι ⁻¹ᵁ (chartι R x).opensRange).ι (by
+      rw [Scheme.Opens.range_ι,
+        Scheme.preimage_opensRange_of_isPullback (isPullback_chartToLocus he),
+        Scheme.Hom.coe_opensRange])
+
+/-- The isomorphism to the open of the closed locus recovers the original factorization. -/
+@[reassoc (attr := simp)]
+theorem chartToLocusIso_hom_ι :
+    (chartToLocusIso he).hom ≫ (J.subschemeι ⁻¹ᵁ (chartι R x).opensRange).ι =
+      chartToLocus he.le := by
+  let := isOpenImmersion_chartToLocus he
+  exact IsOpenImmersion.isoOfRangeEq_hom_fac _ _ _
+
+end ChartToLocus
+
+/-- The morphism to the Grassmannian from a quotient of an affine chart is over the base. -/
+@[reassoc]
+theorem specMap_quotient_mk_chartι_toSpec {x : Fin k → M} (I : Ideal (ChartAlgebra R x)) :
+    Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk I)) ≫ chartι R x ≫ toSpec R M k =
+      Spec.map (CommRingCat.ofHom (algebraMap R (ChartAlgebra R x ⧸ I))) := by
+  rw [chartι_toSpec, ← Spec.map_comp]
+  apply congrArg Spec.map
+  apply CommRingCat.hom_ext
+  simp only [CommRingCat.hom_comp, CommRingCat.hom_ofHom,
+    IsScalarTower.algebraMap_eq R (ChartAlgebra R x) (ChartAlgebra R x ⧸ I),
+    Ideal.Quotient.algebraMap_eq]
+
+section Chart
+
+variable (x : Fin k → M)
+
+/-- The affine coordinate algebra on a standard chart of a closed locus, obtained by imposing
+the equations of the universal point of the chart. -/
+noncomputable abbrev idealLocusChartAlgebra :=
+  ChartAlgebra R x ⧸ I (chartHomEquiv R x _ (AlgHom.id R _)).val
+
+/-- The quotient homomorphism cuts out a closed subscheme of the standard chart. -/
+noncomputable def idealLocusChartToChart :
+    Spec (.of (idealLocusChartAlgebra I x)) ⟶ Spec (.of (ChartAlgebra R x)) :=
+  Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk (I (chartHomEquiv R x _ (AlgHom.id R _)).val)))
+
+instance isClosedImmersion_idealLocusChartToChart :
+    IsClosedImmersion (idealLocusChartToChart I x) :=
+  IsClosedImmersion.spec_of_surjective _ Ideal.Quotient.mk_surjective
+
+/-- The closed immersion of the chart quotient has ideal sheaf the pullback of the locus. -/
+theorem comap_chartι_schemeIdealLocus_eq_ker :
+    (schemeIdealLocus I hI).comap (chartι R x) = (idealLocusChartToChart I x).ker := by
+  rw [comap_chartι_schemeIdealLocus, idealLocusChartToChart, Scheme.Hom.ker_Spec_map]
+  simp only [CommRingCat.hom_ofHom, Ideal.mk_ker]
+
+/-- The spectrum of the chart quotient maps to the closed locus in the Grassmannian. -/
+noncomputable def idealLocusChartι :
+    Spec (.of (idealLocusChartAlgebra I x)) ⟶ (schemeIdealLocus I hI).subscheme :=
+  chartToLocus (comap_chartι_schemeIdealLocus_eq_ker I hI x).le
+
+/-- The chart maps to the ambient Grassmannian by the quotient immersion and chart inclusion. -/
+@[reassoc (attr := simp)]
+theorem idealLocusChartι_subschemeι :
+    idealLocusChartι I hI x ≫ (schemeIdealLocus I hI).subschemeι =
+      idealLocusChartToChart I x ≫ chartι R x :=
+  chartToLocus_subschemeι (comap_chartι_schemeIdealLocus_eq_ker I hI x).le
+
+/-- Pulling a closed locus back to a standard chart gives the spectrum of the chart quotient. -/
+theorem isPullback_idealLocusChartι :
+    IsPullback (idealLocusChartToChart I x) (idealLocusChartι I hI x)
+      (chartι R x) (schemeIdealLocus I hI).subschemeι :=
+  isPullback_chartToLocus (comap_chartι_schemeIdealLocus_eq_ker I hI x)
+
+instance isOpenImmersion_idealLocusChartι : IsOpenImmersion (idealLocusChartι I hI x) :=
+  isOpenImmersion_chartToLocus (comap_chartι_schemeIdealLocus_eq_ker I hI x)
+
+/-- The chart of the closed locus is precisely the inverse image of the ambient chart. -/
+theorem opensRange_idealLocusChartι :
+    (idealLocusChartι I hI x).opensRange =
+      (schemeIdealLocus I hI).subschemeι ⁻¹ᵁ (chartι R x).opensRange :=
+  (Scheme.preimage_opensRange_of_isPullback (isPullback_idealLocusChartι I hI x)).symm
+
+/-- The chart of a closed locus is affine with coordinate algebra the chart quotient. -/
+noncomputable def idealLocusChartIso :
+    Spec (.of (idealLocusChartAlgebra I x)) ≅
+      ((schemeIdealLocus I hI).subschemeι ⁻¹ᵁ (chartι R x).opensRange).toScheme :=
+  chartToLocusIso (comap_chartι_schemeIdealLocus_eq_ker I hI x)
+
+/-- Composing the isomorphism with the open inclusion recovers the chart immersion. -/
+@[reassoc (attr := simp)]
+theorem idealLocusChartIso_hom_ι :
+    (idealLocusChartIso I hI x).hom ≫
+      ((schemeIdealLocus I hI).subschemeι ⁻¹ᵁ (chartι R x).opensRange).ι =
+        idealLocusChartι I hI x :=
+  chartToLocusIso_hom_ι (comap_chartι_schemeIdealLocus_eq_ker I hI x)
+
+/-- The isomorphism maps to the ambient Grassmannian through the quotient map of the
+chart algebra. -/
+@[reassoc]
+theorem idealLocusChartIso_hom_ι_subschemeι :
+    (idealLocusChartIso I hI x).hom ≫
+      ((schemeIdealLocus I hI).subschemeι ⁻¹ᵁ (chartι R x).opensRange).ι ≫
+        (schemeIdealLocus I hI).subschemeι =
+      Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk
+        (I (chartHomEquiv R x _ (AlgHom.id R _)).val))) ≫ chartι R x := by
+  rw [idealLocusChartIso_hom_ι_assoc, idealLocusChartι_subschemeι, idealLocusChartToChart]
+
+/-- The chart immersion is a morphism over the base scheme. -/
+@[reassoc]
+theorem idealLocusChartι_subschemeι_toSpec :
+    idealLocusChartι I hI x ≫ (schemeIdealLocus I hI).subschemeι ≫ toSpec R M k =
+      Spec.map (CommRingCat.ofHom (algebraMap R (idealLocusChartAlgebra I x))) := by
+  rw [idealLocusChartι_subschemeι_assoc, idealLocusChartToChart,
+    specMap_quotient_mk_chartι_toSpec]
+
+end Chart
 
 /-- Containment of the defining ideals at the universal point of every standard chart implies
 containment of the corresponding ideal sheaves on `G(k, M)`. -/

@@ -429,6 +429,19 @@ noncomputable def isotropicChartCorepresentableBy :
   -- `(isotropicChartFunctor _ ω _).toFunctor.map f` acts on underlying points as `map f.hom`
   homEquiv_comp f g := Subtype.ext <| by exact isotropicChartHomEquiv_comp b e hb f.hom g.hom
 
+/-- The polynomial point represented by `g` has the evaluations of its two families
+of variables as free block and symmetric coordinates. -/
+theorem isotropicChartCorepresentableBy_homEquiv_apply {A : CommAlgCat.{max u u'} R}
+    (g : CommAlgCat.of R (MvPolynomial (Fin r × (κ ⊕ κ) ⊕ Sym2 (Fin r)) R) ⟶ A) :
+    ((isotropicChartCorepresentableBy b e hb).homEquiv g).val =
+      ((isotropicChartEquiv b e A hb).symm
+        (Matrix.of fun l t ↦ g.hom (MvPolynomial.X (.inl (l, t))),
+          fun s ↦ g.hom (MvPolynomial.X (.inr s)))).val.val := by
+  -- The subtype maps forget proofs. The sum and curry equivalences just reindex
+  -- the evaluations of the two families of variables.
+  simp only [← MvPolynomial.aevalEquiv_symm_apply]
+  rfl
+
 end Symplectic
 
 /-- **The number of coordinates of the isotropic standard chart.** The coordinates of the standard

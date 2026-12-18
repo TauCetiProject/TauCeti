@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Grassmannian.IdealLocus
 public import TauCeti.RingTheory.Grassmannian.Isotropic
-import TauCeti.RingTheory.Grassmannian.Chart.Isotropic
+import TauCeti.RingTheory.Grassmannian.Chart.Isotropic.Basic
 
 /-!
 # The isotropic Grassmannian
