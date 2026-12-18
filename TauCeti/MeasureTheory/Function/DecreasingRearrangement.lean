@@ -299,6 +299,12 @@ theorem decreasingRearrangement_le_essSup (f : α → ℝ≥0∞) (s : ℝ) :
   · exact (μ.decreasingRearrangement_of_nonpos f hs).le
   · exact (μ.antitone_decreasingRearrangement f hs).trans (μ.decreasingRearrangement_zero f).le
 
+/-- The decreasing rearrangement vanishes at every argument at least the total mass. -/
+theorem decreasingRearrangement_eq_zero_of_measure_univ_le (f : α → ℝ≥0∞)
+    (h : μ univ ≤ ENNReal.ofReal s) : μ.decreasingRearrangement f s = 0 :=
+  nonpos_iff_eq_zero.mp <| μ.decreasingRearrangement_le_iff.mpr <|
+    (measure_mono (subset_univ _)).trans h
+
 /-! ### Dependence on the function -/
 
 theorem decreasingRearrangement_mono_ae (h : f ≤ᵐ[μ] g) :
@@ -657,6 +663,65 @@ theorem decreasingRearrangement_eq_of_antitoneOn {φ : ℝ → ℝ≥0∞} (hant
     calc ENNReal.ofReal s < ENNReal.ofReal u := ENNReal.ofReal_lt_ofReal_iff (hs.trans hsu) |>.2 hsu
       _ = volume (Ioo 0 u) := by rw [Real.volume_Ioo, sub_zero]
       _ ≤ volume ({t | c < φ t} ∩ Ioi 0) := measure_mono hsub
+
+/-- A nonincreasing real power on `(0, ∞)` is its own decreasing rearrangement there. -/
+theorem decreasingRearrangement_eNorm_rpow_Ioi {a : ℝ} (ha : a ≤ 0) (hs : 0 < s) :
+    (volume.restrict (Ioi (0 : ℝ))).decreasingRearrangement (fun t : ℝ ↦ ‖t ^ a‖ₑ) s =
+      ENNReal.ofReal (s ^ a) := by
+  have hnorm : (fun t : ℝ ↦ ‖t ^ a‖ₑ) =ᵐ[volume.restrict (Ioi (0 : ℝ))]
+      fun t ↦ ENNReal.ofReal (t ^ a) :=
+    (ae_restrict_mem measurableSet_Ioi).mono fun t ht ↦
+      Real.eNorm_of_nonneg (Real.rpow_nonneg ht.le _)
+  rw [decreasingRearrangement_congr_ae _ hnorm]
+  exact decreasingRearrangement_eq_of_antitoneOn
+    (fun x hx _ _ hxy ↦ ENNReal.ofReal_le_ofReal (Real.rpow_le_rpow_of_nonpos hx hxy ha))
+    (fun t ht ↦ (ENNReal.continuous_ofReal.continuousAt.comp
+      (Real.continuousAt_rpow_const t a (.inl ht.ne'))).continuousWithinAt) hs
+
+/-- The decreasing rearrangement of a nonincreasing real power on `(0, c)` equals that power
+below `c` and vanishes at and above `c`. -/
+theorem decreasingRearrangement_eNorm_rpow_Ioo {a c : ℝ} (ha : a ≤ 0) (hs : 0 < s) :
+    (volume.restrict (Ioo (0 : ℝ) c)).decreasingRearrangement (fun t : ℝ ↦ ‖t ^ a‖ₑ) s =
+      (Iio c).indicator (fun t ↦ ENNReal.ofReal (t ^ a)) s := by
+  have hnorm : (fun t : ℝ ↦ ‖t ^ a‖ₑ) =ᵐ[volume.restrict (Ioo (0 : ℝ) c)]
+      fun t ↦ ENNReal.ofReal (t ^ a) :=
+    (ae_restrict_mem measurableSet_Ioo).mono fun t ht ↦
+      Real.eNorm_of_nonneg (Real.rpow_nonneg ht.1.le _)
+  rw [decreasingRearrangement_congr_ae _ hnorm]
+  let φ : ℝ → ℝ≥0∞ := (Iio c).indicator fun t ↦ ENNReal.ofReal (t ^ a)
+  have hanti : AntitoneOn φ (Ioi 0) := by
+    intro x hx y _ hxy
+    by_cases hy1 : y < c
+    · have hx1 : x < c := hxy.trans_lt hy1
+      simp only [φ, indicator_of_mem (mem_Iio.mpr hy1),
+        indicator_of_mem (mem_Iio.mpr hx1)]
+      exact ENNReal.ofReal_le_ofReal (Real.rpow_le_rpow_of_nonpos hx hxy ha)
+    · simp [φ, hy1]
+  have hcont : ∀ t > 0, ContinuousWithinAt φ (Ici t) t := by
+    intro t ht
+    by_cases ht1 : t < c
+    · refine (ENNReal.continuous_ofReal.continuousAt.comp
+        (Real.continuousAt_rpow_const t a (.inl ht.ne'))).continuousWithinAt.congr_of_eventuallyEq
+        ?_ (indicator_of_mem ht1 _)
+      filter_upwards [mem_nhdsWithin_of_mem_nhds (gt_mem_nhds ht1)] with x hx
+      exact indicator_of_mem hx _
+    · refine continuousWithinAt_const.congr ?_ (indicator_of_notMem ht1 _)
+      intro x hx
+      exact indicator_of_notMem (not_lt.mpr ((not_lt.mp ht1).trans hx)) _
+  have heq : (volume.restrict (Ioo (0 : ℝ) c)).decreasingRearrangement
+      (fun t ↦ ENNReal.ofReal (t ^ a)) s =
+      (volume.restrict (Ioi (0 : ℝ))).decreasingRearrangement φ s := by
+    apply eq_of_forall_lt_iff
+    intro d
+    rw [lt_decreasingRearrangement_iff, lt_decreasingRearrangement_iff,
+      restrict_apply' measurableSet_Ioo, restrict_apply' measurableSet_Ioi]
+    suffices h : {y | d < ENNReal.ofReal (y ^ a)} ∩ Ioo (0 : ℝ) c =
+        {y | d < φ y} ∩ Ioi 0 by rw [h]
+    ext x
+    by_cases hx : x < c
+    · simp [φ, hx, and_comm]
+    · simp [φ, hx]
+  exact heq.trans (decreasingRearrangement_eq_of_antitoneOn hanti hcont hs)
 
 /-- Taking the decreasing rearrangement on `(0, ∞)` is idempotent: `(f*)* = f*`. -/
 @[simp]
