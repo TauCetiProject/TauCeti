@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Complex.Circle
 import Mathlib.Algebra.Order.Round
+import Mathlib.Analysis.SpecialFunctions.Complex.CircleAddChar
 import TauCeti.Analysis.SpecialFunctions.Complex.Arg
 
 /-!
@@ -30,28 +31,22 @@ namespace Complex
 
 /-- A `J`-th root of unity rotates `z` to within angle `π / J` of the nonnegative
 real axis, so its real part recovers at least `cos (π / J)` of the norm. -/
-theorem exists_cos_mul_norm_le_re_mul_exp (z : ℂ) {J : ℕ} (hJ : 0 < J) :
+theorem exists_cos_mul_norm_le_re_circleExp_mul (z : ℂ) {J : ℕ} (hJ : 0 < J) :
     ∃ k : Fin J, Real.cos (π / J) * ‖z‖ ≤
       ((Circle.exp (2 * π * k / J) : ℂ) * z).re := by
   have hJr : (0 : ℝ) < J := by exact_mod_cast hJ
-  have hJi : (0 : ℤ) < J := by exact_mod_cast hJ
+  have : NeZero J := ⟨hJ.ne'⟩
   have hJ1 : (1 : ℝ) ≤ J := by exact_mod_cast hJ
   let a : ℝ := -z.arg * J / (2 * π)
   let m : ℤ := round a
-  let k : Fin J := ⟨(m % J).toNat, by
-    exact_mod_cast Int.toNat_lt (Int.emod_nonneg _ hJi.ne') |>.2
-      (Int.emod_lt_of_pos _ hJi)⟩
-  have hk : (k : ℝ) = (m % J : ℤ) := by
-    exact_mod_cast Int.toNat_of_nonneg (Int.emod_nonneg m hJi.ne')
+  let k : Fin J := ⟨(m : ZMod J).val, ZMod.val_lt _⟩
   have hmod : Circle.exp (2 * π * k / J) = Circle.exp (2 * π * m / J) := by
-    apply Circle.exp_eq_exp.mpr
-    refine ⟨-(m / J), ?_⟩
-    have hm : (m : ℝ) = (m % J : ℤ) + (J : ℝ) * (m / J : ℤ) := by
-      exact_mod_cast (Int.emod_add_ediv_mul m J).symm.trans
-        (by ring : m % J + m / J * J = m % J + J * (m / J))
-    rw [hk, Int.cast_neg]
-    field_simp
-    nlinarith [hm]
+    rw [mul_div_assoc, ← ZMod.toCircle_eq_circleExp]
+    ext
+    rw [ZMod.toCircle_intCast, Circle.coe_exp]
+    push_cast
+    congr 1
+    ring
   have hdist : |2 * π * m / J + z.arg| ≤ π / J := by
     have h := mul_le_mul_of_nonneg_left (abs_sub_round a)
       (by positivity : 0 ≤ 2 * π / J)

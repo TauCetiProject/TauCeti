@@ -73,7 +73,7 @@ theorem cos_mul_norm_le_norm_l1PhaseEmbedding_apply {J : ℕ} (hJ : 0 < J) (n : 
     simp only [u, Circle.coe_exp, mul_comm (Complex.exp _) (x 0),
       Complex.re_mul_exp_ofReal_mul_I_eq_norm_mul_cos, add_neg_cancel, Real.cos_zero, mul_one]
   choose k hk using fun i : Fin n ↦
-    Complex.exists_cos_mul_norm_le_re_mul_exp ((u : ℂ) * x i.succ) hJ
+    Complex.exists_cos_mul_norm_le_re_circleExp_mul ((u : ℂ) * x i.succ) hJ
   simp only [Complex.norm_mul, Circle.norm_coe, one_mul] at hk
   have hsum := Finset.sum_le_sum fun i (_ : i ∈ (univ : Finset (Fin n))) ↦ hk i
   have hre : ((u : ℂ) * l1PhaseEmbedding J n x k).re = ‖x 0‖ +
@@ -108,8 +108,7 @@ with `J ^ n` coordinates, with distortion at most `sec (π / J)` for `J ≥ 3`. 
 theorem exists_continuousLinearMap_l1_fin_pi {J : ℕ} (hJ : 3 ≤ J) (n : ℕ) :
     ∃ T : PiLp 1 (fun _ : Fin (n + 1) ↦ ℂ) →L[ℂ] (Fin (J ^ n) → ℂ),
       ‖T‖ ≤ 1 ∧ AntilipschitzWith (Real.toNNReal ((Real.cos (π / J))⁻¹)) T := by
-  let e : (Fin n → Fin J) ≃ Fin (J ^ n) :=
-    Fintype.equivFinOfCardEq (by simp)
+  let e : (Fin n → Fin J) ≃ Fin (J ^ n) := finFunctionFinEquiv
   let R : ((Fin n → Fin J) → ℂ) →ₗᵢ[ℂ] (Fin (J ^ n) → ℂ) :=
     (LinearEquiv.piCongrLeft' ℂ (fun _ ↦ ℂ) e).toLinearMap.toLinearIsometry
       (IsometryEquiv.piCongrLeft' e).isometry
