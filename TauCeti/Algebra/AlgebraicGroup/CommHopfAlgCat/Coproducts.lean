@@ -20,20 +20,22 @@ family. Therefore commutative Hopf algebras in the base-ring universe have finit
 
 ## Main results
 
-* `TauCeti.CommHopfAlgCat.binaryCofan`: the cofan on `A ⊗[R] B` with the two inclusions.
-* `TauCeti.CommHopfAlgCat.binaryCofanIsColimit`: this cofan is a coproduct;
+* `CommHopfAlgCat.binaryCofan`: the cofan on `A ⊗[R] B` with the two inclusions.
+* `CommHopfAlgCat.binaryCofanIsColimit`: this cofan is a coproduct;
   `binaryCofanIsColimit_desc_hom_tmul` evaluates its extension map on `x ⊗ₜ y`.
-* `TauCeti.CommHopfAlgCat.instHasBinaryCoproducts`: binary coproducts exist in every universe.
-* `TauCeti.CommHopfAlgCat.isInitialSelf`: the base ring is an initial object.
-* `TauCeti.CommHopfAlgCat.instHasFiniteCoproducts`: finite coproducts exist in the base-ring
+* `CommHopfAlgCat.instHasBinaryCoproducts`: binary coproducts exist in every universe.
+* `CommHopfAlgCat.isInitialSelf`: the base ring is an initial object.
+* `CommHopfAlgCat.instHasFiniteCoproducts`: finite coproducts exist in the base-ring
   universe.
 
 ## Implementation notes
 
 The construction follows Mathlib's `CommAlgCat.binaryCofan`, `CommAlgCat.binaryCofanIsColimit`
-and `CommAlgCat.isInitialSelf`. The inclusions are the bialgebra maps
-`TauCeti.Bialgebra.TensorProduct.includeLeft` and `TauCeti.Bialgebra.TensorProduct.includeRight`.
-The extension of two maps is `Bialgebra.mulBialgHom` after `Bialgebra.TensorProduct.map`.
+and `CommAlgCat.isInitialSelf`. The declarations are in the namespace `CommHopfAlgCat` of
+Mathlib's category, as for `CommAlgCat`, so that dot notation such as `A.binaryCofan B` works.
+The inclusions are the bialgebra maps `TauCeti.Bialgebra.TensorProduct.includeLeft` and
+`TauCeti.Bialgebra.TensorProduct.includeRight`. The extension of two maps is
+`Bialgebra.mulBialgHom` after `Bialgebra.TensorProduct.map`.
 -/
 
 public section
@@ -41,7 +43,7 @@ public section
 open CategoryTheory CategoryTheory.Limits
 open scoped TensorProduct
 
-namespace TauCeti.CommHopfAlgCat
+namespace CommHopfAlgCat
 
 universe u v
 
@@ -56,8 +58,8 @@ variable (A B : CommHopfAlgCat.{v} R)
 @[expose]
 noncomputable def binaryCofan : BinaryCofan A B :=
   .mk (P := CommHopfAlgCat.of R (A ⊗[R] B))
-    (CommHopfAlgCat.ofHom Bialgebra.TensorProduct.includeLeft)
-    (CommHopfAlgCat.ofHom Bialgebra.TensorProduct.includeRight)
+    (CommHopfAlgCat.ofHom TauCeti.Bialgebra.TensorProduct.includeLeft)
+    (CommHopfAlgCat.ofHom TauCeti.Bialgebra.TensorProduct.includeRight)
 
 /-- The point of the tensor-product cofan is `A ⊗[R] B`. -/
 @[simp]
@@ -66,20 +68,20 @@ lemma binaryCofan_pt : (binaryCofan A B).pt = CommHopfAlgCat.of R (A ⊗[R] B) :
 /-- The left inclusion of the tensor-product cofan is `x ↦ x ⊗ₜ 1`. -/
 @[simp]
 lemma binaryCofan_inl :
-    (binaryCofan A B).inl = CommHopfAlgCat.ofHom Bialgebra.TensorProduct.includeLeft := rfl
+    (binaryCofan A B).inl = CommHopfAlgCat.ofHom TauCeti.Bialgebra.TensorProduct.includeLeft := rfl
 
 /-- The right inclusion of the tensor-product cofan is `y ↦ 1 ⊗ₜ y`. -/
 @[simp]
 lemma binaryCofan_inr :
-    (binaryCofan A B).inr = CommHopfAlgCat.ofHom Bialgebra.TensorProduct.includeRight := rfl
+    (binaryCofan A B).inr = CommHopfAlgCat.ofHom TauCeti.Bialgebra.TensorProduct.includeRight := rfl
 
 /-- The tensor-product cofan is a coproduct. Two maps `f : A ⟶ T` and `g : B ⟶ T` extend to
 `x ⊗ₜ y ↦ f x * g y`, and this extension is unique because the pure tensors
 `x ⊗ₜ y = (x ⊗ₜ 1) * (1 ⊗ₜ y)` span `A ⊗[R] B`. -/
 noncomputable def binaryCofanIsColimit : IsColimit (binaryCofan A B) :=
   BinaryCofan.IsColimit.mk _
-    (fun f g ↦ CommHopfAlgCat.ofHom ((_root_.Bialgebra.mulBialgHom R _).comp
-      (_root_.Bialgebra.TensorProduct.map f.hom g.hom)))
+    (fun f g ↦ CommHopfAlgCat.ofHom ((Bialgebra.mulBialgHom R _).comp
+      (Bialgebra.TensorProduct.map f.hom g.hom)))
     (fun f g ↦ by ext x; simp)
     (fun f g ↦ by ext y; simp)
     (by
@@ -94,13 +96,13 @@ noncomputable def binaryCofanIsColimit : IsColimit (binaryCofan A B) :=
         have h := congr(($hm₁).hom x)
         simp only [binaryCofan_pt, binaryCofan_inl, CommHopfAlgCat.hom_comp,
           ConcreteCategory.hom_ofHom, BialgHom.comp_apply,
-          Bialgebra.TensorProduct.includeLeft_apply] at h
+          TauCeti.Bialgebra.TensorProduct.includeLeft_apply] at h
         exact h
       have h₂ : m (1 ⊗ₜ y) = g.hom y := by
         have h := congr(($hm₂).hom y)
         simp only [binaryCofan_pt, binaryCofan_inr, CommHopfAlgCat.hom_comp,
           ConcreteCategory.hom_ofHom, BialgHom.comp_apply,
-          Bialgebra.TensorProduct.includeRight_apply] at h
+          TauCeti.Bialgebra.TensorProduct.includeRight_apply] at h
         exact h
       have hxy : x ⊗ₜ[R] y = (x ⊗ₜ[R] (1 : B)) * ((1 : A) ⊗ₜ[R] y) := by
         rw [Algebra.TensorProduct.tmul_mul_tmul, mul_one, one_mul]
@@ -142,4 +144,4 @@ instance instHasFiniteCoproducts : HasFiniteCoproducts (CommHopfAlgCat.{u} R) :=
   have : HasInitial (CommHopfAlgCat.{u} R) := isInitialSelf.hasInitial
   hasFiniteCoproducts_of_has_binary_and_initial
 
-end TauCeti.CommHopfAlgCat
+end CommHopfAlgCat
