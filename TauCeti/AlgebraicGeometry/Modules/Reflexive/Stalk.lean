@@ -278,7 +278,6 @@ instance isReflexive_dual_of_isNormalScheme [IsLocallyNoetherian X]
     [F.IsQuasicoherent] [F.IsFiniteType] : ((ihom F).obj (𝟙_ X.Modules)).IsReflexive := by
   rw [isReflexive_iff_forall_stalk]; intro x
   have := (isPseudoCoherent_of_isLocallyNoetherian F).isFinitePresentation
-  have := finite_stalk F x
   exact Module.equiv (dualStalkLinearEquiv F x).symm
 
 end

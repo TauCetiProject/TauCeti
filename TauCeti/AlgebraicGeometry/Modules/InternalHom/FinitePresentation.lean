@@ -136,7 +136,6 @@ theorem le_stalkDepth_ihom [IsLocallyNoetherian X] (M N : X.Modules)
     (x : X) {n : ℕ} (hn : n ≤ 2) (hdepth : (n : ℕ∞) ≤ N.stalkDepth x) :
     (n : ℕ∞) ≤ ((ihom M).obj N).stalkDepth x := by
   have := (isPseudoCoherent_of_isLocallyNoetherian M).isFinitePresentation
-  have := finite_stalk M x; have := finite_stalk N x
   have e : ((ihom M).obj N).presheaf.stalk x ≃ₗ[X.presheaf.stalk x]
       (M.presheaf.stalk x →ₗ[X.presheaf.stalk x] N.presheaf.stalk x) :=
     SheafOfModules.ihomStalkEquiv (X := X.toTopCat) (R := X.sheaf) M N x
