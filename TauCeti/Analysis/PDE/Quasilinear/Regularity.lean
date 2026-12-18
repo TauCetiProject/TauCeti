@@ -496,22 +496,20 @@ theorem uniformlyEllipticOn_and_holderOnWith_and_lipschitzWith_max_neg_min {ι X
 
 /-! ### Normalizing the coefficient by its ellipticity constant -/
 
-/-- **Normalizing the coefficient.** If `A(x, s)` is, for `s ∈ [-M, M]`, uniformly elliptic with
+/-- **Normalizing the coefficient.** If `A(x, s)` is, for `s ∈ T`, uniformly elliptic with
 constants `λ, Λ` on `S`, where `Λ ≤ ratio · λ`, `α`-Hölder in `x ∈ S` with constant `K_x λ` and
-`L λ`-Lipschitz in `s ∈ [-M, M]`, then `λ⁻¹ A(x, s)` is, for `s ∈ [-M, M]`, uniformly elliptic with
-constants `1, ratio` on `S`, `α`-Hölder in `x ∈ S` with constant `K_x` and `L`-Lipschitz in
-`s ∈ [-M, M]`. -/
+`L λ`-Lipschitz in `s ∈ T`, then `λ⁻¹ A(x, s)` is, for `s ∈ T`, uniformly elliptic with constants
+`1, ratio` on `S`, `α`-Hölder in `x ∈ S` with constant `K_x` and `L`-Lipschitz in `s ∈ T`. The
+quasilinear estimates use this with `T = [-M, M]`. -/
 theorem uniformlyEllipticOn_and_holderOnWith_and_lipschitzOnWith_inv_smul_of_le_mul {ι X : Type*}
-    [Fintype ι] [DecidableEq ι] [PseudoMetricSpace X] {S : Set X} {A : X → ℝ → Matrix ι ι ℝ}
-    {lam : ℝ≥0} {Lam ratio M : ℝ} {α Kx L : ℝ≥0} (hratio : Lam ≤ ratio * lam)
-    (hA : ∀ s ∈ Icc (-M) M, UniformlyEllipticOn S (fun x => A x s) lam Lam)
-    (hAx : ∀ s ∈ Icc (-M) M, HolderOnWith (Kx * lam) α (fun x => matrixBilinearForm (A x s)) S)
-    (hAs : ∀ x ∈ S, LipschitzOnWith (L * lam) (fun s => matrixBilinearForm (A x s)) (Icc (-M) M)) :
-    (∀ s ∈ Icc (-M) M, UniformlyEllipticOn S (fun x => (lam : ℝ)⁻¹ • A x s) 1 ratio) ∧
-      (∀ s ∈ Icc (-M) M,
-        HolderOnWith Kx α (fun x => matrixBilinearForm ((lam : ℝ)⁻¹ • A x s)) S) ∧
-      ∀ x ∈ S,
-        LipschitzOnWith L (fun s => matrixBilinearForm ((lam : ℝ)⁻¹ • A x s)) (Icc (-M) M) := by
+    [Fintype ι] [DecidableEq ι] [PseudoMetricSpace X] {S : Set X} {T : Set ℝ}
+    {A : X → ℝ → Matrix ι ι ℝ} {lam : ℝ≥0} {Lam ratio : ℝ} {α Kx L : ℝ≥0}
+    (hratio : Lam ≤ ratio * lam) (hA : ∀ s ∈ T, UniformlyEllipticOn S (fun x => A x s) lam Lam)
+    (hAx : ∀ s ∈ T, HolderOnWith (Kx * lam) α (fun x => matrixBilinearForm (A x s)) S)
+    (hAs : ∀ x ∈ S, LipschitzOnWith (L * lam) (fun s => matrixBilinearForm (A x s)) T) :
+    (∀ s ∈ T, UniformlyEllipticOn S (fun x => (lam : ℝ)⁻¹ • A x s) 1 ratio) ∧
+      (∀ s ∈ T, HolderOnWith Kx α (fun x => matrixBilinearForm ((lam : ℝ)⁻¹ • A x s)) S) ∧
+      ∀ x ∈ S, LipschitzOnWith L (fun s => matrixBilinearForm ((lam : ℝ)⁻¹ • A x s)) T := by
   -- Multiplying by `λ⁻¹` multiplies the constants `K λ` by `‖λ⁻¹‖₊ = λ⁻¹`, giving at most `K`.
   have hK : ∀ K : ℝ≥0, K * lam * ‖(lam : ℝ)⁻¹‖₊ ≤ K := fun K => by
     rw [← NNReal.coe_inv, NNReal.nnNorm_eq, mul_assoc]

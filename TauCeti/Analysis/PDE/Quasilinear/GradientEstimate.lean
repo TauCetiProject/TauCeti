@@ -46,8 +46,9 @@ only on `Ω`, its boundary charts, `n`, `α`, `β`, `q`, `λ`, `Λ`, `M`, `K_x`,
 `TauCeti.PDE.exists_holderOnWith_gradient_closure_and_norm_le_quasilinear`.
 
 The estimate is also stated normalized by the ellipticity constant: if `Λ ≤ ratio · λ`, the
-constants of `A` are `K_x λ` and `L λ`, and the bounds on `G` and `f` are `D λ`, then the constant
-depends on `ratio` in place of `λ, Λ`, and holds for every `λ > 0` (in the `TauCeti.PDE` namespace,
+constants of `A` are `K_x λ` and `L λ`, and the Hölder constant of `G` and the `L^q` norm of `f`
+are at most `D λ`, then the constant depends on `ratio` in place of `λ, Λ`, and holds for every
+`λ > 0` (in the `TauCeti.PDE` namespace,
 `exists_holderOnWith_gradient_closure_and_norm_le_quasilinear_of_sub_mem_w1p0Submodule_of_le_mul`
 and `exists_holderOnWith_gradient_closure_and_norm_le_quasilinear_of_le_mul`). Dividing `A`, `G`
 and `f` by `λ` does not change the weak solutions, and reduces these to the estimates at the
@@ -449,7 +450,6 @@ theorem exists_holderOnWith_gradient_closure_and_norm_le_quasilinear
     (by rw [map_zero]; exact Lp.coeFn_zero ..) (fun _ _ _ _ => by simp) zero_le
     (fun _ _ => by simp) huM hu
 
-
 /-! ### The global estimate, normalized by the ellipticity constant -/
 
 /-- **The global `C^{1,β}` estimate for quasilinear equations with boundary values, normalized by
@@ -516,20 +516,18 @@ exists_holderOnWith_gradient_closure_and_norm_le_quasilinear_of_sub_mem_w1p0Subm
   -- Divide `A`, `G` and `f` by `λ`.
   obtain ⟨hA', hAx', hAs'⟩ :=
     uniformlyEllipticOn_and_holderOnWith_and_lipschitzOnWith_inv_smul_of_le_mul hratio hA hAx hAs
-  have hdiv : ∀ X : ℝ, X ≤ D * lam → (lam : ℝ)⁻¹ * X ≤ D :=
-    fun X hX => (inv_mul_le_iff₀ hlam).2 (hX.trans_eq (mul_comm _ _))
   refine H (A := fun x s => (lam : ℝ)⁻¹ • A x s) (G := (lam : ℝ)⁻¹ • G) (f := (lam : ℝ)⁻¹ • f)
     (KG := KG * ‖(lam : ℝ)⁻¹‖₊) hA' hAx' hAs' (hG.smul _) ?_ (hf.const_smul _) ?_ hug hugD hgw hwc
     hw0 hDg hDgK hKg hDgM huM fun φ => by
       have hφ := energyFormH1_smul_coefficients_eq_of_eq (lam : ℝ)⁻¹ (hu φ)
       simp only [smul_zero] at hφ
       exact hφ
-  · rw [← NNReal.coe_le_coe, NNReal.coe_mul, coe_nnNorm, Real.norm_of_nonneg (inv_nonneg.2 hlam.le),
-      mul_comm]
-    exact hdiv _ (by exact_mod_cast hKG)
+  · rw [← NNReal.coe_le_coe]
+    simpa using coe_mul_nnnorm_inv_mul_le_of_le_mul (s := 1) hlam
+      (by simpa using NNReal.coe_le_coe.2 hKG)
   · rw [eLpNorm_const_smul, ENNReal.toReal_mul, toReal_eNorm,
       Real.norm_of_nonneg (inv_nonneg.2 hlam.le)]
-    exact hdiv _ hfD
+    exact (inv_mul_le_iff₀' hlam).2 hfD
 
 /-- **The global `C^{1,β}` estimate for quasilinear equations, normalized by the ellipticity
 constant.** Let `Ω`, `α`, `β` and `q` be as in

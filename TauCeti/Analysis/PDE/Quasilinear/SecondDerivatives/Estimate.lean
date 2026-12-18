@@ -41,10 +41,10 @@ depends only on `Ω`, `α`, `λ`, `Λ`, `M`, `K_x`, `L`, `K` and `D`, and not on
 or `u` otherwise. For zero boundary values, `u ∈ H¹₀(Ω)`, the element `v` vanishes on `∂Ω`
 (`TauCeti.PDE.exists_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_and_norm_le_quasilinear`).
 
-The estimate is also stated normalized by the ellipticity constant, as the README's conventions ask
-of Schauder estimates: if `Λ ≤ ratio · λ`, the constants `K_x, L, K` of `A` are replaced by
-`K_x λ, L λ, K λ` and the bounds and Hölder constants of `f` and `d` by `D λ`, then the constant
-depends on `ratio` in place of `λ, Λ`, and holds for every `λ > 0` (in the `TauCeti.PDE` namespace,
+The estimate is also stated normalized by the ellipticity constant: if `Λ ≤ ratio · λ`, the
+constants `K_x, L, K` of `A` are replaced by `K_x λ, L λ, K λ` and the bounds and Hölder constants
+of `f` and `d` by `D λ`, then the constant depends on `ratio` in place of `λ, Λ`, and holds for
+every `λ > 0` (in the `TauCeti.PDE` namespace,
 `exists_sub_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_and_norm_le_quasilinear_of_le_mul`
 and its zero-boundary-value form
 `exists_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_and_norm_le_quasilinear_of_le_mul`).
@@ -399,7 +399,6 @@ theorem exists_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_and_norm_le_q
     (by simp) (by rwa [sub_zero]) huM hu
   exact ⟨v, by simpa using hv, huv, hvC⟩
 
-
 /-! ### The estimates normalized by the ellipticity constant -/
 
 /-- **The global `C^{2,α}` estimate for quasilinear equations with boundary values, normalized by
@@ -483,17 +482,14 @@ exists_sub_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_and_norm_le_quasi
         (lam : ℝ)⁻¹ • fderiv ℝ fun p : EuclideanSpace ℝ (Fin (n + 1)) × ℝ => A p.1 p.2 i j :=
     fun i j => funext fun p => by rw [hentry]; exact fderiv_const_smul_of_invertible _
   -- Dividing a constant `N λ` by `λ` gives `N`.
-  have hdiv : ∀ (N : ℝ≥0) (X : ℝ), X ≤ N * lam → (lam : ℝ)⁻¹ * X ≤ N :=
-    fun N X hX => (inv_mul_le_iff₀ hlam).2 (hX.trans_eq (mul_comm _ _))
-  have hK : ∀ N : ℝ≥0, N * lam * ‖(lam : ℝ)⁻¹‖₊ ≤ N := fun N => by
-    rw [← NNReal.coe_inv, NNReal.nnNorm_eq, mul_assoc]
-    exact mul_le_of_le_one_right' mul_inv_le_one
+  have hK : ∀ N : ℝ≥0, N * lam * ‖(lam : ℝ)⁻¹‖₊ ≤ N := fun N => NNReal.coe_le_coe.1 (by
+    simpa using coe_mul_nnnorm_inv_mul_le_of_le_mul (X := N * lam) (s := 1) (M := N) hlam (by simp))
   have hscale : ∀ {h : EuclideanSpace ℝ (Fin (n + 1)) → ℝ},
       (∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))), |h x| ≤ D * lam) →
       ∀ x ∈ (Ω : Set (EuclideanSpace ℝ (Fin (n + 1)))), |((lam : ℝ)⁻¹ • h) x| ≤ D :=
     fun hh x hx => by
       rw [Pi.smul_apply, smul_eq_mul, abs_mul, abs_of_pos (inv_pos.2 hlam)]
-      exact hdiv D _ (hh x hx)
+      exact (inv_mul_le_iff₀' hlam).2 (hh x hx)
   refine H (A := fun x s => (lam : ℝ)⁻¹ • A x s) (f := (lam : ℝ)⁻¹ • f) (d := (lam : ℝ)⁻¹ • d)
     (G := (lam : ℝ)⁻¹ • G) hA' hAx' hAs'
     (fun i j => by rw [hentry]; exact (hAC i j).const_smul (lam : ℝ)⁻¹) (fun i j p hp => ?_)
@@ -501,7 +497,7 @@ exists_sub_mem_vanishingOnFrontierSubmodule_value_ae_eq_extend_and_norm_le_quasi
     (hscale hfM) ((hf.smul _).mono_const (hK D)) (hG.const_smul _) (hscale hdM)
     ((hd.smul _).mono_const (hK D)) hφD hg hug hugD huM fun ψ => ?_
   · rw [hderiv, Pi.smul_apply, norm_smul, Real.norm_of_nonneg (inv_nonneg.2 hlam.le)]
-    exact hdiv K _ (hdAM i j p hp)
+    exact (inv_mul_le_iff₀' hlam).2 (hdAM i j p hp)
   · have hψ := energyFormH1_smul_coefficients_eq_of_eq (lam : ℝ)⁻¹ (hu ψ)
     simp only [smul_zero] at hψ
     exact hψ
