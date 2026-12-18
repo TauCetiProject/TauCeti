@@ -42,6 +42,8 @@ carries isometric equivalences to isometric equivalences, and Gram determinants 
 * `TauCeti.SignedHermitianSpace.det_toMatrix₂_baseChange`: the Gram determinant of the base
   change is the image of the Gram determinant.
 * `TauCeti.SignedHermitianSpace.Equivalent.baseChange`: base change preserves isometry.
+* `TauCeti.SignedHermitianSpace.IsometryEquiv.baseChange_apply_baseChange`: base change
+  preserves the intertwining of linear maps by isometric equivalences.
 -/
 
 public section
@@ -122,17 +124,30 @@ noncomputable def IsometryEquiv.baseChange (f : IsometryEquiv H₁ H₂) :
     IsometryEquiv (H₁.baseChange K' σ' hσ) (H₂.baseChange K' σ' hσ) where
   toLinearEquiv := f.toLinearEquiv.baseChange K K' V₁ V₂
   map_app' x y := by
-    let L := (f.toLinearEquiv.baseChange K K' V₁ V₂).toLinearMap
-    have h := LinearMap.congr_fun₂ (LinearMap.ext_one_tmul₂
-      (g₁ := ((H₂.form.baseChangeSesq K' σ' hσ).comp L).compl₂ L)
-      (g₂ := H₁.form.baseChangeSesq K' σ' hσ) fun x y ↦ by simp [L, f.map_app]) x y
-    simpa [L] using h
+    rw [baseChange_form, baseChange_form, LinearMap.toFun_eq_coe, LinearEquiv.coe_baseChange]
+    refine LinearMap.baseChangeSesq_baseChange_apply_baseChange hσ (fun v w ↦ ?_) x y
+    rw [LinearEquiv.coe_toLinearMap, coe_toLinearEquiv]
+    exact f.map_app v w
 
 @[simp]
 theorem IsometryEquiv.baseChange_tmul (f : IsometryEquiv H₁ H₂) (a : K') (x : V₁) :
     f.baseChange (K' := K') (σ' := σ') (hσ := hσ) (a ⊗ₜ x) = a ⊗ₜ f x := by
   rw [← coe_toLinearEquiv, ← coe_toLinearEquiv]
   exact LinearEquiv.baseChange_tmul ..
+
+/-- **Base change preserves intertwining.** If isometric equivalences `φ`, `ψ` intertwine the
+linear maps `i` and `i'`, then their base changes `1 ⊗ φ`, `1 ⊗ ψ` intertwine `1 ⊗ i` and
+`1 ⊗ i'`. -/
+theorem IsometryEquiv.baseChange_apply_baseChange {V₃ V₄ : Type*} [AddCommGroup V₃]
+    [Module K V₃] [Module.Free K V₃] [Module.Finite K V₃] [AddCommGroup V₄] [Module K V₄]
+    [Module.Free K V₄] [Module.Finite K V₄] {H₃ : SignedHermitianSpace K V₃ σ ε}
+    {H₄ : SignedHermitianSpace K V₄ σ ε} {φ : IsometryEquiv H₁ H₂} {ψ : IsometryEquiv H₃ H₄}
+    {i : V₁ →ₗ[K] V₃} {i' : V₂ →ₗ[K] V₄} (hi : ∀ w, ψ (i w) = i' (φ w)) (u : K' ⊗[K] V₁) :
+    ψ.baseChange (σ' := σ') (hσ := hσ) (i.baseChange K' u) =
+      i'.baseChange K' (φ.baseChange (σ' := σ') (hσ := hσ) u) := by
+  induction u using TensorProduct.inductionOn with
+  | tmul a w => simp [hi]
+  | add u₁ u₂ h₁ h₂ => simp only [map_add, h₁, h₂]
 
 /-- **Base change preserves isometry.** -/
 theorem Equivalent.baseChange (h : Equivalent H₁ H₂) :

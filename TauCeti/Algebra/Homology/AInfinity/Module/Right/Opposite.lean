@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Algebra.Homology.AInfinity.Module.Right.Ungraded
+import TauCeti.Data.Fin.Rev
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.Multilinear.Family
 
@@ -109,11 +110,9 @@ theorem ungradedStasheffDiff_op (dB : B →ₗ[R] B) (n : ℕ) (c : Fin n → B�
       ungradedStasheffDiff L dB n (fun l => unop (c (Fin.rev l))) := by
   rw [ungradedStasheffDiff_def, ungradedStasheffDiff_def]
   refine Fintype.sum_equiv Fin.revPerm _ _ fun l => ?_
-  rw [hL, Fin.revPerm_apply]
-  congr 1
-  funext t
-  simp only [Function.update_apply, Fin.rev_eq_iff, Fin.rev_rev, LinearEquiv.conj_apply_apply,
-    coe_opLinearEquiv_symm, coe_opLinearEquiv, apply_ite unop, unop_op]
+  rw [hL, Fin.revPerm_apply, Fin.comp_update_comp_rev]
+  simp only [Fin.rev_rev, LinearEquiv.conj_apply_apply, coe_opLinearEquiv_symm, coe_opLinearEquiv,
+    unop_op]
 
 /-- The product terms over `Bᵐᵒᵖ` of a family are those over `B` on the reversed tuple. -/
 theorem ungradedStasheffMul_op (n : ℕ) (c : Fin n → Bᵐᵒᵖ) :

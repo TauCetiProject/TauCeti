@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.Group.Subgroup.Lattice
 public import Mathlib.CategoryTheory.Groupoid.Discrete
+public import TauCeti.CategoryTheory.Bicategory.Functor.Pi
 public import TauCeti.CategoryTheory.Bicategory.Functor.SingleObj
 public import TauCeti.CategoryTheory.Sites.Descent.Gerbe.LocalCovers
 public import TauCeti.CategoryTheory.Sites.Descent.IsGerbe
@@ -74,9 +75,16 @@ the universe `v` of the morphisms of `C`; this holds for pseudofunctors with val
 * `CategoryTheory.Pseudofunctor.StrongTrans.isGerbe_of_isLocallyEssSurj`: a stack in groupoids
   receiving a locally essentially surjective transformation from a locally nonempty and locally
   connected pseudofunctor is a gerbe.
-* `CategoryTheory.Pseudofunctor.StrongTrans.isRelativeGerbe_of_isEquivalence`,
-  `CategoryTheory.Pseudofunctor.StrongTrans.isRelativeGerbe_id`: transformations whose components
+* `CategoryTheory.Pseudofunctor.StrongTrans.isRelativeGerbe_of_fullyFaithful`,
+  `CategoryTheory.Pseudofunctor.StrongTrans.isRelativeGerbe_of_isEquivalence`,
+  `CategoryTheory.Pseudofunctor.StrongTrans.isRelativeGerbe_id`: locally essentially surjective
+  transformations with fully faithful components, in particular transformations whose components
   are equivalences, and identities, are relative gerbes.
+* `CategoryTheory.Pseudofunctor.StrongTrans.isRelativeGerbe_of_iso`: being a relative gerbe is
+  invariant under invertible modifications.
+* `CategoryTheory.Pseudofunctor.StrongTrans.isRelativeGerbe_terminal_lift_of_isLocallyEssSurj`: a
+  pseudofunctor which locally comes from a presheaf with exactly one section over every object is a
+  relative gerbe over the terminal pseudofunctor.
 * `CategoryTheory.Pseudofunctor.StrongTrans.essSurj_of_isLocallyEssSurj`,
   `CategoryTheory.Pseudofunctor.StrongTrans.isLocallyEssSurj_iff_essSurj`,
   `CategoryTheory.Pseudofunctor.StrongTrans.isEquivalence_of_isLocallyEssSurj`: for a
@@ -186,21 +194,72 @@ theorem isGerbe_of_isLocallyEssSurj [G.IsStack J] [∀ U : C, IsGroupoid (G.obj 
     exact J.superset_covering
       (fun _ g hg ↦ (GerbeLocalCovers.mem_isomCover_iff _ _ _).2 (h g hg)) hS
 
+/-- A locally essentially surjective strong transformation with fully faithful components is a
+relative gerbe. -/
+theorem isRelativeGerbe_of_fullyFaithful [η.IsLocallyEssSurj J]
+    (hη : ∀ U : C, (η.app (.mk (op U))).toFunctor.FullyFaithful) : η.IsRelativeGerbe J where
+  exists_covering_liftIso {U} x x' b := ⟨⊤, J.top_mem U, fun V f _ ↦
+    ⟨(hη V).preimageIso (η.naturalityObjIso f.op.toLoc x ≪≫
+      (G.map f.op.toLoc).toFunctor.mapIso b ≪≫ (η.naturalityObjIso f.op.toLoc x').symm), by simp⟩⟩
+
 /-- A strong transformation whose components are equivalences of categories is a relative gerbe,
 for every topology. -/
 theorem isRelativeGerbe_of_isEquivalence
-    (hη : ∀ U : C, (η.app (.mk (op U))).toFunctor.IsEquivalence) : η.IsRelativeGerbe J where
-  toIsLocallyEssSurj := isLocallyEssSurj_of_essSurj η fun U ↦ have := hη U; inferInstance
-  exists_covering_liftIso {U} x x' b := ⟨⊤, J.top_mem U, fun V f _ ↦ by
-    have := hη V
-    exact ⟨(η.app (.mk (op V))).toFunctor.preimageIso
-      (η.naturalityObjIso f.op.toLoc x ≪≫ (G.map f.op.toLoc).toFunctor.mapIso b ≪≫
-        (η.naturalityObjIso f.op.toLoc x').symm), by simp⟩⟩
+    (hη : ∀ U : C, (η.app (.mk (op U))).toFunctor.IsEquivalence) : η.IsRelativeGerbe J :=
+  have : η.IsLocallyEssSurj J :=
+    isLocallyEssSurj_of_essSurj η fun U ↦ have := hη U; inferInstance
+  isRelativeGerbe_of_fullyFaithful η fun U ↦ have := hη U; .ofFullyFaithful _
+
+/-- Being a relative gerbe is invariant under invertible modifications. -/
+theorem isRelativeGerbe_of_iso {α α' : F ⟶ G} (e : α ≅ α') [α.IsRelativeGerbe J] :
+    α'.IsRelativeGerbe J := by
+  -- The component `α x ≅ α' x` of `e` at an object `x` of `F`.
+  let i {U : C} (x : F.obj (.mk (op U))) :
+      (α.app (.mk (op U))).toFunctor.obj x ≅ (α'.app (.mk (op U))).toFunctor.obj x :=
+    (Cat.Hom.toNatIso (isoApp e (.mk (op U)))).app x
+  exact
+  { exists_covering_lift {U} y := by
+      obtain ⟨R, hR, h⟩ := IsLocallyEssSurj.exists_covering_lift (η := α) (J := J) y
+      exact ⟨R, hR, fun V f hf ↦ (h f hf).imp fun x ⟨a⟩ ↦ ⟨(i x).symm ≪≫ a⟩⟩
+    exists_covering_liftIso {U} x x' b := by
+      obtain ⟨R, hR, h⟩ := exists_covering_liftIso_mapPullHom α (J := J)
+        (i x ≪≫ b ≪≫ (i x').symm)
+      refine ⟨R, hR, fun V f hf ↦ ?_⟩
+      obtain ⟨a, ha⟩ := h f hf
+      refine ⟨a, (α'.mapPullHom_eq_map_iff a.hom _).1 ?_⟩
+      have hm := map_app_comp_mapPullHom e.hom a.hom
+      rw [ha, ← CategoryTheory.Functor.map_comp] at hm
+      have hi {x : F.obj (.mk (op U))} : (e.hom.as.app _).toNatTrans.app x = (i x).hom := by
+        simp [i]
+      simp only [hi] at hm
+      refine (cancel_epi ((G.map f.op.toLoc).toFunctor.mapIso (i x)).hom).1 ?_
+      simp [hm] }
 
 /-- The identity transformation of any pseudofunctor is a relative gerbe. -/
 instance isRelativeGerbe_id (F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{v', u'}) :
     (StrongTrans.id F).IsRelativeGerbe J :=
   isRelativeGerbe_of_isEquivalence _ fun _ ↦ Functor.isEquivalence_refl
+
+/-- If a presheaf `P` with exactly one section over every object maps to `F` by a locally
+essentially surjective strong transformation, then `F` is a relative gerbe over the terminal
+pseudofunctor: locally, any two objects of `F` come from the unique section of `P`. -/
+theorem isRelativeGerbe_terminal_lift_of_isLocallyEssSurj {P : Cᵒᵖ ⥤ Type w}
+    {F : LocallyDiscrete Cᵒᵖ ⥤ᵖ Cat.{w, max w w'}} (η : ofPresheaf.{w'} P ⟶ F)
+    [η.IsLocallyEssSurj J] [∀ U, Nonempty (P.obj U)] [∀ U, Subsingleton (P.obj U)] :
+    (TauCeti.Stack.terminal.lift F).IsRelativeGerbe J where
+  exists_covering_lift {U} _ := ⟨⊤, J.top_mem U, fun V _ _ ↦
+    ⟨(η.app _).toFunctor.obj ((ofPresheaf.objEquiv (op V)).symm (Classical.arbitrary _)),
+      ⟨eqToIso (Subsingleton.elim _ _)⟩⟩⟩
+  exists_covering_liftIso {U} x x' _ := by
+    obtain ⟨R, hR, h⟩ := IsLocallyEssSurj.exists_covering_lift (η := η) (J := J) x
+    obtain ⟨S, hS, h'⟩ := IsLocallyEssSurj.exists_covering_lift (η := η) (J := J) x'
+    refine ⟨R ⊓ S, J.intersection_covering hR hS, fun V f hf ↦ ?_⟩
+    obtain ⟨y, ⟨e⟩⟩ := h f hf.1
+    obtain ⟨y', ⟨e'⟩⟩ := h' f hf.2
+    -- The local lifts agree because `P` has only one section over `V`.
+    have hy : y = y' := (ofPresheaf.objEquiv (op V)).injective (Subsingleton.elim _ _)
+    exact ⟨e.symm ≪≫ eqToIso (congrArg (η.app (.mk (op V))).toFunctor.obj hy) ≪≫ e',
+      Subsingleton.elim _ _⟩
 
 section BaseChange
 

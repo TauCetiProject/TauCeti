@@ -102,7 +102,9 @@ contracts with `∂ₜ` first.
   `TauCeti.rectangleIntegral_comp_eq_zero_of_sq_add_sq_eq` when `v` factors through a circle of
   the plane.
 * `TauCeti.rectangleIntegral_comp_prodMap`: reparametrization invariance in the first coordinate,
-  and `TauCeti.rectangleIntegral_comp_prodMap_of_contDiff` for a `C¹` change of parameter.
+  and `TauCeti.rectangleIntegral_comp_prodMap_of_contDiff` for a `C¹` change of parameter;
+  `TauCeti.rectangleIntegral_comp_prodMap_of_contMDiffOn` for a map only `C¹` on an open set
+  containing a rectangle into whose first factor `σ` maps `[[a.1, b.1]]`.
 * `TauCeti.rectangleIntegral_mextDeriv`: Stokes' formula for the integral of an exact form, in
   terms of line integrals along the edges.
 * `TauCeti.rectangleIntegral_sub_rectangleIntegral_eq_sides`: Stokes' formula for a homotopy of
@@ -487,6 +489,54 @@ theorem continuous_integral_mpullback {φ : RoughForm I M F 2}
   intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' (μ := volume)
     ((hφ.continuous_mpullback_apply hu ![(1, 0), (0, 1)]).congr fun _ ↦ rfl) c d
 
+/-- For a continuous form and a map `C¹` on an open set `U` containing the rectangle
+`[[c, d]] × [[a, b]]`, the inner integral defining `TauCeti.rectangleIntegral` is continuous in the
+first coordinate on `[[c, d]]`. -/
+theorem continuousOn_integral_mpullback {φ : RoughForm I M F 2} (hφ : IsSmoothForm I 0 φ)
+    {u : ℝ × ℝ → M} {U : Set (ℝ × ℝ)} (hU : IsOpen U) (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u U)
+    {a b c d : ℝ} (hcd : [[c, d]] ×ˢ [[a, b]] ⊆ U) :
+    ContinuousOn (fun s ↦ ∫ t in a..b, mpullback 𝓘(ℝ, ℝ × ℝ) I u φ (s, t) ![(1, 0), (0, 1)])
+      [[c, d]] := by
+  have hF : ContinuousOn (fun z ↦ mpullback 𝓘(ℝ, ℝ × ℝ) I u φ z ![(1, 0), (0, 1)]) U :=
+    (hφ.continuousOn_apply_mfderiv hU hu (1, 0) (0, 1)).congr fun z _ ↦
+      mpullback_apply_pair _ _ _ _ _
+  -- Projecting both coordinates onto the rectangle gives a continuous map of the plane which
+  -- agrees with the integrand over the rectangle.
+  set P : ℝ × ℝ → ℝ × ℝ := fun z ↦
+    (projIcc (c ⊓ d) (c ⊔ d) inf_le_sup z.1, projIcc (a ⊓ b) (a ⊔ b) inf_le_sup z.2)
+  have hP : Continuous P := by fun_prop
+  have hPU (z : ℝ × ℝ) : P z ∈ U :=
+    hcd ⟨(projIcc (c ⊓ d) (c ⊔ d) inf_le_sup z.1).property,
+      (projIcc (a ⊓ b) (a ⊔ b) inf_le_sup z.2).property⟩
+  refine (intervalIntegral.continuous_parametric_intervalIntegral_of_continuous'
+    (f := fun s t ↦ mpullback 𝓘(ℝ, ℝ × ℝ) I u φ (P (s, t)) ![(1, 0), (0, 1)])
+    (hF.comp_continuous hP hPU) a b).continuousOn.congr fun s hs ↦
+      intervalIntegral.integral_congr fun t ht ↦ ?_
+  -- `projIcc` fixes the points of the rectangle.
+  rw [show P (s, t) = (s, t) from Prod.ext (congrArg Subtype.val (projIcc_of_mem inf_le_sup hs))
+    (congrArg Subtype.val (projIcc_of_mem inf_le_sup ht))]
+
+/-- **Reparametrization invariance in the first coordinate, for a map `C¹` near the rectangle.**
+For a continuous form `φ`, a `C¹` change of parameter `σ` mapping `[[a.1, b.1]]` into `[[c, d]]`,
+and a map `u` which is `C¹` on an open set containing `[[c, d]] × [[a.2, b.2]]`, the integral over
+`(s, t) ↦ u (σ s, t)` is the integral over `u` on the rectangle between the image corners. The
+change of parameter need not be monotone. -/
+theorem rectangleIntegral_comp_prodMap_of_contMDiffOn {φ : RoughForm I M F 2}
+    (hφ : IsSmoothForm I 0 φ) {u : ℝ × ℝ → M} {U : Set (ℝ × ℝ)} (hU : IsOpen U)
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u U) {σ σ' : ℝ → ℝ} {a b : ℝ × ℝ} {c d : ℝ}
+    (hσ : ∀ s ∈ [[a.1, b.1]], HasDerivAt σ (σ' s) s) (hσ' : ContinuousOn σ' [[a.1, b.1]])
+    (hσcd : MapsTo σ [[a.1, b.1]] [[c, d]]) (hcd : [[c, d]] ×ˢ [[a.2, b.2]] ⊆ U) :
+    rectangleIntegral φ (u ∘ Prod.map σ id) a b =
+      rectangleIntegral φ u (σ a.1, a.2) (σ b.1, b.2) := by
+  rw [rectangleIntegral_def, rectangleIntegral_def,
+    ← intervalIntegral.integral_deriv_smul_comp' hσ hσ'
+      ((continuousOn_integral_mpullback hφ hU hu hcd).mono (image_subset_iff.2 hσcd))]
+  refine intervalIntegral.integral_congr fun s hs ↦ ?_
+  rw [Function.comp_apply, ← intervalIntegral.integral_smul]
+  refine intervalIntegral.integral_congr fun t ht ↦ ?_
+  simpa using mpullback_comp_prodMap_apply φ (hσ s hs) (hasDerivAt_id t)
+    ((hu.contMDiffAt (hU.mem_nhds (hcd ⟨hσcd hs, ht⟩))).mdifferentiableAt one_ne_zero)
+
 /-- **Reparametrization invariance in the first coordinate.** For a continuous form `φ`, a `C¹`
 map `u` of the plane and a `C¹` change of parameter `σ`, the integral over
 `(s, t) ↦ u (σ s, t)` is the integral over `u` on the rectangle between the image corners. The
@@ -496,14 +546,14 @@ theorem rectangleIntegral_comp_prodMap {φ : RoughForm I M F 2} (hφ : IsSmoothF
     (hσ : ∀ s ∈ [[a.1, b.1]], HasDerivAt σ (σ' s) s) (hσ' : ContinuousOn σ' [[a.1, b.1]]) :
     rectangleIntegral φ (u ∘ Prod.map σ id) a b =
       rectangleIntegral φ u (σ a.1, a.2) (σ b.1, b.2) := by
-  rw [rectangleIntegral_def, rectangleIntegral_def,
-    ← intervalIntegral.integral_deriv_smul_comp hσ hσ'
-      (continuous_integral_mpullback hφ hu a.2 b.2)]
-  refine intervalIntegral.integral_congr fun s hs ↦ ?_
-  rw [Function.comp_apply, ← intervalIntegral.integral_smul]
-  refine intervalIntegral.integral_congr fun t _ ↦ ?_
-  simpa using mpullback_comp_prodMap_apply φ (hσ s hs) (hasDerivAt_id t)
-    ((hu _).mdifferentiableAt one_ne_zero)
+  -- The image of `[[a.1, b.1]]` under `σ` is compact, so it lies in an interval `[[c, d]]`.
+  have hK := isCompact_uIcc.image_of_continuousOn
+    fun s hs ↦ (hσ s hs).continuousAt.continuousWithinAt
+  obtain ⟨c, hc⟩ := hK.bddBelow
+  obtain ⟨d, hd⟩ := hK.bddAbove
+  exact rectangleIntegral_comp_prodMap_of_contMDiffOn hφ isOpen_univ hu.contMDiffOn hσ hσ'
+    (fun s hs ↦ Icc_subset_uIcc ⟨hc (mem_image_of_mem σ hs), hd (mem_image_of_mem σ hs)⟩)
+    (subset_univ _)
 
 /-- **Reparametrization by a `C¹` function in the first coordinate.** For a continuous form, a
 `C¹` map `u` and a `C¹` function `σ`, the integral over `(s, t) ↦ u (σ s, t)` is the integral over

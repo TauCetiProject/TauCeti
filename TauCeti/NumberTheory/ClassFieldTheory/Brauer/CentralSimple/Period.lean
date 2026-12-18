@@ -25,8 +25,8 @@ central simple algebra has a separable splitting field of degree its index
 (`TauCeti.Algebra.exists_isSplittingField_finrank_eq_index`), so its period divides its index
 (`TauCeti.BrauerGroup.orderOf_mk_dvd_index`).
 
-Over a number field the two are in fact equal; this file proves only the divisibility, which holds
-over every field.
+Over a number field the two are in fact equal (`BrauerGroup.orderOf_eq_index`); this file
+proves only the divisibility, which holds over every field.
 
 ## Main results
 

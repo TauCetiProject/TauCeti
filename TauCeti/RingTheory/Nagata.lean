@@ -127,11 +127,7 @@ private theorem finite_integralClosure_fractionRing_quotient [IsNagata R] (S : T
   have : Algebra.EssFiniteType (FractionRing R') L := .of_comp R' (FractionRing R') L
   have := IsJapanese.finite_integralClosure (R := R') (FractionRing R') L
   -- `R'` is integral over `R`, so the integral closure of `R'` in `L` is that of `R`.
-  have : IsIntegralClosure (integralClosure R' L) R L :=
-    TauCeti.IsIntegralClosure.tower_bot (A := R')
-  have : Module.Finite R (integralClosure R' L) := .trans R' _
-  exact .equiv
-    (IsIntegralClosure.equiv R (integralClosure R' L) L (integralClosure R L)).toLinearEquiv
+  exact (finite_integralClosure_iff_of_isIntegral R R' L).mp (.trans R' _)
 
 /-- **Finiteness of integral closures over a Nagata ring.** For a Nagata ring `R` and a reduced
 `R`-algebra `S` essentially of finite type, the integral closure of `R` in `S` is a finite

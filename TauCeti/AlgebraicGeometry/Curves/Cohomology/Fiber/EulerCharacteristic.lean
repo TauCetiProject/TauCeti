@@ -1,0 +1,57 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: Axel Delaval, Jie Xu, Shitan Xu
+-/
+module
+
+public import TauCeti.AlgebraicGeometry.Cohomology.Fiber.EulerCharacteristic
+public import TauCeti.AlgebraicGeometry.Morphisms.Smooth.RelativeDimension
+import TauCeti.AlgebraicGeometry.Cohomology.Proper.Basic
+import TauCeti.AlgebraicGeometry.Curves.Cohomology.Disconnected.Basic
+
+/-!
+# Euler characteristics on smooth proper curve fibres
+
+For a finitely presented module with base-flat stalks on a smooth proper curve, the Euler
+characteristic of its residue fibres is locally constant over a Noetherian affine base.
+Fibre cohomology vanishes in degrees at least two, so the Euler characteristic is the
+difference of the degree-zero and degree-one ranks.
+-/
+
+public section
+
+open CategoryTheory AlgebraicGeometry Limits
+
+universe u
+
+namespace AlgebraicGeometry.Scheme.Modules
+
+variable {R : Type u} [CommRing R] [IsNoetherianRing R] {X : Scheme.{u}} [X.Over (Spec (.of R))]
+  [IsProper (X ↘ Spec (.of R))] [SmoothOfRelativeDimension 1 (X ↘ Spec (.of R))]
+
+/-- The Euler characteristic of a finitely presented quasi-coherent module with base-flat
+stalks is locally constant on the residue fibres of a proper smooth curve over a Noetherian
+affine base. These fibres have cohomology only in degrees zero and one. -/
+theorem isLocallyConstant_eulerCharBelow_two_fiber_of_smoothOfRelativeDimension_one
+    (M : X.Modules) [M.IsFinitePresentation]
+    (hM : ∀ x, Module.Flat R (M.presheaf.stalk x)) :
+    IsLocallyConstant fun p : PrimeSpectrum R ↦
+      let ξ := Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))
+      Scheme.Modules.eulerCharBelow p.asIdeal.ResidueField (Limits.pullback (X ↘ Spec (.of R)) ξ)
+        ((Scheme.Modules.pullback (pullback.fst (X ↘ Spec (.of R)) ξ)).obj M) 2 := by
+  let f := X ↘ Spec (.of R)
+  let : CompactSpace X := QuasiCompact.compactSpace_of_compactSpace f
+  let : X.IsSeparated := Scheme.IsSeparated.of_isSeparated f
+  refine TauCeti.AlgebraicGeometry.isLocallyConstant_eulerCharBelow_fiber M hM
+    (Scheme.Modules.finite_cohomology_of_isProper R M) 2 ?_
+  intro p n hn
+  let ξ := Spec.map (CommRingCat.ofHom (algebraMap R p.asIdeal.ResidueField))
+  have : IsProper (Limits.pullback f ξ ↘ Spec (.of p.asIdeal.ResidueField)) :=
+    inferInstanceAs (IsProper (pullback.snd f ξ))
+  have : SmoothOfRelativeDimension 1 (Limits.pullback f ξ ↘ Spec (.of p.asIdeal.ResidueField)) :=
+    inferInstanceAs (SmoothOfRelativeDimension 1 (pullback.snd f ξ))
+  exact Scheme.Modules.subsingleton_cohomology_of_two_le_of_smooth
+    p.asIdeal.ResidueField _ n hn
+
+end AlgebraicGeometry.Scheme.Modules
