@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.Semicontinuity.Basic
 public import Mathlib.Topology.Algebra.InfiniteSum.ENNReal
 public import Mathlib.Topology.LocallyConstant.Basic
+public import Mathlib.Data.EReal.Basic
 
 /-!
 # Semicontinuity of suprema, series, and locally constant sums
@@ -32,6 +33,10 @@ forces constancy of each summand.
 If `f` and `g` are lower semicontinuous on a compact set `K`, with `f ≥ 0` on `K` and `g > 0` at
 the zeros of `f` in `K`, then `t f + g` is positive on `K` for every sufficiently large `t`
 (`IsCompact.eventually_forall_mul_add_pos`).
+
+An upper semicontinuous extended-real function that never takes the value `⊤` on a compact set is
+bounded above there by a real number (`UpperSemicontinuousOn.exists_forall_le_coe`), since it
+attains its supremum.
 -/
 
 public section
@@ -151,3 +156,13 @@ theorem isLocallyConstant_of_isLocallyConstant_add (hu : UpperSemicontinuous u)
   omega
 
 end UpperSemicontinuous
+
+/-- An upper semicontinuous extended-real function that never takes the value `⊤` on a compact set
+is bounded above there by a real number. -/
+theorem UpperSemicontinuousOn.exists_forall_le_coe {X : Type*} [TopologicalSpace X]
+    {u : X → EReal} {K : Set X} (hu : UpperSemicontinuousOn u K) (hK : IsCompact K)
+    (htop : ∀ x ∈ K, u x ≠ ⊤) : ∃ C : ℝ, ∀ x ∈ K, u x ≤ C := by
+  rcases K.eq_empty_or_nonempty with rfl | hne
+  · exact ⟨0, fun x hx ↦ absurd hx (Set.notMem_empty x)⟩
+  obtain ⟨x₀, hx₀K, hx₀⟩ := hu.exists_isMaxOn hne hK
+  exact ⟨(u x₀).toReal, fun x hx ↦ (hx₀ hx).trans (EReal.le_coe_toReal (htop x₀ hx₀K))⟩
