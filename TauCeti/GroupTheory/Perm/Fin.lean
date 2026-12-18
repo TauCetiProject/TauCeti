@@ -57,6 +57,9 @@ This file supplements Mathlib's `Mathlib.GroupTheory.Perm.Fin`.
 * `Equiv.Perm.finRotatePowEquiv`: every permutation of `Fin (n + 1)` is uniquely an inverse power
   of `finRotate (n + 1)` followed by a permutation fixing `0`; `Equiv.Perm.sign_finRotatePowEquiv`
   gives its sign.
+  `Equiv.Perm.finRotatePowEquiv_last_apply_castSucc` evaluates it at rotation index `Fin.last n`,
+  and `Equiv.Perm.finRotatePowEquiv_mk_symm_snd` recovers a permutation sending `k` to `0` from
+  its inverse decomposition.
 * `Fin.revPerm_mul_self`: reversing indices twice via `Fin.revPerm` is the identity.
 -/
 
@@ -475,6 +478,24 @@ theorem finRotatePowEquiv_symm_snd (n : ℕ) (τ : Perm (Fin (n + 1))) :
   obtain ⟨p, rfl⟩ := (finRotatePowEquiv n).surjective τ
   rw [← finRotatePowEquiv_symm_fst, Equiv.symm_apply_apply, finRotatePowEquiv_apply,
     mul_assoc, ← Perm.inv_def, inv_mul_cancel, mul_one, Equiv.apply_symm_apply]
+
+/-- A permutation `τ` with `τ k = 0` is `finRotatePowEquiv n (k, σ)`, where `σ` is the permutation
+of the remaining points in its inverse decomposition. -/
+theorem finRotatePowEquiv_mk_symm_snd {n : ℕ} {k : Fin (n + 1)} {τ : Perm (Fin (n + 1))}
+    (h : τ k = 0) : finRotatePowEquiv n (k, ((finRotatePowEquiv n).symm τ).2) = τ := by
+  rw [← (Equiv.symm_apply_eq τ).2 h.symm, ← finRotatePowEquiv_symm_fst, Prod.mk.eta,
+    Equiv.apply_symm_apply]
+
+/-- The permutation `finRotatePowEquiv n (Fin.last n, σ)` sends `i.castSucc` to `(σ i).succ`: it
+acts by `σ` on the points `1, …, n`, shifted down by one, and sends `Fin.last n` to `0`. -/
+@[simp]
+theorem finRotatePowEquiv_last_apply_castSucc {n : ℕ} (σ : Perm (Fin n)) (i : Fin n) :
+    finRotatePowEquiv n (Fin.last n, σ) i.castSucc = (σ i).succ := by
+  have : (finRotate (n + 1) ^ n) i.succ = i.castSucc := Fin.ext <| by
+    rw [Fin.coe_finRotate_pow, Fin.val_succ, Fin.val_castSucc, add_assoc, add_comm 1 n,
+      Nat.add_mod_right, Nat.mod_eq_of_lt (by omega)]
+  rw [finRotatePowEquiv_apply, mul_apply, Fin.val_last, (Equiv.symm_apply_eq _).2 this.symm]
+  simp
 
 /-- The inverse of the `k`-th power of the rotation `finRotate (n + 1)`, a cycle of length
 `n + 1`, has sign `(-1) ^ (n k)`. -/
