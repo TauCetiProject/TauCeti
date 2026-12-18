@@ -61,7 +61,9 @@ range, so the value is a `dite` rather than a plain application.
 * `Fin.iterate_finRotate_apply`: the same for the iterates `(finRotate n)^[k]`.
 * `Fin.forall_iff_forall_mod`: a statement about every `i : Fin n` is one about every `i % n`,
   `i : ℕ`.
-* `Fin.finRotate_pow_apply_zero`: the `k`-th power of `finRotate (n + 1)` sends `0` to `k`.
+* `Fin.finRotate_pow_apply_zero`: the `k`-th power of `finRotate (n + 1)` sends `0` to `k`;
+  so a function invariant under `finRotate n` is constant
+  (`Fin.apply_eq_apply_of_forall_apply_finRotate_eq`).
 * `Fin.coe_finRotate_pow_rev_lt_iff`: reversal followed by rotation by `n` keeps the first `n`
   indices of `Fin (n + m)` among themselves.
 * `Fin.coe_finRotate_eq_ite`: the value of `finRotate n` on any `Fin n`, with wrap-around
@@ -78,6 +80,8 @@ range, so the value is a `dite` rather than a plain application.
 * `Fin.castLE_last`: the last index of an initial segment embeds as the specified endpoint.
 * `Fin.castAdd_ne_natAdd`, `Fin.natAdd_ne_castAdd`: the first `m` and the last `n` indices of
   `Fin (m + n)` are distinct.
+* `Fin.addNat_induction`: induction principle splitting `Fin (n + k)` into the indices below `k`
+  and the shifts `i.addNat k`.
 * `Fin.natAdd_comp_finProdFinEquiv_injective`: listing `Fin n × Fin k` as `Fin (n * k)` after
   the first `m` indices is injective.
 * `Fin.map_partialProd`, `Fin.comp_partialProd`: applying a monoid homomorphism entrywise commutes
@@ -286,6 +290,15 @@ theorem castAdd_ne_natAdd {m n : ℕ} (i : Fin m) (j : Fin n) : castAdd n i ≠ 
 @[simp]
 theorem natAdd_ne_castAdd {m n : ℕ} (i : Fin m) (j : Fin n) : natAdd m j ≠ castAdd n i :=
   (castAdd_ne_natAdd i j).symm
+
+/-- Induction principle for `Fin (n + k)`: a property of its elements holds for all of them once
+it holds for those below `k` and for the shifts `i.addNat k` of the elements `i` of `Fin n`. -/
+theorem addNat_induction {n k : ℕ} {motive : Fin (n + k) → Prop}
+    (hlt : ∀ j : Fin (n + k), (j : ℕ) < k → motive j)
+    (haddNat : ∀ i : Fin n, motive (i.addNat k)) (j : Fin (n + k)) : motive j := by
+  by_cases hj : (j : ℕ) < k
+  · exact hlt j hj
+  · simpa only [addNat_subNat] using haddNat (j.subNat k (not_lt.mp hj))
 
 /-- Listing the pairs of `Fin n × Fin k` as `Fin (n * k)` after the first `m` indices of
 `Fin (m + n * k)` is injective. -/
@@ -528,6 +541,18 @@ theorem finRotate_pow_apply_zero {n : ℕ} (k : Fin (n + 1)) :
     (finRotate (n + 1) ^ (k : ℕ)) 0 = k := by
   ext
   rw [coe_finRotate_pow, val_zero, zero_add, Nat.mod_eq_of_lt k.isLt]
+
+/-- A function on `Fin n` that is invariant under the cyclic rotation `finRotate n` is constant. -/
+theorem apply_eq_apply_of_forall_apply_finRotate_eq {α : Type*} {n : ℕ} {x : Fin n → α}
+    (h : ∀ i, x (finRotate n i) = x i) (i j : Fin n) : x i = x j := by
+  cases n with
+  | zero => exact i.elim0
+  | succ n =>
+    have hpow (k : ℕ) : x ((finRotate (n + 1) ^ k) 0) = x 0 := by
+      induction k with
+      | zero => rfl
+      | succ k ih => rw [pow_succ', Equiv.Perm.mul_apply, h, ih]
+    rw [← finRotate_pow_apply_zero i, ← finRotate_pow_apply_zero j, hpow, hpow]
 
 /-- Reversing `Fin (n + m)` and then rotating by `n` sends `a` to `n - 1 - a` modulo `n + m`.
 This keeps the two blocks `0, …, n - 1` and `n, …, n + m - 1` in place. -/

@@ -10,6 +10,7 @@ public import Mathlib.LinearAlgebra.RootSystem.WeylGroup
 public import TauCeti.LinearAlgebra.RootSystem.HomInvariance
 import Mathlib.LinearAlgebra.RootSystem.Finite.Nondegenerate
 import TauCeti.LinearAlgebra.RootSystem.Flip
+import TauCeti.LinearAlgebra.RootSystem.RootSpan
 
 /-!
 # Permutation actions of Weyl groups
@@ -63,6 +64,8 @@ permutes the root functionals, and permutes the coroots compatibly, preserving t
   ring with no zero divisors in which `2 ≠ 0`.
 * `RootPairing.weylGroup.smul_sub_mem_rootSpan` says every Weyl-group element moves each weight by
   an element of the root span.
+* `RootPairing.weylGroup.toLinearMap_smul_apply_of_mem_corootKer_flip` says the Weyl group
+  preserves the pairing with a coweight killed by every root.
 * `RootPairing.weylGroup.smul_mem_iff_of_forall_mapsTo` says a set of weights mapped into itself
   by every reflection is stable under the Weyl group.
 * `RootPairing.weylGroup.eq_one_of_smul_eq_self` says a Weyl-group element acting trivially
@@ -432,6 +435,15 @@ theorem weylGroup.smul_sub_mem_rootSpan (w : P.weylGroup) (x : M) :
       ← sub_add_sub_cancel ((⟨a, ha⟩ : P.weylGroup) • ((⟨b, hb⟩ : P.weylGroup) • x))
         ((⟨b, hb⟩ : P.weylGroup) • x) x]
     exact add_mem (iha _) (ihb x)
+
+variable {P} in
+/-- **The Weyl group preserves the pairing with a coweight killed by every root**: `x` and `w • x`
+pair to the same value with it. -/
+theorem weylGroup.toLinearMap_smul_apply_of_mem_corootKer_flip {z : N}
+    (hz : z ∈ P.flip.corootKer) (w : P.weylGroup) (x : M) :
+    P.toLinearMap (w • x) z = P.toLinearMap x z := by
+  rw [← sub_eq_zero, ← LinearMap.sub_apply, ← map_sub]
+  exact toLinearMap_apply_eq_zero_of_mem_rootSpan hz (weylGroup.smul_sub_mem_rootSpan w x)
 
 variable {P} in
 /-- **A set of weights stable under the reflections is stable under the Weyl group**: if every

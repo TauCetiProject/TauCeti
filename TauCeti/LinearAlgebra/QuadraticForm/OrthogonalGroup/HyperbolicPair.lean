@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.GroupTheory.NoncommPiCoprod
 public import TauCeti.LinearAlgebra.QuadraticForm.OrthogonalGroup.Reflection
 import Mathlib.Tactic.LinearCombination
 
@@ -36,6 +37,8 @@ the orthogonal group of an isotropic nondegenerate form is not compact.
   `Rˣ →* SO(Q)`.
 * `QuadraticMap.IsHyperbolicFamily Q e f`: `(e i, f i)` is a family of mutually orthogonal
   hyperbolic pairs.
+* `QuadraticMap.IsHyperbolicFamily.specialTorus`: the product of the tori of the pairs of a finite
+  hyperbolic family, as a homomorphism `(ι → Rˣ) →* SO(Q)`.
 
 ## Main results
 
@@ -51,6 +54,12 @@ the orthogonal group of an isotropic nondegenerate form is not compact.
 * `TauCeti.QuadraticMap.hyperbolicPairTorus_swap`, `TauCeti.QuadraticMap.hyperbolicPairTorus_smul`:
   the torus of `v, u` at `t` is that of `u, v` at `t⁻¹`, and the torus of `a u, a⁻¹ v` is that of
   `u, v`.
+* `TauCeti.QuadraticMap.hyperbolicPairSpecialTorus_mem_stabilizer`: the torus in `SO(Q)` fixes
+  every vector orthogonal to the pair.
+* `QuadraticMap.IsHyperbolicFamily.specialTorus_apply_left`,
+  `QuadraticMap.IsHyperbolicFamily.specialTorus_apply_right`,
+  `QuadraticMap.IsHyperbolicFamily.specialTorus_injective`: the torus of a hyperbolic family scales
+  `e i` by `t i` and `f i` by `(t i)⁻¹`, and is injective.
 -/
 
 public section
@@ -274,6 +283,14 @@ theorem hyperbolicPairSpecialTorus_smul (hu : Q u = 0) (hv : Q v = 0) (huv : pol
     hyperbolicPairSpecialTorus Q hu' hv' huv' = hyperbolicPairSpecialTorus Q hu hv huv :=
   MonoidHom.ext fun t => Subtype.ext (by simp [hyperbolicPairTorus_smul hu hv huv a hu' hv' huv'])
 
+/-- The torus of a hyperbolic pair in `SO(Q)` stabilizes every vector orthogonal to the pair. -/
+theorem hyperbolicPairSpecialTorus_mem_stabilizer (hu : Q u = 0) (hv : Q v = 0)
+    (huv : polar Q u v = 1) (t : Rˣ) {x : M} (hxu : polar Q x u = 0) (hxv : polar Q x v = 0) :
+    hyperbolicPairSpecialTorus Q hu hv huv t ∈
+      MulAction.stabilizer (specialOrthogonalGroup Q) x := by
+  rw [mem_stabilizer_specialOrthogonalGroup_iff, coe_hyperbolicPairSpecialTorus]
+  exact hyperbolicPairTorus_apply_of_polar_eq_zero hu hv huv t hxu hxv
+
 end QuadraticMap
 
 end TauCeti
@@ -296,5 +313,116 @@ structure IsHyperbolicFamily (Q : QuadraticForm R M) (e f : ι → M) : Prop whe
 theorem IsHyperbolicFamily.polar_right_left_of_ne {Q : QuadraticForm R M} {e f : ι → M}
     (h : IsHyperbolicFamily Q e f) : Pairwise fun i j => polar Q (f i) (e j) = 0 :=
   fun _ _ hij => (polar_comm _ _ _).trans (h.polar_left_right_of_ne hij.symm)
+
+namespace IsHyperbolicFamily
+
+open TauCeti.QuadraticMap
+
+variable {Q : QuadraticForm R M} {e f : ι → M} (h : IsHyperbolicFamily Q e f)
+
+/-- The tori of two different pairs of a hyperbolic family commute. -/
+theorem commute_hyperbolicPairSpecialTorus {i j : ι} (hij : i ≠ j) (s t : Rˣ) :
+    Commute
+      (hyperbolicPairSpecialTorus Q (h.left_isotropic i) (h.right_isotropic i)
+        (h.polar_left_right i) s)
+      (hyperbolicPairSpecialTorus Q (h.left_isotropic j) (h.right_isotropic j)
+        (h.polar_left_right j) t) := by
+  refine Subtype.ext (LinearEquiv.ext fun x ↦ ?_)
+  simp only [Subgroup.coe_mul, mul_apply_eq_comp, coe_hyperbolicPairSpecialTorus,
+    hyperbolicPairTorus_apply, polar_add_left, polar_smul_left, h.polar_left_left hij,
+    h.polar_left_left hij.symm, h.polar_left_right_of_ne hij, h.polar_left_right_of_ne hij.symm,
+    h.polar_right_left_of_ne hij, h.polar_right_left_of_ne hij.symm, h.polar_right_right hij,
+    h.polar_right_right hij.symm, smul_eq_mul, mul_zero, add_zero]
+  abel
+
+/-- The tori of the pairs of a hyperbolic family pairwise commute. -/
+theorem pairwise_commute_hyperbolicPairSpecialTorus :
+    Pairwise fun i j ↦ ∀ s t : Rˣ, Commute
+      (hyperbolicPairSpecialTorus Q (h.left_isotropic i) (h.right_isotropic i)
+        (h.polar_left_right i) s)
+      (hyperbolicPairSpecialTorus Q (h.left_isotropic j) (h.right_isotropic j)
+        (h.polar_left_right j) t) :=
+  fun _ _ hij ↦ h.commute_hyperbolicPairSpecialTorus hij
+
+variable [Fintype ι]
+
+/-- **The split torus of a hyperbolic family.** The product of the tori
+`hyperbolicPairSpecialTorus` of the pairs `(e i, f i)`: the family of units `t` acts by scaling
+each `e i` by `t i` and each `f i` by `(t i)⁻¹`, and fixes every vector orthogonal to all of them.
+It is an injective homomorphism `(ι → Rˣ) →* SO(Q)`. -/
+noncomputable def specialTorus : (ι → Rˣ) →* specialOrthogonalGroup Q :=
+  MonoidHom.noncommPiCoprod (N := fun _ ↦ Rˣ)
+    (fun i ↦ hyperbolicPairSpecialTorus Q (h.left_isotropic i) (h.right_isotropic i)
+      (h.polar_left_right i))
+    h.pairwise_commute_hyperbolicPairSpecialTorus
+
+/-- On a family concentrated at the index `i`, the torus of a hyperbolic family is the torus of
+the pair `(e i, f i)`. -/
+@[simp]
+theorem specialTorus_mulSingle [DecidableEq ι] (i : ι) (t : Rˣ) :
+    h.specialTorus (Pi.mulSingle i t) =
+      hyperbolicPairSpecialTorus Q (h.left_isotropic i) (h.right_isotropic i)
+        (h.polar_left_right i) t :=
+  MonoidHom.noncommPiCoprod_mulSingle (N := fun _ ↦ Rˣ) _ i t
+
+/-- A vector orthogonal to the pairs `(e i, f i)` with `i ≠ k` is moved by the torus of the
+hyperbolic family only through the torus of the pair `(e k, f k)`. -/
+private theorem specialTorus_apply_eq (t : ι → Rˣ) (k : ι) {x : M}
+    (hx : ∀ i, i ≠ k → polar Q x (e i) = 0 ∧ polar Q x (f i) = 0) :
+    (h.specialTorus t : M ≃ₗ[R] M) x =
+      (hyperbolicPairTorus Q (h.left_isotropic k) (h.right_isotropic k) (h.polar_left_right k)
+        (t k) : M ≃ₗ[R] M) x := by
+  classical
+  rw [specialTorus, MonoidHom.noncommPiCoprod_apply (N := fun _ ↦ Rˣ),
+    ← Finset.mul_noncommProd_erase _ (Finset.mem_univ k)]
+  -- The product of the tori of the other pairs fixes `x`.
+  have hmem := Subgroup.noncommProd_mem (MulAction.stabilizer (specialOrthogonalGroup Q) x)
+    (t := Finset.univ.erase k)
+    (f := fun i ↦ hyperbolicPairSpecialTorus Q (h.left_isotropic i) (h.right_isotropic i)
+      (h.polar_left_right i) (t i)) (fun _ _ _ _ hij ↦
+        h.commute_hyperbolicPairSpecialTorus hij _ _) fun i hi ↦ by
+    obtain ⟨hxe, hxf⟩ := hx i (Finset.ne_of_mem_erase hi)
+    exact hyperbolicPairSpecialTorus_mem_stabilizer _ _ _ _ hxe hxf
+  rw [mem_stabilizer_specialOrthogonalGroup_iff] at hmem
+  rw [Subgroup.coe_mul, mul_apply_eq_comp, hmem, coe_hyperbolicPairSpecialTorus]
+
+/-- The torus of a hyperbolic family scales `e k` by `t k`. -/
+@[simp]
+theorem specialTorus_apply_left (t : ι → Rˣ) (k : ι) :
+    (h.specialTorus t : M ≃ₗ[R] M) (e k) = (t k : R) • e k := by
+  rw [h.specialTorus_apply_eq t k fun i hik ↦
+    ⟨h.polar_left_left hik.symm, h.polar_left_right_of_ne hik.symm⟩,
+    hyperbolicPairTorus_apply_left]
+
+/-- The torus of a hyperbolic family scales `f k` by `(t k)⁻¹`. -/
+@[simp]
+theorem specialTorus_apply_right (t : ι → Rˣ) (k : ι) :
+    (h.specialTorus t : M ≃ₗ[R] M) (f k) = (((t k)⁻¹ : Rˣ) : R) • f k := by
+  rw [h.specialTorus_apply_eq t k fun i hik ↦
+    ⟨h.polar_right_left_of_ne hik.symm, h.polar_right_right hik.symm⟩,
+    hyperbolicPairTorus_apply_right]
+
+/-- The torus of a hyperbolic family fixes every vector orthogonal to all the `e i` and `f i`. -/
+theorem specialTorus_apply_of_polar_eq_zero (t : ι → Rˣ) {x : M}
+    (hxe : ∀ i, polar Q x (e i) = 0) (hxf : ∀ i, polar Q x (f i) = 0) :
+    (h.specialTorus t : M ≃ₗ[R] M) x = x := by
+  have hle : (h.specialTorus).range ≤ MulAction.stabilizer (specialOrthogonalGroup Q) x := by
+    rw [specialTorus, MonoidHom.noncommPiCoprod_range, iSup_le_iff]
+    rintro i _ ⟨s, rfl⟩
+    exact hyperbolicPairSpecialTorus_mem_stabilizer _ _ _ _ (hxe i) (hxf i)
+  exact mem_stabilizer_specialOrthogonalGroup_iff.mp (hle ⟨t, rfl⟩)
+
+/-- The torus of a hyperbolic family is injective: `t k` is recovered as `polar Q (g (e k)) (f k)`.
+-/
+theorem specialTorus_injective : Function.Injective h.specialTorus := by
+  intro s t hst
+  funext k
+  have hk := congrArg (fun g : specialOrthogonalGroup Q ↦ polar Q ((g : M ≃ₗ[R] M) (e k)) (f k))
+    hst
+  simp only [specialTorus_apply_left, polar_smul_left, h.polar_left_right, smul_eq_mul,
+    mul_one] at hk
+  exact Units.ext hk
+
+end IsHyperbolicFamily
 
 end QuadraticMap
