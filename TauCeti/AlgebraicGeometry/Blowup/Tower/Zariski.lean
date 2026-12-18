@@ -375,6 +375,12 @@ theorem next_scheme (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
 theorem next_tower (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
     (S.next hV).tower = S.tower.snoc S.centerIdeal := (rfl)
 
+/-- The successor tower projects through the new blowup. -/
+theorem next_toBase (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
+    (S.next hV).tower.toBase = S.centerIdeal.blowupToBase ≫ S.tower.toBase :=
+  (congrArg (fun T : BlowupTower X (n + 1) S.centerIdeal.blowup ↦ T.toBase)
+    (S.next_tower hV)).trans (S.tower.toBase_snoc _)
+
 /-- The successor stage carries the chosen lift to the blowup. -/
 theorem next_lift (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
     haveI := S.isIntegral_blowup hV
@@ -402,7 +408,7 @@ theorem stalkSubringOver_le_next (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
       stalkSubringOver (S.next hV).tower.toBase (S.next hV).center := by
   have := S.isIntegral_blowup hV
   have := S.isModification_blowupToBase hV
-  simpa only [next_tower, BlowupTower.toBase_snoc, center, next_lift, nextLift] using!
+  simpa only [next_toBase, center, next_lift, nextLift] using!
     stalkSubringOver_le_comp S.tower.toBase S.centerIdeal.blowupToBase (S.next_center hV)
 
 /-- **Blowup division property.** Each step `S ↦ S.next` yields a nonzero nonunit
@@ -415,7 +421,7 @@ theorem exists_div_mem_stalkSubringOver_next (hV : V ≠ ⊤) (S : ZariskiStage 
           b / t ∈ stalkSubringOver (S.next hV).tower.toBase (S.next hV).center := by
   have := S.isIntegral_blowup hV
   have := S.isModification_blowupToBase hV
-  simpa only [next_tower, BlowupTower.toBase_snoc, center, next_lift, nextLift] using!
+  simpa only [next_toBase, center, next_lift, nextLift] using!
     (exists_next_lift hV S).choose_spec.2.2
 
 end ZariskiStage
