@@ -459,7 +459,7 @@ theorem comap_ramificationIdealSheaf_of_comp_eq {R : Type u} [CommRing R]
         (cotangentCokernelBaseChangeIso hX hY (h.trans (Category.comp_id g).symm))
     (ramificationIdealSheaf R f).comap e = ramificationIdealSheaf R g :=
   by
-    intro _ hX hY _
+    intro _ hX hY
     exact comap_ramificationIdealSheaf hX hY (h.trans (Category.comp_id g).symm)
 
 end RamificationIdealSheaf
