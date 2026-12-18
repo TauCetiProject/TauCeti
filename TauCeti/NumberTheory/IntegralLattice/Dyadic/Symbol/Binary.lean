@@ -7,7 +7,6 @@ module
 
 public import TauCeti.LinearAlgebra.BilinearForm.JordanSplitting.Prod
 public import TauCeti.NumberTheory.IntegralLattice.Dyadic.Symbol.JordanSplitting
-import Mathlib.LinearAlgebra.Matrix.IsDiag
 
 /-!
 # The `2`-adic symbol of a diagonal binary form
@@ -15,15 +14,14 @@ import Mathlib.LinearAlgebra.Matrix.IsDiag
 The simplest forms over `ℤ_[2]` whose Conway–Sloane `2`-adic symbols show sign walking and oddity
 fusion are the diagonal binary forms `⟨c⟩ ⊕ ⟨d⟩`, the orthogonal sums of the rank-one forms
 `Matrix.toBilin' !![c]` on `Fin 1 → ℤ_[2]`. When `c = 2 ^ k * a` and `d = 2 ^ l * b` with `a`, `b`
-units, the two summands are the constituents of scales `2 ^ k` and `2 ^ l` of a Jordan splitting
-(`TauCeti.isJordanSplitting_prod_toBilin'`). For `k ≠ l` its symbol is `(2 ^ k)_a^{χ₈(a)}
-(2 ^ l)_b^{χ₈(b)}`: rank one and type I at the scales `2 ^ k` and `2 ^ l`, with sign `χ₈(a)` and
-oddity `a` modulo `8` at the first, `χ₈(b)` and `b` at the second, and nothing elsewhere.
+units, the two summands are the constituents of scales `2 ^ k` and `2 ^ l` of a Jordan
+splitting (`LinearMap.BilinForm.isJordanSplitting_prod_toBilin'`). For `k ≠ l` its symbol is
+`(2 ^ k)_a^{χ₈(a)} (2 ^ l)_b^{χ₈(b)}`: rank one and type I at the scales `2 ^ k` and `2 ^ l`,
+with sign `χ₈(a)` and oddity `a` modulo `8` at the first, `χ₈(b)` and `b` at the second, and
+nothing elsewhere.
 
 ## Main results
 
-* `TauCeti.isSymm_prod_toBilin'`: the form `⟨c⟩ ⊕ ⟨d⟩` is symmetric.
-* `TauCeti.isJordanSplitting_prod_toBilin'`: its diagonal Jordan splitting.
 * `TauCeti.twoAdicSymbol_ranks_prod_toBilin'`, `TauCeti.twoAdicSymbol_typeI_prod_toBilin'`,
   `TauCeti.twoAdicSymbol_sign_prod_toBilin'`, `TauCeti.twoAdicSymbol_oddity_prod_toBilin'`: the
   ranks, types, signs and oddities of its symbol.
@@ -39,38 +37,14 @@ open Module ZMod
 
 namespace TauCeti
 
-/-- The orthogonal sum `⟨c⟩ ⊕ ⟨d⟩` of two rank-one forms is symmetric. -/
-theorem isSymm_prod_toBilin' {R : Type*} [CommRing R] (c d : R) :
-    ((Matrix.toBilin' !![c]).prod (Matrix.toBilin' !![d])).IsSymm :=
-  LinearMap.BilinForm.isSymm_prod_iff.mpr
-    ⟨Matrix.isSymm_toBilin'_iff_isSymm.mpr (Matrix.isDiag_of_subsingleton _).isSymm,
-      Matrix.isSymm_toBilin'_iff_isSymm.mpr (Matrix.isDiag_of_subsingleton _).isSymm⟩
-
-/-- **The diagonal Jordan splitting of `⟨2 ^ k * a⟩ ⊕ ⟨2 ^ l * b⟩`.** For units `a` and `b`, the
-two summands are the constituents of scales `2 ^ k` and `2 ^ l` of a Jordan splitting. -/
-theorem isJordanSplitting_prod_toBilin' {a b c d : ℤ_[2]} (ha : IsUnit a) (hb : IsUnit b)
-    {k l : ℕ} (hc : c = 2 ^ k * a) (hd : d = 2 ^ l * b) :
-    ((Matrix.toBilin' !![c]).prod (Matrix.toBilin' !![d])).IsJordanSplitting 2
-      fun i ↦ Submodule.prod (if i = k then ⊤ else ⊥) (if i = l then ⊤ else ⊥) := by
-  subst hc hd
-  exact (LinearMap.BilinForm.isModular_toBilin'_mul ha).isJordanSplitting.prod
-    (LinearMap.BilinForm.isModular_toBilin'_mul hb).isJordanSplitting
-
-/-- The rank of `⊤` or `⊥` in `ℤ_[2]¹`. -/
-private theorem finrank_ite (p : Prop) [Decidable p] :
-    finrank ℤ_[2] ↥(if p then (⊤ : Submodule ℤ_[2] (Fin 1 → ℤ_[2])) else ⊥) =
-      if p then 1 else 0 := by
-  by_cases hp : p
-  · rw [ite_eq_left hp, ite_eq_left hp, finrank_top, Module.finrank_fin_fun]
-  · rw [ite_eq_right hp, ite_eq_right hp, finrank_bot]
-
 /-- The rank of the constituent of scale `2 ^ i` of the diagonal splitting. -/
 private theorem finrank_prod_ite (k l i : ℕ) :
     finrank ℤ_[2] ↥(Submodule.prod (if i = k then (⊤ : Submodule ℤ_[2] (Fin 1 → ℤ_[2])) else ⊥)
       (if i = l then (⊤ : Submodule ℤ_[2] (Fin 1 → ℤ_[2])) else ⊥)) =
       (Finsupp.single k 1 + Finsupp.single l 1 : ℕ →₀ ℕ) i := by
-  rw [(Submodule.prodEquiv _ _).finrank_eq, Module.finrank_prod, finrank_ite, finrank_ite]
-  simp only [add_apply, Finsupp.single_apply]
+  rw [(Submodule.prodEquiv _ _).finrank_eq, Module.finrank_prod]
+  simp only [apply_ite (fun S : Submodule ℤ_[2] (Fin 1 → ℤ_[2]) ↦ finrank ℤ_[2] S), finrank_top,
+    finrank_bot, Module.finrank_fin_fun, add_apply, Finsupp.single_apply, eq_comm]
 
 section Binary
 
@@ -103,9 +77,9 @@ theorem twoAdicSymbol_typeI_prod_toBilin' (ha : IsUnit a) (hb : IsUnit b) (hc : 
     simp [hx] at hxx
   · rintro (rfl | rfl)
     · refine ⟨(fun _ ↦ 1, 0), by simp, ?_⟩
-      simpa [Matrix.toBilin'_apply', hc] using PadicInt.not_two_pow_succ_dvd_two_pow_mul ha i
+      simpa [Matrix.toBilin'_apply', hc] using PadicInt.not_p_pow_succ_dvd_p_pow_mul (p := 2) ha i
     · refine ⟨(0, fun _ ↦ 1), by simp, ?_⟩
-      simpa [Matrix.toBilin'_apply', hd] using PadicInt.not_two_pow_succ_dvd_two_pow_mul hb i
+      simpa [Matrix.toBilin'_apply', hd] using PadicInt.not_p_pow_succ_dvd_p_pow_mul (p := 2) hb i
 
 /-- For `c = 2 ^ k * a` and `d = 2 ^ l * b` with units `a` and `b` and `k ≠ l`, the diagonal
 splitting of `⟨c⟩ ⊕ ⟨d⟩` has oddity `a` at scale `2 ^ k`, `b` at scale `2 ^ l`, and `0`

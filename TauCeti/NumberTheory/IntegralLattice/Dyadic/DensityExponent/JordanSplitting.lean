@@ -284,7 +284,7 @@ theorem dyadicJordanProfile_rankOne_two_pow_mul (i : ℕ) {u : ℤ} (hu : Odd u)
       Finset.mem_singleton, and_iff_left_iff_imp]
     refine fun _ ↦ ⟨b 0, ?_⟩
     rw [hb]
-    exact PadicInt.not_two_pow_succ_dvd_two_pow_mul hu' i
+    exact_mod_cast PadicInt.not_p_pow_succ_dvd_p_pow_mul hu' i
 
 /-- **`⟨2 ^ i u⟩` with `u` odd has dyadic density exponent `i + 1`.** -/
 theorem densityExponent_dyadicJordanProfile_rankOne_two_pow_mul (i : ℕ) {u : ℤ} (hu : Odd u) :

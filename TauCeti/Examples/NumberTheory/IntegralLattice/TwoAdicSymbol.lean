@@ -60,6 +60,7 @@ The symbols of the unimodular lattices come from
 public section
 
 open Module ZMod
+open LinearMap.BilinForm (isJordanSplitting_prod_toBilin' isSymm_prod_toBilin')
 
 namespace TauCeti
 
