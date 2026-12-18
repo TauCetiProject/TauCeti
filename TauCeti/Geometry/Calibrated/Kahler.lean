@@ -257,10 +257,10 @@ theorem immersionVolume_le_of_isPseudoholomorphic (hω : (J.kahlerTwoForm hJ).Is
         integralTopForm o' (mpullback I'' I f' η)) :
     immersionVolume
         (ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle (IB := I) (n := ∞) (F := E))
-        f hf hinj (j.orientation hr) ≤
+        f (hf.of_le (by simp)) hinj (j.orientation hr) ≤
       immersionVolume
         (ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle (IB := I) (n := ∞) (F := E))
-        f' hf' hinj' o' :=
+        f' (hf'.of_le (by simp)) hinj' o' :=
   immersionVolume_le_of_isCalibratedImmersion _ _
     (isCalibration_volumeForm_kahlerTwoForm hJ hω r) f hf hinj _
     (isCalibratedImmersion_volumeForm_kahlerTwoForm hJ hr hf hinj hfj) f' hf' hinj' o' hhom
@@ -280,10 +280,10 @@ theorem immersionVolume_eq_iff_of_isPseudoholomorphic (hω : (J.kahlerTwoForm hJ
         integralTopForm o' (mpullback I'' I f' η)) :
     immersionVolume
         (ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle (IB := I) (n := ∞) (F := E))
-        f hf hinj (j.orientation hr) =
+        f (hf.of_le (by simp)) hinj (j.orientation hr) =
       immersionVolume
         (ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle (IB := I) (n := ∞) (F := E))
-        f' hf' hinj' o' ↔
+        f' (hf'.of_le (by simp)) hinj' o' ↔
       IsCalibratedImmersion
         (ContMDiffRiemannianMetric.ofIsContMDiffRiemannianBundle (IB := I) (n := ∞) (F := E))
         (SmoothTwoForm.volumeForm (J.kahlerTwoForm hJ) r).val f' hf' hinj' o' :=
