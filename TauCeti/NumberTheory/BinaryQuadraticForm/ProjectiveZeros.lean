@@ -17,9 +17,10 @@ so whether it vanishes at a nonzero vector depends only on the line through that
 zeros therefore form a subset `TauCeti.BinaryQuadraticForm.projectiveZeros Q` of the projective
 line `ℙ¹(K)`, realised as Mathlib's `Projectivization K (Fin 2 → K)`.
 
-The zero form vanishes at every point. Over `K = 𝔽_p`, the projective zeros of an integral form
-reduced modulo `p` are the points at which its transforms by integral determinant-`p` matrices
-stay integral (`TauCeti.BinaryQuadraticForm.exists_map_eq_normalizedAction_inv_iff`).
+The zero form vanishes at every point. Over `K = 𝔽_p`, for an integral form `Q`, a point is a
+projective zero of `Q` modulo `p` exactly when `M⁻¹ · Q` is integral for an integral
+determinant-`p` matrix `M` whose `adj(M)ᵀ` modulo `p` has that point as its image
+(`TauCeti.BinaryQuadraticForm.exists_map_eq_normalizedAction_inv_iff`).
 
 ## Main definitions
 

@@ -69,7 +69,7 @@ private theorem smul_normalizedAction_inv (Q : BinaryQuadraticForm ℤ)
     have := RingHom.map_adjugate (Int.castRingHom ℚ) A
     rw [RingHom.mapMatrix_apply, RingHom.mapMatrix_apply] at this
     rw [GeneralLinearGroup.coe_inv, inv_def, hdet, Ring.inverse_eq_inv', hM, ← this]
-    rfl
+    simp [Matrix.smul_apply, smul_eq_mul]
   ext <;>
   simp only [smul_a', smul_b', smul_c', normalizedAction_a, normalizedAction_b,
     normalizedAction_c, hdetinv, hinv, map_a, map_b, map_c, compAdjugate, eval_def,
@@ -96,15 +96,16 @@ private theorem eval_compAdjugate_map (Q : BinaryQuadraticForm ℤ) (A : Matrix 
 /-- **Integrality of `M⁻¹ · Q`.** Let `A` be an integral matrix of prime determinant `p`, `M` its
 image in `GL(2, ℚ)`, and `Q` an integral binary quadratic form. Then the normalized transform
 `M⁻¹ · Q` is integral exactly when `Q` modulo `p` vanishes on the image of `adj(A)ᵀ` modulo `p`,
-the adjugate line of `Aᵀ` modulo `p`. -/
+the adjugate line of `Aᵀ` modulo `p` (which is defined by `Matrix.transpose_map_ne_zero_of_det_eq`
+and `Matrix.det_map_eq_zero_of_det_eq`). -/
 theorem exists_map_eq_normalizedAction_inv_iff [Fact p.Prime] (Q : BinaryQuadraticForm ℤ)
     {A : Matrix (Fin 2) (Fin 2) ℤ} (hA : A.det = p) {M : GL (Fin 2) ℚ}
-    (hM : (M : Matrix (Fin 2) (Fin 2) ℚ) = A.map (Int.castRingHom ℚ))
-    (h0 : (A.map (Int.castRingHom (ZMod p)))ᵀ ≠ 0)
-    (hdet : (A.map (Int.castRingHom (ZMod p)))ᵀ.det = 0) :
+    (hM : (M : Matrix (Fin 2) (Fin 2) ℚ) = A.map (Int.castRingHom ℚ)) :
     (∃ P : BinaryQuadraticForm ℤ, P.map (Int.castRingHom ℚ) =
         (Q.map (Int.castRingHom ℚ)).normalizedAction M⁻¹) ↔
-      (A.map (Int.castRingHom (ZMod p)))ᵀ.adjugateLine h0 hdet ∈
+      (A.map (Int.castRingHom (ZMod p)))ᵀ.adjugateLine
+          (transpose_map_ne_zero_of_det_eq (Fact.out : p.Prime).one_lt hA)
+          ((det_transpose _).trans (det_map_eq_zero_of_det_eq hA)) ∈
         (Q.map (Int.castRingHom (ZMod p))).projectiveZeros := by
   have hp0 : p ≠ 0 := (Fact.out : p.Prime).ne_zero
   have hpQ : (p : ℚ) ≠ 0 := by exact_mod_cast hp0

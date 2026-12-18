@@ -301,7 +301,9 @@ theorem diagCosetLine_mk (γ : Γ) (hv : ![(((γ : SL(2, ℤ)) 1 1 : ℤ) : ZMod
   (rfl)
 
 /-- The point of the coset `γ g Γ` is the image modulo `p` of `adj(γ g)ᵀ`, the adjugate line of
-the transpose of the integral determinant-`p` matrix `γ g = γ diag(p, 1)`. -/
+the transpose of the integral determinant-`p` matrix `γ g = γ diag(p, 1)`. Since `det (γ g) = p`,
+the hypotheses `h0` and `hdet` are supplied by `Matrix.transpose_map_ne_zero_of_det_eq` and
+`Matrix.det_map_eq_zero_of_det_eq` (with `Matrix.det_transpose`). -/
 theorem diagCosetLine_mk_eq_adjugateLine (γ : Γ)
     (h0 : (((γ : Matrix (Fin 2) (Fin 2) ℤ) * diagonal ![(p : ℤ), 1]).map
       (Int.castRingHom (ZMod p)))ᵀ ≠ 0)
@@ -316,16 +318,27 @@ theorem diagCosetLine_mk_eq_adjugateLine (γ : Γ)
   fin_cases i <;>
     simp [adjugate_fin_two, mulVec, dotProduct, Fin.sum_univ_two, Matrix.mul_apply]
 
+variable (p) in
+/-- At tame level, `Γ ∩ Γ⁰(p)` has index `p + 1` in `Γ`, as `Γ⁰(p)` does in `SL(2, ℤ)`. -/
+private theorem index_upperGamma0_subgroupOf (hpN : p.Coprime N) (hΓ : Gamma N ≤ Γ) :
+    ((upperGamma0 p).subgroupOf Γ).index = p + 1 := by
+  rw [← Subgroup.relIndex, relIndex_eq_index_of_Gamma_le hpN (Gamma_le_upperGamma0 p) hΓ,
+    upperGamma0_prime_index hp.out]
+
 variable (p Γ) in
-/-- The point of `ℙ¹(𝔽_p)` attached to a coset of `Γ ∩ Γ⁰(p)` in `Γ`; it is a bijection
-(`upperCosetLine_bijective`), through which `diagCosetLine` factors. -/
-private noncomputable def upperCosetLine :
+/-- The point of `ℙ¹(𝔽_p)` attached to a coset of `Γ ∩ Γ⁰(p)` in `Γ`: the line through `(d, -b)`
+modulo `p` for a representative `γ = [[a, b], [c, d]]`. At tame level it is a bijection
+(`CongruenceSubgroup.upperCosetLine_bijective`), and `diagCosetLine` factors through it
+(`CongruenceSubgroup.diagCosetLine_eq_upperCosetLine`). -/
+noncomputable def upperCosetLine :
     Γ ⧸ (upperGamma0 p).subgroupOf Γ → ℙ (ZMod p) (Fin 2 → ZMod p) :=
   Quotient.lift (fun γ : Γ ↦ Projectivization.mk (ZMod p) _ (coset_vec_ne_zero p (γ : SL(2, ℤ))))
     fun _ _ h ↦ (mk_coset_vec_eq_iff p _ _).mpr <|
       Subgroup.mem_subgroupOf.mp (QuotientGroup.leftRel_apply.mp h)
 
-private theorem upperCosetLine_bijective (hpN : p.Coprime N) (hΓ : Gamma N ≤ Γ) :
+/-- At tame level, the point map on the cosets of `Γ ∩ Γ⁰(p)` in `Γ` is a bijection onto
+`ℙ¹(𝔽_p)`: it is injective, and both sides have `p + 1` elements. -/
+theorem upperCosetLine_bijective (hpN : p.Coprime N) (hΓ : Gamma N ≤ Γ) :
     Function.Bijective (upperCosetLine p Γ) := by
   have : NeZero p := ⟨hp.out.ne_zero⟩
   have hinj : Function.Injective (upperCosetLine p Γ) := by
@@ -335,21 +348,33 @@ private theorem upperCosetLine_bijective (hpN : p.Coprime N) (hΓ : Gamma N ≤ 
     rw [QuotientGroup.eq, Subgroup.mem_subgroupOf]
     exact (mk_coset_vec_eq_iff p _ _).mp h
   -- both sides have `p + 1` elements: `[Γ : Γ ∩ Γ⁰(p)] = [SL(2, ℤ) : Γ⁰(p)]` as `Γ(N) ≤ Γ`
-  have hidx : ((upperGamma0 p).subgroupOf Γ).index = p + 1 := by
-    rw [← Subgroup.relIndex, relIndex_eq_index_of_Gamma_le hpN (Gamma_le_upperGamma0 p) hΓ,
-      upperGamma0_prime_index hp.out]
   refine hinj.bijective_of_nat_card_le ?_
-  rw [Projectivization.card_of_finrank_two _ _ (by simp), Nat.card_zmod, ← hidx]
+  rw [Projectivization.card_of_finrank_two _ _ (by simp), Nat.card_zmod,
+    ← index_upperGamma0_subgroupOf p hpN hΓ]
   exact le_rfl
 
-/-- The point of a coset `γ g Γ` only depends on its image in `Γ ⧸ (Γ ∩ Γ⁰(p))`. -/
-private theorem diagCosetLine_eq_upperCosetLine
+/-- At tame level, the cosets of `Γ ∩ Γ⁰(p)` in `Γ` correspond to the points of `ℙ¹(𝔽_p)`, by
+`CongruenceSubgroup.upperCosetLine`. -/
+noncomputable def upperCosetLineEquiv (hpN : p.Coprime N) (hΓ : Gamma N ≤ Γ) :
+    Γ ⧸ (upperGamma0 p).subgroupOf Γ ≃ ℙ (ZMod p) (Fin 2 → ZMod p) :=
+  Equiv.ofBijective _ (upperCosetLine_bijective hpN hΓ)
+
+@[simp]
+theorem upperCosetLineEquiv_apply (hpN : p.Coprime N) (hΓ : Gamma N ≤ Γ)
+    (c : Γ ⧸ (upperGamma0 p).subgroupOf Γ) :
+    upperCosetLineEquiv hpN hΓ c = upperCosetLine p Γ c := by
+  rw [upperCosetLineEquiv, Equiv.ofBijective_apply]
+
+/-- The point of a coset `γ g Γ` only depends on its image in `Γ ⧸ (Γ ∩ Γ⁰(p))`: `diagCosetLine`
+is `upperCosetLine` composed with the projection `Γ ⧸ (Γ ∩ diagConjSubgroup p Γ) → Γ ⧸ (Γ ∩ Γ⁰(p))`
+(the first component of `Subgroup.quotientEquivProdOfLE`). -/
+theorem diagCosetLine_eq_upperCosetLine
     (c : Γ ⧸ (diagConjSubgroup p Γ).subgroupOf Γ) :
     diagCosetLine p Γ c = upperCosetLine p Γ
       (Subgroup.quotientEquivProdOfLE
         (Subgroup.subgroupOf_mono Γ diagConjSubgroup_le_upperGamma0) c).1 := by
   induction c using QuotientGroup.induction_on
-  rfl
+  simp [Subgroup.quotientEquivProdOfLE_apply, Quotient.map'_mk'', diagCosetLine, upperCosetLine]
 
 /-- Every point of `ℙ¹(𝔽_p)` is the point of some left coset of `Γ g Γ`. -/
 theorem diagCosetLine_surjective (hpN : p.Coprime N) (hΓ : Gamma N ≤ Γ) :
@@ -381,17 +406,10 @@ theorem natCard_diagCosetLine_preimage (hpN : p.Coprime N) (hΓ : Gamma N ≤ Γ
     (Subgroup.quotientEquivProdOfLE hst).subtypeEquiv fun c ↦ by
       rw [Set.mem_preimage, Set.mem_singleton_iff, diagCosetLine_eq_upperCosetLine,
         (upperCosetLine_bijective hpN hΓ).1.eq_iff]
-  have e2 : {z : (Γ ⧸ t) × (t ⧸ s.subgroupOf t) // z.fst = q} ≃ t ⧸ s.subgroupOf t :=
-    { toFun := fun z ↦ z.val.snd
-      invFun := fun y ↦ ⟨(q, y), rfl⟩
-      left_inv := by rintro ⟨⟨_, _⟩, rfl⟩; rfl
-      right_inv := fun _ ↦ rfl }
-  have hfib := e1.trans e2
-  rw [Nat.card_congr hfib]
+  rw [Nat.card_congr (e1.trans (Equiv.prodSubtypeFstEquivSubtypeProd (p := (· = q)))),
+    Nat.card_prod, Nat.card_unique, one_mul]
   -- `[t : s] (p + 1) = [Γ : s] = (p + 1) e`, and `p + 1 ≠ 0`
-  have ht : t.index = p + 1 := by
-    rw [← Subgroup.relIndex, relIndex_eq_index_of_Gamma_le hpN (Gamma_le_upperGamma0 p) hΓ,
-      upperGamma0_prime_index hp.out]
+  have ht : t.index = p + 1 := index_upperGamma0_subgroupOf p hpN hΓ
   have hs := Subgroup.relIndex_mul_index hst
   rw [ht, show s.index = _ from relIndex_diagConjSubgroup hpN hΓ, mul_comm] at hs
   exact Nat.eq_of_mul_eq_mul_left (Nat.succ_pos p) hs
