@@ -8,6 +8,7 @@ module
 public import TauCeti.Algebra.Lie.Basic
 public import TauCeti.Algebra.Lie.Weights.Borel
 import TauCeti.Algebra.Lie.Weights.Eigenvector
+import TauCeti.Algebra.Lie.Weights.Root.String
 public import TauCeti.Algebra.Lie.Weights.Integrality
 
 /-!
@@ -53,6 +54,9 @@ combination of the simple coroots.
 
 * `TauCeti.isHighestWeightVector_iff_forall_rootSpace`: it is enough to check that each *positive
   root space* annihilates `v`, the positive nilradical being spanned by them.
+* `TauCeti.isHighestWeightVector_of_forall_mem_support`: the *simple* root spaces already suffice,
+  since they generate the action of the positive ones
+  (`TauCeti.lie_eq_zero_of_mem_rootSpace_of_forall_mem_support`).
 * `TauCeti.IsHighestWeightVector.unique`: a vector is a highest weight vector for at most one
   weight.
 * `TauCeti.IsHighestWeightVector.map` and `TauCeti.IsHighestWeightVector.congr`: morphisms with
@@ -260,6 +264,37 @@ theorem isHighestWeightVector_iff_forall_rootSpace {lam : Dual K H} {v : M} :
           ∀ x ∈ rootSpace H (α : H → K), ⁅x, v⁆ = 0 :=
   ⟨fun hv => ⟨hv.ne_zero, hv.lie_eq_smul, fun _ hα _ hx => hv.lie_eq_zero_of_mem_rootSpace hα hx⟩,
     fun ⟨hv0, hcartan, hpos⟩ => isHighestWeightVector_of_forall_rootSpace hv0 hcartan hpos⟩
+
+omit [Module K M] [LieModule K L M] in
+/-- **Simple root spaces generate the action of the positive ones.** A vector annihilated by the
+root space of every simple root is annihilated by the root space of every positive root. -/
+theorem lie_eq_zero_of_mem_rootSpace_of_forall_mem_support {v : M}
+    (hv : ∀ i ∈ b.support, ∀ x ∈ rootSpace H ((i : Weight K H L) : H → K), ⁅x, v⁆ = 0)
+    {k : H.root} (hk : k ∈ posRoots (IsKilling.rootSystem H) b) :
+    ∀ x ∈ rootSpace H ((k : Weight K H L) : H → K), ⁅x, v⁆ = 0 := by
+  refine RootPairing.Base.IsPos.induction_on_add (p := fun k : H.root ↦
+    ∀ x ∈ rootSpace H ((k : Weight K H L) : H → K), ⁅x, v⁆ = 0)
+    ((mem_posRoots _ b k).mp hk) hv fun i j k hijk hi hj x hx ↦ ?_
+  have hfun : ⇑(k : Weight K H L) = ⇑(i : Weight K H L) + ⇑(j : Weight K H L) := by
+    ext h
+    simpa using LinearMap.congr_fun hijk h
+  -- `x` is the bracket of a fixed root vector of `αᵢ` with a root vector of the simple root `αⱼ`
+  obtain ⟨a, ha, ha0⟩ := (i : Weight K H L).exists_ne_zero
+  rw [hfun] at hx
+  obtain ⟨c, hc, rfl⟩ := exists_mem_rootSpace_lie_eq (H.isNonZero_coe_root i)
+    (H.isNonZero_coe_root j) (by rw [← hfun]; exact H.isNonZero_coe_root k)
+    (by rw [← hfun]; exact (k : Weight K H L).genWeightSpace_ne_bot) ha ha0 hx
+  rw [lie_lie, hi a ha, hv j hj c hc, lie_zero, lie_zero, sub_zero]
+
+omit [LieModule K L M] in
+/-- **Simple root spaces suffice.** A nonzero `H`-eigenvector annihilated by the root space of
+every simple root is a highest weight vector. -/
+theorem isHighestWeightVector_of_forall_mem_support {lam : Dual K H} {v : M} (hv0 : v ≠ 0)
+    (hcartan : ∀ x : H, ⁅(x : L), v⁆ = lam x • v)
+    (hsimple : ∀ i ∈ b.support, ∀ x ∈ rootSpace H ((i : Weight K H L) : H → K), ⁅x, v⁆ = 0) :
+    IsHighestWeightVector b lam v :=
+  isHighestWeightVector_of_forall_rootSpace hv0 hcartan fun _ hk ↦
+    lie_eq_zero_of_mem_rootSpace_of_forall_mem_support hsimple hk
 
 /-! ### The weight exhibited by a highest weight vector -/
 

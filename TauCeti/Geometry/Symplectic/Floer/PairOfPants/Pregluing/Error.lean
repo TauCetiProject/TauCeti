@@ -377,7 +377,7 @@ private theorem floerOperator_preglueEnd_eq_inv_smul_indicator (ω : SymplecticF
 for every large `R` the scaled end error `Φ_R` of the pre-glued pair of pants `w_R` is continuous
 on the neck `N = [R - 1, R + 1] × [0, 1]` and bounded there by `c e^{-κ R}`, and `F(w_R)` is
 almost everywhere `λ⁻¹ 1_N Φ_R` read in the band coordinates of the end `q`. -/
-private theorem exists_eventually_floerOperator_preglueEnd_ae_eq_inv_smul_indicator
+theorem exists_eventually_floerOperator_preglueEnd_ae_eq_inv_smul_indicator
     (ω : SymplecticForm V)
     (hH : Periodic (H q) 1) (hHs : ContDiff ℝ 2 (uncurry (H q)))
     (hJe : Continuous (uncurry fun t y ↦ (Je t y).toLinearMap.toContinuousLinearMap))

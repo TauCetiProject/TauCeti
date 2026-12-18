@@ -280,8 +280,7 @@ theorem relativeSmoothCochainLift_naturality (hf : ContMDiff I I' ∞ f) (hW : S
       (smoothSingularPairMap hf hW))
   simp only [smoothSingularPairMap_right, extendMap_comp] at hα
   rw [relativeSmoothCochainLift, relativeSmoothCochainLift, relativeSmoothCochainComplex.map_def]
-  exact (CochainComplex.mappingCocone.lift_comp_shiftFunctor_map_mappingCone_map _ _ _ _ _ _ _ _
-    hα 0 0 (by simp) _ _).symm
+  exact (CochainComplex.mappingCocone.lift_comp_map _ _ _ _ _ _ _ _ hα 0 0 (by simp) _ _).symm
 
 /-- The identification `relativeSmoothCohomologyIso` of the cohomology of the mapping cocone of
 restriction of smooth cochains with smooth relative cohomology is natural in smooth maps of open

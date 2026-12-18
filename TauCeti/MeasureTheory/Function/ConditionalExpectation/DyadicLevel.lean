@@ -10,11 +10,11 @@ public import Mathlib.MeasureTheory.Integral.Average
 public import Mathlib.Probability.Process.Filtration
 public import TauCeti.MeasureTheory.Function.ConditionalExpectation.Relative
 public import TauCeti.MeasureTheory.Measure.DyadicLevel
-import Mathlib.Order.Setoid.Partition
 import TauCeti.Algebra.BigOperators.Group.Finset.Indicator
 import TauCeti.MeasureTheory.Function.ConditionalExpectation.Partition
 import TauCeti.MeasureTheory.Measure.DyadicLevel.BinaryCode
 import TauCeti.MeasureTheory.Measure.Partition
+import TauCeti.Order.Disjoint
 
 /-!
 # Conditional expectations onto dyadic levels as prefix averages
@@ -103,12 +103,7 @@ theorem exists_bit_condExp_ae_eq_setAverage {F : Filtration ℕ m} {n : ℕ}
   obtain ⟨hk, anc, hanc, c, hc⟩ := exists_ancestor_binaryCode hDm (fun j i => (hD j i).2) hdisj
     hcover (fun i j hij b => hae j _ (F.mono (min_le_min_right n hij) _ (hD i b).1)) n
   -- The finest cell containing a point, and the bits coding it.
-  let P : IndexedPartition (D n) := .mk' (D n) (hdisj n)
-    (fun a => nonempty_of_measure_ne_zero (μ := μ) (by simp [(hD n a).2]))
-    fun ω => mem_iUnion.1 ((hcover n).symm ▸ mem_univ ω : ω ∈ ⋃ a, D n a)
-  have hpre (a) : P.index ⁻¹' {a} = D n a := by
-    ext ω
-    exact P.mem_iff_index_eq.symm
+  obtain ⟨idx, hpre⟩ := (hdisj n).exists_preimage_singleton_eq (hcover n)
   obtain ⟨bit, hbitm, hcell, hmass⟩ := exists_bit_of_equiv
     (measurable_to_countable' fun a => hpre a ▸ hDm n a) (fun a => hpre a ▸ (hD n a).2) c
   refine ⟨k, bit, hk, hbitm, hmass, fun j hj u hu => ?_⟩
@@ -118,7 +113,7 @@ theorem exists_bit_condExp_ae_eq_setAverage {F : Filtration ℕ m} {n : ℕ}
     (fun A hA => hae j A (by rwa [min_eq_left hj])) hu).trans ?_
   filter_upwards [ae_all_iff.2 fun a => hanc j n hj a] with ω hω
   rw [Finset.sum_indicator_apply_of_mem ((hdisj j).set_pairwise _) (Finset.mem_univ _)
-    (hω (P.index ω) (P.mem_index ω)), hcell (k j) (hk hj) ω]
+    (hω (idx ω) ((hpre (idx ω)).subset rfl)), hcell (k j) (hk hj) ω]
   refine setAverage_congr ((ae_eq_biUnion_preimage_of_ae_subset (hdisj j)
     (EventuallyEqSet.of_eq (hcover n)) (hanc j n hj) _).trans (EventuallyEqSet.of_eq ?_))
   ext x

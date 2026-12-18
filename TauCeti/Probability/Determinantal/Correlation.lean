@@ -12,6 +12,8 @@ public import Mathlib.Data.Fintype.CardEmbedding
 import Mathlib.Analysis.Matrix.PosDef
 import TauCeti.Analysis.Matrix.PosSemidef.Basic
 import TauCeti.Data.Fin.Sum
+import TauCeti.MeasureTheory.Constructions.Pi
+import TauCeti.MeasureTheory.Constructions.Pi.Sum
 import TauCeti.MeasureTheory.Integral.Bochner.WithDensity
 import TauCeti.MeasureTheory.MeasurableSpace.Pi.Basic
 
@@ -93,19 +95,18 @@ private theorem lintegral_comp_determinantalEnsemble_eq (hφ : ∀ i, AEMeasurab
   have hea (p : Fin k) : e.symm (a p) = Sum.inl p := by rw [← he, Equiv.symm_apply_apply]
   -- The labelled configuration as the chosen particles and the remaining ones.
   let T := (MeasurableEquiv.sumPiEquivProdPi fun _ : Fin k ⊕ Fin (Fintype.card ι - k) ↦ E
-    ).symm.trans (MeasurableEquiv.piCongrLeft (fun _ ↦ E) e)
+    ).symm.trans (MeasurableEquiv.arrowCongr' e (.refl E))
+  have hT_coe : ⇑T = fun p ↦ Sum.elim p.1 p.2 ∘ e.symm :=
+    MeasurableEquiv.coe_sumPiEquivProdPi_symm_trans_arrowCongr' e
   have hT : MeasurePreserving T ((Measure.pi fun _ : Fin k ↦ μ).prod
-      (Measure.pi fun _ : Fin (Fintype.card ι - k) ↦ μ)) (Measure.pi fun _ : ι ↦ μ) :=
-    (measurePreserving_piCongrLeft (fun _ ↦ μ) e).comp
-      (measurePreserving_sumPiEquivProdPi_symm fun _ ↦ μ)
+      (Measure.pi fun _ : Fin (Fintype.card ι - k) ↦ μ)) (Measure.pi fun _ : ι ↦ μ) := by
+    rw [hT_coe]
+    exact measurePreserving_sumElim_comp_symm (fun _ ↦ μ) e
   have hTe (y : Fin k → E) (w : Fin (Fintype.card ι - k) → E) :
       T (y, w) = Fin.append y w ∘ (e.symm.trans finSumFinEquiv) := by
     ext i
     obtain ⟨s, rfl⟩ := e.surjective i
-    simp only [T, MeasurableEquiv.coe_trans, Function.comp_apply,
-      MeasurableEquiv.coe_piCongrLeft, MeasurableEquiv.coe_sumPiEquivProdPi_symm,
-      Equiv.piCongrLeft_apply_apply, Equiv.trans_apply, Equiv.symm_apply_apply]
-    cases s <;> simp
+    cases s <;> simp [hT_coe]
   have hdens_ae : AEMeasurable (fun x ↦ ENNReal.ofReal (determinantalDensity φ x))
       (Measure.pi fun _ : ι ↦ μ) :=
     ENNReal.measurable_ofReal.comp_aemeasurable (aemeasurable_determinantalDensity hφ)
