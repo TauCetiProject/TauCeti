@@ -32,7 +32,7 @@ open TauCeti.Polynomial
 namespace TauCeti.Polynomial
 
 variable {κ : Type*} [Fintype κ] [DecidableEq κ]
-  (T₀ : ℝ) (R a s : ℝ → GeneralLinearGroup κ ℝ)
+  {T₀ : ℝ} {R a s : ℝ → GeneralLinearGroup κ ℝ}
   (hp : ∀ i j, IsPolynomialOnTail T₀ (fun t ↦ (R t).val i j))
   (h0 : R T₀ = 1) (hne : ∃ t ≥ T₀, R t ≠ 1)
   (hprod : ∀ t ≥ T₀, R t = a t * s t)
@@ -65,6 +65,6 @@ theorem exists_noncontracting_split :
     ∃ t ≥ T₀, s t ≠ 1 ∧
       ∀ (r : ℝ) (v : κ → ℝ), v ≠ 0 → (s t).val *ᵥ v = r • v → 1 ≤ r :=
   ((eventually_ge_atTop T₀).and
-    (eventually_noncontracting_split T₀ R a s hp h0 hne hprod hc hd hs hr)).exists
+    (eventually_noncontracting_split hp h0 hne hprod hc hd hs hr)).exists
 
 end TauCeti.Polynomial
