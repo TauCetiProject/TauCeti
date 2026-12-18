@@ -163,8 +163,11 @@ theorem exists_hom_isContraction_of_isExceptionalCurveOfFirstKind [M.IsProper]
     hE.exists_contraction_of_isAmple M.toBase ha
   let : Y.Over (Spec (.of R)) := ⟨g⟩
   have : Y.IsProjectiveOver R := hproj
-  have : AlgebraicGeometry.IsProper g := inferInstanceAs
-    (AlgebraicGeometry.IsProper (Y ↘ Spec (.of R)))
+  -- The local over-structure uses the morphism supplied by the contraction theorem.
+  have hg : Y ↘ Spec (.of R) = g := rfl
+  have : AlgebraicGeometry.IsProper g := by
+    rw [← hg]
+    infer_instance
   -- The curve lies over the closed point of `R`, and it is the fibre over `q`.
   have := hE.isIntegral_subscheme
   obtain ⟨x, hx⟩ : (E.support : Set M.total).Nonempty := by

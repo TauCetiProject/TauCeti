@@ -197,8 +197,7 @@ theorem compl_centre (f : X ⟶ Y) : f.centreᶜ = f.isoLocus :=
 /-- The isomorphism locus consists of the points outside the centre. -/
 theorem mem_isoLocus_iff_notMem_centre (f : X ⟶ Y) {y : Y} :
     y ∈ f.isoLocus ↔ y ∉ f.centre := by
-  rw [← SetLike.mem_coe, ← f.compl_centre]
-  rfl
+  rw [← SetLike.mem_coe, ← f.compl_centre, Set.mem_compl_iff]
 
 /-- A morphism with singleton centre is an isomorphism away from that point. -/
 theorem mem_isoLocus_of_centre_eq_singleton (f : X ⟶ Y) {q y : Y}
