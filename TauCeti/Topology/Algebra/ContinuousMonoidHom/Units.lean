@@ -18,6 +18,7 @@ bundles the induced map only for continuous multiplicative equivalences
 
 ## Main definitions
 
+* `ContinuousMonoidHom.unitsVal`: a units-valued homomorphism viewed in the ambient monoid.
 * `ContinuousMonoidHom.unitsMap`: the continuous homomorphism of unit groups induced by a
   continuous monoid homomorphism.
 -/
@@ -27,6 +28,32 @@ public section
 namespace ContinuousMonoidHom
 
 variable {M N : Type*} [Monoid M] [Monoid N] [TopologicalSpace M] [TopologicalSpace N]
+
+/-- A continuous homomorphism into the units of a monoid, viewed in the monoid itself. -/
+def unitsVal (χ : M →ₜ* Nˣ) : M →ₜ* N :=
+  ⟨(Units.coeHom N).comp χ.toMonoidHom, Units.continuous_val.comp χ.continuous⟩
+
+@[simp]
+theorem unitsVal_apply (χ : M →ₜ* Nˣ) (x : M) : χ.unitsVal x = (χ x : N) :=
+  (rfl)
+
+@[simp]
+theorem unitsVal_one : (1 : M →ₜ* Nˣ).unitsVal = 1 := by
+  ext x
+  simp
+
+/-- A continuous homomorphism into units is determined by its values in the ambient monoid. -/
+theorem unitsVal_injective : Function.Injective (unitsVal (M := M) (N := N)) :=
+  fun χ ψ h ↦ ContinuousMonoidHom.ext fun x ↦ Units.ext (by simpa using congr($h x))
+
+@[simp]
+theorem unitsVal_inj {χ ψ : M →ₜ* Nˣ} : χ.unitsVal = ψ.unitsVal ↔ χ = ψ :=
+  unitsVal_injective.eq_iff
+
+/-- Forgetting the units preserves and reflects triviality. -/
+@[simp]
+theorem unitsVal_eq_one {χ : M →ₜ* Nˣ} : χ.unitsVal = 1 ↔ χ = 1 := by
+  rw [← unitsVal_one, unitsVal_inj]
 
 /-- The continuous homomorphism `Units.map f : Mˣ →ₜ* Nˣ` of unit groups induced by a continuous
 monoid homomorphism `f : M →ₜ* N`. -/
