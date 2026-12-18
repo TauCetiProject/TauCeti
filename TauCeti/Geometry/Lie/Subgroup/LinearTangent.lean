@@ -13,11 +13,11 @@ public import Mathlib.Analysis.Normed.Module.FiniteDimension
 # Tangent spaces of closed subgroups in a linear representation
 
 Use the algebra of the representation as the common ambient space.
-Tangent vectors are exactly the generators of exponential lines in the
-subgroup.
+For a closed subgroup and a closed embedding, tangent vectors are exactly
+the generators of exponential lines in the image of the subgroup.
 -/
 
-@[expose] public section
+public section
 
 open Set Module Topology
 
@@ -30,10 +30,19 @@ variable {G R : Type*} [Group G] [NormedRing R] [NormedAlgebra ℝ R]
   [FiniteDimensional ℝ R]
 
 /-- The tangent space at the identity of a subgroup in a linear representation. -/
-noncomputable abbrev linearTangent (ρ : G →* Rˣ) (H : Subgroup G) : Submodule ℝ R :=
+noncomputable def linearTangent (ρ : G →* Rˣ) (H : Subgroup G) : Submodule ℝ R :=
   (H.map ρ).linearLieSubalgebra.toSubmodule
 
 variable {ρ : G →* Rˣ} {H K : Subgroup G} {z : R}
+
+theorem linearTangent_def (ρ : G →* Rˣ) (H : Subgroup G) :
+    linearTangent ρ H = (H.map ρ).linearLieSubalgebra.toSubmodule := (rfl)
+
+/-- Tangent vectors are the elements of the linear Lie subalgebra of the image. -/
+theorem mem_linearTangent_iff_mem_linearLieSubalgebra :
+    z ∈ linearTangent ρ H ↔ z ∈ (H.map ρ).linearLieSubalgebra := by
+  rw [linearTangent_def]
+  rfl
 
 /-- Inclusion of subgroups gives inclusion of tangent spaces. -/
 theorem linearTangent_mono (ρ : G →* Rˣ) (h : H ≤ K) :

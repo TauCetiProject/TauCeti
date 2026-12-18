@@ -5,16 +5,23 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Geometry.Lie.Subgroup.TangentFrame
+public import TauCeti.Analysis.Normed.Algebra.Basic
 public import Mathlib.Analysis.Calculus.ImplicitFunction.ProdDomain
-import Mathlib.Analysis.SpecialFunctions.Exponential
+public import Mathlib.Analysis.Normed.Algebra.Exponential
+import Mathlib.Analysis.Calculus.FDeriv.Mul
+import Mathlib.Analysis.Normed.Module.FiniteDimension
+import TauCeti.Analysis.Normed.Algebra.Exponential.Projection
 
 /-!
 # Transverse corrections in exponential coordinates
 
-Correct a small displacement on both sides by elements of a
-fixed subgroup. The right-hand parameter is an implicit function
-of the left-hand parameter and the displacement.
+Let `P` be a left inverse of `B`. Near `(0, 1)` there is a local solution
+`θ(u, a)` of `P (exp (B u) * a * exp (B (-θ(u, a))) - 1) = 0`.
+
+## References
+
+* G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent groups
+  over local fields on homogeneous spaces*, Invent. Math. 116 (1994), §10, pp. 386–387.
 -/
 
 public section
@@ -24,7 +31,7 @@ open scoped NNReal
 
 attribute [local instance] TauCeti.normedAlgebraRatOfReal
 
-namespace Subgroup
+namespace TauCeti
 
 variable {R E : Type*} [NormedRing R] [NormedAlgebra ℝ R]
   [FiniteDimensional ℝ R] [NormedAddCommGroup E] [NormedSpace ℝ E]
@@ -44,9 +51,9 @@ private theorem adjustment_derivative :
   let Z : ((E × R) × E) →L[ℝ] R := B ∘L (-ContinuousLinearMap.snd ℝ (E × R) E)
   let z : (E × R) × E := ((0, 1), 0)
   have hA : HasStrictFDerivAt exp (1 : R →L[ℝ] R) (A z) := by
-    simpa [A, z] using (hasStrictFDerivAt_exp_zero (𝕂 := ℝ) (𝔸 := R))
+    exact hasStrictFDerivAt_exp_of_eq_zero (by simp [A, z])
   have hZ : HasStrictFDerivAt exp (1 : R →L[ℝ] R) (Z z) := by
-    simpa [Z, z] using (hasStrictFDerivAt_exp_zero (𝕂 := ℝ) (𝔸 := R))
+    exact hasStrictFDerivAt_exp_of_eq_zero (by simp [Z, z])
   have h := (((hA.comp z A.hasStrictFDerivAt).mul' C.hasStrictFDerivAt).mul'
     (hZ.comp z Z.hasStrictFDerivAt)).const_sub 1
   refine ⟨_, P.hasStrictFDerivAt.comp z h, ?_, ?_⟩
@@ -124,4 +131,4 @@ theorem exists_right_correction :
   rw [sub_sub_cancel] at he'
   linarith
 
-end Subgroup
+end TauCeti

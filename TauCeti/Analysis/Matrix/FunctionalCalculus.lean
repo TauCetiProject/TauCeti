@@ -76,6 +76,8 @@ with a measurable random matrix `ω ↦ A ω` gives measurability of `ω ↦ cfc
 
 ## Main results
 
+* `Matrix.cfc_sqrt_mul_cfc_mul_cfc_sqrt`, `Matrix.cfc_inv_sqrt_mul_cfc_mul_cfc_inv_sqrt` —
+  congruence by `A^(1/2)` or `A^(-1/2)` multiplies or divides the scalar function by the identity;
 * `Matrix.IsHermitian.cfc_mul_eq_mul_cfc` — `A * V = V * B` implies `cfc f A * V = V * cfc f B`;
 * `Matrix.cfc_transpose`, `Matrix.cfc_reindex` — the functional calculus commutes with
   transposition and with reindexing;
@@ -146,6 +148,25 @@ scalar function by the identity. -/
 theorem IsHermitian.cfc_mul (hA : A.IsHermitian) (f : ℝ → ℝ) :
     cfc f A * A = cfc (fun x ↦ f x * x) A :=
   (TauCeti.cfc_mul_id f A (A.finite_real_spectrum.continuousOn _) hA.isSelfAdjoint).symm
+
+/-- Congruence by `A^(1/2)` multiplies the scalar function by the identity:
+`A^(1/2) u(A) A^(1/2) = cfc (fun x ↦ x * u x) A` for `A` with spectrum in `[0, ∞)`. -/
+theorem cfc_sqrt_mul_cfc_mul_cfc_sqrt (hA : spectrum ℝ A ⊆ Set.Ici 0) (u : ℝ → ℝ) :
+    cfc Real.sqrt A * cfc u A * cfc Real.sqrt A = cfc (fun x ↦ x * u x) A := by
+  have hc (v : ℝ → ℝ) : ContinuousOn v (spectrum ℝ A) := A.finite_real_spectrum.continuousOn _
+  rw [← cfc_mul _ _ A (hc _) (hc _), ← cfc_mul _ _ A (hc _) (hc _)]
+  refine cfc_congr fun x hx ↦ ?_
+  rw [mul_comm, ← mul_assoc, Real.mul_self_sqrt (hA hx)]
+
+/-- Congruence by `A^(-1/2)` divides the scalar function by the identity:
+`A^(-1/2) u(A) A^(-1/2) = cfc (fun x ↦ u x / x) A` for `A` with spectrum in `[0, ∞)`. -/
+theorem cfc_inv_sqrt_mul_cfc_mul_cfc_inv_sqrt (hA : spectrum ℝ A ⊆ Set.Ici 0) (u : ℝ → ℝ) :
+    cfc (fun x ↦ (Real.sqrt x)⁻¹) A * cfc u A * cfc (fun x ↦ (Real.sqrt x)⁻¹) A =
+      cfc (fun x ↦ u x / x) A := by
+  have hc (v : ℝ → ℝ) : ContinuousOn v (spectrum ℝ A) := A.finite_real_spectrum.continuousOn _
+  rw [← cfc_mul _ _ A (hc _) (hc _), ← cfc_mul _ _ A (hc _) (hc _)]
+  refine cfc_congr fun x hx ↦ ?_
+  rw [mul_comm, ← mul_assoc, ← mul_inv, Real.mul_self_sqrt (hA hx), div_eq_inv_mul]
 
 /-- **The functional calculus preserves intertwiners.** If a rectangular matrix `V` intertwines
 the Hermitian matrices `A` and `B`, that is `A * V = V * B`, then `cfc f A * V = V * cfc f B` for

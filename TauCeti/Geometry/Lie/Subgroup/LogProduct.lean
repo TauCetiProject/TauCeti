@@ -51,7 +51,9 @@ private theorem eventually_log_mem_linearLieAlgebra_of_data
   have he : u.val.val = exp (L X) := by
     simpa only [one_smul, X, hu, d.subtypeVal_apply, L, LinearMap.comp_apply,
       LinearEquiv.coe_toLinearMap, LieHom.coe_toLinearMap] using d.coe_lieExp_smul X 1
-  rw [he, show log (exp (L X)) = L X from hlog]
+  rw [he]
+  have hX : log (exp (L X)) = L X := by simpa only [X] using hlog
+  rw [hX]
   rw [Subgroup.mem_linearLieAlgebra_iff_forall_exp]
   intro t
   refine ⟨_, (lieExp (t • X) : K).property, ?_⟩
@@ -84,10 +86,15 @@ private theorem eventually_logProduct_mem_linearLieAlgebra {K : Subgroup Rˣ}
   filter_upwards [ht.eventually (eventually_log_mem_linearLieAlgebra_of_isClosed hK)] with t h
   simpa only [f, Units.val_mul, TauCeti.expUnit_coe] using h
 
+end Subgroup
+
+namespace TauCeti
+
 /-- The logarithm of a product of small exponentials is tangent to every
 closed subgroup whose tangent space contains the two arguments. The radius
 is independent of the subgroup. -/
-theorem eventually_logProduct_mem_linearTangent (R : Type*) [NormedRing R] [NormedAlgebra ℝ R]
+theorem eventually_log_exp_mul_exp_mem_linearLieSubalgebra
+    (R : Type*) [NormedRing R] [NormedAlgebra ℝ R]
     [FiniteDimensional ℝ R] :
     ∀ᶠ p : R × R in 𝓝 0, ∀ K : Subgroup Rˣ, IsClosed (K : Set Rˣ) →
       p.1 ∈ K.linearLieSubalgebra.toSubmodule → p.2 ∈ K.linearLieSubalgebra.toSubmodule →
@@ -108,7 +115,7 @@ theorem eventually_logProduct_mem_linearTangent (R : Type*) [NormedRing R] [Norm
     have hs : AnalyticAt ℝ (fun s : ℝ ↦ s • p) t := analyticAt_id.smul analyticAt_const
     exact (Q.analyticAt _).comp ((ha ht').comp (f := fun s : ℝ ↦ s • p) hs)
   have hz : f =ᶠ[𝓝 0] 0 := by
-    filter_upwards [eventually_logProduct_mem_linearLieAlgebra hK
+    filter_upwards [Subgroup.eventually_logProduct_mem_linearLieAlgebra hK
       ((Subgroup.mem_linearLieSubalgebra_iff hK).mp hx)
       ((Subgroup.mem_linearLieSubalgebra_iff hK).mp hy)] with t ht
     exact (Submodule.Quotient.mk_eq_zero W).mpr
@@ -121,7 +128,7 @@ theorem eventually_logProduct_mem_linearTangent (R : Type*) [NormedRing R] [Norm
 
 /-- One radius and one Lipschitz constant control the multiplication
 in exponential coordinates for every closed subgroup of the unit group. -/
-theorem exists_logProduct_bounds (R : Type*) [NormedRing R] [NormedAlgebra ℝ R]
+theorem exists_log_exp_mul_exp_bounds (R : Type*) [NormedRing R] [NormedAlgebra ℝ R]
     [FiniteDimensional ℝ R] :
     ∃ (r : ℝ) (L : ℝ≥0), 0 < r ∧ 1 ≤ L ∧
       (∀ x : R, ‖x‖ ≤ r → log (exp x) = x) ∧
@@ -139,13 +146,19 @@ theorem exists_logProduct_bounds (R : Type*) [NormedRing R] [NormedAlgebra ℝ R
     have h := localBCH_map_exp R
     rw [localBCH_def, Germ.map_coe, Germ.coe_eq] at h
     exact h
-  have he := hexp.and (eventually_logProduct_mem_linearTangent R)
+  have he := hexp.and (eventually_log_exp_mul_exp_mem_linearLieSubalgebra R)
   obtain ⟨s, hsp, hsp'⟩ := Metric.nhds_basis_closedBall.mem_iff.mp (inter_mem hs he)
   refine ⟨min r s, L, lt_min hr hsp, le_add_self, ?_, ?_, ?_⟩
   · exact fun x hx ↦ hr' (mem_closedBall_zero_iff.mpr (hx.trans (min_le_left ..)))
   · exact hl.mono fun _ hp ↦ (hsp' (Metric.closedBall_subset_closedBall
       (min_le_right ..) hp)).1
   exact fun p hp ↦ (hsp' (mem_closedBall_zero_iff.mpr (hp.trans (min_le_right ..)))).2
+
+end TauCeti
+
+namespace Subgroup
+
+variable {R : Type*} [NormedRing R] [NormedAlgebra ℝ R] [FiniteDimensional ℝ R]
 
 /-- Logarithms of subgroup elements near one belong to the tangent space
 in the chosen representation. -/
@@ -158,6 +171,7 @@ theorem eventually_log_mem_linearTangent {G : Type*} [Group G] [TopologicalSpace
   rw [show f 1 = 1 by apply Subtype.ext; simp [f]] at ht
   have hk : IsClosed (H.map ρ : Set Rˣ) := hρ.isClosedMap _ hH
   filter_upwards [ht.eventually (eventually_log_mem_linearLieAlgebra_of_isClosed hk)] with u hu
-  exact (Subgroup.mem_linearLieSubalgebra_iff hk).mpr hu
+  exact mem_linearTangent_iff_mem_linearLieSubalgebra.mpr
+    ((Subgroup.mem_linearLieSubalgebra_iff hk).mpr hu)
 
 end Subgroup

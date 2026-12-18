@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Normed.Module.UMD.DirectSum
 public import TauCeti.Analysis.Normed.Module.UMD.Hilbert
 import TauCeti.Analysis.Normed.Lp.PiLp.Basic
-import Mathlib.Analysis.Normed.Lp.LpEquiv
+import TauCeti.Analysis.Normed.Lp.PiLp.LpEquiv
 
 /-!
 # Upper UMD bounds for finite supremum-norm products
@@ -47,15 +47,11 @@ with loss at most the number of coordinates to the power `1 / p.toReal`. The exp
 is finite; the index type may be empty. -/
 theorem CubeBound.pi {C : ℝ≥0} (h : ∀ i, CubeBound 𝕜 (E i) p C) (hp : p ≠ ∞) :
     CubeBound 𝕜 (∀ i, E i) p (C * (Fintype.card ι : ℝ≥0) ^ (1 / p.toReal)) := by
-  -- Mathlib's lpPiLpₗᵢ requires NontriviallyNormedField; here 𝕜 is any NormedField.
-  -- Addition and scalar multiplication are pointwise on both wrappers, so their laws are rfl.
   let T : (∀ i, E i) →ₗ[𝕜] lp E p :=
-    { toFun x := Equiv.lpPiLp.symm (WithLp.toLp p x)
-      map_add' _ _ := rfl
-      map_smul' _ _ := rfl }
+    (lpPiLpₗᵢ E 𝕜).symm.toLinearEquiv.toLinearMap.comp
+      (WithLp.linearEquiv p 𝕜 (∀ i, E i)).symm.toLinearMap
   have hnorm (x : ∀ i, E i) : ‖T x‖ = ‖WithLp.toLp p x‖ := by
-    rw [← equiv_lpPiLp_norm]
-    exact congrArg norm (Equiv.apply_symm_apply Equiv.lpPiLp (WithLp.toLp p x))
+    simp [T]
   have hlo (x : ∀ i, E i) : ‖x‖ ≤ 1 * ‖T x‖ := by
     rw [one_mul, hnorm]
     exact PiLp.norm_ofLp_le (WithLp.toLp p x)

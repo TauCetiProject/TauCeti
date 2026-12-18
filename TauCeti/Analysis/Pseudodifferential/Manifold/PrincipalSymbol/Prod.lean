@@ -240,6 +240,23 @@ theorem prodCotangentSnd_smul (p : M₁ × M₂) (t : ℝ)
     prodCotangentSnd p (t • ζ) = t • prodCotangentSnd p ζ :=
   ContinuousLinearMap.smul_comp _ _ _
 
+/-- For positively homogeneous `q`, `q'` of a common degree `k` on the cotangent bundles of two
+manifolds, the ratio `q / (q + q')` is homogeneous of degree `0`: scaling both covectors by `c > 0`
+does not change `q(x, ξ) / (q(x, ξ) + q'(y, η))`. -/
+theorem div_add_apply_smul_of_mem_homogeneousCotangentSymbols {n n' : ℕ} {N N' : Type*}
+    [TopologicalSpace N] [ChartedSpace (CoordinateSpace n) N] [TopologicalSpace N']
+    [ChartedSpace (CoordinateSpace n') N'] {k : ℝ}
+    {q : (x : N) → (TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) → ℝ}
+    {q' : (y : N') → (TangentSpace 𝓘(ℝ, CoordinateSpace n') y →L[ℝ] ℝ) → ℝ}
+    (hq : (fun x ξ ↦ (q x ξ : ℂ)) ∈ homogeneousCotangentSymbols n N k)
+    (hq' : (fun y η ↦ (q' y η : ℂ)) ∈ homogeneousCotangentSymbols n' N' k)
+    {c : ℝ} (hc : 0 < c) (x : N) (ξ : TangentSpace 𝓘(ℝ, CoordinateSpace n) x →L[ℝ] ℝ) (y : N')
+    (η : TangentSpace 𝓘(ℝ, CoordinateSpace n') y →L[ℝ] ℝ) :
+    q x (c • ξ) / (q x (c • ξ) + q' y (c • η)) = q x ξ / (q x ξ + q' y η) := by
+  rw [apply_smul_of_mem_homogeneousCotangentSymbols hq _ _ hc,
+    apply_smul_of_mem_homogeneousCotangentSymbols hq' _ _ hc, ← mul_add,
+    mul_div_mul_left _ _ (Real.rpow_pos_of_pos hc k).ne']
+
 /-! ### The cut-off lifts -/
 
 variable (χ : ConicCutoff) (q₁ : (x : M₁) → (TangentSpace 𝓘(ℝ, CoordinateSpace n₁) x →L[ℝ] ℝ) → ℝ)
@@ -457,9 +474,7 @@ theorem conicCutoffFstCotangentSymbol_mem_homogeneousCotangentSymbols {k m : ℝ
   · -- The ratio `q₁ / (q₁ + q₂)` is homogeneous of degree `0`.
     rw [conicCutoffFstCotangentSymbol_apply, conicCutoffFstCotangentSymbol_apply,
       prodCotangentFst_smul, prodCotangentSnd_smul,
-      apply_smul_of_mem_homogeneousCotangentSymbols hq₁ _ _ ht,
-      apply_smul_of_mem_homogeneousCotangentSymbols hq₂ _ _ ht, hhom _ _ _ ht, ← mul_add,
-      mul_div_mul_left _ _ (Real.rpow_pos_of_pos ht k).ne']
+      div_add_apply_smul_of_mem_homogeneousCotangentSymbols hq₁ hq₂ ht, hhom _ _ _ ht]
     ring
   set e := chartAt (CoordinateSpace (n₁ + n₂)) p
   -- In the product chart at `p`, the lift reads as `χ(Q₁ / (Q₁ + Q₂)) S` on the blocks.
@@ -526,11 +541,9 @@ theorem conicCutoffSndCotangentSymbol_mem_homogeneousCotangentSymbols {k m : ℝ
     simp [conicCutoffSndCotangentSymbol_apply, h0]) (fun p ζ t ht ↦ ?_) (fun p ↦
     ⟨_, IsManifold.chart_mem_maximalAtlas p, mem_chart_source _ p, fun w hw ↦ ?_⟩)
   · -- The ratio `q₂ / (q₁ + q₂)` is homogeneous of degree `0`.
-    rw [conicCutoffSndCotangentSymbol_apply, conicCutoffSndCotangentSymbol_apply,
-      prodCotangentFst_smul, prodCotangentSnd_smul,
-      apply_smul_of_mem_homogeneousCotangentSymbols hq₁ _ _ ht,
-      apply_smul_of_mem_homogeneousCotangentSymbols hq₂ _ _ ht, hhom _ _ _ ht, ← mul_add,
-      mul_div_mul_left _ _ (Real.rpow_pos_of_pos ht k).ne']
+    simp only [conicCutoffSndCotangentSymbol_apply, prodCotangentFst_smul, prodCotangentSnd_smul,
+      add_comm (q₁ _ _), div_add_apply_smul_of_mem_homogeneousCotangentSymbols hq₂ hq₁ ht,
+      hhom _ _ _ ht]
     ring
   set e := chartAt (CoordinateSpace (n₁ + n₂)) p
   -- In the product chart at `p`, the lift reads as `χ(Q₂ / (Q₂ + Q₁)) S` on the blocks.
