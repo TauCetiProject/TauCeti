@@ -50,6 +50,8 @@ and integrality of `MvPolynomial.aeval y` are preserved under arbitrary base cha
   through `MvPolynomial.algebraTensorAlgEquiv` and `Algebra.TensorProduct.lTensor`.
 * `MvPolynomial.finite_aeval_one_tmul`, `MvPolynomial.isIntegral_aeval_one_tmul`: scalar extension
   preserves module-finiteness and integrality of `MvPolynomial.aeval`.
+* `MvPolynomial.algebraTensorAlgEquiv_self_apply`: over the base ring, `algebraTensorAlgEquiv` is
+  the left unitor.
 -/
 
 public section
@@ -188,5 +190,13 @@ theorem isIntegral_aeval_one_tmul (S : Type*) [CommRing S] [Algebra R S] {y : ι
 end CommRing
 
 end BaseChange
+
+/-- Over the base ring itself, the identification `R ⊗[R] R[X_σ] ≃ R[X_σ]` is the left unitor. -/
+theorem algebraTensorAlgEquiv_self_apply {R σ : Type*} [CommSemiring R]
+    (x : R ⊗[R] MvPolynomial σ R) :
+    algebraTensorAlgEquiv R R x = TensorProduct.lid R _ x := by
+  induction x using TensorProduct.inductionOn with
+  | tmul a p => simp [algebraTensorAlgEquiv_tmul, map_id]
+  | add u v hu hv => simp only [map_add, hu, hv]
 
 end MvPolynomial
