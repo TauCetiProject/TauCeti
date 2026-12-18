@@ -30,7 +30,9 @@ On a module isomorphic to `ULift ℤ`, every endomorphism is multiplication by a
 
 `TauCeti.rightRegularEndRingEquiv` identifies a ring with the endomorphism ring of its lifted right
 regular module (`TauCeti.rightRegularEndRingEquiv_apply_asHom` and
-`TauCeti.rightRegularEndRingEquiv_symm_apply`).
+`TauCeti.rightRegularEndRingEquiv_symm_apply`). Dually, `TauCeti.leftRegularEndRingEquiv` identifies
+the opposite ring with the endomorphism ring of the lifted left regular module, through right
+multiplication.
 
 An `R`-linear, additive, fully faithful functor `F : ModuleCat A ⥤ ModuleCat B`, for instance a
 Morita equivalence, identifies the endomorphism algebras:
@@ -69,6 +71,30 @@ theorem rightRegularEndRingEquiv_apply_asHom {A : Type u} [Ring A] (a : A) :
 theorem rightRegularEndRingEquiv_symm_apply {A : Type u} [Ring A]
     (f : End (ModuleCat.of Aᵐᵒᵖ (ULift.{v} A))) :
     rightRegularEndRingEquiv.{u, v}.symm f = (f.asHom (ULift.up 1)).down :=
+  (rfl)
+
+/-- Right multiplication identifies the opposite of a ring with the endomorphism ring of its left
+regular module, lifted to the caller's module universe. -/
+def leftRegularEndRingEquiv {A : Type u} [Ring A] :
+    Aᵐᵒᵖ ≃+* End (ModuleCat.of A (ULift.{v} A)) :=
+  ((RingEquiv.moduleEndSelf A).trans
+    (ULift.moduleEquiv (R := A) (M := A)).symm.conjRingEquiv).trans
+      (ModuleCat.endRingEquiv (ModuleCat.of A (ULift.{v} A))).symm
+
+/-- The endomorphism of the lifted left regular module associated to `a : Aᵐᵒᵖ` is lifted right
+multiplication by `a.unop`. -/
+@[simp]
+theorem leftRegularEndRingEquiv_apply_asHom {A : Type u} [Ring A] (a : Aᵐᵒᵖ) :
+    (leftRegularEndRingEquiv.{u, v} a).asHom = ModuleCat.ofHom
+      (ULift.moduleEquiv.symm.toLinearMap ∘ₗ DistribSMul.toLinearMap A A a ∘ₗ
+        ULift.moduleEquiv.toLinearMap) :=
+  (rfl)
+
+/-- The inverse of `TauCeti.leftRegularEndRingEquiv` evaluates an endomorphism at `ULift.up 1`. -/
+@[simp]
+theorem leftRegularEndRingEquiv_symm_apply {A : Type u} [Ring A]
+    (f : End (ModuleCat.of A (ULift.{v} A))) :
+    leftRegularEndRingEquiv.{u, v}.symm f = MulOpposite.op (f.asHom (ULift.up 1)).down :=
   (rfl)
 
 end TauCeti

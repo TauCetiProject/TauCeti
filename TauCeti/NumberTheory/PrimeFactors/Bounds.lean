@@ -53,6 +53,8 @@ those with `p > y`, of which there are at most `log n / log y` when `y > 1`, by
   bounds above and below a threshold `X`.
 * `Nat.card_primeFactors_filter_gt_mul_log_le`: `#{p ∣ n : y < p} * log y ≤ log n` for `y ≥ 0`,
   so `n` has at most `log n / log y` prime divisors `p > y` when `y > 1`.
+* `Nat.card_primeFactors_filter_gt_le_of_le_two_pow_mul_pow`: if `n ≤ 2 ^ c * r ^ D` with `r ≥ 0`,
+  then `n` has at most `c + D` prime divisors `p > r`.
 * `Nat.prod_primeFactors_filter_le_one_sub_inv_inv_le`,
   `Nat.prod_primeFactors_filter_gt_one_sub_inv_inv_le`: the Euler factors `(1 - p⁻¹)⁻¹` of the
   prime divisors `p ≤ y` of `n` multiply to at most `∏_{p ≤ y} (1 - p⁻¹)⁻¹`, and those of the
@@ -201,6 +203,45 @@ theorem card_primeFactors_filter_gt_mul_log_le (n : ℕ) {y : ℝ} (hy : 0 ≤ y
     _ ≤ ∑ p ∈ n.primeFactors, Real.log p :=
         sum_le_sum_of_subset_of_nonneg (filter_subset _ _) fun p _ _ ↦ Real.log_natCast_nonneg p
     _ ≤ Real.log n := sum_primeFactors_log_le n
+
+/-- If `n ≤ 2 ^ c * r ^ D` with `r ≥ 0`, then `n` has at most `c + D` prime divisors `p > r`. For
+`n ≠ 0` their product is at most `n`, and each of them is at least `max r 2`. So a nonzero value of
+size `O(r ^ D)` has boundedly many prime divisors beyond `r`, uniformly in `r`. -/
+theorem card_primeFactors_filter_gt_le_of_le_two_pow_mul_pow (n : ℕ) {r : ℝ} (hr : 0 ≤ r)
+    {c D : ℕ} (hn : (n : ℝ) ≤ 2 ^ c * r ^ D) :
+    #(n.primeFactors.filter fun p : ℕ ↦ r < p) ≤ c + D := by
+  rcases eq_or_ne n 0 with rfl | hn0
+  · simp
+  have hpos : (0 : ℝ) < n := by exact_mod_cast Nat.pos_of_ne_zero hn0
+  have hrD : 0 < r ^ D := pos_of_mul_pos_right (hpos.trans_le hn) (by positivity)
+  have hlogn : Real.log n ≤ c * Real.log 2 + D * Real.log r := by
+    calc Real.log n ≤ Real.log (2 ^ c * r ^ D) := Real.log_le_log hpos hn
+      _ = c * Real.log 2 + D * Real.log r := by
+        rw [Real.log_mul (by positivity) hrD.ne', Real.log_pow, Real.log_pow]
+  have hl2 : 0 < Real.log 2 := Real.log_pos one_lt_two
+  rcases le_or_gt 2 r with h2 | h2
+  · -- Each prime divisor `p > r` contributes `log p > log r` to `log n`.
+    have hlr : Real.log 2 ≤ Real.log r := Real.log_le_log two_pos h2
+    have h := card_primeFactors_filter_gt_mul_log_le n hr
+    have h' : (#(n.primeFactors.filter fun p : ℕ ↦ r < p) : ℝ) * Real.log r ≤
+        ((c + D : ℕ) : ℝ) * Real.log r := by
+      push_cast
+      nlinarith [mul_le_mul_of_nonneg_left hlr (Nat.cast_nonneg (α := ℝ) c)]
+    exact_mod_cast le_of_mul_le_mul_right h' (hl2.trans_le hlr)
+  · -- Each prime divisor contributes `log p ≥ log 2` to `log n`.
+    have hlr : Real.log r ≤ Real.log 2 := by
+      rcases hr.eq_or_lt with rfl | hr0
+      · rw [Real.log_zero]
+        exact hl2.le
+      · exact Real.log_le_log hr0 h2.le
+    have hm : (#(n.primeFactors.filter fun p : ℕ ↦ r < p) : ℝ) ≤ #n.primeFactors := by
+      exact_mod_cast card_filter_le _ _
+    have h := card_primeFactors_mul_log_two_le n
+    have h' : (#(n.primeFactors.filter fun p : ℕ ↦ r < p) : ℝ) * Real.log 2 ≤
+        ((c + D : ℕ) : ℝ) * Real.log 2 := by
+      push_cast
+      nlinarith [mul_le_mul_of_nonneg_left hlr (Nat.cast_nonneg (α := ℝ) D)]
+    exact_mod_cast le_of_mul_le_mul_right h' hl2
 
 /-- The Euler factors of the prime divisors `p ≤ y` of `n` are bounded by the full Euler product
 over the primes `p ≤ y`. -/

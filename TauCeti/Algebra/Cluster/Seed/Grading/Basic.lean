@@ -189,7 +189,7 @@ private theorem IsMutation.mul_decompose_mem_grade [DecidableEq H] {s t : Seed c
         (t.chart.laurentExpansion ⟨x, htx⟩)).support := Finsupp.mem_support_iff.mpr hqb
     have hle : (-(b - n • e) (row k)).toNat ≤ n :=
       hn _ hsup
-    simp only [Finsupp.sub_apply, Finsupp.smul_apply, e, Finsupp.single_eq_same,
+    simp only [sub_apply, smul_apply, e, Finsupp.single_eq_same,
       nsmul_eq_mul, mul_one] at hle
     refine ⟨?_, by omega⟩
     have hgb : b = n • e + (b - n • e) := by abel

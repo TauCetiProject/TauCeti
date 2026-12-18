@@ -442,17 +442,20 @@ theorem exists_straightening_graphOn {φ : ℤ → E → ℝ} {U : ℤ → Set E
     rw [(h₀ ν).2.2, Equiv.coe_trans, image_comp, Equiv.image_symm_eq_preimage, ← hgraph, hball]
   refine ⟨a, T.symm.trans g, ψ, fun ν ↦ ⟨(h₀ ν).1, fun u hu ↦ ?_, hψ ν⟩,
     fun p ↦ (hg _).comp (by
-      rw [hTsa]; exact (analyticAt_fst.sub analyticAt_const).prod analyticAt_snd),
+      rw [Equiv.toFun_as_coe, hTsa]
+      exact (analyticAt_fst.sub analyticAt_const).prod analyticAt_snd),
     fun p ↦ (by rw [hTa]; exact (analyticAt_fst.add analyticAt_const).prod analyticAt_snd :
       AnalyticAt ℝ T _).comp (hgs p),
-    fun p hp ↦ hG' (by rwa [mem_compl_iff, mem_preimage, Equiv.apply_symm_apply]), hb, hd, hcov,
+    fun p hp ↦ hG' (by rwa [mem_compl_iff, mem_preimage, Equiv.toFun_as_coe,
+      Equiv.apply_symm_apply]), hb, hd, hcov,
     hht, hlip, fun ν ↦ ?_, fun ν p hp ↦ hstrip ν ?_, hclosed⟩
   · have hu' : u - c ∈ closedBall (0 : E) (a ν) := by
       rwa [mem_closedBall, dist_zero_right, ← dist_eq_norm]
     simpa using (h₀ ν).2.1 hu'
   · rw [Equiv.coe_trans, image_comp, Equiv.image_symm_eq_preimage, ← hgraph]
     exact hcl ν
-  · rw [← hball, hgraph, hgraph, ← preimage_sdiff, mem_preimage, Equiv.apply_symm_apply]
+  · rw [← hball, hgraph, hgraph, ← preimage_sdiff, mem_preimage, Equiv.toFun_as_coe,
+      Equiv.apply_symm_apply]
     exact hp
 
 end Straightening

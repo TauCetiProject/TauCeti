@@ -9,14 +9,18 @@ public import Mathlib.Algebra.MvPolynomial.Equiv
 public import Mathlib.Algebra.MvPolynomial.PDeriv
 public import Mathlib.Algebra.Polynomial.Splits
 public import Mathlib.Analysis.Complex.Basic
+public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 public import Mathlib.LinearAlgebra.Matrix.Symmetric
+import Mathlib.Algebra.BigOperators.Group.Finset.Powerset
 import Mathlib.Analysis.Matrix.Hermitian
 import Mathlib.LinearAlgebra.Matrix.ToLinearEquiv
 import Mathlib.Topology.Algebra.MvPolynomial
 import TauCeti.Algebra.MvPolynomial.Equiv
+import TauCeti.Algebra.MvPolynomial.PDeriv
 import TauCeti.Analysis.Complex.Polynomial.LowerHalfPlane
 import TauCeti.Analysis.Polynomial.RootLocation
+import TauCeti.LinearAlgebra.Matrix.MvPolynomial.RankOne
 import TauCeti.RingTheory.MvPolynomial.LineRestriction
 
 /-!
@@ -26,21 +30,22 @@ A real multivariate polynomial `p` is *real stable* (`MvPolynomial.IsRealStable`
 vanish at any complex point all of whose coordinates lie in the open upper half-plane. With this
 convention the zero polynomial is not real stable.
 
-This file proves the three closure properties of real stability that Marcus, Spielman and
-Srivastava use to show that expected characteristic polynomials of independent rank-one updates
-of a real symmetric matrix are real-rooted:
+This file proves the three closure properties of real stability and their consequence for expected
+characteristic polynomials of independent rank-one updates of a real symmetric matrix:
 
 * determinantal polynomials `det(x I + D + Σᵢ yᵢ aᵢ aᵢᵀ)`, with `D` real symmetric and `aᵢ` real
   vectors, are real stable in the variables `x` and `yᵢ`;
 * if `p` is real stable and `α, β ≥ 0`, then so is `p + α ∂p/∂zⱼ + β ∂p/∂zₖ`;
 * if `p` is real stable and monic in a distinguished variable `x`, then specialising the other
-  variables to real numbers leaves a real-rooted polynomial in `x`.
+  variables to real numbers leaves a real-rooted polynomial in `x`;
+* for real symmetric `D`, real vectors `aᵢ, bᵢ`, and weights `pᵢ ∈ [0, 1]`, the weighted sum
+  `Σ_S (Π_{i ∈ S} pᵢ)(Π_{i ∉ S} (1 - pᵢ)) det(x I + D + Σ_{i ∈ S} aᵢ aᵢᵀ + Σ_{i ∉ S} bᵢ bᵢᵀ)`
+  splits over `ℝ`.
 
-Marcus, Spielman and Srivastava derive these from results of Borcea and Brändén (for
-`det(Σ zᵢ Aᵢ)` with positive semidefinite `Aᵢ`, and for linear stability preservers) and from
-Hurwitz's theorem. The forms here allow `D` to be any real symmetric matrix, and are those needed
-for the real-rootedness of expected characteristic polynomials; their proofs use neither of those
-theorems (see the implementation notes).
+Marcus, Spielman and Srivastava derive the three closure properties from results of Borcea and
+Brändén (for `det(Σ zᵢ Aᵢ)` with positive semidefinite `Aᵢ`, and for linear stability preservers)
+and from Hurwitz's theorem. The forms here allow `D` to be any real symmetric matrix and avoid both
+of those theorems (see the implementation notes).
 
 ## Main definitions
 
@@ -53,6 +58,8 @@ theorems (see the implementation notes).
   `p ↦ p + α ∂p/∂zⱼ + β ∂p/∂zₖ` for `α, β ≥ 0`.
 * `MvPolynomial.IsRealStable.splits_map_eval`: a real stable polynomial monic in `x` specialises
   at real values of the other variables to a real-rooted polynomial in `x`.
+* `Matrix.IsSymm.splits_sum_prod_charpoly`: expected characteristic polynomials of independent
+  rank-one updates of a real symmetric matrix split over `ℝ`.
 
 ## Implementation notes
 
@@ -64,12 +71,17 @@ theorems (see the implementation notes).
 * If every complex root of the monic polynomial `x ↦ p(x, c + iε)` lies in the closed lower
   half-plane, its value at `x₀` has absolute value at least `(Im x₀)ᴺ`; letting `ε → 0` gives the
   same bound for `x ↦ p(x, c)`, which therefore has only real roots.
+* By the adjugate matrix determinant lemma (`Matrix.det_add_smul_vecMulVec`), the determinantal
+  polynomial `det(x I + D + Σᵢ (uᵢ aᵢ aᵢᵀ + vᵢ bᵢ bᵢᵀ))` has degree at most `1` in each `uᵢ` and
+  `vᵢ`. Iterating `1 + pᵢ ∂/∂uᵢ + (1 - pᵢ) ∂/∂vᵢ` preserves real stability, degree at most `1` in
+  every update variable, and monicity in `x`; specialising all update variables to `0` yields the
+  expected characteristic polynomial.
 
 ## References
 
 * A. W. Marcus, D. A. Spielman, N. Srivastava, *Interlacing families I: bipartite Ramanujan
   graphs of all degrees*, Ann. of Math. 182 (2015), 307–325; arXiv:1304.4132, Definition 6.1,
-  Lemma 6.2, Corollary 6.4 and the restriction to real values after it (§6, p. 10).
+  Lemma 6.2, Corollary 6.4, Lemma 6.5, and Theorem 6.6 (§6, pp. 10–11).
 -/
 
 public section
@@ -239,5 +251,134 @@ theorem IsSymm.isRealStable_det {D : Matrix n n ℝ} (hD : D.IsSymm) (a : ι →
   have : 0 ≤ ∑ i, (z (some i)).im * ‖b i ⬝ᵥ w‖ ^ 2 :=
     Finset.sum_nonneg fun i _ ↦ mul_nonneg (hz (some i)).le (by positivity)
   linarith
+
+section ExpectedCharpoly
+
+open Finset
+
+private def assignOn {κ : Type*} [DecidableEq κ] (s S : Finset κ) (z : κ ⊕ κ → ℝ) :
+    κ ⊕ κ → ℝ
+  | Sum.inl i => if i ∈ s then (if i ∈ S then 1 else 0) else z (Sum.inl i)
+  | Sum.inr i => if i ∈ s then (if i ∈ S then 0 else 1) else z (Sum.inr i)
+
+private theorem sum_powerset_insert_eval {κ : Type*} [DecidableEq κ]
+    (Q : MvPolynomial (Option (κ ⊕ κ)) ℝ) (p : κ → ℝ) {k : κ} {s : Finset κ} (hk : k ∉ s)
+    {z : κ ⊕ κ → ℝ} (hzk : z (Sum.inl k) = 0 ∧ z (Sum.inr k) = 0) :
+    Polynomial.C (p k) *
+      (∑ S ∈ s.powerset, Polynomial.C ((∏ i ∈ S, p i) * ∏ i ∈ s \ S, (1 - p i)) *
+        (optionEquivLeft ℝ (κ ⊕ κ) Q).map (eval (assignOn s S (Function.update z (Sum.inl k) 1)))) +
+    Polynomial.C (1 - p k) *
+      (∑ S ∈ s.powerset, Polynomial.C ((∏ i ∈ S, p i) * ∏ i ∈ s \ S, (1 - p i)) *
+        (optionEquivLeft ℝ (κ ⊕ κ) Q).map (eval (assignOn s S (Function.update z (Sum.inr k) 1)))) =
+    ∑ S ∈ (insert k s).powerset, Polynomial.C ((∏ i ∈ S, p i) * ∏ i ∈ insert k s \ S, (1 - p i)) *
+      (optionEquivLeft ℝ (κ ⊕ κ) Q).map (eval (assignOn (insert k s) S z)) := by
+  rw [Finset.sum_powerset_insert hk, add_comm, Finset.mul_sum, Finset.mul_sum]
+  refine congrArg₂ (· + ·) (sum_congr rfl fun S hS ↦ ?_) (sum_congr rfl fun S hS ↦ ?_)
+  · have hkS : k ∉ S := fun h ↦ hk (mem_powerset.1 hS h)
+    rw [Finset.insert_sdiff_of_notMem s hkS, prod_insert (by simp [hk]), ← mul_assoc,
+      ← Polynomial.C_mul]
+    refine congrArg₂ (· * ·) (congrArg Polynomial.C (by ring))
+      (congrArg (fun w ↦ (optionEquivLeft ℝ (κ ⊕ κ) Q).map (eval w)) ?_)
+    ext t; cases t with
+    | inl i => by_cases hik : i = k <;> simp [assignOn, hik, hk, hkS, hzk.1]
+    | inr i => by_cases hik : i = k <;> simp [assignOn, hik, hk, hkS]
+  · have hkS : k ∉ S := fun h ↦ hk (mem_powerset.1 hS h)
+    rw [prod_insert hkS, Finset.insert_sdiff_insert, Finset.sdiff_insert_of_notMem hk, ← mul_assoc,
+      ← Polynomial.C_mul]
+    refine congrArg₂ (· * ·) (congrArg Polynomial.C (by ring))
+      (congrArg (fun w ↦ (optionEquivLeft ℝ (κ ⊕ κ) Q).map (eval w)) ?_)
+    ext t; cases t with
+    | inl i => by_cases hik : i = k <;> simp [assignOn, hik, hk, hkS]
+    | inr i => by_cases hik : i = k <;> simp [assignOn, hik, hk, hkS, hzk.2]
+
+private theorem exists_realStable_eval_powerset {κ : Type*} [DecidableEq κ]
+    (Q : MvPolynomial (Option (κ ⊕ κ)) ℝ) (hQ_stab : Q.IsRealStable)
+    (hQ_deg : ∀ t : κ ⊕ κ, Q.degreeOf (some t) ≤ 1)
+    (hQ_mon : (optionEquivLeft ℝ (κ ⊕ κ) Q).Monic)
+    (p : κ → ℝ) (hp : ∀ i, p i ∈ Set.Icc (0 : ℝ) 1) (s : Finset κ) :
+    ∃ P : MvPolynomial (Option (κ ⊕ κ)) ℝ,
+      P.IsRealStable ∧ (∀ t : κ ⊕ κ, P.degreeOf (some t) ≤ 1) ∧
+      (optionEquivLeft ℝ (κ ⊕ κ) P).Monic ∧
+      ∀ z : κ ⊕ κ → ℝ, (∀ i ∈ s, z (Sum.inl i) = 0 ∧ z (Sum.inr i) = 0) →
+        (optionEquivLeft ℝ (κ ⊕ κ) P).map (eval z) =
+          ∑ S ∈ s.powerset, Polynomial.C ((∏ i ∈ S, p i) * ∏ i ∈ s \ S, (1 - p i)) *
+            (optionEquivLeft ℝ (κ ⊕ κ) Q).map (eval (assignOn s S z)) := by
+  induction s using Finset.induction_on with
+  | empty =>
+    refine ⟨Q, hQ_stab, hQ_deg, hQ_mon, fun z _ ↦ ?_⟩
+    simp only [powerset_empty, sum_singleton, prod_empty, sdiff_empty, mul_one, map_one, one_mul]
+    refine congrArg (fun w ↦ (optionEquivLeft ℝ (κ ⊕ κ) Q).map (eval w)) ?_
+    ext t; cases t <;> simp [assignOn]
+  | @insert k s hk ih =>
+    obtain ⟨P, hP_stab, hP_deg, hP_mon, hP_eval⟩ := ih
+    let c : Bool → ℝ := fun b ↦ cond b (p k) (1 - p k)
+    let j : Bool → κ ⊕ κ := fun b ↦ cond b (Sum.inl k) (Sum.inr k)
+    let P' := P + C (p k) * pderiv (some (Sum.inl k)) P +
+      C (1 - p k) * pderiv (some (Sum.inr k)) P
+    have hP'_eq : P' = P + ∑ b : Bool, C (c b) * pderiv (some (j b)) P := by
+      simp [P', c, j, add_assoc]
+    refine ⟨P',
+      hP_stab.add_pderiv (some (Sum.inl k)) (some (Sum.inr k)) (hp k).1 (sub_nonneg.2 (hp k).2),
+      fun t ↦ hP'_eq ▸ (degreeOf_add_sum_C_mul_pderiv_le (some t) Finset.univ c
+        (fun b ↦ some (j b)) P).trans (hP_deg t),
+      hP'_eq ▸ monic_optionEquivLeft_add_sum_pderiv hP_mon Finset.univ c j,
+      fun z hz ↦ ?_⟩
+    have hzk := hz k (mem_insert_self k s)
+    have hupd (u : κ ⊕ κ) :
+        (fun o : Option (κ ⊕ κ) ↦
+          o.elim Polynomial.X (fun t ↦ Polynomial.C (Function.update z u 1 t))) =
+        Function.update (fun o : Option (κ ⊕ κ) ↦
+          o.elim Polynomial.X (fun t ↦ Polynomial.C (z t))) (some u) 1 := by
+      ext (_ | t) <;> simp [Function.update_apply, apply_ite Polynomial.C]
+    have hsplit : (optionEquivLeft ℝ (κ ⊕ κ) P').map (eval z) =
+        Polynomial.C (p k) *
+          (optionEquivLeft ℝ (κ ⊕ κ) P).map (eval (Function.update z (Sum.inl k) 1)) +
+        Polynomial.C (1 - p k) *
+          (optionEquivLeft ℝ (κ ⊕ κ) P).map (eval (Function.update z (Sum.inr k) 1)) := by
+      rw [map_eval_optionEquivLeft, map_eval_optionEquivLeft, map_eval_optionEquivLeft,
+        hupd (Sum.inl k), hupd (Sum.inr k)]
+      exact aeval_add_pderiv_of_degreeOf_le_one (hP_deg (Sum.inl k))
+        (hP_deg (Sum.inr k)) (add_sub_cancel _ _) (by simp [hzk.1]) (by simp [hzk.2])
+    have hz_upd (u : κ ⊕ κ) (hu : u = Sum.inl k ∨ u = Sum.inr k) :
+        ∀ i ∈ s, Function.update z u 1 (Sum.inl i) = 0 ∧ Function.update z u 1 (Sum.inr i) = 0 := by
+      intro i hi; have hik : i ≠ k := fun h ↦ hk (h ▸ hi)
+      rcases hu with rfl | rfl <;> simpa [hik] using hz i (mem_insert_of_mem hi)
+    rw [hsplit, hP_eval _ (hz_upd _ (.inl rfl)), hP_eval _ (hz_upd _ (.inr rfl))]
+    exact sum_powerset_insert_eval Q p hk hzk
+
+/-- **Expected characteristic polynomials of independent rank-one updates are real-rooted.** For a
+real symmetric matrix `D`, real vectors `a i` and `b i`, and probabilities `p i ∈ [0, 1]`, the
+weighted sum
+`∑ S, (∏ i ∈ S, p i) (∏ i ∈ Sᶜ, (1 - p i)) * (-(D + ∑ i ∈ S, aᵢ aᵢᵀ + ∑ i ∈ Sᶜ, bᵢ bᵢᵀ)).charpoly`
+splits over `ℝ`. -/
+theorem IsSymm.splits_sum_prod_charpoly [DecidableEq ι] {D : Matrix n n ℝ} (hD : D.IsSymm)
+    (a b : ι → n → ℝ) (p : ι → ℝ) (hp : ∀ i, p i ∈ Set.Icc (0 : ℝ) 1) :
+    (∑ S : Finset ι, Polynomial.C ((∏ i ∈ S, p i) * ∏ i ∈ Sᶜ, (1 - p i)) *
+      (-(D + ∑ i ∈ S, vecMulVec (a i) (a i) +
+        ∑ i ∈ Sᶜ, vecMulVec (b i) (b i))).charpoly).Splits := by
+  let c : ι ⊕ ι → n → ℝ := Sum.elim a b
+  let Q : MvPolynomial (Option (ι ⊕ ι)) ℝ := (rankOnePencil D c c).det
+  obtain ⟨P, hP_stab, _, hP_mon, hP_eval⟩ :=
+    exists_realStable_eval_powerset Q
+      (by simpa only [Q, rankOnePencil_eq] using hD.isRealStable_det c)
+      (degreeOf_det_rankOnePencil_le_one D c c) (monic_optionEquivLeft_det_rankOnePencil D c c)
+      p hp Finset.univ
+  have hsplits := hP_stab.splits_map_eval hP_mon 0
+  rw [hP_eval 0 (fun _ _ ↦ ⟨rfl, rfl⟩)] at hsplits
+  convert hsplits using 1
+  rw [powerset_univ]
+  refine sum_congr rfl fun S _ ↦ ?_
+  rw [sdiff_eq_inter_compl, univ_inter, map_eval_optionEquivLeft_det_rankOnePencil]
+  congr 3
+  rw [Fintype.sum_sum_type, add_assoc]
+  congr 1
+  congr 1
+  · simp only [c, assignOn, Sum.elim_inl, mem_univ, ↓reduceIte, ite_smul, one_smul, zero_smul,
+      ← sum_filter, filter_mem_eq_inter, univ_inter]
+  · simp only [c, assignOn, Sum.elim_inr, mem_univ, ↓reduceIte, ite_smul, one_smul, zero_smul]
+    rw [Finset.sum_ite, Finset.sum_const_zero, zero_add, filter_notMem_eq_sdiff,
+      sdiff_eq_inter_compl, univ_inter]
+
+end ExpectedCharpoly
 
 end Matrix

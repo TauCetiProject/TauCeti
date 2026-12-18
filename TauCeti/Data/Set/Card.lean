@@ -9,6 +9,7 @@ public import Mathlib.Algebra.BigOperators.Finprod
 public import Mathlib.Algebra.CharP.Defs
 public import Mathlib.Data.Set.Card
 import TauCeti.Data.Nat.Set
+import TauCeti.Data.Set.Function
 import TauCeti.Data.Set.Prod
 import TauCeti.Logic.Function.Fiber
 import Mathlib.Algebra.BigOperators.Ring.Finset
@@ -72,9 +73,11 @@ a strictly increasing tail `z : ℕ → ι` above `a`, the rank of `z n` is `a.n
 (`Set.ncard_sep_lt_eq_ncard_add`). This lists `s` in increasing order of `f`, as a sequence
 indexed by `ℕ`, such as the zeros of an analytic function ordered by modulus.
 
-A set covered by finitely many finite sets `C i` is finite, with at most `∑ i, |C i|` elements
-(`Set.finite_and_ncard_le_sum_of_subset_biUnion`). Over a finite index type, the triples
-`(i, a, b)` with `a ∈ A i` and `b ∈ B i` are counted fibrewise by `∑ i, |A i| * |B i|`
+A set contained in a finset `F` is finite, with at most `#F` elements
+(`Set.finite_and_ncard_le_of_subset_finset`). A set covered by finitely many finite sets `C i` is
+finite, with at most `∑ i, |C i|` elements (`Set.finite_and_ncard_le_sum_of_subset_biUnion`).
+Over a finite index type, the triples `(i, a, b)` with `a ∈ A i` and `b ∈ B i` are counted
+fibrewise by `∑ i, |A i| * |B i|`
 (`Set.ncard_setOf_and_and_mem_and_mem`); this is the count behind the coefficients of a composite
 of two counting matrices. Cast into a semiring, the count is `∑ i, a i * b i` for coefficients
 `a i` equal to `|A i|` when `P i` holds and `0` otherwise, and `b i` likewise for `B i` and `Q i`
@@ -98,6 +101,11 @@ coinfiniteness from this counting invariant.
 The statement `Set.ncard_preimage_div` needs no hypotheses: `Set.ncard` is `0` on infinite sets,
 and `i / 0 = 0` makes the preimage under division by zero either `∅` or all of `ℕ`, so both
 sides are `0` when `S` is infinite or `n = 0`.
+
+A map whose fibres are the pairs `{x, σ x}`, for a map `σ` without fixed points, doubles
+cardinalities: the preimage of a set `B` in its range has twice as many elements as `B`
+(`Set.ncard_preimage_eq_two_mul_ncard`). The quotient of a group by a central subgroup of order
+two is such a map.
 
 The natural numbers strictly below `m : ℕ∞` have extended cardinality `m`
 (`Set.encard_setOf_natCast_lt`).
@@ -199,6 +207,11 @@ theorem ncard_preimage_sigmaMk_range {κ α : Type*} {Y : κ → Type*}
       exact ⟨⟨a, rfl⟩, hi⟩
   rw [← preimage_inter_range, ncard_preimage_of_injective_subset_range sigma_mk_injective
     inter_subset_right, himage, hφ.ncard_image]
+
+/-- A set contained in a finset `F` is finite, with at most `#F` elements. -/
+theorem finite_and_ncard_le_of_subset_finset {α : Type*} {S : Set α} {F : Finset α}
+    (hS : S ⊆ F) : S.Finite ∧ S.ncard ≤ F.card :=
+  ⟨F.finite_toSet.subset hS, (ncard_le_ncard hS F.finite_toSet).trans (ncard_coe_finset F).le⟩
 
 /-- A set covered by the sets `C i`, `i ∈ t`, each finite with at most `b i` elements, is finite
 with at most `∑ i ∈ t, b i` elements. The sets `C i` may overlap. -/
@@ -426,6 +439,20 @@ theorem ncard_preimage_div (S : Set ℕ) (n : ℕ) : ((· / n) ⁻¹' S).ncard =
     simpa [Nat.mul_add_div hn, Nat.div_eq_of_lt hp, Nat.div_eq_of_lt hq] using
       congrArg (· / n) hpq
   exact Prod.ext h₁ (Fin.ext (by simpa [h₁] using hpq))
+
+/-- **A two-to-one map doubles cardinalities.** Let the fibres of `f : α → β` be the pairs
+`{x, σ x}`, for a map `σ` without fixed points. Then the preimage of a set `B` in the range of
+`f` has twice as many elements as `B`. -/
+theorem ncard_preimage_eq_two_mul_ncard {α β : Type*} {f : α → β} {σ : α → α} {B : Set β}
+    (hf : ∀ x y, f x = f y ↔ x = y ∨ x = σ y) (hσ : ∀ x, σ x ≠ x) (hB : B ⊆ range f) :
+    (f ⁻¹' B).ncard = 2 * B.ncard := by
+  obtain hfin | hinf := B.finite_or_infinite
+  · obtain ⟨T, hbij, hd, hT⟩ := exists_bijOn_disjoint_image_union_image_eq_preimage hf hσ hB
+    have hTfin : T.Finite := hbij.finite_iff_finite.mpr hfin
+    rw [← hT, ncard_union_eq hd hTfin (hTfin.image σ),
+      ncard_image_of_injective _ (Function.involutive_of_forall_apply_eq_iff hf hσ).injective,
+      hbij.ncard_eq, two_mul]
+  · rw [hinf.ncard, (hinf.preimage hB).ncard]
 
 /-- If `a ∈ s` has a smaller value under `f` than `b`, and only finitely many points of `s` have
 value below `f b`, then fewer points of `s` have value below `f a` than below `f b`. -/

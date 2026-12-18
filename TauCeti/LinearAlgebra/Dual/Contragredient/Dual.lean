@@ -394,6 +394,7 @@ theorem contragredientDual_apply_self (b : Module.Basis ι R M) (σ : S ≃+* R)
     (i j : ι) : b.contragredientDual σ i (b j) = if j = i then 1 else 0 := by
   rw [contragredientDual_apply, ContragredientDual.ofDual_apply, Module.Basis.coord_apply,
     Module.Basis.repr_self, Finsupp.single_apply]
+  exact if_congr eq_comm rfl rfl
 
 end Module.Basis
 

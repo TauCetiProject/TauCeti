@@ -50,6 +50,7 @@ bounds on `F` and on `t ^ (2N) F` combine to a bound on `F` with the weight `(1 
   `(1 + t ^ 2) ^ (s / 2) ≤ 2 ^ (s / 2) (1 + (c |t|) ^ s)` for `c ≥ 1` and `s ≥ 0`.
 * `Real.le_mul_one_add_sq_pow_inv`: for `F ≥ 0`, bounds on `F` and on `t ^ (2N) F` combine to a
   bound on `F` with the weight `((1 + t ^ 2) ^ N)⁻¹`.
+* `Real.tendsto_one_add_sq_rpow_neg_atTop`: `(1 + t ^ 2) ^ (-a) → 0` as `t → ∞`, for `a > 0`.
 -/
 
 public section
@@ -184,5 +185,12 @@ theorem le_mul_one_add_sq_pow_inv (t : ℝ) {N : ℕ} {F C₀ C₁ w : ℝ} (hF 
     _ ≤ 2 ^ (N - 1) * (C₀ * w + C₁ * w) :=
         mul_le_mul_of_nonneg_left (add_le_add h₀ h₁) (by positivity)
     _ = 2 ^ (N - 1) * (C₀ + C₁) * w := by ring
+
+open Filter Topology in
+/-- For a positive exponent `a`, `(1 + t²) ^ (-a) → 0` as `t → ∞`. -/
+theorem tendsto_one_add_sq_rpow_neg_atTop {a : ℝ} (ha : 0 < a) :
+    Tendsto (fun t : ℝ ↦ (1 + t ^ 2) ^ (-a)) atTop (𝓝 0) :=
+  (tendsto_rpow_neg_atTop ha).comp
+    (tendsto_atTop_add_const_left _ 1 (tendsto_pow_atTop two_ne_zero))
 
 end Real

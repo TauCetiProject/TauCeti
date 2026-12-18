@@ -40,6 +40,16 @@ a K-presheaf of chain complexes in other cochain degrees is a shift, so it is a 
 one reading exactly when it is in every other
 (`TopCat.KPresheaf.isHomotopyKSheaf_comp_extendFunctor_embeddingUpIntLE_iff`).
 
+**Interval diagrams of K-presheaves of cochain complexes.** An interval diagram `D` on `S` of
+K-presheaves of cochain complexes, read in the chain degrees `N - •`, is such a K-presheaf of
+interval diagrams (`TopCat.KPresheaf.intervalDiagramRestriction`), and its flag total, extended back
+to cochain degrees, is a K-presheaf of cochain complexes
+(`TopCat.KPresheaf.intervalDiagramTotal`), functorial in `D`
+(`TopCat.KPresheaf.intervalDiagramTotalMap`). If the values of `D` are homotopy K-sheaves
+concentrated in the cochain degrees `≤ N`, the total is a homotopy K-sheaf
+(`TopCat.KPresheaf.isHomotopyKSheaf_intervalDiagramTotal`): restricting a value to the chain degrees
+and extending back is then its stupid truncation, an isomorphism, so Lemma A.8.1 applies.
+
 **Purity of the total.** If the values `K ↦ F(K)[s, t]`, read in cochain degrees `N - •`, are
 pure homotopy K-sheaves (`TopCat.KPresheaf.IsPure`), then so is the total, read in the same
 degrees, exactly when the cohomology of its stalks `Tot F({x})` vanishes in negative degrees
@@ -69,6 +79,159 @@ open TauCeti.IntervalDiagram
 universe w w' v u
 
 namespace TopCat.KPresheaf
+
+section IntervalDiagramTotal
+
+variable {X : TopCat.{w}} {C : Type u} [Category.{v} C] [Preadditive C] {S : Type w'}
+  [PartialOrder S] (D : IntervalDiagram S (KPresheaf (CochainComplex C ℤ) X)) (N : ℤ)
+
+-- The body is exposed so that the values and maps are definitionally the restricted values and
+-- arrows of `D`: the statements of `intervalDiagramRestriction_obj_obj` and its companions
+-- typecheck only then.
+/-- An interval diagram `D` of K-presheaves of cochain complexes, read in the chain degrees `N - •`
+(`ComplexShape.embeddingUpIntLE N`), as a K-presheaf of interval diagrams of chain complexes: its
+value on a compact set `K` is the interval diagram `I ↦ D[I](K)` restricted to these degrees. -/
+@[expose]
+def intervalDiagramRestriction : KPresheaf (IntervalDiagram S (ChainComplex C ℕ)) X :=
+  (D ⋙ (Functor.whiskeringRight _ _ _).obj ((embeddingUpIntLE N).restrictionFunctor C)).flip
+
+/-- The value of the diagram of `K` on an interval `I` is `D[I](K)` in chain degrees. -/
+@[simp]
+theorem intervalDiagramRestriction_obj_obj (K : (Compacts X)ᵒᵖ)
+    (x : (NonemptyInterval S)ᵒᵖ) :
+    ((intervalDiagramRestriction D N).obj K).obj x =
+      ((D.obj x).obj K).restriction (embeddingUpIntLE N) :=
+  (rfl)
+
+/-- The arrows of the diagram of `K` are the arrows of `D` at `K`, in chain degrees. -/
+theorem intervalDiagramRestriction_obj_map (K : (Compacts X)ᵒᵖ)
+    {x y : (NonemptyInterval S)ᵒᵖ} (f : x ⟶ y) :
+    ((intervalDiagramRestriction D N).obj K).map f =
+      HomologicalComplex.restrictionMap ((D.map f).app K) (embeddingUpIntLE N) :=
+  (rfl)
+
+/-- For `K ⊆ L`, the map of diagrams from `L` to `K` is the restriction of every value of `D`. -/
+theorem intervalDiagramRestriction_map_app {K L : (Compacts X)ᵒᵖ} (h : K ⟶ L)
+    (x : (NonemptyInterval S)ᵒᵖ) :
+    ((intervalDiagramRestriction D N).map h).app x =
+      HomologicalComplex.restrictionMap ((D.obj x).map h) (embeddingUpIntLE N) :=
+  (rfl)
+
+variable {D} {D' : IntervalDiagram S (KPresheaf (CochainComplex C ℤ) X)} (f : D ⟶ D')
+
+/-- A map of interval diagrams of K-presheaves of cochain complexes, read in the chain degrees
+`N - •`. -/
+def intervalDiagramRestrictionMap :
+    intervalDiagramRestriction D N ⟶ intervalDiagramRestriction D' N :=
+  (flipFunctor _ _ _).map (Functor.whiskerRight f _)
+
+/-- The component of the map in chain degrees at a compact set `K` and an interval `I` is the
+component of `f` in chain degrees. -/
+@[simp]
+theorem intervalDiagramRestrictionMap_app_app (K : (Compacts X)ᵒᵖ) (x : (NonemptyInterval S)ᵒᵖ) :
+    ((intervalDiagramRestrictionMap N f).app K).app x =
+      HomologicalComplex.restrictionMap ((f.app x).app K) (embeddingUpIntLE N) :=
+  (rfl)
+
+variable (D) in
+/-- Reading the identity of `D` in chain degrees gives the identity. -/
+@[simp]
+theorem intervalDiagramRestrictionMap_id :
+    intervalDiagramRestrictionMap N (𝟙 D) = 𝟙 (intervalDiagramRestriction D N) :=
+  NatTrans.ext <| funext fun _ ↦ NatTrans.ext <| funext fun _ ↦
+    HomologicalComplex.restrictionMap_id _ _
+
+/-- Reading a composite of maps of interval diagrams in chain degrees is the composite of the
+maps read in chain degrees. -/
+@[reassoc, simp]
+theorem intervalDiagramRestrictionMap_comp
+    {D'' : IntervalDiagram S (KPresheaf (CochainComplex C ℤ) X)} (g : D' ⟶ D'') :
+    intervalDiagramRestrictionMap N (f ≫ g) =
+      intervalDiagramRestrictionMap N f ≫ intervalDiagramRestrictionMap N g := by
+  rw [intervalDiagramRestrictionMap, Functor.whiskerRight_comp, Functor.map_comp]
+  -- The two sides differ only in writing `intervalDiagramRestriction D N`, … as the flips of
+  -- `D ⋙ (whiskeringRight _ _ _).obj restrictionFunctor`, … they are by definition.
+  rfl
+
+variable (D) [HasZeroObject C] [HasFiniteCoproducts C] [HasCoproducts.{w'} C]
+
+-- The body is exposed so that the values and restrictions are definitionally the extended totals
+-- (`intervalDiagramTotal_obj`, `intervalDiagramTotal_map`).
+/-- **The flag total of an interval diagram of K-presheaves of cochain complexes**, formed in the
+chain degrees `N - •`: the K-presheaf whose value on a compact set `K` is the flag total
+(`TauCeti.IntervalDiagram.total`) of the diagram `I ↦ D[I](K)` restricted to these degrees,
+extended back to the cochain degrees `q ∈ ℤ`. A flag of length `p` lowers the cochain degree
+by `p`. -/
+@[expose]
+noncomputable def intervalDiagramTotal : KPresheaf (CochainComplex C ℤ) X :=
+  intervalDiagramRestriction D N ⋙ IntervalDiagram.totalFunctor S C ⋙
+    (embeddingUpIntLE N).extendFunctor C
+
+/-- The value of the total on a compact set `K` is the total of the diagram of `K` in chain degrees,
+extended to cochain degrees. -/
+@[simp]
+theorem intervalDiagramTotal_obj (K : (Compacts X)ᵒᵖ) :
+    (intervalDiagramTotal D N).obj K =
+      ((intervalDiagramRestriction D N).obj K).total.extend (embeddingUpIntLE N) :=
+  (rfl)
+
+/-- The restrictions of the total are induced by the restrictions of the values of `D`. -/
+theorem intervalDiagramTotal_map {K L : (Compacts X)ᵒᵖ} (h : K ⟶ L) :
+    (intervalDiagramTotal D N).map h =
+      HomologicalComplex.extendMap
+        (IntervalDiagram.totalMap ((intervalDiagramRestriction D N).map h)) (embeddingUpIntLE N) :=
+  (rfl)
+
+variable {D}
+
+/-- **The map of flag totals** induced by a map `f` of interval diagrams of K-presheaves of cochain
+complexes. -/
+noncomputable def intervalDiagramTotalMap : intervalDiagramTotal D N ⟶ intervalDiagramTotal D' N :=
+  Functor.whiskerRight (intervalDiagramRestrictionMap N f)
+    (IntervalDiagram.totalFunctor S C ⋙ (embeddingUpIntLE N).extendFunctor C)
+
+/-- On a compact set `K`, the map of flag totals is the map of extended totals induced by the
+components of `f` at `K`. -/
+theorem intervalDiagramTotalMap_app (K : (Compacts X)ᵒᵖ) :
+    (intervalDiagramTotalMap N f).app K =
+      HomologicalComplex.extendMap
+        (IntervalDiagram.totalMap ((intervalDiagramRestrictionMap N f).app K))
+        (embeddingUpIntLE N) :=
+  (rfl)
+
+variable (D) in
+/-- The map of flag totals induced by the identity of `D` is the identity. -/
+@[simp]
+theorem intervalDiagramTotalMap_id :
+    intervalDiagramTotalMap N (𝟙 D) = 𝟙 (intervalDiagramTotal D N) := by
+  rw [intervalDiagramTotalMap, intervalDiagramRestrictionMap_id, Functor.whiskerRight_id']
+  -- `intervalDiagramTotal D N` is by definition the composite
+  -- `intervalDiagramRestriction D N ⋙ totalFunctor ⋙ extendFunctor`, whose identity this is.
+  rfl
+
+/-- The map of flag totals induced by a composite is the composite of the induced maps. -/
+@[reassoc, simp]
+theorem intervalDiagramTotalMap_comp
+    {D'' : IntervalDiagram S (KPresheaf (CochainComplex C ℤ) X)} (g : D' ⟶ D'') :
+    intervalDiagramTotalMap N (f ≫ g) =
+      intervalDiagramTotalMap N f ≫ intervalDiagramTotalMap N g := by
+  rw [intervalDiagramTotalMap, intervalDiagramRestrictionMap_comp, Functor.whiskerRight_comp]
+  -- The two sides differ only in writing the totals `intervalDiagramTotal D N`, … as the
+  -- composites `intervalDiagramRestriction D N ⋙ totalFunctor ⋙ extendFunctor` they are by
+  -- definition.
+  rfl
+
+/-- The map of flag totals is an isomorphism on a compact set `K` when every component of `f` at
+`K` is. -/
+theorem isIso_intervalDiagramTotalMap_app (K : (Compacts X)ᵒᵖ)
+    (hf : ∀ x, IsIso ((f.app x).app K)) : IsIso ((intervalDiagramTotalMap N f).app K) := by
+  have (x : (NonemptyInterval S)ᵒᵖ) : IsIso (((intervalDiagramRestrictionMap N f).app K).app x) :=
+    Functor.map_isIso ((embeddingUpIntLE N).restrictionFunctor C) ((f.app x).app K)
+  have := NatIso.isIso_of_isIso_app ((intervalDiagramRestrictionMap N f).app K)
+  exact Functor.map_isIso (IntervalDiagram.totalFunctor S C ⋙ (embeddingUpIntLE N).extendFunctor C)
+    ((intervalDiagramRestrictionMap N f).app K)
+
+end IntervalDiagramTotal
 
 variable {X : TopCat.{w}} [T2Space X] {C : Type u} [Category.{v} C] [Abelian C]
   [HasFilteredColimitsOfSize.{w, w} C] [AB5OfSize.{w, w} C] [WeaklyLocallyCompactSpace X]
@@ -178,5 +341,35 @@ theorem isPure_comp_intervalDiagramTotalFunctor_comp_extendFunctor_iff [Finite S
       exact Finite.card_subtype_le _
     have := hM₀ (flagInterval hs)
     omega
+
+/-- **The flag total of an interval diagram of homotopy K-sheaves concentrated in degrees `≤ N` is
+a homotopy K-sheaf** (Pardon, Lemma A.8.1). Let `S` be a finite partially ordered set and `D` an
+interval diagram on `S` of K-presheaves of cochain complexes whose values are homotopy K-sheaves
+concentrated in the cochain degrees `≤ N`. Then the flag total of `D`, formed in the chain degrees
+`N - •`, is a homotopy K-sheaf: restricting a value to these degrees and extending back is its
+stupid truncation, which is an isomorphism. -/
+theorem isHomotopyKSheaf_intervalDiagramTotal [Finite S]
+    (D : IntervalDiagram S (KPresheaf (CochainComplex C ℤ) X)) (N : ℤ)
+    (hD : ∀ I, (D.obj I).IsHomotopyKSheaf) (hN : ∀ I K, ((D.obj I).obj K).IsStrictlyLE N) :
+    (intervalDiagramTotal D N).IsHomotopyKSheaf := by
+  refine isHomotopyKSheaf_comp_intervalDiagramTotalFunctor_comp_extendFunctor
+    (intervalDiagramRestriction D N) (fun I M ↦ ?_) N
+  refine (isHomotopyKSheaf_comp_extendFunctor_embeddingUpIntLE_iff
+    (intervalDiagramRestriction D N ⋙ (evaluation _ _).obj (op I)) M N).2 ?_
+  let π := Functor.whiskerLeft (D.obj (op I)) ((embeddingUpIntLE N).πStupidTruncNatTrans C)
+  have (K : (Compacts X)ᵒᵖ) : IsIso (π.app K) :=
+    have := hN (op I) K
+    -- the component of `π` at `K` is the stupid truncation map of `D[I](K)`
+    inferInstanceAs (IsIso (((D.obj (op I)).obj K).πStupidTrunc (embeddingUpIntLE N)))
+  have : IsIso π := NatIso.isIso_of_isIso_app π
+  -- The values on `I` of the diagram in chain degrees are those of `D`, restricted
+  -- (`flip_comp_evaluation`), and restricting and extending back is by definition the stupid
+  -- truncation (`HomologicalComplex.stupidTrunc`).
+  have h : D.obj (op I) ⋙ (embeddingUpIntLE N).stupidTruncFunctor C =
+      (intervalDiagramRestriction D N ⋙ (evaluation _ _).obj (op I)) ⋙
+        (embeddingUpIntLE N).extendFunctor C := by
+    rw [intervalDiagramRestriction, flip_comp_evaluation]
+    rfl
+  exact (hD (op I)).of_iso ((Functor.rightUnitor _).symm ≪≫ asIso π ≪≫ eqToIso h)
 
 end TopCat.KPresheaf

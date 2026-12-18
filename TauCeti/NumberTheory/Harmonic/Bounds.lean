@@ -8,9 +8,10 @@ module
 public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.NumberTheory.Harmonic.Defs
 import Mathlib.NumberTheory.Harmonic.Bounds
+import Mathlib.NumberTheory.Harmonic.EulerMascheroni
 
 /-!
-# Upper bounds on harmonic-type sums
+# Bounds on harmonic-type sums
 
 From Mathlib's harmonic-number bound `harmonic n ≤ 1 + log n` (`harmonic_le_one_add_log`), the
 tail sum `∑ k ∈ Ioc 1 n, (k : ℝ)⁻¹` is at most `log n`, so bounding `log k ≤ log n` yields
@@ -21,6 +22,11 @@ Near the line `σ = 1`, for any `c ≥ 0` and `σ ≥ 1 - c / log n`, each term 
 `∑_{k=1}^n (log k) k^{-σ} ≤ exp c * (log n)²` for every `n : ℕ` (the cases `n = 0, 1` reduce to
 `0 ≤ 0`). These bounds control the finite initial Dirichlet polynomial of `L'(σ, χ)` after
 partial summation up to the level `N`.
+
+Differences of harmonic numbers are logarithms up to the end terms: for `a ≤ b`,
+`log ((b + 1) / (a + 1)) ≤ H_b - H_a`, and `H_b - H_a ≤ log (b / a)` when moreover `a ≠ 0`. Both
+come from the monotonicity of Mathlib's two sequences converging to the Euler–Mascheroni constant,
+`H_n - log (n + 1)` increasing and `H_n - log n` decreasing.
 
 The same Mathlib bound controls any sum of reciprocals `∑_{i ∈ s} (d i)⁻¹` whose positive
 denominators are distinct elements of `[1, m]`: those reciprocals form a subfamily of the harmonic
@@ -37,6 +43,8 @@ sum `∑_{j=1}^m 1/j`.
   injective on the points of `s` where it is positive, then `∑_{i ∈ s} (d i)⁻¹ ≤ 1 + log m`.
 * `Finset.sum_inv_tsub_add_tsub_le_two_mul_harmonic`: reciprocal distances from an interval
   contribute at most one harmonic sum on each side.
+* `TauCeti.log_add_one_div_add_one_le_harmonic_sub_harmonic` and
+  `TauCeti.harmonic_sub_harmonic_le_log_div`: the two logarithmic bounds on `H_b - H_a`.
 * `TauCeti.cast_tsub_add_tsub_le_abs_sub_of_mem_Icc`: the natural distance to an interval is a
   lower bound on the distance to any real point of that interval.
 -/
@@ -116,6 +124,25 @@ theorem sum_Icc_log_mul_rpow_neg_le_exp_mul_log_sq (n : ℕ) {c σ : ℝ} (hc : 
 end Nat
 
 namespace TauCeti
+
+/-- For `a ≤ b`, the harmonic difference `H_b - H_a = 1/(a + 1) + ⋯ + 1/b` is at least
+`log ((b + 1) / (a + 1))`. -/
+theorem log_add_one_div_add_one_le_harmonic_sub_harmonic {a b : ℕ} (hab : a ≤ b) :
+    Real.log ((b + 1) / (a + 1)) ≤ (harmonic b : ℝ) - harmonic a := by
+  have h := Real.strictMono_eulerMascheroniSeq.monotone hab
+  rw [Real.eulerMascheroniSeq, Real.eulerMascheroniSeq] at h
+  rw [Real.log_div (by positivity) (by positivity)]
+  linarith
+
+/-- For `0 < a ≤ b`, the harmonic difference `H_b - H_a = 1/(a + 1) + ⋯ + 1/b` is at most
+`log (b / a)`. -/
+theorem harmonic_sub_harmonic_le_log_div {a b : ℕ} (ha : a ≠ 0) (hab : a ≤ b) :
+    (harmonic b : ℝ) - harmonic a ≤ Real.log (b / a) := by
+  have hb : b ≠ 0 := by omega
+  have h := Real.strictAnti_eulerMascheroniSeq'.antitone hab
+  simp only [Real.eulerMascheroniSeq', ha, hb, ↓reduceIte] at h
+  rw [Real.log_div (by exact_mod_cast hb) (by exact_mod_cast ha)]
+  linarith
 
 /-- The natural distance from `n` to `[a, b]` is no larger than its real distance to any point
 `x ∈ [a, b]`. -/

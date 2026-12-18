@@ -893,7 +893,7 @@ theorem IsMorseSmale.signedMorseBoundary_signedMorseFundamentalChain (h : hX.IsM
   ext q
   have hsum := h.finsum_fundamentalSign_mul_signedMorseBoundaryCoeff hf 𝔬 oM q
   rw [finsum_eq_sum_of_fintype] at hsum
-  rw [signedMorseBoundary_apply, Finsupp.zero_apply, Finsupp.sum_fintype _ _ (by simp)]
+  rw [signedMorseBoundary_apply, zero_apply, Finsupp.sum_fintype _ _ (by simp)]
   simp only [signedMorseFundamentalChain_apply]
   rw [← Int.cast_zero, ← hsum]
   push_cast

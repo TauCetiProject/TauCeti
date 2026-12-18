@@ -6,8 +6,10 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.NumberTheory.MulChar.Lemmas
+public import Mathlib.Topology.Instances.AddCircle.Defs
 import Mathlib.Algebra.Ring.GeomSum
 import Mathlib.RingTheory.IntegralDomain
+import TauCeti.Algebra.AddCircle
 import TauCeti.NumberTheory.MulChar.Basic
 
 /-!
@@ -47,6 +49,11 @@ complex characters of order `d` exactly for `d ∣ #F - 1`.
   of domain-valued characters.
 * `MulChar.existsUnique_lt_and_pow_eq`: with values in a domain, every character is `ω ^ m` for
   exactly one `m < n`, for any character `ω` of order `n`.
+* `MulChar.exists_addCircle_hom_pow_eq`: with values in a domain, a character `ω` of order `#Mˣ`
+  gives an injective homomorphism from the characters to `ℚ/ℤ` sending `ω ^ a` to `a / #Mˣ`.
+* `MulChar.surjective_ringHomComp_of_orderOf_eq_card`: if the image of `ω` under a ring
+  homomorphism `σ` into a domain has order `#Mˣ`, every character with values in the target of `σ`
+  is the image of a power of `ω`.
 * `MulChar.injective_toUnitHom_of_orderOf_eq_card`: with values in a domain, a character of
   order `#Mˣ` is injective on units.
 * `MulChar.sum_range_pow_apply_eq_ite`: `∑_{m < #Mˣ} (ω ^ m) x` is `#Mˣ` at `x = 1` and `0`
@@ -160,6 +167,38 @@ theorem existsUnique_lt_and_pow_eq [Finite Mˣ] (ω : MulChar M R) (hω : orderO
   refine ⟨i, ⟨hω ▸ i.isLt, hi'⟩, fun j hj ↦ ?_⟩
   exact congrArg Fin.val (huniq ⟨j, hω ▸ hj.1⟩ (Subtype.ext (by
     simpa only [finEquivZPowers_apply] using hj.2)))
+
+/-- With values in a domain, a character `ω` of order `#Mˣ` identifies the character group with
+the `#Mˣ`-torsion of `ℚ/ℤ`: some injective homomorphism `S` from the characters to `ℚ/ℤ` sends
+`ω ^ a` to the class of `a / #Mˣ`. -/
+theorem exists_addCircle_hom_pow_eq [Finite Mˣ] {ω : MulChar M R}
+    (hω : orderOf ω = Nat.card Mˣ) :
+    ∃ S : Additive (MulChar M R) →+ AddCircle (1 : ℚ), Function.Injective S ∧
+      ∀ a : ℕ, S (Additive.ofMul (ω ^ a)) = ((a / Nat.card Mˣ : ℚ) : AddCircle (1 : ℚ)) := by
+  have : NeZero (Nat.card Mˣ) := ⟨Nat.card_pos.ne'⟩
+  have htop := ω.zpowers_eq_top_of_orderOf_eq_card hω
+  have hg := (Subgroup.eq_top_iff' _).1 htop
+  have hcard : Nat.card (Additive (MulChar M R)) = Nat.card Mˣ :=
+    (orderOf_eq_card_of_zpowers_eq_top htop).symm.trans hω
+  let e : ZMod (Nat.card Mˣ) ≃+ Additive (MulChar M R) :=
+    zmodAddEquivOfGenerator (g := Additive.ofMul ω) hg hcard
+  refine ⟨(ZMod.toRatAddCircle _).comp e.symm.toAddMonoidHom,
+    (ZMod.toRatAddCircle_injective _).comp e.symm.injective, fun a ↦ ?_⟩
+  have he : e (a : ZMod (Nat.card Mˣ)) = Additive.ofMul (ω ^ a) := by
+    simpa only [e, Int.cast_natCast, natCast_zsmul, ofMul_pow] using
+      zmodAddEquivOfGenerator_apply_intCast (g := Additive.ofMul ω) hg hcard (a : ℤ)
+  rw [AddMonoidHom.comp_apply, AddEquiv.coe_toAddMonoidHom, ← he, AddEquiv.symm_apply_apply,
+    ZMod.toRatAddCircle_natCast]
+
+/-- If the image `ω.ringHomComp σ` of a character `ω` under a ring homomorphism `σ` into a domain
+has order `#Mˣ`, every character with values in the target of `σ` is the image of a character
+with values in its source, namely of a power of `ω`. -/
+theorem surjective_ringHomComp_of_orderOf_eq_card [Finite Mˣ] {R₀ : Type*} [CommRing R₀]
+    {ω : MulChar M R₀} (σ : R₀ →+* R) (hω : orderOf (ω.ringHomComp σ) = Nat.card Mˣ) :
+    Function.Surjective (ringHomComp (R := M) · σ) := by
+  intro χ
+  obtain ⟨m, -, hm⟩ := (existsUnique_lt_and_pow_eq _ hω χ).exists
+  exact ⟨ω ^ m, (ringHomComp_pow ω σ m).symm.trans hm⟩
 
 /-- With values in a domain, a character `ω` of order `#Mˣ` is injective on units. The image of
 `ω` on `Mˣ` is cyclic, so its order is its exponent, which `orderOf ω` divides; hence the image has
