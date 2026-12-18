@@ -52,10 +52,6 @@ variable {M : Type u} [AddCommGroup M] [Module k[G] M] [Module k M] [IsScalarTow
   {n : ℕ}
 
 omit [Finite G] in
-theorem single_apply_eq (i : Fin n) (a : k[G]) :
-    (LinearMap.single k[G] (fun _ : Fin n => k[G]) i) a = Pi.single i a := rfl
-
-omit [Finite G] in
 theorem smul_single_diag (g : G) (c : k)
     (z : diagModule (k := k) (G := G) k[G] M) :
     (MonoidAlgebra.single g c) • z =
@@ -567,10 +563,13 @@ noncomputable def trivAsModuleEquiv :
     (Representation.trivial k G k).asModule ≃ₗ[k] k :=
   (Representation.trivial k G k).asModuleEquiv
 
-/-- The diagonal tensor product with the trivial module, as a linear map to the first
-factor, for a module carrying only its `k[G]`-module structure. -/
-noncomputable def diagTrivFwd (P : Type u) [AddCommGroup P] [Module k[G] P] :
-    diagModule' (k := k) (G := G) P (Representation.trivial k G k).asModule →ₗ[k[G]] P :=
+/-- The diagonal tensor product with the trivial module is the identity. The underlying
+`k`-linear equivalence is `TensorProduct.congr (LinearEquiv.refl k P) e ≪≫ₗ
+TensorProduct.rid k P`, where `e` is `trivAsModuleEquiv` with the `k`-module structure on
+the trivial module induced from its `k[G]`-module structure; it is upgraded to a
+`k[G]`-linear equivalence by the monomial equivariance `single_smul_trivial`. -/
+noncomputable def diagTrivEquiv (P : Type u) [AddCommGroup P] [Module k[G] P] :
+    diagModule' (k := k) (G := G) P (Representation.trivial k G k).asModule ≃ₗ[k[G]] P :=
   letI : Module k P := Module.compHom P (algebraMap k k[G])
   letI : Module k (Representation.trivial k G k).asModule :=
     Module.compHom (Representation.trivial k G k).asModule (algebraMap k k[G])
@@ -579,86 +578,59 @@ noncomputable def diagTrivFwd (P : Type u) [AddCommGroup P] [Module k[G] P] :
   letI : IsScalarTower k k[G] (Representation.trivial k G k).asModule :=
     IsScalarTower.of_algebraMap_smul (R := k) (A := k[G])
       (M := (Representation.trivial k G k).asModule) (fun _ _ => rfl)
-  { toFun := fun z => TensorProduct.lift (LinearMap.mk₂ k
-    (fun (p : P) (t : (Representation.trivial k G k).asModule) =>
-      trivAsModuleEquiv t • p)
-      (fun p t₁ t₂ => by rw [smul_add])
-      (fun c p t => by exact smul_comm _ _ _)
-      (fun p₁ p₂ t => by rw [map_add, add_smul])
-      (fun c p t => by
-        have h : trivAsModuleEquiv (c • t) = c • trivAsModuleEquiv t := by
-          have key := Representation.asModuleEquiv_symm_map_smul
-            (ρ := Representation.trivial k G k) c
-            ((Representation.trivial k G k).asModuleEquiv t)
-          rw [LinearEquiv.symm_apply_apply] at key
-          have h3 : (Representation.trivial k G k).asModuleEquiv
-              ((algebraMap k k[G] c) • t) =
-              c • (Representation.trivial k G k).asModuleEquiv t := by
-            rw [← key, LinearEquiv.apply_symm_apply]
-          exact h3
-        rw [h, smul_eq_mul, ← smul_smul]))
-      (((Representation.ofModule' (k := k) (G := G) P).tprod
-      (Representation.ofModule' (k := k) (G := G)
-        (Representation.trivial k G k).asModule)).asModuleEquiv z),
+  let e : (Representation.trivial k G k).asModule ≃ₗ[k] k :=
+  { toFun := trivAsModuleEquiv
+    map_add' x y := map_add trivAsModuleEquiv x y
+    map_smul' := by
+      intro c t
+      have key := Representation.asModuleEquiv_symm_map_smul
+        (ρ := Representation.trivial k G k) c
+        ((Representation.trivial k G k).asModuleEquiv t)
+      rw [LinearEquiv.symm_apply_apply] at key
+      have h3 : (Representation.trivial k G k).asModuleEquiv
+          ((algebraMap k k[G] c) • t) =
+          c • (Representation.trivial k G k).asModuleEquiv t := by
+        rw [← key, LinearEquiv.apply_symm_apply]
+      exact h3
+    invFun := trivAsModuleEquiv.symm
+    left_inv := by
+      intro t
+      exact LinearEquiv.symm_apply_apply trivAsModuleEquiv t
+    right_inv := by
+      intro s
+      exact LinearEquiv.apply_symm_apply trivAsModuleEquiv s }
+  let E : (P ⊗[k] (Representation.trivial k G k).asModule) ≃ₗ[k] P :=
+    TensorProduct.congr (LinearEquiv.refl k P) e ≪≫ₗ TensorProduct.rid k P
+  { toFun := fun z =>
+      E (((Representation.ofModule' (k := k) (G := G) P).tprod
+        (Representation.ofModule' (k := k) (G := G)
+          (Representation.trivial k G k).asModule)).asModuleEquiv z)
     map_add' := by
       intro x y
-      rw [map_add, map_add],
+      rw [map_add, map_add]
     map_smul' := by
       intro r z
+      have hE : ∀ (p : P) (t : (Representation.trivial k G k).asModule),
+          E (p ⊗ₜ[k] t) = trivAsModuleEquiv t • p := by
+        intro p t
+        simp only [E, LinearEquiv.trans_apply, TensorProduct.congr_tmul,
+          LinearEquiv.refl_apply, TensorProduct.rid_tmul]
+        rfl
       have key : ∀ (r : k[G]) (w : P ⊗[k] (Representation.trivial k G k).asModule),
-          TensorProduct.lift (LinearMap.mk₂ k
-            (fun (p : P) (t : (Representation.trivial k G k).asModule) =>
-      trivAsModuleEquiv t • p)
-      (fun p t₁ t₂ => by rw [smul_add])
-      (fun c p t => by exact smul_comm _ _ _)
-      (fun p₁ p₂ t => by rw [map_add, add_smul])
-      (fun c p t => by
-        have h : trivAsModuleEquiv (c • t) = c • trivAsModuleEquiv t := by
-          have key := Representation.asModuleEquiv_symm_map_smul
-            (ρ := Representation.trivial k G k) c
-            ((Representation.trivial k G k).asModuleEquiv t)
-          rw [LinearEquiv.symm_apply_apply] at key
-          have h3 : (Representation.trivial k G k).asModuleEquiv
-              ((algebraMap k k[G] c) • t) =
-              c • (Representation.trivial k G k).asModuleEquiv t := by
-            rw [← key, LinearEquiv.apply_symm_apply]
-          exact h3
-        rw [h, smul_eq_mul, ← smul_smul]))
-            (((Representation.ofModule' (k := k) (G := G) P).tprod
-      (Representation.ofModule' (k := k) (G := G)
-        (Representation.trivial k G k).asModule)).asAlgebraHom r w) =
-            r • TensorProduct.lift (LinearMap.mk₂ k
-              (fun (p : P) (t : (Representation.trivial k G k).asModule) =>
-      trivAsModuleEquiv t • p)
-      (fun p t₁ t₂ => by rw [smul_add])
-      (fun c p t => by exact smul_comm _ _ _)
-      (fun p₁ p₂ t => by rw [map_add, add_smul])
-      (fun c p t => by
-        have h : trivAsModuleEquiv (c • t) = c • trivAsModuleEquiv t := by
-          have key := Representation.asModuleEquiv_symm_map_smul
-            (ρ := Representation.trivial k G k) c
-            ((Representation.trivial k G k).asModuleEquiv t)
-          rw [LinearEquiv.symm_apply_apply] at key
-          have h3 : (Representation.trivial k G k).asModuleEquiv
-              ((algebraMap k k[G] c) • t) =
-              c • (Representation.trivial k G k).asModuleEquiv t := by
-            rw [← key, LinearEquiv.apply_symm_apply]
-          exact h3
-        rw [h, smul_eq_mul, ← smul_smul])) w := by
+          E (((Representation.ofModule' (k := k) (G := G) P).tprod
+            (Representation.ofModule' (k := k) (G := G)
+              (Representation.trivial k G k).asModule)).asAlgebraHom r w) =
+            r • E w := by
         intro r w
         induction r using MonoidAlgebra.induction_linear with
         | zero => simp
         | add a b ha hb =>
-          simp only [map_add, LinearMap.add_apply]
-          rw [ha, hb]
-          exact (add_smul a b _).symm
+          rw [map_add, LinearMap.add_apply, map_add, ha, hb, add_smul]
         | single g c =>
           induction w using TensorProduct.inductionOn with
           | tmul p t =>
             rw [diagModule_asAlgebraHom_single_tmul, single_smul_trivial, map_smul,
-              TensorProduct.lift.tmul, TensorProduct.lift.tmul]
-            change c • (trivAsModuleEquiv t • (MonoidAlgebra.single g (1 : k) • p)) =
-              (MonoidAlgebra.single g c) • (trivAsModuleEquiv t • p)
+              hE, hE]
             have h1 : ∀ s : k, algebraMap k k[G] s =
                 MonoidAlgebra.single (1 : G) s := fun s => by simp
             have hsm : ∀ (s : k) (y : P), s • y =
@@ -671,217 +643,33 @@ noncomputable def diagTrivFwd (P : Type u) [AddCommGroup P] [Module k[G] P] :
             rw [map_add, map_add, hw₁, hw₂, map_add, smul_add]
       have e1 := Representation.asModuleEquiv_map_smul
         (ρ := ((Representation.ofModule' (k := k) (G := G) P).tprod
-      (Representation.ofModule' (k := k) (G := G)
-        (Representation.trivial k G k).asModule))) r z
-      change TensorProduct.lift (LinearMap.mk₂ k
-        (fun (p : P) (t : (Representation.trivial k G k).asModule) =>
-      trivAsModuleEquiv t • p)
-      (fun p t₁ t₂ => by rw [smul_add])
-      (fun c p t => by exact smul_comm _ _ _)
-      (fun p₁ p₂ t => by rw [map_add, add_smul])
-      (fun c p t => by
-        have h : trivAsModuleEquiv (c • t) = c • trivAsModuleEquiv t := by
-          have key := Representation.asModuleEquiv_symm_map_smul
-            (ρ := Representation.trivial k G k) c
-            ((Representation.trivial k G k).asModuleEquiv t)
-          rw [LinearEquiv.symm_apply_apply] at key
-          have h3 : (Representation.trivial k G k).asModuleEquiv
-              ((algebraMap k k[G] c) • t) =
-              c • (Representation.trivial k G k).asModuleEquiv t := by
-            rw [← key, LinearEquiv.apply_symm_apply]
-          exact h3
-        rw [h, smul_eq_mul, ← smul_smul])) (((Representation.ofModule' (k := k) (G := G) P).tprod
-      (Representation.ofModule' (k := k) (G := G)
-        (Representation.trivial k G k).asModule)).asModuleEquiv (r • z)) =
-        (RingHom.id k[G]) r • TensorProduct.lift (LinearMap.mk₂ k
-          (fun (p : P) (t : (Representation.trivial k G k).asModule) =>
-      trivAsModuleEquiv t • p)
-      (fun p t₁ t₂ => by rw [smul_add])
-      (fun c p t => by exact smul_comm _ _ _)
-      (fun p₁ p₂ t => by rw [map_add, add_smul])
-      (fun c p t => by
-        have h : trivAsModuleEquiv (c • t) = c • trivAsModuleEquiv t := by
-          have key := Representation.asModuleEquiv_symm_map_smul
-            (ρ := Representation.trivial k G k) c
-            ((Representation.trivial k G k).asModuleEquiv t)
-          rw [LinearEquiv.symm_apply_apply] at key
-          have h3 : (Representation.trivial k G k).asModuleEquiv
-              ((algebraMap k k[G] c) • t) =
-              c • (Representation.trivial k G k).asModuleEquiv t := by
-            rw [← key, LinearEquiv.apply_symm_apply]
-          exact h3
-        rw [h, smul_eq_mul, ← smul_smul]))
-          (((Representation.ofModule' (k := k) (G := G) P).tprod
-      (Representation.ofModule' (k := k) (G := G)
-        (Representation.trivial k G k).asModule)).asModuleEquiv z)
-      rw [e1, key, RingHom.id_apply] }
-
-/-- The inverse of the diagonal tensor product with the trivial module. -/
-noncomputable def diagTrivInv (P : Type u) [AddCommGroup P] [Module k[G] P] :
-    P →ₗ[k[G]] diagModule' (k := k) (G := G) P (Representation.trivial k G k).asModule :=
-  letI : Module k P := Module.compHom P (algebraMap k k[G])
-  letI : Module k (Representation.trivial k G k).asModule :=
-    Module.compHom (Representation.trivial k G k).asModule (algebraMap k k[G])
-  letI : IsScalarTower k k[G] P :=
-    IsScalarTower.of_algebraMap_smul (R := k) (A := k[G]) (M := P) (fun _ _ => rfl)
-  letI : IsScalarTower k k[G] (Representation.trivial k G k).asModule :=
-    IsScalarTower.of_algebraMap_smul (R := k) (A := k[G])
-      (M := (Representation.trivial k G k).asModule) (fun _ _ => rfl)
-  { toFun := fun p => ((Representation.ofModule' (k := k) (G := G) P).tprod
-      (Representation.ofModule' (k := k) (G := G)
-        (Representation.trivial k G k).asModule)).asModuleEquiv.symm
-        (p ⊗ₜ[k] trivAsModuleEquiv.symm (1 : k)),
-    map_add' := by
-      intro x y
-      rw [TensorProduct.add_tmul, map_add],
-    map_smul' := by
-      intro r p
-      have key : ∀ (r : k[G]) (p : P),
-          ((Representation.ofModule' (k := k) (G := G) P).tprod
-      (Representation.ofModule' (k := k) (G := G)
-        (Representation.trivial k G k).asModule)).asAlgebraHom r
-            (p ⊗ₜ[k] trivAsModuleEquiv.symm (1 : k)) =
-          (r • p) ⊗ₜ[k] trivAsModuleEquiv.symm (1 : k) := by
-        intro r p
-        induction r using MonoidAlgebra.induction_linear with
-        | zero => simp
-        | add a b ha hb =>
-          rw [map_add, LinearMap.add_apply, ha, hb, add_smul,
-            ← TensorProduct.add_tmul]
-        | single g c =>
-          rw [diagModule_asAlgebraHom_single_tmul, single_smul_trivial,
-            show c • ((MonoidAlgebra.single g (1 : k) • p) ⊗ₜ[k]
-                trivAsModuleEquiv.symm (1 : k)) =
-              (c • (MonoidAlgebra.single g (1 : k) • p)) ⊗ₜ[k]
-                trivAsModuleEquiv.symm (1 : k) from rfl]
-          have h1 : ∀ s : k, algebraMap k k[G] s =
-              MonoidAlgebra.single (1 : G) s := fun s => by simp
-          have hsm : ∀ (s : k) (y : P), s • y =
-              (MonoidAlgebra.single (1 : G) s) • y := fun s y =>
-            (IsScalarTower.algebraMap_smul (A := k[G]) s y).symm.trans
-              (congrArg (· • y) (h1 s))
-          rw [hsm, ← mul_smul, MonoidAlgebra.single_mul_single, mul_one, one_mul]
+          (Representation.ofModule' (k := k) (G := G)
+            (Representation.trivial k G k).asModule))) r z
+      simp only [RingHom.id_apply]
+      rw [e1, key]
+    invFun := fun p =>
+      ((Representation.ofModule' (k := k) (G := G) P).tprod
+        (Representation.ofModule' (k := k) (G := G)
+          (Representation.trivial k G k).asModule)).asModuleEquiv.symm (E.symm p)
+    left_inv := by
+      intro x
       change ((Representation.ofModule' (k := k) (G := G) P).tprod
-      (Representation.ofModule' (k := k) (G := G)
-        (Representation.trivial k G k).asModule)).asModuleEquiv.symm ((r • p) ⊗ₜ[k]
-          trivAsModuleEquiv.symm (1 : k)) =
-        r • ((Representation.ofModule' (k := k) (G := G) P).tprod
-      (Representation.ofModule' (k := k) (G := G)
-        (Representation.trivial k G k).asModule)).asModuleEquiv.symm
-        (p ⊗ₜ[k] trivAsModuleEquiv.symm (1 : k))
-      rw [LinearEquiv.symm_apply_eq, Representation.asModuleEquiv_map_smul,
-        LinearEquiv.apply_symm_apply, key] }
-
-omit [Finite G] in
-theorem diagTriv_inv_comp (P : Type u) [AddCommGroup P] [Module k[G] P] :
-    diagTrivFwd P ∘ₗ diagTrivInv P = (LinearMap.id : P →ₗ[k[G]] P) := by
-  let : Module k P := Module.compHom P (algebraMap k k[G])
-  let : Module k (Representation.trivial k G k).asModule :=
-    Module.compHom (Representation.trivial k G k).asModule (algebraMap k k[G])
-  let : IsScalarTower k k[G] P :=
-    IsScalarTower.of_algebraMap_smul (R := k) (A := k[G]) (M := P) (fun _ _ => rfl)
-  let : IsScalarTower k k[G] (Representation.trivial k G k).asModule :=
-    IsScalarTower.of_algebraMap_smul (R := k) (A := k[G])
-      (M := (Representation.trivial k G k).asModule) (fun _ _ => rfl)
-  apply LinearMap.ext
-  intro p
-  change TensorProduct.lift (LinearMap.mk₂ k
-    (fun (p : P) (t : (Representation.trivial k G k).asModule) =>
-      trivAsModuleEquiv t • p)
-      (fun p t₁ t₂ => by rw [smul_add])
-      (fun c p t => by exact smul_comm _ _ _)
-      (fun p₁ p₂ t => by rw [map_add, add_smul])
-      (fun c p t => by
-        have h : trivAsModuleEquiv (c • t) = c • trivAsModuleEquiv t := by
-          have key := Representation.asModuleEquiv_symm_map_smul
-            (ρ := Representation.trivial k G k) c
-            ((Representation.trivial k G k).asModuleEquiv t)
-          rw [LinearEquiv.symm_apply_apply] at key
-          have h3 : (Representation.trivial k G k).asModuleEquiv
-              ((algebraMap k k[G] c) • t) =
-              c • (Representation.trivial k G k).asModuleEquiv t := by
-            rw [← key, LinearEquiv.apply_symm_apply]
-          exact h3
-        rw [h, smul_eq_mul, ← smul_smul]))
-      (p ⊗ₜ[k] (trivAsModuleEquiv (k := k) (G := G)).symm (1 : k)) = p
-  rw [TensorProduct.lift.tmul]
-  change trivAsModuleEquiv ((trivAsModuleEquiv (k := k) (G := G)).symm (1 : k)) • p = p
-  rw [LinearEquiv.apply_symm_apply, one_smul]
-
-omit [Finite G] in
-theorem diagTriv_comp_inv (P : Type u) [AddCommGroup P] [Module k[G] P] :
-    diagTrivInv P ∘ₗ diagTrivFwd P =
-      (LinearMap.id : diagModule' (k := k) (G := G) P
-        (Representation.trivial k G k).asModule →ₗ[k[G]]
-        diagModule' (k := k) (G := G) P (Representation.trivial k G k).asModule) := by
-  let : Module k P := Module.compHom P (algebraMap k k[G])
-  let : Module k (Representation.trivial k G k).asModule :=
-    Module.compHom (Representation.trivial k G k).asModule (algebraMap k k[G])
-  let : IsScalarTower k k[G] P :=
-    IsScalarTower.of_algebraMap_smul (R := k) (A := k[G]) (M := P) (fun _ _ => rfl)
-  let : IsScalarTower k k[G] (Representation.trivial k G k).asModule :=
-    IsScalarTower.of_algebraMap_smul (R := k) (A := k[G])
-      (M := (Representation.trivial k G k).asModule) (fun _ _ => rfl)
-  have ht0 : ∀ s : k, s • (trivAsModuleEquiv (k := k) (G := G)).symm (1 : k) =
-      (trivAsModuleEquiv (k := k) (G := G)).symm s := by
-    intro s
-    have h1 : algebraMap k k[G] s = MonoidAlgebra.single (1 : G) s := by simp
-    apply trivAsModuleEquiv.injective
-    change (Representation.trivial k G k).asModuleEquiv ((algebraMap k k[G] s) •
-        ((Representation.trivial k G k).asModuleEquiv).symm (1 : k)) =
-      (Representation.trivial k G k).asModuleEquiv
-        (((Representation.trivial k G k).asModuleEquiv).symm s)
-    rw [Representation.asModuleEquiv_map_smul, h1, Representation.asAlgebraHom_single,
-      LinearMap.smul_apply, Representation.trivial_apply]
-    simp only [LinearEquiv.apply_symm_apply]
-    rw [smul_eq_mul, mul_one]
-  apply LinearMap.ext
-  intro z
-  change ((Representation.ofModule' (k := k) (G := G) P).tprod
-      (Representation.ofModule' (k := k) (G := G)
-        (Representation.trivial k G k).asModule)).asModuleEquiv.symm
-      (TensorProduct.lift (LinearMap.mk₂ k
-        (fun (p : P) (t : (Representation.trivial k G k).asModule) =>
-      trivAsModuleEquiv t • p)
-      (fun p t₁ t₂ => by rw [smul_add])
-      (fun c p t => by exact smul_comm _ _ _)
-      (fun p₁ p₂ t => by rw [map_add, add_smul])
-      (fun c p t => by
-        have h : trivAsModuleEquiv (c • t) = c • trivAsModuleEquiv t := by
-          have key := Representation.asModuleEquiv_symm_map_smul
-            (ρ := Representation.trivial k G k) c
-            ((Representation.trivial k G k).asModuleEquiv t)
-          rw [LinearEquiv.symm_apply_apply] at key
-          have h3 : (Representation.trivial k G k).asModuleEquiv
-              ((algebraMap k k[G] c) • t) =
-              c • (Representation.trivial k G k).asModuleEquiv t := by
-            rw [← key, LinearEquiv.apply_symm_apply]
-          exact h3
-        rw [h, smul_eq_mul, ← smul_smul])) (((Representation.ofModule' (k := k) (G := G) P).tprod
-      (Representation.ofModule' (k := k) (G := G)
-        (Representation.trivial k G k).asModule)).asModuleEquiv z) ⊗ₜ[k]
-        (trivAsModuleEquiv (k := k) (G := G)).symm (1 : k)) = z
-  apply ((Representation.ofModule' (k := k) (G := G) P).tprod
-      (Representation.ofModule' (k := k) (G := G)
-        (Representation.trivial k G k).asModule)).asModuleEquiv.injective
-  rw [LinearEquiv.apply_symm_apply]
-  induction (((Representation.ofModule' (k := k) (G := G) P).tprod
-      (Representation.ofModule' (k := k) (G := G)
-        (Representation.trivial k G k).asModule)).asModuleEquiv z)
-          using TensorProduct.inductionOn with
-  | tmul p t =>
-    rw [TensorProduct.lift.tmul]
-    change (trivAsModuleEquiv t • p) ⊗ₜ[k]
-        (trivAsModuleEquiv (k := k) (G := G)).symm (1 : k) = p ⊗ₜ[k] t
-    rw [TensorProduct.smul_tmul (R := k), ht0, LinearEquiv.symm_apply_apply]
-  | add w₁ w₂ hw₁ hw₂ =>
-    rw [map_add, TensorProduct.add_tmul, hw₁, hw₂]
-
-/-- The diagonal tensor product with the trivial module is the identity. -/
-noncomputable def diagTrivEquiv (P : Type u) [AddCommGroup P] [Module k[G] P] :
-    diagModule' (k := k) (G := G) P (Representation.trivial k G k).asModule ≃ₗ[k[G]] P :=
-  LinearEquiv.ofLinearMap (diagTrivFwd P) (diagTrivInv P) (diagTriv_inv_comp P)
-    (diagTriv_comp_inv P)
+        (Representation.ofModule' (k := k) (G := G)
+          (Representation.trivial k G k).asModule)).asModuleEquiv.symm
+        (E.symm (E (((Representation.ofModule' (k := k) (G := G) P).tprod
+          (Representation.ofModule' (k := k) (G := G)
+            (Representation.trivial k G k).asModule)).asModuleEquiv x))) = x
+      rw [LinearEquiv.symm_apply_apply, LinearEquiv.symm_apply_apply]
+    right_inv := by
+      intro p
+      change E (((Representation.ofModule' (k := k) (G := G) P).tprod
+        (Representation.ofModule' (k := k) (G := G)
+          (Representation.trivial k G k).asModule)).asModuleEquiv
+        (((Representation.ofModule' (k := k) (G := G) P).tprod
+          (Representation.ofModule' (k := k) (G := G)
+            (Representation.trivial k G k).asModule)).asModuleEquiv.symm
+          (E.symm p))) = p
+      rw [LinearEquiv.apply_symm_apply, LinearEquiv.apply_symm_apply] }
 
 end TrivValue
 
