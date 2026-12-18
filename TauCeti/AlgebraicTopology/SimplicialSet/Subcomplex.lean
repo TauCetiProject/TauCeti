@@ -212,7 +212,17 @@ lemma exists_ι_comp_eq_of_iSup_eq_top {A : ℕ →o X.Subcomplex} (hA : ⨆ n, 
   let s : Limits.Cocone (A.monotone.functor ⋙ Subcomplex.toSSetFunctor) :=
     { pt := Y
       ι := { app := f
-             naturality := fun a b φ ↦ (hf' a b (leOfHom φ)).trans (Category.comp_id _).symm } }
-  exact ⟨(topIso X).inv ≫ hc.desc s, fun n ↦ (Category.assoc _ _ _).symm.trans (hc.fac s n)⟩
+             naturality := fun a b φ ↦ by
+               rw [Functor.comp_map, toSSetFunctor_map, Functor.const_obj_map]
+               exact (hf' a b (leOfHom φ)).trans (Category.comp_id _).symm } }
+  refine ⟨(topIso X).inv ≫ hc.desc s, fun n ↦ ?_⟩
+  -- The leg of the image of `c` at `n` is the inclusion of `A n` into `⊤`, which is `(A n).ι`
+  -- followed by the inverse of `topIso X`.
+  have hι : (A n).ι ≫ (topIso X).inv = homOfLE le_top := by
+    rw [← cancel_mono (⊤ : X.Subcomplex).ι, Category.assoc, topIso_inv_ι, Category.comp_id,
+      homOfLE_ι]
+  have h := hc.fac s n
+  rw [Functor.mapCocone_ι_app, toSSetFunctor_map] at h
+  exact (Category.assoc _ _ _).symm.trans ((hι =≫ hc.desc s).trans h)
 
 end SSet.Subcomplex

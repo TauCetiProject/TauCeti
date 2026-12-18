@@ -148,8 +148,11 @@ theorem hasColimitsOfSize_of_pushouts_and_coproducts {C : SSet.{max w u}} [Quasi
       (q : (∐ fun _ : I ↦ (Δ[0] : SSet.{max w u})) ⟶ C), ∃ c, coslice.IsColimit q c) :
     C.HasColimitsOfSize.{w} :=
   ⟨fun K p ↦
+    -- `uliftFunctor` applies `ULift` levelwise, so its `m`-simplices are by definition
+    -- `ULift (K _⦋m⦌)`, which `Equiv.ulift` identifies with the `w`-small `K _⦋m⦌`.
     have : Small.{w} (Σ m : ℕ, (uliftFunctor.{u}.obj K) _⦋m⦌) :=
-      inferInstanceAs (Small.{w} (Σ m : ℕ, ULift.{u} (K _⦋m⦌)))
+      small_map (Equiv.sigmaCongrRight fun m ↦
+        (Equiv.ulift : (uliftFunctor.{u}.obj K) _⦋m⦌ ≃ K _⦋m⦌))
     exists_isColimit hpush hsum p⟩
 
 end SSet
