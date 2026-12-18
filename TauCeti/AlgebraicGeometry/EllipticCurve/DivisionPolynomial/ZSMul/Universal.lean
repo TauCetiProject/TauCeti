@@ -127,8 +127,8 @@ ported here, with their source lines:
   `addXYZ_smulField` (`:508`) and `addXYZ_smulRing` (`:533`).
 
 The source's `eq_of_sub_negY_eq` (`:345`) is `WeierstrassCurve.Affine.sub_negY_injective` in
-`Affine/Formula/TwoTorsion.lean`, stated over any commutative ring without zero divisors in which
-`2 ≠ 0`. The source's `ψᵤ` abbreviation is spelt `polyToField (curve.ψ n)`, the
+`Affine/Formula/TwoTorsion.lean`, stated over any commutative ring in which `2` is left-regular.
+The source's `ψᵤ` abbreviation is spelt `polyToField (curve.ψ n)`, the
 `DivisionPolynomial/Universal.lean` convention, and its `curveField` is `pointedCurve.toAffine`.
 The equation lemmas `smulX_def`, `smulY_def` and `slopeOne_def` are added, since the definition
 bodies are not exposed to other modules. `@[simp]` is added to `smulX_neg`, `smulY_neg`,
@@ -444,8 +444,8 @@ curve, for every nonzero `n`. -/
 -- `smulY_add_sub_negY` against `addY_sub_negY_addY` — the latter determines `smulY` only through
 -- `z ↦ z - negY x z`, which `Affine.sub_negY_injective` inverts. That lemma is applied with the
 -- curve fixed to the opaque `let` `_U`, which keeps the universal curve's coefficients from being
--- `whnf`-reduced; `2 ≠ 0` holds because `CharZero Universal.Field` comes from Mathlib's `charZero`
--- for a fraction ring.
+-- `whnf`-reduced; `2` is left-regular because `Universal.Field` is a field of characteristic zero
+-- (`CharZero` comes from Mathlib's `charZero` for a fraction ring, giving `2 ≠ 0`).
 theorem zsmul_point_eq_smulX_smulY : n ≠ 0 →
     ∃ h : Affine.Nonsingular pointedCurve.toAffine (smulX n) (smulY n),
       n • point = .some _ _ h := by
@@ -482,7 +482,8 @@ theorem zsmul_point_eq_smulX_smulY : n ≠ 0 →
       smulY_add_sub_negY (n := n2) (m := 1) one_ne_zero (by omega) (by omega) (by omega)
     have hfact₂ := _U.addY_sub_negY_addY (x₁ := smulX n2) (x₂ := smulX 1) (smulY n2) (smulY 1) ne
     have Y_eq : smulY ((n2 : ℤ) + 1) = _U.addY (smulX n2) (smulX 1) (smulY n2) L :=
-      Affine.sub_negY_injective (W := _U) two_ne_zero (_U.addX (smulX n2) (smulX 1) L) <| by
+      Affine.sub_negY_injective (W := _U) (IsRegular.of_ne_zero two_ne_zero).left
+        (_U.addX (smulX n2) (smulX 1) L) <| by
         -- `hfact₂` is stated through two `let`s, which `simp only` zeta-reduces away.
         simp only at hfact₂ ⊢
         rw [X_eq] at hfact₁
