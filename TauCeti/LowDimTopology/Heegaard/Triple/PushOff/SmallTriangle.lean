@@ -7,9 +7,9 @@ module
 
 public import TauCeti.LowDimTopology.Heegaard.Triple.PushOff.Admissibility
 public import TauCeti.LowDimTopology.Heegaard.Triple.TriangleMap
+public import TauCeti.GroupTheory.Perm.Cycle.Enumeration
 import Mathlib.Algebra.BigOperators.Field
 import Mathlib.Tactic.Linarith
-import TauCeti.GroupTheory.Perm.Cycle.Enumeration
 
 /-!
 # The small triangles of the push-off triple
@@ -103,7 +103,7 @@ variable (hp : ∀ j, H.beta (p j) = j)
 private theorem minimalPeriod_betaNext_pos (q : Point) :
     0 < Function.minimalPeriod H.betaNext q := by
   have := H.pointFintype
-  exact Function.minimalPeriod_pos_of_mem_periodicPts (H.betaNext.injective.mem_periodicPts q)
+  exact H.betaNext.minimalPeriod_pos q
 
 include hp in
 /-- Every point `q` of `α ∩ β` lies on the cycle of the successor along its `β`-curve through the
@@ -121,27 +121,31 @@ noncomputable def pushOffBetaPosition (q : Point) : ℕ :=
   (H.betaNext.cycleIterateEquiv _ (minimalPeriod_betaNext_pos _)).symm
     ⟨q, sameCycle_betaNext_pushOffStart hp q⟩
 
+/-- The position of `q` is its iterate index in the enumeration
+`Equiv.Perm.cycleIterateEquiv` of the cycle of its `β`-curve from the point `a` after the chosen
+point. The point `a` is a variable, so that this equation applies after `a` has been rewritten. -/
+theorem pushOffBetaPosition_eq {q a : Point} (ha : H.betaNext (p (H.beta q)) = a)
+    (hpos : 0 < Function.minimalPeriod H.betaNext a) (hq : H.betaNext.SameCycle a q) :
+    H.pushOffBetaPosition p hp q = (Perm.cycleIterateEquiv H.betaNext a hpos).symm ⟨q, hq⟩ := by
+  subst ha
+  rfl
+
 /-- Going forward along its `β`-curve from the point after the chosen point, a point is reached
 after as many steps as its position. -/
 theorem pow_pushOffBetaPosition_apply (q : Point) :
     (H.betaNext ^ H.pushOffBetaPosition p hp q) (H.betaNext (p (H.beta q))) = q := by
-  have h := congrArg Subtype.val ((H.betaNext.cycleIterateEquiv _
-    (minimalPeriod_betaNext_pos _)).apply_symm_apply ⟨q, sameCycle_betaNext_pushOffStart hp q⟩)
-  rwa [Equiv.Perm.cycleIterateEquiv_apply_val, ← Equiv.Perm.coe_pow] at h
+  rw [pushOffBetaPosition_eq hp rfl (minimalPeriod_betaNext_pos _)
+    (sameCycle_betaNext_pushOffStart hp q)]
+  exact H.betaNext.pow_cycleIterateEquiv_symm_apply _ _ _
 
 /-- The position of `q` is at most any number of steps leading to `q` from the point after the
-chosen point: both agree modulo the length of the cycle, and the position is below it. -/
+chosen point. -/
 theorem pushOffBetaPosition_le_of_pow_eq {q : Point} {k : ℕ}
     (hk : (H.betaNext ^ k) (H.betaNext (p (H.beta q))) = q) : H.pushOffBetaPosition p hp q ≤ k := by
-  set a := H.betaNext (p (H.beta q))
-  have hlt : H.pushOffBetaPosition p hp q < Function.minimalPeriod H.betaNext a := Fin.isLt _
-  have h : H.betaNext^[k % Function.minimalPeriod H.betaNext a] a =
-      H.betaNext^[H.pushOffBetaPosition p hp q] a := by
-    rw [Function.iterate_mod_minimalPeriod_eq, ← Equiv.Perm.coe_pow, hk, ← Equiv.Perm.coe_pow,
-      pow_pushOffBetaPosition_apply]
-  rw [← (Function.iterate_eq_iterate_iff_of_lt_minimalPeriod
-    (Nat.mod_lt _ (minimalPeriod_betaNext_pos a)) hlt).1 h]
-  exact Nat.mod_le _ _
+  rw [pushOffBetaPosition_eq hp rfl (minimalPeriod_betaNext_pos _)
+    (sameCycle_betaNext_pushOffStart hp q)]
+  exact H.betaNext.cycleIterateEquiv_symm_le_of_pow_apply_eq _ _
+    ⟨q, sameCycle_betaNext_pushOffStart hp q⟩ hk
 
 /-- Two points of the same `β`-curve with the same position are equal. -/
 theorem eq_of_pushOffBetaPosition_eq {q q' : Point} (h : H.beta q = H.beta q')
@@ -153,37 +157,30 @@ theorem eq_of_pushOffBetaPosition_eq {q q' : Point} (h : H.beta q = H.beta q')
 /-- The point after the chosen point is the only point of position zero. -/
 theorem pushOffBetaPosition_eq_zero_iff {q : Point} :
     H.pushOffBetaPosition p hp q = 0 ↔ p (H.beta q) = H.betaNext.symm q := by
-  rw [Equiv.eq_symm_apply]
-  refine ⟨fun h => ?_, fun h => Nat.le_zero.1 (pushOffBetaPosition_le_of_pow_eq hp ?_)⟩
-  · simpa [h] using pow_pushOffBetaPosition_apply hp q
-  · rw [pow_zero, Perm.one_apply, h]
+  rw [pushOffBetaPosition_eq hp rfl (minimalPeriod_betaNext_pos _)
+    (sameCycle_betaNext_pushOffStart hp q), Perm.cycleIterateEquiv_symm_eq_zero_iff,
+    Equiv.eq_symm_apply, eq_comm]
 
 /-- Going one step forward along a `β`-curve increases the position by one, except from the chosen
 point. -/
 theorem pushOffBetaPosition_eq_add_one {q : Point} (hq : p (H.beta q) ≠ H.betaNext.symm q) :
     H.pushOffBetaPosition p hp q = H.pushOffBetaPosition p hp (H.betaNext.symm q) + 1 := by
-  have hβ : H.beta (H.betaNext.symm q) = H.beta q := H.beta_betaNext_symm q
-  refine le_antisymm (pushOffBetaPosition_le_of_pow_eq hp ?_) ?_
-  · rw [pow_succ', Perm.mul_apply, ← hβ, pow_pushOffBetaPosition_apply, Equiv.apply_symm_apply]
-  · obtain ⟨k, hk⟩ := Nat.exists_eq_succ_of_ne_zero (mt (pushOffBetaPosition_eq_zero_iff hp).1 hq)
-    have e := pow_pushOffBetaPosition_apply hp q
-    rw [hk, pow_succ', Perm.mul_apply, ← Equiv.eq_symm_apply, ← hβ] at e
-    rw [hk, Nat.succ_eq_add_one, add_le_add_iff_right]
-    exact pushOffBetaPosition_le_of_pow_eq hp e
+  obtain ⟨r, rfl⟩ := H.betaNext.surjective q
+  rw [Equiv.symm_apply_apply, H.beta_betaNext] at hq
+  rw [Equiv.symm_apply_apply, pushOffBetaPosition_eq hp rfl (minimalPeriod_betaNext_pos _)
+    (sameCycle_betaNext_pushOffStart hp r), pushOffBetaPosition_eq hp (by rw [H.beta_betaNext])
+    (minimalPeriod_betaNext_pos _) (sameCycle_betaNext_pushOffStart hp r).apply_right]
+  exact H.betaNext.cycleIterateEquiv_symm_apply_right_val _ _
+    ⟨r, sameCycle_betaNext_pushOffStart hp r⟩ fun h => hq (H.betaNext.injective h).symm
 
 /-- The chosen point of a `β`-curve has the largest position on it: going forward from the point
 after it, it is reached last. -/
 theorem pushOffBetaPosition_le (q : Point) :
     H.pushOffBetaPosition p hp q ≤ H.pushOffBetaPosition p hp (p (H.beta q)) := by
-  set k := H.pushOffBetaPosition p hp (p (H.beta q))
-  have hk := pow_pushOffBetaPosition_apply hp (p (H.beta q))
-  rw [hp] at hk
-  have hs : (H.betaNext ^ (k + 1)) (H.betaNext (p (H.beta q))) = H.betaNext (p (H.beta q)) := by
-    rw [pow_succ', Perm.mul_apply, hk]
-  have e := pow_pushOffBetaPosition_apply hp q
-  rw [← Nat.mod_add_div (H.pushOffBetaPosition p hp q) (k + 1), pow_add, pow_mul, Perm.mul_apply,
-    pow_apply_eq_self_of_apply_eq_self hs] at e
-  exact (pushOffBetaPosition_le_of_pow_eq hp e).trans (Nat.lt_succ_iff.mp (Nat.mod_lt _ k.succ_pos))
+  have h := H.betaNext.cycleIterateEquiv_symm_le_symm_apply_symm _ (minimalPeriod_betaNext_pos _)
+    ⟨q, sameCycle_betaNext_pushOffStart hp q⟩
+  rwa [← pushOffBetaPosition_eq hp rfl,
+    ← pushOffBetaPosition_eq hp (by rw [Equiv.symm_apply_apply, hp]), Equiv.symm_apply_apply] at h
 
 end Position
 
