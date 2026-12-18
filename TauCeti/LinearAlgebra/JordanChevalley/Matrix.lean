@@ -163,8 +163,8 @@ theorem unipotentPart_eq_self {C : GL n K}
 /-- The semisimple factor commutes with the logarithm of the unipotent factor. -/
 theorem commute_semisimplePart_log_unipotentPart [CharZero K] (C : GL n K) :
     Commute (semisimplePart C : Matrix n n K)
+      (IsNilpotent.log (unipotentPart C : Matrix n n K)) :=
   exact ((commute_semisimplePart_unipotentPart C).map (Units.coeHom _)).nilpotentLog_right
-  exact Commute.sum_right _ _ _ fun i _ ↦ (hsub.pow_right i).smul_right _
 
 /-! ### Conjugation -/
 
