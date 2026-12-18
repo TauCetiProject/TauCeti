@@ -15,14 +15,16 @@ import TauCeti.Combinatorics.SimpleGraph.Spectrum.BoxProd
 
 For a nonempty alphabet `Q` with `q` letters, the adjacency spectrum of the Hamming graph
 `H(d, q)` is the multiset containing `d (q - 1) - q i` with multiplicity `C(d, i) (q - 1)^i`,
-for `i = 0, …, d` (the eigenvalues being the terms with positive multiplicity). At `Q = Bool` this is
+for `i = 0, …, d` (the eigenvalues being the terms with positive multiplicity). At `Q = Bool`
+this is
 the spectrum of the hypercube `Q_d`: the eigenvalue `d - 2 i` with multiplicity `C(d, i)`.
 
 The proof is by induction on `d`. The graph `H(0, q)` has a single vertex. Splitting off the first
 coordinate gives `H(d + 1, q) ≅ H(d, q) □ K_q` (`SimpleGraph.hammingGraphSuccIso`), and the
 spectrum of a box product with `K_q`, whose spectrum is `q - 1, (-1)^(q - 1)`, is the spectrum of
 the first factor shifted by `q - 1`, together with `q - 1` copies of it shifted by `-1`
-(`SimpleGraph.adjSpectrum_boxProd_top`). Each term `d (q - 1) - q i` in the spectrum of `H(d, q)` thus
+(`SimpleGraph.adjSpectrum_boxProd_top`). Each term `d (q - 1) - q i` in the spectrum of
+`H(d, q)` thus
 contributes `(d + 1)(q - 1) - q i` and `(d + 1)(q - 1) - q (i + 1)`, and Pascal's rule
 `C(d + 1, i + 1) = C(d, i) + C(d, i + 1)` collects the multiplicities.
 

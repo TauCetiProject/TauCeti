@@ -60,8 +60,12 @@ theorem IsUpperTriangular.kronecker_one_add_one_kronecker {α m n : Type*} [NonA
     {B : Matrix n n α} (hA : A.IsUpperTriangular) (hB : B.IsUpperTriangular) :
     (reindex toLex toLex
       (A ⊗ₖ (1 : Matrix n n α) + (1 : Matrix m m α) ⊗ₖ B)).IsUpperTriangular := by
-  rw [map_add]
-  exact (hA.kronecker blockTriangular_one).add (IsUpperTriangular.kronecker blockTriangular_one hB)
+  have h := (IsUpperTriangular.kronecker hA
+      (blockTriangular_one (b := id) : (1 : Matrix n n α).IsUpperTriangular)).add
+    (IsUpperTriangular.kronecker
+      (blockTriangular_one (b := id) : (1 : Matrix m m α).IsUpperTriangular) hB)
+  intro i j hij
+  simpa [reindex_apply, submatrix_apply] using h hij
 
 variable {R : Type*} [CommRing R] {m n : Type*} [Fintype m] [Fintype n] [DecidableEq m]
   [DecidableEq n]
