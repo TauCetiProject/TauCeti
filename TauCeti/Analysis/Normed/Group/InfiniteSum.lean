@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.InfiniteSum
+import TauCeti.Analysis.Normed.Group.Basic
 
 /-!
 # Bounds and blocks for infinite sums
@@ -94,9 +95,9 @@ theorem summable_norm_sub_sq_mul {ι E : Type*} [SeminormedAddCommGroup E] {w : 
     Summable fun j ↦ ‖a j - b j‖ ^ 2 * w j := by
   refine Summable.of_norm_bounded ((ha.abs.add hb.abs).mul_left 2) fun j ↦ ?_
   simp only [Real.norm_eq_abs, abs_mul, abs_pow, abs_norm]
-  have h1 : ‖a j - b j‖ ^ 2 ≤ 2 * ‖a j‖ ^ 2 + 2 * ‖b j‖ ^ 2 := by
-    nlinarith [norm_sub_le (a j) (b j), norm_nonneg (a j - b j), sq_nonneg (‖a j‖ - ‖b j‖)]
-  nlinarith [mul_le_mul_of_nonneg_right h1 (abs_nonneg (w j))]
+  have h1 : ‖a j - b j‖ ^ 2 ≤ 2 * (‖a j‖ ^ 2 + ‖b j‖ ^ 2) := by
+    simpa using norm_sub_sq_le_two_mul (a j) (b j) 0
+  exact (mul_le_mul_of_nonneg_right h1 (abs_nonneg (w j))).trans_eq (by ring)
 
 open Function in
 /-- A family whose finite partial sums are not Cauchy has pairwise disjoint finite blocks whose

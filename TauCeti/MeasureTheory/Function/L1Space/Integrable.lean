@@ -13,6 +13,7 @@ public import Mathlib.Topology.MetricSpace.HausdorffDistance
 import Mathlib.MeasureTheory.Function.L2Space
 import Mathlib.MeasureTheory.Integral.Bochner.Set
 import Mathlib.Tactic.NormNum
+import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.Normed.Module.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Bounds
 import TauCeti.MeasureTheory.Function.LpSeminorm.CompareExp
@@ -182,10 +183,10 @@ theorem Integrable.norm_sub_sq_mul {α E : Type*} [MeasurableSpace α] {μ : Mea
       simp [h1, h2]
     · field_simp
   refine ((hG.norm.add hH.norm).const_mul 2).mono' hm (.of_forall fun x ↦ ?_)
-  have h1 : ‖G x - H x‖ ^ 2 ≤ 2 * ‖G x‖ ^ 2 + 2 * ‖H x‖ ^ 2 := by
-    nlinarith [norm_sub_le (G x) (H x), norm_nonneg (G x - H x), sq_nonneg (‖G x‖ - ‖H x‖)]
+  have h1 : ‖G x - H x‖ ^ 2 ≤ 2 * (‖G x‖ ^ 2 + ‖H x‖ ^ 2) := by
+    simpa using TauCeti.norm_sub_sq_le_two_mul (G x) (H x) 0
   simp only [Pi.add_apply, Real.norm_eq_abs, abs_mul, abs_pow, abs_norm]
-  nlinarith [mul_le_mul_of_nonneg_right h1 (abs_nonneg (f x))]
+  exact (mul_le_mul_of_nonneg_right h1 (abs_nonneg (f x))).trans_eq (by ring)
 
 /-- Multiplication by an almost everywhere measurable real coefficient preserves integrability
 exactly when its absolute value does, without assuming measurability of the vector-valued `f`. -/
