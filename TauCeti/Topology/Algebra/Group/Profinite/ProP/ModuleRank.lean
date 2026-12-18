@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Algebra.Module.SpanRank
 public import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.Basic
-public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Torsion
+public import TauCeti.Topology.Algebra.Group.Profinite.ProP.Torsion.Basic
 public import TauCeti.Topology.Algebra.Group.Profinite.Rank
 import Mathlib.LinearAlgebra.FreeModule.PID
 

@@ -66,6 +66,8 @@ is used anywhere.
 * `TauCeti.PDE.energyFormH1_smul_coefficients_eq_of_eq`: multiplying the coefficients `a, b, c`
   and the data `f, G` of the weak equation for `energyFormH1 a b c` with right-hand side
   `f - div G` by a scalar preserves its weak solutions.
+* `TauCeti.PDE.energyFormH1_smul_coefficients_eq_integral_inner_of_eq`: the same for a weak
+  equation `energyFormH1 a b c u v = ∫ ⟪G, F⟫ dν` with no `f` term, for a single `v ∈ H¹(Ω)`.
 * `TauCeti.PDE.energyFormH1_smul_coefficients_eq_sub_of_eq`: the same scaling for the weak
   equation `a(u, v) = ∫ f v - ∫ ⟪F, ∇v⟫` tested against a fixed `v ∈ H¹(Ω)`.
 * `TauCeti.PDE.energyFormIntegral_smul_coefficients_eq_of_eq`,
@@ -564,6 +566,16 @@ theorem integral_matrixBilinearForm_smul_eq_of_eq {p q : ENNReal} [Fact (1 ≤ p
       -∫ x in Omega, ⟪(t • F) x, W1p.gradient v x⟫_ℝ ∂mu := by
   simp only [Pi.smul_apply, matrixBilinearForm_smul_apply, real_inner_smul_left,
     integral_const_mul, hu, mul_neg]
+
+/-- Multiplying the coefficients `a`, `b`, `c` and the datum `G` of the weak equation
+`energyFormH1 a b c u v = ∫ ⟪G, F⟫ dν` by the same scalar `t` preserves it, for any field `F` and
+measure `ν` in the pairing on the right. -/
+theorem energyFormH1_smul_coefficients_eq_integral_inner_of_eq {u v : W1p mu Omega 2}
+    {G F : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {ν : Measure (EuclideanSpace ℝ ι)} (t : ℝ)
+    (h : energyFormH1 a b c u v = ∫ x, ⟪G x, F x⟫_ℝ ∂ν) :
+    energyFormH1 (t • a) (t • b) (t • c) u v = ∫ x, ⟪(t • G) x, F x⟫_ℝ ∂ν := by
+  rw [energyFormH1_smul_coefficients, h]
+  simp only [Pi.smul_apply, real_inner_smul_left, integral_const_mul]
 
 /-- Multiplying the coefficients `a`, `b`, `c` and the data `f`, `F` of the weak equation
 `a(u, v) = ∫ f v - ∫ ⟪F, ∇v⟫` for the energy form `energyFormH1 a b c`, tested against a fixed

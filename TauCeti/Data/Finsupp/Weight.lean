@@ -208,6 +208,12 @@ theorem card_sigma_range_eq_degree {σ : Type*} (s : σ →₀ ℕ) :
   rw [Finset.card_sigma, degree_apply]
   simp_rw [Finset.card_range]
 
+/-- Dividing a monomial `v` by a variable `X q` occurring in it lowers its degree by one. -/
+theorem degree_tsub_single_add_one {σ : Type*} {v : σ →₀ ℕ} {q : σ} (hq : v q ≠ 0) :
+    (v - single q 1).degree + 1 = v.degree := by
+  rw [degree_eq_weight_one (R := ℕ)]
+  exact weight_sub_single_add hq
+
 /-- The number of variables occurring in a monomial `s` is at most its degree, since each of them
 occurs with a positive exponent. -/
 theorem card_support_le_degree {σ : Type*} (s : σ →₀ ℕ) : s.support.card ≤ s.degree := by

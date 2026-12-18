@@ -40,7 +40,7 @@ public section
 
 namespace TauCeti
 
-open DirectSum PreLambdaStructure
+open _root_.DirectSum PreLambdaStructure
 
 namespace SymmetricFunction
 

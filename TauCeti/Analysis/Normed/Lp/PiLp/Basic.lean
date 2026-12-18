@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Normed.Lp.PiLp
 public import Mathlib.Analysis.Normed.Operator.Basic
 import Mathlib.Analysis.Normed.Group.Indicator
 import Mathlib.Topology.UniformSpace.UniformConvergenceTopology
+import TauCeti.Algebra.BigOperators.Finset.WeightedCauchySchwarz
 import TauCeti.Analysis.MeanInequalities
 import TauCeti.Topology.UniformSpace.Pi
 
@@ -330,8 +331,8 @@ theorem sum_norm_le_card_mul_norm [Fact (1 ≤ p)] (x : PiLp p E) :
 /-- The sum of coordinate norms of a vector is at most `√(card ι)` times its `L²` norm. -/
 theorem sum_norm_le_sqrt_card_mul_norm (x : PiLp 2 E) :
     ∑ i, ‖x i‖ ≤ Real.sqrt (Fintype.card ι) * ‖x‖ := by
-  simpa [PiLp.norm_eq_of_L2] using
-    Real.sum_mul_le_sqrt_mul_sqrt Finset.univ (fun _ : ι ↦ 1) (fun i ↦ ‖x i‖)
+  simpa only [PiLp.norm_eq_of_L2, Finset.card_univ, abs_of_nonneg (norm_nonneg _)] using
+    Finset.univ.sum_abs_le_sqrt_card_mul_sqrt_sum_sq (fun i ↦ ‖x i‖)
 
 /-- **Comparing norms through sums of coordinate norms.** If the coordinate norms of `f x` add up
 to at most `C` times those of `g x`, for every `x`, then for `p ≥ 1` the `Lᵖ` norm of `f x` is at

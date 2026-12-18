@@ -33,9 +33,10 @@ for `a = λ I` the solution of `-λ Δu = -div G` is `λ⁻¹` times that of `-�
 
 The equation is invariant under dividing `a` and `G` by `λ`. The coefficient field `a / λ` is
 uniformly elliptic with constants `1` and `ratio`
-(`TauCeti.PDE.UniformlyEllipticOn.inv_smul_of_le_mul`), and its VMO modulus is `η_a / λ`
-(`Matrix.vmoModulus_toEuclideanCLM_smul`), so each statement is the corresponding uniform
-estimate at the ellipticity constants `1, ratio`, applied to `a / λ` and `G / λ`.
+(`TauCeti.PDE.UniformlyEllipticOn.inv_smul_of_le_mul`), and its VMO modulus is `η_a / λ`, at most
+`δ` where `η_a ≤ λ δ` (`Matrix.vmoModulus_toEuclideanCLM_inv_smul_le`), so each statement is the
+corresponding uniform estimate at the ellipticity constants `1, ratio`, applied to `a / λ` and
+`G / λ`.
 
 ## Main declarations
 
@@ -112,7 +113,7 @@ theorem exists_memLp_gradient_and_eLpNorm_le_of_vmoModulus_le_of_contDiff_graph_
   have hlam := hell.pos
   -- The estimate at the ellipticity constants `1, ratio`, for `a / λ` and `G / λ`.
   have key := hest hr₀ (ham.const_smul lam⁻¹) (hell.inv_smul_of_le_mul hratio)
-    (vmoModulus_toEuclideanCLM_inv_smul_le hlam (hη.trans_eq (ENNReal.ofReal_mul hlam.le))) u
+    (vmoModulus_toEuclideanCLM_inv_smul_le hlam hη) u
     (lam⁻¹ • G) hu0
     (fun φ => by
       simpa only [smul_zero, Pi.zero_apply, zero_mul, integral_zero, add_zero] using
@@ -164,7 +165,7 @@ theorem exists_eLpNorm_gradient_le_of_vmoModulus_le_of_contDiff_graph_of_le_two_
   have hlam := hell.pos
   -- The estimate at the ellipticity constants `1, ratio`, for `a / λ` and `F / λ`.
   have key := hest hr₀ (ham.const_smul lam⁻¹) (hell.inv_smul_of_le_mul hratio)
-    (vmoModulus_toEuclideanCLM_inv_smul_le hlam (hη.trans_eq (ENNReal.ofReal_mul hlam.le))) u
+    (vmoModulus_toEuclideanCLM_inv_smul_le hlam hη) u
     (lam⁻¹ • F) (fun v hv => integral_matrixBilinearForm_smul_eq_of_eq lam⁻¹ (hu v hv))
   rwa [eLpNorm_const_smul, Real.eNorm_of_nonneg (inv_pos.2 hlam).le] at key
 
@@ -210,7 +211,7 @@ theorem exists_eLpNorm_gradient_le_of_forall_energyFormIntegral_eq_of_vmoModulus
   have hlam := hell.pos
   -- The estimate at the ellipticity constants `1, ratio`, for `a / λ` and `F / λ`.
   have key := hest hr₀ (ham.const_smul lam⁻¹) (hell.inv_smul_of_le_mul hratio)
-    (vmoModulus_toEuclideanCLM_inv_smul_le hlam (hη.trans_eq (ENNReal.ofReal_mul hlam.le))) u
+    (vmoModulus_toEuclideanCLM_inv_smul_le hlam hη) u
     (lam⁻¹ • F) (fun v => by
       simpa only [smul_zero] using energyFormIntegral_smul_coefficients_eq_of_eq lam⁻¹ (hu v))
   rwa [eLpNorm_const_smul, Real.eNorm_of_nonneg (inv_pos.2 hlam).le] at key
@@ -258,7 +259,7 @@ theorem exists_forall_energyFormIntegral_eq_divergence_and_eLpNorm_le_of_vmoModu
   have hlam := hell.pos
   -- A solution for `a / λ` and `F / λ` at the ellipticity constants `1, ratio`.
   obtain ⟨u, hu, hle⟩ := hex hr₀ (ham.const_smul lam⁻¹) (hell.inv_smul_of_le_mul hratio)
-    (vmoModulus_toEuclideanCLM_inv_smul_le hlam (hη.trans_eq (ENNReal.ofReal_mul hlam.le)))
+    (vmoModulus_toEuclideanCLM_inv_smul_le hlam hη)
     (lam⁻¹ • F) (hF.const_smul lam⁻¹)
   refine ⟨u, fun v => ?_, ?_⟩
   · -- Multiplying back by `λ` recovers the equation for `a` and `F`.

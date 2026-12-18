@@ -253,9 +253,8 @@ private lemma SpecMap_residueIso_fromSpecResidueField {y : Y} {g : G}
     (hg : g ∈ decomposition σ y) :
     Spec.map (residueIso σ hg).hom ≫ Y.fromSpecResidueField y =
       Y.fromSpecResidueField y ≫ (σ g⁻¹).asIso.hom := by
-  rw [residueIso, Iso.trans_hom, asIso_hom, Spec.map_comp, Category.assoc, Iso.symm_hom,
-    Scheme.residueFieldCongr_inv, Scheme.residueFieldCongr_fromSpecResidueField,
-    Scheme.Hom.SpecMap_residueFieldMap_fromSpecResidueField]
+  rw [residueIso, Iso.trans_hom, asIso_hom, Iso.symm_hom,
+    Scheme.Hom.SpecMap_residueFieldCongr_inv_residueFieldMap_fromSpecResidueField]
 
 /-- The **action of the decomposition group on the residue field** `κ(y)`: an element `g` acts by
 the residue field map of `g⁻¹` at `y`, which makes this a left action. It is characterized by

@@ -744,10 +744,10 @@ theorem exists_mul_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_e
   refine ⟨C, fun {lam} hlam {A} hAm hAΛ hell hη {b c₀} hb hbβ hc hcκ hc0 u f hu0 heq => ?_⟩
   obtain ⟨hAΛ', hell', hbβ', hcκ', hc0', heq'⟩ :=
     inv_smul_coefficients hlam hAΛ hell hbβ hcκ hc0 heq
-  refine mul_norm_le_of_norm_le_mul_norm_inv_smul hlam
+  exact mul_norm_le_of_norm_le_mul_norm_inv_smul hlam
     (hC (A := lam⁻¹ • A) (b := lam⁻¹ • b) (c₀ := fun x => lam⁻¹ * c₀ x) (hAm.const_smul _)
-      hAΛ' hell' ?_ (hb.const_smul _) hbβ' (hc.const_mul _) hcκ' hc0' u _ hu0 heq')
-  exact vmoModulus_inv_smul_le_of_le hlam (by rwa [← ENNReal.ofReal_mul hlam.le])
+      hAΛ' hell' (vmoModulus_inv_smul_le hlam (hη.trans_eq (ENNReal.ofReal_mul hlam.le)))
+      (hb.const_smul _) hbβ' (hc.const_mul _) hcκ' hc0' u _ hu0 heq')
 
 /-- If `u` solves `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f`, then `a • u` solves it with datum `a • f`. -/
 private theorem ae_traceCLM_comp_add_inner_add_mul_smul_eq {Omega : Opens E}
@@ -1069,7 +1069,7 @@ exists_mul_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_for
     inv_smul_coefficients hlam hAΛ hell hbβ hcκ hc0 heq
   exact mul_norm_le_of_norm_le_mul_norm_inv_smul hlam
     (hC (A := lam⁻¹ • A) (b := lam⁻¹ • b) (c₀ := fun x => lam⁻¹ * c₀ x) (hAm.const_smul _)
-      hAΛ' hell' (fun r => vmoModulus_inv_smul_le_of_le hlam (hAη r)) (hb.const_smul _) hbβ'
+      hAΛ' hell' (fun r => vmoModulus_inv_smul_le hlam (hAη r)) (hb.const_smul _) hbβ'
       (hc.const_mul _) hcκ' hc0' u _ hu0 heq')
 
 end PDE
