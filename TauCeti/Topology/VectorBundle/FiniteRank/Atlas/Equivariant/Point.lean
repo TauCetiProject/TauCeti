@@ -70,10 +70,8 @@ noncomputable def pointRep (A : EquivariantFiniteRankAtlas 𝕜 G PUnit.{u + 1})
         (A.action.actCLM_apply 1 PUnit.unit v).trans
           (TotalSpace.mk_inj.1 (A.action.mk_act_one PUnit.unit v))
       map_mul' g h := ContinuousLinearMap.ext fun v ↦ by
-        rw [ContinuousLinearMap.mul_def, ContinuousLinearMap.comp_apply,
-          FiniteRankAtlas.LinearAction.actCLM_apply,
-          FiniteRankAtlas.LinearAction.actCLM_apply, FiniteRankAtlas.LinearAction.actCLM_apply]
-        exact TotalSpace.mk_inj.1 (A.action.mk_act_mul g h PUnit.unit v) }
+        simpa only [mul_apply_eq_comp, FiniteRankAtlas.LinearAction.actCLM_apply]
+          using TotalSpace.mk_inj.1 (A.action.mk_act_mul g h PUnit.unit v) }
 
 @[simp]
 theorem pointRep_apply (A : EquivariantFiniteRankAtlas 𝕜 G PUnit.{u + 1}) (g : G)
