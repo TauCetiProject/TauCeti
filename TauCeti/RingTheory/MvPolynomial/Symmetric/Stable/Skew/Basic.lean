@@ -378,6 +378,17 @@ theorem skew_of_stableEsymm_apply_of_stableHsymm (i n : ℕ) :
     simp [skew_apply_of_stableHsymm, Finset.Nat.sum_antidiagonal_eq_sum_range_succ_mk,
       hsymmInt_natCast_sub, ite_smul, hi]
 
+/-- **`e_i^⊥ h_k` is `h_(k - i)` for `i ≤ 1`, and `0` for `i ≥ 2`**, for an integer `k`, with
+`h_k = 0` for `k < 0`. -/
+@[simp]
+theorem skew_of_stableEsymm_apply_hsymmInt (i : ℕ) (k : ℤ) :
+    skew R (of _ i (stableEsymm R i)) (hsymmInt R k) =
+      if i ≤ 1 then hsymmInt R (k - i) else 0 := by
+  rcases lt_or_ge k 0 with hk | hk
+  · simp [hsymmInt_of_neg hk, hsymmInt_of_neg (show k - i < 0 by omega)]
+  obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le hk
+  rw [hsymmInt_natCast, skew_of_stableEsymm_apply_of_stableHsymm]
+
 /-- **`h_i^⊥ e_n` is `e_(n - i)` for `i ≤ 1`, and `0` for `i ≥ 2`**, with `e_k = 0` for `k < 0`. -/
 @[simp]
 theorem skew_of_stableHsymm_apply_of_stableEsymm (i n : ℕ) :

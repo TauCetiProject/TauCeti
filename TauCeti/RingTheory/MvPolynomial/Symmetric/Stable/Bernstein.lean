@@ -80,16 +80,6 @@ variable {R : Type*} [CommRing R]
 
 /-! ### Skewing by elementary symmetric functions -/
 
-/-- `e_c^⊥ h_k` is `h_k` for `c = 0`, `h_(k-1)` for `c = 1`, and `0` for `c ≥ 2`. -/
-private theorem skew_esymm_hsymmInt (c : ℕ) (k : ℤ) :
-    skew R (of _ c (stableEsymm R c)) (hsymmInt R k) =
-      if c = 0 then hsymmInt R k else if c = 1 then hsymmInt R (k - 1) else 0 := by
-  rcases lt_or_ge k 0 with hk | hk
-  · simp [hsymmInt_of_neg hk, hsymmInt_of_neg (show k - 1 < 0 by omega)]
-  obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le hk
-  rw [hsymmInt_natCast, skew_of_stableEsymm_apply_of_stableHsymm]
-  rcases c with _ | _ | c <;> simp
-
 /-- The generating series `g ↦ ∑_c tᶜ e_c^⊥ g` of the skewing operators of the elementary
 symmetric functions, a ring homomorphism into power series over `Λ_R` because
 `Δ(e_c) = ∑_(a+b=c) e_a ⊗ e_b`. -/
@@ -121,7 +111,7 @@ private theorem skewEsymmSeries_hsymmInt (k : ℤ) :
     skewEsymmSeries (hsymmInt R k) =
       PowerSeries.C (hsymmInt R k) + PowerSeries.X * PowerSeries.C (hsymmInt R (k - 1)) := by
   refine PowerSeries.ext fun c => ?_
-  rw [coeff_skewEsymmSeries, skew_esymm_hsymmInt, map_add]
+  rw [coeff_skewEsymmSeries, skew_of_stableEsymm_apply_hsymmInt, map_add]
   rcases c with _ | _ | c <;> simp [PowerSeries.coeff_C, PowerSeries.coeff_X]
 
 variable (R) in
@@ -176,14 +166,6 @@ private theorem skew_esymm_schurInt {l : ℕ} (α : Fin l → ℤ) (c : ℕ) :
       omega
     · rfl
     · rfl
-
-/-- Two `R`-linear endomorphisms of `Λ_R` are equal once they agree on every Jacobi--Trudi
-determinant `s_α`: the Schur functions, which form a basis, are among them. -/
-private theorem ext_schurInt {f g : Module.End R (SymmetricFunction R)}
-    (h : ∀ (l : ℕ) (α : Fin l → ℤ), f (schurInt R α) = g (schurInt R α)) : f = g :=
-  (schurBasis R).ext fun μ => by
-    rw [schurBasis_apply, of_stableSchur_eq_det_hsymmInt μ.2 le_rfl, ← schurInt_def]
-    exact h _ _
 
 /-! ### Bernstein's operators -/
 
@@ -268,7 +250,7 @@ theorem list_prod_bernstein_apply_one {l : ℕ} (α : Fin l → ℤ) :
 /-- **The commutation relation of Bernstein's operators**: `B_m B_n = - B_(n-1) B_(m+1)`. -/
 theorem bernstein_mul_bernstein (m n : ℤ) :
     bernstein R m * bernstein R n = -(bernstein R (n - 1) * bernstein R (m + 1)) := by
-  refine ext_schurInt fun l α => ?_
+  refine linearMap_ext_schurInt fun l α => ?_
   simp only [mul_apply_eq_comp, LinearMap.neg_apply, bernstein_schurInt]
   rw [← schurInt_update_sub_one_update_add_one (i := 0) (j := 1) _ rfl]
   congr 1
@@ -280,7 +262,7 @@ relation `TauCeti.SymmetricFunction.bernstein_mul_bernstein` only gives `2 B_m B
 `B_m B_(m+1) s_α = s_(m, m+1, α)` vanishes because its first two rows agree. -/
 @[simp]
 theorem bernstein_mul_bernstein_add_one (m : ℤ) : bernstein R m * bernstein R (m + 1) = 0 := by
-  refine ext_schurInt fun l α => ?_
+  refine linearMap_ext_schurInt fun l α => ?_
   simp only [mul_apply_eq_comp, bernstein_schurInt, LinearMap.zero_apply]
   exact schurInt_eq_zero_of_sub_eq _ (i := 0) (j := 1) (by simp) (by simp)
 
