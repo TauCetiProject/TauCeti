@@ -40,6 +40,8 @@ along an arbitrary affine `S' = Spec S → Spec R`, including the reduction maps
   class of `w ∈ S ⊗[R] A` to the base change of the universal displacement applied to `w`.
 * `TauCeti.Bialgebra.cotangentSpaceBaseChangeEquiv_baseChange_cotangentSpaceMap`: naturality in
   bialgebra morphisms `A → A'`.
+* `TauCeti.Bialgebra.baseChange_cotangentMap_mul`: the base change of the universal displacement
+  satisfies the Leibniz rule for the action through the counit of `S ⊗[R] A`.
 
 ## References
 
@@ -76,7 +78,7 @@ theorem augmentationIdeal_baseChange :
 
 /-- The base change of the universal displacement satisfies the Leibniz rule for the action of
 `S ⊗[R] A` on `S ⊗[R] CotangentSpace R A` through the counit. -/
-private lemma baseChange_cotangentMap_mul (x y : S ⊗[R] A) :
+theorem baseChange_cotangentMap_mul (x y : S ⊗[R] A) :
     (cotangentMap R A).baseChange S (x * y) =
       counit (R := S) x • (cotangentMap R A).baseChange S y +
         counit (R := S) y • (cotangentMap R A).baseChange S x := by

@@ -9,7 +9,7 @@ public import Mathlib.Dynamics.OmegaLimit
 public import Mathlib.Topology.Algebra.Group.OpenMapping
 public import Mathlib.Topology.Instances.Real.Lemmas
 import Mathlib.Topology.Baire.LocallyCompactRegular
-import TauCeti.Topology.Algebra.GroupAction.Orbit
+import TauCeti.Topology.Algebra.MulAction.Orbit
 
 /-!
 # Returns in a closed orbit

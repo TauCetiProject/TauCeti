@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Constructible.Jacobson
 public import Mathlib.Topology.Algebra.ConstMulAction
+public import Mathlib.Topology.Algebra.MulAction
 
 /-!
 # Constructible orbits are locally closed
@@ -36,6 +37,16 @@ public section
 open Set Topology TopologicalSpace
 open scoped Set.Notation
 open scoped Pointwise
+
+namespace MulAction
+
+instance continuousSMul_orbit {M X : Type*} [Monoid M] [TopologicalSpace M]
+    [TopologicalSpace X] [MulAction M X] [ContinuousSMul M X] (x : X) :
+    ContinuousSMul M (orbit M x) :=
+  Topology.IsInducing.subtypeVal.continuousSMul (M := M) continuous_id
+    fun {_ _} ↦ orbit.coe_smul
+
+end MulAction
 
 namespace TauCeti
 
