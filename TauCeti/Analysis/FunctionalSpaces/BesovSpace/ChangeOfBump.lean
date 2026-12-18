@@ -100,7 +100,7 @@ private theorem exists_norm_toBesovSpace_of_bump_le (φ' : ContDiffBump (0 : E))
   obtain ⟨w, hw, hwn⟩ := lp.exists_eq_sum_Ico_sub_add_and_norm_le b L
   obtain ⟨v, hv, hvn⟩ := exists_toDistr_eq_and_norm_le_of_littlewoodPaleyBlock_eq f' (K • w) hf'
     fun j ↦ by
-      rw [lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, hw]
+      rw [FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, hw]
       simpa only [b, weightedBlockNorms_apply] using hle j
   rw [← ext (hv.trans (MemBesov.toDistr_toBesovSpace _).symm)]
   calc ‖v‖ ≤ ‖K • w‖ := hvn

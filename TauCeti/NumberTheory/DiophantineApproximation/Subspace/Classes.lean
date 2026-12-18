@@ -12,7 +12,7 @@ public import TauCeti.NumberTheory.DiophantineApproximation.Subspace.Volume
 public import TauCeti.RingTheory.DedekindDomain.SInteger.Primitive
 
 import TauCeti.Algebra.Order.Floor.Ring
-import TauCeti.NumberTheory.DiophantineApproximation.Subspace.AffineProd
+import TauCeti.NumberTheory.DiophantineApproximation.Subspace.GeneralProd
 import TauCeti.NumberTheory.NumberField.Global.Places.Height
 import TauCeti.NumberTheory.NumberField.SUnits.AffineHeight
 
@@ -71,25 +71,6 @@ variable {K : Type*} [Field K] [NumberField K] [Fintype ι]
 
 open _root_.NumberField
 
-/-- The values of a family of linear forms at a point whose local sup norms over the infinite
-places and `S₀` multiply to `H`: their product, weighted as in `approxProd`, is
-`approxProd univ S₀ id L x * H ^ card ι`. This is `affineProd_eq_approxProd_mul` for the height one
-primes of the places of `S₀`. -/
-private theorem prod_apply_eq_approxProd_mul (S₀ : Finset (FinitePlace K))
-    (L : AbsoluteValue K ℝ → ι → Dual K (ι → K)) {x : ι → K} {H : ℝ}
-    (hH : H = (∏ v : InfinitePlace K, (⨆ j, v (x j)) ^ v.mult) * ∏ v ∈ S₀, ⨆ j, v (x j)) :
-    (∏ v : InfinitePlace K, (∏ i, v.val (L v.val i x)) ^ v.mult) * ∏ v ∈ S₀, ∏ i, v.val
-        (L v.val i x) =
-      approxProd univ S₀ id L x * H ^ Fintype.card ι := by
-  classical
-  have h := affineProd_eq_approxProd_mul (S₀.image FinitePlace.maximalIdeal) id L x
-  rw [image_image, Function.comp_def] at h
-  simp only [FinitePlace.mk_maximalIdeal, image_id', affineProd_def,
-    prod_image FinitePlace.maximalIdeal_injective.injOn, id_eq,
-    Algebra.algebraMap_self, RingHom.id_apply] at h
-  rw [hH]
-  exact h
-
 /-- **The exact exponents of a solution.** Let `y` be a point whose local sup norms over the
 infinite places and `S₀` multiply to `H > 1`, and at which no form vanishes. The exponents
 `logb H |L v i y|_v` have weight at most `-ε` as soon as
@@ -105,10 +86,11 @@ private theorem approxWeight_logb_le (S₀ : Finset (FinitePlace K))
   have hrpow {v : AbsoluteValue K ℝ} {i : ι} (h : L v i y ≠ 0) :
       H ^ logb H (v (L v i y)) = v (L v i y) :=
     rpow_logb hHpos hH1.ne' (v.pos h)
+  have hnorm := (generalProd_univ_mul_prod_iSup_pow univ S₀ id L y).symm
+  simp only [generalProd_univ_eq_approxProd, id_eq, Algebra.algebraMap_self_apply, ← hH] at hnorm
   rw [← rpow_le_rpow_left_iff hH1, rpow_approxWeight S₀ _ hHpos,
     prod_congr rfl fun v _ ↦ congrArg (· ^ v.mult) (prod_congr rfl fun i _ ↦ hrpow (hLinf v i)),
-    prod_congr rfl fun v hv ↦ prod_congr rfl fun i _ ↦ hrpow (hLfin v hv i),
-    prod_apply_eq_approxProd_mul S₀ L hH]
+    prod_congr rfl fun v hv ↦ prod_congr rfl fun i _ ↦ hrpow (hLfin v hv i), hnorm]
   calc approxProd univ S₀ id L y * H ^ Fintype.card ι
       ≤ H ^ (-(Fintype.card ι : ℝ) - ε) * H ^ (Fintype.card ι : ℝ) := by
         rw [rpow_natCast]

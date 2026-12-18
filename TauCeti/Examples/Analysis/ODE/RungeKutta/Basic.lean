@@ -7,6 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Notation
 public import TauCeti.Analysis.ODE.RungeKutta.Embedded
+public import TauCeti.Analysis.ODE.RungeKutta.Implicit.Euler
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Analysis.ODE.RungeKutta.ExplicitEuler
 
@@ -21,9 +22,10 @@ when the stage equations have no solution or several.
 * The one-stage tableau `TauCeti.explicitEuler` has increment `f t y`.
 * The supplier of `heunEulerPair` has stages `f t y` and `f (t + h) (y + h • f t y)`; the
   transpose of its matrix is not strictly lower triangular.
-* The one-stage tableau `A = (1)`, `b = (1)`, `c = (1)` on `f t u = λ u` over `ℝ` has the stage
-  `λ y / (1 - h λ)` when `h λ ≠ 1`. When `h λ = 1` the stage equation has no solution for
-  `y ≠ 0` and every number is a solution for `y = 0`, so the stage vector is `0` in both cases.
+* The implicit Euler tableau `TauCeti.implicitEuler`, `A = (1)`, `b = (1)`, `c = (1)`, on
+  `f t u = λ u` over `ℝ` has the stage `λ y / (1 - h λ)` when `h λ ≠ 1`. When `h λ = 1` the stage
+  equation has no solution for `y ≠ 0` and every number is a solution for `y = 0`, so the stage
+  vector is `0` in both cases.
 * A tableau with `A 0 0 = 1/2` is not explicit.
 -/
 
@@ -78,66 +80,54 @@ theorem not_isExplicit_transpose :
   have h₀₁ := isExplicit_iff.mp h 0 1 (by decide)
   norm_num at h₀₁
 
-/-! ### One implicit stage on a linear field -/
+/-! ### The implicit Euler tableau on a linear field -/
 
-/-- The tableau `A = (1)`, `b = (1)`, `c = (1)`. -/
-noncomputable def implicitOne : ButcherTableau 1 := ⟨!![1], ![1], ![1]⟩
+/-- On `f t u = λ u`, the stage equation of `implicitEuler` reads `k = λ (y + h k)`. -/
+theorem implicitEuler_isStage_linear_iff (lam t y h : ℝ) (k : Fin 1 → ℝ) :
+    implicitEuler.IsStage (fun _ u ↦ lam * u) t y h k ↔ k 0 = lam * (y + h * k 0) := by
+  rw [TauCeti.implicitEuler_isStage_iff, smul_eq_mul]
 
-/-- The matrix of `implicitOne` is `(1)`. -/
-@[simp] theorem implicitOne_A : implicitOne.A = !![1] := (rfl)
-
-/-- The weights of `implicitOne` are `(1)`. -/
-@[simp] theorem implicitOne_b : implicitOne.b = ![1] := (rfl)
-
-/-- The nodes of `implicitOne` are `(1)`. -/
-@[simp] theorem implicitOne_c : implicitOne.c = ![1] := (rfl)
-
-/-- On `f t u = λ u`, the stage equation of `implicitOne` reads `k = λ (y + h k)`. -/
-theorem implicitOne_isStage_iff (lam t y h : ℝ) (k : Fin 1 → ℝ) :
-    implicitOne.IsStage (fun _ u ↦ lam * u) t y h k ↔ k 0 = lam * (y + h * k 0) := by
-  simp [isStage_iff, implicitOne, Fin.forall_fin_one]
-
-/-- For `h λ ≠ 1` the stage of `implicitOne` on `f t u = λ u` is `λ y / (1 - h λ)`. -/
-theorem implicitOne_stages (lam t y h : ℝ) (hhl : h * lam ≠ 1) :
-    implicitOne.stages (fun _ u ↦ lam * u) t y h = ![lam * y / (1 - h * lam)] := by
+/-- For `h λ ≠ 1` the stage of `implicitEuler` on `f t u = λ u` is `λ y / (1 - h λ)`. -/
+theorem implicitEuler_stages_linear (lam t y h : ℝ) (hhl : h * lam ≠ 1) :
+    implicitEuler.stages (fun _ u ↦ lam * u) t y h = ![lam * y / (1 - h * lam)] := by
   have hne : 1 - h * lam ≠ 0 := sub_ne_zero.mpr (Ne.symm hhl)
-  refine stages_eq_of_isStage ((implicitOne_isStage_iff ..).mpr ?_) fun k hk ↦ ?_
+  refine stages_eq_of_isStage ((implicitEuler_isStage_linear_iff ..).mpr ?_) fun k hk ↦ ?_
   · have hu : (1 - h * lam) * (1 - h * lam)⁻¹ = 1 := mul_inv_cancel₀ hne
     simp only [Matrix.cons_val_fin_one, div_eq_mul_inv]
     linear_combination (lam * y) * hu
   · ext i
     fin_cases i
-    have hk := (implicitOne_isStage_iff ..).mp hk
+    have hk := (implicitEuler_isStage_linear_iff ..).mp hk
     simp only [Fin.zero_eta, Fin.isValue, Matrix.cons_val_fin_one]
     rw [eq_div_iff hne]
     linear_combination hk
 
-/-- For `h λ = 1` and `y ≠ 0` the stage equation of `implicitOne` on `f t u = λ u` has no
+/-- For `h λ = 1` and `y ≠ 0` the stage equation of `implicitEuler` on `f t u = λ u` has no
 solution. -/
-theorem implicitOne_not_isStage (lam t y h : ℝ) (hhl : h * lam = 1) (hy : y ≠ 0)
-    (k : Fin 1 → ℝ) : ¬implicitOne.IsStage (fun _ u ↦ lam * u) t y h k := fun hk ↦ by
-  have hk := (implicitOne_isStage_iff ..).mp hk
+theorem implicitEuler_not_isStage_linear (lam t y h : ℝ) (hhl : h * lam = 1) (hy : y ≠ 0)
+    (k : Fin 1 → ℝ) : ¬implicitEuler.IsStage (fun _ u ↦ lam * u) t y h k := fun hk ↦ by
+  have hk := (implicitEuler_isStage_linear_iff ..).mp hk
   have hlam : lam ≠ 0 := by rintro rfl; simp at hhl
   exact mul_ne_zero hlam hy (by linear_combination -hk - k 0 * hhl)
 
-/-- For `h λ = 1` and `y = 0` every vector solves the stage equation of `implicitOne` on
+/-- For `h λ = 1` and `y = 0` every vector solves the stage equation of `implicitEuler` on
 `f t u = λ u`. -/
-theorem implicitOne_isStage_of_zero (lam t h : ℝ) (hhl : h * lam = 1) (k : Fin 1 → ℝ) :
-    implicitOne.IsStage (fun _ u ↦ lam * u) t 0 h k :=
-  (implicitOne_isStage_iff ..).mpr (by linear_combination -(k 0) * hhl)
+theorem implicitEuler_isStage_linear_of_zero (lam t h : ℝ) (hhl : h * lam = 1) (k : Fin 1 → ℝ) :
+    implicitEuler.IsStage (fun _ u ↦ lam * u) t 0 h k :=
+  (implicitEuler_isStage_linear_iff ..).mpr (by linear_combination -(k 0) * hhl)
 
-/-- For `h λ = 1` the stage vector of `implicitOne` on `f t u = λ u` is the junk value `0`,
+/-- For `h λ = 1` the stage vector of `implicitEuler` on `f t u = λ u` is the junk value `0`,
 whether there is no stage vector (`y ≠ 0`) or every vector is one (`y = 0`). -/
-theorem implicitOne_stages_of_mul_eq_one (lam t y h : ℝ) (hhl : h * lam = 1) :
-    implicitOne.stages (fun _ u ↦ lam * u) t y h = 0 := by
+theorem implicitEuler_stages_linear_of_mul_eq_one (lam t y h : ℝ) (hhl : h * lam = 1) :
+    implicitEuler.stages (fun _ u ↦ lam * u) t y h = 0 := by
   refine stages_of_not_existsUnique fun ⟨k, hk, huniq⟩ ↦ ?_
   by_cases hy : y = 0
   · subst hy
-    have h0 := huniq 0 (implicitOne_isStage_of_zero lam t h hhl 0)
-    have h1 := huniq 1 (implicitOne_isStage_of_zero lam t h hhl 1)
+    have h0 := huniq 0 (implicitEuler_isStage_linear_of_zero lam t h hhl 0)
+    have h1 := huniq 1 (implicitEuler_isStage_linear_of_zero lam t h hhl 1)
     have := congrFun (h0.trans h1.symm) 0
     simp at this
-  · exact implicitOne_not_isStage lam t y h hhl hy k hk
+  · exact implicitEuler_not_isStage_linear lam t y h hhl hy k hk
 
 /-! ### A diagonal entry -/
 

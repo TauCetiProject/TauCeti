@@ -84,6 +84,24 @@ theorem sphereRoundMetricOfRadius_inner (hr : 0 < r) (p : sphere (0 : E) 1)
   rw [sphereRoundMetricOfRadius, ContMDiffRiemannianMetric.rescale_inner,
     ContMDiffRiemannianMetric.ofLE_inner, sphereRoundMetric_inner, inner_tangentSpace_sphere]
 
+/-- Multiplying the round metric of radius `r` by the constant `c²` gives the round metric of
+radius `c * r`. -/
+theorem rescale_sphereRoundMetricOfRadius {c : ℝ} (hr : 0 < r) (hc : 0 < c) :
+    (sphereRoundMetricOfRadius (E := E) (n := n) r hr).rescale (fun _ ↦ c ^ 2) contMDiff_const
+        (fun _ ↦ pow_pos hc 2) =
+      sphereRoundMetricOfRadius (c * r) (mul_pos hc hr) := by
+  ext p v w
+  rw [ContMDiffRiemannianMetric.rescale_inner, sphereRoundMetricOfRadius_inner,
+    sphereRoundMetricOfRadius_inner, ← mul_assoc, ← mul_pow]
+
+/-- The differential of `q ↦ r • q` on the unit sphere is `r` times the differential of the
+inclusion of the unit sphere. -/
+theorem mvfderiv_const_smul_coe_sphere (r : ℝ) (p : sphere (0 : E) 1) :
+    mvfderiv (𝓡 n) (fun q : sphere (0 : E) 1 ↦ r • (q : E)) p =
+      r • mvfderiv (𝓡 n) ((↑) : sphere (0 : E) 1 → E) p := by
+  have hι := (contMDiff_coe_sphere (E := E) (n := n) (m := 1) p).mdifferentiableAt one_ne_zero
+  simp [mvfderiv_fun_smul mdifferentiableAt_const hι, mvfderiv_const]
+
 /-- The round metric of radius `r` is the metric induced by the embedding `p ↦ r • p` of the unit
 sphere into `E`, whose image is the sphere of radius `r`. -/
 theorem sphereRoundMetricOfRadius_inner_eq_inner_mvfderiv_smul (hr : 0 < r)
@@ -91,13 +109,8 @@ theorem sphereRoundMetricOfRadius_inner_eq_inner_mvfderiv_smul (hr : 0 < r)
     (sphereRoundMetricOfRadius r hr).inner p v w =
       inner ℝ (mvfderiv (𝓡 n) (fun q : sphere (0 : E) 1 ↦ r • (q : E)) p v)
         (mvfderiv (𝓡 n) (fun q : sphere (0 : E) 1 ↦ r • (q : E)) p w) := by
-  have hι := (contMDiff_coe_sphere (E := E) (n := n) (m := 1) p).mdifferentiableAt one_ne_zero
-  have h (u : TangentSpace (𝓡 n) p) :
-      mvfderiv (𝓡 n) (fun q : sphere (0 : E) 1 ↦ r • (q : E)) p u =
-        r • mvfderiv (𝓡 n) ((↑) : sphere (0 : E) 1 → E) p u := by
-    simp [mvfderiv_fun_smul mdifferentiableAt_const hι, mvfderiv_const,
-      -mvfderiv_apply_eq_mfderiv_apply]
-  rw [h, h, real_inner_smul_left, real_inner_smul_right, sphereRoundMetricOfRadius_inner,
+  rw [mvfderiv_const_smul_coe_sphere, smul_apply, smul_apply,
+    real_inner_smul_left, real_inner_smul_right, sphereRoundMetricOfRadius_inner,
     inner_tangentSpace_sphere, ← mul_assoc, sq]
 
 /-- The round sphere of radius `r` has the constant-curvature tensor with parameter `1 / r²`:

@@ -53,6 +53,8 @@ derivative applies.
   field that is `C^n` at a point (resp. everywhere) is `C^n` there.
 * `TauCeti.SmoothForm.degreeOneEquiv_apply_inj`: a smooth one-form at `x` is determined by its
   section at `x`.
+* `TauCeti.SmoothForm.tsupport_degreeOneEquiv`: a smooth one-form and its section have the same
+  closed support.
 * `TauCeti.SmoothForm.degreeOneEquiv_mpullback_apply`,
   `TauCeti.SmoothForm.degreeOneEquiv_mpullback`: the section of a pulled-back one-form evaluates a
   tangent vector through the differential of the map, so it is the original section composed with
@@ -411,6 +413,13 @@ theorem degreeOneEquiv_coe_eq_zero_iff {φ : SmoothForm I M F 1} {x : M} :
 theorem degreeOneEquiv_ne_zero {φ : SmoothForm I M F 1} {x : M} (h : φ.val x ≠ 0) :
     degreeOneEquiv φ x ≠ 0 := fun h' ↦
   h (degreeOneEquiv_coe_eq_zero_iff.1 (congrArg ContinuousLinearMap.toLinearMap h'))
+
+/-- The section of a smooth one-form vanishes exactly where the form does, so the two have the
+same closed support. -/
+theorem tsupport_degreeOneEquiv (φ : SmoothForm I M F 1) :
+    (degreeOneEquiv φ).tsupport = _root_.tsupport (α := E [⋀^Fin 1]→L[ℝ] F) φ.val := by
+  rw [ContMDiffSection.tsupport_def]
+  exact congrArg closure (Set.ext fun _ ↦ degreeOneEquiv_apply_eq_zero_iff.not)
 
 /-- If `ψ = c φ` at `x`, the sections of `ψ` and `φ` at `x` differ by the factor `c`. -/
 theorem degreeOneEquiv_eq_smul {φ ψ : SmoothForm I M F 1} {x : M} {c : ℝ}

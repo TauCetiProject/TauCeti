@@ -87,7 +87,8 @@ theorem gl2Rotation_add (θ φ : ℝ) : gl2Rotation (θ + φ) = gl2Rotation θ *
 /-- **The Cayley matrix diagonalizes the rotations**: `r_θ C = C diag(e^{iθ}, e^{-iθ})`. -/
 theorem gl2Rotation_mul_gl2Cayley (θ : ℝ) :
     gl2Rotation θ * gl2Cayley =
-      gl2Cayley * diagGL ![Circle.toUnits (Circle.exp θ), Circle.toUnits (Circle.exp (-θ))] := by
+      gl2Cayley * GeneralLinearGroup.diagonal ![Circle.toUnits (Circle.exp θ),
+          Circle.toUnits (Circle.exp (-θ))] := by
   ext i j
   fin_cases i <;> fin_cases j <;>
     simp [compactCayley_def, mul_diagonal, ← neg_mul, -Circle.exp_neg, exp_mul_I] <;>

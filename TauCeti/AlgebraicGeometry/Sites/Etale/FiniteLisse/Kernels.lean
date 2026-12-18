@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.CategoryTheory.ObjectProperty.Kernels
 public import TauCeti.AlgebraicGeometry.Sites.Etale.ModuleSheaf
 public import TauCeti.CategoryTheory.Sites.LocallyConstant.Module
 
@@ -19,6 +20,9 @@ kernels when `Λ` is Noetherian (for instance finite):
   is finite lisse when `Λ` is Noetherian.
 * `CategoryTheory.Sheaf.IsFiniteLisse.cokernel`: the cokernel of a morphism of finite lisse
   sheaves is finite lisse.
+* `CategoryTheory.Sheaf.isClosedUnderKernels_isFiniteLisse`,
+  `CategoryTheory.Sheaf.isClosedUnderCokernels_isFiniteLisse`: the same statements as closure
+  properties of the object property `CategoryTheory.Sheaf.IsFiniteLisse`.
 
 These are the étale cases of the statements for locally constant sheaves of finite type on a site
 (`CategoryTheory.Sheaf.IsLocallyConstantIn.kernel`,
@@ -56,5 +60,21 @@ sheaves of `Λ`-modules is finite lisse. -/
 theorem IsFiniteLisse.cokernel {F G : Sheaf (smallEtaleTopology S) (ModuleCat.{u} Λ)}
     (hF : F.IsFiniteLisse) (hG : G.IsFiniteLisse) (φ : F ⟶ G) : (cokernel φ).IsFiniteLisse :=
   IsLocallyConstantIn.cokernel hF hG φ
+
+/-- Finite lisse étale sheaves over a Noetherian coefficient ring are closed under kernels. -/
+instance isClosedUnderKernels_isFiniteLisse [IsNoetherianRing Λ] :
+    ObjectProperty.IsClosedUnderKernels
+      (IsFiniteLisse : ObjectProperty (Sheaf (smallEtaleTopology S) (ModuleCat.{u} Λ))) where
+  kernels_le := by
+    rintro _ ⟨φ, k, hk, hF, hG⟩
+    exact (hF.kernel hG φ).of_iso (limit.isoLimitCone ⟨k, hk⟩)
+
+/-- Finite lisse étale sheaves are closed under cokernels. -/
+instance isClosedUnderCokernels_isFiniteLisse :
+    ObjectProperty.IsClosedUnderCokernels
+      (IsFiniteLisse : ObjectProperty (Sheaf (smallEtaleTopology S) (ModuleCat.{u} Λ))) where
+  cokernels_le := by
+    rintro _ ⟨φ, k, hk, hF, hG⟩
+    exact (hF.cokernel hG φ).of_iso (colimit.isoColimitCocone ⟨k, hk⟩)
 
 end CategoryTheory.Sheaf

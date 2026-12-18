@@ -304,6 +304,14 @@ noncomputable def morseTreeHomotopy (hf₁ : IsMorse 𝓘(ℝ, E) f₁) (hf₂ :
   signedMorseTreeHomotopy hf₁ hf₂ hf₃
     (fun (p : criticalPoints 𝓘(ℝ, E) f₀) q r s ↦ ((T p q r s).ncard : ℤ)) (ZMod 2)
 
+/-- The mod-two associativity homotopy of `T` is the associativity homotopy of the numbers of
+points of `T` with coefficients in `ZMod 2`. -/
+theorem morseTreeHomotopy_def (hf₁ : IsMorse 𝓘(ℝ, E) f₁) (hf₂ : IsMorse 𝓘(ℝ, E) f₂)
+    (hf₃ : IsMorse 𝓘(ℝ, E) f₃) (T : M → M → M → M → Set β) :
+    morseTreeHomotopy f₀ hf₁ hf₂ hf₃ T = signedMorseTreeHomotopy hf₁ hf₂ hf₃
+      (fun (p : criticalPoints 𝓘(ℝ, E) f₀) q r s ↦ ((T p q r s).ncard : ℤ)) (ZMod 2) :=
+  (rfl)
+
 /-- **Finitely many trees broken along the internal edge of the first shape**, when the slices
 `Sₗ p e s` with `ind p = ind e + ind s` and `Sₗ' e q r` with `ind e = ind q + ind r` are finite. -/
 theorem finite_morseLeftBrokenTreeSet (hg : IsMorse 𝓘(ℝ, E) g) (p : criticalPoints 𝓘(ℝ, E) f₀)
@@ -762,9 +770,9 @@ variable {hX₀ : IsAdaptedPseudoGradient f₀ X₀} {hX₁ : IsAdaptedPseudoGra
 coordinate forms at `q`, `r` and `s` picks out the coefficient of `(q, r, s)`. -/
 private theorem sum_sum_sum_mul_lapply_single {R ι₁ ι₂ ι₃ : Type*} [CommSemiring R] [Fintype ι₁]
     [Fintype ι₂] [Fintype ι₃] (F : ι₁ → ι₂ → ι₃ → R) (q : ι₁) (r : ι₂) (s : ι₃) :
-    ∑ q', ∑ r', ∑ s', F q' r' s' * (Finsupp.lapply (R := R) q (Finsupp.single q' 1) *
-      Finsupp.lapply (R := R) r (Finsupp.single r' 1) *
-        Finsupp.lapply (R := R) s (Finsupp.single s' 1)) = F q r s := by
+    ∑ q', ∑ r', ∑ s', F q' r' s' * (FunLike.evalLinearMap R _ q (Finsupp.single q' 1) *
+      FunLike.evalLinearMap R _ r (Finsupp.single r' 1) *
+        FunLike.evalLinearMap R _ s (Finsupp.single s' 1)) = F q r s := by
   classical
   simp [Finsupp.single_apply]
 
@@ -933,8 +941,12 @@ theorem morseCupProduct_morseCupProduct_add_eq_iff
   · -- Test the formula against the coordinate forms at `q`, `r` and `s`.
     refine (natCast_ncard_add_eq_iff p q r s).1 ?_
     have := (morseTreeHomotopy_formula_apply_single_iff h₀ hf₀ h₁ hf₁ h₂ hf₂ h₃ hf₃ hg hg' hSₗ hSₗ'
-      hSᵣ hSᵣ' hT (Finsupp.lapply q) (Finsupp.lapply r) (Finsupp.lapply s) p).1
-      congr($(h (Finsupp.lapply q) (Finsupp.lapply r) (Finsupp.lapply s)) (Finsupp.single p 1))
+      hSᵣ hSᵣ' hT (FunLike.evalLinearMap (ZMod 2) (_ →₀ ZMod 2) q)
+          (FunLike.evalLinearMap (ZMod 2) (_ →₀ ZMod 2) r)
+          (FunLike.evalLinearMap (ZMod 2) (_ →₀ ZMod 2) s) p).1
+      congr($(h (FunLike.evalLinearMap (ZMod 2) (_ →₀ ZMod 2) q)
+          (FunLike.evalLinearMap (ZMod 2) (_ →₀ ZMod 2) r)
+          (FunLike.evalLinearMap (ZMod 2) (_ →₀ ZMod 2) s)) (Finsupp.single p 1))
     rwa [sum_sum_sum_mul_lapply_single, sum_sum_sum_mul_lapply_single] at this
   · rw [LinearMap.comp_apply, LinearMap.comp_apply, Finsupp.lsingle_apply,
       morseTreeHomotopy_formula_apply_single_iff h₀ hf₀ h₁ hf₁ h₂ hf₂ h₃ hf₃ hg hg' hSₗ hSₗ' hSᵣ

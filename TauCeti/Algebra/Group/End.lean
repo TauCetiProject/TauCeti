@@ -39,6 +39,14 @@ Over `ℤ`, a family `f : ℤ → M →* M` with `f 0 = id` and `f k ∘ f l = f
 automorphisms, `TauCeti.MulAut.ofHomFamily`, whose products, inverses and powers are again members
 of the family.
 
+Mathlib states multiplication and the identity of the monoid `Function.End α` of self-maps of
+`α` only as equalities of functions (`Function.End.mul_def`, `Function.End.one_def`), and states
+nothing about its powers, which are iterates by definition. This file adds the pointwise forms as
+simp lemmas, mirroring `Equiv.Perm.mul_apply`, `Equiv.Perm.one_apply` and `Equiv.Perm.coe_pow`,
+so that `simp` evaluates `(f * g) a`, `(1 : Function.End α) a` and `(f ^ n) a`, for instance
+after `map_mul`, `map_one` or `map_pow` has rewritten the image under a monoid homomorphism to
+`Function.End α`.
+
 ## Main definitions
 
 * `MonoidHom.subtypePerm`: the restriction of a permutation representation to an invariant
@@ -57,6 +65,8 @@ of the family.
 * `MulAut.congr_refl`, `MulAut.congr_symm`, `MulAut.congr_trans`: functoriality of `MulAut.congr`.
 * `Monoid.End.one_eq_id`, `Monoid.End.mul_eq_comp`: identification of the monoid unit and
   multiplication on `Monoid.End M` with `MonoidHom.id` and `MonoidHom.comp`.
+* `Function.End.mul_apply`, `Function.End.one_apply`, `Function.End.pow_apply`:
+  `(f * g) a = f (g a)`, `(1 : Function.End α) a = a` and `(f ^ n) a = f^[n] a`.
 * `TauCeti.Monoid.End.pow_eq_of_add_eq_comp`: `f k ^ m = f (k * m)` in `Monoid.End M`.
 * `TauCeti.MulAut.ofHomFamily_mul`, `TauCeti.MulAut.ofHomFamily_inv`,
   `TauCeti.MulAut.ofHomFamily_pow`: products, inverses and powers within such a family.
@@ -212,6 +222,24 @@ theorem one_eq_id : (1 : Monoid.End M) = MonoidHom.id M := rfl
 theorem mul_eq_comp (f g : Monoid.End M) : f * g = f.comp g := rfl
 
 end Monoid.End
+
+namespace Function.End
+
+variable {α : Type*}
+
+/-- Multiplication in `Function.End α` is composition: `(f * g) a = f (g a)`. -/
+@[simp]
+theorem mul_apply (f g : Function.End α) (a : α) : (f * g) a = f (g a) := rfl
+
+/-- The identity of `Function.End α` is the identity map: `(1 : Function.End α) a = a`. -/
+@[simp]
+theorem one_apply (a : α) : (1 : Function.End α) a = a := rfl
+
+/-- Powers in `Function.End α` are iterates: `(f ^ n) a = f^[n] a`. -/
+@[simp]
+theorem pow_apply (f : Function.End α) (n : ℕ) (a : α) : (f ^ n) a = f^[n] a := rfl
+
+end Function.End
 
 namespace TauCeti
 

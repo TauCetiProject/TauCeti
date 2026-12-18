@@ -24,12 +24,11 @@ scheme-theoretic centralizer `C_GL(X)` and of the adjoint orbit of `X` from `λ`
 * over an algebraically closed field of characteristic zero, the adjoint orbit of `X` has
   dimension `n² - ∑ⱼ (λ'ⱼ)²`.
 
-Reading off the two largest values of the orbit dimension identifies the regular and subregular
-nilpotent orbits by their Jordan types: the orbit has the maximal dimension `n² - n` exactly for
-the one-row partition `(n)`; every other nilpotent orbit has dimension at most `n² - n - 2`, with
-equality exactly for the partition `(n - 1, 1)`. So the subregular orbit has dimension two less
-than the regular one. These are the group-level counterparts of the tangent-space calculations for
-`gl n` and `sl n` in `TauCeti.Algebra.Lie.GeneralLinear.NilpotentOrbit`.
+The adjoint orbit has maximal dimension `n² - n` exactly for the regular type `(n)`.
+For `n ≥ 2`, the next largest dimension is `n² - n - 2`, attained exactly for the subregular
+type `(n - 1, 1)`. At sizes zero and one the only nilpotent orbit is the zero orbit.
+These are the group-level counterparts of the tangent-space calculations for `gl n` and `sl n`
+in `TauCeti.Algebra.Lie.GeneralLinear.NilpotentOrbit`.
 
 All statements are written additively, so no truncated subtraction occurs. The Jordan partition
 is that of the endomorphism `Matrix.toLinAlgEquiv' X` of `Fin n → k`.
@@ -149,7 +148,7 @@ theorem topologicalKrullDim_range_projectiveOrbitMap_add_eq_iff
         Nat.Partition.indiscrete _ := by
   have h := finrank_range_ad_add_sum_sq_conjugate_parts x hx
   have hcard := finrank_fin_fun k (n := n)
-  rw [← Nat.Partition.sum_sq_conjugate_parts_eq_self_iff,
+  rw [← Nat.Partition.sum_pow_conjugate_parts_eq_self_iff _ (by decide : 2 ≠ 1),
     topologicalKrullDim_range_projectiveOrbitMap_mk_one_eq_finrank_range_ad]
   norm_cast
   omega
@@ -166,15 +165,16 @@ theorem topologicalKrullDim_range_projectiveOrbitMap_add_add_two_le
         ((x, 1) : Module.Dual k (Bialgebra.CotangentSpace k (coordinateHopfAlgebra k n)) × k)
         (Module.isUnimodular_mk_one x))) + n + 2 ≤ n * n := by
   have h := finrank_range_ad_add_sum_sq_conjugate_parts x hx
-  have hle := Nat.Partition.add_two_le_sum_sq_conjugate_parts _ hreg
+  have hle := Nat.Partition.add_two_pow_le_sum_pow_conjugate_parts_add_two _ two_ne_zero hreg
   have hcard := finrank_fin_fun k (n := n)
   rw [topologicalKrullDim_range_projectiveOrbitMap_mk_one_eq_finrank_range_ad]
   norm_cast
   omega
 
 /-- **The subregular nilpotent orbit in `GLₙ`.** Over an algebraically closed field of
-characteristic zero, the adjoint orbit of a nilpotent matrix has dimension `n² - n - 2`, two less
-than the regular orbit, exactly when its Jordan partition is `(n - 1, 1)`. -/
+characteristic zero, the adjoint orbit of a nilpotent matrix has dimension two less than the
+regular orbit exactly when its Jordan partition is `(n - 1, 1)`. Neither condition holds for
+`n < 2`. -/
 theorem topologicalKrullDim_range_projectiveOrbitMap_add_add_two_eq_iff
     (x : Module.Dual k (Bialgebra.CotangentSpace k (coordinateHopfAlgebra k n)))
     (hx : IsNilpotent (toLinAlgEquiv' (cotangentDualMatrixEquiv x))) :
@@ -186,7 +186,8 @@ theorem topologicalKrullDim_range_projectiveOrbitMap_add_add_two_eq_iff
         {n - 1, 1} := by
   have h := finrank_range_ad_add_sum_sq_conjugate_parts x hx
   have hcard := finrank_fin_fun k (n := n)
-  have hsub := Nat.Partition.sum_sq_conjugate_parts_eq_add_two_iff (End.jordanPartition _ hx)
+  have hsub := Nat.Partition.sum_pow_conjugate_parts_add_two_eq_iff (End.jordanPartition _ hx)
+    (by decide : 2 ≠ 1)
   -- Only the size inside the multiset `{n - 1, 1}` is rewritten, not the partition's type.
   rw [show ({finrank k (Fin n → k) - 1, 1} : Multiset ℕ) = {n - 1, 1} by rw [hcard]] at hsub
   rw [← hsub, topologicalKrullDim_range_projectiveOrbitMap_mk_one_eq_finrank_range_ad]

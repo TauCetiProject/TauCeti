@@ -11,6 +11,7 @@ public import Mathlib.Geometry.Manifold.Algebra.SMul
 public import TauCeti.Geometry.Manifold.VectorBundle.Tangent.Basic
 public import TauCeti.Geometry.Manifold.MFDeriv.Prod
 import TauCeti.Analysis.Normed.Module.Ball.Radial.Cone
+import TauCeti.Analysis.Normed.Module.Ball.Radial.Equiv
 import TauCeti.Analysis.Normed.MulAction
 import TauCeti.Geometry.Manifold.MFDeriv.Inner
 import Mathlib.Analysis.SpecialFunctions.Log.Deriv
@@ -26,8 +27,8 @@ differential formulas. For a link of locally constant unit length, the cone
 differential pairs the radial and link components orthogonally. These formulas apply to the
 regular part of a cone over
 an immersion.
-For the unit sphere inclusion, the norm of the parametrized point is its radius and the image
-is the punctured space.
+For the unit sphere inclusion, the parametrization is injective, the norm of the parametrized
+point is its radius, and the image is the punctured space.
 The intrinsic metric is constructed separately in `TauCeti.Geometry.Manifold.Riemannian.Cone`.
 
 Adapted from Yangyang Li's formalization, ported by Riccardo Brasca.
@@ -136,6 +137,16 @@ theorem parametrization_one {M F : Type*} [MulAction ℝ F] (f : M → F) (x : M
 section Sphere
 
 open Metric (sphere)
+
+/-- A positive radius and a unit direction are determined by their polar parametrization. -/
+theorem parametrization_coe_sphere_injective {E : Type*} [SeminormedAddCommGroup E]
+    [NormedSpace ℝ E] :
+    Function.Injective (parametrization ((↑) : sphere (0 : E) 1 → E)) := by
+  intro p q h
+  apply Prod.swap_injective
+  apply (radiusDomain.isOpen.isOpenEmbedding_subtypeVal.smul_coe_sphere
+    (E := E) coe_radiusDomain_pos).injective
+  simpa only [parametrization_def, Prod.swap] using h
 
 variable {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 

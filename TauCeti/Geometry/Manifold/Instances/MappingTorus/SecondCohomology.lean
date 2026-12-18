@@ -31,6 +31,15 @@ every orientation-preserving diffeomorphism does
 (`Diffeomorph.mapFundamentalClass_toHomologicalOrientation`), and `det (1 - (φ⁻¹)_*) ≠ 0`
 (`TauCeti.MappingTorus.det_id_sub_homologyMap_monodromyChainMap_symm_ne_zero_iff`).
 
+**The fibre class.** Dually, every class of `H₂(Y_φ; ℤ)` is an integer multiple of the fibre class
+`ι_*[M]_ℤ`, the image of the integral fundamental class of `M`
+(`TauCeti.SmoothMappingTorus.`
+`exists_eq_zsmul_singularHomologyMap_fiberInclusion_intFundamentalClass`),
+by `TauCeti.MappingTorus.exists_eq_zsmul_mapFundamentalClass_incl` for `T_(φ⁻¹)` and the change of
+chain coefficients from `ULift ℤ` to `ℤ` (`TauCeti.uliftIntHomologyIso`). So a homomorphism on
+`H₂(Y_φ; ℤ)`, such as the periods of a closed two-form, is determined by its value on the fibre
+class.
+
 **The Euler class of the vertical bundle.** The Euler class `e(V)` of the vertical bundle, with
 the orientation induced by that of `M` (`TauCeti.SmoothMappingTorus.verticalOrientation`), pairs
 to the Euler characteristic `χ(M)` with the fibre class
@@ -52,6 +61,9 @@ change of value coefficients from `ULift ℤ` to the `ℤ` of that chamber arith
   class of `H²(Y_φ; N)` pairing to zero with the fibre class has finite order.
 * `TauCeti.SmoothMappingTorus.isOfFinAddOrder_iff_evalFundamentalClass_fiberInclusion_eq_zero`: for
   torsion-free `N`, such as `ℤ`, these are exactly the classes of finite order.
+* `TauCeti.SmoothMappingTorus.`
+  `exists_eq_zsmul_singularHomologyMap_fiberInclusion_intFundamentalClass`: every class of
+  `H₂(Y_φ; ℤ)` is an integer multiple of the fibre class `ι_*[M]_ℤ`.
 * `TauCeti.SmoothMappingTorus.isOfFinAddOrder_eulerClass_verticalOrientation_sub_eulerChar_smul`:
   if `⟨v, ι_*[M]⟩ = 1`, then `e(V) - χ(M) v` has finite order.
 
@@ -138,6 +150,49 @@ theorem isOfFinAddOrder_iff_evalFundamentalClass_fiberInclusion_eq_zero (N : Mod
   ⟨fun hw ↦ ((o.toHomologicalOrientation hX).evalFundamentalClass hX N
       (fiberInclusion φ)).toAddMonoidHom.isOfFinAddOrder hw |>.eq_zero',
     isOfFinAddOrder_of_evalFundamentalClass_fiberInclusion_eq_zero hφ hX hdet⟩
+
+/-- **The fibre class generates the second homology of the smooth mapping torus of a surface.** Let
+`φ` be an orientation-preserving diffeomorphism of a closed connected oriented surface `M` with
+`det (1 - φ_*) ≠ 0` on `H₁(M; ℤ)`. Every class of `H₂(Y_φ; ℤ)` is an integer multiple of the fibre
+class `ι_*[M]_ℤ`, the image of the integral fundamental class of `M` under the inclusion of the
+fibre. -/
+theorem exists_eq_zsmul_singularHomologyMap_fiberInclusion_intFundamentalClass
+    (a : ((singularChains ℤ).obj (TopCat.of (SmoothMappingTorus φ))).homology 2) :
+    ∃ d : ℤ, a = d • ContinuousMap.singularHomologyMap ℤ 2 (fiberInclusion φ)
+      ((o.toHomologicalOrientation hX).intFundamentalClass hX) := by
+  set h := homeomorphMappingTorus φ
+  have hψ := φ.symm.mapFundamentalClass_toHomologicalOrientation hX hX o o (by simp)
+    fun x ↦ (hφ (φ.symm x)).diffeomorph_symm (by simp)
+  rw [Diffeomorph.symm_toHomeomorph] at hψ
+  have hdet' := (MappingTorus.det_id_sub_homologyMap_monodromyChainMap_symm_ne_zero_iff
+    φ.toHomeomorph 1).2 hdet
+  have hinj := MappingTorus.injective_id_sub_homologyMap_monodromyChainMap_ulift
+    φ.toHomeomorph.symm hdet'
+  obtain ⟨d, hd⟩ := MappingTorus.exists_eq_zsmul_mapFundamentalClass_incl hψ hinj
+    ((uliftIntHomologyIso (TopCat.of (MappingTorus φ.toHomeomorph.symm)) 2).inv.hom
+      (ContinuousMap.singularHomologyMap ℤ 2 h.toContinuousMap a))
+  refine ⟨d, (h.toHomotopyEquiv.bijective_singularHomologyMap ℤ 2).1 ?_⟩
+  have h1 : ContinuousMap.singularHomologyMap ℤ 2 h.toContinuousMap a =
+      (uliftIntHomologyIso (TopCat.of (MappingTorus φ.toHomeomorph.symm)) 2).hom.hom
+        (d • (o.toHomologicalOrientation hX).mapFundamentalClass hX
+          (MappingTorus.incl φ.toHomeomorph.symm)) := by
+    rw [← hd]
+    exact (ConcreteCategory.congr_hom
+      (uliftIntHomologyIso (TopCat.of (MappingTorus φ.toHomeomorph.symm)) 2).inv_hom_id _).symm
+  have h2 : (uliftIntHomologyIso (TopCat.of (MappingTorus φ.toHomeomorph.symm)) 2).hom.hom
+      ((o.toHomologicalOrientation hX).mapFundamentalClass hX
+        (MappingTorus.incl φ.toHomeomorph.symm)) =
+      ContinuousMap.singularHomologyMap ℤ 2 h.toContinuousMap
+        (ContinuousMap.singularHomologyMap ℤ 2 (fiberInclusion φ)
+          ((o.toHomologicalOrientation hX).intFundamentalClass hX)) := by
+    rw [uliftIntHomologyIso_hom]
+    refine ((o.toHomologicalOrientation hX).map_uliftIntIso_mapFundamentalClass hX
+      (MappingTorus.incl φ.toHomeomorph.symm)).trans ?_
+    rw [← ContinuousMap.singularHomologyMap_eq_singularHomologyFunctor_map,
+      ← homeomorphMappingTorus_comp_fiberInclusion]
+    exact ContinuousMap.singularHomologyMap_comp _ _ _
+  rw [map_zsmul]
+  exact h1.trans ((map_zsmul _ d _).trans (congrArg (d • ·) h2))
 
 end NormedSpace
 

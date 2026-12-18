@@ -6,6 +6,7 @@ Authors: Jon Crall, Claude Fable 5
 module
 
 public import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Isometric
+import Mathlib.Analysis.CStarAlgebra.ContinuousFunctionalCalculus.Basic
 
 /-!
 # Spectral intervals of a self-adjoint element
@@ -30,6 +31,8 @@ and its real spectrum directly.
 
 * `IsSelfAdjoint.norm_le_iff_spectrum_subset_Icc`: for `0 ≤ r`, `‖a‖ ≤ r` if and only if
   `spectrum ℝ a ⊆ Set.Icc (-r) r`.
+* `IsSelfAdjoint.nonneg_iff_norm_algebraMap_sub_le`: in a unital C⋆-algebra, for `‖a‖ ≤ t`,
+  `a` is nonnegative if and only if `‖t - a‖ ≤ t`.
 -/
 
 public section
@@ -44,5 +47,20 @@ in the interval `[-r, r]`. -/
 theorem norm_le_iff_spectrum_subset_Icc (ha : IsSelfAdjoint a) (hr : 0 ≤ r) :
     ‖a‖ ≤ r ↔ spectrum ℝ a ⊆ Set.Icc (-r) r := by
   simpa [Set.subset_def, abs_le, cfc_id' ℝ a] using norm_cfc_le_iff (id : ℝ → ℝ) a hr
+
+section Nonneg
+
+variable {A : Type*} [CStarAlgebra A] [PartialOrder A] [StarOrderedRing A] {a : A} {t : ℝ}
+
+/-- A self-adjoint element `a` of a unital C⋆-algebra with `‖a‖ ≤ t` is nonnegative exactly when
+`‖t - a‖ ≤ t`: both conditions say that the real spectrum of `a` lies in `[0, t]`. -/
+theorem nonneg_iff_norm_algebraMap_sub_le (ha : IsSelfAdjoint a) (ht : ‖a‖ ≤ t) :
+    0 ≤ a ↔ ‖algebraMap ℝ A t - a‖ ≤ t := by
+  lift t to NNReal using (norm_nonneg a).trans ht
+  rw [StarOrderedRing.nonneg_iff_spectrum_nonneg (R := ℝ) a ha, ← SpectrumRestricts.nnreal_iff,
+    SpectrumRestricts.nnReal_iff_nnNorm ha (by exact_mod_cast ht), ← NNReal.coe_le_coe,
+    coe_nnNorm]
+
+end Nonneg
 
 end IsSelfAdjoint

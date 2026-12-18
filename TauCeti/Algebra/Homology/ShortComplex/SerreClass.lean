@@ -36,6 +36,10 @@ groups, for instance in spectral sequences
 
 * `CategoryTheory.ObjectProperty.prop_X₂_of_prop_homology`: `X₂` lies in `P` if the homology
   does and the outer objects lie in `P` or are joined to `X₂` by zero maps.
+* `CategoryTheory.ObjectProperty.monoModSerre_g_of_exact`,
+  `CategoryTheory.ObjectProperty.epiModSerre_f_of_exact`: in an exact sequence `X₁ ⟶ X₂ ⟶ X₃`,
+  the second map is a monomorphism modulo `P` if `X₁` lies in `P`, and the first map is an
+  epimorphism modulo `P` if `X₃` lies in `P`.
 * `CategoryTheory.ObjectProperty.isoModSerre_homologyMap`: the five lemma modulo a Serre class.
 
 ## References
@@ -77,6 +81,18 @@ or is joined to the middle object by a zero map. -/
 lemma prop_X₂_of_prop_homology (h₁ : S.f = 0 ∨ P S.X₁) (h₃ : S.g = 0 ∨ P S.X₃)
     (h : P S.homology) : P S.X₂ :=
   P.prop_X₂_of_prop_cycles h₃ (P.prop_cycles_of_prop_homology h₁ h)
+
+/-- In an exact sequence `X₁ ⟶ X₂ ⟶ X₃` whose first object lies in a Serre class, the second map
+is a monomorphism modulo the class: its kernel is a quotient of `X₁`. -/
+lemma monoModSerre_g_of_exact (hS : S.Exact) (h₁ : P S.X₁) : P.monoModSerre S.g := by
+  have := hS.epi_kernelLift
+  exact P.prop_of_epi (kernel.lift S.g S.f S.zero) h₁
+
+/-- In an exact sequence `X₁ ⟶ X₂ ⟶ X₃` whose last object lies in a Serre class, the first map is
+an epimorphism modulo the class: its cokernel is a subobject of `X₃`. -/
+lemma epiModSerre_f_of_exact (hS : S.Exact) (h₃ : P S.X₃) : P.epiModSerre S.f := by
+  have := hS.mono_cokernelDesc
+  exact P.prop_of_mono (cokernel.desc S.f S.g S.zero) h₃
 
 /-- **The five lemma modulo a Serre class.** A morphism of short complexes which is an
 isomorphism modulo a Serre class `P` on each of the three objects induces an isomorphism modulo

@@ -69,10 +69,14 @@ reflection `w ↦ -w` up to sign.
   representation of the right side `w f_h(w) + h(w) - ∫ h dγ` of the Stein equation.
 * `TauCeti.Probability.steinSolution_eq_neg_integral_Ioi`: the form
   `f_h(w) = -e^{w²/2} ∫_{t > w} (h(t) - ∫ h dγ) e^{-t²/2} dt`.
+* `TauCeti.Probability.tendsto_steinSolution_mul_exp_neg_sq_div_two`: the Gaussian-weighted
+  solution tends to zero at both ends of the line.
 * `TauCeti.Probability.hasCompactSupport_steinSolution`: if `h` has compact support and
   `∫ h dγ = 0`, then `f_h` has compact support.
 * `TauCeti.Probability.forall_hasDerivAt_iff_eq_steinSolution_add`: the solutions of the Stein
   equation on `ℝ` are exactly the functions `f_h + a e^{w²/2}`.
+* `TauCeti.Probability.steinSolution_measureReal_Ici`: the Stein solution of a finite measure's
+  upper tail is the integral of the Stein solutions of lower half-line indicators.
 
 ## References
 
@@ -106,21 +110,53 @@ theorem steinSolution_eq_integral_gaussianReal (h : ℝ → ℝ) (w : ℝ) :
     steinSolution h w =
       (∫ t in Iic w, h t - ∫ x, h x ∂gaussianReal 0 1 ∂gaussianReal 0 1) /
         gaussianPDFReal 0 1 w := by
-  have hI (g : ℝ → ℝ) :
-      (∫ t in Iic w, g t ∂gaussianReal 0 1) =
-        ∫ t in Iic w, gaussianPDFReal 0 1 t * g t := by
-    rw [gaussianReal_of_var_ne_zero 0 one_ne_zero,
-      setIntegral_withDensity_eq_setIntegral_toReal_smul
-        (measurable_gaussianPDF 0 1) (ae_of_all _ fun _ => gaussianPDF_lt_top)
-        g measurableSet_Iic]
-    simp only [toReal_gaussianPDF, smul_eq_mul]
-  rw [hI, steinSolution_def]
-  simp_rw [exp_neg_sq_div_two_eq_mul_gaussianPDFReal, mul_left_comm _ (√(2 * π))]
+  rw [setIntegral_gaussianReal_eq_setIntegral_smul one_ne_zero measurableSet_Iic,
+    steinSolution_def]
+  simp_rw [smul_eq_mul, exp_neg_sq_div_two_eq_mul_gaussianPDFReal, mul_left_comm _ (√(2 * π))]
   rw [integral_const_mul]
   rw [div_eq_mul_inv (∫ t in Iic w, _),
     ← exp_sq_div_two_mul_sqrt_eq_inv_gaussianPDFReal]
   simp only [mul_comm (gaussianPDFReal 0 1 _) (h _ - _)]
   ring
+
+/-- The Stein solution of a test function, as a difference of Gaussian integrals divided by the
+density. -/
+theorem steinSolution_eq_div (h : ℝ → ℝ) (w : ℝ) :
+    steinSolution h w = (∫ t, h t ∂(gaussianReal 0 1).restrict (Iic w) -
+      (gaussianReal 0 1).real (Iic w) * ∫ x, h x ∂gaussianReal 0 1) /
+        gaussianPDFReal 0 1 w := by
+  by_cases hh : Integrable h (gaussianReal 0 1)
+  · rw [steinSolution_eq_integral_gaussianReal, integral_sub hh.restrict (integrable_const _),
+      setIntegral_const, smul_eq_mul]
+  · simp only [steinSolution_eq_integral_gaussianReal, integral_undef hh, sub_zero, mul_zero]
+
+/-- The Stein solution of the indicator of a half-line, as a function of the endpoint. -/
+theorem steinSolution_indicator_Iic_eq_div (s w : ℝ) :
+    steinSolution ((Iic s).indicator 1) w =
+      (((gaussianReal 0 1).restrict (Iic w)).real (Iic s) -
+        (gaussianReal 0 1).real (Iic w) * (gaussianReal 0 1).real (Iic s)) /
+          gaussianPDFReal 0 1 w := by
+  rw [steinSolution_eq_div, integral_indicator_one measurableSet_Iic,
+    integral_indicator_one measurableSet_Iic]
+
+/-- The Stein solution of the indicator of a half-line is integrable in the endpoint. -/
+theorem integrable_steinSolution_indicator_Iic (ν : Measure ℝ) [IsFiniteMeasure ν]
+    (w : ℝ) : Integrable (fun s ↦ steinSolution ((Iic s).indicator 1) w) ν := by
+  simp_rw [steinSolution_indicator_Iic_eq_div]
+  exact ((Measure.integrable_measureReal_Iic _ ν).sub
+    ((Measure.integrable_measureReal_Iic _ ν).const_mul _)).div_const _
+
+/-- **The Stein solution of a mixture of half-line indicators.** For a finite measure `ν` on
+`ℝ`, the upper tail `t ↦ ν [t, ∞)` is the `ν`-integral over `s` of the indicators of `(-∞, s]`,
+and its Stein solution is the integral of their Stein solutions. -/
+theorem steinSolution_measureReal_Ici (ν : Measure ℝ) [IsFiniteMeasure ν] (w : ℝ) :
+    steinSolution (fun t ↦ ν.real (Ici t)) w =
+      ∫ s, steinSolution ((Iic s).indicator 1) w ∂ν := by
+  simp_rw [steinSolution_indicator_Iic_eq_div]
+  rw [steinSolution_eq_div, Measure.integral_measureReal_Ici,
+    Measure.integral_measureReal_Ici, integral_div,
+    integral_sub (Measure.integrable_measureReal_Iic _ ν)
+      ((Measure.integrable_measureReal_Iic _ ν).const_mul _), integral_const_mul]
 
 /-- A two-sided representation of the Stein solution in terms of increments of the test
 function from its value at the evaluation point. -/
@@ -228,6 +264,20 @@ theorem steinSolution_eq_neg_integral_Ioi {h : ℝ → ℝ} (hh : Integrable h (
   have hsum := intervalIntegral.integral_Iic_add_Ioi (b := w) hg.integrableOn hg.integrableOn
   rw [integral_steinSolution_integrand hh, add_eq_zero_iff_eq_neg] at hsum
   rw [steinSolution_def, hsum, mul_neg]
+
+/-- The Stein solution times the Gaussian weight tends to zero at both ends of the line. -/
+theorem tendsto_steinSolution_mul_exp_neg_sq_div_two {h : ℝ → ℝ}
+    (hi : Integrable h (gaussianReal 0 1)) :
+    Tendsto (fun x ↦ steinSolution h x * exp (-(x ^ 2 / 2))) (cocompact ℝ) (𝓝 0) := by
+  rw [cocompact_eq_atBot_atTop, tendsto_sup]
+  constructor
+  · simp_rw [steinSolution_def, mul_right_comm (exp _) _ (exp _), ← exp_add,
+      add_neg_cancel, exp_zero, one_mul]
+    exact tendsto_integral_Iic_zero tendsto_id
+  · simp_rw [steinSolution_eq_neg_integral_Ioi hi, neg_mul, mul_right_comm (exp _) _ (exp _),
+      ← exp_add, add_neg_cancel, exp_zero, one_mul]
+    rw [← neg_zero]
+    exact (tendsto_integral_Ioi_zero tendsto_id).neg
 
 /-- **Reflection.** The Stein solution of `h(-·)` at `w` is `-f_h(-w)`, by the symmetry of the
 standard normal law. -/

@@ -50,8 +50,9 @@ subspace under a suitable geometric hypothesis but not on all of `W^{1,p}(Ω)`.
   `W^{1,p}(Ω)`.
 * `TauCeti.w1p0Submodule` and `TauCeti.W1p0`: the space `W^{1,p}_0(Ω)`, complete for the graph
   norm.
-* `TauCeti.W1p0.valueL` and `TauCeti.W1p0.valueL_injective`: the canonical continuous value map
-  into `Lᵖ(Ω)`, and its injectivity.
+* `TauCeti.W1p0.valueL`, `TauCeti.W1p0.valueL_injective` and `TauCeti.W1p0.norm_valueL_le_one`:
+  the canonical continuous value map into `Lᵖ(Ω)`, its injectivity, and its operator norm at most
+  one.
 * `TauCeti.W1p0.aestronglyMeasurable_value` and `TauCeti.W1p0.aestronglyMeasurable_gradient`: the
   values and the gradients of an almost everywhere strongly measurable family in `W^{1,p}_0(Ω)`
   are almost everywhere strongly measurable families in `Lᵖ(Ω)`.
@@ -348,6 +349,16 @@ def W1p0.valueL : W1p0 mu Omega p →L[ℝ] Lp ℝ p (mu.restrict Omega) :=
 theorem W1p0.valueL_apply (u : W1p0 mu Omega p) :
     W1p0.valueL u = W1p.value (u : W1p mu Omega p) :=
   by simp [W1p0.valueL]
+
+/-- The `Lᵖ` norm of the value of a function in `W^{1,p}_0(Ω)` is at most its Sobolev norm. -/
+theorem W1p0.norm_valueL_apply_le (u : W1p0 mu Omega p) : ‖W1p0.valueL u‖ ≤ ‖u‖ := by
+  rw [W1p0.valueL_apply]
+  exact W1p.norm_value_le (u : W1p mu Omega p)
+
+/-- The value map of `W^{1,p}_0(Ω)` has operator norm at most one. -/
+theorem W1p0.norm_valueL_le_one : ‖(W1p0.valueL : W1p0 mu Omega p →L[ℝ] _)‖ ≤ 1 :=
+  ContinuousLinearMap.opNorm_le_bound _ zero_le_one fun u => by
+    simpa using W1p0.norm_valueL_apply_le u
 
 /-- The value map of `W^{1,p}_0(Ω)` is that of `W^{1,p}(Ω)` restricted to the subspace. -/
 theorem W1p0.valueL_eq_comp :

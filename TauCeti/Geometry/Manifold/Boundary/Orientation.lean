@@ -13,6 +13,8 @@ public import TauCeti.Geometry.Manifold.Boundary.TransitionNormal
 public import TauCeti.Geometry.Manifold.MFDeriv.Chart.Basic
 public import TauCeti.Geometry.Manifold.MFDeriv.Curve
 import Mathlib.Geometry.Manifold.MFDeriv.Tangent
+import Mathlib.Topology.Algebra.Group.Order
+import TauCeti.Geometry.Manifold.IntegralCurve.Basic
 import TauCeti.Geometry.Manifold.MFDeriv.IsInvertible
 
 /-!
@@ -56,7 +58,11 @@ exactly when that coordinate is positive (`isOutwardPointing_neg_iff_proj`,
 (`IsOutwardPointing.not_isOutwardPointing_neg`), and the outward and the inward vectors form open
 sets (`isOpen_setOf_isOutwardPointing`, `isOpen_setOf_isOutwardPointing_neg`). The one-sided
 velocity at `t` of a curve on `[t, ∞)`, taken within `[t, ∞)`, is never outward
-(`not_isOutwardPointing_curveVelocityWithin_Ici`).
+(`not_isOutwardPointing_curveVelocityWithin_Ici`). Consequently an integral curve of a vector field
+`v` on a left neighbourhood of a time `t` does not arrive at a boundary point where `-v` is
+outward (`IsMIntegralCurveOn.not_isOutwardPointing_neg`), and if `-v` is outward at every boundary
+point, the curve is in the interior at time `t`
+(`IsMIntegralCurveOn.apply_mem_interior_of_isOutwardPointing_neg`).
 
 The standard half-space supplies a concrete witness: the constant negative first-coordinate
 vector is outward at every boundary point.
@@ -159,7 +165,7 @@ theorem mvfderiv_chartAt_normal_apply (x : M) (v : TangentSpace (𝓡∂ (n + 1)
       EuclideanSpace.proj (0 : Fin (n + 1)) ∘ extChartAt (𝓡∂ (n + 1)) x :=
     normal_eq_proj_comp_extend _
   rw [hfun, (EuclideanSpace.proj (0 : Fin (n + 1))).mvfderiv_comp_apply (I := 𝓡∂ (n + 1)) hext]
-  simp only [mvfderiv_apply_eq_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
+  simp only [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
   -- The tangent fibre of the half-space model is the model space itself, on which `proj 0` is
   -- evaluation in slot `0`; the tangent-space wrapper blocks the rewriting lemmas for both.
   rfl
@@ -200,7 +206,8 @@ theorem mvfderiv_neg_chartAt_normal_apply [IsManifold (𝓡∂ (n + 1)) 1 M] {α
   have hext := hasMFDerivAt_extChartAt (I := 𝓡∂ (n + 1)) hq
   rw [neg_normal_eq_neg_proj_comp_extChartAt,
     ContinuousLinearMap.mvfderiv_comp_apply _ hext.mdifferentiableAt,
-    mvfderiv_apply_eq_mfderiv_apply, hext.mfderiv, mfderiv_chartAt_eq_tangentCoordChange hq]
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, hext.mfderiv,
+    mfderiv_chartAt_eq_tangentCoordChange hq]
   -- The tangent fibre of the half-space model is the model space itself, on which `-proj 0` is
   -- minus evaluation in slot `0`. The tangent-space wrapper makes `neg_apply` fail to typecheck
   -- and `simp` unfolds `tangentCoordChange` instead, so close the goal definitionally.
@@ -406,6 +413,43 @@ theorem isOutwardPointing_neg_iff_tangentCoordChange [IsManifold (𝓡∂ (n + 1
   rw [isOutwardPointing_neg_iff_proj hx, hnormal v, mul_pos_iff_of_pos_left ha]
   rfl
 
+
+section IntegralCurves
+
+open Filter
+open scoped Pointwise
+
+/-- **Integral curves do not arrive at the boundary where the field points inward.** If `γ` is an
+integral curve of `v` on a set `s` of times which is a neighbourhood of `t` on the left, then
+`v` does not point strictly inward at `γ t`: either `γ t` is an interior point, or `-v (γ t)` is
+not outward. -/
+theorem _root_.IsMIntegralCurveOn.not_isOutwardPointing_neg
+    {v : (x : M) → TangentSpace (𝓡∂ (n + 1)) x} {γ : ℝ → M} {s : Set ℝ} {t : ℝ}
+    (hγ : IsMIntegralCurveOn γ v s) (hs : s ∈ 𝓝[≤] t) :
+    ¬IsOutwardPointing (γ t) (-v (γ t)) := by
+  -- Reversed in time, `γ` runs for parameters `≥ -t` with velocity `-v (γ t)` at `-t`.
+  have ht : t ∈ s := mem_of_mem_nhdsWithin self_mem_Iic hs
+  have hs' : -s ∈ 𝓝[≥] (-t) := tendsto_def.mp (tendsto_neg_nhdsGE_neg (a := t)) s hs
+  have hc := ((hγ.comp_neg) (-t) (by rwa [Set.mem_neg, neg_neg])).mono_of_mem_nhdsWithin hs'
+  have h := not_isOutwardPointing_curveVelocityWithin_Ici (n := n) (fun r ↦ γ (-r)) (-t)
+  rw [Manifold.curveVelocityWithin_eq_of_hasMFDerivWithinAt hc (uniqueDiffWithinAt_Ici _)] at h
+  simp only [Pi.neg_apply] at h
+  rwa [neg_neg] at h
+
+/-- **Integral curves stay off the boundary of an inward field.** If `v` points inward at every
+boundary point and `γ` is an integral curve of `v` on a set of times which is a neighbourhood of
+`t` on the left, then `γ t` is an interior point. -/
+theorem _root_.IsMIntegralCurveOn.apply_mem_interior_of_isOutwardPointing_neg
+    {v : (x : M) → TangentSpace (𝓡∂ (n + 1)) x} {γ : ℝ → M} {s : Set ℝ} {t : ℝ}
+    (hγ : IsMIntegralCurveOn γ v s) (hs : s ∈ 𝓝[≤] t)
+    (hin : ∀ a ∈ (𝓡∂ (n + 1)).boundary M, IsOutwardPointing a (-v a)) :
+    γ t ∈ (𝓡∂ (n + 1)).interior M := by
+  rcases (𝓡∂ (n + 1)).isInteriorPoint_or_isBoundaryPoint (γ t) with h | h
+  · exact h
+  · exact absurd (hin _ h) (hγ.not_isOutwardPointing_neg hs)
+
+end IntegralCurves
+
 end PreferredChart
 
 /-! ### Functions with a local minimum at a boundary point -/
@@ -451,7 +495,7 @@ theorem mvfderiv_nonneg_of_isLocalMin {f : M → ℝ} {q : M}
   simp only [writtenInExtChartAt, extChartAt_model_space_eq_id, PartialEquiv.refl_coe,
     Function.id_comp] at hd
   rw [isOutwardPointing_iff_proj hq, not_lt] at hv
-  rw [mvfderiv_apply_eq_mfderiv_apply]
+  rw [mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply, NormedSpace.fromTangentSpace_apply]
   -- The tangent space at `q` is the model space, in which `v` is a vector with `0 ≤ v 0`.
   exact hasFDerivWithinAt_nonneg_of_isLocalMin (v := (v : EuclideanSpace ℝ (Fin (n + 1)))) hq
     (mem_extChartAt_source q) hmin hd hv
@@ -526,8 +570,9 @@ theorem mvfderiv_normal_ne_zero
   intro h0
   have h := (EuclideanSpace.proj (0 : Fin (n + 1))).mvfderiv_comp_apply (I := 𝓡∂ (n + 1))
     (e.mdifferentiableAt_extend he hqe) u
-  rw [← normal_eq_proj_comp_extend, mvfderiv_apply_eq_mfderiv_apply (f := e.extend (𝓡∂ (n + 1))),
-    hu, h0] at h
+  rw [← normal_eq_proj_comp_extend,
+    mvfderiv_apply_eq_fromTangentSpace_mfderiv_apply (f := e.extend (𝓡∂ (n + 1))),
+    NormedSpace.fromTangentSpace_apply, hu, h0] at h
   simp at h
 
 /-- The differential of the normal coordinate of a chart of the maximal atlas is a positive
