@@ -539,6 +539,31 @@ theorem periodic_comp_endChart {α : Type*} (q : Puncture) (f : ℝ × ℝ → �
     Periodic (fun t ↦ (f ∘ endChart q) (s, t)) 1 := fun t ↦ by
   simp only [comp_apply, endChart_add_one]
 
+/-- The end charts at `0` and at `∞` differ by a translation of the cylinder: the end chart at `0`
+is the end chart at `∞` shifted by `log 4 / (2π)` (`Puncture.cylindricalEndLift_zero_eq_inf_add`).
+-/
+theorem endChart_zero_eq_inf_add (s t : ℝ) :
+    endChart .zero (s, t) = endChart .inf (s + Real.log 4 / (2 * Real.pi), t) := by
+  rw [endChart_mk, endChart_mk, Puncture.cylindricalEndLift_zero_eq_inf_add]
+  congr 2
+  push_cast
+  ring
+
+/-- A map whose loops converge along the ends `q ≠ 1`, read in the end charts `φ_q`, converges
+along both of them when read in the end chart of `0`: as `s → ∞` along the end at `0`, and as
+`s → -∞` along the end at `∞`, since `φ_0(s, t) = φ_∞(s + log 4 / (2π), t)`
+(`endChart_zero_eq_inf_add`). -/
+theorem tendsto_endChart_zero_of_forall_tendsto_endChart {α : Type*} [TopologicalSpace α]
+    {f : ℝ × ℝ → α} {x : Puncture → ℝ → α} (h : ∀ q, q ≠ .one → ∀ t,
+      Tendsto (fun s ↦ f (endChart q (q.endSign * s, t))) atTop (𝓝 (x q t)))
+    (t : ℝ) : Tendsto (fun s ↦ f (endChart .zero (s, t))) atTop (𝓝 (x .zero t)) ∧
+      Tendsto (fun s ↦ f (endChart .zero (s, t))) atBot (𝓝 (x .inf t)) := by
+  refine ⟨by simpa only [Puncture.endSign_zero, one_mul] using h .zero (by decide) t, ?_⟩
+  have hc : Tendsto (fun s : ℝ ↦ -(s + Real.log 4 / (2 * Real.pi))) atBot atTop :=
+    tendsto_neg_atBot_atTop.comp (tendsto_atBot_add_const_right _ _ tendsto_id)
+  refine ((h .inf (by decide) t).comp hc).congr fun s ↦ ?_
+  rw [comp_apply, Puncture.endSign_inf, neg_one_mul, neg_neg, endChart_zero_eq_inf_add]
+
 /-- In complex coordinates the end chart is the end lift. -/
 @[simp]
 theorem equivRealProdCLM_symm_endChart (q : Puncture) (z : ℝ × ℝ) :

@@ -47,8 +47,6 @@ and the reversed Hamiltonian `-H_∞(-t)` on the output end.
   the chain of levels along `q` starts. The chain theorem says that its first orbit is the end
   orbit of every limit of the solutions on `S` along the end; the limit `v` is such a limit, since
   the solutions converge to `v` pointwise on `S \ Z` and the end leaves the finite set `Z`.
-  This step (`tendstoUniformly_and_tendsto_positiveEndChart_of_forall_eq`) only uses the ends of
-  `S`, so it serves every family whose domain contains them, such as the capping family.
 
 The constants of the levels, the energy `δ_q` that every level carries and the length `ℓ_q` of the
 windows that detect it, depend only on the end data of `q`. Nondegeneracy enters in two forms: the
@@ -261,46 +259,6 @@ private theorem contDiffOn_and_tames_and_periodic_of_positiveEndChart (hω : ω.
   exact contDiffOn_almostComplexInChartAt_of_uncurry (J := fun (_ : ℝ) ↦ Jq q) (p := 0) hJS
     fun w hw ↦ ⟨mem_univ _, hw.2⟩
 
-omit [FiniteDimensional ℝ E] [I.Boundaryless] [CompactSpace M] [NormedSpace ℝ F]
-  [FiniteDimensional ℝ F] in
-/-- **The chain along an end starts at the end orbit of the limit on `S`.** Let solutions `uₙ`
-converge pointwise to `v` on `S` off a finite set `Z`, and let the loops of `v` in the end chart
-`φ_q` converge to a one-periodic orbit `y` of `H_q`, pointwise in `M` and uniformly after applying a
-continuous `e`. Let `γ₀` be equal to every one-periodic orbit `x` of `H'_q` that is the end orbit
-of a limit `g` of the `uₙ` at the points `φ'_q(s, 0)` far out along the end, measured through `e`,
-as the first orbit of the chain of levels along `q` is. Then the loops `t ↦ v(φ'_q(s, t))` converge
-to `γ₀`, pointwise in `M` and uniformly after applying `e`. -/
-theorem tendstoUniformly_and_tendsto_positiveEndChart_of_forall_eq
-    (he : Continuous e) (q : Puncture) {u : ℕ → ℝ × ℝ → M} {v : ℝ × ℝ → M}
-    {Z : Finset (ℝ × ℝ)}
-    (hpt : ∀ z ∈ thricePuncturedSphereReal \ ↑Z, Tendsto (fun n ↦ u n z) atTop (𝓝 (v z)))
-    {y : ℝ → M} (hy : y ∈ periodicSolutions (fun t ↦ ω.hamiltonianVectorField (H q t)) 1)
-    (hyu : TendstoUniformly (fun s t ↦ e (v (endChart q (q.endSign * s, t)))) (e ∘ y) atTop)
-    (hyp : ∀ t, Tendsto (fun s ↦ v (endChart q (q.endSign * s, t))) atTop (𝓝 (y t)))
-    {γ₀ : ℝ → M} (hbase : ∀ ⦃g : ℝ × ℝ → M⦄,
-      (∀ᶠ s in atTop, Tendsto (fun n ↦ e (u n (positiveEndChart q (s, 0)))) atTop
-        (𝓝 (e (g (positiveEndChart q (s, 0)))))) →
-      ∀ ⦃x : ℝ → M⦄, x ∈ periodicSolutions
-        (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1 →
-      Tendsto (fun s ↦ e (g (positiveEndChart q (s, 0)))) atTop (𝓝 (e (x 0))) → γ₀ = x) :
-    TendstoUniformly (fun s t ↦ e (v (positiveEndChart q (s, t)))) (e ∘ γ₀) atTop ∧
-      ∀ t, Tendsto (fun s ↦ v (positiveEndChart q (s, t))) atTop (𝓝 (γ₀ t)) := by
-  -- In the positive end chart, the loops of `v` converge to the orbit `t ↦ y(±t)` of `H'_q`.
-  have hx : (fun t ↦ y (q.endSign * t)) ∈
-      periodicSolutions (fun t ↦ ω.hamiltonianVectorField (positiveEndHamiltonian H q t)) 1 :=
-    mem_periodicSolutions_positiveEndHamiltonian_iff.2 (by simpa only [endSign_mul_endSign_mul])
-  have hvp (t : ℝ) : Tendsto (fun s ↦ v (positiveEndChart q (s, t))) atTop
-      (𝓝 (y (q.endSign * t))) := by
-    simpa only [positiveEndChart_mk] using hyp (q.endSign * t)
-  -- Far out along the end, the points `φ'_q(s, 0)` lie in `S \ Z`, where the `uₙ` converge to `v`.
-  obtain ⟨a, -, U, -, hUZ, -, hU⟩ := exists_isOpen_subset_sdiff_forall_lt q Z 0
-  have hγ₀ : γ₀ = fun t ↦ y (q.endSign * t) := by
-    refine hbase (g := v) ?_ hx ((he.tendsto _).comp (hvp 0))
-    filter_upwards [eventually_gt_atTop a] with s hs
-    exact (he.tendsto _).comp (hpt _ (hUZ (hU (s, 0) hs)))
-  subst hγ₀
-  exact ⟨tendstoUniformly_comp_positiveEndChart (u := fun z ↦ e (v z)) hyu, hvp⟩
-
 /-- **Floer pairs of pants converge to a broken configuration.** Let `ω` be a nondegenerate
 two-form on a closed manifold `M` with an analytic atlas (`IsManifold I ⊤ M` for `⊤ : ℕ∞ω`), and
 let `K_p` and `J_p(z, x)` be perturbations on `S = ℂ ∖ {0, 1}` and structures on the tangent
@@ -458,7 +416,7 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_positiveEndChart_
   refine ⟨δ, hδ, δ', ℓ, κ, hpos, fun p u E x hpC hu hfl hint hE hx hux ↦ ?_⟩
   -- The energy densities are nonnegative, so `E ≥ 0` bounds the energy measures of `S`.
   obtain ⟨-, hE0, hEl⟩ := floerEnergyDensity_nonneg_and_nonneg_and_lintegral_le hω
-    (fun k ↦ hJt _ (hpC k)) hfl hint hE
+    isOpen_thricePuncturedSphereReal.measurableSet (fun k ↦ hJt _ (hpC k)) hfl hint hE
   obtain ⟨φ, hφ, hch⟩ := hlev (K := fun k ↦ K (p k)) (J := fun k ↦ J (p k))
     (fun k ↦ hKH (p k) (hpC k)) (fun k ↦ hJe (p k) (hpC k)) hu hfl hE0 hEl hx hux
   -- Along `φ`, a further subsequence `ψ` converges on `S` off the bubbling points.

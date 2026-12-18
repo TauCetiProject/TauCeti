@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capping.Levels
 public import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.Capping.LimitOrbit
-import TauCeti.Geometry.Symplectic.Floer.PairOfPants.Compactness.BrokenLimit
 
 /-!
 # Solutions of the capping family converge to a broken configuration
@@ -43,7 +42,7 @@ In the positive end chart `φ'_q` of `q`, in which `s → ∞` along both ends, 
 `t ↦ x_q(±t)`, with the sign of the end: the orbit itself at the input end at `0`, and the orbit run
 backwards at the output end at `∞`. In the end coordinates of `0`, in which the capped action is
 measured, the output end is the translate by `log 4 / (2π)` of the end coordinates of `∞`
-(`TauCeti.ThricePuncturedSphere.Puncture.cylindricalEndLift_zero_eq_inf_add`).
+(`TauCeti.Floer.endChart_zero_eq_inf_add`).
 
 The bubble trees at the bubbling points of `S₀` and of the levels, the energy carried by the necks
 between `v` and its levels, and the long-neck end `L → ∞` of the family are not treated here.
@@ -107,71 +106,6 @@ private theorem contDiffOn_and_tames_and_periodic_of_endChart_capping (hω : ω.
       ⟨hCW ⟨hL₁, (mem_thricePuncturedSphereReal_iff.1 hw.1).1⟩, hw.2⟩) (hJe L₁ hL₁ q) α
   exact contDiffOn_almostComplexInChartAt_of_uncurry (J := fun (_ : ℝ) ↦ Jq q) (p := 0) hJS
     fun w hw ↦ ⟨mem_univ _, hw.2⟩
-
-/-- A map whose loops converge along both ends `q ≠ 1` of the capped plane, read in the end charts
-`φ_q`, converges along both of them when read in the end coordinates of `0`: as `s → ∞` along the
-end at `0`, and as `s → -∞` along the end at `∞`, since `φ_0(s, t) = φ_∞(s + log 4 / (2π), t)`. -/
-private theorem tendsto_endChart_zero_of_forall_tendsto_endChart {α : Type*} [TopologicalSpace α]
-    {f : ℝ × ℝ → α} {x : Puncture → ℝ → α}
-    (h : ∀ q, q ≠ one → ∀ t, Tendsto (fun s ↦ f (endChart q (q.endSign * s, t))) atTop (𝓝 (x q t)))
-    (t : ℝ) : Tendsto (fun s ↦ f (endChart zero (s, t))) atTop (𝓝 (x zero t)) ∧
-      Tendsto (fun s ↦ f (endChart zero (s, t))) atBot (𝓝 (x inf t)) := by
-  refine ⟨by simpa only [endSign_zero, one_mul] using h zero (by decide) t, ?_⟩
-  have hc : Tendsto (fun s : ℝ ↦ -(s + Real.log 4 / (2 * Real.pi))) atBot atTop :=
-    tendsto_neg_atBot_atTop.comp (tendsto_atBot_add_const_right _ _ tendsto_id)
-  refine ((h inf (by decide) t).comp hc).congr fun s ↦ ?_
-  rw [comp_apply, endSign_inf, neg_one_mul, neg_neg, endChart_mk, endChart_mk,
-    cylindricalEndLift_zero_eq_inf_add]
-  congr 3
-  push_cast
-  ring
-
-omit [I.Boundaryless] [CompactSpace M] [NormedSpace ℝ F] [FiniteDimensional ℝ F] in
-/-- The energy over `S₀` of a solution of the capping family whose change of capped action is at
-most `A` is at most `E = A + Bb 1 + ∑ r, Bb r`, with `E ≥ 0`, as an integral of the nonnegative
-energy density (`integrableOn_and_setIntegral_floerEnergyDensity_capping_le`). -/
-private theorem nonneg_and_lintegral_floerEnergyDensity_capping_le (hω : ω.IsNondegenerate)
-    (hHb : ∀ r, Periodic (Hb r) 1)
-    (hHbs : ∀ r, ContMDiff (𝓘(ℝ, ℝ).prod I) 𝓘(ℝ, ℝ) 1 (uncurry (Hb r))) {L : ℝ} (hL : 4 < L)
-    {Bb : Puncture → ℝ} (hBb : ∀ r t x, |Hb r t x| ≤ Bb r) {u : ℝ × ℝ → M}
-    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u {z | equivRealProdCLM.symm z ≠ 0})
-    {J : ∀ z, AlmostComplexStructure (TangentSpace I (u z))}
-    (hJ : ∀ z, equivRealProdCLM.symm z ≠ 0 → (hω.symplecticFormAt (u z)).Tames (J z))
-    (hfl : ∀ z, equivRealProdCLM.symm z ≠ 0 →
-      IsComplexLinearMap (AlmostComplexStructure.product ℝ) (J z) (ω.perturbedMFDeriv
-        (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb one)) Hb one L
-          (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb one)) Hb one L
-          (equivRealProdCLM.symm z) x Complex.I) u z).toLinearMap)
-    {x₀ x_inf : ℝ → M} (hx₀ : ∀ t, Tendsto (fun s ↦ u (endChart zero (s, t))) atTop (𝓝 (x₀ t)))
-    (hx_inf : ∀ t, Tendsto (fun s ↦ u (endChart zero (s, t))) atBot (𝓝 (x_inf t)))
-    (hAr : IntegrableOn (fun z ↦ (SmoothBundleForm.eval₂ ω ((u ∘ endChart zero) z)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ endChart zero) z stdComplexLineReal)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ endChart zero) z stdComplexLineImag) : ℝ)) (univ ×ˢ Icc 0 1))
-    {A : ℝ} (hA : (∫ z in univ ×ˢ Icc 0 1, (SmoothBundleForm.eval₂ ω ((u ∘ endChart zero) z)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ endChart zero) z stdComplexLineReal)
-      (mfderiv 𝓘(ℝ, ℝ × ℝ) I (u ∘ endChart zero) z stdComplexLineImag) : ℝ)) +
-        (∫ t in 0..1, Hb zero t (x₀ t)) - (∫ t in 0..1, Hb inf t (x_inf t)) ≤ A) :
-    0 ≤ A + Bb one + ∑ r, Bb r ∧
-      ∫⁻ z in {z | equivRealProdCLM.symm z ≠ 0}, ENNReal.ofReal (ω.floerEnergyDensity
-        (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb one)) Hb one L
-          (equivRealProdCLM.symm z) x 1)
-        (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb one)) Hb one L
-          (equivRealProdCLM.symm z) x Complex.I) u z) ≤
-        ENNReal.ofReal (A + Bb one + ∑ r, Bb r) := by
-  have hS₀ : MeasurableSet {z : ℝ × ℝ | equivRealProdCLM.symm z ≠ 0} :=
-    (isOpen_ne_fun equivRealProdCLM.symm.continuous continuous_const).measurableSet
-  obtain ⟨hint, hE⟩ := integrableOn_and_setIntegral_floerEnergyDensity_capping_le hω hHb hHbs hL
-    hBb hu hJ hfl hx₀ hx_inf hAr hA hS₀ subset_rfl
-  have hnn : ∀ z ∈ {z : ℝ × ℝ | equivRealProdCLM.symm z ≠ 0}, 0 ≤ ω.floerEnergyDensity
-      (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb one)) Hb one L
-        (equivRealProdCLM.symm z) x 1)
-      (fun z x ↦ plumbedPerturbation (Pi.single inf (Hb one)) Hb one L
-        (equivRealProdCLM.symm z) x Complex.I) u z :=
-    fun z hz ↦ floerEnergyDensity_nonneg hω (hJ z hz) (hfl z hz)
-  refine ⟨(setIntegral_nonneg hS₀ hnn).trans hE, ?_⟩
-  rw [← ofReal_integral_eq_lintegral_ofReal hint (ae_restrict_of_forall_mem hS₀ hnn)]
-  exact ENNReal.ofReal_le_ofReal hE
 
 /-- **Solutions of the capping family converge to a broken configuration.** Let `ω` be a
 nondegenerate two-form on a closed manifold `M` with an analytic atlas (`IsManifold I ⊤ M` for
@@ -358,21 +292,22 @@ theorem exists_pos_forall_exists_strictMono_levels_and_tendsto_positiveEndChart_
     fun L u x A hLC hu hfl hx hux hAr hA ↦ ?_⟩
   -- The asymptotic orbits in the end coordinates of `0`, in which the capped action is measured.
   have hx₀ (k : ℕ) := tendsto_endChart_zero_of_forall_tendsto_endChart fun q hq ↦ hux q hq k
-  -- The energy of the solutions over `S₀` is at most `E = A + Bb 1 + ∑ r, Bb r`.
-  have hE (k : ℕ) := nonneg_and_lintegral_floerEnergyDensity_capping_le hω hHb
+  -- The energy over `S₀` is at most `E = A + Bb 1 + ∑ r, Bb r`, which bounds the energy measures.
+  have hS₀ := (isOpen_ne_fun equivRealProdCLM.symm.continuous continuous_zero).measurableSet
+  have hE (k : ℕ) := integrableOn_and_setIntegral_floerEnergyDensity_capping_le hω hHb
     (fun r ↦ (hHbs r).of_le (by norm_num)) (hC₄ (hLC k)) hBb
     ((hu k).of_le (by exact_mod_cast le_top)) (fun z hz ↦ hJt _ (hLC k) z hz _) (hfl k)
-    (fun t ↦ (hx₀ k t).1) (fun t ↦ (hx₀ k t).2) (hAr k) (hA k)
+    (fun t ↦ (hx₀ k t).1) (fun t ↦ (hx₀ k t).2) (hAr k) (hA k) hS₀ subset_rfl
+  obtain ⟨-, hE0, hEl⟩ := floerEnergyDensity_nonneg_and_nonneg_and_lintegral_le hω hS₀
+    (fun k ↦ hJt _ (hLC k)) hfl (fun k ↦ (hE k).1) fun k ↦ (hE k).2
   -- In the positive end charts, the asymptotic orbits are `t ↦ x_q(±t)`.
-  have hux₁ (q : Puncture) (hq : q ≠ one) (k : ℕ) :
-      Tendsto (fun s ↦ e (u k (positiveEndChart q (s, 0)))) atTop
-        (𝓝 (e (x q (q.endSign * 0)))) := by
+  have hux₁ q (hq : q ≠ one) k : Tendsto (fun s ↦ e (u k (positiveEndChart q (s, 0)))) atTop
+      (𝓝 (e (x q (q.endSign * 0)))) := by
     simpa only [positiveEndChart_mk, mul_zero, comp_def] using
       (he.continuous.tendsto _).comp (hux q hq k 0)
-  obtain ⟨φ, hφ, hch⟩ := hlev (L := L) (u := u) (J := fun k ↦ J (L k))
+  obtain ⟨φ, hφ, hch⟩ := hlev (J := fun k ↦ J (L k)) (x₁ := fun q t ↦ x q (q.endSign * t))
     (fun k ↦ (hC₄ (hLC k)).out.le.trans' (by norm_num)) (fun q _ k ↦ hJe _ (hLC k) q) hu hfl
-    (hE 0).1 (fun k ↦ (hE k).2) (x₁ := fun q t ↦ x q (q.endSign * t))
-    (fun q hq ↦ mem_periodicSolutions_positiveEndHamiltonian_iff.2
+    hE0 hEl (fun q hq ↦ mem_periodicSolutions_positiveEndHamiltonian_iff.2
       (by simpa only [endSign_mul_endSign_mul] using hx q hq)) hux₁
   -- Along `φ`, a further subsequence `ψ` converges on `S₀` off the bubbling points.
   obtain ⟨ψ, hψ, L₀, hL₀, hLψ, Z, v, m, hZ, hconc, hv, hconv, hpt, hdconv, hvfl, hint_v, hδm, hm,
