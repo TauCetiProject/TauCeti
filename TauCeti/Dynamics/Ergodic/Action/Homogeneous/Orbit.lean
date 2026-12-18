@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Dynamics.Ergodic.Action.HomogeneousMeasure
+public import TauCeti.Dynamics.Ergodic.Action.Homogeneous.Measure
 public import Mathlib.MeasureTheory.Integral.IntervalAverage
 
 /-!
@@ -88,7 +88,7 @@ theorem Equidistributes.hasHomogeneousOrbitClosure {u : ℝ → G} {x : X}
     (h : Equidistributes u x) (hmul : ∀ s t, u (s + t) = u s * u t) :
     HasHomogeneousOrbitClosure (Subgroup.oneParameterRange u hmul) x := by
   obtain ⟨L, hc, hconn, hu, -, he, ν, hν, hs, hi, -⟩ := equidistributes_iff.mp h
-  rw [hasHomogeneousOrbitClosure_iff, orbit_oneParameterRange]
+  rw [hasHomogeneousOrbitClosure_iff, Subgroup.orbit_oneParameterRange]
   refine ⟨L, ?_, hc, hconn, he, ν, hν, hs, hi⟩
   intro g hg
   obtain ⟨t, rfl⟩ := (Subgroup.mem_oneParameterRange u hmul).mp hg

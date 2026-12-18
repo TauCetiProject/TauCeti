@@ -25,13 +25,27 @@ namespace Subgroup
 variable {G : Type*} [Group G] (u : ℝ → G)
   (hmul : ∀ s t, u (s + t) = u s * u t)
 
+/-- The homomorphism associated to the law `u (s + t) = u s * u t`. -/
+def oneParameterHom : Multiplicative ℝ →* G :=
+  MonoidHom.mk' (fun t : Multiplicative ℝ ↦ u t.toAdd) fun s t ↦ hmul s.toAdd t.toAdd
+
+@[simp] theorem oneParameterHom_apply (t : Multiplicative ℝ) :
+    oneParameterHom u hmul t = u t.toAdd := by
+  rw [oneParameterHom, MonoidHom.mk'_apply]
+
+include hmul in
+/-- The natural powers of the time-one map are the maps at natural times. -/
+theorem pow_eq_of_add (n : ℕ) : u 1 ^ n = u n := by
+  simpa [toAdd_pow, nsmul_eq_mul] using
+    (map_pow (oneParameterHom u hmul) (Multiplicative.ofAdd 1) n).symm
+
 /-- The subgroup traced out by a one-parameter group, before taking its closure. -/
 def oneParameterRange : Subgroup G :=
-  (MonoidHom.mk' (fun t : Multiplicative ℝ ↦ u t.toAdd)
-    (fun s t ↦ hmul s.toAdd t.toAdd)).range
+  (oneParameterHom u hmul).range
 
 @[simp] theorem mem_oneParameterRange {g : G} :
     g ∈ oneParameterRange u hmul ↔ ∃ t, u t = g := by
+  simp only [oneParameterRange, MonoidHom.mem_range, oneParameterHom_apply]
   exact ⟨fun ⟨t, ht⟩ ↦ ⟨t.toAdd, ht⟩, fun ⟨t, ht⟩ ↦ ⟨Multiplicative.ofAdd t, ht⟩⟩
 
 /-- The image subgroup has the same underlying set as the trajectory in the group. -/
@@ -44,15 +58,10 @@ def oneParameterRange : Subgroup G :=
 theorem mem_oneParameterRange_self (t : ℝ) : u t ∈ oneParameterRange u hmul :=
   (mem_oneParameterRange u hmul).mpr ⟨t, rfl⟩
 
-end Subgroup
-
-namespace TauCeti
-
-variable {G X : Type*} [Group G] [MulAction G X]
+variable {X : Type*} [MulAction G X]
 
 /-- The orbit of the image subgroup is the range of the trajectory. -/
-theorem orbit_oneParameterRange (u : ℝ → G)
-    (hmul : ∀ s t, u (s + t) = u s * u t) (x : X) :
+@[simp] theorem orbit_oneParameterRange (x : X) :
     orbit (Subgroup.oneParameterRange u hmul) x = range (fun t ↦ u t • x) := by
   ext y
   constructor
@@ -62,4 +71,4 @@ theorem orbit_oneParameterRange (u : ℝ → G)
   · rintro ⟨t, rfl⟩
     exact ⟨⟨u t, Subgroup.mem_oneParameterRange_self u hmul t⟩, rfl⟩
 
-end TauCeti
+end Subgroup
