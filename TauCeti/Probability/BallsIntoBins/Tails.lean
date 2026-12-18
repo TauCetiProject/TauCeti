@@ -8,6 +8,7 @@ module
 public import TauCeti.Probability.BallsIntoBins.Basic
 public import TauCeti.Probability.BallsIntoBins.Poissonization
 import Mathlib.Data.Nat.Choose.Bounds
+import TauCeti.MeasureTheory.Constructions.Pi.MissedSet
 import TauCeti.Probability.Independence.Basic
 
 /-!
@@ -79,16 +80,14 @@ theorem uniformOn_real_maxLoad_lt_le (hm : 1 ≤ m) (n k : ℕ) :
     (mul_le_mul_of_nonneg_left ?_ (by positivity))
   have hsub : s ⊆ Set.univ.pi (fun _ : Fin n ↦ ({k} : Set ℕ)ᶜ) :=
     fun x hx i _ ↦ ((le_maxLoad x i).trans_lt hx).ne
+  have h := measure_pi_univ_pi_compl_le_exp_neg (ι := Fin n) (m := ν.real {k})
+    (μ := ν) (measurableSet_singleton k).nullMeasurableSet ENNReal.ofReal_toReal_le
   calc
-    _ ≤ (Measure.pi fun _ : Fin n ↦ ν).real (Set.univ.pi fun _ ↦ ({k} : Set ℕ)ᶜ) :=
-      measureReal_mono hsub
-    _ = (ν.real {k}ᶜ) ^ n := by simp [measureReal_def, Measure.pi_pi]
-    _ ≤ exp (-(ν.real {k})) ^ n := by
-      apply pow_le_pow_left₀ measureReal_nonneg
-      rw [probReal_compl_eq_one_sub (measurableSet_singleton k)]
-      exact one_sub_le_exp_neg _
+    _ ≤ exp (-(n * ν.real {k})) := by
+      simpa only [measureReal_def, ENNReal.toReal_ofReal (exp_pos _).le, Fintype.card_fin] using
+        ENNReal.toReal_mono ENNReal.ofReal_ne_top ((measure_mono hsub).trans h)
     _ = _ := by
-      rw [← Real.exp_natCast_mul, poissonMeasure_real_singleton]
+      rw [poissonMeasure_real_singleton]
       push_cast
       congr 1
       ring
