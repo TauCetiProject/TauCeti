@@ -23,7 +23,7 @@ for `b` of degree `n`, the powers taken for the convolution product. In particul
 preserves degree.
 
 This makes connected graded bialgebras such as the quasisymmetric functions into Hopf algebras
-without a formula for the antipode.
+without first finding a closed combinatorial formula for the antipode.
 
 ## Main definitions
 
@@ -120,22 +120,10 @@ theorem antipode_apply_of_mem {n : ℕ} {b : B} (hb : b ∈ 𝒜 n) :
 theorem antipode_mem {n : ℕ} {b : B} (hb : b ∈ 𝒜 n) : HopfAlgebraStruct.antipode R b ∈ 𝒜 n := by
   -- The unit `η ∘ ε` and the identity preserve degree, hence so do the convolution powers of
   -- their difference.
-  have hone (i : ℕ) (x : B) (hx : x ∈ 𝒜 i) : (1 : WithConv (B →ₗ[R] B)) x ∈ 𝒜 i := by
-    rcases eq_or_ne i 0 with rfl | hi
-    · rwa [← (AlgHom.id R B).apply_eq_convOne_apply_of_mem_zero hΔ h₀ hx, AlgHom.id_apply]
-    · rw [LinearMap.convOne_apply, Coalgebra.counit_eq_zero_of_mem_of_ne_zero hΔ hi hx, map_zero]
-      exact zero_mem _
-  have hpow (k i : ℕ) (x : B) (hx : x ∈ 𝒜 i) :
-      ((1 - toConv (LinearMap.id : B →ₗ[R] B)) ^ k) x ∈ 𝒜 i := by
-    induction k generalizing i x with
-    | zero => exact hone i x hx
-    | succ k ih =>
-      rw [pow_succ']
-      exact LinearMap.convMul_apply_mem hΔ (fun j y hy => by
-        rw [ofConv_sub, LinearMap.sub_apply, ofConv_toConv, LinearMap.id_apply]
-        exact Decomposition.sub_mem (hone j y hy) hy) ih hx
   rw [antipode_apply_of_mem hΔ h₀ hb, ofConv_sum, LinearMap.sum_apply]
-  exact sum_mem fun k _ => hpow k n b hb
+  refine sum_mem fun k _ => LinearMap.convPow_apply_mem hΔ (fun i x hx => ?_) k hb
+  rw [ofConv_sub, LinearMap.sub_apply, ofConv_toConv, LinearMap.id_apply]
+  exact Decomposition.sub_mem (LinearMap.convOne_apply_mem hΔ hx) hx
 
 end HopfAlgebra
 

@@ -22,7 +22,9 @@ degree `n` then only involves the products `f x * g y` for homogeneous `x` and `
 up to `n` (`LinearMap.convMul_apply_congr_of_mem`).
 
 If the convolution factors send each degree into the same degree of a graded algebra, so does their
-convolution product (`LinearMap.convMul_apply_mem`).
+convolution product (`LinearMap.convMul_apply_mem`). The same holds for the unit `η ∘ ε` of the
+convolution product (`LinearMap.convOne_apply_mem`) and for convolution powers
+(`LinearMap.convPow_apply_mem`).
 
 It follows that the counit vanishes in every nonzero degree
 (`Coalgebra.counit_eq_zero_of_mem_of_ne_zero`), and that degrees add under convolution: if `f k`
@@ -154,6 +156,29 @@ theorem LinearMap.list_prod_map_convMul_apply_eq_zero {κ : Type*}
         List.sum_cons])
       simp [ih (fun k hk => hf k (List.mem_cons_of_mem _ hk)) hj hy]
     · simp [hf k List.mem_cons_self i hi x hx]
+
+/-- **The unit of the convolution product preserves degree.** On a graded coalgebra whose
+comultiplication preserves degree, the unit `η ∘ ε` sends elements of each degree `i` into the
+degree-`i` part of a graded algebra. -/
+theorem LinearMap.convOne_apply_mem {𝒮 : ι → Submodule R S} [SetLike.GradedOne 𝒮] {i : ι} {c : C}
+    (hc : c ∈ 𝒞 i) : (1 : WithConv (C →ₗ[R] S)) c ∈ 𝒮 i := by
+  rw [LinearMap.convOne_apply]
+  rcases eq_or_ne i 0 with rfl | hi
+  · exact SetLike.algebraMap_mem_graded 𝒮 _
+  · rw [Coalgebra.counit_eq_zero_of_mem_of_ne_zero hΔ hi hc, map_zero]
+    exact zero_mem _
+
+/-- **Convolution powers preserve degree.** If the comultiplication preserves degree and `f` sends
+elements of each degree `i` into the degree-`i` part of a graded algebra, so does every convolution
+power `f ^ k`. -/
+theorem LinearMap.convPow_apply_mem {𝒮 : ι → Submodule R S} [SetLike.GradedMonoid 𝒮]
+    {f : WithConv (C →ₗ[R] S)} (hf : ∀ i, ∀ x ∈ 𝒞 i, f x ∈ 𝒮 i) (k : ℕ) {i : ι} {c : C}
+    (hc : c ∈ 𝒞 i) : (f ^ k) c ∈ 𝒮 i := by
+  induction k generalizing i c with
+  | zero => rw [pow_zero]; exact LinearMap.convOne_apply_mem hΔ hc
+  | succ k ih =>
+    rw [pow_succ']
+    exact LinearMap.convMul_apply_mem hΔ hf (fun _ _ hy => ih hy) hc
 
 end Coalgebra
 
@@ -309,10 +334,10 @@ private theorem isUnit_and_inverse_eq_geomSumInv {f : WithConv (C →ₗ[R] S)}
   let u : (WithConv (C →ₗ[R] S))ˣ := ⟨f, _, h₁, h₂⟩
   exact ⟨u.isUnit, by simpa [u] using Ring.inverse_unit u⟩
 
-/-- **Takeuchi's criterion: a map that is the identity in degree `0` is invertible.** On an
-`ℕ`-graded coalgebra whose comultiplication preserves degree, a linear map `f` that agrees with the
-unit `1 = η ∘ ε` of the convolution product in degree `0` is a unit for the convolution
-product. -/
+/-- **Takeuchi's criterion, special case: a map agreeing with `η ∘ ε` in degree `0` is
+invertible.** On an `ℕ`-graded coalgebra whose comultiplication preserves degree, a linear map `f`
+that agrees with the unit `1 = η ∘ ε` of the convolution product in degree `0` is a unit for the
+convolution product. -/
 theorem LinearMap.isUnit_of_forall_mem_zero_apply_eq_convOne_apply {f : WithConv (C →ₗ[R] S)}
     (hf : ∀ c ∈ 𝒞 0, f c = (1 : WithConv (C →ₗ[R] S)) c) : IsUnit f :=
   (isUnit_and_inverse_eq_geomSumInv hΔ hf).1
