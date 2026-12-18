@@ -127,11 +127,11 @@ private theorem paleyGraph_isSRGWith_of_natCard_eq {F : Type*} [Field F] [Fintyp
   convert paleyGraph_isSRGWith h4
 
 /-- The pentagon, the Paley graph of `𝔽₅`, is strongly regular with parameters `(5, 2, 0, 1)`. -/
-theorem isSRGWith_zmod_five : (paleyGraph (ZMod 5)).IsSRGWith 5 2 0 1 :=
+theorem paleyGraph_zmod_five_isSRGWith : (paleyGraph (ZMod 5)).IsSRGWith 5 2 0 1 :=
   paleyGraph_isSRGWith_of_natCard_eq (Nat.card_zmod 5) rfl rfl rfl rfl
 
 /-- The Paley graph of `𝔽₉` is strongly regular with parameters `(9, 4, 1, 2)`. -/
-theorem isSRGWith_F9 : (paleyGraph F9).IsSRGWith 9 4 1 2 :=
+theorem paleyGraph_F9_isSRGWith : (paleyGraph F9).IsSRGWith 9 4 1 2 :=
   paleyGraph_isSRGWith_of_natCard_eq (Nat.card_eq_fintype_card.trans card_F9) rfl rfl rfl rfl
 
 example : (paleyGraph (ZMod 13)).IsSRGWith 13 6 2 3 :=
@@ -161,11 +161,15 @@ example [Fintype (GaloisField 3 4)] [DecidableEq (GaloisField 3 4)] :
 example : ¬(paleyGraph (ZMod 3)).IsRegularOfDegree 1 := by
   have h3 : paleyGraph (ZMod 3) = ⊤ := paleyGraph_eq_top (by decide)
   intro h
-  have h' : (⊤ : SimpleGraph (ZMod 3)).IsRegularOfDegree 1 := by
-    convert h
-    exact h3.symm
-  have := h'.degree_eq 0
-  simp at this
+  -- In the triangle the vertex `0` has the two neighbours `1` and `2`.
+  have h2 : ({1, 2} : Finset (ZMod 3)) ⊆ (paleyGraph (ZMod 3)).neighborFinset 0 := by
+    intro x hx
+    rw [mem_neighborFinset, h3, top_adj]
+    revert x
+    decide
+  have := card_le_card h2
+  rw [card_neighborFinset_eq_degree, h.degree_eq] at this
+  exact absurd this (by decide)
 
 /-! ### Self-complementarity -/
 
@@ -182,13 +186,13 @@ example : (paleyGraph (ZMod 5)).Adj 0 1 ∧ ¬(paleyGraph (ZMod 5)).Adj 0 2 ∧
 
 -- A self-complementary Paley graph has `q (q - 1)/4` edges, half of all pairs: `5` for `q = 5`.
 example : #(paleyGraph (ZMod 5)).edgeFinset = 5 := by
-  have := isSRGWith_zmod_five.regular.two_mul_card_edgeFinset
+  have := paleyGraph_zmod_five_isSRGWith.regular.two_mul_card_edgeFinset
   rw [ZMod.card] at this
   omega
 
 -- `18` edges for `q = 9`.
 example : #(paleyGraph F9).edgeFinset = 18 := by
-  have := isSRGWith_F9.regular.two_mul_card_edgeFinset
+  have := paleyGraph_F9_isSRGWith.regular.two_mul_card_edgeFinset
   rw [card_F9] at this
   omega
 
@@ -205,7 +209,8 @@ example : ¬IsSquare (3 : ZMod 7) ∧ IsEmpty (paleyGraph (ZMod 7) ≃g (paleyGr
 -- Over `𝔽₉` the Paley graph has `9 · 4 = 36` ordered adjacent pairs, and some automorphism
 -- carries any of them to any other.
 example : Fintype.card (paleyGraph F9).Dart = 36 := by
-  rw [dart_card_eq_twice_card_edges, isSRGWith_F9.regular.two_mul_card_edgeFinset, card_F9]
+  rw [dart_card_eq_twice_card_edges, paleyGraph_F9_isSRGWith.regular.two_mul_card_edgeFinset,
+    card_F9]
 
 example {u v u' v' : F9} (h : (paleyGraph F9).Adj u v) (h' : (paleyGraph F9).Adj u' v') :
     ∃ e : paleyGraph F9 ≃g paleyGraph F9, e u = u' ∧ e v = v' :=
