@@ -287,9 +287,9 @@ variable (k : Type u) [Field k] {Y Y' : Scheme.{u}} [hOverY : Y.Over (Spec (.of 
 private noncomputable def picardContractionMulEquiv [Y'.IsProjectiveOver k] :
     LineBundleClass Y' × Multiplicative ℤ ≃* LineBundleClass Y :=
   haveI := isNoetherian_of_finiteType (Y' ↘ Spec (.of k))
-  ((MulEquiv.prodMultiplicative (Additive (LineBundleClass Y')) ℤ).trans
-    (MulEquiv.prodCongr (MulEquiv.multiplicativeAdditive (LineBundleClass Y'))
-      (MulEquiv.refl _))).symm.trans
+  ((MulEquiv.prodCongr (MulEquiv.multiplicativeAdditive (LineBundleClass Y')).symm
+    (MulEquiv.refl (Multiplicative ℤ))).trans
+      (MulEquiv.prodMultiplicative (Additive (LineBundleClass Y')) ℤ).symm).trans
     (AddEquiv.toMultiplicativeLeft (picardContractionEquiv hE b hc hfib))
 
 omit hOverB hOverY in
@@ -300,7 +300,7 @@ private theorem picardContractionMulEquiv_apply [Y'.IsProjectiveOver k]
         (LineBundleClass.mk hE.isEffectiveCartier.toInvertibleSheaf)⁻¹ ^ m := by
   have := isNoetherian_of_finiteType (Y' ↘ Spec (.of k))
   rw [picardContractionMulEquiv, MulEquiv.trans_apply, AddEquiv.toMultiplicativeLeft_apply_apply]
-  rw [MulEquiv.symm_trans_apply, MulEquiv.prodCongr_symm_apply,
+  rw [MulEquiv.trans_apply, MulEquiv.prodCongr_apply, MulEquiv.refl_apply,
     MulEquiv.prodMultiplicative_symm_apply, MulEquiv.multiplicativeAdditive_symm_apply]
   exact picardContractionEquiv_apply_toMul hE b hc hfib (Additive.ofMul a, m)
 
