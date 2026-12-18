@@ -134,7 +134,7 @@ private theorem coeff_action (c : k) (w : Fin d → H) (g : GL (Fin n) ℚ) (A :
     coeffFamily Y c w (conjugateTensor g A) = coeffFamily Y c w A ∘ act g := by
   funext x
   simp only [Function.comp_apply, coeffFamily, LinearMap.coe_mk, AddHom.coe_mk,
-    conjugateTensor, RingHom.mapMatrix_apply, Matrix.map_mul, kroneckerPower_map, hy,
+    conjugateTensor, RingHom.mapMatrix_apply, Matrix.map_mul, map_kroneckerPower, hy,
     kroneckerPi_mul]
   simp only [kroneckerPower_eq_kroneckerPi]
   congr 1
