@@ -64,13 +64,17 @@ namespace TauCeti.Sporadic
 
 namespace M24
 
+private theorem le_closure_generators : M24 ≤ Subgroup.closure {g | g ∈ [a, b]} := by
+  rw [M24_def]
+  exact Subgroup.closure_mono (by simp [Set.insert_subset_iff])
+
 private theorem transversalCheck_eq_true :
     TauCeti.transversalCheck (Fin.ofNat 24) transversal 7 = true := by
   decide +kernel
 
-private theorem sift_tables :
-    [aTable, bTable].all (TauCeti.sift (Fin.ofNat 24) transversal 0 7 1) = true := by
-  decide +kernel
+private theorem sift_generators :
+    [a, b].all (TauCeti.sift (Fin.ofNat 24) transversal 0 7 1) = true := by
+  simp [sift_a, sift_b]
 
 private theorem siftCheck_eq_true :
     ∀ i < 7, TauCeti.siftCheck (Fin.ofNat 24) transversal 7 i = true := by
@@ -105,8 +109,8 @@ private theorem siftCheck_eq_true :
 /-- **The points `0, 1, 2, 3, 4, 5, 6` form a base of `M24`**: no element of `M24` other than `1`
 fixes all of them. -/
 theorem stabilizerChain_seven_eq_bot : M24.stabilizerChain (Fin.ofNat 24) 7 = ⊥ :=
-  Subgroup.stabilizerChain_eq_bot_of_siftCheck le_closure_tables
-    transversalCheck_eq_true sift_tables siftCheck_eq_true
+  Subgroup.stabilizerChain_eq_bot_of_siftCheck le_closure_generators
+    transversalCheck_eq_true sift_generators siftCheck_eq_true
 
 end M24
 
@@ -114,8 +118,8 @@ end M24
 `244823040 = 24 * 23 * 22 * 21 * 20 * 16 * 3` elements: along the base `0, 1, 2, 3, 4, 5, 6` its
 basic orbits have lengths `24`, `23`, `22`, `21`, `20`, `16` and `3`. -/
 theorem card_M24 : Nat.card M24 = 244823040 := by
-  rw [Subgroup.natCard_eq_prod_length_of_siftCheck M24.mem_transversal M24.le_closure_tables
-    M24.transversalCheck_eq_true M24.sift_tables M24.siftCheck_eq_true]
+  rw [Subgroup.natCard_eq_prod_length_of_siftCheck M24.mem_transversal M24.le_closure_generators
+    M24.transversalCheck_eq_true M24.sift_generators M24.siftCheck_eq_true]
   decide
 
 /-- The group presented by the presentation of `M₂₄`, when finite, has at least `244823040`
