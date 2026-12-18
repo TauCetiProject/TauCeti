@@ -124,6 +124,24 @@ theorem coreflection_rescale (i : ι) :
     map_smul, LinearMap.smul_apply, Units.smul_def, smul_eq_mul, smul_smul]
   rw [mul_right_comm, Units.mul_inv, one_mul]
 
+/-- Rescaling does not change the span of the roots. -/
+@[simp]
+theorem rootSpan_rescale : (P.rescale c hc hroot hcoroot).rootSpan R = P.rootSpan R := by
+  apply le_antisymm <;> rw [rootSpan, rootSpan, Submodule.span_le] <;> rintro _ ⟨i, rfl⟩
+  · rw [rescale_root]
+    exact Submodule.smul_mem _ _ (Submodule.subset_span ⟨i, rfl⟩)
+  · rw [SetLike.mem_coe, ← Submodule.smul_mem_iff' _ (c i)]
+    exact Submodule.subset_span ⟨i, by rw [rescale_root, Units.smul_def]⟩
+
+/-- Rescaling does not change the span of the coroots. -/
+@[simp]
+theorem corootSpan_rescale : (P.rescale c hc hroot hcoroot).corootSpan R = P.corootSpan R := by
+  apply le_antisymm <;> rw [corootSpan, corootSpan, Submodule.span_le] <;> rintro _ ⟨i, rfl⟩
+  · rw [rescale_coroot]
+    exact Submodule.smul_mem_iff' _ _ |>.mpr (Submodule.subset_span ⟨i, rfl⟩)
+  · rw [SetLike.mem_coe, ← Submodule.smul_mem_iff' _ (c i)⁻¹]
+    exact Submodule.subset_span ⟨i, rescale_coroot P hc hroot hcoroot i⟩
+
 /-- **A rescaling of a reduced root pairing is reduced.** -/
 instance rescale_isReduced [P.IsReduced] : (P.rescale c hc hroot hcoroot).IsReduced := by
   -- proportional rescaled roots come from proportional roots, which are equal or opposite, and

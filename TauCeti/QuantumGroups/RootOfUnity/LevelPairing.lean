@@ -238,24 +238,12 @@ theorem pairingIn_levelPairing_mul_gcd (i j : ι) :
   exact_mod_cast h
 
 /-- The roots of the level-`ℓ` pairing span the span of the coroots of `P`. -/
-theorem rootSpan_levelPairing : (P.levelPairing hd ℓ).rootSpan K = P.corootSpan K := by
-  apply le_antisymm <;> rw [rootSpan, corootSpan, span_le] <;> rintro _ ⟨i, rfl⟩
-  · rw [levelPairing_root]
-    exact smul_mem _ _ (subset_span ⟨i, rfl⟩)
-  · have : P.coroot i = (rootLevel d ℓ i : K) • (P.levelPairing hd ℓ).root i := by
-      rw [levelPairing_root, smul_smul, mul_inv_cancel₀ (rootLevel_cast_ne_zero i), one_smul]
-    rw [this]
-    exact smul_mem _ _ (subset_span ⟨i, rfl⟩)
+theorem rootSpan_levelPairing : (P.levelPairing hd ℓ).rootSpan K = P.corootSpan K :=
+  P.flip.rootSpan_rescale _ _ _
 
 /-- The coroots of the level-`ℓ` pairing span the span of the roots of `P`. -/
-theorem corootSpan_levelPairing : (P.levelPairing hd ℓ).corootSpan K = P.rootSpan K := by
-  apply le_antisymm <;> rw [rootSpan, corootSpan, span_le] <;> rintro _ ⟨i, rfl⟩
-  · rw [levelPairing_coroot]
-    exact smul_mem _ _ (subset_span ⟨i, rfl⟩)
-  · have : P.root i = (rootLevel d ℓ i : K)⁻¹ • (P.levelPairing hd ℓ).coroot i := by
-      rw [levelPairing_coroot, smul_smul, inv_mul_cancel₀ (rootLevel_cast_ne_zero i), one_smul]
-    rw [this]
-    exact smul_mem _ _ (subset_span ⟨i, rfl⟩)
+theorem corootSpan_levelPairing : (P.levelPairing hd ℓ).corootSpan K = P.rootSpan K :=
+  P.flip.corootSpan_rescale _ _ _
 
 /-- If `d_β` is prime to `ℓ`, the root `β^∨/ℓ_β` of the level-`ℓ` pairing is `β^∨/ℓ`. -/
 theorem levelPairing_root_of_coprime {i : ι} (h : ℓ.Coprime (d i)) :
