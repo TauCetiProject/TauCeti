@@ -255,6 +255,12 @@ theorem range_cons (a : α) :
   exact ⟨fun ⟨t, ht⟩ => ht ▸ Sym.mem_cons_self a t,
     fun hs => (Sym.exists_cons_of_mem hs).imp fun _ => Eq.symm⟩
 
+/-- If adjoining the point `b` to a tuple `s` not containing `a` gives a tuple containing `a`,
+then `b = a`. -/
+theorem eq_of_cons_mem_basepointDivisor {a b : α} {s : Sym α n} (ha : a ∉ s)
+    (h : b ::ₛ s ∈ basepointDivisor a) : b = a :=
+  ((Sym.mem_cons.1 h).resolve_right ha).symm
+
 section LinearOrder
 
 variable [LinearOrder α]
