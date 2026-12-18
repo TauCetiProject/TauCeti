@@ -58,8 +58,8 @@ integration-by-parts arguments:
   vector-valued functions.
 * `TauCeti.one_le_eLpNorm_mul_eLpNorm_of_integral_mul_conj_eq_one`: a scalar pairing equal to one
   forces the product of the conjugate-exponent seminorms to be at least one.
-  `TauCeti.inv_eLpNorm_one_le_of_integral_mul_conj_eq_one` gives the resulting
-  lower bound on the essential supremum of a test against any coordinate.
+  `TauCeti.inv_eLpNorm_le_of_integral_mul_conj_eq_one` gives the resulting
+  lower bound on the conjugate-exponent seminorm of a test against any coordinate.
 * `TauCeti.eNorm_integral_smul_sub_integral_smul_le`: against an integrable weight, the integrals
   of two products `a • b` and `f • g` of `L^∞` functions differ by at most
   `‖b‖_∞ ∫ |ψ| ‖a - f‖ + ‖f‖_∞ ∫ |ψ| ‖b - g‖`.
@@ -520,14 +520,15 @@ theorem eLpNorm_ne_zero_of_integral_mul_conj_eq_one {Ω 𝕜 : Type*}
   intro h
   simp [h] at hb
 
-/-- Any scalar test pairing to one with a coordinate has essential supremum
-at least the reciprocal of the coordinate's `L¹` seminorm. -/
-theorem inv_eLpNorm_one_le_of_integral_mul_conj_eq_one
-    {Ω 𝕜 : Type*} [MeasurableSpace Ω] [RCLike 𝕜] {μ : Measure Ω} {a b : Ω → 𝕜}
+/-- Any scalar test pairing to one with a coordinate has conjugate-exponent seminorm
+at least the reciprocal of the coordinate's seminorm, without measurability assumptions. -/
+theorem inv_eLpNorm_le_of_integral_mul_conj_eq_one
+    {Ω 𝕜 : Type*} [MeasurableSpace Ω] [RCLike 𝕜] {μ : Measure Ω}
+    {p q : ℝ≥0∞} [p.HolderConjugate q] {a b : Ω → 𝕜}
     (hab : ∫ ω, a ω * (starRingEnd 𝕜) (b ω) ∂μ = 1) :
-    (eLpNorm a 1 μ)⁻¹ ≤ eLpNorm b ∞ μ := by
-  have hb := one_le_eLpNorm_mul_eLpNorm_of_integral_mul_conj_eq_one (p := (1 : ℝ≥0∞)) (q := ∞) hab
-  have h0 := eLpNorm_ne_zero_of_integral_mul_conj_eq_one (p := (1 : ℝ≥0∞)) (q := ∞) hab
+    (eLpNorm a p μ)⁻¹ ≤ eLpNorm b q μ := by
+  have hb := one_le_eLpNorm_mul_eLpNorm_of_integral_mul_conj_eq_one (p := p) (q := q) hab
+  have h0 := eLpNorm_ne_zero_of_integral_mul_conj_eq_one (p := p) (q := q) hab
   exact (ENNReal.inv_le_iff_le_mul (fun _ ↦ h0)
     (fun _ h ↦ by simp [h] at hb)).2 hb
 

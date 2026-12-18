@@ -158,7 +158,7 @@ theorem eLpNorm_endpointRepresentative (ha : Integrable a μ)
     rw [integral_map ha.aemeasurable
       (by fun_prop : AEStronglyMeasurable (fun z : 𝕜 ↦ ‖z‖) (μ.map a))] at hb
     simpa only [hnorm, ENNReal.ofReal_inv_of_pos hp] using hb
-  · exact TauCeti.inv_eLpNorm_one_le_of_integral_mul_conj_eq_one
+  · exact TauCeti.inv_eLpNorm_le_of_integral_mul_conj_eq_one
       (ha.integral_mul_conj_endpointRepresentative hp)
 
 /-- Among all scalar tests with pairing one, the normalized phase has minimal essential
@@ -170,7 +170,7 @@ theorem eLpNorm_endpointRepresentative_le (ha : Integrable a μ) {b : Ω → �
     (p := (1 : ℝ≥0∞)) (q := ∞) hab
   have hp := ha.eLpNorm_one_ne_zero_iff.mp h0
   rw [ha.eLpNorm_endpointRepresentative hp]
-  exact TauCeti.inv_eLpNorm_one_le_of_integral_mul_conj_eq_one hab
+  exact TauCeti.inv_eLpNorm_le_of_integral_mul_conj_eq_one hab
 
 end MeasureTheory.Integrable
 
