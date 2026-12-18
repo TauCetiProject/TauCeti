@@ -55,7 +55,7 @@ private theorem contDiffOn_lift_riemannianExp {p : M} {R : ℝ}
   exact contMDiffOn_iff_contDiffOn.mp ((hlocal.comp_contMDiffOn_iff hm hl).1 (hc.congr hp))
 
 /-- A nonsingular exponential ball carries its canonical local diffeomorphism structure. -/
-private theorem isLocalDiffeomorphOn_riemannianExp_ball {p : M} {R : ℝ}
+theorem isLocalDiffeomorphOn_riemannianExp_ball {p : M} {R : ℝ}
     (hinj : ∀ v ∈ Metric.ball (0 : TangentSpace I p) R,
       Injective (mfderiv 𝓘(ℝ, TangentSpace I p) I (riemannianExp I M p) v)) :
     IsLocalDiffeomorphOn 𝓘(ℝ, TangentSpace I p) I 1 (riemannianExp I M p)
