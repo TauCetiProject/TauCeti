@@ -534,8 +534,7 @@ theorem exists_pos_eventually_le_norm_gradient_separatedSum_and_sub_lt_mul
     exists_setOf_deriv_eq_zero_eq_pair_and_isIntegralCurve hε (fun y hy ↦ hC y (hsub hy))
       (hconv.subset hsub (convex_Icc _ _)) (hm₀.trans hl) (hm₀.trans hu) hneg
   have hdist {a : ℝ} (ha : a ∈ Ioo (x - ε) (x + ε)) : dist a x < ε := by
-    rw [Real.dist_eq, abs_lt]
-    exact ⟨by linarith [ha.1], by linarith [ha.2]⟩
+    rwa [← Metric.mem_ball, Real.ball_eq_Ioo]
   have hnd {a : ℝ} (ha : a ∈ ({p, q} : Set ℝ)) (hd2 : deriv (deriv (g s)) a ≠ 0) :
       IsNondegenerateCriticalPoint (g s) a := by
     have ha' : a ∈ {y ∈ Ioo (x - ε) (x + ε) | deriv (g s) y = 0} := hset ▸ ha
@@ -553,8 +552,7 @@ theorem exists_pos_eventually_le_norm_gradient_separatedSum_and_sub_lt_mul
       hc.le (fun y hy ↦ hRQb (by linarith)) h₁ h₂,
     p, q, hp, hq, hset, hnd (Or.inl rfl) hdp.ne, hnd (Or.inr rfl) hdq.ne', by linarith,
     γ, hγ, hmem, hbot, htop, huniq⟩
-  rw [Real.dist_eq, abs_le] at ha
-  exact ⟨by linarith [ha.1], by linarith [ha.2]⟩
+  rwa [← Real.closedBall_eq_Icc]
 
 /-- **The birth for a family in Cerf's normal form near the birth point.** Let `g s` be a family
 of functions of one variable as in
@@ -605,8 +603,7 @@ theorem exists_pos_eventually_isIntegralCurve_of_eqOn_separatedSum
   have heq : EqOn (f s) (separatedSum (g s) Q) (Metric.ball (WithLp.toLp 2 (x, b)) R) :=
     hfUs.mono hRU
   have hdist {a : ℝ} (ha : a ∈ Ioo (x - ε) (x + ε)) : dist a x < ε := by
-    rw [Real.dist_eq, abs_lt]
-    exact ⟨by linarith [ha.1], by linarith [ha.2]⟩
+    rwa [← Metric.mem_ball, Real.ball_eq_Ioo]
   -- Near the newborn pair, `f s` is the separated sum.
   have hnhds {a : ℝ} (ha : dist a x < ε) :
       separatedSum (g s) Q =ᶠ[𝓝 (WithLp.toLp 2 (a, b))] f s := by
