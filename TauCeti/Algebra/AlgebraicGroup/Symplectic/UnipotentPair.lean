@@ -108,23 +108,30 @@ unipotent projections having fixed spaces of different dimensions, its Lie algeb
 is the full product and its defining Hopf ideal is zero. -/
 theorem lieSubalgebra_eq_top_and_hopfIdeal_eq_bot_of_unipotent_pair [CharZero K]
     {L : Type*} [Field L] [Algebra K L] [IsAlgClosed L]
-    (I : HopfIdeal K (coordinateHopfAlgebra K m ⊗[K] coordinateHopfAlgebra K m)) :
-    let q := Bialgebra.Quotient.mkBialgHom I.toIdeal
-    let f := q.comp (Bialgebra.TensorProduct.includeLeft
-      (H₁ := coordinateHopfAlgebra K m) (H₂ := coordinateHopfAlgebra K m))
-    let g := q.comp (Bialgebra.TensorProduct.includeRight
-      (H₁ := coordinateHopfAlgebra K m) (H₂ := coordinateHopfAlgebra K m))
-    Surjective (BialgHom.mapDomain (A := L) f) →
-    Surjective (BialgHom.mapDomain (A := L) g) →
-    ∀ x : (coordinateHopfAlgebra K m ⊗[K] coordinateHopfAlgebra K m) ⧸ I.toIdeal →ₐ[K] K,
-    ∀ {a b : GLSymplecticFin m K},
-    pointsMulEquiv K m (A := K) (toConv (x.comp f.toAlgHom)) = a →
-    pointsMulEquiv K m (A := K) (toConv (x.comp g.toAlgHom)) = b →
-    (toLin a.val).IsUnipotent → (toLin b.val).IsUnipotent →
-    finrank K (toLin a.val).toLinearEquiv.toLinearMap.fixedSubmodule ≠
-      finrank K (toLin b.val).toLinearEquiv.toLinearMap.fixedSubmodule →
+    (I : HopfIdeal K (coordinateHopfAlgebra K m ⊗[K] coordinateHopfAlgebra K m))
+    (hf : Surjective (BialgHom.mapDomain (A := L)
+      ((Bialgebra.Quotient.mkBialgHom I.toIdeal).comp (Bialgebra.TensorProduct.includeLeft
+        (H₁ := coordinateHopfAlgebra K m) (H₂ := coordinateHopfAlgebra K m)))))
+    (hg : Surjective (BialgHom.mapDomain (A := L)
+      ((Bialgebra.Quotient.mkBialgHom I.toIdeal).comp (Bialgebra.TensorProduct.includeRight
+        (H₁ := coordinateHopfAlgebra K m) (H₂ := coordinateHopfAlgebra K m)))))
+    (x : (coordinateHopfAlgebra K m ⊗[K] coordinateHopfAlgebra K m) ⧸ I.toIdeal →ₐ[K] K)
+    {a b : GLSymplecticFin m K}
+    (hxa : pointsMulEquiv K m (A := K) (toConv (x.comp
+      ((Bialgebra.Quotient.mkBialgHom I.toIdeal).comp (Bialgebra.TensorProduct.includeLeft
+        (H₁ := coordinateHopfAlgebra K m) (H₂ := coordinateHopfAlgebra K m))).toAlgHom)) = a)
+    (hxb : pointsMulEquiv K m (A := K) (toConv (x.comp
+      ((Bialgebra.Quotient.mkBialgHom I.toIdeal).comp (Bialgebra.TensorProduct.includeRight
+        (H₁ := coordinateHopfAlgebra K m) (H₂ := coordinateHopfAlgebra K m))).toAlgHom)) = b)
+    (ha : (toLin a.val).IsUnipotent) (hb : (toLin b.val).IsUnipotent)
+    (hne : finrank K (toLin a.val).toLinearEquiv.toLinearMap.fixedSubmodule ≠
+      finrank K (toLin b.val).toLinearEquiv.toLinearMap.fixedSubmodule) :
     I.lieSubalgebra (B := K) = ⊤ ∧ I = ⊥ := by
-  intro q f g hf hg x a b hxa hxb ha hb hne
+  let q := Bialgebra.Quotient.mkBialgHom (R := K) I.toIdeal
+  let f := q.comp (Bialgebra.TensorProduct.includeLeft
+    (H₁ := coordinateHopfAlgebra K m) (H₂ := coordinateHopfAlgebra K m))
+  let g := q.comp (Bialgebra.TensorProduct.includeRight
+    (H₁ := coordinateHopfAlgebra K m) (H₂ := coordinateHopfAlgebra K m))
   have : Algebra.FiniteType K (coordinateHopfAlgebra K m ⊗[K] coordinateHopfAlgebra K m) :=
     FiniteTypeCommHopfAlgCat.tensorProduct_finiteType _ _
   have hLie : I.lieSubalgebra (B := K) = ⊤ := by
