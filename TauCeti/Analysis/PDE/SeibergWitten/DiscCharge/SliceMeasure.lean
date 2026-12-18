@@ -158,8 +158,8 @@ theorem sliceDensity_comp {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
     sliceDensity χ (fun z ↦ (b (f z)).compContinuousLinearMap (fderiv ℝ f z)) (α ∘ f) σ w =
       sliceDensity χ b α (f ∘ σ) w := by
   rw [sliceDensity_def, sliceDensity_def, cutoffCurrent_comp hα hb hχ hχ₀ hf,
-    fderiv_comp w (hf.differentiableAt two_ne_zero) hσ]
-  rfl
+    fderiv_comp w (hf.differentiableAt two_ne_zero) hσ,
+    compContinuousLinearMap_compContinuousLinearMap, Function.comp_apply]
 
 /-- On an affine disc `w ↦ c + L w`, the slice density at `w` is the cutoff current at `c + L w`
 on the pair `(L 1, L i)`. -/

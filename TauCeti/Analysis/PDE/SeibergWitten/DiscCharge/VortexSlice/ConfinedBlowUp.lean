@@ -18,7 +18,9 @@ cutoff current `Θ = i F_a + d(χ(|α|²) τ)` on the normal discs of the curve,
 scale, have Newton polynomials whose roots locate the local branches of the limiting curve. The
 compact moment lemma (`TauCeti.SeibergWitten.exists_forall_abs_setIntegral_mul_sub_sum_roots_le`)
 needs the Newton variance `∫ |P(W)|² dμ⁺` of the slices to be small. This file proves that it tends
-to zero for the solutions whose blow-ups at the vortex scale `h = (2 r)^(-1/2)` are confined.
+to zero for the solutions whose blow-ups at the vortex scale `h = (2 r)^(-1/2)` are confined, on
+normal discs where the solutions are eventually in the vacuum `|α|² > c₀` outside a fixed blown-up
+radius. Nothing here derives that vacuum condition from confinement; it is a hypothesis.
 
 * **The cutoff current of a pulled-back vortex.** On `V = ℂ_base × ℂ_normal`, the pullback
   `(b_ξ ∘ z, α_ξ ∘ z)` of a plane vortex `ξ` along the normal coordinate `z`
@@ -63,7 +65,8 @@ to zero for the solutions whose blow-ups at the vortex scale `h = (2 r)^(-1/2)` 
   to a gauge-transformed pulled-back vortex tends to zero.
 * `exists_strictMono_vortex_tendsto_integral_norm_eval_newtonPolynomial_sq_posSliceMeasure`, in
   the namespace `TauCeti.SeibergWitten`: the same for the slices of confined large-parameter
-  solutions on their dilated normal discs.
+  solutions on their dilated normal discs, on normal discs where the solutions are eventually in the
+  vacuum outside a fixed blown-up radius.
 
 ## References
 
@@ -98,16 +101,6 @@ theorem normalConnection_eq_compContinuousLinearMap (ξ : ℂ → EuclideanSpace
   rw [show v = fun _ ↦ v 0 from funext fun i ↦ by rw [Subsingleton.elim i 0],
     normalConnection_apply, compContinuousLinearMap_apply]
   exact (Vortex.connectionForm_apply ξ _ _).symm
-
-/-- The pulled-back connection of a `C^n` plane field is `C^n`. -/
-theorem contDiff_normalConnection {n : WithTop ℕ∞} (hξ : ContDiff ℝ n ξ) :
-    ContDiff ℝ n (normalConnection e ξ) := by
-  have h : normalConnection e ξ = fun y ↦ compContinuousLinearMapCLM (normalCoord e)
-      (Vortex.connectionForm ξ (normalCoord e y)) :=
-    funext (normalConnection_eq_compContinuousLinearMap e ξ)
-  rw [h]
-  exact (compContinuousLinearMapCLM (normalCoord e)).contDiff.comp
-    ((Vortex.contDiff_connectionForm hξ).comp (normalCoord e).contDiff)
 
 /-- **The cutoff current of a pulled-back vortex** is the pullback by the normal coordinate `z` of
 the cutoff current of the plane field. -/
@@ -211,8 +204,7 @@ theorem tendsto_integral_norm_eval_newtonPolynomial_sq_posSliceMeasure_of_normal
       cutoffCurrent_eq_zero_of_lt (hα i).contDiffAt hχ₀ hχ₁
         (by rw [normSq_eq_norm_sq]; exact hi w hw.1),
       cutoffCurrent_eq_zero_of_lt (Vortex.contDiff_sectionValue_of_contDiff hξ₂).contDiffAt hχ₀
-        hχ₁ (by rw [Vortex.normSq_sectionValue]; exact hSvac hwS)]
-    rfl
+        hχ₁ (by rw [Vortex.normSq_sectionValue]; exact hSvac hwS), zero_apply, zero_apply]
   exact tendsto_integral_norm_eval_newtonPolynomial_sq_posSliceMeasure_sliceDensity_comp_inv_smul m
     hR hα hb (hg.mul hs) hb₀ hχ hχ₀ hχm hc₀ hχ₁ hαl hdαl hbl hdbl c L hξ hsol hframe hD hvortex hK
     hε hε₀
