@@ -24,10 +24,10 @@ that the sum of their indices `TauCeti.zeroSign I v p = sgn det dv_p` is the Eul
 `TauCeti.eulerChar M`, for the finite CW type of `M` given by `TauCeti.FiniteCWType.of_isManifold`
 (`TauCeti.finsum_zeroSign_eq_eulerChar`). Since the Euler characteristic of a compact manifold of
 dimension `m` is `∑ⱼ₌₀ᵐ (-1)ʲ bⱼ(M; k)` for the Betti numbers `TauCeti.bettiNumber k M j` over any
-division ring `k` (`TauCeti.eulerChar_eq_sum_range_bettiNumber`), the index sum is this
-alternating sum of Betti numbers (`TauCeti.finsum_zeroSign_eq_sum_range_bettiNumber`). For
-`k = ULift ℚ` these are the rational Betti numbers, which are also the dimensions over `ℚ` of the
-singular homology of the pair `(M, ∅)` with coefficients `ULift ℚ`
+division ring `k` in the universe of `M` (`TauCeti.eulerChar_eq_sum_range_bettiNumber`), the index
+sum is this alternating sum of Betti numbers (`TauCeti.finsum_zeroSign_eq_sum_range_bettiNumber`).
+For `k = ULift ℚ` these are the rational Betti numbers, which are also the dimensions over `ℚ` of
+the singular homology of the pair `(M, ∅)` with coefficients `ULift ℚ`
 (`TauCeti.finrank_singularHomology_incl_uLift_eq_bettiNumber_uLift`). Neither an orientation nor
 connectedness of `M` is assumed.
 
@@ -56,7 +56,7 @@ zeros and their indices (`ContMDiff.transContinuousLinearEquiv_vectorField`,
 
 * `TauCeti.finsum_zeroSign_eq_eulerChar`: **the Poincaré–Hopf theorem**.
 * `TauCeti.finsum_zeroSign_eq_sum_range_bettiNumber`: the Poincaré–Hopf theorem with the
-  alternating sum of the Betti numbers over any division ring.
+  alternating sum of the Betti numbers over any division ring in the universe of `M`.
 
 ## References
 
@@ -117,7 +117,7 @@ theorem finsum_zeroSign_eq_eulerChar (hv : CMDiff 1 (fun x ↦ (⟨x, v x⟩ : T
 manifold `M` of dimension `m`, orientable or not and connected or not, the sum of the indices
 `zeroSign I v p = sgn det dv_p` of the zeros of a `C¹` vector field `v` whose zeros are all
 nondegenerate is `∑ⱼ₌₀ᵐ (-1)ʲ bⱼ(M; k)`, the alternating sum of the Betti numbers of `M` over any
-division ring `k`; for `k = ULift ℚ` these are the rational Betti numbers. -/
+division ring `k` in the universe of `M`; for `k = ULift ℚ` these are the rational Betti numbers. -/
 theorem finsum_zeroSign_eq_sum_range_bettiNumber (k : Type u) [DivisionRing k]
     (hv : CMDiff 1 (fun x ↦ (⟨x, v x⟩ : TangentBundle I M)))
     (hnd : ∀ p, v p = 0 → zeroDet I v p ≠ 0) :

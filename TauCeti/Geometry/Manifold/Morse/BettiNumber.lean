@@ -103,9 +103,9 @@ variable (I M) in
 include I in
 omit [FiniteDimensional ℝ E] in
 /-- **The Euler characteristic of a compact manifold is the alternating sum of its Betti numbers.**
-For a compact boundaryless manifold `M` of dimension `m` and a division ring `k`, the Euler
-characteristic of `M`, for the finite CW type given by `FiniteCWType.of_isManifold`, is
-`∑ⱼ₌₀ᵐ (-1)ʲ bⱼ(M; k)`. -/
+For a compact boundaryless manifold `M` of dimension `m` and a division ring `k` in the universe
+of `M`, the Euler characteristic of `M`, for the finite CW type given by
+`FiniteCWType.of_isManifold`, is `∑ⱼ₌₀ᵐ (-1)ʲ bⱼ(M; k)`. -/
 theorem eulerChar_eq_sum_range_bettiNumber (k : Type u) [DivisionRing k] :
     haveI := FiniteCWType.of_isManifold M I
     eulerChar M = ∑ j ∈ Finset.range (finrank ℝ E + 1), (-1 : ℤ) ^ j * bettiNumber k M j := by
