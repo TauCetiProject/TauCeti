@@ -72,7 +72,7 @@ theorem comap_ramificationIdealSheaf_affineBlowupι_blowupChart {U : X.Opens}
   have : IsOpenImmersion j := IsOpenImmersion.comp _ _
   have : Algebra.FiniteType Γ(X, U) ((I.ideal ⟨U, hU⟩).affineBlowup a S) :=
     Ideal.finiteType_affineBlowup_of_span_eq (List.finite_toSet (a :: List.ofFn g))
-      (by simpa [Ideal.ofList] using hI)
+      ((Ideal.ofList_eq_span _).symm.trans hI)
   have hj : j ≫ I.blowupToBase = Spec.map (CommRingCat.ofHom
       (algebraMap Γ(X, U) ((I.ideal ⟨U, hU⟩).affineBlowup a S))) ≫ hU.fromSpec := by
     rw [Category.assoc, blowupChart_blowupToBase, affineBlowupι_toSpecCoeff_assoc]

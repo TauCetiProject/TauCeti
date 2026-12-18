@@ -11,6 +11,7 @@ public import Mathlib.RingTheory.Regular.RegularSequence
 public import TauCeti.RingTheory.Localization.Away.Basic
 import TauCeti.RingTheory.Ideal.Colon
 import TauCeti.RingTheory.Ideal.Operations
+import TauCeti.RingTheory.Regular.RegularSequence
 import Mathlib.RingTheory.Flat.Localization
 
 /-!
@@ -161,10 +162,7 @@ theorem _root_.TauCeti.affineBlowup_ofList_cons_eq_adjoin
       Algebra.adjoin R (Set.range fun i ↦ (divBy (g i) a : T)) := by
   have hof : ofList (a :: List.ofFn g) = ofList (List.ofFn g) ⊔ span {a} := by
     simp [ofList_cons, sup_comm]
-  have hg : span (Set.range g) = ofList (List.ofFn g) := by
-    congr 1
-    ext x
-    simp [List.mem_ofFn]
+  have hg : span (Set.range g) = ofList (List.ofFn g) := (ofList_ofFn g).symm
   simp only [hof, affineBlowup_sup_span_singleton, affineBlowup_eq_adjoin_of_span_eq hg,
     ← Set.range_comp, Function.comp_def]
 

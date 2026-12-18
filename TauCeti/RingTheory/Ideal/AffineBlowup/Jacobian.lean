@@ -7,13 +7,13 @@ module
 
 public import TauCeti.RingTheory.Ideal.AffineBlowup.Presentation
 public import TauCeti.RingTheory.Kaehler.Hypersurface
+public import TauCeti.RingTheory.Regular.RegularSequence
 
 import Mathlib.LinearAlgebra.FreeModule.StrongRankCondition
 import Mathlib.RingTheory.Kaehler.Polynomial
 import TauCeti.RingTheory.FittingIdeal.BaseChange
 import TauCeti.RingTheory.FittingIdeal.Determinant
 import TauCeti.RingTheory.FittingIdeal.Matrix
-import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!
 # Jacobian ideal of an affine blowup chart
@@ -44,12 +44,12 @@ theorem fittingIdeal_kaehlerDifferential_affineBlowup_eq_map_pow
     let B := I.affineBlowup a S
     letI : Algebra.FiniteType A B :=
       finiteType_affineBlowup_of_span_eq (List.finite_toSet (a :: List.ofFn g))
-        (by simpa [ofList] using hI)
+        ((ofList_eq_span _).symm.trans hI)
     TauCeti.fittingIdeal B Ω[B⁄A] 0 = I.map (algebraMap A B) ^ m := by
   subst I
   have : Algebra.FiniteType A ((ofList (a :: List.ofFn g)).affineBlowup a S) :=
     finiteType_affineBlowup_of_span_eq (List.finite_toSet (a :: List.ofFn g))
-      (by simp [ofList])
+      (ofList_eq_span _).symm
   let e := TauCeti.mvPolynomialQuotEquivAffineBlowup S h
   let f : Fin m → MvPolynomial (Fin m) A := fun i ↦ C a * X i - C (g i)
   let b := KaehlerDifferential.mvPolynomialBasis A (Fin m)

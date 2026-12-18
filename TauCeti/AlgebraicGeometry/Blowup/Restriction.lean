@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.Blowup.AwayFromCenter
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Regular
 import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 import TauCeti.AlgebraicGeometry.Restrict
+import TauCeti.RingTheory.Regular.RegularSequence
 
 /-!
 # Restricting a blowup away from its centre
@@ -126,7 +127,7 @@ theorem preimage_compl_support_blowupToBase_eq_top (hI : I.IsLocallyRegular 0) :
   obtain ⟨U, hzU, rs, hlen, -, hIU⟩ := (isLocallyRegular_iff.mp hI) (I.blowupToBase z) hzS
   obtain rfl : rs = [] := List.length_eq_zero_iff.mp hlen
   have hspan : Ideal.span (Set.range (Fin.elim0 : Fin 0 → Γ(X, U))) = I.ideal U := by
-    simpa [Ideal.ofList] using hIU.symm
+    rw [← Ideal.ofList_ofFn, List.ofFn_zero, hIU]
   obtain ⟨i, -⟩ := I.exists_mem_range_affineBlowupι_blowupChart U.property hspan hzU
   exact i.elim0
 

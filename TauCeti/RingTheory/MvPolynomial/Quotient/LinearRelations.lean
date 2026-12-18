@@ -175,12 +175,12 @@ theorem exists_pow_mul_eq_algebraMap_quot_linearRelations (a : R) {m : ℕ} (g :
       simp [IsScalarTower.algebraMap_apply R (MvPolynomial (Fin m) R),
         Ideal.Quotient.algebraMap_eq, MvPolynomial.algebraMap_eq]⟩
   | add p q hp hq =>
-    obtain ⟨m, r, hr⟩ := hp
-    obtain ⟨n, s, hs⟩ := hq
-    refine ⟨m + n, a ^ n * r + a ^ m * s, ?_⟩
+    obtain ⟨k, r, hr⟩ := hp
+    obtain ⟨l, s, hs⟩ := hq
+    refine ⟨k + l, a ^ l * r + a ^ k * s, ?_⟩
     rw [map_add (Ideal.Quotient.mk J)]
     simp only [map_add, map_mul, map_pow] at hr hs ⊢
-    linear_combination algebraMap R _ a ^ n * hr + algebraMap R _ a ^ m * hs
+    linear_combination algebraMap R _ a ^ l * hr + algebraMap R _ a ^ k * hs
   | mul_X p i hp =>
     obtain ⟨n, r, hr⟩ := hp
     refine ⟨n + 1, r * g i, ?_⟩
