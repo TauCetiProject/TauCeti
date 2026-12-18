@@ -28,9 +28,9 @@ smoothness is needed for this, and `T'` is arbitrary.
 A derivation is recorded here concretely, as a compatible family of maps
 `Γ(X, V) → Γ(T', U)` for opens `V` of `X` and `U` of `T'` with `i ⁻¹ᵁ U ≤ a ⁻¹ᵁ V`.
 
-For `f` smooth, lifts exist locally on `T'`: each point has an affine open neighbourhood over
-which `f` restricts to a smooth morphism of affine schemes, hence formally smooth. For `f`
-formally étale, lifts are unique for every `T'`, not only for affine `T'`.
+Along a nilpotent closed immersion, lifts exist locally on `T'` if the induced ring maps on
+affine opens are formally smooth, in particular if `f` is smooth. For `f` formally unramified,
+lifts along a nilpotent closed immersion are unique on any `T'`.
 
 ## Main definitions
 
@@ -42,12 +42,18 @@ formally étale, lifts are unique for every `T'`, not only for affine `T'`.
 
 ## Main results
 
+* `TauCeti.AlgebraicGeometry.ThickeningLift.equivOverHom`: lifts are points in the slice with
+  prescribed restriction.
 * `TauCeti.AlgebraicGeometry.ThickeningLift.instAddTorsor`: when a lift exists, the lifts form a
   torsor under `LiftDerivation i a f`.
-* `TauCeti.AlgebraicGeometry.exists_thickeningLift_restrict`: for `f` smooth, every point of `T'`
-  has an open neighbourhood over which `a` lifts.
-* `TauCeti.AlgebraicGeometry.ThickeningLift.instSubsingleton`: for `f` formally étale, a lift is
-  unique.
+* `TauCeti.AlgebraicGeometry.exists_thickeningLift_restrict`: for `f` smooth and `i` a nilpotent
+  closed immersion, every point of `T'` has an open neighbourhood over which `a` lifts.
+* `TauCeti.AlgebraicGeometry.exists_thickeningLift_restrict_of_formallySmooth_appLE`: local
+  lifts along a nilpotent closed immersion exist if the ring maps on affine opens are formally
+  smooth.
+* `TauCeti.AlgebraicGeometry.ThickeningLift.subsingleton_of_isNilpotent_ker`: for `f` formally
+  unramified, a lift along a nilpotent closed immersion is unique; `instSubsingleton` is the
+  first-order case.
 
 The identification of `LiftDerivation i a f` with `Hom_{𝒪_T}(a^* Ω_{X/S}, I)` as a sheaf of
 modules, and the obstruction class in `H¹(T, Hom(a^* Ω_{X/S}, I))`, are not formalized here.
@@ -363,6 +369,14 @@ theorem restrict_hom (b : ThickeningLift i a f h) (U : T'.Opens) :
     (b.restrict U).hom = U.ι ≫ b.hom := by
   rw [restrict]
 
+/-- Lifts through a formally unramified morphism are unique along a closed immersion whose
+ideal sheaf is nilpotent. -/
+theorem subsingleton_of_isNilpotent_ker [IsClosedImmersion i] [FormallyUnramified f]
+    (hi : IsNilpotent i.ker) : Subsingleton (ThickeningLift i a f h) :=
+  ⟨fun b b' ↦ ThickeningLift.ext <|
+    FormallyUnramified.hom_ext i hi f
+      (b.comp_hom.trans b'.comp_hom.symm) (b.hom_comp.trans b'.hom_comp.symm)⟩
+
 variable [IsFirstOrderThickening i]
 
 /-- Translating a lift by a derivation. -/
@@ -471,23 +485,22 @@ noncomputable instance instAddTorsor [Nonempty (ThickeningLift i a f h)] :
       hom_vadd_appLE _ _ (le_preimage_of_preimage_le_of_comp_eq b.comp_hom U.property)]
     simp
 
-/-- **Uniqueness of lifts along a formally étale morphism.** Lifts along a first-order thickening
-through a formally étale morphism are unique, for any `T'`: a formally étale morphism is formally
-unramified, and first-order thickenings have nilpotent ideal sheaf. -/
-instance instSubsingleton [FormallyEtale f] : Subsingleton (ThickeningLift i a f h) :=
-  ⟨fun b b' ↦ ThickeningLift.ext <|
-    FormallyUnramified.hom_ext i (IsFirstOrderThickening.isNilpotent_ker i) f
-      (b.comp_hom.trans b'.comp_hom.symm) (b.hom_comp.trans b'.hom_comp.symm)⟩
+/-- Lifts along a first-order thickening through a formally unramified morphism are unique:
+the first-order thickening has nilpotent ideal sheaf. -/
+instance instSubsingleton [FormallyUnramified f] : Subsingleton (ThickeningLift i a f h) :=
+  subsingleton_of_isNilpotent_ker (IsFirstOrderThickening.isNilpotent_ker i)
 
 end ThickeningLift
 
-/-- **Local existence of lifts.** For `f` smooth, `i : T ⟶ T'` a first-order thickening and
-`a : T ⟶ X` lying over `h : T' ⟶ S`, every point of `T'` has an open neighbourhood `U` over which
-`a` lifts: there is a lift of `a` restricted to `i ⁻¹ᵁ U` along `i ∣_ U`, over `h` restricted
-to `U`. -/
-theorem exists_thickeningLift_restrict [Smooth f] [IsFirstOrderThickening i] (h : T' ⟶ S)
+/-- A lift exists locally along a nilpotent closed immersion whenever the induced ring maps on
+affine opens are formally smooth. -/
+theorem exists_thickeningLift_restrict_of_formallySmooth_appLE [IsClosedImmersion i]
+    (hi : IsNilpotent i.ker)
+    (hf : ∀ (W : S.Opens) (V : X.Opens), IsAffineOpen W → IsAffineOpen V →
+      ∀ e : V ≤ f ⁻¹ᵁ W, (f.appLE W V e).hom.FormallySmooth) (h : T' ⟶ S)
     (ha : a ≫ f = i ≫ h) (x : T') :
     ∃ U : T'.Opens, x ∈ U ∧ Nonempty (ThickeningLift (i ∣_ U) ((i ⁻¹ᵁ U).ι ≫ a) f (U.ι ≫ h)) := by
+  let := isThickening_of_isNilpotent_ker i hi
   obtain ⟨t, rfl⟩ := i.surjective x
   have hht : f (a t) = h (i t) := by
     rw [← Scheme.Hom.comp_apply, ha, Scheme.Hom.comp_apply]
@@ -515,15 +528,230 @@ theorem exists_thickeningLift_restrict [Smooth f] [IsFirstOrderThickening i] (h 
     exact (hUle x'.property).right
   let g' : (i ⁻¹ᵁ U).toScheme ⟶ V := IsOpenImmersion.lift V.ι ((i ⁻¹ᵁ U).ι ≫ a) hg
   let h' : U.toScheme ⟶ W := IsOpenImmersion.lift W.ι (U.ι ≫ h) hh
-  obtain ⟨l, hl₁, hl₂⟩ := FormallySmooth.exists_lift (f := f.resLE W V hVW) (i ∣_ U) g' h' (by
-    rw [← cancel_mono W.ι, Category.assoc, Category.assoc, Scheme.Hom.resLE_comp_ι]
-    simp only [g', h']
-    rw [IsOpenImmersion.lift_fac_assoc, IsOpenImmersion.lift_fac, morphismRestrict_ι_assoc,
-      Category.assoc, ha])
+  have hf' : (f.resLE W V hVW).appTop.hom.FormallySmooth :=
+    (RingHom.FormallySmooth.respectsIso.arrow_mk_iso_iff
+      (arrowResLEAppIso f W V hVW)).mpr (hf W V hW hV hVW)
+  have hi' : IsNilpotent (RingHom.ker (i ∣_ U).appTop.hom) := by
+    rw [Scheme.Hom.ker_appTop_eq_ideal_ker, Scheme.ker_morphismRestrict_ideal]
+    exact Scheme.IdealSheafData.isNilpotent_ideal hi _
+  obtain ⟨l, hl₁, hl₂⟩ := exists_lift_of_formallySmooth_appTop
+    (i ∣_ U) g' (f.resLE W V hVW) hi' hf' h' (by
+      rw [← cancel_mono W.ι, Category.assoc, Category.assoc, Scheme.Hom.resLE_comp_ι]
+      simp only [g', h']
+      rw [IsOpenImmersion.lift_fac_assoc, IsOpenImmersion.lift_fac, morphismRestrict_ι_assoc,
+        Category.assoc, ha])
   refine ⟨U, hxU, ⟨⟨l ≫ V.ι, ?_, ?_⟩⟩⟩
   · rw [← Category.assoc, hl₁]
     exact IsOpenImmersion.lift_fac _ _ _
   · rw [Category.assoc, ← f.resLE_comp_ι hVW, ← Category.assoc, hl₂]
     exact IsOpenImmersion.lift_fac _ _ _
+
+/-- **Local existence of lifts.** For `f` smooth, `i : T ⟶ T'` a nilpotent closed immersion and
+`a : T ⟶ X` lying over `h : T' ⟶ S`, every point of `T'` has an open neighbourhood `U` over which
+`a` lifts: there is a lift of `a` restricted to `i ⁻¹ᵁ U` along `i ∣_ U`, over `h` restricted
+to `U`. -/
+theorem exists_thickeningLift_restrict [Smooth f] [IsClosedImmersion i]
+    (hi : IsNilpotent i.ker) (h : T' ⟶ S)
+    (ha : a ≫ f = i ≫ h) (x : T') :
+    ∃ U : T'.Opens, x ∈ U ∧ Nonempty (ThickeningLift (i ∣_ U) ((i ⁻¹ᵁ U).ι ≫ a) f (U.ι ≫ h)) :=
+  exists_thickeningLift_restrict_of_formallySmooth_appLE hi
+    (fun _ _ hW hV e ↦ (f.smooth_appLE hW hV e).formallySmooth) h ha x
+
+namespace ThickeningLift
+
+/-- A lift over `S` is a point over the thickened test scheme with prescribed restriction. -/
+def equivOverHom {T T' S : Scheme.{u}} (i : T ⟶ T') (h : T' ⟶ S) {X : Over S}
+    (a : Over.mk (i ≫ h) ⟶ X) : ThickeningLift i a.left X.hom h ≃
+      {x : Over.mk h ⟶ X // (Over.homMk i : Over.mk (i ≫ h) ⟶ Over.mk h) ≫ x = a} where
+  toFun b := ⟨Over.homMk b.hom b.hom_comp, Over.OverMorphism.ext b.comp_hom⟩
+  invFun x := ⟨x.val.left, congrArg Over.Hom.left x.property, Over.w x.val⟩
+  left_inv _ := ThickeningLift.ext rfl
+  right_inv _ := Subtype.ext (Over.OverMorphism.ext rfl)
+
+/-- The point associated to a lift has the same underlying scheme morphism. -/
+@[simp]
+theorem equivOverHom_apply_val_left {T T' S : Scheme.{u}} {i : T ⟶ T'} {h : T' ⟶ S}
+    {X : Over S} {a : Over.mk (i ≫ h) ⟶ X} (b : ThickeningLift i a.left X.hom h) :
+    ((equivOverHom i h a b).val).left = b.hom := by
+  simp only [equivOverHom, Equiv.coe_fn_mk, Over.homMk_left]
+
+/-- Restricting the point associated to a lift gives the prescribed point. -/
+@[simp, reassoc (attr := simp)]
+theorem comp_equivOverHom_apply {T T' S : Scheme.{u}} {i : T ⟶ T'} {h : T' ⟶ S}
+    {X : Over S} {a : Over.mk (i ≫ h) ⟶ X} (b : ThickeningLift i a.left X.hom h) :
+    (Over.homMk i : Over.mk (i ≫ h) ⟶ Over.mk h) ≫ (equivOverHom i h a b).val = a :=
+  (equivOverHom i h a b).property
+
+/-- The lift associated to a point has the same underlying scheme morphism. -/
+@[simp]
+theorem equivOverHom_symm_apply_hom {T T' S : Scheme.{u}} {i : T ⟶ T'} {h : T' ⟶ S}
+    {X : Over S} {a : Over.mk (i ≫ h) ⟶ X}
+    (x : {x : Over.mk h ⟶ X // (Over.homMk i : Over.mk (i ≫ h) ⟶ Over.mk h) ≫ x = a}) :
+    ((equivOverHom i h a).symm x).hom = x.val.left := by
+  -- The inverse uses the underlying arrow as the first field of the lift itself.
+  rfl
+
+/-- Lifts through a slice morphism are precisely points with the prescribed restriction and
+prescribed image under the slice morphism. -/
+def equivOverHomOver {T T' S : Scheme.{u}} (i : T ⟶ T') (h : T' ⟶ S) {X Y : Over S}
+    (a : Over.mk (i ≫ h) ⟶ X) (q : X ⟶ Y) (b : Over.mk h ⟶ Y) :
+    ThickeningLift i a.left q.left b.left ≃
+      {x : Over.mk h ⟶ X //
+        (Over.homMk i : Over.mk (i ≫ h) ⟶ Over.mk h) ≫ x = a ∧ x ≫ q = b} := by
+  let e : ThickeningLift i a.left q.left b.left ≃
+      {l : ThickeningLift i a.left X.hom h // l.hom ≫ q.left = b.left} :=
+    { toFun l := ⟨⟨l.hom, l.comp_hom, by
+          rw [← Over.w q, ← Category.assoc, l.hom_comp]
+          exact Over.w b⟩, l.hom_comp⟩
+      invFun l := ⟨l.val.hom, l.val.comp_hom, l.property⟩
+      left_inv _ := ThickeningLift.ext rfl
+      right_inv _ := Subtype.ext (ThickeningLift.ext rfl) }
+  exact e.trans (((equivOverHom i h a).subtypeEquiv (fun l ↦
+    ⟨fun hl ↦ Over.OverMorphism.ext (by
+        rw [Over.comp_left, equivOverHom_apply_val_left, hl]),
+      fun hl ↦ by
+        simpa only [Over.comp_left, equivOverHom_apply_val_left] using
+          (congrArg Over.Hom.left hl)⟩)).trans (Equiv.subtypeSubtypeEquivSubtypeInter _ _))
+
+/-- The point associated to a lift through a slice morphism has the same underlying arrow. -/
+@[simp]
+theorem equivOverHomOver_apply_val_left {T T' S : Scheme.{u}} {i : T ⟶ T'} {h : T' ⟶ S}
+    {X Y : Over S} {a : Over.mk (i ≫ h) ⟶ X} {q : X ⟶ Y} {b : Over.mk h ⟶ Y}
+    (l : ThickeningLift i a.left q.left b.left) :
+    (equivOverHomOver i h a q b l).val.left = l.hom := by
+  -- Flattening the two predicates and restricting `equivOverHom` preserve the underlying point;
+  -- the initial lift equivalence changes only its commutativity proof.
+  unfold equivOverHomOver
+  simp only [Equiv.trans_apply, Equiv.subtypeEquiv_apply,
+    Equiv.subtypeSubtypeEquivSubtypeInter_apply_coe]
+  exact equivOverHom_apply_val_left _
+
+/-- The point associated to a lift through a slice morphism restricts to the given point. -/
+@[simp, reassoc (attr := simp)]
+theorem comp_equivOverHomOver_apply_val {T T' S : Scheme.{u}} {i : T ⟶ T'} {h : T' ⟶ S}
+    {X Y : Over S} {a : Over.mk (i ≫ h) ⟶ X} {q : X ⟶ Y} {b : Over.mk h ⟶ Y}
+    (l : ThickeningLift i a.left q.left b.left) :
+    (Over.homMk i : Over.mk (i ≫ h) ⟶ Over.mk h) ≫ (equivOverHomOver i h a q b l).val = a :=
+  (equivOverHomOver i h a q b l).property.1
+
+/-- The image of the point associated to a lift through a slice morphism is the given point. -/
+@[simp, reassoc (attr := simp)]
+theorem equivOverHomOver_apply_val_comp {T T' S : Scheme.{u}} {i : T ⟶ T'} {h : T' ⟶ S}
+    {X Y : Over S} {a : Over.mk (i ≫ h) ⟶ X} {q : X ⟶ Y} {b : Over.mk h ⟶ Y}
+    (l : ThickeningLift i a.left q.left b.left) :
+    (equivOverHomOver i h a q b l).val ≫ q = b :=
+  (equivOverHomOver i h a q b l).property.2
+
+/-- The lift associated to a point through a slice morphism has the same underlying arrow. -/
+@[simp]
+theorem equivOverHomOver_symm_apply_hom {T T' S : Scheme.{u}} {i : T ⟶ T'} {h : T' ⟶ S}
+    {X Y : Over S} {a : Over.mk (i ≫ h) ⟶ X} {q : X ⟶ Y} {b : Over.mk h ⟶ Y}
+    (x : {x : Over.mk h ⟶ X //
+      (Over.homMk i : Over.mk (i ≫ h) ⟶ Over.mk h) ≫ x = a ∧ x ≫ q = b}) :
+    ((equivOverHomOver i h a q b).symm x).hom = x.val.left := by
+  simpa only [Equiv.apply_symm_apply] using
+    (equivOverHomOver_apply_val_left ((equivOverHomOver i h a q b).symm x)).symm
+
+variable {T T' X Y S : Scheme.{u}} {i : T ⟶ T'} {a : T ⟶ X}
+  {a' : T ⟶ Y} {f : X ⟶ S} {g : Y ⟶ S} {h : T' ⟶ S}
+
+/-- Compose a lift with a morphism over the base. -/
+def postcomp (b : ThickeningLift i a f h) (q : X ⟶ Y) (hq : q ≫ g = f)
+    (ha : a ≫ q = a') : ThickeningLift i a' g h where
+  hom := b.hom ≫ q
+  comp_hom := by rw [← Category.assoc, b.comp_hom, ha]
+  hom_comp := by rw [Category.assoc, hq, b.hom_comp]
+
+/-- The morphism underlying the postcomposition of a lift. -/
+@[simp]
+theorem postcomp_hom (b : ThickeningLift i a f h) (q : X ⟶ Y) (hq : q ≫ g = f) :
+    ∀ ha : a ≫ q = a', (b.postcomp q hq ha).hom = b.hom ≫ q := by
+  intro ha
+  rw [postcomp]
+
+/-- Postcomposition with the identity does not change a lift. -/
+@[simp]
+theorem postcomp_id (b : ThickeningLift i a f h) (hq : 𝟙 X ≫ f = f) (ha : a ≫ 𝟙 X = a) :
+    b.postcomp (𝟙 X) hq ha = b :=
+  ThickeningLift.ext (Category.comp_id _)
+
+/-- Two successive postcompositions of a lift are postcomposition by the composite. -/
+@[simp]
+theorem postcomp_postcomp {Z : Scheme.{u}} {g' : Z ⟶ S} {a'' : T ⟶ Z}
+    (b : ThickeningLift i a f h) (q : X ⟶ Y) (hq : q ≫ g = f) (ha : a ≫ q = a')
+    (r : Y ⟶ Z) (hr : r ≫ g' = g) (ha' : a' ≫ r = a'') :
+    (b.postcomp q hq ha).postcomp r hr ha' =
+      b.postcomp (q ≫ r) (by rw [Category.assoc, hr, hq])
+        (by rw [← Category.assoc, ha, ha']) :=
+  ThickeningLift.ext (Category.assoc _ _ _)
+
+/-- The lift associated to a composite point is the postcomposition of the original lift. -/
+theorem postcomp_equivOverHom_symm_apply {G H : Over S}
+    {x₀ : Over.mk (i ≫ h) ⟶ G} {y₀ : Over.mk (i ≫ h) ⟶ H}
+    (x : {x : Over.mk h ⟶ G //
+      (Over.homMk i : Over.mk (i ≫ h) ⟶ Over.mk h) ≫ x = x₀})
+    (q : G ⟶ H) (hq : x₀ ≫ q = y₀) :
+    ((equivOverHom i h x₀).symm x).postcomp q.left (Over.w q)
+        (congrArg Over.Hom.left hq) =
+      (equivOverHom i h y₀).symm ⟨x.val ≫ q, by rw [← Category.assoc, x.property, hq]⟩ := by
+  apply ThickeningLift.ext
+  rw [postcomp_hom, equivOverHom_symm_apply_hom, equivOverHom_symm_apply_hom, Over.comp_left]
+
+/-- An affine combination of three lifts sends a section to the corresponding
+alternating sum of its three pullbacks. -/
+theorem hom_vsub_vadd_appLE [IsFirstOrderThickening i]
+    (b₁ b₂ b₃ : ThickeningLift i a f h) {V : X.Opens} {U : T'.Opens}
+    (e₁ : U ≤ b₁.hom ⁻¹ᵁ V) (e₂ : U ≤ b₂.hom ⁻¹ᵁ V)
+    (e₃ : U ≤ b₃.hom ⁻¹ᵁ V) (e : U ≤ ((b₁ -ᵥ b₂ : LiftDerivation i a f) +ᵥ b₃).hom ⁻¹ᵁ V)
+    (x : Γ(X, V)) :
+    ((b₁ -ᵥ b₂ : LiftDerivation i a f) +ᵥ b₃).hom.appLE V U e x =
+      b₁.hom.appLE V U e₁ x - b₂.hom.appLE V U e₂ x + b₃.hom.appLE V U e₃ x := by
+  rw [hom_vadd_appLE _ _ e₃, coe_vsub_apply, add_comm]
+
+/-- Postcomposition over the base preserves the affine combination of three first-order lifts. -/
+theorem postcomp_vsub_vadd [IsFirstOrderThickening i] (b₁ b₂ b₃ : ThickeningLift i a f h)
+    (q : X ⟶ Y) (hq : q ≫ g = f) (ha : a ≫ q = a') :
+    ((b₁ -ᵥ b₂ : LiftDerivation i a f) +ᵥ b₃).postcomp q hq ha =
+      ((b₁.postcomp q hq ha -ᵥ b₂.postcomp q hq ha : LiftDerivation i a' g) +ᵥ
+        b₃.postcomp q hq ha) := by
+  apply ThickeningLift.ext
+  refine Scheme.Hom.ext_of_appLE_eq_appLE (hom_base_eq _ _) fun V U e e' x ↦ ?_
+  have e₁ : U ≤ (b₁.postcomp q hq ha).hom ⁻¹ᵁ V := le_preimage_hom _ _ e
+  have e₂ : U ≤ (b₂.postcomp q hq ha).hom ⁻¹ᵁ V := le_preimage_hom _ _ e
+  have e₃ : U ≤ (b₃.postcomp q hq ha).hom ⁻¹ᵁ V := le_preimage_hom _ _ e
+  rw [hom_vsub_vadd_appLE _ _ _ e₁ e₂ e₃]
+  simp only [postcomp_hom, Scheme.Hom.comp_preimage] at e e₁ e₂ e₃
+  simpa only [postcomp_hom, Scheme.Hom.comp_preimage, Scheme.Hom.comp_appLE,
+    CommRingCat.comp_apply] using
+    hom_vsub_vadd_appLE b₁ b₂ b₃ e₁ e₂ e₃ e (q.app V x)
+
+local notation "j[" i ", " h "]" => (Over.homMk i : Over.mk (i ≫ h) ⟶ Over.mk h)
+
+/-- Composition in the slice preserves affine combinations of first-order lifts. -/
+theorem equivOverHom_vsub_vadd_comp {T T' S : Scheme.{u}} (i : T ⟶ T')
+    (h : T' ⟶ S) [IsFirstOrderThickening i] {G H : Over S}
+    {x₀ : Over.mk (i ≫ h) ⟶ G} {y₀ : Over.mk (i ≫ h) ⟶ H}
+    {x₁ x₂ x₃ : Over.mk h ⟶ G} (h₁ : j[i, h] ≫ x₁ = x₀)
+    (h₂ : j[i, h] ≫ x₂ = x₀) (h₃ : j[i, h] ≫ x₃ = x₀)
+    (q : G ⟶ H) (hq : x₀ ≫ q = y₀) :
+    (equivOverHom i h x₀
+      (((equivOverHom i h x₀).symm ⟨x₁, h₁⟩ -ᵥ (equivOverHom i h x₀).symm ⟨x₂, h₂⟩ :
+        LiftDerivation i x₀.left G.hom) +ᵥ (equivOverHom i h x₀).symm ⟨x₃, h₃⟩)).val ≫ q =
+      (equivOverHom i h y₀
+        (((equivOverHom i h y₀).symm ⟨x₁ ≫ q, by rw [← Category.assoc, h₁, hq]⟩ -ᵥ
+            (equivOverHom i h y₀).symm ⟨x₂ ≫ q, by rw [← Category.assoc, h₂, hq]⟩ :
+            LiftDerivation i y₀.left H.hom) +ᵥ
+          (equivOverHom i h y₀).symm ⟨x₃ ≫ q, by rw [← Category.assoc, h₃, hq]⟩)).val := by
+  apply Over.OverMorphism.ext
+  rw [Over.comp_left, equivOverHom_apply_val_left,
+    equivOverHom_apply_val_left]
+  simpa only [postcomp_hom,
+    postcomp_equivOverHom_symm_apply _ _ hq] using
+    congrArg hom
+      (postcomp_vsub_vadd ((equivOverHom i h x₀).symm ⟨x₁, h₁⟩)
+        ((equivOverHom i h x₀).symm ⟨x₂, h₂⟩) ((equivOverHom i h x₀).symm ⟨x₃, h₃⟩)
+        q.left (Over.w q) (congrArg Over.Hom.left hq))
+
+end ThickeningLift
 
 end TauCeti.AlgebraicGeometry
