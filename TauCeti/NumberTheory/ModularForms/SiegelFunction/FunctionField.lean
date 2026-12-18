@@ -8,6 +8,7 @@ module
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
 public import TauCeti.NumberTheory.ModularForms.SiegelFunction.ModularUnit
 import Mathlib.NumberTheory.ZetaValues
+import TauCeti.Data.Nat.GCD
 import TauCeti.NumberTheory.ModularForms.CongruenceSubgroups.FunctionField.QExpansion
 import TauCeti.NumberTheory.ModularForms.QExpansion.Product
 
@@ -257,7 +258,8 @@ private theorem laurentQExpansion_siegelFunction_pow_mem [NeZero N] {S : Subring
     · simp
   simp_rw [siegelFunction_div_pow_eq_of_intCast_eq hb, hfun,
     Nat.mul_div_assoc _ (Nat.gcd_dvd_right 6 N)]
-  exact laurentQExpansion_siegelFunction_div_pow_mem hS hα (a 1) (six_mul_div_gcd N)
+  exact laurentQExpansion_siegelFunction_div_pow_mem hS hα (a 1)
+    (Nat.mul_div_gcd_eq_div_gcd_mul 6 N)
 
 /-- **`g_{a/N}^{12N / gcd(6, N)}` is meromorphic at `∞`**: its cusp function in
 `x = exp (2πiτ / N)` is meromorphic at `0`. -/

@@ -36,13 +36,13 @@ integral `q`-expansion principle in level one (`TauCeti.ModularForm.exists_aeval
 coefficient is a polynomial in `j` with algebraic integer coefficients. Hence `g_{a/N}^e`, a root
 of this polynomial, and with it `g_{a/N}`, is integral over every ring over which `j` is.
 
-At level two there is a more explicit proof, which also gives the integrality of `2 / gᵢ` for the
-three level-two Siegel functions `g₀`, `g₁`, `g₂`. It uses Weber's cubic `(g¹² + 16)³ = j g¹²`.
-For `y = 2 / g`, its reciprocal form is `(y¹² + 256)³ = j y²⁴`. Both are monic equations whose
-coefficients are integral whenever `j` is integral. These equations also hold in the ring of
-functions on the upper half-plane, so the integrality assertions apply to the functions
-themselves, not only to their values. In particular the inverses of the level-two Siegel values
-at imaginary quadratic points are integral away from `2`.
+At level two, Weber's cubic `(g¹² + 16)³ = j g¹²` for the three level-two Siegel functions `g₀`,
+`g₁`, `g₂` also gives the integrality of `2 / gᵢ`: for `y = 2 / g` it takes the reciprocal form
+`(y¹² + 256)³ = j y²⁴`, a monic equation whose coefficients are integral whenever `j` is
+integral. This equation also holds in the ring of functions on the upper half-plane, so the
+integrality assertions apply to the functions themselves, not only to their values. In particular
+the inverses of the level-two Siegel values at imaginary quadratic points are integral away from
+`2`.
 
 ## Main results
 
@@ -70,12 +70,6 @@ open scoped Matrix MatrixGroups Manifold
 
 namespace TauCeti.ModularForm
 
-private theorem isIntegral_of_weber_eq {R A : Type*} [CommRing R] [CommRing A]
-    [Algebra R A] {z g : A} (hz : IsIntegral R z)
-    (hg : (g ^ 12 + 16) ^ 3 = z * g ^ 12) : IsIntegral R g :=
-  isIntegral_of_pow_add_pow_eq_mul_pow hz (isIntegral_natCast 16) (n := 12) (m := 3)
-    (k := 1) (by decide) (by decide) (by simpa only [pow_one, Nat.cast_ofNat] using hg)
-
 private theorem isIntegral_of_reciprocal_weber_eq {R A : Type*} [CommRing R] [CommRing A]
     [Algebra R A] {z y : A} (hz : IsIntegral R z)
     (hy : (y ^ 12 + 256) ^ 3 = z * y ^ 24) : IsIntegral R y :=
@@ -97,30 +91,6 @@ private theorem reciprocal_weber_eq {z g : ℂ}
 section Functions
 
 variable {R : Type*} [CommRing R] [Algebra R (ℍ → ℂ)]
-
-/-- The level-two Siegel function `g₀` is integral over any coefficient ring over which `j`
-is integral. Take `R = Algebra.adjoin ℤ {j}` for integrality over `ℤ[j]`. -/
-theorem isIntegral_siegelFunction_zero_half (hj : IsIntegral R j) :
-    IsIntegral R (fun τ : ℍ ↦ siegelFunction ![0, 1 / 2] τ) := by
-  apply isIntegral_of_weber_eq hj
-  funext τ
-  exact siegelFunction_zero_half_pow_twelve_add_sixteen_pow_three τ
-
-/-- The level-two Siegel function `g₁` is integral over any coefficient ring over which `j`
-is integral. -/
-theorem isIntegral_siegelFunction_half_zero (hj : IsIntegral R j) :
-    IsIntegral R (fun τ : ℍ ↦ siegelFunction ![1 / 2, 0] τ) := by
-  apply isIntegral_of_weber_eq hj
-  funext τ
-  exact siegelFunction_half_zero_pow_twelve_add_sixteen_pow_three τ
-
-/-- The level-two Siegel function `g₂` is integral over any coefficient ring over which `j`
-is integral. -/
-theorem isIntegral_siegelFunction_half_half (hj : IsIntegral R j) :
-    IsIntegral R (fun τ : ℍ ↦ siegelFunction ![1 / 2, 1 / 2] τ) := by
-  apply isIntegral_of_weber_eq hj
-  funext τ
-  exact siegelFunction_half_half_pow_twelve_add_sixteen_pow_three τ
 
 /-- Twice the inverse of `g₀` is integral over any coefficient ring over which `j` is integral. -/
 theorem isIntegral_two_div_siegelFunction_zero_half (hj : IsIntegral R j) :
@@ -150,21 +120,6 @@ end Functions
 section Values
 
 variable {R : Type*} [CommRing R] [Algebra R ℂ] (τ : ℍ)
-
-/-- If `j(τ)` is integral over `R`, so is `g₀(τ)`. In particular this applies with `R = ℤ`. -/
-theorem isIntegral_siegelFunction_zero_half_apply (hj : IsIntegral R (j τ)) :
-    IsIntegral R (siegelFunction ![0, 1 / 2] τ) :=
-  isIntegral_of_weber_eq hj (siegelFunction_zero_half_pow_twelve_add_sixteen_pow_three τ)
-
-/-- If `j(τ)` is integral over `R`, so is `g₁(τ)`. -/
-theorem isIntegral_siegelFunction_half_zero_apply (hj : IsIntegral R (j τ)) :
-    IsIntegral R (siegelFunction ![1 / 2, 0] τ) :=
-  isIntegral_of_weber_eq hj (siegelFunction_half_zero_pow_twelve_add_sixteen_pow_three τ)
-
-/-- If `j(τ)` is integral over `R`, so is `g₂(τ)`. -/
-theorem isIntegral_siegelFunction_half_half_apply (hj : IsIntegral R (j τ)) :
-    IsIntegral R (siegelFunction ![1 / 2, 1 / 2] τ) :=
-  isIntegral_of_weber_eq hj (siegelFunction_half_half_pow_twelve_add_sixteen_pow_three τ)
 
 /-- If `j(τ)` is integral over `R`, so is `2 / g₀(τ)`. -/
 theorem isIntegral_two_div_siegelFunction_zero_half_apply (hj : IsIntegral R (j τ)) :

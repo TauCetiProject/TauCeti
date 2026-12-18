@@ -90,7 +90,9 @@ end Subring
 
 /-- The substitution `X ↦ X ^ d` keeps a Laurent series in `coeffSubring S`, and a Laurent series
 whose substitution lies in `coeffSubring S` already lies there: the coefficients of
-`LaurentSeries.expand R d F` are those of `F` and zeros. -/
+`LaurentSeries.expand R d F` are those of `F` and zeros. It takes priority over
+`TauCeti.LaurentSeries.mem_coeffSubring`, so `simp` reduces the condition to `F`. -/
+@[simp high]
 theorem expand_mem_coeffSubring_iff {R : Type*} [CommRing R] {S : Subring R} (d : ℕ+)
     {F : LaurentSeries R} : LaurentSeries.expand R d F ∈ coeffSubring S ↔ F ∈ coeffSubring S := by
   simp only [mem_coeffSubring]
@@ -117,8 +119,11 @@ variable {K : Subfield L}
 
 /-- The Laurent series with coefficients in a subfield `K` are, as a subring, the Laurent series
 with coefficients in the subring `K.toSubring`. -/
-theorem coeffSubfield_toSubring : (coeffSubfield K).toSubring = coeffSubring K.toSubring :=
-  SetLike.coe_injective rfl
+theorem coeffSubfield_toSubring : (coeffSubfield K).toSubring = coeffSubring K.toSubring := by
+  ext F
+  rw [Subfield.mem_toSubring, coeffSubfield, RingHom.mem_fieldRange, ← RingHom.mem_rangeS,
+    HahnSeries.mem_map_rangeS, mem_coeffSubring]
+  simp
 
 /-- A Laurent series lies in `coeffSubfield K` exactly when it lies in
 `coeffSubring K.toSubring`. -/
@@ -129,8 +134,7 @@ theorem mem_coeffSubfield_iff_mem_coeffSubring {F : LaurentSeries L} :
 /-- A Laurent series lies in `coeffSubfield K` exactly when all its coefficients lie in `K`. -/
 @[simp]
 theorem mem_coeffSubfield {F : LaurentSeries L} : F ∈ coeffSubfield K ↔ ∀ n, F.coeff n ∈ K := by
-  rw [mem_coeffSubfield_iff_mem_coeffSubring, mem_coeffSubring]
-  rfl
+  simp only [mem_coeffSubfield_iff_mem_coeffSubring, mem_coeffSubring, Subfield.mem_toSubring]
 
 /-- A power series lies in `coeffSubfield K`, as a Laurent series, exactly when all its
 coefficients lie in `K`. It takes priority over `TauCeti.LaurentSeries.mem_coeffSubfield`, so
@@ -138,8 +142,7 @@ coefficients lie in `K`. It takes priority over `TauCeti.LaurentSeries.mem_coeff
 @[simp high]
 theorem coe_mem_coeffSubfield {p : PowerSeries L} :
     (p : LaurentSeries L) ∈ coeffSubfield K ↔ ∀ n, p.coeff n ∈ K := by
-  rw [mem_coeffSubfield_iff_mem_coeffSubring, coe_mem_coeffSubring]
-  rfl
+  simp only [mem_coeffSubfield_iff_mem_coeffSubring, coe_mem_coeffSubring, Subfield.mem_toSubring]
 
 /-- A monomial Laurent series lies in `coeffSubfield K` exactly when its coefficient lies in `K`.
 It takes priority over `TauCeti.LaurentSeries.mem_coeffSubfield`, and since `simp` writes the
@@ -147,12 +150,10 @@ constant `HahnSeries.C c` as `HahnSeries.single 0 c`, it also decides constants.
 @[simp high]
 theorem single_mem_coeffSubfield {n : ℤ} {c : L} :
     HahnSeries.single n c ∈ coeffSubfield K ↔ c ∈ K := by
-  rw [mem_coeffSubfield_iff_mem_coeffSubring, single_mem_coeffSubring]
-  rfl
+  rw [mem_coeffSubfield_iff_mem_coeffSubring, single_mem_coeffSubring, Subfield.mem_toSubring]
 
 /-- A constant Laurent series lies in `coeffSubfield K` exactly when its value lies in `K`. -/
 theorem C_mem_coeffSubfield {c : L} : HahnSeries.C c ∈ coeffSubfield K ↔ c ∈ K := by
-  rw [mem_coeffSubfield_iff_mem_coeffSubring, C_mem_coeffSubring]
-  rfl
+  rw [mem_coeffSubfield_iff_mem_coeffSubring, C_mem_coeffSubring, Subfield.mem_toSubring]
 
 end TauCeti.LaurentSeries
