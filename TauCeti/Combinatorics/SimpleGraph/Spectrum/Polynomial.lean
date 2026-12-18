@@ -58,7 +58,7 @@ theorem aeval_adjMatrix_eq_zero_iff (p : ℝ[X]) :
   -- continuous functional calculus: `p(A) = 0` iff `p` vanishes on `spectrum ℝ A`
   have hA : IsSelfAdjoint (G.adjMatrix ℝ) := G.isHermitian_adjMatrix ℝ
   rw [← cfc_polynomial (ha := hA) p (G.adjMatrix ℝ),
-    ← cfc_zero (ha := hA) ℝ (G.adjMatrix ℝ),
+    ← cfc_zero ℝ (G.adjMatrix ℝ),
     cfc_eq_cfc_iff_eqOn]
   simp only [Set.EqOn, Pi.zero_apply, mem_adjSpectrum_iff]
 
