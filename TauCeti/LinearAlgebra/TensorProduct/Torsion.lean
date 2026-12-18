@@ -15,6 +15,7 @@ import Mathlib.LinearAlgebra.TensorProduct.Finiteness
 import Mathlib.LinearAlgebra.TensorProduct.Pi
 import Mathlib.RingTheory.DedekindDomain.Basic
 import Mathlib.RingTheory.Flat.TorsionFree
+import TauCeti.Algebra.Module.Torsion.Int
 import TauCeti.Algebra.Module.Torsion.PrimaryComponent
 
 /-!
@@ -41,11 +42,13 @@ ring of characteristic zero, kills its elements of finite additive order
 (`TauCeti.tmul_eq_zero_of_isOfFinAddOrder`), so `A ⊗[ℤ] G` sees `G` only modulo torsion; for
 instance `ℝ ⊗[ℤ] H²(X; ℤ)` forgets torsion classes. In particular, when `A` is moreover a ring, a
 set generating `G` modulo torsion spans `A ⊗[ℤ] G` over `A`
-(`TauCeti.span_one_tmul_eq_top_of_isOfFinAddOrder`). When `A` is a division ring of
-characteristic zero, which is flat over `ℤ`, the elements of finite additive order are the only
-elements `m` with `1 ⊗ m = 0` (`TauCeti.one_tmul_eq_zero_iff_isOfFinAddOrder`). Every vector of
-`A ⊗[ℤ] G` is a combination of the vectors `1 ⊗ e k` for finitely many `ℤ`-linearly independent
-elements `e k` of `G` (`TauCeti.exists_linearIndependent_eq_sum_tmul`).
+(`TauCeti.span_one_tmul_eq_top_of_isOfFinAddOrder`), and two families generating `G` modulo
+torsion give two spans with sum `A ⊗[ℤ] G`
+(`TauCeti.span_range_one_tmul_sup_span_range_one_tmul_eq_top_of_isOfFinAddOrder`). When `A` is
+a division ring of characteristic zero, which is flat over `ℤ`, the elements of finite additive
+order are the only elements `m` with `1 ⊗ m = 0` (`TauCeti.one_tmul_eq_zero_iff_isOfFinAddOrder`).
+Every vector of `A ⊗[ℤ] G` is a combination of the vectors `1 ⊗ e k` for finitely many
+`ℤ`-linearly independent elements `e k` of `G` (`TauCeti.exists_linearIndependent_eq_sum_tmul`).
 
 Over a commutative ring without zero divisors, the tensor product of a nontrivial flat module with
 a nontrivial torsion-free module is nontrivial
@@ -158,7 +161,7 @@ end TauCeti
 
 namespace TauCeti
 
-open TensorProduct Submodule Function
+open TensorProduct _root_.Submodule Function
 
 section Semiring
 
@@ -276,6 +279,28 @@ theorem span_one_tmul_eq_top_of_isOfFinAddOrder {A G : Type*} [Ring A] [Module �
       zero_add]
     exact Submodule.tmul_mem_baseChange_of_mem r hy
 
+/-- If every element of an abelian group `G` differs from a combination of the `v i` and the
+`t k` by an element of finite additive order, then the scalar extension `A ⊗[ℤ] G` to a ring `A`
+that is a `ℚ`-vector space, for instance a field of characteristic zero, is the sum of the spans
+of the tensors `1 ⊗ v i` and of the tensors `1 ⊗ t k`. -/
+theorem span_range_one_tmul_sup_span_range_one_tmul_eq_top_of_isOfFinAddOrder {A G : Type*}
+    [Ring A] [Module ℚ A] [AddCommGroup G] [Module ℤ G] {ι κ : Type*} [Fintype ι] [Fintype κ]
+    {v : ι → G} {t : κ → G}
+    (h : ∀ x : G, ∃ (a : ι → ℤ) (c : κ → ℤ),
+      IsOfFinAddOrder (x - (∑ i, a i • v i + ∑ k, c k • t k))) :
+    Submodule.span A (Set.range fun i ↦ (1 : A) ⊗ₜ[ℤ] v i) ⊔
+      Submodule.span A (Set.range fun k ↦ (1 : A) ⊗ₜ[ℤ] t k) = ⊤ := by
+  -- `G` has only one `ℤ`-module structure, the one `span_one_tmul_eq_top_of_isOfFinAddOrder` uses.
+  obtain rfl : ‹Module ℤ G› = AddCommGroup.toIntModule G := Subsingleton.elim _ _
+  have hs := span_one_tmul_eq_top_of_isOfFinAddOrder (A := A) (s := Set.range v ∪ Set.range t)
+    fun x ↦ by
+      obtain ⟨a, c, hx⟩ := h x
+      refine ⟨_, add_mem
+        (AddSubgroup.sum_mem _ fun i _ ↦ zsmul_mem (AddSubgroup.subset_closure (Or.inl ⟨i, rfl⟩)) _)
+        (AddSubgroup.sum_mem _ fun k _ ↦
+          zsmul_mem (AddSubgroup.subset_closure (Or.inr ⟨k, rfl⟩)) _), hx⟩
+  rwa [Set.image_union, Submodule.span_union, ← Set.range_comp, ← Set.range_comp] at hs
+
 /-- Every vector of the scalar extension `A ⊗[ℤ] G` of an abelian group to a ring that is a
 `ℚ`-vector space is a combination `∑ k, d k ⊗ e k` of the vectors `1 ⊗ e k`, for finitely many
 `ℤ`-linearly independent elements `e k` of `G`. -/
@@ -283,27 +308,17 @@ theorem exists_linearIndependent_eq_sum_tmul {A G : Type*} [Ring A] [Module ℚ 
     [AddCommGroup G] (x : A ⊗[ℤ] G) :
     ∃ (n : ℕ) (e : Fin n → G) (d : Fin n → A), LinearIndependent ℤ e ∧
       x = ∑ k, d k ⊗ₜ e k := by
-  -- `x` comes from a finitely generated subgroup `N`; a basis of `N` modulo torsion lifts to an
-  -- independent family `e` of `N`, which generates `N` modulo torsion.
+  -- `x` comes from a finitely generated subgroup `N`, which has dual families `e` and `f`
+  -- spanning it modulo torsion; the duality `f i (e j) = δᵢⱼ` makes `e` independent.
   obtain ⟨N, hN, hx⟩ :=
     TensorProduct.exists_finite_submodule_right_of_setFinite {x} (Set.finite_singleton x)
   obtain ⟨y, rfl⟩ := hx rfl
-  let b := Module.finBasis ℤ (N ⧸ Submodule.torsion ℤ N)
-  choose e he using fun k ↦ Submodule.mkQ_surjective (Submodule.torsion ℤ N) (b k)
-  have hind : LinearIndependent ℤ e :=
-    LinearIndependent.of_comp (Submodule.torsion ℤ N).mkQ (by
-      simpa [Function.comp_def, he] using b.linearIndependent)
-  have hspan := span_one_tmul_eq_top_of_isOfFinAddOrder (A := A) (s := Set.range e) fun h ↦ by
-    refine ⟨∑ k, b.repr ((Submodule.torsion ℤ N).mkQ h) k • e k,
-      AddSubgroup.sum_mem _ fun k _ ↦ AddSubgroup.zsmul_mem _
-        (AddSubgroup.subset_closure (Set.mem_range_self k)) _, ?_⟩
-    have hmem : h - ∑ k, b.repr ((Submodule.torsion ℤ N).mkQ h) k • e k ∈
-        Submodule.torsion ℤ N := by
-      refine (Submodule.Quotient.mk_eq_zero _).mp ?_
-      simp only [← Submodule.mkQ_apply]
-      simp only [map_sub, map_sum, map_zsmul, he, Module.Basis.sum_repr, sub_self]
-    obtain ⟨⟨n, hn⟩, hn0⟩ := (Submodule.mem_torsion_iff _).mp hmem
-    exact isOfFinAddOrder_iff_zsmul_eq_zero.mpr ⟨n, nonZeroDivisors.ne_zero hn, hn0⟩
+  obtain ⟨n, e, f, hef, htors⟩ := exists_apply_eq_ite_and_isOfFinAddOrder_sub_sum_smul N
+  have hind : LinearIndependent ℤ e := Fintype.linearIndependent_iff.mpr fun c hc i ↦ by
+    simpa [hef] using congrArg (f i) hc
+  have hspan := span_one_tmul_eq_top_of_isOfFinAddOrder (A := A) (s := Set.range e) fun h ↦
+    ⟨∑ k, f k h • e k, AddSubgroup.sum_mem _ fun k _ ↦ AddSubgroup.zsmul_mem _
+      (AddSubgroup.subset_closure (Set.mem_range_self k)) _, htors h⟩
   rw [← Set.range_comp] at hspan
   obtain ⟨d, rfl⟩ := (Submodule.mem_span_range_iff_exists_fun A).mp
     (hspan ▸ Submodule.mem_top : y ∈ Submodule.span A _)
