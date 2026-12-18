@@ -87,6 +87,12 @@ noncomputable def negUnitLatticeCarrierEquiv : (ι → ℤ) ≃ₗ[ℤ] ↥(-uni
     LinearEquiv.ofEq _ (-unitLattice ι).carrier <| by
       rw [neg_carrier, unitLattice_carrier_eq_span_basisFun, ofGramMatrix_carrier]
 
+@[simp]
+theorem coe_negUnitLatticeCarrierEquiv_apply (f : ι → ℤ) :
+    (negUnitLatticeCarrierEquiv ι f : ι → ℚ) = fun i ↦ (f i : ℚ) := by
+  ext
+  simp [negUnitLatticeCarrierEquiv]
+
 /-- In integer coordinates the form of the negative unit lattice is minus the dot product. -/
 @[simp]
 theorem integralForm_negUnitLatticeCarrierEquiv (f g : ι → ℤ) :
@@ -169,6 +175,18 @@ theorem unitLattice_signature :
   simp at hsum
   simp only [signature, Prod.mk.injEq]
   omega
+
+@[simp]
+theorem sigPos_unitLattice : (unitLattice ι).sigPos = Fintype.card ι :=
+  (Prod.ext_iff.mp (unitLattice_signature ι)).1
+
+@[simp]
+theorem sigNull_unitLattice : (unitLattice ι).sigNull = 0 :=
+  (Prod.ext_iff.mp (Prod.ext_iff.mp (unitLattice_signature ι)).2).1
+
+@[simp]
+theorem sigNeg_unitLattice : (unitLattice ι).sigNeg = 0 :=
+  (Prod.ext_iff.mp (Prod.ext_iff.mp (unitLattice_signature ι)).2).2
 
 /-- The standard unit lattice is unimodular. -/
 theorem isUnimodular_unitLattice : (unitLattice ι).IsUnimodular := by
