@@ -317,19 +317,26 @@ theorem min_deriv_deriv_le_of_eventually {a b v : ℝ → ℝ} {x₀ : ℝ}
     (lt_min_iff.1 hlt).2).and (h.filter_mono nhdsWithin_le_nhds))).exists
   exact (lt_min h1 h2).not_ge h3
 
-/-- If `G = g - (α + s • g' 0)` satisfies `min (G (-τ)) (G τ) ≤ G 0` for all small `τ ≥ 0`, then
-`g'' 0 ≤ 0`: `G` has a vanishing derivative at `0`, and the same second derivative as `g`. -/
-theorem deriv_deriv_nonpos_of_forall_min_le {g : ℝ → ℝ} (hg : ContDiffAt ℝ 2 g 0) (α : ℝ)
+/-- If `min (g (x₀ - τ) + τ * g' x₀) (g (x₀ + τ) - τ * g' x₀) ≤ g x₀` for all small `τ ≥ 0`,
+where `g` is `C²` at `x₀`, then `g'' x₀ ≤ 0`. -/
+theorem deriv_deriv_nonpos_of_forall_min_le {g : ℝ → ℝ} {x₀ : ℝ} (hg : ContDiffAt ℝ 2 g x₀)
     {δ : ℝ} (hδ : 0 < δ) (h : ∀ τ, 0 ≤ τ → τ < δ →
-      min (g (-τ) - (α + -τ * deriv g 0)) (g τ - (α + τ * deriv g 0)) ≤ g 0 - α) :
-    deriv (deriv g) 0 ≤ 0 := by
-  set G : ℝ → ℝ := fun s ↦ g s - (α + s * deriv g 0)
-  have hGc : ContDiffAt ℝ 2 G 0 := hg.sub (by fun_prop)
+      min (g (x₀ - τ) + τ * deriv g x₀) (g (x₀ + τ) - τ * deriv g x₀) ≤ g x₀) :
+    deriv (deriv g) x₀ ≤ 0 := by
+  set G : ℝ → ℝ := fun s ↦ g (x₀ + s) - s * deriv g x₀
+  have hshift : ContDiffAt ℝ 2 (fun s : ℝ ↦ g (x₀ + s)) 0 :=
+    (show ContDiffAt ℝ 2 g (x₀ + 0) by simpa using hg).comp 0
+      (contDiffAt_const.add contDiffAt_id)
+  have hGc : ContDiffAt ℝ 2 G 0 := hshift.sub (by fun_prop)
   have hG1 : deriv G 0 = 0 := by
-    rw [deriv_fun_sub (hg.differentiableAt two_ne_zero) (by fun_prop)]
+    rw [deriv_fun_sub (hshift.differentiableAt two_ne_zero) (by fun_prop),
+      deriv_comp_const_add, add_zero]
     simp
-  have hG2 : deriv (deriv G) 0 = deriv (deriv g) 0 := by
-    rw [deriv_deriv_fun_sub hg (by fun_prop)]
+  have hG2 : deriv (deriv G) 0 = deriv (deriv g) x₀ := by
+    rw [deriv_deriv_fun_sub hshift (by fun_prop)]
+    have h1 : deriv (fun s : ℝ ↦ g (x₀ + s)) = fun s ↦ deriv g (x₀ + s) :=
+      funext fun s ↦ deriv_comp_const_add g x₀ s
+    rw [h1, deriv_comp_const_add, add_zero]
     simp
   have hneg : (fun σ ↦ G (-σ)) = fun σ ↦ G (-1 * σ) := by simp
   have hev : ∀ᶠ σ in 𝓝 (0 : ℝ), min (G σ - G 0) (G (-σ) - G (-0)) ≤ G 0 - G 0 := by
@@ -337,13 +344,13 @@ theorem deriv_deriv_nonpos_of_forall_min_le {g : ℝ → ℝ} (hg : ContDiffAt �
     rw [Metric.mem_ball, Real.dist_eq, sub_zero] at hσ
     rcases le_total 0 σ with h0 | h0
     · have := h σ h0 (lt_of_abs_lt hσ)
-      simp only [G, neg_zero, zero_mul, add_zero] at this ⊢
+      simp only [G, add_zero, zero_mul, sub_zero, neg_zero] at this ⊢
       rcases min_le_iff.1 this with h' | h' <;> simp only [min_le_iff] <;> [right; left] <;>
-        linarith
+        [rw [← sub_eq_add_neg]; skip] <;> linarith
     · have := h (-σ) (neg_nonneg.2 h0) (by rw [abs_lt] at hσ; linarith)
-      simp only [G, neg_neg, neg_zero, zero_mul, add_zero] at this ⊢
+      simp only [G, add_zero, zero_mul, sub_zero, neg_zero] at this ⊢
       rcases min_le_iff.1 this with h' | h' <;> simp only [min_le_iff] <;> [left; right] <;>
-        linarith
+        [rw [show x₀ + σ = x₀ - -σ by ring]; skip] <;> linarith
   have hGc' : ContDiffAt ℝ 2 G (-0) := by rwa [neg_zero]
   have key := min_deriv_deriv_le_of_eventually (b := fun σ ↦ G (-σ)) (v := fun _ ↦ G 0) hGc
     (hGc'.comp (f := fun σ : ℝ ↦ -σ) 0 contDiff_neg.contDiffAt) contDiffAt_const

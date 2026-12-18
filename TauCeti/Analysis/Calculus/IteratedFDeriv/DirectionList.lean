@@ -49,11 +49,13 @@ evaluated on the directions.
   `vs.length` continuous linear maps along `vs` vanishes.
 * `TauCeti.iteratedFDerivAlong_comp_of_hasFDerivAt`: the chain rule for an affine change of
   variables.
-* `List.Perm.iteratedFDerivAlong_eq`, `List.Perm.iteratedFDerivAlong_eq_of_contDiffAt`: reordering
-  the directions does not change the iterated directional derivative (over `ℝ` or `ℂ` for `C^k`
-  maps, and pointwise whenever `minSmoothness 𝕜 vs.length ≤ n`).
+* `List.Perm.iteratedFDerivAlong_eq`, `List.Perm.iteratedFDerivAlong_eq_of_contDiffAt`,
+  `ContDiffAt.iteratedFDerivAlong_append_comm`: reordering the directions does not change the
+  iterated directional derivative (over `ℝ` or `ℂ` for `C^k` maps, and pointwise whenever
+  `minSmoothness 𝕜 vs.length ≤ n`).
 * `TauCeti.iteratedFDerivAlong_ofFn_eq_iteratedFDeriv`,
-  `ContDiffAt.iteratedFDerivAlong_ofFn_eq_iteratedFDeriv`: comparison with `iteratedFDeriv`.
+  `ContDiffAt.iteratedFDerivAlong_ofFn_eq_iteratedFDeriv`,
+  `ContDiffAt.norm_iteratedFDerivAlong_le`: comparison with `iteratedFDeriv` and its norm bound.
 * `ContDiffAt.iteratedFDeriv_comp_perm_of_minSmoothness`,
   `ContDiffAt.domDomCongr_iteratedFDeriv_of_minSmoothness`: symmetry of `iteratedFDeriv` at a
   point when `minSmoothness 𝕜 k ≤ n`.

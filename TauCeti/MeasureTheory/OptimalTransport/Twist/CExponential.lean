@@ -7,7 +7,6 @@ module
 
 public import Mathlib.Analysis.Calculus.InverseFunctionTheorem.FDeriv
 public import TauCeti.MeasureTheory.OptimalTransport.Twist.Basic
-import TauCeti.Analysis.Calculus.FDeriv.Prod
 import TauCeti.Analysis.Calculus.JointImplicitFunction
 
 /-!
@@ -384,26 +383,6 @@ theorem contDiffAt_cExp_of_contDiffOn [CompleteSpace E] {n : WithTop ℕ∞} (hn
   refine ⟨hT, ?_⟩
   filter_upwards [hψ, hψf, hmem] with z hz hzf hzW
   exact ⟨hzW, by rw [hz]; exact hzf⟩
-
-omit [CompleteSpace F] in
-/-- If the source momentum is `p + t • η`, the full derivative evaluated in a source
-direction `u` is `-(p u + t * η u)`. -/
-theorem fderiv_apply_fst_of_neg_fderiv_eq_add_smul (hc : DifferentiableAt ℝ c (x, y))
-    {p η : StrongDual ℝ E} {t : ℝ} (hm : -fderiv ℝ (fun x' ↦ c (x', y)) x = p + t • η)
-    (u : E) : fderiv ℝ c (x, y) (u, 0) = -(p u + t * η u) := by
-  simpa only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.inl_apply, neg_apply,
-    add_apply, smul_apply, smul_eq_mul] using
-    congrArg (· u) ((fderiv_slice_left hc).symm.trans (neg_eq_iff_eq_neg.1 hm))
-
-omit [CompleteSpace F] in
-/-- If the target momentum is `q + t • η`, the full derivative evaluated in a target
-direction `v` is `-(q v + t * η v)`. -/
-theorem fderiv_apply_snd_of_neg_fderiv_eq_add_smul (hc : DifferentiableAt ℝ c (x, y))
-    {q η : StrongDual ℝ F} {t : ℝ} (hm : -fderiv ℝ (fun y' ↦ c (x, y')) y = q + t • η)
-    (v : F) : fderiv ℝ c (x, y) (0, v) = -(q v + t * η v) := by
-  simpa only [ContinuousLinearMap.comp_apply, ContinuousLinearMap.inr_apply, neg_apply,
-    add_apply, smul_apply, smul_eq_mul] using
-    congrArg (· v) ((fderiv_slice_right hc).symm.trans (neg_eq_iff_eq_neg.1 hm))
 
 end Nondegenerate
 

@@ -57,10 +57,10 @@ The converse and Loeper's theorem, the equivalence of the principle with (A3w), 
 ## References
 
 * G. Loeper, *On the regularity of solutions of optimal transportation problems*, Acta Math. 202
-  (2009), 241--283.
+  (2009), 241–283.
 * G. De Philippis and A. Figalli, *The Monge–Ampère equation and its link to optimal
-  transportation*, Bull. Amer. Math. Soc. 51 (2014), 527--580, Theorem 4.6 and (4.12)--(4.13),
-  pp. 38--40.
+  transportation*, Bull. Amer. Math. Soc. 51 (2014), 527–580 (arXiv:1310.6167v1),
+  Theorem 4.6 and (4.12)–(4.13) (arXiv pp. 38–40).
 -/
 
 public section
@@ -146,7 +146,7 @@ private theorem exists_pos_cExp_line (hU : IsOpen U) (hc : ContDiffOn ℝ 4 c (U
   filter_upwards [Metric.ball_mem_nhds 0 hδ] with s hs
   rw [Metric.mem_ball, Real.dist_eq, sub_zero] at hs
   simpa [← Prod.zero_eq_mk] using
-    (deriv_deriv_comp_quadratic_prod ((hcz s hs).of_le (by norm_num)) ξ 0).2
+    (((hcz s hs).of_le (by norm_num)).deriv_and_deriv_deriv_comp_quadratic_prod ξ 0).2
 
 omit [CompleteSpace E] [CompleteSpace F] in
 /-- **Loeper's principle to second order.** Let `x ∈ U`, and let the momenta `p + s • η` at `x`,
@@ -171,9 +171,10 @@ private theorem SatisfiesLoeperMaximumPrinciple.min_deriv_deriv_le (hU : IsOpen 
       (x, cExp c V x (p + s • η)) by simp) ▸ hcz s hs |>.comp (g := c) 0 (by fun_prop)
   have hd1 (s : ℝ) (hs : s ∈ Icc (-τ) τ) :
       deriv (fun σ : ℝ ↦ c (x + σ • ξ + σ ^ 2 • ν, cExp c V x (p + s • η))) 0 = -p ξ := by
-    rw [(deriv_deriv_comp_quadratic_prod (hcz s hs) ξ ν).1]
-    simpa [hηξ] using fderiv_apply_fst_of_neg_fderiv_eq_add_smul
-      ((hcz s hs).differentiableAt two_ne_zero) (hZ s hs).2 ξ
+    rw [((hcz s hs).deriv_and_deriv_deriv_comp_quadratic_prod ξ ν).1,
+      ((hcz s hs).differentiableAt two_ne_zero).fderiv_apply_mk_zero ξ,
+      neg_eq_iff_eq_neg.1 (hZ s hs).2]
+    simp [hηξ]
   have hseg : segment ℝ (-fderiv ℝ (fun x' ↦ c (x', cExp c V x (p + (-τ) • η))) x)
       (-fderiv ℝ (fun x' ↦ c (x', cExp c V x (p + τ • η))) x) ⊆
       (fun y ↦ -fderiv ℝ (fun x' ↦ c (x', y)) x) '' V := by
@@ -230,19 +231,22 @@ theorem SatisfiesLoeperMaximumPrinciple.satisfiesWeakMTW (hU : IsOpen U)
       (hc.contDiffAt (prod_mem_nhds (hU.mem_nhds hx)
         (isOpen_interior.mem_nhds (hZ s hs).1))).of_le (by norm_num)
     have e1 : g s = fderiv ℝ (fderiv ℝ c) (x, cExp c V x (p + s • η)) (ξ, 0) (ξ, 0) := by
-      simpa [← Prod.zero_eq_mk] using (deriv_deriv_comp_quadratic_prod hcz ξ 0).2
-    have e2 := fderiv_apply_fst_of_neg_fderiv_eq_add_smul
-      (hcz.differentiableAt two_ne_zero) (hZ s hs).2 ν
-    rw [(deriv_deriv_comp_quadratic_prod hcz ξ ν).2, e1,
+      simpa [← Prod.zero_eq_mk] using (hcz.deriv_and_deriv_deriv_comp_quadratic_prod ξ 0).2
+    have e2 : fderiv ℝ c (x, cExp c V x (p + s • η)) (ν, 0) = -(p ν + s * η ν) := by
+      rw [(hcz.differentiableAt two_ne_zero).fderiv_apply_mk_zero ν,
+        neg_eq_iff_eq_neg.1 (hZ s hs).2]
+      simp
+    rw [(hcz.deriv_and_deriv_deriv_comp_quadratic_prod ξ ν).2, e1,
       show ((2 : ℝ) • ν, (0 : F)) = (2 : ℝ) • (ν, (0 : F)) by simp, map_smul, smul_eq_mul]
     linear_combination 2 * e2 - s * hην
-  refine deriv_deriv_nonpos_of_forall_min_le hgc (2 * p ν) hδ fun τ hτ hτδ ↦ ?_
+  refine deriv_deriv_nonpos_of_forall_min_le hgc hδ fun τ hτ hτδ ↦ ?_
   have hZ' (s : ℝ) (hs : s ∈ Icc (-τ) τ) := hZ s (abs_lt.2 ⟨by linarith [hs.1], by linarith [hs.2]⟩)
   have := SatisfiesLoeperMaximumPrinciple.min_deriv_deriv_le hU (hc.of_le (by norm_num)) h hx
     hηξ ν hτ hZ'
   rw [hG _ (by rwa [abs_neg, abs_of_nonneg hτ]), hG _ (by rwa [abs_of_nonneg hτ]),
     hG _ (by simpa using hδ)] at this
-  simpa using this
+  simp only [zero_sub, zero_add, zero_mul, add_zero] at this ⊢
+  rcases min_le_iff.1 this with h' | h' <;> simp only [min_le_iff] <;> [left; right] <;> linarith
 
 end Necessity
 

@@ -57,7 +57,7 @@ of `ℝ` and is square integrable on `ℝ` obeys `‖u s‖² ≤ exp (2 K) ∫ 
 The one-sided comparison `TauCeti.le_zero_of_hasDerivAt_le_mul_abs` preserves nonpositivity
 under an upper derivative bound by the absolute value of the function. Applied to the
 first derivative it gives `TauCeti.min_le_of_hasDerivAt_le_mul_abs`, a lower bound
-by the smaller endpoint value on the unit interval.
+by the smaller endpoint value on an interval `[a, b]`.
 
 ## References
 
@@ -99,31 +99,31 @@ theorem le_zero_of_hasDerivAt_le_mul_abs {f' f'' : ℝ → ℝ} {K a b : ℝ} (h
   rw [div_mul_cancel₀ _ (Real.exp_pos _).ne'] at this
   linarith
 
-/-- **Quasi-concavity from a differential inequality.** A function with `f'' ≤ K |f'|` on `[0, 1]`
+/-- **Quasi-concavity from a differential inequality.** A function with `f'' ≤ K |f'|` on `[a, b]`
 stays above the smaller of its values at the endpoints. Otherwise `f'` would be nonpositive at some
-point of `(0, t)` and positive at a later point, which the Grönwall barrier forbids. -/
-theorem min_le_of_hasDerivAt_le_mul_abs {f f' f'' : ℝ → ℝ} {K : ℝ}
-    (hf : ∀ t ∈ Icc (0 : ℝ) 1, HasDerivAt f (f' t) t)
-    (hf' : ∀ t ∈ Icc (0 : ℝ) 1, HasDerivAt f' (f'' t) t)
-    (hK : ∀ t ∈ Icc (0 : ℝ) 1, f'' t ≤ K * |f' t|) {t : ℝ} (ht : t ∈ Icc (0 : ℝ) 1) :
-    min (f 0) (f 1) ≤ f t := by
+point of `(a, t)` and positive at a later point, which the Grönwall barrier forbids. -/
+theorem min_le_of_hasDerivAt_le_mul_abs {f f' f'' : ℝ → ℝ} {K a b : ℝ}
+    (hf : ∀ t ∈ Icc a b, HasDerivAt f (f' t) t)
+    (hf' : ∀ t ∈ Icc a b, HasDerivAt f' (f'' t) t)
+    (hK : ∀ t ∈ Icc a b, f'' t ≤ K * |f' t|) {t : ℝ} (ht : t ∈ Icc a b) :
+    min (f a) (f b) ≤ f t := by
   by_contra! h
-  have h0 : f t < f 0 := h.trans_le (min_le_left _ _)
-  have h1 : f t < f 1 := h.trans_le (min_le_right _ _)
-  have ht0 : 0 < t := ht.1.lt_of_ne (by rintro rfl; exact h0.false)
-  have ht1 : t < 1 := ht.2.lt_of_ne (by rintro rfl; exact h1.false)
-  have hcont : ContinuousOn f (Icc 0 1) := fun s hs ↦ (hf s hs).continuousAt.continuousWithinAt
-  obtain ⟨τ₁, hτ₁, e₁⟩ := exists_hasDerivAt_eq_slope f f' ht0
+  have h0 : f t < f a := h.trans_le (min_le_left _ _)
+  have h1 : f t < f b := h.trans_le (min_le_right _ _)
+  have hta : a < t := ht.1.lt_of_ne (by rintro rfl; exact h0.false)
+  have htb : t < b := ht.2.lt_of_ne (by rintro rfl; exact h1.false)
+  have hcont : ContinuousOn f (Icc a b) := fun s hs ↦ (hf s hs).continuousAt.continuousWithinAt
+  obtain ⟨τ₁, hτ₁, e₁⟩ := exists_hasDerivAt_eq_slope f f' hta
     (hcont.mono (Icc_subset_Icc le_rfl ht.2)) fun s hs ↦ hf s ⟨hs.1.le, hs.2.le.trans ht.2⟩
-  obtain ⟨τ₂, hτ₂, e₂⟩ := exists_hasDerivAt_eq_slope f f' ht1
+  obtain ⟨τ₂, hτ₂, e₂⟩ := exists_hasDerivAt_eq_slope f f' htb
     (hcont.mono (Icc_subset_Icc ht.1 le_rfl)) fun s hs ↦ hf s ⟨ht.1.trans hs.1.le, hs.2.le⟩
   have hneg : f' τ₁ ≤ 0 := by
     rw [e₁]
     exact div_nonpos_of_nonpos_of_nonneg (by linarith) (by linarith)
   have hpos : 0 < f' τ₂ := by
     rw [e₂]
-    exact div_pos (by linarith) (by linarith [hτ₂.2])
-  have hsub : Icc τ₁ τ₂ ⊆ Icc 0 1 := Icc_subset_Icc hτ₁.1.le (hτ₂.2.le)
+    exact div_pos (by linarith) (by linarith)
+  have hsub : Icc τ₁ τ₂ ⊆ Icc a b := Icc_subset_Icc hτ₁.1.le hτ₂.2.le
   linarith [le_zero_of_hasDerivAt_le_mul_abs (hτ₁.2.trans hτ₂.1).le (fun τ hτ ↦ hf' τ (hsub hτ))
     (fun τ hτ ↦ hK τ (hsub hτ)) hneg]
 
