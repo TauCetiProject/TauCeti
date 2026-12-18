@@ -44,7 +44,7 @@ def wedgeIncidence (U : Submodule K W) (n : ℕ) : Submodule K (⋀[K]^n W) wher
   smul_mem' c p hp u hu := by rw [coe_smul, mul_smul_comm, hp u hu, smul_zero]
 
 /-- Membership in the incidence subspace is a family of wedge equations. -/
-theorem mem_wedgeIncidence_iff {U : Submodule K W} {p : ⋀[K]^n W} :
+@[simp] theorem mem_wedgeIncidence_iff {U : Submodule K W} {p : ⋀[K]^n W} :
     p ∈ U.wedgeIncidence n ↔
       ∀ u ∈ U, ExteriorAlgebra.ι K u * (p : ExteriorAlgebra K W) = 0 := Iff.rfl
 
@@ -56,7 +56,7 @@ theorem wedgeIncidence_anti (n : ℕ) :
 @[simp] theorem wedgeIncidence_bot (n : ℕ) :
     (⊥ : Submodule K W).wedgeIncidence n = ⊤ := by
   ext p
-  simp [mem_wedgeIncidence_iff]
+  simp
 
 /-- Incidence with a sum of submodules is incidence with both summands. -/
 theorem wedgeIncidence_sup (U U' : Submodule K W) (n : ℕ) :
@@ -93,7 +93,7 @@ theorem exteriorPower_map_finBasisWedge_mem_wedgeIncidence_iff {F : V →ₗ[K] 
   rw [ιMulti_mem_wedgeIncidence_iff ((exteriorPower.ιMulti_ne_zero_iff _).mp hf), hs]
 
 /-- The equations for the top wedge recover every subspace contained in `D`. -/
-@[simp] theorem finBasisWedge_mem_wedgeIncidence_iff (U : Submodule K V) :
+theorem finBasisWedge_mem_wedgeIncidence_iff (U : Submodule K V) :
     D.finBasisWedge ∈ U.wedgeIncidence (finrank K D) ↔ U ≤ D := by
   simpa only [exteriorPower.map_id, LinearMap.id_apply, map_id] using
     exteriorPower_map_finBasisWedge_mem_wedgeIncidence_iff (D := D) (F := LinearMap.id)

@@ -81,6 +81,21 @@ theorem eq_or_eq_neg (hp : D.IsUnitTopWedge L p) (hq : D.IsUnitTopWedge L q) :
   · exact Or.inl (by rw [h, one_smul])
   · exact Or.inr (by rw [h, neg_smul, one_smul])
 
+/-- An endomorphism fixes the oriented unit wedge exactly when it preserves the
+subspace and has determinant one on that subspace. -/
+theorem exteriorPower_map_eq_self_iff (hp : D.IsUnitTopWedge L p) (F : Module.End ℝ V) :
+    exteriorPower.map _ F p = p ↔
+      ∃ h : ∀ x ∈ D, F x ∈ D, LinearMap.det (F.restrict h) = 1 :=
+  exteriorPower_map_eq_self_iff_of_mem_span hp.mem_span hp.ne_zero F
+
+/-- If the image of a unit wedge is nonzero, incidence means that the image
+of the subspace contains the test subspace. -/
+theorem exteriorPower_map_mem_wedgeIncidence_iff (hp : D.IsUnitTopWedge L p)
+    {W : Type*} [AddCommGroup W] [Module ℝ W] {F : V →ₗ[ℝ] W}
+    (hf : exteriorPower.map _ F p ≠ 0) (U : Submodule ℝ W) :
+    exteriorPower.map _ F p ∈ U.wedgeIncidence (finrank ℝ D) ↔ U ≤ D.map F :=
+  exteriorPower_map_mem_wedgeIncidence_iff_of_mem_span hp.mem_span hf U
+
 /-- Identifying the two orientations permits a restricted determinant of either sign. -/
 theorem exteriorPower_map_eq_or_eq_neg_iff (hp : D.IsUnitTopWedge L p) (F : Module.End ℝ V) :
     exteriorPower.map _ F p = p ∨ exteriorPower.map _ F p = -p ↔
