@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.MeasureTheory.Group.Chart.Comparison
-public import Mathlib.MeasureTheory.Measure.Haar.MulEquivHaarChar
+public import TauCeti.MeasureTheory.Measure.Haar.MulEquivHaarChar
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Data.ENNReal.Pow
 
@@ -44,25 +44,15 @@ private theorem image_measure_pos (he : Function.Semiconj φ F D)
   by_contra! hz
   refine (m.measure_pos_of_mem_nhds ho).ne' (measure_mono_null hi (measure_iUnion_null ?_))
   intro n
-  induction n with
-  | zero => exact nonpos_iff_eq_zero.mp hz
-  | succ n ih =>
-    rw [Function.iterate_succ, preimage_comp]
-    have hs := mulEquivHaarChar_smul_preimage m (X := D^[n] ⁻¹' (φ '' A)) D
-    rw [ih, ENNReal.smul_def, smul_eq_mul] at hs
-    exact (mul_eq_zero.mp hs).resolve_left (by exact_mod_cast (mulEquivHaarChar_pos D).ne')
+  have hs := mulEquivHaarChar_pow_mul_preimage_iterate m D (φ '' A) n
+  have hp : (mulEquivHaarChar D : ℝ≥0∞) ≠ 0 := by exact_mod_cast (mulEquivHaarChar_pos D).ne'
+  exact (mul_eq_zero.mp (hs.trans (nonpos_iff_eq_zero.mp hz))).resolve_left (pow_ne_zero n hp)
 
 private theorem image_measure_iterate (he : Function.Semiconj φ F D) (A : Set V) (n : ℕ) :
     m (φ '' (F^[n] '' A)) = (mulEquivHaarChar D : ℝ≥0∞) ^ n * m (φ '' A) := by
-  induction n with
-  | zero => simp
-  | succ n ih =>
-    have hi : φ '' (F^[n + 1] '' A) = D '' (φ '' (F^[n] '' A)) := by
-      rw [Function.iterate_succ', image_comp]
-      exact he.set_image (F^[n] '' A)
-    have hs := mulEquivHaarChar_smul_preimage m (X := D '' (φ '' (F^[n] '' A))) D
-    rw [preimage_image_eq _ D.injective, ENNReal.smul_def, smul_eq_mul, ih] at hs
-    rw [hi, ← hs, pow_succ', mul_assoc]
+  rw [(he.iterate_right n).set_image]
+  simpa only [preimage_image_eq _ (D.injective.iterate n)] using
+    (mulEquivHaarChar_pow_mul_preimage_iterate m D (D^[n] '' (φ '' A)) n).symm
 
 variable [FiniteDimensional ℝ V] [m.IsInvInvariant]
 

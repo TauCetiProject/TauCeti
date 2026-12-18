@@ -29,7 +29,7 @@ theorem NormedSpace.exists_exp_bounds_nhds_zero {E : Type*} [NormedRing E]
   obtain ⟨U, hu, ht⟩ := (hasStrictFDerivAt_exp_zero (𝕂 := ℝ) (𝔸 := E)).approximates_deriv_on_nhds
     (c := 1 / 2) (Or.inr (by norm_num))
   refine ⟨U, hu, fun x hx y hy ↦ ?_⟩
-  have hl := (abs_norm_sub_norm_le _ _).trans (ht x hx y hy)
-  norm_num at hl
+  have hl : |‖exp x - exp y‖ - ‖x - y‖| ≤ 1 / 2 * ‖x - y‖ := by
+    simpa using (abs_norm_sub_norm_le _ _).trans (ht x hx y hy)
   obtain ⟨h₁, h₂⟩ := abs_le.mp hl
   constructor <;> linarith [norm_nonneg (x - y)]

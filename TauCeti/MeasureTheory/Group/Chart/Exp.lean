@@ -27,6 +27,7 @@ namespace MeasureTheory
 
 variable {E : Type*} [NormedRing E] [NormedAlgebra ℝ E] [CompleteSpace E]
 
+-- Mathlib states its exponential identities for Banach algebras over ℚ.
 attribute [local instance] TauCeti.normedAlgebraRatOfReal
 
 /-- Exponential coordinates on a linear group satisfy a uniform translation bound. -/
