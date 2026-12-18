@@ -41,8 +41,9 @@ presentation is the condition preserved by pullback along arbitrary morphisms of
 why the levels are required to be finitely presented rather than merely coherent.
 
 Coherent formal modules pull back along morphisms `g : 𝔛 ⟶ 𝔜` of adic thickening systems, level by
-level; along an isomorphism `g` this is an equivalence of categories, so isomorphic adic thickening
-systems carry equivalent categories of coherent formal modules. Pulling back along the morphism of
+level, compatibly with composition of morphisms; along an isomorphism `g` this is an equivalence of
+categories, so isomorphic adic thickening systems carry equivalent categories of coherent formal
+modules. Pulling back along the morphism of
 formal completions induced by the inclusion of an open subscheme `U ⊆ X` restricts a coherent
 formal module on `X/V(I)` to `U/V(I|_U)`, and being an isomorphism is a local property: a morphism
 of coherent formal modules on `X/V(I)` is an isomorphism as soon as its restrictions to the
@@ -67,6 +68,8 @@ described by finite modules over the completed ring (Stacks, Lemmas 30.23.1 and 
   coherent formal modules along a morphism of adic thickening systems, an additive functor
   preserving epimorphisms, and an equivalence along an isomorphism
   (`CoherentFormalModule.isEquivalence_pullback`).
+* `TauCeti.AlgebraicGeometry.AdicThickeningSystem.CoherentFormalModule.pullbackComp`: pulling back
+  along `h` and then along `g` is pulling back along `g ≫ h`.
 * `AlgebraicGeometry.Scheme.formalCompletion.completionFunctor`: the completion functor from
   finitely presented `𝒪_X`-modules to coherent formal modules on the formal completion.
 * `AlgebraicGeometry.Scheme.formalCompletion.finiteLocallyFreeCompletionFunctor`: its restriction
@@ -454,6 +457,75 @@ instance pullback_preservesEpimorphisms (g : 𝔛 ⟶ 𝔜) : (pullback g).Prese
   preserves φ _ := (epi_iff_forall_epi_app _).mpr fun n ↦ by
     have := (epi_iff_forall_epi_app φ).mp ‹_› n
     exact Functor.map_epi (Scheme.Modules.pullback (g.app n)) (φ.app n)
+
+section Comp
+
+variable {𝔚 : AdicThickeningSystem.{u}}
+
+/-- The reduction isomorphisms of the iterated pullback along `h` and then `g`, and of the pullback
+along `g ≫ h`, agree through the composition isomorphisms of pullback of modules. -/
+private lemma pullbackComp_transition (g : 𝔛 ⟶ 𝔜) (h : 𝔜 ⟶ 𝔚) (n : ℕ)
+    {M₁ : (𝔚.X (n + 1)).Modules} {M₀ : (𝔚.X n).Modules}
+    (T : (Scheme.Modules.pullback (𝔚.ι n)).obj M₁ ⟶ M₀) :
+    (Scheme.Modules.pullback (𝔛.ι n)).map
+        ((Scheme.Modules.pullbackComp (g.app (n + 1)) (h.app (n + 1))).hom.app M₁) ≫
+      (Scheme.Modules.pullbackCompIsoOfCommSq
+        (CommSq.vert_comp ⟨g.naturality n⟩ ⟨h.naturality n⟩)).hom.app M₁ ≫
+        (Scheme.Modules.pullback (g.app n ≫ h.app n)).map T =
+    ((Scheme.Modules.pullbackCompIsoOfCommSq ⟨g.naturality n⟩).hom.app
+        ((Scheme.Modules.pullback (h.app (n + 1))).obj M₁) ≫
+      (Scheme.Modules.pullback (g.app n)).map
+        ((Scheme.Modules.pullbackCompIsoOfCommSq ⟨h.naturality n⟩).hom.app M₁ ≫
+          (Scheme.Modules.pullback (h.app n)).map T)) ≫
+      (Scheme.Modules.pullbackComp (g.app n) (h.app n)).hom.app M₀ := by
+  rw [Scheme.Modules.pullbackCompIsoOfCommSq_vert_comp_hom_app_assoc, Functor.map_comp,
+    Category.assoc, Category.assoc, ← Functor.comp_map, NatTrans.naturality]
+
+/-- The component at level `n` of `pullbackComp g h`, typed by the levels of the two pullbacks. -/
+private def pullbackCompApp (g : 𝔛 ⟶ 𝔜) (h : 𝔜 ⟶ 𝔚)
+    (M : CoherentFormalModule 𝔚) (n : ℕ) :
+    ((pullback h ⋙ pullback g).obj M).obj n ≅ ((pullback (g ≫ h)).obj M).obj n :=
+  (Scheme.Modules.pullbackComp (g.app n) (h.app n)).app (M.obj n)
+
+private lemma pullbackCompApp_naturality (g : 𝔛 ⟶ 𝔜) (h : 𝔜 ⟶ 𝔚) (M : CoherentFormalModule 𝔚)
+    (n : ℕ) :
+    (Scheme.Modules.pullback (𝔛.ι n)).map (pullbackCompApp g h M (n + 1)).hom ≫
+        (((pullback (g ≫ h)).obj M).transitionIso n).hom =
+      (((pullback h ⋙ pullback g).obj M).transitionIso n).hom ≫ (pullbackCompApp g h M n).hom :=
+  pullbackComp_transition g h n (M.transitionIso n).hom
+
+/-- Pulling back coherent formal modules along `h` and then along `g` is pulling back along
+`g ≫ h`, levelwise through the composition isomorphisms `g.app n ^* h.app n ^* ≅ (g ≫ h).app n ^*`
+of pullback of modules. -/
+def pullbackComp (g : 𝔛 ⟶ 𝔜) (h : 𝔜 ⟶ 𝔚) :
+    pullback h ⋙ pullback g ≅ pullback (g ≫ h) :=
+  NatIso.ofComponents (fun M ↦ isoMk (pullbackCompApp g h M) (pullbackCompApp_naturality g h M))
+    fun φ ↦ by
+      refine hom_ext fun n ↦ ?_
+      rw [comp_app, comp_app, isoMk_hom_app, isoMk_hom_app]
+      exact (Scheme.Modules.pullbackComp (g.app n) (h.app n)).hom.naturality (φ.app n)
+
+@[simp]
+theorem pullbackComp_hom_app_app (g : 𝔛 ⟶ 𝔜) (h : 𝔜 ⟶ 𝔚) (M : CoherentFormalModule 𝔚) (n : ℕ) :
+    ((pullbackComp g h).hom.app M).app n =
+      (Scheme.Modules.pullbackComp (g.app n) (h.app n)).hom.app (M.obj n) := by
+  simp only [pullbackComp, NatIso.ofComponents_hom_app, isoMk_hom_app, pullbackCompApp,
+    Iso.app_hom]
+  -- The two sides differ only in how the source and target modules are written: as levels of the
+  -- pullbacks of `M`, or as pullbacks of the levels of `M`.
+  rfl
+
+@[simp]
+theorem pullbackComp_inv_app_app (g : 𝔛 ⟶ 𝔜) (h : 𝔜 ⟶ 𝔚) (M : CoherentFormalModule 𝔚) (n : ℕ) :
+    ((pullbackComp g h).inv.app M).app n =
+      (Scheme.Modules.pullbackComp (g.app n) (h.app n)).inv.app (M.obj n) := by
+  simp only [pullbackComp, NatIso.ofComponents_inv_app, isoMk_inv_app, pullbackCompApp,
+    Iso.app_inv]
+  -- The two sides differ only in how the source and target modules are written: as levels of the
+  -- pullbacks of `M`, or as pullbacks of the levels of `M`.
+  rfl
+
+end Comp
 
 /-- **Isomorphisms of coherent formal modules are local.** Let `g i : 𝔘 i ⟶ 𝔛` be morphisms of
 adic thickening systems such that at every level `n` the components `(g i).app n` are open

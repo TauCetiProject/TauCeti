@@ -48,12 +48,6 @@ private theorem image_measure_pos (he : Function.Semiconj φ F D)
   have hp : (mulEquivHaarChar D : ℝ≥0∞) ≠ 0 := by exact_mod_cast (mulEquivHaarChar_pos D).ne'
   exact (mul_eq_zero.mp (hs.trans (nonpos_iff_eq_zero.mp hz))).resolve_left (pow_ne_zero n hp)
 
-private theorem image_measure_iterate (he : Function.Semiconj φ F D) (A : Set V) (n : ℕ) :
-    m (φ '' (F^[n] '' A)) = (mulEquivHaarChar D : ℝ≥0∞) ^ n * m (φ '' A) := by
-  rw [(he.iterate_right n).set_image]
-  simpa only [preimage_image_eq _ (D.injective.iterate n)] using
-    (mulEquivHaarChar_pow_mul_preimage_iterate m D (D^[n] '' (φ '' A)) n).symm
-
 variable [FiniteDimensional ℝ V] [m.IsInvInvariant]
 
 include m in
@@ -82,7 +76,8 @@ theorem mulEquivHaarChar_eq_abs_det (hφ : Continuous φ) (ho : range φ ∈ �
     replace has := has.trans interior_subset
     have hA : A ⊆ U := has.trans inter_subset_left
     have hB : F^[n] '' A ⊆ U := image_subset_iff.mpr (has.trans inter_subset_right)
-    have hμ : m (φ '' (F^[n] '' A)) = a ^ n * m (φ '' A) := image_measure_iterate m he A n
+    have hμ : m (φ '' (F^[n] '' A)) = a ^ n * m (φ '' A) := by
+      rw [(he.iterate_right n).set_image, mulEquivHaarChar_pow_mul_image_iterate]
     have hν : ν (F^[n] '' A) = b ^ n * ν A := by
       rw [← FunLike.coe_pow_eq_iterate, addHaar_image_linearMap, map_pow, abs_pow,
         ENNReal.ofReal_pow (abs_nonneg _)]

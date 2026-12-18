@@ -10,7 +10,7 @@ public import Mathlib.MeasureTheory.Measure.Haar.MulEquivHaarChar
 /-!
 # Haar measure under iterates of a continuous group automorphism
 
-The Haar factor of an automorphism gives the measure of the preimage under each iterate.
+The Haar factor gives the measures of images and preimages under each iterate.
 The set can be arbitrary because the measure is regular.
 -/
 
@@ -34,5 +34,13 @@ theorem mulEquivHaarChar_pow_mul_preimage_iterate (m : Measure G) [m.IsHaarMeasu
     have hs := mulEquivHaarChar_smul_preimage m (X := D^[n] ⁻¹' X) D
     rw [ENNReal.smul_def, smul_eq_mul] at hs
     rw [Function.iterate_succ, Set.preimage_comp, pow_succ, mul_assoc, hs, ih]
+
+/-- The image under the `n`th iterate has measure equal to the original
+measure times the `n`th power of the Haar factor. -/
+theorem mulEquivHaarChar_pow_mul_image_iterate (m : Measure G) [m.IsHaarMeasure]
+    [m.Regular] (D : G ≃ₜ* G) (X : Set G) (n : ℕ) :
+    m (D^[n] '' X) = (mulEquivHaarChar D : ℝ≥0∞) ^ n * m X := by
+  simpa only [Set.preimage_image_eq _ (D.injective.iterate n)] using
+    (mulEquivHaarChar_pow_mul_preimage_iterate m D (D^[n] '' X) n).symm
 
 end MeasureTheory
