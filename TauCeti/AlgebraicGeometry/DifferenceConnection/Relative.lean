@@ -10,6 +10,7 @@ public import TauCeti.AlgebraicGeometry.EffectiveCartierDivisor.Basic
 public import TauCeti.AlgebraicGeometry.IdealSheaf.Comap
 public import TauCeti.AlgebraicGeometry.VectorBundle.Functoriality
 import TauCeti.AlgebraicGeometry.VectorBundle.CartierComplement
+import TauCeti.CategoryTheory.Limits.Shapes.Biproduct.Basic
 import TauCeti.CategoryTheory.Limits.Shapes.ZeroMorphisms
 import TauCeti.CategoryTheory.NatTrans
 
@@ -148,6 +149,24 @@ instance : Preadditive (RelativeDifferenceConnection σ I) where
   add_comp _ _ _ _ _ _ := hom_ext (Preadditive.add_comp _ _ _ _ _ _)
   comp_add _ _ _ _ _ _ := hom_ext (Preadditive.comp_add _ _ _ _ _ _)
 
+section HomProjections
+
+variable {E F : RelativeDifferenceConnection σ I}
+
+@[simp] lemma hom_hom_zero : (0 : E ⟶ F).hom.hom = 0 := (rfl)
+
+@[simp] lemma hom_hom_add (f g : E ⟶ F) : (f + g).hom.hom = f.hom.hom + g.hom.hom := (rfl)
+
+@[simp] lemma hom_hom_neg (f : E ⟶ F) : (-f).hom.hom = -f.hom.hom := (rfl)
+
+@[simp] lemma hom_hom_sub (f g : E ⟶ F) : (f - g).hom.hom = f.hom.hom - g.hom.hom := (rfl)
+
+@[simp] lemma hom_hom_nsmul (n : ℕ) (f : E ⟶ F) : (n • f).hom.hom = n • f.hom.hom := (rfl)
+
+@[simp] lemma hom_hom_zsmul (n : ℤ) (f : E ⟶ F) : (n • f).hom.hom = n • f.hom.hom := (rfl)
+
+end HomProjections
+
 instance : (forget σ I).Additive where
   map_add := by
     intros
@@ -165,6 +184,7 @@ private theorem hasBinaryBiproduct (E F : RelativeDifferenceConnection σ I) :
   let σp := FiniteLocallyFreeSheaf.pullback σ
   have := preservesBinaryBiproducts_of_preservesBiproducts Uj
   have := preservesBinaryBiproducts_of_preservesBiproducts σp
+  have := preservesBinaryBiproducts_of_preservesBiproducts (σp ⋙ Uj)
   let P : RelativeDifferenceConnection σ I :=
     mk (E.sheaf ⊞ F.sheaf) (Uj.mapBiprod E.sheaf F.sheaf ≪≫ biprod.mapIso E.iso F.iso ≪≫
       (Uj.mapBiprod (σp.obj E.sheaf) (σp.obj F.sheaf)).symm ≪≫
@@ -179,14 +199,11 @@ private theorem hasBinaryBiproduct (E F : RelativeDifferenceConnection σ I) :
       (h2 : G.iso.hom ≫ Uj.map (σp.map (ιG ≫ biprod.snd)) =
         Uj.map (ιG ≫ biprod.snd) ≫ F.iso.hom) :
       G.iso.hom ≫ Uj.map (σp.map ιG) = Uj.map ιG ≫ P.iso.hom := by
-    let cIso := Uj.mapIso (σp.mapBiprod E.sheaf F.sheaf) ≪≫
-      Uj.mapBiprod (σp.obj E.sheaf) (σp.obj F.sheaf)
-    rw [← cancel_mono cIso.hom]
-    apply biprod.hom_ext
-    · simpa [cIso, Functor.mapBiprod_hom, Category.assoc, hfst,
-        ← CategoryTheory.Functor.map_comp] using h1.trans (by simp [Category.assoc])
-    · simpa [cIso, Functor.mapBiprod_hom, Category.assoc, hsnd,
-        ← CategoryTheory.Functor.map_comp] using h2.trans (by simp [Category.assoc])
+    refine Functor.map_biprod_hom_ext (F := σp ⋙ Uj) ?_ ?_
+    · simpa only [Functor.comp_map, CategoryTheory.Functor.map_comp, Category.assoc, hfst]
+        using h1
+    · simpa only [Functor.comp_map, CategoryTheory.Functor.map_comp, Category.assoc, hsnd]
+        using h2
   exact hasBinaryBiproduct_of_total
     { pt := P, fst := homMk biprod.fst hfst, snd := homMk biprod.snd hsnd,
       inl := homMk biprod.inl
@@ -264,6 +281,9 @@ using the pullback composition comparison on the source and target sheaves. -/
 instance enlarge_faithful {I' I : X.IdealSheafData} (h : I' ≤ I) : (enlarge σ h).Faithful where
   map_injective h' := hom_ext (by simpa [enlarge] using congrArg (fun f ↦ f.hom.hom) h')
 
+instance enlarge_additive {I' I : X.IdealSheafData} (h : I' ≤ I) : (enlarge σ h).Additive where
+  map_add := hom_ext rfl
+
 /-- Enlarging an effective Cartier divisor `D` to `D' ≥ D` (`I' ≤ I` with `I'` effective Cartier)
 induces a **fully faithful** functor on regular horizontal morphisms. -/
 theorem enlarge_full {I' I : X.IdealSheafData} (h : I' ≤ I) (hI' : I'.IsEffectiveCartier) :
@@ -313,6 +333,18 @@ def enlargeMulRight (I J : X.IdealSheafData) :
 /-- The right comparison into the common pole divisor is enlargement along `I * J ≤ J`. -/
 @[simp] lemma enlargeMulRight_def (I J : X.IdealSheafData) :
     enlargeMulRight σ I J = enlarge σ (mul_le_of_le_one_left bot_le le_top) := (rfl)
+
+instance enlargeMulLeft_faithful (I J : X.IdealSheafData) : (enlargeMulLeft σ I J).Faithful :=
+  enlarge_faithful σ _
+
+instance enlargeMulLeft_additive (I J : X.IdealSheafData) : (enlargeMulLeft σ I J).Additive :=
+  enlarge_additive σ _
+
+instance enlargeMulRight_faithful (I J : X.IdealSheafData) : (enlargeMulRight σ I J).Faithful :=
+  enlarge_faithful σ _
+
+instance enlargeMulRight_additive (I J : X.IdealSheafData) : (enlargeMulRight σ I J).Additive :=
+  enlarge_additive σ _
 
 end Enlargement
 
@@ -386,6 +418,10 @@ complements and then uses the square expressing equivariance. -/
   change (FiniteLocallyFreeSheaf.pullback h).map f.hom.hom =
     𝟙 _ ≫ (FiniteLocallyFreeSheaf.pullback h).map f.hom.hom ≫ 𝟙 _; simp
 
+instance pullback_additive {X X' : Scheme.{u}} {σ : X ⟶ X} {σ' : X' ⟶ X'} (h : X' ⟶ X)
+    (hcomm : h ≫ σ = σ' ≫ h) (I : X.IdealSheafData) : (pullback h hcomm I).Additive where
+  map_add := hom_ext ((FiniteLocallyFreeSheaf.pullback h).map_add)
+
 /-- Base change of relative difference connections along `g : S' ⟶ S` for a scheme `X ⟶ B` with
 `B`-endomorphism `σ`, using `X ×_B S' ⟶ X ×_B S`. -/
 def baseChange {B S S' X : Scheme.{u}} (f : X ⟶ B) (s : S ⟶ B) (g : S' ⟶ S)
@@ -404,6 +440,11 @@ def baseChange {B S S' X : Scheme.{u}} (f : X ⟶ B) (s : S ⟶ B) (g : S' ⟶ S
     baseChange f s g σ hσ I =
       pullback (Limits.pullback.map f (g ≫ s) f s (𝟙 X) g (𝟙 B) (by simp) (by simp))
         (by ext <;> simp) I := (rfl)
+
+instance baseChange_additive {B S S' X : Scheme.{u}} (f : X ⟶ B) (s : S ⟶ B) (g : S' ⟶ S)
+    (σ : X ⟶ X) (hσ : σ ≫ f = f) (I : (Limits.pullback f s).IdealSheafData) :
+    (baseChange f s g σ hσ I).Additive :=
+  pullback_additive _ _ I
 
 /-- For a projection `π : Y ⟶ B` invariant under `σ : Y ⟶ Y` (`σ ≫ π = π`) and any finite
 locally free sheaf `L` on `B`, the pullback `π^* L` carries a canonical relative difference

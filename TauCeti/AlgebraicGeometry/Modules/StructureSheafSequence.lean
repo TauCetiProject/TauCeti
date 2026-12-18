@@ -15,7 +15,6 @@ public import TauCeti.AlgebraicGeometry.Modules.Quasicoherent.Pushforward.QuasiS
 public import TauCeti.AlgebraicGeometry.Modules.Tensor.Product
 public import TauCeti.AlgebraicGeometry.Modules.Unit
 import Mathlib.Algebra.Category.ModuleCat.Presheaf.EpiMono
-import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 import TauCeti.AlgebraicGeometry.Modules.Pushforward.Unit
 
 /-!
@@ -168,10 +167,8 @@ theorem hom_eq_of_restrictFunctor_map_eq_unit {U X : Scheme.{u}} (j : U ⟶ X)
     [IsOpenImmersion j] [IsSchemeTheoreticallyDominant j] [QuasiCompact j]
     {M : X.Modules} {ψ₁ ψ₂ : M ⟶ unit X}
     (h : (restrictFunctor j).map ψ₁ = (restrictFunctor j).map ψ₂) : ψ₁ = ψ₂ := by
-  let e := (restrictFunctorIsoPullback j).hom
-  have hp := e.naturality ψ₁
-  rw [h, e.naturality ψ₂] at hp
-  have heq := (cancel_epi (e.app M)).mp hp.symm
+  have heq : (pullback j).map ψ₁ = (pullback j).map ψ₂ := by
+    rw [← NatIso.naturality_1 (restrictFunctorIsoPullback j), h, NatIso.naturality_1]
   have htrans := congrArg ((pullbackPushforwardAdjunction j).homEquiv M (unit U))
     (congrArg (· ≫ (pullbackObjUnitIso j).hom) heq)
   let m : unit X ⟶ (pushforward j).obj (unit U) :=

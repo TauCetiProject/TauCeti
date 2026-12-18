@@ -7,7 +7,6 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.SchemeTheoreticallyDominant
 public import TauCeti.AlgebraicGeometry.VectorBundle.FiniteLocallyFree
-import TauCeti.Algebra.Category.ModuleCat.Sheaf.Free.Basic
 import TauCeti.AlgebraicGeometry.Modules.StructureSheafSequence
 import TauCeti.AlgebraicGeometry.VectorBundle.OpenCover
 
@@ -73,11 +72,9 @@ theorem hom_eq_of_restrictFunctor_map_eq {U X : Scheme.{u}} (j : U ⟶ X)
     congr 1
     have hcomp := (restrictFunctorComp jW W.ι).symm ≪≫
       restrictFunctorCongr (morphismRestrict_ι j W) ≪≫ restrictFunctorComp (j ⁻¹ᵁ W).ι j
-    rw [← cancel_mono (hcomp.hom.app N)]
-    have hnat₁ := hcomp.hom.naturality φ₁
-    have hnat₂ := hcomp.hom.naturality φ₂
-    simp only [Functor.comp_map] at hnat₁ hnat₂
-    rw [hnat₁, hnat₂, h]
+    exact (NatIso.naturality_2 hcomp φ₁).symm.trans <| (congrArg (fun ψ ↦
+      hcomp.hom.app M ≫ (restrictFunctor (j ⁻¹ᵁ W).ι).map ψ ≫ hcomp.inv.app N) h).trans
+        (NatIso.naturality_2 hcomp φ₂)
   exact (cancel_mono isoN.hom).mp (hom_eq_of_restrictFunctor_map_eq_free jW hres)
 
 end
@@ -98,12 +95,10 @@ theorem pullback_faithful_of_isSchemeTheoreticallyDominant {U X : Scheme.{u}} (j
   map_injective {E F} φ₁ φ₂ h := by
     apply ObjectProperty.hom_ext
     refine Scheme.Modules.hom_eq_of_restrictFunctor_map_eq j F.property ?_
-    have hnat₁ := (Scheme.Modules.restrictFunctorIsoPullback j).hom.naturality φ₁.hom
-    have hnat₂ := (Scheme.Modules.restrictFunctorIsoPullback j).hom.naturality φ₂.hom
-    rw [← cancel_mono ((Scheme.Modules.restrictFunctorIsoPullback j).hom.app F.obj), hnat₁, hnat₂]
     have h' : (Scheme.Modules.pullback j).map φ₁.hom = (Scheme.Modules.pullback j).map φ₂.hom := by
       have hh := congrArg (fun x : (pullback j).obj E ⟶ (pullback j).obj F ↦ x.hom) h
       simpa only [pullback_map_hom, cancel_epi, cancel_mono] using hh
-    rw [h']
+    rw [← NatIso.naturality_2 (Scheme.Modules.restrictFunctorIsoPullback j) φ₁.hom,
+      ← NatIso.naturality_2 (Scheme.Modules.restrictFunctorIsoPullback j) φ₂.hom, h']
 
 end TauCeti.AlgebraicGeometry.FiniteLocallyFreeSheaf

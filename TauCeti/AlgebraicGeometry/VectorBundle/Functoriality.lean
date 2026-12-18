@@ -135,9 +135,7 @@ private def pullbackCompCompιIso (f : X ⟶ Y) (g : Y ⟶ Z) :
     (pullback g ⋙ pullback f) ⋙ (Scheme.Modules.isFiniteLocallyFree X).ι ≅
       (Scheme.Modules.isFiniteLocallyFree Z).ι ⋙
         (Scheme.Modules.pullback g ⋙ Scheme.Modules.pullback f) :=
-  Functor.associator _ _ _ ≪≫ Functor.isoWhiskerLeft _ (pullbackCompιIso f) ≪≫
-    (Functor.associator _ _ _).symm ≪≫ Functor.isoWhiskerRight (pullbackCompιIso g) _ ≪≫
-    Functor.associator _ _ _
+  (CatCommSq.hComp' ⟨pullbackCompιIso g⟩ ⟨pullbackCompιIso f⟩).iso
 
 /-- The comparison `t^* r^* ≅ l^* b^*` around a commutative square of schemes, obtained by
 lifting `Scheme.Modules.pullbackCompIsoOfCommSq` to finite locally free sheaves. -/
@@ -156,8 +154,8 @@ lemma pullbackCompIsoOfCommSq_hom_app_hom {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶
       eqToHom (by simp only [Functor.comp_obj, pullback_obj_obj]) ≫
         (Scheme.Modules.pullbackCompIsoOfCommSq sq).hom.app E.obj ≫
         eqToHom (by simp only [Functor.comp_obj, pullback_obj_obj]) := by
-  simp [pullbackCompIsoOfCommSq, pullbackCompCompιIso, eqToHom_map, eqToHom_trans_assoc,
-    eqToHom_trans, ← ObjectProperty.ι_map]
+  simp [pullbackCompIsoOfCommSq, pullbackCompCompιIso, eqToHom_map, eqToHom_trans,
+    ← ObjectProperty.ι_map]
 
 /-- On underlying modules the inverse comparison around a square is the inverse module
 comparison, with the object transports for the two composite pullbacks. -/
@@ -168,8 +166,8 @@ lemma pullbackCompIsoOfCommSq_inv_app_hom {t : X ⟶ Y} {l : X ⟶ W} {r : Y ⟶
       eqToHom (by simp only [Functor.comp_obj, pullback_obj_obj]) ≫
         (Scheme.Modules.pullbackCompIsoOfCommSq sq).inv.app E.obj ≫
         eqToHom (by simp only [Functor.comp_obj, pullback_obj_obj]) := by
-  simp [pullbackCompIsoOfCommSq, pullbackCompCompιIso, eqToHom_map, eqToHom_trans_assoc,
-    eqToHom_trans, ← ObjectProperty.ι_map]
+  simp [pullbackCompIsoOfCommSq, pullbackCompCompιIso, eqToHom_map, eqToHom_trans,
+    ← ObjectProperty.ι_map]
 
 /-- For a section `f` of `g`, the composite pullback is naturally isomorphic to the identity,
 by lifting `Scheme.Modules.pullbackCompIsoId` to finite locally free sheaves. -/
@@ -186,8 +184,7 @@ lemma pullbackCompIsoId_hom_app_hom {f : X ⟶ Y} {g : Y ⟶ X} (h : f ≫ g = �
     ((pullbackCompIsoId h).hom.app E).hom =
       eqToHom (by simp only [Functor.comp_obj, pullback_obj_obj]) ≫
         (Scheme.Modules.pullbackCompIsoId h).hom.app E.obj := by
-  simp [pullbackCompIsoId, pullbackCompCompιIso, eqToHom_map, eqToHom_trans_assoc,
-    ← ObjectProperty.ι_map]
+  simp [pullbackCompIsoId, pullbackCompCompιIso, eqToHom_map, ← ObjectProperty.ι_map]
 
 /-- On underlying modules the inverse section comparison is the inverse module comparison. -/
 @[simp]
