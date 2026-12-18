@@ -190,12 +190,16 @@ noncomputable def single (E : ExactStructure C) (hX : P X) : FiniteFlag E P X 1 
   let F : Filtration X (Fin 2) := ⟨ComposableArrows.mk₁ u⟩
   let p : ∀ i : Fin 1, F.obj i.succ ⟶ X :=
     Fin.cases (𝟙 X) (fun i ↦ Fin.elim0 i)
+  -- On the unique step, `ComposableArrows.mk₁` maps `homOfLE` to `u`.
+  -- The left component of `MonoOver.leTop` is the source arrow, here zero.
   have hu : F.flagStep 0 = (0 : (0 : C) ⟶ X) :=
     Filtration.flagStep_mk F.toMonoOver 0
   have w (i : Fin 1) : F.flagStep i ≫ p i = 0 := by
     obtain rfl := Subsingleton.elim i 0
     rw [hu]
     exact zero_comp
+  -- At the last index `mk₁ u` returns the target of `MonoOver.leTop`, whose arrow
+  -- is definitionally `𝟙 X`.
   refine ⟨F, isZero_zero C, inferInstanceAs (IsIso (𝟙 X)), fun _ ↦ X, p,
     w, ?_, fun _ ↦ hX⟩
   intro i

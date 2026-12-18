@@ -156,6 +156,8 @@ lemma getElem_stages (F : FiniteFlag E P X n) (i : ℕ) (hi : i < F.stages.lengt
 def nil (E : ExactStructure C) (P : ObjectProperty C) (hX : IsZero X) : FiniteFlag E P X 0 where
   filtration := ⟨(Functor.const _).obj (MonoOver.mk (𝟙 X))⟩
   bottom := hX
+  -- At the last index the constant functor returns `MonoOver.mk (𝟙 X)`, whose arrow
+  -- is definitionally the identity.
   top := inferInstanceAs (IsIso (𝟙 X))
   piece := Fin.elim0
   π i := Fin.elim0 i
