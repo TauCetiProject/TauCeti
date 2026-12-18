@@ -192,12 +192,7 @@ theorem _root_.ContinuousLinearMap.compLpL_translateLp {G : Type*} [NormedAddCom
 theorem translateLp_smul {𝕜 : Type*} [NormedField 𝕜] [NormedSpace 𝕜 F]
     (mu : Measure E) [mu.IsAddRightInvariant] (h : E) (c : 𝕜) (f : Lp F p mu) :
     translateLp mu p h (c • f) = c • translateLp mu p h f := by
-  apply Lp.ext
-  filter_upwards [coeFn_translateLp (mu := mu) h (c • f),
-    Lp.coeFn_smul c (translateLp mu p h f), coeFn_translateLp (mu := mu) h f,
-    (measurePreserving_add_right mu h).quasiMeasurePreserving.ae_eq_comp
-      (Lp.coeFn_smul c f)] with x h₁ h₂ h₃ h₄
-  simpa only [Function.comp_apply, Pi.smul_apply, h₂, h₃] using h₁.trans h₄
+  simp only [translateLp, Lp.compMeasurePreservingₗᵢEquiv_apply, Lp.compMeasurePreserving_smul]
 
 /-- Translating by `h₁ + h₂` is translating by `h₂` and then by `h₁`, so these
 equivalences give a left action even when addition is not commutative. -/
