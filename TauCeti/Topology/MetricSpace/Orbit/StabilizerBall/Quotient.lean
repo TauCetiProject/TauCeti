@@ -120,12 +120,12 @@ theorem isometry_stabilizerBallQuotientMap
 private theorem stabilizerBallQuotientMap_bijective
     (hsep : ∀ g : G, dist x (g • x) < 4 * r → g ∈ stabilizer G x) :
     Function.Bijective (stabilizerBallQuotientMap G x r) :=
-  ⟨fun p q hpq ↦ (stabilizerBall G x r).orbitRelQuotientMap_injective (fun g y hy hgy ↦ by
-    have hr : 0 < r := dist_nonneg.trans_lt ((mem_stabilizerBall G x r).mp hy)
-    exact mem_stabilizer_of_dist_lt hsep ⟨g • y, hgy⟩ ⟨y, hy⟩ g (by
-      simpa only [dist_self] using (mul_pos (by norm_num : (0 : ℝ) < 2) hr)))
-    (by simpa only [stabilizerBallQuotientMap, val_codRestrict_apply] using
-      congrArg Subtype.val hpq), stabilizerBallQuotientMap_surjective G x r⟩
+  ⟨(Set.injective_codRestrict _).2 <|
+      (stabilizerBall G x r).orbitRelQuotientMap_injective (fun g y hy hgy ↦ by
+        have hr : 0 < r := dist_nonneg.trans_lt ((mem_stabilizerBall G x r).mp hy)
+        exact mem_stabilizer_of_dist_lt hsep ⟨g • y, hgy⟩ ⟨y, hy⟩ g (by
+          simpa only [dist_self] using (mul_pos (by norm_num : (0 : ℝ) < 2) hr))),
+    stabilizerBallQuotientMap_surjective G x r⟩
 
 /-- If every element moving the center less than `4 * r` fixes it, the stabilizer quotient of
 the actual open ball is isometrically equivalent to the global quotient ball. -/
