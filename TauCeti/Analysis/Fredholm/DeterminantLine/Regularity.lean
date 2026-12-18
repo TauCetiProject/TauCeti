@@ -57,6 +57,8 @@ path does not depend on the regularity level at which the operators are realized
 
 * `ContinuousLinearMap.IsFredholm.detLineSign_map_detLineEquivOfRegularity`: the identifications
   preserve determinant signs.
+* `ContinuousLinearMap.IsFredholm.detLineEquivOfRegularity_trans`: the identifications of two
+  regularity squares compose to that of the composite square.
 * `TauCeti.IsDetLineCoherentWithinAt.detLineEquivOfRegularity`: the identifications preserve
   coherence.
 * `TauCeti.detLineOrientationTransport_map_detLineEquivOfRegularity`: orientation transport
@@ -134,6 +136,36 @@ theorem IsFredholm.detLineCongrOfEq_trans_detLineEquivOfRegularity {T₂ : E →
         (LinearMap.detLineCongrOfEq (congrArg (fun S : E →L[𝕜] F ↦ (S : E →ₗ[𝕜] F)) h)) := by
   subst h h'
   simp only [LinearMap.detLineCongrOfEq_rfl, LinearEquiv.refl_trans, LinearEquiv.trans_refl]
+
+/-- **Regularity squares compose.** Let `T : E → F` and `T₁ : E₁ → F₁` be Fredholm, related by a
+regularity square `T ∘ i = j ∘ T₁`, and let `T₀ : E₀ → F₀` be related to `T₁` by a regularity
+square `T₁ ∘ i₀ = j₀ ∘ T₀`. Then the identification of the determinant lines of `T₀` and `T` given
+by the composite square `T ∘ i'' = j'' ∘ T₀`, with `i'' = i ∘ i₀` and `j'' = j ∘ j₀`, is the
+composite of the identifications of the two squares. -/
+theorem IsFredholm.detLineEquivOfRegularity_trans {E₁ F₁ E₀ F₀ : Type*} [AddCommGroup E₁]
+    [Module 𝕜 E₁] [TopologicalSpace E₁] [AddCommGroup F₁] [Module 𝕜 F₁] [TopologicalSpace F₁]
+    [IsTopologicalAddGroup F₁] [ContinuousSMul 𝕜 F₁] [AddCommGroup E₀] [Module 𝕜 E₀]
+    [AddCommGroup F₀] [Module 𝕜 F₀] {T₁ : E₁ →L[𝕜] F₁} {T₀ : E₀ →ₗ[𝕜] F₀} {i : E₁ →ₗ[𝕜] E}
+    {j : F₁ →ₗ[𝕜] F} {i₀ : E₀ →ₗ[𝕜] E₁} {j₀ : F₀ →ₗ[𝕜] F₁} {i'' : E₀ →ₗ[𝕜] E}
+    {j'' : F₀ →ₗ[𝕜] F} (hT : IsFredholm T) (hT₁ : IsFredholm T₁)
+    (hcomm : ∀ x, T (i x) = j (T₁ x)) (hi : Function.Injective i)
+    (hj : Function.Injective j) (hjd : DenseRange j) (hreg : ∀ x y, T x = j y → ∃ x', i x' = x)
+    (hcomm₀ : ∀ x, T₁ (i₀ x) = j₀ (T₀ x)) (hi₀ : Function.Injective i₀)
+    (hj₀ : Function.Injective j₀) (hjd₀ : DenseRange j₀)
+    (hreg₀ : ∀ x y, T₁ x = j₀ y → ∃ x', i₀ x' = x) (hii : ∀ x, i (i₀ x) = i'' x)
+    (hjj : ∀ y, j (j₀ y) = j'' y) (hcomm'' : ∀ x, T (i'' x) = j'' (T₀ x))
+    (hi'' : Function.Injective i'') (hj'' : Function.Injective j'') (hjd'' : DenseRange j'')
+    (hreg'' : ∀ x y, T x = j'' y → ∃ x', i'' x' = x) :
+    (hT₁.detLineEquivOfRegularity hcomm₀ hi₀ hj₀ hjd₀ hreg₀).trans
+        (hT.detLineEquivOfRegularity hcomm hi hj hjd hreg) =
+      hT.detLineEquivOfRegularity hcomm'' hi'' hj'' hjd'' hreg'' := by
+  rw [detLineEquivOfRegularity_def, detLineEquivOfRegularity_def, detLineEquivOfRegularity_def,
+    ← LinearMap.detLineCongrKerCoker_trans]
+  congr 1
+  · exact LinearEquiv.ext fun x ↦ Subtype.ext (by simp [hii])
+  · refine LinearEquiv.ext fun y ↦ ?_
+    induction y using Submodule.Quotient.induction_on with
+    | H y => simp [hjj]
 
 end ContinuousLinearMap
 
