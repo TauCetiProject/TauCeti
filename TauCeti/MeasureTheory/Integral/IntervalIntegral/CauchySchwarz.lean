@@ -33,6 +33,23 @@ open Set MeasureTheory
 
 namespace TauCeti
 
+/-- Weighted Cauchy–Schwarz on `(a, b)`: if `v` is almost everywhere strongly measurable,
+`w` is positive almost everywhere, and `w * v²` and `w⁻¹` are interval integrable, then
+`v` is interval integrable and
+the square of its integral is bounded by the product of those two integrals. -/
+theorem intervalIntegrable_and_sq_integral_le_weighted {a b : ℝ} (hab : a ≤ b)
+    {v w : ℝ → ℝ} (hv : AEStronglyMeasurable v (volume.restrict (Ioo a b)))
+    (hpos : ∀ᵐ s ∂(volume.restrict (Ioo a b)), 0 < w s)
+    (hE : IntervalIntegrable (fun s ↦ w s * v s ^ 2) volume a b)
+    (hinv : IntervalIntegrable (fun s ↦ (w s)⁻¹) volume a b) :
+    IntervalIntegrable v volume a b ∧
+      (∫ s in a..b, v s) ^ 2 ≤ (∫ s in a..b, w s * v s ^ 2) * (∫ s in a..b, (w s)⁻¹) := by
+  obtain ⟨hint, hle⟩ := hv.integrable_and_sq_integral_le_weighted hpos
+    ((intervalIntegrable_iff_integrableOn_Ioo_of_le hab).1 hE)
+    ((intervalIntegrable_iff_integrableOn_Ioo_of_le hab).1 hinv)
+  refine ⟨(intervalIntegrable_iff_integrableOn_Ioo_of_le hab).2 hint, ?_⟩
+  simpa only [intervalIntegral.integral_of_le hab, integral_Ioc_eq_integral_Ioo] using hle
+
 /-- **The Cauchy–Schwarz inequality on an interval.** For a function `g` on `[a, b]` with `g²`
 integrable, `∫ₐᵇ g ≤ √(b - a) √(∫ₐᵇ g²)`. -/
 theorem integral_le_sqrt_mul_sqrt_integral_sq {g : ℝ → ℝ} {a b : ℝ} (hab : a ≤ b)
