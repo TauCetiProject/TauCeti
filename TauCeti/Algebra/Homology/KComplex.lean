@@ -7,8 +7,9 @@ module
 
 public import Mathlib.Algebra.Algebra.Basic
 public import Mathlib.Algebra.Category.ModuleCat.Basic
-public import Mathlib.Algebra.Homology.HomologicalComplex
+public import Mathlib.Algebra.Homology.Additive
 public import Mathlib.LinearAlgebra.Finsupp.LSum
+public import Mathlib.LinearAlgebra.Span.Basic
 public import TauCeti.Algebra.BigOperators.AlternatingSum
 public import TauCeti.Algebra.BigOperators.Fin
 public import TauCeti.Algebra.Group.Conj
@@ -40,6 +41,8 @@ the internal grading.
 
 * `TauCeti.KComplex.suffixConj`: the conjugate `gᵢ^(gᵢ₊₁ ⋯ gₙ₋₁)` of an entry of a tuple by the
   product of the later entries.
+* `TauCeti.KComplex.partialProd_removeNth_mul_suffixConj`: deleting an entry and appending its
+  conjugate `suffixConj` keeps the ordered product.
 * `TauCeti.KComplex.IsHurwitzFamily`: the Hurwitz relations for a family `r : c → A`.
 * `TauCeti.KComplex.face`: the `i`-th face map `K(M)_(q+1) → K(M)_q`.
 * `TauCeti.KComplex.face_comp_face`: the semisimplicial identities, from the Hurwitz relations.
@@ -52,6 +55,10 @@ the internal grading.
   every differential vanishes.
 * `TauCeti.kComplexMap`: an `A`-linear map induces a chain map, functorially
   (`TauCeti.kComplexMap_id`, `TauCeti.kComplexMap_comp`).
+* `TauCeti.kComplexMulRight`: right multiplication of the coefficients of the K-complex of an
+  algebra, as a left module over itself, by an element; these chain maps make it a complex of right
+  modules (`TauCeti.kComplexMulRight_one`, `TauCeti.kComplexMulRight_mul`,
+  `TauCeti.kComplexMulRight_add`).
 
 ## References
 
@@ -130,6 +137,41 @@ private theorem suffixConj_removeNth_succ (w : Fin (n + 2) → c.carrier) {i j :
   rw [← Fin.removeNth_comp, Fin.partialProd_removeNth_of_ge _ hlast,
     Fin.partialProd_removeNth_of_le _ hsucc, Fin.partialProd_removeNth_of_le _ hcast]
   simp only [Fin.succ_last, Fin.succ_castSucc]
+  group
+
+/-- The partial products of `(p, w)` past the first entry are `p` times those of `w`. -/
+private theorem partialProd_cons_succ (p : c.carrier) (w : Fin n → c.carrier) (j : Fin (n + 1)) :
+    Fin.partialProd (fun l ↦ ((Fin.cons p w : Fin (n + 1) → c.carrier) l : G)) j.succ =
+      p * Fin.partialProd (fun l ↦ (w l : G)) j := by
+  rw [Fin.partialProd_succ', Fin.cons_zero]
+  rfl
+
+/-- Prepending an entry to a tuple does not change the conjugate at a later position. -/
+@[simp]
+theorem suffixConj_cons_succ (p : c.carrier) (w : Fin n → c.carrier) (i : Fin n) :
+    suffixConj (Fin.cons p w : Fin (n + 1) → c.carrier) i.succ = suffixConj w i := by
+  apply Subtype.ext
+  rw [coe_suffixConj, coe_suffixConj, ← Fin.succ_last, partialProd_cons_succ,
+    partialProd_cons_succ, Fin.cons_succ]
+  group
+
+/-- The first entry `p` of `(p, w)` is conjugated by the ordered product `Pₙ` of `w`:
+its conjugate is `Pₙ⁻¹ p Pₙ`. -/
+theorem coe_suffixConj_cons_zero (p : c.carrier) (w : Fin n → c.carrier) :
+    (suffixConj (Fin.cons p w : Fin (n + 1) → c.carrier) 0 : G) =
+      (Fin.partialProd (fun j ↦ (w j : G)) (Fin.last n))⁻¹ * p *
+        Fin.partialProd (fun j ↦ (w j : G)) (Fin.last n) := by
+  rw [coe_suffixConj, ← Fin.succ_last, partialProd_cons_succ, partialProd_cons_succ,
+    Fin.partialProd_zero, Fin.cons_zero]
+  group
+
+/-- The ordered product of a tuple is the ordered product of the tuple with its `i`-th entry
+deleted, followed by the conjugate of that entry by the product of the later entries. -/
+theorem partialProd_removeNth_mul_suffixConj (w : Fin (n + 1) → c.carrier) (i : Fin (n + 1)) :
+    Fin.partialProd (fun j ↦ (i.removeNth w j : G)) (Fin.last n) * (suffixConj w i : G) =
+      Fin.partialProd (fun j ↦ (w j : G)) (Fin.last (n + 1)) := by
+  rw [coe_suffixConj, ← Fin.removeNth_comp, Fin.partialProd_removeNth_of_ge _ (Fin.le_last i),
+    Fin.succ_last, ← Fin.partialProd_right_inv (fun j ↦ (w j : G)) i]
   group
 
 variable (k : Type*) {A : Type*} (M : Type*) [CommRing k] [Semiring A] [Algebra k A]
@@ -319,5 +361,62 @@ theorem kComplexMap_comp (f : M →ₗ[A] N) (g : N →ₗ[A] P) :
       kComplexMap (k := k) (r := r) (hr := hr) f ≫ kComplexMap g := by
   ext q : 1
   simp [LinearMap.restrictScalars_comp, Finsupp.mapRange.linearMap_comp, ModuleCat.ofHom_comp]
+
+section MulRight
+
+variable (k) {R : Type*} [Ring R] [Algebra k R] (s : c.carrier → R) (hs : IsHurwitzFamily s)
+
+/-- Right multiplication by `x` on the coefficients of the K-complex `K(R)` of an algebra `R`,
+regarded as a left module over itself: the chain map `(w; y) ↦ (w; y x)`. It is a chain map
+because the differential acts on the coefficients by left multiplications, and these maps make
+`K(R)` a complex of right `R`-modules. -/
+noncomputable def kComplexMulRight (x : R) : kComplex k s hs R ⟶ kComplex k s hs R :=
+  kComplexMap (LinearMap.toSpanSingleton R R x)
+
+variable {k s hs}
+
+/-- The components of right multiplication by `x` apply right multiplication by `x` to every
+coefficient. -/
+theorem kComplexMulRight_f (x : R) (q : ℕ) :
+    (kComplexMulRight k s hs x).f q =
+      ModuleCat.ofHom
+        (Finsupp.mapRange.linearMap ((LinearMap.toSpanSingleton R R x).restrictScalars k)) :=
+  kComplexMap_f _ q
+
+/-- Right multiplication by `1` is the identity. -/
+@[simp]
+theorem kComplexMulRight_one : kComplexMulRight k s hs 1 = 𝟙 _ := by
+  rw [kComplexMulRight, ← kComplexMap_id]
+  congr 1
+  ext
+  simp
+
+/-- Right multiplication by `x * y` is right multiplication by `x` followed by right
+multiplication by `y`: `K(R)` is a complex of right `R`-modules. -/
+theorem kComplexMulRight_mul (x y : R) :
+    kComplexMulRight k s hs (x * y) = kComplexMulRight k s hs x ≫ kComplexMulRight k s hs y := by
+  rw [kComplexMulRight, kComplexMulRight, kComplexMulRight, ← kComplexMap_comp]
+  congr 1
+  ext
+  simp
+
+/-- Right multiplication is additive in the multiplier. -/
+@[simp]
+theorem kComplexMulRight_add (x y : R) :
+    kComplexMulRight k s hs (x + y) = kComplexMulRight k s hs x + kComplexMulRight k s hs y := by
+  ext q : 1
+  rw [HomologicalComplex.add_f_apply, kComplexMulRight_f, kComplexMulRight_f, kComplexMulRight_f]
+  -- `ModuleCat.ofHom_add` is stated between `ModuleCat.of` objects; the terms of the complex are
+  -- these by definition (`kComplex_X`), which `exact` unfolds and `rw` does not.
+  exact (congrArg ModuleCat.ofHom (Finsupp.lhom_ext fun w z ↦ by simp [mul_add])).trans
+    (ModuleCat.ofHom_add _ _)
+
+/-- Right multiplication by `0` is zero. -/
+@[simp]
+theorem kComplexMulRight_zero : kComplexMulRight k s hs 0 = 0 :=
+  left_eq_add.1 (by rw [← kComplexMulRight_add, add_zero] :
+    kComplexMulRight k s hs 0 = kComplexMulRight k s hs 0 + kComplexMulRight k s hs 0)
+
+end MulRight
 
 end TauCeti

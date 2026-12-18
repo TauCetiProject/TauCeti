@@ -57,7 +57,9 @@ every entry. Moving a generator `[a]` across an element `x` conjugates it by the
   represent the same element exactly when they are in the same orbit of the Hurwitz action.
 * `TauCeti.BraidOrbitMonoid.ofTuple_append` and `TauCeti.BraidOrbitMonoid.ofTuple_zero`:
   multiplication is concatenation and the empty tuple is the unit;
-  `TauCeti.BraidOrbitMonoid.exists_ofTuple_eq`: every element is represented by a tuple.
+  `TauCeti.BraidOrbitMonoid.exists_ofTuple_eq`: every element is represented by a tuple, and
+  `TauCeti.BraidOrbitMonoid.eq_one_or_exists_eq_mul_of`: every element other than the unit ends
+  in a generator.
 * `TauCeti.BraidOrbitMonoid.classMultiset_mul` and `TauCeti.BraidOrbitMonoid.length_mul`: class
   multiplicities and length are additive; `TauCeti.BraidOrbitMonoid.generated_mul`: the
   generated subgroup of a product is the join.
@@ -164,6 +166,18 @@ theorem exists_ofTuple_eq (x : BraidOrbitMonoid c) : ∃ (r : ℕ) (t : Fin r �
   refine ⟨w.toList.length, fun i ↦ w.toList[(i : ℕ)], ?_⟩
   rw [← mk_ofList_ofFn]
   simp only [List.ofFn_getElem, FreeMonoid.ofList_toList]
+
+/-- Every element of the braid-orbit monoid other than the unit ends in a generator: it is
+`y [a]` for some element `y` and some `a ∈ c`. -/
+theorem eq_one_or_exists_eq_mul_of (x : BraidOrbitMonoid c) :
+    x = 1 ∨ ∃ (y : BraidOrbitMonoid c) (a : c), x = y * PresentedMonoid.of (HurwitzRel c) a := by
+  induction x using PresentedMonoid.induction_on_of with
+  | of a => exact .inr ⟨1, a, (one_mul _).symm⟩
+  | one => exact .inl rfl
+  | mul x y hx hy =>
+    obtain rfl | ⟨z, a, rfl⟩ := hy
+    · rwa [mul_one]
+    · exact .inr ⟨x * z, a, (mul_assoc _ _ _).symm⟩
 
 /-! ### Invariants -/
 
