@@ -9,7 +9,6 @@ public import TauCeti.LinearAlgebra.QuadraticForm.Arf.Basic
 public import TauCeti.LinearAlgebra.QuadraticForm.Arf.FiniteField
 import Mathlib.Algebra.Algebra.ZMod
 import Mathlib.FieldTheory.Finiteness
-import Mathlib.FieldTheory.Perfect
 import Mathlib.NumberTheory.AddCharacter.Trace
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.CharP.Two
@@ -24,7 +23,7 @@ character given by the absolute trace `Tr = Algebra.trace (ZMod 2) k`, orthogona
 gives `∑ c : k, χ (c * a) = q` for `a = 0` and `0` otherwise. Summing over `v : V` therefore counts
 the zeros of `Q` through the Gauss sums `QuadraticMap.traceGaussSum (c • Q)`. Every `c ≠ 0` is a
 square `d ^ 2`, and `c • Q` is `Q` composed with the scaling by `d`, so all these Gauss sums equal
-`Q.traceGaussSum`, and
+`Q.traceGaussSum` (`QuadraticMap.traceGaussSum_smul`), and
 `q * #{v | Q v = 0} = #V + (q - 1) * Q.traceGaussSum`
 for every quadratic form, degenerate or not.
 
@@ -49,7 +48,6 @@ invariants agree.
 
 ## Main results
 
-* `QuadraticMap.traceGaussSum_smul`: scaling by a nonzero scalar preserves the trace Gauss sum.
 * `QuadraticMap.card_mul_card_subtype_apply_eq_zero_eq_card_add_mul_traceGaussSum`: the zero count
   of any quadratic form in terms of its trace Gauss sum.
 * `QuadraticMap.card_mul_card_subtype_apply_eq_zero_of_finrank_eq`,
@@ -83,22 +81,6 @@ section ZeroCount
 variable {k : Type*} [Field k] [Algebra (ZMod 2) k]
   {V : Type*} [AddCommGroup V] [Module k V] [Fintype V]
 
-/-- Over a finite field `k` of characteristic two, scaling a quadratic form by a nonzero scalar
-does not change its trace Gauss sum. -/
-@[simp]
-theorem traceGaussSum_smul [Finite k] {c : k} (hc : c ≠ 0) (Q : QuadraticForm k V) :
-    (c • Q).traceGaussSum = Q.traceGaussSum := by
-  -- Write `c = d ^ 2`; then `(c • Q) v = Q (d • v)`, and `v ↦ d • v` is a bijection of `V`.
-  set d := (frobeniusEquiv k 2).symm c
-  have hd : d * d = c := (pow_two d).symm.trans (frobeniusEquiv_symm_pow_p k 2 c)
-  have hd0 : d ≠ 0 := by
-    rintro h
-    rw [h, zero_mul] at hd
-    exact hc hd.symm
-  rw [traceGaussSum_def, traceGaussSum_def]
-  refine Fintype.sum_bijective _ (LinearEquiv.smulOfNeZero k V d hd0).bijective _ _ fun v ↦ ?_
-  rw [LinearEquiv.smulOfNeZero_apply, QuadraticMap.map_smul, hd, smul_apply]
-
 variable [Fintype k] [DecidableEq k]
 
 /-- **The zeros of a quadratic form as a Gauss sum.** For every quadratic form `Q` on a finite
@@ -120,10 +102,9 @@ theorem card_mul_card_subtype_apply_eq_zero_eq_card_add_mul_traceGaussSum (Q : Q
     rw [Finset.sum_ite, Finset.sum_const_zero, add_zero, Finset.sum_const, nsmul_eq_mul,
       Fintype.card_subtype, mul_comm]
   -- Split off `c = 0`; every other `c` contributes `Q.traceGaussSum`.
-  rw [← hsum, ← Finset.add_sum_erase _ _ (Finset.mem_univ 0), zero_smul, traceGaussSum_zero,
-    Finset.sum_congr rfl fun c hc ↦ traceGaussSum_smul (Finset.ne_of_mem_erase hc) Q,
-    Finset.sum_const, Finset.card_erase_of_mem (Finset.mem_univ _), Finset.card_univ,
-    nsmul_eq_mul, Nat.cast_sub Fintype.card_pos, Nat.cast_one]
+  rw [← hsum, Fintype.sum_eq_add_sum_compl 0, Finset.sum_congr rfl fun c hc ↦
+    traceGaussSum_smul (Finset.mem_compl.mp hc ∘ Finset.mem_singleton.mpr) Q]
+  simp [Finset.card_compl, Nat.cast_sub Fintype.card_pos]
 
 /-- For `Q` with nondegenerate polar form on a space of dimension `2 * m` (`m = 0` included),
 `#k * #{v | Q v = 0} = #k ^ (2 * m) + (-1) ^ Q.traceArf.val * (#k - 1) * #k ^ m`. -/
@@ -137,19 +118,6 @@ theorem card_mul_card_subtype_apply_eq_zero_of_finrank_eq {Q : QuadraticForm k V
     Nat.cast_pow]
   ring
 
-/-- For `Q` with nondegenerate polar form on a space of dimension `2 * m` with `0 < m`,
-`#{v | Q v = 0} = #k ^ (2 * m - 1) + (-1) ^ Q.traceArf.val * (#k - 1) * #k ^ (m - 1)`. -/
-private theorem card_subtype_apply_eq_zero_of_pos_of_finrank_eq_int {Q : QuadraticForm k V}
-    (hQ : Q.polarBilin.Nondegenerate) {m : ℕ} (hm : 0 < m) (hdim : Module.finrank k V = 2 * m) :
-    (Fintype.card {v : V // Q v = 0} : ℤ) =
-      (Fintype.card k : ℤ) ^ (2 * m - 1) +
-        (-1 : ℤ) ^ Q.traceArf.val * (Fintype.card k - 1) * (Fintype.card k : ℤ) ^ (m - 1) := by
-  have h := Q.card_mul_card_subtype_apply_eq_zero_of_finrank_eq hQ hdim
-  rw [← mul_pow_sub_one (by omega : 2 * m ≠ 0) (Fintype.card k : ℤ),
-    ← mul_pow_sub_one hm.ne' (Fintype.card k : ℤ)] at h
-  refine mul_left_cancel₀ (Nat.cast_ne_zero.mpr (Fintype.card_ne_zero (α := k))) ?_
-  linear_combination h
-
 /-- **Arf invariant by majority vote.** A quadratic form `Q` with nondegenerate polar form on a
 finite space over a finite field `k` of characteristic two has `Q.traceArf = 0` if and only if
 `#k` times the number of zeros of `Q` exceeds `#V`. -/
@@ -160,7 +128,8 @@ theorem traceArf_eq_zero_iff_card_lt_card_mul_card_subtype_apply_eq_zero
   have : FiniteDimensional k V := Module.Finite.of_finite
   obtain ⟨m, hdim⟩ := (Q.even_finrank_of_nondegenerate_polarBilin hQ).two_dvd
   rw [Q.traceGaussSum_eq_of_finrank_eq hQ hdim] at h
-  -- The Gauss sum is `±(#k - 1) * #k ^ m` with `#k - 1 > 0`, so its sign decides the vote.
+  -- The Gauss sum is `±#k ^ m`, so `(#k - 1) * Q.traceGaussSum` is `±(#k - 1) * #k ^ m` with
+  -- `#k - 1 > 0`, and its sign decides the vote.
   have hpos : (0 : ℤ) < (Fintype.card k - 1) * (Fintype.card k : ℤ) ^ m :=
     mul_pos (sub_pos.mpr (by exact_mod_cast Fintype.one_lt_card (α := k)))
       (pow_pos (by exact_mod_cast Fintype.card_pos) m)
@@ -172,6 +141,26 @@ theorem traceArf_eq_zero_iff_card_lt_card_mul_card_subtype_apply_eq_zero
     linarith
 
 omit [Fintype k] [DecidableEq k] [Fintype V] in
+/-- For `Q` with nondegenerate polar form on a space of dimension `2 * m` with `0 < m`,
+`#{v | Q v = 0} = #k ^ (2 * m - 1) + (-1) ^ Q.traceArf.val * (#k - 1) * #k ^ (m - 1)`. -/
+private theorem natCard_subtype_apply_eq_zero_of_pos_of_finrank_eq_int [Finite k]
+    {Q : QuadraticForm k V} (hQ : Q.polarBilin.Nondegenerate) {m : ℕ} (hm : 0 < m)
+    (hdim : Module.finrank k V = 2 * m) :
+    (Nat.card {v : V // Q v = 0} : ℤ) =
+      (Nat.card k : ℤ) ^ (2 * m - 1) +
+        (-1 : ℤ) ^ Q.traceArf.val * (Nat.card k - 1) * (Nat.card k : ℤ) ^ (m - 1) := by
+  classical
+  have : FiniteDimensional k V := Module.finite_of_finrank_pos (by omega)
+  have := Fintype.ofFinite k
+  have := @Fintype.ofFinite V (Module.finite_of_finite k)
+  have h := Q.card_mul_card_subtype_apply_eq_zero_of_finrank_eq hQ hdim
+  rw [← mul_pow_sub_one (by omega : 2 * m ≠ 0) (Fintype.card k : ℤ),
+    ← mul_pow_sub_one hm.ne' (Fintype.card k : ℤ)] at h
+  simp only [Nat.card_eq_fintype_card]
+  refine mul_left_cancel₀ (Nat.cast_ne_zero.mpr (Fintype.card_ne_zero (α := k))) ?_
+  linear_combination h
+
+omit [Fintype k] [DecidableEq k] [Fintype V] in
 /-- For `Q` with nondegenerate polar form on a space of dimension `2 * m`, `0 < m`, over a finite
 field `k` of characteristic two, `Q.traceArf = 0` gives
 `#{v | Q v = 0} = #k ^ (2 * m - 1) + (#k - 1) * #k ^ (m - 1)`. -/
@@ -180,14 +169,9 @@ theorem natCard_subtype_apply_eq_zero_of_traceArf_eq_zero [Finite k]
     (hdim : Module.finrank k V = 2 * m) (harf : Q.traceArf = 0) :
     Nat.card {v : V // Q v = 0} =
       Nat.card k ^ (2 * m - 1) + (Nat.card k - 1) * Nat.card k ^ (m - 1) := by
-  classical
-  have : FiniteDimensional k V := Module.finite_of_finrank_pos (by omega)
-  have := Fintype.ofFinite k
-  have := @Fintype.ofFinite V (Module.finite_of_finite k)
-  have h := card_subtype_apply_eq_zero_of_pos_of_finrank_eq_int hQ hm hdim
+  have h := natCard_subtype_apply_eq_zero_of_pos_of_finrank_eq_int hQ hm hdim
   rw [harf, ZMod.val_zero, pow_zero, one_mul] at h
-  rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
-  zify [Fintype.card_pos (α := k)]
+  zify [Nat.card_pos (α := k)]
   exact h
 
 omit [Fintype k] [DecidableEq k] [Fintype V] in
@@ -199,19 +183,14 @@ theorem natCard_subtype_apply_eq_zero_of_traceArf_eq_one [Finite k]
     (hdim : Module.finrank k V = 2 * m) (harf : Q.traceArf = 1) :
     Nat.card {v : V // Q v = 0} =
       Nat.card k ^ (2 * m - 1) - (Nat.card k - 1) * Nat.card k ^ (m - 1) := by
-  classical
-  have : FiniteDimensional k V := Module.finite_of_finrank_pos (by omega)
-  have := Fintype.ofFinite k
-  have := @Fintype.ofFinite V (Module.finite_of_finite k)
-  have h := card_subtype_apply_eq_zero_of_pos_of_finrank_eq_int hQ hm hdim
+  have h := natCard_subtype_apply_eq_zero_of_pos_of_finrank_eq_int hQ hm hdim
   rw [harf, ZMod.val_one, pow_one, neg_one_mul, neg_mul, ← sub_eq_add_neg] at h
-  rw [Nat.card_eq_fintype_card, Nat.card_eq_fintype_card]
   -- `(#k - 1) * #k ^ (m - 1) ≤ #k ^ m ≤ #k ^ (2 * m - 1)`, so the subtraction is exact.
-  have hle : (Fintype.card k - 1) * Fintype.card k ^ (m - 1) ≤ Fintype.card k ^ (2 * m - 1) :=
+  have hle : (Nat.card k - 1) * Nat.card k ^ (m - 1) ≤ Nat.card k ^ (2 * m - 1) :=
     (Nat.mul_le_mul_right _ (Nat.sub_le _ 1)).trans <| by
       rw [← pow_succ']
-      exact Nat.pow_le_pow_right Fintype.card_pos (by omega)
-  zify [Fintype.card_pos (α := k), hle]
+      exact Nat.pow_le_pow_right Nat.card_pos (by omega)
+  zify [Nat.card_pos (α := k), hle]
   exact h
 
 end ZeroCount
@@ -249,7 +228,8 @@ theorem finiteArfInvariant_eq_one_iff {Q : QuadraticForm K V} :
 theorem IsometryEquiv.finiteArfInvariant_eq {Q₁ : QuadraticForm K V} {Q₂ : QuadraticForm K W}
     (e : Q₁.IsometryEquiv Q₂) : Q₁.finiteArfInvariant = Q₂.finiteArfInvariant := by
   have hzero : Nat.card {v : V // Q₁ v = 0} = Nat.card {w : W // Q₂ w = 0} :=
-    Nat.card_congr (e.toEquiv.subtypeEquiv fun v ↦ by rw [← e.map_app]; rfl)
+    Nat.card_congr (e.toEquiv.subtypeEquiv fun v ↦ by
+      rw [LinearEquiv.coe_toEquiv, IsometryEquiv.coe_toLinearEquiv, e.map_app])
   rw [finiteArfInvariant, finiteArfInvariant, Nat.card_congr e.toEquiv, hzero]
 
 /-- Equivalent quadratic forms have the same Arf invariant by majority vote. -/
