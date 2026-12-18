@@ -201,6 +201,31 @@ theorem setOf_lt_decreasingRearrangement {a : ℝ}
     obtain ⟨s, hsub, hs⟩ := exists_subset_card_eq (Nat.succ_le_of_lt hn)
     exact ⟨s, hs, fun i hi ↦ hfin.mem_toFinset.mp (hsub hi)⟩
 
+/-- If only finitely many entries exceed the nonnegative level `a`, then for every level `c` the
+family and its rearrangement have equally many entries in `(a, c]`. -/
+theorem ncard_setOf_lt_sdiff_setOf_lt_decreasingRearrangement {a c : ℝ} (ha : 0 ≤ a)
+    (hfin : {i | a < r i}.Finite) :
+    ({n | a < decreasingRearrangement r n} \ {n | c < decreasingRearrangement r n}).ncard =
+      ({i | a < r i} \ {i | c < r i}).ncard := by
+  rcases lt_or_ge c a with hca | hac
+  · rw [Set.sdiff_eq_empty.2 fun n hn ↦ hca.trans hn, Set.sdiff_eq_empty.2 fun i hi ↦ hca.trans hi,
+      Set.ncard_empty, Set.ncard_empty]
+  have hfin' : {i | c < r i}.Finite := hfin.subset fun i hi ↦ hac.trans_lt hi
+  have hsub : {n | c < decreasingRearrangement r n} ⊆ {n | a < decreasingRearrangement r n} :=
+    fun n hn ↦ hac.trans_lt hn
+  have hsub' : {i | c < r i} ⊆ {i | a < r i} := fun i hi ↦ hac.trans_lt hi
+  -- At a nonnegative level with finitely many entries above it, both superlevel sets have the
+  -- same number of elements.
+  have hcard {t : ℝ} (ht : 0 ≤ t) (htfin : {i | t < r i}.Finite) :
+      {n | t < decreasingRearrangement r n}.ncard = {i | t < r i}.ncard := by
+    rw [setOf_lt_decreasingRearrangement ht htfin, Set.ncard_eq_toFinset_card _ htfin]
+    simp [Set.ncard_eq_toFinset_card']
+  have hfinR : {n | a < decreasingRearrangement r n}.Finite := by
+    rw [setOf_lt_decreasingRearrangement ha hfin]
+    exact Set.finite_Iio _
+  rw [Set.ncard_sdiff' hsub hfinR, Set.ncard_sdiff hsub' hfin', hcard ha hfin,
+    hcard (ha.trans hac) hfin']
+
 /-- Discarding entries that are not positive does not change the rearrangement: restricting `r`
 to a set of indices containing every positive entry has the same rearrangement. -/
 theorem decreasingRearrangement_comp_subtypeVal {S : Set ι}
@@ -312,14 +337,7 @@ theorem ncard_setOf_decreasingRearrangement_eq (hr : Tendsto r cofinite (𝓝 0)
     ext i
     exact ⟨fun h ↦ ⟨hac.trans_eq (Eq.symm h), fun h' ↦ (ne_of_gt h') h⟩,
       fun ⟨h, h'⟩ ↦ (not_lt.1 h').antisymm (hgap i h)⟩
-  rw [hseq, hfam, setOf_lt_decreasingRearrangement ha.le (hfin ha),
-    setOf_lt_decreasingRearrangement hc.le (hfin hc),
-    Set.ncard_sdiff (Set.Iio_subset_Iio (card_le_card fun i hi ↦ ?_)) (Set.finite_Iio _),
-    Set.ncard_sdiff (fun i hi ↦ hac.trans hi) (hfin hc), Set.ncard_eq_toFinset_card _ (hfin ha),
-    Set.ncard_eq_toFinset_card _ (hfin hc)]
-  · simp [Set.ncard_eq_toFinset_card']
-  · simp only [Set.Finite.mem_toFinset, Set.mem_ofPred_eq] at hi ⊢
-    exact hac.trans hi
+  rw [hseq, hfam, ncard_setOf_lt_sdiff_setOf_lt_decreasingRearrangement ha.le (hfin ha)]
 
 /-- **Enumeration in decreasing order.** The positive entries of a family tending to zero
 correspond one-to-one to the positive terms of its rearrangement, with equal values. Thus the

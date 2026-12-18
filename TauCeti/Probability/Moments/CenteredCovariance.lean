@@ -51,10 +51,9 @@ All but `TauCeti.isPositive_centeredCovariance` are for a separable `H`.
 * `TauCeti.centeredCovariance_const`: a constant random element has covariance `0`.
 * `TauCeti.centeredCovariance_of_not_memLp`: an almost everywhere measurable random element
   with infinite second moment has centered covariance `0`.
-* `TauCeti.centeredCovariance_trace`: `C` is compact and `∑ᵢ ⟪C bᵢ, bᵢ⟫ = E ‖X - m‖²` for every
-  Hilbert basis `b`.
-* `TauCeti.hasSum_inner_centeredCovariance`: the second statement for every almost everywhere
-  measurable `X`.
+* `TauCeti.centeredCovariance_trace`: for an almost everywhere measurable `X`, `C` is compact and
+  `∑ᵢ ⟪C bᵢ, bᵢ⟫ = E ‖X - m‖²` for every Hilbert basis `b`.
+* `TauCeti.hasSum_inner_centeredCovariance`: the second statement on its own.
 * `TauCeti.nuclearENorm_centeredCovariance`: the trace norm of `C` is `E ‖X - m‖²`.
 * `TauCeti.ae_mem_closure_range_centeredCovariance`: `X - m` lies almost surely in the closure of
   the range of `C`.
@@ -235,17 +234,17 @@ theorem nuclearENorm_centeredCovariance {X : Ω → H} (hX : AEMeasurable X μ) 
   simp_rw [hC.nuclearENorm_eq_tsum_inner b, RCLike.re_to_real]
   rw [← ENNReal.ofReal_tsum_of_nonneg (fun i ↦ hC.inner_nonneg_left _) hsum.summable, hsum.tsum_eq]
 
-/-- **Trace of the covariance operator.** The centered covariance operator is compact, and its
-diagonal sums to `E ‖X - m‖²` in every Hilbert basis. -/
-theorem centeredCovariance_trace (X : Ω → H) (hX : MemLp X 2 μ) {ι : Type*}
+/-- **Trace of the covariance operator.** The centered covariance operator of an almost
+everywhere measurable random element is compact, and its diagonal sums to `E ‖X - m‖²` in every
+Hilbert basis. When the second moment of `X` is infinite, both are `0` by convention. -/
+theorem centeredCovariance_trace (X : Ω → H) (hX : AEMeasurable X μ) {ι : Type*}
     (b : HilbertBasis ι ℝ H) :
     IsCompactOperator (centeredCovariance μ X) ∧
       HasSum (fun i ↦ ⟪centeredCovariance μ X (b i), b i⟫)
         (∫ ω, ‖X ω - ∫ ω', X ω' ∂μ‖ ^ 2 ∂μ) := by
-  have hXm := hX.aestronglyMeasurable.aemeasurable
   refine ⟨ContinuousLinearMap.isCompactOperator_of_nuclearENorm_ne_top ?_,
-    hasSum_inner_centeredCovariance μ hXm b⟩
-  rw [nuclearENorm_centeredCovariance μ hXm]
+    hasSum_inner_centeredCovariance μ hX b⟩
+  rw [nuclearENorm_centeredCovariance μ hX]
   exact ENNReal.ofReal_ne_top
 
 /-- **Support of a random element.** `X - E X` lies almost surely in the closure of the range of

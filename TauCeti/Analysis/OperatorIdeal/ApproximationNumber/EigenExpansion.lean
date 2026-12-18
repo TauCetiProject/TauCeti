@@ -201,10 +201,13 @@ private theorem norm_apply_le (he : IsEigenExpansion T lam φ) {n : ℕ} {x : E}
         gcongr
         exact he.orthonormal.sum_inner_products_le x
 
-/-- On the span of the first `n + 1` eigenvectors, `T` is bounded below by `λ n > 0`. -/
-private theorem mul_norm_le_norm_apply (he : IsEigenExpansion T lam φ) {n : ℕ} (hn : 0 < lam n)
+/-- On the span of the first `n + 1` eigenvectors, `T` is bounded below by `λ n`. -/
+private theorem mul_norm_le_norm_apply (he : IsEigenExpansion T lam φ) {n : ℕ}
     {x : E} (hx : x ∈ Submodule.span 𝕜 (Set.range fun i : Fin (n + 1) ↦ φ i)) :
     lam n * ‖x‖ ≤ ‖T x‖ := by
+  rcases (he.nonneg n).eq_or_lt with h0 | hn
+  · rw [← h0, zero_mul]
+    exact norm_nonneg _
   have hle (i : Fin (n + 1)) : lam n ≤ lam i := he.antitone (Nat.lt_succ_iff.1 i.isLt)
   have ho := he.orthonormal_fin (k := n + 1) fun j hj ↦
     hn.trans_le (he.antitone (Nat.lt_succ_iff.1 hj))
@@ -232,7 +235,7 @@ theorem eq_singularValue (he : IsEigenExpansion T lam φ) (n : ℕ) :
     · exact h0 ▸ NNReal.coe_nonneg _
     · exact T.le_singularValue_of_linearIndependent
         (he.orthonormal_fin fun j hj ↦ h0.trans_le (he.antitone (Nat.lt_succ_iff.1 hj))
-          ).linearIndependent fun x hx ↦ he.mul_norm_le_norm_apply h0 hx
+          ).linearIndependent fun x hx ↦ he.mul_norm_le_norm_apply hx
   · set s := (Finset.range n).image φ
     have hV : Module.rank 𝕜 (Submodule.span 𝕜 (s : Set E)) ≤ n := (rank_span_finset_le s).trans
       (by exact_mod_cast Finset.card_image_le.trans (Finset.card_range n).le)
@@ -288,7 +291,6 @@ private theorem exists_isEigenExpansion_of_completeSpace [CompleteSpace E] (hpos
     have h2 : ⟪b i, T (b i)⟫_𝕜 = nu i := by
       rw [h1, inner_smul_right, inner_self_eq_one_of_norm_eq_one (b.orthonormal.1 i), mul_one]
     have h3 : (‖nu i‖ : 𝕜) = nu i := RCLike.norm_of_nonneg' (h2 ▸ hpos.inner_nonneg_right (b i))
-    rw [h1]
     simp only [r, h1, norm_smul, b.orthonormal.1 i, mul_one, h3]
   have hr0 : Tendsto r cofinite (𝓝 0) := b.orthonormal.tendsto_norm_apply_cofinite hT
   obtain ⟨e, he⟩ := TauCeti.exists_equiv_eq_decreasingRearrangement hr0
