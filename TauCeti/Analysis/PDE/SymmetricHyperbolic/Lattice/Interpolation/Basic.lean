@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.PDE.SymmetricHyperbolic.Lattice.Grid
+public import TauCeti.Analysis.Convex.LatticeInterpolation
 public import Mathlib.Analysis.InnerProductSpace.PiL2
 public import Mathlib.Algebra.Order.Floor.Ring
 import Mathlib.Algebra.BigOperators.Ring.Finset
@@ -197,6 +198,87 @@ theorem interp_def (h : ℝ) (v : (Fin n → ℤ) → E) (x : EuclideanSpace ℝ
       ∑ s, interpWeight (interpFrac h x) s • v (interpIndex h x + latticeIndicator s) := by
   rw [interp]
 
+/-- The product of hat functions at the vertex `j + 1_s` of the cell of `x` is the interpolation
+weight of `s`. -/
+theorem prod_hatFunction_interpIndex_add (h : ℝ) (x : EuclideanSpace ℝ (Fin n))
+    (s : Finset (Fin n)) :
+    ∏ i, hatFunction (x i / h - (interpIndex h x + latticeIndicator s) i) =
+      interpWeight (interpFrac h x) s := by
+  classical
+  have hθ (i : Fin n) : x i / h - interpIndex h x i = interpFrac h x i :=
+    sub_eq_of_eq_add' (interpIndex_add_interpFrac h x i).symm
+  have h0 := interpFrac_nonneg h x
+  have h1 := fun i ↦ (interpFrac_lt_one h x i).le
+  have hfac (i : Fin n) :
+      hatFunction (x i / h - (interpIndex h x + latticeIndicator s) i) =
+        if i ∈ s then interpFrac h x i else 1 - interpFrac h x i := by
+    simp only [Pi.add_apply, latticeIndicator_apply, Int.cast_add]
+    split_ifs
+    · rw [Int.cast_one, ← sub_sub, hθ, hatFunction_sub_one (h0 i) (h1 i)]
+    · rw [Int.cast_zero, add_zero, hθ, hatFunction_of_mem_Icc (h0 i) (h1 i)]
+  rw [Finset.prod_congr rfl fun i _ ↦ hfac i, Finset.prod_ite, interpWeight_def]
+  congr 2
+  · ext i
+    simp
+  · ext i
+    simp
+
+/-- The product of hat functions vanishes at lattice points that are not vertices of the cell of
+`x`. -/
+theorem prod_hatFunction_eq_zero (h : ℝ) (x : EuclideanSpace ℝ (Fin n)) {k : Fin n → ℤ}
+    (hk : ∀ s, interpIndex h x + latticeIndicator s ≠ k) :
+    ∏ i, hatFunction (x i / h - k i) = 0 := by
+  classical
+  obtain ⟨i, hi⟩ : ∃ i, k i ≠ interpIndex h x i ∧ k i ≠ interpIndex h x i + 1 := by
+    by_contra! hall
+    refine hk {i | k i ≠ interpIndex h x i} (funext fun i ↦ ?_)
+    by_cases hki : k i = interpIndex h x i
+    · simp [hki]
+    · simp [hall i hki]
+  have hθ := interpIndex_add_interpFrac h x i
+  have h0 := interpFrac_nonneg h x i
+  have h1 := interpFrac_lt_one h x i
+  exact Finset.prod_eq_zero (Finset.mem_univ i)
+    (hatFunction_sub_intCast_eq_zero (by linarith) (by linarith) hi.1 hi.2)
+
+/-- **Hat-function representation.** The interpolant is
+`interp h v x = Σ_{k ∈ K} (Π_i φ (xᵢ/h − kᵢ)) • v k` for every finite set `K` of lattice points
+containing the vertices `j + 1_s` of the cell of `x`. -/
+theorem interp_eq_sum_hatFunction (h : ℝ) (v : (Fin n → ℤ) → E) (x : EuclideanSpace ℝ (Fin n))
+    {K : Finset (Fin n → ℤ)} (hK : ∀ s, interpIndex h x + latticeIndicator s ∈ K) :
+    interp h v x = ∑ k ∈ K, (∏ i, hatFunction (x i / h - k i)) • v k := by
+  classical
+  have hinj : Set.InjOn (fun s : Finset (Fin n) ↦ interpIndex h x + latticeIndicator s)
+      (Finset.univ : Finset (Finset (Fin n))) :=
+    ((add_right_injective _).comp latticeIndicator_injective).injOn
+  rw [interp_def, ← Finset.sum_subset (s₁ := Finset.univ.image
+      fun s : Finset (Fin n) ↦ interpIndex h x + latticeIndicator s),
+    Finset.sum_image hinj]
+  · exact Finset.sum_congr rfl fun s _ ↦ by rw [prod_hatFunction_interpIndex_add]
+  · intro k hk
+    obtain ⟨s, -, rfl⟩ := Finset.mem_image.1 hk
+    exact hK s
+  · intro k _ hk
+    rw [prod_hatFunction_eq_zero h x fun s hs ↦ hk (Finset.mem_image.2 ⟨s, by simp, hs⟩),
+      zero_smul]
+
+/-- Multilinear interpolation at mesh `h` is tensor-hat extension in the coordinates `x/h`.
+This identity also holds for the zero mesh. -/
+theorem interp_eq_latticeHatExtension (h : ℝ) (v : (Fin n → ℤ) → E)
+    (x : EuclideanSpace ℝ (Fin n)) :
+    interp h v x = latticeHatExtension v (fun i ↦ x i / h) := by
+  classical
+  rw [latticeHatExtension_eq_sum_floor_vertices,
+    interp_eq_sum_hatFunction h v x (K := Fintype.piFinset
+      fun i ↦ ({⌊x i / h⌋, ⌊x i / h⌋ + 1} : Finset ℤ)) ?_]
+  · simp only [latticeHatWeight_def]
+  · intro s
+    apply Fintype.mem_piFinset.2
+    intro i
+    simp only [Finset.mem_insert, Finset.mem_singleton, Pi.add_apply, interpIndex_apply]
+    rcases latticeIndicator_apply_eq_zero_or_eq_one s i with hi | hi <;>
+      simp only [hi, add_zero, true_or, or_true]
+
 /-- At a point in the lower corner of its cell, the interpolant is the value of `v` at that
 corner. -/
 theorem interp_eq_of_interpFrac_eq_zero {h : ℝ} (v : (Fin n → ℤ) → E)
@@ -209,7 +291,8 @@ theorem interp_eq_of_interpFrac_eq_zero {h : ℝ} (v : (Fin n → ℤ) → E)
 /-- The interpolant takes the value `v j` at the grid point `h j`. -/
 @[simp] theorem interp_toLp_mul {h : ℝ} (hh : h ≠ 0) (v : (Fin n → ℤ) → E) (j : Fin n → ℤ) :
     interp h v (WithLp.toLp 2 fun i ↦ h * j i) = v j := by
-  rw [interp_eq_of_interpFrac_eq_zero v (interpFrac_toLp_mul h j), interpIndex_toLp_mul hh]
+  simp only [interp_eq_latticeHatExtension, mul_div_cancel_left₀ _ hh,
+    latticeHatExtension_intCast]
 
 /-- At mesh `0` every point lies in the cell of the origin with position `0`, so the
 interpolant is the constant `v 0`. -/
@@ -229,12 +312,12 @@ theorem interp_neg_mesh_neg (h : ℝ) (v : (Fin n → ℤ) → E) (x : Euclidean
 /-- The interpolant is additive in the lattice function. -/
 @[simp] theorem interp_add (h : ℝ) (v w : (Fin n → ℤ) → E) (x : EuclideanSpace ℝ (Fin n)) :
     interp h (v + w) x = interp h v x + interp h w x := by
-  simp only [interp_def, Pi.add_apply, smul_add, Finset.sum_add_distrib]
+  simp only [interp_eq_latticeHatExtension, latticeHatExtension_add, Pi.add_apply]
 
 /-- The interpolant is homogeneous in the lattice function. -/
 @[simp] theorem interp_smul (h c : ℝ) (v : (Fin n → ℤ) → E) (x : EuclideanSpace ℝ (Fin n)) :
     interp h (c • v) x = c • interp h v x := by
-  simp only [interp_def, Pi.smul_apply, Finset.smul_sum, smul_comm c]
+  simp only [interp_eq_latticeHatExtension, latticeHatExtension_smul, Pi.smul_apply]
 
 variable (E) in
 /-- Multilinear interpolation at mesh `h` as a linear map from lattice functions to functions. -/
@@ -269,7 +352,7 @@ noncomputable def interpLinearMap (h : ℝ) :
 @[simp] theorem map_interp {E' : Type*} [AddCommGroup E'] [Module ℝ E'] (L : E →ₗ[ℝ] E') (h : ℝ)
     (v : (Fin n → ℤ) → E) (x : EuclideanSpace ℝ (Fin n)) :
     L (interp h v x) = interp h (fun j ↦ L (v j)) x := by
-  simp only [interp_def, map_sum, map_smul]
+  simp only [interp_eq_latticeHatExtension, map_latticeHatExtension]
 
 /-! ### Translations and difference quotients -/
 
@@ -318,14 +401,8 @@ by any bound on the function. -/
 theorem norm_interp_le {E : Type*} [SeminormedAddCommGroup E] [NormedSpace ℝ E] (h : ℝ)
     {v : (Fin n → ℤ) → E} {L : ℝ} (hv : ∀ j, ‖v j‖ ≤ L) (x : EuclideanSpace ℝ (Fin n)) :
     ‖interp h v x‖ ≤ L := by
-  have h0 := interpWeight_interpFrac_nonneg h x
-  rw [interp_def]
-  calc ‖∑ s, interpWeight (interpFrac h x) s • v (interpIndex h x + latticeIndicator s)‖
-      ≤ ∑ s, interpWeight (interpFrac h x) s * L := by
-        refine (norm_sum_le _ _).trans (Finset.sum_le_sum fun s _ ↦ ?_)
-        rw [norm_smul, Real.norm_of_nonneg (h0 s)]
-        exact mul_le_mul_of_nonneg_left (hv _) (h0 s)
-    _ = L := by rw [← Finset.sum_mul, sum_interpWeight, one_mul]
+  rw [interp_eq_latticeHatExtension]
+  exact norm_latticeHatExtension_le v hv _
 
 /-- The interpolant of a forward difference quotient is the difference quotient of the
 interpolant: `interp h (D₊_d w) x = (interp h w (x + h d) − interp h w x)/h`. -/

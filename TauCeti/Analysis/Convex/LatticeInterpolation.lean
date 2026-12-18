@@ -286,6 +286,9 @@ theorem contDiffOn_latticeHatExtension_unitCube (a : (ι → ℤ) → E) (b : ι
   rw [latticeHatWeight_of_mem_unitCube b n (fun i ↦ hx i (mem_univ i))]
   simpa only [Fintype.mem_piFinset, Finset.mem_insert, Finset.mem_singleton] using hn
 
+end Normed
+
+variable [SeminormedAddCommGroup E] [NormedSpace ℝ E] in
 /-- A uniform norm bound on lattice data holds everywhere on their tensor-hat extension. -/
 theorem norm_latticeHatExtension_le (a : (ι → ℤ) → E) {C : ℝ}
     (ha : ∀ n, ‖a n‖ ≤ C) (x : ι → ℝ) : ‖latticeHatExtension a x‖ ≤ C := by
@@ -296,21 +299,20 @@ theorem norm_latticeHatExtension_le (a : (ι → ℤ) → E) {C : ℝ}
     (latticeHatExtension_mem_convexHull a x)
   simpa only [Metric.mem_closedBall, dist_zero_right] using h
 
-end Normed
+section LinearMap
 
-end TauCeti
-
-namespace LinearMap
-
-variable {ι E F : Type*} [Fintype ι]
+variable {F 𝓕 : Type*}
   [AddCommGroup E] [Module ℝ E]
   [AddCommGroup F] [Module ℝ F]
+  [FunLike 𝓕 E F] [LinearMapClass 𝓕 ℝ E F]
 
 /-- Real-linear maps commute with tensor-hat interpolation. -/
-theorem map_latticeHatExtension (T : E →ₗ[ℝ] F) (a : (ι → ℤ) → E) (x : ι → ℝ) :
-    T (TauCeti.latticeHatExtension a x) = TauCeti.latticeHatExtension (fun n ↦ T (a n)) x := by
+theorem map_latticeHatExtension (T : 𝓕) (a : (ι → ℤ) → E) (x : ι → ℝ) :
+    T (latticeHatExtension a x) = latticeHatExtension (fun n ↦ T (a n)) x := by
   classical
-  simp only [TauCeti.latticeHatExtension_eq_sum_floor_vertices,
+  simp only [latticeHatExtension_eq_sum_floor_vertices,
     map_sum, map_smul]
 
 end LinearMap
+
+end TauCeti
