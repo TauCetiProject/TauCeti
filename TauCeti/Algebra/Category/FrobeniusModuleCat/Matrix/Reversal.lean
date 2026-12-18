@@ -229,7 +229,8 @@ theorem reverse_gauge_matrix {ι : Type*} [Fintype ι] [DecidableEq ι] (G A : G
       Matrix _ _ R →* Matrix _ _ R) G * A * G⁻¹) =
       Units.map (RingHom.mapMatrix (m := ι) (σ.symm : R →+* R) : Matrix _ _ R →* Matrix _ _ R) G *
         reverseMatrix σ A * G⁻¹ := by
-  rw [GeneralLinearGroup.units_map_mapMatrix_eq_mapEquiv, reverseMatrix_eq_symm, reverseMatrix_eq_symm,
+  rw [GeneralLinearGroup.units_map_mapMatrix_eq_mapEquiv,
+    reverseMatrix_eq_symm, reverseMatrix_eq_symm,
     map_mul, map_mul,
     MulEquiv.symm_apply_apply]
   rw [map_inv, _root_.mul_inv_rev, _root_.mul_inv_rev, inv_inv, ← mul_assoc]
