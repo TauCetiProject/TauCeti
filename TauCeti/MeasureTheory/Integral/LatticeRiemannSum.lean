@@ -32,8 +32,6 @@ space.
 
 ## Main results
 
-* `TauCeti.norm_smul_latticePoint_floor_sub_le`: the corner `ε ⌊ξ / ε⌋` of the cell containing
-  `ξ` lies within `√d ε` of `ξ`.
 * `TauCeti.summable_norm_comp_smul_latticePoint`: absolute summability of the samples.
 * `TauCeti.tendsto_pow_smul_tsum_comp_smul_latticePoint`: convergence of the Riemann sums.
 -/
@@ -46,27 +44,6 @@ open scoped ENNReal Topology
 namespace TauCeti
 
 variable {d : Type*} [Fintype d]
-
-/-- The corner `ε ⌊ε⁻¹ ξ⌋` of the lattice cell containing `ξ` at mesh `ε > 0` lies within `√d ε` of
-`ξ`, where `d` is the number of coordinates. -/
-theorem norm_smul_latticePoint_floor_sub_le {ε : ℝ} (hε : 0 < ε) (ξ : EuclideanSpace ℝ d) :
-    ‖ε • latticePoint (fun i ↦ ⌊ε⁻¹ * ξ i⌋) - ξ‖ ≤ √(Fintype.card d) * ε := by
-  have hcoord (i : d) : ‖(ε • latticePoint (fun i ↦ ⌊ε⁻¹ * ξ i⌋) - ξ) i‖ ^ 2 ≤ ε ^ 2 := by
-    have hξ : ε * (ε⁻¹ * ξ i) = ξ i := by field_simp
-    have h₁ := mul_le_mul_of_nonneg_left (Int.floor_le (ε⁻¹ * ξ i)) hε.le
-    have h₂ := mul_lt_mul_of_pos_left (Int.lt_floor_add_one (ε⁻¹ * ξ i)) hε
-    rw [hξ] at h₁
-    rw [mul_add, hξ, mul_one] at h₂
-    simp only [PiLp.sub_apply, PiLp.smul_apply, latticePoint_apply, smul_eq_mul,
-      Real.norm_eq_abs, sq_abs]
-    nlinarith
-  calc ‖ε • latticePoint (fun i ↦ ⌊ε⁻¹ * ξ i⌋) - ξ‖
-      ≤ √(Fintype.card d * ε ^ 2) := by
-        rw [EuclideanSpace.norm_eq]
-        refine Real.sqrt_le_sqrt ((Finset.sum_le_sum fun i _ ↦ hcoord i).trans ?_)
-        simp
-    _ = √(Fintype.card d) * ε := by
-        rw [Real.sqrt_mul (Nat.cast_nonneg _), Real.sqrt_sq hε.le]
 
 /-- The index of the lattice cell `∏ᵢ [ε nᵢ, ε (nᵢ + 1))` containing `ξ`. -/
 private noncomputable def cellIndex (ε : ℝ) (ξ : EuclideanSpace ℝ d) : d → ℤ := fun i ↦ ⌊ε⁻¹ * ξ i⌋

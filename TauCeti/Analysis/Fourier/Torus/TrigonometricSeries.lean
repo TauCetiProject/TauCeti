@@ -8,6 +8,7 @@ module
 public import Mathlib.Analysis.Fourier.AddCircleMulti
 public import Mathlib.MeasureTheory.Function.LpSpace.ContinuousFunctions
 import TauCeti.Analysis.Fourier.Monomial
+import TauCeti.MeasureTheory.Function.LpSeminorm.Const
 import TauCeti.MeasureTheory.Measure.Haar.UnitAddTorus
 
 /-!
@@ -46,7 +47,7 @@ theorem eLpNorm_mFourier_smul (hp : p ≠ 0) (n : d → ℤ) (z : Z) :
     eLpNorm (fun t ↦ mFourier n t • z) p volume = ‖z‖ₑ := by
   rw [eLpNorm_congr_norm_ae (g := fun _ ↦ z) (by fun_prop) aestronglyMeasurable_const
       (.of_forall fun t ↦ by simp [norm_smul, norm_mFourier_apply]),
-    eLpNorm_const z hp (IsProbabilityMeasure.ne_zero _), measure_univ, ENNReal.one_rpow, mul_one]
+    eLpNorm_const_of_isProbabilityMeasure z hp]
 
 /-- The finite partial sums of an absolutely convergent trigonometric series converge to the
 series in `Lᵖ(𝕋ᵈ)`, so their `Lᵖ` norms converge. -/

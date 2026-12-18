@@ -8,7 +8,7 @@ module
 public import TauCeti.Analysis.Fourier.Multiplier.Norm
 public import TauCeti.Analysis.Fourier.Torus.Projection
 import Mathlib.Analysis.Distribution.SchwartzSpace.Fourier
-import TauCeti.Analysis.Distribution.SchwartzSpace.Decay
+import TauCeti.Analysis.Fourier.Decay
 import TauCeti.Analysis.Fourier.Monomial
 import TauCeti.Analysis.Fourier.Multiplier.Density
 import TauCeti.Analysis.Fourier.Torus.FourierCoeff
@@ -16,6 +16,7 @@ import TauCeti.Analysis.Fourier.Torus.TrigonometricSeries
 import TauCeti.Analysis.Fourier.Torus.Uniqueness
 import TauCeti.Analysis.Normed.Lp.MeasurableSpace
 import TauCeti.Analysis.Normed.Operator.Basic
+import TauCeti.MeasureTheory.Function.LpSeminorm.Const
 import TauCeti.MeasureTheory.Integral.LatticeRiemannSum
 
 /-!
@@ -77,13 +78,6 @@ variable {d : Type*} [Fintype d]
 /-! ### Consequences of the torus hypothesis for the symbol -/
 
 omit [CompleteSpace X] [CompleteSpace Y] in
-/-- A constant function on the torus has `Lᵖ` norm equal to the norm of its value. -/
-private theorem eLpNorm_const_unitAddTorus {Z : Type*} [NormedAddCommGroup Z] (hp0 : p ≠ 0)
-    (z : Z) : eLpNorm (fun _ : UnitAddTorus d ↦ z) p volume = ‖z‖ₑ := by
-  rw [eLpNorm_const z hp0 (IsProbabilityMeasure.ne_zero _), measure_univ, ENNReal.one_rpow,
-    mul_one]
-
-omit [CompleteSpace X] [CompleteSpace Y] in
 /-- A mean-zero torus multiplier bound at mesh `ε` bounds each lattice value at a nonzero point. -/
 private theorem norm_apply_le_of_eLpNorm_sum_le (hp : p ≠ 0) {ε : ℝ} {C : ℝ≥0}
     (hC : ∀ s : Finset (d → ℤ), 0 ∉ s → ∀ c : (d → ℤ) → X,
@@ -118,15 +112,6 @@ private theorem norm_le_of_eLpNorm_sum_le (hp : p ≠ 0) {ε : ℕ → ℝ} (hε
   simp only [h, mem_singleton_iff]
   ext i
   simp
-
-omit [CompleteSpace X] [CompleteSpace Y] in
-/-- A symbol strongly continuous off the origin and bounded there is a Fourier symbol. -/
-private theorem isFourierSymbol_of_continuousOn [Nonempty d]
-    (hm : ∀ x, ContinuousOn (fun ξ ↦ m ξ x) {0}ᶜ) {C : ℝ} (hb : ∀ ξ ≠ 0, ‖m ξ‖ ≤ C) :
-    IsFourierSymbol volume m :=
-  isFourierSymbol_iff.mpr ⟨⟨C, (Measure.ae_ne volume 0).mono hb⟩, fun x ↦ by
-    simpa only [restrict_compl_singleton] using
-      (hm x).aestronglyMeasurable (μ := volume) (measurableSet_singleton 0).compl⟩
 
 /-! ### Passing the torus hypothesis to absolutely convergent series -/
 
@@ -353,11 +338,12 @@ private theorem eLpNorm_tsum_le_add_of_eLpNorm_sum_le (hp : 1 ≤ p) (hp0 : p �
         rw [Pi.add_apply, sub_add_cancel]
     _ ≤ C * eLpNorm (fun t ↦ (∑' n, mFourier n t • a n) - a 0) p volume +
           ‖m (ε • latticePoint 0) (a 0)‖ₑ := by
-        rw [eLpNorm_const_unitAddTorus hp0]
+        rw [eLpNorm_const_of_isProbabilityMeasure _ hp0]
         exact add_le_add hmz le_rfl
     _ ≤ C * (eLpNorm (fun t ↦ ∑' n, mFourier n t • a n) p volume + ‖a 0‖ₑ) +
           ‖m (ε • latticePoint 0) (a 0)‖ₑ := by
-        rw [← eLpNorm_const_unitAddTorus (d := d) hp0 (a 0)]
+        rw [← eLpNorm_const_of_isProbabilityMeasure (μ := (volume : Measure (UnitAddTorus d)))
+          (a 0) hp0]
         gcongr
         exact eLpNorm_sub_le hp
 
@@ -491,23 +477,6 @@ private theorem eLpNorm_le_of_tendsto_riemannFourierInv {ε : ℕ → ℝ}
   simp only [eLpNorm_indicator_eq_eLpNorm_restrict (hcube _).nullMeasurableSet] at hfatou
   exact hfatou.trans ((liminf_le_liminf hbound).trans_eq hu.liminf_eq)
 
-omit [CompleteSpace X] [CompleteSpace Y] in
-/-- The Fourier transform of a smooth compactly supported function on `ℝᵈ` is continuous and decays
-like `(1 + ‖ξ‖) ^ (-(d + 1))`. -/
-private theorem exists_norm_fourier_le {φ : EuclideanSpace ℝ d → X}
-    (hφd : ContDiff ℝ (⊤ : ℕ∞) φ) (hφc : HasCompactSupport φ) :
-    Continuous (𝓕 φ) ∧ ∃ A : ℝ, ∀ ξ,
-      ‖𝓕 φ ξ‖ ≤ A * (1 + ‖ξ‖) ^ (-((Fintype.card d + 1 : ℕ) : ℝ)) := by
-  set ψ : 𝓢(EuclideanSpace ℝ d, X) := 𝓕 (hφc.toSchwartzMap hφd)
-  have hψ : ⇑ψ = 𝓕 φ := by
-    rw [SchwartzMap.fourier_coe, funext (hφc.toSchwartzMap_toFun hφd)]
-  obtain ⟨A, -, hA⟩ :=
-    ψ.exists_norm_le_mul_one_add_norm_pow_inv (E' := EuclideanSpace ℝ d) (Fintype.card d + 1)
-  refine ⟨hψ ▸ ψ.continuous, A, fun ξ ↦ ?_⟩
-  have h := hA 1 ξ ξ (by rw [one_mul])
-  rw [one_pow, mul_one, hψ] at h
-  rwa [Real.rpow_neg (by positivity), Real.rpow_natCast]
-
 /-- **The estimate for one test function.** Uniform mean-zero torus multiplier bounds with
 constant `C` at mesh sizes `εₖ → 0` give `‖𝓕⁻ (m 𝓕 φ)‖ₚ ≤ C ‖φ‖ₚ` for every smooth compactly
 supported `φ`, when `1 < p < ∞`. -/
@@ -529,7 +498,14 @@ private theorem eLpNorm_fourierInv_apply_fourier_le [Nonempty d] (hp1 : 1 < p) (
       exact_mod_cast le_max_right _ _
     · exact (hbC ξ hξ).trans (by exact_mod_cast le_max_left _ _)
   -- `𝓕 φ` decays fast enough for the lattice sums, and `φ` vanishes outside a ball.
-  obtain ⟨hψ, A, hdecay⟩ := exists_norm_fourier_le hφd hφc
+  have hψ : Continuous (𝓕 φ) :=
+    (hφd.continuous.integrable_of_hasCompactSupport hφc).continuous_fourier
+  obtain ⟨A, hA⟩ := exists_one_add_norm_pow_mul_norm_fourier_le hφd hφc (Fintype.card d + 1)
+  have hdecay (ξ : EuclideanSpace ℝ d) :
+      ‖𝓕 φ ξ‖ ≤ A * (1 + ‖ξ‖) ^ (-((Fintype.card d + 1 : ℕ) : ℝ)) := by
+    rw [Real.rpow_neg (by positivity), Real.rpow_natCast, ← div_eq_mul_inv,
+      le_div_iff₀ (by positivity), mul_comm]
+    exact hA ξ
   have hr : (Fintype.card d : ℝ) < ((Fintype.card d + 1 : ℕ) : ℝ) := by
     exact_mod_cast Nat.lt_succ_self _
   have hsum (k : ℕ) : Summable fun n : d → ℤ ↦ ‖𝓕 φ (ε k • latticePoint n)‖ :=
@@ -578,7 +554,7 @@ theorem fourierMultiplierBound_of_eLpNorm_sum_mFourier_smul_le [Nonempty d] (hp1
     FourierMultiplierBound p m C := by
   have : Fact (1 ≤ p) := ⟨hp1.le⟩
   have hp0 : p ≠ 0 := (zero_lt_one.trans hp1).ne'
-  have hsym := isFourierSymbol_of_continuousOn hm fun ξ hξ ↦
+  have hsym := isFourierSymbol_of_continuousOn (μ := volume) hm fun ξ hξ ↦
     norm_le_of_eLpNorm_sum_le hp0 hε hε0 hm hC hξ
   exact FourierMultiplierBound.of_eLpNorm_le hp0 hsym fun a ha hap ↦
     eLpNorm_fourierInv_clm_apply_le_of_forall_contDiff_hasCompactSupport hp hsym
