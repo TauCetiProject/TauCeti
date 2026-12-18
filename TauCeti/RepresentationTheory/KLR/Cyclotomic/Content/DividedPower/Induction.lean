@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Induction.Idempotent
+public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.Induction.Idempotent.Basic
 
 public import TauCeti.RepresentationTheory.KLR.Cyclotomic.Content.DividedPower.Basic
 

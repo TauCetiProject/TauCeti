@@ -290,4 +290,30 @@ theorem contentCastAlgEquiv_mem_contentGradedPiece_iff (h : n = m) {γ γ' : I �
   rw [mem_contentGradedPiece_iff, mem_contentGradedPiece_iff, val_contentCastAlgEquiv_apply,
     initialBlockMap_self, AlgHom.id_apply]
 
+/-- Placing a homogeneous final block after the initial content projection preserves degree. -/
+theorem blockConcat_mem_contentGradedPiece (β ν : I →₀ ℕ) {d : ℤ}
+    {z : QuiverHeckeAlgebra P m} (hz : z ∈ QuiverHeckeAlgebra.gradedPiece P m d) :
+    blockConcat (n := n) P Λ β ν z ∈ contentGradedPiece P Λ (β + ν) d := by
+  rw [blockConcat_apply]
+  exact compressAlgHom_mkAlgHom_contentIdempotent_mem_contentGradedPiece P Λ (β + ν)
+    (by
+      simpa only [zero_add] using concat_tmul_mem_gradedPiece
+        (mkAlgHom_contentIdempotent_mem_gradedPiece P Λ β) hz)
+
+/-- The initial-block action in a homogeneous final idempotent corner preserves degrees. -/
+theorem idempotentInductionMap_mem_grading (β ν : I →₀ ℕ)
+    {E : QuiverHeckeAlgebra P m} (hE : IsIdempotentElem E)
+    (hE₀ : E ∈ QuiverHeckeAlgebra.gradedPiece P m 0) {d : ℤ}
+    {x : (isIdempotentElem_mkAlgHom_contentIdempotent
+      (P := P) (n := n) (Λ := Λ) β).Corner}
+    (hx : x ∈ contentGradedPiece P Λ β d) :
+    idempotentInductionMap P Λ β ν hE x ∈
+      (hE.map (blockConcat P Λ β ν)).grading
+        (contentGradedPiece P Λ (n := n + m) (β + ν)) d := by
+  rw [IsIdempotentElem.mem_grading_iff, val_idempotentInductionMap_apply]
+  exact compressAlgHom_mkAlgHom_contentIdempotent_mem_contentGradedPiece P Λ (β + ν)
+    (by
+      simpa only [add_zero] using concat_tmul_mem_gradedPiece
+        ((mem_contentGradedPiece_iff P Λ β d x).mp hx) hE₀)
+
 end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra
