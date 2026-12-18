@@ -155,7 +155,7 @@ theorem eq_top_of_isOpen_of_totallyPositiveUnits_le_of_uniformizer
       unitsOfAdicCompletion K v π ∈ H) :
     H = ⊤ := by
   classical
-  obtain ⟨I, t, ht, hIH⟩ := exists_basicOpen_nhds_one_subset hH
+  obtain ⟨I, t, ht, hIH⟩ := exists_finset_forall_unitsProj_mem_imp_mem_of_isOpen hH
   let T : Finset (HeightOneSpectrum (𝓞 K)) := S ∪ I
   let U : ∀ v : HeightOneSpectrum (𝓞 K), Set (v.adicCompletion K)ˣ := fun v ↦
     {u | Valued.v (u : v.adicCompletion K) = 1} ∩ (if v ∈ I then t v else Set.univ)

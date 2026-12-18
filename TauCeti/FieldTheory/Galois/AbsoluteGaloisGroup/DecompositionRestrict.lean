@@ -63,8 +63,6 @@ For `F = K`, the separable-closure representative rule is
   and on finite normal layers.
 * `TauCeti.decompositionRestrict_comp`: compatibility with restriction to a normal subextension.
 * `TauCeti.isOpen_ker_decompositionRestrict`: the restriction has open kernel.
-* `TauCeti.decompositionRestrict_topologicalAbelianizationCongr_algAutCongr`: compatibility of
-  `decompositionRestrict` with conjugation by a ring automorphism extending `σ : K ≃+* K`.
 
 ## References
 

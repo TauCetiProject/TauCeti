@@ -94,7 +94,7 @@ restrictions of the Artin map agree on every uniformizer `π` concentrated at `v
 private theorem decompositionRestrict_finiteIdeleArtinMap_unitsOfAdicCompletion_equiv
     (σ : K ≃+* K) (L₀ L : Type) [Field L₀] [Field L] [Algebra K L₀] [Algebra K L]
     [NumberField L₀] [NumberField L] [FiniteDimensional K L₀] [FiniteDimensional K L]
-    [IsGalois K L₀] [IsGalois K L]
+    [Normal K L₀] [Normal K L]
     (eL : L₀ ≃+* L) (heL : ∀ c : K, eL (algebraMap K L₀ c) = algebraMap K L (σ c))
     (v : HeightOneSpectrum (𝓞 K))
     (hv₀ : ∀ Q₀ : {Q₀ : HeightOneSpectrum (𝓞 L₀) // Q₀.asIdeal.LiesOver v.asIdeal},
@@ -108,6 +108,7 @@ private theorem decompositionRestrict_finiteIdeleArtinMap_unitsOfAdicCompletion_
           (unitsOfAdicCompletion K v π))) =
       (RingEquiv.algAutCongr σ eL heL).abelianizationCongr
         (decompositionRestrict K K L₀ (finiteIdeleArtinMap K (unitsOfAdicCompletion K v π))) := by
+  have : IsGalois K L₀ := {}; have : IsGalois K L := {}
   set w := equivOfRingEquiv (RingOfIntegers.mapRingEquiv σ) v
   have := v.isMaximal
   obtain ⟨Q₀, _, _⟩ := (inferInstance : Nonempty (v.asIdeal.primesOver (𝓞 L₀)))
@@ -137,12 +138,11 @@ private theorem decompositionRestrict_finiteIdeleArtinMap_unitsOfAdicCompletion_
     (isUniformizer_def _).mp hπw, (isUniformizer_def π).mp hπ]
   simp [Group.abelianizationCongr_of]
 
-/-- Layerwise conjugation equivariance of `finiteIdeleArtinMap` for two finite Galois extensions
+/-- Layerwise conjugation equivariance of `finiteIdeleArtinMap` for two finite normal extensions
 `L₀, L` related by a compatible ring equivalence `eL : L₀ ≃+* L`. -/
 private theorem decompositionRestrict_finiteIdeleArtinMap_unitsMap_eq
     (σ : K ≃+* K) (L₀ L : Type) [Field L₀] [Field L] [Algebra K L₀] [Algebra K L]
-    [NumberField L₀] [NumberField L] [FiniteDimensional K L₀] [FiniteDimensional K L]
-    [IsGalois K L₀] [IsGalois K L]
+    [FiniteDimensional K L₀] [FiniteDimensional K L] [Normal K L₀] [Normal K L]
     (eL : L₀ ≃+* L) (heL : ∀ c : K, eL (algebraMap K L₀ c) = algebraMap K L (σ c))
     (a : (FiniteAdeleRing (𝓞 K) K)ˣ) :
     decompositionRestrict K K L
@@ -150,6 +150,8 @@ private theorem decompositionRestrict_finiteIdeleArtinMap_unitsMap_eq
       (RingEquiv.algAutCongr σ eL heL).abelianizationCongr
         (decompositionRestrict K K L₀ (finiteIdeleArtinMap K a)) := by
   classical
+  have : NumberField L₀ := .of_module_finite K L₀; have : NumberField L := .of_module_finite K L
+  have : IsGalois K L₀ := {}; have : IsGalois K L := {}
   let φ₁ := ((decompositionRestrict K K L).comp (finiteIdeleArtinMap K)).comp
     (Units.map (finiteAdeleEquiv K K σ).toMonoidHom)
   let φ₂ := (RingEquiv.algAutCongr σ eL heL).abelianizationCongr.toMonoidHom.comp
@@ -201,7 +203,6 @@ theorem finiteIdeleArtinMap_unitsMap_finiteAdeleEquiv
       (RingEquiv.algAutCongrContinuous σ ρ hρ).topologicalAbelianizationCongr
         (finiteIdeleArtinMap K a) := by
   refine eq_of_forall_decompositionRestrict_eq fun L _ _ _ _ ↦ ?_
-  have : NumberField L := NumberField.of_module_finite K L
   let j : L →ₐ[K] AlgebraicClosure K := IsAlgClosed.lift
   have hρ' := RingEquiv.symm_apply_algebraMap_of_compat hρ
   have : IsAbelianGalois K j.fieldRange := IsAbelianGalois.of_equiv_equiv (RingEquiv.refl K)
@@ -212,7 +213,6 @@ theorem finiteIdeleArtinMap_unitsMap_finiteAdeleEquiv
   let L₀ := σ.symm.mapIntermediateField ρ.symm hρ' j.fieldRange
   let eL : L₀ ≃+* L := (σ.symm.mapIntermediateFieldEquiv ρ.symm hρ' j.fieldRange).symm.trans
     (AlgEquiv.ofInjectiveField j).symm.toRingEquiv
-  have : NumberField L₀ := NumberField.of_ringEquiv L L₀ eL.symm
   have hj (x : L₀) : j (eL x) = ρ x.val := by
     let y := (σ.symm.mapIntermediateFieldEquiv ρ.symm hρ' j.fieldRange).symm x
     have hy : y.val = ρ x.val := by simp [y]
