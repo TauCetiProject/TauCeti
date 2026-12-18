@@ -5,8 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.MvPolynomial.Basic
 public import Mathlib.LinearAlgebra.Matrix.PosDef
-public import TauCeti.Algebra.Order.Ring.Ordering.QuadraticModule.MvPolynomial
+public import TauCeti.Algebra.Order.Ring.Ordering.QuadraticModule.Generated
 
 /-!
 # Localizing matrices and positivity on a quadratic module
@@ -103,7 +104,8 @@ theorem posSemidef_localizingMatrix_iff {L : MvPolynomial ι R →ₗ[R] R} {g :
     exact isSymm_localizingMatrix L g
   simp only [Matrix.PosSemidef, hherm, true_and, star_trivial, sq,
     ← sum_mul_localizingMatrix_mul]
-  exact ⟨fun h p ↦ h p.coeff, fun h x ↦ h (.ofCoeff x)⟩
+  exact ⟨fun h p ↦ h p.coeff,
+    fun h x ↦ by simpa only [AddMonoidAlgebra.coeff_ofCoeff] using h (.ofCoeff x)⟩
 
 /-- **Positivity on `Q(g)`** (Schmüdgen, Proposition 12.14). A linear functional `L` on polynomials
 is nonnegative on the quadratic module `Q(g)` exactly when `L (p²) ≥ 0` and `L (gⱼ p²) ≥ 0` for all
