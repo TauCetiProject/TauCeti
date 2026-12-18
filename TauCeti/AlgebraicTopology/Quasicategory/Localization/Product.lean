@@ -5,12 +5,15 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.AlgebraicTopology.Quasicategory.Localization
+public import TauCeti.AlgebraicTopology.Quasicategory.Localization.Composition
 public import TauCeti.AlgebraicTopology.Quasicategory.PointwiseEquivalence
 import TauCeti.CategoryTheory.Monoidal.Cartesian.FunctorCategory
 
 /-!
-# Localizations and products with a simplicial set
+# Products of localizations of simplicial sets
+
+This file shows that localizations of simplicial sets are stable under products: first with a
+fixed simplicial set (`K ◁ f` and `f ▷ K`), then for a product `f ⊗ₘ g` of two localizations.
 
 Let `f : C ⟶ D` be a localization of a simplicial set `C` at a set `W` of edges, and let `K` be a
 simplicial set. Then `K ◁ f : K ⊗ C ⟶ K ⊗ D` is a localization of `K ⊗ C` at the edges
@@ -29,13 +32,22 @@ pointwise (`SSet.Edge.isEquivalence_iff_forall_isEquivalence_map_evalAt`). So pr
 `K ◁ f` is identified with precomposition with `f` for the quasicategory `Fun(K, E)`, which is a
 categorical equivalence onto the functors inverting `W` because `f` is a localization.
 
-This is the input for products of localizations, which describe the fibres of the localization of
-the operator category of a symmetric monoidal category at the tuples of weak equivalences.
+A product `f ⊗ₘ g` of two localizations is the composite of `f ▷ C'` and `D ◁ g`, so it is a
+localization at the edges of `W` and of `W'` in the copies of `C` and of `C'`
+(`SSet.IsLocalization.comp`). The second stage needs that a map `h : D ⊗ C' ⟶ E` inverting the
+edges of `W'` in the copies `{d} ⊗ C'`, for vertices `d` in the image of `f`, inverts them in the
+copies `{d} ⊗ C'` for every vertex `d` of `D`: curried, this says that precomposition with `f`
+reflects equivalences of functor quasicategories, which holds as it is fully faithful on homotopy
+categories. Products of localizations describe the
+fibres of the localization of the operator category of a symmetric monoidal category at the
+tuples of weak equivalences.
 
 ## Main results
 
 * `SSet.IsLocalization.whiskerLeft`: `K ◁ f` is a localization at `Set.range (K.σ 0) ×ˢ W`.
 * `SSet.IsLocalization.whiskerRight`: `f ▷ K` is a localization at `W ×ˢ Set.range (K.σ 0)`.
+* `SSet.IsLocalization.tensorHom`: `f ⊗ₘ g` is a localization at
+  `W ×ˢ Set.range (C'.σ 0) ∪ Set.range (C.σ 0) ×ˢ W'`.
 
 ## References
 
@@ -107,6 +119,29 @@ theorem whiskerRight {f : C ⟶ D} (hf : IsLocalization f W) (K : SSet.{u}) :
     (Set.image_congr fun p _ ↦ Functor.Monoidal.braiding_hom_app_apply p).trans
       (Set.image_swap_prod _ _)
   rwa [hmap, hW] at h
+
+/-- **Products of localizations.** If `f : C ⟶ D` is a localization at `W` and `g : C' ⟶ D'` is a
+localization at `W'`, then `f ⊗ₘ g : C ⊗ C' ⟶ D ⊗ D'` is a localization of `C ⊗ C'` at the edges
+`(w, σ₀ c')` and `(σ₀ c, w')` with `w ∈ W`, `w' ∈ W'`, and `c` and `c'` vertices of `C` and `C'`. -/
+theorem tensorHom {C' D' : SSet.{u}} {W' : Set (C' _⦋1⦌)} {f : C ⟶ D} {g : C' ⟶ D'}
+    (hf : IsLocalization f W) (hg : IsLocalization g W') :
+    IsLocalization (f ⊗ₘ g) (W ×ˢ Set.range (C'.σ 0) ∪ Set.range (C.σ 0) ×ˢ W') := by
+  -- Localize in two stages: `f ⊗ₘ g = f ▷ C' ≫ D ◁ g`.
+  rw [tensorHom_def]
+  refine (hf.whiskerRight C').comp (hg.whiskerLeft D) ?_ fun E _ h hh ↦ ?_
+  · rintro ⟨_, w⟩ ⟨⟨c, rfl⟩, hw⟩
+    exact ⟨⟨f.app _ c, (NatTrans.naturality_apply f _ c).symm⟩, hw⟩
+  · -- Curried, `h` sends `W'` to edges of `Fun(D, E)` whose images in `Fun(C, E)` are
+    -- equivalences. Precomposition with the localization `f` reflects equivalences.
+    refine (forall_isEquivalence_map_prod_range_σ_zero_iff W' h).2 fun w hw ↦ ?_
+    have h' := (Edge.isEquivalence_iff_isIso_homotopyCategoryHomMk _).1
+      ((forall_isEquivalence_map_prod_range_σ_zero_iff W' (f ▷ C' ≫ h)).1 hh w hw)
+    rw [← curry_pre_app, Edge.map_comp, ← mapHomotopyCategory_map_homMk] at h'
+    -- `h'` is stated for the internal hom of `curry`, which agrees with that of `pre` only up to
+    -- unfolding the instances, so instance search does not find it and it is passed explicitly.
+    exact (Edge.isEquivalence_iff_isIso_homotopyCategoryHomMk _).2
+      (@Functor.FullyFaithful.isIso_of_isIso_map _ _ _ _ _
+        (hf.fullyFaithfulMapHomotopyCategoryPreApp E) _ _ _ h')
 
 end IsLocalization
 
