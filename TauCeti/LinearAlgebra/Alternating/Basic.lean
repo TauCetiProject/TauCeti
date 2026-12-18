@@ -33,6 +33,8 @@ under each exchange of two adjacent arguments vanishes when two of its arguments
   and on `w` up to sign.
 * `TauCeti.apply_eq_zero_of_comp_swap_castSucc_succ_eq_neg`: when `2` is invertible, a function of
   `n + 1` arguments that changes sign under adjacent exchanges vanishes when two arguments agree.
+* `AlternatingMap.map_vecCons_self` and `AlternatingMap.map_vecCons_swap`: an alternating map of
+  a pair vanishes on `![x, x]` and changes sign when the two vectors are exchanged.
 * `AlternatingMap.constLinearEquivOfIsEmpty_symm_apply_nil`: the inverse constant-map equivalence
   evaluates an alternating map indexed by `Fin 0` on the empty tuple.
 -/
@@ -70,6 +72,16 @@ theorem map_fin_four_cycle {N : Type*} [AddCommGroup N] [Module R N] (f : M [⋀
     ext j
     fin_cases j <;> rfl
   rw [e, f.map_perm_of_sign_eq_one _ (by decide)]
+
+/-- An alternating map of a pair vanishes when the two vectors agree. -/
+@[simp]
+theorem map_vecCons_self (f : M [⋀^Fin 2]→ₗ[R] N) (x : M) : f ![x, x] = 0 :=
+  f.map_eq_zero_of_eq ![x, x] (i := 0) (j := 1) rfl Fin.zero_ne_one
+
+/-- An alternating map of a pair changes sign when the two vectors are exchanged. -/
+theorem map_vecCons_swap {N : Type*} [AddCommGroup N] [Module R N] (f : M [⋀^Fin 2]→ₗ[R] N)
+    (x y : M) : f ![x, y] = -f ![y, x] := by
+  simpa using f.map_swap ![y, x] (i := 0) (j := 1) Fin.zero_ne_one
 
 /-- If every vector of an injective family `w` is a vector of the family `v`, indexed by the same
 finite type, then `v` is `w` reordered, so an alternating map takes the same value on `v` and on
