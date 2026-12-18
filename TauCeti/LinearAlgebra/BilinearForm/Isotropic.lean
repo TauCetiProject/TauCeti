@@ -42,6 +42,7 @@ Nothing here divides by two, so all results hold in characteristic two.
   form lies in a self-orthogonal one.
 * `LinearMap.BilinForm.eq_orthogonal_iff_two_mul_finrank_eq`: for a nondegenerate form, an
   isotropic subspace is Lagrangian exactly when it has half the ambient dimension.
+* `LinearMap.BilinForm.IsAlt.span_singleton_le_orthogonal`: every cyclic submodule is isotropic.
 * `LinearMap.BilinForm.IsAlt.orthogonal_span_singleton_eq`: for a nondegenerate alternating form
   on a two-dimensional space, every line is Lagrangian.
 * `LinearMap.BilinForm.IsAlt.exists_le_orthogonal_finrank_eq_of_two_mul_le`: there are isotropic
@@ -65,6 +66,23 @@ namespace LinearMap.BilinForm
 
 open LinearMap (BilinForm)
 open Module Submodule
+
+/-- Every cyclic submodule of an alternating form is isotropic. -/
+theorem IsAlt.span_singleton_le_orthogonal {R M : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] {B : BilinForm R M} (hB : B.IsAlt) (v : M) :
+    R ∙ v ≤ B.orthogonal (R ∙ v) := by
+  rw [span_singleton_le_iff_mem, mem_orthogonal_iff]
+  intro w hw
+  obtain ⟨c, rfl⟩ := mem_span_singleton.mp hw
+  rw [map_smul, LinearMap.smul_apply, hB.self_eq_zero, smul_zero]
+
+/-- A free line is isotropic for an alternating pairing. -/
+theorem IsAlt.le_orthogonal_of_linearEquiv_fin_one {R M : Type*} [CommSemiring R]
+    [AddCommMonoid M] [Module R M] {B : BilinForm R M} (hB : B.IsAlt)
+    {W : Submodule R M} (f : W ≃ₗ[R] (Fin 1 → R)) : W ≤ B.orthogonal W := by
+  let g : R ≃ₗ[R] W := (LinearEquiv.funUnique (Fin 1) R R).symm.trans f.symm
+  rw [Submodule.eq_span_singleton_of_surjective (f := g.toLinearMap) g.surjective]
+  exact hB.span_singleton_le_orthogonal _
 
 section CommRing
 
@@ -99,12 +117,8 @@ theorem eq_orthogonal_iff_two_mul_finrank_eq (hnd : B.Nondegenerate) {U : Submod
 two-dimensional space, the line spanned by a nonzero vector is its own orthogonal complement. -/
 theorem IsAlt.orthogonal_span_singleton_eq (hB : B.IsAlt) (hnd : B.Nondegenerate)
     (hV : finrank K V = 2) {v : V} (hv : v ≠ 0) : B.orthogonal (K ∙ v) = K ∙ v := by
-  have hle : K ∙ v ≤ B.orthogonal (K ∙ v) := by
-    rw [span_singleton_le_iff_mem, mem_orthogonal_iff]
-    intro w hw
-    obtain ⟨c, rfl⟩ := mem_span_singleton.mp hw
-    rw [map_smul, LinearMap.smul_apply, hB.self_eq_zero, smul_zero]
-  refine ((eq_orthogonal_iff_two_mul_finrank_eq hnd hle).mpr ?_).symm
+  refine ((eq_orthogonal_iff_two_mul_finrank_eq hnd
+    (hB.span_singleton_le_orthogonal v)).mpr ?_).symm
   rw [finrank_span_singleton hv, hV]
 
 /-- An isotropic complement of a self-orthogonal subspace is itself self-orthogonal. -/
