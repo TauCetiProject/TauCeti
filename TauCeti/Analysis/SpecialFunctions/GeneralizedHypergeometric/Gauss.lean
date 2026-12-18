@@ -60,7 +60,7 @@ theorem isPrincipalContinuation_regularizedGaussHypergeometric (a b c : ℂ) :
 
 /-- **Agreement with the Gauss function**: `𝐅({a, b}; {c}; z) = 𝐅(a, b; c; z)`, for all parameters.
 On the cut plane both sides are the principal branch, and off it both are `0`. -/
-theorem regularizedGeneralizedHypergeometric_pair_singleton (a b c z : ℂ) :
+@[simp↓] theorem regularizedGeneralizedHypergeometric_pair_singleton (a b c z : ℂ) :
     regularizedGeneralizedHypergeometric {a, b} {c} z = regularizedGaussHypergeometric a b c z := by
   have h : Multiset.card ({a, b} : Multiset ℂ) = Multiset.card ({c} : Multiset ℂ) + 1 := by simp
   by_cases hz : 1 - z ∈ slitPlane
@@ -71,10 +71,11 @@ theorem regularizedGeneralizedHypergeometric_pair_singleton (a b c z : ℂ) :
 
 /-- **Agreement with the Gauss function**: `F({a, b}; {c}; z) = F(a, b; c; z)`. For
 `c ∈ {0, −1, −2, …}` both sides are `0` by convention. -/
-theorem generalizedHypergeometric_pair_singleton (a b c z : ℂ) :
+@[simp↓] theorem generalizedHypergeometric_pair_singleton (a b c z : ℂ) :
     generalizedHypergeometric {a, b} {c} z = gaussHypergeometric a b c z := by
   rw [generalizedHypergeometric_def, regularizedGeneralizedHypergeometric_pair_singleton,
-    gaussHypergeometric_def, Multiset.map_singleton, Multiset.prod_singleton]
+    gaussHypergeometric_def]
+  simp
 
 /-! ### Clausen's formula -/
 
@@ -102,9 +103,7 @@ theorem gaussHypergeometric_sq_clausen {a b : ℂ} (h : ∀ k : ℕ, 2 * a + 2 *
     (fun k hk => h k (by rw [hk, neg_neg])) hw'
   rw [← gaussHypergeometric_eq_ordinaryHypergeometric a b hc hw', gaussHypergeometric_def] at hs
   beta_reduce
-  rw [hs, hP.eqOn_ball hw, Multiset.pair_comm (2 * a + 2 * b),
-    Multiset.insert_eq_cons (a + b + 1 / 2), Multiset.map_cons, Multiset.map_singleton,
-    Multiset.prod_cons, Multiset.prod_singleton]
-  ring
+  rw [hs, hP.eqOn_ball hw, Multiset.pair_comm (a + b + 1 / 2)]
+  simp
 
 end Complex
