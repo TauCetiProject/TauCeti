@@ -7,6 +7,7 @@ module
 
 public import TauCeti.RingTheory.Derivation.DifferentialOperator
 public import TauCeti.RingTheory.Derivation.Localization
+import TauCeti.RingTheory.Localization.Defs
 
 /-!
 # Differential operators on localized modules
@@ -134,18 +135,6 @@ variable {B fM}
 
 include S
 
-/-- Multiplication by the image of `s ∈ S` in `B` cancels multiplication by its inverse
-`IsLocalization.mk' B 1 s`. -/
-private theorem algebraMap_smul_mk'_one_smul {Z : Type*} [MulAction B Z] (s : S) (z : Z) :
-    algebraMap A B s • IsLocalization.mk' B (1 : A) s • z = z := by
-  rw [smul_smul, IsLocalization.mk'_spec', map_one, one_smul]
-
-/-- Multiplication by the inverse `IsLocalization.mk' B 1 s` cancels multiplication by the image
-of `s ∈ S` in `B`. -/
-private theorem mk'_one_smul_algebraMap_smul {Z : Type*} [MulAction B Z] (s : S) (z : Z) :
-    IsLocalization.mk' B (1 : A) s • algebraMap A B s • z = z := by
-  rw [smul_smul, mul_comm, ← smul_smul, algebraMap_smul_mk'_one_smul S]
-
 /-- The extended commutators satisfy the cocycle rule of commutators,
 `C (a₁ * a₂) y = a₁ • C a₂ y + C a₁ (a₂ • y)`. -/
 private theorem commutator_mul_eq
@@ -202,8 +191,9 @@ private theorem mk'_one_smul_sub_commutator_eq
       algebraMap_smul_sub_commutator S hC_mem hC_f hs₂₁ t, ht, mul_comm (s₂ : A) s₁]
   apply (IsLocalization.map_units B s₁).smul_left_cancel.mp
   apply (IsLocalization.map_units B s₂).smul_left_cancel.mp
-  rw [algebraMap_smul_mk'_one_smul S, smul_comm (algebraMap A B s₂) (algebraMap A B s₁),
-    algebraMap_smul_mk'_one_smul S]
+  rw [IsLocalization.algebraMap_smul_mk'_one_smul B,
+    smul_comm (algebraMap A B s₂) (algebraMap A B s₁),
+    IsLocalization.algebraMap_smul_mk'_one_smul B]
   exact hcross
 
 variable (B fM) in
@@ -219,7 +209,7 @@ private theorem algebraMap_smul_extendSuccFun
     {y : M_S} {x : M} {s : S} (hs : s • y = fM x) :
     algebraMap A B s • extendSuccFun S B fM D C y = D x - C s y := by
   rw [extendSuccFun, mk'_one_smul_sub_commutator_eq S hC_mem hC_f
-    (IsLocalizedModule.surj S fM y).choose_spec hs, algebraMap_smul_mk'_one_smul S]
+    (IsLocalizedModule.surj S fM y).choose_spec hs, IsLocalization.algebraMap_smul_mk'_one_smul B]
 
 variable (B fM) in
 /-- The extension of an operator of order at most `0`: the `B`-linear map induced by
@@ -320,7 +310,7 @@ private theorem extendSucc_mem_differentialOperators
       (smulCommutator_mem_differentialOperators (differentialOperators_le_succ m (hC_mem t)) b)))
       (neg_mem_differentialOperators (smul_mem_differentialOperators b (hC_mem t)))
   have h := smul_mem_differentialOperators (IsLocalization.mk' B (1 : A) t) hsub
-  rwa [mk'_one_smul_algebraMap_smul S] at h
+  rwa [IsLocalization.mk'_one_smul_algebraMap_smul B] at h
 
 variable (B fM) in
 /-- The extension of an operator of order at most `m`, together with its restriction property.
@@ -510,14 +500,10 @@ theorem extendOfIsLocalization_derivative_invSelf {R T : Type*} [CommRing R] [Co
   set δ := ((Algebra.linearMap R[X] T).compDer (derivative' (R := R))).extendOfIsLocalization
     (.powers X) (T := T)
   set u := IsLocalization.Away.invSelf (S := T) (X : R[X])
-  -- Apply `δ` to `X * X⁻¹ = 1`, using `δ X = 1`.
-  have h := congr(δ $(IsLocalization.Away.mul_invSelf (S := T) (X : R[X])))
-  rw [Derivation.leibniz, Derivation.map_one_eq_zero, smul_eq_mul, smul_eq_mul] at h
   have hX : δ (algebraMap R[X] T X) = 1 := by simp [δ]
-  rw [hX, mul_one] at h
-  calc δ u = u * (algebraMap R[X] T X * δ u) := by
-        rw [← mul_assoc, mul_comm u, IsLocalization.Away.mul_invSelf, one_mul]
-    _ = -u ^ 2 := by rw [eq_neg_of_add_eq_zero_left h, mul_neg, sq]
+  have hu : u * algebraMap R[X] T X = 1 := by
+    rw [mul_comm]; exact IsLocalization.Away.mul_invSelf (X : R[X])
+  simpa [hX, smul_eq_mul] using δ.leibniz_of_mul_eq_one hu
 
 end differentialOperators
 
