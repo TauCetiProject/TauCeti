@@ -230,6 +230,15 @@ lemma directCochainComplexCoefficientMap_comp (η : L ⟶ K) (θ : K ⟶ J) :
     directCochainComplexCoefficientMap_comp_directCochainComplexι_assoc,
     LocalCoefficientSystem.cochainComplexCoefficientMap_comp]
 
+/-- An isomorphism of local coefficient systems induces an isomorphism of relative cochains. -/
+instance isIso_directCochainComplexCoefficientMap (η : L ⟶ K) [IsIso η] :
+    IsIso (P.directCochainComplexCoefficientMap η) :=
+  ⟨P.directCochainComplexCoefficientMap (inv η), by
+    rw [← directCochainComplexCoefficientMap_comp, IsIso.hom_inv_id,
+      directCochainComplexCoefficientMap_id], by
+    rw [← directCochainComplexCoefficientMap_comp, IsIso.inv_hom_id,
+      directCochainComplexCoefficientMap_id]⟩
+
 /-- The morphism between the cochain sequences of a pair induced by a morphism of local coefficient
 systems. -/
 def directCochainComplexShortComplexCoefficientMap (η : L ⟶ K) :

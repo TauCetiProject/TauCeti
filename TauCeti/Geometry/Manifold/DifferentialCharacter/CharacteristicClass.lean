@@ -437,7 +437,7 @@ theorem characteristicClass_surjective :
     exact (congrArg (fun n : ℤ ↦ (n : ℝ)) h).trans Int.cast_zero
   -- The real cochain `∫ φ - u` vanishes on cycles, so it is the coboundary of a real cochain `T`,
   -- as `ℝ` is divisible.
-  obtain ⟨T₀, hT₀⟩ := (AddMonoidHom.exists_comp_eq_iff_ker_le_ker_of_divisibleBy
+  obtain ⟨T₀, hT₀⟩ := (AddMonoidHom.exists_comp_eq_iff_ker_le_ker_of_isDivisibleBy
     ((𝓒).d (k + 1) k).hom.toAddMonoidHom
     (integrationCochain (R := ℤ) φ.val.val - uℝ).hom.toAddMonoidHom).2 fun c hc ↦ by
       rw [AddMonoidHom.mem_ker, LinearMap.toAddMonoidHom_coe] at hc

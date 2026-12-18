@@ -39,6 +39,11 @@ products of the coefficients, as for Catalan numbers and hypergeometric terms.
   `x - f x`) over `range n` is trivial when `f^[n] x = x`.
 * `Finset.prod_range_ite_even`, `Finset.sum_range_ite_even`: keeping only the even-indexed factors
   among the first `N` gives the first `(N + 1) / 2` values `g k` at the halved indices.
+* `Finset.prod_range_succ_eq_prod_two_mul`, `Finset.sum_range_succ_eq_sum_two_mul`: a product
+  over `range (n + 1)` whose odd-index factors are trivial is the product of the factors at the
+  even indices `2k`, `k ≤ n / 2`.
+* `Finset.prod_range_mul_ite_dvd`, `Finset.sum_range_mul_ite_dvd`: a product or sum over
+  `range (n * q)` supported on the multiples of `n` is the one over the quotients `j < q`.
 * `sum_Ioo_eq_sum_range`: a sum over `Ioo 0 n` equals the sum over `range n` when the summand at
   `0` vanishes.
 * `Finset.sum_range_min_diag_flip`: reindex a three-variable truncated triangle as a slice of
@@ -207,6 +212,19 @@ theorem prod_range_ite_even {M : Type*} [CommMonoid M] (g : ℕ → M) (N : ℕ)
     · rw [ite_eq_right (Nat.not_even_iff_odd.2 ⟨k, rfl⟩), mul_one,
         show (2 * k + 1 + 1 + 1) / 2 = (2 * k + 1 + 1) / 2 by omega]
 
+/-- A product over `j ≤ n` whose odd-index factors are `1` is the product of its even-index
+factors, `∏_{k ≤ n/2} f (2k)`. -/
+@[to_additive sum_range_succ_eq_sum_two_mul /-- A sum over `j ≤ n` whose odd-index terms vanish
+is the sum of its even-index terms, `∑_{k ≤ n/2} f (2k)`. -/]
+theorem prod_range_succ_eq_prod_two_mul {M : Type*} [CommMonoid M] {n : ℕ} {f : ℕ → M}
+    (hf : ∀ k, 2 * k + 1 ≤ n → f (2 * k + 1) = 1) :
+    ∏ j ∈ range (n + 1), f j = ∏ k ∈ range (n / 2 + 1), f (2 * k) := by
+  rw [show n / 2 + 1 = (n + 1 + 1) / 2 by omega, ← prod_range_ite_even]
+  refine prod_congr rfl fun j hj ↦ ?_
+  obtain ⟨k, rfl | rfl⟩ := Nat.even_or_odd' j
+  · simp
+  · rw [ite_eq_right (Nat.not_even_iff_odd.2 ⟨k, rfl⟩), hf k (by simpa [Nat.lt_succ_iff] using hj)]
+
 /-- Restricting a product over `range n` to the indices below `x ≤ n`, by replacing the other
 factors with `1`, gives the product over `range x`. -/
 @[to_additive /-- Restricting a sum over `range n` to the indices below `x ≤ n`, by replacing the
@@ -306,6 +324,21 @@ theorem prod_range_mul_eq_prod_prod {M : Type*} [CommMonoid M] (f : ℕ → M) (
   induction q with
   | zero => simp
   | succ q ih => rw [Nat.mul_succ, prod_range_add, ih, prod_range_succ]
+
+/-- A product over `range (n * q)` whose factors are trivial off the multiples of `n` is the product
+of the factors at `n * j` for `j < q`. -/
+@[to_additive sum_range_mul_ite_dvd
+  /-- A sum over `range (n * q)` whose terms vanish off the multiples of `n` is the sum of the terms
+  at `n * j` for `j < q`. -/]
+theorem prod_range_mul_ite_dvd {M : Type*} [CommMonoid M] (f : ℕ → M) {n : ℕ} (hn : 0 < n)
+    (q : ℕ) : ∏ l ∈ range (n * q), (if n ∣ l then f l else 1) = ∏ j ∈ range q, f (n * j) := by
+  rw [prod_range_mul_eq_prod_prod]
+  refine prod_congr rfl fun j _ ↦ ?_
+  rw [prod_eq_single_of_mem 0 (mem_range.mpr hn) fun l hl hl₀ ↦ ?_]
+  · simp
+  · rw [ite_eq_right]
+    rw [Nat.dvd_add_right (dvd_mul_right n j)]
+    exact Nat.not_dvd_of_pos_of_lt (Nat.pos_of_ne_zero hl₀) (mem_range.mp hl)
 
 /-- The sum `∑_{i=1}^{m} 2i` of the first `m` positive even numbers is `m (m + 1)`. It is, for
 instance, the exponent of the leading power of `q` in `∏_{i=1}^{m} (q^{2i} - 1)`. -/

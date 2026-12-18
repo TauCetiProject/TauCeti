@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Algebra.BigOperators.Group.Finset.Defs
 public import Mathlib.Algebra.Field.Defs
+public import Mathlib.Data.Finset.Card
 public import Mathlib.Data.Nat.Choose.Central
 public import Mathlib.Data.Nat.Cast.Defs
 public import Mathlib.Data.Nat.Factorial.Basic
@@ -14,6 +15,7 @@ public import Mathlib.Algebra.Order.Floor.Semiring
 public import Mathlib.Order.Interval.Finset.Nat
 import Mathlib.Algebra.BigOperators.Ring.Finset
 import Mathlib.Algebra.Order.BigOperators.Ring.Finset
+import Mathlib.Algebra.Order.Field.Basic
 import Mathlib.Data.Nat.Factorial.BigOperators
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.BigOperators.Finset.Range
@@ -40,6 +42,15 @@ Product formulas for factorials:
   in an ordered commutative ring with a floor function; products of distances from a point of
   `[0, n]` to the integer nodes `0, …, n`, such as those in Lagrange basis polynomials of equally
   spaced points, are at most `n!`.
+* `Nat.factorial_div_two_pow_le_factorial_div_two_pow`: `m!/2ᵐ ≤ k!/2ᵏ` for `1 ≤ m ≤ k` in an
+  ordered field.
+* `Finset.factorial_card_le_prod_id`: a finite set of positive natural numbers has product at
+  least the factorial of its cardinality, the product `1 · 2 ⋯ n` being the least.
+* `Finset.factorial_card_le_prod_natAbs_sub`: integers all on one side of `i` have product of
+  distances to `i` at least the factorial of their number.
+* `Finset.factorial_mul_factorial_le_prod_natAbs_sub`: if `i` is a point of a set of `k + 1`
+  integers with `r` of them below it, the product of its distances to the others is at least
+  `r! (k - r)!`.
 -/
 
 public section
@@ -219,4 +230,77 @@ theorem prod_erase_abs_sub_natCast_le_factorial [CommRing R] [LinearOrder R]
 
 end IntegerNodes
 
+/-- `m!/2ᵐ ≤ k!/2ᵏ` for `1 ≤ m ≤ k` in an ordered field: passing from `m` to `k` multiplies the
+factorial by `(m + 1) ⋯ k ≥ 2 ^ (k - m)`. -/
+theorem factorial_div_two_pow_le_factorial_div_two_pow {K : Type*} [Field K] [LinearOrder K]
+    [IsStrictOrderedRing K] {m k : ℕ} (hm : 1 ≤ m) (hmk : m ≤ k) :
+    (m ! : K) / 2 ^ m ≤ k ! / 2 ^ k := by
+  obtain ⟨j, rfl⟩ := Nat.exists_eq_add_of_le hmk
+  have hfac : m ! * 2 ^ j ≤ (m + j)! :=
+    (Nat.mul_le_mul_left _ (Nat.pow_le_pow_left (by omega) _)).trans
+      Nat.factorial_mul_pow_le_factorial
+  rw [div_le_div_iff₀ (by positivity) (by positivity), pow_add, ← mul_assoc, mul_right_comm]
+  gcongr
+  exact_mod_cast hfac
+
 end Nat
+
+namespace Finset
+
+/-- The product of `n` distinct positive natural numbers is at least `n!`: the `m`-th smallest of
+them is at least `m`. -/
+theorem factorial_card_le_prod_id {s : Finset ℕ} (hs : 0 ∉ s) : (#s).factorial ≤ ∏ x ∈ s, x := by
+  induction s using Finset.induction_on_max with
+  | empty => simp
+  | insert m t hlt ih =>
+    have hm : m ∉ t := fun h ↦ lt_irrefl m (hlt m h)
+    -- `t` lies in `(0, m)`, so `m` exceeds the cardinality of `t`
+    have hcard : #t + 1 ≤ m := by
+      have := card_le_card fun x hx ↦ mem_Ioo.2
+        ⟨Nat.pos_of_ne_zero fun h ↦ hs (h ▸ mem_insert_of_mem hx), hlt x hx⟩
+      have hm0 : m ≠ 0 := fun h ↦ hs (h ▸ mem_insert_self m t)
+      rw [Nat.card_Ioo] at this
+      omega
+    rw [card_insert_of_notMem hm, prod_insert hm, Nat.factorial_succ]
+    exact Nat.mul_le_mul hcard (ih fun h ↦ hs (mem_insert_of_mem h))
+
+/-- Distinct integers on one side of `i` have distinct positive distances to `i`, so their product
+is at least the factorial of their number. -/
+theorem factorial_card_le_prod_natAbs_sub {t : Finset ℤ} {i : ℤ}
+    (ht : (∀ j ∈ t, j < i) ∨ ∀ j ∈ t, i < j) :
+    (#t).factorial ≤ ∏ j ∈ t, (i - j).natAbs := by
+  have hinj : Set.InjOn (fun j ↦ (i - j).natAbs) t := by
+    intro a ha b hb hab
+    simp only at hab
+    rcases ht with h | h <;> have := h a ha <;> have := h b hb <;> omega
+  have hprod := prod_image (f := fun x : ℕ ↦ x) hinj
+  rw [← card_image_of_injOn hinj, ← hprod]
+  refine factorial_card_le_prod_id fun h0 ↦ ?_
+  obtain ⟨j, hj, hj0⟩ := mem_image.1 h0
+  rcases ht with h | h <;> have := h j hj <;> omega
+
+/-- If `i ∈ s` has `r` points of `s` below it and `k` other points in all, the product of its
+distances to the other points is at least `r! (k - r)!`. -/
+theorem factorial_mul_factorial_le_prod_natAbs_sub {s : Finset ℤ} {k : ℕ}
+    (hs : #s = k + 1) {i : ℤ} (hi : i ∈ s) :
+    (#(s.filter (· < i))).factorial * (k - #(s.filter (· < i))).factorial ≤
+      ∏ j ∈ s.erase i, (i - j).natAbs := by
+  classical
+  rw [← prod_filter_mul_prod_filter_not (s.erase i) (· < i)]
+  have hlow : (s.erase i).filter (· < i) = s.filter (· < i) := by
+    ext j
+    simp only [mem_filter, mem_erase]
+    exact ⟨fun h ↦ ⟨h.1.2, h.2⟩, fun h ↦ ⟨⟨h.2.ne, h.1⟩, h.2⟩⟩
+  have hhigh : #((s.erase i).filter (¬ · < i)) = k - #(s.filter (· < i)) := by
+    have := card_filter_add_card_filter_not (s := s.erase i) (· < i)
+    rw [card_erase_of_mem hi, hs, hlow] at this
+    omega
+  refine Nat.mul_le_mul ?_ ?_
+  · rw [← hlow]
+    exact factorial_card_le_prod_natAbs_sub (Or.inl fun j hj ↦ (mem_filter.1 hj).2)
+  · rw [← hhigh]
+    refine factorial_card_le_prod_natAbs_sub (Or.inr fun j hj ↦ ?_)
+    obtain ⟨hj, hji⟩ := mem_filter.1 hj
+    exact lt_of_le_of_ne (not_lt.1 hji) (mem_erase.1 hj).1.symm
+
+end Finset

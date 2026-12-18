@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Geometry.Manifold.Morse.Stable.LevelSlice
 import Mathlib.Geometry.Manifold.Metrizable
+import TauCeti.Data.Set.Card
 import TauCeti.Dynamics.Flow.Breaking
 import TauCeti.Dynamics.Flow.ConnectingOrbit
 import TauCeti.Dynamics.Flow.Lyapunov
@@ -55,6 +56,10 @@ ambient space.
   reversal: a sequence converging into a stable (respectively unstable) manifold from outside it
   has orbit points, at times tending to `+∞` (respectively `-∞`), converging to the unstable
   (respectively stable) manifold.
+* `IsAdaptedPseudoGradient.frequently_mem_or_exists_tendsto_mem_unstableSet`: orbit segments of
+  lengths tending to `+∞`, starting near a point of `W^s(x)`, either frequently end near `x`, or
+  leave a neighbourhood of `x` before their ends at points converging to a point of `W^u(x)` other
+  than `x`.
 * `IsAdaptedPseudoGradient.tendsto_atTop_of_tendsto_flow_of_mem_stableSet`: the times taking points
   near `W^s(x)` to points near `W^u(x)` below them tend to `+∞`.
 * `IsAdaptedPseudoGradient.exists_mem_closure_inter_unstableSet_of_mem_closure_inter_stableSet`
@@ -133,6 +138,37 @@ theorem exists_tendsto_mem_unstableSet_of_tendsto_mem_stableSet (hf : IsMorse �
   refine ⟨z, hz, fun h ↦ ?_, n, t, hn, ht, hlim⟩
   rw [h, dist_self] at hzx
   exact (half_pos hε).ne hzx
+
+/-- **Long orbit segments break at their initial critical point.** Let `u n` converge to a point
+`y` of the stable manifold `W^s(x)`, and let times `T n` tend to `+∞`. For every neighbourhood `U`
+of `x`, either the endpoints `flow (T n) (u n)` frequently lie in `U`, or the segments leave some
+neighbourhood of `x` contained in `U` before their ends: along indices `n k → ∞` and times
+`t k → +∞` with `t k ≤ T (n k)`, the points `flow (t k) (u (n k))` converge to a point of the
+unstable manifold `W^u(x)` other than `x`. -/
+theorem frequently_mem_or_exists_tendsto_mem_unstableSet (hf : IsMorse 𝓘(ℝ, E) f) {y : M}
+    (hy : y ∈ hX.flow.stableSet x) {u : ℕ → M} (hu : Tendsto u atTop (𝓝 y)) {T : ℕ → ℝ}
+    (hT : Tendsto T atTop atTop) {U : Set M} (hU : U ∈ 𝓝 x) :
+    (∃ᶠ n in atTop, hX.flow (T n) (u n) ∈ U) ∨
+      ∃ z ∈ hX.flow.unstableSet x, z ≠ x ∧ ∃ (n : ℕ → ℕ) (t : ℕ → ℝ),
+        Tendsto n atTop atTop ∧ Tendsto t atTop atTop ∧ (∀ k, t k ≤ T (n k)) ∧
+          Tendsto (fun k ↦ hX.flow (t k) (u (n k))) atTop (𝓝 z) := by
+  have := Manifold.metrizableSpace 𝓘(ℝ, E) M
+  let _ : MetricSpace M := TopologicalSpace.metrizableSpaceMetric M
+  -- A radius `ε / 2` whose closed ball lies in `U` and contains no other critical point.
+  obtain ⟨ε, hε, hball⟩ :=
+    Metric.mem_nhds_iff.1 (inter_mem hU (hf.eventually_eq_of_mem_criticalPoints x))
+  have hsub : Metric.closedBall x (ε / 2) ⊆ U ∩ _ :=
+    (Metric.closedBall_subset_ball (half_lt_self hε)).trans hball
+  have hK : ∀ z ∈ Metric.closedBall x (ε / 2), mfderiv 𝓘(ℝ, E) 𝓘(ℝ) f z = 0 → z = x :=
+    fun z hz hz0 ↦ (hsub hz).2 (mem_criticalPoints_iff_mfderiv_eq_zero.2 hz0)
+  refine (Flow.frequently_dist_le_or_exists_tendsto_mem_unstableSet (half_pos hε)
+    Metric.isClosed_sphere.isCompact
+    (fun w ↦ hX.mem_unstableSet_of_forall_mem Metric.isClosed_closedBall hK) hy hu hT).imp
+    (fun h ↦ h.mono fun n hn ↦ (hsub (Metric.mem_closedBall.2 hn)).1) ?_
+  rintro ⟨z, hz, hzr, n, t, hn, ht, htT, hlim⟩
+  refine ⟨z, hz, fun h ↦ ?_, n, t, hn, ht, htT, hlim⟩
+  rw [h, dist_self] at hzr
+  exact (half_pos hε).ne hzr
 
 /-- **Sequences converging into an unstable manifold break at its critical point.** Let `x` be a
 point and `u` a sequence converging to a point `y` of the unstable manifold `W^u(x)`, with
@@ -243,12 +279,13 @@ theorem reflTransGen_of_mem_closure_unstableSet {hX : IsAdaptedPseudoGradient f 
       hza (hX.eq_of_mem_unstableSet_inter_stableSet ⟨hba ▸ hzb, hz.2⟩)
     have hab := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hba ⟨hzb, hz.2⟩
     have hab : f a < f b := hab.1.trans hab.2
+    -- Count the values above via the values below in the order dual.
     have hlt : {c ∈ criticalPoints 𝓘(ℝ, E) f | f b < f c}.ncard <
         {c ∈ criticalPoints 𝓘(ℝ, E) f | f a < f c}.ncard := by
-      refine ncard_lt_ncard ((ssubset_iff_of_subset fun c hc ↦ ?_).2 ?_)
-        (hf.finite_criticalPoints.subset (sep_subset _ _))
-      · exact ⟨hc.1, hab.trans hc.2⟩
-      · exact ⟨b, ⟨mem_criticalPoints_iff_mfderiv_eq_zero.2 hb, hab⟩, fun hb' ↦ lt_irrefl _ hb'.2⟩
+      simpa only [Function.comp_apply, OrderDual.toDual_lt_toDual] using
+        Set.ncard_sep_lt_lt_ncard_sep_lt (f := OrderDual.toDual ∘ f)
+          (mem_criticalPoints_iff_mfderiv_eq_zero.2 hb) (OrderDual.toDual_lt_toDual.2 hab)
+          (hf.finite_criticalPoints.subset (sep_subset _ _))
     exact (ih _ (hn ▸ hlt) hz.1 hzb rfl).tail (flowsTo_iff.2 ⟨z, hzb, hz.2⟩)
 
 omit hX in
@@ -273,12 +310,8 @@ theorem reflTransGen_of_mem_closure_stableSet {hX : IsAdaptedPseudoGradient f X}
       hzb (hX.eq_of_mem_unstableSet_inter_stableSet ⟨hz.2, hba ▸ hza⟩)
     have hab := hX.mem_Ioo_of_mem_unstableSet_inter_stableSet hba ⟨hz.2, hza⟩
     have hab : f a < f b := hab.1.trans hab.2
-    have hlt : {c ∈ criticalPoints 𝓘(ℝ, E) f | f c < f a}.ncard <
-        {c ∈ criticalPoints 𝓘(ℝ, E) f | f c < f b}.ncard := by
-      refine ncard_lt_ncard ((ssubset_iff_of_subset fun c hc ↦ ?_).2 ?_)
-        (hf.finite_criticalPoints.subset (sep_subset _ _))
-      · exact ⟨hc.1, hc.2.trans hab⟩
-      · exact ⟨a, ⟨mem_criticalPoints_iff_mfderiv_eq_zero.2 ha, hab⟩, fun ha' ↦ lt_irrefl _ ha'.2⟩
+    have hlt := Set.ncard_sep_lt_lt_ncard_sep_lt (mem_criticalPoints_iff_mfderiv_eq_zero.2 ha) hab
+      (hf.finite_criticalPoints.subset (sep_subset _ _))
     exact .head (flowsTo_iff.2 ⟨z, hz.2, hza⟩) (ih _ (hn ▸ hlt) hz.1 hza rfl)
 
 omit hX in

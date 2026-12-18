@@ -44,7 +44,7 @@ variable {K : Type*} [Field K] [NumberField K] {χ ψ : HeckeCharacter K}
 conductor of an algebraic Hecke character over a totally imaginary field. -/
 theorem idealInfinityType_mem_admissibleTypes [IsTotallyComplex K] (hχ : χ.IsAlgebraic) :
     χ.idealInfinityType hχ ∈ admissibleTypes
-      (unitsCongruenceSubgroup (Modulus.ofIdeal χ.finiteConductor χ.finiteConductor_ne_bot)) := by
+      (unitsCongruenceSubgroup χ.conductorModulus) := by
   refine mem_admissibleTypes_iff.mpr fun u hu ↦ ?_
   rw [← idealCharacter_apply_toPrincipalIdeal_eq_embeddingCharacter_idealInfinityType hχ _
     (mem_unitsCongruenceSubgroup.mp hu)]
@@ -89,7 +89,7 @@ theorem IsCritical.idealInfinityType_isCriticalFor (h : χ.IsCritical) :
 The sign condition already forces the absence of real places. -/
 theorem isCritical_iff_mem_criticalTypes (hχ : χ.IsAlgebraic) :
     χ.IsCritical ↔ χ.idealInfinityType hχ ∈ criticalTypes
-      (unitsCongruenceSubgroup (Modulus.ofIdeal χ.finiteConductor χ.finiteConductor_ne_bot)) := by
+      (unitsCongruenceSubgroup χ.conductorModulus) := by
   rw [isCritical_iff hχ, mem_criticalTypes_iff]
   refine ⟨fun hc ↦ ⟨?_, hc⟩, And.right⟩
   have : IsTotallyComplex K :=
@@ -99,7 +99,7 @@ theorem isCritical_iff_mem_criticalTypes (hχ : χ.IsAlgebraic) :
 /-- The ideal exponent belongs to the fibre for precisely the character's CM type. -/
 theorem idealInfinityType_mem_criticalTypesFor_iff (h : χ.IsCritical) {Φ : CMType K} :
     χ.idealInfinityType h.isAlgebraic ∈ criticalTypesFor
-      (unitsCongruenceSubgroup (Modulus.ofIdeal χ.finiteConductor χ.finiteConductor_ne_bot)) Φ ↔
+      (unitsCongruenceSubgroup χ.conductorModulus) Φ ↔
         Φ = χ.criticalCMType h := by
   have ha := (isCritical_iff_mem_criticalTypes h.isAlgebraic).mp h
   rw [mem_criticalTypesFor_iff, and_iff_right (mem_criticalTypes_iff.mp ha).1]
@@ -109,8 +109,7 @@ theorem idealInfinityType_mem_criticalTypesFor_iff (h : χ.IsCritical) {Φ : CMT
 theorem IsCritical.exists_induced_eq_criticalCMType (h : χ.IsCritical) :
     ∃ Φ₀ : CMType (maximalRealOrCMSubfield K),
       Φ₀.induced (algebraMap _ K) = χ.criticalCMType h :=
-  (criticalTypesFor_nonempty_iff (Γ := unitsCongruenceSubgroup
-    (Modulus.ofIdeal χ.finiteConductor χ.finiteConductor_ne_bot))).mp
+  (criticalTypesFor_nonempty_iff (Γ := unitsCongruenceSubgroup χ.conductorModulus)).mp
       ⟨_, (idealInfinityType_mem_criticalTypesFor_iff h).mpr rfl⟩
 
 /-- At a generator congruent to one modulo the conductor, the ideal character is
@@ -118,7 +117,7 @@ theorem IsCritical.exists_induced_eq_criticalCMType (h : χ.IsCritical) :
 theorem coe_idealCharacter_apply_toPrincipalIdeal_of_isCriticalFor (hχ : χ.IsAlgebraic)
     {Φ : CMType K} [Fintype Φ] [Fintype ↥(star Φ)]
     (hc : (χ.idealInfinityType hχ).IsCriticalFor Φ) (x : Kˣ)
-    (hx : IsCongrOne (Modulus.ofIdeal χ.finiteConductor χ.finiteConductor_ne_bot) x) :
+    (hx : IsCongrOne χ.conductorModulus x) :
     (χ.idealCharacter ⟨toPrincipalIdeal (𝓞 K) K x, hx.toPrincipalIdeal_mem_idealsPrimeTo⟩ : ℂ) =
       (∏ σ : ↥(star Φ), (σ : K →+* ℂ) x ^ (χ.idealInfinityType hχ).dualIndex Φ σ) /
         ∏ σ : Φ, (σ : K →+* ℂ) x ^ (χ.idealInfinityType hχ).valueIndex Φ σ := by

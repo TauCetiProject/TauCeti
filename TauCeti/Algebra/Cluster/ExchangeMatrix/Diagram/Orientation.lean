@@ -9,6 +9,7 @@ public import TauCeti.Algebra.Cluster.ExchangeMatrix.Bipartite
 public import TauCeti.Algebra.Cluster.ExchangeMatrix.Diagram.Basic
 public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 
+import TauCeti.Algebra.Cluster.ExchangeMatrix.Diagram.Support
 import TauCeti.Algebra.Cluster.ExchangeMatrix.RankTwo.Basic
 import TauCeti.Data.Fin.Basic
 import Mathlib.Data.Fin.VecNotation
@@ -841,9 +842,8 @@ theorem diagram_graph_adj_iff {B : Matrix K K ℤ} {s : K → ℤ}
     (h : B.IsSkewSymmetrizer s) {x y : K} :
     h.diagram.graph.Adj x y ↔ x ≠ y ∧ B x y ≠ 0 := by
   classical
-  rw [h.diagram_graph, diagramGraph_adj]
-  refine and_congr_right fun hne ↦ ?_
-  simp [hne, hne.symm, h.apply_eq_zero_iff (i := x) (j := y)]
+  rw [h.diagram_graph, h.diagramGraph_cartanCompanion_adj_iff]
+  exact ⟨fun hB ↦ ⟨h.ne_of_apply_ne_zero hB, hB⟩, And.right⟩
 
 omit [DecidableEq K] in
 /-- Three distinct vertices with nonzero cyclic matrix entries form a chordless triangle. -/
