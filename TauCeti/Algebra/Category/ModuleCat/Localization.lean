@@ -53,8 +53,7 @@ theorem isIso_localizedModuleMap_smul_id [Small.{v} R] (M : ModuleCat.{v} R)
   have e : ⇑(localizedModuleMap T (a • 𝟙 M)) = ⇑(algebraMap R (Module.End R
       (M.localizedModule T)) a) := by
     funext x
-    rw [localizedModuleMap_hom_apply, hom_smul, hom_id, map_smul, IsLocalizedModule.map_id]
-    rfl
+    simp [localizedModuleMap_hom_apply, IsLocalizedModule.map_id, Module.algebraMap_end_apply]
   rw [e]
   exact (Module.End.isUnit_iff _).mp (IsLocalizedModule.map_units f (⟨a, ha⟩ : T))
 

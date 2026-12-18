@@ -119,6 +119,7 @@ theorem mem_xPowSubOneProperDivisorSubmonoid_iff {m : ℕ} {p : R[X]} :
       ∃ e : m.properDivisors → ℕ, p = ∏ d : m.properDivisors, (X ^ d.val - 1) ^ e d := by
   rw [xPowSubOneProperDivisorSubmonoid_def, ← Set.range_domRestrict,
     Submonoid.mem_closure_range_iff_of_fintype]
+  -- Restricting the generator to the divisor subtype evaluates it at d.val by definition.
   rfl
 
 /-- The localization denominators are finite products of powers of the positive-order

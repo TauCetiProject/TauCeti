@@ -64,11 +64,11 @@ theorem hasZeroLocalizedReduction_one : HasZeroLocalizedReduction M S 1 :=
 theorem hasZeroLocalizedReduction_of_mem (ha : a ∈ S) : HasZeroLocalizedReduction M S a := by
   let F := localize S
   refine (DerivedCategory.isIso_iff _ _).mpr fun i ↦ ?_
-  rw [← Functor.comp_map, NatIso.isIso_map_iff (F.mapDerivedCategoryCompHomologyFunctorIso i),
-    Functor.comp_map, Functor.map_smul, (homologyFunctor _ i).map_id,
-    Functor.comp_map, ModuleCat.localizedModuleFunctor_map]
-  exact @CategoryTheory.Functor.map_isIso _ _ _ _ _ _ _ _
-    (ModuleCat.isIso_localizedModuleMap_smul_id _ ha)
+  rw [← Functor.comp_map, NatIso.isIso_map_iff (F.mapDerivedCategoryCompHomologyFunctorIso i)]
+  simp only [F, localize, Functor.comp_map, Functor.map_smul, (homologyFunctor _ i).map_id,
+    ModuleCat.localizedModuleFunctor_map]
+  apply +allowSynthFailures CategoryTheory.Functor.map_isIso
+  exact ModuleCat.isIso_localizedModuleMap_smul_id _ ha
 
 /-- A product acts invertibly after localization exactly when both factors do. -/
 theorem hasZeroLocalizedReduction_mul_iff {b : A} :
