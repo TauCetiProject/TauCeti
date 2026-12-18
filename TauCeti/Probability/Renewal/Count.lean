@@ -19,12 +19,13 @@ Zero increments are allowed, so genuine arrivals at zero are retained.
 On a nonexplosive path the natural count agrees with the extended count `renewalCount` and
 satisfies the inverse relations with `arrival`. In particular it can be used as an arrival
 index when defining the excess waiting time. From the first arrival `T 0` on, it is one more than
-the count of the shifted increments `T 1, T 2, …` at the time elapsed since `T 0`. Increments that agree almost everywhere have natural
-counts that agree almost everywhere, simultaneously at all times, so the natural count is almost
-everywhere measurable when the increments are. For nondegenerate i.i.d. increments the two
-counts agree almost surely, simultaneously at all times. Whenever nonexplosion holds almost
-surely, any other natural-valued version agreeing on the nonexplosion event has the same
-process law. The process law also transfers to the canonical product realization of the increments.
+the count of the shifted increments `T 1, T 2, …` at the time elapsed since `T 0`. Increments
+that agree almost everywhere have natural counts that agree almost everywhere, simultaneously at
+all times, so the natural count is almost everywhere measurable when the increments are. For
+nondegenerate i.i.d. increments the two counts agree almost surely, simultaneously at all times.
+Whenever nonexplosion holds almost surely, any other natural-valued version agreeing on the
+nonexplosion event has the same process law. The process law also transfers to the canonical
+product realization of the increments.
 
 ## References
 
