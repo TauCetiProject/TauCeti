@@ -41,15 +41,14 @@ theorem smoothOfRelativeDimension_of_centreResidueDegree_eq_one
     ∀ (hT : IsRegularPointTower X T), (∀ i, hT.centreResidueDegree k i = 1) →
       SmoothOfRelativeDimension 2 (Y ↘ Spec (.of k))) T ?_ ?_ hT hdeg
   · intro _ _; infer_instance
-  · intro n Y T I _ h _ _ hcomp ih ht hdeg
+  · intro n Y T I _ _ _ _ hcomp ih ht hdeg
     obtain ⟨hT, p, hp, hreg, hdim, rfl⟩ := snoc_iff.mp ht
     obtain ⟨hprefix, hlast⟩ := hT.centreResidueDegree_eq_one_of_snoc k hp hreg hdim hdeg
     have := ih hT hprefix
     have hsm := Scheme.Hom.smoothOfRelativeDimension_blowupToBase_comp_of_residueDegree_eq_one
       (Y ↘ Spec (.of k)) hp hlast _
       (Scheme.ker_fromSpecResidueField_eq_vanishingIdeal p)
-    have heq := h.comp_over; rw [toBase_snoc, Category.assoc] at heq
-    rw [← heq]; exact hsm
+    rw [← hcomp.comp_over]; exact hsm
 
 end IsRegularPointTower
 

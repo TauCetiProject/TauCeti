@@ -80,6 +80,23 @@ theorem unitLattice_form_apply (x y : ι → ℚ) :
   rw [unitLattice, form_ofGramMatrix_basisFun_apply]
   simp [Matrix.one_apply]
 
+open Classical in
+/-- Integer coordinates on the negative unit lattice. -/
+noncomputable def negUnitLatticeCarrierEquiv : (ι → ℤ) ≃ₗ[ℤ] ↥(-unitLattice ι) :=
+  (ofGramMatrixBasisFunEquiv (ι := ι) 1 Matrix.isSymm_one).trans <|
+    LinearEquiv.ofEq _ (-unitLattice ι).carrier <| by
+      rw [neg_carrier, unitLattice_carrier_eq_span_basisFun, ofGramMatrix_carrier]
+
+/-- In integer coordinates the form of the negative unit lattice is minus the dot product. -/
+@[simp]
+theorem integralForm_negUnitLatticeCarrierEquiv (f g : ι → ℤ) :
+    (-unitLattice ι).integralForm (negUnitLatticeCarrierEquiv ι f)
+      (negUnitLatticeCarrierEquiv ι g) = -∑ i, f i * g i := by
+  rw [integralForm_neg_apply]
+  apply Int.cast_injective (α := ℚ)
+  rw [Int.cast_neg, integralForm_cast, unitLattice_form_apply]
+  simp [negUnitLatticeCarrierEquiv]
+
 /-- The norm of a vector in the standard unit lattice is the sum of its coordinate squares. -/
 @[simp]
 theorem unitLattice_norm_apply (x : ι → ℚ) :

@@ -117,6 +117,15 @@ noncomputable def picardLatticeProjectivePlaneIsometry (hV : Module.finrank k V 
   obtain ⟨b, rfl⟩ := (picardLatticeCarrierEquiv k hdim).surjective y
   simp [e, classIntersectionNumber_projectivePlane hV]
 
+/-- The projective plane isometry sends a line-bundle class to its twisting degree. -/
+@[simp]
+theorem picardLatticeProjectivePlaneIsometry_apply (hV : Module.finrank k V = 3)
+    (a : Additive (LineBundleClass (Proj (homogeneousSubmodule k V)))) :
+    (picardLatticeProjectivePlaneIsometry hV).carrierEquiv
+      (picardLatticeCarrierEquiv k (topologicalKrullDim_proj_le_of_finrank_eq_succ hV) a) =
+      IntegralLattice.rankOneCarrierEquiv 1 (picardTwistEquiv (by omega) a) := by
+  simp [picardLatticeProjectivePlaneIsometry]
+
 /-- The Picard lattice of `ℙ²` is unimodular. -/
 theorem isUnimodular_picardLattice_projectivePlane (hV : Module.finrank k V = 3) :
     (picardLattice k (topologicalKrullDim_proj_le_of_finrank_eq_succ hV)).IsUnimodular :=
@@ -150,21 +159,11 @@ noncomputable def picardLatticeBlowupTowerRationalIsometry
     (picardLattice k hdimY).Isometry
       ((picardLattice k hdimX).orthogonalSum (-IntegralLattice.unitLattice (Fin n))) := by
   have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
-  let eU : (Fin n → ℤ) ≃ₗ[ℤ] ↥(-IntegralLattice.unitLattice (Fin n)) :=
-    (IntegralLattice.ofGramMatrixBasisFunEquiv (ι := Fin n) 1 Matrix.isSymm_one).trans <|
-      LinearEquiv.ofEq _ (-IntegralLattice.unitLattice (Fin n)).carrier <| by
-        rw [IntegralLattice.neg_carrier, IntegralLattice.unitLattice_carrier_eq_span_basisFun,
-          IntegralLattice.ofGramMatrix_carrier]
-  have hU (f g : Fin n → ℤ) :
-      (-IntegralLattice.unitLattice (Fin n)).integralForm (eU f) (eU g) = -∑ i, f i * g i := by
-    rw [IntegralLattice.integralForm_neg_apply]
-    apply Int.cast_injective (α := ℚ)
-    rw [Int.cast_neg, IntegralLattice.integralForm_cast, IntegralLattice.unitLattice_form_apply]
-    simp [eU]
   let eL : picardLattice k hdimY ≃ₗ[ℤ]
       ((picardLattice k hdimX).orthogonalSum (-IntegralLattice.unitLattice (Fin n))) :=
     (picardLatticeCarrierEquiv k hdimY).symm.trans (hT.picardEquiv.symm.toIntLinearEquiv.trans
-      (((picardLatticeCarrierEquiv k hdimX).prodCongr eU).trans
+      (((picardLatticeCarrierEquiv k hdimX).prodCongr
+        (IntegralLattice.negUnitLatticeCarrierEquiv _)).trans
         (IntegralLattice.orthogonalSumCarrierEquiv _ _).symm))
   refine IntegralLattice.Isometry.ofCarrierEquiv eL fun x y ↦ ?_
   obtain ⟨u, rfl⟩ := (picardLatticeCarrierEquiv k hdimY).surjective x
@@ -173,9 +172,28 @@ noncomputable def picardLatticeBlowupTowerRationalIsometry
   simp only [eL, LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply,
     AddEquiv.coe_toIntLinearEquiv, AddEquiv.symm_apply_apply, LinearEquiv.prodCongr_apply,
     IntegralLattice.integralForm_orthogonalSumCarrierEquiv_symm,
-    integralForm_picardLatticeCarrierEquiv, hU]
+    integralForm_picardLatticeCarrierEquiv, IntegralLattice.integralForm_negUnitLatticeCarrierEquiv]
   simp only [BlowupTower.IsRegularPointTower.coe_picardEquiv,
     hT.classIntersectionNumber_picardHom k, hdeg, Nat.cast_one, mul_one, sub_eq_add_neg]
+
+/-- The tower isometry separates the pullback class from the exceptional coefficients. -/
+@[simp]
+theorem picardLatticeBlowupTowerRationalIsometry_apply
+    [Module.Free ℤ (Additive (LineBundleClass X))] [Module.Finite ℤ (Additive (LineBundleClass X))]
+    (hdimX : topologicalKrullDim X ≤ 2) (hdimY : topologicalKrullDim Y ≤ 2)
+    (hdeg : ∀ i, hT.centreResidueDegree k i = 1)
+    (a : Additive (LineBundleClass X)) (c : Fin n → ℤ) :
+    (picardLatticeBlowupTowerRationalIsometry hT hdimX hdimY hdeg).carrierEquiv
+      (picardLatticeCarrierEquiv k hdimY (T.picardHom (a, c))) =
+      (IntegralLattice.orthogonalSumCarrierEquiv (picardLattice k hdimX)
+        (-IntegralLattice.unitLattice (Fin n))).symm
+          (picardLatticeCarrierEquiv k hdimX a, IntegralLattice.negUnitLatticeCarrierEquiv _ c) := by
+  have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
+  rw [← hT.coe_picardEquiv]
+  simp only [picardLatticeBlowupTowerRationalIsometry,
+    IntegralLattice.Isometry.carrierEquiv_ofCarrierEquiv, LinearEquiv.trans_apply,
+    LinearEquiv.symm_apply_apply, AddEquiv.coe_toIntLinearEquiv, AddEquiv.symm_apply_apply,
+    LinearEquiv.prodCongr_apply]
 
 /-- A rational-centre regular point blow-up tower preserves unimodularity of `picardLattice`. -/
 theorem isUnimodular_picardLattice_iff_of_isRegularPointTower
