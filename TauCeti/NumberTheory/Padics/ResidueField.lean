@@ -10,6 +10,10 @@ public import TauCeti.Topology.Algebra.Valued.PrimeResidueField
 
 /-!
 # Residue characteristic of normed extensions of the p-adic numbers
+
+Since `p` has norm less than one, it vanishes in the residue field. This supplies the
+characteristic hypothesis for `residueFieldEquivOfNatCast`, which identifies the residue
+field with `ZMod p` when every residue class has a natural number representative.
 -/
 
 public section

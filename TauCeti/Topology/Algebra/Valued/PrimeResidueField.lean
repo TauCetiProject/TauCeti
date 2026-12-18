@@ -5,9 +5,12 @@ Authors: Codex
 -/
 module
 
+public import Mathlib.Analysis.Normed.Module.Completion
 public import Mathlib.Data.ZMod.Basic
 public import TauCeti.Topology.Algebra.Valued.Integer
 import TauCeti.Algebra.CharP.LocalRing
+import TauCeti.Analysis.Normed.Group.Ultra
+import TauCeti.Topology.MetricSpace.Ultra.Completion
 
 /-!
 # Prime residue fields of ultrametric normed fields
@@ -18,10 +21,28 @@ integer is within distance strictly less than one of a natural number.
 
 public section
 
-open IsLocalRing
+open IsLocalRing UniformSpace
 open scoped NormedField Valued
 
 namespace TauCeti
+
+/-- If the natural numbers below `p` represent the closed unit ball modulo the open
+unit ball, the same representatives suffice in the completion. -/
+theorem exists_natCast_norm_sub_lt_one_completion {F : Type*} [SeminormedRing F]
+    [IsUltrametricDist F] {p : ℕ}
+    (digits : ∀ y : F, ‖y‖ ≤ 1 → ∃ a : ℕ, a < p ∧ ‖y - a‖ < 1)
+    (x : Completion F) (hx : ‖x‖ ≤ 1) : ∃ a : ℕ, a < p ∧ ‖x - a‖ < 1 := by
+  obtain ⟨y, hy⟩ := Metric.denseRange_iff.mp Completion.denseRange_coe x 1 one_pos
+  rw [dist_eq_norm] at hy
+  have hy' : ‖y‖ ≤ 1 := by
+    rw [← Completion.norm_coe, ← sub_sub_cancel x (y : Completion F)]
+    exact (IsUltrametricDist.norm_sub_le_max _ _).trans (max_le hx hy.le)
+  obtain ⟨a, ha, h⟩ := digits y hy'
+  have hcast : ((a : F) : Completion F) = a := map_natCast Completion.coeRingHom a
+  rw [← Completion.norm_coe, Completion.coe_sub, hcast] at h
+  refine ⟨a, ha, ?_⟩
+  rw [← sub_add_sub_cancel x (y : Completion F) (a : Completion F)]
+  exact (IsUltrametricDist.norm_add_le_max _ _).trans_lt (max_lt hy h)
 
 variable (p : ℕ) (L : Type*) [NormedField L] [IsUltrametricDist L]
 
@@ -50,9 +71,5 @@ variable (h : ∀ x : L, ‖x‖ ≤ 1 → ∃ a : ℕ, ‖x - a‖ < 1)
 @[simp]
 theorem residueFieldEquivOfNatCast_apply (a : ZMod p) :
     residueFieldEquivOfNatCast p L h a = ZMod.castHom (dvd_refl p) 𝓀[L] a := by rfl
-
-theorem residueFieldEquivOfNatCast_natCast (n : ℕ) :
-    residueFieldEquivOfNatCast p L h n = residue 𝒪[L] n := by
-  rw [map_natCast, map_natCast]
 
 end TauCeti
