@@ -40,7 +40,7 @@ def laurentConv (f : M →+ N →+ P) (F : ℤ →₀ M) (G : ℤ →₀ N) : �
 theorem laurentConv_apply (f : M →+ N →+ P) (F : ℤ →₀ M) (G : ℤ →₀ N) (k : ℤ) :
     laurentConv f F G k = ∑ i ∈ F.support, f (F i) (G (k - i)) := by
   classical
-  simp only [laurentConv, Finsupp.sum, Finsupp.finsetSum_apply, Finsupp.single_apply]
+  simp only [laurentConv, Finsupp.sum, _root_.sum_apply, Finsupp.single_apply]
   refine Finset.sum_congr rfl fun i _ ↦ ?_
   simp_rw [show ∀ j, (i + j = k) ↔ (k - i = j) from fun j ↦ by omega]
   rw [Finset.sum_ite_eq]
