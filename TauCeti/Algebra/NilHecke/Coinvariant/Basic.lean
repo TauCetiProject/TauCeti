@@ -9,6 +9,7 @@ public import TauCeti.Algebra.NilHecke.Cyclotomic.Basic
 public import TauCeti.Algebra.NilHecke.Endomorphisms
 public import TauCeti.RingTheory.MvPolynomial.Symmetric.Coinvariant.Basic
 public import Mathlib.RingTheory.SimpleModule.Basic
+import TauCeti.Algebra.Algebra.Tower
 
 /-!
 # The nilHecke action on polynomial coinvariants
@@ -208,6 +209,13 @@ theorem smul_eq_coinvariantRepresentation (a : NilHeckeAlgebra R n)
 instance : IsScalarTower R (NilHeckeAlgebra R n) (PolynomialCoinvariant R (Fin n)) :=
   IsScalarTower.of_algebraMap_smul fun r q ↦ by
     simp [Algebra.algebraMap_eq_smul_one]
+
+/-- The nilHecke scalar action on coinvariants reaches every coefficient-linear endomorphism. -/
+theorem coinvariant_lsmul_surjective (n : ℕ) :
+    Function.Surjective (Algebra.lsmul R R (PolynomialCoinvariant R (Fin n)) :
+      NilHeckeAlgebra R n →ₐ[R] Module.End R (PolynomialCoinvariant R (Fin n))) := by
+  rw [(coinvariantRepresentation R n).lsmul_compHom]
+  exact coinvariantRepresentation_surjective
 
 /-- **The coinvariant module is simple.** Over a field, the nilHecke algebra acts on the
 coinvariants through all of their linear endomorphisms, so the only invariant subspaces are

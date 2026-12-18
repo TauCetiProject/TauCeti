@@ -161,7 +161,7 @@ private theorem aestronglyMeasurable_of_apply_eq_toReal_uncenteredMaximalFunctio
       ‖G n x - g x‖ ≤ (uncenteredMaximalFunction μ (f - ⇑(s n)) x).toReal := by
     refine lp.norm_le_of_forall_le ENNReal.toReal_nonneg fun i ↦ ?_
     have hi := uncenteredMaximalFunction_lp_apply_le (μ := μ) (f - ⇑(s n)) i x
-    rw [lp.coeFn_sub, Pi.sub_apply, hGi, hx, Real.norm_eq_abs, abs_sub_comm]
+    rw [FunLike.coe_sub, Pi.sub_apply, hGi, hx, Real.norm_eq_abs, abs_sub_comm]
     exact (abs_toReal_uncenteredMaximalFunction_sub_le
       ((lp.lipschitzWith_one_eval ∞ i).continuous.comp_aestronglyMeasurable
         hf.aestronglyMeasurable).eNorm
@@ -201,6 +201,7 @@ theorem exists_aestronglyMeasurable_lp_uncenteredMaximalFunction {p : ℝ≥0∞
   have hg (x : E) (hx : uncenteredMaximalFunction μ f x < ∞) (i : ι) :
       g x i = (uncenteredMaximalFunction μ (fun y ↦ f y i) x).toReal := by
     simp only [g, hx, ↓reduceDIte]
+    rfl
   refine ⟨g, aestronglyMeasurable_of_apply_eq_toReal_uncenteredMaximalFunction hp hp_top hf
     (hMf.mono fun x hx ↦ hg x hx), ?_⟩
   filter_upwards [hMf] with x hx

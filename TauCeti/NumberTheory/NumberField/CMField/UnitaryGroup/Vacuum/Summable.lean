@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.Vacuum.Sum
+import TauCeti.NumberTheory.NumberField.CMField.Basic
 
 /-!
 # Summability of the vacuum coefficients over the cosets of any level

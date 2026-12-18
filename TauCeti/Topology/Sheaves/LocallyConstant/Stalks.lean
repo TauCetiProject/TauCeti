@@ -24,7 +24,7 @@ to the same germ, so the ring-stalk action becomes the original `R`-action.
 This identification concerns stalks, not global sections: on a disconnected space the ring
 of global locally constant functions need not be `R`.
 
-The construction uses Mathlib's native stalk colimit, `LocallyConstant.evalRingHom`, and
+The construction uses Mathlib's native stalk colimit, `FunLike.evalRingHom`, and
 `PresheafOfModules.germ_ringCat_smul` for the module structure on stalks.
 -/
 

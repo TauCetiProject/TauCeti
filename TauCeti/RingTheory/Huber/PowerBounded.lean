@@ -683,6 +683,14 @@ theorem IsPowerBounded.map_of_isOpenMap {F : Type*} [FunLike F M N] [MonoidWithZ
     IsPowerBounded (f a) :=
   ha.map hf fun _ hV ↦ map_zero f ▸ hf₀.image_mem_nhds hV
 
+/-- **Continuous ring automorphisms preserve power-boundedness**: if a group acts on a topological
+semiring by continuous ring automorphisms, then `g • a` is power-bounded whenever `a` is. -/
+theorem IsPowerBounded.smul {G R : Type*} [Group G] [Semiring R] [TopologicalSpace R]
+    [MulSemiringAction G R] [ContinuousConstSMul G R] (g : G) {a : R} (ha : IsPowerBounded a) :
+    IsPowerBounded (g • a) :=
+  ha.map_of_isOpenMap (f := MulSemiringAction.toRingHom G R g)
+    (continuous_const_smul g).continuousAt (isOpenMap_smul g)
+
 /-- The quotient map `R → R ⧸ J` preserves power-boundedness. Only continuity of translations is
 assumed on `R`, so this applies to every commutative topological ring. -/
 theorem IsPowerBounded.quotientMk {R : Type*} [CommRing R] [TopologicalSpace R]

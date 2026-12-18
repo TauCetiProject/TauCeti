@@ -249,6 +249,7 @@ private theorem toMatrix_lmul_pow (s : Fin 4) :
     ← pow_add,
     pow_eq_pow_mod _ mk_X_zero_pow_four, hj, ← basisPow_apply, Module.Basis.repr_self,
     Finsupp.single_apply, Matrix.of_apply]
+  simp only [eq_comm]
 
 /-- The characteristic polynomial of multiplication by the class of `x` on
 `k[x, y] ⧸ (x² − y, y² − 1)` is `T⁴ − 1 = (T − 1)(T + 1)(T² + 1)`. -/

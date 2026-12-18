@@ -102,14 +102,13 @@ theorem polynomialForm_monomial_monomial (d : ℕ) (α β : σ →₀ ℕ) (a b 
   rw [polynomialForm_apply]
   by_cases hαβ : α = β
   · subst hαβ
-    simp [coeff_monomial, apply_ite star, ite_mul, ite_div, Finset.sum_ite_eq,
-      Finsupp.degree_eq_sum]
+    simp [coeff_monomial, apply_ite star, ite_mul, ite_div, Finsupp.degree_eq_sum]
   · simp only [hαβ, false_and, ↓reduceIte]
     refine Finset.sum_eq_zero fun γ _ ↦ ?_
     by_cases hγ : α = γ
     · subst hγ
-      simp [coeff_monomial, Ne.symm hαβ]
-    · simp [coeff_monomial, hγ]
+      simp [coeff_monomial, hαβ]
+    · simp [coeff_monomial, Ne.symm hγ]
 
 /-- The invariant form only reads the homogeneous component of degree `d` of its first
 argument. -/

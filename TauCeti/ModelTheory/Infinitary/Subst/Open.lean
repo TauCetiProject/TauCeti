@@ -186,8 +186,8 @@ theorem toFormula_substBounds : ∀ {m k : ℕ} (σ : Fin m → L.Term (α ⊕ F
     · induction i using Fin.lastCases with
       | last => simp
       | cast i =>
-        simp only [Sum.elim_inr, liftSubst_castSucc, Term.relabel_relabel, Function.comp_apply,
-          finSumFinEquiv_symm_apply_castSucc, Sum.map_inl, Sum.elim_inl]
+        simp only [Sum.elim_inr, Term.liftSubst_castSucc, Term.relabel_relabel,
+          Function.comp_apply, finSumFinEquiv_symm_apply_castSucc, Sum.map_inl, Sum.elim_inl]
         congr 1
         funext x
         rcases x with a | l

@@ -784,7 +784,7 @@ theorem weightedBlocks_smul (a : ℂ) (u : BesovSpace φ s p q) :
     (a • u).weightedBlocks = a • u.weightedBlocks := by
   ext1
   funext j
-  simp only [weightedBlocks_apply, coeff_smul, map_smul, lp.coeFn_smul, Pi.smul_apply]
+  simp only [weightedBlocks_apply, coeff_smul, map_smul, FunLike.coe_smul, Pi.smul_apply]
   exact smul_comm _ _ _
 
 /-- An element of a periodic Besov space is determined by its weighted blocks. -/
@@ -862,7 +862,7 @@ theorem norm_le_mul_norm_of_forall_rpow_mul_norm_le {s' B : ℝ} (hB : 0 ≤ B)
     ‖v‖ ≤ B * ‖u‖ := by
   rw [← norm_weightedBlocks, ← norm_weightedBlocks, ← Complex.norm_of_nonneg hB, ← norm_smul]
   refine lp.norm_mono (zero_lt_one.trans_le Fact.out).ne' fun j ↦ ?_
-  rw [lp.coeFn_smul, Pi.smul_apply, norm_smul, Complex.norm_of_nonneg hB,
+  rw [FunLike.coe_smul, Pi.smul_apply, norm_smul, Complex.norm_of_nonneg hB,
     norm_weightedBlocks_apply, norm_weightedBlocks_apply]
   exact h j
 
@@ -949,17 +949,17 @@ theorem norm_le_of_forall_rpow_mul_norm_le_sum_Ico {K : ℝ} (hK : 0 ≤ K) {L :
       K * ∑ k ∈ Finset.Ico (j - L) (j + L), ‖b k‖) :
     ‖v‖ ≤ K * (2 * L) * ‖b‖ := by
   -- The window sums of the `‖bₖ‖`, as an element of `ℓ^q`.
-  obtain ⟨w, hw, hwn⟩ := lp.exists_eq_sum_Ico_sub_add_and_norm_le (lp.normSeq b) L
+  obtain ⟨w, hw, hwn⟩ := lp.exists_eq_sum_Ico_sub_add_and_norm_le (lp.toNorm b) L
   rw [← norm_weightedBlocks]
   calc ‖v.weightedBlocks‖ ≤ ‖K • w‖ :=
         lp.norm_mono (zero_lt_one.trans_le Fact.out).ne' fun j ↦ by
-          rw [norm_weightedBlocks_apply, lp.coeFn_smul, Pi.smul_apply, smul_eq_mul, hw]
-          simp only [lp.normSeq_apply]
+          rw [norm_weightedBlocks_apply, FunLike.coe_smul, Pi.smul_apply, smul_eq_mul, hw]
+          simp only [lp.coe_toNorm]
           exact (h j).trans (Real.le_norm_self _)
     _ = K * ‖w‖ := by rw [norm_smul, Real.norm_of_nonneg hK]
     _ ≤ K * (2 * L * ‖b‖) := by
         gcongr
-        exact hwn.trans_eq (by rw [lp.norm_normSeq])
+        exact hwn.trans_eq (by rw [lp.norm_toNorm])
     _ = K * (2 * L) * ‖b‖ := by ring
 
 /-- **Window bounds.** If each weighted block `2^{js} ‖Δ'ⱼ v‖` of `v`, taken in a periodic Besov
@@ -970,9 +970,9 @@ theorem norm_le_of_rpow_mul_norm_le_sum_Ico {φ' : ContDiffBump (0 : EuclideanSp
     (h : ∀ j : ℕ, 2 ^ (s * j) * ‖littlewoodPaleyBlockLp φ' p j v.coeff‖ ≤
       K * ∑ k ∈ Finset.Ico (j - L) (j + L), 2 ^ (s * k) * ‖littlewoodPaleyBlockLp φ p k u.coeff‖) :
     ‖v‖ ≤ K * (2 * L) * ‖u‖ := by
-  refine (norm_le_of_forall_rpow_mul_norm_le_sum_Ico hK v (lp.normSeq u.weightedBlocks)
-    fun j ↦ ?_).trans_eq (by rw [lp.norm_normSeq, norm_weightedBlocks])
-  simp only [lp.normSeq_apply, norm_norm]
+  refine (norm_le_of_forall_rpow_mul_norm_le_sum_Ico hK v (lp.toNorm u.weightedBlocks)
+    fun j ↦ ?_).trans_eq (by rw [lp.norm_toNorm, norm_weightedBlocks])
+  simp only [lp.coe_toNorm, norm_norm]
   simpa only [norm_weightedBlocks_apply] using h j
 
 /-- The norms of `B^s_{p,q}(𝕋ᵈ)` built from two bump functions are comparable: there is `C`,
@@ -1101,7 +1101,7 @@ private theorem exists_norm_le_of_coeff_eq_of_exponent_le (hpr : p ≤ r) :
         lp.norm_mono (zero_lt_one.trans_le Fact.out).ne' fun j ↦ ?_
     _ = C * ‖u.weightedBlocks‖ := by
         rw [lp.norm_const_smul (zero_lt_one.trans_le Fact.out).ne', Complex.norm_of_nonneg hC]
-  rw [norm_weightedBlocks_apply, lp.coeFn_smul, Pi.smul_apply, norm_smul,
+  rw [norm_weightedBlocks_apply, FunLike.coe_smul, Pi.smul_apply, norm_smul,
     Complex.norm_of_nonneg hC, norm_weightedBlocks_apply, ← h]
   exact hB s p r hpr j u.coeff
 

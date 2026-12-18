@@ -36,6 +36,7 @@ exactly when its downward closure is dense.
 
 * `IsCoinitial.univ`: the whole preorder is coinitial in itself.
 * `isCoinitial_setOf_le_and_le_or_not_compatible`: the pair test of `p` and `q` is coinitial.
+* `isCoinitial_setOf_le_or_not_compatible`: the test of a single `q` is coinitial.
 * `IsCoinitial.image`, `IsCoinitial.range_comp`: images of coinitial sets, and composites of maps
   with coinitial range.
 * `IsCoinitial.preimage_lowerClosure`: pulling a coinitial set back along an order-reflecting map
@@ -66,7 +67,7 @@ theorem IsCoinitial.univ : IsCoinitial (@univ α) :=
 /-- For all `p` and `q`, the elements `r` that lie below both `p` and `q`, or have no common lower
 bound with `p`, or have no common lower bound with `q`, form a coinitial set. In forcing this is the
 dense *pair test* of the conditions `p` and `q`. For `p = q` it consists of the elements below `q`
-or incompatible with `q`. -/
+or incompatible with `q` (`isCoinitial_setOf_le_or_not_compatible`). -/
 theorem isCoinitial_setOf_le_and_le_or_not_compatible (p q : α) :
     IsCoinitial {r | (r ≤ p ∧ r ≤ q) ∨ (¬∃ s, s ≤ r ∧ s ≤ p) ∨ ¬∃ s, s ≤ r ∧ s ≤ q} := fun t ↦ by
   by_cases hp : ∃ s, s ≤ t ∧ s ≤ p
@@ -76,6 +77,16 @@ theorem isCoinitial_setOf_le_and_le_or_not_compatible (p q : α) :
       exact ⟨u, .inl ⟨hus.trans hsp, huq⟩, hus.trans hst⟩
     · exact ⟨s, .inr (.inr hq), hst⟩
   · exact ⟨t, .inr (.inl hp), le_rfl⟩
+
+/-- For every `q`, the elements that lie below `q` or have no common lower bound with `q` form a
+coinitial set. In forcing this is the dense *test* of the condition `q`: the pair test of `q` and
+`q` (`isCoinitial_setOf_le_and_le_or_not_compatible`). -/
+theorem isCoinitial_setOf_le_or_not_compatible (q : α) :
+    IsCoinitial {r | r ≤ q ∨ ¬∃ s, s ≤ r ∧ s ≤ q} := fun t ↦ by
+  by_cases h : ∃ s, s ≤ t ∧ s ≤ q
+  · obtain ⟨s, hst, hsq⟩ := h
+    exact ⟨s, .inl hsq, hst⟩
+  · exact ⟨t, .inr h, le_rfl⟩
 
 /-- The image of a coinitial set under a monotone map with coinitial range is coinitial. This is
 the order dual of `IsCofinal.image`. -/
