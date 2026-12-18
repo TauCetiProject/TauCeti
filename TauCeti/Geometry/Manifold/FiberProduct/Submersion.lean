@@ -108,6 +108,8 @@ theorem _root_.Filter.EventuallyEq.sup_range_mfderiv_tangentSpaceCast_eq_top_iff
         (((tangentSpaceCast IN (g y) (f x)).toContinuousLinearMap).comp
           (mfderiv IY IN g y)).range = ⊤ := by
   rw [hx.mfderiv_eq, hx.eq_of_nhds]
+  -- The derivative of `h` is that of `f` followed by `tangentSpaceCast IN (f x) (f x)`, which
+  -- Mathlib defines with `toFun v := v`, so it is the identity by definition.
   rfl
 
 end Transversality

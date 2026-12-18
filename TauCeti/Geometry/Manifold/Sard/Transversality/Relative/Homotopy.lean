@@ -13,6 +13,7 @@ import TauCeti.Geometry.Manifold.SmoothEmbedding.Euclidean
 import TauCeti.Geometry.Manifold.Submersion.Basic
 import TauCeti.Geometry.Manifold.TubularNeighborhood.Retraction
 import TauCeti.Topology.UniformSpace.Compact
+import TauCeti.Analysis.Normed.Module.Ball.Rescale
 
 /-!
 # Relative transversality up to homotopy
@@ -63,11 +64,27 @@ open scoped Manifold ContDiff unitInterval
 
 namespace ContinuousMap
 
-/-- Moving `v` by `c • s` with `c ∈ [0, 1]` and `‖s‖ < ε` stays within `ε` of `v`. -/
-private theorem dist_add_smul_lt {V : Type*} [NormedAddCommGroup V] [NormedSpace ℝ V] {c ε : ℝ}
-    (hc : c ∈ Icc 0 1) {s : V} (hs : ‖s‖ < ε) (v : V) : dist (v + c • s) v < ε := by
-  simpa [norm_smul, abs_of_nonneg hc.1] using
-    (mul_le_of_le_one_left (norm_nonneg s) hc.2).trans_lt hs
+/-- Transversality to `g` of the restriction of a map to a subset `S`, at a point `x` of `S` where
+the map agrees near `x` with a map `f` whose restriction is transverse to `g` at `x`. -/
+private theorem sup_range_mfderiv_comp_subtypeVal_eq_top_of_eventuallyEq
+    {EP HP P EZ HZ Z ES HS M : Type*} [NormedAddCommGroup EP] [NormedSpace ℝ EP]
+    [TopologicalSpace HP] [NormedAddCommGroup EZ] [NormedSpace ℝ EZ] [TopologicalSpace HZ]
+    [NormedAddCommGroup ES] [NormedSpace ℝ ES] [TopologicalSpace HS]
+    {IP : ModelWithCorners ℝ EP HP} {IZ : ModelWithCorners ℝ EZ HZ}
+    {IS : ModelWithCorners ℝ ES HS} [TopologicalSpace P] [ChartedSpace HP P]
+    [TopologicalSpace Z] [ChartedSpace HZ Z] [TopologicalSpace M] {S : Set M}
+    [ChartedSpace HS S] {g : Z → P} {h f : M → P} {x : S} (hx : h =ᶠ[𝓝 (x : M)] f) {z : Z}
+    (hz : h x = g z)
+    (htr : f x = g z →
+      (mfderiv IS IP (fun y : S ↦ f y) x).range ⊔
+        (((tangentSpaceCast IP (g z) (f x)).toContinuousLinearMap).comp
+          (mfderiv IZ IP g z)).range = ⊤) :
+    (mfderiv IS IP (fun y : S ↦ h y) x).range ⊔
+      (((tangentSpaceCast IP (g z) (h x)).toContinuousLinearMap).comp
+        (mfderiv IZ IP g z)).range = ⊤ := by
+  have hE : (fun y : S ↦ h y) =ᶠ[𝓝 x] fun y ↦ f y :=
+    hx.comp_tendsto continuous_subtypeVal.continuousAt
+  exact hE.sup_range_mfderiv_tangentSpaceCast_eq_top_iff.2 (htr (hE.eq_of_nhds.symm.trans hz))
 
 variable {EQ HQ Q EP HP P EZ HZ Z : Type*}
   [NormedAddCommGroup EQ] [NormedSpace ℝ EQ] [FiniteDimensional ℝ EQ] [TopologicalSpace HQ]
@@ -91,12 +108,12 @@ private theorem exists_homotopyRel_retractFamily {V : Type*} [NormedAddCommGroup
     (hβ : Continuous β) (hβI : ∀ q, β q ∈ Icc 0 1) {s : V} (hs : ‖s‖ < ε) :
     ∃ F : h.HomotopyRel ⟨fun q ↦ r (e (h q) + β q • s), hr.comp_continuous
         ((he.comp h.continuous).add (hβ.smul continuous_const))
-        fun q ↦ (hεW (h q) _ (dist_add_smul_lt (hβI q) hs _)).1⟩
+        fun q ↦ (hεW (h q) _ (TauCeti.add_smul_mem_ball_of_mem_Icc (hβI q) hs)).1⟩
         {q | β q = 0},
       ∀ t q, (F (t, q), h q) ∈ D := by
   have hball (t : I) (q : Q) : dist (e (h q) + ((t : ℝ) * β q) • s) (e (h q)) < ε :=
-    dist_add_smul_lt ⟨mul_nonneg (unitInterval.nonneg t) (hβI q).1,
-      (mul_le_of_le_one_left (hβI q).1 (unitInterval.le_one t)).trans (hβI q).2⟩ hs _
+    TauCeti.add_smul_mem_ball_of_mem_Icc ⟨mul_nonneg (unitInterval.nonneg t) (hβI q).1,
+      (mul_le_of_le_one_left (hβI q).1 (unitInterval.le_one t)).trans (hβI q).2⟩ hs
   refine ⟨{ toFun := fun p ↦ r (e (h p.2) + ((p.1 : ℝ) * β p.2) • s)
             continuous_toFun := hr.comp_continuous
               ((he.comp (h.continuous.comp continuous_snd)).add
@@ -127,7 +144,7 @@ private theorem exists_contMDiff_homotopyRel_of_dense {T : (Q → P) → Prop} (
   rcases isEmpty_or_nonempty Q with hQ | hQ
   · exact ⟨f, fun x ↦ isEmptyElim x, hT₀ hQ, .refl f C, fun _ x ↦ isEmptyElim x⟩
   have : Nonempty P := ⟨f hQ.some⟩
-  obtain ⟨D₁, hD₁, hD₁D⟩ := exists_mem_nhdsSet_diagonal_comp_subset hD
+  obtain ⟨D₁, hD₁, hD₁D⟩ := TauCeti.exists_mem_nhdsSet_diagonal_comp_subset hD
   have hD₁D' (a b) (hab : (a, b) ∈ D₁) : (a, b) ∈ D :=
     hD₁D ⟨b, hab, subset_of_mem_nhdsSet hD₁ (mem_diagonal b)⟩
   -- Smooth `f` relative to the closure of an open `O ⊇ C` inside the interior of `U`.
@@ -149,7 +166,7 @@ private theorem exists_contMDiff_homotopyRel_of_dense {T : (Q → P) → Prop} (
   have hβI' (q : Q) : β q ∈ Icc 0 1 := hβI (mem_range_self q)
   have hβs (q : Q) (s : EuclideanSpace ℝ (Fin n)) (hs : ‖s‖ < ε) :
       e (h q) + β q • s ∈ W :=
-    (hεW (h q) _ (dist_add_smul_lt (hβI' q) hs _)).1
+    (hεW (h q) _ (TauCeti.add_smul_mem_ball_of_mem_Icc (hβI' q) hs)).1
   -- A good parameter in the ball of radius `ε`.
   let B : Opens (EuclideanSpace ℝ (Fin n)) := ⟨ball 0 ε, isOpen_ball⟩
   have : Nonempty B := ⟨⟨0, mem_ball_self hε⟩⟩
@@ -252,16 +269,10 @@ theorem exists_contMDiff_homotopyRel_transverse_halfSpace
     fun h hh hhC n e r W hW hr hrs hre he β hβ hβ0 hβC O hOW ↦ by
       simpa only [Prod.forall] using hh.dense_setOf_forall_transverse_retractFamily_halfSpace hW hr
         hrs hre he hβ hβ0 hOW hg hgi (by simp)
-        (fun x z hq hqz ↦ by
-          have hE : h ∘ Subtype.val =ᶠ[𝓝 x] f ∘ Subtype.val :=
-            (hhC x (hβC x hq)).comp_tendsto continuous_subtypeVal.continuousAt
-          exact hE.sup_range_mfderiv_tangentSpaceCast_eq_top_iff.2
-            (hint x (hβC x hq) z (hE.eq_of_nhds.symm.trans hqz)))
-        fun x z hq hqz ↦ by
-          have hE : h ∘ Subtype.val =ᶠ[𝓝 x] f ∘ Subtype.val :=
-            (hhC x (hβC x hq)).comp_tendsto continuous_subtypeVal.continuousAt
-          exact hE.sup_range_mfderiv_tangentSpaceCast_eq_top_iff.2
-            (hbd x (hβC x hq) z (hE.eq_of_nhds.symm.trans hqz))
+        (fun x z hq hqz ↦ sup_range_mfderiv_comp_subtypeVal_eq_top_of_eventuallyEq
+          (hhC x (hβC x hq)) hqz (hint x (hβC x hq) z))
+        fun x z hq hqz ↦ sup_range_mfderiv_comp_subtypeVal_eq_top_of_eventuallyEq
+          (hhC x (hβC x hq)) hqz (hbd x (hβC x hq) z)
   exact ⟨f', hf', hi, hb, F, hF⟩
 
 /-- **Relative transversality homotopy theorem for a manifold with corners.** The analogue of
@@ -295,11 +306,9 @@ theorem exists_contMDiff_homotopyRel_transverse_quadrant [ChartedSpace (Euclidea
     hC hU hfU hD (fun hM _ x ↦ (hM.false x).elim)
     fun h hh hhC n e r W hW hr hrs hre he β hβ hβ0 hβC O hOW ↦ ?_
   simpa only [Prod.forall] using hh.dense_setOf_forall_transverse_retractFamily_quadrant hW hr hrs
-    hre he hβ hβ0 hOW hg hgi (by simp) fun k x z hq hqz ↦ by
-      have hE : h ∘ Subtype.val =ᶠ[𝓝 x] f ∘ Subtype.val :=
-        (hhC x (hβC x hq)).comp_tendsto continuous_subtypeVal.continuousAt
-      exact hE.sup_range_mfderiv_tangentSpaceCast_eq_top_iff.2
-        (htr k x (hβC x hq) z (hE.eq_of_nhds.symm.trans hqz))
+    hre he hβ hβ0 hOW hg hgi (by simp) fun k x z hq hqz ↦
+      sup_range_mfderiv_comp_subtypeVal_eq_top_of_eventuallyEq (hhC x (hβC x hq)) hqz
+        (htr k x (hβC x hq) z)
 
 end Strata
 

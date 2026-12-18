@@ -54,7 +54,7 @@ Alexander–Spanier cohomology uses.
 
 On a compact R₁ space the neighbourhoods of the diagonal are the entourages of the uniformity
 `uniformSpaceOfCompactR1`, so every one contains the composite `D₁ ○ D₁` of a smaller one
-(`exists_mem_nhdsSet_diagonal_comp_subset`).
+(`TauCeti.exists_mem_nhdsSet_diagonal_comp_subset`).
 -/
 
 public section
@@ -225,6 +225,8 @@ theorem IsCompact.exists_mapsTo_mapsTo_forall_exists_nhds {X : Type*} [UniformSp
       fun h ↦ ⟨h, (hV₀A h).mono_left fun _ hy ↦ hy.2.2⟩,
       fun h ↦ ⟨h, (hV₀B h).mono_left fun _ hy ↦ hy.2.2⟩⟩
 
+namespace TauCeti
+
 /-- On a compact R₁ space, every neighbourhood `D` of the diagonal contains the composite `D₁ ○ D₁`
 of a smaller one: the neighbourhoods of the diagonal are the entourages of
 `uniformSpaceOfCompactR1`. -/
@@ -234,3 +236,5 @@ theorem exists_mem_nhdsSet_diagonal_comp_subset {X : Type*} [TopologicalSpace X]
   let _ : UniformSpace X := uniformSpaceOfCompactR1
   rw [nhdsSet_diagonal_eq_uniformity] at hD ⊢
   exact comp_mem_uniformity_sets hD
+
+end TauCeti
