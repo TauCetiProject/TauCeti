@@ -635,27 +635,36 @@ theorem ker_toSaturatedCycleQuotient :
   exact C.isPrimitive_nullClass.mem_span_singleton_of_zsmul_mem hk
     (C.ker_toCycleQuotient.le (LinearMap.mem_ker.mpr hkx'))
 
+private theorem mem_transport_cycleQuotient_iff {z} :
+    z ∈ (C.cycleQuotientLattice.transport C.cycleToSaturatedIsometry.toLinearEquiv).carrier ↔
+      ∃ x : C.spanSubmodule, (C.toSaturatedCycleQuotient
+        (Submodule.inclusion C.spanSubmodule_le_saturationSubmodule x)).val = z := by
+  rw [transport_carrier]
+  constructor
+  · rintro ⟨y, hy, rfl⟩
+    obtain ⟨x, hx⟩ := L.restrictRadicalQuotientMap_surjective C.spanSubmodule ⟨y, hy⟩
+    have hx' : (C.toCycleQuotient x : _) = y := congrArg Subtype.val hx
+    refine ⟨x, ?_⟩
+    rw [← hx', LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply]
+    exact (C.cycleToSaturatedIsometry_apply_toCycleQuotient x).symm
+  · rintro ⟨x, rfl⟩
+    refine ⟨_, (C.toCycleQuotient x).property, ?_⟩
+    rw [LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply]
+    exact C.cycleToSaturatedIsometry_apply_toCycleQuotient x
+
 private theorem map_spanSubmodule_toSaturatedCycleQuotient :
     (C.spanSubmodule.submoduleOf C.saturationSubmodule).map C.toSaturatedCycleQuotient =
       ((C.cycleQuotientLattice.transport C.cycleToSaturatedIsometry.toLinearEquiv).carrier
         ).submoduleOf C.saturatedCycleQuotientLattice.carrier := by
   ext ⟨z, hz⟩
-  simp only [Submodule.mem_map, Submodule.submoduleOf, Submodule.mem_comap,
-    Submodule.coe_subtype, transport_carrier]
+  rw [Submodule.mem_map, Submodule.submoduleOf, Submodule.mem_comap,
+    Submodule.coe_subtype, C.mem_transport_cycleQuotient_iff]
   constructor
   · rintro ⟨⟨x, hx⟩, hxs, hxz⟩
-    refine ⟨(C.toCycleQuotient ⟨x, hxs⟩ : _), Subtype.property _, ?_⟩
-    rw [LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply,
-      LinearMap.BilinForm.IsometryEquiv.coe_toLinearEquiv,
-      C.cycleToSaturatedIsometry_apply_toCycleQuotient ⟨x, hxs⟩]
-    exact congrArg Subtype.val hxz
-  · rintro ⟨y, hy, hyz⟩
-    obtain ⟨⟨x, hxs⟩, hx⟩ := L.restrictRadicalQuotientMap_surjective C.spanSubmodule ⟨y, hy⟩
-    have hx' : (C.toCycleQuotient ⟨x, hxs⟩ : _) = y := congrArg Subtype.val hx
-    refine ⟨⟨x, C.spanSubmodule_le_saturationSubmodule hxs⟩, hxs, Subtype.ext ?_⟩
-    dsimp only
-    rw [← hyz, ← hx', LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply]
-    exact (C.cycleToSaturatedIsometry_apply_toCycleQuotient ⟨x, hxs⟩).symm
+    exact ⟨⟨x, hxs⟩, congrArg Subtype.val hxz⟩
+  · rintro ⟨x, hx⟩
+    exact ⟨Submodule.inclusion C.spanSubmodule_le_saturationSubmodule x, x.property,
+      Subtype.ext hx⟩
 
 private theorem relIndex_cycleQuotient_eq_saturationIndex :
     AddSubgroup.relIndex
@@ -685,18 +694,10 @@ theorem discriminant_saturatedCycleQuotientLattice_mul_saturationIndex_sq :
     rw [transport_form, LinearMap.BilinForm.comp_apply, LinearEquiv.coe_toLinearMap]
     exact C.cycleToSaturatedIsometry.symm.map_app y x
   have hle : M_in.carrier ≤ M_sat.carrier := by
-    dsimp only [M_in, M_sat]
-    rw [transport_carrier]
-    rintro _ ⟨y, hy, rfl⟩
-    obtain ⟨x, hx⟩ := L.restrictRadicalQuotientMap_surjective C.spanSubmodule ⟨y, hy⟩
-    have hx' : (C.toCycleQuotient x : _) = y := congrArg Subtype.val hx
-    rw [← hx']
-    rw [LinearEquiv.coe_toLinearMap, LinearEquiv.restrictScalars_apply,
-      LinearMap.BilinForm.IsometryEquiv.coe_toLinearEquiv,
-      cycleToSaturatedIsometry_apply_toCycleQuotient]
-    exact
-      (C.toSaturatedCycleQuotient
-        (Submodule.inclusion C.spanSubmodule_le_saturationSubmodule x)).property
+    intro z hz
+    obtain ⟨x, rfl⟩ := C.mem_transport_cycleQuotient_iff.mp hz
+    exact (C.toSaturatedCycleQuotient
+      (Submodule.inclusion C.spanSubmodule_le_saturationSubmodule x)).property
   have hdisc := M_in.discriminant_eq_mul_relIndex_sq M_sat hform hle
   rw [C.relIndex_cycleQuotient_eq_saturationIndex,
     ← (C.cycleQuotientLattice.transportIsometry
