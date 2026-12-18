@@ -17,10 +17,11 @@ import TauCeti.LinearAlgebra.Lagrange
 
 A finite graph is regular exactly when its adjacency matrix `A` commutes with the all-ones
 matrix `J` (`SimpleGraph.exists_isRegularOfDegree_iff_commute_adjMatrix`, in
-`TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic`). For a connected graph more is true:
-it is regular exactly when `J` is a polynomial in `A` (Hoffman). If `G` is connected and
-`k`-regular, the eigenspace of `A` at `k` is spanned by the all-ones vector `𝟙`, so the
-Lagrange basis polynomial at `k` over the distinct eigenvalues of `A` maps `A` to the orthogonal
+`TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic`); in particular it is regular whenever `J` is
+a polynomial in `A` (`SimpleGraph.isRegular_of_exists_aeval_eq_of_one`). For a connected graph the
+converse holds, so it is regular exactly when `J` is a polynomial in `A` (Hoffman). If `G` is
+connected and `k`-regular, the eigenspace of `A` at `k` is spanned by the all-ones vector `𝟙`, so
+the Lagrange basis polynomial at `k` over the distinct eigenvalues of `A` maps `A` to the orthogonal
 projection `J / n` onto that line. The *Hoffman polynomial*
 `h(X) = n ∏_{θ ≠ k} (X - θ)/(k - θ)`, over the distinct adjacency eigenvalues `θ ≠ k`, therefore
 satisfies `h(A) = J`. It takes the value `n` at `k` and vanishes at the other eigenvalues.
@@ -116,10 +117,8 @@ theorem Connected.ones_eq_aeval_hoffmanPolynomial (hG : G.Connected) {k : ℕ}
 if the all-ones matrix is a polynomial in its adjacency matrix. -/
 theorem Connected.isRegular_iff_exists_aeval_eq_of_one (hG : G.Connected) :
     (∃ k, G.IsRegularOfDegree k) ↔
-      ∃ p : ℝ[X], aeval (G.adjMatrix ℝ) p = of fun _ _ ↦ (1 : ℝ) := by
-  refine ⟨fun ⟨k, hk⟩ ↦ ⟨G.hoffmanPolynomial k, (hG.ones_eq_aeval_hoffmanPolynomial hk).symm⟩,
-    fun ⟨p, hp⟩ ↦ (G.exists_isRegularOfDegree_iff_commute_adjMatrix ℝ).2 ?_⟩
-  rw [← hp]
-  simpa using (Commute.all X p).map (aeval (G.adjMatrix ℝ))
+      ∃ p : ℝ[X], aeval (G.adjMatrix ℝ) p = of fun _ _ ↦ (1 : ℝ) :=
+  ⟨fun ⟨k, hk⟩ ↦ ⟨G.hoffmanPolynomial k, (hG.ones_eq_aeval_hoffmanPolynomial hk).symm⟩,
+    isRegular_of_exists_aeval_eq_of_one⟩
 
 end SimpleGraph
