@@ -36,8 +36,8 @@ closed manifolds, through which tubes compute self-intersections
   (`TauCeti.singularCohomologyChainCoefficientMap_tubeExtension_uliftIntCoeffMap`). So its
   Kronecker pairing with the image `g_*[N]_ℤ` of the integral fundamental class of a closed oriented
   manifold under a map `g : N → X` is the evaluation of the tubular extension of the original class
-  on `g_*[N]`, read in `ℤ` (`TauCeti.singularKronecker_tubeExtension_uliftIntCoeffMap`). That
-  evaluation is the sum of the local terms of `g` along the core
+  on `g_*[N]`, read in `ℤ` (`TauCeti.singularKronecker_tubeExtension_uliftIntCoeffMap`). When `g`
+  meets the core in finitely many points, that evaluation is the sum of the local terms of `g` there
   (`TauCeti.HomologicalOrientation.evalFundamentalClass_tubeExtension_eq_sum_localEval`).
 * The cohomology of `ModuleCat ℤ` can be read with two `ℤ`-linear structures, that of a category of
   modules and that of a preadditive category. For integral classes the Thom class condition and the

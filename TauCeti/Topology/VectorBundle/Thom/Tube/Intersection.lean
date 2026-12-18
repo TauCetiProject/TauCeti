@@ -63,10 +63,14 @@ integral classes in the intersection pairing of `X` is the evaluation above
 tubular extension of the integral image of `u` is Poincaré dual to `±f_*[B]_ℤ`
 (`TauCeti.intersectionPairing_map_intFundamentalClass_eq_or_eq_neg`). Hence:
 
-* the intersection number is, up to sign, the sum of the local intersection numbers of `g` with `f`
-  at the points of `g⁻¹(f(B))`
-  (`TauCeti.abs_intersectionPairing_map_intFundamentalClass_eq_abs_sum_localEval`);
-* when they are all positive, `g⁻¹(f(B))` has at most `|f_*[B]_ℤ · g_*[N]_ℤ|` points
+* when `g⁻¹(f(B))` is finite, the intersection number is, up to sign, the sum of the local
+  evaluations of `u` at the points of `g⁻¹(f(B))`
+  (`TauCeti.abs_intersectionPairing_map_intFundamentalClass_eq_abs_sum_localEval`). These are the
+  local intersection numbers of `g` with `f` up to one sign that does not depend on the point but
+  is fixed by `u`, through whether the shriek map of the tube for the integral image of `u` sends
+  `[X]_ℤ` to `[B]_ℤ` or to `-[B]_ℤ` (`TauCeti.tubeShriek_intFundamentalClass_eq_or_eq_neg`);
+* when these local evaluations are all positive, `g⁻¹(f(B))` has at most `|f_*[B]_ℤ · g_*[N]_ℤ|`
+  points
   (`TauCeti.card_le_abs_intersectionPairing_map_intFundamentalClass`), so `g` misses `f(B)` as soon
   as the intersection number vanishes
   (`TauCeti.disjoint_range_of_intersectionPairing_map_intFundamentalClass_eq_zero`);
@@ -77,8 +81,11 @@ tubular extension of the integral image of `u` is Poincaré dual to `±f_*[B]_�
 In Taubes's count of embedded pseudoholomorphic curves this is how distinct images on a
 square-zero ray are shown to be disjoint: they meet in finitely many points, each local
 intersection number of two distinct `J`-holomorphic curves is positive, and the sum is, up to sign,
-the intersection number `0`. The positivity of those local intersection numbers is not proved
-here.
+the intersection number `0`. To apply the results above, the positivity of the local evaluations
+must be checked for the class `u` compatible with the orientations, whose integral image has shriek
+map sending `[X]_ℤ` to `[B]_ℤ` (either a given Thom class or its negative,
+`TauCeti.exists_isThomClass_tubeShriek_intFundamentalClass_eq`). The positivity of the local
+intersection numbers is not proved here.
 
 ## Main results
 
@@ -94,10 +101,10 @@ here.
   with positive local terms, the evaluation bounds the number of intersection points, and a
   nonpositive evaluation forces disjointness.
 * `TauCeti.abs_intersectionPairing_map_intFundamentalClass_eq_abs_sum_localEval`: the intersection
-  number `f_*[B]_ℤ · g_*[N]_ℤ` is, up to sign, the sum of the local intersection numbers.
+  number `f_*[B]_ℤ · g_*[N]_ℤ` is, up to sign, the sum of the local evaluations of `u`.
 * `TauCeti.card_le_abs_intersectionPairing_map_intFundamentalClass`,
   `TauCeti.disjoint_range_of_intersectionPairing_map_intFundamentalClass_eq_zero`: with positive
-  local intersection numbers, the intersection number bounds the number of intersection points,
+  local evaluations of `u`, the intersection number bounds the number of intersection points,
   and a zero intersection number forces disjointness.
 * `TauCeti.card_le_abs_intersectionForm_mapFundamentalClass`,
   `TauCeti.disjoint_range_of_intersectionForm_mapFundamentalClass_eq_zero`: the same for surfaces
@@ -363,9 +370,11 @@ Let `Φ` be a tube around `f : B → X` from a closed connected oriented `n`-man
 oriented `2n`-manifold, on a bundle with a Thom class `u` with coefficients `ULift ℤ`. If a map
 `g : N → X` from a closed oriented `n`-manifold meets the core `f(B)` in finitely many points, then
 the intersection number `f_*[B]_ℤ · g_*[N]_ℤ` is, up to sign, the sum over `z ∈ g⁻¹(f(B))` of the
-local intersection numbers of `g` with `f` at `z`, the local evaluations of the class of
-`(X, X ∖ f(B))` corresponding to `u`
-(`TauCeti.HomologicalOrientation.localEval_tubeCohomologyIso_inv`). -/
+local evaluations at `z` of the class of `(X, X ∖ f(B))` corresponding to `u`
+(`TauCeti.HomologicalOrientation.localEval_tubeCohomologyIso_inv`). These local evaluations of `u`
+are the local intersection numbers of `g` with `f` only up to one sign that does not depend on `z`
+but is fixed by `u`: whether the shriek map of the tube for the integral image of `u` sends `[X]_ℤ`
+to `[B]_ℤ` or to `-[B]_ℤ` (`TauCeti.tubeShriek_intFundamentalClass_eq_or_eq_neg`). -/
 theorem abs_intersectionPairing_map_intFundamentalClass_eq_abs_sum_localEval
     (hZ : (g ⁻¹' range f).Finite)
     {u : (thomPair F E).singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
@@ -384,10 +393,14 @@ theorem abs_intersectionPairing_map_intFundamentalClass_eq_abs_sum_localEval
   -- `AddEquiv.ulift` is `ULift.down`, as an additive equivalence.
   exact congrArg abs (map_sum (AddEquiv.ulift (α := ℤ)) _ hZ.toFinset)
 
-/-- **Positive local intersection numbers bound the intersection number with the core.** In the
-setting of `TauCeti.abs_intersectionPairing_map_intFundamentalClass_eq_abs_sum_localEval`, if the
-local intersection number of `g` with `f` at every point of the finite set `g⁻¹(f(B))` is
-positive, then `g⁻¹(f(B))` has at most `|f_*[B]_ℤ · g_*[N]_ℤ|` points. -/
+/-- **Positive local evaluations bound the intersection number with the core.** In the setting of
+`TauCeti.abs_intersectionPairing_map_intFundamentalClass_eq_abs_sum_localEval`, if the local
+evaluation of `u` along `g` at every point of the finite set `g⁻¹(f(B))` is positive, then
+`g⁻¹(f(B))` has at most `|f_*[B]_ℤ · g_*[N]_ℤ|` points. The local evaluations of `u` are the local
+intersection numbers of `g` with `f` only up to one global sign fixed by `u`, so positivity of the
+local intersection numbers is the hypothesis `hpos` for the Thom class compatible with the
+orientations, the one of `u` and `-u` whose integral image has shriek map sending `[X]_ℤ` to
+`[B]_ℤ` (`TauCeti.exists_isThomClass_tubeShriek_intFundamentalClass_eq`). -/
 theorem card_le_abs_intersectionPairing_map_intFundamentalClass (hZ : (g ⁻¹' range f).Finite)
     {u : (thomPair F E).singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
       (ModuleCat.of ℤ (ULift.{0} ℤ)) n}
@@ -405,11 +418,12 @@ theorem card_le_abs_intersectionPairing_map_intFundamentalClass (hZ : (g ⁻¹' 
   exact (oN.card_le_evalFundamentalClass_tubeExtension hΦ hΦf hf g hN hZ u hpos).trans
     (le_abs_self _)
 
-/-- **Zero intersection number with positive local intersection numbers forces disjointness.** In
-the setting of `TauCeti.abs_intersectionPairing_map_intFundamentalClass_eq_abs_sum_localEval`, if
-`g` meets the core `f(B)` in finitely many points, at each of which its local intersection number
-with `f` is positive, and the intersection number `f_*[B]_ℤ · g_*[N]_ℤ` vanishes, then `g` misses
-`f(B)`. -/
+/-- **Zero intersection number with positive local evaluations forces disjointness.** In the
+setting of `TauCeti.abs_intersectionPairing_map_intFundamentalClass_eq_abs_sum_localEval`, if `g`
+meets the core `f(B)` in finitely many points, at each of which the local evaluation of `u` along
+`g` is positive, and the intersection number `f_*[B]_ℤ · g_*[N]_ℤ` vanishes, then `g` misses
+`f(B)`. As explained at `TauCeti.card_le_abs_intersectionPairing_map_intFundamentalClass`, the
+local evaluations of `u` are the local intersection numbers up to one global sign fixed by `u`. -/
 theorem disjoint_range_of_intersectionPairing_map_intFundamentalClass_eq_zero
     (hZ : (g ⁻¹' range f).Finite)
     {u : (thomPair F E).singularCohomology (ModuleCat.of ℤ (ULift.{0} ℤ)) ℤ
@@ -436,13 +450,14 @@ variable (oB : HomologicalOrientation B EB 2) (hp : finrank ℝ EB = 2)
   (oN : HomologicalOrientation N G 2) (hN : finrank ℝ G = 2) (hF : finrank ℝ F = 2)
   (h : 2 + 2 = m)
 
-/-- **Positive local intersection numbers bound the intersection number of surfaces.** Let `Φ` be
-a tube around `f : B → X` from a closed connected oriented surface into a closed oriented
-four-manifold, on a plane bundle with a Thom class `u` with coefficients `ULift ℤ`, and let
-`x ∈ H₂(X; ℤ)` be the class `f_*[B]`. If a map `g : N → X` from a closed oriented surface meets the
-core `f(B)` in finitely many points, at each of which its local intersection number with `f` is
-positive, then it meets `f(B)` in at most `|x · g_*[N]|` points, for the intersection form of
-`X`. -/
+/-- **Positive local evaluations bound the intersection number of surfaces.** Let `Φ` be a tube
+around `f : B → X` from a closed connected oriented surface into a closed oriented four-manifold,
+on a plane bundle with a Thom class `u` with coefficients `ULift ℤ`, and let `x ∈ H₂(X; ℤ)` be the
+class `f_*[B]`. If a map `g : N → X` from a closed oriented surface meets the core `f(B)` in
+finitely many points, at each of which the local evaluation of `u` along `g` is positive, then it
+meets `f(B)` in at most `|x · g_*[N]|` points, for the intersection form of `X`. These local
+evaluations are the local intersection numbers of `g` with `f` only up to one global sign fixed by
+`u` (see `TauCeti.card_le_abs_intersectionPairing_map_intFundamentalClass`). -/
 theorem card_le_abs_intersectionForm_mapFundamentalClass {x : secondHomology X}
     (hx : (uliftIntHomologyIso (TopCat.of X) 2).hom.hom x =
       ((singularHomologyFunctor (ModuleCat.{0} ℤ) 2).obj (𝟙_ (ModuleCat.{0} ℤ))).map
@@ -459,8 +474,8 @@ theorem card_le_abs_intersectionForm_mapFundamentalClass {x : secondHomology X}
   exact card_le_abs_intersectionPairing_map_intFundamentalClass oX hm hΦ hΦf hf g oB hp oN hN hF h
     hZ hu hpos
 
-/-- **Surfaces with zero intersection number and positive local intersection numbers are
-disjoint.** In the setting of `TauCeti.card_le_abs_intersectionForm_mapFundamentalClass`, if
+/-- **Surfaces with zero intersection number and positive local evaluations are disjoint.** In the
+setting of `TauCeti.card_le_abs_intersectionForm_mapFundamentalClass`, if
 `x · g_*[N] = 0` in the intersection form of `X`, then `g` misses the core `f(B)`. -/
 theorem disjoint_range_of_intersectionForm_mapFundamentalClass_eq_zero {x : secondHomology X}
     (hx : (uliftIntHomologyIso (TopCat.of X) 2).hom.hom x =
