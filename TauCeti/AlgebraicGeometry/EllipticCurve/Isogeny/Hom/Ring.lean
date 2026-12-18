@@ -140,6 +140,12 @@ theorem mem_ker_pointMapHom_iff (f : Hom W₁ W₂) (P : W₁.Point) :
     P ∈ f.pointMapHom.ker ↔ f.pointMap P = 0 := by
   rw [AddMonoidHom.mem_ker, pointMapHom_apply]
 
+/-- A morphism sends the underlying point of each element of its kernel to zero. -/
+@[simp↓]
+theorem pointMap_coe_ker (f : Hom W₁ W₂) (P : f.pointMapHom.ker) :
+    f.pointMap (P : W₁.Point) = 0 :=
+  (f.mem_ker_pointMapHom_iff _).mp P.property
+
 /-- The underlying function of `f.pointMapHom` is `f.pointMap`. -/
 theorem coe_pointMapHom (f : Hom W₁ W₂) : ⇑f.pointMapHom = f.pointMap :=
   funext f.pointMapHom_apply
