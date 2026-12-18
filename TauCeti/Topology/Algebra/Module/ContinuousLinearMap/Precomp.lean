@@ -24,6 +24,8 @@ identifies the maps vanishing on the range of `i`, the kernel of `precomp G i`, 
 
 ## Main results
 
+* `ContinuousLinearMap.mem_ker_precomp_iff`: a map lies in the kernel of precomposition by `T`
+  exactly when it vanishes on every `T x`.
 * `ContinuousLinearMap.continuous_precomp`: for `L : E →L[𝕜] F`, the map `f ↦ f ∘ L` on
   `F →L[𝕜] G` is continuous.
 * `ContinuousLinearMap.precomp_id`, `ContinuousLinearMap.precomp_comp`: precomposition by the
@@ -54,6 +56,19 @@ identifies the maps vanishing on the range of `i`, the kernel of `precomp G i`, 
 public section
 
 namespace ContinuousLinearMap
+
+/-- A continuous semilinear map belongs to the kernel of precomposition by `T` exactly when
+it vanishes on the image of `T`. -/
+theorem mem_ker_precomp_iff {𝕜₁ 𝕜₂ 𝕜₃ : Type*} [NormedField 𝕜₁] [NormedField 𝕜₂]
+    [NormedField 𝕜₃] {σ : 𝕜₁ →+* 𝕜₂} {τ : 𝕜₂ →+* 𝕜₃} {ρ : 𝕜₁ →+* 𝕜₃}
+    [RingHomCompTriple σ τ ρ] [RingHomSurjective σ] [RingHomIsometric σ] {E F G : Type*}
+    [AddCommGroup E] [TopologicalSpace E] [Module 𝕜₁ E]
+    [AddCommGroup F] [TopologicalSpace F] [Module 𝕜₂ F]
+    [AddCommGroup G] [TopologicalSpace G] [IsTopologicalAddGroup G] [Module 𝕜₃ G]
+    [ContinuousConstSMul 𝕜₃ G] {T : E →SL[σ] F} {f : F →SL[τ] G} :
+    f ∈ (precomp G T : (F →SL[τ] G) →L[𝕜₃] E →SL[ρ] G).ker ↔ ∀ x, f (T x) = 0 := by
+  simp only [LinearMap.mem_ker, coe_coe, ContinuousLinearMap.ext_iff, precomp_apply, comp_apply,
+    zero_apply]
 
 variable {𝕜 E F G : Type*} [NormedField 𝕜]
   [AddCommGroup E] [TopologicalSpace E] [Module 𝕜 E]
@@ -171,7 +186,7 @@ theorem disjoint_ker_precomp_range_precomp {i : E →L[𝕜] F} {P : F →L[𝕜
   rintro _ hν ⟨l, rfl⟩
   have hl : l = 0 := by
     ext y
-    simpa [h y] using congr($(LinearMap.mem_ker.1 hν) y)
+    simpa [h y] using mem_ker_precomp_iff.1 hν y
   simp [hl]
 
 variable [IsTopologicalAddGroup F]
@@ -187,8 +202,8 @@ noncomputable def kerPrecompEquivOfLeftInverse (i : E →L[𝕜] F) (P : F →L[
     (precomp G i : (F →L[𝕜] G) →L[𝕜] E →L[𝕜] G).ker ≃L[𝕜] (P.ker →L[𝕜] G) :=
   .ofContinuousLinearMap ((precomp G P.ker.subtypeL).comp (Submodule.subtypeL _))
     ((precomp G (P.projKerOfRightInverse i h)).codRestrict _ fun l ↦ by
-      rw [LinearMap.mem_ker]
-      ext y
+      rw [mem_ker_precomp_iff]
+      intro y
       simp)
     (by
       ext l ⟨m, hm⟩
@@ -200,8 +215,7 @@ noncomputable def kerPrecompEquivOfLeftInverse (i : E →L[𝕜] F) (P : F →L[
       simp [hm'])
     (by
       ext ν y
-      have hν : (ν : F →L[𝕜] G).comp i = 0 := LinearMap.mem_ker.1 ν.property
-      simp [show (ν : F →L[𝕜] G) (i (P y)) = 0 from congr($hν (P y))])
+      simp [mem_ker_precomp_iff.1 ν.property (P y)])
 
 /-- `ContinuousLinearMap.kerPrecompEquivOfLeftInverse` restricts a map to `ker P`. -/
 @[simp]

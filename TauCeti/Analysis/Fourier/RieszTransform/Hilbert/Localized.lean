@@ -9,6 +9,7 @@ public import TauCeti.Analysis.Fourier.RieszTransform.Hilbert.Interval
 public import TauCeti.Analysis.Fourier.Multiplier.Integral
 import Mathlib.Analysis.Calculus.FDeriv.Measurable
 import Mathlib.MeasureTheory.Integral.IntervalIntegral.FundThmCalculus
+import TauCeti.MeasureTheory.Integral.IntervalIntegral.Indicator
 
 /-!
 # Frequency localization of differentiable scalar symbols
@@ -66,25 +67,16 @@ theorem indicator_smul_eq_sub_setIntegral_intervalProjectionSymbol
     (Ioo a b).indicator (fun t ↦ φ t • ContinuousLinearMap.id ℂ X) ξ =
       φ b • intervalProjectionSymbol X a b ξ -
         ∫ t in Icc a b, deriv φ t • intervalProjectionSymbol X a t ξ := by
-  by_cases hξ : a < ξ ∧ ξ < b
-  · rw [indicator_of_mem hξ, intervalProjectionSymbol_apply, ite_eq_left hξ,
-      setIntegral_smul_intervalProjectionSymbol hξ]
-    have hsub : Icc ξ b ⊆ Icc a b := Icc_subset_Icc hξ.1.le le_rfl
-    have hFTC := intervalIntegral.integral_eq_sub_of_hasDerivAt_of_le hξ.2.le
-      (hφ.mono hsub) (fun t ht ↦ (hd t ⟨hξ.1.trans ht.1, ht.2⟩).hasDerivAt)
-      (hi.mono_set (by
-        rw [uIcc_of_le hξ.2.le, uIcc_of_le (hξ.1.trans hξ.2).le]
-        exact hsub))
-    rw [hFTC, ← sub_smul]
-    congr 1
-    abel
-  · rw [indicator_of_notMem hξ, intervalProjectionSymbol_apply, ite_eq_right hξ, smul_zero,
-      zero_sub, eq_neg_iff_add_eq_zero, zero_add]
-    apply setIntegral_eq_zero_of_forall_eq_zero
-    intro t ht
-    have hout : ¬(a < ξ ∧ ξ < t) := by
-      grind
-    simp [intervalProjectionSymbol_apply, hout]
+  have hstep (c : ℂ) (t : ℝ) :
+      (Ioo a t).indicator (fun _ ↦ c • ContinuousLinearMap.id ℂ X) ξ =
+        c • intervalProjectionSymbol X a t ξ := by
+    by_cases hξ : a < ξ ∧ ξ < t <;> simp [intervalProjectionSymbol_apply, hξ]
+  simpa only [hstep] using
+    indicator_eq_sub_setIntegral_indicator_of_hasDerivAt
+      (f := fun t ↦ φ t • ContinuousLinearMap.id ℂ X)
+      (d := fun t ↦ deriv φ t • ContinuousLinearMap.id ℂ X) (hφ.smul continuousOn_const)
+      (fun t ht ↦ (hd t ht).hasDerivAt.smul_const (ContinuousLinearMap.id ℂ X))
+      (hi.smul_continuousOn continuousOn_const) ξ
 
 variable {p : ℝ≥0∞} {C : ℝ≥0}
 

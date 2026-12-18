@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.BigOperators.Intervals
 public import Mathlib.Algebra.BigOperators.Ring.Finset
 public import Mathlib.Combinatorics.Young.YoungDiagram
+public import Mathlib.Data.Finset.Sort
 import TauCeti.Combinatorics.Young.Diagram
 import TauCeti.Combinatorics.Young.OfRowLens
 import TauCeti.Data.Fin.StrictAnti
@@ -32,6 +33,7 @@ hook-length API and is developed in `TauCeti/Combinatorics/Young/HookLength/Beta
 ## Main definitions
 
 * `YoungDiagram.betaNumber`: the beta-numbers of `μ` relative to a bound `r` on its number of rows.
+* `YoungDiagram.betaSet`: the set of occupied positions on the `r`-bead abacus.
 
 ## Main results
 
@@ -45,6 +47,8 @@ hook-length API and is developed in `TauCeti/Combinatorics/Young/HookLength/Beta
   `Fin r → ℕ` is the sequence of beta-numbers of a diagram with at most `r` rows.
 * `YoungDiagram.eq_of_betaNumber_eq`: a Young diagram with at most `r` rows is determined by its
   beta-numbers of the indices `i < r`.
+* `YoungDiagram.orderEmbOfFin_betaSet`: sorting the positions reads the rows in reverse order.
+* `Finset.exists_youngDiagram_betaSet_eq`: every finite set of positions arises this way.
 * `YoungDiagram.sum_betaNumber`: the beta-numbers of a diagram with at most `r` rows total its
   number of cells plus the staircase `∑_j (r - 1 - j)`.
 * `YoungDiagram.prod_cells_apply_add_sub_mul_prod_range_eq_prod_range_betaNumber`: the shifted
@@ -149,8 +153,48 @@ theorem exists_eq_betaNumber_of_strictAnti {r : ℕ} {η : Fin r → ℕ} (hη :
   have := hshift j
   omega
 
-
 open Finset
+
+/-- The `r` positions occupied by beads, using the first `r` rows and padding with zeros. -/
+def betaSet (μ : YoungDiagram) (r : ℕ) : Finset ℕ :=
+  univ.image fun i : Fin r ↦ μ.betaNumber r i
+
+/-- The occupied positions are the image of the row indices under the beta-number map. -/
+theorem betaSet_def (μ : YoungDiagram) (r : ℕ) :
+    μ.betaSet r = univ.image fun i : Fin r ↦ μ.betaNumber r i := (rfl)
+
+/-- A bead position is the beta-number of one of the first `r` rows. -/
+@[simp] theorem mem_betaSet {x : ℕ} : x ∈ μ.betaSet r ↔ ∃ i : Fin r, μ.betaNumber r i = x := by
+  simp [betaSet]
+
+/-- Even the padding rows contribute distinct beads. -/
+@[simp] theorem card_betaSet (μ : YoungDiagram) (r : ℕ) : (μ.betaSet r).card = r := by
+  simp [betaSet, card_image_of_injective _ (μ.strictAnti_betaNumber r).injective]
+
+/-- Sorting the occupied positions in increasing order reads the first `r` rows in reverse. -/
+@[simp] theorem orderEmbOfFin_betaSet (μ : YoungDiagram) (r : ℕ) (i : Fin r) :
+    (μ.betaSet r).orderEmbOfFin (card_betaSet μ r) i = μ.betaNumber r i.rev := by
+  have h := orderEmbOfFin_unique (card_betaSet μ r)
+    (fun j : Fin r ↦ mem_betaSet.mpr ⟨j.rev, rfl⟩)
+    ((μ.strictAnti_betaNumber r).comp Fin.rev_strictAnti)
+  exact (congrFun h i).symm
+
+/-- The occupied positions determine a diagram with at most `r` rows. -/
+theorem eq_of_betaSet_eq {ν : YoungDiagram} (hμ : μ.colLen 0 ≤ r) (hν : ν.colLen 0 ≤ r)
+    (h : μ.betaSet r = ν.betaSet r) : μ = ν := by
+  have heq := congrArg (fun s : Finset ℕ ↦ (s : Set ℕ)) h
+  simp only [betaSet, coe_image, coe_univ, Set.image_univ,
+    (μ.strictAnti_betaNumber r).range_inj_of_wellFoundedGT (ν.strictAnti_betaNumber r)] at heq
+  exact eq_of_betaNumber_eq hμ hν fun i hi ↦ congrFun heq ⟨i, hi⟩
+
+/-- Every finite set of bead positions comes from a diagram with at most one row per bead. -/
+theorem _root_.Finset.exists_youngDiagram_betaSet_eq (s : Finset ℕ) :
+    ∃ μ : YoungDiagram, μ.colLen 0 ≤ s.card ∧ μ.betaSet s.card = s := by
+  obtain ⟨μ, hμ, h⟩ := exists_eq_betaNumber_of_strictAnti
+    ((s.orderEmbOfFin rfl).strictMono.comp_strictAnti Fin.rev_strictAnti)
+  refine ⟨μ, hμ, ?_⟩
+  rw [betaSet, funext h, ← image_image, image_univ_of_surjective Fin.rev_involutive.surjective,
+    image_orderEmbOfFin_univ]
 
 /-- **The beta-numbers of a diagram total its size plus the staircase.**  For a diagram with at most
 `r` rows the row lengths add up to the number of cells, and the shifts add up separately. -/

@@ -13,7 +13,8 @@ import TauCeti.Probability.Martingale.Convergence.Generated
 
 Let `ℱ` be a filtration indexed by `ℤ` that generates the σ-algebra of `Ω`, with σ-finite
 levels, and let `1 < p < ∞`. A bound on the martingale transform on finite tests extends it to a
-unique real-linear operator `T` on `Lᵖ` (`TauCeti.exists_Lp_extension_martingaleTransform`). Here
+unique real-linear operator `T` on `Lᵖ`
+(`TauCeti.exists_Lp_extension_martingaleTransform_of_iSup_eq`). Here
 `E` and `Y` are also vector spaces over a second normed field `𝕜`, typically `ℂ`, and the
 coefficients `z` and `v j` are `𝕜`-linear. The transform of `c • g` is then `c` times the transform
 of `g`, so `T (c • u) = c • T u` on the terminal values of finite tests, and by density and
@@ -22,9 +23,9 @@ continuity on all of `Lᵖ`. In other words, `T` is `𝕜`-linear.
 * `TauCeti.map_smul_of_ae_eq_martingaleTransform`: a continuous real-linear operator on `Lᵖ` that
   agrees with the transform on finite tests commutes with multiplication by every `c : 𝕜`.
 * `TauCeti.exists_Lp_extension_martingaleTransform_restrictScalars`: for `𝕜`-linear coefficients
-  the extension of `TauCeti.exists_Lp_extension_martingaleTransform` is a `𝕜`-linear operator
-  of norm at most `K`, and every continuous real-linear operator that agrees with the transform
-  on finite tests is this operator with its scalars restricted to `ℝ`.
+  the extension of `TauCeti.exists_Lp_extension_martingaleTransform_of_iSup_eq` is a `𝕜`-linear
+  operator of norm at most `K`, and every continuous real-linear operator that agrees with the
+  transform on finite tests is this operator with its scalars restricted to `ℝ`.
 
 ## References
 
@@ -110,7 +111,7 @@ theorem exists_Lp_extension_martingaleTransform_restrictScalars [NontriviallyNor
           (atBot ×ˢ atTop) (𝓝 0) := by
   -- The real-linear extension for the coefficients with scalars restricted to `ℝ`.
   obtain ⟨T, hagree, huniq, hnorm, hlim⟩ :=
-    exists_Lp_extension_martingaleTransform (z := fun ω ↦ (z ω).restrictScalars ℝ)
+    exists_Lp_extension_martingaleTransform_of_iSup_eq (z := fun ω ↦ (z ω).restrictScalars ℝ)
       (v := fun j ω ↦ (v j ω).restrictScalars ℝ) hgen hp hp_top
       (by simpa only [martingaleTransform_restrictScalars] using hK)
   simp only [martingaleTransform_restrictScalars,
