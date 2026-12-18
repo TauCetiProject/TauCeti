@@ -42,7 +42,7 @@ all of which a construction transporting a group of matrices along a change of s
   submonoid whenever every summand of `y⁻¹ * x⁻¹` at that entry does.
 * `Matrix.GeneralLinearGroup.map_neg`: change of scalars commutes with negation.
 * `Matrix.GeneralLinearGroup.map_iterate`: iterating `map σ` equals `map (σ ^ l)`.
-* `Matrix.GeneralLinearGroup.horizontal_mul` and `Matrix.GeneralLinearGroup.horizontal_inv`:
+* `Matrix.GeneralLinearGroup.map_mul_mul_eq_mul_mul` and `Matrix.GeneralLinearGroup.map_inv_mul_eq_mul_inv`:
   invertible horizontal matrices satisfying `σ(G) A = B G` compose and invert.
 * `Matrix.GeneralLinearGroup.coe_map_inv_mulVec_map_mulVec`: after change of scalars, `g⁻¹`
   undoes `g` on vectors.
@@ -319,14 +319,14 @@ theorem map_iterate (σ : R →+* R) (l : ℕ) (g : GL n R) :
 
 /-- Horizontal invertible matrices compose: if `σ(G) A = B G` and `σ(H) B = D H`, then
 `σ(H G) A = D (H G)`. -/
-theorem horizontal_mul {σ : R →+* R} {A B D G H : GL n R}
+theorem map_mul_mul_eq_mul_mul {σ : R →+* R} {A B D G H : GL n R}
     (hG : map σ G * A = B * G) (hH : map σ H * B = D * H) :
     map σ (H * G) * A = D * (H * G) := by
   rw [map_mul, mul_assoc, hG, ← mul_assoc, hH, mul_assoc]
 
 /-- The inverse of a horizontal invertible matrix is horizontal in the reverse direction: if
 `σ(G) A = B G`, then `σ(G⁻¹) B = A G⁻¹`. -/
-theorem horizontal_inv {σ : R →+* R} {A B G : GL n R}
+theorem map_inv_mul_eq_mul_inv {σ : R →+* R} {A B G : GL n R}
     (hG : map σ G * A = B * G) :
     map σ G⁻¹ * B = A * G⁻¹ := by
   rw [map_inv, inv_mul_eq_iff_eq_mul, ← mul_assoc, eq_mul_inv_iff_mul_eq, hG]

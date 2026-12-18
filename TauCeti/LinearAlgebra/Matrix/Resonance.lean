@@ -19,7 +19,7 @@ Sylvester operator `X ↦ c • (X * B) - A * X` is bijective exactly when no sc
 infinite order, invertibility of the source restricts the integer powers at which this can occur to
 a finite set. This bounds the degrees of horizontal maps between constant difference systems.
 
-Over a normed field, if every eigenvalue of `C` lies in the annulus `‖q‖ < ‖a‖ ≤ 1`, then no
+Over an algebraically closed normed field, if every eigenvalue of `C` lies in the annulus `‖q‖ < ‖a‖ ≤ 1`, then no
 positive power of `q` is resonant for `C`. The operators `X ↦ q ^ m • (X * C) - C * X` with
 `m > 0` are bijective (`Matrix.bijective_smul_mul_sub_mul_of_spectrum_norm_mem_Ioc`).
 

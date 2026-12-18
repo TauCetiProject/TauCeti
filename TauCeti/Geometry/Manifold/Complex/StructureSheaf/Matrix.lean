@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Matrix.Normed
+import Mathlib.Topology.Algebra.Module.ContinuousLinearMap.Matrix
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Germ
 
 /-!
@@ -98,15 +99,8 @@ theorem exists_stalk_matrix_of_analyticAt {m n : Type*} [Fintype m] [Fintype n] 
       (∀ i j (l : Filter V) (hl : l ≤ 𝓝 p),
         toFilterGerm 𝓘(ℂ, V) V p l hl (M i j) = (fun z ↦ H z i j)) ∧
       M.map (eval 𝓘(ℂ, V) V p) = H p := by
-  let entry (i : m) (j : n) : Matrix m n ℂ →ₗ[ℂ] ℂ :=
-    { toFun := fun M ↦ M i j
-      map_add' := fun _ _ ↦ rfl
-      map_smul' := fun _ _ ↦ rfl }
   have h_entryAn (i : m) (j : n) : AnalyticAt ℂ (fun z ↦ H z i j) p :=
-    (entry i j).mkContinuous 1 (fun M ↦ by
-      dsimp only [entry]
-      rw [one_mul]
-      exact Matrix.norm_apply_le_linfty_opNorm M i j) |>.analyticAt (H p) |>.comp hH
+    (Matrix.entryContinuousLinearMap ℂ ℂ i j).analyticAt (H p) |>.comp hH
   choose m hm using fun i j ↦ exists_toFilterGerm_eq_of_analyticAt (h_entryAn i j)
   refine ⟨Matrix.of m, fun i j l hl ↦ hm i j l hl, Matrix.ext fun i j ↦ ?_⟩
   exact eval_eq_of_toFilterGerm_eq (hm i j (𝓝 p) le_rfl)
