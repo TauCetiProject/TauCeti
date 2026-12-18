@@ -9,6 +9,7 @@ public import Mathlib.Analysis.Calculus.ContDiff.Operations
 public import Mathlib.Analysis.Calculus.Deriv.Mul
 public import Mathlib.Analysis.Calculus.IteratedDeriv.Lemmas
 import TauCeti.Algebra.Ring.Invertible
+import TauCeti.Analysis.Normed.Operator.ApproximateInverse
 import TauCeti.Analysis.Normed.Operator.Basic
 import TauCeti.Topology.Algebra.Module.ContinuousLinearMap.Invertible
 
@@ -103,26 +104,10 @@ theorem ContinuousLinearMap.isInvertible_of_norm_sub_lt [CompleteSpace E]
   have hreal : ‖A - (L : E →L[𝕜] F)‖ < ‖(L.symm : F →L[𝕜] E)‖⁻¹ := by
     rw [← NNReal.coe_lt_coe] at h
     simpa using h
-  have hnorm : ‖(L.symm : F →L[𝕜] E).comp A - 1‖ < 1 :=
-    calc
-      ‖(L.symm : F →L[𝕜] E).comp A - 1‖ =
-          ‖(L.symm : F →L[𝕜] E).comp (A - (L : E →L[𝕜] F))‖ := by
-        congr 1
-        ext x
-        simp
-      _ ≤ ‖(L.symm : F →L[𝕜] E)‖ * ‖A - (L : E →L[𝕜] F)‖ :=
-          ContinuousLinearMap.opNorm_comp_le _ _
-      _ < ‖(L.symm : F →L[𝕜] E)‖ * ‖(L.symm : F →L[𝕜] E)‖⁻¹ :=
-          mul_lt_mul_of_pos_left hreal hpos
-      _ = 1 := mul_inv_cancel₀ hpos.ne'
-  let _ : Nontrivial E := not_subsingleton_iff_nontrivial.mp (by
-    intro hE
-    let _ := hE
-    exact hpos.ne' (norm_of_subsingleton _))
-  let u : (E →L[𝕜] E)ˣ := Units.ofNearby 1 ((L.symm : F →L[𝕜] E).comp A) (by simpa using hnorm)
-  refine ⟨(ContinuousLinearEquiv.unitsEquiv 𝕜 E u).trans L, ?_⟩
-  ext x
-  simp [u, ContinuousLinearEquiv.unitsEquiv_apply]
+  apply isInvertible_of_norm_symm_comp_sub_id_lt_one (A := L)
+  rw [← L.coe_symm_comp_coe, ← comp_sub]
+  refine (opNorm_comp_le _ _).trans_lt ?_
+  rwa [← lt_inv_mul_iff₀ hpos, mul_one]
 
 /-- A continuous linear map within `‖L⁻¹‖⁻¹ / 2` of a continuous linear equivalence `L` is
 invertible. This is the shape in which Mathlib's inverse function theorem supplies the estimate. -/
