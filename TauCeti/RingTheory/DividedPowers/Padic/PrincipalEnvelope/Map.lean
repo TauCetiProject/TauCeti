@@ -179,7 +179,7 @@ theorem isDPMorphism_mapPeriodPDEnvelopeOfMem (f : A →+* B)
       (periodPDEnvelope.dividedPowers p B η) (f.mapPeriodPDEnvelopeOfMem h) :=
   isDPMorphism_of_isSMulRegular_factorial _ _ (f.map_mapPeriodPDEnvelopeOfMem_pdIdeal_le
       (IsSubDPIdeal.self _) (periodPDEnvelope.natCast_mem_pdIdeal p B η) h)
-    (periodPDEnvelope.isSMulRegular_factorial p B η)
+    (Subalgebra.isSMulRegular_factorial_localizationAway p _)
 
 /-- The map of principal Fontaine envelopes induced by a ring homomorphism sending `ξ` into
 `(η)`. It is the restriction of the map on localizations at `p`. -/
@@ -256,14 +256,14 @@ theorem isDPMorphism_mapPeriodPDEnvelope_xiIdeal (f : A →+* B) (h : η ∣ f �
     IsDPMorphism (periodPDEnvelope.xiIdealDividedPowers p A ξ)
       (periodPDEnvelope.xiIdealDividedPowers p B η) (f.mapPeriodPDEnvelope h) :=
   isDPMorphism_of_isSMulRegular_factorial _ _ (f.map_mapPeriodPDEnvelope_xiIdeal_le h)
-    (periodPDEnvelope.isSMulRegular_factorial p B η)
+    (Subalgebra.isSMulRegular_factorial_localizationAway p _)
 
 /-- The identity of the base ring induces the identity of its principal envelope. -/
 @[simp]
 theorem mapPeriodPDEnvelope_id :
     (RingHom.id A).mapPeriodPDEnvelope (p := p) (ξ := ξ) (dvd_refl ξ) =
       RingHom.id (periodPDEnvelope p A ξ) := by
-  apply periodPDEnvelope.ringHom_ext p A ξ (periodPDEnvelope.isSMulRegular_factorial p A ξ)
+  apply periodPDEnvelope.ringHom_ext p A ξ (Subalgebra.isSMulRegular_factorial_localizationAway p _)
   intro a
   simp
 
@@ -272,7 +272,7 @@ theorem mapPeriodPDEnvelope_comp (f : A →+* B) (g : B →+* C)
     (hf : η ∣ f ξ) (hg : ζ ∣ g η) :
     (g.comp f).mapPeriodPDEnvelope (p := p) (hg.trans (map_dvd g hf)) =
       (g.mapPeriodPDEnvelope hg).comp (f.mapPeriodPDEnvelope hf) := by
-  apply periodPDEnvelope.ringHom_ext p A ξ (periodPDEnvelope.isSMulRegular_factorial p C ζ)
+  apply periodPDEnvelope.ringHom_ext p A ξ (Subalgebra.isSMulRegular_factorial_localizationAway p _)
   intro a
   simp
 
@@ -383,7 +383,7 @@ theorem toRingHom_inclusion_eq_mapPeriodPDEnvelope (p : ℕ) [Fact p.Prime] (A :
     [Algebra ℤ_[p] A] {ξ : A} (a : A) :
     (Subalgebra.inclusion (periodPDEnvelope_mul_left_le p A a)).toRingHom =
       (RingHom.id A).mapPeriodPDEnvelope (p := p) (ξ := a * ξ) (dvd_mul_left ξ a) := by
-  apply ringHom_ext p A (a * ξ) (isSMulRegular_factorial p A ξ)
+  apply ringHom_ext p A (a * ξ) (Subalgebra.isSMulRegular_factorial_localizationAway p _)
   intro x
   simp
 
@@ -401,12 +401,14 @@ def mapPeriodPDEnvelope (e : A ≃+* B) (h : η ∣ e ξ) (h' : ξ ∣ e.symm η
   RingEquiv.ofRingHom ((e : A →+* B).mapPeriodPDEnvelope h)
     ((e.symm : B →+* A).mapPeriodPDEnvelope h')
     (by
-      apply periodPDEnvelope.ringHom_ext p B η (periodPDEnvelope.isSMulRegular_factorial p B η)
+      apply periodPDEnvelope.ringHom_ext p B η
+        (Subalgebra.isSMulRegular_factorial_localizationAway p _)
       intro b
       simp [(e : A →+* B).mapPeriodPDEnvelope_algebraMap h,
         (e.symm : B →+* A).mapPeriodPDEnvelope_algebraMap h'])
     (by
-      apply periodPDEnvelope.ringHom_ext p A ξ (periodPDEnvelope.isSMulRegular_factorial p A ξ)
+      apply periodPDEnvelope.ringHom_ext p A ξ
+        (Subalgebra.isSMulRegular_factorial_localizationAway p _)
       intro a
       simp [(e : A →+* B).mapPeriodPDEnvelope_algebraMap h,
         (e.symm : B →+* A).mapPeriodPDEnvelope_algebraMap h'])
@@ -440,7 +442,7 @@ theorem mapPeriodPDEnvelope_trans (e : A ≃+* B) (f : B ≃+* C)
         (hf.trans (map_dvd f he)) (he'.trans (map_dvd e.symm hf')) =
       (e.mapPeriodPDEnvelope he he').trans (f.mapPeriodPDEnvelope hf hf') := by
   apply RingEquiv.toRingHom_injective
-  apply periodPDEnvelope.ringHom_ext p A ξ (periodPDEnvelope.isSMulRegular_factorial p C ζ)
+  apply periodPDEnvelope.ringHom_ext p A ξ (Subalgebra.isSMulRegular_factorial_localizationAway p _)
   intro a
   simp [(e : A →+* B).mapPeriodPDEnvelope_algebraMap he,
     (f : B →+* C).mapPeriodPDEnvelope_algebraMap hf]

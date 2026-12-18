@@ -1,0 +1,102 @@
+/-
+Copyright (c) 2026 The Tau Ceti contributors. All rights reserved.
+Released under Apache 2.0 license as described in the file LICENSE.
+Authors: The Tau Ceti contributors
+-/
+module
+
+public import TauCeti.Analysis.Matrix.Eigenvalues.Basic
+import TauCeti.Algebra.BigOperators.Finset.PartialSum
+import TauCeti.Analysis.InnerProductSpace.KyFan
+import TauCeti.Analysis.InnerProductSpace.PiL2
+import TauCeti.Analysis.Matrix.EuclideanLin
+
+/-!
+# Ky Fan's principles for Hermitian matrices
+
+For a Hermitian matrix `A` indexed by a finite type `ι`, with decreasingly sorted eigenvalues
+`λ₀ ≥ ⋯ ≥ λₙ₋₁` (`Matrix.IsHermitian.eigenvalues₀`, `n = card ι`), and `k ≤ n`:
+
+* the largest value of `∑ₐ re (uₐ* A uₐ)` over orthonormal families `u₀, …, uₖ₋₁` of coordinate
+  vectors is the sum `λ₀ + ⋯ + λₖ₋₁` of the `k` largest eigenvalues;
+* the least value is the sum `λₙ₋₁ + ⋯ + λₙ₋ₖ` of the `k` smallest eigenvalues.
+
+Orthonormality is stated on coordinates, `uₐ* u_b = δₐ_b`. For `k = 1` these are the Rayleigh
+characterizations of the extreme eigenvalues; for real symmetric matrices the objective is the
+trace `tr (Uᵀ A U)` of the compression of `A` to the columns of `U = (u₀ ⋯ uₖ₋₁)`, which is how
+spectral embeddings such as Laplacian eigenmaps are set up.
+
+These are the operator statements `LinearMap.IsSymmetric.isGreatest_sum_re_inner_apply_self` and
+`LinearMap.IsSymmetric.isLeast_sum_re_inner_apply_self` for the Euclidean operator
+`Matrix.toEuclideanLin A`, whose sorted eigenvalues are by definition those of `A`.
+
+## Main results
+
+* `Matrix.IsHermitian.isGreatest_sum_re_star_dotProduct_mulVec`: Ky Fan's maximum principle.
+* `Matrix.IsHermitian.isLeast_sum_re_star_dotProduct_mulVec`: Ky Fan's minimum principle.
+
+## References
+
+* K. Fan, *On a theorem of Weyl concerning eigenvalues of linear transformations I*, Proc. Natl.
+  Acad. Sci. USA **35** (1949), 652–655.
+* R. A. Horn, C. R. Johnson, *Matrix Analysis*, 2nd ed., Cambridge University Press (2013),
+  Corollary 4.3.39.
+-/
+
+public section
+
+open Finset
+open scoped InnerProductSpace
+
+namespace Matrix
+
+variable {𝕜 ι : Type*} [RCLike 𝕜] [Fintype ι] [DecidableEq ι] {A : Matrix ι ι 𝕜}
+
+/-- Orthonormal families of the Euclidean space, read on coordinates, are the families of
+coordinate vectors with `uₐ* u_b = δₐ_b` (`EuclideanSpace.orthonormal_toLp_iff_star_dotProduct`);
+on them the Euclidean quadratic form of `A` is `re (uₐ* A uₐ)`. So the values of
+`∑ₐ re (uₐ* A uₐ)` over coordinate families with `uₐ* u_b = δₐ_b` are those of
+`∑ₐ re ⟪A wₐ, wₐ⟫` over orthonormal families `(wₐ)`. -/
+private theorem setOf_sum_re_star_dotProduct_mulVec_eq (A : Matrix ι ι 𝕜) (k : ℕ) :
+    {t | ∃ u : Fin k → ι → 𝕜, (∀ a b, star (u a) ⬝ᵥ u b = if a = b then 1 else 0) ∧
+        t = ∑ a, RCLike.re (star (u a) ⬝ᵥ (A *ᵥ u a))} =
+      {s | ∃ w : Fin k → EuclideanSpace 𝕜 ι, Orthonormal 𝕜 w ∧
+        ∑ a, RCLike.re ⟪toEuclideanLin A (w a), w a⟫_𝕜 = s} := by
+  ext t
+  simp_rw [Set.mem_ofPred_eq, re_inner_toEuclideanLin_self_eq_re_star_dotProduct_mulVec]
+  constructor
+  · rintro ⟨u, hu, rfl⟩
+    exact ⟨fun a ↦ WithLp.toLp 2 (u a),
+      EuclideanSpace.orthonormal_toLp_iff_star_dotProduct.2 hu, rfl⟩
+  · rintro ⟨w, hw, rfl⟩
+    exact ⟨fun a ↦ (w a).ofLp, EuclideanSpace.orthonormal_toLp_iff_star_dotProduct.1
+      (by simpa only [WithLp.toLp_ofLp] using hw), rfl⟩
+
+/-- **Ky Fan's maximum principle for Hermitian matrices.** For `k ≤ card ι`, the sum
+`λ₀ + ⋯ + λₖ₋₁` of the `k` largest eigenvalues of `A` is the largest value of
+`∑ₐ re (uₐ* A uₐ)` over families `u₀, …, uₖ₋₁` with `uₐ* u_b = δₐ_b`. -/
+theorem IsHermitian.isGreatest_sum_re_star_dotProduct_mulVec (hA : A.IsHermitian) {k : ℕ}
+    (hk : k ≤ Fintype.card ι) :
+    IsGreatest {t | ∃ u : Fin k → ι → 𝕜, (∀ a b, star (u a) ⬝ᵥ u b = if a = b then 1 else 0) ∧
+        t = ∑ a, RCLike.re (star (u a) ⬝ᵥ (A *ᵥ u a))}
+      (∑ j : Fin k, hA.eigenvalues₀ (Fin.castLE hk j)) := by
+  rw [setOf_sum_re_star_dotProduct_mulVec_eq, ← TauCeti.prefixSum_eq_sum_castLE hk,
+    TauCeti.prefixSum_def, hA.eigenvalues₀_eq_eigenvalues]
+  exact (isSymmetric_toEuclideanLin_iff.mpr hA).isGreatest_sum_re_inner_apply_self
+    finrank_euclideanSpace hk
+
+/-- **Ky Fan's minimum principle for Hermitian matrices.** For `k ≤ card ι`, the sum
+`λₙ₋₁ + ⋯ + λₙ₋ₖ` of the `k` smallest eigenvalues of `A` is the least value of
+`∑ₐ re (uₐ* A uₐ)` over families `u₀, …, uₖ₋₁` with `uₐ* u_b = δₐ_b`. -/
+theorem IsHermitian.isLeast_sum_re_star_dotProduct_mulVec (hA : A.IsHermitian) {k : ℕ}
+    (hk : k ≤ Fintype.card ι) :
+    IsLeast {t | ∃ u : Fin k → ι → 𝕜, (∀ a b, star (u a) ⬝ᵥ u b = if a = b then 1 else 0) ∧
+        t = ∑ a, RCLike.re (star (u a) ⬝ᵥ (A *ᵥ u a))}
+      (∑ j : Fin k, hA.eigenvalues₀ (Fin.rev (Fin.castLE hk j))) := by
+  rw [setOf_sum_re_star_dotProduct_mulVec_eq,
+    ← TauCeti.prefixSum_eq_sum_castLE hk (fun j ↦ hA.eigenvalues₀ j.rev),
+    TauCeti.prefixSum_def, hA.eigenvalues₀_eq_eigenvalues]
+  exact (isSymmetric_toEuclideanLin_iff.mpr hA).isLeast_sum_re_inner_apply_self
+    finrank_euclideanSpace hk
+
+end Matrix
