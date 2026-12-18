@@ -23,6 +23,9 @@ ring with `ψ (star a) = ψ a` for all `a`. Then the mixed Heisenberg phase
 the Gram matrix `xᴴ B x` of the index and the central parameter, even when the core displacement
 `c` is nonzero.
 
+For two translates, the central correction in `unipotent_mul_unipotent` contributes the
+trace pairing of their core displacements (`map_trace_unipotent_mul`).
+
 This is the trace calculation in `New.Space.Splitting.homSlice_radicalElement` in
 [grh-lean](https://github.com/lsernau/grh-lean/blob/72fead102f663d5c7a407964a13dc0cf9d977207/grh/src/Lib/Weil/DualPair/MixedModel.lean)
 (Apache 2.0, Copyright 2026 Anthropic, PBC).
@@ -66,5 +69,32 @@ theorem map_trace_unipotent_slice [Fintype m] {M : Type*} [Monoid M] (ψ : AddCh
   simp only [star_mul, star_add, star_neg, star_invOf, star_ofNat, hj, hj',
     hG.star_trace_mul, conjTranspose_conjTranspose, hC.eq]
   grind [invOf_two_add_invOf_two (R := R), j.mul_inv]
+
+omit [DecidableEq p] [Invertible (2 : R)] in
+/-- Pairing two core displacements against the inverse core form gives the trace of the
+cross term in the unipotent multiplication law against the Gram matrix of the slice. -/
+theorem trace_slice_displacement [Fintype m] (hA : A₀.IsHermitian) (hu : IsUnit A₀)
+    (B : Matrix m m R) (x : Matrix m p R) (c c' : Matrix n₀ p R) :
+    ((x * c'ᴴ * A₀)ᴴ * B * (x * cᴴ * A₀) * A₀⁻¹).trace =
+      (cᴴ * A₀ * c' * (xᴴ * B * x)).trace := by
+  rw [Matrix.mul_assoc _ (x * cᴴ * A₀), Matrix.mul_assoc (x * cᴴ),
+    mul_nonsing_inv _ ((isUnit_iff_isUnit_det _).mp hu), Matrix.mul_one,
+    conjTranspose_mul, hA.eq, conjTranspose_mul, conjTranspose_conjTranspose,
+    ← Matrix.mul_assoc _ x cᴴ, trace_mul_comm _ cᴴ]
+  simp only [Matrix.mul_assoc]
+
+omit [DecidableEq p] [Invertible (2 : R)] in
+/-- The scaled trace character of the central parameter of a product of two unipotents
+is the product of the individual characters with the Heisenberg correction between them. -/
+theorem map_trace_unipotent_mul [Fintype m] {M : Type*} [Monoid M] (ψ : AddChar R M)
+    (a j : R) (hA : A₀.IsHermitian) (hu : IsUnit A₀) (B : Matrix m m R)
+    (x : Matrix m p R) (c c' : Matrix n₀ p R) (b b' : Matrix p p R) :
+    ψ (a * ((b + j • (cᴴ * A₀ * c') + b') * (xᴴ * B * x)).trace) =
+      ψ (a * (b * (xᴴ * B * x)).trace) *
+        ψ (a * (j * ((x * c'ᴴ * A₀)ᴴ * B * (x * cᴴ * A₀) * A₀⁻¹).trace)) *
+        ψ (a * (b' * (xᴴ * B * x)).trace) := by
+  rw [trace_slice_displacement hA hu]
+  simp only [Matrix.add_mul, Matrix.smul_mul, trace_add, trace_smul, smul_eq_mul,
+    mul_add, AddChar.map_add_eq_mul]
 
 end TauCeti.IsotropicSplitting
