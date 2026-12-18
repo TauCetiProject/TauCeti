@@ -66,6 +66,8 @@ their generators, in increasing order, generate a monochromatic `(m, p, c)`-set.
   `(M, p, c)` bound with `Nat.card κ * m ≤ M` is an `(m, p, c)` bound.
 * `TauCeti.isMPCBound_iff_mpcNumber_le`: for finitely many colours and `c ≥ 1`,
   `IsMPCBound m p c κ n` holds exactly when `mpcNumber m p c κ ≤ n`.
+* `TauCeti.mpcNumber_le_mpcRowMonoNumber_of_le`: for finitely many colours and
+  `Nat.card κ * m ≤ M`, `mpcNumber m p c κ ≤ mpcRowMonoNumber M p c κ`.
 * `TauCeti.mpcNumber_le_mpcRowMonoNumber`: for finitely many colours,
   `mpcNumber m p c κ ≤ mpcRowMonoNumber (Nat.card κ * m + 1) p c κ`.
 * `TauCeti.mpcNumber_one`: `mpcNumber 1 p c κ = c` for nonempty `κ`.
@@ -478,23 +480,19 @@ theorem isMPCBound_iff_mpcNumber_le [Finite κ] (hc : 1 ≤ c) :
   simpa only [Set.mem_ofPred_eq, Set.mem_Ici] using Set.ext_iff.mp h n
 
 /-- For finitely many colours, the `(m, p, c)` number is at most the row-monochromatic
-`(Nat.card κ * m, p, c)` number. For `c = 0` the left side is `0`. -/
-theorem mpcNumber_le_mpcRowMonoNumber_mul [Finite κ] (m p : ℕ) :
-    mpcNumber m p c κ ≤ mpcRowMonoNumber (Nat.card κ * m) p c κ := by
+`(M, p, c)` number whenever `Nat.card κ * m ≤ M`. For `c = 0` the left side is `0`. -/
+theorem mpcNumber_le_mpcRowMonoNumber_of_le [Finite κ] {m M : ℕ} (p : ℕ)
+    (hM : Nat.card κ * m ≤ M) : mpcNumber m p c κ ≤ mpcRowMonoNumber M p c κ := by
   rcases Nat.eq_zero_or_pos c with rfl | hc
   · cases m <;> simp
   exact (((isMPCRowMonoBound_iff_mpcRowMonoNumber_le hc).2 le_rfl).isMPCBound
-    le_rfl).mpcNumber_le
+    hM).mpcNumber_le
 
 /-- **The bound in Deuber's theorem**: for finitely many colours, the `(m, p, c)` number is at
-most the row-monochromatic `(Nat.card κ * m + 1, p, c)` number. For `c = 0` the left side is
-`0`. -/
+most the row-monochromatic `(Nat.card κ * m + 1, p, c)` number. -/
 theorem mpcNumber_le_mpcRowMonoNumber [Finite κ] (m p : ℕ) :
-    mpcNumber m p c κ ≤ mpcRowMonoNumber (Nat.card κ * m + 1) p c κ := by
-  rcases Nat.eq_zero_or_pos c with rfl | hc
-  · cases m <;> simp
-  exact (((isMPCRowMonoBound_iff_mpcRowMonoNumber_le hc).2 le_rfl).isMPCBound
-    (Nat.le_succ _)).mpcNumber_le
+    mpcNumber m p c κ ≤ mpcRowMonoNumber (Nat.card κ * m + 1) p c κ :=
+  mpcNumber_le_mpcRowMonoNumber_of_le p (Nat.le_succ _)
 
 /-- **Deuber's theorem**: for `c ≥ 1`, every colouring of the positive integers with finitely
 many colours has a monochromatic `(m, p, c)`-set of positive integers. -/
