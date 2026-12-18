@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Algebra.Polynomial.Taylor
 public import Mathlib.Analysis.Analytic.OfScalars
 public import Mathlib.Analysis.Normed.Group.Ultra
@@ -13,10 +14,10 @@ public import Mathlib.RingTheory.PowerSeries.Restricted
 public import Mathlib.Topology.Algebra.InfiniteSum.Nonarchimedean
 public import TauCeti.Analysis.Normed.Algebra.Basic
 public import TauCeti.RingTheory.PowerSeries.HasseDeriv.Basic
+public import TauCeti.RingTheory.PowerSeries.Restricted
 import Mathlib.Topology.Algebra.InfiniteSum.Module
 import TauCeti.Algebra.Polynomial.Taylor
 import TauCeti.RingTheory.PowerSeries.GaussNorm
-import TauCeti.RingTheory.PowerSeries.Restricted
 
 /-!
 # Evaluation of power series as infinite sums
@@ -69,6 +70,8 @@ coefficient rings here may have nilpotents.
   over a semifield, `(d⁄dX^[k] f)(b) = k! • (D⁽ᵏ⁾ f)(b)`, so in characteristic zero the two vanish
   together.
 * `PowerSeries.evalAt_map_algebraMap`: evaluation is compatible with extension of scalars.
+* `TauCeti.PowerSeries.IsRestricted.evalAt_aeval` shows that evaluation on the closed disc
+  commutes with polynomial substitution in restricted power series.
 * `PowerSeries.evalAt_rescale`: rescaling the variable rescales the point of evaluation.
 * `PowerSeries.commute_evalAt`: the values of a series at `b` commute with `b`.
 * `PowerSeries.evalAt_add_of_summable` and `PowerSeries.evalAt_sum_of_summable`: evaluation
@@ -788,3 +791,25 @@ theorem evalAt_eq_zero_iff_of_isUnit_X_pow_mul_finprod_eq {R A ι : Type*} [Norm
   simp only [Set.Finite.mem_toFinset]
 
 end PowerSeries
+
+section
+
+open PowerSeries PowerSeries.IsRestricted
+
+variable {ι : Type*} {c : ℝ} {R A : Type*} [NormedCommRing R] [NormedCommRing A] [Algebra R A]
+  [IsBoundedSMul R A] [IsUltrametricDist R] [IsUltrametricDist A] [CompleteSpace A]
+
+/-- Evaluation on the closed disc commutes with polynomial substitution
+in restricted series, including evaluation in a complete extension. -/
+theorem TauCeti.PowerSeries.IsRestricted.evalAt_aeval {x : A} (hx : ‖x‖ ≤ c)
+    (F : ι → IsRestricted.subring (R := R) c) (p : MvPolynomial ι R) :
+    (MvPolynomial.aeval F p : PowerSeries R).evalAt x =
+      MvPolynomial.aeval (fun i ↦ (F i : PowerSeries R).evalAt x) p := by
+  have he : (evalAtHom R hx).comp (algebraMap R (IsRestricted.subring (R := R) c)) =
+      algebraMap R A := by
+    ext a
+    simp [evalAtHom_apply, evalAt_C]
+  rw [← evalAtHom_apply hx, MvPolynomial.map_aeval, he, MvPolynomial.aeval_eq_eval₂Hom]
+  simp only [evalAtHom_apply]
+
+end

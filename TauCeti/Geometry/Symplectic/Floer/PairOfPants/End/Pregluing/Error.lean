@@ -533,25 +533,11 @@ exists_eventually_memLp_and_eLpNorm_inv_sqrt_smul_floerOperator_preglueAffineEnd
       ((contDiff_uncurry_positiveEndHamiltonian hHs).of_le (by norm_num)) hx) hxp hu huF hv hvp hvF
     (R := R) (by linarith)
   -- The change of variables along the band chart, where `ρ r² ≤ b²`.
-  have hN2 : StripSobolev.stripMeasure N = ENNReal.ofReal 2 := by
-    rw [StripSobolev.stripMeasure_Icc_prod_Icc]
-    ring_nf
-  obtain ⟨h₁, h₂⟩ := Φ.memLp_and_eLpNorm_inv_sqrt_smul_le_of_ae_eq_inv_smul_indicator hρ
-    (measurableSet_Icc.prod measurableSet_Icc) (by rw [hN2]; exact ENNReal.ofReal_ne_top) ha
-    (fun ζ hζ ↦ hρa ζ (hN0 ζ hζ))
+  obtain ⟨h₁, h₂⟩ := Φ.memLp_and_toReal_eLpNorm_inv_sqrt_smul_le_of_ae_eq_inv_smul_indicator_neck hρ
+    ha (fun ζ hζ ↦ hρa ζ (hN0 ζ hζ))
     (fun ζ hζ ↦ Φ.mul_sq_scale_le_sq_of_scale_mul_sqrt_le (hρb ζ (hN0 ζ hζ)))
-    (hcont.aestronglyMeasurable
-      (measurableSet_Icc.prod measurableSet_Icc)) hbd hg p
-  have hc0 : 0 ≤ c' * Real.exp (-(κ * R)) :=
-    (norm_nonneg _).trans (hbd (R, 0) ⟨⟨by linarith, by linarith⟩, le_rfl, zero_le_one⟩)
-  have hK : 0 ≤ (2 * b ^ 2) ^ p.toReal⁻¹ := by positivity
-  have he : (2 * b ^ 2) ^ p.toReal⁻¹ * (c' / a) * Real.exp (-(κ * R)) =
-      (2 * b ^ 2) ^ p.toReal⁻¹ * (c' * Real.exp (-(κ * R)) / a) := by ring
-  refine ⟨h₁, ENNReal.toReal_le_of_le_ofReal (he ▸ mul_nonneg hK (div_nonneg hc0 ha.le))
-    (h₂.trans_eq ?_)⟩
-  rw [he, hN2, ← ENNReal.ofReal_mul (by positivity),
-    ENNReal.ofReal_rpow_of_nonneg (by positivity) (by positivity),
-    ← ENNReal.ofReal_mul (by positivity), mul_comm (b ^ 2)]
+    (hcont.aestronglyMeasurable (measurableSet_Icc.prod measurableSet_Icc)) hbd hg p
+  exact ⟨h₁, h₂.trans_eq (by ring)⟩
 
 end SymplecticForm
 

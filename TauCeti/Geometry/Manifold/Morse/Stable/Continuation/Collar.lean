@@ -497,14 +497,13 @@ private theorem pairRecords_subset_range_reading :
         (uv.val.1.val.2 j₀, uv.val.1.val.1, uv.val.2.val.2 j₁) := by
   rintro _ ⟨y, hy, rfl⟩
   have hys : y ∈ (hX₁.neg hf₁).flow.unstableSet r := hX₁.stableSet_eq_unstableSet_neg hf₁ r ▸ hy.2
-  refine ⟨⟨(⟨_, mem_morseLatourCell.2 (hX₀.morseUnstableRecords_subset_morseBrokenUnstableRecords
-      (fun i ↦ i.property) (hX₀.mk_mem_morseUnstableRecords hy.1 _))⟩,
-    ⟨_, mem_morseLatourCell.2 ((hX₁.neg hf₁).morseUnstableRecords_subset_morseBrokenUnstableRecords
-      (fun i ↦ i.property) ((hX₁.neg hf₁).mk_mem_morseUnstableRecords hys _))⟩),
-    mem_morseContinuationSpace.2 (ContinuousMap.id_apply _)⟩, ?_⟩
+  refine ⟨⟨(hX₀.morseLatourCellOfMemUnstableSet c₀ hy.1,
+    (hX₁.neg hf₁).morseLatourCellOfMemUnstableSet (-c₁) hys),
+    mem_morseContinuationSpace.2 (by simp only [coe_morseLatourCellOfMemUnstableSet,
+      ContinuousMap.id_apply])⟩, ?_⟩
   rw [pairRecord_apply, lowerLevelPoint_eq_apply_of_mem_morseUnstableRecords_neg hX₁ hf₁
     ((hX₁.neg hf₁).mk_mem_morseUnstableRecords hys _)]
-  simp only [Set.domRestrict_apply]
+  simp only [coe_morseLatourCellOfMemUnstableSet, Set.domRestrict_apply]
 
 /-- **The one-dimensional continuation space is the compactified intersection.** Let `(X₀, X₁)` be
 a Morse–Smale pair of Morse–Smale pseudo-gradients adapted to Morse functions, record the

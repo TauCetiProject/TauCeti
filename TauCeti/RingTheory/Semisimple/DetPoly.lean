@@ -23,6 +23,17 @@ isomorphic exactly when their determinant polynomials agree (`AlgHom.detPoly_toL
 This is the classification behind Kottwitz's determinant condition on the Lie algebra of an
 abelian scheme with an action of an order.
 
+The same theorem covers a scalar extension. For a `k`-algebra `C` with a finite basis `b` and a
+field extension `K / k` such that `K ⊗[k] C` is semisimple, apply
+`IsSemisimpleModule.nonempty_linearEquiv_iff_detPoly_eq` to `A = K ⊗[k] C` with the basis
+`Algebra.TensorProduct.basis K b` (that is, `1 ⊗ b`). It says that finite-dimensional
+`K ⊗[k] C`-modules are isomorphic if and only if their determinant polynomials agree as polynomials
+over `K` in the coordinates of `b`. The instances
+`TauCeti.isSemisimpleRing_tensorProduct_of_isSeparable_center` and
+`TauCeti.isSemisimpleRing_tensorProduct_of_perfectField` (in
+`TauCeti.RingTheory.Semisimple.BaseChange`) supply the semisimplicity when `C` is
+finite-dimensional and semisimple and either its centre is separable over `k` or `k` is perfect.
+
 In characteristic zero the trace function `a ↦ tr (a | M)` determines the representation as well
 (`AlgHom.forall_trace_eq_iff`, in `TauCeti.RingTheory.Semisimple.Trace.Basic`). In characteristic
 `p` it does not: `k ^ p` and `0`, with `k` acting by scalars, both have trace function zero, while
