@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Vertex.Module.ModeQuotient.Lie.Alternating
 public import TauCeti.Algebra.Vertex.Module.ModeQuotient.Lie.Jacobi.Basic
 public import Mathlib.Algebra.Lie.Basic
-public import TauCeti.Algebra.Module.Rat
 
 /-!
 # The mode Lie algebra

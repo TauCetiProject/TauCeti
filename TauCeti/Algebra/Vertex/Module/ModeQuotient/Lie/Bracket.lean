@@ -46,6 +46,7 @@ def bracket (A : FormalVertexAxioms 𝕜 V) :
         Submodule.Quotient.mk_eq_zero]
       exact ⟨rawBracket A x z, rfl⟩)
 
+omit [BinomialRing 𝕜] in
 /-- The descended bracket on projected mode vectors is the projection of the raw bracket. -/
 @[simp]
 theorem bracket_mk (A : FormalVertexAxioms 𝕜 V) (x y : ℤ →₀ V) :

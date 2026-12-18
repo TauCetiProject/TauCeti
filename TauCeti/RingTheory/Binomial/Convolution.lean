@@ -14,6 +14,13 @@ public import Mathlib.LinearAlgebra.Finsupp.LSum
 Signed and subset-weighted Vandermonde convolutions evaluate the coefficients
 of skew-symmetry and fixed-depth Leibniz expansions.
 
+`sum_range_choose_smul_single_nat_mul_shift` shifts a binomial-weighted
+Finsupp sum, including its zero endpoint.
+`sum_range_succ_mul_choose_succ_smul_single_add` combines the successor-weighted
+sum with an unshifted scalar multiple. The left and right derivative descent
+proofs use these helpers to cancel derivative relations before lifting the
+raw mode bracket to the mode quotient.
+
 Popov formalized the source; Leonardo Rastelli supplied its informal mathematics.
 -/
 

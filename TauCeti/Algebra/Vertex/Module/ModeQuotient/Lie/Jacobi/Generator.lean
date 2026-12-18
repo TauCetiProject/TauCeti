@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Vertex.Module.ModeQuotient.Lie.Jacobi.Expansion
 import TauCeti.Algebra.Vertex.Module.ModeQuotient.Lie.Jacobi.Depth
 import TauCeti.Algebra.BigOperators.Finset.Range
-public import TauCeti.Algebra.Module.Rat
 
 /-!
 # The Leibniz identity on mode generators

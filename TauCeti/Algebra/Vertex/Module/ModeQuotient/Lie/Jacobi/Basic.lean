@@ -6,7 +6,6 @@ Authors: Fedor K. Popov, jcguu95
 module
 
 public import TauCeti.Algebra.Vertex.Module.ModeQuotient.Lie.Jacobi.Generator
-public import TauCeti.Algebra.Module.Rat
 
 /-!
 # The Leibniz identity of the quotient bracket

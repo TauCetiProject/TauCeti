@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Algebra.Vertex.Module.ModeQuotient.Basic
 import Mathlib.RingTheory.Binomial
+import TauCeti.RingTheory.Binomial
 import TauCeti.Algebra.BigOperators.Finprod
 
 /-!
@@ -35,11 +36,11 @@ open scoped VertexOperator
 
 namespace TauCeti.FormalVertexAxioms.ModeQuotient
 
-variable {𝕜 V : Type*} [CommRing 𝕜] [BinomialRing 𝕜] [AddCommGroup V] [Module 𝕜 V]
+variable {𝕜 V : Type*} [CommRing 𝕜] [AddCommGroup V] [Module 𝕜 V]
 
 private def level (A : FormalVertexAxioms 𝕜 V) (m : ℤ) (i : ℕ) :
     V →ₗ[𝕜] (ℤ →₀ V) →ₗ[𝕜] (ℤ →₀ V) where
-  toFun a := Ring.choose (m : 𝕜) i •
+  toFun a := (Ring.choose (R := ℤ) m i : 𝕜) •
     ((Finsupp.lmapDomain V 𝕜 (· + (m - i))).comp
       (Finsupp.mapRange.linearMap ((A.field a)[[(i : ℤ)]])))
   map_add' a b := by
@@ -67,7 +68,7 @@ private def level (A : FormalVertexAxioms 𝕜 V) (m : ℤ) (i : ℕ) :
 private theorem level_single (A : FormalVertexAxioms 𝕜 V)
     (m : ℤ) (i : ℕ) (a : V) (k : ℤ) (b : V) :
     level A m i a (Finsupp.single k b) =
-      Ring.choose (m : 𝕜) i • Finsupp.single (m + k - i) (((A.field a)[[(i : ℤ)]]) b) := by
+      (Ring.choose (R := ℤ) m i : 𝕜) • Finsupp.single (m + k - i) (((A.field a)[[(i : ℤ)]]) b) := by
   simp only [level, LinearMap.coe_mk, AddHom.coe_mk, LinearMap.smul_apply,
     LinearMap.comp_apply, Finsupp.mapRange.linearMap_apply, Finsupp.mapRange_single,
     Finsupp.lmapDomain_apply, Finsupp.mapDomain_single]
@@ -145,21 +146,46 @@ def rawBracket (A : FormalVertexAxioms 𝕜 V) :
   Finsupp.lsum 𝕜 (bracketLeft A)
 
 /-- On two modes, the bracket is the finite OPE sum with generalized binomial coefficients. -/
-theorem rawBracket_single (A : FormalVertexAxioms 𝕜 V) (m k : ℤ) (a b : V) :
+theorem rawBracket_single_intCast (A : FormalVertexAxioms 𝕜 V) (m k : ℤ) (a b : V) :
     rawBracket A (Finsupp.single m a) (Finsupp.single k b) =
-      ∑ᶠ i : ℕ, Ring.choose (m : 𝕜) i •
+      ∑ᶠ i : ℕ, (Ring.choose (R := ℤ) m i : 𝕜) •
         Finsupp.single (m + k - i) (((A.field a)[[(i : ℤ)]]) b) := by
   rw [rawBracket, Finsupp.lsum_single, bracketLeft_apply]
   exact finsum_congr fun i ↦ level_single A m i a k b
 
 /-- Any actual state cutoff converts the bracket to an ordinary finite sum. -/
+theorem rawBracket_single_eq_sum_intCast (A : FormalVertexAxioms 𝕜 V) (m k : ℤ) (a b : V)
+    {N : ℕ} (hN : ∀ i : ℕ, N ≤ i → ((A.field a)[[(i : ℤ)]]) b = 0) :
+    rawBracket A (Finsupp.single m a) (Finsupp.single k b) =
+      ∑ i ∈ Finset.range N, (Ring.choose (R := ℤ) m i : 𝕜) •
+        Finsupp.single (m + k - i) (((A.field a)[[(i : ℤ)]]) b) := by
+  rw [rawBracket_single_intCast]
+  exact TauCeti.finsum_eq_sum_range_of_forall_eq_zero fun i hi ↦ by
+    simp only [hN i hi, Finsupp.single_zero, smul_zero]
+
+/-- On two modes, integer binomial coefficients act by the canonical integer action. -/
+theorem rawBracket_single_zsmul (A : FormalVertexAxioms 𝕜 V) (m k : ℤ) (a b : V) :
+    rawBracket A (Finsupp.single m a) (Finsupp.single k b) =
+      ∑ᶠ i : ℕ, Ring.choose (R := ℤ) m i •
+        Finsupp.single (m + k - i) (((A.field a)[[(i : ℤ)]]) b) := by
+  rw [rawBracket_single_intCast]
+  exact finsum_congr fun i ↦ Int.cast_smul_eq_zsmul 𝕜 _ _
+
+variable [BinomialRing 𝕜]
+
+/-- Integer coefficients agree with generalized binomial coefficients in a binomial ring. -/
+theorem rawBracket_single (A : FormalVertexAxioms 𝕜 V) (m k : ℤ) (a b : V) :
+    rawBracket A (Finsupp.single m a) (Finsupp.single k b) =
+      ∑ᶠ i : ℕ, Ring.choose (m : 𝕜) i •
+        Finsupp.single (m + k - i) (((A.field a)[[(i : ℤ)]]) b) := by
+  simpa only [TauCeti.Ring.choose_intCast] using rawBracket_single_intCast A m k a b
+
+/-- Any actual state cutoff converts the bracket to the existing binomial finite sum. -/
 theorem rawBracket_single_eq_sum (A : FormalVertexAxioms 𝕜 V) (m k : ℤ) (a b : V)
     {N : ℕ} (hN : ∀ i : ℕ, N ≤ i → ((A.field a)[[(i : ℤ)]]) b = 0) :
     rawBracket A (Finsupp.single m a) (Finsupp.single k b) =
       ∑ i ∈ Finset.range N, Ring.choose (m : 𝕜) i •
         Finsupp.single (m + k - i) (((A.field a)[[(i : ℤ)]]) b) := by
-  rw [rawBracket_single]
-  exact TauCeti.finsum_eq_sum_range_of_forall_eq_zero fun i hi ↦ by
-    simp only [hN i hi, Finsupp.single_zero, smul_zero]
+  simpa only [TauCeti.Ring.choose_intCast] using rawBracket_single_eq_sum_intCast A m k a b hN
 
 end TauCeti.FormalVertexAxioms.ModeQuotient

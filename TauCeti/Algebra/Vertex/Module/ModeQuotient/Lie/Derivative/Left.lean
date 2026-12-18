@@ -25,24 +25,23 @@ open scoped VertexOperator
 
 namespace TauCeti.FormalVertexAxioms.ModeQuotient
 
-variable {𝕜 V : Type*} [CommRing 𝕜] [BinomialRing 𝕜] [AddCommGroup V] [Module 𝕜 V]
+variable {𝕜 V : Type*} [CommRing 𝕜] [AddCommGroup V] [Module 𝕜 V]
 
 private theorem translated_sum (A : FormalVertexAxioms 𝕜 V)
     (m k : ℤ) (a b : V) (N : ℕ) :
-    (∑ i ∈ Finset.range (N + 1), Ring.choose (m : 𝕜) i •
+    (∑ i ∈ Finset.range (N + 1), Ring.choose (R := ℤ) m i •
       Finsupp.single (m + k - i) (((A.field (A.translation a))[[(i : ℤ)]]) b)) =
       ∑ i ∈ Finset.range N,
-        -(((i : 𝕜) + 1) * Ring.choose (m : 𝕜) (i + 1)) •
+        -(((i : ℤ) + 1) * Ring.choose (R := ℤ) m (i + 1)) •
           Finsupp.single (m + k - i - 1) (((A.field a)[[(i : ℤ)]]) b) := by
   classical
   have ht (i : ℕ) : ((A.field (A.translation a))[[(i : ℤ)]]) b =
-      -(i : 𝕜) • ((A.field a)[[(i : ℤ) - 1]]) b := by
-    rw [A.ncoeff_field_translation, LinearMap.smul_apply,
-      ← Int.cast_smul_eq_zsmul 𝕜, Int.cast_neg, Int.cast_natCast]
+      -(i : ℤ) • ((A.field a)[[(i : ℤ) - 1]]) b := by
+    rw [A.ncoeff_field_translation, LinearMap.smul_apply]
   rw [Finset.sum_congr rfl (fun i _ ↦ by rw [ht i])]
-  simpa only [neg_smul, Finsupp.single_neg, smul_neg, Finset.sum_neg_distrib] using
+  simpa only [neg_smul, Finsupp.single_neg, smul_neg, Finset.sum_neg_distrib, Int.cast_id] using
     congrArg Neg.neg (TauCeti.Ring.sum_range_choose_smul_single_nat_mul_shift
-      m k (fun i ↦ ((A.field a)[[i]]) b) N)
+      (R := ℤ) m k (fun i ↦ ((A.field a)[[i]]) b) N)
 
 /-- A derivative generator brackets to zero from the left, already on the raw mode space. -/
 theorem rawBracket_modeDerivation_single_left_eq_zero (A : FormalVertexAxioms 𝕜 V)
@@ -57,17 +56,19 @@ theorem rawBracket_modeDerivation_single_left_eq_zero (A : FormalVertexAxioms �
     hN (A.translation a, b) (by simp) i hi
   rw [A.modeDerivation_single, map_add, LinearMap.add_apply, map_smul,
     LinearMap.smul_apply,
-    rawBracket_single_eq_sum A m k (A.translation a) b (N := N + 1)
+    rawBracket_single_eq_sum_intCast A m k (A.translation a) b (N := N + 1)
       (fun i hi ↦ ht i (by omega)),
-    rawBracket_single_eq_sum A (m - 1) k a b (N := N + 1)
-      (fun i hi ↦ hb i (by omega)), translated_sum]
+    rawBracket_single_eq_sum_intCast A (m - 1) k a b (N := N + 1)
+      (fun i hi ↦ hb i (by omega))]
+  simp only [Int.cast_smul_eq_zsmul]
+  rw [translated_sum]
   rw [Finset.sum_range_succ, hb N le_rfl, Finsupp.single_zero, smul_zero, add_zero,
     Finset.smul_sum, ← Finset.sum_add_distrib]
   refine Finset.sum_eq_zero fun i _ ↦ ?_
-  have hc : ((i : 𝕜) + 1) * Ring.choose (m : 𝕜) (i + 1) =
-      (m : 𝕜) * Ring.choose ((m - 1 : ℤ) : 𝕜) i := by
-    simpa only [Int.cast_sub, Int.cast_one] using
-      TauCeti.Ring.succ_mul_choose_succ (m : 𝕜) i
+  have hc : ((i : ℤ) + 1) * Ring.choose (R := ℤ) m (i + 1) =
+      m * Ring.choose (R := ℤ) (m - 1) i := by
+    simpa only using
+      TauCeti.Ring.succ_mul_choose_succ (R := ℤ) m i
   -- Match the loop index of the shifted translation sum before adding the two terms.
   -- rw does not normalize these integer expressions, so the explicit equality aligns them.
   rw [show (m - 1) + k - (i : ℤ) = m + k - i - 1 by ring,

@@ -10,7 +10,6 @@ public import TauCeti.Algebra.Vertex.Module.ModeQuotient.Lie.Skew.Expansion
 import TauCeti.RingTheory.Binomial.Convolution
 import TauCeti.Algebra.BigOperators.Finset.Range
 import TauCeti.Algebra.Vertex.Truncation
-public import TauCeti.Algebra.Module.Rat
 
 /-!
 # Skew symmetry of the quotient bracket

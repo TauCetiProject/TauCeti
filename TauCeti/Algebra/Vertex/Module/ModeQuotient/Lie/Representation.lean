@@ -8,7 +8,6 @@ module
 public import TauCeti.Algebra.Vertex.Module.ModeQuotient.Lie.Basic
 public import TauCeti.Algebra.Vertex.Module.ModeQuotient.Lie.Action
 public import Mathlib.Algebra.Lie.OfAssociative
-public import TauCeti.Algebra.Module.Rat
 
 /-!
 # Weak-module representations of the mode Lie algebra

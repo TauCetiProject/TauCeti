@@ -6,7 +6,6 @@ Authors: Fedor K. Popov, jcguu95
 module
 
 public import TauCeti.Algebra.Vertex.Module.ModeQuotient.Lie.Skew.Basic
-public import TauCeti.Algebra.Module.Rat
 public import TauCeti.Algebra.CharP.Invertible
 
 /-!
