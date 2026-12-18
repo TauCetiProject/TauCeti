@@ -80,17 +80,15 @@ theorem conjTranspose_mul_gram_map_mul_eq_map (g : finiteAdelicUnitaryGroup E ι
         (FiniteAdeleRing.integralAdeles (𝓞 E) E).val.toRingHom := by
   set ρ : FiniteAdeleRing.integralAdeles (𝓞 E) E →+* 𝔸ᶠ[E] :=
     (FiniteAdeleRing.integralAdeles (𝓞 E) E).val.toRingHom
-  -- the frame `x_f g` is orthonormal for `J`
-  have hframe : ((V.frame.2 * g : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E])ᴴ *
-      V.gram.map (algebraMap E 𝔸ᶠ[E]) * ((V.frame.2 * g : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) = 1 := by
-    simpa only [star_eq_conjTranspose] using V.star_mul_gram_mul_finiteFrame g
   -- `ρ` commutes with `ᴴ`, since it commutes with the involutions
   have hmap : ((k : Matrix ι ι (FiniteAdeleRing.integralAdeles (𝓞 E) E))ᴴ * k).map ρ =
       ((k : Matrix ι ι (FiniteAdeleRing.integralAdeles (𝓞 E) E)).map ρ)ᴴ *
         (k : Matrix ι ι (FiniteAdeleRing.integralAdeles (𝓞 E) E)).map ρ := by
     rw [Matrix.map_mul, conjTranspose_map ρ IsCMField.coe_star_integralAdeles]
-  rw [hmap, Units.val_mul, conjTranspose_mul_mul_mul_same, hframe, Matrix.mul_one,
-    FiniteAdeleRing.coe_integralGL]
+  -- the frame `x_f g` is orthonormal for `J`
+  rw [hmap, Units.val_mul,
+    conjTranspose_mul_mul_mul_of_star_mul_mul_eq (V.star_mul_gram_mul_finiteFrame g),
+    Matrix.mul_one, FiniteAdeleRing.coe_integralGL]
 
 omit [Fintype X] in
 /-- **Correcting a basis to the Gram matrix of its part between equal grades.** Let `E` contain a
@@ -158,7 +156,8 @@ theorem exists_raisesDegree_and_conjTranspose_mul_mul_eq {ζ : E} (hζ : IsPrimi
   · rw [hnI]
     calc ((b : Matrix ι ι 𝔸ᶠ[E]) * n.map ρ)ᴴ * J * ((b : Matrix ι ι 𝔸ᶠ[E]) * n.map ρ)
         _ = (nᴴ * G * n).map ρ := by
-          rw [conjTranspose_mul_mul_mul_same, ← hGmap,
+          rw [conjTranspose_mul_mul_mul_of_star_mul_mul_eq (x := b) (B := G.map ρ)
+              (by rw [star_eq_conjTranspose, hGmap]),
             ← conjTranspose_map ρ IsCMField.coe_star_integralAdeles, Matrix.map_mul, Matrix.map_mul]
         _ = (G.degreeComponent w (-w) 0).map ρ := by rw [hn]
         _ = _ := by

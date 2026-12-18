@@ -8,6 +8,7 @@ module
 public import Mathlib.LinearAlgebra.Matrix.Hermitian
 public import TauCeti.LinearAlgebra.Matrix.DegreeComponent.Basic
 public import TauCeti.LinearAlgebra.Matrix.RaisesDegree
+import TauCeti.LinearAlgebra.Matrix.ConjTranspose
 
 /-!
 # Unimodular hermitian matrices carried to their part between opposite degrees
@@ -89,12 +90,6 @@ theorem RaisesDegree.sub_degreeComponent [AddGroup A] {w : ι → ℤ} {b : Matr
   · simp [hrs] at h
   · have := raisesDegree_iff.1 hb r s fun h0 ↦ h (by simp [h0])
     omega
-
-/-- The Gram matrix of a product regroups: `(M N)ᴴ J (M N) = Nᴴ (Mᴴ J M) N`. -/
-theorem conjTranspose_mul_mul_mul_same {m n p : Type*} [Fintype m] [Fintype n]
-    [NonUnitalSemiring A] [StarRing A] (M : Matrix m n A) (N : Matrix n p A) (J : Matrix m m A) :
-    (M * N)ᴴ * J * (M * N) = Nᴴ * (Mᴴ * J * M) * N := by
-  simp only [conjTranspose_mul, Matrix.mul_assoc]
 
 section Semiring
 
@@ -189,7 +184,8 @@ theorem RaisesDegree.conjTranspose_mul_mul_eq_and_raisesDegree {b b' J n : Matri
     rw [add_zero, hbb', degreeComponent_one] at this
     exact this.symm
   refine ⟨?_, ?_⟩
-  · rw [conjTranspose_mul_mul_mul_same, hbn]
+  · rw [conjTranspose_mul_mul_mul_of_star_mul_mul_eq (x := b * n)
+      (by rw [star_eq_conjTranspose, hbn])]
     simp only [← Matrix.mul_assoc, ← conjTranspose_mul, hdd', conjTranspose_one, Matrix.one_mul]
     simp only [Matrix.mul_assoc, hdd', Matrix.mul_one]
   · have : b * n * d' - 1 = (b - d) * n * d' + d * (n - 1) * d' := by
