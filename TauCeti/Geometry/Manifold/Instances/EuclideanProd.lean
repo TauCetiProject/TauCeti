@@ -30,8 +30,11 @@ When `M` and `N` are `C^r` manifolds, these composite charts make `M × N` a `C^
 modelled on `EuclideanSpace 𝕜 (Fin (n + m))` (`TauCeti.isManifold_prodEuclideanChartedSpace`), and
 the identity map is a `C^r` diffeomorphism between `TauCeti.prodEuclideanChartedSpace` and the
 native product charted space (`TauCeti.prodEuclideanDiffeomorph`); in particular the inclusions of
-the factors are `C^r` (`TauCeti.contMDiff_prodMk_left_prodEuclideanChartedSpace`,
-`TauCeti.contMDiff_prodMk_right_prodEuclideanChartedSpace`). The charts are the change of
+the factors and the projections onto them are `C^r`
+(`TauCeti.contMDiff_prodMk_left_prodEuclideanChartedSpace`,
+`TauCeti.contMDiff_prodMk_right_prodEuclideanChartedSpace`,
+`TauCeti.contMDiff_fst_prodEuclideanChartedSpace`,
+`TauCeti.contMDiff_snd_prodEuclideanChartedSpace`). The charts are the change of
 model (`Homeomorph.chartedSpaceComp`) along the diffeomorphism of models
 `TauCeti.finAddEquivProdSymmDiffeomorph` (`TauCeti.prodEuclideanChartedSpace_eq_chartedSpaceComp`),
 so the general results on changes of model along diffeomorphisms apply to them. The product of
@@ -227,6 +230,28 @@ theorem contMDiff_prodMk_right_prodEuclideanChartedSpace {r : ℕ∞ω} (a : M) 
   have h := (prodEuclideanDiffeomorph (𝕜 := 𝕜) (n := n) (m := m) (M := M) (N := N)
     r).symm.contMDiff.comp ((contMDiff_const (c := a)).prodMk contMDiff_id)
   rwa [coe_prodEuclideanDiffeomorph_symm] at h
+
+/-- For `TauCeti.prodEuclideanChartedSpace`, the projection `(x, y) ↦ x` onto the first factor is
+`C^r`. -/
+theorem contMDiff_fst_prodEuclideanChartedSpace {r : ℕ∞ω} :
+    letI := prodEuclideanChartedSpace (𝕜 := 𝕜) (n := n) (m := m) (M := M) (N := N)
+    ContMDiff 𝓘(𝕜, EuclideanSpace 𝕜 (Fin (n + m))) 𝓘(𝕜, EuclideanSpace 𝕜 (Fin n)) r
+      (Prod.fst : M × N → M) := by
+  let := prodEuclideanChartedSpace (𝕜 := 𝕜) (n := n) (m := m) (M := M) (N := N)
+  have h := contMDiff_fst.comp
+    (prodEuclideanDiffeomorph (𝕜 := 𝕜) (n := n) (m := m) (M := M) (N := N) r).contMDiff
+  rwa [coe_prodEuclideanDiffeomorph] at h
+
+/-- For `TauCeti.prodEuclideanChartedSpace`, the projection `(x, y) ↦ y` onto the second factor is
+`C^r`. -/
+theorem contMDiff_snd_prodEuclideanChartedSpace {r : ℕ∞ω} :
+    letI := prodEuclideanChartedSpace (𝕜 := 𝕜) (n := n) (m := m) (M := M) (N := N)
+    ContMDiff 𝓘(𝕜, EuclideanSpace 𝕜 (Fin (n + m))) 𝓘(𝕜, EuclideanSpace 𝕜 (Fin m)) r
+      (Prod.snd : M × N → N) := by
+  let := prodEuclideanChartedSpace (𝕜 := 𝕜) (n := n) (m := m) (M := M) (N := N)
+  have h := contMDiff_snd.comp
+    (prodEuclideanDiffeomorph (𝕜 := 𝕜) (n := n) (m := m) (M := M) (N := N) r).contMDiff
+  rwa [coe_prodEuclideanDiffeomorph] at h
 
 end TauCeti
 

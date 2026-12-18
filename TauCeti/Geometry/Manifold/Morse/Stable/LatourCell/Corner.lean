@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Collar
 import TauCeti.Geometry.Manifold.Boundary.Collar.Quadrant
 import TauCeti.Geometry.Manifold.Morse.Stable.Broken.Collar
-import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Slide
+import TauCeti.Geometry.Manifold.Morse.Stable.LatourCell.Slide.Basic
 import TauCeti.Topology.Closure
 import TauCeti.Topology.Maps.IsInducing
 
