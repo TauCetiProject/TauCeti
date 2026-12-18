@@ -76,17 +76,12 @@ file using the statements below makes it a local instance with `attribute [local
 
 ## Main results
 
-* `Orientation.covariantDerivative_add_mpullback_proj_realDetLiftForm_eq_addOneForm`: translating
-  a connection form by `ã` twists the `Spinᶜ` connection by `(a / 2) ⊗ J`.
 * `Orientation.phaseForm_covariantDerivative_add_mpullback_proj_realDetLiftForm_eq_zero_iff`: the
   translate by `ã` is adapted to a unit spinor exactly when `a = -2 θ`.
 * `Orientation.covariantDerivative_add_mpullback_proj_realDetLiftForm_eq_unitSectionConnection`:
   the connection form `A + π^* (-2 θ)~` induces the connection adapted to `u`.
 * `Orientation.exists_isConnectionForm_covariantDerivative_eq_unitSectionConnection`: the
   canonical connection of a smooth unit spinor exists as a connection form.
-* `CliffordAlgebra.spinCGroup.`
-  `curvatureOperator_covariantDerivative_add_mpullback_proj_realDetLiftForm`: the curvature of the
-  determinant line changes by `i da`.
 
 ## References
 
@@ -107,85 +102,6 @@ local notation "hpos" => QuadraticMap.Nondegenerate.ne_zero (nondegenerate_realC
 local notation "SpinC" => spinCGroup (realCliffordForm 4 0) hpos
 local notation "I" => ModelWithCorners.prod 𝓘(ℝ, realSpinLieModel 4) (𝓡 1)
 
-/-! ### The determinant line -/
-
-namespace CliffordAlgebra.spinCGroup
-
-variable {n : ℕ} {hQ : realCliffordForm n 0 ≠ 0}
-  {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
-  {HB : Type*} [TopologicalSpace HB] {IB : ModelWithCorners ℝ EB HB}
-  {B : Type*} [TopologicalSpace B] [ChartedSpace HB B] [IsManifold IB ∞ B]
-  {P : B → Type*} [TopologicalSpace (TotalSpace (spinCGroup (realCliffordForm n 0) hQ) P)]
-  [∀ x, TopologicalSpace (P x)] [FiberBundle (spinCGroup (realCliffordForm n 0) hQ) P]
-  [∀ x, MulAction (spinCGroup (realCliffordForm n 0) hQ)ᵐᵒᵖ (P x)]
-  [PrincipalBundle (spinCGroup (realCliffordForm n 0) hQ) P]
-  [ContMDiffFiberBundle ∞ (spinCGroup (realCliffordForm n 0) hQ) P IB
-    (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1))]
-
-/-- **The connection on the determinant line is twisted by `a ⊗ J`.** Translating a connection
-form `A` on a principal `Spinᶜ(n)`-bundle by the central lift of a real one-form `a` twists the
-connection induced on the determinant line `L` by the scalar one-form `a`, acting through the
-multiplication `J` by `i`: `∇^(A + π^* ã) = ∇^A + a ⊗ J`. -/
-theorem covariantDerivative_add_mpullback_proj_realDetLiftForm_eq_addOneForm
-    (A : SmoothForm (IB.prod (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1)))
-      (ManifoldTotalSpace (spinCGroup (realCliffordForm n 0) hQ) P)
-      (realSpinLieModel n × EuclideanSpace ℝ (Fin 1)) 1)
-    (a : SmoothForm IB B ℝ 1)
-    {J : Π x, detLineBundle n hQ P x →L[ℝ] detLineBundle n hQ P x}
-    (hJ : ∀ x l, J x l = Complex.I • l) :
-    AssociatedBundle.covariantDerivative (A + SmoothForm.mpullback
-        (ManifoldTotalSpace.proj (spinCGroup (realCliffordForm n 0) hQ) P)
-        (ManifoldTotalSpace.contMDiff_proj ∞ _ P IB _) (realDetLiftForm n hQ a)) =
-      (AssociatedBundle.covariantDerivative A).addOneForm (smulRightOneForm a J) := by
-  ext σ x v
-  rw [covariantDerivative_add_mpullback_proj_realDetLiftForm_apply,
-    addOneForm_smulRightOneForm_apply, hJ, mul_smul,
-    ← algebraMap_smul ℂ (a.val x ![v]), Complex.coe_algebraMap]
-
-/-- **The curvature of the determinant line changes by `i da`.** Translating a connection form `A`
-on a principal `Spinᶜ(n)`-bundle by the central lift of a real one-form `a` adds `i da` to the
-curvature of the connection induced on the determinant line:
-
-`R^(A + π^* ã)(X, Y) λ = R^A(X, Y) λ + da(X, Y) i λ`
-
-at `x`, for a section `λ` differentiable at `x`. The other hypotheses are the differentiability at
-`x` of the vector fields and of the sections `∇^A_X λ`, `∇^A_Y λ`. -/
-theorem curvatureOperator_covariantDerivative_add_mpullback_proj_realDetLiftForm
-    (A : SmoothForm (IB.prod (𝓘(ℝ, realSpinLieModel n).prod (𝓡 1)))
-      (ManifoldTotalSpace (spinCGroup (realCliffordForm n 0) hQ) P)
-      (realSpinLieModel n × EuclideanSpace ℝ (Fin 1)) 1)
-    (a : SmoothForm IB B ℝ 1) {X Y : Π x : B, TangentSpace IB x}
-    {σ : Π x : B, detLineBundle n hQ P x} {x : B}
-    (hX : MDiffAt (T% X) x) (hY : MDiffAt (T% Y) x)
-    (hσ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, DetFiber n hQ))
-      (fun y ↦ TotalSpace.mk' (DetFiber n hQ) y (σ y)) x)
-    (hXσ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, DetFiber n hQ)) (fun y ↦ TotalSpace.mk'
-      (DetFiber n hQ) y (AssociatedBundle.covariantDerivative A σ y (X y))) x)
-    (hYσ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, DetFiber n hQ)) (fun y ↦ TotalSpace.mk'
-      (DetFiber n hQ) y (AssociatedBundle.covariantDerivative A σ y (Y y))) x) :
-    curvatureOperator (AssociatedBundle.covariantDerivative (A + SmoothForm.mpullback
-        (ManifoldTotalSpace.proj (spinCGroup (realCliffordForm n 0) hQ) P)
-        (ManifoldTotalSpace.contMDiff_proj ∞ _ P IB _) (realDetLiftForm n hQ a))) X Y σ x =
-      curvatureOperator (AssociatedBundle.covariantDerivative A) X Y σ x +
-        mextDeriv a.val x ![X x, Y x] • (Complex.I • σ x) := by
-  set J : Π x, detLineBundle n hQ P x →L[ℝ] detLineBundle n hQ P x :=
-    fun x ↦ (Complex.I • ContinuousLinearMap.id ℂ (detLineBundle n hQ P x)).restrictScalars ℝ
-  have hJ (x : B) (l : detLineBundle n hQ P x) : J x l = Complex.I • l := by simp [J]
-  -- Multiplication by `i` is smooth, and parallel for the induced connection.
-  have hJσ : MDifferentiableAt IB (IB.prod 𝓘(ℝ, DetFiber n hQ))
-      (fun y ↦ TotalSpace.mk' (DetFiber n hQ) y (J y (σ y))) x :=
-    ((AssociatedBundle.contMDiff_of_apply_eq_smul (n := ∞) Complex.I hJ).mdifferentiableAt
-      (by simp)).clm_bundle_apply hσ
-  have hJpar (v : TangentSpace IB x) :
-      AssociatedBundle.covariantDerivative A (fun y ↦ J y (σ y)) x v =
-        J x (AssociatedBundle.covariantDerivative A σ x v) := by
-    simp only [hJ]
-    exact AssociatedBundle.covariantDerivative_const_smul A hσ Complex.I v
-  rw [covariantDerivative_add_mpullback_proj_realDetLiftForm_eq_addOneForm A a hJ,
-    curvatureOperator_addOneForm_smulRightOneForm _ a J hX hY hXσ hYσ hJσ hJpar, hJ]
-
-end CliffordAlgebra.spinCGroup
-
 /-! ### The spinor bundles -/
 
 namespace Orientation
@@ -200,35 +116,6 @@ variable {V : Type*} [NormedAddCommGroup V] [InnerProductSpace ℝ V]
   {P : B → Type*} [TopologicalSpace (TotalSpace SpinC P)] [∀ x, TopologicalSpace (P x)]
   [FiberBundle SpinC P] [∀ x, MulAction SpinCᵐᵒᵖ (P x)] [PrincipalBundle SpinC P]
   [ContMDiffFiberBundle ∞ SpinC P IB I]
-
-section Twist
-
-variable {W : Type*} [NormedAddCommGroup W] [NormedSpace ℂ W] [FiniteDimensional ℂ W]
-  {ρ : CliffordAlgebra Q →ₐ[ℝ] Module.End ℂ W}
-
-/-- **The `Spinᶜ` connection on spinors is twisted by `(a / 2) ⊗ J`.** Translating a connection
-form `A` on a principal `Spinᶜ(4)`-bundle by the central lift of a real one-form `a` twists the
-`Spinᶜ` connection on the spinor bundle `W^ε` by the scalar one-form `a / 2`, acting through the
-multiplication `J` by `i`: `∇^(A + π^* ã) = ∇^A + (a / 2) ⊗ J`. -/
-theorem covariantDerivative_add_mpullback_proj_realDetLiftForm_eq_addOneForm
-    (A : SmoothForm (IB.prod I) (ManifoldTotalSpace SpinC P)
-      (realSpinLieModel 4 × EuclideanSpace ℝ (Fin 1)) 1)
-    (a : SmoothForm IB B ℝ 1)
-    {J : Π x, o.spinorBundle hQ b ρ ε P x →L[ℝ] o.spinorBundle hQ b ρ ε P x}
-    (hJ : ∀ x ψ, J x ψ = Complex.I • ψ) :
-    AssociatedBundle.covariantDerivative (A + SmoothForm.mpullback
-        (ManifoldTotalSpace.proj SpinC P) (ManifoldTotalSpace.contMDiff_proj ∞ _ P IB _)
-        (spinCGroup.realDetLiftForm 4 hpos a)) =
-      (AssociatedBundle.covariantDerivative A).addOneForm
-        (smulRightOneForm ((2⁻¹ : ℝ) • a) J) := by
-  ext σ x v
-  rw [covariantDerivative_add_mpullback_proj_realDetLiftForm_apply,
-    addOneForm_smulRightOneForm_apply, hJ, ← algebraMap_smul ℂ ((2⁻¹ • a).val x ![v]),
-    Complex.coe_algebraMap, ← mul_smul]
-  congr 2
-  simp [div_eq_inv_mul]
-
-end Twist
 
 section Unit
 
