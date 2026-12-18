@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RepresentationTheory.Homological.ContCohomology.Procyclic
-public import TauCeti.NumberTheory.Padics.Cohomology
+public import TauCeti.NumberTheory.Padics.Cohomology.Basic
 import TauCeti.Topology.Algebra.Group.Subgroup
 import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.Basic
 
@@ -15,8 +15,7 @@ import TauCeti.Topology.Algebra.Group.Profinite.ProP.PadicInt.Basic
 
 For the additive p-adic integers and trivial coefficients on the retained summand, first
 cohomology is that summand by evaluating the projected cocycle at one. This specializes
-`TauCeti.ContCohomology.H1.equivOfSplitProjectionOfDenseZpowers`, whose dense-generator
-argument reuses `TauCeti.ContCohomology.subsingleton_H1_of_dense_zpowers_of_surjective`.
+`TauCeti.ContCohomology.H1.equivOfSplitProjectionOfDenseZpowers`.
 This is the split-coefficient calculation used with normalized trace projections in the
 cyclotomic Banach cohomology calculation.
 

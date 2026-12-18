@@ -19,8 +19,6 @@ coefficients, like `ℚ_p/ℤ_p` with a nontrivial scalar action. For finite cyc
 
 For a split projection of coefficients, if the generator minus the identity maps onto the
 kernel of the projection, first cohomology of the coefficients and of the retained summand agree.
-This adapts the dense-generator vanishing argument in
-`TauCeti.ContCohomology.subsingleton_H1_of_dense_zpowers_of_surjective`.
 
 ## References
 
