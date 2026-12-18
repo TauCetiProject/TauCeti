@@ -103,6 +103,15 @@ instance locallyOfFinitePresentation_comap_subschemeι {Y : Scheme.{u}} (I : Y.I
   rw [← I.comapIso_hom_fst f]
   infer_instance
 
+/-- Finite presentation of the closed inclusions of two ideal sheaves gives finite presentation of
+the closed inclusion of their product. -/
+instance locallyOfFinitePresentation_mul_subschemeι (I J : X.IdealSheafData)
+    [LocallyOfFinitePresentation I.subschemeι] [LocallyOfFinitePresentation J.subschemeι] :
+    LocallyOfFinitePresentation (I * J).subschemeι :=
+  (locallyOfFinitePresentation_subschemeι_iff _).mpr fun U ↦ by
+    rw [ideal_mul, Pi.mul_apply]
+    exact (I.fg_ideal U).mul (J.fg_ideal U)
+
 /-- Finite generation of section ideals on affine neighborhoods implies finite generation
 on every affine open. -/
 theorem fg_ideal_of_forall_exists_fg (I : X.IdealSheafData)

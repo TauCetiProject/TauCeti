@@ -33,6 +33,9 @@ this consequence.
   formula `N(P) = p ^ f(P ∣ p)` with every `f` equal to `1`, stated without the separability
   hypothesis of Mathlib's `Ideal.relNorm_eq_pow_of_isMaximal`, so that it applies to inseparable
   extensions of function fields in positive characteristic.
+* `Ideal.prod_map_algEquiv_eq_map_relNorm`: if the norm of every element is the product of its
+  images under `[B : A]` automorphisms, then the product of the images of an ideal under them is
+  the extension of its relative norm.
 -/
 
 public section
@@ -129,6 +132,26 @@ theorem relNorm_eq_of_forall_inertiaDeg_eq_one {p : Ideal A}
     Nat.mul_le_mul_right _ (hs_pos Q (Set.mem_toFinset.mp hQ))).mp (hsum₂.trans hsum₁.symm) P
     (Set.mem_toFinset.mpr hP)
   rw [hs P hP, ← Nat.eq_of_mul_eq_mul_right (ramificationIdx_pos A P) key, pow_one]
+
+/-- **The product of the conjugates of an ideal is its extended relative norm.** Let `τ i`, for
+`i ∈ s`, be `#s = [B : A]` algebra automorphisms of `B` over `A` such that the norm of every
+element of `B` is the product of its images under them, as for the Galois group of a Galois
+extension. Then the product of the ideals `τ i (I)` is the extension to `B` of `relNorm A I`. -/
+theorem prod_map_algEquiv_eq_map_relNorm {ι : Type*} {s : Finset ι} {τ : ι → B ≃ₐ[A] B}
+    (hcard : s.card = Module.finrank A B)
+    (hτ : ∀ x, algebraMap A B (Algebra.intNorm A B x) = ∏ i ∈ s, τ i x) (I : Ideal B) :
+    ∏ i ∈ s, I.map (τ i) = (relNorm A I).map (algebraMap A B) := by
+  -- each generator `N(x)`, `x ∈ I`, of the extended norm is the product of the `τ i x ∈ τ i (I)`
+  have hle : (relNorm A I).map (algebraMap A B) ≤ ∏ i ∈ s, I.map (τ i) := by
+    rw [map_relNorm, span_le]
+    rintro _ ⟨x, hx, rfl⟩
+    rw [Function.comp_apply, hτ]
+    exact prod_mem_prod fun i _ ↦ mem_map_of_mem _ hx
+  -- both sides have relative norm `relNorm A I ^ [B : A]`
+  refine (eq_of_le_of_relNorm_eq (A := A) hle ?_).symm
+  rw [relNorm_algebraMap, map_prod,
+    Finset.prod_congr rfl fun i _ ↦ relNorm_map_algEquiv (R := A) (τ i) I,
+    Finset.prod_const, hcard]
 
 end Ideal
 

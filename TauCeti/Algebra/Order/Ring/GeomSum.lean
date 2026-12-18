@@ -12,13 +12,16 @@ import Mathlib.Algebra.BigOperators.Intervals
 import Mathlib.Tactic.Linarith
 
 /-!
-# Two-sided geometric sums in ordered rings
+# Geometric sums in ordered rings and natural numbers
 
 For a ratio `a ≥ -1` and times `r` and `t`, the two-sided geometric sums satisfy
 `(1 - a) Σ_{s < t} a ^ |r - s| ≤ 2`. For `a > 1` the left side is negative. For `r < t` the sum
 splits at `s = r` into two one-sided geometric sums, and for `t ≤ r` it is
 `a ^ (r + 1 - t) Σ_{k < t} a ^ k`. This bounds the sums of the correlations of a reversible
 Markov chain along an eigenvector of its transition matrix.
+
+For natural numbers, `sum_range_le_of_pow_mul_le` bounds a finite sum by `D` when its
+terms read from right to left are bounded by `D / p`, `D / p²`, and so on for `p ≥ 2`.
 -/
 
 public section
@@ -63,5 +66,22 @@ theorem one_sub_mul_sum_pow_dist_le_two {R : Type*} [CommRing R] [LinearOrder R]
   · -- For `a < 0`, `-a ^ (r + 1) ≤ -a` and `-a * a ^ m ≤ -a ≤ 1`.
     nlinarith [pow_succ' a r, mul_nonneg (neg_nonneg.2 ha.le) (sub_nonneg.2 (hpow r).2),
       mul_nonneg (neg_nonneg.2 ha.le) (sub_nonneg.2 (hpow m).2)]
+
+/-- If `a j` is bounded by `D / p ^ (m - j)` for `j < m` and `2 ≤ p`,
+the sum of the first `m` terms is at most `D`. -/
+theorem sum_range_le_of_pow_mul_le {p m D : ℕ} (hp : 2 ≤ p) (a : ℕ → ℕ)
+    (h : ∀ j < m, p ^ (m - j) * a j ≤ D) :
+    ∑ j ∈ Finset.range m, a j ≤ D := by
+  calc
+    _ ≤ ∑ j ∈ Finset.range m, D / p ^ (m - j) := by
+      refine Finset.sum_le_sum fun j hj ↦ ?_
+      apply (Nat.le_div_iff_mul_le (Nat.pow_pos (by omega : 0 < p))).mpr
+      rw [Nat.mul_comm]
+      exact h j (Finset.mem_range.mp hj)
+    _ = ∑ i ∈ Finset.Ico 1 (m + 1), D / p ^ i := by
+      rw [Finset.range_eq_Ico, Finset.sum_Ico_reflect (fun i ↦ D / p ^ i) 0 (Nat.le_succ m)]
+      simp
+    _ ≤ D / (p - 1) := Nat.geom_sum_Ico_le hp D (m + 1)
+    _ ≤ D := Nat.div_le_self _ _
 
 end TauCeti

@@ -334,6 +334,20 @@ protected theorem swap (hπ : IsCoupling π μ ν) : IsCoupling (π.map Prod.swa
   fst_eq := Measure.fst_map_swap.trans hπ.snd_eq
   snd_eq := Measure.snd_map_swap.trans hπ.fst_eq
 
+/-- **Transport up to an exceptional set, from the target.** If a coupling `π` gives mass at most
+`δ` to the pairs of cost `c` at least `δ`, then every measurable set `t` of the target is covered,
+up to mass `δ`, by the points at cost less than `δ` from `t`. -/
+theorem measure_le_of_measure_setOf_le_right (hπ : IsCoupling π μ ν) {c : X → Y → ℝ≥0∞}
+    {δ : ℝ≥0∞} (h : π {z | δ ≤ c z.1 z.2} ≤ δ) {t : Set Y} (ht : MeasurableSet t) :
+    ν t ≤ μ {x | ∃ y ∈ t, c x y < δ} + δ := by
+  -- The swapped exceptional set is the preimage of `{z | δ ≤ c z.1 z.2}` under `Prod.swap`, a
+  -- measurable embedding, so its mass is computed even if it is not measurable.
+  have hswap : MeasurableEmbedding (Prod.swap : X × Y → Y × X) :=
+    MeasurableEquiv.prodComm.measurableEmbedding
+  have h' : π.map Prod.swap (Prod.swap ⁻¹' {z | δ ≤ c z.1 z.2}) ≤ δ := by
+    rwa [hswap.map_apply, Prod.swap_leftInverse.preimage_preimage]
+  exact hπ.swap.measure_le_of_measure_setOf_le (c := fun y x ↦ c x y) h' ht
+
 /-- Pushing a coupling forward coordinatewise along measurable maps couples the two
 pushforwards. -/
 protected theorem map (hπ : IsCoupling π μ ν) {f : X → X'} {g : Y → Y'} (hf : Measurable f)
