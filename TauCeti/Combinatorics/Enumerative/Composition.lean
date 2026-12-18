@@ -32,8 +32,10 @@ The level set of the block index at `i` has as many elements as the size of the 
 (`Composition.card_filter_index_eq`).
 
 The boundaries of a composition, the partial sums of its blocks, determine it
-(`Composition.boundaries_injective`), and two adjacent positions lie in different blocks exactly
-when the second one is a boundary (`Composition.index_lt_index_iff_castSucc_mem_boundaries`).
+(`Composition.boundaries_injective`), already through their interior points
+(`Composition.eq_of_forall_castSucc_mem_boundaries_iff`), and two adjacent positions lie in
+different blocks exactly when the second one is a boundary
+(`Composition.index_lt_index_iff_castSucc_mem_boundaries`).
 Since `0` and `n` are always boundaries, an inclusion between the boundaries of two compositions
 only needs to be checked at the interior points (`Composition.boundaries_subset_boundaries_iff`).
 A set `D` of zero-indexed descent positions gives the composition `Composition.ofDescentSet n D`,
@@ -269,6 +271,14 @@ theorem boundaries_subset_boundaries_iff {c d : Composition n} :
       exact d.zero_mem_boundaries
     · exact h ⟨k - 1, by omega⟩ k (by simp only; omega) hj
   · exact d.last_mem_boundaries
+
+/-- Two compositions with the same interior boundaries are equal. -/
+theorem eq_of_forall_castSucc_mem_boundaries_iff {c d : Composition n}
+    (h : ∀ i k : Fin n, (k : ℕ) = i + 1 →
+      (k.castSucc ∈ c.boundaries ↔ k.castSucc ∈ d.boundaries)) : c = d :=
+  boundaries_injective <| subset_antisymm
+    (boundaries_subset_boundaries_iff.mpr fun i k hik => (h i k hik).mp)
+    (boundaries_subset_boundaries_iff.mpr fun i k hik => (h i k hik).mpr)
 
 /-- Every point of `Fin (n + 1)` is a boundary of the composition `(1, …, 1)`. -/
 @[simp]
@@ -1349,12 +1359,10 @@ theorem ofDescentSet_descentSet_eq_iff {c : Composition n} {w : Fin n → τ} :
   have key {i k : Fin n} (hik : (k : ℕ) = i + 1) :
       k.castSucc ∈ (ofDescentSet n (TauCeti.descentSet w)).boundaries ↔ w k < w i := by
     rw [castSucc_mem_boundaries_ofDescentSet hik, TauCeti.mem_descentSet_iff_lt hik]
-  refine ⟨?_, fun h => boundaries_injective (subset_antisymm ?_ ?_)⟩
+  refine ⟨?_, fun h => eq_of_forall_castSucc_mem_boundaries_iff fun i k hik => ?_⟩
   · rintro rfl i k hik
     rw [index_lt_index_iff_castSucc_mem_boundaries _ hik, key hik]
-  all_goals refine boundaries_subset_boundaries_iff.mpr fun i k hik hk => ?_
-  · rwa [key hik, h i k hik, c.index_lt_index_iff_castSucc_mem_boundaries hik] at hk
-  · rwa [key hik, h i k hik, c.index_lt_index_iff_castSucc_mem_boundaries hik]
+  · rw [key hik, h i k hik, c.index_lt_index_iff_castSucc_mem_boundaries hik]
 
 /-- A composition `β` refines the descent composition of a word `w` exactly when `w` weakly
 increases between adjacent positions in the same block of `β`. -/
