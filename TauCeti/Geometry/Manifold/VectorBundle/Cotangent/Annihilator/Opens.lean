@@ -627,18 +627,26 @@ theorem annihilatorOpensLift_refl
   exact (congrArg _ (annihilatorMap_refl _ _ _)).trans (Diffeomorph.apply_symm_apply _ z)
 
 /-- The inverse of the lift of `Ψ` to annihilator bundles is the lift of `Ψ⁻¹`. -/
-theorem annihilatorOpensLift_symm
-    (hΨs : ∀ (y : U') (w : TangentSpace J (y : N)),
-      w ∈ D' y ↔ mfderiv J I Ψ.symm y w ∈ D (Ψ.symm y)) :
+@[simp]
+theorem annihilatorOpensLift_symm :
     letI := hD.annihilatorFiberBundle hk
     letI := hD'.annihilatorFiberBundle hk'
     (Ψ.annihilatorOpensLift hΨ hD hD' hk hk').symm =
-      Ψ.symm.annihilatorOpensLift hΨs hD' hD hk' hk :=
+      Ψ.symm.annihilatorOpensLift
+        (Ψ.mem_iff_mfderiv_symm_apply_mem (D := fun x : U ↦ D x) (D' := fun y : U' ↦ D' y)
+          (by simp) hΨ) hD' hD hk' hk :=
   letI := hD.annihilatorFiberBundle hk
   letI := hD'.annihilatorFiberBundle hk'
   letI := (hD.comap_mfderiv_subtypeVal U).annihilatorFiberBundle hk
   letI := (hD'.comap_mfderiv_subtypeVal U').annihilatorFiberBundle hk'
-  Diffeomorph.ext fun z ↦ by
+  by
+  -- Any proof that `Ψ⁻¹` carries `D'` onto `D` gives the same lift; naming one avoids rewriting
+  -- under the derived one.
+  suffices h : ∀ hΨs : ∀ (y : U') (w : TangentSpace J (y : N)),
+      w ∈ D' y ↔ mfderiv J I Ψ.symm y w ∈ D (Ψ.symm y),
+      (Ψ.annihilatorOpensLift hΨ hD hD' hk hk').symm =
+        Ψ.symm.annihilatorOpensLift hΨs hD' hD hk' hk from h _
+  refine fun hΨs ↦ Diffeomorph.ext fun z ↦ ?_
   have h : Ψ.annihilatorOpensLift hΨ hD hD' hk hk'
       (Ψ.symm.annihilatorOpensLift hΨs hD' hD hk' hk z) = z := by
     rw [coe_annihilatorOpensLift, coe_annihilatorOpensLift]

@@ -47,9 +47,9 @@ The same identifications lift **local contactomorphisms** to the symplectization
 diffeomorphism from an open subset `U` of `M` onto an open subset `U'` of `N` whose differential
 carries `ξ` onto a contact structure `ξ'` on `N`, such as a contact Darboux chart or a germ of a
 Gray isotopy. It need not extend to `M`, and no contact form or coorientation is chosen. Its lift
-`Diffeomorph.annihilatorOpensLift` from the part of `ξ⁰` over `U` onto the part of `ξ'⁰` over `U'`
-is the restriction of the symplectization of `ξ` over `U`, read as an exact symplectic manifold,
-to that of `ξ'` over `U'`:
+`Diffeomorph.annihilatorOpensLift` is a diffeomorphism from the part of `ξ⁰` over `U` onto the part
+of `ξ'⁰` over `U'`. It preserves the tautological one-forms and restricts to an exact
+symplectomorphism between the symplectizations `ξ⁰ ∖ 0` and `ξ'⁰ ∖ 0` over `U` and `U'`:
 
 * it pulls `θ'` back to `θ`
   (`Diffeomorph.mpullback_annihilatorOpensLift_annihilatorLiouvilleForm`), hence `dθ'` back to
@@ -218,6 +218,87 @@ local instance instIsManifoldSymplectizationOpensLiftTarget :
     IsManifold J ((∞ : WithTop ℕ∞) + 1) N :=
   IsManifold.of_le (n := ∞) (by simp)
 
+/-- **Transporting the tautological one-forms to the restrictions.** Read through the
+identifications `A` of `(ξ|_U)⁰` and `C` of `(ξ'|_U')⁰` with the parts of `ξ⁰` and `ξ'⁰` over `U`
+and `U'`, a smooth map `G'` from `(ξ|_U)⁰` to `(ξ'|_U')⁰` pulls the tautological one-form of
+`(ξ'|_U')⁰` back to that of `(ξ|_U)⁰` exactly when `C ∘ G' ∘ A⁻¹` pulls `θ'` back to the
+restriction of `θ`. -/
+private theorem mpullback_annihilatorOpensDiffeomorph_comp_annihilatorLiouvilleForm_iff
+    [Nonempty U'] {G' : (TotalSpace (Fin 1 → ℝ) fun x : U ↦ annihilatorSpace I
+      (fun y : U ↦ (ξ y).comap (mfderiv I I (Subtype.val : U → M) y).toLinearMap) x) →
+      TotalSpace (Fin 1 → ℝ) fun x : U' ↦ annihilatorSpace J
+        (fun y : U' ↦ (ξ' y).comap (mfderiv J J (Subtype.val : U' → N) y).toLinearMap) x} :
+    letI := hξ.isContMDiffDistribution.annihilatorFiberBundle hξ.finrank_sub_one_add_one
+    haveI := hξ.isContMDiffDistribution.annihilatorVectorBundle hξ.finrank_sub_one_add_one
+    haveI := hξ.isContMDiffDistribution.annihilatorContMDiffVectorBundle
+      hξ.finrank_sub_one_add_one
+    letI := hξ'.isContMDiffDistribution.annihilatorFiberBundle hξ'.finrank_sub_one_add_one
+    haveI := hξ'.isContMDiffDistribution.annihilatorVectorBundle hξ'.finrank_sub_one_add_one
+    haveI := hξ'.isContMDiffDistribution.annihilatorContMDiffVectorBundle
+      hξ'.finrank_sub_one_add_one
+    letI := (hξ.isContMDiffDistribution.comap_mfderiv_subtypeVal U).annihilatorFiberBundle
+      hξ.finrank_sub_one_add_one
+    haveI := (hξ.isContMDiffDistribution.comap_mfderiv_subtypeVal U).annihilatorVectorBundle
+      hξ.finrank_sub_one_add_one
+    haveI := (hξ.isContMDiffDistribution.comap_mfderiv_subtypeVal
+      U).annihilatorContMDiffVectorBundle hξ.finrank_sub_one_add_one
+    letI := (hξ'.isContMDiffDistribution.comap_mfderiv_subtypeVal U').annihilatorFiberBundle
+      hξ'.finrank_sub_one_add_one
+    haveI := (hξ'.isContMDiffDistribution.comap_mfderiv_subtypeVal U').annihilatorVectorBundle
+      hξ'.finrank_sub_one_add_one
+    haveI := (hξ'.isContMDiffDistribution.comap_mfderiv_subtypeVal
+      U').annihilatorContMDiffVectorBundle hξ'.finrank_sub_one_add_one
+    ∀ hG' : ContMDiff (I.prod 𝓘(ℝ, Fin 1 → ℝ)) (J.prod 𝓘(ℝ, Fin 1 → ℝ)) ∞ G',
+      SmoothForm.mpullback
+          (Subtype.val ∘ hξ'.isContMDiffDistribution.annihilatorOpensDiffeomorph
+            hξ'.finrank_sub_one_add_one U' ∘ G' ∘
+              (hξ.isContMDiffDistribution.annihilatorOpensDiffeomorph hξ.finrank_sub_one_add_one
+                U).symm)
+          ((contMDiff_subtypeVal.comp (hξ'.isContMDiffDistribution.annihilatorOpensDiffeomorph
+            hξ'.finrank_sub_one_add_one U').contMDiff).comp (hG'.comp
+              (hξ.isContMDiffDistribution.annihilatorOpensDiffeomorph hξ.finrank_sub_one_add_one
+                U).symm.contMDiff))
+          hξ'.annihilatorLiouvilleForm =
+        SmoothForm.mpullback Subtype.val contMDiff_subtypeVal hξ.annihilatorLiouvilleForm ↔
+      SmoothForm.mpullback G' hG'
+          (hξ'.comap_mfderiv_subtypeVal (by simp) U').annihilatorLiouvilleForm =
+        (hξ.comap_mfderiv_subtypeVal (by simp) U).annihilatorLiouvilleForm :=
+  letI := hξ.isContMDiffDistribution.annihilatorFiberBundle hξ.finrank_sub_one_add_one
+  haveI := hξ.isContMDiffDistribution.annihilatorVectorBundle hξ.finrank_sub_one_add_one
+  haveI := hξ.isContMDiffDistribution.annihilatorContMDiffVectorBundle hξ.finrank_sub_one_add_one
+  letI := hξ'.isContMDiffDistribution.annihilatorFiberBundle hξ'.finrank_sub_one_add_one
+  haveI := hξ'.isContMDiffDistribution.annihilatorVectorBundle hξ'.finrank_sub_one_add_one
+  haveI := hξ'.isContMDiffDistribution.annihilatorContMDiffVectorBundle
+    hξ'.finrank_sub_one_add_one
+  letI := (hξ.isContMDiffDistribution.comap_mfderiv_subtypeVal U).annihilatorFiberBundle
+    hξ.finrank_sub_one_add_one
+  haveI := (hξ.isContMDiffDistribution.comap_mfderiv_subtypeVal U).annihilatorVectorBundle
+    hξ.finrank_sub_one_add_one
+  haveI := (hξ.isContMDiffDistribution.comap_mfderiv_subtypeVal
+    U).annihilatorContMDiffVectorBundle hξ.finrank_sub_one_add_one
+  letI := (hξ'.isContMDiffDistribution.comap_mfderiv_subtypeVal U').annihilatorFiberBundle
+    hξ'.finrank_sub_one_add_one
+  haveI := (hξ'.isContMDiffDistribution.comap_mfderiv_subtypeVal U').annihilatorVectorBundle
+    hξ'.finrank_sub_one_add_one
+  haveI := (hξ'.isContMDiffDistribution.comap_mfderiv_subtypeVal
+    U').annihilatorContMDiffVectorBundle hξ'.finrank_sub_one_add_one
+  fun hG' ↦ by
+  set A := hξ.isContMDiffDistribution.annihilatorOpensDiffeomorph hξ.finrank_sub_one_add_one U
+  -- Both sides of the second equation are recovered by pulling back along `A⁻¹`, which is
+  -- injective on forms.
+  have hθ : SmoothForm.mpullback Subtype.val contMDiff_subtypeVal hξ.annihilatorLiouvilleForm =
+      SmoothForm.mpullback A.symm A.symm.contMDiff
+        (hξ.comap_mfderiv_subtypeVal (by simp) U).annihilatorLiouvilleForm := by
+    rw [← hξ.mpullback_annihilatorOpensDiffeomorph_annihilatorLiouvilleForm U,
+      SmoothForm.mpullback_mpullback]
+    exact SmoothForm.mpullback_congr _ _
+      (funext fun z ↦ (congrArg Subtype.val (A.apply_symm_apply z)).symm) _
+  refine Iff.trans ?_ (SmoothForm.mpullback_injective_of_rightInverse A.symm.contMDiff
+    A.contMDiff A.symm_apply_apply).eq_iff
+  rw [hθ, ← hξ'.mpullback_annihilatorOpensDiffeomorph_annihilatorLiouvilleForm U',
+    SmoothForm.mpullback_mpullback, SmoothForm.mpullback_mpullback]
+  exact Iff.rfl
+
 /-- **The lift of a local contactomorphism preserves the tautological one-form.** Let `Ψ` be a
 diffeomorphism from an open subset `U` of `M` onto an open subset `U'` of `N` whose differential
 carries the contact structure `ξ` onto `ξ'`. Its lift from the part of `ξ⁰` over `U` to the part
@@ -262,32 +343,12 @@ theorem mpullback_annihilatorOpensLift_annihilatorLiouvilleForm :
   haveI : Nonempty U' := Nonempty.map Ψ ‹_›
   by
   -- Read in the restrictions `ξ|_U` and `ξ'|_U'`, the lift is the lift of `Ψ` as a
-  -- contactomorphism, which preserves their tautological one-forms, and the identifications of
-  -- `(ξ|_U)⁰` and `(ξ'|_U')⁰` with the parts of `ξ⁰` and `ξ'⁰` over `U` and `U'` preserve them too.
-  set A := hξ.isContMDiffDistribution.annihilatorOpensDiffeomorph hξ.finrank_sub_one_add_one U
-  set C := hξ'.isContMDiffDistribution.annihilatorOpensDiffeomorph hξ'.finrank_sub_one_add_one U'
-  set B := Ψ.annihilatorLift (mem_comap_mfderiv_subtypeVal_iff hΨ)
-    (hξ.isContMDiffDistribution.comap_mfderiv_subtypeVal U)
-    (hξ'.isContMDiffDistribution.comap_mfderiv_subtypeVal U') hξ.finrank_sub_one_add_one
-    hξ'.finrank_sub_one_add_one
+  -- contactomorphism, which preserves their tautological one-forms.
   have hB := Ψ.mpullback_annihilatorLift_annihilatorLiouvilleForm
     (mem_comap_mfderiv_subtypeVal_iff hΨ) (hξ.comap_mfderiv_subtypeVal (by simp) U)
     (hξ'.comap_mfderiv_subtypeVal (by simp) U')
-  have hA := hξ.mpullback_annihilatorOpensDiffeomorph_annihilatorLiouvilleForm U
-  have hC := hξ'.mpullback_annihilatorOpensDiffeomorph_annihilatorLiouvilleForm U'
-  set L := Ψ.annihilatorOpensLift hΨ hξ.isContMDiffDistribution hξ'.isContMDiffDistribution
-    hξ.finrank_sub_one_add_one hξ'.finrank_sub_one_add_one
-  have hcomp : Subtype.val ∘ L = (Subtype.val ∘ C) ∘ B ∘ A.symm := by
-    rw [coe_annihilatorOpensLift]
-    rfl
-  rw [SmoothForm.mpullback_congr (contMDiff_subtypeVal.comp L.contMDiff)
-      ((contMDiff_subtypeVal.comp C.contMDiff).comp (B.contMDiff.comp A.symm.contMDiff)) hcomp,
-    ← SmoothForm.mpullback_mpullback (B ∘ A.symm) (Subtype.val ∘ C)
-      (B.contMDiff.comp A.symm.contMDiff) (contMDiff_subtypeVal.comp C.contMDiff), hC,
-    ← SmoothForm.mpullback_mpullback A.symm B A.symm.contMDiff B.contMDiff, hB, ← hA,
-    SmoothForm.mpullback_mpullback]
-  exact SmoothForm.mpullback_congr _ _ (funext fun z ↦ congrArg Subtype.val (A.apply_symm_apply z))
-    _
+  exact (SmoothForm.mpullback_congr _ _ (by rw [coe_annihilatorOpensLift]) _).trans
+    ((mpullback_annihilatorOpensDiffeomorph_comp_annihilatorLiouvilleForm_iff hξ hξ' _).2 hB)
 
 /-- **The lift of a local contactomorphism is symplectic.** The lift of `Ψ` from the part of `ξ⁰`
 over `U` to the part of `ξ'⁰` over `U'` pulls the symplectic form `dθ'` of the symplectization of
@@ -397,19 +458,9 @@ theorem eq_annihilatorOpensLift_of_mpullback_annihilatorLiouvilleForm
     rw [IsContMDiffDistribution.proj_annihilatorOpensDiffeomorph_symm]
     exact (hproj _).trans (congrArg (fun x ↦ (Ψ x : N))
       (Subtype.ext (IsContMDiffDistribution.proj_annihilatorOpensDiffeomorph w)))
-  have hG'θ : SmoothForm.mpullback _ hG'smooth
-      (hξ'.comap_mfderiv_subtypeVal (by simp) U').annihilatorLiouvilleForm =
-        (hξ.comap_mfderiv_subtypeVal (by simp) U).annihilatorLiouvilleForm := by
-    rw [← hξ'.mpullback_annihilatorOpensDiffeomorph_annihilatorLiouvilleForm U',
-      ← hξ.mpullback_annihilatorOpensDiffeomorph_annihilatorLiouvilleForm U,
-      SmoothForm.mpullback_mpullback,
-      SmoothForm.mpullback_congr _ (hG.comp
-        (hξ.isContMDiffDistribution.annihilatorOpensDiffeomorph hξ.finrank_sub_one_add_one
-          U).contMDiff)
-        (funext fun w ↦ congrArg Subtype.val (Diffeomorph.apply_symm_apply _ _)),
-      ← SmoothForm.mpullback_mpullback _ G
-        (hξ.isContMDiffDistribution.annihilatorOpensDiffeomorph hξ.finrank_sub_one_add_one
-          U).contMDiff hG, hθ, SmoothForm.mpullback_mpullback]
+  have hG'θ := (mpullback_annihilatorOpensDiffeomorph_comp_annihilatorLiouvilleForm_iff hξ hξ'
+    hG'smooth).1 ((SmoothForm.mpullback_congr _ hG
+      (funext fun z ↦ by simp only [Function.comp_apply, Diffeomorph.apply_symm_apply]) _).trans hθ)
   have hB := Ψ.eq_annihilatorLift_of_mpullback_annihilatorLiouvilleForm
     (mem_comap_mfderiv_subtypeVal_iff hΨ) (hξ.comap_mfderiv_subtypeVal (by simp) U)
     (hξ'.comap_mfderiv_subtypeVal (by simp) U') hG'proj hG'smooth hG'θ
