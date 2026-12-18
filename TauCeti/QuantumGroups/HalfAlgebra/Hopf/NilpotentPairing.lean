@@ -110,10 +110,11 @@ theorem halfNilpotentPairing_eq_zero_of_ne {μ ν : I →₀ ℕ} (h : μ ≠ ν
 /-- The pairing is nondegenerate when every simple-generator norm is a unit. -/
 theorem halfNilpotentPairing_nondegenerate (hc : ∀ i, IsUnit (c i)) :
     (halfNilpotentPairing hχ hχ' hinv c).Nondegenerate := by
-  have h := halfPairingWithNorms_nondegenerate χ' hχ' c hc
-  refine ⟨fun x hx => ?_, fun y hy => h.2 y fun x => ?_⟩
-  · exact (map_eq_zero_iff _ (e).injective).mp (h.1 (e x) hx)
-  · simpa [halfNilpotentPairing_apply] using hy ((e).symm x)
+  have hp : p = (e).symm.toLinearEquiv.arrowCongr
+      ((LinearEquiv.refl R _).arrowCongr (LinearEquiv.refl R R)) B' :=
+    LinearMap.ext fun x => LinearMap.ext fun y => by simp [halfNilpotentPairing_apply]
+  rw [hp]
+  exact LinearMap.Nondegenerate.congr _ _ (halfPairingWithNorms_nondegenerate χ' hχ' c hc)
 
 /-- **Degreewise nondegeneracy, left.** When the norms are units, an element of degree `ν` that
 pairs to zero with the negative half in degree `ν` is zero. -/
