@@ -18,6 +18,7 @@ bundles the induced map only for continuous multiplicative equivalences
 
 ## Main definitions
 
+* `ContinuousMonoidHom.unitsVal`: a units-valued homomorphism viewed in the ambient monoid.
 * `ContinuousMonoidHom.unitsMap`: the continuous homomorphism of unit groups induced by a
   continuous monoid homomorphism.
 -/
@@ -27,6 +28,14 @@ public section
 namespace ContinuousMonoidHom
 
 variable {M N : Type*} [Monoid M] [Monoid N] [TopologicalSpace M] [TopologicalSpace N]
+
+/-- A continuous homomorphism into the units of a monoid, viewed in the monoid itself. -/
+def unitsVal (χ : M →ₜ* Nˣ) : M →ₜ* N :=
+  ⟨(Units.coeHom N).comp χ.toMonoidHom, Units.continuous_val.comp χ.continuous⟩
+
+@[simp]
+theorem unitsVal_apply (χ : M →ₜ* Nˣ) (x : M) : χ.unitsVal x = (χ x : N) :=
+  (rfl)
 
 /-- The continuous homomorphism `Units.map f : Mˣ →ₜ* Nˣ` of unit groups induced by a continuous
 monoid homomorphism `f : M →ₜ* N`. -/

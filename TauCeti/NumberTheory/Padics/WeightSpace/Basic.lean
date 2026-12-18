@@ -10,6 +10,7 @@ public import Mathlib.RingTheory.RootsOfUnity.PrimitiveRoots
 public import TauCeti.NumberTheory.Padics.AddChar.Basic
 public import TauCeti.NumberTheory.Padics.Basic
 public import TauCeti.NumberTheory.Padics.UnitsDecomposition.Logarithm
+public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Units
 import Mathlib.Analysis.Normed.Algebra.Ultra
 import TauCeti.Topology.Algebra.Group.Units
 
@@ -132,13 +133,16 @@ variable {R : Type*} [Monoid R] [TopologicalSpace R]
 
 /-- A weight `κ : ℤ_pˣ → Rˣ`, viewed as the `R`-valued continuous character `x ↦ (κ x : R)`.
 Its underlying continuous function is the test function integrated against measures. -/
-noncomputable def weightTest (κ : WeightSpace p R) : ℤ_[p]ˣ →ₜ* R where
-  toMonoidHom := (Units.coeHom R).comp κ.toMonoidHom
-  continuous_toFun := Units.continuous_val.comp κ.continuous
+noncomputable def weightTest (κ : WeightSpace p R) : ℤ_[p]ˣ →ₜ* R :=
+  κ.unitsVal
+
+/-- The test character of a weight is its underlying monoid-valued character. -/
+theorem weightTest_eq_unitsVal (κ : WeightSpace p R) : κ.weightTest = κ.unitsVal :=
+  (rfl)
 
 @[simp]
 theorem weightTest_apply (κ : WeightSpace p R) (x : ℤ_[p]ˣ) : κ.weightTest x = (κ x : R) :=
-  (rfl)
+  κ.unitsVal_apply x
 
 /-- A weight is determined by its scalar-valued character. -/
 theorem weightTest_injective : Function.Injective (weightTest (p := p) (R := R)) :=

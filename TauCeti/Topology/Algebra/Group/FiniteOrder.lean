@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.Topology.Algebra.ContinuousMonoidHom.Units
 public import TauCeti.Topology.Algebra.Group.LocallyConstant
 public import Mathlib.Topology.Algebra.Group.CompactOpen
 public import Mathlib.Topology.ContinuousMap.Algebra
@@ -28,20 +29,6 @@ public section
 
 namespace ContinuousMonoidHom
 
-section
-
-variable {G R : Type*} [Monoid G] [TopologicalSpace G] [Monoid R] [TopologicalSpace R]
-
-/-- A continuous character with values in the units, viewed as a scalar-valued function. -/
-def toUnitsValContinuousMap (χ : G →ₜ* Rˣ) : C(G, R) :=
-  ⟨fun x ↦ (χ x : R), Units.continuous_val.comp χ.continuous⟩
-
-@[simp]
-theorem toUnitsValContinuousMap_apply (χ : G →ₜ* Rˣ) (x : G) :
-    χ.toUnitsValContinuousMap x = (χ x : R) := (rfl)
-
-end
-
 variable {K : Type*}
   [Field K] [TopologicalSpace K] [IsTopologicalRing K]
 
@@ -53,7 +40,8 @@ theorem comp_mem_span_isOfFinOrder {G Q : Type*} [Monoid G]
     [TopologicalSpace Q] [DiscreteTopology Q] [HasEnoughRootsOfUnity K (Monoid.exponent Q)]
     (π : G →ₜ* Q) (f : Q → K) :
     (⟨f ∘ π, continuous_of_discreteTopology.comp π.continuous⟩ : C(G, K)) ∈
-      Submodule.span K (toUnitsValContinuousMap '' {χ : G →ₜ* Kˣ | IsOfFinOrder χ}) := by
+      Submodule.span K ((fun χ : G →ₜ* Kˣ ↦ χ.unitsVal.toContinuousMap) ''
+        {χ : G →ₜ* Kˣ | IsOfFinOrder χ}) := by
   classical
   let _ := Fintype.ofFinite Q
   let ψ (χ : Q →* Kˣ) : G →ₜ* Kˣ :=
@@ -67,13 +55,13 @@ theorem comp_mem_span_isOfFinOrder {G Q : Type*} [Monoid G]
     rw [pow_apply, one_apply, hψ, ← map_pow, pow_card_eq_one', map_one]
   have h : (⟨f ∘ π, continuous_of_discreteTopology.comp π.continuous⟩ : C(G, K)) =
       (Nat.card Q : K)⁻¹ • ∑ χ : Q →* Kˣ, (∑ q, (χ q : K) • f q) •
-        (ψ χ).toUnitsValContinuousMap := by
+        (ψ χ).unitsVal.toContinuousMap := by
     ext x : 1
-    simp only [ContinuousMap.coe_mk, Function.comp_apply, smul_apply, sum_apply]
-    simp_rw [smul_eq_mul, mul_comm _ ((ψ _).toUnitsValContinuousMap x)]
+    rw [ContinuousMap.coe_mk, Function.comp_apply]
+    simp only [smul_apply, sum_apply, coe_toContinuousMap, unitsVal_apply, hψ, MonoidHom.inv_apply]
     have hi := CommGroup.sum_inv_smul_sum_smul (M := K) f (π x)
     simp only [smul_eq_mul] at hi
-    simp only [toUnitsValContinuousMap_apply, hψ, MonoidHom.inv_apply]
+    simp_rw [smul_eq_mul, mul_comm _ (↑(_ : Kˣ) : K)]
     rw [hi, inv_mul_cancel_left₀ (NeZero.ne _)]
   rw [h]
   exact Submodule.smul_mem _ _ (Submodule.sum_mem _ fun χ _ ↦
@@ -86,12 +74,14 @@ variable {G : Type*} [CommGroup G] [TopologicalSpace G] [IsTopologicalGroup G] [
 of locally constant functions, viewed inside the continuous functions. -/
 theorem span_isOfFinOrder_eq_range_toContinuousMapLinearMap [T1Space K]
     (hK : ∀ n : ℕ, [NeZero n] → HasEnoughRootsOfUnity K n) :
-    Submodule.span K (toUnitsValContinuousMap '' {χ : G →ₜ* Kˣ | IsOfFinOrder χ}) =
+    Submodule.span K ((fun χ : G →ₜ* Kˣ ↦ χ.unitsVal.toContinuousMap) ''
+        {χ : G →ₜ* Kˣ | IsOfFinOrder χ}) =
       LinearMap.range (LocallyConstant.toContinuousMapLinearMap K) := by
   refine le_antisymm (Submodule.span_le.mpr ?_) ?_
   · rintro _ ⟨χ, hχ, rfl⟩
     exact ⟨⟨_, (MonoidHom.isLocallyConstant_of_isOpen_ker (χ : G →* Kˣ)
-      (χ.isOpen_ker_of_isOfFinOrder (χ.isOfFinOrder_coe.2 hχ))).comp Units.val⟩, rfl⟩
+      (χ.isOpen_ker_of_isOfFinOrder (χ.isOfFinOrder_coe.2 hχ))).comp Units.val⟩,
+      ContinuousMap.ext fun x ↦ (χ.unitsVal_apply x).symm⟩
   · rintro _ ⟨f, rfl⟩
     obtain ⟨U, g, hg⟩ := f.isLocallyConstant.exists_comp_quotientMk_eq
     let π : G →ₜ* G ⧸ U.toSubgroup :=
@@ -113,7 +103,7 @@ theorem ContinuousLinearMap.ext_on_isOfFinOrder {E : Type*} [AddCommMonoid E] [M
     [TopologicalSpace E] [T2Space E]
     (hK : ∀ n : ℕ, [NeZero n] → HasEnoughRootsOfUnity K n) {L M : C(G, K) →L[K] E}
     (h : ∀ χ : G →ₜ* Kˣ, IsOfFinOrder χ →
-      L χ.toUnitsValContinuousMap = M χ.toUnitsValContinuousMap) : L = M := by
+      L χ.unitsVal.toContinuousMap = M χ.unitsVal.toContinuousMap) : L = M := by
   have hd : Dense (LinearMap.range (LocallyConstant.toContinuousMapLinearMap K
       (X := G) (Y := K)) : Set C(G, K)) := LocallyConstant.denseRange_toContinuousMap
   rw [← ContinuousMonoidHom.span_isOfFinOrder_eq_range_toContinuousMapLinearMap hK] at hd
