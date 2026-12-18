@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Topology.Homotopy.HomotopyGroup.HomotopyEquiv
+import TauCeti.AlgebraicTopology.FundamentalGroup.BasepointChange
 import TauCeti.AlgebraicTopology.FundamentalGroup.Basic
 
 /-!
@@ -20,7 +21,9 @@ from `e.invFun ∘ e.toFun` to the identity.
 
 * `ContinuousMap.HomotopyEquiv.fundamentalGroupMulEquiv` is the induced isomorphism.
   Its application lemma `ContinuousMap.HomotopyEquiv.fundamentalGroupMulEquiv_apply`
-  identifies the forward map with `FundamentalGroup.map`.
+  identifies the forward map with `FundamentalGroup.map`. The inverse formula
+  `ContinuousMap.HomotopyEquiv.fundamentalGroupMulEquiv_symm_apply` also uses
+  `FundamentalGroup.fundamentalGroupMulEquivOfPath` to return to the original base point.
 * `ContinuousMap.HomotopyEquiv.fundamentalGroupMulEquiv_refl` and
   `ContinuousMap.HomotopyEquiv.fundamentalGroupMulEquiv_trans` give the functoriality laws.
 * `ContinuousMap.HomotopyEquiv.nonempty_fundamentalGroupMulEquiv` allows arbitrary base
@@ -51,17 +54,21 @@ theorem fundamentalGroupMulEquiv_apply (a : FundamentalGroup X x) :
     e.fundamentalGroupMulEquiv x a = FundamentalGroup.map e.toFun x a := by
   simp [fundamentalGroupMulEquiv]
 
-/-- In dimension one, the inverse applies the map induced by `e.invFun` and then transports
-along the trace of the homotopy from `e.invFun ∘ e.toFun` to the identity. -/
+/-- The inverse maps loops by `e.invFun` and changes the base point along the trace of the
+homotopy from `e.invFun ∘ e.toFun` to the identity. -/
 @[simp]
 theorem fundamentalGroupMulEquiv_symm_apply (b : FundamentalGroup Y (e.toFun x)) :
     (e.fundamentalGroupMulEquiv x).symm b =
-      pi1MulEquivFundamentalGroup
-        (TauCeti.homotopyGroupTransport
-          ((e.left_inv.some.evalAt x).cast (ContinuousMap.comp_apply e.invFun e.toFun x).symm
-            (ContinuousMap.id_apply x).symm)
-          (HomotopyGroup.map e.invFun rfl (pi1MulEquivFundamentalGroup.symm b))) := by
-  simp [fundamentalGroupMulEquiv]
+      FundamentalGroup.fundamentalGroupMulEquivOfPath
+        ((e.left_inv.some.evalAt x).cast (ContinuousMap.comp_apply e.invFun e.toFun x).symm
+          (ContinuousMap.id_apply x).symm)
+        (FundamentalGroup.map e.invFun (e.toFun x) b) := by
+  obtain ⟨a, rfl⟩ := (e.fundamentalGroupMulEquiv x).surjective b
+  rw [MulEquiv.symm_apply_apply, fundamentalGroupMulEquiv_apply]
+  -- The trace starts at `(e.invFun.comp e.toFun) x` and ends at `ContinuousMap.id X x`.
+  -- The endpoint casts reduce to reflexivity when composition and identity are evaluated.
+  simpa only [FundamentalGroup.map_comp, FundamentalGroup.map_id] using!
+    (e.left_inv.some.fundamentalGroupMulEquivOfPath_evalAt_map x a).symm
 
 /-- The forward map of a homotopy equivalence is bijective on fundamental groups. -/
 theorem fundamentalGroup_map_bijective :
