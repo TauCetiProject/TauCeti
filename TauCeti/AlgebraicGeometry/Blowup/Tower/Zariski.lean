@@ -164,9 +164,10 @@ private theorem exists_affineOpen_mem_and_fg_ideal (hV : V ≠ ⊤) {n : ℕ}
   have hspec : Spec.map (CommRingCat.ofHom φ) ≫ hU.fromSpec = S.lift := by
     -- The germ at S.center and the stalk map at the image of the closed point compose
     -- after identifying their indices with center_eq.
-    dsimp only [φ, S.center_eq]
+    dsimp only [φ]
+    rw [S.center_eq]
     rw [CommRingCat.ofHom_hom, Spec.map_comp, Category.assoc, ← IsAffineOpen.fromSpecStalk,
-      hU.fromSpecStalk_eq_fromSpecStalk (S.center_eq ▸ hyU), Scheme.Spec_stalkClosedPointTo_fromSpecStalk]
+      hU.fromSpecStalk_eq_fromSpecStalk (by rw [← S.center_eq]; exact hyU), Scheme.Spec_stalkClosedPointTo_fromSpecStalk]
   have hcoe (r : Γ(S.scheme, U)) : (φ r : X.functionField) =
       stalkToBaseFunctionField S.tower.toBase S.center
         (S.scheme.presheaf.germ U S.center hyU r) := by
@@ -180,7 +181,8 @@ private theorem exists_affineOpen_mem_and_fg_ideal (hV : V ≠ ⊤) {n : ℕ}
       S.centerIdeal_ideal ⟨U, hU⟩ hyU
     rw [hci, ← IsLocalization.AtPrime.under_maximalIdeal (S.scheme.presheaf.stalk S.center)
         (hU.primeIdealOf ⟨S.center, hyU⟩).asIdeal]
-    dsimp only [φ, S.center_eq]
+    dsimp only [φ]
+    rw [S.center_eq]
     rw [CommRingCat.hom_comp, ← Ideal.comap_comap, maximalIdeal_comap,
       Ideal.under_def, RingHom.algebraMap_toAlgebra]
   refine ⟨U, hU, hyU, φ, hspec, hcoe, S.centerIdeal.fg_ideal ⟨U, hU⟩,
@@ -402,7 +404,7 @@ theorem stalkSubringOver_le_next (hV : V ≠ ⊤) (S : ZariskiStage X V n) :
       stalkSubringOver (S.next hV).tower.toBase (S.next hV).center := by
   have := S.isIntegral_blowup hV
   have := S.isModification_blowupToBase hV
-  simpa only [next_tower, BlowupTower.toBase_snoc] using!
+  simpa only [next, BlowupTower.toBase_snoc] using!
     stalkSubringOver_le_comp S.tower.toBase S.centerIdeal.blowupToBase (S.next_center hV)
 
 /-- **Blowup division property.** Each step `S ↦ S.next` yields a nonzero nonunit
@@ -415,7 +417,7 @@ theorem exists_div_mem_stalkSubringOver_next (hV : V ≠ ⊤) (S : ZariskiStage 
           b / t ∈ stalkSubringOver (S.next hV).tower.toBase (S.next hV).center := by
   have := S.isIntegral_blowup hV
   have := S.isModification_blowupToBase hV
-  simpa only [next_tower, center_eq, next_lift, BlowupTower.toBase_snoc] using!
+  simpa only [next, BlowupTower.toBase_snoc] using!
     (exists_next_lift hV S).choose_spec.2.2
 
 end ZariskiStage
