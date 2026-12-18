@@ -269,6 +269,7 @@ noncomputable def canonicalBundleIsoPullbackTensorDualOfIsContraction
         hE.isEffectiveCartier.toInvertibleSheaf.dual).obj := by
   have : Smooth (Y ↘ Spec (.of k)) := SmoothOfRelativeDimension.smooth 2 (Y ↘ Spec (.of k))
   have : IsRegular Y := IsRegular.of_smooth (Y ↘ Spec (.of k))
+  have : Smooth (Y' ↘ Spec (.of k)) := SmoothOfRelativeDimension.smooth 2 (Y' ↘ Spec (.of k))
   have : IsLocallyNoetherian Y' := LocallyOfFiniteType.isLocallyNoetherian (Y' ↘ Spec (.of k))
   have hram := ramificationIdealSheaf_of_isContraction_exceptionalCurve k hE b hc hfib
   exact canonicalBundleIsoPullbackTensorDualRamificationIdeal k b 2
@@ -289,6 +290,7 @@ theorem mk_canonicalBundle_of_isContraction_exceptionalCurve
         (LineBundleClass.mk hE.isEffectiveCartier.toInvertibleSheaf)⁻¹ := by
   have : Smooth (Y ↘ Spec (.of k)) := SmoothOfRelativeDimension.smooth 2 (Y ↘ Spec (.of k))
   have : IsRegular Y := IsRegular.of_smooth (Y ↘ Spec (.of k))
+  have : Smooth (Y' ↘ Spec (.of k)) := SmoothOfRelativeDimension.smooth 2 (Y' ↘ Spec (.of k))
   have : IsLocallyNoetherian Y' := LocallyOfFiniteType.isLocallyNoetherian (Y' ↘ Spec (.of k))
   have hram := ramificationIdealSheaf_of_isContraction_exceptionalCurve k hE b hc hfib
   have h := mk_canonicalBundle_eq_pullback_mul_inv_ramification k b 2
