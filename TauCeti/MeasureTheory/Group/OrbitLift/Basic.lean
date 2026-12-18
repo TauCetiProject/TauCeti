@@ -95,7 +95,7 @@ theorem periodize_smul (f : G → ℝ≥0∞) (g : G) :
     ⟨g⁻¹ * a.repr (g • y), by
       rw [mem_stabilizer_iff, mul_smul, a.repr_smul _ ⟨g, rfl⟩, inv_smul_smul]⟩
   rw [← (Equiv.mulLeft k).tsum_eq (fun s : stabilizer G y ↦ f (g * s.val))]
-  simp [periodize, k, ← mul_assoc]
+  simp [periodize_def, k, ← mul_assoc]
 
 variable [Countable (stabilizer G y)] [MeasurableMul G]
 
@@ -107,7 +107,7 @@ theorem measurable_periodize {f : G → ℝ≥0∞} (hf : Measurable f) :
 theorem lintegral_measure {f : G → ℝ≥0∞} (hf : Measurable f) :
     ∫⁻ g, f g ∂a.measure = ∫⁻ x, a.periodize f x ∂μ := by
   rw [measure, lintegral_sum_measure]
-  unfold periodize
+  simp_rw [periodize_def]
   rw [lintegral_tsum (f := fun (s : stabilizer G y) x ↦ f (a.repr x * s.val))
     (fun s ↦ (hf.comp (a.measurable_repr.mul_const s.val)).aemeasurable)]
   exact tsum_congr fun s ↦ lintegral_map hf (a.measurable_repr.mul_const s.val)
@@ -122,7 +122,7 @@ theorem map_mul_right_eq_self (s : stabilizer G y) :
     a.lintegral_measure hf]
   apply lintegral_congr
   intro x
-  unfold periodize
+  simp_rw [periodize_def]
   rw [← (Equiv.mulRight s).tsum_eq (fun k : stabilizer G y ↦ f (a.repr x * k.val))]
   simp [mul_assoc]
 
@@ -162,7 +162,7 @@ theorem measure_eq_of_injOn {V : Set G} {W : Set X} (hV : MeasurableSet V)
     have heq : g * s.val = g := hi h hg (by
       simp only [mul_smul, mem_stabilizer_iff.mp s.property])
     exact hs (Subtype.ext (mul_left_cancel (heq.trans (mul_one g).symm)))
-  rw [indicator_of_notMem hw, periodize]
+  rw [indicator_of_notMem hw, periodize_def]
   apply tsum_eq_zero_iff.mpr
   intro s
   apply indicator_of_notMem

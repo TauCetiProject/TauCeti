@@ -24,6 +24,9 @@ along a monotone prefix in a partially ordered ring, bounding the sum of their s
 the endpoint difference `t n - t 0` times a common upper bound.
 These bounds convert sums of squared partition increments into mesh bounds by telescoping.
 
+`Finset.abs_sum_sum_mul_mul_le` bounds the absolute value of a bilinear sum by an entrywise
+bound on its coefficients times the two sums of absolute values of its arguments.
+
 `Finset.one_add_sum_le_prod` and `Finset.one_sub_sum_le_prod` are the product inequalities
 `1 + ∑ a i ≤ ∏ (1 + a i)` for nonnegative `a i` and `1 - ∑ a i ≤ ∏ (1 - a i)` for `a i ∈ [0, 1]`.
 
@@ -88,6 +91,28 @@ was consulted.
 public section
 
 namespace Finset
+
+/-- The absolute value of a bilinear sum is at most the entrywise coefficient bound
+times upper bounds for the two sums of absolute values. -/
+theorem abs_sum_sum_mul_mul_le {ι κ R : Type*} [Ring R] [LinearOrder R] [IsOrderedRing R]
+    (s : Finset ι) (t : Finset κ) (B : ι → κ → R) (V : ι → R) (W : κ → R) {C a c : R}
+    (hB : ∀ i ∈ s, ∀ j ∈ t, |B i j| ≤ C) (hC : 0 ≤ C)
+    (hV : (∑ i ∈ s, |V i|) ≤ a) (hW : (∑ j ∈ t, |W j|) ≤ c) :
+    |∑ i ∈ s, ∑ j ∈ t, B i j * V i * W j| ≤ C * a * c := by
+  calc
+    _ ≤ ∑ i ∈ s, |∑ j ∈ t, B i j * V i * W j| := abs_sum_le_sum_abs _ _
+    _ ≤ ∑ i ∈ s, ∑ j ∈ t, |B i j * V i * W j| :=
+      sum_le_sum fun i _ ↦ abs_sum_le_sum_abs _ _
+    _ ≤ ∑ i ∈ s, ∑ j ∈ t, C * |V i| * |W j| := by
+      refine sum_le_sum fun i hi ↦ sum_le_sum fun j hj ↦ ?_
+      simp only [abs_mul]
+      exact mul_le_mul_of_nonneg_right
+        (mul_le_mul_of_nonneg_right (hB i hi j hj) (abs_nonneg _)) (abs_nonneg _)
+    _ = C * (∑ i ∈ s, |V i|) * ∑ j ∈ t, |W j| := by
+      simp only [← mul_sum, ← sum_mul]
+    _ ≤ _ := mul_le_mul (mul_le_mul_of_nonneg_left hV hC) hW
+      (sum_nonneg fun _ _ ↦ abs_nonneg _)
+      (mul_nonneg hC ((sum_nonneg fun _ _ ↦ abs_nonneg _).trans hV))
 
 /-- The product of `1 + a i` bounds one plus the sum of the nonnegative terms `a i`. -/
 theorem one_add_sum_le_prod {ι R : Type*} [CommSemiring R] [PartialOrder R] [IsOrderedRing R]

@@ -669,7 +669,8 @@ omit [MeasurableSpace G] [BorelSpace G] [SecondCountableTopology G] [T2Space G] 
     integral_map he.aemeasurable
       (show Continuous (fun x : H ↦ f (x * e b)) by fun_prop).aestronglyMeasurable,
     integral_map he.aemeasurable f.continuous.aestronglyMeasurable]
-  simp only [Function.comp_apply, show ⇑e.toHomeomorph = e from rfl, map_mul]
+  simp only [Function.comp_apply, ContinuousMulEquiv.toHomeomorph_eq_ofClass,
+    Homeomorph.coe_ofClass, map_mul]
 
 /-- A right invariant measure finite on compact sets scales under left
 translation by the modular character of the inverse. -/

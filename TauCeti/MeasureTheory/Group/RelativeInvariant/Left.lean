@@ -7,7 +7,6 @@ module
 
 public import TauCeti.MeasureTheory.Group.RelativeInvariant.Basic
 public import TauCeti.MeasureTheory.Group.ModularCharacter
-import TauCeti.MeasureTheory.Group.Measure
 
 /-!
 # Left translations of a measure that scales under right translations
