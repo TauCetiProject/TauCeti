@@ -76,18 +76,6 @@ section DomainOver
 variable {X Y S : Scheme.{u}} {sX : X ⟶ S} {sY : Y ⟶ S} [IsIntegral X]
   [UniversallyClosed sY] [LocallyOfFiniteType sY] (f : X ⤏ Y) [f.IsOver sX sY]
 
-/-- Every point whose local ring is a valuation ring lies in the relative domain of definition of
-an `S`-rational map into a universally closed, locally of finite type `S`-scheme. -/
-theorem RationalMap.mem_domainOver_of_valuationRing (x : X) [ValuationRing (X.presheaf.stalk x)] :
-    x ∈ f.domainOver sX sY := by
-  obtain ⟨g, hx, hover, hff⟩ :=
-    exists_partialMap_of_valuationRing sX sY f.fromFunctionField
-      (f.fromFunctionField_comp_over sX sY) x
-  have hgf : g.toRationalMap = f :=
-    RationalMap.eq_of_fromFunctionField_eq _ _
-      (by rw [RationalMap.fromFunctionField_toRationalMap, hff])
-  exact RationalMap.mem_domainOver.mpr ⟨g, hover, hx, hgf⟩
-
 section Normal
 
 variable [IsLocallyNoetherian X] [IsNormalScheme X]

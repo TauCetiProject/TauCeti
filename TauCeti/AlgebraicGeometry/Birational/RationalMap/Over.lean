@@ -250,6 +250,11 @@ instance RationalMap.isOver_toPartialMapOver [IsReduced X] (sX : X ⟶ S) (sY : 
     (f.toPartialMapOver sX sY).IsOver sX sY :=
   ⟨toPartialMapOverHom_comp f⟩
 
+private theorem toPartialMapOver_hom [IsReduced X] (sX : X ⟶ S) (sY : Y ⟶ S)
+    [IsSeparated sY] (f : X ⤏ Y) [f.IsOver sX sY] :
+    (f.toPartialMapOver sX sY).hom = toPartialMapOverHom (sX := sX) (sY := sY) f :=
+  rfl
+
 /-- Restricting the maximal `S`-representative of `f` to the domain of any `S`-partial map
 `P` representing `f` recovers `P.hom`. -/
 @[reassoc (attr := simp)]
@@ -259,8 +264,7 @@ theorem PartialMap.homOfLE_comp_toPartialMapOver_hom [IsReduced X] (sX : X ⟶ S
     (h : P.domain ≤ (f.toPartialMapOver sX sY).domain) :
     X.homOfLE h ≫ (f.toPartialMapOver sX sY).hom = P.hom := by
   subst hP
-  change X.homOfLE (P.le_domainOver_toRationalMap sX sY) ≫
-    toPartialMapOverHom (sX := sX) (sY := sY) P.toRationalMap = P.hom
+  rw [toPartialMapOver_hom]
   let U : domainOverSet sX sY P.toRationalMap := ⟨P.domain, P, ‹_›, rfl, rfl⟩
   have hι := homOfLE_toPartialMapOverHom P.toRationalMap U (P.le_domainOver_toRationalMap sX sY)
   have := domainOverRep_isOver U
