@@ -958,6 +958,15 @@ theorem tensor_id_zero (f : TLDiagram n m) : f.tensor (id 0) = f := by
   · simp [matching_id]
   · simp
 
+/-- One more straight strand to the right of `k` straight strands next to a diagram makes `k + 1`
+straight strands next to it. -/
+theorem tensor_id_tensor_id_one {k : ℕ} (f : TLDiagram n m) :
+    (f.tensor (id k)).tensor (id 1) = f.tensor (id (k + 1)) := by
+  rw [tensor_assoc, id_tensor_id]
+  ext : 1
+  · exact PlanarMatching.ext fun i => by simp
+  · simp
+
 /-- Tensoring with a diagram `0 → 0` on the left keeps the matching, up to the relabelling of the
 sizes. -/
 theorem matching_zero_tensor (g : TLDiagram 0 0) (f : TLDiagram n m) :

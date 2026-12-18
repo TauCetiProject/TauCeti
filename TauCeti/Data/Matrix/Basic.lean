@@ -19,6 +19,8 @@ This file complements the `RingHom.mapMatrix`, `Matrix.prodEquiv`, `Matrix.piEqu
 * `RingHom.mapMatrix_smul_one`: `f.mapMatrix` sends the scalar matrix `a • 1` to `f a • 1`.
 * `Matrix.map_sub_smul_one`: the entrywise image of `A - c • 1` under a ring homomorphism `φ` is
   `A.map φ - φ c • 1`.
+* `Matrix.ext_of_map_injective_family`: two matrices are equal when their entrywise images under
+  a jointly injective family of maps agree at every index.
 * `Matrix.map_fst_prodEquiv_symm`, `Matrix.map_snd_prodEquiv_symm`: the components of the matrix
   over `α × β` built from a pair of matrices are the two matrices of the pair.
 * `Matrix.map_fst_mul_map_prod`, `Matrix.map_snd_mul_map_prod`: the components of
@@ -63,6 +65,14 @@ theorem map_sub_smul_one {n B C : Type*} [DecidableEq n] [NonAssocRing B] [NonAs
     (A - c • (1 : Matrix n n B)).map φ = A.map φ - φ c • (1 : Matrix n n C) := by
   ext i j
   by_cases h : i = j <;> simp [h]
+
+/-- Two matrices over `α` are equal when their entrywise images under a jointly injective family of
+maps `ψ : ∀ i, α → β i` agree at every index `i`. -/
+theorem ext_of_map_injective_family {m n ι α : Type*} {β : ι → Type*} (ψ : ∀ i, α → β i)
+    (hψ : Function.Injective fun a i ↦ ψ i a) {M N : Matrix m n α}
+    (h : ∀ i, M.map (ψ i) = N.map (ψ i)) : M = N :=
+  Matrix.ext fun r c ↦ hψ <| funext fun i ↦ by
+    simpa only [map_apply] using congr_fun₂ (h i) r c
 
 /-! ### Matrices over a product -/
 
