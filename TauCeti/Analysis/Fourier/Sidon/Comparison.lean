@@ -24,7 +24,7 @@ indices `k₁, …, kₙ` in that set and `1 ≤ p ≤ ∞`, the `Lᵖ` norm ove
 `t ↦ ∑ φ_{kᵢ}(t) xᵢ` and the `Lᵖ` norm of the sum `∑ rᵢ xᵢ` with independent uniform phases `rᵢ`
 are comparable, with the factor `C` in both directions. The comparison rests on a multiplier
 theorem: multiplying the coefficients of a character sum by complex numbers of modulus at most
-one costs at most the factor `C` in every `Lᵖ(G)` norm.
+one costs at most the factor `C` in every `Lᵖ(G)` norm with `1 ≤ p ≤ ∞`.
 
 ## Main declarations
 

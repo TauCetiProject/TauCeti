@@ -105,9 +105,7 @@ theorem isHighestWeightVector_pow_toEnd_vermaGenerator {i : H.root} (hi : i ∈ 
   have hfneg : f ∈ negativeNilradical H b :=
     mem_negativeNilradical_of_mem_rootSpace H b (neg_mem_negRoots_of_mem_posRoots b
       (support_subset_posRoots (IsKilling.rootSystem H) b hi)) hf
-  exact isHighestWeightVector_pow_toEnd_of_lieSpan_eq_top_of_ne_zero
-    (isHighestWeightVector_vermaGenerator b lam)
-    (UniversalEnvelopingAlgebra.lieSpan_cyclicGenerator_eq_top _) hi hn hf
+  exact (isHighestWeightVector_vermaGenerator b lam).pow_toEnd_of_ne_zero hi hn hf
     (pow_toEnd_vermaGenerator_ne_zero b lam hfneg hf0 _)
 
 /-- The central character is unchanged by the dot reflection in a simple root `αᵢ` along which the

@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Lie.Character
 public import TauCeti.Algebra.Lie.UniversalEnveloping.Functoriality
 public import TauCeti.LinearAlgebra.TensorProduct.Balanced.Extension
+import TauCeti.Algebra.Lie.UniversalEnveloping.Module
 import TauCeti.Algebra.Lie.UniversalEnveloping.PBW.Character
 
 /-!
@@ -41,6 +42,8 @@ with `letI := χ.envelopingModule`.
 
 * `LieAlgebra.LieCharacter.envelopingModule`: for a character `χ` of any Lie algebra `L'`, the
   `U(L')`-module `R` on which `U(L')` acts through `χ`.
+* `LieAlgebra.LieCharacter.toSpanSingleton`: the `U(L')`-linear map `a ↦ a • v` from this module to
+  a `U(L')`-module with a vector `v` on which `L'` acts through `χ`.
 * `LieSubalgebra.balancedExtensionEquivQuotient`: the comparison
   `U(L) ⊗_{U(B)} R_χ ≃ U(L) ⧸ U(L) {ι x - χ x | x : B}` of left `U(L)`-modules.
 
@@ -80,6 +83,36 @@ theorem isScalarTower_envelopingModule :
     IsScalarTower R (UniversalEnvelopingAlgebra R L') R :=
   letI := χ'.envelopingModule
   ⟨fun c r a ↦ by simp [mul_assoc]⟩
+
+section ToSpanSingleton
+
+variable {E : Type*} [AddCommGroup E] [Module R E] [Module (UniversalEnvelopingAlgebra R L') E]
+  [IsScalarTower R (UniversalEnvelopingAlgebra R L') E] {v : E}
+  (hv : ∀ x, UniversalEnvelopingAlgebra.ι R x • v = χ' x • v)
+
+/-- A vector `v` of a `U(L')`-module on which `L'` acts through the character `χ'` gives the
+`U(L')`-linear map `a ↦ a • v` from the module of `χ'`. -/
+noncomputable def toSpanSingleton :
+    letI := χ'.envelopingModule
+    R →ₗ[UniversalEnvelopingAlgebra R L'] E :=
+  letI := χ'.envelopingModule
+  haveI := χ'.isScalarTower_envelopingModule
+  { LinearMap.toSpanSingleton R E v with
+    map_smul' := TauCeti.UniversalEnvelopingAlgebra.map_smul_of_map_ι_smul
+      (LinearMap.toSpanSingleton R E v) fun x a ↦ by
+        have hx : UniversalEnvelopingAlgebra.ι R x • a = χ' x * a := by
+          rw [smul_eq_lift_mul, UniversalEnvelopingAlgebra.lift_ι_apply]
+        simp only [LinearMap.toSpanSingleton_apply, hx, smul_comm _ a, hv]
+        module }
+
+/-- The map `χ'.toSpanSingleton hv` sends `a` to `a • v`. -/
+@[simp]
+theorem toSpanSingleton_apply (a : R) :
+    letI := χ'.envelopingModule
+    χ'.toSpanSingleton hv a = a • v :=
+  (rfl)
+
+end ToSpanSingleton
 
 end LieAlgebra.LieCharacter
 
