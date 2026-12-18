@@ -12,7 +12,8 @@ public import TauCeti.AlgebraicGeometry.Scheme.AffinePoints
 
 Let `y : Spec A ⟶ Y` be a family and `f : X ⟶ Y` a morphism. Suppose a scheme `P` over
 `Spec A` classifies the lifts of `y` through `f` on all test algebras, naturally in the
-test algebra. Then `AffineLiftEquiv.lift` sends parameters to their lifts, and
+test algebra; such a classification is an `AffineLiftEquiv P f y`. Then
+`AffineLiftEquiv.lift` sends parameters to their lifts, and
 `AffineLiftEquiv.isPullback_lift` gives the universal property over arbitrary test schemes.
 
 Adapted from Richard Eager's `Grassmannians.Refinement.Family`.
@@ -36,7 +37,7 @@ structure AffineLiftEquiv (P : Over (Spec (.of A))) (f : X ⟶ Y) (y : Spec (.of
     (Over.mk (Spec.algebraMap A B) ⟶ P) ≃
       {a : Spec (.of B) ⟶ X // a ≫ f = Spec.algebraMap A B ≫ y}
   /-- The classification respects morphisms between test algebras. -/
-  natural (B C : Type u) [CommRing B] [Algebra A B] [CommRing C] [Algebra A C]
+  naturality (B C : Type u) [CommRing B] [Algebra A B] [CommRing C] [Algebra A C]
       (φ : B →ₐ[A] C) (b : Over.mk (Spec.algebraMap A B) ⟶ P)
       (c : Over.mk (Spec.algebraMap A C) ⟶ P)
       (hc : Spec.map (CommRingCat.ofHom (φ : B →+* C)) ≫ b.left = c.left) :
@@ -51,7 +52,7 @@ variable {P : Over (Spec (.of A))} {f : X ⟶ Y} {y : Spec (.of A) ⟶ Y}
 noncomputable def lift : P.left ⟶ X :=
   Scheme.homOfAffinePointsOver P.hom
     (fun B _ _ b hb ↦ (E.equiv B (Over.homMk b hb)).val)
-    (fun B C _ _ _ _ φ b hb hc ↦ E.natural B C φ (Over.homMk b hb) (Over.homMk _ hc) rfl)
+    (fun B C _ _ _ _ φ b hb hc ↦ E.naturality B C φ (Over.homMk b hb) (Over.homMk _ hc) rfl)
 
 /-- Evaluating the universal lift at an affine parameter recovers its classified lift. -/
 @[reassoc (attr := simp)]
@@ -60,13 +61,21 @@ theorem comp_lift {B : Type u} [CommRing B] [Algebra A B]
     b.left ≫ E.lift = (E.equiv B b).val := by
   rw [lift, Scheme.comp_homOfAffinePointsOver _ _ _ _ (Over.w b), Over.homMk_eta]
 
+/-- Evaluating the universal lift at a point `b : Spec B ⟶ P.left` over `Spec A` recovers the
+lift classified by `b`. -/
+@[reassoc]
+theorem comp_lift_of_comp_hom_eq {B : Type u} [CommRing B] [Algebra A B]
+    (b : Spec (.of B) ⟶ P.left) (hb : b ≫ P.hom = Spec.algebraMap A B) :
+    b ≫ E.lift = (E.equiv B (Over.homMk b hb)).val :=
+  E.comp_lift (Over.homMk b hb)
+
 /-- The universal lift lies over the prescribed family. -/
 @[reassoc (attr := simp)]
 theorem lift_comp : E.lift ≫ f = P.hom ≫ y := by
   apply Scheme.hom_ext_of_forall_spec_over P.hom
   intro B _ _ b hb
   rw [← Category.assoc b P.hom, hb]
-  exact (E.comp_lift_assoc (B := B) (Over.homMk b hb) f).trans (E.equiv B _).property
+  exact (E.comp_lift_of_comp_hom_eq_assoc b hb f).trans (E.equiv B _).property
 
 /-- The parameter scheme represents the relative lifting problem on all test schemes. -/
 theorem isPullback_lift : IsPullback E.lift P.hom f y := by

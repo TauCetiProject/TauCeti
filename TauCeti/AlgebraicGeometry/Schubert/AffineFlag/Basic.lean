@@ -52,8 +52,8 @@ ambient module and includes the empty list.
   the ideal sheaf cut out by the transition conditions and its closed subscheme.
 * `TauCeti.AlgebraicGeometry.flagIncidence`, `TauCeti.AlgebraicGeometry.flagScheme`: the flag
   incidence ideal sheaf and the flag scheme.
-* `TauCeti.AlgebraicGeometry.Steps`: nested quotient kernels of prescribed quotient ranks in
-  an arbitrary module.
+* `TauCeti.AlgebraicGeometry.GrassmannianFlag`: flags of Grassmannian points of an arbitrary
+  module, that is, nested kernels whose finite projective quotients have prescribed ranks.
 
 ## Main results
 
@@ -64,7 +64,7 @@ ambient module and includes the empty list.
 * `TauCeti.AlgebraicGeometry.flagSchemeHomEquiv`: affine points of the flag scheme are nested
   families of Grassmannian points.
 
-The type `Steps` and its monotonicity lemma are adapted from Richard Eager's
+The type `GrassmannianFlag` and its monotonicity lemma are adapted from Richard Eager's
 `Grassmannians.Refinement.Steps`.
 
 ## References
@@ -503,23 +503,24 @@ theorem flagScheme_hom_ext {T : Scheme} {f g : T ⟶ (flagScheme R M q).left}
     (hπ : ∀ i, f ≫ flagSchemeπ R M q i = g ≫ flagSchemeπ R M q i) : f = g :=
   transitionScheme_hom_ext hbase hπ
 
-/-- A flag of kernels in `M` whose finite projective quotients have ranks `q`. -/
-abbrev Steps (A : Type*) (M : Type*) [CommRing A] [AddCommGroup M] [Module A M]
+/-- A flag of Grassmannian points of `M`: kernels whose finite projective quotients have
+ranks `q`, nested along the order of the indices. -/
+abbrev GrassmannianFlag (A : Type*) (M : Type*) [CommRing A] [AddCommGroup M] [Module A M]
     {n : ℕ} (q : Fin n → ℕ) :=
   {W : ∀ i, G(q i, M; A) // ∀ ⦃i j⦄, i < j → (W i).toSubmodule ≤ (W j).toSubmodule}
 
-/-- The kernels are nested even for a weak inequality of indices. -/
-theorem Steps.mono {A : Type*} {M : Type*} [CommRing A] [AddCommGroup M] [Module A M]
-    {n : ℕ} {q : Fin n → ℕ} (G : Steps A M q) {i j} (hij : i ≤ j) :
-    (G.val i).toSubmodule ≤ (G.val j).toSubmodule := by
-  have hm : Monotone fun k ↦ (G.val k).toSubmodule := monotone_iff_forall_lt.mpr G.property
+/-- The kernels of a flag are nested even for a weak inequality of indices. -/
+theorem GrassmannianFlag.mono {A : Type*} {M : Type*} [CommRing A] [AddCommGroup M]
+    [Module A M] {n : ℕ} {q : Fin n → ℕ} (F : GrassmannianFlag A M q) {i j} (hij : i ≤ j) :
+    (F.val i).toSubmodule ≤ (F.val j).toSubmodule := by
+  have hm : Monotone fun k ↦ (F.val k).toSubmodule := monotone_iff_forall_lt.mpr F.property
   exact hm hij
 
 /-- Affine points of the flag scheme are nested families of submodules of `A ⊗[R] M` with
 finite projective quotients of the specified ranks. -/
 noncomputable def flagSchemeHomEquiv :
     (Over.mk (Spec.map (CommRingCat.ofHom (algebraMap R A))) ⟶ flagScheme R M q) ≃
-      Steps A (A ⊗[R] M) q :=
+      GrassmannianFlag A (A ⊗[R] M) q :=
   transitionSchemeHomEquiv.trans <| Equiv.subtypeEquivRight fun N ↦ by
     simp only [Module.End.one_eq_id, LinearMap.baseChange_id, Submodule.map_id, Subtype.forall,
       Prod.forall]
@@ -536,7 +537,7 @@ theorem toSchemeHom_flagSchemeHomEquiv_apply
 under the corresponding Grassmannian projection. -/
 @[reassoc (attr := simp)]
 theorem flagSchemeHomEquiv_symm_apply_π
-    (N : Steps A (A ⊗[R] M) q) (i : Fin n) :
+    (N : GrassmannianFlag A (A ⊗[R] M) q) (i : Fin n) :
     (flagSchemeHomEquiv.symm N).left ≫ flagSchemeπ R M q i = toSchemeHom (N.val i) := by
   rw [← toSchemeHom_flagSchemeHomEquiv_apply, Equiv.apply_symm_apply]
 
