@@ -8,14 +8,14 @@ module
 public import Mathlib.Algebra.Category.Grp.Colimits
 public import Mathlib.SetTheory.Cardinal.Finite
 public import Mathlib.SetTheory.Cardinal.Order
-public import TauCeti.CategoryTheory.Pro.ConstLimit
+public import TauCeti.CategoryTheory.Pro.Const.Limit
 public import TauCeti.CategoryTheory.Pro.FiniteSystem
 
 /-!
 # Checks for towers of finite sets with finite limit
 
 Checks of `TauCeti.CategoryTheory.CofilteredSystem`, `TauCeti.CategoryTheory.Pro.FiniteSystem` and
-`TauCeti.CategoryTheory.Pro.ConstLimit` on towers `S₀ ← S₁ ← ⋯` indexed by `ℕᵒᵖ`:
+`TauCeti.CategoryTheory.Pro.Const.Limit` on towers `S₀ ← S₁ ← ⋯` indexed by `ℕᵒᵖ`:
 
 * the constant tower on `Bool` has all of `Bool`, of size two, as image of its limit at every
   stage, and the comparison for any limit of the constant tower on the empty type is a

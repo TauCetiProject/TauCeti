@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.CategoryTheory.Limits.Retraction
 public import TauCeti.CategoryTheory.Pro.Hom
 public import Mathlib.CategoryTheory.CofilteredSystem
 
@@ -17,7 +18,8 @@ isomorphism. Then `c` is a limit cone, and it is an *absolute* limit: every func
 category, sends it to a limit cone (`TauCeti.Pro.isLimitMapConeOfIsIsoLiftMapCone`), so every
 functor preserves the limit of `F` (`TauCeti.Pro.preservesLimit_of_isIso_lift_mapCone`). The
 reason is that the inverse of the comparison is represented by a single map `g : F.obj i ⟶ c.pt`
-(`TauCeti.Pro.isIso_lift_mapCone_iff`), and the lift of a cone `s` is `s.π.app i ≫ g`.
+(`TauCeti.Pro.isIso_lift_mapCone_iff`), and the lift of a cone `s` over `F ⋙ G` is
+`s.π.app i ≫ G.map g` (`CategoryTheory.Limits.IsLimit.mapConeOfRetraction`).
 
 For instance, take for `G` the direct sum of copies of an object indexed by a set `J`. For a
 pro-constant cofiltered system of abelian groups, the limit of the levelwise direct sums
@@ -61,35 +63,21 @@ universe w v' v u u'
 variable {C : Type u} [Category.{v} C] {I : Type v} [SmallCategory I] [IsCofiltered I]
   {F : I ⥤ C} {D : Type u'} [Category.{v'} D]
 
-/-- A cone `c` whose leg at a stage `i` has a retraction `g` inverting all legs up to transition
-maps stays a limit cone under every functor `G`: the lift of a cone `s` is `s.π.app i ≫ G.map g`.
--/
-private def isLimitMapConeOfRetraction (G : C ⥤ D) (c : Cone F) {i : I} (g : F.obj i ⟶ c.pt)
-    (hg : c.π.app i ≫ g = 𝟙 c.pt)
-    (h : ∀ j, ∃ (k : I) (a : k ⟶ i) (b : k ⟶ j), F.map a ≫ g ≫ c.π.app j = F.map b) :
-    IsLimit (G.mapCone c) where
-  lift s := s.π.app i ≫ G.map g
-  fac s j := by
-    obtain ⟨k, a, b, hab⟩ := h j
-    -- Both sides are `s.π.app k` followed by the image of `F.map b`.
-    rw [← s.w b, Functor.comp_map, ← hab]
-    simp [← s.w a]
-  uniq s m hm := by
-    simp [← hm i, ← G.map_comp, hg]
-
 /-- **Pro-constant limits are absolute.** If the comparison from the constant pro-object on the
 vertex of a cone `c` over a cofiltered diagram `F` is an isomorphism, then every functor `G`, into
 a category with morphisms in any universe, sends `c` to a limit cone of `F ⋙ G`. -/
 def isLimitMapConeOfIsIsoLiftMapCone (c : Cone F) [IsIso (lift (const.mapCone c))] (G : C ⥤ D) :
     IsLimit (G.mapCone c) :=
   have h := (isIso_lift_mapCone_iff c).1 inferInstance
-  isLimitMapConeOfRetraction G c h.choose_spec.choose h.choose_spec.choose_spec.1
+  IsLimit.mapConeOfRetraction G c h.choose_spec.choose h.choose_spec.choose_spec.1
     h.choose_spec.choose_spec.2
 
 /-- **A pro-constant cone is a limit cone.** If the comparison from the constant pro-object on the
 vertex of a cone `c` over a cofiltered diagram `F` is an isomorphism, then `c` is a limit cone. -/
 def isLimitOfIsIsoLiftMapCone (c : Cone F) [IsIso (lift (const.mapCone c))] : IsLimit c :=
-  (isLimitMapConeOfIsIsoLiftMapCone c (𝟭 C)).ofIsoLimit (Cone.ext (Iso.refl _))
+  have h := (isIso_lift_mapCone_iff c).1 inferInstance
+  IsLimit.ofRetraction c h.choose_spec.choose h.choose_spec.choose_spec.1
+    h.choose_spec.choose_spec.2
 
 /-- If the comparison from the constant pro-object on the vertex of a cone `c` over a cofiltered
 diagram `F` is an isomorphism, then every functor preserves the limit of `F`. -/
