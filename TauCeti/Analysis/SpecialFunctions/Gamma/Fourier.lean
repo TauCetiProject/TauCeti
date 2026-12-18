@@ -31,6 +31,7 @@ Specializing to `s = n : ℕ` (`2 ≤ n`) gives the inverse-power Fourier integr
   Gamma kernel `1_{(0, ∞)}(t) * t ^ (s - 1) * exp (-(a * t))` is `Γ(s) * (a + 2πiω) ^ (-s)`.
 * `TauCeti.integrable_add_two_pi_I_mul_cpow_neg`: integrability of `ω ↦ (a + 2πiω) ^ (-s)` on `ℝ`
   for `1 < s.re` and `a.re ≠ 0`.
+* `TauCeti.integrable_sub_I_mul_cpow_neg`: the same for `t ↦ (z - it) ^ (-s)`, by rescaling.
 * `TauCeti.fourierInv_add_two_pi_I_mul_cpow_neg`: Fourier inversion of `ω ↦ (a + 2πiω) ^ (-s)` on
   `ℝ` for `1 < s.re` and `0 < a.re`.
 * `TauCeti.integral_fourierChar_smul_add_two_pi_I_mul_pow_inv`,

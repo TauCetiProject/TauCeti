@@ -10,6 +10,7 @@ import Mathlib.Analysis.SpecialFunctions.Gamma.Beta
 import TauCeti.Analysis.Fourier.Continuous
 import TauCeti.Analysis.SpecialFunctions.Gamma.Fourier
 import TauCeti.Analysis.SpecialFunctions.Gamma.IntegralComplexRate
+import TauCeti.Analysis.Complex.VerticalLine
 import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
@@ -66,59 +67,11 @@ variable {a b w z : ℂ}
 
 /-! ### Convergence -/
 
-private theorem add_I_mul_ne_zero (hw : 0 < w.re) (t : ℝ) : w + I * t ≠ 0 := fun h => by
-  simpa [hw.ne'] using congrArg re h
-
-private theorem sub_I_mul_ne_zero (hz : 0 < z.re) (t : ℝ) : z - I * t ≠ 0 := fun h => by
-  simpa [hz.ne'] using congrArg re h
-
-/-- `‖w + it‖ ≤ K ‖z − it‖` with `K = 1 + ‖w + z‖ / Re z`, since `(w + it) + (z − it) = w + z`. -/
-private theorem norm_add_I_mul_le (w : ℂ) (hz : 0 < z.re) (t : ℝ) :
-    ‖w + I * t‖ ≤ (1 + ‖w + z‖ / z.re) * ‖z - I * t‖ := by
-  have h₁ : ‖w + I * t‖ ≤ ‖w + z‖ + ‖z - I * t‖ := by
-    have h := norm_sub_le (w + z) (z - I * t)
-    rwa [show w + z - (z - I * t) = w + I * t by ring] at h
-  have h₂ : z.re ≤ ‖z - I * t‖ := by simpa using re_le_norm (z - I * t)
-  have h₃ : ‖w + z‖ ≤ ‖w + z‖ / z.re * ‖z - I * t‖ := by
-    rw [div_mul_eq_mul_div, le_div_iff₀ hz]
-    gcongr
-  linarith
-
-/-- `‖w + it‖^σ` is at most a constant multiple of `‖z − it‖^σ`, for every real `σ`. -/
-private theorem exists_norm_add_I_mul_rpow_le (hw : 0 < w.re) (hz : 0 < z.re) (σ : ℝ) :
-    ∃ C, ∀ t : ℝ, ‖w + I * t‖ ^ σ ≤ C * ‖z - I * t‖ ^ σ := by
-  rcases le_total 0 σ with hσ | hσ
-  · refine ⟨(1 + ‖w + z‖ / z.re) ^ σ, fun t => ?_⟩
-    rw [← Real.mul_rpow (by positivity) (norm_nonneg _)]
-    exact Real.rpow_le_rpow (norm_nonneg _) (norm_add_I_mul_le w hz t) hσ
-  · refine ⟨(1 + ‖z + w‖ / w.re)⁻¹ ^ σ, fun t => ?_⟩
-    have hK : 0 < 1 + ‖z + w‖ / w.re := by positivity
-    have h := norm_add_I_mul_le z hw (-t)
-    rw [ofReal_neg, mul_neg, ← sub_eq_add_neg, sub_neg_eq_add] at h
-    rw [← Real.mul_rpow (by positivity) (norm_nonneg _)]
-    exact Real.rpow_le_rpow_of_nonpos
-      (mul_pos (inv_pos.2 hK) (norm_pos_iff.2 (sub_I_mul_ne_zero hz t)))
-      ((inv_mul_le_iff₀ hK).2 h) hσ
-
-/-- The integrand is bounded by a multiple of `‖z − it‖^{−Re (a + b)}`. -/
-private theorem exists_norm_vertical_beta_le (hw : 0 < w.re) (hz : 0 < z.re) (a b : ℂ) :
-    ∃ C, ∀ t : ℝ, ‖(w + I * t) ^ (-a) * (z - I * t) ^ (-b)‖ ≤
-      C * ‖z - I * t‖ ^ (-(a + b).re) := by
-  obtain ⟨C, hC⟩ := exists_norm_add_I_mul_rpow_le hw hz (-a).re
-  refine ⟨C * Real.exp (π * |(-a).im|) * Real.exp (π * |(-b).im|), fun t => ?_⟩
-  have hx : 0 < ‖z - I * t‖ := norm_pos_iff.2 (sub_I_mul_ne_zero hz t)
-  have h₁ := (norm_cpow_le_mul_exp (w + I * t) (-a)).trans
-    (mul_le_mul_of_nonneg_right (hC t) (Real.exp_nonneg _))
-  have h₂ := norm_cpow_le_mul_exp (z - I * t) (-b)
-  rw [norm_mul, ← neg_re, neg_add, add_re, Real.rpow_add hx]
-  refine (mul_le_mul h₁ h₂ (norm_nonneg _) ((norm_nonneg _).trans h₁)).trans_eq ?_
-  ring
-
 /-- The integrand `(w + it)^{−a} (z − it)^{−b}` of Cauchy's Beta integral is integrable on `ℝ` for
 `Re w > 0`, `Re z > 0` and `Re (a + b) > 1`. -/
 theorem integrable_vertical_beta (hw : 0 < w.re) (hz : 0 < z.re) (hab : 1 < (a + b).re) :
     Integrable fun t : ℝ => (w + I * t) ^ (-a) * (z - I * t) ^ (-b) := by
-  obtain ⟨C, hC⟩ := exists_norm_vertical_beta_le hw hz a b
+  obtain ⟨C, hC⟩ := exists_norm_add_I_mul_cpow_mul_sub_I_mul_cpow_le hw hz a b
   have h := (TauCeti.integrable_sub_I_mul_cpow_neg (s := ((a + b).re : ℝ))
     (by simpa using hab) hz.ne').norm.const_mul C
   refine h.mono' (Measurable.aestronglyMeasurable (by fun_prop)) (.of_forall fun t => ?_)
@@ -154,8 +107,9 @@ private theorem integral_vertical_beta_of_re (hw : 0 < w.re) (hz : 0 < z.re) (ha
     by_cases hx : x ∈ Ioi (0 : ℝ)
     · have hx0 : (x : ℂ) ≠ 0 := ofReal_ne_zero.2 (ne_of_gt hx)
       simp only [f, indicator_of_mem hx, smul_eq_mul]
-      rw [show a + b - 1 - 1 = (a - 1) + (b - 1) by ring, cpow_add _ _ hx0,
-        show -((w + z) * x) = -(w * x) + -(z * x) by ring, exp_add]
+      have hexp : a + b - 1 - 1 = (a - 1) + (b - 1) := by ring
+      have hlin : -((w + z) * x) = -(w * x) + -(z * x) := by ring
+      rw [hexp, cpow_add _ _ hx0, hlin, exp_add]
       ring
     · simp [f, indicator_of_notMem hx]
   simp only [hl, hr] at key
@@ -165,7 +119,8 @@ private theorem integral_vertical_beta_of_re (hw : 0 < w.re) (hz : 0 < z.re) (ha
       (by simp only [add_re, sub_re, one_re]; linarith) (by simpa using add_pos hw hz),
     abs_of_pos (by positivity), real_smul] at key
   have hΓ := Gamma_ne_zero_of_re_pos ha
-  rw [show 1 - a - b = -(a + b - 1) by ring, ← mul_right_inj' hΓ]
+  have hexp : 1 - a - b = -(a + b - 1) := by ring
+  rw [hexp, ← mul_right_inj' hΓ]
   push_cast at key
   field_simp at key ⊢
   linear_combination key
@@ -174,7 +129,7 @@ private theorem integral_vertical_beta_of_re (hw : 0 < w.re) (hz : 0 < z.re) (ha
 private theorem tendsto_vertical_beta (hw : 0 < w.re) (hz : 0 < z.re) (hab : 1 < (a + b).re)
     {l : Filter ℝ} (hl : Tendsto (fun t : ℝ => |t|) l atTop) :
     Tendsto (fun t : ℝ => (w + I * t) ^ (1 - a) * (z - I * t) ^ (-b)) l (𝓝 0) := by
-  obtain ⟨C, hC⟩ := exists_norm_vertical_beta_le hw hz (a - 1) b
+  obtain ⟨C, hC⟩ := exists_norm_add_I_mul_cpow_mul_sub_I_mul_cpow_le hw hz (a - 1) b
   have hn : Tendsto (fun t : ℝ => ‖z - I * t‖) l atTop := by
     refine tendsto_atTop_mono (fun t => ?_) (tendsto_atTop_add_const_right l (-‖z‖) hl)
     have h := norm_sub_norm_le (I * t) z
@@ -204,12 +159,15 @@ private theorem sub_one_mul_integral_vertical_beta (hw : 0 < w.re) (hz : 0 < z.r
     have h₁ := (((hasDerivAt_id' (t : ℂ)).const_mul I).const_add w).cpow_const (c := 1 - a) hw'
     have h₂ := (((hasDerivAt_id' (t : ℂ)).const_mul I).const_sub z).cpow_const (c := -b) hz'
     have hb : (z - I * t) ^ (-b) = (z - I * t) ^ (-(b + 1)) * (z - I * t) := by
-      conv_lhs => rw [show -b = -(b + 1) + 1 by ring]
-      rw [cpow_add _ _ (slitPlane_ne_zero hz'), cpow_one]
+      have hexp : -b = -(b + 1) + 1 := by ring
+      rw [hexp, cpow_add _ _ (slitPlane_ne_zero hz'), cpow_one]
+    have ha : (w + I * t) ^ (1 - a) = (w + I * t) ^ (-a) * (w + I * t) := by
+      have hexp : (1 : ℂ) - a = -a + 1 := by ring
+      rw [hexp, cpow_add _ _ (slitPlane_ne_zero hw'), cpow_one]
+    have ha' : (1 : ℂ) - a - 1 = -a := by ring
+    have hb' : -b - 1 = -(b + 1) := by ring
     refine (h₁.mul h₂).comp_ofReal.congr_deriv ?_
-    rw [show (1 : ℂ) - a - 1 = -a by ring, show -b - 1 = -(b + 1) by ring,
-      show (1 : ℂ) - a = -a + 1 by ring, cpow_add _ _ (slitPlane_ne_zero hw'), cpow_one,
-      hb]
+    rw [ha', hb', ha, hb]
     ring
   have h := integral_of_hasDerivAt_of_tendsto hd
     (((hi.const_mul _).add (hi'.const_mul _)).const_mul I)
@@ -237,8 +195,9 @@ private theorem integral_vertical_beta_of_re_pos (hw : 0 < w.re) (hz : 0 < z.re)
       (by push_cast at hn; simp only [add_re, one_re]; linarith)
     have hΓ := one_div_Gamma_eq_self_mul_one_div_Gamma_add_one b
     have hrel := sub_one_mul_integral_vertical_beta hw hz hab
-    rw [show a + (b + 1) - 1 = a + b - 1 + 1 by ring, Gamma_add_one _ hab',
-      show 1 - a - (b + 1) = 1 - a - b - 1 by ring, cpow_sub _ _ hwz, cpow_one] at h
+    have hΓarg : a + (b + 1) - 1 = a + b - 1 + 1 := by ring
+    have hexp : 1 - a - (b + 1) = 1 - a - b - 1 := by ring
+    rw [hΓarg, Gamma_add_one _ hab', hexp, cpow_sub _ _ hwz, cpow_one] at h
     apply mul_left_cancel₀ hab'
     rw [hΓ]
     linear_combination (norm := (field_simp; ring)) (1 / (2 * π)) * hrel + b * (w + z) * h
@@ -259,12 +218,11 @@ theorem integral_vertical_beta (hw : 0 < w.re) (hz : 0 < z.re) (hab : 1 < (a + b
     (by rw [add_re] at hab; linarith) (by rwa [add_comm])
   rw [← integral_neg_eq_self] at h
   simp only [ofReal_neg, mul_neg, sub_neg_eq_add, ← sub_eq_add_neg] at h
-  convert h using 1
-  · congr 2
-    ext t
-    exact mul_comm _ _
-  · rw [add_comm a b, add_comm w z, show 1 - a - b = 1 - b - a by ring]
-    ring
+  have hfun : (fun t : ℝ => (w + I * t) ^ (-a) * (z - I * t) ^ (-b)) =
+      fun t : ℝ => (z - I * t) ^ (-b) * (w + I * t) ^ (-a) := funext fun t => mul_comm _ _
+  have hexp : 1 - a - b = 1 - b - a := by ring
+  rw [hfun, add_comm a b, add_comm w z, hexp, h]
+  ring
 
 /-- **The vertical-line Beta integral** (DLMF 5.12.9): for `0 < c < 1` and `Re (a + b) > 0`, the
 function `(c + iy)^{−a} (1 − c − iy)^{−1−b}` is integrable on `ℝ` and
@@ -278,6 +236,7 @@ theorem integral_vertical_beta_one_sub {c : ℝ} (hc₀ : 0 < c) (hc₁ : c < 1)
     (by simpa using hc₁) (by simp only [add_re, one_re] at hab ⊢; linarith)
   have hexp : -(1 + b) = -1 - b := by ring
   have hsum : a + (1 + b) - 1 = a + b := by ring
-  simpa only [hexp, hsum, show (c : ℂ) + (1 - c) = 1 by ring, one_cpow, mul_one] using h
+  have hbase : (c : ℂ) + (1 - c) = 1 := by ring
+  simpa only [hexp, hsum, hbase, one_cpow, mul_one] using h
 
 end Complex
