@@ -61,6 +61,8 @@ does not change the total complex in these degrees.
   has finitely many nonzero terms, for instance when only finitely many columns are nonzero.
 * `HomologicalComplex₂.finite_antidiagonals_flip`: the antidiagonals of the flip of a double
   complex are finite when those of the double complex are.
+* `HomologicalComplex₂.finite_antidiagonals_of_isZero_X`: the antidiagonals are finite when only
+  finitely many columns are nonzero.
 * `HomologicalComplex₂.acyclic_total_of_finite_antidiagonals`: the acyclic assembly lemma.
 
 ## References
@@ -207,6 +209,17 @@ lemma finite_antidiagonals_flip [HasZeroMorphisms C]
     (hK : ∀ n : ℤ, {p : ℤ | ¬ IsZero ((K.X p).X (n - p))}.Finite) (n : ℤ) :
     {q : ℤ | ¬ IsZero ((K.flip.X q).X (n - q))}.Finite :=
   ((hK n).image (n - ·)).subset fun q hq ↦ ⟨n - q, by simpa using hq, by simp⟩
+
+/-- A double complex indexed by `ℤ × ℤ` whose columns vanish outside `[a, b]` has finitely many
+nonzero terms on each antidiagonal. -/
+lemma finite_antidiagonals_of_isZero_X [HasZeroMorphisms C]
+    (L : HomologicalComplex₂ C (ComplexShape.up ℤ) (ComplexShape.up ℤ)) (a b : ℤ)
+    (hL : ∀ p, p < a ∨ b < p → IsZero (L.X p)) (n : ℤ) :
+    {p : ℤ | ¬ IsZero ((L.X p).X (n - p))}.Finite :=
+  (Set.finite_Icc a b).subset fun p hp ↦ by
+    by_contra h
+    simp only [Set.mem_Icc, not_and_or, not_le] at h
+    exact hp ((HomologicalComplex.eval C _ (n - p)).map_isZero (hL p h))
 
 /-- The total complex of a double complex indexed by `ℤ × ℤ` exists in a category with finite
 coproducts when its columns vanish outside `[a, b]`. -/
