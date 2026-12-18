@@ -44,8 +44,8 @@ the standing hypotheses the matrix therefore has the properties of
 
 The matrix is defined more generally without the dimension or properness hypotheses: its entries
 are Euler-characteristic degrees. The numerical properties above use the proper-curve hypotheses
-just stated. Most theorems here still take the finiteness of `H¹` of the components as an explicit
-argument `h₁`, as they did before it was proved; it is never a restriction, since
+just stated. Most theorems here take the finiteness of `H¹` of the components as an explicit
+argument `h₁`; it is never a restriction, since
 `AlgebraicGeometry.Scheme.Hom.finiteDimensional_cohomology_one_subscheme_closure_singleton`
 supplies it, and the kernel theorems derive it themselves.
 
