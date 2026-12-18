@@ -99,15 +99,6 @@ theorem locallyFinite_support_latticeHatWeight :
     · exact_mod_cast hlo
     · exact_mod_cast hhi
 
-private theorem sum_hat_pair (x : ℝ) :
-    (∑ n ∈ ({⌊x⌋, ⌊x⌋ + 1} : Finset ℤ), hatFunction (x - n)) = 1 := by
-  have h0 := sub_nonneg.mpr (Int.floor_le x)
-  have h1 : x - ⌊x⌋ ≤ 1 := by linarith [Int.lt_floor_add_one x]
-  rw [Finset.sum_pair (by omega), hatFunction_of_mem_Icc h0 h1]
-  simp only [Int.cast_add, Int.cast_one, ← sub_sub]
-  rw [hatFunction_sub_one h0 h1]
-  ring
-
 /-- At every point the tensor-hat weights sum to one. -/
 @[simp]
 theorem finsum_latticeHatWeight (x : ι → ℝ) : ∑ᶠ n, latticeHatWeight n x = 1 := by
@@ -120,7 +111,7 @@ theorem finsum_latticeHatWeight (x : ι → ℝ) : ∑ᶠ n, latticeHatWeight n 
   simp only [latticeHatWeight_def, s]
   rw [← Finset.prod_univ_sum (fun i ↦ ({⌊x i⌋, ⌊x i⌋ + 1} : Finset ℤ))
     (fun i n ↦ hatFunction (x i - (n : ℝ)))]
-  simp only [sum_hat_pair, Finset.prod_const_one]
+  simp only [sum_hatFunction_sub_intCast_floor, Finset.prod_const_one]
 
 /-- At a lattice point, exactly its own hat has weight one. -/
 @[simp]
@@ -248,6 +239,23 @@ theorem latticeHatExtension_mem_convexHull (a : (ι → ℤ) → E) (x : ι → 
   exact fun n _ ↦ subset_convexHull ℝ (range a) (mem_range_self n)
 
 end Algebra
+
+section ContinuousLinearMap
+
+variable {𝕜 X Y : Type*} [Ring 𝕜]
+  [AddCommGroup X] [TopologicalSpace X] [Module 𝕜 X]
+  [AddCommGroup Y] [TopologicalSpace Y] [IsTopologicalAddGroup Y]
+  [Module 𝕜 Y] [Module ℝ Y] [ContinuousConstSMul ℝ Y] [SMulCommClass 𝕜 ℝ Y]
+
+/-- Evaluating an interpolated continuous linear map is the same as interpolating its values. -/
+@[simp]
+theorem latticeHatExtension_apply (a : (ι → ℤ) → X →L[𝕜] Y) (ξ : ι → ℝ) (x : X) :
+    latticeHatExtension a ξ x = latticeHatExtension (fun n ↦ a n x) ξ := by
+  classical
+  simp only [latticeHatExtension_eq_sum_floor_vertices,
+    sum_apply, smul_apply]
+
+end ContinuousLinearMap
 
 section Normed
 

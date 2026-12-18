@@ -114,4 +114,14 @@ theorem hatFunction_add_sub_intCast (m k : ℤ) {θ : ℝ} (h0 : 0 ≤ θ) (h1 :
     hatFunction_sub_intCast_eq_zero (u := m + 1) (by linarith) le_rfl hkm hkm']
   ring
 
+/-- The two integer translates centered at the endpoints of the floor cell sum to one. -/
+theorem sum_hatFunction_sub_intCast_floor (x : ℝ) :
+    (∑ n ∈ ({⌊x⌋, ⌊x⌋ + 1} : Finset ℤ), hatFunction (x - n)) = 1 := by
+  have h0 := sub_nonneg.mpr (Int.floor_le x)
+  have h1 : x - ⌊x⌋ ≤ 1 := by linarith [Int.lt_floor_add_one x]
+  rw [Finset.sum_pair (by omega), hatFunction_of_mem_Icc h0 h1]
+  simp only [Int.cast_add, Int.cast_one, ← sub_sub]
+  rw [hatFunction_sub_one h0 h1]
+  ring
+
 end TauCeti
