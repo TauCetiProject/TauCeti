@@ -195,6 +195,12 @@ theorem monomialBasis_apply (α : Σ n : ℕ, Composition n) :
   rw [monomialBasis, DFinsupp.basis_apply, stableMonomialQuasisymmetricBasis_apply,
     DirectSum.single_eq_lof R, DirectSum.lof_eq_of]
 
+/-- **The monomial quasisymmetric function of the empty composition is `1`.** -/
+@[simp]
+theorem of_stableMonomialQuasisymmetric_zero (α : Composition 0) :
+    (DirectSum.of _ 0 (stableMonomialQuasisymmetric R α) : QuasisymmetricFunction R) = 1 :=
+  ext_specialization fun d => by simp
+
 /-- **The monomial coordinates of a quasisymmetric function are the monomial coordinates of its
 homogeneous components.** -/
 @[simp]

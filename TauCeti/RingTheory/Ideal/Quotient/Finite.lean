@@ -55,6 +55,8 @@ the base field.
 
 * `Ideal.finite_quotient_mul`: products preserve module-finite quotients when the first ideal
   is finitely generated over `R`.
+* `Ideal.moduleFinite_quotient_pow`: the powers of a finitely generated ideal with module-finite
+  quotient have module-finite quotients.
 * `Ideal.fg_of_le_of_finite_quotient`: over a noetherian base, an ideal containing a finitely
   generated ideal with module-finite quotient is finitely generated.
 
@@ -274,6 +276,19 @@ theorem finite_quotient_mul {A R : Type*} [CommSemiring A] [CommRing R] [Algebra
   have : Module.Finite A ((R ⧸ I * J) ⧸ N) :=
     Module.Finite.equiv (eQ.restrictScalars A).symm
   exact Module.Finite.of_restrictScalars_submodule_quotient N
+
+/-- The powers of a finitely generated ideal with module-finite quotient have module-finite
+quotients. -/
+theorem moduleFinite_quotient_pow {A R : Type*} [CommSemiring A] [CommRing R] [Algebra A R]
+    (I : Ideal R) [Module.Finite R I] [Module.Finite A (R ⧸ I)] (n : ℕ) :
+    Module.Finite A (R ⧸ I ^ n) := by
+  induction n with
+  | zero =>
+    rw [pow_zero, Ideal.one_eq_top]
+    infer_instance
+  | succ n ih =>
+    rw [pow_succ']
+    exact finite_quotient_mul I (I ^ n)
 
 /-- Over a noetherian base ring `A`, an ideal `I` of an `A`-algebra `R` is finitely generated as
 soon as it contains a finitely generated ideal `J` such that `R ⧸ J` is a finite `A`-module:
