@@ -8,7 +8,8 @@ module
 public import Mathlib.GroupTheory.GroupAction.Quotient
 public import Mathlib.Topology.Algebra.MulAction
 public import Mathlib.Topology.Algebra.Group.Pointwise
-import TauCeti.Topology.Compactness.LocallyCompact
+import Mathlib.Topology.Compactness.LocallyCompact
+import TauCeti.Algebra.GroupAction.DiagonalOrbits
 
 /-!
 # Distinct representatives in a diagonal orbit
@@ -83,15 +84,10 @@ theorem exists_finite_stabilizer_smul_of_isCompact [ContinuousInv G]
       rw [image_univ]
       exact inter_subset_left)
   refine ⟨F, hF, fun c hc' v hv horb ↦ ?_⟩
-  obtain ⟨g, hg⟩ := horb
-  have hx : g • x = c • x := congrArg Prod.fst hg
-  have hy : g • p = v := congrArg Prod.snd hg
-  have hstab : c⁻¹ * g ∈ stabilizer G x := by
-    rw [mem_stabilizer_iff, mul_smul, hx, inv_smul_smul]
   have hmem : c⁻¹ • v ∈ (fun γ : stabilizer G x ↦ γ • p) '' F := by
     rw [he]
-    refine ⟨⟨⟨_, hstab⟩, ?_⟩, Set.mem_smul.mpr ⟨c⁻¹, Set.inv_mem_inv.mpr hc', v, hv, rfl⟩⟩
-    exact (Subgroup.mk_smul _ _ _).trans ((mul_smul _ _ _).trans (congrArg (c⁻¹ • ·) hy))
+    exact ⟨(TauCeti.MulAction.mem_orbit_prod_iff x p v c).mp horb,
+      Set.mem_smul.mpr ⟨c⁻¹, Set.inv_mem_inv.mpr hc', v, hv, rfl⟩⟩
   obtain ⟨γ, hγ, heq⟩ := hmem
   exact ⟨γ, hγ, by rw [← smul_inv_smul c v, ← heq]⟩
 
@@ -135,9 +131,9 @@ theorem exists_isCompact_finite_cover (hD : IsCompact D) :
     obtain ⟨γ, hγ, a, _, he⟩ := mem_iUnion₂.mp ht
     obtain ⟨rfl, htail⟩ := Prod.mk.inj he
     obtain ⟨rfl, rfl⟩ := Prod.mk.inj htail
-    refine ⟨hz, hv, hw, fun h ↦ hγ.2 (smul_left_cancel a h.symm), ⟨a, rfl⟩, a * γ.val, ?_⟩
-    exact Prod.ext (by simp only [Prod.smul_fst, mul_smul, mem_stabilizer_iff.mp γ.property])
-      (by simp only [Prod.smul_snd, mul_smul, Subgroup.smul_def])
+    refine ⟨hz, hv, hw, fun h ↦ hγ.2 (smul_left_cancel a h.symm), ⟨a, rfl⟩,
+      (TauCeti.MulAction.mem_orbit_prod_iff x p _ a).mpr ?_⟩
+    exact ⟨γ, by rw [inv_smul_smul]⟩
 
 end orbitOverlaps
 
