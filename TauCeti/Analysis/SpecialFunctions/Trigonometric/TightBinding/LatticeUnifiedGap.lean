@@ -18,12 +18,12 @@ unified lattice gap is `min (chainSpectralGap N) (massConstantSq d)`, coupling t
 `chainSpectralGap` of `H = -t · A(P_N)` with `massConstantSq`.
 
 Positivity `1 < dimRatioSq d` for `4 ≤ d` is `one_lt_dimRatioSq`
-(`CoherenceConstant`).
+(`DimRatio.Basic`).
 
 ## Main results
 
 * `massConstantSq_def`: unfolding equation of `massConstantSq d`.
-* `massConstantSq_two`, `massConstantSq_three`, `massConstantSq_four_eq`: `0`, `0`,
+* `massConstantSq_two`, `massConstantSq_three`, `massConstantSq_four`: `0`, `0`,
   `(94 - 42 √5) / 5`.
 * `massConstantSq_pos`, `massConstantSq_eq_zero_iff`: positive for every `d ≥ 4`, and
   zero exactly at `d = 2, 3`.
@@ -47,9 +47,9 @@ the `d`-site open chain equals `1 / dimRatioSq d`.
   `mandelstamTammRatio_maxCurrentState_lt_one` (`N ≥ 4`) in
   `PhyslibAlpha/CondensedMatter/TightBindingChain/MaxCurrentState/MandelstamTamm.lean`, and the
   bound `mandelstamTammRatio ≤ 1` in `Current/MandelstamTamm.lean`. The elemental uncertainty
-  behind `C_N(d)` is physlib pull request #1723 (`ElementalUncertainty.lean`). The physlib
+  behind `dimRatioSq` is physlib pull request #1723 (`ElementalUncertainty.lean`). The physlib
   statements concern the maximal-current state; here only the size-only closed form and its
-  values are proved, from `CoherenceConstant`.
+  values are proved, from `DimRatio.Basic`.
 * `massConstantSq` and `latticeUnifiedGap` have no counterpart in physlib: they are new here,
   built from `dimRatioSq` and from `chainSpectralGap` (Brouwer–Haemers, see
   `ChainSpectralGap`).
@@ -88,8 +88,8 @@ theorem massConstantSq_three : massConstantSq 3 = 0 := by
 
 /-- Closed form of the mass constant at `d = 4`. -/
 @[simp]
-theorem massConstantSq_four_eq : massConstantSq 4 = (94 - 42 * √5) / 5 := by
-  rw [massConstantSq, dimRatioSq_four_eq]
+theorem massConstantSq_four : massConstantSq 4 = (94 - 42 * √5) / 5 := by
+  rw [massConstantSq, dimRatioSq_four]
   ring
 
 /-- The mass constant is positive for every `d ≥ 4` (`one_lt_dimRatioSq`). -/
@@ -131,7 +131,7 @@ theorem latticeUnifiedGap_four_four : latticeUnifiedGap 4 4 = massConstantSq 4 :
   have h5 : (2.2 : ℝ) < √5 := Real.lt_sqrt_of_sq_lt (by norm_num)
   rw [latticeUnifiedGap, chainSpectralGap_four]
   refine min_eq_right ?_
-  rw [massConstantSq_four_eq]
+  rw [massConstantSq_four]
   linarith
 
 /-- The closed form `1 / dimRatioSq d`, a function of the size `d` only. For `2 ≤ d` and nonzero

@@ -31,7 +31,7 @@ Taylor bounds on `sin` and `cos` and `Real.pi_gt_d2`.
 - `cos_dimAngle_pos` : positivity of `cos (dimAngle d)` for `2 ≤ d`.
 - `dimRatioSq_def` : unfolding equation of `dimRatioSq d`.
 - `dimRatioSq_two`, `dimRatioSq_three` : `dimRatioSq 2 = dimRatioSq 3 = 1`.
-- `dimRatioSq_four_eq` : `dimRatioSq 4 = (99 - 42 √5) / 5`.
+- `dimRatioSq_four` : `dimRatioSq 4 = (99 - 42 √5) / 5`.
 - `dimRatioSq_five` : `dimRatioSq 5 = 28 / 27`.
 - `one_lt_dimRatioSq` : `1 < dimRatioSq d` for `4 ≤ d`.
 -/
@@ -93,7 +93,7 @@ theorem dimRatioSq_three : dimRatioSq 3 = 1 := by
 
 /-- `dimRatioSq 4 = (99 - 42 √5) / 5`. -/
 @[simp]
-theorem dimRatioSq_four_eq : dimRatioSq 4 = (99 - 42 * √5) / 5 := by
+theorem dimRatioSq_four : dimRatioSq 4 = (99 - 42 * √5) / 5 := by
   simp only [dimRatioSq, dimAngle, Nat.cast_ofNat]
   have e1 : (4 : ℝ) + 1 = 5 := by norm_num
   have e2 : (4 : ℝ) - 1 = 3 := by norm_num
@@ -113,7 +113,7 @@ theorem dimRatioSq_four_eq : dimRatioSq 4 = (99 - 42 * √5) / 5 := by
   linear_combination (21 / 4 : ℝ) * hs5
 
 private theorem one_lt_dimRatioSq_four : 1 < dimRatioSq 4 := by
-  rw [dimRatioSq_four_eq]
+  rw [dimRatioSq_four]
   have h5 : (0 : ℝ) < 5 := by norm_num
   rw [one_lt_div h5]
   have h : √5 < (47 : ℝ) / 21 := by
@@ -137,7 +137,7 @@ private theorem one_lt_dimRatioSq_five : 1 < dimRatioSq 5 := by
 /-- The threshold `(d - 1) ((d + 1)² - 4) / ((d - 1) ((d + 1)² + 2) + 3 (d + 1))` for
 `cos (π / (d + 1)) ^ 2`: below it, `1 < dimRatioSq d`
 (`one_lt_dimRatioSq_of_cos_lt_threshold`). Internal to the `d ≥ 6` argument. -/
-private noncomputable def thresholdCoherenceConstant (d : ℕ) : ℝ :=
+private noncomputable def thresholdDimRatio (d : ℕ) : ℝ :=
   ((d : ℝ) - 1) * (((d : ℝ) + 1) ^ 2 - 4) /
     (((d : ℝ) - 1) * (((d : ℝ) + 1) ^ 2 + 2) + 3 * ((d : ℝ) + 1))
 
@@ -189,7 +189,7 @@ private theorem dimRatioSq_eq_cos_form (d : ℕ) :
 
 private theorem one_lt_dimRatioSq_of_cos_lt_threshold
     (d : ℕ) (hd : 2 ≤ d)
-    (hthr : cos (π / ((d : ℝ) + 1)) ^ 2 < thresholdCoherenceConstant d) :
+    (hthr : cos (π / ((d : ℝ) + 1)) ^ 2 < thresholdDimRatio d) :
     1 < dimRatioSq d := by
   have hcos_pos : 0 < cos (π / ((d : ℝ) + 1)) := by
     have h := cos_dimAngle_pos d hd
@@ -208,7 +208,7 @@ private theorem one_lt_dimRatioSq_of_cos_lt_threshold
   have hthr' : c <
       ((d : ℝ) - 1) * (N ^ 2 - 4) /
         (((d : ℝ) - 1) * (N ^ 2 + 2) + 3 * N) := by
-    simpa [c, N, thresholdCoherenceConstant] using hthr
+    simpa [c, N, thresholdDimRatio] using hthr
   have ha : 0 < (d : ℝ) - 1 := by
     have : (2 : ℝ) ≤ d := by exact_mod_cast hd
     linarith
@@ -330,8 +330,8 @@ private theorem cos_sq_lt_one_sub_sinLowerBound_sq (N : ℝ) (hN : (7 : ℝ) ≤
     pow_le_pow_left₀ hpos_lo hs0_ge 2
   linarith [hcos2, hs0sq]
 
-private theorem one_sub_thresholdCoherenceConstant_eq (d : ℕ) (hd : 2 ≤ d) :
-    1 - thresholdCoherenceConstant d =
+private theorem one_sub_thresholdDimRatio_eq (d : ℕ) (hd : 2 ≤ d) :
+    1 - thresholdDimRatio d =
       (9 * ((d : ℝ) + 1) - 12) /
         (((d : ℝ) + 1) ^ 3 - 2 * ((d : ℝ) + 1) ^ 2 +
           5 * ((d : ℝ) + 1) - 4) := by
@@ -342,9 +342,9 @@ private theorem one_sub_thresholdCoherenceConstant_eq (d : ℕ) (hd : 2 ≤ d) :
       have : (2 : ℝ) ≤ d := by exact_mod_cast hd
       linarith
     positivity
-  have hthr : thresholdCoherenceConstant d =
+  have hthr : thresholdDimRatio d =
       (N - 2) * (N ^ 2 - 4) / ((N - 2) * (N ^ 2 + 2) + 3 * N) := by
-    unfold thresholdCoherenceConstant; rw [hd1]
+    unfold thresholdDimRatio; rw [hd1]
   rw [hthr]
   have hD : (N - 2) * (N ^ 2 + 2) + 3 * N =
       N ^ 3 - 2 * N ^ 2 + 5 * N - 4 := by ring
@@ -374,9 +374,9 @@ private theorem sq_sinLowerBound_ge (N : ℝ) (hNpos : 0 < N) :
   nlinarith [hsq, hnn, h2u]
 
 /-- For `d ≥ 6`, the squared Taylor lower bound for `sin (π / (d + 1))` exceeds
-`1 - thresholdCoherenceConstant d`. -/
+`1 - thresholdDimRatio d`. -/
 private theorem sq_sinLowerBound_gt_one_sub_threshold (d : ℕ) (hd : 6 ≤ d) :
-    (sinLowerBound ((d : ℝ) + 1)) ^ 2 > 1 - thresholdCoherenceConstant d := by
+    (sinLowerBound ((d : ℝ) + 1)) ^ 2 > 1 - thresholdDimRatio d := by
   have hd2 : 2 ≤ d := by omega
   set N := (d : ℝ) + 1
   have hNnat : 7 ≤ d + 1 := by omega
@@ -388,7 +388,7 @@ private theorem sq_sinLowerBound_gt_one_sub_threshold (d : ℕ) (hd : 6 ≤ d) :
   have hweak : s0lo ^ 2 ≥
       ((314 : ℝ)/100)^2 / N ^ 2 * (1 - ((315 : ℝ)/100)^2 / (3 * N ^ 2)) :=
     sq_sinLowerBound_ge N hNpos
-  have h1mthr := one_sub_thresholdCoherenceConstant_eq d hd2
+  have h1mthr := one_sub_thresholdDimRatio_eq d hd2
   have hden_pos : 0 < N ^ 3 - 2 * N ^ 2 + 5 * N - 4 := by
     nlinarith [hN, hNpos]
   have hkey := sinLowerBound_poly_gt (d + 1) hNnat
@@ -397,7 +397,7 @@ private theorem sq_sinLowerBound_gt_one_sub_threshold (d : ℕ) (hd : 6 ≤ d) :
           (N ^ 3 - 2 * N ^ 2 + 5 * N - 4) >
         (9 * N - 12) * N ^ 2 := by
     simpa [N] using hkey
-  have h1 : 1 - thresholdCoherenceConstant d =
+  have h1 : 1 - thresholdDimRatio d =
       (9 * N - 12) / (N ^ 3 - 2 * N ^ 2 + 5 * N - 4) := by
     simpa [N] using h1mthr
   rw [h1, gt_iff_lt]
@@ -431,10 +431,10 @@ private theorem one_lt_dimRatioSq_of_six_le (d : ℕ) (hd : 6 ≤ d) :
   have hcos_ub := cos_sq_lt_one_sub_sinLowerBound_sq N hN
   set s0lo := sinLowerBound N
   have hcos_lt : cos (π / N) ^ 2 < 1 - s0lo ^ 2 := hcos_ub
-  have hs0_gt : s0lo ^ 2 > 1 - thresholdCoherenceConstant d :=
+  have hs0_gt : s0lo ^ 2 > 1 - thresholdDimRatio d :=
     sq_sinLowerBound_gt_one_sub_threshold d hd
-  have hcos_thr : cos (π / N) ^ 2 < thresholdCoherenceConstant d := by
-    have : 1 - s0lo ^ 2 < thresholdCoherenceConstant d := by linarith [hs0_gt]
+  have hcos_thr : cos (π / N) ^ 2 < thresholdDimRatio d := by
+    have : 1 - s0lo ^ 2 < thresholdDimRatio d := by linarith [hs0_gt]
     linarith [hcos_lt]
   exact one_lt_dimRatioSq_of_cos_lt_threshold d hd2
     (by simpa [N] using hcos_thr)
