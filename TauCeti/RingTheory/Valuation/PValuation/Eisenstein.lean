@@ -136,7 +136,7 @@ private theorem valuation_le_valuation_sub_sum (hW : IsPValuation p d W) {ϖ : L
   -- So the sum has the value of its largest term.
   obtain ⟨j, -, hS⟩ := Finset.exists_mem_eq_sup Finset.univ ⟨⟨0, he⟩, Finset.mem_univ _⟩
     fun i ↦ v (T i)
-  rw [← v.map_sum_eq_sup_of_ne _ _ fun i _ j _ hij hi _ hvij ↦ hij (hdist i j hi hvij)] at hS
+  rw [← v.map_sum_eq_sup_of_ne fun i _ j _ hij hi hvij ↦ hij (hdist i j hi hvij)] at hS
   have hjlt := j.isLt
   -- Its residue modulo `e` differs from that of the leading term.
   have hne : v (∑ i, T i) ≠ v ((e : L) * ϖ ^ (e - 1)) := fun h ↦ by
