@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Matrix.IterativeMethods.ConjugateGradient
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Chebyshev.ShiftedResidual
 import Mathlib.RingTheory.Polynomial.Tower
+import TauCeti.Algebra.Polynomial.DivX
 import TauCeti.Algebra.Polynomial.DivX.Aeval
 import TauCeti.Analysis.Matrix.ApproximateInverse
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
@@ -100,11 +101,8 @@ theorem chebyshevIterate_sub_mem_krylov {R : Type*} [CommRing R] [Algebra ℝ R]
   rw [chebyshevIterate_def, add_sub_cancel_left, ← aeval_map_algebraMap R]
   apply aeval_mulVec_mem_krylov
   refine degree_map_le.trans_lt ?_
-  rw [degree_neg, degree_lt_iff_coeff_zero]
-  intro m hm
-  rw [coeff_divX]
-  exact coeff_eq_zero_of_natDegree_lt
-    ((natDegree_chebyshevResidual_le α β k).trans_lt (Nat.lt_succ_of_le hm))
+  rw [degree_neg]
+  exact degree_divX_lt_of_natDegree_le (natDegree_chebyshevResidual_le α β k)
 
 variable {𝕜 : Type*} [RCLike 𝕜] {A : Matrix ι ι 𝕜} {α β : ℝ}
 

@@ -38,6 +38,15 @@ section Semiring
 
 variable [Semiring R]
 
+/-- If `p` has natural degree at most `k`, dropping its constant term and dividing by `X`
+gives a polynomial of degree strictly less than `k`, even when `k = 0`. -/
+theorem degree_divX_lt_of_natDegree_le {p : R[X]} {k : ℕ} (hp : p.natDegree ≤ k) :
+    p.divX.degree < k := by
+  rw [degree_lt_iff_coeff_zero]
+  intro m hm
+  rw [coeff_divX]
+  exact coeff_eq_zero_of_natDegree_lt (hp.trans_lt (Nat.lt_succ_of_le hm))
+
 /-- The `m`-th iterate of `divX` lowers the indices of the coefficients by `m`. -/
 @[simp]
 theorem coeff_iterate_divX (m : ℕ) (p : R[X]) (n : ℕ) :
