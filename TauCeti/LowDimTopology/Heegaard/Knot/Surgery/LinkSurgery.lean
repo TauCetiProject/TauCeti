@@ -9,6 +9,8 @@ public import Mathlib.Algebra.MvPolynomial.Equiv
 public import TauCeti.LowDimTopology.Heegaard.Knot.LinkSurgery
 public import TauCeti.LowDimTopology.Heegaard.Knot.Surgery
 
+import TauCeti.Algebra.MvPolynomial.Equiv
+
 /-!
 # The knot complexes `A_s` as generalized Floer complexes of a one-component link
 
@@ -79,11 +81,6 @@ variable {n : ℕ} {Point : Type u} {Region : Type v} {Basepoint : Type w}
 
 section Polynomial
 
-/-- The identification of `MvPolynomial Unit 𝔽₂` with `𝔽₂[U]` sends the variable to `U`. -/
-private theorem uniqueAlgEquiv_X_pow (k : ℕ) :
-    MvPolynomial.uniqueAlgEquiv (ZMod 2) Unit (MvPolynomial.X () ^ k) = X ^ k := by
-  simp
-
 /-- For a single component, `U^{a(x)}` is `U ^ max(A(x) - s, 0)`. -/
 private theorem linkSurgeryShift_unit (x : H.Generator) :
     H.linkSurgeryShift (fun _ : Unit => A) (fun _ => s) x =
@@ -100,7 +97,7 @@ private theorem mem_range_linkSurgeryVerticalMap_unit_iff
   rw [mem_range_linkSurgeryVerticalMap_iff, mem_knotMinusAlexanderFiltration_iff]
   refine forall_congr' fun x => ?_
   rw [linkSurgeryShift_unit, ← map_dvd_iff (MvPolynomial.uniqueAlgEquiv (ZMod 2) Unit),
-    uniqueAlgEquiv_X_pow, X_pow_dvd_iff, Finsupp.mapRange_apply]
+    map_pow, MvPolynomial.uniqueAlgEquiv_X, X_pow_dvd_iff, Finsupp.mapRange_apply]
   refine ⟨fun h k hk => ?_, fun h k hk => ?_⟩
   · by_contra hlt
     exact hk (h k (by omega))
@@ -176,8 +173,9 @@ theorem coeff_knotSurgeryEquivLinkSurgery_apply (c : H.knotInfinitySurgerySubmod
   have h := congr($(linkSurgeryVerticalMap_knotSurgeryEquivLinkSurgery c) x)
   rw [linkSurgeryVerticalMap_apply, linkSurgeryShift_unit, Finsupp.mapRange_apply] at h
   have h' := congr((MvPolynomial.uniqueAlgEquiv (ZMod 2) Unit $h).coeff ((A x - s).toNat + k))
-  rw [AlgEquiv.apply_symm_apply, coeff_knotSurgeryVerticalMap_apply, map_mul,
-    uniqueAlgEquiv_X_pow, add_comm, coeff_mul_X_pow, MvPolynomial.coeff_uniqueAlgEquiv] at h'
+  rw [AlgEquiv.apply_symm_apply, coeff_knotSurgeryVerticalMap_apply, map_mul, map_pow,
+    MvPolynomial.uniqueAlgEquiv_X, add_comm, coeff_mul_X_pow,
+    MvPolynomial.coeff_uniqueAlgEquiv] at h'
   rw [h', add_comm]
 
 /-- **The identification intertwines the horizontal maps.** The horizontal map `x ↦ U^{b(x)} x` of
@@ -197,7 +195,8 @@ theorem linkSurgeryVerticalMap_neg_knotSurgeryEquivLinkSurgery
   obtain ⟨k, rfl⟩ : ∃ k, m = Finsupp.single () k := ⟨_, Finsupp.unique_single m⟩
   rw [Finsupp.single_eq_same]
   -- Read the coefficient of `U^k` of `(the coefficient of x) * U^{b(x)}` through `𝔽₂[U]`.
-  rw [← MvPolynomial.coeff_uniqueAlgEquiv, map_mul, uniqueAlgEquiv_X_pow, coeff_mul_X_pow']
+  rw [← MvPolynomial.coeff_uniqueAlgEquiv, map_mul, map_pow, MvPolynomial.uniqueAlgEquiv_X,
+    coeff_mul_X_pow']
   split_ifs with hk
   · rw [MvPolynomial.coeff_uniqueAlgEquiv, coeff_knotSurgeryEquivLinkSurgery_apply]
     congr 3 <;> omega
