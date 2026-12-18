@@ -38,6 +38,8 @@ inverse on cohomology.
 
 * `TauCeti.PolynomialInterval.tensorIntegralFrom`: integration `∫ₐᵗ` from `a` in the interval
   factor of `A ⊗ Λ(t, dt)`.
+* `TauCeti.PolynomialInterval.tensorLinearContraction`: the contraction of `A ⊗ Λ(t, dt)` onto
+  `A`, with inclusion `ι`, projection `id_A ⊗ ε_a`, and homotopy `∫ₐᵗ`.
 
 ## Main results
 
