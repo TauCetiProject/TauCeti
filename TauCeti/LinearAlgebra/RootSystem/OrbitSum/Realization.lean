@@ -315,6 +315,17 @@ theorem forall_mem_support_base_iff {p : P.foldedIndices σ → Prop} :
   obtain rfl : u = ⟨P.orbitSum σ j, P.orbitSum_mem_foldedIndices σ j⟩ := Subtype.ext hju.symm
   exact h j hj
 
+include F in
+/-- In the presence of a realization, the ambient orbit-sum image contains no positive
+integer multiple of one of its members by a factor of at least two. -/
+theorem nsmul_notMem_foldedIndices [CharZero R]
+    [HasUniqueDiv (LinearMap.fixedSubmodule σ.weightMap)]
+    {m : ℕ} [m.AtLeastTwo]
+    {x : M} (hx : x ∈ P.foldedIndices σ) : m • x ∉ P.foldedIndices σ := by
+  intro hm
+  refine F.pairing.nsmul_notMem_range_root (n := m) (i := ⟨x, hx⟩) ⟨⟨_, hm⟩, ?_⟩
+  exact Subtype.ext (by rw [Submodule.coe_smul_of_tower, F.coe_root, F.coe_root])
+
 end Basic
 
 /-! ### Uniqueness -/

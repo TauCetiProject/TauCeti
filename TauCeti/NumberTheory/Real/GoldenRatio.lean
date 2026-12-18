@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.QuadraticAlgebra.Basic
 public import Mathlib.Analysis.Complex.Basic
 public import Mathlib.Analysis.SpecialFunctions.Log.Basic
+public import Mathlib.Analysis.SpecialFunctions.Trigonometric.Basic
 public import Mathlib.NumberTheory.Real.GoldenRatio
 
 import Mathlib.Analysis.Complex.ExponentialBounds
@@ -50,6 +51,7 @@ and `q` that are not both zero, which holds because the product is the nonzero i
   zero, `1 ≤ |q * φ - p| * (|q * φ - p| + |q| * √5)`.
 * `TauCeti.le_goldenRatio_mul_of_sq_sub_sqrt_five_mul_add_sq_nonpos`: for `0 ≤ x`, the
   inequality `y ^ 2 - √5 * x * y + x ^ 2 ≤ 0` gives `y ≤ φ * x`.
+* `TauCeti.two_mul_cos_pi_div_five_eq_goldenRatio`: `2 * Real.cos (Real.pi / 5) = φ`.
 -/
 
 public section
@@ -192,5 +194,12 @@ theorem le_goldenRatio_mul_of_sq_sub_sqrt_five_mul_add_sq_nonpos {x y : ℝ} (hx
   have h₁ : 0 < y - φ * x := sub_pos.2 (not_le.1 hc)
   have h₂ : 0 < y - (φ - 1) * x := by nlinarith
   nlinarith [mul_pos h₁ h₂]
+
+/-- `2 * cos (π / 5)` equals the golden ratio `φ`. -/
+theorem two_mul_cos_pi_div_five_eq_goldenRatio :
+    2 * Real.cos (Real.pi / 5) = Real.goldenRatio := by
+  rw [Real.goldenRatio]
+  norm_num [Real.cos_pi_div_five]
+  ring
 
 end TauCeti

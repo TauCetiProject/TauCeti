@@ -46,6 +46,16 @@ public section
 
 open TensorProduct
 
+/-- A tensor with the unit of the base quotient vanishes exactly when its
+left factor belongs to the extended ideal. -/
+@[simp]
+theorem Ideal.tmul_one_eq_zero_iff_mem_map {R B : Type*} [CommRing R] [CommRing B]
+    [Algebra R B] (I : Ideal R) (x : B) :
+    x ⊗ₜ[R] (1 : R ⧸ I) = 0 ↔ x ∈ I.map (algebraMap R B) := by
+  let e := Algebra.TensorProduct.quotIdealMapEquivTensorQuot B I
+  rw [← Algebra.TensorProduct.quotIdealMapEquivTensorQuot_mk B I, map_eq_zero_iff e e.injective,
+    Ideal.Quotient.eq_zero_iff_mem]
+
 /-- The quotient of `B` by the extension of `I` is the base change of `B` along `A → A ⧸ I`. -/
 theorem TauCeti.quotient_map_isPushout {A : Type*} (B : Type*)
     [CommRing A] [CommRing B] [Algebra A B] (I : Ideal A) :
