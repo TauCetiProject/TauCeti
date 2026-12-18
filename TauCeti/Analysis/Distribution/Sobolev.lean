@@ -382,8 +382,9 @@ theorem memSobolev_of_ae_eq_of_hasCompactSupport {s : ℝ} {p : ENNReal} [Fact (
 directional derivative of order at most `2ℓ` of a tempered distribution `f` lies in `H^{s,p}`,
 then `f` lies in `H^{s+2ℓ,p}`, for every exponent `1 ≤ p ≤ ∞`. The Bessel potential
 `J^{2ℓ} = (1 - (2π)⁻² Δ)^ℓ` is a differential operator of order `2ℓ`, so no multiplier theorem is
-needed. Odd orders behave differently: at `p = 1` and `p = ∞`, first derivatives in `Lᵖ` do not
-give `H^{1,p}`. -/
+needed. At order one the situation differs: at `p = 1` and `p = ∞`, first derivatives in `Lᵖ` do
+not give `H^{1,p}` (`TauCeti.exists_wkp_value_ae_eq_and_not_memSobolev_one_one`,
+`TauCeti.exists_wkp_value_ae_eq_and_not_memSobolev_one_top`). -/
 theorem memSobolev_add_two_mul_of_forall_iteratedLineDerivOp {s : ℝ} {p : ENNReal} [Fact (1 ≤ p)]
     {ℓ : ℕ} {f : 𝓢'(E, F)} (h : ∀ n ≤ 2 * ℓ, ∀ v : Fin n → E, MemSobolev s p (∂^{v} f)) :
     MemSobolev (s + 2 * ℓ) p f := by

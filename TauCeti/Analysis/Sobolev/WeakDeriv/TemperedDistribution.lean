@@ -113,20 +113,6 @@ theorem HasWeakFDerivOn.exists_ae_eq_apply_and_lineDerivOp_eq {v : E → F} {V :
       (((hV.hasWeakLineDerivOn e).congr_ae (ae_restrict_of_ae hv.coeFn_toLp.symm)).congr_ae_deriv
         (ae_restrict_of_ae hVe.coeFn_toLp.symm))
 
-omit [FiniteDimensional ℝ E] in
-/-- An iterated tempered derivative of an `Lᵖ` function, evaluated on a real Schwartz function,
-is the integral of the reversed iterated derivative of the test function against the function,
-with sign `(-1)ⁿ`. -/
-private theorem iteratedLineDerivOp_toTemperedDistribution_apply_postcompCLM {n : ℕ}
-    (u : Lp F p μ) (v : Fin n → E) (φ : 𝓢(E, ℝ)) :
-    ∂^{v} (Lp.toTemperedDistribution u) (φ.postcompCLM Complex.ofRealCLM) =
-      (-1 : ℝ) ^ n • ∫ x, (∂^{v ∘ Fin.rev} φ) x • u x ∂μ := by
-  rw [TemperedDistribution.iteratedLineDerivOp_apply_apply,
-    SchwartzMap.iteratedLineDerivOp_postcompCLM]
-  simp only [Lp.toTemperedDistribution_apply, SchwartzMap.postcompCLM_apply,
-    Complex.ofRealCLM_apply, Complex.coe_smul]
-  rw [← Complex.coe_smul, Complex.ofReal_pow, Complex.ofReal_neg, Complex.ofReal_one]
-
 /-- **Iterated weak derivatives are iterated tempered derivatives.** Differentiating an `Lᵖ`
 function as a tempered distribution along the directions `v : Fin n → E` gives its iterated weak
 derivative along `v`, whenever that derivative is represented by an `L^q` function, `q ≥ 1`. No
@@ -136,11 +122,9 @@ theorem HasWeakIteratedLineDerivOn.iteratedLineDerivOp_toTemperedDistribution_eq
     ∂^{v} (Lp.toTemperedDistribution u) = Lp.toTemperedDistribution u' := by
   have hS := (hasWeakIteratedLineDerivOn_top_iff_schwartzMap Fact.out Fact.out (Lp.memLp u)
     (Lp.memLp u')).1 (h.comp_perm Fin.revPerm)
-  have hrev : ⇑(Fin.revPerm : Equiv.Perm (Fin n)) = Fin.rev := funext Fin.revPerm_apply
   refine TemperedDistribution.ext_real fun φ _ ↦ ?_
-  rw [iteratedLineDerivOp_toTemperedDistribution_apply_postcompCLM, ← hrev, hS φ, smul_smul,
-    ← mul_pow, neg_one_mul, neg_neg, one_pow, one_smul]
-  simp [Lp.toTemperedDistribution_apply]
+  rw [Lp.iteratedLineDerivOp_toTemperedDistribution_apply_postcompCLM, hS φ]
+  simp [smul_smul, ← mul_pow, Lp.toTemperedDistribution_apply]
 
 /-- If the iterated tempered derivative of an `Lᵖ` function along `v : Fin n → E` is represented by
 an `L^q` function, possibly with a different exponent, then the latter is its iterated weak
@@ -155,12 +139,11 @@ theorem hasWeakIteratedLineDerivOn_of_iteratedLineDerivOp_toTemperedDistribution
   refine (hasWeakIteratedLineDerivOn_top_iff_schwartzMap Fact.out Fact.out (Lp.memLp u)
     (Lp.memLp u')).2 fun φ ↦ ?_
   have heq := congrArg (fun T : 𝓢'(E, F) ↦ T (φ.postcompCLM Complex.ofRealCLM)) h
-  have hu' : ∫ x, φ x • u' x ∂μ =
-      Lp.toTemperedDistribution u' (φ.postcompCLM Complex.ofRealCLM) := by
-    simp [Lp.toTemperedDistribution_apply]
-  have hrev : ⇑(Fin.revPerm : Equiv.Perm (Fin n)) = Fin.rev := funext Fin.revPerm_apply
-  rw [hu', ← heq, iteratedLineDerivOp_toTemperedDistribution_apply_postcompCLM, ← hrev, smul_smul,
-    ← mul_pow, neg_one_mul, neg_neg, one_pow, one_smul]
+  simp only [Lp.iteratedLineDerivOp_toTemperedDistribution_apply_postcompCLM,
+    Lp.toTemperedDistribution_apply, SchwartzMap.postcompCLM_apply, Complex.ofRealCLM_apply,
+    Complex.coe_smul] at heq
+  rw [← heq, smul_smul, ← mul_pow]
+  simp
 
 /-- For an `Lᵖ` function and an `L^q` candidate derivative, `1 ≤ p, q ≤ ∞`, iterated weak
 differentiation along `v : Fin n → E` on the whole space is exactly iterated differentiation of

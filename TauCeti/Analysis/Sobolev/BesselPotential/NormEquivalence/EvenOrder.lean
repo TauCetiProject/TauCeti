@@ -32,9 +32,10 @@ because the Bessel potential of even order `J^{2ℓ} = (1 - (2π)⁻² Δ)^ℓ` 
 `J^{2ℓ} u` is a finite combination of the iterated weak derivatives of `u`
 (`TemperedDistribution.memSobolev_add_two_mul_of_forall_iteratedLineDerivOp`), which are its
 iterated tempered derivatives
-(`TauCeti.HasWeakIteratedLineDerivOn.iteratedLineDerivOp_toTemperedDistribution_eq`). For odd orders
+(`TauCeti.HasWeakIteratedLineDerivOn.iteratedLineDerivOp_toTemperedDistribution_eq`). At order 1
 and `p ∈ {1, ∞}` the inclusion fails already for scalars on the line
-(`TauCeti.exists_wkp_value_ae_eq_and_not_memSobolev_one_one`). The reverse inclusion, and so the
+(`TauCeti.exists_wkp_value_ae_eq_and_not_memSobolev_one_one`,
+`TauCeti.exists_wkp_value_ae_eq_and_not_memSobolev_one_top`). The reverse inclusion, and so the
 equivalence of the two norms for `1 < p < ∞`, is a multiplier estimate; for scalar functions it is
 Calderón's theorem (`MeasureTheory.Lp.memSobolev_natCast_iff_exists_wkp_value_eq`).
 
@@ -93,8 +94,9 @@ private def toDistrL (k : ℕ) :
   ((Lp.toTemperedDistributionCLM X volume p).restrictScalars ℝ).comp (valueL k)
 
 private theorem toDistrL_apply (k : ℕ) (u : (sobolevGraph (volume : Measure E) ⊤ p X k).Carrier) :
-    toDistrL k u = valueL k u :=
-  rfl
+    toDistrL k u = valueL k u := by
+  simp only [toDistrL, ContinuousLinearMap.comp_apply, ContinuousLinearMap.coe_restrictScalars',
+    Lp.toTemperedDistributionCLM_apply]
 
 private theorem memSobolev_valueL (ℓ : ℕ)
     (u : (sobolevGraph (volume : Measure E) ⊤ p X (2 * ℓ)).Carrier) :
@@ -107,7 +109,9 @@ variable (X p) in
 `1 ≤ p ≤ ∞`, the map sending an element of the iterated weak-derivative graph of order `2ℓ` on the
 whole space to the tempered distribution of its value, as an element of Mathlib's Bessel-potential
 space. It is continuous and injective
-(`TauCeti.sobolevGraphToBesselPotentialSpaceL_injective`). -/
+(`TauCeti.sobolevGraphToBesselPotentialSpaceL_injective`), and `u` is sent to the element of
+`H^{2ℓ,p}` whose `Lᵖ` function is the value of `u`
+(`TauCeti.sobolevGraphToBesselPotentialSpaceL_eq_iff`). -/
 def sobolevGraphToBesselPotentialSpaceL (ℓ : ℕ) :
     (sobolevGraph (volume : Measure E) ⊤ p X (2 * ℓ)).Carrier →L[ℝ] H^{2 * ℓ, p}(E, X) :=
   let L : (sobolevGraph (volume : Measure E) ⊤ p X (2 * ℓ)).Carrier →ₗ[ℝ] H^{2 * ℓ, p}(E, X) :=
@@ -172,5 +176,26 @@ theorem inclusionLp_sobolevGraphToBesselPotentialSpaceL_of_ae_eq {ℓ : ℕ}
       g :=
   (BesselPotentialSpace.inclusionLp_eq_iff _).2
     (toDistr_sobolevGraphToBesselPotentialSpaceL_of_ae_eq hg).symm
+
+/-- Through the inclusion `H^{2ℓ,p} ⊆ Lᵖ`, `sobolevGraphToBesselPotentialSpaceL X p ℓ u` is almost
+everywhere the value of `u`. -/
+theorem coeFn_inclusionLp_sobolevGraphToBesselPotentialSpaceL (ℓ : ℕ)
+    (u : (sobolevGraph (volume : Measure E) ⊤ p X (2 * ℓ)).Carrier) :
+    BesselPotentialSpace.inclusionLp (by positivity) (sobolevGraphToBesselPotentialSpaceL X p ℓ u)
+      =ᵐ[volume] (sobolevGraph (volume : Measure E) ⊤ p X (2 * ℓ)).value u := by
+  rw [inclusionLp_sobolevGraphToBesselPotentialSpaceL_of_ae_eq
+    (g := valueL (2 * ℓ) u) (.of_forall fun x ↦ (valueL_apply _ u x).symm)]
+  exact .of_forall (valueL_apply _ u)
+
+/-- `sobolevGraphToBesselPotentialSpaceL X p ℓ u` is the only element of `H^{2ℓ,p}(E, X)` whose
+`Lᵖ` function is almost everywhere the value of `u`. -/
+theorem sobolevGraphToBesselPotentialSpaceL_eq_iff {ℓ : ℕ}
+    {u : (sobolevGraph (volume : Measure E) ⊤ p X (2 * ℓ)).Carrier} {h : H^{2 * ℓ, p}(E, X)} :
+    sobolevGraphToBesselPotentialSpaceL X p ℓ u = h ↔
+      BesselPotentialSpace.inclusionLp (by positivity) h
+        =ᵐ[volume] (sobolevGraph (volume : Measure E) ⊤ p X (2 * ℓ)).value u := by
+  refine ⟨fun hu ↦ hu ▸ coeFn_inclusionLp_sobolevGraphToBesselPotentialSpaceL ℓ u, fun hh ↦ ?_⟩
+  exact BesselPotentialSpace.ext_of_ae_eq_inclusionLp _
+    ((coeFn_inclusionLp_sobolevGraphToBesselPotentialSpaceL ℓ u).trans hh.symm)
 
 end TauCeti
