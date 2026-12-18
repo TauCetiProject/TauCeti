@@ -8,7 +8,7 @@ module
 public import TauCeti.Geometry.Manifold.VectorBundle.SpinC.Connection.Basic
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.UnitSection
 public import TauCeti.Geometry.Manifold.VectorBundle.Associated.CovariantDerivative.Smooth
-public import TauCeti.Geometry.Manifold.VectorBundle.Associated.LinearMap
+public import TauCeti.Geometry.Manifold.VectorBundle.Complexification
 
 /-!
 # The `Spinᶜ` connection adapted to a unit spinor
@@ -26,13 +26,16 @@ by `i`, this reads
 
 `∇^(A + π^* ã) = ∇^A + (a / 2) ⊗ J` on `W^ε`,  `∇^(A + π^* ã) = ∇^A + a ⊗ J` on `L`
 
-(`Orientation.covariantDerivative_add_mpullback_proj_realDetLiftForm_eq_addOneForm`,
-`CliffordAlgebra.spinCGroup.covariantDerivative_add_mpullback_proj_realDetLiftForm_eq_addOneForm`),
+(`Orientation.`
+`covariantDerivative_add_mpullback_proj_realDetLiftForm_eq_addOneForm_smulRightOneForm`,
+`CliffordAlgebra.spinCGroup.`
+`covariantDerivative_add_mpullback_proj_realDetLiftForm_eq_addOneForm_smulRightOneForm`),
 so the results on twisted connections and on the connection adapted to a unit section
 (`TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.UnitSection`) apply to `Spinᶜ`
 connections. On `L` this gives the curvature `F_(A + π^* ã) = F_A + i da`
 (`CliffordAlgebra.spinCGroup.`
-`curvatureOperator_covariantDerivative_add_mpullback_proj_realDetLiftForm`).
+`curvatureOperator_covariantDerivative_add_mpullback_proj_realDetLiftForm`, in
+`TauCeti.Geometry.Manifold.VectorBundle.SpinC.Curvature`).
 
 **The canonical connection of a unit spinor.** Let `u` be a section of unit spinors, and let
 `θ(v) = ⟪i u, ∇^A_v u⟫` be its phase form for `∇^A` (`CovariantDerivative.phaseForm`), for the
@@ -48,7 +51,6 @@ isometrically on the model. Then:
   (`CovariantDerivative.unitSectionConnection`), for which `∇u` is orthogonal to the complex
   line `ℂ u`
   (`Orientation.covariantDerivative_add_mpullback_proj_realDetLiftForm_eq_unitSectionConnection`);
-  on `L` it induces `∇^A - 2 i θ`, of curvature `F_A - 2 i dθ`;
 * `A₀` does not depend on the reference connection: starting from `A + π^* ã` instead of `A`
   gives the same connection form when `‖u‖ = 1`
   (`Orientation.add_mpullback_proj_realDetLiftForm_add_mpullback_proj_realDetLiftForm_eq`);
@@ -56,7 +58,7 @@ isometrically on the model. Then:
   `A₀` exists and is a connection form on `P`
   (`Orientation.exists_isConnectionForm_covariantDerivative_eq_unitSectionConnection`). Its
   smoothness uses that multiplication by `i` is a smooth endomorphism field of `W^ε`
-  (`TauCeti.AssociatedBundle.contMDiff_of_apply_eq_smul`).
+  (`TauCeti.contMDiff_smulIEquiv_bundle`).
 
 On a symplectic four-manifold with its canonical `Spinᶜ` structure, Taubes takes for `u` the
 canonical spinor `u₀`, spanning the trivial summand of `W⁺ = ℂ ⊕ K⁻¹`; then `A₀` is his canonical
@@ -146,7 +148,7 @@ theorem phaseForm_covariantDerivative_add_mpullback_proj_realDetLiftForm_apply
         (spinCGroup.realDetLiftForm 4 hpos a))).phaseForm J u x v =
       (AssociatedBundle.covariantDerivative A).phaseForm J u x v +
         ‖u x‖ ^ 2 * a.val x ![v] / 2 := by
-  rw [covariantDerivative_add_mpullback_proj_realDetLiftForm_eq_addOneForm A a hJ,
+  rw [covariantDerivative_add_mpullback_proj_realDetLiftForm_eq_addOneForm_smulRightOneForm A a hJ,
     phaseForm_addOneForm_smulRightOneForm, hJ, norm_smul, Complex.norm_I, one_mul]
   simp only [SetLike.val_smul, Pi.smul_apply, smul_apply, smul_eq_mul]
   ring
@@ -182,7 +184,7 @@ theorem covariantDerivative_add_mpullback_proj_realDetLiftForm_eq_unitSectionCon
         (ManifoldTotalSpace.proj SpinC P) (ManifoldTotalSpace.contMDiff_proj ∞ _ P IB _)
         (spinCGroup.realDetLiftForm 4 hpos ((-2 : ℝ) • θ))) =
       (AssociatedBundle.covariantDerivative A).unitSectionConnection J u := by
-  rw [covariantDerivative_add_mpullback_proj_realDetLiftForm_eq_addOneForm A _ hJ,
+  rw [covariantDerivative_add_mpullback_proj_realDetLiftForm_eq_addOneForm_smulRightOneForm A _ hJ,
     unitSectionConnection_eq_addOneForm_smulRightOneForm _ J u θ hθ, smul_smul]
   norm_num
 
@@ -240,8 +242,11 @@ theorem exists_isConnectionForm_covariantDerivative_eq_unitSectionConnection
   have : (AssociatedBundle.covariantDerivative (F := SpinCHalfSpinor o hQ b ρ ε)
       A).ContMDiffCovariantDerivative (⊤ : ℕ∞) :=
     AssociatedBundle.contMDiffCovariantDerivative_covariantDerivative hA ⊤
-  obtain ⟨θ, hθ⟩ := (AssociatedBundle.covariantDerivative A).exists_smoothForm_eq_phaseForm J u
-    (AssociatedBundle.contMDiff_of_apply_eq_smul Complex.I hJ) hu
+  -- `J` is the multiplication by `i`, a smooth endomorphism field.
+  obtain rfl : J = fun x ↦ (Complex.smulIEquiv (o.spinorBundle hQ b ρ ε P x) : _ →L[ℝ] _) :=
+    funext fun x ↦ ContinuousLinearMap.ext fun ψ ↦ (hJ x ψ).trans (Complex.smulIEquiv_apply ψ).symm
+  obtain ⟨θ, hθ⟩ := (AssociatedBundle.covariantDerivative A).exists_smoothForm_eq_phaseForm _ u
+    contMDiff_smulIEquiv_bundle hu
   exact ⟨θ, hθ, hA.add_mpullback_proj_realDetLiftForm _,
     covariantDerivative_add_mpullback_proj_realDetLiftForm_eq_unitSectionConnection A hJ u θ hθ⟩
 
