@@ -149,15 +149,9 @@ theorem exists_iso_directSumObj_gradedColorInductionPow (m : ℕ) :
         (u : N ⟶ N') x a,
         (E N').hom.hom (((gradedColorInductionPow P Λ β i m).map u).hom x) a =
           ((gradedDividedPowerInductionFunctor P Λ β i m).map u).hom ((E N).hom.hom x a) := by
-  obtain ⟨E, hE⟩ :=
-    exists_iso_directSumObj_gradedDividedPowerInductionFunctor.{u₁, u₂, max u₁ u₂ v}
-      P Λ β i m
-  let h := gradedColorInductionPowIso.{u₁, u₂, v} P Λ β i m
-  refine ⟨fun N ↦ h.app N ≪≫ E N, fun N N' u x a ↦ ?_⟩
-  have hn := congrArg (fun f ↦ f.hom x) (h.hom.naturality u)
-  simp only [GradedModuleCat.hom_comp, LinearMap.comp_apply] at hn
-  simp only [Iso.trans_hom, Iso.app_hom, GradedModuleCat.hom_comp, LinearMap.comp_apply]
-  rw [hn]
-  exact hE N N' u ((h.hom.app N).hom x) a
+  exact NatIso.exists_iso_directSumObj
+    (gradedColorInductionPowIso.{u₁, u₂, v} P Λ β i m)
+    (exists_iso_directSumObj_gradedDividedPowerInductionFunctor.{u₁, u₂, max u₁ u₂ v}
+      P Λ β i m)
 
 end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra

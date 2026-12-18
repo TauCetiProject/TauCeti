@@ -132,11 +132,9 @@ def gradedColorInductionCompCastIso :
   let G := gradedInductionFunctor.{u₁, u₂, max u₁ u₂ v} P Λ β
     (Finsupp.single i (m + l))
   Functor.isoWhiskerLeft F (eqToIso (contentCastEquivalence_functor P Λ hn hβ).symm) ≪≫
-    Functor.isoWhiskerRight
+    Iso.compInverseIso (H := e.symm)
       (gradedColorInductionCompIso P Λ β i m l ≪≫
         Functor.isoWhiskerLeft G (eqToIso (contentCastEquivalence_inverse P Λ hn hβ).symm))
-      e.functor ≪≫ Functor.associator G e.inverse e.functor ≪≫
-        Functor.isoWhiskerLeft G e.counitIso ≪≫ G.rightUnitor
 
 /-- The composite of two same-colour block inductions is a direct sum of shifted copies of
 `Fᵢ^(m+l)`. The shifts are the exponents of `[m+l]ᵢ!`. This includes empty blocks.
@@ -168,17 +166,10 @@ theorem exists_iso_directSumObj_gradedColorInductionComp :
               (congrArg (β + ·) (Finsupp.single_add i m l).symm))).map u).hom x) a =
           ((gradedDividedPowerInductionFunctor P Λ β i (m + l)).map u).hom
             ((E N).hom.hom x a) := by
-  obtain ⟨E, hE⟩ :=
-    exists_iso_directSumObj_gradedDividedPowerInductionFunctor.{u₁, u₂, max u₁ u₂ v}
-      P Λ β i (m + l)
-  let h := gradedColorInductionCompCastIso.{u₁, u₂, v} P Λ β i m l
-  refine ⟨fun N ↦ h.app N ≪≫ E N, fun N N' u x a ↦ ?_⟩
-  have hn := congrArg (fun f ↦ f.hom x) (h.hom.naturality u)
-  simp only [GradedModuleCat.hom_comp, LinearMap.comp_apply] at hn
-  simp only [Iso.trans_hom, Iso.app_hom, GradedModuleCat.hom_comp, LinearMap.comp_apply]
-  simp only [Functor.comp_map] at hn ⊢
-  rw [hn]
-  exact hE N N' u ((h.hom.app N).hom x) a
+  exact NatIso.exists_iso_directSumObj
+    (gradedColorInductionCompCastIso.{u₁, u₂, v} P Λ β i m l)
+    (exists_iso_directSumObj_gradedDividedPowerInductionFunctor.{u₁, u₂, max u₁ u₂ v}
+      P Λ β i (m + l))
 
 end Color
 
