@@ -503,3 +503,19 @@ theorem restrictIcc_inner_congr
   rw [restrictIcc_inner, restrictIcc_inner, h]
 
 end Bundle.ContMDiffRiemannianMetric
+
+namespace TauCeti.Manifold
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E]
+
+/-- The norm inherited by the tangent of an open Euclidean submanifold agrees with
+its ambient coordinate norm. -/
+theorem norm_tangentSpace_open_vectorSpace (Ω : Opens E) (x : Ω)
+    (v : TangentSpace 𝓘(ℝ, E) x) :
+    letI := instRiemannianBundleOpen (I := 𝓘(ℝ, E)) Ω
+    ‖v‖ = norm (E := E) v := by
+  rw [norm_tangentSpace_open, norm_tangentSpace_vectorSpace, tangentSpaceOpenEquiv_apply]
+  -- The model-space tangent is definitionally E; both sides now use its ambient norm.
+  rfl
+
+end TauCeti.Manifold
