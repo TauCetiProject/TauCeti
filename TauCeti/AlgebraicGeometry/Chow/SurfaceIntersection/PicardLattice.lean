@@ -103,7 +103,8 @@ section ProjectivePlane
 
 variable {k V : Type u} [Field k] [AddCommGroup V] [Module k V]
 
-private theorem projectivePlane_picard_facts (hV : Module.finrank k V = 3) :
+/-- The finiteness and regularity hypotheses for the Picard lattice of a projective plane. -/
+theorem projectivePlane_picard_facts (hV : Module.finrank k V = 3) :
     Module.Finite k V ∧ Nontrivial V ∧ IsRegular (Proj (homogeneousSubmodule k V)) ∧
       Module.Free ℤ (Additive (LineBundleClass (Proj (homogeneousSubmodule k V)))) ∧
       Module.Finite ℤ (Additive (LineBundleClass (Proj (homogeneousSubmodule k V)))) := by
@@ -157,7 +158,8 @@ variable {k : Type u} [Field k] {X Y : Scheme.{u}} {n : ℕ}
   [Y.Over (Spec (.of k))] [T.toBase.IsOver (Spec (.of k))]
 
 include hT in
-private theorem tower_picard_facts
+/-- Projectivity, regularity and a finite free Picard group ascend the tower. -/
+theorem tower_picard_facts
     [Module.Free ℤ (Additive (LineBundleClass X))] [Module.Finite ℤ (Additive (LineBundleClass X))] :
     Y.IsProjectiveOver k ∧ IsIntegral Y ∧ IsRegular Y ∧
       Module.Free ℤ (Additive (LineBundleClass Y)) ∧
