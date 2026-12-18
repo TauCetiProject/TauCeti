@@ -156,10 +156,11 @@ private theorem coe_restrictSubmoduleEquiv_apply (L : IntegralLattice V) {N S : 
         (L.restrict S).restrictFull ((N.submoduleOf S).map (L.restrictSubmoduleEmb S)) hN_le) :
         ℚ ⊗[ℤ] S) =
       (L.restrictCarrierEquiv S) ⟨z.val, hNS z.property⟩ := by
-  simp only [restrictSubmoduleEquiv, LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply,
-    LinearEquiv.coe_ofEq_apply, Submodule.coe_equivMapOfInjective_apply, restrictSubmoduleEmb,
-    LinearMap.comp_apply, LinearEquiv.coe_toLinearMap, Submodule.coe_subtype]
-  rfl
+  -- Rewrite the nested equivalences before simplifying the underlying subtype coercions.
+  rw [restrictSubmoduleEquiv, LinearEquiv.trans_apply, LinearEquiv.trans_apply,
+    LinearEquiv.trans_apply, LinearEquiv.symm_apply_apply, LinearEquiv.coe_ofEq_apply,
+    Submodule.coe_equivMapOfInjective_apply]
+  simp [restrictSubmoduleEmb]
 
 private noncomputable def isometry_restrictSubmoduleEquiv (L : IntegralLattice V)
     {N S : Submodule ℤ L} (hNS : N ≤ S)
