@@ -79,6 +79,8 @@ The disjoint-union matrix identities are adapted from B. Braams, `lean-ASGT`
   eigenvector for `d` (`SimpleGraph.IsRegularOfDegree.adjMatrix_mulVec_one`).
 * `SimpleGraph.exists_isRegularOfDegree_iff_commute_adjMatrix`: conversely, over a semiring of
   characteristic zero, `G` is regular if and only if `A` commutes with `J`.
+* `SimpleGraph.IsRegularOfDegree.aeval_adjMatrix_mulVec_one`: on a `d`-regular graph, every row
+  of `p(A)` sums to `p(d)`.
 * `Matrix.of_one_mul_of_one`: the product of two all-ones matrices is `n J`, where `n` is the
   inner dimension.
 * `Matrix.isIdempotentElem_inv_card_smul_of_one`: `J / n` is idempotent.
@@ -370,6 +372,20 @@ theorem IsRegularOfDegree.adjMatrix_mulVec_one [Fintype V] [NonAssocSemiring R] 
     (hd : G.IsRegularOfDegree d) : G.adjMatrix R *ᵥ 1 = (d : R) • 1 := by
   ext v
   simpa using adjMatrix_mulVec_const_apply_of_regular (a := (1 : R)) hd (v := v)
+
+open Polynomial in
+/-- On a regular graph of degree `d`, every row of `p(A)` sums to `p(d)`. -/
+theorem IsRegularOfDegree.aeval_adjMatrix_mulVec_one [Fintype V] [DecidableEq V]
+    [CommSemiring R] {d : ℕ} (hd : G.IsRegularOfDegree d) (p : R[X]) :
+    aeval (G.adjMatrix R) p *ᵥ 1 = p.eval (d : R) • 1 := by
+  refine p.induction_on ?_ ?_ ?_
+  · intro a
+    simp [Algebra.algebraMap_eq_smul_one, smul_mulVec]
+  · intro p q hp hq
+    simp [add_mulVec, hp, hq, add_smul]
+  · intro n a ih
+    rw [pow_succ', mul_left_comm, map_mul, ← mulVec_mulVec, ih]
+    simp [mulVec_smul, hd.adjMatrix_mulVec_one, smul_smul, mul_comm (d : R)]
 
 /-- For a graph that is regular of degree `d`, `(A - d I) J = 0`, where `J` is the all-ones
 matrix. -/
