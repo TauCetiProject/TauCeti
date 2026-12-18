@@ -19,7 +19,8 @@ integrates test `m`-forms over `Ω`. On an inner product space the pointwise nor
 by `Distribution.mass` is the comass, and the comass of a top-degree form is the absolute value of
 its coefficient in an orthonormal basis
 (`ContinuousAlternatingMap.norm_eq_norm_apply_orthonormalBasis`). This file shows that the mass
-of `[[Ω]]` is the volume of `Ω` and that its mass measure is the volume measure on `Ω`. This is
+of `[[Ω]]` is the volume of `Ω` and that its mass measure is the volume measure on `Ω`. The
+mass-measure identity implies that the current is supported at every point of `Ω`. This is
 the Euclidean model of the comparison between the mass measure of a top-dimensional integration
 current and the Riemannian volume.
 
@@ -39,6 +40,7 @@ and is the restriction `volume.comap (↑)` of the volume of `E` to `Ω`.
 * `Orientation.localMass_integrationCurrent`: the local mass on an open `U` is the volume of
   `Ω ∩ U`.
 * `Orientation.massMeasure_integrationCurrent`: `‖[[Ω]]‖` is the volume measure on `Ω`.
+* `Orientation.subset_dsupport_integrationCurrent`: the support of `[[Ω]]` contains `Ω`.
 
 ## References
 

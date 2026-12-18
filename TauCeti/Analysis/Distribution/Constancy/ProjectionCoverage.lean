@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Analysis.Distribution.Constancy.Current
 public import TauCeti.Analysis.Distribution.Flat.LipschitzPushforward
-public import TauCeti.Analysis.Distribution.Mass.IntegrationCurrent
 
 /-!
 # Coverage from a nonzero top-degree pushforward
@@ -41,7 +40,6 @@ theorem subset_image_dsupport_of_lipschitzPushforward_ne_zero
     (hboundary : Disjoint (U : Set V) (f '' dsupport (T ∘L extDerivCLM)))
     (hpush : (lipschitzPushforward T f : 𝓓(U, V [⋀^Fin (k + 1)]→L[ℝ] ℝ) →L[ℝ] ℝ) ≠ 0) :
     (U : Set V) ⊆ f '' dsupport T := by
-  let o := ((stdOrthonormalBasis ℝ V).reindex (finCongr hV)).toBasis.orientation
   set P : 𝓓(U, V [⋀^Fin (k + 1)]→L[ℝ] ℝ) →L[ℝ] ℝ := lipschitzPushforward T f with hP
   have hbsub := dsupport_comp_extDerivCLM_subset T
   have hbc : IsCompact (dsupport (T ∘L extDerivCLM)) :=
@@ -55,13 +53,7 @@ theorem subset_image_dsupport_of_lipschitzPushforward_ne_zero
     ext ω
     exact map_eq_zero_of_disjoint_dsupport _
       ((hboundary.mono_right hbs).mono_left ω.tsupport_subset)
-  obtain ⟨c, hc, -⟩ :=
-    o.existsUnique_eq_smul_integrationCurrent_of_comp_extDerivCLM_eq_zero hV hU hPboundary
-  have hc₀ : c ≠ 0 := fun hc₀ ↦ hpush (by simpa only [hc₀, zero_smul] using hc)
-  refine (o.subset_dsupport_integrationCurrent (n := ⊤) hV U).trans ?_
-  have hps : dsupport P ⊆ f '' dsupport T :=
-    dsupport_lipschitzPushforward_subset hT hTc hTΩ hf hs
-  rw [hc, FunLike.coe_smul, dsupport_smul_of_ne_zero hc₀] at hps
-  exact hps
+  exact (subset_dsupport_of_comp_extDerivCLM_eq_zero hV hU hPboundary hpush).trans
+    (dsupport_lipschitzPushforward_subset hT hTc hTΩ hf hs)
 
 end Distribution
