@@ -57,6 +57,10 @@ Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
 `(1 : Matrix _ _ A).submatrix id f`, here `Function.extend f · 0`, and the
 field `modulus_det` of grh-lean's hyperbolic bases is replaced by hypotheses on
 `det T` phrased with `MeasureTheory.distribHaarChar`.
+
+`TauCeti.HermitianPlace.map_mulVec_floorVolume` follows the steps about the Haar measure of `V_l`
+in `grh/src/New/Spanning/Frames/Levels.lean`, declaration
+`New.Floors.PlaceData.measurePreserving_mulVec_orbitPoint`, stated here for matrices.
 -/
 
 public section

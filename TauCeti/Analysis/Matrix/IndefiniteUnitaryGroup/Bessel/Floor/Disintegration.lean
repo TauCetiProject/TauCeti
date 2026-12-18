@@ -34,8 +34,8 @@ Adapted from grh-lean (https://github.com/lsernau/grh-lean at commit
 `grh/src/Lib/DiscreteSeries/Bruhat/FloorMeasures.lean`, declaration
 `New.Floors.HyperbolicBasis.isDisintegration_floorVolume`, and
 `grh/src/New/Spanning/Frames/Levels.lean`, declaration
-`New.Floors.PlaceData.measurePreserving_mulVec_orbitPoint`, whose steps about the Haar measure of
-`V_b` and its quadrics are stated here for matrices.
+`New.Floors.PlaceData.measurePreserving_mulVec_orbitPoint`, whose step about the quadric measures
+of `V_b` is stated here for matrices.
 -/
 
 public section
