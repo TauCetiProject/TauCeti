@@ -30,10 +30,14 @@ transports Mathlib's first-order model theory to monadic second-order structures
   satisfied by some `MonadicSum N S`.
 * `FirstOrder.Language.exists_monadicSum_model_iff_finite`: Compactness for well-sorted theories
   over monadic structures `MonadicSum N S`.
+* `TauCeti.MonadicSum.IsWellSortedElementary` and
+  `TauCeti.MonadicSum.IsWellSortedElementary.comp`: predicate packaging membership preservation
+  and agreement on all well-sorted formulas under `MonadicSum.map f g`, closed under
+  composition.
 * `FirstOrder.Language.exists_monadicSum_elementary_card_eq` and
   `FirstOrder.Language.exists_countable_monadicSum_elementary`: Downward Löwenheim–Skolem for
-  monadic structures `MonadicSum N S`, yielding an `L`-embedding and set injection preserving
-  membership and all well-sorted formulas.
+  monadic structures `MonadicSum N S`, yielding a `MonadicSum.IsWellSortedElementary` pair
+  `(f, g)`.
 
 ## References
 
@@ -44,7 +48,7 @@ transports Mathlib's first-order model theory to monadic second-order structures
 
 public section
 
-universe u v u' w w'
+universe u v u' w w' w₁ w₂ w₃
 
 namespace FirstOrder
 
@@ -130,6 +134,15 @@ theorem MatchesSort.comp_monadicEquivSum_symm {A : Type w} [L.withMonadicSets.St
   matchesSort_iff.2 fun x =>
     (L.hasSort_monadicEquivSum_iff (s x) (L.monadicEquivSum.symm (v x))).1
       (by simpa using (matchesSort_iff.1 hv) x)
+
+theorem MatchesSort.comp_monadicSumMap {N₁ : Type w} {N₂ : Type w'}
+    [L.Structure N₁] [L.Structure N₂] {S₁ : Set (Set N₁)} {S₂ : Set (Set N₂)}
+    (f : N₁ → N₂) (g : S₁ → S₂) {γ : Type*} {s : γ → MonadicSort} {v : γ → MonadicSum N₁ S₁}
+    (hv : L.MatchesSort s v) :
+    L.MatchesSort s (MonadicSum.map f g ∘ v) :=
+  matchesSort_iff.2 fun x => by
+    have hx := (matchesSort_iff.1 hv) x
+    cases hs : s x <;> cases hvx : v x <;> simp_all
 
 theorem WellSortedElemTerm.isElem_realize {A : Type w} [L.withMonadicSets.Structure A]
     [A ⊨ L.monadicSortTheory] {γ : Type*} {s : γ → MonadicSort} {t : L.Term γ}
@@ -416,6 +429,65 @@ theorem realize_relativizeElem_sentence_monadicSum {N : Type w} [L.Structure N] 
 
 end WellSorted
 
+end Language
+
+end FirstOrder
+
+namespace TauCeti
+
+namespace MonadicSum
+
+open FirstOrder FirstOrder.Language
+
+/-- A pair `(f, g)` consisting of an `L`-embedding `f : N₁ ↪[L] N₂` and a set injection
+`g : S₁ ↪ S₂` is well-sorted elementary if it preserves membership and every well-sorted
+`L.withMonadicSets`-formula under `MonadicSum.map f g`. -/
+structure IsWellSortedElementary {L : Language.{u, v}}
+    {N₁ : Type w₁} {N₂ : Type w₂} [L.Structure N₁] [L.Structure N₂]
+    {S₁ : Set (Set N₁)} {S₂ : Set (Set N₂)}
+    (f : N₁ ↪[L] N₂) (g : S₁ ↪ S₂) : Prop where
+  /-- Membership is preserved and reflected by `(f, g)`. -/
+  map_mem : ∀ (x : N₁) (X : S₁), x ∈ (X : Set N₁) ↔ f x ∈ (g X : Set N₂)
+  /-- Every well-sorted formula agrees under `MonadicSum.map f g`. -/
+  map_wellSorted :
+    ∀ {α : Type u'} {σ : α → MonadicSort} {n : ℕ} {τ : Fin n → MonadicSort}
+      {φ : L.withMonadicSets.BoundedFormula α n},
+      L.WellSorted σ τ φ →
+      ∀ {v : α → MonadicSum N₁ S₁} {xs : Fin n → MonadicSum N₁ S₁},
+        L.MatchesSort σ v → L.MatchesSort τ xs →
+        (φ.Realize v xs ↔ φ.Realize (map f g ∘ v) (map f g ∘ xs))
+
+/-- Well-sorted elementary embeddings are closed under composition. -/
+theorem IsWellSortedElementary.comp {L : Language.{u, v}}
+    {N₁ : Type w₁} {N₂ : Type w₂} {N₃ : Type w₃}
+    [L.Structure N₁] [L.Structure N₂] [L.Structure N₃]
+    {S₁ : Set (Set N₁)} {S₂ : Set (Set N₂)} {S₃ : Set (Set N₃)}
+    {f₂ : N₂ ↪[L] N₃} {g₂ : S₂ ↪ S₃} {f₁ : N₁ ↪[L] N₂} {g₁ : S₁ ↪ S₂}
+    (h₂ : IsWellSortedElementary.{u, v, u', w₂, w₃} f₂ g₂)
+    (h₁ : IsWellSortedElementary.{u, v, u', w₁, w₂} f₁ g₁) :
+    IsWellSortedElementary.{u, v, u', w₁, w₃} (f₂.comp f₁) (g₁.trans g₂) where
+  map_mem x X := by
+    simp only [FirstOrder.Language.Embedding.comp_apply, Function.Embedding.trans_apply]
+    exact (h₁.map_mem x X).trans (h₂.map_mem (f₁ x) (g₁ X))
+  map_wellSorted := by
+    intro α σ n τ φ hφ v xs hv hxs
+    have hcomp : map (⇑f₂) (⇑g₂) ∘ map (⇑f₁) (⇑g₁) =
+        map (⇑(f₂.comp f₁)) (⇑(g₁.trans g₂)) := by
+      funext a; cases a <;> simp
+    have hstep := (h₁.map_wellSorted hφ hv hxs).trans
+      (h₂.map_wellSorted hφ (hv.comp_monadicSumMap f₁ g₁) (hxs.comp_monadicSumMap f₁ g₁))
+    simpa only [← Function.comp_assoc, hcomp] using hstep
+
+end MonadicSum
+
+end TauCeti
+
+namespace FirstOrder
+
+namespace Language
+
+open Structure BoundedFormula Cardinal TauCeti
+
 section ModelTheoryTransport
 
 attribute [local instance] elemSortStructure
@@ -497,17 +569,16 @@ private noncomputable def extractElemEmbedding {N : Type w} [L.Structure N] {S :
   have helem : ∀ x : ElemSort L B, ∃ y : N, e x.val = .elem y := fun x =>
     (MonadicSum.isElem_iff S (e x.val)).1 ((L.isElem_map_iff e x.val).2 x.property)
   choose f hf using helem
+  have hcomp {n : ℕ} (xs : Fin n → ElemSort L B) :
+      (⇑e ∘ (Subtype.val ∘ xs)) = MonadicSum.elem ∘ (f ∘ xs) :=
+    funext fun i => hf (xs i)
   refine ⟨⟨⟨f, fun x₁ x₂ h => Subtype.ext (e.injective (by rw [hf x₁, hf x₂, h]))⟩, ?_, ?_⟩, hf⟩
   · intro n fn xs
     apply MonadicSum.elem_injective (S := S)
     have hfun := e.map_fun (Sum.inl fn : L.withMonadicSets.Functions n) (Subtype.val ∘ xs)
-    have hcomp : (⇑e ∘ (Subtype.val ∘ xs)) = MonadicSum.elem ∘ (f ∘ xs) :=
-      funext fun i => hf (xs i)
-    rw [← hf, L.funMap_elemSort, hfun, hcomp, MonadicSum.funMap_elem]
+    rw [← hf, L.funMap_elemSort, hfun, hcomp xs, MonadicSum.funMap_elem]
   · intro n R xs
-    have hcomp : (⇑e ∘ (Subtype.val ∘ xs)) = MonadicSum.elem ∘ (f ∘ xs) :=
-      funext fun i => hf (xs i)
-    rw [L.relMap_elemSort, ← e.map_rel (Sum.inl R), hcomp, MonadicSum.relMap_elem]
+    rw [L.relMap_elemSort, ← e.map_rel (Sum.inl R), hcomp xs, MonadicSum.relMap_elem]
 
 private noncomputable def extractSetEmbedding {N : Type w} [L.Structure N] {S : Set (Set N)}
     {B : Type w'} [L.withMonadicSets.Structure B] [B ⊨ L.monadicSortTheory]
@@ -525,28 +596,16 @@ private noncomputable def extractSetEmbedding {N : Type w} [L.Structure N] {S : 
     Subtype.ext (e.injective (by rw [hg X₁, hg X₂, h]))
   exact (L.setSortEquivExtractedSets (A := B)).symm.injective hsub
 
-private theorem extract_wellSorted_iff {N : Type w} [L.Structure N] {S : Set (Set N)}
+private theorem extract_isWellSortedElementary {N : Type w} [L.Structure N] {S : Set (Set N)}
     {B : Type w'} [L.withMonadicSets.Structure B] [B ⊨ L.monadicSortTheory]
     (e : B ↪ₑ[L.withMonadicSets] MonadicSum N S) :
-    let f := (L.extractElemEmbedding e).val
-    let g := (L.extractSetEmbedding e).val
-    (∀ (x : ElemSort L B) (X : L.extractedSets B),
-      x ∈ (X : Set (ElemSort L B)) ↔ f x ∈ (g X : Set N)) ∧
-    (∀ {α : Type u'} {σ : α → MonadicSort} {n : ℕ} {τ : Fin n → MonadicSort}
-      {φ : L.withMonadicSets.BoundedFormula α n} (_ : L.WellSorted σ τ φ)
-      {v : α → MonadicSum (ElemSort L B) (L.extractedSets B)}
-      {xs : Fin n → MonadicSum (ElemSort L B) (L.extractedSets B)},
-      L.MatchesSort σ v → L.MatchesSort τ xs →
-      (φ.Realize v xs ↔ φ.Realize (MonadicSum.map f g ∘ v) (MonadicSum.map f g ∘ xs))) := by
+    MonadicSum.IsWellSortedElementary.{u, v, u', w', w}
+      (L.extractElemEmbedding e).val (L.extractSetEmbedding e).val := by
   obtain ⟨f, hf⟩ := L.extractElemEmbedding e
   obtain ⟨g, hg⟩ := L.extractSetEmbedding e
   refine ⟨fun x X => ?_, fun {α σ n τ φ} hφ v xs hv hxs => ?_⟩
-  · let X₀ := (L.setSortEquivExtractedSets (A := B)).symm X
-    have hX : (X : Set (ElemSort L B)) = L.extSet X₀ := by
-      rw [← L.coe_setSortEquivExtractedSets]
-      exact congrArg Subtype.val (L.setSortEquivExtractedSets.apply_symm_apply X).symm
-    rw [hX, mem_extSet_iff, ← L.monadicMem_map_iff e, hf x, hg X,
-      MonadicSum.monadicMem_elem_set]
+  · rw [← L.extSet_setSortEquivExtractedSets_symm X, mem_extSet_iff,
+      ← L.monadicMem_map_iff e, hf x, hg X, MonadicSum.monadicMem_elem_set]
   · have hcomp : ⇑e ∘ L.monadicEquivSum.symm = MonadicSum.map f g := by
       funext a
       cases a with
@@ -566,22 +625,15 @@ end ElementaryExtraction
 given any nonempty `L`-structure `N`, nonempty `S : Set (Set N)`, and cardinal `κ : Cardinal.{w'}`
 with `ℵ₀ ≤ κ`, `lift L.card ≤ lift κ`, and `lift κ ≤ lift #(MonadicSum N S)`, there exist
 `N' : Type w'`, `S' : Set (Set N')` with `#(MonadicSum N' S') = κ`,
-an `L`-embedding `f : N' ↪[L] N`, and an injection `g : S' ↪ S` preserving membership and all
-well-sorted formulas. -/
+an `L`-embedding `f : N' ↪[L] N`, and an injection `g : S' ↪ S` forming a
+`MonadicSum.IsWellSortedElementary` pair. -/
 theorem exists_monadicSum_elementary_card_eq {N : Type w} [Nonempty N] [L.Structure N]
     {S : Set (Set N)} (hS : S.Nonempty) (κ : Cardinal.{w'}) (h1 : ℵ₀ ≤ κ)
     (h2 : Cardinal.lift.{w'} L.card ≤ Cardinal.lift.{max u v} κ)
     (h3 : Cardinal.lift.{w} κ ≤ Cardinal.lift.{w'} #(MonadicSum N S)) :
     ∃ (N' : Type w') (_ : Nonempty N') (_ : L.Structure N') (S' : Set (Set N'))
       (_ : S'.Nonempty) (f : N' ↪[L] N) (g : S' ↪ S),
-      #(MonadicSum N' S') = κ ∧
-      (∀ (x : N') (X : S'), x ∈ (X : Set N') ↔ f x ∈ (g X : Set N)) ∧
-      (∀ {α : Type u'} {σ : α → MonadicSort} {n : ℕ} {τ : Fin n → MonadicSort}
-        {φ : L.withMonadicSets.BoundedFormula α n} (_ : L.WellSorted σ τ φ)
-        {v : α → MonadicSum N' S'} {xs : Fin n → MonadicSum N' S'},
-        L.MatchesSort σ v → L.MatchesSort τ xs →
-        (φ.Realize v xs ↔
-          φ.Realize (MonadicSum.map f g ∘ v) (MonadicSum.map f g ∘ xs))) := by
+      #(MonadicSum N' S') = κ ∧ MonadicSum.IsWellSortedElementary.{u, v, u', w', w} f g := by
   have h2' : Cardinal.lift.{w'} L.withMonadicSets.card ≤ Cardinal.lift.{max u v} κ := by
     rw [L.card_withMonadicSets, lift_add, lift_ofNat]
     have h3le : (3 : Cardinal.{max u v w'}) ≤ Cardinal.lift.{max u v} κ :=
@@ -591,10 +643,9 @@ theorem exists_monadicSum_elementary_card_eq {N : Type w} [Nonempty N] [L.Struct
   obtain ⟨B, ⟨e⟩, hcard⟩ :=
     exists_elementaryEmbedding_card_eq_of_le L.withMonadicSets (MonadicSum N S) κ h1 h2' h3
   have : B ⊨ L.monadicSortTheory := L.monadicSortTheory_model_of_elementaryEmbedding hS e
-  obtain ⟨hmem, hws⟩ := L.extract_wellSorted_iff e
   refine ⟨ElemSort L B, inferInstance, inferInstance, L.extractedSets B,
     L.extractedSets_nonempty, (L.extractElemEmbedding e).val, (L.extractSetEmbedding e).val,
-    ?_, hmem, hws⟩
+    ?_, L.extract_isWellSortedElementary e⟩
   rw [← hcard]
   exact mk_congr L.monadicEquivSum.symm
 
@@ -602,13 +653,7 @@ private theorem exists_countable_monadicSum_elementary_of_finite {N : Type w} [N
     [L.Structure N] {S : Set (Set N)} (hS : S.Nonempty) (hfin : Finite (MonadicSum N S)) :
     ∃ (N' : Type w') (_ : Nonempty N') (_ : L.Structure N') (S' : Set (Set N'))
       (_ : S'.Nonempty) (_ : Countable N') (_ : S'.Countable) (f : N' ↪[L] N) (g : S' ↪ S),
-      (∀ (x : N') (X : S'), x ∈ (X : Set N') ↔ f x ∈ (g X : Set N)) ∧
-      (∀ {α : Type u'} {σ : α → MonadicSort} {n : ℕ} {τ : Fin n → MonadicSort}
-        {φ : L.withMonadicSets.BoundedFormula α n} (_ : L.WellSorted σ τ φ)
-        {v : α → MonadicSum N' S'} {xs : Fin n → MonadicSum N' S'},
-        L.MatchesSort σ v → L.MatchesSort τ xs →
-        (φ.Realize v xs ↔
-          φ.Realize (MonadicSum.map f g ∘ v) (MonadicSum.map f g ∘ xs))) := by
+      MonadicSum.IsWellSortedElementary.{u, v, u', w', w} f g := by
   have : Finite N := Finite.of_injective _ (MonadicSum.elem_injective (S := S))
   have : Finite S := Finite.of_injective _ (MonadicSum.set_injective (N := N))
   have : Small.{w'} N := Countable.toSmall N
@@ -634,7 +679,7 @@ private theorem exists_countable_monadicSum_elementary_of_finite {N : Type w} [N
       dsimp [S']
       simp [Set.preimage_preimage, hX₀]⟩,
     eN.symm.injective.countable, Set.Finite.countable (Set.toFinite S'),
-    f.toEmbedding, g.toEmbedding, hg, fun {α σ n τ φ} _ v xs _ _ => ?_⟩
+    f.toEmbedding, g.toEmbedding, ⟨hg, fun {α σ n τ φ} _ v xs _ _ => ?_⟩⟩
   have he : (e : MonadicSum (Shrink.{w'} N) S' → MonadicSum N S) =
       MonadicSum.map f.toEmbedding g.toEmbedding := by
     rw [Equiv.coe_toEmbedding, _root_.Equiv.coe_toEmbedding]
@@ -644,19 +689,13 @@ private theorem exists_countable_monadicSum_elementary_of_finite {N : Type w} [N
 
 /-- **Countable Downward Löwenheim–Skolem for monadic structures:** if `L` has countably many
 symbols, any nonempty `L`-structure `N` and nonempty `S : Set (Set N)` admit countable
-`N' : Type w'` and `S' : Set (Set N')` embedding into `(N, S)` while preserving membership and all
-well-sorted formulas. -/
+`N' : Type w'` and `S' : Set (Set N')` embedding into `(N, S)` via a
+`MonadicSum.IsWellSortedElementary` pair `(f, g)`. -/
 theorem exists_countable_monadicSum_elementary [Countable L.Symbols] {N : Type w} [Nonempty N]
     [L.Structure N] {S : Set (Set N)} (hS : S.Nonempty) :
     ∃ (N' : Type w') (_ : Nonempty N') (_ : L.Structure N') (S' : Set (Set N'))
       (_ : S'.Nonempty) (_ : Countable N') (_ : S'.Countable) (f : N' ↪[L] N) (g : S' ↪ S),
-      (∀ (x : N') (X : S'), x ∈ (X : Set N') ↔ f x ∈ (g X : Set N)) ∧
-      (∀ {α : Type u'} {σ : α → MonadicSort} {n : ℕ} {τ : Fin n → MonadicSort}
-        {φ : L.withMonadicSets.BoundedFormula α n} (_ : L.WellSorted σ τ φ)
-        {v : α → MonadicSum N' S'} {xs : Fin n → MonadicSum N' S'},
-        L.MatchesSort σ v → L.MatchesSort τ xs →
-        (φ.Realize v xs ↔
-          φ.Realize (MonadicSum.map f g ∘ v) (MonadicSum.map f g ∘ xs))) := by
+      MonadicSum.IsWellSortedElementary.{u, v, u', w', w} f g := by
   by_cases hfin : Finite (MonadicSum N S)
   · exact L.exists_countable_monadicSum_elementary_of_finite hS hfin
   · have : Infinite (MonadicSum N S) := not_finite_iff_infinite.1 hfin
@@ -665,14 +704,14 @@ theorem exists_countable_monadicSum_elementary [Countable L.Symbols] {N : Type w
       simpa using lift_le.{w'}.2 hL0
     have hM : Cardinal.lift.{w} (ℵ₀ : Cardinal.{w'}) ≤ Cardinal.lift.{w'} #(MonadicSum N S) := by
       simp [aleph0_le_mk (MonadicSum N S)]
-    obtain ⟨N', hN', _, S', hS', f, g, hcard, hmem, hws⟩ :=
+    obtain ⟨N', hN', _, S', hS', f, g, hcard, helem⟩ :=
       L.exists_monadicSum_elementary_card_eq hS (ℵ₀ : Cardinal.{w'}) le_rfl hL hM
     have hle : #(MonadicSum N' S') ≤ ℵ₀ := hcard.le
     have hN'_count : Countable N' :=
       mk_le_aleph0_iff.1 ((mk_le_of_injective MonadicSum.elem_injective).trans hle)
     have hS'_count : S'.Countable :=
       mk_le_aleph0_iff.1 ((mk_le_of_injective MonadicSum.set_injective).trans hle)
-    exact ⟨N', hN', inferInstance, S', hS', hN'_count, hS'_count, f, g, hmem, hws⟩
+    exact ⟨N', hN', inferInstance, S', hS', hN'_count, hS'_count, f, g, helem⟩
 
 end ModelTheoryTransport
 
@@ -691,7 +730,7 @@ example [FirstOrder.Language.empty.Structure ℕ] :
       (S' : Set (Set N')), S'.Nonempty ∧ Countable N' ∧ S'.Countable ∧
         Nonempty (N' ↪[FirstOrder.Language.empty] ℕ) ∧
           Nonempty (S' ↪ (Set.univ : Set (Set ℕ))) := by
-  obtain ⟨N', hN', _, S', hS', hN'_count, hS'_count, f, g, _, _⟩ :=
+  obtain ⟨N', hN', _, S', hS', hN'_count, hS'_count, f, g, _⟩ :=
     FirstOrder.Language.exists_countable_monadicSum_elementary.{0, 0, 0, 0, 0}
       FirstOrder.Language.empty (N := ℕ) ⟨∅, Set.mem_univ _⟩
   exact ⟨N', hN', inferInstance, S', hS', hN'_count, hS'_count, ⟨f⟩, ⟨g⟩⟩
