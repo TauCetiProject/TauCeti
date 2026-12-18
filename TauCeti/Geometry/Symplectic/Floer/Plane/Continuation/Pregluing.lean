@@ -64,6 +64,13 @@ whose datum read in this end lift is the datum of the positive plane for `-H(-t)
 
 ## Main results
 
+* `norm_floerConformalJetCoeff_continuationPerturbation_comp_transferCoeff_sub_le`, in the namespace
+  `TauCeti.Floer.PSSPlane`: read in the end lift, the coefficient field of the datum with the
+  continuation neck at `2R` is the rotated coefficient field of the translated continuation datum,
+  up to its Floer operator.
+* `exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_continuation_glued_of_solution`,
+  in the namespace `TauCeti.Floer.PSSPlane`: along a PSS plane glued to a continuation cylinder,
+  the coefficient field of the datum with the continuation neck at `2R` is glued.
 * `exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preglueEnd_continuation`,
   in the namespace `TauCeti.Floer.PSSPlane`: uniformly bounded right inverses on `W^{1,2}` along a
   PSS plane glued to a continuation cylinder.
@@ -105,7 +112,7 @@ continuation neck at `2R` along a map `f` differentiable there, composed with th
 of the transfer, differs from the rotation of `J_e(t, f)` composed with the coefficient field on
 jets of the translated continuation datum `C(s - 2R, t) dt` along `f ∘ φ` by at most
 `(1 + ‖J_e‖)² ‖dJ_e‖` times the Floer operator of that datum. -/
-private theorem norm_floerConformalJetCoeff_continuationPerturbation_comp_transferCoeff_sub_le
+theorem norm_floerConformalJetCoeff_continuationPerturbation_comp_transferCoeff_sub_le
     (ω : SymplecticForm V) (hG : Periodic G 1) (hH : Periodic H 1)
     (hGs : ContDiff ℝ 2 (uncurry G)) (hHs : ContDiff ℝ 2 (uncurry H)) (R : ℝ) {f : ℝ × ℝ → V}
     {ζ : ℝ × ℝ} (hζ : 2 ≤ ζ.1) (hJ : J (realChart positive.cylindricalEndLift ζ) = Je ζ.2)
@@ -164,7 +171,8 @@ let `u ∘ φ` and `v` converge to an orbit `x` of `G` in `C¹` at an exponentia
 essentially bounded and converge to the same field along the end, and the coefficient field of the
 datum with the continuation neck at `2R` along `w_R = preglueEnd x u v R` is glued from them, as
 in `exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_glued_of_translate`. -/
-private theorem exists_forall_pos_eventually_floerConformalJetCoeff_continuation_glued
+theorem
+    exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_continuation_glued_of_solution
     (ω : SymplecticForm V) (hG : Periodic G 1) (hH : Periodic H 1)
     (hGs : ContDiff ℝ 2 (uncurry G)) (hHs : ContDiff ℝ 2 (uncurry H))
     (hJe : ContDiff ℝ 1 fun p : ℝ × V ↦ (Je p.1 p.2).toLinearMap.toContinuousLinearMap)
@@ -347,8 +355,8 @@ theorem exists_eventually_exists_rightInverse_floerConformalSobolevOperator_preg
           (Complex.equivRealProdCLM.symm z) y Complex.I)
         (preglueEnd x u v R)).comp Q = ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ C₁ := by
   obtain ⟨-, hMG, hNG, hglued⟩ :=
-    exists_forall_pos_eventually_floerConformalJetCoeff_continuation_glued ω hG hH hGs hHs hJe hJ
-      hT₀ hJeq hx hxp hu hF hv hvp hvF hvB hκ hux' hdux' hvx' hdvx' hM
+    exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_continuation_glued_of_solution
+      ω hG hH hGs hHs hJe hJ hT₀ hJeq hx hxp hu hF hv hvp hvF hvB hκ hux' hdux' hvx' hdvx' hM
   exact exists_eventually_exists_rightInverse_floerConformalSobolevOperator_of_glued ω hJe
     (contDiff_uncurry_continuationHomotopy hGs hHs) hv hvB hM hMG hNG hglued hQu hQv
 
@@ -419,8 +427,8 @@ theorem exists_eventually_exists_rightInverse_floerConformalW1pOperator_preglueE
           (Complex.equivRealProdCLM.symm z) y Complex.I)
         (preglueEnd x u v R)).comp Q = ContinuousLinearMap.id ℝ _ ∧ ‖Q‖ ≤ C₁ := by
   obtain ⟨-, hMG, hNG, hglued⟩ :=
-    exists_forall_pos_eventually_floerConformalJetCoeff_continuation_glued ω hG hH hGs hHs hJe hJ
-      hT₀ hJeq hx hxp hu hF hv hvp hvF hvB hκ hux' hdux' hvx' hdvx' hM
+    exists_forall_pos_eventually_floerConformalJetCoeff_preglueEnd_continuation_glued_of_solution
+      ω hG hH hGs hHs hJe hJ hT₀ hJeq hx hxp hu hF hv hvp hvF hvB hκ hux' hdux' hvx' hdvx' hM
   exact exists_eventually_exists_rightInverse_floerConformalW1pOperator_of_glued ω hJe
     (contDiff_uncurry_continuationHomotopy hGs hHs) hv hvB hM hMG hNG hglued hp hpt hQu hQv
 
