@@ -17,7 +17,6 @@ import TauCeti.Algebra.Group.Semiconj
 -- Non-public: finiteness of the spectrum and of the periods of eigenvalues, used in proofs.
 import TauCeti.Dynamics.PeriodicPts.Finite
 import TauCeti.LinearAlgebra.Eigenspace.Finite
-import Mathlib.Algebra.Group.Commute.Hom
 import Mathlib.Data.Nat.GCD.BigOperators
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import Mathlib.LinearAlgebra.Charpoly.BaseChange
