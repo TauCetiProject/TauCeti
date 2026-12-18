@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Complex.Circle
 public import Mathlib.MeasureTheory.Integral.Bochner.Set
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 public import Mathlib.Basic.Real.Sign
@@ -20,7 +21,9 @@ import TauCeti.MeasureTheory.Integral.Bochner.Basic
 Mathlib's `continuousOn_integral_of_compact_support` gives continuity of a parametric integral on
 a set. This file records its global form: a jointly continuous integrand which vanishes unless the
 integration variable lies in a fixed compact set has a continuous parametric integral, against any
-measure which is finite on compact sets. It also records that the indicator function of a
+measure which is finite on compact sets. So does the integral of a function against a jointly
+continuous kernel with values in the unit circle, by dominated convergence. It also
+records that the indicator function of a
 bounded interval `[a, b)` is integrable against a locally finite measure, that the integral of
 `|f|` over a set splits along the sign of `f`, that an integral over a set splits along finitely
 many disjoint measurable subsets, that an almost everywhere positive function has positive
@@ -42,18 +45,14 @@ bound `0 ≤ f ≤ c₁ g₁ + c₂ g₂` integrates to the same bound for the i
 only controlled through its lower integral, and turns a bound
 on the Lebesgue integral of a nonnegative function into integrability and a bound on its Bochner
 integral. Finally, the set integrals of two integrable functions over any set differ by at most
-their `L¹` distance. Bounds by one on a measurable set give upper and lower bounds on the
-integral by the real measure of that set.
+their `L¹` distance.
 
 ## Main statements
 
-* `MeasureTheory.integral_le_measureReal_of_le_indicator_one` bounds the integral by the
-  mass of a measurable set when its indicator dominates the integrand almost everywhere.
-* `MeasureTheory.Integrable.measureReal_le_integral_of_one_le` bounds the mass of a set by the
-  integral when the integrand is at least one on that set and nonnegative almost everywhere.
-
 * `TauCeti.continuous_integral_of_compact_support`: the parametric integral of a jointly
   continuous integrand which vanishes unless `r ∈ K`, for compact `K`, is continuous.
+* `TauCeti.continuous_integral_mul_circle`: the integral `x ↦ ∫ f(y) k(x, y) dμ(y)` of a function
+  `f` against a jointly continuous `Circle`-valued kernel `k` is continuous.
 * `TauCeti.integrable_indicator_Ico_one`: the indicator function of `[a, b)` is integrable.
 * `MeasureTheory.Measure.integral_sign_sub_sub_sign_sub_div_two`: the integral of the half
   difference of two shifted signs gives the open interval mass with half weight at each endpoint.
@@ -119,37 +118,6 @@ integral by the real measure of that set.
 
 public section
 
-open scoped ENNReal
-
-open MeasureTheory Set in
-/-- If the indicator of a measurable set of finite measure dominates a real function almost
-everywhere, the integral of the function is at most the measure of the set. -/
-theorem MeasureTheory.integral_le_measureReal_of_le_indicator_one
-    {X : Type*} [MeasurableSpace X] {ν : Measure X}
-    {f : X → ℝ} {s : Set X} (hs : MeasurableSet s) (hs' : ν s ≠ ∞)
-    (hle : ∀ᵐ x ∂ν, f x ≤ s.indicator 1 x) : (∫ x, f x ∂ν) ≤ ν.real s := by
-  by_cases hf : Integrable f ν
-  · rw [← integral_indicator_one hs]
-    exact integral_mono_ae hf ((integrableOn_const hs').integrable_indicator hs) hle
-  · rw [integral_undef hf]
-    exact measureReal_nonneg
-
-open MeasureTheory Set in
-/-- The mass of a set is at most the integral of a function that is at least one on the set
-and nonnegative almost everywhere. -/
-theorem MeasureTheory.Integrable.measureReal_le_integral_of_one_le
-    {X : Type*} [MeasurableSpace X] {ν : Measure X}
-    {f : X → ℝ} (hf : Integrable f ν) (hf0 : 0 ≤ᵐ[ν] f) {s : Set X}
-    (hf1 : ∀ x ∈ s, 1 ≤ f x) : ν.real s ≤ ∫ x, f x ∂ν := by
-  have h := mul_meas_ge_le_integral_of_nonneg hf0 hf 1
-  rw [one_mul] at h
-  have hs : s ⊆ {x | 1 ≤ f x} := fun x hx ↦ hf1 x hx
-  have hfinite : ν {x | 1 ≤ f x} ≠ ∞ :=
-    ((measure_mono (show {x | 1 ≤ f x} ⊆ {x | 1 ≤ ‖f x‖} from
-      fun x hx ↦ hx.trans (Real.le_norm_self _))).trans_lt
-        (hf.measure_norm_ge_lt_top one_pos)).ne
-  exact (measureReal_mono hs hfinite).trans h
-
 open MeasureTheory Function Set
 open scoped ENNReal
 
@@ -164,6 +132,27 @@ theorem continuous_integral_of_compact_support {X Y E : Type*} [TopologicalSpace
     Continuous fun s => ∫ r, F s r ∂μ :=
   continuousOn_univ.mp <| continuousOn_integral_of_compact_support hK hFc.continuousOn
     fun s r _ hr => by_contra fun h => hr (hF s r h)
+
+/-- Integrating a function against a jointly continuous kernel with values in the unit circle gives
+a continuous function: by dominated convergence if the function is integrable, and otherwise no
+product with the kernel is integrable, so every integral is `0`. -/
+theorem continuous_integral_mul_circle {X Y : Type*} [TopologicalSpace X]
+    [FirstCountableTopology X] [TopologicalSpace Y] [MeasurableSpace Y] [OpensMeasurableSpace Y]
+    {μ : Measure Y} {k : X → Y → Circle} (hk : Continuous fun p : X × Y ↦ (k p.1 p.2 : ℂ))
+    (f : Y → ℂ) : Continuous fun x ↦ ∫ y, f y * k x y ∂μ := by
+  have hkx (x : X) : Continuous fun y ↦ (k x y : ℂ) :=
+    hk.comp (continuous_const.prodMk continuous_id)
+  by_cases hf : Integrable f μ
+  · refine continuous_of_dominated (bound := fun y ↦ ‖f y‖) (fun x ↦ ?_) (fun x ↦ ?_) hf.norm ?_
+    · exact hf.aestronglyMeasurable.mul (hkx x).aestronglyMeasurable
+    · exact Filter.Eventually.of_forall fun y ↦ by simp
+    · exact Filter.Eventually.of_forall fun y ↦
+        continuous_const.mul (hk.comp (continuous_id.prodMk continuous_const))
+  · -- dividing by the kernel would make `f` integrable
+    refine continuous_const.congr fun x ↦ (integral_undef fun h ↦ hf ?_).symm
+    refine (h.mul_bdd (c := 1) ((hkx x).inv₀ fun y ↦ Circle.coe_ne_zero _).aestronglyMeasurable
+      (Filter.Eventually.of_forall fun y ↦ by simp)).congr (Filter.Eventually.of_forall fun y ↦ ?_)
+    exact mul_inv_cancel_right₀ (Circle.coe_ne_zero _) (f y)
 
 /-- The indicator function of a bounded interval `[a, b)` is integrable against a locally finite
 measure. -/
@@ -538,6 +527,18 @@ theorem setIntegral_eq_setIntegral_sdiff_iUnion_add_sum {α E ι : Type*} [Measu
   rw [setIntegral_union disjoint_sdiff_left (MeasurableSet.iUnion hAm)
     (hf.mono_set sdiff_subset) (hf.mono_set (iUnion_subset hAT)),
     integral_iUnion_fintype hAm hAd fun i ↦ hf.mono_set (hAT i)]
+
+/-- An almost everywhere upper bound on a measurable set `t` bounds the integral over
+any finite-measure intersection `s ∩ t` by the mass of `t` under `μ.restrict s` times the bound. -/
+theorem IntegrableOn.setIntegral_inter_le_of_ae_le_const {α E : Type*} [MeasurableSpace α]
+    [NormedAddCommGroup E] [NormedSpace ℝ E] [CompleteSpace E] [PartialOrder E]
+    [IsOrderedAddMonoid E] [IsOrderedModule ℝ E] [ClosedIciTopology E]
+    {μ : Measure α} {s t : Set α} {f : α → E} {c : E} (hf : IntegrableOn f (s ∩ t) μ)
+    (ht : MeasurableSet t) (hfin : μ (s ∩ t) ≠ ∞) (hle : ∀ᵐ x ∂μ, x ∈ t → f x ≤ c) :
+    ∫ x in s ∩ t, f x ∂μ ≤ (μ.restrict s).real t • c := by
+  rw [measureReal_restrict_apply ht, inter_comm t s, ← setIntegral_const]
+  exact setIntegral_mono_ae_restrict hf (integrableOn_const hfin)
+    (ae_restrict_of_ae_restrict_of_subset inter_subset_right ((ae_restrict_iff' ht).2 hle))
 
 /-- The pairing of an integrable function `f` on `Ω` with a function `g` bounded by `S` on
 `V ⊆ Ω` is at most `S ∫_Ω |f|`. -/

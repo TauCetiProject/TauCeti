@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.ProjectiveBundle.BaseChange
+import TauCeti.AlgebraicGeometry.ProjectiveBundle.RankOne
 import TauCeti.AlgebraicGeometry.RelativeProj.Proper
 
 /-!
@@ -14,7 +15,8 @@ import TauCeti.AlgebraicGeometry.RelativeProj.Proper
 A morphism of schemes is projective if it is a closed subscheme of the projective bundle of
 a finite-type quasi-coherent module on the base. This is the definition in the Stacks Project,
 [Definition 29.44.1](https://stacks.math.columbia.edu/tag/01W8). Projective morphisms are proper
-and stable under base change. Their closed subschemes are again projective over the base.
+and stable under base change. Closed immersions are projective, and closed subschemes of projective
+schemes over the base are again projective over the base.
 In particular, the relative `Proj` of an algebra generated in degree one is projective whenever
 its degree-one component is of finite type.
 -/
@@ -51,6 +53,12 @@ instance comp_of_isClosedImmersion (g : Y ⟶ S) [IsProjective g] (i : X ⟶ Y)
     [IsClosedImmersion i] : IsProjective (i ≫ g) := by
   obtain ⟨F, hF, j, _, rfl⟩ := IsProjective.exists_isClosedImmersion (f := g)
   exact ⟨⟨F, hF, i ≫ j, inferInstance, Category.assoc _ _ _⟩⟩
+
+/-- A closed immersion is projective: it is a closed subscheme of the projective bundle of the
+structure sheaf, whose projection to the base is an isomorphism. -/
+instance of_isClosedImmersion (i : X ⟶ S) [IsClosedImmersion i] : IsProjective i := by
+  let L := InvertibleSheaf.trivial S
+  exact ⟨⟨⟨L.obj, inferInstance⟩, inferInstance, i ≫ (rankOne L).inv, inferInstance, by simp⟩⟩
 
 /-- Every projective morphism is proper. -/
 instance isProper (f : X ⟶ S) [IsProjective f] : IsProper f := by

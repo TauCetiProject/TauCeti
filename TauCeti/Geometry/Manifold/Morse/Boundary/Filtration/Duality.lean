@@ -302,7 +302,7 @@ theorem dualToNegChain_comp_dualMap_boundaryOn (i k : ℕ) :
     have hb : C.boundaryOn s i (Finsupp.single P 1) =
         ∑ q, C.coeff P.val q.val • Finsupp.single q 1 := by
       ext q
-      rw [boundaryOn_single_apply, one_mul, Finset.sum_apply',
+      rw [boundaryOn_single_apply, one_mul, sum_apply,
         Finset.sum_eq_single q (fun b _ hb ↦ by simp [hb]) (by simp)]
       simp
     rw [LinearMap.comp_apply, C.dualToNegChain_apply_of_add_eq hf hst (by omega),

@@ -169,6 +169,7 @@ theorem submatrix_tensorEmbedding_ofBoundedSSYT [DecidableEq (BoundedSSYT N μ)]
     Subtype.ext (by rw [coe_standardBasis, filling_ofBoundedSSYT])
   rw [submatrix_apply, id_eq, tensorEmbedding_apply, h, Module.Basis.repr_self,
     Finsupp.single_apply, Matrix.one_apply]
+  exact if_congr eq_comm rfl rfl
 
 /-- Restricting an embedded tensor to its semistandard rows recovers its Weyl coordinates. -/
 @[simp]

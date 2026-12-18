@@ -10,7 +10,7 @@ public import Mathlib.Topology.Algebra.Ring.Real
 public import Mathlib.Topology.ContinuousMap.Compact
 public import Mathlib.Topology.ContinuousMap.Lattice
 import TauCeti.Algebra.Order.Module.FiniteDisjointNorming
-import TauCeti.MeasureTheory.Integral.Bochner.Set
+import Mathlib.MeasureTheory.Integral.Bochner.Set
 import TauCeti.MeasureTheory.Integral.RieszMarkovKakutani.Compact
 import TauCeti.MeasureTheory.Measure.Real
 import TauCeti.Topology.ContinuousMap.Lattice
@@ -84,13 +84,9 @@ private theorem exists_small_mass_block (ψ : ℕ → C(X, ℝ) →P[ℝ] ℝ)
     (disjoint_compl_left_iff_subset.2 hZO)
   have hρg : ρ g < 3 / 16 := by
     rw [hνrep]
-    refine lt_of_le_of_lt (integral_le_measureReal_of_le_indicator_one
-      hOopen.measurableSet (measure_ne_top _ _) (ae_of_all _ fun x ↦ by
-        by_cases hx : x ∈ O
-        · rw [indicator_of_mem hx]
-          exact (hg01 x).2
-        · rw [indicator_of_notMem hx]
-          exact (hg0 hx).le)) hOreal
+    apply lt_of_le_of_lt _ hOreal
+    exact (ENNReal.ofReal_le_iff_le_toReal (measure_ne_top _ _)).1
+      (integral_le_measure (fun x _ ↦ (hg01 x).2) fun x hx ↦ (hg0 hx).le)
   -- a block in which the average of `ψ g` is small
   have hev : ∀ᶠ j : ℕ in (hyperfilter ℕ : Filter ℕ),
       (1 / ((j : ℝ) + 1)) * ∑ i ∈ P j, ψ i g < 1 / 4 ∧ 2 * (M + L) + 2 ≤ j :=
@@ -104,8 +100,9 @@ private theorem exists_small_mass_block (ψ : ℕ → C(X, ℝ) →P[ℝ] ℝ)
   have hsumZ : ∑ i ∈ S, (μ i).real Z < ((j : ℝ) + 1) / 4 := by
     have h1 : ∀ i ∈ S, (μ i).real Z ≤ ψ i g := fun i _ => by
       rw [hrep]
-      exact (continuousMap_integrable g).measureReal_le_integral_of_one_le
-        (ae_of_all _ fun x ↦ (hg01 x).1) fun x hx => (hg1 hx).ge
+      have hn := ae_of_all (μ i) fun x ↦ (hg01 x).1
+      exact (ENNReal.le_ofReal_iff_toReal_le (measure_ne_top _ _) (integral_nonneg_of_ae hn)).1
+        ((continuousMap_integrable g).measure_le_integral hn fun x hx ↦ (hg1 hx).ge)
     have h2 := Finset.sum_le_sum h1
     rw [one_div, inv_mul_lt_iff₀ hj1] at hjavg
     linarith
@@ -182,9 +179,10 @@ private theorem exists_urysohn_norming_off_closed {L : ℕ} (ψ : ℕ → C(X, �
   have hψw : ∀ t, 7 / 16 < ψ (e t) w := by
     intro t
     rw [hrep]
-    have h1 := (continuousMap_integrable (ν := μ (e t)) w).measureReal_le_integral_of_one_le
-      (ae_of_all _ fun x ↦ (hw01 x).1)
-      fun x hx => (hw1 hx).ge
+    have hn := ae_of_all (μ (e t)) fun x ↦ (hw01 x).1
+    have h1 : (μ (e t)).real C ≤ ∫ x, w x ∂μ (e t) :=
+      (ENNReal.le_ofReal_iff_toReal_le (measure_ne_top _ _) (integral_nonneg_of_ae hn)).1
+        ((continuousMap_integrable w).measure_le_integral hn fun x hx ↦ (hw1 hx).ge)
     have h2 : (μ (e t)).real (K t) ≤ (μ (e t)).real C :=
       measureReal_mono (Set.subset_iUnion K t)
     have h3 : (7 / 16 : ℝ) < (μ (e t)).real (K t) :=

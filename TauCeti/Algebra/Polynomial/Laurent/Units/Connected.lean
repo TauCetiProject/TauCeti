@@ -37,14 +37,14 @@ theorem existsUnique_coeff_notMem_prime_of_isUnit (f : R[T;T⁻¹]) (hf : IsUnit
   obtain ⟨r, hr, n, hn⟩ := isUnit_iff.mp
     (hf.map (AddMonoidAlgebra.mapRingHom ℤ (Ideal.Quotient.mk p.asIdeal)))
   have hc (i : ℤ) : Ideal.Quotient.mk p.asIdeal (f.coeff i) =
-      if n = i then r else 0 := by
+      if i = n then r else 0 := by
     have h := congrArg (fun g : (R ⧸ p.asIdeal)[T;T⁻¹] ↦ g.coeff i) hn
     simpa [← single_eq_C_mul_T, AddMonoidAlgebra.coeff_single,
       Finsupp.single_apply] using h.symm
   refine ⟨n, ?_, fun i hi ↦ ?_⟩
   · simpa [← Ideal.Quotient.eq_zero_iff_mem, hc] using hr.ne_zero
   · by_contra h
-    exact hi (Ideal.Quotient.eq_zero_iff_mem.mp (by simp [hc, Ne.symm h]))
+    exact hi (Ideal.Quotient.eq_zero_iff_mem.mp (by simp [hc, h]))
 
 /-- The nonvanishing locus of any coefficient of a Laurent unit is clopen. -/
 theorem isClopen_basicOpen_coeff_of_isUnit (f : R[T;T⁻¹]) (hf : IsUnit f) (n : ℤ) :

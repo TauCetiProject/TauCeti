@@ -361,7 +361,7 @@ theorem alongCurveWithin_const (x : M) (W : 𝕜 → E) {s : Set 𝕜} {t : 𝕜
             (sectionCoord 𝕜 (F := E) (V := TangentSpace I) (fun _ : 𝕜 ↦ x) W x t)
             (derivWithin (extChartAt I x ∘ fun _ : 𝕜 ↦ x) s t)) = _
   have hchart : derivWithin (extChartAt I x ∘ fun _ : 𝕜 ↦ x) s t = 0 := by
-    rw [Function.comp_def, derivWithin_fun_const, Pi.zero_apply]
+    rw [Function.comp_def, derivWithin_fun_const]
   rw [hcoord, hchart, map_zero, add_zero]
   exact symmL_trivializationAt_self (I := I) x (derivWithin W s t)
 

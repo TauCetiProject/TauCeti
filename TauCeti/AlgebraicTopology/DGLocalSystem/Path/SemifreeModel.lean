@@ -68,7 +68,7 @@ and the model is built on the cells of the path component of `b`, a subcomplex
 (`Topology.CWComplex.pathComponentInSubcomplex`), as
 `TauCeti.pathComponentBrownModel`. With a basepoint chosen in each path component, these models
 together have one generator for each cell of `B`
-(`Topology.CWComplex.sigmaPathComponentCellEquiv`).
+(`Topology.CWComplex.pathComponentCellEquiv`).
 
 The construction also runs relative to a base. For a relative CW complex `(C, D)`, the stage below
 the `0`-skeleton is the chains on the paths from `b` ending in `D`, and the chains of the cells of
@@ -735,7 +735,7 @@ the subcomplex `Topology.CWComplex.pathComponentInSubcomplex C b`: this is Brown
 `TauCeti.brownModel` of that subcomplex, with the paths `TauCeti.pathComponentCellPath` to its
 cells. On a CW complex `B` with several path components, a basepoint chosen in each of them gives
 one such model for each component, and their generators together are the cells of `B`, each once
-(`Topology.CWComplex.sigmaPathComponentCellEquiv`). -/
+(`Topology.CWComplex.pathComponentCellEquiv`). -/
 def pathComponentBrownModel (hC : pathComponent b ⊆ C) :
     BrownModel B b H R (Σ n, cell (CWComplex.pathComponentInSubcomplex C b : Set B) n)
       fun x ↦ (x.1 : ℤ) :=

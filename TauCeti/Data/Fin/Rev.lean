@@ -35,8 +35,13 @@ The reversal of `Fin (p + q)` exchanges its two blocks, each reversed:
 reversal signs `(-1) ^ n.choose 2` and `(-1) ^ (n + 1).choose 2`, as needed to commute a
 reversal of vertices with a simplicial differential.
 
-`Fin.eq_of_eq_rev_of_eq_rev` records that `Fin.rev` has at most one fixed point in `Fin n`, and
-`Fin.ne_rev_of_even` rules out fixed points in `Fin n` when `n` is even.
+`Fin.eq_of_eq_rev_of_eq_rev` records that `Fin.rev` has at most one fixed point in `Fin n`,
+`Fin.ne_rev_of_even` rules out fixed points in `Fin n` when `n` is even, and
+`Fin.rev_mid` and `Fin.rev_eq_self_iff_eq_mid` characterize the unique fixed point in
+`Fin (2 * ϱ + 1)`.
+
+Reading a tuple reversed, through a map `f`, turns the update of an entry `k` into the update of
+the entry `rev k`: `Fin.comp_update_comp_rev`.
 -/
 
 public section
@@ -128,5 +133,24 @@ theorem ne_rev_of_even {n : ℕ} (p : Fin n) (hn : Even n) : p ≠ p.rev := by
   have hval : p.val = n - (p.val + 1) := (congrArg Fin.val heq).trans (Fin.val_rev p)
   have hmod : n % 2 = 0 := Nat.even_iff.mp hn
   omega
+
+/-- Reading a tuple reversed through a map `f` turns the update of the entry `k` into the update of
+the entry `rev k`. -/
+theorem comp_update_comp_rev {α β : Sort*} {n : ℕ} [DecidableEq (Fin n)] (f : α → β)
+    (c : Fin n → α) (k : Fin n) (z : α) :
+    (fun l => f (Function.update c k z l.rev)) =
+      Function.update (fun l => f (c l.rev)) k.rev (f z) := by
+  funext l
+  simp only [Function.update_apply, rev_eq_iff, apply_ite f]
+
+/-- The middle index `ϱ` of `Fin (2 * ϱ + 1)` is fixed by reversal. -/
+@[simp] theorem rev_mid {ϱ : ℕ} : (⟨ϱ, by omega⟩ : Fin (2 * ϱ + 1)).rev = ⟨ϱ, by omega⟩ :=
+  Fin.ext (by simp [Fin.val_rev]; omega)
+
+/-- On an odd-sized index set `Fin (2 * ϱ + 1)`, reversal fixes an index if and only if it is
+the middle index `ϱ`. -/
+theorem rev_eq_self_iff_eq_mid {ϱ : ℕ} (b : Fin (2 * ϱ + 1)) :
+    b.rev = b ↔ b = ⟨ϱ, by omega⟩ :=
+  ⟨fun h ↦ eq_of_eq_rev_of_eq_rev h.symm rev_mid.symm, fun h ↦ by rw [h, rev_mid]⟩
 
 end Fin
