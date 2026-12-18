@@ -39,6 +39,8 @@ This file collects general results about `iteratedDeriv`:
   Fréchet-derivative step (`DifferentiableAt.iteratedDerivInr_succ_eq_fderiv`).
 * `ContDiff.hasDerivAt_iteratedDeriv`: the derivative of the `r`-th iterated derivative of a `C^n`
   function, `r < n`, is its `(r + 1)`-th iterated derivative.
+* `ContDiff.iteratedDeriv_right`: the `i`-th iterated derivative of a `C^n` function is `C^m` for
+  `m + i ≤ n`.
 * `ContDiffOn.differentiableOn_iteratedDeriv`: on an open set, every iterated derivative of order
   `< n` of a `C^n` function is differentiable.
 * `TauCeti.iterate_smul_deriv_smul_eqOn_of_tower`: the same tower principle for the operator
@@ -209,6 +211,15 @@ theorem ContDiff.hasDerivAt_iteratedDeriv {f : 𝕜 → F} {n : ℕ∞ω} {r : �
     (hr : r < n) (x : 𝕜) : HasDerivAt (iteratedDeriv r f) (iteratedDeriv (r + 1) f x) x := by
   rw [iteratedDeriv_succ]
   exact (hf.differentiable_iteratedDeriv r hr x).hasDerivAt
+
+/-- The `i`-th iterated derivative of a `C^n` function is `C^m` when `m + i ≤ n`. -/
+theorem ContDiff.iteratedDeriv_right {f : 𝕜 → F} {n m : ℕ∞ω} {i : ℕ} (hf : ContDiff 𝕜 n f)
+    (hmn : m + i ≤ n) : ContDiff 𝕜 m (iteratedDeriv i f) := by
+  have : iteratedDeriv i f = fun x ↦ iteratedFDeriv 𝕜 i f x (fun _ ↦ 1) :=
+    funext fun x ↦ iteratedDeriv_eq_iteratedFDeriv
+  rw [this]
+  exact (ContinuousMultilinearMap.apply 𝕜 (fun _ : Fin i ↦ 𝕜) F fun _ ↦ 1).contDiff.comp
+    (hf.iteratedFDeriv_right hmn)
 
 end ContDiff
 
