@@ -178,7 +178,7 @@ theorem sectionTupleMapOfFun_mem_of_injective (P : MorphismProperty Scheme.{u})
     [P.IsMultiplicative] [P.IsStableUnderBaseChange] (hν : P ν)
     {J J' : Type} [Finite J] [Finite J'] (e : J' ↪ J) :
     P (sectionTupleMapOfFun ν e) :=
-  widePullbackMapOfFun_mem_of_injective P (fun _ : J ↦ ν) (fun _ ↦ hν) e
+  widePullbackMapOfFun_mem_of_injective P (fun _ : J ↦ ν) e fun _ _ ↦ hν
 
 end Reindexing
 

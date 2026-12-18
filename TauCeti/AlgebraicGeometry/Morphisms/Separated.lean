@@ -7,6 +7,7 @@ module
 
 public import Mathlib.AlgebraicGeometry.Morphisms.Immersion
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyClosed
+public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyInjective
 
 import TauCeti.AlgebraicGeometry.Morphisms.ClosedImmersion.Basic
 import TauCeti.CategoryTheory.Limits.Shapes.Pullback.Equalizer
@@ -79,6 +80,8 @@ pointwise with members of a finite group on a dense set of rational points.
 * `AlgebraicGeometry.isAffineHom_hasOfPostcompProperty`: since affine morphisms are separated,
   `f` is affine whenever `f ≫ g` and `g` are; this gives finite limits of affine schemes over a
   base, computed in schemes.
+* `AlgebraicGeometry.isSeparated_of_universallyInjective`: universally injective morphisms are
+  separated.
 * `AlgebraicGeometry.ext_of_dense_iUnion_range_of_isSeparated`: morphisms from a reduced scheme
   agreeing over a separated morphism are equal if they agree on a family of morphisms with dense
   images.
@@ -251,6 +254,12 @@ theorem isIso_of_isDominant_of_comp_eq_id {Y : Scheme.{u}} {s : X ⟶ Y} {r : Y 
 instance isAffineHom_hasOfPostcompProperty :
     MorphismProperty.HasOfPostcompProperty @IsAffineHom @IsAffineHom :=
   .of_le _ @IsSeparated fun _ _ _ _ ↦ inferInstance
+
+/-- A universally injective morphism is separated, since it is injective on points
+(`AlgebraicGeometry.isSeparated_of_injective`). -/
+instance (priority := 900) isSeparated_of_universallyInjective (f : X ⟶ S)
+    [UniversallyInjective f] : IsSeparated f :=
+  isSeparated_of_injective f f.injective
 
 section Rigidity
 

@@ -62,39 +62,34 @@ instance hasWidePullback_subschemeι :
 
 /-- The wide pullback over `X` of closed subschemes `I : J → X.IdealSheafData` is isomorphic to
 the closed subscheme of `⨆ j, I j`. -/
-noncomputable def widePullbackSubschemeIso
-    [HasWidePullback X (fun j : J ↦ (I j).subscheme) (fun j : J ↦ (I j).subschemeι)] :
+noncomputable def widePullbackSubschemeIso :
     widePullback X (fun j : J ↦ (I j).subscheme) (fun j : J ↦ (I j).subschemeι) ≅
       (⨆ j : J, I j).subscheme :=
   (limit.isLimit _).conePointUniqueUpToIso (isLimitWidePullbackCone I)
 
 @[reassoc (attr := simp)]
-theorem widePullbackSubschemeIso_hom_subschemeι
-    [HasWidePullback X (fun j : J ↦ (I j).subscheme) (fun j : J ↦ (I j).subschemeι)] :
+theorem widePullbackSubschemeIso_hom_subschemeι :
     (widePullbackSubschemeIso I).hom ≫ (⨆ j : J, I j).subschemeι =
       WidePullback.base (fun j : J ↦ (I j).subschemeι) :=
   IsLimit.conePointUniqueUpToIso_hom_comp (limit.isLimit _) (isLimitWidePullbackCone I)
     (none : WidePullbackShape J)
 
 @[reassoc (attr := simp)]
-theorem widePullbackSubschemeIso_hom_inclusion
-    [HasWidePullback X (fun j : J ↦ (I j).subscheme) (fun j : J ↦ (I j).subschemeι)] (j : J) :
+theorem widePullbackSubschemeIso_hom_inclusion (j : J) :
     (widePullbackSubschemeIso I).hom ≫ inclusion (le_iSup I j) =
       WidePullback.π (fun j : J ↦ (I j).subschemeι) j :=
   IsLimit.conePointUniqueUpToIso_hom_comp (limit.isLimit _) (isLimitWidePullbackCone I)
     (some j : WidePullbackShape J)
 
 @[reassoc (attr := simp)]
-theorem widePullbackSubschemeIso_inv_base
-    [HasWidePullback X (fun j : J ↦ (I j).subscheme) (fun j : J ↦ (I j).subschemeι)] :
+theorem widePullbackSubschemeIso_inv_base :
     (widePullbackSubschemeIso I).inv ≫ WidePullback.base (fun j : J ↦ (I j).subschemeι) =
       (⨆ j : J, I j).subschemeι :=
   IsLimit.conePointUniqueUpToIso_inv_comp (limit.isLimit _) (isLimitWidePullbackCone I)
     (none : WidePullbackShape J)
 
 @[reassoc (attr := simp)]
-theorem widePullbackSubschemeIso_inv_π
-    [HasWidePullback X (fun j : J ↦ (I j).subscheme) (fun j : J ↦ (I j).subschemeι)] (j : J) :
+theorem widePullbackSubschemeIso_inv_π (j : J) :
     (widePullbackSubschemeIso I).inv ≫ WidePullback.π (fun j : J ↦ (I j).subschemeι) j =
       inclusion (le_iSup I j) :=
   IsLimit.conePointUniqueUpToIso_inv_comp (limit.isLimit _) (isLimitWidePullbackCone I)

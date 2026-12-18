@@ -19,8 +19,8 @@ pullbacks over `X`. For a single family `f : ∀ j : J, Y j ⟶ X`, any map `g :
 contravariant reindexing `widePullbackMapOfFun f g`, which becomes an isomorphism
 `widePullbackIsoOfEquiv f e` for an equivalence `e : J' ≃ J`. Splitting off one factor gives
 `widePullbackOptionIso`, and every multiplicative morphism property stable under base change
-passes from `f` to `widePullbackMapOfFun f e` along an injection `e : J' ↪ J`
-(`widePullbackMapOfFun_mem_of_injective`).
+passes from the factors of `f` outside the range of an injection `e : J' ↪ J` to
+`widePullbackMapOfFun f e` (`widePullbackMapOfFun_mem_of_injective`).
 -/
 
 public section
@@ -83,22 +83,30 @@ theorem widePullbackMapOfFun_π (g : J' → J)
     widePullbackMapOfFun f g ≫ WidePullback.π (fun j' ↦ f (g j')) j' = WidePullback.π f (g j') :=
   WidePullback.lift_π _ _ _ _ j'
 
+/-- The reindexing along `id` is the identity. The instance for the reindexed diagram is the
+one for `f`, passed explicitly because instance search does not unfold `id`. -/
 @[simp]
-theorem widePullbackMapOfFun_id [HasWidePullback X Y f]
-    [HasWidePullback X (fun j ↦ Y (id j)) (fun j ↦ f (id j))] :
-    widePullbackMapOfFun f (id : J → J) = 𝟙 (widePullback X Y f) := by
+theorem widePullbackMapOfFun_id [HasWidePullback X Y f] :
+    @widePullbackMapOfFun _ _ X J J Y f id _ ‹HasWidePullback X Y f› =
+      𝟙 (widePullback X Y f) := by
+  have : HasWidePullback X (fun j ↦ Y (id j)) (fun j ↦ f (id j)) := ‹HasWidePullback X Y f›
   ext1
   · rename_i j; exact (widePullbackMapOfFun_π f id j).trans (Category.id_comp _).symm
   · exact (widePullbackMapOfFun_base f id).trans (Category.id_comp _).symm
 
+/-- Reindexing is contravariantly functorial. The instance for the diagram reindexed along
+`g ∘ h` is the one along `fun j'' ↦ g (h j'')`, passed explicitly because instance search does
+not unfold `Function.comp`. -/
 @[reassoc (attr := simp)]
 theorem widePullbackMapOfFun_comp (g : J' → J) (h : J'' → J')
     [HasWidePullback X Y f]
     [HasWidePullback X (fun j' ↦ Y (g j')) (fun j' ↦ f (g j'))]
-    [HasWidePullback X (fun j'' ↦ Y (g (h j''))) (fun j'' ↦ f (g (h j'')))]
-    [HasWidePullback X (fun j'' ↦ Y ((g ∘ h) j'')) (fun j'' ↦ f ((g ∘ h) j''))] :
+    [HasWidePullback X (fun j'' ↦ Y (g (h j''))) (fun j'' ↦ f (g (h j'')))] :
     widePullbackMapOfFun f g ≫ widePullbackMapOfFun (fun j' ↦ f (g j')) h =
-      widePullbackMapOfFun f (g ∘ h) := by
+      @widePullbackMapOfFun _ _ X J J'' Y f (g ∘ h) _
+        ‹HasWidePullback X (fun j'' ↦ Y (g (h j''))) (fun j'' ↦ f (g (h j'')))› := by
+  have : HasWidePullback X (fun j'' ↦ Y ((g ∘ h) j'')) (fun j'' ↦ f ((g ∘ h) j'')) :=
+    ‹HasWidePullback X (fun j'' ↦ Y (g (h j''))) (fun j'' ↦ f (g (h j'')))›
   ext1
   · rename_i j''
     rw [Category.assoc, widePullbackMapOfFun_π, widePullbackMapOfFun_π]
@@ -211,8 +219,8 @@ section MorphismProperties
 
 private theorem widePullbackMapOfFun_subtype_ne [HasFiniteWidePullbacks C]
     (P : MorphismProperty C) [P.IsMultiplicative] [P.IsStableUnderBaseChange]
-    {X : C} {J : Type} [Finite J] {Y : J → C} (f : ∀ j : J, Y j ⟶ X)
-    (hf : ∀ j, P (f j)) (j₀ : J) :
+    {X : C} {J : Type} [Finite J] {Y : J → C} (f : ∀ j : J, Y j ⟶ X) (j₀ : J)
+    (hf : P (f j₀)) :
     P (widePullbackMapOfFun f (Subtype.val : {j : J // j ≠ j₀} → J)) := by
   classical
   let eqv : Option {j : J // j ≠ j₀} ≃ J := Equiv.optionSubtypeNe j₀
@@ -227,16 +235,16 @@ private theorem widePullbackMapOfFun_subtype_ne [HasFiniteWidePullbacks C]
   have hP : P (widePullbackMapOfFun f ((eqv : Option {j : J // j ≠ j₀} → J) ∘ Option.some)) := by
     rw [hfac]
     exact P.comp_mem _ _ (P.of_isIso _)
-      (P.comp_mem _ _ (P.of_isIso _) (P.pullback_fst _ (f (eqv none)) (hf (eqv none))))
+      (P.comp_mem _ _ (P.of_isIso _) (P.pullback_fst _ (f (eqv none)) hf))
   rwa [hsome] at hP
 
 private theorem widePullbackMapOfFun_mem_aux [HasFiniteWidePullbacks C]
     (P : MorphismProperty C) [P.IsMultiplicative] [P.IsStableUnderBaseChange]
     {X : C} :
-    ∀ {n : ℕ} {J J' : Type} [Fintype J] [Fintype J'] {Y : J → C} (f : ∀ j : J, Y j ⟶ X),
-      (∀ j, P (f j)) → ∀ (e : J' ↪ J),
+    ∀ {n : ℕ} {J J' : Type} [Fintype J] [Fintype J'] {Y : J → C} (f : ∀ j : J, Y j ⟶ X)
+      (e : J' ↪ J), (∀ j, j ∉ Set.range e → P (f j)) →
         Fintype.card J - Fintype.card J' = n → P (widePullbackMapOfFun f e)
-  | 0, J, J', _, _, _, f, _hf, e, hn => by
+  | 0, J, J', _, _, _, f, e, _hf, hn => by
     have hbij : Function.Bijective e := (Fintype.bijective_iff_injective_and_card e).mpr
       ⟨e.injective, le_antisymm (Fintype.card_le_of_injective e e.injective)
         (Nat.sub_eq_zero_iff_le.mp hn)⟩
@@ -246,7 +254,7 @@ private theorem widePullbackMapOfFun_mem_aux [HasFiniteWidePullbacks C]
       rw [← widePullbackIsoOfEquiv_hom f eqv]
       exact P.of_isIso _
     rwa [heqv] at hP
-  | n + 1, J, J', _, _, Y, f, hf, e, hn => by
+  | n + 1, J, J', _, _, Y, f, e, hf, hn => by
     have : DecidableEq J := Classical.decEq J
     have hlt : Fintype.card J' < Fintype.card J := by omega
     obtain ⟨j₀, hj₀⟩ : ∃ j₀ : J, j₀ ∉ Set.range e := by
@@ -257,23 +265,23 @@ private theorem widePullbackMapOfFun_mem_aux [HasFiniteWidePullbacks C]
     have hpos : 0 < Fintype.card J := Fintype.card_pos_iff.mpr ⟨j₀⟩
     have hcardJ'' : Fintype.card {j : J // j ≠ j₀} = Fintype.card J - 1 := by
       simp [Fintype.card_subtype_compl]
-    have hP₁ := widePullbackMapOfFun_mem_aux P (n := n) (fun j : {j : J // j ≠ j₀} ↦ f j.val)
-      (fun j ↦ hf j.val) e₁ (by rw [hcardJ'']; omega)
+    have hP₁ := widePullbackMapOfFun_mem_aux P (n := n) (fun j : {j : J // j ≠ j₀} ↦ f j.val) e₁
+      (fun j hj ↦ hf j.val fun ⟨j', hj'⟩ ↦ hj ⟨j', Subtype.ext hj'⟩) (by rw [hcardJ'']; omega)
     have he : (e : J' → J) = Subtype.val ∘ e₁ := funext fun _ ↦ rfl
     rw [he, ← widePullbackMapOfFun_comp f Subtype.val e₁]
-    exact P.comp_mem _ _ (widePullbackMapOfFun_subtype_ne P f hf j₀) hP₁
+    exact P.comp_mem _ _ (widePullbackMapOfFun_subtype_ne P f j₀ (hf j₀ hj₀)) hP₁
 
-/-- Any multiplicative morphism property stable under base change passes from a family
-`f : ∀ j : J, Y j ⟶ X` to every forgetful map `widePullbackMapOfFun f e` along an injection
-`e : J' ↪ J`. -/
+/-- Any multiplicative morphism property stable under base change passes from the forgotten
+factors `f j`, `j ∉ Set.range e`, of a family `f : ∀ j : J, Y j ⟶ X` to the forgetful map
+`widePullbackMapOfFun f e` along an injection `e : J' ↪ J`. -/
 theorem widePullbackMapOfFun_mem_of_injective [HasFiniteWidePullbacks C]
     (P : MorphismProperty C) [P.IsMultiplicative] [P.IsStableUnderBaseChange]
     {X : C} {J J' : Type} [Finite J] [Finite J'] {Y : J → C} (f : ∀ j : J, Y j ⟶ X)
-    (hf : ∀ j, P (f j)) (e : J' ↪ J) :
+    (e : J' ↪ J) (hf : ∀ j, j ∉ Set.range e → P (f j)) :
     P (widePullbackMapOfFun f e) := by
   cases nonempty_fintype J
   cases nonempty_fintype J'
-  exact widePullbackMapOfFun_mem_aux P f hf e rfl
+  exact widePullbackMapOfFun_mem_aux P f e hf rfl
 
 end MorphismProperties
 

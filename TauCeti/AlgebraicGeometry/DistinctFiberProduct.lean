@@ -9,6 +9,7 @@ public import Mathlib.AlgebraicGeometry.Morphisms.Finite
 public import Mathlib.AlgebraicGeometry.Morphisms.UniversallyInjective
 public import Mathlib.CategoryTheory.Limits.Shapes.Diagonal
 public import TauCeti.AlgebraicGeometry.Limits.Coproduct.Separated
+public import TauCeti.AlgebraicGeometry.Morphisms.Separated
 public import TauCeti.AlgebraicGeometry.Morphisms.Unramified.Basic
 public import TauCeti.AlgebraicGeometry.SectionTupleScheme
 public import TauCeti.Logic.Small.Embedding
@@ -33,8 +34,8 @@ Given a separated morphism `ν : Y ⟶ X` and a finite index type `J`,
 * `distinctFiberProductIsoOfEquiv` and `distinctFiberProductPermIso` reindex and permute the
   factors, with freeness on scheme-valued points expressed by
   `isEmpty_equalizer_distinctFiberProductPermIso`.
-* `distinctFiberProductSigmaIso` decomposes the tuples for a coproduct of separated universally
-  injective morphisms into a coproduct of fibre products indexed by injections.
+* `distinctFiberProductSigmaIso` decomposes the tuples for a coproduct of universally injective
+  (hence separated) morphisms into a coproduct of fibre products indexed by injections.
 
 ## References
 
@@ -277,6 +278,12 @@ theorem isEmpty_distinctFiberProduct_of_isEmpty [IsEmpty Y] [Nonempty J] :
 
 end DistinctLocus
 
+/-- A non-identity permutation moves some point under its inverse. -/
+private theorem exists_symm_apply_ne {J : Type} {σ : Equiv.Perm J} (hσ : σ ≠ 1) :
+    ∃ j, σ.symm j ≠ j := by
+  obtain ⟨j, hj⟩ := not_forall.mp (mt Equiv.Perm.ext_iff.mpr (inv_ne_one.mpr hσ))
+  exact ⟨j, by rwa [Equiv.Perm.inv_def, Equiv.Perm.one_apply] at hj⟩
+
 section Functoriality
 
 variable {X Y : Scheme.{u}} (ν : Y ⟶ X) {J J' J'' : Type} [Finite J] [Finite J'] [Finite J'']
@@ -352,6 +359,17 @@ noncomputable def distinctFiberProductPermIso (σ : Equiv.Perm J) :
     distinctFiberProduct ν J ≅ distinctFiberProduct ν J :=
   distinctFiberProductIsoOfEquiv ν σ.symm
 
+/-- The automorphism `distinctFiberProductPermIso ν σ` is reindexing along `σ.symm`. This is not a
+simp lemma: simp keeps the automorphism and evaluates its projections instead. -/
+theorem distinctFiberProductPermIso_hom (σ : Equiv.Perm J) :
+    (distinctFiberProductPermIso ν σ).hom = distinctFiberProduct.map ν σ.symm.toEmbedding :=
+  (rfl)
+
+/-- The inverse of `distinctFiberProductPermIso ν σ` is reindexing along `σ`. -/
+theorem distinctFiberProductPermIso_inv (σ : Equiv.Perm J) :
+    (distinctFiberProductPermIso ν σ).inv = distinctFiberProduct.map ν σ.toEmbedding :=
+  (rfl)
+
 @[reassoc (attr := simp)]
 theorem distinctFiberProductPermIso_hom_base (σ : Equiv.Perm J) :
     (distinctFiberProductPermIso ν σ).hom ≫ distinctFiberProduct.base ν J =
@@ -389,8 +407,7 @@ theorem distinctFiberProductPermIso_mul (σ τ : Equiv.Perm J) :
 theorem isEmpty_equalizer_distinctFiberProductPermIso {σ : Equiv.Perm J} (hσ : σ ≠ 1) :
     IsEmpty ↑(equalizer (distinctFiberProductPermIso ν σ).hom
       (𝟙 (distinctFiberProduct ν J))) := by
-  obtain ⟨j, hj⟩ : ∃ j, σ.symm j ≠ j :=
-    Function.ne_iff.mp (Equiv.coe_fn_injective.ne (Equiv.symm_bijective.injective.ne hσ))
+  obtain ⟨j, hj⟩ := exists_symm_apply_ne hσ
   refine distinctFiberProduct.isEmpty_of_comp_π_eq ν J
     (equalizer.ι (distinctFiberProductPermIso ν σ).hom (𝟙 _)) hj ?_
   rw [← distinctFiberProductPermIso_hom_π, ← Category.assoc, equalizer.condition, Category.assoc,
@@ -410,7 +427,10 @@ section MorphismProperties
 
 variable {X Y : Scheme.{u}} (ν : Y ⟶ X)
 
-private theorem distinctFiberProduct.map_mem [IsSeparated ν] {J J' : Type} [Finite J] [Finite J']
+/-- A multiplicative morphism property stable under base change passes to every forgetful map
+`distinctFiberProduct.map ν e` once `ν` and the open immersion
+`distinctFiberProduct.toTuple ν J` have it. -/
+theorem distinctFiberProduct.map_mem [IsSeparated ν] {J J' : Type} [Finite J] [Finite J']
     (P : MorphismProperty Scheme.{u}) [P.IsMultiplicative] [P.IsStableUnderBaseChange]
     (hν : P ν) (hι : P (distinctFiberProduct.toTuple ν J)) (e : J' ↪ J) :
     P (distinctFiberProduct.map ν e) := by
@@ -419,7 +439,10 @@ private theorem distinctFiberProduct.map_mem [IsSeparated ν] {J J' : Type} [Fin
   rw [distinctFiberProduct.map_toTuple]
   exact P.comp_mem _ _ hι (sectionTupleMapOfFun_mem_of_injective ν P hν e)
 
-private theorem distinctFiberProduct.base_mem [IsSeparated ν] {J : Type} [Finite J]
+/-- A multiplicative morphism property stable under base change passes to the structure morphism
+`distinctFiberProduct.base ν J` once `ν` and the open immersion
+`distinctFiberProduct.toTuple ν J` have it. -/
+theorem distinctFiberProduct.base_mem [IsSeparated ν] {J : Type} [Finite J]
     (P : MorphismProperty Scheme.{u}) [P.IsMultiplicative] [P.IsStableUnderBaseChange]
     (hν : P ν) (hι : P (distinctFiberProduct.toTuple ν J)) : P (distinctFiberProduct.base ν J) := by
   let e : Empty ↪ J := Function.Embedding.ofIsEmpty
@@ -459,6 +482,8 @@ private noncomputable abbrev branchSummandToTuple (c : J ↪ ι) :
     widePullback X (fun j ↦ D (c j)) (fun j ↦ f (c j)) ⟶ sectionTupleScheme (desc D f) J :=
   widePullbackMap (fun j ↦ f (c j)) (fun _ : J ↦ desc D f) (fun j ↦ Sigma.ι D (c j))
     (fun j ↦ Sigma.ι_comp_desc f (c j))
+
+section Separated
 
 variable [∀ a : ι, IsSeparated (f a)]
 
@@ -514,25 +539,35 @@ private instance (c : J ↪ ι) : IsOpenImmersion (branchSummandToDistinct D f J
     rw [branchSummandToDistinct_toTuple]; infer_instance
   exact IsOpenImmersion.of_comp _ (distinctFiberProduct.toTuple (desc D f) J)
 
+/-- A distinct tuple lies in the summand indexed by `c` exactly when each `j`-th factor lies in
+the summand `D (c j)`. -/
+private theorem mem_range_branchSummandToDistinct_iff (c : J ↪ ι)
+    (z : distinctFiberProduct (desc D f) J) :
+    z ∈ Set.range (branchSummandToDistinct D f J c) ↔
+      ∀ j : J, distinctFiberProduct.π (desc D f) J j z ∈ Set.range (Sigma.ι D (c j)) := by
+  have hrange : distinctFiberProduct.toTuple (desc D f) J z ∈
+      Set.range (branchSummandToTuple D f J c) ↔
+      distinctFiberProduct.toTuple (desc D f) J z ∈
+        widePullbackOpensRange (fun _ : J ↦ desc D f) (fun j ↦ Sigma.ι D (c j)) := by
+    rw [← opensRange_widePullbackMap (fun j ↦ f (c j)) _ _ (fun j ↦ Sigma.ι_comp_desc f (c j))]
+    rfl
+  rw [mem_widePullbackOpensRange_iff, ← branchSummandToDistinct_toTuple,
+    Scheme.Hom.comp_base, TopCat.coe_comp, Set.range_comp,
+    (distinctFiberProduct.toTuple (desc D f) J).isOpenEmbedding.injective.mem_set_image]
+    at hrange
+  simpa only [← Scheme.Hom.comp_apply, distinctFiberProduct.toTuple_π] using hrange
+
 private theorem pairwise_disjoint_branchSummandToDistinct :
     Pairwise (Function.onFun Disjoint fun c : J ↪ ι ↦
       Set.range (branchSummandToDistinct D f J c)) := by
-  intro c₁ c₂ hc; refine Set.disjoint_left.mpr fun z ⟨w₁, hw₁⟩ ⟨w₂, hw₂⟩ ↦ ?_
+  intro c₁ c₂ hc; refine Set.disjoint_left.mpr fun z hz₁ hz₂ ↦ ?_
   obtain ⟨j, hj⟩ : ∃ j : J, c₁ j ≠ c₂ j := by
     by_contra h; push Not at h; exact hc (DFunLike.ext c₁ c₂ h)
-  have hcomp₁ : (branchSummandToDistinct D f J c₁ ≫ distinctFiberProduct.π (desc D f) J j) w₁ =
-      Sigma.ι D (c₁ j) (WidePullback.π (fun k ↦ f (c₁ k)) j w₁) := by
-    rw [branchSummandToDistinct_π, Scheme.Hom.comp_apply]
-  have hcomp₂ : (branchSummandToDistinct D f J c₂ ≫ distinctFiberProduct.π (desc D f) J j) w₂ =
-      Sigma.ι D (c₂ j) (WidePullback.π (fun k ↦ f (c₂ k)) j w₂) := by
-    rw [branchSummandToDistinct_π, Scheme.Hom.comp_apply]
-  have hw : (branchSummandToDistinct D f J c₁ ≫ distinctFiberProduct.π (desc D f) J j) w₁ =
-      (branchSummandToDistinct D f J c₂ ≫ distinctFiberProduct.π (desc D f) J j) w₂ := by
-    rw [Scheme.Hom.comp_apply, Scheme.Hom.comp_apply, hw₁, hw₂]
-  have hπ : Sigma.ι D (c₁ j) (WidePullback.π (fun k ↦ f (c₁ k)) j w₁) =
-      Sigma.ι D (c₂ j) (WidePullback.π (fun k ↦ f (c₂ k)) j w₂) :=
-    hcomp₁.symm.trans (hw.trans hcomp₂)
-  exact (disjoint_opensRange_sigmaι D (c₁ j) (c₂ j) hj).le_bot ⟨⟨_, rfl⟩, ⟨_, hπ.symm⟩⟩
+  exact (disjoint_opensRange_sigmaι D (c₁ j) (c₂ j) hj).le_bot
+    ⟨(mem_range_branchSummandToDistinct_iff D f J c₁ z).mp hz₁ j,
+      (mem_range_branchSummandToDistinct_iff D f J c₂ z).mp hz₂ j⟩
+
+end Separated
 
 variable [∀ a : ι, UniversallyInjective (f a)]
 
@@ -578,26 +613,11 @@ private theorem isIso_sigmaDesc_branchSummandToDistinct :
     let ⟨a, y, hy⟩ := sigmaι_jointly_surjective D (distinctFiberProduct.π (desc D f) J j z)
     ⟨a, y, hy⟩
   choose a ha using hmem; let c : J ↪ ι := ⟨a, branchSummand_injective D f J z a ha⟩
-  let U := widePullbackOpensRange (fun _ : J ↦ desc D f) (fun j ↦ Sigma.ι D (c j))
-  have hmemU : distinctFiberProduct.toTuple (desc D f) J z ∈ U := by
-    rw [mem_widePullbackOpensRange_iff]; intro j
-    have hπz := congrArg (fun k ↦ k z) (distinctFiberProduct.toTuple_π (desc D f) J j)
-    rw [Scheme.Hom.comp_apply] at hπz
-    rw [hπz]; exact ha j
-  obtain ⟨u, hu⟩ : distinctFiberProduct.toTuple (desc D f) J z ∈ Set.range U.ι := by
-    rw [Scheme.Opens.range_ι]; exact hmemU
-  let iso := widePullbackIsoOpensRange (fun j ↦ f (c j)) (fun _ : J ↦ desc D f)
-    (fun j ↦ Sigma.ι D (c j)) (fun j ↦ Sigma.ι_comp_desc f (c j))
-  let σι := Sigma.ι (fun c : J ↪ ι ↦ widePullback X (fun j ↦ D (c j)) (fun j ↦ f (c j))) c
-  refine ⟨σι (iso.inv u), ?_⟩
-  apply (distinctFiberProduct.toTuple (desc D f) J).isOpenEmbedding.injective
-  have hcomp : iso.inv ≫ σι ≫ Sigma.desc (branchSummandToDistinct D f J) ≫
-      distinctFiberProduct.toTuple (desc D f) J = U.ι := by
-    rw [Sigma.ι_comp_desc_assoc, branchSummandToDistinct_toTuple, widePullbackIsoOpensRange_inv_map]
-  have hpt := congrArg (fun k ↦ k u) hcomp
-  simpa only [Scheme.Hom.comp_apply] using hpt.trans hu
+  obtain ⟨w, hw⟩ := (mem_range_branchSummandToDistinct_iff D f J c z).mpr ha
+  exact ⟨Sigma.ι (fun c : J ↪ ι ↦ widePullback X (fun j ↦ D (c j)) (fun j ↦ f (c j))) c w,
+    by rw [← Scheme.Hom.comp_apply, Sigma.ι_comp_desc, hw]⟩
 
-/-- For a family of separated universally injective morphisms `f a : D a ⟶ X`,
+/-- For a family of universally injective (hence separated) morphisms `f a : D a ⟶ X`,
 `distinctFiberProduct (Sigma.desc f) J` is the disjoint union over injections `c : J ↪ ι` of
 the fiber products of `D (c j)` over `X`. -/
 noncomputable def distinctFiberProductSigmaIso :
@@ -633,13 +653,12 @@ theorem exists_distinctFiberProduct_π_eq_sigmaι
     congrArg (fun g : _ ⟶ ∐ D ↦ g w) (sigmaι_distinctFiberProductSigmaIso_hom_π D f J c j)
 
 /-- Non-identity permutations fix no underlying points of distinct tuples for a coproduct of
-separated universally injective morphisms. -/
+universally injective morphisms. -/
 theorem distinctFiberProductPermIso_ne_self {σ : Equiv.Perm J} (hσ : σ ≠ 1)
     (x : distinctFiberProduct (Sigma.desc f : (∐ D) ⟶ X) J) :
     (distinctFiberProductPermIso (Sigma.desc f : (∐ D) ⟶ X) σ).hom x ≠ x := by
   intro hx
-  obtain ⟨j, hj⟩ : ∃ j, σ.symm j ≠ j :=
-    Function.ne_iff.mp (Equiv.coe_fn_injective.ne (Equiv.symm_bijective.injective.ne hσ))
+  obtain ⟨j, hj⟩ := exists_symm_apply_ne hσ
   obtain ⟨c, w, hπ⟩ := exists_distinctFiberProduct_π_eq_sigmaι D f J x
   have hcomp := congrArg (fun k ↦ k x) (distinctFiberProductPermIso_hom_π (desc D f) σ j)
   rw [Scheme.Hom.comp_apply] at hcomp
