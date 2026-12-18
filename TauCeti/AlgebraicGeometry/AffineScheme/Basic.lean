@@ -338,6 +338,13 @@ theorem Scheme.exists_map_atPrime_eq_span_singleton_and_annihilator (Z : Scheme.
   ⟨(Z.stalkFromSpecTopAlgEquiv M).symm a,
     (Z.stalkFromSpecTopAlgEquiv M).map_eq_span_singleton_and_annihilator h𝔞 h𝔟⟩
 
+/-- Restricting a morphism over an affine open and composing with its map from the
+spectrum recovers the original morphism on the preimage. -/
+theorem Scheme.Hom.morphismRestrict_isoSpec_hom_fromSpec {X Y : Scheme.{u}}
+    (f : X ⟶ Y) {U : Y.Opens} (hU : IsAffineOpen U) :
+    ((f ∣_ U) ≫ hU.isoSpec.hom) ≫ hU.fromSpec = (f ⁻¹ᵁ U).ι ≫ f := by
+  rw [Category.assoc, hU.isoSpec_hom_fromSpec, morphismRestrict_ι]
+
 /-- On an affine open `U` of `X`, the morphism `f : X ⟶ Spec R` restricted along
 `Spec Γ(X, U) ⟶ X` is the spectrum of the ring map `R → Γ(X, U)` induced by `f`. -/
 theorem IsAffineOpen.fromSpec_comp_eq_SpecMap {X : Scheme.{u}} {R : CommRingCat.{u}}
