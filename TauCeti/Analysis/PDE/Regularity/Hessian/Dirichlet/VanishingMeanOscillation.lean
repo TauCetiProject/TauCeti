@@ -409,17 +409,11 @@ private theorem exists_mem_firstOrderW1p0Submodule_lineMap_apply_eq_of_mem_simpl
     (lt_min one_pos hlam) hellt hbt hbtβ hct hctκ hct0 (hgq.toLp g)
   -- Lower the exponent of the solution from `q` to `p`.
   set v := ofExponentLEL hpq 2 u
-  have hv0 : firstOrder 1 v ∈ w1p0Submodule volume Omega p :=
-    firstOrder_mem_w1p0Submodule_of_value_ae_eq (W1p.ofExponentLE_mem_w1p0Submodule hpq hu0) (by
-      rw [W1p.coeFn_value_ofExponentLE, value_firstOrder]
-      exact (value_ofExponentLEL_ae hpq 2 u).symm)
-  have hgrad : ⇑(iteratedGradient 0 (lowerOrder 1 v)) =ᵐ[volume.restrict (Omega : Set E)]
-      iteratedGradient 0 (lowerOrder 1 u) := by
-    rw [lowerOrder_ofExponentLEL]
-    exact iteratedGradient_ofExponentLEL_ae hpq 0 _
-  refine ⟨v, mem_firstOrderW1p0Submodule.2 hv0, Lp.ext ?_⟩
+  refine ⟨v, mem_firstOrderW1p0Submodule.2 (firstOrder_ofExponentLEL_mem_w1p0Submodule hpq hu0),
+    Lp.ext ?_⟩
   filter_upwards [ae_traceCLM_comp_add_inner_add_mul_eq_lineMap_apply hT₀ hT₁ t v,
-    iteratedGradient_ofExponentLEL_ae hpq 1 u, hgrad, value_ofExponentLEL_ae hpq 2 u, hu,
+    iteratedGradient_ofExponentLEL_ae hpq 1 u, iteratedGradient_lowerOrder_ofExponentLEL_ae hpq 0 u,
+    value_ofExponentLEL_ae hpq 2 u, hu,
     hgq.coeFn_toLp] with x h₁ h₂ h₃ h₄ h₅ h₆
   rw [← h₁, h₂, h₃, h₄, h₅, h₆]
 

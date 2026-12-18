@@ -7,12 +7,10 @@ module
 
 public import TauCeti.Analysis.PDE.Regularity.Hessian.Dirichlet.VanishingMeanOscillation
 import TauCeti.Analysis.Calculus.BumpFunction.Convolution
-import TauCeti.Analysis.Calculus.BumpFunction.Normed
-import TauCeti.Analysis.Convolution.Basic
 import TauCeti.Analysis.InnerProductSpace.Trace.OpNorm
+import TauCeti.Analysis.PDE.Ellipticity.Mollification
 import TauCeti.Analysis.Sobolev.FiniteMeasure
 import TauCeti.MeasureTheory.Function.BoundedMeanOscillation.Sarason
-import TauCeti.MeasureTheory.Function.Lp.IntermediateExponent
 
 /-!
 # The `W^{2,p}` Dirichlet estimate with small mean oscillation at one radius
@@ -50,9 +48,11 @@ Here the threshold depends on `r₀`, as do all the constants.
 
 Mollify `A` with a normalized bump of radius `ρ = min (ε / 2) r₀`, where the `ε`-thickening of
 `closure Ω` lies in `W`. The mollification `Ã` is bounded by `Λ`, elliptic with constant `λ` on the
-`ε / 2`-thickening `W'` of `closure Ω`, and its increments are bounded in terms of `Λ`, `ρ` and
-the kernel only, so all mollified fields share one VMO modulus `η`. The estimate uniform in the
-VMO modulus therefore applies to `Ã` at any exponent `s`, with a constant independent of `A`.
+`ε / 2`-thickening `W'` of `closure Ω` (`TauCeti.PDE.mul_norm_sq_le_inner_normed_convolution`),
+and its increments are bounded in terms of `Λ`, `ρ` and the kernel only, so all mollified fields
+share one VMO modulus `η` (`TauCeti.exists_tendsto_forall_vmoModulus_normed_convolution_le`).
+The estimate uniform in the VMO modulus therefore applies to `Ã` at any exponent `s`, with a
+constant independent of `A`.
 
 Choose `N` with `1/N < 1/(n + 1)` and `1/N < 1 - 1/p`, and `1 < s < p` with `1/s = 1/N + 1/p`.
 At the exponent `s`, `u` solves `L' u = L u + tr ((Ã - A) ∘ D²u)`, where `L'` has principal
@@ -60,14 +60,13 @@ coefficient `Ã`. By Hölder's inequality the error is bounded in `Lˢ(Ω)` by
 `(n + 1) ‖Ã - A‖_{L^N(Ω)} ‖D²u‖_{Lᵖ(Ω)}`. Since `‖Ã - A‖ ≤ 2 Λ`,
 `‖Ã - A‖_{L^N}^N ≤ (2 Λ)^{N-1} ‖Ã - A‖_{L¹}`, and the `L¹` distance from `A` to its
 mollification is controlled by the VMO modulus of `A` at the radius `ρ ≤ r₀`
-(`TauCeti.lintegral_lintegral_closedBall_enorm_sub_le`). So the error is at most `e(δ) ‖u‖` with
-`e(δ) → 0` as `δ → 0`.
+(`TauCeti.setLIntegral_enorm_sub_convolution_le`). So the error is at most `e(δ) ‖u‖` with
+`e(δ) → 0` as `δ → 0` (`TauCeti.exists_tendsto_forall_eLpNorm_normed_convolution_sub_le`).
 
 Since `1/s - 1/p = 1/N < 1/(n + 1)`, the Sobolev inequality on `W^{1,s}_0(Ω)` bounds `‖u‖_{Lᵖ}`
-by a multiple of `‖u‖_{W^{2,s}}`
-(`TauCeti.W1p.eLpNorm_value_le_mul_measure_rpow_mul_enorm_gradient_of_lt`), and the estimate at
-the exponent `s` bounds this by `‖L u‖_{Lᵖ} + e(δ) ‖u‖_{W^{2,p}}`. Inserted into the estimate
-`‖u‖_{W^{2,p}} ≤ C₁ (‖L u‖_{Lᵖ} + ‖u‖_{Lᵖ})` with the compact error
+by a multiple of `‖u‖_{W^{2,s}}` (`TauCeti.Wkp.exists_norm_value_le_mul_norm_ofExponentLEL`),
+and the estimate at the exponent `s` bounds this by `‖L u‖_{Lᵖ} + e(δ) ‖u‖_{W^{2,p}}`. Inserted
+into the estimate `‖u‖_{W^{2,p}} ≤ C₁ (‖L u‖_{Lᵖ} + ‖u‖_{Lᵖ})` with the compact error
 (`TauCeti.PDE.exists_norm_le_of_vmoModulus_le_of_lipschitzWith_fderiv_graph`), whose constant
 depends on `A` only through `η_A(r₀)` below a threshold, this gives the estimate once `δ` is so
 small that the error term is absorbed.
@@ -99,257 +98,6 @@ variable {n : ℕ}
 
 local notation "E" => EuclideanSpace ℝ (Fin (n + 1))
 
-/-- Translating a normalized bump with Lipschitz constant `L` by `h` changes it in `L¹` by at most
-`L ‖h‖ μ(B(0, rOut + ‖h‖))`. -/
-private theorem integral_norm_normed_add_sub_le (φ : ContDiffBump (0 : E)) {L : ℝ≥0}
-    (hL : LipschitzWith L (φ.normed volume)) (h : E) :
-    ∫ y, ‖φ.normed volume (y + h) - φ.normed volume y‖ ≤
-      L * ‖h‖ * volume.real (ball (0 : E) (φ.rOut + ‖h‖)) := by
-  have hbd : ∀ y, ‖φ.normed volume (y + h) - φ.normed volume y‖ ≤
-      (ball (0 : E) (φ.rOut + ‖h‖)).indicator (fun _ => (L : ℝ) * ‖h‖) y := by
-    intro y
-    by_cases hy : y ∈ ball (0 : E) (φ.rOut + ‖h‖)
-    · rw [indicator_of_mem hy, ← dist_eq_norm]
-      simpa [dist_eq_norm] using hL.dist_le_mul (y + h) y
-    · rw [indicator_of_notMem hy]
-      have hy' : φ.rOut + ‖h‖ ≤ ‖y‖ := by simpa using hy
-      have h1 : φ.normed volume y = 0 := by
-        rw [← Function.notMem_support, φ.support_normed_eq]
-        simp only [mem_ball, dist_zero_right, not_lt]
-        linarith [norm_nonneg h]
-      have h2 : φ.normed volume (y + h) = 0 := by
-        rw [← Function.notMem_support, φ.support_normed_eq]
-        simp only [mem_ball, dist_zero_right, not_lt]
-        have := norm_sub_norm_le y (-h)
-        rw [norm_neg, sub_neg_eq_add] at this
-        linarith
-      simp [h1, h2]
-  calc ∫ y, ‖φ.normed volume (y + h) - φ.normed volume y‖
-      ≤ ∫ y, (ball (0 : E) (φ.rOut + ‖h‖)).indicator (fun _ => (L : ℝ) * ‖h‖) y :=
-        integral_mono ((φ.integrable_normed.comp_add_right h).sub φ.integrable_normed).norm
-          ((integrable_indicator_iff measurableSet_ball).2 (integrableOn_const
-            measure_ball_lt_top.ne)) hbd
-    _ = L * ‖h‖ * volume.real (ball (0 : E) (φ.rOut + ‖h‖)) := by
-        rw [integral_indicator_const _ measurableSet_ball, smul_eq_mul, mul_comm]
-
-/-- Mollifying a field bounded by `Λ` with a normalized bump of Lipschitz constant `L` changes it
-under a translation by `h` by at most `Λ L ‖h‖ μ(B(0, rOut + ‖h‖))`. -/
-private theorem norm_normed_convolution_add_sub_le (φ : ContDiffBump (0 : E)) {L : ℝ≥0}
-    (hL : LipschitzWith L (φ.normed volume)) {A : E → E →L[ℝ] E}
-    (hAm : AEStronglyMeasurable A volume) {Λ : ℝ≥0} (hAΛ : ∀ y, ‖A y‖ ≤ Λ) (x h : E) :
-    ‖(φ.normed volume ⋆[lsmul ℝ ℝ, volume] A) (x + h) -
-        (φ.normed volume ⋆[lsmul ℝ ℝ, volume] A) x‖ ≤
-      Λ * (L * ‖h‖ * volume.real (ball (0 : E) (φ.rOut + ‖h‖))) := by
-  have hA := memLp_top_of_bound hAm Λ (ae_of_all _ hAΛ)
-  have hconv : φ.normed volume ⋆[lsmul ℝ ℝ, volume] A =
-      φ.normed volume ⋆[lsmul ℝ ℝ, volume] ⇑(hA.toLp A) :=
-    convolution_congr (lsmul ℝ ℝ) EventuallyEq.rfl hA.coeFn_toLp.symm
-  have hnorm : ‖hA.toLp A‖ ≤ Λ := by
-    rw [Lp.norm_toLp A hA]
-    refine ENNReal.toReal_le_of_le_ofReal Λ.coe_nonneg ?_
-    rw [eLpNorm_exponent_top hAm]
-    exact eLpNormEssSup_le_of_ae_bound (ae_of_all _ hAΛ)
-  rw [hconv]
-  refine (norm_convolution_lsmul_add_sub_le φ.integrable_normed (hA.toLp A) x h).trans ?_
-  rw [mul_comm]
-  exact mul_le_mul hnorm (integral_norm_normed_add_sub_le φ hL h)
-    (integral_nonneg fun _ => norm_nonneg _) Λ.coe_nonneg
-
-/-- The VMO modulus of the mollification of a field bounded by `Λ`, at radii `r ≤ 1`, is at most
-`2 Λ L (2 r) μ(B(0, rOut + 2))`, uniformly in the field. -/
-private theorem vmoModulus_normed_convolution_le (φ : ContDiffBump (0 : E)) {L : ℝ≥0}
-    (hL : LipschitzWith L (φ.normed volume)) {A : E → E →L[ℝ] E}
-    (hAm : AEStronglyMeasurable A volume) {Λ : ℝ≥0} (hAΛ : ∀ y, ‖A y‖ ≤ Λ) {r : ℝ}
-    (hr : r ≤ 1) :
-    vmoModulus (φ.normed volume ⋆[lsmul ℝ ℝ, volume] A) volume r ≤
-      2 * ENNReal.ofReal (Λ * (L * (2 * r) * volume.real (ball (0 : E) (φ.rOut + 2)))) := by
-  have hloc : LocallyIntegrable A volume :=
-    (memLp_top_of_bound hAm Λ (ae_of_all _ hAΛ)).locallyIntegrable le_top
-  refine vmoModulus_le_of_forall_dist_lt
-    (φ.contDiff_normed_convolution hloc (n := 0)).continuous.aestronglyMeasurable
-    fun x y hxy => ?_
-  have h := norm_normed_convolution_add_sub_le φ hL hAm hAΛ y (x - y)
-  rw [add_sub_cancel] at h
-  rw [dist_eq_norm] at hxy
-  have h2 : volume.real (ball (0 : E) (φ.rOut + ‖x - y‖)) ≤
-      volume.real (ball (0 : E) (φ.rOut + 2)) :=
-    measureReal_mono (ball_subset_ball (by linarith)) measure_ball_lt_top.ne
-  refine h.trans (mul_le_mul_of_nonneg_left ?_ Λ.coe_nonneg)
-  exact mul_le_mul (mul_le_mul_of_nonneg_left hxy.le L.coe_nonneg) h2 measureReal_nonneg
-    (mul_nonneg L.coe_nonneg (by linarith [norm_nonneg (x - y)]))
-
-/-- Mollification at radius `rOut` keeps a field elliptic with constant `λ` at every point `y`
-whose ball `B(y, rOut)` lies in the set where the field is elliptic. -/
-private theorem mul_norm_sq_le_inner_normed_convolution (φ : ContDiffBump (0 : E))
-    {A : E → E →L[ℝ] E} (hAm : AEStronglyMeasurable A volume) {Λ : ℝ≥0} (hAΛ : ∀ y, ‖A y‖ ≤ Λ)
-    {W : Set E} (hW : IsOpen W) {lam : ℝ} (hell : ∀ y ∈ W, ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪A y ξ, ξ⟫_ℝ)
-    {y : E} (hy : ball y φ.rOut ⊆ W) (ξ : E) :
-    lam * ‖ξ‖ ^ 2 ≤ ⟪(φ.normed volume ⋆[lsmul ℝ ℝ, volume] A) y ξ, ξ⟫_ℝ := by
-  classical
-  -- Replace `A` off `W` by `λ I`, which is elliptic with constant `λ` everywhere.
-  set A' : E → E →L[ℝ] E := W.piecewise A fun _ => lam • ContinuousLinearMap.id ℝ E
-  set S : Set (E →L[ℝ] E) := {M | ∀ ξ, lam * ‖ξ‖ ^ 2 ≤ ⟪M ξ, ξ⟫_ℝ}
-  have hS : Convex ℝ S := by
-    intro M hM M' hM' a b ha hb hab ξ
-    have h1 := hM ξ
-    have h2 := hM' ξ
-    simp only [add_apply, smul_apply, inner_add_left, real_inner_smul_left]
-    have hl : lam * ‖ξ‖ ^ 2 = a * (lam * ‖ξ‖ ^ 2) + b * (lam * ‖ξ‖ ^ 2) := by
-      rw [← add_mul, hab, one_mul]
-    rw [hl]
-    exact add_le_add (mul_le_mul_of_nonneg_left h1 ha) (mul_le_mul_of_nonneg_left h2 hb)
-  have hSc : IsClosed S := by
-    simp only [S, Set.ofPred_forall]
-    exact isClosed_iInter fun ξ => isClosed_le continuous_const
-      (((ContinuousLinearMap.apply ℝ E ξ).continuous).inner continuous_const)
-  have hA'm : AEStronglyMeasurable A' volume :=
-    hAm.restrict.piecewise hW.measurableSet.nullMeasurableSet aestronglyMeasurable_const
-  have hA'b : ∀ x, ‖A' x‖ ≤ (Λ + |lam|) := by
-    intro x
-    by_cases hx : x ∈ W
-    · simp only [A', piecewise_eq_of_mem _ _ _ hx]
-      linarith [hAΛ x, abs_nonneg lam]
-    · simp only [A', piecewise_eq_of_notMem _ _ _ hx]
-      refine (ContinuousLinearMap.opNorm_smul_le lam _).trans ?_
-      rw [Real.norm_eq_abs]
-      nlinarith [(ContinuousLinearMap.norm_id_le : ‖ContinuousLinearMap.id ℝ E‖ ≤ 1),
-        abs_nonneg lam, Λ.coe_nonneg]
-  have hloc : LocallyIntegrable A' volume :=
-    (memLp_top_of_bound hA'm (Λ + |lam|) (ae_of_all _ hA'b)).locallyIntegrable le_top
-  have hmem : ∀ᵐ x ∂volume, A' x ∈ S := ae_of_all _ fun x ξ => by
-    by_cases hx : x ∈ W
-    · simp only [A', piecewise_eq_of_mem _ _ _ hx]
-      exact hell x hx ξ
-    · simp only [A', piecewise_eq_of_notMem _ _ _ hx, smul_apply, ContinuousLinearMap.id_apply,
-        real_inner_smul_left, real_inner_self_eq_norm_sq, le_refl]
-  rw [φ.normed_convolution_eq_of_eqOn (g₂ := A')
-    (fun z hz => (piecewise_eq_of_mem _ _ _ (hy hz)).symm)]
-  exact φ.normed_convolution_mem_of_convex hS hSc hloc hmem y ξ
-
-/-- The `L^N(Ω)` distance from a field bounded by `Λ` to its mollification by a normalized bump
-with `rOut ≤ 2 rIn`, for `Ω ⊆ B(0, R)` with `rOut ≤ R`: by logarithmic convexity of the `Lᵖ`
-norms it is at most `‖Ã - A‖_{L¹(Ω)} ^ (1/N) (2 Λ) ^ (1 - 1/N)`, and Sarason's estimate bounds the
-`L¹` norm by the VMO modulus at the radius `rOut`. -/
-private theorem eLpNorm_normed_convolution_sub_le (φ : ContDiffBump (0 : E))
-    (hφ : φ.rOut ≤ 2 * φ.rIn) {A : E → E →L[ℝ] E} (hAm : AEStronglyMeasurable A volume)
-    {Λ : ℝ≥0} (hAΛ : ∀ y, ‖A y‖ ≤ Λ) {Ω : Set E} {R : ℝ} (hΩR : Ω ⊆ ball 0 R)
-    (hR : φ.rOut ≤ R) {N : ℕ} (hN : N ≠ 0) :
-    eLpNorm (fun x => (φ.normed volume ⋆[lsmul ℝ ℝ, volume] A) x - A x) N (volume.restrict Ω) ≤
-      (2 * 4 ^ finrank ℝ E * (ENNReal.ofReal (2 ^ finrank ℝ E /
-        volume.real (closedBall (0 : E) φ.rOut)) * volume (ball (0 : E) φ.rOut) *
-          vmoModulus A volume φ.rOut) * volume (ball (0 : E) R)) ^ (N : ℝ)⁻¹ *
-        ENNReal.ofReal (2 * Λ) ^ (1 - (N : ℝ)⁻¹) := by
-  have hA := memLp_top_of_bound hAm Λ (ae_of_all _ hAΛ)
-  have hA₁ : A =ᵐ[volume] hAm.mk A := hAm.ae_eq_mk
-  have hconv : φ.normed volume ⋆[lsmul ℝ ℝ, volume] A =
-      φ.normed volume ⋆[lsmul ℝ ℝ, volume] hAm.mk A :=
-    convolution_congr (lsmul ℝ ℝ) EventuallyEq.rfl hA₁
-  have hmeas : AEStronglyMeasurable
-      (fun x => (φ.normed volume ⋆[lsmul ℝ ℝ, volume] A) x - A x) (volume.restrict Ω) :=
-    ((φ.contDiff_normed_convolution (hA.locallyIntegrable le_top)
-      (n := 0)).continuous.aestronglyMeasurable.sub hAm).restrict
-  have hN1 : (N : ℝ)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by exact_mod_cast Nat.one_le_iff_ne_zero.2 hN)
-  have hθ : 1 - (N : ℝ)⁻¹ ∈ Icc (0 : ℝ) 1 := ⟨sub_nonneg.2 hN1, by simp⟩
-  -- `1/N = (1/N) / 1 + (1 - 1/N) / ∞`.
-  have hp : (N : ℝ≥0∞)⁻¹ = ENNReal.ofReal (1 - (1 - (N : ℝ)⁻¹)) * 1⁻¹ +
-      ENNReal.ofReal (1 - (N : ℝ)⁻¹) * ⊤⁻¹ := by
-    rw [sub_sub_cancel, inv_one, mul_one, ENNReal.inv_top, mul_zero, add_zero,
-      ENNReal.ofReal_inv_of_pos (by exact_mod_cast Nat.pos_of_ne_zero hN), ENNReal.ofReal_natCast]
-  refine (eLpNorm_le_eLpNorm_rpow_mul_eLpNorm_rpow hθ hp).trans ?_
-  rw [sub_sub_cancel]
-  gcongr
-  · rw [eLpNorm_one_eq_lintegral_eNorm hmeas]
-    calc ∫⁻ x in Ω, ‖(φ.normed volume ⋆[lsmul ℝ ℝ, volume] A) x - A x‖ₑ
-        = ∫⁻ x in Ω, ‖hAm.mk A x - (φ.normed volume ⋆[lsmul ℝ ℝ, volume] hAm.mk A) x‖ₑ :=
-          lintegral_congr_ae (ae_restrict_of_ae (hA₁.mono fun x hx => by
-            beta_reduce
-            rw [hconv, hx, eNorm_sub_rev]))
-      _ ≤ ∫⁻ x in ball 0 R, ‖hAm.mk A x - (φ.normed volume ⋆[lsmul ℝ ℝ, volume] hAm.mk A) x‖ₑ :=
-          lintegral_mono_set hΩR
-      _ ≤ _ := setLIntegral_enorm_sub_convolution_le φ.continuous_normed
-          φ.hasCompactSupport_normed φ.nonneg_normed φ.integral_normed φ.rOut_pos
-          (φ.support_normed_eq.trans_subset ball_subset_closedBall)
-          (φ.normed_le_div_measure_closedBall_rOut volume 2 hφ) hAm.stronglyMeasurable_mk
-          ((hA.ae_eq hA₁).locallyIntegrable le_top) 0 hR
-      _ = _ := by rw [vmoModulus_congr_ae hA₁]
-  · rw [eLpNorm_exponent_top hmeas]
-    refine eLpNormEssSup_le_of_ae_bound (ae_of_all _ fun x => (norm_sub_le _ _).trans ?_)
-    linarith [φ.norm_normed_convolution_le (μ := volume) (ae_of_all _ hAΛ) x, hAΛ x]
-
-/-- The mollifications by one normalized bump of all fields bounded by `Λ` share one VMO modulus
-`η`, with `η(r) → 0` as `r → 0⁺`. -/
-private theorem exists_tendsto_forall_vmoModulus_normed_convolution_le
-    (φ : ContDiffBump (0 : E)) (Λ : ℝ≥0) :
-    ∃ η : ℝ → ℝ≥0∞, Tendsto η (𝓝[>] 0) (𝓝 0) ∧ ∀ {A : E → E →L[ℝ] E},
-      AEStronglyMeasurable A volume → (∀ y, ‖A y‖ ≤ Λ) →
-        ∀ r, vmoModulus (φ.normed volume ⋆[lsmul ℝ ℝ, volume] A) volume r ≤ η r := by
-  obtain ⟨L, hL⟩ := ContDiff.lipschitzWith_of_hasCompactSupport φ.hasCompactSupport_normed
-    (φ.contDiff_normed (μ := volume) (n := 1)) one_ne_zero
-  set M₀ := volume.real (ball (0 : E) (φ.rOut + 2))
-  -- Below the radius `1` the bound of `vmoModulus_normed_convolution_le`; above it, `⊤`.
-  refine ⟨fun r => if r ≤ 1 then 2 * ENNReal.ofReal (Λ * (L * (2 * r) * M₀)) else ⊤, ?_,
-    fun hAm hAΛ r => ?_⟩
-  · have hcont : Continuous fun r : ℝ => 2 * ENNReal.ofReal (Λ * (L * (2 * r) * M₀)) :=
-      ENNReal.continuous_const_mul (by simp) |>.comp (ENNReal.continuous_ofReal.comp
-        (by fun_prop))
-    refine ((by simpa using hcont.tendsto 0 :
-      Tendsto (fun r : ℝ => 2 * ENNReal.ofReal (Λ * (L * (2 * r) * M₀))) (𝓝 0) (𝓝 0)).mono_left
-        nhdsWithin_le_nhds).congr' ?_
-    filter_upwards [Ioo_mem_nhdsGT one_pos] with r hr
-    simp [hr.2.le]
-  · by_cases hr : r ≤ 1
-    · simpa only [hr, ↓reduceIte] using vmoModulus_normed_convolution_le φ hL hAm hAΛ hr
-    · simp only [hr, ↓reduceIte, le_top]
-
-/-- The `L^N(Ω)` distance from a field bounded by `Λ` to its mollification by a normalized bump
-with `rOut ≤ 2 rIn`, on a bounded set `Ω`, tends to zero with the VMO modulus of the field at the
-radius `rOut`, uniformly in the field. -/
-private theorem exists_tendsto_forall_eLpNorm_normed_convolution_sub_le
-    (φ : ContDiffBump (0 : E)) (hφ : φ.rOut ≤ 2 * φ.rIn) (Λ : ℝ≥0) {Ω : Set E}
-    (hΩ : Bornology.IsBounded Ω) {N : ℕ} (hN : N ≠ 0) :
-    ∃ e : ℝ → ℝ, Tendsto e (𝓝 0) (𝓝 0) ∧ (∀ δ, 0 ≤ e δ) ∧ ∀ (δ : ℝ) {A : E → E →L[ℝ] E},
-      AEStronglyMeasurable A volume → (∀ y, ‖A y‖ ≤ Λ) →
-        vmoModulus A volume φ.rOut ≤ ENNReal.ofReal δ →
-          eLpNorm (fun x => (φ.normed volume ⋆[lsmul ℝ ℝ, volume] A) x - A x) N
-            (volume.restrict Ω) ≤ ENNReal.ofReal (e δ) := by
-  obtain ⟨R₀, hΩR₀⟩ := hΩ.subset_ball (0 : E)
-  have hΩR : Ω ⊆ ball 0 (max R₀ φ.rOut) := hΩR₀.trans (ball_subset_ball (le_max_left _ _))
-  -- The constants of `eLpNorm_normed_convolution_sub_le`.
-  obtain ⟨K, hK⟩ : ∃ K : ℝ≥0∞, K = ENNReal.ofReal (2 ^ finrank ℝ E /
-      volume.real (closedBall (0 : E) φ.rOut)) * volume (ball (0 : E) φ.rOut) := ⟨_, rfl⟩
-  obtain ⟨V, hV⟩ : ∃ V : ℝ≥0∞, V = volume (ball (0 : E) (max R₀ φ.rOut)) := ⟨_, rfl⟩
-  have hK0 : K ≠ ⊤ := hK ▸ ENNReal.mul_ne_top ENNReal.ofReal_ne_top measure_ball_lt_top.ne
-  have hV0 : V ≠ ⊤ := hV ▸ measure_ball_lt_top.ne
-  have h4 : (2 : ℝ≥0∞) * 4 ^ finrank ℝ E ≠ ⊤ :=
-    ENNReal.mul_ne_top ENNReal.ofNat_ne_top (ENNReal.pow_ne_top ENNReal.ofNat_ne_top)
-  have hN1 : (N : ℝ)⁻¹ ≤ 1 := inv_le_one_of_one_le₀ (by exact_mod_cast Nat.one_le_iff_ne_zero.2 hN)
-  have hc : ENNReal.ofReal (2 * Λ) ^ (1 - (N : ℝ)⁻¹) ≠ ⊤ :=
-    ENNReal.rpow_ne_top_of_nonneg (sub_nonneg.2 hN1) ENNReal.ofReal_ne_top
-  have hE (δ : ℝ) : (2 * 4 ^ finrank ℝ E * (K * ENNReal.ofReal δ) * V) ^ (N : ℝ)⁻¹ *
-      ENNReal.ofReal (2 * Λ) ^ (1 - (N : ℝ)⁻¹) ≠ ⊤ :=
-    ENNReal.mul_ne_top (ENNReal.rpow_ne_top_of_nonneg (by positivity) (ENNReal.mul_ne_top
-      (ENNReal.mul_ne_top h4 (ENNReal.mul_ne_top hK0 ENNReal.ofReal_ne_top)) hV0)) hc
-  refine ⟨fun δ => ((2 * 4 ^ finrank ℝ E * (K * ENNReal.ofReal δ) * V) ^ (N : ℝ)⁻¹ *
-    ENNReal.ofReal (2 * Λ) ^ (1 - (N : ℝ)⁻¹)).toReal, ?_, fun _ => ENNReal.toReal_nonneg,
-    fun δ A hAm hAΛ hη => ?_⟩
-  · have h0 : Tendsto (fun δ : ℝ => ENNReal.ofReal δ) (𝓝 0) (𝓝 0) := by
-      simpa using ENNReal.continuous_ofReal.tendsto 0
-    have h1 : Tendsto (fun δ : ℝ => 2 * 4 ^ finrank ℝ E * (K * ENNReal.ofReal δ) * V)
-        (𝓝 0) (𝓝 0) := by
-      have := ENNReal.Tendsto.mul_const (ENNReal.Tendsto.const_mul (a := 2 * 4 ^ finrank ℝ E)
-        (ENNReal.Tendsto.const_mul (a := K) h0 (Or.inr hK0)) (Or.inr h4)) (Or.inr hV0)
-      simp only [mul_zero, zero_mul] at this
-      exact this
-    have h2 := ENNReal.Tendsto.mul_const ((ENNReal.continuous_rpow_const (y := (N : ℝ)⁻¹)).tendsto
-      0 |>.comp h1) (Or.inr hc)
-    rw [ENNReal.zero_rpow_of_pos (inv_pos.2 (Nat.cast_pos.2 (Nat.pos_of_ne_zero hN))),
-      zero_mul] at h2
-    have := (ENNReal.tendsto_toReal ENNReal.zero_ne_top).comp h2
-    rwa [ENNReal.toReal_zero] at this
-  · rw [ENNReal.ofReal_toReal (hE δ), hK, hV]
-    refine (eLpNorm_normed_convolution_sub_le φ hφ hAm hAΛ hΩR (le_max_right _ _) hN).trans ?_
-    gcongr
-
 /-- For `1 < p < ∞` and every `d` there are `N ≠ 0` with `1/N < 1/(d + 1)` and an exponent
 `1 < s ≤ p` with `1/s = 1/N + 1/p`. -/
 private theorem exists_holderTriple_natCast {p : ℝ≥0∞} (hp : 1 < p) (d : ℕ) :
@@ -369,58 +117,6 @@ private theorem exists_holderTriple_natCast {p : ℝ≥0∞} (hp : 1 < p) (d : �
   rw [← ENNReal.toReal_inv, inv_inv, ENNReal.toReal_add hNtop (ENNReal.inv_ne_top.2 hp0),
     ENNReal.toReal_inv, ENNReal.toReal_inv, ENNReal.toReal_natCast, add_sub_cancel_right]
 
-/-- Lowering the exponent of `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` to `s ≤ p` keeps its zero boundary
-values. -/
-private theorem firstOrder_ofExponentLEL_mem_w1p0Submodule {p s : ℝ≥0∞} [Fact (1 ≤ p)]
-    [Fact (1 ≤ s)] (hsp : s ≤ p) {Omega : Opens E}
-    [IsFiniteMeasure (volume.restrict (Omega : Set E))]
-    {u : Wkp volume Omega p 2} (hu0 : firstOrder 1 u ∈ w1p0Submodule volume Omega p) :
-    firstOrder 1 (ofExponentLEL hsp 2 u) ∈ w1p0Submodule volume Omega s :=
-  firstOrder_mem_w1p0Submodule_of_value_ae_eq (W1p.ofExponentLE_mem_w1p0Submodule hsp hu0) (by
-    rw [W1p.coeFn_value_ofExponentLE, value_firstOrder]
-    exact (value_ofExponentLEL_ae hsp 2 u).symm)
-
-/-- **The Sobolev inequality across exponents.** On `Ω` of finite measure, for `s ≤ p < ∞` with
-`1/s - 1/p < 1/(n + 1)`, the `Lᵖ(Ω)` norm of `u ∈ W^{2,p}(Ω) ∩ W^{1,p}_0(Ω)` is bounded by a
-multiple of the `W^{2,s}(Ω)` norm of `u`. -/
-private theorem exists_norm_value_le_mul_norm_ofExponentLEL {p s : ℝ≥0∞} [Fact (1 ≤ p)]
-    [Fact (1 ≤ s)] (hsp : s ≤ p) (hp_top : p ≠ ⊤) {Omega : Opens E}
-    [IsFiniteMeasure (volume.restrict (Omega : Set E))] {N : ℕ}
-    (hδ : s.toReal⁻¹ - p.toReal⁻¹ = (N : ℝ)⁻¹)
-    (hNn : (N : ℝ)⁻¹ < ((n + 1 : ℕ) : ℝ)⁻¹) :
-    ∃ S : ℝ, ∀ u : Wkp volume Omega p 2, firstOrder 1 u ∈ w1p0Submodule volume Omega p →
-      ‖value 2 u‖ ≤ S * ‖ofExponentLEL hsp 2 u‖ := by
-  have hΩ : volume (Omega : Set E) ≠ ⊤ := by
-    simpa using measure_ne_top (volume.restrict (Omega : Set E)) univ
-  have hpq : s ≤ ((p.toNNReal : ℝ≥0) : ℝ≥0∞) := by rwa [ENNReal.coe_toNNReal hp_top]
-  have hδ' : s.toReal⁻¹ - ((p.toNNReal : ℝ≥0) : ℝ)⁻¹ = (N : ℝ)⁻¹ := by
-    rwa [ENNReal.coe_toNNReal_eq_toReal]
-  have hNn' : (N : ℝ)⁻¹ < (finrank ℝ E : ℝ)⁻¹ := by rwa [finrank_euclideanSpace_fin]
-  set S : ℝ≥0∞ := ENNReal.ofReal ((finrank ℝ E : ℝ)⁻¹ *
-      volume.real (ball (0 : E) 1) ^ (-(finrank ℝ E : ℝ)⁻¹) *
-      ((1 - (N : ℝ)⁻¹) / ((finrank ℝ E : ℝ)⁻¹ - (N : ℝ)⁻¹)) ^ (1 - (N : ℝ)⁻¹)) *
-    volume (Omega : Set E) ^ ((finrank ℝ E : ℝ)⁻¹ - (N : ℝ)⁻¹)
-  have hS : S ≠ ⊤ := ENNReal.mul_ne_top ENNReal.ofReal_ne_top
-    (ENNReal.rpow_ne_top_of_nonneg (sub_nonneg.2 hNn'.le) hΩ)
-  refine ⟨S.toReal, fun u hu0 => ?_⟩
-  have h := W1p.eLpNorm_value_le_mul_measure_rpow_mul_enorm_gradient_of_lt hΩ hpq hδ' hNn'
-    (firstOrder_ofExponentLEL_mem_w1p0Submodule hsp hu0)
-  have hval : eLpNorm (W1p.value (firstOrder 1 (ofExponentLEL hsp 2 u)) : E → ℝ) p
-      (volume.restrict (Omega : Set E)) = eLpNorm (value 2 u : E → ℝ) p
-      (volume.restrict (Omega : Set E)) :=
-    eLpNorm_congr_ae (by rw [value_firstOrder]; exact value_ofExponentLEL_ae hsp 2 u)
-  rw [ENNReal.coe_toNNReal hp_top, hval] at h
-  rw [Lp.norm_def]
-  calc (eLpNorm (value 2 u) p (volume.restrict (Omega : Set E))).toReal
-      ≤ (S * ‖W1p.gradient (firstOrder 1 (ofExponentLEL hsp 2 u))‖ₑ).toReal :=
-        ENNReal.toReal_mono (ENNReal.mul_ne_top hS eNorm_ne_top) h
-    _ = S.toReal * ‖W1p.gradient (firstOrder 1 (ofExponentLEL hsp 2 u))‖ := by
-        rw [ENNReal.toReal_mul, toReal_eNorm]
-    _ ≤ S.toReal * ‖ofExponentLEL hsp 2 u‖ := by
-        refine mul_le_mul_of_nonneg_left ((W1p.norm_gradient_le _).trans ?_) ENNReal.toReal_nonneg
-        rw [firstOrder_one]
-        exact norm_lowerOrder_le 1 _
-
 variable {p : ℝ≥0∞} [Fact (1 ≤ p)]
 
 /-- If `u ∈ W^{2,p}(Ω)` solves `tr (A ∘ D²u) + ⟪b, ∇u⟫ + c u = f`, and its copy in `W^{2,s}(Ω)`,
@@ -439,11 +135,8 @@ private theorem ae_traceCLM_comp_ofExponentLEL_add_inner_add_mul_eq {p s : ℝ�
           c₀ x * value 2 (ofExponentLEL hsp 2 u) x = g x) :
     g =ᵐ[volume.restrict (Omega : Set E)] fun x =>
       f x + traceCLM ℝ E ((Ã x - A x) ∘L iteratedGradient 1 u x) := by
-  have hgrad : ⇑(iteratedGradient 0 (lowerOrder 1 (ofExponentLEL hsp 2 u)))
-      =ᵐ[volume.restrict (Omega : Set E)] iteratedGradient 0 (lowerOrder 1 u) := by
-    rw [lowerOrder_ofExponentLEL]
-    exact iteratedGradient_ofExponentLEL_ae hsp 0 _
-  filter_upwards [hg, heq, iteratedGradient_ofExponentLEL_ae hsp 1 u, hgrad,
+  filter_upwards [hg, heq, iteratedGradient_ofExponentLEL_ae hsp 1 u,
+    iteratedGradient_lowerOrder_ofExponentLEL_ae hsp 0 u,
     value_ofExponentLEL_ae hsp 2 u] with x h₁ h₂ h₃ h₄ h₅
   rw [← h₁, h₃, h₄, h₅, ← h₂, ContinuousLinearMap.sub_comp, map_sub]
   ring
@@ -608,7 +301,8 @@ theorem
   obtain ⟨φ, hφ2, hφr₀, W', hW', hΩW', hball⟩ :=
     exists_contDiffBump_and_isOpen_forall_ball_subset hΩ hW hΩW hr₀
   -- The mollified fields share one VMO modulus `η`.
-  obtain ⟨η, hη, hηA⟩ := exists_tendsto_forall_vmoModulus_normed_convolution_le φ Λ
+  obtain ⟨η, hη, hηA⟩ :=
+    exists_tendsto_forall_vmoModulus_normed_convolution_le (μ := volume) (F := E →L[ℝ] E) φ Λ
   -- The estimate at exponent `s`, uniformly in the VMO modulus `η`.
   obtain ⟨Cs, hCs⟩ :=
     exists_norm_le_of_traceCLM_comp_iteratedGradient_add_inner_add_mul_eq_of_forall_vmoModulus_le
@@ -618,10 +312,11 @@ theorem
     hp_top hΩ hbdry hW hΩW Λ hlam β κ
   obtain ⟨C₁, hC₁⟩ := hunif hr₀
   -- The Sobolev inequality from `W^{2,s}` to `Lᵖ`.
-  obtain ⟨S, hS⟩ := exists_norm_value_le_mul_norm_ofExponentLEL (n := n) (Omega := Omega) hsp
-    hp_top hδs hNn
+  obtain ⟨S, hS⟩ := Wkp.exists_norm_value_le_mul_norm_ofExponentLEL (mu := volume) (Omega := Omega)
+    hsp hp_top hδs (by rwa [finrank_euclideanSpace_fin])
   -- The error `e(δ)` of the mollification in `L^N(Ω)`.
-  obtain ⟨e, he, he0, hAe⟩ := exists_tendsto_forall_eLpNorm_normed_convolution_sub_le φ hφ2 Λ hΩ hN0
+  obtain ⟨e, he, he0, hAe⟩ := exists_tendsto_forall_eLpNorm_normed_convolution_sub_le
+    (μ := volume) (F := E →L[ℝ] E) φ hφ2 Λ hΩ hN0
   -- The constant of the Hölder inequality from `Lᵖ(Ω)` to `Lˢ(Ω)`.
   set V : ℝ := (volume (Omega : Set E) ^ (1 / s.toReal - 1 / p.toReal)).toReal
   set D : ℝ := max C₁ 0 * (|S| * (max Cs 0 * (n + 1 : ℕ)))
@@ -629,12 +324,13 @@ theorem
   refine ⟨δ, hδ, 2 * max C₁ 0 * (1 + |S| * max Cs 0 * V),
     fun {A} hAm hAΛ hell hAη {b c₀} hb hbβ hc hcκ hc0 u f hu0 heq => ?_⟩
   set Ã := φ.normed volume ⋆[lsmul ℝ ℝ, volume] A
-  have hÃm : AEStronglyMeasurable Ã volume := (φ.contDiff_normed_convolution
-    ((memLp_top_of_bound hAm Λ (ae_of_all _ hAΛ)).locallyIntegrable le_top)
-      (n := 0)).continuous.aestronglyMeasurable
+  have hAloc : LocallyIntegrable A volume :=
+    (memLp_top_of_bound hAm Λ (ae_of_all _ hAΛ)).locallyIntegrable le_top
+  have hÃm : AEStronglyMeasurable Ã volume :=
+    (φ.contDiff_normed_convolution hAloc (n := 0)).continuous.aestronglyMeasurable
   have hÃΛ (y : E) : ‖Ã y‖ ≤ Λ := φ.norm_normed_convolution_le (ae_of_all _ hAΛ) y
   have hÃell (y : E) (hy : y ∈ W') (ξ : E) : lam * ‖ξ‖ ^ 2 ≤ ⟪Ã y ξ, ξ⟫_ℝ :=
-    mul_norm_sq_le_inner_normed_convolution φ hAm hAΛ hW hell (hball y hy) ξ
+    mul_norm_sq_le_inner_normed_convolution φ hAloc hW hell (hball y hy) ξ
   -- The estimate at exponent `p` with the compact error.
   have h1 : ‖u‖ ≤ max C₁ 0 * (‖f‖ + ‖value 2 u‖) :=
     (hC₁ hAm hAΛ hell (hAη.trans (ENNReal.ofReal_le_ofReal hδδ₁)) hb hbβ hc hcκ u f hu0
@@ -644,10 +340,10 @@ theorem
   obtain ⟨g, hg, hgf⟩ :=
     exists_traceCLM_comp_ofExponentLEL_add_inner_add_mul_eq_and_norm_le (n := n) hsp hp_top
       hAm.restrict hÃm.restrict (ae_of_all _ fun y => hÃΛ y) hb hbβ hc hcκ heq (he0 δ)
-      (hAe δ hAm hAΛ ((monotone_vmoModulus A volume hφr₀).trans hAη))
+      (hAe δ hAm (ae_of_all _ hAΛ) ((monotone_vmoModulus A volume hφr₀).trans hAη))
   have hval : ‖value 2 u‖ ≤ |S| * max Cs 0 * V * ‖f‖ +
       |S| * max Cs 0 * ((n + 1 : ℕ) * e δ) * ‖u‖ := by
-    have h2 := (hCs hÃm hÃΛ hÃell (hηA hAm hAΛ) hb hbβ hc hcκ hc0 _ g
+    have h2 := (hCs hÃm hÃΛ hÃell (hηA hAm (ae_of_all _ hAΛ)) hb hbβ hc hcκ hc0 _ g
       (firstOrder_ofExponentLEL_mem_w1p0Submodule hsp hu0) hg).trans
       (mul_le_mul_of_nonneg_right (le_max_left Cs 0) (norm_nonneg _))
     calc ‖value 2 u‖ ≤ |S| * (max Cs 0 * (V * ‖f‖ + (n + 1 : ℕ) * e δ * ‖u‖)) := by
