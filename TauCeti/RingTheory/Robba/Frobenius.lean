@@ -101,8 +101,8 @@ theorem exists_one_add_monomial_pow_prime_pow_sub_one_sub_monomial_eq_smul
   rw [he, mul_assoc]
   abel
 
-/-- The cyclotomic parameter differs from `t^p` by a series of Gauss norm exactly `‖p‖ ρ`
-on the closed unit disc. The linear coefficient realizes the bound. -/
+/-- At every radius `0 < ρ ≤ 1`, the cyclotomic parameter differs from `t^p` by a series of Gauss
+norm exactly `‖p‖ ρ`. The linear coefficient realizes the bound. -/
 theorem laurentGaussNorm_one_add_monomial_pow_sub_one_sub_monomial
     {p : ℕ} (hp : p.Prime) {ρ : ℝ} (hρ : 0 < ρ) (hρ₁ : ρ ≤ 1) :
     laurentGaussNorm ρ (((1 + monomial 1 1 : RobbaRing R) ^ p - 1 -
