@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Computability.Jump.Low
+import Mathlib.Computability.Primrec.Basic
 
 /-!
 # Finite iterates of the Turing jump
@@ -36,11 +37,17 @@ itself, which need not be one-one.
   iterated jumps, one-one equivalent from the first jump on.
 * `Set.Low.turingEquivalent_iterate_jump`: a low set has the iterated jumps of the empty set
   from the first jump on.
+* `Set.omegaJump`: the `ω`-jump `{⟨n, x⟩ | x ∈ Z⁽ⁿ⁾}` of a set `Z`.
+* `Set.oneOneReducible_iterate_jump_omegaJump`, `Set.turingReducible_iterate_jump_omegaJump`,
+  `Set.not_omegaJump_turingReducible_iterate_jump`: every finite iterated jump `Z⁽ⁿ⁾` reduces
+  one-one (and Turing) to `Z.omegaJump`, while `Z.omegaJump` is not Turing reducible to any `Z⁽ⁿ⁾`.
 
 ## References
 
 * R. I. Soare, *Recursively Enumerable Sets and Degrees*, Springer, 1987, Chapter III.2 and
   Chapter IV.2.
+* D. D. Dzhafarov and C. Mummert, *Reverse Mathematics: Problems, Reductions, and Proofs*,
+  Springer, 2022, §5.6.9.
 -/
 
 public section
@@ -137,5 +144,42 @@ theorem Low.turingEquivalent_iterate_jump (hA : A.Low) (n : ℕ) :
     TuringEquivalent (jump^[n + 1] A).oracle (jump^[n + 1] (∅ : Set ℕ)).oracle := by
   rw [Function.iterate_succ_apply, Function.iterate_succ_apply]
   exact turingEquivalent_iterate_jump_iterate_jump ((low_def A).1 hA) n
+
+/-! ### The ω-jump -/
+
+/-- The **ω-jump** `{⟨n, x⟩ | x ∈ Z⁽ⁿ⁾}` of a set `Z : Set ℕ`, collecting all finite iterated
+jumps along `Nat.pair` [DM, 5.6.9]. -/
+def omegaJump (Z : Set ℕ) : Set ℕ :=
+  {p : ℕ | p.unpair.2 ∈ jump^[p.unpair.1] Z}
+
+/-- Membership characterization of `Set.omegaJump`. -/
+@[simp]
+theorem mem_omegaJump {Z : Set ℕ} {p : ℕ} :
+    p ∈ Z.omegaJump ↔ p.unpair.2 ∈ jump^[p.unpair.1] Z :=
+  (Iff.rfl)
+
+/-- Membership of `Nat.pair n x` in `Z.omegaJump` is membership of `x` in `Z⁽ⁿ⁾`. -/
+theorem pair_mem_omegaJump {Z : Set ℕ} {n x : ℕ} :
+    Nat.pair n x ∈ Z.omegaJump ↔ x ∈ jump^[n] Z := by
+  simp
+
+/-- Every finite iterated jump `Z⁽ⁿ⁾` reduces one-one to the ω-jump of `Z`. -/
+theorem oneOneReducible_iterate_jump_omegaJump (Z : Set ℕ) (n : ℕ) :
+    OneOneReducible (· ∈ jump^[n] Z) (· ∈ Z.omegaJump) := by
+  refine ⟨fun x => Nat.pair n x,
+    (Primrec₂.natPair.comp (Primrec.const n) Primrec.id).to_comp,
+    fun x y h => (Nat.pair_eq_pair.1 h).2, fun x => ?_⟩
+  simp
+
+/-- Every finite iterated jump `Z⁽ⁿ⁾` is Turing reducible to the ω-jump of `Z`. -/
+theorem turingReducible_iterate_jump_omegaJump (Z : Set ℕ) (n : ℕ) :
+    TuringReducible (jump^[n] Z).oracle Z.omegaJump.oracle :=
+  (oneOneReducible_iterate_jump_omegaJump Z n).to_many_one.turingReducible_oracle
+
+/-- The ω-jump of `Z` is not Turing reducible to any finite iterated jump `Z⁽ⁿ⁾` [DM, 5.6.9]. -/
+theorem not_omegaJump_turingReducible_iterate_jump (Z : Set ℕ) (n : ℕ) :
+    ¬TuringReducible Z.omegaJump.oracle (jump^[n] Z).oracle := fun h =>
+  Z.not_iterate_jump_turingReducible_of_lt n.lt_succ_self
+    ((turingReducible_iterate_jump_omegaJump Z (n + 1)).trans h)
 
 end Set
