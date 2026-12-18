@@ -248,6 +248,13 @@ theorem normalizedTrace_apply_eq_of_fix_root (n : ℕ) {σ : Ω ≃ₐ[ℚ_[p]] 
       commutes' := fun a ↦ apply_eq_self_of_mem p Ω hfix a.property }
   exact normalizedTrace_map (K n) Ω σ' x
 
+/-- Subtracting the identity from a cyclotomic automorphism fixing the root at level `n`
+gives trace zero to that level. -/
+theorem normalizedTrace_apply_sub_eq_zero_of_fix_root (n : ℕ) {σ : Ω ≃ₐ[ℚ_[p]] Ω}
+    (hfix : σ (compatibleCyclotomicRoot p Ω n) = compatibleCyclotomicRoot p Ω n) (x : Ω) :
+    normalizedTrace (K n) Ω (σ x - x) = 0 := by
+  rw [map_sub, normalizedTrace_apply_eq_of_fix_root p n hfix, sub_self]
+
 /-- If a `ℚ_p`-automorphism `τ` of `Ω` fixes `ρ m` but not `ρ (m + 1)`, then on
 `ℚ_p(ρ (m + 1))` the sum of its first `p` powers is `p` times the normalized trace to
 `ℚ_p(ρ m)`: `τ` generates `Gal(ℚ_p(ρ (m + 1)) / ℚ_p(ρ m))`, a group of order `p`. -/

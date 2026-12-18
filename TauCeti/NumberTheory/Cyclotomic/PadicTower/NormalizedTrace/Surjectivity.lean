@@ -35,10 +35,11 @@ there agrees on the entire completed kernel with the extended operator.
 ## Main results
 
 * `exists_sub_eq_of_mem_of_normalizedTrace_eq_zero`: finite-level surjectivity.
-* `exists_equiv_normalizedTraceKerToLevel_difference`: the bounded algebraic inverse.
+* `normalizedTraceKerToLevelSub`: the algebraic automorphism with its bounded inverse.
 * `exists_sub_eq_of_mem_cyclotomicTower_of_normalizedTrace_eq_zero`: algebraic surjectivity.
-* `exists_equiv_normalizedTraceCompletionToLevel_ker_restrictNormal_difference`: the completed
-  Galois difference is the bounded automorphism.
+* `normalizedTraceCompletionToLevelKerSub`: the completed Galois difference as a continuous
+  linear automorphism with its bounded inverse. Both equivalences have application and
+  inverse-bound lemmas.
 
 ## References
 
@@ -57,15 +58,6 @@ variable (p : ℕ) [Fact p.Prime]
 local notation "Ω" => PadicAlgCl p
 local notation "K" => padicCyclotomicField p Ω
 
-private theorem injective_of_norm_le_mul_norm {𝕜 U V : Type*} [Ring 𝕜]
-    [NormedAddCommGroup U] [Module 𝕜 U] [NormedAddCommGroup V] [Module 𝕜 V]
-    (D : U →ₗ[𝕜] V) {C : ℝ} (h : ∀ x, ‖x‖ ≤ C * ‖D x‖) : Function.Injective D := by
-  rw [← LinearMap.ker_eq_bot, Submodule.eq_bot_iff]
-  intro x hx
-  have hbound := h x
-  rw [LinearMap.mem_ker.mp hx, _root_.norm_zero, mul_zero] at hbound
-  exact norm_le_zero_iff.mp hbound
-
 /-- The difference of a successive cyclotomic generator and the identity maps each
 finite-level trace kernel onto itself. -/
 theorem exists_sub_eq_of_mem_of_normalizedTrace_eq_zero (n m : ℕ) {σ : Ω ≃ₐ[ℚ_[p]] Ω}
@@ -77,28 +69,30 @@ theorem exists_sub_eq_of_mem_of_normalizedTrace_eq_zero (n m : ℕ) {σ : Ω ≃
     ((normalizedTrace (K n) Ω).restrictScalars ℚ_[p]).comp (K m).val.toLinearMap
   let X := tr.ker
   have hX (z : K m) : z ∈ X ↔ normalizedTrace (K n) Ω (z : Ω) = 0 := by
-    -- `tr` is the restricted ambient normalized trace, so kernel membership is trace zero.
-    change z ∈ tr.ker ↔ _
-    rw [LinearMap.mem_ker]
-    rfl
+    simp [X, tr]
   let D₀ : K m →ₗ[ℚ_[p]] K m :=
     ((σ.toLinearMap - LinearMap.id).comp (K m).val.toLinearMap).codRestrict (K m).toSubmodule
       (fun z ↦ (K m).sub_mem (apply_mem p Ω m σ z.property) z.property)
   have hD₀ (z : K m) : (D₀ z : Ω) = σ (z : Ω) - z := rfl
   let D : X →ₗ[ℚ_[p]] X :=
     (D₀.comp X.subtype).codRestrict X (fun z ↦ by
-      rw [LinearMap.comp_apply, Submodule.subtype_apply, hX, hD₀, map_sub,
-        normalizedTrace_apply_eq_of_fix_root p n hfix, sub_self])
+      rw [LinearMap.comp_apply, Submodule.subtype_apply, hX, hD₀,
+        normalizedTrace_apply_sub_eq_zero_of_fix_root p n hfix])
   have hD (z : X) : ((D z).val : Ω) = σ (z.val : Ω) - z.val := hD₀ z
   have hlower (z : X) : ‖z‖ ≤ (p : ℝ) ^
       (1 + ((p : ℝ) ^ (n + 1) * ((p : ℝ) - 1))⁻¹) * ‖D z‖ := by
-    -- The norms on both the kernel and the finite-level field are inherited from `Ω`.
-    change ‖(z.val : Ω)‖ ≤ _ * ‖((D z).val : Ω)‖
-    rw [hD]
+    -- The intermediate field and its underlying submodule inherit the same norm from `Ω`.
+    have hnorm (y : K m) : ‖(y : Ω)‖ = ‖y‖ :=
+      Submodule.norm_coe (s := (K m).toSubmodule) y
+    rw [← Submodule.norm_coe z, ← Submodule.norm_coe (D z),
+      ← hnorm z.val, ← hnorm (D z).val, hD]
     exact norm_le_mul_norm_apply_sub_of_normalizedTrace_eq_zero p n hσ
       ((mem_cyclotomicTower_iff_exists_mem p Ω).mpr ⟨m, z.val.property⟩)
       ((hX z).mp z.property)
-  have hinj : Function.Injective D := injective_of_norm_le_mul_norm D hlower
+  have hinj : Function.Injective D :=
+    (AddMonoidHomClass.antilipschitz_of_bound D
+      («K» := ⟨(p : ℝ) ^ (1 + ((p : ℝ) ^ (n + 1) * ((p : ℝ) - 1))⁻¹), by positivity⟩)
+      hlower).injective
   obtain ⟨y, hy⟩ := LinearMap.injective_iff_surjective.mp hinj
     (⟨⟨x, hx⟩, (hX ⟨x, hx⟩).mpr h0⟩ : X)
   exact ⟨y.val, y.val.property, (hX y).mp y.property,
@@ -118,7 +112,8 @@ theorem exists_sub_eq_of_mem_cyclotomicTower_of_normalizedTrace_eq_zero (n : ℕ
 
 /-- On the algebraic trace kernel the cyclotomic difference is a continuous linear
 equivalence, with the inverse bounded by Tate's uniform estimate. -/
-theorem exists_equiv_normalizedTraceKerToLevel_difference (n : ℕ) {σ : Ω ≃ₐ[ℚ_[p]] Ω}
+private theorem exists_continuousLinearEquiv_normalizedTraceKerToLevel_apply_eq_sub
+    (n : ℕ) {σ : Ω ≃ₐ[ℚ_[p]] Ω}
     (hσ : IsSuccessiveGenerator p n σ) :
     ∃ e : normalizedTraceKerToLevel p n ≃L[ℚ_[p]] normalizedTraceKerToLevel p n,
       (∀ x, (e x : Ω) = σ (x : Ω) - x) ∧
@@ -132,14 +127,16 @@ theorem exists_equiv_normalizedTraceKerToLevel_difference (n : ℕ) {σ : Ω ≃
         LinearMap.id_apply, AlgEquiv.toLinearMap_apply, mem_normalizedTraceKerToLevel_iff]
       have hx := (mem_normalizedTraceKerToLevel_iff p n).mp x.property
       refine ⟨F.sub_mem (apply_mem_cyclotomicTower (p := p) σ hx.1) hx.1, ?_⟩
-      rw [map_sub, normalizedTrace_apply_eq_of_fix_root p n hfix, sub_self])
+      exact normalizedTrace_apply_sub_eq_zero_of_fix_root p n hfix _)
   have hD (x : X) : (D x : Ω) = σ (x : Ω) - x := rfl
   let C := (p : ℝ) ^ (1 + ((p : ℝ) ^ (n + 1) * ((p : ℝ) - 1))⁻¹)
   have hlower (x : X) : ‖x‖ ≤ C * ‖D x‖ := by
     rw [← Submodule.norm_coe x, ← Submodule.norm_coe (D x), hD]
     have hx := (mem_normalizedTraceKerToLevel_iff p n).mp x.property
     exact norm_le_mul_norm_apply_sub_of_normalizedTrace_eq_zero p n hσ hx.1 hx.2
-  have hinj : Function.Injective D := injective_of_norm_le_mul_norm D hlower
+  have hinj : Function.Injective D :=
+    (AddMonoidHomClass.antilipschitz_of_bound D («K» := ⟨C, by dsimp [C]; positivity⟩)
+      hlower).injective
   have hsur : Function.Surjective D := by
     intro x
     have hx := (mem_normalizedTraceKerToLevel_iff p n).mp x.property
@@ -157,27 +154,38 @@ theorem exists_equiv_normalizedTraceKerToLevel_difference (n : ℕ) {σ : Ω ≃
     exact h
   exact ⟨e.toContinuousLinearEquivOfBounds 2 C hupper hinv, hD, hinv⟩
 
-/-- The cyclotomic difference on the algebraic trace kernel extends to a continuous
-linear automorphism of its completion with the same inverse bound. -/
-private theorem exists_equiv_completion_normalizedTraceKerToLevel_difference (n : ℕ)
-    {σ : Ω ≃ₐ[ℚ_[p]] Ω}
+/-- The continuous linear automorphism of the algebraic trace kernel given by `σ - 1`. -/
+noncomputable def normalizedTraceKerToLevelSub (n : ℕ) {σ : Ω ≃ₐ[ℚ_[p]] Ω}
     (hσ : IsSuccessiveGenerator p n σ) :
-    ∃ (e : normalizedTraceKerToLevel p n ≃L[ℚ_[p]] normalizedTraceKerToLevel p n)
-      (E : UniformSpace.Completion (normalizedTraceKerToLevel p n) ≃L[ℚ_[p]]
-        UniformSpace.Completion (normalizedTraceKerToLevel p n)),
-      (∀ x, (e x : Ω) = σ (x : Ω) - x) ∧
-      (∀ x : normalizedTraceKerToLevel p n, E x = (e x :
-        UniformSpace.Completion (normalizedTraceKerToLevel p n))) ∧
-      ∀ y, ‖E.symm y‖ ≤ (p : ℝ) ^ (1 + ((p : ℝ) ^ (n + 1) * ((p : ℝ) - 1))⁻¹) * ‖y‖ := by
-  obtain ⟨e, he, hinv⟩ := exists_equiv_normalizedTraceKerToLevel_difference p n hσ
-  refine ⟨e, e.completion, he, e.completion_apply_coe, ?_⟩
-  intro y
+    normalizedTraceKerToLevel p n ≃L[ℚ_[p]] normalizedTraceKerToLevel p n :=
+  (exists_continuousLinearEquiv_normalizedTraceKerToLevel_apply_eq_sub p n hσ).choose
+
+/-- The algebraic kernel equivalence acts by subtracting the identity from `σ`. -/
+@[simp]
+theorem coe_normalizedTraceKerToLevelSub_apply (n : ℕ) {σ : Ω ≃ₐ[ℚ_[p]] Ω}
+    (hσ : IsSuccessiveGenerator p n σ) (x : normalizedTraceKerToLevel p n) :
+    (normalizedTraceKerToLevelSub p n hσ x : Ω) = σ (x : Ω) - x :=
+  (exists_continuousLinearEquiv_normalizedTraceKerToLevel_apply_eq_sub p n hσ).choose_spec.1 x
+
+/-- Tate's uniform bound for the inverse of the algebraic trace kernel equivalence. -/
+theorem norm_normalizedTraceKerToLevelSub_symm_apply_le (n : ℕ) {σ : Ω ≃ₐ[ℚ_[p]] Ω}
+    (hσ : IsSuccessiveGenerator p n σ) (y : normalizedTraceKerToLevel p n) :
+    ‖(normalizedTraceKerToLevelSub p n hσ).symm y‖ ≤
+      (p : ℝ) ^ (1 + ((p : ℝ) ^ (n + 1) * ((p : ℝ) - 1))⁻¹) * ‖y‖ :=
+  (exists_continuousLinearEquiv_normalizedTraceKerToLevel_apply_eq_sub p n hσ).choose_spec.2 y
+
+/-- The inverse bound on the algebraic trace kernel persists on its completion. -/
+private theorem norm_normalizedTraceKerToLevelSub_completion_symm_apply_le (n : ℕ)
+    {σ : Ω ≃ₐ[ℚ_[p]] Ω} (hσ : IsSuccessiveGenerator p n σ)
+    (y : UniformSpace.Completion (normalizedTraceKerToLevel p n)) :
+    ‖(normalizedTraceKerToLevelSub p n hσ).completion.symm y‖ ≤
+      (p : ℝ) ^ (1 + ((p : ℝ) ^ (n + 1) * ((p : ℝ) - 1))⁻¹) * ‖y‖ := by
   induction y using UniformSpace.Completion.induction_on with
   | hp => exact isClosed_le (by fun_prop) (by fun_prop)
   | ih y =>
     rw [ContinuousLinearEquiv.completion_symm, ContinuousLinearEquiv.completion_apply_coe,
       UniformSpace.Completion.norm_coe, UniformSpace.Completion.norm_coe]
-    exact hinv y
+    exact norm_normalizedTraceKerToLevelSub_symm_apply_le p n hσ y
 
 local notation "F" => cyclotomicTower p ℚ_[p] Ω
 
@@ -188,57 +196,60 @@ private noncomputable def normalizedTraceKerToLevelCompletionEquiv (n : ℕ) :
     ((normalizedTraceKerToLevelToCompletion p n).fromCompletion_surjective_of_denseRange
       (denseRange_normalizedTraceKerToLevelToCompletion p n))
 
-/-- Tate's bounded inverse on the completed trace-zero summand, extending the
-algebraic operator `σ - 1` on its dense trace-zero subspace. -/
-private theorem exists_equiv_normalizedTraceCompletionToLevel_ker_difference (n : ℕ)
-    {σ : Ω ≃ₐ[ℚ_[p]] Ω}
+/-- The continuous linear automorphism of the completed trace kernel given by `σ - 1`. -/
+noncomputable def normalizedTraceCompletionToLevelKerSub (n : ℕ) {σ : Ω ≃ₐ[ℚ_[p]] Ω}
     (hσ : IsSuccessiveGenerator p n σ) :
-    ∃ (e : normalizedTraceKerToLevel p n ≃L[ℚ_[p]] normalizedTraceKerToLevel p n)
-      (E : (normalizedTraceCompletionToLevel p n).ker ≃L[ℚ_[p]]
-        (normalizedTraceCompletionToLevel p n).ker),
-      (∀ x, (e x : Ω) = σ (x : Ω) - x) ∧
-      (∀ x, E (normalizedTraceKerToLevelToCompletion p n x) =
-        normalizedTraceKerToLevelToCompletion p n (e x)) ∧
-      ∀ y, ‖E.symm y‖ ≤ (p : ℝ) ^ (1 + ((p : ℝ) ^ (n + 1) * ((p : ℝ) - 1))⁻¹) * ‖y‖ := by
-  obtain ⟨e, E, he, hE, hbound⟩ :=
-    exists_equiv_completion_normalizedTraceKerToLevel_difference p n hσ
+    (normalizedTraceCompletionToLevel p n).ker ≃L[ℚ_[p]]
+      (normalizedTraceCompletionToLevel p n).ker :=
+  let J := (normalizedTraceKerToLevelCompletionEquiv p n).toContinuousLinearEquiv
+  (J.symm.trans (normalizedTraceKerToLevelSub p n hσ).completion).trans J
+
+private theorem normalizedTraceCompletionToLevelKerSub_apply_toCompletion (n : ℕ)
+    {σ : Ω ≃ₐ[ℚ_[p]] Ω} (hσ : IsSuccessiveGenerator p n σ)
+    (x : normalizedTraceKerToLevel p n) :
+    normalizedTraceCompletionToLevelKerSub p n hσ (normalizedTraceKerToLevelToCompletion p n x) =
+      normalizedTraceKerToLevelToCompletion p n (normalizedTraceKerToLevelSub p n hσ x) := by
   let j := normalizedTraceKerToLevelCompletionEquiv p n
   let J := j.toContinuousLinearEquiv
-  have hj (x : normalizedTraceKerToLevel p n) :
-      J x = normalizedTraceKerToLevelToCompletion p n x :=
-    LinearIsometry.fromCompletion_apply_coe (normalizedTraceKerToLevelToCompletion p n) x
-  -- The continuous linear equivalence `J` has the same forward and inverse maps as `j`.
-  have hnorm (x) : ‖J x‖ = ‖x‖ := j.norm_map x
-  have hnorm' (y) : ‖J.symm y‖ = ‖y‖ := j.symm.norm_map y
-  refine ⟨e, (J.symm.trans E).trans J, he, ?_, ?_⟩
-  · intro x
-    rw [ContinuousLinearEquiv.trans_apply, ContinuousLinearEquiv.trans_apply, ← hj x,
-      ContinuousLinearEquiv.symm_apply_apply, hE, hj]
-  · intro y
-    simp only [ContinuousLinearEquiv.symm_trans_apply, ContinuousLinearEquiv.symm_symm]
-    rw [hnorm, ← hnorm' y]
-    exact hbound (J.symm y)
+  have hj (y : normalizedTraceKerToLevel p n) :
+      J y = normalizedTraceKerToLevelToCompletion p n y :=
+    LinearIsometry.fromCompletion_apply_coe (normalizedTraceKerToLevelToCompletion p n) y
+  rw [normalizedTraceCompletionToLevelKerSub, ContinuousLinearEquiv.trans_apply,
+    ContinuousLinearEquiv.trans_apply, ← hj x, ContinuousLinearEquiv.symm_apply_apply,
+    ContinuousLinearEquiv.completion_apply_coe, hj]
 
-/-- On the completed normalized-trace kernel the actual completed cyclotomic
-automorphism minus the identity is invertible, with Tate's inverse bound. -/
-theorem exists_equiv_normalizedTraceCompletionToLevel_ker_restrictNormal_difference (n : ℕ)
-    {σ : Ω ≃ₐ[ℚ_[p]] Ω}
-    (hσ : IsSuccessiveGenerator p n σ) :
-    ∃ E : (normalizedTraceCompletionToLevel p n).ker ≃L[ℚ_[p]]
-        (normalizedTraceCompletionToLevel p n).ker,
-      (∀ x, (E x : UniformSpace.Completion F) = (σ.restrictNormal F).completion x - x) ∧
-      ∀ y, ‖E.symm y‖ ≤ (p : ℝ) ^ (1 + ((p : ℝ) ^ (n + 1) * ((p : ℝ) - 1))⁻¹) * ‖y‖ := by
-  obtain ⟨e, E, he, hE, hbound⟩ :=
-    exists_equiv_normalizedTraceCompletionToLevel_ker_difference p n hσ
-  refine ⟨E, ?_, hbound⟩
-  intro x
+/-- On the completed normalized-trace kernel the automorphism is the actual completed
+cyclotomic automorphism minus the identity. -/
+@[simp]
+theorem coe_normalizedTraceCompletionToLevelKerSub_apply (n : ℕ)
+    {σ : Ω ≃ₐ[ℚ_[p]] Ω} (hσ : IsSuccessiveGenerator p n σ)
+    (x : (normalizedTraceCompletionToLevel p n).ker) :
+    (normalizedTraceCompletionToLevelKerSub p n hσ x : UniformSpace.Completion F) =
+      (σ.restrictNormal F).completion x - x := by
   refine (denseRange_normalizedTraceKerToLevelToCompletion p n).induction_on x
     (isClosed_eq (by fun_prop) (by fun_prop)) ?_
   intro y
-  rw [hE, coe_normalizedTraceKerToLevelToCompletion, coe_normalizedTraceKerToLevelToCompletion,
+  rw [normalizedTraceCompletionToLevelKerSub_apply_toCompletion,
+    coe_normalizedTraceKerToLevelToCompletion, coe_normalizedTraceKerToLevelToCompletion,
     AlgEquiv.completion_coe, ← UniformSpace.Completion.coe_sub]
   congr 1
   apply Subtype.ext
-  rw [AddSubgroupClass.coe_sub, AlgEquiv.restrictNormal_apply, he]
+  rw [AddSubgroupClass.coe_sub, AlgEquiv.restrictNormal_apply,
+    coe_normalizedTraceKerToLevelSub_apply]
+
+/-- Tate's uniform bound for the inverse of the completed trace kernel equivalence. -/
+theorem norm_normalizedTraceCompletionToLevelKerSub_symm_apply_le (n : ℕ)
+    {σ : Ω ≃ₐ[ℚ_[p]] Ω} (hσ : IsSuccessiveGenerator p n σ)
+    (y : (normalizedTraceCompletionToLevel p n).ker) :
+    ‖(normalizedTraceCompletionToLevelKerSub p n hσ).symm y‖ ≤
+      (p : ℝ) ^ (1 + ((p : ℝ) ^ (n + 1) * ((p : ℝ) - 1))⁻¹) * ‖y‖ := by
+  let j := normalizedTraceKerToLevelCompletionEquiv p n
+  let J := j.toContinuousLinearEquiv
+  have hnorm (x) : ‖J x‖ = ‖x‖ := j.norm_map x
+  have hnorm' (z) : ‖J.symm z‖ = ‖z‖ := j.symm.norm_map z
+  rw [normalizedTraceCompletionToLevelKerSub]
+  simp only [ContinuousLinearEquiv.symm_trans_apply, ContinuousLinearEquiv.symm_symm]
+  rw [hnorm, ← hnorm' y]
+  exact norm_normalizedTraceKerToLevelSub_completion_symm_apply_le p n hσ (J.symm y)
 
 end TauCeti.padicCyclotomicField

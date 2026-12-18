@@ -145,9 +145,7 @@ noncomputable def normalizedTraceKerToLevel (n : ℕ) : Submodule ℚ_[p] Ω :=
 theorem mem_normalizedTraceKerToLevel_iff (n : ℕ) {x : Ω} :
     x ∈ normalizedTraceKerToLevel p n ↔
       x ∈ F ∧ normalizedTrace (K n) Ω x = 0 := by
-  rw [normalizedTraceKerToLevel, Submodule.mem_inf, LinearMap.mem_ker,
-    LinearMap.restrictScalars_apply]
-  rfl
+  simp [normalizedTraceKerToLevel]
 
 local instance (n : ℕ) : CompleteSpace (K n) :=
   FiniteDimensional.completeSpace ℚ_[p] (K n)
