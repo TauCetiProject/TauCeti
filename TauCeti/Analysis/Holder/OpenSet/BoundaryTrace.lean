@@ -55,11 +55,7 @@ theorem mk_eq_iff_eqOn_closureExtend_frontier_of_tendsto (f g : CkHolderSpaceOn 
   rw [Submodule.Quotient.eq, mem_vanishingOnFrontierSubmodule_iff]
   refine forall₂_congr fun x hx ↦ ?_
   have := mem_closure_iff_nhdsWithin_neBot.mp (frontier_subset_closure hx)
-  have hsub : Tendsto (f - g).extend (𝓝[Ω] x)
-      (𝓝 (f.closureExtend x - g.closureExtend x)) := by
-    simpa only [extend_sub, Pi.sub_def] using (hf x hx).sub (hg x hx)
-  exact ⟨fun h ↦ sub_eq_zero.mp (tendsto_nhds_unique hsub h),
-    fun h ↦ by simpa only [h, sub_self] using hsub⟩
+  simpa only [extend_sub, Pi.sub_def] using (tendsto_sub_nhds_zero_iff_eq (hf x hx) (hg x hx))
 
 variable [CompleteSpace F] (hΩ : Convex ℝ (Ω : Set E))
 
