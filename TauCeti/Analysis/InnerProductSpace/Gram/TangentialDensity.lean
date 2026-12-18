@@ -16,11 +16,11 @@ import TauCeti.Analysis.InnerProductSpace.Adjoint
 /-!
 # Metric tangential area density
 
-The area factor of the metric `⟪x, A y⟫` on a subspace is the square root of the determinant of
-its compressed Gram operator. For planes of a fixed dimension, this factor differs from one
-by at most a constant times `‖A - 1‖` near the identity. The constants are independent of the
-ambient space and of the choice of plane. In finite dimension this is the square root of the
-ratio of the Gram determinants of the restricted metric and the Euclidean metric.
+The area factor of the metric `⟪x, A y⟫` on a finite-dimensional subspace is the square root of
+the determinant of its compressed Gram operator. For planes of a fixed dimension, this factor
+differs from one by at most a constant times `‖A - 1‖` near the identity. The constants are
+independent of the ambient space and of the choice of plane. The factor is also the square root
+of the ratio of the Gram determinants of the restricted metric and the Euclidean metric.
 -/
 
 public noncomputable section
@@ -33,17 +33,19 @@ namespace Submodule
 variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
 variable (S : Submodule ℝ E)
 
-/-- The area density of the metric `⟪x, A y⟫` restricted to `S`, relative to Euclidean area. -/
-def metricTangentialDensity [CompleteSpace S] (A : E →L[ℝ] E) : ℝ :=
+/-- The area density of the metric `⟪x, A y⟫` restricted to the finite-dimensional
+subspace `S`, relative to Euclidean area. -/
+def metricTangentialDensity [_hS : FiniteDimensional ℝ S] (A : E →L[ℝ] E) : ℝ :=
   √((A.compression S.subtypeL).det)
 
 /-- The tangential area density is nonnegative. -/
-theorem metricTangentialDensity_nonneg [CompleteSpace S] (A : E →L[ℝ] E) :
+theorem metricTangentialDensity_nonneg [FiniteDimensional ℝ S] (A : E →L[ℝ] E) :
     0 ≤ S.metricTangentialDensity A := Real.sqrt_nonneg _
 
 /-- The Euclidean metric has tangential area density one. -/
 @[simp]
-theorem metricTangentialDensity_one [CompleteSpace S] : S.metricTangentialDensity 1 = 1 := by
+theorem metricTangentialDensity_one [FiniteDimensional ℝ S] :
+    S.metricTangentialDensity 1 = 1 := by
   rw [metricTangentialDensity, ← S.subtypeₗᵢ_toContinuousLinearMap, compression_one]
   rw [show (1 : S →L[ℝ] S).det = 1 from det_id, Real.sqrt_one]
 
@@ -72,16 +74,11 @@ neighborhood of the identity and the constant depend only on the plane dimension
 theorem exists_pos_metricTangentialDensity_bound (r : ℕ) :
     ∃ ε₀ C : ℝ, 0 < ε₀ ∧ 0 < C ∧
       ∀ (E : Type*) [NormedAddCommGroup E] [InnerProductSpace ℝ E] [CompleteSpace E]
-        (S : Submodule ℝ E) [CompleteSpace S], finrank ℝ S = r →
+        (S : Submodule ℝ E) [FiniteDimensional ℝ S], finrank ℝ S = r →
           ∀ A : E →L[ℝ] E, ‖A - 1‖ ≤ ε₀ →
             |S.metricTangentialDensity A - 1| ≤ C * ‖A - 1‖ := by
   obtain ⟨ε₀, C, hε₀, hC, hbound⟩ := exists_pos_abs_sqrt_det_sub_one_le (EuclideanSpace ℝ (Fin r))
   refine ⟨ε₀, C, hε₀, hC, fun E _ _ _ S _ hr A hA ↦ ?_⟩
-  by_cases hfin : FiniteDimensional ℝ S
-  swap
-  · simp only [metricTangentialDensity, ContinuousLinearMap.det,
-      LinearMap.det_eq_one_of_not_module_finite hfin, Real.sqrt_one, sub_self, abs_zero]
-    exact mul_nonneg hC.le (norm_nonneg _)
   let e : S ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin r) :=
     ((stdOrthonormalBasis ℝ S).reindex (finCongr hr)).repr
   let X := S.subtypeₗᵢ.comp e.symm.toLinearIsometry
@@ -108,9 +105,11 @@ theorem exists_pos_metricTangentialDensity_bound (r : ℕ) :
 
 /-- In a Euclidean orthonormal basis, the tangential metric area density is the square root
 of the metric Gram determinant. -/
-theorem metricTangentialDensity_eq_sqrt_det_gram [CompleteSpace S]
+theorem metricTangentialDensity_eq_sqrt_det_gram
     {ι : Type*} [Fintype ι] [DecidableEq ι] (b : OrthonormalBasis ι ℝ S) (A : E →L[ℝ] E) :
-    S.metricTangentialDensity A = √(Matrix.of fun i j ↦ ⟪(b i : E), A (b j : E)⟫_ℝ).det := by
+    S.metricTangentialDensity (_hS := b.toBasis.finiteDimensional_of_finite) A =
+      √(Matrix.of fun i j ↦ ⟪(b i : E), A (b j : E)⟫_ℝ).det := by
+  let : FiniteDimensional ℝ S := b.toBasis.finiteDimensional_of_finite
   have hgram : LinearMap.toMatrix b.toBasis b.toBasis (A.compression S.subtypeL).toLinearMap =
       Matrix.of (fun i j ↦ ⟪(b i : E), A (b j : E)⟫_ℝ) := by
     ext i j
