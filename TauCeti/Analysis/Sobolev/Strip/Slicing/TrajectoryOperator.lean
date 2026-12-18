@@ -8,8 +8,6 @@ module
 public import TauCeti.Analysis.ODE.BoundaryValue.Strip
 public import TauCeti.Analysis.Sobolev.JetOperator
 public import TauCeti.Analysis.Sobolev.Strip.Slicing
-import Mathlib.Analysis.LocallyConvex.HahnBanach
-import TauCeti.Analysis.Normed.Operator.ClosedRange
 import TauCeti.Analysis.Normed.Operator.Compact.Estimate
 
 /-!
@@ -42,8 +40,9 @@ coefficients `S(s)` applied to the slices of `ξ`. As an identity of bounded ope
 (`TauCeti.StripSobolev.sliceLpEquiv_comp_jetOperator_comp_subtypeL`).
 
 Slicing is bounded below (`TauCeti.StripSobolev.norm_le_two_mul_norm_sliceH1L`) and the slicing of
-the targets is an isometry, so properties of `T` that only concern its kernel and its estimates
-from below pass to `D`:
+the targets is an isometry, so `‖D x‖ = ‖T (sliceH1L x)‖`
+(`TauCeti.StripSobolev.norm_jetOperator_comp_subtypeL_eq`) and properties of `T` that only
+concern its kernel and its estimates from below pass to `D`:
 
 * the kernel of `D` is the preimage under slicing of the kernel of `T`
   (`TauCeti.StripSobolev.ker_jetOperator_comp_subtypeL_eq_comap_sliceH1L`);
@@ -52,8 +51,8 @@ from below pass to `D`:
 * more generally, an estimate `‖u‖ ≤ C ‖T u‖ + ‖K u‖` with compact error `K` gives one for `D`
   (`TauCeti.StripSobolev.exists_compact_estimate_jetOperator_comp_subtypeL`). The operator `T` has
   such an estimate, with `K` a projection onto its kernel, as soon as it has finite-dimensional
-  kernel and closed range (`ContinuousLinearMap.exists_projection_norm_le`), and then `D` has
-  finite-dimensional kernel and closed range as well
+  kernel and closed range (`ContinuousLinearMap.exists_compact_estimate_of_isClosed_range`), and
+  then `D` has finite-dimensional kernel and closed range as well
   (`TauCeti.StripSobolev.finiteDimensional_ker_jetOperator_comp_subtypeL_of_isClosed_range`,
   `TauCeti.StripSobolev.isClosed_range_jetOperator_comp_subtypeL_of_isClosed_range`).
 
@@ -188,6 +187,21 @@ theorem ker_jetOperator_comp_subtypeL_eq_comap_sliceH1L (hMb : MemLp M ∞ strip
     ContinuousLinearMap.comp_apply, LinearIsometry.coe_toContinuousLinearMap,
     LinearIsometryEquiv.coe_toLinearIsometry, LinearIsometryEquiv.map_eq_zero_iff]
 
+/-- **Slicing preserves the norm of the strip operator.** For the realization `D` of
+`∂s + J (∂t - S(s, t))` on `W^{1,2}_F(ℝ × [0, 1], X)` and the trajectory operator `T` of
+`A(s) = J (d/dt - S(s))`, `‖D x‖ = ‖T (sliceH1L x)‖`, since `sliceLpEquiv` is an isometry. -/
+theorem norm_jetOperator_comp_subtypeL_eq (hMb : MemLp M ∞ stripMeasure)
+    (hM : ∀ᵐ z ∂stripMeasure, ∀ v, M z v = v.2.1 + J (v.2.2 - S z.1 z.2 v.1))
+    (hAL : AL =ᵐ[μ₀] fun s ↦
+      (J.compLpL 2 μ₁).comp (PathSobolev.boundaryValueOperator F₀ F₁ (S s)))
+    (x : H1 F₀ F₁) :
+    ‖(jetOperator 2 stripMeasure M).comp (H1 F₀ F₁).subtypeL x‖ =
+      ‖WeakDerivStep.familyDomainTrajectoryOperator (p := 2) (PathSobolev.valueL F₀ F₁) AL
+        (sliceH1L F₀ F₁ x)‖ := by
+  have h := congrArg (fun f ↦ ‖f x‖) (sliceLpEquiv_comp_jetOperator_comp_subtypeL hMb hM hAL)
+  simpa only [ContinuousLinearMap.comp_apply, LinearIsometry.coe_toContinuousLinearMap,
+    LinearIsometryEquiv.coe_toLinearIsometry, LinearIsometryEquiv.norm_map] using h
+
 /-- **A bound from below for the trajectory operator bounds the strip operator from below.** If the
 trajectory operator `T` of `A(s) = J (d/dt - S(s))` satisfies `‖u‖ ≤ C ‖T u‖`, then the
 realization `D` of `∂s + J (∂t - S(s, t))` on `W^{1,2}_F(ℝ × [0, 1], X)` satisfies
@@ -200,15 +214,8 @@ theorem norm_le_two_mul_mul_norm_jetOperator_comp_subtypeL (hMb : MemLp M ∞ st
       ‖WeakDerivStep.familyDomainTrajectoryOperator (p := 2) (PathSobolev.valueL F₀ F₁) AL u‖)
     (x : H1 F₀ F₁) :
     ‖x‖ ≤ 2 * C * ‖(jetOperator 2 stripMeasure M).comp (H1 F₀ F₁).subtypeL x‖ := by
-  have h := congrArg (fun f ↦ ‖f x‖) (sliceLpEquiv_comp_jetOperator_comp_subtypeL hMb hM hAL)
-  simp only [ContinuousLinearMap.comp_apply, LinearIsometry.coe_toContinuousLinearMap,
-    LinearIsometryEquiv.coe_toLinearIsometry, LinearIsometryEquiv.norm_map] at h
-  calc ‖x‖ ≤ 2 * ‖sliceH1L F₀ F₁ x‖ := norm_le_two_mul_norm_sliceH1L x
-    _ ≤ 2 * (C *
-          ‖WeakDerivStep.familyDomainTrajectoryOperator (p := 2) (PathSobolev.valueL F₀ F₁) AL
-          (sliceH1L F₀ F₁ x)‖) := by gcongr; exact hC _
-    _ = 2 * C * ‖(jetOperator 2 stripMeasure M).comp (H1 F₀ F₁).subtypeL x‖ := by
-        rw [ContinuousLinearMap.comp_apply, h, mul_assoc]
+  rw [norm_jetOperator_comp_subtypeL_eq hMb hM hAL]
+  linarith [norm_le_two_mul_norm_sliceH1L x, hC (sliceH1L F₀ F₁ x)]
 
 /-- **A compact-error estimate passes from the trajectory operator to the strip operator.** If the
 trajectory operator `T` of `A(s) = J (d/dt - S(s))` satisfies `‖u‖ ≤ C ‖T u‖ + ‖K u‖` with `K`
@@ -227,47 +234,11 @@ theorem exists_compact_estimate_jetOperator_comp_subtypeL {G : Type*} [Seminorme
         ‖K u‖) :
     ∃ (C' : ℝ) (K' : H1 F₀ F₁ →L[ℝ] G), IsCompactOperator K' ∧
       ∀ x, ‖x‖ ≤ C' * ‖(jetOperator 2 stripMeasure M).comp (H1 F₀ F₁).subtypeL x‖ + ‖K' x‖ := by
-  have h := sliceLpEquiv_comp_jetOperator_comp_subtypeL hMb hM hAL
-  let K' : H1 F₀ F₁ →L[ℝ] G := SMul.smul (2 : ℝ) (K.comp (sliceH1L F₀ F₁))
-  refine ⟨2 * C, K', (hK.comp_clm (sliceH1L F₀ F₁)).smul (2 : ℝ), fun x ↦ ?_⟩
-  have hx := congrArg (fun f ↦ ‖f x‖) h
-  simp only [ContinuousLinearMap.comp_apply, LinearIsometry.coe_toContinuousLinearMap,
-    LinearIsometryEquiv.coe_toLinearIsometry, LinearIsometryEquiv.norm_map] at hx
-  have hK' : K' x = (2 : ℝ) • K (sliceH1L F₀ F₁ x) := rfl
-  rw [hK', norm_smul, Real.norm_two, ContinuousLinearMap.comp_apply, hx]
-  calc ‖x‖ ≤ 2 * ‖sliceH1L F₀ F₁ x‖ := norm_le_two_mul_norm_sliceH1L x
-    _ ≤ 2 * (C *
-          ‖WeakDerivStep.familyDomainTrajectoryOperator (p := 2) (PathSobolev.valueL F₀ F₁) AL
-          (sliceH1L F₀ F₁ x)‖ + ‖K (sliceH1L F₀ F₁ x)‖) := by gcongr; exact hbound _
-    _ = _ := by ring
-
-/-- If the trajectory operator has finite-dimensional kernel and closed range, the strip operator
-satisfies a compact-error estimate: the estimate `‖u‖ ≤ C ‖T u‖ + ‖P u‖` of `T`, with `P` a
-projection onto its finite-dimensional kernel, passes to `D` through slicing. -/
-private theorem exists_compact_estimate_jetOperator_comp_subtypeL_of_isClosed_range
-    (hMb : MemLp M ∞ stripMeasure)
-    (hM : ∀ᵐ z ∂stripMeasure, ∀ v, M z v = v.2.1 + J (v.2.2 - S z.1 z.2 v.1))
-    (hAL : AL =ᵐ[μ₀] fun s ↦
-      (J.compLpL 2 μ₁).comp (PathSobolev.boundaryValueOperator F₀ F₁ (S s)))
-    [FiniteDimensional ℝ
-      (WeakDerivStep.familyDomainTrajectoryOperator (p := 2) (PathSobolev.valueL F₀ F₁) AL).ker]
-    (hT : IsClosed
-      ((WeakDerivStep.familyDomainTrajectoryOperator (p := 2) (PathSobolev.valueL F₀ F₁) AL).range :
-        Set (Lp (Lp X 2 μ₁) 2 μ₀))) :
-    ∃ (C' : ℝ) (K' : H1 F₀ F₁ →L[ℝ]
-        WeakDerivStep volume ⊤ 2 ((PathSobolev.valueL F₀ F₁).compLpL 2 μ₀)),
-      IsCompactOperator K' ∧
-        ∀ x, ‖x‖ ≤ C' * ‖(jetOperator 2 stripMeasure M).comp (H1 F₀ F₁).subtypeL x‖ + ‖K' x‖ := by
-  obtain ⟨P, C, -, -, hPrange, hbound⟩ := ContinuousLinearMap.exists_projection_norm_le _ hT
-    (Submodule.ClosedComplemented.of_finiteDimensional _)
-  have hP (u) : P u ∈
-      (WeakDerivStep.familyDomainTrajectoryOperator (p := 2) (PathSobolev.valueL F₀ F₁) AL).ker :=
-    hPrange ▸ LinearMap.mem_range_self _ u
-  -- The finite-rank projection factors through the finite-dimensional kernel, so it is compact.
-  have hK : IsCompactOperator P :=
-    (isCompactOperator_of_locallyCompactSpace_dom (P.codRestrict _ hP)).clm_comp
-      (Submodule.subtypeL _)
-  exact exists_compact_estimate_jetOperator_comp_subtypeL hMb hM hAL hK hbound
+  refine ⟨2 * C, (2 : ℝ) • K.comp (sliceH1L F₀ F₁), (hK.comp_clm (sliceH1L F₀ F₁)).smul (2 : ℝ),
+    fun x ↦ ?_⟩
+  rw [norm_jetOperator_comp_subtypeL_eq hMb hM hAL, smul_apply, ContinuousLinearMap.comp_apply,
+    norm_smul, Real.norm_two]
+  linarith [norm_le_two_mul_norm_sliceH1L x, hbound (sliceH1L F₀ F₁ x)]
 
 /-- **A finite-dimensional kernel passes from the trajectory operator to the strip operator.** If
 the trajectory operator of `A(s) = J (d/dt - S(s))` has finite-dimensional kernel and closed range,
@@ -284,8 +255,9 @@ theorem finiteDimensional_ker_jetOperator_comp_subtypeL_of_isClosed_range
       ((WeakDerivStep.familyDomainTrajectoryOperator (p := 2) (PathSobolev.valueL F₀ F₁) AL).range :
         Set (Lp (Lp X 2 μ₁) 2 μ₀))) :
     FiniteDimensional ℝ ((jetOperator 2 stripMeasure M).comp (H1 F₀ F₁).subtypeL).ker := by
+  obtain ⟨C, P, hP, hbound⟩ := ContinuousLinearMap.exists_compact_estimate_of_isClosed_range _ hT
   obtain ⟨C', K', hK', hbound'⟩ :=
-    exists_compact_estimate_jetOperator_comp_subtypeL_of_isClosed_range hMb hM hAL hT
+    exists_compact_estimate_jetOperator_comp_subtypeL hMb hM hAL hP hbound
   exact ContinuousLinearMap.finiteDimensional_ker_of_compact_estimate _ hK' hbound'
 
 /-- **Closed range passes from the trajectory operator to the strip operator.** If the trajectory
@@ -302,8 +274,9 @@ theorem isClosed_range_jetOperator_comp_subtypeL_of_isClosed_range (hMb : MemLp 
         Set (Lp (Lp X 2 μ₁) 2 μ₀))) :
     IsClosed (((jetOperator 2 stripMeasure M).comp (H1 F₀ F₁).subtypeL).range :
       Set (Lp X 2 stripMeasure)) := by
+  obtain ⟨C, P, hP, hbound⟩ := ContinuousLinearMap.exists_compact_estimate_of_isClosed_range _ hT
   obtain ⟨C', K', hK', hbound'⟩ :=
-    exists_compact_estimate_jetOperator_comp_subtypeL_of_isClosed_range hMb hM hAL hT
+    exists_compact_estimate_jetOperator_comp_subtypeL hMb hM hAL hP hbound
   exact ContinuousLinearMap.isClosed_range_of_compact_estimate _ hK' hbound'
 
 end Banach

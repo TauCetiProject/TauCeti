@@ -9,9 +9,9 @@ public import TauCeti.Analysis.ODE.BoundaryValue.Sobolev
 public import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.Fredholm
 import TauCeti.Analysis.ODE.BoundaryValue.Rellich
 import TauCeti.Analysis.ODE.BoundaryValue.Symmetric
-import TauCeti.Analysis.Normed.Group.Basic
 import TauCeti.Analysis.ODE.TrajectoryOperator.CommonDomain.IndexLocalization
 import TauCeti.MeasureTheory.Function.Lp.ContinuousLinearEquiv
+import TauCeti.MeasureTheory.Function.LpSeminorm.ContinuousOn
 
 /-!
 # The linearized Floer operator on a strip with Lagrangian boundary conditions
@@ -163,10 +163,9 @@ theorem exists_ae_eq_compLpL_comp_boundaryValueOperator {S : ℝ → Lp (X →L[
       AL =ᵐ[μ₀] fun s ↦ (J.compLpL 2 μ₁).comp (boundaryValueOperator F₀ F₁ (S s)) := by
   have hc := (lipschitzWith_compLpL_comp_boundaryValueOperator (F₀ := F₀) (F₁ := F₁)
     J).continuous
-  obtain ⟨C, hC⟩ := exists_forall_norm_le_of_tendsto (hc.comp hS) ((hc.tendsto _).comp hbot)
-    ((hc.tendsto _).comp htop)
-  exact ⟨(memLp_top_of_bound (hc.comp hS).aestronglyMeasurable C (.of_forall hC)).toLp _,
-    MemLp.coeFn_toLp _⟩
+  have hm := (hc.comp hS).memLp_top_of_tendsto ((hc.tendsto _).comp hbot)
+    ((hc.tendsto _).comp htop) μ₀
+  exact ⟨hm.toLp _, hm.coeFn_toLp⟩
 
 end Coefficient
 
