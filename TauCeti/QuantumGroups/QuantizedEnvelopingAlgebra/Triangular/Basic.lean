@@ -5,7 +5,6 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.QuantumGroups.HalfAlgebra.SkewDerivative
 public import TauCeti.QuantumGroups.QuantizedEnvelopingAlgebra.WithoutSerre
 
 import Mathlib.RingTheory.Coalgebra.MonoidAlgebra
@@ -56,10 +55,6 @@ needed.
 * `TauCeti.QuantizedEnvelopingAlgebra.WithoutSerre.torusAlgHom_injective`,
   `negativeAlgHom_injective`, `positiveAlgHom_injective`: the three factors embed into `U'` (the
   torus for every `q`).
-* `TauCeti.QuantizedEnvelopingAlgebra.WithoutSerre.e_mul_negativeAlgHom_sub_negativeAlgHom_mul_e`:
-  the commutator formula for `Eᵢ` and a word in the `Fⱼ`.
-* `TauCeti.QuantizedEnvelopingAlgebra.WithoutSerre.positiveAlgHom_mul_f_sub_f_mul_positiveAlgHom`:
-  its mirror for a word in the `Eᵢ` and `Fⱼ`.
 
 ## References
 
@@ -306,7 +301,7 @@ theorem triangularRep_triangularMap (hq : q ≠ 0) (x : FreeAlgebra K ι) (w : Y
 
 end Representation
 
-/-! ### Moving `K_y` and `Eᵢ` past words in the `Fⱼ` -/
+/-! ### Moving `K_y` past words in the `Fⱼ` -/
 
 /-- `K_y x(F) = (sᵧ x)(F) K_y`. -/
 theorem k_mul_negativeAlgHom (y : Y) (x : FreeAlgebra K ι) :
@@ -316,28 +311,7 @@ theorem k_mul_negativeAlgHom (y : Y) (x : FreeAlgebra K ι) :
   exact mul_lift_eq_lift_diagScale_mul (torusScale D q y)
     (fun j => by rw [k_mul_f, torusScale_apply]) x
 
-/-- **The commutator formula** `[Eᵢ, x(F)] = (Kᵢ Lᵢ(x)(F) - Rᵢ(x)(F) Kᵢ⁻¹) / (qᵢ - qᵢ⁻¹)` in `U'`,
-for the skew derivatives for the bicharacter `cartanBraiding D q`. -/
-theorem e_mul_negativeAlgHom_sub_negativeAlgHom_mul_e [DecidableEq ι] (i : ι)
-    (x : FreeAlgebra K ι) :
-    e D q i * negativeAlgHom D q x - negativeAlgHom D q x * e D q i =
-      (q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹)⁻¹ •
-        (k D q (D.simpleTorus i) * negativeAlgHom D q (freeRemove (cartanBraiding D q) i x) -
-          negativeAlgHom D q (freeRemoveRight (cartanBraiding D q) i x) *
-            k D q (-D.simpleTorus i)) := by
-  have h := lift_mul_sub_mul_lift (cartanBraiding D q) (e := f D q) (k := i)
-    (κ := k D q (-D.simpleTorus i)) (κ' := k D q (D.simpleTorus i)) (f := e D q i)
-    (c := (q ^ D.symmetrizer i - (q ^ D.symmetrizer i)⁻¹)⁻¹)
-    (fun l => by
-      rw [k_mul_f, map_neg, neg_neg, zpow_pairing_simpleTorus, cartanBraiding_apply])
-    (fun l => by rw [f_mul_k, zpow_pairing_simpleTorus, cartanBraiding_apply])
-    (fun l => by
-      rw [← neg_sub, e_mul_f_sub_f_mul_e]
-      split_ifs <;> simp [← smul_neg])
-    x
-  rw [negativeAlgHom_def, ← neg_sub, h, ← smul_neg, neg_sub]
-
-/-! ### Moving `K_y` and `Fⱼ` past words in the `Eᵢ` -/
+/-! ### Moving `K_y` past words in the `Eᵢ` -/
 
 /-- `z(E) K_y = K_y (sᵧ z)(E)`. -/
 theorem positiveAlgHom_mul_k (y : Y) (z : FreeAlgebra K ι) :
@@ -346,24 +320,6 @@ theorem positiveAlgHom_mul_k (y : Y) (z : FreeAlgebra K ι) :
   rw [positiveAlgHom_def]
   exact lift_mul_eq_mul_lift_diagScale (torusScale D q y)
     (fun i => by rw [e_mul_k, torusScale_apply]) z
-
-/-- **The commutator formula for a word in the `Eᵢ` and a lowering generator**:
-`z(E) Fⱼ - Fⱼ z(E) = (Rⱼ(z)(E) Kⱼ - Kⱼ⁻¹ Lⱼ(z)(E)) / (qⱼ - qⱼ⁻¹)`. -/
-theorem positiveAlgHom_mul_f_sub_f_mul_positiveAlgHom [DecidableEq ι] (j : ι)
-    (z : FreeAlgebra K ι) :
-    positiveAlgHom D q z * f D q j - f D q j * positiveAlgHom D q z =
-      (q ^ D.symmetrizer j - (q ^ D.symmetrizer j)⁻¹)⁻¹ •
-        (positiveAlgHom D q (freeRemoveRight (cartanBraiding D q) j z) * k D q (D.simpleTorus j) -
-          k D q (-D.simpleTorus j) *
-            positiveAlgHom D q (freeRemove (cartanBraiding D q) j z)) := by
-  rw [positiveAlgHom_def]
-  refine lift_mul_sub_mul_lift (cartanBraiding D q) (fun i => ?_) (fun i => ?_) (fun i => ?_) z
-  · rw [k_mul_e, zpow_pairing_simpleTorus, cartanBraiding_apply]
-  · rw [e_mul_k, map_neg, neg_neg, zpow_pairing_simpleTorus, cartanBraiding_apply]
-  · rw [e_mul_f_sub_f_mul_e]
-    by_cases h : i = j
-    · subst h; simp
-    · simp [h, Ne.symm h]
 
 /-! ### The triangular map intertwines the representation with left multiplication -/
 
@@ -450,33 +406,11 @@ theorem triangularEquiv_symm_apply [DecidableEq ι] (hq : q ≠ 0) (u : WithoutS
     triangularMap_tmul]
   simp
 
-/-- At `q = 0` the assignment `Eᵢ, Fᵢ ↦ 0`, `K_y ↦ e_y` defines a representation of `U'` on
-`K[Y]` by left multiplication. -/
-private def torusZeroTuple : GeneratorTuple D (0 : K) (Module.End K (AddMonoidAlgebra K Y)) where
-  e _ := 0
-  f _ := 0
-  k y := LinearMap.mulLeft K (AddMonoidAlgebra.single y 1)
-  k_zero := LinearMap.ext fun a => by simp [← AddMonoidAlgebra.one_def]
-  k_mul_k y z := LinearMap.ext fun a => by
-    rw [mul_apply_eq_comp, LinearMap.mulLeft_apply, LinearMap.mulLeft_apply,
-      LinearMap.mulLeft_apply, ← mul_assoc, AddMonoidAlgebra.single_mul_single, mul_one]
-  conjugate_e _ _ := by simp
-  conjugate_f _ _ := by simp
-  commutator_self i := by simp [zero_pow (D.symmetrizer_pos i).ne']
-  commutator_ne _ := by simp
-
 /-- The toral generators of `U'` span a copy of the group algebra: `K[Y] → U'`, `e_y ↦ K_y`, is
 injective. -/
 theorem torusAlgHom_injective : Function.Injective (torusAlgHom D q) := by
   rcases eq_or_ne q 0 with rfl | hq
-  · have key (a : AddMonoidAlgebra K Y) :
-        lift (torusZeroTuple (D := D)) (torusAlgHom D 0 a) 1 = a := by
-      induction a using AddMonoidAlgebra.induction_linear with
-      | zero => simp
-      | add a b ha hb => rw [map_add, map_add, LinearMap.add_apply, ha, hb]
-      | single y c => simp [torusZeroTuple]
-    intro a b h
-    rw [← key a, ← key b, h]
+  · exact (lift_torusZeroTuple_leftInverse (K := K) D).injective
   let π : TriangularModule K ι Y →ₗ[K] AddMonoidAlgebra K Y :=
     (TensorProduct.lid K _).toLinearMap ∘ₗ TensorProduct.map FreeAlgebra.algebraMapInv.toLinearMap
       ((TensorProduct.rid K _).toLinearMap ∘ₗ TensorProduct.map LinearMap.id

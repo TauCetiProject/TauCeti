@@ -160,6 +160,12 @@ lemma mkQuotient_toLinearMap
   ext h
   exact mkQuotient_apply H I h
 
+/-- The ring homomorphism underlying the quotient morphism is the ideal quotient map. -/
+lemma mkQuotient_toRingHom
+    (H : _root_.CommHopfAlgCat.{v} R) (I : HopfIdeal R H) :
+    ((mkQuotient H I).hom : H →+* quotient H I) = Ideal.Quotient.mk I.toIdeal :=
+  RingHom.ext (mkQuotient_apply H I)
+
 /-- The kernel of the quotient morphism is the Hopf ideal being quotiented by. -/
 lemma mkQuotient_ker (H : _root_.CommHopfAlgCat.{v} R) (I : HopfIdeal R H) :
     RingHom.ker (mkQuotient H I).hom.toAlgHom.toRingHom = I.toIdeal := by

@@ -18,10 +18,12 @@ public import TauCeti.Topology.Category.Profinite.Basic
 Mathlib defines a condensed `R`-module `A` to be solid, `CondensedMod.IsSolid R A`, when for
 every profinite set `S` precomposition with the solidification map
 `Condensed.profiniteSolidification R : R[S] ⟶ R[S]^solid` is a bijection
-`(R[S]^solid ⟶ A) ≃ (R[S] ⟶ A)`. In other words, the solid condensed modules are exactly the
-objects that are local with respect to the solidification maps, in the sense of
-`CategoryTheory.MorphismProperty.isLocal`. This file records that identification and its
-formal consequences:
+`(R[S]^solid ⟶ A) ≃ (R[S] ⟶ A)`. In other words, the objects satisfying this predicate are exactly
+the ones that are local with respect to the solidification maps, in the sense of
+`CategoryTheory.MorphismProperty.isLocal`. As Mathlib's docstring of `CondensedMod.IsSolid`
+warns, this predicate is not the correct notion of solid `R`-module for a general ring `R`; the
+docstring uses it only for finite type `ℤ`-algebras `R` (such as `ℤ`), so the statements below
+concern the predicate. This file records that identification and its formal consequences:
 
 * the extension of maps along a solidification map, `CondensedMod.IsSolid.desc`, with its
   factorization and uniqueness;
