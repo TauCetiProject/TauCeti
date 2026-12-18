@@ -11,8 +11,8 @@ public import TauCeti.Analysis.Convex.Deriv
 /-!
 # Integrated rearrangements of disjoint sums
 
-A common affine upper bound on the integrated rearrangements of two a.e. disjoint functions
-gives a bound on their sum with twice the intercept and the same slope. Applying this
+Affine upper bounds with a common slope on the integrated rearrangements of two a.e. disjoint
+functions give a bound for their sum with the sum of the intercepts and the same slope. Applying this
 to a supporting line at `t / 2` gives the estimate `2 ψ(t / 2)` for a concave gauge `ψ`.
 
 ## Main declaration
