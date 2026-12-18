@@ -33,7 +33,9 @@ variable (R : Type*) {J : Type*} [CommSemiring R]
 
 variable {R} [NonUnitalNonAssocSemiring J] [Module R J] [SMulCommClass R J J]
   {M : Type*} [AddCommMonoid M] [Module R M] {B : J →ₗ[R] J →ₗ[R] M} in
-/-- Left multiplication is self-adjoint for an associative module-valued bilinear map. -/
+/-- Left multiplication is self-adjoint for a module-valued bilinear map `B` with
+`B (x * y) z = B y (x * z)` for all `x`, `y` and `z`. When the product is commutative,
+this is associativity of `B`. -/
 theorem isSelfAdjoint_mulLeft (hB : ∀ x y z, B (x * y) z = B y (x * z)) (x : J) :
     B.IsSelfAdjoint (LinearMap.mulLeft R x) := by
   intro y z
@@ -78,7 +80,9 @@ theorem quadratic_smul [IsScalarTower R J J] (r : R) (x : J) :
 
 variable {R} {M : Type*} [AddCommMonoid M] [Module R M] {B : J →ₗ[R] J →ₗ[R] M}
 
-/-- The quadratic representation is self-adjoint for an associative module-valued bilinear map. -/
+/-- The quadratic representation is self-adjoint for a module-valued bilinear map `B` with
+`B (x * y) z = B y (x * z)` for all `x`, `y` and `z`. When the product is commutative,
+this is associativity of `B`. -/
 theorem isSelfAdjoint_quadratic (hB : ∀ x y z, B (x * y) z = B y (x * z)) (x : J) :
     B.IsSelfAdjoint (quadratic R x) := by
   intro y z
