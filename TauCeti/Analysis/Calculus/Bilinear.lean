@@ -36,6 +36,9 @@ pairing `s ↦ B (u s) (v s)` which is constant has vanishing derivative `B u' v
   differentiable at `y`, with derivative the polarization of `B` evaluated at `y`.
 * `ContinuousLinearMap.hasFDerivAt_apply_self`, and its `fderiv` form
   `ContinuousLinearMap.fderiv_apply_self`.
+* `ContinuousLinearMap.hasFDerivAt_apply_self_div_two_of_symm`: for a symmetric scalar form `B`,
+  the quadratic function `z ↦ B z z / 2` has derivative `B y` at `y`, and its `fderiv` form
+  `ContinuousLinearMap.fderiv_apply_self_div_two_of_symm`.
 * `ContinuousLinearMap.fderiv_fderiv_apply_self`: the second derivative of `z ↦ B z z` is
   the constant `B.flip + B`.
 * `ContinuousLinearMap.hasFDerivAt_bilinear_fderiv_apply`: the derivative of
@@ -143,6 +146,25 @@ theorem _root_.ContinuousLinearMap.hasFDerivAt_apply_self (B : E →L[𝕜] E �
 theorem _root_.ContinuousLinearMap.fderiv_apply_self (B : E →L[𝕜] E →L[𝕜] F) (y : E) :
     fderiv 𝕜 (fun z ↦ B z z) y = B.flip y + B y :=
   (ContinuousLinearMap.hasFDerivAt_apply_self B y).fderiv
+
+/-- For a symmetric continuous bilinear form `B` over a field of characteristic zero, the
+quadratic function `z ↦ B z z / 2` has derivative `B y` at `y`. -/
+theorem _root_.ContinuousLinearMap.hasFDerivAt_apply_self_div_two_of_symm [CharZero 𝕜]
+    (B : E →L[𝕜] E →L[𝕜] 𝕜) (hB : ∀ v w, B v w = B w v) (y : E) :
+    HasFDerivAt (fun z ↦ B z z / 2) (B y) y := by
+  convert (B.hasFDerivAt_apply_self y).mul_const (2⁻¹ : 𝕜) using 1
+  · simp [div_eq_mul_inv]
+  · ext v
+    simp [hB v y]
+    ring
+
+/-- For a symmetric continuous bilinear form `B` over a field of characteristic zero, the
+differential of `z ↦ B z z / 2` at `y` is `B y`. -/
+@[simp]
+theorem _root_.ContinuousLinearMap.fderiv_apply_self_div_two_of_symm [CharZero 𝕜]
+    (B : E →L[𝕜] E →L[𝕜] 𝕜) (hB : ∀ v w, B v w = B w v) (y : E) :
+    fderiv 𝕜 (fun z ↦ B z z / 2) y = B y :=
+  (B.hasFDerivAt_apply_self_div_two_of_symm hB y).fderiv
 
 /-- The second derivative of `z ↦ B z z` is the constant `B.flip + B`. -/
 @[simp]
