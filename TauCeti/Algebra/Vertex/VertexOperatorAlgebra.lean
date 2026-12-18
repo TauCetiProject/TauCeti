@@ -313,7 +313,6 @@ theorem ofGraded_conformalVector (B : GradedFormalVertexAxioms K V)
 
 open Classical in
 /-- The characteristic-zero constructor normalizes charge on the zero state space. -/
-@[simp]
 theorem ofGraded_centralCharge (B : GradedFormalVertexAxioms K V)
     (G : ℤ → Submodule K V) (hGnat : ∀ n : ℕ, B.grading n = G (n : ℤ))
     (hfinite : ∀ d, FiniteDimensional K (G d)) (conformalVector : V) (centralCharge : K)

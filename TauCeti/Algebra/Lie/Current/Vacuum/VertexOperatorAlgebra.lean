@@ -136,24 +136,14 @@ theorem vacuumCFTTypeVertexOperatorAlgebraAxioms_grading (c : K)
   simp only [vacuumCFTTypeVertexOperatorAlgebraAxioms,
     CFTTypeVertexOperatorAlgebraAxioms.ofGraded_grading]
 
-open Classical in
-/-- The full VOA has the normalized native Sugawara central charge. -/
+/-- The full affine VOA has the native Sugawara central charge. -/
 @[simp]
 theorem vacuumCFTTypeVertexOperatorAlgebraAxioms_centralCharge (c : K)
     (h : Φ = c • killingForm K L) (hc : 1 - 2 * a * c ≠ 0) :
     (vacuumCFTTypeVertexOperatorAlgebraAxioms Φ hΦ hΦs a c h hc).centralCharge =
-      (if Subsingleton V then 0 else sugawaraCentralCharge K L a c) := by
-  simp only [vacuumCFTTypeVertexOperatorAlgebraAxioms,
-    CFTTypeVertexOperatorAlgebraAxioms.ofGraded_centralCharge]
-
-/-- A nontrivial affine vacuum carrier retains the native Sugawara central charge. -/
-@[simp]
-theorem vacuumCFTTypeVertexOperatorAlgebraAxioms_centralCharge_of_nontrivial [Nontrivial V]
-    (c : K) (h : Φ = c • killingForm K L) (hc : 1 - 2 * a * c ≠ 0) :
-    (vacuumCFTTypeVertexOperatorAlgebraAxioms Φ hΦ hΦs a c h hc).centralCharge =
       sugawaraCentralCharge K L a c := by
-  rw [vacuumCFTTypeVertexOperatorAlgebraAxioms_centralCharge,
-    ite_eq_right (not_subsingleton V)]
+  simp only [vacuumCFTTypeVertexOperatorAlgebraAxioms,
+    CFTTypeVertexOperatorAlgebraAxioms.ofGraded_centralCharge_of_nontrivial]
 
 /-- The conformal state is the normalized native quadratic Killing-Casimir state. -/
 @[simp]
