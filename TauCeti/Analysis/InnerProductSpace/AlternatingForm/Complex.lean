@@ -7,8 +7,8 @@ module
 
 public import TauCeti.Analysis.InnerProductSpace.AlternatingForm
 public import TauCeti.Analysis.InnerProductSpace.ExteriorPower.AlmostComplexType
-public import TauCeti.Analysis.InnerProductSpace.HodgeStar.AlternatingForm
 public import TauCeti.Analysis.InnerProductSpace.HodgeStar.Complex
+public import TauCeti.Analysis.InnerProductSpace.HodgeStar.VectorValued
 public import TauCeti.Topology.Algebra.Module.Alternating.AlmostComplexType
 public import TauCeti.Topology.Algebra.Module.Alternating.Complex
 
@@ -82,8 +82,10 @@ is the fibre of the type law of the Hodge star of complex-valued differential fo
 * `TauCeti.complexAlternatingFormInner_eq_sum_typeProjection`,
   `TauCeti.complexAlternatingFormInner_typeProjection_left_eq_right`: for an orthogonal complex
   structure the type decomposition is an orthogonal splitting.
-* `Orientation.reCLM_compContinuousAlternatingMap_complexFormHodgeStar`,
-  `Orientation.imCLM_compContinuousAlternatingMap_complexFormHodgeStar`: `⋆(a + i b) = ⋆a + i ⋆b`.
+* `Orientation.compContinuousAlternatingMap_complexFormHodgeStar`: real-linear functionals of the
+  coefficients commute with `⋆`, so `⋆(a + i b) = ⋆a + i ⋆b`.
+* `Orientation.vectorFormHodgeStar_continuousAlternatingMapLinearEquiv_complex`: `⋆` is the Hodge
+  star `Orientation.vectorFormHodgeStar` of vector-valued forms with values in `ℂ`.
 * `Orientation.isOfType_complexFormHodgeStar_iff`: the type law of the complex Hodge star.
 
 ## References
@@ -393,8 +395,7 @@ variable {n : ℕ} [Fact (finrank ℝ V = n)] (o : Orientation ℝ V (Fin n)) {l
 for `k + l = finrank ℝ V`: the complex-linear Hodge star `Orientation.complexHodgeStar` of
 `ℂ ⊗[ℝ] ⋀ᵏ V` transported along `TauCeti.complexAlternatingFormEquiv`. It acts on real and
 imaginary parts by the Hodge star `Orientation.formHodgeStar` of real forms,
-`⋆(a + i b) = ⋆a + i ⋆b` (`Orientation.reCLM_compContinuousAlternatingMap_complexFormHodgeStar`,
-`Orientation.imCLM_compContinuousAlternatingMap_complexFormHodgeStar`). -/
+`⋆(a + i b) = ⋆a + i ⋆b` (`Orientation.compContinuousAlternatingMap_complexFormHodgeStar`). -/
 def complexFormHodgeStar (hkl : k + l = finrank ℝ V) :
     (V [⋀^Fin k]→L[ℝ] ℂ) ≃ₗ[ℂ] V [⋀^Fin l]→L[ℝ] ℂ :=
   ((complexAlternatingFormEquiv V k).symm.trans (o.complexHodgeStar hkl)).trans
@@ -417,37 +418,52 @@ theorem complexAlternatingFormEquiv_symm_complexFormHodgeStar (hkl : k + l = fin
       o.complexHodgeStar hkl ((complexAlternatingFormEquiv V k).symm α) := by
   simp [complexFormHodgeStar]
 
-/-- The real part of `⋆α` is the Hodge star of the real part of `α`. -/
+/-- A real-linear functional `T` of the coefficients commutes with the Hodge star,
+`T ∘ ⋆α = ⋆(T ∘ α)`. For `T = re, im` this says that `⋆(a + i b) = ⋆a + i ⋆b`. -/
 @[simp]
-theorem reCLM_compContinuousAlternatingMap_complexFormHodgeStar (hkl : k + l = finrank ℝ V)
-    (α : V [⋀^Fin k]→L[ℝ] ℂ) :
-    reCLM.compContinuousAlternatingMap (o.complexFormHodgeStar hkl α) =
-      o.formHodgeStar hkl (reCLM.compContinuousAlternatingMap α) := by
-  -- `α` is the form of `1 ⊗ a + I ⊗ b`, where the real forms of `a` and `b` are the real and
-  -- imaginary parts of `α`.
-  obtain ⟨a, ha⟩ :=
-    (alternatingFormEquiv V k).surjective (reCLM.compContinuousAlternatingMap α)
-  rw [← (complexAlternatingFormEquiv V l).apply_symm_apply (o.complexFormHodgeStar hkl α),
-    complexAlternatingFormEquiv_symm_complexFormHodgeStar, complexAlternatingFormEquiv_symm_apply,
-    ← ha, formHodgeStar_alternatingFormEquiv]
-  ext v
-  simp [alternatingFormEquiv_apply]
+theorem compContinuousAlternatingMap_complexFormHodgeStar (hkl : k + l = finrank ℝ V)
+    (T : ℂ →L[ℝ] ℝ) (α : V [⋀^Fin k]→L[ℝ] ℂ) :
+    T.compContinuousAlternatingMap (o.complexFormHodgeStar hkl α) =
+      o.formHodgeStar hkl (T.compContinuousAlternatingMap α) := by
+  -- On the form of `z ⊗ x`, `T` gives `T z` times the real form of `x`.
+  have hT {j : ℕ} (z : ℂ) (x : ⋀[ℝ]^j V) : T.compContinuousAlternatingMap
+      (complexAlternatingFormEquiv V j (z ⊗ₜ x)) = T z • alternatingFormEquiv V j x := by
+    ext v
+    simp [alternatingFormEquiv_apply, mul_comm z, ← Complex.real_smul, mul_comm (T z)]
+  obtain ⟨u, rfl⟩ := (complexAlternatingFormEquiv V k).surjective α
+  induction u using TensorProduct.inductionOn with
+  | add u w hu hw =>
+    have hadd {j : ℕ} (f g : V [⋀^Fin j]→L[ℝ] ℂ) : T.compContinuousAlternatingMap (f + g) =
+        T.compContinuousAlternatingMap f + T.compContinuousAlternatingMap g := by
+      ext v
+      simp
+    simp only [map_add, hadd, hu, hw]
+  | tmul z x =>
+    rw [complexFormHodgeStar_complexAlternatingFormEquiv, complexHodgeStar_tmul, hT, hT,
+      map_smul, formHodgeStar_alternatingFormEquiv]
 
-/-- The imaginary part of `⋆α` is the Hodge star of the imaginary part of `α`. -/
+/-- On complex-valued forms, read as real-linear maps on `⋀ᵏ V`, the Hodge star
+`Orientation.vectorFormHodgeStar` of vector-valued forms is the complex-linear Hodge star of
+complex-valued forms. -/
 @[simp]
-theorem imCLM_compContinuousAlternatingMap_complexFormHodgeStar (hkl : k + l = finrank ℝ V)
-    (α : V [⋀^Fin k]→L[ℝ] ℂ) :
-    imCLM.compContinuousAlternatingMap (o.complexFormHodgeStar hkl α) =
-      o.formHodgeStar hkl (imCLM.compContinuousAlternatingMap α) := by
-  -- `α` is the form of `1 ⊗ a + I ⊗ b`, where the real forms of `a` and `b` are the real and
-  -- imaginary parts of `α`.
-  obtain ⟨b, hb⟩ :=
-    (alternatingFormEquiv V k).surjective (imCLM.compContinuousAlternatingMap α)
-  rw [← (complexAlternatingFormEquiv V l).apply_symm_apply (o.complexFormHodgeStar hkl α),
-    complexAlternatingFormEquiv_symm_complexFormHodgeStar, complexAlternatingFormEquiv_symm_apply,
-    ← hb, formHodgeStar_alternatingFormEquiv]
-  ext v
-  simp [alternatingFormEquiv_apply]
+theorem vectorFormHodgeStar_continuousAlternatingMapLinearEquiv_complex
+    (hkl : k + l = finrank ℝ V) (α : V [⋀^Fin k]→L[ℝ] ℂ) :
+    o.vectorFormHodgeStar hkl (continuousAlternatingMapLinearEquiv ℝ V k ℂ α) =
+      continuousAlternatingMapLinearEquiv ℝ V l ℂ (o.complexFormHodgeStar hkl α) := by
+  have hcomp {j : ℕ} (T : ℂ →L[ℝ] ℝ) (β : V [⋀^Fin j]→L[ℝ] ℂ) :
+      (T : ℂ →ₗ[ℝ] ℝ) ∘ₗ continuousAlternatingMapLinearEquiv ℝ V j ℂ β =
+        continuousAlternatingMapLinearEquiv ℝ V j ℝ (T.compContinuousAlternatingMap β) := by
+    ext v
+    simp
+  -- Every real-linear functional `T`, in particular `re` and `im`, takes both sides to `⋆(T ∘ α)`.
+  have h (T : ℂ →L[ℝ] ℝ) :
+      (T : ℂ →ₗ[ℝ] ℝ) ∘ₗ o.vectorFormHodgeStar hkl (continuousAlternatingMapLinearEquiv ℝ V k ℂ α) =
+        (T : ℂ →ₗ[ℝ] ℝ) ∘ₗ
+          continuousAlternatingMapLinearEquiv ℝ V l ℂ (o.complexFormHodgeStar hkl α) := by
+    rw [← vectorFormHodgeStar_comp, hcomp, hcomp,
+      vectorFormHodgeStar_continuousAlternatingMapLinearEquiv,
+      compContinuousAlternatingMap_complexFormHodgeStar]
+  exact LinearMap.ext fun x ↦ Complex.ext congr($(h reCLM) x) congr($(h imCLM) x)
 
 /-- **The type law for the complex Hodge star of complex-valued forms.** For a skew-adjoint
 endomorphism `J` of `V`, such as an orthogonal complex structure, `⋆` maps the `k`-forms of type

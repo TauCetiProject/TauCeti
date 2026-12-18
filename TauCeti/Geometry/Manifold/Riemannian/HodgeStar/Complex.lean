@@ -207,28 +207,10 @@ theorem complexHodgeStar_val_apply (o : Manifold.Orientation I M (Fin m)) (hkl :
          (hkl.trans (o.fact_finrank_tangentSpace x).out.symm) (β.val x)) := by
   have := o.fact_finrank_tangentSpace x
   -- Both sides have the same real and imaginary parts: the Hodge stars of those of `β`.
-  have hre : (mapCoeff Complex.reCLM β).val x =
-      Complex.reCLM.compContinuousAlternatingMap (β.val x) := by
-    ext v
-    simp [coe_mapCoeff]
-  have him : (mapCoeff Complex.imCLM β).val x =
-      Complex.imCLM.compContinuousAlternatingMap (β.val x) := by
-    ext v
-    simp [coe_mapCoeff]
-  ext v
-  apply Complex.ext
-  · have h := congr(($(mapCoeff_reCLM_complexHodgeStar o hkl β)).val x v)
-    rw [coe_hodgeStar, RoughForm.hodgeStar_apply, hre] at h
-    simp only [coe_mapCoeff, RoughForm.mapCoeff_apply, Complex.reCLM_apply] at h
-    rw [h, ← Orientation.reCLM_compContinuousAlternatingMap_complexFormHodgeStar]
-    simp only [ContinuousLinearMap.compContinuousAlternatingMap_coe, Function.comp_apply,
-      Complex.reCLM_apply]
-  · have h := congr(($(mapCoeff_imCLM_complexHodgeStar o hkl β)).val x v)
-    rw [coe_hodgeStar, RoughForm.hodgeStar_apply, him] at h
-    simp only [coe_mapCoeff, RoughForm.mapCoeff_apply, Complex.imCLM_apply] at h
-    rw [h, ← Orientation.imCLM_compContinuousAlternatingMap_complexFormHodgeStar]
-    simp only [ContinuousLinearMap.compContinuousAlternatingMap_coe, Function.comp_apply,
-      Complex.imCLM_apply]
+  refine ContinuousAlternatingMap.ext_reCLM_imCLM ?_ ?_ <;>
+    rw [Orientation.compContinuousAlternatingMap_complexFormHodgeStar, ← mapCoeff_val_apply,
+      ← mapCoeff_val_apply] <;>
+    simp
 
 /-- **The type law for the complex-linear Hodge star of complex-valued forms.** Let `J` be a smooth
 almost complex structure that is skew-adjoint for the metric at every point, such as an orthogonal
@@ -262,10 +244,7 @@ theorem isOfType_barHodgeStar_iff (o : Manifold.Orientation I M (Fin m)) (hkl : 
     simp
   rw [barHodgeStar_apply, isOfType_complexHodgeStar_iff o hkl hJ (by omega) hpq' h]
   refine ⟨fun hβ ↦ ?_, fun hβ ↦ hβ.mapCoeff_of_map_smul_conj hconj⟩
-  have hββ : mapCoeff (Complex.conjCLE : ℂ →L[ℝ] ℂ)
-      (mapCoeff (Complex.conjCLE : ℂ →L[ℝ] ℂ) β) = β :=
-    ext_mapCoeff_reCLM_imCLM (by simp) (by simp)
-  simpa only [hββ] using hβ.mapCoeff_of_map_smul_conj hconj
+  simpa only [mapCoeff_conj_mapCoeff_conj] using hβ.mapCoeff_of_map_smul_conj hconj
 
 /-- The complex-linear Hodge star maps the complex-valued forms of type `(p,q)` on a manifold of
 real dimension `2 n` to forms of type `(n - q, n - p)`, for a smooth almost complex structure `J`
