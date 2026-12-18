@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.WeberEquation
 import TauCeti.Analysis.SpecialFunctions.Gamma.Basic
+import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
 # Weber's parabolic cylinder functions `U`, `V` and `D`
@@ -26,6 +27,10 @@ function is `D_ν(z) = U(−ν − ½, z)` (DLMF 12.2.5).
 
 ## Main results
 
+* `TauCeti.parabolicCylinderU_conj`, `TauCeti.parabolicCylinderV_conj`:
+  `U(conj a, conj z) = conj U(a, z)`, and the same for `V`;
+* `TauCeti.parabolicCylinderU_ofReal_im`, `TauCeti.parabolicCylinderV_ofReal_im`: `U(a, x)` and
+  `V(a, x)` are real for real `a` and `x`;
 * `TauCeti.differentiable_parabolicCylinderU`, `TauCeti.differentiable_parabolicCylinderU_left`,
   `TauCeti.differentiable_uncurry_parabolicCylinderU`, and the same for `V` and `D`: the three
   functions are entire in each variable and holomorphic in both jointly;
@@ -48,6 +53,8 @@ function is `D_ν(z) = U(−ν − ½, z)` (DLMF 12.2.5).
   §12.4, <https://dlmf.nist.gov/12.4>.
 * N. M. Temme, *Special Functions: An Introduction to the Classical Functions of Mathematical
   Physics*, Wiley, 1996, §7.3.3, p. 179, equation (7.21).
+* W. Magnus, F. Oberhettinger and R. P. Soni, *Formulas and Theorems for the Special Functions
+  of Mathematical Physics*, 3rd ed., Springer, 1966, §8.1.1, p. 325 (reality of `U` and `V`).
 
 The definitions follow the lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>), file
 `DLMF/ParabolicCylinder/Basic/Functions.lean` (`parabolicCylinderU`, `parabolicCylinderV`,
@@ -63,7 +70,7 @@ public section
 noncomputable section
 
 open Complex
-open scoped Real
+open scoped ComplexConjugate Real
 
 namespace TauCeti
 
@@ -111,6 +118,32 @@ def parabolicCylinderD (ν z : ℂ) : ℂ := parabolicCylinderU (-ν - 1 / 2) z
 /-- Whittaker's `D_ν(z)` is Weber's `U(−ν − ½, z)`. -/
 theorem parabolicCylinderD_def (ν z : ℂ) :
     parabolicCylinderD ν z = parabolicCylinderU (-ν - 1 / 2) z := (rfl)
+
+/-! ### Conjugation and reality -/
+
+/-- Weber's `U` commutes with complex conjugation: `U(conj a, conj z) = conj U(a, z)`. -/
+theorem parabolicCylinderU_conj (a z : ℂ) :
+    parabolicCylinderU (conj a) (conj z) = conj (parabolicCylinderU a z) := by
+  simp only [parabolicCylinderU_def, map_sub, map_mul, map_inv₀, conj_ofReal, ← ofNat_cpow_conj,
+    ← Gamma_conj, parabolicCylinderEven_conj, parabolicCylinderOdd_conj, map_neg, map_add,
+    map_div₀, map_one, map_ofNat]
+
+/-- Weber's `V` commutes with complex conjugation: `V(conj a, conj z) = conj V(a, z)`. -/
+theorem parabolicCylinderV_conj (a z : ℂ) :
+    parabolicCylinderV (conj a) (conj z) = conj (parabolicCylinderV a z) := by
+  simp only [parabolicCylinderV_def, map_sub, map_mul, map_inv₀, map_pow, conj_ofReal,
+    ← ofNat_cpow_conj, ← Gamma_conj, parabolicCylinderEven_conj, parabolicCylinderOdd_conj,
+    map_add, map_div₀, map_one, map_ofNat]
+
+/-- `U(a, x)` is real for real `a` and `x`. -/
+@[simp]
+theorem parabolicCylinderU_ofReal_im (a x : ℝ) : (parabolicCylinderU a x).im = 0 :=
+  conj_eq_iff_im.1 (by rw [← parabolicCylinderU_conj, conj_ofReal, conj_ofReal])
+
+/-- `V(a, x)` is real for real `a` and `x`. -/
+@[simp]
+theorem parabolicCylinderV_ofReal_im (a x : ℝ) : (parabolicCylinderV a x).im = 0 :=
+  conj_eq_iff_im.1 (by rw [← parabolicCylinderV_conj, conj_ofReal, conj_ofReal])
 
 /-! ### Analyticity -/
 

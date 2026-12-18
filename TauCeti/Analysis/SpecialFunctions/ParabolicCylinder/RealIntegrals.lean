@@ -11,15 +11,15 @@ public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import TauCeti.Analysis.SpecialFunctions.Gaussian.LaplaceIntegral
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.Connection
 import TauCeti.Analysis.SpecialFunctions.ParabolicCylinder.LaplaceForm
-import TauCeti.Analysis.SpecialFunctions.Pow.Complex
 
 /-!
-# Reality, positivity and the cosine integral of the parabolic cylinder functions
+# Positivity and the cosine integral of the parabolic cylinder functions
 
-Weber's functions `U(a, z)` and `V(a, z)` commute with complex conjugation in both variables, so
-they are real for real `a` and `z`. For real `a ≥ −½` and real `x` the value `U(a, x)` is positive:
-for `a > −½` the Laplace form DLMF 12.5.1 has a positive integrand, and `U(−½, x) = e^{−x²/4}`.
-At `a = −3/2` positivity fails, since `U(−3/2, x) = x e^{−x²/4}`.
+Weber's functions `U(a, z)` and `V(a, z)` are real for real `a` and `z`
+(`TauCeti.parabolicCylinderU_ofReal_im` in `ParabolicCylinder/Functions.lean`). For real `a ≥ −½`
+and real `x` the value `U(a, x)` is positive: for `a > −½` the Laplace form DLMF 12.5.1 has a
+positive integrand, and `U(−½, x) = e^{−x²/4}`. At `a = −3/2` positivity fails, since
+`U(−3/2, x) = x e^{−x²/4}`.
 
 For `Re a < ½` and every complex `z`, `U` is also a cosine integral (DLMF 12.5.4),
 
@@ -30,10 +30,6 @@ connection formula DLMF 12.2.18 combines them to `U(a, z)`.
 
 ## Main results
 
-* `TauCeti.parabolicCylinderU_conj`, `TauCeti.parabolicCylinderV_conj`:
-  `U(conj a, conj z) = conj U(a, z)`, and the same for `V`.
-* `TauCeti.parabolicCylinderU_ofReal_im`, `TauCeti.parabolicCylinderV_ofReal_im`: `U(a, x)` and
-  `V(a, x)` are real for real `a` and `x`.
 * `TauCeti.parabolicCylinderU_ofReal_pos`: `U(a, x)` is real and positive for real `a ≥ −½` and
   real `x`.
 * `TauCeti.integrableOn_cpow_mul_cexp_mul_cos`: the integrand of DLMF 12.5.4 is integrable on
@@ -45,8 +41,7 @@ connection formula DLMF 12.2.18 combines them to `U(a, z)`.
 * *NIST Digital Library of Mathematical Functions*, [§12.5(i)](https://dlmf.nist.gov/12.5.i),
   equations 12.5.1 and 12.5.4.
 * W. Magnus, F. Oberhettinger and R. P. Soni, *Formulas and Theorems for the Special Functions
-  of Mathematical Physics*, 3rd ed., Springer, 1966, §8.1.1, p. 325 (reality) and §8.1.4, p. 328
-  (the cosine integral).
+  of Mathematical Physics*, 3rd ed., Springer, 1966, §8.1.4, p. 328 (the cosine integral).
 * N. N. Lebedev, *Special Functions and Their Applications*, Prentice-Hall, 1965, §10.5,
   equation (10.5.5), p. 290.
 
@@ -58,39 +53,9 @@ The proof of the cosine integral is adapted from `hasIntegralAtTop_parabolicCyli
 public section
 
 open Complex MeasureTheory Set
-open scoped ComplexConjugate Real
+open scoped Real
 
 namespace TauCeti
-
-/-! ### Conjugation and reality -/
-
-/-- `2 ^ conj w = conj (2 ^ w)`, the case `r = 2` of `TauCeti.ofReal_cpow_conj`. -/
-private theorem two_cpow_conj (w : ℂ) : (2 : ℂ) ^ conj w = conj ((2 : ℂ) ^ w) := by
-  simpa using ofReal_cpow_conj (r := 2) zero_le_two w
-
-/-- Weber's `U` commutes with complex conjugation: `U(conj a, conj z) = conj U(a, z)`. -/
-theorem parabolicCylinderU_conj (a z : ℂ) :
-    parabolicCylinderU (conj a) (conj z) = conj (parabolicCylinderU a z) := by
-  simp only [parabolicCylinderU_def, map_sub, map_mul, map_inv₀, conj_ofReal, ← two_cpow_conj,
-    ← Gamma_conj, parabolicCylinderEven_conj, parabolicCylinderOdd_conj, map_neg, map_add,
-    map_div₀, map_one, map_ofNat]
-
-/-- Weber's `V` commutes with complex conjugation: `V(conj a, conj z) = conj V(a, z)`. -/
-theorem parabolicCylinderV_conj (a z : ℂ) :
-    parabolicCylinderV (conj a) (conj z) = conj (parabolicCylinderV a z) := by
-  simp only [parabolicCylinderV_def, map_sub, map_mul, map_inv₀, map_pow, conj_ofReal,
-    ← two_cpow_conj, ← Gamma_conj, parabolicCylinderEven_conj, parabolicCylinderOdd_conj,
-    map_add, map_div₀, map_one, map_ofNat]
-
-/-- `U(a, x)` is real for real `a` and `x`. -/
-@[simp]
-theorem parabolicCylinderU_ofReal_im (a x : ℝ) : (parabolicCylinderU a x).im = 0 :=
-  conj_eq_iff_im.1 (by rw [← parabolicCylinderU_conj, conj_ofReal, conj_ofReal])
-
-/-- `V(a, x)` is real for real `a` and `x`. -/
-@[simp]
-theorem parabolicCylinderV_ofReal_im (a x : ℝ) : (parabolicCylinderV a x).im = 0 :=
-  conj_eq_iff_im.1 (by rw [← parabolicCylinderV_conj, conj_ofReal, conj_ofReal])
 
 /-! ### Positivity -/
 
@@ -126,7 +91,7 @@ theorem parabolicCylinderU_ofReal_pos {a : ℝ} (ha : -1 / 2 ≤ a) (x : ℝ) :
     rw [parabolicCylinderU_eq_integral (by simpa using ha), hI, ofReal_mul, ofReal_div,
       ← Complex.Gamma_ofReal]
     push_cast
-    rfl
+    ring
   rw [h, ofReal_re]
   have hΓ := Real.Gamma_pos_of_pos (s := 1 / 2 + a) (by linarith)
   positivity
@@ -173,7 +138,7 @@ private theorem integral_laplace {a : ℂ} (ha : a.re < 1 / 2) (z : ℂ) {w : �
       Gamma (1 / 2 - a) * parabolicCylinderU (-a) w := by
   have hΓ : Gamma (1 / 2 - a) ≠ 0 := Gamma_ne_zero_of_re_pos (by simpa using ha)
   rw [parabolicCylinderU_eq_integral (by simp; linarith), hw, neg_neg, ← sub_eq_add_neg,
-    div_mul_eq_mul_div, mul_div_cancel₀ _ hΓ]
+    ← mul_assoc, mul_div_cancel₀ _ hΓ]
 
 /-- **The cosine integral for `U`** (DLMF 12.5.4): for `Re a < ½` and every complex `z`,
 `U(a, z) = √(2/π) e^{z²/4} ∫₀^∞ t^{−a−½} e^{−t²/2} cos(zt + π(a/2 + ¼)) dt`, the integral being
