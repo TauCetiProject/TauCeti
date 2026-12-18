@@ -58,6 +58,9 @@ increase the norm (`TauCeti.norm_mul_le_of_norm_le_one_left`,
 Powers of two elements of norm at most `M` differ by at most `n * M ^ (n - 1)` times their
 distance: `‖xⁿ - yⁿ‖ ≤ n * M ^ (n - 1) * ‖x - y‖` (`TauCeti.norm_pow_sub_pow_le`), which bounds the
 error of evaluating a polynomial at an approximation of its argument.
+
+The product of two functions bounded in norm along a filter is bounded in norm
+(`Filter.IsBoundedUnder.norm_mul`).
 -/
 
 public section

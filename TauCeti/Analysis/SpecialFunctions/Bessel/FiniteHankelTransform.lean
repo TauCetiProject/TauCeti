@@ -29,6 +29,10 @@ the value `f a`, and not the derivative.
 
 ## Main results
 
+* `TauCeti.finiteHankelTransform_add`, `TauCeti.finiteHankelTransform_sub`,
+  `TauCeti.finiteHankelTransform_const_mul`, `TauCeti.finiteHankelTransform_neg`: linearity, with
+  `TauCeti.intervalIntegrable_finiteHankelTransform_integrand` for the integrability hypotheses
+  of the first two (for `f` continuous on `(0, a]` and bounded near `0`).
 * `TauCeti.finiteHankelTransform_besselOperator_add`: for `f` twice differentiable on `(0, a]` and
   bounded near `0`, an order `ν` with `0 < re ν` or `ν = 0`, and every real `k` for which the
   integrand on the left is integrable,
@@ -81,7 +85,7 @@ theorem finiteHankelTransform_zero_right (ν : ℂ) (f : ℝ → ℂ) (k : ℝ) 
 /-- The finite Hankel transform of the zero function is `0`. -/
 @[simp]
 theorem finiteHankelTransform_zero_fun (ν : ℂ) (a k : ℝ) :
-    finiteHankelTransform ν a (fun _ ↦ 0) k = 0 := by
+    finiteHankelTransform ν a 0 k = 0 := by
   simp [finiteHankelTransform_def]
 
 /-- The finite Hankel transform is additive when both integrands are interval integrable. -/
@@ -92,12 +96,22 @@ theorem finiteHankelTransform_add {ν : ℂ} {a k : ℝ} {f g : ℝ → ℂ}
       finiteHankelTransform ν a f k + finiteHankelTransform ν a g k := by
   simp only [finiteHankelTransform_def, Pi.add_apply, add_mul, intervalIntegral.integral_add hf hg]
 
+/-- The finite Hankel transform is subtractive when both integrands are interval integrable. -/
+theorem finiteHankelTransform_sub {ν : ℂ} {a k : ℝ} {f g : ℝ → ℂ}
+    (hf : IntervalIntegrable (fun r ↦ f r * besselJ ν (k * r) * r) volume 0 a)
+    (hg : IntervalIntegrable (fun r ↦ g r * besselJ ν (k * r) * r) volume 0 a) :
+    finiteHankelTransform ν a (f - g) k =
+      finiteHankelTransform ν a f k - finiteHankelTransform ν a g k := by
+  simp only [finiteHankelTransform_def, Pi.sub_apply, sub_mul, intervalIntegral.integral_sub hf hg]
+
 /-- A constant factor pulls out of the finite Hankel transform. -/
+@[simp]
 theorem finiteHankelTransform_const_mul (ν : ℂ) (a : ℝ) (c : ℂ) (f : ℝ → ℂ) (k : ℝ) :
     finiteHankelTransform ν a (fun r ↦ c * f r) k = c * finiteHankelTransform ν a f k := by
   simp only [finiteHankelTransform_def, mul_assoc, intervalIntegral.integral_const_mul]
 
 /-- The finite Hankel transform commutes with negation. -/
+@[simp]
 theorem finiteHankelTransform_neg (ν : ℂ) (a : ℝ) (f : ℝ → ℂ) (k : ℝ) :
     finiteHankelTransform ν a (-f) k = -finiteHankelTransform ν a f k := by
   simp only [finiteHankelTransform_def, Pi.neg_apply, neg_mul, intervalIntegral.integral_neg]
@@ -151,9 +165,13 @@ private theorem hasDerivAt_kernel (m c : ℂ) {r : ℝ} (hr : 0 < r) :
   ring
 
 /-- The contiguous relation `r K_m = 2 (m + 1) K_{m+1} - c r K_{m+2}` of the kernel. -/
-private theorem mul_kernel (m c : ℂ) {r : ℝ} (hr : 0 < r) :
+private theorem mul_kernel (m c : ℂ) (r : ℝ) :
     r * kernel m c r = 2 * (m + 1) * kernel (m + 1) c r - c * r * kernel (m + 1 + 1) c r := by
-  have hr0 : (r : ℂ) ≠ 0 := ofReal_ne_zero.2 hr.ne'
+  rcases eq_or_ne (r : ℂ) 0 with hr0 | hr0
+  · -- at `r = 0` both sides vanish: `K_{m+1}(0) = 0` unless `m + 1 = 0`
+    rcases eq_or_ne (m + 1) 0 with hm | hm
+    · simp [hr0, hm]
+    · simp [hr0, kernel_def, zero_cpow hm]
   rw [kernel_def, kernel_def, kernel_def, besselJEntire_eq_mul_sub_mul m, cpow_add _ _ hr0,
     cpow_add _ _ hr0, cpow_add _ _ hr0, cpow_one, add_assoc m 1 1, one_add_one_eq_two]
   ring
@@ -177,13 +195,15 @@ private theorem tendsto_kernel_zero {m : ℂ} (hm : 0 < m.re) (c : ℂ) :
   rw [funext (kernel_def m c)]
   simpa using hpow.mul (tendsto_besselJEntire_kernel m c)
 
-/-- For `0 < re m` or `m = 0` the kernel is bounded near `0⁺`. -/
-private theorem isBoundedUnder_kernel {m : ℂ} (hm : 0 < m.re ∨ m = 0) (c : ℂ) :
+/-- For `0 ≤ re m` the kernel is bounded near `0⁺`, since `‖r ^ m‖ = r ^ re m ≤ 1` for
+`0 < r ≤ 1`. -/
+private theorem isBoundedUnder_kernel {m : ℂ} (hm : 0 ≤ m.re) (c : ℂ) :
     IsBoundedUnder (· ≤ ·) (𝓝[>] 0) (norm ∘ kernel m c) := by
-  rcases hm with hm | rfl
-  · exact (tendsto_kernel_zero hm c).norm.isBoundedUnder_le
-  · rw [funext (kernel_def 0 c)]
-    simpa [Function.comp_def] using (tendsto_besselJEntire_kernel 0 c).norm.isBoundedUnder_le
+  obtain ⟨C, hC⟩ := (tendsto_besselJEntire_kernel m c).norm.isBoundedUnder_le
+  refine ⟨C, eventually_map.2 ?_⟩
+  filter_upwards [eventually_map.1 hC, Ioo_mem_nhdsGT one_pos] with r hr hr1
+  rw [Function.comp_apply, kernel_def, norm_mul, norm_cpow_eq_rpow_re_of_pos hr1.1]
+  exact (mul_le_of_le_one_left (norm_nonneg _) (Real.rpow_le_one hr1.1.le hr1.2.le hm)).trans hr
 
 /-! ### The weighted Wronskian -/
 
@@ -204,7 +224,7 @@ private theorem hasDerivAt_wronskian {r : ℝ} (hr : 0 < r) (hf : HasDerivAt f (
   have h := ((hasDerivAt_kernel ν c hr).mul ((hid.mul hf').sub (hf.const_mul ν))).add
     (((hid.const_mul c).mul (hasDerivAt_kernel (ν + 1) c hr)).mul hf)
   refine h.congr_deriv ?_
-  have hrec := mul_kernel ν c hr
+  have hrec := mul_kernel ν c r
   simp only [Pi.mul_apply, Pi.sub_apply]
   field_simp
   linear_combination (-(c * r * f r)) * hrec
@@ -240,10 +260,11 @@ private theorem wronskian_limit_eq_zero (hν : 0 < ν.re ∨ ν = 0) (ha : 0 < a
     simp only [wronskian, real_smul]
     field_simp
     ring
-  · exact (isBoundedUnder_kernel hν c).norm_mul hb
+  · have hre : 0 ≤ ν.re := by rcases hν with hν | rfl; exacts [hν.le, le_rfl]
+    exact (isBoundedUnder_kernel hre c).norm_mul hb
 
 /-- The integrand of the transform of a function bounded near `0` is integrable. -/
-private theorem integrableOn_mul_kernel_mul (hν : 0 < ν.re ∨ ν = 0)
+private theorem integrableOn_mul_kernel_mul (hν : 0 ≤ ν.re)
     (hf : ContinuousOn f (Ioc 0 a)) (hb : IsBoundedUnder (· ≤ ·) (𝓝[>] 0) (norm ∘ f)) :
     IntegrableOn (fun r : ℝ ↦ f r * kernel ν c r * r) (Ioc 0 a) := by
   have hcont : ContinuousOn (fun r : ℝ ↦ f r * kernel ν c r * r) (Ioc 0 a) :=
@@ -265,8 +286,19 @@ private theorem integrableOn_mul_kernel_mul (hν : 0 < ν.re ∨ ν = 0)
   · exact .inl ⟨hr.1, h⟩
   · exact .inr ⟨h, hr.2⟩
 
+/-- The integrand of the finite Hankel transform of a function continuous on `(0, a]` and bounded
+near `0` is interval integrable on `0..a`, for `0 ≤ re ν` and every real `k`. -/
+theorem intervalIntegrable_finiteHankelTransform_integrand (hν : 0 ≤ ν.re) (ha : 0 ≤ a)
+    (hf : ContinuousOn f (Ioc 0 a)) (hb : IsBoundedUnder (· ≤ ·) (𝓝[>] 0) (norm ∘ f)) (k : ℝ) :
+    IntervalIntegrable (fun r ↦ f r * besselJ ν (k * r) * r) volume 0 a := by
+  rw [intervalIntegrable_iff_integrableOn_Ioc_of_le ha]
+  have h := (integrableOn_mul_kernel_mul (c := (k : ℂ) ^ 2) hν hf hb).const_mul ((k : ℂ) ^ ν)
+  refine IntegrableOn.congr_fun h (fun r hr ↦ ?_) measurableSet_Ioc
+  rw [besselJ_mul_ofReal ν k hr.1.le]
+  ring
+
 /-- The integrated Wronskian identity. -/
-private theorem integral_besselOperator_mul_kernel (hν : 0 < ν.re ∨ ν = 0) (ha : 0 < a)
+private theorem integral_besselOperator_mul_kernel (hν : 0 < ν.re ∨ ν = 0) (ha : 0 ≤ a)
     (hf : ∀ r ∈ Ioc (0 : ℝ) a, HasDerivAt f (f' r) r)
     (hf' : ∀ r ∈ Ioc (0 : ℝ) a, HasDerivAt f' (f'' r) r)
     (hb : IsBoundedUnder (· ≤ ·) (𝓝[>] 0) (norm ∘ f))
@@ -274,7 +306,13 @@ private theorem integral_besselOperator_mul_kernel (hν : 0 < ν.re ∨ ν = 0) 
       (f'' r + f' r / r - ν ^ 2 / (r : ℂ) ^ 2 * f r) * kernel ν c r * r) (Ioc 0 a)) :
     ∫ r in (0 : ℝ)..a, (f'' r + f' r / r - ν ^ 2 / (r : ℂ) ^ 2 * f r) * kernel ν c r * r =
       -c * (∫ r in (0 : ℝ)..a, f r * kernel ν c r * r) + wronskian ν c f f' a := by
-  have hI := integrableOn_mul_kernel_mul (c := c) hν
+  rcases ha.eq_or_lt with rfl | ha
+  · -- at `a = 0` the Wronskian is `-ν K_ν(0) f(0) = 0`
+    rcases eq_or_ne ν 0 with rfl | hν₀
+    · simp [wronskian]
+    · simp [wronskian, kernel_def, zero_cpow hν₀]
+  have hre : 0 ≤ ν.re := by rcases hν with hν | rfl; exacts [hν.le, le_rfl]
+  have hI := integrableOn_mul_kernel_mul (c := c) hre
     (fun r hr ↦ (hf r hr).continuousAt.continuousWithinAt) hb
   have hW : ∀ r ∈ Ioc (0 : ℝ) a, HasDerivAt (wronskian ν c f f') _ r := fun r hr ↦
     hasDerivAt_wronskian hr.1 (hf r hr) (hf' r hr)
@@ -332,7 +370,7 @@ theorem finiteHankelTransform_besselOperator_add (hν : 0 < ν.re ∨ ν = 0) (h
     · simp [hk₀]
     · rw [besselJ_mul_ofReal _ _ ha.le, cpow_add _ _ hk₀, cpow_one]
       ring
-  rw [htrans, htrans, integral_besselOperator_mul_kernel hν ha hf hf' hb hint', hsucc,
+  rw [htrans, htrans, integral_besselOperator_mul_kernel hν ha.le hf hf' hb hint', hsucc,
     besselJ_mul_ofReal ν k ha.le, wronskian]
   ring
 
