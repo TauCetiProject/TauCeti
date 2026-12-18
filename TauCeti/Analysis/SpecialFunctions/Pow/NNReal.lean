@@ -104,6 +104,9 @@ for `x > 0`, which splits a Lebesgue weight `x` between two factors of a Schur k
 For `0 ≤ x` and an arbitrary real exponent `p`,
 `ENNReal.ofReal (x ^ p) ≤ ENNReal.ofReal x ^ p`, extending `ENNReal.ofReal_rpow_of_pos` across
 `x = 0` where negative powers send `0` to `∞` in `ℝ≥0∞`.
+For `t > 0` and `r ≥ 0`, the power `ofReal t ^ r` times the Chebyshev factor
+`ofReal ((t / 2) ^ (-r)) * x ^ r` at half height is `(2 * x) ^ r`; this turns a weak-type bound
+used at height `t / 2` into one at height `t`.
 
 For a finite `x`, or a negative exponent `q`, the extended product `x * x ^ q` is the image under
 `ENNReal.ofReal` of the real product `x.toReal * x.toReal ^ q`; both sides vanish at `x = 0` and,
@@ -655,6 +658,19 @@ theorem ofReal_rpow_le {x p : ℝ} (hx : 0 ≤ x) :
   rcases hx.eq_or_lt with rfl | hx_pos
   · rcases eq_or_ne p 0 with rfl | hp <;> simp [Real.zero_rpow, *]
   · rw [ofReal_rpow_of_pos hx_pos]
+
+/-- For `t > 0` and any real `r`, `ofReal t ^ r * (ofReal ((t / 2) ^ (-r)) * x ^ r) = (2 * x) ^ r`:
+the power `t ^ r` of a height cancels the factor `(t / 2) ^ (-r)` of Chebyshev's inequality at half
+that height, up to `2 ^ r`. -/
+theorem ofReal_rpow_mul_ofReal_half_rpow_neg_mul {t : ℝ} (ht : 0 < t) (r : ℝ) (x : ℝ≥0∞) :
+    ENNReal.ofReal t ^ r * (ENNReal.ofReal ((t / 2) ^ (-r)) * x ^ r) = (2 * x) ^ r := by
+  have h2 : t ^ r * (t / 2) ^ (-r) = 2 ^ r := by
+    rw [Real.rpow_neg (half_pos ht).le, Real.div_rpow ht.le zero_le_two]
+    field_simp
+  -- The factor `2` is neither `0` nor `∞`, so `(2 * x) ^ r = 2 ^ r * x ^ r` for every `r`.
+  rw [← mul_assoc, ofReal_rpow_of_pos ht, ← ofReal_mul (by positivity), h2,
+    ← ofReal_rpow_of_pos two_pos, ofReal_ofNat]
+  simp [mul_rpow_eq_ite]
 
 /-- For `p ∈ [0, 1]`, the weighted geometric mean `x ^ (1 - p) * y ^ p` dominates `min x y`. -/
 theorem min_le_rpow_one_sub_mul_rpow (x y : ℝ≥0∞) {p : ℝ} (hp₀ : 0 ≤ p) (hp₁ : p ≤ 1) :

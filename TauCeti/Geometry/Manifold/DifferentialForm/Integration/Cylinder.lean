@@ -123,7 +123,9 @@ even when it vanishes on spheres: for `f = id` on a torus, the loop of seamed pa
   coordinate over a full period.
 * `TauCeti.rectangleIntegral_add_of_isSmoothForm`, `TauCeti.rectangleIntegral_sub_of_isSmoothForm`:
   linearity in continuous forms.
-* `TauCeti.rectangleIntegral_add_adjacent_fst`: additivity in the first coordinate.
+* `TauCeti.rectangleIntegral_add_adjacent_fst`: additivity in the first coordinate;
+  `TauCeti.rectangleIntegral_add_adjacent_fst_of_contMDiffOn` for a map only `C¹` near the
+  rectangle.
 * `TauCeti.rectangleIntegral_comp_prodMap_affine`: reparametrization by an affine function in the
   first coordinate.
 * `TauCeti.rectangleIntegral_add_adjacent_snd`, `TauCeti.rectangleIntegral_comp_prodMap_snd`:
@@ -260,6 +262,22 @@ theorem rectangleIntegral_add_adjacent_fst {φ : RoughForm I M F 2} (hφ : IsSmo
   simp only [rectangleIntegral_def]
   exact intervalIntegral.integral_add_adjacent_intervals (h.intervalIntegrable (μ := volume) _ _)
     (h.intervalIntegrable _ _)
+
+/-- **Additivity over adjacent rectangles, for a map `C¹` near the rectangle.** For a continuous
+form `φ` and a map `u` which is `C¹` on an open set containing `[[a.1, b.1]] × [[a.2, b.2]]`, the
+integrals over the two rectangles into which the line `s = c`, for `c ∈ [[a.1, b.1]]`, cuts the
+rectangle add up to the integral over the whole rectangle. -/
+theorem rectangleIntegral_add_adjacent_fst_of_contMDiffOn {φ : RoughForm I M F 2}
+    (hφ : IsSmoothForm I 0 φ) {u : ℝ × ℝ → M} {U : Set (ℝ × ℝ)} (hU : IsOpen U)
+    (hu : ContMDiffOn 𝓘(ℝ, ℝ × ℝ) I 1 u U) {a b : ℝ × ℝ} (hab : [[a.1, b.1]] ×ˢ [[a.2, b.2]] ⊆ U)
+    {c : ℝ} (hc : c ∈ [[a.1, b.1]]) :
+    rectangleIntegral φ u a (c, b.2) + rectangleIntegral φ u (c, a.2) b =
+      rectangleIntegral φ u a b := by
+  have h := continuousOn_integral_mpullback hφ hU hu hab
+  simp only [rectangleIntegral_def]
+  exact intervalIntegral.integral_add_adjacent_intervals
+    ((h.mono (uIcc_subset_uIcc left_mem_uIcc hc)).intervalIntegrable)
+    ((h.mono (uIcc_subset_uIcc hc right_mem_uIcc)).intervalIntegrable)
 
 /-- Reversing the first coordinate changes the sign of the integral. -/
 theorem rectangleIntegral_comp_prodMap_one_sub {φ : RoughForm I M F 2} (hφ : IsSmoothForm I 0 φ)

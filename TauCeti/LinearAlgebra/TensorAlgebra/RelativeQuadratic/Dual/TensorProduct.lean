@@ -86,6 +86,18 @@ def dualPresentationEquiv : RelativeQuadraticAlgebra D ≃ₐ[k] rightQuadraticD
   unfold dualPresentationEquiv
   apply congrGenerators_ι
 
+/-- The inverse change of presentation fixes the base. -/
+@[simp] theorem dualPresentationEquiv_symm_base (c : A ⊗[k] B) :
+    (dualPresentationEquiv R P q hgen hinj).symm (base Qd c) = base D c := by
+  rw [AlgEquiv.symm_apply_eq, dualPresentationEquiv_base]
+
+/-- On any dual generator the inverse acts by the inverse generator pairing. -/
+@[simp] theorem dualPresentationEquiv_symm_ι
+    (φ : BimoduleRightDual (A ⊗[k] B) (GeneratorModule k A B V W)) :
+    (dualPresentationEquiv R P q hgen hinj).symm (ι Qd φ) =
+      ι D ((LinearEquiv.ofBijective e hgen).symm φ) := by
+  rw [AlgEquiv.symm_apply_eq, dualPresentationEquiv_ι, LinearEquiv.apply_ofBijective_symm_apply]
+
 /-- The right quadratic dual of a product is the length product of the right quadratic
 duals with the opposite crossing parameter. -/
 def dualProductEquiv : rightQuadraticDual (productRelations R P q) ≃ₐ[k]
@@ -166,28 +178,19 @@ theorem dualPresentationEquiv_mul_of_mem {i j : ℕ} {x : rightQuadraticDual R}
     BraidedTensorProduct.tmul_one_mul_one_tmul,
     BraidedTensorProduct.one_tmul_mul_tmul_one_of_mem _ _ _ hx hy, AddChar.natBichar_apply]
 
--- Transport the comparison at one together with its evaluation rule. The parameter
--- occurs in the algebra structure of the source as well as its underlying type.
-private def ordinaryProductOfEqOne (r : k) (hr : r = 1) :
-    {cmp : lengthProduct R P r ≃ₐ[k] (RelativeQuadraticAlgebra R ⊗[k] RelativeQuadraticAlgebra P) //
-      ∀ z, cmp z = z.toTensorProduct} := by
-  subst r
-  exact ⟨ordinaryLengthProductEquiv R P, ordinaryLengthProductEquiv_apply R P⟩
-
 /-- The right quadratic dual of the signed product is the ordinary tensor product
 of the two right quadratic duals. -/
 def dualSignedProductEquiv :
     rightQuadraticDual (productRelations R P (-1 : k)) ≃ₐ[k]
       (rightQuadraticDual R ⊗[k] rightQuadraticDual P) :=
   (dualProductEquiv R P (-1) hgen hinj).trans
-    (ordinaryProductOfEqOne Rd Pd _ (neg_neg (1 : k))).val
+    (ordinaryLengthProductEquivOfEqOne Rd Pd _ (neg_neg (1 : k)))
 
 /-- The signed comparison returns the underlying tensor of the general comparison. -/
 @[simp] theorem dualSignedProductEquiv_apply (x : rightQuadraticDual (productRelations R P (-1))) :
     dualSignedProductEquiv R P hgen hinj x =
       (dualProductEquiv R P (-1) hgen hinj x).toTensorProduct := by
-  rw [dualSignedProductEquiv, AlgEquiv.trans_apply,
-    (ordinaryProductOfEqOne Rd Pd _ (neg_neg (1 : k))).property]
+  rw [dualSignedProductEquiv, AlgEquiv.trans_apply, ordinaryLengthProductEquivOfEqOne_apply]
 
 /-- The inverse comparison for the signed product is the inverse of the general
 comparison on the same underlying tensor. -/
@@ -197,8 +200,7 @@ comparison on the same underlying tensor. -/
       (dualProductEquiv R P (-1) hgen hinj).symm
         (BraidedTensorProduct.of (lengthPiece Rd) (lengthPiece Pd) (AddChar.natBichar (-(-1 : k)))
           z) := by
-  apply (dualSignedProductEquiv R P hgen hinj).injective
-  rw [AlgEquiv.apply_symm_apply, dualSignedProductEquiv_apply, AlgEquiv.apply_symm_apply,
-    BraidedTensorProduct.toTensorProduct_of]
+  rw [dualSignedProductEquiv, AlgEquiv.symm_trans_apply,
+    ordinaryLengthProductEquivOfEqOne_symm_apply]
 
 end TauCeti.RelativeQuadraticAlgebra.TensorProductPresentation
