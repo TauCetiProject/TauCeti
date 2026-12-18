@@ -19,7 +19,7 @@ multiplication by `t` on `k[t]` is injective, but its reduction modulo `t` is ze
 nevertheless exact into the abelian category of coherent formal modules when `X` is noetherian
 (Stacks, Lemma 30.23.4). This file proves that the completion functor preserves monomorphisms on
 every locally noetherian scheme, and that it is exact on every affine locally noetherian scheme,
-where coherent formal modules are known to form an abelian category.
+into the abelian category of coherent formal modules on `X/V(I)`.
 
 Right exactness holds on every scheme, since pullback along the closed immersions
 `V(I ^ (n + 1)) ⟶ X` preserves cokernels and cokernels of coherent formal modules are computed
@@ -38,9 +38,7 @@ formal completion of an affine open `U` is the completion of the restriction of 
 is again a monomorphism since restriction to `U` is exact. Monomorphisms of coherent formal
 modules on `X/V(I)` can be checked on an open cover of `X`
 (`formalCompletion.jointlyFaithful_pullback_map_of_isOpenCover`), so the completion of `φ` is a
-monomorphism. Once coherent formal modules on the formal completion of a noetherian scheme are
-known to form an abelian category, this and the right exactness give the exactness of the
-completion functor there.
+monomorphism.
 
 ## Main results
 
@@ -110,9 +108,6 @@ private lemma mono_completionFunctor_map_of_isAffine {X : Scheme.{u}} [IsAffine 
     [Mono φ.hom] : Mono ((completionFunctor X I).map φ) := by
   have : IsNoetherianRing Γ(X, ⊤) :=
     IsLocallyNoetherian.component_noetherian ⟨⊤, isAffineOpen_top X⟩
-  -- The binder's instance is in `SheafOfModules`; restate it in `Scheme.Modules`, where pullback
-  -- along a flat morphism preserves monomorphisms.
-  have : Mono (C := X.Modules) φ.hom := ‹_›
   -- Pullback along the isomorphism `Spec Γ(X, ⊤)/V(I) ≅ X/V(I)` of formal completions is an
   -- equivalence, so it reflects monomorphisms, and the pullback of the completion of `φ` is the
   -- completion on `Spec Γ(X, ⊤)` of the pullback of `φ`, a monomorphism.
@@ -121,10 +116,7 @@ private lemma mono_completionFunctor_map_of_isAffine {X : Scheme.{u}} [IsAffine 
     rw [mapIso_hom] at this
     exact this
   refine (CoherentFormalModule.pullback (map X.isoSpec.inv le_rfl)).mono_of_mono_map ?_
-  have : Mono ((FinitelyPresentedSheaf.pullback X.isoSpec.inv).map φ).hom := by
-    rw [FinitelyPresentedSheaf.pullback_map_hom]
-    have := Modules.preservesMonomorphisms_pullback_of_flat X.isoSpec.inv
-    exact Functor.map_mono (Modules.pullback X.isoSpec.inv) (C := X.Modules) φ.hom
+  have := FinitelyPresentedSheaf.mono_pullback_map_hom X.isoSpec.inv φ
   have := mono_completionFunctor_map_Spec (R := Γ(X, ⊤)) (I.comap X.isoSpec.inv)
     ((FinitelyPresentedSheaf.pullback X.isoSpec.inv).map φ)
   exact mono_pullback_map_completionFunctor_map X.isoSpec.inv le_rfl φ
@@ -133,25 +125,21 @@ private lemma mono_completionFunctor_map_of_isAffine {X : Scheme.{u}} [IsAffine 
 Artin–Rees lemma, Stacks, Lemma 30.23.4): for a locally noetherian scheme `X`, an ideal sheaf `I`
 on `X` and a monomorphism `φ` of finitely presented `𝒪_X`-modules, the completion of `φ` is a
 monomorphism of coherent formal modules on `X/V(I)`, although its levels
-`M ⧸ I ^ (n + 1) M ⟶ N ⧸ I ^ (n + 1) N` need not be injective. Monomorphisms of coherent formal
-modules can be checked on the formal completions of the affine opens of `X`, where the restriction
-of the completion of `φ` is the completion of the restriction of `φ`. -/
+`M ⧸ I ^ (n + 1) M ⟶ N ⧸ I ^ (n + 1) N` need not be injective. -/
 @[stacks 0881]
 theorem mono_completionFunctor_map {X : Scheme.{u}} [IsLocallyNoetherian X]
     (I : X.IdealSheafData) {M N : FinitelyPresentedSheaf X} (φ : M ⟶ N) [Mono φ.hom] :
     Mono ((completionFunctor X I).map φ) := by
+  -- Monomorphisms of coherent formal modules can be checked on the formal completions of the
+  -- affine opens of `X`, where the restriction of the completion of `φ` is the completion of the
+  -- restriction of `φ`.
   have hU : TopologicalSpace.IsOpenCover fun U : X.affineOpens ↦ (U : X.Opens) :=
     iSup_affineOpens_eq_top X
-  -- Restate the binder's instance in `Scheme.Modules`, as in the affine case.
-  have : Mono (C := X.Modules) φ.hom := ‹_›
   have (U : X.affineOpens) : Mono ((CoherentFormalModule.pullback
       (map (I := I.comap (U : X.Opens).ι) (U : X.Opens).ι le_rfl)).map
         ((completionFunctor X I).map φ)) := by
     have : IsAffine U := U.property
-    have : Mono ((FinitelyPresentedSheaf.pullback (U : X.Opens).ι).map φ).hom := by
-      rw [FinitelyPresentedSheaf.pullback_map_hom]
-      have := Modules.preservesMonomorphisms_pullback_of_flat (U : X.Opens).ι
-      exact Functor.map_mono (Modules.pullback (U : X.Opens).ι) (C := X.Modules) φ.hom
+    have := FinitelyPresentedSheaf.mono_pullback_map_hom (U : X.Opens).ι φ
     have := mono_completionFunctor_map_of_isAffine (I.comap (U : X.Opens).ι)
       ((FinitelyPresentedSheaf.pullback (U : X.Opens).ι).map φ)
     exact mono_pullback_map_completionFunctor_map _ le_rfl φ

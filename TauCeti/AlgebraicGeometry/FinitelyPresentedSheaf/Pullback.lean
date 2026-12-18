@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.Basic
-public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.Flat
 
 /-!
 # Pullback of finitely presented sheaves
@@ -14,7 +14,9 @@ public import TauCeti.AlgebraicGeometry.Modules.Pullback.Basic
 Pullback of sheaves of modules along any morphism of schemes preserves finite presentation
 (`AlgebraicGeometry.Scheme.Modules.isFinitePresentation_pullback`), so it restricts to an additive
 functor `TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.pullback f` on finitely presented
-sheaves, whose composite with the inclusion into module sheaves is the ordinary pullback.
+sheaves, whose composite with the inclusion into module sheaves is the ordinary pullback. Along a
+flat morphism it preserves monomorphisms of the underlying module sheaves
+(`TauCeti.AlgebraicGeometry.FinitelyPresentedSheaf.mono_pullback_map_hom`).
 -/
 
 public section
@@ -62,6 +64,16 @@ instance (f : X ⟶ Y) : (pullback f).Additive := by
   intro M N g h
   exact ObjectProperty.hom_ext _
     ((Scheme.Modules.pullback f).map_add (f := g.hom) (g := h.hom))
+
+/-- Pullback of finitely presented sheaves along a flat morphism preserves monomorphisms of the
+underlying module sheaves. -/
+lemma mono_pullback_map_hom (f : X ⟶ Y) [Flat f] {M N : FinitelyPresentedSheaf Y} (φ : M ⟶ N)
+    [Mono φ.hom] : Mono ((pullback f).map φ).hom := by
+  -- The binder's instance is in `SheafOfModules`; restate it in `Scheme.Modules`, where pullback
+  -- along a flat morphism preserves monomorphisms.
+  have : Mono (C := Y.Modules) φ.hom := ‹_›
+  rw [pullback_map_hom]
+  exact Functor.map_mono (Scheme.Modules.pullback f) (C := Y.Modules) φ.hom
 
 end
 

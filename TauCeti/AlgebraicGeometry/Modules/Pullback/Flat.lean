@@ -94,13 +94,13 @@ instance preservesFiniteLimits_pullback_of_flat : PreservesFiniteLimits (pullbac
 end Flat
 
 /-- **Pullbacks along an open cover are jointly faithful**: two morphisms of modules agree as soon
-as their pullbacks along a family of open immersions whose images cover the scheme agree. Pullback
-along an open immersion preserves equalizers, being flat, and these pullbacks jointly reflect
-isomorphisms (`isIso_iff_of_isOpenCover_opensRange`). -/
+as their pullbacks along a family of open immersions whose images cover the scheme agree. -/
 theorem jointlyFaithful_pullback_of_isOpenCover_opensRange {ι : Type*} {U : ι → Scheme.{u}}
     (g : ∀ i, U i ⟶ Y) [∀ i, IsOpenImmersion (g i)]
     (hg : TopologicalSpace.IsOpenCover fun i ↦ (g i).opensRange) :
     JointlyFaithful fun i ↦ pullback (g i) :=
+  -- Pullback along an open immersion preserves equalizers, being flat, and these pullbacks
+  -- jointly reflect isomorphisms.
   JointlyReflectIsomorphisms.jointlyFaithful
     ⟨fun φ _ ↦ (isIso_iff_of_isOpenCover_opensRange g hg φ).mpr inferInstance⟩
 
