@@ -78,18 +78,16 @@ theorem map_mem_of_mem_quadraticCoverLengthGrading {B : Type*} [Semiring B] [Alg
     (hg : ∀ v, f (G.quadraticCoverGenerator v) ∈ H.piece 1)
     {p : ℤ} {x : G.quadraticCover} (hx : x ∈ G.quadraticCoverLengthGrading.piece p) :
     f x ∈ H.piece p := by
-  by_cases hp : p < 0
-  · rw [G.quadraticCoverLengthGrading_piece_eq_bot_of_neg hp, Submodule.mem_bot] at hx
-    rw [hx, map_zero]
-    exact zero_mem _
-  obtain ⟨n, rfl⟩ := Int.eq_ofNat_of_zero_le (le_of_not_gt hp)
-  rw [G.quadraticCoverLengthGrading_piece_natCast] at hx
   have : SetLike.GradedMul (fun i : ℕ ↦ H.piece (i : ℤ)) := by
     constructor
     intro i j a b ha hb
     rw [Nat.cast_add]
     exact SetLike.mul_mem_graded ha hb
-  exact map_mem_of_mem_lengthPiece G.degreeTwoRelations (fun i : ℕ ↦ H.piece (i : ℤ)) f hb hg hx
+  have h : G.quadraticCoverLengthGrading.piece p ≤ (H.piece p).comap f.toLinearMap := by
+    refine coarsenGrading_le_iff.mpr fun n hn y hy ↦ ?_
+    subst p
+    exact map_mem_of_mem_lengthPiece G.degreeTwoRelations (fun i : ℕ ↦ H.piece (i : ℤ)) f hb hg hy
+  exact h hx
 
 /-- Canonical evaluation preserves the internal degree. -/
 theorem quadraticCoverEval_mem {p : ℤ} {x : G.quadraticCover}

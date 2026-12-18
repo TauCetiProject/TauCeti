@@ -43,7 +43,7 @@ theorem IsRightKoszul.mem_quadraticCoverLengthGrading_piece_iff (h : G.IsRightKo
     (fun _ _ hx ↦ G.quadraticCoverEval_mem hx)).symm
 
 /-- Evaluation takes the length-`n` submodule onto the given degree-`n` piece. -/
-theorem IsRightKoszul.map_quadraticWordPiece (h : G.IsRightKoszul) (n : ℕ) :
+theorem IsRightKoszul.map_quadraticCoverEval_lengthPiece (h : G.IsRightKoszul) (n : ℕ) :
     (lengthPiece G.degreeTwoRelations n).map G.quadraticCoverEval.toLinearMap =
       G.piece (n : ℤ) := by
   apply le_antisymm
@@ -56,34 +56,34 @@ theorem IsRightKoszul.map_quadraticWordPiece (h : G.IsRightKoszul) (n : ℕ) :
 
 /-- Evaluation restricts to a ground-linear equivalence between words of length `n` and
 the given homogeneous component of internal degree `n`. -/
-def IsRightKoszul.quadraticWordPieceEquiv (h : G.IsRightKoszul)
+def IsRightKoszul.quadraticCoverLengthEquiv (h : G.IsRightKoszul)
     (n : ℕ) : lengthPiece G.degreeTwoRelations n ≃ₗ[k] G.piece (n : ℤ) :=
   (h.quadraticCoverEquiv.toLinearEquiv.submoduleMap (lengthPiece G.degreeTwoRelations n)).trans
     (LinearEquiv.ofEq _ _ (by
       rw [AlgEquiv.toLinearEquiv_toLinearMap, h.quadraticCoverEquiv_toLinearMap,
-        h.map_quadraticWordPiece]))
+        h.map_quadraticCoverEval_lengthPiece]))
 
 -- Ignore bundled type keys affected by numeric cast normalization so both rules match
 -- degree-zero and degree-one applications across module boundaries.
 /-- The equivalence on a word-length submodule applies the canonical evaluation. -/
-@[simp] theorem IsRightKoszul.coe_quadraticWordPieceEquiv_apply (h : G.IsRightKoszul) (n : ℕ)
+@[simp] theorem IsRightKoszul.coe_quadraticCoverLengthEquiv_apply (h : G.IsRightKoszul) (n : ℕ)
     (x : lengthPiece G.degreeTwoRelations n) :
-    (DFunLike.coe (F := no_index _) (h.quadraticWordPieceEquiv n) x).val =
+    (DFunLike.coe (F := no_index _) (h.quadraticCoverLengthEquiv n) x).val =
       G.quadraticCoverEval x.val := by
-  rw [quadraticWordPieceEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
+  rw [quadraticCoverLengthEquiv, LinearEquiv.trans_apply, LinearEquiv.coe_ofEq_apply,
     LinearEquiv.submoduleMap_apply]
   exact h.quadraticCoverEquiv_apply _
 
 /-- The inverse equivalence on a homogeneous component agrees with the inverse canonical
 algebra equivalence. -/
-@[simp] theorem IsRightKoszul.coe_quadraticWordPieceEquiv_symm_apply (h : G.IsRightKoszul)
+@[simp] theorem IsRightKoszul.coe_quadraticCoverLengthEquiv_symm_apply (h : G.IsRightKoszul)
     (n : ℕ) (a : G.piece (n : ℤ)) :
     (DFunLike.coe (α := no_index _)
-      (LinearEquiv.symm (M₂ := no_index _) (h.quadraticWordPieceEquiv n)) a).val =
+      (LinearEquiv.symm (M₂ := no_index _) (h.quadraticCoverLengthEquiv n)) a).val =
       h.quadraticCoverEquiv.symm a.val := by
   apply h.quadraticCoverEval_injective
   rw [h.quadraticCoverEval_quadraticCoverEquiv_symm,
-    ← h.coe_quadraticWordPieceEquiv_apply n, LinearEquiv.apply_symm_apply]
+    ← h.coe_quadraticCoverLengthEquiv_apply n, LinearEquiv.apply_symm_apply]
 
 /-- The recursive lift of a homogeneous element lies in the corresponding word-length piece. -/
 theorem IsRightKoszul.quadraticWordLift_mem_lengthPiece (h : G.IsRightKoszul) (n : ℕ)
