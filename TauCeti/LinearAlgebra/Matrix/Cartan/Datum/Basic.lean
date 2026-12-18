@@ -271,6 +271,26 @@ lemma pairing_root_simpleTorus_self (i : ι) :
     D.pairing (D.root i) (D.simpleTorus i) = 2 * D.symmetrizer i := by
   rw [pairing_root_simpleTorus, cartan_apply_self, mul_comm]
 
+/-- The toral direction `κ(ν) = Σ νᵢ dᵢ hᵢ` of a positive degree `ν`. -/
+noncomputable def degreeTorus (ν : ι →₀ ℕ) : Y :=
+  Finsupp.linearCombination ℕ D.simpleTorus ν
+
+lemma degreeTorus_def (ν : ι →₀ ℕ) :
+    D.degreeTorus ν = Finsupp.linearCombination ℕ D.simpleTorus ν := (rfl)
+
+@[simp]
+lemma degreeTorus_zero : D.degreeTorus 0 = 0 :=
+  map_zero _
+
+@[simp]
+lemma degreeTorus_add (μ ν : ι →₀ ℕ) : D.degreeTorus (μ + ν) = D.degreeTorus μ + D.degreeTorus ν :=
+  map_add _ _ _
+
+@[simp]
+lemma degreeTorus_single (i : ι) (n : ℕ) :
+    D.degreeTorus (Finsupp.single i n) = n • D.simpleTorus i :=
+  Finsupp.linearCombination_single _ _ _
+
 /-- The toral direction `dᵢ hᵢ` has infinite order: `n ↦ n • dᵢ hᵢ` is injective, since
 `⟨αᵢ, n dᵢ hᵢ⟩ = 2 dᵢ n`. -/
 lemma zsmul_simpleTorus_injective (i : ι) :
