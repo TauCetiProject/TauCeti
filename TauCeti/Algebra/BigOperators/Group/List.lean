@@ -115,6 +115,8 @@ Original copyright (c) 2026 Mei contributors. Original author: Codex.
   `|G| ^ m` times the sum of `f` over the group.
 * `List.pairProd`, `List.Perm.pairProd_eq`: the product of `c x y` over all ordered pairs of
   positions in a list, and its invariance under permutations when `c` is symmetric.
+* `Units.val_list_prod_map`: the value of a product of units along a list is the product of their
+  values.
 -/
 
 public section
@@ -628,3 +630,12 @@ theorem snd_list_prod (l : List (M × N)) : l.prod.2 = (l.map Prod.snd).prod := 
   | cons a l ih => rw [List.prod_cons, snd_mul, ih, List.map_cons, List.prod_cons]
 
 end Prod
+
+namespace Units
+
+/-- The value of a product of units along a list is the product of their values. -/
+theorem val_list_prod_map {ι M : Type*} [Monoid M] (l : List ι) (f : ι → Mˣ) :
+    ((l.map f).prod : M) = (l.map fun j ↦ (f j : M)).prod := by
+  simp only [← Units.coeHom_apply, map_list_prod, List.map_map, Function.comp_def]
+
+end Units
