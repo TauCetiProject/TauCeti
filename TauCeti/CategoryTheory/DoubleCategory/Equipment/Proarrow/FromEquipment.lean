@@ -26,6 +26,8 @@ conjoint, so `TightBicat.toLooseBicat D` is a proarrow equipment
 
 * `TauCeti.TightBicat.companionMap₂Equiv`: bijection between `2`-cells `f ⟶ g` in `TightBicat D`
   and globular cells `F.loose ⟶ G.loose` for companions `F` of `f` and `G` of `g`.
+* `TauCeti.TightBicat.conjointMap₂Equiv`: bijection between `2`-cells `g ⟶ f` in `TightBicat D`
+  and globular cells `F.loose ⟶ G.loose` for conjoints `F` of `f` and `G` of `g`.
 * `TauCeti.TightBicat.toLooseBicatOf` and `TauCeti.TightBicat.toLooseBicat`: the locally full
   and faithful pseudofunctor `TightBicat D ⥤ᵖ LooseBicat D`, and its `IsProarrowEquipment`
   instance when `D` is an equipment.
@@ -97,6 +99,60 @@ theorem companionMap₂Equiv_symm_apply {a b : D} {f g : a ⟶ b} (F : Companion
       (slideCompanionEquiv G F).symm
         (Globular.comp (leftUnitor F.loose) (Globular.comp φ (rightUnitorInv G.loose))) :=
   (rfl)
+
+/-- Bijection between cells `Cell (looseId a) (looseId b) f g` (i.e. `2`-cells `g ⟶ f` in
+`TightBicat D`) and globular cells `F.loose ⟶ G.loose` for conjoints `F` of `f` and `G` of `g`,
+obtained by sliding along `F` and `G` and absorbing loose identities via unitors. -/
+def conjointMap₂Equiv {a b : D} {f g : a ⟶ b} (F : Conjoint f) (G : Conjoint g) :
+    Cell (looseId a) (looseId b) f g ≃ Globular F.loose G.loose where
+  toFun α :=
+    Globular.comp (rightUnitorInv F.loose)
+      (Globular.comp (slideConjointEquiv F G α) (leftUnitor G.loose))
+  invFun φ :=
+    (slideConjointEquiv F G).symm
+      (Globular.comp (rightUnitor F.loose) (Globular.comp φ (leftUnitorInv G.loose)))
+  left_inv α := by
+    dsimp only
+    rw [Globular.comp_def, Globular.comp_def, Globular.comp_def, Globular.comp_def,
+      PseudoDoubleCategory.globular_vcomp_vcomp,
+      ← PseudoDoubleCategory.globular_vcomp_vcomp (rightUnitor F.loose) (rightUnitorInv F.loose),
+      PseudoDoubleCategory.rightUnitor_vcomp_inv, PseudoDoubleCategory.id_vcomp,
+      PseudoDoubleCategory.vcomp_vcomp_globular,
+      PseudoDoubleCategory.leftUnitor_vcomp_inv, PseudoDoubleCategory.vcomp_id,
+      Equiv.symm_apply_apply]
+  right_inv φ := by
+    dsimp only
+    rw [Globular.comp_def, Globular.comp_def, Globular.comp_def, Globular.comp_def,
+      Equiv.apply_symm_apply,
+      PseudoDoubleCategory.globular_vcomp_vcomp,
+      ← PseudoDoubleCategory.globular_vcomp_vcomp (rightUnitorInv F.loose) (rightUnitor F.loose),
+      PseudoDoubleCategory.rightUnitorInv_vcomp, PseudoDoubleCategory.id_vcomp,
+      PseudoDoubleCategory.vcomp_vcomp_globular,
+      PseudoDoubleCategory.leftUnitorInv_vcomp, PseudoDoubleCategory.vcomp_id]
+
+theorem conjointMap₂Equiv_apply {a b : D} {f g : a ⟶ b} (F : Conjoint f) (G : Conjoint g)
+    (α : Cell (looseId a) (looseId b) f g) :
+    conjointMap₂Equiv F G α =
+      Globular.comp (rightUnitorInv F.loose)
+        (Globular.comp (slideConjointEquiv F G α) (leftUnitor G.loose)) :=
+  (rfl)
+
+theorem conjointMap₂Equiv_symm_apply {a b : D} {f g : a ⟶ b} (F : Conjoint f) (G : Conjoint g)
+    (φ : Globular F.loose G.loose) :
+    (conjointMap₂Equiv F G).symm φ =
+      (slideConjointEquiv F G).symm
+        (Globular.comp (rightUnitor F.loose) (Globular.comp φ (leftUnitorInv G.loose))) :=
+  (rfl)
+
+/-- `conjointMap₂Equiv` sends the unit cell of `f` to `cellId F.loose`. -/
+@[simp]
+theorem conjointMap₂Equiv_unitCell {a b : D} {f : a ⟶ b} (F : Conjoint f) :
+    conjointMap₂Equiv F F (unitCell f) = cellId F.loose := by
+  rw [conjointMap₂Equiv_apply, slideConjointEquiv_unitCell, Conjoint.uniqueUpToIso_self,
+    CellIso.refl_hom, ← Globular.id_def, Globular.id_comp, Globular.comp_assoc,
+    ← Globular.comp_assoc (rightUnitorInv F.loose), Globular.comp_def (rightUnitorInv F.loose),
+    PseudoDoubleCategory.rightUnitorInv_vcomp, ← Globular.id_def, Globular.id_comp,
+    Globular.comp_def, PseudoDoubleCategory.leftUnitorInv_vcomp, Globular.id_def]
 
 /-- Characterize `companionMap₂Equiv F G α = φ` by pasting `φ` with `G.counit`. -/
 theorem companionMap₂Equiv_eq_iff {a b : D} {f g : a ⟶ b} (F : Companion f) (G : Companion g)
