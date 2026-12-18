@@ -136,6 +136,26 @@ theorem generator_translation (a : V) (m : ℤ) :
   rw [neg_smul, eq_neg_iff_add_eq_zero]
   exact h
 
+/-- Translation powers have integer falling-factorial coefficients over any commutative ring. -/
+theorem generator_translation_pow_int (A : FormalVertexAxioms R V) (a : V) (n : ℤ) (j : ℕ) :
+    generator A ((A.translation ^ j) a) n =
+      ((-1 : ℤ) ^ j * (j.factorial : ℤ) * Ring.choose n j) •
+        generator A a (n - j) := by
+  induction j generalizing n with
+  | zero => simp
+  | succ j ih =>
+    rw [pow_succ', mul_apply_eq_comp, generator_translation, ih (n - 1),
+      ← Int.cast_neg, Int.cast_smul_eq_zsmul, smul_smul]
+    have hindex : n - 1 - (j : ℤ) = n - ((j + 1 : ℕ) : ℤ) := by
+      rw [Nat.cast_add, Nat.cast_one]
+      omega
+    rw [hindex]
+    congr 1
+    have hc := TauCeti.Ring.succ_mul_choose_succ n j
+    rw [pow_succ, Nat.factorial_succ]
+    push_cast
+    linear_combination ((-1 : ℤ) ^ j * (j.factorial : ℤ)) * hc
+
 section BinomialTranslation
 
 variable [BinomialRing R]
@@ -145,20 +165,10 @@ theorem generator_translation_pow (A : FormalVertexAxioms R V) (a : V) (n : ℤ)
     generator A ((A.translation ^ j) a) n =
       ((-1 : R) ^ j * (j.factorial : R) * Ring.choose (n : R) j) •
         generator A a (n - j) := by
-  induction j generalizing n with
-  | zero => simp
-  | succ j ih =>
-    rw [pow_succ', mul_apply_eq_comp, generator_translation, ih (n - 1), smul_smul]
-    -- Both generators use the same loop index after the natural successor cast.
-    have hindex : n - 1 - (j : ℤ) = n - ((j + 1 : ℕ) : ℤ) := by
-      rw [Nat.cast_add, Nat.cast_one]
-      omega
-    rw [hindex]
-    congr 1
-    have hc := TauCeti.Ring.succ_mul_choose_succ (n : R) j
-    rw [pow_succ, Nat.factorial_succ]
-    push_cast
-    linear_combination ((-1 : R) ^ j * (j.factorial : R)) * hc
+  rw [generator_translation_pow_int, ← Int.cast_smul_eq_zsmul R]
+  congr 1
+  simp only [Int.cast_mul, Int.cast_pow, Int.cast_neg, Int.cast_one, Int.cast_natCast,
+    TauCeti.Ring.choose_intCast]
 
 end BinomialTranslation
 
