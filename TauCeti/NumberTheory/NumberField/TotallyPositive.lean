@@ -41,8 +41,6 @@ the narrow class group finite (see `NarrowClassGroup.Finite`).
 
 * `NumberField.IsTotallyPositive`: strict positivity at every real place, with
   `isTotallyPositive_iff` its introduction/elimination form.
-* `NumberField.isTotallyPositive_iff_forall_ringHom`: the same condition over all ring
-  homomorphisms `K →+* ℝ`.
 * `NumberField.isTotallyPositive_one`, `IsTotallyPositive.mul`, `IsTotallyPositive.inv`,
   `IsTotallyPositive.map`, `isTotallyPositive_sq`: the multiplicative and functorial structure,
   including that nonzero squares are totally positive.
@@ -83,9 +81,9 @@ the narrow class group finite (see `NarrowClassGroup.Finite`).
   so does its preimage `totallyPositiveIntegerUnits` in `(𝓞 K)ˣ`
   (`NumberField.finiteIndex_totallyPositiveIntegerUnits`).
 * `Submodule.multiplierUnits`: the totally positive multiplier units `U_M⁺` of a `ℤ`-submodule
-  `M` of `K`, the totally positive units `u` with `u M = M`, with membership criteria
-  `Submodule.mem_multiplierUnits` and `Submodule.mem_multiplierUnits_iff_smul_eq`. They do not
-  change when `M` is rescaled (`Submodule.multiplierUnits_smul`).
+  `M` of `K`, the totally positive units `u` with `u M = M`, with membership criterion
+  `Submodule.mem_multiplierUnits`. They do not change when `M` is rescaled
+  (`Submodule.multiplierUnits_smul`).
 -/
 
 public section
@@ -107,14 +105,6 @@ positivity at every real infinite place. -/
 @[simp, grind =] theorem isTotallyPositive_iff {x : K} :
     IsTotallyPositive x ↔ ∀ (w : InfinitePlace K) (hw : w.IsReal), 0 < embedding_of_isReal hw x :=
   Iff.rfl
-
-/-- An element is totally positive exactly when every ring homomorphism `K →+* ℝ` sends it to a
-positive number: these homomorphisms are the real embeddings of the real infinite places. -/
-theorem isTotallyPositive_iff_forall_ringHom {x : K} :
-    IsTotallyPositive x ↔ ∀ σ : K →+* ℝ, 0 < σ x := by
-  refine ⟨fun hx σ ↦ ?_, fun hx w hw ↦ hx (embedding_of_isReal hw)⟩
-  obtain ⟨w, hw, rfl⟩ := InfinitePlace.exists_embedding_of_isReal_eq σ
-  exact hx w hw
 
 /-- The element `1` is totally positive: every real embedding sends it to `1 > 0`. -/
 theorem isTotallyPositive_one : IsTotallyPositive (1 : K) :=
@@ -513,13 +503,6 @@ theorem mem_multiplierUnits {M : Submodule ℤ K} {u : Kˣ} :
   rw [multiplierUnits, Subgroup.mem_inf, NumberField.mem_totallyPositiveUnits,
     TauCeti.mem_stabilizer_set_units_iff]
   simp only [SetLike.mem_coe]
-
-/-- A unit `u` lies in `U_M⁺` exactly when it is totally positive and `u M = M`. -/
-theorem mem_multiplierUnits_iff_smul_eq {M : Submodule ℤ K} {u : Kˣ} :
-    u ∈ M.multiplierUnits ↔ NumberField.IsTotallyPositive (u : K) ∧ u • M = M := by
-  rw [multiplierUnits, Subgroup.mem_inf, NumberField.mem_totallyPositiveUnits,
-    MulAction.mem_stabilizer_iff, Units.smul_def, Units.smul_def, ← coe_pointwise_smul,
-    SetLike.coe_set_eq]
 
 /-- Scaling a submodule does not change its totally positive multiplier units. -/
 @[simp]

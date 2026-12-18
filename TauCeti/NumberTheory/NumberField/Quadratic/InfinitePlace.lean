@@ -112,9 +112,12 @@ theorem eq_or_eq_of_finrank_eq_two (hK : Module.finrank ℚ K = 2) {v₁ v₂ : 
 totally positive exactly when it is positive at `v₁` and at `v₂`. -/
 theorem isTotallyPositive_iff_of_finrank_eq_two (hK : Module.finrank ℚ K = 2) {v₁ v₂ : K →+* ℝ}
     (hv : v₁ ≠ v₂) {x : K} : IsTotallyPositive x ↔ 0 < v₁ x ∧ 0 < v₂ x := by
-  rw [isTotallyPositive_iff_forall_ringHom]
-  refine ⟨fun h ↦ ⟨h v₁, h v₂⟩, fun ⟨h₁, h₂⟩ σ ↦ ?_⟩
-  rcases eq_or_eq_of_finrank_eq_two hK hv σ with rfl | rfl <;> assumption
+  refine ⟨fun h ↦ ?_, fun ⟨h₁, h₂⟩ ↦ isTotallyPositive_iff.2 fun w hw ↦ ?_⟩
+  · obtain ⟨w₁, hw₁, e₁⟩ := InfinitePlace.exists_embedding_of_isReal_eq v₁
+    obtain ⟨w₂, hw₂, e₂⟩ := InfinitePlace.exists_embedding_of_isReal_eq v₂
+    exact ⟨e₁ ▸ isTotallyPositive_iff.1 h w₁ hw₁, e₂ ▸ isTotallyPositive_iff.1 h w₂ hw₂⟩
+  · rcases eq_or_eq_of_finrank_eq_two hK hv (InfinitePlace.embedding_of_isReal hw) with e | e <;>
+      rw [e] <;> assumption
 
 end NumberField
 
