@@ -121,11 +121,20 @@ noncomputable abbrev picardLatticeProjectivePlane (hV : Module.finrank k V = 3) 
   obtain ⟨_, _, _, _, _⟩ := projectivePlane_picard_facts hV
   exact picardLattice k (topologicalKrullDim_proj_le_of_finrank_eq_succ hV)
 
+/-- Unfold the projective plane lattice with the instances supplied by the rank hypothesis. -/
+theorem picardLatticeProjectivePlane_eq (hV : Module.finrank k V = 3)
+    [Module.Finite k V] [Nontrivial V] [IsRegular (Proj (homogeneousSubmodule k V))]
+    [Module.Free ℤ (Additive (LineBundleClass (Proj (homogeneousSubmodule k V))))]
+    [Module.Finite ℤ (Additive (LineBundleClass (Proj (homogeneousSubmodule k V))))] :
+    picardLatticeProjectivePlane hV =
+      picardLattice k (topologicalKrullDim_proj_le_of_finrank_eq_succ hV) := (rfl)
+
 /-- **The Picard lattice of `ℙ²` is `⟨1⟩`.** -/
 noncomputable def picardLatticeProjectivePlaneIsometry (hV : Module.finrank k V = 3) :
     (picardLatticeProjectivePlane hV).Isometry
       (IntegralLattice.rankOne 1) := by
   obtain ⟨_, _, _, _, _⟩ := projectivePlane_picard_facts hV
+  rw [picardLatticeProjectivePlane_eq hV]
   let hdim := topologicalKrullDim_proj_le_of_finrank_eq_succ hV
   let e : picardLattice k hdim ≃ₗ[ℤ] IntegralLattice.rankOne 1 :=
     (picardLatticeCarrierEquiv k hdim).symm.trans
@@ -177,6 +186,14 @@ noncomputable abbrev picardLatticeOfTower
   obtain ⟨_, _, _, _, _⟩ := tower_picard_facts (k := k) hT
   exact picardLattice k hdimY
 
+/-- Identify the tower lattice with the Picard lattice of its top scheme. -/
+theorem picardLatticeOfTower_eq
+    [Module.Free ℤ (Additive (LineBundleClass X))] [Module.Finite ℤ (Additive (LineBundleClass X))]
+    [Y.IsProjectiveOver k] [IsIntegral Y] [IsRegular Y]
+    [Module.Free ℤ (Additive (LineBundleClass Y))] [Module.Finite ℤ (Additive (LineBundleClass Y))]
+    (hdimY : topologicalKrullDim Y ≤ 2) :
+    picardLatticeOfTower (k := k) hT hdimY = picardLattice k hdimY := (rfl)
+
 /-- **Picard lattice of a rational-centre point blow-up tower.** When every blown-up point has
 residue degree one over `k`, the Picard lattice is isometric to `Pic(X) ⊕ -I_n`. -/
 noncomputable def picardLatticeBlowupTowerRationalIsometry
@@ -187,6 +204,7 @@ noncomputable def picardLatticeBlowupTowerRationalIsometry
       ((picardLattice k hdimX).orthogonalSum (-IntegralLattice.unitLattice (Fin n))) := by
   obtain ⟨_, _, _, _, _⟩ := tower_picard_facts (k := k) hT
   have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
+  rw [picardLatticeOfTower_eq hT hdimY]
   let eU : (Fin n → ℤ) ≃ₗ[ℤ] ↥(-IntegralLattice.unitLattice (Fin n)) :=
     (IntegralLattice.ofGramMatrixBasisFunEquiv (ι := Fin n) 1 Matrix.isSymm_one).trans <|
       LinearEquiv.ofEq _ (-IntegralLattice.unitLattice (Fin n)).carrier <| by

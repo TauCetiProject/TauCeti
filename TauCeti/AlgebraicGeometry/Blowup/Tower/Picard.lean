@@ -184,8 +184,8 @@ private theorem bijective_picardHom_snoc_of_ker [IsIntegral Y] [IsNoetherian Y] 
   have hcomp : ⇑(T.snoc (Y.fromSpecResidueField p).ker).picardHom =
       ⇑(Y.picardPointBlowupEquiv hp hdim) ∘ Prod.map T.picardHom id ∘ e := by
     ext ⟨a, c⟩; apply Additive.toMul.injective
-    rw [picardHom_snoc_toMul, Function.comp_apply, Function.comp_apply, Prod.map_apply, id_eq,
-      Scheme.picardPointBlowupEquiv_apply_toMul, he]
+    simp only [Function.comp_apply, Prod.map_apply, id_eq,
+      Scheme.picardPointBlowupEquiv_apply_toMul, he, picardHom_snoc_toMul]
   rw [hcomp]
   exact (Y.picardPointBlowupEquiv hp hdim).bijective.comp
     ((ih.prodMap Function.bijective_id).comp e.bijective)
