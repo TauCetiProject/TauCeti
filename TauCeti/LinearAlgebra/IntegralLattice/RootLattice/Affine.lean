@@ -575,7 +575,7 @@ acts by `typeAIsometryZeroSumLattice`. -/
 @[simp]
 theorem finiteTypeAIsometryZeroSum_apply (m : ℕ) (x : Fin m → ℚ) :
     finiteTypeAIsometryZeroSum m x = typeAIsometryZeroSumLattice m x :=
-  by simp [finiteTypeAIsometryZeroSum]
+  by simp only [finiteTypeAIsometryZeroSum, Isometry.trans_apply, Isometry.ofEq_apply]
 
 /-- The negated affine type-A quotient followed by the zero-sum isometry sends affine node
 `i.succ` to the simple root `eᵢ - eᵢ₊₁`. -/
@@ -587,8 +587,9 @@ theorem negRadicalQuotientIsometry_trans_finiteTypeAIsometryZeroSum_mk_single {m
   have hsingle : (Pi.single i 1 : Fin m → ℚ) = typeASimpleRoot m i := by
     ext j
     simp [Pi.single_apply]
-  rw [Isometry.trans_apply, Isometry.smul_apply, ← hnode,
-    negRadicalQuotientIsometry_mk_single_bourbakiNode, finiteTypeAIsometryZeroSum_apply,
+  -- The scaled quotient and the underlying lattice have definitionally equal carriers.
+  erw [Isometry.trans_apply, Isometry.smul_apply, ← hnode,
+    negRadicalQuotientIsometry_mk_single_bourbakiNode ht i, finiteTypeAIsometryZeroSum_apply,
     hsingle, typeAIsometryZeroSumLattice_typeASimpleRoot]
 
 /-! ### Examples
