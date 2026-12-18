@@ -8,7 +8,10 @@ module
 public import Mathlib.Algebra.CharZero.Infinite
 public import Mathlib.Algebra.MvPolynomial.Eval
 public import Mathlib.Algebra.MvPolynomial.Funext
+public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Basic.Complex.Basic
+import TauCeti.Algebra.MvPolynomial.Conjugation
+import TauCeti.RingTheory.MvPolynomial.LineRestriction
 
 /-!
 # Complexification of real multivariate polynomials
@@ -21,6 +24,9 @@ conjugation (`MvPolynomial.eval_map_ofReal_conj`). Conversely, a complex polynom
 complexification exactly when it takes real values at real points
 (`MvPolynomial.exists_map_ofReal_eq_iff`): a complex polynomial is determined by its values on the
 real points, which form a box with infinite sides.
+
+For a complex polynomial `P`, the restriction to the complex line through a real point `ξ` in a
+real direction `θ` evaluates at `z` to `P(ξ + zθ)` (`MvPolynomial.eval_aeval_ofReal_add_mul_X`).
 -/
 
 public section
@@ -44,6 +50,16 @@ theorem eval_map_ofReal_add_smul_of_im_eq_zero (p : MvPolynomial σ ℝ) (y v : 
   congr 2
   funext j
   simp [Complex.ext_iff, ht]
+
+/-- Evaluating the restriction of a complex polynomial `P` to the complex line through the real
+point `ξ` in the real direction `θ` at `z` is evaluating `P` at `ξ + zθ`. -/
+theorem eval_aeval_ofReal_add_mul_X (P : MvPolynomial σ ℂ) (ξ θ : σ → ℝ) (z : ℂ) :
+    (aeval (fun i ↦ Polynomial.C (ξ i : ℂ) + Polynomial.C (θ i : ℂ) * Polynomial.X) P).eval z =
+      eval (fun i ↦ (ξ i : ℂ) + z * θ i) P := by
+  rw [eval_aeval_C_add_C_mul_X]
+  refine congrArg (fun x ↦ eval x P) ?_
+  funext i
+  simp
 
 /-- The complexification of a real polynomial commutes with complex conjugation. -/
 theorem eval_map_ofReal_conj (p : MvPolynomial σ ℝ) (v : σ → ℂ) :
@@ -75,11 +91,7 @@ theorem exists_map_ofReal_eq_iff {q : MvPolynomial σ ℂ} :
     refine congrArg (fun g ↦ eval₂ _ g q) ?_
     funext j
     simp
-  refine mem_range_map_iff_coeffs_subset.2 fun a ha ↦ ?_
-  obtain ⟨n, -, rfl⟩ := mem_coeffs_iff.1 ha
-  have := congrArg (fun f ↦ f.coeff n) hconj
-  rw [coeff_map] at this
-  obtain ⟨r, hr⟩ := Complex.conj_eq_iff_real.1 this
-  exact ⟨r, hr.symm⟩
+  obtain ⟨p, hp⟩ := (map_starRingEnd_eq_self_iff q).1 hconj
+  exact ⟨p, hp⟩
 
 end MvPolynomial

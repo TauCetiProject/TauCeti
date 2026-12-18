@@ -5,12 +5,12 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.MvPolynomial.Funext
-public import Mathlib.Algebra.Polynomial.Reverse
 public import Mathlib.Analysis.Complex.Polynomial.Basic
-public import Mathlib.Topology.Algebra.Polynomial
 public import TauCeti.Analysis.MvPolynomial.Complexification.Basic
 public import TauCeti.Analysis.MvPolynomial.Hyperbolic
+import Mathlib.Analysis.SpecificLimits.RCLike
+import TauCeti.Analysis.MvPolynomial.Homogeneous.Dilation
+import TauCeti.Analysis.Polynomial.RootLocation
 
 /-!
 # Hyperbolic complex polynomials
@@ -25,16 +25,19 @@ data on the hyperplanes orthogonal to `θ` is well-posed in `C^∞`. For instanc
 `iξ₀ + |ξ'|²` is not, since its principal part vanishes there.
 
 For real `ξ`, the restriction `z ↦ P(ξ + zθ)` is a polynomial of degree `m` with leading
-coefficient `P_m(θ)`, and the condition says that its complex roots have imaginary part at least
-`-τ₀`. Factoring it over `ℂ` gives *Gårding's lower bound*
-(`MvPolynomial.norm_eval_homogeneousComponent_mul_pow_le`):
+coefficient `P_m(θ)`. Since the real part of `z` only moves `ξ` along `θ`, the condition says
+that `P(ξ + zθ) ≠ 0` whenever `Im z < -τ₀` (`MvPolynomial.eval_add_mul_ne_zero_of_im_lt`,
+`MvPolynomial.IsHyperbolicWrt.exists_eval_add_mul_ne_zero`): the complex roots of the restriction
+have imaginary part at least `-τ₀`. Factoring the restriction over `ℂ` gives
+*Gårding's lower bound* (`MvPolynomial.norm_eval_homogeneousComponent_mul_pow_le`):
 
 `|P_m(θ)| (-Im z - τ₀)^m ≤ |P(ξ + zθ)|` for `Im z < -τ₀`,
 
 which at `z = iτ` is the bound `|P(ξ + iτθ)| ≥ |P_m(θ)| (-τ - τ₀)^m` behind the forward
 fundamental solution and the weighted `L²` estimates of the constant-coefficient Cauchy problem.
 
-Applying the lower bound at the points `r(ξ + zθ)` and letting `r → ∞` shows that
+Applying the lower bound at the points `r(ξ + zθ)` and letting `r → ∞`, along which
+`P(r w) / r^m → P_m(w)` (`MvPolynomial.tendsto_eval_smul_div_pow`), shows that
 `|P_m(θ)| (-Im z)^m ≤ |P_m(ξ + zθ)|` for `Im z < 0`, so the principal part is itself hyperbolic,
 with `τ₀ = 0` (`MvPolynomial.IsHyperbolicWrt.homogeneousComponent_totalDegree`). Since
 `P_m(-w) = (-1)^m P_m(w)`, the roots of `z ↦ P_m(ξ + zθ)` are then real
@@ -52,6 +55,8 @@ direction `θ` in the sense of `MvPolynomial.IsHyperbolic`
 
 ## Main results
 
+* `MvPolynomial.IsHyperbolicWrt.exists_eval_add_mul_ne_zero`: a hyperbolic polynomial does not
+  vanish at `ξ + zθ` for real `ξ` and `Im z < -τ₀`.
 * `MvPolynomial.norm_eval_homogeneousComponent_mul_pow_le`: Gårding's lower bound.
 * `MvPolynomial.norm_eval_homogeneousComponent_mul_pow_le_norm_eval_homogeneousComponent`: the
   lower bound for the principal part, with `τ₀ = 0`.
@@ -94,19 +99,9 @@ structure IsHyperbolicWrt (P : MvPolynomial ι ℂ) (θ : ι → ℝ) : Prop whe
 
 variable {P : MvPolynomial ι ℂ} {θ : ι → ℝ} {τ₀ : ℝ}
 
-/-- Evaluating the restriction of `P` to the complex line through the real point `ξ` in the
-real direction `θ` at `z` is evaluating `P` at `ξ + zθ`. -/
-private theorem eval_aeval_ofReal_add_mul_X (P : MvPolynomial ι ℂ) (ξ θ : ι → ℝ) (z : ℂ) :
-    (aeval (fun i ↦ Polynomial.C (ξ i : ℂ) + Polynomial.C (θ i : ℂ) * Polynomial.X) P).eval z =
-      eval (fun i ↦ (ξ i : ℂ) + z * θ i) P := by
-  rw [eval_aeval_C_add_C_mul_X]
-  refine congrArg (fun x ↦ eval x P) ?_
-  funext i
-  simp
-
 /-- If `P(ξ + iτθ) ≠ 0` for all real `ξ` and `τ < -τ₀`, then `P(ξ + zθ) ≠ 0` for all real `ξ`
 and complex `z` with `Im z < -τ₀`: the real part of `z` moves `ξ` along `θ`. -/
-private theorem eval_add_mul_ne_zero
+theorem eval_add_mul_ne_zero_of_im_lt
     (h : ∀ (ξ : ι → ℝ) (τ : ℝ), τ < -τ₀ → eval (fun i ↦ (ξ i : ℂ) + τ * Complex.I * θ i) P ≠ 0)
     (ξ : ι → ℝ) {z : ℂ} (hz : z.im < -τ₀) : eval (fun i ↦ (ξ i : ℂ) + z * θ i) P ≠ 0 := by
   convert h (fun i ↦ ξ i + z.re * θ i) z.im hz using 1
@@ -144,20 +139,15 @@ theorem norm_eval_homogeneousComponent_mul_pow_le
   have hroots (r : ℂ) (hr : r ∈ Q.roots) : -z.im - τ₀ ≤ ‖z - r‖ := by
     have hr' : -τ₀ ≤ r.im := by
       by_contra! hlt
-      refine eval_add_mul_ne_zero h ξ hlt ?_
+      refine eval_add_mul_ne_zero_of_im_lt h ξ hlt ?_
       rw [← eval_aeval_ofReal_add_mul_X]
       exact (Polynomial.mem_roots'.1 hr).2
     calc -z.im - τ₀ ≤ |(z - r).im| := by
           rw [Complex.sub_im, abs_sub_comm]
           exact (by linarith : -z.im - τ₀ ≤ r.im - z.im).trans (le_abs_self _)
       _ ≤ ‖z - r‖ := Complex.abs_im_le_norm _
-  have hsplit := IsAlgClosed.splits Q
-  rw [← eval_aeval_ofReal_add_mul_X, hsplit.eval_eq_prod_roots, norm_mul,
-    Multiset.norm_prod_map, Polynomial.leadingCoeff, hdeg, hcoeff]
-  gcongr
-  rw [← hdeg, hsplit.natDegree_eq_card_roots, ← Multiset.prod_replicate,
-    ← Multiset.map_const']
-  exact Multiset.prod_map_le_prod_map₀ _ _ (fun _ _ ↦ by linarith) hroots
+  rw [← eval_aeval_ofReal_add_mul_X, ← hcoeff, ← hdeg]
+  exact (IsAlgClosed.splits Q).norm_leadingCoeff_mul_pow_le_norm_eval (by linarith) hroots
 
 /-- **Gårding's lower bound for the principal part.** If `P(ξ + iτθ) ≠ 0` for every real `ξ` and
 every `τ < -τ₀`, then `|P_m(θ)| (-Im z)^m ≤ |P_m(ξ + zθ)|` for every real `ξ` and every complex
@@ -168,51 +158,37 @@ theorem norm_eval_homogeneousComponent_mul_pow_le_norm_eval_homogeneousComponent
     ‖eval (fun i ↦ (θ i : ℂ)) (homogeneousComponent P.totalDegree P)‖ * (-z.im) ^ P.totalDegree ≤
       ‖eval (fun i ↦ (ξ i : ℂ) + z * θ i) (homogeneousComponent P.totalDegree P)‖ := by
   set m := P.totalDegree
+  set c := eval (fun i ↦ (θ i : ℂ)) (homogeneousComponent m P)
   set w : ι → ℂ := fun i ↦ (ξ i : ℂ) + z * θ i
-  -- `R(r) = P(r w)` has coefficients `P_k(w)`, so its reflection `S` in degree `m` satisfies
-  -- `S(r⁻¹) r^m = P(r w)` and `S(0) = P_m(w)`.
-  set R := aeval (fun i ↦ Polynomial.C (w i) * Polynomial.X) P
-  have hR : R.natDegree ≤ m := Polynomial.natDegree_le_iff_coeff_eq_zero.2 fun k hk ↦ by
-    simp [R, homogeneousComponent_eq_zero k P (by exact_mod_cast hk)]
-  set S := Polynomial.reflect m R
-  have hS0 : S.eval 0 = eval w (homogeneousComponent m P) := by
-    rw [← Polynomial.coeff_zero_eq_eval_zero, Polynomial.coeff_reflect,
-      Polynomial.revAt_le (Nat.zero_le _), Nat.sub_zero, coeff_aeval_C_mul_X]
-  have hSr (r : ℝ) (hr : r ≠ 0) :
-      S.eval ((r : ℂ)⁻¹) * (r : ℂ) ^ m = eval (fun i ↦ ((r * ξ i : ℝ) : ℂ) + r * z * θ i) P := by
-    let : Invertible (r : ℂ) := invertibleOfNonzero (by exact_mod_cast hr)
-    have := Polynomial.eval₂_reflect_mul_pow (RingHom.id ℂ) (r : ℂ) m R hR
-    rw [invOf_eq_inv, Polynomial.eval₂_id, Polynomial.eval₂_id, eval_aeval_C_mul_X] at this
-    rw [this]
-    refine congrArg (fun x ↦ eval x P) ?_
-    funext i
-    simp [w]
-    ring
-  -- For large `r`, Gårding's lower bound at `r w` gives
-  -- `|P_m(θ)| (-Im z - τ₀ / r)^m ≤ |S(r⁻¹)|`; let `r → ∞`.
-  have hlimS : Tendsto (fun r : ℝ ↦ ‖S.eval ((r : ℂ)⁻¹)‖) atTop (𝓝 ‖S.eval 0‖) := by
-    have h0 : Tendsto (fun r : ℝ ↦ ((r : ℂ)⁻¹)) atTop (𝓝 0) := by
-      simpa [Function.comp_def] using
-        (Complex.continuous_ofReal.tendsto 0).comp tendsto_inv_atTop_zero
-    exact ((S.continuous.tendsto 0).comp h0).norm
-  have hlimg : Tendsto (fun r : ℝ ↦ ‖eval (fun i ↦ (θ i : ℂ)) (homogeneousComponent m P)‖ *
-      (-z.im - τ₀ * r⁻¹) ^ m) atTop
-      (𝓝 (‖eval (fun i ↦ (θ i : ℂ)) (homogeneousComponent m P)‖ * (-z.im) ^ m)) := by
+  -- Gårding's lower bound at `r w` reads `|P_m(θ)| (-Im z - τ₀ / r)^m ≤ |P(r w) / r^m|` for
+  -- large `r`, and `P(r w) / r^m → P_m(w)` as `r → ∞`.
+  have hlimP : Tendsto (fun r : ℝ ↦ ‖eval ((r : ℂ) • w) P / (r : ℂ) ^ m‖) atTop
+      (𝓝 ‖eval w (homogeneousComponent m P)‖) :=
+    ((tendsto_eval_smul_div_pow le_rfl w).comp (RCLike.tendsto_ofReal_atTop_cobounded ℂ)).norm
+  have hlimc : Tendsto (fun r : ℝ ↦ ‖c‖ * (-z.im - τ₀ * r⁻¹) ^ m) atTop
+      (𝓝 (‖c‖ * (-z.im) ^ m)) := by
     have : Tendsto (fun r : ℝ ↦ -z.im - τ₀ * r⁻¹) atTop (𝓝 (-z.im - τ₀ * 0)) :=
       tendsto_const_nhds.sub (tendsto_const_nhds.mul tendsto_inv_atTop_zero)
     simpa using (this.pow m).const_mul _
-  rw [← hS0]
-  refine le_of_tendsto_of_tendsto hlimg hlimS ?_
+  refine le_of_tendsto_of_tendsto hlimc hlimP ?_
   have hev : ∀ᶠ r : ℝ in atTop, r * z.im < -τ₀ :=
     (tendsto_id.atTop_mul_const_of_neg hz).eventually (eventually_lt_atBot _)
   filter_upwards [hev, eventually_gt_atTop 0] with r hrz hr
-  have hb := norm_eval_homogeneousComponent_mul_pow_le h (fun i ↦ r * ξ i) (z := (r : ℂ) * z)
+  have hpt : (fun i ↦ ((r * ξ i : ℝ) : ℂ) + (r * z) * θ i) = (r : ℂ) • w := by
+    funext i
+    simp only [w, Pi.smul_apply, smul_eq_mul, Complex.ofReal_mul]
+    ring
+  have hb := norm_eval_homogeneousComponent_mul_pow_le h (fun i ↦ r * ξ i) (z := r * z)
     (by simpa using hrz)
-  rw [← hSr r hr.ne', norm_mul, norm_pow, Complex.norm_real, Real.norm_of_nonneg hr.le,
-    Complex.im_ofReal_mul,
-    show -(r * z.im) - τ₀ = r * (-z.im - τ₀ * r⁻¹) by field_simp, mul_pow,
-    mul_left_comm, mul_comm ‖S.eval _‖] at hb
-  exact le_of_mul_le_mul_left hb (pow_pos hr m)
+  rw [hpt] at hb
+  have him : -((r : ℂ) * z).im - τ₀ = r * (-z.im - τ₀ * r⁻¹) := by
+    rw [Complex.im_ofReal_mul]
+    field_simp
+  calc ‖c‖ * (-z.im - τ₀ * r⁻¹) ^ m = ‖c‖ * (-((r : ℂ) * z).im - τ₀) ^ m / r ^ m := by
+        rw [him, mul_pow, mul_div_assoc, mul_div_cancel_left₀ _ (pow_ne_zero m hr.ne')]
+    _ ≤ ‖eval ((r : ℂ) • w) P‖ / r ^ m := by gcongr
+    _ = ‖eval ((r : ℂ) • w) P / (r : ℂ) ^ m‖ := by
+        rw [norm_div, norm_pow, Complex.norm_real, Real.norm_of_nonneg hr.le]
 
 namespace IsHyperbolicWrt
 
@@ -220,6 +196,13 @@ namespace IsHyperbolicWrt
 theorem ne_zero (hP : IsHyperbolicWrt P θ) : P ≠ 0 := by
   rintro rfl
   exact hP.eval_homogeneousComponent_ne_zero (by simp)
+
+/-- A hyperbolic polynomial `P` does not vanish at `ξ + zθ` for real `ξ` and complex `z` with
+`Im z` below some `-τ₀`. -/
+theorem exists_eval_add_mul_ne_zero (hP : IsHyperbolicWrt P θ) :
+    ∃ τ₀ : ℝ, ∀ (ξ : ι → ℝ) (z : ℂ), z.im < -τ₀ → eval (fun i ↦ (ξ i : ℂ) + z * θ i) P ≠ 0 := by
+  obtain ⟨τ₀, h⟩ := hP.exists_eval_ne_zero
+  exact ⟨τ₀, fun ξ _ hz ↦ eval_add_mul_ne_zero_of_im_lt h ξ hz⟩
 
 /-- The principal part of a hyperbolic polynomial `P` does not vanish at `ξ + zθ` for real `ξ`
 and complex `z` with `Im z < 0`. -/
