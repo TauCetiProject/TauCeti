@@ -16,9 +16,8 @@ Mathlib's `FundamentalGroup.mul_def` multiplies loops in reverse concatenation o
 Transport along `δ.trans γ` first transports along `δ`, then along `γ`, agreeing with the
 composition product of `MulAut`. No reversal of individual loops is needed.
 
-This supplies the action defining the relative Hurewicz quotient in
-GeneralAlgebraicKTheoryPartII §4.30b's Whitehead theorem for abelian spaces input. The action
-requires no connectivity assumptions; the quotient comparison is further work.
+This supplies the fundamental-group action used to form the relative Hurewicz coinvariants.
+The action requires no connectivity assumptions; the quotient comparison is further work.
 
 ## Main declarations
 
