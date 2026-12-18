@@ -247,7 +247,7 @@ theorem RationalMap.domain_ofFunctionField_eq_top :
   have : (ofFunctionField (X ↘ S) (Y ↘ S) φ hφ).IsOver (X ↘ S) (Y ↘ S) :=
     ⟨⟨PartialMap.ofFromSpecStalk (X ↘ S) (Y ↘ S) φ hφ,
       ⟨PartialMap.ofFromSpecStalk_comp _ _ _ _⟩, rfl⟩⟩
-  exact domain_eq_top_of_valuationRing hX _
+  exact domain_eq_top_of_valuationRing (S := S) hX (ofFunctionField (X ↘ S) (Y ↘ S) φ hφ)
 
 /-! ### Extending morphisms from the generic point -/
 
