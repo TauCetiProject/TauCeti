@@ -73,6 +73,8 @@ also invariant under positive scalar rescaling of the measure `μ`.
   compact `K ⊆ Ω`.
 * `TauCeti.exists_subseq_tendsto_setLIntegral_enorm_sub_of_totalVariationOn_le`: a sequence locally
   bounded in `L¹` and in variation on `Ω` has a subsequence converging in `L¹_loc(Ω)`.
+* `TauCeti.exists_subseq_tendsto_setLIntegral_enorm_sub_of_totalVariationOn_top_le`: the same on
+  the whole space for a sequence bounded in `L¹(K)` for every compact `K` and of bounded variation.
 * `TauCeti.exists_subseq_tendsto_measure_symmDiff_inter_of_perimeter_le`: compactness for sets of
   locally finite perimeter.
 * `TauCeti.BV.isCompactOperator_toL1CLM_smul_measure` and
@@ -241,6 +243,29 @@ theorem exists_subseq_tendsto_setLIntegral_enorm_sub_of_totalVariationOn_le {u :
   rw [eLpNorm_one_eq_lintegral_eNorm ((hint _ K hK hKΩ).aestronglyMeasurable.sub
     (hv K hK hKΩ).aestronglyMeasurable)]
   simp only [Pi.sub_apply]
+
+/-- **Sequential compactness under a global variation bound.** Let `u n` be a sequence of
+a.e. strongly measurable functions on `E` that is bounded in `L¹(K)` for every compact `K`,
+uniformly in `n`, and whose variations on the whole space are at most a finite `V`. Then a
+subsequence converges in `L¹_loc` to a locally integrable function `v`: for every compact `K`,
+`∫_K |u (φ j) - v| → 0`. -/
+theorem exists_subseq_tendsto_setLIntegral_enorm_sub_of_totalVariationOn_top_le {u : ℕ → E → ℝ}
+    {V : ℝ≥0∞} (hV : V ≠ ⊤) (hmeas : ∀ n, AEStronglyMeasurable (u n) μ)
+    (hbdd : ∀ K, IsCompact K → ∃ M ≠ ⊤, ∀ n, ∫⁻ x in K, ‖u n x‖ₑ ∂μ ≤ M)
+    (hvar : ∀ n, totalVariationOn μ ⊤ (u n) ≤ V) :
+    ∃ v : E → ℝ, LocallyIntegrable v μ ∧ ∃ φ : ℕ → ℕ, StrictMono φ ∧
+      ∀ K, IsCompact K → Tendsto (fun j => ∫⁻ x in K, ‖u (φ j) x - v x‖ₑ ∂μ) atTop (𝓝 0) := by
+  obtain ⟨v, hv, φ, hφ, hlim⟩ :=
+    exists_subseq_tendsto_setLIntegral_enorm_sub_of_totalVariationOn_le (Ω := ⊤) (u := u)
+      (fun n => by simpa using hmeas n) fun K hK _ => by
+        -- An open ball around `K` lies in a compact closed ball, on which `u n` is bounded.
+        obtain ⟨r, hr⟩ := hK.isBounded.subset_ball 0
+        obtain ⟨M, hM, hMb⟩ := hbdd _ (isCompact_closedBall 0 r)
+        refine ⟨⟨ball 0 r, isOpen_ball⟩, hr, le_top, (max M V).toNNReal, fun n => ?_⟩
+        rw [ENNReal.coe_toNNReal (max_ne_top hM hV)]
+        exact ⟨(lintegral_mono_set ball_subset_closedBall).trans ((hMb n).trans (le_max_left _ _)),
+          (totalVariationOn_mono le_top).trans ((hvar n).trans (le_max_right _ _))⟩
+  exact ⟨v, by simpa [locallyIntegrableOn_univ] using hv, φ, hφ, fun K hK => hlim K hK (by simp)⟩
 
 /-- **Compactness for sets of locally finite perimeter.** Let `s n` be a sequence of
 null-measurable sets with locally bounded perimeter in `Ω`: every compact `K ⊆ Ω` has an open
