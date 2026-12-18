@@ -38,8 +38,7 @@ theorem surjective_perfectoidization_of_root_cover (p : ℕ) [Fact p.Prime]
     {R C D : Type u} {ι : Type*} [CommRing R] [CommRing C] [CommRing D]
     [IsIntegralPerfectoid p R] [IsIntegralPerfectoid p C] [IsIntegralPerfectoid p D]
     (I : Ideal R) (i : R ⧸ I →+* C)
-    (hi : ∀ (T : Type u) [CommRing T] [IsIntegralPerfectoid p T],
-      Function.Bijective fun g : C →+* T ↦ g.comp i)
+    (hi : IsPerfectoidization.{u} p i)
     (a : R →+* D) (ha : (ModP.map p a).IsPure)
     (r : ι → ℕ → D) (hr : ∀ j n, r j (n + 1) ^ p = r j n)
     (hI : I.map a = span (Set.range fun j ↦ r j 0)) : Function.Surjective i := by

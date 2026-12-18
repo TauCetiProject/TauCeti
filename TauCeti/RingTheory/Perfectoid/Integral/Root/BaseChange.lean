@@ -5,6 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import TauCeti.RingTheory.Perfectoid.Integral.Perfectoidization.Defs
 public import TauCeti.RingTheory.Perfectoid.Integral.Root.Quotient
 import TauCeti.RingTheory.Perfectoid.Integral.Reduced
 
@@ -33,8 +34,7 @@ universe u
 theorem exists_preimage_of_perfectoidization_of_map_eq_span_roots (p : ℕ) [Fact p.Prime]
     {R C ι : Type*} {D T : Type u} [CommRing R] [CommRing D] [CommRing C] [CommRing T]
     [IsIntegralPerfectoid p D] [IsIntegralPerfectoid p T] (I : Ideal R) (i : R ⧸ I →+* C)
-    (hi : ∀ (T : Type u) [CommRing T] [IsIntegralPerfectoid p T],
-      Function.Bijective fun g : C →+* T ↦ g.comp i)
+    (hi : IsPerfectoidization.{u} p i)
     (a : R →+* D) (r : ι → ℕ → D) (hr : ∀ j n, r j (n + 1) ^ p = r j n)
     (hI : I.map a = Ideal.span (Set.range fun j ↦ r j 0)) (k : C →+* T) (l : D →+* T)
     (hkl : k.comp (i.comp (Ideal.Quotient.mk I)) = l.comp a) (c : C) :
@@ -50,17 +50,15 @@ theorem exists_preimage_of_perfectoidization_of_map_eq_span_roots (p : ℕ) [Fac
   let q := completedRootQuotientMap p r
   have := isIntegralPerfectoid_completedRootQuotient p r hr
   have := IsIntegralPerfectoid.isReduced p (A := T)
-  obtain ⟨g, hg⟩ := (hi _).surjective (q.comp a')
+  let g := hi.lift (q.comp a')
   obtain ⟨h, hh⟩ := (bijective_comp_completedRootQuotient p r hr T).surjective l'
-  change g.comp i = q.comp a' at hg
-  change h.comp q = l' at hh
+  dsimp only at hh
   have he : h.comp g = k := by
-    apply (hi T).injective
-    change (h.comp g).comp i = k.comp i
-    rw [RingHom.comp_assoc, hg, ← RingHom.comp_assoc, hh]
+    refine hi.hom_ext ?_
+    rw [RingHom.comp_assoc, hi.lift_comp, ← RingHom.comp_assoc, hh]
     apply Ideal.Quotient.ringHom_ext
-    rw [RingHom.comp_assoc _ i k, hkl]
-    rfl
+    rw [RingHom.comp_assoc _ i k, hkl, RingHom.comp_assoc, Ideal.quotientMap_comp_mk,
+      ← RingHom.comp_assoc, Ideal.Quotient.lift_comp_mk]
   obtain ⟨x, hx⟩ := completedRootQuotientMap_surjective p r (g c)
   obtain ⟨d, rfl⟩ := Ideal.Quotient.mk_surjective x
   refine ⟨d, ?_⟩

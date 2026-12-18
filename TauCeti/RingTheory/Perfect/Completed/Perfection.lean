@@ -71,7 +71,7 @@ end AdicCompletion
 
 namespace TauCeti
 
-universe u
+universe u v
 
 /-- **Completed perfection.** If the prime `p` vanishes in `B`, there is an initial map from
 `B` to a perfect ring complete at the image of `t`. The construction allows the zero ring
@@ -80,7 +80,7 @@ theorem exists_completed_perfection (p : ℕ) [hp : Fact p.Prime] {B : Type u} [
     (hB : (p : B) = 0) (t : B) :
     ∃ (S : Type u) (_ : CommRing S) (i : B →+* S),
       (p : S) = 0 ∧ PerfectRing S p ∧ IsAdicComplete (span {i t}) S ∧
-        ∀ (T : Type u) [CommRing T] [PerfectRing T p] (f : B →+* T),
+        ∀ (T : Type v) [CommRing T] [PerfectRing T p] (f : B →+* T),
           IsAdicComplete (span {f t}) T → ∃! g : S →+* T, g.comp i = f := by
   let P := ColimitPerfection B p hB
   let j := ColimitPerfection.of B p hB

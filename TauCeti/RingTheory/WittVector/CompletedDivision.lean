@@ -23,7 +23,7 @@ open Ideal
 
 namespace WittVector
 
-universe u
+universe u v
 
 /-- Adjoin quotients by `ξ` universally among perfect rings complete at `ξ₀` in which
 the image of `ξ` is regular. -/
@@ -32,7 +32,7 @@ theorem exists_completed_division_algebra {p : ℕ} [Fact p.Prime] {k : Type u}
     ∃ (S : Type u) (_ : CommRing S) (j : k →+* S), (p : S) = 0 ∧ PerfectRing S p ∧
       IsAdicComplete (span {j (ξ.coeff 0)}) S ∧
       (∀ w ∈ I, map j ξ ∣ map j w) ∧
-      ∀ (T : Type u) [CommRing T] [PerfectRing T p] (f : k →+* T),
+      ∀ (T : Type v) [CommRing T] [PerfectRing T p] (f : k →+* T),
         IsAdicComplete (span {f (ξ.coeff 0)}) T → IsRegular (map f ξ) →
         (∀ w ∈ I, map f ξ ∣ map f w) → ∃! g : S →+* T, g.comp j = f := by
   obtain ⟨B, _, b, hb, hB⟩ := exists_division_algebra ξ (fun w : I ↦ w.val)

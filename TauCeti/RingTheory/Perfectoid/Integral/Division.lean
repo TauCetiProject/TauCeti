@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.Perfectoid.Integral.Basic
+public import TauCeti.RingTheory.Perfectoid.Integral.Perfectoidization.Defs
 
 import TauCeti.Algebra.CharP.Lemmas
 import TauCeti.RingTheory.Ideal.Quotient.Lift
@@ -54,7 +54,7 @@ private theorem existsUnique_comp_wittVector_map {R S T : Type*}
     PreTilt.wittVectorHomEquiv_apply, PreTilt.wittVectorHomEquiv_apply, theta_natural_comp,
     WittVector.map_comp, ← RingHom.comp_assoc, PreTilt.wittVectorHomEquiv_apply]
 
-universe u
+universe u v
 
 variable {R B S : Type u} [CommRing R] [CommRing B] [CommRing S]
   [IsIntegralPerfectoid p R] [Fact ¬IsUnit (p : R)] [PerfectRing S p]
@@ -66,13 +66,12 @@ theorem exists_perfectoidization_of_wittVector_dvd (q : R →+* B) (hq : Functio
     (j : PreTilt R p →+* S) [IsAdicComplete (span {j (ξ.coeff 0)}) S]
     (hdiv : ∀ w ∈ RingHom.ker (q.comp (fontaineTheta R p)),
       WittVector.map j ξ ∣ WittVector.map j w)
-    (hU : ∀ (T : Type u) [CommRing T] [CharP T p] [PerfectRing T p] (f : PreTilt R p →+* T),
+    (hU : ∀ (T : Type v) [CommRing T] [CharP T p] [PerfectRing T p] (f : PreTilt R p →+* T),
       IsAdicComplete (span {f (ξ.coeff 0)}) T → IsRegular (WittVector.map f ξ) →
       (∀ w ∈ RingHom.ker (q.comp (fontaineTheta R p)), WittVector.map f ξ ∣ WittVector.map f w) →
       ∃! g : S →+* T, g.comp j = f) :
     ∃ (C : Type u) (_ : CommRing C) (_ : IsIntegralPerfectoid p C) (i : B →+* C),
-      ∀ (T : Type u) [CommRing T] [IsIntegralPerfectoid p T],
-        Function.Bijective fun g : C →+* T ↦ g.comp i := by
+      IsPerfectoidization.{v} p i := by
   let π := q.comp (fontaineTheta R p)
   have hπ : Function.Surjective π := hq.comp IsIntegralPerfectoid.surjective_fontaineTheta
   have hξ₀ : ξ ∈ RingHom.ker (fontaineTheta R p) := hξ ▸ mem_span_singleton_self ξ
@@ -94,9 +93,7 @@ theorem exists_perfectoidization_of_wittVector_dvd (q : R →+* B) (hq : Functio
       infer_instance
     have hd := (IsIntegralPerfectoid.isDistinguished_of_ker_fontaineTheta_eq_span hξ).map j
     exact hd.isIntegralPerfectoid_quotient
-  refine ⟨C, _, hC, i, fun T _ _ ↦ ?_⟩
-  rw [Function.bijective_iff_existsUnique]
-  intro b
+  refine ⟨C, _, hC, i, .of_existsUnique fun T _ _ b ↦ ?_⟩
   rcases subsingleton_or_nontrivial T with hT | hT
   · let z : C →+* T :=
       { (0 : C →+ T) with

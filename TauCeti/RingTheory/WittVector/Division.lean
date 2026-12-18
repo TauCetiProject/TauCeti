@@ -27,7 +27,7 @@ namespace WittVector
 
 open MvPolynomial
 
-universe u
+universe u v
 
 /-- Adjoin quotients of a family of Witt vectors by a common denominator, with the universal
 property for targets where the image of the denominator is regular. -/
@@ -35,7 +35,7 @@ theorem exists_division_algebra {p : ℕ} [Fact p.Prime] {k ι : Type u} [CommRi
     (ξ : WittVector p k) (a : ι → WittVector p k) :
     ∃ (B : Type u) (_ : CommRing B) (j : k →+* B),
       (∀ x, map j ξ ∣ map j (a x)) ∧
-      ∀ (T : Type u) [CommRing T] (f : k →+* T), IsRegular (map f ξ) →
+      ∀ (T : Type v) [CommRing T] (f : k →+* T), IsRegular (map f ξ) →
         (∀ x, map f ξ ∣ map f (a x)) → ∃! g : B →+* T, g.comp j = f := by
   let z (x : ι) : WittVector p (MvPolynomial (ι × ℕ) k) := mk p fun n ↦ X (x, n)
   let r (i : ι × ℕ) := (map C (a i.1)).coeff i.2 - (map C ξ * z i.1).coeff i.2
