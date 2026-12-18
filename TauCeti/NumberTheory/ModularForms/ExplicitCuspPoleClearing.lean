@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.ModularForms.QExpansion.Laurent
 public import TauCeti.NumberTheory.ModularForms.LevelOne.QExpansion
 public import TauCeti.NumberTheory.ModularForms.WeakForm
-public import Mathlib.NumberTheory.ModularForms.LevelOne.DimensionFormula
 
 /-!
 # Clearing explicit cusp poles with the discriminant
