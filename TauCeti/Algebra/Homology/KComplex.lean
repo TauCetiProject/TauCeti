@@ -144,8 +144,8 @@ private theorem suffixConj_removeNth_succ (w : Fin (n + 2) → c.carrier) {i j :
 theorem suffixConj_cons_succ (p : c.carrier) (w : Fin n → c.carrier) (i : Fin n) :
     suffixConj (Fin.cons p w : Fin (n + 1) → c.carrier) i.succ = suffixConj w i := by
   apply Subtype.ext
-  rw [coe_suffixConj, coe_suffixConj, ← Fin.succ_last, ← Function.comp_def, Fin.comp_cons,
-    Fin.partialProd_cons_succ, Fin.partialProd_cons_succ, Fin.cons_succ, Function.comp_def]
+  simp only [coe_suffixConj, ← Fin.succ_last, Fin.partialProd_succ', Fin.cons_zero, Fin.tail_def,
+    Fin.cons_succ]
   group
 
 /-- The first entry `p` of `(p, w)` is conjugated by the ordered product `Pₙ` of `w`:
@@ -154,9 +154,8 @@ theorem coe_suffixConj_cons_zero (p : c.carrier) (w : Fin n → c.carrier) :
     (suffixConj (Fin.cons p w : Fin (n + 1) → c.carrier) 0 : G) =
       (Fin.partialProd (fun j ↦ (w j : G)) (Fin.last n))⁻¹ * p *
         Fin.partialProd (fun j ↦ (w j : G)) (Fin.last n) := by
-  rw [coe_suffixConj, ← Fin.succ_last, ← Function.comp_def, Fin.comp_cons,
-    Fin.partialProd_cons_succ, Fin.partialProd_cons_succ, Fin.partialProd_zero, Fin.cons_zero,
-    Function.comp_def]
+  simp only [coe_suffixConj, ← Fin.succ_last, Fin.partialProd_succ', Fin.cons_zero, Fin.tail_def,
+    Fin.cons_succ, Fin.partialProd_zero]
   group
 
 /-- The ordered product of a tuple is the ordered product of the tuple with its `i`-th entry

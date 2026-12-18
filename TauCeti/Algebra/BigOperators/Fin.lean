@@ -82,8 +82,6 @@ second entry `b` is the sum over the `a` with `P a`. Appending zero columns to t
 nonempty family leaves the sum of the products of its columns unchanged
 (`Fin.sum_prod_append_zero`).
 
-Past the first entry, the partial products of `Fin.cons a f` are `a` times those of `f`
-(`Fin.partialProd_cons_succ`).
 Deleting the entry at position `p` of a tuple leaves its partial products up to `p` unchanged
 (`Fin.partialProd_removeNth_of_le`); in a group, the later partial products of the shortened tuple
 are those of the original one with the factor at `p` cancelled
@@ -498,13 +496,6 @@ theorem partialProd_castSucc_finRotate_eq_mul_of_prod_eq_one {M : Type*} [CommMo
         apply Fin.ext
         simp only [val_castSucc, val_succ, coe_finRotate_of_ne_last hi]
       rw [hsucc, partialProd_succ]
-
-/-- Past the first entry, the partial products of `Fin.cons a f` are `a` times those of `f`. -/
-@[to_additive (attr := simp) /-- Past the first entry, the partial sums of `Fin.cons a f` are `a`
-plus those of `f`. -/]
-theorem partialProd_cons_succ {M : Type*} [Monoid M] {n : ℕ} (a : M) (f : Fin n → M)
-    (j : Fin (n + 1)) : partialProd (cons a f) j.succ = a * partialProd f j := by
-  rw [partialProd_succ', cons_zero, tail_cons]
 
 /-- Deleting the entry at position `p` does not change the partial products up to `p`. -/
 @[to_additive /-- Deleting the entry at position `p` does not change the partial sums up to

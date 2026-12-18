@@ -68,6 +68,20 @@ variable {k : Type*} [CommRing k] {G : Type*} [Group G] {c : ConjClasses G}
 
 /-! ### The null-homotopy of right multiplication by a generator -/
 
+/-- The entry `b g b⁻¹` that the null-homotopy `S_g` prepends to the basis element `(w; s)`: the
+conjugate of `g` by the ordered product `b` of `w` followed by `s`. -/
+def kComplexHomotopyPrefix (g : c.carrier) {q : ℕ} (w : Fin q → c.carrier)
+    (s : BraidOrbitMonoid c.carrier) : c.carrier :=
+  ⟨product (ofTuple w * s) * g * (product (ofTuple w * s))⁻¹, c.conj_mem_carrier g.property _⟩
+
+/-- The value of `kComplexHomotopyPrefix g w s` in `G`. -/
+@[simp]
+theorem coe_kComplexHomotopyPrefix (g : c.carrier) {q : ℕ} (w : Fin q → c.carrier)
+    (s : BraidOrbitMonoid c.carrier) :
+    (kComplexHomotopyPrefix g w s : G) =
+      product (ofTuple w * s) * g * (product (ofTuple w * s))⁻¹ :=
+  (rfl)
+
 variable (k c) in
 /-- The map `S_g : K(R)_q → K(R)_(q+1)` of the K-complex of the component ring `R`: it sends the
 basis element `(w; s)` of a tuple `w` and a braid orbit `s` to `(b g b⁻¹, w; s)`, where `b` is
@@ -78,9 +92,7 @@ def kComplexHomotopy (g : c.carrier) (q : ℕ) :
       (Fin (q + 1) → c.carrier) →₀ ComponentRing k c.carrier :=
   Finsupp.lsum k fun w ↦
     (Finsupp.lsum k fun s ↦
-        Finsupp.lsingle
-            (Fin.cons ⟨product (ofTuple w * s) * g * (product (ofTuple w * s))⁻¹,
-              c.conj_mem_carrier g.property _⟩ w) ∘ₗ
+        Finsupp.lsingle (Fin.cons (kComplexHomotopyPrefix g w s) w) ∘ₗ
           lsingle s) ∘ₗ
       (coeffLinearEquiv k).toLinearMap
 
@@ -90,9 +102,7 @@ ordered product `b` of `w` followed by `s`. -/
 theorem kComplexHomotopy_single_single (g : c.carrier) {q : ℕ} (w : Fin q → c.carrier)
     (s : BraidOrbitMonoid c.carrier) (a : k) :
     kComplexHomotopy k c g q (Finsupp.single w (single s a)) =
-      Finsupp.single
-        (Fin.cons ⟨product (ofTuple w * s) * g * (product (ofTuple w * s))⁻¹,
-          c.conj_mem_carrier g.property _⟩ w) (single s a) := by
+      Finsupp.single (Fin.cons (kComplexHomotopyPrefix g w s) w) (single s a) := by
   simp [kComplexHomotopy]
 
 /-- `S_g` on the empty tuple and the empty braid orbit is the one-term tuple `(g)`. -/
@@ -108,12 +118,12 @@ right multiplication by `r_g`. -/
 private theorem d_kComplexHomotopy_first (g : c.carrier) {q : ℕ} (w : Fin q → c.carrier)
     (s : BraidOrbitMonoid c.carrier) (a : k) :
     gen k (KComplex.suffixConj
-        (Fin.cons ⟨product (ofTuple w * s) * g * (product (ofTuple w * s))⁻¹,
-          c.conj_mem_carrier g.property _⟩ w : Fin (q + 1) → c.carrier) 0) • single s a =
+        (Fin.cons (kComplexHomotopyPrefix g w s) w : Fin (q + 1) → c.carrier) 0) • single s a =
       single s a * gen k g := by
   rw [smul_eq_mul, gen_mul_single, single_mul_gen,
     mul_of_eq_of_mul (fun h x hx ↦ c.conj_mem_carrier hx h) s (a := g)]
-  rw [KComplex.coe_suffixConj_cons_zero, map_mul, product_ofTuple_eq_partialProd]
+  rw [KComplex.coe_suffixConj_cons_zero, coe_kComplexHomotopyPrefix, map_mul,
+    product_ofTuple_eq_partialProd]
   group
 
 /-- Deleting the entry at position `i` of `w` and putting its conjugate `suffixConj w i` in front
@@ -125,6 +135,15 @@ private theorem product_ofTuple_removeNth_mul {q : ℕ} (w : Fin (q + 1) → c.c
       product (ofTuple w * s) := by
   simp only [← mul_assoc, map_mul, product_of, product_ofTuple_eq_partialProd,
     KComplex.partialProd_removeNth_mul_suffixConj]
+
+/-- The entry prepended by `S_g` agrees on `(w; s)` and on the face of `w` at position `i`, whose
+deleted entry is moved in front of `s`. -/
+private theorem kComplexHomotopyPrefix_removeNth (g : c.carrier) {q : ℕ}
+    (w : Fin (q + 1) → c.carrier) (i : Fin (q + 1)) (s : BraidOrbitMonoid c.carrier) :
+    kComplexHomotopyPrefix g (i.removeNth w)
+        (PresentedMonoid.of (HurwitzRel c.carrier) (KComplex.suffixConj w i) * s) =
+      kComplexHomotopyPrefix g w s :=
+  Subtype.ext <| by simp only [coe_kComplexHomotopyPrefix, product_ofTuple_removeNth_mul]
 
 /-- **The null-homotopy identity in positive degrees**: `d S_g + S_g d` is right multiplication
 by the generator `r_g` on `K(R)_(q+1)`. -/
@@ -143,14 +162,12 @@ theorem d_comp_kComplexHomotopy_add_kComplexHomotopy_comp_d (g : c.carrier) (q :
         kComplexHomotopy k c g q
             (Finsupp.single (i.removeNth w) (gen k (KComplex.suffixConj w i) • single s a)) =
           Finsupp.single
-            (i.succ.removeNth (Fin.cons ⟨product (ofTuple w * s) * g *
-              (product (ofTuple w * s))⁻¹, c.conj_mem_carrier g.property _⟩ w :
-                Fin (q + 2) → c.carrier))
-            (gen k (KComplex.suffixConj (Fin.cons ⟨product (ofTuple w * s) * g *
-              (product (ofTuple w * s))⁻¹, c.conj_mem_carrier g.property _⟩ w :
-                Fin (q + 2) → c.carrier) i.succ) • single s a) := by
+            (i.succ.removeNth (Fin.cons (kComplexHomotopyPrefix g w s) w :
+              Fin (q + 2) → c.carrier))
+            (gen k (KComplex.suffixConj (Fin.cons (kComplexHomotopyPrefix g w s) w :
+              Fin (q + 2) → c.carrier) i.succ) • single s a) := by
       simp only [smul_eq_mul, gen_mul_single, kComplexHomotopy_single_single,
-        Fin.removeNth_succ_cons, KComplex.suffixConj_cons_succ, product_ofTuple_removeNth_mul]
+        Fin.removeNth_succ_cons, KComplex.suffixConj_cons_succ, kComplexHomotopyPrefix_removeNth]
     simp only [LinearMap.add_apply, LinearMap.comp_apply, kComplexHomotopy_single_single,
       KComplex.d_single, map_sum, map_zsmul, hS]
     rw [Fin.sum_univ_succ]
