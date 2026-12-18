@@ -20,8 +20,6 @@ come from independent projections followed by diagonal embeddings.
 
 * `BialgHom.twoSidedTranslationCoactAlgHom`: the coordinate map of two-sided translation.
 * `BialgHom.toLinearMap_twoSidedTranslationCoactAlgHom`: the corestriction formula.
-* `BialgHom.toLinearMap_twoSidedTranslationCoactAlgHom_eq_coact`: the same map as the coaction
-  of the corestricted biregular comodule.
 * `BialgHom.twoSidedTranslationComoduleAlgebra`: the corresponding comodule algebra.
 * `BialgHom.twoSidedTranslationCoactAlgHom_eq_tmul_one_iff`: the pointwise invariance criterion.
 
@@ -163,7 +161,7 @@ theorem toLinearMap_twoSidedTranslationCoactAlgHom :
 
 /-- The translation algebra map is the coaction of the biregular comodule, corestricted along
 `p ⊗ q ↦ φ₁ p * φ₂ q`. -/
-theorem toLinearMap_twoSidedTranslationCoactAlgHom_eq_coact :
+private theorem toLinearMap_twoSidedTranslationCoactAlgHom_eq_coact :
     letI := Comodule.biregular R P
     (twoSidedTranslationCoactAlgHom φ₁ φ₂).toLinearMap =
       (Comodule.Corestrict (M := P) ((Bialgebra.mulBialgHom R B).comp

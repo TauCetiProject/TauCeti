@@ -112,6 +112,7 @@ noncomputable def conjugationComoduleAlgebra : ComoduleAlgebra R (MonoidAlgebra 
   twoSidedTranslationComoduleAlgebra (inverseActingMap π) (inverseActingMap π)
 
 /-- The coaction of the conjugation comodule algebra is the conjugation action. -/
+@[simp high]
 theorem conjugationComoduleAlgebra_coact_apply (a : H) :
     letI := conjugationComoduleAlgebra π
     Comodule.coact (R := R) (C := MonoidAlgebra R X) a = conjugationCoactAlgHom π a := by
@@ -137,9 +138,6 @@ private theorem centralizerHopfIdeal_le_ker_iff_fixedPointIdeal_le_ker {B : Type
     (Algebra.TensorProduct.map q (AlgHom.id R (MonoidAlgebra R X)))
   rw [Algebra.TensorProduct.map_comp_includeLeft, Algebra.TensorProduct.map_comp_includeRight,
     AlgHom.comp_id, AlgHom.ext_iff] at key
-  -- Rewrite the coaction first: the default simp set would otherwise unfold the instance
-  -- and state it through `twoSidedTranslationCoactAlgHom`.
-  simp only [conjugationComoduleAlgebra_coact_apply]
   simpa using key.symm
 
 /-- **The centralizer of a diagonalizable subgroup is the fixed-point subscheme of its conjugation
