@@ -10,8 +10,8 @@ public import TauCeti.Algebra.AlgebraicGroup.Frobenius.Points
 public import TauCeti.Algebra.AlgebraicGroup.Hopf.Map
 public import TauCeti.Algebra.AlgebraicGroup.HopfIdeal.Points.Naturality
 public import TauCeti.Algebra.CharP.Frobenius.Bialgebra
-public import TauCeti.FieldTheory.Finite.Frobenius
-public import TauCeti.FieldTheory.Finite.FrobeniusFixed
+public import TauCeti.FieldTheory.Finite.Frobenius.Basic
+public import TauCeti.FieldTheory.Finite.Frobenius.Fixed
 public import TauCeti.GroupTheory.FixedSubgroup
 public import TauCeti.RingTheory.FiniteType.AlgHom
 import TauCeti.Algebra.WithConv

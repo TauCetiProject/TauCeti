@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.InformationTheory.Coding.GaloisDual.Basic
-public import TauCeti.FieldTheory.Finite.Frobenius
+public import TauCeti.FieldTheory.Finite.Frobenius.Basic
 
 /-!
 # Hermitian duals for the Frobenius automorphism

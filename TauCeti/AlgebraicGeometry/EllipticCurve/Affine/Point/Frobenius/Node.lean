@@ -10,7 +10,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Singular
 public import TauCeti.AlgebraicGeometry.EllipticCurve.SingularPointCount
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
 import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Frobenius.Fixed
-import TauCeti.FieldTheory.Finite.FrobeniusFixed
+import TauCeti.FieldTheory.Finite.Frobenius.Fixed
 
 /-!
 # The `q`-power map on the nonsingular points of a nodal cubic

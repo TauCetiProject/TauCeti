@@ -6,8 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.RingTheory.Frobenius
-import TauCeti.FieldTheory.Finite.Frobenius
-import TauCeti.FieldTheory.Finite.FrobeniusFixed
+import TauCeti.FieldTheory.Finite.Frobenius.Basic
+import TauCeti.FieldTheory.Finite.Frobenius.Fixed
 
 /-!
 # The involution of a quadratic extension is a Frobenius at the primes it fixes

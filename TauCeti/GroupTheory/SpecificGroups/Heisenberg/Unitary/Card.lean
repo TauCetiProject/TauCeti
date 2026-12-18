@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Algebra.CharP.Frobenius.Fixed
 public import TauCeti.GroupTheory.SpecificGroups.Heisenberg.Unitary.Commutator
-import TauCeti.FieldTheory.Finite.Frobenius
+import TauCeti.FieldTheory.Finite.Frobenius.Basic
 
 /-!
 # Unitary root groups of Frobenius maps: order and descent to the fixed subfield

@@ -7,7 +7,7 @@ module
 
 public import Mathlib.NumberTheory.LegendreSymbol.AddCharacter
 public import Mathlib.RingTheory.Trace.Basic
-import TauCeti.FieldTheory.Finite.FrobeniusFixed
+import TauCeti.FieldTheory.Finite.Frobenius.Fixed
 import TauCeti.FieldTheory.Galois.Hilbert90
 import TauCeti.GroupTheory.Coset.Fiber
 

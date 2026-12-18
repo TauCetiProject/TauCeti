@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.Markoff.Rotation
 public import Mathlib.Data.Set.Card
 import TauCeti.Algebra.Field.Basic
 import TauCeti.Data.Fin.Basic
-import TauCeti.FieldTheory.Finite.FrobeniusFixed
+import TauCeti.FieldTheory.Finite.Frobenius.Fixed
 import Mathlib.Algebra.QuadraticDiscriminant
 import Mathlib.NumberTheory.LegendreSymbol.QuadraticChar.Basic
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure
@@ -31,7 +31,7 @@ slices by lines and characterize exactly which slices are empty.
 See Bourgain, Gamburd and Sarnak, *Markoff Surfaces and Strong Approximation: 1*,
 §2, equations (6)–(15), and Chen, *Nonabelian level structures, Nielsen equivalence,
 and Markoff triples*, §5.3. The descent uses the fixed-field and quadratic root results
-in `TauCeti.FieldTheory.Finite.FrobeniusFixed`.
+in `TauCeti.FieldTheory.Finite.Frobenius.Fixed`.
 -/
 
 public section

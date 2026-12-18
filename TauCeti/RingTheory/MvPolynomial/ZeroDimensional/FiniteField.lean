@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.FieldTheory.Finite.FrobeniusFixed
+public import TauCeti.FieldTheory.Finite.Frobenius.Fixed
 public import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.PointCount
 public import TauCeti.RingTheory.MvPolynomial.ZeroDimensional.PrimitiveElement
 import Mathlib.FieldTheory.IsAlgClosed.AlgebraicClosure

@@ -8,7 +8,7 @@ module
 public import Mathlib.FieldTheory.Finite.Basic
 public import TauCeti.AlgebraicGeometry.Frobenius.GroupScheme
 import TauCeti.AlgebraicGeometry.RationalPoint.FixedField
-import TauCeti.FieldTheory.Finite.FrobeniusFixed
+import TauCeti.FieldTheory.Finite.Frobenius.Fixed
 
 /-!
 # Frobenius on field-valued points

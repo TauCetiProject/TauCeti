@@ -11,8 +11,8 @@ public import Mathlib.Algebra.Field.Defs
 public import Mathlib.Algebra.Star.Basic
 public import Mathlib.SetTheory.Cardinal.Finite
 import TauCeti.Algebra.GroupWithZero.Units.Finite
-import TauCeti.FieldTheory.Finite.Frobenius
-import TauCeti.FieldTheory.Finite.FrobeniusFixed
+import TauCeti.FieldTheory.Finite.Frobenius.Basic
+import TauCeti.FieldTheory.Finite.Frobenius.Fixed
 
 /-!
 # Quadratic Frobenius bases and star-compatible lifts over finite fields
@@ -21,12 +21,12 @@ For a finite field `K` of order `q = Nat.card K` and a commutative domain `L` ov
 `e ∈ L` with `e ^ q ^ 2 = e` and `e ^ q ≠ e` forms a `K`-basis `{1, e}` for `q ^ 2`-fixed points
 (`TauCeti.FiniteField.existsUnique_add_mul_of_pow_pow_eq_self`), with `q`-power action
 `m + n * e ↦ m + n * e ^ q` (`TauCeti.FiniteField.add_mul_pow_natCard`, in
-`TauCeti.FieldTheory.Finite.Frobenius`). Specializing to `ZMod p` gives `m, n < p`
+`TauCeti.FieldTheory.Finite.Frobenius.Basic`). Specializing to `ZMod p` gives `m, n < p`
 (`TauCeti.FiniteField.exists_natCast_add_natCast_mul_eq_of_pow_pow_eq_self`) and
 star-compatible lifts along `φ : R →+* L` from any `StarRing` `R`
 (`RingHom.exists_map_eq_and_map_star_eq_pow_of_pow_pow_eq_self`), the quadratic companion of the
 lifting of `p`-power fixed points `RingHom.exists_map_eq_and_map_star_eq_pow_of_pow_eq_self` in
-`TauCeti.FieldTheory.Finite.FrobeniusFixed`.
+`TauCeti.FieldTheory.Finite.Frobenius.Fixed`.
 
 ## Main results
 

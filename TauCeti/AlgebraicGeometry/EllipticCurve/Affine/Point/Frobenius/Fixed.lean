@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.Point.Basic
-public import TauCeti.FieldTheory.Finite.FrobeniusFixed
+public import TauCeti.FieldTheory.Finite.Frobenius.Fixed
 
 /-!
 # The points of a Weierstrass curve fixed by the `q`-power map

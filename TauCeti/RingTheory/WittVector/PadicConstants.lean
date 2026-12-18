@@ -9,7 +9,7 @@ public import Mathlib.Algebra.Polynomial.Lifts
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.Basic
 public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.WittVector.Compare
-public import TauCeti.FieldTheory.Finite.FrobeniusFixed
+public import TauCeti.FieldTheory.Finite.Frobenius.Fixed
 public import TauCeti.RingTheory.WittVector.Frobenius.Basic
 public import TauCeti.RingTheory.WittVector.Ideal.Basic
 import TauCeti.LinearAlgebra.Matrix.Charpoly.Basic

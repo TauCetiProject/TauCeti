@@ -10,7 +10,7 @@ public import Mathlib.RingTheory.AdicCompletion.Basic
 public import Mathlib.RingTheory.Algebraic.Basic
 public import TauCeti.RingTheory.Valuation.ValuativeRel.ValueGroup
 import Mathlib.RingTheory.AdicCompletion.Noetherian
-import TauCeti.FieldTheory.Finite.FrobeniusFixed
+import TauCeti.FieldTheory.Finite.Frobenius.Fixed
 import TauCeti.RingTheory.Algebraic.Basic
 import TauCeti.RingTheory.DiscreteValuationRing.Basic
 import TauCeti.RingTheory.Valuation.FrobeniusElement

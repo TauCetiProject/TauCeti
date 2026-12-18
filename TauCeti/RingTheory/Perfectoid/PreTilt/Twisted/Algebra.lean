@@ -11,7 +11,7 @@ public import TauCeti.RingTheory.Perfectoid.PreTilt.Twisted.Basic
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.FieldTheory.Perfect
 import TauCeti.FieldTheory.Finite.Card
-import TauCeti.FieldTheory.Finite.Frobenius
+import TauCeti.FieldTheory.Finite.Frobenius.Basic
 import TauCeti.RingTheory.Polynomial.AdicEvaluation
 
 /-!

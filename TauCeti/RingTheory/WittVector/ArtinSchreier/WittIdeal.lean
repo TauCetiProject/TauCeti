@@ -8,7 +8,7 @@ module
 public import TauCeti.RingTheory.WittVector.Ideal.Basic
 
 import TauCeti.Algebra.CharP.Lemmas
-import TauCeti.FieldTheory.Finite.FrobeniusFixed
+import TauCeti.FieldTheory.Finite.Frobenius.Fixed
 import TauCeti.RingTheory.WittVector.Frobenius.Basic
 
 /-!

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Affine.FunctionField.FrobeniusTower
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Separability
-public import TauCeti.FieldTheory.Finite.Frobenius
+public import TauCeti.FieldTheory.Finite.Frobenius.Basic
 
 /-!
 # The Frobenius isogeny

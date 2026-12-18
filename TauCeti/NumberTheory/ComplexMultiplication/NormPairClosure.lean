@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.ComplexMultiplication.NumbersAtPrime
 import TauCeti.Analysis.Normed.Ring.IteratedPower
 import TauCeti.Analysis.Normed.Ring.UnitBall
 import TauCeti.Analysis.SpecialFunctions.Elliptic.CMLattice.Basic
-import TauCeti.FieldTheory.Finite.FrobeniusFixed
+import TauCeti.FieldTheory.Finite.Frobenius.Fixed
 import TauCeti.FieldTheory.Finite.QuadraticFrobenius
 import TauCeti.NumberTheory.LegendreSymbol.QuadraticCongruence
 

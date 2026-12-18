@@ -5,8 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Group.FrobeniusOrbit
-public import TauCeti.Algebra.Group.FrobeniusProduct
+public import TauCeti.Algebra.Group.Frobenius.Orbit
+public import TauCeti.Algebra.Group.Frobenius.Product
 public import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
 
 /-!
@@ -15,7 +15,8 @@ public import TauCeti.LinearAlgebra.Matrix.Charpoly.Newton
 Changing the representative of a closed point rotates its ordered Frobenius product. The
 characteristic polynomial is unchanged even for singular matrices. After placing the coefficients
 in a common ring, comparison of characteristic polynomials reduces to comparing traces on
-extensions of degrees up to the rank. This is the matrix step in the companion comparison
+extensions of degree `d * e` for `e` from one through the rank, where `d` is a common period.
+This is the matrix step in the companion comparison
 of Xu–Zhu, *Bessel F-isocrystals for reductive groups*, §4.1.12.
 
 The trace criterion uses `Matrix.charpoly_eq_of_trace_pow_eq_of_isRegular` and
@@ -44,8 +45,9 @@ theorem charpoly_frobeniusProduct_eq_of_mem_frobeniusOrbit {R : Type*} [CommRing
   rw [left, right, Matrix.charpoly_mul_comm]
 
 /-- For equal ranks, equality of characteristic polynomials at a point fixed by degree `d`
-is equivalent to equality of the ordered-product traces for extension degrees from one
-through the common rank. The two points may lie in different monoids, while both matrix
+is equivalent to equality of the ordered-product traces over extensions of degree `d * e` for
+`e` from one through the common rank.
+The two points may lie in different monoids, while both matrix
 families have coefficients in the same ring `R`. -/
 theorem charpoly_frobeniusProduct_eq_iff_trace_eq {R B : Type*} [CommRing R] [Monoid B]
     {x : B} (ha : a ^ (q ^ d) = a) (hx : x ^ (q ^ d) = x)

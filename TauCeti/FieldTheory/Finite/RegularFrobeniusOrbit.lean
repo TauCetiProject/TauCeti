@@ -8,12 +8,12 @@ module
 public import Mathlib.FieldTheory.Minpoly.Basic
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 public import Mathlib.RingTheory.Finiteness.Defs
-public import TauCeti.Algebra.Group.FrobeniusOrbit
+public import TauCeti.Algebra.Group.Frobenius.Orbit
 
 import Mathlib.FieldTheory.Finite.Basic
 import Mathlib.FieldTheory.Finite.GaloisField
 import Mathlib.FieldTheory.PrimitiveElement
-import TauCeti.FieldTheory.Finite.Frobenius
+import TauCeti.FieldTheory.Finite.Frobenius.Basic
 import TauCeti.FieldTheory.Finite.Irreducible
 import TauCeti.FieldTheory.Finite.Minpoly.Orbit
 

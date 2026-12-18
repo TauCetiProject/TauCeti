@@ -11,7 +11,7 @@ public import Mathlib.FieldTheory.IsRealClosed.Basic
 import Mathlib.Algebra.Algebra.ZMod
 import Mathlib.FieldTheory.KummerExtension
 import Mathlib.RingTheory.Polynomial.Cyclotomic.Roots
-import TauCeti.FieldTheory.Finite.FrobeniusFixed
+import TauCeti.FieldTheory.Finite.Frobenius.Fixed
 import TauCeti.FieldTheory.Galois.FixedField
 import TauCeti.FieldTheory.Galois.Hilbert90
 import TauCeti.FieldTheory.RealClosure.QuadraticExtension

@@ -17,7 +17,7 @@ import TauCeti.RepresentationTheory.FDRep.Basic
 -- character into a sum over the inducing subgroup.
 import TauCeti.RepresentationTheory.Induction.FrobeniusReciprocity
 -- Non-public: the `q`-power map fixes the units coming from `F`.
-import TauCeti.FieldTheory.Finite.FrobeniusFixed
+import TauCeti.FieldTheory.Finite.Frobenius.Fixed
 -- Non-public: lifting a unit of `E` lying in `F` to a unit of `F`.
 import TauCeti.Algebra.Group.Units.Basic
 -- Non-public: a nontrivial additive character of a finite field sums to zero.

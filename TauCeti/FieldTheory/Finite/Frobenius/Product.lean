@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Group.FrobeniusProduct
+public import TauCeti.Algebra.Group.Frobenius.Product
 public import TauCeti.FieldTheory.Finite.Minpoly.Orbit
 
 /-!

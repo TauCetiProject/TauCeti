@@ -18,7 +18,7 @@ public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Centralizer
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Conjugacy.Classes
 -- Non-public: the `q`-power map on a quadratic extension of a finite field, whose fixed points
 -- are the base field, is used only inside the proofs.
-import TauCeti.FieldTheory.Finite.FrobeniusFixed
+import TauCeti.FieldTheory.Finite.Frobenius.Fixed
 -- Non-public: `TauCeti.smul_quotientGroup_mk_eq_self_iff` is used only inside a proof.
 import TauCeti.GroupTheory.QuotientGroup.Basic
 

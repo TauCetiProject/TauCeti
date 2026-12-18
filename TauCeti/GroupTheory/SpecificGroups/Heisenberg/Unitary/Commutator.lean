@@ -7,7 +7,7 @@ module
 
 public import TauCeti.GroupTheory.SpecificGroups.Heisenberg.Unitary.Basic
 public import TauCeti.FieldTheory.Finite.PowAddSelf
-import TauCeti.FieldTheory.Finite.Frobenius
+import TauCeti.FieldTheory.Finite.Frobenius.Basic
 
 /-!
 # The centre and derived subgroup of a unitary root group

@@ -9,7 +9,7 @@ public import Mathlib.RingTheory.Frobenius
 public import TauCeti.RingTheory.Invariant.Profinite.Basic
 
 import Mathlib.FieldTheory.Finite.Basic
-import TauCeti.FieldTheory.Finite.FrobeniusFixed
+import TauCeti.FieldTheory.Finite.Frobenius.Fixed
 
 /-!
 # Frobenius elements for profinite actions

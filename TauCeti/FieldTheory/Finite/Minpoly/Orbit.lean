@@ -7,8 +7,8 @@ module
 
 public import Mathlib.FieldTheory.Finite.Extension
 public import Mathlib.FieldTheory.Minpoly.Field
-public import TauCeti.Algebra.Group.FrobeniusOrbit
-public import TauCeti.FieldTheory.Finite.FrobeniusFixed
+public import TauCeti.Algebra.Group.Frobenius.Orbit
+public import TauCeti.FieldTheory.Finite.Frobenius.Fixed
 import Mathlib.Data.Nat.ModEq
 
 /-!

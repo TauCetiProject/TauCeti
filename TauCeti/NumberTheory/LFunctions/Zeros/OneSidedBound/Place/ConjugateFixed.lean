@@ -9,7 +9,7 @@ public import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Host.Field
 public import TauCeti.NumberTheory.NumberField.CMField.FinitePlace
 import Mathlib.LinearAlgebra.FreeModule.IdealQuotient
 import TauCeti.Data.ZMod.DyadicOrder
-import TauCeti.FieldTheory.Finite.Frobenius
+import TauCeti.FieldTheory.Finite.Frobenius.Basic
 import TauCeti.NumberTheory.LFunctions.Zeros.OneSidedBound.Host.WeilData
 import TauCeti.NumberTheory.NumberField.CMField.Basic
 import TauCeti.RingTheory.Polynomial.Cyclotomic.Separable

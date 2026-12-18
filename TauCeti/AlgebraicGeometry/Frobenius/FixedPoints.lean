@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.Frobenius.Iterate
 import Mathlib.AlgebraicGeometry.ResidueField
-import TauCeti.FieldTheory.Finite.FrobeniusFixed
+import TauCeti.FieldTheory.Finite.Frobenius.Fixed
 
 /-!
 # Rational points of schemes with trivial Frobenius

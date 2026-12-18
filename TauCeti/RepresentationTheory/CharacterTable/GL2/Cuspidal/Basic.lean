@@ -15,7 +15,7 @@ public import TauCeti.RepresentationTheory.CharacterTable.GL2.ClassFunction
 public import TauCeti.RepresentationTheory.CharacterTable.VirtualCharacter
 -- Non-public: the `q`-power map on a finite field and on a quadratic extension of it is used only
 -- inside the proofs of the two symmetries and of the parametrization.
-import TauCeti.FieldTheory.Finite.FrobeniusFixed
+import TauCeti.FieldTheory.Finite.Frobenius.Fixed
 -- Non-public: Dedekind independence of the characters of `Eˣ` is used only inside the proof that
 -- distinct orbits give distinct virtual characters.
 import TauCeti.LinearAlgebra.LinearIndependent.MonoidHom

@@ -7,7 +7,7 @@ module
 
 public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.Frobenius.Iteration
 public import TauCeti.AlgebraicGeometry.EllipticCurve.PointCount
-import TauCeti.FieldTheory.Finite.FrobeniusFixed
+import TauCeti.FieldTheory.Finite.Frobenius.Fixed
 
 /-!
 # Frobenius fixed points and finite extensions

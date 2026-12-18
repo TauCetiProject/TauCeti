@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.BigOperators.Group.List.Basic
+public import Mathlib.Algebra.BigOperators.GroupWithZero.Action
 public import Mathlib.Algebra.Group.Action.Defs
 
 /-!
@@ -83,16 +83,25 @@ theorem map_frobeniusProduct {F : Type*} [FunLike F M N] [MonoidHomClass F M N] 
     f (frobeniusProduct q C d a) = frobeniusProduct q (fun x ↦ f (C x)) d a := by
   simp [frobeniusProduct_def, map_list_prod, Function.comp_def]
 
+/-- For commuting coefficients, the ordered product agrees with the finite range product. -/
+theorem frobeniusProduct_eq_prod_range {R : Type*} [CommMonoid R] (C : A → R) :
+    frobeniusProduct q C d a = ∏ i ∈ Finset.range d, C (a ^ (q ^ i)) := by
+  rw [frobeniusProduct_def, Finset.prod, Finset.range_val, ← Multiset.coe_range,
+    Multiset.map_coe, Multiset.prod_coe]
+
+/-- Transporting the point along a monoid homomorphism pulls back the coefficient function. -/
+theorem frobeniusProduct_comp_apply {B F : Type*} [Monoid B] [FunLike F A B]
+    [MonoidHomClass F A B] (f : F) (C : B → M) :
+    frobeniusProduct q C d (f a) = frobeniusProduct q (C ∘ f) d a := by
+  simp [frobeniusProduct_def]
+
 /-- A constant twist accumulates one scalar for each step. In particular a half Tate twist
 by the inverse of a chosen square root of `q` scales the degree-`d` matrix by its `d`-th power. -/
 theorem frobeniusProduct_smul {S : Type*} [Monoid S] [MulAction S M]
     [IsScalarTower S M M] [SMulCommClass S M M] (c : S) :
     frobeniusProduct q (fun x ↦ c • C x) d a = c ^ d • frobeniusProduct q C d a := by
-  induction d with
-  | zero => simp
-  | succ d ih =>
-    rw [frobeniusProduct_succ, ih, frobeniusProduct_succ, smul_mul_assoc, mul_smul_comm,
-      smul_smul, pow_succ]
+  simpa [frobeniusProduct_def, Function.comp_def] using
+    (List.smul_prod ((List.range d).map fun i ↦ C (a ^ (q ^ i))) c).symm
 
 /-- A fibrewise intertwining relation iterates with its right endpoint transported by Frobenius. -/
 theorem frobeniusProduct_mul_of_intertwines {C D P : A → M}

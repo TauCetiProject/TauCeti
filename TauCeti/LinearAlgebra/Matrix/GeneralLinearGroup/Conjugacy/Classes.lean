@@ -33,7 +33,7 @@ import Mathlib.Tactic.Ring
 -- Non-public: the non-scalar criterion and the finite-field Frobenius formulas are used only in
 -- the proof of the elliptic conjugacy criterion.
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Centralizer
-import TauCeti.FieldTheory.Finite.FrobeniusFixed
+import TauCeti.FieldTheory.Finite.Frobenius.Fixed
 import Mathlib.FieldTheory.Finite.Trace
 -- Non-public: lifting an invertible scalar matrix to a unit of `F` is used only inside the
 -- surjectivity half of the classification.

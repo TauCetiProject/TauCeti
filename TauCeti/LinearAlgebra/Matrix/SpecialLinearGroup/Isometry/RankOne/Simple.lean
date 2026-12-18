@@ -12,7 +12,7 @@ import Mathlib.GroupTheory.Subgroup.Centralizer
 import Mathlib.Tactic.FinCases
 import Mathlib.Tactic.LinearCombination
 import TauCeti.Algebra.Ring.Hom
-import TauCeti.FieldTheory.Finite.Frobenius
+import TauCeti.FieldTheory.Finite.Frobenius.Basic
 import TauCeti.GroupTheory.Commutator.Basic
 import TauCeti.GroupTheory.SpecificGroups.Heisenberg.Unitary.Commutator
 

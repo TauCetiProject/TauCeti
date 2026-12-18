@@ -8,7 +8,7 @@ module
 import TauCeti.Algebra.Group.End
 public import TauCeti.Algebra.CharP.Frobenius.Bialgebra
 public import TauCeti.Algebra.Lie.G2.ShortRoot.PrimeField.PointsFunctor
-public import TauCeti.FieldTheory.Finite.Frobenius
+public import TauCeti.FieldTheory.Finite.Frobenius.Basic
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Subalgebra
 
 /-!

@@ -8,7 +8,7 @@ module
 public import Mathlib.FieldTheory.Finite.GaloisField
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Hyperbolic
 public import TauCeti.LinearAlgebra.SesquilinearForm.SignedHermitianSpace.Orthogonal.Basis
-import TauCeti.FieldTheory.Finite.Frobenius
+import TauCeti.FieldTheory.Finite.Frobenius.Basic
 
 /-!
 # Regression examples: an orthogonal basis over `𝔽₄/𝔽₂`

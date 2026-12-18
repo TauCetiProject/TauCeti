@@ -11,7 +11,7 @@ public import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.TautologicalPoint
 -- Proof-only: the tautological point is the generic point pushed along the pullback.
 import TauCeti.AlgebraicGeometry.EllipticCurve.Isogeny.GenericPoint
 -- Proof-only: the `q`-power map is additive.
-import TauCeti.FieldTheory.Finite.Frobenius
+import TauCeti.FieldTheory.Finite.Frobenius.Basic
 
 /-!
 # The Frobenius acts on points as the `q`-power map

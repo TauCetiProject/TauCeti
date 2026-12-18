@@ -7,7 +7,7 @@ module
 
 public import Mathlib.LinearAlgebra.Matrix.Charpoly.FiniteField
 public import TauCeti.Algebra.MonoidAlgebra.Trace
-public import TauCeti.FieldTheory.Finite.FrobeniusFixed
+public import TauCeti.FieldTheory.Finite.Frobenius.Fixed
 public import TauCeti.RepresentationTheory.CharacterTable.ClassSum.Basis
 public import TauCeti.RingTheory.Artinian.Subalgebra
 
