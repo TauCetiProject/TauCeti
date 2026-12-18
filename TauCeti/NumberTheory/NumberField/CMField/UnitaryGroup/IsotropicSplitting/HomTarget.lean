@@ -229,10 +229,7 @@ theorem exists_onHom_smul_homTarget_kVec {g : adelicUnitaryGroup E s}
     ext1
     simp only [GeneralLinearGroup.val_det_apply, GeneralLinearGroup.coe_kroneckerHom,
       det_kronecker, GeneralLinearGroup.coe_inverseTranspose, det_transpose, _root_.mul_inv_rev,
-      inv_inv, Units.val_mul, Units.val_pow_eq_pow_val, coe_units_inv, det_mul, det_nonsing_inv]
-    -- `det (c h⁻¹ c⁻¹) = det h⁻¹`.
-    rw [← Ring.inverse_unit, GeneralLinearGroup.val_det_apply, mul_left_comm,
-      Ring.mul_inverse_cancel _ ((isUnit_iff_isUnit_det _).mp (Units.isUnit _)), mul_one]
+      inv_inv, ← mul_assoc, ← map_inv, Units.val_mul, det_units_conj, Units.val_pow_eq_pow_val]
 
 /-- If `g ∈ G(s)` acts on the core modulo the adelic frame `k` by `g₀`, that is
 `g (x⁻¹ ι x₀ w) = x⁻¹ ι x₀ (g₀ w)` plus a vector of `k`, then `x ↦ g x h⁻¹` acts on the core of the
