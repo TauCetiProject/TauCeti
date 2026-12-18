@@ -234,12 +234,14 @@ private theorem restrictRadicalQuotientMap_projectionOnto_orthogonal_span_pair
         ((L.integralForm.orthogonal (span ℤ {v, w})).projectionOnto (span ℤ {v, w})
           (L.isCompl_span_pair_orthogonal hv hvw).symm x)) =
       L.restrictRadicalQuotientMap _ x := by
-  have hv_mem : v ∈ L.integralForm.orthogonal (ℤ ∙ v) := LinearMap.BilinForm.mem_orthogonal_span_singleton_iff.mpr hv
+  have hv_mem : v ∈ L.integralForm.orthogonal (ℤ ∙ v) :=
+    LinearMap.BilinForm.mem_orthogonal_span_singleton_iff.mpr hv
   have hdiff : Submodule.inclusion (L.orthogonal_span_pair_le_singleton v w)
       ((L.integralForm.orthogonal (span ℤ {v, w})).projectionOnto (span ℤ {v, w})
         (L.isCompl_span_pair_orthogonal hv hvw).symm x) - x =
       -(L.integralForm w x) • ⟨v, hv_mem⟩ := Subtype.ext <| by
-    have hxv : L.integralForm v x = 0 := LinearMap.BilinForm.mem_orthogonal_span_singleton_iff.mp x.property
+    have hxv : L.integralForm v x = 0 :=
+      LinearMap.BilinForm.mem_orthogonal_span_singleton_iff.mp x.property
     simp [L.coe_projectionOnto_orthogonal_span_pair hv hvw, hxv]
   apply sub_eq_zero.mp
   rw [← map_sub, hdiff, restrictRadicalQuotientMap_eq_zero_iff]
