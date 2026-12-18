@@ -59,8 +59,6 @@ localized near the image point detects `η`.
 
 ## Main results
 
-* `TauCeti.continuous_structureVariationForm`: the variation form of a smooth section of `End(TN)`
-  is a continuous one-form.
 * `TauCeti.range_sobolevL_linearizedCauchyRiemannOperator_sup_span_structureVariations_eq_top`:
   for a somewhere injective closed curve, the universal linearized operator is onto.
 
@@ -96,42 +94,6 @@ local notation "Jf" => (SmoothAlmostComplexStructure.pullbackComplexStructure J 
 local instance : VectorBundle ℝ G (Jf).Fiber := VectorBundle.restrictScalars ℝ ℂ G (Jf).Fiber
 
 /-! ### The variation forms as continuous sections -/
-
-variable (G) in
-/-- **The variation form is continuous.** For a smooth section `Y` of `End(TN)`, the
-`f^*(TN, J)`-valued one-form `z ↦ ½ Y(f z) ∘ df_z ∘ j_z` (`TauCeti.structureVariationForm`) is a
-continuous section of the bundle of one-forms. -/
-theorem continuous_structureVariationForm
-    (Y : Cₛ^∞⟮I; E →L[ℝ] E, fun x : N ↦ TangentSpace I x →L[ℝ] TangentSpace I x⟯) :
-    Continuous fun z ↦ TotalSpace.mk' (ℂ →L[ℝ] G)
-      (E := fun z ↦ TangentSpace 𝓘(ℝ, ℂ) z →L[ℝ] (Jf).Fiber z) z
-        (structureVariationForm f J z (Y (f z))) := by
-  rw [continuous_hom_bundle_iff]
-  -- On the tangent bundle of `S`, the vector `v` at `z` goes to `½ Y(f z) (df_z (j_z v))`, read in
-  -- `f^*(TN, J)`: a composite of continuous maps of total spaces.
-  have hj : Continuous fun q : TangentBundle 𝓘(ℝ, ℂ) S ↦
-      (⟨q.proj, (ofComplexManifold ℂ S).toEndomorphism q.proj q.snd⟩ : TangentBundle 𝓘(ℝ, ℂ) S) :=
-    ((ofComplexManifold ℂ S).toEndomorphism.contMDiff.continuous.comp
-      (FiberBundle.continuous_proj ℂ (TangentSpace 𝓘(ℝ, ℂ)))).clm_bundle_apply continuous_id
-  have h₁ : Continuous fun q : TangentBundle 𝓘(ℝ, ℂ) S ↦ (⟨f q.proj, mfderiv 𝓘(ℝ, ℂ) I f q.proj
-      ((ofComplexManifold ℂ S).toEndomorphism q.proj q.snd)⟩ : TangentBundle I N) :=
-    (f.contMDiff.continuous_tangentMap (by simp)).comp hj
-  have h₂ : Continuous fun q : TangentBundle 𝓘(ℝ, ℂ) S ↦ (⟨f q.proj, ((2⁻¹ : ℝ) • Y) (f q.proj)
-      (mfderiv 𝓘(ℝ, ℂ) I f q.proj
-        ((ofComplexManifold ℂ S).toEndomorphism q.proj q.snd))⟩ : TangentBundle I N) :=
-    (((2⁻¹ : ℝ) • Y).contMDiff.continuous.comp (f.contMDiff.continuous.comp
-      (FiberBundle.continuous_proj ℂ (TangentSpace 𝓘(ℝ, ℂ))))).clm_bundle_apply h₁
-  have h₃ : Continuous fun q : TangentBundle 𝓘(ℝ, ℂ) S ↦
-      TotalSpace.mk' E (E := (f : S → N) *ᵖ (TangentSpace I)) q.proj
-        (((2⁻¹ : ℝ) • Y) (f q.proj) (mfderiv 𝓘(ℝ, ℂ) I f q.proj
-          ((ofComplexManifold ℂ S).toEndomorphism q.proj q.snd))) :=
-    (inducing_pullbackTotalSpaceEmbedding E (TangentSpace I) f).continuous_iff.2
-      ((FiberBundle.continuous_proj ℂ (TangentSpace 𝓘(ℝ, ℂ))).prodMk h₂)
-  convert ((Jf).totalSpaceHomeomorph G).symm.continuous.comp h₃ using 2 with q
-  rw [Function.comp_apply, Bundle.ContinuousComplexStructure.totalSpaceHomeomorph_symm_apply,
-    structureVariationForm_apply]
-  congr 1
-  exact (map_smul ((Jf).fiberEquiv q.proj).symm (2⁻¹ : ℝ) _).symm
 
 variable (G) in
 /-- The variation form `½ Y(f) ∘ df ∘ j` (`TauCeti.structureVariationForm`) of a smooth section
