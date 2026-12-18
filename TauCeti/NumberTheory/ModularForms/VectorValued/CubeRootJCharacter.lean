@@ -25,6 +25,11 @@ import Mathlib.Combinatorics.Enumerative.Composition
 This file defines the analytic cube root `E₄ / η⁸` of the normalized modular invariant and its
 order-three eta-multiplier character.  The character is proved trivial on the principal
 congruence subgroup of level three; no equality with its kernel is asserted.
+
+## References
+
+* F. Calegari, V. Dimitrov and Y. Tang, *The unbounded denominators conjecture*, J. Amer. Math.
+  Soc. 38 (2025), 627–702, equation (1.0.3) and the following discussion, pp. 628–629.
 -/
 
 public noncomputable section
