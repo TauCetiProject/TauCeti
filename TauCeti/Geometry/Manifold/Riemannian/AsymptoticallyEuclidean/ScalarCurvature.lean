@@ -5,10 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.Calculus.ContDiff.SymbolClass.Infinity
+public import TauCeti.Analysis.Calculus.ContDiff.SymbolClass.Matrix
 public import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.Divergence
 public import TauCeti.Geometry.Manifold.VectorBundle.CovariantDerivative.Curvature.Jet
-import Mathlib.MeasureTheory.Integral.Asymptotics
 import TauCeti.Analysis.Calculus.SecondDerivative
 import TauCeti.MeasureTheory.Integral.NormRpow
 import TauCeti.Topology.Instances.Matrix
@@ -142,13 +141,6 @@ section Decay
 
 variable {g : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ} {t : ℝ}
 
-/-- Coefficients whose difference from `δ_ij` is a symbol of regularity `2` at infinity are `C²`
-near infinity. -/
-private lemma eventually_contDiffAt_of_isSymbolAtInfinity {ℓ : ℝ}
-    (hg : ∀ i j, IsSymbolAtInfinity 2 ℓ fun x ↦ g x i j - (1 : Matrix (Fin n) (Fin n) ℝ) i j) :
-    ∀ᶠ x in cobounded _, ∀ i j, ContDiffAt ℝ 2 (fun y ↦ g y i j) x := by
-  exact eventually_all.2 fun i ↦ eventually_all.2 fun j ↦ (hg i j).eventually_contDiffAt_of_sub
-
 /-- Coefficients decaying to `δ_ij` have Gram matrices tending to the identity. -/
 private lemma tendsto_matrix_of_of_isSymbolAtInfinity (ht : 0 < t)
     (hg : ∀ i j, IsSymbolAtInfinity 2 (-t) fun x ↦ g x i j - (1 : Matrix (Fin n) (Fin n) ℝ) i j) :
@@ -244,19 +236,6 @@ theorem integrableAtFilter_linearizedScalarCurvature (ht : 0 < t)
   have h := hS.sub
     (integrableAtFilter_coordinateScalarCurvature_sub_linearizedScalarCurvature ht htn hg)
   exact h.congr (Eventually.of_forall fun x ↦ sub_sub_cancel _ _)
-
-/-- Eventual regularity and integrability of the linearized scalar curvature suffice for
-convergence of the normalized flux. -/
-theorem exists_tendsto_normalizedCoordinateFlux_of_integrableAtFilter_linearizedScalarCurvature
-    (hg : ∀ᶠ x in cobounded _, ∀ i j, ContDiffAt ℝ 2 (fun y ↦ g y i j) x)
-    (hint : IntegrableAtFilter (linearizedScalarCurvature g) (cobounded _)) :
-    ∃ m, Tendsto (normalizedCoordinateFlux g) atTop (𝓝 m) := by
-  obtain ⟨s, hs, hL⟩ := hint
-  obtain ⟨R, -, hR⟩ :=
-    (hasBasis_cobounded_compl_closedBall (0 : EuclideanSpace ℝ (Fin n))).mem_iff.1
-      (inter_mem hs hg)
-  exact exists_tendsto_normalizedCoordinateFlux_of_integrableOn
-    (fun i j x hx ↦ ((hR hx).2 i j).contDiffWithinAt) (hL.mono_set fun x hx ↦ (hR hx).1)
 
 /-- **Existence of the mass.** If the metric coefficients satisfy `g_ij - δ_ij = O₂(|x|^(-t))`
 with `t > 0` and `2t + 2 > n`, and their coordinate scalar curvature is integrable at infinity,

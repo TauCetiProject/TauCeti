@@ -201,7 +201,8 @@ private theorem fderiv_term_position (hκ : ContDiff ℝ ∞ κ) (hM : ContDiff 
         fderiv ℝ M w u (Ring.inverse (M w) (EuclideanSpace.single r 1)) k := by
       intro k
       conv_lhs => rw [← ContinuousLinearMap.ringInverse_apply_apply hu p.2.2,
-        ← ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_eq_sum_single]
+        ← ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.coe_coe,
+        LinearMap.apply_eq_sum_smul_apply_single, ContinuousLinearMap.coe_coe]
       simp
     rw [Finset.smul_sum]
     refine Finset.sum_congr rfl fun k _ ↦ ?_

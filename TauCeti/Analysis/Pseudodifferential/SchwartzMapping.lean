@@ -720,7 +720,7 @@ private lemma contDiff_profile (hc : c.IsUniform) (u : 𝓢(CoordinateSpace n, V
     have hsum : (fun ζ ↦ fderiv ℝ (profile c u) ζ h) = fun ζ ↦
         ∑ j, h j • fderiv ℝ (profile c u) ζ (EuclideanSpace.single j 1) := by
       funext ζ
-      exact (fderiv ℝ (profile c u) ζ).apply_eq_sum_single h
+      exact (fderiv ℝ (profile c u) ζ).toLinearMap.apply_eq_sum_smul_apply_single h
     rw [hsum]
     exact ContDiff.sum fun j _ ↦ (hj j).const_smul (h j)
 

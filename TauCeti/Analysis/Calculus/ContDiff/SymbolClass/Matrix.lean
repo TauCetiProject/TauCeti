@@ -98,4 +98,13 @@ theorem _root_.LinearIsometryEquiv.isSymbolAtInfinity_sum_mul_apply_single_sub_o
   simp only [sub_mul, Finset.sum_sub_distrib, Matrix.one_apply, ite_mul, one_mul, zero_mul,
     Finset.sum_ite_eq, Finset.mem_univ, ite_true, hcol]
 
+open Filter Bornology in
+/-- Coefficients whose difference from `δ_ij` is a symbol of regularity `2` at infinity are `C²`
+near infinity. -/
+theorem eventually_contDiffAt_of_isSymbolAtInfinity {n : ℕ} {ℓ : ℝ}
+    {g : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ}
+    (hg : ∀ i j, IsSymbolAtInfinity 2 ℓ fun x ↦ g x i j - (1 : Matrix (Fin n) (Fin n) ℝ) i j) :
+    ∀ᶠ x in cobounded _, ∀ i j, ContDiffAt ℝ 2 (fun y ↦ g y i j) x := by
+  exact eventually_all.2 fun i ↦ eventually_all.2 fun j ↦ (hg i j).eventually_contDiffAt_of_sub
+
 end TauCeti

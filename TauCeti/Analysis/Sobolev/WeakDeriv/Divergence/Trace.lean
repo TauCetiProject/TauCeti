@@ -217,14 +217,6 @@ theorem _root_.TestFunction.integral_divergenceCLM_eq_zero [BorelSpace E] [μ.Is
     simpa using hasWeakLineDerivOn_const (μ := μ) (Ω := Ω) (v := v) (1 : ℝ)
   simpa using h.integral_divergenceCLM_smul_eq_neg_integral φ
 
-omit [MeasurableSpace E] [FiniteDimensional ℝ E] in
-/-- The trace of the derivative of a vector field `V` is continuous on a set where `V` is `C¹`. In
-infinite dimension the trace is `0` by Mathlib's convention, so this is a constant. -/
-theorem continuousOn_trace_fderiv {V : E → E} {s : Set E} (hV : ∀ x ∈ s, ContDiffAt ℝ 1 V x) :
-    ContinuousOn (fun x => LinearMap.trace ℝ E (fderiv ℝ V x : E →ₗ[ℝ] E)) s := fun x hx =>
-  (TauCeti.continuous_trace.continuousAt.comp
-    ((hV x hx).fderiv_right (m := 0) le_rfl).continuousAt).continuousWithinAt
-
 omit [FiniteDimensional ℝ E] in
 /-- If `χ` is continuous with compact support inside a set `U` on which the vector field `V` is
 `C¹`, then `χ tr (DV)` is integrable. This is the integrability of the right-hand side of the

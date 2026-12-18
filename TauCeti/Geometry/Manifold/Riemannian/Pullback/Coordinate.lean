@@ -6,10 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.InnerProductSpace.PiL2
-public import Mathlib.Analysis.Calculus.FDeriv.Basic
+public import Mathlib.Analysis.Calculus.ContDiff.Operations
+import Mathlib.Analysis.Calculus.FDeriv.Mul
 import Mathlib.Analysis.Calculus.FDeriv.Add
-import Mathlib.Analysis.Calculus.FDeriv.Comp
-import Mathlib.Analysis.Calculus.FDeriv.Linear
 import TauCeti.Analysis.Normed.Lp.PiLp.Expansion
 
 /-!
@@ -97,5 +96,105 @@ theorem coordinatePullback_comp
     ContinuousLinearMap.comp_apply]
   exact (fderiv ℝ ψ₂ (ψ₁ x)).toLinearMap.sum_mul_apply_mul_apply (g (ψ₂ (ψ₁ x)))
     (fderiv ℝ ψ₁ x (EuclideanSpace.single i 1)) (fderiv ℝ ψ₁ x (EuclideanSpace.single j 1))
+
+section
+
+variable (ψ : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n))
+  (g h : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ)
+
+/-- Pullback preserves the zero field. -/
+@[simp] theorem coordinatePullback_zero : coordinatePullback ψ 0 = 0 := by
+  ext x i j
+  simp [coordinatePullback_apply]
+
+/-- Pullback distributes over addition of coefficient fields. -/
+theorem coordinatePullback_add :
+    coordinatePullback ψ (g + h) = coordinatePullback ψ g + coordinatePullback ψ h := by
+  ext x i j
+  simp [coordinatePullback_apply, add_mul, Finset.sum_add_distrib]
+
+/-- Pullback commutes with constant scalar multiplication. -/
+theorem coordinatePullback_smul (a : ℝ) :
+    coordinatePullback ψ (a • g) = a • coordinatePullback ψ g := by
+  ext x i j
+  simp [coordinatePullback_apply, mul_assoc, Finset.mul_sum]
+
+end
+
+/-- A C² coordinate map pulls C¹ coefficients back to C¹ coefficients. -/
+theorem contDiffAt_coordinatePullback
+    {ψ : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)}
+    {g : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ} {x : EuclideanSpace ℝ (Fin n)}
+    (hψ : ContDiffAt ℝ 2 ψ x) (hg : ∀ k l, ContDiffAt ℝ 1 (fun y ↦ g y k l) (ψ x))
+    (i j : Fin n) : ContDiffAt ℝ 1 (fun y ↦ coordinatePullback ψ g y i j) x := by
+  have hdψ (p q : Fin n) : ContDiffAt ℝ 1
+      (fun y ↦ fderiv ℝ ψ y (EuclideanSpace.single p 1) q) x :=
+    (EuclideanSpace.proj (𝕜 := ℝ) q).contDiff.contDiffAt.comp x
+      ((hψ.fderiv_right (m := 1) (by norm_num)).clm_apply contDiffAt_const)
+  simp_rw [coordinatePullback_apply]
+  refine ContDiffAt.sum fun k _ ↦ ContDiffAt.sum fun l _ ↦ ?_
+  exact (((hg k l).comp x (hψ.of_le one_le_two)).mul (hdψ i k)).mul (hdψ j l)
+
+/-- Partial derivative of linearly pulled-back metric coefficients. -/
+theorem _root_.ContinuousLinearMap.fderiv_coordinatePullback
+    (A : EuclideanSpace ℝ (Fin n) →L[ℝ] EuclideanSpace ℝ (Fin n))
+    {g : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ} {x : EuclideanSpace ℝ (Fin n)}
+    (hg : ∀ k l, DifferentiableAt ℝ (fun y ↦ g y k l) (A x)) (i j p : Fin n) :
+    fderiv ℝ (fun y ↦ coordinatePullback A g y i j) x (EuclideanSpace.single p 1) =
+      ∑ k, ∑ l, ∑ q, fderiv ℝ (fun z ↦ g z k l) (A x) (EuclideanSpace.single q 1) *
+        A (EuclideanSpace.single p 1) q * A (EuclideanSpace.single i 1) k *
+        A (EuclideanSpace.single j 1) l := by
+  simp_rw [ContinuousLinearMap.coordinatePullback_apply]
+  have hterm (k l : Fin n) : DifferentiableAt ℝ (fun y ↦ g (A y) k l *
+      A (EuclideanSpace.single i 1) k * A (EuclideanSpace.single j 1) l) x :=
+    (((hg k l).comp x A.differentiableAt).mul_const _).mul_const _
+  rw [fderiv_fun_sum fun k _ ↦ DifferentiableAt.fun_sum fun l _ ↦ hterm k l,
+    sum_apply]
+  refine Finset.sum_congr rfl fun k _ ↦ ?_
+  rw [fderiv_fun_sum fun l _ ↦ hterm k l,
+    sum_apply]
+  refine Finset.sum_congr rfl fun l _ ↦ ?_
+  have h0 : HasFDerivAt (fun y ↦ g (A y) k l)
+      ((fderiv ℝ (fun z ↦ g z k l) (A x)).comp A) x :=
+    (hg k l).hasFDerivAt.comp x A.hasFDerivAt
+  have hf1 : fderiv ℝ (fun y ↦ g (A y) k l * A (EuclideanSpace.single i 1) k *
+      A (EuclideanSpace.single j 1) l) x (EuclideanSpace.single p 1) =
+      fderiv ℝ (fun z ↦ g z k l) (A x) (A (EuclideanSpace.single p 1)) *
+        A (EuclideanSpace.single i 1) k * A (EuclideanSpace.single j 1) l := by
+    rw [((h0.mul_const _).mul_const _).fderiv]
+    simp [mul_comm, mul_left_comm]
+  have hexp := (fderiv ℝ (fun z ↦ g z k l) (A x)).toLinearMap.apply_eq_sum_smul_apply_single
+    (A (EuclideanSpace.single p 1))
+  rw [hf1, ← ContinuousLinearMap.coe_coe, hexp, Finset.sum_mul, Finset.sum_mul]
+  exact Finset.sum_congr rfl fun q _ ↦ by
+    simp only [ContinuousLinearMap.coe_coe, smul_eq_mul]; ring
+
+/-- Factoring the coordinate pullback of `g₂` along `ψ` through the rigid motion `y ↦ A y + c` and
+the perturbation `id + e₀` where `e₀ x = A.symm (ψ x - A x - c)`. -/
+theorem _root_.LinearIsometryEquiv.pullback_eq_pullback_id_add_of_rigid
+    (A : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n))
+    (c : EuclideanSpace ℝ (Fin n))
+    {g₂ : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ}
+    {ψ : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n)} {x : EuclideanSpace ℝ (Fin n)}
+    (hψx : DifferentiableAt ℝ ψ x) :
+    let e₀ := fun z ↦ A.symm.toContinuousLinearMap (ψ z - A z - c)
+    coordinatePullback ψ g₂ x =
+      coordinatePullback (fun z ↦ z + e₀ z) (coordinatePullback A (fun y ↦ g₂ (y + c))) x := by
+  intro e₀
+  have hψeq : (fun z ↦ z + c) ∘ (A : _ → _) ∘ (fun z ↦ z + e₀ z) = ψ := funext fun z ↦ by
+    simp [e₀]
+    abel
+  have he₀d : DifferentiableAt ℝ (fun z ↦ z + e₀ z) x :=
+    differentiableAt_id.fun_add (A.symm.toContinuousLinearMap.differentiableAt.comp x
+      ((hψx.fun_sub A.toContinuousLinearMap.differentiableAt).fun_sub (differentiableAt_const c)))
+  have hAd : DifferentiableAt ℝ (A : EuclideanSpace ℝ (Fin n) → EuclideanSpace ℝ (Fin n))
+      (x + e₀ x) := A.toContinuousLinearMap.differentiableAt
+  have hcd : DifferentiableAt ℝ (fun z : EuclideanSpace ℝ (Fin n) ↦ z + c) (A (x + e₀ x)) :=
+    differentiableAt_id.fun_add (differentiableAt_const c)
+  rw [← hψeq, coordinatePullback_comp g₂ (hAd.comp x he₀d) hcd,
+    coordinatePullback_comp (coordinatePullback (fun z ↦ z + c) g₂) he₀d hAd]
+  congr 2
+  funext y
+  exact c.coordinatePullback_add_right g₂ y
 
 end TauCeti

@@ -12,6 +12,7 @@ public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.MetricSpace.IsometricSMul
 public import TauCeti.Analysis.Normed.Lp.PiLp.Basic
 public import TauCeti.Geometry.Sphere.LinearIsometry
+import TauCeti.Analysis.Normed.Lp.PiLp.Expansion
 
 /-!
 # The map of a matrix on Euclidean space
@@ -214,6 +215,23 @@ end applyEuclideanCLM
 
 variable {𝕜 : Type*} [RCLike 𝕜] {ι κ : Type*} [Fintype ι] [DecidableEq ι] [Fintype κ]
   [DecidableEq κ]
+
+/-- If `M₁ i j = ∑ k, ∑ l, M₂ k l * L (eᵢ) k * L (eⱼ) l`, then
+`⟪M₁ u, v⟫ = ⟪M₂ (L u), L v⟫` for all vectors `u, v : EuclideanSpace ℝ m`. -/
+theorem inner_toEuclideanCLM_eq_of_pullback
+    {m n : Type*} [Fintype m] [Fintype n]
+    [DecidableEq m] [DecidableEq n]
+    (M₁ : Matrix m m ℝ) {M₂ : Matrix n n ℝ}
+    {L : EuclideanSpace ℝ m →L[ℝ] EuclideanSpace ℝ n}
+    (h : ∀ i j, M₁ i j =
+      ∑ k, ∑ l, M₂ k l * L (EuclideanSpace.single i 1) k * L (EuclideanSpace.single j 1) l)
+    (u v : EuclideanSpace ℝ m) :
+    ⟪toEuclideanCLM (𝕜 := ℝ) M₁ u, v⟫_ℝ = ⟪toEuclideanCLM (𝕜 := ℝ) M₂ (L u), L v⟫_ℝ := by
+  rw [real_inner_comm, real_inner_comm (L v) _, inner_toEuclideanCLM, inner_toEuclideanCLM,
+    ← Matrix.toBilin'_apply', ← Matrix.toBilin'_apply',
+    Matrix.toBilin'_apply, Matrix.toBilin'_apply]
+  have hsum := L.toLinearMap.sum_mul_apply_mul_apply M₂ v u
+  simpa only [ContinuousLinearMap.coe_coe, h, mul_comm, mul_left_comm, mul_assoc] using hsum.symm
 
 /-- Pulling the quadratic form of `B` back along the linear map of `A` gives the quadratic form
 of the congruent matrix `Aᴴ * B * A`. -/

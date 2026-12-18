@@ -194,20 +194,17 @@ end ContinuousLinearMap
 
 namespace TauCeti
 
-/-- A function continuous on `[r - δ, r + δ]` (`δ > 0`) whose integral over every open subinterval
-vanishes must vanish at `r`. -/
+/-- A continuous function vanishes in the interior of an interval if its integrals from
+the left endpoint to every interior point vanish. -/
 theorem eq_zero_of_continuousOn_of_setIntegral_Ioo_eq_zero {E : Type*} [NormedAddCommGroup E]
-    [NormedSpace ℝ E] [CompleteSpace E] {f : ℝ → E} {r δ : ℝ} (hδ : 0 < δ)
-    (hf : ContinuousOn f (Set.Icc (r - δ) (r + δ)))
-    (hzero : ∀ r₁ r₂, r - δ < r₁ → r₁ ≤ r₂ → r₂ < r + δ → ∫ s in Set.Ioo r₁ r₂, f s = 0) :
-    f r = 0 := by
-  have hleft : r - δ ≤ r - δ / 2 := by linarith
-  have hderiv : HasDerivAt (fun _ : ℝ ↦ (0 : E)) (f r) r :=
-    (hf.mono (Icc_subset_Icc_left hleft))
-      |>.hasDerivAt_of_eq_add_integral ⟨by linarith, by linarith⟩ fun t ht ↦ by
-        rw [_root_.intervalIntegral.integral_of_le ht.1.le,
-          MeasureTheory.integral_Ioc_eq_integral_Ioo,
-          hzero (r - δ / 2) t (by linarith) ht.1.le ht.2, add_zero]
-  exact hderiv.unique (hasDerivAt_const r (0 : E))
+    [NormedSpace ℝ E] [CompleteSpace E] {f : ℝ → E} {a b x : ℝ}
+    (hf : ContinuousOn f (Set.Icc a b)) (hx : x ∈ Set.Ioo a b)
+    (hzero : ∀ t ∈ Set.Ioo a b, ∫ s in Set.Ioo a t, f s = 0) :
+    f x = 0 := by
+  have hderiv : HasDerivAt (fun _ : ℝ ↦ (0 : E)) (f x) x :=
+    hf.hasDerivAt_of_eq_add_integral hx fun t ht ↦ by
+      rw [_root_.intervalIntegral.integral_of_le ht.1.le,
+        MeasureTheory.integral_Ioc_eq_integral_Ioo, hzero t ht, add_zero]
+  exact hderiv.unique (hasDerivAt_const x (0 : E))
 
 end TauCeti

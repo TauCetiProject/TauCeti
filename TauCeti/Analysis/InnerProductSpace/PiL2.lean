@@ -22,7 +22,6 @@ import TauCeti.Analysis.InnerProductSpace.Orthonormal.Basic
 import TauCeti.Data.Fin.Tuple.Basic
 import TauCeti.LinearAlgebra.Matrix.ToQuadraticForm
 import TauCeti.LinearAlgebra.QuadraticForm.PosDef
-import TauCeti.Analysis.Normed.Lp.PiLp.Expansion
 
 /-!
 # Fibrewise sums of Euclidean coordinates
@@ -148,9 +147,6 @@ Borel measurable structure on the scalar field.
   `LinearIsometryEquiv.map_starProjection_apply`, and
   `LinearIsometryEquiv.mem_orthogonal_iff_forall_mem_orthogonal`: coordinatewise orthogonal
   projections and orthogonal complements under a linear isometry equivalence into `PiLp 2 F`.
-* `LinearIsometryEquiv.sum_apply_single_mul_apply_single`: row orthogonality of the matrix of a
-  real linear isometric equivalence on `EuclideanSpace`.
-* `LinearIsometryEquiv.sum_contract_orthog`: orthogonal contraction of a three-tensor.
 * `LinearIsometry.cons`: a linear isometry `ψ : 𝕜ⁿ → W` with a unit vector `t` orthogonal to its
   range put first, the linear isometry `𝕜ⁿ⁺¹ → W`, `v ↦ v₀ t + ψ (v₁, …, vₙ)`.
 -/
@@ -1342,69 +1338,6 @@ theorem mem_orthogonal_iff_forall_mem_orthogonal {M : Submodule 𝕜 X} {N : ∀
     simpa [← e.inner_map_map] using (Submodule.mem_orthogonal _ _).mp hx _ hy
   · rw [← e.inner_map_map, PiLp.inner_apply]
     exact Finset.sum_eq_zero fun i _ ↦ (Submodule.mem_orthogonal _ _).mp (hx i) _ ((hMN y).mp hy i)
-
-/-- Row orthogonality of the matrix of a real linear isometric equivalence on `EuclideanSpace`. -/
-theorem sum_apply_single_mul_apply_single {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (A : EuclideanSpace ℝ ι ≃ₗᵢ[ℝ] EuclideanSpace ℝ ι) (k q : ι) :
-    ∑ i, A (EuclideanSpace.single i 1) k * A (EuclideanSpace.single i 1) q =
-      if k = q then 1 else 0 := by
-  have h := ((EuclideanSpace.basisFun ι ℝ).map A).sum_inner_mul_inner
-    (EuclideanSpace.single k 1) (EuclideanSpace.single q 1)
-  simpa [EuclideanSpace.inner_single_left, EuclideanSpace.inner_single_right,
-    PiLp.single_apply, eq_comm] using h
-
-/-- Orthogonal contraction of a 3-tensor `F r s t` against row-orthonormal factors `a r i * a s i`
-and the rotated radial vector `a t j * (x j / ‖x‖)`. -/
-theorem sum_contract_orthog {ι : Type*} [Fintype ι] [DecidableEq ι]
-    (A : EuclideanSpace ℝ ι ≃ₗᵢ[ℝ] EuclideanSpace ℝ ι)
-    (x : EuclideanSpace ℝ ι) (F : ι → ι → ι → ℝ) :
-    ∑ j, (∑ i, ∑ r, ∑ s, ∑ t,
-        F r s t * A (EuclideanSpace.single i 1) r * A (EuclideanSpace.single i 1) s *
-          A (EuclideanSpace.single j 1) t) * (x j / ‖x‖) =
-      ∑ t, (∑ r, F r r t) * (A x t / ‖x‖) := by
-  simp_rw [Finset.sum_mul]
-  have hreidx : ∑ j, ∑ i, ∑ r, ∑ s, ∑ t,
-        F r s t * A (EuclideanSpace.single i 1) r * A (EuclideanSpace.single i 1) s *
-          A (EuclideanSpace.single j 1) t * (x j / ‖x‖) =
-      ∑ rst : (ι × ι) × ι, ∑ ji : ι × ι,
-        F rst.1.1 rst.1.2 rst.2 * A (EuclideanSpace.single ji.2 1) rst.1.1 *
-          A (EuclideanSpace.single ji.2 1) rst.1.2 * A (EuclideanSpace.single ji.1 1) rst.2 *
-          (x ji.1 / ‖x‖) := by
-    calc ∑ j, ∑ i, ∑ r, ∑ s, ∑ t,
-            F r s t * A (EuclideanSpace.single i 1) r * A (EuclideanSpace.single i 1) s *
-              A (EuclideanSpace.single j 1) t * (x j / ‖x‖)
-        = ∑ ji : ι × ι, ∑ rst : (ι × ι) × ι,
-            F rst.1.1 rst.1.2 rst.2 * A (EuclideanSpace.single ji.2 1) rst.1.1 *
-              A (EuclideanSpace.single ji.2 1) rst.1.2 * A (EuclideanSpace.single ji.1 1) rst.2 *
-              (x ji.1 / ‖x‖) := by
-          rw [Fintype.sum_prod_type]
-          refine Finset.sum_congr rfl fun j _ ↦ Finset.sum_congr rfl fun i _ ↦ ?_
-          rw [Fintype.sum_prod_type, Fintype.sum_prod_type]
-      _ = _ := Finset.sum_comm
-  have hinner (rst : (ι × ι) × ι) :
-      ∑ ji : ι × ι, F rst.1.1 rst.1.2 rst.2 * A (EuclideanSpace.single ji.2 1) rst.1.1 *
-          A (EuclideanSpace.single ji.2 1) rst.1.2 * A (EuclideanSpace.single ji.1 1) rst.2 *
-          (x ji.1 / ‖x‖) =
-        if rst.1.1 = rst.1.2 then F rst.1.1 rst.1.2 rst.2 * (A x rst.2 / ‖x‖) else 0 := by
-    rw [Fintype.sum_prod_type]
-    have hfac (j i : ι) : F rst.1.1 rst.1.2 rst.2 * A (EuclideanSpace.single i 1) rst.1.1 *
-        A (EuclideanSpace.single i 1) rst.1.2 * A (EuclideanSpace.single j 1) rst.2 *
-        (x j / ‖x‖) =
-        (F rst.1.1 rst.1.2 rst.2 * (A (EuclideanSpace.single j 1) rst.2 * x j / ‖x‖)) *
-          (A (EuclideanSpace.single i 1) rst.1.1 * A (EuclideanSpace.single i 1) rst.1.2) := by ring
-    simp_rw [hfac, ← Finset.mul_sum, A.sum_apply_single_mul_apply_single]
-    rw [← Finset.sum_mul, ← Finset.mul_sum, ← Finset.sum_div]
-    have hAx : ∑ j, A (EuclideanSpace.single j 1) rst.2 * x j = A x rst.2 := by
-      simpa [mul_comm] using
-        (A.toLinearMap.apply_apply_eq_sum_mul_apply_single x rst.2).symm
-    rw [hAx]
-    split_ifs <;> ring
-  rw [hreidx]
-  simp_rw [hinner]
-  rw [Fintype.sum_prod_type, Finset.sum_comm]
-  refine Finset.sum_congr rfl fun t _ ↦ ?_
-  rw [Fintype.sum_prod_type]
-  simp only [Finset.sum_ite_eq, Finset.mem_univ, ite_true]
 
 end LinearIsometryEquiv
 

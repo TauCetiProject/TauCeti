@@ -134,7 +134,8 @@ private theorem coefficient_eulerTerm
     EuclideanSpace.inner_single_right]
   refine Finset.sum_congr rfl fun k _ ↦ ?_
   have h : N x ξ k = ∑ l, ξ l * N x (EuclideanSpace.single l 1) k := by
-    rw [(N x).apply_eq_sum_single ξ]
+    rw [← ContinuousLinearMap.coe_coe (N x), (N x).toLinearMap.apply_eq_sum_smul_apply_single ξ,
+      ContinuousLinearMap.coe_coe]
     simp
   simp [h, Finset.sum_smul, smul_smul, mul_comm]
 

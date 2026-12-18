@@ -5,7 +5,9 @@ Authors: The Tau Ceti contributors
 -/
 module
 
+public import Mathlib.Analysis.Normed.Affine.Isometry
 public import TauCeti.Analysis.Calculus.ContDiff.SymbolClass.Basic
+public import TauCeti.Analysis.Calculus.MeanValue.Infinity
 import Mathlib.Analysis.Asymptotics.Lemmas
 import Mathlib.Analysis.Asymptotics.SpecificAsymptotics
 import Mathlib.Analysis.Calculus.MeanValue
@@ -13,7 +15,6 @@ import Mathlib.Analysis.SpecialFunctions.Pow.Asymptotics
 import TauCeti.Analysis.Calculus.FDeriv.Add
 import TauCeti.Analysis.Calculus.IteratedFDeriv.Basic
 import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
-import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.Topology.MetricSpace.Bounded
 
 /-!
@@ -57,10 +58,10 @@ order and the regularity by one) are the filter-independent rules of `TauCeti.Is
   one (`IsSymbolAlong.fderiv_apply`);
 * **perturbations of the identity**: for `e = O_k(‖x‖ ^ σ)` with `σ < 1`, `e = o(id)`
   (`IsSymbolAtInfinity.isLittleO_id`), `‖e x‖ ≤ ‖x‖ / 2` near infinity
-  (`IsSymbolAtInfinity.eventually_norm_le_half`), `‖x + e x‖ =Θ ‖x‖`
+  (`Asymptotics.IsBigO.eventually_norm_le_half`), `‖x + e x‖ =Θ ‖x‖`
   (`IsSymbolAtInfinity.isTheta_norm_id_add`), `x ↦ x + e x` tends to `cobounded`
   (`IsSymbolAtInfinity.tendsto_id_add_cobounded`), and for `f - c = O₂(‖x‖ ^ ℓ)` both
-  `fderiv ℝ f (x + e x) - fderiv ℝ f x` (`IsSymbolAtInfinity.isBigO_fderiv_id_add_sub_fderiv`) and
+  `fderiv ℝ f (x + e x) - fderiv ℝ f x` (`isBigO_comp_id_add_sub_of_isBigO_fderiv`) and
   `fderiv ℝ (fun y ↦ f (y + e y)) x - fderiv ℝ f x`
   (`IsSymbolAtInfinity.isBigO_fderiv_comp_id_add_sub`) are `O(‖x‖ ^ (σ + ℓ - 2))`.
 
@@ -338,35 +339,50 @@ theorem IsSymbolAtInfinity.ringInverse_sub_one {k : ℕ} {ℓ : ℝ} {A : Type*}
 
 /-! ### Rigid motions at infinity -/
 
+/-- Precomposition by an affine isometry preserves symbol order and regularity. -/
+theorem IsSymbolAtInfinity.comp_affineIsometryEquiv {k : ℕ} {ℓ : ℝ} {f : E → F}
+    (hf : IsSymbolAtInfinity k ℓ f) (A : G ≃ᵃⁱ[ℝ] E) :
+    IsSymbolAtInfinity k ℓ fun x ↦ f (A x) := by
+  let c := A 0
+  let L := A.linearIsometryEquiv
+  have hA : (A : G → E) = fun x ↦ L x + c := by
+    funext x
+    simpa [L, c] using A.map_vadd (0 : G) x
+  rw [hA]
+  have ht : IsSymbolAtInfinity k ℓ fun x ↦ f (x + c) := by
+    have hΘ : (fun x : E ↦ ‖x + c‖) =Θ[cobounded E] fun x ↦ ‖x‖ :=
+      (isLittleO_const_id_cobounded c).right_isTheta_add'.symm.norm_left.norm_right
+    have hlim : Tendsto (fun x : E ↦ x + c) (cobounded E) (cobounded E) :=
+      tendsto_cobounded_of_isBigO_id hΘ.2.of_norm_left.of_norm_right
+    refine isSymbolAtInfinity_iff.2 ⟨(hlim.eventually hf.eventually_contDiffAt).mono fun x hx ↦
+      hx.comp x (contDiffAt_id.add contDiffAt_const), fun j hj ↦ ?_⟩
+    have h1 := ((hf.isBigO_iteratedFDeriv hj).comp_tendsto hlim).trans
+      (hΘ.rpow (r := ℓ - j) (.of_forall fun _ ↦ norm_nonneg _)
+        (.of_forall fun _ ↦ norm_nonneg _)).isBigO
+    exact h1.congr_left fun x ↦ (iteratedFDeriv_comp_add_right j c x).symm
+  have hlim : Tendsto L (cobounded G) (cobounded E) :=
+    L.isometry.antilipschitzWith.tendsto_cobounded
+  refine isSymbolAtInfinity_iff.2 ⟨(hlim.eventually ht.eventually_contDiffAt).mono fun x hx ↦
+    hx.comp x L.toContinuousLinearEquiv.contDiff.contDiffAt, fun j hj ↦ ?_⟩
+  have h1 := ((ht.isBigO_iteratedFDeriv hj).comp_tendsto hlim).norm_left
+  refine (h1.congr' (Eventually.of_forall fun x ↦ ?_)
+    (Eventually.of_forall fun x ↦ ?_)).of_norm_left
+  · exact (L.norm_iteratedFDeriv_comp_right (fun y ↦ f (y + c)) x j).symm
+  · simp [L.norm_map]
+
 /-- Translating the argument of a symbol at infinity preserves its regularity and order. -/
 theorem IsSymbolAtInfinity.comp_add_right {k : ℕ} {ℓ : ℝ} {f : E → F}
     (hf : IsSymbolAtInfinity k ℓ f) (c : E) :
     IsSymbolAtInfinity k ℓ fun x ↦ f (x + c) := by
-  have hΘ : (fun x : E ↦ ‖x + c‖) =Θ[cobounded E] fun x ↦ ‖x‖ :=
-    (isLittleO_const_id_cobounded c).right_isTheta_add'.symm.norm_left.norm_right
-  have hlim : Tendsto (fun x : E ↦ x + c) (cobounded E) (cobounded E) :=
-    tendsto_cobounded_of_isBigO_id hΘ.2.of_norm_left.of_norm_right
-  refine isSymbolAtInfinity_iff.2 ⟨(hlim.eventually hf.eventually_contDiffAt).mono fun x hx ↦
-    hx.comp x (contDiffAt_id.add contDiffAt_const), fun j hj ↦ ?_⟩
-  have h1 := ((hf.isBigO_iteratedFDeriv hj).comp_tendsto hlim).trans
-    (hΘ.rpow (r := ℓ - j) (.of_forall fun _ ↦ norm_nonneg _)
-      (.of_forall fun _ ↦ norm_nonneg _)).isBigO
-  exact h1.congr_left fun x ↦ (iteratedFDeriv_comp_add_right j c x).symm
+  simpa [AffineIsometryEquiv.coe_constVAdd, add_comm] using
+    hf.comp_affineIsometryEquiv (AffineIsometryEquiv.constVAdd ℝ E c)
 
 /-- Precomposing a symbol at infinity with a linear isometric equivalence preserves its regularity
 and order. -/
 theorem IsSymbolAtInfinity.comp_linearIsometryEquiv {k : ℕ} {ℓ : ℝ} {f : E → F}
     (hf : IsSymbolAtInfinity k ℓ f) (A : G ≃ₗᵢ[ℝ] E) :
     IsSymbolAtInfinity k ℓ fun x ↦ f (A x) := by
-  have hlim : Tendsto A (cobounded G) (cobounded E) :=
-    A.isometry.antilipschitzWith.tendsto_cobounded
-  refine isSymbolAtInfinity_iff.2 ⟨(hlim.eventually hf.eventually_contDiffAt).mono fun x hx ↦
-    hx.comp x A.toContinuousLinearEquiv.contDiff.contDiffAt, fun j hj ↦ ?_⟩
-  have h1 := ((hf.isBigO_iteratedFDeriv hj).comp_tendsto hlim).norm_left
-  refine (h1.congr' (Eventually.of_forall fun x ↦ ?_)
-    (Eventually.of_forall fun x ↦ ?_)).of_norm_left
-  · exact (A.norm_iteratedFDeriv_comp_right f x j).symm
-  · simp [A.norm_map]
+  exact hf.comp_affineIsometryEquiv A.toAffineIsometryEquiv
 
 /-! ### Perturbations of the identity -/
 
@@ -377,12 +393,6 @@ theorem IsSymbolAtInfinity.isLittleO_id {k : ℕ} {σ : ℝ} {e : E → F}
   he.isBigO.trans_isLittleO
     (((isLittleO_norm_rpow_norm_rpow_cobounded (E := E) hσ1).congr_right
       fun x ↦ Real.rpow_one ‖x‖).of_norm_right)
-
-/-- If `e` is a symbol of order `σ < 1` at infinity, then `‖e x‖ ≤ ‖x‖ / 2` near infinity. -/
-theorem IsSymbolAtInfinity.eventually_norm_le_half {k : ℕ} {σ : ℝ} {e : E → F}
-    (he : IsSymbolAtInfinity k σ e) (hσ1 : σ < 1) :
-    ∀ᶠ x in cobounded E, ‖e x‖ ≤ ‖x‖ / 2 := by
-  simpa [div_eq_inv_mul] using (he.isLittleO_id hσ1).def (c := (2 : ℝ)⁻¹) (by positivity)
 
 /-- If `e` is a symbol of order `σ < 1` at infinity, then `‖x + e x‖ =Θ ‖x‖` as `x → ∞`. -/
 theorem IsSymbolAtInfinity.isTheta_norm_id_add {k : ℕ} {σ : ℝ} {e : E → E}
@@ -395,56 +405,6 @@ theorem IsSymbolAtInfinity.tendsto_id_add_cobounded {k : ℕ} {σ : ℝ} {e : E 
     (he : IsSymbolAtInfinity k σ e) (hσ1 : σ < 1) :
     Tendsto (fun x ↦ x + e x) (cobounded E) (cobounded E) :=
   tendsto_cobounded_of_isBigO_id (he.isTheta_norm_id_add hσ1).2.of_norm_left.of_norm_right
-
-/-- Mean-value bound on `fderiv ℝ f (x + e x) - fderiv ℝ f x` for a symbol `f - c = O₂(‖x‖ ^ ℓ)`
-and a perturbation `e = O_k(‖x‖ ^ σ)` with `σ < 1`. -/
-theorem IsSymbolAtInfinity.isBigO_fderiv_id_add_sub_fderiv {k : ℕ} {ℓ σ : ℝ} {c : F} {f : E → F}
-    {e : E → E} (hf : IsSymbolAtInfinity 2 ℓ fun x ↦ f x - c)
-    (he : IsSymbolAtInfinity k σ e) (hσ1 : σ < 1) :
-    (fun x ↦ fderiv ℝ f (x + e x) - fderiv ℝ f x) =O[cobounded E]
-      fun x ↦ ‖x‖ ^ (σ + ℓ - 2) := by
-  have hDf : IsSymbolAtInfinity 1 (ℓ - 1) (fderiv ℝ f) := hf.fderiv_of_sub
-  have hD2f : fderiv ℝ (fderiv ℝ f) =O[cobounded E] fun x ↦ ‖x‖ ^ (ℓ - 2) := by
-    simpa [sub_sub, one_add_one_eq_two] using hDf.fderiv.isBigO
-  obtain ⟨C₂, hC₂⟩ := hD2f.bound
-  obtain ⟨Ce, hCe⟩ := he.isBigO.bound
-  obtain ⟨R₀, -, hR₀⟩ :=
-    (Metric.hasBasis_cobounded_compl_closedBall (0 : E)).mem_iff.1
-      ((hDf.eventually_differentiableAt le_rfl).and hC₂)
-  set K : ℝ := max ((1 / 2 : ℝ) ^ (ℓ - 2)) ((3 / 2 : ℝ) ^ (ℓ - 2))
-  refine IsBigO.of_bound (|C₂| * K * Ce) ?_
-  filter_upwards [he.eventually_norm_le_half hσ1, hCe,
-    eventually_cobounded_le_norm (E := E) (max (2 * R₀ + 1) 1)] with x hxh hxe hxR
-  have hx0 : 0 < ‖x‖ := by linarith [le_max_right (2 * R₀ + 1) 1]
-  have hseg : ∀ y ∈ segment ℝ x (x + e x),
-      y ∈ (Metric.closedBall (0 : E) R₀)ᶜ ∧ ‖x‖ / 2 ≤ ‖y‖ ∧ ‖y‖ ≤ 3 / 2 * ‖x‖ := fun y hy ↦ by
-    have hdist : ‖y - x‖ ≤ ‖e x‖ := by
-      simpa [dist_eq_norm, add_sub_cancel_left] using
-        Metric.mem_closedBall.mp (segment_subset_closedBall_left x (x + e x) hy)
-    exact ⟨by rw [mem_compl_iff, mem_closedBall_zero_iff, not_le]
-              linarith [norm_sub_norm_le x y, norm_sub_rev x y, le_max_left (2 * R₀ + 1) 1],
-      by linarith [norm_sub_norm_le x y, norm_sub_rev x y], by linarith [norm_sub_norm_le y x]⟩
-  have hmvt := (convex_segment x (x + e x)).norm_image_sub_le_of_norm_fderiv_le
-    (f := fderiv ℝ f) (C := |C₂| * K * ‖x‖ ^ (ℓ - 2))
-    (fun y hy ↦ (hR₀ (hseg y hy).1).1) (fun y hy ↦ ?_)
-    (left_mem_segment ℝ x (x + e x)) (right_mem_segment ℝ x (x + e x))
-  · rw [add_sub_cancel_left] at hmvt
-    have hpow : ‖x‖ ^ (ℓ - 2) * ‖x‖ ^ σ = ‖x‖ ^ (σ + ℓ - 2) := by
-      rw [← Real.rpow_add hx0]; congr 1; ring
-    have hK0 : 0 ≤ K := le_trans (by positivity) (le_max_left _ _)
-    rw [Real.norm_of_nonneg (Real.rpow_nonneg hx0.le _)] at hxe ⊢
-    calc ‖fderiv ℝ f (x + e x) - fderiv ℝ f x‖
-        ≤ |C₂| * K * ‖x‖ ^ (ℓ - 2) * ‖e x‖ := hmvt
-      _ ≤ |C₂| * K * ‖x‖ ^ (ℓ - 2) * (Ce * ‖x‖ ^ σ) := by gcongr
-      _ = |C₂| * K * Ce * ‖x‖ ^ (σ + ℓ - 2) := by rw [← hpow]; ring
-  · obtain ⟨hymem, hylow, hyhi⟩ := hseg y hy
-    have hbd := (hR₀ hymem).2
-    rw [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg y) _)] at hbd
-    calc ‖fderiv ℝ (fderiv ℝ f) y‖ ≤ C₂ * ‖y‖ ^ (ℓ - 2) := hbd
-      _ ≤ |C₂| * (K * ‖x‖ ^ (ℓ - 2)) := mul_le_mul (le_abs_self C₂)
-          (Real.rpow_le_max_mul_rpow (a := 1 / 2) (by norm_num) hx0.le (by linarith) hyhi (ℓ - 2))
-          (Real.rpow_nonneg (norm_nonneg y) _) (abs_nonneg C₂)
-      _ = |C₂| * K * ‖x‖ ^ (ℓ - 2) := by ring
 
 /-- For a symbol `f - c = O₂(‖x‖ ^ ℓ)` and a perturbation `e = O_{k+1}(‖x‖ ^ σ)` with `σ < 1`, the
 derivative of `y ↦ f (y + e y)` differs from that of `f` by `O(‖x‖ ^ (σ + ℓ - 2))`. -/
@@ -466,7 +426,13 @@ theorem IsSymbolAtInfinity.isBigO_fderiv_comp_id_add_sub {k : ℕ} {ℓ σ : ℝ
         (norm_rpow_mul_eventuallyEq_cobounded (ℓ - 1) (σ - 1)).mono fun _ hx ↦ by
           dsimp only at hx ⊢
           rw [hx]; congr 1; ring
-  refine ((hf.isBigO_fderiv_id_add_sub_fderiv he hσ1).add hterm2).congr' ?_ EventuallyEq.rfl
+  have hDf : IsSymbolAtInfinity 1 (ℓ - 1) (fderiv ℝ f) := hf.fderiv_of_sub
+  have hD2f : fderiv ℝ (fderiv ℝ f) =O[cobounded E] fun x ↦ ‖x‖ ^ (ℓ - 2) := by
+    simpa [sub_sub, one_add_one_eq_two] using hDf.fderiv.isBigO
+  have hmain := isBigO_comp_id_add_sub_of_isBigO_fderiv
+    (hDf.eventually_differentiableAt le_rfl) hD2f he.isBigO hσ1
+  rw [← add_sub_assoc] at hmain
+  refine (hmain.add hterm2).congr' ?_ EventuallyEq.rfl
   filter_upwards [hlim.eventually (hf.eventually_differentiableAt one_le_two),
     he.eventually_differentiableAt (Nat.succ_le_succ (Nat.zero_le k))] with x hfx hex
   have hfx' : DifferentiableAt ℝ f (x + e x) := by simpa using hfx.add_const c
@@ -475,5 +441,29 @@ theorem IsSymbolAtInfinity.isBigO_fderiv_comp_id_add_sub {k : ℕ} {ℓ σ : ℝ
     hfx'.hasFDerivAt.comp x ((hasFDerivAt_id x).add hex.hasFDerivAt)
   rw [hcomp.fderiv, ContinuousLinearMap.comp_add, ContinuousLinearMap.comp_id]
   abel
+
+/-- A sublinear perturbation of the identity preserves first-order symbol bounds. -/
+theorem IsSymbolAtInfinity.comp_id_add {ℓ σ : ℝ} {f : E → F} {e : E → E}
+    (hf : IsSymbolAtInfinity 2 ℓ f) (he : IsSymbolAtInfinity 2 σ e) (hσ1 : σ < 1) :
+    IsSymbolAtInfinity 1 ℓ fun x ↦ f (x + e x) := by
+  have hlim := he.tendsto_id_add_cobounded hσ1
+  have hΘ := he.isTheta_norm_id_add hσ1
+  have hC : ∀ᶠ x in cobounded _, ContDiffAt ℝ 1 (fun y ↦ f (y + e y)) x := by
+    filter_upwards [hlim.eventually hf.eventually_contDiffAt, he.eventually_contDiffAt]
+      with x hgx hex
+    exact (hgx.comp x (contDiffAt_id.add hex)).of_le (m := 1) (by norm_num)
+  refine (isSymbolAtInfinity_add_one_iff (k := 0)).2 ⟨hC, ?_, ?_⟩
+  · exact (hf.isBigO.comp_tendsto hlim).trans
+      (hΘ.rpow (r := ℓ) (.of_forall fun _ ↦ norm_nonneg _)
+        (.of_forall fun _ ↦ norm_nonneg _)).isBigO
+  refine isSymbolAtInfinity_iff.2 ⟨hC.mono fun _ hx ↦ hx.fderiv_right (by norm_num), ?_⟩
+  intro j hj
+  obtain rfl := Nat.eq_zero_of_le_zero hj
+  apply isBigO_iteratedFDeriv_zero_iff.2
+  rw [Nat.cast_zero, sub_zero]
+  have hf' : IsSymbolAtInfinity 2 ℓ fun x ↦ f x - 0 := by simpa
+  exact (((hf'.isBigO_fderiv_comp_id_add_sub he hσ1).trans
+    (isBigO_norm_rpow_norm_rpow_cobounded (by linarith))).add
+    hf.fderiv.isBigO).congr_left fun _ ↦ sub_add_cancel _ _
 
 end TauCeti

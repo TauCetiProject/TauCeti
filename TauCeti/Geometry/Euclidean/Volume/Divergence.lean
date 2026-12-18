@@ -10,7 +10,7 @@ public import TauCeti.Geometry.Euclidean.Volume.Polar
 import TauCeti.Analysis.Calculus.BumpFunction.Cutoff
 import TauCeti.MeasureTheory.Integral.DivergenceTheorem.Ball
 import TauCeti.MeasureTheory.Measure.Haar.NormedSpace
-import TauCeti.Analysis.Sobolev.WeakDeriv.Divergence.Trace
+import TauCeti.Analysis.Calculus.FDeriv.Trace
 
 /-!
 # The divergence theorem on spherical shells
@@ -31,14 +31,9 @@ its centre, and the inner flux vanishes.
 
 ## The argument
 
-This is the divergence theorem on a shell with Mathlib's polar-coordinate surface measure
-(`TauCeti.setIntegral_ball_sdiff_closedBall_trace_fderiv`), whose flux through the sphere of
-radius `s` is `s ^ (n - 1) ∫_{θ ∈ S} ⟪V (c + s θ), θ⟫ dvolume.toSphere`. On a sphere of positive
-radius, Hausdorff measure is the transported surface measure
-(`TauCeti.setIntegral_sphere_eq_smul_integral_toSphere`), and `⟪V x, ν x⟫` at `x = c + s θ` is
-`⟪V (c + s θ), θ⟫`, so the two fluxes agree. On the sphere of radius zero both fluxes vanish: the
-integrand `⟪V x, x - c⟫ / ‖x - c‖` is zero at `c`, and the surface measure has barycentre zero
-(`MeasureTheory.Measure.integral_inner_coe_toSphere`).
+Extend the field across the inner ball while preserving its values near the shell. Subtract
+the divergence formulas for the two balls and convert the boundary integrals to Hausdorff
+measure. Taking equal centers gives the concentric case.
 
 ## Main results
 
@@ -80,20 +75,6 @@ private lemma setIntegral_sphere_inner_div_norm {V : E → E} {s : ℝ} (hs : 0 
     Real.norm_of_nonneg hs.le]
   field_simp
 
-/-- **The divergence theorem on a spherical shell.** Let `V : E → E` be a vector field of class
-`C¹` near the closed shell `r₁ ≤ ‖x - c‖ ≤ r₂`, where `0 ≤ r₁ ≤ r₂`. Then the integral of its
-divergence `tr (DV)` over the open shell `ball c r₂ \ closedBall c r₁` is the flux of `V` through
-the outer sphere minus its flux through the inner sphere, both for the radial unit normal
-`(x - c) / ‖x - c‖` and `(n - 1)`-dimensional Hausdorff measure. For `r₁ = 0` the inner flux is
-zero. -/
-theorem integral_divergence_ball_sdiff_closedBall {V : E → E} (hr₁ : 0 ≤ r₁) (hr : r₁ ≤ r₂)
-    (hV : ∀ x ∈ closedBall c r₂ \ ball c r₁, ContDiffAt ℝ 1 V x) :
-    ∫ x in ball c r₂ \ closedBall c r₁, LinearMap.trace ℝ E (fderiv ℝ V x : E →ₗ[ℝ] E) =
-      (∫ x in sphere c r₂, ⟪V x, x - c⟫_ℝ / ‖x - c‖ ∂μHE[finrank ℝ E - 1]) -
-        ∫ x in sphere c r₁, ⟪V x, x - c⟫_ℝ / ‖x - c‖ ∂μHE[finrank ℝ E - 1] := by
-  rw [setIntegral_ball_sdiff_closedBall_trace_fderiv c hr₁ hr hV,
-    setIntegral_sphere_inner_div_norm (hr₁.trans hr), setIntegral_sphere_inner_div_norm hr₁]
-
 /-- Non-concentric shell divergence theorem when the field is `C¹` on the outer closed ball. -/
 private lemma integral_divergence_ball_sdiff_closedBall_of_contDiffAt_closedBall [Nontrivial E]
     {c₁ c₂ : E} {r₁ r₂ : ℝ} {W : E → E} (hr₁ : 0 ≤ r₁) (hsub : r₁ + dist c₁ c₂ ≤ r₂)
@@ -134,7 +115,7 @@ theorem integral_divergence_ball_sdiff_closedBall_of_add_dist_le {c₁ c₂ : E}
       setIntegral_eq_zero_of_forall_eq_zero fun x _ ↦ by simp [Subsingleton.elim x c]
     rw [h1, setIntegral_empty, hs, hs, sub_zero]
   have : Nontrivial E := not_subsingleton_iff_nontrivial.1 hE
-  obtain ⟨W, hW, hWV⟩ := exists_contDiffAt_of_isClosed_inter (k := 1) (by simp)
+  obtain ⟨W, hW, hWV⟩ := exists_contDiffAt_eventuallyEq_of_contDiffAt_inter (k := 1) (by simp)
     isClosed_closedBall isOpen_ball.isClosed_compl hV
   simp only [Set.mem_compl_iff, mem_ball, not_lt] at hWV
   have hVW : ∫ x in ball c₂ r₂ \ closedBall c₁ r₁,
@@ -154,5 +135,18 @@ theorem integral_divergence_ball_sdiff_closedBall_of_add_dist_le {c₁ c₂ : E}
       rw [(hWV x (mem_sphere.1 hx).ge).eq_of_nhds]
   rw [hVW, integral_divergence_ball_sdiff_closedBall_of_contDiffAt_closedBall hr₁ hsub hW,
     hs₂, hs₁]
+
+/-- **The divergence theorem on a spherical shell.** Let `V : E → E` be a vector field of class
+`C¹` near the closed shell `r₁ ≤ ‖x - c‖ ≤ r₂`, where `0 ≤ r₁ ≤ r₂`. Then the integral of its
+divergence `tr (DV)` over the open shell `ball c r₂ \ closedBall c r₁` is the flux of `V` through
+the outer sphere minus its flux through the inner sphere, both for the radial unit normal
+`(x - c) / ‖x - c‖` and `(n - 1)`-dimensional Hausdorff measure. For `r₁ = 0` the inner flux is
+zero. -/
+theorem integral_divergence_ball_sdiff_closedBall {V : E → E} (hr₁ : 0 ≤ r₁) (hr : r₁ ≤ r₂)
+    (hV : ∀ x ∈ closedBall c r₂ \ ball c r₁, ContDiffAt ℝ 1 V x) :
+    ∫ x in ball c r₂ \ closedBall c r₁, LinearMap.trace ℝ E (fderiv ℝ V x : E →ₗ[ℝ] E) =
+      (∫ x in sphere c r₂, ⟪V x, x - c⟫_ℝ / ‖x - c‖ ∂μHE[finrank ℝ E - 1]) -
+        ∫ x in sphere c r₁, ⟪V x, x - c⟫_ℝ / ‖x - c‖ ∂μHE[finrank ℝ E - 1] := by
+  exact integral_divergence_ball_sdiff_closedBall_of_add_dist_le hr₁ (by simpa using hr) hV
 
 end TauCeti

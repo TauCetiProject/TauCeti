@@ -115,13 +115,14 @@ theorem measurable_coordinateFluxIntegrand (g : EuclideanSpace ℝ (Fin n) → F
   rw [funext (coordinateFluxIntegrand_def g)]
   fun_prop
 
-/-- Coefficients with derivatives `o(|x|⁻¹)` at infinity have flux density `o(|x|⁻¹)`. -/
+/-- The flux density inherits any common little-o bound on the coefficient derivatives. -/
 theorem isLittleO_coordinateFluxIntegrand {g : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ}
+    {b : EuclideanSpace ℝ (Fin n) → ℝ}
     (hg : ∀ i j, (fun x ↦ fderiv ℝ (fun y ↦ g y i j) x) =o[Bornology.cobounded _]
-      fun x ↦ ‖x‖⁻¹) :
-    coordinateFluxIntegrand g =o[Bornology.cobounded _] fun x ↦ ‖x‖⁻¹ := by
+      b) :
+    coordinateFluxIntegrand g =o[Bornology.cobounded _] b := by
   have hD (i j k : Fin n) : (fun x ↦ fderiv ℝ (fun y ↦ g y i j) x (EuclideanSpace.single k 1))
-      =o[Bornology.cobounded _] fun x ↦ ‖x‖⁻¹ :=
+      =o[Bornology.cobounded _] b :=
     ((ContinuousLinearMap.apply ℝ ℝ (EuclideanSpace.single k 1)).isBigO_comp _ _).trans_isLittleO
       (hg i j)
   rw [funext (coordinateFluxIntegrand_def g)]

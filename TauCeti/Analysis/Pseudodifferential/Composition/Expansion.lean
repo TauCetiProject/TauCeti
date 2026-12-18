@@ -228,7 +228,8 @@ private theorem hasDerivAt_sharpIntegrand (hb : b.HasCompactSpatialSupport) (t :
       ContinuousLinearMap.flip_apply, ContinuousLinearMap.bilinearRestrictScalars_apply,
       ContinuousLinearMap.coe_restrictScalars',
       ContinuousLinearMap.compL_apply, Φ, g, B]
-  rw [ContinuousLinearMap.apply_eq_sum_single (fderiv ℝ g (ξ + (t * (2 * π)) • η)) c, map_sum,
+  rw [← ContinuousLinearMap.coe_coe (fderiv ℝ g (ξ + (t * (2 * π)) • η)),
+    LinearMap.apply_eq_sum_smul_apply_single _ c, ContinuousLinearMap.coe_coe, map_sum,
     Finset.smul_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   simp only [sharpIntegrand_apply, hb.fourier_spatialDeriv_slice, hgj, map_smul, Φ, c, B,

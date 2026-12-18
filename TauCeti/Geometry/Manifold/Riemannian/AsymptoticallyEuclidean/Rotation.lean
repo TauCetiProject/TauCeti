@@ -8,7 +8,6 @@ module
 public import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.Basic
 public import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.Flux
 import Mathlib.Geometry.Euclidean.Volume.Measure
-import TauCeti.Analysis.Calculus.CoordinateDeriv
 import TauCeti.Analysis.InnerProductSpace.Euclidean.LinearIsometryEquiv
 import TauCeti.Analysis.InnerProductSpace.PiL2
 import TauCeti.Analysis.Normed.Module.Ball.LinearIsometry
@@ -29,13 +28,14 @@ the coordinates `x ↦ A x` the metric coefficients `g_ij` become
 `V'ⱼ(x) = Σₗ aₗⱼ Vₗ(A x)`, since both its divergence part and its trace part are contractions of the
 derivative of `g` against the orthonormal frame `A eᵢ`. Pairing with the unit normal `x / |x|`,
 the flux density of `g'` at `x` is the flux density of `g` at `A x`
-(`TauCeti.coordinateFluxIntegrand_comp_linearIsometryEquiv`). As `A` preserves the spheres about
+(`LinearIsometryEquiv.coordinateFluxIntegrand_pullback`). As `A` preserves the spheres about
 the origin and their area measure, the normalized fluxes of `g'` and `g` agree at every radius
-(`TauCeti.normalizedCoordinateFlux_comp_linearIsometryEquiv`).
+where the coefficients are differentiable on the sphere
+(`LinearIsometryEquiv.normalizedCoordinateFlux_pullback`).
 
 On a Riemannian manifold, the coefficients pulled back along `φ ∘ L`, for any continuous linear
 map `L` of `ℝⁿ`, are those of `φ` transformed in this way
-(`TauCeti.pullbackMetricCoeff_comp_continuousLinearMap`). The parametrization
+(`TauCeti.pullbackMetricCoeff_comp_of_differentiableAt`). The parametrization
 `φ ∘ A` of an asymptotically Euclidean end `φ` of order `t` is again an end of order `t` on the
 same exterior (`TauCeti.IsAsymptoticallyEuclideanEnd.comp_linearIsometryEquiv`, and conversely
 `TauCeti.isAsymptoticallyEuclideanEnd_comp_linearIsometryEquiv_iff`), with the flux of
@@ -58,126 +58,73 @@ open scoped ContDiff Manifold Topology
 
 noncomputable section
 
-namespace TauCeti
+namespace LinearIsometryEquiv
+
+open TauCeti
 
 variable {n : ℕ}
 
-/-! ### The flux in rotated coordinates -/
+/-! ### Orthogonal invariance of the ADM flux -/
 
-/-- The vector field `Vⱼ = Σᵢ (∂ᵢ g'ᵢⱼ - ∂ⱼ g'ᵢᵢ)` of the rotated coefficients
-`g'ᵢⱼ(x) = Σₖₗ aₖᵢ gₖₗ(A x) aₗⱼ` at `x`: its divergence part is `Σₗ aₗⱼ Σₖ ∂ₖ gₖₗ(A x)` and its
-trace part is `Σₖ D gₖₖ(A x) (A eⱼ)`. -/
-private theorem sum_fderiv_sub_fderiv_comp_linearIsometryEquiv
+/-- **Orthogonal invariance of the flux density.** Pulling back metric coefficients `g` by a
+linear isometric equivalence `A` evaluates `coordinateFluxIntegrand` at `A x`. -/
+theorem coordinateFluxIntegrand_pullback
     (A : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n))
     {g : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ} {x : EuclideanSpace ℝ (Fin n)}
-    (hg : ∀ i j, DifferentiableAt ℝ (fun y ↦ g y i j) (A x)) (j : Fin n) :
-    ∑ i, (fderiv ℝ (fun y ↦ ∑ k, ∑ l, A (EuclideanSpace.single i 1) k * g (A y) k l *
-        A (EuclideanSpace.single j 1) l) x (EuclideanSpace.single i 1) -
-      fderiv ℝ (fun y ↦ ∑ k, ∑ l, A (EuclideanSpace.single i 1) k * g (A y) k l *
-        A (EuclideanSpace.single i 1) l) x (EuclideanSpace.single j 1)) =
-      ∑ k, ∑ l, A (EuclideanSpace.single j 1) l *
-          fderiv ℝ (fun y ↦ g y k l) (A x) (EuclideanSpace.single k 1) -
-        ∑ k, fderiv ℝ (fun y ↦ g y k k) (A x) (A (EuclideanSpace.single j 1)) := by
-  -- The chain rule: `∂ₘ g'ᵢⱼ(x) = Σₖₗ aₖᵢ aₗⱼ D gₖₗ(A x) (A eₘ)`.
-  have hd (i j m : Fin n) : fderiv ℝ (fun y ↦ ∑ k, ∑ l, A (EuclideanSpace.single i 1) k *
-      g (A y) k l * A (EuclideanSpace.single j 1) l) x (EuclideanSpace.single m 1) =
-        ∑ k, ∑ l, A (EuclideanSpace.single i 1) k * A (EuclideanSpace.single j 1) l *
-          fderiv ℝ (fun y ↦ g y k l) (A x) (A (EuclideanSpace.single m 1)) := by
-    have hk (k l : Fin n) : HasFDerivAt (fun y ↦ g (A y) k l)
-        ((fderiv ℝ (fun y ↦ g y k l) (A x)).comp
-          (A.toContinuousLinearEquiv : EuclideanSpace ℝ (Fin n) →L[ℝ] _)) x :=
-      (hg k l).hasFDerivAt.comp x A.toContinuousLinearEquiv.hasFDerivAt
-    rw [(HasFDerivAt.fun_sum (u := Finset.univ) fun k _ ↦ HasFDerivAt.fun_sum
-      (u := Finset.univ) fun l _ ↦ ((hk k l).const_mul _).mul_const _).fderiv]
-    simp only [sum_apply, smul_apply, ContinuousLinearMap.coe_comp, Function.comp_apply,
-      smul_eq_mul]
-    exact Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦ by
-      simp only [ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv]
-      ring
-  -- `Σᵢ aₖᵢ T (A eᵢ) = T eₖ` for a linear form `T`, as `aₖᵢ = ⟪eᵢ, A⁻¹ eₖ⟫`.
-  have hrow (k : Fin n) (T : EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ) :
-      ∑ i, A (EuclideanSpace.single i 1) k * T (A (EuclideanSpace.single i 1)) =
-        T (EuclideanSpace.single k 1) := by
-    have h := (T.comp (A.toContinuousLinearEquiv : EuclideanSpace ℝ (Fin n) →L[ℝ] _))
-      |>.apply_eq_sum_single (A.symm (EuclideanSpace.single k 1))
-    simp only [ContinuousLinearMap.coe_comp, Function.comp_apply, ContinuousLinearEquiv.coe_coe,
-      LinearIsometryEquiv.coe_toContinuousLinearEquiv, LinearIsometryEquiv.apply_symm_apply] at h
-    refine (Finset.sum_congr rfl fun i _ ↦ ?_).trans h.symm
-    rw [A.apply_single_apply_eq_symm_apply_single, smul_eq_mul]
-  simp only [hd, Finset.sum_sub_distrib]
-  congr 1
-  · rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun l _ ↦ ?_
-    rw [← hrow k, Finset.mul_sum]
-    exact Finset.sum_congr rfl fun i _ ↦ by ring
-  · rw [Finset.sum_comm]
-    refine Finset.sum_congr rfl fun k _ ↦ ?_
-    rw [Finset.sum_comm]
-    simp only [← Finset.sum_mul, A.sum_apply_single_mul_apply_single_transpose, ite_mul, one_mul,
-      zero_mul, Finset.sum_ite_eq, Finset.mem_univ, ite_true]
-
-/-- **The flux density in rotated coordinates.** For a linear isometry `A` of `ℝⁿ` with matrix
-`aₖᵢ = (A eᵢ)ₖ`, the flux density of the coefficients `Σₖₗ aₖᵢ gₖₗ(A x) aₗⱼ` at `x` is the flux
-density of `g` at `A x`, when the coefficients `g` are differentiable at `A x`. -/
-theorem coordinateFluxIntegrand_comp_linearIsometryEquiv
-    (A : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n))
-    {g : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ} {x : EuclideanSpace ℝ (Fin n)}
-    (hg : ∀ i j, DifferentiableAt ℝ (fun y ↦ g y i j) (A x)) :
-    coordinateFluxIntegrand (fun y i j ↦ ∑ k, ∑ l,
-        A (EuclideanSpace.single i 1) k * g (A y) k l * A (EuclideanSpace.single j 1) l) x =
-      coordinateFluxIntegrand g (A x) := by
-  rw [coordinateFluxIntegrand_def, coordinateFluxIntegrand_def, A.norm_map]
-  simp only [sum_fderiv_sub_fderiv_comp_linearIsometryEquiv A hg, Finset.sum_sub_distrib,
-    sub_mul]
-  congr 1
-  · -- The divergence parts agree, as the coordinates of `A x` are `(A x)ₗ = Σⱼ aₗⱼ xⱼ`.
-    have hAx (l : Fin n) : A x l = ∑ j, A (EuclideanSpace.single j 1) l * x j := by
-      conv_lhs => rw [← (EuclideanSpace.basisFun (Fin n) ℝ).sum_repr x]
-      simp [mul_comm]
-    simp only [hAx, Finset.sum_mul, Finset.mul_sum, Finset.sum_div]
-    refine (Finset.sum_congr rfl fun j _ ↦ Finset.sum_comm).trans ?_
-    rw [Finset.sum_comm]
-    exact Finset.sum_congr rfl fun l _ ↦ Finset.sum_congr rfl fun j _ ↦
-      Finset.sum_congr rfl fun k _ ↦ by ring
-  · -- The trace parts are both `Σₖ D gₖₖ(A x) (A x) / |x|`.
-    have h3 (T : EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ) :
-        ∑ j, T (A (EuclideanSpace.single j 1)) * (x j / ‖x‖) = T (A x) / ‖x‖ := by
-      have h := (T.comp (A.toContinuousLinearEquiv : EuclideanSpace ℝ (Fin n) →L[ℝ] _))
-        |>.apply_eq_sum_single x
-      simp only [ContinuousLinearMap.coe_comp, Function.comp_apply, ContinuousLinearEquiv.coe_coe,
-        LinearIsometryEquiv.coe_toContinuousLinearEquiv] at h
-      rw [h, Finset.sum_div]
-      exact Finset.sum_congr rfl fun j _ ↦ by rw [smul_eq_mul]; ring
-    have h4 (T : EuclideanSpace ℝ (Fin n) →L[ℝ] ℝ) :
-        ∑ j, T (EuclideanSpace.single j 1) * (A x j / ‖x‖) = T (A x) / ‖x‖ := by
-      rw [T.apply_eq_sum_single (A x), Finset.sum_div]
-      exact Finset.sum_congr rfl fun j _ ↦ by rw [smul_eq_mul]; ring
-    simp only [Finset.sum_mul]
-    rw [Finset.sum_comm]
+    (hg : ∀ k l, DifferentiableAt ℝ (fun y ↦ g y k l) (A x)) :
+    coordinateFluxIntegrand (coordinatePullback A g) x = coordinateFluxIntegrand g (A x) := by
+  let D : Fin n → Fin n → Fin n → ℝ :=
+    fun q k l ↦ fderiv ℝ (fun z ↦ g z k l) (A x) (EuclideanSpace.single q 1)
+  have h1 : ∑ j, (∑ i, ∑ k, ∑ l, ∑ q, D q k l * A (EuclideanSpace.single i 1) q *
+        A (EuclideanSpace.single i 1) k * A (EuclideanSpace.single j 1) l) * (x j / ‖x‖) =
+      ∑ l, (∑ k, D k k l) * (A x l / ‖x‖) := by
+    rw [← A.sum_mul_apply_single_mul_apply_single_mul_div_norm x D]
+    refine Finset.sum_congr rfl fun j _ ↦ congrArg (· * _) ?_
+    refine Finset.sum_congr rfl fun i _ ↦ ?_
     conv_rhs => rw [Finset.sum_comm]
-    simp only [h3, h4]
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    rw [Finset.sum_comm]
+  have h2 : ∑ j, (∑ i, ∑ k, ∑ l, ∑ q, D q k l * A (EuclideanSpace.single j 1) q *
+        A (EuclideanSpace.single i 1) k * A (EuclideanSpace.single i 1) l) * (x j / ‖x‖) =
+      ∑ q, (∑ k, D q k k) * (A x q / ‖x‖) := by
+    rw [← A.sum_mul_apply_single_mul_apply_single_mul_div_norm x (fun r s t ↦ D t r s)]
+    refine Finset.sum_congr rfl fun j _ ↦ congrArg (· * _) ?_
+    refine Finset.sum_congr rfl fun i _ ↦ Finset.sum_congr rfl fun k _ ↦
+      Finset.sum_congr rfl fun l _ ↦ Finset.sum_congr rfl fun q _ ↦ by ring
+  rw [coordinateFluxIntegrand_def, coordinateFluxIntegrand_def, A.norm_map]
+  have hder := ContinuousLinearMap.fderiv_coordinatePullback
+    (A : EuclideanSpace ℝ (Fin n) →L[ℝ] _) (g := g) (x := x) hg
+  simp only [LinearIsometryEquiv.coe_coe''] at hder
+  simp_rw [hder, Finset.sum_sub_distrib, sub_mul]
+  rw [Finset.sum_sub_distrib, Finset.sum_sub_distrib]
+  exact congrArg₂ (· - ·) h1 h2
 
-/-- **The flux in rotated coordinates.** For a linear isometry `A` of `ℝⁿ` with matrix
-`aₖᵢ = (A eᵢ)ₖ`, the coefficients `Σₖₗ aₖᵢ gₖₗ(A x) aₗⱼ` have the normalized flux of `g` at
-radius `r`, when the coefficients `g` are differentiable on the sphere of radius `r`. -/
-theorem normalizedCoordinateFlux_comp_linearIsometryEquiv
+/-- **Orthogonal invariance of the normalized ADM flux.** Pulling back metric coefficients `g` by
+a linear isometric equivalence `A` preserves the normalized ADM flux at every radius `r` on whose
+sphere `g` is differentiable. -/
+theorem normalizedCoordinateFlux_pullback
     (A : EuclideanSpace ℝ (Fin n) ≃ₗᵢ[ℝ] EuclideanSpace ℝ (Fin n))
     {g : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ} {r : ℝ}
-    (hg : ∀ x ∈ sphere (0 : EuclideanSpace ℝ (Fin n)) r, ∀ i j,
-      DifferentiableAt ℝ (fun y ↦ g y i j) x) :
-    normalizedCoordinateFlux (fun y i j ↦ ∑ k, ∑ l,
-        A (EuclideanSpace.single i 1) k * g (A y) k l * A (EuclideanSpace.single j 1) l) r =
-      normalizedCoordinateFlux g r := by
-  -- `A` preserves the sphere of radius `r` and its area measure.
-  have hA := (A.toIsometryEquiv.measurePreserving_euclideanHausdorffMeasure (n - 1))
-    |>.setIntegral_preimage_emb A.toIsometryEquiv.toHomeomorph.measurableEmbedding
-      (coordinateFluxIntegrand g) (sphere 0 r)
-  rw [LinearIsometryEquiv.coe_toIsometryEquiv, A.preimage_sphere, map_zero] at hA
-  rw [normalizedCoordinateFlux_def, normalizedCoordinateFlux_def, ← hA,
+    (hg : ∀ x ∈ sphere (0 : EuclideanSpace ℝ (Fin n)) r, ∀ k l,
+      DifferentiableAt ℝ (fun y ↦ g y k l) (A x)) :
+    normalizedCoordinateFlux (coordinatePullback A g) r = normalizedCoordinateFlux g r := by
+  have hmp := A.toIsometryEquiv.measurePreserving_euclideanHausdorffMeasure (n - 1)
+  have hpre : (A.toIsometryEquiv : _ → _) ⁻¹' sphere (0 : EuclideanSpace ℝ (Fin n)) r =
+      sphere 0 r := by
+    ext x; simp
+  rw [normalizedCoordinateFlux_def, normalizedCoordinateFlux_def,
     setIntegral_congr_fun isClosed_sphere.measurableSet fun x hx ↦
-      coordinateFluxIntegrand_comp_linearIsometryEquiv A (hg (A x) (by simpa using hx))]
+      A.coordinateFluxIntegrand_pullback (hg x hx),
+    ← hpre]
+  congr 1
+  simpa using hmp.setIntegral_preimage_emb A.toIsometryEquiv.toHomeomorph.measurableEmbedding
+    (coordinateFluxIntegrand g) (sphere 0 r)
+
+end LinearIsometryEquiv
+
+namespace TauCeti
+
+variable {n : ℕ}
 
 /-! ### Rotating an end -/
 
@@ -199,10 +146,11 @@ private theorem pullbackMetricCoeff_comp_linearIsometryEquiv
     pullbackMetricCoeff I (φ ∘ A) x i j = ∑ k, ∑ l,
       A (EuclideanSpace.single i 1) k * pullbackMetricCoeff I φ (A x) k l *
         A (EuclideanSpace.single j 1) l := by
-  have hL := pullbackMetricCoeff_comp_continuousLinearMap (I := I)
-    (A.toContinuousLinearEquiv : EuclideanSpace ℝ (Fin n) →L[ℝ] _) (φ := φ) (x := x)
-  simp only [ContinuousLinearEquiv.coe_coe, LinearIsometryEquiv.coe_toContinuousLinearEquiv] at hL
-  exact hL (h.mdifferentiableAt (A.toLinearIsometry.mapsTo_compl_closedBall_zero R hx)) i j
+  rw [pullbackMetricCoeff_comp_of_differentiableAt (ψ := A)
+    (h.mdifferentiableAt (A.toLinearIsometry.mapsTo_compl_closedBall_zero R hx))
+    A.toContinuousLinearMap.differentiableAt]
+  refine (A.coordinatePullback_apply (pullbackMetricCoeff I φ) x i j).trans ?_
+  exact Finset.sum_congr rfl fun k _ ↦ Finset.sum_congr rfl fun l _ ↦ by ring
 
 /-- The derivatives of order `m ≤ 2` of the coefficients `g'ᵢⱼ - δᵢⱼ` of an end precomposed with
 a linear isometry `A` decay like `‖x‖^(-t-m)`: on the exterior they are
@@ -290,11 +238,15 @@ theorem normalizedCoordinateFlux_comp_linearIsometryEquiv
     normalizedCoordinateFlux (pullbackMetricCoeff I (φ ∘ A)) r =
       normalizedCoordinateFlux (pullbackMetricCoeff I φ) r := by
   have hext (x : EuclideanSpace ℝ (Fin n)) (hx : R < ‖x‖) : x ∈ (closedBall 0 R)ᶜ := by simpa
-  rw [normalizedCoordinateFlux_congr_of_eqOn (fun x hx ↦ funext₂ fun i j ↦
-      h.pullbackMetricCoeff_comp_linearIsometryEquiv A (hext x hx) i j) hr]
-  refine TauCeti.normalizedCoordinateFlux_comp_linearIsometryEquiv A fun x hx i j ↦ ?_
-  have hx' := hext x (by rw [mem_sphere_zero_iff_norm.1 hx]; exact hr)
-  exact ((h.contDiffOn_pullbackMetricCoeff i j).differentiableOn (by norm_num) x hx')
+  have hcoeff (x : EuclideanSpace ℝ (Fin n)) (hx : R < ‖x‖) :
+      pullbackMetricCoeff I (φ ∘ A) x = coordinatePullback A (pullbackMetricCoeff I φ) x :=
+    pullbackMetricCoeff_comp_of_differentiableAt
+      (h.mdifferentiableAt (A.toLinearIsometry.mapsTo_compl_closedBall_zero R (hext x hx)))
+      A.toContinuousLinearMap.differentiableAt
+  rw [normalizedCoordinateFlux_congr_of_eqOn hcoeff hr]
+  refine A.normalizedCoordinateFlux_pullback fun x hx i j ↦ ?_
+  have hx' := hext (A x) (by rw [A.norm_map, mem_sphere_zero_iff_norm.1 hx]; exact hr)
+  exact ((h.contDiffOn_pullbackMetricCoeff i j).differentiableOn (by norm_num) (A x) hx')
     |>.differentiableAt (isClosed_closedBall.isOpen_compl.mem_nhds hx')
 
 /-- **The mass does not change under a rotation of the coordinates.** The coordinate ADM flux of

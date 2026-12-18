@@ -264,7 +264,8 @@ private theorem hasDerivAt_shiftIntegrand
         𝓕 (fun y ↦ (frequencyDeriv j a).coefficient (y, ζ)) θ := by
     rw [← ha.coordinateDeriv_fourier_slice j θ ζ, coordinateDeriv_cons, coordinateDeriv_nil,
       hF.fderiv]
-  rw [ContinuousLinearMap.apply_eq_sum_single, Finset.smul_sum]
+  rw [← ContinuousLinearMap.coe_coe,
+    LinearMap.apply_eq_sum_smul_apply_single, ContinuousLinearMap.coe_coe, Finset.smul_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   simp only [hD, shiftIntegrand, (ha.frequencyDeriv j).fourier_spatialDeriv_slice,
     EuclideanSpace.inner_single_right, conj_trivial, one_mul, PiLp.neg_apply, PiLp.smul_apply,

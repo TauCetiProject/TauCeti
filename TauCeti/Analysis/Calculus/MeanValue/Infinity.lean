@@ -13,6 +13,8 @@ public import Mathlib.Analysis.SpecialFunctions.Pow.Real
 public import Mathlib.LinearAlgebra.Dimension.Finrank
 import Mathlib.Analysis.Calculus.MeanValue
 import Mathlib.Analysis.SpecialFunctions.Pow.Deriv
+import TauCeti.Analysis.SpecialFunctions.Pow.Asymptotics
+import TauCeti.Analysis.SpecialFunctions.Pow.Scaling
 import TauCeti.Analysis.InnerProductSpace.Projection.Basic
 
 /-!
@@ -147,6 +149,45 @@ theorem exists_forall_norm_fderiv_le_of_isBigO {f : E → F} {β : ℝ}
   have hz' : z ∈ (closedBall (0 : E) R)ᶜ := by simpa using (le_max_left R 0).trans_lt hz
   exact ⟨(hR hz').1, by
     simpa [Real.norm_of_nonneg (Real.rpow_nonneg (norm_nonneg z) _)] using (hR hz').2⟩
+
+/-- Mean-value estimate at infinity for a displacement of sublinear growth. -/
+theorem isBigO_comp_id_add_sub_of_isBigO_fderiv {β σ : ℝ} {f : E → F} {e : E → E}
+    (hf : ∀ᶠ x in cobounded E, DifferentiableAt ℝ f x)
+    (hdf : fderiv ℝ f =O[cobounded E] fun x ↦ ‖x‖ ^ β)
+    (he : e =O[cobounded E] fun x ↦ ‖x‖ ^ σ) (hσ1 : σ < 1) :
+    (fun x ↦ f (x + e x) - f x) =O[cobounded E] fun x ↦ ‖x‖ ^ (σ + β) := by
+  obtain ⟨R₀, -, C₂, hC₂, hR₀⟩ := exists_forall_norm_fderiv_le_of_isBigO hf hdf
+  obtain ⟨Ce, hCe⟩ := he.bound
+  set K : ℝ := max ((1 / 2 : ℝ) ^ β) ((3 / 2 : ℝ) ^ β)
+  refine IsBigO.of_bound (C₂ * K * Ce) ?_
+  filter_upwards [he.eventually_norm_le_half hσ1, hCe,
+    eventually_cobounded_le_norm (E := E) (max (2 * R₀ + 1) 1)] with x hxh hxe hxR
+  have hx0 : 0 < ‖x‖ := by linarith [le_max_right (2 * R₀ + 1) 1]
+  have hseg : ∀ y ∈ segment ℝ x (x + e x),
+      R₀ < ‖y‖ ∧ ‖x‖ / 2 ≤ ‖y‖ ∧ ‖y‖ ≤ 3 / 2 * ‖x‖ := fun y hy ↦ by
+    have hdist : ‖y - x‖ ≤ ‖e x‖ := by
+      simpa [dist_eq_norm, add_sub_cancel_left] using
+        Metric.mem_closedBall.mp (segment_subset_closedBall_left x (x + e x) hy)
+    exact ⟨by linarith [norm_sub_norm_le x y, norm_sub_rev x y, le_max_left (2 * R₀ + 1) 1],
+      by linarith [norm_sub_norm_le x y, norm_sub_rev x y], by linarith [norm_sub_norm_le y x]⟩
+  have hmvt := (convex_segment x (x + e x)).norm_image_sub_le_of_norm_fderiv_le
+    (f := f) (C := C₂ * K * ‖x‖ ^ β)
+    (fun y hy ↦ (hR₀ y (hseg y hy).1).1) (fun y hy ↦ ?_)
+    (left_mem_segment ℝ x (x + e x)) (right_mem_segment ℝ x (x + e x))
+  · rw [add_sub_cancel_left] at hmvt
+    have hpow : ‖x‖ ^ β * ‖x‖ ^ σ = ‖x‖ ^ (σ + β) := by
+      rw [← Real.rpow_add hx0]; congr 1; ring
+    have hK0 : 0 ≤ K := le_trans (by positivity) (le_max_left _ _)
+    rw [Real.norm_of_nonneg (Real.rpow_nonneg hx0.le _)] at hxe ⊢
+    calc ‖f (x + e x) - f x‖
+        ≤ C₂ * K * ‖x‖ ^ β * ‖e x‖ := hmvt
+      _ ≤ C₂ * K * ‖x‖ ^ β * (Ce * ‖x‖ ^ σ) := by gcongr
+      _ = C₂ * K * Ce * ‖x‖ ^ (σ + β) := by rw [← hpow]; ring
+  · obtain ⟨hymem, hylow, hyhi⟩ := hseg y hy
+    calc ‖fderiv ℝ f y‖ ≤ C₂ * ‖y‖ ^ β := (hR₀ y hymem).2
+      _ ≤ C₂ * (K * ‖x‖ ^ β) := mul_le_mul_of_nonneg_left
+          (Real.rpow_le_max_mul_rpow (a := 1 / 2) (by norm_num) hx0.le (by linarith) hyhi β) hC₂
+      _ = C₂ * K * ‖x‖ ^ β := by ring
 
 end NormedSpace
 

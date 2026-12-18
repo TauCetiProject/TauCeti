@@ -105,6 +105,15 @@ theorem tendsto_diam_image_finset_of_tendsto {ι β : Type*} {l : Filter β} {z 
   rintro _ ⟨k, hk, rfl⟩
   exact hn k hk
 
+/-- A property holding near infinity holds on every sufficiently large sphere. -/
+theorem eventually_forall_mem_sphere_of_eventually_cobounded
+    {X : Type*} [PseudoMetricSpace X] (c : X) {p : X → Prop}
+    (hp : ∀ᶠ x in Bornology.cobounded X, p x) :
+    ∀ᶠ r in Filter.atTop, ∀ x ∈ sphere c r, p x := by
+  obtain ⟨R, -, hR⟩ := (hasBasis_cobounded_compl_closedBall c).mem_iff.1 hp
+  exact (Filter.eventually_gt_atTop R).mono fun r hr x hx ↦
+    hR (by rwa [Set.mem_compl_iff, mem_closedBall, mem_sphere.1 hx, not_le])
+
 end Metric
 
 /-- A nonempty compact set in a pseudometric space attains its diameter at some pair of its

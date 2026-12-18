@@ -300,7 +300,8 @@ private theorem hasDerivAt_leftIntegrand (ha : a.HasProperInputSupport) (t : ℝ
   have h := (hg.comp_hasDerivAt t hl).const_smul (𝐞 ⟪θ, x⟫ : ℂ)
   refine (h.congr_of_eventuallyEq (.of_forall fun s ↦ ?_)).congr_deriv ?_
   · simp only [leftIntegrand_apply, Pi.smul_apply, Function.comp_apply, g]
-  rw [ContinuousLinearMap.apply_eq_sum_single _ c, Finset.smul_sum]
+  rw [← ContinuousLinearMap.coe_coe,
+    LinearMap.apply_eq_sum_smul_apply_single, ContinuousLinearMap.coe_coe, Finset.smul_sum]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [leftIntegrand_apply, (ha.frequencyDeriv j).fourier_spatialDerivSnd_slice,
     ContinuousLinearMap.comp_apply, ContinuousLinearMap.inr_apply,

@@ -193,7 +193,8 @@ theorem frequencyDeriv_compProdMap (P : CoordinateSpace n →L[ℝ] CoordinateSp
     funext η
     simp only [Function.comp_apply, coefficient_compProdMap]
   rw [← fderiv_coefficient_slice_single, hcomp, Q.comp_right_fderiv,
-    ContinuousLinearMap.comp_apply, ContinuousLinearMap.apply_eq_sum_single]
+    ContinuousLinearMap.comp_apply, ← ContinuousLinearMap.coe_coe,
+    LinearMap.apply_eq_sum_smul_apply_single, ContinuousLinearMap.coe_coe]
   simp only [coefficient_sum, Finset.sum_apply, coefficient_smul, Pi.smul_apply,
     coefficient_compProdMap, fderiv_coefficient_slice_single, ContinuousLinearEquiv.coe_coe]
   simp only [Complex.coe_smul]

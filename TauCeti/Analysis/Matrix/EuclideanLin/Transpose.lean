@@ -5,10 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.CStarAlgebra.Matrix
 public import Mathlib.Analysis.InnerProductSpace.Adjoint
-import TauCeti.Analysis.Normed.Lp.PiLp.Expansion
-import Mathlib.LinearAlgebra.Matrix.BilinearForm
 import TauCeti.Analysis.Matrix.EuclideanLin
 
 /-!
@@ -25,8 +22,6 @@ product as `Lᴴ`: `⟪a, L u⟫ = ⟪Lᴴ a, u⟫`. For a real matrix `Lᴴ = L
 * `Matrix.adjoint_toEuclideanLin_eq_toEuclideanLin_transpose`: the adjoint of the map of a real
   matrix `L` is the map of `Lᵀ`.
 * `Matrix.norm_toEuclideanLin_sq_sub_norm_sq`: `‖L u‖² - ‖u‖² = re ⟪(Lᴴ * L - 1) u, u⟫`.
-* `Matrix.inner_toEuclideanCLM_eq_of_pullback`: coordinate pullback of a matrix corresponds to
-  pulling back the bilinear form `⟪M₁ u, v⟫ = ⟪M₂ (L u), L v⟫`.
 -/
 
 public section
@@ -67,20 +62,5 @@ theorem norm_toEuclideanLin_sq_sub_norm_sq (L : Matrix m n 𝕜) (u : EuclideanS
   simp only [toLpLin_one, LinearMap.id_apply, Matrix.mul_one, inner_self_eq_norm_sq] at h
   rw [map_sub, LinearMap.sub_apply, inner_sub_left, map_sub, toLpLin_one,
     LinearMap.id_apply, inner_self_eq_norm_sq, h, inner_re_symm]
-
-/-- If `M₁ i j = ∑ k, ∑ l, M₂ k l * L (eᵢ) k * L (eⱼ) l`, then
-`⟪M₁ u, v⟫ = ⟪M₂ (L u), L v⟫` for all vectors `u, v : EuclideanSpace ℝ m`. -/
-theorem inner_toEuclideanCLM_eq_of_pullback
-    {M₁ : Matrix m m ℝ} {M₂ : Matrix n n ℝ}
-    {L : EuclideanSpace ℝ m →L[ℝ] EuclideanSpace ℝ n}
-    (h : ∀ i j, M₁ i j =
-      ∑ k, ∑ l, M₂ k l * L (EuclideanSpace.single i 1) k * L (EuclideanSpace.single j 1) l)
-    (u v : EuclideanSpace ℝ m) :
-    ⟪toEuclideanCLM (𝕜 := ℝ) M₁ u, v⟫_ℝ = ⟪toEuclideanCLM (𝕜 := ℝ) M₂ (L u), L v⟫_ℝ := by
-  rw [real_inner_comm, real_inner_comm (L v) _, inner_toEuclideanCLM, inner_toEuclideanCLM,
-    ← Matrix.toBilin'_apply', ← Matrix.toBilin'_apply',
-    Matrix.toBilin'_apply, Matrix.toBilin'_apply]
-  have hsum := L.toLinearMap.sum_mul_apply_mul_apply M₂ v u
-  simpa only [ContinuousLinearMap.coe_coe, h, mul_comm, mul_left_comm, mul_assoc] using hsum.symm
 
 end Matrix

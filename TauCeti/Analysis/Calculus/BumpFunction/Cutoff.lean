@@ -84,7 +84,7 @@ derivative rule when `g` is differentiable and `f` is differentiable on that set
 has a smooth compactly supported Urysohn function, equal to one exactly on the compact set and
 vanishing on the closed one (`IsCompact.exists_contDiff_hasCompactSupport_eq_one_iff`), and a map
 that is `C^k` on the intersection of two closed sets extends with class `C^k` to the first set while
-agreeing locally on the second (`TauCeti.exists_contDiffAt_of_isClosed_inter`).
+agreeing locally on the second (`TauCeti.exists_contDiffAt_eventuallyEq_of_contDiffAt_inter`).
 
 It also provides radial cutoffs between two concentric closed balls of radii `r < R` whose gradient
 is at most `c / (R - r)` and whose second derivative is at most `c / (R - r)²` for a universal
@@ -1404,7 +1404,7 @@ namespace TauCeti
 
 /-- A map of class `C^k` at each point of the intersection of two closed sets agrees locally
 on the second set with a map of class `C^k` at each point of the first. -/
-theorem exists_contDiffAt_of_isClosed_inter {E F : Type*} [NormedAddCommGroup E]
+theorem exists_contDiffAt_eventuallyEq_of_contDiffAt_inter {E F : Type*} [NormedAddCommGroup E]
     [NormedSpace ℝ E] [FiniteDimensional ℝ E] [NormedAddCommGroup F] [NormedSpace ℝ F]
     {k : ℕ∞} (hk : k ≠ ⊤) {A B : Set E} (hA : IsClosed A) (hB : IsClosed B) {V : E → F}
     (hV : ∀ x ∈ A ∩ B, ContDiffAt ℝ k V x) :

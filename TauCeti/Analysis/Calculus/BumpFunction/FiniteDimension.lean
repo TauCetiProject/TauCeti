@@ -217,7 +217,7 @@ theorem exists_contDiffAt_closedBall_eventuallyEq [FiniteDimensional ℝ E] {n :
     {c : E} {r : ℝ} (hf : ∀ x ∈ sphere c r, ContDiffAt ℝ n f x) :
     ∃ g : E → F, (∀ x ∈ closedBall c r, ContDiffAt ℝ n g x) ∧
       ∀ x ∉ ball c r, g =ᶠ[nhds x] f := by
-  apply exists_contDiffAt_of_isClosed_inter (k := n) (by simp) isClosed_closedBall
+  apply exists_contDiffAt_eventuallyEq_of_contDiffAt_inter (k := n) (by simp) isClosed_closedBall
     isOpen_ball.isClosed_compl
   rw [← Set.sdiff_eq, closedBall_sdiff_ball]
   exact hf

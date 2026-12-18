@@ -889,7 +889,9 @@ private theorem hasDerivAt_cutoffIntegrand (ψ : 𝓢(CoordinateSpace n, ℂ)) (
       (𝓕 ψ θ • fderiv ℝ (fun η ↦ b.coefficient (p.1, η)) (p.2 - s • θ) (-θ)) s :=
     (hb.comp_hasDerivAt s hpath).const_smul (𝓕 ψ θ)
   refine h.congr_deriv ?_
-  rw [map_neg, ContinuousLinearMap.apply_eq_sum_single, smul_neg, Finset.smul_sum,
+  rw [map_neg, ← ContinuousLinearMap.coe_coe,
+    LinearMap.apply_eq_sum_smul_apply_single, ContinuousLinearMap.coe_coe, smul_neg,
+    Finset.smul_sum,
     ← Finset.sum_neg_distrib]
   refine Finset.sum_congr rfl fun j _ ↦ ?_
   rw [cutoffIntegrand, fourier_schwartzPartial, fderiv_coefficient_slice_single,

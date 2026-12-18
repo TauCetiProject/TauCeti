@@ -191,6 +191,34 @@ end PiLp
 
 namespace TauCeti
 
+section
+
+variable {ι : Type*} [DecidableEq ι]
+
+/-- The symmetric derivative without the factor of one half. -/
+def symmetricDerivative (ξ : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι)
+    (x : EuclideanSpace ℝ ι) (i j : ι) : ℝ :=
+  fderiv ℝ (fun y ↦ ξ y j) x (EuclideanSpace.single i 1) +
+    fderiv ℝ (fun y ↦ ξ y i) x (EuclideanSpace.single j 1)
+
+/-- Components of the symmetric derivative. -/
+theorem symmetricDerivative_apply (ξ : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι)
+    (x : EuclideanSpace ℝ ι) (i j : ι) :
+    symmetricDerivative ξ x i j =
+      fderiv ℝ (fun y ↦ ξ y j) x (EuclideanSpace.single i 1) +
+        fderiv ℝ (fun y ↦ ξ y i) x (EuclideanSpace.single j 1) :=
+  (rfl)
+
+/-- A twice continuously differentiable field has a C¹ symmetric derivative. -/
+theorem contDiffAt_symmetricDerivative [Fintype ι]
+    {ξ : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι} {x : EuclideanSpace ℝ ι}
+    (hξ : ContDiffAt ℝ 2 ξ x) (i j : ι) :
+    ContDiffAt ℝ 1 (fun y ↦ symmetricDerivative ξ y i j) x := by
+  have hD (k l : ι) := hξ.fderiv_piLp_apply (m := 1) (by norm_num) k (EuclideanSpace.single l 1)
+  exact (hD j i).add (hD i j)
+
+end
+
 variable {ι F : Type*} [Fintype ι] [NormedAddCommGroup F] [NormedSpace ℝ F]
 
 /-- The second derivative of a function on Euclidean space, read through the coordinates

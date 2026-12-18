@@ -6,9 +6,11 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Riemannian.AsymptoticallyEuclidean.Flux
+public import Mathlib.MeasureTheory.Integral.Asymptotics
 import Mathlib.Analysis.Calculus.ContDiff.WithLp
-import TauCeti.Analysis.Distribution.TestFunction.Divergence
+import TauCeti.Analysis.Calculus.FDeriv.Trace
 import TauCeti.Geometry.Euclidean.Volume.Divergence
+import TauCeti.MeasureTheory.Integral.DominatedConvergence
 
 /-!
 # The divergence form of the ADM flux
@@ -69,7 +71,7 @@ public section
 
 noncomputable section
 
-open MeasureTheory Measure Metric Set Filter Module
+open Bornology MeasureTheory Measure Metric Set Filter Module
 open scoped Topology InnerProductSpace
 
 namespace TauCeti
@@ -337,5 +339,94 @@ theorem exists_tendsto_normalizedCoordinateFlux_of_integrableOn
     ∃ m, Tendsto (normalizedCoordinateFlux g) atTop (𝓝 m) :=
   ⟨_, tendsto_normalizedCoordinateFlux_of_integrableOn (r := max R 0 + 1) (by positivity)
     ((le_max_left R 0).trans_lt (lt_add_one _)) hg hL⟩
+
+/-- Eventual regularity and integrability of the linearized scalar curvature suffice for
+convergence of the normalized flux. -/
+theorem exists_tendsto_normalizedCoordinateFlux_of_integrableAtFilter_linearizedScalarCurvature
+    {g : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ}
+    (hg : ∀ᶠ x in cobounded _, ∀ i j, ContDiffAt ℝ 2 (fun y ↦ g y i j) x)
+    (hint : IntegrableAtFilter (linearizedScalarCurvature g) (cobounded _)) :
+    ∃ m, Tendsto (normalizedCoordinateFlux g) atTop (𝓝 m) := by
+  obtain ⟨s, hs, hL⟩ := hint
+  obtain ⟨R, -, hR⟩ :=
+    (hasBasis_cobounded_compl_closedBall (0 : EuclideanSpace ℝ (Fin n))).mem_iff.1
+      (inter_mem hs hg)
+  exact exists_tendsto_normalizedCoordinateFlux_of_integrableOn
+    (fun i j x hx ↦ ((hR hx).2 i j).contDiffWithinAt) (hL.mono_set fun x hx ↦ (hR hx).1)
+
+/-! ### Translation invariance of the ADM mass -/
+
+/-- **Translation invariance of the ADM flux difference.** If metric coefficients `g` are `C²` near
+infinity and their linearized scalar curvature is integrable at infinity, then for any translation
+`c` the normalized flux of `x ↦ g (x + c)` at radius `r` differs from the normalized flux of `g` at
+radius `r + ‖c‖` by `o(1)` as `r → ∞`. -/
+theorem tendsto_normalizedCoordinateFlux_comp_add_sub
+    {g : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ} {c : EuclideanSpace ℝ (Fin n)}
+    (hg : ∀ᶠ x in cobounded _, ∀ i j, ContDiffAt ℝ 2 (fun y ↦ g y i j) x)
+    (hL : IntegrableAtFilter (linearizedScalarCurvature g) (cobounded _)) :
+    Tendsto (fun r ↦ normalizedCoordinateFlux (fun x ↦ g (x + c)) r -
+      normalizedCoordinateFlux g (r + ‖c‖)) atTop (𝓝 0) := by
+  by_cases hn : n < 2
+  · simp [normalizedCoordinateFlux_eq_zero_of_lt_two _ hn]
+  obtain ⟨s, hs, hLs⟩ := hL
+  obtain ⟨R₀, -, hR₀⟩ :=
+    (hasBasis_cobounded_compl_closedBall (0 : EuclideanSpace ℝ (Fin n))).mem_iff.1
+      (Filter.inter_mem hg hs)
+  have hInt : IntegrableOn (fun x ↦ ‖linearizedScalarCurvature g x‖)
+      (closedBall (0 : EuclideanSpace ℝ (Fin n)) R₀)ᶜ :=
+    (hLs.mono_set fun x hx ↦ (hR₀ hx).2).norm
+  set K : ℝ := 2 * ((n : ℝ) - 1) * roundSphereVolume (n - 1)
+  have hK : 0 < K := by
+    have : (2 : ℝ) ≤ n := by exact_mod_cast (not_lt.1 hn)
+    exact mul_pos (mul_pos two_pos (by linarith)) (roundSphereVolume_pos (n - 1))
+  have htail : Tendsto (fun r : ℝ ↦ (∫ x in (ball (0 : EuclideanSpace ℝ (Fin n)) (r - ‖c‖))ᶜ,
+      ‖linearizedScalarCurvature g x‖
+        ∂(volume.restrict (closedBall (0 : EuclideanSpace ℝ (Fin n)) R₀)ᶜ)) / K)
+      atTop (𝓝 0) := by
+    simpa [zero_div, sub_eq_add_neg] using
+      ((tendsto_setIntegral_compl_ball
+        (μ := volume.restrict (closedBall (0 : EuclideanSpace ℝ (Fin n)) R₀)ᶜ)
+        hInt (0 : EuclideanSpace ℝ (Fin n))).comp
+        (tendsto_atTop_add_const_right atTop (-‖c‖) tendsto_id)).div_const K
+  refine squeeze_zero_norm' ?_ htail
+  filter_upwards [eventually_gt_atTop (max R₀ 0 + ‖c‖)] with r hr
+  have hr0 : 0 ≤ r := by linarith [le_max_right R₀ 0, norm_nonneg c]
+  have hrc : R₀ < r - ‖c‖ := by linarith [le_max_left R₀ 0]
+  have hcompl : (ball (0 : EuclideanSpace ℝ (Fin n)) (r - ‖c‖))ᶜ ⊆ (closedBall 0 R₀)ᶜ :=
+    fun x hx ↦ by
+      rw [mem_compl_iff, mem_closedBall_zero_iff, not_le]
+      exact hrc.trans_le (by simpa [mem_ball_zero_iff] using hx)
+  have hshell : closedBall (0 : EuclideanSpace ℝ (Fin n)) (r + ‖c‖) \ ball c r ⊆
+      (closedBall 0 R₀)ᶜ := fun x hx ↦
+    hcompl (by rw [mem_compl_iff, mem_ball_zero_iff, not_lt]
+               have hrx : r ≤ ‖x - c‖ := by simpa [dist_eq_norm] using hx.2
+               linarith [norm_sub_le x c])
+  have hsub : ball (0 : EuclideanSpace ℝ (Fin n)) (r + ‖c‖) \ closedBall c r ⊆
+      (ball 0 (r - ‖c‖))ᶜ := fun x hx ↦ by
+    rw [mem_compl_iff, mem_ball_zero_iff, not_lt]
+    have hrx : r < ‖x - c‖ := by simpa [dist_eq_norm] using hx.2
+    linarith [norm_sub_le x c]
+  have hid := normalizedCoordinateFlux_sub_comp_add_eq_setIntegral_linearizedScalarCurvature
+    (c := c) hr0 le_rfl fun x hx ↦ (hR₀ (hshell hx)).1
+  rw [← neg_sub, norm_neg, hid, norm_div, Real.norm_of_nonneg hK.le,
+    Measure.restrict_restrict measurableSet_ball.compl, inter_eq_left.2 hcompl]
+  gcongr
+  exact (norm_integral_le_integral_norm _).trans (setIntegral_mono_set
+    (hInt.mono_set hcompl) (ae_of_all _ fun _ ↦ norm_nonneg _) (Eventually.of_forall hsub))
+
+/-- **Translation invariance of the ADM mass.** If metric coefficients `g` are `C²` near infinity
+and their linearized scalar curvature is integrable at infinity, then `g` and its translate
+`x ↦ g (x + c)` have the same ADM mass. -/
+theorem tendsto_normalizedCoordinateFlux_comp_add_iff
+    {g : EuclideanSpace ℝ (Fin n) → Fin n → Fin n → ℝ} {c : EuclideanSpace ℝ (Fin n)} {m : ℝ}
+    (hg : ∀ᶠ x in cobounded _, ∀ i j, ContDiffAt ℝ 2 (fun y ↦ g y i j) x)
+    (hL : IntegrableAtFilter (linearizedScalarCurvature g) (cobounded _)) :
+    Tendsto (normalizedCoordinateFlux fun x ↦ g (x + c)) atTop (𝓝 m) ↔
+      Tendsto (normalizedCoordinateFlux g) atTop (𝓝 m) := by
+  have hdist : Tendsto (fun r ↦ dist (normalizedCoordinateFlux (fun x ↦ g (x + c)) r)
+      (normalizedCoordinateFlux g (r + ‖c‖))) atTop (𝓝 0) := by
+    simpa [dist_eq_norm] using (tendsto_normalizedCoordinateFlux_comp_add_sub (c := c) hg hL).norm
+  rw [tendsto_iff_of_dist hdist, ← Function.comp_def (normalizedCoordinateFlux g),
+    ← tendsto_map'_iff, Filter.map_add_atTop_eq]
 
 end TauCeti

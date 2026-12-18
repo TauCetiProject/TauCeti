@@ -481,6 +481,14 @@ theorem isBigO_norm_rpow_norm_rpow_cobounded {a b : ℝ} (hab : a ≤ b) :
   · exact (isLittleO_norm_rpow_norm_rpow_cobounded hab).isBigO
   · exact isBigO_refl _ _
 
+/-- If `e = O(‖x‖ ^ σ)` with `σ < 1`, then `‖e x‖ ≤ ‖x‖ / 2` near infinity. -/
+theorem _root_.Asymptotics.IsBigO.eventually_norm_le_half {F : Type*}
+    [SeminormedAddCommGroup F] {σ : ℝ} {e : E → F}
+    (he : e =O[cobounded E] fun x ↦ ‖x‖ ^ σ) (hσ1 : σ < 1) :
+    ∀ᶠ x in cobounded E, ‖e x‖ ≤ ‖x‖ / 2 := by
+  have h := he.trans_isLittleO (isLittleO_norm_rpow_norm_rpow_cobounded hσ1)
+  simpa [div_eq_inv_mul] using h.def (c := (2 : ℝ)⁻¹) (by positivity)
+
 /-- Near infinity, `‖s‖ ^ a * ‖s‖ ^ b = ‖s‖ ^ (a + b)`. -/
 theorem norm_rpow_mul_eventuallyEq_cobounded (a b : ℝ) :
     (fun s : E ↦ ‖s‖ ^ a * ‖s‖ ^ b) =ᶠ[cobounded E] fun s ↦ ‖s‖ ^ (a + b) := by

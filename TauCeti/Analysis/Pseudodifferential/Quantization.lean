@@ -830,7 +830,8 @@ theorem contDiff_quantizeSchwartzValue (a : Symbol n V W m) (u : 𝓢(Coordinate
         ∑ j, h j •
           fderiv ℝ (quantizeSchwartzValue a.coefficient u) x (EuclideanSpace.single j 1) := by
       funext x
-      exact (fderiv ℝ (quantizeSchwartzValue a.coefficient u) x).apply_eq_sum_single h
+      exact (fderiv ℝ (quantizeSchwartzValue a.coefficient u) x).toLinearMap
+        |>.apply_eq_sum_smul_apply_single h
     rw [hsum]
     exact ContDiff.sum fun j _ ↦ (hj j).const_smul (h j)
 
