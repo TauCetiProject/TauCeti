@@ -34,6 +34,8 @@ A partial isomorphism `φ`, an isomorphism between dense opens of `X` and `Y` (M
   `AlgebraicGeometry.Scheme.PartialIso.toPartialMap_ofIso`: the identity partial isomorphism and
   the partial isomorphism of an isomorphism of schemes have the partial maps of the corresponding
   morphisms.
+* `AlgebraicGeometry.Scheme.Opens.toPartialMap_partialIsoOfDense`: the identity of a dense open
+  `U ⊆ X`, as a partial isomorphism from `U` to `X`, has the partial map of the inclusion of `U`.
 -/
 
 public section
@@ -127,3 +129,14 @@ theorem eq_symm_toRationalMap_of_comp_eq_id [IrreducibleSpace X] [IrreducibleSpa
     _ = φ.symm.toRationalMap := by rw [RationalMap.comp_assoc, h, RationalMap.comp_id]
 
 end AlgebraicGeometry.Scheme.PartialIso
+
+namespace AlgebraicGeometry.Scheme.Opens
+
+/-- The partial map of the identity of a dense open `U ⊆ X`, viewed as a partial isomorphism from
+`U` to `X`, is that of the inclusion `U.ι`. -/
+@[simp]
+theorem toPartialMap_partialIsoOfDense {X : Scheme.{u}} (U : X.Opens) (hU : Dense (U : Set X)) :
+    (U.partialIsoOfDense hU).toPartialMap = U.ι.toPartialMap :=
+  PartialMap.ext _ _ rfl (by simp)
+
+end AlgebraicGeometry.Scheme.Opens

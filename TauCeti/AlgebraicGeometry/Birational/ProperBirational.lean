@@ -13,13 +13,13 @@ public import TauCeti.AlgebraicGeometry.Birational.Graph.Morphism
 
 A partial isomorphism `φ : X ⤏ Y` of schemes (Mathlib's `AlgebraicGeometry.Scheme.PartialIso`, an
 isomorphism `φ : U ≅ V` of dense opens) is a *proper birational map* when the closure `Γ_φ` of its
-graph in `X × Y` is proper over both factors. Here `Γ_φ` is the graph of the rational map of `φ`
-(`AlgebraicGeometry.Scheme.RationalMap.graph`), so the notion depends only on that rational map: two
-partial isomorphisms agreeing on a dense open are proper birational together. For `X` reduced,
-`Γ_φ` is the scheme-theoretic closure of the graph of `φ` on its own source, the graph closure
-`TauCeti.AlgebraicGeometry.graphClosure` over the terminal scheme, and the definition is the
-condition on that closure. Proper birational maps are the maps that weak factorization theorems
-factor into blow-ups and blow-downs along regular centres.
+graph in `X × Y` is proper over both factors. Here `Γ_φ` is the scheme-theoretic image of the graph
+`(ι_U, φ) : U → X × Y` of `φ` on its source, the graph closure
+`TauCeti.AlgebraicGeometry.graphClosure` over the terminal scheme. For `X` reduced, `Γ_φ` is the
+graph of the rational map of `φ` (`AlgebraicGeometry.Scheme.RationalMap.graph`), so the notion
+depends only on that rational map: two partial isomorphisms of a reduced scheme agreeing on a dense
+open are proper birational together. Weak factorization theorems factor proper birational maps
+between regular schemes in characteristic zero into blow-ups and blow-downs along regular centres.
 
 For reduced `X` and `Y` the exchange of factors identifies `Γ_φ` with `Γ_{φ⁻¹}`, so `φ` is proper
 birational exactly when `φ.symm` is. For `X` reduced and `Y` separated, the graph of a morphism
@@ -28,8 +28,11 @@ map is that of `f` is proper birational exactly when `f` is proper. In particula
 isomorphisms and the identity are proper birational maps, while the identity of a dense open
 `U ⊆ X`, viewed as a partial isomorphism from `U` to `X`, is proper birational only when `U = X`:
 properness over both factors is not automatic, as the open immersion of the affine line into the
-projective line shows. Finally the projections of the graph of a proper birational map are
-modifications, isomorphisms over the domains of definition of `φ` and of `φ⁻¹`.
+projective line shows. Finally, for `X` reduced and `Y` separated, and when the inclusion of the
+domain of definition of `φ` is quasi-compact (for instance `X` locally Noetherian), the first
+projection of the graph of a proper birational map is a modification, an isomorphism over that
+domain; symmetrically for the second projection, with `X` and `Y` reduced, `X` separated and the
+inclusion of the domain of definition of `φ⁻¹` quasi-compact.
 
 ## Main definitions
 
@@ -38,10 +41,10 @@ modifications, isomorphisms over the domains of definition of `φ` and of `φ⁻
 
 ## Main results
 
-* `AlgebraicGeometry.Scheme.PartialIso.isProperBirational_iff_of_toRationalMap_eq`: the condition
-  depends only on the rational map of `φ`.
-* `AlgebraicGeometry.Scheme.PartialIso.isProperBirational_iff_isProper_graphClosure`: for `X`
-  reduced, the condition on the closure of the graph of `φ` on its source.
+* `AlgebraicGeometry.Scheme.PartialIso.isProperBirational_iff_isProper_graph`: for `X` reduced, the
+  condition on the graph of the rational map of `φ`.
+* `AlgebraicGeometry.Scheme.PartialIso.isProperBirational_iff_of_toRationalMap_eq`: for `X`
+  reduced, the condition depends only on the rational map of `φ`.
 * `AlgebraicGeometry.Scheme.PartialIso.isProperBirational_symm_iff`: for reduced schemes, `φ` is
   proper birational if and only if `φ.symm` is.
 * `AlgebraicGeometry.Scheme.PartialIso.isProperBirational_iff_isProper_of_toRationalMap_eq`: for
@@ -53,8 +56,10 @@ modifications, isomorphisms over the domains of definition of `φ` and of `φ⁻
   open `U` of a reduced separated scheme `X` is a proper birational map from `U` to `X` if and only
   if `U = X`.
 * `AlgebraicGeometry.Scheme.PartialIso.IsProperBirational.isModification_graphFst` and
-  `AlgebraicGeometry.Scheme.PartialIso.IsProperBirational.isModification_graphSnd`: the
-  projections of the graph of a proper birational map are modifications.
+  `AlgebraicGeometry.Scheme.PartialIso.IsProperBirational.isModification_graphSnd`: for reduced
+  separated schemes, when the inclusions of the domains of definition of `φ` and of `φ⁻¹` are
+  quasi-compact (for instance for locally Noetherian schemes), the projections of the graph of a
+  proper birational map are modifications.
 
 ## References
 
@@ -76,30 +81,24 @@ namespace AlgebraicGeometry.Scheme.PartialIso
 variable {X Y : Scheme.{u}}
 
 /-- A partial isomorphism `φ : X ⤏ Y` is a *proper birational map* when the closure `Γ_φ` of its
-graph in `X × Y`, the graph of the rational map of `φ`, is proper over both factors
-(Abramovich–Karu–Matsuki–Włodarczyk, Definition 1.5.3; Abramovich–Temkin 2019, §1.6). -/
+graph in `X × Y`, the scheme-theoretic image of the graph `(ι_U, φ) : U → X × Y` of `φ` on its
+source `U`, is proper over both factors (Abramovich–Karu–Matsuki–Włodarczyk, Definition 1.5.3;
+Abramovich–Temkin 2019, §1.6). -/
 @[mk_iff]
 structure IsProperBirational (φ : X.PartialIso Y) : Prop where
-  /-- The first projection `Γ_φ → X` of the graph is proper. -/
-  isProper_graphFst : IsProper (RationalMap.graphFst φ.toRationalMap)
-  /-- The second projection `Γ_φ → Y` of the graph is proper. -/
-  isProper_graphSnd : IsProper (RationalMap.graphSnd φ.toRationalMap)
+  /-- The first projection `Γ_φ → X` of the graph closure is proper. -/
+  isProper_graphClosureFst : IsProper (graphClosureFst (terminal.from X) (terminal.from Y) φ.source
+    (φ.iso.hom ≫ φ.target.ι) (terminal.hom_ext _ _))
+  /-- The second projection `Γ_φ → Y` of the graph closure is proper. -/
+  isProper_graphClosureSnd : IsProper (graphClosureSnd (terminal.from X) (terminal.from Y) φ.source
+    (φ.iso.hom ≫ φ.target.ι) (terminal.hom_ext _ _))
 
-/-- Being a proper birational map depends only on the rational map: two partial isomorphisms
-agreeing on a dense open are proper birational together. -/
-theorem isProperBirational_iff_of_toRationalMap_eq {φ ψ : X.PartialIso Y}
-    (h : φ.toRationalMap = ψ.toRationalMap) :
-    φ.IsProperBirational ↔ ψ.IsProperBirational := by
-  rw [isProperBirational_iff, isProperBirational_iff, h]
-
-/-- For `X` reduced, `φ` is a proper birational map if and only if the scheme-theoretic closure of
-the graph `(ι_U, φ) : U → X × Y` of `φ` on its source `U` is proper over both factors. -/
-theorem isProperBirational_iff_isProper_graphClosure [IsReduced X] (φ : X.PartialIso Y) :
+/-- For `X` reduced, `φ` is a proper birational map if and only if the graph `Γ_φ ⊆ X × Y` of the
+rational map of `φ` is proper over both factors. -/
+theorem isProperBirational_iff_isProper_graph [IsReduced X] (φ : X.PartialIso Y) :
     φ.IsProperBirational ↔
-      IsProper (graphClosureFst (terminal.from X) (terminal.from Y) φ.source
-        (φ.iso.hom ≫ φ.target.ι) (terminal.hom_ext _ _)) ∧
-      IsProper (graphClosureSnd (terminal.from X) (terminal.from Y) φ.source
-        (φ.iso.hom ≫ φ.target.ι) (terminal.hom_ext _ _)) := by
+      IsProper (RationalMap.graphFst φ.toRationalMap) ∧
+        IsProper (RationalMap.graphSnd φ.toRationalMap) := by
   have : φ.toPartialMap.IsOver (terminal.from X) (terminal.from Y) := ⟨terminal.hom_ext _ _⟩
   -- the graph of the rational map of `φ` is the graph closure of `φ.toPartialMap`, whose domain
   -- and morphism are `φ.source` and `φ.iso.hom ≫ φ.target.ι` by definition
@@ -110,6 +109,25 @@ theorem isProperBirational_iff_isProper_graphClosure [IsReduced X] (φ : X.Parti
     MorphismProperty.cancel_left_of_respectsIso @IsProper,
     MorphismProperty.cancel_left_of_respectsIso @IsProper]
   rfl
+
+/-- For `X` reduced, the first projection of the graph of the rational map of a proper birational
+map is proper. -/
+theorem IsProperBirational.isProper_graphFst [IsReduced X] {φ : X.PartialIso Y}
+    (hφ : φ.IsProperBirational) : IsProper (RationalMap.graphFst φ.toRationalMap) :=
+  ((isProperBirational_iff_isProper_graph φ).mp hφ).1
+
+/-- For `X` reduced, the second projection of the graph of the rational map of a proper birational
+map is proper. -/
+theorem IsProperBirational.isProper_graphSnd [IsReduced X] {φ : X.PartialIso Y}
+    (hφ : φ.IsProperBirational) : IsProper (RationalMap.graphSnd φ.toRationalMap) :=
+  ((isProperBirational_iff_isProper_graph φ).mp hφ).2
+
+/-- For `X` reduced, being a proper birational map depends only on the rational map: two partial
+isomorphisms agreeing on a dense open are proper birational together. -/
+theorem isProperBirational_iff_of_toRationalMap_eq [IsReduced X] {φ ψ : X.PartialIso Y}
+    (h : φ.toRationalMap = ψ.toRationalMap) :
+    φ.IsProperBirational ↔ ψ.IsProperBirational := by
+  rw [isProperBirational_iff_isProper_graph, isProperBirational_iff_isProper_graph, h]
 
 section Symm
 
@@ -122,7 +140,7 @@ theorem IsProperBirational.symm {φ : X.PartialIso Y} (hφ : φ.IsProperBiration
   have hk := φ.ker_graphLift_comp_pullbackSymmetry_hom
   have := hφ.isProper_graphFst
   have := hφ.isProper_graphSnd
-  constructor
+  refine (isProperBirational_iff_isProper_graph _).mpr ⟨?_, ?_⟩
   · rw [← RationalMap.graphSwapIso_inv_graphSnd hk]
     infer_instance
   · rw [← RationalMap.graphSwapIso_inv_graphFst hk]
@@ -147,7 +165,7 @@ if and only if `f` is proper: the graph of `f` is isomorphic to `X` by its first
 its second projection is `f` after that isomorphism. -/
 theorem isProperBirational_iff_isProper_of_toRationalMap_eq {φ : X.PartialIso Y} (f : X ⟶ Y)
     (h : φ.toRationalMap = f.toRationalMap) : φ.IsProperBirational ↔ IsProper f := by
-  rw [isProperBirational_iff, h, Hom.graphSnd_toRationalMap,
+  rw [isProperBirational_iff_isProper_graph, h, Hom.graphSnd_toRationalMap,
     MorphismProperty.cancel_left_of_respectsIso @IsProper]
   exact and_iff_right inferInstance
 
@@ -226,7 +244,8 @@ birational map. -/
 theorem isProperBirational_partialIsoOfDense_iff {X : Scheme.{u}} [IsReduced X] [X.IsSeparated]
     {U : X.Opens} (hU : Dense (U : Set X)) :
     (U.partialIsoOfDense hU).IsProperBirational ↔ U = ⊤ := by
-  rw [PartialIso.isProperBirational_iff_isProper_of_toRationalMap_eq U.ι rfl]
+  rw [PartialIso.isProperBirational_iff_isProper_of_toRationalMap_eq U.ι
+    (congrArg PartialMap.toRationalMap (toPartialMap_partialIsoOfDense U hU))]
   refine ⟨fun _ ↦ ?_, fun h ↦ ?_⟩
   · have hc : IsClosed (U : Set X) := by
       rw [← Opens.range_ι]
