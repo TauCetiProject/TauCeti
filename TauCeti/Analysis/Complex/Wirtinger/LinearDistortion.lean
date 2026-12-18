@@ -8,6 +8,7 @@ module
 public import TauCeti.Analysis.Complex.Wirtinger.Coefficients
 public import TauCeti.Analysis.InnerProductSpace.LinearDistortion
 public import TauCeti.Analysis.InnerProductSpace.SingularValues.Least
+public import TauCeti.LinearAlgebra.Determinant.Order
 import Mathlib.Analysis.SpecialFunctions.Complex.Arg
 import Mathlib.LinearAlgebra.Complex.Orientation
 import Mathlib.RingTheory.Complex
@@ -73,10 +74,24 @@ of `z ↦ a (z + μ conj z)` is `μ` (`LinearMap.beltramiCoeff_mul_mul_wirtinger
 Conversely, for `a ≠ 0` and `‖μ‖ < 1` the map `z ↦ a (z + μ conj z)` has positive determinant
 (`TauCeti.det_wirtingerPartsCLM_one_pos`, `TauCeti.det_mul_mul_wirtingerPartsCLM_one_pos`).
 
+The coefficient of a composition and that of the actual inverse satisfy the classical
+Beltrami formulas (`LinearMap.coe_beltramiCoeff_comp`, `LinearEquiv.coe_beltramiCoeff_symm`).
+The phase is `conj a / a` for the inner map's complex coefficient `a`; it has norm one, so the
+inverse coefficient has the same norm (`LinearEquiv.norm_coe_beltramiCoeff_symm`). The composition
+denominator is the composite's complex coefficient divided by the product of the two complex
+coefficients, and is nonzero by positivity of the determinants.
+
 ## References
 
 * L. V. Ahlfors, *Lectures on Quasiconformal Mappings*, 2nd ed., AMS University Lecture Series
   **38**, 2006, Chapter I.
+* The composition formula is adapted from
+  [Li-Zhong-QC-formalization](https://github.com/xiaodaonaoyangyang-prog/Li-Zhong-QC-formalization/tree/1c0d5473c020b66ed5106331a38a61536760b9b2),
+  equation (6.8), copyright 2026 Wu Xiaobin, released under Apache-2.0, as incorporated in
+  [S06_C1Quasiconformal.lean](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/External/LiZhongQC/Ch01/S06_C1Quasiconformal.lean#L525).
+  The corresponding smooth-surface formula is
+  [BeltramiComposition.lean](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/Geometry/Teichmuller/BeltramiComposition.lean#L34),
+  also released under Apache-2.0.
 -/
 
 public section
@@ -363,8 +378,11 @@ theorem det_wirtingerPartsCLM_one_pos {μ : ℂ} (hμ : ‖μ‖ < 1) :
 /-- `z ↦ a (z + μ conj z)` has positive determinant for `a ≠ 0` and `‖μ‖ < 1`. -/
 theorem det_mul_mul_wirtingerPartsCLM_one_pos {a μ : ℂ} (ha : a ≠ 0) (hμ : ‖μ‖ < 1) :
     0 < (LinearMap.mul ℝ ℂ a * wirtingerPartsCLM 1 μ : ℂ →ₗ[ℝ] ℂ).det := by
-  rw [← Algebra.coe_lmul_eq_mul, map_mul, ← Algebra.norm_apply, Algebra.norm_complex_apply]
-  exact mul_pos (normSq_pos.2 ha) (det_wirtingerPartsCLM_one_pos hμ)
+  rw [Module.End.mul_eq_comp]
+  apply LinearMap.det_comp_pos
+  · rw [← Algebra.coe_lmul_eq_mul, ← Algebra.norm_apply, Algebra.norm_complex_apply]
+    exact normSq_pos.2 ha
+  · exact det_wirtingerPartsCLM_one_pos hμ
 
 /-! ### Checks -/
 
@@ -478,4 +496,61 @@ theorem beltramiCoeff_mul_mul_wirtingerPartsCLM_one {a : ℂ} (μ : Metric.ball 
     (mul ℝ ℂ a * wirtingerPartsCLM 1 (μ : ℂ)).beltramiCoeff h = μ :=
   Subtype.ext (coe_beltramiCoeff_mul_mul_wirtingerPartsCLM_one h)
 
+/-- The Beltrami coefficient of a composition of real-linear planar maps of positive
+determinant, with phase `conj M.complexCoeff / M.complexCoeff` for the inner map `M`. -/
+theorem coe_beltramiCoeff_comp (L M : ℂ →ₗ[ℝ] ℂ) (hL : 0 < L.det) (hM : 0 < M.det) :
+    ((L.comp M).beltramiCoeff (L.det_comp_pos M hL hM) : ℂ) =
+      ((M.beltramiCoeff hM : ℂ) +
+        conj M.complexCoeff / M.complexCoeff * (L.beltramiCoeff hL : ℂ)) /
+      (1 + conj M.complexCoeff / M.complexCoeff * conj (M.beltramiCoeff hM : ℂ) *
+        (L.beltramiCoeff hL : ℂ)) := by
+  have ha := complexCoeff_ne_zero hM
+  have hb := complexCoeff_ne_zero hL
+  have hca : conj M.complexCoeff ≠ 0 := (map_ne_zero _).2 ha
+  have hc := complexCoeff_ne_zero (L := L.comp M)
+    (L.det_comp_pos M hL hM)
+  have hden : 1 + conj M.complexCoeff / M.complexCoeff *
+      conj (M.beltramiCoeff hM : ℂ) * (L.beltramiCoeff hL : ℂ) =
+      (L.comp M).complexCoeff / (L.complexCoeff * M.complexCoeff) := by
+    simp only [beltramiCoeff_def, complexCoeff_comp, map_div₀]
+    field_simp
+  have hd : 1 + conj M.complexCoeff / M.complexCoeff *
+      conj (M.beltramiCoeff hM : ℂ) * (L.beltramiCoeff hL : ℂ) ≠ 0 := by
+    rw [hden]
+    exact div_ne_zero hc (mul_ne_zero hb ha)
+  apply (eq_div_iff hd).2
+  rw [hden, beltramiCoeff_def, div_mul_div_cancel₀ hc]
+  simp only [conjCoeff_comp, beltramiCoeff_def]
+  field_simp
+
 end LinearMap
+
+namespace LinearEquiv
+
+/-- For a real-linear planar equivalence `L` of positive determinant with complex coefficient
+`a`, the inverse Beltrami coefficient is `-μ(L) / (conj a / a)`. -/
+theorem coe_beltramiCoeff_symm (L : ℂ ≃ₗ[ℝ] ℂ) (hL : 0 < (L : ℂ →ₗ[ℝ] ℂ).det) :
+    ((L.symm : ℂ →ₗ[ℝ] ℂ).beltramiCoeff (L.det_coe_symm_pos hL) : ℂ) =
+      -((L : ℂ →ₗ[ℝ] ℂ).beltramiCoeff hL : ℂ) /
+        (conj (L : ℂ →ₗ[ℝ] ℂ).complexCoeff / (L : ℂ →ₗ[ℝ] ℂ).complexCoeff) := by
+  have ha := LinearMap.complexCoeff_ne_zero hL
+  have hca : conj (L : ℂ →ₗ[ℝ] ℂ).complexCoeff ≠ 0 := (map_ne_zero _).2 ha
+  have hai := LinearMap.complexCoeff_ne_zero (L := (L.symm : ℂ →ₗ[ℝ] ℂ))
+    (L.det_coe_symm_pos hL)
+  have h := LinearMap.conjCoeff_comp (L.symm : ℂ →ₗ[ℝ] ℂ) (L : ℂ →ₗ[ℝ] ℂ)
+  rw [L.symm_comp, LinearMap.conjCoeff_id] at h
+  rw [LinearMap.beltramiCoeff_def, LinearMap.beltramiCoeff_def, ← neg_div,
+    div_div_div_cancel_right₀ ha]
+  apply (div_eq_div_iff hai hca).2
+  linear_combination -h
+
+/-- The Beltrami coefficient of a real-linear planar equivalence of positive determinant
+and that of its inverse have equal norms. -/
+theorem norm_coe_beltramiCoeff_symm (L : ℂ ≃ₗ[ℝ] ℂ)
+    (hL : 0 < (L : ℂ →ₗ[ℝ] ℂ).det) :
+    ‖((L.symm : ℂ →ₗ[ℝ] ℂ).beltramiCoeff (L.det_coe_symm_pos hL) : ℂ)‖ =
+      ‖((L : ℂ →ₗ[ℝ] ℂ).beltramiCoeff hL : ℂ)‖ := by
+  rw [coe_beltramiCoeff_symm, norm_div, norm_neg, norm_div, norm_conj,
+    div_self (norm_ne_zero_iff.2 (LinearMap.complexCoeff_ne_zero hL)), div_one]
+
+end LinearEquiv
