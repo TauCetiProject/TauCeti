@@ -103,8 +103,10 @@ private noncomputable def coordinatePoints (R : Type*) [CommRing R] [Algebra A R
 
 private theorem pointsEquiv_coordinatePoints {R : Type*} [CommRing R] [Algebra A R]
     (f : WeilRestriction A B B[T;T⁻¹] →ₐ[A] R) :
-    pointsEquiv b R (coordinatePoints b R f) = multiplicativeGroupPoints A B R (toConv f) :=
-  (pointsEquiv b R).apply_symm_apply _
+    pointsEquiv b R (coordinatePoints b R f) = multiplicativeGroupPoints A B R (toConv f) := by
+  rw [coordinatePoints, Equiv.trans_apply, Equiv.trans_apply, Equiv.apply_symm_apply,
+    WithConv.symm_equiv_apply]
+  exact congrFun (MulEquiv.coe_toEquiv (multiplicativeGroupPoints A B R)) (toConv f)
 
 private theorem coordinatePoints_comp {R S : Type*} [CommRing R] [CommRing S]
     [Algebra A R] [Algebra A S] (g : R →ₐ[A] S) (f : WeilRestriction A B B[T;T⁻¹] →ₐ[A] R) :
@@ -208,7 +210,7 @@ theorem multiplicativeGroupPoints_multiplicativeGroupAlgEquiv :
   rw [multiplicativeGroupAlgEquiv_toAlgHom]
   refine (congrArg Units.val (multiplicativeGroupPoints_comp_multiplicativeGroupUnitEquiv b
     (e.restrictScalars A).toAlgHom)).trans ?_
-  rw [UnitGroup.coe_pointsEquiv]
+  simp only [UnitGroup.coe_pointsEquiv, AlgEquiv.toAlgHom_apply, AlgEquiv.restrictScalars_apply]
   exact Finset.sum_congr rfl fun i _ ↦ congrArg (fun x ↦ b i ⊗ₜ[A] x) (e.commutes (X i))
 
 /-- The point of `Res_{B/A} 𝔾ₘ` attached to an `A`-algebra map `g : A[X][1 / N] →ₐ[A] R` is the unit
