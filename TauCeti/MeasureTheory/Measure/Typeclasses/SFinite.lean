@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.MeasureTheory.Measure.AEMeasurable
-public import Mathlib.MeasureTheory.Measure.Typeclasses.SFinite
 public import Mathlib.Topology.Compactness.SigmaCompact
 import TauCeti.MeasureTheory.Measure.Restrict
 
@@ -251,7 +250,9 @@ namespace MeasureTheory
 
 variable {X : Type*} [MeasurableSpace X] {μ : Measure X} [SFinite μ]
 
-/-- For an s-finite measure, a countable subfamily of null measurable sets covers
+variable (μ) in
+/-- This extends Mathlib's `Measure.exists_ae_subset_biUnion_countable` to null measurable
+sets. For an s-finite measure, a countable subfamily of null measurable sets covers
 each member almost everywhere. The null set can depend on the member. -/
 theorem Measure.exists_ae_subset_biUnion_countable_of_nullMeasurableSet {ι : Type*}
     (s : ι → Set X)

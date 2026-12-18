@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Algebra.Group.Quotient
+public import Mathlib.Topology.Compactness.SigmaCompact
 public import Mathlib.Topology.Algebra.Group.Subgroup
 public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import TauCeti.Topology.ConnectedComponents
@@ -502,36 +503,23 @@ theorem _root_.Subgroup.pathConnectedSpace_map {G G' : Type*} [Group G] [Topolog
 
 end TauCeti
 
-namespace MulAction
+namespace Subgroup
 
-variable {G X : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
-  [MulAction G X]
+variable {G : Type*} [Group G] [TopologicalSpace G] [IsTopologicalGroup G]
 
-/-- Choose one point from each component of the group. Their component
-orbits cover the original orbit. -/
-theorem exists_orbit_eq_iUnion_orbit_ambientConnectedComponentOfOne (H : Subgroup G) (y : X) :
-    ∃ x : H ⧸ Subgroup.connectedComponentOfOne H → X,
-      (∀ c, x c ∈ orbit H y) ∧
-      orbit H y = ⋃ c, orbit H.ambientConnectedComponentOfOne (x c) := by
-  let N := Subgroup.connectedComponentOfOne H
-  obtain ⟨r, hr⟩ := (QuotientGroup.mk'_surjective N).hasRightInverse
-  refine ⟨fun c ↦ (r c).val • y, fun c ↦ ⟨r c, rfl⟩, ?_⟩
-  ext z
-  constructor
-  · rintro ⟨h, rfl⟩
-    let c := QuotientGroup.mk' N h
-    have hn : h / r c ∈ N := by
-      have he : QuotientGroup.mk' N h = QuotientGroup.mk' N (r c) := (hr c).symm
-      rw [QuotientGroup.mk'_apply, QuotientGroup.mk'_apply] at he
-      exact QuotientGroup.eq_iff_div_mem.mp he
-    have ha : (↑(h / r c) : G) ∈ H.ambientConnectedComponentOfOne :=
-      Subgroup.mem_ambientConnectedComponentOfOne.mpr ⟨h / r c, hn, rfl⟩
-    apply mem_iUnion.mpr
-    refine ⟨c, ⟨_, ha⟩, ?_⟩
-    simp [Subgroup.smul_def, ← mul_smul]
-  · intro hz
-    obtain ⟨c, l, rfl⟩ := mem_iUnion.mp hz
-    let b : H := ⟨l.val, H.ambientConnectedComponentOfOne_le l.property⟩
-    exact ⟨b * r c, by simp [b, Subgroup.smul_def, mul_smul]⟩
+theorem ambientConnectedComponentOfOne_eq_map (H : Subgroup G) :
+    H.ambientConnectedComponentOfOne = (connectedComponentOfOne H).map H.subtype := by
+  ext g
+  rw [mem_ambientConnectedComponentOfOne, mem_map]
+  rfl
 
-end MulAction
+/-- The ambient identity component of a σ-compact subgroup is σ-compact. -/
+instance sigmaCompactSpace_ambientConnectedComponentOfOne (H : Subgroup G)
+    [SigmaCompactSpace H] : SigmaCompactSpace H.ambientConnectedComponentOfOne := by
+  apply isSigmaCompact_iff_sigmaCompactSpace.mp
+  rw [coe_ambientConnectedComponentOfOne, connectedComponentIn_eq_image H.one_mem]
+  exact IsSigmaCompact.image (continuous_subtypeVal : Continuous (Subtype.val : H → G))
+    (isSigmaCompact_iff_sigmaCompactSpace.mpr
+      (isClosed_connectedComponentOfOne (G := H)).sigmaCompactSpace)
+
+end Subgroup

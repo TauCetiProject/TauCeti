@@ -7,10 +7,10 @@ module
 
 public import Mathlib.MeasureTheory.Constructions.BorelSpace.Basic
 public import Mathlib.Topology.Algebra.IsOpenUnits
-public import Mathlib.Topology.Algebra.MulAction
 public import Mathlib.Topology.Compactness.SigmaCompact
 public import Mathlib.Topology.IsLocalHomeomorph
 public import Mathlib.Topology.Maps.Proper.Basic
+import TauCeti.Topology.Algebra.ConstMulAction
 import TauCeti.Algebra.GroupWithZero.Units.Basic
 import TauCeti.Topology.Algebra.IsOpenUnits
 
@@ -220,13 +220,12 @@ end MeasureTheory.Measure
 
 namespace MulAction
 
-/-- An orbit of a σ-compact monoid acting continuously on a Hausdorff space
-with measurable open sets is measurable. -/
+/-- An orbit of a σ-compact monoid on a Hausdorff space with measurable
+open sets is measurable if the orbit map is continuous. -/
 theorem measurableSet_orbit (G : Type*) {X : Type*} [Monoid G] [TopologicalSpace G]
     [SigmaCompactSpace G] [MulAction G X] [TopologicalSpace X] [T2Space X]
-    [MeasurableSpace X] [OpensMeasurableSpace X] [ContinuousSMul G X] (y : X) :
-    MeasurableSet (orbit G y) :=
-  (isSigmaCompact_range (continuous_id.smul (continuous_const (y := y)) :
-    Continuous (fun g : G ↦ g • y))).measurableSet
+    [MeasurableSpace X] [OpensMeasurableSpace X] (y : X)
+    (hy : Continuous fun g : G ↦ g • y) : MeasurableSet (orbit G y) :=
+  (TauCeti.isSigmaCompact_orbit hy).measurableSet
 
 end MulAction

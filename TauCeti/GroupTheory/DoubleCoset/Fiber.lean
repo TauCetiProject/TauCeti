@@ -284,3 +284,34 @@ theorem natCard_orbitRelQuotient_eq_relIndex_mul {H K : Subgroup G} (h : H ≤ K
     Subgroup.index_eq_card, mul_comm]
 
 end TauCeti
+
+open Set in
+/-- For a subgroup `K` of `H`, an `H`-orbit is the union of the smaller orbits
+based at points of that orbit, indexed by the cosets of `K` in `H`. -/
+theorem Subgroup.exists_orbit_eq_iUnion_orbit_map {G X : Type*} [Group G] [MulAction G X]
+    (H : Subgroup G) (K : Subgroup H) (y : X) :
+    ∃ x : H ⧸ K → X, (∀ c, x c ∈ orbit H y) ∧
+      orbit H y = ⋃ c, orbit (K.map H.subtype) (x c) := by
+  let L := K.map H.subtype
+  have h : L ≤ H := Subgroup.map_subtype_le K
+  have he : L.subgroupOf H = K := Subgroup.comap_map_eq_self_of_injective H.subtype_injective K
+  suffices ∃ x : H ⧸ L.subgroupOf H → X, (∀ c, x c ∈ orbit H y) ∧
+      orbit H y = ⋃ c, orbit L (x c) by
+    rw [he] at this
+    exact this
+  let F := TauCeti.cosetToOrbitRelMapFiber h y
+  have hf (z : X) : z ∈ orbit H y ↔ ∃ c, Quotient.mk'' z = (F c).val := by
+    rw [← orbitRel_apply, ← Quotient.eq'',
+      ← TauCeti.Setoid.map_of_le_mk (TauCeti.MulAction.orbitRel_le_of_subgroup_le h) z]
+    constructor
+    · intro hz
+      obtain ⟨c, hc⟩ := TauCeti.cosetToOrbitRelMapFiber_surjective h y ⟨_, hz⟩
+      exact ⟨c, congrArg Subtype.val hc.symm⟩
+    · rintro ⟨c, hc⟩
+      rw [hc]
+      exact (F c).property
+  refine ⟨fun c ↦ (F c).val.out, fun c ↦ (hf _).mpr ⟨c, Quotient.out_eq _⟩, ?_⟩
+  ext z
+  simp only [mem_iUnion, ← orbitRel.Quotient.orbit_eq_orbit_out _ Quotient.out_eq',
+    orbitRel.Quotient.mem_orbit]
+  exact hf z
