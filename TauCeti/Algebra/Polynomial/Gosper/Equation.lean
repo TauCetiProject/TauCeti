@@ -33,7 +33,9 @@ equation on its own, as a linear equation in polynomials.
 * `Polynomial.natDegree_eq_zero_of_gosper_eq`: over a field of characteristic `0`, if `a` and
   every shift `b(X + h)`, `h ∈ ℕ`, are coprime, a rational solution `x = f / g` in lowest terms
   (stated with denominators cleared) has constant denominator `g`
-  (Petkovšek–Wilf–Zeilberger, Theorem 5.2.1).
+  (Petkovšek–Wilf–Zeilberger, Theorem 5.2.1). Hence
+  `Polynomial.exists_gosperOp_eq_of_gosper_eq`: if the equation has a rational solution `f / g`,
+  `g ≠ 0`, it has a polynomial solution.
 * `Polynomial.natDegree_add_max_of_gosperOp_eq` and `Polynomial.natDegree_cases_of_gosperOp_eq`
   read the degree of a nonzero solution off the leading and subleading coefficients
   (Petkovšek–Wilf–Zeilberger, Section 5.4, Cases 1 and 2). If the leading terms of `a` and
@@ -362,6 +364,41 @@ theorem finrank_ker_gosperOp_le_one [CharZero K] {a : K[X]} (ha : a ≠ 0) (b : 
       exact ⟨0, fun y hy ↦ by simp [h y hy]⟩
   exact ⟨Submodule.finiteDimensional_of_le hv,
     (Submodule.finrank_mono hv).trans ((finrank_span_le_card ({v} : Set K[X])).trans (by simp))⟩
+
+/-- Over a field of characteristic `0`, let `a` be coprime to every shift `b(X + h)`, `h ∈ ℕ`.
+If Gosper's equation `a(X) x(X + 1) - b(X - 1) x(X) = c(X)` has a rational solution `x = f / g`
+with `g ≠ 0`, in the cleared form `a f(X + 1) g - b(X - 1) f g(X + 1) = c g g(X + 1)`, then it has
+a polynomial solution (Petkovšek–Wilf–Zeilberger, Theorem 5.2.1). -/
+theorem exists_gosperOp_eq_of_gosper_eq [CharZero K] {a b c f g : K[X]}
+    (hab : ∀ h : ℕ, IsCoprime a (b.comp (X + C (h : K)))) (hg : g ≠ 0)
+    (h : a * f.comp (X + 1) * g - b.comp (X - 1) * f * g.comp (X + 1) =
+      c * g * g.comp (X + 1)) :
+    ∃ x : K[X], gosperOp a b x = c := by
+  -- Reduce `f / g` to lowest terms; the reduced denominator is a nonzero constant `C r`.
+  classical
+  let := EuclideanDomain.gcdMonoid K[X]
+  set d := GCDMonoid.gcd f g
+  have hd : d ≠ 0 := gcd_ne_zero_of_right hg
+  have hf : d * (f / d) = f := EuclideanDomain.mul_div_cancel' hd (gcd_dvd_left f g)
+  have hg' : d * (g / d) = g := EuclideanDomain.mul_div_cancel' hd (gcd_dvd_right f g)
+  have hd₁ : d * d.comp (X + 1) ≠ 0 :=
+    mul_ne_zero hd (by rwa [comp_X_add_one_eq_taylor, Ne, taylor_eq_zero])
+  have h' : a * (f / d).comp (X + 1) * (g / d) - b.comp (X - 1) * (f / d) * (g / d).comp (X + 1) =
+      c * (g / d) * (g / d).comp (X + 1) := by
+    refine mul_left_cancel₀ hd₁ ?_
+    rw [← hf, ← hg', mul_comp, mul_comp] at h
+    linear_combination h
+  obtain ⟨r, hr⟩ : ∃ r : K, g / d = C r := ⟨_, eq_C_of_natDegree_eq_zero
+    (natDegree_eq_zero_of_gosper_eq hab (isCoprime_div_gcd_div_gcd hg) h')⟩
+  have hr₀ : r ≠ 0 := by
+    rintro rfl
+    exact right_div_gcd_ne_zero hg (by rw [hr, C_0])
+  refine ⟨C r⁻¹ * (f / d), ?_⟩
+  rw [hr, C_comp] at h'
+  refine mul_left_cancel₀ (C_ne_zero.2 hr₀) ?_
+  have hinv : C r⁻¹ * C r = 1 := by rw [← C_mul, inv_mul_cancel₀ hr₀, C_1]
+  rw [gosperOp_apply, mul_comp, C_comp]
+  linear_combination C r⁻¹ * h' + c * C r * hinv
 
 end Field
 
