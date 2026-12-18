@@ -13,7 +13,6 @@ import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.SeparatedSets
 import TauCeti.Combinatorics.SimpleGraph.BallPacking
 import TauCeti.Combinatorics.SimpleGraph.Diam
 import TauCeti.Combinatorics.SimpleGraph.Metric
-import TauCeti.LinearAlgebra.Matrix.MulVec.Basic
 
 /-!
 # Quenell's lower bound on adjacency eigenvalues from the diameter
@@ -79,17 +78,16 @@ private theorem treeSeq_add_two (k μ : ℝ) (j : ℕ) :
   rw [treeSeq]
 
 private theorem continuous_treeSeq (k : ℝ) (j : ℕ) : Continuous fun μ ↦ treeSeq k μ j := by
-  suffices h : ∀ j, Continuous (fun μ ↦ treeSeq k μ j) ∧ Continuous fun μ ↦ treeSeq k μ (j + 1)
-    from (h j).1
-  intro j
-  induction j with
+  induction j using Nat.twoStepInduction with
   | zero =>
-    simp only [zero_add, treeSeq_zero, treeSeq_one]
-    exact ⟨continuous_const, continuous_id.div_const _⟩
-  | succ j ih =>
-    refine ⟨ih.2, ?_⟩
+    simp only [treeSeq_zero]
+    exact continuous_const
+  | one =>
+    simp only [treeSeq_one]
+    exact continuous_id.div_const _
+  | more j ih0 ih1 =>
     simp only [treeSeq_add_two]
-    exact ((continuous_id.mul ih.2).sub ih.1).div_const _
+    exact ((continuous_id.mul ih1).sub ih0).div_const _
 
 /-- For `μ ≤ k` the radial sequence decreases as long as it stays nonnegative. -/
 private theorem treeSeq_succ_le {k μ : ℝ} (hk : 1 ≤ k) (hμ : μ ≤ k) {j : ℕ}
@@ -114,35 +112,25 @@ private theorem mul_treeSeq_eq {k : ℝ} (hk : 1 < k) (θ : ℝ) (j : ℕ) :
   have hs : √(k - 1) ^ 2 = k - 1 := sq_sqrt (by linarith)
   have hk0 : k ≠ 0 := by positivity
   have hk1 : k - 1 ≠ 0 := by linarith
-  suffices h : ∀ j : ℕ,
-      (k * sin θ * √(k - 1) ^ j * treeSeq k (2 * √(k - 1) * cos θ) j =
-        k * sin θ * cos (j * θ) + (k - 2) * cos θ * sin (j * θ)) ∧
-      (k * sin θ * √(k - 1) ^ (j + 1) * treeSeq k (2 * √(k - 1) * cos θ) (j + 1) =
-        k * sin θ * cos ((j + 1 : ℕ) * θ) + (k - 2) * cos θ * sin ((j + 1 : ℕ) * θ))
-    from (h j).1
-  intro j
-  induction j with
-  | zero =>
-    refine ⟨by simp [treeSeq_zero], ?_⟩
+  induction j using Nat.twoStepInduction with
+  | zero => simp [treeSeq_zero]
+  | one =>
     rw [treeSeq_one]
-    simp only [zero_add, pow_one, Nat.cast_one, one_mul]
+    simp only [pow_one, Nat.cast_one, one_mul]
     field_simp
     rw [hs]
     ring
-  | succ j ih =>
-    refine ⟨ih.2, ?_⟩
-    obtain ⟨h0, h1⟩ := ih
+  | more j ih0 ih1 =>
+    -- Shift the angles by `± θ` so that `cos_add`/`sin_add` give the three-term recurrence.
+    have e1 : ((j + 2 : ℕ) : ℝ) * θ = (j + 1 : ℕ) * θ + θ := by push_cast; ring
+    have e2 : (j : ℝ) * θ = (j + 1 : ℕ) * θ - θ := by push_cast; ring
     have hc : cos ((j + 2 : ℕ) * θ) = 2 * cos θ * cos ((j + 1 : ℕ) * θ) - cos (j * θ) := by
-      have e1 : ((j + 2 : ℕ) : ℝ) * θ = (j + 1 : ℕ) * θ + θ := by push_cast; ring
-      have e2 : (j : ℝ) * θ = (j + 1 : ℕ) * θ - θ := by push_cast; ring
       rw [e1, e2, cos_add, cos_sub]
       ring
     have hs' : sin ((j + 2 : ℕ) * θ) = 2 * cos θ * sin ((j + 1 : ℕ) * θ) - sin (j * θ) := by
-      have e1 : ((j + 2 : ℕ) : ℝ) * θ = (j + 1 : ℕ) * θ + θ := by push_cast; ring
-      have e2 : (j : ℝ) * θ = (j + 1 : ℕ) * θ - θ := by push_cast; ring
       rw [e1, e2, sin_add, sin_sub]
       ring
-    rw [show j + 1 + 1 = j + 2 from rfl, hc, hs', treeSeq_add_two]
+    rw [hc, hs', treeSeq_add_two]
     have : k * sin θ * √(k - 1) ^ (j + 2) *
         ((2 * √(k - 1) * cos θ * treeSeq k (2 * √(k - 1) * cos θ) (j + 1) -
           treeSeq k (2 * √(k - 1) * cos θ) j) / (k - 1)) =
@@ -151,41 +139,12 @@ private theorem mul_treeSeq_eq {k : ℝ} (hk : 1 < k) (θ : ℝ) (j : ℕ) :
       rw [show √(k - 1) ^ (j + 2) = √(k - 1) ^ j * (k - 1) by rw [pow_add, hs]]
       field_simp
       ring
-    rw [this, h0, h1]
+    rw [this, ih0, ih1]
     ring
 
 /-! ### Radial test vectors on balls -/
 
 variable {V : Type*} [Fintype V] [DecidableEq V] (G : SimpleGraph V) [DecidableRel G.Adj]
-
-/-- A nonnegative test vector bounds the largest eigenvalue of an induced subgraph from below.
-If `f ≥ 0` vanishes outside `s`, is positive at some vertex of `s` and satisfies `μ f ≤ A f` at
-every vertex of `s`, then `μ` is at most the largest eigenvalue of the graph induced on `s`. -/
-private theorem le_largestEigenvalue_induce_of_smul_le_mulVec (s : Set V)
-    [DecidablePred (· ∈ s)] [Nonempty s] {f : V → ℝ} {μ : ℝ} (hf : ∀ v, 0 ≤ f v)
-    (hfout : ∀ v ∉ s, f v = 0) {c : V} (hc : c ∈ s) (hfc : 0 < f c)
-    (hAf : ∀ v ∈ s, μ * f v ≤ (G.adjMatrix ℝ *ᵥ f) v) :
-    μ ≤ (G.induce s).largestEigenvalue := by
-  let g : s → ℝ := fun x ↦ f x
-  have hext : Function.extend Subtype.val g 0 = f := by
-    funext v
-    by_cases hv : v ∈ s
-    · exact Subtype.val_injective.extend_apply g 0 ⟨v, hv⟩
-    · rw [Function.extend_val_apply' hv, Pi.zero_apply, hfout v hv]
-  -- On `s`, the adjacency matrix of `G[s]` acts on `g` as that of `G` acts on `f`.
-  have hAg (x : s) : ((G.induce s).adjMatrix ℝ *ᵥ g) x = (G.adjMatrix ℝ *ᵥ f) x := by
-    rw [← submatrix_adjMatrix_induce, submatrix_mulVec_apply,
-      ← mulVec_extend_zero Subtype.val_injective, hext]
-  have hgg : 0 < g ⬝ᵥ g :=
-    (mul_pos hfc hfc).trans_le <|
-      single_le_sum (f := fun x ↦ g x * g x) (fun x _ ↦ mul_self_nonneg _) (mem_univ ⟨c, hc⟩)
-  have hlow : μ * (g ⬝ᵥ g) ≤ g ⬝ᵥ ((G.induce s).adjMatrix ℝ *ᵥ g) := by
-    simp only [dotProduct, mul_sum]
-    refine sum_le_sum fun x _ ↦ ?_
-    rw [hAg]
-    calc μ * (g x * g x) = g x * (μ * f x) := by ring
-      _ ≤ g x * (G.adjMatrix ℝ *ᵥ f) x := mul_le_mul_of_nonneg_left (hAf x x.property) (hf x)
-  exact le_of_mul_le_mul_right (hlow.trans ((G.induce s).dotProduct_mulVec_adjMatrix_le g)) hgg
 
 /-- A radial test vector bounds the largest eigenvalue of a ball from below. Let `τ` be an
 antitone sequence with `0 < τ 0`, vanishing from index `r` on, such that `μ τ 0 ≤ k τ 1` and
@@ -322,8 +281,8 @@ theorem lt_largestEigenvalue_induce_ball (c : V) {r k : ℕ} (hr : 2 ≤ r) (hk 
       exact_mod_cast (by omega : 1 < r)
     intro h
     have hadj : (G.induce (G.ball c r)).Adj ⟨c, hc⟩ ⟨w, hw⟩ := by simpa using hcw
-    rw [h] at hadj
-    exact hadj
+    -- `⊥.Adj` is `False` by `SimpleGraph.bot_adj`.
+    exact (bot_adj _ _).mp (h ▸ hadj)
   -- For `k ≥ 2`, compare with the radial sequence of the `k`-regular tree at `θ = π / (r + 1)`.
   have hk1 : (1 : ℝ) < k := by exact_mod_cast hk2
   set θ := π / (r + 1) with hθ
