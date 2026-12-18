@@ -8,6 +8,7 @@ module
 public import Mathlib.Topology.UnitInterval
 public import Mathlib.Topology.MetricSpace.Lipschitz
 public import Mathlib.Topology.Order.ProjIcc
+import Mathlib.Algebra.Order.Floor.Semiring
 
 /-!
 # Partitions and clipped subdivisions of intervals
@@ -204,6 +205,14 @@ theorem dist_arcPoint {r i : ℕ} (hi : i < r) (a b : I) :
   congr 2
   ring
 
+/-- Dividing a real number into `⌊x / r⌋₊ + 1` equal parts gives a mesh smaller than `r`. -/
+theorem div_natFloor_div_add_one_lt {x r : ℝ} (hr : 0 < r) :
+    x / (⌊x / r⌋₊ + 1 : ℕ) < r := by
+  have hn : (0 : ℝ) < (⌊x / r⌋₊ + 1 : ℕ) := by positivity
+  exact (div_lt_iff₀ hn).2 (by
+    simpa only [mul_comm, Nat.cast_add, Nat.cast_one] using
+      (div_lt_iff₀ hr).1 (Nat.lt_floor_add_one (x / r)))
+
 section Lipschitz
 
 open scoped NNReal ENNReal BigOperators
@@ -219,12 +228,12 @@ theorem _root_.LipschitzWith.dist_arcPoint_le {X : Type*} [PseudoMetricSpace X]
     _ ≤ (L : ℝ) * (1 / (n : ℝ)) := mul_le_mul_of_nonneg_left
       (div_le_div_of_nonneg_right (by
         simpa [Subtype.dist_eq, Real.dist_eq, abs_of_nonneg a.property.1] using a.property.2)
-        (Nat.cast_nonneg n)) L.property
+        (Nat.cast_nonneg n)) L.val_nonneg
     _ = (L : ℝ) / n := by ring
 
 /-- The sum of the endpoint distances of an equal subdivision is bounded by the Lipschitz
 constant on the unit interval. -/
-theorem _root_.LipschitzWith.sum_edist_arcPoint_le {X : Type*} [PseudoMetricSpace X]
+theorem _root_.LipschitzWith.sum_edist_arcPoint_le {X : Type*} [PseudoEMetricSpace X]
     {f : unitInterval → X} {L : ℝ≥0} (hf : LipschitzWith L f)
     (n : ℕ) :
     (∑ j : Fin n, edist (f (arcPoint n j 0)) (f (arcPoint n j 1))) ≤ (L : ℝ≥0∞) := by
@@ -234,8 +243,15 @@ theorem _root_.LipschitzWith.sum_edist_arcPoint_le {X : Type*} [PseudoMetricSpac
   calc
     _ ≤ ∑ _j : Fin n, ENNReal.ofReal ((L : ℝ) / n) := by
       refine Finset.sum_le_sum fun j _ ↦ ?_
-      rw [edist_dist]
-      exact ENNReal.ofReal_le_ofReal (hf.dist_arcPoint_le j.isLt 1)
+      have h01 : dist (0 : unitInterval) 1 = 1 := by
+        norm_num [Subtype.dist_eq, Real.dist_eq, Icc.coe_zero, Icc.coe_one]
+      calc
+        _ ≤ (L : ℝ≥0∞) * edist (arcPoint n j 0) (arcPoint n j 1) := hf.edist_le_mul _ _
+        _ = _ := by
+          rw [edist_dist, dist_arcPoint j.isLt, h01, ← ENNReal.ofReal_coe_nnreal,
+            ← ENNReal.ofReal_mul (p := (L : ℝ)) L.val_nonneg]
+          congr 1
+          ring
     _ = (L : ℝ≥0∞) := by
       simp only [Finset.sum_const, Finset.card_univ, Fintype.card_fin, nsmul_eq_mul]
       rw [← ENNReal.ofReal_natCast, ← ENNReal.ofReal_mul (Nat.cast_nonneg n),

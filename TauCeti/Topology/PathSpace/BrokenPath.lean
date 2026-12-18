@@ -329,7 +329,8 @@ theorem straightenArcs_comp {ρ' : Y × Y → C(I, Y)} (F : C(X, Y)) (hr : 0 < r
 theorem straightenArcs_mem (hr : 0 < r) {S : Set X}
     (hρ : ∀ j < r, ∀ a b, ρ (f (arcPoint r j 0), f (arcPoint r j a)) b ∈ S)
     (t s : I) : straightenArcs ρ r f t s ∈ S := by
-  exact hρ (arcIndex r s) (arcIndex_lt hr s) _ _
+  simp only [straightenArcs, arcSquare]
+  exact hρ _ (arcIndex_lt hr s) _ _
 
 end Straighten
 

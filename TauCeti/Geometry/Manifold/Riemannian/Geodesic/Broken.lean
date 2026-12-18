@@ -34,6 +34,9 @@ on the unit interval. On the unit interval, the radial geodesics form a path int
 `TauCeti.Manifold.geodesicInterpolation` on the pairs of points at distance less than `r`
 (`TauCeti.Manifold.isPathInterpolation_geodesicInterpolation`).
 
+The local interpolation `TauCeti.Manifold.normalInterpolation` needs a normal ball only at the
+first point of a pair, and agrees with `geodesicInterpolation` when the radius is uniform.
+
 Concatenating the segments through points `q 0, …, q n` whose consecutive distances are less
 than `r` gives the **broken geodesic** `TauCeti.Manifold.brokenGeodesic` through them, of length
 the sum of the consecutive distances. It is the broken Moore path `TauCeti.brokenMoorePath` of
@@ -57,6 +60,8 @@ compatible with the embedding `ιⁿ : 𝓛ⁿM → 𝓛ⁿ⁺¹M` repeating the
 
 ## Main definitions
 
+* `TauCeti.Manifold.normalPairPath`: the radial path for a pair in a normal ball at its first point.
+* `TauCeti.Manifold.normalInterpolation`: the radial interpolation on those pairs.
 * `TauCeti.Manifold.geodesicInterpolation`: the radial geodesics between points closer than `r`,
   on the unit interval.
 * `TauCeti.Manifold.geodesicSegment`: the unit-speed geodesic segment between points at distance
@@ -67,6 +72,10 @@ compatible with the embedding `ιⁿ : 𝓛ⁿM → 𝓛ⁿ⁺¹M` repeating the
 
 ## Main results
 
+* `TauCeti.Manifold.isPathInterpolation_normalInterpolation`: path interpolation needs only a
+  normal ball at the first point of each pair.
+* `TauCeti.Manifold.geodesicInterpolation_eq_normalInterpolation`: both interpolations agree
+  when the normal radius is uniform.
 * `TauCeti.Manifold.dist_geodesicSegment_apply`: the geodesic segment travels at unit speed.
 * `TauCeti.Manifold.dist_geodesicSegmentUnitPath`: distance on the unit-time parametrization
   scales by the distance between the endpoints.
@@ -106,6 +115,11 @@ noncomputable section
 
 namespace TauCeti.Manifold
 
+local notation "NormalPairs[" I ", " M ", " r "]" =>
+  Set.ofPred (fun p : M × M ↦
+    IsNormalDomain I M (Prod.fst p) (ball 0 r) ∧
+      Prod.snd p ∈ riemannianExp I M (Prod.fst p) '' ball 0 r)
+
 variable
   {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimensional ℝ E]
   {H : Type*} [TopologicalSpace H] {I : ModelWithCorners ℝ E H} [I.Boundaryless]
@@ -118,21 +132,8 @@ variable {M : Type*} [TopologicalSpace M] [ChartedSpace H M] [IsManifold I ∞ M
 
 /-! ### Interpolation on normal pairs -/
 
-variable (I) in
-/-- Pairs whose first point has a normal radius-`r` tangent ball and whose second point lies
-in its exponential image. -/
-def normalPairs (r : ℝ) : Set (M × M) :=
-  {p | IsNormalDomain I M p.1 (ball 0 r) ∧ p.2 ∈ riemannianExp I M p.1 '' ball 0 r}
-
-omit [I.Boundaryless] [T2Space M] in
-@[simp]
-theorem mem_normalPairs {r : ℝ} {p : M × M} :
-    p ∈ normalPairs I (M := M) r ↔
-      IsNormalDomain I M p.1 (ball 0 r) ∧ p.2 ∈ riemannianExp I M p.1 '' ball 0 r :=
-  (Iff.rfl)
-
-/-- The radial geodesic on the unit interval for a pair in `normalPairs`. -/
-def normalPairPath {r : ℝ} (p : normalPairs I (M := M) r) : C(unitInterval, M) :=
+/-- The radial geodesic on the unit interval for a pair with a normal ball at its first point. -/
+def normalPairPath {r : ℝ} (p : NormalPairs[I, M, r]) : C(unitInterval, M) :=
   let v := riemannianLog I M p.val.1 (ball 0 r) p.val.2
   ⟨fun s ↦ riemannianExp I M p.val.1 ((s : ℝ) • v),
     (continuousOn_riemannianExp p.val.1).comp_continuous
@@ -140,16 +141,27 @@ def normalPairPath {r : ℝ} (p : normalPairs I (M := M) r) : C(unitInterval, M)
         p.property.1.subset_expDomain (p.property.1.smul_mem (riemannianLog_mem p.property.2)
           s.property.1 s.property.2)⟩
 
-theorem normalPairPath_apply {r : ℝ} (p : normalPairs I (M := M) r) (s : unitInterval) :
+theorem normalPairPath_apply {r : ℝ} (p : NormalPairs[I, M, r]) (s : unitInterval) :
     normalPairPath p s =
       riemannianExp I M p.val.1 ((s : ℝ) • riemannianLog I M p.val.1 (ball 0 r) p.val.2) :=
   (rfl)
+
+/-- The radial path starts at the first point of the pair. -/
+@[simp] theorem normalPairPath_zero {r : ℝ} (p : NormalPairs[I, M, r]) :
+    normalPairPath p 0 = p.val.1 := by
+  simp [normalPairPath_apply]
+
+/-- The radial path ends at the second point of the pair. -/
+@[simp] theorem normalPairPath_one {r : ℝ} (p : NormalPairs[I, M, r]) :
+    normalPairPath p 1 = p.val.2 := by
+  rw [normalPairPath_apply, Icc.coe_one, one_smul]
+  exact riemannianExp_riemannianLog p.property.2
 
 /-- Radial geodesics on normal pairs depend continuously on both endpoints. -/
 theorem continuous_normalPairPath {r : ℝ} :
     Continuous (normalPairPath (I := I) (M := M) (r := r)) := by
   apply ContinuousMap.continuous_of_continuous_uncurry
-  let P := normalPairs I (M := M) r
+  let P := NormalPairs[I, M, r]
   let w (z : P × unitInterval) : TangentBundle I M :=
     TotalSpace.mk' E z.1.val.1 (riemannianLog I M z.1.val.1 (ball 0 r) z.1.val.2)
   have hw : Continuous w := continuousOn_totalSpaceMk_riemannianLog.comp_continuous
@@ -166,44 +178,52 @@ open scoped Classical in
 /-- Radial interpolation on normal pairs, with the constant path at the first point otherwise.
 This localizes `geodesicInterpolation` to pairs with a normal ball at their first point. -/
 def normalInterpolation (r : ℝ) (p : M × M) : C(unitInterval, M) :=
-  if h : p ∈ normalPairs I (M := M) r then normalPairPath ⟨p, h⟩
+  if h : p ∈ NormalPairs[I, M, r] then normalPairPath ⟨p, h⟩
   else ContinuousMap.const _ p.1
 
 theorem normalInterpolation_of_mem {r : ℝ} {p : M × M}
-    (hp : p ∈ normalPairs I (M := M) r) :
+    (hp : p ∈ NormalPairs[I, M, r]) :
     normalInterpolation I r p = normalPairPath ⟨p, hp⟩ := by
   simp only [normalInterpolation, dite_eq_left hp]
 
-theorem normalInterpolation_of_not_mem {r : ℝ} {p : M × M}
-    (hp : p ∉ normalPairs I (M := M) r) :
+theorem normalInterpolation_of_notMem {r : ℝ} {p : M × M}
+    (hp : p ∉ NormalPairs[I, M, r]) :
     normalInterpolation I r p = ContinuousMap.const _ p.1 := by
   simp only [normalInterpolation, dite_eq_right hp]
 
 /-- On a normal pair, interpolation is the exponential of the scaled logarithm. -/
 theorem normalInterpolation_apply {r : ℝ} {p : M × M}
-    (hp : p ∈ normalPairs I (M := M) r) (s : unitInterval) :
+    (hp : p ∈ NormalPairs[I, M, r]) (s : unitInterval) :
     normalInterpolation I r p s =
       riemannianExp I M p.1 ((s : ℝ) • riemannianLog I M p.1 (ball 0 r) p.2) := by
   rw [normalInterpolation_of_mem hp, normalPairPath_apply]
 
+/-- On a normal pair the interpolation starts at the first point. -/
+@[simp] theorem normalInterpolation_apply_zero {r : ℝ} {p : M × M}
+    (hp : p ∈ NormalPairs[I, M, r]) :
+    normalInterpolation I r p 0 = p.1 := by
+  rw [normalInterpolation_of_mem hp, normalPairPath_zero]
+
+/-- On a normal pair the interpolation ends at the second point. -/
+@[simp] theorem normalInterpolation_apply_one {r : ℝ} {p : M × M}
+    (hp : p ∈ NormalPairs[I, M, r]) :
+    normalInterpolation I r p 1 = p.2 := by
+  rw [normalInterpolation_of_mem hp, normalPairPath_one]
+
 /-- Radial geodesics interpolate on pairs with a normal ball at their first point. -/
 theorem isPathInterpolation_normalInterpolation (r : ℝ) :
-    IsPathInterpolation (normalInterpolation I (M := M) r) (normalPairs I (M := M) r) where
+    IsPathInterpolation (normalInterpolation I (M := M) r) (NormalPairs[I, M, r]) where
   continuousOn := by
     rw [continuousOn_iff_continuous_domRestrict]
     refine continuous_normalPairPath.congr ?_
     intro p
     simp only [Set.domRestrict_apply, normalInterpolation_of_mem p.property]
-  apply_zero p hp := by
-    rw [normalInterpolation_apply hp]
-    simp
-  apply_one p hp := by
-    rw [normalInterpolation_apply hp, Icc.coe_one, one_smul]
-    exact riemannianExp_riemannianLog hp.2
+  apply_zero _ hp := normalInterpolation_apply_zero hp
+  apply_one _ hp := normalInterpolation_apply_one hp
   apply_diag x hx := by
     ext s
-    rw [normalInterpolation_apply hx, hx.1.riemannianLog_self, smul_zero, riemannianExp_zero]
-    rfl
+    rw [normalInterpolation_apply hx, hx.1.riemannianLog_self, smul_zero, riemannianExp_zero,
+      ContinuousMap.const_apply]
 
 end NormalPairs
 
@@ -229,6 +249,13 @@ theorem geodesicSegmentUnitPath_apply (p : {p : M × M // dist p.1 p.2 < r}) (s 
     geodesicSegmentUnitPath hr p s =
       riemannianExp I M p.val.1 ((s : ℝ) • riemannianLog I M p.val.1 (ball 0 r) p.val.2) :=
   (rfl)
+
+/-- The uniform-radius path is the normal-pair path for the same endpoints. -/
+theorem geodesicSegmentUnitPath_eq_normalPairPath (p : {p : M × M // dist p.1 p.2 < r})
+    (hp : p.val ∈ NormalPairs[I, M, r]) :
+    geodesicSegmentUnitPath hr p = normalPairPath ⟨p.val, hp⟩ := by
+  ext s
+  rw [geodesicSegmentUnitPath_apply, normalPairPath_apply]
 
 @[simp]
 theorem geodesicSegmentUnitPath_zero (p : {p : M × M // dist p.1 p.2 < r}) :
@@ -261,16 +288,16 @@ theorem geodesicInterpolation_of_dist_lt (p : M × M) (h : dist p.1 p.2 < r) :
 theorem geodesicInterpolation_eq_normalInterpolation (p : M × M) :
     geodesicInterpolation hr p = normalInterpolation I r p := by
   by_cases h : dist p.1 p.2 < r
-  · have hp : p ∈ normalPairs I (M := M) r :=
+  · have hp : p ∈ NormalPairs[I, M, r] :=
       ⟨hr p.1, (hr p.1).mem_image_riemannianExp_ball subset_rfl h⟩
-    rw [geodesicInterpolation_of_dist_lt hr p h, normalInterpolation_of_mem hp]
-    rfl
-  · have hp : p ∉ normalPairs I (M := M) r := by
+    rw [geodesicInterpolation_of_dist_lt hr p h, normalInterpolation_of_mem hp,
+      geodesicSegmentUnitPath_eq_normalPairPath hr ⟨p, h⟩ hp]
+  · have hp : p ∉ NormalPairs[I, M, r] := by
       intro hp
       have hy := hp.2
       rw [(hr p.1).image_riemannianExp_ball_eq_ball subset_rfl] at hy
       exact h (by simpa only [mem_ball, dist_comm] using hy)
-    simp only [geodesicInterpolation, h, ↓reduceDIte, normalInterpolation_of_not_mem hp]
+    simp only [geodesicInterpolation, h, ↓reduceDIte, normalInterpolation_of_notMem hp]
 
 /-- **The radial geodesics interpolate** between the points at distance less than `r`. -/
 theorem isPathInterpolation_geodesicInterpolation :
