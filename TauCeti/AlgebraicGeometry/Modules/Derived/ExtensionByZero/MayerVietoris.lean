@@ -223,7 +223,7 @@ lemma derivedRestrictExtendByZeroTriangle_mor₃ (U V : X.Opens)
   have hs : Q.map s ≫ e.hom = (asIso (Q.map s) ≪≫ e).hom := rfl
   have hg : Q.map g ≫ e₀.hom = (asIso (Q.map s) ≪≫ e).hom := by
     simp [← cancel_epi (inv (Q.map s)), ← reassoc_of% hsg]
-  change derivedRestrictExtendByZeroδ U V e₀ = _
+  dsimp only [derivedRestrictExtendByZeroTriangle, Triangle.mk_mor₃]
   rw [← derivedRestrictExtendByZeroδ_eq_of_comp U V g _ e₀ hg,
     derivedRestrictExtendByZeroδ_eq_of_comp U V s _ e hs]
 

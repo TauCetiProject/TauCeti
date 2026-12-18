@@ -7,7 +7,6 @@ module
 
 public import TauCeti.AlgebraicGeometry.Modules.Restriction.ExtensionByZero.Basic
 public import TauCeti.CategoryTheory.Abelian.CommSq.ShortExact
-import Mathlib.Algebra.Category.Grp.Zero
 import Mathlib.CategoryTheory.Abelian.ShortExact
 import Mathlib.CategoryTheory.Functor.ReflectsIso.Exact
 import Mathlib.Topology.Sheaves.Abelian
@@ -36,11 +35,6 @@ namespace AlgebraicGeometry.Scheme.Modules
 
 variable {X : Scheme.{u}} {U V W : X.Opens}
 
-private lemma isZero_stalkFunctor_obj_restrictExtendByZero (M : X.Modules) {x : X}
-    (hx : x ∉ U) :
-    IsZero ((stalkFunctor x).obj ((restrictExtendByZero U).obj M)) :=
-  @AddCommGrpCat.isZero_of_subsingleton _ (subsingleton_stalk_extendByZero U _ hx)
-
 /-- The Mayer–Vietoris square of the extensions of a module sheaf restricted to the intersection,
 the two opens and their union. -/
 lemma restrictExtendByZero_commSq (U V : X.Opens) (M : X.Modules) :
@@ -61,8 +55,8 @@ private lemma isIso_stalkFunctor_map_restrictExtendByZeroMap (h : U ≤ V) (M : 
           (stalkFunctor x).map ((extendByZeroAdjunction U).counit.app M) := by
       rw [← Functor.map_comp, restrictExtendByZeroMap_app_counit]
     exact IsIso.of_isIso_fac_right hcomp
-  · exact (isZero_stalkFunctor_obj_restrictExtendByZero M (fun hU ↦ hV (h hU))).isIso
-      (isZero_stalkFunctor_obj_restrictExtendByZero M hV) _
+  · exact (isZero_stalkFunctor_obj_extendByZero U _ (fun hU ↦ hV (h hU))).isIso
+      (isZero_stalkFunctor_obj_extendByZero V _ hV) _
 
 private lemma bicartesian_stalkFunctor_map_restrictExtendByZeroCommSq
     (U V : X.Opens) (M : X.Modules) (x : X) :

@@ -122,6 +122,13 @@ theorem subsingleton_stalk_extendByZero (N : U.toScheme.Modules) {x : X} (hx : x
     congrArg (fun f : T →ₗ[X.presheaf.stalk x] T ↦ f t)
       (Subsingleton.elim LinearMap.id 0)
 
+/-- The abelian stalk of an extension by zero vanishes outside the extending open. -/
+lemma isZero_stalkFunctor_obj_extendByZero (N : U.toScheme.Modules) {x : X} (hx : x ∉ U) :
+    IsZero ((stalkFunctor x).obj ((extendByZero U).obj N)) :=
+  -- The carrier of `(stalkFunctor x).obj M` is by definition the stalk `M.presheaf.stalk x` of
+  -- the underlying presheaf of abelian groups, so the subsingleton instance applies to it.
+  @AddCommGrpCat.isZero_of_subsingleton _ (subsingleton_stalk_extendByZero U N hx)
+
 section Nested
 
 variable {U} {V W : X.Opens}
@@ -157,8 +164,7 @@ instance mono_extendByZeroAdjunction_counit_app (M : X.Modules) :
     -- By `Functor.comp_map`, `(stalkFunctor x).map f` is definitionally the stalk map of the
     -- underlying morphism of abelian sheaves, which is the goal.
     exact (inferInstance : Mono ((stalkFunctor x).map ((extendByZeroAdjunction U).counit.app M)))
-  · exact (@AddCommGrpCat.isZero_of_subsingleton _
-      (subsingleton_stalk_extendByZero U _ hx)).mono _
+  · exact (isZero_stalkFunctor_obj_extendByZero U _ hx).mono _
 
 /-- Restriction to the full open followed by extension by zero recovers the module sheaf. -/
 instance isIso_extendByZeroAdjunction_counit_top :
