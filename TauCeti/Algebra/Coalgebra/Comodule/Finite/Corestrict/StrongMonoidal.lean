@@ -43,14 +43,6 @@ variable {R : Type u} [CommSemiring R] {C : Type v} {D : Type w}
 -- The bundled tensor product `tensor` unfolds to `M ⊗[R] N` with this coaction.
 attribute [local instance] Comodule.tensor
 
-/-- On a common carrier, equality of coactions makes the identity equivalence colinear. -/
-private theorem refl_intertwines {A : Type u} [AddCommMonoid A] [Module R A]
-    {B : Type w} [AddCommMonoid B] [Module R B] {ρ σ : A →ₗ[R] A ⊗[R] B} (h : ρ = σ) :
-    TensorProduct.map (LinearEquiv.refl R A).toLinearMap LinearMap.id ∘ₗ ρ =
-      σ ∘ₗ (LinearEquiv.refl R A).toLinearMap := by
-  rw [LinearEquiv.refl_toLinearMap, TensorProduct.map_id, LinearMap.id_comp,
-    LinearMap.comp_id, h]
-
 /-- The unit comparison of corestriction acts as the identity on `R`. -/
 noncomputable def corestrictUnitIso :
     𝟙_ (FGComoduleCat.{u, w, u} R D) ≅
@@ -63,7 +55,10 @@ noncomputable def corestrictUnitIso :
     have h : Comodule.coact (R := R) (C := D) (M := R) =
         Comodule.corestrictCoact (R := R) (C := C) (D := D) (M := R) f.toCoalgHom :=
       Eq.symm (Comodule.corestrictCoact_trivial (R := R) (M := R) f)
-    exact refl_intertwines (R := R) (A := R) (B := D) h
+    -- The goal is this statement for the two coactions on the common carrier `R`.
+    exact (fun _ _ hρσ ↦ by subst hρσ; simp : ∀ ρ σ : R →ₗ[R] R ⊗[R] D, ρ = σ →
+      TensorProduct.map (LinearEquiv.refl R R).toLinearMap LinearMap.id ∘ₗ ρ =
+        σ ∘ₗ (LinearEquiv.refl R R).toLinearMap) _ _ h
 
 /-- The tensor comparison of corestriction acts as the identity on the underlying tensor. -/
 noncomputable def corestrictTensorIso (M N : FGComoduleCat.{u, v, u} R C) :
@@ -78,7 +73,11 @@ noncomputable def corestrictTensorIso (M N : FGComoduleCat.{u, v, u} R C) :
       rw [tensor_coact, corestrict_obj_coact, Comodule.corestrictCoact_eq_lTensor, tensor_coact]
       -- Bundling a corestriction preserves its module and chosen coaction.
       exact Comodule.tensorCoact_corestrict (R := R) (M := M) (N := N) f
-    exact refl_intertwines (R := R) (A := M ⊗[R] N) (B := D) h
+    -- The goal is this statement for the two coactions on the common carrier `M ⊗[R] N`.
+    exact (fun _ _ hρσ ↦ by subst hρσ; simp :
+      ∀ ρ σ : M ⊗[R] N →ₗ[R] (M ⊗[R] N) ⊗[R] D, ρ = σ →
+        TensorProduct.map (LinearEquiv.refl R (M ⊗[R] N)).toLinearMap LinearMap.id ∘ₗ ρ =
+          σ ∘ₗ (LinearEquiv.refl R (M ⊗[R] N)).toLinearMap) _ _ h
 
 /-- The forward unit comparison has the identity underlying linear map. -/
 @[simp]
