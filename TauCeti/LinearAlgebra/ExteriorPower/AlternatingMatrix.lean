@@ -39,15 +39,26 @@ noncomputable def toAlternatingMatrix (b : Module.Basis ι R M) :
     b.toAlternatingMatrix ω i j = exteriorPower.toDualBilin ω (b.coord i) (b.coord j) := by
   exact LinearMap.BilinForm.toMatrixAux_apply _ _ _ _
 
+/-- Reindexing a basis reindexes both matrix coordinates by the inverse equivalence. -/
+@[simp] theorem toAlternatingMatrix_reindex (b : Module.Basis ι R M) (e : ι ≃ κ)
+    (ω : ⋀[R]^2 M) :
+    (b.reindex e).toAlternatingMatrix ω = (b.toAlternatingMatrix ω).submatrix e.symm e.symm := by
+  have hcoord (i : κ) : (b.reindex e).coord i = b.coord (e.symm i) := by
+    ext x
+    simp
+  ext i j
+  simp only [toAlternatingMatrix_apply, Matrix.submatrix_apply, hcoord]
+
 /-- Alternating matrix of a pure bivector `u ∧ v`. -/
 theorem toAlternatingMatrix_ιMulti_two (b : Module.Basis ι R M) (u v : M) (i j : ι) :
     b.toAlternatingMatrix (exteriorPower.ιMulti R 2 ![u, v]) i j =
-      b.coord i u * b.coord j v - b.coord j u * b.coord i v :=
-  exteriorPower.toDualBilin_ιMulti_two u v _ _
+      b.coord i u * b.coord j v - b.coord j u * b.coord i v := by
+  rw [toAlternatingMatrix_apply, exteriorPower.toDualBilin_ιMulti_two]
 
 /-- `b.toAlternatingMatrix ω` has zero diagonal. -/
 theorem toAlternatingMatrix_diag (b : Module.Basis ι R M) (ω : ⋀[R]^2 M) (i : ι) :
-    b.toAlternatingMatrix ω i i = 0 := exteriorPower.toDualBilin_self ω _
+    b.toAlternatingMatrix ω i i = 0 := by
+  rw [toAlternatingMatrix_apply, exteriorPower.toDualBilin_self]
 
 /-- `b.toAlternatingMatrix ω` is skew-symmetric. -/
 @[simp] theorem toAlternatingMatrix_transpose (b : Module.Basis ι R M) (ω : ⋀[R]^2 M) :

@@ -45,7 +45,7 @@ theorem pfaffian_def [LinearOrder ι] [Fintype ι] (b : Module.Basis ι R M) (ω
     b.pfaffian ω = (b.toAlternatingMatrix ω).pfaffian := by rw [pfaffian]
 
 /-- Scaling behavior of `b.pfaffian`. -/
-theorem pfaffian_smul [LinearOrder ι] [Fintype ι] (b : Module.Basis ι R M) (c : R)
+@[simp] theorem pfaffian_smul [LinearOrder ι] [Fintype ι] (b : Module.Basis ι R M) (c : R)
     (ω : ⋀[R]^2 M) : b.pfaffian (c • ω) = c ^ (Fintype.card ι / 2) * b.pfaffian ω := by
   simp [pfaffian, Matrix.pfaffian_smul]
 
@@ -61,18 +61,11 @@ theorem pfaffian_map [LinearOrder ι] [Fintype ι]
     (b.toAlternatingMatrix_diag ω)
 
 /-- The basis Pfaffian is preserved by an order-preserving reindexing. -/
-theorem pfaffian_reindex_orderIso [LinearOrder ι] [Fintype ι] [LinearOrder κ] [Fintype κ]
-    (b : Module.Basis ι R M) (e : κ ≃o ι) (ω : ⋀[R]^2 M) :
-    (b.reindex e.symm.toEquiv).pfaffian ω = b.pfaffian ω := by
-  have hcoord (i : κ) :
-      (b.reindex e.symm.toEquiv).coord i = b.coord (e i) := by
-    ext x
-    simp
-  have hm : (b.reindex e.symm.toEquiv).toAlternatingMatrix ω =
-      (b.toAlternatingMatrix ω).submatrix e e := by
-    ext i j
-    simp only [toAlternatingMatrix_apply, Matrix.submatrix_apply, hcoord]
-  rw [pfaffian, hm, Matrix.pfaffian_submatrix_orderIso, pfaffian]
+@[simp] theorem pfaffian_reindex_orderIso [LinearOrder ι] [Fintype ι] [LinearOrder κ] [Fintype κ]
+    (b : Module.Basis ι R M) (e : ι ≃o κ) (ω : ⋀[R]^2 M) :
+    (b.reindex e.toEquiv).pfaffian ω = b.pfaffian ω := by
+  rw [pfaffian, toAlternatingMatrix_reindex, pfaffian]
+  exact Matrix.pfaffian_submatrix_orderIso _ e.symm
 
 /-- Independence of `b.pfaffian ω • b.topVector` on the choice of basis `b`. -/
 theorem pfaffian_smul_topVector_eq [Nontrivial R] [LinearOrder ι] [Fintype ι]
@@ -91,8 +84,8 @@ theorem pfaffian_smul_topVector_eq [Nontrivial R] [LinearOrder ι] [Fintype ι]
     have hcoe2 : (⇑c ∘ ⇑ec) = ⇑c' := funext fun i ↦ by simp [c']
     rw [hcoe, hcoe2, c'.exteriorPower_ιMulti_eq_det_smul, Module.Basis.det_apply,
       LinearMap.toMatrix_id_eq_basis_toMatrix]
-  rw [htop, smul_smul, ← pfaffian_reindex_orderIso c ec ω, hpf,
-    pfaffian_reindex_orderIso b eb ω, mul_comm]
+  rw [htop, smul_smul, ← pfaffian_reindex_orderIso c ec.symm ω, hpf,
+    pfaffian_reindex_orderIso b eb.symm ω, mul_comm]
 
 end Module.Basis
 
@@ -139,7 +132,7 @@ theorem pfaffian_eq_zero_of_odd_finrank [Module.Free R M] [Module.Finite R M]
     Matrix.pfaffian_eq_zero_of_odd_card _ (by simpa using h), zero_smul]
 
 /-- Scaling behavior of `exteriorPower.pfaffian`. -/
-theorem pfaffian_smul [Module.Free R M] [Module.Finite R M] (c : R) (ω : ⋀[R]^2 M) :
+@[simp] theorem pfaffian_smul [Module.Free R M] [Module.Finite R M] (c : R) (ω : ⋀[R]^2 M) :
     pfaffian (c • ω) = c ^ (Module.finrank R M / 2) • pfaffian ω := by
   nontriviality R
   let b := Module.finBasis R M

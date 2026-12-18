@@ -149,9 +149,18 @@ def toDualAlternatingEquiv [Module.Finite R M] [Module.Projective R M] :
 
 /-- Evaluating the alternating form corresponding to a bivector on two dual vectors. -/
 @[simp] theorem toDualAlternatingEquiv_apply [Module.Finite R M] [Module.Projective R M]
-    (ω : ⋀[R]^2 M) (φ ψ : Module.Dual R M) :
-    toDualAlternatingEquiv ω ![φ, ψ] = toDualBilin ω φ ψ := by
+    (ω : ⋀[R]^2 M) (v : Fin 2 → Module.Dual R M) :
+    toDualAlternatingEquiv ω v = toDualBilin ω (v 0) (v 1) := by
+  have hv : v = ![v 0, v 1] := by ext i; fin_cases i <;> rfl
+  rw [hv]
   simp [toDualAlternatingEquiv, toDualBilin_apply, LinearEquiv.dualMap_apply, pairingDualEquiv]
+
+/-- The inverse equivalence recovers the bilinear pairing on the two given covectors. -/
+@[simp] theorem toDualBilin_toDualAlternatingEquiv_symm [Module.Finite R M] [Module.Projective R M]
+    (A : (Module.Dual R M) [⋀^Fin 2]→ₗ[R] R) (φ ψ : Module.Dual R M) :
+    toDualBilin (toDualAlternatingEquiv.symm A) φ ψ = A ![φ, ψ] := by
+  simpa only [toDualAlternatingEquiv_apply, Matrix.cons_val_zero, Matrix.cons_val_one] using
+    congrArg (fun f ↦ f ![φ, ψ]) (toDualAlternatingEquiv.apply_symm_apply A)
 
 /-- `exteriorPower.pairingDualEquiv` pairs `φ₁ ∧ ⋯ ∧ φₙ` with `v₁ ∧ ⋯ ∧ vₙ` to `det (φⱼ vᵢ)`. -/
 theorem pairingDualEquiv_ιMulti_ιMulti [Module.Finite R M] [Module.Projective R M] {n : ℕ}
