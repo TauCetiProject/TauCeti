@@ -19,11 +19,9 @@ the root indices. The pairing `⟨αᵢ, αⱼ^∨⟩` becomes `cᵢ cⱼ⁻¹ �
 The invariance of `c` is what makes the rescaled roots stable under the reflections, and two
 injectivity hypotheses ask that distinct indices keep distinct roots and coroots. These cannot be
 dropped: in the non-reduced root system `BC₁` with roots `±α, ±2α`, the invariant family with
-`c = 2` on `±α` and `c = 1` on `±2α` sends `α` and `2α` to the same vector `2α`. For a finite root
-pairing over a torsion-free module the coroot condition follows from the root condition
-(`RootPairing.injective_inv_smul_coroot`), and for a reduced root pairing over a field of
-characteristic other than `2` the root condition holds for every invariant family
-(`RootPairing.injective_smul_root`).
+`c = 2` on `±α` and `c = 1` on `±2α` sends `α` and `2α` to the same vector `2α`. For a reduced
+root pairing over a field of characteristic other than `2` both hold for every invariant family
+(`RootPairing.injective_smul_root`, applied to `P` with `c` and to `P.flip` with `c⁻¹`).
 
 This is the construction behind the level-`ℓ` pairing of a root datum at a root of unity, whose
 roots are the coroots `β^∨` scaled by `1/ℓ_β`.
@@ -40,7 +38,7 @@ roots are the coroots `β^∨` scaled by `1/ℓ_β`.
 * `RootPairing.rescale_isReduced`: a rescaling of a reduced root pairing is reduced.
 -/
 
-@[expose] public section
+public section
 
 open Function Module
 
@@ -82,23 +80,24 @@ variable {c : ι → Rˣ} (hc : ∀ i j, c (P.reflectionPerm i j) = c j)
 
 @[simp]
 theorem rescale_toLinearMap : (P.rescale c hc hroot hcoroot).toLinearMap = P.toLinearMap :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem rescale_root (i : ι) : (P.rescale c hc hroot hcoroot).root i = (c i : R) • P.root i :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem rescale_coroot (i : ι) :
     (P.rescale c hc hroot hcoroot).coroot i = ((c i)⁻¹ : Rˣ) • P.coroot i :=
-  rfl
+  (rfl)
 
 @[simp]
 theorem rescale_reflectionPerm (i : ι) :
     (P.rescale c hc hroot hcoroot).reflectionPerm i = P.reflectionPerm i :=
-  rfl
+  (rfl)
 
 /-- The rescaled pairing `⟨cᵢ αᵢ, cⱼ⁻¹ αⱼ^∨⟩ = cᵢ cⱼ⁻¹ ⟨αᵢ, αⱼ^∨⟩`. -/
+@[simp]
 theorem pairing_rescale (i j : ι) :
     (P.rescale c hc hroot hcoroot).pairing i j = c i * ((c j)⁻¹ : Rˣ) * P.pairing i j := by
   simp only [← root_coroot_eq_pairing, rescale_toLinearMap, rescale_root, rescale_coroot,
@@ -123,10 +122,10 @@ theorem coreflection_rescale (i : ι) :
     map_smul, LinearMap.smul_apply, Units.smul_def, smul_eq_mul, smul_smul]
   rw [mul_right_comm, Units.mul_inv, one_mul]
 
-/-- **A rescaling of a reduced root pairing is reduced**: two rescaled roots are proportional
-only when the original roots are, so they are equal or opposite, and the invariant family takes
-the same value on a root and on its negative. -/
+/-- **A rescaling of a reduced root pairing is reduced.** -/
 instance rescale_isReduced [P.IsReduced] : (P.rescale c hc hroot hcoroot).IsReduced := by
+  -- proportional rescaled roots come from proportional roots, which are equal or opposite, and
+  -- `c` takes the same value on a root and on its negative
   refine ⟨fun i j h ↦ ?_⟩
   have hdep : ¬ LinearIndependent R ![P.root i, P.root j] := by
     intro hli
@@ -143,28 +142,13 @@ instance rescale_isReduced [P.IsReduced] : (P.rescale c hc hroot hcoroot).IsRedu
     obtain rfl := (P.root_eq_neg_iff).mp hij
     simp [hc, smul_neg]
 
-/-- For a finite root pairing over torsion-free modules, distinct indices keep distinct rescaled
-coroots as soon as they keep distinct rescaled roots: `cᵢ⁻¹ αᵢ^∨ = cⱼ⁻¹ αⱼ^∨` forces
-`cⱼ αⱼ = cᵢ αᵢ`. -/
-theorem injective_inv_smul_coroot [Finite ι] [HasUniqueDiv M] [HasUniqueDiv N]
-    (hroot : Injective fun i ↦ (c i : R) • P.root i) :
-    Injective fun i ↦ ((c i)⁻¹ : Rˣ) • P.coroot i := by
-  intro i j h
-  refine (hroot ?_).symm
-  have h' : P.coroot i = (((c i : R) * ((c j)⁻¹ : Rˣ)) : R) • P.coroot j := by
-    have := congrArg ((c i : R) • ·) h
-    simpa [Units.smul_def, smul_smul, mul_comm] using this
-  rw [coroot_eq_smul_coroot_iff] at h'
-  simp only [h', smul_smul]
-  rw [mul_comm (c i : R), ← mul_assoc, ← Units.val_mul, mul_inv_cancel, Units.val_one, one_mul]
-
 /-- For a reduced root pairing over a field of characteristic other than `2`, every
-reflection-invariant family of units keeps distinct roots distinct: proportional roots are equal
-or opposite, and the family agrees on a root and its negative. -/
+reflection-invariant family of units keeps distinct roots distinct. -/
 theorem injective_smul_root {K M N : Type*} [Field K] [NeZero (2 : K)] [AddCommGroup M] [Module K M]
     [AddCommGroup N] [Module K N] (P : RootPairing ι K M N) [P.IsReduced] {c : ι → Kˣ}
     (hc : ∀ i j, c (P.reflectionPerm i j) = c j) :
     Injective fun i ↦ (c i : K) • P.root i := by
+  -- proportional roots are equal or opposite, and `c` agrees on a root and its negative
   intro i j h
   simp only at h
   have hdep : ¬ LinearIndependent K ![P.root i, P.root j] := by

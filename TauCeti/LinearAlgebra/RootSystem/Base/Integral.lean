@@ -25,6 +25,9 @@ datum has a base. The roots and coroots need not span the lattices.
 ## Main results
 
 * `RootPairing.nonempty_base_int`: a finite reduced integral root datum has a base.
+* `RootPairing.Base.root_mem_span_int_of_reflectionPerm_eq`: a crystallographic root pairing on
+  the same root indices with the same reflection permutations as `P` has its roots in the
+  `ℤ`-span of its roots at the simple indices of a base of `P`.
 
 ## References
 
@@ -46,5 +49,23 @@ theorem nonempty_base_int {ι X Y : Type*} [AddCommGroup X] [AddCommGroup Y] [Mo
   obtain ⟨b⟩ := ((P.baseChange ℚ).restrictScalars' ℚ).nonempty_base
   exact ⟨b.mapOfPairingIn (.refl ι) fun i j ↦ by
     rw [restrictScalars'_pairingIn, baseChange_pairingIn, Equiv.refl_apply, Equiv.refl_apply]⟩
+
+/-- **The roots of a crystallographic pairing with the reflection permutations of `P` lie in the
+`ℤ`-span of its simple roots for a base of `P`.** This generalizes Mathlib's
+`RootPairing.Base.root_mem_span_int`, the case `Q = P`. -/
+theorem Base.root_mem_span_int_of_reflectionPerm_eq {ι R M N : Type*} [CommRing R] [CharZero R]
+    [IsDomain R] [AddCommGroup M] [Module R M] [AddCommGroup N] [Module R N] [Finite ι]
+    {P : RootPairing ι R M N} [P.IsCrystallographic] [P.IsReduced] (b : P.Base)
+    {S M' N' : Type*} [CommRing S] [AddCommGroup M'] [Module S M'] [AddCommGroup N'] [Module S N']
+    (Q : RootPairing ι S M' N') [Q.IsCrystallographic]
+    (hQ : ∀ i, Q.reflectionPerm i = P.reflectionPerm i) (i : ι) :
+    Q.root i ∈ Submodule.span ℤ (Q.root '' b.support) := by
+  -- the span contains the simple roots and is stable under negation and simple reflections
+  refine b.induction_reflect i (fun k hk ↦ ?_)
+    (fun k hk ↦ Submodule.subset_span (Set.mem_image_of_mem Q.root hk)) (fun k j hk hj ↦ ?_)
+  · rw [← hQ, root_reflectionPerm, reflection_apply_self]
+    exact neg_mem hk
+  · rw [← hQ, root_reflectionPerm, Q.reflection_apply_root' ℤ]
+    exact sub_mem hk (zsmul_mem (Submodule.subset_span (Set.mem_image_of_mem Q.root hj)) _)
 
 end RootPairing
