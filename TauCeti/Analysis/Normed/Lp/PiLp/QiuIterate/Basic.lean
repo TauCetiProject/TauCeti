@@ -65,6 +65,18 @@ instance instCompleteSpace {E : Type*} [NormedAddCommGroup E] [CompleteSpace E]
     inferInstanceAs (CompleteSpace
       (PiLp p fun _ : Fin 2 ↦ PiLp q fun _ : Fin 2 ↦ QiuIterate p q E n))
 
+/-- Every finite iterate of a finite-dimensional fibre is finite-dimensional, for any
+choice of its two norm exponents. -/
+instance instModuleFinite {𝕜 E : Type*} [NormedField 𝕜] [NormedAddCommGroup E]
+    [NormedSpace 𝕜 E] [Module.Finite 𝕜 E]
+    [Fact (1 ≤ p)] [Fact (1 ≤ q)] :
+    (n : ℕ) → Module.Finite 𝕜 (QiuIterate p q E n)
+  | 0 => inferInstanceAs (Module.Finite 𝕜 E)
+  | n + 1 =>
+    letI : Module.Finite 𝕜 (QiuIterate p q E n) := instModuleFinite n
+    inferInstanceAs (Module.Finite 𝕜
+      (PiLp p fun _ : Fin 2 ↦ PiLp q fun _ : Fin 2 ↦ QiuIterate p q E n))
+
 /-- The four-branch coordinate tree of depth `n`. -/
 abbrev Index : ℕ → Type
   | 0 => PUnit
