@@ -172,6 +172,17 @@ theorem ExternalTensor.tmul_smul (a : 𝕜) (v : V p.1) (w : W p.2) :
   map_smul (TensorProduct.mk 𝕜 (((ContinuousMap.fst : C(M × N, M)) *ᵖ V) p)
     (((ContinuousMap.snd : C(M × N, N)) *ᵖ W) p) v) a w
 
+/-- Two linear maps out of a fibre of `V ⊠ W` agree when they agree on the pure tensors `v ⊗ w` of
+vectors `v ∈ V x` and `w ∈ W y`. This is `TensorProduct.ext'` stated for vectors of `V p.1` and
+`W p.2` rather than of the pullback fibres. -/
+@[ext]
+theorem ExternalTensor.linearMap_ext {P : Type*} [AddCommMonoid P] [Module 𝕜 P]
+    {f g : ExternalTensor 𝕜 V W p →ₗ[𝕜] P}
+    (h : ∀ (v : V p.1) (w : W p.2),
+      f (v ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p) = g (v ⊗ₜ[𝕜] w : ExternalTensor 𝕜 V W p)) :
+    f = g :=
+  TensorProduct.ext' h
+
 variable [∀ x, TopologicalSpace (V x)] [∀ y, TopologicalSpace (W y)]
   {A : Type*} [Semiring A] [Algebra 𝕜 A] [TopologicalSpace A] [ContinuousAdd A]
   [ContinuousSMul 𝕜 A]
