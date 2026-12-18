@@ -112,7 +112,7 @@ theorem smoothTransitionIntegral_of_one_le {t : ℝ} (ht : 1 ≤ t) :
 
 /-- Symmetry of the transition gives its primitive the value `1 / 2` at `1`. -/
 @[simp]
-theorem smoothTransitionIntegral_one_half : smoothTransitionIntegral 1 = 1 / 2 := by
+theorem smoothTransitionIntegral_one : smoothTransitionIntegral 1 = 1 / 2 := by
   have hreflect :
       (∫ x in (0 : ℝ)..1, Real.smoothTransition (1 - x)) =
         ∫ x in (0 : ℝ)..1, Real.smoothTransition x := by

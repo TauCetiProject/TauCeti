@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Analysis.Complex.Angle
 public import TauCeti.Analysis.Contour.Curve.RoundedCorner
+import Mathlib.Analysis.InnerProductSpace.Convex
 import TauCeti.Analysis.Complex.SlitPlane
 import TauCeti.Analysis.Contour.Winding.RealIntegral.Argument
 import TauCeti.Analysis.SpecialFunctions.SmoothTransition
@@ -40,11 +41,19 @@ private theorem roundedCorner_velocity_div_mem_slitPlane {v w : ℂ}
     (hvw : ¬ SameRay ℝ v (-w)) {δ : ℝ} (hδ : δ ≠ 0) (t : ℝ) :
     deriv (roundedCorner v w δ) t / v ∈ Complex.slitPlane := by
   have hv : v ≠ 0 := fun h ↦ hvw (h ▸ SameRay.zero_left (-w))
+  have hslit : w / v ∈ Complex.slitPlane :=
+    div_mem_slitPlane_of_norm_sub_lt_add (by
+      simpa only [← sub_eq_add_neg, norm_neg, norm_sub_rev v w, add_comm ‖v‖ ‖w‖] using
+        not_sameRay_iff_norm_add_lt.mp hvw)
   rw [roundedCorner_velocity_div hv w hδ]
   simpa only [Complex.real_smul] using
-    Complex.starConvex_one_slitPlane.add_smul_sub_mem
-      (div_mem_slitPlane_of_not_sameRay_neg hvw)
+    Complex.starConvex_one_slitPlane.add_smul_sub_mem hslit
       (Real.smoothTransition.nonneg _) (Real.smoothTransition.le_one _)
+
+private theorem hasDerivAt_roundedCornerTransition (δ t : ℝ) :
+    HasDerivAt (fun s : ℝ ↦ Real.smoothTransition ((s + δ) / (2 * δ)))
+      (deriv Real.smoothTransition ((t + δ) / (2 * δ)) * (1 / (2 * δ))) t :=
+  (((hasDerivAt_id t).add_const δ).div_const (2 * δ)).smoothTransition
 
 private theorem roundedCorner_angularVelocity_eq {v : ℂ} (hv : v ≠ 0) (w : ℂ)
     {δ : ℝ} (hδ : δ ≠ 0) (t : ℝ) :
@@ -53,13 +62,13 @@ private theorem roundedCorner_angularVelocity_eq {v : ℂ} (hv : v ≠ 0) (w : �
         Complex.normSq (deriv (roundedCorner v w δ) t / v) := by
   let θ (s : ℝ) := Real.smoothTransition ((s + δ) / (2 * δ))
   let z (s : ℝ) := deriv (roundedCorner v w δ) s / v
-  have hθ : ContDiff ℝ 1 θ := Real.smoothTransition.contDiff.comp (by fun_prop)
+  have hθ : DifferentiableAt ℝ θ t := (hasDerivAt_roundedCornerTransition δ t).differentiableAt
   have heq : z = fun s ↦ 1 + (θ s : ℂ) * (w / v - 1) :=
     funext (roundedCorner_velocity_div hv w hδ)
   have hz' : HasDerivAt z (((deriv θ t : ℝ) : ℂ) * (w / v - 1)) t := by
     rw [heq]
     have hc := (Complex.ofRealCLM.hasFDerivAt (x := θ t)).comp_hasDerivAt t
-      (hθ.differentiable (by simp) t).hasDerivAt
+      hθ.hasDerivAt
     simpa only [Function.comp_apply, Complex.ofRealCLM_apply] using
       (hc.mul_const (w / v - 1)).const_add 1
   have hratio : deriv (deriv (roundedCorner v w δ)) t /
@@ -82,14 +91,8 @@ private theorem roundedCorner_angularVelocity_sign {v w : ℂ}
       deriv (roundedCorner v w δ) t).im ≤ 0) := by
   have hv : v ≠ 0 := fun h ↦ hvw (h ▸ SameRay.zero_left (-w))
   have hθ (t : ℝ) : 0 ≤ deriv (fun s : ℝ ↦ Real.smoothTransition ((s + δ) / (2 * δ))) t := by
-    have harg : HasDerivAt (fun s : ℝ ↦ (s + δ) / (2 * δ)) (1 / (2 * δ)) t :=
-      ((hasDerivAt_id t).add_const δ).div_const _
-    have hψ : ContDiff ℝ 1 Real.smoothTransition := Real.smoothTransition.contDiff
-    have hs := (hψ.differentiable (by simp) ((t + δ) / (2 * δ))).hasDerivAt.scomp t harg
-    have hcomp : (fun s : ℝ ↦ Real.smoothTransition ((s + δ) / (2 * δ))) =
-        Real.smoothTransition ∘ (fun s : ℝ ↦ (s + δ) / (2 * δ)) := rfl
-    rw [hcomp, hs.deriv, smul_eq_mul]
-    exact mul_nonneg (by positivity) (Real.smoothTransition.deriv_nonneg _)
+    rw [(hasDerivAt_roundedCornerTransition δ t).deriv]
+    exact mul_nonneg (Real.smoothTransition.deriv_nonneg _) (by positivity)
   rcases le_total 0 (w / v).im with hp | hn
   · exact Or.inl fun t ↦ by
       rw [roundedCorner_angularVelocity_eq hv w hδ.ne']

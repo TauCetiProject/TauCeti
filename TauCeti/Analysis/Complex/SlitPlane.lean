@@ -222,23 +222,6 @@ theorem div_mem_slitPlane_of_norm_sub_lt_add {a b : ℂ} (h : ‖a - b‖ < ‖a
   rw [e2]
   exact h
 
-/-- Nonzero, nonopposite directions have a quotient in the principal slit plane. -/
-theorem div_mem_slitPlane_of_not_sameRay_neg {v w : ℂ}
-    (hvw : ¬ SameRay ℝ v (-w)) : w / v ∈ Complex.slitPlane := by
-  have hv : v ≠ 0 := fun h ↦ hvw (h ▸ SameRay.zero_left (-w))
-  by_contra hn
-  rw [Complex.mem_slitPlane_iff] at hn
-  push Not at hn
-  have hq : (w / v).re = (w / v : ℂ) := by
-    apply Complex.ext
-    · simp
-    · simp [hn.2]
-  have hw : w = (w / v).re • v := by
-    rw [Complex.real_smul, hq, div_mul_cancel₀ _ hv]
-  apply hvw
-  have hs := SameRay.sameRay_nonneg_smul_right (R := ℝ) v (neg_nonneg.mpr hn.1)
-  rwa [neg_smul, ← hw] at hs
-
 /-- The ratio of two members of an open half-plane through the origin lies in the slit
 plane. The half-plane with normal direction `a` is `{z | 0 < (conj a * z).re}`; degenerate
 `a` admits no members, so no nonvanishing hypothesis is needed. -/
