@@ -413,6 +413,17 @@ lemma exact_mayerVietorisδLinear_mayerVietorisToProdLinear
     ((ShortComplex.ab_exact_iff_function_exact _).mp
       ((mayerVietorisSequence_exact M U V n (n + 1) rfl).exact' 2 3 4))
 
+/-- The degree-zero Mayer–Vietoris boundary surjects onto first cohomology of the union
+of two affine opens for a quasi-coherent sheaf. -/
+theorem surjective_mayerVietorisδLinear_zero_of_isAffineOpen [M.IsQuasicoherent]
+    {U V : X.Opens} (hU : IsAffineOpen U) (hV : IsAffineOpen V) :
+    Function.Surjective (mayerVietorisδLinear M U V 0 1 rfl) := by
+  have := subsingleton_cohomologyOn_succ_of_isAffineOpen M hU 0
+  have := subsingleton_cohomologyOn_succ_of_isAffineOpen M hV 0
+  intro y
+  exact (exact_mayerVietorisδLinear_mayerVietorisToProdLinear M U V 0 y).mp
+    (Subsingleton.elim _ _)
+
 end MayerVietoris
 
 section Base

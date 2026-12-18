@@ -6,6 +6,9 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.AlgebraicGeometry.Modules.Tilde.Basic
+public import TauCeti.AlgebraicGeometry.Modules.Pullback.Sections
+public import Mathlib.AlgebraicGeometry.Group.Affine
+import TauCeti.AlgebraicGeometry.Modules.AffineGlobalSections
 import TauCeti.LinearAlgebra.TensorProduct.Quotient
 
 /-!
@@ -47,7 +50,7 @@ it with the map adjoint to pulling back global sections.
 public section
 
 open CategoryTheory Functor AlgebraicGeometry
-open scoped ChangeOfRings
+open scoped ChangeOfRings TensorProduct
 open TauCeti.AlgebraicGeometry AlgebraicGeometry.Scheme.Modules
 
 namespace CommRingCat.Hom
@@ -171,6 +174,76 @@ def moduleSpecΓPullbackIso (M : (Spec R).Modules) [M.IsQuasicoherent] :
 lemma moduleSpecΓPullbackIso_hom (M : (Spec R).Modules) [M.IsQuasicoherent] :
     (moduleSpecΓPullbackIso φ M).hom = (moduleSpecΓPullback φ).app M :=
   (rfl)
+
+section AlgebraMap
+
+variable {A B : Type u} [CommRing A] [CommRing B] [Algebra A B]
+
+local notation "α" => CommRingCat.ofHom (algebraMap A B)
+
+/-- The affine base-change isomorphism for a quasicoherent module, expressed as a linear
+equivalence of its scalar-extended global sections with the global sections of its pullback. -/
+def _root_.AlgebraicGeometry.Scheme.Modules.globalSectionsPullbackLinearEquiv
+    (N : (Spec (.of A)).Modules) [N.IsQuasicoherent] :
+    letI : (Spec (.of A)).Over (Spec (.of A)) := specOverSpec
+    letI : (Spec (.of B)).Over (Spec (.of B)) := specOverSpec
+    B ⊗[A] Γ(N, ⊤) ≃ₗ[B] Γ((pullback (Spec.map α)).obj N, ⊤) :=
+  (N.globalSectionsModuleSpecΓLinearEquiv.baseChange A B _ _).trans
+    ((ModuleCat.extendScalarsAlgebraMapIso _).symm.toLinearEquiv.trans
+      ((moduleSpecΓPullbackIso α N).toLinearEquiv.trans
+        ((pullback (Spec.map α)).obj N).globalSectionsModuleSpecΓLinearEquiv.symm))
+
+/-- The affine global-sections comparison sends a unit tensor to the pullback of its section. -/
+theorem _root_.AlgebraicGeometry.Scheme.Modules.globalSectionsPullbackLinearEquiv_one_tmul
+    (N : (Spec (.of A)).Modules) [N.IsQuasicoherent] (x : Γ(N, ⊤)) :
+    letI : (Spec (.of A)).Over (Spec (.of A)) := specOverSpec
+    N.globalSectionsPullbackLinearEquiv (B := B) (1 ⊗ₜ x) =
+      (Spec.map α).pullbackSections N ⊤ x := by
+  let : (Spec (.of A)).Over (Spec (.of A)) := specOverSpec
+  let : (Spec (.of B)).Over (Spec (.of B)) := specOverSpec
+  let η := N.globalSectionsModuleSpecΓLinearEquiv
+  let P := (pullback (Spec.map α)).obj N
+  let e :=
+    (ModuleCat.extendScalarsAlgebraMapIso (S := B) (moduleSpecΓFunctor.obj N)).symm.toLinearEquiv
+  -- The next map uses the tensor product for the explicit ring homomorphism.
+  have ht : e ((1 : B) ⊗ₜ η x) = (1 : B) ⊗ₜ[A, algebraMap A B] η x :=
+    ModuleCat.extendScalarsAlgebraMapIso_inv_tmul _ _ _
+  have happ := moduleSpecΓPullback_app_one_tmul α N (η x)
+  simp only [Scheme.Modules.globalSectionsPullbackLinearEquiv, LinearEquiv.trans_apply,
+    LinearEquiv.baseChange_tmul, Iso.toLinearEquiv_apply, moduleSpecΓPullbackIso_hom]
+  rw [ht]
+  refine (congrArg P.globalSectionsModuleSpecΓLinearEquiv.symm happ).trans ?_
+  simp only [η, globalSectionsModuleSpecΓLinearEquiv_apply, moduleSpecΓAddEquiv_symm_apply]
+  let ψ := (pullbackPushforwardAdjunction (Spec.map α)).unit.app N
+  -- Name the evaluation at the target section-module type so the equivalence lemmas match.
+  let s : (moduleSpecΓFunctor (R := .of B)).obj P :=
+    (moduleSpecΓFunctor (R := .of A)).map ψ x
+  change P.globalSectionsModuleSpecΓLinearEquiv.symm s = _
+  simp only [globalSectionsModuleSpecΓLinearEquiv_symm_apply, moduleSpecΓAddEquiv_apply]
+  -- Top sections of the pushforward are top sections of the pullback.
+  simp only [Scheme.Hom.pullbackSections_apply]
+  exact moduleSpecΓFunctor_map_apply ψ x
+
+/-- The affine global-sections comparison sends a pure tensor to the scaled pullback section. -/
+@[simp]
+theorem _root_.AlgebraicGeometry.Scheme.Modules.globalSectionsPullbackLinearEquiv_tmul
+    (N : (Spec (.of A)).Modules) [N.IsQuasicoherent] (b : B) (x : Γ(N, ⊤)) :
+    letI : (Spec (.of A)).Over (Spec (.of A)) := specOverSpec
+    letI : (Spec (.of B)).Over (Spec (.of B)) := specOverSpec
+    N.globalSectionsPullbackLinearEquiv (b ⊗ₜ x) =
+      HSMul.hSMul (β := Γ((pullback (Spec.map α)).obj N, ⊤))
+        b ((Spec.map α).pullbackSections N ⊤ x) := by
+  let : (Spec (.of A)).Over (Spec (.of A)) := specOverSpec
+  let : (Spec (.of B)).Over (Spec (.of B)) := specOverSpec
+  calc
+    N.globalSectionsPullbackLinearEquiv (b ⊗ₜ x) =
+        N.globalSectionsPullbackLinearEquiv (b • (1 ⊗ₜ x)) := by
+      rw [TensorProduct.smul_tmul', smul_eq_mul, mul_one]
+    _ = HSMul.hSMul (β := Γ((pullback (Spec.map α)).obj N, ⊤))
+        b ((Spec.map α).pullbackSections N ⊤ x) := by
+      rw [LinearEquiv.map_smul, N.globalSectionsPullbackLinearEquiv_one_tmul]
+
+end AlgebraMap
 
 /-- A morphism `e : φ^* N ⟶ N'` of modules on `Spec S`, read on global sections as an `R`-linear
 map `Γ(N) ⟶ Γ(N')`: the map adjoint to the base change `S ⊗_R Γ(N) ⟶ Γ(φ^* N)` followed by

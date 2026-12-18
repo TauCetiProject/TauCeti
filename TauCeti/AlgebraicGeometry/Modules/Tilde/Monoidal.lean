@@ -116,7 +116,7 @@ private lemma tildeAdjunction_unit_apply (M : ModuleCat.{u} R) (m : M) :
     tildeAdjunction.unit.app M m = tilde.toOpen M ⊤ m := by
   simp only [tildeAdjunction, moduleSpecΓFunctorIso, Adjunction.ofNatIsoRight_unit,
     NatTrans.comp_app, Functor.whiskerLeft_app, ConcreteCategory.comp_apply]
-  exact Scheme.Modules.moduleSpecΓAddEquiv_toOpen_top M m
+  exact (tilde M).moduleSpecΓAddEquiv_apply (tilde.toOpen M ⊤ m)
 
 private lemma isIso_η :
     letI := (tildeAdjunction (R := R)).leftAdjointOplaxMonoidal

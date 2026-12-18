@@ -270,6 +270,21 @@ def _root_.AlgebraicGeometry.Scheme.Modules.moduleSpecΓAddEquiv
   -- group is `Γ(N, ⊤)` by definition in `Mathlib.AlgebraicGeometry.Modules.Tilde`.
   AddEquiv.refl _
 
+/-- The affine global-section equivalence leaves the underlying section unchanged. -/
+@[simp]
+theorem _root_.AlgebraicGeometry.Scheme.Modules.moduleSpecΓAddEquiv_apply
+    {A : CommRingCat.{u}} (N : (Spec A).Modules) (s : (moduleSpecΓFunctor (R := A)).obj N) :
+    N.moduleSpecΓAddEquiv s = s := by
+  unfold Scheme.Modules.moduleSpecΓAddEquiv
+  rfl
+
+/-- The inverse affine global-section equivalence leaves the underlying section unchanged. -/
+@[simp]
+theorem _root_.AlgebraicGeometry.Scheme.Modules.moduleSpecΓAddEquiv_symm_apply
+    {A : CommRingCat.{u}} (N : (Spec A).Modules) (s : Γ(N, ⊤)) :
+    N.moduleSpecΓAddEquiv.symm s = s :=
+  N.moduleSpecΓAddEquiv.symm_apply_eq.mpr (N.moduleSpecΓAddEquiv_apply s).symm
+
 /-- `moduleSpecΓAddEquiv` intertwines `moduleSpecΓFunctor.map ψ` with `ψ.app ⊤`. -/
 theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.moduleSpecΓAddEquiv_naturality
     {A : CommRingCat.{u}} {N₁ N₂ : (Spec A).Modules} (ψ : N₁ ⟶ N₂)
@@ -281,7 +296,6 @@ theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.moduleSpecΓAddEquiv_natural
   (rfl)
 
 /-- `moduleSpecΓAddEquiv.symm` intertwines `ψ.app ⊤` with `moduleSpecΓFunctor.map ψ`. -/
-@[simp]
 theorem _root_.AlgebraicGeometry.Scheme.Modules.Hom.moduleSpecΓAddEquiv_symm_naturality
     {A : CommRingCat.{u}} {N₁ N₂ : (Spec A).Modules} (ψ : N₁ ⟶ N₂) (y : Γ(N₁, ⊤)) :
     N₂.moduleSpecΓAddEquiv.symm (ψ.app ⊤ y) =
@@ -344,13 +358,6 @@ lemma exactAt_map_moduleSpecΓFunctor_iff {A : CommRingCat.{u}} {ι : Type*}
   exact ShortComplex.exact_iff_of_iso
     ((K.sc m).mapNatIso (moduleSpecΓFunctorCompForget₂Iso A))
 
-/-- On `M~`, `moduleSpecΓAddEquiv` leaves sections `tilde.toOpen M ⊤ m` unchanged. -/
-@[simp]
-theorem _root_.AlgebraicGeometry.Scheme.Modules.moduleSpecΓAddEquiv_toOpen_top
-    {A : CommRingCat.{u}} (M : ModuleCat.{u} A) (m : M) :
-    (tilde M).moduleSpecΓAddEquiv (tilde.toOpen M ⊤ m) = tilde.toOpen M ⊤ m :=
-  (rfl)
-
 /-- Under `moduleSpecΓAddEquiv`, scalar multiplication by `r : A` on
 `(moduleSpecΓFunctor (R := A)).obj N` becomes multiplication by `(Scheme.ΓSpecIso A).inv r` on
 `Γ(N, ⊤)`. -/
@@ -391,7 +398,8 @@ def _root_.AlgebraicGeometry.Scheme.Modules.globalSectionsModuleSpecΓLinearEqui
 theorem _root_.AlgebraicGeometry.Scheme.Modules.globalSectionsModuleSpecΓLinearEquiv_apply
     {R : Type u} [CommRing R] (N : (Spec (.of R)).Modules) (y : Γ(N, ⊤)) :
     N.globalSectionsModuleSpecΓLinearEquiv y = N.moduleSpecΓAddEquiv.symm y := by
-  simp [Scheme.Modules.globalSectionsModuleSpecΓLinearEquiv]
+  simp only [Scheme.Modules.globalSectionsModuleSpecΓLinearEquiv,
+    AddEquiv.coe_toLinearEquiv]
 
 /-- `globalSectionsModuleSpecΓLinearEquiv.symm` acts as `moduleSpecΓAddEquiv`. -/
 @[simp]
