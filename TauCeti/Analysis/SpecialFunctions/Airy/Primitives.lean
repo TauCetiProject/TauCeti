@@ -30,8 +30,9 @@ integrals. Each formula follows by solving them: their determinant is the Wronsk
 
 ## Main results
 
-* `TauCeti.one_div_three_sub_integral_airyAi`, `TauCeti.two_div_three_add_integral_airyAi`:
-  the primitive of `Ai` through `Gi` and through `Hi` (DLMF 9.10.1–9.10.2).
+* `TauCeti.one_div_three_sub_integral_airyAi_eq_scorerGi`,
+  `TauCeti.two_div_three_add_integral_airyAi_eq_scorerHi`: the primitive of `Ai` through `Gi`
+  and through `Hi` (DLMF 9.10.1–9.10.2).
 * `TauCeti.integral_airyBi_eq_scorerGi`, `TauCeti.integral_airyBi_eq_scorerHi`: the primitive of
   `Bi` through `Gi` and through `Hi` (DLMF 9.10.3).
 
@@ -55,7 +56,7 @@ namespace TauCeti
 
 /-- The primitive of `Ai` through `Gi` (DLMF 9.10.1): with `∫₀^z Ai = ∫₀¹ z Ai(s z) ds`,
 `1/3 − ∫₀^z Ai = π (Ai(z) Gi′(z) − Ai′(z) Gi(z))`. -/
-theorem one_div_three_sub_integral_airyAi (z : ℂ) :
+theorem one_div_three_sub_integral_airyAi_eq_scorerGi (z : ℂ) :
     1 / 3 - ∫ s : ℝ in 0..1, z * airyAi (s * z) =
       π * (airyAi z * deriv scorerGi z - deriv airyAi z * scorerGi z) := by
   rw [deriv_scorerGi_eq_airy_mul_integral, scorerGi_eq_airy_mul_integral]
@@ -64,7 +65,7 @@ theorem one_div_three_sub_integral_airyAi (z : ℂ) :
 
 /-- The primitive of `Ai` through `Hi` (DLMF 9.10.2): with `∫₀^z Ai = ∫₀¹ z Ai(s z) ds`,
 `2/3 + ∫₀^z Ai = π (Ai(z) Hi′(z) − Ai′(z) Hi(z))`. -/
-theorem two_div_three_add_integral_airyAi (z : ℂ) :
+theorem two_div_three_add_integral_airyAi_eq_scorerHi (z : ℂ) :
     2 / 3 + ∫ s : ℝ in 0..1, z * airyAi (s * z) =
       π * (airyAi z * deriv scorerHi z - deriv airyAi z * scorerHi z) := by
   rw [deriv_scorerHi_eq_airy_mul_integral, scorerHi_eq_airy_mul_integral]
