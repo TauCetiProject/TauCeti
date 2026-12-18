@@ -53,6 +53,10 @@ diagonal matrix `diag(w)` the quadratic form `x ↦ ⟪x, diag(w) x⟫` is `x �
 * `Matrix.inner_toEuclideanLin_toEuclideanLin` — the quadratic form of `B` at `A x` is the
   quadratic form of `Aᴴ * B * A` at `x`;
 * `Matrix.toEuclideanLinearIsometry` — a matrix with orthonormal columns as a linear isometry;
+* `Matrix.inner_toEuclideanLin_toEuclideanLin_eq_star_dotProduct_mulVec` — the inner product
+  `⟪A x, A y⟫` is the form of the column Gram matrix `Aᴴ * A` at `x` and `y`;
+* `Matrix.toEuclideanLin_toLp_mem_span_image` — a vector supported on `s` is sent into the span of
+  the columns indexed by `s`;
 * `Matrix.inner_toEuclideanLin_toEuclideanLinearIsometry` — the form `y ↦ ⟪A y, y⟫` along that
   isometry is the same form of the compression `Sᴴ * A * S`;
 * `Matrix.inner_toEuclideanLin_eq_sum` — for a real matrix, `⟪r, X d⟫ = ∑ⱼ (Xᵀ r)ⱼ dⱼ`;
@@ -225,6 +229,31 @@ theorem inner_toEuclideanLin_toEuclideanLin (A : Matrix κ ι 𝕜) (B : Matrix 
       ⟪x, (Aᴴ * B * A).toEuclideanLin x⟫_𝕜 := by
   rw [← LinearMap.adjoint_inner_right, ← toEuclideanLin_conjTranspose_eq_adjoint]
   simp only [toEuclideanLin, toLpLin_mul_same, LinearMap.comp_apply]
+
+omit [DecidableEq κ] in
+/-- The inner product of the images of two vectors under `A` is the form of the column Gram matrix
+`Aᴴ * A` at the two vectors. -/
+theorem inner_toEuclideanLin_toEuclideanLin_eq_star_dotProduct_mulVec (A : Matrix κ ι 𝕜)
+    (x y : EuclideanSpace 𝕜 ι) :
+    ⟪A.toEuclideanLin x, A.toEuclideanLin y⟫_𝕜 = star x.ofLp ⬝ᵥ (Aᴴ * A) *ᵥ y.ofLp := by
+  classical
+  rw [← LinearMap.adjoint_inner_right, ← toEuclideanLin_conjTranspose_eq_adjoint]
+  simp [toLpLin_apply, EuclideanSpace.inner_eq_star_dotProduct, dotProduct_comm]
+
+omit [DecidableEq κ] in
+/-- A vector supported on `s` is sent by `B` into the span of the columns of `B` indexed
+by `s`. -/
+theorem toEuclideanLin_toLp_mem_span_image (B : Matrix κ ι 𝕜) {s : Finset ι} {x : ι → 𝕜}
+    (hx : ∀ v ∉ s, x v = 0) :
+    B.toEuclideanLin (WithLp.toLp 2 x) ∈ Submodule.span 𝕜
+      (s.image fun v ↦ B.toEuclideanLin (EuclideanSpace.basisFun ι 𝕜 v) : Set _) := by
+  rw [← (EuclideanSpace.basisFun ι 𝕜).sum_repr (WithLp.toLp 2 x), map_sum]
+  refine Submodule.sum_mem _ fun v _ ↦ ?_
+  rw [map_smul]
+  by_cases hv : v ∈ s
+  · exact Submodule.smul_mem _ _
+      (Submodule.subset_span (Finset.mem_coe.mpr (Finset.mem_image_of_mem _ hv)))
+  · simp [hx v hv]
 
 /-- For a real matrix `X`, the inner product `⟪r, X d⟫` is `∑ⱼ (Xᵀ r)ⱼ dⱼ`: the `j`-th
 coordinate of `Xᵀ r` is the inner product of `r` with the `j`-th column of `X`. -/
