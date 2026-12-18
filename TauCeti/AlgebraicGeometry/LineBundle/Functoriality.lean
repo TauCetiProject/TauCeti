@@ -738,6 +738,27 @@ lemma pullback_mul (f : X ⟶ Y) (a b : LineBundleClass Y) :
   simp only [← mk_tensorProduct, pullback_mk, mk_eq_mk_iff]
   exact ⟨(SheafOfModules.isInvertible X).ι.mapIso (InvertibleSheaf.pullbackTensorProductIso f L K)⟩
 
+section ResidueFiber
+
+variable {R : Type u} [CommRing R] [X.Over (Spec (.of R))]
+
+/-- The class of the residue fibre of a tensor product is the product of the fibre classes. -/
+@[simp]
+lemma mk_residueFiber_tensorProduct (L K : InvertibleSheaf X) (p : PrimeSpectrum R) :
+    mk ((L.tensorProduct K).residueFiber p) = mk (L.residueFiber p) * mk (K.residueFiber p) := by
+  simp only [InvertibleSheaf.residueFiber_def, ← pullback_mk, mk_tensorProduct, pullback_mul]
+
+/-- Taking the residue fibre of a pulled-back line bundle pulls its class back along the
+composite of the fibre projection and the original morphism. -/
+@[simp]
+lemma mk_residueFiber_pullback (g : X ⟶ Y) (L : InvertibleSheaf Y) (p : PrimeSpectrum R) :
+    mk (((InvertibleSheaf.pullback g).obj L).residueFiber p) =
+      pullback (Limits.pullback.fst (X ↘ Spec (.of R))
+        (Spec.algebraMap R p.asIdeal.ResidueField) ≫ g) (mk L) := by
+  simp only [InvertibleSheaf.residueFiber_def, ← pullback_mk, pullback_comp]
+
+end ResidueFiber
+
 /-- Pullback of line-bundle classes along a scheme morphism, as a homomorphism of Picard
 groups. -/
 def pullbackHom (f : X ⟶ Y) : LineBundleClass Y →* LineBundleClass X :=
