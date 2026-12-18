@@ -46,6 +46,8 @@ commutes with base change (`Module.Grassmannian.isotropicLocus_map`). Over an af
 * `Module.Grassmannian.schemeIsotropicLocus_le_ker_toSchemeHom_iff`: **the universal property**;
   the morphism classifying `N` factors through the isotropic Grassmannian exactly when `N` is
   isotropic for `ω_A`.
+* `Module.Grassmannian.exists_field_point_le_orthogonal` represents any point by an isotropic
+  subspace over a field and identifies its image in the ambient Grassmannian.
 * `Module.Grassmannian.isEmpty_subscheme_schemeIsotropicLocus_of_two_mul_lt_card`: the isotropic
   Grassmannian of a form with unit Gram determinant on a free module of rank `n` is empty when
   `2 k < n`.
@@ -157,7 +159,7 @@ theorem schemeIsotropicLocusHomEquiv_apply_comp_subschemeι (ω : LinearMap.Bili
 classified by `h` followed by the inclusion into the Grassmannian scheme. -/
 @[simp]
 theorem toSchemeHom_schemeIsotropicLocusHomEquiv_symm_apply (ω : LinearMap.BilinForm R M)
-    {A : Type u} [CommRing A] [Algebra R A]
+    {A : Type u} [CommRing A] [_alg : Algebra R A]
     (h : {h : Spec (.of A) ⟶ (schemeIsotropicLocus k ω).subscheme //
       h ≫ (schemeIsotropicLocus k ω).subschemeι ≫ toSpec R M k =
         Spec.map (CommRingCat.ofHom (algebraMap R A))}) :
@@ -167,19 +169,32 @@ theorem toSchemeHom_schemeIsotropicLocusHomEquiv_symm_apply (ω : LinearMap.Bili
     (fun N ↦ N.isotropicLocus ω) (fun f N ↦ isotropicLocus_map f N ω) h
 
 /-- A point of the isotropic Grassmannian gives, at its residue field `K`, a point of
-`G(k, K ⊗[R] M; K)` that is isotropic for `ω_K`. -/
-private theorem exists_field_point_le_orthogonal {ω : LinearMap.BilinForm R M}
+`G(k, K ⊗[R] M; K)` that is isotropic for `ω_K` and maps to the image of the given point
+in the ambient Grassmannian. -/
+theorem exists_field_point_le_orthogonal {ω : LinearMap.BilinForm R M}
     (x : (schemeIsotropicLocus k ω).subscheme) :
-    ∃ (K : Type u) (_ : Field K) (_ : Algebra R K) (N : G(k, K ⊗[R] M; K)),
-      N.toSubmodule ≤ (ω.baseChange K).orthogonal N.toSubmodule := by
-  set Z := (schemeIsotropicLocus k ω).subscheme
+    ∃ (K : Type u) (_ : Field K) (_ : Algebra R K) (N : G(k, K ⊗[R] M; K))
+      (p : Spec (.of K)), N.toSubmodule ≤ (ω.baseChange K).orthogonal N.toSubmodule ∧
+        toSchemeHom N p = (schemeIsotropicLocus k ω).subschemeι x := by
+  let Z := (schemeIsotropicLocus k ω).subscheme
   -- the residue field at `x` is an `R`-algebra through the structure morphism of `Z`
-  let φ := Spec.preimage (Z.fromSpecResidueField x ≫ (schemeIsotropicLocus k ω).subschemeι ≫
-    toSpec R M k)
-  let : Algebra R (Z.residueField x) := φ.hom.toAlgebra
-  obtain ⟨N, hN⟩ := (schemeIsotropicLocusHomEquiv k ω (Z.residueField x)).symm
-    ⟨Z.fromSpecResidueField x, by simp [φ, RingHom.algebraMap_toAlgebra]⟩
-  exact ⟨_, inferInstance, _, N, hN⟩
+  let K : Type u := Z.residueField x
+  obtain ⟨φ, hφ⟩ := Spec.map_surjective
+    (Z.fromSpecResidueField x ≫ (schemeIsotropicLocus k ω).subschemeι ≫ toSpec R M k)
+  let alg : Algebra R K := φ.hom.toAlgebra
+  have hφ' : Z.fromSpecResidueField x ≫ (schemeIsotropicLocus k ω).subschemeι ≫
+      toSpec R M k = Spec.map (CommRingCat.ofHom (algebraMap R K)) := by
+    rw [RingHom.algebraMap_toAlgebra, CommRingCat.ofHom_hom]
+    exact hφ.symm
+  let N := (schemeIsotropicLocusHomEquiv k ω K).symm ⟨Z.fromSpecResidueField x, hφ'⟩
+  have hp : toSchemeHom N.val =
+      Z.fromSpecResidueField x ≫ (schemeIsotropicLocus k ω).subschemeι :=
+    toSchemeHom_schemeIsotropicLocusHomEquiv_symm_apply (k := k) (A := K) (_alg := alg) ω
+      ⟨_, hφ'⟩
+  have hpx : toSchemeHom N.val (default : Spec (.of K)) =
+      (schemeIsotropicLocus k ω).subschemeι x := by
+    rw [hp, Scheme.Hom.comp_apply, Z.fromSpecResidueField_apply]
+  exact ⟨K, inferInstance, alg, N.val, default, N.property, hpx⟩
 
 /-- **The isotropic Grassmannian of a large rank is empty.** Let `ω` be a bilinear form on a free
 module `M` with basis `b` indexed by `ι`, whose Gram matrix has unit determinant. If `2 k < |ι|`,
@@ -190,7 +205,7 @@ theorem isEmpty_subscheme_schemeIsotropicLocus_of_two_mul_lt_card {ι : Type*} [
     (hω : IsUnit (LinearMap.BilinForm.toMatrix b ω).det) (hk : 2 * k < Fintype.card ι) :
     IsEmpty (schemeIsotropicLocus k ω).subscheme := by
   refine ⟨fun x ↦ ?_⟩
-  obtain ⟨K, _, _, N, hN⟩ := exists_field_point_le_orthogonal x
+  obtain ⟨K, _, _, N, -, hN, -⟩ := exists_field_point_le_orthogonal x
   have := card_le_two_mul_of_le_orthogonal b hω hN
   omega
 
@@ -235,7 +250,7 @@ theorem nonempty_subscheme_schemeIsotropicLocus_iff [Nontrivial R] {ι : Type*} 
       Fintype.card ι ≤ k ∧ k ≤ 2 * Fintype.card ι := by
   refine ⟨fun ⟨x⟩ ↦ ?_, fun h ↦
     nonempty_subscheme_schemeIsotropicLocus_of_toMatrix_eq_J b hb h.1 h.2⟩
-  obtain ⟨K, _, _, N, hN⟩ := exists_field_point_le_orthogonal x
+  obtain ⟨K, _, _, N, -, hN, -⟩ := exists_field_point_le_orthogonal x
   have h₁ := card_le_two_mul_of_le_orthogonal b (hb ▸ Matrix.isUnit_det_J ι R) hN
   -- a quotient of `K ⊗[R] M` has dimension at most `2m`
   have := Module.Finite.of_basis (b.baseChange K)
