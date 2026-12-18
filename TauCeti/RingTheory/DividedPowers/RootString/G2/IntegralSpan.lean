@@ -113,26 +113,6 @@ theorem mem_positiveIntegralSpan_iff {x y z w v s u : A} :
   rw [hspan]
   exact Finsupp.mem_span_range_iff_exists_finsupp
 
-/-- The first three roots commute pairwise, so their ordered products span their subring. -/
-private lemma toAddSubgroup_closure_adjoin_z {y z s : A} (hys : Commute y s)
-    (hzs : Commute z s) (hyz : Commute y z) :
-    (Subring.closure (Set.range (fun n => dividedPower n s) ∪
-      Set.range (fun n => dividedPower n y) ∪
-        Set.range (fun n => dividedPower n z))).toAddSubgroup =
-      (dividedPowerLattice s * dividedPowerLattice y * dividedPowerLattice z).toAddSubgroup := by
-  have hs := toAddSubgroup_closure_range_dividedPower s
-  have hy := Subring.toAddSubgroup_closure_union_range_dividedPower_of_commute
-    (s := Set.range (fun n => dividedPower n s)) (x := y)
-    (by rintro _ ⟨n, rfl⟩; exact hys.dividedPower_right n)
-  have hz := Subring.toAddSubgroup_closure_union_range_dividedPower_of_commute
-    (s := Set.range (fun n => dividedPower n s) ∪ Set.range (fun n => dividedPower n y)) (x := z)
-    (by
-      rintro _ (⟨n, rfl⟩ | ⟨n, rfl⟩)
-      · exact hzs.dividedPower_right n
-      · exact hyz.symm.dividedPower_right n)
-  rw [hz, dividedPowerExtensionSpan_eq_mul, hy, dividedPowerExtensionSpan_eq_mul, hs]
-  simp only [Submodule.toAddSubgroup_toIntSubmodule]
-
 /-- Adjoining the divided powers of `w` to those of `s`, `y`, `z`, when `w` commutes with `s` and
 `y` and `w * z = z * w + 3 • s`. -/
 private lemma toAddSubgroup_closure_adjoin_w {y z w s : A} (hwz : w * z = z * w + 3 • s)
@@ -227,7 +207,8 @@ theorem toAddSubgroup_closure_positiveGenerators {x y z w v s : A}
     · exact dividedPower_mul_mem_extensionSpan_of_commute T hxv (hd v (by tauto)) m k
   · rw [dividedPowerExtensionSpan_eq_mul, toAddSubgroup_closure_adjoin_v hyv hys hzv hwv hvs,
       dividedPowerExtensionSpan_eq_mul, toAddSubgroup_closure_adjoin_w hwz hyw hws hzs,
-      dividedPowerExtensionSpan_eq_mul, toAddSubgroup_closure_adjoin_z hys hzs hyz]
+      dividedPowerExtensionSpan_eq_mul,
+      hys.symm.toAddSubgroup_closure_union_range_dividedPower_triple hzs.symm hyz]
     simp only [Submodule.toAddSubgroup_toIntSubmodule, positiveIntegralSpan]
 
 /-- The positive type-G₂ ordered integral span is multiplicatively closed. -/

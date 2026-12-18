@@ -7,8 +7,8 @@ module
 
 public import Mathlib.Algebra.Group.Commutator
 public import Mathlib.Algebra.Lie.OfAssociative
-public import Mathlib.Algebra.Regular.SMul
 public import Mathlib.RingTheory.Nilpotent.Defs
+public import TauCeti.Algebra.Ring.Commute
 import Mathlib.Tactic.NoncommRing
 import Mathlib.Algebra.Ring.Semiconj
 
@@ -92,12 +92,6 @@ theorem TauCeti.lie_lie_eq_sub {A : Type*} [NonUnitalRing A] (p q t : A) :
   abel
 
 namespace Commute
-
-/-- Cancelling an injective scalar action preserves commutation. -/
-theorem of_smul_left {R A : Type*} [Mul A] [SMul R A] [IsScalarTower R A A]
-    [SMulCommClass R A A] {r t : A} {c : R} (h : Commute (c • r) t)
-    (hc : IsSMulRegular A c) : Commute r t :=
-  hc ((smul_mul_assoc c r t).symm.trans (h.eq.trans (mul_smul_comm c t r)))
 
 /-- An element commuting with both factors of a commutator commutes with the commutator. -/
 theorem of_commutator_eq {A : Type*} [NonUnitalSemiring A] [IsCancelAdd A]
