@@ -82,11 +82,6 @@ theorem isClosedEmbedding_inl : Topology.IsClosedEmbedding (inl (n := n) (M := M
 theorem isClosedEmbedding_inr : Topology.IsClosedEmbedding (inr (n := n) (M := M)) :=
   BoundaryPushout.isClosedEmbedding_inr _
 
-/-- The two inclusions of `M` into its double agree on the boundary `∂M`. -/
-theorem inl_eq_inr_of_mem_boundary {x : M} (hx : x ∈ (𝓡∂ (n + 1)).boundary M) :
-    inl (n := n) x = inr x :=
-  BoundaryPushout.inl_boundary_eq_inr (Homeomorph.refl _) ⟨x, hx⟩
-
 /-- The two copies of `M` cover the double. -/
 theorem range_inl_union_range_inr :
     range (inl (n := n) (M := M)) ∪ range (inr (n := n) (M := M)) = univ :=
@@ -150,6 +145,11 @@ theorem inl_eq_inr_iff {x y : M} :
     inl (n := n) x = inr y ↔ x = y ∧ x ∈ (𝓡∂ (n + 1)).boundary M := by
   rw [← (homeomorphDoubleAlong n M).injective.eq_iff, homeomorphDoubleAlong_inl,
     homeomorphDoubleAlong_inr, DoubleAlong.inl_eq_inr_iff]
+
+/-- The two inclusions of `M` into its double agree on the boundary `∂M`. -/
+theorem inl_eq_inr_of_mem_boundary {x : M} (hx : x ∈ (𝓡∂ (n + 1)).boundary M) :
+    inl (n := n) x = inr x :=
+  inl_eq_inr_iff.mpr ⟨rfl, hx⟩
 
 /-- A point of the second copy of `M` equals a point of the first copy exactly when the two points
 of `M` coincide and lie on the boundary. -/
