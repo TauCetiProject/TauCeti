@@ -39,11 +39,11 @@ coordinatewise order, so that `Set.Iic x` is the lower orthant `{y | ∀ i, y i 
 * `TauCeti.map_eval_comonotoneLaw` and
   `TauCeti.measureReal_comonotoneLaw_Iic`: the comonotone law has joint distribution function
   `x ↦ min_i cdf (μ i) (x i)`, and its `i`-th margin is `μ i` when `μ i` is a probability measure;
-* `MeasureTheory.Measure.measureReal_map_quantile_one_sub_Iic`: the joint law of the quantiles of
-  `U` and `1 - U` has joint distribution function `max (cdf μ₁ x₀ + cdf μ₂ x₁ - 1) 0`, restated
-  for the countermonotone law as `MeasureTheory.Measure.countermonotoneLaw_real_Iic`;
-* `MeasureTheory.Measure.countermonotoneLaw_map_eval_zero` and
-  `MeasureTheory.Measure.countermonotoneLaw_map_eval_one`: the margins of the countermonotone law
+* `MeasureTheory.Measure.measureReal_countermonotoneLaw_Iic`: the countermonotone law, the joint
+  law of the quantiles of `U` and `1 - U`, has joint distribution function
+  `max (cdf μ₁ x₀ + cdf μ₂ x₁ - 1) 0`;
+* `MeasureTheory.Measure.map_eval_zero_countermonotoneLaw` and
+  `MeasureTheory.Measure.map_eval_one_countermonotoneLaw`: the margins of the countermonotone law
   of probability measures `μ₁` and `μ₂` are `μ₁` and `μ₂`;
 * `TauCeti.frechetHoeffding_attained`: the conjunction of the three attainment
   statements.
@@ -257,8 +257,8 @@ theorem isCopulaOf_comonotoneLaw_uniform [Finite ι] :
 
 /-- The **countermonotone law** of two laws `μ₁` and `μ₂` on `ℝ`: the joint law of the quantile
 of `μ₁` at a uniform level `t` on the open unit interval and the quantile of `μ₂` at `1 - t`. For
-probability measures its margins are `μ₁` and `μ₂` (`countermonotoneLaw_map_eval_zero`,
-`countermonotoneLaw_map_eval_one`). -/
+probability measures its margins are `μ₁` and `μ₂` (`map_eval_zero_countermonotoneLaw`,
+`map_eval_one_countermonotoneLaw`). -/
 def _root_.MeasureTheory.Measure.countermonotoneLaw (μ₁ μ₂ : Measure ℝ) : Measure (Fin 2 → ℝ) :=
   (volume.restrict (Ioo (0 : ℝ) 1)).map fun t ↦ ![μ₁.quantile t, μ₂.quantile (1 - t)]
 
@@ -287,7 +287,7 @@ instance _root_.MeasureTheory.Measure.isProbabilityMeasure_countermonotoneLaw
 /-- The first margin of the countermonotone law of `μ₁` and `μ₂` is `μ₁`, by inverse transform
 sampling. -/
 @[simp]
-theorem _root_.MeasureTheory.Measure.countermonotoneLaw_map_eval_zero (μ₁ μ₂ : Measure ℝ)
+theorem _root_.MeasureTheory.Measure.map_eval_zero_countermonotoneLaw (μ₁ μ₂ : Measure ℝ)
     [IsProbabilityMeasure μ₁] : (μ₁.countermonotoneLaw μ₂).map (fun y ↦ y 0) = μ₁ := by
   rw [Measure.countermonotoneLaw_def,
     Measure.map_map (measurable_pi_apply 0) (μ₁.measurable_countermonotoneLaw_map μ₂)]
@@ -296,7 +296,7 @@ theorem _root_.MeasureTheory.Measure.countermonotoneLaw_map_eval_zero (μ₁ μ�
 /-- The second margin of the countermonotone law of `μ₁` and `μ₂` is `μ₂`: the reflection
 `t ↦ 1 - t` preserves the uniform law on the open unit interval. -/
 @[simp]
-theorem _root_.MeasureTheory.Measure.countermonotoneLaw_map_eval_one (μ₁ μ₂ : Measure ℝ)
+theorem _root_.MeasureTheory.Measure.map_eval_one_countermonotoneLaw (μ₁ μ₂ : Measure ℝ)
     [IsProbabilityMeasure μ₂] : (μ₁.countermonotoneLaw μ₂).map (fun y ↦ y 1) = μ₂ := by
   have hrefl := volume.measurePreserving_sub_left_restrict (1 : ℝ) (s := Ioo 0 1) (t := Ioo 0 1)
     fun t ↦ by simp only [mem_Ioo, sub_pos, sub_lt_self_iff, and_comm]
@@ -306,13 +306,17 @@ theorem _root_.MeasureTheory.Measure.countermonotoneLaw_map_eval_one (μ₁ μ�
     Measure.map_map (measurable_pi_apply 1) (μ₁.measurable_countermonotoneLaw_map μ₂)]
   simp only [Function.comp_def, Matrix.cons_val_one, Matrix.cons_val_fin_one]
 
-/-- **Joint distribution function of the quantiles of `U` and `1 - U`.** For any measures `μ₁` and
-`μ₂` on `ℝ`, the joint law of `μ₁.quantile U` and `μ₂.quantile (1 - U)`, for `U` uniform on the
-open unit interval, has joint distribution function `max (cdf μ₁ x₀ + cdf μ₂ x₁ - 1) 0`. -/
-theorem _root_.MeasureTheory.Measure.measureReal_map_quantile_one_sub_Iic (μ₁ μ₂ : Measure ℝ)
+/-- **Joint distribution function of the countermonotone law.** For any measures `μ₁` and `μ₂`
+on `ℝ`, the countermonotone law of `μ₁` and `μ₂`, the joint law of `μ₁.quantile U` and
+`μ₂.quantile (1 - U)` for `U` uniform on the open unit interval, has joint distribution function
+`max (cdf μ₁ x₀ + cdf μ₂ x₁ - 1) 0`. When `μ₁` and `μ₂` are probability measures, so that they
+are its margins (`map_eval_zero_countermonotoneLaw`, `map_eval_one_countermonotoneLaw`), this is
+the lower Fréchet-Hoeffding bound `frechetLower` of the two marginal distribution functions
+(`frechetLower_fin_two`): the countermonotone law attains it. -/
+@[simp]
+theorem _root_.MeasureTheory.Measure.measureReal_countermonotoneLaw_Iic (μ₁ μ₂ : Measure ℝ)
     (x : Fin 2 → ℝ) :
-    ((volume.restrict (Ioo (0 : ℝ) 1)).map fun t ↦ ![μ₁.quantile t, μ₂.quantile (1 - t)]).real
-      (Iic x) = max (cdf μ₁ (x 0) + cdf μ₂ (x 1) - 1) 0 := by
+    (μ₁.countermonotoneLaw μ₂).real (Iic x) = max (cdf μ₁ (x 0) + cdf μ₂ (x 1) - 1) 0 := by
   have hmeas := μ₁.measurable_countermonotoneLaw_map μ₂
   have hset : (fun t : ℝ ↦ ![μ₁.quantile t, μ₂.quantile (1 - t)]) ⁻¹' Iic x ∩ Ioo 0 1
       = Icc (1 - cdf μ₂ (x 1)) (cdf μ₁ (x 0)) ∩ Ioo 0 1 := by
@@ -325,21 +329,12 @@ theorem _root_.MeasureTheory.Measure.measureReal_map_quantile_one_sub_Iic (μ₁
   have hae : Icc (1 - cdf μ₂ (x 1)) (cdf μ₁ (x 0)) ∩ Ioo 0 1
       =ᵐ[volume] Ioc (1 - cdf μ₂ (x 1)) (cdf μ₁ (x 0)) ∩ Ioo 0 1 :=
     Ioc_ae_eq_Icc.symm.inter .rfl
-  rw [measureReal_def, Measure.map_apply hmeas measurableSet_Iic,
+  rw [measureReal_def, Measure.countermonotoneLaw_def, Measure.map_apply hmeas measurableSet_Iic,
     Measure.restrict_apply (measurableSet_Iic.preimage hmeas), hset, measure_congr hae,
     TauCeti.volume_Ioc_inter_Ioo_of_le_of_le (by linarith [cdf_le_one μ₂ (x 1)])
       (cdf_le_one _ _), ENNReal.toReal_ofReal']
   congr 1
   ring
-
-/-- **The countermonotone law attains the lower Fréchet-Hoeffding bound.** The joint distribution
-function of the countermonotone law of `μ₁` and `μ₂` is `max (cdf μ₁ x₀ + cdf μ₂ x₁ - 1) 0`, the
-lower bound `frechetLower_fin_two` of the two marginal distribution functions. -/
-@[simp]
-theorem _root_.MeasureTheory.Measure.countermonotoneLaw_real_Iic (μ₁ μ₂ : Measure ℝ)
-    (x : Fin 2 → ℝ) :
-    (μ₁.countermonotoneLaw μ₂).real (Iic x) = max (cdf μ₁ (x 0) + cdf μ₂ (x 1) - 1) 0 :=
-  μ₁.measureReal_map_quantile_one_sub_Iic μ₂ x
 
 /-- **Attainment of the Fréchet-Hoeffding bounds.** The comonotone law with margins `μ i` has
 margins `μ i` and joint distribution function `min_i cdf (μ i) (x i)`; for two coordinates the
@@ -351,9 +346,8 @@ theorem frechetHoeffding_attained [Nonempty ι] (μ : ι → Measure ℝ)
       ∀ x : ι → ℝ, (comonotoneLaw μ).real (Iic x) =
         Finset.univ.inf' Finset.univ_nonempty fun i ↦ cdf (μ i) (x i)) ∧
     ∀ x : Fin 2 → ℝ,
-      ((volume.restrict (Ioo (0 : ℝ) 1)).map fun t ↦ ![μ₁.quantile t, μ₂.quantile (1 - t)]).real
-        (Iic x) = max (cdf μ₁ (x 0) + cdf μ₂ (x 1) - 1) 0 :=
+      (μ₁.countermonotoneLaw μ₂).real (Iic x) = max (cdf μ₁ (x 0) + cdf μ₂ (x 1) - 1) 0 :=
   ⟨⟨fun i ↦ map_eval_comonotoneLaw μ i, measureReal_comonotoneLaw_Iic μ⟩,
-    μ₁.measureReal_map_quantile_one_sub_Iic μ₂⟩
+    μ₁.measureReal_countermonotoneLaw_Iic μ₂⟩
 
 end TauCeti
