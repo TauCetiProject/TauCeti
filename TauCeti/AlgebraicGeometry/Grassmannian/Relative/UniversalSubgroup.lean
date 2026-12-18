@@ -199,25 +199,24 @@ theorem pullbackTildeGrassmannianHopfIdealLocusGrpIso_hom_hom_hom_left_fst_fst :
         pullback.fst (Spec.map (CommRingCat.ofHom (algebraMap R H)))
           ((schemeHopfIdealLocus R H k).subschemeι ≫ toSpec R H k) := by
   let G := (hopfSpec (CommRingCat.of R)).obj (op (CommHopfAlgCat.of R H))
-  have h₁ := Over.mapGrpPullbackCompOfEq_hom_app_hom_hom _
-    (f.isPullback_pullbackTildeGrassmannianHopfIdealLocusHom H k).w G
-  have h₂ := Over.mapGrpPullbackCompOfEq_inv_app_hom_hom
-    ((f.pullbackTildeGrassmannianHopfIdealLocus H k).subschemeι ≫ Modules.grassmannianToBase _ k)
-    (rfl : _ ≫ f = _) G
-  -- the identification is the composite of its two defining components
+  have w := (f.isPullback_pullbackTildeGrassmannianHopfIdealLocusHom H k).w
+  -- Unfolding the definition, `h` is `Iso.trans_hom`, `Iso.symm_hom`, `Iso.app_hom`,
+  -- `Iso.app_inv`, `Grp.comp'`, `Mon.comp_hom'` and `Over.comp_left`, each of which holds by
+  -- `rfl`. They cannot be applied by `rw` or `simp`: the source of the first factor is the
+  -- `Functor.comp` object `((Over.pullback _).mapGrp ⋙ (Over.pullback _).mapGrp).obj G`, which
+  -- agrees with `(Over.pullback _).mapGrp.obj (schemeHopfIdealLocusGrp R H k)` only after
+  -- unfolding `schemeHopfIdealLocusGrp`.
   have h : (f.pullbackTildeGrassmannianHopfIdealLocusGrpIso H k).hom.hom.hom.left =
-      ((Over.mapGrpPullbackCompOfEq _
-          (f.isPullback_pullbackTildeGrassmannianHopfIdealLocusHom H k).w).hom.app G).hom.hom.left ≫
+      ((Over.mapGrpPullbackCompOfEq _ w).hom.app G).hom.hom.left ≫
         ((Over.mapGrpPullbackCompOfEq _ (rfl : _ ≫ f = _)).inv.app G).hom.hom.left :=
     (rfl)
-  rw [h, congrArg Over.Hom.left h₁, congrArg Over.Hom.left h₂,
-    ← Over.pullbackCompIsoOfEq_hom_app
-      (f.isPullback_pullbackTildeGrassmannianHopfIdealLocusHom H k).w,
-    ← Over.pullbackCompIsoOfEq_inv_app (rfl : _ ≫ f = _)]
+  rw [h, Over.mapGrpPullbackCompOfEq_hom_app_hom_hom_eq,
+    Over.mapGrpPullbackCompOfEq_inv_app_hom_hom_eq]
+  -- For the same reason the intermediate objects of this composite match those of the
+  -- projection lemmas only up to unfolding, so we compose the lemmas rather than rewrite.
   exact (Category.assoc _ _ _).trans ((congrArg (_ ≫ ·)
-    (Over.pullbackCompIsoOfEq_inv_app_left_fst_fst (rfl : _ ≫ f = _) G.X)).trans
-      (Over.pullbackCompIsoOfEq_hom_app_left_fst
-        (f.isPullback_pullbackTildeGrassmannianHopfIdealLocusHom H k).w G.X))
+    (Over.pullbackCompIsoOfEq_inv_app_left_fst_fst _ G.X)).trans
+      (Over.pullbackCompIsoOfEq_hom_app_left_fst w G.X))
 
 /-- **The universal subgroup over the Hopf-ideal locus of a pulled-back Hopf algebra.** For a
 commutative Hopf algebra `H` over `R` and `f : X ⟶ Spec R`, write `L_X` for the closed subscheme
