@@ -147,16 +147,6 @@ open scoped ENNReal
 variable {E : Type*} [TopologicalSpace E] [MeasurableSpace E] [OpensMeasurableSpace E]
   [T2Space E] {f : E → ℝ≥0∞} {x : E}
 
-/-- If a function takes values in a closed interval almost everywhere for a finite
-nonzero measure, its average belongs to that interval. -/
-theorem TauCeti.laverage_mem_Icc {X : Type*} [MeasurableSpace X] {μ : Measure X}
-    [IsFiniteMeasure μ] [NeZero μ] {g : X → ℝ≥0∞} {a b : ℝ≥0∞}
-    (h : ∀ᵐ x ∂μ, g x ∈ Icc a b) : (⨍⁻ x, g x ∂μ) ∈ Icc a b := by
-  constructor
-  · exact (laverage_const (μ := μ) a).symm.trans_le
-      (laverage_mono_ae (h.mono fun _ hx ↦ hx.1))
-  · exact (laverage_mono_ae (h.mono fun _ hx ↦ hx.2)).trans_eq (laverage_const (μ := μ) b)
-
 /-- The mean of a function continuous at `x` converges to its value on arbitrary
 shrinking compact neighborhoods. This also holds at an infinite value. -/
 theorem ContinuousAt.tendsto_setLAverage_shrinkingCompactNhds (hf : ContinuousAt f x)

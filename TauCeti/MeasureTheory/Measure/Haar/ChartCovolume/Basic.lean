@@ -12,12 +12,13 @@ import Mathlib.Order.Filter.ENNReal
 /-!
 # The covolume of a chart
 
-Suppose that a probability measure in local coordinates is the volume
-measure divided by the total volume of the orbit. If the volume density
-at the origin is one, the ratio of coordinate volume to probability
-converges to this total volume on shrinking compact neighborhoods.
+Suppose that a probability measure has a density in local coordinates
+that is continuous at the origin. The chart covolume is the upper limit
+of the ratios of coordinate volume to probability. It is the reciprocal
+of the density at the origin. Thus a density of one divided by the total
+volume gives this volume as the chart covolume.
 
-We use the upper limit of the ratios. It obeys the change of variables
+The upper limit obeys the change of variables
 formula even before one proves that the density is continuous. A linear
 change of coordinates takes compact neighborhoods to compact neighborhoods.
 Using all of them avoids a restriction on the shape of their images.

@@ -62,8 +62,10 @@ theorem chartCovolume_mul_ofReal_norm_ιMulti_eq {ψ' : V → X}
     m.chartCovolume μ ψ' 0 * ENNReal.ofReal ‖L (exteriorPower.ιMulti ℝ k (D ∘ b))‖ =
       m.chartCovolume μ φ 0 * ENNReal.ofReal ‖L (exteriorPower.ιMulti ℝ k (B ∘ b))‖ := by
   have h := m.chartCovolume_mul_ofReal_norm_ιMulti_map μ b L
-    (MeasurableEquiv.refl X) T φ ψ' LinearMap.id B D hφ hB
-  have hm : μ.map (MeasurableEquiv.refl X) = μ := Measure.map_id
+    (MeasurableEquiv.refl X) T φ ψ' LinearMap.id B D hφ ((LinearMap.id_comp B).trans hB)
+  have hm : μ.map (MeasurableEquiv.refl X) = μ := by
+    rw [show ⇑(MeasurableEquiv.refl X) = id from funext (MeasurableEquiv.refl_apply X),
+      Measure.map_id]
   rwa [hm, exteriorPower.map_id, LinearMap.id_apply] at h
 
 /-- For a unit initial wedge, the ratio of the two products is exactly
