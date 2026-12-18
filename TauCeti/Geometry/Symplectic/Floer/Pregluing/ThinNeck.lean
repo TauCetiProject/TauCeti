@@ -472,13 +472,13 @@ theorem eventually_eventually_norm_sub_le_and_integral_floerEnergyDensity_le_nec
     hneg.eventually (hAv.eventually (gt_mem_nhds (show A < A + δ₁ / 2 by linarith))),
     hux.eventually (Metric.ball_mem_nhds _ (half_pos hη)), hwu, hsub.eventually hAwu,
     hneg.eventually hAwv, eventually_gt_atTop (a₀ + ρ)] with T hTu hTv hTx hwT hAwT hAvT hT
-  replace hTx : dist (u (T, 0)) (x 0) < η / 2 := hTx
+  replace hTx : dist (u (T, 0)) (x 0) < η / 2 := Metric.mem_ball.1 hTx
   filter_upwards [(hAvT.sub hAwT).eventually (gt_mem_nhds (show
       ω.hamiltonianAction H (fun t ↦ v (ρ - T, t)) -
         ω.hamiltonianAction H (fun t ↦ u (T - ρ, t)) < δ₁ by linarith)),
     hwT.eventually (Metric.ball_mem_nhds _ (half_pos hη)), hc.eventually_ge_atTop (2 * T)]
     with k hAk hxk hck
-  replace hxk : dist (w k (T, 0)) (u (T, 0)) < η / 2 := hxk
+  replace hxk : dist (w k (T, 0)) (u (T, 0)) < η / 2 := Metric.mem_ball.1 hxk
   -- The window `(T - ρ, ρ - T + c_k)`, at whose left inner edge `w_k` is within `η` of `x(0)`.
   exact hwin (hw k) (hwper k) (hwK k) (hwF k) (a := T - ρ) (b := ρ - T + c k) (by linarith)
     (by linarith) hAk T ⟨by linarith, by linarith⟩
@@ -540,11 +540,11 @@ theorem eventually_eventually_forall_norm_sub_le_and_integral_floerEnergyDensity
   filter_upwards [hsub.eventually (hAg.eventually (lt_mem_nhds (show A - δ₁ / 2 < A by linarith))),
     hgy.eventually (Metric.ball_mem_nhds _ (half_pos hη)), hwg, hsub.eventually hAwg,
     eventually_gt_atTop (a₀ + ρ)] with T hTg hTy hwT hAwT hT
-  replace hTy : dist (g (T, 0)) (y 0) < η / 2 := hTy
+  replace hTy : dist (g (T, 0)) (y 0) < η / 2 := Metric.mem_ball.1 hTy
   filter_upwards [hAwT.eventually (lt_mem_nhds (show A - δ₁ <
       ω.hamiltonianAction H (fun t ↦ g (T - ρ, t)) by linarith)),
     hwT.eventually (Metric.ball_mem_nhds _ (half_pos hη)), hAwy, hc] with k hAk hxk hAwk hck b
-  replace hxk : dist (w k (T + c k, 0)) (g (T, 0)) < η / 2 := hxk
+  replace hxk : dist (w k (T + c k, 0)) (g (T, 0)) < η / 2 := Metric.mem_ball.1 hxk
   -- The actions of the loops of `w_k` are at most `A_H(y)`, being monotone with limit `A_H(y)`.
   have hmono := ω.monotoneOn_hamiltonianAction_of_floer (J := fun z ↦ J z.2 (w k z))
     isOpen_Ioi (hH.of_le (by norm_num)) ((hw k).of_le (by norm_num)) (hwper k)

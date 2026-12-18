@@ -102,21 +102,17 @@ private theorem eventually_tendsto_comp_positiveEndChart_and_tendsto_hamiltonian
   -- On the segment `{s} × [0, 1]` the readings converge uniformly in `C¹`.
   have h {ε : ℝ} (hε : 0 < ε) := eventually_forall_norm_comp_positiveEndChart_sub_add_norm_sub_le
     r hu hw hwu hdwu hs s (half_pos hε)
-  have h₀ : TendstoUniformlyOn (fun k t ↦ (w k ∘ positiveEndChart r) (s, t))
-      (fun t ↦ (u ∘ positiveEndChart r) (s, t)) l (Icc 0 1) :=
-    Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ by
-      filter_upwards [h hε] with k hk t ht
-      have hkt := hk (s, t) ⟨⟨le_rfl, le_rfl⟩, ht⟩
-      rw [dist_comm, dist_eq_norm]
-      linarith [norm_nonneg (fderiv ℝ (w k ∘ positiveEndChart r) (s, t) -
-        fderiv ℝ (u ∘ positiveEndChart r) (s, t))]
-  have h₁ : TendstoUniformlyOn (fun k t ↦ fderiv ℝ (w k ∘ positiveEndChart r) (s, t))
-      (fun t ↦ fderiv ℝ (u ∘ positiveEndChart r) (s, t)) l (Icc 0 1) :=
-    Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ by
-      filter_upwards [h hε] with k hk t ht
-      have hkt := hk (s, t) ⟨⟨le_rfl, le_rfl⟩, ht⟩
-      rw [dist_comm, dist_eq_norm]
-      linarith [norm_nonneg ((w k ∘ positiveEndChart r) (s, t) - (u ∘ positiveEndChart r) (s, t))]
+  obtain ⟨h₀, h₁⟩ : TendstoUniformlyOn (fun k t ↦ (w k ∘ positiveEndChart r) (s, t))
+        (fun t ↦ (u ∘ positiveEndChart r) (s, t)) l (Icc 0 1) ∧
+      TendstoUniformlyOn (fun k t ↦ fderiv ℝ (w k ∘ positiveEndChart r) (s, t))
+        (fun t ↦ fderiv ℝ (u ∘ positiveEndChart r) (s, t)) l (Icc 0 1) := by
+    constructor <;> refine Metric.tendstoUniformlyOn_iff.2 fun ε hε ↦ ?_ <;>
+      filter_upwards [h hε] with k hk t ht <;>
+      have hkt := hk (s, t) ⟨⟨le_rfl, le_rfl⟩, ht⟩ <;>
+      rw [dist_comm, dist_eq_norm] <;>
+      linarith [norm_nonneg ((w k ∘ positiveEndChart r) (s, t) - (u ∘ positiveEndChart r) (s, t)),
+        norm_nonneg (fderiv ℝ (w k ∘ positiveEndChart r) (s, t) -
+          fderiv ℝ (u ∘ positiveEndChart r) (s, t))]
   exact ⟨h₀.tendsto_at ⟨le_rfl, zero_le_one⟩,
     ω.tendsto_hamiltonianAction_slice_of_tendstoUniformlyOn hH (isOpen_Ioi.prod isOpen_univ)
       (fun t _ ↦ ⟨hs, mem_univ t⟩) (.of_forall fun k ↦ hφ (hw k)) (hφ hu) h₀ h₁⟩
