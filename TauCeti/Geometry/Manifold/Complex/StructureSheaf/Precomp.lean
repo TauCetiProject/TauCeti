@@ -7,7 +7,7 @@ module
 
 public import TauCeti.Geometry.Diffeomorphism.Group
 public import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Basic
-import TauCeti.Geometry.Manifold.ContMDiff.Analytic
+import TauCeti.Geometry.Manifold.Complex.StructureSheaf.Domain
 import TauCeti.Geometry.Manifold.ContMDiff.Subtype
 -- These identify sections with bundled analytic maps and unfold their algebra pullbacks.
 import all TauCeti.Geometry.Manifold.Algebra.SmoothFunctions
@@ -375,7 +375,8 @@ holomorphic sections. -/
 theorem holomorphicTopSectionsAlgEquiv_refl :
     (Diffeomorph.refl I X ω).holomorphicTopSectionsAlgEquiv = AlgEquiv.refl := by
   ext g x
-  exact holomorphicTopSectionsAlgEquiv_apply (Diffeomorph.refl I X ω) g x
+  rw [holomorphicTopSectionsAlgEquiv_apply, Diffeomorph.coe_refl, AlgEquiv.coe_refl]
+  simp only [id_eq]
 
 variable {E'' : Type*} [NormedAddCommGroup E''] [NormedSpace ℂ E'']
   {H'' : Type*} [TopologicalSpace H''] {K : ModelWithCorners ℂ E'' H''}
@@ -391,7 +392,7 @@ theorem holomorphicTopSectionsAlgEquiv_trans (e₁ : X ≃ₘ^ω⟮I, J⟯ Y) (e
   -- Simp cannot infer the models through the non-reducible global-section representation.
   rw [AlgEquiv.trans_apply, holomorphicTopSectionsAlgEquiv_apply,
     holomorphicTopSectionsAlgEquiv_apply, holomorphicTopSectionsAlgEquiv_apply]
-  rfl
+  rw [Diffeomorph.coe_trans, Function.comp_apply]
 
 end Diffeomorph
 
@@ -517,26 +518,6 @@ theorem not_injective_precompTopAlgHom_of_compactSpace [Nonempty X] [J.Boundaryl
 end CompactTarget
 
 section PuncturedLine
-
-/-- On a `C^ω` manifold modelled without boundary, restricting holomorphic sections from a
-preconnected open set `U` to a nonempty open subset `V ≤ U` is injective by the analytic identity
-theorem. -/
-theorem restrictAlgHom_injective_of_isPreconnected
-    {E : Type*} [NormedAddCommGroup E] [NormedSpace ℂ E]
-    {H : Type*} [TopologicalSpace H] (I : ModelWithCorners ℂ E H) [I.Boundaryless]
-    {X : Type} [TopologicalSpace X] [ChartedSpace H X] [IsManifold I ω X]
-    {U V : Opens X} (h : V ≤ U) (hU : IsPreconnected (U : Set X)) (hV : (V : Set X).Nonempty) :
-    Function.Injective (restrictAlgHom I h) := by
-  obtain ⟨x₀, hx₀⟩ := hV
-  intro s₁ s₂ hs
-  have : PreconnectedSpace U := isPreconnected_iff_preconnectedSpace.mp hU
-  have hev : toFun I X (op U) s₁ =ᶠ[𝓝 (⟨x₀, h hx₀⟩ : U)] toFun I X (op U) s₂ := by
-    filter_upwards [(V.isOpen.preimage continuous_subtypeVal).mem_nhds hx₀] with y hy
-    have hyV := congrArg (fun t : (holomorphicStructureSheaf I X).obj.obj (op V) ↦
-      t ⟨y.val, hy⟩) hs
-    rw [restrictAlgHom_apply, restrictAlgHom_apply] at hyV
-    exact hyV
-  exact ext fun x ↦ congrFun ((contMDiff s₁).eq_of_eventuallyEq (contMDiff s₂) hev) x
 
 /-- Restricting entire functions on `ℂ` to the punctured plane `{p}ᶜ` is injective. -/
 theorem restrictAlgHom_compl_singleton_injective (p : ℂ) :
