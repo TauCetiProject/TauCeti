@@ -154,22 +154,6 @@ theorem hermiteBetaPartition_one_eq_hermiteBetaSelbergConst (β : ℝ) :
       (div_nonpos_of_nonneg_of_nonpos (by positivity) hβ')]
     simp [hermiteBetaSelbergConst, hpow]
 
-private lemma gamma_add_one_div_gamma_div_two_add_one {β : ℝ}
-    (hGamma : Real.Gamma (1 + β / 2) ≠ 0) :
-    Real.Gamma (1 + β) / Real.Gamma (1 + β / 2) =
-      2 ^ β * Real.Gamma ((β + 1) / 2) / Real.sqrt Real.pi := by
-  have hpi : 0 < Real.sqrt Real.pi := Real.sqrt_pos.mpr Real.pi_pos
-  have hdup := Real.Gamma_mul_Gamma_add_half ((β + 1) / 2)
-  rw [show (β + 1) / 2 + 1 / 2 = 1 + β / 2 by ring,
-    show 2 * ((β + 1) / 2) = 1 + β by ring,
-    show 1 - (1 + β) = -β by ring] at hdup
-  have hpow : (2 : ℝ) ^ β * 2 ^ (-β) = 1 := by
-    rw [← Real.rpow_add (by norm_num : (0 : ℝ) < 2),
-      show β + -β = 0 by ring, Real.rpow_zero]
-  apply (div_eq_div_iff hGamma hpi.ne').2
-  linear_combination -(2 ^ β) * hdup -
-    (Real.Gamma (1 + β) * Real.sqrt Real.pi) * hpow
-
 /-- At `n = 2` and positive `β`, the Hermite beta partition function matches the Mehta–Selberg
 constant with the quadratic weight convention `c = β * n / 2`. -/
 theorem hermiteBetaPartition_two_particles_eq_hermiteBetaSelbergConst {β : ℝ} (hβ : 0 < β) :
@@ -179,17 +163,18 @@ theorem hermiteBetaPartition_two_particles_eq_hermiteBetaSelbergConst {β : ℝ}
   have hGamma : 0 < Real.Gamma (1 + β / 2) :=
     Real.Gamma_pos_of_pos (by linarith)
   have hpi : 0 < Real.sqrt Real.pi := Real.sqrt_pos.mpr Real.pi_pos
-  have hratio := gamma_add_one_div_gamma_div_two_add_one hGamma.ne'
+  have hratio := Real.Gamma_add_one_div_Gamma_div_two_add_one hGamma.ne'
   have hselberg :
       hermiteBetaSelbergConst β β 2 =
         β ^ (-(1 + β / 2)) * (2 * Real.pi) *
           (Real.Gamma (1 + β) / Real.Gamma (1 + β / 2)) := by
-    simp only [hermiteBetaSelbergConst, show Finset.Icc 1 (2 : ℕ) = {1, 2} by decide,
+    simp only [hermiteBetaSelbergConst,
+      show Finset.Icc 1 (2 : ℕ) = {1, 2} by decide,
       Finset.prod_pair (by decide : (1 : ℕ) ≠ 2), Nat.cast_one, Nat.cast_ofNat]
-    rw [show (1 : ℝ) + 1 * β / 2 = 1 + β / 2 by ring, div_self hGamma.ne']
-    rw [show -((2 : ℝ) / 2 + β * 2 * (2 - 1) / 4) = -(1 + β / 2) by ring]
-    rw [show (2 : ℝ) / 2 = 1 by norm_num, Real.rpow_one]
-    simp only [one_mul, show (2 : ℝ) * β / 2 = β by ring]
+    field_simp [hGamma.ne']
+    rw [show (4 + 2 * β * (2 - 1)) / 4 = (2 + β) / 2 by ring]
+    rw [Real.rpow_one]
+    ac_rfl
   have hπsq : (Real.sqrt Real.pi) ^ 2 = Real.pi := Real.sq_sqrt Real.pi_pos.le
   rw [hselberg, hratio]
   rw [show -(1 + β / 2) = -((β + 2) / 2) by ring]
@@ -200,7 +185,7 @@ theorem hermiteBetaPartition_two_particles_eq_hermiteBetaSelbergConst {β : ℝ}
 /-- Specialization of the two-particle Mehta–Selberg identity to the GOE case `β = 1`. -/
 theorem hermiteBetaPartition_beta_one_eq_hermiteBetaSelbergConst_two :
     hermiteBetaPartition 1 2 = hermiteBetaSelbergConst 1 1 2 := by
-  simpa using hermiteBetaPartition_two_particles_eq_hermiteBetaSelbergConst
+  exact hermiteBetaPartition_two_particles_eq_hermiteBetaSelbergConst
     (β := 1) (by norm_num)
 
 
