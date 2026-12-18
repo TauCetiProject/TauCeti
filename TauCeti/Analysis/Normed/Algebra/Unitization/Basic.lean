@@ -31,7 +31,7 @@ The ℓ¹ unitization of a commutative normed algebra is moreover a commutative 
 The canonical inclusion and nonunital coordinate projection of the ℓ¹ unitization are
 also bundled as bounded linear maps, the scalar augmentation is bundled as a continuous unital
 algebra homomorphism (`WithLp.unitizationFstA`), and the spectrum in the ℓ¹ unitization is
-identified with the quasispectrum (`TauCeti.spectrum_unitization_toLp_inr`).
+identified with the quasispectrum (`WithLp.spectrum_unitizationInrL`).
 
 No normalization of the norm of the identity is assumed. The forward map is bounded by
 `max ‖(1 : A)‖ 1`, so the results apply to any complete nontrivially normed scalar field.
@@ -299,6 +299,19 @@ nonunital normed algebra over a normed field `𝕜`. -/
 theorem zero_mem_spectrum_unitization_toLp_inr (a : A) :
     (0 : 𝕜) ∈ spectrum 𝕜 (WithLp.toLp 1 (a : Unitization 𝕜 A)) := by
   rw [spectrum_unitization_toLp_inr]
+  exact quasispectrum.zero_mem 𝕜 a
+
+/-- The spectrum of `WithLp.unitizationInrL 𝕜 A a` in the ℓ¹ unitization equals
+`quasispectrum 𝕜 a`. -/
+theorem _root_.WithLp.spectrum_unitizationInrL (a : A) :
+    spectrum 𝕜 (WithLp.unitizationInrL 𝕜 A a) = quasispectrum 𝕜 a := by
+  rw [WithLp.unitizationInrL_apply, spectrum_unitization_toLp_inr]
+
+/-- Zero lies in the spectrum of `WithLp.unitizationInrL 𝕜 A a` for every element `a` of a
+nonunital normed algebra over a normed field `𝕜`. -/
+theorem _root_.WithLp.zero_mem_spectrum_unitizationInrL (a : A) :
+    (0 : 𝕜) ∈ spectrum 𝕜 (WithLp.unitizationInrL 𝕜 A a) := by
+  rw [WithLp.spectrum_unitizationInrL]
   exact quasispectrum.zero_mem 𝕜 a
 
 end TauCeti

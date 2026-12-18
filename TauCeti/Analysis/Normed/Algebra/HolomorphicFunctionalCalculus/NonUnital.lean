@@ -50,9 +50,7 @@ variable {A : Type*} [NonUnitalNormedRing A] [NormedSpace ℂ A]
 private theorem fst_holomorphicCalculus_eq_zero (a : A)
     (g : holomorphicGerms.vanishingAt (quasispectrum ℂ a) 0 (quasispectrum.zero_mem ℂ a)) :
     (WithLp.ofLp (holomorphicCalculus (WithLp.unitizationInrL ℂ A a)
-      (holomorphicGerms.restrict
-        (by rw [WithLp.unitizationInrL_apply, TauCeti.spectrum_unitization_toLp_inr])
-        g.val))).fst = 0 := by
+      (holomorphicGerms.restrict (WithLp.spectrum_unitizationInrL a).le g.val))).fst = 0 := by
   rw [← WithLp.unitizationFstA_apply, ← WithLp.mem_range_unitizationInrL_iff,
     WithLp.holomorphicCalculus_mem_range_unitizationInrL_iff]
   simp
@@ -63,8 +61,7 @@ unitization and projecting onto `A` defines a nonunital complex-algebra homomorp
 def nonUnitalHolomorphicCalculus (a : A) :
     holomorphicGerms.vanishingAt (quasispectrum ℂ a) 0 (quasispectrum.zero_mem ℂ a) →ₙₐ[ℂ] A where
   toFun g := WithLp.unitizationSndL ℂ A (holomorphicCalculus (WithLp.unitizationInrL ℂ A a)
-    (holomorphicGerms.restrict
-      (by rw [WithLp.unitizationInrL_apply, TauCeti.spectrum_unitization_toLp_inr]) g.val))
+    (holomorphicGerms.restrict (WithLp.spectrum_unitizationInrL a).le g.val))
   map_smul' c g := by simp
   map_zero' := by simp
   map_add' g₁ g₂ := by simp
@@ -79,9 +76,7 @@ theorem nonUnitalHolomorphicCalculus_apply (a : A)
     (g : holomorphicGerms.vanishingAt (quasispectrum ℂ a) 0 (quasispectrum.zero_mem ℂ a)) :
     nonUnitalHolomorphicCalculus a g = WithLp.unitizationSndL ℂ A
       (holomorphicCalculus (WithLp.unitizationInrL ℂ A a)
-        (holomorphicGerms.restrict
-          (by rw [WithLp.unitizationInrL_apply, TauCeti.spectrum_unitization_toLp_inr])
-          g.val)) := (rfl)
+        (holomorphicGerms.restrict (WithLp.spectrum_unitizationInrL a).le g.val)) := (rfl)
 
 /-- Evaluating `nonUnitalHolomorphicCalculus a` on a holomorphic function on an open
 neighbourhood `U` of `quasispectrum ℂ a` vanishing at `0` agrees with projecting the unital
@@ -92,8 +87,7 @@ theorem nonUnitalHolomorphicCalculus_toGermVanishingAt (a : A) (U : Opens ℂ)
     (f : vanishingAt U 0 (ha (quasispectrum.zero_mem ℂ a))) :
     nonUnitalHolomorphicCalculus a (toGermVanishingAt ha (quasispectrum.zero_mem ℂ a) f) =
       WithLp.unitizationSndL ℂ A (holomorphicCalculusOn (WithLp.unitizationInrL ℂ A a) U
-        (by rw [WithLp.unitizationInrL_apply, TauCeti.spectrum_unitization_toLp_inr]; exact ha)
-        f.val) := by
+        ((WithLp.spectrum_unitizationInrL a).le.trans ha) f.val) := by
   simp [nonUnitalHolomorphicCalculus_apply]
 
 /-- For every open neighbourhood `U` of `quasispectrum ℂ a`, composing
@@ -107,8 +101,7 @@ theorem continuous_nonUnitalHolomorphicCalculus_comp_toGermVanishingAt (a : A)
   have heq : (nonUnitalHolomorphicCalculus a ∘
       toGermVanishingAt ha (quasispectrum.zero_mem ℂ a)) =
       fun f ↦ WithLp.unitizationSndL ℂ A (holomorphicCalculusOn (WithLp.unitizationInrL ℂ A a) U
-        (by rw [WithLp.unitizationInrL_apply, TauCeti.spectrum_unitization_toLp_inr]; exact ha)
-        f.val) :=
+        ((WithLp.spectrum_unitizationInrL a).le.trans ha) f.val) :=
     funext (nonUnitalHolomorphicCalculus_toGermVanishingAt a U ha)
   rw [heq]
   exact ((WithLp.unitizationSndL ℂ A).continuous.comp
@@ -121,8 +114,7 @@ theorem toLp_inr_nonUnitalHolomorphicCalculus (a : A)
     (g : holomorphicGerms.vanishingAt (quasispectrum ℂ a) 0 (quasispectrum.zero_mem ℂ a)) :
     WithLp.toLp 1 (nonUnitalHolomorphicCalculus a g : Unitization ℂ A) =
       holomorphicCalculus (WithLp.unitizationInrL ℂ A a)
-        (holomorphicGerms.restrict
-          (by rw [WithLp.unitizationInrL_apply, TauCeti.spectrum_unitization_toLp_inr]) g.val) := by
+        (holomorphicGerms.restrict (WithLp.spectrum_unitizationInrL a).le g.val) := by
   rw [nonUnitalHolomorphicCalculus_apply, ← WithLp.unitizationInrL_apply]
   exact WithLp.unitizationInrL_unitizationSndL_of_fst_eq_zero (fst_holomorphicCalculus_eq_zero a g)
 
@@ -141,8 +133,7 @@ theorem quasispectrum_nonUnitalHolomorphicCalculus (a : A)
       {c | ∃ (z : ℂ) (hz : z ∈ quasispectrum ℂ a), holomorphicGerms.eval z hz g.val = c} := by
   rw [← TauCeti.spectrum_unitization_toLp_inr, toLp_inr_nonUnitalHolomorphicCalculus,
     spectrum_holomorphicCalculus,
-    holomorphicGerms.spectrum_restrict_of_eq
-      (by rw [WithLp.unitizationInrL_apply, TauCeti.spectrum_unitization_toLp_inr]),
+    holomorphicGerms.spectrum_restrict_of_eq (WithLp.spectrum_unitizationInrL a),
     holomorphicGerms.spectrum_eq]
 
 /-- **Nonunital spectral mapping theorem** for an analytic representative `f` with `f 0 = 0`:
