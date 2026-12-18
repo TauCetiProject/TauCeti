@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.Normed.Group.Basic
-public import Mathlib.GroupTheory.GroupAction.Defs
 public import Mathlib.Analysis.Normed.Group.Continuity
 import Mathlib.Algebra.BigOperators.Group.Finset.Indicator
 import Mathlib.Algebra.Order.Group.Indicator
@@ -147,12 +146,6 @@ open Bornology Metric Filter
 open scoped ENNReal NNReal Topology
 
 namespace TauCeti
-
-/-- The norm in a seminormed additive group is constant on the orbits of the sign action. -/
-theorem norm_eq_of_orbitRel_intUnits {F : Type*} [SeminormedAddGroup F] {v w : F}
-    (h : MulAction.orbitRel ℤˣ F v w) : ‖v‖ = ‖w‖ := by
-  obtain ⟨ε, rfl⟩ := h
-  exact norm_units_zsmul ε w
 
 /-- A real norm bound `‖f x‖ ≤ L * ‖x‖` yields a nonnegative real bound `C = max L 0`. -/
 theorem exists_nnreal_norm_le_of_norm_le {α β : Type*} [SeminormedAddGroup α] [Norm β]

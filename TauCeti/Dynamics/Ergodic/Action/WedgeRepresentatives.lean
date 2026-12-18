@@ -76,25 +76,25 @@ theorem eq_singleton (hA : A.Nonempty)
   exact ⟨fun ⟨k, _, he⟩ ↦ he.symm.trans (hp k), fun he ↦ ⟨g, hx, (hp g).trans he.symm⟩⟩
 
 /-- Replacing `p` by `γ • p` for `γ ∈ Γ` preserves its representatives over every subset. -/
-theorem smul (γ : Γ) (p : E) (A : Set (G ⧸ Γ)) :
+@[simp] theorem smul (γ : Γ) (p : E) (A : Set (G ⧸ Γ)) :
     homogeneousWedgeRepresentatives Γ (γ • p) A = homogeneousWedgeRepresentatives Γ p A := by
   ext z
   rw [mem_homogeneousWedgeRepresentatives, mem_homogeneousWedgeRepresentatives]
   constructor
   · rintro ⟨g, hg, rfl⟩
     exact ⟨g * γ, by rwa [QuotientGroup.mk_mul_of_mem g γ.property], by
-      rw [mul_smul, Subgroup.smul_def]⟩
+      simp only [mul_smul, Subgroup.smul_def]⟩
   · rintro ⟨g, hg, rfl⟩
     refine ⟨g * (γ⁻¹ : Γ).val, by rwa [QuotientGroup.mk_mul_of_mem g (γ⁻¹ : Γ).property], ?_⟩
     rw [Subgroup.coe_inv, Subgroup.smul_def, mul_smul, inv_smul_smul]
 
 /-- Changing the orientation of the initial wedge has no effect. -/
-theorem units_smul [SMulCommClass G ℤˣ E] (ε : ℤˣ) (p : E) (A : Set (G ⧸ Γ)) :
+@[simp] theorem units_smul [SMulCommClass G ℤˣ E] (ε : ℤˣ) (p : E) (A : Set (G ⧸ Γ)) :
     homogeneousWedgeRepresentatives Γ (ε • p) A = homogeneousWedgeRepresentatives Γ p A := by
   have he (g : G) : Quotient.mk (orbitRel ℤˣ E) (g • ε • p) =
       Quotient.mk (orbitRel ℤˣ E) (g • p) := by
     rw [smul_comm]
-    exact Quotient.sound ⟨ε, rfl⟩
+    exact Quotient.sound (orbitRel_apply.mpr (mem_orbit _ ε))
   ext z
   simp only [mem_homogeneousWedgeRepresentatives, he]
 
@@ -112,7 +112,7 @@ theorem singleton (Γ : Subgroup G) (p : E) (g : G) :
     simp only [← mul_smul, mul_inv_cancel_left]
   · rintro ⟨_, ⟨γ, rfl⟩, rfl⟩
     exact ⟨g * γ, QuotientGroup.mk_mul_of_mem g γ.property, by
-      rw [mul_smul]; rfl⟩
+      simp only [mul_smul, Subgroup.smul_def]⟩
 
 /-- The representative set of a point is closed if the orbit `Γ • p` is closed. -/
 theorem isClosed_singleton [TopologicalSpace E] [IsTopologicalAddGroup E]
@@ -121,7 +121,8 @@ theorem isClosed_singleton [TopologicalSpace E] [IsTopologicalAddGroup E]
   rw [singleton, ← Function.comp_def, image_comp]
   exact isClosedMap_quotientMk_of_compactSpace _ ((Homeomorph.smul g).isClosedMap _ h)
 
-/-- If every open neighborhood of `D` contains a representative, some lift of the
+/-- Suppose the orbit `Γ • p` is closed. If every open neighborhood of `D` contains
+a representative of `gΓ`, some lift of the
 point has its translated wedge in any space `V` stable under negation whose image covers `D`.
 For the incidence space, this is the last step of singular orbit detection. -/
 theorem exists_mul_smul_mem [TopologicalSpace E] [IsTopologicalAddGroup E]
@@ -143,7 +144,7 @@ theorem exists_mul_smul_mem [TopologicalSpace E] [IsTopologicalAddGroup E]
   refine ⟨γ, ?_⟩
   rw [mul_smul]
   rcases orbitRel_intUnits_iff.mp (Quotient.exact he.symm) with h | h <;>
-    change g • (γ : G) • p = _ at h
+    simp only [Subgroup.smul_def] at h
   · exact h.symm ▸ hv
   · exact h.symm ▸ neg_mem hv
 
