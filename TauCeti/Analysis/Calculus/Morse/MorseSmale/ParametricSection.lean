@@ -108,17 +108,6 @@ namespace IsIntegralCurve
 
 open TauCeti TauCeti.WeakDerivStep
 
-omit [FiniteDimensional ℝ E] in
-/-- If `gᵢ = -Yᵢ` almost everywhere, then the `gᵢ` and the classes of the `Yᵢ` span the same
-subspace of `L²`. -/
-private theorem span_range_eq_span_range_toLp_of_ae_eq_neg {μ : Measure ℝ} {ι : Type*}
-    {g : ι → Lp E 2 μ} {Y : ι → ℝ → E} (hY : ∀ i, MemLp (Y i) 2 μ) (hg : ∀ i, g i =ᵐ[μ] -Y i) :
-    Submodule.span ℝ (range g) = Submodule.span ℝ (range fun i ↦ (hY i).toLp _) := by
-  have h : g = fun i ↦ -(hY i).toLp _ := funext fun i ↦ Lp.ext <| by
-    filter_upwards [hg i, Lp.coeFn_neg ((hY i).toLp _), (hY i).coeFn_toLp] with s h₁ h₂ h₃
-    rw [h₁, h₂, Pi.neg_apply, Pi.neg_apply, h₃]
-  rw [h, ← Set.neg_range, Submodule.span_neg]
-
 /-- **Local parametric transversality under finitely many variations spanning the cokernel.** Let
 `γ` be a negative gradient trajectory of a `C^{k+2}` function `f` between nondegenerate critical
 points `p` and `q` with `ind p - ind q ≤ k`, and let `Yⱼ` be finitely many `C^{k+1}` fields whose
@@ -151,15 +140,16 @@ private theorem exists_mem_nhds_isNowhereDense_forall_surjective_trajectoryOpera
     hγ.continuous.isBounded_range_iff_isBigO_atTop_atBot.2 ⟨htop.isBigO_one ℝ, hbot.isBigO_one ℝ⟩
   have hYγ (j : Fin N) : MemLp (fun s ↦ Y j (γ s)) 2 (volume.restrict ((⊤ : Opens ℝ) : Set ℝ)) := by
     simpa only [Pi.neg_def, neg_neg] using ((Lp.memLp (g j)).ae_eq (hg j)).neg
-  have hgrad : ContDiff ℝ ((k + 1 : ℕ∞) : WithTop ℕ∞) (-∇ f) :=
-    (hf.gradient_right (m := ((k + 1 : ℕ∞) : WithTop ℕ∞))
-      (by push_cast; exact le_of_eq (by ring))).neg
+  -- The classes `gⱼ` are minus the classes of the paths `Yⱼ(γ)`, so both span the same subspace.
+  have hgY : g = fun j ↦ -(hYγ j).toLp _ := funext fun j ↦ Lp.ext <| by
+    filter_upwards [hg j, Lp.coeFn_neg ((hYγ j).toLp _), (hYγ j).coeFn_toLp] with s h₁ h₂ h₃
+    rw [h₁, h₂, Pi.neg_apply, h₃]
   exact exists_mem_nhds_isNowhereDense_forall_surjective_trajectoryOperator (p := 2)
-    hγ.continuous hb ENNReal.ofNat_ne_top hγ hYγ hgrad hY
+    hγ.continuous hb ENNReal.ofNat_ne_top hγ hYγ (hf.gradient_right (by norm_cast)).neg hY
     (by filter_upwards [hAL] with s hs
         rw [hs, hf2.contDiffAt.hasFDerivAt_neg_gradient.fderiv, neg_neg])
     (hγ.isFredholm_trajectoryOperator_hessianOperator hf2 hp hq hbot htop hAL)
-    (by rwa [← span_range_eq_span_range_toLp_of_ae_eq_neg hYγ hg])
+    (by rwa [hgY, ← Set.neg_range, Submodule.span_neg] at hspan)
     (by rw [hγ.index_trajectoryOperator_hessianOperator hf2 hp hq hbot htop hAL, Int.toNat_sub]
         exact_mod_cast Nat.succ_le_succ hk)
 
@@ -208,8 +198,7 @@ theorem exists_mem_nhds_isNowhereDense_forall_surjective_trajectoryOperator_pert
   obtain ⟨Q, hQ, B, hB, hQB⟩ :=
     exists_mem_nhds_isNowhereDense_forall_surjective_trajectoryOperator_add_sum_smul hγ hf hp hq
       hbot htop hk hAL (Y := fun j ↦ -∇ (h j))
-      (fun j ↦ ((hhk j).gradient_right (m := ((k + 1 : ℕ∞) : WithTop ℕ∞))
-        (by push_cast; exact le_of_eq (by ring))).neg)
+      (fun j ↦ ((hhk j).gradient_right (by norm_cast)).neg)
       (fun j ↦ (hh j).2.2.2.2.trans (.of_forall fun s ↦ by simp)) hspan
   refine ⟨N, h, fun j ↦ ⟨(hhk j), (hh j).2.1, (hh j).2.2.1, (hh j).2.2.2.1⟩, Q, hQ, B, hB,
     fun ξ c hξc hc hint A hA ↦ hQB ξ c hξc hc ?_ A ?_⟩
@@ -277,7 +266,7 @@ theorem exists_mem_nhds_isNowhereDense_forall_surjective_trajectoryOperator_metr
   -- The variations of the parametric section are `Yⱼ = -Hⱼ ∇f`.
   set Y : Fin N → E → E := fun j x ↦ -H j x (∇ f x)
   have hgrad : ContDiff ℝ ((k + 1 : ℕ∞) : WithTop ℕ∞) (∇ f) :=
-    hf.gradient_right (m := ((k + 1 : ℕ∞) : WithTop ℕ∞)) (by push_cast; exact le_of_eq (by ring))
+    hf.gradient_right (by norm_cast)
   have hYk (j : Fin N) : ContDiff ℝ ((k + 1 : ℕ∞) : WithTop ℕ∞) (Y j) :=
     (((hH j).1.of_le (by exact_mod_cast le_top)).clm_apply hgrad).neg
   obtain ⟨Q, hQ, B, hB, hQB⟩ :=
