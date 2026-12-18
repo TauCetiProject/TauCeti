@@ -20,6 +20,17 @@ import Mathlib.Analysis.Calculus.Deriv.Prod
 
 This file constructs the real-height fundamental modes attached to a complex square matrix. The
 construction is normalized at height one for nilpotent blocks in vector-valued modular forms.
+
+The reduction-of-order basis follows Bruinier–Funke §3; its Jordan-block treatment follows
+Knopp–Mason §2.2.
+
+## References
+
+* Jan Hendrik Bruinier and Jens Funke, *On Two Geometric Theta Lifts*,
+  [arXiv:math/0212286v4](https://arxiv.org/abs/math/0212286v4), §3, p. 9.
+* Marvin Knopp and Geoffrey Mason, *Logarithmic vector-valued modular forms*,
+  [arXiv:0910.3976v1](https://arxiv.org/abs/0910.3976v1), §2.2, Lemma 2.1,
+  Theorem 2.2, and Lemma 2.3 (pp. 4–6).
 -/
 
 @[expose] public section

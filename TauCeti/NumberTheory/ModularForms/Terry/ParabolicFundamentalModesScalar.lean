@@ -11,6 +11,10 @@ public import TauCeti.NumberTheory.ModularForms.Terry.ParabolicFundamentalModesC
 # Scalar specializations of normalized parabolic modes
 
 This file records one-dimensional closed forms and the logarithmic nilpotent resonance.
+
+The `k = 1`, `β = 0` logarithmic mode and nilpotent power/logarithm resonance specialize the
+Bruinier–Funke §3 and Knopp–Mason §2.2 constructions cited in
+`ParabolicFundamentalModesCore`.
 -/
 
 public section
