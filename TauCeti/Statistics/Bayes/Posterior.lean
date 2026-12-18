@@ -42,6 +42,8 @@ every `ε > 0`: with `ε = α`, `Z(y) ≤ e^{-M} ∫ exp(α ‖u‖²) dμ₀`.
 * `TauCeti.bayesPosterior_eq_zero`: the junk value `0` of the posterior when `Z(y) = ∞`.
 * `TauCeti.bayesPosterior_isProbabilityMeasure`: normalizability under a Gaussian tail of the
   prior and a quadratic lower bound on the potential.
+* `TauCeti.evidence_le_measure_univ`: a nonnegative potential has evidence at most the mass of
+  the prior.
 
 ## References
 
@@ -209,5 +211,14 @@ theorem bayesPosterior_isProbabilityMeasure [NormedAddCommGroup X] (μ₀ : Meas
     ne_top_of_le_ne_top (ENNReal.mul_ne_top ENNReal.ofReal_ne_top hint) hle
   exact ⟨hpos, hfin,
     (isProbabilityMeasure_bayesPosterior_iff (NeZero.ne μ₀) hm).2 hfin⟩
+
+/-- A nonnegative potential `Φ(·; y)` has evidence at most the mass of the prior, since the
+likelihood is then at most `1`. -/
+theorem evidence_le_measure_univ {μ₀ : Measure X} {Φ : X → Y → ℝ} {y : Y}
+    (hΦ : ∀ u, 0 ≤ Φ u y) : evidence μ₀ Φ y ≤ μ₀ Set.univ := by
+  rw [evidence_def, ← lintegral_one]
+  refine lintegral_mono fun u ↦ ?_
+  rw [likelihood_def, ENNReal.ofReal_le_one, Real.exp_le_one_iff, neg_nonpos]
+  exact hΦ u
 
 end TauCeti
