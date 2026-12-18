@@ -54,6 +54,8 @@ configurations that is equivariant for the logic action is isomorphism invariant
   the relabelling action of `Equiv.Perm V`;
 * `TauCeti.RelationalConfiguration.orbit_eq_setOf_isoSetoid` — the orbit of a configuration is its
   isomorphism class;
+* `TauCeti.RelationalConfiguration.isoSetoid_iff_eq_of_subsingleton` — on a carrier with at most
+  one element, isomorphism is equality;
 * `TauCeti.RelationalConfiguration.classIso_apply`,
   `TauCeti.RelationalConfiguration.classIso_iff_exists_perm_smul_eq`, and
   `TauCeti.RelationalConfiguration.comap_inclusion_classIso` — basic API for isomorphism restricted
@@ -151,6 +153,15 @@ private theorem toEquiv_smul {c d : RelationalConfiguration L V}
 theorem isoSetoid_iff_exists_perm_smul_eq {c d : RelationalConfiguration L V} :
     isoSetoid L V c d ↔ ∃ σ : Equiv.Perm V, σ • c = d :=
   ⟨fun ⟨f⟩ => ⟨_, toEquiv_smul f⟩, fun ⟨σ, hσ⟩ => hσ ▸ isoSetoid_perm_smul σ c⟩
+
+/-- On a carrier with at most one element, isomorphic configurations are equal: the only
+permutation of the carrier is the identity. -/
+@[simp]
+theorem isoSetoid_iff_eq_of_subsingleton [Subsingleton V] {c d : RelationalConfiguration L V} :
+    isoSetoid L V c d ↔ c = d := by
+  rw [isoSetoid_iff_exists_perm_smul_eq]
+  refine ⟨fun ⟨σ, hσ⟩ => ?_, fun h => ⟨1, by rw [one_smul, h]⟩⟩
+  rwa [Subsingleton.elim σ 1, one_smul] at hσ
 
 /-- **The logic action.** Isomorphism of configurations is the orbit relation of the relabelling
 action of the permutations of the carrier. -/

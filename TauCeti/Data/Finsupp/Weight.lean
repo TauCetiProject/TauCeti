@@ -157,6 +157,17 @@ end Equiv
 namespace Finsupp
 
 
+/-- Adding the `j`-coordinate to the `i`-coordinate changes the weight as if `w i` were added
+to `w j`. -/
+theorem weight_add_single_apply_eq_weight_update {σ M : Type*} [DecidableEq σ] [AddCommMonoid M]
+    (w : σ → M) (d : σ →₀ ℕ) (i j : σ) :
+    weight w (d + single i (d j)) = weight (Function.update w j (w i + w j)) d := by
+  have hw : Function.update w j (w i + w j) = w + Pi.single j (w i) := by
+    ext k
+    by_cases hk : k = j <;> simp [hk, add_comm]
+  rw [map_add, weight_single, hw, ← weight_single_index]
+  simp [weight_apply, Finsupp.sum, Finset.sum_add_distrib]
+
 /-- The weight of the multiplicity function of a multiset is the sum of its entry weights. -/
 @[simp]
 theorem weight_toFinsupp {σ M : Type*} [DecidableEq σ] [AddCommMonoid M]

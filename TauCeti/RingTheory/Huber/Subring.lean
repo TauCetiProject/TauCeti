@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.RingTheory.Huber.Basic
+public import TauCeti.RingTheory.Huber.Uniform
 
 /-!
 # Subrings of Huber rings
@@ -17,8 +18,9 @@ only when one also wants completeness.
 
 A subring containing a pseudouniformiser of the ambient Huber ring also has the same bounded
 subsets and the same power-bounded elements as the ambient ring, so its power-bounded subring is
-the trace of the ambient one. For an arbitrary subring, boundedness only descends. These are
-inputs for rings of invariants of finite group actions on Huber pairs.
+the trace of the ambient one. For an arbitrary subring, boundedness only descends. Consequently
+uniformity descends from a subring containing a pseudouniformiser to any smaller one containing
+it. These are inputs for rings of invariants of finite group actions on Huber pairs.
 
 ## Main results
 
@@ -27,6 +29,8 @@ inputs for rings of invariants of finite group actions on Huber pairs.
 * `Subring.isBounded_image_subtype_iff`, `Subring.isPowerBounded_coe_iff`: boundedness and
   power-boundedness in a subring containing a pseudouniformiser agree with those in `R`.
 * `Subring.powerBoundedSubring_eq_comap`: for such a subring, `S° = R° ∩ S`.
+* `Subring.isUniform_of_le`: a subring containing a pseudouniformiser is uniform if a larger
+  uniform subring is.
 -/
 
 public section
@@ -94,6 +98,19 @@ theorem powerBoundedSubring_eq_comap (S : Subring R) [NonarchimedeanAddGroup S] 
     powerBoundedSubring S = (powerBoundedSubring R).comap S.subtype := by
   ext x
   simp [S.isPowerBounded_coe_iff hϖ hmem]
+
+/-- **Uniformity descends to smaller subrings.** If `S ≤ T` are subrings of a Huber ring and `S`
+contains a pseudouniformiser of the ambient ring, then `S` is uniform as soon as `T` is: the
+power-bounded elements of `S` are power-bounded in `T`, and both subrings test boundedness in
+`R`. -/
+theorem isUniform_of_le {S T : Subring R} (hST : S ≤ T) {ϖ : R} (hϖ : IsPseudoUniformizer ϖ)
+    (hmem : ϖ ∈ S) [IsUniform T] : IsUniform S := by
+  have hT := (T.isBounded_image_subtype_iff hϖ (hST hmem)).mpr
+    (IsUniform.isBounded_setOf_isPowerBounded (A := T))
+  refine isUniform_iff.mpr ((S.isBounded_image_subtype_iff hϖ hmem).mp (hT.subset ?_))
+  rintro _ ⟨x, hx, rfl⟩
+  exact ⟨⟨x, hST x.property⟩, (T.isPowerBounded_coe_iff hϖ (hST hmem)).mp
+    ((S.isPowerBounded_coe_iff hϖ hmem).mpr hx), rfl⟩
 
 end Huber
 
