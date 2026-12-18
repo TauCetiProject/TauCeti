@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 
-public import Mathlib.GroupTheory.IsPerfect
+public import TauCeti.GroupTheory.IsPerfect
 import Mathlib.Algebra.Group.Subgroup.Finite
 
 /-!
@@ -14,10 +14,17 @@ import Mathlib.Algebra.Group.Subgroup.Finite
 
 Surjections onto finitely many perfect groups are jointly surjective if they are
 surjective in pairs. Intersect the other kernels one at a time. At each step a
-commutator lies in both kernels and still maps onto the chosen perfect factor.
+commutator lies in both kernels and still maps onto the chosen perfect factor. This is the
+argument for Ribet’s lemma (whose proof is credited to Serre), in a form that permits infinite
+perfect groups.
 
 For groups whose proper normal subgroups are central, it suffices to separate the
 inverse images of the centers. This applies to symplectic groups over infinite fields.
+
+## References
+
+* K. A. Ribet, *On ℓ-adic representations attached to modular forms*, Invent. Math. 28 (1975),
+  Lemma 3.3, whose commutator proof is attributed to J.-P. Serre.
 -/
 
 public section
@@ -95,21 +102,6 @@ theorem surjective_pi_of_surjective_prod [Finite ι] [∀ i, Group.IsPerfect (H 
 
 end MonoidHom
 
-/-- A nonabelian group whose proper normal subgroups are central is perfect.
-Otherwise every centralizer contains the commutator subgroup and is normal. -/
-theorem Group.isPerfect_of_normal_le_center {B : Type*} [Group B]
-    (hB : ∀ N : Subgroup B, N.Normal → N ≠ ⊤ → N ≤ center B)
-    (hne : center B ≠ ⊤) : Group.IsPerfect B := by
-  constructor
-  by_contra h
-  have hc := hB (_root_.commutator B) inferInstance h
-  apply hne
-  apply top_unique
-  intro b _
-  have hn := Subgroup.Normal.of_commutator_le B (hc.trans (center_le_centralizer {b}))
-  by_cases he : centralizer {b} = ⊤
-  · exact centralizer_eq_top_iff_subset.mp he (Set.mem_singleton b)
-  exact hB _ hn he (mem_centralizer_singleton_iff.mpr (Commute.refl b))
 
 namespace MonoidHom
 

@@ -18,6 +18,11 @@ For a finite family of homomorphisms from an affine group of finite type to
 symplectic groups, it suffices to check single coordinates on geometric points
 and pairs on tangent spaces. This applies to the pairwise Lie algebra step
 of Lawrence and Venkatesh, Lemma 2.12. The ranks may vary.
+
+## References
+
+* B. Lawrence and A. Venkatesh, *Diophantine problems and p-adic period mappings*, Invent. Math.
+  221 (2020), §2.7, Lemma 2.12.
 -/
 
 public section

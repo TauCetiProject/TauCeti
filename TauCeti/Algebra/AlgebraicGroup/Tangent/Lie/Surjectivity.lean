@@ -35,26 +35,6 @@ variable {R A B H : Type*} [CommRing R] [CommRing A] [CommRing B] [CommRing H]
   [_root_.Bialgebra R A] [_root_.Bialgebra R B] [_root_.Bialgebra R H]
   (f : A →ₐc[R] H) (g : B →ₐc[R] H)
 
-namespace Bialgebra.TensorProduct
-
-/-- Multiplication after the tensor product of two bialgebra maps restricts to the first
-map on the left factor. -/
-theorem mulBialgHom_comp_map_comp_includeLeft :
-    ((Bialgebra.mulBialgHom R H).comp (Bialgebra.TensorProduct.map f g)).comp includeLeft = f := by
-  rw [BialgHom.comp_assoc, map_comp_includeLeft]
-  ext x
-  simp [Bialgebra.coe_mulBialgHom]
-
-/-- Multiplication after the tensor product of two bialgebra maps restricts to the second
-map on the right factor. -/
-theorem mulBialgHom_comp_map_comp_includeRight :
-    ((Bialgebra.mulBialgHom R H).comp (Bialgebra.TensorProduct.map f g)).comp includeRight = g := by
-  rw [BialgHom.comp_assoc, map_comp_includeRight]
-  ext x
-  simp [Bialgebra.coe_mulBialgHom]
-
-end Bialgebra.TensorProduct
-
 open TauCeti.Bialgebra.TensorProduct
 
 variable {D : Type*} [CommRing D] [Algebra R D]
@@ -77,15 +57,6 @@ theorem surjective_derivationCompLieHom_mulBialgHom_comp_map_iff :
   rw [← he]
   exact (EquivLike.comp_surjective _ e).symm
 
-/-- A point evaluated on the product morphism gives the pair of its two images. -/
-theorem AffineGroup.Product.pointsMulEquiv_mapDomain_mulBialgHom_comp_map
-    (x : WithConv (H →ₐ[R] D)) :
-    pointsMulEquiv (BialgHom.mapDomain
-      ((Bialgebra.mulBialgHom R H).comp (Bialgebra.TensorProduct.map f g)) x) =
-      ((BialgHom.mapDomain f).prod (BialgHom.mapDomain g)) x := by
-  rw [pointsMulEquiv_apply, MonoidHom.prod_apply]
-  simp only [← MonoidHom.comp_apply, ← BialgHom.mapDomain_comp,
-    mulBialgHom_comp_map_comp_includeLeft, mulBialgHom_comp_map_comp_includeRight]
 
 end Product
 
