@@ -106,7 +106,7 @@ theorem prop_quotient_map_of_kernel (P : ObjectProperty (_root_.CommHopfAlgCat.{
   -- Realize the normal subgroup as the kernel of the coinvariant projection `f`; its inverse
   -- image is then the kernel of `f ≫ p`, an extension of `ker f` by `ker p`.
   let f := coinvariantsι hJ
-  have hf : kernelHopfIdeal f = J := kernelHopfIdeal_coinvariantsι_eq hJ
+  have hf : kernelHopfIdeal f = J := kernelHopfIdeal_coinvariantsι_eq_of_isGeometricallyReduced hJ
   have hpre : kernelHopfIdeal (f ≫ p) = J.map p.hom := by
     rw [kernelHopfIdeal_comp, hf]
   rw [← hpre]

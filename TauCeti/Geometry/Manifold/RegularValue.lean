@@ -391,6 +391,10 @@ theorem isRegularPoint_snd (p : M × N) : IsRegularPoint (I.prod J) J (Prod.snd 
   -- `ContinuousLinearMap.snd` sends it to `w` by definition.
   exact fun w ↦ ⟨(0, w), rfl⟩
 
+/-- Every value of the second projection of a product is regular. -/
+theorem isRegularValue_snd (y : N) : IsRegularValue (I.prod J) J (Prod.snd : M × N → N) y :=
+  isRegularValue_iff.mpr fun p _ ↦ isRegularPoint_snd p
+
 /-- Every point of an open subset is a regular point of its inclusion. -/
 theorem isRegularPoint_subtype_val {U : TopologicalSpace.Opens M} (x : U) :
     IsRegularPoint I I (Subtype.val : U → M) x :=

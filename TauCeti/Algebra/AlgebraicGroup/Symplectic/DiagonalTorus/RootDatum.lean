@@ -36,7 +36,7 @@ is exactly the character through which the diagonal torus rescales that subgroup
 ## Main definitions
 
 * `TauCeti.GLSymplecticFin.RootSubgroupIndex.equivTypeCIndex`: the symplectic root subgroups are
-  indexed by the type `C` root indices.
+  indexed by the type `C` root indices, so there are finitely many of them.
 * `TauCeti.Symplectic.diagonalRootDatum`: the type `Cₘ` root datum on the lattices of the diagonal
   torus.
 * `TauCeti.soOddRootDatum`: its dual, the root datum of `SO_{2m+1}` relative to its diagonal
@@ -134,6 +134,10 @@ def equivTypeCIndex (m : ℕ) : RootSubgroupIndex m ≃ TypeCIndex m where
   left_inv := ofTypeCIndex_toTypeCIndex
   right_inv := toTypeCIndex_ofTypeCIndex
 
+/-- There are finitely many symplectic root subgroups, as many as type `C` root indices. -/
+instance (m : ℕ) : Finite (RootSubgroupIndex m) :=
+  .of_equiv _ (equivTypeCIndex m).symm
+
 /-- The long root `2eᵢ` has type `C` index `(i, i, false)`. -/
 @[simp]
 theorem equivTypeCIndex_positiveLong (i : Fin m) :
@@ -205,6 +209,13 @@ theorem equivTypeCIndex_symm_of_gt_false {a b : Fin m} (h : b < a) :
 theorem equivTypeCIndex_symm_of_gt_true {a b : Fin m} (h : b < a) :
     (equivTypeCIndex m).symm (a, b, true) = .negativeSum b a h := by
   simp [equivTypeCIndex, ofTypeCIndex, h, not_lt_of_gt h]
+
+/-- There are `2m²` symplectic root subgroups. -/
+theorem natCard (m : ℕ) : Nat.card (RootSubgroupIndex m) = 2 * m ^ 2 := by
+  rw [Nat.card_congr (equivTypeCIndex m)]
+  simp only [TypeCIndex, Nat.card_eq_fintype_card, Fintype.card_prod, Fintype.card_fin,
+    Fintype.card_bool]
+  ring
 
 end GLSymplecticFin.RootSubgroupIndex
 
@@ -328,7 +339,7 @@ theorem diagonalRootDatum_reflection_apply (p : RootSubgroupIndex m)
       x a - (x.sum fun i c ↦ c * (diagonalRootDatum.{u} m).coroot p i) *
         (diagonalRootDatum.{u} m).root p a := by
   rw [RootPairing.reflection_apply]
-  simp only [Finsupp.sub_apply, Finsupp.smul_apply, smul_eq_mul]
+  simp only [sub_apply, smul_apply, smul_eq_mul]
   rw [RootPairing.coroot', diagonalRootDatum_toLinearMap, LinearMap.flip_apply,
     SplitTorus.dotPairing_apply]
 
@@ -475,6 +486,48 @@ theorem diagonalRootDatum_coroot_negativeSum {i j : Fin m} (hij : i < j) :
     cocharacterEquiv_signedCoweight]
   simp only [↓reduceIte, neg_smul, one_smul, neg_add_rev]
 
+/-- A coroot evaluates on a character by the dot pairing. -/
+theorem diagonalRootDatum_coroot'_apply (p : RootSubgroupIndex m) (x : ULift.{u} (Fin m) →₀ ℤ) :
+    (diagonalRootDatum.{u} m).coroot' p x =
+      SplitTorus.dotPairing x ((diagonalRootDatum.{u} m).coroot p) := by
+  rw [RootPairing.coroot', LinearMap.flip_apply, diagonalRootDatum_toLinearMap]
+
+/-- The coroot of the long root `2eᵢ` reads off the coordinate `xᵢ`. -/
+theorem diagonalRootDatum_coroot'_positiveLong_apply (i : Fin m) (x : ULift.{u} (Fin m) →₀ ℤ) :
+    (diagonalRootDatum.{u} m).coroot' (.positiveLong i) x = x (ULift.up i) := by
+  rw [diagonalRootDatum_coroot'_apply, diagonalRootDatum_coroot_positiveLong,
+    SplitTorus.dotPairing_single, mul_one]
+
+/-- The coroot of the long root `-2eᵢ` reads off `-xᵢ`. -/
+theorem diagonalRootDatum_coroot'_negativeLong_apply (i : Fin m) (x : ULift.{u} (Fin m) →₀ ℤ) :
+    (diagonalRootDatum.{u} m).coroot' (.negativeLong i) x = -x (ULift.up i) := by
+  rw [diagonalRootDatum_coroot'_apply, diagonalRootDatum_coroot_negativeLong, map_neg,
+    SplitTorus.dotPairing_single, mul_one]
+
+/-- The coroot of the short root `eᵢ - eⱼ` reads off `xᵢ - xⱼ`. -/
+theorem diagonalRootDatum_coroot'_difference_apply {i j : Fin m} (hij : i ≠ j)
+    (x : ULift.{u} (Fin m) →₀ ℤ) :
+    (diagonalRootDatum.{u} m).coroot' (.difference i j hij) x =
+      x (ULift.up i) - x (ULift.up j) := by
+  rw [diagonalRootDatum_coroot'_apply, diagonalRootDatum_coroot_difference, map_sub,
+    SplitTorus.dotPairing_single, SplitTorus.dotPairing_single, mul_one, mul_one]
+
+/-- The coroot of the short root `eᵢ + eⱼ` reads off `xᵢ + xⱼ`. -/
+theorem diagonalRootDatum_coroot'_positiveSum_apply {i j : Fin m} (hij : i < j)
+    (x : ULift.{u} (Fin m) →₀ ℤ) :
+    (diagonalRootDatum.{u} m).coroot' (.positiveSum i j hij) x =
+      x (ULift.up i) + x (ULift.up j) := by
+  rw [diagonalRootDatum_coroot'_apply, diagonalRootDatum_coroot_positiveSum, map_add,
+    SplitTorus.dotPairing_single, SplitTorus.dotPairing_single, mul_one, mul_one]
+
+/-- The coroot of the short root `-(eᵢ + eⱼ)` reads off `-(xᵢ + xⱼ)`. -/
+theorem diagonalRootDatum_coroot'_negativeSum_apply {i j : Fin m} (hij : i < j)
+    (x : ULift.{u} (Fin m) →₀ ℤ) :
+    (diagonalRootDatum.{u} m).coroot' (.negativeSum i j hij) x =
+      -(x (ULift.up i) + x (ULift.up j)) := by
+  rw [diagonalRootDatum_coroot'_apply, diagonalRootDatum_coroot_negativeSum, map_neg, map_add,
+    SplitTorus.dotPairing_single, SplitTorus.dotPairing_single, mul_one, mul_one]
+
 /-! ### The reflections in coordinates -/
 
 /-- Reflection in the long root `2eᵢ` negates the `i`-th coordinate. -/
@@ -500,7 +553,7 @@ theorem diagonalRootDatum_reflection_negativeLong_apply (i : Fin m)
     diagonalRootDatum_reflection_apply, diagonalRootDatum_coroot_negativeLong,
     diagonalRootDatum_root_negativeLong, diagonalRootDatum_coroot_positiveLong,
     diagonalRootDatum_root_positiveLong]
-  simp only [Pi.neg_apply, Finsupp.neg_apply, mul_neg, Finsupp.sum_neg, neg_mul, neg_neg]
+  simp only [Pi.neg_apply, neg_apply, mul_neg, Finsupp.sum_neg, neg_mul, neg_neg]
 
 /-- Reflection in the short root `eᵢ - eⱼ` transposes the `i`-th and `j`-th coordinates. -/
 @[simp high]
@@ -509,18 +562,17 @@ theorem diagonalRootDatum_reflection_difference_apply {i j : Fin m} (hij : i ≠
     (diagonalRootDatum.{u} m).reflection (.difference i j hij) x a =
       x (Equiv.swap (ULift.up i) (ULift.up j) a) := by
   classical
-  have hij' : ULift.up.{u} i ≠ ULift.up j := fun h => hij (congrArg ULift.down h)
   rw [diagonalRootDatum_reflection_apply, diagonalRootDatum_coroot_difference,
     diagonalRootDatum_root_difference]
   simp only [Pi.sub_apply, mul_sub, Finsupp.sum_sub, Pi.single_apply, mul_ite, mul_one, mul_zero,
-    Finsupp.sum_ite_eq', Finsupp.mem_support_iff, Finsupp.sub_apply, Finsupp.single_apply]
+    Finsupp.sum_ite_eq', Finsupp.mem_support_iff, sub_apply, Finsupp.single_apply]
   rcases eq_or_ne a (ULift.up i) with rfl | hi
-  · simp [hij'.symm]
+  · simp
     split_ifs <;> simp_all
   rcases eq_or_ne a (ULift.up j) with rfl | hj
-  · simp [hij']
+  · simp
     split_ifs <;> simp_all
-  · simp [Equiv.swap_apply_of_ne_of_ne hi hj, Ne.symm hi, Ne.symm hj]
+  · simp [Equiv.swap_apply_of_ne_of_ne hi hj, hi, hj]
 
 /-- Reflection in the short root `eᵢ + eⱼ` transposes the `i`-th and `j`-th coordinates and negates
 both. -/
@@ -531,18 +583,17 @@ theorem diagonalRootDatum_reflection_positiveSum_apply {i j : Fin m} (hij : i < 
       if a = ULift.up i ∨ a = ULift.up j then -x (Equiv.swap (ULift.up i) (ULift.up j) a)
       else x a := by
   classical
-  have hij' : ULift.up.{u} i ≠ ULift.up j := fun h => hij.ne (congrArg ULift.down h)
   rw [diagonalRootDatum_reflection_apply, diagonalRootDatum_coroot_positiveSum,
     diagonalRootDatum_root_positiveSum]
   simp only [Pi.add_apply, mul_add, Finsupp.sum_add, Pi.single_apply, mul_ite, mul_one, mul_zero,
-    Finsupp.sum_ite_eq', Finsupp.mem_support_iff, Finsupp.add_apply, Finsupp.single_apply]
+    Finsupp.sum_ite_eq', Finsupp.mem_support_iff, add_apply, Finsupp.single_apply]
   rcases eq_or_ne a (ULift.up i) with rfl | hi
-  · simp [hij'.symm]
+  · simp
     split_ifs <;> simp_all
   rcases eq_or_ne a (ULift.up j) with rfl | hj
-  · simp [hij']
+  · simp
     split_ifs <;> simp_all
-  · simp [Ne.symm hi, Ne.symm hj, hi, hj]
+  · simp [hi, hj]
 
 /-- Reflection in the short root `-(eᵢ + eⱼ)` agrees with reflection in `eᵢ + eⱼ`. -/
 @[simp high]
@@ -555,7 +606,7 @@ theorem diagonalRootDatum_reflection_negativeSum_apply {i j : Fin m} (hij : i < 
     diagonalRootDatum_reflection_apply, diagonalRootDatum_coroot_negativeSum,
     diagonalRootDatum_root_negativeSum, diagonalRootDatum_coroot_positiveSum,
     diagonalRootDatum_root_positiveSum]
-  simp only [Pi.neg_apply, Finsupp.neg_apply, mul_neg, Finsupp.sum_neg, neg_mul, neg_neg]
+  simp only [Pi.neg_apply, neg_apply, mul_neg, Finsupp.sum_neg, neg_mul, neg_neg]
 
 /-! ### The coreflections in coordinates -/
 

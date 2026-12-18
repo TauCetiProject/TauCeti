@@ -45,6 +45,18 @@ classical points, gives surjectivity by Nakayama's lemma
 (`RingHom.Finite.surjective_of_forall_exists_sub_mem_pow`). Finiteness cannot be dropped: the
 inclusion of an affinoid subdomain is a locally closed immersion that is in general not surjective.
 
+Immersions of each type restrict over affinoid subdomains: for an affinoid subdomain `U` of
+`Sp A`, the restriction `U.comap φ → U`, given by pullback of functions
+`TauCeti.AffinoidSubdomain.comapSections`, is a closed immersion (a surjection), a locally
+closed immersion or an open immersion when `φ` is ([Bosch, §4.2, Remark 2]). Points of
+`U.comap φ` are points of `Sp B` over `U`, and the inclusions of `U` and of `U.comap φ` have
+bijective stalk maps, so the stalk maps of the restriction are those of `φ`. Conversely, both
+locally closed and open immersions are local on the target: if the restrictions over a covering
+of `Sp A` by affinoid subdomains are immersions of the type, so is `φ`. The closed-immersion case
+and the comparison of points, which use no stalks, are
+`TauCeti.AffinoidSubdomain.comapSections_surjective` and
+`AlgHom.maximalSpectrumComap_injective_of_forall_comapSections` in the file on inverse images.
+
 These are the immersions of the Gerritzen–Grauert theorem, which says that a locally closed
 immersion is, locally on the target for a finite rational covering, a Runge immersion
 (`TauCeti.IsRungeImmersion`).
@@ -68,11 +80,17 @@ immersion is, locally on the target for a finite rational covering, a Runge imme
   `A → B ⧸ 𝔪_yⁿ` surjective for every `n`.
 * `AlgHom.IsAffinoidLocallyClosedImmersion.surjective_of_finite`: a finite locally closed
   immersion is a closed immersion.
+* `AlgHom.IsAffinoidLocallyClosedImmersion.comapSections`,
+  `AlgHom.IsAffinoidOpenImmersion.comapSections`: locally closed and open immersions restrict over
+  affinoid subdomains.
+* `AlgHom.isAffinoidLocallyClosedImmersion_iff_forall_comapSections`,
+  `AlgHom.isAffinoidOpenImmersion_iff_forall_comapSections`: both classes are local on the target.
 
 ## References
 
 * S. Bosch, *Lectures on Formal and Rigid Geometry*, Lecture Notes in Mathematics 2105,
-  Springer, 2014, §4.1 and §4.2, Definition 1, the remarks following it, and Proposition 3.
+  Springer, 2014, §4.1 and §4.2, Definition 1, the remarks following it, including Remark 2,
+  and Proposition 3.
 -/
 
 public section
@@ -263,3 +281,127 @@ theorem isAffinoidOpenImmersion_toSections (U : AffinoidSubdomain K A) :
   U.isAffinoidSubdomainMap.isAffinoidOpenImmersion
 
 end TauCeti.AffinoidSubdomain
+
+/-! ### Restriction over an affinoid subdomain of the target -/
+
+namespace TauCeti.AffinoidSubdomain
+
+universe u
+
+variable {K : Type*} [NontriviallyNormedField K] [IsUltrametricDist K] [CompleteSpace K]
+  {A B : Type u} [CommRing A] [Algebra K A] [CommRing B] [Algebra K B]
+  [hA : Fact (IsAffinoidAlgebra K A)] [hB : Fact (IsAffinoidAlgebra K B)]
+  (U : AffinoidSubdomain K A) (φ : A →ₐ[K] B)
+  {x : MaximalSpectrum U.sections} {y : MaximalSpectrum (U.comap φ).sections}
+  {x' : MaximalSpectrum A} {y' : MaximalSpectrum B}
+
+/-- **Stalk maps of a restriction.** For `y` in `U.comap φ` over `x` in `U`, with images `y'` in
+`Sp B` and `x'` in `Sp A`, the stalk map of the restriction `U.comap φ → U` at `y` and the stalk
+map of `φ` at `y'` agree up to the identifications of stalks along the inclusions of `U` and of
+`U.comap φ`. -/
+theorem stalkMap_comapSections_comp_stalkMap_toSections
+    (h : (U.comap φ).isAffinoidAlgebra.maximalSpectrumComap (U.comapSections φ) y = x)
+    (hx : U.isAffinoidAlgebra.maximalSpectrumComap U.toSections x = x')
+    (hy : (U.comap φ).isAffinoidAlgebra.maximalSpectrumComap (U.comap φ).toSections y = y')
+    (h' : hB.out.maximalSpectrumComap φ y' = x') :
+    ((U.comapSections φ).stalkMap h).comp (U.toSections.stalkMap hx) =
+      ((U.comap φ).toSections.stalkMap hy).comp (φ.stalkMap h') := by
+  rw [← AlgHom.stalkMap_comp _ _ hx h (by rw [IsAffinoidAlgebra.maximalSpectrumComap_comp
+      U.isAffinoidAlgebra, Function.comp_apply, h, hx]),
+    ← AlgHom.stalkMap_comp _ _ h' hy (by rw [IsAffinoidAlgebra.maximalSpectrumComap_comp hB.out,
+      Function.comp_apply, hy, h'])]
+  congr 1
+  exact comapSections_comp_toSections U φ
+
+/-- The stalk map of the restriction `U.comap φ → U` at `y` is surjective if and only if the
+stalk map of `φ` at the image of `y` in `Sp B` is. -/
+theorem stalkMap_comapSections_surjective_iff
+    (h : (U.comap φ).isAffinoidAlgebra.maximalSpectrumComap (U.comapSections φ) y = x)
+    (hx : U.isAffinoidAlgebra.maximalSpectrumComap U.toSections x = x')
+    (hy : (U.comap φ).isAffinoidAlgebra.maximalSpectrumComap (U.comap φ).toSections y = y')
+    (h' : hB.out.maximalSpectrumComap φ y' = x') :
+    Function.Surjective ((U.comapSections φ).stalkMap h) ↔
+      Function.Surjective (φ.stalkMap h') := by
+  have hsq := congrArg DFunLike.coe (stalkMap_comapSections_comp_stalkMap_toSections U φ h hx hy h')
+  rw [RingHom.coe_comp, RingHom.coe_comp] at hsq
+  rw [← Function.Surjective.of_comp_iff _ (U.isAffinoidSubdomainMap.stalkMap_bijective hx).2, hsq,
+    Function.Surjective.of_comp_iff' ((U.comap φ).isAffinoidSubdomainMap.stalkMap_bijective hy)]
+
+/-- The stalk map of the restriction `U.comap φ → U` at `y` is bijective if and only if the
+stalk map of `φ` at the image of `y` in `Sp B` is. -/
+theorem stalkMap_comapSections_bijective_iff
+    (h : (U.comap φ).isAffinoidAlgebra.maximalSpectrumComap (U.comapSections φ) y = x)
+    (hx : U.isAffinoidAlgebra.maximalSpectrumComap U.toSections x = x')
+    (hy : (U.comap φ).isAffinoidAlgebra.maximalSpectrumComap (U.comap φ).toSections y = y')
+    (h' : hB.out.maximalSpectrumComap φ y' = x') :
+    Function.Bijective ((U.comapSections φ).stalkMap h) ↔
+      Function.Bijective (φ.stalkMap h') := by
+  have hsq := congrArg DFunLike.coe (stalkMap_comapSections_comp_stalkMap_toSections U φ h hx hy h')
+  rw [RingHom.coe_comp, RingHom.coe_comp] at hsq
+  rw [← Function.Bijective.of_comp_iff _ (U.isAffinoidSubdomainMap.stalkMap_bijective hx), hsq,
+    Function.Bijective.of_comp_iff' ((U.comap φ).isAffinoidSubdomainMap.stalkMap_bijective hy)]
+
+end TauCeti.AffinoidSubdomain
+
+namespace AlgHom
+
+open TauCeti TauCeti.AffinoidSubdomain
+
+universe u
+
+variable {K : Type*} [NontriviallyNormedField K] [IsUltrametricDist K] [CompleteSpace K]
+  {A B : Type u} [CommRing A] [Algebra K A] [CommRing B] [Algebra K B]
+  [hA : Fact (IsAffinoidAlgebra K A)] [hB : Fact (IsAffinoidAlgebra K B)] {φ : A →ₐ[K] B}
+
+/-- **Locally closed immersions restrict over affinoid subdomains.** If `Sp B → Sp A` is a locally
+closed immersion, then so is its restriction `U.comap φ → U` over every affinoid subdomain `U`. -/
+theorem IsAffinoidLocallyClosedImmersion.comapSections (hφ : φ.IsAffinoidLocallyClosedImmersion)
+    (U : AffinoidSubdomain K A) : (U.comapSections φ).IsAffinoidLocallyClosedImmersion :=
+  ⟨U.maximalSpectrumComap_comapSections_injective φ hφ.maximalSpectrumComap_injective,
+    fun h ↦ (U.stalkMap_comapSections_surjective_iff φ h rfl rfl
+      (U.maximalSpectrumComap_eq_of_comapSections φ h rfl rfl)).mpr
+        (hφ.stalkMap_surjective _)⟩
+
+/-- **Open immersions restrict over affinoid subdomains.** If `Sp B → Sp A` is an open immersion,
+then so is its restriction `U.comap φ → U` over every affinoid subdomain `U`. -/
+theorem IsAffinoidOpenImmersion.comapSections (hφ : φ.IsAffinoidOpenImmersion)
+    (U : AffinoidSubdomain K A) : (U.comapSections φ).IsAffinoidOpenImmersion :=
+  ⟨U.maximalSpectrumComap_comapSections_injective φ hφ.maximalSpectrumComap_injective,
+    fun h ↦ (U.stalkMap_comapSections_bijective_iff φ h rfl rfl
+      (U.maximalSpectrumComap_eq_of_comapSections φ h rfl rfl)).mpr
+        (hφ.stalkMap_bijective _)⟩
+
+/-- **Being a locally closed immersion is local on the target.** For affinoid subdomains `Uᵢ`
+covering `Sp A`, `Sp B → Sp A` is a locally closed immersion if and only if each of its
+restrictions `Uᵢ.comap φ → Uᵢ` is. -/
+theorem isAffinoidLocallyClosedImmersion_iff_forall_comapSections {ι : Type*}
+    {U : ι → AffinoidSubdomain K A} (hU : ∀ x, ∃ i, x ∈ U i) :
+    φ.IsAffinoidLocallyClosedImmersion ↔
+      ∀ i, ((U i).comapSections φ).IsAffinoidLocallyClosedImmersion := by
+  refine ⟨fun hφ i ↦ hφ.comapSections (U i), fun h ↦
+    ⟨φ.maximalSpectrumComap_injective_of_forall_comapSections hU
+      fun i ↦ (h i).maximalSpectrumComap_injective, fun {x b} hb ↦ ?_⟩⟩
+  obtain ⟨i, hi⟩ := hU x
+  -- `b` lies in `(U i).comap φ`, so it is the image of a classical point `y` of its sections.
+  obtain ⟨y, rfl⟩ := (U i).exists_maximalSpectrumComap_toSections_eq φ (hb ▸ hi)
+  exact ((U i).stalkMap_comapSections_surjective_iff φ rfl
+    (((U i).maximalSpectrumComap_toSections_comapSections φ y).trans hb) rfl hb).mp
+      ((h i).stalkMap_surjective rfl)
+
+/-- **Being an open immersion is local on the target.** For affinoid subdomains `Uᵢ` covering
+`Sp A`, `Sp B → Sp A` is an open immersion if and only if each of its restrictions
+`Uᵢ.comap φ → Uᵢ` is. -/
+theorem isAffinoidOpenImmersion_iff_forall_comapSections {ι : Type*}
+    {U : ι → AffinoidSubdomain K A} (hU : ∀ x, ∃ i, x ∈ U i) :
+    φ.IsAffinoidOpenImmersion ↔ ∀ i, ((U i).comapSections φ).IsAffinoidOpenImmersion := by
+  refine ⟨fun hφ i ↦ hφ.comapSections (U i), fun h ↦
+    ⟨φ.maximalSpectrumComap_injective_of_forall_comapSections hU
+      fun i ↦ (h i).maximalSpectrumComap_injective, fun {x b} hb ↦ ?_⟩⟩
+  obtain ⟨i, hi⟩ := hU x
+  -- `b` lies in `(U i).comap φ`, so it is the image of a classical point `y` of its sections.
+  obtain ⟨y, rfl⟩ := (U i).exists_maximalSpectrumComap_toSections_eq φ (hb ▸ hi)
+  exact ((U i).stalkMap_comapSections_bijective_iff φ rfl
+    (((U i).maximalSpectrumComap_toSections_comapSections φ y).trans hb) rfl hb).mp
+      ((h i).stalkMap_bijective rfl)
+
+end AlgHom

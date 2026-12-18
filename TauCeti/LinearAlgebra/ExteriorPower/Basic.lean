@@ -145,6 +145,8 @@ by vectors of that submodule does not change the product.
 
 * `LinearEquiv.coe_exteriorPower_apply`: the exterior-algebra action of an induced equivalence.
 * `exteriorPower.coe_eq_algebraMap_zeroEquiv`: the scalar empty-product coordinate in degree zero.
+* `exteriorPower.ι_oneEquiv`: applying `ExteriorAlgebra.ι` to `exteriorPower.oneEquiv R M x`
+  recovers `x` in `ExteriorAlgebra R M`.
 
 ## References
 
@@ -554,6 +556,14 @@ theorem coe_eq_algebraMap_zeroEquiv {K : Type*} [CommRing K]
     exteriorPower.ιMulti_apply_coe, ExteriorAlgebra.ιMulti_zero_apply,
     map_smul, exteriorPower.zeroEquiv_ιMulti, smul_eq_mul, mul_one,
     Algebra.algebraMap_eq_smul_one]
+
+/-- Applying `ExteriorAlgebra.ι` to `exteriorPower.oneEquiv R M x` recovers `x` inside
+`ExteriorAlgebra R M`. -/
+@[simp]
+theorem ι_oneEquiv [CommRing R] [AddCommGroup M] [Module R M] (x : ⋀[R]^1 M) :
+    _root_.ExteriorAlgebra.ι R (oneEquiv R M x) = (x : _root_.ExteriorAlgebra R M) := by
+  obtain ⟨m, rfl⟩ := (oneEquiv R M).symm.surjective x
+  simp [oneEquiv_symm_apply, _root_.ExteriorAlgebra.ιMulti_apply]
 
 end exteriorPower
 

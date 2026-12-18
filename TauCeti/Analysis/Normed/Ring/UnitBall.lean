@@ -361,6 +361,7 @@ variable {K : Type*} [NormedField K] [IsUltrametricDist K]
 
 /-- **The residue ring of an ultrametric normed field.** The maximal ideal of the unit ball is
 the open-ball ideal, so the reduction `K⁰ ⧸ K⁰⁰` is the residue field of `K⁰`. -/
+@[simp]
 theorem maximalIdeal_unitClosedBall :
     IsLocalRing.maximalIdeal (Subring.unitClosedBall K) = unitBallIdeal K := by
   ext x
