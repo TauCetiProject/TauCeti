@@ -97,7 +97,7 @@ to the row filtration of a bicomplex.
   `HomologicalComplex₂.rowFiltrationEdge_shortExact`,
   `HomologicalComplex₂.columnFiltrationEdge_shortExact`: the short exact sequence when only the rows
   or columns `0` and `1` are nonzero on a page `r ≥ 3`; `rowFiltrationToRowOne` is described by
-  `HomologicalComplex₂.rowFiltrationToRowOne_eq`.
+  `HomologicalComplex₂.rowFiltrationToRowOne_def`.
 
 ## References
 
@@ -288,7 +288,7 @@ the total complex with the abutment, followed by the projection `abutmentToEInft
 piece of the row `1` and the inverse of the isomorphism `spectralSequencePageXToEInfty` from the
 object of the row `1` to its limit object. -/
 @[reassoc]
-lemma rowFiltrationToRowOne_eq (r : ℤ) (hr : 3 ≤ r) (pq : ℤ × ℤ) (k : ℕ)
+lemma rowFiltrationToRowOne_def (r : ℤ) (hr : 3 ≤ r) (pq : ℤ × ℤ) (k : ℕ)
     (hpq : pq = (-(k : ℤ), 0))
     (h : ∀ pq' : ℤ × ℤ, 2 ≤ pq'.2 → IsZero ((K.rowFiltrationSpectralSequence.page r).X pq')) :
     haveI := K.isIso_rowFiltration_abutmentFiltrationι_of_isZero r (by omega) (pq.2 + 1 + 1)
@@ -320,7 +320,7 @@ lemma rowFiltrationToRowOne_comp_spectralSequencePageXToEInfty (r : ℤ) (hr : 3
           (K.isZero_rowFiltrationSpectralObject_H_bot _ _ (by subst hpq; dsimp; omega)) =
       (K.rowFiltrationAbutmentIso k).inv ≫
         K.rowFiltrationSpectralObject.abutmentToEInfty (pq.2 + 1) (-(k : ℤ)) := by
-  simp only [rowFiltrationToRowOne_eq, Category.assoc, IsIso.inv_hom_id, Category.comp_id]
+  simp only [rowFiltrationToRowOne_def, Category.assoc, IsIso.inv_hom_id, Category.comp_id]
 
 /-- The edge map followed by the map onto the row `1` vanishes. -/
 @[reassoc (attr := simp)]
@@ -328,7 +328,7 @@ lemma rowFiltrationEdge_rowFiltrationToRowOne (r : ℤ) (hr : 3 ≤ r) (pq : ℤ
     (hpq : pq = (-(k : ℤ), 0))
     (h : ∀ pq' : ℤ × ℤ, 2 ≤ pq'.2 → IsZero ((K.rowFiltrationSpectralSequence.page r).X pq')) :
     K.rowFiltrationEdge r (by omega) pq k hpq ≫ K.rowFiltrationToRowOne r hr pq k hpq h = 0 := by
-  simp [rowFiltrationEdge_def, rowFiltrationToRowOne_eq]
+  simp [rowFiltrationEdge_def, rowFiltrationToRowOne_def]
 
 /-- **The two-row short exact sequence.** If the page `r ≥ 3` of the spectral sequence of the row
 filtration vanishes in the rows `≥ 2`, the sequence `0 ⟶ E^{-k,0} ⟶ H_k(Tot K) ⟶ E^{-k-1,1} ⟶ 0`
@@ -352,7 +352,7 @@ theorem rowFiltrationEdge_shortExact (r : ℤ) (hr : 3 ≤ r) (pq : ℤ × ℤ) 
     (K.rowFiltrationSpectralObject.EInftyToAbutment_shortExact pq.2 (-(k : ℤ))
       (K.isZero_rowFiltration_abutmentFiltration _ (by subst hpq; simp) _))
   · simp [rowFiltrationEdge_def]
-  · simp [rowFiltrationToRowOne_eq]
+  · simp [rowFiltrationToRowOne_def]
 
 /-! ### The column filtration -/
 
