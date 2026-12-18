@@ -149,6 +149,8 @@ theorem getLast_centralizerOrders (G : Type*) [Group G] [Finite G] :
       Nat.card G = (centralizerOrders G).get ⟨i, hi⟩ := he.symm
       _ ≤ (centralizerOrders G).get ⟨(centralizerOrders G).length - 1, by omega⟩ :=
         (sortedLE_centralizerOrders G).monotone_get
+          -- The order on `Fin` is defined by comparing the underlying natural-number values;
+          -- `change` exposes that defining comparison for these two indices.
           (by change i ≤ (centralizerOrders G).length - 1; omega)
       _ = (centralizerOrders G).getLast _ := (List.getLast_eq_getElem _).symm
 
