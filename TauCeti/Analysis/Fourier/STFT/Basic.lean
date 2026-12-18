@@ -37,7 +37,7 @@ local notation "χ" => Circle.coeHom.compAddChar Real.fourierChar
 attribute [local instance] TauCeti.trivialMulDistribMulAction
 
 /-- The modulation factor shared by the polarized and centered Schrödinger actions. -/
-theorem aestronglyMeasurable_modulation [MeasurableSpace E] [OpensMeasurableSpace E]
+private theorem aestronglyMeasurable_modulation [MeasurableSpace E] [OpensMeasurableSpace E]
     {μ : Measure E} (ω : E) :
     AEStronglyMeasurable (fun t ↦ χ (innerₗ E t ω)) μ :=
   (Real.memLp_top_fourierChar_inner (μ := μ) ω).aestronglyMeasurable

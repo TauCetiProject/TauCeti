@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Analysis.Fourier.STFT.PhaseSpace
 public import TauCeti.Analysis.Fourier.LpSpace
+public import TauCeti.Geometry.Symplectic.Standard.L2
 import TauCeti.Analysis.Distribution.SchwartzSpace.Fourier
 import TauCeti.Analysis.Fourier.ChangeOfVariables
 import TauCeti.MeasureTheory.Function.Lp.CompMeasurePreserving.Equiv
@@ -42,19 +43,22 @@ variable [NormedSpace ℝ E]
 
 /-- The phase-space quarter turn sending position and frequency to frequency and
 negative position. Its inner product with the integration variable is the symplectic form. -/
-def phaseRotation : Z ≃ₗᵢ[ℝ] Z :=
-  (LinearIsometryEquiv.withLpProdComm 2 ℝ E E).trans
-    (LinearIsometryEquiv.withLpProdCongr 2 (LinearIsometryEquiv.refl ℝ E)
-      (LinearIsometryEquiv.neg ℝ))
+def phaseRotation : Z ≃ₗᵢ[ℝ] Z where
+  toLinearEquiv := (AlmostComplexStructure.productL2 E).linearEquiv.symm
+  norm_map' z := by simp [WithLp.prod_norm_eq_of_L2, add_comm]
+
+/-- The time-frequency quarter turn is the inverse of the standard complex structure. -/
+theorem phaseRotation_eq_neg_productL2 (z : Z) :
+    phaseRotation z = -AlmostComplexStructure.productL2 E z :=
+  (AlmostComplexStructure.productL2 E).linearEquiv_symm_apply z
 
 theorem phaseRotation_apply (z : Z) :
     phaseRotation z = WithLp.toLp 2 (z.snd, -z.fst) := by
-  simp [phaseRotation, LinearIsometryEquiv.withLpProdCongr_apply]
+  simp [phaseRotation_eq_neg_productL2, WithLp.ext_iff]
 
 @[simp] theorem phaseRotation_phaseRotation (z : Z) :
     phaseRotation (phaseRotation z) = -z := by
-  rw [WithLp.ext_iff, Prod.ext_iff]
-  simp [phaseRotation_apply]
+  simp only [phaseRotation_eq_neg_productL2, map_neg, AlmostComplexStructure.apply_apply, neg_neg]
 
 end Rotation
 
@@ -62,8 +66,9 @@ variable [InnerProductSpace ℝ E]
 
 theorem inner_phaseRotation (z w : E × E) :
     ⟪WithLp.toLp 2 w, phaseRotation (WithLp.toLp 2 z)⟫_ℝ = sigma z w := by
-  simp [phaseRotation_apply, WithLp.prod_inner_apply, sigma_apply,
-    real_inner_comm w.1 z.2, real_inner_comm w.2 z.1, sub_eq_add_neg]
+  rw [← stdSymplecticFormL2_apply_productL2, phaseRotation_eq_neg_productL2, map_neg,
+    AlmostComplexStructure.apply_apply, neg_neg]
+  simp [sigma_apply, real_inner_comm w.1 z.2, real_inner_comm w.2 z.1]
 
 variable [FiniteDimensional ℝ E] [MeasurableSpace E] [BorelSpace E]
 
