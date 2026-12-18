@@ -15,7 +15,6 @@ import TauCeti.Analysis.Normed.Module.Dual.Reflexive.Basic
 import TauCeti.Geometry.Lie.Exponential.CommutativeGroup.SimplyConnected
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.ConvexHull
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Fiber
-import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Free
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Interior
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.LocalUniqueness.Global
 import TauCeti.Geometry.Symplectic.Hamiltonian.MomentMap.Vertex
@@ -46,16 +45,16 @@ over the overlap, and the overlaps meet the boundary of the polytope.
 
 **One twist over a whole set.** If `W` is open and `W ∩ interior Δ` is star-convex, the local
 twists combine to one twist by the gradient of a smooth function on all of `W`
-(`exists_hasFDerivAt_eqOn_momentTwist_of_starConvex_inter_interior`, in the namespace
-`TauCeti.SmoothTwoForm.HamiltonianTorusData`). Over `W ∩ interior Δ`, `Φ` is the twist of one
-gradient `∇F₀`. Near each value `a ∈ W`, `Φ` is the twist of a gradient `∇F_a`; at the interior
-points near `a` the two twists move every point by the same element, as the action is free there,
-so `∇F₀ - ∇F_a` is a continuous map into the discrete kernel of `exp`, hence a constant `d`. Then
-`F_a + d` plus a constant equals `F₀` at these interior points. Since the action is free on a
-dense set, the interior of `Δ` is dense in `Δ`, so the normalized local potentials agree with each
-other on `Δ`, and a partition of unity glues them into one smooth function on `W`
-(`TauCeti.exists_contDiffOn_eqOn_inter_of_locally`); on `Δ` its gradient is that of the local
-potentials.
+(`exists_hasFDerivAt_eqOn_momentTwist_of_starConvex_inter_interior_convexHull_range`, in the
+namespace `TauCeti.SmoothTwoForm.HamiltonianTorusData`). Over `W ∩ interior Δ`, `Φ` is the twist
+of one gradient `∇F₀`. Near each value `a ∈ W ∩ Δ`, `Φ` is the twist of a gradient `∇F_a`; at the
+interior points near `a` the two twists move every point by the same element, as the action is
+free there, so `∇F₀ - ∇F_a` is a continuous map into the discrete kernel of `exp`, hence a
+constant `d`. Then `F_a + ⟨·, d⟩` (the linear function `c ↦ c d`) plus a constant equals `F₀` at
+these interior points. Since the action is free on a dense set, the interior of `Δ` is dense in
+`Δ`, so the normalized local potentials agree with each other on `Δ`, and a partition of unity
+glues them into one smooth function on `W` whose gradient on `Δ` is that of the local potentials
+(`TauCeti.exists_contDiffOn_eqOn_fderiv_eqOn_of_eqOn_interior`).
 
 **The model near a vertex.** Let `p` be a fixed point, with value `v = μ(p)`. In the weight chart
 at `p` (`TauCeti.SmoothTwoForm.IsMomentMap.exists_weightModelChart`) the torus acts on `ℂⁿ` by
@@ -91,9 +90,9 @@ near `a`.
 * `TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_mem_hasFDerivAt_eqOn_momentTwist`:
   automorphisms of a symplectic toric manifold over an open set of moment values are, near every
   value, moment twists by gradients.
-* `exists_hasFDerivAt_eqOn_momentTwist_of_starConvex_inter_interior`, in the namespace
-  `TauCeti.SmoothTwoForm.HamiltonianTorusData`: over an open set meeting the interior of the
-  polytope in a star-convex set, they are moment twists by one gradient on the whole set.
+* `exists_hasFDerivAt_eqOn_momentTwist_of_starConvex_inter_interior_convexHull_range`, in the
+  namespace `TauCeti.SmoothTwoForm.HamiltonianTorusData`: over an open set meeting the interior of
+  the polytope in a star-convex set, they are moment twists by one gradient on the whole set.
 
 ## References
 
@@ -615,7 +614,7 @@ boundary, `Φ` is the twist of a gradient `∇F_a` by
 `exists_mem_hasFDerivAt_eqOn_momentTwist`; normalizing `F_a` to agree with the interior potential
 at the interior points makes the local potentials agree on `Δ`, since the interior is dense in
 `Δ`, and a partition of unity glues them into one potential on `W`. -/
-theorem exists_hasFDerivAt_eqOn_momentTwist_of_starConvex_inter_interior
+theorem exists_hasFDerivAt_eqOn_momentTwist_of_starConvex_inter_interior_convexHull_range
     (h : σ.HamiltonianTorusData μ) (hσ : σ.IsSymplectic) (hdim : finrank ℝ E' = 2 * finrank ℝ E)
     {W : Set (StrongDual ℝ E)} (hW : IsOpen W) {c₀ : StrongDual ℝ E}
     (hWc : StarConvex ℝ c₀ (W ∩ interior (convexHull ℝ

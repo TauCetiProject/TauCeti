@@ -36,7 +36,7 @@ local model at a point over `T` is defined over an interval `(T - r, T + r)`. If
 already a local isomorphism over `{c < T + r / 2}`. Otherwise the overlap of a half-line `{c < t}`
 with `t > T - r` and this interval, cut down to stay above `T - r`, is an interval in the interior
 `(α, β)` of the segment. There the gluing theorem
-(`exists_gluing_of_starConvex_inter_interior`) joins the two maps into a local
+(`exists_gluing_of_starConvex_inter_interior_convexHull_range`) joins the two maps into a local
 isomorphism over `{c < T + r / 2}`. Either way `T` is not the supremum, so there is a local
 isomorphism over a half-line containing the whole segment, that is a smooth symplectic equivariant
 map `Θ : M₁ → M₂` with `μ₂ ∘ Θ = μ₁`. Such a map is a diffeomorphism
@@ -134,7 +134,7 @@ private theorem exists_glue_lt (h₁ : σ₁.HamiltonianTorusData μ₁) (hσ₁
         ((hUV c₀).2 ⟨by linarith, by linarith, by linarith⟩)
   -- Glue `Θ` near `{f ≤ m}` to `Ψ` near `{m ≤ f ≤ T + r / 2}`.
   obtain ⟨Θ', O, -, -, -, hABO, -, -, -, -, hΘ', hΘ'σ, hΘ'g, hμΘ', -, -⟩ :=
-    h₁.exists_gluing_of_starConvex_inter_interior hσ₁ hdim₁
+    h₁.exists_gluing_of_starConvex_inter_interior_convexHull_range hσ₁ hdim₁
       (isOpen_Iio.preimage f.continuous) (isOpen_Ioo.preimage f.continuous)
       (by
         rwa [inter_eq_left.2 fun c hc ↦

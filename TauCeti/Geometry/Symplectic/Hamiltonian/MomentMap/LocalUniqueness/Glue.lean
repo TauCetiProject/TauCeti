@@ -31,8 +31,8 @@ diffeomorphism which is one on its source. If `W ⊆ U` is open, `W ∩ interior
 and the target of `Ψ` contains `μ₂⁻¹(W)`, then `Ψ⁻¹ ∘ Φ` is an automorphism of `M₁` over `W`.
 Such an automorphism is a moment twist `x ↦ exp (k (μ₁ x)) • x` (`TauCeti.momentTwist`) by the
 gradient `k` of a smooth function `F` on `W`, by the classification of automorphisms
-(`exists_hasFDerivAt_eqOn_momentTwist_of_starConvex_inter_interior`, in the namespace
-`TauCeti.SmoothTwoForm.HamiltonianTorusData`). So `Φ = Ψ ∘ φ_k` over `W`
+(`exists_hasFDerivAt_eqOn_momentTwist_of_starConvex_inter_interior_convexHull_range`, in the
+namespace `TauCeti.SmoothTwoForm.HamiltonianTorusData`). So `Φ = Ψ ∘ φ_k` over `W`
 (`TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_hasFDerivAt_eqOn_comp_momentTwist`).
 
 **Cutting off the twist.** Multiplying `F` by a smooth function which is `1` near a closed subset
@@ -49,7 +49,7 @@ closures in `U` and `V`, and take `K = cl A' ∩ cl B'`. The map `Θ` equal to `
 `Ψ ∘ φ_k'` elsewhere is, near every point over `A' ∪ B'`, equal to `Φ` or to `Ψ ∘ φ_k'`, since the
 two agree over `A' ∩ B' ⊆ K`. Hence `Θ` is a local isomorphism over the neighbourhood `A' ∪ B'` of
 `A ∪ B` which equals `Φ` near `A` and `Ψ` near `B \ U`
-(`exists_gluing_of_starConvex_inter_interior`, in the namespace
+(`exists_gluing_of_starConvex_inter_interior_convexHull_range`, in the namespace
 `TauCeti.SmoothTwoForm.HamiltonianTorusData`).
 
 The star-convexity of `W ∩ interior Δ` is what makes the comparison a single twist over all of
@@ -67,7 +67,7 @@ convex.
 * `TauCeti.SmoothTwoForm.HamiltonianTorusData.exists_eqOn_eqOn_of_eqOn_inter`: two maps which
   are local isomorphisms over open sets `P` and `Q` of `𝔤*` and agree over `P ∩ Q` glue to a local
   isomorphism over `P ∪ Q`.
-* `exists_gluing_of_starConvex_inter_interior`, in the namespace
+* `exists_gluing_of_starConvex_inter_interior_convexHull_range`, in the namespace
   `TauCeti.SmoothTwoForm.HamiltonianTorusData`: a local isomorphism `Φ` over `U` and a partial
   diffeomorphism `Ψ` which is one on its source, with source containing `μ₁⁻¹(V)` and target
   containing `μ₂⁻¹(U ∩ V)`, where `U ∩ V` meets the interior of the polytope in a star-convex
@@ -170,7 +170,8 @@ theorem exists_hasFDerivAt_eqOn_comp_momentTwist (h₁ : σ₁.HamiltonianTorusD
     rw [hri (ht hx)] at hgΨ
     rw [hΦg x hx, ← hgΨ, hli hgs]
   obtain ⟨k, F, hk, hFs, hF, hEq⟩ :=
-    h₁.exists_hasFDerivAt_eqOn_momentTwist_of_starConvex_inter_interior hσ₁ hdim₁ hW hWc
+    h₁.exists_hasFDerivAt_eqOn_momentTwist_of_starConvex_inter_interior_convexHull_range hσ₁ hdim₁
+      hW hWc
       (Φ := Ψ.symm ∘ Φ)
       (fun x hx ↦ (Ψ.symm.contMDiffOn.contMDiffAt (Ψ.open_target.mem_nhds (ht hx))).comp x
         (hΦ x hx)) (fun _ hx ↦ hKσ.apply hx) hKg
@@ -270,7 +271,7 @@ properties on its source, which contains `μ₁⁻¹(V)`, and whose target conta
 Then for closed sets `A ⊆ U` and `B ⊆ V` there is a map `Θ : M₁ → M₂` with these properties over
 an open neighbourhood `O` of `A ∪ B` which equals `Φ` over an open neighbourhood `O_A` of `A` and
 `Ψ` over an open neighbourhood `O_B` of `B \ U`. -/
-theorem exists_gluing_of_starConvex_inter_interior
+theorem exists_gluing_of_starConvex_inter_interior_convexHull_range
     (h₁ : σ₁.HamiltonianTorusData μ₁) (hσ₁ : σ₁.IsSymplectic)
     (hdim₁ : finrank ℝ E₁ = 2 * finrank ℝ E) {U V : Set (StrongDual ℝ E)} (hU : IsOpen U)
     (hV : IsOpen V) {c₀ : StrongDual ℝ E}

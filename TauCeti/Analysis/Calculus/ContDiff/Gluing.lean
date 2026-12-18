@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Analysis.Calculus.ContDiff.Defs
 public import Mathlib.LinearAlgebra.FiniteDimensional.Defs
-import Mathlib.Geometry.Manifold.PartitionOfUnity
+import TauCeti.Geometry.Manifold.ContMDiffMap.Extension
 
 /-!
 # Gluing compatible local `Cⁿ` functions
@@ -79,37 +79,19 @@ theorem exists_contDiffOn_eqOn_inter_of_locally {E F : Type*} [NormedAddCommGrou
     {n : ℕ∞} {W D : Set E} (hW : IsOpen W) (hD : IsClosed D) {f : E → F}
     (hf : ∀ a ∈ W ∩ D, ∃ V ∈ 𝓝 a, ∃ g : E → F, ContDiffOn ℝ n g V ∧ EqOn g f (V ∩ D)) :
     ∃ G : E → F, ContDiffOn ℝ n G W ∧ EqOn G f (W ∩ D) := by
-  classical
   let W' : TopologicalSpace.Opens E := ⟨W, hW⟩
   have : LocallyCompactSpace W' := hW.locallyCompactSpace
-  -- On the manifold `W`, select a `Cⁿ` function with value `f x` at the points `x ∈ D`.
-  obtain ⟨g, hg⟩ := exists_contMDiffMap_forall_mem_convex_of_local 𝓘(ℝ, E) (n := n)
-    (t := fun x : W' ↦ if (x : E) ∈ D then {f x} else univ)
-    (fun x ↦ by split_ifs; exacts [convex_singleton _, convex_univ]) fun x ↦ by
-      by_cases hx : (x : E) ∈ D
-      · obtain ⟨V, hV, g, hgV, hgf⟩ := hf x ⟨x.property, hx⟩
-        refine ⟨Subtype.val ⁻¹' V, continuous_subtypeVal.continuousAt.preimage_mem_nhds hV,
-          g ∘ Subtype.val, hgV.contMDiffOn.comp contMDiff_subtypeVal.contMDiffOn
-            (mapsTo_preimage _ _), fun y hy ↦ ?_⟩
-        split_ifs with hyD
-        exacts [hgf ⟨hy, hyD⟩, mem_univ _]
-      · refine ⟨Subtype.val ⁻¹' Dᶜ, continuous_subtypeVal.continuousAt.preimage_mem_nhds
-          (hD.isOpen_compl.mem_nhds hx), fun _ ↦ 0, contMDiffOn_const, fun y hy ↦ ?_⟩
-        simp only [mem_preimage, mem_compl_iff] at hy
-        simp [hy]
-  refine ⟨fun x ↦ if hx : x ∈ W then g ⟨x, hx⟩ else 0, fun x hx ↦ ?_, fun x hx ↦ ?_⟩
-  · -- Near `x ∈ W` the function is `g`, read in the chart `W ⊆ E`.
-    have hG : (fun y : W' ↦ if hy : (y : E) ∈ W then g ⟨y, hy⟩ else 0) = g := by
-      funext y
-      exact dite_eq_left y.property
-    have := contMDiffAt_subtype_iff (I := 𝓘(ℝ, E)) (I' := 𝓘(ℝ, F)) (n := n) (U := W')
-      (x := ⟨x, hx⟩)
-      (f := fun x ↦ if hx : x ∈ W then g ⟨x, hx⟩ else 0)
-    rw [hG] at this
-    exact (contMDiffAt_iff_contDiffAt.1 (this.1 g.contMDiff.contMDiffAt)).contDiffWithinAt
-  · have := hg ⟨x, hx.1⟩
-    simp only [hx.2, ↓reduceIte, mem_singleton_iff] at this
-    simpa only [hx.1, ↓reduceDIte] using this
+  -- On the manifold `W`, extend `f` from its closed subset `W ∩ D`.
+  obtain ⟨g, hg, -⟩ := (hD.preimage continuous_subtypeVal).exists_contMDiffMap_eqOn
+    (I := 𝓘(ℝ, E)) (n := n) (g := f ∘ ((↑) : W' → E)) isOpen_univ (subset_univ _) fun x hx ↦ by
+      obtain ⟨V, hV, g, hgV, hgf⟩ := hf x ⟨x.property, hx⟩
+      exact ⟨Subtype.val ⁻¹' V, continuous_subtypeVal.continuousAt.preimage_mem_nhds hV,
+        g ∘ Subtype.val, hgV.contMDiffOn.comp contMDiff_subtypeVal.contMDiffOn
+          (mapsTo_preimage _ _), fun y hy ↦ hgf ⟨hy.2, hy.1⟩⟩
+  -- Read `g` in the chart `W ⊆ E`, extended by zero.
+  refine ⟨Function.extend Subtype.val g 0,
+    contMDiffOn_iff_contDiffOn.1 (ContMDiffMap.contMDiffOn_extend W' g 0), fun x hx ↦ ?_⟩
+  exact (Subtype.val_injective.extend_apply (g := ⇑g) 0 (⟨x, hx.1⟩ : W')).trans (hg hx.2)
 
 /-- **Extending across the boundary of a regular closed set.** Let `D` be a closed subset of a
 finite-dimensional real normed space lying in the closure of its interior, and `W` an open set.
