@@ -5,10 +5,10 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Algebra.QuadraticAlgebra.Basic
 public import Mathlib.Combinatorics.SimpleGraph.CycleGraph
 public import Mathlib.Combinatorics.SimpleGraph.Prod
 public import Mathlib.FieldTheory.Finite.GaloisField
+public import TauCeti.Algebra.QuadraticAlgebra.Basic
 public import TauCeti.Combinatorics.SimpleGraph.Paley.Basic
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import Mathlib.Data.Fintype.Parity
@@ -55,10 +55,6 @@ instance : Fact (¬IsSquare (-1 : ZMod 3)) := ⟨by decide⟩
 elements are pairs `a + b i` of elements of `ZMod 3`, so equalities in it can be decided by
 evaluation. -/
 abbrev F9 : Type := QuadraticAlgebra (ZMod 3) (-1) 0
-
-/-- `𝔽₉` is finite, enumerated through its two coordinates. -/
-instance : Fintype F9 :=
-  Fintype.ofEquiv _ (QuadraticAlgebra.equivProd (-1 : ZMod 3) 0).symm
 
 /-- `𝔽₉` has `9` elements. -/
 theorem card_F9 : Fintype.card F9 = 9 :=
