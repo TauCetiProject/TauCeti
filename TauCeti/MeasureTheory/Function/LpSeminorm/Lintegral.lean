@@ -11,6 +11,7 @@ import Mathlib.MeasureTheory.Function.LpSeminorm.Basic
 import Mathlib.MeasureTheory.Function.LpSeminorm.Indicator
 import Mathlib.MeasureTheory.Function.LpSeminorm.SMul
 import Mathlib.MeasureTheory.Function.LpSeminorm.TriangleInequality
+import TauCeti.MeasureTheory.Function.LpSeminorm.TriangleInequality
 
 /-!
 # The `Lᵖ` integral is bounded by the `p`-th power of the `Lᵖ` seminorm
@@ -39,7 +40,9 @@ function in `L^{ofReal p}` has finite `p`-th power integral `∫⁻ ‖f‖ₑ ^
 
 For an almost everywhere strongly measurable function, square integrability is equivalent to
 finiteness of the lower integral of its squared extended norm
-(`MeasureTheory.AEStronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top`).
+(`MeasureTheory.AEStronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top`). Hence adding a
+square integrable function to one that is not square integrable gives a function whose squared
+extended norm has lower integral `∞` (`MeasureTheory.lintegral_enorm_add_sq_eq_top_of_not_memLp`).
 
 The same identification gives monotone convergence for the seminorm: the `Lᵖ` seminorm of the
 supremum of an increasing sequence of functions with values in `[0, ∞]` is the supremum of their
@@ -100,6 +103,14 @@ theorem AEStronglyMeasurable.memLp_two_iff_lintegral_enorm_sq_lt_top
   rw [memLp_iff_eLpNorm_of_ne_zero two_ne_zero, eLpNorm_lt_top_iff_lintegral_rpow_eNorm_lt_top
     (by norm_num) (by norm_num) hf]
   norm_num only [ENNReal.toReal_ofNat, ENNReal.rpow_two]
+
+/-- If an almost everywhere strongly measurable `f` is not in `L²` and `g` is, then `f + g` is not
+in `L²` either: the lower integral of its squared extended norm is `∞`. -/
+theorem lintegral_enorm_add_sq_eq_top_of_not_memLp {E : Type*} [NormedAddCommGroup E]
+    {f g : α → E} (hf : AEStronglyMeasurable f μ) (hf₂ : ¬MemLp f 2 μ) (hg : MemLp g 2 μ) :
+    ∫⁻ x, ‖f x + g x‖ₑ ^ 2 ∂μ = ∞ :=
+  not_lt_top_iff.1 <| mt (hf.add hg.aestronglyMeasurable).memLp_two_iff_lintegral_enorm_sq_lt_top.2
+    (mt (memLp_add_iff_memLp_left hg).1 hf₂)
 
 /-- For `p ≠ 0, ∞`, the integral of `‖f‖ₑ ^ p` is the `p`-th power of the `Lᵖ` seminorm of `f`. -/
 theorem lintegral_rpow_enorm_eq_eLpNorm_rpow {f : α → ε} {p : ℝ≥0∞} (hp0 : p ≠ 0)

@@ -8,14 +8,15 @@ module
 public import Mathlib.Analysis.Matrix.Normed
 public import Mathlib.Analysis.Matrix.Spectrum
 public import Mathlib.Combinatorics.SimpleGraph.Coloring.Vertex
+public import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Signed
 public import TauCeti.Combinatorics.SimpleGraph.Bipartite.Basic
 public import TauCeti.Combinatorics.SimpleGraph.IncMatrix
+public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 public import TauCeti.Combinatorics.SimpleGraph.LapMatrix.QuadraticForm
 import Mathlib.Analysis.Normed.Algebra.Spectrum
 import Mathlib.Combinatorics.SimpleGraph.DegreeSum
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Eigs
 import TauCeti.Analysis.Matrix.Eigenvalues.Basic
-import TauCeti.Combinatorics.SimpleGraph.LapMatrix.Basic
 import TauCeti.Analysis.Matrix.Normed
 import TauCeti.Analysis.Matrix.Spectrum
 import TauCeti.Combinatorics.SimpleGraph.AdjMatrix.Basic
@@ -78,6 +79,8 @@ Mathlib's `incMatrix` at the edges), `Q = U Uᵀ` over each non-associative semi
   semidefinite over a star-ordered ring.
 * `SimpleGraph.signDiagonal_mul_lapMatrix_mul_signDiagonal`: `S L S = Q` for the sign matrix `S`
   of a proper `2`-colouring.
+* `SimpleGraph.degMatrix_sub_signedAdjMatrix_eq_sum`: for a signing `s`, `D - A_s` is the sum of
+  the edge Laplacians of the edges signed `1` and the signless edge contributions of the others.
 * `SimpleGraph.signlessLapEigenvalues_nonneg`: the signless Laplacian eigenvalues are nonnegative.
 
 The second-moment identity `SimpleGraph.sum_map_sq_signlessLapSpectrum` is adapted from
@@ -411,6 +414,43 @@ theorem signDiagonal_mul_lapMatrix_mul_signDiagonal (R : Type*) [NonAssocRing R]
       revert hc
       cases c i <;> cases c j <;> simp
     · simp [adjMatrix_apply, ha]
+
+/-- **The signed Laplacian as a sum of edge contributions.** For a signing `s` of `G`, the
+signed Laplacian `D - A_s` is the sum over the edges `e` of the edge Laplacian of `e` where
+`s e = 1` and of the signless edge contribution of `e` where `s e = -1`. -/
+theorem degMatrix_sub_signedAdjMatrix_eq_sum (R : Type*) [NonAssocRing R] (s : G.edgeSet → ℤˣ) :
+    G.degMatrix R - (G.signedAdjMatrix s).map (Int.castRingHom R) =
+      ∑ e : G.edgeSet, (if s e = 1 then (e : Sym2 V).edgeLapMatrix R
+        else (e : Sym2 V).edgeSignlessLapMatrix R) := by
+  ext i j
+  have hent (e : G.edgeSet) :
+      (if s e = 1 then (e : Sym2 V).edgeLapMatrix R else (e : Sym2 V).edgeSignlessLapMatrix R) i j =
+        if i ∈ (e : Sym2 V) ∧ j ∈ (e : Sym2 V) then (if i = j then 1 else -(s e : R)) else 0 := by
+    have he := G.not_isDiag_of_mem_edgeSet e.property
+    rcases Int.units_eq_one_or (s e) with h | h
+    · simp only [h, ↓reduceIte, Sym2.edgeLapMatrix_apply, he, not_false_eq_true, true_and,
+        Units.val_one, Int.cast_one]
+      -- The edge Laplacian decides its entries classically.
+      convert rfl
+    · simp [h, he]
+  simp only [Matrix.sum_apply, hent, Matrix.sub_apply, map_apply, degMatrix, diagonal_apply]
+  rcases eq_or_ne i j with rfl | hij
+  · rw [signedAdjMatrix_apply_self]
+    simp only [and_self, ↓reduceIte, map_zero, sub_zero]
+    rw [sum_boole, ← G.card_incidenceSet_eq_degree i, ← Fintype.card_subtype]
+    exact congrArg _ <| Fintype.card_congr <| Equiv.symm <|
+      (Equiv.subtypeEquivRight fun _ ↦ G.edge_mem_incidenceSet_iff.symm).trans
+        (Equiv.subtypeSubtypeEquivSubtype (G.incidenceSet_subset i ·))
+  · simp only [hij, ↓reduceIte, zero_sub, Sym2.mem_and_mem_iff hij]
+    by_cases hadj : G.Adj i j
+    · rw [signedAdjMatrix_apply_of_adj s hadj]
+      rw [Fintype.sum_eq_single ⟨s(i, j), G.mem_edgeSet.2 hadj⟩]
+      · simp
+      · intro e he
+        rw [ite_eq_right fun h ↦ he (Subtype.ext h)]
+    · rw [signedAdjMatrix_apply_of_not_adj s hadj, map_zero, neg_zero]
+      refine (Fintype.sum_eq_zero _ fun e ↦ ite_eq_right fun h ↦ hadj ?_).symm
+      exact G.mem_edgeSet.1 (h ▸ e.property)
 
 /-- The eigenvalues of the real signless Laplacian of `G`, counted with multiplicity. -/
 noncomputable def signlessLapSpectrum : Multiset ℝ :=

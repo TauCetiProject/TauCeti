@@ -140,7 +140,7 @@ private theorem chartSobolevExtension_comp_chartSobolevQuantization_sub_smul_eq_
   rw [chartSobolevQuantization_toChartSobolevSpace he θ φ hφ,
     chartSobolevQuantization_toChartSobolevSpace he θ ψ hφ,
     chartSobolevExtension_toChartSobolevSpace_of_mem hP hφ (by norm_num)]
-  simp only [LinearMap.rangeClosureMap_toRangeClosure]
+  simp only [patchedSymbolQuantization_apply, LinearMap.rangeClosureMap_toRangeClosure]
   rw [← map_smul, ← map_sub, h u, map_add]
 
 open ParameterSymbol in

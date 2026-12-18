@@ -35,6 +35,12 @@ exponents and the dimension, and on the normalization of the Haar measure. All o
   the two-sided bound for a weak solution; for `c` of either sign, the same at the level `0` with
   the additional term `γR²/λ` in the constant
   (`exists_ae_abs_value_le_mul_pow_mul_rpow_mul_sqrt_setIntegral_lowerOrder`).
+* **Oscillation decay (De Giorgi).** For `c = 0` and `βR ≤ σλ`, a weak solution with values in
+  `[m, M]` on `B(x₀, R)` takes values on `B(x₀, r)`, `0 < r ≤ R`, in an interval of length
+  `C (r/R)^α (M - m)` (`exists_ae_value_mem_Icc_add_mul_rpow_mul_sub_drift`), and with no bound
+  on `u`, for `0 < r ≤ R/2`, in one of length `C (r/R)^α R^(-n/2) ‖u‖_{L²(B(x₀, R))}`
+  (Gilbarg–Trudinger, Theorem 8.22;
+  `exists_ae_value_mem_Icc_add_mul_rpow_mul_rpow_mul_sqrt_setIntegral_drift`).
 * **De Giorgi's theorem.** For `c ≥ 0` and `βR ≤ σλ`, a weak solution has a precise representative
   which is `α`-Hölder on every set `K` whose closed `R`-thickening lies in `Ω`, with constant
   `C R^(-α) (1 + γR²/λ) R^(-n/2) ‖u‖_{L²(Ω)}`
@@ -84,7 +90,7 @@ in the operator-bound estimates at `λ = 1` are exactly those of the original eq
 ## References
 
 * D. Gilbarg, N. S. Trudinger, *Elliptic Partial Differential Equations of Second Order*,
-  Theorems 8.17–8.20 and 8.24.
+  Theorems 8.17–8.20, 8.22 and 8.24.
 -/
 
 public section
@@ -307,6 +313,76 @@ theorem exists_ae_abs_value_le_mul_pow_mul_rpow_mul_sqrt_setIntegral_lowerOrder
   have key := hbound h' ha' (hb.const_smul lam⁻¹) (hc.const_smul lam⁻¹)
     (norm_inv_smul_apply_le h.pos hbb) (norm_inv_smul_apply_le h.pos hcb) hu' hball
   simpa only [div_mul_div_one] using key
+
+/-! ### Oscillation decay -/
+
+/-- **Power-law oscillation decay with a drift under inverse-coercive ellipticity (De Giorgi).**
+Fix a bound `ratio` for the ellipticity ratio and a bound `σ` for `βR/λ`. In every dimension
+`n ≥ 1` there are `α ∈ (0, 1]` and `C > 0`, depending only on `ratio`, `σ`, the dimension and the
+normalization of the additive Haar measure `mu`, such that the following holds. Let `a` be
+measurable and uniformly elliptic on `Ω` in the inverse-coercive sense with constants `λ, Λ`,
+`Λ ≤ ratio · λ`, not necessarily symmetric, let `b` be measurable with `‖b‖ ≤ β` on `Ω`, and let
+`u ∈ H¹(Ω)` be a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu = 0`. If `B(x₀, R) ⊆ Ω`, `βR ≤ σλ` and
+`u ∈ [m, M]` almost everywhere on `B(x₀, R)`, then for every radius `0 < r ≤ R`, almost
+everywhere on `B(x₀, r)` the function `u` takes values in an interval of length
+`C (r / R)^α (M - m)`. -/
+theorem exists_ae_value_mem_Icc_add_mul_rpow_mul_sub_drift [Nonempty ι] (ratio σ : ℝ) :
+    ∃ α C : ℝ, 0 < α ∧ α ≤ 1 ∧ 0 < C ∧ ∀ {lam Lam : ℝ} {Omega : Opens (EuclideanSpace ℝ ι)}
+      {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+      {beta : ℝ} {u : W1p mu Omega 2} {x₀ : EuclideanSpace ℝ ι} {R r m M : ℝ},
+      IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam → Lam ≤ ratio * lam →
+      AEStronglyMeasurable a (mu.restrict Omega) →
+      AEStronglyMeasurable b (mu.restrict Omega) →
+      (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta) →
+      (∀ v : W1p0 mu Omega 2, energyFormH1 a b 0 u (v : W1p mu Omega 2) = 0) →
+      0 < r → r ≤ R → ball x₀ R ⊆ (Omega : Set (EuclideanSpace ℝ ι)) → beta * R ≤ σ * lam →
+      (∀ᵐ x ∂mu.restrict (ball x₀ R), W1p.value u x ∈ Icc m M) →
+      ∃ m' : ℝ, ∀ᵐ x ∂mu.restrict (ball x₀ r),
+        W1p.value u x ∈ Icc m' (m' + C * (r / R) ^ α * (M - m)) := by
+  obtain ⟨α, C, hα, hα1, hC, hpow⟩ :=
+    PDE.exists_ae_value_mem_Icc_add_mul_rpow_mul_sub_drift (mu := mu) (lam := 1) (Lam := ratio) σ
+  refine ⟨α, C, hα, hα1, hC, fun {lam Lam Omega a b beta u x₀ R r m M} h hratio ha hb hbb hu hr
+    hrR hball hσ hmM => ?_⟩
+  obtain ⟨a', h', ha', hu'⟩ := h.exists_uniformlyEllipticOn_energyFormH1_eq_zero hratio ha hu
+  rw [smul_zero] at hu'
+  exact hpow h' ha' (hb.const_smul lam⁻¹) (norm_inv_smul_apply_le h.pos hbb) hu' hr hrR hball
+    (div_mul_le_mul_one h.pos hσ) hmM
+
+/-- **De Giorgi's interior oscillation estimate with a drift under inverse-coercive
+ellipticity.** Fix a bound `ratio` for the ellipticity ratio and a bound `σ` for `βR/λ`. In every
+dimension `n ≥ 1` there are `α ∈ (0, 1]` and `C > 0`, depending only on `ratio`, `σ`, the
+dimension and the normalization of the additive Haar measure `mu`, such that the following holds.
+Let `a` be measurable and uniformly elliptic on `Ω` in the inverse-coercive sense with constants
+`λ, Λ`, `Λ ≤ ratio · λ`, not necessarily symmetric, let `b` be measurable with `‖b‖ ≤ β` on `Ω`,
+and let `u ∈ H¹(Ω)` be a weak solution of `-∂ᵢ(aⁱʲ ∂ⱼu) + bⁱ ∂ᵢu = 0`. If `B(x₀, R) ⊆ Ω`,
+`βR ≤ σλ` and `0 < r ≤ R/2`, then almost everywhere on `B(x₀, r)` the function `u` takes values
+in an interval of length
+
+`C (r / R)^α R^(-n/2) ‖u‖_{L²(B(x₀, R))}`. -/
+theorem exists_ae_value_mem_Icc_add_mul_rpow_mul_rpow_mul_sqrt_setIntegral_drift [Nonempty ι]
+    (ratio σ : ℝ) :
+    ∃ α C : ℝ, 0 < α ∧ α ≤ 1 ∧ 0 < C ∧ ∀ {lam Lam : ℝ} {Omega : Opens (EuclideanSpace ℝ ι)}
+      {a : EuclideanSpace ℝ ι → Matrix ι ι ℝ} {b : EuclideanSpace ℝ ι → EuclideanSpace ℝ ι}
+      {beta : ℝ} {u : W1p mu Omega 2} {x₀ : EuclideanSpace ℝ ι} {R r : ℝ},
+      IsUniformlyEllipticAE mu (Omega : Set (EuclideanSpace ℝ ι)) a lam Lam → Lam ≤ ratio * lam →
+      AEStronglyMeasurable a (mu.restrict Omega) →
+      AEStronglyMeasurable b (mu.restrict Omega) →
+      (∀ x ∈ (Omega : Set (EuclideanSpace ℝ ι)), ‖b x‖ ≤ beta) →
+      (∀ v : W1p0 mu Omega 2, energyFormH1 a b 0 u (v : W1p mu Omega 2) = 0) →
+      0 < r → r ≤ R / 2 → ball x₀ R ⊆ (Omega : Set (EuclideanSpace ℝ ι)) →
+      beta * R ≤ σ * lam →
+      ∃ m' : ℝ, ∀ᵐ x ∂mu.restrict (ball x₀ r),
+        W1p.value u x ∈ Icc m' (m' + C * (r / R) ^ α * (R ^ (-(Fintype.card ι : ℝ) / 2) *
+          √(∫ x in ball x₀ R, W1p.value u x ^ 2 ∂mu))) := by
+  obtain ⟨α, C, hα, hα1, hC, hosc⟩ :=
+    PDE.exists_ae_value_mem_Icc_add_mul_rpow_mul_rpow_mul_sqrt_setIntegral_drift (mu := mu)
+      (lam := 1) (Lam := ratio) σ
+  refine ⟨α, C, hα, hα1, hC, fun {lam Lam Omega a b beta u x₀ R r} h hratio ha hb hbb hu hr hrR
+    hball hσ => ?_⟩
+  obtain ⟨a', h', ha', hu'⟩ := h.exists_uniformlyEllipticOn_energyFormH1_eq_zero hratio ha hu
+  rw [smul_zero] at hu'
+  exact hosc h' ha' (hb.const_smul lam⁻¹) (norm_inv_smul_apply_le h.pos hbb) hu' hr hrR hball
+    (div_mul_le_mul_one h.pos hσ)
 
 /-! ### Hölder continuity -/
 

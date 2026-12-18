@@ -198,14 +198,10 @@ private theorem exists_isSliceChart_morseYSlice_and_span_mtangentConeAt
   obtain ⟨L₂, q₂, -, hy₂, hq₂, hs₂⟩ :=
     hX₂.exists_isSliceChart_stableSet (hX₂.mfderiv_eq_zero_of_mem_stableSet hyc) hyc
   have hT := hX₀.span_mtangentConeAt_unstableSet_inter_stableSet hX₁ hf₀ ⟨hya, hyb⟩ h₁
-  have hc (L : Submodule ℝ E) : L.ClosedComplemented :=
-    Submodule.ClosedComplemented.of_finiteDimensional_quotient
-      (Submodule.isClosed_of_finiteDimensional _)
   rw [morseYSlice_def, ← hT]
-  exact ⟨exists_isSliceChart_inter_of_span_mtangentConeAt_sup_eq_top (by simp) hq₁ hq₂ hs₁ hs₂
-    hy₁ hy₂ (hT ▸ h₂) (hc _) (hc _) (hc _),
-    span_mtangentConeAt_inter_of_span_mtangentConeAt_sup_eq_top (by simp) hq₁ hq₂ hs₁ hs₂ hy₁ hy₂
-      (hT ▸ h₂) (hc _) (hc _) (hc _)⟩
+  obtain ⟨q, hyq, hq, hs, hT'⟩ := exists_isSliceChart_inter_and_span_mtangentConeAt_inter_eq
+    (by simp) hq₁ hq₂ hs₁ hs₂ hy₁ hy₂ (hT ▸ h₂)
+  exact ⟨⟨q, hyq, hq, hs⟩, hT'⟩
 
 /-- **Transverse Y-slices are embedded submanifolds.** Let `X₀`, `X₁` and `X₂` be pseudo-gradients
 adapted to `f₀`, `f₁` and `f₂`, with `f₀` Morse. If at a point `y` of
