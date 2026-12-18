@@ -12,5 +12,5 @@ public import TauCeti.NumberTheory.ModularForms.Terry.ParabolicFundamentalModesS
 # Normalized parabolic fundamental modes
 
 This module assembles the normalized fundamental modes, their phase-field uniqueness theorem,
-and scalar specializations.
+and standalone scalar analogues.
 -/

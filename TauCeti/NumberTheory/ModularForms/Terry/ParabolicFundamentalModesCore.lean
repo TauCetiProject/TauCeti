@@ -18,8 +18,10 @@ import Mathlib.Analysis.Calculus.Deriv.Prod
 /-!
 # Normalized parabolic fundamental modes
 
-This file constructs the real-height fundamental modes attached to a complex square matrix. The
-construction is normalized at height one for nilpotent blocks in vector-valued modular forms.
+This file constructs real-height fundamental modes for `A = β • 1 + N`, where `N` is nilpotent.
+They solve `F'' + (k / y) F' + (2πk / y) F A - 4π² F A² = 0`. The second mode is
+normalized at infinity when `β.re < 0` and at height one otherwise. The main results include the
+Wronskian `y ^ (-k) • 1` and an equivalence with height-one Cauchy data.
 
 The reduction-of-order basis follows Bruinier–Funke §3; its Jordan-block treatment follows
 Knopp–Mason §2.2.
@@ -316,27 +318,27 @@ theorem hasMatrixDerivAt_modeExp (β : ℂ) (N : Block ι) (ell : ℕ) (c y : �
     ((hline.const_mul β).cexp.mul
       ((hline.pow m).div_const (m.factorial : ℂ))).comp_ofReal
   simpa [smul_eq_mul, smul_smul, mul_add, mul_assoc] using hcoef.mul_const ((N ^ m) i j)
-/-- The decaying half of the normalized fundamental pair. -/
+/-- The first fundamental block mode, given by `modeExp` at rate `-2π`. -/
 def E (β : ℂ) (N : Block ι) (ell : ℕ) (y : ℝ) : Block ι :=
   modeExp β N ell (-2 * Real.pi) y
-/-- The explicit entrywise derivative of the decaying block mode. -/
+/-- The explicit entrywise derivative of the first fundamental block mode. -/
 def EDeriv (β : ℂ) (N : Block ι) (ell : ℕ) (y : ℝ) : Block ι :=
   modeExpDeriv β N ell (-2 * Real.pi) y
-/-- The generator form of the first derivative of the decaying mode. -/
+/-- The generator form of the first derivative of the first fundamental mode. -/
 def EGeneratorDeriv (β : ℂ) (N : Block ι) (ell : ℕ) (y : ℝ) : Block ι :=
   (-2 * Real.pi) • (E β N ell y * exponentBlock β N)
-/-- The generator form of the second derivative of the decaying mode. -/
+/-- The generator form of the second derivative of the first fundamental mode. -/
 def EGeneratorSecond (β : ℂ) (N : Block ι) (ell : ℕ) (y : ℝ) : Block ι :=
   ((-2 * Real.pi) * (-2 * Real.pi)) •
     (E β N ell y * (exponentBlock β N * exponentBlock β N))
 open scoped Matrix.Norms.Operator in
-/-- The decaying block mode has its generator derivative as a normed-space-valued function. -/
+/-- The first block mode has its generator derivative as a normed-space-valued function. -/
 theorem hasDerivAt_E_generator (β : ℂ) (N : Block ι) (ell : ℕ) (y : ℝ)
     (hN : N ^ ell = 0) :
     HasDerivAt (E β N ell) (EGeneratorDeriv β N ell y) y := by
   exact hasDerivAt_modeExp_matrix β N ell (-2 * Real.pi) y hN
 open scoped Matrix.Norms.Operator in
-/-- The generator derivative of the decaying mode has the stated second derivative. -/
+/-- The generator derivative of the first mode has the stated second derivative. -/
 theorem hasDerivAt_E_generatorDeriv (β : ℂ) (N : Block ι) (ell : ℕ) (y : ℝ)
     (hN : N ^ ell = 0) :
     HasDerivAt (EGeneratorDeriv β N ell) (EGeneratorSecond β N ell y) y := by
@@ -373,13 +375,13 @@ theorem vectorModeODE_mulVec_eq (k y : ℝ) (B F F' F'' : Block ι) (v : ι → 
   unfold vectorModeODE modeODE
   rw [hBFv, hB2Fv]
   simp only [Matrix.sub_mulVec, Matrix.add_mulVec, Matrix.smul_mulVec]
-/-- The decaying fundamental mode satisfies the exact Fourier-mode equation. -/
+/-- The first fundamental mode satisfies the exact Fourier-mode equation. -/
 theorem modeODE_E_eq_zero (k y : ℝ) (β : ℂ) (N : Block ι) (ell : ℕ) :
     modeODE k y (exponentBlock β N) (E β N ell y)
       (EGeneratorDeriv β N ell y) (EGeneratorSecond β N ell y) = 0 := by
   unfold modeODE EGeneratorDeriv EGeneratorSecond
   module
-/-- The decaying block mode has derivative `EDeriv`. -/
+/-- The first fundamental block mode has derivative `EDeriv`. -/
 theorem hasMatrixDerivAt_E (β : ℂ) (N : Block ι) (ell : ℕ) (y : ℝ) :
     HasMatrixDerivAt (E β N ell) (EDeriv β N ell y) y := by
   exact hasMatrixDerivAt_modeExp β N ell (-2 * Real.pi) y
@@ -397,7 +399,7 @@ theorem EDeriv_eq_EGeneratorDeriv (β : ℂ) (N : Block ι) (ell : ℕ) (y : ℝ
   ext i j
   exact (hasMatrixDerivAt_E β N ell y i j).unique
     (hasMatrixDerivAt_E_generator β N ell y hN i j)
-/-- The explicit first derivative of the decaying mode has the generator-form second
+/-- The explicit first derivative of the first fundamental mode has the generator-form second
 derivative. -/
 theorem hasMatrixDerivAt_EDeriv (β : ℂ) (N : Block ι) (ell : ℕ) (y : ℝ)
     (hN : N ^ ell = 0) :
@@ -671,7 +673,7 @@ theorem matrixWronskian_KAtOne (k : ℝ) (β : ℂ) (N : Block ι) (ell : ℕ) (
         EDeriv β N ell y * (E β N ell y * JAtOne k β N ell y) := by
     rw [← mul_assoc, hcomm, mul_assoc]
   noncomm_ring [hcancel]
-/-- The two decaying factors cancel the growing factor in the Wronskian kernel. -/
+/-- Under the nilpotence bound, `E(y) * E(y) * modeExp(4π)(y) = 1`. -/
 theorem E_mul_E_mul_modeExp (β : ℂ) (N : Block ι) (ell : ℕ) (y : ℝ)
     (hN : N ^ ell = 0) :
     E β N ell y * E β N ell y * modeExp β N ell (4 * Real.pi) y = 1 := by
@@ -874,7 +876,7 @@ theorem modeODE_normalizedK_eq_zero (k : ℝ) (β : ℂ) (N : Block ι) (ell : �
       modeODE_KAtTop_eq_zero hβ N ell hy hN
   · simpa [normalizedK, normalizedKDeriv, normalizedKSecond, hβ] using
       modeODE_KAtOne_eq_zero k β N ell hy hN
-/-- The exponent block commutes with the decaying fundamental mode. -/
+/-- The exponent block commutes with the first fundamental mode. -/
 theorem commute_exponentBlock_E (β : ℂ) (N : Block ι) (ell : ℕ) (y : ℝ)
     (hN : N ^ ell = 0) : Commute (exponentBlock β N) (E β N ell y) := by
   simpa [E] using commute_exponentBlock_modeExp β N ell (-2 * Real.pi) y hN
@@ -1024,15 +1026,14 @@ theorem JAtOne_one (k : ℝ) (β : ℂ) (N : Block ι) (ell : ℕ) :
 theorem KAtOne_one (k : ℝ) (β : ℂ) (N : Block ι) (ell : ℕ) :
     KAtOne k β N ell 1 = 0 := by
   rw [KAtOne, JAtOne_one, mul_zero]
-/-- At height one, the derivative of the normalized second mode is independent of the derivative
-of its first factor. This is the normalization used by the exact Wronskian calculation. -/
+/-- At height one, the derivative of `KAtOne` is `E(1) * modeExp(4π)(1)`. -/
 theorem hasMatrixDerivAt_KAtOne_one (k : ℝ) (β : ℂ) (N : Block ι) (ell : ℕ) :
     HasMatrixDerivAt (KAtOne k β N ell)
       (E β N ell 1 * modeExp β N ell (4 * Real.pi) 1) 1 := by
   convert hasMatrixDerivAt_KAtOne k β N ell zero_lt_one using 1
   simp [KAtOneDeriv, kernel]
-/-- Under the nilpotence bound, the height-one derivative is the exact matrix exponential of
-twice the parabolic exponent block. -/
+/-- Under the nilpotence bound, the height-one derivative of `KAtOne` is the exponential of `2π`
+times the exponent block. -/
 theorem hasMatrixDerivAt_KAtOne_one_eq_exp (k : ℝ) (β : ℂ) (N : Block ι) (ell : ℕ)
     (hN : N ^ ell = 0) :
     HasMatrixDerivAt (KAtOne k β N ell)
@@ -1044,14 +1045,14 @@ theorem hasMatrixDerivAt_KAtOne_one_eq_exp (k : ℝ) (β : ℂ) (N : Block ι) (
   congr 2
   push_cast
   ring
-/-- The first height-one mode is a left inverse to the normalized second-mode derivative. -/
+/-- At height one, `E(1)` is a left inverse to the exponential of `2π` times the exponent block. -/
 theorem E_one_mul_exp_two_pi (β : ℂ) (N : Block ι) (ell : ℕ)
     (hN : N ^ ell = 0) :
     E β N ell 1 * NormedSpace.exp
       (((2 * Real.pi : ℝ) : ℂ) • exponentBlock β N) = 1 := by
   rw [← blockExp_eq_exp β N ell _ hN]
   simpa [modeExp] using E_mul_modeExp_two_pi β N ell 1 hN
-/-- The normalized second-mode derivative is also a left inverse to the first height-one mode. -/
+/-- The exponential of `2π` times the exponent block is a left inverse to `E(1)`. -/
 theorem exp_two_pi_mul_E_one (β : ℂ) (N : Block ι) (ell : ℕ)
     (hN : N ^ ell = 0) :
     NormedSpace.exp (((2 * Real.pi : ℝ) : ℂ) • exponentBlock β N) *

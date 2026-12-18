@@ -8,9 +8,10 @@ module
 public import TauCeti.NumberTheory.ModularForms.Terry.ParabolicFundamentalModesCore
 
 /-!
-# Scalar specializations of normalized parabolic modes
+# Standalone scalar analogues of normalized parabolic modes
 
-This file records one-dimensional closed forms and the logarithmic nilpotent resonance.
+This file records standalone one-dimensional analogues and their closed forms. It also proves the
+matrix-valued nilpotent power/logarithm formula `JAtOne_zero_eq_nilpotentJAtOneFormula`.
 
 The `k = 1`, `β = 0` logarithmic mode and nilpotent power/logarithm resonance specialize the
 Bruinier–Funke §3 and Knopp–Mason §2.2 constructions cited in
@@ -29,8 +30,7 @@ namespace ParabolicFundamentalModes
 
 variable {ι : Type*} [Fintype ι] [DecidableEq ι]
 
-/-- The scalar integrand, used to state the one-dimensional special cases without choosing a
-one-element matrix index type. -/
+/-- The scalar integrand for the standalone one-dimensional analogues. -/
 def scalarKernel (k : ℝ) (β : ℂ) (y : ℝ) : ℂ :=
   y ^ (-k) • Complex.exp ((4 * Real.pi * y) * β)
 /-- The scalar height-one primitive. -/
@@ -95,7 +95,7 @@ theorem scalarJAtTop_zero {β : ℂ} (hβ : β.re < 0) (y : ℝ) :
   rw [scalarJAtTop, scalarKernel_zero_eq, integral_Ici_eq_integral_Ioi,
     integral_exp_mul_complex_Ioi ha]
   ring
-/-- At negative exponent and weight zero, the second scalar mode is the independent growing
+/-- At negative exponent and weight zero, the second scalar mode is the independent decaying
 exponential with the exact normalization inherited from the improper integral. -/
 theorem scalarKAtTop_zero {β : ℂ} (hβ : β.re < 0) (y : ℝ) :
     scalarKAtTop 0 β y =
