@@ -96,7 +96,7 @@ These bounds control the growth of hypergeometric coefficients.
   `(Γ(s - n))⁻¹ = (s - 1) ⋯ (s - n) (Γ s)⁻¹`.
 * `Complex.ne_neg_natCast_of_neg_one_lt_re_of_ne_zero`,
   `Real.ne_neg_natCast_of_neg_one_lt_of_ne_zero` — a nonzero parameter strictly to the right of
-  `-1` avoids `−ℕ`.
+  `-1` avoids `−ℕ`, with the positive case `Real.ne_neg_natCast_of_pos`.
 * `Real.sub_natCast_ne_neg_natCast` — a real number strictly between `0` and `1`, shifted left by
   a natural number, avoids `−ℕ`.
 * `Complex.neg_one_pow_div_factorial_mul_Gamma_sub_natCast` and
@@ -463,6 +463,24 @@ theorem norm_inv_Gamma_add_natCast_le {s : ℂ} (hs : 1 ≤ s.re) (k : ℕ) :
       _ = ‖(Gamma (s + k))⁻¹‖ * k ! := by rw [hrec]; ring
       _ ≤ ‖(Gamma s)⁻¹‖ := (le_div_iff₀ (by positivity)).1 ih
 
+/-- On the half-plane `1 ≤ Re s`, a bound `‖1 / Γ(s)‖ ≤ C` gives the factorially decaying bound
+`‖1 / Γ(s + k)‖ ≤ C / k!`. -/
+theorem norm_inv_Gamma_add_natCast_le_of_le {s : ℂ} (hs : 1 ≤ s.re) {C : ℝ}
+    (hC : ‖(Gamma s)⁻¹‖ ≤ C) (k : ℕ) : ‖(Gamma (s + k))⁻¹‖ ≤ C / k ! :=
+  (norm_inv_Gamma_add_natCast_le hs k).trans (div_le_div_of_nonneg_right hC (Nat.cast_nonneg _))
+
+/-- Once a natural shift `M` exceeds `‖s‖ + 1`, a bound for `1 / Γ(s + M)` gives a
+factorially decaying bound for `1 / Γ(s + M + k)`. This supplies uniform tail bounds when `s`
+ranges over a bounded set. -/
+theorem norm_inv_Gamma_add_natCast_le_of_norm_le {s : ℂ} {M : ℕ}
+    (hs : ‖s‖ + 1 ≤ (M : ℝ)) {C : ℝ} (hC : ‖(Gamma (s + M))⁻¹‖ ≤ C) (k : ℕ) :
+    ‖(Gamma (s + M + k))⁻¹‖ ≤ C / k ! := by
+  have hre : 1 ≤ (s + M).re := by
+    have := neg_le_of_abs_le (abs_re_le_norm s)
+    simp only [add_re, natCast_re]
+    linarith
+  exact norm_inv_Gamma_add_natCast_le_of_le hre hC k
+
 /-- For every complex `c`, the reciprocal Gamma function decays along `c + k` like `1 / k!` up to a
 polynomial factor: if `1 - Re c ≤ N` and `‖c‖ ≤ R`, then
 `‖1 / Γ(c + k)‖ k! ≤ ‖1 / Γ(c + N)‖ (R + N + k) ^ N`. This extends
@@ -572,11 +590,9 @@ integer poles where `(Γ s)⁻¹ = 0`. -/
 theorem inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add (s : ℝ) (n : ℕ) :
     (Gamma s)⁻¹ = (ascPochhammer ℝ n).eval s * (Gamma (s + n))⁻¹ := by
   have h := Complex.inv_Gamma_eq_ascPochhammer_mul_inv_Gamma_add (s : ℂ) n
-  have heval : (ascPochhammer ℂ n).eval (s : ℂ) = (((ascPochhammer ℝ n).eval s : ℝ) : ℂ) := by
-    simpa using Polynomial.eval_map_apply Complex.ofRealHom s (p := ascPochhammer ℝ n)
   have hcast : (s : ℂ) + n = ((s + n : ℝ) : ℂ) := by push_cast; ring
-  rw [hcast, Complex.Gamma_ofReal, Complex.Gamma_ofReal, heval, ← Complex.ofReal_inv,
-    ← Complex.ofReal_inv, ← Complex.ofReal_mul] at h
+  rw [hcast, Complex.Gamma_ofReal, Complex.Gamma_ofReal, ← Complex.ascPochhammer_eval_ofReal,
+    ← Complex.ofReal_inv, ← Complex.ofReal_inv, ← Complex.ofReal_mul] at h
   exact Complex.ofReal_injective h
 
 /-- Shifting the argument of the reciprocal Gamma function down by `n` multiplies it by a falling
@@ -716,10 +732,7 @@ theorem inv_Gamma_eq_ascPochhammer_eval_mul_inv_Gamma_add_natCast (s : ℝ) (n :
     (Gamma s)⁻¹ = (ascPochhammer ℝ n).eval s * (Gamma (s + n))⁻¹ := by
   have h := Complex.inv_Gamma_eq_ascPochhammer_eval_mul_inv_Gamma_add_natCast (s : ℂ) n
   have hcast : (s : ℂ) + n = ((s + n : ℝ) : ℂ) := by push_cast; ring
-  have hp : (ascPochhammer ℂ n).eval (s : ℂ) = (((ascPochhammer ℝ n).eval s : ℝ) : ℂ) :=
-    (ascPochhammer_eval₂ Complex.ofRealHom n (s : ℂ)).trans
-      (Polynomial.eval₂_at_apply Complex.ofRealHom s)
-  rw [hcast, hp, Complex.Gamma_ofReal, Complex.Gamma_ofReal] at h
+  rw [hcast, ← Complex.ascPochhammer_eval_ofReal, Complex.Gamma_ofReal, Complex.Gamma_ofReal] at h
   exact_mod_cast h
 
 end Real

@@ -27,7 +27,7 @@ with `Λ_v` the period lattice of the complex equation `W.map v.embedding`. The 
   `ℂ / Λ_v`, an identification not made here. It does not depend on which of the two conjugate
   embeddings represents `v`
   (`WeierstrassCurve.localPeriod_mk_of_isComplex`, through
-  `WeierstrassCurve.covolume_periodLattice_map_conj`).
+  `WeierstrassCurve.covolume_periodLattice_map_eq_of_mk_eq`).
 
 Over `ℚ` the local period at the unique infinite place is the real period of the equation over
 `ℝ` (`WeierstrassCurve.localPeriod_rat`); for a global minimal equation this real period is the
@@ -57,6 +57,9 @@ covolume of the real place's lattice, not the local period there.
   local period at a real and at a complex place.
 * `WeierstrassCurve.localPeriod_eq_two_mul_im_of_lattice_eq_of_im_div_pos`: at a complex place it
   is `2 Im (conj ω₁ * ω₂)` for a positively oriented basis of the period lattice.
+* `WeierstrassCurve.localPeriod_eq_two_mul_abs_im`: for any basis it is `2 |Im (conj ω₁ * ω₂)|`.
+* `WeierstrassCurve.covolume_periodLattice_map_eq_of_mk_eq`: the covolume of the period lattice
+  depends only on the infinite place, not on the embedding representing it.
 * `WeierstrassCurve.localPeriod_pos`: local periods are positive.
 * `WeierstrassCurve.localPeriod_smul`: a change of variables multiplies the local period at `v` by
   `v(u) ^ mult v`.
@@ -86,6 +89,19 @@ open scoped ComplexConjugate
 namespace WeierstrassCurve
 
 variable {K : Type*} [Field K] (W : WeierstrassCurve K) [W.IsElliptic]
+
+/-- **The covolume of the period lattice depends only on the infinite place**: two complex
+embeddings inducing the same infinite place give period lattices with the same covolume. -/
+theorem covolume_periodLattice_map_eq_of_mk_eq {φ ψ : K →+* ℂ}
+    (h : InfinitePlace.mk φ = InfinitePlace.mk ψ) :
+    ZLattice.covolume (W.map φ).periodLattice = ZLattice.covolume (W.map ψ).periodLattice := by
+  rcases InfinitePlace.mk_eq_iff.mp h with rfl | rfl
+  · rfl
+  -- The conjugate embedding gives the conjugate equation, whose lattice has the same covolume.
+  have hconj : W.map (ComplexEmbedding.conjugate φ) = (W.map φ).map (starRingEnd ℂ) := by
+    rw [map_map, ComplexEmbedding.conjugate, RingHom.star_def]
+  rw [← covolume_periodLattice_map_conj (E := W.map φ)]
+  simp only [hconj]
 
 open scoped Classical in
 /-- The **local period** of an elliptic equation `W` at an infinite place `v`: the number of real
@@ -132,14 +148,8 @@ theorem localPeriod_eq_realPeriod {v : InfinitePlace K} (hv : v.IsReal) :
 period. -/
 theorem localPeriod_mk_of_isComplex {σ : K →+* ℂ} (hσ : (InfinitePlace.mk σ).IsComplex) :
     W.localPeriod (InfinitePlace.mk σ) = 2 * ZLattice.covolume (W.map σ).periodLattice := by
-  rw [W.localPeriod_of_isComplex hσ]
-  rcases InfinitePlace.embedding_mk_eq σ with h | h
-  · rw [h]
-  · -- The conjugate embedding gives the conjugate curve, whose lattice has the same covolume.
-    have hconj : W.map (ComplexEmbedding.conjugate σ) = (W.map σ).map (starRingEnd ℂ) := by
-      rw [map_map, ComplexEmbedding.conjugate, RingHom.star_def]
-    rw [h, ← covolume_periodLattice_map_conj (E := W.map σ)]
-    simp only [hconj]
+  rw [W.localPeriod_of_isComplex hσ,
+    W.covolume_periodLattice_map_eq_of_mk_eq (InfinitePlace.mk_embedding _)]
 
 /-- At a complex place the local period is `2 Im (conj ω₁ * ω₂)` for a positively oriented basis
 `ω₁, ω₂` (that is, `0 < Im (ω₂ / ω₁)`) of the period lattice at the chosen embedding. -/
@@ -148,6 +158,13 @@ theorem localPeriod_eq_two_mul_im_of_lattice_eq_of_im_div_pos {v : InfinitePlace
     (h : 0 < (L.ω₂ / L.ω₁).im) :
     W.localPeriod v = 2 * (conj L.ω₁ * L.ω₂).im := by
   rw [W.localPeriod_of_isComplex hv, hL, L.covolume_lattice_of_im_div_pos h]
+
+/-- At a complex place the local period is `2 |Im (conj ω₁ * ω₂)|` for any basis `ω₁, ω₂` of the
+period lattice at the chosen embedding, whatever its orientation. -/
+theorem localPeriod_eq_two_mul_abs_im {v : InfinitePlace K} (hv : v.IsComplex) {L : PeriodPair}
+    (hL : (W.map v.embedding).periodLattice = L.lattice) :
+    W.localPeriod v = 2 * |(conj L.ω₁ * L.ω₂).im| := by
+  rw [W.localPeriod_of_isComplex hv, hL, L.covolume_lattice]
 
 /-- The local period of an elliptic equation is positive at every infinite place. -/
 theorem localPeriod_pos (v : InfinitePlace K) : 0 < W.localPeriod v := by

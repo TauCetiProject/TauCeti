@@ -51,6 +51,8 @@ orbits of the permutation action, by `Sym.ofFn_eq_ofFn_iff`. Nothing here is top
   increasing words `Fin n → α` and `Sym α n`, inverted by sorting.
 * `Sym.basepointDivisor` is the set of unordered tuples containing a fixed point;
   `Sym.range_cons` identifies it with the range of adjoining that point.
+* `Sym.exists_apply_notMem`: an unordered tuple misses some value of an injective map out of an
+  infinite type.
 * `TauCeti.symFinTwoEquiv`: an unordered `d`-tuple over `Fin 2` is determined by how many of its
   entries are `0`, so there are `d + 1` of them.
 -/
@@ -254,6 +256,13 @@ theorem range_cons (a : α) :
   ext s
   exact ⟨fun ⟨t, ht⟩ => ht ▸ Sym.mem_cons_self a t,
     fun hs => (Sym.exists_cons_of_mem hs).imp fun _ => Eq.symm⟩
+
+/-- An unordered tuple misses some value of an injective map out of an infinite type. -/
+theorem exists_apply_notMem [Infinite α] {f : α → β} (hf : Function.Injective f) (s : Sym β n) :
+    ∃ a, f a ∉ s := by
+  classical
+  obtain ⟨a, ha⟩ := Infinite.exists_notMem_finset (((s : Multiset β).toFinset).preimage f hf.injOn)
+  exact ⟨a, fun h => ha (by simpa using h)⟩
 
 section LinearOrder
 

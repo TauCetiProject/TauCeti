@@ -231,8 +231,11 @@ marked by `-i / 5`, to `E_{w₅ i} = E_{i / 5}` (`coe_frickeGL_smul_I`) with the
 theorem smul_quotientPointedWeierstrassCurve_I :
     (⟨Units.mk0 Complex.I I_ne_zero, 0, 0, 0⟩ : VariableChange ℂ) •
         UpperHalfPlane.I.quotientPointedWeierstrassCurve 5 =
-      (frickeGL ℝ 5 • UpperHalfPlane.I).pointedWeierstrassCurve 5 :=
-  smul_quotientPointedWeierstrassCurve 5 _ (by simp [Complex.inv_I])
+      (frickeGL ℝ 5 • UpperHalfPlane.I).pointedWeierstrassCurve 5 := by
+  have h : (⟨Units.mk0 Complex.I I_ne_zero, 0, 0, 0⟩ : VariableChange ℂ) =
+      UpperHalfPlane.I.frickeVariableChange := by
+    ext <;> simp [Complex.inv_I]
+  rw [h, frickeVariableChange_smul_quotientPointedWeierstrassCurve]
 
 /-! ### Diamond operators at `N = 7` -/
 

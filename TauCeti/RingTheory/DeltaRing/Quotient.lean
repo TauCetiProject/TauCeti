@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.RingTheory.DeltaRing.Basic
+public import TauCeti.RingTheory.AddPDerivation.Quotient
 
 /-!
 # Quotients of δ-rings by δ-stable ideals
@@ -171,33 +171,24 @@ variable (I) in
 Scholze, *Prisms and prismatic cohomology*, Lemma 2.9). -/
 @[instance_reducible]
 def quotient (hI : ∀ x ∈ I, delta p x ∈ I) : DeltaRing p (A ⧸ I) where
-  delta := Quotient.lift (fun a ↦ Ideal.Quotient.mk I (delta p a)) fun _ _ h ↦
-    Ideal.Quotient.eq.mpr <| delta_sub_delta_mem hI <| Ideal.Quotient.eq.mp <| Quotient.sound h
-  delta_zero := by
-    rw [← map_zero (Ideal.Quotient.mk I)]
-    exact congrArg (Ideal.Quotient.mk I) delta_zero
-  delta_one := by
-    rw [← map_one (Ideal.Quotient.mk I)]
-    exact (congrArg (Ideal.Quotient.mk I) delta_one).trans (map_zero _)
-  delta_add x y := by
-    obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
-    obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective y
-    rw [← map_add]
-    exact (congrArg (Ideal.Quotient.mk I) (delta_add a b)).trans
-      (by simp only [map_add, map_addCorrection]; rfl)
+  delta := (toAddPDerivation p A).quotient I (by simpa using hI)
+  delta_zero := AddPDerivation.map_zero _
+  delta_one := AddPDerivation.map_one_eq_zero _
+  delta_add := AddPDerivation.map_add _
   delta_mul x y := by
     obtain ⟨a, rfl⟩ := Ideal.Quotient.mk_surjective x
     obtain ⟨b, rfl⟩ := Ideal.Quotient.mk_surjective y
-    rw [← map_mul]
-    exact (congrArg (Ideal.Quotient.mk I) (delta_mul a b)).trans
-      (by simp only [map_add, map_mul, map_pow, map_natCast]; rfl)
+    rw [← map_mul, AddPDerivation.quotient_mk, AddPDerivation.quotient_mk,
+      AddPDerivation.quotient_mk, coe_toAddPDerivation, delta_mul]
+    simp only [map_add, map_mul, map_pow, map_natCast]
 
 /-- The `δ`-operation of `quotient I hI` on the class of `x` is the class of `δ x`. -/
 @[simp]
 theorem delta_quotient_mk (hI : ∀ x ∈ I, delta p x ∈ I) (x : A) :
     @delta p (A ⧸ I) _ (quotient I hI) (Ideal.Quotient.mk I x) =
       Ideal.Quotient.mk I (delta p x) :=
-  (rfl)
+  ((toAddPDerivation p A).quotient_mk (I := I) (by simpa using hI) x).trans <| by
+    rw [coe_toAddPDerivation]
 
 /-- The quotient map is a `δ`-map for `quotient I hI`. -/
 theorem isDeltaMap_quotient_mk (hI : ∀ x ∈ I, delta p x ∈ I) :

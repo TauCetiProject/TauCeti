@@ -348,7 +348,6 @@ private theorem δ_comp_δ_tensor {S T : ShortComplex (Rep k G)} (hS : S.ShortEx
     (Rep.shortExact_map_tensorLeft_of_leftInverse hT.exact S.X₂ hr')
     (Rep.shortExact_map_tensorLeft_of_leftInverse hT.exact S.X₃ hr')
     (Rep.shortExact_map_tensorRight_of_leftInverse hS.exact T.X₁ hr)
-    (Rep.shortExact_map_tensorRight_of_leftInverse hS.exact T.X₂ hr)
     (Rep.shortExact_map_tensorRight_of_leftInverse hS.exact T.X₃ hr) n
   exact ConcreteCategory.congr_hom key c
 

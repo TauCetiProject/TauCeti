@@ -32,6 +32,13 @@ nonzero at `a`, it is the range of `L a` (`TauCeti.leadingRange_eq_range`); wher
 factorization, it is `⊥` (`TauCeti.leadingRange_eq_bot`). For the derivative of a
 pseudoholomorphic curve it is the tangent line at a critical point.
 
+Likewise the exponent is an invariant of the family, its leading order at `a`
+(`TauCeti.leadingOrder`, computed by `TauCeti.leadingOrder_eq`). Where `L` is continuous and
+nonzero at `a`, it is `0` (`TauCeti.leadingOrder_eq_zero`), and it is `0` where `L` has no such
+factorization (`TauCeti.leadingOrder_eq_zero_of_forall`), for example for the zero family
+(`TauCeti.leadingOrder_zero`). For the derivative of a
+pseudoholomorphic curve it is the order of a critical point.
+
 ## References
 
 * C. Wendl, *Automatic transversality and orbifolds of punctured holomorphic curves in
@@ -63,6 +70,14 @@ theorem injective_comp_lsmul_iff (F : 𝕜' →L[𝕜] V) {c : 𝕜'} (hc : c �
     Function.Injective (F ∘L lsmul 𝕜 𝕜' c) ↔ Function.Injective F := by
   rw [coe_comp]
   exact Function.Injective.of_comp_iff' F (MulAction.bijective (Units.mk0 _ hc))
+
+/-- Precomposing a linear map out of `𝕜'` with multiplication by a nonzero `c` gives zero exactly
+when the map is zero. -/
+theorem comp_lsmul_eq_zero_iff (F : 𝕜' →L[𝕜] V) {c : 𝕜'} (hc : c ≠ 0) :
+    F ∘L lsmul 𝕜 𝕜' c = 0 ↔ F = 0 := by
+  refine ⟨fun h ↦ ?_, fun h ↦ by rw [h, zero_comp]⟩
+  ext w
+  simpa [hc] using congr($h (c⁻¹ * w))
 
 /-- Off `a`, a linear map `L = F ∘ (z - a) ^ k` out of `𝕜'` is injective exactly when `F` is, and
 has the range of `F`. -/
@@ -155,5 +170,61 @@ theorem leadingRange_eq_bot {a : 𝕜'} {L : 𝕜' → 𝕜' →L[𝕜] V}
       ¬ L =ᶠ[𝓝[≠] a] fun z ↦ F z ∘L lsmul 𝕜 𝕜' ((z - a) ^ k)) :
     leadingRange L a = ⊥ :=
   iSup₂_eq_bot.2 fun p hp ↦ (h p.1 p.2 hp.1 hp.2.1 hp.2.2).elim
+
+/-- The **leading order** of a family `L` of linear maps out of `𝕜'` at `a`: the exponent `k` of a
+factorization `L z = F z ∘ (z - a) ^ k` off `a`, with `F` continuous and nonzero at `a`. All such
+factorizations have the same exponent (`ContinuousAt.eq_and_eq_of_eventuallyEq_comp_lsmul_sub_pow`),
+so the leading order is the exponent of any one of them (`TauCeti.leadingOrder_eq`); it is `0`
+when there is none (`TauCeti.leadingOrder_eq_zero_of_forall`). -/
+noncomputable def leadingOrder (L : 𝕜' → 𝕜' →L[𝕜] V) (a : 𝕜') : ℕ :=
+  sInf {k | ∃ F : 𝕜' → 𝕜' →L[𝕜] V, ContinuousAt F a ∧ F a ≠ 0 ∧
+    L =ᶠ[𝓝[≠] a] fun z ↦ F z ∘L lsmul 𝕜 𝕜' ((z - a) ^ k)}
+
+/-- The leading order at `a` depends only on the family off `a`, near `a`. -/
+theorem leadingOrder_congr {a : 𝕜'} {L L' : 𝕜' → 𝕜' →L[𝕜] V} (h : L =ᶠ[𝓝[≠] a] L') :
+    leadingOrder L a = leadingOrder L' a := by
+  have hset : ∀ k : ℕ, ∀ F : 𝕜' → 𝕜' →L[𝕜] V,
+      (L =ᶠ[𝓝[≠] a] fun z ↦ F z ∘L lsmul 𝕜 𝕜' ((z - a) ^ k)) ↔
+        L' =ᶠ[𝓝[≠] a] fun z ↦ F z ∘L lsmul 𝕜 𝕜' ((z - a) ^ k) :=
+    fun _ _ ↦ ⟨h.symm.trans, h.trans⟩
+  simp only [leadingOrder, hset]
+
+/-- The leading order of `L` at `a` is the exponent `k` of any factorization
+`L z = F z ∘ (z - a) ^ k` off `a` with `F` continuous and nonzero at `a`. -/
+theorem leadingOrder_eq {a : 𝕜'} {L F : 𝕜' → 𝕜' →L[𝕜] V} {k : ℕ}
+    (hF : ContinuousAt F a) (hF₀ : F a ≠ 0)
+    (hLF : L =ᶠ[𝓝[≠] a] fun z ↦ F z ∘L lsmul 𝕜 𝕜' ((z - a) ^ k)) :
+    leadingOrder L a = k := by
+  -- `𝕜'` contains a copy of the nontrivially normed field `𝕜`, so `a` is not isolated.
+  have := Module.punctured_nhds_neBot 𝕜 𝕜' a
+  refine le_antisymm (Nat.sInf_le ⟨F, hF, hF₀, hLF⟩) (le_csInf ⟨k, F, hF, hF₀, hLF⟩ ?_)
+  rintro n ⟨G, hG, hG₀, hLG⟩
+  exact (hF.eq_and_eq_of_eventuallyEq_comp_lsmul_sub_pow hG hF₀ hG₀ hLF hLG).1.le
+
+/-- At a point where `L` is continuous and nonzero, its leading order is `0`. -/
+theorem leadingOrder_eq_zero {a : 𝕜'} {L : 𝕜' → 𝕜' →L[𝕜] V}
+    (hL : ContinuousAt L a) (hL₀ : L a ≠ 0) : leadingOrder L a = 0 :=
+  Nat.eq_zero_of_le_zero (Nat.sInf_le ⟨L, hL, hL₀, Eventually.of_forall fun z ↦ by ext; simp⟩)
+
+/-- The leading order of `L` at `a` is `0` when `L` has no factorization
+`L z = F z ∘ (z - a) ^ k` off `a` with `F` continuous and nonzero at `a`. -/
+theorem leadingOrder_eq_zero_of_forall {a : 𝕜'} {L : 𝕜' → 𝕜' →L[𝕜] V}
+    (h : ∀ (k : ℕ) (F : 𝕜' → 𝕜' →L[𝕜] V), ContinuousAt F a → F a ≠ 0 →
+      ¬ L =ᶠ[𝓝[≠] a] fun z ↦ F z ∘L lsmul 𝕜 𝕜' ((z - a) ^ k)) :
+    leadingOrder L a = 0 :=
+  Nat.sInf_eq_zero.2 <| Or.inr <| Set.eq_empty_iff_forall_notMem.2 fun k ⟨F, hF, hF₀, hLF⟩ ↦
+    h k F hF hF₀ hLF
+
+/-- The zero family has leading order `0`: a factorization `0 = F z ∘ (z - a) ^ k` off `a` forces
+`F` to vanish off `a`, hence at `a` by continuity. -/
+@[simp]
+theorem leadingOrder_zero {a : 𝕜'} : leadingOrder (0 : 𝕜' → 𝕜' →L[𝕜] V) a = 0 := by
+  have := Module.punctured_nhds_neBot 𝕜 𝕜' a
+  refine leadingOrder_eq_zero_of_forall fun k F hF hF₀ hLF ↦ hF₀ ?_
+  have hF0 : F =ᶠ[𝓝[≠] a] 0 := by
+    filter_upwards [hLF, self_mem_nhdsWithin] with z hz hza
+    exact (comp_lsmul_eq_zero_iff (F z) (pow_ne_zero k (sub_ne_zero.2 hza))).1 hz.symm
+  exact tendsto_nhds_unique (hF.tendsto.mono_left nhdsWithin_le_nhds)
+    (tendsto_const_nhds.congr' hF0.symm)
 
 end TauCeti

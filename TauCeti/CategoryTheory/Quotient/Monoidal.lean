@@ -7,6 +7,7 @@ module
 
 public import Mathlib.CategoryTheory.Quotient
 public import Mathlib.CategoryTheory.Monoidal.NaturalTransformation
+import TauCeti.CategoryTheory.Functor.Basic
 
 /-!
 # The monoidal structure on a quotient category
@@ -49,6 +50,9 @@ monoidal preadditive category by a tensor ideal (`TauCeti.MonoidalQuotient`) is 
   of `F` (`CategoryTheory.Quotient.lift_μ` and its companions), together with the instance saying
   that `CategoryTheory.Quotient.lift.isLift` is a monoidal natural isomorphism for lax monoidal
   `F`;
+* `CategoryTheory.Quotient.exists_monoidal_functor_comp_iso_iff`: a strong monoidal functor
+  factors monoidally through the quotient functor exactly when it identifies `r`-related
+  morphisms;
 * the instance saying that `CategoryTheory.Quotient.natTransLift r τ` is monoidal when `τ` is.
 -/
 
@@ -388,6 +392,22 @@ instance [F.LaxMonoidal] : (lift.isLift r F H).hom.IsMonoidal where
 
 end lift
 
+variable (r) in
+/-- A strong monoidal functor `F : C ⥤ D` factors through the quotient functor as a strong
+monoidal functor, up to monoidal natural isomorphism, if and only if it identifies every pair of
+morphisms related by `r`. -/
+theorem exists_monoidal_functor_comp_iso_iff {D : Type u'} [Category.{v'} D] [MonoidalCategory D]
+    (F : C ⥤ D) [F.Monoidal] :
+    (∃ (G : Quotient r ⥤ D) (_ : G.Monoidal) (e : functor r ⋙ G ≅ F),
+      NatTrans.IsMonoidal e.hom) ↔
+      ∀ ⦃X Y : C⦄ ⦃f g : X ⟶ Y⦄, r f g → F.map f = F.map g := by
+  constructor
+  · rintro ⟨G, _, e, _⟩ X Y f g hfg
+    exact (Functor.map_eq_map_iff_of_iso e).mp
+      (by simp only [Functor.comp_map, Quotient.sound r hfg])
+  · intro hF
+    exact ⟨lift r F fun _ _ _ _ h ↦ hF h, inferInstance, lift.isLift r F _, inferInstance⟩
+
 /-! ### Descent of monoidal natural transformations -/
 
 section natTransLift
@@ -397,7 +417,8 @@ variable {D : Type u'} [Category.{v'} D] [MonoidalCategory D] {F G : Quotient r 
 
 /-- A natural transformation between lax monoidal functors out of the quotient by a monoidal
 relation is monoidal as soon as its restriction along the quotient functor is. -/
-instance (τ : functor r ⋙ F ⟶ functor r ⋙ G) [τ.IsMonoidal] : (natTransLift r τ).IsMonoidal where
+instance isMonoidal_natTransLift (τ : functor r ⋙ F ⟶ functor r ⋙ G) [τ.IsMonoidal] :
+    (natTransLift r τ).IsMonoidal where
   unit := by
     have h := NatTrans.IsMonoidal.unit (τ := τ)
     simp only [Functor.comp_obj, Functor.LaxMonoidal.comp_ε, functor_ε,
