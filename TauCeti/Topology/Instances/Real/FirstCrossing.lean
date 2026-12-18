@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Topology.Instances.Real.Lemmas
-import Mathlib.Topology.MetricSpace.Pseudo.Real
 import TauCeti.Topology.Compactness.Compact
 import TauCeti.Topology.MetricSpace.Lebesgue
 
@@ -28,9 +27,6 @@ intervals of `ℝ`.
   on `[0, b]` backwards is a simple closed curve. The first coordinate is minimized on the
   compact set of crossings away from `(0, 0)`.
 
-A continuous function below a threshold at a point needs a positive interval length
-to reach the threshold (`ContinuousAt.exists_pos_le_sub_of_lt`).
-
 ## Main results
 
 * `TauCeti.exists_eq_injOn_Ico_of_not_injOn`: the first self-intersection of a locally injective
@@ -42,17 +38,6 @@ public section
 
 open Filter Metric Set
 open scoped Topology
-
-/-- If `f` is continuous at `t` and `f t < r`, every interval that contains `t`
-and a point where `f` reaches `r` has length at least some fixed `η > 0`. -/
-theorem ContinuousAt.exists_pos_le_sub_of_lt {f : ℝ → ℝ} {t r : ℝ}
-    (hc : ContinuousAt f t) (ht : f t < r) :
-    ∃ η : ℝ, 0 < η ∧ ∀ c d : ℝ, t ∈ Icc c d → (∃ u ∈ Icc c d, r ≤ f u) → η ≤ d - c := by
-  obtain ⟨η, hη, hball⟩ := Metric.mem_nhds_iff.mp (hc.preimage_mem_nhds (Iio_mem_nhds ht))
-  refine ⟨η, hη, ?_⟩
-  rintro c d ht' ⟨u, hu, hu'⟩
-  by_contra! hlen
-  exact hu'.not_gt (hball (Metric.mem_ball.mpr ((Real.dist_le_of_mem_Icc hu ht').trans_lt hlen)))
 
 namespace TauCeti
 

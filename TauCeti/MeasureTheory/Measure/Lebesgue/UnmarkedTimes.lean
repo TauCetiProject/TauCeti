@@ -6,7 +6,6 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Order.MarkedFlag
-import TauCeti.Topology.Instances.Real.FirstCrossing
 public import TauCeti.MeasureTheory.Measure.Lebesgue.IntervalEstimates
 
 /-!
@@ -71,7 +70,7 @@ theorem volume_unmarked_le (hk : S.chainHeight (· ≤ ·) ≤ k) (hc : ∀ i �
     · intro t ht
       obtain ⟨i, hi, hsmall'⟩ := exists_lt_of_not_isMarked hk ht
       obtain ⟨η, hη, hlen⟩ :=
-        (hc i hi).continuousAt.exists_pos_le_sub_of_lt (hsmall'.trans_le hδ)
+        exists_pos_le_sub_of_continuousAt_of_lt (hc i hi).continuousAt (hsmall'.trans_le hδ)
       exact ⟨η, hη, fun c d _ hp ht' ↦ hlen c d ht' (hp i hi)⟩
     -- If a function stays below ρ, remove its index and use the lower height bound.
     intro c d hcd hp hv

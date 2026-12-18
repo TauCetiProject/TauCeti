@@ -7,6 +7,7 @@ module
 
 public import Mathlib.MeasureTheory.Measure.Lebesgue.Basic
 import Mathlib.Tactic.Linarith
+import Mathlib.Topology.MetricSpace.Pseudo.Real
 
 /-!
 # Volume estimates on real intervals
@@ -15,6 +16,8 @@ A set of volume greater than `ENNReal.ofReal (2 * d * r)` contains `d + 1` point
 at pairwise distance at least `r`. Bisection extends a volume estimate from short
 subintervals to the starting interval. A positive lower bound on length at
 each point suffices for `volume_inter_Icc_le_of_local_bisection`.
+The lemma `exists_pos_le_sub_of_continuousAt_of_lt` gives this lower bound
+when a continuous function must reach a threshold on the interval.
 By `exists_le_of_volume_lt`, a subinterval
 of greater volume than the sublevel set contains a point at or above the threshold.
 -/
@@ -129,6 +132,17 @@ theorem volume_inter_Icc_le_of_bisection (K : Set ℝ) (P : ℝ → ℝ → Prop
     rw [← Icc_union_Icc_eq_Icc hac.le hcb.le, inter_union_distrib_left]
     apply ((measure_union_le _ _).trans (add_le_add h₁ h₂)).trans
     exact (ofReal_mul_sub_add hac.le hcb.le).le
+
+/-- If `f` is continuous at `t` and `f t < r`, every interval that contains `t`
+and a point where `f` reaches `r` has length at least some fixed `η > 0`. -/
+theorem exists_pos_le_sub_of_continuousAt_of_lt {f : ℝ → ℝ} {t r : ℝ}
+    (hc : ContinuousAt f t) (ht : f t < r) :
+    ∃ η : ℝ, 0 < η ∧ ∀ c d : ℝ, t ∈ Icc c d → (∃ u ∈ Icc c d, r ≤ f u) → η ≤ d - c := by
+  obtain ⟨η, hη, hball⟩ := Metric.mem_nhds_iff.mp (hc.preimage_mem_nhds (Iio_mem_nhds ht))
+  refine ⟨η, hη, ?_⟩
+  rintro c d ht' ⟨u, hu, hu'⟩
+  by_contra! hlen
+  exact hu'.not_gt (hball (Metric.mem_ball.mpr ((Real.dist_le_of_mem_Icc hu ht').trans_lt hlen)))
 
 /-- Suppose admissible intervals through each point of `K` have a positive local
 lower bound on length. If both halves of every admissible interval with excess
