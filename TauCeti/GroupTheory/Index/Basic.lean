@@ -56,6 +56,8 @@ elements has no proper subgroup of index less than `p`.
   centre already lies inside `Γ`.
 * `Subgroup.relIndex_sup_of_le_normalizer`: if `H` normalises `N`, the relative index of `H` in
   `H ⊔ N` is that in `N`.
+* `Subgroup.relIndex_dvd_of_le_comap_of_le_map_sup`: relative-index divisibility for a subgroup
+  contained in the join of a homomorphic image and a subgroup that image normalises.
 * `Subgroup.relIndex_eq_index_of_mul_eq_univ`: a subgroup `H` has the same index in a subgroup `K`
   with `K H = G` as in `G`.
 * `Subgroup.index_eq_index_of_mul_eq_univ`: the same statement for a subgroup of `K` identified
@@ -550,6 +552,25 @@ theorem relIndex_sup_of_right_le_normalizer {H N : Subgroup G} (hN : N ≤ norma
   rw [sup_comm]
   simp only [relIndex, index]
   exact Nat.card_congr (QuotientGroup.quotientInfEquivProdNormalizerQuotient N H hN).toEquiv.symm
+
+/-- If `D` maps into `K`, the image of `M` normalises `K`, and `K'` lies in `M.map f ⊔ K`,
+then the index of `K ⊓ K'` in `K'` divides the index of `D ⊓ M` in `M`. -/
+@[to_additive /-- If `D` maps into `K`, the image of `M` normalises `K`, and
+`K'` lies in `M.map f ⊔ K`, then the index of `K ⊓ K'` in `K'` divides the index
+of `D ⊓ M` in `M`. -/]
+theorem relIndex_dvd_of_le_comap_of_le_map_sup
+    {G' : Type*} [Group G'] (f : G →* G') {D M : Subgroup G} {K K' : Subgroup G'}
+    (hD : D ≤ K.comap f) (hM : M.map f ≤ normalizer K) (hK' : K' ≤ M.map f ⊔ K) :
+    K.relIndex K' ∣ D.relIndex M := by
+  have : (K.subgroupOf (M.map f ⊔ K)).Normal :=
+    (normal_subgroupOf_iff_le_normalizer le_sup_right).2 (sup_le hM K.le_normalizer)
+  calc
+    K.relIndex K' ∣ K.relIndex (M.map f ⊔ K) := by
+      rw [← relIndex_subgroupOf hK']
+      exact relIndex_dvd_index_of_normal _ _
+    _ = (K.comap f).relIndex M := by
+      rw [sup_comm, relIndex_sup_of_right_le_normalizer hM, relIndex_comap]
+    _ ∣ D.relIndex M := relIndex_dvd_of_le_left _ hD
 
 /-- **A two-element subgroup normalised by `Γ` and not already inside it has relative index
 `2`.** If every element of `N` is `1` or `a`, and `a ∉ Γ`, then `Γ ⊔ N` splits into the two
