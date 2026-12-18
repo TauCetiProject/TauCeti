@@ -56,23 +56,6 @@ variable {EB : Type*} [NormedAddCommGroup EB] [NormedSpace ℝ EB]
   [∀ x, InnerProductSpace ℂ (E x)] [FiberBundle F E] [VectorBundle ℂ F E] [VectorBundle ℝ F E]
   {n : WithTop ℕ∞} [ContMDiffVectorBundle n F E I]
 
-/-- **Hermitian pairings of frame vectors are `C^n`.** For a complex vector bundle `E` whose
-Hermitian metric is `C^n`, in the sense that its real part is a `C^n` Riemannian metric, the
-Hermitian pairing `x ↦ ⟪tₓ⁻¹ v, tₓ⁻¹ v'⟫` of two frame vectors of an atlas trivialization `t` is
-`C^n` on the base set of `t`. -/
-theorem contMDiffOn_inner_symm_symm
-    (hE : letI := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-      IsContMDiffRiemannianBundle I n F E)
-    (t : Trivialization F (π F E)) [MemTrivializationAtlas t] (v v' : F) :
-    ContMDiffOn I 𝓘(ℝ, ℂ) n (fun x ↦ ⟪t.symm x v, t.symm x v'⟫_ℂ) t.baseSet := by
-  -- Put the real fibre metric `Re ⟪·, ·⟫_ℂ` in scope so that `hE` can be used as an instance.
-  let _ := fun x ↦ InnerProductSpace.rclikeToReal ℂ (E x)
-  have : IsContMDiffRiemannianBundle I n F E := hE
-  exact ((t.contMDiffOn_section_symm subset_rfl (contMDiffOn_const (c := v))
-    ).extendRCLike_innerₗ_bundle (t.contMDiffOn_section_symm subset_rfl
-      (contMDiffOn_const (c := v')))).congr fun x _ ↦
-        (TauCeti.extendRCLike_innerₗ_eq_inner _ _).symm
-
 /-- **The Gram operator of a local frame of a Hermitian bundle is `C^n`.** For a trivialization
 `t` of `E` in its atlas and an identification `L` of the model fibre with `ℂʳ`, there is a family
 `K(x)` of operators on `ℂʳ`, `C^n` on the base set of `t`, which is the Gram operator of the frame

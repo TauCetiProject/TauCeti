@@ -39,15 +39,17 @@ involved to classes of smooth sections `wᵢ`, as a smoothing operator does
 for `1 ⊗ S'` with `S' : L²(E₂, ν) → L²(F₂, ν)`
 (`TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_lTensorCompletion`).
 
-Such truncations, with `Π_R` the spectral truncation at `R²` of the shifted connection Laplacian
-of `E ⊠ E₂`, which keeps finitely many products of eigensections, are how the bounded amplified
-terms `S ⊗ 1` of the external product of two elliptic operators, such as the smoothing remainders
-of the factors, are approximated by finite-rank operators in the operator norm from `H¹`; for real
-bundles the error is at most `‖S‖ / R`
+Truncations `T Π_R`, with `Π_R` the spectral truncation at `R²` of the shifted connection
+Laplacian of `E ⊠ E₂`, which keeps finitely many products of eigensections, are how the bounded
+amplified terms `S ⊗ 1` of the external product of two elliptic operators, such as the smoothing
+remainders of the factors, are approximated by finite-rank operators in the operator norm from
+`H¹`; for real bundles the error is at most `‖S‖ / R`
 (`CovariantDerivative.SobolevH1.norm_comp_toLp_sub_comp_projection_tensorProduct_comp_toLp_le`).
-This file shows that the truncated operators are operators of order `-∞` between bundles over
-`M × N`, so that they may be added to classical pseudodifferential operators on the product. It is
-the bundle form of
+This file does not treat `Π_R` itself: it covers truncations `Π_s` by finitely many product-basis
+vectors that are classes of smooth sections, and `T Π_R` is an instance once `Π_R` is identified
+with such a projection. The truncated operators
+`T Π_s` are operators of order `-∞` between bundles over `M × N`, so that they may be added to
+classical pseudodifferential operators on the product. This is the bundle form of
 `TauCeti.Manifold.SobolevH1.exists_rTensorCompletion_comp_projection_eq_integralOperatorL2`
 for functions.
 
@@ -60,6 +62,8 @@ read in Euclidean charts by `ContMDiffSection.prodEuclideanChartedSpace`; its cl
 assumption. For the amplifications `S ⊗ 1` and `1 ⊗ S'` the latter is again a pure tensor
 `(x, y) ↦ wᵢ x ⊗ vⱼ y`, respectively `(x, y) ↦ uᵢ x ⊗ w'ⱼ y`. A finite sum of rank-one operators
 `f ↦ ⟪[σ], f⟫ [τ]` built from smooth sections is an operator of order `-∞`
+(`TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_sum_inner_smul`), so
+`T Π_s` is one
 (`TauCeti.exists_mem_sectionSmoothingPseudodifferentialOperators_toLp_eq_comp_projection_finset`),
 provided the measure has a smooth density in every chart, which holds for `μ ⊗ ν` since it has a
 smooth positive density (`TauCeti.HasSmoothPositiveDensity.prod`), and the Hermitian metric of the
