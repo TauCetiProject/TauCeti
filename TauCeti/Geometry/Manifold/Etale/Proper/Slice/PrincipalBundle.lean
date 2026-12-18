@@ -48,7 +48,7 @@ of slices. Then the orbits of the arrows on `P` are in bijection with the points
 right action of `G` descends to `z · k = k⁻¹ • z`. Written as a left action of the action groupoid
 `G ⋉ M` along `π`, this right action makes `P` the Morita bibundle between the pullback and
 `G ⋉ M` (`TauCeti.Geometry.Manifold.Etale.Proper.Slice.Bibundle`). For a locally free action of a
-torus on a regular level of a moment map, the bundle is intended to serve as the level principal
+torus on a regular level of a momentum map, the bundle is intended to serve as the level principal
 torus bundle of locally free reduction; this file does not prove that identification.
 
 When the slice map is a `C^n` local diffeomorphism and `G` is a Lie group, `π` is a `C^n` local
