@@ -100,21 +100,25 @@ namespace CategoryTheory.MorphismProperty
 variable {P : MorphismProperty Scheme.{u}}
 
 /-- A property of morphisms of schemes which is local at the target, stable under base change and
-satisfies fppf descent is local at the target for the étale precoverage. -/
+descends along étale surjections is local at the target for the étale precoverage. -/
 theorem isLocalAtTarget_etalePrecoverage_of_descendsAlong (P : MorphismProperty Scheme.{u})
     [IsZariskiLocalAtTarget P] [P.IsStableUnderBaseChange]
-    [P.DescendsAlong (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation)] :
+    [P.DescendsAlong (@Surjective ⊓ @Etale)] :
     P.IsLocalAtTarget Scheme.etalePrecoverage :=
-  let E : MorphismProperty Scheme.{u} := @Etale
-  have : IsZariskiLocalAtSource E := HasRingHomProperty.instIsZariskiLocalAtSource
-  have hle : (@Surjective ⊓ E : MorphismProperty Scheme.{u}) ≤
+  have : IsZariskiLocalAtSource @Etale.{u} := HasRingHomProperty.instIsZariskiLocalAtSource
+  -- `Scheme.etalePrecoverage` is defined as `Scheme.precoverage @Etale`.
+  Scheme.etalePrecoverage.eq_def ▸ isLocalAtTarget_precoverage_of_descendsAlong P @Etale
+
+/-- Fppf descent gives descent along étale surjections. -/
+private theorem descendsAlong_surjective_inf_etale (P : MorphismProperty Scheme.{u})
+    [P.DescendsAlong (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation)] :
+    P.DescendsAlong (@Surjective ⊓ @Etale) :=
+  have hle : (@Surjective ⊓ @Etale : MorphismProperty Scheme.{u}) ≤
       (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation : MorphismProperty Scheme.{u}) :=
     fun _ _ f ⟨h₁, h₂⟩ ↦
       have : Etale f := h₂
       ⟨⟨h₁, inferInstance⟩, inferInstance⟩
-  have : P.DescendsAlong (@Surjective ⊓ E) := .of_le hle
-  -- `Scheme.etalePrecoverage` is defined as `Scheme.precoverage @Etale`.
-  Scheme.etalePrecoverage.eq_def ▸ isLocalAtTarget_precoverage_of_descendsAlong P E
+  .of_le hle
 
 /-- A property of morphisms of schemes local at the source for the étale precoverage is stable
 under precomposition with étale morphisms. -/
@@ -475,6 +479,7 @@ instance Smooth.isLocalAtTarget_etalePrecoverage :
   have : IsZariskiLocalAtTarget S := HasRingHomProperty.instIsZariskiLocalAtTarget _
   have : S.DescendsAlong (@Surjective ⊓ @Flat ⊓ @QuasiCompact) := inferInstance
   have := descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation S
+  have := descendsAlong_surjective_inf_etale S
   isLocalAtTarget_etalePrecoverage_of_descendsAlong S
 
 /-- Smoothness is stable under postcomposition with open immersions. -/
@@ -501,6 +506,7 @@ instance Etale.isLocalAtTarget_etalePrecoverage :
   have : IsZariskiLocalAtTarget E := HasRingHomProperty.instIsZariskiLocalAtTarget _
   have : E.DescendsAlong (@Surjective ⊓ @Flat ⊓ @QuasiCompact) := inferInstance
   have := descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation E
+  have := descendsAlong_surjective_inf_etale E
   isLocalAtTarget_etalePrecoverage_of_descendsAlong E
 
 /-- Étaleness is stable under precomposition and postcomposition with open immersions. -/
@@ -531,6 +537,7 @@ instance Flat.isLocalAtTarget_etalePrecoverage :
   have : IsZariskiLocalAtTarget F := HasRingHomProperty.instIsZariskiLocalAtTarget _
   have : F.DescendsAlong (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation) :=
     Flat.descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation
+  have := descendsAlong_surjective_inf_etale F
   isLocalAtTarget_etalePrecoverage_of_descendsAlong F
 
 /-- Flatness is stable under postcomposition with open immersions. -/
@@ -556,6 +563,7 @@ instance LocallyOfFinitePresentation.isLocalAtTarget_etalePrecoverage :
   have : IsZariskiLocalAtTarget L := HasRingHomProperty.instIsZariskiLocalAtTarget _
   have : L.DescendsAlong (@Surjective ⊓ @Flat ⊓ @LocallyOfFinitePresentation) :=
     LocallyOfFinitePresentation.descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation
+  have := descendsAlong_surjective_inf_etale L
   isLocalAtTarget_etalePrecoverage_of_descendsAlong L
 
 /-- Being locally of finite presentation is stable under precomposition and postcomposition with
@@ -580,6 +588,7 @@ instance LocallyOfFiniteType.isLocalAtTarget_etalePrecoverage :
   have : IsZariskiLocalAtTarget L := HasRingHomProperty.instIsZariskiLocalAtTarget _
   have : L.DescendsAlong (@Surjective ⊓ @Flat ⊓ @QuasiCompact) := inferInstance
   have := descendsAlong_surjective_inf_flat_inf_locallyOfFinitePresentation L
+  have := descendsAlong_surjective_inf_etale L
   isLocalAtTarget_etalePrecoverage_of_descendsAlong L
 
 /-- Being locally of finite type is stable under precomposition and postcomposition with open
