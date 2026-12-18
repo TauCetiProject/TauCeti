@@ -39,9 +39,10 @@ Finally, the image of a path connected subgroup under a continuous homomorphism 
 
 ## Main results
 
-* `MulAction.exists_orbit_eq_iUnion_orbit_ambientConnectedComponentOfOne` writes an
-  `H`-orbit as a union of orbits under `H.ambientConnectedComponentOfOne`. It selects
-  one point of the original orbit for each component of `H`.
+* `Subgroup.ambientConnectedComponentOfOne_eq_map` identifies the ambient identity
+  component of a subgroup with the image of its identity component under inclusion.
+* `Subgroup.sigmaCompactSpace_ambientConnectedComponentOfOne` gives σ-compactness
+  of this image for a σ-compact subgroup.
 
 * `Subgroup.connectedSpace_of_quotient`: a group with continuous left translations is
   connected when a subgroup and the corresponding coset quotient are preconnected.

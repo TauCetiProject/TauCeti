@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.Algebra.Group.Connected
 public import TauCeti.MeasureTheory.Constructions.BorelSpace.Basic
+import TauCeti.Algebra.Group.Subgroup.Actions
 import TauCeti.Dynamics.Ergodic.Action.AEInvariants
 public import Mathlib.Dynamics.Ergodic.Action.Basic
 import TauCeti.GroupTheory.DoubleCoset.Fiber
@@ -36,10 +37,6 @@ namespace MulAction
 
 variable {G X : Type*} [Group G] [MulAction G X] {U H : Subgroup G}
 
-private theorem smul_eq_inclusion_smul (h : U ≤ H) (u : U) (z : X) :
-    u • z = Subgroup.inclusion h u • z := by
-  rw [Subgroup.smul_def, Subgroup.smul_def (Subgroup.inclusion h u), Subgroup.coe_inclusion]
-
 variable [MeasurableSpace X] {ν : Measure X}
 
 /-- If a subgroup acts ergodically, a null measurable orbit of a larger group
@@ -48,7 +45,7 @@ theorem measure_compl_orbit_eq_zero_of_le [ErgodicSMul U X ν]
     (hUH : U ≤ H) {y : X} (hm : NullMeasurableSet (orbit H y) ν)
     (hy : ν (orbit H y) ≠ 0) : ν (orbit H y)ᶜ = 0 := by
   have hi (u : U) : (fun z ↦ u • z) ⁻¹' orbit H y =ᵐ[ν] orbit H y := by
-    simp_rw [smul_eq_inclusion_smul hUH u]
+    simp_rw [← Subgroup.inclusion_smul hUH u]
     rw [Set.preimage_smul, MulAction.smul_orbit]
   exact ae_iff.mp (ae_mem_of_forall_preimage_smul_ae_eq_of_measure_ne_zero
     hm hi hy)
@@ -72,7 +69,7 @@ theorem exists_mem_orbit_measure_compl_orbit_ambientConnectedComponentOfOne_eq_z
   obtain ⟨c, hc'⟩ := exists_measure_pos_of_not_measure_iUnion_null hy
   have hcont : Continuous (fun g : H.ambientConnectedComponentOfOne ↦ g • x c) :=
     ((hc (x c)).comp (Subgroup.continuous_inclusion H.ambientConnectedComponentOfOne_le)).congr
-      fun g ↦ (smul_eq_inclusion_smul H.ambientConnectedComponentOfOne_le g (x c)).symm
+      fun g ↦ Subgroup.inclusion_smul H.ambientConnectedComponentOfOne_le g (x c)
   exact ⟨x c, hx c, measure_compl_orbit_eq_zero_of_le
     (Subgroup.le_ambientConnectedComponentOfOne hUH)
     (measurableSet_orbit _ _ hcont).nullMeasurableSet hc'.ne'⟩

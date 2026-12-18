@@ -10,6 +10,10 @@ public import TauCeti.GroupTheory.DoubleCoset.Orbits
 /-!
 # Fibres of maps between orbit spaces
 
+For any subgroup `K` of `H`, `Subgroup.exists_orbit_eq_iUnion_orbit_map` writes each
+`H`-orbit as a union of orbits under `K.map H.subtype`. It selects one point of the
+original orbit for each coset in `H ⧸ K`.
+
 If `H` has finite index in `K`, every fibre of the map from `H`-orbits to `K`-orbits
 is finite. The cosets of `H` in `K` cover each fibre by translating a representative of
 the larger orbit. This applies even when the ambient action has nontrivial stabilizers.
