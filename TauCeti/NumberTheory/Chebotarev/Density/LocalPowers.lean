@@ -15,6 +15,7 @@ import TauCeti.NumberTheory.Chebotarev.Density.Chebotarev
 import TauCeti.NumberTheory.Cyclotomic.Irreducible
 import TauCeti.NumberTheory.NumberField.AutomorphismAction
 import TauCeti.NumberTheory.NumberField.LocalGlobal.DecompositionGroup
+import TauCeti.RingTheory.RootsOfUnity.PrimitiveRoots
 
 /-!
 # Local non-`p`-th power places via Chebotarev density
@@ -102,22 +103,6 @@ private theorem notMem_range_pow_adicCompletion_of_isArithFrobAt
   exact hτ_ne (HeightOneSpectrum.apply_eq_self_of_algebraMap_mem_range (v := QL) (w := Q)
     ⟨τ, hτ_stab⟩ hr_range)
 
-/-- If `X ^ n - 1` splits over a field extension `M / K` in characteristic zero, then `M` contains
-a primitive `n`-th root of unity. -/
-private theorem exists_isPrimitiveRoot_of_splits_X_pow_sub_one
-    {M : Type*} [Field M] [CharZero M] [Algebra K M] {n : ℕ} [NeZero n]
-    (hsplits : ((X ^ n - 1 : K[X]).map (algebraMap K M)).Splits) :
-    ∃ ζ : M, IsPrimitiveRoot ζ n := by
-  have hcyc_deg : ((cyclotomic n K).map (algebraMap K M)).degree ≠ 0 := by
-    rw [Polynomial.degree_map_eq_of_injective (algebraMap K M).injective]
-    exact (Polynomial.degree_cyclotomic_pos n K (NeZero.pos n)).ne'
-  obtain ⟨ζ, hζ⟩ := (hsplits.of_dvd
-    (Polynomial.map_ne_zero (X_pow_sub_C_ne_zero (NeZero.pos n) 1))
-    ((Polynomial.map_dvd_map' (algebraMap K M)).mpr
-      (Polynomial.cyclotomic.dvd_X_pow_sub_one n K))).exists_eval_eq_zero hcyc_deg
-  rw [Polynomial.map_cyclotomic] at hζ
-  exact ⟨ζ, (Polynomial.isRoot_cyclotomic_iff (n := n)).mp hζ⟩
-
 /-- **A non-`p`-th power in `Kˣ` fails to be a local `p`-th power at a degree-one prime outside
 any finite set.** Let `p` be prime, `T` a finite set of finite places of a number field `K`, and
 `x ∈ Kˣ` not a `p`-th power in `Kˣ`. Then there is a finite place `w ∉ T` of prime absolute norm
@@ -139,7 +124,8 @@ theorem exists_notMem_range_pow_adicCompletion_of_notMem_range_pow {p : ℕ} (hp
     (Polynomial.splits_mul (Polynomial.map_ne_zero (X_pow_sub_C_ne_zero hp.pos 1))
       (Polynomial.map_ne_zero (X_pow_sub_C_ne_zero hp.pos (x : K)))).mp
       (Polynomial.map_mul (algebraMap K M) ▸ SplittingField.splits (f₁ * f₂))
-  obtain ⟨ζ, hζ_prim⟩ := exists_isPrimitiveRoot_of_splits_X_pow_sub_one hsplits.1
+  obtain ⟨ζ, hζ_prim⟩ := IsPrimitiveRoot.exists_iff_splits_X_pow_sub_one.mpr
+    (by simpa [f₁] using hsplits.1)
   let L : IntermediateField K M := IntermediateField.adjoin K {ζ}
   have : IsCyclotomicExtension {p} K L := hζ_prim.intermediateField_adjoin_isCyclotomicExtension K
   have hζL_prim : IsPrimitiveRoot (⟨ζ, IntermediateField.mem_adjoin_simple_self K ζ⟩ : L) p :=
