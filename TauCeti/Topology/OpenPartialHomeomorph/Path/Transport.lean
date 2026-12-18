@@ -88,11 +88,7 @@ theorem partialWordTransport_invRev_comp (T : ι → OpenPartialHomeomorph X X) 
       OpenPartialHomeomorph.trans_apply, (cond b (T i) (T i).symm).left_inv hx.2, ih hx.1]
     cases b
     · simp [FreeGroup.invRev, mul_inv_rev]
-    · simp only [FreeGroup.invRev, List.map_cons, List.map_nil, Bool.not_true, List.reverse_cons,
-        List.reverse_nil, List.nil_append, partialWordTransport_cons, partialWordTransport_nil,
-        pathOpenPartialHomeomorph_nil, OpenPartialHomeomorph.refl_apply, Bool.cond_false, mul_one,
-        Bool.cond_true, mul_inv_rev, id_eq]
-      rw [(T i).left_inv hx.2]
+    · simp [FreeGroup.invRev, mul_inv_rev, (T i).left_inv hx.2]
 
 /-- Inversion rule for partial-homeomorphism word transport on the path target. -/
 theorem partialWordTransport_invRev_apply (T : ι → OpenPartialHomeomorph X X) (B : ι → X → H)

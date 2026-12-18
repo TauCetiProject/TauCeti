@@ -118,22 +118,4 @@ theorem existsUnique_automorphyFactor_finsupp_iff [MulAction (Multiplicative (ι
     (existsUnique_automorphyFactor_of_surjective (X := X) wordDisp wordDisp_surjective B).trans
       (ker_le_generatorSemidirectHom_iff_of_ker_eq_commutator (X := X) wordDisp ker_wordDisp B)
 
-/-- Under the transport square condition, words with the same displacement in
-`ι →₀ ℤ` yield equal transport. -/
-theorem freeWordTransport_eq_of_transportSquare {τ : Type*} [MulAction (Multiplicative (ι →₀ ℤ)) τ]
-    (B : ι → τ → H)
-    (hsq : ∀ i j t, TransportSquare (B i t) (B j t)
-      (B j (Multiplicative.ofAdd (Finsupp.single i (1 : ℤ)) • t))
-      (B i (Multiplicative.ofAdd (Finsupp.single j (1 : ℤ)) • t)))
-    {w₁ w₂ : FreeGroup ι} (hw : wordDisp w₁ = wordDisp w₂) (t : τ) :
-    freeWordTransport (fun i ↦ MulAction.toPerm (Multiplicative.ofAdd (Finsupp.single i (1 : ℤ))))
-        B w₁ t =
-      freeWordTransport (fun i ↦ MulAction.toPerm (Multiplicative.ofAdd (Finsupp.single i (1 : ℤ))))
-        B w₂ t :=
-  freeWordTransport_eq_of_commute _
-    (fun _ _ ↦ by
-      simpa only [MulAction.toPermHom_apply] using
-        (Commute.all _ _).map (MulAction.toPermHom (Multiplicative (ι →₀ ℤ)) τ)) B
-    (by simpa only [MulAction.toPerm_apply] using hsq) hw t
-
 end TauCeti
