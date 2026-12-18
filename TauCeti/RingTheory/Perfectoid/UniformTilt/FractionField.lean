@@ -40,7 +40,8 @@ addition to the limit sum. In particular the sharp map `x ↦ x₀` of `tiltFiel
 * `TauCeti.Perfectoid.tiltField.equivMathlibTilt_coe`,
   `TauCeti.Perfectoid.tiltField.equivMathlibTilt_symm_algebraMap`: on valuation rings, the
   isomorphism is `tiltField.integerEquivPreTilt`.
-* `TauCeti.Perfectoid.tiltField.coeff_zero_equivMathlibTilt_symm`: the sharp map of the tilt is
+* `TauCeti.Perfectoid.tiltField.coeff_zero_equivMathlibTilt_symm`,
+  `TauCeti.Perfectoid.tiltField.untiltFraction_equivMathlibTilt`: the sharp map of the tilt is
   `PreTilt.untiltFraction`.
 * `TauCeti.Perfectoid.tiltField.coeff_equivMathlibTilt_symm`: the `n`-th term of the sequence
   attached to `x` is `(x ^ (1 / p ^ n))♯`; for `x ∈ PreTilt O_K p` it is
@@ -104,9 +105,17 @@ theorem coeff_zero_equivMathlibTilt_symm
     simp [sharp]
   -- the goal is `sharp` applied to `x`, by definition of `sharp`
   change sharp _ = _
-  rw [map_div₀, WithAbs.ofAbs_div, map_div₀, hsharp, hsharp, map_div₀,
-    PreTilt.untiltFraction_algebraMap, PreTilt.untiltFraction_algebraMap,
-    Algebra.algebraMap_ofSubsemiring_apply, Algebra.algebraMap_ofSubsemiring_apply]
+  simp only [map_div₀, WithAbs.ofAbs_div, hsharp, PreTilt.untiltFraction_algebraMap,
+    Algebra.algebraMap_ofSubsemiring_apply]
+
+/-- **The untilt is the sharp map.** For `y` in the tilt `tiltField p K`, the value
+`PreTilt.untiltFraction` of the corresponding element of Mathlib's tilt is the zeroth term `y♯`
+of `y`. -/
+@[simp]
+theorem untiltFraction_equivMathlibTilt (y : tiltField p K) :
+    PreTilt.untiltFraction 𝒪[K] p _ K (equivMathlibTilt p K y) =
+      uniformTilt.coeff p K 0 (WithAbs.ofAbs y) := by
+  rw [← coeff_zero_equivMathlibTilt_symm, RingEquiv.symm_apply_apply]
 
 /-- **Mathlib's tilt as compatible sequences.** The `n`-th term of the sequence attached to an
 element `x` of Mathlib's tilt is `(x ^ (1 / p ^ n))♯`. -/
