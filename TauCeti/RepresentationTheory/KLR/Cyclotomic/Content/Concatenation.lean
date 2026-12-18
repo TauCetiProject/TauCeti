@@ -19,6 +19,12 @@ The initial-block map restricts to a unital algebra map from `R^Λ(β)` to the c
 at this projection. Taking `ν` to be a simple root gives the scalar action used by
 cyclotomic induction `R^Λ(β + αᵢ)e(β,i)`.
 
+The map `blockConcat` sends `z` to `ι(e(β) ⊗ z)`, and `idempotentInductionMap` gives the
+initial-block action `x ↦ ι(x ⊗ E)` for any idempotent `E` of the final block. These
+generalise the block projection and its initial-block action: taking `E = e(ν)` recovers
+`contentConcatIdempotent` by `blockConcat_contentIdempotent` and the ordinary action by
+`val_idempotentInductionMap_contentIdempotent`.
+
 The fixed-content quotients for propositionally equal strand counts and contents are identified
 by `contentCastAlgEquiv`. Cutting by `e(β, ν)` and then by `e(β + ν, μ)` is cutting by
 `e(β, ν + μ)` when every sequence of content `ν + μ` starts with one of content `ν`
@@ -323,6 +329,49 @@ theorem contentCastAlgEquiv_compressAlgHom {n m : ℕ} (h : n = m) {γ γ' : I �
   rw [IsIdempotentElem.compressAlgHom_apply, IsIdempotentElem.compressAlgHom_apply,
     contentCastAlgEquiv, IsIdempotentElem.cornerAlgEquiv_compress, castAlgEquiv_apply]
 
+section ZeroBlock
+
+/-- With an empty final block of content zero, the block projection `e(β, 0)` is the content
+projection `e(β)`. -/
+@[simp]
+theorem concatIdempotent_zero_right (n : ℕ) (β : I →₀ ℕ) :
+    concatIdempotent P Λ n 0 β 0 = mkAlgHom (contentIdempotent β) := by
+  rw [concatIdempotent_def, contentIdempotent_zero_zeroStrand, map_one, mul_one]
+  exact AlgHom.congr_fun (initialBlockMap_self (P := P) (Λ := Λ) n) _
+
+variable {P Λ} {n m : ℕ} {β ν : I →₀ ℕ}
+
+/-- If the final block is empty, with content zero, the block projection `e(β, ν)` is the unit
+of the total-content algebra `R^Λ(β + ν)`. The strand count `m` and content `ν` are only
+propositionally zero, as for `ν = (Finsupp.single i 0)` on `(Finsupp.single i 0).degree`
+strands. -/
+theorem compressAlgHom_concatIdempotent_eq_one (hm : m = 0) (hν : ν = 0) :
+    (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n + m) (Λ := Λ)
+      (β + ν)).compressAlgHom k (isMulCentral_mkAlgHom_contentIdempotent (β + ν))
+      (concatIdempotent P Λ n m β ν) = 1 := by
+  subst hm hν
+  have he : mkAlgHom (Λ := Λ) (contentIdempotent (P := P) (n := n) β) =
+      mkAlgHom (contentIdempotent (β + 0)) := by rw [add_zero]
+  rw [concatIdempotent_zero_right, he]
+  exact IsIdempotentElem.compressAlgHom_self (R := k) _ _
+
+/-- If the final block is empty, with content zero, the initial-block action of `a ∈ R^Λ(β)` on
+`R^Λ(β + ν)` is the transport `contentCastAlgEquiv` of `a`. -/
+theorem compressAlgHom_val_contentInitialBlockMap_eq_contentCastAlgEquiv (hm : m = 0)
+    (hν : ν = 0)
+    (a : (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) β).Corner) :
+    (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n + m) (Λ := Λ)
+      (β + ν)).compressAlgHom k (isMulCentral_mkAlgHom_contentIdempotent (β + ν))
+      (contentInitialBlockMap P Λ n m β ν a).val =
+      contentCastAlgEquiv P Λ (by omega) (by rw [hν, add_zero]) a := by
+  subst hm hν
+  -- Keep the target strand count explicit so rewriting matches the initial-block map.
+  rw [val_contentInitialBlockMap_apply, contentIdempotent_zero_zeroStrand, map_one, mul_one,
+    ← contentCastAlgEquiv_compressAlgHom P Λ (show n = n + 0 from rfl) (add_zero β).symm,
+    IsIdempotentElem.compressAlgHom_val]
+
+end ZeroBlock
+
 /-- The image of a two-block projection under the next initial-block map is the product
 of its ambient initial-block image and the final content projection. -/
 theorem val_contentInitialBlockMap_contentConcatIdempotent (n₁ n₂ n₃ : ℕ)
@@ -406,6 +455,109 @@ theorem concatIdempotent_mul_initialBlockMap_concatIdempotent (hM : n₁ + n₂ 
     IsIdempotentElem.mul_corner_val]
 
 end Blocks
+
+section Idempotent
+
+variable (β ν) {n m : ℕ}
+
+/-! ### Concatenation with a fixed initial content -/
+
+/-- The non-unital algebra map `z ↦ ι(e(β) ⊗ z)` from the quiver Hecke algebra on `m` strands to
+the cyclotomic algebra of total content `β + ν`: the content projection `e(β)` on the first
+`n` strands, `z` on the last `m` strands, cut down by `e(β + ν)`. -/
+def blockConcat :
+    QuiverHeckeAlgebra P m →ₙₐ[k] (isIdempotentElem_mkAlgHom_contentIdempotent
+      (P := P) (n := n + m) (Λ := Λ) (β + ν)).Corner where
+  toFun z := (isIdempotentElem_mkAlgHom_contentIdempotent (β + ν)).compressAlgHom k
+      (isMulCentral_mkAlgHom_contentIdempotent (β + ν))
+      (initialBlockMap P Λ n (n + m) (by omega) (mkAlgHom (contentIdempotent β))) *
+    (isIdempotentElem_mkAlgHom_contentIdempotent (β + ν)).compressAlgHom k
+      (isMulCentral_mkAlgHom_contentIdempotent (β + ν)) (finalBlockMap P Λ n m z)
+  map_smul' c z := by simp [mul_smul_comm]
+  map_zero' := by simp
+  map_add' z w := by simp [mul_add]
+  map_mul' z w := by
+    -- `a = ι(e(β) ⊗ 1)` is idempotent and commutes with the final block, so
+    -- `(a ι(1 ⊗ z)) (a ι(1 ⊗ w)) = a ι(1 ⊗ zw)`.
+    set C := (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n + m) (Λ := Λ)
+      (β + ν)).compressAlgHom k (isMulCentral_mkAlgHom_contentIdempotent (β + ν))
+    set a := C (initialBlockMap P Λ n (n + m) (by omega)
+      (mkAlgHom (contentIdempotent β)))
+    have hc : Commute (C (finalBlockMap P Λ n m z)) a :=
+      ((commute_initialBlockMap_finalBlockMap P Λ _ _ _ _).map C).symm
+    have hi : IsIdempotentElem a :=
+      (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (Λ := Λ) β).map
+        (C.comp (initialBlockMap P Λ n (n + m) (by omega)))
+    rw [map_mul, map_mul, hc.mul_mul_mul_comm, hi.eq]
+
+/-- `ι(e(β) ⊗ z)` is the compression of the cyclotomic concatenation of `e(β)` and `z`. -/
+theorem blockConcat_apply (z : QuiverHeckeAlgebra P m) :
+    blockConcat P Λ β ν z =
+      (isIdempotentElem_mkAlgHom_contentIdempotent (β + ν)).compressAlgHom k
+        (isMulCentral_mkAlgHom_contentIdempotent (β + ν))
+        (concat P Λ n m (mkAlgHom (contentIdempotent β) ⊗ₜ[k] z)) := by
+  -- After splitting the concatenation, both sides are the defining product of `blockConcat`.
+  rw [concat_tmul, map_mul]
+  rfl
+
+/-- For the content projection `e(ν)` of the final block, `ι(e(β) ⊗ e(ν))` is the block
+projection `e(β, ν)` of cyclotomic induction. -/
+theorem blockConcat_contentIdempotent :
+    blockConcat P Λ β ν (contentIdempotent (P := P) (n := m) ν) =
+      contentConcatIdempotent P Λ n m β ν := by
+  rw [blockConcat_apply, contentConcatIdempotent_def, concatIdempotent_eq_concat]
+
+/-! ### Induction through an idempotent -/
+
+variable {E : QuiverHeckeAlgebra P m} (hE : IsIdempotentElem E)
+
+/-- The unital action of `R^Λ(β)` on the first strands of the corner of `ι(e(β) ⊗ E)`:
+`x ↦ ι(x ⊗ E)`. -/
+def idempotentInductionMap :
+    (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) β).Corner →ₐ[k]
+      (hE.map (blockConcat (n := n) P Λ β ν)).Corner :=
+  (isIdempotentElem_mkAlgHom_contentIdempotent β).cornerAlgHomMul
+    (hE.map (((isIdempotentElem_mkAlgHom_contentIdempotent (β + ν)).compressAlgHom k
+      (isMulCentral_mkAlgHom_contentIdempotent (β + ν))).comp (finalBlockMap P Λ n m)))
+    (((isIdempotentElem_mkAlgHom_contentIdempotent (β + ν)).compressAlgHom k
+      (isMulCentral_mkAlgHom_contentIdempotent (β + ν))).comp
+        (initialBlockMap P Λ n (n + m) (by omega)))
+    (fun x ↦ (commute_initialBlockMap_finalBlockMap P Λ _ _ x E).map
+      ((isIdempotentElem_mkAlgHom_contentIdempotent (β + ν)).compressAlgHom k
+        (isMulCentral_mkAlgHom_contentIdempotent (β + ν))))
+
+/-- The action of `x ∈ R^Λ(β)` is the compression of the concatenation `ι(x ⊗ E)`. -/
+@[simp]
+theorem val_idempotentInductionMap_apply
+    (x : (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) β).Corner) :
+    (idempotentInductionMap P Λ β ν hE x).val =
+      (isIdempotentElem_mkAlgHom_contentIdempotent (β + ν)).compressAlgHom k
+        (isMulCentral_mkAlgHom_contentIdempotent (β + ν))
+        (concat P Λ n m (x.val ⊗ₜ[k] E)) := by
+  rw [concat_tmul, map_mul]
+  exact IsIdempotentElem.val_cornerAlgHomMul_apply _ _ _ _ x
+
+/-- For `E = e(ν)` the action is that of ordinary cyclotomic induction. -/
+theorem val_idempotentInductionMap_contentIdempotent
+    (x : (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) β).Corner) :
+    (idempotentInductionMap P Λ β ν (isIdempotentElem_contentIdempotent (n := m) ν) x).val =
+      (contentInductionMap P Λ n m β ν x).val := by
+  rw [val_idempotentInductionMap_apply, val_contentInductionMap_apply,
+    val_contentInitialBlockMap_apply, concat_tmul]
+
+variable {P β ν} in
+/-- Right multiplication by `ι(e(β) ⊗ z)` intertwines the actions of `R^Λ(β)` through `E` and
+`E'` as soon as `E z = z E'`. -/
+theorem val_idempotentInductionMap_mul_blockConcat {E' z : QuiverHeckeAlgebra P m}
+    (hE' : IsIdempotentElem E') (hz : E * z = z * E')
+    (x : (isIdempotentElem_mkAlgHom_contentIdempotent (P := P) (n := n) (Λ := Λ) β).Corner) :
+    (idempotentInductionMap P Λ β ν hE x).val * blockConcat P Λ β ν z =
+      blockConcat P Λ β ν z * (idempotentInductionMap P Λ β ν hE' x).val := by
+  simp only [val_idempotentInductionMap_apply, blockConcat_apply, ← map_mul,
+    Algebra.TensorProduct.tmul_mul_tmul, IsIdempotentElem.corner_val_mul,
+    IsIdempotentElem.mul_corner_val, hz]
+
+end Idempotent
 
 end CyclotomicQuiverHeckeAlgebra
 

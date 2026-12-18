@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Order.Prod.Lex.Basic
+public import TauCeti.Combinatorics.Young.RobinsonSchensted
 public import TauCeti.Combinatorics.Young.Schensted.Bumping
 public import TauCeti.Data.List.Sort
 
@@ -47,6 +48,13 @@ reverse row insertion from that cell (`TauCeti.reverseRowInsert`) undoes the las
 * `TauCeti.robinsonSchenstedKnuth_injOn` and `TauCeti.exists_robinsonSchenstedKnuth_eq_iff`: the
   correspondence is injective on two-line arrays, and its image consists of the pairs of
   semistandard tableaux of the same shape.
+* `TauCeti.robinsonSchenstedKnuth_map`: the correspondence commutes with relabelling the top
+  letters, and the bottom letters by a monotone map, provided that bottom letters with the same
+  image occur in weakly increasing order. This reduces two-line arrays to arrays of distinct
+  letters.
+* `TauCeti.findIdx?_robinsonSchenstedKnuth_snd`: if the `k`-th top letter occurs only once among
+  the top letters, the row of the recording tableau containing it is the `k`-th letter of the
+  recording word.
 
 ## References
 
@@ -93,12 +101,18 @@ theorem robinsonSchenstedKnuth_append_singleton (ws : List (α × β)) (w : α �
           (robinsonSchenstedKnuth ws).2) := by
   simp [robinsonSchenstedKnuth]
 
+/-- The insertion tableau of a list of pairs is the insertion tableau of its bottom word. -/
+theorem robinsonSchenstedKnuth_fst (ws : List (α × β)) :
+    (robinsonSchenstedKnuth ws).1 = (robinsonSchensted (ws.map Prod.snd)).1 := by
+  induction ws using reverseRecOn with
+  | nil => simp
+  | append_singleton ws w ih => simp [ih]
+
 /-- The insertion tableau is a tableau. -/
 theorem isTableauRows_robinsonSchenstedKnuth_fst (ws : List (α × β)) :
     (robinsonSchenstedKnuth ws).1.IsTableauRows := by
-  induction ws using reverseRecOn with
-  | nil => simp
-  | append_singleton ws w ih => simpa using ih.rowInsert w.2
+  rw [robinsonSchenstedKnuth_fst]
+  exact isTableauRows_robinsonSchensted_fst _
 
 /-- The two tableaux have the same number of rows. -/
 theorem length_robinsonSchenstedKnuth_snd (ws : List (α × β)) :
@@ -131,11 +145,8 @@ theorem length_getD_robinsonSchenstedKnuth_fst (ws : List (α × β)) (i : ℕ) 
 /-- **The insertion tableau has the bottom letters as entries.** -/
 theorem flatten_robinsonSchenstedKnuth_fst_perm (ws : List (α × β)) :
     (robinsonSchenstedKnuth ws).1.flatten.Perm (ws.map Prod.snd) := by
-  induction ws using reverseRecOn with
-  | nil => simp
-  | append_singleton ws w ih =>
-    rw [robinsonSchenstedKnuth_append_singleton, map_append, map_singleton]
-    exact (flatten_rowInsert_perm _ _).trans ((ih.cons _).trans (perm_append_singleton _ _).symm)
+  rw [robinsonSchenstedKnuth_fst]
+  exact flatten_robinsonSchensted_fst_perm _
 
 /-- **The recording tableau has the top letters as entries.** -/
 theorem flatten_robinsonSchenstedKnuth_snd_perm (ws : List (α × β)) :
@@ -145,6 +156,61 @@ theorem flatten_robinsonSchenstedKnuth_snd_perm (ws : List (α × β)) :
   | append_singleton ws w ih =>
     rw [robinsonSchenstedKnuth_append_singleton, map_append, map_singleton]
     exact (flatten_appendToRow_perm _ _ _).trans (ih.append_right _)
+
+/-- **The Robinson--Schensted--Knuth correspondence commutes with relabelling** the top letters by
+any map `g` and the bottom letters by a monotone map `f`, as long as the bottom letters of each
+fibre of `f` occur in weakly increasing order. -/
+theorem robinsonSchenstedKnuth_map {γ δ : Type*} [LinearOrder δ] (g : α → γ) {f : β → δ}
+    (hf : Monotone f) {ws : List (α × β)}
+    (hws : (ws.map Prod.snd).Pairwise fun a b => f a = f b → a ≤ b) :
+    robinsonSchenstedKnuth (ws.map (Prod.map g f)) =
+      ((robinsonSchenstedKnuth ws).1.map (map f), (robinsonSchenstedKnuth ws).2.map (map g)) := by
+  induction ws using reverseRecOn with
+  | nil => simp
+  | append_singleton ws w ih =>
+    rw [map_append, map_singleton] at hws
+    have hws' := (pairwise_append.mp hws).1
+    -- The relabelled bottom word has the relabelled insertion tableau and the same recording word,
+    -- whose last letter is the row of the new cell.
+    have hmap := robinsonSchensted_map hf hws
+    simp only [map_append, map_singleton, robinsonSchensted_append_singleton,
+      robinsonSchensted_map hf hws', ← robinsonSchenstedKnuth_fst, Prod.mk.injEq,
+      append_singleton_inj] at hmap
+    obtain ⟨hins, -, hidx⟩ := hmap
+    rw [map_append, map_singleton, robinsonSchenstedKnuth_append_singleton,
+      robinsonSchenstedKnuth_append_singleton, ih hws']
+    simp only [Prod.map_fst, Prod.map_snd, hins, hidx, appendToRow_map]
+
+/-- **The row of a top letter in the recording tableau**: if the `k`-th top letter of a list of
+pairs occurs only once among the top letters, then it lies in the row of the recording tableau given
+by the `k`-th letter of the recording word of the bottom word. -/
+theorem findIdx?_robinsonSchenstedKnuth_snd [DecidableEq α] {ws : List (α × β)} {k : ℕ}
+    (hk : k < ws.length) (hcount : (ws.map Prod.fst).count ws[k].1 = 1) :
+    (robinsonSchenstedKnuth ws).2.findIdx? (fun row => ws[k].1 ∈ row) =
+      (robinsonSchensted (ws.map Prod.snd)).2[k]? := by
+  induction ws using reverseRecOn with
+  | nil => simp at hk
+  | append_singleton ws w ih =>
+    rw [map_append, map_singleton, count_append] at hcount
+    have hle := rowInsertIndex_le_length_snd ws w.2
+    rw [robinsonSchenstedKnuth_append_singleton, map_append, map_singleton,
+      robinsonSchensted_append_singleton]
+    rcases Nat.lt_or_ge k ws.length with hk' | hk'
+    · rw [getElem_append_left hk'] at hcount ⊢
+      have hpos : 0 < (ws.map Prod.fst).count ws[k].1 :=
+        count_pos_iff.mpr (mem_map_of_mem (getElem_mem hk'))
+      have hzero : count ws[k].1 [w.1] = 0 := by omega
+      have hne : ws[k].1 ≠ w.1 := fun h => count_eq_zero.mp hzero (mem_singleton.mpr h)
+      rw [findIdx?_mem_appendToRow_of_ne hne, ih hk' (by omega),
+        getElem?_append_left (by simpa using hk')]
+    · obtain rfl : k = ws.length := le_antisymm (Nat.le_of_lt_succ (by simpa using hk)) hk'
+      simp only [getElem_concat_length rfl] at hcount ⊢
+      rw [count_singleton_self, Nat.add_eq_right, count_eq_zero] at hcount
+      have hw : w.1 ∉ (robinsonSchenstedKnuth ws).2.flatten := fun hw =>
+        hcount ((flatten_robinsonSchenstedKnuth_snd_perm ws).subset hw)
+      rw [findIdx?_mem_appendToRow_self (fun row hrow hw' => hw (mem_flatten_of_mem hrow hw')) hle,
+        ← length_map (f := Prod.snd), ← length_robinsonSchensted_snd, getElem?_concat_length,
+        robinsonSchenstedKnuth_fst]
 
 variable [LinearOrder α]
 
