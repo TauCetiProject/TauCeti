@@ -152,6 +152,12 @@ def proj (n : ℕ) : LiftedConePoint R → CycleConePoint n R
   | .ray z r => .ray (z : ZMod n) r
   | .interior z a b => .interior (z : ZMod n) a b
 
+@[simp] theorem proj_ray (n : ℕ) (z : ℤ) (r : {x : R // 0 < x}) :
+    (ray z r).proj n = .ray (z : ZMod n) r := (rfl)
+
+@[simp] theorem proj_interior (n : ℕ) (z : ℤ) (a b : {x : R // 0 < x}) :
+    (interior z a b).proj n = .interior (z : ZMod n) a b := (rfl)
+
 /-- Deck translation by `n` (one full turn around the cycle). -/
 def deck (n : ℕ) : LiftedConePoint R ≃ LiftedConePoint R where
   toFun | .ray z r => .ray (z + n) r | .interior z a b => .interior (z + n) a b
@@ -159,8 +165,14 @@ def deck (n : ℕ) : LiftedConePoint R ≃ LiftedConePoint R where
   left_inv p := by cases p <;> simp
   right_inv p := by cases p <;> simp
 
+@[simp] theorem deck_ray (n : ℕ) (z : ℤ) (r : {x : R // 0 < x}) :
+    deck n (ray z r) = ray (z + n) r := (rfl)
+
+@[simp] theorem deck_interior (n : ℕ) (z : ℤ) (a b : {x : R // 0 < x}) :
+    deck n (interior z a b) = interior (z + n) a b := (rfl)
+
 @[simp] theorem proj_deck (n : ℕ) (p : LiftedConePoint R) :
-    (deck n p).proj n = p.proj n := by cases p <;> simp [deck, proj]
+    (deck n p).proj n = p.proj n := by cases p <;> simp
 
 /-- The lifted open star around ray `z : ℤ`. -/
 def openStar (z : ℤ) : Set (LiftedConePoint R) :=
@@ -223,14 +235,14 @@ theorem developingMap_eq_devMatrixInt_mulVec_chart {n : ℕ} {R : Type*} [CommRi
       ext s; fin_cases s <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
     rw [hm]; fin_cases t <;> simp [Matrix.mulVec, dotProduct, Fin.sum_univ_two]
   rcases hp with ⟨r, rfl⟩ | ⟨a, b, rfl⟩ | ⟨a, b, rfl⟩
-  · rw [developingMap_ray, LiftedConePoint.proj, chart_ray_self (by omega), hray_self,
+  · rw [developingMap_ray, LiftedConePoint.proj_ray, chart_ray_self (by omega), hray_self,
       ← Matrix.mulVec_smul]
     congr 1; ext t; fin_cases t <;> simp
-  · rw [developingMap_interior, LiftedConePoint.proj, Int.cast_sub, Int.cast_one,
+  · rw [developingMap_interior, LiftedConePoint.proj_interior, Int.cast_sub, Int.cast_one,
       chart_interior_pred, sub_add_cancel, hray_pred, hray_self, ← Matrix.mulVec_smul,
       ← Matrix.mulVec_smul, ← Matrix.mulVec_add]
     congr 1; ext t; fin_cases t <;> simp
-  · rw [developingMap_interior, LiftedConePoint.proj, chart_interior_self (by omega), hray_self,
+  · rw [developingMap_interior, LiftedConePoint.proj_interior, chart_interior_self (by omega), hray_self,
       hray_succ, ← Matrix.mulVec_smul, ← Matrix.mulVec_smul, ← Matrix.mulVec_add]
     congr 1; ext t; fin_cases t <;> simp [sub_eq_add_neg, add_comm, mul_comm]
 
@@ -246,9 +258,9 @@ theorem developingMap_deck {n : ℕ} {R : Type*} [CommRing R] [LT R]
     simpa [Matrix.mulVec, dotProduct, Fin.sum_univ_two] using
       congrArg (fun x : ℤ => (x : R)) (congrFun (devRayInt_add_length d z) t)
   cases p with
-  | ray z r => simp [LiftedConePoint.deck, developingMap, hvec, Matrix.mulVec_smul]
+  | ray z r => simp [hvec, Matrix.mulVec_smul]
   | interior z a b =>
-    simp [LiftedConePoint.deck, developingMap, show z + n + 1 = z + 1 + n by ring,
+    simp [add_right_comm z (n : ℤ) 1,
       hvec, Matrix.mulVec_add, Matrix.mulVec_smul]
 
 end Developing
