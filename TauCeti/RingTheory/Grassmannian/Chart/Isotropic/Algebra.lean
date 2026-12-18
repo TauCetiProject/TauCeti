@@ -47,7 +47,7 @@ variable {R : Type u} [CommRing R] {M : Type v} [AddCommGroup M] [Module R M] {k
 
 /-- The ideal cutting out the isotropic locus inside the chart at `x`, obtained by evaluating
 the form at the universal point of the chart. -/
-noncomputable def isotropicChartIdeal : Ideal (ChartAlgebra R x) :=
+@[expose] noncomputable def isotropicChartIdeal : Ideal (ChartAlgebra R x) :=
   (chartHomEquiv R x _ (AlgHom.id R _)).val.isotropicLocus ω
 
 /-- The chart ideal is the isotropy ideal at its universal quotient. -/
@@ -124,6 +124,8 @@ noncomputable def isotropicChartQuotientCorepresentableBy :
     exact chartHomEquiv_comp x f.hom (g.hom.comp (Ideal.Quotient.mkₐ R _))
 
 /-- The corepresenting equivalence evaluates a quotient point on the underlying chart. -/
+-- Use this lemma as a named rewrite: `Subfunctor.toFunctor_obj` rewrites the dependent
+-- type of `homEquiv` during simplification, so the left-hand side fails simpNF.
 theorem isotropicChartQuotientCorepresentableBy_homEquiv_apply {A : CommAlgCat.{max u v} R}
     (g : CommAlgCat.of R (ChartAlgebra R x ⧸ isotropicChartIdeal ω x) ⟶ A) :
     ((isotropicChartQuotientCorepresentableBy ω x).homEquiv g).val =

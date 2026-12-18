@@ -431,6 +431,8 @@ noncomputable def isotropicChartCorepresentableBy :
 
 /-- The polynomial point represented by `g` has the evaluations of its two families
 of variables as free block and symmetric coordinates. -/
+-- Use this lemma as a named rewrite: `Subfunctor.toFunctor_obj` rewrites the dependent
+-- type of `homEquiv` during simplification, so the left-hand side fails simpNF.
 theorem isotropicChartCorepresentableBy_homEquiv_apply {A : CommAlgCat.{max u u'} R}
     (g : CommAlgCat.of R (MvPolynomial (Fin r × (κ ⊕ κ) ⊕ Sym2 (Fin r)) R) ⟶ A) :
     ((isotropicChartCorepresentableBy b e hb).homEquiv g).val =

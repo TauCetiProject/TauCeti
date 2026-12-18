@@ -100,7 +100,7 @@ base change of `ω` to `A`
 (`Module.Grassmannian.schemeIsotropicLocus_le_ker_toSchemeHom_iff`). Over an affine open `U`, its
 ideal is `Module.Grassmannian.isotropicLocus` of the point over `Γ(G(k, M), U)` classifying the
 inclusion of `U`. -/
-noncomputable def schemeIsotropicLocus (ω : LinearMap.BilinForm R M) :
+@[expose] noncomputable def schemeIsotropicLocus (ω : LinearMap.BilinForm R M) :
     (scheme R M k).IdealSheafData :=
   schemeIdealLocus (R := R) (M := M) (k := k) (fun N ↦ N.isotropicLocus ω)
     fun f N ↦ isotropicLocus_map f N ω

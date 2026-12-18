@@ -8,8 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.Grassmannian.Isotropic.Basic
 public import TauCeti.RingTheory.Grassmannian.Chart.Isotropic.Algebra
 
-import TauCeti.AlgebraicGeometry.IdealSheaf.OfIdealTop
-
 /-!
 # Affine charts on the isotropic Grassmannian
 
@@ -42,29 +40,12 @@ namespace Module.Grassmannian
 variable {R : Type u} [CommRing R] {M : Type u} [AddCommGroup M] [Module R M] {k : ℕ}
   (ω : LinearMap.BilinForm R M) (x : Fin k → M)
 
-/-- Pulling the isotropic ideal back to a chart gives the kernel of the quotient
-by the isotropy equations at the universal point. -/
-theorem comap_chartι_schemeIsotropicLocus :
-    (schemeIsotropicLocus k ω).comap (chartι R x) =
-      (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk (isotropicChartIdeal ω x))) :
-        Spec (.of (ChartAlgebra R x ⧸ isotropicChartIdeal ω x)) ⟶
-          Spec (.of (ChartAlgebra R x))).ker := by
-  rw [← toSchemeHom_chartHomEquiv_id x, comap_toSchemeHom_schemeIsotropicLocus,
-    Scheme.Hom.ker_Spec_map]
-  simp only [CommRingCat.hom_ofHom, Ideal.mk_ker, isotropicChartIdeal_def]
-
-local instance isClosedImmersion_isotropicChartQuotient :
-    IsClosedImmersion
-      (Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk (isotropicChartIdeal ω x))) :
-        Spec (.of (ChartAlgebra R x ⧸ isotropicChartIdeal ω x)) ⟶ Spec (.of (ChartAlgebra R x))) :=
-  IsClosedImmersion.spec_of_surjective _ Ideal.Quotient.mk_surjective
-
 /-- The pullback of the isotropic locus to the chart at `x` is the spectrum of the chart
 algebra modulo the isotropy equations at the universal point. -/
-noncomputable def isotropicChartIso :
+noncomputable abbrev isotropicChartIso :
     Spec (.of (ChartAlgebra R x ⧸ isotropicChartIdeal ω x)) ≅
       ((schemeIsotropicLocus k ω).subschemeι ⁻¹ᵁ (chartι R x).opensRange).toScheme :=
-  chartToLocusIso (comap_chartι_schemeIsotropicLocus ω x)
+  idealLocusChartIso (fun N ↦ N.isotropicLocus ω) (fun f N ↦ isotropicLocus_map f N ω) x
 
 /-- The map to the ambient Grassmannian is the quotient immersion followed by the chart
 inclusion. -/
@@ -73,8 +54,9 @@ theorem isotropicChartIso_hom_ι_subschemeι :
     (isotropicChartIso ω x).hom ≫
       ((schemeIsotropicLocus k ω).subschemeι ⁻¹ᵁ (chartι R x).opensRange).ι ≫
         (schemeIsotropicLocus k ω).subschemeι =
-      Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk (isotropicChartIdeal ω x))) ≫ chartι R x := by
-  rw [isotropicChartIso, chartToLocusIso_hom_ι_assoc, chartToLocus_subschemeι]
+      Spec.map (CommRingCat.ofHom (Ideal.Quotient.mk (isotropicChartIdeal ω x))) ≫ chartι R x :=
+  idealLocusChartIso_hom_ι_subschemeι (fun N ↦ N.isotropicLocus ω)
+    (fun f N ↦ isotropicLocus_map f N ω) x
 
 /-- The isomorphism from the chart quotient is over the base scheme. -/
 @[reassoc]
@@ -83,7 +65,10 @@ theorem isotropicChartIso_hom_toSpec :
       ((schemeIsotropicLocus k ω).subschemeι ⁻¹ᵁ (chartι R x).opensRange).ι ≫
         (schemeIsotropicLocus k ω).subschemeι ≫ toSpec R M k =
       Spec.map (CommRingCat.ofHom (algebraMap R (ChartAlgebra R x ⧸ isotropicChartIdeal ω x))) := by
-  rw [isotropicChartIso_hom_ι_subschemeι_assoc, specMap_quotient_mk_chartι_toSpec]
+  exact (idealLocusChartIso_hom_ι_assoc (fun N ↦ N.isotropicLocus ω)
+    (fun f N ↦ isotropicLocus_map f N ω) x _).trans
+    (idealLocusChartι_subschemeι_toSpec (fun N ↦ N.isotropicLocus ω)
+      (fun f N ↦ isotropicLocus_map f N ω) x)
 
 variable {ω x} {A : Type u} [CommRing A] [Algebra R A]
 
