@@ -54,8 +54,6 @@ condition on the logarithmic derivative is taken as the definition.
 
 * `TauCeti.mem_sigmaAnalyticAddHom_iff`, `TauCeti.mem_sigmaAnalyticAddHom_iff_map_mul`: the two
   forms of the defining condition.
-* `TauCeti.finrank_comap_addLogDeriv`: the characters whose logarithmic derivative lies in a
-  subspace `V` of `Hom_{ℚ_p}(K, E)` form a space of dimension `1 + dim V`.
 * `TauCeti.finrank_sigmaAnalyticAddHom`: `dim_E Hom_σ(Kˣ, E) = 2`.
 * `TauCeti.sigmaAnalyticAddHom_eq_top_iff`: every continuous character is locally `σ`-analytic
   exactly when `[K : ℚ_p] = 1`.
@@ -84,26 +82,16 @@ variable {p : ℕ} [Fact p.Prime] {K : Type*} [Field K] [ValuativeRel K] [Topolo
   {E : Type*} [Field E] [Algebra ℚ_[p] E] [TopologicalSpace E] [IsTopologicalRing E]
   [ContinuousSMul ℚ_[p] E] [T2Space E]
 
-variable (p K E) in
-/-- The continuous characters of `Kˣ` whose logarithmic derivative lies in a subspace `V` of
-`Hom_{ℚ_p}(K, E)` form a space of dimension `1 + dim V`: the smooth line together with a lift of
-`V`. -/
-theorem finrank_comap_addLogDeriv (V : Submodule E (K →ₗ[ℚ_[p]] E)) :
-    finrank E (V.comap (addLogDeriv p K E)) = 1 + finrank E V := by
-  have := finite_continuousAddHom_units p K E
-  have h := LinearMap.finrank_range_add_finrank_ker (K := E) (V := V.comap (addLogDeriv p K E))
-    ((addLogDeriv p K E).domRestrict (V.comap (addLogDeriv p K E)))
-  rw [LinearMap.range_domRestrict, Submodule.map_comap_eq_of_surjective
-      (addLogDeriv_surjective K E), LinearMap.ker_domRestrict,
-    (Submodule.comapSubtypeEquivOfLe (LinearMap.ker_le_comap _)).finrank_eq,
-    finrank_ker_addLogDeriv] at h
-  omega
-
 /-- **Locally `σ`-analytic characters.** The space `Hom_σ(Kˣ, E)` of continuous additive
 characters `ψ : Kˣ → E` whose logarithmic derivative factors through the embedding `σ : K → E`,
 that is, is an `E`-multiple of `σ`. Near `1` such a character is `c • σ ∘ log`. -/
 def sigmaAnalyticAddHom (σ : K →ₐ[ℚ_[p]] E) : Submodule E (continuousAddHom (Additive Kˣ) E E) :=
   (E ∙ σ.toLinearMap).comap (addLogDeriv p K E)
+
+/-- `Hom_σ(Kˣ, E)` is the preimage under the logarithmic derivative of the line spanned by `σ`. -/
+theorem sigmaAnalyticAddHom_def (σ : K →ₐ[ℚ_[p]] E) :
+    sigmaAnalyticAddHom σ = (E ∙ σ.toLinearMap).comap (addLogDeriv p K E) :=
+  (rfl)
 
 variable {σ τ : K →ₐ[ℚ_[p]] E} {ψ : continuousAddHom (Additive Kˣ) E E}
 
@@ -111,7 +99,7 @@ variable {σ τ : K →ₐ[ℚ_[p]] E} {ψ : continuousAddHom (Additive Kˣ) E E
 `E`-multiple of `σ`. -/
 theorem mem_sigmaAnalyticAddHom_iff :
     ψ ∈ sigmaAnalyticAddHom σ ↔ ∃ c : E, addLogDeriv p K E ψ = c • σ.toLinearMap := by
-  rw [sigmaAnalyticAddHom, Submodule.mem_comap, Submodule.mem_span_singleton]
+  rw [sigmaAnalyticAddHom_def, Submodule.mem_comap, Submodule.mem_span_singleton]
   exact exists_congr fun _ ↦ eq_comm
 
 /-- A continuous character is locally `σ`-analytic exactly when its logarithmic derivative is
@@ -146,7 +134,7 @@ valuation and a character that is `σ ∘ log` near `1`. -/
 theorem finrank_sigmaAnalyticAddHom : finrank E (sigmaAnalyticAddHom σ) = 2 := by
   have hσ : σ.toLinearMap ≠ 0 := fun h ↦ one_ne_zero (α := E) <| by
     simpa using LinearMap.congr_fun h (1 : K)
-  rw [sigmaAnalyticAddHom, finrank_comap_addLogDeriv, finrank_span_singleton hσ]
+  rw [sigmaAnalyticAddHom_def, finrank_comap_addLogDeriv, finrank_span_singleton hσ]
 
 variable (σ) in
 /-- Every continuous character of `Kˣ` is locally `σ`-analytic exactly when `K = ℚ_p`, that is,
@@ -163,7 +151,7 @@ theorem sigmaAnalyticAddHom_eq_top_iff : sigmaAnalyticAddHom σ = ⊤ ↔ finran
 `τ`-analytic are the smooth ones. -/
 theorem sigmaAnalyticAddHom_inf_sigmaAnalyticAddHom (h : σ ≠ τ) :
     sigmaAnalyticAddHom σ ⊓ sigmaAnalyticAddHom τ = LinearMap.ker (addLogDeriv p K E) := by
-  rw [sigmaAnalyticAddHom, sigmaAnalyticAddHom, ← Submodule.comap_inf,
+  rw [sigmaAnalyticAddHom_def, sigmaAnalyticAddHom_def, ← Submodule.comap_inf,
     disjoint_iff.mp ((linearIndependent_algHom_toLinearMap ℚ_[p] K E).iSupIndep_span_singleton
       |>.pairwiseDisjoint h), Submodule.comap_bot]
 

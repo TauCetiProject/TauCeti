@@ -54,7 +54,7 @@ block (`κ = Unit`) these are the characters smooth up to a twist `ψ₀ ∘ det
   the characters smooth up to twists by the block determinants that are moreover locally
   `σ`-analytic are those smooth up to twists by locally `σ`-analytic block characters.
 * `Submodule.finrank_pi_sup_map_funLeft`, `Submodule.finrank_pi_sup_range_funLeft`: for finite
-  `ι`, `κ`, finite-dimensional `M` over a division ring, surjective `b` and `S ≤ S'`, the dimension
+  `ι`, `κ`, finite-dimensional `S'` over a division ring, surjective `b` and `S ≤ S'`, the dimension
   of the submodule of tuples in `S` up to tuples `u ∘ b` with `u` taking values in `S'` is
   `card ι * finrank R S + card κ * (finrank R S' - finrank R S)`; for `S' = ⊤` this is the
   dimension of the submodule above.
@@ -166,17 +166,7 @@ fibres of `b` are those that lie in `S` up to tuples `u ∘ b` with `u` taking v
 theorem pi_sup_range_funLeft_inf_pi {S S' : Submodule R M} (h : S ≤ S') (b : ι → κ) :
     (pi univ (fun _ ↦ S) ⊔ LinearMap.range (LinearMap.funLeft R M b)) ⊓ pi univ (fun _ ↦ S') =
       pi univ (fun _ ↦ S) ⊔ (pi univ fun _ ↦ S').map (LinearMap.funLeft R M b) := by
-  have hmap : (pi univ fun _ ↦ S').map (LinearMap.funLeft R M b) ≤ pi univ fun _ ↦ S' := by
-    rintro _ ⟨u, hu, rfl⟩ i -
-    exact hu (b i) trivial
-  refine le_antisymm (fun v ⟨hv, hv'⟩ ↦ ?_) (sup_le (le_inf le_sup_left (pi_mono fun _ _ ↦ h))
-    (le_inf (LinearMap.map_le_range.trans le_sup_right) hmap))
-  obtain ⟨s, hs, w, hw, rfl⟩ := mem_sup.mp hv
-  -- The block-constant part `w = (s + w) - s` takes values in `S'`.
-  have hw' : w ∈ pi univ (fun _ ↦ S') ⊓ LinearMap.range (LinearMap.funLeft R M b) :=
-    ⟨fun i _ ↦ by simpa using S'.sub_mem (hv' i trivial) (h (hs i trivial)), hw⟩
-  rw [pi_univ_inf_range_funLeft] at hw'
-  exact add_mem (mem_sup_left hs) (mem_sup_right hw')
+  rw [sup_inf_assoc_of_le _ (pi_mono fun _ _ ↦ h), inf_comm, pi_univ_inf_range_funLeft]
 
 end Ring
 
@@ -184,21 +174,23 @@ section DivisionRing
 
 variable [DivisionRing R] [AddCommGroup M] [Module R M]
 
-/-- For finite `ι` and `κ`, finite-dimensional `M`, surjective `b` and `S ≤ S'`, the tuples in
-`ι → M` that lie in `S` up to tuples `u ∘ b` with `u` taking values in `S'` form a submodule of
+/-- For finite `ι` and `κ`, surjective `b` and `S ≤ S'` with `S'` finite-dimensional, the tuples
+in `ι → M` that lie in `S` up to tuples `u ∘ b` with `u` taking values in `S'` form a submodule of
 dimension `card ι * finrank R S + card κ * (finrank R S' - finrank R S)`. -/
-theorem finrank_pi_sup_map_funLeft [Fintype ι] [Fintype κ] [FiniteDimensional R M]
-    {S S' : Submodule R M} (h : S ≤ S') {b : ι → κ} (hb : Surjective b) :
+theorem finrank_pi_sup_map_funLeft [Fintype ι] [Fintype κ] {S S' : Submodule R M}
+    [FiniteDimensional R S'] (h : S ≤ S') {b : ι → κ} (hb : Surjective b) :
     finrank R ↥(pi univ (fun _ ↦ S) ⊔ (pi univ fun _ ↦ S').map (LinearMap.funLeft R M b)) =
       Fintype.card ι * finrank R S + Fintype.card κ * (finrank R S' - finrank R S) := by
+  have := finiteDimensional_of_le h
+  have : FiniteDimensional R (pi univ fun _ : ι ↦ S) := .equiv (piEquiv _).symm
+  have : FiniteDimensional R (pi univ fun _ : κ ↦ S') := .equiv (piEquiv _).symm
   have hinj := LinearMap.funLeft_injective_of_surjective R M b hb
   -- The two summands meet in the tuples `u ∘ b` with `u` taking values in `S`.
   have hinf : pi univ (fun _ ↦ S) ⊓ (pi univ fun _ ↦ S').map (LinearMap.funLeft R M b) =
       (pi univ fun _ ↦ S).map (LinearMap.funLeft R M b) := by
     refine le_antisymm ((inf_le_inf_left _ LinearMap.map_le_range).trans
-      (pi_univ_inf_range_funLeft S b).le) (le_inf ?_ (map_mono (pi_mono fun _ _ ↦ h)))
-    rintro _ ⟨u, hu, rfl⟩ i -
-    exact hu (b i) trivial
+      (pi_univ_inf_range_funLeft S b).le) (le_inf
+        ((pi_univ_inf_range_funLeft S b).ge.trans inf_le_left) (map_mono (pi_mono fun _ _ ↦ h)))
   have h' := finrank_sup_add_finrank_inf_eq (pi univ fun _ ↦ S)
     ((pi univ fun _ ↦ S').map (LinearMap.funLeft R M b))
   rw [hinf, ← (equivMapOfInjective _ hinj _).finrank_eq,
