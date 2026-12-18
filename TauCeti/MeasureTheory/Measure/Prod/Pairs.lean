@@ -44,20 +44,4 @@ theorem exists_pair_of_fiber_bounds {α β : Type*} [MeasurableSpace α] [Measur
       rw [mul_add]
       exact add_le_add (mul_le_mul_right (measure_mono inter_subset_right) _) hr
 
-/-- A single relative tolerance works when the comparison of volumes
-and both fiber bounds are uniform. -/
-theorem exists_pair_tolerance {a b L : ℝ≥0∞} (ha : a ≠ 0) (ha' : a ≠ ∞) (hb : b ≠ ∞)
-    (hL : L ≠ ∞) :
-    ∃ r : ℝ≥0∞, 0 < r ∧ ∀ {s t x y : ℝ≥0∞}, s ≠ 0 → s ≠ ∞ → t ≤ L * s →
-      x ≤ r * t → y ≤ r * t → a * x + b * y < a * s := by
-  obtain ⟨r, hr, hm⟩ := ENNReal.exists_pos_mul_lt
-    (ENNReal.mul_ne_top (ENNReal.add_ne_top.mpr ⟨ha', hb⟩) hL) ha
-  refine ⟨r, hr, fun {s t x y} hs hs' hle hx hy ↦ ?_⟩
-  calc
-    a * x + b * y ≤ a * (r * t) + b * (r * t) := by gcongr
-    _ = (a + b) * (r * t) := (add_mul _ _ _).symm
-    _ ≤ (a + b) * (r * (L * s)) := by gcongr
-    _ = r * ((a + b) * L) * s := by ac_rfl
-    _ < a * s := ENNReal.mul_lt_mul_left hs hs' hm
-
 end MeasureTheory

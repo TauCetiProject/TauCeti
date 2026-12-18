@@ -33,6 +33,10 @@ almost-everywhere measurable map, the measurable subset is further shrunk by the
 the map differs from a measurable one. A strongly measurable map has separable range, which is
 second countable in a pseudometrizable target, so the theorem applies to it through its range.
 
+For the compact versions, the graph measure concentrates on points of the form
+`(x, f x)`. The first projection from a compact set of such points onto its image is
+a quotient map. The second projection gives continuity of `f` on that image.
+
 The theorem is the bridge from measurability to topology in arguments about weak convergence of
 measures: it lets a Borel map be treated as a continuous one on a closed set carrying almost all
 of the mass, so that the portmanteau theorem, which only sees closed and open sets, applies to
@@ -43,9 +47,7 @@ maps produced by `ProbabilityTheory.HasLaw` are only almost-everywhere measurabl
 
 * `AEMeasurable.exists_isCompact_measure_sdiff_lt_continuousOn` — compact approximation on a
   finite-measure set under inner regularity of the graph measure, with no countability or
-  separation assumption on the target. The graph measure concentrates on points of the form
-  `(x, f x)`. The first projection from a compact set of such points onto its image is a
-  quotient map. The second projection therefore gives continuity of `f` on that image.
+  separation assumption on the target.
 * `Measurable.exists_isClosed_measure_sdiff_lt_continuousOn` — **Lusin's theorem**: a measurable
   map into a second-countable space is continuous on a closed subset of any null measurable set
   `s` of finite measure whose complement in `s` has measure less than any prescribed `ε > 0`;
@@ -64,8 +66,8 @@ maps produced by `ProbabilityTheory.HasLaw` are only almost-everywhere measurabl
   semicontinuous function, with values in a second-countable linear order, of a map that is
   continuous on measurable sets with arbitrarily small complement mass is almost-everywhere
   measurable.
-* `AEMeasurable.exists_isCompact_continuousOn` gives a compact set inside a prescribed
-  conull set, using inner regularity of the graph measure. The target can lack a countable basis.
+* `AEMeasurable.exists_isCompact_measure_compl_lt_continuousOn` gives a compact subset of
+  a conull set with small complement. The target need not have a countable basis.
 
 ## References
 
@@ -269,7 +271,8 @@ theorem _root_.AEMeasurable.exists_isCompact_measure_sdiff_lt_continuousOn {μ :
     exact (continuous_snd.comp continuous_subtypeVal).congr fun z ↦ hb z (hK z.property).1
 
 /-- Lusin's theorem inside a prescribed conull set for a finite measure. -/
-theorem _root_.AEMeasurable.exists_isCompact_continuousOn {μ : Measure X} [IsFiniteMeasure μ]
+theorem _root_.AEMeasurable.exists_isCompact_measure_compl_lt_continuousOn
+    {μ : Measure X} [IsFiniteMeasure μ]
     {f : X → Y} (hf : AEMeasurable f μ)
     [(μ.map fun x ↦ (x, f x)).InnerRegularCompactLTTop]
     {A : Set X} (hA : ∀ᵐ x ∂μ, x ∈ A)

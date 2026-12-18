@@ -922,17 +922,4 @@ theorem measure_mul_mem_le_preimage_mul_inv (K : Set G) (g : G) :
   rw [he]
   exact mul_mem_mul hu (inv_mem_inv.mpr hw)
 
-/-- If `g * v⁻¹ ∈ W` and the right translate of `B` by `v` lies in `T`,
-then enlarging `W` by the inverses of elements of `B` captures a subset of
-`T` of measure at least `m B` under the map `z ↦ g * z⁻¹`. -/
-theorem le_measure_mul_inv_mem_mul {W : Set G} {B T : Set U} {g : G} {v : U}
-    (hv : g * v.val⁻¹ ∈ W) (ht : ∀ w ∈ B, w * v ∈ T) :
-    m B ≤ m {z : U | z ∈ T ∧ g * z.val⁻¹ ∈ W * (Subtype.val '' B)⁻¹} := by
-  rw [← measure_preimage_mul_right m v⁻¹ B, ← image_mul_right]
-  apply measure_mono
-  rintro _ ⟨w, hw, rfl⟩
-  refine ⟨ht w hw, ?_⟩
-  rw [Subgroup.coe_mul, mul_inv_rev, ← mul_assoc]
-  exact mul_mem_mul hv (inv_mem_inv.mpr (mem_image_of_mem _ hw))
-
 end MeasureTheory.Measure
