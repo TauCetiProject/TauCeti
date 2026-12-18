@@ -316,13 +316,10 @@ theorem exists_int_eventually_integral_mul_cutoffCurrent_apply_mfderiv_eq
       G (t, z) ∈ O) ∧ ∀ z ∈ closedBall (0 : ℂ) b, G (t, z) ∈ W := by
     refine (((isCompact_closedBall 0 b).inter_right
       (isClosed_le continuous_const continuous_norm)).eventually_forall_mem_of_continuousWithinAt
-        (F := fun t z ↦ G (t, z)) (subset_univ _) hO
-        (fun _ _ ↦ hG.continuous.continuousWithinAt) fun z hz ↦ ?_).and
-      ((isCompact_closedBall 0 b).eventually_forall_mem_of_continuousWithinAt
-        (F := fun t z ↦ G (t, z)) (subset_univ _) hW
-        (fun _ _ ↦ hG.continuous.continuousWithinAt) fun z hz ↦ ?_)
-    · exact (hG0 z).symm ▸ hσO z hz.1 hz.2
-    · exact (hG0 z).symm ▸ hσW (mem_image_of_mem σ hz)
+        (subset_univ _) hO (fun _ _ ↦ hG.continuous.continuousWithinAt) fun z hz ↦ ?_).and
+      ((isCompact_closedBall 0 b).eventually_forall_mem_of_continuousWithinAt (subset_univ _) hW
+        (fun _ _ ↦ hG.continuous.continuousWithinAt) fun z hz ↦ ?_) <;> rw [hG0]
+    exacts [hσO z hz.1 hz.2, hσW (mem_image_of_mem σ hz)]
   obtain ⟨ε, hε, hεnear⟩ := Metric.eventually_nhds_iff_ball.1 hnear
   -- The pairings of the moved discs.
   set P : ι → (Fin d → ℝ) → ℝ := fun k t ↦ ∫ z : ℂ, ψ z * Θ k (G (t, z))
@@ -343,12 +340,11 @@ theorem exists_int_eventually_integral_mul_cutoffCurrent_apply_mfderiv_eq
   -- They are quantized for small times,
   have hPint (k : ι) (hk : ∀ y ∈ O, α k y ≠ 0 ∧ χ (‖α k y‖ ^ 2) = 1) (t : Fin d → ℝ)
       (ht : t ∈ ball (0 : Fin d → ℝ) ε) : ∃ n : ℤ, P k t = 2 * π * n := by
-    obtain ⟨htO, htW⟩ := hεnear t ht
     rw [hPslice k t _ rfl]
     exact exists_int_integral_mul_cutoffCurrent_apply_mfderiv_eq (hL k) (hslice t) hr
-      (hψ.of_le (by simp)) hψr hψb (hα k) hχ hχ₀ (fun z hz hzr ↦ hk _ (htO z ⟨hz, hzr⟩))
+      (hψ.of_le (by simp)) hψr hψb (hα k) hχ hχ₀ (fun z hz hzr ↦ hk _ ((hεnear t ht).1 z ⟨hz, hzr⟩))
       (e := fun z ↦ e (G (t, z))) (he.comp (hslice t)) (hW.preimage (hslice t).continuous)
-      (fun z hz ↦ htW z hz) fun z hz ↦ he₁ _ hz
+      (hεnear t ht).2 fun z hz ↦ he₁ _ hz
   -- and continuous in the time, hence constant on the ball of times.
   have hPconst (k : ι) (hk : ∀ y ∈ O, α k y ≠ 0 ∧ χ (‖α k y‖ ^ 2) = 1) :
       ∀ t ∈ ball (0 : Fin d → ℝ) ε, P k t = P k 0 := fun t ht ↦
@@ -358,7 +354,6 @@ theorem exists_int_eventually_integral_mul_cutoffCurrent_apply_mfderiv_eq
   obtain ⟨n, hn⟩ := hstab (ball_mem_nhds 0 hε) (ν := ν) hΘ hlim (c := fun k ↦ P k 0)
     (hvac.mono fun k hk t ht ↦ hPconst k hk t ht)
     (hvac.mono fun k hk ↦ hPint k hk 0 (mem_ball_self hε))
-  refine ⟨n, hn.mono fun k hk ↦ ?_⟩
-  rw [← hk, hPslice k 0 σ (funext hG0)]
+  exact ⟨n, hn.mono fun k hk ↦ by rw [← hk, hPslice k 0 σ (funext hG0)]⟩
 
 end CovariantDerivative.IsHermitianLine
