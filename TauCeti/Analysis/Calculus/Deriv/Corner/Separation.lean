@@ -5,7 +5,7 @@ Authors: Ayush Khaitan, Riccardo Brasca
 -/
 module
 
-public import Mathlib.Analysis.Calculus.Deriv.Basic
+public import TauCeti.Analysis.Calculus.Deriv.Basic
 public import TauCeti.Analysis.Normed.Module.Ray
 import Mathlib.Tactic.Linarith
 import Mathlib.Tactic.Positivity
@@ -30,22 +30,6 @@ open scoped Topology
 
 variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E]
 
-private theorem exists_arc_bounds {γ : ℝ → E} {v : E} {x ε : ℝ}
-    (h : HasDerivWithinAt γ v (Ici x) x) (hε : 0 < ε) :
-    ∃ δ > 0, ∀ s ∈ Icc x (x + δ),
-      ‖γ s - γ x - (s - x) • v‖ ≤ ε * (s - x) ∧
-      ‖γ s - γ x‖ ≤ (‖v‖ + ε) * (s - x) := by
-  obtain ⟨u, hu, hb⟩ := mem_nhdsGE_iff_exists_Icc_subset.mp (h.isLittleO.bound hε)
-  refine ⟨u - x, sub_pos.2 hu, fun s hs ↦ ?_⟩
-  have hsx : 0 ≤ s - x := sub_nonneg.2 hs.1
-  have he : ‖γ s - γ x - (s - x) • v‖ ≤ ε * ‖s - x‖ :=
-    hb ⟨hs.1, by simpa using hs.2⟩
-  rw [Real.norm_eq_abs, abs_of_nonneg hsx] at he
-  refine ⟨he, ?_⟩
-  have hn := norm_le_insert' (γ s - γ x) ((s - x) • v)
-  rw [norm_smul, Real.norm_eq_abs, abs_of_nonneg hsx] at hn
-  nlinarith
-
 /-- Near their starting parameters, the sum of the displacements along two arcs is bounded by
 a constant times the distance between their endpoints if their initial velocities are on
 distinct rays. The arcs are translated to have the same starting point, and only the right
@@ -58,8 +42,8 @@ theorem HasDerivWithinAt.exists_norm_add_norm_le_mul_norm_sub_of_not_sameRay
       ‖γ₁ s - γ₁ x₁‖ + ‖γ₂ t - γ₂ x₂‖ ≤
         C * ‖(γ₁ s - γ₁ x₁) - (γ₂ t - γ₂ x₂)‖ := by
   obtain ⟨m, hm, hmv⟩ := TauCeti.exists_mul_add_le_norm_sub_of_not_sameRay hns
-  obtain ⟨δ₁, hδ₁, hb₁⟩ := exists_arc_bounds h₁ (half_pos hm)
-  obtain ⟨δ₂, hδ₂, hb₂⟩ := exists_arc_bounds h₂ (half_pos hm)
+  obtain ⟨δ₁, hδ₁, hb₁⟩ := h₁.exists_pos_norm_sub_smul_le_and_norm_sub_le (half_pos hm)
+  obtain ⟨δ₂, hδ₂, hb₂⟩ := h₂.exists_pos_norm_sub_smul_le_and_norm_sub_le (half_pos hm)
   let C₀ := ‖v₁‖ + ‖v₂‖ + m
   have hC₀ : 0 < C₀ := by positivity
   refine ⟨min δ₁ δ₂, lt_min hδ₁ hδ₂, 2 * C₀ / m, by positivity, fun s hs t ht ↦ ?_⟩
