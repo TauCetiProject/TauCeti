@@ -22,6 +22,8 @@ so the closed forms here hold for all real endpoints.
 
 ## Main results
 
+* `TauCeti.hasDerivAt_mul_sqrt_one_sub_sq_add_arcsin_div_two`: the derivative of the normalized
+  primitive `(t √(1 - t²) + arcsin t) / 2` is `√(1 - t²)` away from `t = ±1`.
 * `TauCeti.integral_sqrt_const_sq_sub_sq`: the integral between any two real numbers.
 * `TauCeti.integral_sqrt_const_sq_sub_sq_right`: the integral from `a` to `R`, which is
   `(R² arccos (a / R) - a √(R² - a²)) / 2`.
@@ -36,9 +38,10 @@ namespace TauCeti
 
 variable {R : ℝ}
 
-/-- Away from the endpoints, the normalized semicircle primitive has derivative
-`√(1 - x²)`, including outside the unit interval where the derivative vanishes. -/
-theorem hasDerivAt_semicirclePrimitive {x : ℝ} (hm : x ≠ -1) (hp : x ≠ 1) :
+/-- Away from `x = ±1`, the normalized semicircle primitive `(t √(1 - t²) + arcsin t) / 2` has
+derivative `√(1 - x²)`, including outside the unit interval where the derivative vanishes. -/
+theorem hasDerivAt_mul_sqrt_one_sub_sq_add_arcsin_div_two {x : ℝ} (hm : x ≠ -1)
+    (hp : x ≠ 1) :
     HasDerivAt (fun t ↦ (t * √(1 - t ^ 2) + arcsin t) / 2) (√(1 - x ^ 2)) x := by
   have hne : 1 - x ^ 2 ≠ 0 := by
     rw [← one_pow 2, sq_sub_sq]
@@ -68,7 +71,7 @@ theorem integral_sqrt_const_sq_sub_sq (R a b : ℝ) :
     ((countable_singleton (-|R|)).insert |R|) (by fun_prop) (fun t ht ↦ ?_)
     (hi.intervalIntegrable _ _)
   simp only [mem_sdiff, mem_insert_iff, mem_singleton_iff, not_or] at ht
-  have hd := hasDerivAt_semicirclePrimitive (x := t / |R|)
+  have hd := hasDerivAt_mul_sqrt_one_sub_sq_add_arcsin_div_two (x := t / |R|)
     (by rw [Ne, div_eq_iff hr.ne', neg_one_mul]; exact ht.2.2)
     (by rw [Ne, div_eq_one_iff_eq hr.ne']; exact ht.2.1)
   convert (hd.comp t ((hasDerivAt_id t).div_const |R|)).const_mul (R ^ 2) using 1

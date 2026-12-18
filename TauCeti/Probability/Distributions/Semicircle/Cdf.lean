@@ -59,8 +59,8 @@ private lemma hasDerivAt_semicircle_cdf_formula {x : ℝ} (hx : x ∈ Ioo (-1 : 
     HasDerivAt (fun y : ℝ ↦ 1 / 2 + (y * √(1 - y ^ 2) + arcsin y) / π)
       (semicirclePDFReal x) x := by
   rw [semicirclePDFReal_apply]
-  convert ((hasDerivAt_semicirclePrimitive hx.1.ne' hx.2.ne).const_mul (2 / π)).const_add
-    (1 / 2) using 1
+  convert ((hasDerivAt_mul_sqrt_one_sub_sq_add_arcsin_div_two hx.1.ne' hx.2.ne).const_mul
+    (2 / π)).const_add (1 / 2) using 1
   ext y
   ring
 
