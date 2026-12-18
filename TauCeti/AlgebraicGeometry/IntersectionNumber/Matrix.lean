@@ -8,7 +8,6 @@ module
 public import TauCeti.AlgebraicGeometry.IntersectionNumber.SpecialFiber
 public import TauCeti.AlgebraicGeometry.SpecialFiber.Dimension
 public import TauCeti.LinearAlgebra.Matrix.NegSemidef
-import TauCeti.AlgebraicGeometry.Curves.Normalization
 import TauCeti.AlgebraicGeometry.SpecialFiber.Weight
 import TauCeti.Topology.Connected.Basic
 
@@ -29,9 +28,11 @@ The **intersection matrix** of the special fibre is the integer matrix
 
 `aᵢⱼ = (Cⱼ · Cᵢ) = deg_κ 𝒪_X(Cⱼ)|_{Cᵢ}`
 
-indexed by the components (`AlgebraicGeometry.Scheme.Hom.specialFiberIntersectionMatrix`). When
-`H¹` of the structure sheaf of every component is finite-dimensional over `κ` (`H⁰` finiteness
-follows from properness), it has the properties of
+indexed by the components (`AlgebraicGeometry.Scheme.Hom.specialFiberIntersectionMatrix`). Since
+the components are proper curves over `κ`, `H⁰` and `H¹` of their structure sheaves are
+finite-dimensional over `κ`, the latter by
+`AlgebraicGeometry.Scheme.Hom.finiteDimensional_cohomology_one_subscheme_closure_singleton`. Under
+the standing hypotheses the matrix therefore has the properties of
 [Stacks, Tag 0C5X](https://stacks.math.columbia.edu/tag/0C5X):
 
 * it kills the vector `m = (mᵢ)` of multiplicities of the components, `Σⱼ aᵢⱼ mⱼ = 0`, because the
@@ -42,8 +43,11 @@ follows from properness), it has the properties of
 * its off-diagonal entries are nonnegative.
 
 The matrix is defined more generally without the dimension or properness hypotheses: its entries
-are Euler-characteristic degrees. The numerical properties above use the proper-curve and
-cohomology hypotheses just stated.
+are Euler-characteristic degrees. The numerical properties above use the proper-curve hypotheses
+just stated. Most theorems here still take the finiteness of `H¹` of the components as an explicit
+argument `h₁`, as they did before it was proved; it is never a restriction, since
+`AlgebraicGeometry.Scheme.Hom.finiteDimensional_cohomology_one_subscheme_closure_singleton`
+supplies it, and the kernel theorems derive it themselves.
 
 Since the multiplicities are positive, the intersection form `x ↦ xᵀ A x` is therefore negative
 semidefinite over every ring with a linear order making it an ordered ring (`IsOrderedRing`),
@@ -66,9 +70,6 @@ is the line spanned by `m`.
 * `AlgebraicGeometry.Scheme.Hom.specialFiberIntersectionMatrix`: the intersection matrix of the
   components of the special fibre, with entries given by
   `AlgebraicGeometry.Scheme.Hom.specialFiberIntersectionMatrix_apply`.
-* `AlgebraicGeometry.Scheme.Hom.finiteDimensional_cohomology_one_subscheme_closure_singleton`:
-  `H¹` of the structure sheaf of each component is finite-dimensional over `κ` when all points of
-  `X` have codimension at most two.
 * `AlgebraicGeometry.Scheme.Hom.specialFiberIntersectionMatrix_mulVec_specialFiberMultiplicity`:
   `A m = 0`.
 * `AlgebraicGeometry.Scheme.Hom.specialFiberIntersectionMatrix_isSymm`: `A` is symmetric.
@@ -159,26 +160,6 @@ theorem specialFiberIntersectionMatrix_apply
   rw [specialFiberIntersectionMatrix]
 
 variable [IsProper toBase]
-
-omit [Ring.DimensionLEOne R] [IsIntegral X] [IsNoetherian X]
-  [TauCeti.AlgebraicGeometry.IsRegular X] in
-/-- **The components of the special fibre have finite-dimensional `H¹`.** If `X` is proper over
-`R` and all its points have codimension at most two, then each component `C` of the special fibre,
-with its reduced structure, is an integral proper scheme of dimension at most one over the residue
-field `κ`, so `H¹(C, 𝒪_C)` is finite-dimensional over `κ`. -/
-theorem finiteDimensional_cohomology_one_subscheme_closure_singleton
-    (hX : ∀ x : X, coheight x ≤ 2) (η : CodimensionOnePoint X) (hc : toBase η = closedPoint R) :
-    letI := subschemeOverResidueField
-      (toBase.ker_specialFiberι_le_vanishingIdeal_closure_singleton hc)
-    FiniteDimensional (ResidueField R) (Cohomology (InvertibleSheaf.trivial
-      (vanishingIdeal ⟨closure {(η : X)}, isClosed_closure⟩).subscheme).obj 1) := by
-  let := subschemeOverResidueField (toBase.ker_specialFiberι_le_vanishingIdeal_closure_singleton hc)
-  have : IsProper ((vanishingIdeal ⟨closure {(η : X)}, isClosed_closure⟩).subscheme ↘
-      Spec (.of (ResidueField R))) := isProper_subschemeOverResidueField _
-  have hdim := toBase.relativeDimensionLE_subscheme_vanishingIdeal_closure_singleton hX
-    (fun h ↦ one_ne_zero (η.property.symm.trans (coheight_eq_zero.mpr h))) hc
-  exact Scheme.Modules.finiteDimensional_cohomology_trivial_of_topologicalKrullDim_le_one _
-    (by exact_mod_cast (relativeDimensionLE_iff_of_field (d := 1) _).mp hdim) 1
 
 section Finiteness
 
@@ -487,13 +468,18 @@ theorem ker_mulVecLin_specialFiberIntersectionMatrix
         (toBase.maximalIdeal_ne_bot_of_base_ne_closedPoint hη) hη).toFinset ↦
           (toBase.specialFiberMultiplicity π j : K)} := by
   have h₁ := toBase.finiteDimensional_cohomology_one_subscheme_closure_singleton hX
-  simpa only [Int.cast_natCast] using
-    Matrix.ker_mulVecLin_map_intCast_eq_span_of_mulVec_eq_zero (K := K)
-    (fun _ _ ↦ toBase.specialFiberIntersectionMatrix_nonneg_of_ne hX hη h₁)
-    (toBase.specialFiberIntersectionMatrix_reflTransGen hX hη h₁ hconn)
-    (toBase.specialFiberMultiplicity_cast_pos hη hπ)
-    (toBase.specialFiberIntersectionMatrix_mulVec_specialFiberMultiplicity hX hη h₁ hπ)
-    (toBase.specialFiberMultiplicity_vecMul_specialFiberIntersectionMatrix hX hη h₁ hπ)
+  have hAm : (toBase.specialFiberIntersectionMatrix hη).map (Int.cast : ℤ → K) *ᵥ
+      (fun j ↦ (toBase.specialFiberMultiplicity π j : K)) = 0 :=
+    (toBase.specialFiberIntersectionMatrix_mulVec_eq_zero_iff hX hη hπ hconn _).mpr
+      fun _ _ ↦ mul_comm _ _
+  refine Matrix.ker_mulVecLin_eq_span_of_mulVec_eq_zero
+    (fun _ _ hij ↦
+      Int.cast_nonneg (toBase.specialFiberIntersectionMatrix_nonneg_of_ne hX hη h₁ hij))
+    (fun i j ↦ Relation.ReflTransGen.mono (fun _ _ h ↦ ⟨h.1, Int.cast_pos.mpr h.2⟩) i j
+      (toBase.specialFiberIntersectionMatrix_reflTransGen hX hη h₁ hconn i j))
+    (toBase.specialFiberMultiplicity_cast_pos hη hπ) hAm ?_
+  rw [← (toBase.specialFiberIntersectionMatrix_isSymm hX hη h₁).eq, Matrix.transpose_map,
+    Matrix.vecMul_transpose, hAm]
 
 end Field
 

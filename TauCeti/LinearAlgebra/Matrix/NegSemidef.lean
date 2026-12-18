@@ -60,8 +60,8 @@ moreover a strict ordered ring (`IsStrictOrderedRing`).
   `Matrix.map_intCast_mulVec_eq_zero_iff_of_mulVec_eq_zero`: the last three results for an integer
   matrix, over a possibly noncommutative ring, linearly ordered as an ordered ring for the first
   and as a strict ordered ring for the other two.
-* `Matrix.ker_mulVecLin_map_intCast_eq_span_of_mulVec_eq_zero`: over a linearly ordered field,
-  the kernel of such an integer matrix is the line spanned by `m`.
+* `Matrix.ker_mulVecLin_eq_span_of_mulVec_eq_zero`: over a linearly ordered field, the kernel of
+  `A` is the line spanned by `m`.
 -/
 
 public section
@@ -474,27 +474,25 @@ section Field
 
 variable [Field K] [LinearOrder K] [IsStrictOrderedRing K]
 
-/-- Under the hypotheses of `Matrix.map_intCast_mulVec_eq_zero_iff_of_mulVec_eq_zero`, over a
-linearly ordered field the kernel of `A` is the line spanned by `m`
+/-- Under the hypotheses of `Matrix.mulVec_eq_zero_iff_of_mulVec_eq_zero`, over a linearly ordered
+field the kernel of `A` is the line spanned by `m`
 ([Stacks, Tag 0C5X](https://stacks.math.columbia.edu/tag/0C5X)). -/
-theorem ker_mulVecLin_map_intCast_eq_span_of_mulVec_eq_zero {A : Matrix C C ℤ}
+theorem ker_mulVecLin_eq_span_of_mulVec_eq_zero {A : Matrix C C K}
     (hnonneg : ∀ i j, i ≠ j → 0 ≤ A i j)
     (hconnected : ∀ i j, Relation.ReflTransGen (fun i j ↦ i ≠ j ∧ 0 < A i j) i j)
-    {m : C → ℤ} (hm : ∀ i, 0 < m i) (hAm : A *ᵥ m = 0) (hmA : m ᵥ* A = 0) :
-    LinearMap.ker (A.map (Int.cast : ℤ → K)).mulVecLin =
-      Submodule.span K {fun i ↦ (m i : K)} := by
+    {m : C → K} (hm : ∀ i, 0 < m i) (hAm : A *ᵥ m = 0) (hmA : m ᵥ* A = 0) :
+    LinearMap.ker A.mulVecLin = Submodule.span K {m} := by
   ext x
   rw [LinearMap.mem_ker, mulVecLin_apply,
-    map_intCast_mulVec_eq_zero_iff_of_mulVec_eq_zero hnonneg hconnected hm hAm hmA,
+    mulVec_eq_zero_iff_of_mulVec_eq_zero hnonneg hconnected hm hAm hmA,
     Submodule.mem_span_singleton]
   constructor
   · intro h
     rcases isEmpty_or_nonempty C with hC | ⟨⟨i₀⟩⟩
     · exact ⟨0, Subsingleton.elim _ _⟩
-    have hm₀ : (m i₀ : K) ≠ 0 := Int.cast_ne_zero.mpr (hm i₀).ne'
     refine ⟨x i₀ / m i₀, funext fun j ↦ ?_⟩
     simp only [Pi.smul_apply, smul_eq_mul]
-    rw [div_mul_eq_mul_div, div_eq_iff hm₀]
+    rw [div_mul_eq_mul_div, div_eq_iff (hm i₀).ne']
     linear_combination -h j i₀
   · rintro ⟨a, rfl⟩ i j
     simp only [Pi.smul_apply, smul_eq_mul]
