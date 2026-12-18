@@ -129,12 +129,9 @@ theorem reverse_reverse_obj (A : MatrixDifferenceSystem (σ : R →+* R)) :
   MatrixDifferenceSystem.ext rfl (heq_of_eq (reverseMatrix_reverseMatrix σ A.matrix))
 
 @[simp↓]
-theorem reverse_reverse_obj_size (A : MatrixDifferenceSystem (σ : R →+* R)) :
-    ((reverse σ.symm).obj ((reverse σ).obj A)).size = A.size := (rfl)
-
-@[simp↓]
 theorem reverse_reverse_map_val {A B : MatrixDifferenceSystem (σ : R →+* R)} (f : A ⟶ B) :
     ((reverse σ.symm).map ((reverse σ).map f)).val = f.val := by
+  -- The second reversal uses σ.symm.symm and the reversed sizes reduce to the original sizes.
   erw [reverse_map_val, reverse_map_val]
 
 /-- Double reversal identifies each system with the original via the identity matrix. -/

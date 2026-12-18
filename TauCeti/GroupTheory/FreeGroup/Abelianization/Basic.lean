@@ -145,6 +145,24 @@ theorem liftOfIsAbelianization_apply {ι G K : Type*} [Group G] [Group K]
     liftOfIsAbelianization q hq f hf (q w) = lift f w :=
   q.liftOfRightInverse_comp_apply _ _ _ w
 
+@[simp]
+theorem liftOfIsAbelianization_apply_of {ι G K : Type*} [Group G] [Group K]
+    (q : FreeGroup ι →* G) (hq : Group.IsAbelianization q)
+    (f : ι → K) (hf : ∀ i j, Commute (f i) (f j)) (i : ι) :
+    liftOfIsAbelianization q hq f hf (q (of i)) = f i := by
+  rw [liftOfIsAbelianization_apply, lift_apply_of]
+
+/-- A homomorphism out of an abelianization is determined by the generator images. -/
+theorem liftOfIsAbelianization_unique {ι G K : Type*} [Group G] [Group K]
+    (q : FreeGroup ι →* G) (hq : Group.IsAbelianization q)
+    (f : ι → K) (hf : ∀ i j, Commute (f i) (f j)) (φ : G →* K)
+    (hφ : ∀ i, φ (q (of i)) = f i) : φ = liftOfIsAbelianization q hq f hf := by
+  apply MonoidHom.ext
+  intro x
+  obtain ⟨w, rfl⟩ := hq.surjective x
+  rw [liftOfIsAbelianization_apply]
+  exact lift_unique (φ.comp q) hφ (x := w)
+
 variable {ι : Type*} [DecidableEq ι]
 
 /-- The **exponent-sum homomorphism** `F_ι →* ℤ^ι`, sending the generator `g_j` to the `j`-th
@@ -211,7 +229,7 @@ theorem liftOfIsAbelianization_expSum_single [Finite ι] {K : Type*} [Group K] (
     (hf : ∀ i j, Commute (f i) (f j)) (i : ι) :
     liftOfIsAbelianization expSum isAbelianization_expSum f hf
       (Multiplicative.ofAdd (Pi.single i 1)) = f i := by
-  rw [← expSum_of, liftOfIsAbelianization_apply, lift_apply_of]
+  rw [← expSum_of, liftOfIsAbelianization_apply_of]
 
 /-- Exponent sums are the coefficients in Mathlib's free abelian group: the exponent sum of `g_i`
 in `w` is the coefficient of `i` in the image of the class of `w` under Mathlib's identification

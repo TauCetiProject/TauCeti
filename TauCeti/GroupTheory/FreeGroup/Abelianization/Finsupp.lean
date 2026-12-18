@@ -51,6 +51,6 @@ theorem liftOfIsAbelianization_wordDisp_single {ι K : Type*} [Group K] (f : ι 
     (hf : ∀ i j, Commute (f i) (f j)) (i : ι) :
     liftOfIsAbelianization wordDisp isAbelianization_wordDisp f hf
       (Multiplicative.ofAdd (Finsupp.single i 1)) = f i := by
-  rw [← wordDisp_of, liftOfIsAbelianization_apply, lift_apply_of]
+  rw [← wordDisp_of, liftOfIsAbelianization_apply_of]
 
 end FreeGroup

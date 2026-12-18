@@ -22,13 +22,13 @@ satisfying the discrete `q`-Lax equation `σ(B(g, t)) A(t) = A(g • t) B(g, t)`
 For commuting time generators indexed by `ι` (`Multiplicative (ι →₀ ℤ)` or, for finite `ι`,
 `Multiplicative (ι → ℤ)`), extending generator transport matrices `Bᵢ(t)` to a global
 time-transport cocycle is equivalent to the generator `q`-Lax equations together with the
-`q`-zero-curvature square condition (the roadmap's time square), stated with the generic
+`q`-zero-curvature square condition, stated with the generic
 `TransportSquare` (`B j (Tᵢ t) * B i t = B i (Tⱼ t) * B j t`).
 Pairwise commuting bijections `Tᵢ : Equiv.Perm τ` give such an action through `MulAction.compHom`
 of `FreeGroup.liftOfIsAbelianization wordDisp isAbelianization_wordDisp T hT`, with
 `single i 1` acting by `Tᵢ` (`FreeGroup.liftOfIsAbelianization_wordDisp_single`). For finite
-`ι`, use `(zpowersPiHom T hT).comp (MulEquiv.funMultiplicative ι ℤ).toMonoidHom` on
-`Multiplicative (ι → ℤ)`, which sends the standard basis vector at `i` to `Tᵢ`.
+`ι`, use `FreeGroup.liftOfIsAbelianization expSum isAbelianization_expSum T hT` and
+`FreeGroup.liftOfIsAbelianization_expSum_single`.
 This yields descent along `PresentedGroup` relators, word independence, finite-path common-domain
 formulations, time-dependent gauges, and compatibility with spatial reversal `A(z) ↦ A(q⁻¹ z)⁻¹`.
 
@@ -113,7 +113,7 @@ theorem freeWordTransport_horizontal {ι τ : Type*} {n : ℕ} (σ : R →+* R)
 
 /-- Time transport descends along a surjection from a free group exactly when the generators
 are horizontal and the quotient kernel lies in the semidirect transport kernel. -/
-theorem existsUnique_timeTransport_of_surjective {ι G τ : Type*} [Group G] [MulAction G τ]
+theorem existsUnique_timeTransport_iff_of_surjective {ι G τ : Type*} [Group G] [MulAction G τ]
     {n : ℕ} (σ : R →+* R) (q : FreeGroup ι →* G) (hq : Function.Surjective q)
     (A : τ → GL (Fin n) R) (B : ι → τ → GL (Fin n) R) :
     (∃! C : AutomorphyFactor G τ (GL (Fin n) R),
@@ -121,7 +121,7 @@ theorem existsUnique_timeTransport_of_surjective {ι G τ : Type*} [Group G] [Mu
       (∀ i t, (B i t).val.map σ * (A t).val = (A (q (FreeGroup.of i) • t)).val * (B i t).val) ∧
         q.ker ≤ (generatorSemidirectHom (fun i ↦ MulAction.toPerm (q (FreeGroup.of i))) B).ker := by
   let T : ι → Equiv.Perm τ := fun i ↦ MulAction.toPerm (q (FreeGroup.of i))
-  have hdesc := existsUnique_automorphyFactor_of_surjective q hq B
+  have hdesc := existsUnique_automorphyFactor_iff_of_surjective q hq B
   refine ⟨fun ⟨C, ⟨hC, hgen⟩, _⟩ ↦
       ⟨fun i t ↦ by simpa only [hgen] using hC.horizontal (q (.of i)) t,
       hdesc.mp ⟨C, hgen, fun C' hgen' ↦ ?_⟩⟩, fun ⟨hhor, hker⟩ ↦ ?_⟩
@@ -147,9 +147,9 @@ theorem existsUnique_presentedTimeTransport_iff {ι τ : Type*} {rels : Set (Fre
           (A (PresentedGroup.of (rels := rels) i • t)).val * (B i t).val) ∧
         ∀ r ∈ rels, ∀ t : τ, freeWordTransport
           (fun i ↦ MulAction.toPerm (PresentedGroup.of (rels := rels) i)) B r t = 1 := by
-  have h1 := existsUnique_timeTransport_of_surjective σ (PresentedGroup.mk rels)
+  have h1 := existsUnique_timeTransport_iff_of_surjective σ (PresentedGroup.mk rels)
     QuotientGroup.mk_surjective A B
-  have h2 := existsUnique_automorphyFactor_of_surjective (PresentedGroup.mk rels)
+  have h2 := existsUnique_automorphyFactor_iff_of_surjective (PresentedGroup.mk rels)
     QuotientGroup.mk_surjective (X := τ) B
   have h3 := existsUnique_automorphyFactor_presentedGroup_iff (rels := rels) (X := τ) B
   simp only [PresentedGroup.of_eq_mk_of] at h3 ⊢
@@ -157,7 +157,7 @@ theorem existsUnique_presentedTimeTransport_iff {ι τ : Type*} {rels : Set (Fre
 
 /-- For a surjection whose kernel is the commutator subgroup, the generator `q`-Lax equations
 and transport squares characterize existence and uniqueness of time transport. -/
-theorem existsUnique_timeTransport_of_isAbelianization {ι G τ : Type*} [Group G] [MulAction G τ]
+theorem existsUnique_timeTransport_iff_of_isAbelianization {ι G τ : Type*} [Group G] [MulAction G τ]
     {n : ℕ} (σ : R →+* R) (q : FreeGroup ι →* G) (hq : Group.IsAbelianization q)
     (A : τ → GL (Fin n) R)
     (B : ι → τ → GL (Fin n) R) :
@@ -166,13 +166,13 @@ theorem existsUnique_timeTransport_of_isAbelianization {ι G τ : Type*} [Group 
       (∀ i t, (B i t).val.map σ * (A t).val = (A (q (FreeGroup.of i) • t)).val * (B i t).val) ∧
         ∀ i j t, TransportSquare (B i t) (B j t)
           (B j (q (FreeGroup.of i) • t)) (B i (q (FreeGroup.of j) • t)) := by
-  rw [existsUnique_timeTransport_of_surjective σ q hq.surjective A B,
+  rw [existsUnique_timeTransport_iff_of_surjective σ q hq.surjective A B,
     ker_le_generatorSemidirectHom_iff_of_ker_eq_commutator (X := τ) q hq.ker_eq B]
 
 /-- **Main criterion for commuting time directions**: a time-transport cocycle for
 `Multiplicative (ι →₀ ℤ)` extending `B` exists uniquely iff generators satisfy the `q`-Lax
 equations and `TransportSquare` holds for all generator pairs. -/
-theorem existsUnique_commTimeTransport_iff {ι τ : Type*} [MulAction (Multiplicative (ι →₀ ℤ)) τ]
+theorem existsUnique_timeTransport_finsupp_iff {ι τ : Type*} [MulAction (Multiplicative (ι →₀ ℤ)) τ]
     {n : ℕ} (σ : R →+* R) (A : τ → GL (Fin n) R) (B : ι → τ → GL (Fin n) R) :
     (∃! C : AutomorphyFactor (Multiplicative (ι →₀ ℤ)) τ (GL (Fin n) R),
         IsTimeTransport σ A C ∧ ∀ i t, C (.ofAdd (Finsupp.single i 1)) t = B i t) ↔
@@ -182,10 +182,10 @@ theorem existsUnique_commTimeTransport_iff {ι τ : Type*} [MulAction (Multiplic
           (B j (Multiplicative.ofAdd (Finsupp.single i (1 : ℤ)) • t))
           (B i (Multiplicative.ofAdd (Finsupp.single j (1 : ℤ)) • t)) := by
   simpa only [wordDisp_of] using
-    existsUnique_timeTransport_of_isAbelianization σ wordDisp isAbelianization_wordDisp A B
+    existsUnique_timeTransport_iff_of_isAbelianization σ wordDisp isAbelianization_wordDisp A B
 
 /-- The commuting time-transport criterion for finite-rank displacements `ι → ℤ`. -/
-theorem existsUnique_zpowTimeTransport_iff {ι τ : Type*} [Finite ι] [DecidableEq ι]
+theorem existsUnique_timeTransport_pi_iff {ι τ : Type*} [Finite ι] [DecidableEq ι]
     [MulAction (Multiplicative (ι → ℤ)) τ] {n : ℕ} (σ : R →+* R) (A : τ → GL (Fin n) R)
     (B : ι → τ → GL (Fin n) R) :
     (∃! C : AutomorphyFactor (Multiplicative (ι → ℤ)) τ (GL (Fin n) R),
@@ -195,7 +195,7 @@ theorem existsUnique_zpowTimeTransport_iff {ι τ : Type*} [Finite ι] [Decidabl
         ∀ i j t, TransportSquare (B i t) (B j t)
           (B j (Multiplicative.ofAdd (Pi.single i 1 : ι → ℤ) • t))
           (B i (Multiplicative.ofAdd (Pi.single j 1 : ι → ℤ) • t)) := by
-  simpa only [FreeGroup.expSum_of] using existsUnique_timeTransport_of_isAbelianization
+  simpa only [FreeGroup.expSum_of] using existsUnique_timeTransport_iff_of_isAbelianization
     σ FreeGroup.expSum FreeGroup.isAbelianization_expSum A B
 
 /-- Transport along any partial-homeomorphism path preserves the `q`-Lax horizontal equation

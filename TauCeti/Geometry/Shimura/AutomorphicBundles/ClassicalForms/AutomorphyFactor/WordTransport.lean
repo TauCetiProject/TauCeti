@@ -54,7 +54,7 @@ theorem freeWordTransport_eq_of_eq_on_quotient (q : FreeGroup ι →* G) {B : ι
 
 /-- An action 1-cocycle on a quotient `G` of `FreeGroup ι` extending `B` exists uniquely iff
 `q.ker ≤ (generatorSemidirectHom T B).ker`, where `T i = toPerm (q (of i))`. -/
-theorem existsUnique_automorphyFactor_of_surjective (q : FreeGroup ι →* G)
+theorem existsUnique_automorphyFactor_iff_of_surjective (q : FreeGroup ι →* G)
     (hq : Function.Surjective q) (B : ι → X → H) :
     (∃! C : AutomorphyFactor G X H, ∀ i x, C (q (FreeGroup.of i)) x = B i x) ↔
       q.ker ≤ (generatorSemidirectHom (fun i ↦ MulAction.toPerm (q (FreeGroup.of i))) B).ker := by
@@ -95,7 +95,7 @@ theorem existsUnique_automorphyFactor_presentedGroup_iff {rels : Set (FreeGroup 
   let T : ι → Equiv.Perm X := fun i ↦ MulAction.toPerm (q (FreeGroup.of i))
   have hker : q.ker = Subgroup.normalClosure rels := QuotientGroup.ker_mk' _
   simp_rw [PresentedGroup.of_eq_mk_of]
-  rw [existsUnique_automorphyFactor_of_surjective q QuotientGroup.mk_surjective B, hker]
+  rw [existsUnique_automorphyFactor_iff_of_surjective q QuotientGroup.mk_surjective B, hker]
   refine ⟨fun h r hr x ↦ ((mem_ker_generatorSemidirectHom_iff T B r).mp
       (h (Subgroup.subset_normalClosure hr))).2 x, fun h ↦ Subgroup.normalClosure_le_normal
       fun r hr ↦ (mem_ker_generatorSemidirectHom_iff T B r).mpr ⟨?_, h r hr⟩⟩
@@ -103,6 +103,15 @@ theorem existsUnique_automorphyFactor_presentedGroup_iff {rels : Set (FreeGroup 
   intro x
   simp only [T, FreeGroup.lift_toPerm_apply, Equiv.Perm.one_apply, q]
   rw [PresentedGroup.mk_eq_one_iff.mpr (Subgroup.subset_normalClosure hr), one_smul]
+
+/-- The commuting squares characterize cocycles on any abelianization of a free group. -/
+theorem existsUnique_automorphyFactor_iff_of_isAbelianization (q : FreeGroup ι →* G)
+    (hq : Group.IsAbelianization q) (B : ι → X → H) :
+    (∃! C : AutomorphyFactor G X H, ∀ i x, C (q (FreeGroup.of i)) x = B i x) ↔
+      ∀ i j x, TransportSquare (B i x) (B j x)
+        (B j (q (FreeGroup.of i) • x)) (B i (q (FreeGroup.of j) • x)) :=
+  (existsUnique_automorphyFactor_iff_of_surjective q hq.surjective B).trans
+    (ker_le_generatorSemidirectHom_iff_of_ker_eq_commutator (X := X) q hq.ker_eq B)
 
 /-- An action 1-cocycle for `Multiplicative (ι →₀ ℤ)` extending generator values `B` exists uniquely
 iff `B` satisfies the commuting square relations. -/
@@ -114,7 +123,18 @@ theorem existsUnique_automorphyFactor_finsupp_iff [MulAction (Multiplicative (ι
         (B j (Multiplicative.ofAdd (Finsupp.single i (1 : ℤ)) • x))
         (B i (Multiplicative.ofAdd (Finsupp.single j (1 : ℤ)) • x)) := by
   simpa only [wordDisp_of] using
-    (existsUnique_automorphyFactor_of_surjective (X := X) wordDisp wordDisp_surjective B).trans
-      (ker_le_generatorSemidirectHom_iff_of_ker_eq_commutator (X := X) wordDisp ker_wordDisp B)
+    existsUnique_automorphyFactor_iff_of_isAbelianization wordDisp isAbelianization_wordDisp B
+
+/-- In finite rank, the commuting squares characterize cocycles on integer tuples. -/
+theorem existsUnique_automorphyFactor_pi_iff [Finite ι] [DecidableEq ι]
+    [MulAction (Multiplicative (ι → ℤ)) X] (B : ι → X → H) :
+    (∃! C : AutomorphyFactor (Multiplicative (ι → ℤ)) X H,
+        ∀ i x, C (.ofAdd (Pi.single i 1)) x = B i x) ↔
+      ∀ i j x, TransportSquare (B i x) (B j x)
+        (B j (Multiplicative.ofAdd (Pi.single i 1 : ι → ℤ) • x))
+        (B i (Multiplicative.ofAdd (Pi.single j 1 : ι → ℤ) • x)) := by
+  simpa only [FreeGroup.expSum_of] using
+    existsUnique_automorphyFactor_iff_of_isAbelianization FreeGroup.expSum
+      FreeGroup.isAbelianization_expSum B
 
 end TauCeti
