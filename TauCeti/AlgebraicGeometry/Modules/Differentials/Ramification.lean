@@ -577,11 +577,7 @@ theorem mono_cotangentMap_of_ne_zero [IsIntegral X] (hf : cotangentMap R f ≠ 0
     Mono (cotangentMap R f) := by
   let L₁ := (InvertibleSheaf.pullback f).obj ⟨Y.relativeDifferentials R, inferInstance⟩
   let L₂ : InvertibleSheaf X := ⟨X.relativeDifferentials R, inferInstance⟩
-  let L := InvertibleSheaf.tensorProduct L₁ (InvertibleSheaf.dual L₂)
-  have hne : InvertibleSheaf.twistedToUnit L₁ L₂ (cotangentMap R f) ≠ 0 :=
-    mt (InvertibleSheaf.twistedToUnit_eq_zero_iff L₁ L₂ (cotangentMap R f)).mp hf
-  have := L.mono_of_ne_zero_to_unit _ hne
-  exact (InvertibleSheaf.mono_twistedToUnit_iff L₁ L₂ (cotangentMap R f)).mp this
+  exact L₁.mono_of_ne_zero L₂ hf
 
 /-- For a dominant morphism of integral schemes over `Spec R` with separable function-field
 extension and invertible relative differential sheaves `Ω_{X/R}` and `Ω_{Y/R}`,

@@ -37,6 +37,10 @@ factorial `(x + n)ₖ` is asymptotic to `nᵏ` as `n → ∞`.
   `‖(a)ₙ₊₁ - (b)ₙ₊₁‖ ≤ (n + 1) (r + 1)ₙ ‖a - b‖`.
 * `TauCeti.norm_ascPochhammer_eval_le_factorial_mul_pow`: if `‖x‖ ≤ M` for `M : ℕ`, then
   `‖(ascPochhammer R n).eval x‖ ≤ n! (M + n) ^ M`.
+* `TauCeti.norm_ascPochhammer_eval_le_pow`: if `‖x + j‖ ≤ M` for all `j < k`, then
+  `‖(ascPochhammer R k).eval x‖ ≤ Mᵏ`.
+* `TauCeti.norm_ascPochhammer_eval_add_natCast_div_pow_le`: over `ℝ` or `ℂ`, if `m + k ≤ n + 1`,
+  then `‖(x + m)ₖ / nᵏ‖ ≤ (‖x‖ + 1)ᵏ`.
 * `TauCeti.norm_endpoints_le_norm_ascPochhammer_eval`: the first and last factor norms are
   bounded by the polynomial norm when every intermediate real factor has absolute value at
   least one.
@@ -48,6 +52,8 @@ factorial `(x + n)ₖ` is asymptotic to `nᵏ` as `n → ∞`.
   mapping to a normed real algebra with `‖1‖ = 1`.
 * `TauCeti.tendsto_ascPochhammer_eval_add_natCast_div_pow`: over `ℝ`, `ℂ` or any topological
   field of characteristic zero with continuous `ℚ≥0`-action, `(x + n)ₖ / nᵏ → 1` as `n → ∞`.
+* `TauCeti.tendsto_ascPochhammer_eval_add_natCast_sub_div_pow`: the same limit for the shifted
+  argument `x + (n - j)`, for every fixed `j : ℕ`.
 
 The two norm lower bounds and their real-valued prerequisite are adapted from the Pochhammer
 bounds in the lean-DLMF project (<https://github.com/bjbraams/lean-DLMF>), file
@@ -142,6 +148,40 @@ theorem norm_ascPochhammer_eval_le_factorial_mul_pow {R : Type*} [SeminormedRing
     _ ≤ ((n ! * (M + n) ^ M : ℕ) : ℝ) := by exact_mod_cast Nat.mul_le_mul_left _ hc
     _ = n ! * ((M : ℝ) + n) ^ M := by push_cast; ring
 
+/-- A rising factorial is bounded by the `k`th power of a bound for its factors: if
+`‖x + j‖ ≤ M` for all `j < k`, then `‖(x)ₖ‖ ≤ Mᵏ`. -/
+theorem norm_ascPochhammer_eval_le_pow {R : Type*} [SeminormedRing R] [NormOneClass R]
+    {x : R} {M : ℝ} {k : ℕ} (h : ∀ j < k, ‖x + j‖ ≤ M) :
+    ‖(ascPochhammer R k).eval x‖ ≤ M ^ k := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    have hk := h k k.lt_succ_self
+    rw [ascPochhammer_succ_eval, pow_succ]
+    exact (norm_mul_le _ _).trans (mul_le_mul (ih fun j hj => h j (hj.trans k.lt_succ_self)) hk
+      (norm_nonneg _) (pow_nonneg ((norm_nonneg _).trans hk) _))
+
+/-- Over `ℝ` or `ℂ`, if `m + k ≤ n + 1`, then every factor of the rising factorial `(x + m)ₖ` has
+norm at most `‖x‖ + n`, so `‖(x + m)ₖ / nᵏ‖ ≤ (‖x‖ + 1)ᵏ`. -/
+theorem norm_ascPochhammer_eval_add_natCast_div_pow_le {𝕜 : Type*} [RCLike 𝕜] (x : 𝕜)
+    {m n k : ℕ} (h : m + k ≤ n + 1) :
+    ‖(ascPochhammer 𝕜 k).eval (x + m) / (n : 𝕜) ^ k‖ ≤ (‖x‖ + 1) ^ k := by
+  rcases eq_or_ne n 0 with rfl | hn
+  · -- for `n = 0` the left side is `0` unless `k = 0`, when both sides are `1`
+    rcases k with _ | k
+    · simp
+    · rw [Nat.cast_zero, zero_pow k.succ_ne_zero, div_zero, norm_zero]
+      positivity
+  have hn1 : (1 : ℝ) ≤ n := by exact_mod_cast Nat.one_le_iff_ne_zero.2 hn
+  have hle := norm_ascPochhammer_eval_le_pow (x := x + m) (M := (‖x‖ + 1) * n) (k := k)
+    fun j hj => by
+      have hmj : ((m + j : ℕ) : ℝ) ≤ n := by exact_mod_cast (by omega : m + j ≤ n)
+      calc ‖x + m + j‖ = ‖x + ((m + j : ℕ) : 𝕜)‖ := by rw [Nat.cast_add, add_assoc]
+        _ ≤ ‖x‖ + (m + j : ℕ) := (norm_add_le _ _).trans_eq (by rw [RCLike.norm_natCast])
+        _ ≤ (‖x‖ + 1) * n := by nlinarith [norm_nonneg x]
+  rw [norm_div, norm_pow, RCLike.norm_natCast, div_le_iff₀ (by positivity), ← mul_pow]
+  exact hle
+
 /-- If the intermediate real factors have absolute value at least one, the norm of the
 ascending Pochhammer polynomial bounds the product of its first and last factor norms on a
 vertical line. For `j = 1` the intermediate condition is empty; the endpoint factors may vanish. -/
@@ -232,5 +272,17 @@ theorem tendsto_ascPochhammer_eval_add_natCast_div_pow {𝕜 : Type*} [Field �
     rw [ascPochhammer_succ_eval, pow_succ]
     field_simp
     ring
+
+open Filter Topology in
+/-- For fixed `x`, `j` and `k`, `(x + (n - j))ₖ / nᵏ → 1` as `n → ∞`, where `n - j` is truncated
+subtraction in `ℕ`. -/
+theorem tendsto_ascPochhammer_eval_add_natCast_sub_div_pow {𝕜 : Type*} [Field 𝕜] [CharZero 𝕜]
+    [TopologicalSpace 𝕜] [IsTopologicalSemiring 𝕜] [ContinuousSMul ℚ≥0 𝕜] (x : 𝕜) (j k : ℕ) :
+    Tendsto (fun n : ℕ ↦ (ascPochhammer 𝕜 k).eval (x + (n - j : ℕ)) / (n : 𝕜) ^ k) atTop
+      (𝓝 1) := by
+  refine (tendsto_ascPochhammer_eval_add_natCast_div_pow (x - j) k).congr' ?_
+  filter_upwards [eventually_ge_atTop j] with n hj
+  have hx : x - j + n = x + ((n : 𝕜) - j) := by ring
+  rw [Nat.cast_sub hj, hx]
 
 end TauCeti
