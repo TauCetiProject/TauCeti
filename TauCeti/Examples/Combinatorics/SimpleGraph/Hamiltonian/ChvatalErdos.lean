@@ -44,7 +44,7 @@ example (m : ℕ) :
 
 /-- The case `m = 0` is degenerate: `K_(0, 1)` is a single vertex, which is Hamiltonian. -/
 example : (completeBipartiteGraph (Fin 0) (Fin 1)).IsHamiltonian :=
-  fun h ↦ (h (by simp)).elim
+  .of_card_eq_one (by simp)
 
 /-- The graph on two adjacent vertices, `K_(1, 1)`, has vertex connectivity and independence
 number `1` and is not Hamiltonian: the bound `3 ≤ n` of the Chvátal–Erdős theorem is needed. -/
