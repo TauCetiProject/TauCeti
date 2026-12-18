@@ -328,7 +328,8 @@ noncomputable def spanPerpIsometry :
     Isometry C.spanQuot (L.restrict (S.spanPerp.map S.perp.subtype)) :=
   restrictRadicalQuotientIsometry (Submodule.map_le_iff_le_comap.mpr le_rfl)
     (L.isCompl_comap_ker_restrictRadicalQuotientMap C.delta_mem_span
-      (by simpa only [toSpanQuot_def] using C.toSpanQuot_eq_zero_iff) (S.spanPerp.map S.perp.subtype) (L.integralForm S.e)
+      (by simpa only [toSpanQuot_def] using C.toSpanQuot_eq_zero_iff)
+      (S.spanPerp.map S.perp.subtype) (L.integralForm S.e)
       S.integralForm_e_delta (fun _ ⟨y, _, hyx⟩ ↦ hyx ▸ (S.mem_perp_iff.mp y.property).2)
       (fun u ↦ ⟨S.projPerp u, S.projPerp_mem_spanPerp u.property,
         S.projPerp_of_mem_deltaOrth ⟨u, C.span_le_deltaOrth u.property⟩⟩))
@@ -362,7 +363,8 @@ end Splitting
 
 /-- **The radical quotient `ambientQuot` of `δ^⊥` is unimodular when `L` is unimodular.** -/
 theorem ambientQuot_isUnimodular (hL : L.IsUnimodular) : C.ambientQuot.IsUnimodular :=
-  L.isUnimodular_radicalQuotient_restrict_orthogonal hL C.integralForm_delta_delta C.isPrimitive_delta
+  L.isUnimodular_radicalQuotient_restrict_orthogonal hL C.integralForm_delta_delta
+    C.isPrimitive_delta
 
 /-- **The radical quotient `ambientQuot` of `δ^⊥` is even whenever `L` has even norm on `δ^⊥`.** -/
 theorem ambientQuot_isEven (heven : ∀ x : C.deltaOrth, Even (L.integralNorm x)) :
@@ -395,7 +397,8 @@ private theorem card_torsion_inf_ker_eq (φ : L →ₗ[ℤ] ℤ) (hφ : φ C.del
 private theorem discriminant_restrict_inf_ker_eq (φ : L →ₗ[ℤ] ℤ) (hφ : φ C.delta = 1) :
     (L.restrict (C.span ⊓ LinearMap.ker φ)).discriminant = n := by
   have hP := L.isCompl_comap_ker_restrictRadicalQuotientMap C.delta_mem_span
-      (by simpa only [toSpanQuot_def] using C.toSpanQuot_eq_zero_iff) (C.span ⊓ LinearMap.ker φ) φ hφ inf_le_right
+      (by simpa only [toSpanQuot_def] using C.toSpanQuot_eq_zero_iff)
+      (C.span ⊓ LinearMap.ker φ) φ hφ inf_le_right
     fun u ↦ ⟨sub_mem u.property (smul_mem _ _ C.delta_mem_span), by simp [hφ]⟩
   rw [← (restrictRadicalQuotientIsometry inf_le_left hP).discriminant_eq, C.discriminant_spanQuot]
 
@@ -426,8 +429,8 @@ theorem cycle_classes_independent_and_saturation_index_sq_dvd
   let C := NullCycle.ofFormEq L n D hD hprim
   have hC : (C : ZMod n → L) = D := funext (NullCycle.ofFormEq_apply _ _ _)
   ⟨hC ▸ C.linearIndependent, by
-    simpa only [NullCycle.saturationIndex_def, NullCycle.span_def, hC] using
-      C.saturationIndex_sq_dvd⟩
+    rw [← hC, ← C.span_def, ← C.saturationIndex_def]
+    exact C.saturationIndex_sq_dvd⟩
 
 /-- Nontrivial `1`-cycle witness in the hyperbolic plane `U`. -/
 noncomputable def hyperbolicPlaneNullCycleOne : NullCycle hyperbolicPlane 1 where
