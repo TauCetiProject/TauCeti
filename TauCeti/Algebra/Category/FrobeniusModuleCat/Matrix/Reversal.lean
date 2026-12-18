@@ -143,7 +143,9 @@ def reverseReverseIso (A : MatrixDifferenceSystem (σ : R →+* R)) :
     (reverseReverseIso σ A).inv.val = (1 : Matrix (Fin A.size) (Fin A.size) R) := (rfl)
 
 /-- Spatial reversal is an equivalence with inverse reversal for the inverse automorphism. -/
-def reverseEquivalence :
+-- The public unit and counit formulas identify the matrix indices definitionally with
+-- Fin A.size. Without exposure their statements fail to elaborate at the identity matrix.
+@[expose] def reverseEquivalence :
     MatrixDifferenceSystem (σ : R →+* R) ≌ MatrixDifferenceSystem (σ.symm : R →+* R) where
   functor := reverse σ
   inverse := reverse σ.symm
