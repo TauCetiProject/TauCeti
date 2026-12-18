@@ -319,14 +319,7 @@ variable {K L : Type u} [Field K] [Field L] [Algebra K L]
   {M N M' N' : FrobeniusModuleCat (τ : L →+* L)}
   (D : GaloisDescentData G K M) (E : GaloisDescentData G K N)
 
-/-- The original coefficient action on the carrier of a restricted module. -/
-local instance (V : ModuleCat L) :
-    Module L ((ModuleCat.restrictScalars (algebraMap K L)).obj V) := V.isModule
-
-/-- `ModuleCat.isScalarTower_restrictScalars_algebraMap`, restated for the local action above. -/
-local instance (V : ModuleCat L) :
-    IsScalarTower K L ((ModuleCat.restrictScalars (algebraMap K L)).obj V) :=
-  ModuleCat.isScalarTower_restrictScalars_algebraMap V
+open scoped ModuleCat.RestrictedAction
 
 /-- Commutativity of the `L`- and `K`-actions on the carrier of a restricted module. -/
 local instance (V : ModuleCat L) :
@@ -658,7 +651,8 @@ theorem shortExact_descendShortComplex_iff
     (D₃ : GaloisDescentData G K S.X₃) (hf : D₁.IsEquivariant D₂ S.f)
     (hg : D₂.IsEquivariant D₃ S.g) :
     (descendShortComplex h S D₁ D₂ D₃ hf hg).ShortExact ↔ S.ShortExact := by
-  rw [← shortExact_map_extendScalars_iff (algebraMap K L) h faithfullyFlat_algebraMap
+  rw [← shortExact_map_extendScalars_iff (algebraMap K L) h
+    (RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance)
       (descendShortComplex h S D₁ D₂ D₃ hf hg),
     ShortComplex.shortExact_iff_of_iso (descendShortComplexIso h S D₁ D₂ D₃ hf hg)]
 

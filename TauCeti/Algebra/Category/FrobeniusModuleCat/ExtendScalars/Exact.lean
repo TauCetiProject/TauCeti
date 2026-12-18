@@ -106,22 +106,18 @@ end TauCeti.FrobeniusModuleCat
 
 namespace TauCeti.FrobeniusModuleCat
 
-variable {K L : Type u} [Field K] [Field L] [Algebra K L] in
-/-- A field extension is faithfully flat. -/
-theorem faithfullyFlat_algebraMap : (algebraMap K L).FaithfullyFlat :=
-  RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance
-
 variable {K L : Type u} [Field K] [Field L] [Algebra K L] {σ : K ≃+* K} {τ : L ≃+* L}
   {h : (algebraMap K L).comp (σ : K →+* K) = (τ : L →+* L).comp (algebraMap K L)} in
 /-- Scalar extension along a field extension is faithful on difference modules. -/
 instance : (extendScalars (algebraMap K L) h).Faithful :=
-  faithful_extendScalars_of_faithfullyFlat (algebraMap K L) h faithfullyFlat_algebraMap
+  faithful_extendScalars_of_faithfullyFlat (algebraMap K L) h
+    (RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance)
 
 variable {K L : Type u} [Field K] [Field L] [Algebra K L] {σ : K ≃+* K} {τ : L ≃+* L}
   {h : (algebraMap K L).comp (σ : K →+* K) = (τ : L →+* L).comp (algebraMap K L)} in
 /-- Scalar extension along a field extension reflects isomorphisms of difference modules. -/
 instance : (extendScalars (algebraMap K L) h).ReflectsIsomorphisms :=
   reflectsIsomorphisms_extendScalars_of_faithfullyFlat (algebraMap K L) h
-    faithfullyFlat_algebraMap
+    (RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance)
 
 end TauCeti.FrobeniusModuleCat

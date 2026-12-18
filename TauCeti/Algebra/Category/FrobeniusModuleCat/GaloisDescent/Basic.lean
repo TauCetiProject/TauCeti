@@ -11,6 +11,7 @@ public import TauCeti.Algebra.Category.FrobeniusModuleCat.SemilinearEquiv
 public import Mathlib.RepresentationTheory.Invariants
 public import Mathlib.FieldTheory.Galois.IsGaloisGroup
 import TauCeti.Algebra.Category.FrobeniusModuleCat.RestrictScalars
+import TauCeti.Algebra.Category.ModuleCat.RestrictScalars
 import TauCeti.Algebra.Category.ModuleCat.ChangeOfRings
 import TauCeti.RepresentationTheory.GaloisDescent.Finite
 import TauCeti.RepresentationTheory.GaloisDescent.Span
@@ -41,17 +42,7 @@ universe u
 
 namespace TauCeti.FrobeniusModuleCat
 
-variable {K L : Type u} [CommRing K] [CommRing L] [Algebra K L] in
-/-- The original coefficient action on the carrier of a restricted module. -/
-local instance (V : ModuleCat L) :
-    Module L ((ModuleCat.restrictScalars (algebraMap K L)).obj V) := V.isModule
-
-variable {K L : Type u} [CommRing K] [CommRing L] [Algebra K L] in
-/-- `ModuleCat.isScalarTower_restrictScalars_algebraMap`, restated for the local action above:
-instance synthesis does not unify that action with the one in the global statement. -/
-local instance (V : ModuleCat L) :
-    IsScalarTower K L ((ModuleCat.restrictScalars (algebraMap K L)).obj V) :=
-  ModuleCat.isScalarTower_restrictScalars_algebraMap V
+open scoped ModuleCat.RestrictedAction
 
 section CommRing
 
