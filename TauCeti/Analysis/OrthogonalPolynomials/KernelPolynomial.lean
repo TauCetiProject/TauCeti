@@ -25,14 +25,9 @@ If `μ` is concentrated on one side of `y`, the kernel polynomials at `y` are an
 for the measure `|y - x| dμ(x)`, the *Christoffel transform* of `μ` (DLMF 18.2.15). The degree of
 `q_n` is then `n` because `p_n(y) ≠ 0`.
 
-## Main definitions
-
-* `kernelPolynomial μ p y n`: the kernel polynomial `K_n(·, y)`.
-
 ## Main results
 
 * `kernelPolynomial_succ`: DLMF 18.2.16.
-* `kernelPolynomial_mul_sub`: the Christoffel–Darboux identity for polynomials, DLMF 18.2.17.
 * `pairing_kernelPolynomial_of_natDegree_le`: the reproducing property.
 * `sq_eval_le_cdKernel_self_mul_pairing`, `sq_eval_eq_cdKernel_self_mul_pairing_iff`: the bound on
   `q(y)²` and its equality case.
@@ -62,23 +57,6 @@ namespace TauCeti.OrthogonalPolynomials
 variable {μ : Measure ℝ} {p : ℕ → ℝ[X]} {q : ℝ[X]} {n : ℕ}
 
 /-! ### The kernel polynomial -/
-
-/-- The *kernel polynomial* `q_n = ∑_{ℓ ≤ n} (p_ℓ(y) / h_ℓ) p_ℓ` at `y` of a sequence of polynomials
-`p` and a measure `μ`, where `h_ℓ = ⟨p_ℓ, p_ℓ⟩` (DLMF 18.2.14). A member with `h_ℓ = 0` contributes
-the junk value `0`. -/
-noncomputable def kernelPolynomial (μ : Measure ℝ) (p : ℕ → ℝ[X]) (y : ℝ) (n : ℕ) : ℝ[X] :=
-  ∑ ℓ ∈ range (n + 1), C ((p ℓ).eval y / normSq μ p ℓ) * p ℓ
-
-/-- The kernel polynomial is the sum of the `(p_ℓ(y) / h_ℓ) p_ℓ` over `ℓ ≤ n`. -/
-theorem kernelPolynomial_def (μ : Measure ℝ) (p : ℕ → ℝ[X]) (y : ℝ) (n : ℕ) :
-    kernelPolynomial μ p y n = ∑ ℓ ∈ range (n + 1), C ((p ℓ).eval y / normSq μ p ℓ) * p ℓ :=
-  (rfl)
-
-/-- The kernel polynomial at `y` takes the value `K_n(x, y)` at `x`. -/
-@[simp]
-theorem eval_kernelPolynomial (μ : Measure ℝ) (p : ℕ → ℝ[X]) (y : ℝ) (n : ℕ) (x : ℝ) :
-    (kernelPolynomial μ p y n).eval x = cdKernel μ p n x y := by
-  simp only [kernelPolynomial_def, eval_finsetSum, eval_mul, eval_C, sum_eval_div_normSq_mul_eval]
 
 /-- `q_0 = (p_0(y) / h_0) p_0`. -/
 @[simp]
@@ -120,21 +98,6 @@ theorem coeff_kernelPolynomial (μ : Measure ℝ) (hp : ∀ ℓ ≤ n, (p ℓ).n
       (fun ℓ hℓ ↦ (hp ℓ (hℓ.trans n.le_succ)).le) y
     rw [kernelPolynomial_succ, coeff_add, coeff_C_mul, hlead,
       coeff_eq_zero_of_natDegree_lt (Nat.lt_succ_of_le h), zero_add]
-
-/-- **The Christoffel–Darboux identity for polynomials** (DLMF 18.2.17): for every real `y`,
-`p_n(y) p_{n+1} - p_{n+1}(y) p_n = (h_n k_{n+1} / k_n) (X - y) q_n`, where `q_n` is the kernel
-polynomial at `y`. -/
-theorem kernelPolynomial_mul_sub (hμ : IsOrthogonalityMeasure μ) (hp : IsOrthogonal μ p) (y : ℝ)
-    (n : ℕ) :
-    C ((p n).eval y) * p (n + 1) - C ((p (n + 1)).eval y) * p n =
-      C (normSq μ p n * (p (n + 1)).leadingCoeff / (p n).leadingCoeff) * (X - C y) *
-        kernelPolynomial μ p y n := by
-  have hn := leadingCoeff_ne_zero.2 (hp.ne_zero n)
-  have hn' := leadingCoeff_ne_zero.2 (hp.ne_zero (n + 1))
-  have hh := (hμ.normSq_pos (hp.ne_zero n)).ne'
-  rw [mul_assoc, kernelPolynomial_def, X_sub_C_mul_sum_C_eval_div_normSq_mul_eq hμ hp, ← mul_assoc,
-    ← C_mul, div_mul_div_cancel₀ hn, div_self (mul_ne_zero hh hn'), C_1, one_mul]
-  ring
 
 /-! ### The extremal property of the Christoffel function -/
 
