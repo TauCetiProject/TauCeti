@@ -6,7 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Algebra.Lie.Engel
-import TauCeti.Algebra.Lie.LowerCentralSeries
+public import TauCeti.Algebra.Lie.LowerCentralSeries
+public import TauCeti.LinearAlgebra.Submodule.OppositeFiltration
 
 /-!
 # A normalizer and the opposite filtration
@@ -14,8 +15,9 @@ import TauCeti.Algebra.Lie.LowerCentralSeries
 Consider a Lie algebra of nilpotent endomorphisms. Its lower central series on the
 representation space gives a finite decreasing filtration. Each element of the Lie
 algebra takes a layer into the next layer. A map that normalizes the Lie algebra
-preserves every layer. If the difference of that map from the identity lowers the
-opposite filtration, the map is the identity.
+preserves every layer. If the difference of that map from the identity maps each complement
+`C (k + 1)` of the next term into the complement `C k` of the current term,
+the map is the identity.
 
 For a split action with distinct weights on the successive quotients, this is the
 linear algebra step that excludes a nontrivial normalizer in the opposite
@@ -33,57 +35,56 @@ attribute [local instance 100] LieRing.ofAssociativeRing
 
 variable {K V : Type*} [CommRing K] [AddCommGroup V] [Module K V]
 
-/-- An endomorphism that preserves one filtration and acts as the identity on
-successive quotients of an opposite filtration fixes every vector. -/
-theorem LinearMap.eq_id_of_preserves_opposite_filtration
-    {F C : ℕ → Submodule K V} {d : ℕ} (h₀ : F 0 = ⊤) (hd : F d = ⊥)
-    (hc : ∀ k ≤ d, IsCompl (F k) (C k)) (g : Module.End K V)
-    (hg : ∀ k, ∀ v ∈ F k, g v ∈ F k)
-    (hu : ∀ k < d, ∀ v ∈ C (k + 1), g v - v ∈ C k) : g = LinearMap.id := by
-  have fix (k : ℕ) (hk : k ≤ d) (v : V) (hv : v ∈ C k) : g v = v := by
-    induction k generalizing v with
-    | zero =>
-      have hz := Submodule.disjoint_def.mp (hc 0 hk).disjoint v (by rw [h₀]; trivial) hv
-      rw [hz, map_zero]
-    | succ k ih =>
-      have h := hc k (Nat.le_of_succ_le hk)
-      obtain ⟨x, hx, y, hy, rfl⟩ := Submodule.mem_sup.mp
-        (show v ∈ F k ⊔ C k by rw [h.sup_eq_top]; trivial)
-      have hf : g (x + y) - (x + y) ∈ F k := by
-        rw [map_add, ih (Nat.le_of_succ_le hk) y hy, add_sub_add_right_eq_sub]
-        exact (F k).sub_mem (hg k x hx) hx
-      exact sub_eq_zero.mp (Submodule.disjoint_def.mp h.disjoint _ hf (hu k hk _ hv))
-  have ht := (hc d le_rfl).sup_eq_top
-  rw [hd, bot_sup_eq] at ht
-  exact LinearMap.ext fun v ↦ fix d le_rfl v (by rw [ht]; trivial)
+namespace LieModule
+
+variable (L : Type*) [LieRing L]
+
+/-- A linear map that intertwines each action operator with another one preserves
+each term of the lower central series of the module. -/
+theorem lowerCentralSeries_le_comap [LieAlgebra K L] [LieRingModule L V] [LieModule K L V]
+    (g : Module.End K V)
+    (hg : ∀ x : L, ∃ y : L, ∀ v, g ⁅x, v⁆ = ⁅y, g v⁆) (k : ℕ) :
+    (lowerCentralSeries K L V k).toSubmodule ≤
+      (lowerCentralSeries K L V k).toSubmodule.comap g := by
+  induction k with
+  | zero => simp
+  | succ k ih =>
+    apply TauCeti.toSubmodule_lowerCentralSeries_succ_le
+    intro x v hv
+    obtain ⟨y, he⟩ := hg x
+    rw [Submodule.mem_comap, he, LieSubmodule.mem_toSubmodule, lowerCentralSeries_succ]
+    exact LieSubmodule.lie_mem_lie (LieSubmodule.mem_top y)
+      (ih hv)
+
+/-- For a nilpotent module, choose a depth where the lower central series vanishes.
+An intertwining map is the identity if its difference from the identity maps the
+complement at each positive index into the preceding complement up to this depth. -/
+theorem exists_lowerCentralSeries_eq_bot_and_eq_id_of_intertwines (K V : Type*)
+    [CommRing K] [LieAlgebra K L] [AddCommGroup V] [Module K V] [LieRingModule L V]
+    [LieModule K L V] [IsNilpotent L V] :
+    ∃ d, lowerCentralSeries K L V d = ⊥ ∧
+      ∀ C : ℕ → Submodule K V,
+      (∀ k ≤ d, IsCompl (lowerCentralSeries K L V k).toSubmodule (C k)) →
+      ∀ g : Module.End K V, (∀ x : L, ∃ y : L, ∀ v, g ⁅x, v⁆ = ⁅y, g v⁆) →
+      (∀ k < d, ∀ v ∈ C (k + 1), g v - v ∈ C k) → g = LinearMap.id := by
+  obtain ⟨d, hd⟩ := (isNilpotent_iff K L V).mp inferInstance
+  refine ⟨d, hd, fun C hc g hg hu ↦ ?_⟩
+  apply LinearMap.eq_id_of_mapsTo_filtration_of_sub_mem_compl _ _ hc g _ hu
+  · rw [lowerCentralSeries_zero, LieSubmodule.top_toSubmodule]
+  · rw [hd, LieSubmodule.bot_toSubmodule]
+  · exact fun k _ hv ↦ lowerCentralSeries_le_comap L g hg k hv
+
+end LieModule
 
 namespace LieSubalgebra
 
 variable (L : LieSubalgebra K (Module.End K V))
 
-/-- A linear map intertwining the operators in `L` with operators in `L`
-preserves each term of the lower central series on `V`. -/
-theorem map_mem_lowerCentralSeries (g : Module.End K V)
-    (hg : ∀ x ∈ L, ∃ y ∈ L, ∀ v, g (x v) = y (g v)) (k : ℕ) :
-    ∀ v ∈ LieModule.lowerCentralSeries K L V k, g v ∈ LieModule.lowerCentralSeries K L V k := by
-  induction k with
-  | zero =>
-    rw [LieModule.lowerCentralSeries_zero]
-    exact fun _ _ ↦ LieSubmodule.mem_top _
-  | succ k ih =>
-    refine fun _ hv ↦ TauCeti.toSubmodule_lowerCentralSeries_succ_le
-      (N := (LieModule.lowerCentralSeries K L V (k + 1)).toSubmodule.comap g) ?_ hv
-    intro x v hv
-    obtain ⟨y, hy, he⟩ := hg x.val x.property
-    change g (x.val v) ∈ LieModule.lowerCentralSeries K L V (k + 1)
-    rw [he v, LieModule.lowerCentralSeries_succ]
-    exact LieSubmodule.lie_mem_lie
-      (show (⟨y, hy⟩ : L) ∈ (⊤ : LieIdeal K L) from trivial) (ih v hv)
-
-/-- Engel's filtration has trivial intersection between its Lie algebra normalizer and
-the group of maps that act strictly triangularly relative to a complementary flag.
-The depth depends on the Lie algebra alone. -/
-theorem exists_depth_eq_id_of_normalizes [IsNoetherian K V]
+/-- If each operator in `L` is nilpotent, there is a depth `d` where the lower central
+series vanishes. Let `C k` complement its terms for `k ≤ d`. If for each `x ∈ L` we
+have `g ∘ x = y ∘ g` for some `y ∈ L`, and `g - 1` maps `C (k + 1)` into `C k` for
+`k < d`, then `g` is the identity. The depth is independent of `C` and `g`. -/
+theorem exists_lowerCentralSeries_eq_bot_and_eq_id_of_intertwines [IsNoetherian K V]
     (hn : ∀ x ∈ L, IsNilpotent x) :
     ∃ d, LieModule.lowerCentralSeries K L V d = ⊥ ∧
       ∀ C : ℕ → Submodule K V,
@@ -92,13 +93,10 @@ theorem exists_depth_eq_id_of_normalizes [IsNoetherian K V]
       (∀ k < d, ∀ v ∈ C (k + 1), g v - v ∈ C k) → g = LinearMap.id := by
   have h : LieModule.IsNilpotent L V :=
     (LieModule.isNilpotent_iff_forall' (R := K)).mpr fun x ↦ hn x.val x.property
-  obtain ⟨d, hd⟩ := (LieModule.isNilpotent_iff K L V).mp h
-  refine ⟨d, hd, fun C hc g hg hu ↦ ?_⟩
-  apply LinearMap.eq_id_of_preserves_opposite_filtration _ _ hc g _ hu
-  · rw [LieModule.lowerCentralSeries_zero]
-    rfl
-  · rw [hd]
-    rfl
-  · exact L.map_mem_lowerCentralSeries g hg
+  obtain ⟨d, hd, ht⟩ :=
+    LieModule.exists_lowerCentralSeries_eq_bot_and_eq_id_of_intertwines L K V
+  refine ⟨d, hd, fun C hc g hg hu ↦ ht C hc g (fun x ↦ ?_) hu⟩
+  obtain ⟨y, hy, he⟩ := hg x.val x.property
+  exact ⟨⟨y, hy⟩, fun v ↦ he v⟩
 
 end LieSubalgebra
