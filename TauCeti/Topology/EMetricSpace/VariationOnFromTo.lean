@@ -34,13 +34,11 @@ Cumulative variation on a subsingleton set vanishes (`variationOnFromTo.eq_zero_
 and on `Icc a b` the cumulative variation from `a` to `b` is the total variation
 (`variationOnFromTo.eq_toReal_eVariationOn_Icc`).
 
-On the unit interval, the cumulative variation of a finite-length path is continuous, its image is
-`[0, L]`, and the path factors through it by a 1-Lipschitz map
-(`TauCeti.variationOnFromTo_unitInterval_one`,
-`TauCeti.continuous_variationOnFromTo_unitInterval`,
-`TauCeti.variationOnFromTo_unitInterval_mem_Icc`,
-`TauCeti.variationOnFromTo_unitInterval_image_eq_Icc` and
-`TauCeti.exists_lipschitzOnWith_one_comp_variationOnFromTo_eq_unitInterval`).
+On the unit interval, the cumulative variation of a finite-length path at `1` is its total length
+and takes values in `[0, L]` (`TauCeti.variationOnFromTo_unitInterval_one`,
+`TauCeti.variationOnFromTo_unitInterval_mem_Icc`). The general continuity, image and
+arclength-factorization statements for ordered parameters are in
+`TauCeti/Topology/MetricSpace/Arclength/Basic.lean`.
 
 For real-parameter curves, adding the parameter to cumulative variation gives the strictly
 increasing variation clock `t ↦ variationOnFromTo γ s a t + (t - a)`
@@ -451,15 +449,6 @@ theorem variationOnFromTo_unitInterval_one {f : I → M} :
     variationOnFromTo f univ 0 1 = (eVariationOn f univ).toReal := by
   rw [variationOnFromTo.eq_of_le f univ (by simp), ← unitInterval.univ_eq_Icc, inter_univ]
 
-/-- The cumulative variation of a finite-length path is continuous on the unit interval. -/
-theorem continuous_variationOnFromTo_unitInterval {p : C(I, M)} (hfin : eVariationOn p univ < ⊤) :
-    Continuous (variationOnFromTo p univ 0) := by
-  have hlbv := locallyBoundedVariationOn_of_eVariationOn_lt_top hfin
-  have hvcont : ContinuousOn (variationOnFromTo p univ 0) (Icc (0 : I) 1) :=
-    hlbv.continuousOn_variationOnFromTo_Icc (f := p) (s := univ) (a := 0) (c := 0) (d := 1)
-      (mem_univ 0) (subset_univ _) (p.continuous.continuousOn.mono (subset_univ _))
-  simpa only [← unitInterval.univ_eq_Icc, continuousOn_univ] using hvcont
-
 /-- The cumulative variation of a finite-length path takes values between zero and its total
 length. -/
 theorem variationOnFromTo_unitInterval_mem_Icc {f : I → M}
@@ -479,62 +468,6 @@ theorem variationOnFromTo_unitInterval_mem_Icc {f : I → M}
         hvmono (mem_univ t) (mem_univ 1) unitInterval.le_one'
       _ = (eVariationOn f univ).toReal := hv1
 
-/-- The range of the cumulative variation of a finite-length path is the interval from zero to
-its total length. -/
-theorem variationOnFromTo_unitInterval_image_eq_Icc {p : C(I, M)} (hfin : eVariationOn p univ < ⊤) :
-    variationOnFromTo p univ 0 '' univ = Icc 0 (eVariationOn p univ).toReal := by
-  have h01 : (0 : I) ≤ 1 := by simp
-  have hv0 : variationOnFromTo p univ 0 0 = 0 := variationOnFromTo.self p univ 0
-  have hv1 : variationOnFromTo p univ 0 1 = (eVariationOn p univ).toReal :=
-    variationOnFromTo_unitInterval_one
-  have hvcont : ContinuousOn (variationOnFromTo p univ 0) (Icc (0 : I) 1) :=
-    (continuous_variationOnFromTo_unitInterval hfin).continuousOn
-  apply Set.Subset.antisymm
-  · rintro _ ⟨t, -, rfl⟩
-    exact variationOnFromTo_unitInterval_mem_Icc hfin t
-  · intro u hu
-    have hsub : Icc (variationOnFromTo p univ 0 0) (variationOnFromTo p univ 0 1) ⊆
-        variationOnFromTo p univ 0 '' Icc (0 : I) 1 :=
-      intermediate_value_Icc h01 hvcont
-    rw [hv0, hv1] at hsub
-    have := hsub hu
-    rwa [unitInterval.univ_eq_Icc.symm] at this
-
 end UnitIntervalVariation
-
-section UnitIntervalVariationMetric
-
-variable {M : Type*} [MetricSpace M]
-
-/-- A finite-length path factors through its cumulative variation by a `1`-Lipschitz map. -/
-theorem exists_lipschitzOnWith_one_comp_variationOnFromTo_eq_unitInterval {p : C(I, M)}
-    (hfin : eVariationOn p univ < ⊤) :
-    ∃ g : ℝ → M,
-      LipschitzOnWith 1 g (Icc 0 (eVariationOn p univ).toReal) ∧
-      g 0 = p 0 ∧ g (eVariationOn p univ).toReal = p 1 ∧
-      ∀ t : I, g (variationOnFromTo p univ 0 t) = p t := by
-  let L : ℝ := (eVariationOn p univ).toReal
-  let v : I → ℝ := variationOnFromTo p univ 0
-  have hlbv := locallyBoundedVariationOn_of_eVariationOn_lt_top hfin
-  have hv0 : v 0 = 0 := variationOnFromTo.self p univ 0
-  have hv1 : v 1 = L := variationOnFromTo_unitInterval_one
-  have hv_image : v '' univ = Icc 0 L := variationOnFromTo_unitInterval_image_eq_Icc hfin
-  obtain ⟨g, hgLip, hgEq⟩ :=
-    hlbv.exists_lipschitzOnWith_comp_variationOnFromTo_eqOn (f := p) (s := univ) (a := 0)
-      (mem_univ 0)
-  have hgLip' : LipschitzOnWith 1 g (Icc 0 L) := by
-    rw [← hv_image]
-    exact hgLip
-  have hg0 : g 0 = p 0 := by
-    have h := hgEq (mem_univ (0 : I))
-    simpa [v, hv0] using h
-  have hgL : g L = p 1 := by
-    have h := hgEq (mem_univ (1 : I))
-    simpa [v, hv1] using h
-  refine ⟨g, hgLip', hg0, hgL, ?_⟩
-  intro t
-  exact hgEq (mem_univ t)
-
-end UnitIntervalVariationMetric
 
 end TauCeti

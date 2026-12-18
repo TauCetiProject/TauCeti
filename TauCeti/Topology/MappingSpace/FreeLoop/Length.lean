@@ -7,6 +7,7 @@ module
 
 public import TauCeti.Topology.EMetricSpace.VariationOnFromTo
 public import TauCeti.Topology.EMetricSpace.BoundedVariation
+public import TauCeti.Topology.MetricSpace.Arclength.Basic
 public import TauCeti.Topology.MappingSpace.FreeLoop.Basic
 public import Mathlib.Topology.MetricSpace.Lipschitz
 public import Mathlib.Topology.EMetricSpace.BoundedVariation
@@ -76,6 +77,46 @@ end Length
 section Metric
 
 variable {M : Type*} [MetricSpace M]
+
+/-- The cumulative variation of a finite-length unit-interval path is continuous. -/
+private theorem continuous_variationOnFromTo_unitInterval {p : C(I, M)}
+    (hfin : eVariationOn p univ < ⊤) : Continuous (variationOnFromTo p univ 0) := by
+  have hbv : BoundedVariationOn p (Icc (0 : I) 1) := by
+    rw [← unitInterval.univ_eq_Icc]
+    exact ne_of_lt hfin
+  have hcont : ContinuousOn (variationOnFromTo p (Icc (0 : I) 1) 0) (Icc (0 : I) 1) :=
+    BoundedVariationOn.continuousOn_variationOnFromTo_Icc hbv p.continuous.continuousOn (by simp)
+  have hcont' : ContinuousOn (variationOnFromTo p univ 0) univ := by
+    simpa only [← unitInterval.univ_eq_Icc] using hcont
+  simpa only [continuousOn_univ] using hcont'
+
+/-- A finite-length unit-interval path factors through its cumulative variation by a `1`-Lipschitz
+map, with the endpoint values of the path. -/
+private theorem exists_lipschitzOnWith_one_comp_variationOnFromTo_eq_unitInterval {p : C(I, M)}
+    (hfin : eVariationOn p univ < ⊤) :
+    ∃ g : ℝ → M,
+      LipschitzOnWith 1 g (Icc 0 (eVariationOn p univ).toReal) ∧
+      g 0 = p 0 ∧ g (eVariationOn p univ).toReal = p 1 ∧
+      ∀ t : I, g (variationOnFromTo p univ 0 t) = p t := by
+  have hbv : BoundedVariationOn p (Icc (0 : I) 1) := by
+    rw [← unitInterval.univ_eq_Icc]
+    exact ne_of_lt hfin
+  obtain ⟨g, hgLip, hgEq, -⟩ :=
+    BoundedVariationOn.exists_arclength_factorization hbv p.continuous.continuousOn (by simp)
+  have h0 : variationOnFromTo p (Icc (0 : I) 1) 0 0 = 0 := variationOnFromTo.self p _ 0
+  have h1 : variationOnFromTo p (Icc (0 : I) 1) 0 1 = (eVariationOn p univ).toReal := by
+    rw [variationOnFromTo.eq_of_le p _ (by simp), inter_self, ← unitInterval.univ_eq_Icc]
+  have hgLip' : LipschitzOnWith 1 g (Icc 0 (eVariationOn p univ).toReal) := by
+    simpa only [← unitInterval.univ_eq_Icc] using hgLip
+  have hg0 : g 0 = p 0 := by
+    simpa [h0] using hgEq (show (0 : I) ∈ Icc (0 : I) 1 by simp)
+  have hgL : g (eVariationOn p univ).toReal = p 1 := by
+    simpa [h1] using hgEq (show (1 : I) ∈ Icc (0 : I) 1 by simp)
+  refine ⟨g, hgLip', hg0, hgL, ?_⟩
+  intro t
+  have h := hgEq ⟨unitInterval.nonneg t, unitInterval.le_one t⟩
+  rw [← unitInterval.univ_eq_Icc] at h
+  exact h
 
 /-- Given a `1`-Lipschitz factor of a closed path through its cumulative variation, scaling the
 factor by the length yields an `L`-Lipschitz closed path. -/
