@@ -51,24 +51,24 @@ theorem hom_ext {X Y : FinInj} {f g : X ⟶ Y}
   Function.Embedding.ext h
 
 @[simp]
-theorem toEmbedding_homMk {m n : ℕ} (f : Fin m ↪ Fin n) : toEmbedding (homMk f) = f := rfl
+theorem toEmbedding_homMk {m n : ℕ} (f : Fin m ↪ Fin n) : toEmbedding (homMk f) = f := by rfl
 
 @[simp]
-theorem homMk_toEmbedding {X Y : FinInj} (f : X ⟶ Y) : homMk (toEmbedding f) = f := rfl
+theorem homMk_toEmbedding {X Y : FinInj} (f : X ⟶ Y) : homMk (toEmbedding f) = f := by rfl
 
 @[simp]
-theorem homMk_refl (n : ℕ) : homMk (Function.Embedding.refl (Fin n)) = 𝟙 ⟨n⟩ := rfl
+theorem homMk_refl (n : ℕ) : homMk (Function.Embedding.refl (Fin n)) = 𝟙 (⟨n⟩ : FinInj) := by rfl
 
 @[simp]
 theorem homMk_trans {k m n : ℕ} (f : Fin k ↪ Fin m) (g : Fin m ↪ Fin n) :
-    homMk (f.trans g) = homMk f ≫ homMk g := rfl
+    homMk (f.trans g) = homMk f ≫ homMk g := by rfl
 
 @[simp]
-theorem id_apply (X : FinInj) (i : Fin X.len) : toEmbedding (𝟙 X) i = i := rfl
+theorem id_apply (X : FinInj) (i : Fin X.len) : toEmbedding (𝟙 X) i = i := by rfl
 
 @[simp]
 theorem comp_apply {X Y Z : FinInj} (f : X ⟶ Y) (g : Y ⟶ Z) (i : Fin X.len) :
-    toEmbedding (f ≫ g) i = toEmbedding g (toEmbedding f i) := rfl
+    toEmbedding (f ≫ g) i = toEmbedding g (toEmbedding f i) := by rfl
 
 end FinInj
 

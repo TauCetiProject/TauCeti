@@ -25,8 +25,9 @@ A branch complex is an **augmented symmetric Δ-complex** in the sense of Chan, 
 (§3.2). Their indexing category includes `[-1] = ∅`. Their `p`-simplices are `B.cell (p + 1)`
 for `p ≥ 0`, and the augmentation `B.cell 0` indexes the vertices of the cone complex.
 
-This module provides the combinatorial API: branch complexes, stabilizers, natural transformations, and the dimension invariants `coneDim` and `dualDim` (including the
-empty-divisor characterizations `dualDim_eq_bot_iff_coneDim_nonpos` and `coneDim_eq_zero_iff`).
+Maps of complexes are natural transformations. The dimension invariants `coneDim` and `dualDim`
+distinguish the empty complex from a complex with only rank-zero cells.
+
 ## References
 
 * P. Deligne, *Théorie de Hodge II*, Publ. Math. IHÉS 40 (1971), (3.1.4).
@@ -200,9 +201,9 @@ theorem dualDim_add_one_eq_coneDim_iff : B.dualDim + 1 = B.coneDim ↔ B.coneDim
   · rw [WithBot.add_iSup_enat]
     exact iSup_le fun hn ↦ by simpa [add_comm] using le_coneDim hn
   · cases m with
+    | zero =>
       have hpos : 0 < B.coneDim := lt_of_le_of_ne (by simpa using le_coneDim hm) h.symm
       obtain ⟨n₀, hn₀⟩ := coneDim_pos_iff.mp hpos
-      obtain ⟨n₀, hn₀⟩ := h
       have hle : (0 : WithBot ℕ∞) ≤ ((n₀ + 1 : ℕ) : WithBot ℕ∞) :=
         WithBot.coe_nonneg.mpr zero_le
       exact hle.trans (le_iSup_of_le n₀ (by simp [hn₀, add_comm]))
