@@ -73,30 +73,13 @@ private theorem ascPochhammer_eval_mul_hahn (N : ℕ) {n : ℕ} {α : ℝ}
   rw [hahn_eq_sum, hahnCleared, mul_sum]
   refine sum_congr rfl fun k hk ↦ ?_
   have hkn : k ≤ n := Nat.lt_succ_iff.1 (mem_range.1 hk)
-  have hadd := ascPochhammer_add_eval (α + 1) k (n - k)
-  rw [Nat.add_sub_cancel' hkn] at hadd
   have hαk := ascPochhammer_eval_ne_zero_of_le hkn hα
-  rw [hadd, ascPochhammer_eval_neg_natCast n k]
+  rw [ascPochhammer_eval_eq_mul_of_le (α + 1) hkn, ascPochhammer_eval_neg_natCast n k]
   -- the default discharger is slow on the values of `ascPochhammer`
   field_simp (disch := first | assumption | positivity)
 
-/-- The expansion of `(-x)ₖ / (-N)ₖ` in the basis `(x - N)ⱼ / (-N)ⱼ`, by Chu–Vandermonde. -/
-private theorem ascPochhammer_eval_neg_div {N k : ℕ} (hk : k ≤ N) (x : ℝ) :
-    (ascPochhammer ℝ k).eval (-x) / (ascPochhammer ℝ k).eval (-(N : ℝ)) =
-      ∑ j ∈ range (k + 1), (-1) ^ j * k.choose j *
-        ((ascPochhammer ℝ j).eval (x - N) / (ascPochhammer ℝ j).eval (-(N : ℝ))) := by
-  rw [div_eq_iff (ascPochhammer_eval_neg_natCast_ne_zero hk),
-    show -x = -(N : ℝ) - (x - N) by ring, ← sum_neg_one_pow_mul_choose_ascPochhammer, sum_mul]
-  refine sum_congr rfl fun j hj ↦ ?_
-  have hjk : j ≤ k := Nat.lt_succ_iff.1 (mem_range.1 hj)
-  have hadd := ascPochhammer_add_eval (-(N : ℝ)) j (k - j)
-  rw [Nat.add_sub_cancel' hjk] at hadd
-  have hj0 := ascPochhammer_eval_neg_natCast_ne_zero (R := ℝ) (hjk.trans hk)
-  rw [hadd]
-  field_simp
-
-/-- The sum over `k` that arises when the expansion `ascPochhammer_eval_neg_div` is inserted into
-`TauCeti.hahnCleared`, by Chu–Vandermonde. -/
+/-- The sum over `k` that arises when the expansion `TauCeti.ascPochhammer_eval_neg_div` is inserted
+into `TauCeti.hahnCleared`, by Chu–Vandermonde. -/
 private theorem sum_choose_mul_choose (n j : ℕ) (α β : ℝ) :
     ∑ k ∈ range (n + 1), (-1) ^ k * (n.choose k * k.choose j : ℝ) *
         (ascPochhammer ℝ k).eval (n + α + β + 1) * (ascPochhammer ℝ (n - k)).eval (α + 1 + k) =
@@ -260,8 +243,7 @@ private theorem sum_hahnWeight_mul_of_lt (a b : ℝ) {N k j : ℕ} (h : N < k + 
       ascPochhammer_eval_neg_natCast_of_lt (by omega : N - x < j), mul_zero, mul_zero]
 
 /-- The contribution of the term `k` of `TauCeti.hahnCleared` to its pairing with `(x - N)ⱼ`. -/
-private theorem sum_hahnWeight_mul_term {N n j : ℕ} (hn : n ≤ N) (hj : j ≤ n) (k : ℕ)
-    (α β : ℝ) :
+private theorem sum_hahnWeight_mul_term {N n j : ℕ} (hjN : j ≤ N) (k : ℕ) (α β : ℝ) :
     ∑ x ∈ range (N + 1), hahnWeight N (α + 1) (β + 1) x *
         ((-1) ^ k * n.choose k * (ascPochhammer ℝ k).eval (n + α + β + 1) *
           (ascPochhammer ℝ (n - k)).eval (α + 1 + k) *
@@ -273,7 +255,6 @@ private theorem sum_hahnWeight_mul_term {N n j : ℕ} (hn : n ≤ N) (hj : j ≤
           (ascPochhammer ℝ (N - j - k)).eval (n + α + β + 1 - n + 1 + j + k))) else 0 := by
   rcases lt_or_ge n k with hkn | hkn
   · simp [Nat.choose_eq_zero_of_lt hkn]
-  have hjN := hj.trans hn
   calc _ = (-1) ^ k * n.choose k * (ascPochhammer ℝ k).eval (n + α + β + 1) *
         (ascPochhammer ℝ (n - k)).eval (α + 1 + k) / (ascPochhammer ℝ k).eval (-(N : ℝ)) *
         ∑ x ∈ range (N + 1), hahnWeight N (α + 1) (β + 1) x *
@@ -283,15 +264,14 @@ private theorem sum_hahnWeight_mul_term {N n j : ℕ} (hn : n ≤ N) (hj : j ≤
     _ = _ := by
       split_ifs with h
       · obtain ⟨M, hM⟩ : ∃ M, N = k + M + j := ⟨N - j - k, by omega⟩
-        have hadd := ascPochhammer_add_eval (α + 1) k (n - k)
-        rw [Nat.add_sub_cancel' hkn] at hadd
         have hmom := sum_hahnWeight_mul (α + 1) (β + 1) k M j
         have hC : (N.factorial : ℝ) = N.choose k * k.factorial * (N - k).factorial := by
           exact_mod_cast (Nat.choose_mul_factorial_mul_factorial (by omega : k ≤ N)).symm
         have h1 : (N.choose k : ℝ) ≠ 0 := by
           exact_mod_cast (Nat.choose_pos (by omega : k ≤ N)).ne'
         rw [← hM] at hmom
-        rw [hmom, hadd, show N - j - k = M by omega, ascPochhammer_eval_neg_natCast, hC,
+        rw [hmom, ascPochhammer_eval_eq_mul_of_le (α + 1) hkn, show N - j - k = M by omega,
+          ascPochhammer_eval_neg_natCast, hC,
           show (n : ℝ) + α + β + 1 - n + 1 + j + k = α + 1 + (β + 1) + k + j by ring, pow_add]
         field_simp (disch := first | assumption | positivity)
       · rw [sum_hahnWeight_mul_of_lt _ _ (by omega), mul_zero, mul_zero]
@@ -314,7 +294,7 @@ private theorem sum_hahnWeight_mul_hahnCleared {N n j : ℕ} (hn : n ≤ N) (hj 
         · simp only [mem_filter, mem_range] at hk hk'; omega).trans
       (sum_choose_mul_saalschutz hn hj _)
   simp only [hahnCleared, mul_sum, sum_mul]
-  rw [sum_comm, sum_congr rfl fun k _ ↦ sum_hahnWeight_mul_term hn hj k α β, ← mul_sum,
+  rw [sum_comm, sum_congr rfl fun k _ ↦ sum_hahnWeight_mul_term (hj.trans hn) k α β, ← mul_sum,
     ← sum_filter, hset]
   split_ifs with h
   · subst h
