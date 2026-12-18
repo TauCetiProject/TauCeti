@@ -607,4 +607,10 @@ lemma boundary.edgeZero_eq_yonedaEquiv_const (n : ℕ) :
   rw [boundary.vertex_val]
   exact stdSimplex.ext _ _ fun _ ↦ rfl
 
+/-- A commuting triangle carries each represented simplex to the same simplex of the base. -/
+lemma yonedaEquiv_symm_comp_of_triangle {X Y S : SSet.{u}} {p : X ⟶ S} {q : Y ⟶ S}
+    {f : X ⟶ Y} (hf : f ≫ q = p) {n : ℕ} (x : X _⦋n⦌) :
+    yonedaEquiv.symm (f.app _ x) ≫ q = yonedaEquiv.symm (p.app _ x) := by
+  rw [yonedaEquiv_symm_comp, ← hf, NatTrans.comp_app, types_comp_apply]
+
 end SSet
