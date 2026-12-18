@@ -6,6 +6,8 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Geometry.Manifold.Foliation.Chart
+import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
+import TauCeti.Topology.OpenPartialHomeomorph.Basic
 
 /-!
 # Good covers of foliations
@@ -157,11 +159,6 @@ private theorem exists_transitionFun (i j : α) :
   have hinv : φ i ((φ i).symm (s v)) = s v := (φ i).right_inv hvt
   simpa only [Function.comp_apply, hinv] using he _ hv
 
-private theorem isOpen_snd_image_source_inter (i : α) {S : Set M} (hS : IsOpen S) :
-    IsOpen ((Prod.snd ∘ φ i) '' ((φ i).source ∩ S)) := by
-  rw [Set.image_comp]
-  exact isOpenMap_snd _ ((φ i).toOpenPartialHomeomorph.isOpen_image_source_inter hS)
-
 /-- The transverse transition from chart `i` to chart `j` sends each plaque meeting the overlap
 to the unique plaque of `j` that it meets. It has the regularity of the charts. -/
 def transition (h : F.IsGoodFoliationCover φ) (i j : α) :
@@ -179,8 +176,8 @@ def transition (h : F.IsGoodFoliationCover φ) (i j : α) :
       map_target' := ?_
       left_inv' := ?_
       right_inv' := ?_
-      open_source := isOpen_snd_image_source_inter i (φ j).open_source
-      open_target := isOpen_snd_image_source_inter j (φ i).open_source
+      open_source := (φ i).toOpenPartialHomeomorph.isOpen_snd_image_source_inter (φ j).open_source
+      open_target := (φ j).toOpenPartialHomeomorph.isOpen_snd_image_source_inter (φ i).open_source
       contMDiffOn_toFun := hf.2
       contMDiffOn_invFun := hg.2 }
   · rintro _ ⟨x, hx, rfl⟩
@@ -229,7 +226,7 @@ theorem mem_source_and_transition_eq_iff {i j : α} {v w : Q} :
 
 include h in
 /-- In a good cover a plaque of one chart meets at most one plaque of another chart. -/
-theorem subsingleton_inter_plaque (i j : α) (v : Q) :
+theorem subsingleton_setOf_nonempty_inter_plaque (i j : α) (v : Q) :
     {w | ((φ i).plaque v ∩ (φ j).plaque w).Nonempty}.Subsingleton := by
   intro w hw w' hw'
   exact (h.mem_source_and_transition_eq_iff.mpr hw).2.symm.trans
@@ -240,8 +237,9 @@ coordinate of each point of a triple overlap. -/
 theorem transition_comp_eventuallyEq {i j l : α} {x : M}
     (hi : x ∈ (φ i).source) (hj : x ∈ (φ j).source) (hl : x ∈ (φ l).source) :
     h.transition j l ∘ h.transition i j =ᶠ[𝓝 (φ i x).2] h.transition i l := by
-  have hopen := isOpen_snd_image_source_inter (φ := φ) i
+  have hopen := (φ i).toOpenPartialHomeomorph.isOpen_snd_image_source_inter
     ((φ j).open_source.inter (φ l).open_source)
+  rw [PartialDiffeomorph.toOpenPartialHomeomorph_source] at hopen
   filter_upwards [hopen.mem_nhds (x := (φ i x).2) ⟨x, ⟨hi, hj, hl⟩, rfl⟩]
   rintro _ ⟨y, ⟨hyi, hyj, hyl⟩, rfl⟩
   simp [hyi, hyj, hyl]

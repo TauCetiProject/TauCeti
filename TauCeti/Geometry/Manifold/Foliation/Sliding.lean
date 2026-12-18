@@ -272,10 +272,10 @@ theorem IsFoliationChart.exists_isSliding_of_snd_eq
   refine ⟨Δ z₀, U, Δ, ho, hz₀, ?_, fun z hz ↦
     hφ.isLeafwisePath_symm_comp_lineMap hm (hsnd z hz) (hseg z hz),
     ?_, ?_, eqOn_refl _ _⟩
-  · have hc : ContinuousOn (fun p : N₀ × ℝ ↦ (a p.1, b p.1, p.2)) (U ×ˢ Icc 0 1) :=
-      (ha.comp continuousOn_fst mapsTo_fst_prod).prodMk
-        ((hb.comp continuousOn_fst mapsTo_fst_prod).prodMk continuousOn_snd)
-    have hline := (AffineMap.lineMap_continuous_uncurry (P := P × Q) (R := ℝ)).comp_continuousOn hc
+  · have hline : ContinuousOn (fun p : N₀ × ℝ ↦ AffineMap.lineMap (a p.1) (b p.1) p.2)
+        (U ×ˢ Icc 0 1) :=
+      (ha.comp continuousOn_fst mapsTo_fst_prod).lineMap
+        (hb.comp continuousOn_fst mapsTo_fst_prod) continuousOn_snd
     exact φ.symm.contMDiffOn.continuousOn.comp hline
       (fun p hp ↦ hseg p.1 hp.1 (lineMap_mem_segment ℝ _ _ hp.2))
   · intro z hz

@@ -126,15 +126,12 @@ private theorem exists_isSliding_to_overlap (hm : 1 ≤ m)
   have hi' := h₀.self_of_nhds ((φ i).open_source.mem_nhds hi)
   have hc : ∀ᶠ z in 𝓝 z₀, ContinuousAt s z := by
     filter_upwards [h₀, hi'] with z hz hz'
-    exact continuousAt_const.prodMk
-      (((φ i).contMDiffOn.continuousOn.continuousAt
-        ((φ i).open_source.mem_nhds hz')).comp hz).snd
+    exact continuousAt_const.prodMk (((φ i).continuousAt hz').comp hz).snd
   let σ := (φ i).symm ∘ s
   have ht := hc.self_of_nhds ((φ i).open_target.mem_nhds (hs ▸ (φ i).map_source hx.1))
   have hσ : ∀ᶠ z in 𝓝 z₀, ContinuousAt σ z := by
     filter_upwards [hc, ht] with z hz hz'
-    exact ((φ i).symm.contMDiffOn.continuousOn.continuousAt
-      ((φ i).open_target.mem_nhds hz')).comp hz
+    exact ((φ i).symm.continuousAt hz').comp hz
   have hxσ : σ z₀ = x := by simp [σ, hs, hx.1]
   have hj : σ z₀ ∈ (φ j).source := hxσ ▸ hx.2
   have heq : ∀ᶠ z in 𝓝 z₀, σ z ∈ (φ i).source ∧ (φ i (σ z)).2 = (φ i (ι₀ z)).2 := by
