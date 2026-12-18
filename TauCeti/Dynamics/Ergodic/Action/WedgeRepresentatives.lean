@@ -5,8 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Analysis.Normed.Group.Basic
-public import TauCeti.Algebra.GroupAction.OrbitRelQuotient
+public import TauCeti.GroupTheory.GroupAction.Orbit.IntUnits
 public import TauCeti.Topology.Algebra.ProperAction.Basic
 import Mathlib.Algebra.GroupWithZero.Units.Fintype
 import Mathlib.Topology.Algebra.Group.ZPow
@@ -20,8 +19,7 @@ The action of `ℤˣ` identifies the two choices of orientation and preserves th
 
 Suppose that `Γp` is closed. If representatives of `gΓ` meet every open neighborhood
 of a set in the image of an incidence space, then some `(g * γ) • p` belongs to that
-space. The complement of the representative set gives the required separation.
-This argument needs neither a countability hypothesis nor a choice of a sequence.
+space. This is the separation step in singular orbit detection.
 
 ## References
 
@@ -39,26 +37,33 @@ variable {G E : Type*} [Group G] [AddGroup E] [MulAction G E]
 
 /-- The unoriented translates of `p` above the subset `A` of `G ⧸ Γ`. In the
 exterior power representation, `p` is a unit wedge for the Lie algebra of a subgroup. -/
-@[expose]
 def homogeneousWedgeRepresentatives (Γ : Subgroup G) (p : E) (A : Set (G ⧸ Γ)) :
     Set (orbitRel.Quotient ℤˣ E) :=
   {z | ∃ g : G, (g : G ⧸ Γ) ∈ A ∧ Quotient.mk (orbitRel ℤˣ E) (g • p) = z}
 
 variable {Γ : Subgroup G} {p : E} {A B : Set (G ⧸ Γ)}
 
+/-- A representative is the class of a translate by a lift of a point in `A`. -/
+@[simp] theorem mem_homogeneousWedgeRepresentatives {z : orbitRel.Quotient ℤˣ E} :
+    z ∈ homogeneousWedgeRepresentatives Γ p A ↔
+      ∃ g : G, (g : G ⧸ Γ) ∈ A ∧ Quotient.mk (orbitRel ℤˣ E) (g • p) = z :=
+  Iff.rfl
+
 namespace homogeneousWedgeRepresentatives
 
 /-- Enlarging the subset of the homogeneous space preserves all its representatives. -/
 theorem mono (h : A ⊆ B) :
     homogeneousWedgeRepresentatives Γ p A ⊆ homogeneousWedgeRepresentatives Γ p B := by
-  rintro _ ⟨g, hg, rfl⟩
+  intro z
+  rw [mem_homogeneousWedgeRepresentatives, mem_homogeneousWedgeRepresentatives]
+  rintro ⟨g, hg, rfl⟩
   exact ⟨g, h hg, rfl⟩
 
 /-- No wedge represents a point of the empty set. -/
 @[simp]
 theorem empty (Γ : Subgroup G) (p : E) : homogeneousWedgeRepresentatives Γ p ∅ = ∅ := by
   ext
-  simp [homogeneousWedgeRepresentatives]
+  simp
 
 /-- A constant wedge class has a single representative over any nonempty set. -/
 theorem eq_singleton (hA : A.Nonempty)
@@ -66,21 +71,22 @@ theorem eq_singleton (hA : A.Nonempty)
     homogeneousWedgeRepresentatives Γ p A = {Quotient.mk (orbitRel ℤˣ E) p} := by
   obtain ⟨x, hx⟩ := hA
   obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective x
-  refine Set.Subset.antisymm ?_ (singleton_subset_iff.mpr ⟨g, hx, hp g⟩)
-  rintro _ ⟨k, _, rfl⟩
-  exact hp k
+  ext z
+  rw [mem_homogeneousWedgeRepresentatives, mem_singleton_iff]
+  exact ⟨fun ⟨k, _, he⟩ ↦ he.symm.trans (hp k), fun he ↦ ⟨g, hx, (hp g).trans he.symm⟩⟩
 
-/-- Right multiplication by a lattice element permutes the lifts of each point. -/
+/-- Replacing `p` by `γ • p` for `γ ∈ Γ` preserves its representatives over every subset. -/
 theorem smul (γ : Γ) (p : E) (A : Set (G ⧸ Γ)) :
     homogeneousWedgeRepresentatives Γ (γ • p) A = homogeneousWedgeRepresentatives Γ p A := by
   ext z
+  rw [mem_homogeneousWedgeRepresentatives, mem_homogeneousWedgeRepresentatives]
   constructor
   · rintro ⟨g, hg, rfl⟩
-    exact ⟨g * γ, by rwa [QuotientGroup.mk_mul_of_mem g γ.property], by rw [mul_smul]; rfl⟩
+    exact ⟨g * γ, by rwa [QuotientGroup.mk_mul_of_mem g γ.property], by
+      rw [mul_smul, Subgroup.smul_def]⟩
   · rintro ⟨g, hg, rfl⟩
     refine ⟨g * (γ⁻¹ : Γ).val, by rwa [QuotientGroup.mk_mul_of_mem g (γ⁻¹ : Γ).property], ?_⟩
-    change Quotient.mk _ ((g * γ.val⁻¹) • γ.val • p) = _
-    rw [mul_smul, inv_smul_smul]
+    rw [Subgroup.coe_inv, Subgroup.smul_def, mul_smul, inv_smul_smul]
 
 /-- Changing the orientation of the initial wedge has no effect. -/
 theorem units_smul [SMulCommClass G ℤˣ E] (ε : ℤˣ) (p : E) (A : Set (G ⧸ Γ)) :
@@ -89,31 +95,26 @@ theorem units_smul [SMulCommClass G ℤˣ E] (ε : ℤˣ) (p : E) (A : Set (G �
       Quotient.mk (orbitRel ℤˣ E) (g • p) := by
     rw [smul_comm]
     exact Quotient.sound ⟨ε, rfl⟩
-  simp only [homogeneousWedgeRepresentatives, he]
+  ext z
+  simp only [mem_homogeneousWedgeRepresentatives, he]
 
-/-- The representatives over a single point are the image of the lattice orbit.
+/-- The representatives over a single point are the image of the orbit `Γ • p`.
 The formula holds for each lift `g` of the point. -/
 theorem singleton (Γ : Subgroup G) (p : E) (g : G) :
     homogeneousWedgeRepresentatives Γ p {(g : G ⧸ Γ)} =
       (fun v ↦ Quotient.mk (orbitRel ℤˣ E) (g • v)) '' orbit Γ p := by
   ext z
+  rw [mem_homogeneousWedgeRepresentatives]
   constructor
   · rintro ⟨k, hk, rfl⟩
     have h : g⁻¹ * k ∈ Γ := QuotientGroup.eq.mp (mem_singleton_iff.mp hk).symm
     refine ⟨(g⁻¹ * k) • p, mem_orbit p (⟨_, h⟩ : Γ), ?_⟩
     simp only [← mul_smul, mul_inv_cancel_left]
   · rintro ⟨_, ⟨γ, rfl⟩, rfl⟩
-    exact ⟨g * γ, QuotientGroup.mk_mul_of_mem g γ.property, by rw [mul_smul]; rfl⟩
+    exact ⟨g * γ, QuotientGroup.mk_mul_of_mem g γ.property, by
+      rw [mul_smul]; rfl⟩
 
-/-- The norm of a representative is independent of the sign. In particular the
-quotient cannot identify a nonzero wedge with twice that wedge in a real normed space. -/
-theorem norm_eq {F : Type*} [SeminormedAddGroup F] {v w : F}
-    (h : Quotient.mk (orbitRel ℤˣ F) v = Quotient.mk (orbitRel ℤˣ F) w) : ‖v‖ = ‖w‖ := by
-  obtain ⟨ε, rfl⟩ := Quotient.exact h
-  exact norm_units_zsmul ε w
-
-/-- The representative set of a point is closed if the lattice orbit is closed.
-Only continuity of each translation on the representation space is needed. -/
+/-- The representative set of a point is closed if the orbit `Γ • p` is closed. -/
 theorem isClosed_singleton [TopologicalSpace E] [IsTopologicalAddGroup E]
     [ContinuousConstSMul G E] (h : IsClosed (orbit Γ p)) (g : G) :
     IsClosed (homogeneousWedgeRepresentatives Γ p {(g : G ⧸ Γ)}) := by
@@ -141,15 +142,10 @@ theorem exists_mul_smul_mem [TopologicalSpace E] [IsTopologicalAddGroup E]
   obtain ⟨v, hv, he⟩ := hD hz
   refine ⟨γ, ?_⟩
   rw [mul_smul]
-  obtain ⟨ε, hε⟩ := Quotient.exact he.symm
-  change g • γ • p ∈ V
-  rw [← hε]
-  rcases Int.units_eq_one_or ε with rfl | rfl
-  · change (1 : ℤˣ) • v ∈ V
-    rwa [one_smul]
-  · change (-1 : ℤ) • v ∈ V
-    rw [neg_one_zsmul]
-    exact neg_mem hv
+  rcases orbitRel_intUnits_iff.mp (Quotient.exact he.symm) with h | h <;>
+    change g • (γ : G) • p = _ at h
+  · exact h.symm ▸ hv
+  · exact h.symm ▸ neg_mem hv
 
 end homogeneousWedgeRepresentatives
 
