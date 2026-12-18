@@ -10,7 +10,10 @@ public import Mathlib.Algebra.Order.Ring.Defs
 public import Mathlib.Data.ZMod.Basic
 import Mathlib.Algebra.Order.BigOperators.Group.Finset
 import Mathlib.Order.Interval.Set.Fin
+public import TauCeti.Analysis.NeuralNetwork.Conv2d.Circular
+public import Mathlib.Analysis.CStarAlgebra.Matrix
 import TauCeti.Algebra.BigOperators.Finset.Fiber.Basic
+import TauCeti.Analysis.Matrix.L2OpNorm
 import TauCeti.Data.ZMod.ValMinAbs
 
 /-!
@@ -51,11 +54,16 @@ by the norm of a circular convolution.
   squares of the circular cross-correlation of `torusPad n n' x` with `embedKernel n n' W`.
 * `TauCeti.sum_sq_torusPad_le`: placing the image on the torus does not increase its sum of
   squares.
+* `TauCeti.sum_sq_conv2d_le_l2_opNorm_sq_mul_sum_sq`: for a positive stride, a zero-padded layer
+  on real images is bounded in `ℓ²` by the `ℓ²` operator norm of the matrix
+  `TauCeti.circularConvMatrix (embedKernel n n' W)` of the circular convolution with the wrapped
+  kernel.
 
 ## References
 
 * H. Sedghi, V. Gupta and P. M. Long, *The singular values of convolutional layers*, ICLR 2019,
   arXiv:1805.10408v2, §1 (p. 2): the circular layer as an approximation of the zero-padded one.
+  The bound here is a one-sided comparison.
 -/
 
 public section
@@ -318,5 +326,34 @@ theorem sum_sq_torusPad_le {n n' : ℕ} [NeZero n] [NeZero n'] (x : Fin C → Fi
     simp only [e, torusPad_apply, h₁, h₂, padRead_coe, le_refl]
 
 end Energy
+
+/-! ### The `ℓ²` bound by the circular convolution -/
+
+section L2
+
+open scoped Matrix.Norms.L2Operator
+
+/-- **A zero-padded layer is bounded in `ℓ²` by the circular convolution.** For a positive stride
+`s`, every padding `p` and every output size, if `h + kh ≤ n + 1` and `w + kw ≤ n' + 1`, the sum
+of the squares of the entries of `conv2d s p W x` is at most `‖M‖ ^ 2` times the sum of the squares
+of the entries of `x`, where `‖M‖` is the `ℓ²` operator norm of the matrix
+`M = circularConvMatrix (embedKernel n n' W)` of the circular convolution on `ZMod n × ZMod n'`
+with the kernel wrapped onto the torus. -/
+theorem sum_sq_conv2d_le_l2_opNorm_sq_mul_sum_sq {n n' : ℕ} [NeZero n] [NeZero n'] {s : ℕ}
+    (hs : s ≠ 0) (hn : h + kh ≤ n + 1) (hn' : w + kw ≤ n' + 1) (p : ℕ)
+    (W : Fin O → Fin C → Fin kh → Fin kw → ℝ) (x : Fin C → Fin h → Fin w → ℝ) :
+    ∑ o, ∑ i : Fin oh, ∑ j : Fin ow, conv2d s p W x o i j ^ 2 ≤
+      ‖circularConvMatrix (embedKernel n n' W)‖ ^ 2 *
+        ∑ c, ∑ u : Fin h, ∑ v : Fin w, x c u v ^ 2 := by
+  -- The circular cross-correlation is `M *ᵥ y` for the image `y` placed on the torus, as a vector
+  -- indexed by (channel, torus point), so its energy is at most `‖M‖ ^ 2` times that of `y`.
+  have hcirc := (circularConvMatrix (embedKernel n n' W)).sum_norm_sq_mulVec_le
+    fun z ↦ torusPad n n' x z.1 z.2.1 z.2.2
+  simp only [Real.norm_eq_abs, sq_abs, Fintype.sum_prod_type, circularConvMatrix_mulVec] at hcirc
+  calc _ ≤ _ := sum_sq_conv2d_le_sum_sq_circular hs hn hn' p W x
+    _ ≤ _ := hcirc
+    _ ≤ _ := mul_le_mul_of_nonneg_left (sum_sq_torusPad_le x) (sq_nonneg _)
+
+end L2
 
 end TauCeti
