@@ -32,7 +32,8 @@ Over an ordered coefficient ring `R`, `RootPairing.rootConeLE P b x y` is the sa
 order on real weights, such as valuations of torus characters, in which slopes are compared. It
 is also translation invariant, it is preserved by nonnegative scalars (and, over a field, positive
 scalars cancel), and it is antisymmetric because the simple roots are linearly independent;
-integral comparison implies it. The weights below a given weight form a convex set
+integral comparison implies it; in particular every positive root lies in the cone
+(`RootPairing.root_mem_hull_of_mem_posRoots`). The weights below a given weight form a convex set
 (`RootPairing.convex_setOf_rootConeLE`), and a coweight nonnegative on the simple roots is
 increasing along it (`RootPairing.toLinearMap_apply_le_of_rootConeLE`).
 
@@ -365,6 +366,12 @@ theorem rootConeLE_of_rootLE {x y : M} (h : P.rootLE b x y) : P.rootConeLE b x y
   rw [rootConeLE, hn]
   exact sum_mem fun i hi ↦
     nsmul_mem (PointedCone.subset_hull (R := R) (Set.mem_image_of_mem P.root hi)) (n i)
+
+/-- A positive root is a nonnegative combination of the simple roots. -/
+theorem root_mem_hull_of_mem_posRoots [CharZero R] {i : ι} (hi : i ∈ posRoots P b) :
+    P.root i ∈ PointedCone.hull R (P.root '' (b.support : Set ι)) :=
+  (P.rootConeLE_zero_left_iff b _).mp <| P.rootConeLE_of_rootLE b <|
+    (P.rootLE_zero_left_iff b _).mpr (root_mem_posRootCone_of_mem_posRoots P b hi)
 
 /-- Weights comparable in cone dominance differ by an element of the root span: they have the
 same central component. -/
