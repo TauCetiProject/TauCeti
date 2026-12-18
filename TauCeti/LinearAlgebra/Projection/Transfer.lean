@@ -5,7 +5,8 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.Span.LineImage
+public import TauCeti.LinearAlgebra.Dimension.RankNullity
+public import TauCeti.LinearAlgebra.Span.Basic
 
 /-!
 # Projection along a transfer

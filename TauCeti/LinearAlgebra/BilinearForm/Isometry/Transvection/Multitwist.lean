@@ -153,7 +153,7 @@ theorem multitwist_add (d : ι → R) :
 
 /-- Products of multitwists with the same directions combine into one multitwist. -/
 @[simp]
-theorem multitwist_mul (d : ι → R) :
+theorem multitwist_mul_multitwist (d : ι → R) :
     hB.multitwist u hu c * hB.multitwist u hu d = hB.multitwist u hu (c + d) :=
   (hB.multitwist_add u hu c d).symm
 
