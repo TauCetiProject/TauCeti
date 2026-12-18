@@ -7,7 +7,7 @@ module
 
 public import Mathlib.Probability.Distributions.Gaussian.Real
 public import Mathlib.Probability.IdentDistrib
-public import TauCeti.Probability.LocalLimit.MaximalSpanOne
+public import TauCeti.Probability.LocalLimit.MaximalSpan.One
 import TauCeti.Analysis.Bochner.CharFun.Inversion
 import TauCeti.Analysis.SpecificLimits.Normed
 import TauCeti.MeasureTheory.Measure.CharacteristicFunction.Modulus
