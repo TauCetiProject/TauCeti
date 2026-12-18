@@ -41,8 +41,8 @@ namespace TauCeti
 
 /-- In a normal extension `E / F`, an element of `E` that is separable over `F` and fixed by every
 automorphism of `E` over `F` lies in `F`: each of its conjugates is its image under some
-automorphism. Without separability this fails, by
-`TauCeti.IntermediateField.isPurelyInseparable_fixedField_top`. -/
+automorphism. Without separability the fixed field can be a nontrivial purely inseparable
+extension of `F`; `TauCeti.IntermediateField.isPurelyInseparable_fixedField_top` bounds it. -/
 theorem mem_range_algebraMap_of_isSeparable_of_fixed {F E : Type*} [Field F] [Field E]
     [Algebra F E] [Normal F E] {x : E} (hsep : IsSeparable F x) (hx : ∀ σ : Gal(E/F), σ x = x) :
     x ∈ Set.range (algebraMap F E) := by

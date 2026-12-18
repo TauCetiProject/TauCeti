@@ -10,8 +10,7 @@ public import Mathlib.Topology.Algebra.ContinuousMonoidHom
 public import Mathlib.Topology.Instances.ZMod
 public import TauCeti.RingTheory.WittVector.ArtinSchreier.Quotient
 
-import Mathlib.FieldTheory.Separable
-import TauCeti.FieldTheory.Normal.FixedField
+import TauCeti.FieldTheory.ArtinSchreier.Basic
 import TauCeti.RingTheory.WittVector.MapEquiv
 import TauCeti.RingTheory.WittVector.Units
 import TauCeti.Topology.Algebra.ContinuousMonoidHom.Basic
@@ -34,8 +33,9 @@ Q_n(F) → Hom_cont(Gal(Ω/F), ℤ/p^n)
 
 on the Artin–Schreier–Witt group of length `n`, and we prove that this homomorphism is injective.
 If every `σ` fixes the first `n` coordinates of `y`, these coordinates lie in `F`: one at a time,
-each new coordinate is a root of a separable Artin–Schreier polynomial `X ^ p - X - c` over `F`,
-and is fixed by every automorphism of the normal extension `Ω / F`. Only the length-`n` equation
+after subtracting the vector over `F` already found, the next coordinate of the difference is a
+root of a separable Artin–Schreier polynomial `X ^ p - X - c` over `F`, and is fixed by every
+automorphism of the normal extension `Ω / F`. Only the length-`n` equation
 `℘ y ≡ x` is used, so `y` may be any solution at length `n`.
 
 Artin–Schreier–Witt duality states that the homomorphism is also surjective, so that `Q_n(F)`
@@ -74,13 +74,6 @@ local notation "𝕎" => _root_.WittVector
 
 variable {p : ℕ} [Fact p.Prime] {F Ω : Type*} [Field F] [CharP F p] [Field Ω] [Algebra F Ω]
 
-omit [CharP F p] in
-/-- An automorphism of `Ω` over `F` fixes the Witt vectors coming from `F`. -/
-private theorem map_map_algebraMap (σ : Ω ≃ₐ[F] Ω) (x : 𝕎 p F) :
-    _root_.WittVector.map (σ : Ω →+* Ω) (_root_.WittVector.map (algebraMap F Ω) x) =
-      _root_.WittVector.map (algebraMap F Ω) x :=
-  _root_.WittVector.ext fun i ↦ by simp [_root_.WittVector.map_coeff]
-
 /-- Let `y` be a Witt vector over `Ω` solving `℘ y = x` at length `n`, for some `x` over `F`.
 For every automorphism `σ` of `Ω` over `F`, the difference `σ y - y` agrees at length `n` with an
 integer. -/
@@ -95,7 +88,7 @@ theorem exists_truncate_map_sub_eq_intCast {n : ℕ} {x : 𝕎 p F} {y : 𝕎 p 
       (artinSchreierWitt p Ω (_root_.WittVector.map (σ : Ω →+* Ω) y - y)) = 0 := by
     rw [map_sub, ← map_artinSchreierWitt, map_sub,
       ← TruncatedWittVector.map_wittVector_truncate, hy,
-      TruncatedWittVector.map_wittVector_truncate, map_map_algebraMap, sub_self]
+      TruncatedWittVector.map_wittVector_truncate, _root_.WittVector.map_map_algebraMap, sub_self]
   rw [← truncatedArtinSchreierWitt_wittVector_truncate, ← AddMonoidHom.mem_ker,
     ker_truncatedArtinSchreierWitt] at h
   obtain ⟨m, hm⟩ := h
@@ -125,20 +118,6 @@ private theorem truncate_map_sub_eq {n : ℕ} {y y' : 𝕎 p Ω}
 section Descent
 
 variable [Normal F Ω]
-
-omit [Fact p.Prime] in
-/-- In a normal extension `Ω / F`, a root of an Artin–Schreier polynomial `X ^ p - X - c` over
-`F` that is fixed by every automorphism of `Ω` over `F` lies in `F`: the polynomial is
-separable. -/
-private theorem mem_range_algebraMap_of_pow_sub_eq {w : Ω} {c : F}
-    (hw : w ^ p - w = algebraMap F Ω c) (hfix : ∀ σ : Ω ≃ₐ[F] Ω, σ w = w) :
-    w ∈ Set.range (algebraMap F Ω) := by
-  refine mem_range_algebraMap_of_isSeparable_of_fixed ?_ hfix
-  refine (Polynomial.separable_C_mul_X_pow_add_C_mul_X_add_C' p p (1 : F) (-1) (-c) dvd_rfl
-    (by simp)).of_dvd (minpoly.dvd F _ ?_)
-  simp only [map_one, one_mul, map_neg, Polynomial.aeval_add, Polynomial.aeval_C,
-    Polynomial.aeval_X_pow, Polynomial.aeval_X, neg_mul]
-  linear_combination hw
 
 /-- One step of the descent: if a solution `y` of `℘ y ≡ x` at length `n` has Galois-invariant
 first `n` coordinates and agrees with a vector over `F` below `k < n`, then it agrees with a
@@ -177,13 +156,13 @@ private theorem exists_truncate_succ_map_eq {n k : ℕ} {x : 𝕎 p F} {y : 𝕎
   have hfix (σ : Ω ≃ₐ[F] Ω) : σ (e.coeff 0) = e.coeff 0 := by
     have h : _root_.WittVector.truncate n (_root_.WittVector.map (σ : Ω →+* Ω) d) =
         _root_.WittVector.truncate n d := by
-      rw [hd_def, map_sub, map_map_algebraMap, map_sub, hσ, map_sub]
+      rw [hd_def, map_sub, _root_.WittVector.map_map_algebraMap, map_sub, hσ, map_sub]
     have hc := congrArg (TruncatedWittVector.coeff ⟨k, hk⟩) h
     simp only [_root_.WittVector.coeff_truncate, _root_.WittVector.map_coeff] at hc
     rw [he₀]
     exact hc
   -- So `e₀` lies in `F`, and correcting `z` by `V^k [e₀]` gives agreement below `k + 1`.
-  obtain ⟨c, hc⟩ := mem_range_algebraMap_of_pow_sub_eq hpoly hfix
+  obtain ⟨c, hc⟩ := ArtinSchreier.mem_range_algebraMap_of_fixed hpoly hfix
   refine ⟨z + _root_.WittVector.verschiebung^[k] (_root_.WittVector.teichmuller p c),
     (sub_eq_zero.1 ?_).symm⟩
   have hmap : _root_.WittVector.map (algebraMap F Ω)
@@ -289,7 +268,7 @@ private def pairing (n : ℕ) (x : 𝕎 p F) : (Ω ≃ₐ[F] Ω) →* Multiplica
     rw [TruncatedWittVector.map_wittVector_truncate, TruncatedWittVector.map_wittVector_truncate,
       map_intCast] at hb'
     have hcomp : ((σ * τ : Ω ≃ₐ[F] Ω) : Ω →+* Ω) = (σ : Ω →+* Ω).comp (τ : Ω →+* Ω) :=
-      RingHom.ext fun _ ↦ rfl
+      RingHom.ext fun _ ↦ by simp only [RingHom.coe_coe, AlgEquiv.mul_apply, RingHom.comp_apply]
     have hστ : _root_.WittVector.map ((σ * τ : Ω ≃ₐ[F] Ω) : Ω →+* Ω) (solution x) -
         solution x = _root_.WittVector.map (σ : Ω →+* Ω)
           (_root_.WittVector.map (τ : Ω →+* Ω) (solution x) - solution x) +
@@ -372,7 +351,8 @@ def character {n : ℕ} :
     rw [AddMonoidHom.mem_ker, ← ofMul_toMul (characterHom Ω n x), ofMul_eq_zero]
     refine ContinuousMonoidHom.ext fun σ ↦ ?_
     rw [characterHom_apply, _root_.one_apply, ofAdd_eq_one,
-      pairingValue_eq hy σ (m := 0) (by rw [map_map_algebraMap, sub_self, Int.cast_zero]),
+      pairingValue_eq hy σ (m := 0)
+        (by rw [_root_.WittVector.map_map_algebraMap, sub_self, Int.cast_zero]),
       Int.cast_zero]
 
 /-- The solution pairing at `σ` of the class of `x` is the integer `σ y - y` modulo `p ^ n`,
