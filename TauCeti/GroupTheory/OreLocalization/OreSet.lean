@@ -92,7 +92,7 @@ noncomputable def oreSetOfMulMulInvMem
       obtain ⟨b, hb⟩ := hmem s a
       refine ⟨b, hf ?_⟩
       rw [map_mul, map_mul]
-      exact Units.eq_mul_inv_iff_mul_eq.mp hb
+      exact (Units.eq_mul_inv_iff_mul_eq _).mp hb
 
 /-- The left Ore witness uses the original denominator. -/
 @[simp]
@@ -110,7 +110,8 @@ theorem oreSetOfMulMulInvMem_map_oreNum
       f s * f a * ↑(hunit s).unit⁻¹ :=
   by
     rw [Units.eq_mul_inv_iff_mul_eq, IsUnit.unit_spec, ← map_mul, ← map_mul,
-      oreSetOfMulMulInvMem, oreSetOfRightRegular_oreNum_mul]
+      oreSetOfMulMulInvMem]
+    exact congrArg f (oreSetOfRightRegular_oreNum_mul _ _ a s)
 
 /-- If each denominator is an ambient unit and conjugation by its inverse preserves the
 image of an injective monoid homomorphism, the opposite denominator submonoid is a left
@@ -125,7 +126,7 @@ noncomputable def oreSetOpOfInvMulMulMem
       refine ⟨b, hf ?_⟩
       rw [map_mul, map_mul]
       rw [mul_assoc] at hb
-      exact Units.eq_inv_mul_iff_mul_eq.mp hb
+      exact (Units.eq_inv_mul_iff_mul_eq _).mp hb
 
 /-- The right Ore witness uses the original denominator. -/
 @[simp]
@@ -133,7 +134,7 @@ theorem oreSetOpOfInvMulMulMem_oreDenom
     (hmem : ∀ (s : S) (a : A), ∃ b : A, f b = ↑(hunit s).unit⁻¹ * f a * f s)
     (a : Aᵐᵒᵖ) (s : S.op) :
     @oreDenom Aᵐᵒᵖ _ S.op (oreSetOpOfInvMulMulMem f hf hunit hmem) a s = s :=
-  by rw [oreSetOpOfInvMulMulMem, oreSetOpOfLeftRegular_oreDenom]
+  by simp only [oreSetOpOfInvMulMulMem, oreSetOpOfLeftRegular_oreDenom]
 
 /-- The image of the right Ore numerator is conjugation by the inverse denominator unit. -/
 @[simp]
@@ -143,6 +144,7 @@ theorem oreSetOpOfInvMulMulMem_map_unop_oreNum
     f (@oreNum Aᵐᵒᵖ _ S.op (oreSetOpOfInvMulMulMem f hf hunit hmem) a s).unop =
       ↑(hunit (S.equivOp.symm s)).unit⁻¹ * f a.unop * f (S.equivOp.symm s) := by
   rw [mul_assoc, Units.eq_inv_mul_iff_mul_eq, IsUnit.unit_spec, ← map_mul, ← map_mul,
-    oreSetOpOfInvMulMulMem, oreSetOpOfLeftRegular_mul_unop_oreNum]
+    oreSetOpOfInvMulMulMem]
+  exact congrArg f (oreSetOpOfLeftRegular_mul_unop_oreNum _ _ a s)
 
 end OreLocalization
