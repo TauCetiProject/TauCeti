@@ -14,7 +14,6 @@ import Mathlib.Topology.Instances.Real.Lemmas
 import TauCeti.Analysis.Calculus.SecondOrderExpansion
 import TauCeti.Analysis.InnerProductSpace.Calculus
 import TauCeti.Analysis.Normed.Operator.Exponential
-import TauCeti.Analysis.OrbitalStability.BoundState
 
 /-!
 # Bound states of abstract Hamiltonian equations: the Lyapunov bound near the orbit
