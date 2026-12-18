@@ -56,14 +56,19 @@ def inductionPolynomialModule :
       (CyclotomicQuiverHeckeAlgebra P (n + 1) Λ) :=
   Module.compHom _ (inductionPolynomialAction P Λ n)
 
+private theorem inductionPolynomialModule_smul
+    (p : Polynomial (CyclotomicQuiverHeckeAlgebra P n Λ)ᵐᵒᵖ)
+    (x : CyclotomicQuiverHeckeAlgebra P (n + 1) Λ) :
+    letI := inductionPolynomialModule P Λ n
+    p • x = x * (inductionPolynomialAction P Λ n p).unop := rfl
+
 /-- Constant polynomial scalars act by initial-block placement on the right. -/
 @[simp]
 theorem inductionPolynomialModule_C_smul (z : (CyclotomicQuiverHeckeAlgebra P n Λ)ᵐᵒᵖ)
     (x : CyclotomicQuiverHeckeAlgebra P (n + 1) Λ) :
     letI := inductionPolynomialModule P Λ n
     C z • x = x * initialBlockMap P Λ n (n + 1) (by omega) z.unop := by
-  -- Unpack the restricted module action to evaluate the polynomial placement map.
-  change x * (inductionPolynomialAction P Λ n (C z)).unop = _
+  rw [inductionPolynomialModule_smul]
   simp [inductionPolynomialAction]
 
 /-- The polynomial variable acts by the last dot on the right. -/
@@ -73,9 +78,34 @@ theorem inductionPolynomialModule_X_smul
     letI := inductionPolynomialModule P Λ n
     (X : Polynomial (CyclotomicQuiverHeckeAlgebra P n Λ)ᵐᵒᵖ) • x =
       x * mkAlgHom (y (P := P) (⟨n, by omega⟩ : Fin (n + 1))) := by
-  -- Unpack the restricted module action to evaluate the polynomial placement map.
-  change x * (inductionPolynomialAction P Λ n X).unop = _
+  rw [inductionPolynomialModule_smul]
   simp [inductionPolynomialAction]
+
+/-- A monomial acts by a power of the last dot followed by its initial-block coefficient. -/
+@[simp]
+theorem inductionPolynomialModule_monomial_smul (d : ℕ)
+    (z : (CyclotomicQuiverHeckeAlgebra P n Λ)ᵐᵒᵖ)
+    (x : CyclotomicQuiverHeckeAlgebra P (n + 1) Λ) :
+    letI := inductionPolynomialModule P Λ n
+    monomial d z • x = x * mkAlgHom (y (P := P) (⟨n, by omega⟩ : Fin (n + 1))) ^ d *
+      initialBlockMap P Λ n (n + 1) (by omega) z.unop := by
+  rw [inductionPolynomialModule_smul]
+  simp [inductionPolynomialAction, eval₂_monomial, mul_assoc]
+
+/-- A scalar polynomial acts by right multiplication by its value at the last dot. -/
+theorem inductionPolynomialModule_map_algebraMap_smul (p : k[X])
+    (x : CyclotomicQuiverHeckeAlgebra P (n + 1) Λ) :
+    letI := inductionPolynomialModule P Λ n
+    p.map (algebraMap k (CyclotomicQuiverHeckeAlgebra P n Λ)ᵐᵒᵖ) • x =
+      x * aeval (mkAlgHom (y (P := P) (⟨n, by omega⟩ : Fin (n + 1)))) p := by
+  let _ := inductionPolynomialModule P Λ n
+  induction p using Polynomial.induction_on generalizing x with
+  | C c => simp [MulOpposite.algebraMap_apply, AlgHom.commutes]
+  | add p q hp hq => simp only [Polynomial.map_add, add_smul, hp, hq, map_add, mul_add]
+  | monomial d c hp =>
+    conv_lhs => rw [pow_succ, ← mul_assoc, ← X_mul]
+    rw [Polynomial.map_mul, map_X, mul_smul, inductionPolynomialModule_X_smul, hp]
+    simp [pow_succ, mul_assoc]
 
 end TauCeti.KLR.CyclotomicQuiverHeckeAlgebra
 
