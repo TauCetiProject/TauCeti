@@ -24,11 +24,11 @@ which is DLMF 12.13.5 with the factor `(cos t)^{−a−½}`, absent from the dis
 required by it: at `a = −3/2` and `y = 0` the identity reads
 `U(−3/2, x cos t) = cos t · e^{(x sin t)²/4} U(−3/2, x)`, with `U(−3/2, z) = z e^{−z²/4}`.
 
-At the endpoints `t = ± π/4` the series converges absolutely when `0 < Re x`, when `0 ≤ Re x` and
-`Re a < −½`, and when `a = −n − ½` with `n : ℕ`, where it is a finite sum. For all complex `a` and
-`x` the endpoint identity holds in the sense of Abel: the series damped by `rᵐ` tends to the same
-value as `r → 1⁻`. No convergence of the undamped endpoint series is claimed outside the three
-cases.
+At the endpoints `t = ± π/4` the identity holds (as a `HasSum`) when `0 < Re x`, when `0 ≤ Re x`
+and `Re a < −½`, and when `a = −n − ½` with `n : ℕ`, where the series is a finite sum. For all
+complex `a` and `x` the endpoint identity holds in the sense of Abel: the series damped by `rᵐ`
+tends to the same value as `r → 1⁻`. No convergence of the undamped endpoint series is claimed
+outside the three cases.
 
 The function `e^{z²/4} U(s − ½, z)` is entire in `s` and is, for `0 < Re s`, the normalized
 Gaussian–Laplace integral of DLMF 12.5.1. The theorem is the rotational identity
@@ -149,8 +149,8 @@ private theorem rotationFactor_mul_value (a x : ℂ) (y : ℝ) {t : ℝ} (ht : 0
 `(cos t)^{−a−½}`): for complex `a` and `x`, real `y` and `|t| ≤ π/4`,
 `U(a, x cos t + y sin t) = (cos t)^{−a−½} e^{(x sin t − y cos t)²/4}
   ∑_m (−1)ᵐ (a+½)_m/m! (tan t)ᵐ U(a+m, x) U(−m−½, y)`.
-The series converges absolutely for `|t| < π/4`; at `t = ± π/4` this is claimed when `0 < Re x`,
-when `0 ≤ Re x` and `Re a < −½`, and when `a = −n − ½`, where the series is a finite sum. -/
+The identity holds for `|t| < π/4`, and at `t = ± π/4` when `0 < Re x`, when `0 ≤ Re x` and
+`Re a < −½`, or when `a = −n − ½`, where the series is a finite sum. -/
 theorem hasSum_parabolicCylinderU_rotational_addition_of_abs_le (a x : ℂ) (y : ℝ) {t : ℝ}
     (ht : |t| ≤ π / 4)
     (hconv : |t| < π / 4 ∨ (0 < x.re ∨ (0 ≤ x.re ∧ a.re < -1 / 2)) ∨
@@ -177,7 +177,7 @@ theorem hasSum_parabolicCylinderU_rotational_addition_of_abs_le (a x : ℂ) (y :
 /-- **The rotational addition theorem** (DLMF 12.13.5, with the factor `(cos t)^{−a−½}`): for
 complex `a` and `x`, real `y` and `|t| < π/4`,
 `U(a, x cos t + y sin t) = (cos t)^{−a−½} e^{(x sin t − y cos t)²/4}
-  ∑_m (−1)ᵐ (a+½)_m/m! (tan t)ᵐ U(a+m, x) U(−m−½, y)`, the series converging absolutely. -/
+  ∑_m (−1)ᵐ (a+½)_m/m! (tan t)ᵐ U(a+m, x) U(−m−½, y)`, as a `HasSum`. -/
 theorem hasSum_parabolicCylinderU_rotational_addition (a x : ℂ) (y : ℝ) {t : ℝ}
     (ht : |t| < π / 4) :
     HasSum (fun m : ℕ => (Real.cos t : ℂ) ^ (-a - 1 / 2) *
