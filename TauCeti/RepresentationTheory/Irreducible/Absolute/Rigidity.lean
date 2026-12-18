@@ -11,15 +11,20 @@ public import Mathlib.RingTheory.PrincipalIdealDomain
 public import TauCeti.RepresentationTheory.BaseChange
 public import TauCeti.RepresentationTheory.Irreducible.Absolute
 import Mathlib.LinearAlgebra.Determinant
+import Mathlib.LinearAlgebra.FreeModule.PID
+import Mathlib.LinearAlgebra.TensorProduct.Projective
 import Mathlib.LinearAlgebra.Trace
+import Mathlib.RingTheory.Flat.TorsionFree
 import Mathlib.RingTheory.Localization.FractionRing
 import Mathlib.RingTheory.TensorProduct.Free
+import TauCeti.RepresentationTheory.BaseChange.Pi
+import TauCeti.RepresentationTheory.BaseChange.Tower
 import TauCeti.RepresentationTheory.Irreducible.Absolute.BaseChange
 import TauCeti.RepresentationTheory.Irreducible.Absolute.Independence
 import TauCeti.RepresentationTheory.Lattice
 
 /-!
-# Representations over a principal ideal domain are determined by their closed fibres
+# Representations over principal ideal domains are determined by their closed fibres
 
 Let `A` be a principal ideal domain whose Jacobson radical is zero: a field, or a principal ideal
 domain with infinitely many maximal ideals
@@ -53,6 +58,13 @@ with equal traces need not be equivalent.
 An `A`-algebra `E` acting `A`-linearly and commuting with `G` is covered by taking for the
 monoid the product of `G` with the multiplicative monoid of `E`, acting by `(e, g) ↦ e ∘ ρ g`.
 
+The statement extends to a finite product `R` of such principal ideal domains `A i`, for
+representations on finitely generated projective `R`-modules
+(`Representation.nonempty_equiv_of_nonempty_equiv_baseChange_residueField_pi`). Such a module
+splits along the factors (`Representation.nonempty_equiv_iff_forall_nonempty_equiv_baseChange`),
+each factor `A i ⊗[R] V` is free over `A i`, and the maximal ideals of `A i` lie over maximal ideals
+of `R` whose residue fields embed in theirs, so the hypotheses pass to each factor.
+
 The vanishing of the Jacobson radical cannot be dropped. Over a discrete valuation ring, a
 representation with absolutely irreducible reduction and its twist by an unramified character
 congruent to `1` have equivalent reductions but, in general, different determinants.
@@ -67,6 +79,8 @@ congruent to `1` have equivalent reductions but, in general, different determina
   is nonzero on every closed fibre between representations with irreducible closed fibres is an
   equivalence.
 * `Representation.nonempty_equiv_of_nonempty_equiv_baseChange_residueField`: the rigidity theorem.
+* `Representation.nonempty_equiv_of_nonempty_equiv_baseChange_residueField_pi`: the rigidity
+  theorem over a finite product of principal ideal domains.
 
 ## References
 
@@ -210,5 +224,52 @@ theorem nonempty_equiv_of_nonempty_equiv_baseChange_residueField [IsDomain A]
   obtain ⟨-, φ, -, hφ⟩ := f.exists_eq_smul_and_baseChange_ne_zero hf
   exact φ.nonempty_equiv_of_baseChange_ne_zero (fun m _ ↦ (hρ m).isIrreducible)
     (fun m _ ↦ (hσ m).isIrreducible) hφ
+
+section Pi
+
+variable {R G V W ι : Type*} [CommRing R] [Monoid G]
+  [AddCommGroup V] [Module R V] [Module.Projective R V] [Module.Finite R V]
+  [AddCommGroup W] [Module R W] [Module.Projective R W] [Module.Finite R W]
+  {ρ : Representation R G V} {σ : Representation R G W}
+  [Finite ι] {A : ι → Type*} [∀ i, CommRing (A i)] [∀ i, IsDomain (A i)]
+  [∀ i, IsPrincipalIdealRing (A i)] [∀ i, Algebra R (A i)]
+
+/-- **Rigidity over a finite product of principal ideal domains.** Let `R` be a finite product of
+principal ideal domains `A i` with zero Jacobson radical, in the sense that `R → ∀ i, A i` is
+bijective. Two representations of a monoid on finitely generated projective `R`-modules whose
+fibres at every maximal ideal are absolutely irreducible and equivalent are equivalent. -/
+theorem nonempty_equiv_of_nonempty_equiv_baseChange_residueField_pi
+    (hR : Function.Bijective (algebraMap R (∀ i, A i))) (hA : ∀ i, Ring.jacobson (A i) = ⊥)
+    (hρ : ∀ (m : Ideal R) [m.IsMaximal], (baseChange m.ResidueField ρ).IsAbsolutelyIrreducible)
+    (h : ∀ (m : Ideal R) [m.IsMaximal],
+      Nonempty ((baseChange m.ResidueField ρ).Equiv (baseChange m.ResidueField σ))) :
+    Nonempty (ρ.Equiv σ) := by
+  refine (nonempty_equiv_iff_forall_nonempty_equiv_baseChange hR).mpr fun i ↦ ?_
+  have hsurj : Function.Surjective (algebraMap R (A i)) :=
+    (Function.surjective_eval i).comp hR.2
+  -- A maximal ideal `m` of `A i` lies over the maximal ideal `M` of `R`, and the fibres of the
+  -- factor at `m` are the extensions of the fibres of `ρ` and `σ` at `M` along `κ(M) → κ(m)`.
+  have key (m : Ideal (A i)) [m.IsMaximal] :
+      (baseChange m.ResidueField (baseChange (A i) ρ)).IsAbsolutelyIrreducible ∧
+        Nonempty ((baseChange m.ResidueField (baseChange (A i) ρ)).Equiv
+          (baseChange m.ResidueField (baseChange (A i) σ))) := by
+    let M := m.comap (algebraMap R (A i))
+    have : M.IsMaximal := Ideal.comap_isMaximal_of_surjective _ hsurj
+    let f := Ideal.ResidueField.mapₐ M m (Algebra.ofId R (A i)) rfl
+    let := f.toAlgebra
+    have := IsScalarTower.of_algHom f
+    let eρ := (baseChangeTransEquiv (A i) m.ResidueField ρ).trans
+      (baseChangeTransEquiv M.ResidueField m.ResidueField ρ).symm
+    let eσ := (baseChangeTransEquiv (A i) m.ResidueField σ).trans
+      (baseChangeTransEquiv M.ResidueField m.ResidueField σ).symm
+    exact ⟨eρ.isAbsolutelyIrreducible_iff.mpr (isAbsolutelyIrreducible_baseChange_iff.mpr (hρ M)),
+      ⟨eρ.trans (((h M).some.baseChange m.ResidueField).trans eσ.symm)⟩⟩
+  -- Over the principal ideal domain `A i`, the finite projective factors are free.
+  have : Module.Free (A i) (A i ⊗[R] V) := Module.free_of_finite_type_torsion_free'
+  have : Module.Free (A i) (A i ⊗[R] W) := Module.free_of_finite_type_torsion_free'
+  exact nonempty_equiv_of_nonempty_equiv_baseChange_residueField (hA i) (fun m _ ↦ (key m).1)
+    fun m _ ↦ (key m).2
+
+end Pi
 
 end Representation
