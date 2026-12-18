@@ -25,17 +25,23 @@ whose boundary value is `-w` for probability measures. Brouwer's fixed-point the
 interior zero. Uniqueness uses the native disc automorphism action and the identity
 `‖x - y‖² = 2 * Re (conj c * (x - y))` when `y = (x - c) / (1 - conj c * x)` on the circle.
 For an infinite measure with null singletons, the totalized Bochner field is identically zero
-because its integrand is not integrable. The existence and uniqueness theorem concerns nonzero
-finite measures, for which the integrals are integrable.
+because its integrand is not integrable. Existence holds for every measure with null singletons,
+including zero and infinite measures under this convention. Uniqueness concerns nonzero finite
+measures, for which the integrands are integrable.
 
 ## Source notes
 
-The barycenter equation and the normalization argument were consulted in
+Adrien Douady and Clifford J. Earle, *Conformally natural extension of homeomorphisms of the
+circle*, Acta Mathematica 157 (1986), 23–48,
+[DOI 10.1007/BF02392590](https://doi.org/10.1007/BF02392590), §2, equation (2.3), Proposition 1
+and Definition. The paper's vector field `ξ_μ(w)` is `1 - ‖w‖²` times the integral used here,
+so its zeros in the open unit disc coincide with those of `circleBarycenterField`.
+
+Related Lean statements appear in
 [DouadyEarle/Basic.lean, lines 2205, 2804 and 2930](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/External/LiZhongQC/DouadyEarle/Basic.lean#L2205)
 and [Extension.lean, line 207](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/External/LiZhongQC/DouadyEarle/Extension.lean#L207).
 Those results concern angular density families or circle-homeomorphism pushforwards of Poisson
-measure; they do not state the arbitrary-measure result proved here. This is an independent
-implementation using Tau Ceti's native automorphisms and the complex Bochner integral.
+measure; they do not state the arbitrary-measure result proved here.
 
 The recorded source is Wu Xiaobin's public
 [Li-Zhong-QC-formalization archive](https://github.com/xiaodaonaoyangyang-prog/Li-Zhong-QC-formalization/tree/1c0d5473c020b66ed5106331a38a61536760b9b2),
@@ -45,7 +51,6 @@ The public adaptation retains its
 [source-chain notice](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/External/LiZhongQC/PROVENANCE_EXTENSION.md#L57),
 [DouadyEarle provenance](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/External/LiZhongQC/DouadyEarle/UPSTREAM_PROVENANCE.md)
 and [complete archive license](https://github.com/shuxuezhuyi/lean-low-dimensional-topology/blob/32410dd4a6d25ba4f63e21e4a71680a7dfb45d85/LowDimensionalTopology/External/LiZhongQC/DouadyEarle/LICENSE).
-That chain does not record an independently verified original Douady–Earle repository or revision.
 -/
 
 public section
@@ -221,11 +226,8 @@ theorem circleBarycenterField_eq_zero_unique (μ : Measure Circle) [IsFiniteMeas
   have hcomp0 : (f * e) • b' = 0 := by
     rw [mul_smul]
     exact unitDiscAutEquivProd_symm_smul_snd (1, c)
-  have hcenter : (unitDiscAutEquivProd (f * e)).2 = b' := by
-    rw [unitDiscAutEquivProd_apply_snd]
-    apply (f * e).val.injective
-    simpa only [Equiv.apply_symm_apply, Subgroup.smul_def, Equiv.Perm.smul_def] using
-      hcomp0.symm
+  have hcenter : (unitDiscAutEquivProd (f * e)).2 = b' :=
+    (unitDiscAutEquivProd_snd_eq_iff_smul_eq_zero (f * e) b').2 hcomp0
   have hfe : ∫ ζ : Circle, (((f * e) • ζ : Circle) : ℂ) ∂μ = 0 := by
     rw [integral_unitDiscAut_smul_circle, hcenter]
     simp only [b', Complex.UnitDisc.coe_mk, hzb, mul_zero]
@@ -249,45 +251,56 @@ theorem circleBarycenterField_eq_zero_unique (μ : Measure Circle) [IsFiniteMeas
   simpa only [a', b', Complex.UnitDisc.coe_mk] using
     congrArg ((↑) : Complex.UnitDisc → ℂ) hab
 
+/-- Every circle measure with null singletons has an interior zero of its totalized
+conformal-barycenter field. -/
+theorem exists_circleBarycenterField_eq_zero (μ : Measure Circle) [NullSingletonClass μ] :
+    ∃ w : ℂ, ‖w‖ < 1 ∧ circleBarycenterField μ w = 0 := by
+  by_contra! hno
+  have hmass : 0 < μ.real univ :=
+    (norm_pos_iff.mpr (hno 0 (by simp))).trans_le (by
+      simpa [circleBarycenterField_def] using
+        (norm_integral_le_integral_norm (μ := μ) (fun ζ : Circle ↦ (ζ : ℂ))))
+  -- State the boundary value in ℂ, independently of the proof used to lift `w` to `Circle`.
+  have hboundary (w : ℂ) (hw : ‖w‖ = 1) :
+      circleBarycenterField μ w = μ.real univ • (-w) :=
+    circleBarycenterField_coe μ ⟨w, mem_sphere_zero_iff_norm.2 hw⟩ (measure_singleton _)
+  have hn (w : ℂ) (hw : ‖w‖ ≤ 1) : circleBarycenterField μ w ≠ 0 := by
+    rcases hw.eq_or_lt with hw | hw
+    · rw [hboundary w hw]
+      exact smul_ne_zero hmass.ne' (by
+        rw [← norm_ne_zero_iff, norm_neg, hw]
+        exact one_ne_zero)
+    · exact hno w hw
+  let normalizedField (w : closedBall (0 : ℂ) 1) : ℂ :=
+    NormedSpace.normalize (circleBarycenterField μ w)
+  have hfield : Continuous (fun w : closedBall (0 : ℂ) 1 ↦ circleBarycenterField μ w) :=
+    (continuous_circleBarycenterField μ).comp continuous_subtypeVal
+  have hinv : Continuous (fun w : closedBall (0 : ℂ) 1 ↦ ‖circleBarycenterField μ w‖⁻¹) :=
+    hfield.norm.inv₀ fun w ↦ norm_ne_zero_iff.2 (hn w (mem_closedBall_zero_iff.1 w.property))
+  have hnormalized : Continuous normalizedField := by
+    simpa only [normalizedField, NormedSpace.normalize, Pi.smul_def'] using hinv.smul hfield
+  have hnormalized_norm (w : closedBall (0 : ℂ) 1) : ‖normalizedField w‖ = 1 :=
+    NormedSpace.norm_normalize (hn w (mem_closedBall_zero_iff.1 w.property))
+  let f : C(closedBall (0 : ℂ) 1, closedBall (0 : ℂ) 1) :=
+    ⟨fun w ↦ ⟨normalizedField w, mem_closedBall_zero_iff.2 (hnormalized_norm w).le⟩,
+      hnormalized.subtype_mk _⟩
+  obtain ⟨w, hw⟩ := brouwerFixedPoint_closedBall (0 : ℂ) zero_le_one f
+  have hfix : normalizedField w = (w : ℂ) := congrArg Subtype.val hw
+  have hwn : ‖(w : ℂ)‖ = 1 := hfix ▸ hnormalized_norm w
+  have hnormalized_boundary : normalizedField w = -(w : ℂ) := by
+    dsimp only [normalizedField]
+    rw [hboundary w hwn, NormedSpace.normalize_smul_of_pos hmass,
+      NormedSpace.normalize_neg, NormedSpace.normalize_eq_self_of_norm_eq_one hwn]
+  have hw0 : (w : ℂ) = 0 :=
+    CharZero.neg_eq_self_iff.1 (hnormalized_boundary.symm.trans hfix)
+  simp [hw0] at hwn
+
 /-- Every nonzero finite circle measure with null singletons has exactly one interior zero
 of its conformal-barycenter field. -/
 theorem existsUnique_circleBarycenterField_eq_zero (μ : Measure Circle) [IsFiniteMeasure μ]
     [NeZero μ] [NullSingletonClass μ] :
     ∃! w : ℂ, ‖w‖ < 1 ∧ circleBarycenterField μ w = 0 := by
-  have hex : ∃ w : ℂ, ‖w‖ < 1 ∧ circleBarycenterField μ w = 0 := by
-    by_contra! hno
-    -- State the boundary value in ℂ, independently of the proof used to lift `w` to `Circle`.
-    have hboundary (w : ℂ) (hw : ‖w‖ = 1) :
-        circleBarycenterField μ w = μ.real univ • (-w) :=
-      circleBarycenterField_coe μ ⟨w, mem_sphere_zero_iff_norm.2 hw⟩ (measure_singleton _)
-    have hn (w : ℂ) (hw : ‖w‖ ≤ 1) : circleBarycenterField μ w ≠ 0 := by
-      rcases hw.eq_or_lt with hw | hw
-      · rw [hboundary w hw]
-        exact smul_ne_zero measureReal_univ_ne_zero (by
-          rw [← norm_ne_zero_iff, norm_neg, hw]
-          exact one_ne_zero)
-      · exact hno w hw
-    let f : C(closedBall (0 : ℂ) 1, closedBall (0 : ℂ) 1) :=
-      ⟨fun w ↦ ⟨‖circleBarycenterField μ w‖⁻¹ • circleBarycenterField μ w,
-        mem_closedBall_zero_iff.2 (norm_smul_inv_norm (hn w
-          (mem_closedBall_zero_iff.1 w.property))).le⟩,
-        Continuous.subtype_mk
-          (((continuous_circleBarycenterField μ).comp continuous_subtypeVal).norm.inv₀
-            (fun w : closedBall (0 : ℂ) 1 ↦ norm_ne_zero_iff.2
-              (hn w (mem_closedBall_zero_iff.1 w.property))) |>.smul
-            ((continuous_circleBarycenterField μ).comp continuous_subtypeVal)) _⟩
-    obtain ⟨w, hw⟩ := brouwerFixedPoint_closedBall (0 : ℂ) zero_le_one f
-    have hfix : ‖circleBarycenterField μ w‖⁻¹ • circleBarycenterField μ w = (w : ℂ) :=
-      congrArg Subtype.val hw
-    have hwn : ‖(w : ℂ)‖ = 1 := by
-      rw [← hfix]
-      exact norm_smul_inv_norm (hn w (mem_closedBall_zero_iff.1 w.property))
-    rw [hboundary w hwn,
-      norm_smul, Real.norm_of_nonneg measureReal_nonneg, norm_neg, hwn, mul_one, smul_smul,
-      inv_mul_cancel₀ measureReal_univ_ne_zero, one_smul] at hfix
-    have hw0 : (w : ℂ) = 0 := CharZero.neg_eq_self_iff.1 hfix
-    simp [hw0] at hwn
-  obtain ⟨w, hw, hzero⟩ := hex
+  obtain ⟨w, hw, hzero⟩ := exists_circleBarycenterField_eq_zero μ
   exact ⟨w, ⟨hw, hzero⟩, fun z hz ↦
     circleBarycenterField_eq_zero_unique μ hz.1 hw hz.2 hzero⟩
 
