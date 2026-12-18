@@ -43,6 +43,7 @@ topological group (`Diffeomorph.isTopologicalGroup`, in
 
 * `Diffeomorph.mul_apply` / `one_apply` / `inv_apply` and the `coe_*` companions: the group
   operations act by composition, the identity, and the inverse diffeomorphism.
+* `Diffeomorph.prodComm_mul_prodComm`: the factor swap of `M × M` is an involution.
 * `Diffeomorph.contMDiff_mul_apply`, `Diffeomorph.contMDiff_list_prod_apply`: pointwise products
   of jointly smooth families of self-diffeomorphisms are jointly smooth.
 * `Diffeomorph.contMDiff_zpow_apply`: the integer powers of a jointly smooth family of
@@ -155,6 +156,11 @@ theorem toEquiv_mul (f g : M ≃ₘ^n⟮I, I⟯ M) : (f * g).toEquiv = f.toEquiv
 /-- The underlying equivalence preserves inversion of self-diffeomorphisms. -/
 @[simp]
 theorem toEquiv_inv (f : M ≃ₘ^n⟮I, I⟯ M) : (f⁻¹).toEquiv = f.toEquiv⁻¹ := rfl
+
+/-- **The factor swap is an involution** in the diffeomorphism group of `M × M`. -/
+@[simp]
+theorem prodComm_mul_prodComm : prodComm I I M M n * prodComm I I M M n = 1 :=
+  Diffeomorph.ext fun _ ↦ rfl
 
 /-- The forgetful group homomorphism from the self-diffeomorphism group to the permutation group of
 the underlying set, sending a diffeomorphism to its underlying equivalence. -/

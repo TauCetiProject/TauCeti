@@ -21,8 +21,7 @@ The isomorphism `coinvariantsFppfQuotientIso` identifies the sheaf quotient proj
 with the morphism induced by the inclusion of coinvariants.
 
 This combines `faithfullyFlat_coinvariantsι`, `finitePresentation_coinvariantsι`,
-`kernelHopfIdeal_coinvariantsι_eq_of_finiteType`, and the fppf first isomorphism theorem
-`kernelFppfQuotientIso`.
+`kernelHopfIdeal_coinvariantsι`, and the fppf first isomorphism theorem `kernelFppfQuotientIso`.
 
 ## References
 
@@ -50,7 +49,7 @@ is represented by its coinvariant Hopf algebra. Neither the group nor the subgro
 reduced. -/
 def coinvariantsFppfQuotientIso (hI : I.IsNormal) :
     fppfQuotientSheaf H I hI ≅ pointsFppfGroupObject (coinvariants hI) :=
-  eqToIso (by simp only [kernelHopfIdeal_coinvariantsι_eq_of_finiteType hI]) ≪≫
+  eqToIso (by simp only [kernelHopfIdeal_coinvariantsι hI]) ≪≫
     kernelFppfQuotientIso (coinvariantsι hI) (faithfullyFlat_coinvariantsι hI)
       (finitePresentation_coinvariantsι hI)
 
@@ -67,7 +66,7 @@ theorem fppfQuotientProjection_comp_coinvariantsFppfQuotientIso_hom
       fppfQuotientProjection H I hI ≫ eqToHom e = fppfQuotientProjection H J hJ := by
     subst J
     simp
-  rw [transport _ _ (kernelHopfIdeal_coinvariantsι_eq_of_finiteType hI),
+  rw [transport _ _ (kernelHopfIdeal_coinvariantsι hI),
     kernelFppfQuotientIso_hom]
   exact fppfQuotientProjection_comp_kernelFppfQuotientHom (coinvariantsι hI)
 
