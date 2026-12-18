@@ -27,31 +27,16 @@ public section
 
 namespace TauCeti.OqSL2
 
-/-- The fundamental matrix satisfies the multiplicative matrix coproduct identity. -/
-theorem fundamentalMatrix_map_comul (q : ℂ) [Fact (q ≠ 0)] :
-    (fundamentalMatrix q).map (Bialgebra.comulAlgHom ℂ (OqSL2 q)) =
-      (fundamentalMatrix q).map
-          (Algebra.TensorProduct.includeLeft (R := ℂ) (S := ℂ)) *
-        (fundamentalMatrix q).map
-          (Algebra.TensorProduct.includeRight (R := ℂ)) :=
-  (Comodule.map_comul_iff ℂ (fundamentalMatrix q)).2
-    (comul_fundamentalMatrix q)
-
-/-- The fundamental matrix satisfies the multiplicative matrix counit identity. -/
-theorem fundamentalMatrix_map_counit (q : ℂ) [Fact (q ≠ 0)] :
-    (fundamentalMatrix q).map (Bialgebra.counitAlgHom ℂ (OqSL2 q)) = 1 :=
-  (Comodule.map_counit_iff ℂ (fundamentalMatrix q)).2 (by
-    intro i j
-    simpa only [Matrix.one_apply] using counit_fundamentalMatrix q i j)
-
 /-- The fundamental right comodule, whose coaction sends a basis vector to its matrix column. -/
 @[instance_reducible]
 noncomputable def fundamentalComodule (q : ℂ) [Fact (q ≠ 0)] :
     TauCeti.Comodule ℂ (OqSL2 q) (Fin 2 → ℂ) :=
   Comodule.matrixComodule ℂ (fundamentalMatrix q)
-    (fundamentalMatrix_map_comul q)
+    ((Comodule.map_comul_iff ℂ (fundamentalMatrix q)).2 (comul_fundamentalMatrix q))
     (Comodule.counit_basisFun_of_map_counit ℂ (fundamentalMatrix q)
-      (fundamentalMatrix_map_counit q))
+      ((Comodule.map_counit_iff ℂ (fundamentalMatrix q)).2 (by
+        intro i j
+        simpa only [Matrix.one_apply] using counit_fundamentalMatrix q i j)))
 
 /-- The coefficient matrix of the fundamental right comodule is the fundamental matrix. -/
 theorem coefficientMatrix_fundamentalComodule (q : ℂ) [Fact (q ≠ 0)] :
