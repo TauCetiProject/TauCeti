@@ -31,7 +31,7 @@ public section
 
 open MulAction Set
 
-namespace TauCeti
+namespace Subgroup
 
 variable {G E : Type*} [Group G] [AddGroup E] [MulAction G E]
 
@@ -39,7 +39,7 @@ variable {G E : Type*} [Group G] [AddGroup E] [MulAction G E]
 exterior power representation, `p` is a unit wedge for the Lie algebra of a subgroup. -/
 def homogeneousWedgeRepresentatives (Γ : Subgroup G) (p : E) (A : Set (G ⧸ Γ)) :
     Set (orbitRel.Quotient ℤˣ E) :=
-  {z | ∃ g : G, (g : G ⧸ Γ) ∈ A ∧ Quotient.mk (orbitRel ℤˣ E) (g • p) = z}
+  (fun g : G ↦ Quotient.mk (orbitRel ℤˣ E) (g • p)) '' (QuotientGroup.mk ⁻¹' A)
 
 variable {Γ : Subgroup G} {p : E} {A B : Set (G ⧸ Γ)}
 
@@ -53,11 +53,8 @@ namespace homogeneousWedgeRepresentatives
 
 /-- Enlarging the subset of the homogeneous space preserves all its representatives. -/
 @[gcongr] theorem mono (h : A ⊆ B) :
-    homogeneousWedgeRepresentatives Γ p A ⊆ homogeneousWedgeRepresentatives Γ p B := by
-  intro z
-  rw [mem_homogeneousWedgeRepresentatives, mem_homogeneousWedgeRepresentatives]
-  rintro ⟨g, hg, rfl⟩
-  exact ⟨g, h hg, rfl⟩
+    homogeneousWedgeRepresentatives Γ p A ⊆ homogeneousWedgeRepresentatives Γ p B :=
+  Set.image_mono (Set.preimage_mono h)
 
 /-- No wedge represents a point of the empty set. -/
 @[simp]
@@ -69,11 +66,10 @@ theorem empty (Γ : Subgroup G) (p : E) : homogeneousWedgeRepresentatives Γ p �
 theorem eq_singleton (hA : A.Nonempty)
     (hp : ∀ g : G, Quotient.mk (orbitRel ℤˣ E) (g • p) = Quotient.mk (orbitRel ℤˣ E) p) :
     homogeneousWedgeRepresentatives Γ p A = {Quotient.mk (orbitRel ℤˣ E) p} := by
-  obtain ⟨x, hx⟩ := hA
-  obtain ⟨g, rfl⟩ := QuotientGroup.mk_surjective x
-  ext z
-  rw [mem_homogeneousWedgeRepresentatives, mem_singleton_iff]
-  exact ⟨fun ⟨k, _, he⟩ ↦ he.symm.trans (hp k), fun he ↦ ⟨g, hx, (hp g).trans he.symm⟩⟩
+  rw [homogeneousWedgeRepresentatives]
+  refine (Set.image_congr ?_).trans
+    ((hA.preimage QuotientGroup.mk_surjective).image_const _)
+  exact fun g _ ↦ hp g
 
 /-- Replacing `p` by `γ • p` for `γ ∈ Γ` preserves its representatives over every subset. -/
 @[simp] theorem smul (γ : Γ) (p : E) (A : Set (G ⧸ Γ)) :
@@ -115,7 +111,7 @@ theorem singleton (Γ : Subgroup G) (p : E) (g : G) :
       simp only [mul_smul, Subgroup.smul_def]⟩
 
 /-- The representative set of a point is closed if the orbit `Γ • p` is closed. -/
-theorem isClosed_singleton [TopologicalSpace E] [IsTopologicalAddGroup E]
+theorem isClosed_singleton [TopologicalSpace E] [ContinuousSMul ℤˣ E]
     [ContinuousConstSMul G E] (h : IsClosed (orbit Γ p)) (g : G) :
     IsClosed (homogeneousWedgeRepresentatives Γ p {(g : G ⧸ Γ)}) := by
   rw [singleton, ← Function.comp_def, image_comp]
@@ -125,7 +121,7 @@ theorem isClosed_singleton [TopologicalSpace E] [IsTopologicalAddGroup E]
 suppose its image covers `D`. If each open neighborhood of `D` contains a representative
 of `gΓ`, some lift `g * γ` satisfies `(g * γ) • p ∈ V`.
 For the incidence space, this is the last step of singular orbit detection. -/
-theorem exists_mul_smul_mem [TopologicalSpace E] [IsTopologicalAddGroup E]
+theorem exists_mul_smul_mem [TopologicalSpace E] [ContinuousSMul ℤˣ E]
     [ContinuousConstSMul G E] {S : Type*} [SetLike S E] [NegMemClass S E] {V : S}
     (h : IsClosed (orbit Γ p)) (g : G) {D : Set (orbitRel.Quotient ℤˣ E)}
     (hD : D ⊆ Quotient.mk (orbitRel ℤˣ E) '' (V : Set E))
@@ -150,4 +146,4 @@ theorem exists_mul_smul_mem [TopologicalSpace E] [IsTopologicalAddGroup E]
 
 end homogeneousWedgeRepresentatives
 
-end TauCeti
+end Subgroup
