@@ -149,7 +149,7 @@ private theorem exists_eq_sum_add_integral_expRemainder {μ : Measure ℝ≥0} [
     obtain ⟨b, hb⟩ := ih (ψ := fun t ↦ -deriv ψ t) hd.neg fun t ht ↦ by
       rw [iteratedDeriv_fun_neg, ← iteratedDeriv_succ', ← h t ht, pow_succ]
       ring
-    refine ⟨fun j ↦ Nat.casesOn j (ψ 0) fun i ↦ -(b i / (i + 1)), fun t ht ↦ ?_⟩
+    refine ⟨fun j ↦ if j = 0 then ψ 0 else -(b (j - 1) / j), fun t ht ↦ ?_⟩
     have hsub : Icc 0 t ⊆ Ioi a := fun u hu ↦ ha.trans_le hu.1
     have hftc : ∫ u in (0)..t, deriv ψ u = ψ t - ψ 0 := by
       refine intervalIntegral.integral_eq_sub_of_hasDerivAt (fun u hu ↦ ?_) ?_
@@ -177,12 +177,13 @@ private theorem exists_eq_sum_add_integral_expRemainder {μ : Measure ℝ≥0} [
                 Continuous.intervalIntegrable (by fun_prop) _ _]
             simp [integral_pow]
     rw [Finset.sum_range_succ']
-    simp only [pow_zero, mul_one]
+    simp only [pow_zero, mul_one, ↓reduceIte, Nat.add_one_ne_zero, Nat.add_sub_cancel,
+      Nat.cast_add_one]
     have hsum : ∑ i ∈ Finset.range m, -(b i / (i + 1)) * t ^ (i + 1) =
         -∑ j ∈ Finset.range m, b j * (t ^ (j + 1) / (j + 1)) := by
       rw [← Finset.sum_neg_distrib]
       exact Finset.sum_congr rfl fun _ _ ↦ by ring
-    rw [hsum, Nat.rec_zero]
+    rw [hsum]
     linarith
 
 /-- For `p ≥ 0`, `p ^ m` times the `m`-fold iterated integral of `t ↦ e ^ (-p t)` differs from
@@ -213,6 +214,12 @@ private noncomputable def radialForm (c : EuclideanSpace ℝ (Fin d) →₀ ℝ)
 /-- The form as a double sum over the support of `c`. -/
 private theorem radialForm_eq (c : EuclideanSpace ℝ (Fin d) →₀ ℝ) (f : ℝ → ℝ) :
     radialForm c f = ∑ x ∈ c.support, ∑ y ∈ c.support, c x * f (‖x - y‖ ^ 2) * c y :=
+  rfl
+
+/-- The form is the quadratic form of `IsCondPosSemidef` and `IsCondPosDef` for the kernel
+`f (‖x - y‖²)`. -/
+private theorem radialForm_def (c : EuclideanSpace ℝ (Fin d) →₀ ℝ) (f : ℝ → ℝ) :
+    radialForm c f = c.sum fun x a ↦ c.sum fun y b ↦ a * f (‖x - y‖ ^ 2) * b :=
   rfl
 
 /-- The form depends only on the values of `f` on `[0, ∞)`. -/
@@ -251,7 +258,7 @@ private theorem integrable_radialForm {α : Type*} [MeasurableSpace α] {μ : Me
 private theorem radialForm_sum_eq_zero (hc : AnnihilatesPolynomials m c) (b : ℕ → ℝ) :
     radialForm c (fun t ↦ ∑ j ∈ Finset.range m, b j * t ^ j) = 0 := by
   have h (j : ℕ) (hj : j ∈ Finset.range m) : radialForm c (fun t ↦ b j * t ^ j) = 0 := by
-    rw [radialForm_const_mul, radialForm,
+    rw [radialForm_const_mul, radialForm_def,
       hc.sum_sum_mul_norm_sub_sq_pow_mul_eq_zero (Finset.mem_range.1 hj), mul_zero]
   rw [← Finset.sum_eq_zero h]
   simp only [radialForm_eq, Finset.mul_sum, Finset.sum_mul]
@@ -263,7 +270,7 @@ private theorem radialForm_expRemainder_pos (hc : AnnihilatesPolynomials m c) (h
     {p : ℝ≥0} (hp : 0 < p) : 0 < radialForm c (expRemainder m p) := by
   obtain ⟨b, hb⟩ := exists_exp_eq_sum_add_expRemainder m p
   have hG : 0 < radialForm c fun t ↦ Real.exp (-(p * t)) := by
-    simpa [radialForm] using
+    simpa only [radialForm_def, star_trivial] using
       (posDef_exp_neg_mul_sq_norm (V := EuclideanSpace ℝ (Fin d)) (NNReal.coe_pos.2 hp)).2 hc0
   rw [radialForm_congr hb, radialForm_add, radialForm_sum_eq_zero hc, zero_add,
     radialForm_const_mul] at hG
@@ -282,7 +289,7 @@ private theorem continuous_radialForm_expRemainder :
 private theorem radialForm_expRemainder_nonneg (hc : AnnihilatesPolynomials m c) (p : ℝ≥0) :
     0 ≤ radialForm c (expRemainder m p) := by
   rcases eq_or_ne c 0 with rfl | hc0
-  · simp [radialForm]
+  · rw [radialForm_def, Finsupp.sum_zero_index]
   rcases eq_or_ne p 0 with rfl | hp
   · refine ge_of_tendsto (x := 𝓝[>] (0 : ℝ≥0))
       (continuous_radialForm_expRemainder.tendsto 0 |>.mono_left nhdsWithin_le_nhds) ?_
@@ -407,7 +414,9 @@ theorem isCondPosSemidef_of_completelyMonotone (φ : ℝ → ℝ) (m : ℕ) (hφ
     (hcm : IsCompletelyMonotoneOnIoi fun t ↦ (-1) ^ m * iteratedDeriv m φ t) (d : ℕ) :
     IsCondPosSemidef m fun x y : EuclideanSpace ℝ (Fin d) ↦ φ (‖x - y‖ ^ 2) := by
   obtain ⟨μ, hμ⟩ := exists_representsLaplaceOnIoi_of_isCompletelyMonotoneOnIoi hcm
-  refine isCondPosSemidef_iff.2 fun c hc ↦ le_trans ?_ (radialForm_shift_one_le hφ hs hμ hc)
+  refine isCondPosSemidef_iff.2 fun c hc ↦ ?_
+  rw [← radialForm_def c φ]
+  refine le_trans ?_ (radialForm_shift_one_le hφ hs hμ hc)
   rw [(radialForm_shift_eq hs hμ hc one_pos).2]
   exact integral_nonneg fun p ↦
     mul_nonneg (Real.exp_pos _).le (radialForm_expRemainder_nonneg hc p)
@@ -422,8 +431,9 @@ theorem isCondPosDef_of_completelyMonotone (φ : ℝ → ℝ) (m : ℕ) (hφ : C
     (hpoly : ¬∃ p : ℝ[X], p.natDegree ≤ m ∧ EqOn φ p.eval (Ici 0)) (d : ℕ) :
     IsCondPosDef m fun x y : EuclideanSpace ℝ (Fin d) ↦ φ (‖x - y‖ ^ 2) := by
   obtain ⟨μ, hμ⟩ := exists_representsLaplaceOnIoi_of_isCompletelyMonotoneOnIoi hcm
-  refine isCondPosDef_iff.2 fun c hc0 hc ↦
-    lt_of_lt_of_le ?_ (radialForm_shift_one_le hφ hs hμ hc)
+  refine isCondPosDef_iff.2 fun c hc0 hc ↦ ?_
+  rw [← radialForm_def c φ]
+  refine lt_of_lt_of_le ?_ (radialForm_shift_one_le hφ hs hμ hc)
   obtain ⟨hint, heq⟩ := radialForm_shift_eq hs hμ hc one_pos
   have hnonneg (p : ℝ≥0) : 0 ≤ Real.exp (-(1 * (p : ℝ))) * radialForm c (expRemainder m p) :=
     mul_nonneg (Real.exp_pos _).le (radialForm_expRemainder_nonneg hc p)
