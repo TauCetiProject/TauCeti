@@ -71,8 +71,9 @@ variable (h : ∀ x : L, ‖x‖ ≤ 1 → ∃ a : ℕ, ‖x - a‖ < 1)
 @[simp]
 theorem residueFieldEquivOfNatCast_apply (a : ZMod p) :
     residueFieldEquivOfNatCast p L h a = ZMod.cast a := by
-  unfold residueFieldEquivOfNatCast
-  erw [RingEquiv.ofBijective_apply, ZMod.castHom_apply]
+  rw [eq_comm, ← RingEquiv.symm_apply_eq]
+  simpa only [RingEquiv.coe_toRingHom] using
+    ZMod.ringHom_map_cast (residueFieldEquivOfNatCast p L h).symm.toRingHom a
 
 /-- The inverse sends a residue class to any natural number representing it modulo the
 open unit ball, reduced modulo `p`. -/

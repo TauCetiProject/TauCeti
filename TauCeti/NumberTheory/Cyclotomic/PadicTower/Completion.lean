@@ -65,10 +65,12 @@ variable [IsUltrametricDist Ω]
 -- Use the norm valuation on the completion throughout.
 attribute [local instance high] NormedField.toValued
 
+local instance cyclotomicCompletionCharP : CharP 𝓀[K] p :=
+  charP_residueField_of_normedAlgebra_padic p K
+
 /-- The canonical ring isomorphism from `ZMod p` to the residue field of the completed
 cyclotomic tower for the norm valuation. -/
 noncomputable def cyclotomicCompletionResidueFieldEquiv : ZMod p ≃+* 𝓀[K] :=
-  haveI := charP_residueField_of_normedAlgebra_padic p K
   residueFieldEquivOfNatCast p K fun x hx ↦ by
     obtain ⟨a, -, ha⟩ := exists_natCast_norm_sub_lt_one_completion
       (exists_natCast_norm_sub_lt_one_cyclotomicTower p Ω) x hx
@@ -77,16 +79,14 @@ noncomputable def cyclotomicCompletionResidueFieldEquiv : ZMod p ≃+* 𝓀[K] :
 @[simp]
 theorem cyclotomicCompletionResidueFieldEquiv_apply (a : ZMod p) :
     cyclotomicCompletionResidueFieldEquiv p Ω a = ZMod.cast a := by
-  have := charP_residueField_of_normedAlgebra_padic p K
   simp only [cyclotomicCompletionResidueFieldEquiv, residueFieldEquivOfNatCast_apply]
 
 /-- The inverse recovers the digit of an integer in the completed cyclotomic tower. -/
 theorem cyclotomicCompletionResidueFieldEquiv_symm_residue (x : 𝒪[K]) (a : ℕ)
     (ha : ‖(x : K) - a‖ < 1) :
     (cyclotomicCompletionResidueFieldEquiv p Ω).symm (IsLocalRing.residue 𝒪[K] x) = a := by
-  have := charP_residueField_of_normedAlgebra_padic p K
-  unfold cyclotomicCompletionResidueFieldEquiv
-  exact residueFieldEquivOfNatCast_symm_residue p K _ x a ha
+  simp only [cyclotomicCompletionResidueFieldEquiv,
+    residueFieldEquivOfNatCast_symm_residue p K _ x a ha]
 
 end
 
