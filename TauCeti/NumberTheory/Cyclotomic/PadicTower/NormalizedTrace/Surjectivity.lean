@@ -6,6 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import TauCeti.Analysis.Normed.Operator.Completion
+public import TauCeti.Analysis.Normed.Unbundled.SpectralNorm.Completion
 public import TauCeti.NumberTheory.Cyclotomic.PadicTower.NormalizedTrace.Level
 import Mathlib.Analysis.Normed.Module.FiniteDimension
 import Mathlib.LinearAlgebra.FiniteDimensional.Basic
@@ -25,7 +26,9 @@ The difference is therefore a continuous linear automorphism of the algebraic ke
 the prescribed inverse bound. Its extension to the completion preserves that bound.
 The uniform trace bound gives a normalized trace into each complete finite level from the
 completed tower. The algebraic kernel is dense in the kernel of this completed trace,
-so the difference extends uniquely to the completed trace-zero summand.
+so the difference extends uniquely to the completed trace-zero summand. The
+completed automorphism preserves the trace to the fixed level, and the difference
+there agrees on the entire completed kernel with the extended operator.
 
 ## Main results
 
@@ -33,6 +36,8 @@ so the difference extends uniquely to the completed trace-zero summand.
 * `exists_equiv_normalizedTraceKernel_difference`: the bounded algebraic inverse.
 * `denseRange_traceKernelToCompletion`: density in the completed trace kernel.
 * `exists_equiv_completionTraceToLevel_ker_difference`: the bounded inverse on that kernel.
+* `exists_equiv_completionTraceToLevel_ker_restrictNormal_difference`: the actual completed
+  Galois difference is the bounded automorphism.
 
 ## References
 
@@ -184,32 +189,13 @@ theorem exists_equiv_completion_normalizedTraceKernel_difference (n : ℕ)
         UniformSpace.Completion (normalizedTraceKernel p n))) ∧
       ∀ y, ‖E.symm y‖ ≤ (p : ℝ) ^ (1 + ((p : ℝ) ^ (n + 1) * ((p : ℝ) - 1))⁻¹) * ‖y‖ := by
   obtain ⟨e, he, hinv⟩ := exists_equiv_normalizedTraceKernel_difference p n hσ
-  let X := normalizedTraceKernel p n
-  let Y := UniformSpace.Completion X
-  let f : Y →L[ℚ_[p]] Y := e.toContinuousLinearMap.completion
-  let g : Y →L[ℚ_[p]] Y := e.symm.toContinuousLinearMap.completion
-  have hf (x : X) : f x = (e x : Y) := ContinuousLinearMap.completion_apply_coe _ _
-  have hg (x : X) : g x = (e.symm x : Y) := ContinuousLinearMap.completion_apply_coe _ _
-  have hfg : f.comp g = ContinuousLinearMap.id ℚ_[p] Y := by
-    apply ContinuousLinearMap.ext
-    have H := UniformSpace.Completion.ext (f.continuous.comp g.continuous)
-      continuous_id (fun x : X ↦ by simp only [Function.comp_apply, hg, hf,
-        ContinuousLinearEquiv.apply_symm_apply, id_eq])
-    exact congrFun H
-  have hgf : g.comp f = ContinuousLinearMap.id ℚ_[p] Y := by
-    apply ContinuousLinearMap.ext
-    have H := UniformSpace.Completion.ext (g.continuous.comp f.continuous)
-      continuous_id (fun x : X ↦ by simp only [Function.comp_apply, hf, hg,
-        ContinuousLinearEquiv.symm_apply_apply, id_eq])
-    exact congrFun H
-  let E := ContinuousLinearEquiv.ofContinuousLinearMap f g hfg hgf
-  refine ⟨e, E, he, hf, ?_⟩
+  refine ⟨e, e.completion, he, e.completion_apply_coe, ?_⟩
   intro y
-  change ‖g y‖ ≤ _
   induction y using UniformSpace.Completion.induction_on with
   | hp => exact isClosed_le (by fun_prop) (by fun_prop)
   | ih y =>
-    rw [hg, UniformSpace.Completion.norm_coe, UniformSpace.Completion.norm_coe]
+    rw [ContinuousLinearEquiv.completion_symm, ContinuousLinearEquiv.completion_apply_coe,
+      UniformSpace.Completion.norm_coe, UniformSpace.Completion.norm_coe]
     exact hinv y
 
 local notation "F" => cyclotomicTower p ℚ_[p] Ω
@@ -321,5 +307,47 @@ theorem exists_equiv_completionTraceToLevel_ker_difference (n : ℕ)
     change ‖j (E.symm (j.symm y))‖ ≤ _
     rw [j.norm_map, ← j.symm.norm_map y]
     exact hbound (j.symm y)
+
+/-- A cyclotomic automorphism fixing the root at level `n` preserves the
+completed normalized trace to that level. -/
+theorem completionTraceToLevel_completion_eq_of_fix_root (n : ℕ) {σ : Ω ≃ₐ[ℚ_[p]] Ω}
+    (hfix : σ (compatibleCyclotomicRoot p Ω n) = compatibleCyclotomicRoot p Ω n)
+    (x : UniformSpace.Completion F) :
+    completionTraceToLevel p n ((σ.restrictNormal F).completion x) =
+      completionTraceToLevel p n x := by
+  induction x using UniformSpace.Completion.induction_on with
+  | hp => exact isClosed_eq (by fun_prop) (by fun_prop)
+  | ih x =>
+    rw [AlgEquiv.completion_coe, completionTraceToLevel_coe, completionTraceToLevel_coe]
+    change normalizedTrace (K n) Ω ((σ.restrictNormal F) x : Ω) =
+      normalizedTrace (K n) Ω (x : Ω)
+    rw [show ((σ.restrictNormal F) x : Ω) = σ (x : Ω) from
+      AlgEquiv.restrictNormal_commutes σ F x]
+    exact normalizedTrace_apply_eq_of_fix_root p n hfix x
+
+/-- On the completed normalized-trace kernel the actual completed cyclotomic
+automorphism minus the identity is invertible, with Tate's inverse bound. -/
+theorem exists_equiv_completionTraceToLevel_ker_restrictNormal_difference (n : ℕ)
+    {σ : Ω ≃ₐ[ℚ_[p]] Ω}
+    (hσ : ∀ k, (σ ^ p ^ k) (compatibleCyclotomicRoot p Ω (n + k)) =
+        compatibleCyclotomicRoot p Ω (n + k) ∧
+      (σ ^ p ^ k) (compatibleCyclotomicRoot p Ω (n + k + 1)) ≠
+        compatibleCyclotomicRoot p Ω (n + k + 1)) :
+    ∃ E : (completionTraceToLevel p n).ker ≃L[ℚ_[p]] (completionTraceToLevel p n).ker,
+      (∀ x, (E x : UniformSpace.Completion F) = (σ.restrictNormal F).completion x - x) ∧
+      ∀ y, ‖E.symm y‖ ≤ (p : ℝ) ^ (1 + ((p : ℝ) ^ (n + 1) * ((p : ℝ) - 1))⁻¹) * ‖y‖ := by
+  obtain ⟨e, E, he, hE, hbound⟩ := exists_equiv_completionTraceToLevel_ker_difference p n hσ
+  refine ⟨E, ?_, hbound⟩
+  intro x
+  refine (denseRange_traceKernelToCompletion p n).induction_on x
+    (isClosed_eq (by fun_prop) (by fun_prop)) ?_
+  intro y
+  rw [hE, coe_traceKernelToCompletion, coe_traceKernelToCompletion, AlgEquiv.completion_coe,
+    ← UniformSpace.Completion.coe_sub]
+  congr 1
+  apply Subtype.ext
+  change (e y : Ω) = ((σ.restrictNormal F) ⟨y, _⟩ : Ω) - y
+  rw [he, show ((σ.restrictNormal F) ⟨y, _⟩ : Ω) = σ (y : Ω) from
+    AlgEquiv.restrictNormal_commutes σ F ⟨y, _⟩]
 
 end TauCeti.padicCyclotomicField
