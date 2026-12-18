@@ -7,9 +7,9 @@ module
 
 public import Mathlib.Analysis.SpecialFunctions.Gamma.Basic
 public import TauCeti.MeasureTheory.Integral.Kernel.Volterra.Basic
-import Mathlib.Analysis.SpecialFunctions.Gaussian.GaussianIntegral
 import Mathlib.Topology.MetricSpace.Contracting
 import TauCeti.Analysis.SpecialFunctions.Integrals.Basic
+import TauCeti.MeasureTheory.Integral.RpowLaplace
 
 /-!
 # Weakly singular Volterra equations of the second kind
@@ -27,14 +27,13 @@ is continuous.
 The integral is a continuous function of `t`, by the substitution `s = t τ`, so the right-hand side
 of the equation is a map of `C([0, T], E)`. After multiplication of the equation by `exp (-L t)` the
 kernel acquires the factor `exp (-L (t - s))`, and the bound
-`∫₀ᵗ (t - s)^(-α) exp (-L (t - s)) ds ≤ L^(α - 1) Γ(1 - α)` makes this map a contraction for
-large `L`.
+`∫₀ᵗ (t - s)^(-α) exp (-L (t - s)) ds ≤ L^(α - 1) Γ(1 - α)`
+(`TauCeti.integral_sub_rpow_mul_exp_neg_le`) makes this map a contraction for large `L`.
 
 ## Main results
 
 * `TauCeti.continuousOn_integral_sub_rpow_smul`: for `F` continuous on the triangle,
   `t ↦ ∫₀ᵗ (t - s)^(-α) F(t, s) ds` is continuous on `[0, T]`.
-* `TauCeti.integral_sub_rpow_mul_exp_neg_le`: the bound above, for `L > 0`.
 * `TauCeti.volterra_weaklySingular_existsUnique_solution_clm`: the equation has exactly one
   continuous solution.
 * `TauCeti.volterra_weaklySingular_existsUnique_solution`: the same for real-valued kernels.
@@ -100,21 +99,6 @@ theorem continuousOn_integral_sub_rpow_smul (hα : α < 1) {F : ℝ → ℝ → 
     exact mul_le_mul_of_nonneg_left (hM _ (hmem ht hτ')) h0
   · exact ((hF _ (hmem ht₀ hτ')).comp (f := fun t ↦ (t, t * τ)) (by fun_prop)
       fun t ht ↦ hmem ht hτ').const_smul _
-
-/-- For `α < 1`, `L > 0` and `t ≥ 0`,
-`∫₀ᵗ (t - s)^(-α) exp (-L (t - s)) ds ≤ (1 / L)^(1 - α) Γ(1 - α)`: the integral over the half-line
-`(-∞, t)` has this value. -/
-theorem integral_sub_rpow_mul_exp_neg_le (hα : α < 1) {L t : ℝ} (hL : 0 < L) (ht : 0 ≤ t) :
-    ∫ s in 0..t, (t - s) ^ (-α) * Real.exp (-(L * (t - s))) ≤
-      (1 / L) ^ (1 - α) * Real.Gamma (1 - α) := by
-  have hint : IntegrableOn (fun u : ℝ ↦ u ^ (-α) * Real.exp (-(L * u))) (Ioi 0) := by
-    simpa using integrableOn_rpow_mul_exp_neg_mul_rpow (by linarith : -1 < -α) one_pos hL
-  rw [intervalIntegral.integral_comp_sub_left (fun u ↦ u ^ (-α) * Real.exp (-(L * u))) t, sub_self,
-    sub_zero, intervalIntegral.integral_of_le ht,
-    ← Real.integral_rpow_mul_exp_neg_mul_Ioi (sub_pos.2 hα) hL, sub_sub_cancel_left]
-  refine setIntegral_mono_set hint ?_ Ioc_subset_Ioi_self.eventuallySubset
-  filter_upwards [ae_restrict_mem measurableSet_Ioi] with u hu
-  exact mul_nonneg (Real.rpow_nonneg (le_of_lt hu) _) (Real.exp_nonneg _)
 
 /-! ### The equation with a contractive kernel -/
 
