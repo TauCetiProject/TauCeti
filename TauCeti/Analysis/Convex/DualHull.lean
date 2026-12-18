@@ -53,6 +53,8 @@ derivatives.
   directions suffices.
 * `Set.Finite.mem_convexHull_image_iff_forall_exists_apply_le`: the same characterization for a
   finite family of functionals on a real vector space of any dimension.
+* `Set.Finite.mem_convexHull_image_iff_forall_exists_apply_le'`: the same for a finite family of
+  continuous functionals.
 
 ## References
 
@@ -163,8 +165,22 @@ theorem Set.Finite.mem_convexHull_image_iff_forall_exists_apply_le {W X : Type*}
       obtain ⟨x, hx, h⟩ := hp v
       exact ⟨⟨x, hx⟩, mem_univ _, by simpa using h⟩
   -- Composing with the quotient map carries the hull in `Dual ℝ (W ⧸ K)` back to `Dual ℝ W`.
-  have h := mem_image_of_mem K.mkQ.dualMap hmem
-  rwa [LinearMap.image_convexHull, image_image, image_univ, LinearMap.dualMap_apply',
-    Submodule.liftQ_mkQ, show (fun x : s ↦ K.mkQ.dualMap (K.liftQ (ν x) (hK x x.property))) =
-      fun x : s ↦ ν x from funext fun x ↦ by rw [LinearMap.dualMap_apply', Submodule.liftQ_mkQ],
-    ← image_eq_range] at h
+  have hν : (K.mkQ.dualMap ∘ fun x : s ↦ K.liftQ (ν x) (hK x x.property)) = fun x : s ↦ ν x := by
+    ext
+    simp
+  simpa [LinearMap.image_convexHull, ← range_comp, hν, ← image_eq_range, LinearMap.dualMap_apply',
+    Submodule.liftQ_mkQ] using mem_image_of_mem K.mkQ.dualMap hmem
+
+/-- **Convex hulls of finitely many continuous functionals by support functions.** For a finite
+family `ν` of continuous linear functionals on a real topological vector space of any dimension,
+a functional `p` lies in the convex hull of `ν '' s` exactly when for every vector `v` some
+`x ∈ s` has `p v ≤ ν x v`. -/
+theorem Set.Finite.mem_convexHull_image_iff_forall_exists_apply_le' {W X : Type*}
+    [AddCommGroup W] [Module ℝ W] [TopologicalSpace W] {s : Set X} (hs : s.Finite)
+    {ν : X → StrongDual ℝ W} {p : StrongDual ℝ W} :
+    p ∈ convexHull ℝ (ν '' s) ↔ ∀ v, ∃ x ∈ s, p v ≤ ν x v := by
+  -- Forgetting continuity is an injective linear map to `Dual ℝ W`, which commutes with hulls.
+  let e : StrongDual ℝ W →ₗ[ℝ] Dual ℝ W := ContinuousLinearMap.coeLM ℝ
+  have he : Function.Injective e := ContinuousLinearMap.coe_injective
+  rw [← he.mem_set_image, e.image_convexHull, image_image]
+  exact hs.mem_convexHull_image_iff_forall_exists_apply_le

@@ -34,7 +34,7 @@ near `x` and an index `k` attaining the maximum at `y + t • v`,
 tend to `f' k v` by strict differentiability. For the lower bound, along the base point `y = x`
 the difference quotients of `F` dominate those of each active `f i`. The generalized gradient is
 then the set of functionals dominated in every direction by some active derivative, which is
-their convex hull (`Set.Finite.mem_convexHull_image_iff_forall_exists_apply_le`).
+their convex hull (`Set.Finite.mem_convexHull_image_iff_forall_exists_apply_le'`).
 
 ## Main results
 
@@ -98,11 +98,8 @@ theorem clarkeDirDeriv_iSup_eq (hc : ∀ i, ContinuousAt (f i) x)
           refine EReal.coe_le_coe_iff.2 (div_le_div_of_nonneg_right ?_ ht.le)
           have := le_ciSup (Finite.bddAbove_range fun j ↦ f j (x + t • v)) i
           simp only [F]
-          linarith [show f i x = ⨆ j, f j x from hi]
-      _ ≤ clarkeDirDeriv F x v := by
-          rw [clarkeDirDeriv_def]
-          exact limsup_le_limsup_of_le
-            (u := fun p : E × ℝ ↦ (((F (p.1 + p.2 • v) - F p.1) / p.2 : ℝ) : EReal)) hφ
+          linarith [hi.out]
+      _ ≤ clarkeDirDeriv F x v := limsup_slope_le_clarkeDirDeriv
 
 /-- **The max rule** (Clarke, Corollary 10.23, p. 206). If finitely many functions are continuous
 at `x` and those active at `x` are strictly differentiable there, the generalized gradient of
@@ -112,17 +109,14 @@ theorem clarkeSubdiff_iSup_eq_convexHull (hc : ∀ i, ContinuousAt (f i) x)
     clarkeSubdiff (fun y ↦ ⨆ i, f i y) x = convexHull ℝ (f' '' {i | f i x = ⨆ j, f j x}) := by
   set A := {i | f i x = ⨆ j, f j x}
   have hA : A.Nonempty := exists_eq_ciSup_of_finite.imp fun _ h ↦ h
-  -- Pass to linear functionals, where hulls of finite families are described by domination.
-  let e := ContinuousLinearMap.coeLM (R := ℝ) ℝ (M := E) (N₃ := ℝ)
+  -- Hulls of finitely many functionals are described by domination.
   ext ζ
-  rw [mem_clarkeSubdiff_iff, ← (ContinuousLinearMap.coe_injective (R₁ := ℝ)).mem_set_image (f := e),
-    e.image_convexHull, image_image,
-    (Set.toFinite A).mem_convexHull_image_iff_forall_exists_apply_le]
+  rw [mem_clarkeSubdiff_iff, (Set.toFinite A).mem_convexHull_image_iff_forall_exists_apply_le']
   refine forall_congr' fun v ↦ ?_
   rw [clarkeDirDeriv_iSup_eq hc hf v]
   refine ⟨fun h ↦ ?_, fun ⟨i, hi, h⟩ ↦ le_iSup₂_of_le i hi (EReal.coe_le_coe_iff.2 h)⟩
-  obtain ⟨i, hi, hmax⟩ := (Set.toFinite A).exists_maximalFor (fun i ↦ f' i v) A hA
-  refine ⟨i, hi, EReal.coe_le_coe_iff.1 (h.trans (iSup₂_le fun j hj ↦ ?_))⟩
-  exact EReal.coe_le_coe_iff.2 ((le_total (f' j v) (f' i v)).elim id (hmax hj))
+  obtain ⟨i, hi, hmax⟩ := A.exists_max_image (fun i ↦ f' i v) (Set.toFinite A) hA
+  exact ⟨i, hi, EReal.coe_le_coe_iff.1 (h.trans (iSup₂_le fun j hj ↦
+    EReal.coe_le_coe_iff.2 (hmax j hj)))⟩
 
 end TauCeti
