@@ -80,10 +80,6 @@ theorem conjTranspose_mul_gram_map_mul_eq_map (g : finiteAdelicUnitaryGroup E ι
         (FiniteAdeleRing.integralAdeles (𝓞 E) E).val.toRingHom := by
   set ρ : FiniteAdeleRing.integralAdeles (𝓞 E) E →+* 𝔸ᶠ[E] :=
     (FiniteAdeleRing.integralAdeles (𝓞 E) E).val.toRingHom
-  have hkI : ((FiniteAdeleRing.integralGL E ι k : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) =
-      (k : Matrix _ _ _).map ρ := by
-    ext i j
-    simp [ρ]
   -- the frame `x_f g` is orthonormal for `J`
   have : ((V.frame.2 * g * FiniteAdeleRing.integralGL E ι k : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E])ᴴ *
         V.gram.map (algebraMap E 𝔸ᶠ[E]) *
@@ -94,7 +90,7 @@ theorem conjTranspose_mul_gram_map_mul_eq_map (g : finiteAdelicUnitaryGroup E ι
         ((FiniteAdeleRing.integralGL E ι k : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) := by
     rw [Units.val_mul _ (FiniteAdeleRing.integralGL E ι k)]
     simp only [conjTranspose_mul, star_eq_conjTranspose, Matrix.mul_assoc]
-  rw [this, V.star_mul_gram_mul_finiteFrame g, Matrix.mul_one, hkI,
+  rw [this, V.star_mul_gram_mul_finiteFrame g, Matrix.mul_one, FiniteAdeleRing.coe_integralGL,
     ← conjTranspose_map ρ IsCMField.coe_star_integralAdeles, ← Matrix.map_mul]
 
 omit [Fintype X] in
@@ -143,9 +139,8 @@ theorem exists_raisesDegree_and_conjTranspose_mul_mul_eq {ζ : E} (hζ : IsPrimi
       (hb.conjTranspose_mul_mul_apply_eq_zero hJ h))
   have hGinv_map : G⁻¹.map ρ =
       ((b⁻¹ : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) * J⁻¹ * ((b⁻¹ : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E])ᴴ := by
-    rw [← inv_eq_left_inv (GeneralLinearGroup.coe_map_inv_mul_map ρ (star k * k)), hGmap,
-      Matrix.mul_inv_rev, Matrix.mul_inv_rev, ← conjTranspose_nonsing_inv, coe_units_inv,
-      Matrix.mul_assoc]
+    rw [← inv_eq_left_inv (GeneralLinearGroup.coe_map_inv_mul_map ρ (star k * k)), hGmap]
+    simp only [Matrix.mul_inv_rev, ← conjTranspose_nonsing_inv, coe_units_inv, Matrix.mul_assoc]
   have hb' : RaisesDegree w 0 ((b⁻¹ : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) := by
     rw [coe_units_inv]; exact hb.inv
   have hG_inv_zero (i j : ι) (h : w i + w j < 0) : G⁻¹ i j = 0 :=
@@ -156,7 +151,7 @@ theorem exists_raisesDegree_and_conjTranspose_mul_mul_eq {ζ : E} (hζ : IsPrimi
     hG.exists_conjTranspose_mul_mul_eq_degreeComponent_of_isPrimitiveRoot
       ((isUnit_iff_isUnit_det G).1 (star k * k).isUnit) hζ hG_zero hG_inv_zero
   have hnI : ((FiniteAdeleRing.integralGL E ι hn_unit.unit : GL ι 𝔸ᶠ[E]) : Matrix ι ι 𝔸ᶠ[E]) =
-      n.map ρ := by ext; simp [ρ]
+      n.map ρ := by rw [FiniteAdeleRing.coe_integralGL, IsUnit.unit_spec]
   refine ⟨hn_unit.unit, ?_, ?_⟩
   · rw [hnI]
     refine raisesDegree_iff.2 fun r s h ↦ raisesDegree_iff.1 hn_deg r s fun h0 ↦ h ?_
@@ -237,8 +232,8 @@ theorem exists_mem_gradedUnipotent_mapsTo_indicator_finiteLattice_mul {ζ : E}
       simp only [Z, Subgroup.coe_mul, Subgroup.coe_inv]
       group
     rw [this, Units.val_mul, hu₀v, map_mul, Units.val_mul (FiniteAdeleRing.integralGL E ι k),
-      Units.val_mul Z, ← Matrix.mul_assoc, ← Matrix.mul_assoc, ← Matrix.mul_assoc, Units.inv_mul,
-      Matrix.one_mul]
+      Units.val_mul Z]
+    simp only [← Matrix.mul_assoc, Units.inv_mul, Matrix.one_mul]
   have hlat (y : ι → 𝔸ᶠ[E]) : y ∈ V.finiteLattice (u₀⁻¹ * g) ↔
       ∀ i, (d' *ᵥ y) i ∈ FiniteAdeleRing.integralAdeles (𝓞 E) E := by
     rw [mem_finiteLattice_iff, hmat, ← mulVec_mulVec,

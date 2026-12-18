@@ -26,7 +26,7 @@ part of `G⁻¹` between opposite weights inverts that of `G`
 
 A degree component commutes with the grade projections, carrying the part of a vector in source
 grade `p` to the part of its image in target grade `p + d`
-(`Matrix.degreeComponent_mulVec_indicator`), and with ring homomorphisms applied to the entries
+(`Matrix.degreeComponent_mulVec_indicator`), and with zero-preserving maps applied to the entries
 (`Matrix.degreeComponent_map`).
 
 ## Attribution
@@ -88,9 +88,9 @@ def degreeComponent [Zero A] (M : Matrix κ ι A) (src : ι → ℤ) (dst : κ �
   ext i j
   by_cases h : dst i = src j + d <;> simp [h]
 
-/-- Taking a degree component commutes with applying a ring homomorphism to the entries. -/
-theorem degreeComponent_map [NonAssocSemiring A] {B : Type*} [NonAssocSemiring B] (f : A →+* B)
-    (M : Matrix κ ι A) (src : ι → ℤ) (dst : κ → ℤ) (d : ℤ) :
+/-- Taking a degree component commutes with applying a zero-preserving map to the entries. -/
+@[simp] theorem degreeComponent_map [Zero A] {B F : Type*} [Zero B] [FunLike F A B]
+    [ZeroHomClass F A B] (f : F) (M : Matrix κ ι A) (src : ι → ℤ) (dst : κ → ℤ) (d : ℤ) :
     (M.map f).degreeComponent src dst d = (M.degreeComponent src dst d).map f := by
   ext i j
   by_cases h : dst i = src j + d <;> simp [h]

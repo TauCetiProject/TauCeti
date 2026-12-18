@@ -90,7 +90,9 @@ theorem RaisesDegree.sub_degreeComponent [AddGroup A] {w : ι → ℤ} {b : Matr
   · have := raisesDegree_iff.1 hb r s fun h0 ↦ h (by simp [h0])
     omega
 
-variable [Fintype ι] [CommRing A] [StarRing A] {w : ι → ℤ}
+section Semiring
+
+variable [Fintype ι] [NonUnitalNonAssocSemiring A] [StarAddMonoid A] {w : ι → ℤ}
 
 /-- Let `b` raise the weights `w` by at least `0` and let `J` pair only opposite weights. Then the
 entries of `bᴴ * J` vanish where `w i + w j > 0`. -/
@@ -155,7 +157,9 @@ theorem RaisesDegree.degreeComponent_conjTranspose_mul_mul {b J : Matrix ι ι A
   rw [add_zero] at h₁ h₂
   rw [h₁, h₂, hJ₀, ← degreeComponent_conjTranspose]
 
-variable [DecidableEq ι]
+end Semiring
+
+variable [Fintype ι] [DecidableEq ι] [CommRing A] [StarRing A] {w : ι → ℤ}
 
 /-- **A unipotent isometry from a corrected basis.** Let `b` raise the weights by at least `0` and
 have a right inverse `b'`, and let `n`, with `n - 1` raising the weights by at least `1`,
@@ -181,8 +185,9 @@ theorem RaisesDegree.conjTranspose_mul_mul_eq_and_raisesDegree {b b' J n : Matri
   refine ⟨?_, ?_⟩
   · have : (b * n * d')ᴴ * J * (b * n * d') = d'ᴴ * ((b * n)ᴴ * J * (b * n)) * d' := by
       simp only [conjTranspose_mul, Matrix.mul_assoc]
-    rw [this, hbn, ← Matrix.mul_assoc, ← Matrix.mul_assoc, ← conjTranspose_mul, Matrix.mul_assoc,
-      hdd', conjTranspose_one, Matrix.one_mul, Matrix.mul_one]
+    rw [this, hbn]
+    simp only [← Matrix.mul_assoc, ← conjTranspose_mul, hdd', conjTranspose_one, Matrix.one_mul]
+    simp only [Matrix.mul_assoc, hdd', Matrix.mul_one]
   · have : b * n * d' - 1 = (b - d) * n * d' + d * (n - 1) * d' := by
       simp only [Matrix.sub_mul, Matrix.mul_sub, Matrix.mul_one, hdd']
       abel
