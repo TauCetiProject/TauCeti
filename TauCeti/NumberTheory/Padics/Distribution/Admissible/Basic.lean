@@ -50,7 +50,7 @@ derivative `d δ₀ : f ↦ f'(0)`, whose Amice transform is `log (1 + T)`, has 
 
 Colmez defines the distributions of order `r` as those extending continuously to the Banach space
 `C^r(ℤ_p, K)` of functions of class `C^r`, and proves that this is equivalent to the conditions
-above. That identification is not made here.
+above. That identification is in `TauCeti.NumberTheory.Padics.Distribution.Admissible.ClassC`.
 
 ## Main definitions
 
