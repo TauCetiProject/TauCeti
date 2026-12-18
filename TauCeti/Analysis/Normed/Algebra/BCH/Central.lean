@@ -76,8 +76,8 @@ theorem Commute.semiconjBy_exp_add_lie (hx : Commute x ⁅x, y⁆) :
     simp only [Finset.sum_range_one, dividedPower_zero, one_mul, mul_one, sub_self, sub_zero]
     refine (h.hasSum.mul_left ⁅x, y⁆).congr_fun fun n ↦ ?_
     rw [mul_dividedPower_of_commutator_eq (x := y) (y := x)
-        (by rw [Ring.lie_def, ← sub_eq_add_neg, sub_sub_cancel]) hx.neg_right,
-      mul_neg, ← sub_eq_add_neg, sub_sub_cancel, (hx.symm.dividedPower_right n).eq]
+        (by rw [Ring.lie_def]; abel) hx.neg_right, (hx.symm.dividedPower_right n).eq]
+    noncomm_ring
   · simp only [tsum_eq_zero_of_not_summable h, SemiconjBy.zero_left]
 
 end TopologicalRing
