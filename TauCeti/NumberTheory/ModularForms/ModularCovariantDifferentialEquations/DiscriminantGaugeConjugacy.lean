@@ -442,7 +442,8 @@ theorem finite_slash_transport {r : ℕ} (m k : ℤ)
 def cuspPrefactor (n : ℤ) (r q : ℂ) : ℂ :=
   Complex.exp (2 * Real.pi * Complex.I * r * Function.Periodic.invQParam 1 q) * q ^ n
 
-/-- The value of an actual function at the canonical logarithmic lift is its shifted cusp germ. -/
+/-- At `q` in the punctured unit disc, the value of `F` at the canonical lift equals
+`cuspPrefactor n r q * v q`. -/
 abbrev IsCuspRep (n : ℤ) (r : ℂ) (F : ℍ → ℂ) (v : ℂ → ℂ) (q : ℂ) : Prop :=
   ∀ (hq : ‖q‖ < 1) (hq0 : q ≠ 0),
     F (TauCeti.UpperHalfPlane.invQParamUpperHalfPlaneOfNormLtOne 1 zero_lt_one q hq hq0) =

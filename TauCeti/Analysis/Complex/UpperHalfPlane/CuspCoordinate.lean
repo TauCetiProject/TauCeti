@@ -288,7 +288,7 @@ theorem ofComplex_invQParam_eq_invQParamUpperHalfPlaneOfNormLtOne
     (Function.Periodic.im_invQParam_pos_of_norm_lt_one hw hq hq0)]
   exact (coe_invQParamUpperHalfPlaneOfNormLtOne w hw q hq hq0).symm
 
-/-- The logarithmic derivative of the cusp coordinate at any real width. -/
+/-- The derivative of the logarithmic cusp coordinate `invQParam w` on the slit plane. -/
 theorem hasDerivAt_invQParam (w : ℝ) {q : ℂ} (hq : q ∈ Complex.slitPlane) :
     HasDerivAt (Function.Periodic.invQParam w)
       ((w : ℂ) / (2 * Real.pi * Complex.I) * q⁻¹) q := by
