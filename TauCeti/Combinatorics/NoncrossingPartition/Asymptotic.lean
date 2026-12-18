@@ -26,6 +26,12 @@ free cumulants `m N` tends to `κ #B`.
 
 * `TauCeti.tendsto_natCast_mul_sum_mul_prod` — if `N * m N k → κ k` for every `k ≥ 1`, then for
   weights `w` on `NC(B)`, `N * ∑_{σ ∈ NC(B)} w σ ∏_{D ∈ σ} m N #D → w 1̂ * κ #B`.
+
+## References
+
+* A. Nica, R. Speicher, *Lectures on the Combinatorics of Free Probability*, Lecture 13 (the
+  estimate in the proof of Theorem 13.1, the limit theorem for sums of free, identically
+  distributed elements).
 -/
 
 public section
