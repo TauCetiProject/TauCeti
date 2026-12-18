@@ -291,7 +291,7 @@ private theorem pentagon_long_sum_first
       w x y z i₁ i₂ i₃ f hq
 
 /-- Contract the spectator basis and channel in a right-whiskering product sum. -/
-public theorem whiskerRight_sum_spectator {U V : Model P}
+public theorem sum_whiskerRight_mul {U V : Model P}
     (g : U ⟶ V) (Z : Model P) (q D E : ι)
     (u : U.basis q) (v : V.basis q) (z : Z.basis D) (i : Fin (N.N q D E))
     (f : (V ⊗ Z).basis E → R) :
@@ -450,12 +450,12 @@ private theorem pentagon_long_contract_first
   conv_lhs =>
     arg 2; ext u
     arg 2; ext b
-    rw [whiskerRight_sum_spectator]
+    rw [sum_whiskerRight_mul]
   exact pentagon_long_sum_xy W X Y A B C p q t w x y i₁ i₂
     (fun u b => f ⟨q, D, ⟨A, t, w, u, b⟩, z, i₃⟩)
 
 /-- Contract a left-whiskered target while keeping the preceding factor opaque. -/
-public theorem whiskerLeft_product_sum (W : Model P)
+public theorem sum_mul_whiskerLeft (W : Model P)
     {U V : Model P} (g : U ⟶ V) (A s E : ι)
     (w : W.basis A) (y : V.basis s) (n : Fin (N.N A s E))
     (f : (W ⊗ U).basis E → R) :
@@ -556,7 +556,7 @@ private theorem pentagon_long_tail_eq_basis
     ∑ c : Fin (N.N t D s),
       P.Finv A t D E ⟨s, c, n⟩ ⟨q, b, i₃⟩ *
         P.Finv B C D s ⟨r, k, m⟩ ⟨t, a, c⟩ := by
-  rw [comp_apply, Matrix.mul_apply, whiskerLeft_product_sum, associator_sum_fixed_W]
+  rw [comp_apply, Matrix.mul_apply, sum_mul_whiskerLeft, associator_sum_fixed_W]
   apply Finset.sum_congr rfl; intro c _
   rw [associator_hom_entry]
   simp only [and_self, ite_true]
@@ -607,7 +607,7 @@ private theorem pentagon_long_tail_of_basis_ne
         (W ⊗ (X ⊗ Y)).basis q), z, i₃⟩
       ⟨A, s, w', (⟨B, r, x', ⟨C, D, y', z', k⟩, m⟩ :
         (X ⊗ (Y ⊗ Z)).basis s), n⟩ = 0 := by
-  rw [comp_apply, Matrix.mul_apply, whiskerLeft_product_sum]
+  rw [comp_apply, Matrix.mul_apply, sum_mul_whiskerLeft]
   by_cases hw : w = w'
   · subst w'
     rw [associator_sum_fixed_W]
@@ -915,7 +915,7 @@ public theorem pentagon_apply_of_grade_ne (W X Y Z : Model P)
 variable {P : FSymbols R N}
 
 /-- The pentagon in the model category, obtained entrywise from the inverse F-symbol pentagon. -/
-public theorem model_pentagon (W X Y Z : Model P.toPreFSymbols) :
+public theorem pentagon (W X Y Z : Model P.toPreFSymbols) :
     ((α_ W X Y).hom ▷ Z) ≫ (α_ W (X ⊗ Y) Z).hom ≫ (W ◁ (α_ X Y Z).hom) =
       (α_ (W ⊗ X) Y Z).hom ≫ (α_ W X (Y ⊗ Z)).hom := by
   ext E
@@ -961,7 +961,7 @@ noncomputable instance instMonoidalCategory : MonoidalCategory (Model P.toPreFSy
     (rightUnitor_naturality := fun f ↦
       TauCeti.FSymbols.Model.rightUnitor_naturality (P := P.toPreFSymbols) f)
     (pentagon := fun W X Y Z ↦
-      TauCeti.FSymbols.Model.model_pentagon (P := P) W X Y Z)
+      TauCeti.FSymbols.Model.pentagon (P := P) W X Y Z)
     (triangle := fun X Y ↦
       TauCeti.FSymbols.Model.triangle (P := P.toPreFSymbols) X Y)
 
