@@ -36,7 +36,7 @@ at every codimension-one point.
   attained;
 * `SchemeWeilDivisor.exists_algebraMap_eq_mul` and
   `SchemeWeilDivisor.mem_sections_iff_mem_maximalIdeal`: on an integral locally Noetherian scheme
-  whose codimension-one local rings are discrete valuation rings, if a nonzero rational function
+  whose codimension-one local rings are discrete valuation rings, if a rational function
   `g` has order at least `D(y)` at a codimension-one point `y` and `s` is a section of `𝒪_X(D)`
   over an open subset containing `y`, then `g s` lies in the local ring at `y`; when `g` is a
   nonzero rational function of order `D(y) + 1` at `y` and `s` is a section of `𝒪_X(D + y)`, `s`
@@ -198,19 +198,21 @@ section LocallyNoetherian
 
 variable [IsLocallyNoetherian X] {D : SchemeWeilDivisor X} {y : CodimensionOnePoint X}
 
-/-- If `g` is a nonzero rational function of order at least `D(y)` at `y`, then `g` times a
+/-- If `g` is a rational function of order at least `D(y)` at `y`, then `g` times a
 section of `𝒪_X(D)` over an open subset containing `y` lies in the local ring at `y`. -/
-lemma exists_algebraMap_eq_mul {g : X.functionFieldˣ}
-    (hg : WeilDivisor.coeff D y ≤ X.ord (g : X.functionField) y) {U : X.Opens} [Nonempty U]
+lemma exists_algebraMap_eq_mul {g : X.functionField}
+    (hg : WeilDivisor.coeff D y ≤ X.ord g y) {U : X.Opens} [Nonempty U]
     (hy : (y : X) ∈ U) {s : Γ(Scheme.rationalFunctions X, U)}
     (hs : s ∈ sections D U) :
     ∃ r : X.presheaf.stalk (y : X),
       algebraMap _ X.functionField r = g * Scheme.rationalFunctionsEquiv U s := by
   refine (Scheme.exists_algebraMap_eq_iff_ord_nonneg _).mpr ?_
+  rcases eq_or_ne g 0 with rfl | hg0
+  · simp
   rcases eq_or_ne (Scheme.rationalFunctionsEquiv U s) 0 with hf | hf
   · simp [hf]
   · have h := (mem_sections_iff.mp hs).resolve_left hf y hy
-    rw [Scheme.ord_mul g.ne_zero hf]
+    rw [Scheme.ord_mul hg0 hf]
     omega
 
 /-- A section `s` of `𝒪_X(D + y)` over an open subset containing `y` is a section of `𝒪_X(D)`

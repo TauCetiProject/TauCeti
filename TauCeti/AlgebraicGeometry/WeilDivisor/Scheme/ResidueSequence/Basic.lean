@@ -81,7 +81,7 @@ private lemma exists_algebraMap_eq_mul_sheaf
     (hy : (y : X) ∈ U) (t : Γ(sheaf (D + WeilDivisor.ofPoint y), U)) :
     ∃ r : X.presheaf.stalk (y : X), algebraMap _ X.functionField r =
       g * Scheme.rationalFunctionsEquiv U (Scheme.Modules.Hom.app (sheafι _) U t) :=
-  exists_algebraMap_eq_mul (g := g)
+  exists_algebraMap_eq_mul
     (by rw [WeilDivisor.coeff_add, WeilDivisor.coeff_ofPoint_self, hg]) hy (sheafι_app_mem _ U t)
 
 /-- The residue at `y` of `g` times a section of `𝒪_X(D + y)` over an open subset containing
@@ -212,12 +212,12 @@ of the residue morphism, followed by the canonical identification with the resid
 lemma residueMap_sheafι_app
     (hg : X.ord (g : X.functionField) y = WeilDivisor.coeff D y + 1)
     (s : Γ(sheaf (D + WeilDivisor.ofPoint y), ⊤)) :
-    residueMap D y g.ne_zero hg
+    residueMap D y hg
         ⟨Scheme.Modules.Hom.app (sheafι _) ⊤ s, sheafι_app_mem _ ⊤ s⟩ =
       Scheme.skyscraperResidueFieldEquiv (y : X) (by simp)
         (Scheme.Modules.Hom.app (toSkyscraperResidueField g hg) ⊤ s) := by
   obtain ⟨r, hr⟩ := exists_algebraMap_eq_mul_sheaf hg trivial s
-  rw [residueMap_eq_residue g.ne_zero hg _ hr,
+  rw [residueMap_eq_residue hg _ hr,
     skyscraperResidueFieldEquiv_toSkyscraperResidueField_app hg (by simp) s hr]
 
 /-- **The kernel of `𝒪_X(D + y) ⟶ κ(y)_y` is `𝒪_X(D)`**, on sections: a section of
