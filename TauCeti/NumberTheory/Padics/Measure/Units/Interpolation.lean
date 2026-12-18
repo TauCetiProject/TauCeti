@@ -7,7 +7,6 @@ module
 
 public import TauCeti.NumberTheory.Padics.Measure.Units.WeightIntegral
 public import TauCeti.Topology.Algebra.Group.FiniteOrder
-import TauCeti.Topology.ContinuousMap.LocallyConstant
 import Mathlib.NumberTheory.Padics.Complex
 import Mathlib.RingTheory.RootsOfUnity.AlgebraicallyClosed
 
@@ -41,18 +40,16 @@ theorem eq_of_measurePairing_eq_on_isOfFinOrder {K : Type*} [Field K] [Topologic
     (h : ∀ κ : WeightSpace p K, IsOfFinOrder κ → measurePairing K μ κ = measurePairing K ν κ) :
     μ = ν := by
   apply toCLMEquiv.injective
-  have hd : Dense (LinearMap.range (LocallyConstant.toContinuousMapLinearMap K
-      (X := ℤ_[p]ˣ) (Y := K)) : Set C(ℤ_[p]ˣ, K)) := LocallyConstant.denseRange_toContinuousMap
-  rw [← span_isOfFinOrder_eq_range hK] at hd
-  apply ContinuousLinearMap.ext_on hd
-  rintro _ ⟨κ, hκ, rfl⟩
-  have ht : (WeightSpace.weightTest κ).toContinuousMap =
-      (⟨fun x ↦ (κ x : K), Units.continuous_val.comp κ.continuous⟩ : C(ℤ_[p]ˣ, K)) :=
-    ContinuousMap.ext (WeightSpace.weightTest_apply κ)
-  simpa only [coe_toCLMEquiv, measurePairing_apply, ht] using h κ hκ
+  apply ContinuousLinearMap.ext_on_isOfFinOrder hK
+  intro κ hκ
+  have htest : κ.toUnitsValContinuousMap = (WeightSpace.weightTest κ).toContinuousMap :=
+    ContinuousMap.ext fun x ↦ (κ.toUnitsValContinuousMap_apply x).trans
+      (WeightSpace.weightTest_apply κ x).symm
+  simpa only [coe_toCLMEquiv, htest, measurePairing_apply] using h κ hκ
 
 /-- Integral measures on the p-adic units are determined by their specialisations
-at finite-order weights over a complete splitting field. -/
+at finite-order weights over a complete ultrametric normed field over ℚ_p containing all roots
+of unity, such as ℂ_p. -/
 theorem eq_of_measureFun_eq_on_isOfFinOrder {K : Type*} [NormedField K]
     [NormedAlgebra ℚ_[p] K] [IsUltrametricDist K] [CompleteSpace K]
     (hK : ∀ n : ℕ, [NeZero n] → HasEnoughRootsOfUnity K n) {μ ν : D(ℤ_[p]ˣ, ℤ_[p])}
