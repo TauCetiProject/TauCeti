@@ -22,7 +22,8 @@ coordinate action on `m × n → R` (`Matrix.GeneralLinearGroup.kroneckerDistrib
 expresses the action on a tensor product in product-basis coordinates: under
 `Matrix.GeneralLinearGroup.toLin`, `kroneckerHom` is the tensor product of automorphisms
 (`Matrix.GeneralLinearGroup.toLin_kroneckerHom`).
-Entrywise ring homomorphisms commute with it (`RingHom.map_kroneckerHom`).
+Entrywise ring homomorphisms commute with it (`RingHom.map_kroneckerHom`), and its determinant is
+`(det g₁)^|n| (det g₂)^|m|` (`Matrix.GeneralLinearGroup.det_kroneckerHom`).
 -/
 
 public section
@@ -126,6 +127,13 @@ theorem toLin_kroneckerHom (g : GL m R) (h : GL n R) :
     Equiv.refl_symm]
 
 end CommRing
+
+/-- The determinant of the Kronecker product of `g₁ ∈ GL_m(R)` and `g₂ ∈ GL_n(R)` is
+`(det g₁)^|n| (det g₂)^|m|`. -/
+@[simp] theorem det_kroneckerHom {R : Type*} [CommRing R] (g : GL m R × GL n R) :
+    GeneralLinearGroup.det (kroneckerHom g) =
+      GeneralLinearGroup.det g.1 ^ Fintype.card n * GeneralLinearGroup.det g.2 ^ Fintype.card m :=
+  Units.ext (by simp [val_det_apply, det_kronecker])
 
 end Matrix.GeneralLinearGroup
 
