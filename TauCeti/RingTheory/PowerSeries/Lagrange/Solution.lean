@@ -202,9 +202,9 @@ theorem natCast_mul_coeff_lagrangeSolution_pow (φ : R⟦X⟧) {k n : ℕ} (hkn 
     · simp [coeff_one, hn.ne']
   have hS := HasSubst.lagrangeSolution φ
   have h := natCast_mul_coeff_subst_lagrangeSolution φ (X ^ k) (hk.trans_le hkn)
+  have hindex : n - 1 - (k - 1) = n - k := by omega
   rw [subst_pow hS, subst_X hS] at h
-  rw [h, derivative_X_pow, mul_assoc, coeff_C_mul, coeff_X_pow_mul', ite_eq_left (by omega),
-    show n - 1 - (k - 1) = n - k by omega]
+  simp [h, mul_assoc, coeff_X_pow_mul', Nat.sub_le_sub_right hkn, hindex]
 
 /-- **The second form** (Gessel, (2.1.4)), over a commutative ring:
 `[Xⁿ] H(f) / (1 - X φ'(f)) = [Xⁿ] H φⁿ` for every `n`. The series `1 - X φ'(f)` has constant

@@ -7,6 +7,7 @@ module
 
 public import Mathlib.RingTheory.PowerSeries.Exp
 public import TauCeti.RingTheory.PowerSeries.Lagrange.Solution
+import TauCeti.Data.Nat.Factorial.Field
 import TauCeti.RingTheory.PowerSeries.Derivative
 
 /-!
@@ -70,22 +71,6 @@ series. -/
 theorem HasSubst.treeFunction : HasSubst (treeFunction A) :=
   .of_constantCoeff_zero' constantCoeff_treeFunction
 
-/-- Over a `ℚ`-algebra, dividing an identity by `n ≥ 1` turns the factor `1 / (n - 1)!` into
-`1 / n!`. -/
-private theorem eq_mul_algebraMap_one_div_factorial {x y : A} {n : ℕ} (hn : 1 ≤ n)
-    (h : (n : A) * x = y * algebraMap ℚ A (1 / (n - 1).factorial)) :
-    x = y * algebraMap ℚ A (1 / n.factorial) := by
-  obtain ⟨m, rfl⟩ : ∃ m, n = m + 1 := ⟨n - 1, by omega⟩
-  have hm : ((m + 1 : ℕ) : ℚ) ≠ 0 := Nat.cast_ne_zero.2 m.succ_ne_zero
-  calc x = algebraMap ℚ A ((m + 1 : ℕ) : ℚ)⁻¹ * ((m + 1 : ℕ) * x) := by
-        rw [← mul_assoc, ← map_natCast (algebraMap ℚ A), ← map_mul, inv_mul_cancel₀ hm, map_one,
-          one_mul]
-    _ = y * algebraMap ℚ A (1 / (m + 1).factorial) := by
-        rw [h, Nat.add_sub_cancel, mul_left_comm, ← map_mul, Nat.factorial_succ]
-        congr 2
-        push_cast
-        field_simp
-
 variable (A) in
 /-- The solution of `f = X e^f` is the tree function. -/
 @[simp]
@@ -94,8 +79,10 @@ theorem lagrangeSolution_exp : lagrangeSolution (exp A) = treeFunction A := by
   rcases Nat.eq_zero_or_pos n with rfl | hn
   · simp
   have h := natCast_mul_coeff_lagrangeSolution_pow (exp A) (k := 1) hn
-  rw [pow_one, Nat.cast_one, one_mul, exp_pow_eq_rescale_exp, coeff_rescale, coeff_exp] at h
-  rw [eq_mul_algebraMap_one_div_factorial hn h, coeff_treeFunction, ite_eq_right hn.ne']
+  simp only [pow_one, Nat.cast_one, one_mul, exp_pow_eq_rescale_exp, coeff_rescale, coeff_exp]
+    at h
+  rw [Nat.eq_mul_algebraMap_one_div_factorial_of_natCast_mul hn.ne' h, coeff_treeFunction,
+    ite_eq_right hn.ne']
   simp only [div_eq_mul_inv, one_mul, map_mul, map_pow, map_natCast]
 
 variable (A) in
@@ -123,9 +110,9 @@ theorem natCast_mul_coeff_treeFunction_pow {k n : ℕ} (hkn : k ≤ n) :
 theorem coeff_rescale_exp_subst_treeFunction (a : A) {n : ℕ} (hn : 1 ≤ n) :
     coeff n ((rescale a (exp A)).subst (treeFunction A)) =
       a * (a + n) ^ (n - 1) * algebraMap ℚ A (1 / n.factorial) := by
-  refine eq_mul_algebraMap_one_div_factorial hn ?_
-  rw [← lagrangeSolution_exp, natCast_mul_coeff_subst_lagrangeSolution _ _ hn, derivative_rescale,
-    derivative_exp, exp_pow_eq_rescale_exp, mul_assoc, exp_mul_exp_eq_exp_add, coeff_C_mul,
-    coeff_rescale, coeff_exp, mul_assoc]
+  refine Nat.eq_mul_algebraMap_one_div_factorial_of_natCast_mul (by omega) ?_
+  rw [← lagrangeSolution_exp, natCast_mul_coeff_subst_lagrangeSolution _ _ hn]
+  simp [derivative_rescale, derivative_exp, exp_pow_eq_rescale_exp, mul_assoc,
+    exp_mul_exp_eq_exp_add, coeff_rescale]
 
 end PowerSeries
