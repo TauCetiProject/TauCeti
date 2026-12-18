@@ -22,7 +22,7 @@ exact sequences, and twists of the Frobenius operator by central Galois elements
   `descendTensorIso` identify the descended unit and tensor products with those of the
   descended modules, compatibly with the scalar-extension comparisons.
 * **Exactness**: `descendShortComplex` descends equivariant short complexes, and over fields
-  `descendShortComplex_shortExact_iff` shows that a descended sequence is short exact if and
+  `shortExact_descendShortComplex_iff` shows that a descended sequence is short exact if and
   only if the original sequence is short exact.
 * **Twists**: twisting a difference module by a central group element `g₀` (`Φ ↦ D_{g₀} ∘ Φ`)
   yields an isomorphic descended module (`descendTwistIso`).
@@ -47,24 +47,6 @@ universe u
 
 namespace TauCeti.FrobeniusModuleCat.GaloisDescentData
 
-variable {K L : Type u} [Field K] [Field L] [Algebra K L] in
-/-- A field extension is faithfully flat. -/
-private theorem faithfullyFlat_algebraMap : (algebraMap K L).FaithfullyFlat :=
-  RingHom.faithfullyFlat_algebraMap_iff.mpr inferInstance
-
-variable {K L : Type u} [Field K] [Field L] [Algebra K L] {σ : K ≃+* K} {τ : L ≃+* L}
-  {h : (algebraMap K L).comp (σ : K →+* K) = (τ : L →+* L).comp (algebraMap K L)} in
-/-- Scalar extension along a field extension is faithful on difference modules. -/
-local instance : (extendScalars (algebraMap K L) h).Faithful :=
-  faithful_extendScalars_of_faithfullyFlat (algebraMap K L) h faithfullyFlat_algebraMap
-
-variable {K L : Type u} [Field K] [Field L] [Algebra K L] {σ : K ≃+* K} {τ : L ≃+* L}
-  {h : (algebraMap K L).comp (σ : K →+* K) = (τ : L →+* L).comp (algebraMap K L)} in
-/-- Scalar extension along a field extension reflects isomorphisms of difference modules. -/
-local instance : (extendScalars (algebraMap K L) h).ReflectsIsomorphisms :=
-  reflectsIsomorphisms_extendScalars_of_faithfullyFlat (algebraMap K L) h
-    faithfullyFlat_algebraMap
-
 /-- `ModuleCat.extendScalars_isEquivalence_of_ringEquiv`, restated for the coercion of a ring
 automorphism to a ring endomorphism, the form in which coefficient automorphisms appear here. -/
 local instance {R : Type u} [CommRing R] (e : R ≃+* R) :
@@ -72,82 +54,6 @@ local instance {R : Type u} [CommRing R] (e : R ≃+* R) :
   ModuleCat.extendScalars_isEquivalence_of_ringEquiv e
 
 section Monoidal
-
-section Carriers
-
-/-! The carrier of a tensor product of difference modules is the tensor product of the carriers
-only after unfolding the monoidal structure. The following lemmas state the tensor operator and
-tensor products of horizontal maps on `M.carrier ⊗[S] N.carrier`, so that later proofs can
-rewrite with ordinary tensor product lemmas. -/
-
-variable {S : Type u} [CommRing S] {ρ : S →+* S}
-
-/-- The operator of a tensor product, applied on the tensor product of the carriers. -/
-private theorem tensor_frobenius_apply_map (M N : FrobeniusModuleCat ρ)
-    (x : M.carrier ⊗[S] N.carrier) :
-    (M ⊗ N).frobenius x = TensorProduct.map M.frobenius N.frobenius x :=
-  DFunLike.congr_fun (tensor_frobenius M N) x
-
-/-- A tensor product of horizontal maps, applied on the tensor product of the carriers. -/
-private theorem tensorHom_hom_f_apply_map {M M' N N' : FrobeniusModuleCat ρ} (f : M ⟶ M')
-    (g : N ⟶ N') (x : M.carrier ⊗[S] N.carrier) :
-    (f ⊗ₘ g).hom.f x = TensorProduct.map f.hom.f.hom g.hom.f.hom x := by
-  rw [tensorHom_hom_f]
-  exact LinearMap.congr_fun (ModuleCat.hom_tensorHom f.hom.f g.hom.f) x
-
-/-- A composite of horizontal maps out of a tensor product, applied on the tensor product of the
-carriers. -/
-private theorem tensor_comp_hom_f_apply {M N P Q : FrobeniusModuleCat ρ} (φ : M ⊗ N ⟶ P)
-    (ψ : P ⟶ Q) (x : M.carrier ⊗[S] N.carrier) :
-    (φ ≫ ψ).hom.f x = ψ.hom.f (φ.hom.f x) := by
-  rw [comp_hom_f]
-  exact ModuleCat.comp_apply φ.hom.f ψ.hom.f x
-
-/-- Horizontal maps out of a tensor product agree if they agree on pure tensors. -/
-private theorem tensor_hom_ext {M N P : FrobeniusModuleCat ρ} {φ ψ : M ⊗ N ⟶ P}
-    (hφψ : ∀ (m : M.carrier) (n : N.carrier), φ.hom.f (m ⊗ₜ n) = ψ.hom.f (m ⊗ₜ n)) :
-    φ = ψ :=
-  hom_ext (ModuleCat.MonoidalCategory.tensor_ext hφψ)
-
-end Carriers
-
-section ExtendScalarsCarriers
-
-/-! The carrier of a scalar extension of difference modules is the module scalar extension
-`L ⊗[K] X` only after unfolding `extendScalars`. The following lemmas evaluate the scalar
-extension of maps and its monoidal comparisons on pure tensors. -/
-
-variable {K L : Type u} [CommRing K] [CommRing L] [Algebra K L] {σ : K ≃+* K} {τ : L ≃+* L}
-  (h : (algebraMap K L).comp (σ : K →+* K) = (τ : L →+* L).comp (algebraMap K L))
-
-/-- The scalar extension of a horizontal map acts on pure tensors on the second factor. -/
-private theorem extendScalars_map_hom_f_tmul {X Y : FrobeniusModuleCat (σ : K →+* K)}
-    (φ : X ⟶ Y) (a : L) (x : X.carrier) :
-    ((extendScalars (algebraMap K L) h).map φ).hom.f (a ⊗ₜ[K, algebraMap K L] x) =
-      a ⊗ₜ[K, algebraMap K L] φ.hom.f x := by
-  rw [extendScalars_map_hom_f]
-  exact ModuleCat.ExtendScalars.map_tmul (algebraMap K L) φ.hom.f a x
-
-/-- The unit comparison of scalar extension sends `a` to `a ⊗ 1`. -/
-private theorem extendScalarsεIso_hom_hom_f_apply
-    (a : (𝟙_ (FrobeniusModuleCat (τ : L →+* L))).carrier) :
-    (extendScalarsεIso (algebraMap K L) h).hom.hom.f a = a ⊗ₜ[K, algebraMap K L] (1 : K) := by
-  rw [extendScalarsεIso_hom_hom_f]
-  exact ModuleCat.extendScalars_ε_apply (algebraMap K L) a
-
-/-- The tensor comparison of scalar extension multiplies the coefficients of pure tensors. -/
-private theorem extendScalarsμIso_hom_hom_f_tmul (X Y : FrobeniusModuleCat (σ : K →+* K))
-    (a b : L) (x : X.carrier) (y : Y.carrier) :
-    (extendScalarsμIso (algebraMap K L) h X Y).hom.hom.f
-        (TensorProduct.tmul L
-          (M := ((extendScalars (algebraMap K L) h).obj X).carrier)
-          (N := ((extendScalars (algebraMap K L) h).obj Y).carrier)
-          (a ⊗ₜ[K, algebraMap K L] x) (b ⊗ₜ[K, algebraMap K L] y)) =
-      (a * b) ⊗ₜ[K, algebraMap K L] (x ⊗ₜ[K] y) := by
-  rw [extendScalarsμIso_hom_hom_f]
-  exact ModuleCat.extendScalars_μ_tmul (algebraMap K L) X.carrier Y.carrier a b x y
-
-end ExtendScalarsCarriers
 
 section CommRing
 
@@ -520,22 +426,6 @@ private theorem extendScalars_map_descendTensorHom_tmul
   rw [descendTensorHom_tmul_val, descendIso_hom_tmul, descendIso_hom_tmul]
   exact (TensorProduct.smul_tmul_smul a b (v.val : M.carrier) (w.val : N.carrier)).symm
 
-omit [Finite G] in
-/-- The comparison between `L ⊗[K] X` and the carrier of the scalar extension of `X`. -/
-private def extendScalarsCarrierIso (X : FrobeniusModuleCat (σ : K →+* K)) :
-    ModuleCat.of L (L ⊗[K] X.carrier) ≅ ((extendScalars (algebraMap K L) h).obj X).carrier :=
-  (ModuleCat.extendScalarsAlgebraMapIso (S := L) X.carrier).symm ≪≫
-    (extendScalarsCompForgetIso (algebraMap K L) h).symm.app X
-
-omit [Finite G] in
-private theorem extendScalarsCarrierIso_hom_tmul (X : FrobeniusModuleCat (σ : K →+* K)) (a : L)
-    (x : X.carrier) :
-    (extendScalarsCarrierIso h X).hom (a ⊗ₜ[K] x) = a ⊗ₜ[K, algebraMap K L] x :=
-  (ModuleCat.comp_apply _ _ _).trans <|
-    (congrArg ((extendScalarsCompForgetIso (algebraMap K L) h).inv.app X)
-      (ModuleCat.extendScalarsAlgebraMapIso_inv_tmul (S := L) X.carrier a x)).trans
-      (by rw [extendScalarsCompForgetIso_inv_app]; exact ModuleCat.id_apply _ _)
-
 private theorem extendScalars_map_descendTensorHom_comp_descendIso :
     (extendScalarsμIso (algebraMap K L) h (D.descend h) (E.descend h)).hom ≫
         (extendScalars (algebraMap K L) h).map (D.descendTensorHom h E) ≫
@@ -762,7 +652,7 @@ theorem descendShortComplexIso_inv_τ₃
 /-- A descended short complex is short exact if and only if the original short complex is
 short exact. -/
 @[simp]
-theorem descendShortComplex_shortExact_iff
+theorem shortExact_descendShortComplex_iff
     (S : ShortComplex (FrobeniusModuleCat (τ : L →+* L)))
     (D₁ : GaloisDescentData G K S.X₁) (D₂ : GaloisDescentData G K S.X₂)
     (D₃ : GaloisDescentData G K S.X₃) (hf : D₁.IsEquivariant D₂ S.f)
@@ -778,7 +668,7 @@ variable {M N : FrobeniusModuleCat (τ : L →+* L)}
 /-- An equivariant horizontal map descends to an isomorphism if and only if it is an
 isomorphism. -/
 @[simp]
-theorem descendMap_isIso_iff (f : M ⟶ N) (hf : D.IsEquivariant E f) :
+theorem isIso_descendMap_iff (f : M ⟶ N) (hf : D.IsEquivariant E f) :
     IsIso (D.descendMap h E f hf) ↔ IsIso f := by
   rw [← isIso_iff_of_reflects_iso _ (extendScalars (algebraMap K L) h),
     D.extendScalars_map_descendMap h E f hf, isIso_comp_left_iff, isIso_comp_right_iff]
@@ -786,7 +676,7 @@ theorem descendMap_isIso_iff (f : M ⟶ N) (hf : D.IsEquivariant E f) :
 /-- An equivariant horizontal map descends to a monomorphism if and only if it is a
 monomorphism. -/
 @[simp]
-theorem descendMap_mono_iff (f : M ⟶ N) (hf : D.IsEquivariant E f) :
+theorem mono_descendMap_iff (f : M ⟶ N) (hf : D.IsEquivariant E f) :
     Mono (D.descendMap h E f hf) ↔ Mono f := by
   have : PreservesFiniteLimits (ModuleCat.extendScalars.{u, u, u} (algebraMap K L)) :=
     ModuleCat.preservesFiniteLimits_extendScalars_algebraMap
@@ -796,7 +686,7 @@ theorem descendMap_mono_iff (f : M ⟶ N) (hf : D.IsEquivariant E f) :
 /-- An equivariant horizontal map descends to an epimorphism if and only if it is an
 epimorphism. -/
 @[simp]
-theorem descendMap_epi_iff (f : M ⟶ N) (hf : D.IsEquivariant E f) :
+theorem epi_descendMap_iff (f : M ⟶ N) (hf : D.IsEquivariant E f) :
     Epi (D.descendMap h E f hf) ↔ Epi f := by
   rw [← (extendScalars (algebraMap K L) h).epi_map_iff_epi,
     D.extendScalars_map_descendMap h E f hf, epi_comp_iff_of_epi, epi_comp_iff_of_isIso]

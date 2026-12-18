@@ -575,3 +575,60 @@ theorem extendScalarsEquivalence_inverse (e : R ≃+* S)
 end RingEquiv
 
 end TauCeti.FrobeniusModuleCat
+
+namespace TauCeti.FrobeniusModuleCat
+
+section ExtendScalarsCarriers
+
+/-! The carrier of a scalar extension of difference modules is the module scalar extension
+`L ⊗[K] X` only after unfolding `extendScalars`. The following lemmas evaluate the scalar
+extension of maps and its monoidal comparisons on pure tensors. -/
+
+variable {K L : Type u} [CommRing K] [CommRing L] [Algebra K L] {σ : K ≃+* K} {τ : L ≃+* L}
+  (h : (algebraMap K L).comp (σ : K →+* K) = (τ : L →+* L).comp (algebraMap K L))
+
+/-- The scalar extension of a horizontal map acts on pure tensors on the second factor. -/
+theorem extendScalars_map_hom_f_tmul {X Y : FrobeniusModuleCat (σ : K →+* K)}
+    (φ : X ⟶ Y) (a : L) (x : X.carrier) :
+    ((extendScalars (algebraMap K L) h).map φ).hom.f (a ⊗ₜ[K, algebraMap K L] x) =
+      a ⊗ₜ[K, algebraMap K L] φ.hom.f x := by
+  rw [extendScalars_map_hom_f]
+  exact ModuleCat.ExtendScalars.map_tmul (algebraMap K L) φ.hom.f a x
+
+/-- The unit comparison of scalar extension sends `a` to `a ⊗ 1`. -/
+theorem extendScalarsεIso_hom_hom_f_apply
+    (a : (𝟙_ (FrobeniusModuleCat (τ : L →+* L))).carrier) :
+    (extendScalarsεIso (algebraMap K L) h).hom.hom.f a = a ⊗ₜ[K, algebraMap K L] (1 : K) := by
+  rw [extendScalarsεIso_hom_hom_f]
+  exact ModuleCat.extendScalars_ε_apply (algebraMap K L) a
+
+/-- The tensor comparison of scalar extension multiplies the coefficients of pure tensors. -/
+theorem extendScalarsμIso_hom_hom_f_tmul (X Y : FrobeniusModuleCat (σ : K →+* K))
+    (a b : L) (x : X.carrier) (y : Y.carrier) :
+    (extendScalarsμIso (algebraMap K L) h X Y).hom.hom.f
+        (TensorProduct.tmul L
+          (M := ((extendScalars (algebraMap K L) h).obj X).carrier)
+          (N := ((extendScalars (algebraMap K L) h).obj Y).carrier)
+          (a ⊗ₜ[K, algebraMap K L] x) (b ⊗ₜ[K, algebraMap K L] y)) =
+      (a * b) ⊗ₜ[K, algebraMap K L] (x ⊗ₜ[K] y) := by
+  rw [extendScalarsμIso_hom_hom_f]
+  exact ModuleCat.extendScalars_μ_tmul (algebraMap K L) X.carrier Y.carrier a b x y
+
+/-- The comparison between `L ⊗[K] X` and the carrier of the scalar extension of `X`. -/
+def extendScalarsCarrierIso (X : FrobeniusModuleCat (σ : K →+* K)) :
+    ModuleCat.of L (L ⊗[K] X.carrier) ≅ ((extendScalars (algebraMap K L) h).obj X).carrier :=
+  (ModuleCat.extendScalarsAlgebraMapIso (S := L) X.carrier).symm ≪≫
+    (extendScalarsCompForgetIso (algebraMap K L) h).symm.app X
+
+/-- The carrier comparison preserves pure tensors. -/
+theorem extendScalarsCarrierIso_hom_tmul (X : FrobeniusModuleCat (σ : K →+* K)) (a : L)
+    (x : X.carrier) :
+    (extendScalarsCarrierIso h X).hom (a ⊗ₜ[K] x) = a ⊗ₜ[K, algebraMap K L] x :=
+  (ModuleCat.comp_apply _ _ _).trans <|
+    (congrArg ((extendScalarsCompForgetIso (algebraMap K L) h).inv.app X)
+      (ModuleCat.extendScalarsAlgebraMapIso_inv_tmul (S := L) X.carrier a x)).trans
+      (by rw [extendScalarsCompForgetIso_inv_app]; exact ModuleCat.id_apply _ _)
+
+end ExtendScalarsCarriers
+
+end TauCeti.FrobeniusModuleCat
