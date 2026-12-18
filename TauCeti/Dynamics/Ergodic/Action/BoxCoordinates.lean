@@ -19,6 +19,11 @@ split coordinate of a lift. The result lies in the unit interval if
 the coordinate vectors on the box have norm at most one half. Outside
 the box, every shifted coordinate equals one half.
 
+A point with discrete stabilizer admits a compact local box with small
+coordinates. If all scalar differences are below `q⁻ᵏ`, the first `k`
+iterates of the quotient of the lifts lie in `L.U`. This bounds the
+cost of encoding an orbit segment.
+
 ## References
 
 * G. A. Margulis and G. M. Tomanov, *Invariant measures for actions of unipotent groups
@@ -129,7 +134,8 @@ theorem exists_scalar_mesh [ContinuousInv G] :
     ∃ q : ℕ, 1 < q ∧ ∀ x y : X, ∀ k : ℕ,
       (∀ i, |C.scalar L i y - C.scalar L i x| < ((q : ℝ) ^ k)⁻¹) →
       ∀ j < k, D^[j] (L.lift y / L.lift x) ∈ L.U := by
-  obtain ⟨q, hq, h⟩ := C.exists_mesh_scale (L.isCompact_K.insert 1) L.U_mem_nhds
+  obtain ⟨q, hq, h⟩ :=
+    C.exists_iterate_div_mem_of_abs_coord_sub_lt (L.isCompact_K.insert 1) L.U_mem_nhds
   have hlift (x : X) : L.lift x ∈ insert 1 L.K := by
     by_cases hx : x ∈ L.domain
     · exact mem_insert_of_mem _ (L.lift_spec hx).1

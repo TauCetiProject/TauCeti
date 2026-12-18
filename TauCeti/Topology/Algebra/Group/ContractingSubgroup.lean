@@ -7,7 +7,6 @@ module
 
 public import TauCeti.Topology.Algebra.Group.SplitCoordinates.Growth
 public import TauCeti.Topology.Algebra.Group.ContinuousAut.Basic
-public import TauCeti.Topology.Algebra.Group.Conjugacy
 
 /-!
 # Contraction groups of continuous automorphisms
@@ -49,19 +48,24 @@ def contractingSubgroup (D : G ≃ₜ* G) : Subgroup G where
     g ∈ contractingSubgroup D ↔ Tendsto (fun n ↦ D^[n] g) atTop (𝓝 1) :=
   Iff.rfl
 
-theorem mem_contractingSubgroup_iff (s g : G) :
+theorem mem_contractingSubgroup_conj_iff (s g : G) :
     g ∈ contractingSubgroup (conj s) ↔
       Tendsto (fun n : ℕ ↦ s ^ n * g * (s ^ n)⁻¹) atTop (𝓝 1) := by
   simp only [mem_contractingSubgroup, iterate_conj]
+
+/-- An automorphism preserves membership in its contraction group. -/
+theorem map_mem_contractingSubgroup_iff (D : G ≃ₜ* G) (g : G) :
+    D g ∈ contractingSubgroup D ↔ g ∈ contractingSubgroup D := by
+  rw [mem_contractingSubgroup, mem_contractingSubgroup]
+  simpa only [Function.iterate_succ_apply] using
+    (tendsto_add_atTop_iff_nat (f := fun n ↦ D^[n] g) (l := 𝓝 1) 1)
 
 theorem mem_normalizer_contractingSubgroup (s : G) :
     s ∈ Subgroup.normalizer (contractingSubgroup (conj s) : Set G) := by
   rw [Subgroup.mem_normalizer_iff]
   intro g
-  rw [← conj_apply, mem_contractingSubgroup,
-    mem_contractingSubgroup]
-  simpa only [Function.iterate_succ_apply] using
-    (tendsto_add_atTop_iff_nat (f := fun n ↦ (conj s)^[n] g) (l := 𝓝 1) 1).symm
+  rw [← conj_apply]
+  exact (map_mem_contractingSubgroup_iff (conj s) g).symm
 
 variable {E ι : Type*} [NormedRing E] [NormedAlgebra ℝ E] [Fintype ι] {D : G ≃ₜ* G}
   (C : SplitCoordinates D E ι)
@@ -73,7 +77,7 @@ theorem isClosed_contractingSubgroup : IsClosed (contractingSubgroup D : Set G) 
       ⋂ i : ι, ⋂ (_ : 1 ≤ C.scale i), {g | C.coord g i = 0} := by
     ext g
     simp only [SetLike.mem_coe, mem_contractingSubgroup, mem_iInter, mem_ofPred_eq]
-    exact C.contracting_iff g
+    exact C.tendsto_iterate_nhds_one_iff_coord_eq_zero g
   rw [he]
   exact isClosed_iInter fun i ↦ isClosed_iInter fun _ ↦
     isClosed_eq ((continuous_apply i).comp C.continuous_coord) continuous_const

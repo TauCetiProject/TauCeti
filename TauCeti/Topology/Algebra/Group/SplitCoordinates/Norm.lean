@@ -65,17 +65,10 @@ theorem exists_norm_coord_mul_sub_le {K : Set G} (hK : IsCompact K) :
     _ = M * ‖C.coord u - C.coord v‖ := by unfold M; ring
     _ ≤ _ := mul_le_mul_of_nonneg_right (le_add_of_nonneg_right zero_le_one) (norm_nonneg _)
 
-/-- The variation under translation is uniform on a compact set. -/
-theorem exists_mul_bound {K : Set G} (hK : IsCompact K) :
-    ∃ M : ℝ, 0 < M ∧ ∀ x ∈ K, ∀ w : G,
-      ‖C.coord (w * x) - C.coord x‖ ≤ M * ‖C.coord w‖ := by
-  obtain ⟨M, hM, h⟩ := C.exists_norm_coord_mul_sub_le hK
-  exact ⟨M, hM, fun x hx w ↦ by simpa using h x hx w 1⟩
-
 variable [ContinuousInv G]
 
 /-- Coordinate differences control relative displacements on a compact set. -/
-theorem exists_div_bound {K : Set G} (hK : IsCompact K) :
+theorem exists_norm_coord_div_le {K : Set G} (hK : IsCompact K) :
     ∃ M : ℝ, 0 < M ∧ ∀ x ∈ K, ∀ y : G,
       ‖C.coord (y / x)‖ ≤ M * ‖C.coord y - C.coord x‖ := by
   obtain ⟨M, hM, h⟩ := C.exists_norm_coord_mul_sub_le (hK.image continuous_inv)
@@ -83,11 +76,11 @@ theorem exists_div_bound {K : Set G} (hK : IsCompact K) :
     simpa [div_eq_mul_inv] using h x⁻¹ (mem_image_of_mem _ hx) y x⟩
 
 /-- At depth `k`, one mesh controls all displacements through time `k - 1`. -/
-theorem exists_mesh_scale {K U : Set G} (hK : IsCompact K) (hU : U ∈ 𝓝 1) :
+theorem exists_iterate_div_mem_of_abs_coord_sub_lt {K U : Set G} (hK : IsCompact K) (hU : U ∈ 𝓝 1) :
     ∃ q : ℕ, 1 < q ∧ ∀ x ∈ K, ∀ y : G, ∀ k : ℕ,
       (∀ i, |C.coord y i - C.coord x i| < ((q : ℝ) ^ k)⁻¹) →
       ∀ j < k, D^[j] (y / x) ∈ U := by
-  obtain ⟨M, hM, hdiv⟩ := C.exists_div_bound hK
+  obtain ⟨M, hM, hdiv⟩ := C.exists_norm_coord_div_le hK
   obtain ⟨δ, hδ, hball⟩ := C.exists_coord_ball hU
   obtain ⟨b, hb⟩ := (finite_range C.scale).bddAbove
   obtain ⟨q, hq⟩ := exists_nat_gt (max 1 (max b (M / δ)))

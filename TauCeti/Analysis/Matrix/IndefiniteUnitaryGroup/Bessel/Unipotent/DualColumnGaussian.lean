@@ -189,7 +189,7 @@ theorem _root_.Matrix.IsHermitian.dualColumnSq_mul_floorHeisenbergParam (hT : T.
     rw [hcol_def, dualPoint_of_le a (c, p.1) i.property]
   have hcol_im : (col (.inl a)).im = p.2 := by
     have hreal : (star v ⬝ᵥ splitGram ϱ T *ᵥ v).im = 0 :=
-      (isHermitian_splitGram hT).im_star_dotProduct_mulVec_self v
+      (isHermitian_hyperbolicGram hT).im_star_dotProduct_mulVec_self v
     rw [hcol_def, dualPoint_inl_self]
     simp [c, hreal]
   have hrow (i : BesselIndex ϱ κ) (hi : (a : ℕ) ≤ splitFloor i) :

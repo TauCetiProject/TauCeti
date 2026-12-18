@@ -14,8 +14,9 @@ public import Mathlib.Analysis.Normed.Algebra.Basic
 
 Embed the group in a normed algebra with finitely many real coordinates.
 The automorphism scales displacements in these coordinates by positive
-factors. The coordinates give both an intrinsic topology and quantitative
-control on the change under multiplication.
+factors. We define the displacement coordinates and the coordinates for
+the inverse automorphism. The formula for iterates gives the powers of
+the scales. Each identity neighborhood contains a coordinate ball.
 
 ## References
 
@@ -46,8 +47,6 @@ structure SplitCoordinates (D : G ≃ₜ* G) (E ι : Type*) [NormedRing E] [Norm
   scale : ι → ℝ
   /-- Each scale is positive. -/
   scale_pos : ∀ i, 0 < scale i
-  /-- A coordinate that vanishes on all displacements has scale one. -/
-  scale_eq_one : ∀ i, (∀ g, e (ρ g - 1) i = 0) → scale i = 1
   /-- The displacement coordinates diagonalize the automorphism. -/
   diagonal : ∀ (g : G) (i : ι), e (ρ (D g) - 1) i = scale i * e (ρ g - 1) i
 
@@ -75,7 +74,6 @@ noncomputable def symm : SplitCoordinates D.symm E ι where
   e := C.e
   scale i := (C.scale i)⁻¹
   scale_pos i := inv_pos.mpr (C.scale_pos i)
-  scale_eq_one i h := by rw [C.scale_eq_one i h, inv_one]
   diagonal g i := by
     have h := C.diagonal (D.symm g) i
     rw [D.apply_symm_apply] at h

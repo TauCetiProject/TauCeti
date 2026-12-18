@@ -195,7 +195,7 @@ theorem conj_apply (g x : G) : conj g x = g * x * g⁻¹ :=
   (rfl)
 
 /-- Iterating conjugation is conjugation by the corresponding power. -/
-theorem iterate_conj (s g : G) (n : ℕ) : (conj s)^[n] g = s ^ n * g * (s ^ n)⁻¹ := by
+@[simp] theorem iterate_conj (s g : G) (n : ℕ) : (conj s)^[n] g = s ^ n * g * (s ^ n)⁻¹ := by
   induction n with
   | zero => simp
   | succ n ih =>

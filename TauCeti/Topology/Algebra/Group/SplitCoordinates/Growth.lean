@@ -72,7 +72,7 @@ theorem exists_tendsto_of_isCompact {U : Set G} (hU : IsCompact U)
   exact ⟨c, C.isEmbedding_coord.tendsto_nhds_iff.mpr ht⟩
 
 /-- The contracting group is defined by zero neutral and expanding coordinates. -/
-theorem contracting_iff (g : G) :
+theorem tendsto_iterate_nhds_one_iff_coord_eq_zero (g : G) :
     Tendsto (fun n ↦ D^[n] g) atTop (𝓝 1) ↔
       ∀ i, 1 ≤ C.scale i → C.coord g i = 0 := by
   rw [C.isEmbedding_coord.tendsto_nhds_iff, C.coord_one, tendsto_pi_nhds]
@@ -91,7 +91,7 @@ theorem contracting_iff (g : G) :
     · simp [C.coord_iterate, h i hi]
 
 /-- One exponential rate works for every contracting displacement. -/
-theorem exists_rate :
+theorem exists_norm_coord_iterate_le_pow :
     ∃ a : ℝ, 0 < a ∧ a < 1 ∧ ∀ g : G, Tendsto (fun n ↦ D^[n] g) atTop (𝓝 1) →
       ∀ n : ℕ, ‖C.coord (D^[n] g)‖ ≤ a ^ n * ‖C.coord g‖ := by
   have h : ∀ᶠ a : ℝ in 𝓝[<] 1, ∀ i : ι, C.scale i < 1 → C.scale i ≤ a := by
@@ -108,7 +108,8 @@ theorem exists_rate :
   intro i
   rcases lt_or_ge (C.scale i) 1 with hi | hi
   · exact C.norm_coord_iterate_le_of_scale_le (hall i hi) n g
-  · rw [C.norm_coord_iterate, (C.contracting_iff g).mp hg i hi, norm_zero, mul_zero]
+  · rw [C.norm_coord_iterate, (C.tendsto_iterate_nhds_one_iff_coord_eq_zero g).mp hg i hi,
+      norm_zero, mul_zero]
     positivity
 
 /-- Any common upper bound on the scales controls all forward iterates. -/
