@@ -109,6 +109,10 @@ noncomputable def picardLatticeProjectivePlaneIsometry (hV : Module.finrank k V 
     haveI := moduleFinite_picard_proj (k := k) (V := V) (by omega)
     (picardLattice k (topologicalKrullDim_proj_le_of_finrank_eq_succ hV)).Isometry
       (IntegralLattice.rankOne 1) :=
+  haveI := smoothOfRelativeDimension_proj_of_finrank_eq_succ (k := k) (d := 2) hV
+  haveI := IsRegular.of_smooth (Proj (homogeneousSubmodule k V) ↘ Spec (.of k))
+  haveI := moduleFree_picard_proj (k := k) (V := V) (by omega)
+  haveI := moduleFinite_picard_proj (k := k) (V := V) (by omega)
   let hdim := topologicalKrullDim_proj_le_of_finrank_eq_succ hV
   let e : picardLattice k hdim ≃ₗ[ℤ] IntegralLattice.rankOne 1 :=
     (picardLatticeCarrierEquiv k hdim).symm.trans
@@ -174,7 +178,6 @@ section BlowupTower
 
 variable {k : Type u} [Field k] {X Y : Scheme.{u}} {n : ℕ}
   [X.Over (Spec (.of k))] [X.IsProjectiveOver k] [IsIntegral X] [IsRegular X]
-
   {T : BlowupTower X n Y} (hT : BlowupTower.IsRegularPointTower X T)
   [Y.Over (Spec (.of k))] [T.toBase.IsOver (Spec (.of k))]
 
@@ -193,6 +196,11 @@ noncomputable def picardLatticeBlowupTowerRationalIsometry
     (picardLattice k hdimY).Isometry
       ((picardLattice k hdimX).orthogonalSum (-IntegralLattice.unitLattice (Fin n))) :=
   have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
+  haveI := T.isProjectiveOver k
+  haveI := hT.isIntegral
+  haveI := hT.isRegular
+  haveI := hT.moduleFree_picard
+  haveI := hT.moduleFinite_picard
   let eL : picardLattice k hdimY ≃ₗ[ℤ]
       ((picardLattice k hdimX).orthogonalSum (-IntegralLattice.unitLattice (Fin n))) :=
     (picardLatticeCarrierEquiv k hdimY).symm.trans (hT.picardEquiv.symm.toIntLinearEquiv.trans
