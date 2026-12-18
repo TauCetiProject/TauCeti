@@ -186,7 +186,8 @@ theorem vacuumCFTTypeVertexOperatorAlgebraAxioms_L_zero (c : K)
   rw [vacuumCFTTypeVertexOperatorAlgebraAxioms_field]
   exact ncoeff_one_field_normalized_sugawaraVacuum Φ hΦ hΦs a c h hc
 
-/-- The affine Virasoro modes act on current modes by the A6.2 primary-current commutator. -/
+/-- The affine Virasoro modes act on current modes as on weight-one primary fields:
+`⁅L m, x[[k]]⁆ = -(k : K) • x[[m + k]]`. -/
 theorem lie_vacuumCFTTypeVertexOperatorAlgebraAxioms_L_ncoeff_currentField (c : K)
     (h : Φ = c • killingForm K L) (hc : 1 - 2 * a * c ≠ 0)
     (x : L) (m k : ℤ) :

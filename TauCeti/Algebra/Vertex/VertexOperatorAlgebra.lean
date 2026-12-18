@@ -32,7 +32,7 @@ replace the source formal-distribution interface.
 All VOA bundles require characteristic zero. On a subsingleton state space the central charge
 is normalized to zero. The graded constructor retains its supplied charge on nontrivial
 carriers, preserves the entire graded parent, and applies this zero-carrier normalization.
-Formal vertex data, integer grading and the conformal state determine the normalized bundle.
+Formal vertex data and the conformal state determine the normalized bundle.
 -/
 
 public section
@@ -347,8 +347,7 @@ theorem ofGraded_centralCharge_of_subsingleton [Subsingleton V]
 
 end OfGraded
 
-/-- A CFT-type VOA is determined by its formal vertex algebra, grading, conformal state
-and central charge. -/
+/-- A CFT-type VOA is determined by its underlying VOA. -/
 @[ext]
 theorem ext {A B : CFTTypeVertexOperatorAlgebraAxioms K V}
     (h : A.toVertexOperatorAlgebraAxioms = B.toVertexOperatorAlgebraAxioms) : A = B := by
