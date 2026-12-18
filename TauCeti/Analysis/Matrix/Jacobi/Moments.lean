@@ -19,6 +19,7 @@ import Mathlib.LinearAlgebra.Matrix.Determinant.Basic
 import Mathlib.MeasureTheory.Constructions.Pi
 import TauCeti.Algebra.BigOperators.Fin
 import TauCeti.Analysis.Matrix.Jacobi.Reconstruction
+import TauCeti.Topology.Order.FiniteFamily
 
 /-!
 # The Jacobi moment map and spectral chart bijection
@@ -30,12 +31,13 @@ Jacobi matrices with strictly positive subdiagonal entries:
   `(a, b)` and the spectral chart coordinates `(lam, q')` into `Fin (2 * n + 1) → ℝ` while
   preserving Lebesgue measure.
 * `TauCeti.jacobiMomentMap` sends interleaved tridiagonal coordinates `(a 0, b 0, …, a n)` to
-  the moment vector `r ↦ (J ^ (r + 1)) 0 0`. Its `(r, j)` partial derivatives vanish for `r < j`
-  and equal `(∏ m < k, b m) ^ 2` at `r = 2 * k` and `2 * (∏ m < k, b m) ^ 2 * b k` at
-  `r = 2 * k + 1`. The matrix-level triangularity and diagonal formulas are exposed by
-  `TauCeti.jacobiMomentMap_fderiv_isLowerTriangular`,
-  `TauCeti.jacobiMomentMap_fderiv_apply_even`, and
-  `TauCeti.jacobiMomentMap_fderiv_apply_odd`; they yield injectivity on `b > 0`
+  the moment vector `r ↦ (J ^ (r + 1)) 0 0`. Its `(r, j)` partial derivatives vanish for `r < j`.
+  The diagonal entries equal `(∏ m < k, b m) ^ 2` at `(2 * k, 2 * k)` and
+  `2 * (∏ m < k, b m) ^ 2 * b k` at `(2 * k + 1, 2 * k + 1)`.
+  The matrix-level triangularity and diagonal formulas are exposed by
+  `TauCeti.isLowerTriangular_toMatrix'_fderiv_jacobiMomentMap`,
+  `TauCeti.toMatrix'_fderiv_jacobiMomentMap_apply_even`, and
+  `TauCeti.toMatrix'_fderiv_jacobiMomentMap_apply_odd`; they yield injectivity on `b > 0`
   (`TauCeti.injOn_jacobiMomentMap`) and the determinant
   `TauCeti.det_fderiv_jacobiMomentMap`.
 * Combining injectivity of the Jacobi moment map with the spectral reconstruction theorem from
@@ -238,15 +240,7 @@ theorem measurableSet_jacobiDomain (n : ℕ) : MeasurableSet (jacobiDomain n) :=
 
 /-- `spectralDomain n` is open. -/
 theorem isOpen_spectralDomain (n : ℕ) : IsOpen (spectralDomain n) := by
-  have h1 : IsOpen {lam : Fin (n + 1) → ℝ | StrictAnti lam} := by
-    have heq : {lam : Fin (n + 1) → ℝ | StrictAnti lam} =
-        ⋂ k : Fin n, {lam | lam k.succ < lam k.castSucc} := by
-      ext lam
-      simp only [Set.mem_ofPred_eq, Set.mem_iInter, Fin.strictAnti_iff_succ_lt]
-    rw [heq]
-    exact isOpen_iInter_of_finite fun k =>
-      isOpen_lt (continuous_apply k.succ) (continuous_apply k.castSucc)
-  exact (h1.preimage continuous_fst).inter
+  exact (isOpen_setOf_strictAnti.preimage continuous_fst).inter
     ((isOpen_dirichletChartRegion (Fin.last n)).preimage continuous_snd)
 
 /-- `spectralDomain n` is measurable. -/
@@ -276,14 +270,11 @@ theorem dirichletChart_jacobiSpectralChart_snd {n : ℕ} {p : (Fin (n + 1) → �
     (hp : p ∈ jacobiDomain n) (k : Fin (n + 1)) :
     dirichletChart (Fin.last n) (jacobiSpectralChart n p).2 k = jacobiSpectralWeight p.1 p.2 k := by
   have hbne : ∀ j, p.2 j ≠ 0 := fun j => (hp j).ne'
-  by_cases hk : k = Fin.last n
-  · subst hk
-    rw [dirichletChart_apply_self]
-    have hsum := sum_jacobiSpectralWeight (a := p.1) hbne
-    rw [Fintype.sum_eq_add_sum_subtype_ne _ (Fin.last n)] at hsum
-    simp_rw [jacobiSpectralChart_snd]
-    linarith
-  · rw [dirichletChart_apply_of_ne (Fin.last n) _ hk, jacobiSpectralChart_snd]
+  have h := (dirichletChart_eq_self_iff (Fin.last n)
+    (WithLp.toLp 2 (jacobiSpectralWeight p.1 p.2))).2
+      (sum_jacobiSpectralWeight (a := p.1) hbne)
+  simpa [jacobiSpectralChart] using
+    congrArg (fun w : EuclideanSpace ℝ (Fin (n + 1)) => w k) h
 
 /-- The spectral chart map is globally measurable. -/
 @[fun_prop]
@@ -352,53 +343,11 @@ theorem spectralMomentMap_jacobiSpectralChart {n : ℕ} {p : (Fin (n + 1) → �
   have hbne : ∀ j, p.2 j ≠ 0 := fun j => (hp j).ne'
   funext r
   simp only [spectralMomentMap, jacobiMomentMap, MeasurableEquiv.symm_apply_apply]
-  rw [symmJacobi_pow_zero_zero hbne (r.val + 1)]
+  rw [symmJacobi_pow_apply_zero_zero hbne (r.val + 1)]
   refine Finset.sum_congr rfl fun k _ => ?_
   rw [dirichletChart_jacobiSpectralChart_snd hp k, jacobiSpectralChart_fst]
 
 /-! ### Triangular structure and Jacobian of the Jacobi moment map -/
-
-/-- Entrywise expansion of `(J ^ (m + 1)) i 0` using the tridiagonal structure of `J`. -/
-private theorem symmJacobi_pow_succ_apply_zero {n : ℕ} (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ)
-    (m : ℕ) (i : Fin (n + 1)) :
-    (symmJacobi a b ^ (m + 1)) i 0 =
-      a i * (symmJacobi a b ^ m) i 0 +
-      (if h : i.val < n then
-        b ⟨i.val, h⟩ * (symmJacobi a b ^ m) ⟨i.val + 1, by omega⟩ 0 else 0) +
-      (if h : 0 < i.val then
-        b ⟨i.val - 1, by omega⟩ * (symmJacobi a b ^ m) ⟨i.val - 1, by omega⟩ 0 else 0) := by
-  rw [pow_succ', Matrix.mul_apply]
-  have hterm : ∀ r : Fin (n + 1), symmJacobi a b i r * (symmJacobi a b ^ m) r 0 =
-      (if r = i then a i * (symmJacobi a b ^ m) i 0 else 0) +
-      (if h : i.val < n then
-        if r = ⟨i.val + 1, by omega⟩ then
-          b ⟨i.val, h⟩ * (symmJacobi a b ^ m) ⟨i.val + 1, by omega⟩ 0 else 0 else 0) +
-      (if h : 0 < i.val then
-        if r = ⟨i.val - 1, by omega⟩ then
-          b ⟨i.val - 1, by omega⟩ *
-            (symmJacobi a b ^ m) ⟨i.val - 1, by omega⟩ 0 else 0 else 0) := by
-    intro r
-    rw [symmJacobi_apply]
-    split_ifs <;>
-      simp only [Fin.ext_iff] at * <;>
-      first
-      | omega
-      | (simp only [add_zero]; exact congrArg (a i * ·)
-          (congrArg (fun j => (symmJacobi a b ^ m) j 0) (Fin.ext (by omega))))
-      | (simp only [zero_add, add_zero]; exact congrArg₂ (· * ·)
-          (congrArg b (Fin.ext (by omega)))
-          (congrArg (fun j => (symmJacobi a b ^ m) j 0) (Fin.ext (by omega))))
-      | simp
-  simp_rw [hterm, Finset.sum_add_distrib]
-  congr 1
-  · congr 1
-    · simp
-    · by_cases h : i.val < n
-      · rw [dite_eq_left h]; simp_rw [dite_eq_left h]; simp
-      · rw [dite_eq_right h]; simp_rw [dite_eq_right h]; simp
-  · by_cases h : 0 < i.val
-    · rw [dite_eq_left h]; simp_rw [dite_eq_left h]; simp
-    · rw [dite_eq_right h]; simp_rw [dite_eq_right h]; simp
 
 /-- `(symmJacobi a b ^ m) i 0` depends only on interleaved coordinates `< m + i.val`. -/
 private theorem symmJacobi_pow_eq_of_eq_lt {n : ℕ} {a a' : Fin (n + 1) → ℝ} {b b' : Fin n → ℝ}
@@ -684,7 +633,7 @@ theorem differentiable_jacobiMomentMap (n : ℕ) : Differentiable ℝ (jacobiMom
 
 /-- The derivative matrix of the Jacobi moment map at `jacobiCoordEquiv n (a, b)` is lower
 triangular. -/
-theorem jacobiMomentMap_fderiv_isLowerTriangular (n : ℕ) (a : Fin (n + 1) → ℝ)
+theorem isLowerTriangular_toMatrix'_fderiv_jacobiMomentMap (n : ℕ) (a : Fin (n + 1) → ℝ)
     (b : Fin n → ℝ) :
     (LinearMap.toMatrix'
       (fderiv ℝ (jacobiMomentMap n) (jacobiCoordEquiv n (a, b)) :
@@ -720,7 +669,7 @@ theorem jacobiMomentMap_fderiv_isLowerTriangular (n : ℕ) (a : Fin (n + 1) → 
   exact deriv_const (x j) _
 
 /-- Even-coordinate diagonal entries of the Jacobi moment-map Jacobian. -/
-theorem jacobiMomentMap_fderiv_apply_even (n : ℕ) (a : Fin (n + 1) → ℝ)
+theorem toMatrix'_fderiv_jacobiMomentMap_apply_even (n : ℕ) (a : Fin (n + 1) → ℝ)
     (b : Fin n → ℝ) (k : Fin (n + 1)) :
     (LinearMap.toMatrix'
       (fderiv ℝ (jacobiMomentMap n) (jacobiCoordEquiv n (a, b)) :
@@ -752,7 +701,7 @@ theorem jacobiMomentMap_fderiv_apply_even (n : ℕ) (a : Fin (n + 1) → ℝ)
   rw [hd.deriv, mul_one]
 
 /-- Odd-coordinate diagonal entries of the Jacobi moment-map Jacobian. -/
-theorem jacobiMomentMap_fderiv_apply_odd (n : ℕ) (a : Fin (n + 1) → ℝ)
+theorem toMatrix'_fderiv_jacobiMomentMap_apply_odd (n : ℕ) (a : Fin (n + 1) → ℝ)
     (b : Fin n → ℝ) (k : Fin n) :
     (LinearMap.toMatrix'
       (fderiv ℝ (jacobiMomentMap n) (jacobiCoordEquiv n (a, b)) :
@@ -794,15 +743,15 @@ theorem det_fderiv_jacobiMomentMap (n : ℕ) (a : Fin (n + 1) → ℝ) (b : Fin 
   let M := LinearMap.toMatrix'
     (fderiv ℝ (jacobiMomentMap n) x : (Fin (2 * n + 1) → ℝ) →ₗ[ℝ] (Fin (2 * n + 1) → ℝ))
   have hlt : M.IsLowerTriangular := by
-    simpa [M] using jacobiMomentMap_fderiv_isLowerTriangular n a b
+    simpa [M] using isLowerTriangular_toMatrix'_fderiv_jacobiMomentMap n a b
   have hdiag_even : ∀ k : Fin (n + 1), M ⟨2 * k.val, by omega⟩ ⟨2 * k.val, by omega⟩ =
       (∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b j) ^ 2 := by
     intro k
-    simpa [M] using jacobiMomentMap_fderiv_apply_even n a b k
+    simpa [M] using toMatrix'_fderiv_jacobiMomentMap_apply_even n a b k
   have hdiag_odd : ∀ k : Fin n, M ⟨2 * k.val + 1, by omega⟩ ⟨2 * k.val + 1, by omega⟩ =
       2 * (∏ j ∈ Finset.univ.filter (fun j : Fin n => j.val < k.val), b j) ^ 2 * b k := by
     intro k
-    simpa [M] using jacobiMomentMap_fderiv_apply_odd n a b k
+    simpa [M] using toMatrix'_fderiv_jacobiMomentMap_apply_odd n a b k
   rw [ContinuousLinearMap.det, ← LinearMap.det_toMatrix', Matrix.det_of_isLowerTriangular M hlt]
   rw [← (finSuccSumFinInterleaveEquiv n).prod_comp (fun r => M r r), Fintype.prod_sum_type]
   have heven (k : Fin (n + 1)) :
@@ -817,7 +766,7 @@ theorem det_fderiv_jacobiMomentMap (n : ℕ) (a : Fin (n + 1) → ℝ) (b : Fin 
 /-! ### Bijectivity of the spectral chart and injectivity of the spectral moment map -/
 
 /-- The spectral chart maps `jacobiDomain n` onto `spectralDomain n`. -/
-theorem jacobiSpectralChart_image_domain (n : ℕ) :
+theorem image_jacobiSpectralChart_jacobiDomain (n : ℕ) :
     jacobiSpectralChart n '' jacobiDomain n = spectralDomain n := by
   ext ⟨lam, q'⟩
   constructor
@@ -860,7 +809,7 @@ theorem injOn_jacobiSpectralChart (n : ℕ) :
 theorem injOn_spectralMomentMap (n : ℕ) :
     InjOn (spectralMomentMap n) (spectralCoordEquiv n '' spectralDomain n) := by
   rintro y₁ ⟨s₁, hs₁, rfl⟩ y₂ ⟨s₂, hs₂, rfl⟩ hG
-  rw [← jacobiSpectralChart_image_domain n] at hs₁ hs₂
+  rw [← image_jacobiSpectralChart_jacobiDomain n] at hs₁ hs₂
   obtain ⟨p₁, hp₁, rfl⟩ := hs₁
   obtain ⟨p₂, hp₂, rfl⟩ := hs₂
   rw [spectralMomentMap_jacobiSpectralChart hp₁, spectralMomentMap_jacobiSpectralChart hp₂] at hG
@@ -872,7 +821,7 @@ theorem injOn_spectralMomentMap (n : ℕ) :
 theorem jacobiMomentMap_image_eq_spectralMomentMap_image (n : ℕ) :
     jacobiMomentMap n '' (jacobiCoordEquiv n '' jacobiDomain n) =
       spectralMomentMap n '' (spectralCoordEquiv n '' spectralDomain n) := by
-  rw [← jacobiSpectralChart_image_domain n]
+  rw [← image_jacobiSpectralChart_jacobiDomain n]
   ext z
   constructor
   · rintro ⟨_, ⟨p, hp, rfl⟩, rfl⟩

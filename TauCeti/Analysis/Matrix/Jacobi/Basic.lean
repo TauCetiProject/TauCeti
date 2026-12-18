@@ -60,7 +60,7 @@ there.
   has strictly decreasing eigenvalues.
 * `TauCeti.jacobiSpectralWeight_eq_sq_eigenvector`: on the nonvanishing-subdiagonal locus, the
   Lagrange spectral weight equals `(v 0) ^ 2` for any unit eigenvector `v` of that eigenvalue.
-* `TauCeti.symmJacobi_pow_zero_zero`: moment identity
+* `TauCeti.symmJacobi_pow_apply_zero_zero`: moment identity
   `((symmJacobi a b) ^ r) 0 0 = ∑ k, jacobiSpectralWeight a b k * jacobiEigenvalues a b k ^ r`.
 * `TauCeti.prod_pow_eq_prod_sqrt_jacobiSpectralWeight_mul_vandermonde`: the Dumitriu–Edelman
   Vandermonde–weight identity linking `∏ j, b j ^ (n - j)` to the spectral weights and the
@@ -113,13 +113,13 @@ theorem symmJacobi_apply (a : Fin (n + 1) → R) (b : Fin n → R)
   simp only [symmJacobi, Matrix.of_apply, eq_comm]
 
 /-- The finite symmetric construction is a specialization of the sequence-indexed Jacobi matrix. -/
-theorem symmJacobi_eq_jacobiMatrix {S : Type*} [CommRing S] (a b : ℕ → S) :
+theorem symmJacobi_eq_jacobiMatrix {S : Type*} [Zero S] (a b : ℕ → S) :
     symmJacobi (fun i : Fin (n + 1) => a i) (fun i : Fin n => b i) =
       jacobiMatrix b a (fun k => b (k - 1)) (n + 1) := by
   ext i j
   by_cases hij : i = j
   · subst j
-    simp [symmJacobi]
+    simp [symmJacobi, jacobiMatrix_apply]
   · have hji : (j : ℕ) ≠ i := fun h => hij (Fin.ext h.symm)
     simp only [symmJacobi, jacobiMatrix_apply, Matrix.of_apply,
       ite_eq_right hij, ite_eq_right hji]
@@ -369,6 +369,48 @@ theorem det_jacobiKrylovMatrix [CommRing R] (a : Fin (n + 1) → R) (b : Fin n �
 
 end Krylov
 
+/-- Entrywise expansion of `(J ^ (m + 1)) i 0` using the tridiagonal structure of `J`. -/
+theorem symmJacobi_pow_succ_apply_zero {n : ℕ} (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ)
+    (m : ℕ) (i : Fin (n + 1)) :
+    (symmJacobi a b ^ (m + 1)) i 0 =
+      a i * (symmJacobi a b ^ m) i 0 +
+      (if h : i.val < n then
+        b ⟨i.val, h⟩ * (symmJacobi a b ^ m) ⟨i.val + 1, by omega⟩ 0 else 0) +
+      (if h : 0 < i.val then
+        b ⟨i.val - 1, by omega⟩ * (symmJacobi a b ^ m) ⟨i.val - 1, by omega⟩ 0 else 0) := by
+  rw [pow_succ', Matrix.mul_apply]
+  have hterm : ∀ r : Fin (n + 1), symmJacobi a b i r * (symmJacobi a b ^ m) r 0 =
+      (if r = i then a i * (symmJacobi a b ^ m) i 0 else 0) +
+      (if h : i.val < n then
+        if r = ⟨i.val + 1, by omega⟩ then
+          b ⟨i.val, h⟩ * (symmJacobi a b ^ m) ⟨i.val + 1, by omega⟩ 0 else 0 else 0) +
+      (if h : 0 < i.val then
+        if r = ⟨i.val - 1, by omega⟩ then
+          b ⟨i.val - 1, by omega⟩ *
+            (symmJacobi a b ^ m) ⟨i.val - 1, by omega⟩ 0 else 0 else 0) := by
+    intro r
+    rw [symmJacobi_apply]
+    split_ifs <;>
+      simp only [Fin.ext_iff] at * <;>
+      first
+      | omega
+      | (simp only [add_zero]; exact congrArg (a i * ·)
+          (congrArg (fun j => (symmJacobi a b ^ m) j 0) (Fin.ext (by omega))))
+      | (simp only [zero_add, add_zero]; exact congrArg₂ (· * ·)
+          (congrArg b (Fin.ext (by omega)))
+          (congrArg (fun j => (symmJacobi a b ^ m) j 0) (Fin.ext (by omega))))
+      | simp
+  simp_rw [hterm, Finset.sum_add_distrib]
+  congr 1
+  · congr 1
+    · simp
+    · by_cases h : i.val < n
+      · rw [dite_eq_left h]; simp_rw [dite_eq_left h]; simp
+      · rw [dite_eq_right h]; simp_rw [dite_eq_right h]; simp
+  · by_cases h : 0 < i.val
+    · rw [dite_eq_left h]; simp_rw [dite_eq_left h]; simp
+    · rw [dite_eq_right h]; simp_rw [dite_eq_right h]; simp
+
 /-! ### Simplicity of eigenvalues and spectral weights -/
 
 section Spectral
@@ -392,7 +434,7 @@ private theorem exists_symmJacobi_eq_jacobiMatrix {K : Type*} [CommRing K]
 
 /-- Any eigenvector of a Jacobi matrix with nonzero subdiagonal entries whose first coordinate
 vanishes is the zero vector. -/
-theorem eq_zero_of_mulVec_symmJacobi_eq_smul_of_apply_zero {K : Type*} [Field K]
+theorem eq_zero_of_mulVec_symmJacobi_eq_smul_of_apply_zero {K : Type*} [CommRing K] [IsDomain K]
     {a : Fin (n + 1) → K} {b : Fin n → K} (hb : ∀ k, b k ≠ 0) {μ : K}
     {v : Fin (n + 1) → K} (hv : symmJacobi a b *ᵥ v = μ • v) (h0 : v 0 = 0) :
     v = 0 := by
@@ -404,7 +446,7 @@ theorem eq_zero_of_mulVec_symmJacobi_eq_smul_of_apply_zero {K : Type*} [Field K]
 
 /-- Every nonzero eigenvector of a Jacobi matrix with nonzero subdiagonal entries has nonzero
 first coordinate. -/
-theorem apply_zero_ne_zero_of_mulVec_symmJacobi_eq_smul {K : Type*} [Field K]
+theorem apply_zero_ne_zero_of_mulVec_symmJacobi_eq_smul {K : Type*} [CommRing K] [IsDomain K]
     {a : Fin (n + 1) → K} {b : Fin n → K} (hb : ∀ k, b k ≠ 0) {μ : K}
     {v : Fin (n + 1) → K} (hv : symmJacobi a b *ᵥ v = μ • v) (hne : v ≠ 0) :
     v 0 ≠ 0 :=
@@ -612,7 +654,7 @@ theorem jacobiSpectralWeight_eq_aeval (a : Fin (n + 1) → ℝ) (b : Fin n → �
   simp [lam, s, Algebra.algebraMap_eq_smul_one, Matrix.smul_apply, div_eq_mul_inv, mul_comm]
 
 /-- The spectral weight as its unconditional matrix-product ratio. -/
-theorem jacobiSpectralWeight_apply (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ)
+private theorem jacobiSpectralWeight_apply (a : Fin (n + 1) → ℝ) (b : Fin n → ℝ)
     (k : Fin (n + 1)) :
     jacobiSpectralWeight a b k =
       ((((List.finRange (n + 1)).filter (· ≠ k)).map
@@ -707,7 +749,7 @@ theorem sum_jacobiSpectralWeight {a : Fin (n + 1) → ℝ} {b : Fin n → ℝ} (
 
 /-- Moment identity: `((symmJacobi a b) ^ r) 0 0` is the `r`-th moment of the discrete
 spectral measure `∑ k, q k δ_{λ k}`. -/
-theorem symmJacobi_pow_zero_zero {a : Fin (n + 1) → ℝ} {b : Fin n → ℝ} (hb : ∀ j, b j ≠ 0)
+theorem symmJacobi_pow_apply_zero_zero {a : Fin (n + 1) → ℝ} {b : Fin n → ℝ} (hb : ∀ j, b j ≠ 0)
     (r : ℕ) :
     (symmJacobi a b ^ r) 0 0 =
       ∑ k : Fin (n + 1), jacobiSpectralWeight a b k * jacobiEigenvalues a b k ^ r := by
@@ -750,16 +792,7 @@ private theorem continuous_jacobiSpectralWeight_den (k : Fin (n + 1)) :
 theorem measurable_jacobiSpectralWeight :
     Measurable fun p : (Fin (n + 1) → ℝ) × (Fin n → ℝ) => jacobiSpectralWeight p.1 p.2 := by
   refine measurable_pi_iff.mpr fun k => ?_
-  have heq : (fun p : (Fin (n + 1) → ℝ) × (Fin n → ℝ) =>
-      jacobiSpectralWeight p.1 p.2 k) =
-      fun p => ((((List.finRange (n + 1)).filter (· ≠ k)).map
-        fun j => symmJacobi p.1 p.2 - jacobiEigenvalues p.1 p.2 j •
-          (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)).prod) 0 0 /
-        ∏ j ∈ Finset.univ.erase k,
-          (jacobiEigenvalues p.1 p.2 k - jacobiEigenvalues p.1 p.2 j) := by
-    funext p
-    exact jacobiSpectralWeight_apply p.1 p.2 k
-  rw [heq]
+  simp_rw [jacobiSpectralWeight_apply]
   exact (continuous_jacobiSpectralWeight_num k).measurable.div
     (continuous_jacobiSpectralWeight_den k).measurable
 
@@ -768,16 +801,7 @@ theorem continuousOn_jacobiSpectralWeight :
     ContinuousOn (fun p : (Fin (n + 1) → ℝ) × (Fin n → ℝ) => jacobiSpectralWeight p.1 p.2)
       {p | ∀ j, p.2 j ≠ 0} := by
   refine continuousOn_pi.mpr fun k => ?_
-  have heq : (fun p : (Fin (n + 1) → ℝ) × (Fin n → ℝ) =>
-      jacobiSpectralWeight p.1 p.2 k) =
-      fun p => ((((List.finRange (n + 1)).filter (· ≠ k)).map
-        fun j => symmJacobi p.1 p.2 - jacobiEigenvalues p.1 p.2 j •
-          (1 : Matrix (Fin (n + 1)) (Fin (n + 1)) ℝ)).prod) 0 0 /
-        ∏ j ∈ Finset.univ.erase k,
-          (jacobiEigenvalues p.1 p.2 k - jacobiEigenvalues p.1 p.2 j) := by
-    funext p
-    exact jacobiSpectralWeight_apply p.1 p.2 k
-  rw [heq]
+  simp_rw [jacobiSpectralWeight_apply]
   exact (continuous_jacobiSpectralWeight_num k).continuousOn.div
     (continuous_jacobiSpectralWeight_den k).continuousOn fun p hp =>
       Finset.prod_ne_zero_iff.mpr fun j hj =>

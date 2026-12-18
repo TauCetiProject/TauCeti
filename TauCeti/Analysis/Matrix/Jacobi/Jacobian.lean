@@ -31,8 +31,8 @@ restricted to `TauCeti.spectralDomain n`.
 ## Main results
 
 * `TauCeti.differentiable_spectralMomentMap`: global differentiability of the spectral moment map.
-* `TauCeti.fderiv_spectralMomentMap_lam_entry`,
-  `TauCeti.fderiv_spectralMomentMap_weight_entry`: entries of its derivative matrix.
+* `TauCeti.toMatrix'_fderiv_spectralMomentMap_apply_lam`,
+  `TauCeti.toMatrix'_fderiv_spectralMomentMap_apply_weight`: entries of its derivative matrix.
 * `TauCeti.abs_det_fderiv_spectralMomentMap`:
   `|(fderiv ℝ (spectralMomentMap n) y).det| = |∏ k, q k| * ∏ i < j, (lam i - lam j) ^ 4`.
 * `TauCeti.lintegral_jacobi_eq_lintegral_spectral`: Lebesgue integral change-of-variables identity
@@ -89,7 +89,7 @@ theorem differentiable_spectralMomentMap (n : ℕ) : Differentiable ℝ (spectra
   exact hq.mul (hlam.pow (r.val + 1))
 
 /-- Partial derivative of `spectralMomentMap n` with respect to an eigenvalue coordinate. -/
-theorem deriv_spectralMomentMap_lam (n : ℕ) (lam : Fin (n + 1) → ℝ)
+private theorem deriv_spectralMomentMap_lam (n : ℕ) (lam : Fin (n + 1) → ℝ)
     (q' : {i : Fin (n + 1) // i ≠ Fin.last n} → ℝ) (r c : Fin (2 * n + 1)) (hc : c.val < n + 1) :
     deriv (fun t => spectralMomentMap n (Function.update (spectralCoordEquiv n (lam, q')) c t) r)
         (spectralCoordEquiv n (lam, q') c) =
@@ -146,7 +146,7 @@ theorem deriv_spectralMomentMap_lam (n : ℕ) (lam : Fin (n + 1) → ℝ)
   simpa using hsum.deriv
 
 /-- Partial derivative of `spectralMomentMap n` with respect to a weight coordinate. -/
-theorem deriv_spectralMomentMap_weight (n : ℕ) (lam : Fin (n + 1) → ℝ)
+private theorem deriv_spectralMomentMap_weight (n : ℕ) (lam : Fin (n + 1) → ℝ)
     (q' : {i : Fin (n + 1) // i ≠ Fin.last n} → ℝ) (r c : Fin (2 * n + 1))
     (hc : ¬c.val < n + 1) :
     deriv (fun t => spectralMomentMap n (Function.update (spectralCoordEquiv n (lam, q')) c t) r)
@@ -220,7 +220,7 @@ theorem deriv_spectralMomentMap_weight (n : ℕ) (lam : Fin (n + 1) → ℝ)
   rw [hd.deriv, mul_one]
 
 /-- The derivative-matrix entry of `spectralMomentMap` in an eigenvalue column. -/
-theorem fderiv_spectralMomentMap_lam_entry (n : ℕ) (lam : Fin (n + 1) → ℝ)
+theorem toMatrix'_fderiv_spectralMomentMap_apply_lam (n : ℕ) (lam : Fin (n + 1) → ℝ)
     (q' : {i : Fin (n + 1) // i ≠ Fin.last n} → ℝ) (r c : Fin (2 * n + 1))
     (hc : c.val < n + 1) :
     LinearMap.toMatrix' (fderiv ℝ (spectralMomentMap n)
@@ -232,7 +232,7 @@ theorem fderiv_spectralMomentMap_lam_entry (n : ℕ) (lam : Fin (n + 1) → ℝ)
   exact deriv_spectralMomentMap_lam n lam q' r c hc
 
 /-- The derivative-matrix entry of `spectralMomentMap` in a weight column. -/
-theorem fderiv_spectralMomentMap_weight_entry (n : ℕ) (lam : Fin (n + 1) → ℝ)
+theorem toMatrix'_fderiv_spectralMomentMap_apply_weight (n : ℕ) (lam : Fin (n + 1) → ℝ)
     (q' : {i : Fin (n + 1) // i ≠ Fin.last n} → ℝ) (r c : Fin (2 * n + 1))
     (hc : ¬c.val < n + 1) :
     LinearMap.toMatrix' (fderiv ℝ (spectralMomentMap n)
@@ -514,7 +514,7 @@ theorem lintegral_jacobi_eq_lintegral_spectral (n : ℕ)
     have hpb : ∀ j, 0 < p.2 j := mem_jacobiDomain_iff.mp hp
     let s := jacobiSpectralChart n p
     have hs : s ∈ spectralDomain n := by
-      rw [← jacobiSpectralChart_image_domain n]; exact ⟨p, hp, rfl⟩
+      rw [← image_jacobiSpectralChart_jacobiDomain n]; exact ⟨p, hp, rfl⟩
     have hys : eS s ∈ US := ⟨s, hs, rfl⟩
     have hΦG : jacobiMomentMap n (eJ p) = spectralMomentMap n (eS s) :=
       (spectralMomentMap_jacobiSpectralChart hp).symm
