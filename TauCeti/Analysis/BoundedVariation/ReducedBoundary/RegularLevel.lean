@@ -13,6 +13,7 @@ import TauCeti.Analysis.Calculus.Gradient
 import TauCeti.MeasureTheory.Covering.EssentialBoundary.LevelSet
 import TauCeti.MeasureTheory.Function.LocallyIntegrable
 import TauCeti.MeasureTheory.Measure.Haar.HalfSpace
+import TauCeti.Topology.Frontier
 
 /-!
 # The reduced boundary of a regular superlevel set
@@ -105,17 +106,11 @@ theorem ContinuousOn.reducedBoundary_setOf_lt_subset (hu : ContinuousOn u Ω) :
     reducedBoundary μ Ω {x | t < u x} ⊆ {x | u x = t} ∩ Ω := by
   intro x hx
   have hxΩ := reducedBoundary_subset hx
-  have hcont := hu.continuousAt (Ω.isOpen.mem_nhds hxΩ)
-  have hfr := reducedBoundary_subset_frontier hx
-  refine ⟨?_, hxΩ⟩
-  by_contra hne
-  rcases lt_or_gt_of_ne hne with hlt | hgt
-  · -- Below the level, a neighbourhood of `x` misses the superlevel set.
-    obtain ⟨y, hys, hyt⟩ := ((mem_closure_iff_frequently.1 hfr.1).and_eventually
-      (hcont.eventually (gt_mem_nhds hlt))).exists
-    exact lt_asymm hys hyt
-  · -- Above the level, a neighbourhood of `x` lies in the superlevel set.
-    exact hfr.2 (mem_interior_iff_mem_nhds.2 (hcont.eventually (lt_mem_nhds hgt)))
+  -- Near `x`, the complement of `{u > t}` is the superlevel set `{-t ≤ -u}`.
+  refine ⟨neg_inj.1 (eq_of_mem_frontier_of_mem_iff_le (D := {y | t < u y}ᶜ) (f := fun y => -u y)
+    (a := -t) Ω.isOpen (fun y _ => by simp [not_lt]) hxΩ
+    (hu.continuousAt (Ω.isOpen.mem_nhds hxΩ)).neg
+    (frontier_compl {y | t < u y} ▸ reducedBoundary_subset_frontier hx)), hxΩ⟩
 
 namespace ContDiffOn
 
