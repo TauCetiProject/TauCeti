@@ -204,7 +204,7 @@ noncomputable def picardLatticeBlowupTowerRationalIsometry
       ((picardLattice k hdimX).orthogonalSum (-IntegralLattice.unitLattice (Fin n))) := by
   obtain ⟨_, _, _, _, _⟩ := tower_picard_facts (k := k) hT
   have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
-  refine (picardLatticeOfTower_eq hT hdimY).symm ▸ ?_
+  refine (picardLatticeOfTower_eq (k := k) hT hdimY).symm ▸ ?_
   let eU : (Fin n → ℤ) ≃ₗ[ℤ] ↥(-IntegralLattice.unitLattice (Fin n)) :=
     (IntegralLattice.ofGramMatrixBasisFunEquiv (ι := Fin n) 1 Matrix.isSymm_one).trans <|
       LinearEquiv.ofEq _ (-IntegralLattice.unitLattice (Fin n)).carrier <| by
