@@ -4,6 +4,8 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
 module
+public import TauCeti.Analysis.Analytic.OfScalars
+public import TauCeti.Analysis.SpecialFunctions.Eulerian
 public import TauCeti.NumberTheory.ModularForms.Terry.ResonantLogFreeObstruction
 public import Mathlib.Analysis.Analytic.Uniqueness
 /-! ### Analytic coefficient data and realization -/
@@ -36,9 +38,9 @@ theorem coefficientSeries_summable_norm {s : ℕ} {R : ℝ} {U : Fin s → ℂ �
     {r : NNReal} (hr : (r : ℝ) < R) :
     Summable (fun n : ℕ ↦ ‖u j n‖ * (r : ℝ) ^ n) := by
   have hrmem : (r : ℂ) ∈ Metric.ball (0 : ℂ) R := by
-    simpa [Metric.mem_ball, Complex.norm_real, abs_of_nonneg r.property] using hr
+    simpa [Metric.mem_ball, Complex.norm_real, abs_of_nonneg r.val_nonneg] using hr
   let : FiniteDimensional ℝ ℂ := basisOneI.finiteDimensional_of_finite
-  simpa [norm_mul, norm_pow, Complex.norm_real, abs_of_nonneg r.property] using
+  simpa [norm_mul, norm_pow, Complex.norm_real, abs_of_nonneg r.val_nonneg] using
     ((hU.2 j).2 (r : ℂ) hrmem).summable.norm
 /-- Hence every coefficient series has radius at least each nonnegative radius strictly below the
 analytic disc. -/
@@ -87,7 +89,7 @@ theorem formalSolution_le_radius {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
   have hB (k : ℕ) (hk : k < N) : ‖(c : ℕ → ℂ) k‖ * (t : ℝ) ^ k ≤ B := by
     exact single_le_sum (f := fun i ↦ ‖(c : ℕ → ℂ) i‖ * (t : ℝ) ^ i)
       (fun i _ ↦ by positivity) (mem_range.mpr hk)
-  have hbound := norm_mul_pow_le_mul_choose hs t.property hM hC.le hB0 hN hu hq hm hB
+  have hbound := norm_mul_pow_le_mul_choose hs t.val_nonneg hM hC.le hB0 hN hu hq hm hB
     (fun n _ ↦ (mem_FormalSolution.mp c.property) n)
   set q : ℝ := x / t
   have hq1 : ‖q‖ < 1 := by
@@ -99,6 +101,47 @@ theorem formalSolution_le_radius {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
   rw [FormalMultilinearSeries.ofScalars_norm,
     show (x : ℝ) = t * q from (mul_div_cancel₀ _ ht.ne').symm, mul_pow, ← mul_assoc, ← mul_assoc]
   exact mul_le_mul_of_nonneg_right (hbound n) (by positivity)
+/-- Applying the shifted Euler operator to an analytic scalar series multiplies its `n`-th
+Taylor coefficient by `ρ + n`. -/
+theorem shiftedEulerOp_hasFPowerSeriesOnBall {ρ : ℂ} {f : ℂ → ℂ} {c : ℕ → ℂ}
+    {r : ENNReal} (hf : HasFPowerSeriesOnBall f
+      (FormalMultilinearSeries.ofScalars ℂ c) 0 r) :
+    HasFPowerSeriesOnBall (shiftedEulerOp ρ f)
+      (FormalMultilinearSeries.ofScalars ℂ fun n ↦ (ρ + n) * c n) 0 r := by
+  have hsum {q : ℂ} (hq : ‖q‖ₑ < r) :
+      HasSum (fun n : ℕ ↦ ((ρ + n) * c n) * q ^ n) (shiftedEulerOp ρ f q) := by
+    have hbase := hf.hasSum_ofScalars hq
+    have hderiv := hf.hasSum_mul_deriv_ofScalars hq
+    convert (hbase.mul_left ρ).add hderiv using 1
+    · ext n
+      ring
+    · simp only [shiftedEulerOp_apply]
+      ring
+  refine ⟨ENNReal.le_of_forall_nnreal_lt fun x hx ↦ ?_, hf.r_pos, ?_⟩
+  · apply FormalMultilinearSeries.le_radius_of_summable_norm
+    let : FiniteDimensional ℝ ℂ := basisOneI.finiteDimensional_of_finite
+    have hx' : ‖(x : ℂ)‖ₑ < r := by simpa [eNorm_eq_nnNorm] using hx
+    simpa [FormalMultilinearSeries.ofScalars_norm, Complex.norm_real,
+      abs_of_nonneg x.val_nonneg] using (hsum hx').summable.norm
+  intro q hq
+  simpa only [zero_add, FormalMultilinearSeries.ofScalars_apply_eq, smul_eq_mul] using
+    hsum (mem_eball_zero_iff.mp hq)
+
+/-- Every intrinsic shifted Euler iterate has the expected weighted Taylor coefficients. -/
+theorem shiftedEulerIterate_hasFPowerSeriesOnBall {ρ : ℂ} {f : ℂ → ℂ} {c : ℕ → ℂ}
+    {r : ENNReal} (hf : HasFPowerSeriesOnBall f
+      (FormalMultilinearSeries.ofScalars ℂ c) 0 r) (j : ℕ) :
+    HasFPowerSeriesOnBall ((shiftedEulerOp ρ)^[j] f)
+      (FormalMultilinearSeries.ofScalars ℂ fun n ↦ (ρ + n) ^ j * c n) 0 r := by
+  induction j with
+  | zero => simpa only [Function.iterate_zero_apply, pow_zero, one_mul]
+  | succ j ih =>
+      rw [Function.iterate_succ_apply']
+      convert shiftedEulerOp_hasFPowerSeriesOnBall (ρ := ρ) ih using 1
+      congr 1
+      funext n
+      rw [pow_succ]
+      ring
 /-- Polynomial Euler weights preserve absolute convergence at every point of the coefficient
 disc.  This is a consequence of the larger-radius convergence proved above, rather than an
 extra hypothesis on the formal solution. -/
@@ -108,74 +151,21 @@ theorem formalSolution_weighted_summable {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
     (c : FormalSolution s u ρ) (j : ℕ) :
     Summable fun n : ℕ ↦ ‖(ρ + n) ^ j * (c : ℕ → ℂ) n * q ^ n‖ := by
   have hqR : ‖q‖ < R := by simpa [Metric.mem_ball] using hq
-  let r : NNReal := ⟨(2 * ‖q‖ + R) / 3, by nlinarith [norm_nonneg q, hU.1]⟩
-  let t : NNReal := ⟨(‖q‖ + 2 * R) / 3, by nlinarith [norm_nonneg q, hU.1]⟩
+  let r : NNReal := ⟨(‖q‖ + R) / 2, by nlinarith [norm_nonneg q, hU.1]⟩
   have hqr : ‖q‖ < (r : ℝ) := by
-    change ‖q‖ < (2 * ‖q‖ + R) / 3
+    change ‖q‖ < (‖q‖ + R) / 2
     linarith
-  have hrt : r < t := by
-    change (2 * ‖q‖ + R) / 3 < (‖q‖ + 2 * R) / 3
+  have hrR : (r : ℝ) < R := by
+    change (‖q‖ + R) / 2 < R
     linarith
-  have htR : (t : ℝ) < R := by
-    change (‖q‖ + 2 * R) / 3 < R
-    linarith
-  have hr0 : (0 : ℝ) < r := (norm_nonneg q).trans_lt hqr
-  have hrradius : (r : ENNReal) <
-      (FormalMultilinearSeries.ofScalars ℂ (c : ℕ → ℂ)).radius :=
-    (ENNReal.coe_lt_coe.mpr hrt).trans_le (formalSolution_le_radius hs hU c htR)
-  have hbase : Summable (fun n : ℕ ↦ ‖(c : ℕ → ℂ) n‖ * (r : ℝ) ^ n) := by
-    simpa [FormalMultilinearSeries.ofScalars_norm] using
-      (FormalMultilinearSeries.ofScalars ℂ (c : ℕ → ℂ)).summable_norm_mul_pow hrradius
-  set a : ℝ := ‖q‖ / r
-  have ha0 : 0 ≤ a := by positivity
-  have ha1 : ‖a‖ < 1 := by
-    rw [Real.norm_of_nonneg ha0]
-    exact (div_lt_one hr0).mpr hqr
-  have hgeom : Summable (fun n : ℕ ↦ a ^ n) := by
-    simpa [Real.norm_of_nonneg (pow_nonneg ha0 _)] using
-      (summable_norm_geometric_of_norm_lt_one (r := a) ha1)
-  have hpoly : Summable (fun n : ℕ ↦ (n : ℝ) ^ j * a ^ n) := by
-    simpa [Real.norm_eq_abs, abs_of_nonneg ha0] using
-      (summable_norm_pow_mul_geometric_of_norm_lt_one j (r := a) ha1)
-  have hmajorant : Summable (fun n : ℕ ↦
-      2 ^ (j - 1) * (‖ρ‖ ^ j * a ^ n + (n : ℝ) ^ j * a ^ n)) := by
-    simpa [mul_add, mul_assoc] using
-      ((hgeom.mul_left (2 ^ (j - 1) * ‖ρ‖ ^ j)).add
-        (hpoly.mul_left (2 ^ (j - 1))))
-  refine Summable.of_nonneg_of_le (fun _ ↦ norm_nonneg _) (fun n ↦ ?_)
-    (hmajorant.mul_left (∑' k : ℕ, ‖(c : ℕ → ℂ) k‖ * (r : ℝ) ^ k))
-  have hbase_le : ‖(c : ℕ → ℂ) n‖ * (r : ℝ) ^ n ≤
-      ∑' k : ℕ, ‖(c : ℕ → ℂ) k‖ * (r : ℝ) ^ k :=
-    hbase.le_tsum n (fun k _ ↦ by positivity)
-  have hρn : ‖ρ + n‖ ≤ ‖ρ‖ + (n : ℝ) := by
-    simpa using norm_add_le ρ (n : ℂ)
-  have hpow : (‖ρ‖ + (n : ℝ)) ^ j ≤
-      2 ^ (j - 1) * (‖ρ‖ ^ j + (n : ℝ) ^ j) :=
-    add_pow_le (norm_nonneg ρ) (Nat.cast_nonneg n) j
-  have hqa : ‖q‖ = (r : ℝ) * a := by
-    dsimp [a]
-    rw [mul_div_cancel₀ _ hr0.ne']
-  rw [norm_mul, norm_mul, norm_pow, norm_pow,
-    hqa, mul_pow]
-  calc
-    ‖ρ + n‖ ^ j * ‖(c : ℕ → ℂ) n‖ * ((r : ℝ) ^ n * a ^ n) =
-        (‖(c : ℕ → ℂ) n‖ * (r : ℝ) ^ n) * (‖ρ + n‖ ^ j * a ^ n) := by ring
-    _ ≤ (∑' k : ℕ, ‖(c : ℕ → ℂ) k‖ * (r : ℝ) ^ k) *
-        (‖ρ + n‖ ^ j * a ^ n) := by
-      exact mul_le_mul_of_nonneg_right hbase_le (by positivity)
-    _ ≤ (∑' k : ℕ, ‖(c : ℕ → ℂ) k‖ * (r : ℝ) ^ k) *
-        ((‖ρ‖ + (n : ℝ)) ^ j * a ^ n) := by
-      apply mul_le_mul_of_nonneg_left _ (tsum_nonneg fun _ ↦ by positivity)
-      exact mul_le_mul_of_nonneg_right
-        (pow_le_pow_left₀ (norm_nonneg _) hρn _) (pow_nonneg ha0 _)
-    _ ≤ (∑' k : ℕ, ‖(c : ℕ → ℂ) k‖ * (r : ℝ) ^ k) *
-        (2 ^ (j - 1) * (‖ρ‖ ^ j * a ^ n + (n : ℝ) ^ j * a ^ n)) := by
-      apply mul_le_mul_of_nonneg_left _ (tsum_nonneg fun _ ↦ by positivity)
-      calc
-        (‖ρ‖ + (n : ℝ)) ^ j * a ^ n ≤
-            (2 ^ (j - 1) * (‖ρ‖ ^ j + (n : ℝ) ^ j)) * a ^ n :=
-          mul_le_mul_of_nonneg_right hpow (pow_nonneg ha0 _)
-        _ = 2 ^ (j - 1) * (‖ρ‖ ^ j * a ^ n + (n : ℝ) ^ j * a ^ n) := by ring
+  have hr0 : 0 < r := by exact_mod_cast (norm_nonneg q).trans_lt hqr
+  have hrad := formalSolution_le_radius hs hU c hrR
+  have hbase := ((FormalMultilinearSeries.ofScalars ℂ (c : ℕ → ℂ)).hasFPowerSeriesOnBall
+    ((ENNReal.coe_pos.mpr hr0).trans_le hrad)).mono (ENNReal.coe_pos.mpr hr0) hrad
+  have hseries := shiftedEulerIterate_hasFPowerSeriesOnBall (ρ := ρ) hbase j
+  have hqE : ‖q‖ₑ < (r : ENNReal) := by exact_mod_cast hqr
+  let : FiniteDimensional ℝ ℂ := basisOneI.finiteDimensional_of_finite
+  simpa only [norm_mul, norm_pow] using (hseries.hasSum_ofScalars hqE).summable.norm
 /-- The convergent series representing the `j`-th shifted Euler power in the `ρ`-gauge. -/
 def shiftedEulerValue (ρ : ℂ) (j : ℕ) (c : ℕ → ℂ) (q : ℂ) : ℂ :=
   ∑' n : ℕ, (ρ + n) ^ j * c n * q ^ n
@@ -202,9 +192,9 @@ theorem shiftedEulerSeries_le_radius {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
     (r : ENNReal) ≤ (shiftedEulerSeries ρ j c).radius := by
   apply FormalMultilinearSeries.le_radius_of_summable_norm
   have hrmem : (r : ℂ) ∈ Metric.ball (0 : ℂ) R := by
-    simpa [Metric.mem_ball, Complex.norm_real, abs_of_nonneg r.property] using hr
+    simpa [Metric.mem_ball, Complex.norm_real, abs_of_nonneg r.val_nonneg] using hr
   simpa [shiftedEulerSeries, FormalMultilinearSeries.ofScalars_norm, norm_mul, norm_pow,
-    Complex.norm_real, abs_of_nonneg r.property] using
+    Complex.norm_real, abs_of_nonneg r.val_nonneg] using
       formalSolution_weighted_summable hs hU hrmem c j
 /-- The convergent derivative series of a shifted Euler value. -/
 def shiftedEulerDerivativeValue (ρ : ℂ) (j : ℕ) (c : ℕ → ℂ) (q : ℂ) : ℂ :=
@@ -266,95 +256,15 @@ theorem shiftedEulerValue_succ {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
   exact (hj.mul_left ρ).tsum_add hb |>.symm.trans <| tsum_congr fun n ↦ by
     simp [b]
     ring
-/-- The actual shifted Euler operator `ρ + q d/dq` on a scalar function. -/
-def shiftedEulerOperator (ρ : ℂ) (f : ℂ → ℂ) (q : ℂ) : ℂ :=
-  ρ * f q + q * deriv f q
-/-- Local scalar specialization of termwise differentiation, kept private so the public API does
-not duplicate the more general analytic construction library. -/
-private theorem hasFPowerSeriesOnBall_deriv_ofScalars {f : ℂ → ℂ} {c : ℕ → ℂ}
-    {r : ENNReal} (hf : HasFPowerSeriesOnBall f
-      (FormalMultilinearSeries.ofScalars ℂ c) 0 r) :
-    HasFPowerSeriesOnBall (deriv f)
-      (FormalMultilinearSeries.ofScalars ℂ fun n ↦ (n + 1) * c (n + 1)) 0 r := by
-  have h := (ContinuousLinearMap.apply ℂ ℂ (1 : ℂ)).comp_hasFPowerSeriesOnBall hf.fderiv
-  convert h using 1
-  · ext y
-    exact fderiv_apply_one_eq_deriv.symm
-  · ext n : 1
-    ext
-    rw [FormalMultilinearSeries.apply_eq_prod_smul_coeff,
-      FormalMultilinearSeries.coeff_ofScalars,
-      FormalMultilinearSeries.apply_eq_prod_smul_coeff]
-    congr 1
-    have h1 := FormalMultilinearSeries.derivSeries_coeff_one
-      (FormalMultilinearSeries.ofScalars ℂ c) n
-    rw [FormalMultilinearSeries.coeff_ofScalars, nsmul_eq_mul, Nat.cast_succ] at h1
-    rw [← h1, FormalMultilinearSeries.coeff, FormalMultilinearSeries.coeff,
-      ContinuousLinearMap.compFormalMultilinearSeries_apply,
-      ContinuousLinearMap.compContinuousMultilinearMap_coe, Function.comp_apply,
-      ContinuousLinearMap.apply_apply]
-/-- Applying the shifted Euler operator to an analytic scalar series multiplies its `n`-th
-Taylor coefficient by `ρ + n`. -/
-theorem shiftedEulerOperator_hasFPowerSeriesOnBall {ρ : ℂ} {f : ℂ → ℂ} {c : ℕ → ℂ}
-    {r : ENNReal} (hf : HasFPowerSeriesOnBall f
-      (FormalMultilinearSeries.ofScalars ℂ c) 0 r) :
-    HasFPowerSeriesOnBall (shiftedEulerOperator ρ f)
-      (FormalMultilinearSeries.ofScalars ℂ fun n ↦ (ρ + n) * c n) 0 r := by
-  have hsum {q : ℂ} (hq : ‖q‖ₑ < r) :
-      HasSum (fun n : ℕ ↦ ((ρ + n) * c n) * q ^ n) (shiftedEulerOperator ρ f q) := by
-    have hbase : HasSum (fun n : ℕ ↦ c n * q ^ n) (f q) := by
-      simpa only [zero_add, FormalMultilinearSeries.ofScalars_apply_eq, smul_eq_mul] using
-        hf.hasSum (mem_eball_zero_iff.mpr hq)
-    have hderiv : HasSum (fun n : ℕ ↦ n * c n * q ^ n) (q * deriv f q) := by
-      have h := ((hasFPowerSeriesOnBall_deriv_ofScalars hf).hasSum
-        (mem_eball_zero_iff.mpr hq)).mul_left q
-      refine (hasSum_nat_add_iff' 1).mp ?_
-      simpa [FormalMultilinearSeries.ofScalars_apply_eq, pow_succ, mul_comm, mul_left_comm,
-        mul_assoc] using h
-    have hbase' := hbase.mul_left ρ
-    convert hbase'.add hderiv using 1
-    · ext n
-      ring
-    · simp only [shiftedEulerOperator]
-  refine ⟨ENNReal.le_of_forall_nnreal_lt fun x hx ↦ ?_, hf.r_pos, ?_⟩
-  · apply FormalMultilinearSeries.le_radius_of_summable_norm
-    let : FiniteDimensional ℝ ℂ := basisOneI.finiteDimensional_of_finite
-    have hx' : ‖(x : ℂ)‖ₑ < r := by simpa [eNorm_eq_nnNorm] using hx
-    simpa [FormalMultilinearSeries.ofScalars_norm, Complex.norm_real,
-      abs_of_nonneg x.property] using (hsum hx').summable.norm
-  intro q hq
-  simpa only [zero_add, FormalMultilinearSeries.ofScalars_apply_eq, smul_eq_mul] using
-    hsum (mem_eball_zero_iff.mp hq)
-
-/-- The intrinsic `j`-fold shifted Euler operator, expressed using the native function iterator. -/
-def shiftedEulerIterate (ρ : ℂ) (j : ℕ) (f : ℂ → ℂ) : ℂ → ℂ :=
-  (shiftedEulerOperator ρ)^[j] f
-
-/-- Every intrinsic shifted Euler iterate has the expected weighted Taylor coefficients. -/
-theorem shiftedEulerIterate_hasFPowerSeriesOnBall {ρ : ℂ} {f : ℂ → ℂ} {c : ℕ → ℂ}
-    {r : ENNReal} (hf : HasFPowerSeriesOnBall f
-      (FormalMultilinearSeries.ofScalars ℂ c) 0 r) (j : ℕ) :
-    HasFPowerSeriesOnBall (shiftedEulerIterate ρ j f)
-      (FormalMultilinearSeries.ofScalars ℂ fun n ↦ (ρ + n) ^ j * c n) 0 r := by
-  induction j with
-  | zero => simpa only [shiftedEulerIterate, Function.iterate_zero_apply, pow_zero, one_mul]
-  | succ j ih =>
-      rw [shiftedEulerIterate, Function.iterate_succ_apply']
-      convert shiftedEulerOperator_hasFPowerSeriesOnBall (ρ := ρ) ih using 1
-      · rfl
-      · congr 1
-        funext n
-        rw [pow_succ]
-        ring
 /-- On the constructed analytic functions, the actual shifted Euler operator advances the
 corresponding shifted power. -/
-theorem shiftedEulerOperator_value {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
+theorem shiftedEulerOp_value {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
     {U : Fin s → ℂ → ℂ} {u : Fin s → ℕ → ℂ} {ρ q : ℂ}
     (hU : HasExactTaylorCoefficients R U u) (c : FormalSolution s u ρ)
     {r : NNReal} (hr : (r : ℝ) < R) (hq : ‖q‖ₑ < (r : ENNReal)) (j : ℕ) :
-    shiftedEulerOperator ρ (shiftedEulerValue ρ j c) q =
+    shiftedEulerOp ρ (shiftedEulerValue ρ j c) q =
       shiftedEulerValue ρ (j + 1) c q := by
-  rw [shiftedEulerOperator,
+  rw [shiftedEulerOp_apply, add_comm,
     (shiftedEulerValue_hasDerivAt hs hU c hr hq j).deriv]
   exact shiftedEulerValue_succ hs hU c hr hq j
 /-- Summing the complete coefficient equations gives the actual Euler equation at a point. -/
@@ -388,17 +298,10 @@ theorem shiftedEulerEquation_of_formalSolution {s : ℕ} (hs : 1 ≤ s) {R : ℝ
     intro k hk
     rw [← pow_sub_mul_pow q (mem_range_succ_iff.mp hk)]
     ring
-  have hconvSumAux (T : Finset (Fin s)) : HasSum (fun n : ℕ ↦ ∑ j ∈ T,
-      (∑ k ∈ range (n + 1), u j (n - k) * (ρ + k) ^ (j : ℕ) * (c : ℕ → ℂ) k) * q ^ n)
-      (∑ j ∈ T, shiftedEulerValue ρ (j : ℕ) c q * U j q) := by
-    induction T using Finset.induction_on with
-    | empty => simp
-    | @insert j T hj ih =>
-        simpa only [sum_insert hj] using (hconv j).add ih
   have hconvSum : HasSum (fun n : ℕ ↦ ∑ j : Fin s,
       (∑ k ∈ range (n + 1), u j (n - k) * (ρ + k) ^ (j : ℕ) * (c : ℕ → ℂ) k) * q ^ n)
       (∑ j : Fin s, shiftedEulerValue ρ (j : ℕ) c q * U j q) := by
-    exact hconvSumAux univ
+    exact hasSum_sum (s := univ) (fun j _ ↦ hconv j)
   have htotal := htop.add hconvSum
   rw [show (∑ j : Fin s, shiftedEulerValue ρ (j : ℕ) c q * U j q) =
       ∑ j : Fin s, U j q * shiftedEulerValue ρ (j : ℕ) c q by
@@ -423,15 +326,9 @@ theorem shiftedEulerEquation_of_compatibleHead {s : ℕ} (hs : 1 ≤ s) {R : ℝ
       ∑ j : Fin s, U j q * shiftedEulerValue ρ (j : ℕ) c q = 0 := by
   exact shiftedEulerEquation_of_formalSolution hs hU hq
     ((resonantFormalEquiv u ρ hρ).symm head)
-/-- The scalar formal multilinear series attached to a coefficient sequence. -/
-def gaugeSeries (c : ℕ → ℂ) : FormalMultilinearSeries ℂ ℂ ℂ :=
-  FormalMultilinearSeries.ofScalars ℂ c
-/-- The analytic sum of a gauge coefficient sequence inside its radius of convergence. -/
-def gaugeFunction (c : ℕ → ℂ) : ℂ → ℂ :=
-  (gaugeSeries c).sum
 /-- The log-cover realization of a gauge series. -/
 def logarithmicSolution (ρ : ℂ) (c : ℕ → ℂ) (z : ℂ) : ℂ :=
-  Complex.exp (ρ * z) * gaugeFunction c (Complex.exp z)
+  Complex.exp (ρ * z) * FormalMultilinearSeries.ofScalarsSum c (Complex.exp z)
 /-- A log-free solution has scalar monodromy on the logarithm cover. -/
 theorem logarithmicSolution_add_two_pi_mul_I (ρ : ℂ) (c : ℕ → ℂ) (z : ℂ) :
     logarithmicSolution ρ c (z + 2 * (Real.pi : ℂ) * I) =
@@ -491,20 +388,11 @@ theorem logarithmicEquation_of_formalSolution {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
       intro j _hj
       ring
     _ = 0 := by rw [heq, mul_zero]
-@[simp]
-theorem gaugeSeries_coeff (c : ℕ → ℂ) (n : ℕ) :
-    (gaugeSeries c).coeff n = c n := by
-  simp [gaugeSeries]
-theorem gaugeFunction_eq_tsum (c : ℕ → ℂ) (q : ℂ) :
-    gaugeFunction c q = ∑' n : ℕ, c n * q ^ n := by
-  change FormalMultilinearSeries.ofScalarsSum c q = _
-  simpa [smul_eq_mul] using
-    FormalMultilinearSeries.ofScalars_sum_eq (E := ℂ) c q
 /-- The intrinsic shifted Euler equation for a scalar analytic gauge function. -/
 def IntrinsicGaugeEquation {s : ℕ} (U : Fin s → ℂ → ℂ) (ρ : ℂ)
     (f : ℂ → ℂ) (q : ℂ) : Prop :=
-  shiftedEulerIterate ρ s f q +
-    ∑ j : Fin s, U j q * shiftedEulerIterate ρ (j : ℕ) f q = 0
+  (shiftedEulerOp ρ)^[s] f q +
+    ∑ j : Fin s, U j q * (shiftedEulerOp ρ)^[(j : ℕ)] f q = 0
 
 /-- An intrinsic analytic log-free gauge germ.  Its coefficients are merely the Taylor data of
 the descended holomorphic germ; no formal recurrence or membership in the constructed range is
@@ -518,7 +406,8 @@ structure IntrinsicGaugeGerm {s : ℕ} {R : ℝ} (U : Fin s → ℂ → ℂ) (ρ
   radius_lt : (radius : ℝ) < R
   /-- The intrinsic Taylor coefficients of the descended germ at the cusp. -/
   coefficients : ℕ → ℂ
-  has_series : HasFPowerSeriesOnBall value (gaugeSeries coefficients) 0 radius
+  has_series : HasFPowerSeriesOnBall value
+    (FormalMultilinearSeries.ofScalars ℂ coefficients) 0 radius
   equation : ∀ q : ℂ, ‖q‖ < radius → IntrinsicGaugeEquation U ρ value q
 
 /-- The actual intrinsic differential equation forces every Taylor coefficient of a descended
@@ -542,16 +431,14 @@ theorem IntrinsicGaugeGerm.coefficients_mem_formalSolution {s : ℕ}
       simpa [Metric.mem_ball] using hq.trans g.radius_lt
     have hiter (j : ℕ) : HasSum
         (fun n : ℕ ↦ (ρ + n) ^ j * g.coefficients n * q ^ n)
-        (shiftedEulerIterate ρ j g.value q) := by
-      simpa only [zero_add, FormalMultilinearSeries.ofScalars_apply_eq, smul_eq_mul] using
-        (shiftedEulerIterate_hasFPowerSeriesOnBall g.has_series j).hasSum
-          (mem_eball_zero_iff.mpr hqE)
+        ((shiftedEulerOp ρ)^[j] g.value q) := by
+      exact (shiftedEulerIterate_hasFPowerSeriesOnBall g.has_series j).hasSum_ofScalars hqE
     have hu (j : Fin s) : HasSum (fun n : ℕ ↦ u j n * q ^ n) (U j q) :=
       (hU.2 j).2 q hqR
     have hconv (j : Fin s) : HasSum (fun n : ℕ ↦
         (∑ k ∈ range (n + 1),
           u j (n - k) * (ρ + k) ^ (j : ℕ) * g.coefficients k) * q ^ n)
-        (shiftedEulerIterate ρ (j : ℕ) g.value q * U j q) := by
+        ((shiftedEulerOp ρ)^[(j : ℕ)] g.value q * U j q) := by
       have hraw := hasSum_sum_range_mul_of_summable_norm
         (hiter (j : ℕ)).summable.norm (hu j).summable.norm
       rw [(hiter (j : ℕ)).tsum_eq, (hu j).tsum_eq] at hraw
@@ -561,24 +448,22 @@ theorem IntrinsicGaugeGerm.coefficients_mem_formalSolution {s : ℕ}
       intro k hk
       rw [← pow_sub_mul_pow q (mem_range_succ_iff.mp hk)]
       ring
-    have hconvSumAux (T : Finset (Fin s)) : HasSum (fun n : ℕ ↦ ∑ j ∈ T,
+    have hconvSum : HasSum (fun n : ℕ ↦ ∑ j : Fin s,
         (∑ k ∈ range (n + 1),
           u j (n - k) * (ρ + k) ^ (j : ℕ) * g.coefficients k) * q ^ n)
-        (∑ j ∈ T, shiftedEulerIterate ρ (j : ℕ) g.value q * U j q) := by
-      induction T using Finset.induction_on with
-      | empty => simp
-      | @insert j T hj ih => simpa only [sum_insert hj] using (hconv j).add ih
-    have htotal := (hiter s).add (hconvSumAux univ)
+        (∑ j : Fin s, (shiftedEulerOp ρ)^[(j : ℕ)] g.value q * U j q) :=
+      hasSum_sum (s := univ) (fun j _ ↦ hconv j)
+    have htotal := (hiter s).add hconvSum
     have htotal' : HasSum (fun n : ℕ ↦ a n * q ^ n)
-        (shiftedEulerIterate ρ s g.value q +
-          ∑ j : Fin s, shiftedEulerIterate ρ (j : ℕ) g.value q * U j q) := by
+        ((shiftedEulerOp ρ)^[s] g.value q +
+          ∑ j : Fin s, (shiftedEulerOp ρ)^[(j : ℕ)] g.value q * U j q) := by
       refine htotal.congr_fun fun n ↦ ?_
       simp only [a, add_mul, Finset.sum_mul]
-    have hvalue : shiftedEulerIterate ρ s g.value q +
-        ∑ j : Fin s, shiftedEulerIterate ρ (j : ℕ) g.value q * U j q = 0 := by
+    have hvalue : (shiftedEulerOp ρ)^[s] g.value q +
+        ∑ j : Fin s, (shiftedEulerOp ρ)^[(j : ℕ)] g.value q * U j q = 0 := by
       calc
-        _ = shiftedEulerIterate ρ s g.value q +
-            ∑ j : Fin s, U j q * shiftedEulerIterate ρ (j : ℕ) g.value q := by
+        _ = (shiftedEulerOp ρ)^[s] g.value q +
+            ∑ j : Fin s, U j q * (shiftedEulerOp ρ)^[(j : ℕ)] g.value q := by
           congr 1
           apply sum_congr rfl
           intro j _hj
@@ -586,32 +471,8 @@ theorem IntrinsicGaugeGerm.coefficients_mem_formalSolution {s : ℕ}
         _ = 0 := g.equation q hq
     rw [hvalue] at htotal'
     exact htotal'
-  have ha_radius : (g.radius : ENNReal) ≤
-      (FormalMultilinearSeries.ofScalars ℂ a).radius := by
-    refine ENNReal.le_of_forall_nnreal_lt fun r hr ↦ ?_
-    apply FormalMultilinearSeries.le_radius_of_summable_norm
-    let : FiniteDimensional ℝ ℂ := basisOneI.finiteDimensional_of_finite
-    have hr' : ‖(r : ℂ)‖ < g.radius := by
-      simpa [Complex.norm_real, abs_of_nonneg r.property] using hr
-    simpa [FormalMultilinearSeries.ofScalars_norm, Complex.norm_real,
-      abs_of_nonneg r.property] using (hsum (r : ℂ) hr').summable.norm
-  have ha_series : HasFPowerSeriesOnBall (fun _ : ℂ ↦ 0)
-      (FormalMultilinearSeries.ofScalars ℂ a) 0 g.radius := by
-    refine ⟨ha_radius, ENNReal.coe_pos.mpr g.radius_pos, ?_⟩
-    intro q hq
-    have hq' : ‖q‖ < g.radius := by
-      exact_mod_cast (mem_eball_zero_iff.mp hq)
-    simpa only [zero_add, FormalMultilinearSeries.ofScalars_apply_eq, smul_eq_mul] using
-      hsum q hq'
-  have hzero : HasFPowerSeriesOnBall (fun _ : ℂ ↦ 0)
-      (0 : FormalMultilinearSeries ℂ ℂ ℂ) 0 g.radius := by
-    refine ⟨by simp, ENNReal.coe_pos.mpr g.radius_pos, ?_⟩
-    intro q _hq
-    simp
-  have hseries := ha_series.hasFPowerSeriesAt.eq_formalMultilinearSeries
-    hzero.hasFPowerSeriesAt
-  have ha : a = 0 :=
-    (FormalMultilinearSeries.ofScalars_series_eq_zero ℂ).mp hseries
+  have ha : a = 0 := eq_of_forall_norm_lt_hasSum_mul_pow g.radius_pos
+    (fun q hq ↦ hsum q hq) fun _ _ ↦ by simp
   have han : a n = 0 := congrFun ha n
   have hfull : (ρ + n) ^ s * g.coefficients n + ∑ k ∈ range (n + 1),
       ∑ j : Fin s, u j (n - k) * (ρ + k) ^ (j : ℕ) * g.coefficients k = 0 := by
@@ -633,39 +494,33 @@ def IntrinsicGaugeGerm.formalSolution {s : ℕ} {R : ℝ}
 /-- The canonical full-disc extension of an intrinsic germ. -/
 def IntrinsicGaugeGerm.fullDiscExtension {s : ℕ} {R : ℝ} {U : Fin s → ℂ → ℂ}
     {ρ : ℂ} (g : IntrinsicGaugeGerm (R := R) U ρ) : ℂ → ℂ :=
-  gaugeFunction g.coefficients
+  FormalMultilinearSeries.ofScalarsSum g.coefficients
 
 /-- The canonical full-disc extension agrees with the original intrinsic germ on its germ disc. -/
 theorem IntrinsicGaugeGerm.fullDiscExtension_eq {s : ℕ} {R : ℝ}
     {U : Fin s → ℂ → ℂ} {ρ q : ℂ} (g : IntrinsicGaugeGerm (R := R) U ρ)
     (hq : ‖q‖ < g.radius) : g.fullDiscExtension q = g.value q := by
-  have hqE : ‖q‖ₑ < (g.radius : ENNReal) := by exact_mod_cast hq
-  have hgauge := ((gaugeSeries g.coefficients).hasFPowerSeriesOnBall
-    ((ENNReal.coe_pos.mpr g.radius_pos).trans_le g.has_series.r_le)).mono
-      (ENNReal.coe_pos.mpr g.radius_pos) g.has_series.r_le
-  simpa [IntrinsicGaugeGerm.fullDiscExtension, gaugeFunction] using
-    (hgauge.hasSum (mem_eball_zero_iff.mpr hqE)).unique
-      (g.has_series.hasSum (mem_eball_zero_iff.mpr hqE))
+  have hq' : ‖q‖ₑ < (g.radius : ENNReal) := by exact_mod_cast hq
+  simpa [IntrinsicGaugeGerm.fullDiscExtension, FormalMultilinearSeries.ofScalarsSum] using
+    (g.has_series.sum (mem_eball_zero_iff.mpr hq')).symm
 /-- The actual coefficient disc, used as the common domain of all realized gauge functions. -/
 def GaugeDisc (R : ℝ) := {q : ℂ // q ∈ Metric.ball (0 : ℂ) R}
-private theorem gaugeFunction_series_summable {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
-    {U : Fin s → ℂ → ℂ} {u : Fin s → ℕ → ℂ} {ρ : ℂ}
-    (hU : HasExactTaylorCoefficients R U u) (c : FormalSolution s u ρ)
-    (q : GaugeDisc R) : Summable (fun n : ℕ ↦ (c : ℕ → ℂ) n * q.val ^ n) := by
-  simpa using (formalSolution_weighted_summable hs hU q.property c 0).of_norm
 /-- Realization of every formal solution as its actual holomorphic gauge function on the full
 coefficient disc. -/
 def gaugeRealizationLinearMap {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
     {U : Fin s → ℂ → ℂ} {u : Fin s → ℕ → ℂ} {ρ : ℂ}
     (hU : HasExactTaylorCoefficients R U u) :
     FormalSolution s u ρ →ₗ[ℂ] (GaugeDisc R → ℂ) where
-  toFun c q := gaugeFunction (c : ℕ → ℂ) q.val
+  toFun c q := FormalMultilinearSeries.ofScalarsSum (c : ℕ → ℂ) q.val
   map_add' c d := by
     funext q
+    have hc : Summable (fun n : ℕ ↦ (c : ℕ → ℂ) n * q.val ^ n) := by
+      simpa using (formalSolution_weighted_summable hs hU q.property c 0).of_norm
+    have hd : Summable (fun n : ℕ ↦ (d : ℕ → ℂ) n * q.val ^ n) := by
+      simpa using (formalSolution_weighted_summable hs hU q.property d 0).of_norm
     simp only [Pi.add_apply]
-    rw [gaugeFunction_eq_tsum, gaugeFunction_eq_tsum, gaugeFunction_eq_tsum,
-      ← (gaugeFunction_series_summable hs hU c q).tsum_add
-        (gaugeFunction_series_summable hs hU d q)]
+    simp only [FormalMultilinearSeries.ofScalarsSum_eq_tsum, smul_eq_mul]
+    rw [← hc.tsum_add hd]
     apply tsum_congr
     intro n
     change ((c : ℕ → ℂ) n + (d : ℕ → ℂ) n) * q.val ^ n =
@@ -673,8 +528,10 @@ def gaugeRealizationLinearMap {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
     ring
   map_smul' a c := by
     funext q
+    have hc : Summable (fun n : ℕ ↦ (c : ℕ → ℂ) n * q.val ^ n) := by
+      simpa using (formalSolution_weighted_summable hs hU q.property c 0).of_norm
     simp only [Pi.smul_apply, smul_eq_mul, RingHom.id_apply]
-    rw [gaugeFunction_eq_tsum, gaugeFunction_eq_tsum]
+    simp only [FormalMultilinearSeries.ofScalarsSum_eq_tsum, smul_eq_mul]
     change (∑' n : ℕ, (a * (c : ℕ → ℂ) n) * q.val ^ n) =
       a * ∑' n : ℕ, (c : ℕ → ℂ) n * q.val ^ n
     calc
@@ -684,42 +541,32 @@ def gaugeRealizationLinearMap {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
         intro n
         ring
       _ = a * ∑' n : ℕ, (c : ℕ → ℂ) n * q.val ^ n :=
-        (gaugeFunction_series_summable hs hU c q).tsum_mul_left a
-/-- A radius lower bound realizes the formal gauge series as one analytic function on the full
-open disc. -/
-theorem gaugeFunction_hasFPowerSeriesOnBall {c : ℕ → ℂ} {R : NNReal}
-    (hR : (R : ENNReal) ≤ (gaugeSeries c).radius) (hR0 : 0 < R) :
-    HasFPowerSeriesOnBall (gaugeFunction c) (gaugeSeries c) 0 R := by
-  have hp : 0 < (gaugeSeries c).radius :=
-    (ENNReal.coe_pos.mpr hR0).trans_le hR
-  exact ((gaugeSeries c).hasFPowerSeriesOnBall hp).mono (ENNReal.coe_pos.mpr hR0) hR
-/-- Consequently the realized gauge function is analytic throughout the full disc. -/
-theorem gaugeFunction_analyticOnNhd {c : ℕ → ℂ} {R : NNReal}
-    (hR : (R : ENNReal) ≤ (gaugeSeries c).radius) (hR0 : 0 < R) :
-    AnalyticOnNhd ℂ (gaugeFunction c) (Metric.eball 0 R) :=
-  (gaugeFunction_hasFPowerSeriesOnBall hR hR0).analyticOnNhd
+        hc.tsum_mul_left a
 
 /-- The first shifted Euler value of any convergent gauge is its actual shifted Euler
 derivative.  No formal-solution or differential-equation hypothesis is used. -/
-theorem shiftedEulerValue_one_eq_shiftedEulerOperator {c : ℕ → ℂ} {r : NNReal}
-    (hrad : (r : ENNReal) ≤ (gaugeSeries c).radius) (hr0 : 0 < r)
+theorem shiftedEulerValue_one_eq_shiftedEulerOp {c : ℕ → ℂ} {r : NNReal}
+    (hrad : (r : ENNReal) ≤ (FormalMultilinearSeries.ofScalars ℂ c).radius) (hr0 : 0 < r)
     (ρ : ℂ) {q : ℂ} (hq : ‖q‖ₑ < (r : ENNReal)) :
-    shiftedEulerValue ρ 1 c q = shiftedEulerOperator ρ (gaugeFunction c) q := by
-  have hseries := shiftedEulerOperator_hasFPowerSeriesOnBall (ρ := ρ)
-    (gaugeFunction_hasFPowerSeriesOnBall hrad hr0)
+    shiftedEulerValue ρ 1 c q =
+      shiftedEulerOp ρ (FormalMultilinearSeries.ofScalarsSum c) q := by
+  have hbase := ((FormalMultilinearSeries.ofScalars ℂ c).hasFPowerSeriesOnBall
+    ((ENNReal.coe_pos.mpr hr0).trans_le hrad)).mono (ENNReal.coe_pos.mpr hr0) hrad
+  have hseries := shiftedEulerOp_hasFPowerSeriesOnBall (ρ := ρ)
+    hbase
   have hsum : HasSum (fun n : ℕ ↦ (ρ + n) * c n * q ^ n)
-      (shiftedEulerOperator ρ (gaugeFunction c) q) := by
-    simpa only [zero_add, FormalMultilinearSeries.ofScalars_apply_eq, smul_eq_mul] using
-      hseries.hasSum (mem_eball_zero_iff.mpr hq)
+      (shiftedEulerOp ρ (FormalMultilinearSeries.ofScalarsSum c) q) := by
+    exact hseries.hasSum_ofScalars hq
   simpa only [shiftedEulerValue, pow_one] using hsum.tsum_eq
 
 /-- The logarithmic realization of any convergent gauge has the displayed first
 derivative.  This supplies a nonvacuous transport datum independently of formal solutions. -/
 theorem logarithmicSolution_hasDerivAt_of_radius {c : ℕ → ℂ} {r : NNReal}
-    (hrad : (r : ENNReal) ≤ (gaugeSeries c).radius) (hr0 : 0 < r)
+    (hrad : (r : ENNReal) ≤ (FormalMultilinearSeries.ofScalars ℂ c).radius) (hr0 : 0 < r)
     (ρ : ℂ) {z : ℂ} (hz : ‖Complex.exp z‖ₑ < (r : ENNReal)) :
     HasDerivAt (logarithmicSolution ρ c) (logarithmicDerivativeValue ρ 1 c z) z := by
-  have hbase := gaugeFunction_hasFPowerSeriesOnBall hrad hr0
+  have hbase := ((FormalMultilinearSeries.ofScalars ℂ c).hasFPowerSeriesOnBall
+    ((ENNReal.coe_pos.mpr hr0).trans_le hrad)).mono (ENNReal.coe_pos.mpr hr0) hrad
   have hdiff := (hbase.analyticOnNhd (Complex.exp z)
     (mem_eball_zero_iff.mpr hz)).differentiableAt
   have hinner := hdiff.hasDerivAt.comp z (Complex.hasDerivAt_exp z)
@@ -729,8 +576,10 @@ theorem logarithmicSolution_hasDerivAt_of_radius {c : ℕ → ℂ} {r : NNReal}
   convert hpref.mul hinner using 1
   · rfl
   · rw [logarithmicDerivativeValue,
-      shiftedEulerValue_one_eq_shiftedEulerOperator hrad hr0 ρ hz]
-    dsimp [shiftedEulerOperator]
+      shiftedEulerValue_one_eq_shiftedEulerOp hrad hr0 ρ hz]
+    rw [shiftedEulerOp_apply]
+    rw [FormalMultilinearSeries.ofScalarsSum]
+    simp only [Function.comp_apply]
     ring
 
 /-- The canonical extension of an intrinsic solution germ is analytic on the entire
@@ -753,10 +602,11 @@ theorem IntrinsicGaugeGerm.fullDiscExtension_analyticOnNhd {s : ℕ} (hs : 1 ≤
       change ‖q‖ < (‖q‖ + R) / 2
       linarith
     exact_mod_cast hqr'
-  change AnalyticAt ℂ (gaugeFunction g.coefficients) q
-  exact (gaugeFunction_analyticOnNhd
-    (formalSolution_le_radius hs hU (g.formalSolution hU) hrR) hr0)
-    q (mem_eball_zero_iff.mpr hqr)
+  have hrad := formalSolution_le_radius hs hU (g.formalSolution hU) hrR
+  have hseries := ((FormalMultilinearSeries.ofScalars ℂ g.coefficients).hasFPowerSeriesOnBall
+    ((ENNReal.coe_pos.mpr hr0).trans_le hrad)).mono (ENNReal.coe_pos.mpr hr0) hrad
+  change AnalyticAt ℂ (FormalMultilinearSeries.ofScalarsSum g.coefficients) q
+  exact hseries.analyticOnNhd q (mem_eball_zero_iff.mpr hqr)
 
 /-- Any analytic function on the full coefficient disc that extends the intrinsic germ
 equals its canonical extension everywhere on that disc, not merely near zero. -/
@@ -777,21 +627,21 @@ theorem IntrinsicGaugeGerm.fullDiscExtension_eqOn_of_analyticOnNhd {s : ℕ}
 
 /-- On every strict subdisc, intrinsic Euler iteration of the analytic realization agrees with
 the weighted coefficient series. -/
-theorem shiftedEulerIterate_gaugeFunction {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
+theorem iterate_shiftedEulerOp_ofScalarsSum {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
     {U : Fin s → ℂ → ℂ} {u : Fin s → ℕ → ℂ} {ρ q : ℂ}
     (hU : HasExactTaylorCoefficients R U u) (c : FormalSolution s u ρ)
     {r : NNReal} (hr0 : 0 < r) (hr : (r : ℝ) < R)
     (hq : ‖q‖ₑ < (r : ENNReal)) (j : ℕ) :
-    shiftedEulerIterate ρ j (gaugeFunction (c : ℕ → ℂ)) q =
+    (shiftedEulerOp ρ)^[j] (FormalMultilinearSeries.ofScalarsSum (c : ℕ → ℂ)) q =
       shiftedEulerValue ρ j c q := by
-  have hbase := gaugeFunction_hasFPowerSeriesOnBall
-    (formalSolution_le_radius hs hU c hr) hr0
-  have hleft := (shiftedEulerIterate_hasFPowerSeriesOnBall (ρ := ρ) hbase j).hasSum
-    (mem_eball_zero_iff.mpr hq)
-  have hright := (shiftedEulerValue_hasFPowerSeriesOnBall hs hU c hr0 hr j).hasSum
-    (mem_eball_zero_iff.mpr hq)
-  simpa only [zero_add, shiftedEulerSeries,
-    FormalMultilinearSeries.ofScalars_apply_eq, smul_eq_mul] using hleft.unique hright
+  have hrad := formalSolution_le_radius hs hU c hr
+  have hbase := ((FormalMultilinearSeries.ofScalars ℂ (c : ℕ → ℂ)).hasFPowerSeriesOnBall
+    ((ENNReal.coe_pos.mpr hr0).trans_le hrad)).mono (ENNReal.coe_pos.mpr hr0) hrad
+  have hleft :=
+    (shiftedEulerIterate_hasFPowerSeriesOnBall (ρ := ρ) hbase j).hasSum_ofScalars hq
+  have hright :=
+    (shiftedEulerValue_hasFPowerSeriesOnBall hs hU c hr0 hr j).hasSum_ofScalars hq
+  exact hleft.unique hright
 
 /-- The canonical extension of an arbitrary intrinsic germ satisfies the actual differential
 equation everywhere on the full coefficient disc, not merely on the original germ disc. -/
@@ -817,19 +667,20 @@ theorem IntrinsicGaugeGerm.fullDiscExtension_equation {s : ℕ} (hs : 1 ≤ s)
       have hqR : ‖q‖ < R := by simpa [Metric.mem_ball] using hq
       linarith)
   have heq := shiftedEulerEquation_of_formalSolution hs hU hq (g.formalSolution hU)
-  have hj (j : Fin s) := shiftedEulerIterate_gaugeFunction hs hU
+  have hj (j : Fin s) := iterate_shiftedEulerOp_ofScalarsSum hs hU
     (g.formalSolution hU) hr0 hrR hqr (j : ℕ)
-  have hs' := shiftedEulerIterate_gaugeFunction hs hU
+  have hs' := iterate_shiftedEulerOp_ofScalarsSum hs hU
     (g.formalSolution hU) hr0 hrR hqr s
   change shiftedEulerValue ρ s g.coefficients q +
     ∑ j : Fin s, U j q * shiftedEulerValue ρ (j : ℕ) g.coefficients q = 0 at heq
-  change ∀ j : Fin s, shiftedEulerIterate ρ (j : ℕ) (gaugeFunction g.coefficients) q =
+  change ∀ j : Fin s,
+    (shiftedEulerOp ρ)^[(j : ℕ)] (FormalMultilinearSeries.ofScalarsSum g.coefficients) q =
     shiftedEulerValue ρ (j : ℕ) g.coefficients q at hj
-  change shiftedEulerIterate ρ s (gaugeFunction g.coefficients) q =
+  change (shiftedEulerOp ρ)^[s] (FormalMultilinearSeries.ofScalarsSum g.coefficients) q =
     shiftedEulerValue ρ s g.coefficients q at hs'
-  change shiftedEulerIterate ρ s (gaugeFunction g.coefficients) q +
-    ∑ j : Fin s, U j q * shiftedEulerIterate ρ (j : ℕ)
-      (gaugeFunction g.coefficients) q = 0
+  change (shiftedEulerOp ρ)^[s] (FormalMultilinearSeries.ofScalarsSum g.coefficients) q +
+    ∑ j : Fin s, U j q * (shiftedEulerOp ρ)^[(j : ℕ)]
+      (FormalMultilinearSeries.ofScalarsSum g.coefficients) q = 0
   calc
     _ = shiftedEulerValue ρ s g.coefficients q +
         ∑ j : Fin s, U j q * shiftedEulerValue ρ (j : ℕ) g.coefficients q := by
@@ -890,26 +741,17 @@ theorem gaugeRealizationLinearMap_injective {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
     Function.Injective (gaugeRealizationLinearMap (ρ := ρ) hs hU) := by
   intro c d hcd
   let r : NNReal := ⟨R / 2, by linarith [hU.1]⟩
-  have hr0 : 0 < r := by
-    change 0 < R / 2
-    linarith [hU.1]
-  have hrR : (r : ℝ) < R := by
-    change R / 2 < R
-    linarith [hU.1]
-  have hc := (gaugeFunction_hasFPowerSeriesOnBall
-    (formalSolution_le_radius hs hU c hrR) hr0).hasFPowerSeriesAt
-  have hd := (gaugeFunction_hasFPowerSeriesOnBall
-    (formalSolution_le_radius hs hU d hrR) hr0).hasFPowerSeriesAt
+  have hr0 : 0 < r := by change 0 < R / 2; linarith [hU.1]
+  have hrR : (r : ℝ) < R := by change R / 2 < R; linarith [hU.1]
   have hevent : ∀ᶠ q in nhds (0 : ℂ),
-      gaugeFunction (c : ℕ → ℂ) q = gaugeFunction (d : ℕ → ℂ) q := by
+      FormalMultilinearSeries.ofScalarsSum (c : ℕ → ℂ) q =
+        FormalMultilinearSeries.ofScalarsSum (d : ℕ → ℂ) q := by
     filter_upwards [Metric.ball_mem_nhds (0 : ℂ) hU.1] with q hq
     simpa [gaugeRealizationLinearMap] using congrFun hcd (show GaugeDisc R from ⟨q, hq⟩)
-  have hseries : gaugeSeries (c : ℕ → ℂ) = gaugeSeries (d : ℕ → ℂ) :=
-    HasFPowerSeriesAt.eq_formalMultilinearSeries_of_eventually hc hd hevent
   apply Subtype.ext
-  funext n
-  have hn := congrArg (fun p : FormalMultilinearSeries ℂ ℂ ℂ ↦ p.coeff n) hseries
-  simpa using hn
+  exact FormalMultilinearSeries.ofScalars_coeff_eq_of_sum_eventuallyEq
+    ((ENNReal.coe_pos.mpr hr0).trans_le (formalSolution_le_radius hs hU c hrR))
+    ((ENNReal.coe_pos.mpr hr0).trans_le (formalSolution_le_radius hs hU d hrR)) hevent
 /-- The realized subspace of full-disc gauge solutions.  The intrinsic converse above proves
 that every analytic actual germ recovers uniquely to this canonical realization. -/
 def ActualGaugeSolution {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
@@ -930,7 +772,7 @@ theorem IntrinsicGaugeGerm.analyticExtension_mem_actualGaugeSolution {s : ℕ}
     LinearMap.range (gaugeRealizationLinearMap (ρ := ρ) hs hU)
   refine ⟨g.formalSolution hU, ?_⟩
   funext q
-  change gaugeFunction g.coefficients q.val = f q.val
+  change FormalMultilinearSeries.ofScalarsSum g.coefficients q.val = f q.val
   exact (g.fullDiscExtension_eqOn_of_analyticOnNhd hs hU hf hfg q.property).symm
 /-- Formal solutions and their actual full-disc gauge realizations are complex-linearly
 equivalent. -/
@@ -961,10 +803,6 @@ def actualGaugeLeadingCoefficient {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
   toFun h := (h : GaugeDisc R → ℂ) (gaugeDiscZero hU.1)
   map_add' _ _ := rfl
   map_smul' _ _ := rfl
-@[simp]
-theorem gaugeFunction_zero (c : ℕ → ℂ) : gaugeFunction c 0 = c 0 := by
-  rw [gaugeFunction_eq_tsum]
-  simp +contextual [zero_pow_eq]
 /-- The actual leading functional recovers the zeroth coefficient of a formal solution. -/
 theorem actualGaugeLeadingCoefficient_realization {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
     {U : Fin s → ℂ → ℂ} {u : Fin s → ℕ → ℂ} {ρ : ℂ}
@@ -972,7 +810,8 @@ theorem actualGaugeLeadingCoefficient_realization {s : ℕ} (hs : 1 ≤ s) {R : 
     actualGaugeLeadingCoefficient hs hU
         (formalSolutionEquivActualGaugeSolution (ρ := ρ) hs hU c) =
       (c : ℕ → ℂ) 0 := by
-  exact gaugeFunction_zero (c : ℕ → ℂ)
+  change FormalMultilinearSeries.ofScalarsSum (c : ℕ → ℂ) 0 = (c : ℕ → ℂ) 0
+  simp
 /-- Under the finite-kernel equivalence, actual normalization is exactly the original finite
 leading-coefficient condition. -/
 theorem actualGaugeLeadingCoefficient_compatibleHead {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
@@ -1001,20 +840,12 @@ def normalizedHeadEquivActualGaugeSolution {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
     (hU : HasExactTaylorCoefficients R U u)
     (hρ : (indicialPolynomial s u).eval ρ = 0) :
     NormalizedHead s u ρ (resonanceCutoff s u ρ hρ) ≃
-      NormalizedActualGaugeSolution (ρ := ρ) hs hU where
-  toFun head := ⟨compatibleHeadEquivActualGaugeSolution hs hU hρ head.val, by
-    rw [actualGaugeLeadingCoefficient_compatibleHead, head.property]⟩
-  invFun f := ⟨(compatibleHeadEquivActualGaugeSolution hs hU hρ).symm f.val, by
-    have h := actualGaugeLeadingCoefficient_compatibleHead hs hU hρ
-      ((compatibleHeadEquivActualGaugeSolution hs hU hρ).symm f.val)
-    rw [LinearEquiv.apply_symm_apply, f.property] at h
-    exact h.symm⟩
-  left_inv head := by
-    apply Subtype.ext
-    exact (compatibleHeadEquivActualGaugeSolution hs hU hρ).symm_apply_apply head.val
-  right_inv f := by
-    apply Subtype.ext
-    exact (compatibleHeadEquivActualGaugeSolution hs hU hρ).apply_symm_apply f.val
+      NormalizedActualGaugeSolution (ρ := ρ) hs hU :=
+  (compatibleHeadEquivActualGaugeSolution hs hU hρ).toEquiv.subtypeEquiv fun head ↦ by
+    change leadingCoefficient s u ρ (resonanceCutoff s u ρ hρ) head = 1 ↔
+      actualGaugeLeadingCoefficient hs hU
+        (compatibleHeadEquivActualGaugeSolution hs hU hρ head) = 1
+    rw [actualGaugeLeadingCoefficient_compatibleHead]
 /-- Consequently the finite obstruction is solvable precisely when an actual normalized gauge
 solution exists on the full coefficient disc. -/
 theorem nonempty_normalizedHead_iff_actualGaugeSolution {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
@@ -1096,7 +927,7 @@ theorem actualLogFreeValue_deck {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
 theorem logarithmicDerivativeValue_zero (ρ : ℂ) (c : ℕ → ℂ) (z : ℂ) :
     logarithmicDerivativeValue ρ 0 c z = logarithmicSolution ρ c z := by
   rw [logarithmicDerivativeValue, logarithmicSolution, shiftedEulerValue,
-    gaugeFunction_eq_tsum]
+    FormalMultilinearSeries.ofScalarsSum_eq_tsum]
   simp
 /-- The logarithmic realization is analytic wherever its exponential coordinate lies in a
 strict subdisc of the coefficient domain. -/
@@ -1110,11 +941,13 @@ theorem logarithmicSolution_analyticAt {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
     intro hrzero
     subst r
     simp at hz
-  have hgauge : AnalyticAt ℂ (gaugeFunction (c : ℕ → ℂ)) (Complex.exp z) :=
-    gaugeFunction_analyticOnNhd (formalSolution_le_radius hs hU c hr) hr0
-      (Complex.exp z) (mem_eball_zero_iff.mpr hz)
+  have hrad := formalSolution_le_radius hs hU c hr
+  have hseries := ((FormalMultilinearSeries.ofScalars ℂ (c : ℕ → ℂ)).hasFPowerSeriesOnBall
+    ((ENNReal.coe_pos.mpr hr0).trans_le hrad)).mono (ENNReal.coe_pos.mpr hr0) hrad
+  have hgauge : AnalyticAt ℂ (FormalMultilinearSeries.ofScalarsSum (c : ℕ → ℂ))
+      (Complex.exp z) := hseries.analyticOnNhd _ (mem_eball_zero_iff.mpr hz)
   change AnalyticAt ℂ (fun z ↦ Complex.exp (ρ * z) *
-    gaugeFunction (c : ℕ → ℂ) (Complex.exp z)) z
+    FormalMultilinearSeries.ofScalarsSum (c : ℕ → ℂ) (Complex.exp z)) z
   have hpref : AnalyticAt ℂ (fun z ↦ Complex.exp (ρ * z)) z := by fun_prop
   have hcoord : AnalyticAt ℂ Complex.exp z := by fun_prop
   exact hpref.mul (hgauge.comp hcoord)
@@ -1128,15 +961,6 @@ theorem actualLogFreeValue_analyticAt {s : ℕ} (hs : 1 ≤ s) {R : ℝ}
     AnalyticAt ℂ (logarithmicSolution ρ
       (actualGaugeCoefficients hs hU f : ℕ → ℂ)) z.val :=
   logarithmicSolution_analyticAt hs hU (actualGaugeCoefficients hs hU f) hr hz
-/-- On every strictly smaller radius, the gauge series converges normally.  This quantitative
-statement is the input for termwise differentiation of every order. -/
-theorem gaugeSeries_summable_norm_on_subdisc {c : ℕ → ℂ} {r R : NNReal}
-    (hr : r < R) (hR : (R : ENNReal) ≤ (gaugeSeries c).radius) :
-    Summable (fun n : ℕ ↦ ‖c n‖ * (r : ℝ) ^ n) := by
-  have hrr : (r : ENNReal) < (gaugeSeries c).radius :=
-    (ENNReal.coe_lt_coe.mpr hr).trans_le hR
-  simpa [gaugeSeries, FormalMultilinearSeries.ofScalars_norm] using
-    (gaugeSeries c).summable_norm_mul_pow hrr
 /-- Passing to an iterated derivative series never decreases the radius of convergence. -/
 theorem radius_le_iteratedFDerivSeries
     (p : FormalMultilinearSeries ℂ ℂ ℂ) (k : ℕ) :
@@ -1148,13 +972,15 @@ theorem radius_le_iteratedFDerivSeries
       exact ih.trans <| (p.iteratedFDerivSeries k).radius_le_radius_derivSeries.trans <|
         ((p.iteratedFDerivSeries k).derivSeries.radius_le_radius_continuousLinearMap_comp _)
 /-- Every iterated derivative series converges normally on every strictly smaller disc. -/
-theorem gaugeSeries_all_derivatives_summable_norm_on_subdisc {c : ℕ → ℂ}
+theorem ofScalars_all_derivatives_summable_norm_on_subdisc {c : ℕ → ℂ}
     {r R : NNReal} (hr : r < R)
-    (hR : (R : ENNReal) ≤ (gaugeSeries c).radius) (k : ℕ) :
-    Summable (fun n : ℕ ↦ ‖(gaugeSeries c).iteratedFDerivSeries k n‖ * (r : ℝ) ^ n) := by
-  have hrr : (r : ENNReal) < ((gaugeSeries c).iteratedFDerivSeries k).radius :=
+    (hR : (R : ENNReal) ≤ (FormalMultilinearSeries.ofScalars ℂ c).radius) (k : ℕ) :
+    Summable (fun n : ℕ ↦
+      ‖(FormalMultilinearSeries.ofScalars ℂ c).iteratedFDerivSeries k n‖ * (r : ℝ) ^ n) := by
+  have hrr : (r : ENNReal) <
+      ((FormalMultilinearSeries.ofScalars ℂ c).iteratedFDerivSeries k).radius :=
     (ENNReal.coe_lt_coe.mpr hr).trans_le
-      (hR.trans (radius_le_iteratedFDerivSeries (gaugeSeries c) k))
-  exact ((gaugeSeries c).iteratedFDerivSeries k).summable_norm_mul_pow hrr
+      (hR.trans (radius_le_iteratedFDerivSeries (FormalMultilinearSeries.ofScalars ℂ c) k))
+  exact ((FormalMultilinearSeries.ofScalars ℂ c).iteratedFDerivSeries k).summable_norm_mul_pow hrr
 end ResonantLogFree
 end TauCeti

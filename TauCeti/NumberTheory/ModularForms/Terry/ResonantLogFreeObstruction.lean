@@ -4,6 +4,7 @@ Released under Apache 2.0 license as described in the file LICENSE.
 Authors: The Tau Ceti contributors
 -/
 module
+public import TauCeti.Data.Nat.Choose.Sum
 public import Mathlib.Algebra.Polynomial.Roots
 public import Mathlib.Analysis.Analytic.ChangeOrigin
 public import Mathlib.Analysis.Analytic.IteratedFDeriv
@@ -163,19 +164,12 @@ def ResonantSet (s : ℕ) (u : Fin s → ℕ → ℂ) (ρ : ℂ) : Set ℕ :=
   {n | (indicialPolynomial s u).eval (ρ + n) = 0}
 theorem finite_resonantSet (s : ℕ) (u : Fin s → ℕ → ℂ) (ρ : ℂ) :
     (ResonantSet s u ρ).Finite := by
-  let P := indicialPolynomial s u
   let f : ℕ → ℂ := fun n ↦ ρ + n
   have hf : Function.Injective f := by
     intro a b hab
     have : (a : ℂ) = b := by simpa [f] using add_left_cancel hab
     exact_mod_cast this
-  have hsub : f '' ResonantSet s u ρ ⊆ (P.roots.toFinset : Set ℂ) := by
-    rintro x ⟨n, hn, rfl⟩
-    change f n ∈ P.roots.toFinset
-    rw [Multiset.mem_toFinset, Polynomial.mem_roots (indicialPolynomial_ne_zero s u)]
-    exact hn
-  exact Set.Finite.of_finite_image
-    (P.roots.toFinset.finite_toSet.subset hsub) hf.injOn
+  exact (Polynomial.finite_setOfPred_isRoot (indicialPolynomial_ne_zero s u)).preimage hf.injOn
 /-- The finite set of all resonant natural indices. -/
 def resonantIndices (s : ℕ) (u : Fin s → ℕ → ℂ) (ρ : ℂ) : Finset ℕ :=
   (finite_resonantSet s u ρ).toFinset
@@ -262,21 +256,7 @@ theorem mul_pow_sum_choose_le {D B : ℝ} {m n s : ℕ} (hs : 1 ≤ s)
       (n + 1 : ℝ) ^ s * (B * ((n + 1 + m).choose m : ℝ)) := by
   have hbinom : (1 : ℝ) + m * ∑ k ∈ range (n + 1), ((k + m).choose m : ℝ) ≤
       (n + 1) * ((n + 1 + m).choose m : ℝ) := by
-    have hnat : 1 + m * ∑ k ∈ range (n + 1), (k + m).choose m ≤
-        (n + 1) * (n + 1 + m).choose m := by
-      rw [Nat.sum_range_add_choose]
-      have h1 : 1 ≤ (n + m + 1).choose (m + 1) := Nat.choose_pos (by omega)
-      have h2 : (n + m + 1).choose (m + 1) * (m + 1) =
-          (n + 1) * (n + 1 + m).choose m := by
-        rw [Nat.choose_succ_right_eq (n + m + 1) m, Nat.add_right_comm n m 1,
-          Nat.add_sub_cancel, Nat.mul_comm]
-      calc
-        1 + m * (n + m + 1).choose (m + 1) ≤
-            (n + m + 1).choose (m + 1) + m * (n + m + 1).choose (m + 1) :=
-          Nat.add_le_add_right h1 _
-        _ = (n + m + 1).choose (m + 1) * (m + 1) := by ring
-        _ = (n + 1) * (n + 1 + m).choose m := h2
-    exact_mod_cast hnat
+    exact_mod_cast Nat.one_add_mul_sum_range_add_choose_le n m
   have hsum0 : 0 ≤ ∑ k ∈ range (n + 1), ((k + m).choose m : ℝ) := by positivity
   have hcore : D * ∑ k ∈ range (n + 1), ((k + m).choose m : ℝ) ≤
       (n + 1) * ((n + 1 + m).choose m : ℝ) := by
@@ -625,10 +605,7 @@ theorem extend_restrict_eq {s : ℕ} {u : Fin s → ℕ → ℂ} {ρ : ℂ} {N :
         have ha : a ≠ 0 := hden n hN
         have hc := (mem_FormalSolution.mp c.property) n
         change a * (c : ℕ → ℂ) n + r = 0 at hc
-        have hac : a * (c : ℕ → ℂ) n = -r := by
-          calc
-            a * (c : ℕ → ℂ) n = (a * (c : ℕ → ℂ) n + r) - r := by ring
-            _ = -r := by rw [hc]; ring
+        have hac : a * (c : ℕ → ℂ) n = -r := eq_neg_of_add_eq_zero_left hc
         change -a⁻¹ * r = (c : ℕ → ℂ) n
         calc
           -a⁻¹ * r = a⁻¹ * (-r) := by ring
@@ -770,37 +747,8 @@ theorem resonantCoordinateMap_injective {s : ℕ} (u : Fin s → ℕ → ℂ) (�
               finiteResidual s u ρ (resonanceCutoff s u ρ hρ) c i = 0 at hc
           change a * (d : Fin (resonanceCutoff s u ρ hρ + 1) → ℂ) i +
               finiteResidual s u ρ (resonanceCutoff s u ρ hρ) d i = 0 at hd
-          have hceq : a * (c : Fin (resonanceCutoff s u ρ hρ + 1) → ℂ) i =
-              -finiteResidual s u ρ (resonanceCutoff s u ρ hρ) c i := by
-            calc
-              a * (c : Fin (resonanceCutoff s u ρ hρ + 1) → ℂ) i =
-                  (a * (c : Fin (resonanceCutoff s u ρ hρ + 1) → ℂ) i +
-                    finiteResidual s u ρ (resonanceCutoff s u ρ hρ) c i) -
-                      finiteResidual s u ρ (resonanceCutoff s u ρ hρ) c i := by ring
-              _ = _ := by rw [hc]; ring
-          have hdeq : a * (d : Fin (resonanceCutoff s u ρ hρ + 1) → ℂ) i =
-              -finiteResidual s u ρ (resonanceCutoff s u ρ hρ) d i := by
-            calc
-              a * (d : Fin (resonanceCutoff s u ρ hρ + 1) → ℂ) i =
-                  (a * (d : Fin (resonanceCutoff s u ρ hρ + 1) → ℂ) i +
-                    finiteResidual s u ρ (resonanceCutoff s u ρ hρ) d i) -
-                      finiteResidual s u ρ (resonanceCutoff s u ρ hρ) d i := by ring
-              _ = _ := by rw [hd]; ring
-          have hprod : a * (c : Fin (resonanceCutoff s u ρ hρ + 1) → ℂ) i =
-              a * (d : Fin (resonanceCutoff s u ρ hρ + 1) → ℂ) i := by
-            calc
-              _ = -finiteResidual s u ρ (resonanceCutoff s u ρ hρ) c i := hceq
-              _ = -finiteResidual s u ρ (resonanceCutoff s u ρ hρ) d i := by rw [hfr]
-              _ = _ := hdeq.symm
-          change (c : Fin (resonanceCutoff s u ρ hρ + 1) → ℂ) i =
-            (d : Fin (resonanceCutoff s u ρ hρ + 1) → ℂ) i
-          calc
-            (c : Fin (resonanceCutoff s u ρ hρ + 1) → ℂ) i =
-                a⁻¹ * (a * (c : Fin (resonanceCutoff s u ρ hρ + 1) → ℂ) i) := by
-                  rw [← mul_assoc, inv_mul_cancel₀ ha, one_mul]
-            _ = a⁻¹ * (a * (d : Fin (resonanceCutoff s u ρ hρ + 1) → ℂ) i) := by rw [hprod]
-            _ = (d : Fin (resonanceCutoff s u ρ hρ + 1) → ℂ) i := by
-                  rw [← mul_assoc, inv_mul_cancel₀ ha, one_mul]
+          rw [hfr] at hc
+          exact mul_left_cancel₀ ha (add_right_cancel (hc.trans hd.symm))
   exact hall n n.isLt
 /-- The dimension of the full finite obstruction kernel is at most the number of resonant
 indices, with multiplicities of roots irrelevant to this count. -/
