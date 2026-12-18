@@ -141,11 +141,11 @@ section Intertwining
 
 /-- The semisimple factor preserves all maximal generalized eigenspaces. -/
 theorem maxGenEigenspace_semisimplePart (g : GeneralLinearGroup K V) (μ : K) :
-    (semisimplePart g : Module.End K V).maxGenEigenspace μ =
-      (g : Module.End K V).maxGenEigenspace μ := by
+    Module.End.maxGenEigenspace (semisimplePart g : Module.End K V) μ =
+      Module.End.maxGenEigenspace (g : Module.End K V) μ := by
   have key {s u : GeneralLinearGroup K V} (hc : Commute s u) (hu : IsUnipotent u) :
-      (s : Module.End K V).maxGenEigenspace μ ≤
-        (↑(s * u) : Module.End K V).maxGenEigenspace μ := by
+      Module.End.maxGenEigenspace (s : Module.End K V) μ ≤
+        Module.End.maxGenEigenspace (↑(s * u) : Module.End K V) μ := by
     rw [Units.val_mul]
     exact Module.End.maxGenEigenspace_le_mul_of_commute (hc.map (Units.coeHom _))
       hu.maxGenEigenspace_one_eq_top μ
