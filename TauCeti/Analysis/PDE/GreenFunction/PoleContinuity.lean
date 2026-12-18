@@ -64,8 +64,23 @@ open Filter Topology MeasureTheory Metric Set
 
 section General
 
-variable {E : Type*} [NormedAddCommGroup E] [MeasurableSpace E] {μ : Measure E}
-  {K : E → ℝ} {G : E → E → ℝ} {c : E} {R C : ℝ}
+variable {E : Type*} [NormedAddCommGroup E] {K : E → ℝ} {G : E → E → ℝ} {c : E} {R C : ℝ}
+
+/-- A function continuous at a point `y₀` of the closed ball and vanishing on the sphere has its
+indicator on the open ball continuous at `y₀`: inside the ball the indicator agrees with the
+function near `y₀`, and on the sphere it is squeezed by the function, which vanishes there. -/
+private theorem continuousAt_indicator_ball {g : E → ℝ} {y₀ : E} (hg : ContinuousAt g y₀)
+    (hg0 : ∀ y ∈ sphere c R, g y = 0) (hy₀ : y₀ ∈ closedBall c R) :
+    ContinuousAt ((ball c R).indicator g) y₀ := by
+  by_cases h : y₀ ∈ ball c R
+  · exact hg.congr (eventuallyEq_of_mem (isOpen_ball.mem_nhds h) fun y hy ↦
+      (indicator_of_mem hy _).symm)
+  have hs : y₀ ∈ sphere c R := by rw [← closedBall_sdiff_ball]; exact ⟨hy₀, h⟩
+  have h0 : Tendsto g (𝓝 y₀) (𝓝 0) := by simpa [ContinuousAt, hg0 y₀ hs] using hg
+  rw [ContinuousAt, indicator_of_notMem h]
+  exact squeeze_zero_norm (fun y ↦ norm_indicator_le_norm_self _ _) (by simpa using h0.norm)
+
+variable [MeasurableSpace E] {μ : Measure E}
 
 /-- **The kernel of a ball is continuous in its pole, in `L¹`.** Let `B = ball c R` in a
 nontrivial finite-dimensional space with an additive Haar measure, and let `G` be a kernel on `B`
@@ -98,12 +113,8 @@ theorem tendsto_setIntegral_abs_indicator_ball_sub_of_abs_le [NormedSpace ℝ E]
       ball_subset_closedBall).norm.add (integrableOn_const measure_ball_lt_top.ne)
   have hsub {x y : E} (hx : x ∈ ball c R) (hy : y ∈ closedBall c R) :
       x - y ∈ ball 0 (2 * R) := by
-    rw [mem_ball_zero_iff]
-    rw [mem_ball_iff_norm] at hx
-    rw [mem_closedBall_iff_norm] at hy
-    calc ‖x - y‖ = ‖(x - c) - (y - c)‖ := by abel_nf
-      _ ≤ ‖x - c‖ + ‖y - c‖ := norm_sub_le _ _
-      _ < 2 * R := by linarith
+    rw [mem_ball_zero_iff, ← dist_eq_norm]
+    linarith [dist_triangle_right x y c, mem_ball.1 hx, mem_closedBall.1 hy]
   have hne : ∀ᵐ x ∂μ.restrict (ball c R), x ≠ y₀ :=
     ae_restrict_of_ae (μ.ae_ne y₀)
   have hind (y : E) : AEStronglyMeasurable (fun x ↦ (ball c R).indicator (G x) y)
@@ -129,21 +140,10 @@ theorem tendsto_setIntegral_abs_indicator_ball_sub_of_abs_le [NormedSpace ℝ E]
     exact ((hKc _ (sub_ne_zero.2 hxy)).abs.add continuousAt_const).congr
       (eventuallyEq_of_mem (isOpen_ball.mem_nhds (hsub hx hy₀)) fun w hw ↦
         (indicator_of_mem hw _).symm)
-  -- At almost every `x`, the indicator is continuous at `y₀` in its second variable: inside the
-  -- ball it agrees with `G x` near `y₀`, and on the sphere it is squeezed by `G x`, which
-  -- vanishes there.
   have hlim : ∀ᵐ x ∂μ.restrict (ball c R), Tendsto (fun y ↦ (ball c R).indicator (G x) y)
       (𝓝 y₀) (𝓝 ((ball c R).indicator (G x) y₀)) := by
     filter_upwards [ae_restrict_mem measurableSet_ball, hne] with x hx hxy
-    have hc := hGc x hx y₀ hy₀ hxy
-    by_cases h : y₀ ∈ ball c R
-    · exact (hc.congr (eventuallyEq_of_mem (isOpen_ball.mem_nhds h) fun y hy ↦
-        (indicator_of_mem hy _).symm)).tendsto
-    · have hs : y₀ ∈ sphere c R := by rw [← closedBall_sdiff_ball]; exact ⟨hy₀, h⟩
-      have h0 : Tendsto (G x) (𝓝 y₀) (𝓝 0) := by
-        simpa [ContinuousAt, hG0 x hx y₀ hs] using hc
-      rw [indicator_of_notMem h]
-      exact squeeze_zero_norm (fun y ↦ norm_indicator_le_norm_self _ _) (by simpa using h0.norm)
+    exact (continuousAt_indicator_ball (hGc x hx y₀ hy₀ hxy) (hG0 x hx) hy₀).tendsto
   simpa only [Real.norm_eq_abs] using hk.tendsto_setIntegral_norm_sub_of_norm_le_comp_sub
     tendsto_id hkc (.of_forall hind) (hind y₀) (.of_forall hbound) (hbound y₀) hlim
 
