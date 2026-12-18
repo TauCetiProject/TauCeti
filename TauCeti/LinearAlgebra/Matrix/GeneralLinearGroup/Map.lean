@@ -213,12 +213,6 @@ theorem mem_ker_map_iff (f : R →+* S) {g : GL n R} :
   simp only [Matrix.sub_apply, RingHom.sub_mem_ker_iff, GeneralLinearGroup.map_apply,
     GeneralLinearGroup.coe_one, Matrix.one_apply, apply_ite f, map_one, map_zero]
 
-/-- The action of a ring equivalence on invertible matrices agrees with its ring homomorphism. -/
-theorem units_map_mapMatrix_eq_mapEquiv {A : Type*} [Semiring A] (σ : A ≃+* A)
-    (G : GL n A) :
-    Units.map (RingHom.mapMatrix (m := n) (σ : A →+* A) : Matrix _ _ A →* Matrix _ _ A) G =
-      Units.mapEquiv (σ.mapMatrix (m := n)).toMulEquiv G := (rfl)
-
 /-- After change of scalars along `f`, multiplying a vector by `g` and then by `g⁻¹` returns it;
 this is Mathlib's `coe_map_inv_mul_map` for vectors. Not a simp lemma: `simp` already proves it
 with `Matrix.mulVec_mulVec` and `coe_map_inv_mul_map`. -/
