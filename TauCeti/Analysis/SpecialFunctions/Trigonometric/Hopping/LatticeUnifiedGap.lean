@@ -5,7 +5,7 @@ Authors: Eduardo Nava-Hernández, The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Analysis.SpecialFunctions.Trigonometric.TightBinding.ChainSpectralGap
+public import TauCeti.Analysis.SpecialFunctions.Trigonometric.Hopping.ChainSpectralGap
 public import TauCeti.Analysis.SpecialFunctions.Trigonometric.DimRatio.Basic
 
 /-!
@@ -57,7 +57,7 @@ the `d`-site open chain equals `1 / dimRatioSq d`.
 
 public section
 
-namespace TauCeti.TightBinding
+namespace TauCeti.Hopping
 
 open Real
 
@@ -166,4 +166,4 @@ theorem one_sub_mandelstamTammRatio {d : ℕ} (hC : dimRatioSq d ≠ 0) :
     1 - mandelstamTammRatio d = massConstantSq d / dimRatioSq d := by
   simpa only [mandelstamTammRatio, massConstantSq] using (one_sub_div (a := (1 : ℝ)) hC)
 
-end TauCeti.TightBinding
+end TauCeti.Hopping

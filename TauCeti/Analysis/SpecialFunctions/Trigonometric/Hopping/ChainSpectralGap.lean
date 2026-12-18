@@ -25,7 +25,7 @@ parametrization (`TauCeti.strictAntiOn_two_mul_cos_pi_mul_add_one_div`).
 
 public section
 
-namespace TauCeti.TightBinding
+namespace TauCeti.Hopping
 
 open Real
 
@@ -72,4 +72,4 @@ theorem chainSpectralGap_four : chainSpectralGap 4 = 1 := by
   rw [chainSpectralGap, h5, h2, hφ, goldenRatio_sq]
   ring
 
-end TauCeti.TightBinding
+end TauCeti.Hopping
