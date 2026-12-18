@@ -9,29 +9,22 @@ public import Mathlib.CategoryTheory.Adjunction.Triple
 public import Mathlib.CategoryTheory.Limits.Preorder
 public import Mathlib.CategoryTheory.Sites.CoverLifting
 public import TauCeti.CategoryTheory.Comma.Over.KanExtension
-public import TauCeti.CategoryTheory.Comma.Over.Preorder
 public import TauCeti.CategoryTheory.Sites.ExtensionByZero.Basic
 
 /-!
 # Restricting an extension by zero
 
-Let `J` be a Grothendieck topology on a preordered set `P` with binary infima, such as the open
-subsets of a topological space, and let `U : P`. Restriction of sheaves to the lower interval
-`Over U` has a left adjoint, extension by zero
-(`CategoryTheory.Functor.sheafPullback` along `Over.forget U`, see
-`TauCeti.CategoryTheory.SheafExtensionByZero.sheafPullbackIsoSheafify`). This file shows that
-restricting the extension by zero of a sheaf `F` on `Over U` recovers `F`: the unit of the
-adjunction is an isomorphism
-(`TauCeti.CategoryTheory.SheafExtensionByZero.isIso_sheafAdjunctionContinuous_unit`), so extension
-by zero is fully faithful.
+Let `U` be a subterminal object of a site. Suppose restriction to `Over U` has a left adjoint
+(extension by zero), and presheaves on `Over U` have pointwise right Kan extensions along
+`(Over.forget U).op`. Then restricting the extension by zero of a sheaf recovers it.
+The unit of the adjunction is an isomorphism
+(`TauCeti.CategoryTheory.SheafExtensionByZero.isIso_sheafAdjunctionContinuous_unit`),
+so extension by zero is fully faithful.
 
-Restriction also has a right adjoint, the right Kan extension along `Over.forget U`, whose value
-at `V` is the value at the binary product `V ⊓ U`
-(`TauCeti.CategoryTheory.hasPointwiseRightKanExtension_overForget_op`); this is where binary
-infima are used. The three functors form an adjoint triple, and since `Over.forget U`
-is fully faithful, the counit of the second adjunction is an isomorphism. In an adjoint triple
-this is equivalent to the unit of the first adjunction being an isomorphism
-(`CategoryTheory.Adjunction.Triple.isIso_unit_iff_isIso_counit`).
+For example, let the site be a preordered set with binary infima, such as the open subsets
+of a topological space. The left adjoint exists when the coefficients have an initial object
+and admit sheafification on the ambient site. The right Kan extension at `V` is evaluation
+at `V ⊓ U` (see `TauCeti.CategoryTheory.hasPointwiseRightKanExtension_overForget_op`).
 
 ## References
 
@@ -48,8 +41,10 @@ universe u v w
 
 namespace SheafExtensionByZero
 
-variable {P : Type u} [SemilatticeInf P] (U : P) {D : Type v} [Category.{w} D] [HasZeroObject D]
-  [HasZeroMorphisms D] (J : GrothendieckTopology P) [HasSheafify J D]
+variable {C : Type u} [Category* C] (U : C) [(Over.forget U).Full]
+  {D : Type v} [Category.{w} D] (J : GrothendieckTopology C)
+  [(J.overPullback D U).IsRightAdjoint]
+  [∀ F : (Over U)ᵒᵖ ⥤ D, (Over.forget U).op.HasPointwiseRightKanExtension F]
 
 /-- **Restricting the extension by zero of a sheaf recovers it.** The unit `F ⟶ (j_! F)|_U` of the
 adjunction between extension by zero and restriction to `Over U` is an isomorphism, so extension by
