@@ -179,12 +179,32 @@ theorem gridStepPath_eq_comp (m : ℕ) :
         (fun x (i : Fin ((m + 1) ^ 2 + 1)) ↦ x ((i.val : ℕ) / ((m + 1 : ℕ) : ℝ≥0))) := by
   rfl
 
+/-- Positivity of the grid mesh denominator. -/
+private theorem natCast_succ_pos (m : ℕ) :
+    (0 : ℝ≥0) < ((m + 1 : ℕ) : ℝ≥0) :=
+  Nat.cast_pos.2 (Nat.succ_pos m)
+
+/-- The floor grid point precedes its argument. -/
+private theorem gridStepPath_floor_le (m : ℕ) (t : ℝ≥0) :
+    ((⌊((m + 1 : ℕ) : ℝ≥0) * t⌋₊ : ℕ) / ((m + 1 : ℕ) : ℝ≥0)) ≤ t := by
+  rw [div_le_iff₀ (natCast_succ_pos m)]
+  rw [mul_comm t ((m + 1 : ℕ) : ℝ≥0)]
+  exact Nat.floor_le (a := ((m + 1 : ℕ) : ℝ≥0) * t) (by positivity)
+
+/-- A time precedes the grid point immediately after its floor grid point. -/
+private theorem gridStepPath_lt_floor_add_one (m : ℕ) (t : ℝ≥0) :
+    t < ((((⌊((m + 1 : ℕ) : ℝ≥0) * t⌋₊ : ℕ) : ℝ≥0) + 1) /
+      ((m + 1 : ℕ) : ℝ≥0)) := by
+  rw [lt_div_iff₀ (natCast_succ_pos m)]
+  rw [mul_comm t ((m + 1 : ℕ) : ℝ≥0)]
+  exact Nat.lt_floor_add_one (((m + 1 : ℕ) : ℝ≥0) * t)
+
 /-- The floor-grid index is below the horizon exactly before time `m + 1`. -/
 private theorem gridStepPath_floor_lt_iff (m : ℕ) (t : ℝ≥0) :
     ⌊((m + 1 : ℕ) : ℝ≥0) * t⌋₊ < (m + 1) ^ 2 ↔
       t < ((m + 1 : ℕ) : ℝ≥0) := by
-  have hn : (0 : ℝ≥0) < ((m + 1 : ℕ) : ℝ≥0) := by positivity
-  rw [Nat.floor_lt (by positivity), Nat.cast_pow, pow_two, mul_lt_mul_iff_right₀ hn]
+  rw [Nat.floor_lt (by positivity), Nat.cast_pow, pow_two,
+    mul_lt_mul_iff_right₀ (natCast_succ_pos m)]
 
 /-- Below the horizon, the floor-grid index is one of the untruncated grid indices. -/
 private theorem gridStepPath_floor_lt {m : ℕ} {t : ℝ≥0} (ht : t < ((m + 1 : ℕ) : ℝ≥0)) :
@@ -195,26 +215,24 @@ private theorem gridStepPath_floor_lt {m : ℕ} {t : ℝ≥0} (ht : t < ((m + 1 
 theorem gridStepPath_apply_of_lt (m : ℕ) (x : Cadlag E) {t : ℝ≥0}
     (ht : t < ((m + 1 : ℕ) : ℝ≥0)) :
     gridStepPath m x t = x ((⌊((m + 1 : ℕ) : ℝ≥0) * t⌋₊ : ℕ) / ((m + 1 : ℕ) : ℝ≥0)) := by
-  have hn : (0 : ℝ≥0) < ((m + 1 : ℕ) : ℝ≥0) := by positivity
   have hk := gridStepPath_floor_lt ht
   rw [gridStepPath_def]
   apply finStepPath_eq_castSucc (i := ⟨⌊((m + 1 : ℕ) : ℝ≥0) * t⌋₊, hk⟩)
   · intro j hj
     simp only [Fin.lt_def] at hj
-    rw [gridTimes_apply, div_le_iff₀ hn]
     calc
-      ((j.val + 1 : ℕ) : ℝ≥0) ≤ (⌊((m + 1 : ℕ) : ℝ≥0) * t⌋₊ : ℕ) := by
+      gridTimes m j ≤ (⌊((m + 1 : ℕ) : ℝ≥0) * t⌋₊ : ℕ) /
+          ((m + 1 : ℕ) : ℝ≥0) := by
+        rw [gridTimes_apply, div_le_div_iff_of_pos_right (natCast_succ_pos m)]
         exact_mod_cast (by omega : j.val + 1 ≤ ⌊((m + 1 : ℕ) : ℝ≥0) * t⌋₊)
-      _ ≤ t * ((m + 1 : ℕ) : ℝ≥0) := by
-        simpa only [mul_comm] using Nat.floor_le (a := ((m + 1 : ℕ) : ℝ≥0) * t) (by positivity)
+      _ ≤ t := gridStepPath_floor_le m t
   · intro j hj
     simp only [Fin.le_def] at hj
-    rw [gridTimes_apply, lt_div_iff₀ hn]
     calc
-      t * ((m + 1 : ℕ) : ℝ≥0) < (⌊((m + 1 : ℕ) : ℝ≥0) * t⌋₊ : ℕ) + 1 := by
-        simpa only [mul_comm, Nat.cast_add, Nat.cast_one] using
-          Nat.lt_floor_add_one (((m + 1 : ℕ) : ℝ≥0) * t)
-      _ ≤ ((j.val + 1 : ℕ) : ℝ≥0) := by
+      t < ((((⌊((m + 1 : ℕ) : ℝ≥0) * t⌋₊ : ℕ) : ℝ≥0) + 1) /
+          ((m + 1 : ℕ) : ℝ≥0)) := gridStepPath_lt_floor_add_one m t
+      _ ≤ gridTimes m j := by
+        rw [gridTimes_apply, div_le_div_iff_of_pos_right (natCast_succ_pos m)]
         exact_mod_cast (by omega : ⌊((m + 1 : ℕ) : ℝ≥0) * t⌋₊ + 1 ≤ j.val + 1)
 
 /-- At every time, a grid path reads the value at its floor grid point, truncated to the
@@ -222,7 +240,6 @@ last sample after the horizon `(m + 1)`. -/
 @[simp] theorem gridStepPath_apply (m : ℕ) (x : Cadlag E) (t : ℝ≥0) :
     gridStepPath m x t = x ((min ⌊((m + 1 : ℕ) : ℝ≥0) * t⌋₊ ((m + 1) ^ 2) : ℕ) /
       ((m + 1 : ℕ) : ℝ≥0)) := by
-  have hn : (0 : ℝ≥0) < ((m + 1 : ℕ) : ℝ≥0) := by positivity
   by_cases ht : t < ((m + 1 : ℕ) : ℝ≥0)
   · rw [min_eq_left (gridStepPath_floor_lt ht).le]
     exact gridStepPath_apply_of_lt m x ht
@@ -231,13 +248,12 @@ last sample after the horizon `(m + 1)`. -/
     rw [min_eq_right hk, gridStepPath_def, finStepPath_eq_last]
     · simp only [Fin.val_last, pow_two]
     · intro j
-      rw [gridTimes_apply, div_le_iff₀ hn]
       calc
-        ((j.val + 1 : ℕ) : ℝ≥0) ≤ (((m + 1) ^ 2 : ℕ) : ℝ≥0) := by
-          exact_mod_cast (by omega : j.val + 1 ≤ (m + 1) ^ 2)
-        _ ≤ (⌊((m + 1 : ℕ) : ℝ≥0) * t⌋₊ : ℕ) := by exact_mod_cast hk
-        _ ≤ t * ((m + 1 : ℕ) : ℝ≥0) := by
-          simpa only [mul_comm] using Nat.floor_le (a := ((m + 1 : ℕ) : ℝ≥0) * t) (by positivity)
+        gridTimes m j ≤ (⌊((m + 1 : ℕ) : ℝ≥0) * t⌋₊ : ℕ) /
+            ((m + 1 : ℕ) : ℝ≥0) := by
+          rw [gridTimes_apply, div_le_div_iff_of_pos_right (natCast_succ_pos m)]
+          exact_mod_cast (by omega : j.val + 1 ≤ ⌊((m + 1 : ℕ) : ℝ≥0) * t⌋₊)
+        _ ≤ t := gridStepPath_floor_le m t
 
 end GridStepPath
 

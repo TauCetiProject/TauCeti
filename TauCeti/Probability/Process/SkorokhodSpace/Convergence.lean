@@ -92,21 +92,31 @@ theorem continuous_finStepPath {v : ℕ} (r : Fin v → ℝ≥0) :
 private noncomputable def ceilGrid (m : ℕ) (t : ℝ≥0) : ℝ≥0 :=
   (⌈((m + 1 : ℕ) : ℝ≥0) * t⌉₊ : ℕ) / ((m + 1 : ℕ) : ℝ≥0)
 
+/-- Positivity of the grid mesh denominator. -/
+private theorem natCast_succ_pos (m : ℕ) :
+    (0 : ℝ≥0) < ((m + 1 : ℕ) : ℝ≥0) :=
+  Nat.cast_pos.2 (Nat.succ_pos m)
+
 /-- Multiplication by the mesh denominator recovers the ceiling-grid numerator. -/
 private theorem mul_ceilGrid (m : ℕ) (t : ℝ≥0) :
     ((m + 1 : ℕ) : ℝ≥0) * ceilGrid m t = (⌈((m + 1 : ℕ) : ℝ≥0) * t⌉₊ : ℕ) := by
-  rw [ceilGrid, mul_div_cancel₀ _ (by positivity : (0 : ℝ≥0) < ((m + 1 : ℕ) : ℝ≥0)).ne']
+  rw [ceilGrid, mul_div_cancel₀ _ (natCast_succ_pos m).ne']
+
+/-- The ceiling grid point follows its argument. -/
+private theorem le_ceilGrid (m : ℕ) (t : ℝ≥0) : t ≤ ceilGrid m t := by
+  rw [ceilGrid, le_div_iff₀ (natCast_succ_pos m)]
+  rw [mul_comm t ((m + 1 : ℕ) : ℝ≥0)]
+  exact Nat.le_ceil (((m + 1 : ℕ) : ℝ≥0) * t)
 
 /-- The ceiling-grid target does not cross the grid horizon before the time `m + 1`. -/
 private theorem ceilGrid_le {m : ℕ} {t : ℝ≥0} (ht : t ≤ ((m + 1 : ℕ) : ℝ≥0)) :
     ceilGrid m t ≤ ((m + 1 : ℕ) : ℝ≥0) := by
-  have hn : (0 : ℝ≥0) < ((m + 1 : ℕ) : ℝ≥0) := by positivity
-  rw [ceilGrid, div_le_iff₀ hn]
+  rw [ceilGrid, div_le_iff₀ (natCast_succ_pos m)]
   calc
     (⌈((m + 1 : ℕ) : ℝ≥0) * t⌉₊ : ℕ) ≤ (((m + 1) ^ 2 : ℕ) : ℝ≥0) := by
       exact_mod_cast Nat.ceil_le.2 (by
-        simpa only [Nat.cast_pow, Nat.cast_mul, pow_two, mul_comm] using
-          mul_le_mul_of_nonneg_left ht hn.le)
+        rw [pow_two, Nat.cast_mul, mul_comm (((m + 1 : ℕ) : ℝ≥0)) t]
+        exact mul_le_mul_of_nonneg_right ht (natCast_succ_pos m).le)
     _ = ((m + 1 : ℕ) : ℝ≥0) * ((m + 1 : ℕ) : ℝ≥0) := by rw [Nat.cast_pow, pow_two]
 
 section GridCell
@@ -121,11 +131,10 @@ private theorem exists_gridStepPath_eq_of_mem (x : Cadlag E) {m : ℕ} {r : ℝ�
     (hu : r u = ceilGrid m u) (hv : r v = ceilGrid m v)
     (hut : u ≤ t) (htv : t < v) :
     ∃ s ∈ Ico u v, gridStepPath m x (r t) = x s := by
-  have hn : (0 : ℝ≥0) < ((m + 1 : ℕ) : ℝ≥0) := by positivity
+  have hn := natCast_succ_pos m
   refine ⟨((⌊((m + 1 : ℕ) : ℝ≥0) * r t⌋₊ : ℕ) / ((m + 1 : ℕ) : ℝ≥0)), ?_, ?_⟩
   · constructor
-    · rw [le_div_iff₀ hn]
-      have hnat : ⌈((m + 1 : ℕ) : ℝ≥0) * u⌉₊ ≤
+    · have hnat : ⌈((m + 1 : ℕ) : ℝ≥0) * u⌉₊ ≤
           ⌊((m + 1 : ℕ) : ℝ≥0) * r t⌋₊ := by
         apply Nat.le_floor
         calc
@@ -134,9 +143,11 @@ private theorem exists_gridStepPath_eq_of_mem (x : Cadlag E) {m : ℕ} {r : ℝ�
           _ ≤ ((m + 1 : ℕ) : ℝ≥0) * r t :=
             mul_le_mul_of_nonneg_left (r.monotone hut) hn.le
       calc
-        u * ((m + 1 : ℕ) : ℝ≥0) ≤ (⌈((m + 1 : ℕ) : ℝ≥0) * u⌉₊ : ℕ) := by
-          simpa only [mul_comm] using Nat.le_ceil (((m + 1 : ℕ) : ℝ≥0) * u)
-        _ ≤ (⌊((m + 1 : ℕ) : ℝ≥0) * r t⌋₊ : ℕ) := by exact_mod_cast hnat
+        u ≤ ceilGrid m u := le_ceilGrid m u
+        _ ≤ ((⌊((m + 1 : ℕ) : ℝ≥0) * r t⌋₊ : ℕ) /
+            ((m + 1 : ℕ) : ℝ≥0)) := by
+          rw [ceilGrid, div_le_div_iff_of_pos_right hn]
+          exact_mod_cast hnat
     · rw [div_lt_iff₀ hn]
       have hfloor : ⌊((m + 1 : ℕ) : ℝ≥0) * r t⌋₊ <
           ⌈((m + 1 : ℕ) : ℝ≥0) * v⌉₊ := by
@@ -146,7 +157,7 @@ private theorem exists_gridStepPath_eq_of_mem (x : Cadlag E) {m : ℕ} {r : ℝ�
             mul_lt_mul_of_pos_left (r.strictMono htv) hn
           _ = (⌈((m + 1 : ℕ) : ℝ≥0) * v⌉₊ : ℕ) := by
             rw [hv, mul_ceilGrid]
-      simpa only [mul_comm] using Nat.lt_ceil.1 hfloor
+      exact (Nat.lt_ceil.1 hfloor).trans_eq (mul_comm _ _)
   · rw [gridStepPath_apply_of_lt m x ht]
 
 omit [PseudoEMetricSpace E] in
@@ -197,7 +208,10 @@ theorem tendsto_gridStepPath (x : Cadlag E) :
     have h := (tendsto_nat_ceil_mul_div_atTop (R := ℝ) (a := (t : ℝ)) t.coe_nonneg).comp
       ((tendsto_natCast_atTop_atTop (R := ℝ)).comp (tendsto_add_atTop_nat 1))
     push_cast
-    simpa only [Function.comp_def, Nat.cast_add, Nat.cast_one, mul_comm] using h
+    simp only [Function.comp_def] at h
+    apply h.congr'
+    filter_upwards with m
+    rw [Nat.cast_add, Nat.cast_one, mul_comm (t : ℝ) ((m : ℝ) + 1)]
   have hgood : ∀ᶠ m in atTop, good m := by
     let P := I.product I |>.filter fun q ↦ q.1 < q.2
     have hP : ∀ᶠ m in atTop, ∀ q ∈ P, ceilGrid m q.1 < ceilGrid m q.2 :=
