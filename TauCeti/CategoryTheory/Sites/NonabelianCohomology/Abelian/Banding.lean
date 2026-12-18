@@ -154,7 +154,7 @@ lemma torsorPseudofunctorAbelianBanding_mulEquiv_trivial_hom_hom_app (U : C)
         (.ofAdd (A.obj.map X.unop.hom.op a.toAdd + b.toAdd)) := by
   refine (torsorPseudofunctorAbelianBanding_mulEquiv_hom_hom_app U (Torsor.trivial _) a X
     _).trans ?_
-  -- `G` acts on its trivial torsor by multiplication, and `ofAdd x * b` is `ofAdd (x + b.toAdd)`.
-  exact (map_mul (abelianSheafToGrpSheafObjEquiv A (op X.unop.left)) _ b).symm
+  refine (Torsor.trivial_smul _ _).trans ?_
+  rw [← map_mul, ofAdd_add, ofAdd_toAdd]
 
 end CategoryTheory.Sheaf

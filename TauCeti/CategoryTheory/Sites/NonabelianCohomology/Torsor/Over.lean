@@ -41,8 +41,6 @@ proved in `TauCeti.CategoryTheory.Sites.NonabelianCohomology.Torsor.Stack`.
 * `CategoryTheory.Sheaf.Torsor.overMapPullbackId` and
   `CategoryTheory.Sheaf.Torsor.overMapPullbackCompSymm`: its unit and composition isomorphisms, with
   their coherence conditions.
-* `CategoryTheory.Sheaf.overSectionsMulEquiv`: the compatible sections of `G.over U` are the
-  sections of `G` over `U`.
 * `CategoryTheory.Sheaf.torsorPseudofunctor`: the pseudofunctor `U ↦ Torsor (G.over U)`.
 * `CategoryTheory.Sheaf.torsorPseudofunctorForget`: the strong transformation to the pseudofunctor
   of sheaves on slices that forgets the action.
@@ -59,51 +57,6 @@ namespace CategoryTheory.Sheaf
 open Opposite Bicategory
 
 variable {C : Type u} [Category.{v} C] {J : GrothendieckTopology C}
-
-section OverSections
-
-variable (G : Sheaf J GrpCat.{w}) (U : C)
-
-/-- The compatible families of sections of the restriction `G.over U` of a sheaf of groups to the
-slice site over `U` are the sections of `G` over `U`: a family is determined by its value at the
-terminal object `Over.mk (𝟙 U)` of the slice, whose underlying object is `U`. -/
-noncomputable def overSectionsMulEquiv :
-    ((G.over U).obj ⋙ forget GrpCat).sections ≃* G.obj.obj (op U) :=
-  GrpCat.sectionsMulEquivOfIsInitial (Limits.initialOpOfTerminal Over.mkIdTerminal)
-
-/-- The section of `G` over `U` attached to a compatible family is its value at the terminal
-object `Over.mk (𝟙 U)` of the slice. -/
-@[simp]
-lemma overSectionsMulEquiv_apply (s : ((G.over U).obj ⋙ forget GrpCat).sections) :
-    overSectionsMulEquiv G U s = s.val (op (Over.mk (𝟙 U))) :=
-  GrpCat.sectionsMulEquivOfIsInitial_apply _ s
-
-/-- The compatible family attached to a section `g` of `G` over `U` takes at `X : Over U` the
-restriction of `g` along the structure arrow of `X`. -/
-@[simp]
-lemma overSectionsMulEquiv_symm_apply_val (g : G.obj.obj (op U)) (X : (Over U)ᵒᵖ) :
-    ((overSectionsMulEquiv G U).symm g).val X = G.obj.map X.unop.hom.op g := by
-  refine (GrpCat.sectionsMulEquivOfIsInitial_symm_apply_val
-    (Limits.initialOpOfTerminal (Over.mkIdTerminal (X := U))) (F := (G.over U).obj) g X).trans ?_
-  -- The arrow from `X` to the terminal object `Over.mk (𝟙 U)` lies over the structure arrow.
-  have h : ((Limits.initialOpOfTerminal Over.mkIdTerminal).to X).unop.left = X.unop.hom := by
-    simpa using Over.w ((Limits.initialOpOfTerminal (Over.mkIdTerminal (X := U))).to X).unop
-  exact (over_obj_map_apply G ((Limits.initialOpOfTerminal Over.mkIdTerminal).to X) g).trans
-    (congrArg (fun φ : X.unop.left ⟶ U ↦ G.obj.map φ.op g) h)
-
-/-- Restricting along `Over.map f` the compatible family attached to a section `g` of `G` over
-`U` gives the compatible family attached to the restriction of `g` to `V`. -/
-@[simp]
-lemma sectionsPrecomp_overSectionsMulEquiv_symm {V : C} (f : V ⟶ U) (g : G.obj.obj (op U)) :
-    GrpCat.sectionsPrecomp (Over.map f).op ((overSectionsMulEquiv G U).symm g) =
-      (overSectionsMulEquiv G V).symm (G.obj.map f.op g) := by
-  ext X
-  simp only [GrpCat.sectionsPrecomp_apply, overSectionsMulEquiv_symm_apply_val, Functor.op_obj,
-    Over.map_obj_hom, op_comp, Functor.map_comp]
-  -- Both sides restrict `g` along `f` and then along the structure arrow of `X`.
-  rfl
-
-end OverSections
 
 namespace Torsor
 
