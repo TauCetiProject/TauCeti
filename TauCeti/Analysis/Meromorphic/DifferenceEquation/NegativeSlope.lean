@@ -295,12 +295,8 @@ private theorem rescaleSubMonomial_coprod_bijective (q : 𝕜ˣ) (hq : ‖(q : �
   rintro ⟨x, a⟩ h
   have e := LinearMap.mem_ker.mp h
   rw [LinearMap.coprod_apply] at e
-  have hx : x = 0 := eq_zero_of_rescaleSubMonomial_coeff_zero q hq hd C x fun m hm ↦ by
-    funext i
-    have hh := congrArg (vectorLaurentCoeff m) e
-    rw [map_add, map_zero] at hh
-    simpa only [Pi.add_apply, Pi.zero_apply, vectorLaurentCoeff_apply,
-      coeff_laurentSeries_polynomialDegreeLTToGerm_eq_zero a i hm, add_zero] using congrFun hh i
+  have hx : x = 0 := eq_zero_of_rescaleSubMonomial_mem_range q hq hd C
+    ⟨-a, by rw [map_neg]; exact (eq_neg_of_add_eq_zero_left e).symm⟩
   subst x
   have ea : polynomialDegreeLTToGerm d a = 0 := by simpa using e
   suffices a = 0 by simp [this]

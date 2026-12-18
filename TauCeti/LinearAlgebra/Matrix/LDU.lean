@@ -312,15 +312,7 @@ variable [Fintype m] [CommRing R] [LinearOrder α] {M : Matrix m m R} {b : m →
 /-- A block unitriangular matrix has determinant one. -/
 theorem BlockUnitriangular.det_eq_one (h : M.BlockUnitriangular b) : M.det = 1 := by
   rw [h.1.det]
-  refine Finset.prod_eq_one fun a _ => ?_
-  have : M.toSquareBlock b a = 1 := by
-    ext i j
-    rw [toSquareBlock_def, toBlock_apply, h.2 (i.property.trans j.property.symm)]
-    by_cases hij : i = j
-    · subst hij
-      simp
-    · rw [one_apply_ne hij, one_apply_ne fun h => hij (Subtype.ext h)]
-  rw [this, det_one]
+  exact Finset.prod_eq_one fun a _ ↦ by rw [h.toSquareBlock_eq_one a, det_one]
 
 theorem BlockUnitriangular.isUnit_det (h : M.BlockUnitriangular b) : IsUnit M.det :=
   h.det_eq_one ▸ isUnit_one

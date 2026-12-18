@@ -8,7 +8,6 @@ module
 public import TauCeti.Analysis.Meromorphic.DifferenceEquation.NegativeSlope
 public import TauCeti.Analysis.Meromorphic.LaurentSeries.Matrix
 public import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Block.Triangular
-import Mathlib.Algebra.Order.SuccPred
 import Mathlib.Data.Fintype.Order
 import TauCeti.LinearAlgebra.Matrix.DegreeComponent.Basic
 import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Kronecker
@@ -378,6 +377,20 @@ end BlockSplitting
 private theorem slope_gap_step {d : ℤ} {n : ℕ} (h : d ≤ ((n + 1 : ℕ) : ℤ)) :
     d ≤ n ∨ d = (n : ℤ) + 1 := by omega
 
+private theorem slope_gap_induction {ι : Type*} (μ : ι → ℤ) (P : ι → ι → Prop)
+    (base : ∀ i j, μ j - μ i ≤ (↑(0 : ℕ) : ℤ) → P i j)
+    (step : ∀ n : ℕ, (∀ i j, μ j - μ i ≤ n → P i j) →
+      ∀ i j, μ j - μ i = (n + 1 : ℤ) → P i j) :
+    ∀ n : ℕ, ∀ i j, μ j - μ i ≤ n → P i j := by
+  intro n
+  induction n with
+  | zero => exact base
+  | succ n ih =>
+    intro i j hij
+    rcases slope_gap_step hij with h | h
+    · exact ih i j h
+    · exact step n ih i j h
+
 private theorem exists_slope_gap_bound {ι : Type*} [Finite ι] (μ : ι → ℤ) :
     ∃ N : ℕ, ∀ i j, μ j - μ i ≤ N := by
   obtain ⟨N, hbound⟩ := Finite.exists_le fun p : ι × ι ↦ (μ p.2 - μ p.1).toNat
@@ -456,7 +469,7 @@ private theorem toBlock_gauge_difference (q : 𝕜ˣ) {μ : ι → ℤ} {C : GL 
       (M - N).toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) =
         M.toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) -
           N.toBlock (fun i ↦ μ i = m) (fun j ↦ μ j = n) :=
-    congrFun (congrFun (Matrix.submatrix_sub M N) Subtype.val) Subtype.val
+    Matrix.ext fun _ _ ↦ by simp [Matrix.toBlock_apply]
   rw [hsub, hsub, toBlock_map_rescale_mul_of_left_support q hA m n hX,
     hB.toBlock_mul_of_right_support m n hX, hG.blockTriangular.toBlock_mul_of_left_support m n hY,
     toSquareBlock_scaleRowsBySlope hC n hA_diag, toSquareBlock_scaleRowsBySlope hC m hB_diag,
@@ -673,20 +686,16 @@ private theorem eq_of_birkhoffGuenther_upto (q : 𝕜ˣ) (hq : ‖(q : 𝕜)‖ 
     (hG₂ : G₂.BlockUnitriangular μ) (hA₂ : IsBirkhoffGuenther μ C.val A₂)
     (heq₂ : G₂.map (rescale q) * A = A₂ * G₂) (N : ℕ) :
     ∀ i j, μ j - μ i ≤ N → G₁ i j = G₂ i j ∧ A₁ i j = A₂ i j := by
-  induction N with
-  | zero =>
-    intro i j hij
+  refine slope_gap_induction μ (fun i j ↦ G₁ i j = G₂ i j ∧ A₁ i j = A₂ i j) ?_ ?_ N
+  · intro i j hij
     refine ⟨?_, ?_⟩
     · rw [(blockUnitriangular_iff_forall_le.mp hG₁) i j (by omega),
         (blockUnitriangular_iff_forall_le.mp hG₂) i j (by omega)]
     · rcases hij.lt_or_eq with hlt | heq
       · rw [hA₁.blockTriangular (by omega), hA₂.blockTriangular (by omega)]
       · rw [hA₁.apply_of_eq (by omega), hA₂.apply_of_eq (by omega)]
-  | succ N ih =>
-    intro i j hij
-    rcases slope_gap_step hij with hle | heq
-    · exact ih i j hle
-    · exact eq_of_birkhoffGuenther_step q hq hC hA_tri hA_diag hA₁ heq₁ hG₂ hA₂ heq₂ N ih heq
+  · intro N ih i j heq
+    exact eq_of_birkhoffGuenther_step q hq hC hA_tri hA_diag hA₁ heq₁ hG₂ hA₂ heq₂ N ih heq
 
 /-- **Birkhoff–Guenther normal form.** Over a complete nontrivially normed field with
 `‖(q : 𝕜)‖ < 1`, every block upper triangular meromorphic system `A` whose diagonal blocks
@@ -759,25 +768,20 @@ theorem eq_of_blockUnitriangular_of_map_rescale_mul_eq (q : 𝕜ˣ) {μ : ι →
   obtain ⟨N, hN⟩ := exists_slope_gap_bound μ
   suffices h : ∀ n : ℕ, ∀ i j, μ j - μ i ≤ n → G₁ i j = G₂ i j from
     Matrix.ext fun i j ↦ h N i j (hN i j)
-  intro n
-  induction n with
-  | zero =>
-    intro i j h
+  refine slope_gap_induction μ (fun i j ↦ G₁ i j = G₂ i j) ?_ ?_
+  · intro i j h
     rw [(blockUnitriangular_iff_forall_le.mp hG₁) i j (by omega),
       (blockUnitriangular_iff_forall_le.mp hG₂) i j (by omega)]
-  | succ n ih =>
-    intro i j h
-    rcases slope_gap_step h with hl | he
-    · exact ih i j hl
-    · let m := μ i
-      have hgap : m < m + (n + 1 : ℤ) := by omega
-      have hstep := bg_diff_block_eq q hC hA₁_tri hA₁_diag hA₂_tri hA₂_diag heq₁ hG₂ heq₂ n
-        (fun a b hab ↦ ⟨ih a b hab, rfl⟩) m
-      have hself : diffBlock μ m (m + (n + 1 : ℤ)) A₂ A₂ = 0 :=
-        Matrix.ext fun a b ↦ by simp [diffBlock_apply]
-      rw [hself, sub_zero, ← map_zero (blockDiffOp q m _ _ _)] at hstep
-      have hzero := blockDiffOp_injective q hgap _ _ hstep
-      exact sub_eq_zero.mp (congrFun (congrFun hzero ⟨i, rfl⟩) ⟨j, by omega⟩)
+  · intro n ih i j he
+    let m := μ i
+    have hgap : m < m + (n + 1 : ℤ) := by omega
+    have hstep := bg_diff_block_eq q hC hA₁_tri hA₁_diag hA₂_tri hA₂_diag heq₁ hG₂ heq₂ n
+      (fun a b hab ↦ ⟨ih a b hab, rfl⟩) m
+    have hself : diffBlock μ m (m + (n + 1 : ℤ)) A₂ A₂ = 0 :=
+      Matrix.ext fun a b ↦ by simp [diffBlock_apply]
+    rw [hself, sub_zero, ← map_zero (blockDiffOp q m _ _ _)] at hstep
+    have hzero := blockDiffOp_injective q hgap _ _ hstep
+    exact sub_eq_zero.mp (congrFun (congrFun hzero ⟨i, rfl⟩) ⟨j, by omega⟩)
 
 end NormalForm
 
