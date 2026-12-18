@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.LinearAlgebra.BilinearForm.TensorProduct
+public import TauCeti.LinearAlgebra.BilinearForm.TensorProduct.BilinMap
 public import TauCeti.QuantumGroups.HalfAlgebra.Hopf
 public import TauCeti.QuantumGroups.HalfAlgebra.Normalization
 

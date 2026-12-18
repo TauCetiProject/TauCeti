@@ -15,6 +15,7 @@ import TauCeti.Algebra.Group.FreeCommMonoidCharacter
 import TauCeti.Algebra.Star.Free
 import TauCeti.Algebra.Coalgebra.Contraction
 import TauCeti.LinearAlgebra.BilinearForm.TensorProduct
+import TauCeti.LinearAlgebra.BilinearForm.TensorProduct.BilinMap
 
 /-!
 # The free braided coproduct for Lusztig's half

@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import TauCeti.Algebra.Group.AddChar.Basic
+public import TauCeti.Algebra.Group.AddChar.Nat
 public import TauCeti.QuantumGroups.HalfAlgebra.Hopf
 public import TauCeti.QuantumGroups.HalfAlgebra.InverseBraiding
 
