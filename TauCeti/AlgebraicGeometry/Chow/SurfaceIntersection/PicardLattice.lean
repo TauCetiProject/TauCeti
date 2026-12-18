@@ -204,7 +204,10 @@ theorem picardLatticeBlowupTowerRationalIsometry_apply
         (picardLatticeCarrierEquiv k hdimX a, IntegralLattice.negUnitLatticeCarrierEquiv _ c) := by
   have : IsNoetherian X := isNoetherian_of_finiteType (X ↘ Spec (.of k))
   rw [← hT.coe_picardEquiv]
-  simp [picardLatticeBlowupTowerRationalIsometry]
+  simp only [picardLatticeBlowupTowerRationalIsometry,
+    IntegralLattice.Isometry.carrierEquiv_ofCarrierEquiv, LinearEquiv.trans_apply,
+    LinearEquiv.symm_apply_apply, AddEquiv.coe_toIntLinearEquiv, AddEquiv.symm_apply_apply,
+    LinearEquiv.prodCongr_apply]
 
 /-- A rational-centre regular point blow-up tower preserves unimodularity of `picardLattice`. -/
 theorem isUnimodular_picardLattice_iff_of_isRegularPointTower
