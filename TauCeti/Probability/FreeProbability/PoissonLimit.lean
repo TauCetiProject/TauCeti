@@ -6,7 +6,7 @@ Authors: The Tau Ceti contributors
 module
 
 public import Mathlib.Analysis.RCLike.Basic
-public import Mathlib.Analysis.SpecificLimits.Basic
+public import TauCeti.Combinatorics.NoncrossingPartition.Asymptotic
 public import TauCeti.Probability.FreeProbability.FreePoisson.Basic
 
 /-!
@@ -35,9 +35,6 @@ conclusion is convergence of moments.
 
 ## Main results
 
-* `TauCeti.tendsto_natCast_mul_sum_mu_mul_prod` — if `N * m N k → κ k` for every `k ≥ 1`, then `N`
-  times the free cumulant on a nonempty set `B`, computed from the moments `m N` by Möbius
-  inversion, tends to `κ #B`.
 * `TauCeti.tendsto_apply_sum_pow_of_tendsto_natCast_mul` — the limit theorem for the row sums of a
   triangular array of free, identically distributed elements.
 * `TauCeti.tendsto_apply_sum_pow_of_apply_pow_eq_div_mul_pow` — the free Poisson limit theorem.
@@ -56,45 +53,6 @@ open Finset Filter Topology IncidenceAlgebra
 namespace TauCeti
 
 variable {𝕜 : Type*} [RCLike 𝕜]
-
-/-- If `N * m N k → κ k` for every `k ≥ 1`, then for a nonempty set `B` of positions, `N` times
-the free cumulant of an element with moments `m N`, written by Möbius inversion as
-`∑_{σ ∈ NC(B)} μ(σ, 1̂) ∏_{D ∈ σ} m N #D`, tends to `κ #B`: the term of `σ = 1̂` is
-`N * m N #B`, and every other term has at least two parts, so it is `O(1 / N)`. -/
-theorem tendsto_natCast_mul_sum_mu_mul_prod {α : Type*} [LinearOrder α] {m : ℕ → ℕ → 𝕜}
-    {κ : ℕ → 𝕜} (hm : ∀ k, k ≠ 0 → Tendsto (fun N : ℕ => (N : 𝕜) * m N k) atTop (𝓝 (κ k)))
-    {B : Finset α} (hB : B.Nonempty) :
-    Tendsto (fun N : ℕ => (N : 𝕜) *
-        ∑ σ : NoncrossingPartition B, mu 𝕜 σ ⊤ * ∏ D ∈ σ.val.parts, m N #D) atTop (𝓝 (κ #B)) := by
-  have hD (σ : NoncrossingPartition B) :
-      Tendsto (fun N : ℕ => ∏ D ∈ σ.val.parts, (N : 𝕜) * m N #D) atTop
-        (𝓝 (∏ D ∈ σ.val.parts, κ #D)) :=
-    tendsto_finsetProd _ fun D hD => hm _ (σ.val.nonempty_of_mem_parts hD).card_pos.ne'
-  -- Each term tends to `κ #B` for `σ = 1̂` and to `0` otherwise.
-  have hσ (σ : NoncrossingPartition B) :
-      Tendsto (fun N : ℕ => (N : 𝕜) * (mu 𝕜 σ ⊤ * ∏ D ∈ σ.val.parts, m N #D)) atTop
-        (𝓝 (if σ = ⊤ then κ #B else 0)) := by
-    have hp : #σ.val.parts ≠ 0 := (σ.val.parts_nonempty (bot_eq_empty ▸ hB.ne_empty)).card_pos.ne'
-    have h1 := ((tendsto_inv_atTop_nhds_zero_nat (𝕜 := 𝕜)).pow (#σ.val.parts - 1)).mul (hD σ)
-    refine Tendsto.congr' (f₁ := fun N : ℕ => mu 𝕜 σ ⊤ *
-        (((N : 𝕜)⁻¹ ^ (#σ.val.parts - 1)) * ∏ D ∈ σ.val.parts, (N : 𝕜) * m N #D)) ?_ ?_
-    · filter_upwards [eventually_ne_atTop 0] with N hN
-      have hN' : (N : 𝕜) ≠ 0 := Nat.cast_ne_zero.2 hN
-      have hinv : (N : 𝕜)⁻¹ ^ (#σ.val.parts - 1) * (N : 𝕜) ^ (#σ.val.parts - 1) = 1 := by
-        rw [← mul_pow, inv_mul_cancel₀ hN', one_pow]
-      rw [prod_mul_distrib, prod_const, ← pow_sub_one_mul hp]
-      linear_combination (mu 𝕜 σ ⊤ * N * ∏ D ∈ σ.val.parts, m N #D) * hinv
-    split_ifs with htop
-    · subst htop
-      simpa [Finpartition.parts_top hB.ne_empty] using h1
-    · -- A partition other than `1̂` has at least two parts.
-      have hp2 : #σ.val.parts - 1 ≠ 0 := Nat.sub_ne_zero_of_lt (lt_of_le_of_ne
-        (Nat.pos_of_ne_zero hp) fun h1 => htop (Subtype.ext
-          ((Finpartition.card_parts_eq_one_iff (bot_eq_empty ▸ hB.ne_empty)).1 h1.symm)))
-      simpa [zero_pow hp2] using h1.const_mul (mu 𝕜 σ ⊤)
-  have := tendsto_finsetSum univ fun σ _ => hσ σ
-  rw [Fintype.sum_ite_eq'] at this
-  exact this.congr fun N => by rw [mul_sum]
 
 variable {A : ℕ → Type*} [∀ N, Semiring (A N)] [∀ N, Algebra 𝕜 (A N)] {φ : ∀ N, A N →ₗ[𝕜] 𝕜}
   {b : ∀ N, Fin N → A N}
@@ -115,7 +73,8 @@ theorem tendsto_apply_sum_pow_of_tendsto_natCast_mul
   -- The free cumulants of the row sum are `N` times the common free cumulants of the summands,
   -- which are given by Möbius inversion of their moments.
   refine (tendsto_finsetSum _ fun π _ => tendsto_finsetProd _ fun B hB =>
-    tendsto_natCast_mul_sum_mu_mul_prod hm (π.val.nonempty_of_mem_parts hB)).congr' ?_
+    by simpa only [mu_self, one_mul] using
+      (tendsto_natCast_mul_sum_mul_prod hm (π.val.nonempty_of_mem_parts hB) (mu 𝕜 · ⊤))).congr' ?_
   filter_upwards [h, hφ, hb] with N hN hφN hbN
   have hκ (j : Fin N) (B : Finset (Fin n)) : freeCumulant (φ N) (fun _ => b N j) B =
       ∑ σ : NoncrossingPartition B, mu 𝕜 σ ⊤ * ∏ D ∈ σ.val.parts, m N #D := by
