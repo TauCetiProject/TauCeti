@@ -88,13 +88,13 @@ theorem localization_apply (g h : H) (m : M) (f : H) :
       (analysis h).adjoint (Lp.multiplicationOperator m (analysis g f)) := (rfl)
 
 /-- Absolute convergence of the weak integral for an essentially bounded mask. -/
-theorem integrable_localization_of_memLp_top {m : E × E → ℂ} (hm : MemLp m ∞)
+theorem integrable_mul_stft_mul_conj_stft_of_memLp_top {m : E × E → ℂ} (hm : MemLp m ∞)
     (g h k f : H) : Integrable (fun z ↦ m z * stft g f z * conj (stft h k z)) :=
   (hm.mul (memLp_stft g f) (r := 2)).integrable_mul (memLp_stft h k).star
 
 /-- The weak integral is absolutely convergent for every integrable mask. -/
-theorem integrable_localization_of_integrable {m : E × E → ℂ} (hm : Integrable m) (g h k f : H) :
-    Integrable (fun z ↦ m z * stft g f z * conj (stft h k z)) := by
+theorem integrable_mul_stft_mul_conj_stft_of_integrable {m : E × E → ℂ} (hm : Integrable m)
+    (g h k f : H) : Integrable (fun z ↦ m z * stft g f z * conj (stft h k z)) := by
   have hg := hm.mul_bdd (continuous_stft g f).aestronglyMeasurable
     (Filter.Eventually.of_forall (norm_stft_le g f))
   exact hg.mul_bdd (continuous_stft h k).star.aestronglyMeasurable
