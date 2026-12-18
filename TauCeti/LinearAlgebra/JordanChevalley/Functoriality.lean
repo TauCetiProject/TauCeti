@@ -8,8 +8,6 @@ module
 public import TauCeti.LinearAlgebra.JordanChevalley.Prod
 public import TauCeti.LinearAlgebra.GeneralLinearGroup.Intertwining
 
-import TauCeti.LinearAlgebra.Eigenspace.Commute
-import TauCeti.LinearAlgebra.Eigenspace.Unipotent
 import TauCeti.LinearAlgebra.GeneralLinearGroup.Basic
 
 /-!
@@ -138,25 +136,6 @@ theorem unipotentPart_congrLinearEquiv
   exact congrArg Prod.snd (jordanDecomposition_congrLinearEquiv e g)
 
 section Intertwining
-
-/-- The semisimple factor preserves all maximal generalized eigenspaces. -/
-theorem maxGenEigenspace_semisimplePart (g : GeneralLinearGroup K V) (μ : K) :
-    Module.End.maxGenEigenspace (semisimplePart g : Module.End K V) μ =
-      Module.End.maxGenEigenspace (g : Module.End K V) μ := by
-  have key {s u : GeneralLinearGroup K V} (hc : Commute s u) (hu : IsUnipotent u) :
-      Module.End.maxGenEigenspace (s : Module.End K V) μ ≤
-        Module.End.maxGenEigenspace (↑(s * u) : Module.End K V) μ := by
-    rw [Units.val_mul]
-    exact Module.End.maxGenEigenspace_le_mul_of_commute (hc.map (Units.coeHom _))
-      hu.maxGenEigenspace_one_eq_top μ
-  have hc : Commute g (unipotentPart g)⁻¹ := by
-    simpa only [semisimplePart_mul_unipotentPart] using
-      ((commute_semisimplePart_unipotentPart g).mul_left (Commute.refl _)).inv_right
-  refine le_antisymm ?_ ?_
-  · simpa only [semisimplePart_mul_unipotentPart] using
-      key (commute_semisimplePart_unipotentPart g) (isUnipotent_unipotentPart g)
-  · simpa only [mul_inv_eq_of_eq_mul (semisimplePart_mul_unipotentPart g).symm] using
-      key hc (isUnipotent_unipotentPart g).inv
 
 variable [FiniteDimensional K W]
 

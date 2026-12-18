@@ -964,7 +964,8 @@ theorem toLin_fromBlocksGL (g : GL n R) (h : GL m R) :
   refine LinearMap.ext fun v ↦ funext fun i ↦ ?_
   rcases i with i | j <;>
     simp [LinearMap.GeneralLinearGroup.congrLinearEquiv_apply, TauCeti.coe_fromBlocksGL,
-      Matrix.fromBlocks_mulVec, Matrix.zero_mulVec] <;> rfl
+      Matrix.fromBlocks_mulVec, Matrix.zero_mulVec, LinearEquiv.sumArrowLequivProdArrow_symm_apply_inl,
+      LinearEquiv.sumArrowLequivProdArrow_symm_apply_inr]
 
 end CommRing
 

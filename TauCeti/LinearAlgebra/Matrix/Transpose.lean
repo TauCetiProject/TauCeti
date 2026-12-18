@@ -8,6 +8,7 @@ module
 public import Mathlib.Algebra.Polynomial.AlgebraMap
 public import Mathlib.Data.Matrix.Basic
 public import Mathlib.FieldTheory.Minpoly.Basic
+public import Mathlib.RingTheory.Nilpotent.Defs
 import Mathlib.LinearAlgebra.Matrix.Charpoly.Minpoly
 
 /-!
@@ -41,5 +42,10 @@ theorem minpoly_transpose {K : Type*} [Field K] (M : Matrix n n K) :
   eq_of_monic_of_associated (minpoly.monic (isIntegral Mᵀ)) (minpoly.monic (isIntegral M)) <|
     associated_of_dvd_dvd (minpoly.dvd K _ (by rw [aeval_transpose, minpoly.aeval, transpose_zero]))
       (minpoly.dvd K _ (transpose_eq_zero.1 (by rw [← aeval_transpose, minpoly.aeval])))
+
+/-- Transposition preserves the nilpotency class. -/
+theorem nilpotencyClass_transpose {A : Type*} [CommSemiring A] (M : Matrix n n A) :
+    nilpotencyClass Mᵀ = nilpotencyClass M := by
+  simp only [nilpotencyClass, ← transpose_pow, transpose_eq_zero]
 
 end Matrix

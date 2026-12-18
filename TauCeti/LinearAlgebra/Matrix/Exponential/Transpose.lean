@@ -5,7 +5,7 @@ Authors: The Tau Ceti contributors
 -/
 module
 
-public import Mathlib.Data.Matrix.Basic
+public import TauCeti.LinearAlgebra.Matrix.Transpose
 public import TauCeti.RingTheory.Nilpotent.Log
 
 /-!
@@ -19,11 +19,6 @@ public section
 namespace Matrix
 
 variable {n : Type*} [Fintype n] [DecidableEq n]
-
-/-- Transposition preserves the nilpotency class. -/
-theorem nilpotencyClass_transpose {A : Type*} [CommSemiring A] (M : Matrix n n A) :
-    nilpotencyClass Mᵀ = nilpotencyClass M := by
-  simp only [nilpotencyClass, ← transpose_pow, transpose_eq_zero]
 
 /-- The finite logarithm of a transpose is the transpose of the finite logarithm. -/
 theorem isNilpotentLog_transpose {A : Type*} [CommRing A] [Module ℚ A] (M : Matrix n n A) :
