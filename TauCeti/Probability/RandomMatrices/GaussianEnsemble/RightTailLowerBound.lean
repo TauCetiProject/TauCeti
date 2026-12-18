@@ -132,7 +132,7 @@ theorem ofReal_mul_le_betaGasMeasure_sq_div_two_setOf_zero_mem_Ioo (hβ : 0 < β
         betaGasMeasure n β (fun s ↦ s ^ 2 / 2) E ≤
       betaGasMeasure (n + 1) β (fun s ↦ s ^ 2 / 2)
         {z | z 0 ∈ Ioo x (x + δ) ∧ Fin.tail z ∈ {y : Fin n → ℝ | ∀ j, y j ≤ M}} := by
-  have hB : MeasurableSet {y : Fin n → ℝ | ∀ j, y j ≤ M} := by measurability
+  have hB : MeasurableSet {y : Fin n → ℝ | ∀ j, y j ≤ M} := measurableSet_Iic
   set c := √(n / (n + 1) : ℝ)
   set q := betaGasPartitionFunction n β (fun s ↦ (n + 1) / n * (s ^ 2 / 2)) /
     betaGasPartitionFunction (n + 1) β (fun s ↦ s ^ 2 / 2)
@@ -246,8 +246,7 @@ private theorem eventually_one_half_le_betaGasMeasure_sq_div_two_setOf_forall_le
     simp [A, not_exists, not_lt]
   have hAm : MeasurableSet (A n) :=
     (by measurability : MeasurableSet {y : Fin n → ℝ | ∃ j, M < y j}).union
-      (measurableSet_le (Finset.measurable_sum _ fun j _ ↦
-        hφ.measurable.comp (measurable_pi_apply j)) measurable_const)
+      (measurableSet_le (by fun_prop) measurable_const)
   rw [← hcompl, prob_compl_eq_one_sub hAm]
   calc (1 / 2 : ℝ≥0∞) = 1 - 1 / 2 := by rw [one_div, ENNReal.one_sub_inv_two]
     _ ≤ 1 - betaGasMeasure n β (fun s ↦ s ^ 2 / 2) (A n) := tsub_le_tsub_left hn.le 1
@@ -290,9 +289,7 @@ private theorem le_liminf_log_betaGasMeasure_sq_div_two_setOf_zero_mem_Ioo (hβ 
     (.of_forall fun n ↦ by positivity) (hgood.mono fun n hn ↦ ?_) hr
   have hmain := ofReal_mul_le_betaGasMeasure_sq_div_two_setOf_zero_mem_Ioo hβ (δ := δ)
     (a := n * (I - ε)) (E := {y : Fin n → ℝ | (∀ j, y j ≤ M) ∧ n * (I - ε) < ∑ j, φ (y j)})
-    (by linarith) hMx ((by measurability : MeasurableSet {y : Fin n → ℝ | ∀ j, y j ≤ M}).inter
-      (measurableSet_lt measurable_const (Finset.measurable_sum _ fun j _ ↦
-        hφc.measurable.comp (measurable_pi_apply j)))) (fun y hy ↦ hy.1)
+    (by linarith) hMx (by measurability) (fun y hy ↦ hy.1)
     fun y hy ↦ hy.2.le.trans (Finset.sum_le_sum fun j _ ↦ hφle _ (hy.1 j))
   have hq : 0 < betaGasPartitionFunction n β (fun s ↦ (n + 1) / n * (s ^ 2 / 2)) /
       betaGasPartitionFunction (n + 1) β (fun s ↦ s ^ 2 / 2) :=
