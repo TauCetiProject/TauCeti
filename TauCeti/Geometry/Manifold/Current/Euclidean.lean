@@ -19,7 +19,7 @@ import TauCeti.Geometry.Manifold.DifferentialForm.Opens.ModelSpace
 import TauCeti.Geometry.Manifold.LocalDiffeomorph.OpenSubset
 
 /-!
-# Test forms on an open subset of a Euclidean space
+# Test forms and currents on an open subset of a Euclidean space
 
 Let `Ω` be a nonempty open subset of a finite-dimensional real normed space `E`, regarded as a
 manifold modelled on `E`. Its tangent spaces are `E`, and in the standard frame a test `k`-form on
@@ -44,10 +44,16 @@ the exterior derivative (`TauCeti.TestForm.testFunctionEquiv_extDerivCLM`), so t
 Euclidean constancy theorem applies to top-degree currents on `Ω` with zero boundary
 (`TauCeti.Current.existsUnique_apply_eq_mul_integrationCurrent_of_boundaryCLM_eq_zero`).
 
+The induced linear equivalence `TauCeti.Current.euclideanEquiv` identifies manifold currents
+with distributional currents and commutes with boundary. With the inherited Euclidean metric,
+it preserves local and total mass, mass measures, local normality and normality. Vanishing and
+support correspond under the inclusion of `Ω` into `E`.
+
 ## Main definitions
 
 * `TauCeti.TestForm.testFunctionEquiv`: test `k`-forms on an open subset `Ω` of `E` are the test
   functions on `Ω` with values in `E [⋀^Fin k]→L[ℝ] ℝ`, as topological vector spaces.
+* `TauCeti.Current.euclideanEquiv`: manifold currents on `Ω` are distributional currents.
 
 ## Main results
 
@@ -56,6 +62,11 @@ Euclidean constancy theorem applies to top-degree currents on `Ω` with zero bou
 * `TauCeti.TestForm.testFunctionEquiv_extDerivCLM`: it commutes with the exterior derivative.
 * `TauCeti.Current.existsUnique_apply_eq_mul_integrationCurrent_of_boundaryCLM_eq_zero`: the
   constancy theorem for top-degree currents on a connected open subset of `E`.
+* `TauCeti.Current.localMass_euclideanEquiv`, `TauCeti.Current.mass_euclideanEquiv`,
+  `TauCeti.Current.massMeasure_euclideanEquiv`: local mass, total mass and mass measures agree.
+* `TauCeti.Current.isNormal_euclideanEquiv_iff`: the current identification preserves normality.
+* `TauCeti.Current.preimage_dsupport_euclideanEquiv`: distributional support pulls back to
+  manifold-current support.
 
 ## References
 
@@ -221,6 +232,50 @@ theorem image_tsupport_testFunctionEquiv (s : TestForm 𝓘(ℝ, E) Ω k) :
   simpa only [image_support_testFunctionEquiv, tsupport] using
     image_closure_of_isCompact s.isCompact_tsupport continuous_subtypeVal.continuousOn
 
+/-- A Euclidean support bound is equivalent to the corresponding manifold support bound. -/
+theorem tsupport_testFunctionEquiv_subset_iff (s : TestForm 𝓘(ℝ, E) Ω k) (U : Set E) :
+    tsupport (testFunctionEquiv Ω k s) ⊆ U ↔
+      closure {x | s x ≠ 0} ⊆ Subtype.val ⁻¹' U := by
+  rw [← image_tsupport_testFunctionEquiv, image_subset_iff]
+
+/-- The inverse identification transports Euclidean support bounds to the open subtype. -/
+theorem tsupport_testFunctionEquiv_symm_subset_iff
+    (φ : 𝓓(Ω, E [⋀^Fin k]→L[ℝ] ℝ)) (U : Set E) :
+    closure {x | (testFunctionEquiv Ω k).symm φ x ≠ 0} ⊆ Subtype.val ⁻¹' U ↔
+      tsupport φ ⊆ U := by
+  rw [← tsupport_testFunctionEquiv_subset_iff, ContinuousLinearEquiv.apply_symm_apply]
+
+end TauCeti.TestForm
+
+namespace TauCeti.TestForm
+
+variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDimensional ℝ E]
+  (Ω : Opens E) [Nonempty Ω] {k : ℕ}
+
+/-- With the inherited Euclidean metric, a test form's comass equals its coordinate norm. -/
+theorem norm_formEquiv_eq_norm_testFunctionEquiv (s : TestForm 𝓘(ℝ, E) Ω k) (x : Ω) :
+    ‖formEquiv s x‖ = ‖testFunctionEquiv Ω k s x‖ := by
+  apply le_antisymm
+  · apply ContinuousAlternatingMap.opNorm_le_bound _
+      (norm_nonneg (testFunctionEquiv Ω k s x))
+    intro m
+    have hb := (testFunctionEquiv Ω k s x).le_opNorm (fun i ↦ (m i : E))
+    rw [← testFunctionEquiv_apply Ω s x.property]
+    apply hb.trans_eq
+    congr 1
+    apply Finset.prod_congr rfl
+    intro i _
+    exact (TauCeti.Manifold.norm_tangentSpace_open_vectorSpace Ω x (m i)).symm
+  · apply ContinuousAlternatingMap.opNorm_le_bound _ (norm_nonneg (formEquiv s x))
+    intro m
+    have hb := (formEquiv s x).le_opNorm (fun i ↦ (m i : TangentSpace 𝓘(ℝ, E) x))
+    rw [testFunctionEquiv_apply Ω s x.property]
+    apply hb.trans_eq
+    congr 1
+    apply Finset.prod_congr rfl
+    intro i _
+    exact TauCeti.Manifold.norm_tangentSpace_open_vectorSpace Ω x (m i)
+
 end TauCeti.TestForm
 
 namespace TauCeti.Current
@@ -274,41 +329,21 @@ variable {E : Type*} [NormedAddCommGroup E] [InnerProductSpace ℝ E] [FiniteDim
   · refine Distribution.localMass_le_iff.2 fun φ hφ hφn ↦ ?_
     rw [euclideanEquiv_apply]
     refine eNorm_apply_le_localMass (s := (TestForm.testFunctionEquiv Ω k).symm φ) ?_ ?_
-    · intro x hx
-      have h := (TestForm.image_tsupport_testFunctionEquiv Ω
-        ((TestForm.testFunctionEquiv Ω k).symm φ)).subset ⟨x, hx, rfl⟩
-      rw [ContinuousLinearEquiv.apply_symm_apply] at h
-      exact hφ h
+    · exact (TestForm.tsupport_testFunctionEquiv_symm_subset_iff Ω φ U).2 hφ
     · intro x
-      apply ContinuousAlternatingMap.opNorm_le_bound _ zero_le_one
-      intro m
-      have hb := (φ (x : E)).le_of_opNorm_le (hφn x) (fun i ↦ (m i : E))
-      rw [TestForm.formEquiv_testFunctionEquiv_symm_apply]
-      apply hb.trans_eq
-      congr 1
-      apply Finset.prod_congr rfl
-      intro i _
-      exact (TauCeti.Manifold.norm_tangentSpace_open_vectorSpace Ω x (m i)).symm
+      rw [TestForm.norm_formEquiv_eq_norm_testFunctionEquiv,
+        ContinuousLinearEquiv.apply_symm_apply]
+      exact hφn x
   · refine localMass_le_iff.2 fun s hs hsn ↦ ?_
     have he : euclideanEquiv Ω k T (TestForm.testFunctionEquiv Ω k s) = T s := by
       simp
     rw [← he]
     apply Distribution.enorm_le_localMass
-    · rw [← TestForm.image_tsupport_testFunctionEquiv]
-      rintro _ ⟨x, hx, rfl⟩
-      exact hs hx
+    · exact (TestForm.tsupport_testFunctionEquiv_subset_iff Ω s U).2 hs
     · intro y
       by_cases hy : y ∈ Ω
-      · apply ContinuousAlternatingMap.opNorm_le_bound _ zero_le_one
-        intro m
-        have hb := (TestForm.formEquiv s ⟨y, hy⟩).le_of_opNorm_le (hsn ⟨y, hy⟩)
-          (fun i ↦ (m i : TangentSpace 𝓘(ℝ, E) (⟨y, hy⟩ : Ω)))
-        rw [TestForm.testFunctionEquiv_apply Ω s hy]
-        apply hb.trans_eq
-        congr 1
-        apply Finset.prod_congr rfl
-        intro i _
-        exact TauCeti.Manifold.norm_tangentSpace_open_vectorSpace Ω ⟨y, hy⟩ (m i)
+      · exact (TestForm.norm_formEquiv_eq_norm_testFunctionEquiv Ω s ⟨y, hy⟩).ge.trans
+          (hsn ⟨y, hy⟩)
       · rw [TestForm.testFunctionEquiv_apply_of_notMem Ω s hy, norm_zero]
         exact zero_le_one
 
@@ -389,19 +424,12 @@ variable {E : Type*} [NormedAddCommGroup E] [NormedSpace ℝ E] [FiniteDimension
   rw [BundleTest.isVanishingOn_iff]
   constructor
   · intro h s hs
-    have hb := h (TestForm.testFunctionEquiv Ω k s) (by
-      rw [← TestForm.image_tsupport_testFunctionEquiv]
-      rintro _ ⟨x, hx, rfl⟩
-      exact hs hx)
+    have hb := h (TestForm.testFunctionEquiv Ω k s)
+      ((TestForm.tsupport_testFunctionEquiv_subset_iff Ω s U).2 hs)
     simpa only [euclideanEquiv_apply, ContinuousLinearEquiv.symm_apply_apply] using hb
   · intro h φ hφ
     rw [euclideanEquiv_apply]
-    apply h
-    intro x hx
-    have hb := (TestForm.image_tsupport_testFunctionEquiv Ω
-      ((TestForm.testFunctionEquiv Ω k).symm φ)).subset ⟨x, hx, rfl⟩
-    rw [ContinuousLinearEquiv.apply_symm_apply] at hb
-    exact hφ hb
+    exact h _ ((TestForm.tsupport_testFunctionEquiv_symm_subset_iff Ω φ U).2 hφ)
 
 /-- The distributional support pulls back to the native manifold-current support. -/
 @[simp] theorem preimage_dsupport_euclideanEquiv (T : Current 𝓘(ℝ, E) Ω k) :

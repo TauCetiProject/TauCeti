@@ -515,6 +515,7 @@ theorem norm_tangentSpace_open_vectorSpace (Ω : Opens E) (x : Ω)
     letI := instRiemannianBundleOpen (I := 𝓘(ℝ, E)) Ω
     ‖v‖ = norm (E := E) v := by
   rw [norm_tangentSpace_open, norm_tangentSpace_vectorSpace, tangentSpaceOpenEquiv_apply]
+  -- The model-space tangent is definitionally E; both sides now use its ambient norm.
   rfl
 
 end TauCeti.Manifold
