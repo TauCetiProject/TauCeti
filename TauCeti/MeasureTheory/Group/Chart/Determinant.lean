@@ -9,6 +9,7 @@ public import TauCeti.MeasureTheory.Group.Chart.Comparison
 public import TauCeti.MeasureTheory.Measure.Haar.Iterate
 import Mathlib.MeasureTheory.Measure.Lebesgue.EqHaar
 import TauCeti.Data.ENNReal.Pow
+import TauCeti.MeasureTheory.Measure.QuasiMeasurePreserving
 
 /-!
 # Haar factors in a linear chart
@@ -53,6 +54,13 @@ theorem mulEquivHaarChar_eq_abs_det {U : Set V}
   let c := (K : ℝ≥0∞) ^ Module.finrank ℝ V
   let a : ℝ≥0∞ := mulEquivHaarChar D
   let b := ENNReal.ofReal |LinearMap.det F|
+  have hD : QuasiMeasurePreserving D m m := by
+    refine ⟨D.continuous.measurable.aemeasurable, ?_⟩
+    have ht := mulEquivHaarChar_smul_map m D
+    rw [ENNReal.smul_def] at ht
+    have hu := Measure.absolutelyContinuous_smul (μ := m.map D)
+      (ENNReal.coe_ne_zero.mpr (mulEquivHaarChar_pos D).ne')
+    rwa [ht] at hu
   have hp (n : ℕ) : a ^ n ≤ c * b ^ n ∧ b ^ n ≤ c * a ^ n := by
     have hcont : Continuous F^[n] := F.continuous_of_finiteDimensional.iterate n
     have h0 : F^[n] 0 = 0 := by rw [← FunLike.coe_pow_eq_iterate, map_zero]
@@ -66,7 +74,7 @@ theorem mulEquivHaarChar_eq_abs_det {U : Set V}
     have hν : ν (F^[n] '' A) = b ^ n * ν A := by
       rw [← FunLike.coe_pow_eq_iterate, addHaar_image_linearMap, map_pow, abs_pow,
         ENNReal.ofReal_pow (abs_nonneg _)]
-    have hp := (measure_image_pos_of_semiconj_tendsto m he hF ho hn).ne'
+    have hp := (measure_image_pos_of_semiconj_tendsto hD he hF ho hn).ne'
     have hq := (ν.measure_pos_of_mem_nhds hn).ne'
     have hm := (ha.image_of_continuousOn (hφ.mono hA)).measure_lt_top (μ := m) |>.ne
     have hv := ha.measure_lt_top (μ := ν) |>.ne

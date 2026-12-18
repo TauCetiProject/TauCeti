@@ -7,6 +7,7 @@ module
 
 public import Mathlib.Basic.ENNReal.Real
 import Mathlib.Basic.ENNReal.Operations
+import TauCeti.Algebra.Order.Archimedean.Basic
 
 /-!
 # Comparison of powers in the extended nonnegative reals
@@ -31,9 +32,7 @@ theorem ENNReal.le_of_forall_pow_le_mul_pow {a b c : ℝ≥0∞}
   · simpa [hb0] using h 1
   rw [← ENNReal.toReal_le_toReal ha hb]
   have hp := ENNReal.toReal_pos hb0 hb
-  by_contra! he
-  obtain ⟨n, hn⟩ := pow_unbounded_of_one_lt c.toReal ((one_lt_div hp).mpr he)
-  rw [div_pow, lt_div_iff₀ (pow_pos hp _)] at hn
-  have hl := ENNReal.toReal_mono (ENNReal.mul_ne_top hc (ENNReal.pow_ne_top hb)) (h n)
+  refine TauCeti.le_of_forall_pow_two_pow_le (m := c.toReal) hp fun j ↦ ?_
+  have hl := ENNReal.toReal_mono (ENNReal.mul_ne_top hc (ENNReal.pow_ne_top hb)) (h (2 ^ j))
   rw [ENNReal.toReal_mul, ENNReal.toReal_pow, ENNReal.toReal_pow] at hl
-  exact hn.not_ge hl
+  exact hl
