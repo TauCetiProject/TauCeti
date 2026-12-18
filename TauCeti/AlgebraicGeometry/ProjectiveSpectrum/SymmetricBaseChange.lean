@@ -196,6 +196,8 @@ theorem isPullback_symmetricAlgebraPiBaseChangeMap {R₀ R₁ : Type (max u v)}
   let iso := symmetricAlgebraMapIso R₁ (piBaseChangeEquiv ι κ e f)
   have hbc := isPullback_symmetricAlgebra_baseChange R₀ R₁ (ι → R₀)
   unfold symmetricAlgebraPiBaseChangeMap
-  exact hbc.of_iso iso.symm (.refl _) (.refl _) (.refl _) (by simp) (by simp [iso]) (by simp) rfl
+  exact hbc.of_iso iso.symm (.refl _) (.refl _) (.refl _)
+    (by simp only [Iso.symm_hom, Iso.inv_hom_id_assoc, Iso.refl_hom, Category.comp_id])
+    (by simp [iso]) (by simp) rfl
 
 end AlgebraicGeometry.Proj
