@@ -30,8 +30,7 @@ universe u v w z
 
 namespace FGModuleCat
 
-/-- The regular module at the sink is indecomposable over a local ring. Its
-endomorphisms are determined by the image of one. -/
+/-- The regular module at the sink is indecomposable over a local ring. -/
 theorem indecomposable_atSink {A : Type*} [Category* A] [Preadditive A]
     [HasZeroObject A] {E : Type u} [Ring E] [IsLocalRing E]
     (F : A ⥤ FGModuleCat.{u} E) [F.Additive]

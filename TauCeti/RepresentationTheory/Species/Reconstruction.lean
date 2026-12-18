@@ -33,7 +33,9 @@ open CategoryTheory Limits Comma TauCeti.DimensionSequence
 
 universe u
 
-namespace FGModuleCat
+namespace TauCeti.Species
+
+open FGModuleCat
 
 /-- A nonempty list of dimension multipliers along successive left adjoints.
 The last functor need not admit a left adjoint. -/
@@ -77,9 +79,9 @@ theorem mem_branchSystem_of_not_nonneg (h : IsReflectionSequence F l)
     by_cases hn : X.dimensionVector = (0, 1)
     · exact ⟨0, by simp, by simpa using hn⟩
     have := epi_of_dimensionVector_ne hX hn
-    have he := dimensionVector_sinkFunctor_obj adj X (rank _)
+    have he := dimensionVector_commaSinkReflection_obj adj X (rank _)
     rw [sinkReflections_cons, ← he] at hout
-    obtain ⟨i, hi, hit⟩ := ih (adj.indecomposable_sinkFunctor_obj hX) hout
+    obtain ⟨i, hi, hit⟩ := ih (adj.indecomposable_commaSinkReflection_obj hX) hout
     exact ⟨i + 1, by simpa using hi, by simpa [he] using hit⟩
 
 /-- Indecomposables of the same dimension are isomorphic if that dimension
@@ -100,20 +102,21 @@ theorem nonempty_iso_of_mem_branchSystem (h : IsReflectionSequence F l)
     · exact nonempty_iso_of_dimensionVector_eq_sink hn (he.symm.trans hn)
     have := epi_of_dimensionVector_ne hX hn
     have := epi_of_dimensionVector_ne hY (he ▸ hn)
-    apply adj.nonempty_iso_sinkFunctor_obj_iff.mp
+    apply adj.nonempty_iso_commaSinkReflection_obj_iff.mp
     cases i with
     | zero => exact (hn (by simpa using hit)).elim
     | succ i =>
       have hi' := Nat.lt_of_succ_lt_succ hi
-      have hx := dimensionVector_sinkFunctor_obj adj X (rank _)
+      have hx := dimensionVector_commaSinkReflection_obj adj X (rank _)
       rw [List.take_succ_cons, sinkReflections_cons, ← hx] at hit
-      exact ih (adj.indecomposable_sinkFunctor_obj hX) (adj.indecomposable_sinkFunctor_obj hY)
-        (by rw [hx, dimensionVector_sinkFunctor_obj adj Y (rank _), he])
+      exact ih (adj.indecomposable_commaSinkReflection_obj hX)
+        (adj.indecomposable_commaSinkReflection_obj hY)
+        (by rw [hx, dimensionVector_commaSinkReflection_obj adj Y (rank _), he])
         i hi' hit
 
 /-- Reconstruct an indecomposable by reversing a path to the sink simple.
 Nonnegativity rules out the exceptional source at every reverse step. -/
-theorem exists_indecomposable_of_hit (h : IsReflectionSequence F l)
+theorem exists_indecomposable_of_sinkReflections_take_eq (h : IsReflectionSequence F l)
     {v : ℤ × ℤ} {i : ℕ} (hi : i < l.length)
     (hit : sinkReflections (l.take i) v = (0, 1))
     (hpos : ∀ j ≤ i, 0 ≤ sinkReflections (l.take j) v) :
@@ -139,8 +142,8 @@ theorem exists_indecomposable_of_hit (h : IsReflectionSequence F l)
         rw [hv] at hp
         exact (by decide : ¬ (0 : ℤ) ≤ -1) hp.2
       have := mono_transpose_of_dimensionVector_ne adj hY hn
-      refine ⟨_, adj.indecomposable_sourceFunctor_obj hY, ?_⟩
-      rw [dimensionVector_sourceFunctor_obj adj Y (rank _), he]
+      refine ⟨_, adj.indecomposable_commaSourceReflection_obj hY, ?_⟩
+      rw [dimensionVector_commaSourceReflection_obj adj Y (rank _), he]
       simp
 
 /-- All indecomposables occur in the branch system of a dimension sequence. -/
@@ -155,7 +158,7 @@ theorem exists_indecomposable (h : IsReflectionSequence F l) (hl : IsDimensionSe
     {v : ℤ × ℤ} (hv : v ∈ branchSystem l) :
     ∃ X : Comma F (𝟭 _), Indecomposable X ∧ X.dimensionVector = v := by
   obtain ⟨i, hi, hit⟩ := (mem_branchSystem_iff_exists l v).mp hv
-  exact h.exists_indecomposable_of_hit hi hit fun j hj ↦
+  exact h.exists_indecomposable_of_sinkReflections_take_eq hi hit fun j hj ↦
     ((hl.rotate j).nonneg_and_ne_zero_of_mem
       (sinkReflections_take_mem_branchSystem_rotate hi hj hit)).1
 
@@ -205,4 +208,4 @@ theorem card_indecomposable (h : IsReflectionSequence F l) (hl : IsDimensionSequ
 
 end IsReflectionSequence
 
-end FGModuleCat
+end TauCeti.Species

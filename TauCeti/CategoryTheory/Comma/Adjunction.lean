@@ -80,6 +80,26 @@ theorem commaEquivalence_inverse_obj_right (X : Comma G (𝟭 A)) :
     (adj.commaEquivalence.inverse.obj X).right = X.right := by
   rw [commaEquivalence_inverse_obj]
 
+-- The endpoints are propositionally identified outside this module, so transport the
+-- transposed map along the same endpoint equations used for commutative squares.
+/-- The forward transpose takes the adjoint of the structure map. -/
+@[simp]
+theorem commaEquivalence_functor_obj_hom (X : Comma (𝟭 B) F) :
+    (adj.commaEquivalence.functor.obj X).hom =
+      eqToHom (congrArg G.obj (adj.commaEquivalence_functor_obj_left X)) ≫
+        (adj.homEquiv X.left X.right).symm X.hom ≫
+        eqToHom (adj.commaEquivalence_functor_obj_right X).symm :=
+  (conj_eqToHom_iff_heq' _ _ _ _).mpr HEq.rfl
+
+/-- The reverse transpose recovers the structure map by adjunction. -/
+@[simp]
+theorem commaEquivalence_inverse_obj_hom (Y : Comma G (𝟭 A)) :
+    (adj.commaEquivalence.inverse.obj Y).hom =
+      eqToHom (adj.commaEquivalence_inverse_obj_left Y) ≫
+        adj.homEquiv Y.left Y.right Y.hom ≫
+        eqToHom (congrArg F.obj (adj.commaEquivalence_inverse_obj_right Y)).symm :=
+  (conj_eqToHom_iff_heq' _ _ _ _).mpr HEq.rfl
+
 -- Transposition only changes the proof that a square commutes. Its two components
 -- agree definitionally here, and the endpoint equations transport them in other modules.
 /-- The forward transpose preserves the left component of a commutative square. -/
