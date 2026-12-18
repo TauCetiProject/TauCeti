@@ -16,7 +16,8 @@ The Kronecker product gives the homomorphism from a product of general linear gr
 one indexed by pairs (`Matrix.GeneralLinearGroup.kroneckerHom`), together with the induced
 coordinate action on `m × n → R` (`Matrix.GeneralLinearGroup.kroneckerDistribMulAction`). It
 expresses the action on a tensor product in product-basis coordinates. Entrywise ring
-homomorphisms commute with it (`RingHom.map_kroneckerHom`).
+homomorphisms commute with it (`RingHom.map_kroneckerHom`), and its determinant is
+`(det g₁)^|n| (det g₂)^|m|` (`Matrix.GeneralLinearGroup.det_kroneckerHom`).
 -/
 
 public section
@@ -86,6 +87,13 @@ theorem kroneckerDistribMulAction_smulCommClass {G : Type*} [Monoid G] (σ : G �
     SMulCommClass R G (m × n → R) := by
   let := kroneckerDistribMulAction σ ρ
   exact ⟨fun _ _ _ ↦ by simp [Matrix.mulVec_smul]⟩
+
+/-- The determinant of the Kronecker product of `g₁ ∈ GL_m(R)` and `g₂ ∈ GL_n(R)` is
+`(det g₁)^|n| (det g₂)^|m|`. -/
+theorem det_kroneckerHom {R : Type*} [CommRing R] (g : GL m R × GL n R) :
+    GeneralLinearGroup.det (kroneckerHom g) =
+      GeneralLinearGroup.det g.1 ^ Fintype.card n * GeneralLinearGroup.det g.2 ^ Fintype.card m :=
+  Units.ext (by simp [val_det_apply, det_kronecker])
 
 end Matrix.GeneralLinearGroup
 

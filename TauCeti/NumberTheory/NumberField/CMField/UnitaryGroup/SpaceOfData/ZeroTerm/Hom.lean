@@ -215,16 +215,12 @@ theorem measureReal_smul_zeroTerm_homSource_swap
     ν.real 𝓕 • (D.swap.homSource T).zeroTerm W μ θ θ₀ f =
       ∫ x, D.homSlice T W μ θ θ₀ ((adelicUncurry E n' p).symm x) f ∂ν := by
   -- The matrix slice at `x` is the slice at `(x_T ⊗ 1) x`, and `|det (x_T ⊗ 1)| = |det x_T|^p = 1`.
-  have hdet {R : Type} [CommRing R] (y : GL n' R) :
-      GeneralLinearGroup.det (GeneralLinearGroup.kroneckerHom (y, (1 : GL p R))) =
-        GeneralLinearGroup.det y ^ Fintype.card p :=
-    Units.ext (by simp [GeneralLinearGroup.val_det_apply, GeneralLinearGroup.coe_kroneckerHom,
-      det_kronecker])
   have h := MeasureTheory.Measure.integral_comp_adelicMulVec ν
     (GeneralLinearGroup.kroneckerHom (T.frame.1, 1), GeneralLinearGroup.kroneckerHom (T.frame.2, 1))
     fun x ↦ (D.homSource T).slice W μ θ θ₀ x f
-  simp only [GeneralLinearGroup.coe_kroneckerHom, Units.val_one, hdet, map_pow, ← mul_pow,
-    T.ideleNorm_det_frame, one_pow, NNReal.coe_one, inv_one, one_smul] at h
+  simp only [GeneralLinearGroup.coe_kroneckerHom, Units.val_one,
+    GeneralLinearGroup.det_kroneckerHom, map_one, one_pow, mul_one, map_pow, ← mul_pow,
+    T.ideleNorm_det_frame, NNReal.coe_one, inv_one, one_smul] at h
   rw [zeroTerm_homSource_swap D T W μ hθ h₄ h₇ hθ₀,
     (D.homSource T).measureReal_smul_zeroTerm_swap W h₄ h₇ ν μ hθ hθ₀ h𝓕, ← h]
   refine integral_congr_ae (.of_forall fun x ↦ ?_)

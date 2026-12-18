@@ -7,6 +7,7 @@ module
 
 public import TauCeti.NumberTheory.NumberField.CMField.UnitaryGroup.AdelicFrame
 public import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Basic
+import TauCeti.LinearAlgebra.Matrix.GeneralLinearGroup.Star
 import TauCeti.NumberTheory.NumberField.Global.Ideles.CM
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.CM
 import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Invariance
@@ -15,8 +16,8 @@ import TauCeti.NumberTheory.NumberField.Global.Ideles.Norm.Galois.Invariance
 # The determinant of an adelic frame
 
 Let `V = (J, x)` be a hermitian space over a CM field `E` with an adelic frame `x`, of signs `s`.
-The determinant of the frame is the idele `d = (det x_∞, det x_f)`, and it has idele norm `1`. This
-is the Jacobian of the change of variables `X ↦ x X` on adelic matrices read through the frame.
+The determinant of the frame is the idele `d = (det x_∞, det x_f)`, and it has idele norm `1`. Its
+`p`-th power is the Jacobian of the change of variables `X ↦ x X` on adelic `n × p` matrices.
 
 ## Main results
 
@@ -55,25 +56,20 @@ theorem ideleNorm_det_frame :
   set c : (InfiniteAdeleRing E)ˣ := GeneralLinearGroup.det V.frame.1 *
     star (GeneralLinearGroup.det V.frame.1) *
       Units.map (algebraMap E (InfiniteAdeleRing E) : E →* InfiniteAdeleRing E) u
+  have h₁ := GeneralLinearGroup.det_star_mul_map_mul (algebraMap E (InfiniteAdeleRing E))
+    V.frame.1 V.gram
+  rw [V.star_mul_gram_mul_fst, det_diagonal, ← hu] at h₁
   have hc : (c : InfiniteAdeleRing E) = ∏ i, ((s i : ℤ) : InfiniteAdeleRing E) := by
-    have h := congrArg det V.star_mul_gram_mul_fst
-    rw [det_mul, det_mul, det_diagonal, star_eq_conjTranspose, det_conjTranspose,
-      ← RingHom.mapMatrix_apply, ← RingHom.map_det, ← hu] at h
-    rw [← h]
-    simp only [c, Units.val_mul, Units.coe_star, GeneralLinearGroup.val_det_apply,
-      Units.coe_map, MonoidHom.coe_ofClass]
-    ring
+    simpa only [c, Units.val_mul, Units.coe_star, Units.coe_map, MonoidHom.coe_ofClass] using
+      h₁.symm
   -- The finite component of `d conj(d) det J` is `det 1 = 1`.
+  have h₂ := GeneralLinearGroup.det_star_mul_map_mul (algebraMap E 𝔸ᶠ[E]) V.frame.2 V.gram
+  rw [V.star_mul_gram_mul_snd, det_one, ← hu] at h₂
   have hf : GeneralLinearGroup.det V.frame.2 * star (GeneralLinearGroup.det V.frame.2) *
-      Units.map (algebraMap E 𝔸ᶠ[E] : E →* 𝔸ᶠ[E]) u = 1 := by
-    have h := congrArg det V.star_mul_gram_mul_snd
-    rw [det_mul, det_mul, det_one, star_eq_conjTranspose, det_conjTranspose,
-      ← RingHom.mapMatrix_apply, ← RingHom.map_det, ← hu] at h
-    refine Units.ext ?_
-    rw [Units.val_one, ← h]
-    simp only [Units.val_mul, Units.coe_star, GeneralLinearGroup.val_det_apply, Units.coe_map,
-      MonoidHom.coe_ofClass]
-    ring
+      Units.map (algebraMap E 𝔸ᶠ[E] : E →* 𝔸ᶠ[E]) u = 1 :=
+    Units.ext (by
+      simpa only [Units.val_mul, Units.coe_star, Units.coe_map, MonoidHom.coe_ofClass,
+        Units.val_one] using h₂.symm)
   -- `det diag(s) = ±1` is fixed by conjugation and squares to `1`.
   have hcc : c * star c = 1 := by
     ext
