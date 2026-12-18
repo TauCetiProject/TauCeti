@@ -9,6 +9,7 @@ public import Mathlib.Algebra.Group.Indicator
 public import Mathlib.Computability.Reduce
 public import Mathlib.Computability.TuringDegree
 public import TauCeti.Data.Nat.Pairing
+import Mathlib.Algebra.GroupWithZero.Indicator
 import TauCeti.Computability.RE
 import TauCeti.Computability.RecursiveIn
 
@@ -44,11 +45,13 @@ functions; on sets, it is the degree of the computable sets.
 ## Main results
 
 * `Set.mem_oracle_iff`: membership characterization of the value of a set oracle.
+* `Set.oracle_injective`: a set is determined by its oracle.
 * `ManyOneReducible.turingReducible_oracle`, `OneOneReducible.turingReducible_oracle`: a many-one
   or one-one reduction of sets gives a Turing reduction of their oracles.
 * `TuringReducible.turingJoin_left`, `TuringReducible.turingJoin_right`,
   `PFun.turingJoin_turingReducible_iff`: the Turing join is the least upper bound for Turing
   reducibility.
+* `Set.rePred_mem_turingJoin`: the parity join of two c.e. sets is c.e.
 * `Set.oracle_turingJoin_turingEquivalent`: the oracle of the parity join of two sets is Turing
   equivalent to the Turing join of their oracles.
 * `Set.oracle_turingJoin_turingReducible_iff`: the parity join is the least upper bound of two sets
@@ -134,6 +137,10 @@ function. -/
 theorem oracle_eq_indicator (A : Set ℕ) :
     A.oracle = ((A.indicator 1 : ℕ → ℕ) : ℕ →. ℕ) :=
   (rfl)
+
+/-- A set is determined by its oracle. -/
+theorem oracle_injective : Function.Injective Set.oracle := fun _ _ h =>
+  indicator_one_inj ℕ (funext fun n => Part.some_injective (congrFun h n))
 
 /-- A set's characteristic function is computable in its own oracle. -/
 theorem computableIn_indicator (A : Set ℕ) : ComputableIn {A.oracle} (A.indicator 1 : ℕ → ℕ) :=
@@ -536,6 +543,13 @@ theorem two_mul_add_one_mem_turingJoin : 2 * n + 1 ∈ A.turingJoin B ↔ n ∈ 
 odd, and in `A` if `n` is even. -/
 theorem mem_turingJoin : n ∈ A.turingJoin B ↔ n.div2 ∈ cond n.bodd B A := by
   obtain ⟨m, rfl | rfl⟩ := Nat.even_or_odd' n <;> simp [Nat.div2_val, Nat.bodd_mul]
+
+/-- The parity join of two c.e. sets is c.e. -/
+theorem rePred_mem_turingJoin (hA : REPred (· ∈ A)) (hB : REPred (· ∈ B)) :
+    REPred (· ∈ A.turingJoin B) :=
+  ((Primrec.nat_double.to_comp.rePred_mem_image hA).or
+    (Primrec.nat_double_succ.to_comp.rePred_mem_image hB)).of_eq fun _ => by
+    simp [turingJoin]
 
 /-- The oracle of the parity join of two sets is Turing equivalent to the Turing join of their
 oracles. -/
