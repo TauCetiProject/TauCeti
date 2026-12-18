@@ -8,7 +8,6 @@ module
 public import TauCeti.NumberTheory.ModularForms.ModularLambda.Theta
 import TauCeti.Analysis.Complex.ReImTopology
 import TauCeti.Analysis.SpecialFunctions.JacobiTheta.ImaginaryAxis
-import TauCeti.NumberTheory.ModularForms.DedekindEta.Basic
 
 /-!
 # Modular lambda on the imaginary axis

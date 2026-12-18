@@ -144,11 +144,12 @@ theorem _root_.Real.jacobiThetaThree_zero_I_mul_re_sq_add_jacobiThetaFour_zero_I
     (jacobiThetaThree 0 (I * t)).re ^ 2 + (jacobiThetaFour 0 (I * t)).re ^ 2 =
       2 * (jacobiThetaThree 0 (I * ↑(2 * t))).re ^ 2 := by
   apply ofReal_injective
-  rw [ofReal_add, ofReal_pow, ofReal_pow, ofReal_mul, ofReal_ofNat, ofReal_pow,
-    Real.ofReal_re_jacobiThetaThree_zero_I_mul, Real.ofReal_re_jacobiThetaFour_zero_I_mul,
-    Real.ofReal_re_jacobiThetaThree_zero_I_mul,
-    jacobiThetaThree_zero_sq_add_jacobiThetaFour_zero_sq,
-    ofReal_mul, ofReal_ofNat, mul_left_comm (2 : ℂ) I]
+  -- Normalize the doubled argument `↑(2 * t)` to `2 * ↑t` in the goal and in the realness lemma.
+  have h := Real.ofReal_re_jacobiThetaThree_zero_I_mul (2 * t)
+  push_cast at h ⊢
+  simp only [h, Real.ofReal_re_jacobiThetaThree_zero_I_mul,
+    Real.ofReal_re_jacobiThetaFour_zero_I_mul]
+  rw [jacobiThetaThree_zero_sq_add_jacobiThetaFour_zero_sq, mul_left_comm (2 : ℂ) I]
 
 /-- Duplication of θ₄ on the imaginary axis in terms of real parts. -/
 theorem _root_.Real.jacobiThetaThree_zero_I_mul_re_mul_jacobiThetaFour_zero_I_mul_re
@@ -156,10 +157,12 @@ theorem _root_.Real.jacobiThetaThree_zero_I_mul_re_mul_jacobiThetaFour_zero_I_mu
     (jacobiThetaThree 0 (I * t)).re * (jacobiThetaFour 0 (I * t)).re =
       (jacobiThetaFour 0 (I * ↑(2 * t))).re ^ 2 := by
   apply ofReal_injective
-  rw [ofReal_mul, ofReal_pow, Real.ofReal_re_jacobiThetaThree_zero_I_mul,
-    Real.ofReal_re_jacobiThetaFour_zero_I_mul, Real.ofReal_re_jacobiThetaFour_zero_I_mul,
-    jacobiThetaThree_zero_mul_jacobiThetaFour_zero, ofReal_mul, ofReal_ofNat,
-    mul_left_comm (2 : ℂ) I]
+  -- Normalize the doubled argument `↑(2 * t)` to `2 * ↑t` in the goal and in the realness lemma.
+  have h := Real.ofReal_re_jacobiThetaFour_zero_I_mul (2 * t)
+  push_cast at h ⊢
+  simp only [h, Real.ofReal_re_jacobiThetaThree_zero_I_mul,
+    Real.ofReal_re_jacobiThetaFour_zero_I_mul]
+  rw [jacobiThetaThree_zero_mul_jacobiThetaFour_zero, mul_left_comm (2 : ℂ) I]
 
 /-- The complementary modulus on the imaginary axis as a quotient of real theta constants:
 `k′(it) = θ₄²(0|it)/θ₃²(0|it)`. -/
