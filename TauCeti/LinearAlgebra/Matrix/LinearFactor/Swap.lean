@@ -282,6 +282,24 @@ theorem charpoly_factorSwap_snd {X Y : Matrix n n K} (h : CanSwap X Y) :
     (factorSwap X Y).2.charpoly = X.charpoly := by
   simpa only [factorSwap_def, coe_swapUnit_inv] using charpoly_sub_inv (swapUnit_spec h)
 
+/-- With disjoint spectra, a second factor with the prescribed characteristic polynomial
+determines the whole reordered pair. -/
+theorem factorSwap_eq_iff {X Y S T : Matrix n n K} (h : CanSwap X Y)
+    (hc : IsCoprime X.charpoly Y.charpoly) :
+    factorSwap X Y = (S, T) ↔
+      X.charmatrix * Y.charmatrix = S.charmatrix * T.charmatrix ∧ T.charpoly = X.charpoly := by
+  constructor
+  · intro heq
+    have hprod := charmatrix_mul_charmatrix_factorSwap h
+    have hchar := charpoly_factorSwap_snd h
+    rw [heq] at hprod hchar
+    exact ⟨hprod, hchar⟩
+  · rintro ⟨hprod, hchar⟩
+    rw [charmatrix_mul_charmatrix_factorSwap h] at hprod
+    obtain ⟨hS, hT⟩ := eq_and_eq_of_charmatrix_mul_charmatrix_eq hprod
+      (by rw [hchar, charpoly_factorSwap_fst h]; exact hc)
+    exact Prod.ext hS hT
+
 /-- Under `CanSwap X Y`, the first output of `factorSwap X Y` equals `Λ⁻¹ * Y * Λ` for
 `Λ = sylvesterSol Y X`. -/
 theorem factorSwap_fst_eq_conj {X Y : Matrix n n K} (h : CanSwap X Y) :
@@ -342,7 +360,8 @@ theorem factorSwap_factorSwap {X Y : Matrix n n K} (h : CanSwap X Y) :
   have hsol : (sylvesterSol (factorSwap X Y).2 (factorSwap X Y).1)⁻¹ = -(sylvesterSol Y X)⁻¹ := by
     rw [sylvesterSol_factorSwap h, ← neg_one_smul K (sylvesterSol Y X), nonsing_inv_smul,
       inv_neg, inv_one, neg_one_smul]
-  rw [factorSwap, hsol]; refine Prod.ext ?_ ?_ <;> (ext i j; simp [factorSwap])
+  rw [factorSwap_def, hsol]
+  simp [factorSwap_def]
 
 /-- For a nonzero Sylvester determinant, the solution commutes with simultaneous conjugation. -/
 theorem sylvesterSol_conj (G : (Matrix n n K)ˣ) {Y X : Matrix n n K} (h : sylvesterDet Y X ≠ 0) :
