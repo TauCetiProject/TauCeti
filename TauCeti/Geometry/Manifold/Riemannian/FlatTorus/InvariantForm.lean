@@ -44,8 +44,6 @@ harmonic forms (`TauCeti.Geometry.Manifold.DeRham.Harmonic.FlatTorus`).
 
 ## Main results
 
-* `TauCeti.FlatTorus.mpullback_mk_apply`, `TauCeti.FlatTorus.mpullback_translate_apply`: pulling a
-  form back along the projection or a translation evaluates it at the image point.
 * `TauCeti.FlatTorus.constForm_apply`: the value of `constForm α` at every point is `α`.
 * `TauCeti.FlatTorus.mem_range_constForm_iff`: the constant forms are the translation-invariant
   forms.
@@ -73,27 +71,6 @@ local notation "ℝ^" n => EuclideanSpace ℝ (Fin n)
 namespace FlatTorus
 
 variable {n k : ℕ} {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
-
-/-! ### Pullbacks along the projection and the translations -/
-
-/-- Since the projection `π : ℝⁿ → ℝⁿ / ℤⁿ` has derivative the identity, the pullback of a form
-`φ` along `π` takes at `x` the value of `φ` at `π x`. -/
-theorem mpullback_mk_apply (φ : SmoothForm 𝓘(ℝ, ℝ^n) (FlatTorus n) F k) (x : ℝ^n)
-    (w : Fin k → TangentSpace 𝓘(ℝ, ℝ^n) x) :
-    (SmoothForm.mpullback mk contMDiff_mk φ).val x w = φ.val (mk x) w := by
-  rw [SmoothForm.mpullback_apply]
-  -- `π` has derivative the identity of `ℝⁿ`, the tangent spaces of both sides being `ℝⁿ`.
-  exact congrArg (φ.val (mk x)) (funext fun i ↦ by rw [mfderiv_mk]; rfl)
-
-/-- Since a translation `τ_v` of the flat torus has derivative the identity, the pullback of a
-form `φ` along `τ_v` takes at `p` the value of `φ` at `τ_v p`. -/
-theorem mpullback_translate_apply (v : ℝ^n) (φ : SmoothForm 𝓘(ℝ, ℝ^n) (FlatTorus n) F k)
-    (p : FlatTorus n) (w : Fin k → TangentSpace 𝓘(ℝ, ℝ^n) p) :
-    (SmoothForm.mpullback (translate v) (contMDiff_translate v) φ).val p w =
-      φ.val (translate v p) w := by
-  rw [SmoothForm.mpullback_apply]
-  -- `τ_v` has derivative the identity of `ℝⁿ`, the tangent spaces of the torus being `ℝⁿ`.
-  exact congrArg (φ.val (translate v p)) (funext fun i ↦ by rw [mfderiv_translate]; rfl)
 
 /-! ### Constant forms -/
 

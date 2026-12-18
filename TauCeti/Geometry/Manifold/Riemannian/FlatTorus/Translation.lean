@@ -42,6 +42,8 @@ is harmonic and has the same de Rham class, so it is the form itself.
 
 * `TauCeti.FlatTorus.translate_mk`: `τ_v (π x) = π (v + x)`.
 * `TauCeti.FlatTorus.mfderiv_translate`: the differential of a translation is the identity.
+* `TauCeti.FlatTorus.mpullback_translate_apply`: the pullback of a form along `τ_v` takes at `p`
+  the value of the form at `τ_v p`.
 * `TauCeti.FlatTorus.isLocalRiemannianIsometry_translate`,
   `TauCeti.FlatTorus.isOrientationPreservingAt_translate`: translations are orientation-preserving
   isometries.
@@ -69,7 +71,7 @@ local notation "ℝ^" n => EuclideanSpace ℝ (Fin n)
 
 namespace FlatTorus
 
-variable {n : ℕ}
+variable {n k : ℕ} {F : Type*} [NormedAddCommGroup F] [NormedSpace ℝ F]
 
 /-- The flat torus as the orbit space, carrying the additive Lie group structure of `ℝⁿ / ℤⁿ`. -/
 local notation "𝕋" n => AddAction.orbitRel.Quotient (FlatTorus.lattice n) (ℝ^n)
@@ -140,6 +142,16 @@ theorem mfderiv_translate (v : ℝ^n) (p : FlatTorus n) :
     mfderiv_mk, mfderiv_mk] at h
   ext w : 1
   exact congrArg (fun L : (ℝ^n) →L[ℝ] ℝ^n ↦ L w) h
+
+/-- Since a translation `τ_v` of the flat torus has derivative the identity, the pullback of a
+form `φ` along `τ_v` takes at `p` the value of `φ` at `τ_v p`. -/
+theorem mpullback_translate_apply (v : ℝ^n) (φ : SmoothForm 𝓘(ℝ, ℝ^n) (FlatTorus n) F k)
+    (p : FlatTorus n) (w : Fin k → TangentSpace 𝓘(ℝ, ℝ^n) p) :
+    (SmoothForm.mpullback (translate v) (contMDiff_translate v) φ).val p w =
+      φ.val (translate v p) w := by
+  rw [SmoothForm.mpullback_apply]
+  -- `τ_v` has derivative the identity of `ℝⁿ`, the tangent spaces of the torus being `ℝⁿ`.
+  exact congrArg (φ.val (translate v p)) (funext fun i ↦ by rw [mfderiv_translate]; rfl)
 
 /-- **The translations of the flat torus are isometries** of the flat metric. -/
 theorem isLocalRiemannianIsometry_translate (v : ℝ^n) :
