@@ -37,8 +37,8 @@ operator; that identification is not made here.
 When `μ` is finite and carried by a set `s` on which `K` is bounded by `c`, Hadamard's inequality
 bounds the `n`-th kernel determinant by `(√n * c) ^ n`, so the `n`-th term of the series has norm
 at most `(√n * c * μ(S)) ^ n / n!`. Since `nⁿ / n! ≤ eⁿ`, these bounds are at most
-`(e * c * μ(S) / √n) ^ n`, so the series converges absolutely (`TauCeti.hasSum_fredholmDet`,
-through `Real.summable_pow_mul_sqrt_mul_pow_div_factorial`).
+`(e * c * μ(S) / √n) ^ n`, which are summable, so the series converges to `fredholmDet K μ`
+(`TauCeti.hasSum_fredholmDet`, through `Real.summable_pow_mul_sqrt_mul_pow_div_factorial`).
 The same domination gives the continuity of the Fredholm determinant: if measurable kernels `Kᵢ`
 are uniformly bounded on `s` and converge pointwise on `s` to `K`, then
 `det(I - Kᵢ) → det(I - K)` (`TauCeti.tendsto_fredholmDet`), and in particular under uniform
@@ -65,8 +65,8 @@ determinantal point process.
   on a set `A` as the series of the integrals over `Aⁿ`.
 * `TauCeti.integral_det_submatrix_fin_zero`, `TauCeti.norm_integral_det_submatrix_le`: the
   `0`-th term of the series, and Hadamard's bound for its terms.
-* `TauCeti.hasSum_fredholmDet`, `TauCeti.norm_fredholmDet_le`: absolute convergence of the series
-  for a finite measure and a bounded kernel, and the resulting bound.
+* `TauCeti.hasSum_fredholmDet`, `TauCeti.norm_fredholmDet_le`: convergence of the series for a
+  finite measure and a bounded kernel, and the resulting bound.
 * `TauCeti.norm_fredholmDet_sub_le`: the Lipschitz bound in the sup norm of the kernel.
 * `TauCeti.tendsto_fredholmDet`, `TendstoUniformlyOn.tendsto_fredholmDet`: continuity under
   dominated pointwise convergence and under uniform convergence of the kernels.
@@ -93,7 +93,7 @@ variable {S 𝕜 : Type*} [RCLike 𝕜] [MeasurableSpace S]
 
 /-- The **Fredholm determinant** `det(I - K)` of a kernel `K` with respect to a measure `μ`,
 defined as Fredholm's series `∑ₙ (-1)ⁿ / n! ∫_{Sⁿ} det [K (xᵢ, xⱼ)] dμⁿ`. The series converges
-absolutely when `μ` is finite and `K` is bounded on a set carrying `μ`
+when `μ` is finite and `K` is bounded on a set carrying `μ`
 (`TauCeti.hasSum_fredholmDet`); the Fredholm determinant on a set `A` is
 `fredholmDet K (μ.restrict A)`, the series of the integrals over `Aⁿ`
 (`TauCeti.fredholmDet_restrict`). The series depends on the values of `K` on the diagonals, so it
@@ -159,9 +159,8 @@ private theorem norm_fredholm_term_le [IsFiniteMeasure μ] (hs : ∀ᵐ x ∂μ,
   gcongr
   exact (norm_integral_det_submatrix_le hs hK n).trans_eq (by ring)
 
-/-- **Absolute convergence of the Fredholm series.** If the finite measure `μ` is carried by a set
-`s` on which `K` is bounded, the Fredholm series of `K` converges absolutely to
-`fredholmDet K μ`. -/
+/-- **Convergence of the Fredholm series.** If the finite measure `μ` is carried by a set `s` on
+which `K` is bounded, the Fredholm series of `K` converges to `fredholmDet K μ`. -/
 theorem hasSum_fredholmDet [IsFiniteMeasure μ] (hs : ∀ᵐ x ∂μ, x ∈ s)
     (hK : ∀ x ∈ s, ∀ y ∈ s, ‖K x y‖ ≤ c) :
     HasSum (fun n : ℕ ↦ (-1 : 𝕜) ^ n / n.factorial *
@@ -170,9 +169,9 @@ theorem hasSum_fredholmDet [IsFiniteMeasure μ] (hs : ∀ᵐ x ∂μ, x ∈ s)
   ((summable_sqrt_mul_pow_div_factorial (c * μ.real univ)).of_norm_bounded
     (norm_fredholm_term_le hs hK)).hasSum
 
-/-- **Absolute convergence of the Fredholm series on a set.** If `μ` restricted to `A` is finite
-and carried by a set `s` on which `K` is bounded, the series of the integrals over `Aⁿ` converges
-absolutely to `fredholmDet K (μ.restrict A)`. -/
+/-- **Convergence of the Fredholm series on a set.** If `μ` restricted to `A` is finite and
+carried by a set `s` on which `K` is bounded, the series of the integrals over `Aⁿ` converges to
+`fredholmDet K (μ.restrict A)`. -/
 theorem hasSum_fredholmDet_restrict [SigmaFinite μ] {A : Set S} [IsFiniteMeasure (μ.restrict A)]
     (hs : ∀ᵐ x ∂μ.restrict A, x ∈ s) (hK : ∀ x ∈ s, ∀ y ∈ s, ‖K x y‖ ≤ c) :
     HasSum (fun n : ℕ ↦ (-1 : 𝕜) ^ n / n.factorial *
