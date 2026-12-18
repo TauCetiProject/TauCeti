@@ -141,15 +141,6 @@ private theorem twoSidedTranslation_tensor :
   simpa only [LinearMap.comp_apply, TensorProduct.map_tmul, LinearMap.rTensor_tmul, d] using
     LinearMap.congr_fun h (Comodule.leftRegularCoact R P p ⊗ₜ[R] q)
 
-/-- The linear map of a convolution product of algebra maps is the multiplication after the
-tensor product of the two maps after the comultiplication. -/
-private theorem toLinearMap_ofConv_mul {A : Type x} [CommSemiring A] [Algebra R A]
-    (f g : WithConv (P →ₐ[R] A)) :
-    (f * g).ofConv.toLinearMap =
-      LinearMap.mul' R A ∘ₗ
-        TensorProduct.map f.ofConv.toLinearMap g.ofConv.toLinearMap ∘ₗ Coalgebra.comul :=
-  (rfl)
-
 /-- The translation coaction is the corestriction of the biregular coaction. -/
 theorem toLinearMap_twoSidedTranslationCoactAlgHom :
     letI := Comodule.biregular R P
@@ -158,9 +149,13 @@ theorem toLinearMap_twoSidedTranslationCoactAlgHom :
         ((Bialgebra.mulBialgHom R B).comp
           (Bialgebra.TensorProduct.map φ₁ φ₂)).toCoalgHom := by
   let := Comodule.biregular R P
-  rw [twoSidedTranslationCoactAlgHom, toLinearMap_ofConv_mul, Comodule.corestrictCoact,
-    Comodule.biregular_coact, Comodule.biregularCoact_def, ← LinearMap.comp_assoc,
-    twoSidedTranslation_tensor]
+  apply toConv_injective
+  -- Mathlib's convolution lemmas write the left side as `mul'` after a tensor map after `comul`;
+  -- the right side is `TensorProduct.map id _` after the biregular coaction.
+  rw [twoSidedTranslationCoactAlgHom, AlgHom.toLinearMap_convMul, LinearMap.convMul_def,
+    Comodule.corestrictCoact, Comodule.biregular_coact, Comodule.biregularCoact_def]
+  -- `twoSidedTranslation_tensor` identifies the two maps before `comul`.
+  rw [← LinearMap.comp_assoc, twoSidedTranslation_tensor]
   simp only [LinearMap.comp_assoc]
 
 /-- Two-sided translation as a comodule algebra, using the corestricted biregular comodule. -/
